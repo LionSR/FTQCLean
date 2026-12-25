@@ -9,7 +9,7 @@ import FTQCLean.FT.MitigationLowerBounds
 import QICLean.Analysis.TraceNorm.TraceDistance
 
 /-!
-# Operations without measurement: Clifford unitaries and any ancillas
+# Without measurement, Clifford gates and magic states are not universal
 
 An operation without measurement (`anc U σ`) adds ancillas in a state `σ`, applies a unitary `U` to
 data and ancillas, and discards the ancillas. The state `σ` is arbitrary: it can be entangled, and
@@ -17,17 +17,21 @@ it can contain magic states.
 
 * `exists_pauli`: **if `U` is a Clifford unitary, the operation maps every Pauli observable to a
   multiple of one Pauli observable** (Heisenberg picture).
-* `exists_state`: an observable that tells two operations apart gives a state for which the outputs
-  have a trace distance bounded below.
+* `clifford_ne_tGate`: so there is a state for which the output has trace distance at least
+  `1 / (2 √2)` from that of a `T` gate.
+* `mixture_ne_tGate`: for a random choice of such operations, independent of the data, the distance
+  is still at least `(1 - 1 / √2) / 2`.
+* `monomial_ne_hadamard`: if `U` permutes the basis states up to factors, as CNOT, `CZ`, `CCZ` and
+  `T` do, there is a state with distance at least `1 / 2` from the output of a Hadamard gate.
 
-A `T` gate maps `X` to `(X ± Y) / √2`, which is not a multiple of one Pauli operator. The lower
-bound for the distance to a `T` gate that follows is not proved in this file.
+So injection and distillation of magic states give a `T` gate only with an operation that depends
+on a measured value, or with a gate outside the Clifford group in its place.
 
 ## Sources
 
-The mechanism is known, and we regard `exists_pauli` as folklore: R. Jozsa and M. Van den Nest,
+The mechanism is known, and we regard the statements as folklore: R. Jozsa and M. Van den Nest,
 *Classical simulation complexity of extended Clifford circuits*, arXiv:1305.6190, simulate Clifford
-circuits without adaptive measurements in the same way.
+circuits without adaptive measurements in the same way. The bounds are not taken from there.
 -/
 
 open Matrix BoundMagic
@@ -190,5 +194,234 @@ theorem exists_pauli {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Cliff
     exact h5
   · rw [trace_mul_anc, h3, Matrix.smul_mul, tensorOp_mul, trace_smul, trace_tensorOp, smul_eq_mul]
     ring
+
+/-! ### The `T` gate -/
+
+variable (j : ι)
+
+local notation "𝐗" => (Pauli.toMatrix (Pauli.X j) : Op ι)
+local notation "𝐘" => (Pauli.toMatrix (Pauli.Y j) : Op ι)
+local notation "𝐙" => (Pauli.toMatrix (Pauli.Z j) : Op ι)
+local notation "r₂" => (((√2)⁻¹ : ℝ) : ℂ)
+
+theorem phaseGate_eq : Clifford.phaseGate j = r₂ • (1 - Complex.I • 𝐙) := by
+  have h1 : Complex.exp (Real.pi / 4 * Complex.I) = r₂ * (1 + Complex.I) := by
+    rw [show (Real.pi / 4 : ℂ) = ((Real.pi / 4 : ℝ) : ℂ) by push_cast; rfl, Complex.exp_mul_I,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four,
+      Real.sqrt_div_self']
+    push_cast
+    ring
+  have h2 : Complex.exp (-(Real.pi / 4) * Complex.I) = r₂ * (1 - Complex.I) := by
+    rw [show (-(Real.pi / 4) : ℂ) = ((-(Real.pi / 4) : ℝ) : ℂ) by push_cast; rfl,
+      Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg, Real.sin_neg,
+      Real.cos_pi_div_four, Real.sin_pi_div_four, Real.sqrt_div_self']
+    push_cast
+    ring
+  ext t s
+  rw [Clifford.phaseGate, Clifford.rot_eq_diagonal, diagonal_apply, Matrix.smul_apply,
+    Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Pauli.toMatrix_Z_apply]
+  split_ifs with h
+  · subst h
+    rcases F2.eq_zero_or_eq_one (t j) with h | h <;> rw [h]
+    · simpa using h2
+    · simpa [show (1 : F2).val = 1 from rfl] using h1
+  · simp
+
+theorem Z_mul_X_eq : 𝐙 * 𝐗 = Complex.I • 𝐘 := by
+  rw [← map_mul, Pauli.Z_mul_X, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+  simp [show (1 : ZMod 4).val = 1 from rfl]
+
+theorem Z_mul_Y_eq : 𝐙 * 𝐘 = -Complex.I • 𝐗 := by
+  have h : 𝐘 = -Complex.I • (𝐙 * 𝐗) := by
+    rw [Z_mul_X_eq, smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+  rw [h, Matrix.mul_smul, ← Matrix.mul_assoc, ← map_mul, Pauli.Z_mul_Z, map_one, Matrix.one_mul]
+
+theorem tGate_mul_star : Clifford.tGate j * (Clifford.tGate j)ᴴ = 1 :=
+  mem_unitaryGroup_iff.1 (Clifford.tGate_mem_unitaryGroup j)
+
+theorem tGate_conj_X : Clifford.tGate j * 𝐗 * (Clifford.tGate j)ᴴ = r₂ • (𝐗 + 𝐘) := by
+  rw [Clifford.tGate_mul_toMatrix_X, Matrix.mul_assoc, tGate_mul_star, Matrix.mul_one, phaseGate_eq,
+    Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul, Z_mul_X_eq, smul_smul,
+    Complex.I_mul_I, neg_one_smul, sub_neg_eq_add]
+
+theorem tGate_conj_Y : Clifford.tGate j * 𝐘 * (Clifford.tGate j)ᴴ = r₂ • (𝐘 - 𝐗) := by
+  rw [Clifford.tGate_mul_toMatrix_Y, Matrix.mul_assoc, tGate_mul_star, Matrix.mul_one, phaseGate_eq,
+    Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul, Z_mul_Y_eq, smul_smul,
+    mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+
+local notation "𝐱" => (GenPauli.toSymp (Pauli.X j : Pauli ι))
+local notation "𝐲" => (GenPauli.toSymp (Pauli.Y j : Pauli ι))
+
+theorem pauli_x : pauli 𝐱 = 𝐗 := by rw [pauli, Pauli.herm_toSymp_X]
+
+theorem pauli_y : pauli 𝐲 = 𝐘 := by rw [pauli, Pauli.herm_toSymp_Y]
+
+omit [Fintype ι] in
+theorem x_ne_y : 𝐱 ≠ 𝐲 := fun h => by
+  have h1 : (Pauli.X j : Pauli ι).z j = (Pauli.Y j : Pauli ι).z j := congrFun h (Sum.inr j)
+  simp at h1
+
+theorem trace_X : 𝐗.trace = 0 := by
+  rw [Pauli.trace_toMatrix, ite_eq_right]
+  intro h
+  have h1 : (Pauli.X j : Pauli ι).x j = 0 := congrFun h (Sum.inl j)
+  simp at h1
+
+theorem trace_Y : 𝐘.trace = 0 := by
+  rw [Pauli.trace_toMatrix, ite_eq_right]
+  intro h
+  have h1 : (Pauli.Y j : Pauli ι).x j = 0 := congrFun h (Sum.inl j)
+  simp at h1
+
+theorem trace_pauli_mul_pauli (v w : Symp ι F2) :
+    (pauli v * pauli w).trace = if v = w then (((2 : ℝ) ^ Fintype.card ι : ℝ) : ℂ) else 0 := by
+  rw [pauli, pauli, Pauli.trace_toMatrix_herm_mul]
+  push_cast
+  rfl
+
+/-- **No `T` gate from Clifford unitaries and any ancillas, without measurement.** Whatever the
+Clifford unitary `U` and the ancilla state `σ`, for some state of the data the output has trace
+distance at least `1 / (2 √2)` from that of the `T` gate on the qubit `j`. -/
+theorem clifford_ne_tGate {U : unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : U ∈ Clifford (ι ⊕ κ)) {σ : Op κ}
+    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
+      (√2)⁻¹ / 2 ≤ traceDistance (anc (U : Op (ι ⊕ κ)) σ ρ)
+        (Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ) := by
+  obtain ⟨w, μ, -, hw⟩ := exists_pauli hU hσ h1 𝐱
+  have hP := preserves_anc U.property hσ h1
+  have hT := preserves_gate (Clifford.tGate_mem_unitaryGroup j)
+  have hr : (0 : ℝ) < (√2)⁻¹ * 2 ^ Fintype.card ι := by positivity
+  by_cases h : w = 𝐱
+  · refine exists_state hP hT (conjTranspose_pauli 𝐱) (pauli_mul_self _) (conjTranspose_pauli 𝐲)
+      (pauli_mul_self _) (pauli_y j ▸ trace_Y j) ?_
+    rw [hw, h, trace_mul_gate, trace_pauli_mul_pauli, ite_eq_right (x_ne_y j), pauli_y,
+      tGate_conj_Y,
+      ← pauli_x, ← pauli_y, Matrix.mul_smul, Matrix.mul_sub, trace_smul, trace_sub,
+      trace_pauli_mul_pauli, trace_pauli_mul_pauli, ite_eq_right (x_ne_y j), ite_eq_left rfl,
+      mul_zero, zero_sub, smul_eq_mul, mul_neg, ← Complex.ofReal_mul, Complex.neg_re,
+      Complex.ofReal_re, Complex.zero_re, sub_neg_eq_add, zero_add, abs_of_pos hr]
+  · refine exists_state hP hT (conjTranspose_pauli 𝐱) (pauli_mul_self _) (conjTranspose_pauli 𝐱)
+      (pauli_mul_self _) (pauli_x j ▸ trace_X j) ?_
+    rw [hw, trace_mul_gate, trace_pauli_mul_pauli, ite_eq_right h, pauli_x, tGate_conj_X,
+      ← pauli_x, ← pauli_y, Matrix.mul_smul, Matrix.mul_add, trace_smul, trace_add,
+      trace_pauli_mul_pauli, trace_pauli_mul_pauli, ite_eq_right (x_ne_y j), ite_eq_left rfl,
+      mul_zero, add_zero, smul_eq_mul, ← Complex.ofReal_mul, Complex.ofReal_re, Complex.zero_re,
+      zero_sub, abs_neg, abs_of_pos hr]
+
+/-- **A random choice does not help**: the same for a mixture of such operations with the
+probabilities `p k`, chosen independently of the data, with the bound `(1 - 1 / √2) / 2`. -/
+theorem mixture_ne_tGate {K : Type} [Fintype K] {p : K → ℝ} (hp : ∀ k, 0 ≤ p k)
+    (hp1 : ∑ k, p k = 1) {U : K → unitaryGroup (ι ⊕ κ → F2) ℂ} (hU : ∀ k, U k ∈ Clifford (ι ⊕ κ))
+    {σ : K → Op κ} (hσ : ∀ k, (σ k).PosSemidef) (h1 : ∀ k, (σ k).trace = 1) :
+    ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧ (1 - (√2)⁻¹) / 2 ≤
+      traceDistance (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k) ρ)
+        (Clifford.tGate j * ρ * (Clifford.tGate j)ᴴ) := by
+  choose w μ hμ hw using fun k => exists_pauli (hU k) (hσ k) (h1 k) 𝐱
+  have hP : Preserves (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k)) := fun ρ => by
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply]
+    refine ⟨?_, fun hρ => ?_⟩
+    · simp only [trace_sum, trace_smul, (preserves_anc (U _).property (hσ _) (h1 _) ρ).1,
+        ← Finset.sum_smul,
+        ← Complex.ofReal_sum, hp1, Complex.ofReal_one, one_smul]
+    · rw [Matrix.IsHermitian, conjTranspose_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [conjTranspose_smul, ((preserves_anc (U k).property (hσ k) (h1 k) ρ).2 hρ).eq,
+        Complex.star_def, Complex.conj_ofReal]
+  have hr2 : (r₂ * r₂ : ℂ) = 2⁻¹ := by
+    rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  set S := Clifford.tGate j
+  have hS : Sᴴ * S = 1 := mem_unitaryGroup_iff'.1 (Clifford.tGate_mem_unitaryGroup j)
+  have hS' : S * Sᴴ = 1 := tGate_mul_star j
+  have hXX : 𝐗 * 𝐗 = 1 := by rw [← pauli_x, pauli_mul_self]
+  -- the observable that the gate maps to `X`
+  set M := r₂ • (𝐗 - 𝐘) with hM
+  have hTM : S * M * Sᴴ = 𝐗 := by
+    rw [hM, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul, tGate_conj_X,
+      tGate_conj_Y, ← smul_sub, smul_smul, hr2, show 𝐗 + 𝐘 - (𝐘 - 𝐗) = (2 : ℂ) • 𝐗 by module,
+      smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  have hMS : M = Sᴴ * 𝐗 * S := by
+    rw [← hTM]
+    simp only [Matrix.mul_assoc, hS, Matrix.mul_one]
+    rw [← Matrix.mul_assoc, hS, Matrix.one_mul]
+  have hN : (0 : ℝ) < 2 ^ Fintype.card ι := by positivity
+  refine (exists_state hP (preserves_gate (Clifford.tGate_mem_unitaryGroup j))
+    (conjTranspose_pauli 𝐱) (pauli_mul_self _) (M := M) ?_ ?_ ?_ ?_).imp
+      fun ρ h => by
+        simp only [LinearMap.sum_apply, LinearMap.smul_apply] at h
+        exact h
+  · rw [hMS, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, ← pauli_x,
+      conjTranspose_pauli, Matrix.mul_assoc]
+  · rw [hMS, show Sᴴ * 𝐗 * S * (Sᴴ * 𝐗 * S) = Sᴴ * (𝐗 * (S * Sᴴ) * 𝐗) * S by
+      simp only [Matrix.mul_assoc], hS', Matrix.mul_one, hXX, Matrix.mul_one, hS]
+  · rw [hM, trace_smul, trace_sub, trace_X, trace_Y, sub_zero, smul_zero]
+  · have h2 : ∀ k, ‖(pauli (w k) * M).trace‖ ≤ (√2)⁻¹ * 2 ^ Fintype.card ι := fun k => by
+      rw [hM, ← pauli_x, ← pauli_y, Matrix.mul_smul, Matrix.mul_sub, trace_smul, trace_sub,
+        trace_pauli_mul_pauli, trace_pauli_mul_pauli, norm_smul, Complex.norm_real, norm_inv,
+        Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      split_ifs with h h' h'
+      · exact absurd (h.symm.trans h') (x_ne_y j)
+      all_goals simp [hN.le]
+    have h3 : (pauli 𝐱 * (∑ k, (p k : ℂ) • anc (U k : Op (ι ⊕ κ)) (σ k)) M).trace.re ≤
+        (√2)⁻¹ * 2 ^ Fintype.card ι := by
+      refine (Complex.re_le_norm _).trans ?_
+      simp only [LinearMap.sum_apply, LinearMap.smul_apply, Matrix.mul_sum, Matrix.mul_smul,
+        trace_sum, trace_smul, hw, smul_eq_mul]
+      refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => ?_).trans_eq
+        (by rw [← Finset.sum_mul, hp1, one_mul]) :
+          _ ≤ (√2)⁻¹ * 2 ^ Fintype.card ι)
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hp k), norm_mul]
+      exact mul_le_mul_of_nonneg_left ((mul_le_of_le_one_left (norm_nonneg _) (hμ k)).trans (h2 k))
+        (hp k)
+    rw [trace_mul_gate, hTM, pauli_x, hXX, trace_one, Fintype.card_fun, ZMod.card, abs_sub_comm]
+    rw [pauli_x] at h3
+    refine le_trans ?_ (le_abs_self _)
+    push_cast
+    norm_cast at h3 ⊢
+    push_cast at h3 ⊢
+    linarith
+
+/-! ### Permutations with phases, and the Hadamard gate -/
+
+/-- **No Hadamard gate from unitaries that permute the basis states up to factors**, such as
+circuits of CNOT, `CZ`, `CCZ` and `T` gates, with any ancillas and without measurement. -/
+theorem monomial_ne_hadamard {U : Op (ι ⊕ κ)} (hU : U ∈ unitaryGroup (ι ⊕ κ → F2) ℂ)
+    (π : Equiv.Perm (ι ⊕ κ → F2)) (hπ : ∀ s t, s ≠ π t → U s t = 0) {σ : Op κ}
+    (hσ : σ.PosSemidef) (h1 : σ.trace = 1) : ∃ ρ : Op ι, ρ.PosSemidef ∧ ρ.trace = 1 ∧
+      1 / 2 ≤ traceDistance (anc U σ ρ) (Clifford.hadamard j * ρ * (Clifford.hadamard j)ᴴ) := by
+  have hH := Clifford.hadamard_mem_unitaryGroup j
+  have hZ : 𝐙 * 𝐙 = 1 := by rw [← map_mul, Pauli.Z_mul_Z, map_one]
+  refine exists_state (preserves_anc hU hσ h1) (preserves_gate hH) (Q := 𝐙) (M := 𝐗)
+    (by rw [← Pauli.herm_toSymp_Z]; exact conjTranspose_pauli _) hZ
+    (by rw [← pauli_x, conjTranspose_pauli]) (by rw [← pauli_x, pauli_mul_self]) (trace_X j) ?_
+  have h2 : (𝐙 * anc U σ 𝐗).trace = 0 := by
+    rw [trace_mul_anc]
+    refine Finset.sum_eq_zero fun s _ => ?_
+    rw [diag_apply, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun t _ => ?_
+    by_cases hst : s = t
+    · rw [← hst, tensorOp_apply, Pauli.toMatrix_X_apply, ite_eq_right, zero_mul, mul_zero]
+      intro h
+      simpa using congrFun h j
+    · refine mul_eq_zero_of_left ?_ _
+      rw [Matrix.mul_apply]
+      refine Finset.sum_eq_zero fun a _ => ?_
+      by_cases ha : a = π t
+      · rw [Matrix.mul_apply, Finset.sum_eq_zero, zero_mul]
+        intro b _
+        by_cases hb : b = π s
+        · rw [tensorOp_apply, Pauli.toMatrix_Z_apply, Matrix.one_apply, ite_mul, zero_mul]
+          split_ifs with h3 h4
+          · refine absurd (π.injective ?_) hst
+            rw [← hb, ← ha, ← Sum.elim_comp_inl_inr b, h3, h4, Sum.elim_comp_inl_inr]
+          all_goals simp
+        · rw [conjTranspose_apply, hπ b s hb, star_zero, zero_mul]
+      · rw [hπ a t ha, mul_zero]
+  rw [h2, trace_mul_gate, Clifford.hadamard_mul_toMatrix, PauliAut.hadamard_X, Matrix.mul_assoc,
+    show Clifford.hadamard j * (Clifford.hadamard j)ᴴ = 1 from mem_unitaryGroup_iff.1 hH,
+    Matrix.mul_one, hZ, trace_one, Fintype.card_fun, ZMod.card,
+    Complex.natCast_re, Complex.zero_re, zero_sub, abs_neg, one_mul]
+  push_cast
+  exact le_abs_self _
 
 end MeasurementFree
