@@ -1270,8 +1270,15 @@ and none of this has been refereed.
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
   (`referee_zhang_chen_qhb.md`). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different proof
-  of a more general statement. Lean: `d ≤ 8` is done (item 0c); the general case (their Lemmas 1–4, the charging argument, certificates P1–P4) is not
-  planned. Not our theorem.
+  of a more general statement. Lean: `d ≤ 8` is done (item 0c). **A new, shorter proof for every
+  `t`, refereed** (`qhb_crude_route.md` §§1–7; `referee_qhb_crude_route.md`, both parts: correct, no
+  gap): the crude intersection count `V_t(n) B_t(n,s) ≤ L_t(s)²` holds for every `t ≥ 1`,
+  `n ≥ 6t − 1`, `1 ≤ s ≤ 2t` (a log-concavity bound on `B` and a step `E(s+2) ≤ E(s)` certified by
+  ball arithmetic for `t ≥ 60`; an exact integer coefficient check for `t ≤ 59`, rerun by the
+  referee), so with the Li–Xing reduction (`QCode.hamming_bound_of_lloyd`, in Lean) and Rains's
+  length bound (quant-ph/9611001, Thm 15, which rests on his shadow paper) it gives Zhang–Chen's
+  Theorem 1 without their Lemmas 1–4, the charging argument and the certificates P1–P8. Lean for
+  every `t` is not planned yet (estimate several thousand lines; `t ≤ 59` is the bottleneck).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
