@@ -44,13 +44,15 @@ unsolvable clusters, then take any solution inside each cluster. Its threshold f
 Kovalev and Pryadko, arXiv:1208.2317, prove that any LDPC family whose distance grows as a power of
 the length has a threshold for erasures and for depolarizing noise on the qubits, with
 maximum-likelihood decoding. Gottesman, arXiv:1310.2984v3, proves the threshold under circuit noise
-for such families with a decoder that need not be efficient, and points out that an efficient
-decoder is needed. The library has his theorem for cluster-halving decoders such as minimum-weight
-decoding. Here the decoder is the cluster decoder, which runs in polynomial time (growth for at most
-as many rounds as there are detectors, Gaussian elimination per cluster; the running time is not
-formalized). Fawzi, Grospellier and Leverrier, arXiv:1808.03821, prove a threshold under circuit
-noise for small-set-flip on quantum expander codes, which needs expansion; the statement here needs
-only bounded weights and polynomial distance. A search of the literature was limited; we found no
+for LDPC families whose distance grows, with minimum-weight decoding ("a (not necessarily efficient)
+decoding algorithm"), and notes that some code families lack an efficient decoder, so that his
+result then needs free classical computation. The library has his theorem for cluster-halving
+decoders such as minimum-weight decoding. Here the decoder is the cluster decoder, which runs in
+polynomial time (growth for at most as many rounds as there are detectors, Gaussian elimination per
+cluster; the running time is not formalized). Fawzi, Grospellier and Leverrier, arXiv:1808.03821,
+prove a threshold under circuit noise for small-set-flip on quantum expander codes, which needs
+expansion; the statement here needs only bounded weights and polynomial distance, a stronger
+condition on the distance than Gottesman's. A search of the literature was limited; we found no
 earlier proof of a circuit-level threshold for a union-find decoder of LDPC codes with polynomial
 distance.
 
