@@ -280,8 +280,12 @@ coupling (`1` fault each; a fault of a face check is counted as such an error). 
 `2 + 2R` and are harmless alone. For `k = 1` (`d = 3`) a cut and one data error can be harmful:
 `R + 2 ≥ d` faults. For `k = 2` (`d = 5`) no cut with `1` further fault (`R = 2`: `4` faults) and
 no cut with `2` further faults (`R = 1`: `4` faults), over all `20` cuts, is harmful. So in this
-model the minimum is `d` for `k = 1, 2` and `R = 1, 2, 3`. Not covered: other trees than the
-serpentine order, faults inside the rounds other than masks, and `k ≥ 3`. No bound on such
+model the minimum is `d` for `k = 1, 2` and `R = 1, 2, 3`. The cuts are those of the growth tree
+of `VerifiedCat.combTmpl` (a spine of bridges in each comb with the cat qubits as leaves, the combs
+joined by connectors): suffixes of the order row `0` left to right, then the rows `4 j` left to
+right for odd `j` and right to left for even `j`; a cut at a single leaf is one data error. Not
+covered: faults inside the rounds other than masks (flips of cat qubits between rounds), and
+`k ≥ 3`. No bound on such
 combinations is proved, and the charges of `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
 the plane remains open.
 
