@@ -1924,3 +1924,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitDeferred
 import FTQCLean.FT.Sweep.KickMemoryHamiltonian
 import FTQCLean.FT.Assumptions.DiagonalCircuitECSteps
 import FTQCLean.FT.Assumptions.DiagonalCircuitMemAlign
+import FTQCLean.FT.Noise.CoarseGrain

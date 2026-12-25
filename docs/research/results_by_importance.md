@@ -957,6 +957,14 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* A threshold for the memoryless sweep rule of the 3D toric code with measurement errors in every
+  round (`docs/research/local_decoders.md`, Statement 34; paper only, not yet refereed). Periodic
+  cubic lattice, loop sector, phenomenological local stochastic noise, one sweep per round in a
+  fixed direction: failure at most `2(T+L+2)L³(p/p₀)^{⌊L/4⌋/2800}` for `p ≤ p₀ ≈ 10^{-8110}`.
+  Vasmer–Browne–Kubica (arXiv:2004.07247) ask for such a threshold and say their technique seems
+  to break down; Kubica–Preskill (arXiv:1809.10145) treat the rule without errors. Not covered:
+  their rhombic dodecahedral lattice, boundaries, changing sweep directions, circuit noise.
+
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
   all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
@@ -1027,10 +1035,12 @@ and none of this has been refereed.
   reading travelled before the restart; the multi-scale argument tolerates lateness `O(W^a)` with
   `a < 2`, and a term `λτ` is absorbed when the hierarchy ratio exceeds `1 + λ`. On paper
   (`lake_window_proof.md` §15–21, refereed once): chain links shrink geometrically (Lemma LS), the
-  interleaving lag is non-increasing, and time spent on one pre-restart world-line is `O(τ)`; this
-  and a chain switches world-lines at most `(τ+1)(v+2) + 1` times (each switch passes a death
-  point). The erosion bound follows if either the sustained lag or the number of switches per
-  chain is bounded by a constant; both are open on paper, and numerically the lag is 1 and the
+  interleaving lag is non-increasing, and time spent on one pre-restart world-line is `O(τ)`, and
+  a chain switches world-lines at most `(τ+1)(v+2) + 1` times (each switch passes a death point).
+  Conditional result on paper (`lake_window_proof.md` §25): if the sustained lag, or the number of
+  switches per chain, is bounded by a constant, then at fixed `v ≥ v₀ ≈ 92–95` and noise
+  `p ≤ p₀(v)` the expected decoding time of the window family is at least `(log N)^{21/20}`, so
+  the conjecture fails. Both assumptions are open on paper; numerically the lag is 1 and the
   switches at most 2. Simpler routes were refuted on the way: "no late
   X-event has a late partner" and "chain length bounded" are false. Nothing is
   proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
