@@ -198,6 +198,24 @@ and none of this has been refereed.
    Not proved: the rate at a fixed `p` below threshold; the limits are stated in the docstrings,
    from the two bounds, not as a Lean statement about limits.
 
+6a. **Postselection under memoryless coherent noise: the accepted output is close to the ideal one,
+   with no division by the acceptance probability.** `MemorylessPostselection.memoryless_bound`
+   (FT/Postselection: GradedCone, GradedContraction, GradedLeakage, MemorylessPostselection; about
+   1,350 lines): `M` noisy rounds `S_r ⊗ 1 + B_r` (good part `S_r` contracting on junk, bad part
+   `B_r` with fault exponents) from `e₀ ⊗ ψ`, `ψ` the ideal logical state; with `s = 16η`,
+   `τ = ⌈d/2⌉`, `a = 2ν(d+4)s^d`, `b = 2ν(τ+2)s^τ`, `D = (127/126)(63/61)(Ma + (3/2)b) ≤ 1/4`, the
+   accepted output's component orthogonal to the ideal logical state is at most `4D` times its
+   no-syndrome norm, for every `M`. Coherent errors can concentrate on the accepted branch, so the
+   usual bound `ε/P(accept)` blows up as acceptance decays; this bound does not. The second term is
+   AGP's unprotected final decoding step and counts once. Scope (assumptions (A1)–(A3) of the
+   note): every round measures a generating set; the round's logical circuit preserves the
+   fault-unit weight (transversal CNOTs between blocks and non-transversal gates excluded); `d` is
+   the round's fault distance `d_f`, hooks included, flags not counted. The step from circuits to
+   the hypotheses of the theorem (Lemma 1, the grading of a round) is on paper; the theorem is
+   stated in the interaction picture; constants are coarser than the paper's (`16η` for `8η`).
+   Paper proof refereed (`referee_postselection_G.md`: no fatal error). Contrast: with a bath of
+   unbounded memory, postselection has no threshold (In progress, section (E)).
+
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
    propose to improve their threshold for local coherent noise, whose amplitude is effectively the
@@ -1174,19 +1192,6 @@ and none of this has been refereed.
   noise (the
   obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
   time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
-
-* Postselection with memoryless coherent noise: multiplicative control of acceptance
-  (`docs/research/memoryless_postselection.md`, section (G); complete paper proof, refereeing in
-  progress). Repeated detection rounds of a stabilizer code with deferred ancilla measurements, each
-  round a junk-graded map `S_r ⊗ U_r + B_r`: the accepted output differs from the ideal logical
-  state, relative to its norm, by at most `4.15 Σ`, `Σ = 2Mν(d+1)²(8η)^d + 6ν(τ+2)(8η)^τ`,
-  `τ = ⌈d/2⌉`, for every number `M` of rounds, with no division by the acceptance probability, if
-  `n_r q ≤ 1/(132 e)` per round. The second term is AGP's unprotected final decoding step. The
-  fault-distance hypothesis (FD) is assumed, derived informally only for rounds without hooks.
-  This is the Markovian side of (E): there the bath's memory defeats postselection. Lean: the
-  graded cone lemma is in Lean (`GradedCone.act_inCone`, FT/Postselection/GradedCone); the referee
-  (`referee_postselection_G.md`) found no fatal error; (FD) must be stated with the fault distance
-  of the round (hooks) and for rounds whose circuit preserves the single-fault errors.
 
 * Non-commuting Gaussian bath, local memory (`docs/research/noncommuting_bath_proof.md`, 9 lemmas;
   refereed, `referee_noncommuting_bath.md`: no fatal error, two fixable points). At zero
