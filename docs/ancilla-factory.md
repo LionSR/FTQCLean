@@ -28,7 +28,8 @@ steps count in the depth `D ≤ A W ^ β`.
 
 Let `B` be a Clifford circuit whose last location on every output qubit is a wait. Define
 `T₀ = B` and `T_{k+1} = FT(T_k)` followed by a decoding circuit of the Steane code on the block of
-every output of `T_k`, and again a wait. The outputs of every `T_k` are those of `B`. For local
+every output of `T_k`, and again a wait. The decoding circuit is eleven `CNOT`s and measures nothing:
+the correction comes from the syndromes that `FT(T_k)` has measured. The outputs of every `T_k` are those of `B`. For local
 stochastic Pauli noise of rate `p` on `T_L`, with `2 A p ≤ 1`:
 
 * on every record, the state of the outputs, after a Pauli correction computed from the record, is
@@ -50,7 +51,8 @@ construction with magic states (`FTQCLean.FT.Tower.DistillTower`).
 | Output state | Faults act on the output state as a Pauli error that does not depend on the outcomes | `STower.Circuit.outVal_shift` |
 | Output state | The ideal output of `FT(C)` decodes to the output of `C` | `STower.sum_chiR_outVal_sft` |
 | Output state | If the last wait of an output is good and its rectangle has no fault, the error of its block, corrected by the tracked frame, is the codeword of the error of `C` | `STower.frame_simS_out` |
-| Decoding | The Steane decoding circuit of one block, ideal and with faults | open |
+| Decoding | The Steane decoding circuit of one block | `STower.dec_back`, `STower.decPost_frame` |
+| Decoding | One level: `FT(C)` with decoded and corrected outputs gives the outputs of `C`, with no error on an output whose last wait is good and whose rectangle and decoder have no fault | `STower.level_out` |
 | Decoding | The recursion `T_k`, and the hypotheses of the noise theorem on witnesses and regions | open |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | The encoding circuit prepares `vecState (U Π)` | open |
