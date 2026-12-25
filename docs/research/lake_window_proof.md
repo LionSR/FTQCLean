@@ -1503,6 +1503,10 @@ open, and so does the alternative, O(1) switches per chain.
 - κ ≤ 2.2;
 - no late X-events in exhaustive searches on 22 and 24 edges (v = 3, 4, 6) and 26 edges (v = 3).
 
+**Late switches (coordinator's question).** Rays launched after τ_{k−1} do switch at lower-level
+death points; every switch is at a pre-τ death by construction. See §26 for the time-depth bound
+(≤ τv/Q switches at level ≤ k−2 debris, O(2^k) at level k−1). The gate is unchanged.
+
 **This line is paused here.**
 
 ## 26. Reconciliation with cubic-barrier's switch accounting (coordinator's request)
