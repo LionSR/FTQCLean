@@ -305,4 +305,89 @@ theorem norm_run_le_mul (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀
   have := prod_le_exp (by norm_num : (0 : ℝ) ≤ 2) n
   rwa [show (2 : ℝ) / 63 = 2 / 63 by rfl] at this
 
+/-! ### Runs of good rounds from a cone vector -/
+
+/-- Good rounds keep the cone, and the no-syndrome component grows by at least `15/16` and at
+most `17/16` per round. -/
+theorem run_inCone (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
+    (hS : ∀ i, IsGood wt w₀ η ρ (S i)) :
+    ∀ n i (x : ∀ w, V w), InCone wt w₀ η x →
+      InCone wt w₀ η (run S i n x) ∧ (15 / 16) ^ n * ‖x w₀‖ ≤ ‖run S i n x w₀‖ ∧
+        ‖run S i n x w₀‖ ≤ (17 / 16) ^ n * ‖x w₀‖
+  | 0, _, x, hx => by simp [run, hx]
+  | n + 1, i, x, hx => by
+    obtain ⟨hc, hlo, hhi⟩ := (hS i).inCone hs hx
+    obtain ⟨hc', hlo', hhi'⟩ := run_inCone hs hS n (i + 1) _ hc
+    refine ⟨hc', ?_, ?_⟩ <;> rw [run, pow_succ']
+    · calc 15 / 16 * (15 / 16) ^ n * ‖x w₀‖ = (15 / 16) ^ n * (15 / 16 * ‖x w₀‖) := by ring
+        _ ≤ (15 / 16) ^ n * ‖act (S i) x w₀‖ := mul_le_mul_of_nonneg_left hlo (by positivity)
+        _ ≤ _ := hlo'
+    · calc _ ≤ (17 / 16) ^ n * ‖act (S i) x w₀‖ := hhi'
+        _ ≤ (17 / 16) ^ n * (17 / 16 * ‖x w₀‖) := mul_le_mul_of_nonneg_left hhi (by positivity)
+        _ = _ := by ring
+
+omit [Fintype ι] in
+/-- A cone vector is its no-syndrome coordinate times a normalized cone vector. -/
+theorem normalize (hs : Setting wt w₀ η ρ e₀ coord) {x : ∀ w, V w} (hx : InCone wt w₀ η x)
+    (h0 : x w₀ ≠ 0) :
+    ∃ μ : ℂ, μ ≠ 0 ∧ ‖μ‖ = ‖x w₀‖ ∧ (μ⁻¹ • x) w₀ = e₀ ∧
+      (∀ w, ‖(μ⁻¹ • x) w‖ ≤ (8 * η) ^ wt w * 1) ∧ x = μ • (μ⁻¹ • x) := by
+  have hμ : coord (x w₀) ≠ 0 := fun h => h0 (by rw [← hs.coord_smul (x w₀), h, zero_smul])
+  refine ⟨coord (x w₀), hμ, (hs.norm_eq _).symm, ?_, fun w => ?_, ?_⟩
+  · rw [Pi.smul_apply]
+    set c := coord (x w₀)
+    have hc : x w₀ = c • e₀ := (hs.coord_smul _).symm
+    rw [hc, smul_smul, inv_mul_cancel₀ hμ, one_smul]
+  · rw [Pi.smul_apply, norm_smul, norm_inv, ← hs.norm_eq, mul_one,
+      inv_mul_le_iff₀ (norm_pos_iff.2 h0), mul_comm]
+    exact hx w
+  · rw [smul_smul, mul_inv_cancel₀ hμ, one_smul]
+
+variable [DecidableEq ι]
+
+/-- The no-syndrome vector `e₀`. -/
+def e0v (e₀ : V w₀) : ∀ w, V w := Pi.single w₀ e₀
+
+omit [Fintype ι] in
+theorem e0v_inCone (hs : Setting wt w₀ η ρ e₀ coord) : InCone wt w₀ η (e0v (V := V) e₀) := by
+  intro w
+  by_cases hw : w = w₀
+  · subst hw; simp [e0v, hs.wt₀]
+  · simp only [e0v, Pi.single_eq_of_ne hw, norm_zero]
+    exact mul_nonneg (pow_nonneg (by linarith [hs.η0]) _) (norm_nonneg _)
+
+/-- **Corollary 2' of the note (splitting).** The growth of `e₀` over `k + 1 + m` good rounds is at
+least `(126/127) G⁻¹` times the product of its growths over the first `k` and the last `m`. -/
+theorem split_le (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
+    (hS : ∀ i, IsGood wt w₀ η ρ (S i)) (i k m : ℕ) :
+    126 / 127 * ‖run S i k (e0v e₀) w₀‖ * ‖run S (i + k + 1) m (e0v e₀) w₀‖ ≤
+      Real.exp (2 / 63) * ‖run S i (k + 1 + m) (e0v e₀) w₀‖ := by
+  have he := e0v_inCone (V := V) hs
+  obtain ⟨hg, hglo, -⟩ := run_inCone hs hS k i _ he
+  have he0 : ‖e0v (V := V) e₀ w₀‖ = 1 := by simp [e0v, hs.norm_e₀]
+  have hgpos : 0 < ‖run S i k (e0v e₀) w₀‖ := by
+    rw [he0, mul_one] at hglo; exact lt_of_lt_of_le (by positivity) hglo
+  obtain ⟨μ, hμ0, hμ, hn0, hnb, hrep⟩ := normalize hs hg (norm_pos_iff.1 hgpos)
+  set g' := μ⁻¹ • run S i k (e0v e₀)
+  obtain ⟨mx, -, ex, -, hmx, -, -, hx', -, -⟩ :=
+    step hs (hS (i + k)) le_rfl hn0 hn0 hnb hnb (fun w => by simp)
+  have hmx0 : mx ≠ 0 := fun h => by rw [h] at hmx; norm_num at hmx
+  set y' := mx⁻¹ • act (S (i + k)) g' with hy'
+  have hn0' : y' w₀ = e₀ := by
+    rw [hy', Pi.smul_apply, ex, smul_smul, inv_mul_cancel₀ hmx0, one_smul]
+  have hact : act (S (i + k)) g' = mx • y' := by
+    rw [hy', smul_smul, mul_inv_cancel₀ hmx0, one_smul]
+  have hrun : run S i (k + 1 + m) (e0v e₀) = (μ * mx) • run S (i + k + 1) m y' := by
+    rw [add_assoc, run_steps, hrep, show 1 + m = m + 1 by ring, run, act_smul, hact, smul_smul,
+      run_smul]
+  have hL := norm_run_le_mul hs hS (x := e0v e₀) (y := y')
+    (by simp [e0v]) hn0' (fun w => by rw [mul_one]; simpa [he0] using he w) hx' (i + k + 1) m
+  rw [hrun, Pi.smul_apply, norm_smul, norm_mul, hμ]
+  calc 126 / 127 * ‖run S i k (e0v e₀) w₀‖ * ‖run S (i + k + 1) m (e0v e₀) w₀‖
+      ≤ ‖run S i k (e0v e₀) w₀‖ * ‖mx‖ *
+          (Real.exp (2 / 63) * ‖run S (i + k + 1) m y' w₀‖) := by
+        have := mul_le_mul hmx hL (norm_nonneg _) (norm_nonneg _)
+        nlinarith [norm_nonneg (run S i k (e0v e₀) w₀)]
+    _ = _ := by ring
+
 end GradedContraction
