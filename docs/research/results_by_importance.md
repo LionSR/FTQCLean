@@ -522,11 +522,15 @@ and none of this has been refereed.
   `4t + 2n^K + 8 ≤ n^l` is at least a second-order Bonferroni sum over the windows, given the
   background bound; `LakeInf.prob_slow`: the two joined, unconditionally: on `N` edges with
   independent noise of small rate, with the parameters in the stated ranges, the decoder still has
-  anyons at time `t` with probability at least `1/4` whenever `4t + 2n^K + 8 ≤ n^l`. Remaining: the
-  explicit sizes of the pattern and its zone and the asymptotic choice of parameters, which should
-  give mean decoding time at least `c (log L)^(1/γ - o(1))`, `γ = log_n(n-1)`.
+  anyons at time `t` with probability at least `1/4` whenever `4t + 2n^K + 8 ≤ n^l`.
+  `LakeInf.exists_log_rpow_le_mean_time`: with explicit sizes of the pattern and its zones, for
+  independent noise of rate `0 < p ≤ 1/416` on an open chain of `N` edges and all large `N`, every
+  stopping time at which the rule has cleared every fault pattern has mean at least
+  `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
+  infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
+  `log 6 / log 5 ≈ 1.11`), larger `p`, the ring.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
-  the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 2
+  the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 1
   is about the decoder at a fixed finite speed (`v = 3` in his numerics, `v > 2` in Theorem 5.1). No formal statement relates the
   two; the result shows that the mechanism, nearest-anyon attraction, is incompatible with
   `O(log L)`, and the finite-speed automaton still needs its own recursion with message delays,
