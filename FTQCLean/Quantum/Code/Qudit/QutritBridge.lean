@@ -761,4 +761,381 @@ theorem Qq_nonpos (t n z : ℕ) (ht : 1 ≤ t) (hn : 2 * t + 1 ≤ n) (hz : 2 * 
       rw [Top, hT z (by omega), hT (z + 1) (by omega), hT (z - 1) (by omega)]; ring
     rw [Qq, hTT, hT z (by omega), hC z (by omega)]; ring_nf; rfl
 
+/-! ### The tail: `Qq ≤ 0` from ratio bounds on the increments -/
+
+/-- The increment `I(k) = C_k − C_{k+1}` for qutrits. -/
+theorem Cq_sub_succ (t n k : ℕ) (hk : k + 1 ≤ n) :
+    Cq t n k - Cq t n (k + 1) = Isum 8 t k (n - k - 1) := by
+  have h := Cnt_sub 8 t k (n - k - 1)
+  rw [coeff_Phi_tt, show n - k - 1 + 1 = n - k by omega] at h
+  rw [Cq, Cq, ← h, show n - (k + 1) = n - k - 1 by omega]
+
+/-- The ratio bound `ℓ_k = 7 (k − t)² / (k (2t − k + 1))`. -/
+def ell (t k : ℕ) : ℚ := 7 * ((k : ℚ) - t) ^ 2 / (k * (2 * t - k + 1))
+
+/-- `ℓ_k I(k) ≤ I(k − 1)` for `t ≤ k ≤ 2t`, `k + 1 ≤ n`. -/
+theorem ell_mul_le (t n k : ℕ) (htk : t ≤ k) (hk : k ≤ 2 * t) (hk1 : 1 ≤ k) (hn : k + 1 ≤ n) :
+    ell t k * (Cq t n k - Cq t n (k + 1) : ℤ) ≤ (Cq t n (k - 1) - Cq t n k : ℤ) := by
+  have hr := Isum_ratio 8 (by norm_num) t k (n - k - 1) htk hk
+  rw [show n - k - 1 + 1 = n - (k - 1) - 1 by omega] at hr
+  rw [Cq_sub_succ t n k hn, show Cq t n (k - 1) - Cq t n k = Cq t n (k - 1) - Cq t n (k - 1 + 1)
+    by rw [Nat.sub_add_cancel hk1], Cq_sub_succ t n (k - 1) (by omega)]
+  have hd : (0 : ℚ) < (k : ℚ) * (2 * t - k + 1) := by
+    have : (k : ℚ) ≤ 2 * t := by exact_mod_cast hk
+    have : (1 : ℚ) ≤ k := by exact_mod_cast hk1
+    positivity
+  rw [ell, div_mul_eq_mul_div, div_le_iff₀ hd]
+  simp only [Nat.cast_ofNat] at hr
+  have hr' : (((8 : ℤ) - 1) * ((k : ℤ) - t) ^ 2 * Isum 8 t k (n - k - 1) : ℚ) ≤
+      ((k : ℤ) * (2 * t - k + 1) * Isum 8 t (k - 1) (n - (k - 1) - 1) : ℚ) := by
+    exact_mod_cast hr
+  push_cast at hr' ⊢
+  linarith
+
+/-- `ℓ` increases from `t` on. -/
+theorem ell_mono (t k : ℕ) (htk : t ≤ k) (hk : k + 1 ≤ 2 * t) : ell t k ≤ ell t (k + 1) := by
+  have h1 : (t : ℚ) ≤ k := by exact_mod_cast htk
+  have h2 : (k : ℚ) + 1 ≤ 2 * t := by exact_mod_cast hk
+  have ht : (1 : ℚ) ≤ t := by
+    have : 1 ≤ t := by omega
+    exact_mod_cast this
+  rw [ell, ell, div_le_div_iff₀ (by nlinarith) (by push_cast; nlinarith)]
+  push_cast
+  have a : ((k : ℚ) - t) ^ 2 ≤ ((k : ℚ) + 1 - t) ^ 2 := by nlinarith
+  have b : ((k : ℚ) + 1) * (2 * t - (k + 1) + 1) ≤ k * (2 * t - k + 1) := by nlinarith
+  have c0 : (0 : ℚ) ≤ ((k : ℚ) + 1) * (2 * t - (k + 1) + 1) := by nlinarith
+  nlinarith [mul_le_mul a b c0 (by positivity)]
+
+/-- **The geometric tail bound.** If `ℓ_k > 1` then `(ℓ_k − 1) C_k ≤ I(k − 1)`, for
+`t + 1 ≤ k ≤ 2t`, `2t + 1 ≤ n`. -/
+theorem geom_tail (t n : ℕ) (hn : 2 * t + 1 ≤ n) :
+    ∀ r, ∀ k, k + r = 2 * t → t + 1 ≤ k → 1 < ell t k →
+      (ell t k - 1) * (Cq t n k : ℚ) ≤ (Cq t n (k - 1) - Cq t n k : ℤ) := by
+  intro r
+  induction r with
+  | zero =>
+    intro k hk htk hl
+    rw [add_zero] at hk; subst hk
+    have h := ell_mul_le t n (2 * t) (by omega) le_rfl (by omega) hn
+    rw [Cq_eq_zero t n (2 * t + 1) (by omega), sub_zero] at h
+    have hC : (0 : ℚ) ≤ Cq t n (2 * t) := by
+      rw [Cq_two_t t n hn]; exact_mod_cast Isum_nonneg _ _ _
+    push_cast at h ⊢
+    nlinarith
+  | succ r ih =>
+    intro k hk htk hl
+    have hmono := ell_mono t k (by omega) (by omega)
+    have hl' : 1 < ell t (k + 1) := lt_of_lt_of_le hl hmono
+    have h1 := ih (k + 1) (by omega) (by omega) hl'
+    rw [Nat.add_sub_cancel] at h1
+    have h2 := ell_mul_le t n k (by omega) (by omega) (by omega) (by omega)
+    -- `C_k = I(k) + C_{k+1}` and `(ℓ_{k+1} − 1) C_{k+1} ≤ I(k)`
+    have hI0 : (0 : ℚ) ≤ ((Cq t n k - Cq t n (k + 1) : ℤ) : ℚ) := by
+      rw [Cq_sub_succ t n k (by omega)]; exact_mod_cast Isum_nonneg _ _ _
+    have hpos : (0 : ℚ) < ell t (k + 1) - 1 := by linarith
+    push_cast at h1 h2 hI0 ⊢
+    -- `(ℓ_k − 1) C_k ≤ (ℓ_k − 1)(1 + 1/(ℓ_{k+1} − 1)) I(k) ≤ ℓ_k I(k) ≤ I(k − 1)`
+    have hC1 : (Cq t n (k + 1) : ℚ) ≤ ((Cq t n k : ℚ) - Cq t n (k + 1)) / (ell t (k + 1) - 1) := by
+      rw [le_div_iff₀ hpos]; linarith
+    have key : (ell t k - 1) * (Cq t n k : ℚ) ≤ ell t k * ((Cq t n k : ℚ) - Cq t n (k + 1)) := by
+      have e : (Cq t n k : ℚ) = ((Cq t n k : ℚ) - Cq t n (k + 1)) + Cq t n (k + 1) := by ring
+      set x := (Cq t n k : ℚ) - Cq t n (k + 1)
+      have hx : (Cq t n (k + 1) : ℚ) ≤ x / (ell t (k + 1) - 1) := hC1
+      have hy : x / (ell t (k + 1) - 1) ≤ x / (ell t k - 1) :=
+        div_le_div_of_nonneg_left hI0 (by linarith) (by linarith)
+      have hz : (ell t k - 1) * (x / (ell t k - 1)) = x := by field_simp
+      nlinarith [mul_le_mul_of_nonneg_left (hx.trans hy) (by linarith : (0 : ℚ) ≤ ell t k - 1)]
+    linarith
+
+/-- The coefficients of `Qq(s) = ∑_{|d| ≤ 2} a_d C_{s+d}` (`A(w) = 8(n−w) + w`, `B(w) = 8(n−w)`). -/
+def qa (t n s : ℕ) (d : ℤ) : ℚ :=
+  let A : ℚ → ℚ := fun w => 8 * ((n : ℚ) - w) + w
+  let B : ℚ → ℚ := fun w => 8 * ((n : ℚ) - w)
+  let β : ℚ := 8 * n - 7 * t + 1
+  let γ : ℚ := n * (n + 7 * t - 1)
+  let s' : ℚ := s
+  if d = 2 then -9 * B s' * B (s' + 1)
+  else if d = 1 then 9 * (A s' * B s' + B s' * A (s' + 1)) - 9 * β * B s'
+  else if d = 0 then -9 * (A s' ^ 2 + (s' + 1) * B s' + s' * B (s' - 1)) + 9 * β * A s' + 81 * γ
+  else if d = -1 then 9 * s' * (A s' + A (s' - 1)) - 9 * β * s'
+  else -9 * s' * (s' - 1)
+
+theorem Qq_expand (t n s : ℕ) (hs : 2 ≤ s) :
+    (Qq t n s : ℚ) = qa t n s (-2) * Cq t n (s - 2) + qa t n s (-1) * Cq t n (s - 1) +
+      qa t n s 0 * Cq t n s + qa t n s 1 * Cq t n (s + 1) + qa t n s 2 * Cq t n (s + 2) := by
+  simp only [Qq, Top, qa]
+  rw [show s + 1 - 1 = s by omega, show s - 1 + 1 = s by omega, show s - 1 - 1 = s - 2 by omega,
+    show s + 1 + 1 = s + 2 by omega]
+  push_cast
+  rw [Nat.cast_sub (by omega : 1 ≤ s)]
+  norm_num
+  ring
+
+/-- **The tail condition** at `s`: nonnegative increment coefficients (except the last), and
+`k₋₁ + k₀/ℓ_s + (k₁ + k₂ g)/(ℓ_s ℓ_{s+1}) ≤ −k₋₂ ℓ_{s−1}` with `g = 1/(ℓ_{s+2} − 1)` (or `0`
+past `2t`). -/
+def TailOK (t n s : ℕ) : Prop :=
+  let km2 := qa t n s (-2)
+  let km1 := km2 + qa t n s (-1)
+  let k0 := km1 + qa t n s 0
+  let k1 := k0 + qa t n s 1
+  let k2 := k1 + qa t n s 2
+  let g : ℚ := if s + 2 ≤ 2 * t then 1 / (ell t (s + 2) - 1) else 0
+  0 ≤ km1 ∧ 0 ≤ k0 ∧ 0 ≤ k1 ∧ 0 ≤ k2 ∧ (s + 2 ≤ 2 * t → 1 < ell t (s + 2)) ∧
+    0 < ell t s ∧ (s + 1 ≤ 2 * t → 0 < ell t (s + 1)) ∧
+    km1 + k0 / ell t s + (k1 + k2 * g) / (ell t s * ell t (s + 1)) ≤ -km2 * ell t (s - 1)
+
+/-- **The tail.** If `TailOK t n s` for `t + 2 ≤ s ≤ 2t` and `2t + 1 ≤ n`, then `Qq(s) ≤ 0`. -/
+theorem Qq_nonpos_of_tail (t n s : ℕ) (hts : t + 2 ≤ s) (hs : s ≤ 2 * t) (hn : 2 * t + 1 ≤ n)
+    (h : TailOK t n s) : Qq t n s ≤ 0 := by
+  obtain ⟨hm1, h0, h1, h2, hg1, hl0, hl1, hmain⟩ := h
+  set km2 := qa t n s (-2)
+  set km1 := km2 + qa t n s (-1)
+  set k0 := km1 + qa t n s 0
+  set k1 := k0 + qa t n s 1
+  set k2 := k1 + qa t n s 2
+  set g : ℚ := if s + 2 ≤ 2 * t then 1 / (ell t (s + 2) - 1) else 0
+  set x : ℕ → ℚ := fun k => ((Cq t n k - Cq t n (k + 1) : ℤ) : ℚ)
+  have hx0 : ∀ k, k + 1 ≤ n → 0 ≤ x k := fun k hk => by
+    simp only [x]; rw [Cq_sub_succ t n k hk]; exact_mod_cast Isum_nonneg _ _ _
+  -- the ratio facts
+  have F1 : ell t (s - 1) * x (s - 1) ≤ x (s - 2) := by
+    have := ell_mul_le t n (s - 1) (by omega) (by omega) (by omega) (by omega)
+    simp only [x]; rw [show s - 1 - 1 = s - 2 by omega, show s - 1 + 1 = s by omega] at this
+    rw [show s - 2 + 1 = s - 1 by omega, show s - 1 + 1 = s by omega]; exact this
+  have F2 : ell t s * x s ≤ x (s - 1) := by
+    have := ell_mul_le t n s (by omega) hs (by omega) (by omega)
+    simp only [x]; rw [show s - 1 + 1 = s by omega]; exact this
+  have F3 : ell t (s + 1) * x (s + 1) ≤ x s := by
+    rcases Nat.lt_or_ge s (2 * t) with hl | hl
+    · have := ell_mul_le t n (s + 1) (by omega) (by omega) (by omega) (by omega)
+      simp only [x]; rw [Nat.add_sub_cancel] at this; exact this
+    · have hz : x (s + 1) = 0 := by
+        simp only [x, Cq_eq_zero t n (s + 1) (by omega), Cq_eq_zero t n (s + 1 + 1) (by omega)]
+        simp
+      rw [hz, mul_zero]; exact hx0 s (by omega)
+  have F4 : (Cq t n (s + 2) : ℚ) ≤ g * x (s + 1) := by
+    simp only [g]
+    split_ifs with hs2
+    · have hl := hg1 hs2
+      have := geom_tail t n hn (2 * t - (s + 2)) (s + 2) (by omega) (by omega) hl
+      rw [show s + 2 - 1 = s + 1 by omega] at this
+      have hp : (0 : ℚ) < ell t (s + 2) - 1 := by linarith
+      rw [one_div, ← div_eq_inv_mul, le_div_iff₀ hp]
+      simp only [x]; rw [show s + 1 + 1 = s + 2 by omega]; linarith
+    · rw [Cq_eq_zero t n (s + 2) (by omega)]; simp
+  -- the expansion in increments
+  have hE := Qq_expand t n s (by omega)
+  have hC : (Qq t n s : ℚ) = k2 * Cq t n (s + 2) + k1 * x (s + 1) + k0 * x s +
+      km1 * x (s - 1) + km2 * x (s - 2) := by
+    rw [hE]
+    simp only [x, k2, k1, k0, km1, km2]
+    rw [show s - 1 + 1 = s by omega, show s - 2 + 1 = s - 1 by omega,
+      show s + 1 + 1 = s + 2 by omega]
+    push_cast; ring
+  -- bound everything by `y = x (s − 1)`
+  set y := x (s - 1)
+  have hy : 0 ≤ y := hx0 (s - 1) (by omega)
+  have hxs : x s ≤ y / ell t s := by rw [le_div_iff₀ hl0]; linarith
+  have hxs1 : x (s + 1) ≤ y / (ell t s * ell t (s + 1)) := by
+    rcases Nat.lt_or_ge s (2 * t) with hl | hl
+    · have hp := hl1 (by omega)
+      rw [le_div_iff₀ (mul_pos hl0 hp)]
+      nlinarith [mul_le_mul_of_nonneg_left F3 hl0.le]
+    · have hz : x (s + 1) = 0 := by
+        simp only [x, Cq_eq_zero t n (s + 1) (by omega), Cq_eq_zero t n (s + 1 + 1) (by omega)]
+        simp
+      have he : ell t (s + 1) = 0 := by
+        have : (2 * (t : ℚ) - ((s + 1 : ℕ) : ℚ) + 1) = 0 := by
+          push_cast; have : (s : ℚ) = 2 * t := by exact_mod_cast (by omega : s = 2 * t)
+          linarith
+        rw [ell, this, mul_zero, div_zero]
+      rw [hz, he, mul_zero, div_zero]
+  have hg0 : 0 ≤ g := by
+    simp only [g]; split_ifs with hs2
+    · have := hg1 hs2; exact div_nonneg zero_le_one (by linarith)
+    · rfl
+  have hkm2 : km2 ≤ 0 := by
+    simp only [km2, qa]; norm_num
+    have : (2 : ℚ) ≤ s := by exact_mod_cast (by omega : 2 ≤ s)
+    nlinarith
+  have hx2 : ell t (s - 1) * y ≤ x (s - 2) := F1
+  have hfin : (Qq t n s : ℚ) ≤ y * (km1 + k0 / ell t s + (k1 + k2 * g) /
+      (ell t s * ell t (s + 1)) + km2 * ell t (s - 1)) := by
+    rw [hC]
+    have e1 : k2 * (Cq t n (s + 2) : ℚ) ≤ k2 * g * (y / (ell t s * ell t (s + 1))) := by
+      have := mul_le_mul_of_nonneg_left F4 h2
+      have := mul_le_mul_of_nonneg_left hxs1 (mul_nonneg h2 hg0)
+      nlinarith
+    have e2 : k1 * x (s + 1) ≤ k1 * (y / (ell t s * ell t (s + 1))) :=
+      mul_le_mul_of_nonneg_left hxs1 h1
+    have e3 : k0 * x s ≤ k0 * (y / ell t s) := mul_le_mul_of_nonneg_left hxs h0
+    have e4 : km2 * x (s - 2) ≤ km2 * (ell t (s - 1) * y) := mul_le_mul_of_nonpos_left hx2 hkm2
+    have eq : y * (km1 + k0 / ell t s + (k1 + k2 * g) / (ell t s * ell t (s + 1)) +
+        km2 * ell t (s - 1)) = k2 * g * (y / (ell t s * ell t (s + 1))) +
+          k1 * (y / (ell t s * ell t (s + 1))) + k0 * (y / ell t s) + km1 * y +
+            km2 * (ell t (s - 1) * y) := by ring
+    rw [eq]; linarith
+  have hneg : km1 + k0 / ell t s + (k1 + k2 * g) / (ell t s * ell t (s + 1)) +
+      km2 * ell t (s - 1) ≤ 0 := by linarith
+  have : (Qq t n s : ℚ) ≤ 0 := hfin.trans (mul_nonpos_of_nonneg_of_nonpos hy hneg)
+  exact_mod_cast this
+
+theorem Lq_zero (t n : ℕ) : Lq t n 0 = ∑ i ∈ range (t + 1), (8 : ℤ) ^ i * (n.choose i : ℤ) := by
+  simp only [Lq, QuditLloyd.lloyd, krawtchouk_zero_right]; push_cast; rfl
+
+theorem Cq_zero (t n : ℕ) : Cq t n 0 = ∑ i ∈ range (t + 1), (8 : ℤ) ^ i * (n.choose i : ℤ) := by
+  have hc := card_twoCentre_eq_Cnt (d := 3) (ι := Fin n) t 0
+  have hb := QuditPauli.card_ball (d := 3) (ι := Fin n) t
+  have hw : Symp.weight (0 : Symp (Fin n) (ZMod 3)) = 0 := Symp.weight_eq_zero.2 rfl
+  rw [hw] at hc
+  simp only [Fintype.card_fin] at hc hb
+  rw [hb] at hc
+  push_cast at hc
+  norm_num at hc
+  rw [Cq, Nat.sub_zero, ← hc]
+
+theorem Lq_zero_pos (t n : ℕ) : 0 < Lq t n 0 := by
+  rw [Lq_zero, sum_range_succ']
+  have : 0 ≤ ∑ i ∈ range t, (8 : ℤ) ^ (i + 1) * ((n.choose (i + 1) : ℕ) : ℤ) :=
+    sum_nonneg fun i _ => by positivity
+  simp; linarith
+
+/-- The bridge inequality at a tail shell: `TailOK` gives `V Qq(j) ≤ 0 ≤ 81 h(j) L(j)²`. -/
+theorem core_of_tail (t n j : ℕ) (htj : t + 2 ≤ j) (hj : j ≤ 2 * t) (hn : 2 * t + 1 ≤ n)
+    (h : TailOK t n j) : Lq t n 0 * Qq t n j ≤ 81 * hf t n j * Lq t n j ^ 2 := by
+  have hq := Qq_nonpos_of_tail t n j htj hj hn h
+  have hV := Lq_zero_pos t n
+  have hh : 0 ≤ hf t n j := by
+    simp only [hf]
+    have : (j : ℤ) ≤ n := by exact_mod_cast (by omega : j ≤ n)
+    have : (0 : ℤ) ≤ 9 * j + n + 7 * t - 1 := by
+      have : (1 : ℤ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+      have : (0 : ℤ) ≤ j := by positivity
+      have : (0 : ℤ) ≤ t := by positivity
+      linarith
+    nlinarith
+  nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0 : ℤ) ≤ 81) hh) (sq_nonneg (Lq t n j)),
+    mul_nonpos_of_nonneg_of_nonpos hV.le hq]
+
+
+/-- **The remaining inequality of the qutrit bridge**, on the overlapping shells:
+`V · Qq(j) ≤ 81 h(j) L(j)²` for `1 ≤ j ≤ 2t`, i.e. `F(j) ≤ (9ⁿ/V) f(j)` for the filtered
+square. Not proved here. -/
+def BridgeCore (t n : ℕ) : Prop :=
+  ∀ j, 1 ≤ j → j ≤ 2 * t → Lq t n 0 * Qq t n j ≤ 81 * hf t n j * Lq t n j ^ 2
+
 end QuditBridge
+
+namespace QCode
+
+open Module QuditBridge
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → ZMod 3))
+
+/-- **The qutrit quantum Hamming bound from the bridge inequality.** Let `Q` be a qutrit code
+with `K ≥ 2`, distance at least `2t + 1`, `t ≥ 2`, and length `n` with `8n ≤ 7t² + 23t + 8`. If
+`BridgeCore t n` holds, then `K V_t(n) ≤ 3ⁿ`. The proof is the Li–Xing bound with Zhang–Chen's
+quadratic-filtered Lloyd square `f_i = h(i) L(i)²` (arXiv:2606.22538v2, eq. (9)), the moment
+identity `QuditBridge.Fq_zero`, and `QuditBridge.Qq_nonpos` beyond the overlap. The hypothesis
+`BridgeCore t n` is not proved here. -/
+theorem quditHammingBound_three_of_core (t : ℕ) (ht : 2 ≤ t) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => ZMod 3) Q (2 * t + 1))
+    (hn2 : 8 * Fintype.card ι ≤ 7 * t ^ 2 + 23 * t + 8)
+    (hcore : BridgeCore t (Fintype.card ι)) :
+    finrank ℂ Q * quditVolume 3 t (Fintype.card ι) ≤ 3 ^ Fintype.card ι := by
+  set n := Fintype.card ι
+  have hQ : Q ≠ ⊥ := by rintro rfl; simp at hK
+  have hn := two_mul_add_one_le_card_of_distGE hK (δ := 2 * t) hd
+  set V : ℤ := Lq t n 0
+  have hV : 0 < V := Lq_zero_pos t n
+  have hVv : (quditVolume 3 t n : ℤ) = V := by
+    simp only [V, Lq_zero, quditVolume]; push_cast; norm_num
+  set f : ℕ → ℝ := fun i => ((hf t n i * Lq t n i ^ 2 : ℤ) : ℝ)
+  have hsum : ∀ j, ∑ i ∈ range (n + 1), f i * (krawtchouk (3 ^ 2 - 1) n i j : ℝ) =
+      ((Fq t n j : ℤ) : ℝ) := by
+    intro j
+    simp only [f, Fq, tr, show (3 : ℕ) ^ 2 - 1 = 8 by norm_num]; push_cast; rfl
+  have h81 : ∀ j, j ≤ n → ((Fq t n j : ℤ) : ℝ) = 9 ^ n * (Qq t n j : ℝ) / 81 := by
+    intro j hj
+    have := Fq_eq_Qq t n j hj
+    have h' : ((81 * Fq t n j : ℤ) : ℝ) = ((9 ^ n * Qq t n j : ℤ) : ℝ) := by rw [this]
+    push_cast at h'; linarith
+  have hVr : (0 : ℝ) < V := by exact_mod_cast hV
+  have hlx := Q.quditLiXing hQ hd f (9 ^ n / V) (fun i hi => ?_) ?_ (fun j hj hj2 => ?_)
+    (fun j hj hj2 => ?_)
+  · -- conclusion
+    rw [le_div_iff₀ hVr] at hlx
+    have h9 : (9 : ℝ) ^ n = (3 : ℝ) ^ n * 3 ^ n := by rw [← mul_pow]; norm_num
+    rw [h9] at hlx
+    push_cast at hlx
+    have h3 : (0 : ℝ) < 3 ^ n := by positivity
+    have h4 : (3 : ℝ) ^ n * ((finrank ℂ Q : ℝ) * V) ≤ 3 ^ n * 3 ^ n := by linarith
+    have : (finrank ℂ Q : ℝ) * V ≤ 3 ^ n := le_of_mul_le_mul_left h4 h3
+    have hVq : ((quditVolume 3 t n : ℕ) : ℝ) = V := by exact_mod_cast hVv
+    rw [← hVq] at this
+    exact_mod_cast this
+  · -- `f ≥ 0`
+    have : 0 ≤ hf t n i := by
+      simp only [hf]
+      have : (i : ℤ) ≤ n := by exact_mod_cast hi
+      have : (0 : ℤ) ≤ 9 * i + n + 7 * t - 1 := by
+        have : (1 : ℤ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+        have : (0 : ℤ) ≤ i := by positivity
+        have : (0 : ℤ) ≤ t := by positivity
+        linarith
+      nlinarith
+    have h' : (0 : ℤ) ≤ hf t n i * Lq t n i ^ 2 := mul_nonneg this (sq_nonneg _)
+    simp only [f]; exact_mod_cast h'
+  · -- `f 0 > 0`
+    have h0 : (0 : ℤ) < hf t n 0 := by
+      simp only [hf]; push_cast
+      have : (1 : ℤ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
+      nlinarith
+    have h' : (0 : ℤ) < hf t n 0 * Lq t n 0 ^ 2 := mul_pos h0 (pow_pos hV 2)
+    simp only [f]; exact_mod_cast h'
+  · -- beyond the overlap
+    rw [hsum, h81 j hj]
+    have := Qq_nonpos t n j (by omega) (by omega) hj2 hn2
+    have : (Qq t n j : ℝ) ≤ 0 := by exact_mod_cast this
+    have : (0 : ℝ) < 9 ^ n := by positivity
+    nlinarith
+  · -- the overlapping shells and the origin
+    rw [hsum]
+    rcases Nat.eq_zero_or_pos j with rfl | hj1
+    · have h0 := Fq_zero t n (by omega) (by omega)
+      rw [tr_Lq_sq t n 0 (by omega), Cq_zero, ← Lq_zero] at h0
+      refine le_of_eq ?_
+      have h0' : ((Fq t n 0 : ℤ) : ℝ) = (n : ℝ) * (n + 7 * t - 1) * (9 ^ n * V) := by
+        rw [h0]; push_cast; rfl
+      simp only [f, hf]
+      rw [h0']
+      push_cast
+      field_simp
+      ring
+    · rw [h81 j hj]
+      have hc := hcore j hj1 (by omega)
+      have hc' : (V : ℝ) * (Qq t n j : ℝ) ≤ 81 * (hf t n j : ℝ) * (Lq t n j : ℝ) ^ 2 := by
+        exact_mod_cast hc
+      simp only [f]; push_cast
+      rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 81), div_mul_eq_mul_div, div_mul_eq_mul_div,
+        le_div_iff₀ hVr]
+      have : (0 : ℝ) < 9 ^ n := by positivity
+      nlinarith [mul_le_mul_of_nonneg_left hc' this.le]
+
+/-- **The qutrit quantum Hamming bound at `t = 1`, `n = 5`**, the only bridge length for
+`t = 1` (Zhang–Chen, arXiv:2606.22538v2, after eq. (8)), from the crude inequality, checked by
+`decide`. -/
+theorem quditHamming_three_one_five (hn : Fintype.card ι = 5) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => ZMod 3) Q 3) : finrank ℂ Q * quditVolume 3 1 5 ≤ 3 ^ 5 := by
+  have hQ : Q ≠ ⊥ := by rintro rfl; simp at hK
+  have h := Q.quditHammingBound_of_crude 1 hQ hd fun s h1 h2 h3 => by
+    rw [hn]
+    interval_cases s
+    · rw [show quditVolume 3 1 5 = 41 by decide, show QuditCrude.Bq (3 ^ 2 - 1) 1 5 1 = 9 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 5 1 = 32 by decide]; norm_num
+    · rw [show quditVolume 3 1 5 = 41 by decide, show QuditCrude.Bq (3 ^ 2 - 1) 1 5 2 = 4 by decide,
+        show QuditLloyd.lloyd (3 ^ 2 - 1) 1 5 2 = 23 by decide]; norm_num
+  rwa [hn] at h
+
+end QCode

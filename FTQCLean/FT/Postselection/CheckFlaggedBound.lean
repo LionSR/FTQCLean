@@ -39,8 +39,8 @@ def insP (S : Finset (Fin N)) (b : Bool) (n : ℕ) : Pauli (Fin 15) :=
 
 /-- **The check circuit with the faults `S`.** -/
 noncomputable def full (S : Finset (Fin N)) : CheckFlagged.Op :=
-  CheckFlagged.run gB (fun n => toMatrix (insP S false n)) * p6 1 *
-    CheckFlagged.run gA (fun n => toMatrix (insP S true n))
+  CheckGSJBound.run gB (fun n => toMatrix (insP S false n)) * p6 1 *
+    CheckGSJBound.run gA (fun n => toMatrix (insP S true n))
 
 /-- **The accepted data output**, normalized by the partner postselection. -/
 noncomputable def out (S : Finset (Fin N)) : (Fin 7 → F2) → ℂ :=
@@ -190,32 +190,11 @@ theorem out_le_two {S : Finset (Fin N)} (hS : S.card ≤ 2) {φ : (Fin 7 → F2)
 
 open CheckGSJBound (sq_unitary norm_dot_le)
 
-theorem run_mem (L : CliffordCircuit (Fin 15)) (ins : ℕ → CheckFlagged.Op)
-    (h : ∀ n, ins n ∈ unitaryGroup (Fin 15 → F2) ℂ) :
-    CheckFlagged.run L ins ∈ unitaryGroup _ ℂ := by
-  induction L generalizing ins with
-  | nil => rw [CheckFlagged.run]; exact h 0
-  | cons g L ih =>
-    rw [CheckFlagged.run]
-    exact Submonoid.mul_mem _ (Submonoid.mul_mem _ (ih (fun n => ins (n + 1)) fun n => h (n + 1))
-      g.toMatrix_mem_unitaryGroup) (h 0)
-
 theorem sq_full_le (S : Finset (Fin N)) (w : V) :
-    CheckGSJBound.sq (full S *ᵥ w) ≤ CheckGSJBound.sq w := by
-  have hp : p6 1 * p6 1 = p6 1 ∧ (p6 1)ᴴ = p6 1 := by
-    have hx : (toMatrix x6)ᴴ = toMatrix x6 := by
-      rw [conjTranspose_toMatrix, show x6⁻¹ = x6 from inv_eq_of_mul_eq_one_right
-        (by ext i <;> simp [x6, CharTwo.add_self_eq_zero])]
-    constructor
-    · simp only [p6, one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, one_mul,
-        mul_one, x6_mul_self]
-      rw [show (1 : CheckFlagged.Op) + toMatrix x6 + (toMatrix x6 + 1) =
-        (2 : ℂ) • (1 + toMatrix x6) by rw [two_smul]; abel, smul_smul]; norm_num
-    · simp [p6, conjTranspose_smul, hx]
-  have hB := run_mem gB _ fun n => toMatrix_mem_unitaryGroup (insP S false n)
-  have hA := run_mem gA _ fun n => toMatrix_mem_unitaryGroup (insP S true n)
-  rw [full, ← mulVec_mulVec, ← mulVec_mulVec, sq_unitary hB]
-  exact (CheckRound.sum_norm_sq_mulVec_le hp.1 hp.2 _).trans (sq_unitary hA w).le
+    CheckGSJBound.sq (full S *ᵥ w) ≤ CheckGSJBound.sq w :=
+  CheckGSJBound.sq_proj_le (CheckGSJBound.run_mem gB _ fun n => toMatrix_mem_unitaryGroup _)
+    (CheckGSJBound.run_mem gA _ fun n => toMatrix_mem_unitaryGroup _)
+    (by ext i <;> simp [x6, CharTwo.add_self_eq_zero]) w
 
 theorem sum15 (f : (Fin 15 → F2) → ℝ) : ∑ y, f y = ∑ x, ∑ p, ∑ g, f (join x p g) := by
   rw [← split.symm.sum_comp, Fintype.sum_prod_type]
@@ -253,26 +232,6 @@ theorem sq_out_le (S : Finset (Fin N)) : CheckGSJBound.sq (out S) ≤ CheckGSJBo
     simp [Pi.smul_apply, mul_pow]; norm_num
   rw [this]; nlinarith
 
-/-- The tail of the fault sets with at least three faults. -/
-theorem tail_sum {q : ℝ} (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) :
-    ∑ S : Finset (Fin N), (if 3 ≤ S.card then q ^ S.card else 0) ≤
-      Real.exp 1 * (912 * q) ^ 3 := by
-  have hs := Finset.sum_pow_mul_eq_add_pow (1 / 912 : ℝ) 1 (univ : Finset (Fin N))
-  simp only [one_pow, mul_one, powerset_univ, card_univ, Fintype.card_fin] at hs
-  have he : (1 / 912 + 1 : ℝ) ^ 912 ≤ Real.exp 1 := by
-    calc (1 / 912 + 1 : ℝ) ^ 912 ≤ Real.exp (1 / 912) ^ 912 :=
-          pow_le_pow_left₀ (by norm_num) (Real.add_one_le_exp _) _
-      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
-  calc _ ≤ ∑ S : Finset (Fin N), (912 * q) ^ 3 * (1 / 912) ^ S.card :=
-        sum_le_sum fun S _ => by
-          split_ifs with h
-          · rw [show q ^ S.card = (912 * q) ^ S.card * (1 / 912) ^ S.card by
-              rw [← mul_pow, show 912 * q * (1 / 912) = q by ring]]
-            exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity) hq h)
-              (by positivity)
-          · positivity
-    _ ≤ _ := by rw [← mul_sum, hs, mul_comm]; gcongr
-
 /-- **The `Z`-flagged `d = 3` check with coherent faults: wrong magic is `O(q³)`.**
 
 The circuit: the `Z`-flagged distance-3 double check of Chan, Strikis, Sun, Cai
@@ -293,19 +252,20 @@ as faults just after `T†` or just before `T` (and before a measurement), with 
 coefficients.
 
 For every code vector `φ` orthogonal to the magic state:
-`|⟨φ, out⟩| ≤ e (912 q)³ ‖φ‖ ‖m̄‖`, normalized against `‖m̄‖`, not against the accepted norm.
-The exponent 3 is the fault distance 3 that Chan et al. state for this circuit (Section 6.1);
-that it is tight is shown numerically (random fault triples give a wrong component `‖m̄‖/2`,
-`postselection-scripts/flagged_d3_check.py`), not here. -/
+`|⟨φ, out⟩| ≤ e (912 q)³ ‖φ‖ ‖m̄‖`, normalized against `‖m̄‖` (the output with no fault,
+`CheckFlaggedWitness.out_empty`), not against the accepted norm. The exponent 3 is attained:
+three faults give a wrong component of modulus `8` (`CheckFlaggedWitness.wrong_triple`). -/
 theorem flagged_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ ≤ q ^ S.card)
     (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ}
     (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤
       Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by
+  have ht := CheckGSJBound.tail_sum (M := N) 3 (by norm_num) hq0 (by simpa [N] using hq)
+  simp only [N, Nat.cast_ofNat] at ht
   rw [dotProduct_sum]
   simp only [dotProduct_smul, smul_eq_mul]
   refine (norm_sum_le _ _).trans ((sum_le_sum fun S _ => ?_).trans
-    (by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right (tail_sum hq0 hq) (Real.sqrt_nonneg _)))
+    (by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right ht (Real.sqrt_nonneg _)))
   rw [norm_mul]
   split_ifs with h
   · exact mul_le_mul (hc S) ((norm_dot_le _ _).trans (Real.sqrt_le_sqrt
