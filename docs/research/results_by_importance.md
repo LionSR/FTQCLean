@@ -203,9 +203,14 @@ and none of this has been refereed.
     one vertex or on a closed walk of length at most 4, and a link condition at the vertices of
     degree at least 3, have `d² ≤ 128 n + 384`. The conjecture of arXiv:2601.19848 is `d = O(√n)`
     for every code with checks of weight 4. Not proved: edges with only one link partner at a vertex
-    of degree 3 or 4, boundaries, qubits in three or more X checks, the general case; the class of
-    Wang et al. (arXiv:2601.15446) should be covered, but this is argued on paper only. A random
+    of degree 3 or 4, boundaries, qubits in three or more X checks, the general case. A random
     search over small graph codes found nothing beyond `d = 3`.
+    `WeightFour.sq_le_of_css_twoX_twoZ`: CSS codes with checks of weight at most 4 and every qubit
+    in exactly two X and two Z checks (the class of Wang et al., arXiv:2601.15446) have
+    `d² ≤ 128 n + 384`, under four further explicit conditions (each check pair meets in at most
+    two qubits, a pinch condition, no Z check made of two disjoint 2-cycles, connected X checks).
+    Wang et al. prove the stronger `k d² = O(n)` for their whole class; this is an independent
+    argument with an explicit constant, for `d` only.
 
 ## C. Supporting results
 

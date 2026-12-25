@@ -1751,3 +1751,4 @@ import FTQCLean.FT.VerifiedCat.Fold
 import FTQCLean.FT.VerifiedCat.RoundsNecessary
 import FTQCLean.Codes.Quantum.TransversalT.LevelHilbert
 import FTQCLean.FT.Injection.CornerState
+import FTQCLean.FT.NoGo.WeightFourSurface
