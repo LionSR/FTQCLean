@@ -1,0 +1,8 @@
+ring 5 adversarial: smallest failing s (2, (0, 2))  2s = 4  d - 1 - 2s = 0
+ring 6 adversarial: smallest failing s None  2s = None  d - 1 - 2s = None
+ring 7 adversarial: smallest failing s (3, (0, 1, 3))  2s = 6  d - 1 - 2s = 0
+ring 8 adversarial: smallest failing s None  2s = None  d - 1 - 2s = None
+ring 9 adversarial: smallest failing s (4, (0, 1, 2, 4))  2s = 8  d - 1 - 2s = 0
+ring 10 adversarial: smallest failing s (4, (0, 2, 4, 6))  2s = 8  d - 1 - 2s = 1
+ring 11 adversarial: smallest failing s (5, (0, 1, 2, 3, 5))  2s = 10  d - 1 - 2s = 0
+ring 12 adversarial: smallest failing s (5, (0, 1, 3, 5, 7))  2s = 10  d - 1 - 2s = 1

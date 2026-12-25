@@ -1,0 +1,6 @@
+toric d=5 bverts all: mixed (t + 2s = d-1) checked 236425; failures 0 []
+planar d=5 bverts all: mixed (t + 2s = d-1) checked 128740; failures 0 []
+toric d=7 bverts all: mixed (t + 2s = d-1) checked 152096; failures 0 []
+toric d=5 size all: mixed (t + 2s = d-1) checked 236425; failures 0 []
+planar d=5 size all: mixed (t + 2s = d-1) checked 128740; failures 0 []
+toric d=7 size all: mixed (t + 2s = d-1) checked 152096; failures 0 []

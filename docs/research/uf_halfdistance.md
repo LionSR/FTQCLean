@@ -327,3 +327,42 @@ is grown). The docstring quotes §5 and the §4 definition of boundary vertices.
 rounds is proved to equal `growSome` with the stated choices and to satisfy `TieAll`. Afterwards
 no cluster is odd, and every complete peeling run on the tree of all edges but 0 returns the
 complement of the error.
+
+## 9. The margin: data, and why the deficiency route does not close
+
+**Smallest failure for weighted growth with tie "all"** (keys `bverts`, DN's, and `size`):
+
+| Family | Range | Result |
+|---|---|---|
+| toric, t = 0 | d = 5, 7 exhaustive; d = 9 exhaustive up to translation (1,378,483 errors per key) | no failure at all, even at 2s = d − 1 |
+| planar, t = 0 | d = 5, 7 exhaustive; d = 9, 300,000 random errors of weight 4 | no failure |
+| toric and planar, mixed t + 2s = d − 1 | d = 5 (s ≥ 1); toric d = 7 (s = 3) | no failure |
+| rings, t = 0 | odd d = 13–23 exhaustive | failures exactly at 2s = d − 1 |
+| rings, t = 0 | even d = 10–18 (`bverts`), 10–16 (`size`), exhaustive (`effdist2.py`) | no failure (here the largest allowed 2s is d − 2) |
+| rings with erasures, t + 2s ≤ d − 2, t ≤ 4 | L = 5–15 exhaustive up to rotation, errors off the erasure (`ringmargin.py`) | no failure |
+| random graphs, d ≥ t + 2s + 2 (S = span of relative cycles of weight ≤ t + 2s + 1) | about 2.9M runs per key (`margin.py`) | no failure |
+
+So the observed margin is exactly one unit: every failure has t + 2s = d − 1.
+
+**"Any key" is false at margin one.** A key may depend on the cluster and on the state, so tie
+"all" with an arbitrary key can grow any set of odd clusters: that is the adversarial rule. On
+the ring of length 10 (d = 10), the error on the edges 0, 2, 4, 6 has 2s = 8 = d − 2, and an
+adversarial schedule fails (`advmargin.py`). The same happens on the ring of length 12 with s = 5.
+On odd rings up to length 11, the adversary fails only at 2s = d − 1. So a margin theorem must use
+the specific key.
+
+**The deficiency route does not close.** The criterion "deficiency δ per final cluster" gives margin
+one only when δ ≤ 3, since a fundamental cycle has ≤ 4(t + 2s) + 2δ + 1 quarter-edges. Under
+`bverts` with tie "all", hill-climbing finds final clusters with δ = 3 on random graphs and toric
+8 × 8, and δ = 6 and 7 on the ring of length 60 (`maxdef.py`, `maxdef2.py`). Yet rings show no
+failure below 2s = d − 1 (§8). So per-cluster deficiency is unbounded, and the radius bound loses
+far more than the actual growth does: a proof of the one-unit margin needs a sharper invariant
+than radius ≤ charge + δ/4.
+
+On rings the observed invariant is this: the grown erasure together with the support of the error
+leaves a gap unless t + 2s ≥ d − 1 (the largest fully grown run is at most 2s + 2, §8). A proof
+would bound the growth of each interval in terms of the error inside it, which is a 1D argument
+that does not extend to general graphs as is.
+
+**Status.** Margin one is observed for `bverts` and `size` on every family tested. It is false for
+arbitrary keys. It is not proved.

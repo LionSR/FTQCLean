@@ -1,0 +1,5 @@
+bverts toric6 max deficiency in one final cluster found: 2
+bverts toric8 max deficiency in one final cluster found: 2
+bverts ring40 max deficiency in one final cluster found: 3
+bverts rand max deficiency in one final cluster found: 2
+bverts rand max deficiency in one final cluster found: 3
