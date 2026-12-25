@@ -336,3 +336,52 @@ stochastic noise of rate `p < p₀` the logical class is wrong after `T` rounds 
 * *Constant memory for the two-dimensional toric code with measurement errors* (Harrington): done with noiseless processors by Selub, Bhardwaj and Lake, arXiv:2609.11457, with constant memory if the rule may depend on the position and `poly(log log L)` if not.
 * *Refute a threshold for the signal rule* (Paletta, arXiv:2603.02328) *or SCALA* (arXiv:2604.21866) with measurement errors. The authors claim only a pseudothreshold, or give evidence against a threshold themselves, and arXiv:2609.11457 also expects none.
   A proof would have to show that a complicated noisy automaton forgets, and we have no method.
+
+## The four-dimensional toric code with a local rule: what is proved (December 2026)
+
+Read for this: Section X of Dennis, Kitaev, Landahl and Preskill (quant-ph/0110143); Section 6 of Drechsler, Oreg and Aharonov (arXiv:2610.05589); Sections 3 to 6 of Ponarovsky (arXiv:2610.38847v3), the statements and most
+proofs, but not as a full referee. **Ahn's thesis (2004) could not be read** (the server is blocked from here); what is said about it is second hand.
+
+**1. Dennis, Kitaev, Landahl, Preskill (2002).** Their rule is *not* Toom's rule. On sets of plaquettes without common links: "If three or four of the plaquette's links are occupied by string, we always flip the plaquette. If zero or one link is occupied, we never flip it. And if two links are
+occupied, we flip the plaquette with probability 1/2." On Toom's rule they say only: "following the ideas of Toom [41], it is possible to devise anisotropic deterministic procedures that also are guaranteed to remove all strings. These procedures, in fact, remove the strings more efficiently than our nondeterministic one, but are a little more difficult to analyze."
+
+* With errors in every round they *argue* and do not prove: the rule is compared with a heat bath algorithm by "assigning to it an effective temperature", and the heat bath is ordered for `e^(-β) < 1/μ₄`, `μ₄ ≈ 6.77`, by counting loops. There is no theorem.
+* We know no proof for this isotropic rule with errors, and our method does not apply: the rule has no direction in which a wall moves.
+
+**2. Ahn (2004), as quoted in arXiv:2610.05589.** Definition 6.2 there: a plaquette is flipped if and only if both of its positively oriented boundary edges carry syndrome, all plaquettes at the same time. Proposition 6.4 there ("Ahn's encoded-step failure bound", Section 7.2.3 of the thesis): below a constant rate the probability of a logical failure in one round is at most `C exp(-c L)`.
+The paper imports this and does not prove it. Ponarovsky writes "we discuss gaps in her proof in a companion paper". We did not find that paper, and do not know what the gaps are.
+
+**3. Ponarovsky (preprint, version 3 of 3 December 2026; no response found).**
+
+* *Rule* (Definition 4.6): a vertex flips a set of faces rooted at it whose boundary agrees with its marked positive edges, inside the span of these edges. For qubits on 2-faces: it pairs the marked positive edges. This is a sweep rule and not the rule of item 2, which can flip all six faces at a vertex.
+* *Codes*: qubits on `d'`-cells of the `d`-torus, `d' ≥ 2`, `d - d' ≥ 2`; both sectors, by a transversal map to the dual code (Definition 4.9).
+* *Noise* (Definitions 3.4 and 3.7): local stochastic faults in layers *between* the cycles, assumed to be Pauli errors, and "constant depth cycles that don't observe faults". Classical processing is perfect. Errors of the measurement records are not modelled separately. One can treat them as errors of the qubits after the round, since the rule is local and has no memory; we did not find this step in the text.
+* *Theorem 6.3*: a simulation of any circuit with failure probability `poly · p^(Ω(n))`. With no gates it is a memory theorem for `d = 4`.
+* *Completeness.* We found no error in Sections 4 to 6. Not proved there: the initialization with encoded states ("We neither prove nor describe that phase here"). The argument is of the same kind as Statement 34: excuses (Claim 4.28), disjoint histories (Claim 5.22), counting, and a class that cannot change while components are small (Corollary 5.11).
+
+**So** the memory theorem for `d = 4` with a sweep rule is claimed, and we have no reason to doubt it. It does not cover the isotropic rule of 2002, and by its text not the rule of item 2, on which arXiv:2610.05589 depends.
+
+**4. Does Statement 34 adapt?** Yes, for all rules of the following kind, in every dimension `d ≥ 3` with qubits on 2-faces:
+
+> (R) a face is flipped only if both of its forward edges at its first corner are marked, and a vertex whose marked edges are all forward (their number is then even) loses all of them.
+
+* The rule of item 2 satisfies (R): with `k` marked forward edges every edge is in `k - 1` flipped faces, which is odd for even `k`. The sweep rule and the rule of item 3 satisfy it too.
+* Lemma 1 of Statement 34 uses only (R). The proof is the same with the functionals `-h, x_1, …, x_d`. Simulation for `d = 3, 4, 5` and three rules (`docs/research/scripts/sweep_boundaries/excuses_any_dimension.py`): no violation at 24541 points.
+* For `d = 4` the dual of a 2-face is a 2-face, so the other sector is the same statement on the dual lattice.
+* This would prove, with measurement errors in the model, what arXiv:2610.05589 takes from Ahn (their Corollary 6.6), whatever the gaps are.
+
+*Changes in Lean.*
+
+| Module | Change | Lines (new or changed) |
+|---|---|---|
+| `Explanation`, `Paths` | none | 0 |
+| `Model`, `Excuses` | directions `Fin d`, faces for pairs, rule (R) | 350 |
+| `Lift`, `Size`, `Window` | `Fin 3` to `Fin d` | 200 |
+| `Probability` | counts as functions of `d` | 200 |
+| `Filling` | one lemma that moves chains of any degree into a plane, instead of two | 350 |
+| `LogicalClass`, `Threshold` | faces for pairs | 400 |
+| second sector | the duality for `d = 4` | 150 |
+
+About 1650 lines; with the usual factor 1.5 up to 2500. The three-dimensional theorem would become a special case, and the present modules could be replaced.
+
+**Is it worth it?** The theorem for `d = 4` would not be new as a statement about some sweep rule. New would be: the rule that the literature attributes to Ahn, measurement errors in the model, and a checked proof of an input that one paper uses and another one calls incomplete.
