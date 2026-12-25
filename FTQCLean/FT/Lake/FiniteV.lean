@@ -678,4 +678,161 @@ theorem localRule_run (v : ℕ) (E : Finset ℤ) : LocalRule fun t => (run v E t
     simp only [mem_union, mem_sdiff]
     tauto
 
+/-! ### Light rays with arbitrary initial messages -/
+
+section RaysInit
+
+variable (A : ℕ → Finset ℤ) (m₀ : ℤ → ℕ)
+
+/-- The `m⁺` field after `τ` substeps from the initial field `m₀`. -/
+def msgPi : ℕ → ℤ → ℕ
+  | 0 => m₀
+  | τ + 1 => substepP (A τ) (msgPi τ)
+
+/-- The `m⁻` field after `τ` substeps from the initial field `m₀`. -/
+def msgMi : ℕ → ℤ → ℕ
+  | 0 => m₀
+  | τ + 1 => substepM (A τ) (msgMi τ)
+
+variable {A m₀}
+
+theorem msgPi_of_hit {τ k : ℕ} {r : ℤ} (hk1 : 1 ≤ k) (hkτ : k ≤ τ) (hA : r - k ∈ A (τ - k))
+    (hno : ∀ k' : ℕ, 1 ≤ k' → k' < k → r - k' ∉ A (τ - k')) : msgPi A m₀ τ r = k := by
+  induction τ generalizing r k with
+  | zero => omega
+  | succ τ ih =>
+    simp only [msgPi]
+    rw [substepP_apply]
+    by_cases h1 : k = 1
+    · subst h1
+      simp only [Nat.cast_one, Nat.add_sub_cancel] at hA
+      simp [hA]
+    · have hr1 : r - 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+      simp only [hr1, ↓reduceIte]
+      have h := ih (r := r - 1) (k := k - 1) (by omega) (by omega)
+        (by
+          rw [show r - 1 - ((k - 1 : ℕ) : ℤ) = r - k by
+            push_cast [Nat.cast_sub (by omega : 1 ≤ k)]; ring,
+            show τ - (k - 1) = τ + 1 - k by omega]
+          exact hA)
+        (fun k' h1' h2' => by
+          have := hno (k' + 1) (by omega) (by omega)
+          rw [show r - 1 - (k' : ℤ) = r - ((k' + 1 : ℕ) : ℤ) by push_cast; ring,
+            show τ - k' = τ + 1 - (k' + 1) by omega]
+          exact this)
+      have hne : k - 1 ≠ 0 := by omega
+      simp only [h, hne, ↓reduceIte]
+      omega
+
+/-- **Old messages only grow.** With no hit on the backward light ray, the message is the initial
+message from `r - τ`, advanced by `τ`. -/
+theorem msgPi_of_no_hit {τ : ℕ} {r : ℤ} (hno : ∀ k : ℕ, 1 ≤ k → k ≤ τ → r - k ∉ A (τ - k)) :
+    msgPi A m₀ τ r = if m₀ (r - τ) = 0 then 0 else m₀ (r - τ) + τ := by
+  induction τ generalizing r with
+  | zero => simp [msgPi]
+  | succ τ ih =>
+    simp only [msgPi]
+    rw [substepP_apply]
+    have hr1 : r - 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+    have h := ih (r := r - 1) (fun k h1 h2 => by
+      have := hno (k + 1) (by omega) (by omega)
+      rw [show r - 1 - (k : ℤ) = r - ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ - k = τ + 1 - (k + 1) by omega]
+      exact this)
+    simp only [hr1, ↓reduceIte, h]
+    have e : r - 1 - (τ : ℤ) = r - ((τ + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [e]
+    split_ifs <;> omega
+
+theorem msgMi_of_hit {τ k : ℕ} {r : ℤ} (hk1 : 1 ≤ k) (hkτ : k ≤ τ) (hA : r + k ∈ A (τ - k))
+    (hno : ∀ k' : ℕ, 1 ≤ k' → k' < k → r + k' ∉ A (τ - k')) : msgMi A m₀ τ r = k := by
+  induction τ generalizing r k with
+  | zero => omega
+  | succ τ ih =>
+    simp only [msgMi]
+    rw [substepM_apply]
+    by_cases h1 : k = 1
+    · subst h1
+      simp only [Nat.cast_one, Nat.add_sub_cancel] at hA
+      simp [hA]
+    · have hr1 : r + 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+      simp only [hr1, ↓reduceIte]
+      have h := ih (r := r + 1) (k := k - 1) (by omega) (by omega)
+        (by
+          rw [show r + 1 + ((k - 1 : ℕ) : ℤ) = r + k by
+            push_cast [Nat.cast_sub (by omega : 1 ≤ k)]; ring,
+            show τ - (k - 1) = τ + 1 - k by omega]
+          exact hA)
+        (fun k' h1' h2' => by
+          have := hno (k' + 1) (by omega) (by omega)
+          rw [show r + 1 + (k' : ℤ) = r + ((k' + 1 : ℕ) : ℤ) by push_cast; ring,
+            show τ - k' = τ + 1 - (k' + 1) by omega]
+          exact this)
+      have hne : k - 1 ≠ 0 := by omega
+      simp only [h, hne, ↓reduceIte]
+      omega
+
+theorem msgMi_of_no_hit {τ : ℕ} {r : ℤ} (hno : ∀ k : ℕ, 1 ≤ k → k ≤ τ → r + k ∉ A (τ - k)) :
+    msgMi A m₀ τ r = if m₀ (r + τ) = 0 then 0 else m₀ (r + τ) + τ := by
+  induction τ generalizing r with
+  | zero => simp [msgMi]
+  | succ τ ih =>
+    simp only [msgMi]
+    rw [substepM_apply]
+    have hr1 : r + 1 ∉ A τ := by simpa using hno 1 le_rfl (by omega)
+    have h := ih (r := r + 1) (fun k h1 h2 => by
+      have := hno (k + 1) (by omega) (by omega)
+      rw [show r + 1 + (k : ℤ) = r + ((k + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ - k = τ + 1 - (k + 1) by omega]
+      exact this)
+    simp only [hr1, ↓reduceIte, h]
+    have e : r + 1 + (τ : ℤ) = r + ((τ + 1 : ℕ) : ℤ) := by push_cast; ring
+    rw [e]
+    split_ifs <;> omega
+
+end RaysInit
+
+/-- The run of the decoder at speed `v` from an arbitrary state. -/
+def runFrom (v : ℕ) (s : St) (t : ℕ) : St := (stepF v)^[t] s
+
+/-- The anyon set during global substep `σ` of the run from `s`. -/
+def histFrom (v : ℕ) (s : St) (σ : ℕ) : Finset ℤ := anyons (runFrom v s (σ / v)).E
+
+theorem msgPi_add_of_const {A : ℕ → Finset ℤ} {m₀ : ℤ → ℕ} {τ : ℕ} {B : Finset ℤ} (j : ℕ)
+    (hB : ∀ σ, τ ≤ σ → σ < τ + j → A σ = B) :
+    msgPi A m₀ (τ + j) = (substepP B)^[j] (msgPi A m₀ τ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, Function.iterate_succ_apply', ← ih (fun σ h1 h2 => hB σ h1 (by omega))]
+    simp only [msgPi, hB (τ + j) (by omega) (by omega)]
+
+theorem msgMi_add_of_const {A : ℕ → Finset ℤ} {m₀ : ℤ → ℕ} {τ : ℕ} {B : Finset ℤ} (j : ℕ)
+    (hB : ∀ σ, τ ≤ σ → σ < τ + j → A σ = B) :
+    msgMi A m₀ (τ + j) = (substepM B)^[j] (msgMi A m₀ τ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [← add_assoc, Function.iterate_succ_apply', ← ih (fun σ h1 h2 => hB σ h1 (by omega))]
+    simp only [msgMi, hB (τ + j) (by omega) (by omega)]
+
+/-- **The decoder's messages from an arbitrary state are light-ray messages with that state's
+messages as initial field.** -/
+theorem runFrom_msg (v : ℕ) (s : St) (t : ℕ) :
+    (runFrom v s t).mp = msgPi (histFrom v s) s.mp (t * v) ∧
+      (runFrom v s t).mm = msgMi (histFrom v s) s.mm (t * v) := by
+  induction t with
+  | zero => exact ⟨by simp [runFrom, msgPi], by simp [runFrom, msgMi]⟩
+  | succ t ih =>
+    have hrun : runFrom v s (t + 1) = stepF v (runFrom v s t) := by
+      simp only [runFrom]; rw [Function.iterate_succ_apply']
+    have hB : ∀ σ, t * v ≤ σ → σ < t * v + v → histFrom v s σ = anyons (runFrom v s t).E := by
+      intro σ h1 h2
+      unfold histFrom
+      congr 3
+      exact Nat.div_eq_of_lt_le h1 (by rw [Nat.succ_mul]; exact h2)
+    rw [hrun, Nat.succ_mul]
+    exact ⟨by rw [msgPi_add_of_const v hB, ← ih.1]; rfl,
+      by rw [msgMi_add_of_const v hB, ← ih.2]; rfl⟩
+
 end LakeFin
