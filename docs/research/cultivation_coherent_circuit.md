@@ -712,3 +712,41 @@ the fifth Crumble link on the page (the one in the Figure 8 caption), and the fi
   detected individually. Partner 5's detector is `MX 5 ⊕ MX 6`, the others individually. With
   every detector postselected to 0 this is the same as requiring root, flags and each partner
   to read 0, which is what the script does.
+
+## 12. Phase 3: over-rotated `T` gates (`CheckOverRotation.lean`)
+
+**Literature (checked Dec. 2026, HTML of each paper).**
+* Chan, Strikis, Sun, Cai (arXiv:2609.17706 v3): uniform depolarizing Pauli noise (App. G). The
+  T layer is treated as it is: Pauli faults are propagated through it, giving coherent
+  *Clifford* errors (App. D, Eq. 5); `T` is not replaced by `S`. App. F handles a fault given as
+  a superposition of Paulis, but is not applied to rotation errors. No statement in `ε`.
+* Gidney, Shutty, Jones (arXiv:2409.17595): uniform depolarizing noise (App. A); the `T → S`
+  proxy (Assumption 3.1); §4 notes that digitized noise "may not be reasonable for low fault
+  distance processes". No `T` over-rotation.
+* Hines et al. (arXiv:2603.18457): coherent `Z`-type errors on CZ and single-qubit gates for
+  the injection and double check, but in the `S` proxy, and found them more harmful than Pauli
+  noise early on; no `T` over-rotation, no fault-distance scaling.
+* Balada Gaggioli, Mareček (arXiv:2611.24852, App. B.2, Prop. 16): a harmlessness criterion
+  for a fault with Kraus operator `∑ α_P P` ("such as a coherent rotation"), with the remark
+  that their fault distances "assume stochastic Pauli noise"; §IX: coherent errors not covered.
+* Rosenfeld et al. (arXiv:2512.13908, experiment) simulate quasi-static detunings numerically;
+  Bravyi–Englbrecht–König–Peard, Beale et al., Iverson–Preskill treat coherent errors in
+  memories, not postselected magic states.
+* We found no earlier bound of the wrong-magic amplitude by `sin^k ε` tied to fault distance.
+  (A subagent did the search; three follow-ups were only searched by keyword.)
+
+**Numerics** (`postselection-scripts/overrotation_check.py`). The 14 over-rotation terms are
+`Z` on each data qubit after the first `T` layer and before the last. No single term or pair is
+harmful. 28 of the 364 triples are: 21 with two early rotations and one late one (the two early
+`Z`s each flip the root, together they pass), and the 7 weight-3 `Z` logicals among the late
+rotations, which act after the check. No 4-set is harmful.
+
+**Lean.**
+* `rot_eq`: `e^{iε Z}` on the data, `= ∑_T (∏_{T} i sin ε)(∏_{∉T} cos ε) Z_T` (the rotations
+  are diagonal, so the expansion is commutative; the ordered-product lemma of the plan is not
+  needed here and is left for the general case (c)).
+* `outR_eq`: the over-rotated check's accepted output is `∑_{TA,TB} c • out (sof TA TB)`, with
+  the fault terms of `FlaggedCertificate`.
+* `rot_bound`: `|⟨φ, out⟩| ≤ e (14 s)³ ‖φ‖ ‖m̄‖` for `|sin ε| ≤ s`, `14 s ≤ 1`, `φ ⊥ m̄`.
+* `wrong_Z`: the rotations on labels 3, 1 (early) and 5 (late) give the component 16 = `‖m̄‖²`.
+* Limits: only the `T` gates noisy; one round; normalized against `‖m̄‖`.
