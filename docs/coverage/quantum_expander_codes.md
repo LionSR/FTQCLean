@@ -7,14 +7,16 @@
   expander codes*, arXiv:1808.03821v1. [FGL]
 
 **Statuses.** *proved*: a Lean theorem states the assertion. *narrower*: a Lean theorem states a
-part of it; the part is named. *missing*: a mathematical assertion with no Lean theorem. *source*:
-the assertion or a step of its proof is wrong as printed; the correction is given. "By hand" means
-that the assertion was checked on paper or numerically, not in Lean. The longer ledger
-[hgp_constant_overhead.md](hgp_constant_overhead.md) lists the Lean theorems beyond these papers.
+part of it; the part is named. *#271*: proved in pull request #271, which is not merged; the row
+names its theorem and the present state of the library. *missing*: a mathematical assertion with no
+Lean theorem. *source*: the assertion or a step of its proof is wrong as printed; the correction is
+given. The longer ledger [hgp_constant_overhead.md](hgp_constant_overhead.md) lists the Lean theorems
+beyond these papers.
 
 **Expansion.** A graph is `(γ, δ)`-expanding if `|Γ(S)| ≥ (1 - δ) Δ |S|` for all sets with
 `|S| ≤ γ n`. By counting edges some vertex of `S` then has at least `(1 - 2δ) Δ` unique neighbours.
-The Lean theorems assume this consequence, with a larger fraction than the papers:
+The Lean theorems assume this consequence, with a larger fraction than the papers. Pull request #271
+proves the main statements for the fractions of the papers:
 
 | | Source | Unique neighbours, source | Unique neighbours, Lean | Bit degree in Lean for random codes |
 |---|---|---|---|---|
@@ -28,23 +30,21 @@ The Lean theorems assume this consequence, with a larger fraction than the paper
 | Theorem 1 (Sipser, Spielman): the flip decoder corrects `γ n/2` errors for `δ < 1/4`, in linear time | proved | `FlipDecoder.flip_corrects`; the number of tests is linear: `FlipDecoder.flip_decodes_linear` |
 | The matrices `H_X`, `H_Z` define a CSS code with row weight `Δ_A + Δ_B` | proved | `CSSCode.hgp`, `hgpHX_mulVec_hgpHZ` |
 | Parameters `[[n_A² + n_B², ≥ (n_A - n_B)², min(d, dᵀ)]]` | narrower | `CSSCode.numLogical_hgp`, `CSSCode.min_minDist_le_xDistance_hgp`: the lower bound on the distance |
-| Theorem 2: for `δ_A, δ_B < 1/6` the decoder corrects all errors of weight below `min(γ_A n_A, γ_B n_B)/(3(1 + Δ_B))` | narrower | `HGPSSF.decodes`: more than `3/4` unique neighbours, `X` errors, radius `W/(1 + Δ)` |
+| Theorem 2: for `δ_A, δ_B < 1/6` the decoder corrects all errors of weight below `min(γ_A n_A, γ_B n_B)/(3(1 + Δ_B))` | #271 | For `X` errors: decodes_of_expansion. In the library: `HGPSSF.decodes`, more than `3/4` unique neighbours, radius `W/(1 + Δ)` |
 | The decoder runs in linear time | missing | |
 | It is enough to treat `X` errors | narrower | The relabelling of the two sectors: `SingleShotCSS.stabZ_eq_comap`; it is not applied to `HGPSSF.decodes` |
-| Lemma 3: unique neighbours from expansion | narrower | `HGPSSF.uniqA_of_expansion`, for more than `(c - 2)|S|` neighbours |
+| Lemma 3: unique neighbours from expansion | #271 | uniqA23_of_expansion. In the library: `HGPSSF.uniqA_of_expansion`, for more than `(c - 2)\|S\|` neighbours |
 | Proposition 4: the distance of the classical code is at least `γ_A n_A` | proved | `HGPSSF.lt_hammingNorm_of_uniqA` |
 | Corollary 5: the distance of the quantum code | proved | with the row on the parameters |
 | Lemma 7: a critical generator exists | narrower | Inside the proof of `HGPSSF.exists_good_flip_of_reduced`, for a generator chosen in the same way |
-| Lemma 8: a flip `e₁` lowers the syndrome weight by at least `|e₁|/3` | narrower | `HGPSSF.exists_good_flip`, with ratio 1, for more than `3/4` unique neighbours |
-| Lemma 8: the reduced weight does not grow | source | The proof has a gap in case 4 for `Δ_A < Δ_B`, see the note |
+| Lemma 8: a flip `e₁` lowers the syndrome weight by at least `\|e₁\|/3` | #271 | exists_good_flip23. In the library: `HGPSSF.exists_good_flip`, ratio 1, more than `3/4` unique neighbours |
+| Lemma 8: the reduced weight does not grow | source | The proof has a gap in case 4 for `Δ_A < Δ_B`. #271 has a note on it, and the lemma for a weighted norm |
 | Proof of Lemma 8, bound on `z` and `t` | source | `3zΔ_B ≤ Δ_B - 1` and `3tΔ_A ≤ Δ_A - 1`; the print has `3Δ_B - 1` and `3Δ_A - 1` |
 | Proof of Lemma 8, "formal equality" in case 4 | source | The left side must be `(1-z)(1-t) - t(1-z) - z(1-t)`. The next line uses this form |
-| Corollary 9 (robustness): `|σ(e)| ≥ w_R(e)/3` | narrower | `SingleShot.robust` with `HGPSSF.key40`, for more than `39/40` unique neighbours. The proof in the paper uses the second part of Lemma 8 |
+| Corollary 9 (robustness): `\|σ(e)\| ≥ w_R(e)/3` | #271 | robust_of_expansion_w, by the weighted norm. In the library: `SingleShot.robust` with `HGPSSF.key40`, more than `39/40` unique neighbours |
 | Lemma 10: the decoder does not fail and is correct | proved | `SmallSetFlip.decodes`, from the existence of good flips |
 
-The gap in case 4 of Lemma 8 and its repair are in
-[the note on both papers](../paper-gaps/expander_codes_corrections.tex). The decoding theorem uses only
-the first part of the lemma and is not affected.
+The misprints are also in [the note on both papers](../paper-gaps/expander_codes_corrections.tex).
 
 ## Fawzi, Grospellier, Leverrier
 
@@ -52,17 +52,17 @@ the first part of the lemma and is not affected.
 |---|---|---|
 | Theorem 1: universal fault-tolerant computation with constant overhead and an efficient decoder | narrower | `SingleShotCSS.hgp_constant_overhead_main`: memory, CNOT circuits, resets and noisy measurements. Universal gates and the preparation of ancilla states are missing |
 | Theorem 4 (Sipser, Spielman), quoted: radius `γ(1 - 2δ)n` for `δ < 1/4` | narrower | `FlipDecoder.flip_corrects`: half of the expansion range |
-| Theorem 5, quoted: random biregular graphs expand, for degrees above `1/δ` | narrower | `Gallager.exists_expanding_linear`: the Gallager ensemble, `(c - 2)|S|` neighbours |
+| Theorem 5, quoted: random biregular graphs expand, for degrees above `1/δ` | narrower | `Gallager.exists_expanding_linear`: the Gallager ensemble, `(c - 2)\|S\|` neighbours |
 | Theorem 6, quoted: parameters of the hypergraph product | narrower | As for [LTZ] |
-| Theorem 7, quoted: Theorem 2 of [LTZ] | narrower | See above |
+| Theorem 7, quoted: Theorem 2 of [LTZ] | #271 | See above |
 | Lemma 11, quoted: ancilla states prepared by concatenated codes | missing | |
 | Theorems 8 and 12, quoted: random errors of linear weight, perfect syndrome, `δ < 1/8` | narrower | `HGPSSF.hgp_prob_fails_le` with no syndrome error, more than `39/40` unique neighbours |
 | Theorem 13: after one round the residual error is local stochastic | narrower | `HGPSSF.hgp_residual_localStochastic`: more than `39/40` unique neighbours, a joint instead of a conditional probability |
-| Proposition 14: a valid flip exists if `|σ(E)| > c₂ |D ∩ σ(E)|` | narrower | `SingleShot.claim` with `HGPSSF.key40`: threshold `β = 1/2`. The bound on the sum over the valid flips is missing |
-| Lemma 15 (robustness): `|σ(E)| ≥ (β₀ d_A/2) |E|` | narrower | `SingleShot.robust`: `4|x| ≤ 5K|σ(x)|` with `K = 5` |
-| Corollary 16: `|E ⊕ Ê| ≤ c₀ |D ∩ σ(E ⊕ Ê)|` | narrower | `SingleShotPerc.le_of_terminal`, with `20K` in place of `c₀` |
-| Lemma 17: a part of a reduced error is reduced | proved | `SingleShot.Red.of_sub`, for the Hamming weight |
-| Lemma 18: a good flip inside a reduced error | narrower | `HGPSSF.key40`, for the Hamming weight |
+| Proposition 14: a valid flip exists if `\|σ(E)\| > c₂ \|D ∩ σ(E)\|` | narrower | `SingleShot.claim` with `HGPSSF.key40`: threshold `β = 1/2`; with the constants of the paper in #271. The bound on the sum over the valid flips is missing in both |
+| Lemma 15 (robustness): `\|σ(E)\| ≥ (β₀ d_A/2) \|E\|` | #271 | lemma15. In the library: `SingleShot.robust`: `4\|x\| ≤ 5K\|σ(x)\|` with `K = 5` |
+| Corollary 16: `\|E ⊕ Ê\| ≤ c₀ \|D ∩ σ(E ⊕ Ê)\|` | #271 | corollary16_of_expansion, algorithm2_of_expansion. In the library: `SingleShotPerc.le_of_terminal`, with `20K` in place of `c₀` |
+| Lemma 17: a part of a reduced error is reduced | #271 | For the weighted norm. In the library: `SingleShot.Red.of_sub`, for the Hamming weight |
+| Lemma 18: a good flip inside a reduced error | #271 | lemma18. In the library: `HGPSSF.key40`, for the Hamming weight |
 | Lemma 19: the decoder is local | proved | `SingleShot.Run.restrict`, `SingleShot.terminal_res` |
 | Lemma 21 and Proposition 22: the support of a run is an `α`-subset | proved | `SingleShotPerc.card_le_of_sep`, with the constant `(1 + 2K)(1 + Δ)` |
 | Count of the sets in `M(S)`, quoted | proved | `SimpleGraph.card_clusterCover_le` |
@@ -73,48 +73,13 @@ the first part of the lemma and is not affected.
 | Lemma 28: colouring of the generators with `χ` colours | missing | |
 | Theorem 30: the parallel decoder with logarithmically many steps | missing | With Lemmas 31 to 34. Proposition 14 is needed in full |
 
-## What the constants of the papers need
+## What is missing after #271
 
-These are estimates; none of the work below has been started.
-
-**[LTZ], `δ < 1/6`.** One step of the Lean proof forces `3/4`: `HGPSSF.exists_flip_local`. It flips
-the part `P₀ ∪ Q₀` of the error on the grid `U_A × U_B` of unique neighbours if both parts are at most
-half of the generator. The drop is `|Q₀|(2|U_B| - |Γ(b)| - |P₀|) + |P₀|(2|U_A| - |Γ(a)| - |Q₀|)`, and
-for `|P₀| = |Γ(b)|/2` this is nonnegative only if `|U_B| ≥ (3/4)|Γ(b)|`. The paper also uses the
-complement of `P₀ ∪ Q₀` in the grid. With it a shorter lemma suffices: if `3|U_A| ≥ 2|Γ(a)| + 1` and
-`3|U_B| ≥ 2|Γ(b)| + 1`, one of the two flips lowers the syndrome weight by at least a third of its own
-weight. Proof: the first fails only if `(6p - 1)(6q - 1) > 1`, the second only if
-`(6p' - 1)(6q' - 1) > 1`, where `p + p' ≤ 2/3` and `q + q' ≤ 2/3`, and this is impossible. (The lemma
-was checked for all sizes with degrees up to 25.) The ratio 1/3 gives the radius of the paper. This is
-also the largest `δ` for these two flips: for `δ = 1/6` and `p = p' = q = q' = 1/3` both have drop 0.
-
-- The lemma and the two uses of it: about 200 lines, and about 100 lines of the present proof go.
-- Expansion with a real `δ < 1/6` in place of `(c - 2)|S|`: 60 lines. For random codes the bit degree
-  becomes 13 instead of 14.
-- `Z` errors by the relabelling: 40 lines.
-- Linear time: 80 lines, as in `SingleShot.search_linear`.
-
-**[FGL], `δ < 1/16`.** Three steps force `39/40`.
-
-1. *The norm.* The Lean proof reduces the error for the Hamming weight and gets
-   `8pq ≤ 3(p|Γ(a)| + q|Γ(b)|)`, so the flip has a syndrome of at least a quarter of
-   `p|Γ(a)| + q|Γ(b)|`. The paper reduces for the weight `|E ∩ A²|/d_B + |E ∩ B²|/d_A` and gets a half.
-   Needed: `SingleShot.Red` and `SingleShot.exists_red` for a weighted norm.
-2. *The drop.* `SingleShot.Key` asks for a drop of at least `4/5` of the syndrome of the flip. The
-   paper has `β₀ = 1 - 8δ`, any positive number for `δ < 1/8`.
-3. *The threshold of the decoder.* `SingleShot.Adm` has the fixed threshold `β = 1/2`. The paper needs
-   `β < 1 - 16δ`, so `β = 1/2` alone gives at most `δ < 1/32`.
-
-The published theorem holds for any `β` in `(0, 1 - 16δ)`, so `β` has to be a parameter.
-
-- Weighted norm and the flip lemma with `1 - 8δ`: 250 lines.
-- `SingleShot.lean`, `SingleShotLocal.lean`, `SingleShotRuntime.lean`, `SingleShotPercolation.lean` and
-  `SingleShotResidual.lean` with parameters `β₀`, `β`: 400 changed lines. The constant `20K` becomes
-  `c₀ = 4/(d_A(1 - 16δ - β))`.
-- About 30 files on circuits and overhead that use the constants `20K` and `100` or the hypothesis
-  `121 ≤ c`: 200 to 300 changed lines, mechanical.
-- A cheaper intermediate step: item 1 alone, with the present `4/5` and `β = 1/2`, gives `19/20` in
-  place of `39/40` (`δ ≤ 1/40`). It changes no file on circuits, and costs 250 lines.
-
-**Conditional probability in Theorem 13**: 30 lines. **Parallel decoder, Section 4**: 700 lines, after
-Proposition 14 in full.
+- [LTZ], Theorem 2: `Z` errors, and the linear running time of the decoder.
+- [FGL], Theorem 13 with the constants of the paper. The percolation argument
+  (`SingleShotPercolation.lean`, `SingleShotResidual.lean`) uses `SingleShot.Key`, which asks for a drop
+  of `4/5` of the syndrome of the flip, and `SingleShot.Adm`, which has the threshold `β = 1/2`. Both
+  have to become parameters. The theorem also bounds a joint probability, not a conditional one.
+- [FGL], Theorems 1, 8 and 12, as in the table.
+- [FGL], Proposition 14: the bound on the sum over all valid flips; and all of Section 4, the parallel
+  decoder, which uses this bound.

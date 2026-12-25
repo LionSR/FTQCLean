@@ -45,7 +45,7 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | `U₀` of (17) is unitary and restores the state to first order | missing | Checked by hand |
 | Recovery of code (2) up to `O((κδt)²)`, (18) | missing | `FTQCLean.Quantum.Code.ApproximateQEC` has the general criterion, no bosonic instance |
 | Splitting (19) of `E_ℓ` with remainder `O((κδt)^{L+1/2})` | source | The order holds for `ℓ = 1`. For `ℓ ≥ 2` the first dropped term is of order `L + 1 - ℓ/2`; the final result (25) is not affected. The expansion also drops the factor `e^{ℓκδt/2}` that comes from moving `a^ℓ` to the left |
-| `⟨W_σ|B_ℓ† B_ℓ|W_σ'⟩ = β_ℓ δ_σσ'`, (22a) | source | Exact for `ℓ ≥ 1`. For `ℓ = 0`, `B₀† B₀` has degree `2L` in `n`, and the equality holds up to `O((κδt)^{L+1})`: for code (2) the two values differ in second order |
+| `⟨W_σ\|B_ℓ† B_ℓ\|W_σ'⟩ = β_ℓ δ_σσ'`, (22a) | source | Exact for `ℓ ≥ 1`. For `ℓ = 0`, `B₀† B₀` has degree `2L` in `n`, and the equality holds up to `O((κδt)^{L+1})`: for code (2) the two values differ in second order |
 | Recovery up to `O((κδt)^{L+1})`, (25) | missing | The main statement of the section (400 lines or more) |
 
 ## Section IV: performance
@@ -67,11 +67,11 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | Without a jump a cat state stays a cat state | source | The relation holds up to the norm, and with the exponent `κδt/2` |
 | For `N → ∞` the binomial codes tend to cat codes | missing | A limit of distributions |
 | The permutation-invariant codes (33) tend to the binomial codes, (34) | missing | A limit `M → ∞` |
-| The GKP code corrects shifts `|u|, |v| ≤ √π/2` | source | The inequality has to be strict: the shifts by `±√π/2` differ by a logical operator. The strict statement is `GKP.sub_mem_of_distGE` with `GKP.squareCode_distGE` |
+| The GKP code corrects shifts `\|u\|, \|v\| ≤ √π/2` | source | The inequality has to be strict: the shifts by `±√π/2` differ by a logical operator. The strict statement is `GKP.sub_mem_of_distGE` with `GKP.squareCode_distGE` |
 | Commutators and group commutator in Appendix G (two-mode control) | source | The group commutator gives `e^{-[A,B]δt²}`; two commutators with `σ` have slips of sign and of a factor 2; the dephasing phase misses an `i` |
 | The `√17` code is orthogonal and has mean 1.56; it corrects `{1, a}` | missing | Checked by hand (100 lines) |
-| The matrix element `⟨W|E₀† E₁|W'⟩` of the `√17` code | source | The sign: the value is `+2 (κδt)^{3/2} √(5 - √17)`, since `E₀` contributes `-κδt n/2` |
-| Coefficient of `v |E¹_↓⟩` in the state after a jump | source | It is `1 + |u|² γ₁ κδt`, with a plus sign |
+| The matrix element `⟨W\|E₀† E₁\|W'⟩` of the `√17` code | source | The sign: the value is `+2 (κδt)^{3/2} √(5 - √17)`, since `E₀` contributes `-κδt n/2` |
+| Coefficient of `v \|E¹_↓⟩` in the state after a jump | source | It is `1 + \|u\|² γ₁ κδt`, with a plus sign |
 | The `√21` code has mean 1.79 and second-order rate 2.33, against 3 and 5.25 for the binomial code with `N = 1`, `S = 2` | missing | Checked by hand (100 lines) |
 
 ## Sections VI, VII and Appendices A to F
@@ -83,7 +83,7 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | The words in the dual basis, (B5) | missing | 40 lines |
 | The extended binomial coefficients are the coefficients of `(1 + x + … + x^{d-1})^n`, (C2) | source | With `binom(n, m)_1 = 1` for every `m`, as printed, the recursion (C1) fails for `d = 2`; it needs `binom(n, m)_1 = δ_{m0}`. The corrected statement is missing (40 lines) |
 | The sum (C3) vanishes for every nonzero power of `w` | source | For powers that are not multiples of `d` |
-| The extended words have equal moments up to order `N`, (C5) to (C7) | missing | 100 lines. The text says "`μ = 0, …, d`" for `d` words, and "for all `|ℓ - ℓ'| < S + 1`" where `ℓ ≠ ℓ'` is needed |
+| The extended words have equal moments up to order `N`, (C5) to (C7) | missing | 100 lines. The text says "`μ = 0, …, d`" for `d` words, and "for all `\|ℓ - ℓ'\| < S + 1`" where `ℓ ≠ ℓ'` is needed |
 | `α₁` and `α₂` for the extended words, (C8) | missing | Checked by hand; `α₁` for `d = 2` is `Fock.Binomial.mean_photon` |
 | Which Lindblad operators the codes correct to a given order, (E1) to (E5) | missing | The general statement of Appendix E; the examples `(L, G, N) = (2, 1, 3)` and `(4, 1, 4)` were checked by hand |
 | Optimal time step with an unfaithful recovery (Appendix F) | missing | Checked by hand |
