@@ -132,16 +132,21 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | The theorem for all circuits, with faults on all waits of the factories and at most `(κ / R + η) W` qubits at every time. Every gate comes after `2 u` steps without gates, `u = ⌈(κ / R + η) W⌉` | `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 | Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
 | Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
+| Causal faults | The errors at the faulty locations depend on the earlier outcomes of the computation: the outcome law is a probability law, and it is within `ε` of the ideal one | `ConstantOverheadProtocol.IsCausal`, `ConstantOverheadProtocol.AdaptiveRun.sum_law`, `ConstantOverheadProtocol.AdaptiveRun.sum_abs_mean_strategy_le` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
 
 ## Not proved
 
-* **Faults that depend on outcomes, in the main theorem.** For the factories with distillation and
-  all waits the Pauli faults may depend on earlier outcomes (`CDist.wordTower_causal`). The main
-  theorem does not use this yet: its errors are fixed before the computation. The *places* of the
-  faults do not depend on the outcomes in any theorem.
+* **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
+  on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
+* **One circuit for the factories and the computation.** `CDist.wordTower_causal` describes one
+  factory with faults that depend on its earlier outcomes. The main theorem has the errors of the
+  outputs of the factories, chosen by strategies that depend on the earlier outcomes of the
+  computation. The outcomes of the factories enter only as the randomness of these strategies. That
+  one circuit with all locations, whose factories and storage run at the same time, gives such a law
+  is not proved.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.
@@ -176,12 +181,13 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 | Depth of the classical computation: `O(h(2 k^α') + log log (k / ε))` per step | No bound. The classical computation is free, without faults and without delay, as in the basic model of the source |
 | Bound on the total number of locations | Not stated |
 
-The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
-that do not depend on the measurement outcomes of the factory. This is a further restriction.
+The source allows adversarial local stochastic noise. Here the faults are Pauli faults at places that
+do not depend on the measurement outcomes. The Pauli errors can depend on earlier outcomes, with the
+restriction on the factories under "Not proved".
 
 The proved theorem `constant_overhead_universal_timed_law` differs from this goal in three points.
 The circuit `L` consists of `H`, `T`, `T†` and `CNOT` gates and is measured at the end only. The
-noise in the factories is as described above. The computation is longer than `L` by a factor of
+noise is as described above. The computation is longer than `L` by a factor of
 about `(κ / R + η) W`, the distance between the gates.
 
 ### What every route needs
