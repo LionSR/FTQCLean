@@ -1766,3 +1766,5 @@ import FTQCLean.FT.SiteMemory
 import FTQCLean.FT.NoGo.CovariantNCopy
 import FTQCLean.Clifford.TCount.ChainExact
 import FTQCLean.Clifford.TCount.SliceBound
+import FTQCLean.FT.Injection.DistilledInjection
+import FTQCLean.FT.Injection.ExactCoefficient

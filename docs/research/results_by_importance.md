@@ -276,10 +276,18 @@ and none of this has been refereed.
     depolarizing noise: the logical X and Z laws are those of the raw state up to
     `430 p + O(p^(3/2)) + O(T d ρ^d)`, uniformly in `d`; linear injection error is well known from
     fault counting and simulation, Li arXiv:1410.7808; the constants are useful only for very small
-    `p`; `FowlerCircuit.postselectedFail_le`: discarding the shots in which a check near the corner
-    fires in the first two rounds lowers the leading term to `22 p`, which comes only from single
-    faults on the direct lines at the corner (`directLinks_undetected`), at a rejection rate
-    `231 r(r+1) p`; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    `p`; `FowlerCircuit.postselectedFail_le_directCoeff`: discarding the shots in which a check near
+    the corner fires in the first two rounds lowers the leading term to `34/5 p` (basis Z) and
+    `58/15 p` (basis X), which comes only from single faults on the direct lines at the corner
+    (`directLinks_undetected`), at a rejection rate `231 r(r+1) p`; the coefficient is exact
+    (`FowlerCircuit.le_postselectedFail`, `FowlerCircuit.tendsto_postselectedFail_div`: the failure
+    divided by `p` tends to it as `p → 0` at fixed size, for every minimum-cost decoder with these
+    weights); the `p²` term dominates above `p ≈ 3·10⁻⁹`;
+    `FowlerCircuit.distilled_injection`: fifteen such states fed into 15-to-1 distillation give
+    error at most `35 δ³ + M`, jointly with acceptance, with `M` the logical failure of the Clifford
+    part (the inputs are independent copies of a state with the proved expectations, the Clifford
+    part is modelled as memory blocks whose failure the library bounds, and the distillation step
+    is ideal; `QRM15.logicalZErrProb_le_cube`: `35 ε³` for all `ε ∈ [0, 1]`, known); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
