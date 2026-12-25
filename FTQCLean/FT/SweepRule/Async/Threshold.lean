@@ -11,8 +11,8 @@ import Mathlib.Analysis.SpecificLimits.Normed
 # A threshold for Toom's rule with asynchronous updates, uniform in the rate of the updates
 
 The toric code on `(ℤ/L)^d` with qubits on the 2-faces and checks on the edges. In every small step
-every face is active with probability `q`, independently, and Toom's rule is applied to the active
-faces only. Then there are new errors with the rate `p`.
+there are first new errors with the rate `p`. Then every face is active with probability `q`,
+independently, and Toom's rule is applied to the active faces only.
 
 * `exists_constants`: the sizes of the boxes and of the blocks, uniform in `q`.
 * `async_threshold`: **the memory works for `p ≤ p₀ q`, with constants that do not depend on `q`.**

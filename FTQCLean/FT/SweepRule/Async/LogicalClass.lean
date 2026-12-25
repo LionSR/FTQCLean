@@ -36,7 +36,7 @@ def Closing (s : ℕ) (σ : Cell d L → F2) (D : Vertex d L → Cell d L → F2
 
 open Classical in
 /-- **The decoder.** The correction for the syndrome `σ`: every component of the marked vertices is
-closed at a distance of at most `s`, if this is possible. -/
+closed at a distance of at most `s`, if this is possible. A fixed function, by choice. -/
 noncomputable def decoder [NeZero L] (s : ℕ) (σ : Cell d L → F2) : Cell d L → F2 :=
   if h : ∃ D, Closing s σ D then ∑ r, h.choose r else 0
 

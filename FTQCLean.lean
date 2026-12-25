@@ -2052,3 +2052,8 @@ import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
 import FTQCLean.Quantum.Code.HammingSmall
 import FTQCLean.Quantum.GateRobustness
+import FTQCLean.FT.SweepRule.Async.Dual
+import FTQCLean.Quantum.Code.HammingCrude
+import FTQCLean.FT.Postselection.RepetitionInstance
+import FTQCLean.Quantum.Code.HammingCrudeBases
+import FTQCLean.Quantum.Code.QHBStage2
