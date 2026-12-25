@@ -1664,7 +1664,8 @@ and none of this has been refereed.
   pairs, `∑_{q'} g_{qq'} ≤ η ≤ p₀²`, bound with `√η`) and `power_law_threshold` (couplings
   `λ(1+d)^{−α}`, `α > 4` on the 4D lattice). AKP's noise model for a measurement-free memory, not a
   new answer to an open question; the coupling bound is per step, not pointwise in time (stronger
-  than AKP's (5) for time-dependent couplings); `α ≤ 4` not treated. Statement refereed faithful
+  than AKP's (5) for time-dependent couplings); `α ≤ 4` not treated; LongRange refereed faithful to
+  AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
