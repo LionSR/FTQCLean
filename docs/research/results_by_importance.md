@@ -59,6 +59,11 @@ and none of this has been refereed.
    paper arXiv:2611.24852 certifies one verification only up to distance 9 by an integer program
    and proves every distance with `d - 1` verifications. `VerifiedCat.unverified_two_faults`: without
    verification two faults can suffice at every distance.
+   Prior art: Chamberland and Noh, arXiv:2003.03049, already verify the cat once per check on
+   triangular color codes of distance 3, 5 and 7, found by numerical search, with a guarantee of
+   only `(d+1)/2` faults. So one verification is not a new idea; what is new is the proof at full
+   distance `d` for every distance, with the parities taken from the generators. The step from an
+   ideal to an arbitrary input is short (some round has no fault).
    Not proved: the color codes of the library have distance 3, 5 and 9 only, so the general theorem
    takes the distance as a hypothesis; no layout on the square grid; the growth stage is not
    analysed (the input is arbitrary instead).
@@ -72,8 +77,13 @@ and none of this has been refereed.
    `MatchingGraph.prob_accepted_fail_le`, `MatchingGraph.prob_rejected_le`: the general upper
    bounds. Chen et al., arXiv:2510.05222, observe the gain numerically and support it with a
    large-deviation principle that they do not prove; the gap is used in magic-state preparation
-   and in yoked surface codes.
-   Not proved: the rate at a fixed `p` below threshold.
+   and in yoked surface codes. Meister, Pattison and Preskill, arXiv:2405.07433, Theorem 14, prove
+   both bounds for the repetition code with independent flips, and for the surface code only a
+   bound per syndrome. The lower bounds here come from a trade-off that holds for every decoder
+   (`DistProblem.pow_le_rejected_add`): add a logical operator to the faults; the idea is close to
+   the symmetry used by Chen et al. and to Chow's optimal rejection rule.
+   Not proved: the rate at a fixed `p` below threshold; the limits are stated in the docstrings,
+   from the two bounds, not as a Lean statement about limits.
 
 ## B. Large improvements or new regimes
 
