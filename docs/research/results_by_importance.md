@@ -540,6 +540,26 @@ and none of this has been refereed.
    proved: circuit noise in syndrome extraction, gates, other wall directions (by reflection, not
    formalized); `Y` errors count as two faults; tiny constants.
 
+10d. **Balanced sweep directions have no threshold for local stochastic noise, on the 3D torus.**
+   `SweepRule.Balanced.no_threshold` (FT/SweepRule/Balanced, 652 lines): the same sweep-rule
+   memory as `SweepRule.sweep_threshold` (the 3D toric code with perfect or noisy measurements, any
+   rule `IsSweep` in the direction of the round), but with directions that change so that the
+   times of opposite directions in a plane differ by at most `m` at every time. For every
+   `0 ≤ p ≤ 1` there is a local stochastic noise of rate `p`, with perfect measurements, such that
+   after `T` rounds the errors are a complete plane (a logical operator without syndrome) and stay
+   so without noise, with probability at least `1 − L²(1 − p^((4m+2)²))^T`. The key step
+   (`Covers.step`) is deterministic: in the plane the rule is monotone, a round only displaces the
+   diagonal sides of an octagonal tile, and unions of tiles never shrink. `no_threshold_periodic`:
+   the eight directions in any fixed order, `τ` rounds each: for
+   `T ≥ p^(−(8τ+2)²)(2 log L + log(1/ε))` the errors are not a stabilizer with probability
+   `≥ 1 − ε`, after any number of clean rounds. So with a constant period the memory time is
+   `O(log L)`, while a fixed direction has a threshold (`sweep_threshold`, item 10a). Periods
+   growing like `log(LT)` have a threshold on paper only (Statement 34, extension (1)); periods
+   between constant and `√(log L)` are covered here; slower than `log L` but faster than
+   `√(log L)` is open. Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
+   boundaries and simulate independent noise; this says nothing about independent noise.
+   Refereed on paper (`referee_statement37.md`: no error, independent torus simulation).
+
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
@@ -1156,8 +1176,8 @@ and none of this has been refereed.
   and Lean under way) covers constant periods too, on the torus as well: with the eight directions
   in a fixed periodic order, each for `τ` rounds, a planar region with sides `≥ 4τ+1` returns to
   itself after one cycle, so local stochastic noise that adds one tile of side `O(τ)` waits at most
-  about `L² p^(−100τ²)` rounds for a logical error. So the long period of `SweepRule.sweep_threshold`
-  (`≥ C log(LT)`, or a fixed direction) is not an artifact of the proof. Statement 35 (the
+  about `L² p^(−100τ²)` rounds for a logical error. The torus version is now in Lean, stronger
+  (item 10d). Statement 35 (the
   rhombic dodecahedral lattice with smooth boundaries) fails for another reason; its referee
   report (`referee_statement35.md`) found no fatal error, and the corrected text was re-read with
   no error found. Statement 37 was refereed (`referee_statement37.md`): no error, confirmed on the
