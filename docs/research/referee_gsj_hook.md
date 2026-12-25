@@ -1,5 +1,7 @@
 # Referee report: a weight-2 failure of the `d = 3` double-cat check with real `T` gates
 
+**Note (added later).** The result is already published: Chan–Strikis–Sun–Cai, arXiv:2609.17706, report fault distance 2 at `d = 3` (and 3 at `d = 5`) with real `T` gates, by the same mechanism. This report is an independent confirmation of the `d = 3` case only.
+
 Date: 2026-12-25.
 
 **Claim under review.** `docs/research/cultivation_coherent_circuit.md` §5, on
