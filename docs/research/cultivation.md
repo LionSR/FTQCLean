@@ -115,6 +115,40 @@ These are Corollary 6 and Proposition 34 of arXiv:2611.24852, for folds without 
 published circuits have partners that act as flags; they are not modelled. That every fold on every
 code has at most half of the distance is not claimed, there or here.
 
+## Rounds of parities, and the square grid
+
+`FTQCLean/FT/VerifiedCat/Rounds.lean`, `PathRounds.lean`. The cat of a check may be verified in
+rounds, each round the parities of the edges of a graph that is connected on the support of the
+measured operator. Every location, each gate and each measurement, may suffer an arbitrary operator
+on its qubits, as in the rest of `FT/VerifiedCat`.
+
+* `VerifiedCat.Check.slice_mem_reach_rounds`: if a check has more rounds than faults, some round
+  has no fault. That round leaves values of the cat that are equal on all of the support, whatever
+  earlier faults did, and later faults are charged to qubits. So the data stay of the form `O ψ`
+  with `O` on the charged qubits.
+* `VerifiedCat.rounds_distance`: checks with at least `d` rounds each keep the full distance `d` of
+  any stabilizer code. No hypothesis on the number of logical qubits, and no parities between all
+  pairs of qubits of a generator.
+* `VerifiedCat.pathCheck`: each round is the `|T| - 1` parities of consecutive qubits of the
+  support. `VerifiedCat.octagon_cultivation_path`: cultivation on the octagon codes at every distance
+  `2 k + 1`, from any input, with these checks and `2 k + 1` rounds in each.
+
+This is Lemma 23 of arXiv:2611.24852 with Theorem 4 there, in this circuit model; the paper asks
+for `θ` rounds when at most `θ` faults occur in a gadget. The cost is `d` rounds of `|T| - 1`
+parities per check, against one round of all pairs in a common generator in
+`VerifiedCat.colorCode_check` and `VerifiedCat.octagon_cultivation`. Not new as mathematics.
+
+The nearest-neighbour layout on the square grid is **not** done. What is proved
+(`VerifiedCat.sameColor_of_commonNeighbour`): a parity measured by a single ancilla that receives a
+CNOT from each of two cat qubits joins two sites with a common neighbour, which have the same colour
+of the chessboard, while the growth of a cat by CNOT gates between neighbours alternates colours.
+So with these parity gadgets no round is connected on a cat whose growth uses a CNOT between two of
+its qubits, and the argument above does not apply. The paper gets around this with parities on two
+ancillas joined by a CNOT (its diagonals) and with path qubits that carry no data. Both need a
+larger model of the check: a parity location on two ancillas, or cat sites without a data qubit.
+The paper's own nearest-neighbour results (ring at `δ = 3`, ladder at `δ = 5, 7, 9`) use one round
+and the order in which the cat grows, and are certified by computer at those distances only.
+
 ## Without verification
 
 `VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
