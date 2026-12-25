@@ -26,10 +26,8 @@ Results:
   rate `ε`, the twirled probability that the Pauli error is non-identity on all of `S` is at most
   `((3/2) ε) ^ (2 #S)`.
 
-Not proved here:
-* that averaging over the frames gives the Pauli channel with these probabilities (the twirl
-  identity, `docs/research/frame_squaring.md`, "Single period");
-* the version with several noise periods, which is on paper only (same file, "Many periods").
+The twirl identity is in `FrameSquaringTwirl`. Not proved here: the version with several noise
+periods, which is on paper only (`docs/research/frame_squaring.md`, "Many periods").
 -/
 
 open Finset Matrix PairPhases
@@ -393,7 +391,7 @@ theorem sum_coef_sq_le (M : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ) {�
 period be `U = ∑_Ω W Ω`, where the fault-path operator `W Ω` commutes with `X_a, Z_a, Y_a` at every
 qubit `a ∉ Ω`, and let the `W Ω` be locally bounded with rate `ε`. Let the bath start in the unit
 vector `ψ`. Twirled by uniformly random Pauli frames, the period applies the Pauli error `X^x Z^z`
-with probability `∑_b ‖(coef U x z ψ) b‖²` (`docs/research/frame_squaring.md`). The
+with probability `∑_b ‖(coef U x z ψ) b‖²` (`ptr_twirl_eq` in `FrameSquaringTwirl`). The
 probability that the error is non-identity on every qubit of `S` is at most `((3/2) ε) ^ (2 #S)`.
 -/
 theorem twirled_errorProb_le (U : Matrix ((ι → F2) × B) ((ι → F2) × B) ℂ)
