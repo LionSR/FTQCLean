@@ -145,35 +145,27 @@ theorem sum_noisy_le (hd : 0 < placeCount d) (hP : IsLocalStochastic P fun _ => 
         exact mul_le_mul_of_nonneg_right h3 (by positivity)
 
 open Classical in
-/-- **The probability of a piece of a walk with many noise points.** -/
-theorem sum_crowded_le (hd : 0 < placeCount d) (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
-    (hq : placeCount d * p ^ (1 / placeCount d : ℝ) ≤ 1) {α : ℕ} (hα : 0 < α) (m : ℕ) :
-    ∑ Φ with Crowded (noiseSet (newErrors Φ) (measurementErrors Φ)) α m, P Φ ≤
-      T * L ^ d * (6 * 5 ^ d * (placeCount d * p ^ (1 / placeCount d : ℝ)) ^
-        (1 / (2 * α) : ℝ)) ^ m := by
-  set q := placeCount d * p ^ (1 / placeCount d : ℝ) with hqdef
-  have hd' : (1 : ℝ) ≤ placeCount d := by exact_mod_cast hd
+/-- **The probability of a piece of a walk with many noise points**, for random sets `S ω` such that
+`r` given points are all in them with probability at most `q^r`. -/
+theorem sum_crowded_le_of {Ω : Type*} [Fintype Ω] {W : Ω → ℝ} (hW : ∀ ω, 0 ≤ W ω)
+    {S : Ω → ℕ → Set (Vertex d L)} (hS : ∀ ω n w, w ∈ S ω n → ∃ t : Fin T, n = t + 1) {q : ℝ}
+    (hq0 : 0 < q) (hq : q ≤ 1) (h : ∀ R : Finset (Fin T × Vertex d L),
+      ∑ ω with ∀ z ∈ R, z.2 ∈ S ω (z.1 + 1), W ω ≤ q ^ #R) {α : ℕ} (hα : 0 < α) (m : ℕ) :
+    ∑ ω with Crowded (S ω) α m, W ω ≤
+      T * L ^ d * (6 * 5 ^ d * q ^ (1 / (2 * α) : ℝ)) ^ m := by
   have hα' : (0 : ℝ) < α := by exact_mod_cast hα
-  have hq0 : 0 < q := by positivity
-  have hp1 : p ≤ 1 := by
-    by_contra! h
-    have h1 := Real.one_lt_rpow h (show (0 : ℝ) < 1 / placeCount d by positivity)
-    have h2 := mul_le_mul_of_nonneg_right hd' (show 0 ≤ p ^ (1 / placeCount d : ℝ) by positivity)
-    linarith
   let X := (Fin T × Vertex d L) × (Fin m → Stp d) × Finset (Fin m)
   let R : X → Finset (Fin T × Vertex d L) := fun x =>
     univ.filter fun y => ∃ j ∈ x.2.2, pos ((x.1.1 : ℕ) + 1, x.1.2) x.2.1 j = ((y.1 : ℕ) + 1, y.2)
-  let A : X → Finset (Finset (Loc T d L)) := fun x =>
-    univ.filter fun Φ => ∀ z ∈ R x, ∃ q ∈ places d, locAt z q ∈ Φ
+  let A : X → Finset Ω := fun x => univ.filter fun ω => ∀ z ∈ R x, z.2 ∈ S ω (z.1 + 1)
   let Y : Finset X := univ.filter fun x => m ≤ 2 * α * #(R x)
-  have hsub : (univ.filter fun Φ => Crowded (noiseSet (newErrors Φ) (measurementErrors Φ)) α m) ⊆
-      Y.biUnion A := by
-    intro Φ hΦ
-    obtain ⟨z, δ, J, hz, hJ, hinj, hn⟩ := (mem_filter.1 hΦ).2
-    obtain ⟨t, ht, -⟩ := exists_place hz
+  have hsub : (univ.filter fun ω => Crowded (S ω) α m) ⊆ Y.biUnion A := by
+    intro ω hω
+    obtain ⟨z, δ, J, hz, hJ, hinj, hn⟩ := (mem_filter.1 hω).2
+    obtain ⟨t, ht⟩ := hS ω _ _ hz
     have hz' : z = ((t : ℕ) + 1, z.2) := Prod.ext ht rfl
     have : Nonempty (Fin T) := ⟨t⟩
-    choose! g hg _ using fun j (hj : j ∈ J) => exists_place (hn j hj)
+    choose! g hg using fun j (hj : j ∈ J) => hS ω _ _ (hn j hj)
     refine mem_biUnion.2 ⟨((t, z.2), δ, J), mem_filter.2 ⟨mem_univ _, ?_⟩,
       mem_filter.2 ⟨mem_univ _, fun y hy => ?_⟩⟩
     · refine hJ.trans (Nat.mul_le_mul_left _ (card_le_card_of_injOn
@@ -190,17 +182,14 @@ theorem sum_crowded_le (hd : 0 < placeCount d) (hP : IsLocalStochastic P fun _ =
       change pos ((t : ℕ) + 1, z.2) δ j = _ at h
       rw [← hz'] at h
       have h1 := hn j hj
-      rw [h] at h1
-      obtain ⟨t', ht', q', hq', hl⟩ := exists_place h1
-      have : (t', y.2) = y := Prod.ext (Fin.ext (Nat.succ_injective ht').symm) rfl
-      exact ⟨q', hq', this ▸ hl⟩
-  calc _ ≤ ∑ Φ ∈ Y.biUnion A, P Φ :=
-        sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ => hP.nonneg Φ
-    _ ≤ ∑ x ∈ Y, ∑ Φ ∈ A x, P Φ := sum_biUnion_le_sum_of_nonneg Y _ _ hP.nonneg
+      rwa [h] at h1
+  calc _ ≤ ∑ ω ∈ Y.biUnion A, W ω :=
+        sum_le_sum_of_subset_of_nonneg hsub fun ω _ _ => hW ω
+    _ ≤ ∑ x ∈ Y, ∑ ω ∈ A x, W ω := sum_biUnion_le_sum_of_nonneg Y _ _ hW
     _ ≤ ∑ _x ∈ Y, (q ^ (1 / (2 * α) : ℝ)) ^ m := by
-        refine sum_le_sum fun x hx => (sum_noisy_le hd hP hp hp1 (R x)).trans ?_
+        refine sum_le_sum fun x hx => (h (R x)).trans ?_
         have h1 : (m : ℝ) ≤ 2 * α * #(R x) := by exact_mod_cast (mem_filter.1 hx).2
-        rw [← hqdef, ← Real.rpow_natCast q, ← Real.rpow_natCast (q ^ _), ← Real.rpow_mul hq0.le]
+        rw [← Real.rpow_natCast q, ← Real.rpow_natCast (q ^ _), ← Real.rpow_mul hq0.le]
         refine Real.rpow_le_rpow_of_exponent_ge hq0 hq ?_
         rw [one_div_mul_eq_div, div_le_iff₀ (by positivity)]
         linarith
@@ -215,5 +204,28 @@ theorem sum_crowded_le (hd : 0 < placeCount d) (hP : IsLocalStochastic P fun _ =
         push_cast
         rw [show (3 * 5 ^ d * 2 : ℝ) = 6 * 5 ^ d by ring]
         ring
+
+open Classical in
+/-- The probability of a piece of a walk with many noise points, for local stochastic faults. -/
+theorem sum_crowded_le (hd : 0 < placeCount d) (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
+    (hq : placeCount d * p ^ (1 / placeCount d : ℝ) ≤ 1) {α : ℕ} (hα : 0 < α) (m : ℕ) :
+    ∑ Φ with Crowded (noiseSet (newErrors Φ) (measurementErrors Φ)) α m, P Φ ≤
+      T * L ^ d * (6 * 5 ^ d * (placeCount d * p ^ (1 / placeCount d : ℝ)) ^
+        (1 / (2 * α) : ℝ)) ^ m := by
+  have hd' : (1 : ℝ) ≤ placeCount d := by exact_mod_cast hd
+  have hp1 : p ≤ 1 := by
+    by_contra! h
+    have h1 := Real.one_lt_rpow h (show (0 : ℝ) < 1 / placeCount d by positivity)
+    have h2 := mul_le_mul_of_nonneg_right hd' (show 0 ≤ p ^ (1 / placeCount d : ℝ) by positivity)
+    linarith
+  refine sum_crowded_le_of hP.nonneg (fun Φ n w h => ?_) (by positivity) hq (fun R => ?_) hα m
+  · obtain ⟨t, ht, -⟩ := exists_place h
+    exact ⟨t, ht⟩
+  · refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hP.nonneg Φ).trans
+      (sum_noisy_le hd hP hp hp1 R)
+    refine mem_filter.2 ⟨mem_univ _, fun z hz => ?_⟩
+    obtain ⟨t, ht, q, hq, h⟩ := exists_place ((mem_filter.1 hΦ).2 z hz)
+    obtain rfl : z.1 = t := Fin.ext (Nat.succ_injective ht)
+    exact ⟨q, hq, h⟩
 
 end SweepRule.Dim
