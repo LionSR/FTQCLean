@@ -84,9 +84,7 @@ theorem minpoly_two_pow_mul (α : L) (a e : ℕ) :
   | succ a ih =>
     have h := minpoly_pow_card (K := F2) (α ^ (2 ^ a * e))
     rw [ZMod.card, ← pow_mul] at h
-    rw [← ih, ← h]
-    congr 2
-    ring
+    grind
 
 omit [NeZero n] in
 /-- Over `𝔽₂`, the narrow-sense BCH generator of designed distance `2t + 1` has degree at most

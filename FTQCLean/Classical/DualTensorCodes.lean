@@ -150,10 +150,7 @@ theorem dualTensor_eq_dual_productCode (C₁ : LinearCode K ι₁) (C₂ : Linea
   set m₁ := Module.finrank K C₁.dual
   set m₂ := Module.finrank K C₂.dual
   rw [← e3, ← e4] at e1 e2
-  have h5 : (m₁ + k₁) * (m₂ + k₂) = m₁ * m₂ + m₁ * k₂ + k₁ * m₂ + k₁ * k₂ := by ring
-  have h6 : k₁ * (m₂ + k₂) = k₁ * m₂ + k₁ * k₂ := by ring
-  have h7 : (m₁ + k₁) * k₂ = m₁ * k₂ + k₁ * k₂ := by ring
-  omega
+  grind
 
 variable [DecidableEq K]
 
@@ -243,9 +240,7 @@ theorem minDist_dualTensor (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι�
     have e2 := minDist_le_hammingNorm _ hrow hrow0
     rw [hammingNorm_tensor, hammingNorm_single _ one_ne_zero, mul_one] at e1
     rw [hammingNorm_tensor, hammingNorm_single _ one_ne_zero, one_mul] at e2
-    rcases le_total (hammingNorm a) (hammingNorm b) with h | h
-    · rw [min_eq_left (by exact_mod_cast h)]; exact e1
-    · rw [min_eq_right (by exact_mod_cast h)]; exact e2
+    grind
   · have key := (natCast_le_minDist_iff (dualTensor C₁ C₂)
       (d := min (hammingNorm a) (hammingNorm b))).2 fun x hx hx0 =>
       min_le_hammingNorm_of_mem_dualTensor

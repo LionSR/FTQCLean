@@ -99,10 +99,7 @@ theorem weight_cases {d : ℕ} (hsd : C.IsSelfDual)
   · right; left
     rw [h1, hammingNorm_zero] at hw
     omega
-  · right; right
-    have := hd _ hc h1
-    have := hd x hx h0
-    omega
+  grind
 
 omit [DecidableEq ι] in
 /-- **There is no doubly-even self-dual `[32, 16, 12]` code.** -/
@@ -113,10 +110,7 @@ theorem not_exists_32_12 (h32 : Fintype.card ι = 32) (hk : finrank (ZMod 2) C =
   have hS : ∀ x ∈ C, hammingNorm x ∈ ({0, 12, 16, 20, 32} : Finset ℕ) := by
     intro x hx
     have h := weight_cases hsd h12 hx
-    obtain ⟨k, hk⟩ := h4 x hx
-    rw [h32] at h
-    simp only [mem_insert, mem_singleton]
-    omega
+    grind
   have hA0 : A C 0 = 1 := A_zero
   have hA32 : A C 32 = 1 := h32 ▸ BinaryDesign.A_card hsd
   have e0 := moment hk hsd h12 hS (j := 0) (by norm_num)
@@ -165,11 +159,7 @@ theorem design_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
     simp only [lowWeights, mem_image, mem_filter, mem_words, hdual] at hv
     obtain ⟨u, ⟨hu, hne, hle⟩, rfl⟩ := hv
     have h := weight_cases hsd h12 hu
-    obtain ⟨k, hk⟩ := h4 u hu
-    have h0 : hammingNorm u ≠ 0 := by rwa [Ne, hammingNorm_eq_zero]
-    rw [h48] at h hle
-    simp only [mem_insert, mem_singleton]
-    omega
+    grind
   have hcard : #(lowWeights C.dual 5) + 5 ≤ 12 := by
     have := card_le_card hW
     have h7 : #({12, 16, 20, 24, 28, 32, 36} : Finset ℕ) = 7 := by decide
@@ -185,8 +175,6 @@ theorem design_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
   have hc1 : (48 : ℕ).choose 5 = 1712304 := by
     rw [Nat.choose_eq_factorial_div_factorial (by norm_num)]; decide
   have hc2 : (12 : ℕ).choose 5 = 792 := by decide
-  rw [hc1, hc2] at this
-  rw [hall T hT]
-  omega
+  grind
 
 end LinearCode.ExtremalTypeII

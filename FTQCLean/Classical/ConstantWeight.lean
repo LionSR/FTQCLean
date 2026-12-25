@@ -301,17 +301,10 @@ no four (Johnson's second bound; the first gives `4`). -/
 theorem A_9_6_4 : MaxSize 9 4 2 3 := by
   refine ⟨fun Y _ _ F hY hF => ?_, ?_⟩
   · have := card_mul_le hF (by norm_num) (by norm_num)
-    rw [hY] at this
-    push_cast at this
-    omega
+    grind
   · refine ⟨Fin 9, inferInstance, inferInstance, {{0, 1, 2, 3}, {0, 4, 5, 6}, {1, 4, 7, 8}},
       by simp, ⟨?_, ?_⟩, rfl⟩
-    · intro A hA
-      simp only [mem_insert, mem_singleton] at hA
-      rcases hA with rfl | rfl | rfl <;> rfl
-    · intro A hA B hB hAB
-      simp only [mem_insert, mem_singleton] at hA hB
-      rcases hA with rfl | rfl | rfl <;> rcases hB with rfl | rfl | rfl <;>
-        first | exact absurd rfl hAB | decide
+    · simp
+    · simp
 
 end ConstantWeight

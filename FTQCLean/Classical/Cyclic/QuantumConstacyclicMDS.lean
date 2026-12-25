@@ -62,17 +62,11 @@ theorem not_dvd_aux {r m j j' : ℕ} (hm : m ≤ 2 * r) (hj : j ≤ 2 * m) (hj' 
       (4 * r ^ 2 + 2 * r - m + j')) := by
   rintro ⟨t, ht⟩
   have hT : ((2 * r + 1 + (4 * r + 1) * (4 * r ^ 2 + 2 * r - m + j) +
-      (4 * r ^ 2 + 2 * r - m + j') : ℕ) : ℤ) = ((4 * r + 1) ^ 2 + 1 : ℕ) * (t : ℤ) := by
-    rw [ht]
-    push_cast
-    ring
+      (4 * r ^ 2 + 2 * r - m + j') : ℕ) : ℤ) = ((4 * r + 1) ^ 2 + 1 : ℕ) * (t : ℤ) := by omega
   push_cast [Nat.cast_sub hmb] at hT
   set X : ℤ := t - r
   set V : ℤ := 8 * r ^ 2 + 4 * r + 1 + (4 * r + 1) * ((j : ℤ) - m) + ((j' : ℤ) - m)
-  have key : (((4 * r + 1) ^ 2 + 1 : ℕ) : ℤ) * X = V := by
-    push_cast
-    simp only [X, V]
-    linear_combination (-1 : ℤ) * hT
+  have key : (((4 * r + 1) ^ 2 + 1 : ℕ) : ℤ) * X = V := by grind
   have hm' : (m : ℤ) ≤ 2 * r := by exact_mod_cast hm
   have hj1 : (0 : ℤ) ≤ j := by positivity
   have hj2 : (j : ℤ) ≤ 2 * m := by exact_mod_cast hj
@@ -120,22 +114,14 @@ theorem exists_fieldStabCode_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod 
     ring_nf
   have hmb : m ≤ 4 * r ^ 2 + 2 * r := by nlinarith
   set b := 4 * r ^ 2 + 2 * r - m with hb
-  have hbn : ∀ j ≤ 2 * m, b + j < n := by
-    intro j hj
-    have hbm : b + m = 4 * r ^ 2 + 2 * r := by omega
-    rw [hn]
-    nlinarith
+  have hbn : ∀ j ≤ 2 * m, b + j < n := by grind
   set Z : Finset (ZMod n) := (range (2 * m + 1)).image fun j => ((b + j : ℕ) : ZMod n)
   have hval : ∀ j ≤ 2 * m, ((b + j : ℕ) : ZMod n).val = b + j :=
     fun j hj => ZMod.val_cast_of_lt (hbn j hj)
   have hcard : #Z = 2 * m + 1 := by
     rw [card_image_of_injOn, card_range]
     intro j hj j' hj' h
-    have h1 := hval j (by simp at hj; omega)
-    have h2 := hval j' (by simp at hj'; omega)
-    simp only at h
-    rw [h] at h1
-    omega
+    grind
   have hzeta : ∀ j ≤ 2 * m,
       zeta (ω ^ 2) ω ((b + j : ℕ) : ZMod n) = ω ^ (1 + 2 * (b + j)) := by
     intro j hj
@@ -154,9 +140,7 @@ theorem exists_fieldStabCode_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod 
     refine ⟨((b + (2 * m - j) : ℕ) : ZMod n), hjZ _ (by omega), ?_⟩
     rw [hzeta _ (by omega), hzeta j hj, hQ, ← pow_mul]
     refine pow_eq_pow_of_dvd hω ⟨-(4 * r ^ 2 + 2 * r) - ((j : ℤ) - m), ?_⟩
-    rw [hn, hb, hq]
-    push_cast [Nat.cast_sub hmb, Nat.cast_sub hj]
-    ring
+    grind
   have hdisj : ∀ k ∈ Z, -((2 * r + 1 : ℕ) : ZMod n) - (q : ZMod n) * k ∉ Z := by
     intro k hk hk'
     obtain ⟨j, hj, rfl⟩ := hmemZ k hk
@@ -188,16 +172,10 @@ theorem exists_mds_sq_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
     intro h2
     have h0 : ((q : ℕ) : K) = 0 := FiniteField.cast_card_eq_zero K
     rw [hq] at h0
-    push_cast at h0
-    have : (4 * (r : K) + 1) = 2 * (2 * r) + 1 := by ring
-    rw [this, h2, zero_mul, zero_add] at h0
-    exact one_ne_zero h0
+    grind
   have hNK : ((N : ℕ) : K) ≠ 0 := by
     have h0 : ((q : ℕ) : K) = 0 := FiniteField.cast_card_eq_zero K
-    simp only [N]
-    push_cast
-    rw [h0]
-    simpa using hK2
+    grind
   have : NeZero ((N : ℕ) : L) :=
     ⟨by rw [← map_natCast (algebraMap K L)]; exact (_root_.map_ne_zero _).2 hNK⟩
   have : NeZero N := ⟨by positivity⟩
@@ -249,11 +227,7 @@ theorem exists_mds_add_one {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K]
   have hcard : #Z = m := by
     rw [card_image_of_injOn, card_range]
     intro j hj j' hj' h
-    have h1 := hval j (by simpa using hj)
-    have h2 := hval j' (by simpa using hj')
-    simp only at h
-    rw [h] at h1
-    omega
+    grind
   have hmemZ : ∀ k ∈ Z, ∃ j < m, k = ((j : ℕ) : ZMod n) := by
     intro k hk
     obtain ⟨j, hj, rfl⟩ := mem_image.1 hk

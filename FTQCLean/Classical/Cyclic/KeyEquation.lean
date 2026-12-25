@@ -207,10 +207,7 @@ theorem natDegree_locator (hX : ∀ i ∈ T, X i ≠ 0) : (locator T X).natDegre
       rw [C_neg, C_1]
       ring
     rw [this, natDegree_add_C, natDegree_C_mul_X _ (neg_ne_zero.2 (hX i hi))]
-  have hnz : ∀ i ∈ T, (1 - C (X i) * Polynomial.X) ≠ 0 := fun i hi h => by
-    have := h1 i hi
-    rw [h, natDegree_zero] at this
-    exact zero_ne_one this
+  have hnz : ∀ i ∈ T, (1 - C (X i) * Polynomial.X) ≠ 0 := fun i hi h => by grind
   rw [locator, natDegree_prod _ _ hnz, Finset.sum_congr rfl h1]
   simp
 

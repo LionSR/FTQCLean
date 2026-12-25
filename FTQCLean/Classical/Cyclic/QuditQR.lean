@@ -60,11 +60,7 @@ theorem exists_of_fold_mul_ne_zero {a b : ZMod n → K} {k : ZMod n}
   refine sum_eq_zero fun i _ => ?_
   rw [Finset.sum_apply]
   refine sum_eq_zero fun j _ => ?_
-  rw [Pi.single_apply]
-  split_ifs with hij
-  · by_contra hab
-    exact hne ⟨i, j, left_ne_zero_of_mul hab, right_ne_zero_of_mul hab, hij.symm⟩
-  · rfl
+  grind
 
 /-- The cyclic product of two words has weight at most the product of their weights. -/
 theorem hammingNorm_fold_mul_le (a b : ZMod n → K) :
@@ -102,9 +98,7 @@ theorem hammingNorm_fold_mul_neg_add_le (a : ZMod n → K) :
     · exact (mem_product.1 (mem_filter.1 hx).1).1
     · have hi' : a i ≠ 0 := (mem_filter.1 hi).2
       simp [A, B, hi']
-    · have h := (mem_filter.1 hx).2
-      rw [not_not] at h
-      exact Prod.ext rfl (eq_neg_of_add_eq_zero_right h).symm
+    grind
   have hS := card_filter_add_card_filter_not (s := A ×ˢ B) fun x => x.1 + x.2 ≠ 0
   rw [hdiag, card_product, hB] at hS
   change #S + #A = #A * #A at hS
@@ -160,9 +154,7 @@ theorem two_mul_card_Q (hp2 : p ≠ 2) : 2 * #(Q p) = p - 1 := by
     tauto
   rw [sum_congr rfl hχ, sum_sub_distrib, ← mul_sum, sum_boole, hf, sum_const,
     card_erase_of_mem (mem_univ _), card_univ, ZMod.card, nsmul_eq_mul, mul_one] at h
-  have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
-  have : ((2 * #(Q p) : ℕ) : ℤ) = ((p - 1 : ℕ) : ℤ) := by push_cast [hp1] at h ⊢; linarith
-  exact_mod_cast this
+  omega
 
 /-- The product of two non-squares is a nonzero square. -/
 theorem mul_mem_Q_of_not {s u : ZMod p} (hs : s ≠ 0) (hns : ¬IsSquare s) (hu : ¬IsSquare u) :

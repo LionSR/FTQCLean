@@ -228,9 +228,7 @@ theorem minpoly_pow_mul (β : GaloisField q m) (a e : ℕ) :
   | succ a ih =>
     have h := minpoly_pow_card (K := ZMod q) (β ^ (q ^ a * e))
     rw [ZMod.card, ← pow_mul, ih] at h
-    rw [← h]
-    congr 2
-    ring
+    grind
 
 /-- **The zeros of the BCH generator.** Over `𝔽_{q^m}`,
 `lcm_{1 ≤ x < δ} m_{α^x} = ∏_{r ∈ S} (X - α^r)`. -/

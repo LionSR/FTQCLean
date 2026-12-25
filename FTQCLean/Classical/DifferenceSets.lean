@@ -57,11 +57,7 @@ theorem card_pairs_zero (D : Finset G) : #(pairs D 0) = #D := by
   have : pairs D 0 = D.image fun a => (a, a) := by
     ext ⟨a, b⟩
     simp only [mem_pairs, sub_eq_zero, mem_image, Prod.mk.injEq]
-    constructor
-    · rintro ⟨ha, -, rfl⟩
-      exact ⟨a, ha, rfl, rfl⟩
-    · rintro ⟨c, hc, rfl, rfl⟩
-      exact ⟨hc, hc, rfl⟩
+    grind
   rw [this, card_image_of_injective _ fun a b h => (Prod.mk.inj h).1]
 
 theorem sum_card_pairs [Fintype G] (D : Finset G) : ∑ g, #(pairs D g) = #D * #D := by
@@ -242,12 +238,7 @@ theorem neg_mem_squares_iff (h3 : Fintype.card F % 4 = 3) {x : F} (hx : x ≠ 0)
   have hm1 : quadraticChar F (-1) = -1 := quadraticChar_neg_one_iff_not_isSquare.2 hneg
   rw [mem_squares, ← quadraticChar_one_iff_isSquare (neg_ne_zero.2 hx),
     ← quadraticChar_neg_one_iff_not_isSquare, neg_eq_neg_one_mul, map_mul, hm1]
-  simp only [neg_ne_zero.2 hx, ne_eq, not_false_eq_true, true_and, neg_mul, one_mul]
-  constructor
-  · intro h
-    linear_combination -h
-  · intro h
-    rw [h, neg_neg]
+  grind
 
 theorem card_squares (h3 : Fintype.card F % 4 = 3) :
     2 * #(squares F) + 1 = Fintype.card F := by
@@ -269,9 +260,7 @@ theorem card_squares (h3 : Fintype.card F % 4 = 3) :
       simp only [squares, N, mem_union, mem_filter, mem_univ, true_and, mem_erase]
       tauto
     · exact disjoint_filter.2 fun x _ h1 h2 => h2.2 h1.2
-  rw [card_erase_of_mem (mem_univ _), card_univ, hN] at hsplit
-  have : 0 < Fintype.card F := Fintype.card_pos
-  omega
+  grind
 
 theorem card_pairs_mul {s : F} (hs : s ∈ squares F) (g : F) :
     #(pairs (squares F) (s * g)) = #(pairs (squares F) g) := by

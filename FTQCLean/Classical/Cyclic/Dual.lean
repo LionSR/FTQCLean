@@ -51,9 +51,7 @@ theorem conv_single_single (a b : ZMod n) (x y : K) :
   funext j
   simp only [conv, Pi.single_apply, mul_ite, ite_mul, zero_mul, mul_zero]
   rw [Finset.sum_eq_single a]
-  · simp only [ite_true]
-    congr 1
-    exact propext ⟨fun h => by rw [← h]; ring, fun h => by rw [h]; ring⟩
+  · grind
   · intro i _ hi
     simp [hi]
   · simp
@@ -81,10 +79,7 @@ convolution with the fold of `h` vanishes. -/
 theorem mem_gen_iff_conv {g h : K[X]} (hgh : g * h = X ^ n - 1) (c : ZMod n → K) :
     c ∈ gen n g ↔ conv c (fold K n h) = 0 := by
   have hXn : (X ^ n - 1 : K[X]) ≠ 0 := (monic_X_pow_sub_one (NeZero.ne n)).ne_zero
-  have hh : h ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hgh
-    exact hXn hgh.symm
+  have hh : h ≠ 0 := by grind
   conv_lhs => rw [← fold_toPoly c]
   rw [fold_mem_gen_iff ⟨h, hgh.symm⟩, ← mul_dvd_mul_iff_right hh, hgh, ← fold_eq_zero_iff,
     fold_mul_eq_conv, fold_toPoly]

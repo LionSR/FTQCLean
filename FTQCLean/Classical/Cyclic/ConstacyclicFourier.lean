@@ -141,8 +141,6 @@ theorem sum_mul_eq_zero (hα : IsPrimitiveRoot α n) {β : M} (τ : M →+* M) {
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [← pow_mul, mul_comm]
       rw [this, mul_zero]
-  rcases mul_eq_zero.1 htot with h | h
-  · exact absurd ((pow_eq_zero_iff two_ne_zero).1 h) hN
-  · exact h
+  grind
 
 end ConstacyclicCode.Fourier

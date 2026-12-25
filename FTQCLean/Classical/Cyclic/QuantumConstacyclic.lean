@@ -160,11 +160,7 @@ theorem exists_code_roots (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
     exact hζinj (τ.injective (by rw [hτ, hτ]; exact h1.symm))
   -- the Frobenius permutes the roots in `Z`
   set SZ := Z.image ζ
-  have hSZ : ∀ x ∈ SZ, x ^ Q ∈ SZ := by
-    intro x hx
-    obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
-    obtain ⟨k', hk', h'⟩ := hZfrob k hk
-    exact mem_image.2 ⟨k', hk', h'⟩
+  have hSZ : ∀ x ∈ SZ, x ^ Q ∈ SZ := by grind
   have hpull : ∀ j : ZMod n, ∀ z ∈ Z, ζ j ^ Q = ζ z → j ∈ Z := by
     intro j z hz h
     -- the Frobenius is injective on the finite set `ζ(Z)`, so also surjective
@@ -187,11 +183,7 @@ theorem exists_code_roots (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
     refine hpull (μ k) (μ k') hmem ?_
     rw [hμ' k', hμ' k, show ζ k' = ζ k ^ Q from hk', inv_pow, ← pow_mul, ← pow_mul, mul_comm]
   set SY := Y.image ζ
-  have hSY : ∀ x ∈ SY, x ^ Q ∈ SY := by
-    intro x hx
-    obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
-    obtain ⟨k', hk', h'⟩ := hYfrob k hk
-    exact mem_image.2 ⟨k', hk', h'⟩
+  have hSY : ∀ x ∈ SY, x ^ Q ∈ SY := by grind
   obtain ⟨gZ, hgZm, hgZ⟩ := exists_map_eq_prod (L := L) hSZ
   obtain ⟨gY, hgYm, hgY⟩ := exists_map_eq_prod (L := L) hSY
   have hroot : ∀ P : Finset (ZMod n), ∀ x ∈ P.image ζ, x ^ n = algebraMap L M lam := by

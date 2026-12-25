@@ -48,10 +48,7 @@ theorem mem_range_of_pow_card {x : M} (hx : x ^ Fintype.card L = x) :
   set P : M[X] := X ^ Fintype.card L - X
   have hP : P.natDegree = Fintype.card L := by
     rw [natDegree_sub_eq_left_of_natDegree_lt] <;> simp [hq]
-  have hP0 : P ≠ 0 := by
-    intro h
-    rw [h, natDegree_zero] at hP
-    omega
+  have hP0 : P ≠ 0 := by grind
   set T : Finset M := insert x (univ.image (algebraMap L M))
   have hT : #T = Fintype.card L + 1 := by
     rw [card_insert_of_notMem, card_image_of_injective _ (algebraMap L M).injective, card_univ]
@@ -78,10 +75,7 @@ theorem exists_map_eq_prod {S : Finset M} (hS : ∀ x ∈ S, x ^ Fintype.card L 
   set G : M[X] := ∏ x ∈ S, (X - C x)
   have himage : S.image φ = S := by
     refine Finset.eq_of_subset_of_card_le ?_ ?_
-    · intro y hy
-      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
-      rw [hφ]
-      exact hS x hx
+    · grind
     · rw [card_image_of_injective _ φ.injective]
   have hfix : G.map (φ : M →+* M) = G := by
     simp only [G, Polynomial.map_prod, Polynomial.map_sub, map_X, map_C]
@@ -132,9 +126,7 @@ theorem finrank_gen_of_roots {lam : L} {g : L[X]} (hg : g.Monic) (hdvd : g ∣ m
     finrank L (gen n lam g) = n - #S := by
   rw [finrank_gen hg hdvd]
   have h1 : (g.map (algebraMap L M)).natDegree = g.natDegree := natDegree_map _
-  rw [hgS, natDegree_prod_of_monic _ _ fun x _ => monic_X_sub_C x] at h1
-  simp only [natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one] at h1
-  rw [← h1]
+  simp_all
 
 end Roots
 

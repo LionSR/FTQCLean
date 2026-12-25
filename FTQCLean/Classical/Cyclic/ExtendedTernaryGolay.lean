@@ -84,14 +84,7 @@ theorem dotProduct_self (hα : IsPrimitiveRoot α 11)
     simp only [dotProduct, Fintype.sum_option]
     change (∑ j, c j) * (∑ j, c j) + ∑ i, c i * c i = _
     ring
-  rw [e, h]
-  have h11 : ((11 : ℕ) : ZMod 3)⁻¹ = 2 := by
-    rw [show ((11 : ℕ) : ZMod 3) = 2 by decide]
-    exact inv_eq_of_mul_eq_one_right (by decide)
-  rw [h11]
-  generalize ∑ i, c i = s
-  have h3 : (3 : ZMod 3) = 0 := by decide
-  linear_combination s ^ 2 * h3
+  grind
 
 /-- **The extended ternary Golay code is self-orthogonal.** -/
 theorem code_le_dual (hα : IsPrimitiveRoot α 11)
@@ -106,10 +99,7 @@ theorem code_le_dual (hα : IsPrimitiveRoot α 11)
   have h3 := dotProduct_self hα hg (add_mem ha hb)
   rw [map_add, add_dotProduct, dotProduct_add, dotProduct_add, h1, h2,
     dotProduct_comm (extend b)] at h3
-  have h2' : (2 : ZMod 3) * (extend a ⬝ᵥ extend b) = 0 := by linear_combination h3
-  rcases mul_eq_zero.1 h2' with h | h
-  · exact absurd h (by decide)
-  · exact h
+  grind
 
 /-- **The extended ternary Golay code is self-dual.** -/
 theorem isSelfDual (hα : IsPrimitiveRoot α 11)
@@ -244,10 +234,7 @@ theorem eq_or_eq_two_smul {C : LinearCode (ZMod 3) (Option (ZMod 11))}
     exact ratio_cases h1 h2
   obtain ⟨l, hl, hS⟩ : ∃ l : ZMod 3, (l = 1 ∨ l = 2) ∧ 3 ≤ #(T.filter fun i => c i = l * c' i) := by
     have hcov : T ⊆ (T.filter fun i => c i = 1 * c' i) ∪ (T.filter fun i => c i = 2 * c' i) := by
-      intro i hi
-      rcases hcases i hi with h | h
-      · exact mem_union_left _ (mem_filter.2 ⟨hi, by rw [one_mul]; exact h⟩)
-      · exact mem_union_right _ (mem_filter.2 ⟨hi, h⟩)
+      grind
     have := (card_le_card hcov).trans (card_union_le _ _)
     by_cases h3 : 3 ≤ #(T.filter fun i => c i = 1 * c' i)
     · exact ⟨1, Or.inl rfl, h3⟩
@@ -267,10 +254,7 @@ theorem eq_or_eq_two_smul {C : LinearCode (ZMod 3) (Option (ZMod 11))}
     simp only [supp, mem_filter, mem_univ, true_and, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul] at hi
     simp only [mem_sdiff, mem_union, supp, mem_filter, mem_univ, true_and, S]
-    refine ⟨?_, fun h => hi (by rw [h.2]; ring)⟩
-    by_contra h
-    push Not at h
-    exact hi (by rw [h.1, h.2]; ring)
+    grind
   have hSsub : S ⊆ supp c ∪ supp c' := fun i hi => mem_union_left _ (hTc (mem_filter.1 hi).1)
   have hTint : T ⊆ supp c ∩ supp c' := fun i hi => mem_inter.2 ⟨hTc hi, hTc' hi⟩
   have hU := card_union_add_card_inter (supp c) (supp c')
@@ -305,10 +289,7 @@ theorem hexads_uniq : ∀ b ∈ hexads C, ∀ b' ∈ hexads C, ∀ T : Finset (O
   · rw [h]
     ext i
     simp only [supp, mem_filter, mem_univ, true_and, Pi.smul_apply, smul_eq_mul]
-    exact ⟨fun h1 h2 => h1 (by rw [h2, mul_zero]), fun h1 h2 => h1 (by
-      rcases mul_eq_zero.1 h2 with h3 | h3
-      · exact absurd h3 (by decide)
-      · exact h3)⟩
+    grind
 
 include h6 in
 /-- Each hexad carries at most two weight-`6` words. -/
@@ -342,11 +323,7 @@ theorem card_hexads_mul_le : #(hexads C) * 6 ≤ 792 := by
     rw [hU, card_biUnion hdisj, sum_congr rfl fun b hb => by
       rw [card_powersetCard, card_of_mem_hexads hb], sum_const, smul_eq_mul]
     rfl
-  have hsub : U ⊆ (univ : Finset (Option (ZMod 11))).powersetCard 5 := by
-    intro S hS
-    simp only [hU, mem_biUnion, mem_powersetCard] at hS
-    obtain ⟨_, _, _, hS⟩ := hS
-    exact mem_powersetCard.2 ⟨subset_univ _, hS⟩
+  have hsub : U ⊆ (univ : Finset (Option (ZMod 11))).powersetCard 5 := by grind
   have := card_le_card hsub
   rw [hcard, card_powersetCard, card_univ, Fintype.card_option, ZMod.card] at this
   exact this

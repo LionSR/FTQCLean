@@ -64,10 +64,7 @@ theorem card_between {S U : Finset ι} (hSU : S ⊆ U) {t : ℕ} (hst : #S ≤ t
   rw [← card_sdiff_of_subset hSU, ← card_powersetCard]
   refine card_nbij' (· \ S) (· ∪ S) (fun T hT => ?_) (fun A hA => ?_) (fun T hT => ?_)
     (fun A hA => ?_)
-  · simp only [mem_coe, mem_filter, mem_powerset] at hT
-    simp only [mem_coe, mem_powersetCard]
-    refine ⟨sdiff_subset_sdiff hT.1 le_rfl, ?_⟩
-    rw [card_sdiff_of_subset hT.2.1, hT.2.2]
+  · grind
   · simp only [mem_coe, mem_powersetCard] at hA
     simp only [mem_coe, mem_filter, mem_powerset]
     have hdis : Disjoint A S := disjoint_of_subset_left hA.1 sdiff_disjoint
@@ -76,9 +73,7 @@ theorem card_between {S U : Finset ι} (hSU : S ⊆ U) {t : ℕ} (hst : #S ≤ t
     omega
   · simp only [mem_coe, mem_filter, mem_powerset] at hT
     exact sdiff_union_of_subset hT.2.1
-  · simp only [mem_coe, mem_powersetCard] at hA
-    have hdis : Disjoint A S := disjoint_of_subset_left hA.1 sdiff_disjoint
-    exact union_sdiff_cancel_right hdis
+  grind
 
 namespace IsDesign
 
@@ -176,9 +171,7 @@ theorem steiner_triple [Fintype ι] {B : Finset (Finset ι)} (hB : IsDesign 2 3 
   -- `v` is odd and `6 ∣ v (v - 1)`
   have h6 : #B * 6 = v * (v - 1) := by rw [← hv2, ← hb]; ring
   rcases Nat.even_or_odd v with he | ho
-  · exfalso
-    obtain ⟨m, hm⟩ := he
-    omega
+  · grind
   · have : 3 ∣ v * (v - 1) := ⟨#B * 2, by rw [← h6]; ring⟩
     rcases (Nat.Prime.dvd_mul Nat.prime_three).1 this with h | h <;>
       · obtain ⟨m, hm⟩ := ho
@@ -276,9 +269,7 @@ theorem isDesign_powersetCard [Fintype ι] {t k : ℕ} (htk : t ≤ k) :
   refine ⟨fun b hb => (mem_powersetCard.1 hb).2, fun T hT => ?_⟩
   rw [← card_univ, ← hT, ← card_between (subset_univ T) (by omega : #T ≤ k)]
   congr 1
-  ext b
-  simp only [mem_filter, mem_powersetCard, subset_univ, true_and, mem_powerset]
-  tauto
+  grind
 
 /-- **The complementary design.** If `B` is a `2`-`(v, k, λ)` design with `b` blocks and
 replication number `r`, the complements of its blocks form a `2`-`(v, v - k, b - 2r + λ)`
@@ -295,17 +286,12 @@ theorem IsDesign.compl [Fintype ι] {k lam r : ℕ} {B : Finset (Finset ι)}
     have hxy2 := hB.count {x, y} (card_pair hxy)
     have hu := card_union_add_card_inter (B.filter (x ∈ ·)) (B.filter (y ∈ ·))
     rw [← filter_or, ← filter_and, hr, hr] at hu
-    have hi : (B.filter fun b => x ∈ b ∧ y ∈ b) = B.filter ({x, y} ⊆ ·) := by
-      congr 1
-      ext b
-      simp [insert_subset_iff]
+    have hi : (B.filter fun b => x ∈ b ∧ y ∈ b) = B.filter ({x, y} ⊆ ·) := by grind
     have hc := card_filter_add_card_filter_not (s := B) (fun b => x ∈ b ∨ y ∈ b)
     have hn : (B.filter fun b => {x, y} ⊆ bᶜ) = B.filter fun b => ¬ (x ∈ b ∨ y ∈ b) := by
       congr 1
       ext b
       simp [insert_subset_iff, mem_compl]
-    rw [hn]
-    rw [hi, hxy2] at hu
-    omega
+    grind
 
 end Designs

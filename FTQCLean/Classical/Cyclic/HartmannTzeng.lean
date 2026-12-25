@@ -88,9 +88,7 @@ theorem eq_zero_of_sum_pow_pow [DecidableEq L] {ι : Type*} [Fintype ι] {u v : 
         calc ∑ k, w' k * u k ^ i * v k ^ j
             = ∑ k, w k * u k ^ i * v k ^ (j + 1) - v k₀ * ∑ k, w k * u k ^ i * v k ^ j := by
               rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              simp only [w']
-              ring
+              grind
           _ = 0 := by rw [h1, h2, mul_zero, sub_zero]
       · have hss : Finset.filter (fun k => w' k ≠ 0) univ ⊂
             Finset.filter (fun k => w k ≠ 0) univ := by

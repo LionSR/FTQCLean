@@ -81,9 +81,7 @@ theorem sum_choose_mul_sgn {C : LinearCode (ZMod 2) ι} {z : ι → ZMod 2} {j :
     intro u
     rw [sum_boole, ← card_supp, ← card_powersetCard]
     congr 2
-    ext S
-    simp only [mem_filter, mem_powersetCard, subset_univ, true_and]
-    tauto
+    grind
   have h2 : (2 : ℂ) ^ j *
       ∑ u ∈ words C.dual, ((hammingNorm u).choose j : ℂ) * sgn (u ⬝ᵥ z) = 0 := by
     simp_rw [hcount, sum_mul, mul_sum]
@@ -149,9 +147,7 @@ theorem golay_covers {C : LinearCode (ZMod 2) ι} (h24 : Fintype.card ι = 24)
     obtain ⟨u, ⟨hu, hne⟩, rfl⟩ := hv
     rw [show C.dual = C from hsd] at hu
     have := weight_mem h24 hsd h4 h8 hu
-    have h0 : hammingNorm u ≠ 0 := by rwa [Ne, hammingNorm_eq_zero]
-    simp only [mem_insert, mem_singleton] at this ⊢
-    omega
+    grind
   exact (card_le_card hW).trans (by decide)
 
 omit [DecidableEq ι] in
