@@ -448,6 +448,8 @@ paths that is derived from a Hamiltonian, and the formal proof.
 * The gates are logical CNOT gates between two blocks only. They are not universal.
 * The transversal gates are ideal and instantaneous, like all steps; the noise acts between the
   steps. A CNOT gate couples qubits at the same place of the two lattices.
+* The couplings are local: each acts on the qubits of one place, in both blocks. Pair terms of long
+  range, as in `long_range_threshold` for one block, are not covered.
 * The ancillas are removed cleanly when they are discarded: afterwards the environment neither acts
   on them nor reads them.
 * Odd half rounds are written on the dual lattice, as in `hamiltonian_threshold`.
