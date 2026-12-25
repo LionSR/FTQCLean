@@ -1929,7 +1929,18 @@ So for every rate `p` there is a finite period `τ₀(p)` from which on the memo
 
 **Status.** One author, no second reader, not in Lean.
 
-## Statement 37 (a constant period: no threshold for local stochastic noise, with or without boundaries; paper and simulation, not refereed)
+## Statement 37 (a constant period: no threshold for local stochastic noise; the torus is proved in Lean, the lattice with boundaries only on paper)
+
+**On the torus: proved in Lean, and stronger than the paper version below.** `FTQCLean/FT/SweepRule/Balanced/` (`Plane.lean`, `NoThreshold.lean`), namespace `SweepRule.Balanced`:
+
+* `no_threshold`: let `disp t` be the number of rounds before `t` with `(ω_x, ω_y) = (+,+)` minus the number with `(-,-)`, and `disp' t` the same for `(+,-)` and `(-,+)`. If both are at most `m` in absolute value for all `t`, then for every `p` there is a local stochastic noise of rate `p`, with perfect measurements, such that after `T` rounds the errors are a complete plane, for ever if no more noise follows, with probability at least `1 - L² (1 - p^((4m+2)²))^T`.
+* `no_threshold_periodic`: the eight directions in any fixed order, `τ` rounds each (`m = 2τ`). For `T ≥ p^(-(8τ+2)²) (2 log L + log(1/ε))` the errors are not a stabilizer with probability at least `1 - ε`. **So the life time is at most of order `log L`**, not `L²`.
+
+*The simpler proof.* In the plane the rule is monotone: a face takes the value of the three faces behind it if these agree. Take an octagon, a square of side `4m + 2` with cut corners. One round only displaces its diagonal sides, and by at most `m` in total. So this tile stays for ever. By monotonicity unions of tiles stay too, so no concave corners have to be studied, and tiles can be added everywhere at the same time.
+
+*What remains between constant and logarithmic periods.* `SweepRule.sweep_threshold` (Lean) is for one fixed direction. For periods of at least `C log(L T)` there is a threshold on paper only (Statement 34, extension 1). The bound on the life time here is `p^(-O(τ²)) log L`. It still allows a life time that is polynomial in `L` for `τ ~ √(log L)`. Periods that grow more slowly than `log L` are open.
+
+**The paper version, also for the lattice with boundaries.**
 
 **Theorem.** Take the cubic lattice with boundaries of Statement 36, and the same rule. Let the eight directions be used periodically in any fixed order, each for `τ ≥ 1` rounds, and let `L ≥ 4τ + 1`. For **every** `p > 0` there is a local stochastic noise of rate `p`, with perfect measurements, that produces a logical operator without syndrome within
 
@@ -1938,7 +1949,7 @@ So for every rate `p` there is a finite period `τ₀(p)` from which on the memo
 The same holds for the periodic cubic lattice. There the convention for vertices with a single marked edge plays no role, because such vertices do not occur.
 
 **Consequence with Statement 36.** On the lattice with boundaries every period fails: for each `p > 0` there is `C(p)` such that for every `τ` and all large `L` some local stochastic noise of rate `p` destroys the memory within `C(p) (L² + τ L)` rounds, with a probability that tends to 1. So the eight directions in turn, for equal times, never give a threshold for local stochastic noise on this lattice.
-On the torus there is no contradiction with Statement 34: a fixed direction works, and a period of `C log(L T)` works. For a constant period the life time is at most `C(τ, p) L²`.
+On the torus there is no contradiction with Statement 34: a fixed direction works, and a period of `C log(L T)` works. For a constant period the life time is at most `C(τ, p) log L` (Lean).
 
 *Proof.* All errors are in one plane `z = z₀`. A vertex in this plane never has a marked edge in the direction `z`, so the error stays in the plane, and only the two signs `(ω_x, ω_y)` matter. Each pair of signs is used for `2τ` rounds in a cycle.
 
@@ -1959,12 +1970,12 @@ On the torus `E_k` has at most four corners while a row or the last rows are ope
 
 * Nothing about independent noise. For independent noise new errors also act on the sides and corners of a loop, and this could remove large loops, as in an Ising model at low temperature. That would be the mechanism behind the numbers of arXiv:2004.07247, and it needs a different proof. We have none.
 * The time is `p^(-O(τ²)) L²`, polynomial in `L` but large. For `τ ~ L` the bound is not small.
-* Directions with unequal times are not covered. On the torus unequal times can help, a fixed direction being the extreme case. On the lattice with boundaries we expect that they do not: a region at the corner `(0,0)` profits from an excess of `(+,+)`, and one at the corner `(L,L)` from an excess of `(-,-)`. This is not proved.
+* Directions with unequal times are not covered, except that on the torus the Lean theorem needs only bounded differences of the times of opposite directions. On the torus unequal times can help, a fixed direction being the extreme case. On the lattice with boundaries we expect that they do not: a region at the corner `(0,0)` profits from an excess of `(+,+)`, and one at the corner `(L,L)` from an excess of `(-,-)`. This is not proved.
 * Rules with memory, random rules, and directions that depend on the place are not covered.
 
 **Simulation.** `docs/research/scripts/sweep_boundaries/tiles.py`, with the three-dimensional rule: `G(G(E)) = G(E)` for all shapes `E_k` with `L = 3(4τ+1) + 2` and for one square in the bulk, for `τ = 1, 2, 3` with 60, 12 and 3 random orders. With the noise of step 5 (`τ = 1`, `L = 11`, `p = 0.9` to make the waiting times short) both runs ended with the complete plane and no syndrome. The torus was not simulated, only the square in the bulk.
 
-**Status.** One author, no second reader, not in Lean.
+**Status.** The torus: in Lean. The lattice with boundaries: one author, no second reader, not in Lean.
 
 ## Not covered
 
