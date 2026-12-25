@@ -32,12 +32,7 @@ theorem run_eq (U : I → LocalOp) (xs : List I) (hn : xs.Nodup) :
   | cons j rest ih =>
     obtain ⟨hj, hr⟩ := List.nodup_cons.mp hn
     rw [run, ih hr, ManyBody.placeAt_eq_piKronecker, Matrix.piKronecker_mul]
-    congr 1
-    funext i
-    by_cases hi : i = j
-    · subst i
-      simp [hj]
-    · simp [hi]
+    grind
 
 /-- At a cut of a complete traversal the addressed gate at a faulted
 wire absorbs the idle in the correct time order. Each other gate
@@ -52,18 +47,7 @@ theorem run_cut (U : I → LocalOp) (pre post : List I)
   congr 1
   funext i
   have hi := List.mem_append.mp (hall i)
-  by_cases hij : i = j
-  · subst i
-    rcases hi with hp | hs
-    · have hs : j ∉ post := fun hs => hd j hp j hs rfl
-      simp [hp, hs]
-    · have hp : j ∉ pre := fun hp => hd j hp j hs rfl
-      simp [hp, hs]
-  · rcases hi with hp | hs
-    · have hs : i ∉ post := fun hs => hd i hp i hs rfl
-      simp [hij, hp, hs]
-    · have hp : i ∉ pre := fun hp => hd i hp i hs rfl
-      simp [hij, hp, hs]
+  grind
 
 /-- An empty idle gives the same parallel onsite product, on every
 joint input rather than only on computational basis states. -/

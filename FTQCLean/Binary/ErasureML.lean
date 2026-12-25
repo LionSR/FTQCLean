@@ -84,11 +84,7 @@ theorem count_le_card (σ : Syn) (c : M) :
     · intro a _ b _ hab
       simpa using hab
   · push Not at hne
-    have : ({e | e ∈ P ∧ syn e = σ ∧ e - c ∈ S} : Finset M) = ∅ := by
-      ext e
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false,
-        not_and]
-      exact fun h1 h2 => hne e h1 h2
+    have : ({e | e ∈ P ∧ syn e = σ ∧ e - c ∈ S} : Finset M) = ∅ := by grind
     rw [this, Finset.card_empty]
     exact Nat.zero_le _
 
@@ -140,11 +136,7 @@ theorem success_eq_sum_count [DecidableEq Syn] (D : Syn → M) :
   rw [Finset.card_eq_sum_card_fiberwise (f := syn) (t := (Finset.univ.filter (· ∈ P)).image syn)]
   · refine Finset.sum_congr rfl fun σ _ => ?_
     congr 1
-    ext e
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨he, hD⟩, rfl⟩; exact ⟨he, rfl, hD⟩
-    · rintro ⟨he, rfl, hD⟩; exact ⟨⟨he, hD⟩, rfl⟩
+    grind
   · intro e he
     simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at he
     exact Finset.mem_image.2 ⟨e, by simpa using he.1, rfl⟩

@@ -95,11 +95,7 @@ theorem reachable_sup_edge (t : PlantedTree E M) {j k : V} (hj : j ∉ t.O ∪ t
     · rcases ih with rfl | rfl
       · exact absurd hadj (t.not_adj_of_notMem hj _)
       · exact absurd hadj (t.not_adj_of_notMem hk _)
-    · rw [SimpleGraph.edge_adj] at hadj
-      obtain ⟨h1, h2⟩ := hadj
-      rcases h1 with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · exact Or.inr rfl
-      · exact Or.inl rfl
+    grind
 
 /-- A vertex outside the tree reaches only itself by tree edges. -/
 theorem reachable_of_notMem (t : PlantedTree E M) {j w : V} (hj : j ∉ t.O ∪ t.I)
@@ -118,24 +114,7 @@ theorem graph_grow (t : PlantedTree E M) (hM : IsMatching E M) {i j k : V} (hi :
       (t.graph ⊔ SimpleGraph.edge j k) ⊔ SimpleGraph.edge i j := by
   ext u v
   simp only [graph_adj, grow, mem_insert, sup_adj, SimpleGraph.edge_adj]
-  constructor
-  · rintro ⟨h | h | h, huv⟩
-    · right
-      rw [Sym2.eq_iff] at h
-      exact ⟨h, huv⟩
-    · left; right
-      rw [Sym2.eq_iff] at h
-      exact ⟨h, huv⟩
-    · left; left
-      exact ⟨h, huv⟩
-  · rintro ((⟨h, huv⟩ | ⟨h, huv⟩) | ⟨h, huv⟩)
-    · exact ⟨Or.inr (Or.inr h), huv⟩
-    · refine ⟨Or.inr (Or.inl ?_), huv⟩
-      rw [Sym2.eq_iff]
-      exact h
-    · refine ⟨Or.inl ?_, huv⟩
-      rw [Sym2.eq_iff]
-      exact h
+  grind
 
 /-- **Growing a planted tree preserves the tree condition** (Subroutine 17.5, case 2): the
 inner vertex `j` and the outer vertex `k` are attached as two new leaves. -/

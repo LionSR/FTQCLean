@@ -131,11 +131,7 @@ theorem Tick.getElem_position (t : Tick (I := I) gates) :
       prior ++ (t.activeLane gates, t.activeGate gates) :: t.after gates := by
     rw [← t.split, t.before_snoc, List.append_assoc]
     rfl
-  have he : (schedule (I := I) gates)[t.position gates]? =
-      some (t.activeLane gates, t.activeGate gates) := by
-    rw [hs, List.getElem?_append_right (Nat.le_of_eq hp), hp, Nat.sub_self]
-    rfl
-  exact Option.some.inj ((List.getElem?_eq_getElem (t.position_lt gates)).symm.trans he)
+  grind
 
 /-- Map the exact native prefix, separating completed lanes from the
 current lane's gate prefix. This also applies to changing wire bases. -/
@@ -210,10 +206,7 @@ private theorem project_nodup (j : I) (coords : List I) (h : coords.Nodup) (gs :
   | cons k coords ih =>
     obtain ⟨hn, htail⟩ := List.nodup_cons.mp h
     rw [List.flatMap_cons, project_append, project_inLane, ih htail]
-    by_cases he : k = j
-    · subst k
-      simp [hn]
-    · simp [he, Ne.symm he]
+    grind
 
 theorem project_schedule (j : I) : project j (schedule gates) = gates := by
   rw [schedule, project_nodup j (coordinates I) (Finset.nodup_toList _)]

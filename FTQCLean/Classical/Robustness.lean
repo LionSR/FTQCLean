@@ -189,10 +189,7 @@ theorem exists_close_productCode {C₁ : LinearCode K ι₁} {C₂ : LinearCode 
     by_cases hi : i ∈ R
     · by_cases hj : j ∈ S
       · exact Or.inr ⟨hi, hj⟩
-      · left; right
-        have := hc'S i j hj
-        simp only [he₁, Pi.sub_apply] at hp ⊢
-        rwa [this, sub_zero] at hp
+      simp_all
     · left; left
       have h1 := hr'R i j hi
       have h2 := congrFun hsplit (i, j)

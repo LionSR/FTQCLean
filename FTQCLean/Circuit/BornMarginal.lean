@@ -21,10 +21,7 @@ corresponding diagonal of the reduced operator. Positivity is not needed. -/
 theorem sum_diagonal_fst (ρ : Matrix (C × D) (C × D) ℂ) (c : C) :
     (∑ a : C × D with a.1 = c, (ρ a a).re) = (ρ.partialTraceRight c c).re := by
   rw [Finset.sum_filter, Fintype.sum_prod_type, Matrix.partialTraceRight_apply, Complex.re_sum]
-  have h (c' : C) : (∑ d : D, if c' = c then (ρ (c', d) (c', d)).re else 0) =
-      if c' = c then ∑ d : D, (ρ (c', d) (c', d)).re else 0 := by
-    by_cases hc : c' = c <;> simp [hc]
-  simp only [h, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp_all
 
 /-- Exact decoding under a hypothesis on the observed diagonal only. The
 retained register can include a measured reference, to obtain a joint law. -/
