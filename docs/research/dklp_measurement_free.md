@@ -1,10 +1,9 @@
 # A local circuit without measurement for Toom's rule on the 4D toric code
 
 **Status, 2026-12-25.** The first version was refereed (`referee_dklp_measurement_free.md`: correct in all parts). **Section 3 was
-changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction is
-proved in Lean, for Pauli frames: `SweepRule.Unitary.frame_threshold` (`FTQCLean/FT/SweepRule/Unitary/`). Lemma 1, the action of the
-gates on Hilbert space, is only on paper. This is question D3 of `dklp_open_questions.md`.
-Checks: `scripts/dklp_measurement_free_check.py`, `scripts/dklp_measurement_free_counts.py`.
+changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction and
+Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
+(`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
 
 **The question.** Dennis, Kitaev, Landahl, Preskill (DKLP), quant-ph/0110143, Section X: "Because the procedure is local we
 can dispense with measurement without degrading its performance very much — measurements followed by quantum gates
@@ -179,8 +178,24 @@ the measurement-free local circuit. The value is that it settles D3 of DKLP as a
 **Part A, done:** `Unitary/Frame.lean` (the steps on frames, valid layers), `Reduction.lean` ((1) and the causes), `Threshold.lean` (effects, causes, `frame_threshold`); 946
 lines against an estimate of 760. The locations there allow slightly more faults than the circuit: in a step with gates each data qubit has a location of its own too.
 
-**Part B, not done:** unitary gates on Hilbert space and Lemma 1 for general CSS checks (about 350 lines), and that the frame of part A is the frame of the circuit (about 250). In
-part A the action of the gates on frames, in particular of CCZ, is a definition.
+**Part B, done:** the circuit on Hilbert space, 848 lines against an estimate of 600.
+
+- `Hilbert.lean`: the gates act on Pauli frames as in Section 2. For CNOT layers this holds on every state (`cxL_pauli2`), for the Hadamard layer on ancillas in `|+⟩`
+  (`hadL_pauli2`), and **for controlled `Z` gates on ancillas in a basis state, for every state of the data** (`cczL_pauli2`). General data and ancilla registers.
+- `Circuit.lean`: `circ P ks ψ h`, the state vector of the data after `h` half rounds if the discarded ancillas are found in the basis states `ks`. `circ_eq`: exactly one
+  sequence `ks` occurs, and then the data are in the state given by the frame of part A. `circuit_threshold`: except with the probability of `frame_threshold`, the data are again in
+  `±ψ`, for all Pauli errors on the faulty locations and all `ψ` in the code space.
+- `Gates.lean`: the CNOT and `CCZ` layers are products of the matrices `Clifford.cnot` and `Clifford.ccz` of the library, one for each gate; the Hadamard layers are tensor products of
+  `Qubit.hadamard`. The code space is not zero.
+
+*What to know when reading it.*
+
+- The second half round is written as the first one conjugated by Hadamard gates on all data qubits and the relabelling by the dual lattice (`dualize`). Then the extraction uses
+  ancillas in `|+⟩`, `CZ` gates and `H`, instead of ancillas in `|0⟩` and CNOT gates as in Section 1. This is the same measurement, but a slightly different list of steps. The names of the
+  conjugated gates are a remark, not a theorem.
+- Pauli operators are given by their formula on basis states, up to a phase, and are not linked to the Pauli matrices of the library.
+- `ψ` has no reference system; for an entangled input one uses linearity, which is not written out in Lean.
+- The constants in Lean are `β = 7` and `κ ≤ 1368576`.
 
 ## 8. Checks by computer
 

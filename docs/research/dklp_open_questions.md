@@ -28,7 +28,8 @@ Then: "we can bound its performance by assigning to it an effective temperature"
   "for increasing lattice size the crossing point is receding in the direction of lower physical error
   rate", with crossings between 0.4 % and 0.6 %. The comparison with the heat bath is an argument, not a
   proof: it bounds single flip probabilities, and gives no comparison of the stationary states.
-- *Library:* **open for this rule**. Toom's rule and sweep rules are covered (D2).
+- *Library:* **no threshold for local stochastic noise**: `SweepRule.Isotropic.no_threshold`; open for
+  independent noise. Toom's rule and sweep rules are covered (D2).
 - **Proposed target, with a negative answer for local stochastic noise. See Section 3.**
 
 **D2. Anisotropic rules. (Section X.B)**
@@ -43,8 +44,9 @@ efficiently than our nondeterministic one, but are a little more difficult to an
 "Because the procedure is local we can dispense with measurement without degrading its performance
 very much". But "we will still need a reservoir where we can dispose the entropy".
 - *Library:* **answered for Toom's rule and Pauli noise**, with a time-independent local master
-  equation: `toom_memory` (`SweepRule/Async/Lindblad.lean`). Its dissipation is the reservoir. Not
-  covered: coherent noise, and the unitary circuit with refreshed ancillas that DKLP describe.
+  equation: `toom_memory` (`SweepRule/Async/Lindblad.lean`). Its dissipation is the reservoir. **And with
+  a local unitary circuit with refreshed ancillas**, as DKLP describe it: `SweepRule.Unitary.circuit_threshold`,
+  see `dklp_measurement_free.md`. Not covered: noise that is not Pauli noise.
 
 **D4. Fewer than four dimensions. (Section X.A)**
 "we do not know how to make it physically local in a space of fewer than four dimensions."
