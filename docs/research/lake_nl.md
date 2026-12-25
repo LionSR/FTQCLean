@@ -196,3 +196,23 @@ Numerically chains have length ≤ 2 (κ ≈ 1.2).
 * Concrete next test: an exhaustive search for length-3 chains on 22–24 edges (nl.c can be extended
   to walk the Lemma R partners). A counterexample would show that XB needs a genuinely
   history-dependent `λτ` term.
+
+**Step 5 (link duration and span, proved; conditional XB).** Let `c₁` be the largest outer excess
+`c` at the earliest X-event of a chain, i.e. at the event in the early window `[τ, τ + W/(v−1))`.
+* **Chain length.** By c-monotonicity (Step 3), every chain has `≤ c₁` links.
+* **Number of X-events.** The early window holds `≤ 2⌈W/(v−1)⌉` X-events, and chains are disjoint
+  (Step 2). So `#X ≤ 2c₁⌈W/(v−1)⌉`.
+* **Span.** Frontier drift (Step 1) and `S(t₀) ≤ W + 2(t₀ − τ)` give, for all `s`,
+  `S(s) ≤ S_max := W(1 + 2/(v−2)) + 4c₁⌈W/(v−1)⌉`.
+* **Link duration (LD).** A link satisfies `(u − u')(v − 1) ≤ S(u') ≤ S_max`. This uses
+  `(u−u')v = F_R(u) − F_L(u')` and the fact that a frontier moves outward by at most 1 per step.
+* **Lateness.** Every X-event satisfies `u − τ ≤ W/(v−1) + c₁·S_max/(v−1)`.
+
+Consequences, using matching-growth's tolerance (§11: lateness `O(W^a)` with `a < 2` suffices):
+* if `c₁ = O(v)`, then `S_max = O(W)` and the lateness is `O(W)`, so `a = 1`;
+* if `c₁ = O(W^b)`, the lateness is `O(W^{2b+1}/v²)`, which suffices for `b < 1/2`.
+
+So the remaining open input is a bound on `c₁`, the excess of the stale outer reading at a chain's
+first X-event: `O(v)`, or `O(W^b)` with `b < 1/2`. On the HC lock, `c₁ ≈ 10` with `W = 13` and
+`v = 4`. `c₁` measures pre-τ debris beyond the island; it is an environmental quantity and needs a
+reachability argument.
