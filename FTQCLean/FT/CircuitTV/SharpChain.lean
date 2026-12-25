@@ -78,23 +78,11 @@ theorem tvR_threshold_depol_logical_ceil (B : LinearCode F2 V) (hB : B ≤ (⊥ 
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le_ceil ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
     tvR_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_ceil (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
-    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
-    hw hp0 hp
 
 /-- **The sharp cluster bound and a lower bound for every decoder.** There is one
 reference syndrome `d₀` for which both of the following hold.
@@ -144,28 +132,11 @@ theorem tvRH_threshold_depol_logical_ceil (B : LinearCode F2 V)
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
-  have hdem := dem_circHT (S := S) E W
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circHT S) measHermitian_circHT (detectorsHTM S E W)
-    (stateHCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (fun k => (deterministicCheck_hc _ isZInstr_circT (mem_stateHCodeB_hat ⊥ B hB) _).2
-      (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
-      (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvRH_le_ceil ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
     tvRH_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  refine qicCircuit_decoded_tv_le_random_ceil (circHT S) (detectorsHTM S E W)
-    (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
-  · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
-  · rw [hdem]; exact hd
 
 end TVExtraction
 
