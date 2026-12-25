@@ -202,34 +202,49 @@ theorem outCohInfo_le_log {N : KrausFamily α β} (hN : N.IsTP) {R : Type} [Fint
   rw [outCohInfo, refCondEntropy]
   linarith
 
+omit [DecidableEq α] [Fintype β] [DecidableEq β] in
+/-- A channel acts on a product with a one-dimensional reference through the first factor. -/
+theorem blockExt_kron_one (N : KrausFamily α β) (σ : Matrix α α ℂ) :
+    blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
+      N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
+  ext ⟨b, r⟩ ⟨b', r'⟩
+  obtain rfl : r = r' := Subsingleton.elim _ _
+  have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
+    ext a a'
+    simp [blk]
+  rw [IndependentNoise.blockExt_apply, hblk]
+  simp
+
+omit [Fintype β] [DecidableEq β] in
+theorem ptrR_kron_one (τ : Matrix β β ℂ) : ptrR (τ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = τ := by
+  ext b b'
+  simp [ptrR]
+
+theorem traceEntropy_one_fin_one : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
+  simpa using traceEntropy_smul_one (k := Fin 1) 1
+
+theorem traceEntropy_kron_one {τ : Matrix β β ℂ} (hτ : τ.PosSemidef) (hτ1 : τ.trace = 1) :
+    traceEntropy (τ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = traceEntropy τ := by
+  rw [traceEntropy_kronecker hτ PosSemidef.one hτ1 (by simp), traceEntropy_one_fin_one, add_zero]
+
 /-- A product state with a one-dimensional reference has coherent information zero. -/
 theorem outCohInfo_kron_one {N : KrausFamily α β} (hN : N.IsTP) {σ : Matrix α α ℂ}
     (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) :
     outCohInfo N (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = 0 := by
-  have hb : blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
-      N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
-    ext ⟨b, r⟩ ⟨b', r'⟩
-    have hr : r = r' := Subsingleton.elim _ _
-    subst hr
-    have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
-      ext a a'
-      simp [blk]
-    rw [IndependentNoise.blockExt_apply, hblk]
-    simp
-  have hNσ : (N.map σ).PosSemidef := KrausFamily.map_posSemidef N hσ
-  have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
-  have h1 : (1 : Matrix (Fin 1) (Fin 1) ℂ).PosSemidef := PosSemidef.one
-  have h11 : (1 : Matrix (Fin 1) (Fin 1) ℂ).trace = 1 := by simp
-  have hp : ptrR (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = N.map σ := by
-    ext b b'
-    simp [ptrR]
-  have hS1 : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
-    have := traceEntropy_smul_one (k := Fin 1) 1
-    rw [one_smul] at this
-    rw [this]
-    simp
-  rw [outCohInfo, hb, refCondEntropy, hp, traceEntropy_kronecker hNσ h1 hNσ1 h11, hS1]
+  rw [outCohInfo, blockExt_kron_one, refCondEntropy, ptrR_kron_one, traceEntropy_kron_one
+    (KrausFamily.map_posSemidef N hσ) (by rw [KrausFamily.trace_map hN, hσ1])]
   ring
+
+/-- A basis projector is a state. -/
+theorem posSemidef_single_one {γ : Type} [Finite γ] [DecidableEq γ] (a : γ) :
+    (Matrix.single a a (1 : ℂ)).PosSemidef := by
+  cases nonempty_fintype γ
+  have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
+    ext i j
+    simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
+    split_ifs <;> simp_all
+  rw [this]
+  exact posSemidef_vecMulVec_self_star _
 
 /-- The values of the coherent information are bounded above by `log d_out`. -/
 theorem bddAbove_cohInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
@@ -242,15 +257,9 @@ theorem bddAbove_cohInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
 theorem zero_mem_cohInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :
     (0 : ℝ) ∈ cohInfoValues N := by
   obtain ⟨a⟩ := ‹Nonempty α›
-  have hσ : (Matrix.single a a (1 : ℂ)).PosSemidef := by
-    have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
-      ext i j
-      simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
-      split_ifs <;> simp_all
-    rw [this]
-    exact posSemidef_vecMulVec_self_star _
   have hσ1 : (Matrix.single a a (1 : ℂ)).trace = 1 := trace_single_eq_same _ _
-  refine ⟨1, _, hσ.kronecker PosSemidef.one, ?_, outCohInfo_kron_one hN hσ hσ1⟩
+  refine ⟨1, _, (posSemidef_single_one a).kronecker PosSemidef.one, ?_,
+    outCohInfo_kron_one hN (posSemidef_single_one a) hσ1⟩
   rw [trace_kronecker, hσ1]
   simp
 
@@ -845,17 +854,6 @@ theorem bddAbove_mutualInfoValues {N : KrausFamily α β} (hN : N.IsTP) :
   obtain ⟨hω, hω1⟩ := blockExt_state hN hρ hρ1
   exact refMutualInfo_le_two_mul_log hω hω1
 
-/-- A basis projector is a state. -/
-theorem posSemidef_single_one {γ : Type} [Finite γ] [DecidableEq γ] (a : γ) :
-    (Matrix.single a a (1 : ℂ)).PosSemidef := by
-  cases nonempty_fintype γ
-  have : Matrix.single a a (1 : ℂ) = vecMulVec (Pi.single a 1) (star (Pi.single a 1)) := by
-    ext i j
-    simp only [Matrix.single_apply, vecMulVec_apply, Pi.single_apply, Pi.star_apply]
-    split_ifs <;> simp_all
-  rw [this]
-  exact posSemidef_vecMulVec_self_star _
-
 /-- A product input with a one-dimensional reference has mutual information zero. -/
 theorem zero_mem_mutualInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) :
     (0 : ℝ) ∈ mutualInfoValues N := by
@@ -865,32 +863,14 @@ theorem zero_mem_mutualInfoValues [Nonempty α] {N : KrausFamily α β} (hN : N.
   refine ⟨1, σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ), hσpsd.kronecker PosSemidef.one, ?_, ?_⟩
   · rw [trace_kronecker, hσ1]
     simp
-  · have hb : blockExt N.map (Fin 1) (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
-        N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
-      ext ⟨b, r⟩ ⟨b', r'⟩
-      have hr : r = r' := Subsingleton.elim _ _
-      subst hr
-      have hblk : blk (σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) r r = σ := by
-        ext a a'
-        simp [blk]
-      rw [IndependentNoise.blockExt_apply, hblk]
-      simp
-    have hp : ptrR (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) = N.map σ := by
-      ext b b'
-      simp [ptrR]
+  · have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
     have hl : ptrL (N.map σ ⊗ₖ (1 : Matrix (Fin 1) (Fin 1) ℂ)) =
         (N.map σ).trace • (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
       ext r r'
       simp [ptrL, Matrix.trace, Subsingleton.elim r r']
-    have hS1 : traceEntropy (1 : Matrix (Fin 1) (Fin 1) ℂ) = 0 := by
-      have := traceEntropy_smul_one (k := Fin 1) 1
-      rw [one_smul] at this
-      rw [this]
-      simp
-    have hNσ : (N.map σ).PosSemidef := KrausFamily.map_posSemidef N hσpsd
-    have hNσ1 : (N.map σ).trace = 1 := by rw [KrausFamily.trace_map hN, hσ1]
-    rw [hb, refMutualInfo, hp, hl, hNσ1, one_smul, hS1,
-      traceEntropy_kronecker hNσ PosSemidef.one hNσ1 (by simp), hS1]
+    rw [blockExt_kron_one, refMutualInfo, ptrR_kron_one, hl, hNσ1, one_smul,
+      traceEntropy_one_fin_one,
+      traceEntropy_kron_one (KrausFamily.map_posSemidef N hσpsd) hNσ1]
     ring
 
 /-- The mutual information of the output on any state, with any finite reference, is at most
