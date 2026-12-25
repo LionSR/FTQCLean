@@ -346,17 +346,10 @@ theorem exists_noSmallSupport {c D : ℕ} (hr : 0 < r) (hc : 4 ≤ c)
           le_trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _
             (Nat.pow_le_pow_left hwD 7))) hD
         have hC : 0 < (b * r).choose w := by
-          have := two_pow_mul_card_good_le (c := c) hr hc hw (S := ∅)
-          rcases Nat.eq_zero_or_pos ((b * r).choose w) with h | h
-          · exfalso
-            have hbr : w ≤ b * r := by
-              have : w ≤ 16 * w ^ 7 * r ^ 4 := by
-                have h1 : w ≤ w ^ 7 := Nat.le_self_pow (by norm_num) w
-                have h2 : 1 ≤ r ^ 4 := Nat.one_le_pow _ _ hr
-                nlinarith
-              omega
-            exact absurd h (Nat.choose_pos hbr).ne'
-          · exact h
+          refine Nat.choose_pos (le_trans ?_ hw)
+          have h1 : w ≤ w ^ 7 := Nat.le_self_pow (by norm_num) w
+          have h2 : 1 ≤ r ^ 4 := Nat.one_le_pow _ _ hr
+          nlinarith
         refine Nat.le_of_mul_le_mul_right ?_ hC
         calc 2 ^ w * (∑ S ∈ powersetCard w (univ : Finset (Fin b × Fin r)), #(good S) ^ c) *
               (b * r).choose w

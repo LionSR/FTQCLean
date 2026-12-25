@@ -19,8 +19,9 @@ a subspace `U_i` of dimension at least `w - 1`. Two of them meet only in `0`, si
 vanishing on `k` coordinates has weight at most `n - k`. Counting nonzero vectors,
 `(n - k + 2)(q^{w-1} - 1) ≤ q^w - 1`, which forces `n - k + 2 ≤ q + 1`.
 
-The counting step is stated abstractly (`LinearCode.card_mul_le`, `LinearCode.le_of_mul_le`) so
-that it also applies to additive codes over larger alphabets.
+The argument is stated for a space and `n` subspaces of codimension at most `c`
+(`LinearCode.card_le_of_inf_eq_zero`), so that it also applies to additive codes over larger
+alphabets: `c = 1` here and `c = 2` for symplectic vectors.
 
 ## References
 
@@ -103,6 +104,48 @@ theorem le_of_mul_le {q c w m : ℕ} (hq : 2 ≤ q) (hc : 1 ≤ c) (hw : 2 * c �
   have hQ' : (2 : ℤ) ≤ Q := by exact_mod_cast hQ
   nlinarith
 
+/-- **Bush's bound, abstractly.** Let `C` have dimension `c k` with `k ≥ 2`, and let `P i` be `n`
+subspaces of codimension at most `c`. If a vector of `C` that lies in `k` of them is zero, then
+`n ≤ q^c + k - 1`. -/
+theorem card_le_of_inf_eq_zero {K V ι : Type*} [Field K] [Fintype K] [AddCommGroup V]
+    [Module K V] [Finite V] [Fintype ι] (C : Submodule K V) (P : ι → Submodule K V) {c k : ℕ}
+    (hc : 1 ≤ c) (hk : 2 ≤ k) (hC : finrank K C = c * k)
+    (hP : ∀ i, finrank K V ≤ finrank K (P i) + c)
+    (h : ∀ S : Finset ι, #S = k → ∀ x ∈ C, (∀ i ∈ S, x ∈ P i) → x = 0) :
+    Fintype.card ι ≤ Fintype.card K ^ c + k - 1 := by
+  classical
+  by_cases hkn : Fintype.card ι < k
+  · omega
+  have hinf : ∀ (A : Submodule K V) i, finrank K A ≤ finrank K ↥(A ⊓ P i) + c := fun A i => by
+    have := Submodule.finrank_sup_add_finrank_inf_eq A (P i)
+    have := Submodule.finrank_le (A ⊔ P i)
+    have := hP i
+    omega
+  have hS : ∀ S : Finset ι, c * k ≤ finrank K ↥(C ⊓ S.inf P) + c * #S := fun S => by
+    induction S using Finset.induction_on with
+    | empty => rw [inf_empty, inf_top_eq, hC]; exact Nat.le_add_right _ _
+    | insert i S hi ih =>
+      have := hinf (C ⊓ S.inf P) i
+      rw [inf_insert, inf_comm (P i), ← inf_assoc, card_insert_of_notMem hi, mul_add, mul_one]
+      omega
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
+  obtain ⟨S, -, hSj⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := j)
+    (by rw [card_univ]; omega)
+  have hW := hS S
+  rw [hSj, mul_add] at hW
+  have hcount := card_mul_le (C ⊓ S.inf P) Sᶜ (fun i => C ⊓ S.inf P ⊓ P i)
+    (fun _ _ => inf_le_left) (fun i hi l hl hil => (Submodule.eq_bot_iff _).2 fun x hx => ?_)
+    (fun i _ => Nat.sub_le_of_le_add (hinf _ i))
+  · have := le_of_mul_le Fintype.one_lt_card hc (by omega) hcount
+    rw [card_compl, hSj] at this
+    omega
+  · obtain ⟨⟨⟨hxC, hxS⟩, hxi⟩, -, hxl⟩ := hx
+    refine h (insert i (insert l S)) ?_ x hxC ?_
+    · rw [card_insert_of_notMem (by simp [hil, mem_compl.1 hi]),
+        card_insert_of_notMem (mem_compl.1 hl), hSj]
+    · simp only [forall_mem_insert]
+      exact ⟨hxi, hxl, Submodule.mem_finsetInf.1 hxS⟩
+
 variable {K ι : Type*} [Field K] [Fintype K] [DecidableEq K] [Fintype ι]
 
 /-- **Bush's bound.** A linear code of dimension `k ≥ 2` whose nonzero words have weight at least
@@ -110,61 +153,16 @@ variable {K ι : Type*} [Field K] [Fintype K] [DecidableEq K] [Fintype ι]
 theorem card_le_of_mds (C : LinearCode K ι) (hk : 2 ≤ finrank K C)
     (hd : ∀ x ∈ C, x ≠ 0 → Fintype.card ι + 1 - finrank K C ≤ hammingNorm x) :
     Fintype.card ι ≤ Fintype.card K + finrank K C - 1 := by
-  classical
-  set n := Fintype.card ι
-  set k := finrank K C
-  have hkn : k ≤ n := by simpa [n] using Submodule.finrank_le C
-  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (n := k - 2)
-    (by simp; omega)
-  have htop : ∀ P : Submodule K (ι → K), finrank K P ≤ n := fun P => by
-    simpa [n] using Submodule.finrank_le P
-  set W := C ⊓ van S with hWdef
-  have hW : 2 ≤ finrank K W := by
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq C (van S)
-    rw [← hWdef] at h1
-    have h2 := finrank_van (K := K) S
-    have h3 := htop (C ⊔ van S)
-    omega
-  set U : ι → Submodule K (ι → K) := fun i => W ⊓ van {i}
-  have hU : ∀ i, finrank K W - 1 ≤ finrank K (U i) := by
-    intro i
-    have h1 := Submodule.finrank_sup_add_finrank_inf_eq W (van {i})
-    have h2 := finrank_van (K := K) ({i} : Finset ι)
-    have h3 := htop (W ⊔ van {i})
-    rw [card_singleton] at h2
-    simp only [U]
-    omega
-  set T := univ \ S
-  have hT : #T = n - (k - 2) := by
-    rw [card_sdiff_of_subset (subset_univ _), card_univ, hS]
-  have hdisj : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → U i ⊓ U j = ⊥ := by
-    intro i hi j hj hij
-    rw [Submodule.eq_bot_iff]
-    intro x hx
-    simp only [U, W, Submodule.mem_inf, mem_van, mem_singleton, forall_eq] at hx
-    obtain ⟨⟨⟨hxC, hxS⟩, hxi⟩, ⟨-, hxj⟩⟩ := hx
-    by_contra hx0
-    have hiS : i ∉ S := (mem_sdiff.1 hi).2
-    have hjS : j ∉ S := (mem_sdiff.1 hj).2
-    have hcard : #(insert i (insert j S)) = k := by
-      rw [card_insert_of_notMem (by simp [hij, hiS]), card_insert_of_notMem hjS, hS]
-      omega
-    have hw := hammingNorm_le_card_sub (x := x) (S := insert i (insert j S)) (by
-      intro l hl
-      rcases mem_insert.1 hl with rfl | hl
-      · exact hxi
-      rcases mem_insert.1 hl with rfl | hl
-      · exact hxj
-      · exact hxS l hl)
+  have := card_le_of_inf_eq_zero C (fun i => van {i}) le_rfl hk (one_mul _).symm (fun i => by
+    have := finrank_van (K := K) ({i} : Finset ι)
+    rw [card_singleton] at this
+    rw [finrank_fintype_fun_eq_card, this]) fun S hS x hxC hxS => ?_
+  · rwa [pow_one] at this
+  · by_contra hx0
+    have := hammingNorm_le_card_sub fun i hi => mem_van.1 (hxS i hi) i (mem_singleton_self i)
     have := hd x hxC hx0
-    rw [hcard] at hw
+    have := card_le_univ S
     omega
-  have hcount := card_mul_le W T U (fun i _ => inf_le_left) hdisj (fun i _ => hU i)
-  rw [hT] at hcount
-  have := le_of_mul_le (q := Fintype.card K) (c := 1) (w := finrank K W)
-    (Fintype.one_lt_card) le_rfl (by omega) hcount
-  rw [pow_one] at this
-  omega
 
 omit [Fintype K] in
 /-- The nonzero words of a linear MDS code have weight at least `n + 1 - k`. -/

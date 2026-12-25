@@ -205,20 +205,13 @@ theorem stein_achievability (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ 
   set n : ℝ := (Fintype.card ι : ℝ)
   set κ := exp (n * (relEnt P Q - δ))
   refine ⟨univ.filter fun x : ι → α => κ * iid Q x ≤ iid P x, ?_, ?_⟩
-  · have : κ * ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), iid Q x ≤ 1 := by
-      rw [mul_sum]
-      calc ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), κ * iid Q x
-          ≤ ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), iid P x :=
-            sum_le_sum fun x hx => (mem_filter.1 hx).2
-        _ ≤ ∑ x, iid P x := sum_le_sum_of_subset_of_nonneg (subset_univ _)
-            fun x _ _ => iid_nonneg hP0 x
-        _ = 1 := sum_iid hP1
-    have hk : 0 < κ := exp_pos _
-    rw [exp_neg]
-    calc _ = κ⁻¹ * (κ * ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), iid Q x) := by
-          rw [← mul_assoc, inv_mul_cancel₀ hk.ne', one_mul]
-      _ ≤ κ⁻¹ * 1 := mul_le_mul_of_nonneg_left this (inv_nonneg.2 hk.le)
-      _ = _ := mul_one _
+  · rw [exp_neg, ← one_div, le_div_iff₀' (exp_pos _), mul_sum]
+    calc ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), κ * iid Q x
+        ≤ ∑ x ∈ univ.filter (fun x : ι → α => κ * iid Q x ≤ iid P x), iid P x :=
+          sum_le_sum fun x hx => (mem_filter.1 hx).2
+      _ ≤ ∑ x, iid P x := sum_le_sum_of_subset_of_nonneg (subset_univ _)
+          fun x _ _ => iid_nonneg hP0 x
+      _ = 1 := sum_iid hP1
   · have htail := iid_tail (ι := ι) hP0 hP1 (fun a => log (P a) - log (Q a)) hδ hn
     have hvar : ∑ a, P a * (log (P a) - log (Q a) - ∑ a, P a * (log (P a) - log (Q a))) ^ 2 =
         varLLR P Q := rfl

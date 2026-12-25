@@ -113,52 +113,33 @@ theorem mem_measureSubgroup_iff {S : Subgroup (Pauli ι)} {P : Pauli ι}
       (x ∈ S ∧ Commute x P) ∨ (signed b P * x ∈ S ∧ Commute (signed b P * x) P) := by
   set S₀ := commuteSubgroup S P
   set P' := signed b P
-  have hP'_inv : P'⁻¹ = P' := isHermitian_signed hP
   have hP' : P' * P' = 1 := GenPauli.isHermitian_iff_mul_self.1 (isHermitian_signed hP)
-  have hcomm : ∀ {N : Pauli ι}, N ∈ S₀ → Commute N P' := fun hN =>
-    (GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 hN.2
-  let H : Subgroup (Pauli ι) :=
-    { carrier := {y | y ∈ S₀ ∨ P' * y ∈ S₀}
-      one_mem' := Or.inl S₀.one_mem
-      mul_mem' := by
-        rintro y z (hy | hy) (hz | hz)
-        · exact Or.inl (S₀.mul_mem hy hz)
-        · right
-          rw [← mul_assoc, (hcomm hy).symm.eq, mul_assoc]
-          exact S₀.mul_mem hy hz
-        · right
-          rw [← mul_assoc]
-          exact S₀.mul_mem hy hz
-        · left
-          have hyz : (P' * y) * (P' * z) = y * z := by
-            rw [← mul_assoc (P' * y), (hcomm hy).eq, ← mul_assoc, hP', one_mul]
-          exact hyz ▸ S₀.mul_mem hy hz
-      inv_mem' := by
-        rintro y (hy | hy)
-        · exact Or.inl (S₀.inv_mem hy)
-        · right
-          have hinv : P' * y⁻¹ = (P' * y)⁻¹ := by
-            have h1 : P' * y = y * P' := by
-              calc P' * y = (P' * y) * (P' * P') := by rw [hP', mul_one]
-                _ = ((P' * y) * P') * P' := by rw [← mul_assoc]
-                _ = (P' * (P' * y)) * P' := by rw [(hcomm hy).eq]
-                _ = y * P' := by rw [← mul_assoc, hP', one_mul]
-            rw [h1, _root_.mul_inv_rev, hP'_inv]
-          rw [hinv]
-          exact S₀.inv_mem hy }
-  have hEq : measureSubgroup S P b = H := by
-    refine le_antisymm ((Subgroup.closure_le _).2 ?_) fun y hy => ?_
-    · rintro y (rfl | hy)
-      · exact Or.inr (by rw [hP']; exact S₀.one_mem)
-      · exact Or.inl hy
-    · rcases hy with hy | hy
-      · exact Subgroup.subset_closure (Or.inr hy)
-      · have h1 : P' ∈ measureSubgroup S P b := Subgroup.subset_closure (Or.inl rfl)
-        have h2 : P' * y ∈ measureSubgroup S P b := Subgroup.subset_closure (Or.inr hy)
-        have h3 : P' * (P' * y) = y := by rw [← mul_assoc, hP', one_mul]
-        exact h3 ▸ (measureSubgroup S P b).mul_mem h1 h2
-  rw [hEq]
-  rfl
+  have hinv : P'⁻¹ = P' := inv_eq_of_mul_eq_one_left hP'
+  have hcancel : ∀ y, P' * (P' * y) = y := fun y => by rw [← mul_assoc, hP', one_mul]
+  have hcomm : ∀ {N : Pauli ι}, N ∈ S₀ → ∀ y, P' * (N * y) = N * (P' * y) := fun {N} hN y => by
+    rw [← mul_assoc, ← ((GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 hN.2).eq,
+      mul_assoc]
+  change _ ↔ x ∈ S₀ ∨ P' * x ∈ S₀
+  refine ⟨fun hx => ?_, ?_⟩
+  · -- a product of generators, one factor at a time from the left
+    have hmul : ∀ {N y}, N ∈ S₀ → (y ∈ S₀ ∨ P' * y ∈ S₀) → N * y ∈ S₀ ∨ P' * (N * y) ∈ S₀ :=
+      fun {N y} hN => .imp (S₀.mul_mem hN) fun hy => hcomm hN y ▸ S₀.mul_mem hN hy
+    have hP'mul : ∀ {y}, (y ∈ S₀ ∨ P' * y ∈ S₀) → P' * y ∈ S₀ ∨ P' * (P' * y) ∈ S₀ :=
+      fun {y} h => by rw [hcancel]; exact h.symm
+    induction hx using Subgroup.closure_induction_left with
+    | one => exact .inl S₀.one_mem
+    | mul_left N hN y _ ih =>
+      rcases hN with rfl | hN
+      exacts [hP'mul ih, hmul hN ih]
+    | inv_mul_cancel N hN y _ ih =>
+      rcases hN with rfl | hN
+      · rw [hinv]
+        exact hP'mul ih
+      · exact hmul (S₀.inv_mem hN) ih
+  · have hle : S₀ ≤ measureSubgroup S P b := fun y hy => Subgroup.subset_closure (.inr hy)
+    rintro (hx | hx)
+    · exact hle hx
+    · exact hcancel x ▸ mul_mem (Subgroup.subset_closure (.inl rfl)) (hle hx)
 
 /-- If some element of the subgroup `S` of the Pauli group does not commute with `P`, then in
 every coset `Q S` exactly half of the elements commute with `P`; for `Q = 1`: exactly half of
@@ -268,7 +249,7 @@ end Pauli
 /-- A stabilizer frame on the qubits `ι`: a family of stabilizer generators indexed by `ρ` and
 representatives of the logical operators `X̄_j`, `Z̄_j` indexed by `κ`. This is plain data; the
 conditions are `StabFrame.IsValid` (Gottesman, Procedure 6.3, p. 95). -/
-structure StabFrame (ι ρ κ : Type*) where
+@[ext] structure StabFrame (ι ρ κ : Type*) where
   /-- The generators of the stabilizer. -/
   gen : ρ → Pauli ι
   /-- The representatives of the logical `X` operators. -/
@@ -595,11 +576,16 @@ theorem IsValid.measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P : Pauli ι}
     have hf₂ : Symp.form (F.gen i₀).toSymp Q₂.toSymp = 0 := Pauli.commute_iff.1 h₂
     dsimp only [adj]
     split_ifs <;> simp [GenPauli.toSymp_mul, hf₂, hf₁']
-  have hadj_comm : ∀ {Q₁ Q₂ : Pauli ι},
-      Commute (F.gen i₀) Q₁ → Commute (F.gen i₀) Q₂ →
-      (Commute (adj Q₁) (adj Q₂) ↔ Commute Q₁ Q₂) := by
-    intro Q₁ Q₂ h₁ h₂
-    rw [Pauli.commute_iff, Pauli.commute_iff, hadj_form h₁ h₂]
+  have hgen : ∀ {i}, i ≠ i₀ → (F.measure P i₀ b).gen i = adj (F.gen i) := fun hi => by
+    simp only [StabFrame.measure, hi, ↓reduceIte, adj]
+  have hgen_comm : ∀ (i : ρ) {Q : Pauli ι}, Commute (F.gen i₀) Q → Commute (F.gen i) Q →
+      Commute ((F.measure P i₀ b).gen i) (adj Q) := by
+    intro i Q h₀ hQ
+    rcases eq_or_ne i i₀ with rfl | hi
+    · rw [measure_gen_self]
+      exact hadj_commSigned Q
+    · rw [hgen hi, Pauli.commute_iff, hadj_form (hF.commute_gen_gen i₀ i) h₀]
+      exact Pauli.commute_iff.1 hQ
   refine
     { isHermitian_gen := fun i => ?_
       isHermitian_logX := fun j =>
@@ -607,8 +593,10 @@ theorem IsValid.measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P : Pauli ι}
       isHermitian_logZ := fun j =>
         hadj_herm (hF.isHermitian_logZ j) (hF.commute_gen_logZ i₀ j).symm
       commute_gen_gen := fun i i' => ?_
-      commute_gen_logX := fun i j => ?_
-      commute_gen_logZ := fun i j => ?_
+      commute_gen_logX := fun i j =>
+        hgen_comm i (hF.commute_gen_logX i₀ j) (hF.commute_gen_logX i j)
+      commute_gen_logZ := fun i j =>
+        hgen_comm i (hF.commute_gen_logZ i₀ j) (hF.commute_gen_logZ i j)
       isSymplecticFamily_log :=
         { apply_x_x := fun i j => (hadj_form (hF.commute_gen_logX i₀ i)
             (hF.commute_gen_logX i₀ j)).trans (hF.isSymplecticFamily_log.apply_x_x i j)
@@ -620,91 +608,39 @@ theorem IsValid.measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P : Pauli ι}
             (hF.commute_gen_logX i₀ j)).trans
               (hF.isSymplecticFamily_log.apply_z_x_of_ne i j hij) }
       linearIndependent_gen := ?_ }
-  · dsimp only [StabFrame.measure]
-    by_cases hi : i = i₀
-    · simp only [hi, ↓reduceIte]
+  · rcases eq_or_ne i i₀ with rfl | hi
+    · rw [measure_gen_self]
       exact isHermitian_signed hP
-    · simp only [hi, ↓reduceIte]
+    · rw [hgen hi]
       exact hadj_herm (hF.isHermitian_gen i) (hF.commute_gen_gen i i₀)
-  · dsimp only [StabFrame.measure]
-    by_cases hi : i = i₀ <;> by_cases hi' : i' = i₀
-    · simp [hi, hi']
-    · simp only [hi, hi', ↓reduceIte]
-      exact hadj_commSigned (F.gen i')
-    · simp only [hi, hi', ↓reduceIte]
-      exact (hadj_commSigned (F.gen i)).symm
-    · simp only [hi, hi', ↓reduceIte]
-      exact (hadj_comm (hF.commute_gen_gen i₀ i) (hF.commute_gen_gen i₀ i')).2
-        (hF.commute_gen_gen i i')
-  · dsimp only [StabFrame.measure]
-    by_cases hi : i = i₀
-    · simp only [hi, ↓reduceIte]
-      exact hadj_commSigned (F.logX j)
-    · simp only [hi, ↓reduceIte]
-      exact (hadj_comm (hF.commute_gen_gen i₀ i) (hF.commute_gen_logX i₀ j)).2
-        (hF.commute_gen_logX i j)
-  · dsimp only [StabFrame.measure]
-    by_cases hi : i = i₀
-    · simp only [hi, ↓reduceIte]
-      exact hadj_commSigned (F.logZ j)
-    · simp only [hi, ↓reduceIte]
-      exact (hadj_comm (hF.commute_gen_gen i₀ i) (hF.commute_gen_logZ i₀ j)).2
-        (hF.commute_gen_logZ i j)
-  · refine linearIndependent_iff'.2 fun s g hg => ?_
-    have hpair : ∀ i : ρ, Symp.form (F.gen i₀).toSymp ((F.measure P i₀ b).gen i).toSymp =
-        if i = i₀ then 1 else 0 := by
-      intro i
-      dsimp only [StabFrame.measure]
-      by_cases hi : i = i₀
-      · simp [hi, hform0]
-      · simp only [hi, ↓reduceIte]
-        have h0i : Symp.form (F.gen i₀).toSymp (F.gen i).toSymp = 0 :=
-          Pauli.commute_iff.1 (hF.commute_gen_gen i₀ i)
-        split_ifs <;> simp [GenPauli.toSymp_mul, h0i]
-    have hgi₀ : i₀ ∈ s → g i₀ = 0 := by
-      intro hi₀
-      have h0 := congrArg (Symp.form (F.gen i₀).toSymp) hg
-      simp only [map_zero, map_sum, map_smul, hpair, smul_eq_mul, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', hi₀, ↓reduceIte] at h0
-      exact h0
-    set t := s.erase i₀
-    have ht_sum : ∑ i ∈ t, g i • ((F.measure P i₀ b).gen i).toSymp = 0 := by
-      by_cases hi₀ : i₀ ∈ s
-      · have := Finset.add_sum_erase s (fun i => g i • ((F.measure P i₀ b).gen i).toSymp) hi₀
-        rw [hgi₀ hi₀, zero_smul, zero_add] at this
-        exact this.trans hg
-      · rw [show t = s from Finset.erase_eq_of_notMem hi₀]
-        exact hg
-    let c : ρ → F2 := fun i => if Commute (F.gen i) P then 0 else 1
-    have hgen_ne : ∀ i ∈ t,
-        ((F.measure P i₀ b).gen i).toSymp = (F.gen i).toSymp + c i • (F.gen i₀).toSymp := by
-      intro i hi
-      have hne : i ≠ i₀ := Finset.ne_of_mem_erase hi
-      dsimp only [StabFrame.measure, c]
-      simp only [hne, ↓reduceIte]
+  · rcases eq_or_ne i' i₀ with rfl | hi'
+    · rcases eq_or_ne i i' with rfl | hi
+      · exact Commute.refl _
+      · rw [measure_gen_self, hgen hi]
+        exact (hadj_commSigned _).symm
+    · rw [hgen hi']
+      exact hgen_comm i (hF.commute_gen_gen i₀ i') (hF.commute_gen_gen i i')
+  · -- a relation pairs with `gen i₀` to give the coefficient of `P`; the others are independent
+    set c : ρ → F2 := fun i => if Commute (F.gen i) P ∨ i = i₀ then 0 else 1 with hc
+    have hne : ∀ {i}, i ≠ i₀ → ((F.measure P i₀ b).gen i).toSymp =
+        (F.gen i).toSymp + c i • (F.gen i₀).toSymp := fun hi => by
+      simp only [hgen hi, adj, hc, hi, or_false]
       split_ifs <;> simp [GenPauli.toSymp_mul]
-    let g' : ρ → F2 := fun i => if i = i₀ then ∑ j ∈ t, g j * c j else g i
-    have hsum' : ∑ i ∈ insert i₀ t, g' i • (F.gen i).toSymp = 0 := by
-      rw [Finset.sum_insert (Finset.notMem_erase i₀ s)]
-      have h1 : g' i₀ = ∑ j ∈ t, g j * c j := by simp [g']
-      have h2 : ∑ i ∈ t, g' i • (F.gen i).toSymp = ∑ i ∈ t, g i • (F.gen i).toSymp :=
-        Finset.sum_congr rfl fun i hi => by
-          simp [g', Finset.ne_of_mem_erase hi]
-      rw [h1, h2, Finset.sum_smul, add_comm, ← Finset.sum_add_distrib]
-      calc ∑ i ∈ t, (g i • (F.gen i).toSymp + (g i * c i) • (F.gen i₀).toSymp)
-          = ∑ i ∈ t, g i • ((F.gen i).toSymp + c i • (F.gen i₀).toSymp) :=
-            Finset.sum_congr rfl fun i _ => by rw [smul_add, mul_smul]
-        _ = ∑ i ∈ t, g i • ((F.measure P i₀ b).gen i).toSymp :=
-            Finset.sum_congr rfl fun i hi => by rw [hgen_ne i hi]
-        _ = 0 := ht_sum
-    intro i hi
-    by_cases hii₀ : i = i₀
-    · subst hii₀
-      exact hgi₀ hi
-    · have hit : i ∈ insert i₀ t :=
-        Finset.mem_insert_of_mem (Finset.mem_erase.2 ⟨hii₀, hi⟩)
-      have h0 := linearIndependent_iff'.1 hF.linearIndependent_gen (insert i₀ t) g' hsum' i hit
-      simpa [g', hii₀] using h0
+    have hli := linearIndependent_iff'.1 ((linearIndependent_add_smul_iff (R := F2)
+      (show c i₀ = 0 by simp [hc])).2 hF.linearIndependent_gen)
+    have h0 : ∀ i, Symp.form (F.gen i₀).toSymp (F.gen i).toSymp = 0 := fun i =>
+      Pauli.commute_iff.1 (hF.commute_gen_gen i₀ i)
+    refine linearIndependent_iff'.2 fun s g hg => ?_
+    have hg0 : i₀ ∈ s → g i₀ = 0 := fun hi₀ => by
+      have h1 := congrArg (Symp.form (F.gen i₀).toSymp) hg
+      rw [map_zero, map_sum, Finset.sum_eq_single_of_mem i₀ hi₀ fun i _ hi => by
+        simp [hne hi, h0]] at h1
+      simpa [hform0] using h1
+    refine hli s g (Eq.trans (Finset.sum_congr rfl fun i hi => ?_) hg)
+    rcases eq_or_ne i i₀ with rfl | hi'
+    · rw [hg0 hi, zero_smul, zero_smul]
+    · rw [hne hi']
+      rfl
 
 /-- The stabilizer of the frame after the measurement is generated by `(-1)^b P` and the
 elements of the old stabilizer that commute with `P` (Gottesman, Theorem 6.6, pp. 97-98,

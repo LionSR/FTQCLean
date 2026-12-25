@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Quotient
 import FTQCLean.ForMathlib.LinearAlgebra.MatrixValuation
 import FTQCLean.Quantum.Register.Support
@@ -645,26 +646,7 @@ theorem exists_mem_eq_smul_toMatrix {G : Subgroup (Matrix.unitaryGroup (ι → F
     intro j
     obtain ⟨c, U, hU, h⟩ := hmul (hS j) (hS j)
     refine ⟨-Complex.I * c, U, hU, ?_⟩
-    have hZj : Clifford.phaseGate j * Clifford.phaseGate j =
-        (-Complex.I) • toMatrix (Z j : Pauli ι) := by
-      have h1 : toMatrix (Z j : Pauli ι) = Qubit.onSite j (site 0 1) := by
-        rw [toMatrix_eq_smul_piKron, Qubit.onSite]
-        rw [show (Z j : Pauli ι).phase.val = 0 from rfl, pow_zero, one_smul]
-        congr 1
-        funext i
-        by_cases hi : i = j
-        · subst hi; simp
-        · rw [Function.update_of_ne hi]
-          apply ext_F2 <;> simp [site, hi]
-      rw [h1, Clifford.phaseGate, Clifford.rot_mul_rot, Clifford.rot, Qubit.onSite,
-        Qubit.onSite, ← piKron_update_smul]
-      congr 2
-      have h2 : Complex.exp ((Real.pi / 4 + Real.pi / 4) * Complex.I) = Complex.I :=
-        (congrArg Complex.exp (by ring)).trans Complex.exp_pi_div_two_mul_I
-      have h3 : Complex.exp ((-(Real.pi / 4) + -(Real.pi / 4)) * Complex.I) = -Complex.I :=
-        (congrArg Complex.exp (by ring)).trans Complex.exp_neg_pi_div_two_mul_I
-      apply ext_F2 <;> simp [Qubit.rot, site, ZMod.val_one, h2, h3]
-    rw [h, hZj, smul_smul, mul_comm]
+    rw [h, Clifford.phaseGate_mul_phaseGate, smul_smul, mul_comm]
   have hX : ∀ j, X j ∈ T := by
     intro j
     have h := hmul (hmul (hH j) (hZ j)) (hH j)

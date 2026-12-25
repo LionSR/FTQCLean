@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Generation
 import FTQCLean.Clifford.Frame
+import FTQCLean.Stabilizer.Basic
 
 /-!
 # Stabilizer circuits and their classical simulation
@@ -283,74 +284,14 @@ the phases (Gottesman, Section 6.2.3, p. 99). -/
 theorem _root_.Pauli.mem_or_neg_mem_of_card_eq {S : Subgroup (Pauli ι)}
     (hS : (-1 : Pauli ι) ∉ S) (hcard : Nat.card S = 2 ^ Fintype.card ι) {P : Pauli ι}
     (hP : P.IsHermitian) (h : ∀ M ∈ S, Commute M P) : P ∈ S ∨ -P ∈ S := by
-  have hHerm : ∀ M ∈ S, M.IsHermitian := fun M hM => by
-    rw [GenPauli.isHermitian_iff_mul_self]
-    exact (Pauli.mul_self_eq_one_or M).resolve_right fun hneg => hS (hneg ▸ S.mul_mem hM hM)
-  have hComm : ∀ A ∈ S, ∀ B ∈ S, Commute A B := fun A hA B hB =>
-    (Pauli.commute_or_mul_eq_neg_mul A B).resolve_right fun hAB => hS <| by
-      have hmem : A * B * (B * A)⁻¹ ∈ S :=
-        S.mul_mem (S.mul_mem hA hB) (S.inv_mem (S.mul_mem hB hA))
-      rwa [hAB, neg_mul, mul_inv_cancel] at hmem
-  have hPhase : ∀ k : ZMod 4, (scalar k : Pauli ι) ∈ S → k = 0 := by
-    intro k hk
-    have hsq : k + k = 0 := by
-      have h1 : (scalar k : Pauli ι) * scalar k = 1 :=
-        GenPauli.isHermitian_iff_mul_self.1 (hHerm _ hk)
-      rwa [← GenPauli.scalar_add, GenPauli.scalar_eq_one] at h1
-    have h02 : k = 0 ∨ k = 2 := (by decide : ∀ x : ZMod 4, x + x = 0 → x = 0 ∨ x = 2) k hsq
-    exact h02.resolve_right fun h2 => hS <| by
-      subst h2
-      rwa [← GenPauli.neg_one_eq_scalar] at hk
-  let W : Submodule F2 (Symp ι F2) :=
-    { carrier := {v | ∃ M ∈ S, M.toSymp = v}
-      zero_mem' := ⟨1, S.one_mem, GenPauli.toSymp_one⟩
-      add_mem' := by
-        rintro _ _ ⟨M₁, hM₁, rfl⟩ ⟨M₂, hM₂, rfl⟩
-        exact ⟨M₁ * M₂, S.mul_mem hM₁ hM₂, GenPauli.toSymp_mul M₁ M₂⟩
-      smul_mem' := by
-        rintro c _ ⟨M, hM, rfl⟩
-        rcases F2.eq_zero_or_eq_one c with rfl | rfl
-        · simpa using ⟨1, S.one_mem, GenPauli.toSymp_one⟩
-        · simpa using ⟨M, hM, rfl⟩ }
-  have hW_iso : Symp.IsIsotropic W := by
-    rw [Symp.isIsotropic_iff]
-    rintro _ ⟨M₁, hM₁, rfl⟩ _ ⟨M₂, hM₂, rfl⟩
-    exact Pauli.commute_iff.1 (hComm M₁ hM₁ M₂ hM₂)
-  let f : S → W := fun M => ⟨M.val.toSymp, M.val, M.property, rfl⟩
-  have hf_bij : Function.Bijective f := by
-    refine ⟨fun M₁ M₂ hM => Subtype.ext ?_, fun ⟨v, M, hM, hv⟩ => ⟨⟨M, hM⟩, Subtype.ext hv⟩⟩
-    have hM' : M₁.val.toSymp = M₂.val.toSymp := congrArg Subtype.val hM
-    have h0 : (M₁.val * M₂.val⁻¹).toSymp = 0 := by
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, hM', add_neg_cancel]
-    have hsc : M₁.val * M₂.val⁻¹ = scalar (M₁.val * M₂.val⁻¹).phase :=
-      GenPauli.toSymp_eq_zero_iff.1 h0
-    have hk : (M₁.val * M₂.val⁻¹).phase = 0 :=
-      hPhase _ (hsc ▸ S.mul_mem M₁.property (S.inv_mem M₂.property))
-    rw [hk, GenPauli.scalar_zero] at hsc
-    exact mul_inv_eq_one.1 hsc
-  have hW_card : Nat.card W = 2 ^ Fintype.card ι := by
-    rw [← Nat.card_congr (Equiv.ofBijective f hf_bij), hcard]
-  have hW_dim : Module.finrank F2 W = Fintype.card ι := by
-    have hpow : Nat.card W = 2 ^ Module.finrank F2 W := by
-      rw [Nat.card_congr (Module.finBasis F2 W).equivFun.toEquiv, Nat.card_fun,
-        Nat.card_eq_fintype_card, ZMod.card, Nat.card_eq_fintype_card, Fintype.card_fin]
-    exact Nat.pow_right_injective (by norm_num : 1 < 2) (hpow.symm.trans hW_card)
-  have hW_dual : Symp.dual W = W :=
-    Symp.isSelfDual_iff.1 (Symp.isSelfDual_iff_finrank.2 ⟨hW_iso, hW_dim⟩)
-  have hP_mem : P.toSymp ∈ W := by
-    rw [← hW_dual, Symp.mem_dual]
-    rintro _ ⟨M, hM, rfl⟩
-    exact Pauli.commute_iff.1 (h M hM)
-  obtain ⟨N, hN, hNP⟩ := hP_mem
-  have hP' := Pauli.isHermitian_iff_eq_herm.1 hP
-  have hN' := Pauli.isHermitian_iff_eq_herm.1 (hHerm N hN)
-  rw [hNP] at hN'
-  generalize herm P.toSymp = H at hP' hN'
-  rcases hP' with rfl | rfl <;> rcases hN' with hN' | hN'
-  · exact Or.inl (hN' ▸ hN)
-  · exact Or.inr (hN' ▸ hN)
-  · exact Or.inr (by rw [neg_neg]; exact hN' ▸ hN)
-  · exact Or.inl (hN' ▸ hN)
+  let C : StabCode ι := ⟨S, hS⟩
+  have hdual : Symp.dual C.hat = C.hat := Symp.isSelfDual_iff.1 <|
+    Symp.isSelfDual_iff_finrank.2 ⟨C.isIsotropic_hat,
+      Nat.pow_right_injective le_rfl (C.card_eq.symm.trans hcard)⟩
+  refine C.mem_or_neg_mem_of_isHermitian hP ?_
+  rw [← hdual, Symp.mem_dual]
+  rintro _ ⟨M, hM, rfl⟩
+  exact Pauli.commute_iff.1 (h M hM)
 
 /-- On a stabilizer state, that is, for a stabilizer of maximal size `2^n`, the simulation of a
 circuit whose measured operators are Hermitian never meets a logical measurement: it computes

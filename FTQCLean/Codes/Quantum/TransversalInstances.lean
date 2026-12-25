@@ -388,101 +388,15 @@ theorem faultVec_mem_dual_C_X_iff (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}
   simp only [Matrix.mulVec, dotProduct, binaryHammingMatrix_apply, faultVec, mul_ite, mul_one,
     mul_zero, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_apply, Pi.zero_apply]
 
-private theorem add_eq_zero_iff_vec (u v : Fin 4 → ZMod 2) : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    funext i
-    exact CharTwo.add_eq_zero.1 (congrFun h i)
-  · rintro rfl
-    exact F2.vec_add_self u
-
-private theorem add_ne_zero_of_ne {a b : {x : Fin 4 → ZMod 2 // x ≠ 0}} (hab : a ≠ b) :
-    a.val + b.val ≠ 0 := by
-  intro h0
-  exact hab (Subtype.ext ((add_eq_zero_iff_vec a.val b.val).1 h0))
-
+/-- Checked on the `455` three-element sets of nonzero vectors. -/
 private theorem card_sum_zero_triples :
     #{Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0} | ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3} = 35 := by
-  set Q := {x : Fin 4 → ZMod 2 // x ≠ 0}
-  set T : Finset (Finset Q) := univ.filter fun Φ : Finset Q => ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3
-  set P : Finset (Q × Q) := (univ : Finset Q).offDiag
-  let pairTriple : Q × Q → Finset Q := fun p =>
-    if h : p.1 ≠ p.2 then {p.1, p.2, ⟨p.1.val + p.2.val, add_ne_zero_of_ne h⟩} else ∅
-  have hpt : ∀ {a b : Q} (h : a ≠ b),
-      pairTriple (a, b) = {a, b, ⟨a.val + b.val, add_ne_zero_of_ne h⟩} :=
-    fun h => dite_eq_left h
-  have hmaps : ∀ p ∈ P, pairTriple p ∈ T := by
-    rintro ⟨a, b⟩ hp
-    have hab : a ≠ b := (Finset.mem_offDiag.1 hp).2.2
-    let c : Q := ⟨a.val + b.val, add_ne_zero_of_ne hab⟩
-    have hac : a ≠ c := by
-      intro h
-      have h1 : a.val = a.val + b.val := congrArg Subtype.val h
-      have hb0 : b.val = 0 := by
-        have := congrArg (a.val + ·) h1
-        simpa [← add_assoc, F2.vec_add_self] using this.symm
-      exact b.property hb0
-    have hbc : b ≠ c := by
-      intro h
-      have h1 : b.val = a.val + b.val := congrArg Subtype.val h
-      have ha0 : a.val = 0 := by
-        have := congrArg (· + b.val) h1
-        simpa [add_assoc, F2.vec_add_self] using this.symm
-      exact a.property ha0
-    have hcard3 : #({a, b, c} : Finset Q) = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-      · simp [hbc]
-      · simp [hab, hac]
-    have hsum0 : ∑ q ∈ ({a, b, c} : Finset Q), q.val = 0 := by
-      rw [Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
-        Finset.sum_singleton]
-      change a.val + (b.val + (a.val + b.val)) = 0
-      rw [← add_assoc, F2.vec_add_self]
-    simp only [T, mem_filter, mem_univ, true_and, hpt hab]
-    exact ⟨hsum0, hcard3⟩
-  have hfiber : ∀ Φ ∈ T, #{p ∈ P | pairTriple p = Φ} = 6 := by
-    intro Φ hΦ
-    obtain ⟨hsum, hcard⟩ := (mem_filter.1 hΦ).2
-    have hfilt : P.filter (fun p => pairTriple p = Φ) = Φ.offDiag := by
-      ext ⟨a, b⟩
-      simp only [mem_filter, Finset.mem_offDiag, mem_univ, true_and, P]
-      constructor
-      · rintro ⟨hab, heq⟩
-        rw [hpt hab] at heq
-        refine ⟨?_, ?_, hab⟩
-        · rw [← heq]; simp
-        · rw [← heq]; simp
-      · rintro ⟨ha, hb, hab⟩
-        refine ⟨hab, ?_⟩
-        rw [hpt hab]
-        have hb' : b ∈ Φ.erase a := Finset.mem_erase.2 ⟨hab.symm, hb⟩
-        have hcard1 : #((Φ.erase a).erase b) = 1 := by
-          rw [Finset.card_erase_of_mem hb', Finset.card_erase_of_mem ha, hcard]
-        obtain ⟨c, hc⟩ := Finset.card_eq_one.1 hcard1
-        have hca : c ≠ a := by
-          have hc_mem : c ∈ (Φ.erase a).erase b := by rw [hc]; exact mem_singleton_self c
-          exact (Finset.mem_erase.1 (Finset.mem_erase.1 hc_mem).2).1
-        have hcb : c ≠ b := by
-          have hc_mem : c ∈ (Φ.erase a).erase b := by rw [hc]; exact mem_singleton_self c
-          exact (Finset.mem_erase.1 hc_mem).1
-        have hΦeq : Φ = {a, b, c} := by
-          rw [← Finset.insert_erase ha, ← Finset.insert_erase hb', hc]
-        have hsum3 : a.val + (b.val + c.val) = 0 := by
-          rw [hΦeq, Finset.sum_insert (by simp [hab, hca.symm]),
-            Finset.sum_insert (by simp [hcb.symm]), Finset.sum_singleton] at hsum
-          exact hsum
-        have hc_eq : c = ⟨a.val + b.val, add_ne_zero_of_ne hab⟩ := by
-          apply Subtype.ext
-          have h1 : (a.val + b.val) + c.val = 0 := by rwa [add_assoc]
-          exact ((add_eq_zero_iff_vec (a.val + b.val) c.val).1 h1).symm
-        rw [hΦeq, hc_eq]
-    rw [hfilt, Finset.offDiag_card, hcard]
-  have hcount : #P = ∑ Φ ∈ T, #{p ∈ P | pairTriple p = Φ} :=
-    Finset.card_eq_sum_card_fiberwise hmaps
-  have hP : #P = 210 := by
-    rw [Finset.offDiag_card, Finset.card_univ, card]
-  rw [Finset.sum_congr rfl hfiber, Finset.sum_const, smul_eq_mul, hP] at hcount
-  omega
+  have h : ({Φ | ∑ q ∈ Φ, q.val = 0 ∧ #Φ = 3} : Finset (Finset {x : Fin 4 → ZMod 2 // x ≠ 0})) =
+      {Φ ∈ (univ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}).powersetCard 3 | ∑ q ∈ Φ, q.val = 0} := by
+    ext Φ
+    simp [and_comm]
+  rw [h]
+  decide +kernel
 
 open Classical in
 /-- **Exact weight-3 logical `Z` error count of `QRM15`** (Gottesman, Chapter 13; Bravyi–Kitaev

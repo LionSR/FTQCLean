@@ -1034,9 +1034,25 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
     have := p.2.isLt
     rcases p with ⟨t, j⟩
     fin_cases j <;> simp_all
+  have hpiv : ∀ i, blk (closedPoly W i) (start W i) (pivot W i) ≠ 0 ∧ ∀ c',
+      qrank c' < qrank (pivot W i) → blk (closedPoly W i) (start W i) c' = 0 := by
+    rintro (_ | p)
+    · simp only [start, pivot, closedPoly]
+      rw [blk_M0]
+      exact hM0
+    · simp only [start, pivot]
+      rw [hblk]
+      by_cases h : Fits W p
+      · simp only [h, true_or, ite_true]
+        exact hgen p.2
+      · rcases hnf p h with h2 | h2
+        · simp only [h, h2, false_or, ne_eq, not_true_eq_false, ite_false]
+          exact hrt.1
+        · simp only [h, h2, false_or, ne_eq, ite_false]
+          exact hrt.2
   refine linearIndependent_windowSymp (R := 10) qrank (fun c => by
     rcases c with q | q <;> simp [qrank] <;> omega) (closedPoly W) (start W) (pivot W)
-    (fun i => ?_) (fun i k hk => ?_) (fun i => ?_) (fun i c' hc' => ?_) ?_
+    (fun i => ?_) (fun i k hk => ?_) (fun i => (hpiv i).1) (fun i => (hpiv i).2) ?_
   · rcases i with _ | p
     · simp [start, hW]
     · simp [start]
@@ -1047,34 +1063,6 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
       split_ifs
       · exact blk_eq_zero_of_supportedIn (supportedIn_gen p.2) (by omega)
       · exact blk_eq_zero_of_supportedIn (supportedIn_rightTerm p.2) (by omega)
-  · rcases i with _ | p
-    · simp only [start, pivot, closedPoly]
-      rw [blk_M0]
-      exact hM0.1
-    · simp only [start, pivot]
-      rw [hblk]
-      by_cases h : Fits W p
-      · simp only [h, true_or, ite_true]
-        exact (hgen p.2).1
-      · rcases hnf p h with h2 | h2
-        · simp only [h, h2, false_or, ne_eq, not_true_eq_false, ite_false]
-          exact hrt.1.1
-        · simp only [h, h2, false_or, ne_eq, ite_false]
-          exact hrt.2.1
-  · rcases i with _ | p
-    · simp only [start, pivot, closedPoly] at hc' ⊢
-      rw [blk_M0]
-      exact hM0.2 c' hc'
-    · simp only [start, pivot] at hc' ⊢
-      rw [hblk]
-      by_cases h : Fits W p
-      · simp only [h, true_or, ite_true] at hc' ⊢
-        exact (hgen p.2).2 c' hc'
-      · rcases hnf p h with h2 | h2
-        · simp only [h, h2, false_or, ne_eq, not_true_eq_false, ite_false] at hc' ⊢
-          exact hrt.1.2 c' hc'
-        · simp only [h, h2, false_or, ne_eq, ite_false] at hc' ⊢
-          exact hrt.2.2 c' hc'
   · intro i i' h
     simp only [Prod.mk.injEq] at h
     rcases i with _ | ⟨t, j⟩ <;> rcases i' with _ | ⟨t', j'⟩

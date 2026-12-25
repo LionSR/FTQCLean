@@ -21,7 +21,7 @@ These are the `p = 4` cases of the Marcinkiewicz–Zygmund (equivalently, Burkho
 function inequalities `𝔼 Q^{p/2} ≍_p 𝔼 |S|^p`, with the optimal constants `1` and `3`.
 -/
 
-open Finset EfronStein KolmogorovMaximal HoffmannJorgensen HajekRenyi DoobWeak FourthMoment
+open Finset EfronStein KolmogorovMaximal HoffmannJorgensen HajekRenyi DoobWeak FourthMoment Etemadi
 
 namespace MarcinkiewiczZygmund
 

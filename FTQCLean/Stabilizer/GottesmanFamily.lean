@@ -188,14 +188,8 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
     rw [Fintype.sum_eq_add p q hpq fun a ha => (hoff a ha).2] at hz
     rw [Fintype.sum_eq_add p q hpq fun a ha => by rw [(hoff a ha).1, (hoff a ha).2,
       zero_smul, zero_smul, sub_zero]] at hvec
-    have hxq : v (Sum.inl q) = v (Sum.inl p) := by
-      rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;>
-        rcases F2.eq_zero_or_eq_one (v (Sum.inl q)) with h' | h' <;>
-        rw [h, h'] at hx ⊢ <;> exact absurd hx (by decide)
-    have hzq : v (Sum.inr q) = v (Sum.inr p) := by
-      rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h | h <;>
-        rcases F2.eq_zero_or_eq_one (v (Sum.inr q)) with h' | h' <;>
-        rw [h, h'] at hz ⊢ <;> exact absurd hz (by decide)
+    have hxq := (CharTwo.add_eq_zero.1 hx).symm
+    have hzq := (CharTwo.add_eq_zero.1 hz).symm
     rw [hxq, hzq] at hvec
     have hvec' : v (Sum.inl p) • A (p + q) - v (Sum.inr p) • (p + q) = 0 := by
       rw [← hvec, map_add, smul_add, smul_add]
@@ -203,19 +197,13 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
     have hsum : p + q ≠ 0 := fun h => hpq (by
       rw [← ZModModule.neg_eq_self q]
       exact eq_neg_of_add_eq_zero_left h)
-    rcases Symp.mem_support.1 hp' with hxp | hzp
-    · rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h
-      · exact hxp h
+    rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;>
       rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h' <;> rw [h, h'] at hvec' <;>
-        simp only [one_smul, zero_smul, sub_zero] at hvec'
-      · exact hsum (hA _ hvec')
-      · exact hsum (hA1 _ hvec')
-    · rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h'
-      · exact hzp h'
-      rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;> rw [h, h'] at hvec' <;>
-        simp only [one_smul, zero_smul, zero_sub, neg_eq_zero] at hvec'
-      · exact hsum hvec'
-      · exact hsum (hA1 _ hvec')
+      simp only [one_smul, zero_smul, sub_zero, zero_sub, neg_eq_zero] at hvec'
+    · exact (Symp.mem_support.1 hp').elim (· h) (· h')
+    · exact hsum hvec'
+    · exact hsum (hA _ hvec')
+    · exact hsum (hA1 _ hvec')
 
 /-- **Gottesman's codes, abstract version.** For an `𝔽₂`-space `V` of dimension `m ≥ 3` with a
 linear map `A` such that `A` and `A - 1` are injective, there is a qubit stabilizer code on the

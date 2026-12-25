@@ -32,6 +32,7 @@ block-local faults that may depend on the whole classical memory**.
 
 * `cx1_eq_cxQ`, `lift0_xw_single`, `liftI_blkQ_ketBra`, `wz_apply`: the operators of the gadget of
   `HilbertSteaneVerifiedPrep` read between configurations of its records.
+* `lift_loc`: the lift of one location.
 * `encGroup_key`, `tailKey`: every stretch of the memory gadget corresponding to one location of
   the channel gadget is, between the record configurations before and after it, the slice of an
   operator allowed at that location (ideal, or arbitrary on its qubits and record copies).
@@ -337,6 +338,47 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
       · rw [smul_smul, mul_assoc, inv_mul_cancel₀ hκ, mul_one]
       · rw [smul_zero]
 
+/-- **The lift of one location.** Let the outcome `o` of the location `a` be recorded in the
+copies of the records by an operator `B o` on the registers `T`, and let some ideal Kraus operator
+of the channel location `K` on the qubits `U` have the slice `a.gate r o`. Then every operator
+allowed at `a` is the slice of an operator allowed at `K`: a fault `Y'` with the outcome `o` lifts
+to `Y' ⊗ B o`. -/
+theorem lift_loc {op : ℕ → QOp (Fin 3 × Fin 7) R1} {F F' : Finset ℕ} {m l : ℕ}
+    {a : QOp (Fin 3 × Fin 7) R1} (ha : op m = a) (hFF : m ∈ F → l ∈ F') {K : KFam Reg}
+    {U : Finset ECQ} {r r' : R1} {Y' : Matrix V V ℂ} (hY : Y' ∈ mLocSet op F m r r')
+    (T : Finset RIdx) (B : a.O → Matrix Rg Rg ℂ) (hBT : ∀ o, (B o).IsSupportedOn T)
+    (hB : ∀ o c, B o c (enc1 r) = if c = enc1 (a.upd r o) then 1 else 0)
+    (hU : a.supp.disjSum T ⊆ U)
+    (hK : ∀ o, ∃ k, ∀ c, rslR c (enc1 r) (K.op k) =
+      if c = enc1 (a.upd r o) then a.gate r o else 0) :
+    ∃ Z, Z ∈ Submodule.span ℂ (if l ∈ F' then faultSet U else Set.range K.op) ∧
+      ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 := by
+  by_cases hl : l ∈ F'
+  · have hs := mLocSet_supp hY
+    obtain ⟨o, ho⟩ := mLocSet_upd hY
+    rw [ha] at hs
+    subst ha
+    refine ⟨kr Y' (B o), ?_, fun c => by rw [rslR_kr, hB, ho, ite_smul, one_smul, zero_smul]⟩
+    rw [ite_eq_left hl]
+    exact kr_mem_span_faultSet hs (hBT o)
+      (fun _ h => hU (Finset.inl_mem_disjSum.2 h)) fun _ h => hU (Finset.inr_mem_disjSum.2 h)
+  · subst ha
+    obtain ⟨o, rfl, rfl⟩ := mLocSet_good hY fun h => hl (hFF h)
+    obtain ⟨k, hk⟩ := hK o
+    rw [ite_eq_right hl]
+    exact ⟨_, Submodule.subset_span ⟨k, rfl⟩, hk⟩
+
+/-- `lift_loc` for a location that leaves the memory unchanged. -/
+theorem lift_unitary {op : ℕ → QOp (Fin 3 × Fin 7) R1} {F F' : Finset ℕ} {m l : ℕ}
+    {a : QOp (Fin 3 × Fin 7) R1} (ha : op m = a) (hFF : m ∈ F → l ∈ F') {A : Matrix Reg Reg ℂ}
+    {U : Finset ECQ} {r r' : R1} {Y' : Matrix V V ℂ} (hY : Y' ∈ mLocSet op F m r r')
+    (hu : ∀ o, a.upd r o = r) (hU : a.supp.disjSum ∅ ⊆ U)
+    (hA : ∀ o c, rslR c (enc1 r) A = if c = enc1 r then a.gate r o else 0) :
+    ∃ Z, Z ∈ Submodule.span ℂ (if l ∈ F' then faultSet U else Set.range (KFam.unitFam A).op) ∧
+      ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 :=
+  lift_loc ha hFF hY ∅ (fun _ => 1) (fun _ => Matrix.isSupportedOn_one _)
+    (fun o c => by rw [hu, Matrix.one_apply]) hU fun o => ⟨(), fun c => by rw [hu]; exact hA o c⟩
+
 /-- **A location of the memory gadget after the encoders** is, between the record configurations
 before and after it, the slice of an operator allowed at the corresponding location of the channel
 gadget. -/
@@ -344,134 +386,43 @@ theorem tailKey {F F' : Finset ℕ} (t : ℕ) (ht : t < 35) (hFF : 57 + t ∈ F 
     (r r' : R1) (Y' : Matrix V V ℂ) (hY : Y' ∈ mLocSet vOp F (57 + t) r r') :
     ∃ Z, Z ∈ Submodule.span ℂ (vLocSet F' (3 + t)) ∧
       ∀ c, rslR c (enc1 r) Z = if c = enc1 r' then Y' else 0 := by
-  have hF' : 3 + t ∉ F' → 57 + t ∉ F := fun h h' => h (hFF h')
-  by_cases h1 : t < 7
+  have hop := vOp_tail t
+  rw [vTail] at hop
+  rw [vLocSet]
+  split_ifs at hop with h1 h2 h3
   · -- the `CNOT`s to the first copy
-    have hop : vOp (57 + t) = .cx (0, fin7 t) (1, fin7 t) := by
-      rw [vOp_tail, vTail, ite_eq_left h1]
-    rw [mLocSet_eq' hop] at hY
-    by_cases hl : 3 + t ∈ F'
-    · refine ⟨kr Y' 1, ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_left hl, vSupp_cxB h1]
-        have hs : Y'.IsSupportedOn {(0, fin7 t), (1, fin7 t)} := by
-          split_ifs at hY with hm
-          · exact hY.1
-          · obtain ⟨o, -, rfl⟩ := hY
-            exact isSupportedOn_cxQ _ _
-        exact kr_mem_span_faultSet hs (Matrix.isSupportedOn_one (∅ : Finset RIdx))
-          (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
-      · have hr : r' = r := by
-          split_ifs at hY with hm
-          · exact hY.2.choose_spec
-          · exact hY.choose_spec.1
-        rw [rslR_kr_one, hr]
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, hr, rfl⟩ := hY
-      refine ⟨cxOp 0 1 (fin7 t), ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_right hl, vGate_cxB h1]
-        exact Submodule.subset_span ⟨(), rfl⟩
-      · rw [cxOp, rslR_kr_one, cx1_eq_cxQ, hr]
-        rfl
-  by_cases h2 : t < 14
+    rw [vSupp_cxB h1, vGate_cxB h1]
+    exact lift_unitary hop hFF hY (fun _ => rfl) subset_rfl fun _ c => by
+      rw [cxOp, rslR_kr_one, cx1_eq_cxQ]; rfl
   · -- the `CNOT`s to the second copy
-    obtain ⟨t', rfl⟩ : ∃ t', t = 7 + t' := ⟨t - 7, by omega⟩
-    have ht' : t' < 7 := by omega
-    have hop : vOp (57 + (7 + t')) = .cx (0, fin7 t') (2, fin7 t') := by
-      rw [vOp_tail, vTail, ite_eq_right h1, ite_eq_left h2, Nat.add_sub_cancel_left]
-    have hidx : 3 + (7 + t') = 10 + t' := by omega
-    rw [mLocSet_eq' hop] at hY
-    rw [hidx] at hF' ⊢
-    by_cases hl : 10 + t' ∈ F'
-    · refine ⟨kr Y' 1, ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_left hl, vSupp_cxC ht']
-        have hs : Y'.IsSupportedOn {(0, fin7 t'), (2, fin7 t')} := by
-          split_ifs at hY with hm
-          · exact hY.1
-          · obtain ⟨o, -, rfl⟩ := hY
-            exact isSupportedOn_cxQ _ _
-        exact kr_mem_span_faultSet hs (Matrix.isSupportedOn_one (∅ : Finset RIdx))
-          (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
-      · have hr : r' = r := by
-          split_ifs at hY with hm
-          · exact hY.2.choose_spec
-          · exact hY.choose_spec.1
-        rw [rslR_kr_one, hr]
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, hr, rfl⟩ := hY
-      refine ⟨cxOp 0 2 (fin7 t'), ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_right hl, vGate_cxC ht']
-        exact Submodule.subset_span ⟨(), rfl⟩
-      · rw [cxOp, rslR_kr_one, cx1_eq_cxQ, hr]
-        rfl
-  by_cases h3 : t < 28
+    obtain ⟨s, rfl⟩ : ∃ s, t = 7 + s := ⟨t - 7, by omega⟩
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 3 + (7 + s) = 10 + s by omega] at hFF ⊢
+    rw [vSupp_cxC (by omega), vGate_cxC (by omega)]
+    exact lift_unitary hop hFF hY (fun _ => rfl) subset_rfl fun _ c => by
+      rw [cxOp, rslR_kr_one, cx1_eq_cxQ]; rfl
   · -- the measurements of the copies
-    obtain ⟨t', rfl⟩ : ∃ t', t = 14 + t' := ⟨t - 14, by omega⟩
-    have ht' : t' < 14 := by omega
-    have hop : vOp (57 + (14 + t')) =
-        .meas (sV t') (fun r o => Function.update r (vSlot t') o) := by
-      rw [vOp_tail, vTail, ite_eq_right h1, ite_eq_right h2, ite_eq_left h3,
-        Nat.add_sub_cancel_left]
-    have hidx : 3 + (14 + t') = 17 + t' := by omega
-    rw [mLocSet_eq' hop] at hY
-    rw [hidx] at hF' ⊢
-    by_cases hl : 17 + t' ∈ F'
-    · have hs : Y'.IsSupportedOn {sV t'} ∧ ∃ o : F2, r' = Function.update r (vSlot t') o := by
-        split_ifs at hY with hm
-        · exact hY
-        · obtain ⟨o, hr, rfl⟩ := hY
-          exact ⟨isSupportedOn_place1 _ _, o, hr⟩
-      obtain ⟨hs, o, hr⟩ := hs
-      refine ⟨kr Y' (piKron fun q : RIdx => if idxR q = t' then wrF o (r (vSlot t')) else 1),
-        ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_left hl, vSupp_meas ht']
-        exact kr_mem_span_faultSet hs (isSupportedOn_wz t' _)
-          (fun a ha => by simpa using ha) (fun b hb => by simpa using hb)
-      · rw [rslR_kr, wz_apply ht', hr]
-        split_ifs <;> simp
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, hr, rfl⟩ := hY
-      refine ⟨zmeasOp t' o (fun _ => r (vSlot t')), ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_right hl, vGate_meas ht']
-        exact Submodule.subset_span ⟨(o, fun _ => r (vSlot t')), rfl⟩
-      · unfold zmeasOp
+    obtain ⟨s, rfl⟩ : ∃ s, t = 14 + s := ⟨t - 14, by omega⟩
+    have hs : s < 14 := by omega
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 3 + (14 + s) = 17 + s by omega] at hFF ⊢
+    rw [vSupp_meas hs, vGate_meas hs]
+    exact lift_loc hop hFF hY _ _ (fun _ => isSupportedOn_wz s _) (fun o c => wz_apply hs o r c)
+      subset_rfl fun o => ⟨(o, fun _ => r (vSlot s)), fun c => by
+        unfold zmeasOp
         rw [rslR_kr]
-        beta_reduce
-        rw [wz_apply ht' o r c, hr]
-        change _ = if c = enc1 (Function.update r (vSlot t') o) then
-          place1 (sV t') (hZ o) else 0
-        split_ifs <;> simp [place1]
+        rw [wz_apply hs o r c, ite_smul, one_smul, zero_smul]; rfl⟩
   · -- the corrections of the kept block
-    obtain ⟨t', rfl⟩ : ∃ t', t = 28 + t' := ⟨t - 28, by omega⟩
-    have ht' : t' < 7 := by omega
-    have hop : vOp (57 + (28 + t')) =
-        .pauli (0, fin7 t') (fun r => (corrBit (fin7 t') r, 0)) := by
-      rw [vOp_tail, vTail, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3,
-        Nat.add_sub_cancel_left]
-    have hidx : 3 + (28 + t') = 31 + t' := by omega
-    rw [mLocSet_eq' hop] at hY
-    rw [hidx] at hF' ⊢
-    by_cases hl : 31 + t' ∈ F'
-    · have hs : Y'.IsSupportedOn {((0 : Fin 3), fin7 t')} ∧ r' = r := by
-        split_ifs at hY with hm
-        · exact ⟨hY.1, hY.2.choose_spec⟩
-        · obtain ⟨o, hr, rfl⟩ := hY
-          exact ⟨isSupportedOn_place1 _ _, hr⟩
-      obtain ⟨hs, hr⟩ := hs
-      refine ⟨kr Y' 1, ?_, fun c => by rw [rslR_kr_one, hr]⟩
-      rw [vLocSet, ite_eq_left hl, vSupp_corr ht']
-      exact kr_mem_span_faultSet hs (Matrix.isSupportedOn_one (∅ : Finset RIdx))
-        (fun a ha => by simpa using ha) (fun b hb => absurd hb (Finset.notMem_empty b))
-    · rw [ite_eq_right (hF' hl)] at hY
-      obtain ⟨o, hr, rfl⟩ := hY
-      refine ⟨vcorrOp (fin7 t'), ?_, fun c => ?_⟩
-      · rw [vLocSet, ite_eq_right hl, vGate_corr ht']
-        exact Submodule.subset_span ⟨(), rfl⟩
-      · rw [vcorrOp, rslR_ctrl, hr]
-        change _ = if c = enc1 r then place1 ((0 : Fin 3), fin7 t')
-          (pauliM (corrBit (fin7 t') r) 0) else 0
-        split_ifs with hc
-        · rw [hc, gbit_enc1, lift0_xw_single]
-        · rfl
+    obtain ⟨s, rfl⟩ : ∃ s, t = 28 + s := ⟨t - 28, by omega⟩
+    rw [Nat.add_sub_cancel_left] at hop
+    rw [show 3 + (28 + s) = 31 + s by omega] at hFF ⊢
+    rw [vSupp_corr (by omega), vGate_corr (by omega)]
+    refine lift_unitary hop hFF hY (fun _ => rfl)
+      (Finset.disjSum_mono subset_rfl (Finset.empty_subset _)) fun _ c => ?_
+    rw [vcorrOp, rslR_ctrl]
+    refine ite_congr rfl (fun hc => ?_) fun _ => rfl
+    rw [hc, gbit_enc1, lift0_xw_single]
+    rfl
 
 /-! ### The verified preparation in the memory model -/
 

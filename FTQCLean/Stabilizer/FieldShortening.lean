@@ -109,14 +109,8 @@ theorem exists_shorten {V : Submodule K (Symp (ι ⊕ κ) K)} (hV : IsIsotropic 
   have hDeq : (dual V).map (fst (ι := ι) (κ := κ) (K := K)) = dual V' :=
     Submodule.eq_of_le_of_finrank_eq hD (by omega)
   refine ⟨V', ?_, hdim, ?_⟩
-  · rw [isIsotropic_iff]
-    rintro _ ⟨v, hv, rfl⟩ _ ⟨v', hv', rfl⟩
-    obtain ⟨hvV, hv0⟩ := Submodule.mem_inf.1 hv
-    obtain ⟨hv'V, -⟩ := Submodule.mem_inf.1 hv'
-    have h := form_eq_fst_snd v v'
-    rw [LinearMap.mem_ker.1 hv0, map_zero, LinearMap.zero_apply, add_zero,
-      (isIsotropic_iff.1 hV) v hvV v' hv'V] at h
-    exact h.symm
+  · exact isIsotropic_iff_le_dual.2 ((Submodule.map_mono
+      (inf_le_left.trans (isIsotropic_iff_le_dual.1 hV))).trans hD)
   · intro w hw hw0
     rw [← hDeq] at hw
     obtain ⟨u, hu, rfl⟩ := hw

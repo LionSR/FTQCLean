@@ -271,9 +271,8 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, e1,
       Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hc₄, Matrix.smul_mulVec,
       Matrix.one_mulVec, smul_smul, Matrix.smul_mulVec]
-  choose b hb using key
-  exact Gadget.idealDecodeCorrect_of_blocks F z hMin (fun s_out t' => b t' s_out)
-    fun t' ht' s_out => hb t' s_out ht'
+  exact Gadget.idealDecodeCorrect_of_blocks F z hMin fun t' ht' s_out =>
+    (key t' s_out).imp fun _ h => h ht'
 
 omit [DecidableEq lam] in
 /-- **Frame MPP gives the Hilbert MPP** (eq. (12.31)): a Kraus branch realizing a frame

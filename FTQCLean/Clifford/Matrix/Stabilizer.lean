@@ -178,6 +178,22 @@ theorem measProj_mulVec_of_neg_mem {S : Set (Pauli ι)} {P : Pauli ι} {b : F2}
   rw [measProj, hneg, toMatrix_neg, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     Matrix.neg_mulVec, hψ _ h, add_neg_cancel, smul_zero]
 
+/-- The expectation of a Pauli operator vanishes in a state fixed by a Pauli operator that
+anticommutes with it. -/
+theorem star_dotProduct_toMatrix_mulVec_eq_zero {P M : Pauli ι} (h : ¬ Commute P M)
+    {ψ : (ι → F2) → ℂ} (hψ : toMatrix M *ᵥ ψ = ψ) : star ψ ⬝ᵥ (toMatrix P *ᵥ ψ) = 0 := by
+  have hanti : P * M = -(M * P) := (commute_or_mul_eq_neg_mul _ _).resolve_left h
+  refine CharZero.eq_neg_self_iff.1 ?_
+  calc star ψ ⬝ᵥ (toMatrix P *ᵥ ψ)
+      = star (toMatrix M *ᵥ ψ) ⬝ᵥ ((toMatrix P * toMatrix M) *ᵥ ψ) := by
+        rw [← Matrix.mulVec_mulVec, hψ]
+    _ = -(star (toMatrix M *ᵥ ψ) ⬝ᵥ (toMatrix M *ᵥ (toMatrix P *ᵥ ψ))) := by
+        rw [← map_mul, hanti, toMatrix_neg, map_mul, Matrix.neg_mulVec, dotProduct_neg,
+          ← Matrix.mulVec_mulVec]
+    _ = -(star ψ ⬝ᵥ (toMatrix P *ᵥ ψ)) := by
+        rw [Matrix.star_mulVec_dotProduct_mulVec_of_isometry
+          (Unitary.star_mul_self_of_mem (toMatrix_mem_unitaryGroup M))]
+
 /-- When some element of the stabilizer of the state does not commute with the measured
 Hermitian Pauli operator `P`, each of the two outcomes has probability `1/2` (Gottesman,
 Section 6.2.3, p. 96). -/
@@ -187,26 +203,7 @@ theorem star_measProj_mulVec {S : Set (Pauli ι)} {P : Pauli ι} (hP : P.IsHermi
   obtain ⟨M, hM, hMP⟩ := h
   have hPM : ¬ Commute (signed b P) M := fun hc =>
     hMP ((GenPauli.commute_congr rfl (toSymp_signed b P)).1 hc.symm)
-  have hanti : signed b P * M = -(M * signed b P) :=
-    (commute_or_mul_eq_neg_mul _ _).resolve_left hPM
-  have hMψ : toMatrix M *ᵥ ψ = ψ := hψ M hM
-  have hMunit : (toMatrix M)ᴴ * toMatrix M = 1 :=
-    Unitary.star_mul_self_of_mem (toMatrix_mem_unitaryGroup M)
-  have hneg : star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ) =
-      -(star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)) := by
-    calc star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)
-        = star (toMatrix M *ᵥ ψ) ⬝ᵥ (toMatrix (signed b P) *ᵥ (toMatrix M *ᵥ ψ)) := by
-          rw [hMψ]
-      _ = star (toMatrix M *ᵥ ψ) ⬝ᵥ ((toMatrix (signed b P) * toMatrix M) *ᵥ ψ) := by
-          rw [Matrix.mulVec_mulVec]
-      _ = star (toMatrix M *ᵥ ψ) ⬝ᵥ ((-(toMatrix M * toMatrix (signed b P))) *ᵥ ψ) := by
-          rw [← map_mul, hanti, toMatrix_neg, map_mul]
-      _ = -(star (toMatrix M *ᵥ ψ) ⬝ᵥ (toMatrix M *ᵥ (toMatrix (signed b P) *ᵥ ψ))) := by
-          rw [Matrix.neg_mulVec, dotProduct_neg, ← Matrix.mulVec_mulVec]
-      _ = -(star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ)) := by
-          rw [Matrix.star_mulVec_dotProduct_mulVec_of_isometry hMunit]
-  have hzero : star ψ ⬝ᵥ (toMatrix (signed b P) *ᵥ ψ) = 0 :=
-    CharZero.eq_neg_self_iff.1 hneg
+  have hzero := star_dotProduct_toMatrix_mulVec_eq_zero hPM (hψ M hM)
   rw [Matrix.star_mulVec_dotProduct_mulVec, (measProj_isHermitian hP b).eq,
     measProj_mul_self hP b, measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     dotProduct_smul, dotProduct_add, smul_eq_mul, hzero, add_zero]
