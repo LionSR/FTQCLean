@@ -373,201 +373,119 @@ theorem exists_lift (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} 
       · simp only [sv, ho, hk, ↓reduceIte]
         rw [show t = k by omega] at ho ⊢
         exact (hy (Nat.not_odd_iff_even.mp ho)).1
-  have := fun t (ht : t ≤ k) =>
-    exists_cover hinv.wf _ (hinv.S_node _ (P.mem_S t ht)) (sv t) (hsv t ht)
-  choose N hN using this
-  let N' : ℕ → Finset (Sym2 V) := fun t => if h : t ≤ k then N t h else ∅
-  have hN' : ∀ t (ht : t ≤ k), N' t = N t ht := fun t ht => by simp [N', ht]
+  -- the matched edges off the path, and every second path edge
   let PV : V → Prop := fun v => ∃ t ≤ k, v ∈ P.node t
-  let M0 := σ.M.filter fun e => ∀ v ∈ e, ¬ PV v
-  let Pe := ((range k).filter Even).image fun t => s(P.src t, P.tgt t)
-  let NN := (range (k + 1)).biUnion N'
-  have memM' : ∀ {e}, e ∈ M0 ∪ Pe ∪ NN ↔ (e ∈ σ.M ∧ ∀ v ∈ e, ¬ PV v) ∨
-      (∃ t < k, Even t ∧ e = s(P.src t, P.tgt t)) ∨ ∃ t, ∃ ht : t ≤ k, e ∈ N t ht := by
-    intro e
-    simp only [M0, Pe, NN, mem_union, mem_filter, mem_image, mem_range, mem_biUnion]
-    constructor
-    · rintro ((h | ⟨t, ⟨ht, he⟩, rfl⟩) | ⟨t, ht, he⟩)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl ⟨t, ht, he, rfl⟩)
-      · exact Or.inr (Or.inr ⟨t, by omega, hN' t (by omega) ▸ he⟩)
-    · rintro (h | ⟨t, ht, he, rfl⟩ | ⟨t, ht, he⟩)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr ⟨t, ⟨ht, he⟩, rfl⟩)
-      · exact Or.inr ⟨t, by omega, (hN' t ht).symm ▸ he⟩
-  have inN : ∀ t (ht : t ≤ k) {e v}, e ∈ N t ht → v ∈ e → v ∈ P.node t ∧ v ≠ sv t := by
-    intro t ht e v he hv
-    have : v ∈ cover (N t ht) := mem_cover.mpr ⟨e, he, hv⟩
-    rw [(hN t ht).cover, mem_erase] at this
-    exact ⟨this.2, this.1⟩
-  have sv_even : ∀ {t}, t < k → Even t → sv t = P.src t := fun ht he => by
-    simp [sv, Nat.not_odd_iff_even.mpr he, ht]
-  have sv_succ : ∀ {t}, Even t → sv (t + 1) = P.tgt t := fun he => by
-    simp [sv, he.add_one]
-  refine ⟨M0 ∪ Pe ∪ NN, ⟨fun e he => ?_, fun e he f hf v hve hvf => ?_⟩, fun e he => ?_,
-    fun B hB => ?_, fun v hv => ?_⟩
-  · rcases memM'.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
-    · exact hinv.matching.subset he
-    · exact P.edge_mem t ht
-    · exact (hN t ht).matching.subset he
-  · -- a matching
-    have pe_N : ∀ t, t < k → Even t → ∀ t' (ht' : t' ≤ k) {f v}, f ∈ N t' ht' →
-        v ∈ s(P.src t, P.tgt t) → v ∈ f → False := by
-      intro t ht hev t' ht' f v hf hv hvf
-      obtain ⟨hvt', hvs⟩ := inN t' ht' hf hvf
-      rcases Sym2.mem_iff.mp hv with rfl | rfl
-      · have := nodeIdx (by omega) ht' (P.src_mem t ht) hvt'
-        subst this
-        exact hvs (sv_even ht hev).symm
-      · have := nodeIdx (by omega) ht' (P.tgt_mem t ht) hvt'
-        subst this
-        exact hvs (sv_succ hev).symm
-    have pv_of : ∀ {e v}, (∃ t < k, Even t ∧ e = s(P.src t, P.tgt t)) ∨
-        (∃ t, ∃ ht : t ≤ k, e ∈ N t ht) → v ∈ e → PV v := by
-      rintro e v (⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩) hv
+  let M₀ := (σ.M.filter fun e => ∀ v ∈ e, ¬ PV v) ∪
+    ((range k).filter Even).image fun t => s(P.src t, P.tgt t)
+  have mem₀ : ∀ {e}, e ∈ M₀ ↔ (e ∈ σ.M ∧ ∀ v ∈ e, ¬ PV v) ∨
+      ∃ t < k, Even t ∧ s(P.src t, P.tgt t) = e := by
+    simp [M₀, and_assoc]
+  have onP : ∀ t < k, ∀ v ∈ s(P.src t, P.tgt t), ∃ i ≤ k, v ∈ P.node i ∧ (i = t ∨ i = t + 1) := by
+    intro t ht v hv
+    rcases Sym2.mem_iff.mp hv with rfl | rfl
+    · exact ⟨t, ht.le, P.src_mem t ht, Or.inl rfl⟩
+    · exact ⟨t + 1, ht, P.tgt_mem t ht, Or.inr rfl⟩
+  have notsub : ∀ t < k, ∀ i ≤ k, ¬ s(P.src t, P.tgt t).toFinset ⊆ P.node i := by
+    intro t ht i hi hs
+    have h1 := nodeIdx ht.le hi (P.src_mem t ht) (hs (by simp))
+    have h2 := nodeIdx ht hi (P.tgt_mem t ht) (hs (by simp))
+    omega
+  obtain ⟨M', hM, hMT, hsub, hor, hcov, hfit⟩ := exists_glue hinv.wf (m := k + 1) (D := P.node)
+    (t := sv) (P := M₀)
+    (fun i hi i' hi' v h1 h2 => nodeIdx (Nat.lt_succ_iff.1 hi) (Nat.lt_succ_iff.1 hi') h1 h2)
+    (fun t ht => exists_cover hinv.wf _ (hinv.S_node _ (P.mem_S t (Nat.lt_succ_iff.1 ht))) _
+      (hsv t (Nat.lt_succ_iff.1 ht)))
+    ⟨fun e he => by
+      rcases mem₀.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩
+      exacts [hinv.matching.subset he, P.edge_mem t ht], fun e he f hf v hve hvf => by
+      rcases mem₀.mp he with ⟨he, hpe⟩ | ⟨t, ht, hev, rfl⟩ <;>
+        rcases mem₀.mp hf with ⟨hf, hpf⟩ | ⟨t', ht', hev', rfl⟩
+      · exact hinv.matching.disjoint e he f hf v hve hvf
+      · obtain ⟨i, hi, hvi, -⟩ := onP t' ht' v hvf
+        exact absurd ⟨i, hi, hvi⟩ (hpe v hve)
+      · obtain ⟨i, hi, hvi, -⟩ := onP t ht v hve
+        exact absurd ⟨i, hi, hvi⟩ (hpf v hvf)
+      · obtain ⟨i, hi, hvi, hit⟩ := onP t ht v hve
+        obtain ⟨i', hi', hvi', hit'⟩ := onP t' ht' v hvf
+        have := nodeIdx hi hi' hvi hvi'
+        rw [Nat.even_iff] at hev hev'
+        rw [show t = t' by omega]⟩
+    (fun e he => by
+      rcases mem₀.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩
+      exacts [hinv.tight e he, P.tight t ht])
+    (fun e he v hv i hi hvi => by
+      rw [Nat.lt_succ_iff] at hi
+      rcases mem₀.mp he with ⟨-, hpe⟩ | ⟨t, ht, hev, rfl⟩
+      · exact absurd ⟨i, hi, hvi⟩ (hpe v hv)
       · rcases Sym2.mem_iff.mp hv with rfl | rfl
-        · exact ⟨t, by omega, P.src_mem t ht⟩
-        · exact ⟨t + 1, by omega, P.tgt_mem t ht⟩
-      · exact ⟨t, ht, (inN t ht he hv).1⟩
-    rcases memM'.mp he with ⟨he, hpe⟩ | he' <;> rcases memM'.mp hf with ⟨hf, hpf⟩ | hf'
-    · exact hinv.matching.disjoint e he f hf v hve hvf
-    · exact absurd (pv_of hf' hvf) (hpe v hve)
-    · exact absurd (pv_of he' hve) (hpf v hvf)
-    rcases he' with ⟨t, ht, hev, rfl⟩ | ⟨t, ht, he⟩ <;>
-      rcases hf' with ⟨t', ht', hev', rfl⟩ | ⟨t', ht', hf⟩
-    · have key : ∀ {i j}, (i = t ∨ i = t + 1) → (j = t' ∨ j = t' + 1) → i = j → t = t' := by
-        rintro i j (rfl | rfl) (rfl | rfl) h
-        · exact h
-        · exfalso; rcases hev with ⟨a, ha⟩; rcases hev' with ⟨b, hb⟩; omega
-        · exfalso; rcases hev with ⟨a, ha⟩; rcases hev' with ⟨b, hb⟩; omega
-        · omega
-      have hv1 : ∃ i, (i = t ∨ i = t + 1) ∧ i ≤ k ∧ v ∈ P.node i := by
-        rcases Sym2.mem_iff.mp hve with rfl | rfl
-        · exact ⟨t, Or.inl rfl, by omega, P.src_mem t ht⟩
-        · exact ⟨t + 1, Or.inr rfl, by omega, P.tgt_mem t ht⟩
-      have hv2 : ∃ j, (j = t' ∨ j = t' + 1) ∧ j ≤ k ∧ v ∈ P.node j := by
-        rcases Sym2.mem_iff.mp hvf with rfl | rfl
-        · exact ⟨t', Or.inl rfl, by omega, P.src_mem t' ht'⟩
-        · exact ⟨t' + 1, Or.inr rfl, by omega, P.tgt_mem t' ht'⟩
-      obtain ⟨i, hi, hik, hvi⟩ := hv1
-      obtain ⟨j, hj, hjk, hvj⟩ := hv2
-      rw [key hi hj (nodeIdx hik hjk hvi hvj)]
-    · exact (pe_N t ht hev t' ht' hf hve hvf).elim
-    · exact (pe_N t' ht' hev' t ht he hvf hve).elim
-    · have := nodeIdx ht ht' (inN t ht he hve).1 (inN t' ht' hf hvf).1
-      subst this
-      exact (hN t ht).matching.disjoint e he f hf v hve hvf
-  · rcases memM'.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
-    · exact hinv.tight e he
-    · exact P.tight t ht
-    · exact (hN t ht).tight e he
+        · obtain rfl := nodeIdx ht.le hi (P.src_mem t ht) hvi
+          simp [sv, Nat.not_odd_iff_even.mpr hev, ht]
+        · obtain rfl := nodeIdx ht hi (P.tgt_mem t ht) hvi
+          simp [sv, hev.add_one])
+    (fun e he i hi hs => by
+      rw [Nat.lt_succ_iff] at hi
+      rcases mem₀.mp he with ⟨-, hpe⟩ | ⟨t, ht, -, rfl⟩
+      · obtain ⟨u, hu⟩ := sym2_nonempty e
+        exact hpe u (Sym2.mem_toFinset.mp hu) ⟨i, hi, hs hu⟩
+      · exact notsub t ht i hi hs)
+  refine ⟨M', hM, hMT, fun B hB => ?_, fun v hv => ?_⟩
   · -- fits every blossom
     obtain ⟨X, hX, hBX⟩ := hinv.inS B hB
-    obtain ⟨b0, hb0⟩ := hinv.wf.node_nonempty (Or.inl hB)
     by_cases hXP : ∃ t ≤ k, P.node t = X
     · obtain ⟨t, ht, rfl⟩ := hXP
-      obtain ⟨j, hj⟩ := (hN t ht).fits B hB hBX
-      refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inr (Or.inr
-        ⟨t, ht, he⟩)), fun he => ?_⟩) hj⟩
-      obtain ⟨u, hu⟩ := sym2_nonempty e
-      have huB := heB hu
-      rw [Sym2.mem_toFinset] at hu
-      rcases memM'.mp he with ⟨-, hpe⟩ | ⟨t', ht', -, rfl⟩ | ⟨t', ht', he⟩
-      · exact absurd ⟨t, ht, hBX huB⟩ (hpe u hu)
-      · exfalso
-        have h1 := nodeIdx (by omega) ht (P.src_mem t' ht') (hBX (heB (by simp)))
-        have h2 := nodeIdx (by omega) ht (P.tgt_mem t' ht') (hBX (heB (by simp)))
-        omega
-      · have := nodeIdx ht' ht (inN t' ht' he hu).1 (hBX huB)
-        subst this
-        exact he
-    · push Not at hXP
+      exact hfit t (Nat.lt_succ_iff.2 ht) B hB hBX
+    · have off : ∀ e : Sym2 V, e.toFinset ⊆ B → ∀ u ∈ e, ¬ PV u := fun e heB u hu ⟨t, ht, hut⟩ =>
+        hXP ⟨t, ht, hinv.node_eq (P.mem_S t ht) hX hut (hBX (heB (Sym2.mem_toFinset.mpr hu)))⟩
       obtain ⟨j, hj⟩ := hinv.fits B hB
-      refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB => ⟨fun he => memM'.mpr (Or.inl ⟨he,
-        fun u hu hpu => ?_⟩), fun he => ?_⟩) hj⟩
-      · obtain ⟨t, ht, hut⟩ := hpu
-        exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut (hBX (heB (Sym2.mem_toFinset.mpr hu))))
-      · obtain ⟨u, hu⟩ := sym2_nonempty e
-        have huX := hBX (heB hu)
-        rw [Sym2.mem_toFinset] at hu
-        rcases memM'.mp he with ⟨he, -⟩ | he'
+      refine ⟨j, fitsAt_congr hinv.wf hB (fun e heB =>
+        ⟨fun he => hsub (mem₀.mpr (Or.inl ⟨he, off e heB⟩)), fun he => ?_⟩) hj⟩
+      rcases hor e he with he | ⟨t, ht, he⟩
+      · rcases mem₀.mp he with ⟨he, -⟩ | ⟨t, ht, -, rfl⟩
         · exact he
-        · exfalso
-          have : PV u := by
-            rcases he' with ⟨t, ht, -, rfl⟩ | ⟨t, ht, he⟩
-            · rcases Sym2.mem_iff.mp hu with rfl | rfl
-              · exact ⟨t, by omega, P.src_mem t ht⟩
-              · exact ⟨t + 1, by omega, P.tgt_mem t ht⟩
-            · exact ⟨t, ht, (inN t ht he hu).1⟩
-          obtain ⟨t, ht, hut⟩ := this
-          exact hXP t ht (hinv.node_eq (P.mem_S t ht) hX hut huX)
+        · exact absurd ⟨t, ht.le, P.src_mem t ht⟩ (off _ heB _ (Sym2.mem_mk_left _ _))
+      · obtain ⟨u, hu⟩ := sym2_nonempty e
+        exact absurd ⟨t, Nat.lt_succ_iff.1 ht, he hu⟩ (off e heB u (Sym2.mem_toFinset.mp hu))
   · -- coverage
+    rw [hcov]
     by_cases hPV : PV v
     · obtain ⟨t, ht, hvt⟩ := hPV
       by_cases hvs : v = sv t
-      · by_cases ho : Odd t
-        · left
-          have h1 : 1 ≤ t := by rcases ho with ⟨a, ha⟩; omega
-          refine mem_cover.mpr ⟨s(P.src (t - 1), P.tgt (t - 1)), memM'.mpr (Or.inr (Or.inl
-            ⟨t - 1, by omega, by rcases ho with ⟨a, ha⟩; exact ⟨a, by omega⟩, rfl⟩)), ?_⟩
-          rw [hvs]; simp [sv, ho]
-        · by_cases hk : t < k
-          · left
-            refine mem_cover.mpr ⟨s(P.src t, P.tgt t), memM'.mpr (Or.inr (Or.inl
-              ⟨t, hk, Nat.not_odd_iff_even.mp ho, rfl⟩)), ?_⟩
-            rw [hvs, sv_even hk (Nat.not_odd_iff_even.mp ho)]; exact Sym2.mem_mk_left _ _
-          · right
-            have htk : t = k := by omega
-            subst htk
-            have : v = y := by simp only [sv, ho, hk, ↓reduceIte] at hvs; exact hvs
-            rw [this]; exact (hy (Nat.not_odd_iff_even.mp ho)).2
-      · left
-        have : v ∈ cover (N t ht) := by rw [(hN t ht).cover]; exact mem_erase.mpr ⟨hvs, hvt⟩
-        obtain ⟨e, he, hve⟩ := mem_cover.mp this
-        exact mem_cover.mpr ⟨e, memM'.mpr (Or.inr (Or.inr ⟨t, ht, he⟩)), hve⟩
-    · left
-      have hvM : v ∈ cover σ.M := by
-        rcases hv with hv | rfl
-        · exact hv
-        · exact absurd ⟨0, Nat.zero_le _, P.root⟩ hPV
+      swap
+      · exact Or.inl (Or.inr ⟨t, Nat.lt_succ_iff.2 ht, hvt, hvs⟩)
+      have edge : ∀ t' < k, Even t' → v ∈ s(P.src t', P.tgt t') → v ∈ cover M₀ :=
+        fun t' ht' hev hv => mem_cover.mpr ⟨_, mem₀.mpr (Or.inr ⟨t', ht', hev, rfl⟩), hv⟩
+      by_cases ho : Odd t
+      · exact Or.inl (Or.inl (edge (t - 1) (by have := ho.pos; omega) (Nat.Odd.sub_odd ho odd_one)
+          (by rw [hvs]; simp [sv, ho])))
+      · have hev := Nat.not_odd_iff_even.mp ho
+        by_cases hk : t < k
+        · exact Or.inl (Or.inl (edge t hk hev (by rw [hvs]; simp [sv, ho, hk])))
+        · obtain rfl : t = k := by omega
+          exact Or.inr (by rw [hvs]; simpa [sv, ho] using (hy hev).2)
+    · have hvM : v ∈ cover σ.M := hv.resolve_right fun h =>
+        hPV ⟨0, Nat.zero_le _, h ▸ P.root⟩
       obtain ⟨e, he, hve⟩ := mem_cover.mp hvM
-      refine mem_cover.mpr ⟨e, memM'.mpr (Or.inl ⟨he, fun u hu hpu => ?_⟩), hve⟩
-      obtain ⟨t, ht, hut⟩ := hpu
+      refine Or.inl (Or.inl (mem_cover.mpr ⟨e, mem₀.mpr (Or.inl ⟨he, ?_⟩), hve⟩))
+      rintro u hu ⟨t, ht, hut⟩
       have hout : ¬ e.toFinset ⊆ P.node t := fun hsub =>
         hPV ⟨t, ht, hsub (Sym2.mem_toFinset.mpr hve)⟩
-      -- the matched path edge at `node t`
-      have onPath : ∀ {t'}, t' < k → Odd t' → (t' = t ∨ t' + 1 = t) → False := by
-        intro t' ht' ho ht't
-        have hM := (P.alt t' ht').mpr ho
-        have hne : P.node t' ≠ P.node (t' + 1) := fun h => by
-          have := P.inj _ (by omega) _ (by omega) h; omega
-        rcases ht't with rfl | rfl
-        · have := hinv.ext_unique hE (P.mem_S t' (by omega)) he hM hu hut hout
-            (Sym2.mem_mk_left _ _) (P.src_mem t' ht') (fun hs => hne (hinv.node_eq
-              (P.mem_S _ (by omega)) (P.mem_S _ (by omega))
-              (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _))) (P.tgt_mem t' ht')))
-          subst this
-          rcases Sym2.mem_iff.mp hve with rfl | rfl
-          · exact hPV ⟨t', by omega, P.src_mem t' ht'⟩
-          · exact hPV ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
-        · have := hinv.ext_unique hE (P.mem_S (t' + 1) (by omega)) he hM hu hut hout
-            (Sym2.mem_mk_right _ _) (P.tgt_mem t' ht') (fun hs => hne (hinv.node_eq
-              (P.mem_S _ (by omega)) (P.mem_S _ (by omega)) (P.src_mem t' ht')
-              (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_left _ _)))))
-          subst this
-          rcases Sym2.mem_iff.mp hve with rfl | rfl
-          · exact hPV ⟨t', by omega, P.src_mem t' ht'⟩
-          · exact hPV ⟨t' + 1, by omega, P.tgt_mem t' ht'⟩
-      rcases Nat.eq_zero_or_pos t with rfl | htpos
-      · exact hout (hinv.no_ext_of_exposed hE (P.mem_S 0 ht) P.root hroot he hu hut)
-      · rcases Nat.even_or_odd t with hev | hodd
-        · exact onPath (t' := t - 1) (by omega)
-            (by rcases hev with ⟨a, ha⟩; exact ⟨a - 1, by omega⟩) (Or.inr (by omega))
-        · by_cases htk : t < k
-          · exact onPath htk hodd (Or.inl rfl)
-          · have htk' : t = k := by omega
-            subst htk'
-            exact hout (hend hodd e he u hu hut)
+      -- `e` leaves `node t`, so it is not matched by an edge of the path
+      have onPath : ∀ t' < k, Odd t' → ∀ z ∈ s(P.src t', P.tgt t'), z ∉ P.node t := by
+        intro t' ht' ho z hz hzt
+        obtain rfl := hinv.ext_unique hE (P.mem_S t ht) he ((P.alt t' ht').mpr ho) hu hut hout
+          hz hzt (notsub t' ht' t ht)
+        obtain ⟨i, hi, hvi, -⟩ := onP t' ht' v hve
+        exact hPV ⟨i, hi, hvi⟩
+      rcases Nat.even_or_odd t with hev | hodd
+      · obtain rfl | htpos := Nat.eq_zero_or_pos t
+        · exact hout (hinv.no_ext_of_exposed hE (P.mem_S 0 ht) P.root hroot he hu hut)
+        · refine onPath (t - 1) (by omega) (Nat.Even.sub_odd htpos hev odd_one) _
+            (Sym2.mem_mk_right _ _) ?_
+          simpa [Nat.sub_add_cancel htpos] using P.tgt_mem (t - 1) (by omega)
+      · by_cases htk : t < k
+        · exact onPath t htk hodd _ (Sym2.mem_mk_left _ _) (P.src_mem t htk)
+        · obtain rfl : t = k := by omega
+          exact hout (hend hodd e he u hu hut)
 
 end Lift
 
