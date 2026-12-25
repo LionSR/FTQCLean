@@ -97,6 +97,26 @@ theorem add_mem_flagErr_append : ∀ (L₁ L₂ : List (ℕ × Λ)) {b₁ b₂ :
     have := add_mem_flagErr_append L₁ L₂ hz hy
     rwa [show b₁ - v + b₂ = b₁ + b₂ - v by omega] at this
 
+/-- **Induction on two errors compatible with the same flag events.** A property `P b u` of a number
+of faults and an operator holds for the sum of two such errors if it holds for operators of weight
+at most `b`, for the sums of two flagged errors with the same flags, and for sums. -/
+theorem flagErr_add_induction {B : ℕ}
+    {P : ℕ → Symp ι F2 → Prop}
+    (h0 : ∀ b u, b ≤ B → Symp.weight u ≤ b → P b u)
+    (hP : ∀ j c v v' h h', v + v' ≤ B → h ∈ H j c v → h' ∈ H j c v' →
+      P (v + v') (h + h'))
+    (hadd : ∀ a b u v, a + b ≤ B → P a u → P b v → P (a + b) (u + v)) :
+    ∀ (L : List (ℕ × Λ)) (b b' : ℕ) (x y : Symp ι F2), b + b' ≤ B → x ∈ FlagErr H L b →
+      y ∈ FlagErr H L b' → P (b + b') (x + y)
+  | [], b, b', x, y, hB, hx, hy =>
+    h0 _ _ hB ((Symp.weight_add_le x y).trans (Nat.add_le_add hx hy))
+  | p :: L, b, b', x, y, hB, hx, hy => by
+    obtain ⟨v, h, x', -, hvb, hh, hx', rfl⟩ := hx
+    obtain ⟨v', h', y', -, hvb', hh', hy', rfl⟩ := hy
+    have h2 := hadd _ _ _ _ (by omega) (hP _ _ _ _ _ _ (by omega) hh hh')
+      (flagErr_add_induction h0 hP hadd L (b - v) (b' - v') x' y' (by omega) hx' hy')
+    rwa [show v + v' + (b - v + (b' - v')) = b + b' by omega, add_add_add_comm h h'] at h2
+
 theorem zero_mem_flagErr_nil (b : ℕ) : (0 : Symp ι F2) ∈ FlagErr H [] b := by
   simp [mem_flagErr_nil]
 
