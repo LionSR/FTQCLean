@@ -9,7 +9,7 @@ import FTQCLean.FT.Threshold.AGP.GridTower
 # Thresholds for neighbour interactions on the grid and on two lines
 
 Gottesman's book cites two threshold values for the concatenated `[[7, 1, 3]]` code with neighbour
-interactions (Section 15.2.2): about `1.1 × 10⁻⁵` on the square grid, or `1.8 × 10⁻⁵` if a rest has
+interactions (Section 15.2.3): about `1.1 × 10⁻⁵` on the square grid, or `1.8 × 10⁻⁵` if a rest has
 a tenth of the error rate of the other locations, and `2 × 10⁻⁶` on two lines for this rate of the
 rests. The sources (arXiv:quant-ph/0604090, arXiv:quant-ph/0702201) print the values
 `1.1 × 10⁻⁵`, `1.85 × 10⁻⁵` and `2.05 × 10⁻⁶`. This file proves these bounds for the concatenated
@@ -17,8 +17,8 @@ simulation with the placed gadgets of `FTQCLean.FT.Threshold.AGP.GridGadgets`, a
 local stochastic Pauli noise. All levels of the simulation are placed on the grid or on the two
 lines (`AGP.Grid.Placed.lev`).
 
-The gadgets are not those of the sources, which do not print their layouts. They give larger
-values:
+The gadgets are not those of the sources, which do not print their layouts in full. They give
+larger values:
 
 |                               | cited          | here           |
 |-------------------------------|----------------|----------------|
@@ -26,6 +26,14 @@ values:
 | grid, rests at a tenth        | `1.85 × 10⁻⁵`  | `1.87 × 10⁻⁵`  |
 | two lines, equal rates        |                | `1.5 × 10⁻⁶`   |
 | two lines, rests at a tenth   | `2.05 × 10⁻⁶`  | `5.7 × 10⁻⁶`   |
+
+Every level is a noisy quantum circuit on the square grid, or on two of its rows, in time steps
+(`AGP.Grid.lev_onGridInTime`, `AGP.Grid.lev_onLines`).
+
+**Scope restriction (CSS circuits):** the family contains the placed circuits of preparations,
+`CNOT`s, measurements, rests and moves, which are the locations of the error correction. The cited
+values are stated for a universal set of gates; the gadgets of the Hadamard, the phase and the `T`
+gate are not placed here. See `docs/paper-gaps/local_threshold_values.tex`.
 
 ## Main definitions
 
@@ -43,7 +51,7 @@ values:
   noises.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Section 15.2.2, Definition 14.10; K. M. Svore, D. P. DiVincenzo and B. M. Terhal,
+31 March 2026), Section 15.2.3, Definition 14.10; K. M. Svore, D. P. DiVincenzo and B. M. Terhal,
 arXiv:quant-ph/0604090; A. M. Stephens, A. G. Fowler and L. C. L. Hollenberg,
 arXiv:quant-ph/0702201.
 -/
@@ -153,7 +161,7 @@ theorem tolerates_of_chain {n : ℕ} {l : List (ℕ × ℕ × ℕ)} (h : chain t
 /-! ### The square grid -/
 
 /-- **The threshold on the square grid is at least `1.22 × 10⁻⁵`** for adversarial local stochastic
-noise with one rate for all locations (Gottesman, Section 15.2.2, cites `1.1 × 10⁻⁵` from
+noise with one rate for all locations (Gottesman, Section 15.2.3, cites `1.1 × 10⁻⁵` from
 arXiv:quant-ph/0604090). -/
 theorem grid_threshold_ge : 1.22e-5 ≤ (placedFamily false Out).threshold := by
   have h := (placedFamily false Out).le_threshold (p := (1220000000 : ℕ) / den)
@@ -162,7 +170,7 @@ theorem grid_threshold_ge : 1.22e-5 ≤ (placedFamily false Out).threshold := by
   exact h
 
 /-- **On the square grid the rate `1.87 × 10⁻⁵` is tolerated if the rests have at most a tenth of
-this rate** (Gottesman, Section 15.2.2, cites `1.8 × 10⁻⁵` from arXiv:quant-ph/0604090, which
+this rate** (Gottesman, Section 15.2.3, cites `1.8 × 10⁻⁵` from arXiv:quant-ph/0604090, which
 prints `1.85 × 10⁻⁵`). -/
 theorem grid_tolerates :
     (placedFamily false Out).ToleratesOn (restsAt false Out 1.87e-6) 1.87e-5 :=
@@ -191,7 +199,7 @@ theorem grid_quiet_threshold_ge :
 /-! ### Two lines -/
 
 /-- **The threshold on two lines is at least `1.5 × 10⁻⁶`** for adversarial local stochastic noise
-with one rate for all locations. -/
+with one rate for all locations. Gottesman, Section 15.2.3, cites no value for this case. -/
 theorem lines_threshold_ge : 1.5e-6 ≤ (placedFamily true Out).threshold := by
   have h := (placedFamily true Out).le_threshold (p := (150000000 : ℕ) / den)
     (by positivity) (by norm_num [den]) (tolerates_of_chain chain_lines)
@@ -199,7 +207,7 @@ theorem lines_threshold_ge : 1.5e-6 ≤ (placedFamily true Out).threshold := by
   exact h
 
 /-- **On two lines the rate `5.7 × 10⁻⁶` is tolerated if the rests have at most a tenth of this
-rate** (Gottesman, Section 15.2.2, cites `2 × 10⁻⁶` from arXiv:quant-ph/0702201, which prints
+rate** (Gottesman, Section 15.2.3, cites `2 × 10⁻⁶` from arXiv:quant-ph/0702201, which prints
 `2.05 × 10⁻⁶`). -/
 theorem lines_tolerates :
     (placedFamily true Out).ToleratesOn (restsAt true Out 5.7e-7) 5.7e-6 :=

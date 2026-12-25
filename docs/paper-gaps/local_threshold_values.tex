@@ -12,11 +12,12 @@
 
 \section{The statements}
 
-Gottesman L14337--14344 (with the footnote at L14381) gives three lower bounds on the threshold of
-the concatenated 7-qubit code when gates act only between neighbouring qubits: $1.1\times 10^{-5}$
-in two dimensions with all rates equal; $1.8\times 10^{-5}$ in two dimensions when the storage
-rate is $1/10$ of the rate of the other locations; $2\times 10^{-6}$ for two lines of qubits with
-the same storage rate.
+Gottesman L14337--14344, Section 15.2.3 (with the footnote at L14381), gives three lower bounds
+on the threshold of the concatenated 7-qubit code when gates act only between neighbouring
+qubits: $1.1\times 10^{-5}$ in two dimensions with all rates equal; $1.8\times 10^{-5}$ in two
+dimensions when the storage rate is $1/10$ of the rate of the other locations; $2\times
+10^{-6}$ for two lines of qubits with the same storage rate. For two lines with all rates equal
+it says that no value has been calculated.
 
 \section{The sources}
 
@@ -37,16 +38,76 @@ malignant pairs by computer and bounds every set of three or more faults as mali
 $\binom{N}{3}\gamma_{\max}^3$ with $N=1225$ locations in its CNOT exRec; the second counts every
 pair of faults as malignant.
 
-\section{What a formalization needs}
+Both sources treat a universal set of gates. In the first one the printed values are those of the
+Clifford locations. The states $R_Z(\theta)|+\rangle$ for the phase and the $T$ gate are not used in
+the error correction, so they do not change these values; the paper estimates, without a proof, that
+the threshold for their preparation is about $10^{-4}$. In the second one the printed values are the
+thresholds of the $T$ exRec, which has the most locations. They are determined by the other exRecs:
+the iteration of the paper's tables of locations gives $2.05\times 10^{-6}$ and
+$1.96\times 10^{-6}$ both with the $T$ exRec and without it, since no other exRec contains a $T$
+gate, and at these rates the rate of the $T$ exRec goes to zero when the other rates do.
 
-These are lower bounds on the threshold of a family of protocols in which every level is laid
-out on the plane or on two lines: every gate acts on neighbouring qubits, qubits move by
-\textsc{swap} gates, and every qubit that is not used in a time step has a storage location. The
-nonlocal tower of the library (threshold at least $1/38\,925$) has no geometry; the local
-existence theorems of the library have the geometry but no value. A threshold with all rates equal
-is also a threshold when storage is at $1/10$, but the cited values with storage at $1/10$ are
-higher than those with equal rates and need the rates of each kind of location.
+\section{What is formalized}
 
-Not yet formalized.
+The library has its own placed and timed gadgets of the 7-qubit code, on the square grid and on two
+lines. The error correction is that of Steane, with ancillas that are not verified but decoded
+after their coupling to the data. On the grid a cell has $7\times 4$ sites and a location of the
+simulated circuit takes 26 time steps; on two lines a cell has 7 columns and a location takes 112
+time steps. Every qubit has a location at every time step from its
+preparation to its measurement, a \textsc{cnot} acts on neighbours, a qubit moves by one site per
+time step, and locations at the same time use disjoint sites. The proved bounds are:
+
+\begin{center}
+\begin{tabular}{llll}
+ & cited & proved & declaration \\
+grid, equal rates & $1.1\times 10^{-5}$ & $1.22\times 10^{-5}$
+  & \leanid{AGP.Grid.grid_threshold_ge} \\
+grid, storage at $1/10$ & $1.85\times 10^{-5}$ & $1.87\times 10^{-5}$
+  & \leanid{AGP.Grid.grid_quiet_threshold_ge} \\
+two lines, equal rates & none & $1.5\times 10^{-6}$ & \leanid{AGP.Grid.lines_threshold_ge} \\
+two lines, storage at $1/10$ & $2.05\times 10^{-6}$ & $5.7\times 10^{-6}$
+  & \leanid{AGP.Grid.lines_quiet_threshold_ge}
+\end{tabular}
+\end{center}
+
+The cited bounds are therefore reached by a concatenated simulation of the 7-qubit code with
+local gates, for the circuits described below. As in the first source, the malignant pairs of
+faults are counted by the kinds of the locations and every set of three or more faults is taken
+as malignant. The moves and storage locations of a data qubit between two couplings have the
+same effect and are counted as one place: the exRec of a \textsc{cnot} has 471 places. The
+count is checked by the kernel, and so are the rational bounds on the iterated map from the
+rates of one level to those of the next, from the stated rates down to rates at which one level
+maps a rate $x$ to at most $c x^2 < x$.
+
+Every level of the simulation is also a circuit over a gate alphabet on the square grid in time
+steps, in the sense of the local notion that the other local theorems of the library use
+(\leanid{HilbertMB.Kit.KSpec.OnGridInTime}), and every pattern of Pauli faults has there the outcome
+distribution of a pattern of completely positive maps on the systems of the same locations
+(\leanid{AGP.Grid.lev_onGridInTime}, and \leanid{AGP.Grid.lev_onLines} for two rows of the grid).
+
+\section{Differences from the sources}
+
+\begin{enumerate}
+\item \emph{The layouts are not those of the sources.} The sources describe their layouts by
+figures and do not print all operations of an exRec, so their counts cannot be repeated. The
+values above are for the layouts of the library. The numbers of locations and of malignant sets
+differ from the printed ones.
+\item \emph{The circuits are CSS circuits}: preparation of $|0\rangle$ and $|+\rangle$,
+\textsc{cnot}, measurement of $Z$ and $X$, storage and moves. These are the locations of the error
+correction, which determine the cited values. The transversal Hadamard gate, the phase gate and the
+$T$ gate are not placed, so the bounds above are not thresholds for universal computation. The
+local theorems of the library for a universal set of gates give no value. To close this gap one
+needs the placed gadgets of these gates and a level reduction for them that keeps the rates of the
+kinds of locations.
+\item \emph{The simulated circuits are already local.} The family contains the CSS circuits with a
+schedule on the grid or on the two lines. The routing that makes an arbitrary circuit local belongs
+to the overhead, not to the threshold.
+\item \emph{Noise.} The bounds hold for adversarial local stochastic Pauli noise with a rate for
+each location, which includes the independent faults of the sources. Storage at $1/10$ means that
+the rate of a storage location is at most a tenth of the rate of some location of the circuit.
+\item \emph{A move is one location.} As in the sources, the exchange of a qubit with an empty
+neighbouring site is one location with the rate of a gate; a fault acts on the qubit. A measurement
+takes one time step.
+\end{enumerate}
 
 \end{document}

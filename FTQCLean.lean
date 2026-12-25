@@ -1876,6 +1876,7 @@ import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.ForMathlib.Symplectic.SpTwo
 import FTQCLean.ForMathlib.NumberTheory.ZsqrtdTwo
 import FTQCLean.ForMathlib.NumberTheory.HyperbolaSum
+import FTQCLean.ForMathlib.NumberTheory.AddCharCount
 import FTQCLean.ForMathlib.RingTheory.IdealDivisors
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
@@ -3043,6 +3044,9 @@ import FTQCLean.FT.Threshold.AGP.GridCells
 import FTQCLean.FT.Threshold.AGP.GridApart
 import FTQCLean.FT.Threshold.AGP.GridTower
 import FTQCLean.FT.Threshold.AGP.GridThreshold
+import FTQCLean.FT.Threshold.AGP.GridSlots
+import FTQCLean.FT.Threshold.AGP.GridKit
+import FTQCLean.FT.Threshold.AGP.GridKitLaw
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
@@ -3091,6 +3095,8 @@ import FTQCLean.FT.Universal.ProgPrefix
 import FTQCLean.FT.Universal.ProgSlices
 import FTQCLean.FT.Universal.ProgCompSlices
 import FTQCLean.FT.Universal.ProgCompCut
+import FTQCLean.FT.Universal.ProgStepBorn
+import FTQCLean.FT.Universal.ProgBornWeights
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -3283,6 +3289,7 @@ import FTQCLean.FT.Synthesis.Kloosterman.SplittingLaw
 import FTQCLean.FT.Synthesis.Kloosterman.LValue
 import FTQCLean.FT.Synthesis.Kloosterman.PairNorm
 import FTQCLean.FT.Synthesis.Kloosterman.LocalConic
+import FTQCLean.FT.Synthesis.Kloosterman.ConicFourier
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3549,6 +3556,8 @@ import FTQCLean.FT.Generic.KitStabAdaptPure
 import FTQCLean.FT.Generic.KitStabAdaptSupp
 import FTQCLean.FT.Generic.KitStabAdaptStep
 import FTQCLean.FT.Generic.KitStabAdaptHam
+import FTQCLean.FT.Generic.KitCSS
+import FTQCLean.FT.Generic.KitCSSLoc
 import FTQCLean.FT.ExRec.BlockOperators
 import FTQCLean.FT.ExRec.LayoutFaults
 import FTQCLean.FT.ExRec.CodeBlocks
