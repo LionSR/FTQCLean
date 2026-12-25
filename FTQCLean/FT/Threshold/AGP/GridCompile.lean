@@ -43,10 +43,15 @@ variable {Q L : Type}
 
 /-- **The gadget of a location** of the basis `b` with the tag `g`. -/
 def gadE (tw b : Bool) (g : Option (Fin 4) × Bool) : CSSTower.Op Q → List Ent
-  | .prep _ => prepL tw b
+  | .prep _ => prepG tw b g.1
   | .cnot _ _ _ => cnotL tw (g.1.getD 0) g.2
   | .meas _ => measL tw b
   | .wait _ => goL tw g.1 g.2
+
+/-- **The states that arrive**: the preparations with a direction. -/
+def arrives (d : Option (Fin 4)) : CSSTower.Op Q → Bool
+  | .prep _ => d.isSome
+  | _ => false
 
 /-- The blocks of the EC gadget of `k` on the block `q`: the data `0`, the ancilla `|+̄⟩` `1` and
 the ancilla `|0̄⟩` `2`. -/

@@ -473,9 +473,19 @@ theorem parts_single_ec (hP : (P.map Prod.fst).Nodup) (p : Pic) {l : L} {op : CS
         or_false] at hs
       rcases hs with rfl | rfl | rfl <;> simp [parts, hL, hG, h1]
 
+/-- **The locations outside of the gadget of an arriving state**: all locations of the exRec, or
+those of the EC gadgets. -/
+def Reg (l : L) (op : CSSTower.Op Q) (s : Site P β g tw) : Prop :=
+  arrives (g l).1 op = true → s.isLeft = true
+
+theorem Reg.gad {l j : L} {op : CSSTower.Op Q} {i : Fin (gadAt P β g tw j).length}
+    (h : Reg l op (DagExRec.Site.gad j i : Site P β g tw)) : arrives (g l).1 op = false := by
+  rw [Bool.eq_false_iff]
+  exact fun h' => absurd (h h') (by simp [DagExRec.Site.gad])
+
 /-- **The errors of one fault** are errors of its place. -/
 theorem exists_enc_single (hP : (P.map Prod.fst).Nodup) (p : Pic) {l : L} {op : CSSTower.Op Q}
-    (hx : (l, op) ∈ P) {s : Site P β g tw}
+    (hx : (l, op) ∈ P) {s : Site P β g tw} (hr : Reg l op s)
     (hs : (wir hP).inExRec l (fun _ => false) s = true) (f : CSSTower.PF) :
     plc β g tw l op s < size (isCnot op) ∧ ∃ v ∈ (spans (isCnot op) p).getD (plc β g tw l op s) [],
       Enc p (Pi.single s f) l op v := by
@@ -515,7 +525,7 @@ theorem exists_enc_single (hP : (P.map Prod.fst).Nodup) (p : Pic) {l : L} {op : 
           (gadAt P β g tw j)).getD i'.val (0, 0, 0, 0)) f false ∈
             (spG (isCnot op) p).getD ((gadAt P β g tw j).get i').2.1 [] := by
       rw [gadOutAt_eq hP hx, gadAt_eq hP hx]
-      exact fun i' => gadRow_mem tw (β j) (g j) op p i' f
+      exact fun i' => gadRow_mem tw (β j) hr.gad p i' f
     obtain ⟨hn, hv⟩ := h0 i
     have h2 : 2 ∈ slots (isCnot op) := by cases isCnot op <;> decide
     obtain ⟨h3, h4, h5, -⟩ := place_spec p h2 (n := ((gadAt P β g tw j).get i).2.1)
@@ -547,14 +557,14 @@ theorem D_zero : ∀ c : Bool, ∀ p ∈ [Pic.X, Pic.Z], D c p 0 = false := by
 
 /-- **A malignant pair of locations is at a counted pair of places.** -/
 theorem malRel_of_mal (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
-    (hx : (l, op) ∈ P) {s s' : Site P β g tw} (hne : s ≠ s')
+    (hx : (l, op) ∈ P) {s s' : Site P β g tw} (hr : Reg l op s) (hr' : Reg l op s') (hne : s ≠ s')
     (hs : (wir hP).inExRec l (fun _ => false) s = true)
     (hs' : (wir hP).inExRec l (fun _ => false) s' = true)
     (h : Mal l (fun _ => false) ({s, s'} : Finset (Site P β g tw))) :
     MalRel (isCnot op) (plc β g tw l op s) (plc β g tw l op s') := by
   obtain ⟨F, hF, p, hf⟩ := h
-  obtain ⟨-, v, hv, h1⟩ := exists_enc_single hP p hx hs (p.part (F s))
-  obtain ⟨-, w, hw, h2⟩ := exists_enc_single hP p hx hs' (p.part (F s'))
+  obtain ⟨-, v, hv, h1⟩ := exists_enc_single hP p hx hr hs (p.part (F s))
+  obtain ⟨-, w, hw, h2⟩ := exists_enc_single hP p hx hr' hs' (p.part (F s'))
   refine malRel_of_D hv hw (D_of_flip hP hx ?_ hf)
   have hφ : (fun t => p.part (F t)) = (Pi.single s (p.part (F s)) +
       Pi.single s' (p.part (F s')) : Site P β g tw → CSSTower.PF) := by
@@ -574,7 +584,7 @@ theorem malRel_of_mal (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
 
 /-- **One faulty location is not malignant.** -/
 theorem not_mal_of_card_le_one (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
-    (hx : (l, op) ∈ P) {S : Finset (Site P β g tw)} (hc : #S ≤ 1)
+    (hx : (l, op) ∈ P) {S : Finset (Site P β g tw)} (hr : ∀ s ∈ S, Reg l op s) (hc : #S ≤ 1)
     (hS : ∀ s ∈ S, (wir hP).inExRec l (fun _ => false) s = true) :
     ¬ Mal l (fun _ => false) S := by
   rintro ⟨F, hF, p, hf⟩
@@ -587,8 +597,8 @@ theorem not_mal_of_card_le_one (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTo
     have h := D_of_flip hP hx (enc_zero p l op) hf
     rw [D_zero _ p (by cases p <;> simp)] at h
     cases h
-  · obtain ⟨-, v, hv, h1⟩ := exists_enc_single hP p hx (hS s hsS) (p.part (F s))
-    obtain ⟨-, w, hw, h2⟩ := exists_enc_single hP p hx (hS s hsS) 0
+  · obtain ⟨-, v, hv, h1⟩ := exists_enc_single hP p hx (hr s hsS) (hS s hsS) (p.part (F s))
+    obtain ⟨-, w, hw, h2⟩ := exists_enc_single hP p hx (hr s hsS) (hS s hsS) 0
     refine not_malRel_self _ _ (malRel_of_D hv hw (D_of_flip hP hx ?_ hf))
     have hφ : (fun t => p.part (F t)) = (Pi.single s (p.part (F s)) + Pi.single s 0 :
         Site P β g tw → CSSTower.PF) := by
@@ -686,11 +696,12 @@ theorem link_unique (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q} (
 omit [DecidableEq Q] in
 /-- The numbers of the places of a gadget. -/
 theorem gadAt_lt (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q} (hx : (l, op) ∈ P)
+    (ha : arrives (g l).1 op = false)
     (i : Fin (gadAt P β g tw l).length) :
     ((gadAt P β g tw l).get i).2.1 < if isCnot op then 35 else 7 := by
   revert i
   rw [gadAt_eq hP hx]
-  exact fun i => (gadRow_mem tw (β l) (g l) op .X i 0).1
+  exact fun i => (gadRow_mem tw (β l) ha .X i 0).1
 
 section Fin
 
@@ -699,19 +710,22 @@ variable [Fintype Q] [Fintype L]
 /-- **The rate of a place** of the exRec of `l` is at most that of its kind. -/
 theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
     (hx : (l, op) ∈ P) {R : ℕ → ℝ} (h0 : 0 ≤ R 0) (h01 : R 0 ≤ R 1) (h2 : 0 ≤ R 2)
-    {r : Site P β g tw → ℝ} (hr0 : ∀ s, 0 ≤ r s)
-    (hr : ∀ s, r s ≤ R (lkind (siteEnt P β g tw s))) (i : ℕ) :
-    ∑ s ∈ (wir hP).exRec l (fun _ => false) with plc β g tw l op s = i, r s ≤
+    {r : Site P β g tw → ℝ} (hr0 : ∀ s, 0 ≤ r s) {E : Finset (Site P β g tw)}
+    (hE : E ⊆ (wir hP).exRec l fun _ => false) (hreg : ∀ s ∈ E, Reg l op s)
+    (hr : ∀ s, Reg l op s → s ∈ (wir hP).exRec l (fun _ => false) →
+      r s ≤ R (lkind (siteEnt P β g tw s))) (i : ℕ) :
+    ∑ s ∈ E with plc β g tw l op s = i, r s ≤
       placeRate R (bnd tw (opKind (g l).1 op) (kind (isCnot op) i)) := by
   have hpos : 0 ≤ placeRate R (bnd tw (opKind (g l).1 op) (kind (isCnot op) i)) :=
     placeRate_nonneg h0 h01 h2 tw (opKind_lt _ _) (kind_lt _ _)
   classical
-  rcases (((wir hP).exRec l fun _ => false).filter
-    fun s : Site P β g tw => plc β g tw l op s = i).eq_empty_or_nonempty with hem | ⟨s₀, hs₀⟩
+  rcases (E.filter fun s : Site P β g tw => plc β g tw l op s = i).eq_empty_or_nonempty with
+    hem | ⟨s₀, hs₀⟩
   · rw [hem, sum_empty]
     exact hpos
   obtain ⟨hs₁, rfl⟩ := mem_filter.mp hs₀
-  have hin := (wir hP).mem_exRec.mp hs₁
+  have hin := (wir hP).mem_exRec.mp (hE hs₁)
+  have hreg₀ := hreg _ hs₁
   rcases s₀ with ⟨k, e⟩ | ⟨j, e⟩
   · have hk : BitTower.Link.cons k = l ∨ k.val.1 = l :=
       (((wir hP).inExRec_ec _ _ k e).mp hin).imp id fun h => h.1
@@ -720,7 +734,8 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
       ((ecL tw).get e').2.1 = ((ecL tw).get e).2.1).image fun e' => DagExRec.Site.ec k e')
         (fun s hs => ?_) fun s _ _ => hr0 s).trans ?_
     · obtain ⟨hs, hp⟩ := mem_filter.mp hs
-      have hs := (wir hP).mem_exRec.mp hs
+      have hrs := hreg _ hs
+      have hs := (wir hP).mem_exRec.mp (hE hs)
       rcases s with ⟨k', e'⟩ | ⟨j', e'⟩
       · have hk' : BitTower.Link.cons k' = l ∨ k'.val.1 = l :=
           (((wir hP).inExRec_ec _ _ k' e').mp hs).imp id fun h => h.1
@@ -731,7 +746,7 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
         exact mem_image.mpr ⟨e', mem_filter.mpr ⟨mem_univ _, h8⟩, rfl⟩
       · obtain rfl : j' = l := of_decide_eq_true hs
         have h2' : 2 ∈ slots (isCnot op) := by cases isCnot op <;> decide
-        have hn := gadAt_lt (tw := tw) hP hx (β := β) (g := g) e'
+        have hn := gadAt_lt (tw := tw) hP hx (β := β) (g := g) hrs.gad e'
         exact absurd (part_unique h2' h3 (by simpa only [lenS, ↓reduceIte] using hn)
           (by rwa [lenS, ite_eq_right h4]) hp).1.symm h4
     · have hinj : Function.Injective fun e' => (DagExRec.Site.ec k e' : Site P β g tw) :=
@@ -740,7 +755,8 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
       refine (sum_le_sum fun e' _ => ?_).trans
         ((sum_fin_eq (ecL tw) R ((ecL tw).get e).2.1).trans_le ?_)
       · split_ifs
-        · exact hr _
+        · exact hr _ (fun _ => rfl) ((wir hP).mem_exRec.mpr
+            (((wir hP).inExRec_ec _ _ k e').mpr (hk.imp id fun h => ⟨h, rfl⟩)))
         · exact le_rfl
       · rw [sum_load]
         change _ ≤ placeRate R (bnd tw (opKind (g l).1 op) (kind (isCnot op)
@@ -750,12 +766,12 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
           (List.all_eq_true.mp (ec_load tw) _ (List.mem_range.mpr h5))
   · obtain rfl : j = l := of_decide_eq_true hin
     have h2' : 2 ∈ slots (isCnot op) := by cases isCnot op <;> decide
-    have hn := gadAt_lt (tw := tw) hP hx (β := β) (g := g) e
+    have hn := gadAt_lt (tw := tw) hP hx (β := β) (g := g) hreg₀.gad e
     refine (sum_le_sum_of_subset_of_nonneg (t := (univ.filter fun e' =>
       ((gadAt P β g tw j).get e').2.1 = ((gadAt P β g tw j).get e).2.1).image
         fun e' => DagExRec.Site.gad j e') (fun s hs => ?_) fun s _ _ => hr0 s).trans ?_
     · obtain ⟨hs, hp⟩ := mem_filter.mp hs
-      have hs := (wir hP).mem_exRec.mp hs
+      have hs := (wir hP).mem_exRec.mp (hE hs)
       rcases s with ⟨k', e'⟩ | ⟨j', e'⟩
       · have hk' : BitTower.Link.cons k' = j ∨ k'.val.1 = j :=
           (((wir hP).inExRec_ec _ _ k' e').mp hs).imp id fun h => h.1
@@ -770,7 +786,8 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
       refine (sum_le_sum fun e' _ => ?_).trans
         ((sum_fin_eq (gadAt P β g tw j) R ((gadAt P β g tw j).get e).2.1).trans_le ?_)
       · split_ifs
-        · exact hr _
+        · exact hr _ (fun h => absurd h (by simp [hreg₀.gad]))
+            ((wir hP).mem_exRec.mpr (((wir hP).inExRec_gad _ _ _ _).mpr rfl))
         · exact le_rfl
       · obtain ⟨-, -, -, h6⟩ := place_spec .X h2' (n := ((gadAt P β g tw j).get e).2.1)
           (by simpa only [lenS, ↓reduceIte] using hn)
@@ -781,7 +798,7 @@ theorem sum_place_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
         rw [h6, ite_eq_left rfl] at hpos ⊢
         generalize ((gadAt P β g tw j).get e).2.1 = m at hpos ⊢
         rw [gadAt_eq hP hx]
-        exact sum_le_of_okRuns h0 h01 h2 (gad_load tw (β j) (g j) op) _ hpos
+        exact sum_le_of_okRuns h0 h01 h2 (gad_load tw (β j) hreg₀.gad) _ hpos
 
 end Fin
 
@@ -806,34 +823,57 @@ theorem isCnot_eq {Q : Type} (d : Option (Fin 4)) (op : CSSTower.Op Q) :
     isCnot op = (opKind d op == 2) := by
   cases op <;> cases d <;> rfl
 
-/-- **The rate of the malignant family of a location** (arXiv:quant-ph/0604090, Section 4): it is
-at most the polynomial `AGP.Grid.flow` of its kind at the rates of the kinds of locations. -/
-theorem sum_malFam_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
+/-- **The rate of a family of sets of locations of an exRec** (arXiv:quant-ph/0604090, Section 4)
+which contains sets of three locations and pairs at counted pairs of places: it is at most the
+polynomial `AGP.Grid.flow` of the kind of the location at the rates of the kinds of locations. The
+sets are outside of the gadget of an arriving state. -/
+theorem sum_fam_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
     (hx : (l, op) ∈ P) {R : ℕ → ℝ} (h0 : 0 ≤ R 0) (h01 : R 0 ≤ R 1) (h2 : 0 ≤ R 2)
     {r : Site P β g tw → ℝ} (hr0 : ∀ s, 0 ≤ r s)
+    (hr : ∀ s, Reg l op s → s ∈ (wir hP).exRec l (fun _ => false) →
+      r s ≤ R (lkind (siteEnt P β g tw s)))
+    {𝓕 : Finset (Finset (Site P β g tw))}
+    (h𝓕 : ∀ S ∈ 𝓕, S ⊆ (wir hP).exRec l (fun _ => false) ∧ (∀ s ∈ S, Reg l op s) ∧
+      (#S = 3 ∨ #S = 2 ∧ ∀ a b, a ≠ b → S = {a, b} →
+        MalRel (isCnot op) (plc β g tw l op a) (plc β g tw l op b))) :
+    ∑ S ∈ 𝓕, ∏ s ∈ S, r s ≤ flow tw (opKind (g l).1 op) R := by
+  classical
+  have hE : ∀ s ∈ ((wir hP).exRec l fun _ => false).filter fun s : Site P β g tw => Reg l op s,
+      s ∈ (wir hP).exRec l (fun _ => false) ∧ Reg l op s := fun s hs => mem_filter.mp hs
+  have h := PostSelect.sum_prod_le_places
+    (((wir hP).exRec l fun _ => false).filter fun s => Reg l op s) 𝓕 (plc β g tw l op)
+    (size (isCnot op)) (MalRel (isCnot op)) (fun s hs =>
+      (exists_enc_single hP .X hx (hE s hs).2 ((wir hP).mem_exRec.mp (hE s hs).1) 0).1)
+    (fun S hS => by
+      obtain ⟨h3, h4, h5⟩ := h𝓕 S hS
+      exact ⟨fun s hs => mem_filter.mpr ⟨h3 hs, h4 s hs⟩, h5⟩) hr0
+    (W := fun i => rates tw (opKind (g l).1 op) R (kind (isCnot op) i))
+    (fun i _ => sum_place_le hP hx h0 h01 h2 hr0 (filter_subset _ _) (fun s hs => (hE s hs).2)
+      hr i)
+  rw [sum_malRel_eq, sum_kind_eq, isCnot_eq (g l).1 op] at h
+  exact h
+
+/-- **The rate of the malignant family of a location** which is not an arriving state. -/
+theorem sum_malFam_le (hP : (P.map Prod.fst).Nodup) {l : L} {op : CSSTower.Op Q}
+    (hx : (l, op) ∈ P) (ha : arrives (g l).1 op = false) {R : ℕ → ℝ} (h0 : 0 ≤ R 0)
+    (h01 : R 0 ≤ R 1) (h2 : 0 ≤ R 2) {r : Site P β g tw → ℝ} (hr0 : ∀ s, 0 ≤ r s)
     (hr : ∀ s, r s ≤ R (lkind (siteEnt P β g tw s))) :
     ∑ S ∈ malFam hP l, ∏ s ∈ S, r s ≤ flow tw (opKind (g l).1 op) R := by
   classical
-  have h := PostSelect.sum_prod_le_places ((wir hP).exRec l fun _ => false)
-    (malFam (β := β) (g := g) (tw := tw) hP l) (plc β g tw l op) (size (isCnot op))
-    (MalRel (isCnot op)) (fun s hs =>
-      (exists_enc_single hP .X hx ((wir hP).mem_exRec.mp hs) 0).1) (fun S hS => by
-      obtain ⟨hE, hS⟩ := mem_filter.mp hS
-      have hE := mem_powerset.mp hE
-      refine ⟨hE, ?_⟩
-      rcases hS with ⟨hc, hm⟩ | hc
-      · refine Or.inr ⟨?_, ?_⟩
-        · by_contra hne
-          exact not_mal_of_card_le_one hP hx (by omega)
-            (fun s hs => (wir hP).mem_exRec.mp (hE hs)) hm
-        · rintro a b hab rfl
-          exact malRel_of_mal hP hx hab ((wir hP).mem_exRec.mp (hE (by simp)))
-            ((wir hP).mem_exRec.mp (hE (by simp))) hm
-      · exact Or.inl hc) hr0
-    (W := fun i => rates tw (opKind (g l).1 op) R (kind (isCnot op) i))
-    (fun i _ => sum_place_le hP hx h0 h01 h2 hr0 hr i)
-  rw [sum_malRel_eq, sum_kind_eq, isCnot_eq (g l).1 op] at h
-  exact h
+  have hreg : ∀ s : Site P β g tw, Reg l op s := fun s h => absurd h (by simp [ha])
+  refine sum_fam_le hP hx h0 h01 h2 hr0 (fun s _ _ => hr s) fun S hS => ?_
+  obtain ⟨hE, hS⟩ := mem_filter.mp hS
+  have hE := mem_powerset.mp hE
+  refine ⟨hE, fun s _ => hreg s, ?_⟩
+  rcases hS with ⟨hc, hm⟩ | hc
+  · refine Or.inr ⟨?_, ?_⟩
+    · by_contra hne
+      exact not_mal_of_card_le_one hP hx (fun s _ => hreg s) (by omega)
+        (fun s hs => (wir hP).mem_exRec.mp (hE hs)) hm
+    · rintro a b hab rfl
+      exact malRel_of_mal hP hx (hreg a) (hreg b) hab ((wir hP).mem_exRec.mp (hE (by simp)))
+        ((wir hP).mem_exRec.mp (hE (by simp))) hm
+  · exact Or.inl hc
 
 /-- **The rates after one level of the simulation with the placed gadgets** (Gottesman,
 Theorem 14.6, for the malignant sets of the truncated exRecs): a location of `C` has a rate at most
@@ -843,11 +883,12 @@ theorem levelReduction_rate_le {Out : Type} [Fintype Out] [DecidableEq Out]
     (hcn : ∀ l a c h, (l, CSSTower.Op.cnot a c h) ∈ C.prog → C.basis l = false)
     (hms : ∀ l q, (l, CSSTower.Op.meas q) ∈ C.prog →
       ¬ BitTower.IsLink (CSSTower.skel C.prog) (l, q))
-    {l : C.L} {op : CSSTower.Op C.Q} (hx : (l, op) ∈ C.prog) {R : ℕ → ℝ} (h0 : 0 ≤ R 0)
-    (h01 : R 0 ≤ R 1) (h2 : 0 ≤ R 2) {r : (ft C g tw).L → ℝ} (hr0 : ∀ s, 0 ≤ r s)
+    {l : C.L} {op : CSSTower.Op C.Q} (hx : (l, op) ∈ C.prog) (ha : arrives (g l).1 op = false)
+    {R : ℕ → ℝ} (h0 : 0 ≤ R 0) (h01 : R 0 ≤ R 1) (h2 : 0 ≤ R 2)
+    {r : (ft C g tw).L → ℝ} (hr0 : ∀ s, 0 ≤ r s)
     (hr : ∀ s, r s ≤ R (lkind (siteEnt C.prog C.basis g tw s))) :
     (levelReduction C g tw hcn hms).rate r l ≤ flow tw (opKind (g l).1 op) R :=
-  sum_malFam_le C.nodup hx h0 h01 h2 hr0 hr
+  sum_malFam_le C.nodup hx ha h0 h01 h2 hr0 hr
 
 end Rate
 

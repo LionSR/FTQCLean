@@ -151,7 +151,7 @@ theorem walk_inv (hw : Walk σ (fun _ => none) P) : ∀ m ≤ P.length, ∀ q,
         cases op with
         | prep q' =>
           obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
-          exact absurd hqi ((ih1 hpre.2).2 i hi him)
+          exact absurd hqi ((ih1 hpre).2 i hi him)
         | wait q' =>
           obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
           exact (ih2 _ _ hpre).2.1 i hi him hqi
@@ -170,7 +170,7 @@ theorem walk_inv (hw : Walk σ (fun _ => none) P) : ∀ m ≤ P.length, ∀ q,
         cases op with
         | prep q' =>
           obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
-          simp [wpost, visit, (ih1 hpre.2).1, eq_comm]
+          simp [wpost, visit, (ih1 hpre).1, eq_comm]
         | wait q' =>
           obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
           have h1 := (ih2 _ _ hpre).1
@@ -229,7 +229,7 @@ theorem wst_of_mem (hw : Walk σ (fun _ => none) P) {j : ℕ} (hj : j < P.length
   cases op with
   | prep q' =>
     obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
-    exact .inl ⟨hpre.2, rfl⟩
+    exact .inl ⟨hpre, rfl⟩
   | wait q' =>
     obtain rfl : q = q' := by simpa [CSSTower.Op.supp] using hq
     exact .inr ⟨_, hpre⟩

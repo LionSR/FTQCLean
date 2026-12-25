@@ -1,0 +1,120 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold for biased noise}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The statement}
+
+P. Aliferis and J. Preskill (arXiv:0710.1301) encode the operations of a CSS
+circuit in the repetition code of length $n$ for phase errors, with gadgets
+made of preparations of $|+\rangle$, measurements of $X$ and \textsc{cphase}
+gates, and simulate the circuit by the Fibonacci scheme on top of these
+gadgets. For dephasing faults of strength $\varepsilon$ and other faults of
+strength $\varepsilon'=10^{-4}\varepsilon$ they give the threshold
+$\varepsilon=2.50\times 10^{-3}$, and $3.51\times 10^{-3}$ with an improved
+decoder. The book cites both values (L15306--15314).
+
+The library proves, for CSS circuits, that $\varepsilon=2.53\times 10^{-3}$
+with $\varepsilon'=2.53\times 10^{-7}$ is tolerated with polylogarithmic
+overhead (\leanid{BiasedRep.biasedFamily_toleratesOn},
+\leanid{BiasedRep.thresholdOn_ge}). The noise is adversarial local stochastic
+noise with two kinds of faults per location
+(\leanid{CSSTower.SelectCircuit.biased}), the gadgets have $n=11$ and eleven
+repetitions of every parity, and the Fibonacci scheme is the one of
+\leanid{FibonacciScheme.fibEncode}, which tolerates $6.7\times 10^{-4}$. The
+proof differs from the printed one at the following points.
+
+\section{The gadget of the \textsc{cnot}}
+
+The gadget measures one parity of two blocks and one parity of three blocks,
+each $r$ times, and the $X$ operators of the two input blocks. The blocks of
+the outputs are fresh. In the formal gadget the parity of three blocks
+contains the fresh control block and not the control block of the input
+(\leanid{BiasedRep.inc}). A qubit of an input block then takes part in the $r$
+repetitions of one parity only, and a qubit of an output block in at most
+$2r$ couplings before it leaves the gadget. The number of couplings that a
+qubit meets between its preparation and its measurement depends only on the
+gadget that prepares it: $3r$ for one output block and $2r$ for the other, as
+in the source.
+
+\section{Joint probabilities}
+
+The source bounds the probability that one gadget fails and uses the bound as
+the strength of local stochastic noise on the simulated circuit. Local
+stochastic noise needs a bound for the probability that all gadgets of a set
+fail, by the product of their strengths. The events of two gadgets are not
+independent, and the sets of faults that make them fail are not disjoint: a
+dephasing fault of a \textsc{cphase} gate can flip the ancilla of a parity of
+one gadget and also the qubit of a block that is measured in the next gadget.
+So the product does not follow from the bounds of the single gadgets.
+
+The formal proof charges every fault to one gadget
+(\leanid{BiasedRep.owner}). A gadget is bad for itself if it has a fault that
+is not dephasing, or if faults in it reverse the majority of a parity, or if
+faults in it alone reverse the majority of the $X$ measurement of an input
+block. If a gadget is not bad for itself and one of its $X$ measurements is
+wrong, then the producer of the block is bad, and the faults of the consumer
+on this block are charged to the producer. The sets of faults charged to
+different gadgets are disjoint, and the noise on the simulated circuit is
+local stochastic with the strength
+\[
+\begin{aligned}
+&(5nr+4n+4r)\,\varepsilon'
++\binom{r}{\frac{r+1}{2}}\Bigl[\bigl((2n+2)\varepsilon\bigr)^{\frac{r+1}{2}}
++\bigl((3n+2)\varepsilon\bigr)^{\frac{r+1}{2}}\Bigr]
++2\binom{n}{\frac{n+1}{2}}\bigl((r+1)\varepsilon\bigr)^{\frac{n+1}{2}}\\
+&\qquad+\binom{n}{\frac{n+1}{2}}\Bigl[\bigl((3r+2)\varepsilon\bigr)^{\frac{n+1}{2}}
++\bigl((2r+2)\varepsilon\bigr)^{\frac{n+1}{2}}\Bigr]
+\end{aligned}
+\]
+(\leanid{BiasedRep.exists_reduce_enc}). The third term is the one for $X$
+measurements that faults of the consumer alone make wrong. It is absent in the
+source, and at $n=r=11$ and $\varepsilon=2.53\times 10^{-3}$ it is less than
+$10^{-6}$.
+
+For a circuit with choices this needs that every block is consumed at one
+place, whatever the choices are. For the Fibonacci scheme this is
+\leanid{FibonacciScheme.onceUsed_fibEncode}. Which attempt is moved to this
+place depends on the faults themselves, so the bad gadgets are not a function
+of the fault path, and the level reduction of the library is used in the form
+of \leanid{AdvNoise.exists_reduce_of_witness}.
+
+\section{The coefficient of the other faults}
+
+The printed coefficient of $\varepsilon'$ is $7n^2$ for $r=n$. It counts the
+$5n^2$ gates of a gadget and $2n^2$ gates of the preceding gadgets whose
+faults propagate into it. In the formal count such a fault makes its own
+gadget bad and the gadget puts out a logical error, which the simulated
+circuit propagates. So only the gates of the gadget count, with the $4n+4r$
+preparations and measurements, since the noise model has faults of the second
+kind there too: $693$ in place of $847$ for $n=r=11$. This is the reason for
+the value $2.53\times 10^{-3}$ in place of $2.50\times 10^{-3}$; with both
+counts $n=r=11$ is the best choice.
+
+\section{Preparations and measurements}
+
+In the source a fault of a preparation of $|+\rangle$ or of a measurement of
+$X$ can be taken as diagonal. In the formal model a fault is any Pauli
+operator, and its $X$ part at such a location shifts the uniform random bit of
+the location, which does not change the distribution of the outcomes
+(\leanid{CSSTower.SelectCircuit.lawOf_outcome_clean}).
+
+\section{Scope}
+
+As in the source, waiting qubits are free of faults, and the choice of the
+first accepted attempt is a relabelling of qubits without faults. The theorem
+is for CSS circuits. The source extends it to universal circuits by the
+injection and distillation of $|{+}i\rangle$ and $|T\rangle$, for which it uses
+the threshold $14.1\,\%$ of distillation; that value is proved for independent
+errors and does not follow for local stochastic noise. The value
+$3.51\times 10^{-3}$ uses the close votes of the majorities as flags in the
+Fibonacci decoder. Neither part is formalized here.
+
+\end{document}

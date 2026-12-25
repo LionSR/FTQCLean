@@ -168,10 +168,13 @@ theorem ec_check : ∀ tw : Bool, onQ 21 (ecL tw) = true ∧ ∀ p ∈ [Pic.X, P
       tape0 (ecRows p tw) = true := by
   decide +kernel
 
-theorem prep_check : ∀ tw b : Bool, onQ 7 (prepL tw b) = true ∧ ∀ p ∈ [Pic.X, Pic.Z],
-    (sweep p labs (withLab (prepL tw b))).1 = List.replicate 7 0 ∧
-      (gadRows p labs (prepL tw b)).map (·.2.2.2) =
-        if p.basis b then labs else List.replicate 7 0 := by
+/-- The checks of the two gadgets of a preparation: the class of the block after it is the value of
+the faults and of the random bits; the random bits have no effect in the picture of the basis, and
+in the other picture they give together the logical operator. -/
+theorem prep_check : ∀ tw b : Bool, ∀ d : Option (Fin 4), onQ 7 (prepG tw b d) = true ∧
+    ∀ p ∈ [Pic.X, Pic.Z], (sweep p labs (withLab (prepG tw b d))).1 = List.replicate 7 0 ∧
+      (p.basis b = false → tape0 (gadRows p labs (prepG tw b d)) = true) ∧
+      (p.basis b = true → xsum ((gadRows p labs (prepG tw b d)).map (·.2.2.2)) = 8) := by
   decide +kernel
 
 theorem meas_check : ∀ tw b : Bool, onQ 7 (measL tw b) = true ∧ ∀ p ∈ [Pic.X, Pic.Z],
@@ -474,22 +477,22 @@ theorem rd_of_noRec {l : List Ent} (h : noRec l = true) (p : Pic) {e : Ent} (he 
   cases e.1 <;> cases p <;> simp [rd, Pic.basis]
 
 theorem noRec_check : ∀ tw u : Bool, (∀ d, noRec (goL tw d u) = true) ∧
-    (∀ d, noRec (cnotL tw d u) = true) ∧ noRec (prepL tw u) = true := by
+    (∀ d, noRec (cnotL tw d u) = true) ∧ ∀ d, noRec (prepG tw u d) = true := by
   decide +kernel
 
 variable (hP : (P.map Prod.fst).Nodup) {j : L}
 include hP
 
-/-- **The preparation gadget**: the class of the block is the value of the faults and of the random
-bits. -/
+/-- **The gadget of a preparation**: the class of the block is the value of the faults and of the
+random bits. -/
 theorem gad_prep {q : Q} (hj : (j, .prep q) ∈ P) (p : Pic) (φ : Site P β g tw → CSSTower.PF)
     (ω : Site P β g tw → Bool) (s : CSSTower.PSt (CSSTower.FQ P) (Site P β g tw)) :
     cls (wd (CSSTower.run (bas P β g tw p) (gadProg P β g tw j) φ ω s) q) = gadVal p φ ω j := by
-  obtain ⟨hQ, hsw⟩ := prep_check tw (β j)
+  obtain ⟨hQ, hsw⟩ := prep_check tw (β j) (g j).1
   have h := gad_run (β := β) (g := g) (tw := tw) hP hj p (m := 1) rfl (injOn_one _) hQ
     (hsw p (by cases p <;> simp)).1 φ ω s
   simp only [nval_replicate_zero, Nat.zero_xor] at h
-  rw [measRec_eq_zero hP hj p _ fun e he => rd_of_noRec (noRec_check tw (β j)).2.2 p he _,
+  rw [measRec_eq_zero hP hj p _ fun e he => rd_of_noRec ((noRec_check tw (β j)).2.2 _) p he _,
     Nat.xor_zero] at h
   rw [← h]
   exact (nval_labs_at7 rfl _).symm

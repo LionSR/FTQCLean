@@ -400,7 +400,7 @@ variable {Out : Type} {tw : Bool} {C : CSSTower.Circuit Out}
 /-- A gadget has a location. -/
 theorem gadE_ne_nil {Q : Type} : ∀ (tw b : Bool) (g : Option (Fin 4) × Bool) (op : CSSTower.Op Q),
     gadE tw b g op ≠ []
-  | tw, b, _, .prep _ => (by decide +kernel : ∀ tw b, prepL tw b ≠ []) tw b
+  | tw, b, g, .prep _ => (by decide +kernel : ∀ tw b d, prepG tw b d ≠ []) tw b _
   | tw, b, _, .meas _ => (by decide +kernel : ∀ tw b, measL tw b ≠ []) tw b
   | tw, _, g, .cnot _ _ _ => (by decide +kernel : ∀ tw d u, cnotL tw d u ≠ []) tw _ g.2
   | tw, _, g, .wait _ => (by decide +kernel : ∀ tw d u, goL tw d u ≠ []) tw g.1 g.2
@@ -440,8 +440,8 @@ theorem lev_onGridInTime (h : Placed tw x.1 x.2) (h2 : 2 ≤ x.1.prog.length) (k
         e.toEmbedding ∅ ∧
       s.circ.cm.ideal = (CSSTower.noisy (lev tw x k).1).ideal :=
   have h3 := h.lev k
-  ⟨kitOf _ _ h3.2.1 (two_le_length_lev h2 k), locEquiv (two_le_length_lev h2 k),
-    kitOf_onGridInTime h3.2.2.1, realizedAlong_kitOf h3.1, ideal_kitOf h3.1⟩
+  ⟨kitOf _ _ h3.1.2.1 (two_le_length_lev h2 k), locEquiv (two_le_length_lev h2 k),
+    kitOf_onGridInTime h3.1.2.2.1, realizedAlong_kitOf h3.1.1, ideal_kitOf h3.1.1⟩
 
 /-- **Every level of the simulation on two lines is a noisy circuit on two rows of the square grid
 in time steps** (Gottesman, Section 15.2.2): the statement `AGP.Grid.lev_onGridInTime` with
@@ -459,10 +459,10 @@ theorem lev_onLines (h : Placed true x.1 x.2) (h2 : 2 ≤ x.1.prog.length) (k : 
       s.circ.cm.ideal = (CSSTower.noisy (lev true x k).1).ideal := by
   have h3 := h.lev k
   have h4 := two_le_length_lev (tw := true) h2 k
-  obtain ⟨site, h5, h6, h7⟩ := exists_site_kitOf (hw := h3.2.1) (h2 := h4) h3.2.2.1
-  exact ⟨kitOf _ _ h3.2.1 h4, locEquiv h4, site, timeOf _ h4, isSched_kitOf, isFull_kitOf, h5, h6,
-    fun i c => h7 (h3.2.2.2 rfl) i _ (mem_map_of_mem _ (mem_univ c)), realizedAlong_kitOf h3.1,
-    ideal_kitOf h3.1⟩
+  obtain ⟨site, h5, h6, h7⟩ := exists_site_kitOf (hw := h3.1.2.1) (h2 := h4) h3.1.2.2.1
+  exact ⟨kitOf _ _ h3.1.2.1 h4, locEquiv h4, site, timeOf _ h4, isSched_kitOf, isFull_kitOf, h5, h6,
+    fun i c => h7 (h3.1.2.2.2 rfl) i _ (mem_map_of_mem _ (mem_univ c)), realizedAlong_kitOf h3.1.1,
+    ideal_kitOf h3.1.1⟩
 
 end Levels
 

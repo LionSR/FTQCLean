@@ -59,16 +59,32 @@ variable {Out : Type}
 a location at every time step from its preparation to its measurement, which finds it at the site
 where the last one has left it; a wait location with a direction is a move by one unit; a `CNOT`
 acts on neighbours; locations at the same time use disjoint sites. The first condition is the
-convention that a `CNOT` has the basis bit `false`. -/
-def Placed (tw : Bool) (C : CSSTower.Circuit Out) (σ : C.L → Sch) : Prop :=
+convention that a `CNOT` has the basis bit `false`. A preparation with a direction is the place at
+which a state arrives. -/
+def PlacedA (tw : Bool) (C : CSSTower.Circuit Out) (σ : C.L → Sch) : Prop :=
   (∀ l a c h, (l, CSSTower.Op.cnot a c h) ∈ C.prog → C.basis l = false) ∧
     CSSTower.Walk σ (fun _ => none) C.prog ∧ Apart σ ∧ (tw = true → OnLines σ)
 
+/-- **A CSS circuit placed and timed on the square grid or on two lines without arriving states**:
+every preparation is one of `|0⟩` or `|+⟩` in place. -/
+def Placed (tw : Bool) (C : CSSTower.Circuit Out) (σ : C.L → Sch) : Prop :=
+  PlacedA tw C σ ∧ ∀ l q, (l, CSSTower.Op.prep q) ∈ C.prog → (σ l).1 = none
+
 variable {tw : Bool} {C : CSSTower.Circuit Out} {σ : C.L → Sch}
+
+theorem PlacedA.not_isLink (h : PlacedA tw C σ) :
+    ∀ l q, (l, CSSTower.Op.meas q) ∈ C.prog → ¬ BitTower.IsLink (CSSTower.skel C.prog) (l, q) :=
+  fun _ _ hx => not_isLink_of_walk C.nodup h.2.1 hx
 
 theorem Placed.not_isLink (h : Placed tw C σ) :
     ∀ l q, (l, CSSTower.Op.meas q) ∈ C.prog → ¬ BitTower.IsLink (CSSTower.skel C.prog) (l, q) :=
-  fun _ _ hx => not_isLink_of_walk C.nodup h.2.1 hx
+  h.1.not_isLink
+
+theorem Placed.arrives (h : Placed tw C σ) {l : C.L} {op : CSSTower.Op C.Q}
+    (hx : (l, op) ∈ C.prog) : arrives (tags σ l).1 op = false := by
+  cases op with
+  | prep q => simp [Grid.arrives, tags, h.2 l q hx]
+  | _ => rfl
 
 /-- The location of a site of the program of `FT(C)`. -/
 theorem eq_siteLoc {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × CSSTower.Op Q)}
@@ -91,8 +107,8 @@ theorem eq_siteLoc {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × 
 def liftC (tw : Bool) (C : CSSTower.Circuit Out) (σ : C.L → Sch) : (ft C (tags σ) tw).L → Sch :=
   lift C.prog C.basis (tags σ) tw σ
 
-/-- **The simulation of a placed circuit is placed.** -/
-theorem Placed.ft (h : Placed tw C σ) : Placed tw (ft C (tags σ) tw) (liftC tw C σ) := by
+/-- **The simulation of a placed circuit is placed**, also with arriving states. -/
+theorem PlacedA.ft (h : PlacedA tw C σ) : PlacedA tw (ft C (tags σ) tw) (liftC tw C σ) := by
   refine ⟨fun s a c hac hs => ?_, walk_ft C.nodup (fun _ => rfl) h.2.1,
     apart_lift C.nodup C.complete h.2.1 h.2.2.1 h.2.2.2, fun htw => ?_⟩
   · have h1 : CSSTower.Op.cnot a c hac = (siteEnt C.prog C.basis (tags σ) tw s).1.place
@@ -102,6 +118,57 @@ theorem Placed.ft (h : Placed tw C σ) : Placed tw (ft C (tags σ) tw) (liftC tw
     cases (siteEnt C.prog C.basis (tags σ) tw s).1 <;> simp [Op.place, Op.basis]
   · subst htw
     exact onLines_lift C.nodup C.complete h.2.1
+
+/-- A location of a gadget is not the arrival of a state. -/
+def inPlace (e : Ent) : Bool :=
+  match e.1 with
+  | .prep0 _ | .prepP _ => e.2.2.1.isNone
+  | _ => true
+
+theorem inPlace_check : (∀ tw : Bool, (ecL tw).all inPlace = true) ∧
+    (∀ tw b : Bool, (prepL tw b).all inPlace = true ∧ (measL tw b).all inPlace = true) ∧
+    (∀ tw u : Bool, ∀ d, (goL tw d u).all inPlace = true) ∧
+    ∀ tw u : Bool, ∀ d, (cnotL tw d u).all inPlace = true := by
+  decide +kernel
+
+/-- No state arrives in the gadget of a location which is not the arrival of a state. -/
+theorem all_inPlace {Q : Type} (tw b : Bool) {g : Option (Fin 4) × Bool} {op : CSSTower.Op Q}
+    (hg : Grid.arrives g.1 op = false) : (gadE tw b g op).all inPlace = true := by
+  obtain ⟨-, h1, h2, h3⟩ := inPlace_check
+  cases op with
+  | prep q =>
+    rw [show gadE tw b g (.prep q) = prepL tw b from
+      ite_eq_left (by simpa [Grid.arrives] using hg)]
+    exact (h1 tw b).1
+  | meas q => exact (h1 tw b).2
+  | wait q => exact h2 tw _ _
+  | cnot a c h => exact h3 tw _ _
+
+/-- **The simulation of a placed circuit is placed.** -/
+theorem Placed.ft (h : Placed tw C σ) : Placed tw (ft C (tags σ) tw) (liftC tw C σ) := by
+  refine ⟨h.1.ft, fun s q hs => ?_⟩
+  have h1 : CSSTower.Op.prep q = (siteEnt C.prog C.basis (tags σ) tw s).1.place
+      (Compile.at7 (siteBlk C.prog C.basis (tags σ) tw s)) := eq_siteLoc hs
+  have h2 : inPlace (siteEnt C.prog C.basis (tags σ) tw s) = true := by
+    rcases s with ⟨k, e⟩ | ⟨j, i⟩
+    · exact List.all_eq_true.mp (inPlace_check.1 tw) _ (List.get_mem _ e)
+    · obtain ⟨⟨l, op'⟩, hj, rfl⟩ := List.mem_map.mp (C.complete j)
+      refine List.all_eq_true.mp (all_inPlace tw (C.basis l) (h.arrives hj)) _ ?_
+      rw [← gadAt_eq C.nodup hj]
+      exact List.get_mem _ i
+  have h3 : (liftC tw C σ s).1 = (siteEnt C.prog C.basis (tags σ) tw s).2.2.1 := by
+    rcases s with ⟨k, e⟩ | ⟨j, i⟩ <;> rfl
+  rw [h3]
+  clear h3
+  revert h1 h2
+  obtain ⟨o, m, d, t, p⟩ := siteEnt C.prog C.basis (tags σ) tw s
+  cases o with
+  | cnot c a =>
+    intro h1
+    simp only [Op.place] at h1
+    split_ifs at h1
+  | prep0 q | prepP q => simp [inPlace]
+  | _ => simp [Op.place]
 
 /-! ### The kinds of the locations -/
 
@@ -131,7 +198,7 @@ theorem opKind_place {X : Type} [DecidableEq X] {ι : ℕ → X} {n : ℕ}
   | _ => rfl
 
 /-- **The kind of a location of the simulation** is that of its entry in the gadget. -/
-theorem kindOf_ft (h : Placed tw C σ) (s : (ft C (tags σ) tw).L) :
+theorem kindOf_ft (h : PlacedA tw C σ) (s : (ft C (tags σ) tw).L) :
     kindOf (ft C (tags σ) tw) (liftC tw C σ) s =
       lkind (siteEnt C.prog C.basis (tags σ) tw s) := by
   obtain ⟨⟨s', op⟩, hx, rfl⟩ := List.mem_map.mp ((ft C (tags σ) tw).complete s)
@@ -155,7 +222,7 @@ theorem kindOf_ft (h : Placed tw C σ) (s : (ft C (tags σ) tw).L) :
           lkind ((gadAt C.prog C.basis (tags σ) tw l).get i) := fun h1 h2 =>
       opKind_place (at7_injOn (injOn_one _)) (of_decide_eq_true (List.all_eq_true.mp h1 _ h2))
     cases op' with
-    | prep q => exact one (prep_check tw _).1 hm
+    | prep q => exact one (prep_check tw _ _).1 hm
     | meas q => exact one (meas_check tw _).1 hm
     | wait q => exact one (wait_check tw _ _).1 hm
     | cnot a c hac =>
@@ -174,19 +241,19 @@ theorem exists_reduce (h : Placed tw C σ) {R R' : ℕ → ℝ} (h0 : 0 ≤ R 0)
     (h2 : 0 ≤ R 2) (hR : ∀ j < 3, flow tw j R ≤ R' j) (I : Type*) [Fintype I] :
     ProfileReduces I (CSSTower.noisy (ft C (tags σ) tw)) (CSSTower.noisy C)
       (kindOf (ft C (tags σ) tw) (liftC tw C σ)) (kindOf C σ) R R' := by
-  refine (levelReduction C (tags σ) tw h.1 h.not_isLink).profileReduces fun l => ?_
+  refine (levelReduction C (tags σ) tw h.1.1 h.not_isLink).profileReduces fun l => ?_
   obtain ⟨⟨l, op⟩, hx, rfl⟩ := List.mem_map.mp (C.complete l)
   rw [kindOf_eq hx]
-  refine (levelReduction_rate_le C (tags σ) tw h.1 h.not_isLink hx h0 h01 h2 (fun s => ?_)
-    fun s => ?_).trans (hR _ (opKind_lt _ op))
-  · rw [kindOf_ft h]
+  refine (levelReduction_rate_le C (tags σ) tw h.1.1 h.not_isLink hx (h.arrives hx) h0 h01 h2
+    (fun s => ?_) fun s => ?_).trans (hR _ (opKind_lt _ op))
+  · rw [kindOf_ft h.1]
     have h3 := lkind_lt (siteEnt C.prog C.basis (tags σ) tw s)
     generalize lkind _ = k at h3
     interval_cases k
     · exact h0
     · exact h0.trans h01
     · exact h2
-  · rw [kindOf_ft h]
+  · rw [kindOf_ft h.1]
 
 /-! ### The levels -/
 
@@ -257,7 +324,7 @@ theorem levelReduces_small (h : Placed tw x.1 x.2) (k : ℕ) {q : ℝ} (hq0 : 0 
 
 /-! ### The number of locations -/
 
-theorem full_length : (∀ tw b : Bool, (full tw (prepL tw b) [0]).length ≤ 1737 ∧
+theorem full_length : (∀ tw b : Bool, (∀ d, (full tw (prepG tw b d) [0]).length ≤ 1737) ∧
     (full tw (measL tw b) []).length ≤ 1737) ∧
     (∀ tw u : Bool, ∀ d, (full tw (goL tw d u) [cellOff tw d]).length ≤ 1737) ∧
     ∀ tw u : Bool, ∀ d, (full tw (cnotL tw d u) [0, cellOff tw (some d)]).length ≤ 1737 := by
@@ -265,7 +332,7 @@ theorem full_length : (∀ tw b : Bool, (full tw (prepL tw b) [0]).length ≤ 17
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **A level of the simulation has at most `1737` times the locations of the level below.** -/
-theorem card_ft_le (h : Placed tw C σ) :
+theorem card_ft_le (h : PlacedA tw C σ) :
     Fintype.card (ft C (tags σ) tw).L ≤ 1737 * Fintype.card C.L := by
   rw [← CSSTower.Circuit.length_prog, ← CSSTower.Circuit.length_prog]
   change (C.prog.flatMap (blkProg C.prog C.basis (tags σ) tw)).length ≤ _
@@ -279,7 +346,7 @@ theorem card_ft_le (h : Placed tw C σ) :
   refine h1.trans ?_
   obtain ⟨s₀, h₀⟩ := exists_wpre h.2.1 hx
   cases op with
-  | prep q => exact (full_length.1 tw _).1
+  | prep q => exact (full_length.1 tw _).1 _
   | meas q => exact (full_length.1 tw _).2
   | wait q => exact full_length.2.1 tw _ _
   | cnot a c hac =>
@@ -291,7 +358,7 @@ theorem card_ft_le (h : Placed tw C σ) :
 omit [Fintype Out] [DecidableEq Out] in
 theorem card_lev_succ_le (h : Placed tw x.1 x.2) (k : ℕ) :
     Fintype.card (lev tw x (k + 1)).1.L ≤ 1737 * Fintype.card (lev tw x k).1.L :=
-  card_ft_le (h.lev k)
+  card_ft_le (h.lev k).1
 
 end Grid
 

@@ -43,6 +43,8 @@ passed to the data (`AGP.Grid.rho`).
 * `AGP.Grid.ecL`: the EC gadget.
 * `AGP.Grid.goL`, `AGP.Grid.cnotL`, `AGP.Grid.prepL`, `AGP.Grid.measL`: the gadgets of the
   locations.
+* `AGP.Grid.injL`: the encoder of an arriving state; `AGP.Grid.prepG`: the preparation gadget with
+  or without an arriving state.
 * `AGP.Grid.rho`: the numbers of the records.
 -/
 
@@ -273,6 +275,30 @@ def cnotL (tw : Bool) (d : Fin 4) (u : Bool) : List Ent :=
 /-- The preparation gadget: seven single-qubit preparations just before the EC gadget. -/
 def prepL (tw b : Bool) : List Ent :=
   cols fun j => (if b then .prepP j else .prep0 j, j, none, tA tw - 1, j, rowX tw)
+
+/-- The encoder of an arbitrary state of the qubit `5` along the path of the seven columns, with
+time steps from `0` to `6`: an operator `X` or `Z` on the qubit `5` becomes the logical one. The
+state of the qubit `5` is `|0⟩` or `|+⟩` here; in a circuit with input states it is a state that
+arrives (`AGP.Grid.injL`). -/
+def encI (b : Bool) : List (Op × ℕ) :=
+  [(.prepP 2, 0), (.prep0 3, 0), (if b then .prepP 5 else .prep0 5, 1), (.prepP 1, 1),
+    (.cnot 2 3, 1), (.prep0 4, 1), (.prep0 6, 1), (.cnot 1 2, 2), (.cnot 3 4, 2), (.cnot 5 6, 2),
+    (.prepP 0, 3), (.restG 1, 3), (.cnot 2 3, 3), (.cnot 5 4, 3), (.restG 6, 3), (.cnot 0 1, 4),
+    (.cnot 3 2, 4), (.cnot 4 5, 4), (.restG 6, 4), (.restG 0, 5), (.cnot 1 2, 5), (.cnot 3 4, 5),
+    (.cnot 5 6, 5), (.restG 0, 6), (.restG 1, 6), (.cnot 2 3, 6), (.cnot 4 5, 6), (.restG 6, 6)]
+
+/-- **The gadget of an arriving state**: the encoder `AGP.Grid.encI` in the last seven time steps
+before the EC gadget. The state arrives at the column `5` from the row above, which is the
+direction of the preparation in the schedule. -/
+def injL (tw b : Bool) : List Ent :=
+  (encI b).zipIdx.map fun x => (x.1.1, x.2,
+    if fst x.1.1 = 5 ∧ x.1.2 = 1 then some 2 else pathDir x.1.1, tA tw - 7 + x.1.2,
+    (fst x.1.1 : ℤ), rowX tw)
+
+/-- The preparation gadget for the direction `d` in the schedule: none for a preparation in place,
+and that of its arrival for a state that arrives. -/
+def prepG (tw b : Bool) (d : Option (Fin 4)) : List Ent :=
+  if d = none then prepL tw b else injL tw b
 
 /-- The measurement gadget: seven single-qubit measurements at the first time step. -/
 def measL (tw b : Bool) : List Ent :=

@@ -68,15 +68,14 @@ theorem length_gadRows (p : Pic) (E : List ℕ) (l : List Ent) :
 theorem gadVal_flip (hP : (P.map Prod.fst).Nodup) {l : L} {q : Q} (hj : (l, .prep q) ∈ P)
     {p : Pic} (hb : p.basis (β l) = true) (φ : Site P β g tw → CSSTower.PF)
     (ω : Site P β g tw → Bool) : gadVal p φ (ω + flipGad l) l = gadVal p φ ω l ^^^ 8 := by
-  have h := ((prep_check tw (β l)).2 p (by cases p <;> simp)).2
-  simp only [hb, ↓reduceIte] at h
-  have h1 : gadRows p (gadOutAt (P := P) l) (gadAt P β g tw l) = gadRows p labs (prepL tw (β l)) :=
-    by rw [gadOutAt_eq hP hj, gadAt_eq hP hj]; rfl
+  have h := ((prep_check tw (β l) (g l).1).2 p (by cases p <;> simp)).2.2 hb
+  have h1 : gadRows p (gadOutAt (P := P) l) (gadAt P β g tw l) =
+      gadRows p labs (prepG tw (β l) (g l).1) := by
+    rw [gadOutAt_eq hP hj, gadAt_eq hP hj]; rfl
   have h2 : xsum ((List.finRange (gadAt P β g tw l).length).map fun i =>
       ((gadRows p (gadOutAt (P := P) l) (gadAt P β g tw l)).getD i.val (0, 0, 0, 0)).2.2.2) =
       8 := by
     rw [map_getD_finRange (length_gadRows _ _ _) _ (fun t : Row => t.2.2.2), h1, h]
-    decide
   rw [gadVal, gadVal, ← h2, ← xsum_map_xor]
   refine congrArg xsum (List.map_congr_left fun i _ => ?_)
   rw [Pi.add_apply, show flipGad l (DagExRec.Site.gad l i) = true from decide_eq_true rfl,

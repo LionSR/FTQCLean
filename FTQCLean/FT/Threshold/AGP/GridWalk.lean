@@ -10,11 +10,12 @@ import FTQCLean.FT.Threshold.AGP.GridCompile
 
 A schedule of a CSS circuit assigns to every location a direction (that of a move, or that from the
 control of a `CNOT` to its target; none for the other locations), a time step and the position of
-its first qubit on the lattice `ℤ × ℤ`. A wait location with a direction is a move by one unit. The
-walk of the qubits along a scheduled program (`CSSTower.Walk`) checks that every qubit has a
-location in every time step between its preparation and its measurement, at the position where the
-previous location has left it, and that a measured qubit is not used again. This file defines the
-walk, checks it in the kernel for the gadgets of the placed simulation of the `[[7, 1, 3]]` code
+its first qubit on the lattice `ℤ × ℤ`. A wait location with a direction is a move by one unit. A
+preparation with a direction is a place where a state arrives from outside the circuit. The walk of
+the qubits along a scheduled program (`CSSTower.Walk`) checks that every qubit has a location in
+every time step between its preparation and its measurement, at the position where the previous
+location has left it, and that a measured qubit is not used again. This file defines the walk,
+checks it in the kernel for the gadgets of the placed simulation of the `[[7, 1, 3]]` code
 (`AGP.Grid.ec_walk`, `AGP.Grid.go_walk`, `AGP.Grid.cnot_walk`, `AGP.Grid.prep_walk`,
 `AGP.Grid.meas_walk`), and moves the result to the places of the gadgets in a circuit
 (`AGP.Grid.walk_place`).
@@ -53,7 +54,7 @@ variable {Q L : Type} [DecidableEq Q]
 omit [DecidableEq Q] in
 /-- **The condition on a location**: its qubits are where the schedule puts it. -/
 def WPre (σ : Sch) (s : Q → QSt) : Op Q → Prop
-  | .prep q => σ.1 = none ∧ s q = none
+  | .prep q => s q = none
   | .wait q => s q = live σ.2.1 σ.2.2
   | .meas q => σ.1 = none ∧ s q = live σ.2.1 σ.2.2
   | .cnot a c _ => σ.1 ≠ none ∧ s a = live σ.2.1 σ.2.2 ∧ s c = live σ.2.1 (σ.2.2 + unit σ.1)
@@ -120,8 +121,7 @@ def lstep (e : Ent) (s : List QSt) : Option (List QSt) :=
   let p := e.2.2.2.2
   match e.1 with
   | .prep0 q | .prepP q =>
-    if d = none ∧ q < s.length ∧ s.getD q none = none then some (s.set q (live (t + 1) p))
-    else none
+    if q < s.length ∧ s.getD q none = none then some (s.set q (live (t + 1) p)) else none
   | .restG q | .restM q =>
     if s.getD q none = live t p then some (s.set q (live (t + 1) (p + unit d))) else none
   | .measZ q | .measX q =>
@@ -165,8 +165,8 @@ theorem cnot_walk : ∀ tw u : Bool, ∀ d : Fin 4,
       some (row7 (tA tw) 0 (rowX tw) ++ row7 (tA tw) (cellOff tw (some d)) (rowX tw)) := by
   decide +kernel
 
-theorem prep_walk : ∀ tw b : Bool,
-    lwalk (prepL tw b) (qs 7 none) = some (row7 (tA tw) 0 (rowX tw)) := by
+theorem prep_walk : ∀ tw b : Bool, ∀ d : Option (Fin 4),
+    lwalk (prepG tw b d) (qs 7 none) = some (row7 (tA tw) 0 (rowX tw)) := by
   decide +kernel
 
 theorem meas_walk : ∀ tw b : Bool,

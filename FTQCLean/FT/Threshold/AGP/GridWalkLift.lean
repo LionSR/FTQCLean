@@ -90,10 +90,10 @@ theorem lstep_spec (hι : Set.InjOn ι (Set.Iio n)) {e : Ent} {s₀ s₁ : List 
   | prep0 q | prepP q =>
     simp only [lstep] at h
     split_ifs at h with hc
-    obtain ⟨hd, hq, hx⟩ := hc
+    obtain ⟨hq, hx⟩ := hc
     obtain rfl := Option.some_inj.mp h
     obtain ⟨h1, h2⟩ := one q (live (t + 1) p) hq
-    exact ⟨⟨hd, by rw [hs q hq, hx]; rfl⟩, by simp, h1, h2⟩
+    exact ⟨by rw [Op.place, WPre, hs q hq, hx]; rfl, by simp, h1, h2⟩
   | restG q | restM q =>
     simp only [lstep] at h
     split_ifs at h with hx
@@ -355,7 +355,7 @@ theorem firstUse_of_walk {σ : L → Sch} : ∀ {P : List (L × CSSTower.Op Q)} 
       have h1 := h.1
       cases op <;> simp only [CSSTower.Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hm
       · subst hm
-        exact absurd (hq.symm.trans h1.2) (by simp)
+        exact absurd (hq.symm.trans h1) (by simp)
       · rcases hm with rfl | rfl
         · exact absurd (hq.symm.trans h1.2.1) (by simp)
         · exact absurd (hq.symm.trans h1.2.2) (by simp)
@@ -436,9 +436,9 @@ theorem walk_gadProg (hP : (P.map Prod.fst).Nodup) {σ : L → Sch} (hg : ∀ l,
     · exact hx q (by simp [hq]) (congrArg Prod.fst (h.trans (hι i hi)))
   cases op with
   | prep q =>
-    obtain ⟨h1, h2, h3⟩ := one q rfl (fun _ => rfl) _ _ (by simp [qs]) (prep_walk tw (β l))
+    obtain ⟨h1, h2, h3⟩ := one q rfl (fun _ => rfl) _ _ (by simp [qs]) (prep_walk tw (β l) _)
       fun i => by
-        rw [h₀.2, qs, List.getD_replicate _ i.isLt]
+        rw [show s₀ q = none from h₀, qs, List.getD_replicate _ i.isLt]
         rfl
     refine ⟨h1, fun _ q' hq' i => ?_, h3⟩
     obtain rfl : q' = q := by simpa [CSSTower.Op.supp] using hq'

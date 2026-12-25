@@ -104,7 +104,7 @@ theorem nextSeat (hw : Walk σ (fun _ => none) P) {m : ℕ} (hm : m < P.length) 
     refine funext fun q => ?_
     by_cases hq : q' = q
     · subst hq
-      have h1 := ((hinv q').1 hpre.2).1
+      have h1 := ((hinv q').1 hpre).1
       refine seat_eq_iff.mpr ⟨rfl, ?_⟩
       rw [slot, slot, hv q', h1]
       simp [visit]

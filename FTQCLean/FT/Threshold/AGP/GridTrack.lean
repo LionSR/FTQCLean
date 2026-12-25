@@ -294,14 +294,8 @@ theorem Inv.head {p : Pic} {φ : Site P β g tw → CSSTower.PF} {rest : List (L
 theorem gadVal_prep (hP : (P.map Prod.fst).Nodup) {l : L} {q : Q} (hj : (l, .prep q) ∈ P)
     {p : Pic} (hb : p.basis (β l) = false) (φ : Site P β g tw → CSSTower.PF)
     (ω : Site P β g tw → Bool) : gadVal p φ ω l = gadVal p φ 0 l := by
-  refine gadVal_tape hP hj ?_ φ ω
-  have h := ((prep_check tw (β l)).2 p (by cases p <;> simp)).2
-  simp only [hb, Bool.false_eq_true, ↓reduceIte] at h
-  refine List.all_eq_true.mpr fun t ht => ?_
-  have h1 : t.2.2.2 ∈ List.replicate 7 0 := by
-    rw [← h]
-    exact List.mem_map_of_mem (f := (·.2.2.2)) ht
-  simpa using (List.mem_replicate.mp h1).2
+  exact gadVal_tape hP hj
+    (((prep_check tw (β l) (g l).1).2 p (by cases p <;> simp)).2.1 hb) φ ω
 
 /-- **One step of the simulation**: a location of `C` with its defect and its random bit, and the
 part of `FT(C)` that replaces it, keep the invariant. -/

@@ -157,7 +157,7 @@ def full (tw : Bool) (l : List Ent) (o : List (ℤ × ℤ)) : List Sch :=
 def okL (tw : Bool) (d : Option (Fin 4)) (u : Bool) (l : List Sch) : Bool :=
   occ l 0 && l.all (okS tw d u)
 
-theorem prep_okL : ∀ tw u b : Bool, okL tw none u (full tw (prepL tw b) [0]) = true ∧
+theorem prep_okL : ∀ tw u b : Bool, (∀ d, okL tw d u (full tw (prepG tw b d) [0]) = true) ∧
     okL tw none u (full tw (measL tw b) []) = true := by
   decide +kernel
 

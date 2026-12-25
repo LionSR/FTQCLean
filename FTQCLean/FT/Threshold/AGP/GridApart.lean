@@ -56,9 +56,7 @@ theorem full_okL (tw b : Bool) {g : Option (Fin 4) × Bool} {σ : Sch} (hg : g.1
     {op : CSSTower.Op Q} {s : Q → CSSTower.QSt} (h : CSSTower.WPre σ s op) :
     okL tw g.1 g.2 (full tw (gadE tw b g op) (ecOffs tw g.1 op)) = true := by
   cases op with
-  | prep q =>
-    rw [hg, h.1]
-    exact (prep_okL tw g.2 b).1
+  | prep q => exact (prep_okL tw g.2 b).1 g.1
   | meas q =>
     rw [hg, h.1]
     exact (prep_okL tw g.2 b).2

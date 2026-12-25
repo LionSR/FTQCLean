@@ -128,9 +128,10 @@ theorem spG_getD (c : Bool) (p : Pic) {n : ℕ} (h : n < if c then 35 else 7) :
   · simp only [Bool.false_eq_true, ↓reduceIte] at h
     simp [spG, h]
 
-/-- **The errors of a location of a gadget** are those of its place. -/
-theorem gadRow_mem {Q : Type} (tw b : Bool) (g : Option (Fin 4) × Bool) (op : CSSTower.Op Q)
-    (p : Pic) (i : Fin (gadE tw b g op).length) (f : CSSTower.PF) :
+/-- **The errors of a location of a gadget** are those of its place, except in the gadget of an
+arriving state. -/
+theorem gadRow_mem {Q : Type} (tw b : Bool) {g : Option (Fin 4) × Bool} {op : CSSTower.Op Q}
+    (hg : arrives g.1 op = false) (p : Pic) (i : Fin (gadE tw b g op).length) (f : CSSTower.PF) :
     ((gadE tw b g op).get i).2.1 < (if isCnot op then 35 else 7) ∧
       nev ((gadRows p (gadOut op) (gadE tw b g op)).getD i.val (0, 0, 0, 0)) f false ∈
         (spG (isCnot op) p).getD ((gadE tw b g op).get i).2.1 [] := by
@@ -140,7 +141,11 @@ theorem gadRow_mem {Q : Type} (tw b : Bool) (g : Option (Fin 4) × Bool) (op : C
         (if isCnot op then spG2 p ((gadE tw b g op).get i).2.1
           else spG1 ((gadE tw b g op).get i).2.1) := by
     cases op with
-    | prep q => exact mem_of_okRows (okRows_prep tw b p hp) i f
+    | prep q =>
+      have h0 : gadE tw b g (.prep q) = prepL tw b := ite_eq_left (by simpa [arrives] using hg)
+      revert i
+      rw [h0]
+      exact fun i => mem_of_okRows (okRows_prep tw b p hp) i f
     | cnot a c h => exact mem_of_okRows (okRows_cnot tw g.2 (g.1.getD 0) p hp) i f
     | meas q => exact mem_of_okRows (okRows_meas tw b p hp) i f
     | wait q => exact mem_of_okRows (okRows_go tw g.2 g.1 p hp) i f
@@ -225,10 +230,14 @@ theorem cnot_load : ∀ tw u : Bool, ∀ d : Fin 4,
     okRuns (fun m => bnd tw 2 (kindG true m)) (cnotL tw d u) = true := by
   decide +kernel
 
-theorem gad_load {Q : Type} (tw b : Bool) (g : Option (Fin 4) × Bool) (op : CSSTower.Op Q) :
+theorem gad_load {Q : Type} (tw b : Bool) {g : Option (Fin 4) × Bool} {op : CSSTower.Op Q}
+    (hg : arrives g.1 op = false) :
     okRuns (fun m => bnd tw (opKind g.1 op) (kindG (isCnot op) m)) (gadE tw b g op) = true := by
   cases op with
-  | prep q => exact (prep_load tw b).1
+  | prep q =>
+    rw [show gadE tw b g (.prep q) = prepL tw b from
+      ite_eq_left (by simpa [arrives] using hg)]
+    exact (prep_load tw b).1
   | cnot a c h => exact cnot_load tw g.2 (g.1.getD 0)
   | meas q => exact (prep_load tw b).2
   | wait q => exact go_load tw g.2 g.1
