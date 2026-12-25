@@ -30,11 +30,13 @@ local stochastic noise of rate `p` the failure probability is at most
 * `Toric.half_faulty_of_fail`: a failure leaves a nontrivial simple cycle, half faulty.
 * `Toric.prob_fail_le_dklp`: **the threshold theorem with the certified constant**.
 * `Toric.prob_fail_le_dklp_of_le`: the same for `p ≤ 0.0324`.
+* `Toric.prob_fail_le_dklp_odds`, `Toric.prob_fail_le_dklp_odds_of_le`: with the factor `1 - p`
+  of DKLP eq. (66), `p ≤ 0.0335`, still for local stochastic noise.
 
 ## Not proved here
 
-The independent-noise form `p (1 - p) < (4 λ²)⁻¹` of DKLP eq. (66), which would give `p < 0.0336`;
-the estimate `μ₂ = 2.638` itself; noisy syndromes (DKLP eqs. (59)–(64)).
+The estimate `μ₂ = 2.638` itself. Noisy syndromes (DKLP eqs. (59)–(64)) are treated in
+`FTQCLean.FT.Counting.SpacetimeDKLP`.
 -/
 
 open Finset Matrix GreedyMatching
@@ -275,5 +277,110 @@ theorem prob_fail_le_dklp_of_le (hL : 2 ≤ L) {dec : Decoder (zProblem hL)}
     exact Real.sqrt_le_sqrt hp
   unfold lam
   nlinarith [Real.sqrt_nonneg p]
+
+/-! ### The factor `1 - p` -/
+
+theorem prod_moment_le' {ι : Type*} [Fintype ι] [DecidableEq ι] {w : Finset ι → ℝ}
+    {p : ι → ℝ} (noise : IsLocalStochastic w p) (S : Finset ι) (u : ι → ℝ) (hu : ∀ i, 0 ≤ u i) :
+    ∑ F, w F * ∏ i ∈ S, (1 + if i ∈ F then u i else 0) ≤ ∏ i ∈ S, (1 + p i * u i) := by
+  have term (F U : Finset ι) : (∏ i ∈ U, if i ∈ F then u i else 0) =
+      if U ⊆ F then ∏ i ∈ U, u i else 0 := by
+    by_cases H : U ⊆ F
+    · rw [ite_eq_left H]
+      exact prod_congr rfl fun i hi => ite_eq_left (H hi)
+    · rw [ite_eq_right H]
+      obtain ⟨i, hi, hn⟩ := not_subset.mp H
+      exact prod_eq_zero hi (ite_eq_right hn)
+  simp_rw [prod_one_add, Finset.mul_sum]
+  rw [sum_comm]
+  apply sum_le_sum
+  intro U _
+  simp_rw [term, mul_ite, mul_zero]
+  rw [← sum_filter, ← Finset.sum_mul, prod_mul_distrib]
+  exact mul_le_mul_of_nonneg_right (noise.sum_superset_le U) (prod_nonneg fun i _ => hu i)
+
+/-- **A fixed set is half faulty with probability at most `(2 √(p (1 - p))) ^ |S|`**, for local
+stochastic noise of rate `p ≤ 1/2` (an exponential moment with base `b = √((1 - p) / p)`). -/
+theorem prob_half_le {ι : Type*} [Fintype ι] [DecidableEq ι] {w : Finset ι → ℝ} {p : ℝ}
+    (noise : IsLocalStochastic w fun _ => p) (hp0 : 0 < p) (hp : p ≤ 1 / 2) (S : Finset ι) :
+    ∑ F with #S ≤ 2 * #(S ∩ F), w F ≤ (2 * Real.sqrt (p * (1 - p))) ^ #S := by
+  set b := Real.sqrt ((1 - p) / p)
+  have hq : 1 ≤ (1 - p) / p := by rw [le_div_iff₀ hp0]; linarith
+  have hb : 1 ≤ b := by rw [show (1 : ℝ) = Real.sqrt 1 by simp]; exact Real.sqrt_le_sqrt hq
+  have hb2 : b ^ 2 = (1 - p) / p := Real.sq_sqrt (by linarith)
+  have hb0 : 0 < b := by linarith
+  set u : ι → ℝ := fun _ => b ^ 2 - 1
+  have hu : ∀ i, 0 ≤ u i := fun _ => by simp only [u]; nlinarith
+  have key := prod_moment_le' noise S u hu
+  have score (F : Finset ι) : (∏ i ∈ S, (1 + if i ∈ F then u i else 0)) = b ^ (2 * #(S ∩ F)) := by
+    rw [pow_mul, ← filter_mem_eq_inter, ← prod_const, prod_filter]
+    refine prod_congr rfl fun i _ => ?_
+    by_cases hi : i ∈ F <;> simp [u, hi]
+  have h1 : (∑ F with #S ≤ 2 * #(S ∩ F), w F) * b ^ #S ≤ ∏ i ∈ S, (1 + p * u i) := by
+    refine le_trans ?_ key
+    rw [Finset.sum_mul, sum_filter]
+    refine sum_le_sum fun F _ => ?_
+    rw [score]
+    split
+    next H => exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hb H) (noise.nonneg F)
+    next => exact mul_nonneg (noise.nonneg F) (pow_nonneg hb0.le _)
+  have h2 : ∏ i ∈ S, (1 + p * u i) = (2 * (1 - p)) ^ #S := by
+    simp only [u]
+    rw [prod_const, hb2]
+    congr 1
+    field_simp
+    ring
+  rw [h2] at h1
+  have h3 : (2 * (1 - p)) ^ #S / b ^ #S = (2 * Real.sqrt (p * (1 - p))) ^ #S := by
+    rw [← div_pow]
+    congr 1
+    have hs : Real.sqrt (p * (1 - p)) * b = 1 - p := by
+      rw [← Real.sqrt_mul (by nlinarith), show p * (1 - p) * ((1 - p) / p) = (1 - p) ^ 2 by
+        field_simp, Real.sqrt_sq (by linarith)]
+    field_simp
+    nlinarith [hs]
+  rw [← h3, le_div_iff₀ (pow_pos hb0 _)]
+  exact h1
+
+/-- **The threshold with the factor `1 - p`** (DKLP, eqs. (65), (66), with `μ₂` replaced by the
+proved `λ = 2.7757`): for local stochastic `Z` errors of rate `p ≤ 1/2` with
+`2 λ √(p (1 - p)) < 1`, that is `p < 0.0336`, the failure probability of any minimum-weight
+decoder is at most `4096 L² ρ ^ L / (1 - ρ)`, `ρ = 2 λ √(p (1 - p))`. -/
+theorem prob_fail_le_dklp_odds (hL : 2 ≤ L) {dec : Decoder (zProblem hL)}
+    (hmin : dec.IsMinWeight) {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (h : IsLocalStochastic w fun _ => p) (hp0 : 0 < p) (hp : p ≤ 1 / 2)
+    (hr : lam * (2 * Real.sqrt (p * (1 - p))) < 1) :
+    ∑ Φ with (zProblem hL).L *ᵥ (F2.indicator Φ + dec.decode ((zProblem hL).H *ᵥ
+        F2.indicator Φ)) ≠ 0, w Φ ≤
+      4096 * L ^ 2 * (lam * (2 * Real.sqrt (p * (1 - p)))) ^ L /
+        (1 - lam * (2 * Real.sqrt (p * (1 - p)))) := by
+  classical
+  calc _ ≤ ∑ Φ with ∃ C ∈ cycleFamily hL, #C ≤ 2 * #(C ∩ Φ), w Φ := by
+        refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ
+        rw [mem_filter] at hΦ ⊢
+        obtain ⟨x, c, h1, h2, h3⟩ := half_faulty_of_fail hL hmin hΦ.2
+        exact ⟨mem_univ _, _, mem_cycleFamily_of hL h1 h2, h3⟩
+    _ ≤ ∑ C ∈ cycleFamily hL, ∑ Φ with #C ≤ 2 * #(C ∩ Φ), w Φ :=
+        sum_filter_exists_le _ _ w h.nonneg
+    _ ≤ _ := BadFamily.sum_cluster_le_geom _ (by positivity) (by positivity)
+        (by unfold lam; norm_num) hr (fun C _ => prob_half_le h hp0 hp C)
+        (fun s _ => card_cycleFamily_le hL s) fun C hC => le_card_of_mem_cycleFamily hL hC
+
+/-- **The threshold `p ≤ 0.0335`**, with the factor `1 - p`. -/
+theorem prob_fail_le_dklp_odds_of_le (hL : 2 ≤ L) {dec : Decoder (zProblem hL)}
+    (hmin : dec.IsMinWeight) {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (h : IsLocalStochastic w fun _ => p) (hp0 : 0 < p) (hp : p ≤ 335 / 10000) :
+    ∑ Φ with (zProblem hL).L *ᵥ (F2.indicator Φ + dec.decode ((zProblem hL).H *ᵥ
+        F2.indicator Φ)) ≠ 0, w Φ ≤
+      4096 * L ^ 2 * (lam * (2 * Real.sqrt (p * (1 - p)))) ^ L /
+        (1 - lam * (2 * Real.sqrt (p * (1 - p)))) := by
+  refine prob_fail_le_dklp_odds hL hmin h hp0 (by linarith) ?_
+  have h1 : Real.sqrt (p * (1 - p)) ≤ Real.sqrt (335 / 10000 * (1 - 335 / 10000)) :=
+    Real.sqrt_le_sqrt (by nlinarith)
+  have h2 : Real.sqrt (335 / 10000 * (1 - 335 / 10000)) < 10000 / 55514 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  unfold lam
+  nlinarith [Real.sqrt_nonneg (p * (1 - p))]
 
 end Toric
