@@ -299,29 +299,8 @@ theorem sum_minMal_le {t : ℕ}
         ((Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card.choose r : ℝ) *
           q ^ r := by
   classical
-  set E := Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-  have hsub : P.minMal j ⊆ E.powerset.filter fun M => t + 1 ≤ M.card := fun M hM =>
-    mem_filter.mpr ⟨mem_powerset.mpr (mem_minMal.mp hM).1, lt_card_of_mem_minMal hP hM⟩
-  calc ∑ M ∈ P.minMal j, q ^ M.card
-      ≤ ∑ M ∈ E.powerset.filter (fun M => t + 1 ≤ M.card), q ^ M.card :=
-        sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq _
-    _ = ∑ r ∈ Finset.Icc (t + 1) E.card, ∑ M ∈ E.powersetCard r, q ^ M.card := by
-        rw [← sum_biUnion]
-        · congr 1
-          ext M
-          simp only [mem_filter, mem_powerset, mem_biUnion, mem_Icc, mem_powersetCard]
-          constructor
-          · rintro ⟨h1, h2⟩
-            exact ⟨M.card, ⟨h2, card_le_card h1⟩, h1, rfl⟩
-          · rintro ⟨r, ⟨h1, -⟩, h2, rfl⟩
-            exact ⟨h2, h1⟩
-        · intro r _ r' _ hrr'
-          exact disjoint_left.mpr fun M hM hM' =>
-            hrr' ((mem_powersetCard.mp hM).2.symm.trans (mem_powersetCard.mp hM').2)
-    _ = _ := by
-        refine sum_congr rfl fun r _ => ?_
-        rw [sum_congr rfl fun M hM => by rw [(mem_powersetCard.mp hM).2], sum_const,
-          card_powersetCard, nsmul_eq_mul]
+  exact sum_pow_card_le_sum_choose (fun M hM => (mem_minMal.mp hM).1)
+    (fun M hM => lt_card_of_mem_minMal hP hM) hq
 
 /-- **Theorem 14.7 for multi-block simulations in Hilbert space**, one level, with the exact
 enumerators of the minimal malignant sets: if the exRecs with at most `t` faults are correct and,

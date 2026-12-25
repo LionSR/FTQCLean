@@ -16,7 +16,7 @@ is bounded by the same constant `memDelta W cX cZ` as for the fixed-schedule mem
 
 ## Main results
 
-* `TVExtraction.degree_memDemT_le`.
+* `TVExtraction.degree_le_memDelta`, `TVExtraction.degree_memDemT_le`.
 -/
 
 open Finset Matrix FlatCircuit CSSExtraction
@@ -25,18 +25,20 @@ namespace TVExtraction
 
 variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 
-/-- **The degree bound** of the time-varying detector error model. -/
-theorem degree_memDemT_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (hconst : ∀ d ∉ E, ConstAt S d) (w : Fin (circT S).numMeas → F2) {cX cZ : ℕ}
+/-- **The degree bound of a detector error model with the footprint relation of the layout**: every
+detector flipped by a mechanism is related to its location by `CSSExtraction.Rel`. -/
+theorem degree_le_memDelta {R : Type*} [Fintype R]
+    (P : DistProblem (Fin (T + 2) × Fin S.sh.nZ) R (Mech V S.sh.nX S.sh.nZ S.sh.W T)) {cX cZ : ℕ}
     (hX : ∀ q, (univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
       S.sh.sX p.1 p.2 = some q).card ≤ cX)
     (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    (hP : ∀ d μ, P.H d μ ≠ 0 → Rel (S := S.sh) d (mechLoc μ))
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    ((memDemT S E w).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ := by
-  refine DistProblem.degree_le_of_footprint (memDemT S E w) mechLoc (Rel (S := S.sh))
+    (P.adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ := by
+  refine DistProblem.degree_le_of_footprint P mechLoc (Rel (S := S.sh))
     (fun l => card_fiber_mechLoc_le l) (fun d => ?_) (fun l => ?_)
-    (fun d μ h => H_support hsub E hconst w h) μ
+    hP μ
   · obtain ⟨t, b⟩ := d
     calc (univ.filter fun l => Rel (S := S.sh) (t, b) l).card
         ≤ ((univ.filter fun r => RoundOK t r) ×ˢ
@@ -57,5 +59,16 @@ theorem degree_memDemT_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.
       _ ≤ 2 * nbC S.sh.W cZ := by
           rw [card_product]
           exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
+
+/-- **The degree bound** of the time-varying detector error model. -/
+theorem degree_memDemT_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hconst : ∀ d ∉ E, ConstAt S d) (w : Fin (circT S).numMeas → F2) {cX cZ : ℕ}
+    (hX : ∀ q, (univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    ((memDemT S E w).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
+  degree_le_memDelta (memDemT S E w) hX hZ (fun _ _ h => H_support hsub E hconst w h) μ
 
 end TVExtraction

@@ -182,6 +182,31 @@ theorem le_depolWeight_idleSet {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (Y : Fi
     simp only [mechLoc, Prod.mk.injEq, Sum.inl.injEq, true_and] at h
     rw [h]
 
+/-- **The idle faults on more than half of a set of `d` qubits**, all in one round, have probability
+at least `C(d, ⌊d/2⌋ + 1) (p/16)^(⌊d/2⌋ + 1) (1 - p)^#locations` under depolarizing noise. -/
+theorem choose_mul_le_sum_idleSet {X : Finset V} {d : ℕ} (hX : X.card = d) (hd : 1 ≤ d) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh)) ≤
+      ∑ Y ∈ X.powerset.filter fun Y => 2 * (X \ Y).card < d,
+        depolWeight S.sh T p (idleSet S Y) := by
+  have hsub : X.powersetCard (d / 2 + 1) ⊆ X.powerset.filter fun Y => 2 * (X \ Y).card < d := by
+    intro Y hY
+    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
+    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
+    rw [card_sdiff_of_subset hYX, hX, hYc]
+    omega
+  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh)) =
+      ∑ Y ∈ X.powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh) := by
+        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
+          card_powersetCard, hX, nsmul_eq_mul]
+    _ ≤ ∑ Y ∈ X.powersetCard (d / 2 + 1), depolWeight S.sh T p (idleSet S Y) :=
+        sum_le_sum fun Y _ => le_depolWeight_idleSet hp0 hp1 Y
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ =>
+        (isLocalStochastic_depolWeight hp0 hp1).nonneg _
+
 end TVExtraction
 
 namespace TVChain
@@ -224,23 +249,7 @@ theorem memoryR_two_sided_depol (d : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
               (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := 3 * d) hp0 hp1
   obtain ⟨d₀, hup, hlow⟩ := memoryR_born_two_sided d hd
-  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, le_trans ?_ (hlow hw)⟩
-  have hsub : (memCol d).powersetCard (d / 2 + 1) ⊆
-      (memCol d).powerset.filter fun Y => 2 * (memCol d \ Y).card < d := by
-    intro Y hY
-    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
-    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
-    rw [card_sdiff_of_subset hYX, card_memCol d hd, hYc]
-    omega
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
-  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) =
-      ∑ Y ∈ (memCol d).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d)) := by
-        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
-          card_powersetCard, card_memCol d hd, nsmul_eq_mul]
-    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := memS d) hp0 hp1 Y
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    (choose_mul_le_sum_idleSet (S := memS d) (card_memCol d hd) hd hp0 hp1).trans (hlow hw)⟩
 
 end TVChain
