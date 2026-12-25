@@ -54,38 +54,43 @@ theorem star_dotProduct_self_eq {n : Type*} [Fintype n] (x : n → ℂ) :
   simp only [dotProduct, Pi.star_apply, ofReal_sum, ofReal_pow]
   exact sum_congr rfl fun i _ => by rw [Complex.star_def, Complex.conj_mul']
 
+/-- **The state with the vacuum kernel is a state of pairs of vectors of total squared norm
+`1`** (by the realization of the vacuum on the words of the circuit). -/
+theorem vacState_pairs {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
+    ∃ (d : ℕ) (u : (Fin (T + 1) → Anc L → F2) × Fin d → (Toric.Edge L → F2) → ℂ),
+      vacState M ℓ N f ψ = ∑ q, vecMulVec (u q) (star (u q)) ∧ nsq u = 1 := by
+  obtain ⟨d, ρ, Ω, hρ, hΩ, hreal⟩ := exists_realization (letterCoupling f)
+  refine ⟨d, fun q y => realVec (letterEv ρ) Ω (corrPaths M ℓ N ∅) (withBath ψ fun _ => 1) q
+    (y, ()), ?_, ?_⟩
+  · rw [vacState, ← corrPaths_empty, pairHist_congr (fun rs => msupp_corrPaths M ℓ N ∅ rs)
+      (fun rs => msupp_corrPaths M ℓ N ∅ rs) fun w w' hw hw' => hreal w w' hw hw',
+      pairHist_realized₂]
+    ext y y'
+    simp only [red, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply]
+  · have hb := insPaths_amplitudes fun t => ((N t).lift (E := Fin d)).dress
+      (fun k => dressing k fun τ => ρ (t, k, τ)) (fun k _ => dressing_mem k _)
+      (fun k _ => dressing_preserves k fun _ => hρ _)
+    simp only [realVec_eq]
+    rw [nsq_slice (fun rs => flat ((corrPaths M ℓ N ∅ rs).map (letterEv ρ)) *ᵥ withBath ψ Ω)]
+    simp only [flat_corrPaths M ℓ N ρ hρ ∅, filter_true_of_mem fun _ _ => empty_subset _]
+    rw [nsq_correction]
+    simp only [hb.total]
+    rw [hb.preserves, withBath_dotProduct hψ hΩ, one_re]
+
 /-- **The state with the vacuum kernel has trace `1`.** -/
 theorem trace_vacState {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
     {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
     (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
     (vacState M ℓ N f ψ).trace = 1 := by
-  obtain ⟨d, ρ, Ω, hρ, hΩ, hreal⟩ := exists_realization (letterCoupling f)
-  rw [vacState, ← corrPaths_empty, pairHist_congr (fun rs => msupp_corrPaths M ℓ N ∅ rs)
-    (fun rs => msupp_corrPaths M ℓ N ∅ rs) fun w w' hw hw' => hreal w w' hw hw',
-    pairHist_realized₂]
-  set u := fun (q : (Fin (T + 1) → Anc L → F2) × Fin d) y =>
-    realVec (letterEv ρ) Ω (corrPaths M ℓ N ∅) (withBath ψ fun _ => 1) q (y, ())
-  have e : red (∑ q, vecMulVec (realVec (letterEv ρ) Ω (corrPaths M ℓ N ∅)
-      (withBath ψ fun _ => 1) q) (star (realVec (letterEv ρ) Ω (corrPaths M ℓ N ∅)
-        (withBath ψ fun _ => 1) q))) = ∑ q, vecMulVec (u q) (star (u q)) := by
-    ext y y'
-    simp only [red, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply, u]
-  rw [e, trace_sum]
+  obtain ⟨d, u, hu, hn⟩ := vacState_pairs M ℓ N f ψ hψ
+  rw [hu, trace_sum]
   simp only [trace_vecMulVec]
   have h1 : ∀ q, u q ⬝ᵥ star (u q) = ((∑ y, ‖u q y‖ ^ 2 : ℝ) : ℂ) := fun q => by
     rw [dotProduct_comm, star_dotProduct_self_eq]
   simp only [h1, ← ofReal_sum]
-  rw [← nsq_eq]
-  -- the squared norm is that of the dressed circuit, which preserves norms
-  have hb := insPaths_amplitudes fun t => ((N t).lift (E := Fin d)).dress
-    (fun k => dressing k fun τ => ρ (t, k, τ)) (fun k _ => dressing_mem k _)
-    (fun k _ => dressing_preserves k fun _ => hρ _)
-  simp only [u, realVec_eq]
-  rw [nsq_slice (fun rs => flat ((corrPaths M ℓ N ∅ rs).map (letterEv ρ)) *ᵥ withBath ψ Ω)]
-  simp only [flat_corrPaths M ℓ N ρ hρ ∅, filter_true_of_mem fun _ _ => empty_subset _]
-  rw [nsq_correction]
-  simp only [hb.total]
-  rw [hb.preserves, withBath_dotProduct hψ hΩ, one_re, ofReal_one]
+  rw [← nsq_eq, hn, ofReal_one]
 
 theorem twoSpan_mono {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) (ψ : (Toric.Edge L → F2) → ℂ)
     {E : Type} [Fintype E] [DecidableEq E] (e : E → ℂ) {Φ Φ' : Finset (Fin T × Slot L)}
