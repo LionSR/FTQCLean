@@ -109,6 +109,17 @@ theorem postselectedLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObs
   · simp only [hr, ite_false]
     exact (decodedOutLaw_eq_of_detDet c δ Λ dec ρ d₀ hz f y).symm
 
+/-- Without rejections the postselected law is the law of the decoder. -/
+theorem mixedPostselectedLaw_false (w : Finset Λ.Mech → ℝ) :
+    mixedPostselectedLaw c δ Λ dec (fun _ => False) d₀ ρ w =
+      mixedDecodedOutLaw c δ Λ dec d₀ ρ w := by
+  have h : postselectDetObs (dem c δ Λ) dec (fun _ => False) d₀ =
+      decodeDetObs (dem c δ Λ) dec d₀ := by
+    funext x
+    simp [postselectDetObs]
+  unfold mixedPostselectedLaw mixedDecodedOutLaw postselectedLaw decodedOutLaw noisyDecodedReadout
+  rw [h]
+
 variable {dec}
 
 /-- A consistent decoder never aborts. -/

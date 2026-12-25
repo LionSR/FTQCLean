@@ -431,13 +431,15 @@ theorem IsEncoded.isProbDist_logicalLaw {ψ : (Qubit m T → F2) → ℂ} (h : I
   isProbDist_cleanObsLaw _ (circuit b m T).measHermitian_flat _ h.norm 0
     h.cleanDetObsProb_eq_zero
 
-/-- **The Born rule for the logical operator.** The noiseless law of the memory experiment is the
-law of the logical operator `L` of the basis `b`, the product of the operators of the basis over the
-data qubits `h 0 Y` (in the basis `X`: `h X 0`): the value `o` has probability
-`(1 ± ⟨ψ, L ψ⟩) / 2`. -/
-theorem IsEncoded.logicalLaw_eq {ψ : (Qubit m T → F2) → ℂ} (h : IsEncoded b m T ψ)
-    (o : Fin 1 → F2) :
-    logicalLaw b m T ψ o =
+/-- **The Born rule for the logical operator**, for any choice of detectors that are deterministic
+on the input `ψ`: the noiseless law of the experiment is the law of the logical operator of the
+basis `b`. -/
+theorem cleanObsLaw_obs_eq {D : Type} [Fintype D] [DecidableEq D]
+    (δ : DetectorData (circuit b m T).flat D (Fin 1)) (hobs : δ.obs = (detectors b m T).obs)
+    {ψ : (Qubit m T → F2) → ℂ} (hnorm : star ψ ⬝ᵥ ψ = 1)
+    (hz : ∀ (d : D → F2) (o : Fin 1 → F2), d ≠ 0 → FlatCircuit.cleanDetObsProb
+      (circuit b m T).flat δ (vecMulVec ψ (star ψ)) (d, o) = 0) (o : Fin 1 → F2) :
+    cleanObsLaw (circuit b m T).flat δ (vecMulVec ψ (star ψ)) 0 o =
       (1 + (-1) ^ (o 0).val * (star ψ ⬝ᵥ (Pauli.toMatrix (startOp b obsParity) *ᵥ ψ)).re) / 2 := by
   classical
   have hreg := (isRegion_obsParity (b := b) (m := m) (T := T)).hasRegion_tail (Nat.zero_le _)
@@ -470,8 +472,9 @@ theorem IsEncoded.logicalLaw_eq {ψ : (Qubit m T → F2) → ℂ} (h : IsEncoded
     funext k
     simp [vecMul, dotProduct]
   have hborn := FlatCircuit.sum_cleanDetObsProb_eq (circuit b m T).flat
-    (circuit b m T).measHermitian_flat (detectors b m T) (fun s => ?_) (vecMulVec ψ (star ψ)) o
-  · rw [sum_eq_single 0 (fun d _ hd => h.cleanDetObsProb_eq_zero d o hd)
+    (circuit b m T).measHermitian_flat δ (fun s => ?_) (vecMulVec ψ (star ψ)) o
+  · rw [hobs] at hborn
+    rw [sum_eq_single 0 (fun d _ hd => hz d o hd)
       (fun h => absurd (mem_univ _) h)] at hborn
     refine Eq.trans hborn ?_
     have htwo : ∀ f : F2 → ℂ, ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two
@@ -487,19 +490,29 @@ theorem IsEncoded.logicalLaw_eq {ψ : (Qubit m T → F2) → ℂ} (h : IsEncoded
       intro x
       simp [dotProduct]
     rw [h0, h1, h2, h2, FlatCircuit.backPropPauli_zero, hback, map_one, Matrix.one_mul,
-      trace_vecMulVec, dotProduct_comm ψ, h.norm, zero_mul, one_mul, mul_vecMulVec,
+      trace_vecMulVec, dotProduct_comm ψ, hnorm, zero_mul, one_mul, mul_vecMulVec,
       trace_vecMulVec, dotProduct_comm _ (star ψ)]
     have h3 : ((-1 : ℂ) ^ (o 0).val) = (((-1 : ℝ) ^ (o 0).val : ℝ) : ℂ) := by push_cast; rfl
     rw [h3, show ((0 : F2).val) = 0 from rfl, pow_zero, one_mul, Fintype.card_fin, pow_one,
       show ((2 : ℂ)⁻¹) = (((2 : ℝ)⁻¹ : ℝ) : ℂ) by push_cast; rfl, Complex.re_ofReal_mul,
       Complex.add_re, Complex.one_re, Complex.re_ofReal_mul]
     ring
-  · rw [hrow]
+  · rw [hobs, hrow]
     rcases F2.eq_zero_or_eq_one (s 0) with hs | hs
     · rw [hs, zero_smul]
       exact FlatCircuit.isCommutingCheck_zero _
     · rw [hs, one_smul]
       exact hcomm1
+
+/-- **The Born rule for the logical operator.** The noiseless law of the memory experiment is the
+law of the logical operator `L` of the basis `b`, the product of the operators of the basis over the
+data qubits `h 0 Y` (in the basis `X`: `h X 0`): the value `o` has probability
+`(1 ± ⟨ψ, L ψ⟩) / 2`. -/
+theorem IsEncoded.logicalLaw_eq {ψ : (Qubit m T → F2) → ℂ} (h : IsEncoded b m T ψ)
+    (o : Fin 1 → F2) :
+    logicalLaw b m T ψ o =
+      (1 + (-1) ^ (o 0).val * (star ψ ⬝ᵥ (Pauli.toMatrix (startOp b obsParity) *ᵥ ψ)).re) / 2 :=
+  cleanObsLaw_obs_eq (detectors b m T) rfl h.norm h.cleanDetObsProb_eq_zero o
 
 /-- **An encoded state that is accepted by the gap** (circuit-level noise, the printed circuit). Let
 `ψ` be an encoded state, `σ` a state within trace distance `ε` of `ψ`, and `p < 1/980`. The state
