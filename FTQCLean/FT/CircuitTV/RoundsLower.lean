@@ -791,9 +791,9 @@ theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
             (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
   obtain ⟨d₀, hup, hlow⟩ := memory_rounds_linear d T hd hp0 hp1
   refine ⟨d₀, hlow, ?_⟩
   refine (hup (zeroInput_mem (S := rectSched (chainR d 0) d) (T := T) _ _)
@@ -839,9 +839,9 @@ theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ d * p ^ ((d + 1) / 2) *
             (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
   obtain ⟨d₀, hup, hlow⟩ := memoryX_rounds_linear d T hd hp0 hp1
   refine ⟨d₀, hlow, ?_⟩
   refine (hup (plusInput_mem (S := rectSched (chainR d 0) d) (T := T) _ _)

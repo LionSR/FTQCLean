@@ -245,52 +245,19 @@ minimum-weight decoding is within `|faults| / (e Δ) · (2 e Δ)^2 p (1 + 2 e Δ
 theorem steane_theta (hv : Valid σ τ) (T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 3 3 : ℝ)) ^ 2)⁻¹) :
     ∃ d₀ : Fin (T + 2) × Fin (steane σ τ).nZ → F2,
-      (∀ dec : Decoder (memDemTM (TSched.ofSched (steane σ τ) T) ∅
-          fun _ : Unit => obsRow ones),
-        ∀ {k : ℕ}, 2 ≤ 2 * k → k ≤ 2 →
-        ((T + 1 : ℕ) : ℝ) * (((2 : ℕ).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
-            (2 * (1 + ((T + 1 : ℕ) : ℝ) *
-              (((2 : ℕ).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
-              (detectorsTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones)
-              (faultModelT (TSched.ofSched (steane σ τ) T)) dec d₀
-              (vecMulVec (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-                  (zSpan_le_dual_bot (steane σ τ)))
-                (star (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-                  (zSpan_le_dual_bot (steane σ τ)))))
-              (depolWeight (steane σ τ) T p))
-            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := steane σ τ) (T := T) ones)
-              (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-                (zSpan_le_dual_bot (steane σ τ)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
-          (detectorsTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones)
-          (faultModelT (TSched.ofSched (steane σ τ) T))
-          (memDemTM (TSched.ofSched (steane σ τ) T) ∅
-            fun _ : Unit => obsRow ones).minWeightDecoder d₀
-          (vecMulVec (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-              (zSpan_le_dual_bot (steane σ τ)))
-            (star (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-              (zSpan_le_dual_bot (steane σ τ)))))
-          (depolWeight (steane σ τ) T p))
-        (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := steane σ τ) (T := T) ones)
-          (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
-            (zSpan_le_dual_bot (steane σ τ))))) ≤
-        (Fintype.card (Mech (Fin 7) (steane σ τ).nX (steane σ τ).nZ (steane σ τ).W T) : ℝ) /
-            (Real.exp 1 * (memDelta 4 3 3 : ℝ)) *
-          (2 * Real.exp 1 * (memDelta 4 3 3 : ℝ)) ^ 2 * p ^ ((2 + 1) / 2) *
-            (1 + 2 * Real.exp 1 * (memDelta 4 3 3 : ℝ)) /
-          (1 - 2 * Real.exp 1 * (memDelta 4 3 3 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
-  obtain ⟨d₀, hup, hlow⟩ := ofSched_hook_rounds (steane σ τ) T ones (horth_steane hv)
-    (hzL_steane hv) (hD_steane hv) (card_sX_steane hv) (card_sZ_steane hv) (N := 2)
-    (by norm_num) hN_steane (hook σ τ) (idle σ) (hxZ_steane hv) hxo_steane
-    (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun dec k hk hkN => ?_, hup (zeroInput_mem (S := steane σ τ) (T := T) _ _)
-    (zeroInput_norm _ _) (isLocalStochastic_depolWeight (S := steane σ τ) (T := T) hp0 hp1)
-    hp0 hp⟩
-  have h := hlow dec (k := k) (by rw [card_hook_idle]; exact hk)
-    (by rw [card_hook_idle]; exact hkN) hp0 hp1
-  rw [card_hook_idle] at h
-  exact (frac_le_rounds_lower hk hp0 hp1 (T + 1)).trans h
+      (∀ (dec : Decoder (memDemTM (TSched.ofSched (steane σ τ) T) ∅
+          fun _ : Unit => obsRow ones)) {k : ℕ},
+        2 ≤ 2 * k → k ≤ 2 →
+        (T + 1 : ℕ) * depolTerm 2 k p / (2 * (1 + (T + 1 : ℕ) * depolTerm 2 k p)) ≤
+          memErr (steane σ τ) T (fun _ : Unit => ones) dec d₀ (zeroIn (steane σ τ) T)
+            (depolWeight (steane σ τ) T p)) ∧
+      memErr (steane σ τ) T (fun _ : Unit => ones) (DistProblem.minWeightDecoder _) d₀
+          (zeroIn (steane σ τ) T) (depolWeight (steane σ τ) T p) ≤
+        clusterBound
+          (Fintype.card (Mech (Fin 7) (steane σ τ).nX (steane σ τ).nZ (steane σ τ).W T))
+          (memDelta 4 3 3) 2 p :=
+  ofSched_theta (steane σ τ) T ones (horth_steane hv) (hzL_steane hv) (card_sX_steane hv)
+    (card_sZ_steane hv) (by norm_num) (steane_distance hv T).1 (hook σ τ) (idle σ) (hxZ_steane hv)
+    hxo_steane card_hook_idle hp0 hp
 
 end TVSteane

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.ChainBorn
 import FTQCLean.FT.CircuitTV.Converse
-import FTQCLean.FT.CircuitMemory.SurgeryX
+import FTQCLean.FT.CircuitMemory.RotRect
 import FTQCLean.FT.Noise.ExclusiveLower
 
 /-!

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Multi
-import FTQCLean.FT.CircuitMemory.XMemory
+import FTQCLean.FT.CircuitMemory.HDual
 
 /-!
 # Hadamard duality for time-varying extraction
@@ -21,7 +21,7 @@ becomes one for the `X`-type circuit with the same constants (`FT/CircuitTV/Rand
 * `TVExtraction.dem_circHT`: the dual circuit has the detector error model of the original.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction Symp
+open Finset Matrix FlatCircuit CSSExtraction Symp
 
 namespace TVExtraction
 
