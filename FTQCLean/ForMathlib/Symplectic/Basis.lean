@@ -109,17 +109,6 @@ namespace IsSymplecticFamily
 
 variable {x z : κ → V}
 
-/-- Vectors that pair with each other as the vectors of a symplectic family do form a symplectic
-family. -/
-theorem of_apply_eq {V' : Type*} [AddCommGroup V'] [Module K V'] {B' : BilinForm K V'}
-    {x' z' : κ → V'} (h : B.IsSymplecticFamily x z) (hx : ∀ i j, B' (x' i) (x' j) = B (x i) (x j))
-    (hz : ∀ i j, B' (z' i) (z' j) = B (z i) (z j))
-    (hzx : ∀ i j, B' (z' i) (x' j) = B (z i) (x j)) : B'.IsSymplecticFamily x' z' where
-  apply_x_x i j := (hx i j).trans (h.apply_x_x i j)
-  apply_z_z i j := (hz i j).trans (h.apply_z_z i j)
-  apply_z_x_self i := (hzx i i).trans (h.apply_z_x_self i)
-  apply_z_x_of_ne i j hij := (hzx i j).trans (h.apply_z_x_of_ne i j hij)
-
 /-- In a symplectic family of an alternating form, `B (x i) (z i) = -1`. -/
 theorem apply_x_z_self (h : B.IsSymplecticFamily x z) (hA : B.IsAlt) (i : κ) :
     B (x i) (z i) = -1 := by

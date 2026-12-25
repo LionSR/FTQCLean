@@ -67,11 +67,38 @@ theorem hammingNorm_add_one (c : ι → ZMod 2) :
   rw [card_univ] at h
   omega
 
+omit [Fintype ι] [DecidableEq ι] in
+theorem add_one_add_one (c : ι → ZMod 2) : c + 1 + 1 = c := by
+  ext k
+  simp only [Pi.add_apply, Pi.one_apply]
+  generalize c k = a
+  revert a
+  decide
+
 section
 
 variable {C : LinearCode (ZMod 2) ι} (h24 : Fintype.card ι = 24) (hk : finrank (ZMod 2) C = 12)
   (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x)
   (h8 : ∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x)
+
+omit [DecidableEq ι] in
+include hsd h4 in
+/-- The all-ones word lies in `C`. -/
+theorem one_mem : (1 : ι → ZMod 2) ∈ C := by
+  rw [← hsd]
+  refine mem_dual.2 fun x hx => ?_
+  have hsum : x ⬝ᵥ (1 : ι → ZMod 2) = ∑ i, x i := by simp [dotProduct]
+  rw [hsum]
+  have h2 : (2 : ℕ) ∣ hammingNorm x := (dvd_trans (by norm_num) (h4 x hx))
+  have : ∑ i, x i = (hammingNorm x : ZMod 2) := by
+    rw [hammingNorm, card_filter, Nat.cast_sum]
+    refine sum_congr rfl fun i _ => ?_
+    generalize x i = a
+    revert a
+    decide
+  rw [this]
+  obtain ⟨k, hk⟩ := h2
+  rw [hk, Nat.cast_mul, show ((2 : ℕ) : ZMod 2) = 0 from rfl, zero_mul]
 
 include hsd h8 in
 theorem noSmallDual : NoSmallDual C := by
@@ -93,7 +120,7 @@ theorem weight_mem {x : ι → ZMod 2} (hx : x ∈ C) :
     · simp [h]
     · exact Or.inr (h8 x hx h)
   have hhigh : hammingNorm x = 24 ∨ hammingNorm x ≤ 16 := by
-    have hc := C.add_mem hx hsd.one_mem
+    have hc := C.add_mem hx (one_mem hsd h4)
     have hw := hammingNorm_add_one x
     rw [h24] at hw
     by_cases h : x + 1 = 0
@@ -116,26 +143,33 @@ theorem A_zero : A C 0 = 1 := by
   simp only [mem_filter, mem_words, mem_singleton, hammingNorm_eq_zero]
   exact ⟨fun h => h.2, fun h => ⟨h ▸ C.zero_mem, h⟩⟩
 
-/-- The all-ones word is the only word of full weight. -/
-theorem _root_.BinaryDesign.A_card (hsd : C.IsSelfDual) : A C (Fintype.card ι) = 1 := by
+include h24 hsd h4 in
+theorem A_card : A C 24 = 1 := by
   rw [A, card_eq_one]
-  refine ⟨1, ext fun c => ?_⟩
-  have h : hammingNorm c = Fintype.card ι ↔ c = 1 := by
-    rw [← F2.vec_add_eq_zero_iff, ← hammingNorm_eq_zero, hammingNorm_add_one,
-      Nat.sub_eq_zero_iff_le, hammingNorm_le_card_fintype.ge_iff_eq]
-  simp only [mem_filter, mem_words, mem_singleton, h]
-  exact ⟨fun h => h.2, fun h => ⟨h ▸ hsd.one_mem, h⟩⟩
+  refine ⟨1, ?_⟩
+  ext c
+  simp only [mem_filter, mem_words, mem_singleton]
+  constructor
+  · rintro ⟨_, hc⟩
+    have hw := hammingNorm_add_one c
+    rw [h24, hc, Nat.sub_self, hammingNorm_eq_zero] at hw
+    rw [← add_one_add_one c, hw, zero_add]
+  · rintro rfl
+    refine ⟨one_mem hsd h4, ?_⟩
+    have hw := hammingNorm_add_one (0 : ι → ZMod 2)
+    rw [zero_add, hammingNorm_zero, h24] at hw
+    exact hw
 
-include h24 hsd in
+include h24 hsd h4 in
 theorem A_sixteen : A C 16 = A C 8 := by
   unfold A
   refine card_nbij' (· + 1) (· + 1) (fun c hc => ?_) (fun c hc => ?_)
-    (fun c _ => F2.vec_add_add_cancel c 1) (fun c _ => F2.vec_add_add_cancel c 1)
+    (fun c _ => add_one_add_one c) (fun c _ => add_one_add_one c)
   · simp only [coe_filter, Set.mem_ofPred_eq, mem_words] at hc ⊢
-    refine ⟨C.add_mem hc.1 hsd.one_mem, ?_⟩
+    refine ⟨C.add_mem hc.1 (one_mem hsd h4), ?_⟩
     rw [hammingNorm_add_one, h24, hc.2]
   · simp only [coe_filter, Set.mem_ofPred_eq, mem_words] at hc ⊢
-    refine ⟨C.add_mem hc.1 hsd.one_mem, ?_⟩
+    refine ⟨C.add_mem hc.1 (one_mem hsd h4), ?_⟩
     rw [hammingNorm_add_one, h24, hc.2]
 
 include h24 hsd h4 h8 in
@@ -159,13 +193,12 @@ include h24 hk hsd h4 h8 in
 theorem card_octads : A C 8 = 759 := by
   have hW := card_words C
   rw [hk] at hW
-  have hA24 : A C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
   have h0 := sum_eq h24 hsd h4 h8 fun _ => 1
   have h2 := sum_eq h24 hsd h4 h8 fun w => w ^ 2
   have hm2 := four_mul_sum_hammingNorm_sq (noSmallDual hsd h8)
   simp only [sum_const, smul_eq_mul, mul_one, one_mul] at h0
-  rw [h2, hW, h24, A_zero, hA24, A_sixteen h24 hsd] at hm2
-  rw [hW, A_zero, hA24, A_sixteen h24 hsd] at h0
+  rw [h2, hW, h24, A_zero, A_card h24 hsd h4, A_sixteen h24 hsd h4] at hm2
+  rw [hW, A_zero, A_card h24 hsd h4, A_sixteen h24 hsd h4] at h0
   norm_num at h0 hm2
   omega
 
@@ -174,10 +207,9 @@ include h24 hk hsd h4 h8 in
 theorem card_dodecads : A C 12 = 2576 := by
   have hW := card_words C
   rw [hk] at hW
-  have hA24 : A C 24 = 1 := h24 ▸ BinaryDesign.A_card hsd
   have h0 := sum_eq h24 hsd h4 h8 fun _ => 1
   simp only [sum_const, smul_eq_mul, mul_one, one_mul] at h0
-  rw [hW, A_zero, hA24, A_sixteen h24 hsd,
+  rw [hW, A_zero, A_card h24 hsd h4, A_sixteen h24 hsd h4,
     card_octads h24 hk hsd h4 h8] at h0
   norm_num at h0
   omega
@@ -192,8 +224,8 @@ theorem supp_injective : Function.Injective (supp : (ι → ZMod 2) → Finset �
   ext i
   have := congrArg (i ∈ ·) h
   simp only [supp, mem_filter, mem_univ, true_and, eq_iff_iff] at this
-  rcases F2.eq_zero_or_eq_one (c i) with h1 | h1 <;>
-    rcases F2.eq_zero_or_eq_one (c' i) with h2 | h2 <;> simp_all
+  rcases LinearCode.zmod2_cases (c i) with h1 | h1 <;>
+    rcases LinearCode.zmod2_cases (c' i) with h2 | h2 <;> simp_all
 
 theorem card_octads' : #(octads C) = A C 8 := by
   rw [octads, A]
@@ -210,7 +242,7 @@ theorem _root_.BinaryDesign.eq_of_subset {C : LinearCode (ZMod 2) ι} {d w t : �
   by_contra hne
   have hsub : c + c' ≠ 0 := by
     intro h
-    exact hne (by rw [← F2.vec_add_add_cancel c c', h, zero_add])
+    exact hne (by rw [← LinearCode.add_add_cancel c c', h, zero_add])
   have hlow := hd _ (C.add_mem hc hc') hsub
   have hss : supp (c + c') ⊆ (supp c \ T) ∪ (supp c' \ T) := by
     intro i hi

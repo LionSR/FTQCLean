@@ -360,7 +360,7 @@ theorem flagRepCircuits4_isFTEC (circ : ℕ → LocationFlagCircuit ι 4) (r t :
     (flagRep4CircuitsEC circ r t N).IsFTEC (circSpan circ r) t := by
   have : Nonempty ι := ⟨(circ 0).pos 0⟩
   exact flagRepDec_isFTEC (G := fun j => (circ j).gadget) (M := fun j => (circ j).pauli)
-    (Hf := fun j v => (circ j).flagErr v) (Symp.span_range_le_dual hcomm)
+    (Hf := fun j v => (circ j).flagErr v) (span_le_dual_of_form hcomm)
     (fun j hj => Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
     (fun _ h => mem_dual_of_syn_eq_zero rfl h) (fun j => (circ j).isTFlagStep_four t)
     hN (syn_lookup_syn _ _) hdist

@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.F2
 import FTQCLean.Classical.QaryPless
 
 /-!
@@ -69,20 +68,14 @@ noncomputable def words (C : LinearCode (ZMod 2) ι) : Finset (ι → ZMod 2) :=
 theorem mem_words {C : LinearCode (ZMod 2) ι} {c : ι → ZMod 2} : c ∈ words C ↔ c ∈ C := by
   simp [words]
 
-omit [DecidableEq ι] in
-/-- Over `𝔽₂` the square of a word is its sum of entries, since `a ^ 2 = a`. -/
-theorem dotProduct_self (v : ι → ZMod 2) : v ⬝ᵥ v = v ⬝ᵥ 1 :=
-  sum_congr rfl fun i _ => by
-    rcases F2.eq_zero_or_eq_one (v i) with h | h <;> simp [h]
+theorem zmod2_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
+  revert x
+  decide
 
-omit [DecidableEq ι] in
-/-- The all-ones word lies in every binary self-dual code. -/
-theorem IsSelfDual.one_mem {C : LinearCode (ZMod 2) ι} (hC : C.IsSelfDual) :
-    (1 : ι → ZMod 2) ∈ C := by
-  rw [← hC, mem_dual]
-  intro x hx
-  rw [← dotProduct_self]
-  exact mem_dual.1 (hC.symm ▸ hx) x hx
+omit [Fintype ι] [DecidableEq ι] in
+theorem add_add_cancel (c v : ι → ZMod 2) : c + v + v = c := by
+  ext k
+  simp [add_assoc, CharTwo.add_self_eq_zero]
 
 /-- Conversely the nonzero words of the dual have weight at least `3`. -/
 theorem NoSmallDual.three_le_hammingNorm {C : LinearCode (ZMod 2) ι} (hC : NoSmallDual C) :
@@ -91,7 +84,7 @@ theorem NoSmallDual.three_le_hammingNorm {C : LinearCode (ZMod 2) ι} (hC : NoSm
   have hsum : x = ∑ i ∈ univ.filter (x · ≠ 0), Pi.single i 1 := by
     ext k
     rw [Finset.sum_apply, sum_pi_single]
-    rcases F2.eq_zero_or_eq_one (x k) with h | h <;> simp [h]
+    rcases zmod2_cases (x k) with h | h <;> simp [h]
   have hpos := hammingNorm_pos_iff.2 hne
   by_contra hlt
   obtain h | h : hammingNorm x = 1 ∨ hammingNorm x = 2 := by omega

@@ -149,18 +149,6 @@ theorem le_minDist_reedSolomon_half [Fintype K] [DecidableEq K] {m : ℕ}
   push_cast
   exact le_of_eq (by ring)
 
-/-- The concatenation of the Reed–Solomon code of dimension `2^{m-1}` on a field with `2^m`
-elements with an inner code of length `2 m` has rate `1/4`. -/
-theorem four_mul_finrank_concat [Fintype K] {m : ℕ} (hK : Fintype.card K = 2 ^ m) (hm : 1 ≤ m)
-    (hKm : finrank F2 K = m) {ι : Type*} [Fintype ι] (hι : Fintype.card ι = 2 * m)
-    {E : K →ₗ[F2] (ι → F2)} (hE : Injective E) :
-    4 * finrank F2 (concat (reedSolomon id (2 ^ (m - 1))) E) = Fintype.card (K × ι) := by
-  classical
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  rw [finrank_concat _ hE, hKm, finrank_reedSolomon injective_id (by rw [hK]; gcongr; omega),
-    Fintype.card_prod, hK, hι, Nat.add_sub_cancel]
-  ring
-
 /-- **Concatenated Reed–Solomon codes with Gilbert–Varshamov inner codes.** Over a field `K`
 with `2^m` elements, `m ≥ 1`, there is an injective inner encoder `E : K → 𝔽₂^{2m}` such that
 the concatenation of the Reed–Solomon code of dimension `2^{m-1}` on all of `K` with `E` has
@@ -183,7 +171,9 @@ theorem exists_zyablov [Fintype K] {m : ℕ} (hK : Fintype.card K = 2 ^ m) (hm :
     rw [← pow_succ']; congr 1; omega
   have hcard : Fintype.card (K × Fin (2 * m)) = 2 * m * 2 ^ m := by
     simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
-  refine ⟨E, hE, hcard, four_mul_finrank_concat hK hm hKm (Fintype.card_fin _) hE, ?_, ?_⟩
+  have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
+  refine ⟨E, hE, hcard, ?_, ?_, ?_⟩
+  · rw [finrank_concat _ hE, hKm, finrank_reedSolomon injective_id hkn, hcard, hm1]; ring
   · exact le_minDist (le_minDist_reedSolomon_half hK hm) hEw
   · rw [hcard]
     have : m ≤ 8 * (m / 8 + 1) := by omega

@@ -451,6 +451,7 @@ theorem exists_optionTwo {F : StabFrame (Fin n) (Fin r) (Fin (n - r))} (hF : F.I
   have hform : ∀ P Q : Pauli (Fin n),
       Symp.form (φ⁻¹ P).toSymp (φ⁻¹ Q).toSymp = Symp.form P.toSymp Q.toSymp :=
     fun P Q => PauliAut.form_toSymp_apply φ⁻¹ P Q
+  have hsf := hF.isSymplecticFamily_log
   have hFk : Fk.IsValid :=
     { isHermitian_gen := fun e => e.elim
       isHermitian_logX := fun j => resP_isHermitian hr (hLx j)
@@ -461,10 +462,18 @@ theorem exists_optionTwo {F : StabFrame (Fin n) (Fin r) (Fin (n - r))} (hF : F.I
       commute_gen_logX := fun e => e.elim
       commute_gen_logZ := fun e => e.elim
       isSymplecticFamily_log :=
-        hF.isSymplecticFamily_log.of_apply_eq
-          (fun i j => (form_resP hr (hLx i) (hLx j)).trans (hform _ _))
-          (fun i j => (form_resP hr (hLz i) (hLz j)).trans (hform _ _))
-          fun i j => (form_resP hr (hLz i) (hLx j)).trans (hform _ _)
+        { apply_x_x := fun i j => by
+            change Symp.form (resP hr (Lx i)).toSymp (resP hr (Lx j)).toSymp = 0
+            rw [form_resP hr (hLx i) (hLx j), hform]; exact hsf.apply_x_x i j
+          apply_z_z := fun i j => by
+            change Symp.form (resP hr (Lz i)).toSymp (resP hr (Lz j)).toSymp = 0
+            rw [form_resP hr (hLz i) (hLz j), hform]; exact hsf.apply_z_z i j
+          apply_z_x_self := fun i => by
+            change Symp.form (resP hr (Lz i)).toSymp (resP hr (Lx i)).toSymp = 1
+            rw [form_resP hr (hLz i) (hLx i), hform]; exact hsf.apply_z_x_self i
+          apply_z_x_of_ne := fun i j hij => by
+            change Symp.form (resP hr (Lz i)).toSymp (resP hr (Lx j)).toSymp = 0
+            rw [form_resP hr (hLz i) (hLx j), hform]; exact hsf.apply_z_x_of_ne i j hij }
       linearIndependent_gen := linearIndependent_empty_type }
   obtain ⟨ψ, -, hψX, hψZ⟩ := hFk.exists_pauliAut (Equiv.emptySum Empty (Fin (n - r)))
   obtain ⟨C, Q, -, hlen, hCψ⟩ := CliffordCircuit.exists_eq_length_le ψ

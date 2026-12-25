@@ -60,12 +60,17 @@ lemma coord_eq_zero_of_mem {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) {s : Fins
     (hx : x ∈ span 𝕜 (Set.range fun i : s => hT.eigenvectorBasis hn i)) {j : Fin n}
     (hj : j ∉ s) : coord hn hT x j = 0 := by
   set b := hT.eigenvectorBasis hn
-  have h : span 𝕜 (Set.range fun i : s => b i) ≤ (𝕜 ∙ b j)ᗮ := by
-    rw [span_le]
-    rintro _ ⟨⟨i, hi⟩, rfl⟩
-    exact mem_orthogonal_singleton_iff_inner_right.2 (b.orthonormal.2 fun h => hj (h ▸ hi))
+  have : ∀ y ∈ span 𝕜 (Set.range fun i : s => b i), inner 𝕜 (b j) y = 0 := by
+    intro y hy
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨⟨i, hi⟩, rfl⟩ := hy
+      exact b.orthonormal.2 (fun h => hj (h ▸ hi))
+    | zero => exact inner_zero_right _
+    | add y z _ _ hy hz => rw [inner_add_right, hy, hz, add_zero]
+    | smul a y _ hy => rw [inner_smul_right, hy, mul_zero]
   rw [coord, OrthonormalBasis.repr_apply_apply]
-  exact mem_orthogonal_singleton_iff_inner_right.1 (h hx)
+  exact this x hx
 
 /-- The span of the eigenvectors indexed by `s` has dimension `|s|`. -/
 lemma finrank_span {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (s : Finset (Fin n)) :

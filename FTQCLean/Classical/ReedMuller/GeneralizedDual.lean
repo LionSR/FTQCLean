@@ -240,10 +240,17 @@ theorem dual_code {m r s : ℕ} (h : r + s + 1 = m * (Fintype.card K - 1)) :
     rw [code_eq_span m s, Submodule.span_le]
     rintro _ ⟨f, hf, rfl⟩
     rw [mem_coe, expsLE, mem_filter, mem_exps] at hf
-    rw [SetLike.mem_coe, code_eq_span, LinearCode.mem_dual_span]
-    rintro _ ⟨e, he, rfl⟩
-    rw [mem_coe, expsLE, mem_filter, mem_exps] at he
-    exact mon_dotProduct_mon he.1 hf.1 (by omega)
+    rw [SetLike.mem_coe, LinearCode.mem_dual]
+    intro x hx
+    rw [code_eq_span] at hx
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨e, he, rfl⟩ := hy
+      rw [mem_coe, expsLE, mem_filter, mem_exps] at he
+      exact mon_dotProduct_mon he.1 hf.1 (by omega)
+    | zero => exact zero_dotProduct _
+    | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
+    | smul c x _ hx => rw [smul_dotProduct, hx, smul_zero]
   refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
   have h1 := LinearCode.finrank_dual_add_finrank (code K m r)
   rw [Fintype.card_fun, Fintype.card_fin, finrank_code] at h1

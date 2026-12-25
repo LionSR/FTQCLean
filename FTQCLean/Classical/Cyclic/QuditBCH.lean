@@ -3,14 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Cyclic.QuantumHamming
+import FTQCLean.Classical.Cyclic.QuantumBCH
 
 /-!
 # Qudit BCH codes
 
-Let `q` be a prime, `n = q^m - 1`, `h = ⌈m / 2⌉` and let `α` be a primitive element of `𝔽_{q^m}`.
-The zeros of the narrow-sense BCH generator `lcm_{1 ≤ x < δ} m_{α^x}` over `𝔽_q` are the `α^r` with
-`r` in the union `S` of the cyclotomic cosets `{x q^a}` (`QuditBCH.map_bchGen`): the polynomial
+The `q`-ary version of `FTQCLean.Classical.Cyclic.QuantumBCH`, for a prime `q`. Let
+`n = q^m - 1`, `h = ⌈m / 2⌉` and let `α` be a primitive element of `𝔽_{q^m}`. The zeros of the
+narrow-sense BCH generator `lcm_{1 ≤ x < δ} m_{α^x}` over `𝔽_q` are the `α^r` with `r` in the
+union `S` of the cyclotomic cosets `{x q^a}` (`QuditBCH.map_bchGen`): the polynomial
 `∏_{r ∈ S} (X - α^r)` is fixed by the Frobenius `x ↦ x^q`, whose fixed points are exactly `𝔽_q`
 (`QuditBCH.exists_algebraMap_eq_of_pow_eq`).
 
@@ -252,9 +253,12 @@ theorem map_bchGen (hm : 1 ≤ m) (hα : IsPrimitiveRoot α (q ^ m - 1)) (δ : �
       exact minpoly.dvd (ZMod q) _ this
     obtain ⟨r, hr⟩ := hmin
     rw [hr, map_mul, ← minpoly_pow_mul α a x, minpoly.aeval, zero_mul]
-  have hdvd1 : P q m α δ ∣ (bchGen (ZMod q) α 1 δ).map (algebraMap (ZMod q) (GaloisField q m)) :=
-    prod_X_sub_C_pow_dvd hα (fun r _ => ZMod.val_lt r) (ZMod.val_injective _).injOn
-      fun r hr => by rw [eval_map_algebraMap, hroot r hr]
+  have hdvd1 : P q m α δ ∣ (bchGen (ZMod q) α 1 δ).map (algebraMap (ZMod q) (GaloisField q m)) := by
+    refine Finset.prod_dvd_of_coprime (fun i _ j _ hij => ?_) fun r hr => ?_
+    · refine isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 fun h' => hij ?_).isUnit
+      exact ZMod.val_injective _ (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt j) h')
+    · rw [dvd_iff_isRoot, IsRoot, eval_map_algebraMap]
+      exact hroot r hr
   have hdvd2 : bchGen (ZMod q) α 1 δ ∣ G := by
     refine bchGen_dvd_of fun j hj => minpoly.dvd (ZMod q) _ ?_
     have hr : ((1 + j : ℕ) : ZMod (q ^ m - 1)) * (q : ZMod (q ^ m - 1)) ^ 0 ∈ S q m δ :=

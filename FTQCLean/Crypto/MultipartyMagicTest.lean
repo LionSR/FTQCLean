@@ -400,7 +400,7 @@ theorem prod_siteStab {r : ι → F} (hr1 : ∑ i, r i = 1) (χ : AddChar F ℂ)
       simpa [constShares] using this
   split_ifs with h
   · simp only [siteStab, hiff.1 h, ↓reduceIte]
-    rw [Finset.prod_mul_distrib, ← GenPauli.addChar_map_sum, ← Finset.sum_mul, hr1, one_mul]
+    rw [Finset.prod_mul_distrib, ← addChar_sum, ← Finset.sum_mul, hr1, one_mul]
   · obtain ⟨i, hi⟩ := not_forall.1 (mt hiff.2 h)
     exact Finset.prod_eq_zero (mem_univ i) (by simp [siteStab, hi])
 
@@ -432,7 +432,7 @@ theorem kickOut_eq {r : ι → F} (hr1 : ∑ i, r i = 1) (χ : AddChar F ℂ) (�
   rw [kickOut, sum_catState_mul, Finset.sum_apply]
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [prod_siteStab hr1, Pi.smul_apply, smul_eq_mul]
-  rw [← GenPauli.addChar_map_sum, Finset.sum_neg_distrib, ← sum_dotProduct]
+  rw [← addChar_sum, Finset.sum_neg_distrib, ← sum_dotProduct]
   rfl
 
 /-- **The test accepts on `∑ᵢ uᵢ = 0`**, and then the register is projected by the magic test

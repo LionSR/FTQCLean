@@ -148,9 +148,9 @@ theorem sum_radical (f : (Fin m → ZMod 2) → ZMod 2) (a : Fin m → ZMod 2) :
     set T := ∑ b ∈ radical f, χ (a ⬝ᵥ b + f b + f 0)
     have hT : T = ∑ b ∈ radical f, χ (a ⬝ᵥ (b + b₀) + f (b + b₀) + f 0) := by
       refine sum_nbij' (· + b₀) (· + b₀) (fun b hb => add_mem_radical hb hb₀)
-        (fun b hb => add_mem_radical hb hb₀) (fun b _ => F2.vec_add_add_cancel b b₀)
-        (fun b _ => F2.vec_add_add_cancel b b₀) (fun b _ => ?_)
-      rw [F2.vec_add_add_cancel]
+        (fun b hb => add_mem_radical hb hb₀) (fun b _ => LinearCode.add_add_cancel b b₀)
+        (fun b _ => LinearCode.add_add_cancel b b₀) (fun b _ => ?_)
+      rw [LinearCode.add_add_cancel]
     have hneg : T = -T := by
       conv_lhs => rw [hT]
       rw [← sum_neg_distrib]
@@ -312,7 +312,7 @@ theorem two_mul_hammingDist {f : (Fin m → ZMod 2) → ZMod 2} (hf : f ∈ reed
       exact sq_eq_sq_iff_eq_or_eq_neg.1 h
     · left
       exact pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rcases hW with hW | hW | hW <;>
+  rcases LinearCode.zmod2_cases b with rfl | rfl <;> rcases hW with hW | hW | hW <;>
     simp [hW]
 
 /-- **The weights of `R(2, m)`:** `2^{m-1}` and `2^{m-1} ± 2^{m-1-h}` with `2h ≤ m`. -/

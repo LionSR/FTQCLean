@@ -93,8 +93,23 @@ def steaneV : Submodule F2 (Symp (Fin 7) F2) := Submodule.span F2 (Set.range gen
 theorem form_gen6 : ∀ i j : Fin 6, Symp.form (gen6 i) (gen6 j) = 0 := by
   decide
 
+/-- The span of pairwise commuting vectors is isotropic. -/
+theorem span_le_dual_span {κ : Type*} {S : κ → Symp (Fin 7) F2}
+    (h : ∀ i j, Symp.form (S i) (S j) = 0) :
+    Submodule.span F2 (Set.range S) ≤ Symp.dual (Submodule.span F2 (Set.range S)) := by
+  rw [Submodule.span_le]
+  rintro _ ⟨j, rfl⟩
+  intro v hv
+  induction hv using Submodule.span_induction with
+  | mem v hv =>
+    obtain ⟨i, rfl⟩ := hv
+    exact h i j
+  | zero => exact LinearMap.map_zero₂ _ _
+  | add v w _ _ hv hw => rw [map_add, LinearMap.add_apply, hv, hw, add_zero]
+  | smul c v _ hv => rw [map_smul, LinearMap.smul_apply, hv, smul_zero]
+
 theorem steaneV_le_dual : steaneV ≤ Symp.dual steaneV :=
-  Symp.span_range_le_dual form_gen6
+  span_le_dual_span form_gen6
 
 theorem gen_mem : ∀ j < 6, gen j ∈ steaneV := fun j hj =>
   Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩

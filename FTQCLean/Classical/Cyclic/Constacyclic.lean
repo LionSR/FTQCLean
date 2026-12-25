@@ -289,15 +289,42 @@ theorem bch_bound [DecidableEq K] {lam : K} (hlam : lam ≠ 0) {α β : L}
     (hα : IsPrimitiveRoot α n) (hβ : β ^ n = algebraMap K L lam) {g : K[X]} (b δ : ℕ)
     (hroots : ∀ j < δ - 1, aeval (β * α ^ (b + j)) g = 0) {c : ZMod n → K}
     (hc : c ∈ gen n lam g) (hne : c ≠ 0) : δ ≤ hammingNorm c := by
+  classical
+  by_contra hlt
+  push Not at hlt
+  have hα0 : α ≠ 0 := hα.ne_zero (NeZero.ne n)
   have hβ0 : β ≠ 0 := by
     rintro rfl
     rw [zero_pow (NeZero.ne n), eq_comm, map_eq_zero] at hβ
     exact hlam hβ
-  refine CyclicCode.le_hammingNorm_of_progression hα
-    (mul_ne_zero hβ0 (pow_ne_zero b (hα.ne_zero (NeZero.ne n)))) (Nat.coprime_one_right n)
-    (fun j hj => ?_) hne
-  rw [mul_assoc, ← pow_add, mul_one]
-  exact aeval_toPoly_eq_zero hc (by rw [mul_pow, CyclicCode.pow_pow_eq_one hα, mul_one, hβ])
-    (hroots j hj)
+  set w : ZMod n → L := fun i => algebraMap K L (c i) * β ^ i.val * (α ^ i.val) ^ b
+  have hinj : Function.Injective fun i : ZMod n => α ^ i.val := by
+    intro i i' h
+    exact ZMod.val_injective n (hα.pow_inj (ZMod.val_lt i) (ZMod.val_lt i') h)
+  have hsum : ∀ j < δ - 1, ∑ i, w i * (α ^ i.val) ^ j = 0 := by
+    intro j hj
+    have hβn : (β * α ^ (b + j)) ^ n = algebraMap K L lam := by
+      rw [mul_pow, ← pow_mul, mul_comm (b + j), pow_mul, hα.pow_eq_one, one_pow, mul_one, hβ]
+    have h := aeval_toPoly_eq_zero hc hβn (hroots j hj)
+    rw [CyclicCode.aeval_toPoly] at h
+    rw [← h]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [w]
+    rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add]
+    ring_nf
+  have hw : #{i | w i ≠ 0} ≤ δ - 1 := by
+    have : ({i | w i ≠ 0} : Finset (ZMod n)) = ({i | c i ≠ 0} : Finset (ZMod n)) := by
+      ext i
+      simp [w, hα0, hβ0]
+    rw [this]
+    change hammingNorm c ≤ δ - 1
+    omega
+  have hw0 := CyclicCode.eq_zero_of_sum_pow hinj hsum hw
+  apply hne
+  funext i
+  have := congrFun hw0 i
+  simp only [w, Pi.zero_apply, mul_eq_zero, map_eq_zero, pow_eq_zero_iff', hα0, hβ0, ne_eq,
+    false_and, or_false] at this
+  exact this
 
 end ConstacyclicCode

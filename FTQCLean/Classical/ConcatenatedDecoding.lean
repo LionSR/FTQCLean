@@ -119,10 +119,14 @@ theorem exists_zyablov_decodable {m : ℕ} (hK : Fintype.card K = 2 ^ m)
     rw [← pow_succ']; congr 1; omega
   have hm2 : 2 ^ (m - 1) = 2 * 2 ^ (m - 2) := by
     rw [← pow_succ']; congr 1; omega
-  refine ⟨E, hE, Concatenated.four_mul_finrank_concat hK (by omega) hKm (Fintype.card_fin _) hE,
-    fun x hx z hz => ?_⟩
-  refine decode_eq (C := reedSolomon id (2 ^ (m - 1))) (t := 2 ^ (m - 2))
-    (fun x hx u hu => BerlekampWelch.decodeWord_eq injective_id hx hu ?_) hEw hx hz
-  rw [hK]; omega
+  have hcard : Fintype.card (K × Fin (2 * m)) = 2 * m * 2 ^ m := by
+    simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
+  have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
+  refine ⟨E, hE, ?_, fun x hx z hz => ?_⟩
+  · rw [Concatenated.finrank_concat _ hE, hKm, finrank_reedSolomon injective_id hkn, hcard, hm1]
+    ring
+  · refine decode_eq (C := reedSolomon id (2 ^ (m - 1))) (t := 2 ^ (m - 2))
+      (fun x hx u hu => BerlekampWelch.decodeWord_eq injective_id hx hu ?_) hEw hx hz
+    rw [hK]; omega
 
 end ConcatenatedDecoding

@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Pauli.Matrix.Intertwine
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Matrix.Encoder
 
@@ -238,11 +237,36 @@ theorem IsValid.exists_measProj_mul_encoder {F : StabFrame ι ρ κ} (hF : F.IsV
   have hEint : ∀ E : Encoder (fixedSpace (F.stabilizer : Set (Pauli ι))) (κ → F2),
       (∀ j, E.toMatrix * toMatrix (X j) = toMatrix (F.logX j) * E.toMatrix) →
       (∀ j, E.toMatrix * toMatrix (Z j) = toMatrix (F.logZ j) * E.toMatrix) →
-      ∀ R' : Pauli κ, E.toMatrix * toMatrix R' = toMatrix (ψ (GenPauli.inr R')) * E.toMatrix :=
-    fun E hEX hEZ R' => (Pauli.toMatrix_map_mul_of_generators (ψ.comp GenPauli.inr)
-      (by rw [MonoidHom.comp_apply, inr_scalar, hψscalar])
-      (fun j => by rw [MonoidHom.comp_apply, inr_X, hψ, reindex_X, hlogX, hEX])
-      (fun j => by rw [MonoidHom.comp_apply, inr_Z, hψ, reindex_Z, hlogZ, hEZ]) R').symm
+      ∀ R' : Pauli κ, E.toMatrix * toMatrix R' = toMatrix (ψ (GenPauli.inr R')) * E.toMatrix := by
+    intro E hEX hEZ
+    have hmul : ∀ R₁ R₂ : Pauli κ,
+        E.toMatrix * toMatrix R₁ = toMatrix (ψ (GenPauli.inr R₁)) * E.toMatrix →
+        E.toMatrix * toMatrix R₂ = toMatrix (ψ (GenPauli.inr R₂)) * E.toMatrix →
+        E.toMatrix * toMatrix (R₁ * R₂) =
+          toMatrix (ψ (GenPauli.inr (R₁ * R₂))) * E.toMatrix := by
+      intro R₁ R₂ h₁ h₂
+      rw [map_mul, ← Matrix.mul_assoc, h₁, Matrix.mul_assoc, h₂, ← Matrix.mul_assoc, ← map_mul,
+        ← map_mul, ← map_mul]
+    intro R'
+    have hall : R' ∈ Subgroup.closure
+        ({GenPauli.scalar 1} ∪ Set.range X ∪ Set.range Z : Set (Pauli κ)) := by
+      rw [Pauli.closure_generators]; trivial
+    induction hall using Subgroup.closure_induction with
+    | mem R' hR' =>
+      rcases hR' with (rfl | ⟨j, rfl⟩) | ⟨j, rfl⟩
+      · rw [inr_scalar, hψscalar, toMatrix_scalar, toMatrix_scalar, Matrix.mul_smul,
+          Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
+      · rw [inr_X, hψ, reindex_X, hlogX, hEX]
+      · rw [inr_Z, hψ, reindex_Z, hlogZ, hEZ]
+    | one => simp
+    | mul R₁ R₂ _ _ h₁ h₂ => exact hmul R₁ R₂ h₁ h₂
+    | inv R₁ _ h₁ =>
+      have hinv : R₁⁻¹ = R₁ * R₁ * R₁ := by
+        refine (eq_inv_of_mul_eq_one_left ?_).symm
+        rw [← Pauli.pow_four R₁]
+        simp only [pow_succ, pow_zero, one_mul]
+      rw [hinv]
+      exact hmul _ _ (hmul _ _ h₁ h₁) h₁
   set Q : Pauli κ := GenPauli.scalar A.phase * R
   have hPE : ∀ E : Encoder (fixedSpace (F.stabilizer : Set (Pauli ι))) (κ → F2),
       (∀ j, E.toMatrix * toMatrix (X j) = toMatrix (F.logX j) * E.toMatrix) →

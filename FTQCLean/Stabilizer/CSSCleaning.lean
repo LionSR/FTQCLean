@@ -101,16 +101,36 @@ theorem finrank_dual_inf_supp_add [DecidableEq ι] (C : LinearCode K ι) (A : Fi
   rw [finrank_supp] at h2
   omega
 
-/-- **Classical cleaning.** If every word of `H^⊥` supported on `A` lies in `W`, every word of `W^⊥`
-is, up to `H`, supported on `Aᶜ`: the dual of `H^⊥ ∩ F(A)` is `H + F(Aᶜ)`. -/
-theorem exists_clean [DecidableEq ι] {W H : LinearCode K ι} {A : Finset ι}
+/-- **Classical cleaning.** Let `H ≤ W^⊥`. If every word of `H^⊥` supported on `A` lies in `W`,
+every word of `W^⊥` is, up to `H`, supported on `Aᶜ`. -/
+theorem exists_clean [DecidableEq ι] {W H : LinearCode K ι} (hHW : H ≤ W.dual) {A : Finset ι}
     (hA : H.dual ⊓ supp (A : Set ι) ≤ W) {v : ι → K} (hv : v ∈ W.dual) :
     ∃ u ∈ H, v + u ∈ supp ((Aᶜ : Finset ι) : Set ι) := by
-  have h : v ∈ (H.dual ⊓ supp (A : Set ι)).dual :=
-    mem_dual.2 fun x hx => mem_dual.1 hv x (hA hx)
-  rw [dual_inf, dual_dual, dual_supp, ← Finset.coe_compl] at h
-  obtain ⟨u, hu, y, hy, rfl⟩ := Submodule.mem_sup.1 h
-  exact ⟨-u, neg_mem hu, by rwa [add_right_comm, add_neg_cancel, zero_add]⟩
+  have hle : (W.dual ⊓ supp ((Aᶜ : Finset ι) : Set ι)) ⊔ H ≤ W.dual := sup_le inf_le_left hHW
+  have hdim : finrank K W.dual ≤
+      finrank K ((W.dual ⊓ supp ((Aᶜ : Finset ι) : Set ι)) ⊔ H : LinearCode K ι) := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq
+      (W.dual ⊓ supp ((Aᶜ : Finset ι) : Set ι)) H
+    have h2 : (W.dual ⊓ supp ((Aᶜ : Finset ι) : Set ι)) ⊓ H =
+        H ⊓ supp ((Aᶜ : Finset ι) : Set ι) := by
+      rw [inf_comm, ← inf_assoc, inf_eq_left.mpr hHW]
+    rw [h2] at h1
+    have e1 := finrank_dual_inf_supp_add W Aᶜ
+    rw [compl_compl] at e1
+    have e2 := finrank_dual_inf_supp_add H A
+    have e3 : finrank K (H.dual ⊓ supp (A : Set ι) : LinearCode K ι) ≤
+        finrank K (W ⊓ supp (A : Set ι) : LinearCode K ι) :=
+      Submodule.finrank_mono (le_inf hA inf_le_right)
+    have e4 := finrank_dual_add_finrank W
+    have e5 := finrank_dual_add_finrank H
+    have e6 : A.card + Aᶜ.card = Fintype.card ι := Finset.card_add_card_compl A
+    omega
+  have hWN := Submodule.eq_of_le_of_finrank_le hle hdim
+  rw [← hWN] at hv
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hv
+  refine ⟨-z, neg_mem hz, ?_⟩
+  rw [add_neg_cancel_right]
+  exact hy.2
 
 end LinearCode
 
@@ -197,7 +217,7 @@ on `Aᶜ`. -/
 theorem exists_z_clean {A : Finset ι} (hA : C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X)
     {z : ι → F2} (hz : z ∈ C.C_X.dual) :
     ∃ u ∈ C.C_Z, z + u ∈ supp ((Aᶜ : Finset ι) : Set ι) :=
-  LinearCode.exists_clean hA hz
+  LinearCode.exists_clean C.C_Z_le_C_X_dual hA hz
 
 /-- **Cleaning `X`-type logical operators.** If no nontrivial `Z`-type logical operator is supported
 on `A`, every `X`-type logical operator is equivalent, up to an `X`-type stabilizer, to one
@@ -205,7 +225,7 @@ supported on `Aᶜ`. -/
 theorem exists_x_clean {A : Finset ι} (hA : C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z)
     {x : ι → F2} (hx : x ∈ C.C_Z.dual) :
     ∃ u ∈ C.C_X, x + u ∈ supp ((Aᶜ : Finset ι) : Set ι) :=
-  LinearCode.exists_clean hA hx
+  LinearCode.exists_clean C.orth hA hx
 
 omit [DecidableEq ι] in
 /-- A region of fewer qubits than the `X`-distance supports no nontrivial `X`-type logical

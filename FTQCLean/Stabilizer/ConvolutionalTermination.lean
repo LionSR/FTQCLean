@@ -848,6 +848,19 @@ theorem pairing_comm {ι : Type*} [Fintype ι] (v w : Symp ι F2[ℤ]) :
   funext g
   rw [Symp.form_swap, F2.neg_eq]
 
+/-- The normalizer of the span of a family of vectors. -/
+theorem mem_dual_span_range {ν ι' : Type*} [Fintype ν] (g : ι' → Symp ν F2) {v : Symp ν F2} :
+    v ∈ Symp.dual (Submodule.span F2 (Set.range g)) ↔ ∀ i, Symp.form (g i) v = 0 := by
+  rw [Symp.mem_dual]
+  constructor
+  · exact fun h i => h _ (Submodule.subset_span ⟨i, rfl⟩)
+  · intro h w hw
+    induction hw using Submodule.span_induction with
+    | mem x hx => obtain ⟨i, rfl⟩ := hx; exact h i
+    | zero => simp
+    | add x y _ _ hx hy => simp [hx, hy]
+    | smul a x _ hx => simp [hx]
+
 theorem coeff_ite_one_zero {k : ℤ} (hk : k ≠ 0) (c : Prop) [Decidable c] :
     (if c then (1 : F2[ℤ]) else 0).coeff k = 0 := by
   split_ifs
@@ -1239,7 +1252,7 @@ theorem pairing_closedPoly_logical {W : ℕ} {t : ℕ} (ht : t + 2 ≤ W) {L : S
 theorem logical_mem_dual_closedCode {W : ℕ} (hW : 0 < W) {t : ℕ} (ht : t + 2 ≤ W) :
     windowSymp 0 W (delay (t : ℤ) • logX) ∈ Symp.dual (closedCode W hW).hat ∧
       windowSymp 0 W (delay (t : ℤ) • logZ) ∈ Symp.dual (closedCode W hW).hat := by
-  simp only [hat_closedCode, Symp.mem_dual_span, Set.forall_mem_range]
+  rw [hat_closedCode, mem_dual_span_range, mem_dual_span_range]
   refine ⟨fun i => ?_, fun i => ?_⟩ <;>
     rw [closedGen, form_windowSymp (supportedIn_closedPoly hW i)]
   · exact pairing_closedPoly_logical ht (Or.inl rfl) i
@@ -1632,7 +1645,7 @@ anticommute with `M₀`, and on block `W - 1` the right terminators fix `X̄`.) 
 theorem logical_mem_dual_closedCode {W : ℕ} (hW : 0 < W) {t : ℕ} (ht : t + 2 ≤ W) :
     windowSymp (-1) (W + 1) (delay (t : ℤ) • logX) ∈ Symp.dual (closedCode W hW).hat ∧
       windowSymp (-1) (W + 1) (delay (t : ℤ) • logZ) ∈ Symp.dual (closedCode W hW).hat := by
-  simp only [hat_closedCode, Symp.mem_dual_span, Set.forall_mem_range]
+  rw [hat_closedCode, mem_dual_span_range, mem_dual_span_range]
   refine ⟨fun i => ?_, fun i => ?_⟩ <;>
     rw [closedGen, form_windowSymp (supportedIn_closedPoly hW i)]
   · exact pairing_closedPoly_logical ht (Or.inl rfl) i

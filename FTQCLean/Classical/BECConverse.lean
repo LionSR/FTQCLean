@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.GeneralizedHammingWeights
 import FTQCLean.Classical.PolarBECDecoding
 
 /-!
@@ -196,11 +195,24 @@ theorem prob_good_le {ε R : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : 1 - ε <
   -- the data words supported on `A`
   set D : Finset ((Fin n → Bool) → F2) := univ.filter fun u => ∀ v ∉ A, u v = 0
   have hD : 2 ^ #A ≤ #D := by
-    have h := Module.natCard_eq_pow_finrank (K := F2)
-      (V := (LinearCode.supported A : Submodule F2 _))
-    rw [LinearCode.finrank_supported, Nat.card_zmod, Nat.subtype_card D fun u => by
-      simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, LinearCode.mem_supported]] at h
-    exact h.ge
+    have : #D = 2 ^ #A := by
+      have hbij : #D = Fintype.card (A → F2) := by
+        refine Finset.card_bij' (fun u _ => fun a : A => u a)
+          (fun g _ => fun v => if h : v ∈ A then g ⟨v, h⟩ else 0) (by simp) ?_ ?_ ?_
+        · intro g _
+          simp only [D, Finset.mem_filter, Finset.mem_univ, true_and]
+          intro v hv; simp [hv]
+        · intro u hu
+          simp only [D, Finset.mem_filter, Finset.mem_univ, true_and] at hu
+          funext v
+          by_cases hv : v ∈ A
+          · simp [hv]
+          · simp [hv, hu v hv]
+        · intro g _
+          funext a
+          simp
+      rw [hbij, Fintype.card_fun, ZMod.card, Fintype.card_coe]
+    rw [this]
   have hcardP : Fintype.card (Fin n → Bool) = 2 ^ n := by simp
   have hP : 0 < Fintype.card (Fin n → Bool) := Fintype.card_pos
   have hconv := BEC.prob_injOn_le (α := F2) (by simp) (enc n) D hD (k := #A) h0 h1 hR

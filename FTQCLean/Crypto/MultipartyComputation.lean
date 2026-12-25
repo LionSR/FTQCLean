@@ -193,6 +193,14 @@ theorem exists_isRecombination (hα : Function.Injective α) (hk : k ≤ Fintype
 
 end Shares
 
+/-- An additive character turns sums into products. -/
+theorem addChar_sum {A κ : Type} [AddCommMonoid A] (χ : AddChar A ℂ) (s : Finset κ)
+    (f : κ → A) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
+
 /-! ### Encoded states -/
 
 section Encoded
@@ -255,36 +263,19 @@ theorem shareState_apply_of_not_isShare (hk : 1 ≤ k) {s : F} {x : ι → F}
 
 variable {B : Type} [Fintype B]
 
-variable (α) in
-/-- The (unnormalized) **encoder of blocks with the thresholds `κ b`**: the column of the
-logical basis vector `s` is `⨂ b, |(s b)‾⟩` with the block `b` shared with threshold `κ b`. -/
-noncomputable def encoderMixed (κ : B → ℕ) : Matrix (B → ι → F) (B → F) ℂ :=
-  of fun x s => ∏ b, shareState α (κ b) (s b) (x b)
-
 /-- The (unnormalized) encoder of the blocks `B` of polynomial sharings: the column of the
 logical basis vector `s` is `⨂ b, |(s b)‾⟩`. -/
 noncomputable def encoder (α : ι → F) (k : ℕ) : Matrix (B → ι → F) (B → F) ℂ :=
   of fun x s ↦ ∏ b, shareState α k (s b) (x b)
 
-theorem encoderMixed_const (k : ℕ) : encoderMixed (B := B) α (fun _ => k) = encoder α k := rfl
-
-theorem encoderMixed_apply_of_isShare (hα : Function.Injective α) {κ : B → ℕ}
-    (hκ : ∀ b, κ b ≤ Fintype.card ι) {s : B → F} {x : B → ι → F}
-    (h : ∀ b, IsShare α (κ b) (s b) (x b)) : encoderMixed α κ x s = 1 :=
-  Finset.prod_eq_one fun b _ => shareState_apply_of_isShare hα (hκ b) (h b)
-
-theorem encoderMixed_apply_of_not {κ : B → ℕ} (hκ1 : ∀ b, 1 ≤ κ b) {s : B → F} {x : B → ι → F}
-    (h : ¬ ∀ b, IsShare α (κ b) (s b) (x b)) : encoderMixed α κ x s = 0 := by
-  obtain ⟨b, hb⟩ := not_forall.mp h
-  exact Finset.prod_eq_zero (Finset.mem_univ b) (shareState_apply_of_not_isShare (hκ1 b) hb)
-
 theorem encoder_apply_of_isShareVec (hα : Function.Injective α) (hk : k ≤ Fintype.card ι)
     {s : B → F} {x : B → ι → F} (h : IsShareVec α k s x) : encoder α k x s = 1 :=
-  encoderMixed_apply_of_isShare hα (fun _ => hk) h
+  Finset.prod_eq_one fun b _ ↦ shareState_apply_of_isShare hα hk (h b)
 
 theorem encoder_apply_of_not_isShareVec (hk : 1 ≤ k) {s : B → F} {x : B → ι → F}
-    (h : ¬ IsShareVec α k s x) : encoder α k x s = 0 :=
-  encoderMixed_apply_of_not (fun _ => hk) h
+    (h : ¬ IsShareVec α k s x) : encoder α k x s = 0 := by
+  obtain ⟨b, hb⟩ := not_forall.mp h
+  exact Finset.prod_eq_zero (Finset.mem_univ b) (shareState_apply_of_not_isShare hk hb)
 
 theorem encoder_apply_eq_of_iff (hα : Function.Injective α) (hk1 : 1 ≤ k)
     (hk : k ≤ Fintype.card ι) {s s' : B → F} {x x' : B → ι → F}
@@ -359,9 +350,9 @@ theorem transversalPhase_mul_encoder (hα : Function.Injective α) (hk1 : 1 ≤ 
   ext x s
   rw [transversalPhase, logicalPhase, diagonal_mul, mul_diagonal]
   by_cases h : IsShareVec α k s x
-  · rw [encoder_apply_of_isShareVec hα hk h, one_mul, mul_one, GenPauli.addChar_map_sum]
+  · rw [encoder_apply_of_isShareVec hα hk h, one_mul, mul_one, addChar_sum]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
-    rw [← GenPauli.addChar_map_sum, ← (h b).sum_mul_eq hr, Finset.mul_sum]
+    rw [← addChar_sum, ← (h b).sum_mul_eq hr, Finset.mul_sum]
     simp only [mul_assoc]
   · rw [encoder_apply_of_not_isShareVec hk1 h, mul_zero, zero_mul]
 

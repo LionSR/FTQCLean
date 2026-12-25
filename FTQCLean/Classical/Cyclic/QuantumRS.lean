@@ -55,15 +55,28 @@ variable [NeZero n] {α : F}
 /-- The Reed–Solomon generator `lcm_{1 ≤ j < δ} m_{α^j}` is `∏_{j=1}^{δ-1} (X - α^j)`. -/
 theorem map_bchGen (hα : IsPrimitiveRoot α n) {δ : ℕ} (hδ : δ ≤ n) :
     (bchGen F α 1 δ).map (algebraMap F F) = ∏ j ∈ Icc 1 (δ - 1), (X - C (α ^ j)) := by
-  refine map_eq_prod_X_sub_C hα (fun j hj => ?_) (bchGen_monic α 1 δ) (fun j hj => ?_) ?_
-  · have := (mem_Icc.1 hj).2
+  have hmon := bchGen_monic (K := F) α 1 δ
+  have hlt : ∀ j ∈ Icc 1 (δ - 1), j < n := fun j hj => by
+    have := (mem_Icc.1 hj).2
     have := NeZero.ne n
     omega
-  · have hj' := mem_Icc.1 hj
-    have h := aeval_bchGen (K := F) α 1 δ (j := j - 1) (by omega)
-    rwa [show 1 + (j - 1) = j by omega] at h
-  · have := natDegree_bchGen_le (K := F) α 1 δ
-    simpa using this
+  have hdeg : (∏ j ∈ Icc 1 (δ - 1), (X - C (α ^ j))).natDegree = δ - 1 := by
+    rw [natDegree_prod_of_monic _ _ fun j _ => monic_X_sub_C _,
+      sum_congr rfl fun j _ => natDegree_X_sub_C (α ^ j)]
+    simp
+  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun j _ =>
+    monic_X_sub_C _) (hmon.map _) ?_ ?_
+  · refine Finset.prod_dvd_of_coprime (fun i hi j hj hij => ?_) fun j hj => ?_
+    · refine isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 fun h' => hij ?_).isUnit
+      exact hα.pow_inj (hlt i hi) (hlt j hj) h'
+    · rw [dvd_iff_isRoot, IsRoot, eval_map_algebraMap]
+      have h := aeval_bchGen (K := F) α 1 δ (j := j - 1) (by
+        have := mem_Icc.1 hj
+        omega)
+      rwa [show 1 + (j - 1) = j by have := (mem_Icc.1 hj).1; omega] at h
+  · rw [hdeg, natDegree_map]
+    have := natDegree_bchGen_le (K := F) α 1 δ
+    rwa [finrank_self, mul_one] at this
 
 theorem natDegree_bchGen (hα : IsPrimitiveRoot α n) {δ : ℕ} (hδ : δ ≤ n) :
     (bchGen F α 1 δ).natDegree = δ - 1 := by

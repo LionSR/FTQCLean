@@ -65,22 +65,33 @@ theorem le_hammingNorm {B : Finset (Finset X)} (hB : IsPartialLinear B) {r : ℕ
     exact hx0 (funext h)
   set S := univ.filter fun i => x i ≠ 0
   have hpS : p ∈ S := by simp [S, hp]
-  -- every block through `p` contains a second support point, which lies on no other such block
-  have hcard : #(B.filter (p ∈ ·)) ≤ #(S.erase p) := by
-    refine card_le_card_of_forall_subsingleton (fun b q => q ∈ b) (fun b hb => ?_)
-      fun q hq b hb b' hb' => ?_
-    · rw [mem_filter] at hb
-      by_contra h
-      have hsum := hx b hb.1
-      rw [← add_sum_erase _ _ hb.2, sum_eq_zero fun i hi => ?_, add_zero,
-        F2.eq_one_of_ne_zero hp] at hsum
-      · exact one_ne_zero hsum
-      · by_contra hi0
-        exact h ⟨i, mem_erase.2 ⟨ne_of_mem_erase hi, by simp [S, hi0]⟩, mem_of_mem_erase hi⟩
-    · obtain ⟨h1, h1q⟩ := hb
-      obtain ⟨h2, h2q⟩ := hb'
-      rw [mem_filter] at h1 h2
-      exact hB b h1.1 b' h2.1 p q (ne_of_mem_erase hq).symm h1.2 h1q h2.2 h2q
+  -- every block through `p` contains a second support point
+  have hsecond : ∀ b ∈ B.filter (p ∈ ·), ∃ q ∈ b, q ≠ p ∧ x q ≠ 0 := by
+    intro b hb
+    rw [mem_filter] at hb
+    by_contra h
+    push Not at h
+    have hsum := hx b hb.1
+    rw [← add_sum_erase _ _ hb.2, sum_eq_zero fun i hi => h i (mem_of_mem_erase hi)
+      (ne_of_mem_erase hi), add_zero, F2.eq_one_of_ne_zero hp] at hsum
+    exact one_ne_zero hsum
+  classical
+  let f : Finset X → X := fun b => if h : ∃ q ∈ b, q ≠ p ∧ x q ≠ 0 then h.choose else p
+  have hf : ∀ b ∈ B.filter (p ∈ ·), f b ∈ b ∧ f b ≠ p ∧ x (f b) ≠ 0 := by
+    intro b hb
+    have h := hsecond b hb
+    simp only [f, h, dite_true]
+    exact h.choose_spec
+  have hinj : Set.InjOn f (B.filter (p ∈ ·) : Set (Finset X)) := by
+    intro b hb b' hb' heq
+    have h1 := hf b hb
+    have h2 := hf b' hb'
+    rw [coe_filter] at hb hb'
+    exact hB b hb.1 b' hb'.1 p (f b) (Ne.symm h1.2.1) hb.2 h1.1 hb'.2 (heq ▸ h2.1)
+  have hmaps : ∀ b ∈ B.filter (p ∈ ·), f b ∈ S.erase p := fun b hb => by
+    have h := hf b hb
+    exact mem_erase.2 ⟨h.2.1, by simp [S, h.2.2]⟩
+  have hcard := card_le_card_of_injOn f hmaps hinj
   rw [card_erase_of_mem hpS] at hcard
   have hS : #S = hammingNorm x := rfl
   have := hr p

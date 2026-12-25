@@ -3,17 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Cyclic.Quantum
-import FTQCLean.Classical.Cyclic.BinaryBCH
-import Mathlib.FieldTheory.Finite.GaloisField
+import FTQCLean.Classical.Cyclic.Steane
 
 /-!
 # Quantum Hamming codes
 
 For every `m ≥ 3` the binary cyclic Hamming code of length `n = 2^m - 1` contains its dual, and
 its CSS code is a `[[2^m - 1, 2^m - 1 - 2m, ≥ 3]]` qubit code
-(`CyclicCode.QuantumHamming.exists_quantumHamming`); `m = 3` is the Steane code
-(`CyclicCode.QuantumHamming.exists_steane`).
+(`CyclicCode.QuantumHamming.exists_quantumHamming`); `m = 3` is the Steane code.
 
 **Zeros.** For a primitive `n`-th root of unity `α ∈ 𝔽_{2^m}`
 (`CyclicCode.QuantumHamming.exists_primitive`), the narrow-sense BCH generator of designed
@@ -26,8 +23,6 @@ more than two binary digits.
 
 ## References
 
-* A. M. Steane, *Multiple particle interference and quantum error correction*, Proc. R. Soc.
-  Lond. A 452 (1996).
 * A. M. Steane, *Simple quantum error-correcting codes*, Phys. Rev. A 54 (1996).
 * D. Gottesman, *Class of quantum error-correcting codes saturating the quantum Hamming bound*,
   Phys. Rev. A 54 (1996).
@@ -115,17 +110,29 @@ variable {m} {α : GaloisField 2 m}
 /-- The narrow-sense BCH generator of designed distance `3` splits as `∏_{a < m} (X - α^{2^a})`. -/
 theorem map_bchGen (hm : 2 ≤ m) (hα : IsPrimitiveRoot α (2 ^ m - 1)) :
     (bchGen F2 α 1 3).map (algebraMap F2 (GaloisField 2 m)) = ∏ j ∈ S m, (X - C (α ^ j)) := by
-  refine map_eq_prod_X_sub_C hα (fun j hj => lt_of_mem_S m hm hj) (bchGen_monic α 1 3)
-    (fun j hj => ?_) (le_of_le_of_eq ?_ (card_S m).symm)
-  · have hmin : minpoly F2 α ∣ bchGen F2 α 1 3 :=
-      minpoly.dvd F2 _ (by simpa using aeval_bchGen (K := F2) α 1 3 (j := 0) (by norm_num))
-    obtain ⟨q, hq⟩ := hmin
-    simp only [S, mem_image, mem_range] at hj
-    obtain ⟨a, -, rfl⟩ := hj
-    have h1 := minpoly.aeval F2 (α ^ (2 ^ a * 1))
-    rw [minpoly_two_pow_mul, pow_one, mul_one] at h1
-    rw [hq, map_mul, h1, zero_mul]
-  · have := natDegree_bchGen_two_le (L := GaloisField 2 m) α 1
+  have hmon : (bchGen F2 α 1 3).Monic := bchGen_monic α 1 3
+  have hdeg : (∏ j ∈ S m, (X - C (α ^ j))).natDegree = m := by
+    rw [natDegree_prod_of_monic _ _ fun j _ => monic_X_sub_C _,
+      Finset.sum_congr rfl fun j _ => natDegree_X_sub_C (α ^ j)]
+    simp [card_S]
+  refine (eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun j _ =>
+    monic_X_sub_C _) (hmon.map _) ?_ ?_)
+  · refine Finset.prod_dvd_of_coprime (fun i hi j hj hij => ?_) fun j hj => ?_
+    · refine isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.2 fun h' => hij ?_).isUnit
+      exact hα.pow_inj (lt_of_mem_S m hm hi) (lt_of_mem_S m hm hj) h'
+    · rw [dvd_iff_isRoot, IsRoot, eval_map_algebraMap]
+      have hmin : minpoly F2 α ∣ bchGen F2 α 1 3 := by
+        have := aeval_bchGen (K := F2) α 1 3 (j := 0) (by norm_num)
+        exact minpoly.dvd F2 _ (by simpa using this)
+      obtain ⟨q, hq⟩ := hmin
+      rw [hq, map_mul]
+      simp only [S, mem_image, mem_range] at hj
+      obtain ⟨a, -, rfl⟩ := hj
+      have h1 := minpoly.aeval F2 (α ^ (2 ^ a * 1))
+      rw [minpoly_two_pow_mul, pow_one, mul_one] at h1
+      rw [h1, zero_mul]
+  · rw [hdeg, natDegree_map]
+    have := natDegree_bchGen_two_le (L := GaloisField 2 m) α 1
     rwa [one_mul, GaloisField.finrank 2 (by omega : m ≠ 0)] at this
 
 /-- **Quantum Hamming codes.** For every `m ≥ 3` there is a qubit stabilizer code on
@@ -165,10 +172,5 @@ theorem exists_quantumHamming (hm : 3 ≤ m) :
       | succ k hk ih => rw [pow_succ]; omega
     omega
   omega
-
-/-- **The Steane code** is the case `m = 3`: one logical qubit in seven, distance at least `3`. -/
-theorem exists_steane : ∃ Q : QuditStabCode 2 (ZMod 7), Q.numLogical = 1 ∧ 3 ≤ Q.distance := by
-  obtain ⟨n, _, Q, rfl, h⟩ := exists_quantumHamming le_rfl
-  exact ⟨Q, h⟩
 
 end CyclicCode.QuantumHamming

@@ -60,13 +60,22 @@ def colDeg (H : Matrix κ ι F2) (j : ι) : ℕ := (univ.filter fun i => H i j �
 
 variable (H : Matrix κ ι F2) {c : ℕ}
 
+omit [Fintype κ] [Fintype ι] in
+/-- Double counting of the edges between `A` and `B`. -/
+theorem sum_card_filter_comm (A : Finset κ) (B : Finset ι) :
+    ∑ i ∈ A, (B.filter fun j => H i j ≠ 0).card = ∑ j ∈ B, (A.filter fun i => H i j ≠ 0).card := by
+  simp only [Finset.card_filter]
+  exact Finset.sum_comm
+
 omit [Fintype ι] in
 /-- The edges at `S` number at most `c |S|`. -/
 theorem sum_deg_le (hcol : ∀ j, colDeg H j ≤ c) (S : Finset ι) :
-    ∑ i, deg H S i ≤ c * S.card :=
-  (by simp only [deg, colDeg, Finset.card_filter]; exact Finset.sum_comm :
-      ∑ i, deg H S i = ∑ j ∈ S, colDeg H j).trans_le <|
-    (Finset.sum_le_card_nsmul _ _ c fun j _ => hcol j).trans_eq (by rw [smul_eq_mul, mul_comm])
+    ∑ i, deg H S i ≤ c * S.card := by
+  unfold deg
+  rw [sum_card_filter_comm H univ S]
+  calc ∑ j ∈ S, (univ.filter fun i => H i j ≠ 0).card ≤ ∑ _j ∈ S, c :=
+        Finset.sum_le_sum fun j _ => hcol j
+    _ = c * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
 omit [Fintype ι] in
 /-- **Unique neighbours.** `2 |N(S)| ≤ |U(S)| + c |S|`. -/
@@ -255,15 +264,22 @@ theorem exists_canFlip (hcol : ∀ j, colDeg H j ≤ c) {t : ℕ}
   have hU : c * S.card < 2 * U.card := by omega
   -- each unique neighbour sees exactly one bit of `S`
   have hcount : ∑ j ∈ S, (U.filter fun i => H i j ≠ 0).card = U.card := by
-    have h : ∑ i ∈ U, deg H S i = U.card :=
-      (Finset.sum_congr rfl fun i hi => (Finset.mem_filter.1 hi).2).trans (by simp [U, uniq])
-    rw [← h]
-    simp only [deg, Finset.card_filter]
-    exact Finset.sum_comm
+    rw [← sum_card_filter_comm H U S]
+    calc ∑ i ∈ U, (S.filter fun j => H i j ≠ 0).card = ∑ _i ∈ U, 1 :=
+          Finset.sum_congr rfl fun i hi => by
+            simp only [U, uniq, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+            exact hi
+      _ = U.card := by simp
   -- so some bit of `S` sees more than `c / 2` unique neighbours
-  obtain ⟨j, -, hj⟩ : ∃ j ∈ S, c < 2 * (U.filter fun i => H i j ≠ 0).card :=
-    Finset.exists_lt_of_sum_lt (by
-      rwa [Finset.sum_const, smul_eq_mul, mul_comm, ← Finset.mul_sum, hcount])
+  obtain ⟨j, -, hj⟩ : ∃ j ∈ S, c < 2 * (U.filter fun i => H i j ≠ 0).card := by
+    by_contra hno
+    push Not at hno
+    have : 2 * U.card ≤ c * S.card := by
+      rw [← hcount, Finset.mul_sum]
+      calc ∑ j ∈ S, 2 * (U.filter fun i => H i j ≠ 0).card ≤ ∑ _j ∈ S, c :=
+            Finset.sum_le_sum hno
+        _ = c * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+    omega
   refine ⟨j, ?_⟩
   have hsub : (U.filter fun i => H i j ≠ 0) ⊆
       ((univ.filter fun i => H i j ≠ 0).filter fun i => (H *ᵥ e) i ≠ 0) := by

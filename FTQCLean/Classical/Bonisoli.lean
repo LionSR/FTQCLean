@@ -45,7 +45,7 @@ theorem hammingNorm_eq_sum_sgn (v : ι → ZMod 2) :
   classical
   simp only [hammingNorm, card_filter, Nat.cast_sum]
   refine sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (v i) with h | h <;> rw [h] <;> norm_num
+  rcases zmod2_cases (v i) with h | h <;> rw [h] <;> norm_num
 
 omit [Fintype ι] in
 /-- `(u G)_i = u · (column i of G)`. -/

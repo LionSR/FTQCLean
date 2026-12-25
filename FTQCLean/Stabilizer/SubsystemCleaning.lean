@@ -57,16 +57,42 @@ theorem finrank_dual_inf_supported_add (V : Submodule F2 (Symp ι F2)) (A : Fins
   rw [finrank_supported] at h2
   omega
 
-/-- **Cleaning in the symplectic space.** If every vector of `H^⊥` supported on `A` lies in
-`W`, every vector of `W^⊥` is, up to `H`, supported on `Aᶜ`: the dual of `H^⊥ ∩ P(A)` is
-`H + P(Aᶜ)`. This is the cleaning step for both the stabilizer and the subsystem case. -/
-theorem exists_clean {W H : Submodule F2 (Symp ι F2)} {A : Finset ι}
+/-- **Cleaning in the symplectic space.** Let `H ≤ W^⊥` (`H ≤ N := W^⊥`). If every vector of
+`H^⊥` supported on `A` lies in `W`, every vector of `N` is, up to `H`, supported on `Aᶜ`; this is
+the cleaning step for both the stabilizer and the subsystem case. -/
+theorem exists_clean {W H : Submodule F2 (Symp ι F2)} (hHW : H ≤ dual W) {A : Finset ι}
     (hA : dual H ⊓ supported (A : Set ι) ≤ W) {v : Symp ι F2} (hv : v ∈ dual W) :
     ∃ u ∈ H, v + u ∈ supported ((Aᶜ : Finset ι) : Set ι) := by
-  have h := dual_le_dual hA hv
-  rw [dual_inf, dual_dual, dual_supported_eq, ← Finset.coe_compl] at h
-  obtain ⟨u, hu, y, hy, rfl⟩ := Submodule.mem_sup.1 h
-  exact ⟨-u, neg_mem hu, by rwa [add_right_comm, add_neg_cancel, zero_add]⟩
+  have hle : (dual W ⊓ supported ((Aᶜ : Finset ι) : Set ι)) ⊔ H ≤ dual W :=
+    sup_le inf_le_left hHW
+  have hdim : finrank F2 (dual W) ≤
+      finrank F2 ((dual W ⊓ supported ((Aᶜ : Finset ι) : Set ι)) ⊔ H :
+        Submodule F2 (Symp ι F2)) := by
+    have h1 := Submodule.finrank_sup_add_finrank_inf_eq
+      (dual W ⊓ supported ((Aᶜ : Finset ι) : Set ι)) H
+    have h2 : (dual W ⊓ supported ((Aᶜ : Finset ι) : Set ι)) ⊓ H =
+        H ⊓ supported ((Aᶜ : Finset ι) : Set ι) := by
+      rw [inf_comm, ← inf_assoc, inf_eq_left.mpr hHW]
+    rw [h2] at h1
+    -- the two counting formulas
+    have e1 := finrank_dual_inf_supported_add W Aᶜ
+    rw [compl_compl] at e1
+    have e2 := finrank_dual_inf_supported_add H A
+    -- `dual H ∩ P(A) = W ∩ P(A)`
+    have e3 : finrank F2 (dual H ⊓ supported (A : Set ι) : Submodule F2 (Symp ι F2)) ≤
+        finrank F2 (W ⊓ supported (A : Set ι) : Submodule F2 (Symp ι F2)) :=
+      Submodule.finrank_mono (le_inf hA inf_le_right)
+    have e4 := finrank_add_finrank_dual W
+    have e5 := finrank_add_finrank_dual H
+    have e6 : A.card + Aᶜ.card = Fintype.card ι := Finset.card_add_card_compl A
+    omega
+  have hWN := Submodule.eq_of_le_of_finrank_le hle hdim
+  rw [← hWN] at hv
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hv
+  refine ⟨z, hz, ?_⟩
+  have hzz : z + z = 0 := funext fun j => CharTwo.add_self_eq_zero (z j)
+  rw [add_assoc, hzz, add_zero]
+  exact hy.2
 
 end Symp
 
@@ -139,7 +165,7 @@ theorem exists_bare_clean {A : Finset ι}
     (hA : Symp.dual C.stab.hat ⊓ Symp.supported (A : Set ι) ≤ C.gaugeHat)
     {v : Symp ι F2} (hv : v ∈ Symp.dual C.gaugeHat) :
     ∃ u ∈ C.stab.hat, v + u ∈ Symp.supported ((Aᶜ : Finset ι) : Set ι) :=
-  Symp.exists_clean hA hv
+  Symp.exists_clean C.hat_le_dual_gaugeHat hA hv
 
 /-- **Cleaning dressed logical operators.** If no nontrivial bare logical operator is supported on
 `A`, every dressed logical operator is equivalent, up to a gauge operator, to one supported on
@@ -148,7 +174,7 @@ theorem exists_dressed_clean {A : Finset ι}
     (hA : Symp.dual C.gaugeHat ⊓ Symp.supported (A : Set ι) ≤ C.stab.hat)
     {v : Symp ι F2} (hv : v ∈ Symp.dual C.stab.hat) :
     ∃ u ∈ C.gaugeHat, v + u ∈ Symp.supported ((Aᶜ : Finset ι) : Set ι) :=
-  Symp.exists_clean hA hv
+  Symp.exists_clean C.gaugeHat_le_dual_hat hA hv
 
 omit [DecidableEq ι] in
 /-- A region of fewer qubits than the dressed distance supports no nontrivial dressed logical

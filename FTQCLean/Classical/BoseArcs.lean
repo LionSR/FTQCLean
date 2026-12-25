@@ -149,20 +149,21 @@ theorem triple_swap (u v w : Fin 3 → K) : u ⬝ᵥ v ⨯₃ w = -(w ⬝ᵥ v �
   norm_num
   ring
 
+theorem exists_third [Fintype ι] (h3 : 3 ≤ Fintype.card ι) (a j : ι) : ∃ k, k ≠ a ∧ k ≠ j :=
+  Cardinal.exists_ne_ne_of_three_le (by rw [Cardinal.mk_fintype]; exact_mod_cast h3) a j
+
 variable {g : ι → Fin 3 → K}
 
 theorem IsArc.cross_ne_zero' [Fintype ι] (hg : IsArc g) (h3 : 3 ≤ Fintype.card ι) {i j : ι}
     (hij : i ≠ j) :
     g i ⨯₃ g j ≠ 0 := by
   classical
-  obtain ⟨k, hki, hkj⟩ := Cardinal.exists_ne_ne_of_three_le
-    (by rw [Cardinal.mk_fintype]; exact_mod_cast h3) i j
+  obtain ⟨k, hki, hkj⟩ := exists_third h3 i j
   exact hg.cross_ne_zero hij (Ne.symm hkj) (Ne.symm hki)
 
 theorem IsArc.ne_zero [Fintype ι] (hg : IsArc g) (h3 : 3 ≤ Fintype.card ι) (i : ι) : g i ≠ 0 := by
   classical
-  have := Fintype.one_lt_card_iff_nontrivial.1 (one_lt_two.trans h3)
-  obtain ⟨j, hji⟩ := exists_ne i
+  obtain ⟨j, hji, -⟩ := exists_third h3 i i
   intro h0
   apply hg.cross_ne_zero' h3 (Ne.symm hji)
   rw [h0, map_zero, LinearMap.zero_apply]

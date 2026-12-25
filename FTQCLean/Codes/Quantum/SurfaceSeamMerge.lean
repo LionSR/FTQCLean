@@ -27,11 +27,25 @@ theorem restrict_x (r : SurfaceMergeXCheck m) :
   let H := hgpHX (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofX (H.row i) ∈ (surfaceCode m).toStabCode :=
     CSSCode.ofX_mem_toStabCode (LinearCode.row_mem_ofGenerator H i)
-  rcases r with ⟨i,c⟩ | ⟨i,c⟩
-  · refine StabCode.mem_sumBlock.mpr ⟨_,old (i,c),1,Subgroup.one_mem _,?_⟩
-    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
-  · refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old (i,c),?_⟩
-    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
+  cases r with
+  | inl r =>
+    refine StabCode.mem_sumBlock.mpr ⟨_,old r,1,Subgroup.one_mem _,?_⟩
+    ext1
+    · funext q
+      rcases r with ⟨i,c⟩
+      cases q <;> rfl
+    · funext q
+      cases q <;> rfl
+    · rfl
+  | inr r =>
+    refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old r,?_⟩
+    ext1
+    · funext q
+      rcases r with ⟨i,c⟩
+      cases q <;> rfl
+    · funext q
+      cases q <;> rfl
+    · rfl
 
 abbrev OldZ (m : ℕ) := (Fin (m+1) × Fin m) ⊕ (Fin (m+1) × Fin m)
 
@@ -40,11 +54,25 @@ theorem restrict_z (r : OldZ m) :
   let H := hgpHZ (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofZ (H.row i) ∈ (surfaceCode m).toStabCode :=
     CSSCode.ofZ_mem_toStabCode (LinearCode.row_mem_ofGenerator H i)
-  rcases r with ⟨i,c⟩ | ⟨i,c⟩
-  · refine StabCode.mem_sumBlock.mpr ⟨_,old (i,c),1,Subgroup.one_mem _,?_⟩
-    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
-  · refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old (i,c),?_⟩
-    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
+  cases r with
+  | inl r =>
+    refine StabCode.mem_sumBlock.mpr ⟨_,old r,1,Subgroup.one_mem _,?_⟩
+    ext1
+    · funext q
+      cases q <;> rfl
+    · funext q
+      rcases r with ⟨i,c⟩
+      cases q <;> rfl
+    · rfl
+  | inr r =>
+    refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old r,?_⟩
+    ext1
+    · funext q
+      cases q <;> rfl
+    · funext q
+      rcases r with ⟨i,c⟩
+      cases q <;> rfl
+    · rfl
 
 /-- Action on an arbitrary incoming patch wavefunction, without collapsing
 the unmeasured patch degrees of freedom or eliminating the bridge. -/
@@ -64,6 +92,11 @@ theorem translate {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
     rw [Pauli.toMatrix_apply,GenPauli.ofX_x,ite_eq_right (fun e => hx (eq_sub_of_add_eq e.symm)),
       zero_mul]
   · simp
+
+theorem signZ {Q : Type} [Fintype Q] [DecidableEq Q] (u : Q → F2)
+    (ψ : (Q → F2) → ℂ) (y : Q → F2) :
+    (Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ) y = (-1 : ℂ) ^ (u ⬝ᵥ y).val * ψ y := by
+  simp [Matrix.mulVec,dotProduct,Pauli.toMatrix_apply,ite_mul]
 
 /-- Every extended boundary or bulk X row fixes the output of every
 branch on the full two-block incoming code space. -/
@@ -94,7 +127,7 @@ theorem merged_Z (p : (round m).Index) {ψ : (Patches m → F2) → ℂ}
     Pauli.toMatrix (Pauli.ofZ ((surfaceMergeHZ m).row r)) *ᵥ (branch p *ᵥ ψ) =
       ((-1 : ℂ) ^ (r.elim (fun _ => 0) (record p)).val) • (branch p *ᵥ ψ) := by
   funext y
-  rw [Pauli.toMatrix_ofZ_mulVec_apply,Pi.smul_apply,smul_eq_mul,branch_state]
+  rw [signZ,Pi.smul_apply,smul_eq_mul,branch_state]
   split
   · rename_i fit
     cases r with
@@ -111,7 +144,7 @@ theorem merged_Z (p : (round m).Index) {ψ : (Patches m → F2) → ℂ}
         simp only [silent,zero_mul,sum_const_zero,add_zero]
         rfl
       have fixed := congrFun (StabCode.mem_codeSpace.mp enc _ (restrict_z r)) (y ∘ Sum.inl)
-      rw [Pauli.toMatrix_ofZ_mulVec_apply] at fixed
+      rw [signZ] at fixed
       change (-1 : ℂ) ^ (u ⬝ᵥ y).val * _ = (-1 : ℂ)^((0 : F2).val) * _
       rw [restrict,mul_left_comm,fixed]
       simp

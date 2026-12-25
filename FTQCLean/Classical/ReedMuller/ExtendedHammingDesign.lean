@@ -60,6 +60,24 @@ theorem steiner_blocks {C : LinearCode (ZMod 2) ι} {d w t : ℕ}
   obtain ⟨c', ⟨hc', hw'⟩, rfl⟩ := hb'
   rw [eq_of_subset hd hlt hc hc' hw hw' hS hSb hSb']
 
+/-- The all-ones word is the only word of full weight. -/
+theorem A_card {C : LinearCode (ZMod 2) ι} (hsd : C.IsSelfDual)
+    (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x) : A C (Fintype.card ι) = 1 := by
+  rw [A, card_eq_one]
+  refine ⟨1, ?_⟩
+  ext c
+  simp only [mem_filter, mem_words, mem_singleton]
+  constructor
+  · rintro ⟨_, hc⟩
+    have hw := hammingNorm_add_one c
+    rw [hc, Nat.sub_self, hammingNorm_eq_zero] at hw
+    rw [← add_one_add_one c, hw, zero_add]
+  · rintro rfl
+    refine ⟨one_mem hsd h4, ?_⟩
+    have hw := hammingNorm_add_one (0 : ι → ZMod 2)
+    rw [zero_add, hammingNorm_zero, Nat.sub_zero] at hw
+    exact hw
+
 end BinaryDesign
 
 namespace ExtendedHammingDesign
@@ -95,7 +113,7 @@ theorem A_four : A (reedMuller 1 3) 4 = 14 := by
     fun c hc => weight_mem (mem_words.1 hc)
   rw [sum_insert (by decide), sum_insert (by decide), sum_singleton] at hsplit
   have h0 : A (reedMuller 1 3) 0 = 1 := A_zero
-  have h8 := A_card isSelfDual
+  have h8 := A_card isSelfDual fun x hx => four_dvd hx
   rw [card_index] at h8
   simp only [A] at h0 h8
   rw [hW] at hsplit

@@ -187,13 +187,26 @@ theorem IsValid.exists_encoder {F : StabFrame ι ρ κ} (hF : F.IsValid) (e : ρ
       Clifford.map_fixedSpace, hU, ← Set.range_comp]
     have hcomp : φ ∘ (fun i : ρ => (Z (e (Sum.inl i)) : Pauli ι)) = F.gen := funext hgen
     rw [hcomp, StabFrame.stabilizer, Pauli.fixedSpace_closure]
-  have hlog : ∀ {P : Pauli κ} {Q : Pauli ι},
-      Clifford.ancillaEmbed e * toMatrix P = toMatrix Q * Clifford.ancillaEmbed e →
-      Umat * Clifford.ancillaEmbed e * toMatrix P =
-        toMatrix (φ Q) * (Umat * Clifford.ancillaEmbed e) := fun h => by
-    rw [Matrix.mul_assoc, h, ← Matrix.mul_assoc, hU_mul, Matrix.mul_assoc]
-  exact ⟨U, ⟨Umat * Clifford.ancillaEmbed e, hiso, hrange⟩, rfl,
-    fun j => hlogX j ▸ hlog (Clifford.ancillaEmbed_mul_toMatrix e j).1,
-    fun j => hlogZ j ▸ hlog (Clifford.ancillaEmbed_mul_toMatrix e j).2⟩
+  refine ⟨U, ⟨Umat * Clifford.ancillaEmbed e, hiso, hrange⟩, rfl, fun j => ?_, fun j => ?_⟩
+  · calc Umat * Clifford.ancillaEmbed e * toMatrix (X j)
+        = Umat * (Clifford.ancillaEmbed e * toMatrix (X j)) := Matrix.mul_assoc _ _ _
+      _ = Umat * (toMatrix (X (e (Sum.inr j))) * Clifford.ancillaEmbed e) := by
+          rw [(Clifford.ancillaEmbed_mul_toMatrix e j).1]
+      _ = Umat * toMatrix (X (e (Sum.inr j))) * Clifford.ancillaEmbed e :=
+          (Matrix.mul_assoc _ _ _).symm
+      _ = toMatrix (φ (X (e (Sum.inr j)))) * Umat * Clifford.ancillaEmbed e := by
+          rw [hU_mul]
+      _ = toMatrix (F.logX j) * (Umat * Clifford.ancillaEmbed e) := by
+          rw [hlogX j, Matrix.mul_assoc]
+  · calc Umat * Clifford.ancillaEmbed e * toMatrix (Z j)
+        = Umat * (Clifford.ancillaEmbed e * toMatrix (Z j)) := Matrix.mul_assoc _ _ _
+      _ = Umat * (toMatrix (Z (e (Sum.inr j))) * Clifford.ancillaEmbed e) := by
+          rw [(Clifford.ancillaEmbed_mul_toMatrix e j).2]
+      _ = Umat * toMatrix (Z (e (Sum.inr j))) * Clifford.ancillaEmbed e :=
+          (Matrix.mul_assoc _ _ _).symm
+      _ = toMatrix (φ (Z (e (Sum.inr j)))) * Umat * Clifford.ancillaEmbed e := by
+          rw [hU_mul]
+      _ = toMatrix (F.logZ j) * (Umat * Clifford.ancillaEmbed e) := by
+          rw [hlogZ j, Matrix.mul_assoc]
 
 end StabFrame

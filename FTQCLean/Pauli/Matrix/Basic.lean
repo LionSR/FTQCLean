@@ -141,11 +141,6 @@ theorem star_addChar {G : Type*} [AddCommGroup G] [Finite G] (ψ : AddChar G ℂ
     star (ψ a) = ψ (-a) :=
   (AddChar.map_neg_eq_conj ψ a).symm
 
-/-- An additive character sends a finite sum to the product of its values. -/
-theorem addChar_map_sum {α G : Type*} [AddCommMonoid G] (χ : AddChar G ℂ) (s : Finset α)
-    (f : α → G) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) :=
-  map_prod χ.toMonoidHom (fun i => Multiplicative.ofAdd (f i)) s
-
 /-- The adjoint of the matrix of an element is the matrix of its inverse. -/
 theorem conjTranspose_toMatrix [Finite A] (χ : AddChar A ℂ) (P : GenPauli ι φ) :
     (toMatrix χ P)ᴴ = toMatrix χ P⁻¹ := by

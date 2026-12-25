@@ -43,10 +43,36 @@ theorem not_isPrimePow_sq_sub_one {t : ℕ} (ht : 4 ≤ t) : ¬ IsPrimePow (t ^ 
   have h2 : t + 1 ∣ p ^ k := ⟨t - 1, by rw [hpk, hfac, mul_comm]⟩
   obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow hp').1 h1
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp').1 h2
-  -- of two powers of `p` the smaller divides the larger, so `t - 1` divides `2`
-  have hij : i ≤ j := (Nat.pow_le_pow_iff_right hp'.one_lt).1 (by omega)
-  have h := Nat.dvd_sub (hi ▸ hj ▸ pow_dvd_pow p hij : t - 1 ∣ t + 1) dvd_rfl
-  have := Nat.le_of_dvd two_pos ((show t + 1 - (t - 1) = 2 by omega) ▸ h)
+  have hp2 := hp'.two_le
+  -- both exponents are at least `1`, so `p` divides `2`
+  have hi1 : 1 ≤ i := by
+    rcases Nat.eq_zero_or_pos i with rfl | h
+    · simp at hi; omega
+    · exact h
+  have hj1 : 1 ≤ j := by
+    rcases Nat.eq_zero_or_pos j with rfl | h
+    · simp at hj; omega
+    · exact h
+  have hdi : p ∣ t - 1 := hi ▸ dvd_pow_self p (by omega)
+  have hdj : p ∣ t + 1 := hj ▸ dvd_pow_self p (by omega)
+  have hd2 : p ∣ 2 := by
+    have := Nat.dvd_sub hdj hdi
+    rwa [show t + 1 - (t - 1) = 2 by omega] at this
+  have hp2' : p = 2 := (Nat.prime_dvd_prime_iff_eq hp' Nat.prime_two).1 hd2
+  subst hp2'
+  -- `t - 1 ≥ 3` and `t + 1 ≥ 5` are powers of `2`, so both are divisible by `4`
+  have hi2 : 2 ≤ i := by
+    by_contra h
+    have : i = 1 := by omega
+    subst this
+    omega
+  have hj2 : 2 ≤ j := by
+    by_contra h
+    have : j = 1 := by omega
+    subst this
+    omega
+  have h4i : 4 ∣ t - 1 := hi ▸ (pow_dvd_pow 2 hi2 : 2 ^ 2 ∣ 2 ^ i)
+  have h4j : 4 ∣ t + 1 := hj ▸ (pow_dvd_pow 2 hj2 : 2 ^ 2 ∣ 2 ^ j)
   omega
 
 /-- **`s⁸ - 1` is not a prime power for `s ≥ 2`.** -/

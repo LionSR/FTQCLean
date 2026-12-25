@@ -44,7 +44,7 @@ def IsBalanced (A : Finset (ι → ZMod 2)) (t : ℕ) : Prop :=
   ∀ v : ι → ZMod 2, v ≠ 0 → hammingNorm v ≤ t → ∑ a ∈ A, sgn (a ⬝ᵥ v) = 0
 
 theorem sgn_mul_self (a : ZMod 2) : sgn a * sgn a = 1 := by
-  rw [← sgn_add, show a + a = 0 by rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rfl, sgn_zero]
+  rw [← sgn_add, show a + a = 0 by rcases zmod2_cases a with rfl | rfl <;> rfl, sgn_zero]
 
 /-- **The Rao bound:** a nonempty balanced set of strength `t` has at least as many points as the
 Hamming ball of radius `⌊t/2⌋`. -/
@@ -65,8 +65,8 @@ theorem card_ball_le {A : Finset (ι → ZMod 2)} {t : ℕ} (hA : IsBalanced A t
       · funext i
         have := congrFun h i
         simp only [Pi.add_apply, Pi.zero_apply] at this
-        rcases F2.eq_zero_or_eq_one (u.val i) with h1 | h1 <;>
-          rcases F2.eq_zero_or_eq_one (v.val i) with h2 | h2 <;> simp_all
+        rcases zmod2_cases (u.val i) with h1 | h1 <;> rcases zmod2_cases (v.val i) with h2 | h2 <;>
+          simp_all
       · have hu := (mem_filter.1 u.property).2
         have hv := (mem_filter.1 v.property).2
         calc hammingNorm (u.val + v.val) ≤ hammingNorm u.val + hammingNorm v.val :=

@@ -92,8 +92,15 @@ theorem exists_zyablov [Fintype K] (φ : K ≃ₗ[F2] (Fin m → F2)) (hK : Fint
   obtain ⟨a, ha⟩ := exists_good φ (w := m / 8) (by
     rw [hK]; have := Nat.one_le_two_pow (n := m); omega)
   have hKm : finrank F2 K = m := by rw [φ.finrank_eq, finrank_fin_fun]
-  refine ⟨a, by simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring,
-    Concatenated.four_mul_finrank_concat hK (by omega) hKm (by simp) (encoder_injective φ a), ?_⟩
-  exact Concatenated.le_minDist (Concatenated.le_minDist_reedSolomon_half hK (by omega)) ha
+  have hm1 : 2 ^ m = 2 * 2 ^ (m - 1) := by
+    rw [← pow_succ']; congr 1; omega
+  have hcard : Fintype.card (K × (Fin 2 × Fin m)) = 2 * m * 2 ^ m := by
+    simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
+  have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
+  refine ⟨a, hcard, ?_, ?_⟩
+  · rw [Concatenated.finrank_concat _ (encoder_injective φ a), hKm,
+      finrank_reedSolomon injective_id hkn, hcard, hm1]
+    ring
+  · exact Concatenated.le_minDist (Concatenated.le_minDist_reedSolomon_half hK (by omega)) ha
 
 end Wozencraft

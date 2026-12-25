@@ -161,35 +161,49 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, mul_comm (φ a)]
   by_contra hv0
-  obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.1 (mt Symp.support_eq_empty.1 hv0)
-  have : Nonempty V := ⟨p⟩
-  obtain ⟨q, hq⟩ := Finset.card_le_one_iff_subset_singleton.1
-    (show ((Symp.support v).erase p).card ≤ 1 by
-      rw [Finset.card_erase_of_mem hp]; unfold Symp.weight at hw; omega)
-  have hoff : ∀ a, a ≠ p ∧ a ≠ q → v (Sum.inl a) = 0 ∧ v (Sum.inr a) = 0 := fun a ha =>
-    Symp.notMem_support.1 fun h => ha.2 (by simpa using hq (Finset.mem_erase.2 ⟨ha.1, h⟩))
-  refine Symp.notMem_support.2 ?_ hp
-  rcases eq_or_ne p q with rfl | hne
-  · rw [Fintype.sum_eq_single p fun a ha => (hoff a ⟨ha, ha⟩).1] at hx
-    rw [Fintype.sum_eq_single p fun a ha => (hoff a ⟨ha, ha⟩).2] at hz
-    exact ⟨hx, hz⟩
-  rw [Fintype.sum_eq_add p q hne fun a ha => (hoff a ha).1] at hx
-  rw [Fintype.sum_eq_add p q hne fun a ha => (hoff a ha).2] at hz
-  rw [Fintype.sum_eq_add p q hne fun a ha => by simp [hoff a ha],
-    ← CharTwo.add_eq_zero.1 hx, ← CharTwo.add_eq_zero.1 hz] at hvec
-  have hvec' : v (Sum.inl p) • A (p + q) - v (Sum.inr p) • (p + q) = 0 := by
-    rw [← hvec, map_add, smul_add, smul_add]
-    abel
-  have hsum : p + q ≠ 0 := fun h => hne (by
-    rw [← ZModModule.neg_eq_self q]
-    exact eq_neg_of_add_eq_zero_left h)
-  rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;>
-    rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h' <;> rw [h, h'] at hvec' <;>
-    simp only [one_smul, zero_smul, sub_zero, zero_sub, neg_eq_zero] at hvec'
-  · exact ⟨h, h'⟩
-  · exact absurd hvec' hsum
-  · exact absurd (hA _ hvec') hsum
-  · exact absurd (hA1 _ hvec') hsum
+  have hne : (Symp.support v).Nonempty := by
+    rw [← Finset.ne_empty_iff_nonempty]
+    exact fun h => hv0 (Symp.support_eq_empty.1 h)
+  have hout : ∀ a, a ∉ Symp.support v → v (Sum.inl a) = 0 ∧ v (Sum.inr a) = 0 :=
+    fun a ha => Symp.notMem_support.1 ha
+  have hcard : (Symp.support v).card = 1 ∨ (Symp.support v).card = 2 := by
+    have := hne.card_pos
+    unfold Symp.weight at hw
+    omega
+  rcases hcard with h1 | h2
+  · obtain ⟨p, hp⟩ := Finset.card_eq_one.1 h1
+    have hp' : p ∈ Symp.support v := by rw [hp]; exact Finset.mem_singleton_self p
+    have hoff : ∀ a, a ≠ p → v (Sum.inl a) = 0 ∧ v (Sum.inr a) = 0 := fun a ha =>
+      hout a (by rw [hp]; simpa using ha)
+    rw [Fintype.sum_eq_single p fun a ha => (hoff a ha).1] at hx
+    rw [Fintype.sum_eq_single p fun a ha => (hoff a ha).2] at hz
+    rcases Symp.mem_support.1 hp' with h | h
+    · exact h hx
+    · exact h hz
+  · obtain ⟨p, q, hpq, hpq'⟩ := Finset.card_eq_two.1 h2
+    have hp' : p ∈ Symp.support v := by rw [hpq']; simp
+    have hoff : ∀ a, a ≠ p ∧ a ≠ q → v (Sum.inl a) = 0 ∧ v (Sum.inr a) = 0 := fun a ha =>
+      hout a (by rw [hpq']; simp [ha.1, ha.2])
+    rw [Fintype.sum_eq_add p q hpq fun a ha => (hoff a ha).1] at hx
+    rw [Fintype.sum_eq_add p q hpq fun a ha => (hoff a ha).2] at hz
+    rw [Fintype.sum_eq_add p q hpq fun a ha => by rw [(hoff a ha).1, (hoff a ha).2,
+      zero_smul, zero_smul, sub_zero]] at hvec
+    have hxq := (CharTwo.add_eq_zero.1 hx).symm
+    have hzq := (CharTwo.add_eq_zero.1 hz).symm
+    rw [hxq, hzq] at hvec
+    have hvec' : v (Sum.inl p) • A (p + q) - v (Sum.inr p) • (p + q) = 0 := by
+      rw [← hvec, map_add, smul_add, smul_add]
+      abel
+    have hsum : p + q ≠ 0 := fun h => hpq (by
+      rw [← ZModModule.neg_eq_self q]
+      exact eq_neg_of_add_eq_zero_left h)
+    rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h <;>
+      rcases F2.eq_zero_or_eq_one (v (Sum.inr p)) with h' | h' <;> rw [h, h'] at hvec' <;>
+      simp only [one_smul, zero_smul, sub_zero, zero_sub, neg_eq_zero] at hvec'
+    · exact (Symp.mem_support.1 hp').elim (· h) (· h')
+    · exact hsum hvec'
+    · exact hsum (hA _ hvec')
+    · exact hsum (hA1 _ hvec')
 
 /-- **Gottesman's codes, abstract version.** For an `𝔽₂`-space `V` of dimension `m ≥ 3` with a
 linear map `A` such that `A` and `A - 1` are injective, there is a qubit stabilizer code on the

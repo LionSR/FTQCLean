@@ -114,6 +114,7 @@ import FTQCLean.Classical.Cyclic.QuantumBCHHermitian
 import FTQCLean.Classical.Cyclic.BinaryBCH
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.Quantum
+import FTQCLean.Classical.Cyclic.Steane
 import FTQCLean.Classical.Cyclic.QuantumHamming
 import FTQCLean.Classical.Cyclic.QuadraticResidue
 import FTQCLean.Classical.Cyclic.QuantumBCH
