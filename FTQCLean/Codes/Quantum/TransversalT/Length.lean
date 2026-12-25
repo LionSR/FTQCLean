@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.TransversalT.LP14
 import FTQCLean.Codes.Quantum.TransversalT.LP28
+import FTQCLean.Codes.Quantum.TransversalT.LP38
 
 /-!
 # How few qubits a CSS code with transversal `T` can have
@@ -18,8 +19,8 @@ Rengaswamy–Calderbank–Newman–Pfister, arXiv:2001.04887; Hu–Liang–Calde
 Theorem 1). The logical gate is non-Clifford iff `r` is odd. The X distance is the least weight in
 `x + D` and the Z distance the least weight of `u ∈ D^⊥` with `x · u = 1`.
 
-**Theorem** (`fifteen_le_card`, `twentyNine_le_card`). Such a code with both distances at least 3
-has `n ≥ 15`; with both distances at least 5 it has `n ≥ 29`.
+**Theorem** (`fifteen_le_card`, `twentyNine_le_card`, `thirtyNine_le_card`). Such a code with both
+distances at least 3 has `n ≥ 15`; at least 5, `n ≥ 29`; at least 7, `n ≥ 39`.
 
 The first bound is attained by the 15-qubit Reed–Muller code and recovers, for CSS codes with
 `T^{⊗n}`, the result of Koutsioumpas, Banfield and Kay (arXiv:2210.14066). The second improves the
@@ -32,8 +33,9 @@ triorthogonal codes of length at most 54 (not a proof in Lean).
 The weight counts of `D`, of `x + D` and of `D^⊥` split by `x · u` satisfy the MacWilliams
 identities (`Enumerators.lean`); `D` is self-orthogonal and orthogonal to `x`, since its weights
 are divisible by 8. These give a linear program (`LPData`); padding with qubits in `|0⟩` makes it
-monotone in `n`, and it is infeasible at `n = 14` with distance 3 and at `n = 28` with distance 5,
-by certificates checked with `linarith` (`LP14.lean`, `LP28.lean`).
+monotone in `n`, and it is infeasible at `n = 14` with distance 3, at `n = 28` with distance 5 and
+at `n = 38` with distance 7, by certificates checked with `linarith` (`LP14.lean`, `LP28.lean`,
+`LP38.lean`).
 
 Not covered: non-CSS codes, transversal gates other than `T^{⊗n}` (for example different powers of
 `T` on different qubits), and more than one logical qubit.
@@ -163,5 +165,14 @@ theorem twentyNine_le_card (h : IsTransversalTCode D x r d) (hd : 5 ≤ d) :
   by_contra hn
   exact false_of_lpData_28_5 h.odd (r_lt_eight h)
     (((lpData h).ofLE hd).lift 28 (by omega))
+
+omit [DecidableEq ι] in
+/-- **A CSS code with transversal `T` and distance 7 has at least 39 qubits.** -/
+theorem thirtyNine_le_card (h : IsTransversalTCode D x r d) (hd : 7 ≤ d) :
+    39 ≤ Fintype.card ι := by
+  classical
+  by_contra hn
+  exact false_of_lpData_38_7 h.odd (r_lt_eight h)
+    (((lpData h).ofLE hd).lift 38 (by omega))
 
 end TransversalT

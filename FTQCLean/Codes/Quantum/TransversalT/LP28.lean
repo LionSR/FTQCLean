@@ -16,6 +16,9 @@ open Finset
 namespace TransversalT
 
 
+
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r1_big (L : LPData 28 5 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_3_0 : krawtchouk 1 28 3 0 = 3276 := by decide
   have kv_3_8 : krawtchouk 1 28 3 8 = 124 := by decide
@@ -44,7 +47,9 @@ theorem false_28_5_r1_big (L : LPData 28 5 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_3_0, kv_3_8, kv_3_9, kv_3_16, kv_3_17, kv_3_24,
       kv_3_25, kv_4_0, kv_4_8, kv_4_9, kv_4_16, kv_4_17, kv_4_24, kv_4_25, Int.reduceNeg,
-      not_false_eq_true] at he1_3 he2_3 he1_4 he2_4 hsA hsB
+      not_false_eq_true] at he1_3 he2_3 he1_4 he2_4
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, not_false_eq_true] at hsA hsB
   push_cast at he1_3 he2_3 he1_4 he2_4
   have x_3 : 2 ^ 0 * L.A 3 ≤ L.S * L.P 3 := by nlinarith [L.A_le_P 3, L.A_nonneg 3]
   have y_3 : 0 ≤ L.S * L.Q 3 := mul_nonneg (by linarith) (L.Q_nonneg 3)
@@ -55,6 +60,8 @@ theorem false_28_5_r1_big (L : LPData 28 5 1) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 9,
       L.B_nonneg 17, L.B_nonneg 25, L.A_nonneg 3, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r3_big (L : LPData 28 5 3) (hS : (2 : ℝ) ^ 0 ≤ L.S) : False := by
   have kv_3_0 : krawtchouk 1 28 3 0 = 3276 := by decide
   have kv_3_8 : krawtchouk 1 28 3 8 = 124 := by decide
@@ -79,6 +86,8 @@ theorem false_28_5_r3_big (L : LPData 28 5 3) (hS : (2 : ℝ) ^ 0 ≤ L.S) : Fal
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 11,
       L.B_nonneg 19, L.B_nonneg 27, L.A_nonneg 3]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_big (L : LPData 28 5 5) (hS : (2 : ℝ) ^ 5 ≤ L.S) : False := by
   have kv_0_0 : krawtchouk 1 28 0 0 = 1 := by decide
   have kv_0_5 : krawtchouk 1 28 0 5 = 1 := by decide
@@ -139,11 +148,17 @@ theorem false_28_5_r5_big (L : LPData 28 5 5) (hS : (2 : ℝ) ^ 5 ≤ L.S) : Fal
       (by decide) (by decide)
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_0_0, kv_0_5, kv_0_8, kv_0_13, kv_0_16, kv_0_21,
-      kv_0_24, kv_3_0, kv_3_5, kv_3_8, kv_3_13, kv_3_16, kv_3_21, kv_3_24, kv_4_0, kv_4_5, kv_4_8,
-      kv_4_13, kv_4_16, kv_4_21, kv_4_24, kv_24_0, kv_24_5, kv_24_8, kv_24_13, kv_24_16, kv_24_21,
-      kv_24_24, kv_27_0, kv_27_5, kv_27_8, kv_27_13, kv_27_16, kv_27_21, kv_27_24, Int.reduceNeg,
-      not_false_eq_true] at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4 he1_24 he2_24 he1_27 he2_27 hsA hsB
-  push_cast at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4 he1_24 he2_24 he1_27 he2_27
+      kv_0_24, kv_3_0, kv_3_5, kv_3_8, kv_3_13, kv_3_16, kv_3_21, kv_3_24, Int.reduceNeg,
+      not_false_eq_true] at he1_0 he2_0 he1_3 he2_3
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_4_0, kv_4_5, kv_4_8, kv_4_13, kv_4_16, kv_4_21,
+      kv_4_24, kv_24_0, kv_24_5, kv_24_8, kv_24_13, kv_24_16, kv_24_21, kv_24_24, Int.reduceNeg,
+      not_false_eq_true] at he1_4 he2_4 he1_24 he2_24
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_27_0, kv_27_5, kv_27_8, kv_27_13, kv_27_16,
+      kv_27_21, kv_27_24, Int.reduceNeg, not_false_eq_true] at he1_27 he2_27 hsA hsB
+  push_cast at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4
+  push_cast at he1_24 he2_24 he1_27 he2_27
   have x_0 : 2 ^ 5 * L.A 0 ≤ L.S * L.P 0 := by nlinarith [L.A_le_P 0, L.A_nonneg 0]
   have y_0 : 0 ≤ L.S * L.Q 0 := mul_nonneg (by linarith) (L.Q_nonneg 0)
   have z_0 : L.S * L.Q 0 = 0 := by rw [L.Q_eq_zero 0 (by norm_num), mul_zero]
@@ -161,6 +176,8 @@ theorem false_28_5_r5_big (L : LPData 28 5 5) (hS : (2 : ℝ) ^ 5 ≤ L.S) : Fal
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 0, L.A_nonneg 3, L.A_nonneg 4, L.A_nonneg 24,
       L.A_nonneg 27]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_m0 (L : LPData 28 5 5) (hm : L.S = 2 ^ 0) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -183,11 +200,15 @@ theorem false_28_5_r5_m0 (L : LPData 28 5 5) (hm : L.S = 2 ^ 0) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 5,
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_m1 (L : LPData 28 5 5) (hm : L.S = 2 ^ 1) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -210,11 +231,15 @@ theorem false_28_5_r5_m1 (L : LPData 28 5 5) (hm : L.S = 2 ^ 1) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 5,
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_m2 (L : LPData 28 5 5) (hm : L.S = 2 ^ 2) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -237,11 +262,15 @@ theorem false_28_5_r5_m2 (L : LPData 28 5 5) (hm : L.S = 2 ^ 2) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 5,
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_m3 (L : LPData 28 5 5) (hm : L.S = 2 ^ 3) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -264,11 +293,15 @@ theorem false_28_5_r5_m3 (L : LPData 28 5 5) (hm : L.S = 2 ^ 3) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 5,
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r5_m4 (L : LPData 28 5 5) (hm : L.S = 2 ^ 4) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -308,9 +341,11 @@ theorem false_28_5_r5_m4 (L : LPData 28 5 5) (hm : L.S = 2 ^ 4) : False := by
       (by decide) (by decide)
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_4_0, kv_4_5, kv_4_8, kv_4_13, kv_4_16, kv_4_21,
-      kv_4_24, kv_25_0, kv_25_5, kv_25_8, kv_25_13, kv_25_16, kv_25_21, kv_25_24, kv_26_0,
-      kv_26_5, kv_26_8, kv_26_13, kv_26_16, kv_26_21, kv_26_24, Int.reduceNeg,
-      not_false_eq_true] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 hsA hsB
+      kv_4_24, kv_25_0, kv_25_5, kv_25_8, kv_25_13, kv_25_16, kv_25_21, kv_25_24, Int.reduceNeg,
+      not_false_eq_true] at he1_4 he2_4 he1_25 he2_25
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_26_0, kv_26_5, kv_26_8, kv_26_13, kv_26_16,
+      kv_26_21, kv_26_24, Int.reduceNeg, not_false_eq_true] at he1_26 he2_26 hsA hsB
   push_cast at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
@@ -319,11 +354,17 @@ theorem false_28_5_r5_m4 (L : LPData 28 5 5) (hm : L.S = 2 ^ 4) : False := by
   have y_25 : 0 ≤ L.S * L.Q 25 := mul_nonneg (by linarith) (L.Q_nonneg 25)
   have x_26 : L.S * L.A 26 ≤ L.S * L.P 26 := mul_le_mul_of_nonneg_left (L.A_le_P 26) (by linarith)
   have y_26 : 0 ≤ L.S * L.Q 26 := mul_nonneg (by linarith) (L.Q_nonneg 26)
-  rw [hm] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 x_4 x_25 x_26 y_4 y_25 y_26 z_4 hsA hsB
-  norm_num at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 x_4 x_25 x_26 y_4 y_25 y_26 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
+  rw [hm] at x_4 x_25 x_26 y_4 y_25 y_26
+  rw [hm] at z_4 hsA hsB
+  norm_num at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
+  norm_num at x_4 x_25 x_26 y_4 y_25 y_26
+  norm_num at z_4 hsA hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 5,
       L.B_nonneg 13, L.B_nonneg 21, L.A_nonneg 4, L.A_nonneg 25, L.A_nonneg 26]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_big (L : LPData 28 5 7) (hS : (2 : ℝ) ^ 7 ≤ L.S) : False := by
   have kv_0_0 : krawtchouk 1 28 0 0 = 1 := by decide
   have kv_0_7 : krawtchouk 1 28 0 7 = 1 := by decide
@@ -384,11 +425,17 @@ theorem false_28_5_r7_big (L : LPData 28 5 7) (hS : (2 : ℝ) ^ 7 ≤ L.S) : Fal
       (by decide) (by decide)
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_0_0, kv_0_7, kv_0_8, kv_0_15, kv_0_16, kv_0_23,
-      kv_0_24, kv_3_0, kv_3_7, kv_3_8, kv_3_15, kv_3_16, kv_3_23, kv_3_24, kv_4_0, kv_4_7, kv_4_8,
-      kv_4_15, kv_4_16, kv_4_23, kv_4_24, kv_24_0, kv_24_7, kv_24_8, kv_24_15, kv_24_16, kv_24_23,
-      kv_24_24, kv_27_0, kv_27_7, kv_27_8, kv_27_15, kv_27_16, kv_27_23, kv_27_24, Int.reduceNeg,
-      not_false_eq_true] at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4 he1_24 he2_24 he1_27 he2_27 hsA hsB
-  push_cast at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4 he1_24 he2_24 he1_27 he2_27
+      kv_0_24, kv_3_0, kv_3_7, kv_3_8, kv_3_15, kv_3_16, kv_3_23, kv_3_24, Int.reduceNeg,
+      not_false_eq_true] at he1_0 he2_0 he1_3 he2_3
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_4_0, kv_4_7, kv_4_8, kv_4_15, kv_4_16, kv_4_23,
+      kv_4_24, kv_24_0, kv_24_7, kv_24_8, kv_24_15, kv_24_16, kv_24_23, kv_24_24, Int.reduceNeg,
+      not_false_eq_true] at he1_4 he2_4 he1_24 he2_24
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_27_0, kv_27_7, kv_27_8, kv_27_15, kv_27_16,
+      kv_27_23, kv_27_24, Int.reduceNeg, not_false_eq_true] at he1_27 he2_27 hsA hsB
+  push_cast at he1_0 he2_0 he1_3 he2_3 he1_4 he2_4
+  push_cast at he1_24 he2_24 he1_27 he2_27
   have x_0 : 2 ^ 7 * L.A 0 ≤ L.S * L.P 0 := by nlinarith [L.A_le_P 0, L.A_nonneg 0]
   have y_0 : 0 ≤ L.S * L.Q 0 := mul_nonneg (by linarith) (L.Q_nonneg 0)
   have z_0 : L.S * L.Q 0 = 0 := by rw [L.Q_eq_zero 0 (by norm_num), mul_zero]
@@ -406,6 +453,8 @@ theorem false_28_5_r7_big (L : LPData 28 5 7) (hS : (2 : ℝ) ^ 7 ≤ L.S) : Fal
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 0, L.A_nonneg 3, L.A_nonneg 4, L.A_nonneg 24,
       L.A_nonneg 27]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m0 (L : LPData 28 5 7) (hm : L.S = 2 ^ 0) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -428,11 +477,15 @@ theorem false_28_5_r7_m0 (L : LPData 28 5 7) (hm : L.S = 2 ^ 0) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m1 (L : LPData 28 5 7) (hm : L.S = 2 ^ 1) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -455,11 +508,15 @@ theorem false_28_5_r7_m1 (L : LPData 28 5 7) (hm : L.S = 2 ^ 1) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m2 (L : LPData 28 5 7) (hm : L.S = 2 ^ 2) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -482,11 +539,15 @@ theorem false_28_5_r7_m2 (L : LPData 28 5 7) (hm : L.S = 2 ^ 2) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m3 (L : LPData 28 5 7) (hm : L.S = 2 ^ 3) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -509,11 +570,15 @@ theorem false_28_5_r7_m3 (L : LPData 28 5 7) (hm : L.S = 2 ^ 3) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
-  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 x_4 y_4 z_4 hsA
+  rw [hm] at hsB
+  norm_num at he1_4 he2_4 x_4 y_4 z_4 hsA
+  norm_num at hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m4 (L : LPData 28 5 7) (hm : L.S = 2 ^ 4) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_4_0 : krawtchouk 1 28 4 0 = 20475 := by decide
@@ -553,9 +618,11 @@ theorem false_28_5_r7_m4 (L : LPData 28 5 7) (hm : L.S = 2 ^ 4) : False := by
       (by decide) (by decide)
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_4_0, kv_4_7, kv_4_8, kv_4_15, kv_4_16, kv_4_23,
-      kv_4_24, kv_25_0, kv_25_7, kv_25_8, kv_25_15, kv_25_16, kv_25_23, kv_25_24, kv_26_0,
-      kv_26_7, kv_26_8, kv_26_15, kv_26_16, kv_26_23, kv_26_24, Int.reduceNeg,
-      not_false_eq_true] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 hsA hsB
+      kv_4_24, kv_25_0, kv_25_7, kv_25_8, kv_25_15, kv_25_16, kv_25_23, kv_25_24, Int.reduceNeg,
+      not_false_eq_true] at he1_4 he2_4 he1_25 he2_25
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_26_0, kv_26_7, kv_26_8, kv_26_15, kv_26_16,
+      kv_26_23, kv_26_24, Int.reduceNeg, not_false_eq_true] at he1_26 he2_26 hsA hsB
   push_cast at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
@@ -564,11 +631,17 @@ theorem false_28_5_r7_m4 (L : LPData 28 5 7) (hm : L.S = 2 ^ 4) : False := by
   have y_25 : 0 ≤ L.S * L.Q 25 := mul_nonneg (by linarith) (L.Q_nonneg 25)
   have x_26 : L.S * L.A 26 ≤ L.S * L.P 26 := mul_le_mul_of_nonneg_left (L.A_le_P 26) (by linarith)
   have y_26 : 0 ≤ L.S * L.Q 26 := mul_nonneg (by linarith) (L.Q_nonneg 26)
-  rw [hm] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 x_4 x_25 x_26 y_4 y_25 y_26 z_4 hsA hsB
-  norm_num at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26 x_4 x_25 x_26 y_4 y_25 y_26 z_4 hsA hsB
+  rw [hm] at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
+  rw [hm] at x_4 x_25 x_26 y_4 y_25 y_26
+  rw [hm] at z_4 hsA hsB
+  norm_num at he1_4 he2_4 he1_25 he2_25 he1_26 he2_26
+  norm_num at x_4 x_25 x_26 y_4 y_25 y_26
+  norm_num at z_4 hsA hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 4, L.A_nonneg 25, L.A_nonneg 26]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m5 (L : LPData 28 5 7) (hm : L.S = 2 ^ 5) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_3_0 : krawtchouk 1 28 3 0 = 3276 := by decide
@@ -598,7 +671,9 @@ theorem false_28_5_r7_m5 (L : LPData 28 5 7) (hm : L.S = 2 ^ 5) : False := by
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_3_0, kv_3_7, kv_3_8, kv_3_15, kv_3_16, kv_3_23,
       kv_3_24, kv_4_0, kv_4_7, kv_4_8, kv_4_15, kv_4_16, kv_4_23, kv_4_24, Int.reduceNeg,
-      not_false_eq_true] at he1_3 he2_3 he1_4 he2_4 hsA hsB
+      not_false_eq_true] at he1_3 he2_3 he1_4 he2_4
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, not_false_eq_true] at hsA hsB
   push_cast at he1_3 he2_3 he1_4 he2_4
   have x_3 : L.S * L.A 3 ≤ L.S * L.P 3 := mul_le_mul_of_nonneg_left (L.A_le_P 3) (by linarith)
   have y_3 : 0 ≤ L.S * L.Q 3 := mul_nonneg (by linarith) (L.Q_nonneg 3)
@@ -606,11 +681,15 @@ theorem false_28_5_r7_m5 (L : LPData 28 5 7) (hm : L.S = 2 ^ 5) : False := by
   have x_4 : L.S * L.A 4 ≤ L.S * L.P 4 := mul_le_mul_of_nonneg_left (L.A_le_P 4) (by linarith)
   have y_4 : 0 ≤ L.S * L.Q 4 := mul_nonneg (by linarith) (L.Q_nonneg 4)
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
-  rw [hm] at he1_3 he2_3 he1_4 he2_4 x_3 x_4 y_3 y_4 z_3 z_4 hsA hsB
-  norm_num at he1_3 he2_3 he1_4 he2_4 x_3 x_4 y_3 y_4 z_3 z_4 hsA hsB
+  rw [hm] at he1_3 he2_3 he1_4 he2_4 x_3 x_4
+  rw [hm] at y_3 y_4 z_3 z_4 hsA hsB
+  norm_num at he1_3 he2_3 he1_4 he2_4 x_3 x_4
+  norm_num at y_3 y_4 z_3 z_4 hsA hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 3, L.A_nonneg 4]
 
+set_option maxHeartbeats 1000000 in
+-- `linarith` combines up to a dozen MacWilliams identities with large coefficients.
 theorem false_28_5_r7_m6 (L : LPData 28 5 7) (hm : L.S = 2 ^ 6) : False := by
   have hS : (1 : ℝ) ≤ L.S := by rw [hm]; norm_num
   have kv_1_0 : krawtchouk 1 28 1 0 = 28 := by decide
@@ -650,9 +729,11 @@ theorem false_28_5_r7_m6 (L : LPData 28 5 7) (hm : L.S = 2 ^ 6) : False := by
       (by decide) (by decide)
   simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
       Finset.mem_insert, Finset.mem_singleton, kv_1_0, kv_1_7, kv_1_8, kv_1_15, kv_1_16, kv_1_23,
-      kv_1_24, kv_4_0, kv_4_7, kv_4_8, kv_4_15, kv_4_16, kv_4_23, kv_4_24, kv_26_0, kv_26_7,
-      kv_26_8, kv_26_15, kv_26_16, kv_26_23, kv_26_24, Int.reduceNeg,
-      not_false_eq_true] at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26 hsA hsB
+      kv_1_24, kv_4_0, kv_4_7, kv_4_8, kv_4_15, kv_4_16, kv_4_23, kv_4_24, Int.reduceNeg,
+      not_false_eq_true] at he1_1 he2_1 he1_4 he2_4
+  simp (config := { decide := true }) only [Finset.sum_insert, Finset.sum_singleton,
+      Finset.mem_insert, Finset.mem_singleton, kv_26_0, kv_26_7, kv_26_8, kv_26_15, kv_26_16,
+      kv_26_23, kv_26_24, Int.reduceNeg, not_false_eq_true] at he1_26 he2_26 hsA hsB
   push_cast at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26
   have x_1 : L.S * L.A 1 ≤ L.S * L.P 1 := mul_le_mul_of_nonneg_left (L.A_le_P 1) (by linarith)
   have y_1 : 0 ≤ L.S * L.Q 1 := mul_nonneg (by linarith) (L.Q_nonneg 1)
@@ -662,8 +743,12 @@ theorem false_28_5_r7_m6 (L : LPData 28 5 7) (hm : L.S = 2 ^ 6) : False := by
   have z_4 : L.S * L.Q 4 = 0 := by rw [L.Q_eq_zero 4 (by norm_num), mul_zero]
   have x_26 : L.S * L.A 26 ≤ L.S * L.P 26 := mul_le_mul_of_nonneg_left (L.A_le_P 26) (by linarith)
   have y_26 : 0 ≤ L.S * L.Q 26 := mul_nonneg (by linarith) (L.Q_nonneg 26)
-  rw [hm] at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26 x_1 x_4 x_26 y_1 y_4 y_26 z_1 z_4 hsA hsB
-  norm_num at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26 x_1 x_4 x_26 y_1 y_4 y_26 z_1 z_4 hsA hsB
+  rw [hm] at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26
+  rw [hm] at x_1 x_4 x_26 y_1 y_4 y_26
+  rw [hm] at z_1 z_4 hsA hsB
+  norm_num at he1_1 he2_1 he1_4 he2_4 he1_26 he2_26
+  norm_num at x_1 x_4 x_26 y_1 y_4 y_26
+  norm_num at z_1 z_4 hsA hsB
   linarith [L.A_zero, L.A_nonneg 0, L.A_nonneg 8, L.A_nonneg 16, L.A_nonneg 24, L.B_nonneg 7,
       L.B_nonneg 15, L.B_nonneg 23, L.A_nonneg 1, L.A_nonneg 4, L.A_nonneg 26]
 
