@@ -6,7 +6,6 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Code.RainsEven
 import FTQCLean.Quantum.Code.RainsFinal
 import FTQCLean.Quantum.Code.HammingSmall
-import FTQCLean.Quantum.Code.RainsFinal
 
 /-!
 # Rains' length bound for even distance: the assembly
