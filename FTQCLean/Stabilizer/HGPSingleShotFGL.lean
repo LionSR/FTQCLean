@@ -33,6 +33,9 @@ Throughout, every bit of `H` has degree `d_A = cA` and every check degree `d_B =
    (eq:rewrite sigma) and (eq:disjoint)).
 4. `lemma15`: robustness, `|σ_X(E_R)| ≥ (β₀ d_A / 2) |E_R|` for a reduced `E_R`, `δ < 1/8`.
 5. `corollary16`, `corollary16_run`: the residual bound.
+6. `Step.hammingNorm_lt`, `exists_terminal`: every step of Algorithm 2 lowers the syndrome
+   weight, so Algorithm 2 stops. `corollary16_stopped`, `algorithm2_of_expansion`: the residual
+   bound for every stopped run, up to a stabilizer, without assuming the residual reduced.
 
 The argument of the paper is correct as written; no step needed a repair. It uses `d_A ≤ d_B`
 three times (for `F ∈ 𝓕`, for `d_A ‖E‖ ≤ |E|` and for the size bound), which FGL assume in
@@ -43,8 +46,9 @@ Section 2.2.
 * Proposition 14 in the form of a lower bound on `∑_{F ∈ G} |σ_X(F)|` over all valid flips. Its
   contrapositive, which is what Corollary 16 uses, is proved (`claim` with `θ = (1 + β)/2`).
 * Theorem 13 (residual error local stochastic for random noise) and the percolation argument of
-  Section 3.3.
-* Termination and running time of Algorithm 2.
+  Section 3.3, with these constants. `FTQCLean.FT.HGPSingleShotRandom` proves Theorem 13 under
+  the stronger expansion `39/40`.
+* The running time of Algorithm 2.
 -/
 
 open Finset Matrix SingleShot
@@ -684,5 +688,90 @@ theorem corollary16_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #
   corollary16_run hdegA hdegB hcA hcAB hδ0 hβ0 hβ (uniqAδ_of_expansion hdegA hexpA)
     (uniqBδ_of_uniqAδ_transpose (uniqAδ_of_expansion (H := Hᵀ) hdegB hexpB)) hrun hterm hR
     hsize
+
+/-! ### Termination of Algorithm 2 -/
+
+/-- Every step of Algorithm 2 strictly lowers the weight of the syndrome: a valid flip has
+`0 < |σ_X(F)|` and drop at least `β |σ_X(F)|`. -/
+theorem Step.hammingNorm_lt {cA : ℕ} {β : ℝ} (hcA : 0 < cA) (hβ0 : 0 < β)
+    {st st' : (κ × ι → F2) × (Qb κ ι → F2)} (h : Step H cA β st st') :
+    hammingNorm st'.1 < hammingNorm st.1 := by
+  cases h with
+  | flip s C F hF =>
+    obtain ⟨a, b, P, Q, -, -, hne, -, hF1, hF2⟩ := hF
+    have h1 : 0 < hammingNorm (hgpHX H H *ᵥ F) := by
+      have := Nat.mul_pos hcA hne
+      omega
+    have h2 : (0 : ℝ) < β * hammingNorm (hgpHX H H *ᵥ F) := mul_pos hβ0 (by exact_mod_cast h1)
+    have h3 : (hammingNorm (s + hgpHX H H *ᵥ F) : ℝ) < hammingNorm s := by linarith
+    exact_mod_cast h3
+
+/-- **Algorithm 2 terminates**: there is no infinite run. -/
+theorem wellFounded_step {cA : ℕ} {β : ℝ} (hcA : 0 < cA) (hβ0 : 0 < β) :
+    WellFounded (flip (Step H cA β)) :=
+  Subrelation.wf (fun h => Step.hammingNorm_lt hcA hβ0 h)
+    (measure fun st : (κ × ι → F2) × (Qb κ ι → F2) => hammingNorm st.1).wf
+
+/-- Every state of Algorithm 2 leads to a stopped state. -/
+theorem exists_terminal {cA : ℕ} {β : ℝ} (hcA : 0 < cA) (hβ0 : 0 < β)
+    (st : (κ × ι → F2) × (Qb κ ι → F2)) :
+    ∃ st', Relation.ReflTransGen (Step H cA β) st st' ∧ Terminal H cA β st' := by
+  refine (wellFounded_step (H := H) hcA hβ0).induction
+    (C := fun st => ∃ st', Relation.ReflTransGen (Step H cA β) st st' ∧ Terminal H cA β st') st
+    fun st ih => ?_
+  by_cases h : Terminal H cA β st
+  · exact ⟨st, .refl, h⟩
+  · simp only [Terminal, not_forall, not_not] at h
+    obtain ⟨F, hF⟩ := h
+    obtain ⟨st', h1, h2⟩ := ih _ (Step.flip st.1 st.2 F hF)
+    exact ⟨st', .head (Step.flip _ _ F hF) h1, h2⟩
+
+/-- **Corollary 16 of Fawzi–Grospellier–Leverrier for every stopped run of Algorithm 2.** As
+`corollary16_run`, without assuming the residual reduced: some representative `e + C + z`,
+`z ∈ stab`, of the residual has weight at most `4 / (d_A (β₁ - β)) |D ∩ σ_X(e + C)|`. -/
+theorem corollary16_stopped {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+    (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
+    (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) (hA : UniqAδ H δ W) (hB : UniqBδ H δ W) {e : Qb κ ι → F2}
+    {D : κ × ι → F2} {st : (κ × ι → F2) × (Qb κ ι → F2)}
+    (hrun : Relation.ReflTransGen (Step H cA β) (hgpHX H H *ᵥ e + D, 0) st)
+    (hterm : Terminal H cA β st) (hsize : cB * hammingNorm (e + st.2) < cA * W) :
+    ∃ z ∈ stab H, (hammingNorm (e + st.2 + z) : ℝ) ≤
+      4 / (cA * (1 - 16 * δ - β)) * ov D (hgpHX H H *ᵥ (e + st.2)) := by
+  obtain ⟨z, hz, hred, hle⟩ := exists_red (stab H) (e + st.2)
+  have hσ : hgpHX H H *ᵥ (e + st.2 + z) = hgpHX H H *ᵥ (e + st.2) := by
+    rw [mulVec_add, hgpHX_mulVec_of_mem_stab hz, add_zero]
+  have hs := syndrome_of_run hrun
+  refine ⟨z, hz, ?_⟩
+  rw [← hσ]
+  refine corollary16 hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB hred
+    (lt_of_le_of_lt (Nat.mul_le_mul_left cB hle) hsize) D fun a b P Q hP hQ hne hF => ?_
+  by_contra h
+  push Not at h
+  rw [hσ, ← hs] at h
+  exact hterm _ ⟨a, b, P, Q, hP, hQ, hne, rfl, hF, h⟩
+
+/-- **Algorithm 2 with Corollary 16, from expansion** (Fawzi–Grospellier–Leverrier, Algorithm 2
+and Corollary 16). Under `(γ, δ)`-expansion of the bits and the checks below `W` with degrees
+`d_A ≤ d_B`, `0 ≤ δ` and `0 < β < 1 - 16 δ`, Algorithm 2 run from the syndrome `σ_X(e) + D`
+stops, and every stopped run whose residual satisfies `d_B |e + C| < d_A W` leaves, up to a
+stabilizer, a residual of weight at most `4 / (d_A (β₁ - β)) |D ∩ σ_X(e + C)|`. -/
+theorem algorithm2_of_expansion {W cA cB : ℕ} {δ β : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+    (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ)
+    (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T))
+    (e : Qb κ ι → F2) (D : κ × ι → F2) :
+    (∃ st, Relation.ReflTransGen (Step H cA β) (hgpHX H H *ᵥ e + D, 0) st ∧
+        Terminal H cA β st) ∧
+      ∀ st, Relation.ReflTransGen (Step H cA β) (hgpHX H H *ᵥ e + D, 0) st →
+        Terminal H cA β st → cB * hammingNorm (e + st.2) < cA * W →
+        ∃ z ∈ stab H, (hammingNorm (e + st.2 + z) : ℝ) ≤
+          4 / (cA * (1 - 16 * δ - β)) * ov D (hgpHX H H *ᵥ (e + st.2)) :=
+  ⟨exists_terminal hcA hβ0 _, fun _ hrun hterm hsize =>
+    corollary16_stopped hdegA hdegB hcA hcAB hδ0 hβ0 hβ (uniqAδ_of_expansion hdegA hexpA)
+      (uniqBδ_of_uniqAδ_transpose (uniqAδ_of_expansion (H := Hᵀ) hdegB hexpB)) hrun hterm
+      hsize⟩
 
 end HGPSSF.FGL
