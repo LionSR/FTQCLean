@@ -78,5 +78,9 @@ Gallager code, $\Delta_A=c<r=\Delta_B$.
 In the library, \leanid{HGPSSF.exists_good_flip23} proves~(i) with the
 paper's constant $\delta<1/6$, following the case analysis of the paper
 (\leanid{HGPSSF.ltz_local_arith}); \leanid{HGPSSF.decodes_of_expansion} is
-Theorem~2 for $X$-errors. No declaration states~(ii) or Corollary~9.
+Theorem~2 for $X$-errors. For equal degrees, \leanid{HGPSSF.exists_good_flip_of_reduced23_eq}
+proves~(i) and~(ii) together and \leanid{HGPSSF.robust_of_expansion} is Corollary~9; the case
+analysis, \leanid{HGPSSF.ltz_local_arith_eq}, needs $Z+T\le X+Y$ for the flips $\bar x$ and
+$x\cup\chi$ and shows that $x$ itself is a good flip when $Z+T>X+Y$. No declaration states~(ii)
+or Corollary~9 for unequal degrees.
 \end{document}

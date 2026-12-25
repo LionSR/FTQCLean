@@ -1103,6 +1103,7 @@ import FTQCLean.Stabilizer.HGPSingleShot
 import FTQCLean.Stabilizer.HGPSingleShotFGL
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
+import FTQCLean.Stabilizer.HGPSmallSetFlipRobust
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
