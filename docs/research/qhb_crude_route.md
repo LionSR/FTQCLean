@@ -1,9 +1,12 @@
-# A direct route to the quantum Hamming bound for every qubit code (partial)
+# A direct route to the quantum Hamming bound for every qubit code
 
-Status: **partial.** Sections 1–5 are complete proofs. Section 6 is a computer check, exact for
-`t ≤ 40`. The step that closes the argument for `t ≥ 41` (Section 7) is checked only numerically
-and has no analytic proof yet. Every Python check is in `qhb/crude_bounds.py` and
-`qhb/uniform_t.py`.
+Status: **(★) below is proved for every `t`, on paper. It is not yet refereed.**
+- §§1–5 and §7 are proofs.
+- §6 is an exact computer check for `t ≤ 59`.
+- §7 uses explicit numerical constants, checked in 60-digit decimal arithmetic.
+
+With Rains' bound, this gives Zhang–Chen's Theorem 1 for every `t` without their supplement.
+The checks are in `qhb/crude_bounds.py`, `qhb/crude_closing.py` and `qhb/uniform_t_int.py`.
 
 The target is Zhang–Chen (arXiv:2606.15558), Theorem 1: every qubit code `((n, K, d))` with
 `K > 1` satisfies `K V_t(n) ≤ 2ⁿ`, with `t = ⌊(d − 1)/2⌋`.
@@ -134,90 +137,192 @@ Write `R(s) = V B(s) / L(s)²`. In each case `ρ` below is `ρ_t(n − s)`.
 - This decreases in `ρ`, since `3/(ρ+3) + 1/(ρ+1) < 2/ρ + 2/(ρ−1)`. It equals `0.806` at
   `ρ = 12` and tends to `0.401` as `ρ → 15`.
 
-## 5. Two upper bounds on `B(s)` for `s ≥ 4`
+## 5. A single upper bound on `B(s)`
 
-Put `ρ = ρ_t(n − s) = 3(n − s − t + 1)/t`. Since `s ≤ 2t` and `n ≥ 6t − 1`, `ρ ≥ 3(3t)/t = 9`.
+Put `N = n − s`, `R = 3(N − t + 1)` and `ρ = R/t`. Since `s ≤ 2t` and `n ≥ 6t − 1`,
+`R ≥ 9t`, so `ρ ≥ 9`. For real `0 ≤ u ≤ t`, let
 
-**Lemma 5A (geometric).** `B(s) ≤ w_t(n−s) · ρ/(ρ−1) · γ^s`, where
-`γ = 2ρ^{−1/2}(1 + ρ^{−1/2})`.
+    F(u) = Γ(t + 1) / (Γ(t − u + 1) R^u).
 
-*Proof.* In (1.2), use `w_{t−h} ≤ ρ^{−h} w_t` and let `h` run to `∞`. This gives
-`∑_r C(s, r) ∑_{h ≥ ⌈(s+r)/2⌉} ρ^{−h} = (ρ/(ρ−1)) ∑_r C(s, r) ρ^{−⌈(s+r)/2⌉}`, and this is at most
-`(ρ/(ρ−1)) ρ^{−s/2}(1 + ρ^{−1/2})^s`. ∎
+At an integer `h`, `F(h) = t(t−1)⋯(t−h+1) / R^h`.
 
-**Lemma 5B (Chernoff).** For every `0 < y ≤ 1`,
-`B(s) ≤ 2^s y^{s−2t} (1+y)^s (1+3y²)^{n−s}`.
+**Lemma 5.** For `1 ≤ s ≤ 2t`,
 
-*Proof.* `S_s(m) ≤ y^{−m}(1+y)^s` for `y ≤ 1`. Then
-`∑_j w_j(N) y^{2j} ≤ (1+3y²)^N`. ∎
+    B(s) ≤ 2^s w_t(N) · ρ/(ρ − 1) · F(s/2) · (1 + √q̃)^s,    with q̃ = (t − s/2 + 1)/R.
 
-Also `V ≤ w_t(n) ρ₀/(ρ₀ − 1)`, with `ρ₀ = 3(n − t + 1)/t`.
+*Proof.*
+1. *Rewrite (1.2).* By (1.2), `B(s) = 2^s ∑_r C(s, r) ∑_{k_r ≤ h ≤ t} w_{t−h}(N)`, where
+   `k_r = ⌈(s + r)/2⌉`: `r` counts in `S_s(2h − s)` iff `h ≥ (s + r)/2`. An empty inner sum
+   (`k_r > t`) contributes `0`.
+2. *Tail of the volume.* `w_{t−h}(N)/w_t(N) = ∏_{i<h} (t − i)/(3(N − t + 1 + i)) ≤ F(h)`.
+   Since `F(h+1)/F(h) = (t − h)/R ≤ 1/ρ`, this gives
+   `∑_{h ≥ k} w_{t−h}(N) ≤ w_t(N) F(k) ρ/(ρ − 1)`.
+3. *Interpolate.* `(d/du) log F(u) = ψ(t − u + 1) − log R`, where `ψ(y) < log y` for `y > 0`.
+   - On `[0, t]` the derivative is `< log(t + 1) − log R < 0`, so `F` decreases and
+     `F(k_r) ≤ F((s + r)/2)`. Here `(s + r)/2 ≤ k_r ≤ t` whenever the term is nonzero.
+   - On `[s/2, (s + r)/2]` the derivative is `≤ log(t − s/2 + 1) − log R = log q̃`, so
+     `F((s + r)/2) ≤ F(s/2) q̃^{r/2}`.
+4. *Sum over `r`.* `∑_r C(s, r) q̃^{r/2} = (1 + √q̃)^s`. ∎
 
-**Reduction.** For `4 ≤ s ≤ 2t`, `R(s) ≤ min(E_A, E_B)`, where:
-- `E_A = [w_t(n) w_t(n−s) / w_t(n−1)²] · [ρ₀/(ρ₀−1)] · [ρ/(ρ−1)] · γ^s / Λ(s)²`;
-- `E_B = [w_t(n) ρ₀/(ρ₀−1)] · 2^s y^{s−2t}(1+y)^s(1+3y²)^{n−s} / (w_t(n−1) Λ(s))²`, for any
-  `y`.
+**The bound `E(s)`.** Combine Lemma 5 with:
+- `V ≤ w_t(n) ρ₀/(ρ₀ − 1)`, where `ρ₀ = 3(n − t + 1)/t`;
+- Corollary 3, `L(s) ≥ w_t(n−1) Λ(s)`;
+- `w_t(n)/w_t(n−1) = n/(n − t)` and `w_t(n−s)/w_t(n−1) = ∏_{i=0}^{s−2} (1 − t/(n − 1 − i))`.
+
+Then `R(s) := V B(s)/L(s)² ≤ E(s)`, where
+
+    E(s) = n/(n−t) · ρ₀/(ρ₀−1) · ∏_{i=0}^{s−2}(1 − t/(n−1−i)) · ρ/(ρ−1) · 2^s F(s/2) (1+√q̃)^s / Λ(s)².
+
+Sanity check: `E(s)` is at least the exact `R(s)` for `t ≤ 25` and `n ≤ 6t + 9`
+(`crude_closing.py`).
 
 ## 6. Small `t`: an exact computer check
 
-For each `t ≤ 40` and each `1 ≤ s ≤ 2t`, `L_t(s)² − V_t B_t(n, s)` is a polynomial in
-`x = n − (6t − 1)`. The check computes it exactly, in rationals, from the closed forms (1.1) and
-(1.2) (`qhb/uniform_t.py`). All its coefficients are `≥ 0`. The output for
-`t = 31, …, 40` is in `qhb/uniform_t_31_40.txt`; `t ≤ 30` is in `qhb_frontier.md` §8. So (★) holds for every `n ≥ 6t − 1`
-when `t ≤ 40`.
+For each `t` and each `1 ≤ s ≤ 2t`, `L_t(s)² − V_t B_t(n, s)` is a polynomial in
+`x = n − (6t − 1)`. The scripts compute it exactly from the closed forms (1.1) and (1.2):
+- `qhb/uniform_t_int.py` in integers, after scaling by `(t!)²`;
+- `qhb/uniform_t.py` in rationals, for `t ≤ 40`.
 
-## 7. Large `t`: what is missing
+All coefficients are `≥ 0` for every `t` checked: `t ≤ 109`, `121 ≤ t ≤ 126` and
+`139 ≤ t ≤ 141` (`qhb/uniform_t_int_out.txt`). So (★) holds for every `n ≥ 6t − 1` when `t ≤ 59`, which is all the
+proof needs.
 
-(★) for every `t` would follow from:
+The integer script detects failures:
+- with `B` doubled, it reports negative coefficients at `s = 2`;
+- at `n₀ = 6t − 2` and `t = 1`, it reports them at `s = 2`.
 
-    (†)   min(E_A, E_B) ≤ 1   for t ≥ 41, n ≥ 6t − 1 and 4 ≤ s ≤ 2t, with a suitable y = y(t, n, s).
+## 7. Large `t`: `E(s) ≤ 1` for `t ≥ 60` and `4 ≤ s ≤ 2t`
 
-**Numerical evidence** (floating point, `y` on a grid, `crude_bounds.py`):
-- At `n = 6t − 1`, `max_s log min(E_A, E_B)` is negative for `t ≥ 33` except `t = 34`: `−0.009` at
-  `t = 34`, `−0.107` at `t = 36`, and about `−0.40` for `t ≥ 60`. It is `+0.065` at `t = 31` and
-  `+0.004` at `t = 32`; those `t` are covered by §6.
-- The worst `s` is about `0.55t`, where the two bounds cross. `E_A` alone covers `s ≲ 0.55t` at
-  `n = 6t − 1`, and `E_B` covers the rest.
-- For larger `n` both bounds improve. No increase in `n` was seen for `t = 70`, with `n` from
-  `6t − 1` to `6t + 59` in steps of 3.
+Bases `s = 1, 2, 3` are §4. For `s ≥ 4` the argument has three steps.
 
-**Not done.** An analytic proof of (†) for every `t ≥ 41` and every `n ≥ 6t − 1`, with an explicit
-`y` (for example the saddle point of `E_B`). It needs:
-1. monotonicity in `n` of `E_A` and of `E_B` at the chosen `y`, or a direct estimate in `n`;
-2. uniform estimates in `x = s/t` at `n = 6t − 1`, with Stirling-type bounds on `C(n, t)` ratios.
+**Step 1: `E(s)` decreases in `n`.** Treat `n ≥ 6t − 1` as real and fix `t` and `s`.
+- These factors visibly decrease in `n`: `n/(n − t)`, `ρ₀/(ρ₀ − 1)`, `ρ/(ρ − 1)`, `q̃`, and
+  `1/Λ(s)²` (since `ū_σ` decreases).
+- `F(s/2) = const · (n − s − t + 1)^{−s/2}`. Pair `(n − s − t + 1)^{−1/2}` with each of the
+  `s − 1` factors `1 − t/(n − 1 − i)`; the leftover `(n − s − t + 1)^{−1/2}` decreases.
+- *Each pair decreases.* Put `M = n − s − t + 1 ≥ 3t`. For `i ≤ s − 2`, the log-derivative of a
+  pair is
+  `t/((n−1−i)(n−1−i−t)) − 1/(2M)`.
+- Since `n − 1 − i − t ≥ M` and `n − 1 − i ≥ M + t`, this is
+  `≤ t/(M(M + t)) − 1/(2M) ≤ 0`, because `M ≥ t`.
 
-At the crossover the margin is small, about `e^{−0.4}` for large `t`. The bounds must be sharp
-there, but no harder than standard binomial estimates. I estimate 4–8 pages of calculus.
+So it suffices to take `n = n₀ = 6t − 1`.
+
+**Step 2: bases `s = 4, 5` at `n₀`, every `t ≥ T₀`.** At `n₀`, `ρ₀ = 15` exactly.
+
+For `s = 4`: `R = 3(5t − 4)` and `q̃ = (t − 1)/(3(5t − 4))`. Then `E(4)` is at most
+- `(6t−1)/(5t−1) · 15/14`,
+- times `(5/6)³`,
+- times `(15t − 12)/(14t − 12)`,
+- times `16 t(t − 1)/(9(5t − 4)²)`,
+- times `(1 + 15^{−1/2})⁴`,
+- divided by `∏_{σ=1}^{3} ((14t − 1 − 5σ)/(18t − 1 − 5σ))²`.
+
+Two facts justify the replacements:
+- every factor `1 − t/m` with `m < 6t` is `< 5/6`;
+- `q̃ < 1/15`.
+
+Every remaining factor decreases in `t`. For `t(t−1)/(5t−4)²`, the log-derivative is negative
+because `(2t − 1)(5t − 4) < 10t(t − 1)` for `t ≥ 2`. So this is at most its value `G₄(T₀)` at
+`t = T₀`.
+
+For `s = 5`: `R = 15(t − 1)`. By Wendel's inequality, `Γ(t − 1)/Γ(t − 3/2) ≤ (t − 3/2)^{1/2}`,
+so `F(5/2) ≤ t(t−1)(t−3/2)^{1/2}/R^{5/2} ≤ t/(15^{5/2}(t − 1))`. The same steps give `G₅(T₀)`.
+
+Computed (`crude_closing.py`): `G₄(60) = 0.6609` and `G₅(60) = 0.6025`.
+
+**Step 3: `E(s+2) ≤ E(s)` at `n₀` for `4 ≤ s ≤ 2t − 2`.**
+
+*The exact ratio.* Put `R' = R − 6`, the `R` of `s + 2`. Then
+`log(E(s+2)/E(s))` is the sum of seven terms:
+1. `log(1 − t/(n−s)) + log(1 − t/(n−s−1))`, from the two new factors of the product;
+2. `log[ρ'(ρ−1)/(ρ(ρ'−1))]`;
+3. `2 log 2`;
+4. `log((t − s/2)/R') + (s/2) log(R/R')`, since
+   `F_{s+2}((s+2)/2)/F_s(s/2) = (t − s/2) R^{s/2} / R'^{s/2+1}`;
+5. `(s + 2) log(1 + √q̃') − s log(1 + √q̃)`;
+6. `−2 log(1 − 4ū_s) − 2 log(1 − 4ū_{s+1})`.
+
+*Bounding each term:*
+- (1) is `≤ 2 log(1 − t/(n − s))`.
+- (2): `ρ ≥ ρ' ≥ 9`, so (2) is `≤ 6/(tρ(ρ'−1)) ≤ 1/(12t)`.
+- In (4), `(s/2) log(R/R') ≤ 3s/R'`.
+- (5): `q̃' ≤ q̃`, because `6(t − s/2 + 1) ≤ 9t ≤ R`. So (5) is `≤ 2 log(1 + √q̃')`.
+- (6) is `≤ −4 log(1 − 4ū_{s+1})`.
+
+So `log(E(s+2)/E(s)) ≤ Φ(t, s)`, where
+
+    Φ = 2log(1 − t/(n₀−s)) + 1/(12t) + 2log 2 + log((t − s/2)/R') + 3s/R'
+        + 2 log(1 + √((t − s/2)/R')) − 4 log(1 − 4t/(3n₀ − 5s − 3)),
+
+with `R' = 3(5t − 2 − s)` and `3n₀ − 5s − 3 = 18t − 6 − 5s`.
+
+*Compare with a limit function.* Let `x = s/t ∈ [0, 2]` and `q_∞(x) = (1 − x/2)/(3(5 − x))`. Then
+`Φ(t, s) ≤ Φ_∞(x) + 7.367/t`, where
+
+    Φ_∞(x) = 2log((5−x)/(6−x)) + 2log 2 + log q_∞ + x/(5−x) + 2log(1 + √q_∞)
+             − 4 log((14−5x)/(18−5x)).
+
+*The error terms.* These use `s ≤ 2t − 2`, so `5t − s − 2 ≥ 3t` and `14t − 5s ≥ 4t + 10`.
+- Term 1: `(a−1)/(b−1) ≤ a/b`, so there is no error.
+- Term 2 contributes `1/(12t)`.
+- Term 4: `log(1 + 2/(5t − s − 2)) ≤ 2/(3t)`.
+- Term 5: `x/(5−x) · 2/(3t) ≤ 4/(9t)`.
+- Term 6: `√(1/15) · 2/(3t)`.
+- Term 7: `−4 log(1 − 6/(14t − 5s)) ≤ 24/(4t + 4) ≤ 6/t`.
+
+The total is `≤ 7.367/t`.
+
+*Interval check.* `Φ_∞` is a sum of three terms that decrease in `x` and two that increase. So
+on `[a, b]`, `Φ_∞ ≤ dec(a) + inc(b)`. With 4000 intervals, this gives
+`max_{[0,2]} Φ_∞ ≤ −0.14456` (`crude_closing.py`, 60-digit decimal). Since
+`7.367/60 = 0.12278`, `Φ < 0` for every `t ≥ 60`.
+
+**Conclusion.** Let `t ≥ 60`, `n ≥ 6t − 1` and `1 ≤ s ≤ 2t`.
+- For `s ≤ 3`: `R(s) ≤ 1` by §4.
+- For `s ≥ 4`: `R(s) ≤ E(s)`. By Step 1, `E(s)` at `n` is at most `E(s)` at `n₀`. Steps 2 and 3
+  give `E(s) ≤ max(E(4), E(5)) ≤ max(G₄(60), G₅(60)) < 1` at `n₀`.
+
+Together with §6, **(★) holds for every `t ≥ 1`, `n ≥ 6t − 1` and `1 ≤ s ≤ 2t`.** ∎
+
+**Consequence.** Combine (★) with:
+- the Li–Xing LP and the two-centre identity (`QCode.hamming_bound_of_lloyd`, in Lean);
+- Rains' bound `n ≥ 6t − 1` for every `((n, K ≥ 2, 2t + 1))` code (quant-ph/9611001, Thm 15).
+
+This proves Zhang–Chen's Theorem 1, `K V_t(n) ≤ 2ⁿ`, for every qubit code with `d = 2t + 1`.
+`d = 2t + 2` follows by `DistGE.mono`.
 
 ## 8. Comparison with Zhang–Chen
 
-What this route keeps:
-- the reduction to (★) (their Eq. 2–4);
+What it keeps:
+- the reduction (their Eq. 2–4);
 - Rains' bound;
-- the ratio bound, which is the same as theirs at `n = 6t − 1`.
+- the ratio bound `u_s ≤ t/(18t − 5s − 1)` at `n₀`, which Lemma 3 proves for every `n`.
 
 What it replaces:
-- their exact intersection count, and their node–edge charging with certificates P1–P4 (S4–S8);
-- their length monotonicity (Eq. 6), by bounds valid directly for every `n`.
+- the exact intersection count;
+- the length monotonicity (their Eq. 6);
+- the node–edge charging and the certificates P1–P4 (S4–S8).
 
-What it adds:
-- a self-contained proof of the ratio bound (Lemma 3), for every `n ≥ 6t − 1`;
-- closed-form bases;
-- two explicit bounds on `B`;
-- an exact check for `t ≤ 40`.
+In their place it uses the crude count `B` (§1, already in Lean), Lemma 5, and Steps 1–3. Both
+proofs use a computer. Theirs expands four polynomial identities, as stated in their text. This
+one checks coefficient signs for `t ≤ 59`, and the constants of §7 in 60-digit arithmetic.
 
-Whether the final proof is shorter depends on §7, which is open. Zhang–Chen's own text was read
-only through their main text and a summary of S2–S8. No step here uses their supplement.
+The main text of Zhang–Chen was read directly. Their supplement was seen only through a summary,
+and no step here depends on it.
 
 ## 9. Lean estimate
 
 | Part | Lines |
 |---|---|
-| Lemmas 2 and 3 and Corollary 3 (generating functions, recurrence, induction) | 300–500 |
+| Lemmas 2–3, Corollary 3 (generating functions, recurrence, induction) | 300–500 |
 | Bases `s = 1, 2, 3` | 200–300 |
-| Lemmas 5A and 5B | 200–300 |
-| (†), if a paper proof is found (real analysis, Stirling bounds) | 1000–2500 |
-| Rains for every `t` and every code (see `qhb_frontier.md` §8) | 1500–3000, low confidence |
+| Lemma 5, with real `F(u)` (Γ, ψ < log, Wendel); avoidable via integer `s` parity | 300–600 |
+| Steps 1–3 (real-analysis monotonicity, the `Φ` bound) | 600–1200 |
+| The interval check of `Φ_∞` on `[0, 2]` and `G₄`, `G₅` (via `norm_num` on rational bounds of `log`) | 300–800 |
+| `t ≤ 59` by exact polynomial checks; only feasible for small `t` | doubtful beyond `t ≈ 6` |
+| Rains for every `t` and every code | 1500–3000, low confidence |
 
-`t ≤ 40` by the per-`t` route costs degree-`2t` polynomial checks in Lean. That is feasible for
-small `t` only. `ring_nf` on degree 80 is doubtful.
+The case `t ≤ 59` is a problem for Lean. A smaller `T₀` would help; it needs sharper error terms
+in §7, as `T₀ = 51` already passes with no margin. A Lean proof for every `t` needs the analytic
+argument down to small `t` and certificates below that, or a cleaner bound.
