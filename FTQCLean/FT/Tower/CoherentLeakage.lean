@@ -56,7 +56,8 @@ the threshold of `QCoh.exists_level_wrongProbQ_exact` applies.
 The stretched LRU-0-Recs of Aliferis and Terhal (Section 4) and their graph-state scheme
 (Section 5), and a physical LRU circuit (teleportation) built from gates. An explicit instance of
 the hypotheses, the flag model, together with the isometric embedding of the direct-sum qubit,
-is in `FTQCLean.FT.Tower.CoherentLeakageFlags`. The constant is for the Steane-based Clifford tower of the
+is in `FTQCLean.FT.Tower.CoherentLeakageFlags`.
+The constant is for the Steane-based Clifford tower of the
 library (`A = 810` locations per exRec), not for the [[7,1,3]] gadgets of Aliferis and Terhal.
 
 Sources: P. Aliferis and B. M. Terhal, *Fault-tolerant quantum computation for local leakage
