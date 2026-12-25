@@ -1027,3 +1027,41 @@ between the chain's own events (other chains, by the order-preserving partner ma
 
 Status: XB(κ, λ) for non-interleaved chains is proved on paper from Steps 1–4 plus Lemma LS.
 Interleaved chains are open.
+
+## 16. Interleaving in Lemma LS: the lag lemma, and the remaining obstacle (paper)
+
+Let x₁ < x₂ < … be the right frontier's X-events after t₀. Put Ψ = π∘π (two Lemma R steps). By
+Step 2 and Step 4, Ψ is injective and order-preserving, so Ψ(x_j) = x_{σ(j)} with σ strictly
+increasing and σ(j) < j.
+
+**Lemma (lag).** The lag d_j = j − σ(j) is non-increasing in j.
+
+*Proof.* d_{j+1} = j + 1 − σ(j+1) ≤ j + 1 − (σ(j) + 1) = d_j. ∎
+
+The interleaving count of Lemma LS at u = x_j is n = d_j − 1. So **n ≤ D₀ − 1** along the whole
+evolution, where D₀ is the lag at the first late event: D₀ ≤ the number of right X-events in the
+early window plus earlier late ones, which is O(W/(v−1)). Lemma LS becomes
+
+  A(v + 1) ≤ B(v − 1) + 2D₀,
+
+so the links shrink geometrically down to A* = D₀.
+
+**c along the lag.** By Step 3, c(x_{σ(j)}) ≥ c(x_j) + 2. So c drops by ≥ 2 every d events.
+Hence the number of late right X-events is ≤ D₀·c_max/2 ≤ D₀(τ+1)v/2, and the lateness is
+≤ S/2 + #X = O(W + D₀·τv) = O(τW).
+
+**The obstacle: a steady multi-lock.** With lag D held constant, the fixed point of Lemma LS has
+A ≈ D + 1. Since A·v ≈ span, the span is ≈ v(D + 1). Each frontier X-events at rate ≈ ½, so the
+span stays constant. Such a configuration of D parallel chains would last until c is used up,
+≈ τv/2 links of length D + 1, i.e. ≈ τ·span/2 steps. This is exactly where the τW product comes
+from. With D = 1 it is the single lock at gap v + 1, already covered by λτ.
+
+**What remains.** Show that a steady multi-lock with D ≥ 2 cannot be sustained from trivial
+messages: D parallel chains would each need their own pre-τ world-line feeding c in lockstep.
+Equivalently, show that the lag drops to 1 after O(W/(v−1)) steps. The numerics are consistent
+with this: on the longest chains found, n = 0, i.e. D = 1. **Open.**
+
+Status of gate XB, summarized:
+- **proved on paper:** Steps 1–4, Lemma LS, and the lag lemma; they give XB(κ = O(v), λ = v)
+  when the lag is 1;
+- **open:** the decay of the lag (no sustained multi-lock).
