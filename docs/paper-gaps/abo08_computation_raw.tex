@@ -1,0 +1,92 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Printing the repeated-input qudit simulation}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Theorem~14, page 1274 of Aharonov and Ben-Or~\cite{abo}, compares
+the output distributions of circuits over two universal gate sets
+and states bounds on space, time and gate count. Its stated input
+is a register of qubits. The result
+\texttt{Thirteen.theorem14\_qudit\_file} compiles a whole measured
+circuit for any shared finite local dimension, including qubits.
+Each input pin receives an unconverted copy of a source letter.
+The target performs the conversion in its initial transitions.
+Every realization of the printed table is covered, for every input
+and every finite classical function of the reported word.
+
+\section*{Printing the first transitions}
+
+Write \(d\) for the local dimension and \(r\) for the protection
+depth. For each logical position there are \(d\) field digits,
+\(13^r\) recursive addresses per digit and \(17\) hardware digits
+per field symbol. The entry and exit registers have exactly these
+sizes times their respective logical widths. The entry conversion
+selects a function of the incoming letter for each pair of digit
+indices. In the virtual alphabet the function is incorporated into
+the first operation at that pin. The remaining locations have no
+such function. Their action is unchanged even on superpositions.
+
+The file generator separates the final recursion pass from the
+earlier levels. Within that pass each copy of the input panel must
+be tagged with the correct digit. The tag at row \(i\), counted
+from zero, is
+\(\lfloor i/13^{r-1}\rfloor\bmod d\), interpreted through the
+fixed order of the alphabet. The loader itself covers the last
+thirteen positions. The lemma \texttt{Tags.more} propagates this
+numbering as the earlier levels are expanded. The final pass
+then preserves the data rectangles and the measurement suffix.
+In particular, no conversion of the input by an ideal gate is
+needed outside the physical schedule.
+
+The different tags may yield hardware programs of different
+lengths. The proof uses a sum of the actual gate counts of all
+preceding rows to name each occurrence. A proof about equal
+lengths alone would miss this case. The lemmas
+\texttt{Tiling.addressed} and \texttt{raw\_scheduled} match the
+input leads, gate numbers, clocks and output leads against the
+program after scheduling and renumbering. Correct parsing holds
+on every starting stack. This matters because a malformed
+instruction can discard the stack. A negative test gives a false
+count for an apparently successful parse on the empty stack.
+
+\section*{Resources and scope}
+
+For each installation, \texttt{raw\_machine} constructs a
+polynomial-time finite-stack Turing machine. It uses the library of
+approximants computed from polynomial-time names for the finite
+source menu. The final hardware dictionary is fixed by calibration.
+The machine computes the power of thirteen used for the number of
+rows and prints all the copies. Polynomial bit cost follows from
+the bound on the intermediate strings and the chosen recursion
+depth. The circuit has polylogarithmic overhead in the ratio of
+volume to the capped tolerance. The space base for a unitary
+source is the original input width. Time uses the source duration
+and size uses the original number of occupied locations.
+
+The statement \texttt{QuditFile} specifies the physical program,
+raw input copies, and a deterministic function of the actual
+output digits. The printer emits quantum hardware instructions.
+The input repetition and final classical processing are external.
+The guarantee uses the connected field installation, explicit
+waits and measurement, the joint stochastic model, and a separate
+bound for local post-gate noise. The two noise proofs use the same
+hardware file. No model of general time-correlated coherent memory
+is inferred. The source and hardware may use different universal
+gate menus. Literal repetition in this theorem requires their
+letters to share a carrier. The open quantum interface result
+permits distinct carriers with explicit ideal boundary maps.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

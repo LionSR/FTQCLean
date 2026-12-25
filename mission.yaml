@@ -1,0 +1,118 @@
+# The FTQCLean mission. Delphi reads this file every day and shows it at https://delphi.science/missions/ftqclean.
+# Format: https://github.com/LionSR/physics-missions/blob/main/PROTOCOL.md
+id: ftqclean
+title: Fault-tolerant quantum computation in Lean
+kind: formalization
+summary: >-
+  Prove the theorems of quantum error correction and fault tolerance in Lean 4, one paper at a time.
+  Each proof adds lemmas that the next ones use. The library then serves to check published circuits,
+  compare them with experiments, and settle open questions about thresholds and codes.
+  This is a draft list. No expert outside the project has reviewed it.
+skill: AGENTS.md
+queue_url: https://github.com/LionSR/FTQCLean/issues
+protocol_url: https://github.com/LionSR/physics-missions/blob/main/PROTOCOL.md
+
+reading:
+  - paper: arxiv/0904.2557
+    title: "Gottesman: An introduction to quantum error correction and fault-tolerant quantum computation"
+    covers: Stabilizer codes, fault-tolerant gates and the threshold theorem in 46 pages. Read this first.
+  - paper: https://www.cs.umd.edu/~dgottesm/QECCbook-2026.pdf
+    title: "Gottesman: Surviving as a quantum computer in a classical world (2026 draft)"
+    covers: The textbook that most of the library follows. Docstrings cite its theorems by number.
+  - paper: arxiv/quant-ph/0110143
+    title: "Dennis, Kitaev, Landahl and Preskill: Topological quantum memory"
+    covers: Surface codes, matching decoders and their threshold.
+  - paper: arxiv/2103.06309
+    title: "Breuckmann and Eberhardt: Quantum low-density parity-check codes"
+    covers: Codes with constant rate, for the tasks on constant overhead.
+
+tasks:
+  # Theorems to prove, with what the library already has.
+  - id: ftqc-agp-threshold
+    title: The threshold of 2.73 × 10⁻⁵
+    kind: formal
+    paper: arxiv/quant-ph/0504218
+    url: https://github.com/LionSR/FTQCLean/issues/166
+    summary: >-
+      Prove Theorem 3, a threshold of at least 2.73 × 10⁻⁵ for the seven-qubit code. It rests on a computer count of the
+      harmful pairs of faults. Lean checks the printed count, 35,235, but it holds for one order of the syndrome
+      measurements, which cannot be used for every gate (docs/paper-gaps/agp_cnot_exrec_order.tex). With one order for
+      all gates the library proves 1/38923 ≈ 2.569 × 10⁻⁵ for circuits of preparations, CNOTs and measurements.
+      Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a
+      verified ancilla is ready when it is needed.
+      A simpler count, which leaves out some harmless pairs, gives 1/206985, about 4.8 × 10⁻⁶, for the same circuits.
+      Open: the H, S and T gates at this constant, and a choice of gadgets which gives 2.73 × 10⁻⁵.
+      Done when: Lean proves the theorem for a universal gate set.
+    why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
+    adds: A verified count of harmful fault pairs, for any small code.
+  - id: ftqc-fowler-circuit
+    title: Fowler's surface-code threshold, from the circuit
+    kind: formal
+    paper: arxiv/1206.0800
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/Threshold.lean
+    summary: >-
+      Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
+      for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
+      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex).
+      Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
+    why: A proof that matching works at an error rate of 1.02 × 10⁻³.
+    adds: The matching graph of a circuit, with its edge rates.
+  - id: ftqc-expanders
+    title: Quantum Tanner codes without assumptions
+    kind: formal
+    paper: arxiv/2202.13641
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerRandomLocal.lean
+    summary: >-
+      The library proves constant overhead for these codes if the expander graphs exist: left-right Cayley complexes
+      with generator sets of a fixed size Δ, s⁸ ≤ Δ ≤ 2s⁸, and λ² ≤ 4Δ. The random local codes are constructed. The
+      complexes of Dinur, Evra, Livne, Lubotzky and Mozes over PSL₂(q^i), with Ramanujan Cayley graphs of degree q + 1,
+      satisfy this on paper. Their spectral bound rests on the Ramanujan conjecture (Deligne), which Mathlib lacks.
+      Construct such complexes and prove their expansion, or follow another route (docs/paper-gaps/lz22_expander_hypothesis.tex).
+      Done when: the theorem on constant overhead has no assumption about graphs.
+    why: Codes with constant rate and linear distance, and a simpler proof than the first one.
+    adds: Explicit expander graphs, which many other codes use.
+
+  # An experiment to match with theory. Its data are open.
+  - id: ftqc-neutral-atoms
+    title: Repeated error correction with neutral atoms
+    kind: experimental
+    paper: arxiv/2506.20661
+    url: https://doi.org/10.5281/zenodo.15685795
+    summary: >-
+      Write the published surface-code circuit in the library, prove that its detectors are deterministic and its observable
+      is a logical operator, then decode the open data.
+      Done when: the logical error per round for d = 3 and d = 5 is compared with the paper.
+    why: The error per round is 2.14(13) times lower at d = 5 than at d = 3, and the raw data are public.
+    adds: The circuit of a real experiment, and a link from measured data to the library.
+
+  # Open problems.
+  - id: ftqc-distance-1152
+    title: Distance of the [[1152, 580]] code
+    kind: open problem
+    paper: arxiv/2604.16209
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/PermLift.lean
+    summary: >-
+      The paper gives only an upper bound of 12. The library builds a code with the geometry of the paper's code and proves
+      that it has at least 580 logical qubits and distance at least 4.
+      Done when: Lean checks a better lower bound, or a logical operator of weight below 12 is found.
+    why: More than half of the qubits are logical, and the code was designed for atom arrays.
+  - id: ftqc-composable-aft
+    title: Composable proof of transversal algorithmic fault tolerance
+    kind: open problem
+    paper: arxiv/2508.08246
+    url: https://github.com/LionSR/FTQCLean/issues/167
+    summary: >-
+      Transversal gates with a constant number of check rounds work for whole algorithms (arXiv:2406.17653). Prove it with
+      gadgets that can be combined with other schemes. The authors of the framework name this as a future direction.
+      Done when: there is a gadget and a threshold theorem that uses it.
+    why: It would let one proof combine this fast scheme with other codes and with distillation.
+  - id: ftqc-realistic-threshold
+    title: A larger proven surface-code threshold
+    kind: open problem
+    uses: [ftqc-fowler-circuit]
+    summary: >-
+      Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Close part of the gap with a finite computation that
+      Lean can check. Proved so far: 1/980 for Fowler's circuit and 1/760 for its version with six steps in a round, by a
+      count of weighted paths. Next: a larger value, for example with a better count or with correlated errors.
+      Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
+    why: Present experiments work above the error rates that proofs cover.

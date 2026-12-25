@@ -1,0 +1,183 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A timed polynomial library and its stochastic threshold}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The Lean result \texttt{Thirteen.retained\_threshold} establishes a
+stochastic threshold for a specific polynomial library. This note
+gives the precise scope relative to the published
+Theorem~12 of Aharonov and Ben-Or \cite{abo}.
+The principal declarations have these namespace prefixes.
+\begin{quote}\ttfamily
+FTQCLean.FT.AharonovBenOr\\
+\hspace*{1em}TwoBlockSumBoundary.PolynomialFrame\\
+\hspace*{1em}Network\\
+\hspace*{1em}PolynomialMachine
+\end{quote}
+
+\section{The circuit and its parameters}
+
+The code has thirteen nonzero evaluation points \(1,\ldots,13\) in
+\(\mathbb F_{17}\), degree \(4\), and a complementary code of degree
+\(8\). One coordinate of pre-existing damage can be present when a
+recovery with one new fault begins. The two classical correction
+radii used in this argument both suffice for two errors.
+
+Every physical occurrence is a vertex over the same finite
+alphabet. This includes preparation of zero, delay, trace, the gates
+of \S4.4, both conventions for subtraction, weighted Fourier of
+nonzero order, and the three-qudit product-add gate.
+Reflection and the other subtraction convention are explicitly
+distinct. Functions used in decoding and private feedback are
+implemented by finite reversible tables. Their synthesis can be
+very expensive. The theorem is an existence and scaling result.
+
+For each gate with live input there are two preceding recovery
+passes in parallel banks of one, two or three blocks. The gate body
+has a fixed amount of time reserved for it across all symbols.
+The circuit pays for unused time with one memory gate per live site
+per tick. For discard, the waits precede the trace. For preparation,
+the output waits cover the rest of the working period. The result
+\texttt{library\_schedule} gives the common duration \(W\), the
+workspace constant \(P\), and unique occurrence names. Write \(A\)
+for the maximum number of child slots with a lower bound of one.
+A slot outside the occurrence list contributes no gate. The
+maxima come from \texttt{physicalLibrary} itself.
+
+\section{What crosses a recursive boundary}
+
+In \S\S4.10--4.13 the syndrome target is a uniform code word.
+We use the connected preparation of the preceding note for each
+classical code \(C\) in turn. In a clean branch with fixed raw
+record \(r\), the shift vector \(\ell(r)\) is a selected
+minimum-weight representative in its coset. The actual map on
+an arbitrary amplitude \(v\), up to a branch-dependent scalar,
+is
+\[
+            x\longmapsto {\bf 1}_{x\in C}\,v(x+\ell(r)).
+\]
+The theorem \texttt{dit\_slice} makes no distance assumption here.
+The first pass restricts support to degree \(d\). The weighted
+Fourier turns that support into translation invariance under the
+zero-label subcode of degree \(2d\). The complementary pass
+preserves this invariance and restricts support to the full
+degree-\(2d\) code. The inverse Fourier gives coded range on
+\emph{all} inputs, as proved in \texttt{physical\_repair\_reset}.
+
+For a correctable input the raw record is in the coset of the
+actual shift \(e\). A lane reading \(w\) in place of \(r\) will
+select \(e+w-r\) whenever the sum of the input and view errors
+is within the correction radius. In particular all undamaged
+lanes select the correct letter even if their views differ.
+This is \texttt{correction\_agrees}. The proof keeps the phase
+amplitudes until the second pass. The input may be a coherent
+linear combination of errors. At most \(j\le1\) marked vertices
+in the complete recovery leave at most \(j\) outgoing errors
+in the linear error space, by \texttt{physical\_repair\_sector}.
+
+At the recursive cut an incoming block may be arbitrary. A single
+faulty recovery is not assumed to put it in the code.
+The two recoveries have a shared budget of one. If the first
+is clean, the second receives a coded input. If the second is
+clean, it restores coded range even after a faulty first pass.
+The theorem \texttt{installed\_handoff} factors the whole branch
+as \(EL\), where \(E\) has at most the second pass's number
+of faults in outgoing errors and \(L\) reads every correctable
+encoding as a scalar identity. No fact about higher-level
+fault probabilities appears in this argument.
+
+\section{The gate bodies and the reduction}
+
+The field gates use Lemma~1 and one charged transverse layer.
+For \S4.7 the low-degree Fourier body uses the connected degree
+transfer already described in the preceding note.
+For \S4.8 we first apply its order-\(-1\) instance to the target
+and then the weighted physical Fourier of order one. The logical
+Fourier matrices cancel, raising the degree and preserving
+the label. Both control words wait throughout.
+A transverse product-add layer translates the raised target by
+a polynomial of degree at most \(2d\) and constant \(ab\).
+The final connected lowering returns the target to degree \(d\).
+Theorems \texttt{physical\_raise\_moves}, \texttt{raised\_product}
+and \texttt{toffoli\_moves} implement these steps. The argument
+allows a joint error in the three letters of a damaged column.
+The companion squaring operation of the alternative gate set
+is outside this library.
+
+Theorem \texttt{library\_rule} supplies the local inclusion for
+every symbol. It has no hypothesis supplying a correct recovery,
+decoder, missing symbol, or global good-path assertion.
+\texttt{machine\_sparse} reduces recursively sparse histories
+to the ideal source span, as required for the good-path part of
+\S7. Under the additional source restriction below this fixes the
+decoded channel by normalization. The comparison decoder is a
+proof device. Its output label is supported on the recursive
+classical function of the physical basis reports.
+
+\section{Rate and overhead}
+
+Let \(v\) be the number of source vertices, \(t\) its tick count
+and \(n_*\) its circuit workspace. Define
+\[
+ \eta_*=\frac{1}{2(\binom A2+1)},\quad
+ L=\max\{1,\log_2((v+1)/\epsilon)\},\quad
+ r=\lceil\log_2 L\rceil+1 .
+\]
+At each physical location allow an arbitrary trace-preserving
+replacement. Its choice may depend on the whole finite fault
+record. For every set of specified locations the fault law bounds
+their joint occurrence by the product of their rate bounds.
+The proof of the analogue of Lemma~11 uses this bound, along with
+the disjoint names of the child occurrences. It requires no
+factorization of the law. The set on which the law is defined has
+cardinality exactly the number of events of the compiled net.
+
+At local rates at most \(\eta_*\), the theorem gives a probability
+distribution within \(\epsilon\) in total variation of the source
+distribution. The volume, time and workspace are bounded respectively by
+\[
+ v A^2 L^{\log_2 A},\qquad
+ t W^2 L^{\log_2 W},\qquad
+ n_* P^2 L^{\log_2 P}.
+\]
+The input family version \texttt{machine\_uniform} chooses the same
+depth for every member with the same finite location type.
+
+\section{Scope relative to the publication}
+
+The source in the retained-output theorem is a timed circuit over
+the polynomial alphabet with every location numbered exactly once.
+It starts with no wires and includes the operations preparing its
+input. It may ignore outputs in the final report. It has no
+internal source discard, as expressed by \texttt{retains}.
+Physical discard in the implementation, including the factories,
+is fully present. The extra trace argument needed to lift this
+source restriction is separate from the physical recovery proof.
+
+The construction differs from \S7.2 in the two-pass schedule,
+charged source preparation, and direct classical Reed--Solomon
+readout of ideal terminal reports in place of a reading circuit
+followed by recursive majority. The workspace parameter is that
+of the source, so a bound in terms of the initial number of data
+wires alone needs a source width argument. The printed theorem
+quantifies over a computation code in Definition~20. This result
+fixes one concrete code and does not assume the universality
+clause to obtain a stochastic estimate. These distinctions concern
+the scope of the formalization. They are not counterexamples to
+the existence statement in the paper. The signed norm extension
+and universal compilation remain separate questions.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

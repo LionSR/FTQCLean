@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.FactoryActivePhaseExtraction
+import FTQCLean.FT.AharonovBenOr.Gadget.Factory.ExtractionFaults
 
 /-! # Exact coordinate and Weyl phase regressions for a rotated active SUM -/
 

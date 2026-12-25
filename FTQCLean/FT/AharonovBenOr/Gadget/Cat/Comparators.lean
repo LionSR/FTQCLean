@@ -1,0 +1,543 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import Std
+
+/-!
+# Comparisons on a shared cat state
+
+Addressed comparator gates on a cat wire, the X faults that survive them, and the history of a cat
+shared by several comparisons.
+-/
+
+namespace FTQCLean.AharonovBenOr.CatLocalCheckCopies
+
+/-!
+## Dedicated coherent cat-check bits
+
+The binary comparator and the dedicated per-data-site check registers of
+Aharonov–Ben-Or §4.6 (arXiv numbering). These are computational-basis maps,
+so arbitrary superpositions are transported by their linear extension.
+The independently addressed copy faults below are faults after the checks
+have been computed, not a model of faults inside the shared cat verifier.
+-/
+
+/-- Boolean action of a Toffoli on its target. -/
+def toffoliTarget (a b t : Bool) : Bool := Bool.xor t (a && b)
+
+/-- Run the positive-control Toffoli and the negative-control Toffoli.
+The negative controls are implemented by conjugating by NOT on both controls. -/
+def compareTarget (a b t : Bool) : Bool :=
+  toffoliTarget (!a) (!b) (toffoliTarget a b t)
+
+theorem compareTarget_eq (a b t : Bool) :
+    compareTarget a b t = Bool.xor t (a == b) := by
+  cases a <;> cases b <;> cases t <;> rfl
+
+/-- Each comparator targets its own bit; the even edges are executed first. -/
+def edgeOrder (n : Nat) : List Nat :=
+  ((List.range n).filter fun k => k % 2 == 0) ++
+  ((List.range n).filter fun k => !(k % 2 == 0))
+
+/-- A scheduled comparator changes only the scratch bit at its own edge. -/
+def compareStep (x r : Nat → Bool) (k : Nat) : Nat → Bool :=
+  fun i => if i = k then compareTarget (x i) (x (i + 1)) (r i) else r i
+
+/-- Fresh check-target value for one copy, before any perturbation.
+The full tape retained by the reversible circuit is not erased by this read. -/
+def cleanCheck (n : Nat) (x : Nat → Bool) : Bool :=
+  (edgeOrder n).all fun k => compareTarget (x k) (x (k + 1)) false
+
+/-- Address the comparison tapes by (copy, edge), then independently XOR
+each tape's AND into the corresponding check register. -/
+def checkLayer {I : Type} (n : Nat) (tape : I → Nat → Bool) (q : I → Bool) :
+    I → Bool :=
+  fun i => Bool.xor (q i) ((edgeOrder n).all (tape i))
+
+/-- Local controlled-X step on data (one basis-level instance of the
+paper's per-site controlled syndrome operations). -/
+def routeX {I : Type} (check mask data : I → Bool) : I → Bool :=
+  fun i => toffoliTarget (check i) (mask i) (data i)
+
+/-!
+## Shared cat history with copy-addressed comparison records
+
+Each event occurs once in chronological order. A cat shift can affect many
+later copies, whereas a scratch shift touches only its assigned address.
+Stable comparisons certify equality of untouched endpoints; no claim is
+made here about Pauli phases or faults inside the comparison/AND gates.
+-/
+
+namespace History
+
+variable {I : Type} [DecidableEq I]
+
+/-- Comparison copy and left edge, or an imposed cat/scratch bit shift. -/
+inductive Event (I : Type) where
+  | sample (copy : I) (edge : Nat)
+  | catX (site : Nat)
+  | scratchX (copy : I) (edge : Nat)
+
+structure State (I : Type) where
+  cat : Nat → Bool
+  tape : I × Nat → Bool
+
+def step (s : State I) : Event I → State I
+  | .sample j e =>
+    { s with tape := fun a => if a = (j, e) then
+          compareTarget (s.cat e) (s.cat (e + 1)) (s.tape a) else s.tape a }
+  | .catX k => { s with cat := fun i => if i = k then !s.cat i else s.cat i }
+  | .scratchX j e =>
+    { s with tape := fun a => if a = (j, e) then !s.tape a else s.tape a }
+
+def run (s : State I) (events : List (Event I)) : State I :=
+  events.foldl step s
+
+def Event.avoidsCat (i : Nat) : Event I → Prop
+  | .catX k => i ≠ k
+  | _ => True
+
+def Event.avoidsTape (a : I × Nat) : Event I → Prop
+  | .sample j e | .scratchX j e => a ≠ (j, e)
+  | _ => True
+
+theorem run_append (s : State I) (pre post : List (Event I)) :
+    run s (pre ++ post) = run (run s pre) post := by
+  simp [run, List.foldl_append]
+
+/-- One undisturbed tape cell sampled once, certifying endpoint equality. -/
+def StableSample (events : List (Event I)) (j : I) (e : Nat) : Prop :=
+  ∃ pre post, events = pre ++ .sample j e :: post ∧
+    (∀ ev ∈ pre, ev.avoidsTape (j, e)) ∧
+    (∀ ev ∈ post, ev.avoidsTape (j, e)) ∧
+    (∀ ev ∈ events, ev.avoidsCat e) ∧ (∀ ev ∈ events, ev.avoidsCat (e + 1))
+
+end History
+
+/-!
+## Shared cat-control faults across a comparison cut
+
+A bit flip on either control of a comparison changes the shared cat word,
+not just its scratch tape. The following basis-map calculation tracks the
+old word in already completed comparisons and the translated word in later
+comparisons. It does not model phase errors or faults within the AND circuit.
+-/
+
+/-- Cat control shifts from one comparator's two active control coordinates. -/
+def pairShift (k : Nat) (a b : Bool) (i : Nat) : Bool :=
+  if i = k then a else if i = k + 1 then b else false
+
+/-- Sample the old word in the prefix and the changed word in the suffix.
+Both pieces target the same scratch tape at disjoint addresses. -/
+def runCompareCut (pre post : List Nat) (x e r : Nat → Bool) : Nat → Bool :=
+  post.foldl (compareStep (fun k => Bool.xor (x k) (e k)))
+    (pre.foldl (compareStep x) r)
+
+/-!
+## X shifts between the two native comparison gates
+
+A positive-controlled Toffoli followed by a negative-controlled Toffoli
+implements equality only when both gates see the same inputs. This basis
+calculation preserves the two surviving cat controls and the existing tape.
+It does not include phase faults, nonlinear downstream controls or any
+identification of a basis shift with a location in the full noisy factory.
+-/
+
+namespace SplitX
+
+structure Wires where
+  left : Bool
+  right : Bool
+  tape : Bool
+  deriving DecidableEq
+
+/-- All X bits at a cut denote simultaneous shifts of these three wires. -/
+def translate (s x : Wires) : Wires :=
+  ⟨s.left ^^ x.left, s.right ^^ x.right, s.tape ^^ x.tape⟩
+
+def positive (s : Wires) : Wires :=
+  { s with tape := toffoliTarget s.left s.right s.tape }
+
+def negative (s : Wires) : Wires :=
+  { s with tape := toffoliTarget (!s.left) (!s.right) s.tape }
+
+/-- Either control's negative polarity can be implemented by NOT before
+and after the ordinary positive-controlled Toffoli. -/
+def invertControls (s : Wires) : Wires :=
+  { s with left := !s.left, right := !s.right }
+
+def compare (s : Wires) : Wires := negative (positive s)
+
+theorem compare_tape (s : Wires) :
+    (compare s).tape = compareTarget s.left s.right s.tape := rfl
+
+def compareSplit (s x : Wires) : Wires := negative (translate (positive s) x)
+
+theorem compareSplit_control (s x : Wires) :
+    (compareSplit s x).left = (translate s x).left ∧
+      (compareSplit s x).right = (translate s x).right := ⟨rfl, rfl⟩
+
+/-- The order of the single-wire NOTs is explicit; the two wires are disjoint. -/
+def invertLeft (s : Wires) : Wires := { s with left := !s.left }
+
+def invertRight (s : Wires) : Wires := { s with right := !s.right }
+
+/-- Insert a packet at one of the seven cuts of the six-gate realization.
+An index beyond the terminal cut also means insertion after all gates. -/
+def gateCut (s x : Wires) (k : Nat) : Wires :=
+  let inject (i : Nat) (w : Wires) := if k = i then translate w x else w
+  let w := positive (inject 0 s)
+  let w := invertLeft (inject 1 w)
+  let w := invertRight (inject 2 w)
+  let w := positive (inject 3 w)
+  let w := invertLeft (inject 4 w)
+  let w := invertRight (inject 5 w)
+  if k ≥ 6 then translate w x else w
+
+theorem gateCut_early (s x : Wires) :
+    gateCut s x 0 = compare (translate s x) := by
+  cases s with
+  | mk l r t => cases x with
+    | mk a b z => cases l <;> cases r <;> cases t <;> cases a <;> cases b <;> cases z <;> rfl
+
+theorem gateCut_middle (s x : Wires) (k : Nat) (h : 1 ≤ k ∧ k ≤ 3) :
+    gateCut s x k = compareSplit s x := by
+  have hk : k = 1 ∨ k = 2 ∨ k = 3 := by omega
+  rcases hk with rfl | rfl | rfl <;>
+    cases s <;> cases x <;>
+    rename_i l r t a b z <;>
+    cases l <;> cases r <;> cases t <;> cases a <;> cases b <;> cases z <;> rfl
+
+theorem gateCut_late (s x : Wires) (k : Nat) (h : 4 ≤ k) :
+    gateCut s x k = translate (compare s) x := by
+  have hk : k = 4 ∨ k = 5 ∨ 6 ≤ k := by omega
+  rcases hk with rfl | rfl | hk
+  · cases s with
+    | mk l r t => cases x with
+      | mk a b z => cases l <;> cases r <;> cases t <;> cases a <;> cases b <;> cases z <;> rfl
+  · cases s with
+    | mk l r t => cases x with
+      | mk a b z => cases l <;> cases r <;> cases t <;> cases a <;> cases b <;> cases z <;> rfl
+  · have h₀ : k ≠ 0 := by omega
+    have h₁ : k ≠ 1 := by omega
+    have h₂ : k ≠ 2 := by omega
+    have h₃ : k ≠ 3 := by omega
+    have h₄ : k ≠ 4 := by omega
+    have h₅ : k ≠ 5 := by omega
+    simp only [gateCut, h₀, h₁, h₂, h₃, h₄, h₅, ite_false, hk, ite_true]
+    cases s with
+    | mk l r t => cases l <;> cases r <;> rfl
+
+end SplitX
+
+namespace Addressed
+
+open SplitX
+
+variable {I : Type} [DecidableEq I]
+
+/-!
+## Addressed comparator cuts on one shared cat wire
+
+The local gate map is lifted to a common cat register and separately
+addressed scratch cells. The edge and copy indices are not physical fault
+identifiers. The present basis map neither expands phase faults nor
+bounds errors in the subsequent AND and routing operations.
+-/
+
+structure Slot (I : Type) where
+  copy : I
+  edge : Nat
+  cut : Nat
+  packet : Wires
+
+def getWires (s : History.State I) (j : I) (e : Nat) : Wires :=
+  ⟨s.cat e, s.cat (e + 1), s.tape (j, e)⟩
+
+def putWires (s : History.State I) (j : I) (e : Nat) (w : Wires) : History.State I :=
+  ⟨fun i => if i = e then w.left else if i = e + 1 then w.right else s.cat i,
+   fun a => if a = (j, e) then w.tape else s.tape a⟩
+
+def step (s : History.State I) (a : Slot I) : History.State I :=
+  putWires s a.copy a.edge (gateCut (getWires s a.copy a.edge) a.packet a.cut)
+
+def run (s : History.State I) (xs : List (Slot I)) : History.State I :=
+  xs.foldl step s
+
+theorem getWires_putWires (s : History.State I) (j : I) (e : Nat) (w : Wires) :
+    getWires (putWires s j e w) j e = w := by
+  cases w
+  simp [getWires, putWires]
+
+theorem getWires_step (s : History.State I) (a : Slot I) :
+    getWires (step s a) a.copy a.edge = gateCut (getWires s a.copy a.edge) a.packet a.cut :=
+  getWires_putWires _ _ _ _
+
+theorem step_tape_outside (s : History.State I) (a : Slot I) (key : I × Nat)
+    (h : key ≠ (a.copy, a.edge)) : (step s a).tape key = s.tape key := by
+  simp [step, putWires, h]
+
+theorem step_cat_outside (s : History.State I) (a : Slot I) (i : Nat)
+    (hl : i ≠ a.edge) (hr : i ≠ a.edge + 1) : (step s a).cat i = s.cat i := by
+  simp [step, putWires, hl, hr]
+
+theorem gateCut_zero (w : Wires) (k : Nat) :
+    gateCut w ⟨false, false, false⟩ k = compare w := by
+  have ht (x : Wires) : translate x ⟨false, false, false⟩ = x := by
+    cases x with
+    | mk l r t => cases l <;> cases r <;> cases t <;> rfl
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rw [gateCut_early, ht]
+  · by_cases hm : k ≤ 3
+    · rw [gateCut_middle _ _ _ ⟨hk, hm⟩]
+      simp only [compareSplit, ht, SplitX.compare]
+    · rw [gateCut_late _ _ _ (by omega), ht]
+
+def cleanSlot (k : Nat) (p : I × Nat) : Slot I :=
+  ⟨p.1, p.2, k, ⟨false, false, false⟩⟩
+
+/-- An isolated addressed record survives every other comparator slot,
+even if those slots touch its cat controls. -/
+theorem run_tape_outside (s : History.State I) (xs : List (Slot I)) (key : I × Nat)
+    (h : ∀ a ∈ xs, key ≠ (a.copy, a.edge)) : (run s xs).tape key = s.tape key := by
+  induction xs generalizing s with
+  | nil => rfl
+  | cons a xs ih =>
+    change (run (step s a) xs).tape key = _
+    rw [ih _ (fun b hb => h b (List.mem_cons_of_mem _ hb))]
+    exact step_tape_outside s a key (h a (List.mem_cons_self ..))
+
+/-- The selected tape uses the actual cat word at its own native cut.
+Other comparators can alter this word but do not write the selected tape. -/
+theorem run_selected (s : History.State I) (pre post : List (Slot I)) (a : Slot I)
+    (hp : ∀ b ∈ pre, (a.copy, a.edge) ≠ (b.copy, b.edge))
+    (hq : ∀ b ∈ post, (a.copy, a.edge) ≠ (b.copy, b.edge)) :
+    (run s (pre ++ a :: post)).tape (a.copy, a.edge) =
+      (gateCut ⟨(run s pre).cat a.edge, (run s pre).cat (a.edge + 1),
+          s.tape (a.copy, a.edge)⟩ a.packet a.cut).tape := by
+  have hr : run s (pre ++ a :: post) = run (step (run s pre) a) post := by
+    simp [run, List.foldl_append]
+  rw [hr, run_tape_outside _ _ _ hq]
+  have hw := congrArg Wires.tape (getWires_step (run s pre) a)
+  change (step (run s pre) a).tape (a.copy, a.edge) = _ at hw
+  rw [hw]
+  simp only [getWires, run_tape_outside _ _ _ hp]
+
+/-!
+## Surviving cat-control support of addressed comparator histories
+
+The tape may report stale parity. In contrast, the cat-control output of
+each native comparator cut is exactly a translation. We track the
+surviving site flips and separate them from scratch corruption. The
+budget counts nonzero control packets, not faults in the whole factory.
+-/
+
+theorem gateCut_controls (w p : Wires) (k : Nat) :
+    (gateCut w p k).left = (w.left ^^ p.left) ∧
+      (gateCut w p k).right = (w.right ^^ p.right) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · rw [gateCut_early]
+    exact ⟨rfl, rfl⟩
+  · by_cases hm : k ≤ 3
+    · rw [gateCut_middle _ _ _ ⟨hk, hm⟩]
+      exact compareSplit_control _ _
+    · rw [gateCut_late _ _ _ (by omega)]
+      exact ⟨rfl, rfl⟩
+
+/-- Entries repeat across slots; repetitions cancel in the word but still
+count toward the support bound. Tape-only packets contribute no entry. -/
+def flipSites (a : Slot I) : List Nat :=
+  (if a.packet.left then [a.edge] else []) ++
+    (if a.packet.right then [a.edge + 1] else [])
+
+def flipLedger (xs : List (Slot I)) : List Nat :=
+  xs.flatMap flipSites
+
+omit [DecidableEq I] in
+theorem mem_flipSites (a : Slot I) (i : Nat) :
+    i ∈ flipSites a ↔ (i = a.edge ∧ a.packet.left = true) ∨
+      (i = a.edge + 1 ∧ a.packet.right = true) := by
+  cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
+    simp [flipSites, h₁, h₂]
+
+theorem step_cat_eq_xor (s : History.State I) (a : Slot I) (i : Nat) :
+    (step s a).cat i = (s.cat i ^^ decide (i ∈ flipSites a)) := by
+  have hc := gateCut_controls (getWires s a.copy a.edge) a.packet a.cut
+  by_cases hl : i = a.edge
+  · subst i
+    simpa [step, putWires, mem_flipSites, getWires] using hc.1
+  · by_cases hr : i = a.edge + 1
+    · subst i
+      simpa [step, putWires, mem_flipSites, getWires] using hc.2
+    · simp [step_cat_outside s a i hl hr, mem_flipSites, hl, hr]
+
+/-- Every surviving flip is the parity of its ledger occurrences. -/
+def flipParity (i : Nat) (ys : List Nat) : Bool :=
+  ys.foldr (fun j b => decide (i = j) ^^ b) false
+
+theorem flipParity_append (i : Nat) (ys zs : List Nat) :
+    flipParity i (ys ++ zs) = (flipParity i ys ^^ flipParity i zs) := by
+  induction ys with
+  | nil => simp [flipParity]
+  | cons j ys ih =>
+    change (decide (i = j) ^^ flipParity i (ys ++ zs)) = _
+    rw [ih]
+    simp only [flipParity, List.foldr_cons, Bool.xor_assoc]
+
+omit [DecidableEq I] in
+theorem flipParity_slot (i : Nat) (a : Slot I) :
+    flipParity i (flipSites a) = decide (i ∈ flipSites a) := by
+  by_cases hl : i = a.edge
+  · subst i
+    cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
+      simp [flipParity, flipSites, h₁, h₂]
+  · by_cases hr : i = a.edge + 1
+    · subst i
+      cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
+        simp [flipParity, flipSites, h₁, h₂]
+    · cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
+        simp [flipParity, flipSites, h₁, h₂, hl, hr]
+
+theorem run_cat_eq_xor (s : History.State I) (xs : List (Slot I)) (i : Nat) :
+    (run s xs).cat i = (s.cat i ^^ flipParity i (flipLedger xs)) := by
+  induction xs generalizing s with
+  | nil => simp [run, flipLedger, flipParity]
+  | cons a xs ih =>
+    change (run (step s a) xs).cat i = (s.cat i ^^ flipParity i
+      (flipSites a ++ flipLedger xs))
+    rw [ih, step_cat_eq_xor, flipParity_append, flipParity_slot, Bool.xor_assoc]
+
+theorem flipParity_eq_false_of_not_mem (i : Nat) (ys : List Nat) (h : i ∉ ys) :
+    flipParity i ys = false := by
+  induction ys with
+  | nil => rfl
+  | cons j ys ih =>
+    have hj : i ≠ j := fun e => h (e ▸ List.mem_cons_self ..)
+    have hy : i ∉ ys := fun hi => h (List.mem_cons_of_mem _ hi)
+    change (decide (i = j) ^^ flipParity i ys) = false
+    simp [hj, ih hy]
+
+theorem run_cat_of_not_mem (s : History.State I) (xs : List (Slot I)) (i : Nat)
+    (h : i ∉ flipLedger xs) : (run s xs).cat i = s.cat i := by
+  rw [run_cat_eq_xor, flipParity_eq_false_of_not_mem _ _ h, Bool.xor_false]
+
+def controlPacketCount (xs : List (Slot I)) : Nat :=
+  (xs.filter fun a => a.packet.left || a.packet.right).length
+
+/-- The mask reports actual surviving changes, not all exposures. It can
+be empty even if multiple comparators had nonzero control packets. -/
+def survivingSites (xs : List (Slot I)) : List Nat :=
+  (flipLedger xs).filter fun i => flipParity i (flipLedger xs)
+
+/-- A clean, uniquely written sample on two untouched controls reads the
+final parity, even though no common fault-free copy was assumed. -/
+theorem run_clean_sample_final (s : History.State I) (pre post : List (Slot I))
+    (j : I) (e k : Nat)
+    (hp : ∀ a ∈ pre, (j, e) ≠ (a.copy, a.edge))
+    (hq : ∀ a ∈ post, (j, e) ≠ (a.copy, a.edge))
+    (hl : e ∉ flipLedger (pre ++ cleanSlot k (j, e) :: post))
+    (hr : e + 1 ∉ flipLedger (pre ++ cleanSlot k (j, e) :: post)) :
+    let out := run s (pre ++ cleanSlot k (j, e) :: post)
+    out.tape (j, e) = compareTarget (out.cat e) (out.cat (e + 1)) (s.tape (j, e)) := by
+  dsimp only
+  have hs := run_selected s pre post (cleanSlot k (j, e)) hp hq
+  simp only [cleanSlot, gateCut_zero, compare_tape] at hs
+  have hs' : (run s (pre ++ cleanSlot k (j, e) :: post)).tape (j, e) =
+      compareTarget ((run s pre).cat e) ((run s pre).cat (e + 1)) (s.tape (j, e)) := hs
+  rw [hs']
+  rw [run_cat_of_not_mem _ _ _ hl, run_cat_of_not_mem _ _ _ hr]
+  have liftNotMem (i : Nat) (h : i ∉ flipLedger (pre ++ cleanSlot k (j, e) :: post)) :
+      i ∉ flipLedger pre := by
+    intro hi
+    apply h
+    simp only [flipLedger, List.flatMap_append, List.mem_append]
+    exact Or.inl hi
+  rw [run_cat_of_not_mem _ _ _ (liftNotMem _ hl), run_cat_of_not_mem _ _ _ (liftNotMem _ hr)]
+
+theorem run_clean_sample_pass_iff (s : History.State I) (pre post : List (Slot I))
+    (j : I) (e k : Nat) (hf : s.tape (j, e) = false)
+    (hp : ∀ a ∈ pre, (j, e) ≠ (a.copy, a.edge))
+    (hq : ∀ a ∈ post, (j, e) ≠ (a.copy, a.edge))
+    (hl : e ∉ flipLedger (pre ++ cleanSlot k (j, e) :: post))
+    (hr : e + 1 ∉ flipLedger (pre ++ cleanSlot k (j, e) :: post)) :
+    let out := run s (pre ++ cleanSlot k (j, e) :: post)
+    out.tape (j, e) = true ↔ out.cat e = out.cat (e + 1) := by
+  dsimp only
+  rw [run_clean_sample_final s pre post j e k hp hq hl hr, hf]
+  cases (run s (pre ++ cleanSlot k (j, e) :: post)).cat e <;>
+    cases (run s (pre ++ cleanSlot k (j, e) :: post)).cat (e + 1) <;> decide
+
+end Addressed
+
+end FTQCLean.AharonovBenOr.CatLocalCheckCopies
+
+/-!
+## Multiple location-supported X faults in a native comparator
+
+Each packet is inserted after its own gate; the four one-wire NOTs
+cannot insert a packet on the other control or the tape. This is a fixed
+binary basis history, not a phase expansion or a model of readout.
+-/
+
+namespace FTQCLean.AharonovBenOr.CatLocalCheckCopies.SplitX
+
+structure NativeX where
+  first : Wires
+  notLeftBefore : Bool
+  notRightBefore : Bool
+  second : Wires
+  notLeftAfter : Bool
+  notRightAfter : Bool
+
+def NativeX.eval (f : NativeX) (w : Wires) : Wires :=
+  let w := translate (positive w) f.first
+  let w := translate (invertLeft w) ⟨f.notLeftBefore, false, false⟩
+  let w := translate (invertRight w) ⟨false, f.notRightBefore, false⟩
+  let w := translate (positive w) f.second
+  let w := translate (invertLeft w) ⟨f.notLeftAfter, false, false⟩
+  translate (invertRight w) ⟨false, f.notRightAfter, false⟩
+
+def NativeX.leftShift (f : NativeX) : Bool :=
+  f.first.left ^^ f.notLeftBefore ^^ f.second.left ^^ f.notLeftAfter
+
+def NativeX.rightShift (f : NativeX) : Bool :=
+  f.first.right ^^ f.notRightBefore ^^ f.second.right ^^ f.notRightAfter
+
+/-- Only relative control shifts between the active gates can distinguish
+complementary cat inputs. Tape X shifts are common to both inputs. -/
+def NativeX.leakBit (f : NativeX) : Bool :=
+  f.first.left ^^ f.first.right ^^ f.notLeftBefore ^^ f.notRightBefore
+
+theorem NativeX.eval_complement (f : NativeX) (w : Wires) :
+    f.eval (invertControls w) =
+      { invertControls (f.eval w) with tape := (f.eval w).tape ^^ f.leakBit } := by
+  rcases f with ⟨⟨a, b, t⟩, c, d, ⟨e, g, u⟩, h, i⟩
+  rcases w with ⟨x, y, z⟩
+  simp only [NativeX.eval, NativeX.leakBit, translate, positive, invertLeft,
+    invertRight, invertControls, Wires.mk.injEq, toffoliTarget]
+  constructor
+  · cases x <;> cases a <;> cases c <;> cases e <;> cases h <;> rfl
+  · constructor
+    · cases y <;> cases b <;> cases d <;> cases g <;> cases i <;> rfl
+    · cases x <;> cases y <;> cases z <;> cases a <;> cases b <;> cases c <;> cases d <;>
+        cases t <;> cases u <;> rfl
+
+theorem NativeX.tape_different_iff (f : NativeX) (w : Wires) :
+    (f.eval (invertControls w)).tape ≠ (f.eval w).tape ↔ f.leakBit = true := by
+  rw [f.eval_complement]
+  change ((f.eval w).tape ^^ f.leakBit) ≠ (f.eval w).tape ↔ f.leakBit = true
+  cases (f.eval w).tape <;> cases f.leakBit <;> decide
+
+def NativeX.controlFlags (f : NativeX) : List Bool :=
+  [f.first.left || f.first.right, f.notLeftBefore, f.notRightBefore,
+    f.second.left || f.second.right, f.notLeftAfter, f.notRightAfter]
+
+def NativeX.controlFaultCount (f : NativeX) : Nat :=
+  (f.controlFlags.filter id).length
+
+def NativeX.outputChangeCount (f : NativeX) : Nat :=
+  (if f.leftShift then 1 else 0) + (if f.rightShift then 1 else 0)
+
+end FTQCLean.AharonovBenOr.CatLocalCheckCopies.SplitX

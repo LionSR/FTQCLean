@@ -48,9 +48,12 @@ and the purified coherent error model of eqs. (15.33)-(15.38).
   `m_L η` with `m_L` its number of (time step, qubit) pairs, which is the `m p` of eq. (15.40).
 
 Not formalized: infinite-dimensional baths, discontinuous Hamiltonians (the book's parenthetical
-remark after eq. (15.43)), Stinespring continuity (the existence of purifications within `ε`,
-eq. (15.33), is a hypothesis), and the identification of the limit operators `W_Ω` with the ideal
+remark after eq. (15.43)), and the identification of the limit operators `W_Ω` with the ideal
 evolution outside `Ω` (stated for each `W_{Ω,Δ}` in `FTQCLean.FT.Assumptions.NonMarkovian`).
+
+The purifications within `ε` of eq. (15.33) are a hypothesis of `isLocallyBounded_purified`. Their
+existence is `StinespringContinuity.exists_unitary_purification_close`, and
+`StinespringContinuity.exists_isLocallyBounded_purified` starts from the diamond distances.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.2 (eqs. (15.33)-(15.38)), Section 15.8.3 (Definition 15.2, Lemma 15.6, eqs.

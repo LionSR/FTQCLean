@@ -751,7 +751,8 @@ theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A :
     field_simp at E1
     linear_combination -E1
   have hne : (Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8) ≠ 0 :=
-    mul_ne_zero (inv_ne_zero hV) (star_ne_zero.2 (mul_ne_zero (sg_ne_zero _) hζ))
+    mul_ne_zero (inv_ne_zero hV) (star_ne_zero.2 (mul_ne_zero
+      (by rcases F2.eq_zero_or_eq_one (fR ⬝ᵥ ℓ) with h | h <;> simp [h]) hζ))
   have hdiff : s 0 = s 1 := by
     rw [add_zero, sg_add, sg_one, star_mul', star_mul', star_mul', star_neg, star_one] at E2
     have : (s 0 - s 1) * ((Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8)) = 0 := by

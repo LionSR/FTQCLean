@@ -71,10 +71,12 @@ except with probability `N (2 Peierls + 2 δ)`.
   memory error between two teleportations is a local stochastic set of rate `pM` (for instance the
   union of `T` rounds of rate `p`, `isLocalStochastic_unionLaw` iterated). The repeated noisy
   syndrome extraction of `FTQCLean.FT.ConstantOverheadCSS`, decoded on the spacetime problem, is
-  the alternative for long memory periods; it is not combined with the teleportations here.
+  the alternative for long memory periods; `FTQCLean.FT.ConstantOverheadProtocol` combines it with
+  the teleportations.
 * The corrections are kept in the Pauli frame (`c = 0`): the controller knows the decoded Bell
   outcomes `u_t`, and the ideal state is `Ū_{N-1} P_{u_{N-1}} ⋯ Ū_0 P_{u_0} χ₀`.
-* The steps act on one register (one code); spectator blocks are not modelled.
+* The steps act on one block; for a register of many blocks see
+  `FTQCLean.FT.ConstantOverheadProtocol`.
 
 Sources:
 * D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*, Quantum Inf. Comput.

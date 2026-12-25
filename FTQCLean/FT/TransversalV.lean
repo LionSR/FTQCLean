@@ -226,7 +226,7 @@ theorem transversal_offDiag_encodeOne (C : CSSCode ι)
   rw [hn, ← mul_pow] at h1
   rw [hammingNorm_zero, pow_zero, mul_one] at h0
   simp only [CSSCode.encodeOne, mulVec_add, mulVec_smul, h0, h1, mulVec, dotProduct,
-    F2.sum_univ_two, offDiag_apply]
+    F2.sum_eq, offDiag_apply]
   simp only [show (0 : F2) + 1 = 1 from rfl, show (1 : F2) + 1 = 0 from rfl,
     show (1 : F2) ≠ 0 by decide, show (0 : F2) ≠ 1 by decide, ite_true, ite_false,
     ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one, zero_mul, zero_add,

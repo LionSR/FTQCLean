@@ -1,0 +1,63 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{The preparation of the encoded zero for CSS codes}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+This note is about the subsection ``Fault Tolerant Encoding Procedure for CSS codes'' in the arXiv
+version of Aharonov and Ben-Or, quant-ph/9906129. The theorem which uses it, Theorem~4 there and
+Theorem~5 in the journal, is true. The preparation of the encoded zero in that subsection does not
+tolerate one fault.
+
+\section{The preparation in the paper}
+
+Let $C^\perp$ be the linear code whose uniform superposition is $|S_0\rangle$, and let $m$ be its
+length. The paper starts with $\sum_{x}|x\rangle$ over all words $x$ of length $m$ and corrects bit
+flips with respect to the code $C^\perp$. The correction is the one for encoded data. For every bit
+$i$ the syndrome of the whole word is computed again. From this copy the entry $e_i$ of the error
+vector is computed, and it is added to the bit $i$. One faulty syndrome therefore spoils one bit.
+
+For encoded data the word $x$ is close to the code, and a flipped bit changes the error vector in one
+entry. Here $x$ is an arbitrary word. There is no error vector close to it, and a flipped bit can
+change the error vector in many entries.
+
+\section{One fault that gives many errors}
+
+Let $r(x)$ be the error vector which is chosen for the syndrome of $x$. It depends only on the coset of
+$x$, and $x-r(x)\in C^\perp$. Consider the map $x\mapsto x-r(x)$ into the code. If it did not change when
+one letter of $x$ changes, it would be constant. It is not constant: its values at $0$ and at a nonzero
+$c\in C^\perp$ differ by $c$. So there are $x$, a position $j$ and a flip of the letter $j$ after which
+the corrected word is another word of the code. Let $x'$ be the flipped word, and put
+$s=x-r(x)$ and $u=x'-r(x')$. They differ in at least $D$ positions, where $D$ is the distance of $C^\perp$.
+
+The bits are corrected with separate copies of the syndrome, and the letter $j$ is read for one copy
+after the other. Let the letter $j$ flip at some time between these readings. The bits whose copies were
+computed before use $r(x)$, and the others use $r(x')$. Up to the letter $j$, the result agrees with $s$
+in the first positions and with $u$ in the others. Choose the time such that exactly
+$\lfloor D/2\rfloor$ of the positions where $s$ and $u$ differ belong to the first kind. Then the result
+has distance at least $\lfloor D/2\rfloor-1$ from every word of the code.
+
+This holds for every choice of the error vectors and for every order in which the bits are treated. It is
+\leanid{FTQCLean.AharonovBenOr.StatePreparation.preparation_fault}, for linear codes over any field.
+
+\section{What it means for the state}
+
+The amplitude of every $x$ in the initial state is positive, and the correction leaves a record of the
+syndrome. So the word above has a positive probability in the final state. Suppose that the final state
+agrees with $|S_0\rangle$ outside a set of $t$ positions. Then every word with positive probability agrees
+with a word of $C^\perp$ outside this set, and $t\ge\lfloor D/2\rfloor-1$. The theorem in the paper allows
+four wrong bits. For $D\ge 12$ it is contradicted by this fault. This last section is not formalized.
+
+\section{The repair}
+
+The journal describes another preparation, for polynomial codes, in Section 4.13.1. Several blocks are
+prepared without protection, and some of them are used to check the others. The library does the same for
+both classes of codes. See \path{FTQCLean/FT/AharonovBenOr/PolynomialMachine/Preparation/} and
+\path{FTQCLean/FT/AharonovBenOr/CSSMachine/}. The repaired theorems are \leanid{encode_procedure} in
+\path{PolynomialMachine/Library/Procedures.lean} and in \path{CSSMachine/Procedures.lean}.
+
+\end{document}

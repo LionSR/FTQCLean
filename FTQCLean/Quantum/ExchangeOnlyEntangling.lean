@@ -406,7 +406,7 @@ def frameK : Matrix Pair Pair ℂ := Matrix.of fun i j ↦
 
 theorem toC_rhsG : toC rhsG = frameC * frameK := by
   ext x ⟨a, b⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [toC, rhsG, frameK, kB1, logicalZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring

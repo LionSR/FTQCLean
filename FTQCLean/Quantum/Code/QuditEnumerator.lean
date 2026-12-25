@@ -650,119 +650,6 @@ end Purity
 
 end QCode
 
-/-! ### The homogeneous Krawtchouk generating identity for any alphabet
-
-The two lemmas below are the private helpers of `FTQCLean.Quantum.Code.WeightEnumerator`, there
-stated for the alphabet of four letters, repeated here for an alphabet of `c + 1` letters. -/
-
-namespace QCode.QuditKrawtchouk
-
-open Polynomial
-
-/-- The coefficients of `(C x + C a * X) ^ k` are `a ^ i * x ^ (k - i) * (k choose i)`. -/
-private theorem coeff_C_add_C_mul_X_pow {R : Type*} [CommRing R] (x a : R) (k i : ℕ) :
-    ((C x + C a * X) ^ k).coeff i = a ^ i * x ^ (k - i) * (k.choose i : R) := by
-  rw [add_comm, add_pow]
-  have hterm : ∀ m ∈ range (k + 1),
-      (C a * X) ^ m * C x ^ (k - m) * (k.choose m : R[X]) =
-        C (a ^ m * x ^ (k - m) * (k.choose m : R)) * X ^ m := fun m _ => by
-    simp only [mul_pow, ← C_pow, ← C_eq_natCast, C_mul]
-    ring
-  rw [sum_congr rfl hterm, finsetSum_coeff]
-  simp_rw [coeff_C_mul_X_pow]
-  rw [sum_ite_eq]
-  split_ifs with h
-  · rfl
-  · simp only [mem_range, not_lt] at h
-    simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le h)]
-
-/-- The homogeneous generating identity of the Krawtchouk polynomials over any commutative ring:
-`∑ j ≤ n, K_j(z) * x ^ (n - j) * y ^ j = (x + c * y) ^ (n - z) * (x - y) ^ z` for `z ≤ n`
-(Gottesman, eq. (7.80), homogenized, for an alphabet of `c + 1` letters). -/
-theorem sum_krawtchouk_mul_pow {R : Type*} [CommRing R] (c n z : ℕ) (hz : z ≤ n) (x y : R) :
-    ∑ j ∈ range (n + 1), (krawtchouk c n j z : R) * x ^ (n - j) * y ^ j =
-      (x + (c : R) * y) ^ (n - z) * (x - y) ^ z := by
-  let Q : R[X] := (C x + C ((c : R) * y) * X) ^ (n - z) * (C x + C (-y) * X) ^ z
-  have hcoeff : ∀ j, Q.coeff j = (krawtchouk c n j z : R) * x ^ (n - j) * y ^ j := by
-    intro j
-    rw [coeff_mul, ← Nat.sum_antidiagonal_swap, Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      krawtchouk]
-    push_cast
-    rw [sum_mul, sum_mul]
-    refine sum_congr rfl fun m hm => ?_
-    have hmj : m ≤ j := Nat.lt_succ_iff.1 (mem_range.1 hm)
-    simp only [Prod.swap, coeff_C_add_C_mul_X_pow]
-    by_cases h1 : m ≤ z
-    · by_cases h2 : j - m ≤ n - z
-      · have hxpow : x ^ (n - z - (j - m)) * x ^ (z - m) = x ^ (n - j) := by
-          rw [← pow_add]
-          congr 1
-          omega
-        have hypow : y ^ (j - m) * y ^ m = y ^ j := by
-          rw [← pow_add]
-          congr 1
-          omega
-        calc ((c : R) * y) ^ (j - m) * x ^ (n - z - (j - m)) * ((n - z).choose (j - m) : R) *
-              ((-y) ^ m * x ^ (z - m) * (z.choose m : R))
-            = (-1 : R) ^ m * (c : R) ^ (j - m) * (z.choose m : R) *
-                ((n - z).choose (j - m) : R) *
-                (x ^ (n - z - (j - m)) * x ^ (z - m)) * (y ^ (j - m) * y ^ m) := by
-              rw [mul_pow, neg_eq_neg_one_mul, mul_pow]
-              ring
-          _ = (-1 : R) ^ m * (c : R) ^ (j - m) * (z.choose m : R) *
-                ((n - z).choose (j - m) : R) * x ^ (n - j) * y ^ j := by
-              rw [hxpow, hypow]
-      · simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h2)]
-    · simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h1)]
-  have hdeg : Q.natDegree < n + 1 := by
-    have h1 : ((C x + C ((c : R) * y) * X) ^ (n - z)).natDegree ≤ n - z := by compute_degree
-    have h2 : ((C x + C (-y) * X) ^ z).natDegree ≤ z := by compute_degree
-    have h3 : Q.natDegree ≤ (n - z) + z := natDegree_mul_le.trans (add_le_add h1 h2)
-    omega
-  have hQ : ∑ j ∈ range (n + 1), C (Q.coeff j) * X ^ j = Q :=
-    (as_sum_range_C_mul_X_pow' Q hdeg).symm
-  simp_rw [hcoeff] at hQ
-  have heval := congrArg (evalRingHom (1 : R)) hQ
-  simpa only [Q, map_sum, map_mul, map_pow, map_add, coe_evalRingHom, eval_C, eval_X, one_pow,
-    mul_one, ← sub_eq_add_neg] using heval
-
-/-- Turning a Krawtchouk relation `s * b j = ∑ i ≤ n, a i * K_j(i)` into the homogeneous
-bivariate identity `s * ∑ b_j x^(n-j) y^j = ∑ a_i (x + c y)^(n-i) (x - y)^i`. -/
-theorem enumerator_eq_of_krawtchouk {R : Type*} [CommRing R] {c n : ℕ} (s : R)
-    (a b : ℕ → R)
-    (h : ∀ j, s * b j = ∑ i ∈ range (n + 1), a i * (krawtchouk c n j i : R)) (x y : R) :
-    s * ∑ j ∈ range (n + 1), b j * x ^ (n - j) * y ^ j =
-      ∑ i ∈ range (n + 1), a i * (x + (c : R) * y) ^ (n - i) * (x - y) ^ i := by
-  rw [mul_sum]
-  calc ∑ j ∈ range (n + 1), s * (b j * x ^ (n - j) * y ^ j)
-      = ∑ j ∈ range (n + 1), (s * b j) * x ^ (n - j) * y ^ j :=
-        sum_congr rfl fun _ _ => by ring
-    _ = ∑ j ∈ range (n + 1), ∑ i ∈ range (n + 1),
-          a i * ((krawtchouk c n j i : R) * x ^ (n - j) * y ^ j) := by
-        refine sum_congr rfl fun j _ => ?_
-        rw [h j, sum_mul, sum_mul]
-        exact sum_congr rfl fun _ _ => by ring
-    _ = ∑ i ∈ range (n + 1), a i *
-          ∑ j ∈ range (n + 1), (krawtchouk c n j i : R) * x ^ (n - j) * y ^ j := by
-        rw [sum_comm]
-        exact sum_congr rfl fun _ _ => (mul_sum _ _ _).symm
-    _ = ∑ i ∈ range (n + 1), a i * (x + (c : R) * y) ^ (n - i) * (x - y) ^ i := by
-        refine sum_congr rfl fun i hi => ?_
-        rw [sum_krawtchouk_mul_pow c n i (Nat.lt_succ_iff.1 (mem_range.1 hi)) x y, mul_assoc]
-
-/-- The Krawtchouk polynomials for `c + 1` letters sum to `(c + 1)ⁿ [z = 0]`. -/
-theorem sum_krawtchouk (c n z : ℕ) (hz : z ≤ n) :
-    ∑ j ∈ range (n + 1), krawtchouk c n j z = if z = 0 then ((c : ℤ) + 1) ^ n else 0 := by
-  have h := sum_krawtchouk_mul_pow (R := ℤ) c n z hz 1 1
-  simp only [Int.cast_id, one_pow, mul_one, sub_self] at h
-  rw [h]
-  split_ifs with hz0
-  · subst hz0
-    rw [Nat.sub_zero, pow_zero, mul_one, add_comm]
-  · rw [zero_pow hz0, mul_zero]
-
-end QCode.QuditKrawtchouk
-
 /-! ### Theorem 7.8 for qudits: the quantum MacWilliams identity -/
 
 namespace QCode
@@ -900,7 +787,7 @@ eq. (7.59), homogenized and generalized to qudits). -/
 theorem quditMacWilliams_enumerator (x y : ℝ) :
     (d : ℝ) ^ Fintype.card ι * Q.quditDualWeightEnumerator x y =
       (finrank ℂ Q : ℝ) * Q.quditWeightEnumerator (x + ((d : ℝ) ^ 2 - 1) * y) (x - y) := by
-  have h := QCode.QuditKrawtchouk.enumerator_eq_of_krawtchouk (c := d ^ 2 - 1)
+  have h := enumerator_eq_of_krawtchouk (c := d ^ 2 - 1)
     (n := Fintype.card ι) ((d : ℝ) ^ Fintype.card ι)
     (fun i => (finrank ℂ Q : ℝ) * Q.quditWeightCoeff i) (fun j => Q.quditDualWeightCoeff j)
     (fun j => by rw [quditMacWilliams, mul_sum]; exact sum_congr rfl fun _ _ => by ring) x y
@@ -985,7 +872,7 @@ theorem sum_phaseChar_form_univ (u : Symp ι (ZMod d)) :
       if u = 0 then ((d : ℂ) ^ 2) ^ Fintype.card ι else 0 := by
   rw [sum_eq_sum_range_sum_weight]
   simp_rw [sum_phaseChar_form]
-  rw [← Int.cast_sum, QCode.QuditKrawtchouk.sum_krawtchouk _ _ _ (Symp.weight_le_card u),
+  rw [← Int.cast_sum, sum_krawtchouk _ _ _ (Symp.weight_le_card u),
     natCast_sq_sub_one_add_one]
   simp only [Symp.weight_eq_zero]
   split_ifs <;> push_cast <;> rfl
@@ -1096,7 +983,7 @@ theorem quditMacWilliams_dual (j : ℕ) :
 theorem quditMacWilliams_dual_enumerator (x y : ℝ) :
     (d : ℝ) ^ Fintype.card ι * (finrank ℂ Q : ℝ) * Q.quditWeightEnumerator x y =
       Q.quditDualWeightEnumerator (x + ((d : ℝ) ^ 2 - 1) * y) (x - y) := by
-  have h := QCode.QuditKrawtchouk.enumerator_eq_of_krawtchouk (c := d ^ 2 - 1)
+  have h := enumerator_eq_of_krawtchouk (c := d ^ 2 - 1)
     (n := Fintype.card ι) ((d : ℝ) ^ Fintype.card ι * (finrank ℂ Q : ℝ))
     (fun i => Q.quditDualWeightCoeff i) (fun j => Q.quditWeightCoeff j)
     (fun j => Q.quditMacWilliams_dual j) x y

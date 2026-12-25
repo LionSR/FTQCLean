@@ -75,18 +75,6 @@ section Rep1
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **The qubit `q` set to `e` and replaced by `σ`**: `σ ⊗ ⟨e|_q S |e⟩_q`. -/
-noncomputable def rep1 (q : Q) (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) : RM Q :=
-  Matrix.of fun x y => σ (x q) (y q) * S (Function.update x q e) (Function.update y q e)
-
-theorem rep1_apply (q : Q) (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) (x y : Q → F2) :
-    rep1 q σ e S x y = σ (x q) (y q) * S (Function.update x q e) (Function.update y q e) := rfl
-
-theorem rep_eq_sum_rep1 (q : Q) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
-    rep q σ S = ∑ e, rep1 q σ e S := by
-  ext x y
-  simp [rep_apply, rep1_apply, Matrix.sum_apply, Finset.mul_sum]
-
 theorem rep1_add_left (q : Q) (σ τ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) :
     rep1 q (σ + τ) e S = rep1 q σ e S + rep1 q τ e S := by
   ext x y
@@ -96,71 +84,6 @@ theorem rep1_smul_left (q : Q) (c : ℂ) (σ : Matrix F2 F2 ℂ) (e : F2) (S : R
     rep1 q (c • σ) e S = c • rep1 q σ e S := by
   ext x y
   simp only [rep1_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
-
-/-- An operator on `q` conjugating `rep1` acts on the one-qubit operator only. -/
-theorem local_conj_rep1 {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLocalMat {q} B)
-    (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) :
-    A * rep1 q σ e S * Bᴴ = rep1 q (loc1 q A * σ * (loc1 q B)ᴴ) e S := by
-  ext x y
-  rw [local_conj_apply hA hB, rep1_apply]
-  simp only [rep1_apply, Function.update_self, Function.update_idem, Matrix.mul_apply,
-    conjTranspose_apply, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  refine Finset.sum_congr rfl fun a _ => ?_
-  ring
-
-/-- A one-qubit map on `q` acts on `rep1` through the one-qubit operator. -/
-theorem onSite_rep1 (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
-    (e : F2) (S : RM Q) : WaitingAncillas.onSite q Φ (rep1 q σ e S) = rep1 q (Φ σ) e S := by
-  ext x' y'
-  have hK : ∀ x y : Q → F2, Matrix.piKronecker (fun i => (Function.update (fun _ => LinearMap.id) q
-      Φ :
-      ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i (Matrix.single (x i) (y i) 1)) x' y' =
-      Φ (Matrix.single (x q) (y q) 1) (x' q) (y' q) *
-        ∏ j ∈ ({q} : Finset Q)ᶜ, Matrix.single (x j) (y j) (1 : ℂ) (x' j) (y' j) := by
-    intro x y
-    rw [Matrix.piKronecker_apply, Fintype.prod_eq_mul_prod_compl q]
-    congr 1
-    · simp
-    · refine Finset.prod_congr rfl fun j hj => ?_
-      rw [Function.update_of_ne (by simpa using hj)]
-      rfl
-  have hz : ∀ x y : Q → F2, (∃ j, j ≠ q ∧ (x j ≠ x' j ∨ y j ≠ y' j)) →
-      ∏ j ∈ ({q} : Finset Q)ᶜ, Matrix.single (x j) (y j) (1 : ℂ) (x' j) (y' j) = 0 := by
-    rintro x y ⟨j, hj, hne⟩
-    refine Finset.prod_eq_zero (by simpa using hj) (Matrix.single_apply_of_ne _ _ _ _ _ ?_)
-    tauto
-  have h1 : ∀ a b : F2, ∏ j ∈ ({q} : Finset Q)ᶜ, Matrix.single (Function.update x' q a j)
-      (Function.update y' q b j) (1 : ℂ) (x' j) (y' j) = 1 := by
-    intro a b
-    refine Finset.prod_eq_one fun j hj => ?_
-    have hjq : j ≠ q := by simpa using hj
-    rw [Function.update_of_ne hjq, Function.update_of_ne hjq]
-    exact Matrix.single_apply_same _ _ _
-  change (∑ x, ∑ y, rep1 q σ e S x y • Matrix.piKronecker fun i => (Function.update
-    (fun _ => LinearMap.id) q Φ : ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i
-      (Matrix.single (x i) (y i) 1)) x' y' = _
-  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, hK]
-  rw [sum_update_eq x' q _ fun x hx => Finset.sum_eq_zero fun y _ => by
-    obtain ⟨j, hj, hne⟩ := hx
-    rw [hz x y ⟨j, hj, Or.inl hne⟩, mul_zero, mul_zero]]
-  refine (Finset.sum_congr rfl fun a _ => sum_update_eq y' q _ fun y hy => ?_).trans ?_
-  · obtain ⟨j, hj, hne⟩ := hy
-    rw [hz _ y ⟨j, hj, Or.inr hne⟩, mul_zero, mul_zero]
-  simp only [h1, mul_one, rep1_apply, Function.update_self, Function.update_idem]
-  have hσ : σ = ∑ a : F2, ∑ b : F2, σ a b • Matrix.single a b (1 : ℂ) := by
-    conv_lhs => rw [Matrix.matrix_eq_sum_single σ]
-    simp only [Matrix.smul_single, smul_eq_mul, mul_one]
-  have hΦ : Φ σ (x' q) (y' q) =
-      ∑ a : F2, ∑ b : F2, σ a b * Φ (Matrix.single a b 1) (x' q) (y' q) := by
-    conv_lhs => rw [hσ]
-    simp only [map_sum, map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
-  rw [hΦ, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  ring
 
 /-- **An unrecorded measurement of `Z` on `q`** (complete dephasing of `q`). -/
 noncomputable def deph (q : Q) (S : RM Q) : RM Q :=

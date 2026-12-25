@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.QuantumTannerAsymptotic
+import FTQCLean.Stabilizer.QuantumTannerSingleShotRounds
+
+/-!
+# Single-shot decoding of quantum Tanner codes in the linear-distance regime
+
+This file combines the linear-distance regime of `QuantumTanner.distGE_linear` with repeated rounds
+of single-shot decoding (`QuantumTanner.singleShot_rounds`). In the regime (`Δ` generators per side
+with `s⁸ ≤ Δ ≤ 2 s⁸`, `λ ≤ 2 √Δ`, local distance `d ≥ Δ / D`, robust and puncture-robust dual tensor
+codes, `s ≥ 2¹⁵ D³`), add product expansion `ρ` and a small `α`. Then the accumulated error stays
+equivalent to a word of weight at most `b` in every round, for every `b` that is a small enough
+constant multiple of `|G|`, provided each round's syndrome noise and fresh data errors satisfy
+`(1 + Δ K) |η t| + |f t| ≤ b` with `K = 96 / (ε ρ α) + 128 D / ε`.
+
+## Main results
+
+* `QuantumTanner.singleShot_rounds_regime`.
+-/
+
+open Finset LinearCode RobustComplex
+
+namespace QuantumTanner
+
+variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
+variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
+
+/-- **Single-shot decoding of quantum Tanner codes in the linear-distance regime.** -/
+theorem singleShot_rounds_regime {s D d Δ : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
+    (hs : 32768 * D ^ 3 ≤ s) (hΔ : s ^ 8 ≤ Δ) (hΔ' : Δ ≤ 2 * s ^ 8) (hd : Δ ≤ D * d)
+    (hΔA : A.card = Δ) (hΔB : B.card = Δ) (hlam : 0 ≤ lam) (hlamS : lam ^ 2 ≤ 4 * Δ)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
+    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ)
+    (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 8 * α ≤ ε / D)
+    (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (Δ : ℕ))
+    (x : ℕ → Sq A B → F2) (η : ℕ → Bool × G → A × B → F2) (f : ℕ → Sq A B → F2)
+    (Lf : ℕ → Lines CA CB)
+    (hreach : ∀ t, Relation.ReflTransGen
+      (Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ) (Lines.zero CA CB) (Lf t))
+    (hfinal : ∀ t L', ¬ Step CA CB (mismatch CA CB (noisySyn CA CB (x t) (η t))) ε ρ (Lf t) L')
+    (hx : ∀ t, x (t + 1) = x t + output CA CB (noisySyn CA CB (x t) (η t)) (Lf t) + f t)
+    {b : ℝ} (hx0 : (hammingNorm (x 0) : ℝ) ≤ b)
+    (hb : ∀ t, (1 + (Δ : ℕ) * (96 / (ε * ρ * α) + 128 * D / ε)) * noiseWt (η t) +
+      hammingNorm (f t) ≤ b)
+    (hn1 : ∀ t, 8 * ((4 * b + 2 * noiseWt (η t)) / (ρ * (Δ : ℕ)) +
+        (2 * b + noiseWt (η t)) / ((1 - ε) * ρ * (Δ : ℕ))) ≤ ε * ρ * α * Fintype.card G)
+    (hn2 : ∀ t, 8 * D * ((4 * b + 2 * noiseWt (η t)) / (ρ * (Δ : ℕ)) +
+        (2 * b + noiseWt (η t)) / ((1 - ε) * ρ * (Δ : ℕ))) ≤ ε * Fintype.card G)
+    (hX : ∀ t, 2 * b + noiseWt (η t) + 2 * (2 * b + noiseWt (η t)) / ((1 - ε) * ρ) +
+        (1 + (Δ : ℕ) * (96 / (ε * ρ * α) + 128 * D / ε)) * noiseWt (η t) <
+      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ)) :
+    ∀ t, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
+  obtain ⟨hDr, -, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
+  -- the distance
+  have hdist' := (mem_of_hammingNorm_lt
+    (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
+      hpunct hpunct')).1
+  have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
+  refine singleShot_rounds (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα (by positivity) hpe hΔA hΔB
+    hΔ0 hδd hdA hdB (by norm_num) hlam hlam hlamS
+      hlamS hA hB ?_ ?_ ?_
+      hdist' x η f Lf
+    hreach hfinal hx hx0 (fun t => by rw [hK]; exact hb t) hn1 (fun t => ?_)
+    (fun t => by rw [hK]; exact hX t)
+  · rw [mul_one_div]; linarith
+  · rw [mul_one_div]; exact hαδ
+  · linarith
+  · have := hn2 t
+    rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
+    linarith
+
+end QuantumTanner

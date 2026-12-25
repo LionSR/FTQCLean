@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.HilbertMultiBlock
+import FTQCLean.FT.ExRec.LayoutCount
 
 /-!
 # Multi-block code simulations in Hilbert space: Theorem 14.1 for exRecs of several blocks
@@ -422,10 +422,6 @@ theorem gFilt_mono {S : Finset B} {r r' : B → ℕ} (h : ∀ b ∈ S, r b ≤ r
 theorem gFilt_mul_self (S : Finset B) (r : B → ℕ) :
     Q.gFilt S r * Q.gFilt S r = Q.gFilt S r :=
   Q.gFilt_mono fun _ _ => le_rfl
-
-theorem one_kronecker_gFilt_isHermitian (S : Finset B) (r : B → ℕ) :
-    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r).IsHermitian := by
-  rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, (Q.gFilt_isHermitian S r).eq]
 
 theorem one_kronecker_gFilt_mul_self (S : Finset B) (r : B → ℕ) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) *
@@ -880,6 +876,48 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
   (C : StripCircuit n (B → Lb) Out) {Lk : Type} [Fintype Lk] [DecidableEq Lk] (Λ : Layout n B Lk)
   {t : ℕ} {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
 
+omit [Fintype Lk] [DecidableEq Lk] in
+/-- **Maps on distinct blocks compose to a product operator.** Let `φ` embed the operators on the
+blocks (into the operators on the blocks and an environment, say), and let every Kraus operator of
+`ec k` be the identity or the image of an operator `N` on one block `b`, with `P k b N`. If each
+block has at most one such `k ∈ s`, a Kraus operator of the composition over `s` is the image of
+`⨂ c, K c`, where `K c` is the identity or one of these operators. -/
+theorem exists_listComp_op_eq {X : Type} [Fintype X] [DecidableEq X]
+    (φ : Matrix (B → Y) (B → Y) ℂ →* Matrix X X ℂ) {ec : Lk → KFam X}
+    {P : Lk → B → Matrix Y Y ℂ → Prop}
+    (hec : ∀ k a, (ec k).op a = 1 ∨ ∃ b N, (ec k).op a = φ (place1 b N) ∧ P k b N) {s : Finset Lk}
+    (hs : ∀ k ∈ s, ∀ k' ∈ s, ∀ b N N', P k b N → P k' b N' → k = k')
+    (a : (KFam.listComp (s.toList.map ec)).idx) :
+    ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (s.toList.map ec)).op a = φ (piKronecker K) ∧
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, P k c (K c) := by
+  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) → ∀ a : (KFam.listComp (l.map ec)).idx,
+      ∃ K : B → Matrix Y Y ℂ, (KFam.listComp (l.map ec)).op a = φ (piKronecker K) ∧
+        ∀ c, K c = 1 ∨ ∃ k ∈ l, P k c (K c) := by
+    intro l
+    induction l with
+    | nil => exact fun _ _ a => ⟨fun _ => 1, by rw [piKronecker_one, map_one]; rfl, fun _ => Or.inl
+        rfl⟩
+    | cons k₀ l ih =>
+      intro hnd hsub a
+      obtain ⟨hk₀, hnd⟩ := List.nodup_cons.1 hnd
+      obtain ⟨K, hK, hKc⟩ := ih hnd (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
+      have hop : (KFam.listComp ((k₀ :: l).map ec)).op a =
+          (ec k₀).op a.2 * (KFam.listComp (l.map ec)).op a.1 := rfl
+      rw [hop, hK]
+      rcases hec k₀ a.2 with h1 | ⟨b, N, hN, hP⟩
+      · exact ⟨K, by rw [h1, Matrix.one_mul], fun c =>
+          (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, List.mem_cons_of_mem _ hk, h⟩⟩
+      have hK0 : K b = 1 := (hKc b).resolve_right fun ⟨k, hk, h⟩ => hk₀
+        (hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) _ _ _ h hP ▸ hk)
+      refine ⟨Function.update K b N, ?_, fun c => ?_⟩
+      · rw [hN, ← map_mul, place1_mul_piKron, hK0, Matrix.mul_one]
+      · rcases eq_or_ne c b with rfl | hc
+        · exact Or.inr ⟨k₀, List.mem_cons_self, by rwa [Function.update_self]⟩
+        · rw [Function.update_of_ne hc]
+          exact (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, List.mem_cons_of_mem _ hk, h⟩
+  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s) (fun k => Finset.mem_toList.1) a
+  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
+
 omit [Fintype Lk] in
 variable {Q C Λ} in
 /-- **The EC gadgets of links on distinct blocks compose to a product operator**: a Kraus
@@ -889,40 +927,34 @@ theorem listK_op_eq {Φ : Finset (Site n Lk Le Lg)} (r : (Q.mbSim C Λ t Le Lg).
     (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
     (a : (r.listK s).idx) :
     ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKronecker K ∧
-      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
-      ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = piKronecker K ∧
-        ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-    intro l
-    induction l with
-    | nil =>
-      intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKronecker_one]; rfl, fun _ => Or.inl rfl⟩
-    | cons k₀ l ih =>
-      intro hnd hsub a
-      obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
-        (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
-      obtain ⟨N, hN, hEC⟩ := (r.ec_adm k₀).2 a.2
-      have hK0 : K (Λ.lblk k₀) = 1 := by
-        rcases hKc (Λ.lblk k₀) with h | ⟨k, hk, hkb, -⟩
-        · exact h
-        · exfalso
-          have := hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) hkb
-          exact (List.nodup_cons.1 hnd).1 (this ▸ hk)
-      refine ⟨Function.update K (Λ.lblk k₀) N, ?_, fun c => ?_⟩
-      · change (r.ec k₀).op a.2 * (KFam.listComp (l.map r.ec)).op a.1 = _
-        rw [hK, hN, place1_mul_piKron, hK0, Matrix.mul_one]
-      · by_cases hc : c = Λ.lblk k₀
-        · subst hc
-          exact Or.inr ⟨k₀, List.mem_cons_self, rfl, by rw [Function.update_self]; exact hEC⟩
-        · rw [Function.update_of_ne hc]
-          rcases hKc c with h | ⟨k, hk, hkb, hE⟩
-          · exact Or.inl h
-          · exact Or.inr ⟨k, List.mem_cons_of_mem _ hk, hkb, hE⟩
-  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s)
-    (fun k hk => Finset.mem_toList.1 hk) a
-  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card :=
+  exists_listComp_op_eq (MonoidHom.id _)
+    (P := fun k b N => Λ.lblk k = b ∧ Q.IsECb t N (ecFaults Φ k).card)
+    (fun k a => Or.inr <| let ⟨N, hN, h⟩ := (r.ec_adm k).2 a; ⟨_, N, hN, rfl, h⟩)
+    (fun k hk k' hk' _ _ _ h h' => hs k hk k' hk' (h.1.trans h'.1.symm)) a
+
+/-- An operator on one block that is Hermitian in decoded coordinates is Hermitian. -/
+theorem isHermitian_place1_conj (b : B) {M : Matrix (Lb × Rb) (Lb × Rb) ℂ} (hM : M.IsHermitian) :
+    (place1 b (Q.Dᴴ * M * Q.D)).IsHermitian := by
+  rw [IsHermitian, place1_conjTranspose, (isHermitian_conjTranspose_mul_mul Q.D hM).eq]
+
+/-- The filter `1 ⊗ filt m` of the logical and the syndrome register is Hermitian. -/
+theorem isHermitian_one_kronecker_filt (m : ℕ) :
+    ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m).IsHermitian := by
+  rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, (Q.filt_isHermitian _).eq]
+
+variable {Q} in
+/-- **An EC gadget with `m ≤ t` faults outputs filtered states** (the ECRP), in the coordinates of
+the physical qubits. -/
+theorem IsECb.filter_mul {N : Matrix Y Y ℂ} {m : ℕ} (h : Q.IsECb t N m) (hm : m ≤ t) :
+    Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D * N = N := by
+  calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * Q.D * N
+      = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt m) * (Q.D * N * Q.Dᴴ)) * Q.D := by
+        simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    _ = N := by
+        rw [h.ecrp hm]
+        simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
+        rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
 
 /-- The filter of one block in decoded coordinates of all blocks. -/
 theorem gDec_conj_place1_filter (b : B) (m : ℕ) :
@@ -977,9 +1009,6 @@ input blocks, at the numbers of faults of their leading EC gadgets. -/
 theorem mbSim_correct (hfed : Λ.Fed) :
     (Q.mbSim C Λ t Le Lg).Correct (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
   intro Φ r j cut hgood
-  have hle : (Λ.W.faultsIn Φ j cut).card ≤ t := by
-    simp only [DagExRec.Wiring.countBad, not_le] at hgood
-    omega
   set S := Λ.blk j with hS
   set ins := univ.filter fun k => Λ.W.cons k = j with hins
   set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
@@ -987,43 +1016,13 @@ theorem mbSim_correct (hfed : Λ.Fed) :
   set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
   set s := (gadFaults Φ j).card with hs
   -- counting the faults of the exRec
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    have h := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-      (fun k => ecFaults Φ k) (gadFaults Φ j)
-      (fun k hk => by
-        rcases Finset.mem_union.1 hk with hk | hk
-        · exact Or.inl (Finset.mem_filter.1 hk).2
-        · exact Or.inr (Finset.mem_filter.1 hk).2)
-      (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-    rw [Finset.sum_union hdisj] at h
-    change ∑ k ∈ ins, sk k + ∑ k ∈ outs, sk k + s ≤ _ at h
-    omega
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
+  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := Λ.sum_card_faults_le hgood
+  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
   have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
     have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
     omega
   -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
   -- the filters of the leading EC gadgets
   refine ⟨Q.gFilt S ρ, fun k => place1 (Λ.lblk k)
       (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D),
@@ -1033,25 +1032,12 @@ theorem mbSim_correct (hfed : Λ.Fed) :
     change Q.gFilt S ρ * Q.synZeroG B = Q.synZeroG B
     rw [synZeroG, Matrix.mul_vecMulVec, gFilt_mulVec_single]
   · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · -- the leading EC gadget outputs filtered states (ECRP)
     intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · -- the inputs passing the leading filters decode into the filter of the exRec
     have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ]
@@ -1138,7 +1124,7 @@ theorem mbSim_statDist_le (hfed : Λ.Fed) {A : ℕ}
       (Q.mbSim_correct C Λ hfed) MBSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q)
     (hν : ∀ l, ν.rate l ≤ q) :
     totalVariationDistance ν.out C.ideal ≤ (n + 2) * (A.choose (t + 1) * q ^ (t + 1)) :=
-  MBSim.statDist_out_le (Q.mbSim_correct C Λ hfed) hA ν hq hν
+  MBSim.totalVariationDistance_out_le (Q.mbSim_correct C Λ hfed) hA ν hq hν
 
 end LevelReduction
 

@@ -136,7 +136,14 @@ theorem walkBound_le_uniformBound {V c : ℝ} {D Δ d : ℕ} {p : ℝ} (hV0 : 0 
     (hd : 1 ≤ d) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
     walkBound V D d p ≤ uniformBound c Δ p d := by
   unfold uniformBound
-  rw [clusterBound_eq hΔ hd]
+  have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
+  have he : 0 < Real.exp 1 := Real.exp_pos 1
+  rw [show c * (d : ℝ) ^ 3 / (Real.exp 1 * Δ) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d /
+      (1 - 2 * Real.exp 1 * Δ * Real.sqrt p) = c * (d : ℝ) ^ 3 * (2 * Real.sqrt p) *
+      (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) / (1 - 2 * Real.exp 1 * Δ * Real.sqrt p) by
+    rw [← Nat.sub_add_cancel hd, pow_succ, Nat.add_sub_cancel]
+    field_simp
+    ring]
   have hD0 : (0 : ℝ) < D := Nat.cast_pos.2 (by omega)
   have hs := Real.sqrt_nonneg p
   set x := (D : ℝ) * (2 * Real.sqrt p) with hx

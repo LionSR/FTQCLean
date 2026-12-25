@@ -154,11 +154,11 @@ theorem incoming_sector : (normalizedEC early).out 1 = 1 ∧
     (Pauli.ofZ DecoderBoundary.triple : Pauli Wire) ∈ code.normalizer ∧
     (Pauli.ofZ DecoderBoundary.triple : Pauli Wire).toSymp ∉ code.hat := by
   refine ⟨by decide +kernel,by decide +kernel,?_,?_⟩
-  · rw [code, CSSCode.ofZ_mem_normalizer_toStabCode_iff, css, CSSCode.ofWeaklySelfDual_C_X,
-      LinearCode.dual_dual]
+  · rw [Steane713.code, CSSCode.ofZ_mem_normalizer_toStabCode_iff, css,
+      CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual]
     have eq : report DecoderBoundary.triple = report 0 := by decide +kernel
     simpa only [add_zero] using (mem_translate _ _).mpr eq
-  · rw [code,CSSCode.mem_hat_toStabCode]
+  · rw [Steane713.code,CSSCode.mem_hat_toStabCode]
     rintro ⟨_,hz⟩
     have rejectWord : accepts DecoderBoundary.triple ≠ true := by decide +kernel
     exact rejectWord ((accepts_iff _).mpr hz)
@@ -217,7 +217,7 @@ private noncomputable def law {R : Type*} [Fintype R] (d : Input R) :
     rw [sum_filter,Fintype.sum_bool,prod_const,sample_path,sample_path]
     by_cases emp : A = ∅
     · subst A; norm_num [w]
-    have pos := card_pos.mpr (nonempty_iff_ne_empty.mpr emp)
+    have pos := card_pos.mpr (ne_empty_iff_nonempty.mp emp)
     by_cases first : A ⊆ hits false
     · have no : ¬ A ⊆ hits true := by
         intro inc

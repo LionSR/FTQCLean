@@ -315,7 +315,7 @@ theorem junctionKraus_zero_gram_apply (t s : F2) (r'' r' : Fin 2 → F2) :
     star_zero, star_mul', star_sg, ite_mul, mul_ite, mul_zero, zero_mul]
   split_ifs with h
   · simp only [h.1, h.2, and_true, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    rw [F2.sum_univ_two]
+    rw [F2.sum_eq]
     simp only [zero_add, mul_add, mul_one, sg_add, star_inv₀, star_ofNat]
     linear_combination (2⁻¹ * 2⁻¹ * sg (s * r'' 0) * sg (s * r' 0) : ℂ) * sg_mul_self s
   · refine Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun y _ => ?_
@@ -549,7 +549,7 @@ theorem outTrace_junctionEmb_zeroExt (out : O ⊕ Unit ↪ Q) (ψ : (Q → F2) �
     Sum.elim_inl, Sum.elim_inr, junctionInput, Matrix.of_apply, outTrace]
   rw [sum_sumArrow (ι := OutRest out) (κ := Unit), Finset.sum_mul]
   refine Finset.sum_congr rfl fun r _ => ?_
-  rw [sum_unit_arrow, F2.sum_univ_two]
+  rw [sum_unit_arrow, F2.sum_eq]
   simp only [Function.comp_def, Sum.elim_inl, Sum.elim_inr, Matrix.single_apply]
   rcases F2.eq_zero_or_eq_one (x (.inr 0)) with hx | hx <;>
     rcases F2.eq_zero_or_eq_one (y (.inr 0)) with hy | hy <;>
@@ -588,7 +588,7 @@ theorem placeAlong_hadamard_junctionInput (σ : Matrix (O ⊕ Unit → F2) (O �
       rw [mul_comm _ z, mul_assoc, ← mul_inv, ← Complex.ofReal_mul,
         Real.mul_self_sqrt zero_le_two]
       norm_num
-  simp only [F2.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+  simp only [F2.sum_eq, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     ne_eq, not_true_eq_false, false_implies, true_and, one_ne_zero, not_false_eq_true,
     forall_const, funext_iff, Pi.zero_apply, hcard, Qubit.hadamard, Matrix.smul_apply,
     Matrix.of_apply, smul_eq_mul, ZMod.val_zero, mul_zero, pow_zero, mul_one, Complex.star_def]

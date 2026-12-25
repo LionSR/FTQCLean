@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -133,5 +134,16 @@ theorem star_dotProduct_conjTranspose_mul_mul_mulVec [Fintype m] (U : Matrix n k
   rw [Matrix.mul_assoc, ← star_mulVec_dotProduct_mulVec, mulVec_mulVec]
 
 end Isometry
+
+/-- The projector onto `c ψ` is `|c|²` times the projector onto `ψ`. -/
+theorem vecMulVec_smul_star_smul (c : ℂ) (ψ : n → ℂ) :
+    vecMulVec (c • ψ) (star (c • ψ)) = (c * star c) • vecMulVec ψ (star ψ) := by
+  rw [star_smul, smul_vecMulVec, vecMulVec_smul, smul_smul]
+
+open scoped ComplexOrder in
+/-- The trace of a positive semidefinite matrix is real. -/
+theorem trace_eq_re_of_posSemidef [Fintype n] {A : Matrix n n ℂ} (hA : A.PosSemidef) :
+    A.trace = (A.trace.re : ℂ) :=
+  Complex.ext rfl (by simp [← (Complex.nonneg_iff.1 hA.trace_nonneg).2])
 
 end Matrix

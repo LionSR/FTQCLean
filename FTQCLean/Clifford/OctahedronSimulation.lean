@@ -110,7 +110,7 @@ set_option hygiene false in
 local macro "gate2" : tactic => `(tactic| (
   ext a b
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
-  simp [Matrix.mul_apply, sum_F2, xzMat_apply, sigmaX, sigmaY, sigmaZ, Matrix.one_apply,
+  simp [Matrix.mul_apply, F2.sum_eq, xzMat_apply, sigmaX, sigmaY, sigmaZ, Matrix.one_apply,
     Matrix.conjTranspose_apply, F2_one_add_one, F2_val_one, F2_one_ne_zero, F2_zero_ne_one,
     hadamard_apply, rot_pi_div_four_apply, star_tPhase, star_invSqrt2, Matrix.neg_apply] <;>
   (try ring_nf) <;>

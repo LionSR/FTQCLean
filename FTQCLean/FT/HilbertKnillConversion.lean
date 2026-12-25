@@ -423,37 +423,6 @@ theorem card_convLoc (Φ : Finset (ConvLoc ι ι₂ Lb)) :
 
 end Circuit
 
-/-! ### Layers of faults -/
-
-section Layers
-
-variable {L Q : Type*} [Fintype L] [Fintype Q] [DecidableEq Q]
-
-omit [DecidableEq Q] in
-/-- The product of a layer of Pauli faults vanishes on every qubit outside the qubits of the
-faulty locations. -/
-theorem lprod_eq_zero_of {P : L → Pauli Q} {Φ' : Finset L} {supp : L → Finset Q}
-    (h1 : ∀ l ∈ Φ', (P l).support ⊆ supp l) (h2 : ∀ l ∉ Φ', P l = 1) {q : Q}
-    (hq : ∀ l ∈ Φ', q ∉ supp l) : (lprod P).x q = 0 ∧ (lprod P).z q = 0 := by
-  by_contra hne
-  have hq' : q ∈ (lprod P).support := by
-    rw [GenPauli.mem_support]
-    tauto
-  obtain ⟨l, hl, hql⟩ := mem_support_lprod h1 h2 hq'
-  exact hq l hl hql
-
-/-- A function of the sites nonzero only on a set has Hamming norm at most its size. -/
-theorem hammingNorm_le_of {f : L → F2} {Φ' : Finset L} (h : ∀ l, f l ≠ 0 → l ∈ Φ') :
-    hammingNorm f ≤ Φ'.card :=
-  Finset.card_le_card fun l hl => h l (by simpa using hl)
-
-/-- A symplectic vector nonzero only on a set has weight at most its size. -/
-theorem weight_le_of {v : Symp L F2} {Φ' : Finset L}
-    (h : ∀ l, v (Sum.inl l) ≠ 0 ∨ v (Sum.inr l) ≠ 0 → l ∈ Φ') : Symp.weight v ≤ Φ'.card :=
-  Finset.card_le_card fun l hl => h l (Symp.mem_support.1 hl)
-
-end Layers
-
 /-! ### Realization of the frame conversion gadget -/
 
 section Realize
@@ -570,95 +539,54 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
     (hPf : (convCircuit M δ L.toLin Pb mx mz).IsPauliFault Φ Pf) :
     RealizesConv S (knillConv S.hat M δ L Gb) Ubar Φ.card
       ((convCircuit M δ L.toLin Pb mx mz).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   obtain ⟨hFb, hrb⟩ := restrict_pauli Pb (e := Sum.inr) Sum.inr_injective
-    (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb
   set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
   set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
   set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
   set Cf := lprod fun j => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr j))))
   -- the four layers of faults
-  have g1 : ∀ i ∈ Φ.toRight.toLeft, (Pf (Sum.inr (Sum.inl i))).support ⊆
-      {Sum.inl i, Sum.inr (Sum.inl i)} := fun i hi => hPf1 _ (by simpa using hi)
-  have g2 : ∀ i ∉ Φ.toRight.toLeft, Pf (Sum.inr (Sum.inl i)) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have x1 : ∀ i ∈ Φ.toRight.toRight.toLeft, (Pf (Sum.inr (Sum.inr (Sum.inl i)))).support ⊆
-      {Sum.inl i} := fun i hi => hPf1 _ (by simpa using hi)
-  have x2 : ∀ i ∉ Φ.toRight.toRight.toLeft, Pf (Sum.inr (Sum.inr (Sum.inl i))) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have z1 : ∀ i ∈ Φ.toRight.toRight.toRight.toLeft,
-      (Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))).support ⊆ {Sum.inr (Sum.inl i)} :=
-    fun i hi => hPf1 _ (by simpa using hi)
-  have z2 : ∀ i ∉ Φ.toRight.toRight.toRight.toLeft,
-      Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have c1 : ∀ j ∈ Φ.toRight.toRight.toRight.toRight,
-      (Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr j))))).support ⊆ {Sum.inr (Sum.inr j)} :=
-    fun j hj => hPf1 _ (by simpa using hj)
-  have c2 : ∀ j ∉ Φ.toRight.toRight.toRight.toRight,
-      Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr j)))) = 1 :=
-    fun j hj => hPf2 _ (by simpa using hj)
-  have hG : ∀ j, G.x (Sum.inr (Sum.inr j)) = 0 ∧ G.z (Sum.inr (Sum.inr j)) = 0 := fun j =>
-    lprod_eq_zero_of g1 g2 fun l _ => by simp
+  have lG : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft
+      fun i => {.inl i, .inr (.inl i)} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have lX : IsFaultLayer (fun i => Pf (.inr (.inr (.inl i)))) Φ.toRight.toRight.toLeft
+      fun i => {.inl i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inr (.inl i))) (by simp)
+  have lZ : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inl i)))))
+      Φ.toRight.toRight.toRight.toLeft fun i => {.inr (.inl i)} :=
+    IsFaultLayer.of_isPauliFault hPf
+      (fun i => .inr (.inr (.inr (.inl i)))) (by simp)
+  have lC : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inr i)))))
+      Φ.toRight.toRight.toRight.toRight fun i => {.inr (.inr i)} :=
+    IsFaultLayer.of_isPauliFault hPf
+      (fun i => .inr (.inr (.inr (.inr i)))) (by simp)
+  have hG : ∀ j, G.x (Sum.inr (Sum.inr j)) = 0 ∧ G.z (Sum.inr (Sum.inr j)) = 0 :=
+    fun j => lG.eq_zero (by simp)
   have hMx : (∀ i, Mx.x (Sum.inr (Sum.inl i)) = 0 ∧ Mx.z (Sum.inr (Sum.inl i)) = 0) ∧
       ∀ j, Mx.x (Sum.inr (Sum.inr j)) = 0 ∧ Mx.z (Sum.inr (Sum.inr j)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of x1 x2 fun l _ => by simp,
-      fun j => lprod_eq_zero_of x1 x2 fun l _ => by simp⟩
+    ⟨fun i => lX.eq_zero (by simp), fun j => lX.eq_zero (by simp)⟩
   have hMz : (∀ i, Mz.x (Sum.inl i) = 0 ∧ Mz.z (Sum.inl i) = 0) ∧
       ∀ j, Mz.x (Sum.inr (Sum.inr j)) = 0 ∧ Mz.z (Sum.inr (Sum.inr j)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of z1 z2 fun l _ => by simp,
-      fun j => lprod_eq_zero_of z1 z2 fun l _ => by simp⟩
+    ⟨fun i => lZ.eq_zero (by simp), fun j => lZ.eq_zero (by simp)⟩
   have hCf : (∀ i, Cf.x (Sum.inl i) = 0 ∧ Cf.z (Sum.inl i) = 0) ∧
       ∀ i, Cf.x (Sum.inr (Sum.inl i)) = 0 ∧ Cf.z (Sum.inr (Sum.inl i)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of c1 c2 fun l _ => by simp,
-      fun i => lprod_eq_zero_of c1 c2 fun l _ => by simp⟩
+    ⟨fun i => lC.eq_zero (by simp), fun i => lC.eq_zero (by simp)⟩
   -- the number of faults of the frame branch
   have hcount : ∀ ρ₀, (knillConv S.hat M δ L Gb).faults (convFaults S φb G Mx Mz Cf ρ₀) ≤
       Φ.card := by
     intro ρ₀
-    have hGd : ∀ i, G.x (Sum.inl i) ≠ 0 ∨ G.z (Sum.inl i) ≠ 0 → i ∈ Φ.toRight.toLeft := by
-      intro i hi
-      by_contra hn
-      have := lprod_eq_zero_of g1 g2 (q := Sum.inl i) fun l hl => by
-        have : l ≠ i := fun h => hn (h ▸ hl)
-        simp [this.symm]
-      tauto
-    have hGb : ∀ i, G.x (Sum.inr (Sum.inl i)) ≠ 0 ∨ G.z (Sum.inr (Sum.inl i)) ≠ 0 →
-        i ∈ Φ.toRight.toLeft := by
-      intro i hi
-      by_contra hn
-      have := lprod_eq_zero_of g1 g2 (q := Sum.inr (Sum.inl i)) fun l hl => by
-        have : l ≠ i := fun h => hn (h ▸ hl)
-        simp [this.symm]
-      tauto
     have e1 : gateCount (dataSymp G) (bellSymp G) ≤ Φ.toRight.toLeft.card :=
-      Finset.card_le_card (Finset.union_subset (fun i hi => hGd i (Symp.mem_support.1 hi))
-        (fun i hi => hGb i (Symp.mem_support.1 hi)))
+      Finset.card_le_card (Finset.union_subset (lG.support_siteSymp_subset (by simp))
+        (lG.support_siteSymp_subset (by simp)))
     have e2 : hammingNorm (fun i => Mx.z (Sum.inl i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      hammingNorm_le_of fun i hi => by
-        by_contra hn
-        have := lprod_eq_zero_of x1 x2 (q := Sum.inl i) fun l hl => by
-          have : l ≠ i := fun h => hn (h ▸ hl)
-          simp [this.symm]
-        exact hi this.2
+      lX.hammingNorm_z_le (by simp)
     have e3 : hammingNorm (fun i => Mz.x (Sum.inr (Sum.inl i))) ≤
         Φ.toRight.toRight.toRight.toLeft.card :=
-      hammingNorm_le_of fun i hi => by
-        by_contra hn
-        have := lprod_eq_zero_of z1 z2 (q := Sum.inr (Sum.inl i)) fun l hl => by
-          have : l ≠ i := fun h => hn (h ▸ hl)
-          simp [this.symm]
-        exact hi this.1
+      lZ.hammingNorm_x_le (by simp)
     have e4 : Symp.weight (outSymp Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
-      weight_le_of fun j hj => by
-        by_contra hn
-        have := lprod_eq_zero_of c1 c2 (q := Sum.inr (Sum.inr j)) fun l hl => by
-          have : l ≠ j := fun h => hn (h ▸ hl)
-          simp [this.symm]
-        simp only [outSymp, Symp.mk_inl, Symp.mk_inr] at hj
-        tauto
+      Finset.card_le_card (lC.support_siteSymp_subset (by simp))
     have hc := card_convLoc Φ
     change Gb.faults φb + (gateCount (dataSymp G) (bellSymp G) +
       hammingNorm (fun i => Mz.x (Sum.inr (Sum.inl i))) + hammingNorm (fun i => Mx.z (Sum.inl i))) +

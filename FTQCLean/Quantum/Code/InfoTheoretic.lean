@@ -291,15 +291,6 @@ theorem IsTP.precomp [DecidableEq n] [DecidableEq k] {N : KrausFamily n m} (hN :
   simp only [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_sum]
   simp only [← Matrix.mul_assoc, ← Matrix.sum_mul, hN', Matrix.mul_one, hU]
 
-omit [Fintype n] [Fintype m] [Fintype k] in
-/-- The projector onto `c ψ` is `|c|²` times the projector onto `ψ`. -/
-theorem vecMulVec_smul_star_smul (c : ℂ) (ψ : k → ℂ) :
-    vecMulVec (c • ψ) (star (c • ψ)) = (c * star c) • vecMulVec ψ (star ψ) := by
-  ext i j
-  simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_smul,
-    Matrix.smul_apply]
-  ring
-
 variable [DecidableEq m]
 
 /-- **A left inverse on encoded states is a decoder** (Gottesman, Definition 2.1, p. 31): if
@@ -327,7 +318,7 @@ theorem isQECCWith_of_map_map_eq {U : Matrix n k ℂ} {N : KrausFamily n m}
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← vecMulVec_mulVec_star, mulVec_mulVec, mulVec_mulVec]
   exact (congrArg (fun w ↦ vecMulVec w (star w)) (hs (a, j))).trans
-    (vecMulVec_smul_star_smul _ _)
+    (Matrix.vecMulVec_smul_star_smul _ _)
 
 variable [DecidableEq n] [DecidableEq k]
 
@@ -764,7 +755,7 @@ theorem corrects_iff_complementary_eq {Q : QCode n} (N : KrausFamily n m) :
       · simp [hψ0]
       obtain ⟨u, hu, hu1, hψu⟩ := exists_unit_smul_eq hψ hψ0
       obtain ⟨t, rfl, htt⟩ := hψu
-      rw [← htt, vecMulVec_smul_star_smul, map_smul, h u hu u₀ hu₀ hu1 hu₀1]
+      rw [← htt, Matrix.vecMulVec_smul_star_smul, map_smul, h u hu u₀ hu₀ hu1 hu₀1]
     · push Not at hQ
       exact ⟨0, fun ψ hψ ↦ by simp [hQ ψ hψ]⟩
 
@@ -892,39 +883,6 @@ theorem exists_recovery_traceOut_iff_detects {Q : QCode (∀ i, X i)} {k : Type}
         ∀ ρ, D.map ((traceOut S).map (U.toMatrix * ρ * U.toMatrixᴴ)) = ρ) ↔
       Detects Q (ManyBody.supportedOperators X S) := by
   rw [exists_recovery_traceOut_iff U S, detects_supportedOperators_iff_regionMatrix]
-
-/-- **Complementary sets of sites cannot both be erased** (no-cloning; Gottesman, Section 9.3,
-the discussion after Definition 9.5: if the environment knows about the state of a system, the
-information cannot be quantum): if a code detects every operator supported on `S` and every
-operator supported on its complement, then it has dimension at most one. -/
-theorem finrank_le_one_of_detects_compl {Q : QCode (∀ i, X i)} {S : Finset ι}
-    (h₁ : Detects Q (ManyBody.supportedOperators X S))
-    (h₂ : Detects Q (ManyBody.supportedOperators X Sᶜ)) :
-    Module.finrank ℂ Q ≤ 1 := by
-  by_contra hK
-  push Not at hK
-  obtain ⟨ρS, hρS⟩ := exists_regionMatrix_vecMulVec_eq h₁
-  obtain ⟨ρT, hρT⟩ := exists_regionMatrix_vecMulVec_eq h₂
-  obtain ⟨V, hV, hQV⟩ := Submodule.exists_isometry_range_eq Q
-  have hmem : ∀ x, V *ᵥ x ∈ Q := fun x ↦ hQV.le (LinearMap.mem_range_self V.mulVecLin x)
-  let j₀ : Fin (Module.finrank ℂ Q) := ⟨0, by omega⟩
-  let j₁ : Fin (Module.finrank ℂ Q) := ⟨1, by omega⟩
-  have hj : j₀ ≠ j₁ := by simp [j₀, j₁, Fin.ext_iff]
-  have hinner : ∀ j j' : Fin (Module.finrank ℂ Q),
-      star (V *ᵥ Pi.single j 1) ⬝ᵥ (V *ᵥ Pi.single j' 1) = if j = j' then 1 else 0 := by
-    intro j j'
-    rw [star_mulVec_dotProduct_mulVec_of_isometry hV]
-    by_cases hjj : j = j'
-    · subst hjj
-      simp [Pi.single_apply, dotProduct]
-    · simp [hjj, Ne.symm hjj, Pi.single_apply, dotProduct]
-  have h0 := ManyBody.eq_zero_of_regionMatrix_eq S (φ := V *ᵥ Pi.single j₀ 1)
-    (ψ := V *ᵥ Pi.single j₁ 1)
-    (by rw [hρS _ (hmem _) _ (hmem _), hinner]; simp [hj.symm])
-    (by rw [hρT _ (hmem _) _ (hmem _), hρT _ (hmem _) _ (hmem _), hinner, hinner]; simp)
-  have h1 := hinner j₀ j₀
-  rw [h0] at h1
-  simp at h1
 
 /-- **No-cloning for erasures**: an encoder of at least two logical states cannot be restored
 both from the sites outside `S` and from the sites of `S`. -/

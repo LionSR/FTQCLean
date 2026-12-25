@@ -240,7 +240,7 @@ theorem hgp_css_circuit_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype �
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A circuit-level CSS quantum memory on hypergraph products of Gallager codes**
-(Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
 hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
 such that the following holds. Take extraction schedules `τX`, `τZ` of depth `S` for the two check

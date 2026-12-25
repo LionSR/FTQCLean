@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{The hypothesis of Lemma 2 on dense subgroups}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Lemma 2 in Section 6 of Aharonov and Ben-Or~\cite{abo} reads: let
+\(n\ge 3\), let \(H\le U(n)\) be the subgroup that fixes a vector
+\(|\alpha\rangle\in\mathbb C^n\), and let \(V\in U(n)\) be a matrix
+not in \(H\). Then \(H\) and \(V\) generate a dense subgroup of
+\(U(n)\).
+
+\section{The printed hypothesis is too weak}
+
+Let \(V|\alpha\rangle=e^{i\theta}|\alpha\rangle\) with
+\(e^{i\theta}\ne1\) and \(|\alpha\rangle\neq 0\). Then \(V\notin H\),
+but every element of \(H\) and \(V\) itself preserves the line
+\(\mathbb C|\alpha\rangle\). So does every element of the closed
+subgroup that they generate, and this subgroup is not \(U(n)\).
+
+The proof in the paper writes \(V|\alpha\rangle=a|\alpha\rangle+
+b|\beta\rangle\) and uses \(|a|<1\). This is the condition
+\(V|\alpha\rangle\notin\mathbb C|\alpha\rangle\).
+
+\section{The statement in Lean}
+
+\texttt{FTQCLean.SubspaceDensity.lemma2} in
+\texttt{FT/GateDensity/Subspaces.lean} has the hypothesis
+\(V|\alpha\rangle\notin\mathbb C|\alpha\rangle\). It implies
+\(|\alpha\rangle\ne0\). The proof does not follow the paper. The
+groups \(H\) and \(VHV^{-1}\) are the unitary groups of
+\(\alpha^\perp\) and \((V\alpha)^\perp\). These subspaces have a
+common nonzero vector because \(n\ge3\), and they span
+\(\mathbb C^n\) because the two lines differ. Lemma 4 gives the
+result.
+
+Lemmas 3, 4 and 5 are proved as printed
+(\texttt{SpecialUnitaryTwo.lemma3}, \texttt{SubspaceDensity.lemma4},
+\texttt{TwoQudits.lemma5}). In Lemma 4 the symbol \(A\oplus B\) is
+the span of \(A\) and \(B\); the subspaces need not have zero
+intersection. In Lemma 5 the one-qudit gates act on one of the two
+qudits only, and the generated group is all of \(U(p^2)\) without a
+closure.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

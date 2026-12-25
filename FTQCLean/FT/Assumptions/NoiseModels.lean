@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Channel.ErrorModels
+import FTQCLean.ForMathlib.Analysis.ExpInvolution
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
@@ -784,7 +786,7 @@ theorem isTP_qubitLeakChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Fin.sum_univ_two, qubitLeakChannel, Matrix.mul_apply, Fintype.sum_sum_type,
-        F2.sum_univ_two,
+        F2.sum_eq,
       ← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 
@@ -801,7 +803,7 @@ theorem swapLRU_comp_qubitLeakChannel_map (p : ℝ) (ρ : Matrix (ZMod 2) (ZMod 
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [KrausFamily.map_apply, Fin.sum_univ_two, qubitLeakChannel, amplitudeDampingChannel,
-      Matrix.mul_apply, Fintype.sum_sum_type, F2.sum_univ_two, single_apply, leakProb]
+      Matrix.mul_apply, Fintype.sum_sum_type, F2.sum_eq, single_apply, leakProb]
 
 /-! ### Leaked qubits spoil the locations until the next LRU -/
 
@@ -847,22 +849,6 @@ open scoped Real
 section Exp
 
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸]
-
-/-- The exponential of a multiple of an involution: `exp (z A) = cosh z + sinh z A` when
-`A * A = 1`. -/
-theorem exp_smul_of_mul_self_eq_one {A : 𝔸} (hA : A * A = 1) (z : ℂ) :
-    NormedSpace.exp (z • A) = Complex.cosh z • (1 : 𝔸) + Complex.sinh z • A := by
-  have hpow : ∀ k : ℕ, A ^ (2 * k) = 1 := fun k => by rw [pow_mul, sq, hA, one_pow]
-  have h := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (z • A)
-  have he : HasSum (fun k => ((2 * k).factorial⁻¹ : ℂ) • (z • A) ^ (2 * k))
-      (Complex.cosh z • (1 : 𝔸)) := by
-    refine ((Complex.hasSum_cosh z).smul_const (1 : 𝔸)).congr_fun fun k => ?_
-    rw [smul_pow, hpow, smul_smul, div_eq_inv_mul]
-  have ho : HasSum (fun k => ((2 * k + 1).factorial⁻¹ : ℂ) • (z • A) ^ (2 * k + 1))
-      (Complex.sinh z • A) := by
-    refine ((Complex.hasSum_sinh z).smul_const A).congr_fun fun k => ?_
-    rw [smul_pow, pow_succ A, hpow, one_mul, smul_smul, div_eq_inv_mul]
-  exact h.unique (he.even_add_odd ho)
 
 /-- **An error that commutes with the Hamiltonian may be moved to any time** (Gottesman,
 Section 15.7.1, p. 301: "When the Hamiltonian commutes with the error, it doesn't matter when
@@ -929,13 +915,6 @@ theorem kronecker_cnotPerm_apply (A B : Matrix (ZMod 2) (ZMod 2) ℂ) (x y) :
 
 private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 := rfl
 
-/-- The Pauli `Z` is an involution. -/
-theorem pauliZ_mul_pauliZ : pauliZ * pauliZ = 1 := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliZ]
-
 /-- **CNOT propagation of a target phase error** (Gottesman, Section 15.7.1, p. 300): a `Z` error
 on the target before a CNOT becomes `Z ⊗ Z` after it. -/
 theorem cnot_mul_one_kronecker_pauliZ_mul_cnot :
@@ -998,14 +977,14 @@ theorem hadamard_mul_pauliZ_mul_hadamard : hadamard * pauliZ * hadamard = pauliX
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliZ, pauliX, Matrix.mul_apply, F2.sum_univ_two, zmod_two_one_add_one'] <;> norm_num
+    simp [pauliZ, pauliX, Matrix.mul_apply, F2.sum_eq, zmod_two_one_add_one'] <;> norm_num
 
 theorem hadamard_mul_pauliX_mul_hadamard : hadamard * pauliX * hadamard = pauliZ := by
   simp only [hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sqrt_two_inv_mul_self]
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    norm_num [pauliZ, pauliX, Matrix.mul_apply, F2.sum_univ_two]
+    norm_num [pauliZ, pauliX, Matrix.mul_apply, F2.sum_eq]
 
 /-! ### Implementing the CNOT by a Hamiltonian -/
 
@@ -1083,7 +1062,7 @@ theorem smul_commutator_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [cnotPerm, pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_univ_two,
+    simp [cnotPerm, pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_eq,
       zmod_two_one_add_one'] <;> ring
 
 private theorem cos_pi_div_four_sq : ((Real.cos (π / 4) : ℝ) : ℂ) ^ 2 = 2⁻¹ := by
@@ -1124,7 +1103,7 @@ theorem not_isDiag_midCnotError :
         - (1 - pauliZ) ⊗ₖ pauliY + pauliZ ⊗ₖ pauliZ)) := by
   intro h
   have h1 := @h ((1 : ZMod 2), (0 : ZMod 2)) ((1 : ZMod 2), (1 : ZMod 2)) (by decide)
-  simp [pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_univ_two,
+  simp [pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_eq,
     zmod_two_one_add_one']
     at h1
 
@@ -1217,7 +1196,7 @@ theorem exists_not_isDiag_midGateError_cnot
     rw [← hCE t]
     exact isDiag_cnot_mul_mul_cnot (hcon t ht)
   have hZZ : Zt * Zt = 1 := by
-    rw [hZt, ← mul_kronecker_mul, Matrix.one_mul, pauliZ_mul_pauliZ, one_kronecker_one]
+    rw [hZt, ← mul_kronecker_mul, Matrix.one_mul, Matrix.pauliZ_mul_self, one_kronecker_one]
   have hsq : ∀ t ∈ S, f t * f t = 1 := fun t ht => by
     have hr : U t * (U t)ᴴ = 1 := mul_eq_one_comm.mp (hunit t ht)
     calc f t * f t = (U t)ᴴ * Zt * (U t * (U t)ᴴ) * Zt * U t := by
@@ -1267,13 +1246,13 @@ error on `|+⟩` is a `Z` error, since `X` does nothing"). -/
 theorem pauliX_mulVec_plusState : pauliX *ᵥ plusState = plusState := by
   ext a
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    simp [pauliX, plusState, mulVec, dotProduct, F2.sum_univ_two, zmod_two_one_add_one']
+    simp [pauliX, plusState, mulVec, dotProduct, F2.sum_eq, zmod_two_one_add_one']
 
 /-- A phase flip does change `|+⟩`. -/
 theorem pauliZ_mulVec_plusState_ne : pauliZ *ᵥ plusState ≠ plusState := by
   intro h
   have h1 := congrFun h 1
-  simp only [pauliZ, plusState, mulVec, dotProduct, F2.sum_univ_two, diagonal_apply] at h1
+  simp only [pauliZ, plusState, mulVec, dotProduct, F2.sum_eq, diagonal_apply] at h1
   norm_num at h1
   have h2 : (((√2 : ℝ)) : ℂ)⁻¹ = 0 := by linear_combination -h1 / 2
   simp at h2
@@ -1281,12 +1260,6 @@ theorem pauliZ_mulVec_plusState_ne : pauliZ *ᵥ plusState ≠ plusState := by
 /-- The projections of a measurement in the `X` basis. -/
 noncomputable def xProj (s : Bool) : Matrix (ZMod 2) (ZMod 2) ℂ :=
   (2⁻¹ : ℂ) • (1 + (if s then -1 else 1 : ℂ) • pauliX)
-
-theorem pauliX_mul_pauliX : pauliX * pauliX = (1 : Matrix (ZMod 2) (ZMod 2) ℂ) := by
-  ext a b
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliX, Matrix.mul_apply, zmod_two_one_add_one']
 
 /-- **Only phase errors change the outcome of an `X` measurement** (Gottesman, Section 15.7.2,
 p. 301): a bit flip before an `X` measurement leaves the outcome probabilities unchanged. -/
@@ -1301,7 +1274,7 @@ theorem trace_xProj_mul_pauliX_conj (s : Bool) (ρ : Matrix (ZMod 2) (ZMod 2) �
     simp only [xProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
       Matrix.one_mul, Matrix.mul_one]
   rw [hXh, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hcomm, Matrix.mul_assoc, Matrix.mul_assoc,
-    trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, pauliX_mul_pauliX, Matrix.mul_one]
+    trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.pauliX_mul_self, Matrix.mul_one]
 
 end BiasedNoise
 
@@ -1313,9 +1286,6 @@ namespace PhaseRepetition
 than `t` bits are `1`. -/
 def majority (t : ℕ) {n : ℕ} (x : Fin n → ZMod 2) : ZMod 2 :=
   if t < #(univ.filter fun i => x i = 1) then 1 else 0
-
-private theorem zmod_two_eq_zero_iff_ne_one (a : ZMod 2) : a = 0 ↔ a ≠ 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> decide
 
 /-- **The phase repetition code corrects up to `t` phase errors.** In the repetition code of
 length `2 t + 1` for phase errors (Gottesman, Section 15.7.2, p. 301, with the 3-qubit code of
@@ -1350,7 +1320,7 @@ theorem sum_faultWeight_card_gt (n t : ℕ) (p : ℝ) :
     ∑ Φ : Finset (Fin n) with t < #Φ, faultWeight (fun _ => p) Φ =
       ∑ j ∈ Icc (t + 1) n, (n.choose j : ℝ) * p ^ j * (1 - p) ^ (n - j) := by
   have hw : ∀ Φ : Finset (Fin n), faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (n - #Φ) :=
-    fun Φ => by rw [faultWeight, prod_const, prod_const, card_compl, Fintype.card_fin]
+    fun Φ => by rw [faultWeight_eq_pow, Fintype.card_fin]
   rw [sum_filter, ← powerset_univ]
   simp_rw [hw]
   rw [sum_powerset_apply_card (f := fun j => if t < j then p ^ j * (1 - p) ^ (n - j) else 0),

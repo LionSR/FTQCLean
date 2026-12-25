@@ -251,6 +251,12 @@ theorem toricCode_map_codeSpace_transversalCNOT (L : ℕ) (hL : 2 ≤ L) :
       (toricCode L hL).twoBlock.toStabCode.codeSpace :=
   (toricCode L hL).map_codeSpace_transversalCNOT
 
+/-- **Bernoulli's inequality**: `1 - n p ≤ (1 - p)^n` for `p ≤ 1`. -/
+theorem CSSCode.one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
+    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
+  have := one_add_mul_le_pow (a := -p) (by linarith) n
+  rwa [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
+
 /-! ### Part 4: Punctured QRM `[[15, 1, 3]]` (`QRM15`) — transversal `CNOT` and non-Clifford `T` -/
 
 namespace QRM15
@@ -504,7 +510,7 @@ noncomputable def logicalZErrProb (p : ℝ) : ℝ :=
 `15` qubits of `QRM15` is `p ^ #Φ * (1 - p) ^ (15 - #Φ)`. -/
 theorem faultWeight_const (p : ℝ) (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
     faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (15 - #Φ) := by
-  rw [faultWeight, Finset.prod_const, Finset.prod_const, Finset.card_compl, card]
+  rw [faultWeight_eq_pow, card]
 
 /-- The post-selection acceptance probability on `QRM15` is at least the zero-fault probability
 `(1 - p) ^ 15`. -/
@@ -614,18 +620,6 @@ theorem logicalZErrProb_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
         ≤ (#S₅ : ℝ) * p ^ 5 := hle_sum.trans_eq hsum_const
       _ ≤ 2 ^ 15 * p ^ 5 := mul_le_mul_of_nonneg_right hcard (pow_nonneg hp0 5)
 
-private theorem one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-    push_cast
-    nlinarith
-
 /-- **Strict magic-state error suppression of 15-to-1 distillation on `QRM15`** (Gottesman,
 Chapter 13; Bravyi–Kitaev 2005; Bluvstein et al. 2025): for every input `Z` error rate
 `0 < p ≤ 1 / 100`, the post-selected logical `Z` error rate `logicalZErrProb p / acceptProb p` is
@@ -635,7 +629,7 @@ theorem distillation_improves {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 100) :
   have hp0' : 0 ≤ p := hp0.le
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    simpa using one_sub_mul_le_one_sub_pow hp1 15
+    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
   have hacc : (17 : ℝ) / 20 ≤ acceptProb p := by
     calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
       _ ≤ (1 - p) ^ 15 := hbern

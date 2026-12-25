@@ -445,7 +445,7 @@ theorem kunnethMap_mem_cycles (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b₁ 
   have hU := LinearCode.mem_ofCheck.1 (tensorEmb_mapIncl_col_mem (LinearCode.ofCheck HA) QB s β)
   have hV := LinearCode.mem_ofCheck.1 (tensorEmb_mapIncl_row_mem QA (LinearCode.ofCheck HB) t α)
   simp only [product, Matrix.fromCols_mulVec, Pi.add_apply, Pi.zero_apply, Sum.elim_comp_inl,
-    Sum.elim_comp_inr, kronecker_one_mulVec_apply, one_kronecker_mulVec_apply]
+    Sum.elim_comp_inr, _root_.kronecker_one_mulVec_apply, one_kronecker_mulVec_apply]
   rw [hU, hV, Pi.zero_apply, Pi.zero_apply, add_zero]
 
 /-- The image of the Künneth map meets the boundaries only in `0`. -/
@@ -477,7 +477,7 @@ theorem kunnethMap_eq_zero_of_mem_boundaries (HA : Matrix a₀ a₁ F2) (HB : Ma
       refine ⟨fun i ↦ w (i, j), funext fun i ↦ ?_⟩
       have := congrFun hw (Sum.inr (i, j))
       simp only [Sum.elim_inr] at this
-      rw [Matrix.mulVecLin_apply, ← kronecker_one_mulVec_apply, this]
+      rw [Matrix.mulVecLin_apply, ← _root_.kronecker_one_mulVec_apply, this]
     exact congrFun (Submodule.disjoint_def.1 hA.disjoint _ hcol hrange) α
   refine Prod.ext ?_ ?_
   · exact tensorEmb_mapIncl_injective _ _
@@ -544,7 +544,7 @@ theorem kunnethCoMap_mem_cycles (HA : Matrix a₀ a₁ F2) (HB : Matrix b₀ b�
     (tensorEmb_mapIncl_col_mem (LinearCode.ofCheck HAᵀ) SB t j)
   simp only [product, dual_d₁, Matrix.transpose_fromRows, Matrix.fromCols_mulVec, Pi.add_apply,
     Pi.zero_apply, ← Matrix.kroneckerMap_transpose, Matrix.transpose_one, Sum.elim_comp_inl,
-    Sum.elim_comp_inr, kronecker_one_mulVec_apply, one_kronecker_mulVec_apply]
+    Sum.elim_comp_inr, _root_.kronecker_one_mulVec_apply, one_kronecker_mulVec_apply]
   rw [hU, hV, Pi.zero_apply, Pi.zero_apply, add_zero]
 
 /-- The image of the cohomological Künneth map meets the coboundaries only in `0`. -/
@@ -567,7 +567,7 @@ theorem kunnethCoMap_eq_zero_of_mem_boundaries (HA : Matrix a₀ a₁ F2) (HB : 
       refine ⟨fun α ↦ w (α, β), funext fun i ↦ ?_⟩
       have := congrFun hw (Sum.inl (i, β))
       simp only [Sum.elim_inl] at this
-      rw [Matrix.mulVecLin_apply, ← kronecker_one_mulVec_apply, this]
+      rw [Matrix.mulVecLin_apply, ← _root_.kronecker_one_mulVec_apply, this]
     exact congrFun (Submodule.disjoint_def.1 hA.disjoint _ hcol hrange) i
   have hV : tensorEmb (mapIncl (LinearCode.ofCheck HAᵀ) SB t) = 0 := by
     funext ⟨α, j⟩

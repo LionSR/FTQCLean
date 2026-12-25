@@ -25,7 +25,7 @@ and a cluster is a connected union of them (`radiusBound_initHalves`). In a roun
 cluster grown by its new half-edges keeps its centre with radius `r_C + 1`, and a new cluster is
 a connected union of such sets and of the old clusters it absorbs, of radius at most the sum of
 theirs (`SimpleGraph.exists_center_of_pieces`). Every odd cluster grows a half-edge of the
-error at one of its own nodes (`exists_incident_of_isOdd`), and no new half-edge is grown by two
+error at one of its own nodes (`exists_ungrown_of_isOdd`), and no new half-edge is grown by two
 odd clusters (`reachable_of_mem_grow`, from the phase invariant), so the number of odd clusters
 is at most the growth of `g` (`radiusBound_grow`). At the end, the half-edges of the error not
 grown are sets of radius one; together with the final clusters they give the bound
@@ -109,7 +109,7 @@ variable [DecidablePred O]
 of growth, with the grown half-edges of the next round. -/
 theorem radiusBound_grow {G : SimpleGraph (V ⊕ E)} {z : E → F2} {σ : V → F2}
     (hσ : relBd ends O z = σ) {ε : Finset E} {H : Finset (E × Bool)}
-    (hP : PhaseInv ends O σ H) (hH0 : initHalves ε ⊆ H)
+    (hP : TipPhaseInv ends O σ H) (hH0 : initHalves ε ⊆ H)
     (hG : halfGraph ends (grow ends O σ H) ≤ G)
     (hR : RadiusBound ends G H (#ε + #(grownError z ε H))) :
     RadiusBound ends G (grow ends O σ H) (#ε + #(grownError z ε (grow ends O σ H))) := by
@@ -139,7 +139,7 @@ theorem radiusBound_grow {G : SimpleGraph (V ⊕ E)} {z : E → F2} {σ : V → 
           exact reachable_dist_succ (hcen k x hx) (hG hxy)) q
       (fun x y hx hxy => by
         have hy : (halfGraph ends H').Reachable q y := hx.trans hxy.reachable
-        rcases adj_grow hxy with h | ⟨h, -, p, hp, hpr, hends⟩
+        rcases adj_grow_reachable hxy with h | ⟨h, -, p, hp, hpr, hends⟩
         · refine ⟨(halfGraph ends H).connectedComponentMk x,
             Finset.mem_filter.2 ⟨mem_univ _, ?_⟩,
             Or.inl rfl, Or.inl (ConnectedComponent.connectedComponentMk_eq_of_adj h).symm⟩
@@ -173,7 +173,7 @@ theorem radiusBound_grow {G : SimpleGraph (V ⊕ E)} {z : E → F2} {σ : V → 
           ((halfGraph ends H).Reachable p (.inl (endOf ends h)) ∨
             (halfGraph ends H).Reachable p (.inr h.1)) := by
       rintro k ⟨p, rfl, hp⟩
-      obtain ⟨h, hz, hh, hinc⟩ := exists_incident_of_isOdd hσ hp
+      obtain ⟨h, hz, hh, hinc⟩ := exists_ungrown_of_isOdd hσ hp
       have hε : h.1 ∉ ε := fun he =>
         hh (hH0 (Finset.mem_product.2 ⟨he, mem_univ _⟩))
       refine ⟨h, Finset.mem_sdiff.2 ⟨Finset.mem_filter.2
@@ -221,7 +221,7 @@ theorem radiusBound_iterate {G : SimpleGraph (V ⊕ E)} {z : E → F2} {σ : V �
     rw [Function.iterate_succ_apply'] at hG ⊢
     have hle := halfGraph_mono (ends := ends)
       (subset_grow (ends := ends) (O := O) σ ((grow ends O σ)^[n] (initHalves ε)))
-    exact radiusBound_grow hσ (phaseInv_iterate σ ε n) (initHalves_subset_iterate σ ε n) hG
+    exact radiusBound_grow hσ (tipPhaseInv_iterate σ ε n) (initHalves_subset_iterate σ ε n) hG
       (ih (hle.trans hG))
 
 /-- **Every component of the grown half-edges together with the error has radius at most

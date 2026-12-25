@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Measured thresholds at the two-spread bound}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+In the namespace \texttt{Definition20}, the results
+\texttt{theorem12\_13\_spread} and
+\texttt{theorem14\_spread} address the stochastic, local coherent
+and universal conclusions of Theorems~12--14 of Aharonov and
+Ben-Or~\cite{abo}. They apply directly to a supplied finite
+computation code whose letters implement themselves. The
+correction radius satisfies \(2\ell\le q\), with positive spread
+\(\ell\). The proof at \(\ell=1\) uses the uniform-radius schedule.
+For \(\ell>1\) it uses the adjacent charges and two tests of the
+same record proved in the preceding notes.
+
+\section*{One measured circuit}
+
+Each input wire receives repeated basis symbols. The two-site
+control on the code labels is an explicit additional requirement.
+The library, threshold and resource constants are fixed before
+the word, the reported function, the noise record and the accuracy
+experiment. The circuit itself depends on the timed source circuit
+and the requested accuracy. It includes a physical loader,
+replacement gates, noisy terminal decoders and the vote.
+The result holds for every finite-valued function of that vote.
+
+Let \(v\) count source occurrences and both boundaries. The book has
+\(m\) slots and each local decision reads at most \(w\) rows.
+Write \(a=wm\), \(\lambda=\texttt{limit}(a)\),
+\(\delta_0=\lambda\) and \(\delta_{i+1}=4^a\delta_i^2\).
+A strength bound of \(\lambda^2\) suffices for both tests.
+Each bad projection costs at most
+\[
+  D_r=(1+\delta_r)^v-1 .
+\]
+The two estimates use the same depth
+\(r=\texttt{depth}(1,v,\texttt{precision}(\varepsilon))\).
+The factor \(2\lambda\le1\) in the geometric estimate gives
+\(2v\delta_r\le\texttt{precision}(\varepsilon)\).
+The lemma \texttt{amount\_at\_depth} applies the binomial bound to get
+\(2D_r\le\varepsilon/2\).
+
+\section*{Two noise models}
+
+For the stochastic claim take a joint record on the actual
+live locations. The location law satisfies the inclusive
+stochastic bounds. Fault operations may depend on the whole
+record, with the allowed joint replacement at each tick.
+By exactness on records passing both tests, variation is bounded
+by the probability that either test fails. The union bound uses
+one law throughout. It makes no factorization assumption on the
+two tests.
+
+For the coherent claim use tensor-local post-gate noise within
+the stated diamond bound. Expand the actual observation, the
+intermediate observation on the physical prefix, and the constant
+ideal distribution separately. The intermediate comparison applies
+a trace-preserving channel before measuring, so its inclusive
+signed norm still has the same bound. For a passing record the
+two adjacent observations being compared agree on every subdraw.
+This is the cancellation required by the signed argument. Agreement
+only on the largest draw would leave a possible nonzero alternating
+sum. Adding the two estimates proves the measured variation bound.
+This proof does not cover arbitrary joint coherent faults.
+
+\section*{Compilation and remaining scope}
+
+The universal statement first constructs a finite approximation
+library for bounded gates of the chosen local dimension using the
+code alphabet's universality. It translates the given circuit and
+issues the physical schedule at half tolerance. The translation
+estimate, variation triangle inequality and cost composition
+include the extra depth, live space and boundary copies.
+This existence result for arbitrary gates makes no claim to
+compute arbitrary real entries. The separate printed-circuit
+statements specify effective descriptions and running time.
+
+The supplied-code construction uses additional recovery periods
+and an explicit input equation. It does not derive that equation
+from Definition~20. The hardware here has the code's own alphabet.
+The conditions are distinct from the separate existential result
+using a particular connected code.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

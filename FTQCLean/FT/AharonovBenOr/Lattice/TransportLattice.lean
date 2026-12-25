@@ -1,0 +1,347 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.AharonovBenOr.Lattice.Cell
+import FTQCLean.FT.AharonovBenOr.Lattice.TransportCompile
+
+/-!
+# Tiles of the lattice
+
+A site of the lattice `ℤ^(d+1)` is replaced by `M` consecutive sites in the direction `0`. The
+other coordinates do not change. After `r` replacements the tile has side `M ^ r`, so a finite set
+of sites grows by the factor `M ^ r`. Placements on lines and tiles are invariant under
+translations, so it is enough to place each recipe at the origin.
+-/
+
+namespace FTQCLean.AharonovBenOr.Network
+
+noncomputable section
+
+variable {Q T A B F S : Ports} {G : Alphabet Q} {H : Alphabet T} {J : Type} {d M m s : ℕ}
+
+namespace Lattice
+
+/-!
+## Tiles and their unions
+-/
+
+/-- The `M` sites that replace the site `x`. -/
+def tile (M : ℕ) (x : Lattice d) : Set (Lattice d) := Set.range fun j : Fin M => stretch M x j.val
+
+theorem mem_tile {x y : Lattice d} :
+    y ∈ tile M x ↔ (M * x 0 ≤ y 0 ∧ y 0 < M * x 0 + M) ∧ ∀ i, i ≠ 0 → y i = x i := by
+  constructor
+  · rintro ⟨j, rfl⟩
+    have := j.isLt
+    refine ⟨?_, fun i hi => (stretch_apply x _ i).trans (ite_eq_right hi)⟩
+    have h₀ : stretch M x j.val 0 = M * x 0 + j.val :=
+      (stretch_apply x _ 0).trans (ite_eq_left rfl)
+    simp only [h₀]
+    omega
+  · rintro ⟨h, hn⟩
+    refine ⟨⟨(y 0 - M * x 0).toNat, by omega⟩, ?_⟩
+    change Function.update _ _ _ = _
+    rw [Function.update_eq_iff]
+    exact ⟨by simp only; omega, fun i hi => (hn i hi).symm⟩
+
+/-- Multiplication of the first coordinate by `M`. -/
+def dilate (M : ℕ) (x : Lattice d) : Lattice d := Function.update x 0 (M * x 0)
+
+/-- The site whose tile of side `M` contains `y`. -/
+def coarse (M : ℕ) (y : Lattice d) : Lattice d := Function.update y 0 (y 0 / M)
+
+theorem mem_tile_iff (hM : 0 < M) {x y : Lattice d} : y ∈ tile M x ↔ coarse M y = x := by
+  have hM' : (0 : ℤ) < M := by exact_mod_cast hM
+  have h : (M * x 0 ≤ y 0 ∧ y 0 < M * x 0 + M) ↔ y 0 / M = x 0 := by
+    rw [Int.ediv_eq_iff_of_pos hM', mul_comm]
+  rw [mem_tile, h, coarse, Function.update_eq_iff]
+
+theorem disjoint_tile (M : ℕ) {x y : Lattice d} (h : x ≠ y) :
+    Disjoint (tile M x) (tile M y) := by
+  refine Set.disjoint_left.mpr ?_
+  rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
+  exact h (stretch_inj hj).1.symm
+
+/-- The tiles of side `M`, with the symbols of a block at the places given by `s`. -/
+def tiles (M : ℕ) (_hM : 0 < M) (s : S ↪ Fin M) : Tiles (Lattice d) S (Lattice d) where
+  tile := tile M
+  seat x i := stretch M x (s i).val
+  disjoint := disjoint_tile M
+  mem _ i := ⟨s i, rfl⟩
+  injective _ _ _ h := s.injective (stretch_inj h).2
+
+section
+
+variable (hM : 0 < M) (e : S ↪ Fin M)
+
+theorem tiles_seat (x : Lattice d) (i : S) :
+    (tiles M hM e).seat x i = stretch M x (e i).val := rfl
+
+theorem tiles_cover (R : Set (Lattice d)) : (tiles M hM e).cover R = ⋃ x ∈ R, tile M x := rfl
+
+end
+
+theorem iUnion_tile (hM : 0 < M) (R : Set (Lattice d)) :
+    ⋃ x ∈ R, tile M x = coarse M ⁻¹' R := by
+  ext y
+  simp [mem_tile_iff hM]
+
+theorem coarse_coarse (M N : ℕ) (y : Lattice d) : coarse N (coarse M y) = coarse (M * N) y := by
+  simp only [coarse, Function.update_self, Function.update_idem, Nat.cast_mul]
+  rw [Int.ediv_ediv_of_nonneg (Int.natCast_nonneg M)]
+
+/-- The iterated tiles are the tiles of side `M ^ r`. -/
+theorem tiles_covers (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) (R : Set (Lattice d)) :
+    (tiles M hM e).covers r R = ⋃ x ∈ R, tile (M ^ r) x := by
+  rw [iUnion_tile (Nat.pow_pos hM)]
+  induction r generalizing R with
+  | zero =>
+    ext y
+    simp [Tiles.covers, coarse]
+  | succ r ih =>
+    rw [Tiles.covers, ih, tiles_cover, iUnion_tile hM]
+    ext y
+    rw [Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, coarse_coarse, pow_succ]
+
+/-- The position of a physical symbol in the iterated tile of its original symbol. -/
+def digits (e : S ↪ Fin M) : (r : ℕ) → {A : Ports} → region S r A → ℕ
+  | 0, _, _ => 0
+  | r + 1, _, i => M ^ r * e (region.owner r i).2 + digits e r i
+
+/-!
+## Tiles along a line
+-/
+
+/-- The tiles of `n` consecutive sites form a cell. -/
+theorem iUnion_tile_shift (M n : ℕ) (x : Lattice d) (μ : Fin (d + 1)) :
+    ⋃ i : Fin n, tile M (x.shift μ (i.val : ℤ)) =
+      Set.range (cellSite x μ : Cell n M → Lattice d) := by
+  ext y
+  simp only [Set.mem_iUnion, tile, Set.mem_range]
+  exact ⟨fun ⟨i, j, h⟩ => ⟨(i, j), h⟩, fun ⟨v, h⟩ => ⟨v.1, v.2, h⟩⟩
+
+/-- A cell with one site is a tile. -/
+theorem range_cellSite_one (M : ℕ) (x : Lattice d) (μ : Fin (d + 1)) :
+    Set.range (cellSite x μ : Cell 1 M → Lattice d) = tile M x := by
+  rw [← iUnion_tile_shift]
+  exact (iSup_unique (ι := Fin 1) _).trans (congrArg (tile M) (shift_zero x μ))
+
+/-!
+## Translations
+-/
+
+theorem shift_add (x v : Lattice d) (μ : Fin (d + 1)) (n : ℤ) :
+    shift (x + v) μ n = shift x μ n + v := by
+  funext i
+  by_cases h : i = μ
+  · subst h
+    simp only [shift, Function.update_self, Pi.add_apply]
+    ring
+  · simp only [shift, Function.update_of_ne h, Pi.add_apply]
+
+theorem mem_tile_add (M : ℕ) (x v y : Lattice d) :
+    y + dilate M v ∈ tile M (x + v) ↔ y ∈ tile M x := by
+  rw [mem_tile, mem_tile]
+  refine and_congr ?_ (forall₂_congr fun i hi => ?_)
+  · simp only [dilate, Pi.add_apply, Function.update_self, mul_add]
+    omega
+  · simp only [dilate, Pi.add_apply, Function.update_of_ne hi]
+    omega
+
+/-- The tile of a translated site is the tile translated by the dilated vector. -/
+theorem tile_add (M : ℕ) (x v : Lattice d) :
+    tile M (x + v) = (fun y => y + dilate M v) '' tile M x := by
+  ext y
+  constructor
+  · intro h
+    refine ⟨y - dilate M v, ?_, sub_add_cancel _ _⟩
+    rw [← mem_tile_add M x v, sub_add_cancel]
+    exact h
+  · rintro ⟨z, hz, rfl⟩
+    exact (mem_tile_add M x v z).mpr hz
+
+/-- The seats of a translated site are the seats translated by the dilated vector. -/
+theorem seat_add (hM : 0 < M) (e : S ↪ Fin M) (x v : Lattice d) (i : S) :
+    (tiles M hM e).seat (x + v) i = (tiles M hM e).seat x i + dilate M v := by
+  funext j
+  by_cases h : j = 0
+  · subst h
+    simp only [tiles_seat, stretch, dilate, Function.update_self, Pi.add_apply]
+    ring
+  · simp only [tiles_seat, stretch, dilate, Function.update_of_ne h, Pi.add_apply]
+
+theorem place_add (hM : 0 < M) (e : S ↪ Fin M) (p : A → Lattice d) (v : Lattice d) :
+    (tiles M hM e).place (fun i => p i + v) = fun i => (tiles M hM e).place p i + dilate M v :=
+  funext fun _ => seat_add hM e _ _ _
+
+theorem cellSite_add {n : ℕ} (x v : Lattice d) (μ : Fin (d + 1)) (w : Cell n M) :
+    cellSite (x + v) μ w = cellSite x μ w + dilate M v := by
+  unfold cellSite
+  rw [shift_add]
+  exact seat_add w.2.pos (S := .of (Fin M)) (.refl _) _ _ w.2
+
+end Lattice
+
+/-!
+## Placements on lines
+-/
+
+namespace Lines
+
+variable (ℓ : Lines G d)
+
+/-- The sites of the inputs of a symbol whose line starts at `x`. -/
+def inputs (g : G.Symbol) (x : Lattice d) : G.input g → Lattice d :=
+  fun i => x.shift (ℓ.dir g) (ℓ.source g i : ℕ)
+
+/-- The sites of the outputs of a symbol whose line starts at `x`. -/
+def outputs (g : G.Symbol) (x : Lattice d) : G.output g → Lattice d :=
+  fun i => x.shift (ℓ.dir g) (ℓ.target g i : ℕ)
+
+variable {ℓ}
+
+theorem shape_iff {g : G.Symbol} {p : G.input g → Lattice d} {q : G.output g → Lattice d} :
+    ℓ.shape g p q ↔ ∃ x, p = ℓ.inputs g x ∧ q = ℓ.outputs g x :=
+  exists_congr fun _ => and_congr funext_iff.symm funext_iff.symm
+
+theorem inputs_add (g : G.Symbol) (x v : Lattice d) :
+    ℓ.inputs g (x + v) = fun i => ℓ.inputs g x i + v := funext fun _ => Lattice.shift_add _ _ _ _
+
+theorem outputs_add (g : G.Symbol) (x v : Lattice d) :
+    ℓ.outputs g (x + v) = fun i => ℓ.outputs g x i + v :=
+  funext fun _ => Lattice.shift_add _ _ _ _
+
+/-- Placements on lines are invariant under translations of the lattice. -/
+theorem shape_add {g : G.Symbol} {p : G.input g → Lattice d} {q : G.output g → Lattice d}
+    (h : ℓ.shape g p q) (v : Lattice d) :
+    ℓ.shape g (fun i => p i + v) (fun i => q i + v) := by
+  obtain ⟨x, rfl, rfl⟩ := shape_iff.mp h
+  exact shape_iff.mpr ⟨x + v, (inputs_add g x v).symm, (outputs_add g x v).symm⟩
+
+/-- The sites of a symbol are the `len g` consecutive sites of its line. -/
+theorem range_union (g : G.Symbol) (x : Lattice d) :
+    Set.range (ℓ.inputs g x) ∪ Set.range (ℓ.outputs g x) =
+      ⋃ i : Fin (ℓ.len g), {x.shift (ℓ.dir g) (i : ℕ)} := by
+  ext y
+  simp only [Set.mem_union, Set.mem_range, Set.mem_iUnion, Set.mem_singleton_iff]
+  constructor
+  · rintro (⟨a, rfl⟩ | ⟨a, rfl⟩)
+    · exact ⟨ℓ.source g a, rfl⟩
+    · exact ⟨ℓ.target g a, rfl⟩
+  · rintro ⟨i, rfl⟩
+    rcases ℓ.cover g i with ⟨a, rfl⟩ | ⟨a, rfl⟩
+    · exact .inl ⟨a, rfl⟩
+    · exact .inr ⟨a, rfl⟩
+
+/-- The tiles of the sites of a symbol are the tiles of the consecutive sites of its line. -/
+theorem tiles_range_union (t : Tiles (Lattice d) S (Lattice d)) (g : G.Symbol) (x : Lattice d) :
+    t.cover (Set.range (ℓ.inputs g x) ∪ Set.range (ℓ.outputs g x)) =
+      ⋃ i : Fin (ℓ.len g), t.tile (x.shift (ℓ.dir g) (i : ℕ)) := by
+  rw [range_union, Tiles.cover_iUnion]
+  exact Set.iUnion_congr fun i => t.cover_singleton _
+
+/-- The tiles of the sites of a symbol at an allowed placement. -/
+theorem exists_base (t : Tiles (Lattice d) S (Lattice d)) {g : G.Symbol}
+    {p : G.input g → Lattice d} {q : G.output g → Lattice d} (h : ℓ.shape g p q) :
+    ∃ x, p = ℓ.inputs g x ∧ q = ℓ.outputs g x ∧ t.cover (Set.range p ∪ Set.range q) =
+      ⋃ i : Fin (ℓ.len g), t.tile (x.shift (ℓ.dir g) (i : ℕ)) := by
+  obtain ⟨x, rfl, rfl⟩ := shape_iff.mp h
+  exact ⟨x, rfl, rfl, tiles_range_union t g x⟩
+
+/-- The labels in the cell of the symbols of the input blocks. -/
+def cellInputs (ℓ : Lines G d) (e : S ↪ Fin M) (g : G.Symbol) :
+    grid (G.input g) S → Lattice.Cell (ℓ.len g) M := fun i => (ℓ.source g i.1, e i.2)
+
+/-- The labels in the cell of the symbols of the output blocks. -/
+def cellOutputs (ℓ : Lines G d) (e : S ↪ Fin M) (g : G.Symbol) :
+    grid (G.output g) S → Lattice.Cell (ℓ.len g) M := fun i => (ℓ.target g i.1, e i.2)
+
+/-- The tiles of the sites of a symbol form its cell. -/
+theorem cover_eq_cell (hM : 0 < M) (e : S ↪ Fin M) (g : G.Symbol) (x : Lattice d) :
+    (Lattice.tiles M hM e).cover (Set.range (ℓ.inputs g x) ∪ Set.range (ℓ.outputs g x)) =
+      Set.range (Lattice.cellSite x (ℓ.dir g) : Lattice.Cell (ℓ.len g) M → Lattice d) := by
+  rw [tiles_range_union, ← Lattice.iUnion_tile_shift]
+  rfl
+
+/-- At an allowed placement the blocks sit in the cell of the gate and fill its region. -/
+theorem exists_cell (hM : 0 < M) (e : S ↪ Fin M) {g : G.Symbol} {p : G.input g → Lattice d}
+    {q : G.output g → Lattice d} (h : ℓ.shape g p q) :
+    ∃ x, (Lattice.tiles M hM e).place p = Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellInputs e g ∧
+      (Lattice.tiles M hM e).place q = Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellOutputs e g ∧
+      (Lattice.tiles M hM e).cover (Set.range p ∪ Set.range q) =
+        Set.range (Lattice.cellSite x (ℓ.dir g) : Lattice.Cell (ℓ.len g) M → Lattice d) := by
+  obtain ⟨x, rfl, rfl⟩ := shape_iff.mp h
+  exact ⟨x, rfl, rfl, cover_eq_cell hM e g x⟩
+
+end Lines
+
+/-- A translation of the lattice moves a circuit with placements on lines. -/
+theorem LaidOut.translate {ℓ : Lines G d} {u : Net G J A B} {R : Set (Lattice d)}
+    {p : A → Lattice d} {q : B → Lattice d} (h : LaidOut ℓ.shape u R p q) (v : Lattice d) :
+    LaidOut ℓ.shape u ((fun x => x + v) '' R) (fun i => p i + v) (fun i => q i + v) :=
+  h.image (fun x => x + v) (add_left_injective v).injOn fun _ _ _ hg _ _ => ℓ.shape_add hg v
+
+/-!
+## Recipes in the cell of a gate
+-/
+
+/-- A circuit laid out in the cell at the origin is laid out in the cell at every site. -/
+theorem LaidOut.cell_of_origin {ℓ : Lines G d} {n : ℕ} {μ : Fin (d + 1)} {u : Net G J A B}
+    {a : A → Lattice.Cell n M} {b : B → Lattice.Cell n M}
+    (h : LaidOut ℓ.shape u (Set.range (Lattice.cellSite 0 μ : Lattice.Cell n M → Lattice d))
+      (Lattice.cellSite 0 μ ∘ a) (Lattice.cellSite 0 μ ∘ b)) (x : Lattice d) :
+    LaidOut ℓ.shape u (Set.range (Lattice.cellSite x μ : Lattice.Cell n M → Lattice d))
+      (Lattice.cellSite x μ ∘ a) (Lattice.cellSite x μ ∘ b) := by
+  have hx (v : Lattice.Cell n M) :
+      Lattice.cellSite 0 μ v + Lattice.dilate M x = Lattice.cellSite x μ v := by
+    rw [← Lattice.cellSite_add, zero_add]
+  have h' := h.translate (Lattice.dilate M x)
+  simp only [Function.comp_apply, hx] at h'
+  refine h'.mono ?_
+  rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  exact ⟨v, (hx v).symm⟩
+
+/-- A book is laid out on the tiles if each recipe is laid out in the cell of its gate. By
+`LaidOut.cell_of_origin` the base point `0` is enough. -/
+theorem Book.laidOn_of_cell {P : Book G S m} {ℓ ℓ' : Lines G d} (hM : 0 < M) (e : S ↪ Fin M)
+    (h : ∀ g x, LaidOut ℓ'.shape (P.recipe g)
+      (Set.range (Lattice.cellSite x (ℓ.dir g) : Lattice.Cell (ℓ.len g) M → Lattice d))
+      (Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellInputs e g)
+      (Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellOutputs e g)) :
+    P.LaidOn (Lattice.tiles M hM e) ℓ.shape ℓ'.shape := by
+  intro g p q hg _ _
+  obtain ⟨x, hp, hq, hR⟩ := Lines.exists_cell hM e hg
+  rw [hp, hq, hR]
+  exact h g x
+
+/-- A gate library is laid out on the tiles if each circuit is laid out in the cell of its
+gate. -/
+theorem Implementation.laidOn_of_cell {a : Adapter Q (words F T)}
+    {L : Implementation (a.gates G) H s} {ℓ : Lines G d} {ℓ' : Lines H d} (hM : 0 < M)
+    (e : F ↪ Fin M)
+    (h : ∀ (g : G.Symbol) x, LaidOut (A := grid (G.input g) F) (B := grid (G.output g) F) ℓ'.shape
+      (L.body g) (Set.range (Lattice.cellSite x (ℓ.dir g) : Lattice.Cell (ℓ.len g) M → Lattice d))
+      (Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellInputs e g)
+      (Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellOutputs e g)) :
+    L.LaidOn (Lattice.tiles M hM e) ℓ.shape ℓ'.shape := by
+  intro g p q hg _ _
+  obtain ⟨x, hp, hq, hR⟩ := Lines.exists_cell hM e hg
+  rw [hp, hq, hR]
+  exact h g x
+
+/-- A reader is laid out on every tile if it is laid out on the tile of the origin. -/
+theorem Reader.laidOn_of_origin {L : Reader G S m} {ℓ : Lines G d} (hM : 0 < M) (e : S ↪ Fin M)
+    (h : LaidOut ℓ.shape L.body (Lattice.tile M (0 : Lattice d))
+      ((Lattice.tiles M hM e).seat 0) ((Lattice.tiles M hM e).seat 0)) :
+    L.LaidOn (Lattice.tiles M hM e) ℓ.shape := fun x => by
+  have h' := h.translate (Lattice.dilate M x)
+  rw [← Lattice.tile_add, zero_add] at h'
+  refine h'.congr ?_ ?_ <;>
+  · funext i
+    rw [← Lattice.seat_add, zero_add]
+
+end
+
+end FTQCLean.AharonovBenOr.Network

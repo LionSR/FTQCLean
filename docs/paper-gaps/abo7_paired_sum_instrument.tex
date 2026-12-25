@@ -33,3 +33,499 @@ use the joint footprint predicate for both input and terminal budgets,
 and bound the total bad mass. The good-state result assumes a
 certified incoming span and a normalized ideal ket. No noisy terminal circuit, native resource factory
 validation, or recursive threshold is asserted.
+
+
+\paragraph{Composing native SUMs without an inserted correction.}
+The file \texttt{Gadget/Native/SUMPrefix.lean} composes two addressed native SUM
+instruments. Both patterns match restrictions of the same draw, and the
+second can depend on the first outcome. It proves Kraus completeness over
+the dependent histories and derives the physical residual as the union of
+incoming columns and the two marked SUM column sets. The ideal comparison
+subtracts the first logical input twice from the second in coefficient
+coordinates. No extra correction or branch normalization is used. Each passed gate list is
+executed once; matching marks is not a proof that two aliased calls are one
+physical operation, or that an arbitrary clock assignment is faithful.
+Comparing two subdraws with one fixed decoder works whenever its common
+outer span is admitted; the native pair stack gives this condition under
+its code, Fourier, and strict radius premises. This does not validate
+all needed circuit templates, nor does it give inclusive signed
+record-column norm bounds, a physical noisy factory, overlapping
+recursive level reduction, or a threshold theorem.
+
+
+\paragraph{Trace-norm observation on the signed record.}
+The file \texttt{Gadget/Native/SUMSignedCut.lean} converts a fixed
+retained-amplitude decoder into Kraus columns. Testing trace preservation
+on basis cross dyads proves the Gram completeness identity. The
+resulting linear decoder contracts the whole trace-norm sum on arbitrary
+signed Hermitian blocks, including an untouched reference, and sends
+pure history blocks to exactly the native sum of reduced Grams.
+Two referenced operations routed to the full paired record agree
+with the slicewise product of their matrices on every leaf. Thus
+native equality of the reduced Grams is sufficient for equality
+under the very decoder used in the signed witness bound, without
+a separate contraction assumption or history matching between different
+native representations.
+
+The signed estimate still needs the whole raw-outcome deviation budget
+at every physical slot and a witness-free representation of each chosen
+hybrid on its actual clock. A grouped pure-history block is not available
+after routing collisions without retaining an additional label or proving
+a more general mixed-block identity. This does not certify physical gate
+families beyond the given matrices, noisy factory correctness, or
+overlapping recursive level reduction.
+
+
+\paragraph{Common raw outcomes for the two native slots.}
+The file \texttt{Gadget/Native/SUMRawAlphabet.lean} embeds each mark-dependent
+history in the same raw product alphabet and sets absent columns to zero.
+The second pattern is selected from the first actual record. Padding
+commutes with the sequential Kraus product, so a full raw record has
+exactly the corresponding native pair amplitude with its reference fixed.
+Every second slot remains complete even on unreachable first records:
+there it uses a complete fallback, which contributes zero to the
+composed column. Native equality of decoded cross Grams survives this
+embedding of either hybrid.
+
+This construction aligns labels but does not prove a small raw-column
+deviation. In particular, disjoint clean and replacement labels can give
+distance two even when they carry the same normalized output. A physical
+weak-noise model or an aligned Gram estimate, and the expansion over
+individual addressed occurrences rather than the two composite slots,
+are still required for the signed threshold chain. A fallback invisible
+for one standalone instrument may be reached by another hybrid. The
+chronological schedule must therefore fix and justify its continuation
+on every raw history, rather than choose fallbacks independently to
+improve a bound.
+
+
+\paragraph{A signed budget for addressed flagged isometries.}
+The module \texttt{FT/Location/FlaggedGate.lean} matches the ideal
+column \((U,0)\) with \((\sqrt{I-\sum_o L_o^\dagger L_o}\,U,L_oU)\).
+The finite input and output port dimensions may differ. The physical
+placement acts as the identity on the same spectator on both sides.
+On arbitrary signed Hermitian inputs, the common ideal isometry is
+contractive; the sharp bound on the full matched column is \(2p\)
+when the jump effect on the output ports is at most \(p I\).
+Completeness and the bound hold at every input history, including
+histories not reached by the ideal schedule. The scheduled theorem
+uses this budget and the existing inclusive signed witness coefficients
+without a factor counting records.
+
+This is not yet a signed error estimate for the native SUM clock.
+Its actual per-occurrence operations must be shown to have this
+form or given a different valid budget. In particular, weak effects
+do not bound an independent coherent change in the no-jump branch,
+and small jump probability does not establish the residual-support
+conditions of a good hybrid. The recursive circuit, shared physical
+occurrence ledger, and noisy auxiliary factories remain separate
+proof obligations.
+
+
+\paragraph{The same addressed Kraus columns in the physical clock.}
+The module \texttt{Gadget/Native/FlaggedPattern.lean} builds the complete native
+replacement family from port-supported jumps with scalar total effect
+\(pI\). It includes weighted supported unitaries such as local Paulis.
+The no-jump replacement is exactly \(\sqrt{1-p}\) times the addressed
+ideal gate, so support on the declared ports is proved for every
+label. Reindexing this family gives exactly the matrices used in the
+signed \(2p\) bound with a reference. A marked no-jump branch retains
+its physical mark in the support ledger.
+
+For this noise model the unmarked and marked no-jump labels are
+intentionally aligned. This is different from the earlier disjoint
+padding construction. The aligned chronological products agree with
+the native operators on every realized history and vanish on
+unrealized histories. The budget is zero at unmarked slots and
+\(2p\) at marked slots. A common adaptive route and the native
+output-span proof for all hybrid subdraws remain to be joined with
+this slot-wise budget. No such conclusion is inferred for arbitrary
+non-scalar jump effects, native resource factories, or the overlapping
+recursive level reduction.
+
+
+\paragraph{One feedback rule on the aligned two-SUM record.}
+The module \texttt{Gadget/Native/FlaggedSUM.lean} uses one total table from the
+first raw history to the local families of the second addressed SUM,
+including raw histories unreachable in a particular subdraw. The marks
+come from the physical clocks and not from the table or the output
+labels. The two-slot product agrees exactly with the padded dependent
+native product, and the routed state at each full leaf preserves its
+reference. This transfers the fixed-decoder equality from two
+subdraws of a certified common outer draw to their aligned raw
+histories. It does not substitute separately selected fallbacks or
+discard any reachable histories.
+
+The comparison assumes the decoder ray on the certified common outer
+span. Flattening across both addressed lists into the signed
+per-occurrence schedule, including shared occurrence ownership and
+interleaved recovery, is still required. The argument does not certify
+the noisy factories or recursive threshold.
+
+
+\paragraph{Address-by-address evaluation on the full raw tapes.}
+The module \texttt{Gadget/Native/SUMRecordedTape.lean} applies one Kraus sandwich
+at each addressed slot, leaving the reference unchanged. The first full
+tape selects the second list. Its theorem \texttt{runRecord\_eq\_rawPair}
+identifies the result for every signed Hermitian input and every raw
+record with the common two-SUM product. Native histories give exactly
+their original unnormalized blocks; other labels give zero. Append
+routing by the whole tapes has the same output and therefore introduces
+no hidden summation, reweighting, or loss of reference coherence.
+The entire actual instrument contracts the summed trace norm.
+
+This does not bound the signed difference between two schedules by a
+per-physical-location budget. For that next step the local column
+estimates must use the same address ownership as the circuit. In
+particular, if two rectangle descriptions share a physical occurrence,
+the evaluator must not execute it twice and charge it only once.
+Factories and recursive level reduction remain open.
+
+
+\paragraph{Signed difference of the two addressed SUM tapes.}
+The module \texttt{Gadget/Native/SUMTapeBudget.lean} telescopes the actual
+referenced Kraus instruments slot by slot. It sums over all retained raw
+labels and bounds the difference on arbitrary Hermitian input. The first
+record can change the second operation, but the latter's slot bounds
+must hold on every first record, including those unreachable under the
+ideal. No independent sampling or intermediate normalization is used.
+The bound consumes the scalar-jump family estimates on the original
+system coordinates, with the same external reference throughout.
+
+If the two execution lists have disjoint physical address images, the
+slot sum equals the sum of costs over the marked addresses of their
+union. Without disjointness the result is only a slot sum: identifying
+two copies of an address does not turn two executions into one.
+This is a first-order signed deviation bound for two native SUMs, not an
+inclusive bad-witness bound for the full recovery/gate schedule.
+Factories and recursive level reduction remain separate gaps.
+
+
+\paragraph{Appending one physical raw outcome.}
+The module \texttt{Gadget/Native/SUMAddressAppend.lean} installs the native local
+families in a typed recorded chronology. Both hybrids use the same
+coordinate update and the same feedback table. On an input supported
+on records with the next coordinate still blank, the routed leaf has
+one predecessor, obtained by clearing that coordinate. A different
+blank coordinate remains blank on the support. These identities are
+linear on all signed Hermitian blocks and do not interpret a no-jump
+label as an unmarked physical location.
+
+A mixed schedule equals the same evaluator with its marks restricted to
+the selected physical slot tags, by injectivity of the address map.
+The slot schedule is complete and satisfies the physical raw-column
+budget. The signed decoded bound therefore applies if every
+witness-free microstep hybrid agrees after one fixed decoder.
+
+
+\paragraph{Exact native evaluation and signed two-SUM estimate.}
+The module \texttt{Gadget/Native/SUMAddressEval.lean} splits chronology at the
+actual list boundary and identifies each full routed leaf with
+\texttt{FeedbackPlan.runRecord}, for every mark restriction and every
+signed Hermitian input initialized at the blank tape. For the second
+list, the complete first tape remains fixed during predecessor
+selection. All raw outcomes remain in the record and their blocks are
+not renormalized.
+
+For disjoint physical address images, a selected mask is exactly the
+intersection of the original draw with the physical image of those
+slots. If that subdraw is covered by a certified outer draw and the
+fixed decoder maps the corresponding output span to the target ray,
+\texttt{decode\_hybrid\_of\_outer} proves equality with the ideal decoded
+output. \texttt{signed\_decode\_twoSUM\_le} uses this equality in the
+signed bad-witness estimate for the actual recorded pair. It still
+requires a cover and ray certificate for each witness-free selection,
+the native per-column scalar-effect budgets, and an admitted incoming
+span. It does not derive these geometric hypotheses for the
+interleaved recovery/factory network, handle repeated execution of
+one physical ID, or prove recursive level reduction.
+
+
+\paragraph{Exact column overflow for the fixed decoded two-SUM prefix.}
+For a selected chronological mask $G$, \texttt{Gadget/Native/SUMWitness.lean}
+uses the actual original physical subdraw, intersected with the addressed
+image of $G$. Each marked SUM gate has both its ports in one data column.
+Removing the admitted incoming support $D$ gives a footprint of at
+most one new column per selected slot. The footprint union is exact
+for this conservative accounting, including when a column occurs in
+both gate lists. If $|D|\le m$, exceeding the outgoing budget $m$ is
+equivalent to containing a witness of $m-|D|+1$ slots, one for each
+new distinct column. All smaller coefficients of the signed union
+polynomial are zero. This is a sufficient good-path certificate:
+overflow is not an assertion of logical failure of the actual circuit.
+
+The polynomial decoder's two minimum distances are $2d+1$ and $d+1$
+at block length $3d+1$. The physical union, the strict radius bounds,
+and the fixed native two-word stack now prove the good-hybrid condition
+of the signed estimate. No per-mask cover or ray is a hypothesis.
+This holds for the actual recorded two-SUM prefix with an admitted input
+span, matched disjoint physical tags, complete flagged instruments, and
+a uniform bound on the full raw column at every feedback history.
+It is not a uniform bound for arbitrary coherent local replacements:
+the available slot bounds use the specified scalar-effect flag family.
+What remains is connecting this prefix to actual intervening recoveries
+and noisy factories and proving recursive level reduction on their
+common physical occurrence ledger.
+
+
+\paragraph{Addressed weighted syndrome row.}
+In the published correction procedure (extended preprint
+quant-ph/9906129, Section 5.1.3), the check row $h$ adds $h_i x_i$
+from data site $i$ into its corresponding ancilla site. The updated
+\texttt{Gadget/Syndrome/PolynomialSyndromeCircuit.lean} evaluates the actual disjoint
+one-cell-per-coordinate layer to this permutation, at arbitrary
+weights including zero. The zero coefficient acts as identity on that
+cell; the slot count counts cells, not nontrivial hardware gates. The analysis
+has not replaced a weighted cell by an elementary-gate schedule with
+its own microscopic fault locations.
+The all-one case specializes to the existing SUM circuit operation.
+
+For a fresh uniform subgroup target $C$, the full reference-preserving
+operator and each raw leaf agree with the weighted circuit. On an
+unchanged joint basis index $(r,x)$, the leaf at word $y$ has amplitude
+$\langle y-h\odot x\mid C\rangle$; distinct joint basis indices do not
+mix. For the zero-sum subgroup, the support condition is exactly
+$\sum_i y_i=\sum_i h_i x_i$. This restriction is on the raw leaf, not
+an identification of distinct raw words with their shared sum.
+A physical output translation $\delta$ replaces the raw target by
+$y-\delta$ without moving or normalizing the projected data block.
+This proves the SUM row with a specified fresh target. It does not
+yet derive the actual noisy post-Fourier cat amplitudes, characterize
+the coherent pre-Fourier faults or verify a noisy cat factory.
+
+
+\paragraph{Coherent Fourier-cat row before feedback.}
+The paper's starting cat in the computational basis is uniform on the
+constant words (extended preprint quant-ph/9906129, Eq.~(5.3)), not
+on the zero-sum subspace. \texttt{Gadget/Syndrome/FourierSyndromeCat.lean} starts with that
+cat, applies a specified Pauli phase and translation in that order, and
+evaluates the tensor product of the native positive-exponent one-dit
+Fourier matrices. The Fourier image at word $k$ has support
+$\sum_i k_i + \sum_i v_i=0$; its phase on that support is
+$\omega^{\sum_i u_i k_i}$ for the pre-Fourier Pauli $X(u)Z(v)$.
+The amplitude is obtained from the native Fourier normalizations and the
+sum over the diagonal line. A split at any distinguished leg proves that
+this amplitude is exactly the normalized zero-sum target amplitude.
+The clean coherent row therefore agrees with the existing subgroup-target
+syndrome isometry, not merely after measuring the target.
+
+The calculation composes with the addressed weighted row before any
+target dephasing. With a post-row translation $\delta$, the coefficient
+at raw word $y$ pulls back to $k=y-\delta-h\odot x$ on data word $x$.
+This factorizes into a report phase and an induced data phase. The
+external reference stays in the unchanged basis index, and a raw
+basis slice has the same amplitude. Different allowed Pauli histories
+can interfere; equal raw probabilities alone do not justify removing
+the phases. The slice is not an intermediate measurement requirement.
+The source's verification circuit, fanout fault spread, actual
+microscopic noise ledger and recursive level reduction remain separate
+obligations.
+
+
+\paragraph{Ideal pre-Fourier verification with a coherent comparison tape.}
+\texttt{Gadget/Cat/Verification.lean} models an ideal reversible modular-difference
+comparison against one distinguished leg, with a retained scratch word.
+Starting with zero scratch and selecting the zero tape applies the
+constant-word projector, not a readout of the common symbol.
+For each translated cat line the entire Pauli history has exactly one
+comparison tape, independent of the original constant coordinate.
+A nonuniform translation is rejected at the zero tape. For a common
+translation $c$, the accepted vector is the untranslated phase-faulted
+cat times $\omega^{-c\sum_i v_i}$. This scalar is retained for coherent
+sums of fault histories. Summing the cross Gram over all raw comparison
+tapes recovers the input Gram, not just the norm of equal vectors.
+
+This is an ideal equality comparison interface, not a decomposition or
+fault-tolerance proof for the source's physical comparator, repeated
+check bits, fanout, or reserve and delivery operations. The accepted
+slice alone is not trace preserving. A faulty check circuit can conceal a
+nonuniform translation; the noisy verification and rejection semantics
+must be proved on the same ledger as the remainder of the rectangle.
+
+\paragraph{Exact X-shift ledger for native comparison occurrences.}
+\texttt{Gadget/Cat/EqualityShiftLedger.lean} reuses the addressed SUM and inverse
+SUM basis permutations from the existing native comparison. It folds a
+sequence with an explicit post-gate cat and scratch translation at each
+occurrence. Packing the folded word and tape produces exactly the native
+packet at the cut. For every cat leg the output shift is the sum of
+translations at occurrences which control that leg. Removing all scratch
+translations leaves the cat unchanged and subtracts from each raw tape
+entry exactly the sum of scratch translations at occurrences targeting it.
+The formulas permit repeated addresses, arbitrary chronology and already
+populated tape registers.
+
+These are X-coordinate statements, not bounds on coherent Kraus
+amplitudes. In particular two scratch shifts can hide both nonzero
+differences of a three-leg, nonconstant word. Complete verification
+still requires the phase-sensitive check and retained-record calculation,
+the physical occurrence ownership and the noisy factory's preparation,
+rejection, reserve, and delivery analysis. The modular comparison is
+not identified with the paper's adjacent equality circuit.
+
+\paragraph{Coherent multi-occurrence Pauli propagation.}
+\texttt{Gadget/Cat/EqualityPauliLedger.lean} moves the accumulated Pauli through
+each addressed SUM or inverse SUM and then multiplies the actual
+post-gate error on the left. The result is an operator identity between
+the full physical history and the ideal native comparison followed by
+one Pauli, including its central Weyl phase. Weighted sums over histories
+with the same schedule factor without dephasing. The cat X shifts add
+only direct cat shifts, while verifier Z can return to a cat endpoint.
+A fixed cat/edge mask bounds this propagation for every admitted term.
+Identical X and Z coordinates can hide distinct central phases.
+
+This is not a bound on accepted output error, and it does not identify
+the original paper's comparator with this modular circuit. Remaining
+obligations include physical preparation, comparator check-bit
+ownership, projection and report timing on the common ledger,
+rejection/reserve delivery, and the complete recursive reduction.
+
+\paragraph{Coherent raw-record pullback.}
+\texttt{Gadget/Cat/EqualityPauliReadout.lean} evaluates the native noisy
+comparison at a fixed cat output and retained verifier tape, without
+measuring any earlier cut. The Pauli translation pulls the entire
+packet back before the phase is evaluated; the ideal inverse
+comparison then acts on that pulled-back packet. An external reference
+index is unchanged. For fresh scratch the displayed record is the
+ideal difference on the pulled-back cat plus the folded scratch shift.
+For populated scratch the exact input-preimage formula is used instead.
+A left/right history pair at the same reported tape retains a relative
+phase and can evaluate the input at different preimages.
+
+This calculation does not justify identifying distinct fault histories
+by their report or running a separate fault draw after selection.
+It does not prove a noisy preparation or delivery bound, or identify
+the original paper's check-bit logic with this modular comparison.
+
+\paragraph{Cross terms after a selected record is discarded.}
+\texttt{Gadget/Cat/EqualityPauliErase.lean} specializes the retained-record
+formula to fresh verifier scratch. Each fixed cat output and folded
+history has one predicted report. The chosen-record sum of a pair of
+history amplitudes retains the cross term precisely when both reports
+agree and belong to the chosen set. The surviving coefficient can still
+use different input cat coordinates and distinct phases on the two
+sides. This identity applies at a cut where the record is no longer
+needed by a downstream operation, not before feedback. It is not a
+factory acceptance-probability bound, a specification of reserve
+delivery, or a proof of the original comparator's routing.
+
+\paragraph{Record-controlled reserve routing.}
+\texttt{Gadget/Cat/EqualityReserve.lean} uses an ideal controlled exchange of the
+tested cat and an arbitrary reserve. The original joint ket may correlate
+both registers and an external reference. The selected output and the
+unused cat are both retained. After routing, summing over the full raw
+record splits into accepted and rejected terms, each requiring equality
+of the two underlying raw records, not merely equality of their
+acceptance bits. On rejection the pulled-back comparison amplitude
+belongs to the unused cat and the reserve is delivered without a redraw.
+This implements the routing identity for ideal control and exchange.
+It does not establish that the reserve is clean, that routing faults
+have bounded physical spread, or that the paper's factory implements
+this exchange with the same occurrence budget.
+
+\paragraph{Pauli terms on the two cat output ports.}
+\texttt{Gadget/Cat/EqualityReservePauli.lean} applies the Weyl matrix on the
+delivered and unused cat at a fixed classical outcome. Each paired
+history has its own output-label pullback and phase, evaluated before
+translation. The full raw report remains the same. In a rejected
+branch the unused port contains the tested cat; the delivered port
+contains the reserve. After the later record sum, separate pulled-back
+report tests apply to the accepted and rejected routes. This describes
+post-routing Pauli terms, not faults internal to a routed exchange or
+in a classical outcome, and does not discharge occurrence counts,
+reserve preparation, or the recursive threshold.
+
+\paragraph{Classical reports with retained original measurements.}
+\texttt{Gadget/Cat/EqualityReserveReport.lean} separates the raw comparison
+measurement already copied at the readout cut from a controller's
+deterministic report. The output ports are chosen by the controller
+report. When both records are eventually traced, accepted and rejected
+terms each keep their own selectors on the original raw record and
+require agreement of the two controller reports as well. A
+noninjective report can map different raw records to the same value,
+but those raw records remain distinct in the trace. No result here
+covers a coherent report transformation before measurement or charges
+controller faults to physical locations in the original factory.
+
+\paragraph{Dedicated check bits in the binary verifier.}
+\texttt{Gadget/Cat/LocalCheckCopies.lean} proves the adjacent-pair equality
+truth table using positive and negative Toffoli controls, the even/odd
+comparison schedule with unique scratch addresses, and the fresh
+dedicated check register at every data site. A change to one copy's
+comparison tape cannot change another site's controlled-X action.
+Broadcasting a single corrupted check to every site fails that
+property. This is a basis-map proof of the binary construction in
+arXiv Sec.~4.6, not a proof of the published polynomial-code factory:
+shared cat-wire faults, their spread during comparisons, physical
+faults in the AND and controlled operations, fresh cat preparation,
+and recursive occurrence ownership remain open.
+
+\paragraph{Shared cat-control shifts across a comparison cut.}
+\texttt{Gadget/Cat/LocalCheckCut.lean} evaluates the exact chronological scratch
+tape for one comparison sweep with a shared cat bit shift between
+its prefix and suffix. Only suffix comparisons use the new word,
+and each such check changes by the parity of the shifts on its two
+controls. A single flipped cat control in a formerly constant word
+is undetected exactly when the remaining suffix does not compare
+either of its incident edges. With two flipped controls, parity
+cancellation can also leave a recorded pass on a nonconstant final
+word. This is a basis-map proof with an imposed control-shift cut,
+not a bound for phase errors, errors internal to a comparator or AND,
+or a complete fault budget for the polynomial-code factory.
+
+\paragraph{One shared cat history across all comparison copies.}
+\texttt{Gadget/Cat/LocalCheckHistory.lean} folds a single ordered list of cat
+shifts, scratch shifts and comparisons with copy/edge addresses.
+A tape bit sampled once and untouched otherwise records the two cat
+bits at its own sampling time. If both endpoints were untouched and
+the cell was initially zero, a recorded pass certifies equality on
+the final cat. Different copies can certify successive edges of a
+connected interval; a wholly clean copy is not necessary for this
+local conclusion. A pass at an earlier time cannot certify a later
+changed endpoint. The events are basis shifts, not the paper's full
+native occurrence ledger: the physical gate and phase-error spread,
+noisy check logic, accepted factory delivery and recursive threshold
+are not derived here.
+
+\paragraph{Cut placement within the binary comparator.}
+\texttt{Gadget/Cat/ComparatorSplitX.lean} realizes the positive and negative
+Toffoli comparison as six gates, including the individual NOTs, and
+classifies the seven possible placements of one three-wire X packet.
+The middle placement cannot in general be replaced by an input or
+output packet: the two Toffolis see different control words. With
+fresh tape, a single middle control shift is accepted on input
+\(\lvert 11\rangle\) but not on \(\lvert 00\rangle\), despite the same
+relative change to the final controls. This is a basis-map fault
+identity, not a phase-error expansion, occurrence bound for the
+full noisy verifier, or proof of the polynomial threshold.
+
+\paragraph{Addressed native comparisons on a shared cat word.}
+\texttt{Gadget/Cat/ComparatorAddressed.lean} runs the comparator cut map on
+the actual adjacent controls and the addressed copy/edge tape.
+Other copies of that edge retain their own scratch but see the
+same surviving cat controls. A uniquely addressed record is
+computed from the actual prefix cat state and survives the suffix.
+With zero shift packets the entire schedule agrees with the ideal
+comparison history. This does not yet identify a physical occurrence
+budget, verify noisy check logic, or control phase errors and delivery.
+
+\paragraph{Surviving comparator-control support.}
+\texttt{Gadget/Cat/ComparatorSupport.lean} proves that the surviving shift at
+each cat site is the parity of that site's flips across the actual
+addressed cut history. At most two entries arise per comparator with
+a nonzero control packet; tape-only packets do not contribute.
+A clean unique sample on untouched endpoints equals the final
+comparison of those endpoints, even if other samples or other
+controls are corrupt. This does not bound physical fault counts:
+it accepts one basis packet per slot and does not model phase,
+readout or routing faults, or postselected factory delivery.
+
+\paragraph{Location-supported X histories and complementary raw records.}
+\texttt{Gadget/Cat/ComparatorNativeX.lean} assigns a separate X insertion
+after each of the six primitive gates. The one-wire NOT locations
+can only shift their own wire. Final controls translate by the
+total parity and the tape uses the actual intermediate controls.
+For complementary input words with equal scratch, the two output
+records differ precisely when the control-shift parity inserted
+between the Toffolis is odd. This basis result does not yet analyze
+coherent Z phases, record erasure, acceptance or factory delivery,
+or count faults in the full noisy polynomial circuit.

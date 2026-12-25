@@ -32,6 +32,8 @@ Source: Gottesman, Definition 1.9 (p. 18) and Section 2.4.2 (registers, p. 32).
 ## Main statements
 
 * `ManyBody.isSupportedOn_one`: the identity is supported on every set of sites.
+* `ManyBody.isSupportedOn_place`, `ManyBody.isSupportedOn_iff_exists_place`,
+  `ManyBody.isSupportedOn_piKronecker_ite`: placed and product operators.
 -/
 
 open Matrix ManyBody
@@ -54,5 +56,36 @@ theorem isSupportedOn_one [Fintype ι] [∀ i, DecidableEq (X i)] (S : Finset ι
       · rw [h1 v hv, h2 v hv, h]
       · exact h3 v hv
   simp only [Matrix.one_apply, h]
+
+/-- **Operators supported on disjoint sets of sites commute**, in the form `A * B = B * A`
+(QICLean's `ManyBody.commute_of_mem_supportedOperators_of_disjoint`). -/
+theorem IsSupportedOn.commute_of_disjoint [Fintype ι] [DecidableEq ι] [∀ i, Fintype (X i)]
+    {A B : Matrix (Config X) (Config X) ℂ} {S T : Finset ι} (hA : IsSupportedOn A S)
+    (hB : IsSupportedOn B T) (hST : Disjoint S T) : A * B = B * A :=
+  by classical exact (commute_of_mem_supportedOperators_of_disjoint (X := X) hA hB hST).eq
+
+/-- A placed operator `place S K` is supported on `S`. -/
+theorem isSupportedOn_place [Fintype ι] [DecidableEq ι] [∀ i, Finite (X i)]
+    [∀ i, DecidableEq (X i)] (S : Finset ι)
+    (K : Matrix (RegionConfig X S) (RegionConfig X S) ℂ) : IsSupportedOn (place S K) S := by
+  have := fun i ↦ Fintype.ofFinite (X i)
+  exact place_mem_supportedOperators K
+
+/-- An operator is supported on `S` exactly when it is placed on `S`. -/
+theorem isSupportedOn_iff_exists_place [Fintype ι] [DecidableEq ι] [∀ i, Finite (X i)]
+    [∀ i, DecidableEq (X i)]
+    {A : Matrix (Config X) (Config X) ℂ} {S : Finset ι} :
+    IsSupportedOn A S ↔ ∃ K, A = place S K := by
+  have := fun i ↦ Fintype.ofFinite (X i)
+  exact ⟨fun hA ↦ exists_eq_place_of_mem_supportedOperators hA,
+    fun ⟨K, hK⟩ ↦ hK ▸ place_mem_supportedOperators K⟩
+
+/-- A product operator that is the identity outside `S` is supported on `S`. -/
+theorem isSupportedOn_piKronecker_ite [Fintype ι] [DecidableEq ι] [∀ i, Finite (X i)]
+    [∀ i, DecidableEq (X i)]
+    (S : Finset ι) (B : ∀ i, Matrix (X i) (X i) ℂ) :
+    IsSupportedOn (piKronecker fun i ↦ if i ∈ S then B i else 1) S := by
+  have := fun i ↦ Fintype.ofFinite (X i)
+  exact piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right_iff.2 fun h ↦ absurd h hi
 
 end ManyBody

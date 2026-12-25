@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Changing the physical gate set after recursive protection}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{center}
+\texttt{Network.ComputationCode.Definition20}\\
+\texttt{theorem14\_hardware}
+\end{center}
+
+\noindent
+This Lean theorem implements the three
+stages of Theorem~14, p.~1274 of Aharonov and Ben-Or~\cite{abo},
+using a supplied finite self-recursive unit-spread computation
+code. It requires two correctable sites and a controlled shift
+for the labeled blank, as described in the companion note on
+repeated inputs. It does not specialize the code to a polynomial
+encoding or assume a synthesis procedure.
+
+\section*{Three distinct libraries}
+
+The source \(K\) has bounded arity. Its letters can implement
+arbitrary channels of the declared input and output types. The
+computation code has local alphabet \(Q\), with a finite universal
+family \(W\) in the sense of Definition~19. The target alphabet
+\(T\) can have a different size. Its hardware \(V\) contains a
+universal family with preparation, discard and wait instructions.
+The source and target both use \(T\). The source need not itself
+be universal.
+
+First expand the source using an injection of \(T\) into strings
+over \(Q\). Approximate its gates in the code library, using
+the bounded-arity synthesis theorem. Protect the resulting
+circuit using the supplied code and the guarded schedule, with
+two leading recoveries per active rectangle. Then encode each
+physical letter in a string over \(T\). Substitute a fixed
+calibrated hardware program for each operation. In particular
+the target need not implement the extra controlled shift exactly.
+The program performing the conversion of external labels is
+included at the first occupied location on each input. The
+actual external wires carry copies of the original symbols, as
+in Section~7.2.
+
+\section*{The decoder under changes of dimension}
+
+The proof of Lemma~10 for the supplied code uses quantum effects.
+They need not be diagonal because recovery precedes measurement.
+This matters when an arbitrary faulty register can leave the
+embedded subspace. Let \(D\) denote a logical effect. Let \(K\)
+decode a physical register using the inverse of the injection
+on valid symbols and a fixed fallback on invalid ones. The
+effect acting on that register is \(K^*(D)\).
+
+The key identity in \texttt{digit\_pull} is
+\[
+  K^*(D) R M=R D M .
+\]
+Here \(R\) is a product of embedding operators off the exceptional
+sites and \(M\) lies on the smaller circuit path. Each Kraus
+operator \(L\) of \(K\) makes \(LR\) scalar off those sites.
+Commutation of \(D\) with the allowed changes gives the
+Kraus-by-Kraus identity, and completeness gives the displayed
+equation. \texttt{stable\_digit} handles a second set of free
+sites by proving closure on the union of the two sets.
+\texttt{Observes.guard} transports the terminal vote including
+the possible final corruptions.
+
+The external selection map fixes a particular basis input.
+\texttt{Observes.point} isolates the terminal effect before the
+ballot, and \texttt{Corrects.loaded\_point} only needs the
+normalization of the retained response at that input. This
+avoids assuming trace preservation of an input-specific
+intermediate expression on unrelated states.
+
+\section*{Circuits given as layers}
+
+The statement \texttt{theorem14\_bounded} takes source gates on at most \(b\)
+qudits whose letters are those of the hardware; the space of the simulation is
+counted against the space of the source circuit. For source qudits with other
+letters \(X\), \texttt{theorem14\_dimensions} and
+\texttt{theorem14\_layeredCircuit\_dimensions} encode each letter of \(X\) by \(|X|\)
+letters of the hardware, by one encoding chosen before the circuit, and decode each
+output letter separately; the encoding keeps the ideal output law exactly
+(\texttt{Adapter.expected}), and the threshold does not depend on \(X\). The statements
+\texttt{theorem14\_layeredCircuit} and \texttt{theorem14\_unitaryCircuit} take the
+source circuit as a list of layers of trace-preserving gates on disjoint cells,
+each cell that a layer uses having between \(1\) and \(w+1\) qudits; one layer is
+one time step, and the gates do not depend on earlier measurement outcomes except
+through the qudits. The ideal output law is
+\(y\mapsto\langle y|E(|x\rangle\langle x|)|y\rangle\), where \(E\) is the channel
+of the circuit.
+
+\section*{Noise and overhead}
+
+The good-path identity \texttt{Corrects.selected\_hardware}
+feeds two arguments on the same schedule. For a joint fault
+law from Section~7 we use calibrated substitutions with a
+positive auxiliary draw. Each physical occurrence has one
+owner. The effective rate is bounded by the program size times
+the physical rate plus the calibration error. This allows a
+joint fault channel per tick and auxiliary classical records.
+For Section~8, \texttt{Corrects.selected\_diamond} uses the
+signed expansion separately and the final bound is for
+tensor-local post-gate noise. Neither argument treats signed
+terms as probabilities.
+
+The substitutions and their threshold are fixed before the
+arity bound, the circuit, the accuracy, the input or the output
+function. \texttt{InputCompiler.footprint} charges both ends of
+the expanded computation. \texttt{SupplyPlan.deploy\_copies}
+accounts for all physical operations, including the input
+conversion. A fixed factor for each alphabet change and a fixed
+factor for the installed hardware preserve the polylogarithmic
+bounds for space, time, size and both boundary sizes. For general
+mixed circuits, space is charged against source workspace.
+The gate lists are obtained by mathematical existence. The
+separate finite-printer results specify effective input data for
+claims about classical running time.
+
+This proves the universal hardware conclusion in this scope. It
+does not remove the labeling requirement from the direct
+construction, prove the one-pass invariant for arbitrary blocks,
+or infer the wider-spread arithmetic of Lemma~9.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

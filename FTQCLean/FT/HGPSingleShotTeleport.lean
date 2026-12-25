@@ -386,43 +386,7 @@ teleportation is two such steps. For these steps the `Z` model `blin (Ms s)ᵀ` 
 is `hgp H H` for any `H : Matrix κ ι F2`. -/
 def TeleMeasBound {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
     (H : Matrix κ ι F2) (S T B s K' : ℕ) (p ε : ℝ) : Prop :=
-  ∀ (Ms : ℕ → Matrix (Fin B) (Fin B) F2), (∀ s, TeleStep (Ms s)) →
-  ∀ (Meas : Finset (Fin (T + 1) × Fin B))
-    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
-    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
-    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
-      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
-      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
-  ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
-    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
-    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)),
-    (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
-    (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
-    (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (w : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (ad : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) →
-      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2) ×
-        (RLoc (Fin B) (Qb κ ι) T → F2)) ×
-      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2) ×
-        (RLoc (Fin B) (Qb κ ι) T → F2)) → ℝ),
-    (∀ ω x, 0 ≤ ad ω x) → (∀ ω, ∑ x, ad ω x = 1) →
-    ∑ ω, ∑ x, (if (CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s))
-            (bstab (stab H)) decS (restrictTo (ω.toLeft.biUnion effX) x.1.1) ∨
-          ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τX (fun s => blin (Ms s)) (stab H) decS
-            decS₁ m (restrictTo (ω.toLeft.biUnion effX) x.1.1) (readFlip ω x.1.2)) ∨
-        (CircLogicalErrorG (bdiag (hgpHZ H H)) τZ (fun s => blin (Ms s)ᵀ) (bstab (stabZ H))
-            (decR (Equiv.prodCongr (Equiv.refl (Fin B)) (Equiv.prodComm _ _))
-              (Equiv.prodCongr (Equiv.refl (Fin B)) (hgpSwapEquiv _ _ _ _)) decS)
-            (restrictTo (ω.toLeft.biUnion effZ) x.2.1) ∨
-          ∃ m ∈ Meas, CircNoisyMeasError (hgpHZ H H) τZ (fun s => blin (Ms s)ᵀ) (stabZ H)
-            (decR (Equiv.prodCongr (Equiv.refl (Fin B)) (Equiv.prodComm _ _))
-              (Equiv.prodCongr (Equiv.refl (Fin B)) (hgpSwapEquiv _ _ _ _)) decS)
-            (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m
-            (restrictTo (ω.toLeft.biUnion effZ) x.2.1) (readFlip ω x.2.2))
-        then w ω * ad ω x else 0) ≤ ε
+  ∀ Ms : ℕ → Matrix (Fin B) (Fin B) F2, (∀ s, TeleStep (Ms s)) → MeasBound H S T B s K' p ε Ms
 
 /-- A failure bound for all circuits with gates of row and column degree `2` covers all
 teleportation circuits. -/

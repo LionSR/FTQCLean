@@ -87,7 +87,7 @@ theorem branchOp_map_mpp_mulVec (Ps : List (Pauli ι)) (v : (ι → F2) → ℂ)
       Pauli.measProj P (r' 0)) *ᵥ v = if ∀ m, r' m = 0 then v else 0
     have hP : Pauli.measProj P (r' 0) *ᵥ v = if r' 0 = 0 then v else 0 := by
       rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
-        toMatrix_signed_eq_smul, Matrix.smul_mulVec, hv P (List.mem_cons_self ..)]
+        Pauli.toMatrix_signed, Matrix.smul_mulVec, hv P (List.mem_cons_self ..)]
       rcases (show ∀ b : F2, b = 0 ∨ b = 1 by decide) (r' 0) with hb | hb
       · rw [hb, ite_eq_left rfl]
         simp only [ZMod.val_zero, pow_zero, one_smul]
@@ -275,7 +275,7 @@ theorem branchOp_cc_mulVec {c : FlatCircuit (Fin 13)} (hc : c = cc)
     intro b
     obtain ⟨h1, h6', h9, h12⟩ := mem_prepPaulis
     rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
-      toMatrix_signed_eq_smul, Matrix.smul_mulVec, rootBack, map_mul, ← Matrix.mulVec_mulVec,
+      Pauli.toMatrix_signed, Matrix.smul_mulVec, rootBack, map_mul, ← Matrix.mulVec_mulVec,
       map_mul, ← Matrix.mulVec_mulVec, map_mul, ← Matrix.mulVec_mulVec, map_mul,
       ← Matrix.mulVec_mulVec, hv _ h12, hv _ h9, hv _ h6', hv _ h1]
     norm_num

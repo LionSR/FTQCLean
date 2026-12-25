@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Semantics.CircuitBridge
@@ -13,7 +14,7 @@ import FTQCLean.Semantics.CircuitBridge
 
 This file formalizes Roadmap A2 (compilation soundness for neutral-atom schedules against
 `QICLean`'s `QuantumCircuit.Circuit` semantics) following `docs/definitions.md` §3.8 and
-`docs/roadmap.md` Phase 3 / A2:
+`docs/roadmap.md` A2:
 
 1. **Part 1 — Moment Circuits, Disjoint-Support Commutation, and `MomentEquiv`**:
    defines `CircuitInstr.support`, moments `Moment Q`, conflict-free moments `Moment.IsDisjoint`,
@@ -56,7 +57,7 @@ Sources:
 * D. Bluvstein et al., *Logical quantum processor based on reconfigurable atom arrays*, Nature
   626 (2024), arXiv:2312.03982v1; *Fault-tolerant quantum computation with neutral atoms*,
   arXiv:2506.20661v1.
-* `docs/definitions.md` §3.8 and `docs/roadmap.md` Phase 3 / A2.
+* `docs/definitions.md` §3.8 and `docs/roadmap.md` A2.
 
 ## Main definitions
 
@@ -413,124 +414,7 @@ end ComputableCheckers
 
 section DisjointSupportCommutation
 
-/-- **General register commutation**: two operators supported on disjoint sets of sites commute. -/
-theorem ManyBody.IsSupportedOn.commute_of_disjoint {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {X : ι → Type*} [∀ i, Fintype (X i)] {A B : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    {S T : Finset ι} (hA : ManyBody.IsSupportedOn A S) (hB : ManyBody.IsSupportedOn B T) (hST :
-        Disjoint S T) :
-    A * B = B * A := by
-  ext σ τ
-  by_cases hagree : ∀ v ∉ S ∪ T, σ v = τ v
-  · let ρ₁ : ∀ i, X i := fun v => if v ∈ S then τ v else σ v
-    let ρ₂ : ∀ i, X i := fun v => if v ∈ T then τ v else σ v
-    have hAB : (A * B) σ τ = A σ ρ₁ * B ρ₁ τ := by
-      rw [Matrix.mul_apply]
-      refine Finset.sum_eq_single ρ₁ (fun ρ _ hne => ?_) (fun h => absurd (Finset.mem_univ _) h)
-      have ⟨v, hv⟩ : ∃ v, ρ v ≠ ρ₁ v := by
-        by_contra hall
-        push Not at hall
-        exact hne (funext hall)
-      by_cases hvS : v ∈ S
-      · have hvT : v ∉ T := Finset.disjoint_left.1 hST hvS
-        have hρτ : ρ v ≠ τ v := by simpa [ρ₁, hvS] using hv
-        rw [hB.apply_eq_zero hvT hρτ, mul_zero]
-      · have hσρ : σ v ≠ ρ v := by
-          intro heq
-          apply hv
-          simpa [ρ₁, hvS] using heq.symm
-        rw [hA.apply_eq_zero hvS hσρ, zero_mul]
-    have hBA : (B * A) σ τ = B σ ρ₂ * A ρ₂ τ := by
-      rw [Matrix.mul_apply]
-      refine Finset.sum_eq_single ρ₂ (fun ρ _ hne => ?_) (fun h => absurd (Finset.mem_univ _) h)
-      have ⟨v, hv⟩ : ∃ v, ρ v ≠ ρ₂ v := by
-        by_contra hall
-        push Not at hall
-        exact hne (funext hall)
-      by_cases hvT : v ∈ T
-      · have hvS : v ∉ S := Finset.disjoint_right.1 hST hvT
-        have hρτ : ρ v ≠ τ v := by simpa [ρ₂, hvT] using hv
-        rw [hA.apply_eq_zero hvS hρτ, mul_zero]
-      · have hσρ : σ v ≠ ρ v := by
-          intro heq
-          apply hv
-          simpa [ρ₂, hvT] using heq.symm
-        rw [hB.apply_eq_zero hvT hσρ, zero_mul]
-    have hA_eq : A σ ρ₁ = A ρ₂ τ := by
-      refine hA.2 σ ρ₁ ρ₂ τ (fun v hvS => ?_) (fun v hvS => ?_)
-        (fun v hvS => ?_) (fun v hvS => ?_)
-      · have hvT : v ∉ T := Finset.disjoint_left.1 hST hvS
-        simp [ρ₂, hvT]
-      · simp [ρ₁, hvS]
-      · simp [ρ₁, hvS]
-      · by_cases hvT : v ∈ T
-        · simp [ρ₂, hvT]
-        · simp [ρ₂, hvT, hagree v (by simp [hvS, hvT])]
-    have hB_eq : B ρ₁ τ = B σ ρ₂ := by
-      refine hB.2 ρ₁ τ σ ρ₂ (fun v hvT => ?_) (fun v hvT => ?_)
-        (fun v hvT => ?_) (fun v hvT => ?_)
-      · have hvS : v ∉ S := Finset.disjoint_right.1 hST hvT
-        simp [ρ₁, hvS]
-      · simp [ρ₂, hvT]
-      · by_cases hvS : v ∈ S
-        · simp [ρ₁, hvS]
-        · simp [ρ₁, hvS, hagree v (by simp [hvS, hvT])]
-      · simp [ρ₂, hvT]
-    rw [hAB, hBA, hA_eq, hB_eq, mul_comm]
-  · push Not at hagree
-    obtain ⟨v, hv, hne⟩ := hagree
-    have hAB_supp : ManyBody.IsSupportedOn (A * B) (S ∪ T) :=
-      (hA.mono Finset.subset_union_left).mul (hB.mono Finset.subset_union_right)
-    have hBA_supp : ManyBody.IsSupportedOn (B * A) (S ∪ T) :=
-      (hB.mono Finset.subset_union_right).mul (hA.mono Finset.subset_union_left)
-    rw [hAB_supp.apply_eq_zero hv hne, hBA_supp.apply_eq_zero hv hne]
-
 variable {Q : Type*} [Fintype Q] [DecidableEq Q]
-
-private theorem isSupportedOn_onSite (j : Q) (K : Matrix F2 F2 ℂ) :
-    ManyBody.IsSupportedOn (Qubit.onSite j K) {j} :=
-  ManyBody.placeAt_mem_supportedOperators _ _
-
-private theorem isSupportedOn_cnot (c t : Q) :
-    ManyBody.IsSupportedOn (Clifford.cnot c t) {c, t} := by
-  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-  · have hvt : v ≠ t := fun h => hv (by simp [h])
-    simp only [Clifford.cnot, Matrix.of_apply]
-    refine ite_eq_right fun heq => hne ?_
-    have hv' := congrFun heq v
-    simpa [Function.update_of_ne hvt] using hv'
-  · simp only [Clifford.cnot, Matrix.of_apply]
-    have hiff : σ = Function.update τ t (τ t + τ c) ↔
-        σ' = Function.update τ' t (τ' t + τ' c) := by
-      simp only [funext_iff]
-      refine forall_congr' fun v => ?_
-      by_cases hvt : v = t
-      · subst hvt
-        simp [h1 v (by simp), h2 v (by simp), h2 c (by simp)]
-      · by_cases hvc : v = c
-        · subst hvc
-          simp [Function.update_of_ne hvt, h1 v (by simp), h2 v (by simp)]
-        · have hvout : v ∉ ({c, t} : Finset Q) := by simp [hvc, hvt]
-          simp [Function.update_of_ne hvt, h3 v hvout, h4 v hvout]
-    simp only [hiff]
-
-private theorem isSupportedOn_cz (a b : Q) :
-    ManyBody.IsSupportedOn (Clifford.cz a b) {a, b} := by
-  refine ⟨fun σ τ ⟨v, _, hne⟩ => Matrix.diagonal_apply_ne _ (fun h => hne (congrFun h v)),
-    fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-  have hiff : σ = τ ↔ σ' = τ' := by
-    refine ⟨fun h => funext fun v => ?_, fun h => funext fun v => ?_⟩
-    · by_cases hv : v ∈ ({a, b} : Finset Q)
-      · rw [← h1 v hv, ← h2 v hv, h]
-      · exact h4 v hv
-    · by_cases hv : v ∈ ({a, b} : Finset Q)
-      · rw [h1 v hv, h2 v hv, h]
-      · exact h3 v hv
-  by_cases hst : σ = τ
-  · have hst' : σ' = τ' := hiff.1 hst
-    rw [hst, hst', Clifford.cz, Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq,
-      h2 a (by simp), h2 b (by simp)]
-  · have hst' : σ' ≠ τ' := mt hiff.2 hst
-    rw [Clifford.cz, Matrix.diagonal_apply_ne _ hst, Matrix.diagonal_apply_ne _ hst']
 
 /-- Every Pauli measurement projector `Pauli.measProj P b` is supported on `P.support`. -/
 theorem Pauli.isSupportedOn_measProj (P : Pauli Q) (b : F2) :
@@ -540,16 +424,6 @@ theorem Pauli.isSupportedOn_measProj (P : Pauli Q) (b : F2) :
   have hP : ManyBody.IsSupportedOn (Pauli.toMatrix (Pauli.signed b P)) P.support :=
     hsupp ▸ Pauli.isSupportedOn_toMatrix (Pauli.signed b P)
   exact ((ManyBody.isSupportedOn_one P.support).add hP).smul _
-
-/-- Every elementary Clifford gate matrix `g.toMatrix` is supported on `g.support`. -/
-theorem CliffordGate.isSupportedOn_toMatrix (g : CliffordGate Q) :
-    ManyBody.IsSupportedOn g.toMatrix g.support := by
-  cases g with
-  | H j => exact isSupportedOn_onSite j Qubit.hadamard
-  | S j => exact isSupportedOn_onSite j (Qubit.rot (Real.pi / 4))
-  | CNOT c t h => exact isSupportedOn_cnot c t
-  | CZ a b h => exact isSupportedOn_cz a b
-  | pauli P => exact Pauli.isSupportedOn_toMatrix P
 
 /-- Elementary Clifford gates with disjoint supports have commuting matrices. -/
 theorem cliffordGate_commute_of_disjoint {g₁ g₂ : CliffordGate Q}
@@ -874,7 +748,7 @@ theorem FlatCircuit.measHermitian_iff_forall_mem (c : FlatCircuit Q) :
         exact ⟨h P₀ (Or.inl rfl), fun P hmem => h P (Or.inr hmem)⟩
 
 omit [DecidableEq Q] in
-theorem FlatCircuit.measHermitian_append (c₁ c₂ : FlatCircuit Q) :
+theorem FlatCircuit.measHermitian_append_iff (c₁ c₂ : FlatCircuit Q) :
     FlatCircuit.MeasHermitian (c₁ ++ c₂) ↔ c₁.MeasHermitian ∧ c₂.MeasHermitian := by
   simp only [FlatCircuit.measHermitian_iff_forall_mem, List.mem_append]
   constructor
@@ -891,8 +765,8 @@ theorem momentEquiv_measHermitian_iff {M₁ M₂ : MomentCircuit Q} (h : MomentE
   induction h with
   | nil => rfl
   | @cons m₁ m₂ M₁ M₂ hm hM ih =>
-    rw [MomentCircuit.flatten_cons, MomentCircuit.flatten_cons, FlatCircuit.measHermitian_append,
-      FlatCircuit.measHermitian_append, ih]
+    rw [MomentCircuit.flatten_cons, MomentCircuit.flatten_cons,
+      FlatCircuit.measHermitian_append_iff, FlatCircuit.measHermitian_append_iff, ih]
     have hmem : FlatCircuit.MeasHermitian m₁ ↔ FlatCircuit.MeasHermitian m₂ := by
       simp only [FlatCircuit.measHermitian_iff_forall_mem]
       exact ⟨fun hP P hmem => hP P (hm.2.2.mem_iff.2 hmem),
@@ -1153,7 +1027,7 @@ theorem endTime_le_totalDur (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr 
   conv_rhs => rw [← List.take_append_drop (k.val + 1) (stepDurs M c₀ σ), List.sum_append]
   exact Nat.le_add_right _ _
 
-/-- **Conflict time-separation theorem** (`docs/roadmap.md` Phase 3.2): on a machine whose valid
+/-- **Conflict time-separation theorem** (`docs/definitions.md` §3.8): on a machine whose valid
 operations emit conflict-free moments, any two distinct emitted instructions whose supports overlap
 execute in strictly separated time intervals (`endTime k₁ ≤ startTime k₂` or
 `endTime k₂ ≤ startTime k₁`). -/
@@ -1671,7 +1545,7 @@ private theorem emitRydberg_isDisjoint {pairs : List (Q × Q)}
     subst hbq'
     exact (List.pairwise_cons.1 hpw).1 q hq
 
-/-- **Conflict-separation theorem for `AtomArray.Machine`** (`docs/roadmap.md` Phase 3.2):
+/-- **Conflict-separation theorem for `AtomArray.Machine`** (`docs/definitions.md` §3.8):
 every valid primitive operation of `AtomArray.Machine` emits a conflict-free (`Moment.IsDisjoint`)
 moment. -/
 theorem Machine.emit_isDisjoint {c : Conf Q} {op : Op Q}

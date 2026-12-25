@@ -66,7 +66,8 @@ blocks). Then the one-block argument applies location by location (`HilbertStrip
 * `HilbertMB.MBSim.Realization.out_eq_ideal` (**Theorem 14.2**).
 * `HilbertMB.MBSim.ftNoisy`, `HilbertMB.MBSim.levelReduction`,
   `HilbertMB.MBSim.exists_reduced_noise` (**Theorem 14.6**, eq. (14.42)),
-  `HilbertMB.MBSim.levelReduces_count` (eq. (14.49)), `HilbertMB.MBSim.statDist_out_le` (one
+  `HilbertMB.MBSim.levelReduces_count` (eq. (14.49)),
+  `HilbertMB.MBSim.totalVariationDistance_out_le` (one
   level of the threshold theorem, eq. (14.59)).
 * `HilbertMB.BareMB.bareSim_correct`, `HilbertMB.Example.tCnot_levelReduces`: the hypotheses are
   met by the bare simulation of every block-local circuit, in particular of a two-block circuit
@@ -190,10 +191,6 @@ theorem SuppOn.comp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
     {F G : KFam (∀ b, Xb b)} {S : Finset B} (hF : SuppOn F S)
     (hG : SuppOn G S) : SuppOn (F.comp G) S :=
   fun a => (hF a.2).mul (hG a.1)
-
-theorem suppOn_one [Fintype B] [∀ b, DecidableEq (Xb b)] (S : Finset B) :
-    SuppOn (KFam.one : KFam (∀ b, Xb b)) S :=
-  fun _ => ManyBody.isSupportedOn_one S
 
 theorem suppOn_listComp [Fintype B] [DecidableEq B] [∀ b, Fintype (Xb b)]
     [∀ b, DecidableEq (Xb b)] {L : List (KFam (∀ b, Xb b))} {S : Finset B}
@@ -1188,7 +1185,7 @@ theorem levelReduces_count
 `levelReduces_count`, every adversarial local stochastic noise of rate at most `q` on `FT(C)`
 gives an outcome distribution within `(n + 2) * A.choose (t + 1) * q ^ (t + 1)` of the ideal
 outcome distribution of `C`, in statistical distance. -/
-theorem statDist_out_le
+theorem totalVariationDistance_out_le
     (hP : P.Correct (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)) {A : ℕ}
     (hA : ∀ j, (Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card ≤ A)
     {I : Type*} [Fintype I] (ν : AdvNoise (P.ftNoisy _ hP not_countBad_empty) I) {q : ℝ}
@@ -1414,30 +1411,6 @@ def tCnotBlk : Fin 4 → Finset (Fin 2) :=
 /-- The layout of `tCnot`. -/
 def tCnotLayout : Layout 2 (Fin 2) (Layout.BLink tCnotBlk) :=
   Layout.ofBlocks tCnotBlk fun b => by simp [tCnotBlk, Fin.last]
-
-theorem tCnot_gate_supp (j : Fin 4) : ManyBody.IsSupportedOn (tCnot.gate j) (tCnotLayout.blk j) :=
-    by
-  change ManyBody.IsSupportedOn (tCnot.gate j) (tCnotBlk j)
-  by_cases h1 : j.val = 1
-  · have hT : tCnot.gate j = Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) := by
-      simp [tCnot, h1, Clifford.tGate, Clifford.rot]
-    rw [hT, show tCnotBlk j = {0} by simp [tCnotBlk, h1]]
-    have heq : Qubit.onSite (0 : Fin 2) (Qubit.rot (Real.pi / 8)) =
-        Matrix.piKronecker fun i => if i ∈ ({0} : Finset (Fin 2)) then Qubit.rot (Real.pi / 8)
-          else 1 := by
-      simp only [Qubit.onSite_eq_piKronecker]
-      congr 1
-      funext i
-      by_cases hi : i = 0
-      · subst hi
-        simp
-      · simp [hi]
-    rw [heq]
-    exact (show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ {0} then Qubit.rot (Real.pi / 8)
-        else 1) {0} from
-        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
-  · rw [show tCnotBlk j = univ by simp [tCnotBlk, h1]]
-    exact ManyBody.isSupportedOn_univ _
 
 /-- **Theorem 14.6 for a multi-block circuit with `T` and `CNOT` gates** (non-vacuity of the
 hypotheses): for the bare multi-block simulation of `tCnot`, adversarial local stochastic noise of

@@ -12,7 +12,7 @@ private def side : Finset V := {0,1,2}
 private def distance (u v : V) : ℚ :=
   if u = v then 0 else if (u ∈ side ↔ v ∈ side) then 1 else 3
 
-private def network : Graph V E where
+private def network : MatchingCertificate.Graph V E where
   ends e := if e.1 = e.2 then none else some e
   weight e := distance e.1 e.2
 
@@ -47,7 +47,7 @@ end OddCutExample
 
 namespace PathExample
 
-private def net : Graph (Fin 3) Bool where
+private def net : MatchingCertificate.Graph (Fin 3) Bool where
   ends e := if e then some (1,2) else some (1,0)
   weight e := if e then 3/2 else 1/2
 
@@ -68,7 +68,7 @@ end PathExample
 
 namespace DisconnectedExample
 
-private def net : Graph (Bool × Bool) Bool where
+private def net : MatchingCertificate.Graph (Bool × Bool) Bool where
   ends e := some ((e,false),(e,true))
   weight _ := 1
 

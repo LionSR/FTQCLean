@@ -112,7 +112,7 @@ theorem rGate_mul_xzMat (x z : F2) :
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
   · ext a b
     simp only [rPhase, h10, h11, ↓reduceIte, AddChar.map_zero_eq_one, phaseChar_one,
-      phaseChar_three, rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, sum_F2,
+      phaseChar_three, rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq,
       Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, xzMat_apply, smul_eq_mul]
     rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
       simp [h10, h11, F2_val_one] <;> ring_nf <;> simp [Complex.I_sq, Complex.I_pow_three] <;> ring

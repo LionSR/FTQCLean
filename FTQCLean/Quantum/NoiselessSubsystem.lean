@@ -910,9 +910,6 @@ since `P_σ² = 1` (`permOp_swap_mul_self`). -/
 noncomputable def exchangeGate (σ : Equiv.Perm ι) (θ : ℝ) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
   (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) • permOp σ
 
-theorem sum_zmod_two {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) : ∑ i, f i = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The logical Pauli `Z = diag(1, -1)`. -/
 def logicalZ : Matrix (ZMod 2) (ZMod 2) ℂ := diagonal fun i ↦ if i = 0 then 1 else -1
 
@@ -992,7 +989,7 @@ theorem permOp_swap12_mul_dfs4Encoder :
     permOp (Equiv.swap (1 : Fin 4) 2) * dfs4Encoder =
       dfs4Encoder * ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
   ext x i
-  rw [permOp_mul_apply, Matrix.mul_apply, sum_zmod_two]
+  rw [permOp_mul_apply, Matrix.mul_apply, F2.sum_eq]
   obtain ⟨h0, h1⟩ := dfs4Z_swap12 x
   have h0' : (dfs4Z (x ∘ Equiv.swap 1 2) 0 : ℂ) = ((dfs4Z x 0 : ℂ) + dfs4Z x 1) / 2 := by
     rw [eq_div_iff two_ne_zero, mul_comm]

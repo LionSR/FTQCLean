@@ -65,23 +65,6 @@ theorem boundary_indicator [NeZero L] (S : Finset (Edge L)) :
   rw [h, map_sum]
   simp only [boundary_single, marks]
 
-private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have := i.neZero
-  have h := congrArg Fin.val heq
-  rw [finRotate_apply] at h
-  simp only [Fin.val_add] at h
-  have h1 : ((1 : Fin L) : ℕ) = 1 := by
-    rw [Fin.val_one']
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [h1] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 /-- Every edge has two distinct ends. -/
 private theorem edgeEnds_ne (hL : 2 ≤ L) (q : Edge L) : (edgeEnds q).1 ≠ (edgeEnds q).2 := by
   rcases q with ⟨a, b⟩ | ⟨a, b⟩

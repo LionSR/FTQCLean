@@ -359,7 +359,7 @@ theorem map_pi_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   refine linearMap_ext_single fun x x' ↦ ?_
   have hL : (ManyBody.prodFamily fun _ : ι ↦ erasureChannel α p).map (Matrix.single x x' 1) =
       piKronecker fun i ↦ (erasureChannel α p).map (Matrix.single (x i) (x' i) 1) := by
-    rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker]
+    rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker]
   rw [hL]
   ext y y'
   simp only [piKronecker_apply, erasureChannel_map_single_apply hp hp1, LinearMap.sum_apply,

@@ -98,16 +98,3 @@ example :
     exact Finset.mem_singleton_self _))
   subst i
   exact ⟨E, hE, by simpa [gs, eval] using h⟩
-
-local instance : DecidableEq W := inferInstance
-local instance : DecidableEq In := inferInstance
-local instance : DecidableEq (PairedReplacement.Bank I 3) := inferInstance
-local instance : DecidableEq (PairedReplacement.Output Bool I 3) := inferInstance
-local instance : DecidableEq (ElementaryReplacement.WithWork Bool I 3) := inferInstance
-
--- The published factory entry point replaces only the swap implementation.
-example (α : I → ZMod 3) (hα₀ : ∀ i, α i ≠ 0) :
-    ElementaryReplacement.publishedBranch 3 Bool α hα₀ 1 0 =
-      Matrix.basisInclusion (ElementaryReplacement.appendScratch 3) *
-        PairedReplacement.publishedBranch 3 Bool α hα₀ 1 0 :=
-  ElementaryReplacement.publishedBranch_eq 3 α hα₀ 1 0

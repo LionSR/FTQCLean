@@ -24,10 +24,8 @@ together decode Pauli errors.
   for Pauli errors** on the toric code (Delfosse–Zémor, Theorem 1). The Pauli errors supported
   in the erasure are counted as pairs `(x, z)`; success means `x + C_x ∈ C_X` and
   `z + C_z ∈ C_Z`.
-
-Union-find decoding of `X` and Pauli errors (Delfosse–Nickerson, Theorem 1) is
-`Toric.toric_uf_corrects_X`, `Toric.toric_uf_corrects_pauli` in
-`FTQCLean/Codes/Quantum/UnionFindInstances.lean`.
+* `toric_uf_corrects_X`, `toric_uf_corrects_pauli`: union-find decoding corrects `t` erased edges
+  and `s` Pauli errors when `t + 2s < L` (Delfosse–Nickerson, Theorem 1 with `d = L`).
 
 Sources: N. Delfosse and G. Zémor, arXiv:1703.01517v1, Theorem 1; N. Delfosse and N. H.
 Nickerson, arXiv:1709.06218v3, Theorem 1; Gottesman (2026 draft), §17.1.
@@ -148,5 +146,43 @@ theorem toric_peeling_isML_pauli (hL : 2 ≤ L) {ε Fx Fz : Finset (Edge L)}
     obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hFx hsx hxz.1).2.1 σx _ hrx
     obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hFz hsz hxz.2).2.1 σz _ hrz
     exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
+
+/-- **Union-find decoding corrects `t` erased edges and `s` `X` errors on the toric code when
+`t + 2s < L`** (Delfosse–Nickerson, Theorem 1 with `d = L`, `X` part). -/
+theorem toric_uf_corrects_X (hL : 2 ≤ L) {x : Edge L → F2} {ε F : Finset (Edge L)}
+    (hts : #ε + 2 * #(univ.filter (x · ≠ 0) \ ε) < L)
+    (hF : IsForest plaquetteEnds (fun _ => False) F)
+    (hs : Spans plaquetteEnds (fun _ => False)
+      (UnionFind.ufErasure plaquetteEnds (fun _ => False)
+        (relBd plaquetteEnds (fun _ => False) x) ε) F)
+    {σ' : Site L → F2} {C : Edge L → F2}
+    (hrun : Run plaquetteEnds (fun _ => False) (F, relBd plaquetteEnds (fun _ => False) x, 0)
+      (∅, σ', C)) :
+    x + C ∈ (toricCode L hL).C_X :=
+  UnionFind.uf_corrects (d := L) (fun w hw0 hw => mem_C_X_of_relBd hL w hw0 hw) hts hF hs hrun
+
+/-- **Union-find decoding corrects `t` erased edges and `s` Pauli errors on the toric code when
+`t + 2s < L`** (Delfosse–Nickerson, Theorem 1 with `d = L`): run on the plaquette graph for the `X`
+part and on the vertex graph for the `Z` part, the residual is a stabilizer. The error is arbitrary
+on the erased edges. -/
+theorem toric_uf_corrects_pauli (hL : 2 ≤ L) {x z : Edge L → F2}
+    {ε Fx Fz : Finset (Edge L)}
+    (hts : #ε + 2 * #((univ.filter fun e => x e ≠ 0 ∨ z e ≠ 0) \ ε) < L)
+    (hFx : IsForest plaquetteEnds (fun _ => False) Fx)
+    (hsx : Spans plaquetteEnds (fun _ => False)
+      (UnionFind.ufErasure plaquetteEnds (fun _ => False)
+        (relBd plaquetteEnds (fun _ => False) x) ε) Fx)
+    (hFz : IsForest toricEnds (fun _ => False) Fz)
+    (hsz : Spans toricEnds (fun _ => False)
+      (UnionFind.ufErasure toricEnds (fun _ => False)
+        (relBd toricEnds (fun _ => False) z) ε) Fz)
+    {σx σz : Site L → F2} {Cx Cz : Edge L → F2}
+    (hrx : Run plaquetteEnds (fun _ => False) (Fx, relBd plaquetteEnds (fun _ => False) x, 0)
+      (∅, σx, Cx))
+    (hrz : Run toricEnds (fun _ => False) (Fz, relBd toricEnds (fun _ => False) z, 0)
+      (∅, σz, Cz)) :
+    x + Cx ∈ (toricCode L hL).C_X ∧ z + Cz ∈ (toricCode L hL).C_Z :=
+  ⟨toric_uf_corrects_X hL (lt_of_le_of_lt (by gcongr; tauto) hts) hFx hsx hrx,
+    toric_uf_corrects hL (lt_of_le_of_lt (by gcongr; tauto) hts) hFz hsz hrz⟩
 
 end Toric

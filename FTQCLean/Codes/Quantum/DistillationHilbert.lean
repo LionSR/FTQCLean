@@ -92,29 +92,6 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode ι)
 
-/-- `Z^b` multiplies the amplitude of `|v⟩` by `(-1)^{b · v}`. -/
-theorem toMatrix_ofZ_mulVec_apply (b : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ) v = (-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v := by
-  simp only [mulVec, dotProduct, Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z,
-    GenPauli.ofZ_phase, add_zero, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-
-/-- `X^a` sends the amplitude of `|v⟩` to `|v + a⟩`. -/
-theorem toMatrix_ofX_mulVec_apply (a : ι → F2) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ) v = ψ (v + a) := by
-  simp only [mulVec, dotProduct]
-  rw [Finset.sum_eq_single (v + a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    apply hs
-    rw [hts, add_assoc, F2.vec_add_self, add_zero]
-  · intro h
-    exact absurd (Finset.mem_univ _) h
-
 /-- `Z^b` is the diagonal matrix of the signs `(-1)^{b · v}`. -/
 theorem toMatrix_ofZ_eq_diagonal (b : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ b) = Matrix.diagonal fun v => (-1 : ℂ) ^ (b ⬝ᵥ v).val := by
@@ -147,25 +124,14 @@ theorem card_filter_mem (D : LinearCode F2 ι) :
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 open Classical in
-/-- The character sum over a linear code, as a sum over its elements. -/
-theorem sum_filter_neg_one_pow (D : LinearCode F2 ι) (w : ι → F2) :
-    ∑ v ∈ univ.filter (· ∈ D), (-1 : ℂ) ^ (w ⬝ᵥ v).val =
-      if w ∈ D.dual then (Nat.card D : ℂ) else 0 := by
-  rw [Finset.sum_filter, ← sum_neg_one_pow_dotProduct D w]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [dotProduct_comm]
-
-open Classical in
 /-- `Π_Z` keeps the amplitudes on `C_Z⊥` and kills the others. -/
 theorem projZ_mulVec_apply (ψ : (ι → F2) → ℂ) (y : ι → F2) :
     (C.projZ *ᵥ ψ) y = if y ∈ C.C_Z.dual then ψ y else 0 := by
   classical
   rw [projZ, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply]
-  simp only [toMatrix_ofZ_mulVec_apply, smul_eq_mul]
+  simp only [Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul]
   rw [← Finset.sum_mul]
-  have h := sum_filter_neg_one_pow C.C_Z y
-  simp only [dotProduct_comm y] at h
-  rw [h]
+  rw [LinearCode.sum_neg_one_pow_dotProduct]
   split_ifs
   · rw [← mul_assoc, inv_mul_cancel₀ (natCard_ne_zero _), one_mul]
   · simp
@@ -177,24 +143,7 @@ theorem projX_mulVec_apply (ψ : (ι → F2) → ℂ) (y : ι → F2) :
       (Nat.card C.C_X : ℂ)⁻¹ * ∑ x ∈ univ.filter (· ∈ C.C_X), ψ (y + x) := by
   classical
   rw [projX, Matrix.smul_mulVec, Matrix.sum_mulVec, Pi.smul_apply, Finset.sum_apply]
-  simp only [toMatrix_ofX_mulVec_apply, smul_eq_mul]
-
-/-- The vectors of the code space are invariant under the translations by `C_X` and vanish off
-`C_Z⊥`. -/
-theorem apply_add_of_mem_codeSpace {w : (ι → F2) → ℂ} (hw : w ∈ C.toStabCode.codeSpace)
-    {x : ι → F2} (hx : x ∈ C.C_X) (y : ι → F2) : w (y + x) = w y := by
-  have h := congrFun (hw (Pauli.ofX x) (ofX_mem_toStabCode_iff.2 hx)) y
-  rwa [toMatrix_ofX_mulVec_apply] at h
-
-theorem apply_eq_zero_of_mem_codeSpace {w : (ι → F2) → ℂ} (hw : w ∈ C.toStabCode.codeSpace)
-    {y : ι → F2} (hy : y ∉ C.C_Z.dual) : w y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have h := congrFun (hw (Pauli.ofZ z) (ofZ_mem_toStabCode_iff.2 hz)) y
-  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy,
-    show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at h
-  exact CharZero.neg_eq_self_iff.1 h
+  simp only [Pauli.toMatrix_ofX_mulVec_apply, smul_eq_mul]
 
 /-- **`Π = Π_X Π_Z`** (Gottesman, eq. (13.24)): the projector onto the code space of a CSS code,
 the average of its stabilizers, is the product of the averages of its `X`-type and of its
@@ -260,7 +209,7 @@ theorem projector_mulVec_ofZ_mulVec {w : (ι → F2) → ℂ} (hw : w ∈ C.toSt
     rw [projZ_mulVec_apply]
     split_ifs with hy
     · rfl
-    · rw [toMatrix_ofZ_mulVec_apply, C.apply_eq_zero_of_mem_codeSpace hw hy, mul_zero]
+    · rw [Pauli.toMatrix_ofZ_mulVec_apply, C.apply_eq_zero_of_mem_codeSpace hw hy, mul_zero]
   rw [projector_eq_projX_mul_projZ, ← Matrix.mulVec_mulVec, hZ]
   funext y
   rw [projX_mulVec_apply]
@@ -268,11 +217,13 @@ theorem projector_mulVec_ofZ_mulVec {w : (ι → F2) → ℂ} (hw : w ∈ C.toSt
       (Pauli.toMatrix (Pauli.ofZ e) *ᵥ w) (y + x) =
         (-1 : ℂ) ^ (e ⬝ᵥ x).val * (Pauli.toMatrix (Pauli.ofZ e) *ᵥ w) y := by
     intro x hx
-    rw [toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply,
+    rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
       C.apply_add_of_mem_codeSpace hw (Finset.mem_filter.1 hx).2, dotProduct_add,
-      neg_one_pow_val_add]
+      F2.neg_one_pow_val_add]
     ring
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, sum_filter_neg_one_pow]
+  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul]
+  simp only [dotProduct_comm e]
+  rw [LinearCode.sum_neg_one_pow_dotProduct]
   split_ifs with he
   · rw [← mul_assoc, inv_mul_cancel₀ (natCard_ne_zero _), one_mul]
   · simp
@@ -302,10 +253,9 @@ theorem rot_zero : Qubit.rot 0 = 1 := by
 
 theorem rot_conjTranspose (θ : ℝ) : (Qubit.rot θ)ᴴ = Qubit.rot (-θ) := by
   rw [Qubit.rot, Qubit.rot, Matrix.diagonal_conjTranspose]
-  congr 1
-  funext s
+  refine congrArg Matrix.diagonal (funext fun s => ?_)
   rw [Pi.star_apply, Complex.star_def, ← Complex.exp_conj]
-  congr 1
+  refine congrArg Complex.exp ?_
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     simp [show (1 : F2).val = 1 from rfl, Complex.conj_ofReal, Complex.conj_I]
 
@@ -411,7 +361,7 @@ noncomputable def decoder : Matrix F2 (Q15 → F2) ℂ := encoderᴴ
 
 theorem encoder_mulVec (v : F2 → ℂ) : encoder *ᵥ v = v 0 • logicalKet 0 + v 1 • logicalKet 1 := by
   funext y
-  simp only [encoder, Matrix.mulVec, dotProduct, Matrix.of_apply, sum_F2, Pi.add_apply,
+  simp only [encoder, Matrix.mulVec, dotProduct, Matrix.of_apply, F2.sum_eq, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul]
   ring
 
@@ -469,7 +419,7 @@ theorem toMatrix_ofZ_mulVec_encoder_mulVec {e : Q15 → F2} (he : e ∈ QRM15.C_
     Pauli.toMatrix (Pauli.ofZ e) *ᵥ (encoder *ᵥ v) = encoder *ᵥ (xzMat 0 (e ⬝ᵥ 1) *ᵥ v) := by
   rw [encoder_mulVec, encoder_mulVec, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
     toMatrix_ofZ_mulVec_logicalKet he, toMatrix_ofZ_mulVec_logicalKet he, smul_smul, smul_smul]
-  simp only [Matrix.mulVec, dotProduct, sum_F2, xzMat_apply]
+  simp only [Matrix.mulVec, dotProduct, F2.sum_eq, xzMat_apply]
   simp [mul_comm]
 
 open Classical in
@@ -693,8 +643,8 @@ theorem teleport_ofZ {u : (ι → F2) → ℂ} (hu : ∀ x, star (u x) * u x = 1
   rw [magicState, ← diagonal_mulVec_ofZ_comm, teleport_diagonal_mulVec hu]
   funext s
   simp only [tensorBlock, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal,
-    CSSCode.toMatrix_ofZ_mulVec_apply, plusState_apply, dotProduct_add,
-    CSSCode.neg_one_pow_val_add]
+    Pauli.toMatrix_ofZ_mulVec_apply, plusState_apply, dotProduct_add,
+    F2.neg_one_pow_val_add]
   ring
 
 /-- **`r` bad magic states only affect `r` qubits** (Gottesman, Protocol 13.2: "since the
@@ -737,11 +687,11 @@ theorem diagonal_eq_sum_zCoeff (d : (ι → F2) → ℂ) :
       rw [mul_assoc, Finset.sum_mul]
       congr 1
       refine Finset.sum_congr rfl fun y _ => ?_
-      rw [dotProduct_add, CSSCode.neg_one_pow_val_add]
+      rw [dotProduct_add, F2.neg_one_pow_val_add]
       ring
     simp_rw [key]
     rw [← Finset.mul_sum, Finset.sum_comm]
-    simp_rw [← Finset.mul_sum, HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+    simp_rw [← Finset.mul_sum, F2.sum_neg_one_pow_dotProduct]
     rw [Finset.sum_eq_single x]
     · rw [F2.vec_add_self, ite_eq_left rfl, mul_comm (d x), ← mul_assoc, inv_mul_cancel₀ h2,
         one_mul]
@@ -774,7 +724,7 @@ theorem zCoeff_eq_zero {d : (ι → F2) → ℂ} {E : Finset ι}
     have hdy : d (y + Pi.single j 1) = d y := hd _ _ fun i hi => by
       rw [Pi.add_apply, Pi.single_eq_of_ne (fun h : i = j => hj (h ▸ hi)), add_zero]
     simp only [g]
-    rw [dotProduct_add, CSSCode.neg_one_pow_val_add, hf1, hdy,
+    rw [dotProduct_add, F2.neg_one_pow_val_add, hf1, hdy,
       show (1 : F2).val = 1 from rfl, pow_one]
     ring
   have hS : ∑ y, g y = -∑ y, g y := by
@@ -787,14 +737,6 @@ theorem zCoeff_eq_zero {d : (ι → F2) → ℂ} {E : Finset ι}
   have h0 : ∑ y, g y = 0 := by linear_combination hS / 2
   change ((2 : ℂ) ^ Fintype.card ι)⁻¹ * ∑ y, g y = 0
   rw [h0, mul_zero]
-
-omit [DecidableEq ι] in
-theorem hammingNorm_le_card {f : ι → F2} {E : Finset ι} (hf : ∀ j ∉ E, f j = 0) :
-    hammingNorm f ≤ E.card := by
-  rw [hammingNorm]
-  refine Finset.card_le_card fun j hj => ?_
-  by_contra h
-  exact (Finset.mem_filter.1 hj).2 (hf j h)
 
 end DistillationHilbert
 
@@ -838,10 +780,6 @@ theorem extractData_tensorBlock (b : ι → F2) (χ : (ι → F2) → ℂ) :
   have h1 : (fun i => blockJoin x b (false, i)) = x := rfl
   have h2 : (fun i => blockJoin x b (true, i)) = b := rfl
   rw [tensorBlock, h1, h2, Pi.single_eq_same, mul_one]
-
-theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
-  ext a c
-  simp [xzMat_apply, Matrix.one_apply]
 
 /-- A diagonal unitary has unimodular entries. -/
 theorem exists_diagonal_transversalT (ι : Type*) [Fintype ι] [DecidableEq ι] :
@@ -970,7 +908,7 @@ theorem protocol132Kraus_mulVec_of_local (b : Q15 → F2) {E : Finset Q15} (hE :
       · have hfZ : f ∈ QRM15.C_Z := by
           by_contra hfZ
           have h3 := three_le_hammingNorm_logicalZ hf hfZ
-          have h2 := hammingNorm_le_card hsupp
+          have h2 := hammingNorm_le_card_of_forall_notMem hsupp
           omega
         rw [ite_eq_left hf, ite_eq_left ⟨hsupp, hf⟩, (mem_C_Z_iff.1 hfZ).2, xzMat_zero_zero,
           Matrix.one_mulVec]
@@ -1277,7 +1215,7 @@ theorem projZ_mulVec_ofZ {ι : Type*} [Fintype ι] [DecidableEq ι] (C : CSSCode
       Pauli.toMatrix (Pauli.ofZ e) *ᵥ (C.projZ *ᵥ v) := by
   classical
   funext y
-  rw [C.projZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+  rw [C.projZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
     C.projZ_mulVec_apply]
   split_ifs <;> simp
 
@@ -1385,7 +1323,7 @@ theorem projector_mulVec_ofZ_magicState (e : Q15 → F2) :
 theorem rot_mulVec_xzMat (θ : ℝ) (β : F2) (v : F2 → ℂ) :
     Qubit.rot θ *ᵥ (xzMat 0 β *ᵥ v) = xzMat 0 β *ᵥ (Qubit.rot θ *ᵥ v) := by
   funext a
-  simp only [Qubit.rot, Matrix.mulVec, dotProduct, sum_F2, xzMat_apply, add_zero]
+  simp only [Qubit.rot, Matrix.mulVec, dotProduct, F2.sum_eq, xzMat_apply, add_zero]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp
   · simp only [Matrix.diagonal_apply, ↓reduceIte]

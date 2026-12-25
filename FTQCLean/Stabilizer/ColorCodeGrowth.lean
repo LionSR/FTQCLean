@@ -74,13 +74,13 @@ theorem ofX_mulVec_grownState (e : α → β) (p : β → β) (ψ : (α → F2) 
     Pauli.toMatrix (Pauli.ofX v) *ᵥ grownState e p ψ =
       grownState e p (Pauli.toMatrix (Pauli.ofX (v ∘ e)) *ᵥ ψ) := by
   funext t
-  rw [CSSCode.toMatrix_ofX_mulVec_apply, grownState, grownState]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, grownState, grownState]
   have hc : (∀ b, (t + v) (p b) = (t + v) b) ↔ ∀ b, t (p b) = t b := by
     refine forall_congr' fun b => ?_
     simp only [Pi.add_apply, hv b]
     exact add_left_inj _
   by_cases h : ∀ b, t (p b) = t b
-  · rw [ite_eq_left (hc.2 h), ite_eq_left h, CSSCode.toMatrix_ofX_mulVec_apply]
+  · rw [ite_eq_left (hc.2 h), ite_eq_left h, Pauli.toMatrix_ofX_mulVec_apply]
     rfl
   · rw [ite_eq_right (fun h' => h (hc.1 h')), ite_eq_right h]
 
@@ -94,9 +94,9 @@ theorem ofZ_mulVec_grownState {e : α → β} (he : Function.Injective e) {p : �
       grownState e p (Pauli.toMatrix (Pauli.ofZ (v ∘ e)) *ᵥ ψ) := by
   classical
   funext t
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, grownState, grownState]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, grownState, grownState]
   by_cases h : ∀ b, t (p b) = t b
-  · rw [ite_eq_left h, ite_eq_left h, CSSCode.toMatrix_ofZ_mulVec_apply]
+  · rw [ite_eq_left h, ite_eq_left h, Pauli.toMatrix_ofZ_mulVec_apply]
     congr 3
     set S : Finset β := Finset.univ.image e
     have hS : ∀ b, b ∈ S ↔ ∃ a, e a = b := fun b => by simp [S]
@@ -197,14 +197,14 @@ theorem ofX_mulVec_ofX_mulVec (u : ι → F2) (φ : (ι → F2) → ℂ) :
     toMatrix (ofX u) *ᵥ (toMatrix (ofX u) *ᵥ φ) = φ := by
   funext t
   have hu : u + u = 0 := funext fun i => CharTwo.add_self_eq_zero (u i)
-  rw [CSSCode.toMatrix_ofX_mulVec_apply, CSSCode.toMatrix_ofX_mulVec_apply, add_assoc, hu,
+  rw [Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, add_assoc, hu,
     add_zero]
 
 /-- `Z(u)` is an involution. -/
 theorem ofZ_mulVec_ofZ_mulVec (u : ι → F2) (φ : (ι → F2) → ℂ) :
     toMatrix (ofZ u) *ᵥ (toMatrix (ofZ u) *ᵥ φ) = φ := by
   funext t
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply, ← mul_assoc,
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply, ← mul_assoc,
     neg_one_pow_val_mul_self, one_mul]
 
 /-- `X(u)` commutes with the measurement of `X(v)`. -/
@@ -213,7 +213,7 @@ theorem ofX_mulVec_measProj_ofX (u v : ι → F2) (a : F2) (φ : (ι → F2) →
       measProj (ofX v) (a + 0) *ᵥ (toMatrix (ofX u) *ᵥ φ) := by
   funext t
   simp only [add_zero, measProj_mulVec, Pi.smul_apply, Pi.add_apply,
-    CSSCode.toMatrix_ofX_mulVec_apply, smul_eq_mul, add_right_comm t u v]
+    Pauli.toMatrix_ofX_mulVec_apply, smul_eq_mul, add_right_comm t u v]
 
 /-- `Z(u)` commutes with the measurement of `Z(v)`. -/
 theorem ofZ_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) → ℂ) :
@@ -221,7 +221,7 @@ theorem ofZ_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
       measProj (ofZ v) (b + 0) *ᵥ (toMatrix (ofZ u) *ᵥ φ) := by
   funext t
   simp only [add_zero, measProj_mulVec, Pi.smul_apply, Pi.add_apply,
-    CSSCode.toMatrix_ofZ_mulVec_apply, smul_eq_mul]
+    Pauli.toMatrix_ofZ_mulVec_apply, smul_eq_mul]
   ring
 
 /-- Moving `Z(w)` through the measurement of `X(v)` flips its outcome by `w ⬝ v`. -/
@@ -229,8 +229,8 @@ theorem ofZ_mulVec_measProj_ofX (w v : ι → F2) (a : F2) (φ : (ι → F2) →
     toMatrix (ofZ w) *ᵥ (measProj (ofX v) a *ᵥ φ) =
       measProj (ofX v) (a + w ⬝ᵥ v) *ᵥ (toMatrix (ofZ w) *ᵥ φ) := by
   funext t
-  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, CSSCode.toMatrix_ofX_mulVec_apply,
-    CSSCode.toMatrix_ofZ_mulVec_apply,
+  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
+    Pauli.toMatrix_ofZ_mulVec_apply,
     smul_eq_mul, dotProduct_add, neg_one_pow_val_add]
   linear_combination (-(1 / 2 : ℂ) * (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ (w ⬝ᵥ t).val *
     φ (t + v)) * neg_one_pow_val_mul_self (w ⬝ᵥ v)
@@ -240,8 +240,8 @@ theorem ofX_mulVec_measProj_ofZ (u v : ι → F2) (b : F2) (φ : (ι → F2) →
     toMatrix (ofX u) *ᵥ (measProj (ofZ v) b *ᵥ φ) =
       measProj (ofZ v) (b + v ⬝ᵥ u) *ᵥ (toMatrix (ofX u) *ᵥ φ) := by
   funext t
-  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, CSSCode.toMatrix_ofX_mulVec_apply,
-    CSSCode.toMatrix_ofZ_mulVec_apply,
+  simp only [measProj_mulVec, Pi.smul_apply, Pi.add_apply, Pauli.toMatrix_ofX_mulVec_apply,
+    Pauli.toMatrix_ofZ_mulVec_apply,
     smul_eq_mul, dotProduct_add, neg_one_pow_val_add]
   ring
 

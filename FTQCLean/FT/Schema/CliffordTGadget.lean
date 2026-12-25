@@ -322,7 +322,7 @@ theorem gadAmp_succ_of_X {q₀ : K} {v : (Fin 2 × K → F2) → ℂ} {r z : F2}
     gadAmp q₀ v (c + 1) = sg z * Complex.exp (Real.pi / 4 * Complex.I) * gadAmp q₀ v c := by
   subst hb
   rw [gadAmp_of_X hv, gadAmp_of_X hv, ← add_assoc, CharTwo.add_self_eq_zero, zero_add,
-    rf_eighth_one, F2.sum_univ_two, F2.sum_univ_two]
+    rf_eighth_one, F2.sum_eq, F2.sum_eq]
   have h1 : (1 : F2) + (r + 1) = r := by
     rw [add_comm r, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
   have hz := sg_mul_self z

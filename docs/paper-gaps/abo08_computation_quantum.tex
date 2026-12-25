@@ -1,0 +1,99 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Quantum input, physical readout and internal preparation}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Theorems~12 and 13 of Aharonov and Ben-Or~\cite{abo} concern
+output distributions. This note separates two input conventions
+for a supplied computation code, at every positive spread \(\ell\)
+with correction radius \(q\ge 2\ell\). The alphabet is finite and
+implements itself. The schedule uses the guarded recovery and
+charging constructions of the preceding notes.
+
+\section*{Two precise interfaces}
+
+\texttt{Definition20.theorem12\_13\_encoded} accepts any density
+matrix \(\rho\) on the source input wires. One fixed physical
+circuit works for all these states and every finite-valued report
+of the voted digits. The state supplied at its input is
+\(E_r(\rho)\), the ideal level-\(r\) encoding. The physical circuit
+ends with the noisy decoder and a classical vote.
+Ideal encoding of a state supplied from outside is an assumption
+about that interface. This result alone gives no procedure for
+loading a repeated classical word.
+
+\texttt{Definition20.theorem12\_13\_closed} takes a circuit with
+empty input. At every depth the empty register has a unique
+normalized state, and
+\(\texttt{repeated\_closed}\) proves \(E_r(1)=1\) on that register.
+Preparation of nonempty registers takes place inside the protected
+circuit. All such locations are charged and noisy. In particular
+this theorem needs neither a transversal input control nor the
+label equation used on page~1263. It does not specialize a
+different physical circuit to each word of an externally supplied
+input function.
+
+\section*{Where the operator identity is proved}
+
+For a fixed marked set \(F\) let \(K\) be the complete physical
+channel before readout, \(D_r\) the ideal recursive comparison
+decoder and \(U\) the ideal source channel. The first projection
+test gives
+\[
+  E_r^* K^* D_r^*(M)=U^*(M)
+\]
+for every logical matrix \(M\). In
+\texttt{Seam.Trimmed.pure}, the reduction on Kraus operators of
+a completion of the circuit gives equality up to a scalar.
+The completion retains the outputs discarded by the source
+and uses ideal rows on its hidden labels.
+\texttt{Seam.Trimmed.logical} evaluates the resulting equality
+on the identity, uses trace preservation to determine the scalar,
+then restricts the observable to the visible outputs.
+The proof treats arbitrary joint replacements at one tick and
+local hardware replacements separately.
+
+\section*{Two tests, one record}
+
+The second test compares actual readout with \(D_r\) for the
+measurement being performed. Its validity is needed only on
+the actual prefix. It makes no claim that the physical vote
+implements a quantum output channel. The tests share the same
+location names, including padding. For unit spread, the ordinary
+two-child test is a special case of the weighted chain.
+For larger spread, the two projections may differ.
+
+For a stochastic fault record the union bound charges either test
+failing. In the local coherent model one inserts the intermediate
+experiment consisting of the noisy prefix followed by \(D_r\).
+For each comparison the two path sums coincide on every passing
+draw. To see this for a signed coefficient at \(F\), all the
+subsets \(E\subseteq F\) must give identical evaluations. One
+marks all of \(F\) and installs ideal gates at \(F\setminus E\).
+The estimate on each inclusive sum then bounds the two differences
+by the same quantities as in the repeated-input proof.
+
+Write \(v\) for the number of source locations plus the number
+of output wires. Both estimates use the same recursive depth,
+computed from \(v\) and \(\min(\varepsilon,1)/4\). The cost proof
+charges the full timeline, including the noisy terminal measurement
+procedure. It also bounds the cardinalities of both quantum
+registers by their original sizes times a fixed polylogarithmic
+factor. Input and output use the same local dimension.
+The stated distribution error is the sum of absolute differences,
+without a factor of one half.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

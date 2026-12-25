@@ -123,19 +123,21 @@ theorem exists_locMat_eigen {k : Kind} (hk : k.IsMeas) (b : F2) :
     exact hP0 (by simpa using h3)
   have hsum : Pauli.measProj P b + Pauli.measProj P (b + 1) = 1 := by
     have h := measProj_sum_eq_one hP
-    simp only [(measProj_isHermitian hP _).eq, measProj_mul_self hP, F2.sum_univ_eq] at h
+    simp only [(Pauli.measProj_isHermitian hP _).eq, Pauli.measProj_mul_self hP,
+      F2.sum_univ_eq] at h
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simpa using h
     · rw [show (1 : F2) + 1 = 0 from rfl, add_comm]; exact h
   have hcomp : Pauli.measProj P (b + 1) * Pauli.measProj P b = 0 := by
-    rw [eq_sub_of_add_eq' hsum, Matrix.sub_mul, Matrix.one_mul, measProj_mul_self hP, sub_self]
+    rw [eq_sub_of_add_eq' hsum, Matrix.sub_mul, Matrix.one_mul, Pauli.measProj_mul_self hP,
+      sub_self]
   obtain ⟨i, j, hij⟩ : ∃ i j, Pauli.measProj P b i j ≠ 0 := by
     by_contra h
     push Not at h
     exact hne (Matrix.ext h)
   refine ⟨Pauli.measProj P b *ᵥ Pi.single j 1, fun h => hij ?_, ?_, ?_⟩
   · simpa [mulVec_single_one] using congrFun h i
-  · rw [mulVec_mulVec, measProj_mul_self hP]
+  · rw [mulVec_mulVec, Pauli.measProj_mul_self hP]
   · rw [mulVec_mulVec, hcomp, zero_mulVec]
 
 theorem nsq_ne_zero {ι : Type} [Fintype ι] {v : ι → ℂ} (hv : v ≠ 0) : nsq v ≠ 0 := by

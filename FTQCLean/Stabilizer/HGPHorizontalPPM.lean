@@ -294,7 +294,7 @@ theorem ppmMap_mulVec_ancillaZ (t : τ) (b : IB) :
   rcases p with ⟨i, j⟩ | ⟨r, c⟩
   · rw [ppmMap, hgpChainMap, Matrix.fromBlocks_mulVec]
     simp only [Sum.elim_inl, Matrix.zero_mulVec, add_zero]
-    rw [kronecker_one_mulVec_apply]
+    rw [_root_.kronecker_one_mulVec_apply]
     simp only [ancillaZ, hgpLogicalZ, Sum.elim_inl, Function.comp_apply]
     by_cases hj : j = b.val
     · subst hj

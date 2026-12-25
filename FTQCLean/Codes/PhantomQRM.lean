@@ -119,7 +119,7 @@ theorem negMonomial_mem_reedMuller (Q : Finset (Fin n)) :
       rw [this]
       exact Submodule.add_mem _ (reedMullerMonomial_mem_reedMuller (by simp))
         (reedMullerMonomial_mem_reedMuller (by simp))
-    have := mul_mem_reedMuller h1 ih
+    have := ReedMuller.mul_mem_reedMuller h1 ih
     rw [Finset.card_insert_of_notMem haQ, add_comm]
     convert this using 1
     funext v

@@ -70,6 +70,72 @@ theorem gateQ_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) : 0 < gateQ r a d 
 theorem pthGate_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) : 0 < pthGate r a d :=
   lt_min (by have := thrQ₀_pos hr; positivity) (pow_pos (gateQ_pos hr ha) _)
 
+/-- The numerical hypotheses of `blocks_memory_gates` at the threshold `pthGate r a d`, with the
+cluster parameters `q₀ = thrQ₀ r` and `q = gateQ r a d` and the gate parameter
+`σ = gateSigma r a`. -/
+structure GateBounds (r a d : ℕ) : Prop where
+  p_nonneg : 0 ≤ pthGate r a d
+  q₀_nonneg : 0 ≤ thrQ₀ r
+  q₀_le : thrQ₀ r ≤ 1
+  q₀_lt : 2 * Real.exp 1 * (degG r : ℝ) * thrQ₀ r < 1
+  q_nonneg : 0 ≤ gateQ r a d
+  q_le : gateQ r a d ≤ 1
+  q_lt : 2 * Real.exp 1 * (degG r : ℝ) * gateQ r a d < 1
+  σ_nonneg : 0 ≤ gateSigma r a
+  σ_le : gateSigma r a ≤ 1
+  /-- The residual error of a round is within the gate parameter. -/
+  residual : 2 * Real.exp 1 * gateQ r a d / (1 - 2 * Real.exp 1 * (degG r : ℝ) * gateQ r a d) ≤
+    gateSigma r a ^ d
+  /-- The gates leave room for the fresh faults. -/
+  gate_add : √((a : ℝ) * gateSigma r a) + √(pthGate r a d) ≤ thrQ₀ r ^ ((1 + 2 * 5) * (1 + r))
+  sqrt_p_le : √(pthGate r a d) ≤ thrQ₀ r ^ ((1 + 2 * 5) * (1 + r))
+  sqrt_p_le_q : √(pthGate r a d) ≤ gateQ r a d ^ (20 * 5 + 1)
+
+theorem gateBounds {r a d : ℕ} (hr : 1 ≤ r) (ha1 : 1 ≤ a) : GateBounds r a d := by
+  set q₀ := thrQ₀ r
+  set σ := gateSigma r a
+  set q := gateQ r a d
+  have hq₀0 : 0 < q₀ := thrQ₀_pos hr
+  have hq₀1 : q₀ ≤ 1 := thrQ₀_le_one hr
+  have hσ0 : 0 < σ := gateSigma_pos hr ha1
+  have hσ1 : σ ≤ 1 := gateSigma_le_one hr ha1
+  have hq0 : 0 < q := gateQ_pos hr ha1
+  have hqq₀ : q ≤ q₀ := min_le_left _ _
+  have hq1 : q ≤ 1 := hqq₀.trans hq₀1
+  have hx₀ : 2 * Real.exp 1 * (degG r : ℝ) * q₀ = 1 / 2 := two_e_deg_thrQ₀ hr
+  have hx : 2 * Real.exp 1 * (degG r : ℝ) * q ≤ 1 / 2 := by
+    rw [← hx₀]
+    gcongr
+  have hqM : 0 ≤ q₀ ^ expM r / 2 := by positivity
+  have hsq : q₀ ^ (2 * expM r) / 4 = (q₀ ^ expM r / 2) ^ 2 := by ring
+  have hpthQ : Real.sqrt (pthGate r a d) ≤ q₀ ^ expM r / 2 :=
+    sqrt_le_of_le_sq hqM (hsq ▸ min_le_left _ _)
+  have hpthD : Real.sqrt (pthGate r a d) ≤ q ^ 101 := by
+    refine sqrt_le_of_le_sq (by positivity) ?_
+    rw [← pow_mul]
+    exact min_le_right _ _
+  -- The gate parameter.
+  have haσ : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ expM r / 2 := by
+    refine sqrt_le_of_le_sq hqM (le_of_eq ?_)
+    have : (0 : ℝ) < a := by exact_mod_cast ha1
+    simp only [σ, gateSigma]
+    field_simp
+    ring
+  -- The residual parameter.
+  have hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q) ≤ σ ^ d := by
+    have hden : 1 / 2 ≤ 1 - 2 * Real.exp 1 * (degG r : ℝ) * q := by linarith
+    have hq' : q ≤ σ ^ d / (4 * Real.exp 1) := min_le_right _ _
+    have he : 0 < Real.exp 1 := Real.exp_pos 1
+    calc 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q)
+        ≤ 2 * Real.exp 1 * q / (1 / 2) := by gcongr
+      _ = 4 * Real.exp 1 * q := by ring
+      _ ≤ 4 * Real.exp 1 * (σ ^ d / (4 * Real.exp 1)) := by gcongr
+      _ = σ ^ d := by field_simp
+  have eM : expM r = (1 + 2 * 5) * (1 + r) := by unfold expM; ring
+  rw [eM] at haσ hpthQ hqM
+  exact ⟨(pthGate_pos hr ha1).le, hq₀0.le, hq₀1, by linarith, hq0.le, hq1, by linarith, hσ0.le, hσ1,
+    hρσ, by linarith, by linarith, hpthD⟩
+
 /-- **Transversal gates between blocks of a code with the single-shot key, with single-shot
 decoding** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1 and Section 1, per code).
 Let the checks `HX : Matrix κ Q F2` and the generator supports `G` have degrees at most `r ≥ 1`:
@@ -203,7 +269,7 @@ theorem hgp_blocks_gates_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [De
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates between blocks of hypergraph-product codes, with single-shot decoding**
-(Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
 hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
 such that the following holds. Take any finite set `β` of blocks, block-linear gates `blin (Ms s)`

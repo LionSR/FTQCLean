@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Clifford.Matrix.Stabilizer
 
@@ -265,14 +266,9 @@ theorem stab_mem (T : SimTableau n) (i : Fin n) : T.stab i ∈ T.stabilizer :=
 
 /-- Every element of the stabilizer of a valid tableau commutes with every generator. -/
 theorem IsValid.commute_stab (hT : T.IsValid) {A : Pauli (Fin n)} (hA : A ∈ T.stabilizer)
-    (i : Fin n) : Commute A (T.stab i) := by
-  induction hA using Subgroup.closure_induction with
-  | mem A hA =>
-    obtain ⟨j, rfl⟩ := hA
-    exact Pauli.commute_iff.2 (hT.form_stab_stab j i)
-  | one => exact Commute.one_left _
-  | mul A B _ _ hA hB => exact hA.mul_left hB
-  | inv A _ hA => exact hA.inv_left
+    (i : Fin n) : Commute A (T.stab i) :=
+  Subgroup.commute_of_mem_closure
+    (Set.forall_mem_range.2 fun j => Pauli.commute_iff.2 (hT.form_stab_stab j i)) hA
 
 /-- Every element of the stabilizer of a valid tableau is Hermitian. -/
 theorem IsValid.isHermitian_of_mem (hT : T.IsValid) {A : Pauli (Fin n)}
@@ -607,13 +603,6 @@ theorem randUpdate_cost_le (T : SimTableau n) (P : Pauli (Fin n)) (p : Fin n) (b
   have h1 := Costed.pi_cost_le _ (h T.destab (T.stab p))
   have h2 := Costed.pi_cost_le _ (h T.stab (signed b P))
   nlinarith
-
-private theorem isHermitian_signed {b : F2} {P : Pauli (Fin n)} (hP : P.IsHermitian) :
-    (signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
 
 theorem toSymp_adj (M P R : Pauli (Fin n)) :
     (adj M P R).toSymp = R.toSymp + Symp.form R.toSymp P.toSymp • M.toSymp := by

@@ -1,0 +1,116 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\newcommand{\bplus}{\boxplus}
+
+\title{A codimension slip in Kalachev--Panteleev, Lemma 4,\\
+and the random-code product expansion used by quantum Tanner decoders}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The statement}
+Kalachev and Panteleev, \emph{Two-sided robustly testable codes}
+(arXiv:2206.09973, v3), consider random codes
+$C_1,C_2\subseteq\mathbb F_q^n$ of codimensions $r_1,r_2$. A matrix
+$x\in\mathbb F_q^{n\times n}$ lies in the dual tensor code
+$C_1\bplus C_2=C_1\otimes\mathbb F_q^n+\mathbb F_q^n\otimes C_2$ if and only if
+$h_1xh_2^{\mathsf T}=0$, where $h_i$ is a parity-check matrix of $C_i$.
+Lemma~4 states: if $\operatorname{rk}x\ge\min(r_1,r_2)\ge2$, then
+\[
+  \Pr[x\in C_1\bplus C_2]\le 5q^{-r_1r_2/4}.
+\]
+
+\section{The bound fails when $r_2\gg r_1$}
+Let $r_1\le r_2$ and let $V=\operatorname{im}x$, of dimension
+$m=\operatorname{rk}x$. If $V\subseteq C_1$, then every column of $x$ lies in
+$C_1$, so $x\in C_1\otimes\mathbb F_q^n\subseteq C_1\bplus C_2$. For a uniformly
+random $C_1$ of codimension $r_1$,
+\[
+  \Pr[V\subseteq C_1]=\prod_{i=0}^{m-1}\frac{q^{n-r_1}-q^i}{q^n-q^i}
+  \ge q^{-r_1m}\prod_{i\ge1}\bigl(1-q^{-i}\bigr)\ge\tfrac14\,q^{-r_1m}
+\]
+once $n-r_1\ge m$. Take $q=2$, $r_1=m=2$, $r_2=20$ and $n$ large. Then
+$\Pr[x\in C_1\bplus C_2]\ge 2^{-6}$, while the lemma claims at most
+$5\cdot2^{-10}$. The probability does not depend on $r_2$ at all, so no bound of
+the form $q^{-c\,r_1r_2}$ can hold uniformly in $r_2$.
+
+\section{Where the proof slips}
+The proof splits on $\operatorname{rk}(h_1x)$, with $r'=\lfloor r_1/2\rfloor$.
+Since $\operatorname{rk}(h_1x)=m-\dim(V\cap C_1)$, the event
+$\operatorname{rk}(h_1x)\le r'$ forces $\dim(V\cap C_1)\ge m-r'$. Lemma~3 of the
+paper bounds the probability that a fixed $m$-dimensional $V$ meets a random
+$u$-dimensional $U$ in dimension at least $k$ by $4q^{-k(n+k-m-u)}$. With
+$U=C_1$, $u=n-r_1$ and $k=m-r'$, the exponent is
+\[
+  (m-r')(n+m-r'-m-n+r_1)=(m-r')(r_1-r').
+\]
+The paper writes $(m-r')(r_2-r')$, that is, it uses the codimension of $C_2$
+for the code $C_1$. With the correct exponent, the first case gives
+$4q^{-(r_1-r')^2}\le4q^{-r_1^2/4}$. The second case, conditioning on $C_1$ and
+asking that the row space of $h_1x$, of dimension above $r'$, lie in $C_2$, is
+correct and gives $q^{-r'r_2}$. The corrected lemma is therefore
+\[
+  \Pr[x\in C_1\bplus C_2]\le 5q^{-\min(r_1,r_2)^2/4}.
+\]
+
+\section{Consequences}
+In Theorem~1 the codimensions are linear, $r_i=\varepsilon_in$, and the union
+bound runs over the at most $q^{O(\rho n^2\log(1/\rho))}$ words of weight at
+most $2\rho n^2$. The corrected exponent $\min(\varepsilon_1,\varepsilon_2)^2n^2/4$
+is still quadratic in $n$, so Theorem~1 survives. Only the dependence of
+$\rho$ on $(\varepsilon_1,\varepsilon_2)$ changes: $\varepsilon_1\varepsilon_2$
+is replaced by $\min(\varepsilon_1,\varepsilon_2)^2$ in the condition on $\rho$.
+The qualitative statement, that random pairs and their duals are
+product-expanding with high probability, is unaffected.
+
+\section{What the formalization proves instead}
+The Lean development does not use Lemma~4. It works in the matrix model of
+the quantum Tanner local codes: $C_A=\operatorname{ofGenerator}G$ and
+$C_B=\operatorname{ofCheck}H$, with $G,H$ uniform $k\times n$ matrices over
+$\mathbb F_2$, $n=s^8$ and $k=n/4$. For a fixed $x$ whose column space has
+dimension $m$, it bounds the number of pairs $(G,H)$ with
+$x\in C_A\bplus C_B$. If $m\le 2k$, set $j=\lceil m/2\rceil$. Either the
+column space meets $C_A$ in dimension at least $j$, which few $G$ allow.
+Otherwise the row combinations $\{x^{\mathsf T}v:v\in C_A^\perp\}$ span a
+space of dimension at least $m-j+1$, which all $k$ rows of $H$ must annihilate.
+If $m>2k$, only the second case is needed. In both cases the fraction is at most
+$2q^{-k\lceil(t+1)/2\rceil}$ whenever $m>t$ and $t<2k$
+(\leanid{LinearCode.card_mem_dualTensor_le},
+\leanid{LinearCode.card_mem_dualTensor_mul_le}). The exponent is of
+order $k^2$, as in the corrected lemma. A union bound over light words
+(\leanid{LinearCode.card_exists_highRank_le}) then excludes light high-rank
+words of both dual tensor codes.
+
+Low-rank words are handled deterministically, as in the paper, through
+sparse genericity (property $(\ast)$) and zero rectangles
+(\leanid{LinearCode.vanish_of_sparseGeneric},
+\leanid{LinearCode.isProductExpanding_of_sparseGeneric}). Sparse genericity of
+random kernels and row spaces is
+\leanid{LinearCode.card_not_sparseGeneric_ofCheck_le} and
+\leanid{LinearCode.card_not_sparseGeneric_ofGenerator_le}.
+
+The regime of the quantum Tanner decoders needs $\rho s^4$ to be large, not a
+constant $\rho$. The formalization takes $\rho=1/(2s^2)$, sparsity $2s^7$,
+rank threshold $k/2$ and weight threshold $s^{14}$. At most $6/32$ of the
+pairs fail (\leanid{LinearCode.card_not_pePair_le}). The Leverrier--Z\'emor
+count for the other local-code properties excludes at most $3/8$ more, so at
+most $9/16$ of the pairs fail in total, and good, product-expanding local codes
+exist
+(\leanid{LinearCode.exists_good_localCodes_pe}). This discharges the
+product-expansion hypotheses of the single-shot quantum Tanner family
+(\leanid{QuantumTannerExpanders.toSingleShot}).
+
+\begin{thebibliography}{2}
+\bibitem{KP22} G.~Kalachev and P.~Panteleev, \emph{Two-sided robustly testable
+codes}, arXiv:2206.09973.
+\bibitem{LZ22} A.~Leverrier and G.~Z\'emor, \emph{Quantum Tanner codes},
+FOCS 2022, arXiv:2202.13641.
+\end{thebibliography}
+
+\end{document}

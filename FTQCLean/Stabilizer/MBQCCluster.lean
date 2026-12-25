@@ -182,10 +182,6 @@ private theorem edgeFinset_pathGraph (n : ℕ) :
       · left; simp
       · right; simp
 
-private theorem edgePhase_eq_czSign {n : ℕ} (x : Fin (n + 1) → F2) (i : Fin n) :
-    StabCode.edgePhase x s(i.castSucc, i.succ) = czSign (x i.castSucc) (x i.succ) :=
-  rfl
-
 /-- The amplitudes of the cluster state with input `|+⟩`. -/
 private theorem cluster_plus_apply (n : ℕ) (x : Fin (n + 1) → Fin 2) :
     cluster n plus x = s2 ^ (n + 1) * ∏ i : Fin n, czSign (x i.castSucc) (x i.succ) := by

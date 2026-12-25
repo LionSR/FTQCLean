@@ -56,6 +56,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 open Toric.Extraction (bitSign sign_add)
 open LatticeSurgery.Seam.Persistent (shift)
 
@@ -831,11 +832,6 @@ theorem witnessed_mergeSplitStep (alg : Selection)
   · exact Or.inl (Or.inr h)
   · exact Or.inr h
 
-theorem clusterBound_add (V V' : ℝ) (Δ d : ℕ) (p : ℝ) :
-    clusterBound V Δ d p + clusterBound V' Δ d p = clusterBound (V + V') Δ d p := by
-  unfold clusterBound
-  ring
-
 /-- **The merge-and-split at distance `d` has the uniform bound** (`m = T = d - 1`, `Δ ≥ 10`,
 `c ≥ 36`). -/
 theorem witnessed_mergeSplitStep_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
@@ -861,10 +857,8 @@ theorem witnessed_mergeSplitStep_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤
     · exact Or.inl (Or.inl h)
     · exact Or.inl (Or.inr h)
     · exact Or.inr h
-  · rw [uniformBound, uniformBound, clusterBound_add, ← add_mul]
-    exact clusterBound_mono (by positivity)
-      (by norm_num; nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3])
-      (by omega) le_rfl hd le_rfl hr
+  · rw [uniformBound_add]
+    exact uniformBound_mono (by linarith) hr
 
 end SurfaceComputation
 
@@ -877,18 +871,13 @@ open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery
 
 variable {m T : ℕ}
 
-private theorem hammingNorm_elim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
-    (b : β → F2) : hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  congr 1
-
 /-- Every `X` check of the two patches has weight at most `4`. -/
 theorem mergePatchHX_rowWeightLe (m : ℕ) : (mergePatchHX m).RowWeightLe 4 := by
   intro k
   rcases k with k | k
-  · rw [mergePatchHX_row_inl, hammingNorm_elim, hammingNorm_zero, add_zero]
+  · rw [mergePatchHX_row_inl, hammingNorm_sumElim, hammingNorm_zero, add_zero]
     exact rowWeightLe_hgpHX_openRepCheck m k
-  · rw [mergePatchHX_row_inr, hammingNorm_elim, hammingNorm_zero, zero_add]
+  · rw [mergePatchHX_row_inr, hammingNorm_sumElim, hammingNorm_zero, zero_add]
     exact rowWeightLe_hgpHX_openRepCheck m k
 
 /-- Every qubit of the two patches lies in at most `2` of their `X` checks. -/
@@ -901,7 +890,7 @@ theorem mergePatchHX_colWeightLe (m : ℕ) : (mergePatchHX m).ColWeightLe 2 := b
       rcases k with k | k
       · exact congrFun (mergePatchHX_row_inl k) (.inl q)
       · exact congrFun (mergePatchHX_row_inr k) (.inl q)
-    rw [this, hammingNorm_elim, hammingNorm_zero, add_zero]
+    rw [this, hammingNorm_sumElim, hammingNorm_zero, add_zero]
     exact colWeightLe_hgpHX_openRepCheck m q
   · have : (mergePatchHX m).col (.inr q) =
         Sum.elim (0 : Fin m × Fin (m + 1) → F2)
@@ -910,7 +899,7 @@ theorem mergePatchHX_colWeightLe (m : ℕ) : (mergePatchHX m).ColWeightLe 2 := b
       rcases k with k | k
       · exact congrFun (mergePatchHX_row_inl k) (.inr q)
       · exact congrFun (mergePatchHX_row_inr k) (.inr q)
-    rw [this, hammingNorm_elim, hammingNorm_zero, zero_add]
+    rw [this, hammingNorm_sumElim, hammingNorm_zero, zero_add]
     exact colWeightLe_hgpHX_openRepCheck m q
 
 /-- The `Z`-type observables of the two patches: their product vanishes exactly on `Z`
@@ -1238,10 +1227,10 @@ theorem witnessed_memoryStepXZ_uniform {d : ℕ} (hd : 1 ≤ d)
   have h := witnessed_memoryStepXZ (path := path) dec hdec decZ hdecZ emb embZ hp
     (rate_le_of_le hΔ hr) loc hloc zloc hzloc o xo w wx
   refine h.mono subset_rfl (fun _ h => h) ?_
-  rw [clusterBound_add, uniformBound]
-  exact clusterBound_mono (by positivity)
+  rw [ComposableFT.clusterBound_add]
+  exact clusterBound_le_uniform (by positivity)
     (by linarith [card_memSlot_le d hd, card_memZSlot_le d hd,
       mul_le_mul_of_nonneg_right hc (pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3)])
-    (by norm_num) hΔ hd (by omega) hr
+    (by norm_num) hΔ hd (by omega) hp hr
 
 end SurfaceComputation

@@ -853,8 +853,8 @@ theorem piKron_add_eq_sum (P Q : ∀ i, Matrix (X i) (X i) ℂ) :
 theorem piMap_sandwich (B : ∀ i, Matrix (X i) (X i) ℂ) :
     piMap (fun i => sandwich (B i) (B i)) = sandwich (piKronecker B) (piKronecker B) := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, sandwich_apply, single_eq_piKron, conjTranspose_piKronecker, piKronecker_mul,
-      piKronecker_mul]
+  rw [piMap_single, sandwich_apply, Matrix.single_eq_piKronecker, conjTranspose_piKronecker,
+    piKronecker_mul, piKronecker_mul]
   rfl
 
 theorem sandwich_sub_sandwich {k l : Type} [Fintype k] (M M' : Matrix l k ℂ) :

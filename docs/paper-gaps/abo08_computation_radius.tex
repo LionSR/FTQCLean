@@ -1,0 +1,91 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A recursive computation code with a separate site radius}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{theorem12\_13\_radius} in
+\texttt{Network.ComputationCode.}\allowbreak\texttt{Definition20}
+uses a finite self-recursive code of positive spread \(\ell\).
+It implements the closed-input cases of Theorems~12 and~13
+on pp.~1268--1269 and p.~1272 of Aharonov and Ben-Or~\cite{abo},
+under the bound \((\ell+1)\ell\le q\).
+The source can have an arbitrary positive number of output wires.
+The output function is chosen after the physical circuit.
+
+\section*{Two counts in the induction}
+
+The path recursion of Definition~22 on p.~1265 and the space
+of allowed errors at a boundary serve different purposes.
+A good rectangle can have at most \(k\) bad children.
+A good output block can retain errors on up to \(r_0\) sites.
+The definitions \texttt{Protects}, \texttt{Tile}, \texttt{Layout},
+\texttt{Prepared} and \texttt{Consistent} now pass these parameters
+separately. Their defaults keep \(r_0=k\) in the unit-spread proof.
+The new compiler takes \(k=1\) and \(r_0=\ell\).
+
+For larger spread the construction in the recovery note uses one
+gate and its inverse on real work blocks. It gives a local rule
+on the entire incoming space. For preparation, idle and active
+instructions, \(a\) faults before padding give radius \(a\ell\).
+If \(b\) faults strike the waits, then
+\(a\ell+b\le(a+b)\ell\le\ell\). Discard tolerates an arbitrary
+incoming operator through the recovery comparison. One extra
+wait at the end of the idle tile lets the comparison retain
+discarded sites at the same clock addresses. This yields
+\texttt{wide\_compatible}. At unit spread the machine selects
+the previously proved two-pass guarded schedule instead.
+
+The propagation through operator spaces, the comparison with
+retained outputs, and the recursive readout all use \(r_0\).
+Promotion of flags, the two-child witness in Lemma~11 and the
+signed sum of fault terms continue to use \(k\). The extra
+site used by the row comparison fits since \(\ell+1\le q\).
+There is no new fault-independence premise.
+
+\section*{Actual output and physical resources}
+
+A direct invocation of the supplied decoder is enough for the
+larger-spread case. Suppose \(a\) locations in its body and \(b\)
+final symbols are damaged. The reader's disjoint numbering gives
+\(a+b\le1\). The first layer absorbs the incoming errors as
+charged positions. Thus \texttt{Spread.input} and
+\texttt{wide\_reader} give
+\[
+  (a+\ell)\ell+b\le(\ell+1)\ell\le q.
+\]
+The strict majority margin \(2q<m\) follows from correction.
+This is the vote actually used in the recursive experiment.
+
+The depth, time, space and volume estimates in the native note
+apply to the new finite schedule. The depth is computed with a
+one-child allowance. Its constants include the work blocks and
+their waits. The positive rate and budget are uniform in the
+source, tolerance, observable and fault choices. Independent
+faults with joint channels on a struck tick and tensor-local
+postgate diamond perturbations are separate conclusions.
+The proof of \texttt{radiusRun\_spec} also covers the
+local-stochastic record law.
+
+\section*{Scope}
+
+This is an alternative working period for Sections~7.2--7.5.
+For example \(q=6,\ell=2\) now satisfies the theorem.
+The example \(q=5,\ell=2\) meets the count in Lemma~9 but falls
+outside this construction. The result gives no proof of the
+one-pass claim at that boundary, and makes no claim about
+unrestricted coherent memory between locations.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

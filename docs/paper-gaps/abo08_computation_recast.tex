@@ -1,0 +1,88 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Reading the gate inventory in Definition 20}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Definition 20(1) on p.~1263 of \cite{abo} says that all procedures
+use gates from the universal set. In Lean the laboratory alphabet
+\(G\) and the set of logical letters \(W\) have different roles.
+The field \texttt{uses} ensures that the laboratory has a physical
+representative of each logical letter. It does not impose the converse
+restriction on the gates occurring in the procedures.
+
+\section*{The local condition}
+\texttt{Recast.Inventory} checks each symbol of the supplied recovery,
+blank preparation, decoder and encoded gate circuits. An occurrence
+may use any port order and any symbol for the same channel on all
+matrices. Each representative has to be a single gate. The available
+menu consists of the logical letters and the elementary operations
+on pp.~1223--1224, including a wait. Different Kraus representations
+of one channel are permitted. An unused symbol in \(G\) is irrelevant.
+
+The condition follows immediately for the canonical menu and more
+generally for a subalphabet. The tests include an alphabet with an
+unused measured fanout from one wire to five. No such symbol belongs
+to the canonical menu, yet a wait in that laboratory still passes.
+Two consecutive waits have the same ideal channel as a single wait.
+The extra fault opportunity prevents their identification.
+
+\section*{Why the spread test transfers}
+\texttt{Recast.SameSites} preserves serial composition, parallel
+composition and wire permutations. At a gate its witness supplies
+both port bijections and channel equality. The time cuts used by
+the spread test are obtained by existential choice. Consequently
+the two schedules can use different numerical slots and intermediate
+wire types, even when the circuit syntax differs only at gates.
+
+\newpage
+The proof transports the first schedule's cuts through the
+substitution. It obtains a second presentation of the new circuit
+with the same struck wires, layer by layer. The two presentations of
+the new circuit have the same timed predecessor graph after renaming
+the slots. The graph transport theorem identifies the possible
+physical channels at each time cut. Each cut uses a single arbitrary
+trace-preserving channel on the union of the struck outputs, as in
+Definition~8. This retains correlations among all the faults on that
+tick and permits dependence on the entire record.
+
+In \texttt{SameSites.identify} there is one bijection \(r\) of
+occupied slots for every mask and channel choice. It takes an old
+path \(F\) and a fresh fault \(j\) to \(r(F)\) and \(r(j)\), preserving
+the path cardinality and the insertion relation. The sets of possible
+channels agree on both paths. This lets the uniform premise of the
+spread test travel in one direction and the chosen augmented fault
+travel in the other. Tensoring with the untouched reference preserves
+the equality. \texttt{SameSites.spread\_iff} proves equivalence for all
+test radii. For larger spread the argument is applied to the entire
+parallel recovery followed by the gate, as required on p.~1263.
+
+\section*{Threshold consequences}
+The clean range restriction implies nonunitality. Applied to the
+actual recovery, wire balance forces both a fresh symbol and a
+discard symbol on the original device. These witnesses use no
+classification of the unused symbols. The translated code has
+the same matrix of codewords and the same procedure locations.
+
+For a finite \(W\) and \(2\ell\le q\), the width theorem for
+Theorems~12 and 13 gives all five charges on the original hardware.
+The program version requires polynomial-time entries for the finite
+code and source menus. Theorem~14 also permits another universal
+hardware dimension. All these conclusions use the protected
+preparation bank, selector and recursive schedule of the preceding
+notes. The result does not verify the particular factory and
+correction circuits in Theorems~5 and 6.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

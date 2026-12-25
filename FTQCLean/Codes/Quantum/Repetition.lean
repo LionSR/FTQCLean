@@ -75,33 +75,6 @@ theorem toMatrix_ofZ_mulVec_single (z s : ι → F2) :
   rw [GenPauli.toMatrix_mulVec_single]
   simp [phaseChar_toPhase]
 
-/-- An `X`-type Pauli operator `X^v` translates a state: `(X^v ψ) (t) = ψ (t + v)`. -/
-theorem toMatrix_ofX_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix (ofX v) *ᵥ ψ) t = ψ (t + v) := by
-  change ∑ s, toMatrix (ofX v) t s * ψ s = ψ (t + v)
-  rw [Finset.sum_eq_single (t - v)]
-  · rw [toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, sub_add_cancel,
-      ite_eq_left rfl, zero_dotProduct, sub_eq_add_neg,
-      show -v = v from funext fun i ↦ ZMod.neg_eq_self_mod_two (v i)]
-    simp
-  · intro s _ hs
-    rw [toMatrix_apply, GenPauli.ofX_x, ite_eq_right fun h ↦ hs (eq_sub_of_add_eq h.symm),
-      zero_mul]
-  · simp
-
-/-- A `Z`-type Pauli operator `Z^z` multiplies a state by signs:
-`(Z^z ψ) (t) = (-1)^(z · t) ψ (t)`. -/
-theorem toMatrix_ofZ_mulVec_apply (z : ι → F2) (ψ : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix (ofZ z) *ᵥ ψ) t = (-1 : ℂ) ^ (z ⬝ᵥ t).val * ψ t := by
-  change ∑ s, toMatrix (ofZ z) t s * ψ s = _
-  rw [Finset.sum_eq_single t]
-  · rw [toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl]
-    simp
-  · intro s _ hs
-    rw [toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right fun h ↦ hs h.symm, zero_mul]
-  · simp
-
 end Pauli
 
 namespace BitFlip3

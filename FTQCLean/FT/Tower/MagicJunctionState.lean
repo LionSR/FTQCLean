@@ -376,7 +376,7 @@ theorem recLaw_glue_junction
         rw [mul_add, ← mul_assoc, ← sg_add, F2.add_self, sg_zero, one_mul, add_comm]
       by_cases hτ : τ a = s (Sum.inr 3)
       · simp only [hτ, true_and, apply_ite Complex.normSq, map_zero, Finset.sum_ite_eq',
-          Finset.mem_univ, ite_true, Complex.normSq_mul, hn, F2.sum_univ_two]
+          Finset.mem_univ, ite_true, Complex.normSq_mul, hn, F2.sum_eq]
         rw [add_zero, add_assoc (s (Sum.inr 3)) 1 1, F2.add_self, add_zero, ← hτ,
           Function.update_eq_self, hswap]
         ring
@@ -425,7 +425,7 @@ theorem trace_junctionState_outTrace (out : O ⊕ Unit ↪ Q) (ψ : (Q → F2) �
     norm_num
   have h11 : (1 : F2) + 1 = 0 := rfl
   have hU : ∀ f : (Unit → F2) → ℂ, ∑ c, f c = f 0 + f (fun _ => 1) := fun f => by
-    rw [← (Equiv.funUnique Unit F2).symm.sum_comp, F2.sum_univ_two]
+    rw [← (Equiv.funUnique Unit F2).symm.sum_comp, F2.sum_eq]
     rfl
   have hR : ∀ g : (Unit → F2) → ℝ, (∑ b : Unit → F2, if b () = t then g b else 0) =
       g (fun _ => t) := fun g => by

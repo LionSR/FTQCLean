@@ -103,33 +103,6 @@ private theorem leading_filtered (s : Suffix) (target : Bool) {v y : Ket}
   · have hz := Hadamard.filter_row_zero hu hv
     simp [hz, act]
 
-/-! Equations for the components of each kind of path, stated separately so that `simp` does
-not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
-
-private theorem ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
-private theorem ideal_gate : Path.ideal.gate = .ideal := rfl
-private theorem ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
-
-private theorem inl_leading (b : Bool) (a : Address) (F : Site.Error (.inl (b, a)))
-    (r : Boundary) :
-    (Path.fault (.inl (b, a)) F).leading r = r.onSide b (.fault a.1 a.2.1 a.2.2 F) := rfl
-private theorem inl_gate (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) :
-    (Path.fault (.inl (b, a)) F).gate = .ideal := rfl
-private theorem inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
-    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
-
-private theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
-    (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
-private theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
-    (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
-private theorem mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
-    (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
-
-private theorem inr_leading (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a))))
-    (r : Boundary) : (Path.fault (.inr (.inr (b, a))) F).leading r = r.ideal := rfl
-private theorem inr_gate (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a)))) :
-    (Path.fault (.inr (.inr (b, a))) F).gate = .ideal := rfl
-
 private theorem path_filtered (s : Suffix) (r : Boundary) (p : s.AllowedPath) (x y : Ket) :
     s.branch r p (tensorBlock x y) ∈ filtered := by
   have clean : r.ideal (tensorBlock x y) ∈ Encoded := by
@@ -141,23 +114,24 @@ private theorem path_filtered (s : Suffix) (r : Boundary) (p : s.AllowedPath) (x
   obtain ⟨p, hp⟩ := p
   cases p with
   | ideal =>
-    simp only [Suffix.branch, ideal_output, ideal_leading, ideal_gate, Gate.matrix_ideal,
-      LinearMap.comp_apply, Matrix.mulVecLin_apply]
+    simp only [Suffix.branch, Path.ideal_output, Path.ideal_leading, Path.ideal_gate,
+      Gate.matrix_ideal, LinearMap.comp_apply, Matrix.mulVecLin_apply]
     exact replaces_filtered (s.run_clean _ _) (logical_encoded clean) (logical_encoded clean)
   | fault l F =>
     rcases l with ⟨b, a⟩ | i | ⟨b, a⟩
-    · cases b <;> simp only [Suffix.branch, inl_output, inl_leading, inl_gate, Gate.matrix_ideal,
-        LinearMap.comp_apply, Matrix.mulVecLin_apply, Boundary.onSide, ite_true, Bool.false_eq_true,
+    · cases b <;> simp only [Suffix.branch, Path.inl_output, Path.inl_leading, Path.inl_gate,
+        Gate.matrix_ideal, LinearMap.comp_apply, Matrix.mulVecLin_apply, Boundary.onSide,
+        ite_true, Bool.false_eq_true,
         ite_false, Boundary.run, blocks_product]
       · exact leading_filtered s false (ec _ _ x) (r.target.ideal_code y)
       · exact leading_filtered s true (ec _ _ y) (r.control.ideal_code x)
     · have h := replaces_filtered (s.gate_fault i F) clean
         (by rw [Matrix.mulVecLin_apply]; exact logical_encoded clean)
       simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply] at h
-      simpa only [Suffix.branch, mid_output, mid_leading, mid_gate, LinearMap.comp_apply,
-        Matrix.mulVecLin_apply] using h
-    · simp only [Suffix.branch, inr_leading, inr_gate, Gate.matrix_ideal, LinearMap.comp_apply,
-        Matrix.mulVecLin_apply]
+      simpa only [Suffix.branch, Path.mid_output, Path.mid_leading, Path.mid_gate,
+        LinearMap.comp_apply, Matrix.mulVecLin_apply] using h
+    · simp only [Suffix.branch, Path.inr_leading, Path.inr_gate, Gate.matrix_ideal,
+        LinearMap.comp_apply, Matrix.mulVecLin_apply]
       exact replaces_filtered (s.run_clean _ _) (logical_encoded clean) (logical_encoded clean)
 
 /-- A one-fault branch on any incoming state lands in the joint physical filter.

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
+import FTQCLean.FT.SharpExponent
 
 /-!
 # Surface-code gadgets in one fault model
@@ -62,12 +63,14 @@ A gadget is certified when its failure event is witnessed in its own region. The
   `∑ l ∈ R, ρ l`.
 * **Assumed cluster witness**: `Witnessed.ofCluster` certifies any gadget whose failure is known
   to force a connected half-faulty cluster of size at least `d` in a graph of degree `≤ Δ` on its
-  locations. The library proves this for the three gadgets above; for the `X̄ X̄` (rough) merge,
-  the splits and the patch rotation of Fig. 17.24 the library has the distance statements
-  (`LatticeSurgery.RoughSeam.xx_decode`, `LatticeSurgery.RoughSeam.xx_sharp`) but not the cluster
-  witness, and `ofCluster` takes it as an explicit hypothesis.
+  locations; `ofCluster` takes this as an explicit hypothesis. This file proves it for the three
+  gadgets above. Later files prove it for the `X̄ X̄` (rough) merge
+  (`SurfaceComputation.witnessed_mergeXX` in `FTQCLean.FT.SurfaceRoughWitness`) and, as statements
+  about decoding problems, for the `Z` frame of a smooth split and the stages of the patch
+  rotation of Fig. 17.24 (`witnessed_split`, `witnessed_xStage`, `witnessed_zStage` in
+  `FTQCLean.FT.SurfaceSplitWitness`).
 
-All certificates have the form `clusterBound V Δ d p = V / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`;
+All certificates have the form `ComposableFT.clusterBound V Δ d p` (`FT/SharpExponent.lean`);
 `clusterBound_le_uniform` bounds all of them, for patches of distance `d`, by one uniform function
 `uniformBound c Δ p d = c d³ / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`
 (`witnessed_mergeZZ_uniform`, `witnessed_surfaceMemory_uniform` for distance-`d` merges and idle
@@ -81,6 +84,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -291,46 +295,6 @@ end Witness
 
 section Cluster
 
-/-- The Peierls bound `V / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)` on the failure probability of a
-gadget with `V` locations, counting graph of degree `≤ Δ` and distance `d`. -/
-noncomputable def clusterBound (V : ℝ) (Δ d : ℕ) (p : ℝ) : ℝ :=
-  V / (Real.exp 1 * Δ) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d /
-    (1 - 2 * Real.exp 1 * Δ * Real.sqrt p)
-
-theorem clusterBound_nonneg {V : ℝ} (hV : 0 ≤ V) {Δ d : ℕ} {p : ℝ}
-    (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) : 0 ≤ clusterBound V Δ d p := by
-  unfold clusterBound
-  have : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
-  positivity
-
-/-- The connected clusters of size exactly `s ≥ d` number at most `V / (e Δ) · (e Δ)^s`. -/
-theorem card_clusters_le {S : Type*} [Fintype S] (G : SimpleGraph S)
-    [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
-    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d) (s : ℕ)
-    (hs : d ≤ s) :
-    (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-      (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (Real.exp 1 * Δ) ^ s := by
-  classical
-  have hfilt : ((G.connectedClustersGE d).filter fun C => C.card = s) =
-      univ.filter fun C : Finset S => C.card = s ∧ G.IsConnectedFinset C := by
-    ext C
-    simp only [mem_filter, SimpleGraph.mem_connectedClustersGE, mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hc⟩, hcard⟩
-      exact ⟨hcard, hc⟩
-    · rintro ⟨hcard, hc⟩
-      exact ⟨⟨hcard ▸ hs, hc⟩, hcard⟩
-  rw [hfilt]
-  have hlam : 0 < Real.exp 1 * (Δ : ℝ) := by
-    have : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
-    positivity
-  have hpow : (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (Real.exp 1 * Δ) ^ s =
-      (Fintype.card S : ℝ) * (Real.exp 1 * Δ) ^ (s - 1) := by
-    conv_lhs => rw [← Nat.sub_add_cancel (le_trans hd hs), pow_succ']
-    field_simp
-  rw [hpow]
-  exact G.card_connectedFinset_le hΔ s
-
 variable {Loc : Type*} {Ω : Type*} {path : Ω → Finset Loc}
 
 /-- **Gadgets with a cluster witness.** Let a gadget occupy the locations `emb S` of the
@@ -347,16 +311,6 @@ theorem Witnessed.ofCluster {S : Type*} [Fintype S] [DecidableEq S] (emb : S ↪
       C.card ≤ 2 * (C ∩ loc ω).card) :
     Witnessed path (fun _ => p) (univ.map emb) E (clusterBound (Fintype.card S) Δ d p) := by
   classical
-  have hp1 : p ≤ 1 := by
-    have hexp : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-    have hΔ' : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
-    have h1 : 1 ≤ Real.exp 1 * Δ := one_le_mul_of_one_le_of_one_le hexp hΔ'
-    have h2 : 2 * Real.sqrt p ≤ 2 * Real.exp 1 * Δ * Real.sqrt p := by
-      have := Real.sqrt_nonneg p
-      nlinarith
-    have hs : Real.sqrt p ≤ 1 := by linarith
-    have := Real.sq_sqrt hp
-    nlinarith [Real.sqrt_nonneg p]
   let H : BadFamily S := BadFamily.halfBad (G.connectedClustersGE d)
   refine ⟨H.image fun f => f.map emb, fun f hf => ?_, fun ω hω => ?_, ?_⟩
   · obtain ⟨g, -, rfl⟩ := mem_image.mp hf
@@ -367,23 +321,12 @@ theorem Witnessed.ofCluster {S : Type*} [Fintype S] [DecidableEq S] (emb : S ↪
         ⟨C, SimpleGraph.mem_connectedClustersGE.mpr ⟨hdC, hC⟩, hhalf⟩
     obtain ⟨g, hg, hgl⟩ := (BadFamily.not_avoiding_iff H _).mp hna
     exact ⟨g.map emb, mem_image_of_mem _ hg, (map_subset_map.mpr hgl).trans (hloc ω)⟩
-  · have hlam : 0 ≤ Real.exp 1 * (Δ : ℝ) := by positivity
-    have hr' : 2 * (Real.exp 1 * Δ) * Real.sqrt p < 1 := by linarith
-    have hA : 0 ≤ (Fintype.card S : ℝ) / (Real.exp 1 * Δ) := by positivity
-    calc BadFamily.enumerator (H.image fun f => f.map emb) (fun _ => p)
+  · calc BadFamily.enumerator (H.image fun f => f.map emb) (fun _ => p)
         ≤ ∑ f ∈ H, ∏ _l ∈ f.map emb, p :=
           sum_image_le_of_nonneg fun _ _ => prod_nonneg fun _ _ => hp
-      _ = H.enumerator (fun _ => p) := by
-          refine sum_congr rfl fun f _ => ?_
-          rw [prod_map]
-      _ ≤ (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (2 * (Real.exp 1 * Δ) * Real.sqrt p) ^ d /
-            (1 - 2 * (Real.exp 1 * Δ) * Real.sqrt p) :=
-          BadFamily.enumerator_halfBad_le _ hp hp1 hA hlam hr'
-            (card_clusters_le G hΔ hΔ1 hd) fun C hC =>
-              (SimpleGraph.mem_connectedClustersGE.mp hC).1
-      _ = clusterBound (Fintype.card S) Δ d p := by
-          unfold clusterBound
-          ring_nf
+      _ = H.enumerator (fun _ => p) := sum_congr rfl fun f _ => prod_map ..
+      _ ≤ _ := ComposableFT.enumerator_halfBad_connectedClustersGE_le_ceil G hΔ hΔ1 hd hp
+          (ComposableFT.lt_inv_sq_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hp hr)
 
 /-! ### Certificates imported from the library -/
 
@@ -501,56 +444,54 @@ section Uniform
 /-- The uniform gadget bound `c d³ / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)` for gadgets on
 patches of distance `d` with at most `c d³` locations. -/
 noncomputable def uniformBound (c : ℝ) (Δ : ℕ) (p : ℝ) (d : ℕ) : ℝ :=
-  clusterBound (c * (d : ℝ) ^ 3) Δ d p
+  c * (d : ℝ) ^ 3 / (Real.exp 1 * Δ) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d /
+    (1 - 2 * Real.exp 1 * Δ * Real.sqrt p)
 
-theorem clusterBound_eq {V : ℝ} {Δ d : ℕ} (hΔ : 1 ≤ Δ) (hd : 1 ≤ d) (p : ℝ) :
-    clusterBound V Δ d p = V * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) /
-      (1 - 2 * Real.exp 1 * Δ * Real.sqrt p) := by
-  unfold clusterBound
-  have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
-  have he : 0 < Real.exp 1 := Real.exp_pos 1
-  conv_lhs => rw [← Nat.sub_add_cancel hd, pow_succ]
-  field_simp
+theorem mul_uniformBound (a c : ℝ) (Δ : ℕ) (p : ℝ) (d : ℕ) :
+    a * uniformBound c Δ p d = uniformBound (a * c) Δ p d := by
+  unfold uniformBound
+  ring
 
-/-- **Monotonicity of the cluster bound.** More locations, a larger degree bound and a smaller
-distance give a larger bound. Hence the bounds of the individual gadgets (`Δ = 10, 52, 115200`)
-are all dominated by one uniform bound. -/
-theorem clusterBound_mono {V V' : ℝ} {Δ Δ' d d' : ℕ} {p : ℝ} (hV0 : 0 ≤ V)
-    (hV : V ≤ V') (hΔ1 : 1 ≤ Δ) (hΔ : Δ ≤ Δ') (hd1 : 1 ≤ d') (hd : d' ≤ d)
-    (hr : 2 * Real.exp 1 * Δ' * Real.sqrt p < 1) :
-    clusterBound V Δ d p ≤ clusterBound V' Δ' d' p := by
-  rw [clusterBound_eq hΔ1 (hd1.trans hd), clusterBound_eq (hΔ1.trans hΔ) hd1]
+theorem uniformBound_add (c c' : ℝ) (Δ : ℕ) (p : ℝ) (d : ℕ) :
+    uniformBound c Δ p d + uniformBound c' Δ p d = uniformBound (c + c') Δ p d := by
+  unfold uniformBound
+  ring
+
+theorem uniformBound_mono {c c' : ℝ} (hcc : c ≤ c') {Δ : ℕ} {p : ℝ} {d : ℕ}
+    (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) : uniformBound c Δ p d ≤ uniformBound c' Δ p d := by
+  have := sub_pos.2 hr
+  unfold uniformBound
+  gcongr
+
+/-- **The uniform bound dominates the cluster bounds** of the gadgets with at most `c d'³`
+locations, degree bound `Δ ≤ Δ'` and distance `d ≥ d' ≥ 1` (`Δ = 10, 52, 115200` in the
+library). -/
+theorem clusterBound_le_uniform {V c : ℝ} {Δ Δ' d d' : ℕ} {p : ℝ} (hV0 : 0 ≤ V)
+    (hV : V ≤ c * (d' : ℝ) ^ 3) (hΔ1 : 1 ≤ Δ) (hΔ : Δ ≤ Δ') (hd1 : 1 ≤ d') (hd : d' ≤ d)
+    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ' * Real.sqrt p < 1) :
+    clusterBound V Δ d p ≤ uniformBound c Δ' p d' := by
   have hΔR : (Δ : ℝ) ≤ Δ' := by exact_mod_cast hΔ
-  have hr0 : 0 ≤ 2 * Real.exp 1 * Δ * Real.sqrt p := by positivity
-  have hrr : 2 * Real.exp 1 * Δ * Real.sqrt p ≤ 2 * Real.exp 1 * Δ' * Real.sqrt p := by
-    gcongr
-  have hr1 : 2 * Real.exp 1 * Δ * Real.sqrt p < 1 := lt_of_le_of_lt hrr hr
-  have hden : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
-  have hden' : 0 < 1 - 2 * Real.exp 1 * Δ' * Real.sqrt p := by linarith
+  have hΔ0 : (0 : ℝ) < Δ := Nat.cast_pos.2 hΔ1
+  have hΔ0' := hΔ0.trans_le hΔR
+  have hrr : 2 * Real.exp 1 * Δ * Real.sqrt p ≤ 2 * Real.exp 1 * Δ' * Real.sqrt p := by gcongr
+  have hr1 := hrr.trans_lt hr
+  have hden' := sub_pos.2 hr
+  refine (ComposableFT.clusterBound_le_sqrt hV0 hΔ1 d hp
+    (ComposableFT.lt_inv_sq_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hp hr1)).trans ?_
+  -- one factor `2 e Δ √p` cancels the factor `1 / (e Δ)`
+  have key : ∀ (M D : ℝ) (n : ℕ), 0 < D → 1 ≤ n →
+      M / (Real.exp 1 * D) * (2 * Real.exp 1 * D * Real.sqrt p) ^ n =
+        M * (2 * Real.sqrt p) * (2 * Real.exp 1 * D * Real.sqrt p) ^ (n - 1) := by
+    intro M D n hD hn
+    conv_lhs => rw [← Nat.sub_add_cancel hn, pow_succ]
+    field_simp
+  rw [uniformBound, key _ _ _ hΔ0 (hd1.trans hd), key _ _ _ hΔ0' hd1]
   have hpow : (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) ≤
       (2 * Real.exp 1 * Δ' * Real.sqrt p) ^ (d' - 1) :=
-    (pow_le_pow_of_le_one hr0 hr1.le (by omega)).trans (pow_le_pow_left₀ hr0 hrr _)
-  have hs : 0 ≤ 2 * Real.sqrt p := by positivity
-  calc V * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) /
-        (1 - 2 * Real.exp 1 * Δ * Real.sqrt p)
-      ≤ V' * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ' * Real.sqrt p) ^ (d' - 1) /
-          (1 - 2 * Real.exp 1 * Δ * Real.sqrt p) := by
-        have : 0 ≤ V' := hV0.trans hV
-        gcongr
-    _ ≤ V' * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ' * Real.sqrt p) ^ (d' - 1) /
-          (1 - 2 * Real.exp 1 * Δ' * Real.sqrt p) := by
-        have : 0 ≤ V' * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ' * Real.sqrt p) ^ (d' - 1) := by
-          have : 0 ≤ V' := hV0.trans hV
-          positivity
-        exact div_le_div_of_nonneg_left this hden' (by linarith)
-
-/-- A gadget with at most `c d³` locations, degree bound `Δ ≤ Δ'` and distance `d ≥ 1` has
-cluster bound at most `uniformBound c Δ' p d`. -/
-theorem clusterBound_le_uniform {V c : ℝ} {Δ Δ' d : ℕ} {p : ℝ} (hV0 : 0 ≤ V)
-    (hV : V ≤ c * (d : ℝ) ^ 3) (hΔ1 : 1 ≤ Δ) (hΔ : Δ ≤ Δ') (hd : 1 ≤ d)
-    (hr : 2 * Real.exp 1 * Δ' * Real.sqrt p < 1) :
-    clusterBound V Δ d p ≤ uniformBound c Δ' p d :=
-  clusterBound_mono hV0 hV hΔ1 hΔ hd le_rfl hr
+    (pow_le_pow_of_le_one (by positivity) hr1.le (by omega)).trans
+      (pow_le_pow_left₀ (by positivity) hrr _)
+  have := hV0.trans hV
+  gcongr
 
 /-- The `Z̄ Z̄` merge of two distance-`d` patches with `d` noisy rounds (`m = T = d - 1`) has
 distance `d` and at most `12 d³` locations. -/
@@ -605,7 +546,7 @@ theorem witnessed_mergeZZ_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
     (by exact_mod_cast rate_le_of_le hΔ hr) loc hloc
   rw [hdist] at h
   refine h.mono subset_rfl (fun _ h => h) (clusterBound_le_uniform (by positivity)
-    (hcard.trans (by gcongr)) (by norm_num) hΔ hd hr)
+    (hcard.trans (by gcongr)) (by norm_num) hΔ hd le_rfl hp hr)
 
 open Matrix in
 /-- **`d` idle rounds of a distance-`d` patch have the uniform bound.** The imported certificate
@@ -627,7 +568,7 @@ theorem witnessed_surfaceMemory_uniform {d : ℕ} (hd : 1 ≤ d)
       52 (d - 1 + 1) p ≤ uniformBound c Δ p d := by
     rw [Nat.sub_add_cancel hd]
     exact clusterBound_le_uniform (by positivity)
-      ((surfaceMemory_card_le d hd).trans (by gcongr)) (by norm_num) hΔ hd hr
+      ((surfaceMemory_card_le d hd).trans (by gcongr)) (by norm_num) hΔ hd le_rfl hp hr
   exact h.mono subset_rfl (fun _ h => h) hb
 
 /-- **Composite gadgets.** A gadget made of `n` sub-gadgets (a lattice-surgery `CNOT`: a

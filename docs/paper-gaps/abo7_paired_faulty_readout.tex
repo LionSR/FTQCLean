@@ -1,0 +1,41 @@
+% Aharonov--Ben-Or, published Section 7: final destructive decoding.
+\paragraph{Faulty destructive readout.}
+The actual physical word is sampled in the computational basis and
+passed through a complete classical reporting kernel that may
+correlate both blocks and corrupt marked columns.  Decode the
+reported word with the degree-bounded Reed--Solomon decoder; the
+decoder does not see the marked locations.  A dressed polynomial
+codeword's dit shifts and report shifts are charged in their union.
+For a definite encoded label, all incorrect decoded reference
+blocks vanish and the correct block contains the full original
+reference marginal.  For an arbitrary logical/reference state,
+every selected decoded reference block is a scalar multiple of the
+corresponding ideal logical slice, with coherent paths combined
+before the probability calculation.  The certificate applies
+directly after the native marked SUM and the native noisy successor
+recoveries, without another clean quantum recovery before measuring.
+
+\paragraph{Remaining scope.}
+The kernel models classical report corruption after computational
+measurement, not arbitrary coherent readout circuitry.  The
+branch-factor theorem by itself does not prove the equality of
+every logical-label probability for arbitrary logical superpositions:
+one must additionally control how the incoming physical branch
+was prepared and the induced weights.  This is not a quantum
+replacement theorem for overlapping extended rectangles.
+
+\paragraph{Signed error of only the classical terminal reader.}
+The reference state in each true word block is the unnormalized Gram
+matrix after tracing the recovery record.  The report kernel is
+classical: group its weights by the total polynomial decoder and
+compare, at the same true word, with the point mass on its clean
+decoded label.  The unhalved signed column size is exactly twice
+the wrong \emph{decoded} label probability times the reference size.
+The actual terminal instrument satisfies the corresponding
+trace-norm bound, summed over true words with their Born masses.
+A uniform cap $\epsilon$ gives $2\epsilon$ on any unit-mass input.
+Errors in the reported word that do not alter its decoded label do
+not enter this location's bound.  This estimate changes only the
+classical report transfer on the same quantum input.  It supplies
+neither a signed-noise model for gates and waits nor a recursive
+ownership or good-path theorem.

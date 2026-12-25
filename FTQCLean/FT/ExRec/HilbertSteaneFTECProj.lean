@@ -111,7 +111,7 @@ end Criteria
 
 /-! ### Diagonal operators on the register -/
 
-theorem piKron_diagonal {ι : Type} [Fintype ι] (f : ι → F2 → ℂ) :
+theorem piKronecker_diagonal {ι : Type} [Fintype ι] (f : ι → F2 → ℂ) :
     (piKronecker fun i => Matrix.diagonal (f i)) = Matrix.diagonal fun σ : ι → F2 => ∏ i, f i
         (σ i) := by
   classical
@@ -315,7 +315,7 @@ theorem zmeasOp_conj_mul (t : ℕ) (m : F2) (r : Fin 7 → F2) :
       rw [wrF_conj_mul, hZ_eq_diagonal]
     · simp only [ite_eq_right hq]
       rw [conjTranspose_one, Matrix.one_mul, ← diagonal_one]
-  rw [hA, hB, piKron_diagonal, piKron_diagonal, kr_diagonal]
+  rw [hA, hB, piKronecker_diagonal, piKronecker_diagonal, kr_diagonal]
   refine congrArg diagonal ?_
   funext σ
   simp only [Function.comp_apply]

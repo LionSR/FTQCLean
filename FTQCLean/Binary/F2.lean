@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # The field with two elements
@@ -46,18 +46,36 @@ theorem add_self (a : F2) : a + a = 0 :=
 theorem vec_add_self {ι : Type*} (a : ι → F2) : a + a = 0 :=
   funext fun j => add_self (a j)
 
+/-- Two binary vectors have sum zero if and only if they are equal. -/
+theorem vec_add_eq_zero_iff {ι : Type*} {a b : ι → F2} : a + b = 0 ↔ a = b := by
+  rw [add_eq_zero_iff_eq_neg, show -b = b from funext fun j => neg_eq (b j)]
+
+/-- Adding a binary vector twice changes nothing. -/
+theorem vec_add_add_cancel {ι : Type*} (a b : ι → F2) : a + b + b = a := by
+  rw [add_assoc, vec_add_self, add_zero]
+
+/-- Subtraction of binary vectors is addition. -/
+theorem vec_sub_eq_add {ι : Type*} (a b : ι → F2) : a - b = a + b := by
+  rw [sub_eq_add_neg, show -b = b from funext fun j => neg_eq (b j)]
+
 /-- An element of `F2` is zero or one. -/
 theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
   revert a; decide
 
-/-- A sum over the two elements of `F2`; the `F2` spelling of `Fin.sum_univ_two`, which `rw`
-cannot apply to `ZMod 2` directly. -/
-theorem sum_univ_two {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- An element of `F2` different from zero is one. -/
 theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
   (eq_zero_or_eq_one a).resolve_left h
+
+/-- A sum over `F2` has two terms; the `F2` spelling of `Fin.sum_univ_two`, which `rw` cannot
+apply to `ZMod 2` directly. -/
+theorem sum_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
+/-- The sign `(-1) ^ a` is multiplicative. -/
+theorem neg_one_pow_val_add {R : Type*} [Ring R] (a b : F2) :
+    (-1 : R) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
 
 /-- The additive map `F2 → ZMod 4` sending `1` to `2`. A phase `i ^ k` is stored as
 `k : ZMod 4`, so this map turns the bit `a` into the sign `(-1) ^ a = i ^ (2a)`. -/

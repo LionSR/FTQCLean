@@ -1,0 +1,60 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{The ancilla of the Toffoli gate for CSS codes}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+This note is about the proof of Theorem~5 of Aharonov and Ben-Or, in the subsection
+``Construction of the Ancilla state $|A\rangle$''. The theorem is true. The construction in the
+paper does not tolerate one fault, and a small change repairs it.
+
+\section{The construction in the paper}
+
+Write $|A\rangle=\tfrac12\sum_{a,b}|S_aS_bS_{ab}\rangle$ and
+$|B\rangle=\tfrac12\sum_{a,b}|S_aS_bS_{ab+1}\rangle$. Let $K$ be the operator with sign
+$(-1)^{\sum_i(a_ib_i+d_i)}$ on the word $(a,b,d)$ of the three blocks. Then
+$K|A\rangle=|A\rangle$ and $K|B\rangle=-|B\rangle$. The paper prepares
+$(|A\rangle+|B\rangle)/\sqrt2$, couples it to three encoded cat states one after the other, and reads
+the sign of $K$ from each of them. If the majority of the three signs is $-1$, it applies the encoded
+NOT to the third block.
+
+The paper argues that a fault spoils at most one of the three signs. This is true for a fault in a cat
+state. It is false for a fault in the three blocks.
+
+\section{One fault that gives a logical error}
+
+Suppose that the first sign was read without a fault and was $+1$. The three blocks are in the state
+$|A\rangle$. Let a fault now apply $X$ to the bit $i$ of the second block. Since
+$KX_{b_i}=X_{b_i}Z_{a_i}K$,
+\[
+  \tfrac12(1\pm K)\,X_{b_i}|A\rangle=X_{b_i}\,\tfrac12(1\pm Z_{a_i})|A\rangle .
+\]
+Both vectors have squared norm $\tfrac12$, because $\langle A|Z_{a_i}|A\rangle=0$. The second sign is
+therefore random. After it the blocks are in an eigenstate of $K$, so the third sign agrees with the
+second. With probability $\tfrac12$ the majority is $-1$, and the encoded NOT is applied. The result is
+\[
+  X_{b_i}\,\tfrac12(1-Z_{a_i})|B\rangle ,
+\]
+which is the wrong ancilla $|B\rangle$ up to an operator on the bit $i$ of every block. No bound on the
+number of affected bits helps, since the error is a logical one.
+
+An $X$ error on the second block before the first sign has the same effect.
+
+\section{The repair}
+
+It is enough to correct errors in the three blocks between the readings. A fault in the blocks then
+spoils at most one sign: either the reading which follows it, or none. A fault in a correction leaves an
+error on one bit of a block, which the next correction removes. The correction may be done with the
+procedure of the same theorem, which does not use the Toffoli gate on encoded states.
+
+In the library this is \leanid{FTQCLean.AharonovBenOr.CSSMachine.calibrate}. It takes the correction as
+an argument. The theorem \leanid{FTQCLean.AharonovBenOr.CSSMachine.calibrate_source} says that one
+fault in it leaves an error on one bit of every block, and
+\leanid{FTQCLean.AharonovBenOr.CSSMachine.DoublyEvenCode.product_source} is the case of the ancilla
+$|A\rangle$. With them every gate has spread one, while the theorem in the paper allows four.
+
+\end{document}

@@ -293,20 +293,19 @@ theorem QNoise.clearOff_V {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) 
   rw [e, _root_.add_apply, hME, hA, FunLike.coe_sum, Finset.sum_apply]
   exact (clearOff_slotOp _ _ _ hΨ).add (ClearOff.sum _ fun i _ => clearOff_slotOp _ _ _ hΨ)
 
-/-- **Isometric coherent noise preserves the norm of the initial state.** -/
-theorem QNoise.norm_evolution_initVec {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
-    (hN : N.IsIsometric) (h₀ : H) : ‖N.evolution (initVec D.L D.Q h₀)‖ = ‖h₀‖ := by
+/-- **Isometric coherent noise preserves the norm of every input with a clear register.** -/
+theorem norm_evolution_of_clear {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
+    (hN : N.IsIsometric) {v : StateSp (Cfg D.L D.Q) H} (hv : ClearOff (fun _ => False) v) :
+    ‖N.evolution v‖ = ‖v‖ := by
   have key : ∀ P : List (D.L × Op D.Q), (P.map Prod.fst).Nodup → (∀ x ∈ P, x ∈ D.prog) →
-      ClearOff (fun l => l ∈ P.map Prod.fst)
-          ((P.map fun x => N.V x.1).reverse.prod (initVec D.L D.Q h₀)) ∧
-        ‖(P.map fun x => N.V x.1).reverse.prod (initVec D.L D.Q h₀)‖ = ‖h₀‖ := by
+      ClearOff (fun l => l ∈ P.map Prod.fst) ((P.map fun x => N.V x.1).reverse.prod v) ∧
+        ‖(P.map fun x => N.V x.1).reverse.prod v‖ = ‖v‖ := by
     intro P
     induction P using List.reverseRecOn with
     | nil =>
       intro _ _
-      refine ⟨fun p l' _ hp => initVec_clearOff h₀ p l' id hp, ?_⟩
+      refine ⟨fun p l' _ hp => hv p l' id hp, ?_⟩
       rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
-      exact norm_initVec _ _ h₀
     | append_singleton P x ih =>
       intro hnd hsub
       have hnd' : (P.map Prod.fst).Nodup := by
@@ -331,6 +330,12 @@ theorem QNoise.norm_evolution_initVec {D : STower.Circuit Out} {q : ℝ} (N : QN
       · exact (hN x.1 _ fun p hp => hc p x.1 hx hp).trans hn
   have h := (key D.prog D.nodup fun _ h => h).2
   rwa [QNoise.evolution, evolS_apply]
+
+/-- **Isometric coherent noise preserves the norm of the initial state.** -/
+theorem QNoise.norm_evolution_initVec {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q)
+    (hN : N.IsIsometric) (h₀ : H) : ‖N.evolution (initVec D.L D.Q h₀)‖ = ‖h₀‖ :=
+  (norm_evolution_of_clear N hN fun p l' _ hp => initVec_clearOff h₀ p l' id hp).trans
+    (norm_initVec _ _ h₀)
 
 /-- **The coherent over-rotations are isometric noise**: every location of `rotNoise` is the
 ideal instrument followed by the unitary `exp(-i θ Z)`, with the bath idle. -/

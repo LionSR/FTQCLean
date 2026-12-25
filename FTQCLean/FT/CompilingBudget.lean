@@ -28,7 +28,7 @@ gates with fault-tolerant gadgets.
    is the output distribution of the approximate circuit. Since the final state of the
    approximate circuit is within `δ T` of the ideal one (`norm_prod_ofFn_sub_le`), the
    distribution `D''` is within `δ T` of the ideal distribution `D` in statistical distance
-   (`statDist_born_le`, `statDist_born_circuit_le`), and the total distance is at most
+   (`tvDist_born_le`, `statDist_born_circuit_le`), and the total distance is at most
    `p_l m_δ T + δ T` (`statDist_compiled_le`). Choosing `δ < ε / (2T)` and
    `p_l < ε / (2 m_δ T)` makes it less than `ε` (`statDist_compiled_lt`).
 
@@ -49,7 +49,7 @@ Section 15.1.2 (Theorems 15.1 and 15.2 and the polylogarithmic overhead).
 
 ## Main statements
 
-* `CompilingBudget.statDist_born_le`: `totalVariationDistance (born ψ) (born φ) ≤ ‖ψ - φ‖`.
+* `CompilingBudget.tvDist_born_le`: `totalVariationDistance (born ψ) (born φ) ≤ ‖ψ - φ‖`.
 * `CompilingBudget.statDist_born_circuit_le`: approximate gates move the output distribution
   by at most `T δ`.
 * `CompilingBudget.statDist_mixture_two_le`, `CompilingBudget.statDist_compiled_le`,
@@ -105,7 +105,7 @@ theorem isProbDist_born {ψ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) : IsPro
 
 /-- **Close states have close measurement distributions**: for unit vectors `ψ`, `φ`, the
 statistical distance of the Born distributions is at most `‖ψ - φ‖`. -/
-theorem statDist_born_le {ψ φ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) (hφ : ‖φ‖ = 1) :
+theorem tvDist_born_le {ψ φ : EuclideanSpace ℂ n} (hψ : ‖ψ‖ = 1) (hφ : ‖φ‖ = 1) :
     totalVariationDistance (born ψ) (born φ) ≤ ‖ψ - φ‖ := by
   have hterm : ∀ x, |born ψ x - born φ x| ≤ ‖ψ x - φ x‖ * (‖ψ x‖ + ‖φ x‖) := by
     intro x
@@ -177,7 +177,7 @@ theorem statDist_born_circuit_le {T : ℕ} {U U' : Fin T → Matrix n n ℂ}
       ≤ T * δ := by
   have hmem := SolovayKitaev.list_prod_ofFn_mem_unitary hU
   have hmem' := SolovayKitaev.list_prod_ofFn_mem_unitary hU'
-  refine (statDist_born_le (by rw [norm_circuitOut_of_unitary hmem', hψ])
+  refine (tvDist_born_le (by rw [norm_circuitOut_of_unitary hmem', hψ])
     (by rw [norm_circuitOut_of_unitary hmem, hψ])).trans ?_
   rw [circuitOut_sub]
   calc ‖circuitOut ((List.ofFn U').prod - (List.ofFn U).prod) ψ‖
@@ -355,7 +355,7 @@ theorem cliffordT_compiled_statDist_lt :
   have hdist : totalVariationDistance (born (circuitOut
         (List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod ψ))
       (born (circuitOut (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod ψ)) < ε / 2 := by
-    refine (statDist_born_le (by rw [norm_circuitOut_of_unitary hW, hψ])
+    refine (tvDist_born_le (by rw [norm_circuitOut_of_unitary hW, hψ])
       (by rw [norm_circuitOut_of_unitary hU, hψ])).trans_lt ?_
     rw [circuitOut_sub]
     calc _ ≤ ‖(List.ofFn fun i => (((w i).prod : SU[F2]) : Matrix F2 F2 ℂ)).prod -

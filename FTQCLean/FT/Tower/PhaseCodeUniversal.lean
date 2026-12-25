@@ -48,7 +48,7 @@ normalized (`PhaseCausal.PBot.isProbDist_physLaw`).
   `PhaseTower.phaseReduction` (two phase faults or one other fault in an extended rectangle of at
   most `51` locations); `PhaseUniv.rate_reduction_le`: rate at most
   `p_b = C(51, 2) p_Z² + 51 p_X`.
-* `PhaseUniv.statDist_le_of_advNoise` and **`PhaseUniv.statDist_le` (physical form)**: for a
+* `PhaseUniv.statDist_le_of_advNoise` and **`PhaseUniv.tvDist_le` (physical form)**: for a
   universal circuit `A` and `p_b ≤ p_th = C(5785, 3) ^ (-1/2)`, every local stochastic biased
   noise of rates `p_Z`, `p_X` on the bottom of the level `l`, the controller decoding in time
   order and choosing the gadgets on the decoded record, leaves the outcome distribution within
@@ -210,7 +210,7 @@ order (through the phase-code decoders and the decoders of the `[[25, 1, 5]]` le
 chooses the gadgets of the phase code on it. Then the outcome distribution
 (`∑ w_i physLaw F_i`) is within `|L| p_th (p_b / p_th) ^ (3 ^ l)` of the ideal adaptive Born law
 of `A`. No hypothesis on the levels. -/
-theorem statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
+theorem tvDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hreg : failBound 51 1 pZ pX ≤ BS5Tower.towerThreshold) (l : ℕ)
     (ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
@@ -275,7 +275,7 @@ theorem word_statDist_le (g : Fin k → CTGate ι) (ψ : (ι → F2) → ℂ)
       Fintype.card (ucirc g ψ hψ).C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   rw [← bornLaw_ucirc g ψ hψ]
-  exact statDist_le hZ hX hreg l ν hν
+  exact tvDist_le hZ hX hreg l ν hν
 
 /-- **Theorem 10.4 for every Clifford + `T` circuit on the phase code** (physical form): if
 `C(51, 2) p_Z² + 51 p_X < C(5785, 3) ^ (-1/2)`, the high levels reproduce `|(g_k ⋯ g_1 ψ)(y)|²`
@@ -324,7 +324,7 @@ theorem exW_statDist_le (l : ℕ)
     (hν : ∀ x, ν.rate x ≤ biasedRate (1 / 100000) 0 x) :
     |ν.out 0 - (2 - Real.sqrt 2) / 4| ≤ 25 * (BS5Tower.towerThreshold *
         (failBound 51 1 (1 / 100000) 0 / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
-  have h := statDist_le (A := ucirc exW e0 e0_norm) (by norm_num) le_rfl rate_above.2.le l ν hν
+  have h := tvDist_le (A := ucirc exW e0 e0_norm) (by norm_num) le_rfl rate_above.2.le l ν hν
   have hL : Fintype.card (ucirc exW e0 e0_norm).C.L = 25 := by
     change Fintype.card (Fin 4 × Fin 6 ⊕ Fin 1) = 25
     simp

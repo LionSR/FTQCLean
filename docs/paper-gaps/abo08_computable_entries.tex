@@ -1,0 +1,161 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Which gate descriptions admit efficient compilation?}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Definition~19 on p.~1254 of Aharonov and Ben-Or~\cite{abo}
+imposes inverse closure and density after adding scalar phases.
+Theorem~7(3) on the same page asks for efficient computation of
+the translated circuit. These are different conditions. We give a
+sufficient numerical condition, prove the compiler under it and
+exhibit a failure of the unconditional efficiency assertion in
+a finite-file interpretation.
+
+\section{From a scalar to a protected computation}
+
+\texttt{BitTime.PolyNumber} means that one finite Boolean stack
+machine, on unary \(k\), computes binary natural numbers
+\(a,b,c,d\) such that
+\[
+  \left| 2^{-k}\big((a-b)+i(c-d)\big)-z\right|\le 3\,2^{-k}.
+\]
+Its time is polynomial in \(k\). A fixed shift of the input index
+removes the constant factor in the error. The class
+\texttt{PolySet} requires this property of every scalar entry.
+For each finite source the relevant controls can be assembled
+before the circuit arrives. There is no uniform promise about
+discovering names from arbitrary mathematical real numbers.
+
+\begin{enumerate}
+\item \texttt{theorem8\_polytime} proves the projective
+Solovay--Kitaev conclusion of p.~1254. Fix a universal set with
+polynomial-time entries. The proof selects a fixed finite address
+set. For every finite target catalogue with polynomial-time
+entries it gives a Turing program taking a catalogue index and
+\(k\). Its output word has length at most \(B(k+1)^f\), its
+running time is polynomial in \(k\), and the operator error is
+less than \(2^{-k}\) after choosing a global phase. That phase
+cancels on density matrices. Definition~19 alone cannot yield
+the phase-sensitive estimate printed in Theorem~8.
+\item \texttt{CircuitCode.theorem7\_polytime} includes complete
+timed circuit output, polynomial description time, the
+polylogarithmic physical bounds, diamond error and the unhalved
+readout error. It takes finite fixed Kraus presentations with
+polynomial-time entries and positive location arities.
+The target is a Definition~19 set with polynomial-time entries
+augmented by waits, blanks and discard. The installed field
+library is covered by \texttt{theorem7\_installed\_polytime}.
+\item \texttt{Thirteen.theorem14\_polytime\_entries} composes the
+source translation with the protected hardware printer and both
+classical boundary programs. The target can be any Definition~19
+qubit presentation with the auxiliary operations of p.~1273.
+Only a fixed calibration is needed from this final target.
+Its positive threshold is chosen before the finite, numerically
+effective universal source. For every timed source circuit on
+\(n\) qubits, with time \(t\) and volume \(v\), and every
+\(\epsilon>0\), the space, time and volume obey the three
+\texttt{Entrance.Budget} bounds of Theorem~14 on p.~1274,
+with multipliers \(n,t,v\) and powers of a padded logarithm.
+The unary precision is at most \(20\,\texttt{logSize}(v,\epsilon)\).
+The printer, input machine and decoder run in time polynomial in
+the request length. The native \(G_2\) result accepts \(k\)
+directly and guarantees \(2^{-k}\).
+\end{enumerate}
+
+\section{Numerical proof}
+
+Each signed integer is a difference of two naturals. \texttt{Fast${}_2$.binary\_sub} implements subtraction with
+a possible borrow. Balancing the two contributions is important
+for a bound on intermediate tape size. Two guard bits suffice to
+keep each stored unitary component at most \(2^k\) after division,
+with the error required by \texttt{Valid}. No decision about an
+exact rounding tie is used.
+
+\texttt{PolyNumber.fixed} works with a computable update \(F\)
+having \(F(z)=z\) and derivative zero there. On a sufficiently
+small ball the error contracts by a factor \(1/4\). A fixed
+dyadic starting value lies in this ball. The machine computes
+\(F\) to one more bit on each iteration. Its normalized iterate
+has error at most \(6\,2^{-j}\) at precision \(j\), since
+\[
+  \tfrac14\cdot 6\,2^{-j} + 3\,2^{-(j+1)}
+     =6\,2^{-(j+1)} .
+\]
+The normalized bit length is linear in \(j\) up to fixed
+constants. The time bound charges all the iterates. For reciprocals
+use \(w(2-zw)\). If \(z^d\) has a name and \(z\ne 0\), use
+\(w+(w/d)(1-w^d/(z^d))\) for \(d>0\). This selects any fixed
+root by its starting approximation. Zero is handled separately.
+The construction supplies the determinant phase of every fixed
+special-unitary lift. Arithmetic and conjugation preserve the
+class. Column extension and Stinespring dilation stay in any
+conjugation-closed coefficient field, including this one.
+
+\section{A strict extension and a negative control}
+
+Let \(L=\sum_{i\ge 0}2^{-i!}\).
+\texttt{liouville\_poly} computes the first \(j+1\) summands with
+binary exponents capped at \(j+1\). Omitting contributions below
+one unit and bounding the tail costs at most
+\((j+2)2^{-j}\). Taking \(j=2k+4\) and rescaling suffices.
+Mathlib proves the transcendence of \(L\).
+Add to the finite three-qubit presentation one rank-one
+rotation and its inverse. On a fixed basis input a single
+outcome now has probability \(1/(1+L)\).
+\texttt{GateNames.measured\_transcendental} and
+\texttt{example\_compiled} prove this presentation is outside
+the algebraic class and admits the compiler. The regression
+test also instantiates the protected execution on this input.
+
+For the converse test, vary the probability as
+\(b(x)=1/(1+\exp x)\) over the reals. Fix any finite output
+alphabet. A witness to the one-event prediction problem has
+three pieces, a closed program, a fixed source file and the
+target dictionary. All three range over countable sets.
+\texttt{NamesProgramSemantics} proves that replacing abstract
+control labels by numerical addresses preserves execution.
+\texttt{CircuitCode.same\_ideal} proves that identical files
+have the same channel even with different internal port types
+and Kraus indices. At each accuracy the deterministic output
+therefore specifies a unique predicted probability. A single
+witness cannot predict two different \(b(x)\)'s to all
+accuracies. This proves \texttt{prediction\_obstruction},
+even allowing unbounded time and output length.
+
+Consequently \texttt{GateNames.theorem7\_obstruction} gives,
+for each fixed finite target, a fixed finite Definition~19
+source for which no such compiler exists. This addresses a
+reading of Theorem~7(3) in which a gate has a fixed finite
+name and the requested accuracy is a separate input. Supplying
+an additional stream of approximations changes the problem.
+The argument leaves the existence assertion of Theorem~14
+untouched.
+
+\section{Physical scope}
+
+The operational conventions are those of the machine execution
+note. The inputs are repeated computational-basis bits. The code
+uses the connected polynomial construction with its two recovery
+passes and partial trace. It differs from the literal schedule
+in Section~7. The two guarantees are a positive fault-record
+law with joint faults within ticks and, separately, local
+post-gate channels controlled in diamond norm. The bound on
+the decoded distribution is the sum of absolute errors of
+p.~1223. The proof does not infer the generic noisy induction
+of Lemma~9 from Definition~20 or allow arbitrary correlated
+coherent noise.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PolynomialCorrection
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCorrection
 
 open scoped Matrix
 open Matrix FTQCLean.ReversibleArithmetic FTQCLean.AharonovBenOr

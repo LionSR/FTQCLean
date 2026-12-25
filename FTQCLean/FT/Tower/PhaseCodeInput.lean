@@ -39,7 +39,7 @@ thus be fed to CSS circuits protected by the phase code and the Steane tower und
   ideal records have the ideal record distribution of `D` (`PhaseInput.pushI_pft`).
 * **The frame part** (`PhaseInput.frame_simP`): the Pauli frame of `PFT(D)` decodes, by
   `PhaseTower.sim_z` and `PhaseTower.sim_x` at the tape `0`, to a frame of `D` whose faults at the
-  good locations act trivially (`HTower.gaugeF`), and are removed (`MTower.exists_confinedI`).
+  good locations act trivially (`HTower.gaugeF`), and are removed (`MTower.recDistI_confine`).
 
 ## Main statements
 
@@ -621,8 +621,6 @@ every EC gadget. -/
 def Adm (P : List (L × Op Q)) (c : PSite P → Bool) : Prop :=
   ∀ k : Lnk P, par3 (ecRec P k c) = false
 
-theorem liftO_none : LiftO (P := P) none none := trivial
-
 theorem update_par3_add {u : Q → Bool} {q : Q} {U e : W3} (hU : par3 U = u q)
     (he : par3 e = false) : Function.update u q (par3 (U + e)) = u := by
   rw [par3_add, hU, he]
@@ -634,11 +632,6 @@ section GlobalF
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)} (β : L → Bool)
-
-theorem progL_mem {X : Type} {n : ℕ} {f : Fin n → Op X} {y : Fin n × Op X}
-    (hy : y ∈ progL f) : y = (y.1, f y.1) := by
-  obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-  rfl
 
 /-- **The EC gadget of a link in the Heisenberg picture, with an admissible character**: it keeps
 the lift of the same operator of `D`. -/
@@ -897,33 +890,6 @@ theorem fhatI_pft (D : STower.Circuit Out) (hD : IsCSS D) (ρ : Matrix (D.Q → 
     fhat (MTower.recDistI (spft D) (encIn D ρ) 0) c =
       fhat (MTower.recDistI D ρ 0) (aOf D.prog D.basis c) := by
   rw [MTower.fourier_recDistI, MTower.fourier_recDistI, heisI_pft D hD ρ c hc]
-
-/-- An admissible character with decoded character `0` vanishes on every ideal record of
-`PFT(D)` on an encoded input. -/
-theorem dot_of_supportI (D : STower.Circuit Out) (hD : IsCSS D)
-    {ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ} (hρ : MTower.IsDensity ρ) (c : (spft D).L → Bool)
-    (hc : Adm D.prog c) (ha : aOf D.prog D.basis c = fun _ => false) (r : (spft D).L → Bool)
-    (hr : MTower.recDistI (spft D) (encIn D ρ) 0 r ≠ 0) : c ⬝ᵥ r = false := by
-  have h1 := fhatI_pft D hD ρ c hc
-  rw [ha] at h1
-  have h2 : fhat (MTower.recDistI D ρ 0) (fun _ => false) = 1 := by
-    rw [← MTower.sum_recDistI_eq_one D hρ 0]
-    simp [fhat, chiR]
-  have hρ' := isDensity_encIn D hρ
-  have hsum : ∑ r', MTower.recDistI (spft D) (encIn D ρ) 0 r' * (1 - chiR c r') = 0 := by
-    have := MTower.sum_recDistI_eq_one (spft D) hρ' 0
-    simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
-    rw [this, ← fhat, h1, h2, sub_self]
-  have hnn : ∀ r', 0 ≤ MTower.recDistI (spft D) (encIn D ρ) 0 r' * (1 - chiR c r') := by
-    intro r'
-    refine mul_nonneg (MTower.recDistI_nonneg (spft D) hρ'.psd 0 r') ?_
-    rcases chiR_pm c r' with h | h <;> rw [h] <;> norm_num
-  have hz := (Finset.sum_eq_zero_iff_of_nonneg fun r' _ => hnn r').mp hsum r (Finset.mem_univ r)
-  have hchi : chiR c r = 1 := by
-    rcases mul_eq_zero.mp hz with h | h
-    · exact absurd h hr
-    · linarith
-  exact (chiR_eq_one_iff c r).mp hchi
 
 end Ideal
 
@@ -1275,13 +1241,16 @@ variable {Out : Type}
 theorem valid_of_supportI (D : STower.Circuit Out) (hD : IsCSS D)
     {ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ} (hρ : MTower.IsDensity ρ) (r : (spft D).L → Bool)
     (hr : MTower.recDistI (spft D) (encIn D ρ) 0 r ≠ 0) : ValidR D.prog r := by
-  have d := dot_of_supportI D hD hρ
+  have d : ∀ c, Adm D.prog c ∧ aOf D.prog D.basis c = (fun _ => false) → c ⬝ᵥ r = false :=
+    fun c hc => dot_eq_false_of_fhat (MTower.recDistI_nonneg _ (isDensity_encIn D hρ).psd 0)
+      (MTower.sum_recDistI_eq_one _ (isDensity_encIn D hρ) 0) (MTower.sum_recDistI_eq_one D hρ 0)
+      ((fhatI_pft D hD ρ c hc.1).trans (congrArg _ hc.2)) hr
   have hE : ∀ g : Fin 3 → PSite D.prog, Function.Injective g →
       (∀ w : W3, par3 w = false → Adm D.prog (chk g w) ∧
         aOf D.prog D.basis (chk g w) = fun _ => false) → ∃ b, (fun i => r (g i)) = cst3 b := by
     intro g hg ha
-    have h1 := d _ (ha ![true, true, false] rfl).1 (ha ![true, true, false] rfl).2 r hr
-    have h2 := d _ (ha ![false, true, true] rfl).1 (ha ![false, true, true] rfl).2 r hr
+    have h1 := d _ (ha ![true, true, false] rfl)
+    have h2 := d _ (ha ![false, true, true] rfl)
     have h1' := (dot_110 fun i => r (g i)).symm.trans ((dot_chk hg _ r).symm.trans h1)
     have h2' := (dot_011 fun i => r (g i)).symm.trans ((dot_chk hg _ r).symm.trans h2)
     exact ⟨_, w3_const _ h1' h2'⟩
@@ -1292,24 +1261,10 @@ theorem valid_of_supportI (D : STower.Circuit Out) (hD : IsCSS D)
 distribution of `D` on the input.** -/
 theorem pushI_pft (D : STower.Circuit Out) (hD : IsCSS D) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ) :
     (fun m => ∑ r, if tm D.prog D.basis r = m then MTower.recDistI (spft D) (encIn D ρ) 0 r
-      else 0) = MTower.recDistI D ρ 0 := by
-  refine eq_of_fhat_eq fun a => ?_
-  have e1 : fhat (fun m => ∑ r, if tm D.prog D.basis r = m then
-      MTower.recDistI (spft D) (encIn D ρ) 0 r else 0) a =
-      fhat (MTower.recDistI (spft D) (encIn D ρ) 0) (cOf D.prog D.basis a) := by
-    simp only [fhat, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Finset.sum_eq_single (tm D.prog D.basis r)]
-    · simp only [↓reduceIte]
-      congr 1
-      exact chiR_tm D.basis a r
-    · intro m _ hm
-      simp [Ne.symm hm]
-    · simp
-  rw [e1, fhatI_pft D hD ρ _ (adm_cOf D.basis a).1, (adm_cOf D.basis a).2]
-  exact MTower.fhat_maskI D ρ 0 fun x hx hm => by
-    rw [isMeasAt_of_mem D.nodup (l := x.1) (op := x.2) hx, hm, Bool.and_true]
+      else 0) = MTower.recDistI D ρ 0 :=
+  push_eq_of_fhat (chiR_tm D.basis) fun a =>
+    (fhatI_pft D hD ρ _ (adm_cOf D.basis a).1).trans <| (congrArg _ (adm_cOf D.basis a).2).trans <|
+      MTower.fhat_maskI D ρ 0 (and_isMeasAt D.nodup a)
 
 theorem frec_css (D : STower.Circuit Out) (hD : IsCSS D) (G : D.L → Fault) :
     D.frec G = crec D.basis (run D.basis D.prog (fun l => (G l).1) 0 0,
@@ -1373,56 +1328,12 @@ theorem bornLawI_pft (D : STower.Circuit Out) (hD : IsCSS D)
     ∃ G : D.L → Fault, (∀ l, l ∉ B → G l = 0) ∧
       MTower.bornLawI D ρ G = MTower.bornLawI (spft D) (encIn D ρ) F := by
   obtain ⟨G, hG, hfr⟩ := frame_simP D hD hZ hX
-  obtain ⟨G', hG', hd⟩ := MTower.exists_confinedI D ρ _ G hG
-  refine ⟨G', hG', funext fun x => ?_⟩
-  rw [MTower.bornLawI_eq, MTower.bornLawI_eq, hd, MTower.recDistI_shift (spft D) _ F,
-    MTower.recDistI_shift D ρ G]
-  set φ := (spft D).frec F
-  set R : (D.L → Bool) → Prop := fun m => D.readout (m + D.frec G) = x
-  have step1 : ∑ r, (if (spft D).readout r = x then
-      MTower.recDistI (spft D) (encIn D ρ) 0 (r + φ) else 0) =
-      ∑ r', if R (tm D.prog D.basis r') then MTower.recDistI (spft D) (encIn D ρ) 0 r'
-        else 0 := by
-    refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans (Finset.sum_congr rfl fun r' _ => ?_)
-    simp only [Equiv.coe_addRight]
-    rw [add_assoc, bvec_add_self, add_zero]
-    by_cases h0 : MTower.recDistI (spft D) (encIn D ρ) 0 r' = 0
-    · simp [h0]
-    · have hg := valid_of_supportI D hD hρ r' h0
-      have hr : (spft D).readout (r' + φ) = D.readout (tm D.prog D.basis r' + D.frec G) := by
-        change D.readout (decR D.prog D.basis (r' + φ)) = _
-        exact congrArg D.readout ((decR_add D.basis φ hg).trans
-          (congrArg (tm D.prog D.basis r' + ·) hfr.symm))
-      simp only [hr, R]
-  have step2 : ∑ r', (if R (tm D.prog D.basis r') then
-      MTower.recDistI (spft D) (encIn D ρ) 0 r' else 0) =
-      ∑ m, if R m then ∑ r', (if tm D.prog D.basis r' = m then
-        MTower.recDistI (spft D) (encIn D ρ) 0 r' else 0) else 0 := by
-    have e : ∀ m, (if R m then ∑ r', (if tm D.prog D.basis r' = m then
-        MTower.recDistI (spft D) (encIn D ρ) 0 r' else 0) else 0) =
-        ∑ r', if tm D.prog D.basis r' = m then (if R (tm D.prog D.basis r') then
-          MTower.recDistI (spft D) (encIn D ρ) 0 r' else 0) else 0 := by
-      intro m
-      split_ifs with hR
-      · refine Finset.sum_congr rfl fun r' _ => ?_
-        split_ifs <;> simp_all
-      · symm
-        refine Finset.sum_eq_zero fun r' _ => ?_
-        split_ifs <;> simp_all
-    simp only [e]
-    rw [Finset.sum_comm]
-    simp
-  have step3 : ∑ m, (if R m then MTower.recDistI D ρ 0 m else 0) =
-      ∑ r, if D.readout r = x then MTower.recDistI D ρ 0 (r + D.frec G) else 0 := by
-    refine ((Equiv.sum_comp (Equiv.addRight (D.frec G)) _).symm.trans
-      (Finset.sum_congr rfl fun m _ => ?_)).symm
-    simp only [Equiv.coe_addRight, R, add_assoc, bvec_add_self, add_zero]
-  have hp : ∀ m, ∑ r', (if tm D.prog D.basis r' = m then
-      MTower.recDistI (spft D) (encIn D ρ) 0 r' else 0) = MTower.recDistI D ρ 0 m :=
-    fun m => congrFun (pushI_pft D hD ρ) m
-  rw [step1, step2]
-  simp only [hp]
-  exact step3.symm
+  refine ⟨fun l => if l ∈ B then G l else 0, fun _ hl => ite_eq_right hl, funext fun x => ?_⟩
+  rw [MTower.bornLawI_eq, MTower.bornLawI_eq, MTower.recDistI_confine ρ B G hG,
+    MTower.recDistI_shift (spft D) _ F, MTower.recDistI_shift D ρ G]
+  exact sum_readout_eq (pushI_pft D hD ρ) (fun r h0 => congrArg D.readout
+    ((decR_add D.basis _ (valid_of_supportI D hD hρ r h0)).trans
+      (congrArg (tm D.prog D.basis r + ·) hfr.symm))) x
 
 end Main
 

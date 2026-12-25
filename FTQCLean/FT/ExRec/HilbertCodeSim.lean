@@ -1018,7 +1018,8 @@ theorem steane_statDist_le {I : Type*} [Fintype I]
     (ν : AdvNoise ((steaneSim C F z).ftNoisy (StripExRec.countBad 1) (steaneSim_correct C F z)
       StripSim.not_countBad_empty) I) {q : ℝ} (hq : 0 ≤ q) (hν : ∀ l, ν.rate l ≤ q) :
     totalVariationDistance ν.out C.ideal ≤ (n + 2) * (steaneA.choose (1 + 1) * q ^ (1 + 1)) :=
-  StripSim.statDist_out_le (steaneSim_correct C F z) (card_steaneExRec_le (n := n)) ν hq hν
+  StripSim.totalVariationDistance_out_le (steaneSim_correct C F z) (card_steaneExRec_le (n := n)) ν
+      hq hν
 
 end Steane
 

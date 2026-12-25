@@ -71,6 +71,17 @@ theorem forwardMatrix_mulVec [DecidableEq B] [Fintype B] (e : B ≃ B) (x : B �
     (forwardMatrix e).mulVec x = fun b => x (e.symm b) := by
   exact Matrix.permMatrix_mulVec _
 
+theorem forward_entry {Z : Type} [DecidableEq Z] (e : Equiv.Perm Z) (x y : Z) :
+    forwardMatrix e x y = if e.symm x = y then 1 else 0 := by
+  simp only [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq]
+
+open Matrix in
+theorem forward_gram {Z : Type} [DecidableEq Z] [Fintype Z] (e : Equiv.Perm Z) :
+    (forwardMatrix e)ᴴ * forwardMatrix e = 1 := by
+  simp only [forwardMatrix, conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
+    mul_inv_cancel, Matrix.permMatrix_one]
+
 /-- Unchanged target coordinates need not be charged as modified by
 the gate. This form is useful when comparing support footprints. -/
 theorem controlledAdd_coord_eq {ι : Type} [AddGroup A]

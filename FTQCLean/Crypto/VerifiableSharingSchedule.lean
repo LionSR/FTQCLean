@@ -192,11 +192,6 @@ theorem posSemidef_conj_diagProj {Ω : Type} [Fintype Ω] [DecidableEq Ω] (Q : 
 noncomputable def normState {n : Type} (σ : Matrix n n ℂ) [Fintype n] : Matrix n n ℂ :=
   ((((σ.trace.re)⁻¹ : ℝ)) : ℂ) • σ
 
-theorem trace_eq_re_of_posSemidef {n : Type} [Fintype n] {σ : Matrix n n ℂ}
-    (hσ : σ.PosSemidef) : σ.trace = ((σ.trace.re : ℝ) : ℂ) := by
-  have h := Complex.nonneg_iff.1 hσ.trace_nonneg
-  exact Complex.ext rfl (by simpa using h.2.symm)
-
 /-- **Weighted gentle binding**: if every state `σ` of the shares satisfies
 `δ(D (M σ), D σ) ≤ 2 √(ε_X(σ) + ε_Z(σ))`, then for an unnormalized `τ ≥ 0` of trace `p`,
 `p δ(D (M τ̂), D τ̂) ≤ 2 √(p (ε_X(τ) + ε_Z(τ)))` with `τ̂ = τ / p`. -/
@@ -214,7 +209,7 @@ theorem mul_traceDistance_normState_le {n K : Type} [Fintype n] [Fintype K]
   · have hσ : (normState τ).PosSemidef :=
       hτ.smul (Complex.zero_le_real.2 (inv_nonneg.2 hpos.le))
     have hσ1 : (normState τ).trace = 1 := by
-      have ht : τ.trace = (p : ℂ) := trace_eq_re_of_posSemidef hτ
+      have ht : τ.trace = (p : ℂ) := Matrix.trace_eq_re_of_posSemidef hτ
       rw [normState, trace_smul, smul_eq_mul, ← hp, ht, ← Complex.ofReal_mul,
         inv_mul_cancel₀ hpos.ne', Complex.ofReal_one]
     have hw : ∀ A : Matrix n n ℂ, (A * normState τ).trace.re = p⁻¹ * (A * τ).trace.re :=

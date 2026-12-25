@@ -182,14 +182,14 @@ noncomputable def logicalDim (S : StabCode ι) (M : Set ι) : ℕ :=
   finrank F2 (dual S.hat ⊓ supported M : Submodule F2 (Symp ι F2)) -
     finrank F2 (S.hat ⊓ supported M : Submodule F2 (Symp ι F2))
 
-theorem hat_inf_le_dual_inf (S : StabCode ι) (M : Set ι) :
+theorem hat_inf_le_dual_inf_set (S : StabCode ι) (M : Set ι) :
     (S.hat ⊓ supported M : Submodule F2 (Symp ι F2)) ≤ dual S.hat ⊓ supported M :=
   inf_le_inf_right _ S.hat_le_dual
 
 theorem finrank_hat_inf_le (S : StabCode ι) (M : Set ι) :
     finrank F2 (S.hat ⊓ supported M : Submodule F2 (Symp ι F2)) ≤
       finrank F2 (dual S.hat ⊓ supported M : Submodule F2 (Symp ι F2)) :=
-  Submodule.finrank_mono (S.hat_inf_le_dual_inf M)
+  Submodule.finrank_mono (S.hat_inf_le_dual_inf_set M)
 
 theorem logicalDim_add (S : StabCode ι) (M : Set ι) :
     S.logicalDim M + finrank F2 (S.hat ⊓ supported M : Submodule F2 (Symp ι F2)) =
@@ -203,12 +203,12 @@ theorem isCorrectable_iff_logicalDim_eq_zero {S : StabCode ι} {M : Set ι} :
   constructor
   · intro hc
     have : dual S.hat ⊓ supported M = S.hat ⊓ supported M :=
-      le_antisymm (le_inf hc inf_le_right) (S.hat_inf_le_dual_inf M)
+      le_antisymm (le_inf hc inf_le_right) (S.hat_inf_le_dual_inf_set M)
     rw [this] at h
     omega
   · intro h0
     rw [h0, zero_add] at h
-    have := Submodule.eq_of_le_of_finrank_eq (S.hat_inf_le_dual_inf M) h
+    have := Submodule.eq_of_le_of_finrank_eq (S.hat_inf_le_dual_inf_set M) h
     rw [IsCorrectable, ← this]
     exact inf_le_left
 

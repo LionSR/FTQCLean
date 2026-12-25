@@ -454,15 +454,16 @@ theorem isQubitSupportedOn_gate_conj {W O : Matrix (V → F2) (V → F2) ℂ} {T
 /-- A layer of gates of range `r` for the graph `G`: gates `g.2` that are unitary, supported on
 `g.1`, with supports of graph diameter at most `r` and pairwise disjoint (Bravyi–König,
 "constant-depth quantum circuit with short-range gates"). -/
-def IsLayer (G : SimpleGraph V) (r : ℕ) (l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)) :
-    Prop :=
+def IsGeometricLayer (G : SimpleGraph V) (r : ℕ)
+    (l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)) : Prop :=
   l.Pairwise (fun a b => Disjoint a.1 b.1) ∧ ∀ g ∈ l, g.2 ∈ unitaryGroup (V → F2) ℂ ∧
     IsQubitSupportedOn g.2 g.1 ∧ ∀ x ∈ g.1, ∀ y ∈ g.1, G.edist x y ≤ r
 
 /-- The adjoint gates of a layer, in reverse order, form a layer of the same range
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem isLayer_reverse_conjTranspose {r : ℕ} {l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)}
-    (hl : IsLayer G r l) : IsLayer G r ((l.map fun g => (g.1, g.2ᴴ)).reverse) := by
+    (hl : IsGeometricLayer G r l) :
+    IsGeometricLayer G r ((l.map fun g => (g.1, g.2ᴴ)).reverse) := by
   refine ⟨?_, fun g hg => ?_⟩
   · rw [List.pairwise_reverse, List.pairwise_map]
     exact hl.1.imp fun h => h.symm
@@ -475,7 +476,7 @@ theorem isLayer_reverse_conjTranspose {r : ℕ} {l : List (Finset V × Matrix (V
 `N_r(S)`, within `S` and the supports of the gates.
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
 theorem layer_conj_aux {r : ℕ} (l : List (Finset V × Matrix (V → F2) (V → F2) ℂ))
-    (hl : IsLayer G r l) (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V)
+    (hl : IsGeometricLayer G r l) (O : Matrix (V → F2) (V → F2) ℂ) (S : Finset V)
     (hO : IsQubitSupportedOn O S) :
     ∃ A : Finset V, IsQubitSupportedOn ((l.map Prod.snd).prod * O * ((l.map Prod.snd).prod)ᴴ) A ∧
       A ⊆ graphNeighborhood G S r ∧ ∀ v ∈ A, v ∈ S ∨ ∃ g ∈ l, v ∈ g.1 := by
@@ -483,7 +484,7 @@ theorem layer_conj_aux {r : ℕ} (l : List (Finset V × Matrix (V → F2) (V →
   | nil =>
     exact ⟨S, by simpa using hO, subset_graphNeighborhood, fun v hv => Or.inl hv⟩
   | cons g l ih =>
-    have hl' : IsLayer G r l := ⟨(List.pairwise_cons.1 hl.1).2,
+    have hl' : IsGeometricLayer G r l := ⟨(List.pairwise_cons.1 hl.1).2,
       fun g' hg' => hl.2 g' (List.mem_cons_of_mem _ hg')⟩
     obtain ⟨A, hA, hAN, hAS⟩ := ih hl'
     obtain ⟨hgU, hgT, hgr⟩ := hl.2 g List.mem_cons_self
@@ -515,8 +516,9 @@ theorem layer_conj_aux {r : ℕ} (l : List (Finset V × Matrix (V → F2) (V →
 
 /-- **A layer of gates of range `r` is locality preserving with radius `r`.**
 (Bravyi–König, arXiv:1206.1609, proof of Theorem 1). -/
-theorem IsLayer.isLocalityPreserving {r : ℕ} {l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)}
-    (hl : IsLayer G r l) : IsLocalityPreserving G (l.map Prod.snd).prod r := by
+theorem IsGeometricLayer.isLocalityPreserving {r : ℕ}
+    {l : List (Finset V × Matrix (V → F2) (V → F2) ℂ)}
+    (hl : IsGeometricLayer G r l) : IsLocalityPreserving G (l.map Prod.snd).prod r := by
   refine ⟨fun O S hO => ?_, fun O S hO => ?_⟩
   · obtain ⟨A, hA, hAN, -⟩ := layer_conj_aux l hl O S hO
     exact hA.mono hAN
@@ -532,7 +534,8 @@ theorem IsLayer.isLocalityPreserving {r : ℕ} {l : List (Finset V × Matrix (V 
 /-- **A depth-`h` circuit of gates of range `r` is locality preserving with radius `h r`**
 (Bravyi–König, the light cone of a constant-depth circuit). -/
 theorem isLocalityPreserving_circuit {r : ℕ}
-    (c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))) (hc : ∀ l ∈ c, IsLayer G r l) :
+    (c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ)))
+    (hc : ∀ l ∈ c, IsGeometricLayer G r l) :
     IsLocalityPreserving G (c.map fun l => (l.map Prod.snd).prod).prod (c.length * r) := by
   induction c with
   | nil =>
@@ -783,7 +786,8 @@ theorem circuitOp_append (c c' : List (List (Finset V × Matrix (V → F2) (V �
 /-- A circuit of layers of unitary gates is unitary (Bravyi–König, arXiv:1206.1609, proof of
 Theorem 1). -/
 theorem circuitOp_mem_unitaryGroup {r : ℕ}
-    {c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))} (hc : ∀ l ∈ c, IsLayer G r l) :
+    {c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ))}
+    (hc : ∀ l ∈ c, IsGeometricLayer G r l) :
     circuitOp c ∈ unitaryGroup (V → F2) ℂ := by
   refine Submonoid.list_prod_mem _ fun x hx => ?_
   obtain ⟨l, hl, rfl⟩ := List.mem_map.1 hx
@@ -797,7 +801,7 @@ logical operators `J† U J` of the automorphisms `U Π U† = Π` of the code w
 def protectedGates (G : SimpleGraph V) (J : Matrix (V → F2) (κ → F2) ℂ) (r h : ℕ) :
     Set (Matrix.unitaryGroup (κ → F2) ℂ) :=
   {L | ∃ c : List (List (Finset V × Matrix (V → F2) (V → F2) ℂ)), c.length ≤ h ∧
-    (∀ l ∈ c, IsLayer G r l) ∧ circuitOp c * (J * Jᴴ) * (circuitOp c)ᴴ = J * Jᴴ ∧
+    (∀ l ∈ c, IsGeometricLayer G r l) ∧ circuitOp c * (J * Jᴴ) * (circuitOp c)ᴴ = J * Jᴴ ∧
     (L : Matrix (κ → F2) (κ → F2) ℂ) = Jᴴ * circuitOp c * J}
 
 /-- Locality preservation with radius `m` implies it with every larger radius

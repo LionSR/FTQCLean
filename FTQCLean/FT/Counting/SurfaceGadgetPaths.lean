@@ -164,6 +164,20 @@ end Sources
 
 /-! ### Comparison with the uniform gadget bound at an effective rate -/
 
+/-- The uniform gadget bound with one factor `2 e Δ √p` written out. -/
+private theorem uniformBound_eq_sqrt_mul {c : ℝ} {Δ d : ℕ} (hΔ : 1 ≤ Δ) (hd : 1 ≤ d) (p : ℝ) :
+    uniformBound c Δ p d =
+      c * (d : ℝ) ^ 3 * (2 * Real.sqrt p) * (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) /
+        (1 - 2 * Real.exp 1 * Δ * Real.sqrt p) := by
+  unfold uniformBound
+  have hΔ' : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
+  have he : 0 < Real.exp 1 := Real.exp_pos 1
+  have h : (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d =
+      (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (d - 1) * (2 * Real.exp 1 * Δ * Real.sqrt p) := by
+    rw [← pow_succ, Nat.sub_add_cancel hd]
+  rw [h]
+  field_simp
+
 /-- **The path weight at an effective rate `q` is dominated by the uniform gadget bound** at the
 physical rate `p`, if `D √q ≤ e Δ √p` and `2 V √q ≤ c d³ √p`. -/
 theorem walkBound_le_uniformBound_of_sqrt {V c q : ℝ} {D Δ d : ℕ} {p : ℝ} (hc : 0 ≤ c)
@@ -172,8 +186,7 @@ theorem walkBound_le_uniformBound_of_sqrt {V c q : ℝ} {D Δ d : ℕ} {p : ℝ}
     (hVq : 2 * V * Real.sqrt q ≤ c * (d : ℝ) ^ 3 * Real.sqrt p)
     (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
     walkBound V D d q ≤ uniformBound c Δ p d := by
-  unfold uniformBound
-  rw [clusterBound_eq hΔ hd]
+  rw [uniformBound_eq_sqrt_mul hΔ hd]
   have hD0 : (0 : ℝ) < D := Nat.cast_pos.2 (by omega)
   have hs := Real.sqrt_nonneg q
   have hsp := Real.sqrt_nonneg p
@@ -487,12 +500,12 @@ def IsGadgetComposite (n : ℕ) (path : Ω → Finset Loc) (R : Finset Loc) (E :
 
 theorem uniformBound_mul (a c : ℝ) (Δ : ℕ) (p : ℝ) (d : ℕ) :
     uniformBound (a * c) Δ p d = a * uniformBound c Δ p d := by
-  unfold uniformBound clusterBound
+  unfold uniformBound
   ring
 
 theorem uniformBound_nonneg {c : ℝ} (hc : 0 ≤ c) {Δ : ℕ} {p : ℝ} (d : ℕ)
     (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) : 0 ≤ uniformBound c Δ p d := by
-  unfold uniformBound clusterBound
+  unfold uniformBound
   refine div_nonneg (mul_nonneg (div_nonneg (mul_nonneg hc (by positivity)) (by positivity))
     (pow_nonneg (by positivity) _)) (by linarith)
 

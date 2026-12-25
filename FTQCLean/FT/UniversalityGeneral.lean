@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.FT.Universality
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Clifford.Matrix.Generation
@@ -72,8 +73,8 @@ Section 6.5, Theorem 6.9. The descent argument is the classical commutator argum
 * `Universality.su2TSU_not_mem_cliffordSU2`, `Universality.dense_closure_cliffordSU2_T`:
   consistency with the `Clifford + T` case.
 
-The case of Theorem 6.9 where the extra element of `G` is a genuinely multi-qubit non-Clifford
-gate (for example the Toffoli gate) is not covered.
+The theorem for an arbitrary extra gate is in `FTQCLean.FT.UniversalityInfinite` (for `U(2^n)`) and
+`FTQCLean.Clifford.Matrix.Universality` (for `SU(2^n)`); its proof uses the case of this file.
 -/
 
 open Matrix Filter Topology Quaternion
@@ -425,62 +426,18 @@ theorem cover_ineq {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) 
   by_contra hcon
   simp only [not_or, not_le] at hcon
   obtain ⟨h_a, h_b, h_c, h_d, h_ab, h_ac, h_ad, h_bc, h_bd, h_cd, hS⟩ := hcon
-  rcases le_total a b with o1 | o1
-  · rcases le_total b c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total b d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_b
-          (by rw [add_comm]; exact h_ab)
-          h_bc
-          h_bd
-          ((by ring : (b + a + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-  · rcases le_total a c with o2 | o2
-    · rcases le_total c d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max ha hb hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_c
-          (by rw [add_comm]; exact h_ac)
-          (by rw [add_comm]; exact h_bc)
-          h_cd
-          ((by ring : (c + a + b + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-    · rcases le_total a d with o3 | o3
-      · exact cover_max ha hb hc (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_d
-          (by rw [add_comm]; exact h_ad)
-          (by rw [add_comm]; exact h_bd)
-          (by rw [add_comm]; exact h_cd)
-          ((by ring : (d + a + b + c) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-      · exact cover_max hb hc hd (by linarith) (by linarith) (by linarith)
-          (by linear_combination hsum) h_a
-          h_ab
-          h_ac
-          h_ad
-          ((by ring : (a + b + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
-
+  have hmax : (a ≤ d ∧ b ≤ d ∧ c ≤ d) ∨ (a ≤ c ∧ b ≤ c ∧ d ≤ c) ∨ (a ≤ b ∧ c ≤ b ∧ d ≤ b) ∨
+      (b ≤ a ∧ c ≤ a ∧ d ≤ a) := by
+    grind
+  rcases hmax with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+  · exact cover_max ha hb hc h1 h2 h3 (by linarith) h_d (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hb hd h1 h2 h3 (by linarith) h_c (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max ha hc hd h1 h2 h3 (by linarith) h_b (by linarith) (by linarith) (by linarith)
+      (by linarith)
+  · exact cover_max hb hc hd h1 h2 h3 (by linarith) h_a (by linarith) (by linarith) (by linarith)
+      (by linarith)
 
 /-- The sign `±1` of a real number, with `sgn 0 = 1`. -/
 noncomputable def sgn (v : ℝ) : ℝ := if 0 ≤ v then 1 else -1
@@ -1097,12 +1054,6 @@ theorem onSite_mem_clifford_of_mem_cliffordSU2 (j : ι) {W : Matrix.specialUnita
     rw [h]
     exact (Clifford ι).inv_mem hx
 
-private theorem onSite_apply' (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  rw [Qubit.onSite_eq_piKronecker, Matrix.piKronecker_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 omit [Fintype ι] in
 private theorem comp_swap_comp_swap (a b : ι) (t : ι → F2) :
     (t ∘ Equiv.swap a b) ∘ Equiv.swap a b = t := by
@@ -1133,7 +1084,7 @@ private theorem mul_swap_apply (a b : ι) (M : Matrix (ι → F2) (ι → F2) �
 theorem swap_mul_onSite_mul_swap (a b : ι) (K : Matrix F2 F2 ℂ) :
     Clifford.swap a b * Qubit.onSite a K * Clifford.swap a b = Qubit.onSite b K := by
   ext t s
-  rw [mul_swap_apply, swap_mul_apply, onSite_apply', onSite_apply']
+  rw [mul_swap_apply, swap_mul_apply, Qubit.onSite_apply, Qubit.onSite_apply]
   simp only [Function.comp_apply, Equiv.swap_apply_left]
   congr 1
   apply propext
@@ -1170,35 +1121,6 @@ theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Cl
   (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
     (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
 
-/-- Every unitary is a phase times a special unitary. -/
-theorem exists_phase_root {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (U : Matrix.unitaryGroup n ℂ) :
-    ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
-  have hpos : 0 < Fintype.card n := Fintype.card_pos
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card n = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
-  refine ⟨μ, hμn, ?_⟩
-  rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-    intro h
-    rw [h] at hdet_norm
-    simp at hdet_norm
-
 /-- A phase multiple of a unitary matrix is unitary. -/
 theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
     {μ : ℂ} (hμ : ‖μ‖ = 1) (hA : A ∈ Matrix.unitaryGroup n ℂ) :
@@ -1226,6 +1148,44 @@ def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
     refine ⟨star μ, by rw [norm_star, hμ], W'⁻¹, K.inv_mem hW', ?_⟩
     change star (W : Matrix (ι → F2) (ι → F2) ℂ) = star μ • star W'.val
     rw [hW, StarModule.star_smul]
+
+/-- If a subgroup of `SU(2^n)` contains the Clifford unitaries of determinant one, its phase
+extension contains the Clifford group. -/
+theorem clifford_le_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)}
+    (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
+      specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K) : Clifford ι ≤ phaseExt K := by
+  intro C hCmem
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup C
+  have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+  refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hC _ ?_, ?_⟩
+  · exact smul_mem_clifford hCmem rfl
+  · change (C : Matrix (ι → F2) (ι → F2) ℂ) = μ • μ⁻¹ • (C : Matrix (ι → F2) (ι → F2) ℂ)
+    rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]
+
+/-- If a subgroup of `SU(2^n)` contains the Clifford unitaries of determinant one, among them the
+phases of determinant one, its phase extension adds nothing of determinant one. -/
+theorem mem_of_mem_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)}
+    (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
+      specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K)
+    {W : Matrix.specialUnitaryGroup (ι → F2) ℂ}
+    (hW : specialUnitaryToUnitary ι W ∈ phaseExt K) : W ∈ K := by
+  obtain ⟨μ, hμ, W', hW'K, hWeq⟩ := hW
+  change W.val = μ • W'.val at hWeq
+  have hdet : μ ^ Fintype.card (ι → F2) = 1 := by
+    have h := congrArg Matrix.det hWeq
+    rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 W.property).2,
+      (Matrix.mem_specialUnitaryGroup_iff.1 W'.property).2, mul_one] at h
+    exact h.symm
+  have hZ : μ • (1 : Matrix (ι → F2) (ι → F2) ℂ) ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ :=
+    Matrix.mem_specialUnitaryGroup_iff.2
+      ⟨smul_mem_unitaryGroup hμ (Matrix.unitaryGroup _ ℂ).one_mem,
+        by rw [Matrix.det_smul, Matrix.det_one, mul_one, hdet]⟩
+  have hWeq' : W = ⟨μ • 1, hZ⟩ * W' := by
+    apply Subtype.ext
+    change W.val = μ • 1 * W'.val
+    rw [Matrix.smul_mul, Matrix.one_mul, hWeq]
+  rw [hWeq']
+  exact K.mul_mem (hC _ (phase_mem_clifford rfl)) hW'K
 
 /-- **Gottesman, Theorem 6.9, with a single-qubit extra gate.** Let `G ≤ SU(2^n)` contain every
 determinant-one Clifford unitary (`Ĉ_n ⊆ G`), and the gate `V` on some qubit `j`, where
@@ -1262,14 +1222,7 @@ theorem dense_of_clifford_le_of_onSite
     exact hx
   -- Step 2: the phase extension of `K` contains the Clifford group and every `T` gate.
   set Φ := phaseExt K
-  have hCliff : Clifford ι ≤ Φ := by
-    intro C hCmem
-    obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
-    have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
-    refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hGK (hC _ ?_), ?_⟩
-    · exact smul_mem_clifford hCmem rfl
-    · change (C : Matrix (ι → F2) (ι → F2) ℂ) = μ • μ⁻¹ • (C : Matrix (ι → F2) (ι → F2) ℂ)
-      rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]
+  have hCliff : Clifford ι ≤ Φ := clifford_le_phaseExt fun U hU => hGK (hC U hU)
   have hT : ∀ k : ι, (⟨Clifford.tGate k, Clifford.tGate_mem_unitaryGroup k⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Φ := by
     have hTj : (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
@@ -1299,30 +1252,8 @@ theorem dense_of_clifford_le_of_onSite
     · exact hT k
     · exact hCliff (GateTeleportation.cnot_mem_clifford hct)
   -- Step 3: the determinant-one `Clifford + T` subgroup lies in `K`.
-  have hCTK : cliffordTSpecialSubgroup ι ≤ K := by
-    intro W hW
-    obtain ⟨μ, hμ, W', hW'K, hWeq⟩ := hCT hW
-    change W.val = μ • W'.val at hWeq
-    have hdet : μ ^ Fintype.card (ι → F2) = 1 := by
-      have h := congrArg Matrix.det hWeq
-      rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 W.property).2,
-        (Matrix.mem_specialUnitaryGroup_iff.1 W'.property).2, mul_one] at h
-      exact h.symm
-    have hZ : μ • (1 : Matrix (ι → F2) (ι → F2) ℂ) ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
-      rw [Matrix.mem_specialUnitaryGroup_iff]
-      refine ⟨?_, by rw [Matrix.det_smul, Matrix.det_one, mul_one, hdet]⟩
-      rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-        Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
-        Complex.star_def, Complex.mul_conj', hμ]
-      simp
-    have hZK : (⟨μ • 1, hZ⟩ : Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K :=
-      hGK (hC _ (phase_mem_clifford rfl))
-    have hWeq' : W = ⟨μ • 1, hZ⟩ * W' := by
-      apply Subtype.ext
-      change W.val = μ • 1 * W'.val
-      rw [Matrix.smul_mul, Matrix.one_mul, hWeq]
-    rw [hWeq']
-    exact K.mul_mem hZK hW'K
+  have hCTK : cliffordTSpecialSubgroup ι ≤ K := fun W hW =>
+    mem_of_mem_phaseExt (fun U hU => hGK (hC U hU)) (hCT hW)
   -- Step 4: density of `Clifford + T`.
   rw [dense_iff_closure_eq, ← Subgroup.topologicalClosure_coe, ← hKdef, Set.eq_univ_iff_forall]
   intro U
@@ -1360,7 +1291,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   set G' := G.comap (specialUnitaryToUnitary ι)
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root V
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup V
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   set V' : Matrix.specialUnitaryGroup F2 ℂ := ⟨μ⁻¹ • V.val, hsu⟩
   have hμinv : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμ, inv_one]
@@ -1387,7 +1318,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
     exact G.mul_mem (hCG hphase) hVG
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro X
-  obtain ⟨ν, hν, hXsu⟩ := exists_phase_root X
+  obtain ⟨ν, hν, hXsu⟩ := exists_phase_mem_specialUnitaryGroup X
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
   let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (ι → F2) ℂ :=
     fun g => ⟨ν • g.val, smul_mem_unitaryGroup hν g.property.1⟩
@@ -1412,6 +1343,21 @@ theorem dense_unitary_of_clifford_le_of_onSite
   rw [hX]
   exact closure_mono hψG (image_closure_subset_closure_image hψc ⟨_, hdense _, rfl⟩)
 
+/-- The Hadamard, phase and `CNOT` gates generate the Clifford group together with the phases. -/
+theorem clifford_le_closure_gateSet_union_phases (S : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :
+    Clifford ι ≤ Subgroup.closure (Clifford.gateSet ι ∪
+      {U | ∃ μ : ℂ, (U : Matrix (ι → F2) (ι → F2) ℂ) = μ • 1} ∪ S) := by
+  intro C hC
+  obtain ⟨c, W, hW, hCW⟩ := Clifford.exists_smul_mem_closure_gateSet ⟨C, hC⟩
+  have hC' : (C : Matrix (ι → F2) (ι → F2) ℂ) = c • (W : Matrix (ι → F2) (ι → F2) ℂ) := hCW
+  have hcWinv : ((C * W⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
+      c • 1 := by
+    change (C : Matrix (ι → F2) (ι → F2) ℂ) * star (W : Matrix (ι → F2) (ι → F2) ℂ) = c • 1
+    rw [hC', Matrix.smul_mul, Unitary.mul_star_self_of_mem W.property]
+  rw [← inv_mul_cancel_right C W]
+  exact mul_mem (Subgroup.subset_closure (Or.inl (Or.inr ⟨c, hcWinv⟩)))
+    (Subgroup.closure_mono (fun x hx => Or.inl (Or.inl hx)) hW)
+
 /-- **Clifford gates plus any single-qubit non-Clifford gate are universal**: the subgroup of
 `U(2^n)` generated by the Hadamard, phase and `CNOT` gates, the global phases, and one
 single-qubit gate `V` on qubit `j` that is not Clifford, is dense in `U(2^n)`. -/
@@ -1421,23 +1367,9 @@ theorem dense_closure_gateSet_insert_onSite {j : ι} {V : Matrix.unitaryGroup F2
     Dense (Subgroup.closure (Clifford.gateSet ι ∪
         {U | ∃ μ : ℂ, (U : Matrix (ι → F2) (ι → F2) ℂ) = μ • 1} ∪
         {⟨Qubit.onSite j V.val, onSite_mem_unitaryGroup j V.property⟩}) :
-      Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
-  set G := Subgroup.closure (Clifford.gateSet ι ∪
-    {U | ∃ μ : ℂ, (U : Matrix (ι → F2) (ι → F2) ℂ) = μ • 1} ∪
-    {⟨Qubit.onSite j V.val, onSite_mem_unitaryGroup j V.property⟩})
-  refine dense_unitary_of_clifford_le_of_onSite (G := G) ?_ hV
+      Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
+  dense_unitary_of_clifford_le_of_onSite (clifford_le_closure_gateSet_union_phases _) hV
     (Subgroup.subset_closure (Or.inr rfl))
-  intro C hC
-  obtain ⟨c, W, hW, hCW⟩ := Clifford.exists_smul_mem_closure_gateSet ⟨C, hC⟩
-  have hWG : W ∈ G := Subgroup.closure_mono (fun x hx => Or.inl (Or.inl hx)) hW
-  have hC' : (C : Matrix (ι → F2) (ι → F2) ℂ) = c • (W : Matrix (ι → F2) (ι → F2) ℂ) := hCW
-  have hcWinv : ((C * W⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      c • 1 := by
-    change (C : Matrix (ι → F2) (ι → F2) ℂ) * star (W : Matrix (ι → F2) (ι → F2) ℂ) = c • 1
-    rw [hC', Matrix.smul_mul, Unitary.mul_star_self_of_mem W.property]
-  have hph : C * W⁻¹ ∈ G := Subgroup.subset_closure (Or.inl (Or.inr ⟨c, hcWinv⟩))
-  have := G.mul_mem hph hWG
-  simpa using this
 
 /-- The `T` gate is not in the single-qubit Clifford group `Ĉ₁`. -/
 theorem su2TSU_not_mem_cliffordSU2 : su2TSU ∉ cliffordSU2 := by

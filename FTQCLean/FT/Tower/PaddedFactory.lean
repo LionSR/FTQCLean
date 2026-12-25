@@ -108,22 +108,6 @@ theorem WIns.mem_orig {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h 
     · exact List.mem_cons_of_mem _ (ih hx)
   | pad j q _ ih => exact List.mem_cons_of_mem _ (ih hx)
 
-theorem WIns.mem_cases {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P')
-    {y : (L ⊕ J) × Op Q} (hy : y ∈ P') :
-    (∃ x ∈ P, y = (Sum.inl x.1, x.2)) ∨ ∃ j q, y = (Sum.inr j, .wait q) := by
-  induction h with
-  | nil => exact absurd hy List.not_mem_nil
-  | orig x _ ih =>
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact Or.inl ⟨x, List.mem_cons_self, rfl⟩
-    · rcases ih hy with ⟨x', hx', rfl⟩ | h
-      · exact Or.inl ⟨x', List.mem_cons_of_mem _ hx', rfl⟩
-      · exact Or.inr h
-  | pad j q _ ih =>
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact Or.inr ⟨j, q, rfl⟩
-    · exact ih hy
-
 /-- **Inserted waits change no Hadamard or phase precondition.** -/
 theorem WIns.prepFirstH {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P')
     {had : L → Bool} : ∀ {S : Set Q}, PrepFirstH had S P →

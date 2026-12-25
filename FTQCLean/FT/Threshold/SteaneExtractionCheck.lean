@@ -53,6 +53,8 @@ theorem Check.transfer (c : Check) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d 
   | mk h f => cases f with
     | none => exact half_transfer h a r P hd
     | some f =>
+      dsimp only [Check.run, Check.weight, Check.exiting]
+      rw [residentMap, LinearMap.coe_copy]
       exact (resident_eq h f a r (act P d)).trans (Extraction.transfer h f a r P hd)
 
 theorem Check.mass (c : Check) (a : Axis) (P : Pauli Wire) :

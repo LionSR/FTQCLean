@@ -88,19 +88,6 @@ open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection
 
 /-! ### Reindexing a memory-controlled instrument -/
 
-theorem CKFam.step_uni_congr {X M I J : Type} [Fintype X] [Fintype M] [DecidableEq M]
-    [Fintype I] [Fintype J] (e : I ≃ J) {op : M → I → Matrix X X ℂ} {nxt : M → I → M}
-    {op' : M → J → Matrix X X ℂ} {nxt' : M → J → M} (hop : ∀ m i, op' m (e i) = op m i)
-    (hnxt : ∀ m i, nxt' m (e i) = nxt m i) :
-    (CKFam.uni I op nxt).step = (CKFam.uni J op' nxt').step := by
-  funext ρ m''
-  simp only [CKFam.step]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  change ∑ i : I, (if nxt m i = m'' then op m i * ρ m * (op m i)ᴴ else 0) =
-    ∑ i : J, (if nxt' m i = m'' then op' m i * ρ m * (op' m i)ᴴ else 0)
-  rw [← e.sum_comp]
-  simp only [hop, hnxt]
-
 /-! ### Summing the memory over the fibres of a projection -/
 
 section Fibre
@@ -722,10 +709,19 @@ theorem pauliM_inj {x z x' z' : F2} (h : pauliM x z = pauliM x' z') : x = x' ∧
     rcases f2_cases z with rfl | rfl <;> rcases f2_cases z' with rfl | rfl <;>
     simp [pauliM, f2_one_add_one, f2_val_one] at h1 h2 ⊢ <;> norm_num at h1 h2
 
+/-- Placing an operator on one block is injective (formerly `CompiledEC.place1_injective`,
+which main removed as unused). -/
+private theorem place1_injective {B W : Type} [Fintype B] [DecidableEq B] [DecidableEq W]
+    (b : B) {N N' : Matrix W W ℂ} (h : place1 b N = place1 b N') : N = N' := by
+  ext z z'
+  have h' := congrArg (CompiledEC.res b fun _ => z) h
+  rw [CompiledEC.res_place1, CompiledEC.res_place1] at h'
+  rw [h']
+
 /-- **A classically controlled Pauli placed on a qubit determines its Pauli.** -/
 theorem pauli_eq_of_gate_eq {q : Q} {f : (Q → F2) → F2 × F2} {d d' : Q → F2}
     (h : (QK.pauli q f).op.gate d = (QK.pauli q f).op.gate d') : f d = f d' := by
-  obtain ⟨hx, hz⟩ := pauliM_inj (CompiledEC.place1_injective q (congrFun h ()))
+  obtain ⟨hx, hz⟩ := pauliM_inj (place1_injective q (congrFun h ()))
   exact Prod.ext hx hz
 
 omit [DecidableEq Q] in
@@ -878,7 +874,7 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
     funext o
     change place1 (q, dq (fin7 t)) ((u (memDecQ m)).map star) =
       place1 (q, dq (fin7 t)) ((u (memDecQ m')).map star)
-    rw [CompiledEC.place1_injective q (congrFun (hE _ _ (h.2 hWd)) ())]
+    rw [place1_injective q (congrFun (hE _ _ (h.2 hWd)) ())]
   | ccx q q' c =>
     simp only [ecPos, QK.len] at hnone ht
     have h7 : t < 7 := by

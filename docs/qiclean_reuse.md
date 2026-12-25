@@ -46,7 +46,7 @@ Every "same definition" claim used below was checked by compiling, not by readin
 * Done: the private `sum_F2` in `Clifford/Matrix/Gates.lean`, `FT/MagicM.lean`,
   `FT/TransversalV.lean`, `FT/Gadget/SteaneEC.lean` (since deleted), `FT/GateTeleportation.lean`, and
   `sum_zmod_two`, `zmod_two_cases` in `Quantum/Channel/Noise.lean`, replaced by one public
-  `F2.sum_univ_two` (`Binary/F2.lean`, a restatement of `Fin.sum_univ_two`: `rw [Fin.sum_univ_two]`
+  `F2.sum_eq` (main's name after the merge; `Binary/F2.lean`, a restatement of `Fin.sum_univ_two`: `rw [Fin.sum_univ_two]`
   does not fire on sums over `ZMod 2`) and the existing `F2.eq_zero_or_eq_one`.
 * Done: the private `1/√2` helpers (`inv_sqrt_two_mul_self` in `Gates.lean` and
   `FT/CatState.lean`, `sqrt_two_inv_mul_self` in `FT/MagicM.lean`, `inv_sqrt_two_sq(')` in

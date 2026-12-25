@@ -1,0 +1,151 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A connected transfer for the polynomial Fourier gate}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The published construction in \cite[\S\S4.5--4.7]{abo} first takes
+degree \(d\) to \(2d\) by weighted Fourier gates. The remaining
+task is to lower the degree while preserving the label. The
+coordinatewise phase obstruction for the printed teleportation
+argument is recorded in the note on the recursive field library.
+This note describes the replacement implemented in Lean.
+It uses cross-coordinate gates and explicit discarded registers.
+
+\section{Keeping the phase information}
+
+Set \(m=3d+1\). Let \(L,H\) be the evaluation codes of degrees
+at most \(d,2d\) respectively, over the same prime field.
+For \(r\in H\) let \(a(r)\) be its interpolated value at zero.
+Use normalized uniform amplitudes on the label fibres for the
+isometries \(E_L,E_H\). Let \(|L\rangle\) be uniform on the full
+linear code. On two words, make
+the reversible change
+\[
+                (x,y)\ \longmapsto\ (y,x-y).
+\]
+Keep the first word, copy each coordinate of the second to private
+registers, decode the label of this second word in each output
+lane, and translate the retained letter by the decoded label.
+The Fourier step before this network is exactly the weighted
+Fourier transform of Claim~2 of \cite{abo}, with the order
+multiplied by any nonzero field element.
+
+For a fixed raw record \(r=x-y\) the clean map \(K_r\) from
+the logical input through \(E_H\) and this transfer vanishes
+outside \(H\). For \(r\in H\), the nonzero entries before the
+translation require \(y\in L\) and \(a(y)=a-a(r)\), where \(a\)
+is the logical input. Consequently
+\[
+ K_r = \frac{|H_0|^{-1/2}|L|^{-1/2}}{|L_0|^{-1/2}}\, E_L .
+\]
+Here subscript zero denotes the zero-constant subcode.
+The scalar is independent of the input. Equality holds as a matrix,
+so superpositions and inaccessible reference registers are covered.
+The Lean theorems \texttt{transfer\_record} and
+\texttt{transfer\_needs\_shift} give the identity and a negative test.
+With the all-ones record and no translation, the retained amplitude
+at the zero word is nonzero on input one. No scalar multiple of
+\(E_L\) has that entry.
+
+The distinct preprint \cite[\S5.3, Fig.~5.1 and (5.12)]{pre}
+opens the input into encoded blocks, corrects the opened words,
+interpolates across columns, and closes the temporary blocks.
+It also uses cross-column communication. We do not identify that
+network with the published teleportation or the private transfer
+above. In particular, the preprint has its own obligations for
+fault propagation through its decoding and encoding steps.
+
+\section{The five preparatory words}
+
+The five-word check below is a variant of the preparation and
+conditional reserve of \cite[\S4.13, Claim~3]{abo}. It uses a
+joint support test on a triple of records and a different order
+of checks. The published preliminary indication circuits have a
+separate interpreter. No equivalence of the two circuits is used.
+
+Let \(C\) be any linear code. Prepare five
+copies of the uniform state on \(C\) using separate gates in
+parallel. Each seed starts with explicit blanks, applies a Fourier
+layer and a reversible separation of the ambient word into
+a code vector and a complementary vector, then drops the latter.
+On a fixed fault path a faulty seed is an arbitrary word amplitude.
+There is no stochastic independence assumption.
+
+Write \(D,A,B,E,F\) for the amplitudes of the data, tap, control,
+guard and reserve. The checked permutation forms \(x=d+b\),
+\(v=a+d\), and \(w=e+b\). Fourier transform \(b\) and call its
+record \(z\). The candidate at a fixed \((v,w,z)\) has amplitude
+proportional to
+\[
+ g(x)=\sum_b\chi(z\cdot b) D(x-b) A(v-x+b) B(b) E(w-b).
+\]
+The reserve remains a separate factor \(F\). Accept exactly when
+some set \(S\) of at most one coordinate makes \(v,w,z\) agree
+off \(S\) with words of \(C,C,C^\perp\), respectively.
+The exceptional coordinate must work for all three records.
+
+If the data and tap are clean then \(g(x+h)=g(x)\) for
+\(h\in C\). With clean control and guard a change of variables
+gives \(g(x+h)=\chi(z\cdot h)g(x)\).
+In the one-bad-seed cases the support is a single coset or empty.
+For example, with bad data, a nonzero term requires \(b\in C\)
+and \(v-x+b\in C\), hence \(x-v\in C\).
+On acceptance the coset and character representatives together
+occupy at most \(S\). This is the content of
+\texttt{accepted\_candidate} and \texttt{eigen\_window}.
+On rejection the reserve is clean. If only the reserve is bad,
+the two translation laws imply every nonzero candidate gives
+a clean triple and is accepted.
+
+\section{Charges, controls and the recursive cut}
+
+All arithmetic tables are compiled into reversible gates over the
+finite alphabet. Copying, transposing the copies, deciding, applying
+the private correction, and discarding have explicit circuit
+semantics. The model uses coherent controls followed by trace,
+with each hidden Kraus branch treated separately. It requires no
+external classical decoder. The construction gives no bound on
+the practicality of the finite truth tables.
+
+A fault in a copy column may affect that letter in every private
+view. A fault in a private computation may affect its one output.
+\texttt{feed\_spread} handles views that disagree with one another.
+The unmarked lanes are protected by the common exceptional set
+and the distance of the appropriate evaluation code.
+\texttt{verified\_source} proves the one-fault bound including
+a fault anywhere in a seed. Applied to \(L\) it supplies the
+transfer. Applied to \(L_0\) it supplies encoded zero.
+
+The proof of \texttt{blank\_stage} includes fresh occurrences for
+the preparation. The result \texttt{fourier\_stage} gives the
+numbered body, its duration, space, and outgoing spread with zero
+or one mark. \texttt{fourier\_carries} also allows incoming column
+damage sharing the very same budget. \texttt{Carries.procedure}
+connects such a body to two checked recovery banks at budget one.
+The positive degree and nonzero budget are realized by the
+thirteen-site code over the field of order seventeen.
+
+This settles these two bodies for the replacement circuit.
+Supplying timed correction banks and the three-input gate,
+synchronizing all the recipes, and connecting the complete library
+to the desired source and readout are separate proof obligations.
+A one-level operation alone does not give Theorem~12.
+The signed expansion and universality in Theorems~13 and~14
+also require distinct arguments.
+
+\begin{thebibliography}{2}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\bibitem{pre} D.~Aharonov and M.~Ben-Or, preprint,
+\href{https://arxiv.org/abs/quant-ph/9906129}{quant-ph/9906129}.
+\end{thebibliography}
+\end{document}

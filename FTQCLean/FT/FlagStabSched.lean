@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagCSSSched
+import FTQCLean.Pauli.Product
 
 /-!
 # Flag error correction of stabilizer codes with generators of weight at most seven
@@ -85,11 +86,11 @@ theorem circOf_pauli (p : Symp ι F2) : (circOf p).pauli = p := by
 
 /-- The flag gadget measuring `p`, with flags extended by zeros. -/
 noncomputable def gadget (p : Symp ι F2) :=
-  ((circOf p).schedGadget (CSSFlag.sched (Symp.weight p))).mapFlag extFlag
+  ((circOf p).schedGadget (CSSFlag.sched (Symp.weight p)).2.2).mapFlag extFlag
 
 /-- The flagged errors of the circuit measuring `p`. -/
 noncomputable def errors (p : Symp ι F2) (c : ℕ → F2) (v : ℕ) : Set (Symp ι F2) :=
-  {h | ∃ c', extFlag c' = c ∧ h ∈ (circOf p).schedErrors (CSSFlag.sched (Symp.weight p)) c' v}
+  {h | ∃ c', extFlag c' = c ∧ h ∈ (circOf p).schedErrors (CSSFlag.sched (Symp.weight p)).2.2 c' v}
 
 /-- **Flag fault-tolerant error correction up to half the distance with generators of weight at
 most seven.** If the measured Paulis `g j`, `j < m`, of weight at most seven lie in the stabilizer
@@ -103,7 +104,7 @@ theorem flagShorEC_isFTEC {V : Submodule F2 (Symp ι F2)} (hV : V ≤ Symp.dual 
     (flagShorEC (fun j => gadget (g j)) m g (fun j => errors (g j)) t ((t + 1) * (t + 1))
       (t + 1)).IsFTEC V t := by
   have h := mixed_flagShorEC_isFTEC hV (fun j => circOf (g j))
-    (fun j => CSSFlag.sched (Symp.weight (g j))) (fun j => CSSFlag.sched_core (hw j))
+    (fun j => (CSSFlag.sched (Symp.weight (g j))).2.2) (fun j => CSSFlag.sched_core (hw j))
     (fun j => (circOf_pauli (g j)).symm ▸ hM j)
     (by simpa only [circOf_pauli] using hspan) hd
   simp only [circOf_pauli] at h
@@ -131,24 +132,14 @@ theorem stabCode_flagShorEC_isFTEC (S : StabCode ι) {κ : Type*} [Fintype κ] [
       exact ⟨⟨Fintype.equivFin κ k, (Fintype.equivFin κ k).isLt⟩, by
         simp only [CSSFlag.elem_index]⟩
 
-omit [DecidableEq ι] in
-theorem weight_ofX (x : ι → F2) : (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-omit [DecidableEq ι] in
-theorem weight_ofZ (z : ι → F2) : (Pauli.ofZ z : Pauli ι).weight = hammingNorm z := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 theorem xzzxGenerators_weight_le (m : ℕ)
     (k : (Fin (2 * m + 2) × Fin m) ⊕ (Fin (2 * m + 2) × Fin m)) :
     (xzzxGenerators m k).weight ≤ 4 := by
   rw [xzzxGenerators, checkerboardH, PauliAut.weight_hadamardOn]
   rcases k with k | k
-  · rw [CSSCode.checkGenerators_inl, weight_ofX]
+  · rw [CSSCode.checkGenerators_inl, GenPauli.weight_ofX]
     exact rowWeightLe_rotHX m k
-  · rw [CSSCode.checkGenerators_inr, weight_ofZ]
+  · rw [CSSCode.checkGenerators_inr, GenPauli.weight_ofZ]
     exact rowWeightLe_rotHZ m k
 
 /-- **The XZZX surface code of distance `2 m + 1` corrects `m` faults with flag circuits**: each

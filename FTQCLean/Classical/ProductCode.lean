@@ -26,14 +26,14 @@ the remark after Lemma 2.2 (equations (2.6)–(2.8)).
 * `vecTensor`: the tensor product `a ⊗ b` of two binary vectors.
 * `vecTensorBilin`, `tensorEmb`: the same as a bilinear map and as a linear map on the tensor
   product of the two spaces.
-* `LinearCode.productCode`: the product code `C₁ ⊗ C₂`, equation (2.6).
+* `LinearCode.productCodeSpan`: the product code `C₁ ⊗ C₂`, equation (2.6).
 * `productCheck`: the parity-check matrix `[H₁ ⊗ I; I ⊗ H₂]`, equation (2.7).
 
 ## Main statements
 
 * `tensorEmb_injective`: `(ι → F2) ⊗ (κ → F2) ≅ (ι × κ → F2)` through `a ⊗ b ↦ a ⊗ b`.
-* `LinearCode.finrank_productCode`: `dim (C₁ ⊗ C₂) = k₁ k₂`.
-* `LinearCode.productCode_ofCheck`: `ker H₁ ⊗ ker H₂ = ker [H₁ ⊗ I; I ⊗ H₂]`, equation (2.7).
+* `LinearCode.finrank_productCodeSpan`: `dim (C₁ ⊗ C₂) = k₁ k₂`.
+* `LinearCode.productCodeSpan_ofCheck`: `ker H₁ ⊗ ker H₂ = ker [H₁ ⊗ I; I ⊗ H₂]`, equation (2.7).
 * `LinearCode.mem_ofCheck_productCheck_iff`: the code of (2.7) is the code of arrays with columns
   in `ker H₁` and rows in `ker H₂`.
 * `hgpHX_eq_transpose_productCheck`, `hgpHZ_eq_transpose_productCheck`: equation (2.8),
@@ -156,34 +156,34 @@ namespace LinearCode
 
 **Local fix (span):** equation (2.6) prints `C₁ ⊗ C₂` as the set of the words `x₁ ⊗ x₂`, which
 is not closed under addition; the notes then call it a linear code, so the intended code is the
-span of that set, which is what is defined here (`productCode_eq_span`). Recorded in
+span of that set, which is what is defined here (`productCodeSpan_eq_span`). Recorded in
 `docs/paper-gaps/trivedi_product_code_span.tex`.
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/tensor> -/
-def productCode (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) : LinearCode F2 (ι × κ) :=
+def productCodeSpan (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) : LinearCode F2 (ι × κ) :=
   Submodule.map₂ vecTensorBilin C₁ C₂
 
 /-- The product code is the span of the words `x₁ ⊗ x₂`
 (Trivedi, NAT7038 (2026), *Hypergraph product codes*, equation (2.6)). -/
-theorem productCode_eq_span (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
-    productCode C₁ C₂ =
+theorem productCodeSpan_eq_span (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
+    productCodeSpan C₁ C₂ =
       Submodule.span F2 (Set.image2 vecTensor (C₁ : Set (ι → F2)) (C₂ : Set (κ → F2))) :=
   Submodule.map₂_eq_span_image2 _ _ _
 
-theorem vecTensor_mem_productCode {C₁ : LinearCode F2 ι} {C₂ : LinearCode F2 κ} {x : ι → F2}
-    {y : κ → F2} (hx : x ∈ C₁) (hy : y ∈ C₂) : vecTensor x y ∈ productCode C₁ C₂ :=
+theorem vecTensor_mem_productCodeSpan {C₁ : LinearCode F2 ι} {C₂ : LinearCode F2 κ} {x : ι → F2}
+    {y : κ → F2} (hx : x ∈ C₁) (hy : y ∈ C₂) : vecTensor x y ∈ productCodeSpan C₁ C₂ :=
   Submodule.apply_mem_map₂ _ hx hy
 
 /-- The product code is the image of `C₁ ⊗ C₂` in the words on `ι × κ`. -/
-theorem productCode_eq_range (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
-    productCode C₁ C₂ = LinearMap.range (tensorEmb ∘ₗ mapIncl C₁ C₂) :=
+theorem productCodeSpan_eq_range (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
+    productCodeSpan C₁ C₂ = LinearMap.range (tensorEmb ∘ₗ mapIncl C₁ C₂) :=
   TensorProduct.map₂_eq_range_lift_comp_mapIncl _ _ _
 
 /-- The product of codes with `k₁` and `k₂` encoded bits encodes `k₁ k₂` bits
 (Trivedi, NAT7038 (2026), *Hypergraph product codes*, remark after equation (2.7)). -/
-theorem finrank_productCode [Finite κ] (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
-    finrank F2 (productCode C₁ C₂) = finrank F2 C₁ * finrank F2 C₂ := by
-  rw [productCode_eq_range, LinearMap.finrank_range_of_inj (tensorEmb_mapIncl_injective C₁ C₂),
+theorem finrank_productCodeSpan [Finite κ] (C₁ : LinearCode F2 ι) (C₂ : LinearCode F2 κ) :
+    finrank F2 (productCodeSpan C₁ C₂) = finrank F2 C₁ * finrank F2 C₂ := by
+  rw [productCodeSpan_eq_range, LinearMap.finrank_range_of_inj (tensorEmb_mapIncl_injective C₁ C₂),
     Module.finrank_tensorProduct]
 
 end LinearCode
@@ -207,18 +207,18 @@ theorem mem_ofCheck_productCheck_iff (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix
     x ∈ ofCheck (productCheck H₁ H₂) ↔
       (∀ j, (fun i ↦ x (i, j)) ∈ ofCheck H₁) ∧ (∀ i, (fun j ↦ x (i, j)) ∈ ofCheck H₂) := by
   simp only [mem_ofCheck, productCheck, fromRows_mulVec, funext_iff, Sum.forall, Sum.elim_inl,
-    Sum.elim_inr, Pi.zero_apply, Prod.forall, kronecker_one_mulVec_apply,
+    Sum.elim_inr, Pi.zero_apply, Prod.forall, _root_.kronecker_one_mulVec_apply,
     one_kronecker_mulVec_apply]
   exact and_congr forall_comm Iff.rfl
 
 /-- The product of the codes checked by `H₁` and `H₂` is the code checked by
 `[H₁ ⊗ I; I ⊗ H₂]` (Trivedi, NAT7038 (2026), *Hypergraph product codes*, equation (2.7)). -/
-theorem productCode_ofCheck [Finite r₁] (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
-    productCode (ofCheck H₁) (ofCheck H₂) = ofCheck (productCheck H₁ H₂) := by
+theorem productCodeSpan_ofCheck [Finite r₁] (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
+    productCodeSpan (ofCheck H₁) (ofCheck H₂) = ofCheck (productCheck H₁ H₂) := by
   cases nonempty_fintype r₁
   classical
-  have hle : productCode (ofCheck H₁) (ofCheck H₂) ≤ ofCheck (productCheck H₁ H₂) := by
-    rw [productCode_eq_span, Submodule.span_le]
+  have hle : productCodeSpan (ofCheck H₁) (ofCheck H₂) ≤ ofCheck (productCheck H₁ H₂) := by
+    rw [productCodeSpan_eq_span, Submodule.span_le]
     rintro _ ⟨x, hx, y, hy, rfl⟩
     rw [SetLike.mem_coe, mem_ofCheck_productCheck_iff]
     refine ⟨fun j ↦ ?_, fun i ↦ ?_⟩
@@ -231,7 +231,7 @@ theorem productCode_ofCheck [Finite r₁] (H₁ : Matrix r₁ n₁ F2) (H₂ : M
     rw [mem_ofCheck_productCheck_iff, mem_ofCheck_hgpHX_transpose_iff]
     rfl
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
-  rw [finrank_productCode, heq, finrank_ofCheck_hgpHX_transpose]
+  rw [finrank_productCodeSpan, heq, finrank_ofCheck_hgpHX_transpose]
   rfl
 
 end LinearCode

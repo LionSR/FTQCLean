@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.CircuitMemory.Degree
+import FTQCLean.FT.CircuitTV.Distance
+
+/-!
+# Several observables and final-readout cuts for time-varying extraction
+
+A logical gadget is correct when the *joint* law of its logical outcomes is the ideal one: for
+lattice surgery, the outcome of the logical measurement together with the logical readouts of the
+patches afterwards. The detectors `detectorsTM S E W` carry any family `W : O → masks` of
+observables; the check matrix is the same as for a single observable, so locality and degree carry
+over, and the distance is the least distance of the single observables (`distGE_memDemTM`).
+
+Final readout parities `obsRow zL` are certified by readout cuts as for the fixed-schedule memory
+(`distGE_memDemT_readout`), with representatives `zL + Σ_b λ b · hZ T b` built from the checks of
+the last round that are compared in every round.
+
+## Main results
+
+* `TVExtraction.distGE_memDemTM`: the distance with several observables.
+* `TVExtraction.distGE_memDemT_readout`: the distance of a final readout parity from disjoint,
+  hook-safe representatives.
+-/
+
+open Finset Matrix FlatCircuit CSSExtraction
+
+namespace TVExtraction
+
+variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
+
+variable (S) in
+/-- The detectors (the comparisons outside `E`) and the observables `W`. -/
+noncomputable def detectorsTM {O : Type} [Fintype O] (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) :
+    DetectorData (circT S) (Fin (T + 2) × Fin S.sh.nZ) O where
+  det := Matrix.of fun d => detRowE E d
+  obs := Matrix.of W
+
+variable (S) in
+/-- The detector error model with the observables `W`. -/
+noncomputable def memDemTM {O : Type} [Fintype O] (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) :
+    DistProblem (Fin (T + 2) × Fin S.sh.nZ) O (Mech V S.sh.nX S.sh.nZ S.sh.W T) :=
+  dem (circT S) (detectorsTM S E W) (faultModelT S)
+
+variable {O : Type} [Fintype O]
+
+/-- **The distance with several observables** is at least `D` if it is for each observable. -/
+theorem distGE_memDemTM (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) {D : ℕ} (h : ∀ o, (memDemT S E (W o)).DistGE D) :
+    (memDemTM S E W).DistGE D := by
+  intro f ⟨hH, hL⟩
+  obtain ⟨o, ho⟩ : ∃ o, ((memDemTM S E W).L *ᵥ f) o ≠ 0 := by
+    by_contra h'
+    push Not at h'
+    exact hL (funext h')
+  refine h o f ⟨hH, fun h0 => ho ?_⟩
+  exact congrFun h0 ()
+
+/-- **The degree of the detector error model** is at most the constant `memDelta W cX cZ` of the
+fixed-schedule memory, where `cX`, `cZ` are the slot degrees of the layout. -/
+theorem degree_memDemTM_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hconst : ∀ d ∉ E, ConstAt S d) (W : O → Fin (circT S).numMeas → F2) {cX cZ : ℕ}
+    (hX : ∀ q, (univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    ((memDemTM S E W).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
+  degree_le_memDelta (memDemTM S E W) hX hZ (fun _ _ h => H_support hsub E hconst 0 h) μ
+
+/-! ### Final-readout cuts -/
+
+theorem obsRow_add (z z' : V → F2) :
+    (obsRow (z + z') : Fin (circT S).numMeas → F2) = obsRow z + obsRow z' := by
+  simp only [obsRow, Pi.add_apply, add_smul, Finset.sum_add_distrib]
+
+theorem obsRow_sum {ι : Type*} (s : Finset ι) (z : ι → V → F2) :
+    (obsRow (∑ i ∈ s, z i) : Fin (circT S).numMeas → F2) = ∑ i ∈ s, obsRow (z i) := by
+  simp only [obsRow, Finset.sum_apply, Finset.sum_smul]
+  rw [Finset.sum_comm]
+
+theorem obsRow_smul (c : F2) (z : V → F2) :
+    (obsRow (c • z) : Fin (circT S).numMeas → F2) = c • obsRow z := by
+  simp only [obsRow, Pi.smul_apply, smul_eq_mul, Finset.smul_sum, smul_smul]
+
+/-- **All comparisons of a check** add up to the final readout parity of its last-round support. -/
+theorem sum_detRow_all (b : Fin S.sh.nZ) :
+    ∑ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) =
+      obsRow (S.hZ (Fin.last T) b) := by
+  have hsplit : ∀ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) =
+      (if t.val ≤ T then (1 : F2) else 0) • detRow (t, b) +
+        (if t = Fin.last (T + 1) then (1 : F2) else 0) • detRow (t, b) := by
+    intro t
+    by_cases h : t.val ≤ T
+    · have : t ≠ Fin.last (T + 1) := fun h' => by rw [h'] at h; simp at h
+      simp [h, this]
+    · have : t = Fin.last (T + 1) := Fin.ext (by simp only [Fin.val_last]; omega)
+      simp [this]
+  rw [Finset.sum_congr rfl fun t _ => hsplit t, Finset.sum_add_distrib, sum_detRow_le b T le_rfl]
+  simp only [ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  have hlast : (detRow (Fin.last (T + 1), b) : Fin (circT S).numMeas → F2) =
+      obsRow (S.hZ (Fin.last T) b) + mZ (Fin.last T) b := by
+    simp [detRow, obsRow]
+  rw [hlast, show (⟨T, by omega⟩ : Fin (T + 1)) = Fin.last T from rfl, add_left_comm,
+    F2.vec_add_self, add_zero]
+
+/-- The flip of a final readout parity by an `X`-check gate fault is its hook flip. -/
+theorem readoutFlip_xg' (z : V → F2) (r : Fin (T + 1)) (a : Fin S.sh.nX) (k : Fin S.sh.W)
+    (τa τq : Option SinglePauliType) :
+    readoutFlip (S := S) z (.xg r a k τa τq) = hookFlipT S r z a k (oxBit τa) (oxBit τq) :=
+  readoutFlip_xg z r a k τa τq
+
+/-- **Disjoint readout cuts** for time-varying extraction. -/
+theorem readoutFlip_disjT {D : ℕ} {z : Fin D → V → F2}
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ r a k u v i j, hookFlipT S r (z i) a k u v ≠ 0 →
+      hookFlipT S r (z j) a k u v ≠ 0 → i = j)
+    (hXz : ∀ i r a, S.hX r a ⬝ᵥ z i = 0) (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) (i j : Fin D)
+    (hi : readoutFlip (S := S) (z i) μ ≠ 0) (hj : readoutFlip (S := S) (z j) μ ≠ 0) : i = j := by
+  cases μ with
+  | idle r q τ =>
+      rw [readoutFlip_idle] at hi hj
+      exact hdisj q i j (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
+  | xg r a k τa τq =>
+      rw [readoutFlip_xg'] at hi hj
+      exact hhook r a k _ _ i j hi hj
+  | zg r b k τq τb =>
+      rw [readoutFlip_zg] at hi hj
+      exact eq_of_zAt_ne hdisj (right_ne_zero_of_mul hi) (right_ne_zero_of_mul hj)
+  | prepX r a τ =>
+      rw [readoutFlip_prepX, hXz, mul_zero] at hi
+      exact absurd rfl hi
+  | prepZ r b τ =>
+      rw [readoutFlip_prepZ] at hi
+      exact absurd rfl hi
+  | roZ r b =>
+      rw [readoutFlip_roZ] at hi
+      exact absurd rfl hi
+  | roF q =>
+      rw [readoutFlip_roF] at hi hj
+      exact hdisj q i j hi hj
+
+/-- **The distance of a final readout parity.** Let `z i = zL + Σ_b λ i b · hZ T b` (`i < D`) be
+representatives built from checks that are compared in every round (`λ i` vanishes on the checks
+of the excluded comparisons), with disjoint supports, hook-safe and commuting with all `X`-checks
+of all rounds. Then every undetected fault flipping the final readout of `zL` has weight at least
+`D`. -/
+theorem distGE_memDemT_readout {D : ℕ} (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (zL : V → F2)
+    (z : Fin D → V → F2) (lam : Fin D → Fin S.sh.nZ → F2)
+    (hz : ∀ i, z i = zL + ∑ b, lam i b • S.hZ (Fin.last T) b)
+    (hlam : ∀ i, ∀ c ∈ E, lam i c.2 = 0)
+    (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
+    (hhook : ∀ r a k u v i j, hookFlipT S r (z i) a k u v ≠ 0 →
+      hookFlipT S r (z j) a k u v ≠ 0 → i = j)
+    (hXz : ∀ i r a, S.hX r a ⬝ᵥ z i = 0) :
+    (memDemT S E (obsRow zL)).DistGE D := by
+  refine DistProblem.distGE_of_cuts _ (fun i c => lam i c.2)
+    (fun i μ => readoutFlip (S := S) (z i) μ) (fun i μ => ?_) (readoutFlip_disjT hdisj hhook hXz)
+  have hrow : ∑ c, lam i c.2 • detRowE E c + obsRow zL =
+      (obsRow (z i) : Fin (circT S).numMeas → F2) := by
+    have h1 : ∀ c, lam i c.2 • detRowE E c =
+        lam i c.2 • (detRow c : Fin (circT S).numMeas → F2) := by
+      intro c
+      unfold detRowE
+      split_ifs with hc
+      · rw [hlam i c hc, zero_smul, zero_smul]
+      · rfl
+    simp only [h1]
+    rw [Fintype.sum_prod_type_right]
+    simp only [← Finset.smul_sum, sum_detRow_all]
+    rw [hz, obsRow_add, obsRow_sum, add_comm]
+    simp only [obsRow_smul]
+  change _ = (obsRow (z i) : Fin (circT S).numMeas → F2) ⬝ᵥ (faultModelT S).flipVec μ
+  rw [← hrow, add_dotProduct, sum_dotProduct]
+  simp only [smul_dotProduct, smul_eq_mul, memDemT_H_apply, memDemT_L_apply]
+
+end TVExtraction

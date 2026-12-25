@@ -1,0 +1,134 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Loading repeated inputs into a supplied computation code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note follows the published edition of Aharonov and Ben-Or
+\cite{abo}. The Lean results in this note are in
+\texttt{Network.ComputationCode.Definition20}.
+The two public endpoints are
+\texttt{theorem12\_13\_repeated} and
+\texttt{theorem14\_repeated}. Each constructs one physical
+schedule and one vote before quantifying over the input, the
+reported function and the noise. External wires carry repeated
+classical basis states as on pp.~1263--1264.
+
+\section*{The additional input operation}
+
+Use the finite self-recursive unit-spread library of the native
+threshold note. Let \(E\) denote its encoding isometry and \(o\)
+its blank symbol. The prescription on p.~1263 prepares \(E|o\rangle\),
+applies a transversal controlled addition from the repeated
+letters and discards the controls. Our \texttt{Control} specifies
+a timed two-wire circuit with channel given by the unitary
+\[
+  \sum_a |a\rangle\langle a|\otimes U_a .
+\]
+The only extra code equation, \texttt{Control.Acts}, is
+\[
+  U_a^{\otimes m}E|o\rangle=z_a E|a\rangle .
+\]
+An irrelevant phase is allowed. No assertion about noisy
+loading or circuit simulation is part of this equation.
+
+For polynomial codes, \texttt{PrimeInput.printedSum} uses the
+printed SUM of Section~4.2 as one instruction. The equation for
+the actual polynomial isometry follows from the translation
+of evaluation fibers in (4.2) on p.~1237.
+\texttt{PrimeInput.plane\_acts} also proves it for a finite
+universal two-site presentation over a prime field with \(p>3\).
+These facts verify the extra operation. They do not construct
+all the other procedures of Definition~20 for those presentations.
+
+The labeling matters. \texttt{Control.Acts.mismatch} permutes
+two nonblank symbols. The encoding projector, blank column,
+applicability of the same error correction and its range
+property survive. The same controlled addition fails the
+equation, by orthogonality of distinct columns. The regression
+uses \(p=17\), degree four, thirteen sites and the transposition
+of 1 and 2. This tests an inference from the recovery and code
+space data alone. It leaves open what can be done with a new
+implementation or a differently labeled full library.
+
+\section*{Charging the loader}
+
+The circuit \texttt{loader} waits on the repeated inputs during
+preparation, runs one copy of the control program per site and
+waits on the data during discard. A clean branch of the two-wire
+program is a scalar times the controlled unitary. A slice at an
+incorrect incoming letter, a damaged wait or a faulty control
+program can contribute an arbitrary one-site operator. Writing
+\(U=U_a^{\otimes m}\), the identity
+\[
+ K M=(K U^\dagger)(U M U^\dagger)U
+\]
+separates the exceptional control sites from the preparation
+errors without changing the support of the latter. This is
+\texttt{Control.shift\_damage}. By linearity the argument also
+covers sums of such errors. \texttt{loader\_branch} includes the
+final waiting errors. \texttt{Loads.install\_loads} uses the
+same occupancy count for the off-input sites and the circuit
+locations. The reader, loader and all the internal procedures
+use a common finite address width.
+
+\section*{Logical reduction and the output}
+
+For \(k>0\) with \(2k\le q\), the internal schedule uses \(k+1\)
+recovery passes followed by the supplied procedure. This extra
+protection is a change from the one-pass schedule in Section~7.2.
+As in the closed-source proof the rule accepts arbitrary incoming
+blocks. The loader contributes its own addresses at every level.
+\texttt{Corrects.loaded\_recursive} proves the matrix statement
+for Lemma~9 with the actual repeated input. For Lemma~10 the
+terminal ballot is tested by pulling each outcome effect through
+the retained circuit and the decoder. In particular
+\texttt{Corrects.loaded\_visible} fixes the common scalar by
+normalization and eliminates the discarded wires.
+
+For Lemma~11 and Theorem~12, the positive experiment permits
+a joint channel on all occupied outputs of each tick. The
+recorded version permits a local-stochastic law with auxiliary
+records. The signed argument in Section~8 instead handles local
+channels with diamond error at each occurrence, with no Born
+probabilities assigned to signed terms. Both public theorems use
+the sum of absolute differences for the final classical error.
+The explicit headlines choose \(k=1\).
+
+\section*{Approximation and resources}
+
+The native endpoint only renumbers the given circuit. For the
+universal endpoint the gate approximation is obtained from the
+verified universal family and the synthesis library. First choose
+an approximation in diamond distance at most
+\(\min(\epsilon/2,1)\). Protect that circuit at tolerance
+\(\epsilon/2\). The triangle inequality for the final measurement
+gives total error at most \(\epsilon\). This stage of Theorem~14
+uses the self-recursive library as the output hardware.
+
+If the translated circuit has \(v'\) events, each of its two
+boundary registers has at most \(b v'\) wires, with
+\(b=1+\lvert\text{arity}\rvert\).
+Thus the charged volume is at most \((1+2b)v'\).
+\texttt{PriceBound.\allowbreak volume\_bound} and
+\texttt{InputCompiler.\allowbreak costs} give a polylogarithmic factor in
+\(v/\min(\epsilon,1/2)\) for each of the original workspace,
+duration and event count. The two boundary sizes are bounded
+separately by their respective original counts times another
+such factor. All constants are uniform in the circuit at fixed
+arity bound. This is a circuit-size theorem. It does not assert
+that arbitrary real matrices can be supplied to a Turing machine.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

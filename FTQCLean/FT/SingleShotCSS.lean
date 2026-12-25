@@ -24,7 +24,6 @@ The threshold theorems for both sectors are in `FTQCLean.FT.CSSMemory` and its c
   `eQ : Q' ≃ Q` of the qubits.
 * `hgpHZ_eq`, `stabZ_eq_comap`: the checks and the stabilizers of the other sector of `hgp H H`
   (the span of the rows of `hgpHX H H`) are the relabelled checks and stabilizers `stab H`.
-* `sum_filter_or_le`: the union bound for a sum over the faults.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1.
@@ -185,15 +184,5 @@ theorem stabZ_eq_comap : stabZ H = stabR (hgpSwapEquiv κ ι κ ι) (stab H) := 
     rwa [h3] at h2
 
 end HGP
-
-/-- **The union bound** for a sum of nonnegative weights: the weight of `P ∨ Q` is at most the
-weight of `P` plus the weight of `Q`. -/
-theorem sum_filter_or_le {γ : Type*} [Fintype γ] {w : γ → ℝ} (hw : ∀ x, 0 ≤ w x)
-    (P Q : γ → Prop) [DecidablePred P] [DecidablePred Q] :
-    ∑ x with (P x ∨ Q x), w x ≤ ∑ x with P x, w x + ∑ x with Q x, w x := by
-  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
-  refine sum_le_sum fun x _ => ?_
-  have := hw x
-  by_cases hP : P x <;> by_cases hQ : Q x <;> simp [hP, hQ, this]
 
 end SingleShotCSS

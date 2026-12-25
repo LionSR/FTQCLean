@@ -1,0 +1,90 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Open quantum circuits on the thirteen-site polynomial machine}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The previous reference-system argument applies to two distinct
+representations of a code. Here we instantiate it with the
+connected polynomial machine on thirteen physical sites over the
+field of order seventeen. The public statements are
+\texttt{Thirteen.theorem14\_open} and
+\texttt{Thirteen.theorem14\_open\_measured}. They do not take a
+computation code, an approximation compiler or a fault-path
+conclusion as a parameter. They address a quantum interface beyond
+the measured conclusion of Theorem~14 of Aharonov and
+Ben-Or~\cite{abo}.
+
+\section*{Concrete installation}
+
+The proof uses \texttt{machine\_complete.libraries} to translate
+bounded channels of the same local dimension to the installed
+polynomial alphabet. The source may have mixed gates and different
+input and output registers. The translation includes the clock
+used for waiting and has a total diamond error bound.
+\texttt{full\_rule}, \texttt{full\_schedule} and
+\texttt{full\_aligned} give the recursive protection steps for
+the resulting timed circuit. These are previously proved properties
+of the connected polynomial library. In particular the proof uses
+its actual column operations. It makes no claim that an onsite
+phase implements the degree conversion in section~4.6.
+
+The representative of the code used here has a trace-preserving
+comparison decoder with a specified classical support function.
+\texttt{read\_link} proves that product decoding commutes with
+discarding any family of spare wires. It suffices to check a
+product of single-wire observables, extend it by identities,
+and then take sums over matrix units. The same diagram commutes
+at every recursive depth by \texttt{unpack\_link}. Consequently,
+a completion by spare wires is legitimate on arbitrary observables.
+This proves the exact channel identity on good records even for
+mixed source circuits with discards.
+
+\section*{Endpoints and resource accounting}
+
+Let \(y\) be the translated circuit, \(m\) the slot count of the
+fixed book, and \(r\) the depth computed from the actual number of
+events in \(y\) and a tolerance of
+\(\min(\varepsilon/2,1)/4\).
+The threshold is the positive number
+\(\texttt{strength}(m,1)\). It is fixed before the source alphabet
+and gate-size bound. The recursion protects the translated channel
+to diamond error at most \(\varepsilon/4\). The approximation of
+the source contributes at most \(\min(\varepsilon/2,1)\). The
+device uses the actual ordered rows. Every local replacement is
+charged at a named physical occurrence. For joint stochastic faults
+the channel estimate is on the physical mixture. For local coherent
+faults it holds for every permitted family of replacements. All
+finite reference systems are allowed.
+
+Both sides of the channel estimate use ideal recursive coding
+boundaries. On the input side a state is presented already encoded.
+On the output side, classical reports require only the actual
+digits measured in the computational basis. In particular
+\texttt{averaged\_report} commutes the recorded mixture with the
+Born rule, and \texttt{born\_unpack} replaces the output comparison
+by its support function. The measured result therefore applies to
+the entire reported distribution of any finite function of those
+digits. The repeated-input theorems use their own physical loader
+and vote.
+
+The cost bounds are in units of original space, ticks and locations,
+with separate register estimates for every original width. They
+include both source translation and recursive expansion. The
+channel statement proves existence of a physical circuit and its
+resources. The file-based theorems separately specify effective
+input descriptions and classical printing times.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

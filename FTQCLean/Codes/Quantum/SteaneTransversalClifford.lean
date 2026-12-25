@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.LogicalClifford
@@ -77,14 +78,10 @@ every Pauli matrix `P = X^x Z^z`. -/
 def IsCliffordMat (U : Matrix F2 F2 ℂ) : Prop :=
   ∀ x z : F2, IsPhasedPauli (U * xzMat x z * Uᴴ)
 
-theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
-  ext t s
-  rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;> simp [xzMat_apply]
-
 theorem xzMat_mul (x z x' z' : F2) :
     xzMat x z * xzMat x' z' = phaseChar (2 * (z * x').val) • xzMat (x + x') (z + z') := by
   ext t s
-  simp only [Matrix.mul_apply, sum_F2, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [Matrix.mul_apply, F2.sum_eq, xzMat_apply, Matrix.smul_apply, smul_eq_mul]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
     rcases F2_cases x' with rfl | rfl <;> rcases F2_cases z' with rfl | rfl <;>
     rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;>
@@ -103,7 +100,7 @@ theorem xzMat_mul_self_of_mul_eq_zero {x z : F2} (h : x * z = 0) :
   simp [CharTwo.add_self_eq_zero]
 
 theorem trace_xzMat (x z : F2) : (xzMat x z).trace = if x = 0 ∧ z = 0 then 2 else 0 := by
-  simp only [Matrix.trace, Matrix.diag, sum_F2, xzMat_apply]
+  simp only [Matrix.trace, Matrix.diag, F2.sum_eq, xzMat_apply]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
     simp
   norm_num
@@ -164,7 +161,7 @@ theorem entries_of_hermitian (hH : ρᴴ = ρ) (htr : ρ.trace = 0) :
     have := congrFun (congrFun hH 1) 0
     simpa [Matrix.conjTranspose_apply] using this
   have htr' : ρ 0 0 + ρ 1 1 = 0 := by
-    simpa [Matrix.trace, sum_F2] using htr
+    simpa [Matrix.trace, F2.sum_eq] using htr
   have hre : ρ 0 0 = blochZ ρ := by
     apply Complex.ext
     · simp [blochZ]
@@ -182,7 +179,7 @@ theorem trace_mul_xzMat (hH : ρᴴ = ρ) (htr : ρ.trace = 0) :
       (ρ * xzMat 1 1).trace = 2 * blochY ρ * Complex.I := by
   obtain ⟨h00, h11, h01, h10⟩ := entries_of_hermitian hH htr
   refine ⟨?_, ?_, ?_⟩ <;>
-  · simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, sum_F2, xzMat_apply]
+  · simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, F2.sum_eq, xzMat_apply]
     simp [h00, h11, h01, h10]
     ring
 
@@ -190,7 +187,7 @@ theorem bloch_norm (hH : ρᴴ = ρ) (htr : ρ.trace = 0) (hsq : ρ * ρ = 1) :
     blochX ρ ^ 2 + blochY ρ ^ 2 + blochZ ρ ^ 2 = 1 := by
   obtain ⟨h00, h11, h01, h10⟩ := entries_of_hermitian hH htr
   have h := congrFun (congrFun hsq 0) 0
-  simp only [Matrix.mul_apply, sum_F2, Matrix.one_apply_eq] at h
+  simp only [Matrix.mul_apply, F2.sum_eq, Matrix.one_apply_eq] at h
   rw [h00, h01, h10] at h
   have hr := congrArg Complex.re h
   simp at hr
@@ -317,7 +314,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
 /-- A product of scalar multiples is the product of the scalars times the product. -/
-theorem piKron_smul (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
+theorem piKronecker_smul (c : ι → ℂ) (K : ι → Matrix F2 F2 ℂ) :
     piKronecker (fun j => c j • K j) = (∏ j, c j) • piKronecker K := by
   ext t s
   simp only [piKronecker_apply, Matrix.smul_apply, smul_eq_mul, prod_mul_distrib]
@@ -626,14 +623,6 @@ section Clifford
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem phaseChar_sum (s : Finset ι) (k : ι → ZMod 4) :
-    phaseChar (∑ j ∈ s, k j) = ∏ j ∈ s, phaseChar (k j) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, AddChar.map_add_eq_mul, ih]
-
 /-- A product of single-qubit Clifford unitaries is a Clifford unitary. -/
 theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
     (hC : ∀ j, IsCliffordMat (U j)) :
@@ -647,7 +636,7 @@ theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
   change piKronecker U * toMatrix P * (piKronecker U)ᴴ = _
   rw [piKron_mul_toMatrix_mul, FaceDistillation.toMatrix_eq_smul_piKronecker]
   simp only [hk]
-  rw [piKron_smul, smul_smul, ← phaseChar_sum, ← AddChar.map_add_eq_mul]
+  rw [piKronecker_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
 
 end Clifford
 

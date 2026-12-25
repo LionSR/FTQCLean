@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.QuantumTannerAsymptotic
+import FTQCLean.Stabilizer.QuantumTannerDecoderRadius
+
+/-!
+# Quantum Tanner codes are decodable up to a linear radius
+
+This file combines the linear-distance regime of `QuantumTanner.distGE_linear` with the decoding
+radius of `QuantumTanner.decoder_correct_of_large_degree`. In the regime (`Δ` generators per side
+with `s⁸ ≤ Δ ≤ 2 s⁸`, `λ ≤ 2 √Δ`, local distance `d ≥ Δ / D`, robust and puncture-robust dual tensor
+codes, `s ≥ 2¹⁵ D³`), add product expansion `ρ` of the local codes and a small `α`. Then the
+sequential decoder corrects every error of weight up to a constant times `|G|`, that is, a constant
+fraction of the `n = Δ² |G|` qubits.
+
+The distance theorem gives `X`-distance above `W = s¹⁰ |G| / (4 D Δ)`: every word of `C_Z^⊥` of
+weight at most `W` lies in `C_X`. This is the last hypothesis of the decoder theorem.
+
+## Main results
+
+* `QuantumTanner.decoder_correct_regime`.
+-/
+
+open Finset LinearCode RobustComplex
+
+namespace QuantumTanner
+
+variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
+variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
+
+/-- **Quantum Tanner codes with product-expanding local codes are decodable up to a linear
+radius.** In the regime of `distGE_linear`, with product expansion `ρ` and `α` small
+(`2048 α ≤ (ε / D)²`, `4 α ≤ ε / D`, `1024 < (ε ρ α)² Δ`), the sequential decoder stops on the
+local syndromes of every error `e` with
+
+* `32 |e| ≤ ε (1 - ε) ρ² α Δ |G|`,
+* `64 D |e| ≤ ε (1 - ε) ρ Δ |G|`,
+* `(2 + 8 / ((1 - ε) ρ)) |e| < s¹⁰ |G| / (4 D Δ) + 1`,
+
+and at every state where it stops, its output `ê` has `e + ê ∈ C_X`. -/
+theorem decoder_correct_regime {s D d Δ : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
+    (hs : 32768 * D ^ 3 ≤ s) (hΔ : s ^ 8 ≤ Δ) (hΔ' : Δ ≤ 2 * s ^ 8) (hd : Δ ≤ D * d)
+    (hΔA : A.card = Δ) (hΔB : B.card = Δ) (hlam : 0 ≤ lam) (hlamS : lam ^ 2 ≤ 4 * Δ)
+    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
+    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
+    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
+    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ)
+    (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 4 * α ≤ ε / D)
+    (hbig : 1024 < (ε * ρ * α) ^ 2 * (Δ : ℕ))
+    (e : Sq A B → F2)
+    (he1 : 32 * hammingNorm e ≤ ε * (1 - ε) * ρ ^ 2 * α * (Δ : ℕ) * Fintype.card G)
+    (he2 : 64 * D * hammingNorm e ≤ ε * (1 - ε) * ρ * (Δ : ℕ) * Fintype.card G)
+    (hX : 2 * hammingNorm e + 8 * hammingNorm e / ((1 - ε) * ρ) <
+      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ)) :
+    (∃ L, Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ)
+        (Lines.zero CA CB) L ∧
+      ∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') ∧
+    ∀ L, Relation.ReflTransGen (Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ)
+        (Lines.zero CA CB) L →
+      (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') →
+      e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_X := by
+  obtain ⟨hDr, -, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
+  -- the distance
+  have hdist' := (mem_of_hammingNorm_lt
+    (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
+      hpunct hpunct')).1
+  refine decoder_correct_of_large_degree (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
+    (by positivity) hpe hΔA hΔB hΔ0 hδd hdA hdB
+      (by norm_num) hlam
+      hlam hlamS hlamS hA
+    hB ?_ ?_ ?_ hdist' e he1 ?_ hX
+  · rw [mul_one_div]; linarith
+  · rw [mul_one_div]; exact hαδ
+  · have : (64 : ℝ) * 4 ^ 2 = 1024 := by norm_num
+    linarith
+  · rw [mul_one_div, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
+    linarith
+
+end QuantumTanner

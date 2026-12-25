@@ -37,12 +37,6 @@ namespace LinearCode
 
 variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 
-/-- The volume of a Hamming ball grows with the length (used in Trivedi, NAT7038 Recap, proof
-of Lemma 3.2, equation (3.5)). -/
-theorem hammingBallCard_mono_length (q : ℕ) {m n : ℕ} (h : m ≤ n) (t : ℕ) :
-    hammingBallCard q m t ≤ hammingBallCard q n t :=
-  sum_le_sum fun j _ ↦ Nat.mul_le_mul_left _ (Nat.choose_le_choose j h)
-
 /-- **Column-by-column construction** (Trivedi, NAT7038 Recap, proof of Lemma 3.2,
 equations (3.4) and (3.5)): if `Vol_q(n - 1, d - 2) < q ^ m`, then for every `j ≤ n` there
 are `j` vectors of length `m` such that no nonzero combination of fewer than `d` of them
@@ -72,7 +66,8 @@ theorem exists_cols_varshamov {m n d : ℕ}
             rw [hbad]; exact card_image_le
         _ = hammingBallCard (Fintype.card K) j (d - 2) := h1
         _ ≤ hammingBallCard (Fintype.card K) (n - 1) (d - 2) :=
-            hammingBallCard_mono_length _ (by omega) _
+            -- the volume of a Hamming ball grows with the length (equation (3.5))
+            sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (Nat.choose_le_choose i (by omega))
         _ < Fintype.card K ^ m := h
         _ = #(univ : Finset (Fin m → K)) := by simp
     obtain ⟨c₀, -, hc₀⟩ := exists_mem_notMem_of_card_lt_card hcard

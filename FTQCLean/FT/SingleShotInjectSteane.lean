@@ -334,7 +334,7 @@ theorem CompositeFailBound.sum_exists_engine_fail_le
     (fun _ _ _ _ he => mem_of_readFlip_ne_zero he) (fun _ _ _ _ he => mem_of_readFlip_ne_zero he)
     (δ := 0) (by simp only [filter_false]; exact sum_empty.le)
   simp only [Fintype.sum_unique, mul_one, add_zero] at hinj
-  calc _ ≤ _ := SingleShotCSS.sum_filter_or_le hμ0 _ _
+  calc _ ≤ _ := Finset.sum_filter_or_le hμ0 _ _
     _ ≤ _ := add_le_add hfail ((sum_le_sum_of_subset_of_nonneg
           (fun ω hω => mem_filter.2 ⟨mem_univ _, huF ω (mem_filter.1 hω).2⟩)
           fun ω _ _ => hμ0 ω).trans ((sum_filter _ _).trans_le hinj))

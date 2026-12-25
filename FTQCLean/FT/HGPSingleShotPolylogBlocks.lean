@@ -61,6 +61,38 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
 
 namespace SingleShotCSS
 
+/-- The data qubits of block `m` grow quadratically in `m`. -/
+theorem famN_le_sq (c r m q L : ℕ) (hm : m ≤ q * (L + 1)) :
+    famN c r m ≤ (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (q + 1)) ^ 2 * (r ^ 2 + c ^ 2) *
+      (L + 1) ^ 2 := by
+  have h1 : m + 1 ≤ (q + 1) * (L + 1) := by nlinarith
+  have h2 : famN c r m = (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (m + 1)) ^ 2 * (r ^ 2 + c ^ 2) := by
+    unfold famN famB
+    ring
+  rw [h2]
+  calc (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (m + 1)) ^ 2 * (r ^ 2 + c ^ 2)
+      ≤ (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * ((q + 1) * (L + 1))) ^ 2 * (r ^ 2 + c ^ 2) := by
+        gcongr
+    _ = _ := by ring
+
+/-- A multiple of `(⌊log₂ W⌋ + 1)²` is at most `δ W` for all large `W`. -/
+theorem exists_log_sq_le (K : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ W₀ : ℕ, ∀ W ≥ W₀, (K : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ 2 ≤ δ * W := by
+  have h0 : 0 < δ / (2 * (K + 1)) := by positivity
+  obtain ⟨L₀, hL₀⟩ := eventually_atTop.mp
+    ((tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1 : ℝ) < 2)).eventually
+      (Iic_mem_nhds h0))
+  refine ⟨2 ^ L₀, fun W hW => ?_⟩
+  have hW0 : W ≠ 0 := by have := Nat.one_le_two_pow (n := L₀); omega
+  have h := hL₀ (Nat.log 2 W + 1) (Nat.le_succ_of_le (Nat.le_log_of_pow_le (by norm_num) hW))
+  have h2 : (2 : ℝ) ^ Nat.log 2 W ≤ W := by exact_mod_cast Nat.pow_log_le_self 2 hW0
+  rw [div_le_iff₀ (by positivity)] at h
+  push_cast at h
+  calc (K : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ 2
+      ≤ (K + 1) * (δ / (2 * (K + 1)) * 2 ^ (Nat.log 2 W + 1)) := by gcongr; linarith
+    _ = δ * 2 ^ Nat.log 2 W := by rw [pow_succ]; field_simp
+    _ ≤ δ * W := by gcongr
+
 /-- `(1/2)^(m+1) · 2^m = 1/2`. -/
 theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 := by
   rw [pow_succ, mul_right_comm, ← mul_pow]
@@ -101,7 +133,6 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 400000 in
 -- The proof carries the large failure statement of the blocks through a long arithmetic argument.
 set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding, for any family.** Let `F` be a

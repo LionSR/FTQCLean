@@ -1,0 +1,107 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Running the supplied code on a different physical alphabet}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The local alphabet \(Q\) of the supplied code may differ from
+the alphabet \(T\) of the source and final hardware. This is the issue
+in footnote~5, pp.~1262--1263 of \cite{abo}. The two gate translations
+in Theorem~14, p.~1274, must account for the digit registers at both
+interfaces. This note gives the program counterpart of the existence
+result in the preceding note on hardware conversion.
+
+\section*{Results}
+\texttt{Definition20.theorem14\_selected\_hardware\_executable}
+chooses the implementation of a supplied self-recursive finite code
+before the universal target alphabet. For each target it chooses two
+register embeddings, a hardware implementation and a positive
+threshold before the source. Every finite source of positive-arity
+channels with polynomial-time Kraus entries then has a circuit
+printer and two word programs.
+
+\texttt{Definition20.theorem14\_selected\_programs} specializes to two
+Definition~19 sets over the same \(T\). The source is independent of
+the universal hardware. The gate descriptions are fixed in the
+machines. The code and the source have finite polynomial-time gate
+entries. The hardware can be represented by a fixed finite dictionary
+of its symbols. The code hypothesis includes local procedures and
+the spread conditions of p.~1263 with \(2\ell\le q\).
+
+If \(v\) counts the original locations and \(j\) is the precision
+index, the input and output file lengths together with all three
+time bounds have sum at most \(b(v+j)\) for a fixed polynomial \(b\).
+The input is the compact circuit file and its header. A valid index
+exists for every positive tolerance, with
+\(j\le20\,\texttt{logSize}(v,\epsilon)\). The output includes
+all gates, the wire permutations, idle locations, initialization and
+final readout. The five physical costs are for the emitted table.
+
+\section*{Where the digits are computed}
+Write \(T\hookrightarrow Q^X\) for the source embedding \(a\) and
+\(Q\hookrightarrow T^E\) for the hardware embedding \(g\).
+For \(c\in X\) and \(d\in E\), a raw pin carrying \(y\in T\) must
+supply \(g(a(y)_c)_d\) at its first gate. The classical input
+processor supplies copies of \(y\) only. Both conversions take place
+at occupied locations charged to the physical fault record.
+
+\newpage
+The protected preparation determines the exact duration of a relay.
+The printer computes its gate list with one additional bit per gate.
+Parallel composition sends the incoming flag to both branches.
+Sequential composition clears it in the second branch. A wire
+permutation transports the flag. On recursive expansion of a gate,
+the printer marks the first layer of its replacement only when
+the gate was marked. \texttt{DigitPress.flag\_grow} proves that the
+result equals marking the expanded circuit. The replacement of the
+marked relay letters now uses the digit-specific conversion, while
+the remaining letters use the ordinary hardware library.
+
+The simultaneous preparation branch has no input pins. On such a
+domain the input conversion is the identity channel. We choose the
+same calibrated hardware template for all empty plans and prove the
+calibration survives that choice. Without the empty-domain condition
+this is false. Even the identity classical rule measures its input,
+and so erases off-diagonal entries between distinct words. The
+directed test checks this obstruction.
+
+\section*{Ordering and costs}
+A relay has \(c(t)\) inputs and one output. Different digit templates
+may have different gate counts. The generalized \texttt{Wiring.Band}
+uses separate input and output widths, fixed time, and an offset given
+by the sum of preceding gate counts. This preserves the physical
+order when parsing concatenated digit groups.
+
+For code block \(S\) and depth \(r\), every input has exactly
+\[
+  |E|\,c(t)\,|S|^r\,|X|
+\]
+raw copies. Every output uses \(|X|\,|S|^r\,|E|\) measured digits.
+The readout first applies the hardware register decoder, then the
+recursive ballots, then the source register decoder. The proofs
+identify both word programs with these maps on every word, including
+invalid digit strings.
+
+\texttt{Press.Delivery.install} applies to any schedule realizing the
+file. This yields the original source distribution up to \(\epsilon\)
+in the sum of absolute differences under either the joint stochastic
+record or the tensor-local postgate diamond bound. Workspace and
+both pin counts scale from input width for Definition~19. The time
+and size factors multiply original duration and volume, respectively.
+All five factors are polylogarithmic. The schedule uses the alternative
+bank and selector construction. It does not assert that the specific
+published gate procedures have these local spread properties.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ToricDecoding
 import FTQCLean.Binary.PeelingML
+import FTQCLean.Binary.UnionFindRadius
 
 /-!
 # Peeling decoding of the toric code
@@ -22,9 +23,9 @@ specializes the decoders.
 * `toric_peeling_isML`: **peeling is a maximum-likelihood erasure decoder for the toric code**
   (Delfosse–Zémor, Theorem 1, for the `Z` part; the stabilizer space is the space of face
   boundaries `(toricCode L hL).C_Z`).
-
-Union-find decoding on this graph (Delfosse–Nickerson, Theorem 1) is
-`Toric.toric_uf_corrects` in `FTQCLean/Codes/Quantum/UnionFindInstances.lean`.
+* `toric_uf_corrects`: **union-find decoding corrects `t` erased edges and `s` `Z` errors when
+  `t + 2s < L`** (Delfosse–Nickerson, Theorem 1 with `d = L`), using the `Z` distance
+  `zDistance_toricCode`.
 
 Sources: N. Delfosse and G. Zémor, arXiv:1703.01517v1, Theorem 1; N. Delfosse and N. H.
 Nickerson, arXiv:1709.06218v3, Theorem 1; Gottesman (2026 draft), §17.1 (the toric code).
@@ -111,5 +112,24 @@ theorem toric_peeling_isML (hL : 2 ≤ L) {ε F : Finset (Edge L)}
     exact boundary_faceBoundary hL a
   have := peeling_isML hF hs hS hD₀ D
   rwa [relBd_toricEnds] at this
+
+/-- **Union-find decoding corrects `t` erased edges and `s` `Z` errors on the toric code when
+`t + 2s < L`** (Delfosse–Nickerson, Theorem 1 with `d = L`): the residual of the error and the
+correction is a product of face operators. The error is arbitrary on the erased edges. -/
+theorem toric_uf_corrects (hL : 2 ≤ L) {z : Edge L → F2} {ε F : Finset (Edge L)}
+    (hts : #ε + 2 * #(univ.filter (z · ≠ 0) \ ε) < L)
+    (hF : IsForest toricEnds (fun _ => False) F)
+    (hs : Spans toricEnds (fun _ => False)
+      (UnionFind.ufErasure toricEnds (fun _ => False)
+        (relBd toricEnds (fun _ => False) z) ε) F)
+    {σ' : Site L → F2} {C : Edge L → F2}
+    (hrun : Run toricEnds (fun _ => False) (F, relBd toricEnds (fun _ => False) z, 0)
+      (∅, σ', C)) :
+    z + C ∈ (toricCode L hL).C_Z := by
+  have hd : (toricCode L hL).ZDistGE L :=
+    CSSCode.le_zDistance_iff.mp (by rw [zDistance_toricCode])
+  refine UnionFind.uf_corrects (d := L) (fun w hw0 hw => hd w ?_ hw) hts hF hs hrun
+  rw [relBd_toricEnds] at hw0
+  exact (mem_dual_xStabilizers_iff hL w).2 hw0
 
 end Toric

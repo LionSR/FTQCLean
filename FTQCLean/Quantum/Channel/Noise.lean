@@ -74,13 +74,10 @@ def pauliY : Matrix (ZMod 2) (ZMod 2) ℂ :=
 private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
   rfl
 
-private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
-  decide
-
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
-  simp only [Matrix.mul_apply, F2.sum_univ_two, pauliX, conjTranspose_apply, of_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliX, conjTranspose_apply, of_apply,
     Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
@@ -88,7 +85,7 @@ theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
 /-- The Pauli matrix `Z` is unitary. -/
 theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
   ext a b
-  simp only [Matrix.mul_apply, F2.sum_univ_two, pauliZ, conjTranspose_apply, diagonal_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliZ, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp
@@ -98,7 +95,7 @@ theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
   ext a b
   simp only [pauliY, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     Matrix.smul_apply]
-  simp only [Matrix.mul_apply, F2.sum_univ_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
+  simp only [Matrix.mul_apply, F2.sum_eq, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply, of_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [zmod_two_one_add_one]
@@ -125,6 +122,16 @@ noncomputable def dephasingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
 (Gottesman, Definition 1.3, p. 13). -/
 noncomputable def depolarizingChannel (p : ℝ) : KrausFamily (ZMod 2) (ZMod 2) :=
   pauliChannel ![1 - p, p / 3, p / 3, p / 3]
+
+theorem depolarizing_weight_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (i : Fin 4) :
+    0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := by
+  fin_cases i <;> simp <;> linarith
+
+theorem sum_depolarizing_weight (p : ℝ) :
+    ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
+  simp only [Fin.sum_univ_four]
+  simp
+  ring
 
 /-- The amplitude damping channel with decay probability `p`
 (Gottesman, Definition 1.5, p. 15): the Kraus operators are the diagonal matrix with entries
@@ -193,7 +200,7 @@ theorem isTP_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   change ∑ i : Fin 2, _ = _
   rw [Fin.sum_univ_two]
   ext a b
-  simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, F2.sum_univ_two,
+  simp only [amplitudeDampingChannel, Matrix.add_apply, Matrix.mul_apply, F2.sum_eq,
     conjTranspose_apply, Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [← Complex.ofReal_mul, Real.mul_self_sqrt hp,

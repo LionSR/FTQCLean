@@ -86,8 +86,8 @@ theorem syndromeCorrection_mulVec {d : (ι → F2) → ℂ} (hd : ∀ y, star (d
           (diagonal d *ᵥ fun y => if y ∈ C.C_Z.dual then 1 else 0)) := by
   simp only [← Matrix.mulVec_mulVec]
   funext y
-  simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal, toMatrix_ofX_mulVec_apply,
-    toMatrix_ofZ_mulVec_apply, projZ_mulVec_apply, Matrix.diagonal_conjTranspose,
+  simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal, Pauli.toMatrix_ofX_mulVec_apply,
+    Pauli.toMatrix_ofZ_mulVec_apply, projZ_mulVec_apply, Matrix.diagonal_conjTranspose,
     Pi.star_apply, add_assoc, F2.vec_add_self, add_zero]
   have hdot : (-1 : ℂ) ^ (e ⬝ᵥ (y + w)).val =
       (-1 : ℂ) ^ (e ⬝ᵥ y).val * (-1 : ℂ) ^ (e ⬝ᵥ w).val := by
@@ -153,7 +153,7 @@ theorem altKraus_mulVec_ofZ [DecidableEq κ] (T : TriorthogonalMatrix κ σ ι) 
     CSSCode.projector_eq_projX_mul_projZ, ← Matrix.mulVec_mulVec]
   congr 2
   funext y
-  simp only [CSSCode.projZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
+  simp only [CSSCode.projZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
     Matrix.mulVec_diagonal]
   split_ifs <;> simp
 

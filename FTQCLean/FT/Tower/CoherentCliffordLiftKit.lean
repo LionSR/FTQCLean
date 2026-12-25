@@ -185,11 +185,6 @@ def line : Fin 7 → W7 :=
 theorem line_exact : ∀ k, Exact (line k) true := by
   decide
 
-theorem line_injective : Function.Injective line := by
-  intro k k' h
-  revert k k'
-  decide
-
 /-- **Two Fano lines avoid any two positions**: for any two positions of a Steane block, two
 distinct lines (Hamming codewords of weight three, representatives of the logical operators)
 vanish on both. -/
@@ -237,10 +232,6 @@ theorem liftSymp_of_prog_eq_nil {D : STower.Circuit Out} (hD : D.prog = []) : Li
     fun l => (hL l).elim, fun l => (hL l).elim⟩⟩
   rw [sft_fixC_prog_eq_nil hD]
   rfl
-
-theorem liftSymp_towerS_of_prog_eq_nil {C : STower.Circuit Out} (hC : C.prog = []) (k : ℕ) :
-    LiftSymp (towerS C k) :=
-  liftSymp_of_prog_eq_nil (towerS_prog_eq_nil hC k)
 
 end Final
 

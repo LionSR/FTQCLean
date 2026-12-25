@@ -225,7 +225,7 @@ end Counting
 /-- `Z(b)` is diagonal: `Z(b) |v⟩ = (-1)^{b·v} |v⟩`. -/
 theorem toMatrix_ofZ_mulVec_basisVec (b v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ b) *ᵥ basisVec v = (-1 : ℂ) ^ (b ⬝ᵥ v).val • basisVec v := by
-  rw [CSSPrep.toMatrix_ofZ_mulVec']
+  rw [Pauli.toMatrix_ofZ_mulVec]
   funext y
   simp only [basisVec, Pi.smul_apply, smul_eq_mul]
   by_cases hy : y = v
@@ -267,7 +267,7 @@ theorem synProj_ofX_mulVec_basisVec (hC : C.C_X = LinearCode.ofGenerator (Matrix
     have hsub : y - v = y + v := by
       funext q
       simp [sub_eq_add_neg]
-    simp only [basisVec, hyv, ↓reduceIte, mul_one, CSSPrep.toMatrix_ofZ_mulVec', Pi.smul_apply,
+    simp only [basisVec, hyv, ↓reduceIte, mul_one, Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply,
       smul_eq_mul, CSSCode.cosetState, hsub]
     by_cases hm : y + v ∈ C.C_X
     · simp only [hm, ↓reduceIte]

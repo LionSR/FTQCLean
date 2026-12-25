@@ -3,303 +3,419 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.ProductCode
-import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
+import FTQCLean.Classical.DualTensorCodes
 
 /-!
 # Quantum Tanner codes
 
-The quantum Tanner code of a finite group `G` with subsets `A`, `B` and binary codes `C_A` on
-`A` and `C_B` on `B` has one qubit on each face `F_g^{a,b}` of the left–right Cayley complex,
-so `n = |G| |A| |B|` qubits. At a vertex `v` the faces `Q(v)` are identified with `A × B`
-(`LeftRightCayley.localFaceEquiv`). Each vertex `(g, 00)` and `(g, 11)` carries the `X`-checks
-`X^h` for `h ∈ C_A ⊗ C_B`, and each vertex `(g, 01)` and `(g, 10)` carries the `Z`-checks `Z^h`
-for `h ∈ C_A^⊥ ⊗ C_B^⊥`, with `A × B` placed on `Q(v)`.
+Quantum Tanner codes (Leverrier–Zémor) were the second family of asymptotically good quantum
+LDPC codes. They live on a *left-right Cayley complex*. We use its quadripartite form: given a
+finite group `G` and subsets `A, B ⊆ G`, the squares are the triples `q = (g, a, b)` with vertices
 
-An `X`-vertex and a `Z`-vertex differ in exactly one label, so the faces they share are, in
-local coordinates, contained in one row `{a} × B` or one column `A × {b}`; there the rows
-(columns) of `h` lie in `C_B` (`C_A`) and those of `h'` in `C_B^⊥` (`C_A^⊥`), so the checks
-commute. Counting checks gives the rate bound `k / n ≥ (2 r_A - 1)(1 - 2 r_B)`.
+* `g` of type `00`, `a g` of type `10`, `g b` of type `01`, `a g b` of type `11`.
 
-The notes leave the distance (their Section 2.2) and decoding (Section 3) "to be written"; they
-contain no distance statement, so none is formalized here.
+Each square has exactly one vertex of each type. The squares at a vertex `v` are parametrised by
+their coordinates `(a, b) ∈ A × B`, so every vertex sees an `A × B` array of qubits. Fix
+classical codes `C_A ≤ 𝔽₂^A` and `C_B ≤ 𝔽₂^B`.
 
-Source: R. Trivedi, NAT7038 (Winter 2026), notes *Quantum Tanner codes*, Section 1 (the
-construction and Theorem 1.1) and Section 2.1 (equations (2.1)–(2.2)).
+* `X`-checks: at every vertex of type `00` or `11`, the codewords of `C_A ⊗ C_B` placed on the
+  squares at that vertex.
+* `Z`-checks: at every vertex of type `10` or `01`, the codewords of `C_A^⊥ ⊗ C_B^⊥`.
 
-## Main definitions
+An `X`-vertex and a `Z`-vertex share either nothing, one row `{a₀} × B` of their common array, or
+one column `A × {b₀}`. The coordinates agree because they are components of the square. Rows of
+`C_A ⊗ C_B` lie in `C_B` and rows of `C_A^⊥ ⊗ C_B^⊥` in `C_B^⊥` (columns likewise), so the
+checks commute.
 
-* `QuantumTanner.place v`: the word on the faces carried by a word on `A × B` at the vertex `v`.
-* `QuantumTanner.checkX`, `QuantumTanner.checkZ`: the spans of the `X`- and `Z`-checks.
-* `QuantumTanner.code`: the quantum Tanner code, a `CSSCode` on `G × A × B`.
+## Main results
 
-## Main statements
+* `QuantumTanner.code`: the quantum Tanner code, a `CSSCode` on the `|G| |A| |B|` squares.
+* `QuantumTanner.place_dotProduct_place_*`: the four kinds of `X`/`Z` overlaps are orthogonal.
+* `QuantumTanner.card_le_numLogical_add`:
+  `|G| |A| |B| ≤ k + 2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))`. With `k_A = ρ |A|` and
+  `k_B = (1 - ρ) |B|` this gives rate at least `(1 - 2 ρ)²`.
 
-* `QuantumTanner.place_dotProduct`: the placement at `v` is adjoint to reading the local view.
-* `QuantumTanner.dotProduct_place_eq_zero`, `QuantumTanner.commute_ofX_place_ofZ_place`: an
-  `X`-check and a `Z`-check commute.
-* `QuantumTanner.checkX_le_dual_checkZ`: Theorem 1.1, the CSS orthogonality condition.
-* `QuantumTanner.card_le_numLogical_add`: equation (2.1) in the form
-  `n ≤ k + 2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))`.
-* `QuantumTanner.rate_bound`: equation (2.2), `k / n ≥ (2 r_A - 1)(1 - 2 r_B)`.
+## References
+
+* A. Leverrier and G. Zémor, *Quantum Tanner codes*, FOCS 2022, arXiv:2202.13641.
+* A. Leverrier and G. Zémor, *Decodable quantum LDPC codes beyond the √n distance barrier using
+  high-dimensional expanders*, FOCS 2020 (the quadripartite complex).
+* S. Gu, C. A. Pattison and E. Tang, *An efficient decoder for a linear distance quantum LDPC
+  code*, STOC 2023.
 -/
 
-open Finset Module LeftRightCayley
+open Finset Matrix
 
 namespace QuantumTanner
 
-variable {G : Type*} [Group G] [DecidableEq G] {A B : Finset G}
+variable {G : Type*} (A B : Finset G)
 
-/-! ### Placing a local word at a vertex -/
+/-- The squares `(g, a, b)` of the quadripartite left-right Cayley complex. -/
+abbrev Sq := G × A × B
 
-/-- The word on the faces carried by the word `x` on `A × B` at the vertex `v`: the face `f` at
-`v` of local coordinate `(a, b)` receives `x (a, b)`, and the faces not containing `v` receive
-`0` (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 1, "the set `A × B` is mapped to
-qubits in `Q(v)`"). -/
-def place (v : G × Bool × Bool) : (A × B → F2) →ₗ[F2] (G × A × B → F2) where
-  toFun x f := if corner f v.2.1 v.2.2 = v.1 then x (f.2.1, f.2.2) else 0
-  map_add' x y := funext fun f ↦ by
-    by_cases h : corner f v.2.1 v.2.2 = v.1 <;> simp [h]
-  map_smul' c x := funext fun f ↦ by
-    by_cases h : corner f v.2.1 v.2.2 = v.1 <;> simp [h]
+/-- The vertex of type `00` of a square. -/
+def L00 (q : Sq A B) : G := q.1
+/-- The vertex of type `10` of a square. -/
+def L10 [Group G] (q : Sq A B) : G := (q.2.1 : G) * q.1
+/-- The vertex of type `01` of a square. -/
+def L01 [Group G] (q : Sq A B) : G := q.1 * (q.2.2 : G)
+/-- The vertex of type `11` of a square. -/
+def L11 [Group G] (q : Sq A B) : G := (q.2.1 : G) * q.1 * (q.2.2 : G)
 
-theorem place_apply (v : G × Bool × Bool) (x : A × B → F2) (f : G × A × B) :
-    place v x f = if corner f v.2.1 v.2.2 = v.1 then x (f.2.1, f.2.2) else 0 :=
-  rfl
+variable {A B}
 
-variable [Fintype G]
+/-- Place an `A × B` array on the squares at the vertex `h` of the type with labelling `L`. -/
+def place [DecidableEq G] (L : Sq A B → G) (h : G) : (A × B → F2) →ₗ[F2] (Sq A B → F2) where
+  toFun c q := if L q = h then c (q.2.1, q.2.2) else 0
+  map_add' c c' := by funext q; simp only [Pi.add_apply]; split_ifs <;> simp
+  map_smul' a c := by funext q; simp only [Pi.smul_apply, RingHom.id_apply]; split_ifs <;> simp
 
-/-- Placing at `v` is adjoint to reading the letters of the faces at `v` in local
-coordinates. -/
-theorem place_dotProduct (v : G × Bool × Bool) (x : A × B → F2) (y : G × A × B → F2) :
-    place v x ⬝ᵥ y = x ⬝ᵥ fun p ↦ y (localFace v p) := by
-  simp only [dotProduct, place_apply, ite_mul, zero_mul, corner_eq_iff]
-  rw [Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  obtain ⟨a, b⟩ := p
-  simp only [localFace, Prod.mk.injEq, and_true]
-  rw [Finset.sum_ite_eq' univ, ite_eq_left_iff.2 fun h ↦ absurd (mem_univ _) h]
+theorem place_apply [DecidableEq G] (L : Sq A B → G) (h : G) (c : A × B → F2) (q : Sq A B) :
+    place L h c q = if L q = h then c (q.2.1, q.2.2) else 0 := rfl
 
-omit [Fintype G] in
-/-- Reading at the vertex `(h', i, j')` a word placed at `(h, i, j)`, two vertices with the same
-first label: the local coordinate `(a, b)` receives `x (a, b)` or `0` according to a condition
-on `a` alone. -/
-theorem place_localFace_of_fst_eq (x : A × B → F2) (h h' : G) (i j j' : Bool) (a : A) (b : B) :
-    place (h, i, j) x (localFace (h', i, j') (a, b)) =
-      if (if j then (a : G) else 1) * ((if j' then (a : G)⁻¹ else 1) * h') = h then x (a, b)
-      else 0 := by
-  simp only [place_apply, corner, localFace]
-  cases i <;> simp [mul_assoc]
+/-! ### Overlaps of local generators -/
 
-omit [Fintype G] in
-/-- Reading at the vertex `(h', i', j)` a word placed at `(h, i, j)`, two vertices with the
-same second label: the local coordinate `(a, b)` receives `x (a, b)` or `0` according to a
-condition on `b` alone. -/
-theorem place_localFace_of_snd_eq (x : A × B → F2) (h h' : G) (i i' j : Bool) (a : A) (b : B) :
-    place (h, i, j) x (localFace (h', i', j) (a, b)) =
-      if (h' * (if i' then (b : G)⁻¹ else 1)) * (if i then (b : G) else 1) = h then x (a, b)
-      else 0 := by
-  simp only [place_apply, corner, localFace]
-  cases j <;> simp [mul_assoc]
+/-- The inner product of two placed arrays, as a sum over local coordinates weighted by the
+number of squares at both vertices with those coordinates. -/
+theorem place_dotProduct_place [Fintype G] [DecidableEq G] (L L' : Sq A B → G) (h h' : G)
+    (c c' : A × B → F2) :
+    place L h c ⬝ᵥ place L' h' c' =
+      ∑ a : A, ∑ b : B, (∑ g : G, if L (g, a, b) = h ∧ L' (g, a, b) = h' then 1 else 0) *
+        (c (a, b) * c' (a, b)) := by
+  unfold dotProduct
+  simp only [place_apply, Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun g _ => ?_
+  by_cases h1 : L (g, a, b) = h <;> by_cases h2 : L' (g, a, b) = h' <;> simp [h1, h2]
 
-/-- Every row `b ↦ x (a, b)` of a word of the product code `C₁ ⊗ C₂` lies in `C₂`. -/
-theorem row_mem_of_mem_productCode {ι κ : Type*} {C₁ : LinearCode F2 ι} {C₂ : LinearCode F2 κ}
-    {x : ι × κ → F2} (hx : x ∈ LinearCode.productCode C₁ C₂) (i : ι) :
-    (fun j ↦ x (i, j)) ∈ C₂ := by
-  rw [LinearCode.productCode_eq_range] at hx
-  obtain ⟨t, rfl⟩ := hx
-  exact tensorEmb_mapIncl_row_mem C₁ C₂ t i
+/-- If the overlap count depends only on the row and the rows are orthogonal, the inner product
+vanishes. -/
+theorem sum_row_eq_zero (M : A → F2) {c c' : A × B → F2}
+    (hc : ∀ a, LinearCode.row c a ⬝ᵥ LinearCode.row c' a = 0) :
+    ∑ a : A, ∑ b : B, M a * (c (a, b) * c' (a, b)) = 0 := by
+  refine Finset.sum_eq_zero fun a _ => ?_
+  rw [← Finset.mul_sum]
+  have := hc a
+  unfold dotProduct LinearCode.row at this
+  rw [this, mul_zero]
 
-/-- Every column `a ↦ x (a, b)` of a word of the product code `C₁ ⊗ C₂` lies in `C₁`. -/
-theorem col_mem_of_mem_productCode {ι κ : Type*} {C₁ : LinearCode F2 ι} {C₂ : LinearCode F2 κ}
-    {x : ι × κ → F2} (hx : x ∈ LinearCode.productCode C₁ C₂) (j : κ) :
-    (fun i ↦ x (i, j)) ∈ C₁ := by
-  rw [LinearCode.productCode_eq_range] at hx
-  obtain ⟨t, rfl⟩ := hx
-  exact tensorEmb_mapIncl_col_mem C₁ C₂ t j
+/-- The column version of `sum_row_eq_zero`. -/
+theorem sum_col_eq_zero (M : B → F2) {c c' : A × B → F2}
+    (hc : ∀ b, LinearCode.col c b ⬝ᵥ LinearCode.col c' b = 0) :
+    ∑ a : A, ∑ b : B, M b * (c (a, b) * c' (a, b)) = 0 := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun b _ => ?_
+  rw [← Finset.mul_sum]
+  have := hc b
+  unfold dotProduct LinearCode.col at this
+  rw [this, mul_zero]
 
-/-- The heart of Theorem 1.1: if `x` lies in `C_A ⊗ C_B` and `z` in `C_A^⊥ ⊗ C_B^⊥`, then `x`
-placed at a vertex `v` and `z` placed at a vertex `w` with labels differing in exactly one
-place are orthogonal (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, proof of
-Theorem 1.1). -/
-theorem dotProduct_place_eq_zero (CA : LinearCode F2 A) (CB : LinearCode F2 B)
-    {x z : A × B → F2} (hx : x ∈ LinearCode.productCode CA CB)
-    (hz : z ∈ LinearCode.productCode CA.dual CB.dual) {v w : G × Bool × Bool}
-    (hvw : (v.2.1 = w.2.1 ∧ v.2.2 ≠ w.2.2) ∨ (v.2.1 ≠ w.2.1 ∧ v.2.2 = w.2.2)) :
-    place v x ⬝ᵥ place w z = 0 := by
-  obtain ⟨h, i, j⟩ := v
-  obtain ⟨h', i', j'⟩ := w
-  rw [dotProduct_comm, place_dotProduct, dotProduct, Fintype.sum_prod_type]
-  rcases hvw with ⟨hi, -⟩ | ⟨-, hj⟩
-  · -- the shared faces lie in one row `{a} × B`
-    obtain rfl : i' = i := hi.symm
-    simp only [place_localFace_of_fst_eq, mul_ite, mul_zero]
-    refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rw [Finset.sum_ite_irrel, Finset.sum_const_zero, ite_eq_right_iff]
-    have hrow := LinearCode.mem_dual.1 (row_mem_of_mem_productCode hz a) _
-      (row_mem_of_mem_productCode hx a)
-    rw [dotProduct_comm] at hrow
-    exact fun _ ↦ hrow
-  · -- the shared faces lie in one column `A × {b}`
-    obtain rfl : j' = j := hj.symm
-    simp only [place_localFace_of_snd_eq, mul_ite, mul_zero]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun b _ ↦ ?_
-    rw [Finset.sum_ite_irrel, Finset.sum_const_zero, ite_eq_right_iff]
-    have hcol := LinearCode.mem_dual.1 (col_mem_of_mem_productCode hz b) _
-      (col_mem_of_mem_productCode hx b)
-    rw [dotProduct_comm] at hcol
-    exact fun _ ↦ hcol
+/-- A sum over `g` of an indicator pinned to one value of `g`. -/
+theorem sum_ite_eq_and [Fintype G] (g₀ : G) (P : Prop) [Decidable P] (Q : G → Prop)
+    [DecidablePred Q]
+    (hQ : ∀ g, Q g ↔ g = g₀ ∧ P) :
+    (∑ g : G, if Q g then (1 : F2) else 0) = if P then 1 else 0 := by
+  rw [Finset.sum_eq_single g₀]
+  · simp [hQ]
+  · intro g _ hg
+    simp [hQ, hg]
+  · intro h
+    exact absurd (Finset.mem_univ _) h
 
-/-- Theorem 1.1 for single checks: the `X`-check `X^h` at `v` and the `Z`-check `Z^{h'}` at `w`
-commute, for `h ∈ C_A ⊗ C_B`, `h' ∈ C_A^⊥ ⊗ C_B^⊥` and labels of `v`, `w` differing in exactly
-one place (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Theorem 1.1). -/
-theorem commute_ofX_place_ofZ_place (CA : LinearCode F2 A) (CB : LinearCode F2 B)
-    {x z : A × B → F2} (hx : x ∈ LinearCode.productCode CA CB)
-    (hz : z ∈ LinearCode.productCode CA.dual CB.dual) {v w : G × Bool × Bool}
-    (hvw : (v.2.1 = w.2.1 ∧ v.2.2 ≠ w.2.2) ∨ (v.2.1 ≠ w.2.1 ∧ v.2.2 = w.2.2)) :
-    Commute (Pauli.ofX (place v x) : Pauli (G × A × B)) (Pauli.ofZ (place w z)) :=
-  (CSSCode.commute_ofX_ofZ_iff _ _).2 (dotProduct_place_eq_zero CA CB hx hz hvw)
+variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
+
+theorem row_orth {c c' : A × B → F2} (hc : c ∈ LinearCode.productCode CA CB)
+    (hc' : c' ∈ LinearCode.productCode CA.dual CB.dual) (a : A) :
+    LinearCode.row c a ⬝ᵥ LinearCode.row c' a = 0 :=
+  LinearCode.mem_dual.1 (hc'.1 a) _ (hc.1 a)
+
+theorem col_orth {c c' : A × B → F2} (hc : c ∈ LinearCode.productCode CA CB)
+    (hc' : c' ∈ LinearCode.productCode CA.dual CB.dual) (b : B) :
+    LinearCode.col c b ⬝ᵥ LinearCode.col c' b = 0 :=
+  LinearCode.mem_dual.1 (hc'.2 b) _ (hc.2 b)
+
+variable [Group G] [Fintype G] [DecidableEq G] {c c' : A × B → F2}
+  (hc : c ∈ LinearCode.productCode CA CB)
+  (hc' : c' ∈ LinearCode.productCode CA.dual CB.dual)
+include hc hc'
+
+/-- Type `00` against type `10`: they share the row `a = h' h⁻¹`. -/
+theorem place_dotProduct_place_00_10 (h h' : G) :
+    place (L00 A B) h c ⬝ᵥ place (L10 A B) h' c' = 0 := by
+  rw [place_dotProduct_place]
+  have hM : ∀ (a : A) (b : B), (∑ g : G, if L00 A B (g, a, b) = h ∧ L10 A B (g, a, b) = h'
+      then (1 : F2) else 0) = if (a : G) * h = h' then 1 else 0 := by
+    intro a b
+    refine sum_ite_eq_and h _ _ fun g => ?_
+    simp only [L00, L10]
+    constructor
+    · rintro ⟨rfl, h2⟩; exact ⟨rfl, h2⟩
+    · rintro ⟨rfl, h2⟩; exact ⟨rfl, h2⟩
+  simp only [hM]
+  exact sum_row_eq_zero (fun a : A => if (a : G) * h = h' then 1 else 0) (row_orth hc hc')
+
+/-- Type `00` against type `01`: they share the column `b = h⁻¹ h'`. -/
+theorem place_dotProduct_place_00_01 (h h' : G) :
+    place (L00 A B) h c ⬝ᵥ place (L01 A B) h' c' = 0 := by
+  rw [place_dotProduct_place]
+  have hM : ∀ (a : A) (b : B), (∑ g : G, if L00 A B (g, a, b) = h ∧ L01 A B (g, a, b) = h'
+      then (1 : F2) else 0) = if h * (b : G) = h' then 1 else 0 := by
+    intro a b
+    refine sum_ite_eq_and h _ _ fun g => ?_
+    simp only [L00, L01]
+    constructor
+    · rintro ⟨rfl, h2⟩; exact ⟨rfl, h2⟩
+    · rintro ⟨rfl, h2⟩; exact ⟨rfl, h2⟩
+  simp only [hM]
+  exact sum_col_eq_zero (fun b : B => if h * (b : G) = h' then 1 else 0) (col_orth hc hc')
+
+/-- Type `11` against type `10`: they share the column `b = h'⁻¹ k`. -/
+theorem place_dotProduct_place_11_10 (k h' : G) :
+    place (L11 A B) k c ⬝ᵥ place (L10 A B) h' c' = 0 := by
+  rw [place_dotProduct_place]
+  have hM : ∀ (a : A) (b : B), (∑ g : G, if L11 A B (g, a, b) = k ∧ L10 A B (g, a, b) = h'
+      then (1 : F2) else 0) = if h' * (b : G) = k then 1 else 0 := by
+    intro a b
+    refine sum_ite_eq_and ((a : G)⁻¹ * h') _ _ fun g => ?_
+    simp only [L11, L10]
+    constructor
+    · rintro ⟨h1, rfl⟩; exact ⟨by group, h1⟩
+    · rintro ⟨rfl, h2⟩; exact ⟨by rw [← h2]; group, by group⟩
+  simp only [hM]
+  exact sum_col_eq_zero (fun b : B => if h' * (b : G) = k then 1 else 0) (col_orth hc hc')
+
+/-- Type `11` against type `01`: they share the row `a = k h'⁻¹`. -/
+theorem place_dotProduct_place_11_01 (k h' : G) :
+    place (L11 A B) k c ⬝ᵥ place (L01 A B) h' c' = 0 := by
+  rw [place_dotProduct_place]
+  have hM : ∀ (a : A) (b : B), (∑ g : G, if L11 A B (g, a, b) = k ∧ L01 A B (g, a, b) = h'
+      then (1 : F2) else 0) = if (a : G) * h' = k then 1 else 0 := by
+    intro a b
+    refine sum_ite_eq_and (h' * (b : G)⁻¹) _ _ fun g => ?_
+    simp only [L11, L01]
+    constructor
+    · rintro ⟨h1, rfl⟩; exact ⟨by group, by rw [← h1]; group⟩
+    · rintro ⟨rfl, h2⟩; exact ⟨by rw [← h2]; group, by group⟩
+  simp only [hM]
+  exact sum_row_eq_zero (fun a : A => if (a : G) * h' = k then 1 else 0) (row_orth hc hc')
+
+omit hc hc'
 
 /-! ### The code -/
 
-/-- The `X`-check vertex `(g, 00)` or `(g, 11)` of index `(g, i)` (Trivedi, NAT7038 (2026),
-*Quantum Tanner codes*, Section 1). -/
-def xVertex (p : G × Bool) : G × Bool × Bool := (p.1, p.2, p.2)
+/-- Place one array of `P` at every vertex of the labelling `L`. -/
+def placeAll (L : Sq A B → G) (P : LinearCode F2 (A × B)) : (G → P) →ₗ[F2] (Sq A B → F2) :=
+  ∑ h, (place L h).comp (P.subtype.comp (LinearMap.proj h))
 
-/-- The `Z`-check vertex `(g, 10)` or `(g, 01)` of index `(g, i)` (Trivedi, NAT7038 (2026),
-*Quantum Tanner codes*, Section 1). -/
-def zVertex (p : G × Bool) : G × Bool × Bool := (p.1, p.2, !p.2)
+omit [Group G] in
+theorem placeAll_apply (L : Sq A B → G) (P : LinearCode F2 (A × B)) (u : G → P) :
+    placeAll L P u = ∑ h, place L h (u h) := by
+  simp [placeAll]
 
-variable (CA : LinearCode F2 A) (CB : LinearCode F2 B)
+/-- The checks of two vertex types, with local codewords from `P`. -/
+def checkMap (L L' : Sq A B → G) (P : LinearCode F2 (A × B)) :
+    (G → P) × (G → P) →ₗ[F2] (Sq A B → F2) :=
+  (placeAll L P).coprod (placeAll L' P)
 
-/-- The span of the `X`-checks `X^h`, `h ∈ C_A ⊗ C_B` placed at a vertex `(g, 00)` or `(g, 11)`
-(Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 1). -/
-def checkX : LinearCode F2 (G × A × B) :=
-  ⨆ p : G × Bool, (LinearCode.productCode CA CB).map (place (xVertex p))
+omit [Group G] in
+theorem checkMap_apply (L L' : Sq A B → G) (P : LinearCode F2 (A × B)) (u v : G → P) :
+    checkMap L L' P (u, v) = ∑ h, place L h (u h) + ∑ h, place L' h (v h) := by
+  simp [checkMap, placeAll_apply]
 
-/-- The span of the `Z`-checks `Z^h`, `h ∈ C_A^⊥ ⊗ C_B^⊥` placed at a vertex `(g, 01)` or
-`(g, 10)` (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 1). -/
-def checkZ : LinearCode F2 (G × A × B) :=
-  ⨆ p : G × Bool, (LinearCode.productCode CA.dual CB.dual).map (place (zVertex p))
-
-/-- **Theorem 1.1** (Trivedi, NAT7038 (2026), *Quantum Tanner codes*): every `X`-check commutes
-with every `Z`-check, so the construction is a valid CSS code. -/
-theorem checkX_le_dual_checkZ : checkX CA CB ≤ (checkZ (G := G) CA CB).dual := by
-  refine iSup_le fun p ↦ Submodule.map_le_iff_le_comap.2 fun x hx ↦ ?_
-  refine LinearCode.mem_dual.2 fun y hy ↦ ?_
-  induction hy using Submodule.iSup_induction' with
-  | mem q y hy =>
-    obtain ⟨z, hz, rfl⟩ := hy
-    rw [dotProduct_comm]
-    refine dotProduct_place_eq_zero CA CB hx hz ?_
-    obtain ⟨g, i⟩ := p
-    obtain ⟨g', i'⟩ := q
-    simp only [xVertex, zVertex]
-    cases i <;> cases i' <;> simp
-  | zero => exact zero_dotProduct _
-  | add y y' _ _ h h' => rw [add_dotProduct, h, h', add_zero]
-
-/-- The quantum Tanner code with qubits on the faces of the left–right Cayley complex of `G`,
-`A`, `B`, `X`-checks from `C_A ⊗ C_B` and `Z`-checks from `C_A^⊥ ⊗ C_B^⊥` (Trivedi, NAT7038
-(2026), *Quantum Tanner codes*, Section 1 and Theorem 1.1).
-
-Error Correction Zoo: <https://errorcorrectionzoo.org/c/quantum_tanner> -/
-def code : CSSCode (G × A × B) where
-  C_X := checkX CA CB
-  C_Z := checkZ CA CB
-  orth := checkX_le_dual_checkZ CA CB
+variable (CA CB) in
+/-- **The quantum Tanner code.** `X`-checks are the codewords of `C_A ⊗ C_B` at the vertices of
+types `00` and `11`; `Z`-checks are the codewords of `C_A^⊥ ⊗ C_B^⊥` at the vertices of types
+`10` and `01`. -/
+def code : CSSCode (Sq A B) where
+  C_X := LinearMap.range (checkMap (L00 A B) (L11 A B) (LinearCode.productCode CA CB))
+  C_Z := LinearMap.range (checkMap (L10 A B) (L01 A B) (LinearCode.productCode CA.dual CB.dual))
+  orth := by
+    rintro x ⟨⟨u, v⟩, rfl⟩
+    refine LinearCode.mem_dual.2 ?_
+    rintro z ⟨⟨u', v'⟩, rfl⟩
+    rw [dotProduct_comm, checkMap_apply, checkMap_apply]
+    simp only [add_dotProduct, dotProduct_add, sum_dotProduct, dotProduct_sum]
+    simp [place_dotProduct_place_00_10 (u _).property (u' _).property,
+      place_dotProduct_place_00_01 (u _).property (v' _).property,
+      place_dotProduct_place_11_10 (v _).property (u' _).property,
+      place_dotProduct_place_11_01 (v _).property (v' _).property]
 
 omit [Group G] [DecidableEq G] in
-/-- The quantum Tanner code has `n = |G| |A| |B|` qubits, `|G| Δ²` when `|A| = |B| = Δ`
-(Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 1). -/
-theorem card_qubits : Fintype.card (G × A × B) = Fintype.card G * (#A * #B) := by
-  simp
+theorem finrank_pi_submodule (P : LinearCode F2 (A × B)) :
+    Module.finrank F2 (G → P) = Fintype.card G * Module.finrank F2 P := by
+  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul]
 
-/-! ### Rate -/
-
-omit [Group G] [DecidableEq G] in
-/-- The span of finitely many subspaces has dimension at most the sum of their dimensions. -/
-theorem finrank_iSup_le_sum {ι M : Type*} [Fintype ι] [AddCommGroup M] [Module F2 M]
-    [Module.Finite F2 M] (p : ι → Submodule F2 M) :
-    finrank F2 ↥(⨆ i, p i) ≤ ∑ i, finrank F2 (p i) := by
-  classical
-  have key : ∀ s : Finset ι, finrank F2 ↥(⨆ i ∈ s, p i) ≤ ∑ i ∈ s, finrank F2 (p i) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.iSup_insert, Finset.sum_insert ha]
-      exact (Submodule.finrank_add_le_finrank_add_finrank _ _).trans (by omega)
-  have h := key univ
-  rwa [iSup_congr fun i ↦ iSup_pos (mem_univ i)] at h
-
-/-- The `X`-checks span a space of dimension at most `2 |G| k_A k_B` (Trivedi, NAT7038 (2026),
-*Quantum Tanner codes*, Section 2.1). -/
-theorem finrank_checkX_le :
-    finrank F2 (checkX CA CB) ≤ 2 * Fintype.card G * (finrank F2 CA * finrank F2 CB) := by
-  refine (finrank_iSup_le_sum _).trans ?_
-  refine (Finset.sum_le_sum fun p _ ↦ Submodule.finrank_map_le _ _).trans ?_
-  simp [LinearCode.finrank_productCode, Fintype.card_prod, Fintype.card_bool]
-  ring_nf
-  rfl
-
-/-- The `Z`-checks span a space of dimension at most `2 |G| (|A| - k_A)(|B| - k_B)` (Trivedi,
-NAT7038 (2026), *Quantum Tanner codes*, Section 2.1). -/
-theorem finrank_checkZ_le :
-    finrank F2 (checkZ CA CB) ≤
-      2 * Fintype.card G * ((#A - finrank F2 CA) * (#B - finrank F2 CB)) := by
-  refine (finrank_iSup_le_sum _).trans ?_
-  refine (Finset.sum_le_sum fun p _ ↦ Submodule.finrank_map_le _ _).trans ?_
-  have hA := LinearCode.finrank_dual_add_finrank CA
-  have hB := LinearCode.finrank_dual_add_finrank CB
-  simp only [Fintype.card_coe] at hA hB
-  have hA' : finrank F2 CA.dual = #A - finrank F2 CA := by omega
-  have hB' : finrank F2 CB.dual = #B - finrank F2 CB := by omega
-  simp [LinearCode.finrank_productCode, hA', hB', Fintype.card_prod, Fintype.card_bool]
-  ring_nf
-  rfl
-
-/-- **Equation (2.1)** (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 2.1): there are
-at most `2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))` independent checks, so the number `k` of
-logical qubits satisfies `n ≤ k + 2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))`. -/
+/-- **Rate of quantum Tanner codes**:
+`|G| |A| |B| ≤ k + 2 |G| (k_A k_B + k_A^⊥ k_B^⊥)`, where `k_A^⊥ = |A| - k_A`. -/
 theorem card_le_numLogical_add :
-    Fintype.card G * (#A * #B) ≤ (code CA CB).toStabCode.numLogical +
-      2 * Fintype.card G *
-        (finrank F2 CA * finrank F2 CB + (#A - finrank F2 CA) * (#B - finrank F2 CB)) := by
+    Fintype.card G * (A.card * B.card) ≤ (code CA CB).toStabCode.numLogical +
+      2 * Fintype.card G * (Module.finrank F2 CA * Module.finrank F2 CB +
+        Module.finrank F2 CA.dual * Module.finrank F2 CB.dual) := by
   have h := (code CA CB).numLogical_toStabCode_add
-  rw [card_qubits] at h
-  have hX := finrank_checkX_le CA CB
-  have hZ := finrank_checkZ_le CA CB
-  change _ + finrank F2 (checkX CA CB) + finrank F2 (checkZ CA CB) = _ at h
-  rw [Nat.mul_add]
-  omega
+  have hX : Module.finrank F2 (code CA CB).C_X ≤
+      2 * Fintype.card G * (Module.finrank F2 CA * Module.finrank F2 CB) := by
+    refine (LinearMap.finrank_range_le _).trans (le_of_eq ?_)
+    rw [Module.finrank_prod, finrank_pi_submodule, LinearCode.finrank_productCode]
+    ring
+  have hZ : Module.finrank F2 (code CA CB).C_Z ≤
+      2 * Fintype.card G * (Module.finrank F2 CA.dual * Module.finrank F2 CB.dual) := by
+    refine (LinearMap.finrank_range_le _).trans (le_of_eq ?_)
+    rw [Module.finrank_prod, finrank_pi_submodule, LinearCode.finrank_productCode]
+    ring
+  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_coe, Fintype.card_coe] at h
+  nlinarith
 
-/-- **Equation (2.2)** (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 2.1): for
-`|A| = |B| = Δ` and local rates `r_A = k_A / Δ`, `r_B = k_B / Δ`, the quantum Tanner code on
-`n = |G| Δ²` qubits has rate `k / n ≥ (2 r_A - 1)(1 - 2 r_B)`. -/
-theorem rate_bound {Δ : ℕ} (hA : #A = Δ) (hB : #B = Δ) :
-    (2 * (finrank F2 CA / Δ : ℝ) - 1) * (1 - 2 * (finrank F2 CB / Δ : ℝ)) ≤
-      ((code CA CB).toStabCode.numLogical : ℝ) / Fintype.card (G × A × B) := by
-  have h := card_le_numLogical_add CA CB
-  have hkA : finrank F2 CA ≤ Δ := by
-    simpa [hA] using Submodule.finrank_le CA
-  have hkB : finrank F2 CB ≤ Δ := by
-    simpa [hB] using Submodule.finrank_le CB
-  rw [card_qubits, hA, hB]
-  rw [hA, hB] at h
-  rcases Nat.eq_zero_or_pos Δ with rfl | hΔ
-  · simp only [CharP.cast_eq_zero, div_zero, mul_zero, zero_sub, sub_zero, mul_one]
-    norm_num
-  have hG : 0 < Fintype.card G := Fintype.card_pos
-  have hn : (0 : ℝ) < Fintype.card G * (Δ * Δ) := by positivity
-  rw [Nat.cast_mul, Nat.cast_mul, le_div_iff₀ (by exact_mod_cast hn)]
-  have h' : ((Fintype.card G * (Δ * Δ) : ℕ) : ℝ) ≤ ((code CA CB).toStabCode.numLogical +
-      2 * Fintype.card G * (finrank F2 CA * finrank F2 CB +
-        (Δ - finrank F2 CA) * (Δ - finrank F2 CB)) : ℕ) := by exact_mod_cast h
-  push_cast [Nat.cast_sub hkA, Nat.cast_sub hkB] at h'
-  have hΔ' : (Δ : ℝ) ≠ 0 := by positivity
-  field_simp
-  nlinarith [h']
+/-! ### Local views and the Tanner structure of `C_X^⊥` -/
+
+/-- The square of type-`00` vertex `h` with coordinates `(a, b)`. -/
+def sq00 (h : G) (p : A × B) : Sq A B := (h, p.1, p.2)
+/-- The square of type-`10` vertex `h` with coordinates `(a, b)`. -/
+def sq10 (h : G) (p : A × B) : Sq A B := ((p.1 : G)⁻¹ * h, p.1, p.2)
+/-- The square of type-`01` vertex `h` with coordinates `(a, b)`. -/
+def sq01 (h : G) (p : A × B) : Sq A B := (h * (p.2 : G)⁻¹, p.1, p.2)
+/-- The square of type-`11` vertex `h` with coordinates `(a, b)`. -/
+def sq11 (h : G) (p : A × B) : Sq A B := ((p.1 : G)⁻¹ * h * (p.2 : G)⁻¹, p.1, p.2)
+
+/-- A parametrisation of the squares at each vertex of a type by their coordinates. -/
+structure IsChart (L : Sq A B → G) (s : G → A × B → Sq A B) : Prop where
+  label : ∀ h p, L (s h p) = h
+  coords : ∀ h p, ((s h p).2.1, (s h p).2.2) = p
+  eq : ∀ q, s (L q) (q.2.1, q.2.2) = q
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+theorem isChart_00 : IsChart (L00 A B) sq00 :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_10 : IsChart (L10 A B) sq10 :=
+  ⟨fun h p => by simp [L10, sq10], fun _ _ => rfl, fun q => by simp [L10, sq10]⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_01 : IsChart (L01 A B) sq01 :=
+  ⟨fun h p => by simp [L01, sq01], fun _ _ => rfl, fun q => by simp [L01, sq01]⟩
+
+omit [Fintype G] [DecidableEq G] in
+theorem isChart_11 : IsChart (L11 A B) sq11 :=
+  ⟨fun h p => by simp [L11, sq11, mul_assoc],
+    fun _ _ => rfl, fun q => by simp [L11, sq11, mul_assoc]⟩
+
+/-- The local view of a word at the vertex `h`: the `A × B` array of its values on the squares
+at `h`. -/
+def view (s : G → A × B → Sq A B) (h : G) (x : Sq A B → F2) : A × B → F2 := fun p => x (s h p)
+
+omit [Group G] in
+/-- Pairing a placed array with a word reads the word's local view. -/
+theorem place_dotProduct {L : Sq A B → G} {s : G → A × B → Sq A B} (hs : IsChart L s) (h : G)
+    (c : A × B → F2) (x : Sq A B → F2) : place L h c ⬝ᵥ x = c ⬝ᵥ view s h x := by
+  unfold dotProduct view
+  simp only [place_apply, ite_mul, zero_mul]
+  rw [← Finset.sum_filter]
+  refine Finset.sum_nbij' (fun q => (q.2.1, q.2.2)) (s h) ?_ ?_ ?_ ?_ ?_
+  · intro q _; exact Finset.mem_univ _
+  · intro p _
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact hs.label h p
+  · intro q hq
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq]; exact hs.eq q
+  · intro p _; exact hs.coords h p
+  · intro q hq
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq, hs.eq q]
+
+omit [Group G] in
+/-- A word is orthogonal to all checks of the labelling `L` with local code `P` iff all its local
+views lie in `P^⊥`. -/
+theorem mem_dual_range_placeAll_iff {L : Sq A B → G} {s : G → A × B → Sq A B}
+    (hs : IsChart L s) (P : LinearCode F2 (A × B)) (x : Sq A B → F2) :
+    (∀ u : G → P, placeAll L P u ⬝ᵥ x = 0) ↔ ∀ h, view s h x ∈ P.dual := by
+  constructor
+  · intro H h
+    refine LinearCode.mem_dual.2 fun c hc => ?_
+    classical
+    have := H (Pi.single h ⟨c, hc⟩)
+    rw [placeAll_apply, sum_dotProduct, Finset.sum_eq_single h] at this
+    · rw [← place_dotProduct hs]; simpa using this
+    · intro h' _ hh'
+      simp [hh']
+    · intro hh; exact absurd (Finset.mem_univ _) hh
+  · intro H u
+    rw [placeAll_apply, sum_dotProduct]
+    refine Finset.sum_eq_zero fun h _ => ?_
+    rw [place_dotProduct hs]
+    exact LinearCode.mem_dual.1 (H h) _ (u h).property
+
+/-- **`C_X^⊥` is a Tanner code**: a word commutes with all `X`-checks iff its local view at every
+vertex of type `00` and `11` lies in the dual tensor code `C_A^⊥ ⊗ 𝔽₂^B + 𝔽₂^A ⊗ C_B^⊥`. -/
+theorem mem_dual_C_X_iff (x : Sq A B → F2) :
+    x ∈ (code CA CB).C_X.dual ↔
+      ∀ h, view sq00 h x ∈ LinearCode.dualTensor CA.dual CB.dual ∧
+        view sq11 h x ∈ LinearCode.dualTensor CA.dual CB.dual := by
+  rw [LinearCode.dualTensor_eq_dual_productCode, LinearCode.dual_dual, LinearCode.dual_dual]
+  constructor
+  · intro hx h
+    have h1 := (mem_dual_range_placeAll_iff isChart_00 (LinearCode.productCode CA CB) x).1
+      (fun u => LinearCode.mem_dual.1 hx (placeAll (L00 A B) _ u)
+        ⟨(u, 0), by simp [checkMap]⟩) h
+    have h2 := (mem_dual_range_placeAll_iff isChart_11 (LinearCode.productCode CA CB) x).1
+      (fun v => LinearCode.mem_dual.1 hx (placeAll (L11 A B) _ v)
+        ⟨(0, v), by simp [checkMap]⟩) h
+    exact ⟨h1, h2⟩
+  · intro H
+    refine LinearCode.mem_dual.2 ?_
+    rintro _ ⟨⟨u, v⟩, rfl⟩
+    have h1 := (mem_dual_range_placeAll_iff isChart_00 (LinearCode.productCode CA CB) x).2
+      (fun h => (H h).1) u
+    have h2 := (mem_dual_range_placeAll_iff isChart_11 (LinearCode.productCode CA CB) x).2
+      (fun h => (H h).2) v
+    simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
+
+/-- **`C_Z^⊥` is a Tanner code**: a word commutes with all `Z`-checks iff its local view at every
+vertex of type `10` and `01` lies in the dual tensor code `C_A ⊗ 𝔽₂^B + 𝔽₂^A ⊗ C_B`. -/
+theorem mem_dual_C_Z_iff (x : Sq A B → F2) :
+    x ∈ (code CA CB).C_Z.dual ↔
+      ∀ h, view sq10 h x ∈ LinearCode.dualTensor CA CB ∧
+        view sq01 h x ∈ LinearCode.dualTensor CA CB := by
+  rw [LinearCode.dualTensor_eq_dual_productCode]
+  constructor
+  · intro hx h
+    have h1 := (mem_dual_range_placeAll_iff isChart_10
+      (LinearCode.productCode CA.dual CB.dual) x).1
+      (fun u => LinearCode.mem_dual.1 hx (placeAll (L10 A B) _ u)
+        ⟨(u, 0), by simp [checkMap]⟩) h
+    have h2 := (mem_dual_range_placeAll_iff isChart_01
+      (LinearCode.productCode CA.dual CB.dual) x).1
+      (fun v => LinearCode.mem_dual.1 hx (placeAll (L01 A B) _ v)
+        ⟨(0, v), by simp [checkMap]⟩) h
+    exact ⟨h1, h2⟩
+  · intro H
+    refine LinearCode.mem_dual.2 ?_
+    rintro _ ⟨⟨u, v⟩, rfl⟩
+    have h1 := (mem_dual_range_placeAll_iff isChart_10
+      (LinearCode.productCode CA.dual CB.dual) x).2 (fun h => (H h).1) u
+    have h2 := (mem_dual_range_placeAll_iff isChart_01
+      (LinearCode.productCode CA.dual CB.dual) x).2 (fun h => (H h).2) v
+    simp only [checkMap, LinearMap.coprod_apply, add_dotProduct, h1, h2, add_zero]
+
+/-! ### The square graphs -/
+
+omit [Group G] in
+/-- Every vertex of a charted type meets `|A| |B|` squares. -/
+theorem card_filter_label {L : Sq A B → G} {s : G → A × B → Sq A B} (hs : IsChart L s)
+    (h : G) : #{q | L q = h} = A.card * B.card := by
+  rw [← Fintype.card_coe A, ← Fintype.card_coe B, ← Fintype.card_prod, ← Finset.card_univ]
+  refine Finset.card_nbij' (fun q => (q.2.1, q.2.2)) (s h) ?_ ?_ ?_ ?_
+  · intro q _; exact Finset.mem_coe.2 (Finset.mem_univ _)
+  · intro p _
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and]
+    exact hs.label h p
+  · intro q hq
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hq
+    rw [← hq]; exact hs.eq q
+  · intro p _; exact hs.coords h p
 
 end QuantumTanner

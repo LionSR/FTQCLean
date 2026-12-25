@@ -98,13 +98,13 @@ private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
 @[simp] theorem pauliZ_apply_one_one : pauliZ 1 1 = -1 := by simp [pauliZ]
 
 @[simp] theorem pauliY_apply_zero_zero : pauliY 0 0 = 0 := by
-  simp [pauliY, Matrix.mul_apply, F2.sum_univ_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_zero_one : pauliY 0 1 = -Complex.I := by
-  simp [pauliY, Matrix.mul_apply, F2.sum_univ_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_one_zero : pauliY 1 0 = Complex.I := by
-  simp [pauliY, Matrix.mul_apply, F2.sum_univ_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 @[simp] theorem pauliY_apply_one_one : pauliY 1 1 = 0 := by
-  simp [pauliY, Matrix.mul_apply, F2.sum_univ_two]
+  simp [pauliY, Matrix.mul_apply, F2.sum_eq]
 
 /-- Two qubit matrices are equal when their four entries are. -/
 theorem qubit_ext {A B : Matrix (ZMod 2) (ZMod 2) ℂ} (h00 : A 0 0 = B 0 0)
@@ -144,32 +144,32 @@ theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
 
 /-- `X Y = i Z`. -/
 theorem pauliX_mul_pauliY : pauliX * pauliY = Complex.I • pauliZ :=
-  qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-      F2.sum_univ_two])
-    (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `Y Z = i X`. -/
 theorem pauliY_mul_pauliZ : pauliY * pauliZ = Complex.I • pauliX :=
-  qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-      F2.sum_univ_two])
-    (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `Z X = i Y`. -/
 theorem pauliZ_mul_pauliX : pauliZ * pauliX = Complex.I • pauliY :=
-  qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-      F2.sum_univ_two])
-    (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
 /-- `X` and `Z` anticommute: a bit flip and a phase flip anticommute (Gottesman, eq. (1.8),
 p. 11). -/
 theorem pauliX_mul_pauliZ : pauliX * pauliZ = -(pauliZ * pauliX) :=
-  qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-      F2.sum_univ_two])
-    (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+  qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+      F2.sum_eq])
+    (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
 
-theorem trace_pauliX : pauliX.trace = 0 := by simp [trace, F2.sum_univ_two]
-theorem trace_pauliY : pauliY.trace = 0 := by simp [trace, F2.sum_univ_two]
-theorem trace_pauliZ : pauliZ.trace = 0 := by simp [trace, F2.sum_univ_two]
+theorem trace_pauliX : pauliX.trace = 0 := by simp [trace, F2.sum_eq]
+theorem trace_pauliY : pauliY.trace = 0 := by simp [trace, F2.sum_eq]
+theorem trace_pauliZ : pauliZ.trace = 0 := by simp [trace, F2.sum_eq]
 
 end Matrix
 
@@ -197,12 +197,12 @@ noncomputable def qubitBasis : HermitianErrorBasis (Fin 4) (ZMod 2) where
   op_mul_op_mul_op u v := by
     fin_cases u <;> fin_cases v <;>
       refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [qubitPauli, qubitSign, Matrix.mul_apply, F2.sum_univ_two]
+      simp [qubitPauli, qubitSign, Matrix.mul_apply, F2.sum_eq]
   sum_sign_mul_star v w := by
     fin_cases v <;> fin_cases w <;> simp [qubitSign, Fin.sum_univ_four] <;> norm_num
   trace_op_mul_op v w := by
     fin_cases v <;> fin_cases w <;>
-      simp [qubitPauli, trace, Matrix.mul_apply, F2.sum_univ_two, ZMod.card] <;> norm_num
+      simp [qubitPauli, trace, Matrix.mul_apply, F2.sum_eq, ZMod.card] <;> norm_num
   card_eq := by simp [ZMod.card]
 
 @[simp] theorem qubitBasis_op (v : Fin 4) : qubitBasis.op v = qubitPauli v :=
@@ -271,7 +271,7 @@ theorem map_dephasingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (dephasingChannel p).map ρ a b = if a = b then ρ a b else (1 - 2 * p : ℝ) * ρ a b := by
   rw [map_dephasingChannel hp hp1, pauliZ_conjTranspose]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Matrix.mul_apply, F2.sum_univ_two] <;> ring
+    simp [Matrix.mul_apply, F2.sum_eq] <;> ring
 
 /-- The completely dephasing channel `R_{1/2}` removes the off-diagonal entries
 (Gottesman, p. 12). -/
@@ -354,7 +354,7 @@ theorem t2Dephasing_comp {T s t : ℝ} (hT : 0 < T) (hs : 0 ≤ s) (ht : 0 ≤ t
 theorem pauli_twirl_sum (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     pauliX * ρ * pauliX + pauliY * ρ * pauliY + pauliZ * ρ * pauliZ =
       (2 * ρ.trace) • (1 : Matrix (ZMod 2) (ZMod 2) ℂ) - ρ := by
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_univ_two, trace] <;> ring_nf <;>
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq, trace] <;> ring_nf <;>
     simp [Complex.I_sq] <;> ring
 
 /-- **The depolarizing channel as replacement by the maximally mixed state**
@@ -378,7 +378,7 @@ theorem map_depolarizingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
     (depolarizingChannel p).map ρ 1 0 = (1 - 4 * p / 3 : ℝ) * ρ 1 0 ∧
     (depolarizingChannel p).map ρ 1 1 = (1 - 2 * p / 3 : ℝ) * ρ 1 1 + (2 * p / 3 : ℝ) * ρ 0 0 := by
   rw [map_depolarizingChannel' hp hp1]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [trace, F2.sum_univ_two] <;> ring
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [trace, F2.sum_eq] <;> ring
 
 /-- The completely depolarizing channel `D_{3/4}` replaces every state by the maximally mixed
 state (Gottesman, Definition 1.3 and p. 14). -/
@@ -466,7 +466,7 @@ theorem map_amplitudeDampingChannel_one (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
     (amplitudeDampingChannel 1).map ρ = ρ.trace • Matrix.single 0 0 1 := by
   obtain ⟨h00, h01, h10, h11⟩ := map_amplitudeDampingChannel_apply (p := 1) (by norm_num)
     le_rfl ρ
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp_all [trace, F2.sum_univ_two]
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp_all [trace, F2.sum_eq]
 
 /-- **Composition of amplitude damping channels**: `A_p ∘ A_q = A_{1 - (1 - p)(1 - q)}`; the
 survival probabilities `1 - p` multiply, as in a decay with time constant `T₁`
@@ -652,7 +652,7 @@ theorem map_measureBasis_eq_dephasing (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   rw [map_dephasingChannel_half_apply, KrausFamily.map_apply]
   change (∑ c : ZMod 2, (Matrix.single c c 1 * ρ * (Matrix.single c c 1)ᴴ :
     Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
-  rw [Matrix.sum_apply, F2.sum_univ_two]
+  rw [Matrix.sum_apply, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [Matrix.mul_apply, Matrix.single_apply]
 
@@ -686,7 +686,7 @@ theorem map_phaseDampingChannel {γ : ℝ} (hγ : 0 ≤ γ) (hγ1 : γ ≤ 1)
   change (∑ i : Fin 2, (_ : Matrix (ZMod 2) (ZMod 2) ℂ)) a b = _
   rw [Fin.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [phaseDampingChannel, Matrix.mul_apply, F2.sum_univ_two, Complex.conj_ofReal, hA, hB] <;>
+    simp [phaseDampingChannel, Matrix.mul_apply, F2.sum_eq, Complex.conj_ofReal, hA, hB] <;>
     ring
 
 /-- The phase damping channel is a quantum channel. -/
@@ -715,13 +715,13 @@ theorem chiDiag_amplitudeDampingChannel {p : ℝ} (hp : 0 ≤ p) :
     intro v
     fin_cases v <;>
       simp [HermitianErrorBasis.coeff, amplitudeDampingChannel, qubitPauli, trace, Matrix.mul_apply,
-        F2.sum_univ_two, ZMod.card] <;> ring
+        F2.sum_eq, ZMod.card] <;> ring
   have h1 : ∀ v, qubitBasis.coeff ((amplitudeDampingChannel p).op (1 : Fin 2)) v =
       ![0, ((√p / 2 : ℝ) : ℂ), Complex.I * ((√p / 2 : ℝ) : ℂ), 0] v := by
     intro v
     fin_cases v <;>
       simp [HermitianErrorBasis.coeff, amplitudeDampingChannel, qubitPauli, trace, Matrix.mul_apply,
-        F2.sum_univ_two, ZMod.card, Matrix.single_apply] <;> ring
+        F2.sum_eq, ZMod.card, Matrix.single_apply] <;> ring
   have hpp : √p * √p = p := Real.mul_self_sqrt hp
   funext v
   change ∑ i : Fin 2, Complex.normSq (qubitBasis.coeff ((amplitudeDampingChannel p).op i) v) = _
@@ -771,7 +771,7 @@ def pauliCycle : Equiv.Perm (Fin 4) where
 
 theorem cycleClifford_mul_conjTranspose : cycleClifford * cycleCliffordᴴ = 1 := by
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [Matrix.mul_apply, F2.sum_univ_two, conjTranspose_apply, Complex.ext_iff,
+    simp [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply, Complex.ext_iff,
       map_ofNat] <;> norm_num
 
 /-- `C σ_v Cᴴ = σ_{cycle v}`: `C` cycles `X → Y → Z → X`. -/
@@ -781,7 +781,7 @@ theorem cycleClifford_conj (v : Fin 4) :
   · simpa [qubitPauli, pauliCycle] using cycleClifford_mul_conjTranspose
   all_goals
     refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitPauli, pauliCycle, Matrix.mul_apply, F2.sum_univ_two, conjTranspose_apply,
+    simp [qubitPauli, pauliCycle, Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
       Complex.ext_iff, map_ofNat] <;> norm_num
 
 /-- The three powers `1`, `C`, `C²` of the cycling Clifford rotation. -/
@@ -911,7 +911,7 @@ theorem qubit_hadamard_mul_conjTranspose : Qubit.hadamard * Qubit.hadamardᴴ = 
   have h := hadamard_conj_eq 1
   rw [Matrix.mul_one] at h
   rw [h]
-  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_univ_two,
+  refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_eq,
       conjTranspose_apply] <;> norm_num
 
 /-- The relabelling `X ↔ Z` of the Pauli matrices by the Hadamard gate. -/
@@ -932,7 +932,7 @@ theorem hadamard_conj (v : Fin 4) :
   fin_cases v <;>
     refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [qubitPauli, hadamardSign, hadamardPerm, Equiv.swap_apply_of_ne_of_ne, Matrix.mul_apply,
-      F2.sum_univ_two, conjTranspose_apply] <;>
+      F2.sum_eq, conjTranspose_apply] <;>
     ring
 
 /-- **A Hadamard gate exchanges the `X` and `Z` error probabilities of a Pauli channel**

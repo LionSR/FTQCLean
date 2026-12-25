@@ -1,0 +1,85 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The model of a circuit on a lattice in Aharonov--Ben-Or, Theorem 15}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\noindent\textbf{Verdict: choices of the model, stated here; no error in the source.}
+
+Section~10 of Aharonov and Ben-Or~\cite{AharonovBenOr2008} states the threshold
+theorem for circuits on a $d$-dimensional lattice. It describes the lattice
+circuits in words. The formal statement fixes the following points.
+
+\section{Circuits on the lattice}
+
+A circuit of the network model is \emph{laid out} on a set $R\subset\mathbb Z^{d}$
+if every wire has a site in $R$ at every step, different wires have different sites,
+and every gate acts at allowed sites. A wire can change its site only at a SWAP gate.
+A gate with $\ell$ sites acts on consecutive sites $x,x+e_\mu,\dots,x+(\ell-1)e_\mu$ of
+a line in a coordinate direction $\mu$. This is the condition of the source that the
+qubits of a gate are nearest neighbours on one line. The number $\ell$ is bounded for
+the simulated circuit, and it is the arity of the gate set for the simulating circuit.
+The dimension is $d+1$ in the formal files, so that it is at least one.
+
+\section{RESTART}
+
+The source forbids to add or discard qubits and uses a RESTART gate, which discards a
+qubit and puts a blank qubit at its site. The formal circuit has a discard and a
+preparation of a blank as two gates that act at one site. A site without a wire is
+vacant. A vacant site stands for a qubit whose content does not matter, and a
+preparation at a vacant site is a RESTART of that qubit. The number of
+sites of the simulating circuit, vacant or not, is $N\lvert R\rvert$ with
+$N\le c_1\log^{c_2}(v/\varepsilon)$, so the bound of the source on the
+number of qubits holds for all sites. The formal circuit has noise at the
+discard and at the preparation, but no noise at a vacant site.
+
+\section{Faults of SWAP gates}
+
+The source moves the qubits of a gate next to each other with SWAP gates, and
+counts one fault of a SWAP gate as faults at the sites of the gate that is
+being carried out and at one more site. The formal proof routes all qubits of a
+time step by SWAP gates between neighbours, with waits at the other sites. A fault of one
+gate of the routed circuit acts on at most $k=\max(a,2)$ qubits, where $a$ is
+the arity of the gate set of the code, so it is a combination of errors that at most $k$ faults
+of the original circuit can cause. The code therefore has to tolerate $k$ faults
+in each procedure. Such a code comes from any code that tolerates one fault, by
+concatenation, and it is not necessary to bound the spread of the
+routed procedures again.
+
+\section{Input and output}
+
+As in Theorem~14, the input of the simulating circuit repeats the letters of the
+classical input, written in the alphabet of the hardware, and the output is a vote.
+The formal statement records that this is local: the input at a site depends only on the
+input letter whose segment contains the site, and an output letter depends only
+on the outputs of the simulating circuit in its segment. It also fixes the reading of the output:
+it is a recursive vote whose finite data depend on the gate set of the hardware and on the
+alphabet of the simulated circuit, and only the number of its levels depends on the circuit. So no part of the
+computation is done by the classical reading.
+
+\section{Circuits given as layers}
+
+The source describes the simulated circuit as a sequence of time steps of gates on
+disjoint sets of qubits. The statements \leanid{Lattice.theorem15_layeredCircuit}
+and \leanid{Lattice.theorem15_unitaryCircuit} take it in this form: a list of layers,
+each made of trace-preserving gates (unitaries, measurements, resets or noise) on
+disjoint cells. Every cell that a layer uses is a set of at most $w+1$ consecutive
+sites of a line, and one layer is one time step, so a circuit of $L$ layers has
+$L+1$ time steps with the final readout. The gates of a layer do not depend on the
+outcomes of earlier measurements, except through the qudits.
+
+\begin{thebibliography}{9}
+\bibitem{AharonovBenOr2008}
+D. Aharonov and M. Ben-Or.
+Fault-Tolerant Quantum Computation with Constant Error Rate.
+\emph{SIAM J. Comput.}, 38(4):1207--1282, 2008.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+
+\end{document}

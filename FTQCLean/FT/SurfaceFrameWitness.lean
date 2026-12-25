@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.FT.SurfaceComputationSoundness
 
 /-!
@@ -70,6 +71,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 /-! ### Pulling a decoding problem back along an embedding -/
 
@@ -115,24 +117,12 @@ theorem pull_H_apply_of_not_mem (k : Con) {s : S} (hs : ∀ f, e f ≠ s) :
   change ∑ g, P.H k g * sel e g s = 0
   exact Finset.sum_eq_zero fun g _ => by simp [sel, hs g]
 
-omit [DecidableEq S] in
-theorem hammingNorm_comp_emb_le (x : S → F2) : hammingNorm (x ∘ e) ≤ hammingNorm x := by
-  classical
-  unfold hammingNorm
-  calc #(univ.filter fun f => (x ∘ e) f ≠ 0)
-      = #((univ.filter fun f => (x ∘ e) f ≠ 0).map e) := (card_map _).symm
-    _ ≤ #(univ.filter fun s => x s ≠ 0) := by
-        apply card_le_card
-        intro s hs
-        obtain ⟨f, hf, rfl⟩ := mem_map.mp hs
-        simpa using hf
-
 /-- The pulled-back problem has the distance of the original one. -/
 theorem pull_distGE {d : ℕ} (h : P.DistGE d) : (P.pull e).DistGE d := by
   intro x ⟨hH, hL⟩
   rw [pull_H_mulVec] at hH
   rw [pull_L_mulVec] at hL
-  exact (h _ ⟨hH, hL⟩).trans (hammingNorm_comp_emb_le e x)
+  exact (h _ ⟨hH, hL⟩).trans (hammingNorm_comp_embedding_le e x)
 
 /-- The pulled-back problem has the degree bound of the original one. -/
 theorem pull_degree_le [DecidableEq F] {Δ : ℕ} (hΔ : ∀ v, (P.adjGraph.neighborFinset v).card ≤ Δ)
@@ -375,117 +365,32 @@ theorem distGE {d : ℕ} (hA : Protects A Lo d) : (problem A Lo T).DistGE d := b
 /-! #### Degree -/
 
 omit [Fintype P] [Fintype Q] in
-private theorem card_times_le (i : Fin (T + 2)) :
-    #(univ.filter fun j : Fin (T + 1) => j.val = i.val ∨ j.val + 1 = i.val) ≤ 2 := by
-  have hsub : (univ.filter fun j : Fin (T + 1) => j.val = i.val ∨ j.val + 1 = i.val) ⊆
-      (univ.filter fun j : Fin (T + 1) => j.val = i.val) ∪
-        univ.filter fun j : Fin (T + 1) => j.val + 1 = i.val := by
-    intro j hj
-    simp only [mem_filter, mem_univ, true_and, mem_union] at hj ⊢
-    exact hj
-  have h1 : #(univ.filter fun j : Fin (T + 1) => j.val = i.val) ≤ 1 :=
-    card_le_one.mpr fun a ha b hb => by
-      simp only [mem_filter, mem_univ, true_and] at ha hb
-      exact Fin.ext (by omega)
-  have h2 : #(univ.filter fun j : Fin (T + 1) => j.val + 1 = i.val) ≤ 1 :=
-    card_le_one.mpr fun a ha b hb => by
-      simp only [mem_filter, mem_univ, true_and] at ha hb
-      exact Fin.ext (by omega)
-  exact (card_le_card hsub).trans ((card_union_le _ _).trans (by omega))
+private theorem detMat_inl_ne_zero {i : Fin (T + 2)} {c : Q} {j : Fin (T + 2)} {q : P}
+    (h : detMat A T (i, c) (.inl (j, q)) ≠ 0) : j = i ∧ A c q ≠ 0 := by
+  simp only [detMat] at h
+  split_ifs at h <;> simp_all
+
+omit [Fintype P] [Fintype Q] in
+private theorem detMat_inr_ne_zero {i : Fin (T + 2)} {c : Q} {j : Fin (T + 1)} {c' : Q}
+    (h : detMat A T (i, c) (.inr (j, c')) ≠ 0) :
+    c' = c ∧ (j.val = i.val ∨ j.val + 1 = i.val) := by
+  simp only [detMat] at h
+  split_ifs at h <;> simp_all
 
 /-- Every detector involves at most `w + 2` fault locations when every check has weight at most
 `w`. -/
 theorem row_le {w : ℕ} (hw : A.RowWeightLe w) (k : Fin (T + 2) × Q) :
-    hammingNorm ((detMat A T).row k) ≤ w + 2 := by
-  classical
-  obtain ⟨i, c⟩ := k
-  have hsub : (univ.filter fun f => (detMat A T).row (i, c) f ≠ 0) ⊆
-      ((univ.filter fun q => A c q ≠ 0).image fun q => (Sum.inl (i, q) : Fault P Q T)) ∪
-        (univ.filter fun j : Fin (T + 1) => j.val = i.val ∨ j.val + 1 = i.val).image
-          fun j => (Sum.inr (j, c) : Fault P Q T) := by
-    intro f hf
-    simp only [mem_filter, mem_univ, true_and, Matrix.row, detMat] at hf
-    rcases f with ⟨j, q⟩ | ⟨j, c'⟩
-    · dsimp only at hf
-      refine mem_union_left _ (mem_image.mpr ⟨q, ?_, ?_⟩)
-      · simp only [mem_filter, mem_univ, true_and]
-        intro hq
-        apply hf
-        split_ifs <;> simp [hq]
-      · by_cases hj : j = i
-        · rw [hj]
-        · simp [hj] at hf
-    · dsimp only at hf
-      refine mem_union_right _ (mem_image.mpr ⟨j, ?_, ?_⟩)
-      · simp only [mem_filter, mem_univ, true_and]
-        by_contra hn
-        push Not at hn
-        apply hf
-        split_ifs <;> simp_all
-      · by_cases hc : c' = c
-        · rw [hc]
-        · simp [hc] at hf
-  calc hammingNorm ((detMat A T).row (i, c))
-      ≤ #(((univ.filter fun q => A c q ≠ 0).image fun q => (Sum.inl (i, q) : Fault P Q T)) ∪
-        (univ.filter fun j : Fin (T + 1) => j.val = i.val ∨ j.val + 1 = i.val).image
-          fun j => (Sum.inr (j, c) : Fault P Q T)) := card_le_card hsub
-    _ ≤ #(univ.filter fun q => A c q ≠ 0) +
-        #(univ.filter fun j : Fin (T + 1) => j.val = i.val ∨ j.val + 1 = i.val) :=
-      (card_union_le _ _).trans (add_le_add card_image_le card_image_le)
-    _ ≤ w + 2 := add_le_add (hw c) (card_times_le i)
+    hammingNorm ((detMat A T).row k) ≤ w + 2 :=
+  SpacetimeMatrix.hammingNorm_row_le (fun _ _ _ _ => detMat_inl_ne_zero)
+    (fun _ _ _ _ => detMat_inr_ne_zero) hw k
 
 omit [Fintype P] in
 /-- Every fault location triggers at most `max c 2` detectors when every site lies in at most
 `c` checks. -/
 theorem col_le {cw : ℕ} (hc : A.ColWeightLe cw) (f : Fault P Q T) :
-    hammingNorm ((detMat A T).col f) ≤ max cw 2 := by
-  classical
-  rcases f with ⟨j, q⟩ | ⟨j, c⟩
-  · have hsub : (univ.filter fun k => (detMat A T).col (.inl (j, q)) k ≠ 0) ⊆
-        (univ.filter fun c => A c q ≠ 0).image fun c => (j, c) := by
-      intro k hk
-      have hk : detMat A T k (.inl (j, q)) ≠ 0 := (mem_filter.mp hk).2
-      simp only [detMat] at hk
-      refine mem_image.mpr ⟨k.2, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
-        intro h0
-        apply hk
-        split_ifs <;> simp [h0]
-      · by_cases hj : j = k.1
-        · rw [hj]
-        · simp [hj] at hk
-    exact (card_le_card hsub).trans (card_image_le.trans ((hc q).trans (le_max_left _ _)))
-  · have hsub : (univ.filter fun k => (detMat A T).col (.inr (j, c)) k ≠ 0) ⊆
-        (univ.filter fun i : Fin (T + 2) => i.val = j.val ∨ j.val + 1 = i.val).image
-          fun i => (i, c) := by
-      intro k hk
-      have hk : detMat A T k (.inr (j, c)) ≠ 0 := (mem_filter.mp hk).2
-      simp only [detMat] at hk
-      refine mem_image.mpr ⟨k.1, ?_, ?_⟩
-      · simp only [mem_filter, mem_univ, true_and]
-        by_contra hn
-        push Not at hn
-        apply hk
-        split_ifs <;> simp_all [eq_comm]
-      · by_cases hc' : c = k.2
-        · rw [hc']
-        · simp [hc'] at hk
-    refine (card_le_card hsub).trans (card_image_le.trans ((?_ : _ ≤ 2).trans (le_max_right _ _)))
-    have hsub2 : (univ.filter fun i : Fin (T + 2) => i.val = j.val ∨ j.val + 1 = i.val) ⊆
-        (univ.filter fun i : Fin (T + 2) => i.val = j.val) ∪
-          univ.filter fun i : Fin (T + 2) => j.val + 1 = i.val := by
-      intro i hi
-      simp only [mem_filter, mem_univ, true_and, mem_union] at hi ⊢
-      exact hi
-    have h1 : #(univ.filter fun i : Fin (T + 2) => i.val = j.val) ≤ 1 :=
-      card_le_one.mpr fun a ha b hb => by
-        simp only [mem_filter, mem_univ, true_and] at ha hb
-        exact Fin.ext (by omega)
-    have h2 : #(univ.filter fun i : Fin (T + 2) => j.val + 1 = i.val) ≤ 1 :=
-      card_le_one.mpr fun a ha b hb => by
-        simp only [mem_filter, mem_univ, true_and] at ha hb
-        exact Fin.ext (by omega)
-    exact (card_le_card hsub2).trans ((card_union_le _ _).trans (by omega))
+    hammingNorm ((detMat A T).col f) ≤ max cw 2 :=
+  SpacetimeMatrix.hammingNorm_col_le (fun _ _ _ _ => detMat_inl_ne_zero)
+    (fun _ _ _ _ => detMat_inr_ne_zero) hc f
 
 instance [DecidableEq P] : DecidableRel (problem A Lo T).adjGraph.Adj :=
   DistProblem.instDecidableRelAdjGraph _
@@ -587,11 +492,6 @@ theorem witnessed_decoder {Con Obs S : Type*} [Fintype Con] [Fintype Obs] [Finty
   obtain ⟨C, hdC, hconn, hhalf⟩ := hdec.exists_halfFaulty_cluster_of_fail hdist hω
   exact ⟨C, hdC, hconn, by rwa [F2.support_indicator] at hhalf⟩
 
-theorem two_mul_clusterBound (V : ℝ) (Δ d : ℕ) (p : ℝ) :
-    2 * clusterBound V Δ d p = clusterBound (2 * V) Δ d p := by
-  unfold clusterBound
-  ring
-
 end SurfaceComputation
 
 /-! ### The outgoing frame of the noisy `Z̄ Z̄` merge -/
@@ -614,11 +514,6 @@ open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery
 open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ}
-
-private theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
-    (b : β → F2) : hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  congr 1
 
 /-- Every inherited check of the two patches has weight at most `4`. -/
 theorem capH_rowWeightLe (m : ℕ) : (capH m).RowWeightLe 4 := by
@@ -923,14 +818,14 @@ theorem witnessed_mergeStepFT_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
   refine h.mono subset_rfl (fun _ h => h) ?_
   have hV0 : (0 : ℝ) ≤ Fintype.card (Slot (d - 1) (d - 1)) := by positivity
   have hb1 : clusterBound (Fintype.card (Slot (d - 1) (d - 1))) 10 d p ≤
-      uniformBound 12 Δ p d := clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd hr
+      uniformBound 12 Δ p d :=
+    clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd le_rfl hp hr
   have hb2 : clusterBound (Fintype.card (Slot (d - 1) (d - 1))) 10 (d - 1 + 1) p ≤
-      uniformBound 12 Δ p d := clusterBound_mono hV0 hcard (by norm_num) hΔ hd (by omega) hr
+      uniformBound 12 Δ p d :=
+    clusterBound_le_uniform hV0 hcard (by norm_num) hΔ hd (by omega) hp hr
   have hu : 2 * uniformBound 12 Δ p d ≤ uniformBound c Δ p d := by
-    rw [uniformBound, uniformBound, two_mul_clusterBound]
-    exact clusterBound_mono (by positivity)
-      (by nlinarith [pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3]) (by omega) le_rfl hd
-      le_rfl hr
+    rw [mul_uniformBound]
+    exact uniformBound_mono (by linarith) hr
   linarith
 
 /-! ### Memory under phenomenological noise -/

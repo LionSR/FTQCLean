@@ -10,9 +10,7 @@ import FTQCLean.FT.Tower.MagicTower
 # Bookkeeping for the Clifford, adaptive and magic towers
 
 `FTQCLean.FT.Tower.QuantumTowerBookkeeping` draws from the Born-rule CSS tower `CSSTower.towerQ`
-the consequences that the book states alongside Theorem 10.4: the polylogarithmic overhead, the
-threshold surface of Section 10.3, and the threshold of eq. (14.61) with a refined count of
-malignant pairs. This file proves the same statements for the three towers that go beyond CSS
+the threshold surface of Section 10.3. This file does it for the three towers that go beyond CSS
 circuits:
 
 * the **Clifford tower** `STower.towerS` (`FTQCLean.FT.Tower.PhaseThreshold`: preparations,
@@ -24,25 +22,10 @@ circuits:
 
 ## Main statements
 
-1. **The refined malignant family for all three towers** (`STower.refineLR`,
-   `STower.levelReductionSR`, `ATower.levelReductionAR`, `MTower.ilevelReductionR`): the level
-   reductions of the three towers have the bad locations of Procedure 14.1 of the Steane tower,
-   so the family `CSSTower.refinedPairs` of `CSSTower.exists_disjoint_witness_refined` (pairs of
-   locations of an exRec not both in the EC gadget of one output link) is a family of witnesses
-   for them, with at most `295425` pairs per location. Each tower therefore tolerates every rate
-   below `1 / 295425` (`STower.towerS_born_toleratesRate_refined`,
-   `ATower.adaptive_toleratesRate_refined`, `MTower.magic_toleratesRate_refined`), stated with
-   the threshold of eq. (14.61) for `M_2 = 295425`, and the accuracy of level `l` is
-   `T (295425 p) ^ (2 ^ l) / 295425` (`STower.towerS_born_statDist_le_refined`,
-   `ATower.adaptive_statDist_le_refined`, `MTower.magic_statDist_le_refined`).
-2. **Theorem 10.4 with its overhead** (`exists_level_statDist_le_and_card_le_pow_nine`,
-   `STower.towerS_born_exists_level_card_le_pow_nine`,
-   `ATower.adaptive_exists_level_card_le_pow_nine`,
-   `MTower.magic_exists_level_card_le_pow_nine`): for `0 < p < 1 / 295425` and `ε > 0`, some level
-   of each tower is `ε`-accurate under every adversarial local stochastic Pauli noise of rate `p`
-   and has at most `450 x ^ 9 T` locations,
-   `x = max 1 (log (T / (295425 ε)) / log (1 / (295425 p)))`: size `O(T polylog (T / ε))`.
-3. **The threshold surface of Section 10.3 for the three towers.** A location of a Clifford circuit
+1. **Theorem 10.4 with its overhead** for an abstract tower
+   (`exists_level_statDist_le_and_card_le_pow_nine`). The thresholds and the overheads of the three
+   towers are in `FTQCLean.FT.Tower.CliffordMalignant`.
+2. **The threshold surface of Section 10.3 for the three towers.** A location of a Clifford circuit
    has a kind (`STower.Circuit.skindAt`): the kind of its operation, a Hadamard or phase gate
    (a flagged wait) being a gate (`STower.promoteKind`). In the adaptive and magic towers a
    location is a gate if it is a Hadamard or phase gate for some logical record
@@ -54,9 +37,8 @@ circuits:
    `MTower.magic_profileReduces`), and every nonnegative profile with `w(r) < 1 / 450` is
    tolerated (`STower.towerS_born_toleratesProfile`, `ATower.adaptive_toleratesProfile`,
    `MTower.magic_toleratesProfile`). For the Clifford tower: the half-space
-   `STower.halfSpace_subset_thresholdRegion_towerS`, the box
-   `STower.box_subset_thresholdRegion_towerS`, and a wait rate `1 / 50000` alone is tolerated
-   (`STower.toleratesProfile_wait_towerS`), five times the scalar threshold.
+   `STower.halfSpace_subset_thresholdRegion_towerS`, and a wait rate `1 / 50000` alone is tolerated
+   (`STower.toleratesProfile_wait_towerS`), four times the scalar threshold `1 / 231681`.
 
 ## Restrictions
 
@@ -64,9 +46,6 @@ circuits:
   logical record, as in the three towers; CP faults are not covered.
 * The magic tower takes its magic states as a noiseless input encoded `l` times
   (`MTower.encIn`); its threshold and overhead do not count a magic state factory.
-* The malignant family is still syntactic: the refined pairs are those that Procedure 14.1 with the
-  count of Definition 14.4 may use as witnesses; the semantic minimal malignant sets of
-  Definition 14.7 are not used here (see `FTQCLean.FT.Tower.CliffordMalignant`).
 * As for the CSS tower, the per-kind counts bound the gadget of a location by the largest count of
   each kind over the gadget types.
 
@@ -118,50 +97,6 @@ end Overhead
 namespace STower
 
 open CSSTower HTower
-
-/-! ### The refined malignant family for any level reduction with the Steane bad locations -/
-
-section Refine
-
-variable {Out Out' : Type} [Fintype Out] {D : CSSTower.Circuit Out'}
-  {N₁ : NoisyCircuit (Site D.prog) Out} {N₀ : NoisyCircuit D.L Out}
-
-/-- **The refined malignant family for a level reduction whose bad locations are those of the
-Steane tower**: the same simulation, with the malignant pairs of `CSSTower.refinedPairs` (pairs of
-locations of an exRec not both in the EC gadget of one output link), which are witnesses for the
-bad locations of Procedure 14.1 (`CSSTower.exists_disjoint_witness_refined`). -/
-noncomputable def refineLR (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ) :
-    LevelReduction N₁ N₀ where
-  bad := R.bad
-  malignant := refinedPairs D
-  sim := R.sim
-  exists_disjoint_witness Φ := by
-    rw [hR]
-    exact exists_disjoint_witness_refined D Φ
-
-theorem refineLR_malignant (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ) :
-    (refineLR R hR).malignant = refinedPairs D := rfl
-
-theorem card_two_of_mem_refineLR (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ)
-    {j : D.L} {S : Finset (Site D.prog)} (hS : S ∈ (refineLR R hR).malignant j) : #S = 2 :=
-  (mem_powersetCard.mp (mem_refinedPairs.mp hS).1).2
-
-/-- The enumerator of the refined family is at most `295425 q ^ 2`. -/
-theorem enumerator_refineLR_le (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ)
-    (j : D.L) (q : ℝ) : (refineLR R hR).enumerator j q ≤ 295425 * q ^ 2 := by
-  rw [(refineLR R hR).enumerator_eq_card_mul (t := 1)
-    fun S hS => card_two_of_mem_refineLR R hR hS]
-  have h : (#(refinedPairs D j) : ℝ) ≤ 295425 := by
-    exact_mod_cast card_refinedPairs_le D j
-  change (#(refinedPairs D j) : ℝ) * q ^ 2 ≤ _
-  gcongr
-
-theorem levelReduces_refineLR {I : Type} [Fintype I] (R : LevelReduction N₁ N₀)
-    (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ) (q : ℝ) :
-    LevelReduces I N₁ N₀ q (295425 * q ^ 2) :=
-  (refineLR R hR).levelReduces fun j => enumerator_refineLR_le R hR j q
-
-end Refine
 
 /-! ### Kinds of locations of Clifford circuits -/
 
@@ -346,72 +281,6 @@ section CliffordTower
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
 
-/-- **Level reduction for Clifford circuits with the refined malignant family.** -/
-noncomputable def levelReductionSR (D : Circuit Out) (hD : PrepFirstH D.gates ∅ D.prog) :
-    LevelReduction (snoisy (sft D.fixC)) (snoisy D) :=
-  refineLR (D := D.fixC.toHCircuit.toCircuit) (levelReductionS D hD) fun _ => rfl
-
-/-- **Every level of the Clifford tower reduces the rate `q` to `295425 q ^ 2`.** -/
-theorem towerS_levelReduces (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) (k : ℕ)
-    (q : ℝ) : LevelReduces I (snoisy (towerS C (k + 1))) (snoisy (towerS C k)) q
-      (295425 * q ^ 2) :=
-  levelReduces_refineLR (D := (towerS C k).fixC.toHCircuit.toCircuit)
-    (levelReductionS (towerS C k) (prepFirstH_towerS C hC k)) (fun _ => rfl) q
-
-/-- **The Clifford tower with the refined count** (Gottesman, Theorem 14.7, `M_2 ≤ 295425`): for
-`0 ≤ p ≤ 1 / 295425` and every adversarial local stochastic Pauli noise of rate at most `p` on the
-level `l`, the Born-rule outcome distribution is within `T (295425 p) ^ (2 ^ l) / 295425` of the
-ideal one. -/
-theorem towerS_born_statDist_le_refined (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
-    {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ) (ν : AdvNoise (snoisy (towerS C l)) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance ν.out (snoisy C).ideal ≤ Fintype.card C.L * ((295425 * p) ^ (2 ^ l) /
-        295425) :=
-  totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (towerS C k).L)
-    (fun k => snoisy (towerS C k)) (by norm_num) hp0 hp
-    (fun k q _ _ => towerS_levelReduces C hC k q) l ν hν
-
-/-- **Theorem 14.7 with the threshold of eq. (14.61) for the Clifford tower, refined counts**:
-every rate below the threshold of (14.61) for `M_2 = 295425` is tolerated. -/
-theorem towerS_born_toleratesRate_refined (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
-    {p : ℝ} (hp0 : 0 < p)
-    (hp : p < MalignantEnumerator.fixedThreshold (pairCountsOf 295425) 1 2) :
-    ToleratesRate (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k)) p :=
-  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold (Loc := fun k => (towerS C k).L)
-    (fun k => snoisy (towerS C k))
-    (fun k => levelReductionSR (towerS C k) (prepFirstH_towerS C hC k)) (ι := Unit)
-    (fun _ => pairCountsOf 295425) (fun _ => pairCountsOf_nonneg (by norm_num)) (t := 1) (A := 2)
-    le_rfl (fun k L S hS => (card_two_of_mem_refineLR _ _ hS).ge)
-    (fun k L => ⟨(), fun q _ => by
-      rw [poly_pairCountsOf]
-      exact enumerator_refineLR_le (D := (towerS C k).fixC.toHCircuit.toCircuit)
-        (levelReductionS _ _) (fun _ => rfl) L q⟩)
-    hp0 fun _ => hp
-
-/-- **The refined threshold of the Clifford tower**: every `0 < p < 1 / 295425` is tolerated. -/
-theorem towerS_born_toleratesRate_of_lt_refined (C : Circuit Out)
-    (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425) :
-    ToleratesRate (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k)) p :=
-  towerS_born_toleratesRate_refined C hC hp0 (by rwa [fixedThreshold_pairCountsOf (by norm_num)])
-
-/-- **Theorem 10.4 with its overhead, for the Clifford tower** (Gottesman, Theorem 10.4, p. 173):
-for `0 < p < 1 / 295425` and `ε > 0`, some level `l` of the tower of a Clifford circuit `C` with
-`T` locations has a Born-rule outcome distribution within `ε` of the ideal one under every
-adversarial local stochastic Pauli noise of rate `p`, and has at most `450 x ^ 9 T` locations,
-`x = max 1 (log (T / (295425 ε)) / log (1 / (295425 p)))`: `O(T polylog (T / ε))`. -/
-theorem towerS_born_exists_level_card_le_pow_nine (C : Circuit Out)
-    (hC : PrepFirstH C.gates ∅ C.prog) {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (snoisy (towerS C l)) I, (∀ L, ν.rate L ≤ p) →
-        totalVariationDistance ν.out (snoisy C).ideal ≤ ε) ∧
-      (Fintype.card (towerS C l).L : ℝ) ≤ 450 *
-        max 1 (Real.log (Fintype.card C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
-          Fintype.card C.L :=
-  exists_level_statDist_le_and_card_le_pow_nine (Loc := fun k => (towerS C k).L)
-    (fun k => snoisy (towerS C k)) (by norm_num) hp0 hp
-    (fun k q _ _ => towerS_levelReduces C hC k q)
-    (fun k => card_sft_le ((towerS C k).fixC)) hε
-
 /-- The rate after reduction of every location of `D`, computed with the profile `r` on the kinds
 of `FT(D')`, is at most `weightedRate r ^ 2 / 2`. -/
 theorem rate_levelReductionS_le (D : Circuit Out) (hD : PrepFirstH D.gates ∅ D.prog)
@@ -452,26 +321,11 @@ theorem halfSpace_subset_thresholdRegion_towerS (C : Circuit Out)
         (fun k => (towerS C k).skindAt) :=
   fun _ hr => ⟨hr.1, towerS_born_toleratesProfile C hC hr.1 hr.2⟩
 
-/-- **The box around the noiseless point inside the threshold region of the Clifford tower**:
-every nonnegative profile with all rates below `1 / 295425`. -/
-theorem box_subset_thresholdRegion_towerS (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) :
-    {r : LocKind → ℝ | 0 ≤ r ∧ ∀ κ, r κ < 1 / 295425} ⊆
-      thresholdRegion (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k))
-        (fun k => (towerS C k).skindAt) := by
-  intro r hr
-  have : Nonempty LocKind := ⟨.prep⟩
-  obtain ⟨κ₀, hκ₀⟩ := Finite.exists_max r
-  have hp0 : 0 < max (r κ₀) (1 / 600000) := lt_max_of_lt_right (by norm_num)
-  have hp : max (r κ₀) (1 / 600000) < 1 / 295425 := max_lt (hr.2 κ₀) (by norm_num)
-  exact ⟨hr.1, ToleratesRate.toleratesProfile
-    (towerS_born_toleratesRate_of_lt_refined C hC hp0 hp)
-    fun κ => (hκ₀ κ).trans (le_max_left _ _)⟩
-
 /-- **The threshold region of the Clifford tower is not a box**: the profile with wait rate
-`1 / 50000` and no other faults is tolerated, although `1 / 50000` exceeds five times the scalar
-threshold `1 / 295425` of the tower. -/
+`1 / 50000` and no other faults is tolerated, although `1 / 50000` exceeds four times the scalar
+threshold `1 / 231681` of the tower. -/
 theorem toleratesProfile_wait_towerS (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) :
-    5 * (1 / 295425 : ℝ) < 1 / 50000 ∧
+    4 * (1 / 231681 : ℝ) < 1 / 50000 ∧
       ToleratesProfile (Loc := fun k => (towerS C k).L) I (fun k => snoisy (towerS C k))
         (fun k => (towerS C k).skindAt) fun κ => if κ = .wait then 1 / 50000 else 0 := by
   refine ⟨by norm_num, towerS_born_toleratesProfile C hC ?_ ?_⟩
@@ -527,73 +381,6 @@ theorem akindAt_next (lv : Level A) (s : lv.next.B.L) :
 end Level
 
 variable [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
-
-/-- **Level reduction with feed-forward and the refined malignant family.** -/
-noncomputable def levelReductionAR (lv : Level A) (hg : Good A lv) :
-    LevelReduction (anoisy lv.next hg.next) (anoisy lv hg) :=
-  refineLR (D := lv.B.fixC.toHCircuit.toCircuit) (levelReductionA lv hg) fun _ => rfl
-
-/-- **Every level of the adaptive tower reduces the rate `q` to `295425 q ^ 2`.** -/
-theorem adaptive_levelReduces (k : ℕ) (q : ℝ) :
-    LevelReduces I (anoisy (level A (k + 1)) (good_level (k + 1)))
-      (anoisy (level A k) (good_level k)) q (295425 * q ^ 2) :=
-  levelReduces_refineLR (D := (level A k).B.fixC.toHCircuit.toCircuit)
-    (levelReductionA (level A k) (good_level k)) (fun _ => rfl) q
-
-/-- **The adaptive tower with the refined count**: for `0 ≤ p ≤ 1 / 295425` and every adversarial
-local stochastic Pauli noise of rate at most `p` on the level `l` (fault patterns that may depend
-on the logical record), the outcome distribution is within `|L| (295425 p) ^ (2 ^ l) / 295425` of
-the adaptive Born law of the circuit. -/
-theorem adaptive_statDist_le_refined {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425) (l : ℕ)
-    (ν : AdvNoise (anoisy (level A l) (good_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance ν.out A.bornLaw ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) /
-        295425) := by
-  rw [← anoisy_level_zero_ideal]
-  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (level A k).B.L)
-    (fun k => anoisy (level A k) (good_level k)) (by norm_num) hp0 hp
-    (fun k q _ _ => adaptive_levelReduces k q) l ν hν
-
-/-- **Theorem 14.7 with the threshold of eq. (14.61) for the adaptive tower, refined counts.** -/
-theorem adaptive_toleratesRate_refined {p : ℝ} (hp0 : 0 < p)
-    (hp : p < MalignantEnumerator.fixedThreshold (pairCountsOf 295425) 1 2) :
-    ToleratesRate (Loc := fun k => (level A k).B.L) I
-      (fun k => anoisy (level A k) (good_level k)) p :=
-  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold (Loc := fun k => (level A k).B.L)
-    (fun k => anoisy (level A k) (good_level k))
-    (fun k => levelReductionAR (level A k) (good_level k)) (ι := Unit)
-    (fun _ => pairCountsOf 295425) (fun _ => pairCountsOf_nonneg (by norm_num)) (t := 1) (A := 2)
-    le_rfl (fun k L S hS => (card_two_of_mem_refineLR _ _ hS).ge)
-    (fun k L => ⟨(), fun q _ => by
-      rw [poly_pairCountsOf]
-      exact enumerator_refineLR_le (D := (level A k).B.fixC.toHCircuit.toCircuit)
-        (levelReductionA _ _) (fun _ => rfl) L q⟩)
-    hp0 fun _ => hp
-
-/-- **The refined threshold of the adaptive tower**: every `0 < p < 1 / 295425` is tolerated. -/
-theorem adaptive_toleratesRate_of_lt_refined {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425) :
-    ToleratesRate (Loc := fun k => (level A k).B.L) I
-      (fun k => anoisy (level A k) (good_level k)) p :=
-  adaptive_toleratesRate_refined hp0 (by rwa [fixedThreshold_pairCountsOf (by norm_num)])
-
-/-- **Theorem 10.4 with its overhead, for Clifford circuits with feed-forward**: for
-`0 < p < 1 / 295425` and `ε > 0`, some level of the adaptive tower is within `ε` of the adaptive
-Born law under every adversarial local stochastic Pauli noise of rate `p` (fault patterns that may
-depend on the logical record), and has at most `450 x ^ 9 T` locations,
-`x = max 1 (log (T / (295425 ε)) / log (1 / (295425 p)))`. -/
-theorem adaptive_exists_level_card_le_pow_nine {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 295425)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (anoisy (level A l) (good_level l)) I, (∀ L, ν.rate L ≤ p) →
-        totalVariationDistance ν.out A.bornLaw ≤ ε) ∧
-      (Fintype.card (level A l).B.L : ℝ) ≤ 450 *
-        max 1 (Real.log (Fintype.card A.C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
-          Fintype.card A.C.L := by
-  obtain ⟨l, h1, h2⟩ := exists_level_statDist_le_and_card_le_pow_nine
-    (Loc := fun k => (level A k).B.L) (I := I) (fun k => anoisy (level A k) (good_level k))
-    (by norm_num) hp0 hp (fun k q _ _ => adaptive_levelReduces k q)
-    (fun k => card_sft_le ((level A k).B.fixC)) hε
-  refine ⟨l, fun ν hν => ?_, h2⟩
-  rw [← anoisy_level_zero_ideal]
-  exact h1 ν hν
 
 /-- The rate after reduction of every location of a level, computed with the profile `r` on the
 kinds of the next level, is at most `weightedRate r ^ 2 / 2`. -/
@@ -668,76 +455,6 @@ end ILevel
 
 variable [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
   {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
-
-/-- **Level reduction on encoded inputs with the refined malignant family.** -/
-noncomputable def ilevelReductionR (lv : ILevel A) (hg : IGood A lv) :
-    LevelReduction (anoisyI lv.next hg.next) (anoisyI lv hg) :=
-  refineLR (D := lv.B.toHCircuit.toCircuit) (ilevelReduction lv hg) fun _ => rfl
-
-/-- **Every level of the magic tower reduces the rate `q` to `295425 q ^ 2`.** -/
-theorem magic_levelReduces (hρ : IsDensity ρ) (k : ℕ) (q : ℝ) :
-    LevelReduces I (anoisyI (ilevel A ρ (k + 1)) (igood_level hρ (k + 1)))
-      (anoisyI (ilevel A ρ k) (igood_level hρ k)) q (295425 * q ^ 2) :=
-  levelReduces_refineLR (D := (ilevel A ρ k).B.toHCircuit.toCircuit)
-    (ilevelReduction (ilevel A ρ k) (igood_level hρ k)) (fun _ => rfl) q
-
-/-- **The magic tower with the refined count**: for `0 ≤ p ≤ 1 / 295425` and every adversarial
-local stochastic Pauli noise of rate at most `p` on the level `l`, the outcome distribution on the
-input encoded `l` times is within `|L| (295425 p) ^ (2 ^ l) / 295425` of the adaptive Born law of
-the circuit on its input. -/
-theorem magic_statDist_le_refined (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 295425)
-    (l : ℕ) (ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance ν.out (A.adaptLaw ρ) ≤ Fintype.card A.C.L * ((295425 * p) ^ (2 ^ l) /
-        295425) := by
-  rw [← anoisyI_level_zero_ideal hρ]
-  exact totalVariationDistance_out_ideal_le_of_levelReduces_sq (Loc := fun k => (ilevel A ρ k).B.L)
-    (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k)) (by norm_num) hp0 hp
-    (fun k q _ _ => magic_levelReduces hρ k q) l ν hν
-
-/-- **Theorem 14.7 with the threshold of eq. (14.61) for the magic tower, refined counts.** -/
-theorem magic_toleratesRate_refined (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 < p)
-    (hp : p < MalignantEnumerator.fixedThreshold (pairCountsOf 295425) 1 2) :
-    ToleratesRate (Loc := fun k => (ilevel A ρ k).B.L) I
-      (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k)) p :=
-  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold (Loc := fun k => (ilevel A ρ k).B.L)
-    (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k))
-    (fun k => ilevelReductionR (ilevel A ρ k) (igood_level hρ k)) (ι := Unit)
-    (fun _ => pairCountsOf 295425) (fun _ => pairCountsOf_nonneg (by norm_num)) (t := 1) (A := 2)
-    le_rfl (fun k L S hS => (card_two_of_mem_refineLR _ _ hS).ge)
-    (fun k L => ⟨(), fun q _ => by
-      rw [poly_pairCountsOf]
-      exact enumerator_refineLR_le (D := (ilevel A ρ k).B.toHCircuit.toCircuit)
-        (ilevelReduction _ _) (fun _ => rfl) L q⟩)
-    hp0 fun _ => hp
-
-/-- **The refined threshold of the magic tower**: every `0 < p < 1 / 295425` is tolerated. -/
-theorem magic_toleratesRate_of_lt_refined (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 < p)
-    (hp : p < 1 / 295425) :
-    ToleratesRate (Loc := fun k => (ilevel A ρ k).B.L) I
-      (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k)) p :=
-  magic_toleratesRate_refined hρ hp0 (by rwa [fixedThreshold_pairCountsOf (by norm_num)])
-
-/-- **Theorem 10.4 with its overhead, for Clifford + `T` circuits with encoded magic states**: for
-`0 < p < 1 / 295425` and `ε > 0`, some level of the magic tower is within `ε` of the adaptive
-Born law of the circuit on its input, under every adversarial local stochastic Pauli noise of
-rate `p`, and has at most `450 x ^ 9 T` locations,
-`x = max 1 (log (T / (295425 ε)) / log (1 / (295425 p)))` (the magic states being an input). -/
-theorem magic_exists_level_card_le_pow_nine (hρ : IsDensity ρ) {p : ℝ} (hp0 : 0 < p)
-    (hp : p < 1 / 295425) {ε : ℝ} (hε : 0 < ε) :
-    ∃ l : ℕ, (∀ ν : AdvNoise (anoisyI (ilevel A ρ l) (igood_level hρ l)) I,
-        (∀ L, ν.rate L ≤ p) → totalVariationDistance ν.out (A.adaptLaw ρ) ≤ ε) ∧
-      (Fintype.card (ilevel A ρ l).B.L : ℝ) ≤ 450 *
-        max 1 (Real.log (Fintype.card A.C.L / (295425 * ε)) / Real.log (1 / (295425 * p))) ^ 9 *
-          Fintype.card A.C.L := by
-  obtain ⟨l, h1, h2⟩ := exists_level_statDist_le_and_card_le_pow_nine
-    (Loc := fun k => (ilevel A ρ k).B.L) (I := I)
-    (fun k => anoisyI (ilevel A ρ k) (igood_level hρ k))
-    (by norm_num) hp0 hp (fun k q _ _ => magic_levelReduces hρ k q)
-    (fun k => card_sft_le (ilevel A ρ k).B) hε
-  refine ⟨l, fun ν hν => ?_, h2⟩
-  rw [← anoisyI_level_zero_ideal hρ]
-  exact h1 ν hν
 
 /-- The rate after reduction of every location of a level, computed with the profile `r` on the
 kinds of the next level, is at most `weightedRate r ^ 2 / 2`. -/

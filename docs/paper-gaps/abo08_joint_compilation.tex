@@ -1,0 +1,176 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Joint faults in the synthesized threshold circuit}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+References follow the SIAM edition~\cite{abo}. The main theorems
+are in the polynomial frame namespace \texttt{Thirteen}, with
+supporting proofs in \texttt{Network}.
+This note extends the noisy qubit compiler to Definition 8,
+including faults which correlate different blocks at the same time.
+
+\section{One circuit, two noise models}
+
+Fix two Definition 19 gate sets \(K,W\) on qubits.
+The source uses the letters of \(K\) and waits.
+The hardware uses the letters of \(W\), waits, blank qubits and
+discards as on p.\ 1273. For a timed circuit \(u\) with \(n\)
+input qubits, \(t\) steps and \(v\) locations, and any
+\(\epsilon>0\), \texttt{theorem14\_joint} gives a numbered
+sequence of physical layers \(z\). Its space, duration and
+number of occupied locations are bounded respectively by
+\[
+ n C_1 L^{d_1}, \qquad t C_2 L^{d_2}, \qquad v C_3 L^{d_3},
+ \qquad L=\log(v/\min(\epsilon,1/2)).
+\]
+The constants, positive integer exponents and positive threshold
+are chosen before \(u,\epsilon\).
+The input repeats each classical bit \(5\cdot13^r\) times.
+The output passes through physical decoding and then a classical
+vote and report. For every input and report the law has unit mass,
+is nonnegative and differs from the ideal output by at most
+\(\epsilon\) in the sum of absolute differences of footnote 3,
+p.\ 1223. The same \(z\) has both guarantees below.
+
+\begin{enumerate}
+\item A finite random record includes a set of faulty occupied
+locations \(F\). For every set \(D\), the probability that
+\(D\subseteq F\) is bounded by the product of the rates on \(D\).
+Each rate is bounded by the threshold. Given the entire record,
+at each tick the adversary applies an arbitrary joint channel to
+the struck outputs and an environment that is blank at the start and
+persists between ticks. There is no factorization assumption between
+the blocks within that tick. In \texttt{theorem12\_qubits} we use
+the same universal letters on both sides and the independent
+Bernoulli weights of Definition 8, including the sum over paths in
+(2.2). The adversary still sees the entire path.
+\item Equations (2.3)--(2.4) use a tensor product of local
+post-gate channels, each within a common diamond error rate
+strictly below threshold. This includes small coherent rotations.
+The proof uses signed differences and stabilized trace norms.
+It makes no assertion about a shared persistent quantum bath.
+\end{enumerate}
+
+The mixed-source form \texttt{joint\_mixed} uses peak workspace
+for the first multiplier and allows bounded rectangular channels.
+The form \texttt{joint\_finite} permits different finite local
+dimensions. Its boundary uses a specified digit encoding of
+each basis symbol, repeated in the polynomial code. Literal
+bit repetition is the specialization proved for qubits.
+
+\section{A positive expansion for synthesis error}
+
+A generic close unitary need not contain any positive weight of
+the desired unitary channel. Thus one cannot simply interpret
+a small diamond error as a probability of replacement. Instead
+we choose what to approximate. Let \(G\) denote an intended
+protected transition, with input and output dimensions \(a,b\).
+Choose a fixed \(0<\delta<1\). The compiler targets
+\[
+ M(X)=(1-\delta)G(X)+\delta\operatorname{Tr}(X)I_b/b.
+\]
+The proof of \texttt{Calibrate.install} uses the channel compiler
+from Definition 19 at tolerance at most \(\delta/(ab)\).
+Write \(N\) for the implemented channel before additional noise
+and \(J\) for the unnormalized Choi matrix. Applying the diamond
+bound to the unnormalized maximally entangled input gives
+\[
+ \|J(N-M)\|_1 \le a\|N-M\|_\diamond\le\delta/b.
+\]
+The Hermitian negative part is at most \((\delta/b)I\).
+Consequently \(J(N-(1-\delta)G)\) is positive semidefinite.
+Factoring this matrix into Kraus operators and checking trace
+preservation gives the exact identity proved by
+\texttt{Calibrate.residual},
+\[
+ N=(1-\delta)G+\delta R
+\]
+for a channel \(R\). This works for preparation, discard and
+leakage removal as well as square transitions. For the signed
+model the same identity implies \(\|N-G\|_\diamond\le 2\delta\).
+All tolerances are constant at this last stage, independent of
+the source size and requested output accuracy.
+
+\section{Joint faults survive changes of clean blocks}
+
+Fix the actual physical path and the selected joint channels.
+A channel entangling two marked blocks cannot in general be
+written as separate channel replacements on them.
+\texttt{Net.full} instead spans pullbacks, with the specified
+map on clean gates and the whole linear space on marked gates.
+Linear membership alone would permit nonphysical intermediate
+maps. \texttt{Net.Supports} also checks trace preservation and
+\texttt{Net.Accounts} retains a factorization into two channels
+across the time cut before the terminal reader. This prevents
+transferring trace weight across that cut.
+
+For a synchronized layer of blocks, \texttt{Switch.swapIn}
+adds a fresh register, exchanges the inputs of the clean
+blocks, runs the actual damaged operation alongside the fresh
+layer with changed channels, exchanges clean outputs, and
+discards the spare register. This is a channel for every choice
+of fresh transitions. On a tensor of pullbacks the operation
+keeps the damaged factors and substitutes the fresh factors on
+clean sites. \texttt{Net.full\_carries} extends the identities by
+linearity, including exact agreement at the original clean
+transitions. \texttt{Implementation.plan} selects the clock
+before faults are sampled. Its replay respects temporal
+composition, simultaneous execution and wire permutations.
+An occupied slot marks its parent transition, even if it lies
+inside an implementation of a rectangular channel.
+
+By linearity in each distinct occurrence, the exact mixture
+above introduces independent comparison coins at the transition
+level. These coins are extra randomness in the proof alone.
+They impose no independence on the physical record.
+With \(s\) slots per block and physical rate \(\eta\),
+\texttt{Draw.parent\_rate} bounds the resulting rates by
+\(s\eta+\delta\). Each physical slot and comparison coin has
+one owner. The shared recursive ledger then gives the sparse
+path bound by \texttt{Implementation.Calibration.transfer}.
+The digit decoder, two-pass recovery and actual terminal report
+enter through \texttt{Entrance.sparse\_digits}.
+For \(\alpha\) the minimum of the stochastic and signed budgets,
+the library uses \(\delta=\alpha/4\) and the common threshold
+\((\alpha-2\delta)/(s+1)\). This covers both rates with the
+same physical cost.
+
+\section{Source scope and checks}
+
+The proof establishes the same-letter qubit conclusion by
+building a particular code and compiling back into the selected
+letters. It does not deduce the generic rectangle induction of
+Lemma 9 from Definition 20 for a supplied code. The connected
+degree conversion, recovery schedule and digit guards differ
+from the procedures in the paper. No running time for finding
+words over unspecified real gate descriptions is asserted.
+
+The circuit semantics use the partial trace of Definitions 1--3.
+The extra convention on p.\ 1223 that discarded systems ideally
+factor from the rest is not imposed on synthesized dilations.
+The smoothing step can discard an entangled environment even
+when there are no physical faults. Imposing that convention as
+a separate restriction on implementations would require a
+different construction. The bounded mixed-source result also
+allows such traces.
+
+The regression file \texttt{AharonovBenOrJointCompilation.lean}
+checks the Bernoulli sum on the occupied slots and the simultaneous
+conclusions. A swap fault witnesses failure of a product
+description. Rotations witness the obstruction to splitting off
+the ideal channel without smoothing.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -211,6 +211,115 @@ theorem numLogical_roughHoleCode (a b : ℕ) (F : Finset (Fin a × Fin b)) :
     (roughHoleCode a b F).toStabCode.numLogical = F.card := by
   rw [CSSCode.numLogical_dual, numLogical_holeCode]
 
+/-! ### Fast certificates
+
+The kernel decides `∀ x ∈ l, p x` on a list by a recursion that is slow; a Boolean `List.all`
+over a representative list of `Finset.univ` is much faster. -/
+
+/-- `∀ x ∈ s, p x` as a Boolean, by `List.all` on a representative list. -/
+private def mAll {α : Type*} (s : Multiset α) (p : α → Bool) : Bool :=
+  Quot.liftOn s (fun l => l.all p) fun _ _ h => List.Perm.all_eq h
+
+private theorem of_mAll {α : Type*} [Fintype α] {p : α → Bool}
+    (h : mAll (Finset.univ : Finset α).val p = true) (x : α) : p x = true := by
+  obtain ⟨l, hl⟩ := Quot.exists_rep (Finset.univ : Finset α).val
+  have hx : x ∈ l := by
+    have := Finset.mem_univ x
+    rw [← Finset.mem_val, ← hl] at this
+    exact this
+  rw [← hl] at h
+  exact List.all_eq_true.1 h x hx
+
+/-- Indicators of lists with no element in common have disjoint supports. -/
+private theorem disj_of_nodup {E G : Type*} {d : ℕ} (f : E → G) (ind : List G → E → F2)
+    (hind : ∀ l q, ind l q ≠ 0 → f q ∈ l) (P : Fin d → E → F2) (L : Fin d → List G)
+    (hP : ∀ i, P i = ind (L i)) (h : (List.ofFn L).flatten.Nodup) :
+    ∀ i j, i ≠ j → ∀ q, P i q = 0 ∨ P j q = 0 := by
+  intro i j hij q
+  rw [List.nodup_flatten, List.pairwise_ofFn] at h
+  rw [hP, hP, or_iff_not_imp_left]
+  intro hi
+  by_contra hj
+  rcases lt_or_gt_of_ne hij with hlt | hlt
+  · exact h.2 hlt (hind _ _ hi) (hind _ _ hj)
+  · exact h.2 hlt (hind _ _ hj) (hind _ _ hi)
+
+/-- Pairwise disjoint supports, from at most one nonzero value at each point. -/
+private theorem disj_of_countP {E : Type*} [Fintype E] {d : ℕ} (P : Fin d → E → F2)
+    (h : mAll (Finset.univ : Finset E).val
+      (fun q => decide ((List.finRange d).countP (fun j => P j q != 0) ≤ 1)) = true) :
+    ∀ i j, i ≠ j → ∀ q, P i q = 0 ∨ P j q = 0 := by
+  intro i j hij q
+  by_contra hc
+  push Not at hc
+  have h1 := of_decide_eq_true (of_mAll h q)
+  rw [List.countP_eq_length_filter] at h1
+  have hsub : ({i, j} : Finset (Fin d)) ⊆
+      ((List.finRange d).filter fun j => P j q != 0).toFinset := by
+    intro x hx
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl <;> simp [hc.1, hc.2]
+  have := (Finset.card_le_card hsub).trans (List.toFinset_card_le _)
+  rw [Finset.card_pair hij] at this
+  omega
+
+/-- A sum of points of `ℤ₂^V` vanishes when every point occurs an even number of times. -/
+private theorem sum_single_eq_zero {V : Type*} [DecidableEq V] [BEq V] [LawfulBEq V]
+    (l : List V) (h : ∀ v ∈ l, Even (l.count v)) :
+    (l.map fun v => (Pi.single v 1 : V → F2)).sum = 0 := by
+  funext v
+  have hc : ∀ l : List V,
+      (l.map fun v => (Pi.single v 1 : V → F2)).sum v = (l.count v : F2) := by
+    intro l
+    induction l with
+    | nil => simp
+    | cons w l ih =>
+      rw [List.map_cons, List.sum_cons, Pi.add_apply, ih, List.count_cons, Nat.cast_add]
+      by_cases hvw : v = w
+      · subst hvw; simp [add_comm]
+      · simp [hvw, Ne.symm hvw]
+  rw [hc, Pi.zero_apply]
+  by_cases hv : v ∈ l
+  · exact (ZMod.natCast_eq_zero_iff_even).2 (h v hv)
+  · rw [List.count_eq_zero_of_not_mem hv, Nat.cast_zero]
+
+/-- The incidence of a vertex and an edge, by a Boolean. -/
+private theorem incid_eq_ite {V E : Type*} [DecidableEq V] (ends : E → V × V) (v : V) (e : E) :
+    BoundedSurface.incid ends v e =
+      if (decide (v = (ends e).1) ^^ decide (v = (ends e).2)) then 1 else 0 := by
+  simp only [BoundedSurface.incid, EndpointPairing.mark, Pi.add_apply, Pi.single_apply]
+  by_cases h1 : v = (ends e).1 <;> by_cases h2 : v = (ends e).2
+  · rw [ite_eq_left h1, ite_eq_left h2, decide_eq_true h1, decide_eq_true h2]; rfl
+  · rw [ite_eq_left h1, ite_eq_right h2, decide_eq_true h1, decide_eq_false h2]; rfl
+  · rw [ite_eq_right h1, ite_eq_left h2, decide_eq_false h1, decide_eq_true h2]; rfl
+  · rw [ite_eq_right h1, ite_eq_right h2, decide_eq_false h1, decide_eq_false h2]; rfl
+
+private theorem sum_ite_eq_zero {E : Type*} (l : List E) (P : E → Bool)
+    (h : l.countP P % 2 = 0) : (l.map fun e => (if P e then 1 else 0 : F2)).sum = 0 := by
+  have : (l.map fun e => (if P e then 1 else 0 : F2)).sum = (l.countP P : F2) := by
+    clear h
+    induction l with
+    | nil => simp
+    | cons e l ih =>
+      rw [List.map_cons, List.sum_cons, ih, List.countP_cons]
+      cases P e <;> simp [add_comm]
+  rw [this]
+  exact (ZMod.natCast_eq_zero_iff_even).2 (Nat.even_iff.2 h)
+
+/-- A sum over the edges is a sum over the edges at a vertex `v`, if `nbr v` lists them. -/
+private theorem sum_incid_eq {W E : Type*} [Fintype E] [DecidableEq W]
+    (ends : E → W × W) (nbr : W → List E) (v : W) (hnd : (nbr v).Nodup)
+    (hn : ∀ e, e ∈ nbr (ends e).1 ∧ e ∈ nbr (ends e).2) (X : E → F2) :
+    ∑ e, BoundedSurface.incid ends v e * X e =
+      ((nbr v).map fun e => BoundedSurface.incid ends v e * X e).sum := by
+  classical
+  rw [← List.sum_toFinset _ hnd]
+  refine (Finset.sum_subset (Finset.subset_univ _) fun e _ he => ?_).symm
+  rw [List.mem_toFinset] at he
+  have h1 : v ≠ (ends e).1 := fun h => he (h ▸ (hn e).1)
+  have h2 : v ≠ (ends e).2 := fun h => he (h ▸ (hn e).2)
+  simp [BoundedSurface.incid, EndpointPairing.mark, h1, h2]
+
 /-! ### Fig. 17.12 -/
 
 namespace Fig1712
@@ -246,13 +355,44 @@ def loopsLeft : Fin 3 → Fin 5 × Fin 8 → F2 := ![box 2 2 2 2, box 1 3 1 3, b
 /-- Three nested rectangles of faces around the right hole, avoiding the left hole. -/
 def loopsRight : Fin 3 → Fin 5 × Fin 8 → F2 := ![box 2 2 5 5, box 1 3 4 6, box 0 4 3 7]
 
+/-- `smoothHZ 5 8 *ᵥ ind l` is a sum of columns; checked pointwise. -/
+private theorem mulVec_ind_eq_single (l : List (SmoothQubit 5 8)) (f : Fin 5 × Fin 8)
+    (hl : l.Nodup)
+    (h : mAll (Finset.univ : Finset (Fin 5 × Fin 8)).val
+      (fun x => decide ((l.map fun q => smoothHZ 5 8 x q).sum =
+        (Pi.single f 1 : Fin 5 × Fin 8 → F2) x)) = true) :
+    smoothHZ 5 8 *ᵥ ind l = Pi.single f 1 := by
+  funext x
+  rw [← of_decide_eq_true (of_mAll h x)]
+  simp only [mulVec, dotProduct, ind, mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter, ← List.sum_toFinset _ hl]
+  congr 1
+  ext q
+  simp
+
+/-- `c ᵥ* smoothHZ 5 8`, summed over the faces of one row or one column only. -/
+private def vecMulHZ (c : Fin 5 × Fin 8 → F2) : SmoothQubit 5 8 → F2
+  | .inl (r, j) => ∑ i, c (r, i) * openRepCheck 8 i j
+  | .inr (r, j) => ∑ i, c (i, j) * openRepCheck 5 i r
+
+private theorem vecMul_smoothHZ_eq (c : Fin 5 × Fin 8 → F2) : c ᵥ* smoothHZ 5 8 = vecMulHZ c := by
+  funext q
+  rcases q with ⟨r, j⟩ | ⟨r, j⟩ <;>
+    simp [vecMulHZ, smoothHZ, vecMul, dotProduct, Fintype.sum_prod_type]
+
 theorem paths_cert : ∀ f ∈ holes, ∃ P : Fin 4 → SmoothQubit 5 8 → F2,
     (∀ j, smoothHZ 5 8 *ᵥ P j = Pi.single f 1) ∧ ∀ i j, i ≠ j → ∀ q, P i q = 0 ∨ P j q = 0 := by
   intro f hf
   simp only [holes, Finset.mem_insert, Finset.mem_singleton] at hf
   rcases hf with rfl | rfl
-  · exact ⟨pathsLeft, by decide +kernel, by decide +kernel⟩
-  · exact ⟨pathsRight, by decide +kernel, by decide +kernel⟩
+  · refine ⟨pathsLeft, fun j => ?_, disj_of_nodup id ind
+      (fun _ _ h => by_contra fun hn => h (ite_eq_right_of_eq_false _ _ (eq_false hn))) _
+      ![_, _, _, _] (fun i => by fin_cases i <;> rfl) (by decide +kernel)⟩
+    fin_cases j <;> exact mulVec_ind_eq_single _ _ (by decide) (by decide +kernel)
+  · refine ⟨pathsRight, fun j => ?_, disj_of_nodup id ind
+      (fun _ _ h => by_contra fun hn => h (ite_eq_right_of_eq_false _ _ (eq_false hn))) _
+      ![_, _, _, _] (fun i => by fin_cases i <;> rfl) (by decide +kernel)⟩
+    fin_cases j <;> exact mulVec_ind_eq_single _ _ (by decide) (by decide +kernel)
 
 theorem loops_cert : ∀ f ∈ holes, ∃ A : Fin 3 → Fin 5 × Fin 8 → F2,
     (∀ j, A j f = 1) ∧ (∀ j, ∀ g ∈ holes, g ≠ f → A j g = 0) ∧
@@ -260,8 +400,12 @@ theorem loops_cert : ∀ f ∈ holes, ∃ A : Fin 3 → Fin 5 × Fin 8 → F2,
   intro f hf
   simp only [holes, Finset.mem_insert, Finset.mem_singleton] at hf
   rcases hf with rfl | rfl
-  · exact ⟨loopsLeft, by decide +kernel, by decide +kernel, by decide +kernel⟩
-  · exact ⟨loopsRight, by decide +kernel, by decide +kernel, by decide +kernel⟩
+  · refine ⟨loopsLeft, by decide +kernel, by decide +kernel, ?_⟩
+    simp only [vecMul_smoothHZ_eq]
+    exact disj_of_countP (fun i => vecMulHZ (loopsLeft i)) (by decide +kernel)
+  · refine ⟨loopsRight, by decide +kernel, by decide +kernel, ?_⟩
+    simp only [vecMul_smoothHZ_eq]
+    exact disj_of_countP (fun i => vecMulHZ (loopsRight i)) (by decide +kernel)
 
 /-- **Fig. 17.12: two smooth holes give two logical qubits.** -/
 theorem numLogical : (holeCode 5 8 holes).toStabCode.numLogical = 2 := by
@@ -278,7 +422,7 @@ theorem zDistance : (holeCode 5 8 holes).zDistance = 4 :=
 theorem xDistance : (holeCode 5 8 holes).xDistance = 3 := by
   refine le_antisymm ?_ (le_xDistance_holeCode holes loops_cert)
   have h := xDistance_holeCode_le holes (f := (2, 2)) (by decide)
-    (x := pathsLeft 0) (by decide +kernel)
+    (x := pathsLeft 0) (mulVec_ind_eq_single _ _ (by decide) (by decide +kernel))
   have hw : hammingNorm (pathsLeft 0) = 3 := by decide +kernel
   rw [hw] at h
   exact h
@@ -376,10 +520,91 @@ def gsides : GEdge → Fc × Fc
     (if h : c.val = 0 then outer else cellF (r, ⟨c.val - 1, by have := c.isLt; omega⟩),
       if h : c.val = 10 then outer else cellF (r, ⟨c.val, by have := c.isLt; omega⟩))
 
+/-- The grid edges at a grid point. -/
+private def gnbr (p : Pt) : List GEdge :=
+  (if 0 < p.2.val then
+    [Sum.inl (p.1, ⟨p.2.val - 1, Nat.lt_of_le_of_lt (Nat.pred_le_pred (Nat.le_of_lt_succ p.2.isLt))
+      (by decide)⟩)] else []) ++
+  (if h : p.2.val < 10 then [Sum.inl (p.1, ⟨p.2.val, h⟩)] else []) ++
+  (if 0 < p.1.val then
+    [Sum.inr (⟨p.1.val - 1, Nat.lt_of_le_of_lt (Nat.pred_le_pred (Nat.le_of_lt_succ p.1.isLt))
+      (by decide)⟩, p.2)] else []) ++
+  (if h : p.1.val < 6 then [Sum.inr (⟨p.1.val, h⟩, p.2)] else [])
+
+/-- A grid point is not the center of a hole. -/
+private def okPt (p : Pt) : Bool := !(p.1.val == 3 && (p.2.val == 3 || p.2.val == 7))
+
+private theorem not_mem_centers {p : Pt} (h : okPt p = true) : p ∉ centers := by
+  intro hp
+  simp only [centers, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl <;> simp [okPt] at h
+
+/-- The edges at a vertex. -/
+private def nbr (v : Vx) : List Ed :=
+  (gnbr v.val).filterMap fun g =>
+    if h : okPt (gends g).1 = true ∧ okPt (gends g).2 = true then
+      some ⟨g, not_mem_centers h.1, not_mem_centers h.2⟩ else none
+
+/-- A code of a vertex. -/
+private def codeV (v : Vx) : ℕ := v.val.1.val * 11 + v.val.2.val
+
+private theorem decide_eq_codeV (v w : Vx) : decide (v = w) = (codeV v == codeV w) := by
+  by_cases h : v = w
+  · subst h; simp
+  · rw [decide_eq_false h]
+    refine (beq_eq_false_iff_ne.2 fun hc => h ?_).symm
+    have := v.val.2.isLt
+    have := w.val.2.isLt
+    simp only [codeV] at hc
+    exact Subtype.ext (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
+
+/-- A code of a face. -/
+private def codeF (f : Fc) : ℕ :=
+  match f.val with
+  | none => 0
+  | some p => p.1.val * 10 + p.2.val + 1
+
+private theorem decide_eq_codeF (f g : Fc) : decide (f = g) = (codeF f == codeF g) := by
+  by_cases h : f = g
+  · subst h; simp
+  · rw [decide_eq_false h]
+    refine (beq_eq_false_iff_ne.2 fun hc => h ?_).symm
+    obtain ⟨_ | ⟨a, b⟩, hf⟩ := f <;> obtain ⟨_ | ⟨c, d⟩, hg⟩ := g <;>
+      simp only [codeF] at hc
+    · rfl
+    · omega
+    · omega
+    · have := b.isLt
+      have := d.isLt
+      exact Subtype.ext (congrArg some (Prod.ext (Fin.ext (show a.val = c.val by omega))
+        (Fin.ext (show b.val = d.val by omega))))
+
+private theorem mem_nbr : ∀ e, e ∈ nbr (ends e).1 ∧ e ∈ nbr (ends e).2 := fun e => by
+  simpa using of_mAll (p := fun e : Ed => decide (e ∈ nbr (ends e).1 ∧ e ∈ nbr (ends e).2))
+    (by decide +kernel) e
+
+private theorem nodup_nbr : ∀ v, (nbr v).Nodup := fun v => by
+  simpa using of_mAll (p := fun v : Vx => decide (nbr v).Nodup) (by decide +kernel) v
+
+/-- `∂₁ ∂₂ = 0` at the ends and sides of an edge, by counting the edges at each end. -/
+private def closedCheck (e : Ed) : Bool :=
+  [(ends e).1, (ends e).2].all fun v => [(gsides e.val).1, (gsides e.val).2].all fun f =>
+    (nbr v).countP (fun e' => ((codeV v == codeV (ends e').1) ^^ (codeV v == codeV (ends e').2)) &&
+      ((codeF f == codeF (gsides e'.val).1) ^^ (codeF f == codeF (gsides e'.val).2))) % 2 == 0
+
 /-- **The surface of Fig. 17.12**: a `10 × 6` patch whose outer boundary is smooth, with two
 `2 × 2` holes, closed up into a sphere by the outer face and the two hole faces. -/
-theorem closed : incid ends * (incid (fun e : Ed => gsides e.val))ᵀ = 0 :=
-  incid_mul_transpose_eq_zero_of_local _ _ (by decide +kernel)
+theorem closed : incid ends * (incid (fun e : Ed => gsides e.val))ᵀ = 0 := by
+  refine incid_mul_transpose_eq_zero_of_local _ _ fun e => ?_
+  have h := of_mAll (p := closedCheck) (by decide +kernel) e
+  simp only [closedCheck, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+    beq_iff_eq] at h
+  rw [sum_incid_eq ends nbr _ (nodup_nbr _) mem_nbr, sum_incid_eq ends nbr _ (nodup_nbr _) mem_nbr,
+    sum_incid_eq ends nbr _ (nodup_nbr _) mem_nbr, sum_incid_eq ends nbr _ (nodup_nbr _) mem_nbr]
+  simp only [incid_eq_ite, ite_mul, one_mul, zero_mul, ← Bool.and_eq_true, ← ite_and,
+    decide_eq_codeV, decide_eq_codeF]
+  exact ⟨sum_ite_eq_zero _ _ h.1.1, sum_ite_eq_zero _ _ h.1.2, sum_ite_eq_zero _ _ h.2.1,
+    sum_ite_eq_zero _ _ h.2.2⟩
 
 def cell : Cellulation Vx Ed Fc := ⟨ends, fun e => gsides e.val, closed⟩
 
@@ -390,17 +615,54 @@ theorem card_Vx : Fintype.card Vx = 75 := by decide +kernel
 
 theorem card_Ed : Fintype.card Ed = 128 := by decide +kernel
 
-theorem card_Fc : Fintype.card Fc = 55 := by decide +kernel
+theorem card_Fc : Fintype.card Fc = 55 := by
+  rw [Fintype.card_subtype]
+  have : (univ.filter fun x : Option Cell => ∀ p, x = some p → canon p = p) =
+      univ.filter fun x => x.all fun p => decide (canon p = p) := by
+    ext x
+    rcases x with _ | p
+    · simp
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Option.all_some,
+        decide_eq_true_eq]
+      exact ⟨fun h => h p rfl, fun h q hq => Option.some_injective _ hq ▸ h⟩
+  rw [this]
+  decide +kernel
+
+/-- The edge from a grid point to the point on its left, or else to the point above it. -/
+private def parentE (p : Pt) : GEdge :=
+  if h : 0 < p.2.val ∧ (p.1, (⟨p.2.val - 1, by omega⟩ : Fin 11)) ∉ centers then
+    Sum.inl (p.1, ⟨p.2.val - 1, by omega⟩)
+  else Sum.inr (⟨p.1.val - 1, by omega⟩, p.2)
 
 /-- The graph is connected: a spanning tree reaching every vertex from the corner. -/
-theorem stars_rel : ∀ a : Vx → F2, a ᵥ* incid cell.ends = 0 ↔ a = 0 ∨ a = 1 :=
-  vecMul_incid_eq_zero_iff_of_tree cell.ends ⟨(0, 0), by decide⟩
-    (fun v => v.val.1.val * 11 + v.val.2.val) (by decide +kernel)
+theorem stars_rel : ∀ a : Vx → F2, a ᵥ* incid cell.ends = 0 ↔ a = 0 ∨ a = 1 := by
+  refine vecMul_incid_eq_zero_iff_of_tree cell.ends ⟨(0, 0), by decide⟩
+    (fun v => v.val.1.val * 11 + v.val.2.val) fun v hv => ?_
+  have h := of_mAll (p := fun v : Vx => decide (v = ⟨(0, 0), by decide⟩) ||
+    decide (((gends (parentE v.val)).1 ∉ centers ∧ (gends (parentE v.val)).2 ∉ centers) ∧
+      (gends (parentE v.val)).2 = v.val ∧
+      (gends (parentE v.val)).1.1.val * 11 + (gends (parentE v.val)).1.2.val <
+        v.val.1.val * 11 + v.val.2.val)) (by decide +kernel) v
+  simp only [Bool.or_eq_true, decide_eq_true_eq, hv, false_or] at h
+  obtain ⟨hval, h2, hd⟩ := h
+  exact ⟨⟨parentE v.val, hval⟩, Or.inl ⟨Subtype.ext h2, hd⟩⟩
 
 /-- The dual graph is connected: a spanning tree reaching every face from the outer face. -/
-theorem faces_rel : ∀ a : Fc → F2, a ᵥ* incid cell.sides = 0 ↔ a = 0 ∨ a = 1 :=
-  vecMul_incid_eq_zero_iff_of_tree cell.sides outer
-    (fun f => match f.val with | none => 0 | some p => p.1.val + 1) (by decide +kernel)
+theorem faces_rel : ∀ a : Fc → F2, a ᵥ* incid cell.sides = 0 ↔ a = 0 ∨ a = 1 := by
+  refine vecMul_incid_eq_zero_iff_of_tree cell.sides outer
+    (fun f => match f.val with | none => 0 | some p => p.1.val + 1) fun f hf => ?_
+  obtain ⟨_ | p, hp⟩ := f
+  · exact absurd rfl hf
+  have h := of_mAll (p := fun p : Cell => !decide (canon p = p) ||
+    decide (((gends (.inl (p.1.castSucc, p.2))).1 ∉ centers ∧
+        (gends (.inl (p.1.castSucc, p.2))).2 ∉ centers) ∧
+      (gsides (.inl (p.1.castSucc, p.2))).2.val = some p ∧
+      (match (gsides (.inl (p.1.castSucc, p.2))).1.val with | none => 0 | some q => q.1.val + 1)
+        < p.1.val + 1)) (by decide +kernel) p
+  simp only [Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not,
+    decide_eq_true_eq, hp p rfl, not_true_eq_false, false_or] at h
+  obtain ⟨hval, h2, hd⟩ := h
+  exact ⟨⟨_, hval⟩, Or.inl ⟨Subtype.ext h2, hd⟩⟩
 
 /-- The closed-up surface is a sphere: it encodes nothing. -/
 theorem numLogical_closed : (cell.code ∅ ∅).toStabCode.numLogical = 0 := by
@@ -449,45 +711,106 @@ def loopsA : Fin 3 → Fc → F2 := ![faceBox 2 3 2 3, faceBox 1 4 1 4, faceBox 
 /-- Three nested rectangles of faces around the right hole, avoiding the left one. -/
 def loopsB : Fin 3 → Fc → F2 := ![faceBox 2 3 6 7, faceBox 1 4 5 8, faceBox 0 5 4 9]
 
+/-- The boundary of the indicator of a list of grid edges. -/
+private theorem bd_indE (l : List GEdge) (hl : l.Nodup)
+    (hv : ∀ g ∈ l, (gends g).1 ∉ centers ∧ (gends g).2 ∉ centers) :
+    bd cell.sides (indE l) =
+      (l.map fun g => EndpointPairing.mark (gsides g).1 (gsides g).2).sum := by
+  funext f
+  rw [Pi.list_sum_apply, List.map_map, ← List.sum_toFinset _ hl]
+  simp only [bd, mulVec, dotProduct, indE, mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter]
+  have hs : (univ.filter fun e : Ed => e.val ∈ l).map (Function.Embedding.subtype _) =
+      l.toFinset := by
+    ext g
+    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+      Function.Embedding.coe_subtype, List.mem_toFinset]
+    exact ⟨fun ⟨e, he, hg⟩ => hg ▸ he, fun hg => ⟨⟨g, hv g hg⟩, hg, rfl⟩⟩
+  rw [← hs, Finset.sum_map]
+  rfl
+
+/-- A path of grid edges from `a` to `b`, checked by counting the faces on its sides: each face
+other than `a` and `b` is met an even number of times. -/
+private theorem bd_indE_eq_mark (l : List GEdge) (a b : Fc) (hl : l.Nodup)
+    (hv : ∀ g ∈ l, (gends g).1 ∉ centers ∧ (gends g).2 ∉ centers)
+    (h : ((l.flatMap fun g => [(gsides g).1, (gsides g).2]) ++ [a, b]).all
+      (fun v => ((l.flatMap fun g => [(gsides g).1, (gsides g).2]) ++ [a, b]).count v % 2 == 0)) :
+    bd cell.sides (indE l) = EndpointPairing.mark a b := by
+  have h0 := sum_single_eq_zero _ fun v hv =>
+    Nat.even_iff.2 (beq_iff_eq.1 (List.all_eq_true.1 h v hv))
+  rw [bd_indE l hl hv]
+  rw [List.map_append, List.sum_append] at h0
+  have hl' : (l.map fun g => EndpointPairing.mark (gsides g).1 (gsides g).2).sum =
+      ((l.flatMap fun g => [(gsides g).1, (gsides g).2]).map
+        fun v => (Pi.single v 1 : Fc → F2)).sum := by
+    clear h h0 hl hv
+    induction l with
+    | nil => rfl
+    | cons g l ih =>
+      rw [List.flatMap_cons, List.map_append, List.sum_append, List.map_cons, List.sum_cons, ih]
+      simp [EndpointPairing.mark, add_assoc]
+  rw [hl']
+  have hab : ([a, b].map fun v => (Pi.single v 1 : Fc → F2)).sum =
+      EndpointPairing.mark a b := by
+    simp [EndpointPairing.mark]
+  rw [← hab, ← add_zero (List.sum _), ← F2.vec_add_self (List.sum (List.map _ [a, b])),
+    ← add_assoc, h0, zero_add]
+
 theorem mem_smooth {s : Fc} (hs : s ∈ smooth) : s = outer ∨ s = holeA ∨ s = holeB := by
   simpa [smooth] using hs
 
 theorem pathsA_bd : ∀ j, bd cell.sides (pathsA j) = EndpointPairing.mark holeA outer := by
-  decide +kernel
+  intro j
+  fin_cases j <;> exact bd_indE_eq_mark _ _ _ (by decide) (by decide) (by decide +kernel)
 
-theorem pathsA_disj : ∀ i j : Fin 8, i ≠ j → ∀ q, pathsA i q = 0 ∨ pathsA j q = 0 := by
-  decide +kernel
+theorem pathsA_disj : ∀ i j : Fin 8, i ≠ j → ∀ q, pathsA i q = 0 ∨ pathsA j q = 0 :=
+  disj_of_nodup Subtype.val indE
+    (fun _ _ h => by_contra fun hn => h (ite_eq_right_of_eq_false _ _ (eq_false hn))) _
+    ![_, _, _, _, _, _, _, _] (fun i => by fin_cases i <;> rfl) (by decide +kernel)
 
 theorem pathsB_bd : ∀ j, bd cell.sides (pathsB j) = EndpointPairing.mark holeB outer := by
-  decide +kernel
+  intro j
+  fin_cases j <;> exact bd_indE_eq_mark _ _ _ (by decide) (by decide) (by decide +kernel)
 
-theorem pathsB_disj : ∀ i j : Fin 8, i ≠ j → ∀ q, pathsB i q = 0 ∨ pathsB j q = 0 := by
-  decide +kernel
+theorem pathsB_disj : ∀ i j : Fin 8, i ≠ j → ∀ q, pathsB i q = 0 ∨ pathsB j q = 0 :=
+  disj_of_nodup Subtype.val indE
+    (fun _ _ h => by_contra fun hn => h (ite_eq_right_of_eq_false _ _ (eq_false hn))) _
+    ![_, _, _, _, _, _, _, _] (fun i => by fin_cases i <;> rfl) (by decide +kernel)
 
 theorem loopsA_cert :
     (∀ j, loopsA j holeA = 1) ∧ ∀ j, ∀ s' ∈ smooth, s' ≠ holeA → loopsA j s' = 0 := by
-  decide +kernel
+  refine ⟨by decide +kernel, fun j s' hs => ?_⟩
+  rcases mem_smooth hs with rfl | rfl | rfl <;> revert j <;> decide +kernel
 
 theorem loopsA_disj : ∀ i j : Fin 3, i ≠ j → ∀ q,
     (loopsA i ᵥ* incid cell.sides) q = 0 ∨ (loopsA j ᵥ* incid cell.sides) q = 0 := by
-  decide +kernel
+  simp only [vecMul_incid_apply]
+  exact disj_of_countP (fun i q => loopsA i (cell.sides q).1 + loopsA i (cell.sides q).2)
+    (by decide +kernel)
 
 theorem loopsB_cert :
     (∀ j, loopsB j holeB = 1) ∧ ∀ j, ∀ s' ∈ smooth, s' ≠ holeB → loopsB j s' = 0 := by
-  decide +kernel
+  refine ⟨by decide +kernel, fun j s' hs => ?_⟩
+  rcases mem_smooth hs with rfl | rfl | rfl <;> revert j <;> decide +kernel
 
 theorem loopsB_disj : ∀ i j : Fin 3, i ≠ j → ∀ q,
     (loopsB i ᵥ* incid cell.sides) q = 0 ∨ (loopsB j ᵥ* incid cell.sides) q = 0 := by
-  decide +kernel
+  simp only [vecMul_incid_apply]
+  exact disj_of_countP (fun i q => loopsB i (cell.sides q).1 + loopsB i (cell.sides q).2)
+    (by decide +kernel)
 
 /-- The loop around a hole has eight edges. -/
 theorem circumference_holeA : hammingNorm (Pi.single holeA 1 ᵥ* incid cell.sides) = 8 := by
+  rw [show (Pi.single holeA 1 : Fc → F2) ᵥ* incid cell.sides = fun e =>
+    Pi.single holeA 1 (cell.sides e).1 + Pi.single holeA 1 (cell.sides e).2 from
+    funext (vecMul_incid_apply _ _)]
   decide +kernel
 
 /-- Three `X`'s from the left hole straight up to the outer boundary. -/
 def xBar : Ed → F2 := indE [.inl (2, 2), .inl (1, 2), .inl (0, 2)]
 
-theorem xBar_bd : bd cell.sides xBar = EndpointPairing.mark holeA outer := by decide +kernel
+theorem xBar_bd : bd cell.sides xBar = EndpointPairing.mark holeA outer :=
+  bd_indE_eq_mark _ _ _ (by decide) (by decide) (by decide +kernel)
 
 theorem xBar_weight : hammingNorm xBar = 3 := by decide +kernel
 

@@ -45,6 +45,10 @@ Definition 8.3, eqs. (8.32)-(8.39)).
 * `QuditPauli.trace_toMatrix`, `FieldPauli.trace_toMatrix`: the traces.
 -/
 
+/-- For an odd prime `p`, `2` is nonzero in `ZMod p`. -/
+theorem ZMod.two_ne_zero_of_odd {p : ℕ} [Fact p.Prime] (hp : Odd p) : (2 : ZMod p) ≠ 0 :=
+  Ring.two_ne_zero (by rw [ZMod.ringChar_zmod_n]; rintro rfl; exact absurd hp (by decide))
+
 open Matrix
 
 namespace QuditPauli

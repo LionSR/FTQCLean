@@ -1,0 +1,190 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Existence for a computation code's own gate family}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The polynomial frame namespace \texttt{Thirteen} contains
+the two same-family results \texttt{theorem12} and
+\texttt{theorem13}. The universal result for general finite
+dimension is \texttt{theorem14\_qudits}.
+This note uses the SIAM edition~\cite{abo}. The existential conclusions
+in Sections 7--9 can be proved without the particular induction over
+the supplied code in Lemma 9. The circuit used to witness existence
+is constructed in Lean, using the polynomial library and a second
+compilation into the supplied family.
+
+\section{Precisely which gates are available}
+
+Fix local dimension \(p\ge2\). The gate set in Definition 19,
+p.\ 1254, consists of unitary letters on \(k\ge2\) qudits, closed
+under inversion and generating a dense subgroup up to the indicated
+scalar phases. The circuit conventions on p.\ 1223 also permit
+blank and discard gates. Section 9 specifies these two operations
+explicitly on p.\ 1273. For Sections 7 and 8 one can derive their
+availability from a weaker fragment of Definition 20.
+
+In Lean, \(G\) is the physical family. \texttt{Letters} witnesses
+each of the universal letters by a single gate of \(G\), up to
+port numbering and equality of channels. \texttt{Basic} allows
+width-preserving unital gates or the two stated changes of width
+with their actual semantics. This covers the unitary, blank and
+discard types on p.\ 1223. It does not assume that either change
+of width is present. The \texttt{clocked} alphabet adds the charged
+one-wire identity for each absence of an operation, as in Definition 5.
+For any fixed arity bound \(b\) the input circuit may use all
+nonempty width-preserving instructions of \(G\) up to \(b\) and
+waits. In particular it may use the gates of Definition 19.
+The output circuit uses the original \(G\) and waits. The
+\texttt{repeated\_mixed} result allows bounded rectangular source
+gates as well, measuring space from the source peak.
+
+Let \(E\) be an isometry from one qudit into a block of \(m>1\)
+qudits, as on pp.\ 1227 and 1263. A \texttt{RangeWitness} gives
+a clean same-family circuit \(R\) on that block taking every
+density matrix into the code. No noisy property is part of this
+witness. If \(R(I)=I\), its output on \(I/p^m\) would be supported
+in the range of \(E\), whence \(EE^\dagger=I\).
+Taking traces would give \(p=p^m\). This contradiction is
+\texttt{RangeWitness.nonunital}.
+
+If no gate increases width, a circuit ending with its initial number
+of wires can only have width-preserving gates. Induction over
+serial composition, parallel composition and permutations proves
+that it preserves the identity. The same argument works if no
+gate decreases width. These two applications of \texttt{Net.balance}
+give \texttt{RangeWitness.blank} and \texttt{RangeWitness.discard}.
+Every synthesized instruction can now be placed in the actual family.
+\texttt{Alphabet.Contains.script} preserves the ideal channel,
+time, space and location count. The calibration and joint-fault
+replay arguments apply to the resulting physical gates themselves.
+
+\section{Typed source hypotheses and proof dependency}
+
+\texttt{ComputationCode.Definition20} stores the following data.
+The recovery and all procedures use \(G\) with waits.
+\begin{itemize}
+\item \texttt{Corrects} is Definition 9 on all logical matrix
+units. Errors are channels with Kraus operators supported on up
+to \(q\) of the \(m\) sites. \texttt{RecoveryRange} is the
+additional requirement in Definition 20(2) on every input density
+matrix. An encoded output word is \(E\sigma E^\dagger\) with a
+density matrix \(\sigma\).
+\item \texttt{Performs} checks the action on all logical matrices,
+so the irrelevant phase of Definition 19 disappears. It checks
+encoded letters, preparation of the logical zero and decoding to
+the computational repetition isometry.
+\item \texttt{Deviation} tests equal marginals on the complement
+as in Definition 15, retaining a reference system.
+\texttt{StepwiseSpread} uses actual layer faults and the printed
+condition \((f+|F|)\ell\le q-\ell\) of Definition 17. It compares
+blockwise bounds before and after a new occupied location is struck.
+Definition 20 is stated in Lean with the weaker condition
+\texttt{Spread}, which counts all faults at once; the clauses with
+the printed condition are \texttt{Definition20.Stepwise}. The note on
+spread compares the two.
+The premise of \texttt{Grows} is a uniform bound over noise
+choices on the old path. Its conclusion allows arbitrary noise
+choices on the new path. Both permit a joint channel at each
+tick. The companion note on spread gives the two-site regression
+for these quantifiers.
+For spread one the tests are on single procedures.
+For larger spread they include the encoded letter preceded by
+parallel correction, as specified after Definition 20.
+\end{itemize}
+
+The main implication \texttt{theorem12\_13} needs only the
+proper isometry, the clean range clause, the universal letters
+and the elementary gate convention. Thus the conclusion is
+independent of choices about quantifying the incremental spread
+comparison. No threshold, noisy gadget assertion, synthesis
+algorithm or global simulation predicate is assumed.
+\texttt{theorem12} and \texttt{theorem13} project from the same
+implication using the data of Definition 20. Even the additional
+condition \(2\ell\le q\) for Lemma 9 is unnecessary for this
+alternative argument. No step applies the incorrect numerical
+implication on p.\ 1265 that \(2k\ell\le q\) by itself justifies
+all the printed calls to Definition 17.
+
+\section{Literal inputs, leakage and joint faults}
+
+The earlier finite-dimensional result used encoded input digits.
+These can be prepared inside the protected schedule. The source
+adapter writes each \(p\)-letter into \(p\) digits over the
+17-element field, and the hardware adapter uses 17 physical
+digits per field letter. At depth \(r\) each input has exactly
+\(17p\,13^r\) physical copies of its original symbol. Each wire
+knows its source-digit and hardware-digit indices from its address.
+It selects a function of that one symbol as part of its first
+occupied transition. There is no communication between copies.
+A damaged first transition can replace the entire operation,
+including the selection. \texttt{InputMap.bounded} and the
+\texttt{Net.prime} counting lemmas ensure that only the fixed
+compiler library changes, with the same arities and ledger before
+final hardware synthesis.
+
+The selection need not be injective. Comparing two circuits on
+arbitrary quantum inputs by inverting it would be invalid.
+For each fixed external word \(x\), \texttt{Net.prime\_full}
+compares the diagonal functional \(M\mapsto L(M)_{x,x}\) on
+the physical pullback with its value at the selected word in
+the unmodified circuit. It extends from single sites to the
+linear span for joint damage. Only this evaluation must be
+normalized in the prefix. The reader remains trace preserving
+at the temporal cut. \texttt{Entrance.simple\_point} determines
+the scalar on the completed computation using the identity at
+that evaluation. \texttt{Entrance.sparse\_inputs} transfers
+through grouping, leakage recovery, recursive simulation and
+physical readout with the same set of marked locations.
+
+The schedule is chosen before the input and the noise.
+\texttt{theorem12} uses the independent weights of (2.2) with
+one joint adversarial channel on the struck outputs per tick.
+\texttt{theorem13} uses (2.3)--(2.4), including coherent errors
+within each local channel. \texttt{theorem14\_qudits} allows
+different universal letter sets at the same finite dimension.
+The unhalved error of footnote 3 on p.\ 1223 holds for every
+classical report after the physical reader and the digit vote.
+
+\section{Resource conventions and limits}
+
+For \(L=\log(v/\min(\epsilon,1/2))\), the space, time and
+occupied locations are at most \(n C_1 L^{d_1}\),
+\(t C_2 L^{d_2}\) and \(v C_3 L^{d_3}\). These constants and
+positive integer degrees are independent of circuit, accuracy
+and noise. On p.\ 1272 Theorem 13 prints the factors \(n,t,v\)
+and bare powers of \(\log(v/\epsilon)\).
+For \(0<\epsilon\le2\) and \(\log(v/\epsilon)\ge2\),
+\texttt{Budget.Holds.plain} absorbs the coefficients by raising
+the exponents, giving those inequalities explicitly.
+A literal positive power at \(v=\epsilon=1\) gives zero time
+for a nonempty circuit, as checked by \texttt{bare\_time\_zero}.
+The regularized estimates hold for every \(\epsilon>0\).
+
+The generic induction for the supplied schedule in Lemma 9 remains
+a distinct claim. The executed construction uses the connected
+degree conversion and two recovery passes of the polynomial library.
+The task of deriving exactly the same schedule as Section 7.2 is
+open. The implementation also uses partial trace with its full
+mixed-state semantics. It does not impose the auxiliary ideal
+product convention on every trace in a synthesized dilation
+(pp.\ 1223, 1237). The running time statements of Theorems 7
+and 8 for arbitrary real input descriptions are separate.
+The regression file \texttt{AharonovBenOrComputationCode.lean}
+tests the implication at dimension 19, the impossibility of a
+proper-range reset with unitaries alone and the obstruction to
+an invertible first-digit map.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

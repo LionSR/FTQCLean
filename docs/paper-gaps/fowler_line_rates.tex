@@ -1,0 +1,219 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\makeatletter
+% The figures use docs/tex/ftqc-circuits.sty; found from this directory and from the repository root.
+\def\input@path{{../tex/}{docs/tex/}}
+\makeatother
+\usepackage{ftqc-circuits}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\CNOT}{\textsc{cnot}}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\title{The line probability in Fowler's threshold proof for the surface code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\section{The statement and the printed argument}
+
+Fowler, \emph{Proof of finite surface code threshold for matching}, arXiv:1206.0800v2, proves that
+the surface code with minimum-weight matching has a threshold under circuit-level noise. The code is
+the planar unrotated surface code (Figure~\ref{fig:patch}). All checks are measured in parallel, in
+many rounds, with the circuits of Figure~\ref{fig:circuits}. The noise has strength $p$:
+\begin{itemize}
+\item a preparation gives the wrong state with probability $p$, and a measurement reports the wrong
+outcome with probability $p$;
+\item a Hadamard gate or a waiting step is followed by $X$, $Y$ or $Z$, each with probability $p/3$;
+\item a \CNOT{} gate is followed by each of the $15$ nontrivial two-qubit Pauli errors with
+probability $p/15$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\small\ZCheckCircuit[waits, quantikz={column sep=1.4mm}]\hfill\XCheckCircuit[waits, quantikz={column sep=1.4mm}]
+\caption{One round of the measurement of a $Z$-check (left) and of an $X$-check (right), after Fig.~2
+of the source. The top wire is the ancilla. The numbers are the steps of the round. A box $I$ is a
+step in which the qubit waits. In steps 2 to 5 every data qubit away from the sides of the patch
+takes part in four \CNOT{} gates, of which the picture of one check shows one. The source does not
+draw the waiting steps.}
+\label{fig:circuits}
+\end{figure}
+
+A detector is the parity of two consecutive outcomes of a check. The dots of the matching graph are
+the detectors, and a line joins two dots that one error can flip together. The probability
+$\varepsilon$ of a line is ``the total probability of all single errors leading to detection events
+at the endpoints of the line''. The source counts paths of lines and shows that the logical error
+rate tends to $0$ when every line has $\varepsilon<1/484$. It ends with this step: ``Assuming the
+surface code circuits and error models in [Wang, Fowler and Hollenberg, arXiv:1009.3686], in which
+the most errorprone line satisfied $\varepsilon<14p/5$, a lower bound to the threshold error rate of
+$7.4\times10^{-4}$ is obtained.'' Here $5/(14\cdot484)\approx7.38\cdot10^{-4}$.
+
+\section{The gap}
+
+The bound $\varepsilon\le14p/5=42p/15$ is false for the circuits of the source. By the
+count below, it is the value for the circuit of Wang, Fowler and Hollenberg, away from the
+boundaries. That circuit is a different one. Its ancillas are measured without
+being destroyed and are never prepared again, so that a round has five steps and a data qubit waits
+in only one of them.
+
+\paragraph{Notation.} We consider $X$ errors and the detectors of the $Z$-checks. The $Z$-check
+$(X,Y)$, compared between the rounds $t-1$ and $t$, is the vertex $(t,X,Y)$. The data qubit $h(X,Y)$
+lies between the $Z$-checks $(X,Y)$ and $(X+1,Y)$. The $X$-check $(X,Y)$ has the data qubits
+$h(X,Y)$ in the north and $h(X,Y+1)$ in the south. A wire is a qubit between two consecutive steps.
+
+\begin{figure}[htbp]
+\centering
+\SurfacePatch[data={h-2-2}, lines={2-2/3-2}, checks={x-2-1,x-2-2}, coordinates, boundaries]{4}
+\caption{The patch of distance $5$. Circles are data qubits. The dashed sides are the boundaries at
+which chains of $X$ errors can end. The thick line is the line in the direction $(0,1,0)$ through the
+data qubit $h(2,2)$. The ancillas of the two marked $X$-checks also contribute to it.}
+\label{fig:patch}
+\end{figure}
+
+\paragraph{Faults and wires.} A fault acts on the detectors like a single $X$ on one wire, or it
+does not act on them. The rate of a wire is the total probability of the faults that act like $X$ on
+it. We give it in units of $p/15$.
+\begin{itemize}
+\item A preparation contributes $15$ to the wire after it, and a measurement $15$ to the wire before
+it. A Hadamard gate or a waiting step contributes $10$ to the wire after it, from $X$ and $Y$.
+\item Of the $15$ errors after a \CNOT{} gate, $4$ have an $X$ part on the control only, and $4$ on
+the target only. They contribute $4$ to each of the two wires after the gate. The $4$ errors with an
+$X$ part on both qubits act like $X$ on the control before the gate. They contribute $4$ to the wire
+that enters the control.
+\end{itemize}
+
+\paragraph{The line $(0,1,0)$.} Take the line between $(t,X,Y)$ and $(t,X+1,Y)$ away from all
+boundaries. An $X$ error on $h(X,Y)$ flips the detectors at its ends and no others if it happens
+after the last \CNOT{} with a $Z$-check in round $t-1$, which is step 4, and before the first one in
+round $t$, which is step 3. Two ancilla wires carry the same line. An $X$ error on the ancilla of the
+$X$-check $(X,Y)$ between the steps 2 and 3 of round $t$ spreads to the data qubits W, E and S, which
+is the same as an error on N, that is on $h(X,Y)$, up to the check itself. An $X$ error on the
+ancilla of the $X$-check $(X,Y-1)$ between the steps 4 and 5 of round $t-1$ spreads to S only, which
+is again $h(X,Y)$. The sum is as follows.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\hline
+wires & eight steps & six steps & Wang et al.\\
+\hline
+$h(X,Y)$ after step 4 & $4$ & $4$ & $4$\\
+$h(X,Y)$ after step 5 & $4$ & $4$ & $4$\\
+$h(X,Y)$ after the waiting steps & $4\cdot10$ & $2\cdot10$ & $1\cdot10$\\
+$h(X,Y)$ between steps 2 and 3 & $4+4$ & $4+4$ & $4+4$\\
+ancilla $(X,Y-1)$ between steps 4 and 5 & $4+4$ & $4+4$ & $4+4$\\
+ancilla $(X,Y)$ between steps 2 and 3 & $4+4$ & $4+4$ & $4+4$\\
+\hline
+sum, in units of $p/15$ & $72$ & $52$ & $42$\\
+\hline
+\end{tabular}
+\end{center}
+
+The line has probability $72p/15=24p/5$, not at most $14p/5$. The waiting steps are 6, 7, 0 and 1.
+Two of them, 6 and 1, are there only because of the Hadamard gates on the ancillas of the $X$-checks.
+They disappear in the six-step circuit, in which these ancillas are prepared in $\ket+$ and measured
+in the $X$ basis. This leaves $52p/15$, which is still larger than $42p/15$. The last column is the
+circuit of Wang, Fowler and Hollenberg with the same order of the \CNOT{} gates. It gives exactly
+$14p/5$, and no other line away from the boundaries has a larger value there.
+
+\paragraph{The line $(1,0,0)$.} An $X$ error on any wire of the ancilla of the $Z$-check $(X,Y)$ in
+round $t$ carries the line between $(t,X,Y)$ and $(t+1,X,Y)$. The preparation and the
+measurement contribute $15$ each, the four \CNOT{} gates $4$ each, and the waiting steps 1 and 6 contribute $10$ each. The sum is $66$.
+If the ancilla is prepared one step later and measured one step earlier, or if the circuit has six
+steps, the ancilla does not wait. The sum is then $46$, which is still larger than $42$. So no
+schedule with a preparation, four \CNOT{} gates and a measurement satisfies the bound for this noise.
+
+\paragraph{All lines.} Figure~\ref{fig:cell} shows the six directions and their probabilities. They
+hold for the lines whose ends satisfy $0<X<m+1$, $0<Y<m$ and $1\le t\le T$, where the distance is
+$m+1$ and there are $T+1$ rounds.
+At $Y=0$ and $Y=m$ the ancilla of a $Z$-check also waits in one of the steps 2 to 5, and the line
+$(1,0,0)$ has $72$. In the six-step circuit the values for the directions $(0,1,0)$, $(1,0,0)$,
+$(0,0,1)$, $(1,0,1)$, $(1,-1,1)$ and $(1,1,0)$ are $52$, $46$, $28$, $16$, $8$ and $8$.
+
+\begin{figure}[htbp]
+\centering
+\MatchingCell[lines={{0,1,0}/$72$, {1,0,0}/$66$, {0,0,1}/$48$, {1,0,1}/$16$, {1,-1,1}/$8$, {1,1,0}/$8$}]
+\caption{One cell of the matching graph for the $Z$-checks, with one line for each of the six
+directions $(t,X,Y)$. The numbers are the probabilities of the lines away from the boundaries in the
+eight-step circuit, in units of $p/15$. The bound of the source is $42$.}
+\label{fig:cell}
+\end{figure}
+
+A line that ends on one of the boundaries $X=0$ and $X=m+1$ can have a larger probability, because
+qubits at the side of the patch wait in some of the steps 2 to 5. The largest values are $76$ for the
+direction $(0,1,0)$ and $14$ for the directions $(1,-1,1)$ and $(1,1,0)$. The source draws only one
+line from a dot to the boundary. Its probability is the sum over the lines that join this dot to the
+boundary, and this is up to $92$.
+
+\paragraph{Consequence.} The number $7.4\cdot10^{-4}$ does not follow from the printed argument. If
+one accepts the rest of the argument and inserts $\varepsilon\le92p/15$, the condition
+$\varepsilon<1/484$ gives $p<15/(92\cdot484)\approx3.4\cdot10^{-4}$. With the value $24p/5$ of the
+lines away from the boundaries it would be $4.3\cdot10^{-4}$. The existence of a threshold is not
+affected. We also do not claim that the logical error rate fails to decay at $7.4\cdot10^{-4}$. The
+next section gives a larger threshold, for a decoder that takes the directions of the lines into
+account.
+
+\section{What the library proves}
+
+The memory experiment has a basis $b$. It prepares all data qubits in $\ket0$ for $b=Z$ and in
+$\ket+$ for $b=X$, runs $T+1$ rounds on the patch of distance $d=m+1\ge2$, and measures the data
+qubits in the basis $b$. For $b=Z$ the detectors are those of the $Z$-checks, which see $X$ errors,
+and the logical operator is the product of $Z$ over the data qubits $h(0,Y)$. For $b=X$ the detectors
+are those of the $X$-checks, which see $Z$ errors, and the logical operator is the product of $X$ over
+$h(X,0)$. The decoder of one basis does not use the outcomes of the other checks.
+
+\paragraph{Coordinates for $b=X$.} The library exchanges the coordinates $X$ and $Y$ for $b=X$. The
+$X$-checks then have the positions $(X,Y)$ with $1\le X\le m$ and $0\le Y\le m$, and the open
+boundaries are again $X=0$ and $X=m+1$. The circuit keeps its form, with the data qubits W, N, S, E in
+the steps 2 to 5 in place of N, W, E, S. So one proof covers both bases. In the coordinates of the
+patch the probabilities of the lines away from the boundaries are the same for both types of checks.
+\begin{itemize}
+\item \leanid{FowlerCircuit.matchingGraph}: every fault of the circuit flips the detectors at the
+ends of one line, or no detector. The line of each wire is \leanid{FowlerCircuit.link}.
+\item Upper bounds for the probability of a line, for noise of strength $h$ in the steps 1 and 6 and
+strength $p$ in the others. For $h=p$ this is the eight-step circuit, and for $h=0$ the six-step
+circuit. In the namespace \leanid{FowlerCircuit}, with the units $1/15$:
+\begin{center}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\hline
+bound & $b=Z$ & theorem & $b=X$ & theorem\\
+\hline
+$52p+20h$ & $(0,1,0)$ & \leanid{rate_space_Z_le} & $(0,0,1)$ & \leanid{rate_row_X_le}\\
+$52p+20h$ & $(1,0,0)$ & \leanid{rate_time_le} & $(1,0,0)$ & \leanid{rate_time_le}\\
+$28p+20h$ & $(0,0,1)$ & \leanid{rate_row_Z_le} & $(0,1,0)$ & \leanid{rate_space_X_le}\\
+$16p$ & $(1,0,1)$ & \leanid{rate_rowDiag_Z_le} & $(1,1,0)$ & \leanid{rate_spaceDiag_X_le}\\
+$8p$ & $(1,-1,1)$ & \leanid{rate_antiDiag_Z_le} & $(1,1,-1)$ & \leanid{rate_antiDiag_X_le}\\
+$8p$ & $(1,1,0)$ & \leanid{rate_spaceDiag_Z_le} & $(1,0,1)$ & \leanid{rate_rowDiag_X_le}\\
+\hline
+\end{tabular}
+\end{center}
+For lines that end on a boundary $X=0$ or $X=m+1$ the bounds are twice as large. By the exact values
+above, this is more than needed. For $b=X$ and $Y=0$ or $Y=m$, the bound of the direction $(1,1,0)$ is
+$22p$ in place of $16p$, because the data qubit waits in one of the steps 2 to 5.
+\item \leanid{FowlerCircuit.eightStep_logicalFail_le}: for both bases and $0<p<1/980$, a decoder that
+finds a correction of least cost fails with probability at most
+\[
+  \frac{5\,(T+2)\,d\,\rho^{\,d}}{1-\rho},\qquad \rho=\sqrt{980\,p}.
+\]
+The cost of a line is $-\log$ of its bound. The proof counts paths with a weight for each line. The
+source gives every line the weight $1$. Note that $1/980\approx1.02\cdot10^{-3}$ is larger than
+$7.4\cdot10^{-4}$.
+\item \leanid{FowlerCircuit.sixStep_logicalFail_le}: the same for the six-step circuit, with $1/760$
+and $760$ in place of $1/980$ and $980$.
+\item \leanid{FowlerCircuit.eightStep_tvDist_memoryLaw_le} and\\
+\leanid{FowlerCircuit.sixStep_tvDist_memoryLaw_le}: the same bounds for the distribution of the
+corrected logical outcome of the quantum circuit.
+\item \leanid{Fowler.threshold_exact}: the argument of the source, with $\varepsilon\le14p/5$ as a
+hypothesis. By the count above, the circuits of the source do not satisfy this hypothesis.
+\end{itemize}
+
+The library proves upper bounds for the probabilities of the lines, not lower bounds. The exact
+values in this note, and so the failure of the bound $14p/5$, are not formalized. They come from the
+count by hand above and from a computer enumeration of all single faults for $m=4$ and four rounds.
+The threshold of the matching decoder that gives every line the weight $1$ is not treated for these
+circuits.
+
+\end{document}

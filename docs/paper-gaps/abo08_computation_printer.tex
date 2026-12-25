@@ -1,0 +1,105 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Printing the protected open channel}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{Thirteen.theorem14\_open\_file} gives a
+polynomial-time compiler for the channel version of the universal
+threshold of Theorem~14 in Section~9 of Aharonov and Ben-Or~\cite{abo}. It
+addresses the efficiency requirement together with the approximation
+step of Section~6. The target may be any installed universal family.
+The source may have a different finite local dimension, including
+dimensions that are not powers of two. It has a finite menu of
+positive-arity channels with polynomial-time names for their Kraus
+entries. The source menu need not itself be universal.
+
+\section*{Quantifiers and computation}
+
+Fix the hardware. Its expansion of the field symbols, calibration,
+and strictly positive rate are fixed before the source dimension.
+For each source dimension the first change of alphabet is a
+specified adapter. For each admitted source menu there is a fixed
+finite-stack Turing machine, with a polynomial time bound in the
+length of its actual input. The machine reads a circuit, boundary
+sizes and a unary accuracy request. The requested integer for a
+real tolerance \(\varepsilon>0\) is bounded by
+\(20\log(v/\min(\varepsilon,1/2))\), where \(v\) counts original
+locations. The integer formulation
+\texttt{theorem14\_open\_polytime} also accepts the dyadic request
+\(k\) for error \(2^{-k}\).
+
+The lemma \texttt{installed\_poly\_bank} constructs the gate library
+from entry names for the lifted source. The machine
+first normalizes the source file, expands the input words and prints
+the synchronized approximants. It counts events and selects the
+integer recursion depth. At each level it replaces gate descriptions
+by the actual protected rectangles. A single substitution increases
+the encoded file length by at most a fixed factor. The existing
+bound on \(2^r\) for the chosen depth \(r\) therefore bounds the
+size of every intermediate string by a polynomial. Finally the
+machine prints the digit expansion and all the calibrated hardware
+bodies using a finite dictionary. The proof does not supply an
+oracle for approximating a source gate.
+
+\section*{Agreement with the mathematical schedule}
+
+The depth used by the program is verified against the length of the
+actual translated open circuit. \texttt{internal\_depth} derives the
+equality using the bound on that length and the rounding window.
+In particular, there are no synthetic input or terminal gates added
+to the volume used by the open-channel recursion. The same chosen
+precision bounds the source diamond error and the recursive error.
+Their sum is within the requested tolerance.
+
+The file is compared to the operations before reordering. The
+substitution printer has a spelling theorem for every intermediate
+circuit. Reordering the field circuit, renumbering occupied sites,
+and then scheduling the calibrated bodies gives exactly the same
+time-indexed wiring diagram as the emitted program. Each occurrence
+of a printed gate has one location in the physical record. The
+parser yields a unique table. Its input and output pin counts are
+the widths after both dimension changes and recursive encoding.
+
+\section*{All realizations and scope}
+
+\texttt{OpenIssued} certifies the machine result and its parse.
+\texttt{OpenTable} proves existence of a realization and quantifies
+over every layout fitting that table, including layouts with
+different port and event names. The transport proof matches
+physical locations by their printed indices. The entire joint law
+is pulled back by this bijection. The proofs compare channels
+before any input is chosen or any measurement is made.
+Local replacements transport separately. Only permutations of the
+input and output pins are applied to the comparison maps. Every
+layout retains the time, size, space and register guarantees.
+For universal unitary sources with explicit waits, the result
+\texttt{theorem14\_open\_universal} bounds space and each pin count
+using the original input width. It uses preservation of width
+through each source gate, wait and permutation.
+
+This is an open quantum interface with ideal external encoding and
+comparison decoding. Those ideal operations are not billed as
+physical gates. The qubit repeated-input file theorem covers the
+distinct case with actual preparation, vote and classical
+processors. Like the channel theorem, this proof uses the connected
+polynomial installation, an explicit idle clock, a joint stochastic
+experiment and a separate model of local coherent replacements. It
+does not extend the coherent statement to general noise with memory.
+It gives a machine for each fixed source and target installation,
+without claiming polynomial time to infer a gate name from an
+arbitrary exact complex number.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

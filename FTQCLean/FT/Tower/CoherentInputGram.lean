@@ -31,7 +31,7 @@ are `B̂_a = ∑_r χ_a(r) B_r` and `Ê_a = W_a`, the Heisenberg evolution of th
 1. **Lemma 14.5 on encoded inputs, coherent faults** (`QIn.runI_eq_zero`): a good fault run from
    the encoded input `v` vanishes on the registers whose decoded record `r` has
    `K_m v = 0` for every branch `m ↦ r`. The fault run is a superposition of Pauli-fault branches
-   from the encoded input (`QIn.mem_span_gensI_prod`), and each such branch is handled by the
+   from the encoded input (`QCoh.mem_span_gens_prod`), and each such branch is handled by the
    iterated Born-rule level reduction on encoded inputs (`QIn.bornLawI_recT`, from
    `MTower.bornLawI_sft`).
 2. **The total Gram form is `κ` times the inner product** (`QIn.gT_eq`): every single-qubit
@@ -71,195 +71,11 @@ namespace QIn
 
 open CSSTower HTower STower QCoh CoherentTower MTower QRead
 
-/-! ### Pauli-fault branches from an arbitrary input -/
-
-section Branches
-
-variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-variable (β had ph dg : L → Bool) (φ₀ : (Q → F2) → ℂ)
-
-/-- The image `K_{F, m} φ₀` of the input under the Kraus operator of a branch. -/
-noncomputable def kvec (F : L → Fault) (P : List (L × Op Q)) (m : L → Bool) : (Q → F2) → ℂ :=
-  skprod β had ph dg F P m *ᵥ φ₀
-
-omit [Fintype L] in
-theorem kvec_snoc (F : L → Fault) {P : List (L × Op Q)} (x : L × Op Q)
-    (hx : x.1 ∉ P.map Prod.fst) (m : L → Bool) (f : Fault) (b : Bool) :
-    kvec β had ph dg φ₀ (Function.update F x.1 f) (P ++ [x]) (Function.update m x.1 b) =
-      skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 f b *ᵥ kvec β had ph dg φ₀ F P m := by
-  simp only [kvec, skprod_snoc, Function.update_self, skprod_update _ _ _ _ _ hx,
-    skprod_updateF _ _ _ _ _ hx, mulVec_mulVec]
-
-/-- **The vectors of the Pauli-fault circuits from the input `φ₀`** after the prefix `P`. -/
-def gensI (Φ : Finset L) (P : List (L × Op Q)) : Set (StateSp (Cfg L Q) H) :=
-  {Ψ | ∃ (s : L → Bool) (F : L → Fault) (m : L → Bool) (h : H),
-    (∀ l, l ∉ Φ → F l = 0) ∧ (∀ l, l ∉ P.map Prod.fst → s l = false) ∧
-      qrec β F P m = regRec P s ∧ Ψ = vec s (kvec β had ph dg φ₀ F P m) h}
-
-variable {β had ph dg φ₀}
-
-theorem ideal_stepI {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
-    (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∉ Φ) (A : Bool → H →L[ℂ] H) {Ψ : StateSp (Cfg L Q) H}
-    (hΨ : Ψ ∈ gensI β had ph dg φ₀ Φ P) :
-    slotOp x.1 (fun b => skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b) A Ψ ∈
-      Submodule.span ℂ (gensI β had ph dg φ₀ Φ (P ++ [x])) := by
-  obtain ⟨s, F, m, h, hF, hs, hrec, rfl⟩ := hΨ
-  rw [slotOp_vec _ _ _ (hs x.1 hx)]
-  refine Submodule.sum_mem _ fun b _ => Submodule.subset_span ?_
-  have hF0 : F x.1 = 0 := hF x.1 hxΦ
-  refine ⟨Function.update s x.1 b, F, Function.update m x.1 b, A b h, hF, fun l hl => ?_, ?_, ?_⟩
-  · have hne : l ≠ x.1 := fun h => hl (by simp [h])
-    rw [Function.update_of_ne hne]
-    exact hs l fun h => hl (by simp [h])
-  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      QCoh.bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
-  · congr 1
-    have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
-    rw [← hF0, Function.update_eq_self] at h
-    rw [h, hF0]
-
-theorem fault_stepI {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
-    (hx : x.1 ∉ P.map Prod.fst) (hxΦ : x.1 ∈ Φ) (M : Bool → Matrix (Q → F2) (Q → F2) ℂ)
-    (hM : ∀ b, IsLocalMat (opSupp x.2) (M b)) (E : Bool → H →L[ℂ] H)
-    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ gensI β had ph dg φ₀ Φ P) :
-    slotOp x.1 M E Ψ ∈ Submodule.span ℂ (gensI β had ph dg φ₀ Φ (P ++ [x])) := by
-  obtain ⟨s, F, m, h, hF, hs, hrec, rfl⟩ := hΨ
-  rw [slotOp_vec _ _ _ (hs x.1 hx)]
-  refine Submodule.sum_mem _ fun b _ => ?_
-  have hspan := mem_span_skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 b (hM b)
-  have h1 := Submodule.apply_mem_span_image_of_mem_span
-    ((vecL (Function.update s x.1 b) (E b h)).comp (mulVecR (kvec β had ph dg φ₀ F P m))) hspan
-  refine Submodule.span_mono ?_ h1
-  rintro _ ⟨N, ⟨f, b', hfb, rfl⟩, rfl⟩
-  refine ⟨Function.update s x.1 b, Function.update F x.1 f, Function.update m x.1 b', E b h,
-    fun l hl => ?_, fun l hl => ?_, ?_, ?_⟩
-  · have hne : l ≠ x.1 := fun h => hl (h ▸ hxΦ)
-    rw [Function.update_of_ne hne]
-    exact hF l hl
-  · have hne : l ≠ x.1 := fun h => hl (by simp [h])
-    rw [Function.update_of_ne hne]
-    exact hs l fun h => hl (by simp [h])
-  · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, Function.update_self,
-      qrec_update _ _ hx, qrec_updateF _ _ hx, regRec_update hx, hrec]
-    exact qupd_congr x.1 x.2 hfb _
-  · change vec _ (_ *ᵥ _) _ = _
-    rw [kvec_snoc β had ph dg φ₀ F x hx m f b']
-
-/-- **The fault-path operators from an arbitrary input are combinations of Pauli-fault
-circuits** (Lemma 15.6 with Theorem 10.1, from the input `φ₀`). -/
-theorem mem_span_gensI_prod (Φ : Finset L) (h₀ : H) :
-    ∀ (P : List (L × Op Q)), (P.map Prod.fst).Nodup →
-      ∀ y : L → CoherentTower.Op (Cfg L Q) H,
-      (∀ x ∈ P, (x.1 ∉ Φ → ∃ A : Bool → H →L[ℂ] H,
-          y x.1 = slotOp x.1 (fun b => skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b) A) ∧
-        (x.1 ∈ Φ → ∃ (n : ℕ) (M : Fin n → Bool → Matrix (Q → F2) (Q → F2) ℂ)
-          (E : Fin n → Bool → H →L[ℂ] H),
-          (∀ i b, IsLocalMat (opSupp x.2) (M i b)) ∧ y x.1 = ∑ i, slotOp x.1 (M i) (E i))) →
-      (P.map fun x => y x.1).reverse.prod (vec 0 φ₀ h₀) ∈
-        Submodule.span ℂ (gensI β had ph dg φ₀ Φ P) := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil =>
-    intro _ y _
-    refine Submodule.subset_span ⟨0, 0, 0, h₀, fun _ _ => rfl, fun _ _ => rfl, rfl, ?_⟩
-    rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
-    congr 1
-    change φ₀ = (1 : Matrix (Q → F2) (Q → F2) ℂ) *ᵥ φ₀
-    rw [one_mulVec]
-  | append_singleton P x ih =>
-    intro hnd y hy
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
-    have ih' := ih hnd' y fun z hz => hy z (List.mem_append_left _ hz)
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons]
-    change y x.1 ((P.map fun x => y x.1).reverse.prod _) ∈ _
-    obtain ⟨hid, hfa⟩ := hy x (List.mem_append_right _ (List.mem_singleton_self _))
-    by_cases hxΦ : x.1 ∈ Φ
-    · obtain ⟨n, M, E, hM, hyx⟩ := hfa hxΦ
-      rw [hyx]
-      refine map_mem_span (∑ i, slotOp x.1 (M i) (E i) : CoherentTower.Op (Cfg L Q) H).toLinearMap
-        (fun v hv => ?_) ih'
-      change (∑ i, slotOp x.1 (M i) (E i)) v ∈ _
-      rw [FunLike.coe_sum, Finset.sum_apply]
-      exact Submodule.sum_mem _ fun i _ => fault_stepI x hx hxΦ (M i) (hM i) (E i) hv
-    · obtain ⟨A, hyx⟩ := hid hxΦ
-      rw [hyx]
-      exact map_mem_span _ (fun v hv => ideal_stepI x hx hxΦ A hv) ih'
-
-/-- **The support of a combination of Pauli-fault vectors from `φ₀`.** -/
-theorem exists_branch_of_mem_spanI {Φ : Finset L} {P : List (L × Op Q)}
-    {Ψ : StateSp (Cfg L Q) H} (hΨ : Ψ ∈ Submodule.span ℂ (gensI β had ph dg φ₀ Φ P))
-    (p : Cfg L Q) (hp : Ψ p ≠ 0) :
-    ∃ (F : L → Fault) (m : L → Bool), (∀ l, l ∉ Φ → F l = 0) ∧ qrec β F P m = regRec P p.1 ∧
-      kvec β had ph dg φ₀ F P m p.2 ≠ 0 := by
-  induction hΨ using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨s, F, m, h, hF, -, hrec, rfl⟩ := hv
-    rw [vec_apply] at hp
-    split_ifs at hp with hps
-    · refine ⟨F, m, hF, by rw [hps, hrec], fun h0 => hp ?_⟩
-      rw [h0, zero_smul]
-    · exact absurd rfl hp
-  | zero => exact absurd rfl hp
-  | add v w _ _ hv hw =>
-    rw [PiLp.add_apply] at hp
-    by_cases h : v p = 0
-    · rw [h, zero_add] at hp
-      exact hw hp
-    · exact hv h
-  | smul c v _ hv =>
-    rw [PiLp.smul_apply] at hp
-    exact hv (right_ne_zero_of_smul hp)
-
-/-- The product of locations with idle bath maps `ξ₀ ⊗ h` to the fault run tensored with `h`. -/
-theorem prod_slotOp_tensVF (M : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) (h : H)
-    (ξ₀ : Cfg L Q → ℂ) :
-    ∀ P : List (L × Op Q),
-      (P.map fun x => (slotOp x.1 (M x.1) (fun _ => ContinuousLinearMap.id ℂ H) :
-        CoherentTower.Op (Cfg L Q) H)).reverse.prod (tensV ξ₀ h) = tensV (runF ξ₀ P M) h := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => simp [runF]
-  | append_singleton P x ih =>
-    rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
-      List.singleton_append, List.prod_cons, mul_apply_eq_comp, ih,
-      slotOp_tensV_const, ContinuousLinearMap.id_apply, runF_snoc]
-
-end Branches
+/-! ### Pure inputs -/
 
 section Support
 
 variable {Out : Type}
-
-/-- **A fault run from an arbitrary input is a superposition of Pauli-fault branches**: a nonzero
-amplitude comes from a branch with Pauli faults on the fault path whose record is read from the
-register and whose Kraus operator does not annihilate the input. -/
-theorem exists_branch_of_runF_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
-    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
-    (φ₀ : (D.Q → F2) → ℂ) {p : Cfg D.L D.Q} (hp : runF (cfgOf φ₀) D.prog M p ≠ 0) :
-    ∃ (F : D.L → Fault) (m : D.L → Bool), (∀ l ∉ Φ, F l = 0) ∧
-      D.qrecord F m = regRec D.prog p.1 ∧ (D.krausOf F m *ᵥ φ₀) p.2 ≠ 0 := by
-  have hmem := mem_span_gensI_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) (φ₀ := φ₀) Φ (1 : ℂ) D.prog D.nodup
-    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
-      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
-        rw [(hM x hx).1 h]
-        rfl⟩,
-       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
-        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
-  rw [vec_eq_tensV, prod_slotOp_tensVF M 1 (cfgOf φ₀) D.prog] at hmem
-  have hp' : tensV (runF (cfgOf φ₀) D.prog M) (1 : ℂ) p ≠ 0 := by
-    rw [tensV_apply, smul_eq_mul, mul_one]
-    exact hp
-  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_spanI hmem p hp'
-  exact ⟨F, m, hF, hrec, hu⟩
 
 theorem re_dotProduct_star' {n : Type} [Fintype n] (v : n → ℂ) :
     (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
@@ -755,70 +571,8 @@ of `QCoh.exists_stab_of_fhat_eq_zero`, which does not see the input). -/
 theorem exists_spath_flip (C : STower.Circuit Out) (a : C.L → Bool) (hW : C.heis 0 a = none) :
     ∃ (wf : Fr C.Q) (F : C.L → Bool), SPath C.basis C.had C.ph ∅ C.prog (0, 0) wf F ∧
       chiR a (regRec C.prog F) = -1 := by
-  have hsub : ∀ x ∈ C.prog, x ∈ C.prog := fun _ h => h
-  have hheis : C.heis 0 a =
-      sback C.basis C.had C.ph C.dg a 0 C.prog (some ((0 : ZMod 4), 0, 0)) := rfl
-  rw [hheis] at hW
-  obtain ⟨P₁, x, P₂, w, hP, hP₂, hx⟩ :=
-    exists_split_none C.basis C.had C.ph C.dg a 0 C.prog _ hW (by simp)
-  rw [Pi.zero_apply] at hx
-  obtain ⟨q, hop, hbit⟩ := sstep_eq_none hx
-  have hnd := C.nodup
-  rw [hP, List.map_append, List.map_cons, List.nodup_append] at hnd
-  have hxmem : x ∈ C.prog := by rw [hP]; simp
-  have hsub₂ : ∀ y ∈ P₂, y ∈ C.prog := fun y hy => by rw [hP]; simp [hy]
-  have hnd₂ : (P₂.map Prod.fst).Nodup := (List.nodup_cons.mp hnd.2.1).2
-  have hx₂ : x.1 ∉ P₂.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  obtain ⟨ν, hν, hK⟩ := insert_step (C.basis x.1) (C.had x.1) (C.ph x.1) (C.dg x.1) hop
-  set σ : Pauli C.Q := if C.basis x.1 then Pauli.X q else Pauli.Z q with hσ
-  set J : PFrame C.L C.Q := (PFrame.idF : PFrame C.L C.Q).next x.1 false ν σ with hJ
-  have hstep : FStep x.1 (idealM C x.1) PFrame.idF J := by
-    refine ⟨false, ν, σ, ⟨rfl, rfl⟩, hν, ?_, rfl⟩
-    rw [idealM_apply C hxmem]
-    exact hK
-  have hclean : ∀ y ∈ P₂, J.Clean y.1 := by
-    intro y hy
-    have hne : y.1 ≠ x.1 := fun h => hx₂ (h ▸ List.mem_map_of_mem hy)
-    refine ⟨?_, by simp [hJ, PFrame.next, Function.update_of_ne hne, PFrame.idF]⟩
-    simp only [hJ, PFrame.next, Function.update_of_ne hne, PFrame.idF]
-    rfl
-  obtain ⟨V, hV⟩ := exists_chain C P₂ J hsub₂ hnd₂ hclean
-  have hfull : Chain (idealM C) C.prog PFrame.idF V := by
-    rw [hP]
-    exact chain_append _ (chain_idF _ P₁) ⟨J, hstep, hV⟩
-  have hsp := spath_of_achain C C.nodup (achain_empty_of_chain C hsub hfull)
-  refine ⟨_, _, hsp, ?_⟩
-  have hpair := chain_pairing C a P₂ J V hsub₂ hnd₂ hV _ 1 (conj_end V.pauli)
-  rw [hP₂] at hpair
-  have hconj : (Pauli.toMatrix J.pauli)ᴴ * pmatO (some w) * Pauli.toMatrix J.pauli =
-      -pmatO (some w) := by
-    change (Pauli.toMatrix σ)ᴴ * pmat4 w * Pauli.toMatrix σ = -pmat4 w
-    rw [hσ]
-    cases hb : C.basis x.1
-    · simp only [hb, Bool.false_eq_true, ↓reduceIte] at hbit
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [conj_Z_pmat4, hbit, bf_true, sg_one, neg_one_smul]
-    · simp only [hb, ↓reduceIte] at hbit
-      simp only [↓reduceIte]
-      rw [conj_X_pmat4, hbit, bf_true, sg_one, neg_one_smul]
-  rw [hconj, one_mul] at hpair
-  have h2 := eq_neg_one_of_smul (pmat4_ne_zero w) (chiR_pm a _) hpair
-  have hzero : ∀ y ∈ P₁ ++ [x], V.flip y.1 = false := by
-    intro y hy
-    have hy₂ : y.1 ∉ P₂.map Prod.fst := by
-      rcases List.mem_append.mp hy with hy | hy
-      · exact fun h => hnd.2.2 _ (List.mem_map_of_mem hy) _ (List.mem_cons_of_mem _ h) rfl
-      · rw [List.mem_singleton] at hy
-        rw [hy]
-        exact hx₂
-    rw [chain_flip_of_notMem hV _ hy₂]
-    by_cases hyx : y.1 = x.1
-    · rw [hyx]
-      simp [hJ, PFrame.next]
-    · simp only [hJ, PFrame.next, Function.update_of_ne hyx, PFrame.idF]
-      rfl
-  rw [hP, show P₁ ++ x :: P₂ = (P₁ ++ [x]) ++ P₂ by simp, regRec_append_of_zero _ _ _ hzero]
-  exact h2
+  obtain ⟨V, hV, h⟩ := exists_chain_of_heis_eq_none C a hW
+  exact ⟨_, _, spath_of_achain C C.nodup (achain_empty_of_chain C (fun _ h => h) hV), h⟩
 
 end Paths
 

@@ -479,14 +479,6 @@ theorem SubsystemDecodes.map_map_eq_traceGauge [DecidableEq n] (h : SubsystemDec
   simp_rw [mul_comm (c _ k), this]
   by_cases hii : i = i' <;> by_cases hlk : l = k <;> simp [hii, hlk]
 
-omit [Fintype a] [DecidableEq a] in
-theorem vecMulVec_smul_star (α : ℂ) (ψ : a → ℂ) :
-    vecMulVec (α • ψ) (star (α • ψ)) = (α * star α) • vecMulVec ψ (star ψ) := by
-  ext i i'
-  simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, star_smul, smul_eq_mul,
-    Matrix.smul_apply]
-  ring
-
 /-- **Correctability of a channel on a subsystem** (Kribs–Laflamme–Poulin–Lesosky 2006,
 Theorem 3): for an isometric encoder `U` of `A ⊗ B` and a quantum channel `N`, there is a
 recovery channel `D` with `D (N (U X Uᴴ)) = tr_B X` for every operator `X` on `A ⊗ B` (in
@@ -517,7 +509,7 @@ theorem exists_recovery_iff_oqec [Nonempty a] [Nonempty b] [DecidableEq n] (hU :
     refine ⟨∑ j, α (i, j) * star (α (i, j)), ?_⟩
     rw [KrausFamily.map_apply, Finset.sum_smul]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← vecMulVec_mulVec_star, ← vecMulVec_smul_star, ← hα (i, j)]
+    rw [← vecMulVec_mulVec_star, ← Matrix.vecMulVec_smul_star_smul, ← hα (i, j)]
     simp only [w, mulVec_mulVec, Matrix.mul_assoc]
   · intro h
     obtain ⟨D, hD⟩ := h.isSubsystemQECC hU

@@ -1,0 +1,180 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Finite descriptions in the universality step}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note covers Definition 19 and Theorems 7--8 on p.~1254 of
+Aharonov and Ben-Or~\cite{abo}, and their use in Theorem 14 on
+p.~1274. The Lean declarations in this note belong to the namespace
+\texttt{FTQCLean.AharonovBenOr}. The main results are in
+\texttt{GateNames}, \texttt{FinitePrecision} and
+\texttt{Network.Program}.
+
+\section{Two independent qualifications to Theorem 8}
+
+The density test in Definition 19 adds all scalar phases.
+Theorem 8 asks for a word approximating the matrix in operator norm.
+The earlier result in \texttt{GateDensity}, named
+\texttt{finite\_phase\_gap}
+gives a finite counterexample to that metric. The natural channel
+metric permits a scalar of modulus one.
+
+There is a second issue even in that metric. The statement asks
+for a Turing machine for each universal gate set. No effectiveness
+requirement is imposed on the gate entries. Consider a fixed finite
+alphabet, with output described by indices into that alphabet.
+\texttt{GateNames.theorem8\_obstruction} proves
+\[
+ \begin{aligned}
+ &\exists m\in\mathbb N,\ H\colon\{0,\dots,m-1\}\to U(8),\quad
+ \mathrm{Valid}(H)\ \land\\
+ &\quad \neg\exists w\text{ computable},\
+ \forall n\in\mathbb N\ \exists |z|=1,\quad
+ \left\|z\prod H[w(n)]-V\right\|<\frac1{n+1}.
+ \end{aligned}
+\]
+Here \(V\) is a single fixed permutation exchanging two basis
+states. Validity includes Definition 19 with three qubits.
+Computability of \(w\colon\mathbb N\to\mathrm{List}(\mathrm{Fin}\ m)\)
+is Mathlib's \texttt{Computable}. This already allows arbitrarily
+long computation. It also allows a different program for each \(H\).
+
+To see this, conjugate a finite universal presentation by a diagonal
+matrix with entry \((x+i)/(x-i)\) on one exchanged state and ones
+elsewhere. A word in the new presentation is the same conjugate
+of the old word. Let \(a,b\) be the exchanged states and \(c\) a
+third one. The continuous observable
+\(M_{ab}\overline{M_{cc}}\) removes the arbitrary overall phase.
+Convergence to the exchange forces the observable of the original
+words to converge to the inverse of the diagonal entry. Thus a
+single stream of words can work for at most one real parameter.
+There are only countably many computable streams. This proof is
+independent of the earlier determinant obstruction. It concerns
+operator synthesis, since the observable uses off-diagonal
+coherences. A claim only about computational basis output
+probabilities requires a separate argument.
+
+\section{An algorithm with finite gate and target data}
+
+Fix \(d\) and an inverse-closed presentation dense up to phase in
+\(U(d)\). Use a determinant-one lift of each generator, allowing
+lifts of the identity. The collection of all such lifts generates
+a dense subgroup of \(SU(d)\) by
+\texttt{GateDensity.Universal.lift\_dense}. Write
+\(\rho_j=2^{-j}\). Choose a fixed offset \(b\geq1\) with
+\(64D\rho_b\leq1\) and \(20(d-1)\rho_b\leq1\), where \(D\) is the
+sum of the operator norms of all matrix units. Compactness gives a
+fixed \(\rho_{14b}\)-net of words. Only its letters and their
+inverses are needed, even for an infinite presentation.
+\texttt{finite\_ready} proves this finite restriction. Neither
+compactness nor the choice of lifts is an instruction executed
+for a new input.
+
+Each complex coordinate is two differences of naturals. A name at
+precision \(j\) has entrywise error at most three in units of
+\(\rho_j\), with each natural at most \(2^j\).
+\texttt{describe\_valid} proves existence by rounding.
+The input tape contains \(k\) and a list of such grids for the fixed
+letters and for one special-unitary representative of the target.
+For a word of length \(L\) tested at precision \(j\),
+\texttt{evaluate} uses letter names at
+\(s=j+b+L\), multiplies integer matrices and rescales the result
+by integer division using \(2^j/2^{sL}\). The result has the
+required error by \texttt{Reads.sound}. Comparing each real and
+imaginary part with tolerance seven accepts all pairs at operator
+distance at most \(\rho_j\). At \(j=n+b\), acceptance implies
+distance at most \(\rho_{n+1}\). See \texttt{At.accepts} and
+\texttt{At.sound}. These two one-sided implications avoid an
+exact real equality test.
+
+\section{Why a finite search finds the corrections}
+
+At scale \(n<12b\) use the fixed initial net. At larger \(n\)
+concatenate words from the \(3b\) consecutive earlier tables
+starting at \(\lfloor n/2\rfloor\). Form every product of
+\(d-1\) commutators using such operands. The exact
+special-unitary commutator theorem from the repository proves
+coverage of the ball of radius \(\rho_n\) about the identity.
+Specifically, approximating both small operands of one commutator
+costs at most \(10\rho_{3b}\rho_{\lfloor n/2\rfloor}^2\).
+The sum over all commutators is at most \(\rho_{n+2b}\).
+See \texttt{candidates\_cover}. No spectral decomposition is
+called by the search.
+
+Retain one passing word for each of a fixed finite list of grid
+offsets from the identity at scale \(n+2b\), with an empty default.
+Every target in the ball has a key for which some candidate passes.
+\texttt{Ready.covers} proves that the retained table covers the ball
+to radius \(\rho_{n+b}\). Starting at the global net, multiply each
+successive correction on the left of the current word and compare
+to the given target. The output error is at most \(\rho_{k+1}\).
+
+\section{Checked bounds and timing}
+
+Write \(f=4(d-1)3b\) and let \(B\) be one plus the total number
+of letters in the initial net. At every stage \(j\) the table words
+and every trial actually used have length at most
+\(B(j+1)^{3f}\). Both table cardinalities and trial counts have
+constant upper bounds. The recurrence uses the inequality
+\(f i^{3f}\leq n^{3f}\) for \(4i\leq 3n\).
+The output length is bounded by
+\(L(k)=B(k+1)^{3f+1}\). All queries are covered by the finite
+tape through index \(k+3b+2L(k)\), inclusive.
+See \texttt{Data.trials\_count}, \texttt{Data.every\_trial},
+\texttt{Data.run\_packet} and \texttt{Ready.machine\_length}.
+
+\texttt{projective\_synthesis} gives a single primitive recursive
+map \texttt{emit} on finite tapes. On every valid description of
+\(V\) its output addresses only original letters, and their word
+approximates \(V\) to strictly less than \(\rho_k\) up to phase.
+The word length bound holds even on malformed tapes.
+The finite data contract permits every correct description,
+including alternative redundant encodings of the signed entries.
+
+For a physical program, \texttt{Builder.assemble} installs an
+initial identity and one fixed program per address in the order
+required by matrix multiplication. With per-letter bound \(w\),
+space is at most \(w\), and time and location count are each at
+most \(w(L(k)+1)\). For channel tolerance \(\epsilon>0\), choose
+\(k=2(\lceil\log(2/\epsilon)\rceil_{\mathbb N}+1)\).
+\texttt{Builder.correct} gives diamond error at most \(\epsilon\)
+and the corresponding integer polylogarithmic clock.
+\texttt{Available.synthesis} for the installed field library and
+\texttt{Network.Target.synthesize} for the target layers
+both now use this builder. They feed the same dilation, replacement
+and timed threshold proofs for Theorem 14. The earlier sharper
+word-length theorem remains available separately.
+
+\section{Scope of the effectiveness claim}
+
+The finite machine is primitive recursive in Mathlib, with
+polynomial output length and polynomial precision of all input
+names. These facts alone give no polynomial Turing step bound.
+The quantifier on the input descriptions matters. For fixed
+\(H,V\), a compiler given only \(k\) would also have to supply
+the required approximations to the entries. The obstruction above
+shows why Definition 19 alone cannot guarantee this.
+
+Theorem 7(3) additionally concerns computing the description of a
+whole circuit. The finite search addresses the unitary synthesis
+step. Choices of a dilation for a mixed operation, layouts, and
+the subsequent recursive physical constructions still use
+existence proofs. Theorem 14 states existence and physical
+resources. Its use here retains the blank and discard convention
+of Section 9 and the noise and schedule qualifications in the
+other source notes.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

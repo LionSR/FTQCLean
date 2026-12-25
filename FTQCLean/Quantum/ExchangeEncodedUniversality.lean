@@ -202,7 +202,7 @@ theorem zzRotation (θ : ℝ) :
     simp only [add_zero, and_false, and_self, and_true, Complex.ofReal_cos, Complex.ofReal_sin,
       diagonal_apply_eq, diagonal_apply_ne, Finset.sum_const_zero, Fintype.sum_prod_type, ite_mul,
       logicalSwap, Matrix.mul_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.sub_apply,
-      F2.sum_univ_two, mul_ite, mul_neg, mul_one, mul_zero, ne_eq, neg_add_rev, neg_mul,
+      F2.sum_eq, mul_ite, mul_neg, mul_one, mul_zero, ne_eq, neg_add_rev, neg_mul,
       neg_neg, neg_sub, neg_zero, not_false_eq_true, of_apply, one_ne_zero, Pi.smul_apply,
       Prod.mk.injEq, Prod.swap_prod_mk, pulseL, ↓reduceIte, smul_eq_mul, smul_of, sub_self,
       sub_zero, zero_add, zero_mul, zero_ne_one, zero_sub] <;>
@@ -257,20 +257,24 @@ theorem smul_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix
     Complex.conj_mul', hc]
   simp
 
-/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
-theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
-    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+/-- A one-qubit unitary has determinant `1` after multiplication by a phase. -/
+theorem exists_smul_mem_specialUnitaryGroup {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ c • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
   have hμn : ‖μ‖ = 1 := by
     have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
   have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
   have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
-    rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-  refine ⟨μ⁻¹, hn, ?_⟩
+  refine ⟨μ⁻¹, hn, Matrix.mem_specialUnitaryGroup_iff.2 ⟨smul_mem_unitaryGroup hu hn, ?_⟩⟩
+  rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
+
+/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
+theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
+  refine ⟨c, hn, ?_⟩
   rw [← blockGate_smul]
   exact realizes_blockGate b ⟨_, hv⟩
 
@@ -420,16 +424,6 @@ theorem phaseRealizes_cnot {a b : Fin 2} (h : a ≠ b) :
   rw [cnot_eq_hadamard_cz h, toPair_mul, toPair_mul]
   exact ((phaseRealizes_hadamard b).mul hcz).mul (phaseRealizes_hadamard b)
 
-theorem cnot_conjTranspose {a b : Fin 2} (h : a ≠ b) :
-    (Clifford.cnot a b)ᴴ = Clifford.cnot a b := by
-  have hcz : (Clifford.cz a b)ᴴ = Clifford.cz a b := by
-    rw [Clifford.cz, Matrix.diagonal_conjTranspose]
-    congr 1
-    funext s
-    simp
-  rw [cnot_eq_hadamard_cz h, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-    Clifford.hadamard_conjTranspose, hcz, Matrix.mul_assoc]
-
 end CNOT
 
 /-! ### Every two-qubit unitary up to a phase -/
@@ -464,11 +458,11 @@ theorem phaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) :
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact realizes_one.phaseRealizes
@@ -487,7 +481,7 @@ theorem logicalX_mem_unitaryGroup : logicalX ∈ Matrix.unitaryGroup (ZMod 2) �
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [logicalX, Matrix.mul_apply, F2.sum_univ_two]
+    simp [logicalX, Matrix.mul_apply, F2.sum_eq]
 
 /-- `i M ∈ SU(2)` for a unitary `M` of determinant `-1`. -/
 theorem I_smul_mem_specialUnitaryGroup {M : Matrix (ZMod 2) (ZMod 2) ℂ}
@@ -516,7 +510,7 @@ theorem logicalX_conj_diagonal (k : ZMod 2 × ZMod 2 → ℂ) :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [blockGate, logicalX, Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_univ_two,
+    simp [blockGate, logicalX, Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_eq,
       Matrix.one_apply] <;> rfl
 
 /-- **Every global phase is realized**: `-e^{-2iθ}` is the product of the `ZZ` rotation and its

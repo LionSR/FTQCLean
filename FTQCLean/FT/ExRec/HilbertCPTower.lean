@@ -65,6 +65,62 @@ namespace HilbertMB
 
 open HilbertStrip
 
+/-! ### The level reduction of a compiled `FT(C)` -/
+
+section OfEmbedding
+
+variable {Out : Type*} [Fintype Out] {n n' : ℕ} {B Lk Le Lg : Type} [Fintype B] [DecidableEq B]
+  [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+  (Λ : Layout n B Lk) (e : Fin (n' + 2) ↪ Site n Lk Le Lg)
+
+/-- The locations of a circuit in the exRec of the location `j` of `C`, if `e` sends its locations
+to locations of `FT(C)`. -/
+def Layout.exRecPre (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
+  univ.filter fun x => e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
+
+omit [Fintype B] [DecidableEq B] in
+theorem Layout.card_exRecPre_le (j : Fin (n + 2)) :
+    #(Λ.exRecPre e j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
+  card_le_card_of_injOn e (fun _ hx => (mem_filter.1 hx).2) e.injective.injOn
+
+/-- **The level reduction from an embedding of the locations** (Gottesman, Lemma 14.5,
+Theorem 14.6, Procedure 14.1): the locations of `N₁` are locations of `FT(C)`, and a realization
+of `N₁` confined to `F'` has the outcome distribution of a realization of `N₀` confined to the bad
+locations of the image of `F'` (`sim`). The malignant sets of a location of `C` are the sets of
+`t + 1` locations of `N₁` in its exRec. -/
+def Layout.levelReductionOfEmb {N₁ : NoisyCircuit (Fin (n' + 2)) Out}
+    {N₀ : NoisyCircuit (Fin (n + 2)) Out} (t : ℕ)
+    (sim : ∀ {F' : Finset (Fin (n' + 2))} (r : N₁.Real F'), ∃ r0 : N₀.Real
+      (Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map e)),
+      N₀.out r0 = N₁.out r) : LevelReduction N₁ N₀ where
+  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map e)
+  malignant j := (Λ.exRecPre e j).powersetCard (t + 1)
+  sim r := sim r
+  exists_disjoint_witness F' := by
+    obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
+      (t := t) (F'.map e)
+    refine ⟨fun j => F'.filter fun x => e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
+      fun j hj j' hj' hne => ?_⟩
+    · obtain ⟨hgm, hgs⟩ := hg j hj
+      obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 hgm
+      have hmap : (F'.filter fun x => e x ∈ g j).map e = g j := by
+        ext y
+        simp only [mem_map, mem_filter]
+        constructor
+        · rintro ⟨x, ⟨-, hx⟩, rfl⟩
+          exact hx
+        · intro hy
+          obtain ⟨x, hx, rfl⟩ := mem_map.1 (hgs hy)
+          exact ⟨x, ⟨hx, hy⟩, rfl⟩
+      refine mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩
+      · exact mem_filter.2 ⟨mem_univ _, hsub (mem_filter.1 hx).2⟩
+      · rw [← card_map e, hmap, hcard]
+    · rw [disjoint_left]
+      intro x hx hx'
+      exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
+
+end OfEmbedding
+
 /-! ### One level of a Hilbert-space tower -/
 
 section Level
@@ -130,15 +186,6 @@ variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] 
   {C' : StripCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
   {C : StripCircuit n (B → Lb) Out} {Λ : Layout n B Lk} {t : ℕ}
 
-/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
-def exRecPre (H : HilbertLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
-  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-
-omit [Fintype Out] in
-theorem card_exRecPre_le (H : HilbertLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
-  card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
-
 /-- **The level reduction of one level of a Hilbert-space tower** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults reduces to the noisy `C`
 with block-local faults. The bad locations of a fault path of `C'` are the bad locations of its
@@ -146,39 +193,11 @@ image in `FT(C)`; the malignant sets of a location of `C` are the sets of `t + 1
 `C'` in its exRec. The simulated faults are again block-local (`MBSim.levelReductionLocal`): the
 noise class is closed under the level reduction. -/
 noncomputable def levelReduction (H : HilbertLevel C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
-  malignant j := (H.exRecPre j).powersetCard (t + 1)
-  sim {F'} r := by
+    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) :=
+  Λ.levelReductionOfEmb H.e t fun {F'} r => by
     obtain ⟨w⟩ := H.sim r
     exact ⟨(w.real.simRealLocal _ w.Q w.dec_eq H.gate_local w.correct).toAny,
       (w.real.simRealLocal_out w.Q w.dec_eq H.gate_local w.correct).trans w.out_eq⟩
-  exists_disjoint_witness F' := by
-    obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
-      (t := t) (F'.map H.e)
-    refine ⟨fun j => F'.filter fun x => H.e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
-      fun j hj j' hj' hne => ?_⟩
-    · obtain ⟨hgm, hgs⟩ := hg j hj
-      obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 hgm
-      have hmap : (F'.filter fun x => H.e x ∈ g j).map H.e = g j := by
-        ext y
-        simp only [mem_map, mem_filter]
-        constructor
-        · rintro ⟨x, ⟨-, hx⟩, rfl⟩
-          exact hx
-        · intro hy
-          obtain ⟨x, hx, rfl⟩ := mem_map.1 (hgs hy)
-          exact ⟨x, ⟨hx, hy⟩, rfl⟩
-      refine mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩
-      · exact mem_filter.2 ⟨mem_univ _, hsub (mem_filter.1 hx).2⟩
-      · rw [← card_map H.e, hmap, hcard]
-    · rw [disjoint_left]
-      intro x hx hx'
-      exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
-
-theorem malignant_subset (H : HilbertLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    H.levelReduction.malignant j ⊆ (H.exRecPre j).powersetCard (t + 1) :=
-  subset_rfl
 
 /-- **One level of the threshold theorem under arbitrary CP faults** (Gottesman, Theorem 14.6,
 eq. (14.49)): adversarial local stochastic noise of rate at most `q` with block-local faults on
@@ -189,8 +208,8 @@ theorem levelReduces (H : HilbertLevel C' blk' C Λ t Le Lg) {A : ℕ}
     (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) q
       (A.choose (t + 1) * q ^ (t + 1)) :=
-  H.levelReduction.levelReduces_choose H.exRecPre H.malignant_subset
-    (fun j => (H.card_exRecPre_le j).trans (hA j)) hq
+  H.levelReduction.levelReduces_choose (Λ.exRecPre H.e) (fun _ => subset_rfl)
+    (fun j => (Λ.card_exRecPre_le H.e j).trans (hA j)) hq
 
 end HilbertLevel
 
@@ -222,8 +241,8 @@ theorem toleratesRate_hilbertTower (C : ∀ k, StripCircuit (n k) (B k → Lb k)
     (hp : p < thresholdRate (A.choose (t + 1)) t) :
     ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p :=
   toleratesRate_of_lt_thresholdRate _ (fun k => (H k).levelReduction) ht hAt
-    (fun k => (H k).exRecPre) (fun k => (H k).malignant_subset)
-    (fun k j => ((H k).card_exRecPre_le j).trans (hA k j)) hp0 hp
+    (fun k => (Λ k).exRecPre (H k).e) (fun _ _ => subset_rfl)
+    (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j)) hp0 hp
 
 /-- **The accuracy of the level `l`** of a Hilbert-space tower under arbitrary block-local CP
 faults below the threshold (Gottesman, Theorem 14.7, eq. (14.57)): the outcome distribution of
@@ -241,8 +260,8 @@ theorem statDist_le_hilbertTower (C : ∀ k, StripCircuit (n k) (B k → Lb k) O
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
         ((t + 1) ^ l)) := by
   have h := tvDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
-    (fun k => (H k).levelReduction) ht hAt (fun k => (H k).exRecPre)
-    (fun k => (H k).malignant_subset) (fun k j => ((H k).card_exRecPre_le j).trans (hA k j))
+    (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
+    (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
     hp0 hp l ν hν
   rw [Fintype.card_fin] at h
   exact h

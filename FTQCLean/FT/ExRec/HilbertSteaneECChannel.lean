@@ -760,17 +760,6 @@ theorem prodUpTo_37 (Y : ℕ → Matrix Reg Reg ℂ) :
 
 /-! ### Consistent records -/
 
-theorem wr_consistent {lab : ℕ → F2 × (Fin 7 → F2)} {r r' : Rg} {t0 : ℕ}
-    {FB : RIdx → Matrix F2 F2 ℂ}
-    (h : (piKronecker fun q => if idxR q = t0 then FB q else wrF (lab (idxR q)).1
-      ((lab (idxR q)).2 q.2.2)) r r' ≠ 0) : ∀ q, idxR q ≠ t0 → r q = (lab (idxR q)).1 := by
-  intro q hq
-  rw [piKronecker_apply] at h
-  have h1 := (Finset.prod_ne_zero_iff.1 h) q (mem_univ q)
-  rw [ite_eq_right hq] at h1
-  by_contra hne
-  exact h1 (by simp [wrF, hne])
-
 /-- **The corrections read from consistent copies of the records `m`, `m'`** are the correction
 of `steaneEC`. -/
 theorem lift0_cpS_eq (r : Rg) (m m' : Fin 7 → F2) (h0 : ∀ j k, r (0, j, k) = m j)

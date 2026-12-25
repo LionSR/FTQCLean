@@ -12,15 +12,15 @@ import FTQCLean.FT.SingleShotCSS
 A transversal CNOT from block `c` to block `t` copies `X` errors from the control to the target
 and `Z` errors from the target to the control. On the blocks, `X` errors propagate by the
 block-linear map of a matrix `M` and `Z` errors by that of its transpose `Mᵀ`
-(`cnotMat_transpose`: the transpose of `cnotMat c t` is `cnotMat t c`). A relabelling of the
-checks and the qubits acts inside each block (`bdiag_submatrix`). The threshold theorems for both
-Pauli sectors of blocks are in `FTQCLean.FT.CSSGates` and its companions.
+(`SingleShotBlocks.cnotMat_transpose`: the transpose of `cnotMat c t` is `cnotMat t c`). A
+relabelling of the checks and the qubits acts inside each block (`bdiag_submatrix`); the
+block-linear gates commute with it (`blin_comp_prodCongr`). The threshold theorems for both Pauli
+sectors of blocks are in `FTQCLean.FT.CSSGates` and its companions.
 
 ## Main statements
 
 * `SingleShotCSS.bdiag_submatrix`: the block-diagonal matrix of relabelled checks is the
   block-diagonal matrix relabelled inside each block.
-* `SingleShotCSS.cnotMat_transpose`: the transpose of `cnotMat c t` is `cnotMat t c`.
 * `SingleShotCSS.BQ`, `SingleShotCSS.BX`, `SingleShotCSS.BZ`: the qubits and the two kinds of
   checks of blocks of the hypergraph product of a Gallager code.
 -/
@@ -44,16 +44,15 @@ theorem bdiag_submatrix [DecidableEq β] (HX : Matrix κ Q F2) (eC : κ' ≃ κ)
   funext a b
   simp [bdiag]
 
-/-- The transpose of the CNOT matrix from block `c` to block `t` is the CNOT matrix from block `t`
-to block `c`: a transversal CNOT propagates `Z` errors from the target to the control. -/
-theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
-  funext i j
-  simp only [transpose_apply, cnotMat]
-  by_cases h : j = i
-  · subst h
-    simp
-  · simp only [h, Ne.symm h, ↓reduceIte]
-    split_ifs <;> first | rfl | (exfalso; tauto)
+theorem bstab_stabR (S : Submodule F2 (Q → F2)) (eQ : Q' ≃ Q) :
+    (bstab (stabR eQ S) : Submodule F2 (β × Q' → F2)) =
+      stabR (Equiv.prodCongr (Equiv.refl β) eQ) (bstab S) := by
+  ext v
+  exact Iff.rfl
+
+theorem blin_comp_prodCongr [Fintype β] (M : Matrix β β F2) (eQ : Q' ≃ Q) (u : β × Q → F2) :
+    blin M (u ∘ Equiv.prodCongr (Equiv.refl β) eQ) =
+      blin M u ∘ Equiv.prodCongr (Equiv.refl β) eQ := rfl
 
 end Blocks
 

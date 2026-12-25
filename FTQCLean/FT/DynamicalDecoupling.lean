@@ -683,13 +683,13 @@ theorem echo_average (B : Fin 4 → Matrix b b ℂ) :
   have hXX : pauliX * pauliX * pauliX = pauliX := by
     rw [pauliX_mul_self, Matrix.one_mul]
   have hXY : pauliX * pauliY * pauliX = (-1 : ℂ) • pauliY :=
-    qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-        F2.sum_univ_two])
-      (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+    qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+        F2.sum_eq])
+      (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
   have hXZ : pauliX * pauliZ * pauliX = (-1 : ℂ) • pauliZ :=
-    qubit_ext (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply,
-        F2.sum_univ_two])
-      (by simp [Matrix.mul_apply, F2.sum_univ_two]) (by simp [Matrix.mul_apply, F2.sum_univ_two])
+    qubit_ext (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply,
+        F2.sum_eq])
+      (by simp [Matrix.mul_apply, F2.sum_eq]) (by simp [Matrix.mul_apply, F2.sum_eq])
   rw [pauliHamiltonian_eq]
   simp only [echoFrames, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
     star_pauliPulse_mul_mul, add_zero]

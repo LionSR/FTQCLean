@@ -90,6 +90,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -367,10 +368,6 @@ theorem capH_mulVec (e : Early.Word m) : capH m *ᵥ e = Early.oldWord e := by
   rcases j with j | j <;>
     simp [capH, Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Matrix.fromBlocks]
 
-private theorem halves (x : Early.Word m) : x = Sum.elim (x ∘ Sum.inl) (x ∘ Sum.inr) := by
-  funext q
-  cases q <;> rfl
-
 theorem capL_mulVec_eq_zero_iff (x : Early.Word m) :
     capL m *ᵥ x = 0 ↔ x ∘ Sum.inl ∈ (surfaceCode m).C_X ∧ x ∘ Sum.inr ∈ (surfaceCode m).C_X := by
   rw [← CSSCode.xLogicalMatrix_mulVec_eq_zero_iff, ← CSSCode.xLogicalMatrix_mulVec_eq_zero_iff]
@@ -434,7 +431,8 @@ theorem capDecoder_isMinWeight (m : ℕ) : (capDecoder m).IsMinWeight := by
     rw [← he, capH_mulVec]
     exact (Early.correction_spec e).2
 
-private theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
+/-- The weight of a word on a disjoint union is the sum of the weights of its two parts. -/
+theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
     (b : β → F2) : hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
   simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
   congr 1

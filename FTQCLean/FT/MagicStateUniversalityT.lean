@@ -185,7 +185,7 @@ theorem walkMap_ideal [Fact (1 < q)] (hω : ω ^ q = 1) (hω' : star ω * ω = 1
       rw [LinearMap.sum_apply]
       simp only [LinearMap.comp_apply, hstep, ← Finset.sum_smul]
       congr 1
-      rw [F2.sum_univ_two]
+      rw [F2.sum_eq]
       simp only [succProb, BKRandomWalk.avoidCount, hx, ↓reduceIte, stepZ,
         show (1 : F2) ≠ 0 by decide, sub_eq_add_neg]
       push_cast
@@ -808,7 +808,7 @@ theorem trace_ketBra_aSt : (MagicTwirl.ketBra (aSt ω12)).trace = 2 := by
   have hv : ZMod.val (1 : F2) = 1 := rfl
   have h := star_ω12_mul
   rw [mul_comm, Complex.star_def] at h
-  simp [Matrix.trace, F2.sum_univ_two, MagicTwirl.ketBra, Matrix.vecMulVec_apply, aSt, hv, h]
+  simp [Matrix.trace, F2.sum_eq, MagicTwirl.ketBra, Matrix.vecMulVec_apply, aSt, hv, h]
   norm_num
 
 theorem resource_projRPlus : resource MagicTwirl.projRPlus = tauIdeal := by

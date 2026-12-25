@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Open channels on universal noisy hardware}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{Thirteen.theorem14\_open\_hardware} adds an
+open quantum interface to the measured simulation of Theorem~14
+in Section~9 of Aharonov and Ben-Or~\cite{abo}. It uses the installed thirteen-site
+polynomial machine. The alphabet of the source may have a different
+finite dimension from both the polynomial machine and the hardware.
+The hardware satisfies the installed universal family definition,
+which includes the elementary operations described in the
+universal installation notes. The proof derives the compiler for
+each arity bound and fixes a single positive hardware rate before
+the source dimension or accuracy is chosen.
+
+\section*{Meaning of the comparison}
+
+Write \(E\) for the ideal input encoding, \(D\) for the ideal output
+decoding, \(U\) for the ideal source channel and \(N\) for the
+physical channel. The error criterion is
+\[
+  \|D N E-U\|_\diamond\leq\varepsilon .
+\]
+This tests all finite reference systems. The maps \(E,D\) are
+explicit. They embed each source symbol in a word over the field of
+order seventeen, apply the recursive code or its comparison decoder,
+and change between field symbols and hardware words at the leaves.
+Both sides admit zero wires. The retraction on the source is proved
+on all matrices by \texttt{digit\_source}. Thus coherences between
+distinct words must be preserved. In particular, classical agreement
+on input letters would not suffice.
+
+The time-ordered physical rows implement \(N\). The external coding
+maps are comparison operations, whose gates have no physical
+occurrences in these rows. There is a separate repeated-input
+threshold for preparation and readout on the hardware. This
+distinction is essential when asking for a raw input noise model.
+The connected implementation of the polynomial machine and the
+source-schedule differences documented in its notes remain in force.
+
+\section*{Actual replacement schedule}
+
+Let \(y\) be the bounded source after digit expansion and translation,
+\(m\) the size of the fixed slot set and \(r\) the depth computed
+from the actual length of \(y\) and the precision at
+\(\varepsilon/2\). The protected word gates are expanded into
+hardware digits, ordered in time, and renumbered on occupied
+locations. The calibrated implementation of each such location
+has at most \(s\) slots. The proof of
+\texttt{supported\_timeline} uses the enumeration equation only
+on events that really occur. Every occupied parent has a unique
+address in the recursive test. Joint replacements are pulled
+through reordering, digit grouping, projection and completion by
+spare registers. Normalization uses trace preservation. It does
+not assume that a joint replacement factors over simultaneously
+struck locations.
+
+For a stochastic fault record the map \(N\) is the corresponding
+mixture, including any side information in that draw.
+\texttt{calibrated\_maps} expands a replay multilinearly on whole
+channels, before any choice of input or measurement. Each clean
+implementation contributes a calibration coin of weight \(\delta\).
+The auxiliary coins are independent of the physical experiment by
+construction. The physical faults themselves only obey the specified
+local stochastic bound. The parent fault set is the union of the
+marked parents and the parents owning a struck slot. Its strength
+is at most \(s\mu+\delta\). Applying the recursive test bounds the
+exceptional mass and hence twice that mass bounds the diamond error.
+
+For local coherent replacements \(N\) is the actual run.
+Contracting each implementation gives strength at most
+\(s\mu+2\delta\). The signed inclusive estimates survive both
+boundary maps by linearity and complete trace-norm contraction.
+The comparison holds on every subdraw of a passing draw, using the
+actual ideal operations on any additional marked sites. This argument
+requires no monotonicity of the test. It gives no claim for arbitrary
+joint coherent channels across sites or times.
+
+\section*{Cost and scope}
+
+Both inequalities on strengths follow from the same strictly
+positive calibrated rate. The recursive channel estimate and the
+source translation error add to at most the requested tolerance.
+Space, ticks and number of locations are each bounded by the
+corresponding original resource times a polylogarithm in volume and
+inverse accuracy. Separate bounds apply to both physical registers.
+The word expansions multiply space and register counts by constants.
+The calibrated implementation contributes its actual width, ticks
+and slot cap. The theorem quantifies over finite-dimensional channel
+data and proves existence and the size of the resulting circuit.
+The effective printing statements use the input representations and
+time bounds of their own notes.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

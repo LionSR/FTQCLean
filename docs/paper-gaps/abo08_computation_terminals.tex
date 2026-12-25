@@ -1,0 +1,85 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Classical programs for the measured universal threshold}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{Thirteen.theorem14\_qudit\_executable} implements a
+measured version of Theorem~14, page 1274 of Aharonov and
+Ben-Or~\cite{abo}, on each shared finite alphabet. It includes the
+qubit case. In addition to the noisy quantum schedule, three
+fixed finite-stack programs are specified. The gate printer emits
+the expanded hardware file. The input program takes a logical word
+to repeated letters on the ordered input pins. The output program
+takes any measured pin word to the reported logical word.
+
+\section*{A common time bound for the classical interfaces}
+
+The three programs use the same circuit description and unary
+precision request. Each has a polynomial bound in the length of
+that request together with the circuit description, even when a
+longer measured word is also supplied. For each fixed finite
+alphabet, \texttt{letterCode} uses the canonical finite numbering
+and the encoder for finite indices. The encoding of a list is
+injective. The proof bounds its length by the number of symbols
+times a fixed constant plus one.
+
+An ordered input list is broadcast through the first change of
+dimension, the recursion levels and the hardware digits. The
+decoder groups the last digits first, repeats the actual
+thirteen-site vote through the levels, then reports a source
+letter. Each table at a single step has fixed finite arity.
+Iteration uses the verified depth calculation from the gate
+printer. The bound on \(2^r\) controls all intermediate widths
+and the time to read the entire measurement word, including
+words outside the code. \texttt{word\_processor} derives the
+polynomial in the original job size.
+
+\section*{Physical interpretation}
+
+The printed wire table is realizable. Every conforming layout
+has the same event count and duration and obeys the proved space
+bound. The same space estimate bounds both sets of terminal pins.
+For the universal unitary source the width parameter is the
+original input width. The other resource parameters are source
+duration and number of occupied locations, including waits.
+
+The result \texttt{QuditIssued.installed} transports the terminal
+runs to the pin numbering of the chosen layout.
+\texttt{QuditInstalled.run} gives a total input function, a total
+readout function and a variation bound for the complete output
+distribution. The \texttt{accurate} field covers every program
+result and every finite postprocessing of the logical readout.
+The uniqueness lemmas use deterministic halting and the injection
+from physical words to lists in the specified order.
+
+\section*{Source assumptions}
+
+The input is classical and may be repeated externally. The
+hardware performs the addressed conversion on those raw copies.
+The final classical computation is external. The measured
+digits come from the actual physical circuit. There is no ideal
+quantum encoder or comparison decoder at these boundaries.
+This version uses a finite source menu with polynomial-time
+names for matrix entries, the universal target installation
+and its specified laboratory operations. The two estimates
+refer to joint stochastic records or to local post-gate noise,
+with the same compilation in both cases. The construction uses
+the connected polynomial schedule in place of the disputed
+coordinatewise degree change. It gives no additional theorem for
+coherent noise with arbitrary memory or for classical computation
+on unrestricted exact real inputs.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

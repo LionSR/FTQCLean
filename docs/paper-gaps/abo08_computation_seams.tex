@@ -1,0 +1,86 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Charging adjacent faults at the two-spread bound}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{ComputationCode.Seam.one\_level} reduces one
+physical level for a supplied finite self-recursive code. It uses
+Definition~20 of Aharonov and Ben-Or~\cite{abo} and the larger-spread
+paragraph on p.~1263. Suppose \(\ell>1\) and \(2\ell\le q\).
+This is the numerical condition in Lemma~9 with one allowed
+fault. The construction changes the working period.
+
+\section*{Where the charges go}
+
+The calculation on p.~1265 need not imply its claimed inequality.
+For example \(q=5,\ell=2\) is legal with one fault. A uniform incoming
+radius of two would require the stronger test
+\((2+1)\cdot2\le5\) for the next disturbed rectangle.
+We keep one of two radii on each wire, either \(1\) or \(\ell\).
+A wire at the second radius carries a charge.
+
+The core of an active rectangle is the guarded procedure of the
+reserve note. An idle uses the guarded recovery. Preparation uses
+the supplied blank. Each has a final parallel bank of guarded
+recoveries, with a separate copy on each output. Padding then
+matches the clock. The retained version of a discard uses a final
+wait. Its released counterpart consumes arbitrary physical input.
+All these operations use the same alphabet.
+
+A clean core handles the larger radius. A singly damaged core can
+require the smaller radius on all its inputs. In that case the
+final bank is clean and brings all outputs back to the code.
+If a single fault hits the final bank, the core was clean.
+Only the affected bank member can leave the larger radius.
+One fault in padding leaves at most one damaged site per block.
+The lemma \texttt{final\_profile} takes the counts from a fixed
+named path before quantifying over hardware and Kraus indices.
+Consequently these choices also work for the whole operator span.
+
+\section*{The cost of a path}
+
+Mark a gate with at least two charged child positions if its
+profile fails. Also mark a gate requiring radius \(1\) if any
+incoming wire carries a charge. Its predecessor can pass its
+charge to at most one successor. A marked gate passes no charge
+onward. Its unrestricted output operators are handled by the
+exceptional wire mask in \texttt{Fit}. The two masks are separate
+from the two possible radii.
+
+For the whole network, with \(b\) marked gates, \(c\) charged
+child positions and \(i,o\) charged input and output wires,
+\texttt{Trace.charge} yields
+\[
+             2b+o\ \le\ c+i .
+\]
+Internal charges cancel under serial composition. This also holds
+for a marked gate next to another marked gate. The proof splits
+a wire contraction on the already broken endpoints. A sender
+depends only on its own row, so each logical mark reads at most
+one more row than the gate has inputs. Unused slots may raise the
+bound but add no physical operations.
+
+\section*{Scope of this step}
+
+The input comparison uses the actual code isometry and the
+output comparison uses the clean recovery. This operator
+inclusion alone does not give the noisy final readout of
+Lemma~10 or the probability and signed estimates of Sections~7
+and~8. A single mark need not increase monotonically as the
+physical fault set grows. The regression with a failed predecessor
+checks why counting must respect this distinction.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

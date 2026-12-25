@@ -104,10 +104,6 @@ def bodyC (B : STower.Circuit Out) : STower.Circuit Out where
 theorem isPrep_bodyC (B : STower.Circuit Out) : ∀ y ∈ (bodyC B).prog, isPrep y.2 = false :=
   fun y hy => isPrep_body B (Sum.inl y.1, y.2) (List.mem_map_of_mem hy)
 
-theorem card_bodyC_Q (B : STower.Circuit Out) :
-    Fintype.card (bodyC B).Q = Fintype.card B.Q + Fintype.card B.L :=
-  Fintype.card_sum
-
 /-- The bit flips `b` of the stored qubits, as faults of the preparations at the start. -/
 def xG {L : Type} (b : L → Bool) : L → Fault := fun l => tau false (b l)
 

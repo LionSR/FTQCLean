@@ -145,7 +145,7 @@ theorem eq_sum_blockVec [DecidableEq B] {Y : Type*} [Fintype Y] [DecidableEq Y] 
 
 /-- A product operator whose factors are scalar multiples of the identity is the product of the
 scalars times the identity. -/
-theorem piKron_smul_one {Y : Type*} [DecidableEq Y] (c : B → ℂ) :
+theorem piKronecker_smul_one {Y : Type*} [DecidableEq Y] (c : B → ℂ) :
     Matrix.piKronecker (fun a => c a • (1 : Matrix Y Y ℂ)) = (∏ a, c a) • 1 := by
   ext σ τ
   simp only [Matrix.piKronecker_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite,
@@ -415,7 +415,7 @@ theorem blockDec_exists_scalar {r : B → ℕ} (hr : ∀ a, r a ≤ t)
         _
     rw [blockEnc, Matrix.piKronecker_mul, Matrix.piKronecker_mul]
     simp only [hc]
-    exact piKron_smul_one c
+    exact piKronecker_smul_one c
   | zero => exact ⟨0, by simp⟩
   | add E F _ _ hE hF =>
     obtain ⟨a, ha⟩ := hE

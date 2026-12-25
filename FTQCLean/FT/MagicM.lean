@@ -272,7 +272,7 @@ private theorem vGate_apply (a b : F2) :
 /-- **`|M⟩` is the `+1` eigenvector of `V`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mulVec_magicM : vGate *ᵥ magicM = magicM := by
   funext a
-  simp only [mulVec, dotProduct, F2.sum_univ_two, vGate_apply, magicM]
+  simp only [mulVec, dotProduct, F2.sum_eq, vGate_apply, magicM]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide, show (1 : F2).val = 1 from rfl]
   · linear_combination ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * omegaBar_mul_omega
@@ -282,7 +282,7 @@ theorem vGate_mulVec_magicM : vGate *ᵥ magicM = magicM := by
 theorem star_magicM_dotProduct : star magicM ⬝ᵥ magicM = 1 := by
   have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
     Complex.invSqrtTwo_mul_self
-  simp only [dotProduct, F2.sum_univ_two, Pi.star_apply, magicM, show (0 : F2).val = 0 from rfl,
+  simp only [dotProduct, F2.sum_eq, Pi.star_apply, magicM, show (0 : F2).val = 0 from rfl,
     show (1 : F2).val = 1 from rfl, pow_zero, pow_one, mul_one]
   simp only [star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal, conj_omega]
   linear_combination (1 + omegaBar * omega) * h2 + 2⁻¹ * omegaBar_mul_omega
@@ -290,7 +290,7 @@ theorem star_magicM_dotProduct : star magicM ⬝ᵥ magicM = 1 := by
 /-- **`V² = I`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mul_self : vGate * vGate = 1 := by
   ext a b
-  simp only [Matrix.mul_apply, F2.sum_univ_two, vGate_apply, Matrix.one_apply]
+  simp only [Matrix.mul_apply, F2.sum_eq, vGate_apply, Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide]
 
@@ -307,7 +307,7 @@ theorem vGate_eq_pauliX_add_pauliY :
   ext a b
   rw [vGate_apply]
   simp only [Matrix.pauliX, Matrix.pauliY, Matrix.pauliZ, Matrix.smul_apply, Matrix.add_apply,
-    Matrix.mul_apply, F2.sum_univ_two, of_apply, diagonal_apply, smul_eq_mul]
+    Matrix.mul_apply, F2.sum_eq, of_apply, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide, omega_eq,
       omegaBar_eq]

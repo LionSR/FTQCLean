@@ -460,6 +460,26 @@ theorem zDistGE_ofCheck_iff {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] (HX : 
       ∀ z : ι → F2, HX *ᵥ z = 0 → hammingNorm z < d → z ∈ LinearCode.ofGenerator HZ := by
   simp only [ZDistGE, ofCheck_C_X, ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
 
+/-- Relabeling checks and qubits does not change the check-matrix form of `XDistGE` and `ZDistGE`.
+-/
+theorem forall_mem_ofGenerator_submatrix_iff {ι' ρ ρ' τ τ' : Type*} [Fintype ι'] [Finite τ]
+    [Finite τ'] (M : Matrix ρ ι F2) (N : Matrix τ ι F2) (r : ρ' ≃ ρ) (t : τ' ≃ τ) (e : ι' ≃ ι)
+    (d : ℕ) :
+    (∀ v, M.submatrix r e *ᵥ v = 0 → hammingNorm v < d →
+        v ∈ LinearCode.ofGenerator (N.submatrix t e)) ↔
+      ∀ v, M *ᵥ v = 0 → hammingNorm v < d → v ∈ LinearCode.ofGenerator N := by
+  have := Fintype.ofFinite τ
+  have := Fintype.ofFinite τ'
+  rw [(e.arrowCongr (Equiv.refl F2)).forall_congr_left]
+  refine forall_congr' fun v => ?_
+  change M.submatrix r e *ᵥ (v ∘ e) = 0 → hammingNorm (v ∘ e) < d → v ∘ e ∈ _ ↔ _
+  have hv : (v ∘ e) ∘ e.symm = v := by rw [Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  rw [submatrix_mulVec_equiv, hv, hammingNorm_comp_equiv, LinearCode.mem_ofGenerator,
+    LinearCode.mem_ofGenerator]
+  refine imp_congr (r.surjective.injective_comp_right.eq_iff' rfl) (imp_congr_right fun _ => ?_)
+  simp only [submatrix_vecMul_equiv, e.surjective.injective_comp_right.eq_iff]
+  exact ⟨fun ⟨c, hc⟩ => ⟨_, hc⟩, fun ⟨c, hc⟩ => ⟨c ∘ t, by simpa [Function.comp_assoc] using hc⟩⟩
+
 /-- The `X`-distance of a CSS code: the least Hamming weight of a vector in `C_Z.dual \ C_X`
 (and `⊤` when `C_Z.dual = C_X`). -/
 noncomputable def xDistance (C : CSSCode ι) : ℕ∞ :=
@@ -471,46 +491,56 @@ noncomputable def zDistance (C : CSSCode ι) : ℕ∞ :=
   ⨅ z : {z : ι → F2 // z ∈ C.C_X.dual ∧ z ∉ C.C_Z}, (hammingNorm z.val : ℕ∞)
 
 /-- `d ≤ C.xDistance` if and only if `C.XDistGE d`. -/
-theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistance ↔ C.XDistGE d := by
-  rw [xDistance, le_iInf_iff, XDistGE]
-  constructor
-  · intro h x hx hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨x, hx, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨x, hx, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h x hx hw))
+theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistance ↔ C.XDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff
 
 /-- `d ≤ C.zDistance` if and only if `C.ZDistGE d`. -/
-theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d := by
-  rw [zDistance, le_iInf_iff, ZDistGE]
-  constructor
-  · intro h z hz hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨z, hz, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨z, hz, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
+theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff
 
-private theorem hammingNorm_x_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
+/-- A nontrivial `X`-type logical operator bounds the `X`-distance by its weight. -/
+theorem xDistance_le {C : CSSCode ι} {x : ι → F2} (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) :
+    C.xDistance ≤ hammingNorm x :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_Z.dual ∧ y ∉ C.C_X} => (hammingNorm y.val : ℕ∞))
+    ⟨x, hx, hn⟩
 
-private theorem hammingNorm_z_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
+/-- The `X`-distance is `d` when it is at least `d` and some nontrivial `X`-type logical
+operator has weight `d`. -/
+theorem XDistGE.xDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.XDistGE d) {x : ι → F2}
+    (hx : x ∈ C.C_Z.dual) (hn : x ∉ C.C_X) (hw : hammingNorm x = d) : C.xDistance = d :=
+  le_antisymm (hw ▸ xDistance_le hx hn) (le_xDistance_iff.2 h)
 
-private theorem weight_mk_zero_right (x : ι → F2) :
-    Symp.weight (Symp.mk x 0) = hammingNorm x := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
+/-- A nontrivial `Z`-type logical operator bounds the `Z`-distance by its weight. -/
+theorem zDistance_le {C : CSSCode ι} {z : ι → F2} (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) :
+    C.zDistance ≤ hammingNorm z :=
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_X.dual ∧ y ∉ C.C_Z} => (hammingNorm y.val : ℕ∞))
+    ⟨z, hz, hn⟩
 
-private theorem weight_mk_zero_left (z : ι → F2) :
-    Symp.weight (Symp.mk 0 z) = hammingNorm z := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
+/-- The `Z`-distance is `d` when it is at least `d` and some nontrivial `Z`-type logical
+operator has weight `d`. -/
+theorem ZDistGE.zDistance_eq {C : CSSCode ι} {d : ℕ} (h : C.ZDistGE d) {z : ι → F2}
+    (hz : z ∈ C.C_X.dual) (hn : z ∉ C.C_Z) (hw : hammingNorm z = d) : C.zDistance = d :=
+  le_antisymm (hw ▸ zDistance_le hz hn) (le_zDistance_iff.2 h)
+
+/-- Relabeling checks and qubits does not change the `X`-distance. -/
+theorem xDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
+    [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}
+    {HX' : Matrix ρX' ι' F2} {HZ' : Matrix ρZ' ι' F2} (r : ρX' ≃ ρX) (t : ρZ' ≃ ρZ) (e : ι' ≃ ι)
+    (hX : HX' = HX.submatrix r e) (hZ : HZ' = HZ.submatrix t e) (h' : HX' * HZ'ᵀ = 0)
+    (h : HX * HZᵀ = 0) : (ofCheck HX' HZ' h').xDistance = (ofCheck HX HZ h).xDistance := by
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
+  rw [le_xDistance_iff, le_xDistance_iff, xDistGE_ofCheck_iff, xDistGE_ofCheck_iff, hX, hZ,
+    forall_mem_ofGenerator_submatrix_iff]
+
+/-- Relabeling checks and qubits does not change the `Z`-distance. -/
+theorem zDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
+    [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}
+    {HX' : Matrix ρX' ι' F2} {HZ' : Matrix ρZ' ι' F2} (r : ρX' ≃ ρX) (t : ρZ' ≃ ρZ) (e : ι' ≃ ι)
+    (hX : HX' = HX.submatrix r e) (hZ : HZ' = HZ.submatrix t e) (h' : HX' * HZ'ᵀ = 0)
+    (h : HX * HZᵀ = 0) : (ofCheck HX' HZ' h').zDistance = (ofCheck HX HZ h).zDistance := by
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
+  rw [le_zDistance_iff, le_zDistance_iff, zDistGE_ofCheck_iff, zDistGE_ofCheck_iff, hX, hZ,
+    forall_mem_ofGenerator_submatrix_iff]
 
 /-- A CSS code has stabilizer distance at least `d` if and only if both its `X`-distance and its
 `Z`-distance are at least `d`. -/
@@ -521,41 +551,22 @@ theorem distGE_toStabCode_iff {C : CSSCode ι} {d : ℕ} :
   · intro h
     refine ⟨fun x hx hw => ?_, fun z hz hw => ?_⟩
     · have hv := h (Symp.mk x 0) (mem_dual_hat_toStabCode.2 ⟨hx, C.C_X.dual.zero_mem⟩)
-        (by rwa [weight_mk_zero_right])
+        (by rwa [Symp.weight_mk_zero_right])
       exact (mem_hat_toStabCode.1 hv).1
     · have hv := h (Symp.mk 0 z) (mem_dual_hat_toStabCode.2 ⟨C.C_Z.dual.zero_mem, hz⟩)
-        (by rwa [weight_mk_zero_left])
+        (by rwa [Symp.weight_mk_zero_left])
       exact (mem_hat_toStabCode.1 hv).2
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := mem_dual_hat_toStabCode.1 hv
     exact mem_hat_toStabCode.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe n =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := (h (n + 1)).1 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-  | coe m =>
-    cases b with
-    | top =>
-      have h1 : ((m + 1 : ℕ) : ℕ∞) ≤ (m : ℕ∞) := (h (m + 1)).2 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe n =>
-      have hmn : m ≤ n := Nat.cast_le.1 ((h m).1 le_rfl)
-      have hnm : n ≤ m := Nat.cast_le.1 ((h n).2 le_rfl)
-      exact congrArg Nat.cast (le_antisymm hmn hnm)
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-- The stabilizer distance of a CSS code is the minimum of its `X`-distance and its
 `Z`-distance. -/
 theorem distance_toStabCode (C : CSSCode ι) :
     C.toStabCode.distance = min C.xDistance C.zDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [StabCode.le_distance_iff, distGE_toStabCode_iff, le_min_iff, le_xDistance_iff,
     le_zDistance_iff]
 
@@ -764,6 +775,31 @@ theorem cosetState_eq_iff {C : CSSCode ι} {u v : ι → F2} :
   by_contra hnot
   simp [hnot] at h1
 
+omit [DecidableEq ι] in
+/-- The commutation form of `X^a` and `Z^b` is `a · b`. -/
+theorem form_ofX_ofZ (a b : ι → F2) :
+    Symp.form (Pauli.ofX a : Pauli ι).toSymp (Pauli.ofZ b : Pauli ι).toSymp = a ⬝ᵥ b := by
+  rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, zero_sub,
+    CharTwo.neg_eq]
+
+/-- The vectors of the code space are invariant under the translations by `C_X`. -/
+theorem apply_add_of_mem_codeSpace (C : CSSCode ι) {w : (ι → F2) → ℂ}
+    (hw : w ∈ C.toStabCode.codeSpace) {x : ι → F2} (hx : x ∈ C.C_X) (y : ι → F2) :
+    w (y + x) = w y := by
+  have h := congrFun (hw (Pauli.ofX x) (ofX_mem_toStabCode_iff.2 hx)) y
+  rwa [Pauli.toMatrix_ofX_mulVec_apply] at h
+
+/-- The vectors of the code space vanish off `C_Z⊥`. -/
+theorem apply_eq_zero_of_mem_codeSpace (C : CSSCode ι) {w : (ι → F2) → ℂ}
+    (hw : w ∈ C.toStabCode.codeSpace) {y : ι → F2} (hy : y ∉ C.C_Z.dual) : w y = 0 := by
+  rw [LinearCode.mem_dual] at hy
+  push Not at hy
+  obtain ⟨z, hz, hzy⟩ := hy
+  have h := congrFun (hw (Pauli.ofZ z) (ofZ_mem_toStabCode_iff.2 hz)) y
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy,
+    show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at h
+  exact CharZero.neg_eq_self_iff.1 h
+
 /-- Coset states from distinct cosets of `C_X` are orthogonal (Gottesman, eq. (5.4), p. 79). -/
 theorem star_cosetState_dotProduct_eq_zero {C : CSSCode ι} {u v : ι → F2} (h : u - v ∉ C.C_X) :
     star (C.cosetState u) ⬝ᵥ C.cosetState v = 0 := by
@@ -835,20 +871,10 @@ theorem cosetState_mem_codeSpace {C : CSSCode ι} {u : ι → F2} (hu : u ∈ C.
 `X^a |u + C_X⟩ = |u + a + C_X⟩` (Gottesman, eq. (5.5), p. 79). -/
 theorem toMatrix_ofX_mulVec_cosetState (C : CSSCode ι) (a u : ι → F2) :
     Pauli.toMatrix (Pauli.ofX a) *ᵥ C.cosetState u = C.cosetState (u + a) := by
-  classical
   ext t
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (t - a)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, sub_add_cancel,
-      ite_eq_left rfl, zero_dotProduct]
-    simp only [cosetState, show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl,
-      pow_zero, mul_one, one_mul, sub_sub, add_comm u a]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro hts
-    exact hs (eq_sub_of_add_eq hts.symm)
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
+  rw [Pauli.toMatrix_ofX_mulVec]
+  simp only [cosetState]
+  rw [← F2.vec_sub_eq_add, sub_sub, add_comm a u]
 
 /-- A purely `Z`-type operator `Z^b` with `b ∈ C_X.dual` acts diagonally on coset states:
 `Z^b |u + C_X⟩ = (-1)^(b · u) |u + C_X⟩` (Gottesman, eq. (5.6), p. 79). -/
@@ -856,25 +882,13 @@ theorem toMatrix_ofZ_mulVec_cosetState {C : CSSCode ι} {b : ι → F2} (hb : b 
     (u : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ b) *ᵥ C.cosetState u =
       ((-1 : ℂ) ^ (b ⬝ᵥ u).val) • C.cosetState u := by
-  classical
   ext t
-  change ∑ s : ι → F2, Pauli.toMatrix (Pauli.ofZ b) t s * C.cosetState u s =
-    ((-1 : ℂ) ^ (b ⬝ᵥ u).val) * C.cosetState u t
-  rw [Finset.sum_eq_single t]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul]
-    simp only [cosetState]
-    by_cases htu : t - u ∈ C.C_X
-    · have hdot : b ⬝ᵥ t = b ⬝ᵥ u := by
-        have heq : t = u + (t - u) := by abel
-        rw [heq, dotProduct_add, dotProduct_comm b (t - u), LinearCode.mem_dual.1 hb _ htu,
-          add_zero]
-      simp [htu, hdot]
-    · simp [htu]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
+  rw [Pauli.toMatrix_ofZ_mulVec, Pi.smul_apply, smul_eq_mul]
+  simp only [cosetState]
+  split_ifs with htu
+  · rw [← sub_add_cancel t u, dotProduct_add, dotProduct_comm b (t - u),
+      LinearCode.mem_dual.1 hb _ htu, zero_add]
+  · simp
 
 /-- The coset states `|u + C_X⟩` for `u ∈ C_Z.dual` span the CSS code space
 (Gottesman, eq. (5.4), p. 79). -/

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.TailFaults
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.AharonovBenOr.JointExtractionFault

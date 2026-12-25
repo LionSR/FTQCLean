@@ -1,0 +1,144 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{The degree of the last phase in polynomial teleportation}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The last phase of the degree increase in Aharonov and Ben-Or
+\cite[\S4.6]{abo} cannot act as stated by a product of diagonal gates
+on corresponding coordinates. We give an obstruction even if every
+coordinate has its own arbitrary diagonal matrix. This concerns the
+specific implementation at the end of the proof. It leaves open
+other implementations and the existence claim in Theorem~5.
+
+\section{The two degrees}
+
+Throughout this note \(p\) is prime, \(d>0\), \(m=3d+1\), and the
+nodes \(\alpha_i\) are distinct nonzero elements of \(\mathbb F_p\).
+Write \(\chi\) for the standard additive character. For \(n<m\)
+the basis state \(|S_a^n\rangle\) has support the evaluations of
+polynomials \(f\) with \(\deg f\le n\) and \(f(0)=a\).
+The interpolation coefficients \(\lambda_i\) of equation (4.3)
+recover the value at zero from evaluations up to degree \(m-1\).
+
+In \S4.4 the product of two polynomials of degree at most \(d\)
+has degree at most \(2d\). This proves the identity in equation
+(4.5) for a controlled phase of order \(c\),
+\[
+ \prod_i \chi\big(c\lambda_i f(\alpha_i)g(\alpha_i)\big)
+     =\chi\big(c f(0)g(0)\big).
+\]
+The same bound works for degrees \(d\) and \(2d\) since their
+sum is \(3d\). In \S4.6 the final correction has order \(-1\).
+Both the first and the third blocks have degree \(2d\) after
+the Fourier steps. The product may have degree \(4d\).
+The following argument shows that changing the coefficients
+alone cannot repair this step.
+
+\section{A disjoint-support test}
+
+Take \(S\) of size \(2d\) and let \(T\) be its complement.
+Then \(|T|=d+1\le 2d\). Put
+\[
+ f(X)=\prod_{i\in S}(X-\alpha_i),\qquad
+ g(X)=\prod_{i\in T}(X-\alpha_i).
+\]
+Their constant terms \(a,b\) are nonzero. The two evaluation words
+\(x,y\) have nonzero amplitude in their respective degree-\(2d\)
+states, and \(x_i y_i=0\) at every site. For any diagonal elements
+\(D_i\colon\mathbb F_p^2\to\mathbb C\) set
+\(P(x,y)=\prod_iD_i(x_i,y_i)\). Coordinate by coordinate one has
+\[
+ P(x,y)P(0,0)=P(x,0)P(0,y).
+\]
+A logical phase of nonzero order \(c\), even multiplied by a common
+scalar \(r\ne0\), would give \(r^2\chi(cab)=r^2\), contradicting
+injectivity of \(\chi\). All four pairs used in the test occur in
+the basis fibers. In the intended intermediate teleportation state
+the first label ranges over the full field, and the third label can
+be any input label. Their coefficients before the phase may differ
+but are nonzero on the chosen fibers for an input supported on
+\(0,b\). Cancellation of the fiber amplitudes gives the same test.
+
+The file \texttt{Gadget/Rectangle/FieldGates.lean} gives the Lean
+proofs in the namespace
+\texttt{TwoBlockSumBoundary.\allowbreak PolynomialFrame}.
+
+The declaration \texttt{disjoint\_high\_words} constructs the
+two words with their actual amplitude witnesses.
+\texttt{HighPhase} asks for the required multiplier on every
+supported pair. \texttt{high\_phase\_impossible} rules it out for
+every nonzero order, including \(-1\). This falls short of an
+impossibility result for general circuits with ancillary blocks
+or non-diagonal operations.
+
+\section{Gate conventions and coverage}
+
+The paper's item 3 in \S4.2 prints \( (a,b)\mapsto(a,a-b) \).
+The inverse of item 2 sends \( (a,b)\mapsto(a,b-a) \).
+The latter sends \((b,0)\) to \((b,-b)\) as used in \S4.6.
+The difference is a target negation. The alphabet makes the two
+variants explicit as \texttt{reflect} and \texttt{minus}, and
+also includes a charged one-letter wait. The regression over the
+field of order 17 distinguishes them at \((0,1)\). This is an
+extended alphabet when counting each variant as an elementary gate.
+
+\begin{itemize}
+\item \texttt{NativePolynomialAlphabet} uses the three-letter
+Toffoli variant of \S4.2, a nonzero Fourier order, a basis column
+for loading zero and a full partial trace for discarding a letter.
+\texttt{lemma\_one} proves the clean identities of \S4.4 as matrix
+equalities on all encoder columns. No test on basis probabilities
+alone could certify the relative phases.
+\item \texttt{Transverse.procedure} counts a common set of touched
+columns across the blocks. At a one-fault cut, either the last
+physical layer is clean, or both earlier passes are clean. The two
+passes handle an arbitrary incoming state on a damaged port.
+\texttt{RecoveryCircuit.field\_volume} counts
+\(2aL+m\) vertices for arity \(a\) and recovery volume \(L\).
+Each of the two banks has one recovery per input wire.
+A single tick suffices to discard each letter in a block.
+\item \texttt{RecoveryCircuit.rule} performs one level reduction.
+\texttt{RecoveryCircuit.sparse} iterates it for open circuits.
+\texttt{threshold} and \texttt{uniform} in the same namespace give
+a stochastic accuracy and resource bound on closed source circuits
+with pure gate actions. All four declarations require one timed
+recovery circuit and the three \texttt{Remaining} recipes.
+The latter are zero preparation, Fourier and Toffoli, checked at
+one level and implemented over the same alphabet.
+\end{itemize}
+
+\section{Status of the construction}
+
+The unresolved realization of the native recovery as a flat circuit
+with the same quantum maps on the same fault locations is a
+formalization task. Its explicit requirement is
+\texttt{RepairWiring}. The native interpreter already accounts for
+the active operations and live delays in the reserve factories.
+The proof for a completed library uses two recovery passes and
+a one-fault budget. The use of two passes is a variant of the
+source schedule. It avoids assuming that a faulty correction takes
+an arbitrary input back to the correctable sector.
+
+The missing physical recipes and the high-degree obstruction must
+be distinguished. Only the latter is an obstruction to the
+specific printed argument. The definitions of \texttt{Remaining}
+and \texttt{RecoveryCircuit} do not supply inhabitants. The
+result conditional on them does not settle the source's general
+Theorem~12. The signed norm estimates of \S8 and universality of
+\S9 have further obligations.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+All section numbers here refer to the published paper.
+\end{thebibliography}
+\end{document}

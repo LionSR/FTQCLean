@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A polynomial-time printer for the supplied code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Theorem~7 on p.~1254 of \cite{abo} includes efficient computation
+of the translated circuit. Theorem~8 discusses approximating a
+specified unitary. Theorem~14 on p.~1274 uses two translations and
+states physical costs and an accuracy bound. Here the three classical
+programs compute the circuit description, its raw input, and the final
+readout for the entire protected computation.
+
+\section*{Quantifiers and data}
+In \texttt{Definition20.theorem14\_selected\_executable}, fix the
+supplied finite self-recursive code and a universal hardware set on
+the same letters. Use the spread requirement \(2\ell\le q\) of
+p.~1263, including the condition on correction followed by a gate.
+Each gate of the supplied universal set has polynomial-time entries.
+The code specifies local procedures. It supplies neither an
+approximation algorithm nor a transversal action on labels.
+
+Choose the physical implementation and its positive threshold before
+choosing the source. For each fixed finite source of polynomial-time
+Kraus matrices of positive arity, there are three Turing machines and
+one polynomial \(b\). They work for all timed circuits with nonempty
+input and output and for every valid precision. The circuits may
+contain preparation and discard. The native specialization is
+\texttt{theorem12\_13\_selected\_executable}. The Definition~19
+specialization is \texttt{theorem14\_selected\_effective}.
+
+The source description consists of the precision index \(j\), the two
+widths, and a binary encoding of a compact circuit. Consecutive changes
+of wire names are composed. This preserves the channel and all three
+costs. For \(\epsilon>0\) one may take
+\(j=\texttt{Program.request}(\epsilon)\). An exact dyadic request
+\(2^{-j}\) also works. The sum of input and output file lengths and
+the three runtime bounds is at most \(b(v+j)\), where \(v\) counts
+source locations. The programs are uniform in the circuit and request.
+The gate descriptions and the fixed hardware templates can be built
+into the programs. Choosing a program uniformly from abstract
+universality proofs would require additional effective data.
+
+\section*{Constructing the file}
+The first translation covers the source and both ends of a bank of
+candidate labels. It uses the polynomial-time approximation library
+at local precision computed from \(j\) and a volume bound that includes
+the bank. A larger address type for a gate does not add any locations.
+The library clock fixes the duration of preparation. If the protected
+preparation takes \(t\) ticks, each raw control is stored for exactly
+\(t\) ticks. The relay program recurses on
+\(\lfloor(t-1)/3\rfloor\). For \(1\le t\le3\) it needs one pin.
+Each further level multiplies this count by five. The proof bounds
+the intermediate bit strings as well as the number of recursion steps.
+
+At depth \(r\), put \(h=|S|^r\) for the number of sites per logical
+wire and \(m=|Q|\) for the alphabet size. If \(i\) is the source
+wire, \(c\) the candidate, and \(d<h\) the site, the bank supplies
+address \((im+c)h+d\). Selector \(ih+d\) receives this candidate at
+position \(1+c\), after a single raw control. Its output returns to
+the bank order. The printer then emits the protected continuation,
+the noisy terminal, and the fixed hardware substitution. The input
+program repeats each symbol in the order certified by the table. The
+readout program groups the measured symbols according to the reader
+at all \(r\) levels.
+
+\section*{Checking what actually runs}
+\texttt{Press.Delivery.printed} supplies the machine execution and
+a successful parse. A realization exists. For every realization of
+that table, \texttt{Delivery.install} proves uniqueness of the input
+and output words computed by the two remaining programs, and gives
+the error guarantee for those words. The stochastic law permits joint
+replacements within a tick. The second experiment uses local postgate
+channels with a diamond bound. Both give a sum of absolute output
+differences at most \(\epsilon\), for every finite statistic of the
+original circuit.
+
+\texttt{Delivery.resources} bounds physical workspace, duration, gate
+count and both pin counts by their respective source quantities times
+polylogarithmic factors in volume and precision. For a Definition~19
+source, \texttt{Target.source\_width} identifies the workspace and
+output width with input width. This implementation uses the candidate
+bank, memory and recovery schedule detailed in the preceding notes.
+It does not identify those operations with the literal procedure on
+pp.~1263--1265, or give this printer for different code and hardware
+dimensions.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

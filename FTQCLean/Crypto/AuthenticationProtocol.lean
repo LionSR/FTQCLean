@@ -137,7 +137,7 @@ theorem exists_toMatrix_herm_mulVec_eq_smul {S : StabCode ι} {w : Symp ι F2} (
   obtain ⟨k, hk⟩ : ∃ k : ℕ,
       Pauli.toMatrix P = Complex.I ^ k • Pauli.toMatrix (Pauli.herm P.toSymp) := by
     refine ⟨(P.phase - (Pauli.numY P.toSymp : ZMod 4)).val, ?_⟩
-    conv_lhs => rw [BellPair.eq_scalar_mul_herm P]
+    conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
   refine ⟨star (Complex.I ^ k), ?_, fun φ hφ => ?_⟩
   · rw [star_star, mul_comm, BellPair.star_I_pow_mul_self]

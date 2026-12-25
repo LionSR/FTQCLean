@@ -109,7 +109,7 @@ theorem partialTraceRight_zzCoupling (θ : ℝ) (ρ : Matrix (ZMod 2) (ZMod 2) �
   have hw : ∀ i, 0 ≤ (![1 / 2, 1 / 2] : Fin 2 → ℝ) i := fun i => by
     fin_cases i <;> norm_num
   ext a b
-  rw [partialTraceRight_apply, F2.sum_univ_two, zzCoupling, diagonal_mul_mul_conjTranspose_apply,
+  rw [partialTraceRight_apply, F2.sum_eq, zzCoupling, diagonal_mul_mul_conjTranspose_apply,
     diagonal_mul_mul_conjTranspose_apply, rotationMixture, KrausFamily.map_mixture hw,
     Fin.sum_univ_two]
   simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
@@ -153,7 +153,7 @@ noncomputable def rabiState (θ : ℝ) : Matrix (ZMod 2) (ZMod 2) ℂ :=
 
 theorem rabiState_apply (θ : ℝ) (a b : ZMod 2) :
     rabiState θ a b = rabi θ a 0 * star (rabi θ b 0) := by
-  simp [rabiState, Matrix.mul_apply, F2.sum_univ_two, single_apply]
+  simp [rabiState, Matrix.mul_apply, F2.sum_eq, single_apply]
 
 /-- The probability of `1` in a Rabi oscillation is `sin² θ`. -/
 theorem rabiState_apply_one_one (θ : ℝ) : rabiState θ 1 1 = (Real.sin θ ^ 2 : ℝ) := by
@@ -171,7 +171,7 @@ theorem rabi_dephase_rabi (θ₀ θ' : ℝ) :
   have h1 := Complex.cos_sq_add_sin_sq (θ' : ℂ)
   have hc2 := Real.cos_two_mul' θ₀
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp only [Matrix.mul_apply, F2.sum_univ_two, conjTranspose_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, conjTranspose_apply,
         map_dephasingChannel_half_apply,
       rabiState_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, one_apply_eq,
       one_apply_zero_one', one_apply_one_zero', rabi_apply_zero_zero, rabi_apply_zero_one,

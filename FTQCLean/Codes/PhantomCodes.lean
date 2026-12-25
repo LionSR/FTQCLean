@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.ReedMuller.McEliece
 import FTQCLean.Codes.CSSPermutationCNOTCircuit
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.ReedMuller
@@ -383,19 +384,6 @@ theorem reedMullerMonomial_mul (S T : Finset (Fin m)) :
     rw [Finset.prod_eq_one h1, Finset.prod_eq_one fun i hi => h1 i (Finset.mem_union_left _ hi),
       Finset.prod_eq_one fun i hi => h1 i (Finset.mem_union_right _ hi), mul_one]
 
-/-- `R(a, m) · R(b, m) ⊆ R(a + b, m)`. -/
-theorem mul_mem_reedMuller {a b : ℕ} {f g : (Fin m → ZMod 2) → ZMod 2}
-    (hf : f ∈ reedMuller a m) (hg : g ∈ reedMuller b m) : f * g ∈ reedMuller (a + b) m := by
-  have hle : reedMuller a m * reedMuller b m ≤ reedMuller (a + b) m := by
-    rw [reedMuller, reedMuller, Submodule.span_mul_span]
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨_, ⟨S, hS, rfl⟩, _, ⟨T, hT, rfl⟩, rfl⟩
-    change reedMullerMonomial S * reedMullerMonomial T ∈ reedMuller (a + b) m
-    rw [reedMullerMonomial_mul]
-    exact reedMullerMonomial_mem_reedMuller
-      ((Finset.card_union_le S T).trans (Nat.add_le_add hS hT))
-  exact hle (Submodule.mul_mem_mul hf hg)
-
 /-- A linear function of the coordinates lies in `R(1, m)`. -/
 theorem linear_mem_reedMuller_one (c : Fin m → ZMod 2) :
     (fun v : Fin m → ZMod 2 => c ⬝ᵥ v) ∈ reedMuller 1 m := by
@@ -422,7 +410,7 @@ theorem comp_mulVec_mem_reedMuller (M : Matrix (Fin m) (Fin m) (ZMod 2)) {r : �
     | insert a S haS ih =>
       have h1 : (fun v : Fin m → ZMod 2 => (M *ᵥ v) a) ∈ reedMuller 1 m :=
         linear_mem_reedMuller_one (M a)
-      have := mul_mem_reedMuller h1 ih
+      have := ReedMuller.mul_mem_reedMuller h1 ih
       rw [Finset.card_insert_of_notMem haS, add_comm]
       convert this using 1
       funext v

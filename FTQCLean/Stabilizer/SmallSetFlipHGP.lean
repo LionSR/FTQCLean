@@ -407,7 +407,8 @@ theorem exists_flip_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2
       (lineC H₁ j₁).card + (lineV H₂ i₂).card := by
     have hg := hmin (j₁, i₂)
     rw [hgpHZ_row_eq_lineVec] at hg
-    have hid := hammingNorm_add_add_two_mul e' (lineVec j₁ i₂ (lineV H₂ i₂) (lineC H₁ j₁))
+    have hid := SmallSetFlip.hammingNorm_add_add_two_mul e'
+      (lineVec j₁ i₂ (lineV H₂ i₂) (lineC H₁ j₁))
     rw [hammingNorm_lineVec] at hid
     have hsub := card_le_card (s := univ.filter fun q ↦
         lineVec j₁ i₂ (GV.filter (w · ≠ 0)) (GC.filter (u · ≠ 0)) q ≠ 0)

@@ -47,9 +47,9 @@ erasure `ufErasure` consists of the edges with both halves grown.
 * `uf_corrects_of`: the decoder corrects the error once every relative cycle supported in the
   grown erasure together with the support of the error is a stabilizer.
 
-Theorem 1 (`t + 2s < d`) is `UnionFind.uf_corrects` in `FTQCLean/Binary/UnionFindTheorem.lean`;
-the printed proof has a gap, recorded in `docs/paper-gaps/dn_cluster_diameter.tex`. The
-almost-linear running time (Algorithm 2, Union–Find data structure) is not formalized.
+Theorem 1 (`t` erasures and `s` errors are corrected when `t + 2s < d`) is `UnionFind.uf_corrects`
+in `FTQCLean.Binary.UnionFindRadius`. The almost-linear running time (Algorithm 2, Union–Find data
+structure) is not formalized.
 
 Source: N. Delfosse and N. H. Nickerson, *Almost-linear time decoding algorithm for topological
 codes*, arXiv:1709.06218v3 (Quantum 5, 595 (2021)), Algorithm 1, Theorem 1.

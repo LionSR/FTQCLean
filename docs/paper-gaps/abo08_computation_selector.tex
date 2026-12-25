@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Selecting a candidate block with one physical clock tick}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The input stage on p.~1263 of Aharonov and Ben-Or \cite{abo}
+uses a transversal control. We give an alternative construction for
+the step that chooses among already prepared candidates. The memory
+uses the measured classical circuit of
+\texttt{abo08\_computation\_memory.tex}. The result is a composition
+lemma. It still requires a proof that the supplied code and the physical
+alphabet provide the bank and the processing on its two sides.
+
+\section*{One circuit for all classical words}
+
+In \texttt{Network.ComputationCode.Selector}, let \(G\)
+be a gate menu with input and output arities at most \(w\) over
+the finite local alphabet \(Q\). Fix a default \(x\in Q\), a nonempty
+finite set \(S\) of positions and three successive networks
+\[
+ u:C\longrightarrow Q\times S,\qquad
+ v:Q\times S\longrightarrow B,\qquad
+ a:B\longrightarrow R.
+\]
+The labels denote sets of ports. Each port carries a quantum system
+of dimension \(|Q|\). Assume distinct occurrence names and a common
+clock, including in parallel branches. Given a classical word \(b\)
+on \(S\), the comparison circuit permutes the candidate ports between
+\(u\) and \(v\). In column \(i\) it exchanges \(x\) and \(b_i\).
+This selects the desired candidate at the default position.
+
+The theorem \texttt{connected\_input} gives one numbered timed circuit
+with the same final output ports for all \(b\). Alongside \(u\), run
+one memory per column for \(t=\operatorname{ticks}(u)\), initialized
+with repetitions of \(b_i\). At the next tick a selector in each
+column measures only the memory output and permutes the candidates.
+Its Kraus label records the control. Every pair of candidate words
+can contribute a coherent cross term for that same label.
+Continue with \(v\) and \(a\). Relative to the original circuit the
+additional input count is at most \(5|S|t^4\), the additional peak
+workspace is at most \(|S|(5t^4+1+|Q|)\), and the additional location
+count is at most \(|S|(5t^4+1)\). The duration increases by exactly
+one tick.
+
+\newpage
+\section*{One occurrence record}
+
+A bad memory or selector may damage every candidate in one column.
+Charge every last producer of such a port in \(u\). For any damaged
+output, both sides of any operator pair on those positions can be
+absorbed into the allowed replacement span of the charged producers.
+The proof of \texttt{junction\_full} expands a joint map on the
+simultaneous branches and applies this absorption after conditioning
+on the stored word. It allows arbitrary cross terms on marked ports.
+For any two trace-preserving stages supported on the executed
+prefix and terminal, there are corresponding stages supported on
+the comparison circuit with identical final density on each specified
+basis input. The projection of marks is independent of \(b\).
+
+Let \(0<\eta\leq1\). The occupied occurrences may have inclusive strength
+\[
+ \delta=\min\left\{(4\cdot4^{55})^{-1},
+ \frac{1}{256}\left(\frac{\eta}{4^{w+1}}\right)^{|Q|+1}\right\}.
+\]
+The projected sums have strength at most \(\eta\).
+Indeed the tests for ordinary locations and for memory columns use
+disjoint labels. The latter include the final selector and cost at
+most \(256\delta\). In the incidence relation a source mark can
+reach at most \(|Q|+1\) producers and each requested producer depends
+on at most \(w+1\) marks. The restricted signed sum bound applied to
+this neighborhood proves the claim without any independence
+assumption. The regression with one fair coin and two output marks
+shows that retaining strength \(1/2\) after duplication would be false.
+
+For the projected tests in the recursive construction,
+\texttt{Converts.parents} compares the mixture on the original sample
+space with the ideal distribution. The proof bounds a union only on
+positive masses. The separate theorem \texttt{Converts.distance}
+cancels signed paths on passing sets using agreement on every
+submask. The proofs apply to the projection from occupied labels,
+so arbitrary choices for unused addresses carry no cost.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

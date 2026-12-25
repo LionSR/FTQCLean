@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CoordinateRecovery
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.CoordinateRecovery
 
 open FTQCLean.AddressedFaultSupport
 open FTQCLean.AharonovBenOr.FeedbackGate

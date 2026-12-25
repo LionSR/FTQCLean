@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.MultipartyMagicTest
+import FTQCLean.Crypto.VerifiableSharingGentle
 import FTQCLean.Crypto.VerifiableSharingSchedule
 
 /-!
@@ -38,9 +39,10 @@ correction phase, inverse Fourier gate. The players' parts make up the gadget
   the cheaters may lie about their own shares, and **any operator `X` of the cheaters on their
   registers**, the output is `E` applied to the encoded Toffoli output, with `E` supported on the
   cheaters' registers.
-* `PolynomialSharing.toffoli_decoded_cheaters`: any decoder of the cheaters' errors maps the
-  output to a multiple of the Toffoli gate applied to the data (the encoded Toffoli on
-  honest-reconstructed shares).
+* `PolynomialSharing.exists_decoder_outEncoder`: a decoder of the cheaters' errors exists
+  (Knill-Laflamme conditions of the encoded output, `PolynomialSharing.exists_outEncoder_conj_eq`).
+* `PolynomialSharing.toffoli_decoded_cheaters`: it maps the output to a multiple of the Toffoli
+  gate applied to the data (the encoded Toffoli on honest-reconstructed shares).
 * `PolynomialSharing.toffoli_mulVec_cheaters_verified`: the same after the honest magic test of
   an arbitrary register (`PolynomialSharing.kickOut_accept`): verified magic state, cheaters and
   gadget in one statement.
@@ -64,8 +66,7 @@ correction phase, inverse Fourier gate. The players' parts make up the gadget
   state (as certified by VQSS and the magic test), and the cheaters' operator acts after the
   honest players' operations. An operator of the cheaters on their own registers before the
   gadget commutes with the honest operations (disjoint supports) but this is not stated
-  separately. The decoder in `toffoli_decoded_cheaters` is assumed to decode errors on the
-  cheaters' registers; its existence for the three-block encoding is not proved here.
+  separately.
 * The magic test and the cat verification are for honest players: the kickback outcome
   `∑ᵢ uᵢ` is an unprotected sum, which cheaters controlling some `uᵢ` can bias, and the cat
   verification takes all sites honest. A fault-tolerant (redundantly shared) measurement of the
@@ -627,13 +628,165 @@ theorem outEncoder_mulVec (α : ι → F) (k : ℕ) (φ : (Fin 3 → F) → ℂ)
     Finset.sum_mul]
   exact Finset.sum_congr rfl fun s _ => by ring
 
-/-- **The honest players reconstruct the Toffoli output** (the encoded Toffoli gate on
-honest-reconstructed shares). In the situation of `PolynomialSharing.toffoli_mulVec_cheaters`,
-let `D` be any channel that decodes the errors on the cheaters' registers (its Kraus operators
-act by scalars on `E V` for every `E` supported on `T`, with `V` the output encoder; by
-Theorem 2.7 such a decoder exists whenever the encoding corrects these errors). Then `D` maps
-the (unnormalized) output state to a multiple of the Toffoli gate applied to the data. -/
-theorem toffoli_decoded_cheaters (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0)
+/-! ### A decoder for the cheaters' errors -/
+
+omit [Fintype F] [DecidableEq F] [Fintype ι] [DecidableEq ι] in
+/-- Every secret has a share vector that vanishes on a given set of fewer than `k` players. -/
+theorem exists_isShare_eq_zero (h0 : ∀ i, α i ≠ 0) {k : ℕ} {T : Finset ι} (hT : T.card < k)
+    (s : F) : ∃ x : ι → F, IsShare α k s x ∧ ∀ i ∈ T, x i = 0 := by
+  classical
+  set g : Polynomial F := ∏ i ∈ T, (Polynomial.X - Polynomial.C (α i)) with hg
+  have hg0 : g.eval 0 ≠ 0 := by
+    rw [hg, Polynomial.eval_prod]
+    exact Finset.prod_ne_zero_iff.2 fun i _ => by simpa using h0 i
+  refine ⟨fun i => ((s / g.eval 0) • g).eval (α i), ⟨(s / g.eval 0) • g,
+    Submodule.smul_mem _ _ (Polynomial.mem_degreeLT.2 ?_), ?_, fun i => rfl⟩, fun i hi => ?_⟩
+  · rw [hg, Polynomial.degree_prod]
+    simpa using hT
+  · rw [Polynomial.eval_smul, smul_eq_mul, div_mul_cancel₀ _ hg0]
+  · have h : g.eval (α i) = 0 := by
+      rw [hg, Polynomial.eval_prod]
+      exact Finset.prod_eq_zero hi (by simp)
+    simp only [Polynomial.eval_smul, h, smul_zero]
+
+omit [DecidableEq ι] in
+open Classical in
+theorem outEncoder_apply (hα : Function.Injective α) {k : ℕ} (hk : 1 ≤ k)
+    (hkn : k ≤ Fintype.card ι) (q : ι → SiteReg F) (s : Fin 3 → F) :
+    outEncoder α k q s = if IsShareVec α k s (fun b i => (q i).1 b) ∧
+      ∀ i, (q i).2 = 0 then 1 else 0 := by
+  have h1 : (toPlayers.symm q).1 = fun b i => (q i).1 b := rfl
+  have h2 : (toPlayers.symm q).2 = 0 ↔ ∀ i, (q i).2 = 0 :=
+    ⟨fun h i => funext fun b => congrFun (congrFun h b) i,
+      fun h => funext fun b => funext fun i => congrFun (h i) b⟩
+  rw [outEncoder, of_apply, h1, zeroVec]
+  by_cases hs : IsShareVec α k s (fun b i => (q i).1 b)
+  · rw [encoder_apply_of_isShareVec hα hkn hs, one_mul]
+    simp only [h2, hs, true_and]
+  · rw [encoder_apply_of_not_isShareVec hk hs, zero_mul]
+    simp only [hs, false_and, ite_false]
+
+/-- **The Knill-Laflamme condition for the cheaters' errors.** -/
+theorem exists_outEncoder_conj_eq (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0) {k t : ℕ}
+    (htk : 2 * t + 1 ≤ k) (h2k : k + k ≤ Fintype.card ι + 1) {T : Finset ι} (hT : T.card ≤ t)
+    {M : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ} (hM : ManyBody.IsSupportedOn M T) :
+    ∃ c : ℂ, (outEncoder α k)ᴴ * M * outEncoder α k = c • 1 := by
+  classical
+  have hk : 1 ≤ k := by omega
+  have hkn : k ≤ Fintype.card ι := by omega
+  set W := outEncoder α k
+  have hentry : ∀ s s', (Wᴴ * M * W) s s' = ∑ q', ∑ q, star (W q s) * M q q' * W q' s' := by
+    intro s s'
+    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
+  refine ⟨(Wᴴ * M * W) 0 0, ?_⟩
+  ext s s'
+  rw [Matrix.smul_apply, smul_eq_mul]
+  by_cases hss : s = s'
+  · subst hss
+    rw [one_apply_eq, mul_one, hentry, hentry]
+    -- translate by a share vector of `s` that vanishes on the cheaters' sites
+    choose x hx hxT using fun b => exists_isShare_eq_zero h0 (show T.card < k by omega) (s b)
+    set δ : ι → SiteReg F := fun i => (fun b => x b i, 0)
+    have hW : ∀ q, W (q + δ) s = W q 0 := by
+      intro q
+      simp only [W, outEncoder_apply hα hk hkn]
+      refine if_congr (and_congr ⟨fun h => ?_, fun h => ?_⟩ ?_) rfl rfl
+      · convert h.sub (show IsShareVec α k s x from hx) using 1
+        · rw [sub_self]
+        · funext b i
+          simp [δ]
+      · convert h.add (show IsShareVec α k s x from hx) using 1
+        rw [zero_add]
+      · simp [δ]
+    have hMδ : ∀ q q', M (q + δ) (q' + δ) = M q q' := by
+      intro q q'
+      have hδ : ∀ i ∈ T, δ i = 0 := fun i hi => by
+        simp only [δ, hxT _ i hi]
+        rfl
+      exact hM.apply_eq (fun i hi => by simp [hδ i hi]) (fun i hi => by simp [hδ i hi])
+        fun i _ => by simp
+    rw [← Equiv.sum_comp (Equiv.addRight δ)]
+    refine Finset.sum_congr rfl fun q' _ => ?_
+    rw [← Equiv.sum_comp (Equiv.addRight δ)]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    simp only [Equiv.coe_addRight, hW, hMδ]
+  · rw [one_apply_ne hss, mul_zero, hentry]
+    refine Finset.sum_eq_zero fun q' _ => Finset.sum_eq_zero fun q _ => ?_
+    simp only [W, outEncoder_apply hα hk hkn]
+    split_ifs with h h'
+    · obtain ⟨b, hb⟩ := Function.ne_iff.1 hss
+      obtain ⟨i, hi, hne⟩ : ∃ i ∉ T, q i ≠ q' i := by
+        by_contra hno
+        push Not at hno
+        refine hb ((h.1 b).eq_of_agree hα (h'.1 b) (S := Tᶜ) ?_ fun i hi => ?_)
+        · rw [Finset.card_compl]
+          omega
+        · change (q i).1 b = (q' i).1 b
+          rw [hno i (Finset.mem_compl.1 hi)]
+      rw [hM.apply_eq_zero hi hne, mul_zero, zero_mul]
+    all_goals simp
+
+/-- **A decoder for the cheaters' errors exists**: a channel whose Kraus operators act by scalars
+on `E V` for every operator `E` on the cheaters' registers, with `V` the output encoder. -/
+theorem exists_decoder_outEncoder (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0) {k t : ℕ}
+    (htk : 2 * t + 1 ≤ k) (h2k : k + k ≤ Fintype.card ι + 1) {T : Finset ι} (hT : T.card ≤ t) :
+    ∃ D : KrausFamily (ι → SiteReg F) (Fin 3 → F), D.IsTP ∧
+      ∀ E : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, ManyBody.IsSupportedOn E T →
+        ∀ l, ∃ a : ℂ, D.op l * E * outEncoder α k = a • 1 := by
+  classical
+  set W := outEncoder α k
+  obtain ⟨N, hN⟩ := exists_outEncoder_conj_eq hα h0 htk h2k hT (ManyBody.isSupportedOn_one T)
+  rw [Matrix.mul_one] at hN
+  -- the norm of a column of the encoder
+  have hNr : N = ((∑ q, ‖W q 0‖ ^ 2 : ℝ) : ℂ) := by
+    have h := congrFun (congrFun hN 0) 0
+    rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one] at h
+    rw [← h, Matrix.mul_apply, Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    rw [conjTranspose_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
+  set R : ℝ := ∑ q, ‖W q 0‖ ^ 2
+  have hR : 0 < R := by
+    refine Finset.sum_pos' (fun q _ => by positivity) ⟨0, Finset.mem_univ _, ?_⟩
+    have : W 0 0 = 1 := by
+      rw [show W 0 0 = _ from outEncoder_apply hα (by omega) (by omega) 0 0]
+      refine ite_eq_left ⟨fun b => ⟨0, Submodule.zero_mem _, by simp, fun i => ?_⟩, fun i => rfl⟩
+      simp
+    rw [this]
+    simp
+  have hsq : (Real.sqrt R : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.2 hR).ne'
+  have hsq2 : (Real.sqrt R : ℂ) * Real.sqrt R = R := by
+    exact_mod_cast Real.mul_self_sqrt hR.le
+  set V := ((Real.sqrt R : ℂ)⁻¹) • W with hVdef
+  have hconj : ∀ M, Vᴴ * M * V = (R : ℂ)⁻¹ • (Wᴴ * M * W) := by
+    intro M
+    rw [hVdef, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      ← hsq2, mul_inv]
+    simp
+  have hV : Vᴴ * V = 1 := by
+    have h := hconj 1
+    rw [Matrix.mul_one, Matrix.mul_one, hN, hNr, smul_smul, inv_mul_cancel₀ (by
+      exact_mod_cast hR.ne'), one_smul] at h
+    exact h
+  have hC : QCode.Corrects (LinearMap.range V.mulVecLin)
+      (VQSS.supportedSet (A := SiteReg F) T) := by
+    refine (QCode.corrects_range_iff hV).2 fun E hE E' hE' => ?_
+    obtain ⟨c, hc⟩ := exists_outEncoder_conj_eq hα h0 htk h2k hT
+      ((show ManyBody.IsSupportedOn E T from hE).conjTranspose.mul hE')
+    refine ⟨(R : ℂ)⁻¹ * c, ?_⟩
+    rw [hconj, hc, smul_smul]
+  obtain ⟨D, hD, hdec, -⟩ := VQSS.exists_decoder_of_corrects hV hC
+  refine ⟨D, hD, fun E hE l => ?_⟩
+  obtain ⟨a, ha⟩ := hdec E hE l
+  refine ⟨Real.sqrt R * a, ?_⟩
+  rw [mul_smul, ← ha, hVdef, Matrix.mul_smul, smul_smul, mul_inv_cancel₀ hsq, one_smul]
+
+/-- **Decoding the Toffoli output with a given decoder.** In the situation of
+`PolynomialSharing.toffoli_mulVec_cheaters`, let `D` be any channel that decodes the errors on the
+cheaters' registers (its Kraus operators act by scalars on `E V` for every `E` supported on `T`,
+with `V` the output encoder; one exists by `PolynomialSharing.exists_decoder_outEncoder`). Then
+`D` maps the (unnormalized) output state to a multiple of the Toffoli gate applied to the data. -/
+theorem toffoli_decoded_cheaters_of_decoder (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0)
     {χ : AddChar F ℂ} (hχ : χ ≠ 1) {k t : ℕ} (htk : 2 * t + 1 ≤ k)
     (h2k : k + k ≤ Fintype.card ι + 1) {r : ι → F} (hr : IsRecombination α (Fintype.card ι) r)
     (γ : F) {T : Finset ι} (hT : T.card ≤ t) {y ybc : Fin 3 → ι → F}
@@ -673,6 +826,35 @@ theorem toffoli_decoded_cheaters (hα : Function.Injective α) (h0 : ∀ i, α i
     rw [ha l]
     simp [smul_smul, mul_comm]
   rw [hG, smul_mul, Matrix.one_mul]
+
+/-- **The honest players reconstruct the Toffoli output** (the encoded Toffoli gate on
+honest-reconstructed shares). For the set `T` of at most `t` cheaters there is one channel `D`,
+which depends only on the nodes, the threshold and `T`, that maps the (unnormalized) output state
+of `PolynomialSharing.toffoli_mulVec_cheaters` to a multiple of the Toffoli gate applied to the
+data, for all measurement outcomes, all broadcasts of the cheaters and every operator `X` of the
+cheaters on their registers. -/
+theorem toffoli_decoded_cheaters (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0) {k t : ℕ}
+    (htk : 2 * t + 1 ≤ k) (h2k : k + k ≤ Fintype.card ι + 1) {T : Finset ι} (hT : T.card ≤ t) :
+    ∃ D : KrausFamily (ι → SiteReg F) (Fin 3 → F), D.IsTP ∧
+      ∀ {χ : AddChar F ℂ}, χ ≠ 1 → ∀ {r : ι → F}, IsRecombination α (Fintype.card ι) r →
+      ∀ (γ : F) {y ybc : Fin 3 → ι → F}, (∀ b, ∀ i ∉ T, ybc b i = y b i) →
+      ∀ {m : Fin 3 → F}, (∀ b, ∃ S : Finset ι, S.card ≤ t ∧ ∃ x,
+        IsShare α (toffoliThresholds (Fintype.card ι) k b) (m b) x ∧ ∀ i ∉ S, ybc b i = x i) →
+      ∀ X : Matrix (ι → SiteReg F) (ι → SiteReg F) ℂ, ManyBody.IsSupportedOn X T →
+      ∀ v : (Fin 3 → F) → ℂ, ∃ c : ℂ, D.map (vecMulVec
+        (X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
+          gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
+        playersVec (encoder α k *ᵥ v)
+          (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ)))
+        (star (X *ᵥ ((piKronecker fun i => if i ∈ T then 1 else
+          gadgetSite χ γ m (nodeWeight α (some i)) (r i) (fun b => y b i)) *ᵥ
+        playersVec (encoder α k *ᵥ v)
+          (encoderMixed α (toffoliThresholds (Fintype.card ι) k) *ᵥ cczMagic χ γ))))) =
+      c • vecMulVec (Qudit.permMatrix (toffoliPerm (γ / -nodeWeight α none)) *ᵥ v)
+        (star (Qudit.permMatrix (toffoliPerm (γ / -nodeWeight α none)) *ᵥ v)) := by
+  obtain ⟨D, hD, hdec⟩ := exists_decoder_outEncoder hα h0 htk h2k hT
+  exact ⟨D, hD, fun hχ _ hr γ _ _ hybc _ hm X hX v =>
+    toffoli_decoded_cheaters_of_decoder hα h0 hχ htk h2k hr γ hT hybc hm X hX hD hdec v⟩
 
 /-- **Verified magic state, cheaters, and the Toffoli gadget.** The honest players first test
 the shared magic register (logical content `w` arbitrary) by the kickback measurement of the

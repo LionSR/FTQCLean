@@ -114,7 +114,7 @@ theorem qubitPauli_eq (i : Fin 4) :
     (![1, pauliX, pauliY, pauliZ] : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ) i =
       (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_univ_two,
+    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_eq,
       zmod_two_val_one, zmod_two_one_add_one']
 
 /-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities
@@ -345,11 +345,6 @@ open Pauli StabCode CosetDecoding
 
 section FrameCode
 
-theorem trace_submatrix_equiv {m k : Type} [Fintype m] [Fintype k] (A : Matrix k k ℂ)
-    (e : m ≃ k) : (A.submatrix e e).trace = A.trace := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
-  exact Equiv.sum_comp e fun i ↦ A i i
-
 /-- A Pauli matrix with no Pauli part, a phase `i^a` on `m` qubits, has `|tr|² = 4^m`. -/
 theorem normSq_trace_toMatrix_of_toSymp_eq_zero {lam : Type} [Fintype lam] [DecidableEq lam]
     {P : Pauli lam} (h : P.toSymp = 0) :
@@ -412,7 +407,7 @@ theorem succProb_le_fidelity_frameCode {p : Fin 4 → ℝ} (hp : ∀ i, 0 ≤ p 
     intro s
     ext i j
     simp [tableDecoder, Matrix.mul_apply, Matrix.submatrix_apply]
-  simp only [hterm, trace_submatrix_equiv]
+  simp only [hterm, Matrix.trace_submatrix_equiv]
   split_ifs with hs
   · rw [hM2]
     refine mul_le_mul_of_nonneg_left ?_ hw
@@ -495,13 +490,8 @@ theorem sum_negMulLog_depolarizing' (p : ℝ) :
 theorem hashing_le_quantumCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     1 - (Real.binEntropy p + p * Real.log 3) / Real.log 2 ≤
       quantumCapacity (depolarizingChannel p) := by
-  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
-    fin_cases i <;> simp <;> linarith
-  have hs : ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
-    simp only [Fin.sum_univ_four]
-    simp
-    ring
-  have h := one_sub_entropy_le_quantumCapacity_pauliChannel hw hs
+  have h := one_sub_entropy_le_quantumCapacity_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
+    (sum_depolarizing_weight p)
   rwa [sum_negMulLog_depolarizing'] at h
 
 end Hashing

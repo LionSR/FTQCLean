@@ -389,8 +389,8 @@ theorem placeAlong_measProj (e : Q ↪ Q') (P : Pauli Q) (P' : Pauli Q')
     (hP : ManyBody.placeAlong (X := fun _ : Q' => F2) e (Pauli.toMatrix P) = Pauli.toMatrix P')
     (b : F2) :
     ManyBody.placeAlong (X := fun _ : Q' => F2) e (Pauli.measProj P b) = Pauli.measProj P' b := by
-  rw [Pauli.measProj, Pauli.measProj, FTQCLean.Semantics.toMatrix_signed_eq_smul,
-    FTQCLean.Semantics.toMatrix_signed_eq_smul, ManyBody.placeAlong_smul,
+  rw [Pauli.measProj, Pauli.measProj, Pauli.toMatrix_signed,
+    Pauli.toMatrix_signed, ManyBody.placeAlong_smul,
     ManyBody.placeAlong_add, ManyBody.placeAlong_smul, hP, ManyBody.placeAlong_one]
 
 omit [DecidableEq Q] in

@@ -229,6 +229,37 @@ end Pauli
 
 namespace QCode
 
+section GenPauli
+
+variable {ι K A : Type*} [Fintype ι] [DecidableEq ι] [CommRing K] [Fintype K] [DecidableEq K]
+  [AddCommGroup A] [Finite A] {φ : K →+ A} (χ : AddChar A ℂ)
+
+/-- A code on registers over `K` corrects all errors on at most `t` registers exactly when it
+corrects the Pauli operators of weight at most `t` (Gottesman, Corollary 2.5, p. 33, in the form
+of the remark after it). -/
+theorem corrects_siteErrors_iff_genPauli (hχ : (χ.compAddMonoidHom φ).IsPrimitive)
+    {Q : QCode (ι → K)} {t : ℕ} :
+    Corrects Q (ManyBody.weightAtMostOperators (fun _ : ι => K) t :
+        Set (Matrix (ι → K) (ι → K) ℂ)) ↔
+      Corrects Q (GenPauli.toMatrix χ '' {P : GenPauli ι φ | P.weight ≤ t}) := by
+  rw [← GenPauli.span_toMatrix_weight_le χ hχ, corrects_span_iff]
+
+/-- A code on registers over `K` has distance at least `d` exactly when every Pauli operator of
+weight less than `d` is detectable. -/
+theorem distGE_iff_genPauli (hχ : (χ.compAddMonoidHom φ).IsPrimitive) {Q : QCode (ι → K)}
+    {d : ℕ} :
+    DistGE (X := fun _ : ι => K) Q d ↔
+      ∀ P : GenPauli ι φ, P.weight < d → GenPauli.toMatrix χ P ∈ detectable Q := by
+  cases d with
+  | zero => exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => distGE_zero Q⟩
+  | succ d =>
+    rw [distGE_succ_iff_siteErrors_le, ← GenPauli.span_toMatrix_weight_le χ hχ,
+      Submodule.span_le, Set.image_subset_iff]
+    simp only [Nat.lt_succ_iff]
+    rfl
+
+end GenPauli
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A code on qubits corrects all errors on at most `t` qubits exactly when it corrects the
@@ -237,8 +268,8 @@ Pauli operators of weight at most `t`
 theorem corrects_siteErrors_iff_pauli {Q : QCode (ι → F2)} {t : ℕ} :
     Corrects Q (ManyBody.weightAtMostOperators (fun _ : ι => F2) t :
         Set (Matrix (ι → F2) (ι → F2) ℂ)) ↔
-      Corrects Q (Pauli.toMatrix '' {P : Pauli ι | P.weight ≤ t}) := by
-  rw [← Pauli.span_toMatrix_weight_le, corrects_span_iff]
+      Corrects Q (Pauli.toMatrix '' {P : Pauli ι | P.weight ≤ t}) :=
+  corrects_siteErrors_iff_genPauli Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase
 
 /-- A code on qubits has distance at least `2 t + 1` exactly when it corrects the Pauli
 operators of weight at most `t`. -/
@@ -252,23 +283,14 @@ at most `d` is detectable. -/
 theorem distGE_succ_iff_pauli {Q : QCode (ι → F2)} {d : ℕ} :
     DistGE (X := fun _ : ι => F2) Q (d + 1) ↔
       ∀ P : Pauli ι, P.weight ≤ d → Pauli.toMatrix P ∈ detectable Q := by
-  rw [distGE_succ_iff_siteErrors_le, ← Pauli.span_toMatrix_weight_le, Submodule.span_le]
-  constructor
-  · intro h P hP
-    exact h ⟨P, hP, rfl⟩
-  · rintro h _ ⟨P, hP, rfl⟩
-    exact h P hP
+  simp only [← Nat.lt_succ_iff]
+  exact distGE_iff_genPauli Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase
 
 /-- A code on qubits has distance at least `d` exactly when every Pauli operator of weight less
 than `d` is detectable. -/
 theorem distGE_iff_pauli {Q : QCode (ι → F2)} {d : ℕ} :
     DistGE (X := fun _ : ι => F2) Q d ↔
-      ∀ P : Pauli ι, P.weight < d → Pauli.toMatrix P ∈ detectable Q := by
-  cases d with
-  | zero => exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => distGE_zero Q⟩
-  | succ d =>
-    rw [distGE_succ_iff_pauli]
-    exact forall_congr' fun P => ⟨fun h hw => h (Nat.le_of_lt_succ hw),
-      fun h hw => h (Nat.lt_succ_of_le hw)⟩
+      ∀ P : Pauli ι, P.weight < d → Pauli.toMatrix P ∈ detectable Q :=
+  distGE_iff_genPauli Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase
 
 end QCode

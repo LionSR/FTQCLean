@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.Hermitian
-import FTQCLean.Pauli.Image
+import FTQCLean.Pauli.PhaseFree
 import FTQCLean.Pauli.Tensor
 import Mathlib.Algebra.Group.Subgroup.Map
 import Mathlib.FieldTheory.Finiteness
@@ -193,13 +193,15 @@ theorem scalar_mem_iff (S : StabCode ι) {a : ZMod 4} :
   · rintro rfl
     rw [GenPauli.scalar_zero]; exact one_mem S
 
+/-- A stabilizer has no nontrivial phase, so the results on `GenPauli.PhaseFree` apply. -/
+theorem phaseFree (S : StabCode ι) : GenPauli.PhaseFree S.toSubgroup :=
+  fun _ => S.scalar_mem_iff.1
+
 /-- Two elements of a stabilizer with the same class are equal: the map to the symplectic space
 is injective on a stabilizer. -/
 theorem eq_of_toSymp_eq (S : StabCode ι) {P Q : Pauli ι} (hP : P ∈ S) (hQ : Q ∈ S)
-    (h : P.toSymp = Q.toSymp) : P = Q := by
-  have h1 : (P⁻¹ * Q).toSymp = 0 := by
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, h, neg_add_cancel]
-  exact inv_mul_eq_one.1 (S.eq_one_of_toSymp_eq_zero (mul_mem (inv_mem hP) hQ) h1)
+    (h : P.toSymp = Q.toSymp) : P = Q :=
+  S.phaseFree.eq_of_toSymp_eq hP hQ h
 
 /-- Every element of a stabilizer squares to the identity. -/
 theorem mul_self (S : StabCode ι) {P : Pauli ι} (hP : P ∈ S) : P * P = 1 :=
@@ -225,14 +227,8 @@ theorem toSymp_mem_hat {S : StabCode ι} {P : Pauli ι} (hP : P ∈ S) : P.toSym
 /-- A Pauli operator whose class lies in `S.hat` is a phase times an element of `S`, and the
 phase is unique. -/
 theorem toSymp_mem_hat_iff {S : StabCode ι} {P : Pauli ι} :
-    P.toSymp ∈ S.hat ↔ ∃ a : ZMod 4, GenPauli.scalar a * P ∈ S := by
-  constructor
-  · rintro ⟨Q, hQ, h⟩
-    obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h.symm
-    exact ⟨a, hQ⟩
-  · rintro ⟨a, ha⟩
-    have h := toSymp_mem_hat ha
-    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add] at h
+    P.toSymp ∈ S.hat ↔ ∃ a : ZMod 4, GenPauli.scalar a * P ∈ S :=
+  GenPauli.toSymp_mem_toSympAddSubgroup_iff
 
 /-- The classes of a stabilizer form an isotropic subspace (Gottesman, Section 3.5, p. 57). -/
 theorem isIsotropic_hat (S : StabCode ι) : Symp.IsIsotropic S.hat :=
@@ -271,14 +267,10 @@ theorem rank_add_numLogical (S : StabCode ι) : S.rank + S.numLogical = Fintype.
 
 /-- A stabilizer with `r` independent generators has `2 ^ r` elements (Gottesman, eq. (3.8),
 p. 47). -/
-theorem card_eq (S : StabCode ι) : Nat.card S = 2 ^ S.rank := by
-  classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
-      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
-  have : Fintype S.hat := Fintype.ofFinite _
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := F2),
-    ZMod.card, rank]
+theorem card_eq (S : StabCode ι) : Nat.card S = 2 ^ S.rank :=
+  (GenPauli.PhaseFree.card_toSympAddSubgroup S.phaseFree).symm.trans <|
+    (Module.natCard_eq_pow_finrank (K := ZMod 2) (V := S.hat)).trans (by
+    rw [Nat.card_zmod, rank])
 
 /-- A Hermitian Pauli operator whose class lies in `S.hat` is in `S` up to sign
 (Gottesman, Definition 3.2, p. 45). -/
@@ -305,10 +297,8 @@ theorem hat_mono {S T : StabCode ι} (h : S ≤ T) : S.hat ≤ T.hat :=
 
 /-- A stabilizer contained in another one with the same classes is equal to it
 (Gottesman, eq. (3.8), p. 47). -/
-theorem eq_of_le_of_hat_le {S T : StabCode ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T := by
-  refine le_antisymm h fun P hP => ?_
-  obtain ⟨Q, hQ, hQP⟩ := h' (toSymp_mem_hat hP)
-  rwa [← T.eq_of_toSymp_eq (h hQ) hP hQP]
+theorem eq_of_le_of_hat_le {S T : StabCode ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T :=
+  toSubgroup_injective (T.phaseFree.eq_of_le_of_toSymp_le h h')
 
 /-! ### Images of stabilizers -/
 

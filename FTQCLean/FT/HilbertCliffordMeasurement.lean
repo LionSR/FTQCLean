@@ -933,7 +933,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
     rw [← Finset.card_eq_zero]
     omega
   simp only [hT₀, Finset.notMem_empty, ↓reduceIte]
-  rw [piKron_smul_one, piKron_smul_one, smul_smul]
+  rw [piKronecker_smul_one, piKronecker_smul_one, smul_smul]
   congr 1
   simp only [hAmp, mul_zero, sgn_zero, mul_one, Finset.prod_mul_distrib, prod_sgn]
   ring

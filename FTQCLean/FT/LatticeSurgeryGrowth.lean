@@ -618,7 +618,7 @@ omit [Fintype κ] [DecidableEq κ] in
 /-- `Z(z)` with `z` supported on the new qubits fixes every state padded by `|0⟩`. -/
 theorem toMatrix_ofZ_mulVec_zeroExt {z : ι → F2} (hz : ∀ k, z (e k) = 0) (ψ : (κ → F2) → ℂ) :
     Pauli.toMatrix (Pauli.ofZ z) *ᵥ zeroExt e ψ = zeroExt e ψ := by
-  rw [CSSPrep.toMatrix_ofZ_mulVec']
+  rw [Pauli.toMatrix_ofZ_mulVec]
   funext y
   simp only [zeroExt]
   split_ifs with hy
@@ -645,7 +645,7 @@ theorem zeroExt_ne_zero (he : Function.Injective e) {ψ : (κ → F2) → ℂ} (
 theorem zeroExt_ofX_mulVec (he : Function.Injective e) (v : κ → F2) (ψ : (κ → F2) → ℂ) :
     zeroExt e (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) =
       Pauli.toMatrix (Pauli.ofX (Function.extend e v 0)) *ᵥ zeroExt e ψ := by
-  rw [CSSPrep.toMatrix_ofX_mulVec', CSSPrep.toMatrix_ofX_mulVec']
+  rw [Pauli.toMatrix_ofX_mulVec, Pauli.toMatrix_ofX_mulVec]
   funext y
   have hcomp : (y + Function.extend e v 0) ∘ e = y ∘ e + v :=
     funext fun k => by simp [he.extend_apply v 0 k]

@@ -1,0 +1,428 @@
+% ftqc-circuits.sty: figures of surface-code circuits for the notes in docs/.
+%
+% Macros:
+%   \ZCheckCircuit[keys]    one syndrome-extraction round of a Z-check
+%   \XCheckCircuit[keys]    one syndrome-extraction round of an X-check
+%   \SurfacePatch[keys]{m}  the planar unrotated surface code of distance m+1
+%   \MatchingCell[keys]     one cell of the three-dimensional matching graph
+%
+% Each macro is a complete picture and can stand in a figure or in the text. The usage is in the
+% comment above each macro; docs/tex/README.md has one example for each.
+%
+% Conventions (the same as in FTQCLean/FT/FowlerCircuit/Circuit.lean):
+%   * the data qubit h(X,Y), 0 <= X,Y <= m, lies between the Z-checks (X,Y) and (X+1,Y);
+%   * the data qubit v(i,Y), 0 <= i,Y < m, lies between the Z-checks (i+1,Y) and (i+1,Y+1);
+%   * the Z-checks are (X,Y) with 1 <= X <= m, 0 <= Y <= m;
+%   * the X-check (X,Y), 0 <= X <= m, 0 <= Y < m, has the data qubits
+%     N h(X,Y), W v(X-1,Y), E v(X,Y), S h(X,Y+1);
+%   * X grows to the east and Y grows to the south.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ftqc-circuits}[2026/12/23 Figures of surface-code circuits]
+\RequirePackage{etoolbox}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{quantikz2}
+
+% Colours. Redefine them with \definecolor or \colorlet after loading the package.
+\definecolor{ftqcZ}{RGB}{0,114,178}
+\definecolor{ftqcX}{RGB}{213,94,0}
+\definecolor{ftqcMark}{RGB}{0,135,100}
+
+% ------------------------------------------------------------------------------------------------
+% Check circuits
+% ------------------------------------------------------------------------------------------------
+%
+% \ZCheckCircuit[keys], \XCheckCircuit[keys]
+%
+% The ancilla is the top wire, the data qubits are below it. In a Z-check the data qubit controls
+% the CNOT and the ancilla is the target; in an X-check it is the other way round. The eight steps:
+%   0 prepare the ancilla in |0>;  1 Hadamard on the ancilla (X-check) or wait (Z-check);
+%   2,3,4,5 CNOT with the data qubits in the given order;  6 as step 1;  7 measure Z.
+%
+% Keys:
+%   order={N,W,E,S}     the data qubits of the CNOTs, in the order of time. An entry - is a step in
+%                       which the ancilla waits, for checks at the side of the patch.
+%   data={N,W,E,S}      the data qubits that are drawn, from top to bottom
+%   labels={...}        texts for these wires, in the order of data (default: the names in data).
+%                       Put a text with a comma in braces: labels={{$h(X,Y)$},...}
+%   ancilla label=TEXT  text to the left of the ancilla (default: empty)
+%   six step            leave out steps 1 and 6; the X-check ancilla is prepared in |+> and measured
+%                       in the X basis
+%   waits               draw a box I for every step in which a qubit of the picture waits
+%   steps=true|false    print the numbers of the steps above the circuit (default: true)
+%   first step=0        the number of the first step
+%   quantikz={...}      options for the quantikz environment, for example {column sep=3mm}
+%
+% Example: \XCheckCircuit[six step, order={N,E,W,S}]
+\pgfkeys{
+  /ftqc/circuit/.is family, /ftqc/circuit/.cd,
+  order/.store in=\ftqc@order,
+  data/.store in=\ftqc@data,
+  labels/.store in=\ftqc@labels,
+  ancilla label/.store in=\ftqc@anclabel,
+  six step/.is if=ftqc@six, six step/.default=true,
+  waits/.is if=ftqc@waits, waits/.default=true,
+  steps/.is if=ftqc@steps, steps/.default=true,
+  first step/.store in=\ftqc@first,
+  quantikz/.store in=\ftqc@qopt,
+}
+\newif\ifftqc@six
+\newif\ifftqc@waits
+\newif\ifftqc@steps
+\newcommand*\ftqc@circuitdefaults{%
+  \pgfkeys{/ftqc/circuit/.cd, order={N,W,E,S}, data={N,W,E,S}, labels={}, ancilla label={},
+    six step=false, waits=false, steps=true, first step=0, quantikz={}}}
+
+\newcommand*\ZCheckCircuit[1][]{\ftqc@circuit{Z}{#1}}
+\newcommand*\XCheckCircuit[1][]{\ftqc@circuit{X}{#1}}
+
+\newcount\ftqc@row
+\newcount\ftqc@col
+\newcount\ftqc@hit
+\newcommand*\ftqc@add[1]{\appto\ftqc@body{#1}}
+\newcommand*\ftqc@xadd[1]{\eappto\ftqc@body{#1}}
+% A cell in which the qubit does nothing.
+\newcommand*\ftqc@wait{\ifftqc@waits\ftqc@add{\&\gate{I}}\else\ftqc@add{\&}\fi}
+% \ftqc@circuit{Z or X}{keys} collects the cells in \ftqc@body and hands them to quantikz.
+\newcommand\ftqc@circuit[2]{%
+  \begingroup
+  \ftqc@circuitdefaults
+  \pgfkeys{/ftqc/circuit/.cd,#2}%
+  \ifdefempty\ftqc@labels{\let\ftqc@labels\ftqc@data}{}%
+  \def\ftqc@kind{#1}\def\ftqc@isZ{Z}%
+  \def\ftqc@body{}%
+  % numbers of the steps
+  \ifftqc@steps
+    \ftqc@add{\setwiretype{n}}%
+    \ftqc@col=\ftqc@first\relax
+    \count@=\ifftqc@six 6\else 8\fi\relax
+    \loop
+      \ftqc@xadd{\noexpand\&\noexpand\push{\noexpand\scriptstyle\the\ftqc@col}}%
+      \advance\ftqc@col\@ne
+      \advance\count@\m@ne
+    \ifnum\count@>\z@\repeat
+    \ftqc@add{\\[-1mm]}%
+  \fi
+  % ancilla
+  \ftqc@add{\setwiretype{n}}%
+  \ifdefempty\ftqc@anclabel{}{%
+    \ftqc@add{\lstick}\eappto\ftqc@body{{\expandonce\ftqc@anclabel}}}%
+  \ifx\ftqc@kind\ftqc@isZ
+    \ftqc@add{\&\inputD{\ket{0}}\setwiretype{q}}%
+    \ifftqc@six\else\ftqc@wait\fi
+  \else
+    \ifftqc@six \ftqc@add{\&\inputD{\ket{+}}\setwiretype{q}}%
+    \else \ftqc@add{\&\inputD{\ket{0}}\setwiretype{q}\&\gate{H}}\fi
+  \fi
+  \def\do##1{\ftqc@findrow{##1}%
+    \ifnum\ftqc@hit=\z@ \ftqc@wait
+    \else\ifx\ftqc@kind\ftqc@isZ \ftqc@add{\&\targ{}}%
+    \else \ftqc@xadd{\noexpand\&\noexpand\ctrl{\the\ftqc@hit}}\fi\fi}%
+  \expandafter\docsvlist\expandafter{\ftqc@order}%
+  \ifx\ftqc@kind\ftqc@isZ
+    \ifftqc@six\else\ftqc@wait\fi
+    \ftqc@add{\&\meterD{Z}}%
+  \else
+    \ifftqc@six \ftqc@add{\&\meterD{X}}\else \ftqc@add{\&\gate{H}\&\meterD{Z}}\fi
+  \fi
+  % data qubits
+  \ftqc@row=\z@
+  \def\do##1{\advance\ftqc@row\@ne
+    \def\ftqc@name{##1}%
+    \ftqc@getlabel
+    \ftqc@add{\\}%
+    \eappto\ftqc@body{\noexpand\lstick{\expandonce\ftqc@label}}%
+    \ftqc@wait \ifftqc@six\else\ftqc@wait\fi
+    \ftqc@datacells
+    \ftqc@wait \ifftqc@six\else\ftqc@wait\fi
+    \ftqc@add{\&}}%
+  \expandafter\docsvlist\expandafter{\ftqc@data}%
+  \edef\ftqc@run{\noexpand\begin{quantikz}[ampersand replacement=\noexpand\&,
+      row sep={7mm,between origins},column sep=2.6mm,\expandonce\ftqc@qopt]%
+    \expandonce\ftqc@body\noexpand\end{quantikz}}%
+  \ftqc@run
+  \endgroup}
+% The cells of the wire \ftqc@name in the CNOT steps.
+\newcommand*\ftqc@datacells{%
+  \begingroup
+  \def\do##1{\def\ftqc@tmp{##1}%
+    \ifx\ftqc@tmp\ftqc@name
+      \ifx\ftqc@kind\ftqc@isZ \xappto\ftqc@body{\noexpand\&\noexpand\ctrl{-\the\ftqc@row}}%
+      \else \gappto\ftqc@body{\&\targ{}}\fi
+    \else \gappto\ftqc@body{\&}\fi}%
+  \global\let\ftqc@body\ftqc@body
+  \expandafter\docsvlist\expandafter{\ftqc@order}%
+  \endgroup}
+% The place of the data qubit #1 in the list of wires, or 0.
+\newcommand*\ftqc@findrow[1]{%
+  \begingroup
+  \def\ftqc@tmp{#1}\count@=\z@ \global\ftqc@hit=\z@
+  \def\do##1{\advance\count@\@ne \def\ftqc@name{##1}%
+    \ifx\ftqc@tmp\ftqc@name \global\ftqc@hit=\count@\fi}%
+  \expandafter\docsvlist\expandafter{\ftqc@data}%
+  \endgroup}
+% The entry number \ftqc@row of the list of labels.
+\newcommand*\ftqc@getlabel{%
+  \begingroup
+  \count@=\z@ \gdef\ftqc@label{}%
+  \def\do##1{\advance\count@\@ne \ifnum\count@=\ftqc@row \gdef\ftqc@label{##1}\fi}%
+  \expandafter\docsvlist\expandafter{\ftqc@labels}%
+  \endgroup}
+
+% ------------------------------------------------------------------------------------------------
+% The patch
+% ------------------------------------------------------------------------------------------------
+%
+% \SurfacePatch[keys]{m}
+%
+% The planar unrotated surface code of distance m+1, for m >= 1. Circles are data qubits, squares are
+% checks, and thin lines join a check to its data qubits. The west and east sides (X=0 and X=m+1)
+% are the open boundaries for X errors.
+%
+% Keys:
+%   unit=7mm            the distance between a check and its data qubits
+%   data={h-0-0,...}    mark these data qubits; h-X-Y is h(X,Y) and v-i-Y is v(i,Y)
+%   checks={z-1-0,...}  mark these checks and their lines; z-X-Y is a Z-check, x-X-Y an X-check
+%   logical Z           mark the data qubits h(0,Y) of the logical Z operator
+%   lines={1-1/2-1,...} draw thick lines between Z-check positions; X=0 and X=m+1 are boundary points
+%   coordinates         print the values of X and Y of the Z-checks at the sides
+%   boundaries          draw the two open boundaries as dashed lines
+%   letters=true|false  print Z and X in the checks (default: true)
+%   tikz={...}          options for the tikzpicture
+%   extra={...}         TikZ code drawn on top. It can use the nodes h-X-Y, v-i-Y, z-X-Y, x-X-Y
+%                       and the coordinates z-0-Y and z-(m+1)-Y on the boundaries.
+%
+% Example: \SurfacePatch[data={h-1-1}, checks={z-1-1,z-2-1}, lines={1-1/2-1}, coordinates]{3}
+%
+% Styles that can be changed with \tikzset: ftqc data, ftqc check, ftqc Z check, ftqc X check,
+% ftqc edge, ftqc marked data, ftqc marked check, ftqc marked line, ftqc marked edge, ftqc boundary.
+\tikzset{
+  ftqc data/.style={circle,draw=black!70,fill=white,line width=.5pt,inner sep=0pt,
+    minimum size=.52*\ftqc@unit},
+  ftqc check/.style={rectangle,line width=.5pt,inner sep=0pt,
+    minimum size=.56*\ftqc@unit},
+  ftqc Z check/.style={ftqc check,draw=ftqcZ,fill=ftqcZ!18,text=ftqcZ!70!black},
+  ftqc X check/.style={ftqc check,draw=ftqcX,fill=ftqcX!18,text=ftqcX!70!black},
+  ftqc edge/.style={draw=black!30,line width=.5pt},
+  ftqc marked data/.style={circle,draw=ftqcMark,fill=ftqcMark!55,line width=1pt,inner sep=0pt,
+    minimum size=.52*\ftqc@unit},
+  ftqc marked line/.style={draw=ftqcMark,line width=2.4pt,line cap=round},
+  ftqc marked edge/.style={line width=1.6pt},
+  ftqc marked check/.style={line width=1.4pt,minimum size=.62*\ftqc@unit},
+  ftqc boundary/.style={draw=black!60,dashed,line width=.7pt},
+}
+\pgfkeys{
+  /ftqc/patch/.is family, /ftqc/patch/.cd,
+  unit/.code={\pgfmathsetlengthmacro\ftqc@unit{#1}},
+  data/.store in=\ftqc@pdata,
+  checks/.store in=\ftqc@pchecks,
+  lines/.store in=\ftqc@plines,
+  logical Z/.is if=ftqc@logz, logical Z/.default=true,
+  coordinates/.is if=ftqc@coords, coordinates/.default=true,
+  boundaries/.is if=ftqc@bounds, boundaries/.default=true,
+  letters/.is if=ftqc@letters, letters/.default=true,
+  tikz/.store in=\ftqc@ptikz,
+  extra/.store in=\ftqc@pextra,
+}
+\def\ftqc@unit{7mm}
+\newif\ifftqc@logz
+\newif\ifftqc@coords
+\newif\ifftqc@bounds
+\newif\ifftqc@letters
+\newcommand*\ftqc@letter[1]{%
+  \ifftqc@letters\resizebox{!}{\dimexpr\ftqc@unit*27/100\relax}{$#1$}\fi}
+\newcommand\SurfacePatch[2][]{%
+  \begingroup
+  \pgfkeys{/ftqc/patch/.cd, unit=7mm, data={}, checks={}, lines={}, logical Z=false,
+    coordinates=false, boundaries=false, letters=true, tikz={}, extra={}, #1}%
+  \pgfmathtruncatemacro\ftqc@m{#2}%
+  \pgfmathtruncatemacro\ftqc@mm{\ftqc@m-1}%
+  \pgfmathtruncatemacro\ftqc@mp{\ftqc@m+1}%
+  \edef\ftqc@tmp{\noexpand\begin{tikzpicture}[baseline=(current bounding box.center),
+    x=\ftqc@unit,y=-\ftqc@unit,\expandonce\ftqc@ptikz]}%
+  \ftqc@tmp
+    % positions
+    \foreach \ftqc@Y in {0,...,\ftqc@m} {%
+      \foreach \ftqc@X in {0,...,\ftqc@mp}
+        \coordinate (z-\ftqc@X-\ftqc@Y) at (2*\ftqc@X,2*\ftqc@Y);
+      \foreach \ftqc@X in {0,...,\ftqc@m}
+        \coordinate (h-\ftqc@X-\ftqc@Y) at (2*\ftqc@X+1,2*\ftqc@Y);}
+    \foreach \ftqc@Y in {0,...,\ftqc@mm} {%
+      \foreach \ftqc@X in {0,...,\ftqc@m}
+        \coordinate (x-\ftqc@X-\ftqc@Y) at (2*\ftqc@X+1,2*\ftqc@Y+1);
+      \foreach \ftqc@X in {0,...,\ftqc@mm}
+        \coordinate (v-\ftqc@X-\ftqc@Y) at (2*\ftqc@X+2,2*\ftqc@Y+1);}
+    \ifftqc@bounds
+      \draw[ftqc boundary] ([yshift=.6*\ftqc@unit]z-0-0) -- ([yshift=-.6*\ftqc@unit]z-0-\ftqc@m)
+        ([yshift=.6*\ftqc@unit]z-\ftqc@mp-0) -- ([yshift=-.6*\ftqc@unit]z-\ftqc@mp-\ftqc@m);
+    \fi
+    % the lines of the lattice, then those of the marked checks
+    \foreach \ftqc@Y in {0,...,\ftqc@m} \draw[ftqc edge] (h-0-\ftqc@Y) -- (h-\ftqc@m-\ftqc@Y);
+    \foreach \ftqc@Y in {0,...,\ftqc@mm} \draw[ftqc edge] (x-0-\ftqc@Y) -- (x-\ftqc@m-\ftqc@Y);
+    \foreach \ftqc@X in {0,...,\ftqc@m} \draw[ftqc edge] (h-\ftqc@X-0) -- (h-\ftqc@X-\ftqc@m);
+    \foreach \ftqc@X in {1,...,\ftqc@m} \draw[ftqc edge] (z-\ftqc@X-0) -- (z-\ftqc@X-\ftqc@m);
+    \ifdefempty\ftqc@pchecks{}{%
+      \foreach \ftqc@c in \ftqc@pchecks {\expandafter\ftqc@star\ftqc@c\@nil}}%
+    \ifdefempty\ftqc@plines{}{%
+      \foreach \ftqc@a/\ftqc@b in \ftqc@plines \draw[ftqc marked line] (z-\ftqc@a) -- (z-\ftqc@b);}%
+    % qubits and checks
+    \foreach \ftqc@Y in {0,...,\ftqc@m} {%
+      \foreach \ftqc@X in {0,...,\ftqc@m}
+        \node[ftqc data] (h-\ftqc@X-\ftqc@Y) at (h-\ftqc@X-\ftqc@Y) {};
+      \foreach \ftqc@X in {1,...,\ftqc@m}
+        \node[ftqc Z check] (z-\ftqc@X-\ftqc@Y) at (z-\ftqc@X-\ftqc@Y) {\ftqc@letter{Z}};}
+    \foreach \ftqc@Y in {0,...,\ftqc@mm} {%
+      \foreach \ftqc@X in {0,...,\ftqc@mm}
+        \node[ftqc data] (v-\ftqc@X-\ftqc@Y) at (v-\ftqc@X-\ftqc@Y) {};
+      \foreach \ftqc@X in {0,...,\ftqc@m}
+        \node[ftqc X check] (x-\ftqc@X-\ftqc@Y) at (x-\ftqc@X-\ftqc@Y) {\ftqc@letter{X}};}
+    \ifdefempty\ftqc@pchecks{}{%
+      \foreach \ftqc@c in \ftqc@pchecks {\expandafter\ftqc@markcheck\ftqc@c\@nil}}%
+    \ifftqc@logz
+      \foreach \ftqc@Y in {0,...,\ftqc@m} \node[ftqc marked data] at (h-0-\ftqc@Y) {};
+    \fi
+    \ifdefempty\ftqc@pdata{}{%
+      \foreach \ftqc@c in \ftqc@pdata \node[ftqc marked data] at (\ftqc@c) {};}%
+    \ifftqc@coords
+      \foreach \ftqc@X in {1,...,\ftqc@m}
+        \node[font=\scriptsize] at (2*\ftqc@X,-.9) {$X{=}\ftqc@X$};
+      \foreach \ftqc@Y in {0,...,\ftqc@m}
+        \node[font=\scriptsize,left] at (-.1,2*\ftqc@Y) {$Y{=}\ftqc@Y$};
+    \fi
+    \ftqc@pextra
+  \end{tikzpicture}%
+  \endgroup}
+% \ftqc@star z-X-Y draws the lines from a check to its data qubits, inside the patch.
+\def\ftqc@star#1-#2-#3\@nil{%
+  \def\ftqc@tmp{#1}\def\ftqc@isz{z}%
+  \begin{scope}
+    \ifx\ftqc@tmp\ftqc@isz
+      \clip (z-1-0 -| h-0-0) ++(-.01,-.01) rectangle ([shift={(.01,.01)}]h-\ftqc@m-\ftqc@m);
+      \draw[ftqc marked edge,ftqcZ] (z-#2-#3) +(-1,0) -- +(1,0) +(0,-1) -- +(0,1);
+    \else
+      \clip (h-0-0) ++(-.01,-.01) rectangle ([shift={(.01,.01)}]h-\ftqc@m-\ftqc@m);
+      \draw[ftqc marked edge,ftqcX] (x-#2-#3) +(-1,0) -- +(1,0) +(0,-1) -- +(0,1);
+    \fi
+  \end{scope}}
+
+% \ftqc@markcheck z-X-Y draws the box of a marked check.
+\def\ftqc@markcheck#1-#2-#3\@nil{%
+  \def\ftqc@tmp{#1}\def\ftqc@isz{z}%
+  \ifx\ftqc@tmp\ftqc@isz
+    \node[ftqc Z check,fill=ftqcZ!40,ftqc marked check] at (z-#2-#3) {\ftqc@letter{Z}};%
+  \else
+    \node[ftqc X check,fill=ftqcX!45,ftqc marked check] at (x-#2-#3) {\ftqc@letter{X}};%
+  \fi}
+
+% ------------------------------------------------------------------------------------------------
+% The matching graph
+% ------------------------------------------------------------------------------------------------
+%
+% \MatchingCell[keys]
+%
+% One cell of the matching graph, with the vertices (t,X,Y), t,X,Y in {0,1}. Time t runs upwards,
+% X to the right and Y towards the reader. A line in the direction (a,b,c) starts at the corner whose
+% coordinates are 1 where the direction is negative and 0 elsewhere.
+%
+% Keys:
+%   lines={ENTRY,...}   the lines that are drawn. An entry is one of
+%                         {0,1,0}                      a direction, labelled by itself
+%                         {0,1,0}/TEXT                 with the label TEXT
+%                         {0,1,0}/TEXT/.3              the label at .3 of the way along the line
+%                         {0,1,0}/TEXT/.3/{dashed}     with TikZ options for the line
+%                       Put TEXT in braces if it contains a comma or a slash. Default: the six
+%                       directions of the matching graph of the surface-code circuit.
+%   x vector={3.6cm,0cm}, y vector={-1.7cm,-1.2cm}, t vector={0cm,3.3cm}
+%                       the images of the three unit vectors, as lengths with units
+%   axes=true|false     draw the axes (default: true)
+%   cube=true|false     draw the edges of the cell (default: true)
+%   tikz={...}          options for the tikzpicture
+%   extra={...}         TikZ code drawn on top; the corners are the nodes m-t-X-Y
+%
+% Example: \MatchingCell[lines={{0,1,0}/$a$, {1,-1,1}/$b$/.7}]
+%
+% Styles: ftqc vertex, ftqc cell line, ftqc cell label, ftqc cube, ftqc axis.
+\tikzset{
+  ftqc vertex/.style={circle,draw=black!80,fill=black!12,line width=.5pt,inner sep=0pt,
+    minimum size=2.2mm},
+  ftqc cell line/.style={line width=1.5pt},
+  ftqc cell label/.style={fill=white,inner sep=1.3pt,font=\footnotesize},
+  ftqc cube/.style={draw=black!25,line width=.5pt},
+  ftqc axis/.style={draw=black!70,line width=.5pt,-{Stealth[length=1.6mm]}},
+}
+\usetikzlibrary{arrows.meta}
+\pgfkeys{
+  /ftqc/cell/.is family, /ftqc/cell/.cd,
+  lines/.store in=\ftqc@clines,
+  x vector/.store in=\ftqc@xvec,
+  y vector/.store in=\ftqc@yvec,
+  t vector/.store in=\ftqc@tvec,
+  axes/.is if=ftqc@axes, axes/.default=true,
+  cube/.is if=ftqc@cube, cube/.default=true,
+  tikz/.store in=\ftqc@ctikz,
+  extra/.store in=\ftqc@cextra,
+}
+\newif\ifftqc@axes
+\newif\ifftqc@cube
+% Colour and label position of the usual directions. Other directions are black, with the label at
+% the middle.
+\newcommand*\ftqc@direction[3]{\csdef{ftqc@dcol@#1}{#2}\csdef{ftqc@dpos@#1}{#3}}
+\ftqc@direction{0,1,0}{ftqcMark}{.32}
+\ftqc@direction{1,0,0}{ftqcZ}{.82}
+\ftqc@direction{0,0,1}{ftqcX}{.55}
+\ftqc@direction{1,0,1}{violet}{.5}
+\ftqc@direction{1,-1,1}{brown!80!black}{.22}
+\ftqc@direction{1,1,0}{red!75!black}{.82}
+\newcommand\MatchingCell[1][]{%
+  \begingroup
+  \pgfkeys{/ftqc/cell/.cd,
+    lines={{0,1,0},{1,0,0},{0,0,1},{1,0,1},{1,-1,1},{1,1,0}},
+    x vector={3.6cm,0cm}, y vector={-1.7cm,-1.2cm}, t vector={0cm,3.3cm},
+    axes=true, cube=true, tikz={}, extra={}, #1}%
+  \edef\ftqc@tmp{\noexpand\begin{tikzpicture}[baseline=(current bounding box.center),
+    x={(\ftqc@xvec)},y={(\ftqc@yvec)},z={(\ftqc@tvec)},
+    \expandonce\ftqc@ctikz]}%
+  \ftqc@tmp
+    \ifftqc@cube
+      \foreach \ftqc@a in {0,1} \foreach \ftqc@b in {0,1}
+        \draw[ftqc cube] (\ftqc@a,\ftqc@b,0) -- (\ftqc@a,\ftqc@b,1)
+          (\ftqc@a,0,\ftqc@b) -- (\ftqc@a,1,\ftqc@b) (0,\ftqc@a,\ftqc@b) -- (1,\ftqc@a,\ftqc@b);
+    \fi
+    \ifftqc@axes
+      \draw[ftqc axis] (1,0,0) -- (1.32,0,0) node[right] {$X$};
+      \draw[ftqc axis] (0,1,0) -- (0,1.35,0) node[below left,inner sep=1pt] {$Y$};
+      \draw[ftqc axis] (0,0,1) -- (0,0,1.25) node[above] {$t$};
+    \fi
+    \foreach \ftqc@t in {0,1} \foreach \ftqc@X in {0,1} \foreach \ftqc@Y in {0,1}
+      \coordinate (m-\ftqc@t-\ftqc@X-\ftqc@Y) at (\ftqc@X,\ftqc@Y,\ftqc@t);
+    % all lines first, so that no line covers a label
+    \foreach \ftqc@e in \ftqc@clines {%
+      \ftqc@cellentry
+      \edef\ftqc@tmp{\noexpand\draw[ftqc cell line,draw=\ftqc@c,\expandonce\ftqc@o]}%
+      \ftqc@tmp (\ftqc@from) -- (\ftqc@to);}%
+    \foreach \ftqc@t in {0,1} \foreach \ftqc@X in {0,1} \foreach \ftqc@Y in {0,1}
+      \node[ftqc vertex] (m-\ftqc@t-\ftqc@X-\ftqc@Y) at (\ftqc@X,\ftqc@Y,\ftqc@t) {};
+    \foreach \ftqc@e in \ftqc@clines {%
+      \ftqc@cellentry
+      \path (\ftqc@from) -- (\ftqc@to)
+        node[pos=\ftqc@p,ftqc cell label,text=\ftqc@c] {\ftqc@l};}%
+    \ftqc@cextra
+  \end{tikzpicture}%
+  \endgroup}
+% \ftqc@cellentry reads the entry \ftqc@e of the list of lines and fills in what is missing.
+\def\ftqc@split#1/#2/#3/#4/#5\@nil{%
+  \def\ftqc@d{#1}\def\ftqc@l{#2}\def\ftqc@p{#3}\def\ftqc@o{#4}}
+\newcommand*\ftqc@cellentry{%
+  \expandafter\ftqc@split\ftqc@e////\@nil
+  \ifdefempty\ftqc@l{\edef\ftqc@l{$(\ftqc@d)$}}{}%
+  \ifdefempty\ftqc@p{\def\ftqc@p{.5}\ifcsdef{ftqc@dpos@\ftqc@d}{\letcs\ftqc@p{ftqc@dpos@\ftqc@d}}{}}{}%
+  \def\ftqc@c{black}\ifcsdef{ftqc@dcol@\ftqc@d}{\letcs\ftqc@c{ftqc@dcol@\ftqc@d}}{}%
+  \expandafter\ftqc@ends\ftqc@d\@nil}
+% The ends of the line in the direction (#1,#2,#3), in the order X,Y,t of the TikZ coordinates.
+\def\ftqc@ends#1,#2,#3\@nil{%
+  \pgfmathtruncatemacro\ftqc@ta{#1<0}\pgfmathtruncatemacro\ftqc@tb{\ftqc@ta+(#1)}%
+  \pgfmathtruncatemacro\ftqc@xa{#2<0}\pgfmathtruncatemacro\ftqc@xb{\ftqc@xa+(#2)}%
+  \pgfmathtruncatemacro\ftqc@ya{#3<0}\pgfmathtruncatemacro\ftqc@yb{\ftqc@ya+(#3)}%
+  \edef\ftqc@from{\ftqc@xa,\ftqc@ya,\ftqc@ta}\edef\ftqc@to{\ftqc@xb,\ftqc@yb,\ftqc@tb}}
+
+\endinput

@@ -405,9 +405,6 @@ end General
 
 section Qubit
 
-theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x : F2, f x = f 0 + f 1 := by
-  rw [show (Finset.univ : Finset F2) = {0, 1} from rfl, Finset.sum_pair (by decide)]
-
 /-- The single-qubit operator `X^x Z^z`, sending `|s⟩` to `(-1)^(z s) |s + x⟩`. -/
 def xzMat (x z : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun t s => if t = s + x then (-1) ^ (z * s).val else 0
@@ -427,6 +424,10 @@ noncomputable def sigmaSum : Matrix F2 F2 ℂ := sigmaX + sigmaY + sigmaZ
 theorem xzMat_apply (x z t s : F2) :
     xzMat x z t s = if t = s + x then (-1) ^ (z * s).val else 0 := rfl
 
+theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
+  ext a c
+  simp [xzMat_apply, Matrix.one_apply]
+
 /-- Explicit entries of the single-qubit matrices, for case analysis on `F2`. -/
 theorem F2_cases (a : F2) : a = 0 ∨ a = 1 := F2.eq_zero_or_eq_one a
 
@@ -440,7 +441,7 @@ attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
 /-- `(X + Y + Z) ^ 2 = 3`: the three Pauli matrices anticommute pairwise and square to `1`. -/
 theorem sigmaSum_mul_self : sigmaSum * sigmaSum = (3 : ℂ) • 1 := by
   ext a b
-  simp only [sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, sum_F2, Matrix.add_apply,
+  simp only [sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq, Matrix.add_apply,
     Matrix.smul_apply, xzMat_apply, Matrix.one_apply, smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp <;> ring_nf <;> simp [Complex.I_sq] <;> ring
@@ -469,7 +470,7 @@ theorem faceState_conjTranspose (c : ℝ) : (faceState c)ᴴ = faceState c := by
   simp [faceState, Matrix.conjTranspose_smul, sigmaSum_conjTranspose]
 
 theorem trace_sigmaSum : sigmaSum.trace = 0 := by
-  simp [Matrix.trace, sum_F2, sigmaSum, sigmaX, sigmaY, sigmaZ, xzMat_apply]
+  simp [Matrix.trace, F2.sum_eq, sigmaSum, sigmaX, sigmaY, sigmaZ, xzMat_apply]
 
 theorem trace_faceState (c : ℂ) : (faceState c).trace = 1 := by
   simp only [faceState, Matrix.trace_smul, Matrix.trace_add, Matrix.trace_one, Matrix.trace_smul,
@@ -554,11 +555,11 @@ theorem isSpectralFamily_projR : IsSpectralFamily projR where
 theorem mul_mul_eq_trace_smul (P A : Matrix F2 F2 ℂ) (hP : P * P = P) (htr : P.trace = 1) :
     P * A * P = (P * A).trace • P := by
   have h1 : P 0 0 * P 0 0 + P 0 1 * P 1 0 = P 0 0 := by
-    simpa [Matrix.mul_apply, sum_F2] using congrFun (congrFun hP 0) 0
-  have h5 : P 0 0 + P 1 1 = 1 := by simpa [Matrix.trace, sum_F2] using htr
+    simpa [Matrix.mul_apply, F2.sum_eq] using congrFun (congrFun hP 0) 0
+  have h5 : P 0 0 + P 1 1 = 1 := by simpa [Matrix.trace, F2.sum_eq] using htr
   ext i j
   rcases F2_cases i with rfl | rfl <;> rcases F2_cases j with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_F2, Matrix.trace, Matrix.diag_apply, Matrix.smul_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, Matrix.trace, Matrix.diag_apply, Matrix.smul_apply,
       smul_eq_mul]
   · linear_combination A 1 1 * (h1 - P 0 0 * h5)
   · linear_combination -(A 0 1 * (h1 - P 0 0 * h5))
@@ -710,7 +711,7 @@ theorem rGate_pow_three : rGate ^ 3 = -1 := by
 theorem rGate_conj_sigmaX : rGate * sigmaX * rGateᴴ = sigmaZ := by
   rw [rGate_conjTranspose]
   ext a b
-  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, sum_F2,
+  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq,
     Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
@@ -720,7 +721,7 @@ theorem rGate_conj_sigmaX : rGate * sigmaX * rGateᴴ = sigmaZ := by
 theorem rGate_conj_sigmaZ : rGate * sigmaZ * rGateᴴ = sigmaY := by
   rw [rGate_conjTranspose]
   ext a b
-  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, sum_F2,
+  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq,
     Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
@@ -730,7 +731,7 @@ theorem rGate_conj_sigmaZ : rGate * sigmaZ * rGateᴴ = sigmaY := by
 theorem rGate_conj_sigmaY : rGate * sigmaY * rGateᴴ = sigmaX := by
   rw [rGate_conjTranspose]
   ext a b
-  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, sum_F2,
+  simp only [rGate, sigmaSum, sigmaX, sigmaY, sigmaZ, Matrix.mul_apply, F2.sum_eq,
     Matrix.smul_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, xzMat_apply,
     smul_eq_mul]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;> ring_nf <;>
@@ -890,7 +891,7 @@ noncomputable def uT : Matrix F2 F2 ℂ := sigmaX * (Qubit.rot (Real.pi / 4))ᴴ
 
 theorem uT_apply (a b : F2) :
     uT a b = if a = b then 0 else if a = 0 then tPhase⁻¹ ^ 2 else tPhase ^ 2 := by
-  rw [uT, Matrix.mul_apply, sum_F2]
+  rw [uT, Matrix.mul_apply, F2.sum_eq]
   simp only [sigmaX, xzMat_apply, Matrix.conjTranspose_apply, rot_pi_div_four_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp [star_tPhase]
@@ -907,14 +908,14 @@ theorem magicStateTPerp_one : magicStateTPerp 1 = -(tPhase * invSqrt2) := by
 /-- `U |T⟩ = |T⟩` (Gottesman, p. 241). -/
 theorem uT_mulVec_magicStateT : uT *ᵥ magicStateT = magicStateT := by
   funext a
-  simp only [Matrix.mulVec, dotProduct, sum_F2, uT_apply]
+  simp only [Matrix.mulVec, dotProduct, F2.sum_eq, uT_apply]
   rcases F2_cases a with rfl | rfl <;> simp [magicStateT_zero, magicStateT_one] <;>
     field_simp [tPhase_ne_zero]
 
 /-- `U Z|T⟩ = -Z|T⟩`. -/
 theorem uT_mulVec_magicStateTPerp : uT *ᵥ magicStateTPerp = -magicStateTPerp := by
   funext a
-  simp only [Matrix.mulVec, dotProduct, sum_F2, uT_apply, Pi.neg_apply]
+  simp only [Matrix.mulVec, dotProduct, F2.sum_eq, uT_apply, Pi.neg_apply]
   rcases F2_cases a with rfl | rfl <;> simp [magicStateTPerp_zero, magicStateTPerp_one] <;>
     field_simp [tPhase_ne_zero]
 
@@ -922,7 +923,7 @@ theorem uT_mulVec_magicStateTPerp : uT *ᵥ magicStateTPerp = -magicStateTPerp :
 theorem uT_sq : uT ^ 2 = 1 := by
   rw [sq]
   ext a b
-  simp only [Matrix.mul_apply, sum_F2, uT_apply, Matrix.one_apply]
+  simp only [Matrix.mul_apply, F2.sum_eq, uT_apply, Matrix.one_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;> simp <;>
     field_simp [tPhase_ne_zero]
 
@@ -937,7 +938,7 @@ theorem tPhase_mul_star : tPhase * starRingEnd ℂ tPhase = 1 := by
 theorem tBasis_orthonormal (i j : Bool) :
     star (tBasis i) ⬝ᵥ tBasis j = if i = j then 1 else 0 := by
   cases i <;> cases j <;>
-    simp only [tBasis, dotProduct, sum_F2, Pi.star_apply, magicStateT_zero, magicStateT_one,
+    simp only [tBasis, dotProduct, F2.sum_eq, Pi.star_apply, magicStateT_zero, magicStateT_one,
       magicStateTPerp_zero, magicStateTPerp_one, RCLike.star_def, map_mul, map_neg, map_inv₀,
       star_tPhase, star_invSqrt2, inv_inv] <;> simp <;>
     field_simp [tPhase_ne_zero] <;> norm_num [invSqrt2_sq]
@@ -977,7 +978,7 @@ theorem twirlT_eq (ρ : Matrix F2 F2 ℂ) :
 /-- `Z|T⟩⟨T|Z = |Z T⟩⟨Z T|`. -/
 theorem ketBra_magicStateTPerp : ketBra magicStateTPerp = sigmaZ * ketBra magicStateT * sigmaZ := by
   ext a b
-  simp only [ketBra, vecMulVec_apply, Matrix.mul_apply, sum_F2, Pi.star_apply, sigmaZ,
+  simp only [ketBra, vecMulVec_apply, Matrix.mul_apply, F2.sum_eq, Pi.star_apply, sigmaZ,
     xzMat_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp [magicStateTPerp_zero, magicStateTPerp_one, magicStateT_zero, magicStateT_one]

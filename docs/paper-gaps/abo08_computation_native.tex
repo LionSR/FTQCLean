@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A recursive threshold using the supplied computation code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The public result in the namespace
+\texttt{Network.ComputationCode.Definition20} is
+\texttt{theorem12\_13\_native}. It applies to the finite,
+self-recursive unit-spread case of Definition~20 in the published
+edition of Aharonov and Ben-Or~\cite{abo}, p.~1263, with at least
+two correctable sites. The source uses the same alphabet, begins
+with no live inputs and reports a nonempty register. All its
+preparations are charged. A single circuit and vote work for
+every final classical function and for both noise experiments.
+The error uses the sum of absolute differences in Section~2.6.
+
+\section*{What the theorem takes as input}
+
+Fix finite-dimensional qudits and a set \(W\) of gates of one
+fixed arity, with the universality data of Definition~19. The
+physical library is \texttt{(Target.alphabet W).clocked}. It
+contains these gates, blank preparation, discard and explicit
+waits. The input is a \texttt{Definition20} for this library with
+\(q\) correctable sites and spread one. The same implementation
+of every primitive is available at every recursion depth.
+Finiteness of the gate set gives a common period and footprint.
+The proof uses the supplied code, recovery, procedures and reader
+at each level. It does not switch to the separate thirteen-site
+construction.
+
+The more general \texttt{native\_threshold} takes \(k>0\) with
+\(2k\le q\). Its program is \texttt{protect}. In particular,
+\texttt{native\_compatible} proves all three one-level facts
+used below from the library, including synchronization of a
+discard with its retained-output comparison. No statement about
+the correctness of good fault paths or the existence of a noisy
+compiler is included in the input.
+
+\section*{The physical clock and the boundary}
+
+In Sections~7.2 and 7.3, pp.~1263--1264, a correction and a
+procedure form a working period. Our active rectangles start with
+\(k+1\) correction passes on each input block. They therefore
+contain a clean correction on each block if at most \(k\) child
+locations fail. This changes the printed schedule, as certified
+by \texttt{passes\_cost}. With \(k=1\) the extra cost before the
+procedure is one correction. This allows every incoming block,
+even one outside the correctable sector, to be treated using the
+range condition on clean recovery. The preceding note
+\texttt{abo08\_computation\_rectangles.tex} gives the one-level
+operator argument.
+
+For one physical pattern, let \(a\) count the faults in the
+parallel recoveries and \(b\) count the faults in the gate. The
+weights charged to the separate recoveries sum to \(a\).
+\texttt{active\_step} bounds the outgoing sector by \(a+b\).
+The later waits can add only their own charges, by
+\texttt{trailing\_writes}. No additional \(k\) is allocated to
+padding. A memory tile reserves a final wait on every site.
+\texttt{Released.exists\_of\_tail} replaces these waits by
+discards at precisely the same addresses and time. The resulting
+book has a synchronized retained version for the shadow argument.
+A trace-preserving comparison with the discarded blocks retained
+can therefore be restricted to the visible outputs under a joint
+fault on the struck sites of a tick.
+
+\section*{The induction used in place of a site-count inference}
+
+Definition~22 on p.~1265 gives the recursion used for the fault
+labels. A leaf is good when clear. A parent is good when at most
+\(k\) children are bad. There is no probability assumption in
+this recursion. At an intermediate boundary the proof uses
+operator spans with separate input and output masks. Regular
+positions carry sector encoders and correcting functionals.
+A bad position permits an arbitrary matrix with the required
+closure on the logical side. Matrix units allow joint operators
+on several positions. \texttt{Corrects.recursive} compresses each
+matrix in a path span through an arbitrary number of levels.
+\texttt{Corrects.replaced\_channel} gives equality as channels,
+including off-diagonal matrix units, for arbitrary encoded inputs
+under sparse local replacements. Its two endpoint maps are
+mathematical comparisons.
+
+For a joint operation per tick, the stronger constraint on the
+physical response matters in the presence of discard.
+\texttt{Corrects.mixed\_mass} proves, on a closed sparse path,
+\[
+ \operatorname{tr} L(D_r^*(M)) =
+ \operatorname{tr} L(I)\,
+ \operatorname{tr} U^*(M).
+\]
+Here \(D_r\) is the mathematical comparison, \(U\) is the ideal
+source and \(L\) is a term in the physical response space. The
+factor on the right is fixed by testing the identity. The
+comparison commutes with restriction to the visible outputs,
+as proved by \texttt{RecoveryRange.repeated\_link}. These
+statements give the needed logical conclusion of Lemma~9.
+They do not establish the stronger claim of a common exceptional
+set in Definition~21 for a coherent sum of path operators at
+each printed working period.
+
+\section*{Physical readout, Lemma 10}
+
+An encoded letter need not be identifiable by inspecting the
+computational basis support of its codeword. The reader performs
+the supplied correction and decoding circuits on its block.
+\texttt{branch\_reader} charges faults in both of these and
+incorrect child reports against the same bound. The strict
+majority margin follows from correction, since \(2q<|S|\) for
+the site set \(S\).
+
+The proof transports a quantum test \(P\) by the adjoint
+comparison. For an allowed encoder bank \(T\) and a logical path
+matrix \(M\), it proves
+\[
+ D^*(P) T M = T P M .
+\]
+Indeed, each Kraus operator of \(D\) paired with \(T\) acts by a
+scalar off the bad mask, and \(P\) commutes on the path space
+with the remaining masked action. Completeness of \(D\) then
+gives the identity. One more changed site per block is allowed
+when checking stability since \(k+1\le q\).
+\texttt{Corrects.stable\_test} and \texttt{Corrects.filter\_fit}
+carry the test through the next level. The base case uses a clean mask.
+The test suite includes a negative control explaining why a raw
+basis test on a completely bad logical wire cannot be assumed
+stable. The actual ballot is contracted by \texttt{Observes.step}
+and \texttt{Observes.recursive}. Finally
+\texttt{Corrects.sparse\_joint} cuts the physical timeline and
+uses trace preservation on its two sides.
+
+\section*{Counting, signed terms and cost}
+
+Let \(A\) be \texttt{NativeCompiler.slots}, including reader
+addresses. Theorems \texttt{rowLocation\_once}
+and \texttt{row\_marked} identify the random variables with the
+occupied events of the reordered clock. The stochastic proof
+uses the local-stochastic bound on simultaneous inclusions, so
+it also covers independent coins. It allows auxiliary classical
+records and an arbitrary joint channel on the struck outputs at
+each tick. The coherent proof separately controls the signed
+sum using the tensor-local diamond-norm model of Sections~2.9
+and~8. The masked replacements agree on good paths by
+\texttt{Corrects.sparse\_replaced}. The estimates of
+\texttt{Corrects.coherent\_error} are norm estimates. Only the
+executed channel is used as a probability distribution.
+\texttt{coherent\_on\_rows} transports this estimate to the
+same reordered circuit.
+
+The common sufficient rate is
+\[
+ \min\left\{
+ \frac{1}{2(\binom{A}{k+1}+1)},\
+ \frac{1}{2\cdot4^A}\right\}.
+\]
+These are conservative constants for the arguments of
+Lemma~11, p.~1268, and Section~8.2. They make no optimality
+claim about the rates in the paper. Write \(v\) for the
+number of original locations and \(B\) for the output register.
+The level is \texttt{PhysicalClock.depth} at volume \(v+|B|\)
+and tolerance \(\min(\epsilon,1)/4\). The factors of two allow
+for the signed bound and for unhalved variation. Fixed arity
+bounds \(v+|B|\) by a constant times \(v\).
+\texttt{timed\_budget} proves the three bounds
+\[
+ \mathrm{space}\le n C_s L^{d_s},\qquad
+ \mathrm{time}\le t C_t L^{d_t},\qquad
+ \mathrm{locations}\le v C_v L^{d_v},\qquad
+ L=\log\frac{v}{\min(\epsilon,1/2)} .
+\]
+Here \(n\) is source workspace including internal live wires,
+and \(t\) is source duration. All constants in
+\texttt{NativeCompiler.budget} are fixed before the source and
+tolerance. The input count alone could be zero for these sources.
+
+\section*{Scope of the direct result}
+
+This resolves the closed-source unit-spread case with a guarded
+schedule. The printed repeated-input loader on p.~1263 uses a
+transversal controlled addition and an encoding identity. Neither
+is supplied by arbitrary Definition~19 gate density. Wider spread
+also has different hypotheses on whole rectangles. Those gates
+and that arithmetic require separate arguments. The preceding
+existential theorems using compilation into a connected code
+and the separate executable printers remain distinct results.
+The mathematical construction here makes finite choices of
+placements and a retained circuit. It gives circuit resource
+bounds without asserting a Turing runtime for these choices.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

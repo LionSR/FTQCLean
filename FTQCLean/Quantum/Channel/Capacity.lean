@@ -413,14 +413,6 @@ theorem linearMap_ext_single {a b : Type} [Finite a] [DecidableEq a]
     rw [Matrix.smul_single, smul_eq_mul, mul_one]
   rw [hs, map_smul, map_smul, h]
 
-/-- A matrix unit of a register is the product of the matrix units of the sites. -/
-theorem single_eq_piKron {ι : Type} [Fintype ι] {X : ι → Type} [∀ i, DecidableEq (X i)]
-    (x x' : ∀ i, X i) :
-    Matrix.single x x' (1 : ℂ) = piKronecker fun i ↦ Matrix.single (x i) (x' i) 1 := by
-  ext y y'
-  simp only [piKronecker_apply, Matrix.single_apply, Finset.prod_boole, Finset.mem_univ,
-    true_implies, funext_iff, forall_and]
-
 /-- **The product of compositions is the composition of products**:
 `⨂ i, (L_i ∘ K_i) = (⨂ i, L_i) ∘ (⨂ i, K_i)`, as maps. -/
 theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
@@ -430,7 +422,7 @@ theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
       (ManyBody.prodFamily L).map ∘ₗ (ManyBody.prodFamily K).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, LinearMap.comp_apply, ManyBody.map_prodFamily_piKronecker,
+  rw [Matrix.single_eq_piKronecker, LinearMap.comp_apply, ManyBody.map_prodFamily_piKronecker,
     ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
   simp only [KrausFamily.map_comp]
 
@@ -441,7 +433,8 @@ theorem _root_.KrausFamily.map_pi_congr {ι : Type} [Fintype ι] [DecidableEq ι
     (ManyBody.prodFamily K).map = (ManyBody.prodFamily L).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
+  rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker,
+    ManyBody.map_prodFamily_piKronecker]
   simp only [h]
 
 end TensorProducts
@@ -473,7 +466,7 @@ theorem map_tensorPow_congr [Fintype α] {N N' : KrausFamily α β} (h : N.map =
 theorem map_tensorPow_idFamily [Fintype α] [DecidableEq α] (n : ℕ) :
     ((Capacity.idFamily α).tensorPow n).map = LinearMap.id := by
   refine Capacity.linearMap_ext_single fun x x' ↦ ?_
-  rw [Capacity.single_eq_piKron, tensorPow, ManyBody.map_prodFamily_piKronecker]
+  rw [Matrix.single_eq_piKronecker, tensorPow, ManyBody.map_prodFamily_piKronecker]
   simp only [Capacity.map_idFamily, LinearMap.id_apply]
 
 end KrausFamily

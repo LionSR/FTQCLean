@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SUMSyndrome
 
 open scoped Matrix
 open Matrix FTQCLean.AharonovBenOr

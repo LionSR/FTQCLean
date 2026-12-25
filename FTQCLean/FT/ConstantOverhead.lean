@@ -1733,7 +1733,7 @@ theorem apmSmall64_prob_xLogicalFail_le
     (by decide) hd (by decide) hw hr
   simpa [ApmSmall64.card_qubits, peierlsBlockFail, peierlsRatio] using h1
 
-/-- **Certified `Z`-error Peierls decoding bound for `ApmSmall64`** 
+/-- **Certified `Z`-error Peierls decoding bound for `ApmSmall64`**
 (`r = 8, c = 2, Δ = 14, d = 4`). -/
 theorem apmSmall64_prob_zLogicalFail_le
     [DecidablePred (· ∈ ApmSmall64.css.C_Z)]

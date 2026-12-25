@@ -12,7 +12,7 @@ import FTQCLean.FT.HGPSingleShotGatesCSS
 
 `FTQCLean.FT.SingleShotCircuit` derives the phenomenological noise of single-shot memory from the
 syndrome-extraction circuit. This file does the same for the rounds with gates of
-`FTQCLean.FT.SingleShotGates`: before round `t` a linear gate `L t` acts on the data.
+`FTQCLean.FT.SingleShotRounds`: before round `t` a linear gate `L t` acts on the data.
 
 ## The circuit
 
@@ -277,7 +277,7 @@ theorem hgp_circuit_blocks_gates_threshold {κ ι : Type*} [Fintype κ] [Fintype
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **Transversal gates on blocks of hypergraph-product codes under circuit noise**
-(Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` has a hypergraph product with at least
 `(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
 Take blocks `β`, block-linear gates whose matrices `Ms s` have at most `a ≥ 1` nonzero entries per

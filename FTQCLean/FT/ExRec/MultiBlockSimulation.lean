@@ -62,7 +62,8 @@ distance at least `2 t + 1`. The result is an instance of the library's interfac
 * `PauliFrame.MBProtocol.flip_eq_zero_of_good` (**Theorem 14.2** for multi-block circuits).
 * `PauliFrame.MBProtocol.reduce_rate`, `PauliFrame.MBProtocol.levelReduces` (**Theorem 14.6**,
   eqs. (14.42), (14.49)).
-* `PauliFrame.MBProtocol.statDist_out_le`, `PauliFrame.MBProtocol.statDist_out_le_thresholdRate`:
+* `PauliFrame.MBProtocol.totalVariationDistance_out_le`,
+  `PauliFrame.MBProtocol.tvDist_out_le_thresholdRate`:
   one level of fault tolerance for multi-block circuits, also in threshold form (eq. (14.50)).
 * `PauliFrame.MBCircuit.deg_gate`, `PauliFrame.MBProtocol.card_exRec_le`: a two-block gate exRec
   has four EC gadgets.
@@ -1409,7 +1410,7 @@ theorem levelReduces (hdet : P.IsDeterministic op) (I : Type*) [Fintype I] {A : 
 `FT(C)`, the outcome flips of all `m` blocks are `0` except with probability at most
 `(2 m + n) * A.choose (t + 1) * q ^ (t + 1)`, where `2 m + n` is the number of locations of `C`
 (Gottesman, Section 14.6.2, eqs. (14.49) and (14.59) for one level). -/
-theorem statDist_out_le (hdet : P.IsDeterministic op) {I : Type*} [Fintype I] {A : ℕ}
+theorem totalVariationDistance_out_le (hdet : P.IsDeterministic op) {I : Type*} [Fintype I] {A : ℕ}
     (hA : ExRecSizeLE Le Lp Lm Lg₁ Lg₂ A) {q : ℝ} (hq : 0 ≤ q)
     (ν : AdvNoise (P.ftCircuit op hdet) I) (hν : ∀ l, ν.rate l ≤ q) :
     totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) * (A.choose (t + 1) * q ^ (t + 1))
@@ -1423,14 +1424,14 @@ theorem statDist_out_le (hdet : P.IsDeterministic op) {I : Type*} [Fintype I] {A
 /-- **One level of fault tolerance for multi-block circuits in threshold form** (Gottesman,
 eqs. (14.49), (14.50)): with `c = A.choose (t + 1)` and `p_th = c ^ (-1 / t)`, the outcome of
 `FT(C)` under noise of rate `p` is within `(2 m + n) * p_th * (p / p_th) ^ (t + 1)` of ideal. -/
-theorem statDist_out_le_thresholdRate (hdet : P.IsDeterministic op) {I : Type*} [Fintype I]
+theorem tvDist_out_le_thresholdRate (hdet : P.IsDeterministic op) {I : Type*} [Fintype I]
     {A : ℕ} (hA : ExRecSizeLE Le Lp Lm Lg₁ Lg₂ A) (ht : t ≠ 0) (hAt : t + 1 ≤ A) {p : ℝ}
     (hp : 0 ≤ p) (ν : AdvNoise (P.ftCircuit op hdet) I) (hν : ∀ l, ν.rate l ≤ p) :
     totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) * (thresholdRate (A.choose (t + 1))
         t *
       (p / thresholdRate (A.choose (t + 1)) t) ^ (t + 1)) := by
   have hc : (0 : ℝ) < A.choose (t + 1) := by exact_mod_cast Nat.choose_pos hAt
-  have h := P.statDist_out_le op hdet hA hp ν hν
+  have h := P.totalVariationDistance_out_le op hdet hA hp ν hν
   have hform := mul_pow_sum_eq_thresholdRate hc ht p 1
   simp only [range_one, sum_singleton, pow_zero, pow_one] at hform
   rwa [show (A.choose (t + 1) : ℝ) * p ^ (t + 1) = p * ((A.choose (t + 1) : ℝ) * p ^ t) by ring,
@@ -1536,7 +1537,7 @@ theorem idealMBProtocol_statDist_out_le [DecidableEq ι] (hV : V ≤ Symp.dual V
     totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) *
       ((max (6 * Fintype.card ι) (Fintype.card ι + (2 * t + 1))).choose (t + 1) *
         q ^ (t + 1)) :=
-  (idealMBProtocol hV hd act hact act₂ hact₂ hP).statDist_out_le op _
+  (idealMBProtocol hV hd act hact act₂ hact₂ hP).totalVariationDistance_out_le op _
     (exRecSizeLE_idealMBProtocol t) hq ν hν
 
 /-- **A located multi-block protocol with the transversal `CNOT` for every CSS code** of distance
@@ -1580,7 +1581,8 @@ theorem cssCNOTProtocol_statDist_out_le [DecidableEq ι] (C : CSSCode ι)
     totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) *
       ((max (5 * Fintype.card ι) (Fintype.card ι + (2 * t + 1))).choose (t + 1) *
         q ^ (t + 1)) :=
-  (cssCNOTProtocol C hd act hact hP).statDist_out_le op _ (exRecSizeLE_cssCNOTProtocol t) hq ν hν
+  (cssCNOTProtocol C hd act hact hP).totalVariationDistance_out_le op _ (exRecSizeLE_cssCNOTProtocol
+      t) hq ν hν
 
 end Ideal
 

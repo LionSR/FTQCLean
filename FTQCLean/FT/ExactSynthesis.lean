@@ -323,7 +323,7 @@ theorem length_invWord_le (w : List Gate) (hw : Gate.W ∉ w) :
 
 /-! ### The column reduction -/
 
-theorem zmod_two_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
+theorem F2.eq_zero_or_eq_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
   revert x; decide
 
 theorem add_div_comm (a b c d : ℂ) : a / d + c * (b / d) = (a + c * b) / d := by ring
@@ -395,7 +395,7 @@ theorem column_reduce (n : ℕ) : ∀ (k : ℕ) (u v : ZOmega), 2 * k + (parity 
         (by rw [h1, toC_mul, toC_s2, pow_succ']; field_simp)
       exact ⟨L, a, ha, hb, by omega, by omega, hW⟩
     have hpar := (omega8_pow_mul_conj)
-    rcases zmod_two_cases (parity u) with hpu | hpu
+    rcases F2.eq_zero_or_eq_one (parity u) with hpu | hpu
     · -- `u` even: `H T^j` lowers the exponent
       obtain ⟨j, hj, y, y', hy, hy'⟩ := exists_step_even h hdiv hpu
       have hn := normSq_add_normSq_sub (hpar j) u v

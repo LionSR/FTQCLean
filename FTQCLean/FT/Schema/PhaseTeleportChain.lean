@@ -350,7 +350,7 @@ theorem sum_sg_dot_support {Q : Type} [Fintype Q] [DecidableEq Q] (S : Q → Pro
   have hq : ∀ q, ∑ a : F2, (if S q then 1 else if a = 0 then 1 else 0) * sg (c q * a) =
       if S q then (if c q = 0 then 2 else 0) else 1 := by
     intro q
-    rw [F2.sum_univ_two]
+    rw [F2.sum_eq]
     by_cases hS : S q
     · simp only [hS, ite_true, one_mul, mul_zero, sg_zero, mul_one]
       exact one_add_sg (c q)

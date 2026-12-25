@@ -1,0 +1,195 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Signed fault paths for finite quantum circuits}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\emergencystretch=4em
+
+{\raggedright\noindent
+We use the numbering of the published version of \cite{abo}.
+All declarations are under \texttt{FTQCLean.AharonovBenOr}.
+The circuit results are in \texttt{Network}.
+For the degree-four code over \(\mathbb F_{17}\) see\\
+\texttt{TwoBlockSumBoundary.PolynomialFrame.Thirteen.}\\
+\texttt{general\_noise}, \texttt{local\_approximation}
+and \texttt{translated\_noise}.\par}
+
+\section{A general local-noise theorem}
+
+Fix the synchronized polynomial library of the joint-fault note.
+Let \(A\) be its common number of available slots,
+\(T\) its duration and \(W\) its workspace multiplier.
+For a timed circuit \(u\) on no open inputs, let \(v\) be the
+number of locations, including blanks, discards and waits.
+Give the locations distinct names covering the source index type.
+Choose \(r\) by \texttt{SignedClock.depth} from \(v,\epsilon>0\)
+and the one-fault budget. All choices precede the noise.
+Every occupied physical gate can be followed by a channel of
+diamond distance at most \(\eta\) from the identity. If
+\[
+       0\leq \eta < q_A,\qquad q_A = \frac{1}{2\cdot4^A},
+\]
+the measured output has a probability law at total variation
+distance at most \(\epsilon\) from the ideal one. The same conclusion
+holds for arbitrary local channels within that radius of the
+intended gates, including rectangular channels where the input
+and output dimensions differ. This is the statement
+\texttt{local\_approximation}. Registers may be discarded at
+intermediate times. The decoder uses the same classical recursive
+block report as in the joint-fault result.
+
+{\raggedright The type \texttt{Book.Occurrence} contains just the occupied
+locations. In \texttt{Book.physical\_numbered} there is exactly
+one gate of the physical net with each such name.
+\texttt{Book.physical\_resources} preserves the count of gates,
+duration and space. The theorem \texttt{coherent\_uniform} gives one
+depth for a family of sources indexed by the same location type.
+The signed law uses separate channels at distinct locations as
+required by (2.3). There is no assumption of a random marking
+probability or of a dephased error.\par}
+
+\section{Norm and readout}
+
+For a complex-linear map \(L\), \texttt{Diamond} is the upper-bound
+predicate
+\[
+       \forall R,M,\qquad
+       \|(L\otimes I_R)(M)\|_1 \leq a\|M\|_1 .
+\]
+The reference is an arbitrary finite system and \(M\) is an
+arbitrary complex matrix. \texttt{Diamond.tp} obtains the channel
+bound from the trace-norm contraction of a Stinespring dilation
+formalized in QICLean. The lemmas \texttt{Diamond.reference}, \texttt{Diamond.comp}
+and \texttt{Diamond.both} treat reference wires, composition and
+parallel composition. The tensor upper bound suffices.
+They provide the estimates needed after (2.4).
+
+\texttt{real\_diagonal\_bound} tests the trace against a diagonal
+sign matrix. \texttt{read\_variation} then bounds the sum of the
+absolute real masses of all measured events by the same trace norm.
+The matrix need not be positive.
+
+{\raggedright The regression \texttt{AharonovBenOrPolynomialDiamond.lean}
+includes \texttt{rotations\_not\_mixtures}. For every positive
+radius there is a one-bit unitary channel in that diamond ball
+about identity for which
+\((1-p)I+pK\) is impossible for any \(0\leq p<1\) and any
+Kraus family \(K\). The test uses a vector orthogonal to the rotated
+output and a nonzero overlap with the ideal output.\par}
+
+\section{Relation to Section 8}
+
+Equations (8.1)--(8.3) first choose coefficients \(1-\eta\)
+on the ideal actions. Here the coefficient on an ideal action is one.
+Write \(D_i\) for the actual channel minus the ideal channel at
+location \(i\). For \(F\) a set of locations, let \(T(F)\) be
+the measured output with actual gates on \(F\) and ideal gates
+elsewhere. The terms \(Z(F)\) are determined by
+\[
+                     T(F)=\sum_{E\subseteq F} Z(E).
+\]
+For each fixed \(S\), \texttt{Net.reports\_inclusive} identifies
+\(\sum_{F\supseteq S}Z(F)\) with the output of the net containing
+\(D_i\) at \(i\in S\) and the actual channels on all other wires.
+This uses the one-occurrence proof \texttt{Net.evaluate\_sub},
+including parallel components. Consequently
+\[
+       \left\|\sum_{F\supseteq S} Z(F)\right\|_1
+          \leq \eta^{|S|}\|\rho\|_1 .
+\]
+This is \texttt{Net.inclusive\_bound}. It permits arbitrary
+ancillas entangled across tensor factors. The summation precedes
+the norm, avoiding a volume factor from taking absolute values
+on every unmarked position.
+
+On sparse \(F\), \texttt{Book.LocalRule.masked} gives
+\(T(F)=p\), the ideal distribution, by the mixed-source reduction
+applied to the actual assignment of local channels.
+Downward closure gives \(Z(\varnothing)=p\) and \(Z(F)=0\)
+for every nonempty sparse \(F\). This proves the required
+normalization directly for this expansion. It avoids an assumption
+of positive sparse mass in (8.15)--(8.16).
+The signed counting result of \texttt{SignedClock} gives
+\(q_0=q_A\) and \(q_{j+1}=4^Aq_j^2\). In
+\texttt{Book.LocalRule.coherent\_error} the final total
+variation is bounded by
+\[
+                 \tfrac12\big((1+q_r)^v-1\big).
+\]
+This replaces the constants in (8.6)--(8.11) and proves the final
+estimate of (8.17) for the stated physical compiler and endpoints.
+
+\section{Two further translations}
+
+\texttt{Net.claim\_nine} gives the upper bound \(s\eta+\mu\)
+for the diamond error of a noisy realization of a channel with
+noiseless error at most \(\mu\) and \(s\) locations.
+The proof telescopes the channel products, so it needs no
+smallness assumption and improves the factor three of Claim 9.
+The theorem \texttt{Implementation.run\_expand} identifies the
+actual expanded circuit with the contracted effective channels,
+also at noninvertible gates. This avoids using an inverse on
+preparations or traces in the argument after (9.2).
+
+Here is the exact scope of \texttt{translated\_noise}.
+All three alphabets use the same physical letter space.
+Fix timed implementations of the polynomial symbols in a final
+alphabet, of length at most \(s_1\) at precision
+\(0\leq\mu<q_A\). The rate \((q_A-\mu)/(s_1+1)\) is positive.
+Now take a source of volume \(v\) in a possibly different alphabet
+and timed polynomial implementations of its symbols at precision
+\(\epsilon/(v+1)\) with at most \(s_0\) locations.
+The theorem constructs the two substitutions and the intervening
+recursive simulation. It proves accuracy \(\epsilon\) from the
+gate-level bounds and a complete numbering of the new occurrences.
+
+For clarity write \(t_i,w_i\) for the two compiler clock and
+workspace factors and set
+\[
+ e=\min(\epsilon/4,1/2),\qquad
+ B(b)=b^2\max\{1,\log_2((vs_0+1)/e)\}^{\log_2 b}.
+\]
+The volume, time and space are bounded respectively by
+\(vs_0B(A)s_1\), \(t t_0B(T)t_1\) and \(w w_0B(W)w_1\),
+where \(t,w\) are source time and workspace.
+The space, time and gate estimates retain the original factors
+as in Theorems 12--14. In the mixed-source version the space
+estimate starts with peak workspace.
+
+\section{Scope of this intermediate theorem}
+
+The later notes on universal qubit compilation and joint faults
+give the end-to-end results with external repetitions.
+They construct the timed synthesis used here from Definition 19
+and the blank and discard operations specified in Section 9.
+The following limitations concern the transfer step on its own.
+
+The synthesis hypotheses are one-gate approximations with a common
+duration and explicit accounting for live waits. An implication from
+the density and inverse-closure condition of Definition 19 to such
+timed implementations, with a polylogarithmic bound on the source
+compiler, is a separate obligation of Sections 6 and 9.
+Efficient generation of a sequence from numerical input needs a
+representation and computability assumptions, absent in the bare
+density condition. No effective algorithm is inferred from it here.
+This step alone is a transfer theorem.
+
+The simulation still uses charged inputs, two recovery passes,
+the connected degree transfer and the terminal block report.
+It does not yet identify the entire Section 7.2 procedure with
+repeated external input and physically produced repetition outputs.
+The general computation-code argument in Definition 20 and the
+unrestricted forms of Theorems 12 and 13 also remain separate.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

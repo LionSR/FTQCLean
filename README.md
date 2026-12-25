@@ -15,11 +15,15 @@
 
 **FTQCLean** is a [Lean 4](https://lean-lang.org/) library built on [Mathlib](https://github.com/leanprover-community/mathlib4) (Lean `v4.37.0-rc2`) and the companion quantum-information library [QICLean](https://github.com/LionSR/QICLean). It formalizes quantum error-correcting codes, stabilizer and Clifford theory, circuit-level noise models, fault-tolerant gadgets, and threshold theorems: concatenated thresholds and their overhead, the Aharonov–Ben-Or theorem for polynomial codes, Knill's C4/C6 scheme, surface-code computation by lattice surgery, and constant-overhead fault tolerance. Much of the fault-tolerance material follows D. Gottesman's book draft *Surviving as a Quantum Computer in a Classical World*.
 
-FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 2,200 modules and contains no `sorry`; unfinished target statements live in the separate `FTQCSkel` library under [`skeleton/`](skeleton/). The entire library loads as a single import:
+FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 1,950 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
 
 ```lean
 import FTQCLean
 ```
+
+## Take part
+
+Anyone can add a proof, with or without AI. [mission.yaml](mission.yaml) lists what to read first, the theorems to prove next, an experiment to compare with, and open problems. Agents start with [AGENTS.md](AGENTS.md).
 
 ## What is formalized
 
@@ -45,9 +49,21 @@ theorem ConcatThreshold.threshold_exists_level {N : ℕ} {ε C p : ℝ}
     ∃ L : ℕ, (N : ℝ) * levelErr C 2 p L ≤ ε
 ```
 
+  For the concatenated Steane code with verified ancillas, `AGP.statDist_le` proves the threshold `1/38923 ≈ 2.57 × 10⁻⁵` for CSS circuits and local stochastic Pauli noise (`FTQCLean/FT/Tower/AGP/Threshold.lean`). Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a verified ancilla is ready when it is needed. The paper prints `2.73 × 10⁻⁵`; [docs/coverage/agp_threshold.md](docs/coverage/agp_threshold.md) and the paper-gap note explain the difference.
+
 - **Gadgets:** verified ancilla and cat-state preparation, Steane, Shor, and Knill error correction, fault-tolerant measurement, transversal gates, gate teleportation, magic-state injection, and distillation.
-- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or theorem for polynomial codes; Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
-- **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
+- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or threshold theorem for every universal gate set (their Theorem 14), also with gates between neighbours on a lattice (Theorem 15), both for source circuits of arbitrary gates on a bounded number of qudits of any dimension, such as the layered circuits of QICLean, with a threshold that depends only on the hardware gate set, and their fault-tolerant procedures for CSS and polynomial codes (Theorems 5 and 6); Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
+- **Circuit-level surface-code threshold** (Fowler, arXiv:1206.0800): the threshold theorem for the printed syndrome-extraction circuit under depolarizing noise on every preparation, wait, gate, and measurement, for both logical operators. The matching graph and the rates of its edges are derived from the circuit. The proved threshold is `p < 1/980 ≈ 1.02 × 10⁻³`, and `1/760` for the circuit with six steps in a round (`FTQCLean/FT/FowlerCircuit/OutputLaw.lean`):
+
+```lean
+theorem FowlerCircuit.eightStep_tvDist_memoryLaw_le {m T : ℕ} {b : CheckBasis} {p : ℝ}
+    (hp : 0 < p) (hp0 : p < 1 / 980) (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : IsMatchingDecoder p p dec) :
+    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+      5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980))
+```
+
+- **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, the density of the Clifford group with any one non-Clifford gate (Gottesman's Theorem 6.9, `FTQCLean/Clifford/Matrix/Universality.lean`), Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
 
 ```lean
 theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvClosed S)
@@ -66,7 +82,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 
 | Path | Contents |
 | --- | --- |
-| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, total variation distance (stated on QICLean's), GF(4), symplectic bases. |
+| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, total variation distance (stated on QICLean's), GF(4), symplectic bases; also some information theory, concentration bounds and matrix inequalities, which the library does not use yet. |
 | `FTQCLean/Binary` | Linear algebra over F₂, Edmonds' blossom algorithm, matching duality and certificates. |
 | `FTQCLean/Symplectic`, `.../Pauli`, `.../Clifford` | Symplectic spaces, qubit and qudit Pauli groups, the Clifford group, tableaux, synthesis, and the Clifford hierarchy. |
 | `FTQCLean/Classical` | Classical linear codes and their bounds. |
@@ -74,12 +90,12 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Codes` | Concrete codes: small codes, Steane, surface and toric codes, magic-state distillation and factories, Knill C4/C6. |
 | `FTQCLean/Circuit` | Flat circuits, detector error models, Kraus marginals, loss, fault histories. |
 | `FTQCLean/Quantum` | Quantum codes and channels, capacities, decoherence-free subspaces, exchange-only universality. |
-| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, Solovay–Kitaev. |
+| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, dense gate sets, Solovay–Kitaev. Guide to the Aharonov–Ben-Or files: [README](FTQCLean/FT/AharonovBenOr/README.md). |
 | `FTQCLean/Crypto` | QKD, authentication, secret sharing, multiparty computation. |
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |
 | `skeleton/` | `FTQCSkel`: target statements with `sorry` proofs, not built by `lake build`; see [`skeleton/README.md`](skeleton/README.md). |
-| `docs/` | Design documents and paper-gap notes. |
+| `docs/` | Documents, coverage tables, and paper-gap notes. |
 
 ## Building
 
@@ -102,32 +118,29 @@ On a shared machine, run Lean through `tools/lake.sh`. It passes on only `build`
 tools/lake.sh lean tests/SteaneWiring.lean
 ```
 
-The root file [`FTQCLean.lean`](FTQCLean.lean) imports every module of the library and is generated: after adding, moving, or deleting a module, run `bash tools/gen_root.sh` (optional arguments are directory prefixes to leave out of the root while work is in progress).
+The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` and `[[144, 12, 12]]` are certified by a search that the kernel evaluates (`FTQCLean/Stabilizer/ClusterSearch.lean`). `tools/bb_cluster_search.py` generates its tables and splits it into chunks; the kernel checks every table, so a wrong table fails to build.
 
 ## Proof standards
 
 - Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/`.
 - No hypothesis is added that the cited statement does not have; inequalities are transcribed as printed; restricted versions are stated separately; cases the source does not cover are recorded in `docs/paper-gaps/`.
+- Every note in `docs/paper-gaps/` has a kind and a status. `tools/gaps.py` lists the open ones, and `tools/gaps.py --check` tests the table and [`docs/open-gaps.md`](docs/open-gaps.md). `tools/check_doc_names.py` tests that the Lean names in the documents exist.
+- `lake build` checks only the modules that `FTQCLean.lean` imports, directly or not. `tools/check_modules.py` tests that these are all modules and that every one is committed.
 
-## Design documents
+## Documents
 
-The design documents (in Chinese) were written before the code. Their status paragraphs and directory trees describe the planned library; where they disagree with the source, the source is current.
+The first four documents are in Chinese. They were rewritten or checked against the source in December 2026; where they disagree with the source, the source is current.
 
 | Document | Covers |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | Scope, invariants, layers and import rules, trust levels |
-| [`docs/definitions.md`](docs/definitions.md) | Core definitions as Lean sketches |
-| [`docs/roadmap.md`](docs/roadmap.md) | Theorem targets, build order, open questions |
+| [`docs/architecture.md`](docs/architecture.md) | Scope, decisions that still hold, certificates |
+| [`docs/definitions.md`](docs/definitions.md) | The core definitions, where they are, and conventions |
+| [`docs/roadmap.md`](docs/roadmap.md) | The original targets, what is proved, what comes next |
 | [`docs/references.md`](docs/references.md) | Primary sources pinned to arXiv versions, conventions, declaration-to-source map |
+| [`docs/assumptions.md`](docs/assumptions.md) | Theorems that keep a declared assumption |
 | [`docs/qiclean_reuse.md`](docs/qiclean_reuse.md) | Definitions and lemmas replaced by QICLean's, and what moves upstream next |
-
-## Paper-gap protocol
-
-Every place where the formalization departs from its cited source (an added hypothesis, a misprinted constant or sign, only a special case proved, a printed statement refuted by a counterexample, a different proof route) gets a mathematical note in [`docs/paper-gaps/`](docs/paper-gaps/). The rules are in [`docs/paper-gaps/README.md`](docs/paper-gaps/README.md) and [`docs/paper-gaps/policy.tex`](docs/paper-gaps/policy.tex), and the template is [`docs/paper-gaps/template.tex`](docs/paper-gaps/template.tex). Notes are named `<key>_<topic>.tex`, with the source keys registered under `[paper_gaps.sources]` in [`texra-blueprint.toml`](texra-blueprint.toml); each note carries `\gapnote{kind}{status}` on the line after `\maketitle`. Check them with `texra-blueprint paper-gaps check` ([texra-blueprint](https://github.com/LionSR/texra-blueprint) v0.3.8). Notes with old-style names are renamed with [`tools/rename_gap_notes.py`](tools/rename_gap_notes.py) (run with `--dry-run` first).
-
-## Site
-
-The project site is <https://sirui-lu.com/FTQCLean/>. The home page sources are in [`home_page/`](home_page/) (Jekyll); the PDFs and index of the notes are generated by `texra-blueprint paper-gaps build` and `paper-gaps site`. The workflow [`.github/workflows/site.yml`](.github/workflows/site.yml) builds the home page and the notes and uploads the `site-home` artifact; [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) fetches it with [`scripts/fetch-latest-artifact.sh`](scripts/fetch-latest-artifact.sh), assembles it with [`scripts/assemble-pages-site.sh`](scripts/assemble-pages-site.sh), and publishes to GitHub Pages; the blueprint and API documentation are reserved optional components. These workflows do not build Lean.
+| [`docs/open-gaps.md`](docs/open-gaps.md) | Open paper gaps, written by `tools/gaps.py` |
+| [`docs/coverage/`](docs/coverage/) | Theorem-by-theorem coverage of single papers |
 
 ## References
 

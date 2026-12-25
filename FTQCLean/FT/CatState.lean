@@ -49,19 +49,6 @@ namespace Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The matrix of a Pauli operator `i^k X^x Z^z` sends a vector `v` to the vector
-`t ↦ i^k (−1)^(z · (t + x)) v (t + x)`. -/
-theorem toMatrix_mulVec_apply (P : Pauli ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
-    (toMatrix P *ᵥ v) t =
-      Complex.I ^ P.phase.val * (-1) ^ (P.z ⬝ᵥ (t + P.x)).val * v (t + P.x) := by
-  rw [mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [toMatrix_apply, ite_eq_left ((by rw [add_assoc, F2.vec_add_self, add_zero]))]
-  · intro s _ hs
-    rw [toMatrix_apply, ite_eq_right (fun h => hs (by
-      rw [h, add_assoc, F2.vec_add_self, add_zero])), zero_mul]
-  · intro h
-    exact absurd (Finset.mem_univ _) h
-
 /-- `X` at qubit `j` acts on a vector by flipping the bit `j` of its argument. -/
 theorem toMatrix_X_mulVec_apply (j : ι) (v : (ι → F2) → ℂ) (t : ι → F2) :
     (toMatrix (X j) *ᵥ v) t = v (t + Pi.single j 1) := by

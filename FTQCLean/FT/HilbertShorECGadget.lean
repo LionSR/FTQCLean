@@ -367,7 +367,7 @@ theorem star_hadRow_mul_hadRow_sum (c c' : κ → F2) :
       ((2 : ℂ) ^ Fintype.card κ)⁻¹ * (-1 : ℂ) ^ (r ⬝ᵥ (c + c')).val := fun r => by
     rw [hadRow, hadRow, star_mul', hs, mul_mul_mul_comm, hsq, ← sgn_add, ← dotProduct_add, sgn,
       Pauli.phaseChar_toPhase]
-  simp only [h1, ← Finset.mul_sum, HierarchyTeleportation.sum_neg_one_pow_dotProduct]
+  simp only [h1, ← Finset.mul_sum, F2.sum_neg_one_pow_dotProduct (R := ℂ)]
   have hab : ∀ a b : F2, a + b = 0 ↔ a = b := by decide
   have hcc : c + c' = 0 ↔ c = c' := by
     constructor

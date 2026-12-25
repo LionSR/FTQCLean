@@ -58,10 +58,10 @@ section Ctrl
 theorem ctrlGate_mul (k k' : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) :
     ctrlGate k * ctrlGate k' = ctrlGate fun a ↦ k a * k' a := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_eq, F2.sum_eq, F2.sum_eq]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [ctrlGate, Matrix.mul_apply, F2.sum_univ_two]
+    simp [ctrlGate, Matrix.mul_apply, F2.sum_eq]
 
 theorem ctrlGate_one : ctrlGate (fun _ ↦ 1) = 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
@@ -245,17 +245,8 @@ theorem SixPhaseRealizes.of_smul {M : Matrix Pair Pair ℂ} {d : ℂ} (hd : ‖d
 /-- **Every encoded single-qubit unitary is realized up to a phase.** -/
 theorem sixPhaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : SixPhaseRealizes (blockGate b u) := by
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
-  have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
-  have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
-    rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-  refine ⟨μ⁻¹, hn, ?_⟩
+  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
+  refine ⟨c, hn, ?_⟩
   rw [← blockGate_smul]
   exact sixRealizes_blockGate b ⟨_, hv⟩
 
@@ -473,11 +464,11 @@ theorem sixPhaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ)
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact sixRealizes_one.phaseRealizes

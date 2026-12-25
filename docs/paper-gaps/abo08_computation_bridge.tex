@@ -1,0 +1,110 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Running the supplied code on a second hardware alphabet}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note concerns the two gate translations in Theorem~14, p.~1274
+of \cite{abo}. The source and hardware have common letters \(T\), for
+example qubits, while the supplied computation code uses letters
+\(Q\). The two dimensions can differ.
+
+\section*{Statements}
+In \texttt{Definition20.theorem14\_selected\_hardware}, fix a finite
+self-recursive supply of gates with positive spread \(\ell\) and
+\(2\ell\le q\). Fix the recursive code implementation before choosing
+the target hardware. For each universal hardware family there is a
+positive threshold uniform over all bounded timed source alphabets
+on \(T\). The hypotheses concern the local code data and the two
+gate families. No transversal identity on code labels or approximation
+compiler is an input.
+
+\texttt{Transit.Built} specifies the local first translation and
+identifies the executed hardware schedule, including all input,
+waiting and terminal operations. The proof constructs a receipt and
+proves the bounds for every layout admitting one.
+
+For Definition~19 alphabets, \texttt{theorem14\_selected\_dimensions}
+measures workspace against input width.
+In both theorems each target input pin receives an actual copy of
+one source letter. The ballot is applied to measured target digits.
+The accuracy statement holds simultaneously for every input and
+every finite statistic of the decoded output, with error bounded
+by \(\epsilon\) in the sum of absolute differences.
+
+\section*{The issue with leakage}
+For an injection \(Q\hookrightarrow T^E\), the guarded version of a
+clean gate resets its incident input registers independently, applies
+the original channel, then embeds its outputs. The reset preserves the
+valid subspace and sends any other basis state to a fixed fallback,
+retaining the invalid label in the environment. An actual damaged gate
+may act arbitrarily on its entire interface, including invalid digits.
+In particular two adjacent damaged gates need not pass through the
+smaller space at their common cut.
+
+A proof for individual Kraus operators does not by itself give the
+needed linear statement for the selector. For example, complete
+measurement in a basis has diagonal matrix units as Kraus operators.
+Their span contains the identity. Pairing arbitrary elements of this
+span allows the identity channel even though the clean gate erases
+every off-diagonal entry. The directed test proves this distinction
+when two different basis states exist.
+
+\newpage
+\section*{Compression with the same marked occurrences}
+For a pullback \(L\) write
+\[
+  \mathcal M(L)_{(i,j),(x,y)}=L(|i\rangle\langle j|)_{x,y}.
+\]
+Each index pair is grouped wire by wire. This linear representation
+is bijective and respects sequencing, parallel composition and changes
+of wire names. The matrices of the register reset and inclusion are
+tensor products. The one-site product in the order inclusion followed
+by reset is an exact identity on the doubled alphabet \(Q\times Q\).
+
+The existing \texttt{Fits} substitution argument now applies to these
+matrices. An untouched gate contributes one full pullback. A marked
+gate contributes the full linear space on its own ports. At a shared
+cut, a factor on a damaged endpoint can be charged to that endpoint.
+Thus \texttt{Transit.lower\_full} compresses the joint replacement
+space into the smaller joint replacement space with exactly the same
+mask. Individual summands need no positivity assumption.
+
+\section*{From a raw pin to a reported outcome}
+The first occupied gate performs the prescribed classical recoding.
+A restriction to a particular basis input preserves the value of the
+identity at that point. Feeding the raw controls leaves a closed input
+space, so this one value gives the required unital equation there.
+The comparison for the terminal uses the open continuation and the
+guarded observable on the larger alphabet. This keeps leakage at the
+handoff in the physical trajectory.
+
+The memory and selector estimates of the preceding notes apply to
+the same fault record. The two noise experiments are the local
+stochastic record with joint replacements within a tick, and separate
+postgate channels with the stated diamond bound. They share the
+schedule. For registers of lengths \(X,E\), the source width grows
+by \(|X|\) and each protected wire expands to \(|E|\) digits.
+Neither conversion increases the occurrence count or depth. The last
+gate compilation has fixed cost. The five bounds for width, time,
+volume, input and output pins follow from the previous fifth-power
+estimate and are polylogarithmic in the original volume and accuracy.
+
+This is an existence theorem for the alternative bank and selector
+schedule. Uniform circuit printing for this schedule remains separate.
+The result does not identify this schedule with the input procedure
+on p.~1263 or derive the original level-reduction arithmetic.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertBlockCode
+import FTQCLean.FT.ExRec.LayoutCount
 
 /-!
 # Benign and malignant exRecs in Hilbert space: Theorem 14.2 in its benign form
@@ -298,29 +299,8 @@ theorem sum_minMal_le {t : ℕ}
         ((Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false).card.choose r : ℝ) *
           q ^ r := by
   classical
-  set E := Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-  have hsub : P.minMal j ⊆ E.powerset.filter fun M => t + 1 ≤ M.card := fun M hM =>
-    mem_filter.mpr ⟨mem_powerset.mpr (mem_minMal.mp hM).1, lt_card_of_mem_minMal hP hM⟩
-  calc ∑ M ∈ P.minMal j, q ^ M.card
-      ≤ ∑ M ∈ E.powerset.filter (fun M => t + 1 ≤ M.card), q ^ M.card :=
-        sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq _
-    _ = ∑ r ∈ Finset.Icc (t + 1) E.card, ∑ M ∈ E.powersetCard r, q ^ M.card := by
-        rw [← sum_biUnion]
-        · congr 1
-          ext M
-          simp only [mem_filter, mem_powerset, mem_biUnion, mem_Icc, mem_powersetCard]
-          constructor
-          · rintro ⟨h1, h2⟩
-            exact ⟨M.card, ⟨h2, card_le_card h1⟩, h1, rfl⟩
-          · rintro ⟨r, ⟨h1, -⟩, h2, rfl⟩
-            exact ⟨h2, h1⟩
-        · intro r _ r' _ hrr'
-          exact disjoint_left.mpr fun M hM hM' =>
-            hrr' ((mem_powersetCard.mp hM).2.symm.trans (mem_powersetCard.mp hM').2)
-    _ = _ := by
-        refine sum_congr rfl fun r _ => ?_
-        rw [sum_congr rfl fun M hM => by rw [(mem_powersetCard.mp hM).2], sum_const,
-          card_powersetCard, nsmul_eq_mul]
+  exact sum_pow_card_le_sum_choose (fun M hM => (mem_minMal.mp hM).1)
+    (fun M hM => lt_card_of_mem_minMal hP hM) hq
 
 /-- **Theorem 14.7 for multi-block simulations in Hilbert space**, one level, with the exact
 enumerators of the minimal malignant sets: if the exRecs with at most `t` faults are correct and,
@@ -402,22 +382,9 @@ theorem Layout.countBad_of_outBad {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j :
     t + 1 ≤ (Λ.W.faultsIn Φ j cut).card := by
   set ins := univ.filter fun k => Λ.W.cons k = j
   set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hsum := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-    (fun k => ecFaults Φ k) (gadFaults Φ j)
-    (fun k hk => by
-      rcases Finset.mem_union.1 hk with hk | hk
-      · exact Or.inl (Finset.mem_filter.1 hk).2
-      · exact Or.inr (Finset.mem_filter.1 hk).2)
-    (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-  rw [Finset.sum_union hdisj] at hsum
+  have hsum : ∑ k ∈ ins, (ecFaults Φ k).card + (gadFaults Φ j).card +
+      ∑ k ∈ outs, (ecFaults Φ k).card ≤ (Λ.W.faultsIn Φ j cut).card :=
+    Λ.sum_card_faults_le_card_faultsIn
   have h1 : ∑ k ∈ ins, (ecIn (Λ.W.faultsIn Φ j cut) k).card = ∑ k ∈ ins, (ecFaults Φ k).card :=
     sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
   have h3 : (outs.sup fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) ≤
@@ -477,25 +444,13 @@ theorem mbSim_correct_outBad (hfed : Λ.Fed) :
   set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
   set s := (gadFaults Φ j).card with hs
   have hout_le : ∀ k ∈ outs, sk k ≤ outs.sup sk := fun k hk => le_sup (f := sk) hk
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
+  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
   have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
     have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
     change ∑ k ∈ ins, sk k + s + outs.sup sk ≤ t at hgood'
     omega
   -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
   -- the filters of the leading EC gadgets
   refine ⟨Q.gFilt S ρ, fun k => place1 (Λ.lblk k)
       (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D),
@@ -503,24 +458,11 @@ theorem mbSim_correct_outBad (hfed : Λ.Fed) :
     fun hj0 σ hσ => ?_, fun a => ?_⟩
   · change Q.gFilt S ρ * Q.synZeroG B = Q.synZeroG B
     rw [synZeroG, Matrix.mul_vecMulVec, gFilt_mulVec_single]
-  · rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+  · exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
     rw [hQ]
     change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKronecker fun b =>

@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.CircuitTV.Determinism
+
+/-!
+# Regions of single measurements and flips of `Z`-supported parities, time-varying case
+
+The regions `rho ℓ s` of the single `Z`-type measurements of the time-varying extraction circuit
+`circT S` on every qubit, and the flip of a `Z`-supported parity under every fault mechanism. The
+region of a `Z`-check readout is its ancilla, the data of the check not yet coupled, and the
+`X`-ancillas of the same or earlier rounds through their remaining overlap with the check; the
+checks are those of the round of the measurement and of the gates.
+
+## Main results
+
+* `TVExtraction.rho_zm_zb`, `rho_zm_dq`, `rho_zm_xa`, `rho_fin_dq`, `rho_fin_zb`, `rho_fin_xa`.
+* `TVExtraction.flip_idle` … `flip_roF`.
+-/
+
+open Matrix FlatCircuit CSSExtraction
+
+namespace TVExtraction
+
+variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
+
+/-! ### Linearity -/
+
+theorem region_add (w w' : Fin (circT S).numMeas → F2) (s : ℕ) :
+    region (w + w') s = region w s + region w' s := by
+  funext j
+  simp only [region, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun ℓ _ => ?_
+  split_ifs <;> ring
+
+theorem region_smul (c : F2) (w : Fin (circT S).numMeas → F2) (s : ℕ) :
+    region (c • w) s = c • region w s := by
+  funext j
+  simp only [region, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ℓ _ => ?_
+  split_ifs <;> ring
+
+theorem region_zero (s : ℕ) : region (0 : Fin (circT S).numMeas → F2) s = 0 := by
+  funext j
+  simp [region]
+
+theorem region_sum {ι : Type*} (u : Finset ι) (w : ι → Fin (circT S).numMeas → F2) (s : ℕ) :
+    region (∑ i ∈ u, w i) s = ∑ i ∈ u, region (w i) s := by
+  classical
+  induction u using Finset.induction_on with
+  | empty => simp [region_zero]
+  | insert i u hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, region_add, ih]
+
+/-- The region at step `s` of the single `Z`-type measurement `ℓ`. -/
+noncomputable def rho (ℓ : MLabel V S.sh T) (s : ℕ) : Qb V S.sh T → F2 :=
+  fun j => if s ≤ code ℓ.slot then
+    (circT S).zR s (code ℓ.slot - s) (Pi.single ℓ.qubit 1) j else 0
+
+theorem region_single (ℓ : MLabel V S.sh T) (s : ℕ) :
+    region (Pi.single (mIdx ℓ) 1) s = rho ℓ s := by
+  funext j
+  simp only [region, rho]
+  rw [Finset.sum_eq_single ℓ]
+  · simp
+  · intro ℓ' _ h
+    rw [Pi.single_apply, ite_eq_right (fun h' => h (mIdx_injective h')), zero_mul, ite_self]
+  · simp
+
+theorem region_mZ (r : Fin (T + 1)) (b : Fin S.sh.nZ) (s : ℕ) :
+    region (mZ r b) s = rho (Sum.inl (r, b)) s := region_single _ _
+
+theorem region_mF (q : V) (s : ℕ) :
+    region (mF q : Fin (circT S).numMeas → F2) s = rho (Sum.inr q : MLabel V S.sh T) s :=
+  region_single _ _
+
+/-! ### Regions of a `Z`-check readout -/
+
+theorem rho_zm_zb (r : Fin (T + 1)) (b : Fin S.sh.nZ) (s : ℕ) (r' : Fin (T + 1))
+    (b' : Fin S.sh.nZ) :
+    rho (Sum.inl (r, b)) s (zb r' b') =
+      if s ≤ code (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))) : Slot V S.sh T) ∧ r' = r ∧ b' = b
+      then 1 else 0 := by
+  simp only [rho, MLabel.slot, MLabel.qubit, zR_circT_zb]
+  by_cases h : r' = r ∧ b' = b
+  · obtain ⟨rfl, rfl⟩ := h
+    simp
+  · have hne : (zb r' b' : Qb V S.sh T) ≠ zb r b := fun h' => h (by simpa using h')
+    simp [hne, h]
+
+theorem rho_zm_dq (r : Fin (T + 1)) (b : Fin S.sh.nZ) (s : ℕ) (q : V) :
+    rho (Sum.inl (r, b)) s (dq q) =
+      ∑ k : Fin S.sh.W, if s ≤ code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S.sh T) ∧
+        S.tZ r b k = some q then 1 else 0 := by
+  simp only [rho]
+  by_cases hs : s ≤ code (MLabel.slot (Sum.inl (r, b) : MLabel V S.sh T))
+  · rw [ite_eq_left hs]
+    simp only [MLabel.slot, MLabel.qubit] at hs ⊢
+    rw [zR_single_zb_dq]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have := code_zs_lt_code_zm (V := V) (T := T) r b k
+    by_cases h : s ≤ code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S.sh T) ∧
+        S.tZ r b k = some q
+    · rw [ite_eq_left ⟨h.1, by omega, h.2⟩, ite_eq_left h]
+    · rw [ite_eq_right (fun h' => h ⟨h'.1, h'.2.2⟩), ite_eq_right h]
+  · rw [ite_eq_right hs]
+    simp only [MLabel.slot] at hs
+    symm
+    refine Finset.sum_eq_zero fun k _ => ite_eq_right ?_
+    rintro ⟨h1, -⟩
+    exact hs (le_of_lt (lt_of_le_of_lt h1 (code_zs_lt_code_zm r b k)))
+
+theorem rho_zm_xa (r : Fin (T + 1)) (b : Fin S.sh.nZ) (s : ℕ) (r' : Fin (T + 1))
+    (a : Fin S.sh.nX) :
+    rho (Sum.inl (r, b)) s (xa r' a) =
+      if r' ≤ r then ∑ k : Fin S.sh.W,
+        (if s ≤ code (Sum.inl (r', Sum.inl (a, k)) : Slot V S.sh T) then
+          zAt (S.hZ r b) (S.tX r' a k) else 0) else 0 := by
+  simp only [rho]
+  have h0 : (Pi.single (zb r b) 1 : Qb V S.sh T → F2) (xa r' a) = 0 := by simp
+  by_cases hs : s ≤ code (MLabel.slot (Sum.inl (r, b) : MLabel V S.sh T)) <;>
+    by_cases hr : r' ≤ r
+  · rw [ite_eq_left hs, ite_eq_left hr]
+    simp only [MLabel.slot, MLabel.qubit] at hs ⊢
+    rw [zR_circT_xa, h0, zero_add]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hlt := (code_xs_lt_code_zm_iff r r' a k b).2 hr
+    by_cases hk : s ≤ code (Sum.inl (r', Sum.inl (a, k)) : Slot V S.sh T)
+    · rw [ite_eq_left ⟨hk, by omega⟩, ite_eq_left hk]
+      congr 1
+      funext q
+      rw [zR_single_zb_dq, TSched.hZ]
+      refine Finset.sum_congr rfl fun k' _ => ?_
+      have h1 := (code_xs_lt_code_zs_iff r r' a k b k').2 hr
+      have h2 := code_zs_lt_code_zm (V := V) (T := T) r b k'
+      by_cases hq : S.tZ r b k' = some q
+      · rw [ite_eq_left ⟨by omega, by omega, hq⟩, ite_eq_left hq]
+      · rw [ite_eq_right (fun h => hq h.2.2), ite_eq_right hq]
+    · rw [ite_eq_right (fun h => hk h.1), ite_eq_right hk]
+  · rw [ite_eq_left hs, ite_eq_right hr]
+    simp only [MLabel.slot, MLabel.qubit] at hs ⊢
+    rw [zR_circT_xa, h0, zero_add]
+    refine Finset.sum_eq_zero fun k _ => ite_eq_right ?_
+    rintro ⟨-, h⟩
+    exact hr ((code_xs_lt_code_zm_iff r r' a k b).1 (by omega))
+  · rw [ite_eq_right hs, ite_eq_left hr]
+    simp only [MLabel.slot] at hs
+    symm
+    refine Finset.sum_eq_zero fun k _ => ite_eq_right fun hk => hs ?_
+    exact le_of_lt (lt_of_le_of_lt hk ((code_xs_lt_code_zm_iff r r' a k b).2 hr))
+  · rw [ite_eq_right hs, ite_eq_right hr]
+
+/-! ### Regions of a final readout -/
+
+theorem rho_fin_dq (q₀ : V) {s : ℕ} (hs : s ≤ (T + 1) * S.sh.K) (q : V) :
+    rho (Sum.inr q₀ : MLabel V S.sh T) s (dq q) = if q = q₀ then 1 else 0 := by
+  simp only [rho]
+  rw [ite_eq_left (show s ≤ code (MLabel.slot (Sum.inr q₀ : MLabel V S.sh T)) from
+    le_code_fin_of_le hs q₀)]
+  simp only [MLabel.slot, MLabel.qubit]
+  rw [zR_single_dq_dq]
+
+theorem rho_fin_zb (q₀ : V) (s : ℕ) (r : Fin (T + 1)) (b : Fin S.sh.nZ) :
+    rho (Sum.inr q₀ : MLabel V S.sh T) s (zb r b) = 0 := by
+  simp [rho, MLabel.slot, MLabel.qubit, zR_circT_zb]
+
+theorem rho_fin_xa (q₀ : V) {s : ℕ} (hs : s ≤ (T + 1) * S.sh.K) (r : Fin (T + 1))
+    (a : Fin S.sh.nX) :
+    rho (Sum.inr q₀ : MLabel V S.sh T) s (xa r a) =
+      ∑ k : Fin S.sh.W, if s ≤ code (Sum.inl (r, Sum.inl (a, k)) : Slot V S.sh T) ∧
+        S.tX r a k = some q₀ then 1 else 0 := by
+  simp only [rho]
+  rw [ite_eq_left (show s ≤ code (MLabel.slot (Sum.inr q₀ : MLabel V S.sh T)) from
+    le_code_fin_of_le hs q₀)]
+  simp only [MLabel.slot, MLabel.qubit]
+  rw [zR_circT_xa]
+  have h0 : (Pi.single (dq q₀) 1 : Qb V S.sh T → F2) (xa r a) = 0 := by simp
+  rw [h0, zero_add]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have hlt := code_round_lt_code_fin (S := S.sh) r (Sum.inl (a, k)) q₀
+  by_cases hk : s ≤ code (Sum.inl (r, Sum.inl (a, k)) : Slot V S.sh T)
+  · rw [ite_eq_left ⟨hk, by omega⟩]
+    simp only [zR_single_dq_dq]
+    rcases S.tX r a k with _ | q
+    · simp
+    · simp only [zAt_some, Option.some.injEq, hk, true_and]
+  · rw [ite_eq_right (fun h => hk h.1), ite_eq_right (fun h => hk h.1)]
+
+/-! ### Flips of `Z`-supported parities -/
+
+/-- **The flip of a `Z`-supported parity** by a fault mechanism: the `X` part of its Pauli
+against the region at its step, plus its readout flips. -/
+theorem flip_eq {w : Fin (circT S).numMeas → F2} (hw : ZSupp w)
+    (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
+    w ⬝ᵥ (faultModelT S).flipVec μ =
+      (mechPauli μ).x ⬝ᵥ region w (mechStep μ).val + w ⬝ᵥ mechRo μ := by
+  change w ⬝ᵥ ((circT S).pauliFlipVec (mechStep μ) (mechPauli μ) + mechRo μ) = _
+  rw [dotProduct_add, dotProduct_pauliFlipVec_eq_form_backPropAt, backPropSympAt_eq_region hw,
+    form_toSymp_ofZ]
+
+theorem flip_idle {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1)) (q : V)
+    (τ : SinglePauliType) :
+    w ⬝ᵥ (faultModelT S).flipVec (.idle r q τ) = xBit τ * region w (S.sh.K * r.val) (dq q) := by
+  rw [flip_eq hw]
+  simp only [mechPauli, mechRo, dotProduct_zero, add_zero, toPauli_x_dotProduct]
+  rfl
+
+theorem flip_xg {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1))
+    (a : Fin S.sh.nX) (k : Fin S.sh.W) (τa τq : Option SinglePauliType) :
+    w ⬝ᵥ (faultModelT S).flipVec (.xg r a k τa τq) =
+      oxBit τa * region w (code (Sum.inl (r, Sum.inl (a, k))) + 1) (xa r a) +
+        oxBit τq * zAt (fun q => region w (code (Sum.inl (r, Sum.inl (a, k))) + 1) (dq q))
+          (S.tX r a k) := by
+  rw [flip_eq hw]
+  simp only [mechPauli, mechRo, dotProduct_zero, add_zero, GenPauli.mul_x, add_dotProduct,
+    optP_x_dotProduct]
+  congr 1
+  rcases S.tX r a k with _ | q
+  · simp [zAt]
+  · simp only [optP_x_dotProduct, zAt]
+    rfl
+
+theorem flip_zg {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1))
+    (b : Fin S.sh.nZ) (k : Fin S.sh.W) (τq τb : Option SinglePauliType) :
+    w ⬝ᵥ (faultModelT S).flipVec (.zg r b k τq τb) =
+      oxBit τq * zAt (fun q =>
+          region w (code (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) + 1) (dq q)) (S.tZ r b k) +
+        oxBit τb * region w (code (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) + 1) (zb r b) := by
+  rw [flip_eq hw]
+  simp only [mechPauli, mechRo, dotProduct_zero, add_zero, GenPauli.mul_x, add_dotProduct,
+    optP_x_dotProduct]
+  congr 1
+  rcases S.tZ r b k with _ | q
+  · simp [zAt]
+  · simp only [optP_x_dotProduct, zAt]
+    rfl
+
+theorem flip_prepX {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1))
+    (a : Fin S.sh.nX) (τ : SinglePauliType) :
+    w ⬝ᵥ (faultModelT S).flipVec (.prepX r a τ) =
+      xBit τ * region w (S.sh.K * r.val) (xa r a) := by
+  rw [flip_eq hw]
+  simp only [mechPauli, mechRo, dotProduct_zero, add_zero, toPauli_x_dotProduct]
+  rfl
+
+theorem flip_prepZ {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1))
+    (b : Fin S.sh.nZ) (τ : SinglePauliType) :
+    w ⬝ᵥ (faultModelT S).flipVec (.prepZ r b τ) =
+      xBit τ * region w (S.sh.K * r.val) (zb r b) := by
+  rw [flip_eq hw]
+  simp only [mechPauli, mechRo, dotProduct_zero, add_zero, toPauli_x_dotProduct]
+  rfl
+
+theorem flip_roZ {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (r : Fin (T + 1))
+    (b : Fin S.sh.nZ) :
+    w ⬝ᵥ (faultModelT S).flipVec (.roZ r b) = w (mIdx (Sum.inl (r, b))) := by
+  rw [flip_eq hw]
+  simp [mechPauli, mechRo, dotProduct_single]
+
+theorem flip_roF {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (q : V) :
+    w ⬝ᵥ (faultModelT S).flipVec (.roF q) = w (mIdx (Sum.inr q)) := by
+  rw [flip_eq hw]
+  simp [mechPauli, mechRo, dotProduct_single]
+
+end TVExtraction

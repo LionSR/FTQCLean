@@ -65,8 +65,8 @@ noncomputable def disjointUnions (T : Finset K) (W : K → Finset (Finset Loc)) 
     Finset (Finset Loc) := by
   classical
   exact ((T.pi W).filter fun f => ∀ i j : {i // i ∈ T}, i ≠ j →
-    Disjoint (f i.val i.property) (f j.val j.property)).image
-      fun f => T.attach.biUnion fun i => f i.val i.property
+    Disjoint (f i.val i.property) (f j.val j.property)).image fun f =>
+      T.attach.biUnion fun i => f i.val i.property
 
 omit [Fintype Loc] in
 theorem biUnion_mem_disjointUnions (T : Finset K) (W : K → Finset (Finset Loc))

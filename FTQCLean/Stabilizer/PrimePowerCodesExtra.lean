@@ -498,7 +498,7 @@ theorem toMatrix_blockProd_mul_blockPower' {α : Type*} (M : ι₁ → Pauli ι�
   rw [toMatrix_blockProd, Matrix.blockPower, Matrix.submatrix_mul_equiv, Matrix.piKronecker_mul]
 
 /-- The matrix of a qubit Pauli on `ι₁ × ι₂` in block form. -/
-theorem toMatrix_eq_smul_piKron (Q : Pauli (ι₁ × ι₂)) :
+theorem toMatrix_eq_smul_piKronecker (Q : Pauli (ι₁ × ι₂)) :
     toMatrix Q = phaseChar Q.phase •
       (Matrix.piKronecker fun i => toMatrix (blockSlice Q i)).submatrix
         (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × ι₂ => F2) (ManyBody.prodBlockConfigEquiv fun _ :
@@ -527,7 +527,7 @@ theorem toMatrix_encodeBlocks_mul_blockPower (z : L.ZeroState) (Q : Pauli (ι₁
   have hQ : (toMatrix Q).submatrix (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm
       (ManyBody.prodBlockConfigEquiv fun _ : ι₁ × κ => F2).symm =
         phaseChar Q.phase • Matrix.piKronecker fun i => toMatrix (blockSlice Q i) := by
-    rw [toMatrix_eq_smul_piKron Q]
+    rw [toMatrix_eq_smul_piKronecker Q]
     ext a b
     simp
   rw [← Matrix.piKronecker_mul, hQ, Matrix.mul_smul]

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.FourierSyndrome
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.FourierSyndrome
 import Mathlib.Tactic.FinCases
 
 open scoped Matrix

@@ -72,6 +72,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceUniversal
 
@@ -81,42 +82,7 @@ section CodeStates
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem toMatrix_ofX_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) x = ψ (x + v) := by
-  simp only [mulVec, dotProduct, CodeDeformation.toMatrix_ofX_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + v)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    rw [ite_eq_right (fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero]))]
-  · simp
-
-theorem toMatrix_ofZ_mulVec_apply (v : ι → F2) (ψ : (ι → F2) → ℂ) (x : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ) x = CodeDeformation.sgn (v ⬝ᵥ x) * ψ x := by
-  simp only [mulVec, dotProduct, CodeDeformation.toMatrix_ofZ_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single x]
-  · simp
-  · intro y _ hy
-    rw [ite_eq_right (Ne.symm hy)]
-  · simp
-
 variable {C : CSSCode ι} {ψ : (ι → F2) → ℂ}
-
-/-- A code state is invariant under shifts by `X` stabilizers. -/
-theorem apply_add_of_mem (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}
-    (hx : x ∈ C.C_X) : ψ (y + x) = ψ y := by
-  have h := congrFun (hψ (Pauli.ofX x) (CSSCode.ofX_mem_toStabCode hx)) y
-  rwa [toMatrix_ofX_mulVec_apply] at h
-
-/-- A code state vanishes outside `C_Z^⊥`. -/
-theorem apply_eq_zero_of_not_mem (hψ : ψ ∈ C.toStabCode.codeSpace) {y : ι → F2}
-    (hy : y ∉ C.C_Z.dual) : ψ y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have h := congrFun (hψ (Pauli.ofZ z) (CSSCode.ofZ_mem_toStabCode hz)) y
-  rw [toMatrix_ofZ_mulVec_apply, F2.eq_one_of_ne_zero hzy, CodeDeformation.sgn_one,
-    neg_one_mul] at h
-  exact CharZero.neg_eq_self_iff.1 h
 
 omit [DecidableEq ι] in
 /-- **`X`-type version of `CSSCode.mem_C_Z_of_numLogical_one`.** In a CSS code with one logical
@@ -296,15 +262,15 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {C : CSSCode ι} {ψ : (ι �
 theorem ofX_mulVec_eq (hψ : ψ ∈ C.toStabCode.codeSpace) {a b : ι → F2} (hab : a + b ∈ C.C_X) :
     Pauli.toMatrix (Pauli.ofX a) *ᵥ ψ = Pauli.toMatrix (Pauli.ofX b) *ᵥ ψ := by
   funext x
-  rw [toMatrix_ofX_mulVec_apply, toMatrix_ofX_mulVec_apply]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply]
   have e : x + a = x + b + (a + b) := by
     rw [add_assoc, ← add_assoc b, add_comm b a, add_assoc, F2.vec_add_self, add_zero]
-  rw [e, apply_add_of_mem hψ _ hab]
+  rw [e, CSSCode.apply_add_of_mem_codeSpace _ hψ hab]
 
 theorem ofZ_mulVec_eq (hψ : ψ ∈ C.toStabCode.codeSpace) {a b : ι → F2} (hab : a + b ∈ C.C_Z) :
     Pauli.toMatrix (Pauli.ofZ a) *ᵥ ψ = Pauli.toMatrix (Pauli.ofZ b) *ᵥ ψ := by
   funext x
-  rw [toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply]
   by_cases hx : x ∈ C.C_Z.dual
   · have h0 : (a + b) ⬝ᵥ x = 0 := by
       exact LinearCode.mem_dual.1 hx _ hab
@@ -312,7 +278,7 @@ theorem ofZ_mulVec_eq (hψ : ψ ∈ C.toStabCode.codeSpace) {a b : ι → F2} (h
       rw [add_dotProduct] at h0
       exact CharTwo.add_eq_zero.mp h0
     rw [e]
-  · rw [apply_eq_zero_of_not_mem hψ hx, mul_zero, mul_zero]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hψ hx, mul_zero, mul_zero]
 
 end Equivalent
 
@@ -482,7 +448,7 @@ theorem read_apply {dec : Decoder (readProblem m)} (hdec : dec.IsConsistent)
     exact hgood
   have e1 : y + e = (y + ê) + (e + ê) := by
     rw [add_assoc, ← add_assoc ê, add_comm ê e, add_assoc, F2.vec_add_self, add_zero]
-  rw [e1, apply_add_of_mem hχ _ hres]
+  rw [e1, CSSCode.apply_add_of_mem_codeSpace _ hχ hres]
   have hv : y + ê ∈ (surfaceCode m).C_Z.dual := by
     rw [mem_dual_iff_hgpHZ, Matrix.mulVec_add, hcons, ← Matrix.mulVec_add]
     exact hsyn
@@ -497,7 +463,7 @@ theorem read_apply {dec : Decoder (readProblem m)} (hdec : dec.IsConsistent)
     exact CharTwo.add_self_eq_zero _
   have e2 : y + ê = a • surfaceXLog m + (y + ê + a • surfaceXLog m) := by
     rw [add_comm (y + ê), ← add_assoc, F2.vec_add_self, zero_add]
-  rw [e2, apply_add_of_mem hχ _ hx]
+  rw [e2, CSSCode.apply_add_of_mem_codeSpace _ hχ hx]
 
 theorem vecMulVec_single_mulVec {κ : Type*} [Fintype κ] [DecidableEq κ] (a : κ → ℂ) (y : κ)
     (χ : κ → ℂ) : vecMulVec a (Pi.single y 1) *ᵥ χ = χ y • a := by
@@ -600,13 +566,13 @@ noncomputable def readStep (dec : Decoder (readProblem m)) (hdec : dec.IsConsist
     funext u
     have hχ := (mem_sumBlock_iff.1 hψ).1 (u ∘ Sum.inr)
     rw [Pi.smul_apply, onL_mulVec, onL_mulVec, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-      vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply, hκ]
+      vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply, hκ]
     simp only [Pi.smul_apply, smul_eq_mul]
     split_ifs with hs
     · rw [read_apply hdec hχ (y ω) e hgood hs]
       ring
     · have h0 : lslice ψ (u ∘ Sum.inr) (y ω + e) = 0 :=
-        apply_eq_zero_of_not_mem hχ (fun h => hs ((mem_dual_iff_hgpHZ _).1 h))
+        CSSCode.apply_eq_zero_of_mem_codeSpace _ hχ (fun h => hs ((mem_dual_iff_hgpHZ _).1 h))
       rw [h0]
       ring
   maps ω ψ hψ := by
@@ -737,11 +703,6 @@ noncomputable def BasicOp.region : BasicOp Ω Loc n d path slot → Finset Loc
 theorem card_surfaceQubit (m : ℕ) : Fintype.card (SurfaceQubit m) = (m + 1) ^ 2 + m ^ 2 := by
   simp [SurfaceQubit, Fintype.card_sum, Fintype.card_prod, sq]
 
-theorem uniformBound_mono_c {c c' : ℝ} (hc : 0 ≤ c) (hcc : c ≤ c') {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ}
-    {d : ℕ} (hd : 1 ≤ d) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    uniformBound c Δ p d ≤ uniformBound c' Δ p d :=
-  clusterBound_mono (by positivity) (by gcongr) hΔ le_rfl hd le_rfl hr
-
 open scoped Classical in
 /-- **Every basic operation at distance `d` is witnessed with the uniform bound** (`Δ ≥ 10`,
 `c ≥ 36`). -/
@@ -760,7 +721,7 @@ theorem BasicOp.witnessed (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ} 
       (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.φ g.hφ g.emb hp
       (rate_le_of_le (by omega : 6 ≤ Δ) hr) g.loc g.hloc g.y g.out
     refine h.mono subset_rfl (fun _ h => h) ?_
-    refine clusterBound_mono (by positivity) ?_ (by norm_num) (by omega) hd (by omega) hr
+    refine clusterBound_le_uniform (by positivity) ?_ (by norm_num) (by omega) hd (by omega) hp hr
     rw [card_surfaceQubit, Nat.sub_add_cancel hd]
     have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
     have hsub : ((d - 1 : ℕ) : ℝ) ≤ d := by exact_mod_cast Nat.sub_le d 1
@@ -805,7 +766,7 @@ theorem SurgeryOpU.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 
       (uniformBound (2 * c) Δ p d) := by
   rcases g with g | g
   · exact (BasicOp.witnessed hd hΔ hc hp hr g).mono subset_rfl (fun _ h => h)
-      (uniformBound_mono_c (by linarith) (by linarith) (by omega) hd hr)
+      (uniformBound_mono (by linarith) hr)
   · have h := (BasicOp.witnessed hd hΔ hc hp hr g.a).or (fun _ => hp)
       (BasicOp.witnessed hd hΔ hc hp hr g.b)
     refine h.mono subset_rfl (fun ω hω => ?_) ?_
@@ -813,7 +774,7 @@ theorem SurgeryOpU.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 
       split_ifs at hω
       · exact Or.inl hω
       · exact Or.inr hω
-    · rw [uniformBound, uniformBound, ← two_mul, two_mul_clusterBound, mul_assoc]
+    · rw [← two_mul, mul_uniformBound]
 
 /-- The prerequisites of the operations hold when every slot is good. -/
 theorem SurgeryOpU.needs_of_good (g : SurgeryOpU Ω Loc n d path slot) (ω : Ω)

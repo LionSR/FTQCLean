@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Classical cost in source locations and precision}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{Thirteen.theorem14\_volume} covers two
+Definition~19 presentations over a common finite alphabet.
+The measured source has a finite menu with polynomial-time
+names for the scalar entries. The target needs the two laboratory
+operations of page~1273 and the occupied waits of Definition~5.
+Its letters can be infinite in number. The positive rate is fixed
+before the source presentation. Each physical program uses a
+finite dictionary.
+
+\section*{What is in the request}
+
+Write \(v\) for the number of source locations, including one-wire
+waits. The programs use the unary precision
+\(k=\mathtt{Program.request}(\epsilon)\), bounded by twenty times
+the regularized log factor.
+The result bounds the sum of the following five quantities by
+one fixed polynomial in \(v+k\).
+\begin{itemize}
+\item the input description and the emitted hardware file, both
+measured in bits,
+\item the steps for printing the file, preparing one input and
+processing one measured word.
+\end{itemize}
+The two terminal programs apply to every physical realization of
+the file. The same polynomial applies to every result of the
+measurement, including words outside the code. The comparison in
+\texttt{Delivery.install} uses the original source distribution.
+Each fixed output postprocessing is allowed. The stochastic model
+uses records and joint faults on each tick. The second estimate
+uses the separate product model of equations (2.3) and (2.4).
+
+\section*{A presentation independent of redundant syntax}
+
+A tree of gates can be expanded arbitrarily by inserting
+successive permutations and their inverses. This preserves all
+locations. Even repeated identity permutations make the original
+list of tokens arbitrarily long. The regression test constructs
+this family with its graph unchanged.
+
+The specified source format composes the port equivalences at each
+node. It keeps one pair of equivalences for every leaf and every
+binary node. The exact length becomes \(4v-2\) tokens.
+The graph records the time, the gate, its label and every ordered
+predecessor pin. It is unchanged. The proof also gives equality
+of the complete Kraus devices under arbitrary replacements and
+preserves the space, time and location counts.
+
+For bounded gate arity the peak width is at most a constant times
+\(v\). A permutation has at most that many entries and each
+unary entry has at most that length. This gives a cubic bound on
+the input bits. The machines read this compact description of the
+source. There is no claim of reading an arbitrarily padded file in
+time polynomial in the gate count alone.
+
+A single Mathlib TM2 step can run several stack instructions before
+a jump. The proof \texttt{Concise.emits} bounds stack growth using
+the finite sum of the maximal push counts of the instructions
+at all labels. It then uses the actual trace to bound the number
+of bits emitted, including every routing token. This avoids
+charging a constant number of bits for a permutation.
+
+\section*{Paper mapping and hardware choices}
+
+Sections~6.1 and~9 of Aharonov and Ben-Or~\cite{abo} motivate the
+description and the universal threshold. The connected
+thirteen-site polynomial schedule provides the intermediate
+computation code. The external qudits are repeated. The addressed
+conversion of raw copies is physically charged. The final vote is
+performed outside the noisy circuit. The space, duration and
+volume have the separate polylogarithmic multipliers of
+Theorem~14, including both interfaces in the space bound.
+
+\texttt{theorem14\_prime\_programs} specializes to the exact
+elementary menu of Section~4.2 for every prime above three.
+\texttt{theorem14\_css\_programs} does the same for Section~5.2.
+Each alphabet can serve as both source and target. The algebraic
+descriptions include preparation and trace. The former menu omits
+the separate inverse of controlled addition.
+For mixed sources the bound uses peak source space and the
+measured interface assumes nonempty terminal registers.
+
+In Sections~7 and~8 the result
+\texttt{theorem12\_13\_executable} takes a Definition~20 witness
+under the elementary operations convention. Its clean range
+forces the two laboratory facilities. The construction uses
+the resulting alphabet to realize the connected code. This
+argument does not identify that schedule with recursion on
+the supplied code. For bounded square source gates the width
+factor is the actual input count. The classical cost claim
+requires effective names only for the finite source menu being
+compiled. The existential physical statements for unrestricted
+unitaries are separate.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

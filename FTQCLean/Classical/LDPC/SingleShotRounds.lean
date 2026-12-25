@@ -473,7 +473,7 @@ theorem MaxRun.round {N : ι → Finset κ} (hc : IsParColoring HX G colour N) {
   have hrob := robust hdist hkey hred hW
   have hσ : HX *ᵥ (e + Ls.flatten.sum + y) = (HX *ᵥ e + D + HX *ᵥ Ls.flatten.sum) + D := by
     rw [mulVec_add HX (e + Ls.flatten.sum) y, hS0 y hy, add_zero, mulVec_add, add_right_comm _ D,
-      add_assoc _ D D, vec_add_self, add_zero]
+      add_assoc _ D D, F2.vec_add_self, add_zero]
   have hxE : hammingNorm (HX *ᵥ (e + Ls.flatten.sum + y)) ≤ E + hammingNorm D := by
     rw [hσ]
     exact hammingNorm_add_le _ _

@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Physical decoding and recursive majority}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The names below are relative to \texttt{FTQCLean.AharonovBenOr}.
+The public declarations in
+\texttt{TwoBlockSumBoundary.PolynomialFrame.}\\
+\texttt{Thirteen} are
+\texttt{readout\_independent},
+\texttt{readout\_stochastic}, and
+\texttt{readout\_coherent}.
+They give a concrete output procedure for the earlier polynomial
+thresholds in this branch. We use the published numbering in
+\cite{abo}.
+
+\section{The decoder in Section 4.14, pp.\ 1246--1247}
+
+For every output coordinate the circuit first supplies a blank and
+a simultaneous paid wait. It copies each input symbol coherently
+into separate lanes. Each lane performs its own reversible evaluation
+of the polynomial label and adds that label to its blank.
+The work registers, including the original word, are discarded.
+The construction implements the readout use of (4.11), with ancillary
+registers traced out. It makes no claim that the ancillary vector is
+independent of the logical label.
+
+\texttt{PolynomialMachine.local\_records} follows an arbitrary
+nonzero matrix entry through all these operations. With \(a\) marked
+operations there is one exceptional set \(S\) of at most \(a\)
+indices. Each good output sees a record agreeing with the original
+word off \(S\). A failed copy can yield different records in different
+private lanes. These records still decode correctly by
+\texttt{PolynomialFrame.sector\_extra}. Indeed, the polynomial word
+has length \(3d+1\), its degree is at most \(d\), and an incoming
+admissible writer has support in the span of errors on at most \(b\)
+sites, with \(4b\leq d\) and \(b=1\) for the installed machine.
+An additional change still obeys the published code's classical
+distance bound
+\[
+  2(b+1) \leq (3d+1)-(d+1).
+\]
+Linearity allows interference between histories.
+\texttt{physicalDecoder\_restores} proves at most \(a\) incorrect
+output symbols, for \(a\leq 1\).
+\texttt{Reader.shared} counts child report marks and the decoder's
+marked operations on disjoint addresses in one mask.
+\texttt{actualReader\_correct} applies the ordinary strict majority
+of \texttt{Word.majorityRow}.
+
+The negative control \texttt{raw\_vote\_fails} uses \(X+1\).
+Its evaluations form a word of nonzero amplitude in the clean block
+with label one. They are all distinct, so the raw majority rule with
+zero fallback returns zero. The actual decoding computation is
+essential to this use of majority.
+
+\section{Sections 7.2--7.5 and Lemmas 9--10}
+
+\texttt{Terminal.expand} grows all already installed operations and
+adds one new physical decoder per terminal wire. A final marker
+reserves an address only for a potential later expansion. At the last
+level only the occupied addresses bear noise variables.
+\texttt{Reader.ballot} applies classical votes from the leaves back
+to the source. \texttt{Release.executed} constructs the full network,
+including all private computations, waits, blanks and erasures.
+
+For a fixed path and label \(z\), let \(M\) run over the front path
+space, \(T\) over the terminal path space, and \(P_z\) select the
+earlier direct block report. The invariant in
+\texttt{Terminal.Records} says every populated row of
+\(T P_z M\) gives the vote \(z\), even after changes on marked
+terminal wires. It also retains stability of the direct report on
+the populated part of the front space. At the unencoded start the
+coarse marks are all false. At higher levels
+\texttt{Fits.report\_stable} supplies the stability statement.
+Left closure allows an arbitrary replacement on a damaged output.
+\texttt{Fits.project} and \texttt{Fits.contract\_readout} give the
+induction step. The result implies the operator identity
+\[
+ Q_z T M=T P_z M
+\]
+for the final vote projector \(Q_z\).
+\texttt{Terminal.Records.pull\_complete} proves equality of the
+measured effects after contraction against arbitrary pairs of
+histories. It uses trace preservation at the decoder cut.
+No independence or positivity of individual cross terms is required.
+
+\section{Threshold scope}
+
+The circuit has a nonempty output register and a finite numbered
+clocked source over the installed alphabet. Source preparation is
+charged. The field has order 17 and the block has 13 sites.
+The depth is fixed from the accuracy and \(v'=v+|B|\), where \(B\)
+is the set of reported wires and \(v\) counts source locations.
+Let \(A\) denote the enlarged finite slot count, \(w,p\) the
+earlier bounds on duration and space growth, and \(t_D,s_D\) the
+single decoder duration and space. \texttt{Release.cost} derives
+\[
+  v' A^r,\qquad t(w+t_D)^r,\qquad
+  s\,\max(p,s_D)^r
+\]
+as upper bounds for volume, duration and workspace, and then the
+corresponding polylogarithmic estimates.
+
+\texttt{Terminal.sparse\_joint} and \texttt{Release.threshold}
+combine the output invariant with the joint permissible operation
+per faulty tick of Definition 8 and the counting argument of
+Lemma 11. The independent path law gives the indicated restricted
+form of Theorem 12. The signed result uses
+\texttt{Terminal.sparse\_replaced} and
+\texttt{Release.coherent\_threshold} with the stabilized trace
+norm estimates for Section 8. It proves the corresponding
+Theorem 13 bound for local channel deviations, separately from
+the positive stochastic law.
+
+The input in this result still uses charged source preparations.
+The repeated external input construction of Section 7.2 remains a
+distinct implementation obligation. The two recovery passes and
+the connected degree change are the variants documented in the
+timed library note. Universality, the general computation-code
+argument, and equivalence of these variants to every printed recipe
+are separate questions.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

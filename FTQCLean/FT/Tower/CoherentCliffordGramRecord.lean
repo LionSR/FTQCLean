@@ -47,24 +47,16 @@ support form on the decoded records, and the Fourier structure of Clifford recor
 * `QCoh.recGram_zero`, `QCoh.gramPeriodic_zero`, `QCoh.gramPeriodic_of_period_eq_zero`: the
   translation form at level `0` for every circuit, and at every level for deterministic records.
 
-## What remains, and why it is not a statement about frames
+## What later files prove
 
-`QCoh.GramPeriodic C L` for `L ≥ 1` and records with a nontrivial period. It cannot be derived
-from the Pauli-frame or outcome-distribution facts of the library alone: two Pauli-fault branches
-of the *same* outcome distribution can differ by a phase that depends on the decoded record (for
-instance a `Z` fault right after a `Z` measurement multiplies the branch with outcome `b` by
-`(-1)^b`), and then their Gram form is `(-1)^r P(r)`, not proportional to `P`. For good fault
-paths such cross terms must be killed by the junk (syndromes and the uncorrected parts of raw
-outcomes), which is information carried by amplitudes, not by frames. The intended proof is the
-symmetry criterion: a period `t` of the ideal records is the record shift of a Pauli `τ` that
-stabilizes the ideal state where it is inserted (for example `X` after a preparation of `|+⟩`);
-its level-`L` lift, a transversal logical Pauli at the corresponding point of the level-`L`
-circuit, chosen (as a representative modulo the code stabilizers) to avoid the supports of the
-errors left by the two good fault paths, maps both good runs to themselves (by the frame push of
-the insertion to the end) and shifts the decoded records by `t`. Formalizing it needs the
-amplitude-level frame push of Pauli insertions through Clifford locations, the stabilizer of the
-ideal level-`L` state at intermediate times (a lift of `STower.lift_suffixS` from record characters
-to qubit Paulis), and the error support of good fault paths at a time slice of the tower.
+`QCoh.GramPeriodic C L` for `L ≥ 1` and records with a nontrivial period is not proved in this
+file. It is not a statement about Pauli frames: two Pauli-fault branches of the *same* outcome
+distribution can differ by a phase that depends on the decoded record (a `Z` fault right after a
+`Z` measurement multiplies the branch with outcome `b` by `(-1)^b`), and then their Gram form is
+`(-1)^r P(r)`, not proportional to `P`. `FTQCLean.FT.Tower.CoherentCliffordStabilizer` proves it
+from the lift of ideal stabilizers (`gramPeriodic_of_liftStab`), the lift is proved for the Steane
+tower (`liftSymp_towerS`), and `FTQCLean.FT.Tower.CoherentCliffordPolylog` draws the conclusion,
+the bound on the statistical distance (`QCoh.exists_level_polylog_statDist_clifford`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3 (Theorem 15.5, Lemma 15.7, eq. (15.67)), Lemma 14.5, Theorem 14.6, Section 2.3
@@ -190,49 +182,6 @@ end Push
 section Support
 
 variable {Out : Type}
-
-/-- A branch whose Kraus column does not vanish has a record of positive probability. -/
-theorem recDist_pos_of_kcol_ne_zero (D : STower.Circuit Out) (F : D.L → Fault) (m : D.L → Bool)
-    {u : D.Q → F2} (hu : kcol D.basis D.had D.ph D.dg F D.prog m u ≠ 0) :
-    0 < D.recDist F (D.qrecord F m) := by
-  have hbr : 0 < D.branchProb F m := by
-    refine lt_of_lt_of_le (Complex.normSq_pos.mpr hu) ?_
-    exact single_le_sum (f := fun u => Complex.normSq (D.krausOf F m u 0))
-      (fun _ _ => Complex.normSq_nonneg _) (mem_univ u)
-  refine lt_of_lt_of_le hbr ?_
-  unfold STower.Circuit.recDist
-  refine le_trans (le_of_eq (ite_eq_left rfl).symm) (single_le_sum (f := fun m' =>
-    if D.qrecord F m' = D.qrecord F m then D.branchProb F m' else 0) (fun m' _ => ?_)
-    (mem_univ m))
-  split_ifs
-  · exact D.branchProb_nonneg F m'
-  · exact le_rfl
-
-/-- A nonzero amplitude of a fault run comes from a Pauli-fault branch on its fault path whose
-record, read from the register, has positive probability. -/
-theorem exists_recDist_pos_of_runC_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
-    {M : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} (hM : M ∈ Frames D Φ)
-    {p : Cfg D.L D.Q} (hp : runC D.prog M p ≠ 0) :
-    ∃ F : D.L → Fault, (∀ l ∉ Φ, F l = 0) ∧ 0 < D.recDist F (regRec D.prog p.1) := by
-  have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) Φ (1 : ℂ) D.prog D.nodup
-    (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
-      ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
-        rw [(hM x hx).1 h]
-        rfl⟩,
-       fun h => ⟨1, fun _ => M x.1, fun _ _ => ContinuousLinearMap.id ℂ ℂ,
-        fun _ b => (hM x hx).2 h b, by rw [Fin.sum_univ_one]⟩⟩
-  have e := prod_slotOp_tensV (H := ℂ) M 1 D.prog
-  rw [← initVec_eq_tensV] at e
-  rw [show vec 0 (fun u => if u = 0 then 1 else 0) (1 : ℂ) = initVec D.L D.Q (1 : ℂ) from rfl,
-    e] at hmem
-  have hp' : tensV (runC D.prog M) (1 : ℂ) p ≠ 0 := by
-    rw [tensV_apply, smul_eq_mul, mul_one]
-    exact hp
-  obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
-  refine ⟨F, hF, ?_⟩
-  have h := recDist_pos_of_kcol_ne_zero D F m hu
-  rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h
 
 /-- **Lemma 14.5 for fault runs, at the level of the decoded records** (random outcomes
 included): a good fault run of the level-`L` circuit has no component on the registers whose
@@ -641,7 +590,7 @@ theorem recGram_zero (C : STower.Circuit Out) : RecGram C 0 := by
     rintro ξ ⟨Φ, hΦ, M, hM, rfl⟩
     change Φ = ∅ at hΦ
     subst hΦ
-    exact runC_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
+    exact runF_congr fun x hx => ((hM x hx).1 (notMem_empty _)).trans (idealM_eq C hx).symm
   intro ξ hξ ξ' hξ'
   refine ⟨1, fun r => ?_⟩
   rw [key ξ hξ, key ξ' hξ', one_mul, ← bornLaw_withRO_id]

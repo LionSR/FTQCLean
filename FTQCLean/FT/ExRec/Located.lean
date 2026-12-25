@@ -546,7 +546,7 @@ theorem stdCSSProtocol_statDist_out_le_thresholdRate (ht : t ≠ 0) {m n : ℕ}
     totalVariationDistance ν.out (pointDistOn 0) ≤ (2 * m + n) *
       (thresholdRate ((stdCSSExRecSize C L t).choose (t + 1)) t *
         (p / thresholdRate ((stdCSSExRecSize C L t).choose (t + 1)) t) ^ (t + 1)) :=
-  (stdCSSProtocol C L hd j₀).statDist_out_le_thresholdRate op hdet (exRecSizeLE_stdCSS C L) ht
+  (stdCSSProtocol C L hd j₀).tvDist_out_le_thresholdRate op hdet (exRecSizeLE_stdCSS C L) ht
     ((t_add_one_le_stdExRecSize hd j₀).trans (le_max_left _ _)) hp ν hν
 
 /-- Multi-block circuits of waits have deterministic ideal outcomes for the concrete multi-block

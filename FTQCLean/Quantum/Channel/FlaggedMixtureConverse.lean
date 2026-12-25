@@ -294,9 +294,9 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_reindexLinearEquiv,
       reindex_apply, Equiv.symm_symm]
-    rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, piKron_submatrix_split,
-        KrausFamily.map_prod,
-      ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker,
+    rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, piKron_submatrix_split,
+      KrausFamily.map_prod, ManyBody.map_prodFamily_piKronecker,
+      ManyBody.map_prodFamily_piKronecker,
       ← piKron_submatrix_split p (fun i ↦ (K i).map (Matrix.single (x i) (x' i) 1)),
       submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
   exact congrArg (· ρ) h
@@ -348,7 +348,7 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
   refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPi Γ).map)
       (g := (ManyBody.prodFamily N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
           ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
         simp only [partialTraceRight_apply, submatrix_apply, piKronecker_apply, ← (h _).left]
@@ -357,7 +357,7 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
     exact congrArg (· ρ) this
   · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPi Γ).map)
       (g := (ManyBody.prodFamily N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_eq_piKronecker,
           ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker]
         ext b b'
         simp only [partialTraceLeft_apply, submatrix_apply, piKronecker_apply, ← (h _).right]
@@ -525,7 +525,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hK : ∀ σ, (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map σ = σ := by
     have : (ManyBody.prodFamily fun i : {i // p i} ↦ F i).map = LinearMap.id :=
       linearMap_ext_single fun x x' ↦ by
-        rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, LinearMap.id_apply]
+        rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.id_apply]
         congr 1
         funext i
         simp only [F, ite_eq_left i.property, map_idFamily]
@@ -543,7 +543,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hτ : τ.PosSemidef := hρ.submatrix _
   have hτ1 : τ.trace = 1 := by
     rw [← hρ1]
-    exact trace_submatrix_equiv _ _
+    exact Matrix.trace_submatrix_equiv _ _
   rw [blockExt_of_reindex e e hsplit, refCondEntropy_submatrix e
     (IndependentNoise.posSemidef_blockExt _ hτ)]
   refine (neg_refCondEntropy_blockExt_prod_le hK hN hNΓ hτ hτ1).trans (le_of_eq ?_)
@@ -571,9 +571,9 @@ theorem map_pi_mix2 {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (K L : KrausFamily
       ∑ S : Finset ι, (erasureWeight t S : ℂ) • (patternChannel K L S).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, LinearMap.sum_apply]
-  simp only [LinearMap.smul_apply, patternChannel, ManyBody.map_prodFamily_piKronecker, map_mix2 ht0
-      ht1]
+  rw [Matrix.single_eq_piKronecker, ManyBody.map_prodFamily_piKronecker, LinearMap.sum_apply]
+  simp only [LinearMap.smul_apply, patternChannel, ManyBody.map_prodFamily_piKronecker,
+    map_mix2 ht0 ht1]
   ext y y'
   simp only [piKronecker_apply, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
     erasureWeight]
