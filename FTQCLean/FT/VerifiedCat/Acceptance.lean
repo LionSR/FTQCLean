@@ -186,6 +186,56 @@ theorem card_accSigns (C : Finset ι) {r : ι} (hr : r ∈ C) :
     omega
   omega
 
+/-- **The probability that a check without faults accepts.** Summed over the accepted strings of
+outcomes, the probability is `‖(v + M v) / 2‖²`. -/
+theorem tree_accept (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (ends : E → ι × ι)
+    (r : ι) (gs : List (ι × ι)) (hl : (r :: gs.map Prod.snd).Nodup)
+    (supp : Finset ι) (hsupp : ∀ q ∈ supp, q ∈ r :: gs.map Prod.snd) (es : List E)
+    (hes : es.Nodup) (hall : ∀ e, e ∈ es)
+    (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
+    (htree : IsTreeFrom {r} gs) (v : (ι → F2) → ℂ) :
+    ∑ s ∈ accSigns (r :: gs.map Prod.snd).toFinset,
+      ∑ m, nsq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
+        (Check.tree U hU ends s r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
+      nsq ((1 / 2 : ℂ) • (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ
+        v)) := by
+  set C := (r :: gs.map Prod.snd).toFinset with hC
+  have hr : r ∈ C := List.mem_toFinset.2 List.mem_cons_self
+  rw [Finset.sum_congr rfl fun s hs => tree_outcome U hU ends s r gs hl supp hsupp es hes hall
+    hends htree v]
+  have heps : ∀ s ∈ accSigns C, (∏ q ∈ C, if s q = 0 then (1 : ℂ) else -1) = 1 :=
+    fun s hs => (Finset.mem_filter.1 hs).2
+  rw [Finset.sum_congr rfl fun s hs => by rw [heps s hs, one_smul]]
+  change ∑ s ∈ accSigns C, (1 / 2 : ℝ) ^ (C.card + 1) *
+    nsq (v + (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v) = _
+  rw [Finset.sum_const, card_accSigns C hr, nsq_smul, nsmul_eq_mul, ← mul_assoc]
+  congr 1
+  have hpos : 0 < C.card := Finset.card_pos.2 ⟨r, hr⟩
+  obtain ⟨n, hn⟩ : ∃ n, C.card = n + 1 := ⟨C.card - 1, by omega⟩
+  rw [hn, Nat.add_sub_cancel]
+  have : Complex.normSq (1 / 2 : ℂ) = 1 / 4 := by norm_num [Complex.normSq]
+  rw [this]
+  push_cast
+  rw [pow_succ, pow_succ, show (1 / 2 : ℝ) ^ n = ((2 : ℝ) ^ n)⁻¹ by rw [one_div, inv_pow]]
+  field_simp
+  ring
+
+/-- **A check without faults accepts an eigenvector of `M` with eigenvalue `+1` with certainty.** -/
+theorem tree_accept_eig (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (ends : E → ι × ι) (r : ι) (gs : List (ι × ι)) (hl : (r :: gs.map Prod.snd).Nodup)
+    (supp : Finset ι) (hsupp : ∀ q ∈ supp, q ∈ r :: gs.map Prod.snd) (es : List E)
+    (hes : es.Nodup) (hall : ∀ e, e ∈ es)
+    (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
+    (htree : IsTreeFrom {r} gs) {v : (ι → F2) → ℂ}
+    (hv : (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).measured *ᵥ v = v) :
+    ∑ s ∈ accSigns (r :: gs.map Prod.snd).toFinset,
+      ∑ m, nsq (slice ((Check.tree U hU ends s r gs hl supp hsupp es hes hall).ideal
+        (Check.tree U hU ends s r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m) =
+      nsq v := by
+  rw [tree_accept U hU ends r gs hl supp hsupp es hes hall hends htree v, hv, ← two_smul ℂ v,
+    smul_smul]
+  norm_num
+
 end
 
 end VerifiedCat
