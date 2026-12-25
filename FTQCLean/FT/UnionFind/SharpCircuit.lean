@@ -328,27 +328,28 @@ theorem sharp_criterion (v : (matchingGraph b m T).Vertex)
         exact mem_erase.2 ⟨fun h => h2 (hinj e e₀ h1 he₀ h), linkDir_mem h1⟩
     _ ≤ _ := prod_erase_stepWeight_le (linkDir_mem he₀)
 
-/-- **A usable threshold for union-find under circuit-level depolarizing noise.** Every preparation,
-waiting qubit, gate and measurement of the printed circuit fails with probability
-`p ≤ 1/430000 ≈ 2.3 · 10⁻⁶` (with probability `h ≤ p` in the steps with Hadamard gates). The
-probability that the fault set contains an error `f` and heralded faults `ε` for which the
-union-find decoder flips the logical operator is at most `200 (T + 2) d² √(430000 p) ^ (d - 1)`,
-with `d = m + 1`. -/
-theorem depolarizing_unionFind_sharp_le (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
-    (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩) {p h : ℝ} (hp0 : 0 ≤ p)
-    (hp : p ≤ 1 / 430000) (hh : 0 ≤ h) (hhp : h ≤ p) :
-    eventProb ((circuit b m T).depolWeight (strength p h))
-        (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
-        (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
-      200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 430000) ^ m := by
+open UnionFind in
+/-- **The count of the witnesses under circuit-level depolarizing noise.** Every operation of the
+printed circuit fails with probability `p ≤ 1/430000` (with probability `h ≤ p` in the steps with
+Hadamard gates). Let `R` be an event for the links such that every set of links in `R` contains a
+set `A` with `k ≤ 2 |A|` that lies in a connected set with at most `2 |A| + 1 + j` further links.
+Then `R` has probability at most `200 (T + 2) d² 43 ^ j √(430000 p) ^ k`, with `d = m + 1`. -/
+theorem depolarizing_witness_le (hm : 1 ≤ m) {R : Finset (matchingGraph b m T).Edge → Prop}
+    {k j : ℕ}
+    (hR : ∀ Φ, R Φ → ∃ W A, (edgeGraph (matchingGraph b m T).ends
+      (matchingGraph b m T).IsOpen).IsConnectedFinset W ∧ A ⊆ W ∧ A ⊆ Φ ∧
+      k ≤ 2 * #A ∧ #(W \ A) ≤ 2 * #A + 1 + j)
+    {p h : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 430000) (hh : 0 ≤ h) (hhp : h ≤ p) :
+    eventProb (pushWeight (matchingGraph b m T).edgeLab
+        ((circuit b m T).depolWeight (strength p h))) R ≤
+      200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * 43 ^ j * √(p * 430000) ^ k := by
   classical
   have hy1 : √(p * 430000) ≤ 1 := Real.sqrt_le_one.2 (by linarith)
   have hsq : √(p * 430000) ^ 2 = p * 430000 := Real.sq_sqrt (by positivity)
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp0 hh) fun n => by
     unfold strength; split_ifs <;> linarith
-  have h1 := UnionFind.prob_uf_fail_sharp_le (ends := (matchingGraph b m T).ends)
-    (O := (matchingGraph b m T).IsOpen) (S := (matchingGraph b m T).trivialSpace) (d := m + 1)
-    mem_trivialSpace (Or.inr fun x _ hx => MatchingGraph.mem_trivialSpace_of_avoids hx)
+  have h1 := prob_le_of_sharp_witness (ends := (matchingGraph b m T).ends)
+    (O := (matchingGraph b m T).IsOpen) hR
     (hw.pushWeight (matchingGraph b m T).edgeLab) (Real.sqrt_nonneg (p * 430000)) hy1
     (Q := sharpRate b m T) sharpRate_nonneg (fun e => ?_) (a := 234 / 10000) (by norm_num)
     (by norm_num) (τ := sharpTau b m T) (fun v => (sharpTau_mem v).1) sharp_criterion
@@ -357,8 +358,7 @@ theorem depolarizing_unionFind_sharp_le (hm : 1 ≤ m) {dec : ErasureDecoder (pr
     exact (rate_le hp0 hh hm e.val).trans (mul_le_mul_of_nonneg_left
       (lineRate_le_mul (by norm_num) (by positivity) hhp (by ring) _)
       (zero_le_one.trans (boundaryFactor_mem _).1))
-  refine (MatchingGraph.eventProb_unionFind_le hdec hw.nonneg).trans (h1.trans ?_)
-  rw [Nat.add_sub_cancel]
+  refine h1.trans ?_
   -- the weight of one link
   have h2 : ∀ e : (matchingGraph b m T).Edge,
       (234 / 10000 + sharpRate b m T e / (234 / 10000) ^ 2) *
@@ -383,16 +383,47 @@ theorem depolarizing_unionFind_sharp_le (hm : 1 ≤ m) {dec : ErasureDecoder (pr
   rw [card_univ, Fintype.card_coe, nsmul_eq_mul] at h3
   have h4 := card_links_div_le (b := b) (T := T) hm
   have h5 : (0 : ℝ) ≤ (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 := by positivity
-  have h6 : 0 ≤ √(p * 430000) ^ m := by positivity
-  calc _ ≤ √(p * 430000) ^ m / (234 / 10000) *
+  have h6 : 0 ≤ √(p * 430000) ^ k := by positivity
+  have h7 : ((234 / 10000 : ℝ) ^ (j + 1))⁻¹ ≤ 10000 / 234 * 43 ^ j := by
+    rw [← inv_pow, pow_succ', inv_div]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by norm_num) (by norm_num) j)
+      (by norm_num)
+  have h8 : (0 : ℝ) ≤ 43 ^ j := by positivity
+  have h9 : (#(matchingGraph b m T).links : ℝ) * (518 / 1000) / (234 / 10000) ≤
+      200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 := by
+    norm_num at h4 h5 ⊢
+    linarith
+  calc _ ≤ √(p * 430000) ^ k / (234 / 10000) ^ (j + 1) *
         ((#(matchingGraph b m T).links : ℝ) * (518 / 1000)) :=
         mul_le_mul_of_nonneg_left h3 (by positivity)
-    _ = (#(matchingGraph b m T).links : ℝ) * (518 / 1000) / (234 / 10000) *
-        √(p * 430000) ^ m := by ring
-    _ ≤ _ := by
-        refine mul_le_mul_of_nonneg_right ?_ h6
-        norm_num at h4 h5 ⊢
-        linarith
+    _ = (#(matchingGraph b m T).links : ℝ) * (518 / 1000) * ((234 / 10000 : ℝ) ^ (j + 1))⁻¹ *
+        √(p * 430000) ^ k := by ring
+    _ ≤ (#(matchingGraph b m T).links : ℝ) * (518 / 1000) * (10000 / 234 * 43 ^ j) *
+        √(p * 430000) ^ k := by gcongr
+    _ = (#(matchingGraph b m T).links : ℝ) * (518 / 1000) / (234 / 10000) * 43 ^ j *
+        √(p * 430000) ^ k := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h9 h8) h6
+
+/-- **A usable threshold for union-find under circuit-level depolarizing noise.** Every preparation,
+waiting qubit, gate and measurement of the printed circuit fails with probability
+`p ≤ 1/430000 ≈ 2.3 · 10⁻⁶` (with probability `h ≤ p` in the steps with Hadamard gates). The
+probability that the fault set contains an error `f` and heralded faults `ε` for which the
+union-find decoder flips the logical operator is at most `200 (T + 2) d² √(430000 p) ^ (d - 1)`,
+with `d = m + 1`. -/
+theorem depolarizing_unionFind_sharp_le (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
+    (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩) {p h : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / 430000) (hh : 0 ≤ h) (hhp : h ≤ p) :
+    eventProb ((circuit b m T).depolWeight (strength p h))
+        (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
+        (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
+      200 * (T + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 * √(p * 430000) ^ m := by
+  have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp0 hh) fun n => by
+    unfold strength; split_ifs <;> linarith
+  refine (MatchingGraph.eventProb_unionFind_le hdec hw.nonneg).trans ?_
+  have h1 := depolarizing_witness_le (b := b) (T := T) hm (UnionFind.fails_sharp_witness
+    (d := m + 1) mem_trivialSpace
+    (Or.inr fun x _ hx => MatchingGraph.mem_trivialSpace_of_avoids hx)) hp0 hp hh hhp
+  simpa using h1
 
 /-- **The output law of the noisy circuit under depolarizing noise**, decoded by union-find: the
 corrected logical operator is within `200 (T + 2) d² √(430000 p) ^ (d - 1)` of its noiseless value.
