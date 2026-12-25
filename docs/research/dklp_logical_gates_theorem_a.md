@@ -454,6 +454,84 @@ The gate is transversal and acts at the same cell in both blocks, and `conj` map
 
 The gate is a part of step 0. So a round still has 22 steps, each an ideal operation followed by one noise period, and `Periods.lean` needs only another operator for step 0 of an even half round. A location of a period is a place `l`, and its coupling acts on the qubits of `l` in both blocks.
 
+## Part 6. A plan for Lean: Hamiltonian noise for two blocks with CNOT gates
+
+**Status, 2026-12-25.** A plan, written in 30 minutes. Nothing in Lean, not refereed.
+
+### 6.1 The statement
+
+> **Target 3.** Let `L ≥ 8`, `T > 0`, `η ≤ linkedRate`, `g` any schedule of transversal CNOT gates as in `cnot_circuit_threshold`. After every step the qubits of both blocks and **one common environment** `E`, never renewed, evolve for a time 1 with
+>
+>     1 ⊗ H_B(t) + ∑_l H_l(t),     ‖H_l(t)‖ ≤ η,
+>
+> where `H_l` acts on `E` and on the qubits of the place `l` **in both blocks jointly**. After `T` rounds only `E` evolves, for `L + 1` more rounds, which may have gates. Let `Ψ` be any unit vector of the data of both blocks, `E` and a reference system `R`, with encoded data. Then the state of data and `R` at the end has trace distance at most `4 · linkedBound T L η` from that of
+> `V Ψ`, `V` the ideal circuit of the CNOT gates.
+
+- *Joint couplings are the right hypothesis.* A CNOT gate at `l` acts on both blocks, so its noise does. They contain separate couplings: if each block has terms of norm at most `η'`, the sum at a place has norm at most `2 η'`. I would state this as a corollary.
+- *Any initial correlation* of the blocks, `E` and `R` is allowed, as in `hamiltonian_threshold_correlated`. So there is one theorem and not two, with 4 and not 3.
+- *More general form:* for any noise with `IsLocallyBounded` amplitudes, as `threshold_of_locallyBounded`. Long-range interactions, also between the blocks, would then be a second corollary: a place has two qubits, so the condition is a bound on the sum at a place. Not in the estimate.
+
+### 6.2 The proof
+
+1. *Amplitudes.* The evolution of a period has locally bounded amplitudes on the places (`amplitudes_hamiltonian`, for any register). Products of steps have them too (`exists_amplitudes`).
+2. *Good fault sets.* If `Φ` has no large linked set, every Pauli branch maps `ψ` to `c • V ψ` (`harmless2_of_not_linked`). So every operator in the span acts on encoded data as `V ⊗ (an operator on E)`.
+3. *Reduce to a memory.* `V` is a permutation of basis states, so unitary. Put `V⁻¹` after the circuit. Then the good part is `1 ⊗ W_k`, as for one memory, and the trace distance does not change.
+4. *The rest* is `nsq_bad_le`, `lower_of_product`, `traceDistance_le_of_env`. These are stated for any index types.
+
+**No new mathematics is needed.** The gates are in step 0, so they change only the operator that brings in the new ancillas: `J` becomes `J · V_h`, `V_h` the gate before the half round `h`.
+
+### 6.3 What generalizes
+
+| File (lines) | General already | To be generalized | To be redone for two blocks |
+|---|---|---|---|
+| `BathAmplitudes`, `PeriodAmplitudes`, `PeriodHamiltonian`, `PeriodEvents`; first half of `Correlated` (150) | all | – | – |
+| `Linked` | `expands_linkedFaults` for places | – | – |
+| `Periods` (246) | `halfOp`, `fullOp` | `J` that depends on the half round; `exists_amplitudes` for any `J`, `g`, `O` that are isometric or complete | the product with Pauli operators is `circ2`, with a phase |
+| `Hamiltonian` (392) | – | `IsNoise`, `evolution`, `label`, `coeff`, `errOp`, `amplitudes_evolution`: any register `ι` and any map `places → sets of qubits`. `exists_scalar_env`: from "each Pauli branch is a scalar" | that property, from `harmless2_of_not_linked` |
+| `Correlated`, second half (200) | – | `exists_parts`, `output_eq_sum`, `lower_of_parts`, `threshold_of_locallyBounded`: any data index, any code space with a nonzero vector | – |
+| `Gadget`, `Environment`, `Mixture` (794) | – | *not needed.* They serve random fault sets with an adversary. From `Mixture` only `inj_isometry`, `step_isometry`, `out_complete` for one block are used | the same three for two blocks |
+
+### 6.4 Three ways
+
+| | Lines added | Lines removed | Comment |
+|---|---|---|---|
+| (a) Copy for two blocks | 850–1100 | 0 | twice the same proofs; a third copy for `K` blocks or `H_π` |
+| (b) A general register, the one-block files not touched | 700–1000 | 0 | general, but the one-block proofs are still there twice |
+| **(c) A general register, and the one-block theorems as instances** | 800–1100 | 300–450 | **net 400–750.** All present statements are kept |
+
+**(c) is the cheapest in the end and I recommend it**, in this order:
+
+1. `Unitary/Register.lean`: a structure for a clocked circuit on the places `CLoc T L`: register `ι`, data index `D`, outcomes `A`, the operators `J_h`, `g_m`, `O_k`, the qubits of each place, the code space, and the property "for a fault set without a large linked set, all Pauli branches are scalars on the code space". From it the theorem for locally bounded noise and for Hamiltonians. **350–480 lines**, most of them moved.
+2. *Test:* one block as an instance. `hamiltonian_threshold_correlated` comes out with its present statement. **50–90 lines.** The old proofs are replaced where this needs only a few lines; helper lemmas keep their statements or stay as they are. If this fails for technical reasons, go on with (b).
+3. *Two blocks.* **400–530 lines:**
+
+| Part of step 3 | Lines |
+|---|---|
+| Register `Bool × (Anc ⊕ Dat)`; `J`, `g`, `O` as tensor products of the operators of one block; isometry and completeness | 90–120 |
+| A Pauli operator of the register is a tensor product of two, up to a phase; its support and `Compat` for each block | 60–80 |
+| One half round of a block with Pauli operators is `halfLin`, **with one phase for all states** (`fullOp_pauli` has a phase for each state) | 40–60 |
+| The product of all half rounds is `circ2`; `IsCode2` as a code space on the data of the register | 100–130 |
+| `V`, target 3, the corollary for separate couplings, docstrings | 110–140 |
+
+Suggested limits: 1150 added lines in all, a report after step 2 (limit 570) and after step 3.
+
+### 6.5 Risks
+
+1. **Main risk: elaboration.** The one-block files needed care with time-outs at types like `Fin (2 (T + L) + 1 + 1) → Anc L → F2` and at matrices on `(Anc L ⊕ Dat L → F2) × E`. An abstract structure should help inside the general file, since the types are variables there. The danger is at the instances, where Lean must see that the general statement is the old one. This is why step 2 comes before step 3.
+2. *The tensor product.* Registers are functions on qubits, tensor products are on pairs. The change between the two (`submatrix` with an equivalence) has to be kept in one place.
+3. *Estimates.* Too low in the past by 25–100 %; targets 1 and 2 were within the estimate.
+4. I see no mathematical risk. Step 3 of 6.2 (putting `V⁻¹` at the end) is the only argument that is not already in Lean for one block.
+
+### 6.6 What it would say, and what not
+
+- *Value.* A logical circuit of CNOT gates, with Toom's rule in 4D, without measurement, under non-Markovian Hamiltonian noise with one environment for both blocks. The stochastic literature on this kind of circuit does not cover coherent noise. **This was named in 4.6 as the statement beyond that literature.**
+- *Closest known result:* Dünnweber, Styliaris, Trivedi, arXiv:2601.20818 (from our prior-art note): universal and measurement-free in two dimensions, with a concatenated code and noise defined by a bound on fault paths. So logical gates without measurement under such noise are **not** new. New are the scheme (a topological code, no hierarchy), the bound derived from a Hamiltonian, and the formal proof.
+- *Limits:* those of `hamiltonian_threshold_correlated` (discarded ancillas are removed cleanly, instantaneous steps, finite environment), those of `cnot_circuit_threshold` (perfect encoded start, two blocks, CNOT only), and a threshold of `10^(−212)`.
+
+### 6.7 Recommendation
+
+**Go**, with (c) and the stop after step 2. The general register is useful beyond this theorem: `K` blocks would then need only frames and state vectors for `K` blocks. If step 2 shows that the instances do not elaborate well, (b) gives the same theorem with up to 1000 lines and without changes in the present files. If less than about 900 lines are available: no-go, and the line can stop at `cnot_circuit_threshold`.
+
 ## Checks by computer
 
 - `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
