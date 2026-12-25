@@ -6,12 +6,45 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.AGP.Born
 
 /-!
-# Freezing the classical control
+# The Born rule of circuits with classical control is their two-bit model
 
-On the event that the run of a program ends with the record `ρ`, the run is the run of the
-program whose control reads `ρ` on the labels before it, and `0` on the others
-(`AGP.freeze`, `AGP.arun_freeze`). The frozen program has constant controls, and its Kraus
-operators are those of the program on `ρ` (`AGP.akprod_freeze`).
+The run `AGP.arun` of a program of `AGP.AStep` is a two-bit sampling model, taken in
+`FTQCLean.FT.Tower.AGP.Adaptive` as a definition. This file proves that it is quantum
+mechanics: the Born probability of every record (`AGP.arecDist`, with the controls `AGP.ctlM`)
+is the probability that the run over a uniform tape ends with this record
+(`AGP.arecDist_eq_lawOf`). This extends `CSSTower.Circuit.bornLaw_eq_lawOf` from static circuits
+to circuits with classical control.
+
+## The proof
+
+* **Freezing** (`AGP.freeze`, `AGP.arun_freeze`). On the event that the run ends with the record
+  `ρ`, it is the run of the program whose control reads `ρ` on the labels before it, and `0` on
+  the others. The frozen program has constant controls, and its Kraus operators are those of
+  the program on `ρ` (`AGP.akprod_freeze`).
+* **The invariant** (`AGP.inv_progA`). As in `CSSTower.inv_prog`, the Kraus evolution of the
+  phase-point operator `A(0, z₀)`, summed over the branches, is the mixture of the phase-point
+  operators of the two-bit run in both pictures. An exchange of wires and a Pauli correction act
+  on phase-point operators as on points (`AGP.swapM_conj_ppoB`, `CSSTower.pmat_conj_ppoB`).
+* **Erasure** (`AGP.rel_run`). The two-bit model starts at `(0, 0)` and discards measured qubits;
+  the invariant starts at `(0, z₀)` and keeps them. If every `CNOT` and every measurement acts on
+  qubits prepared before and not measured since (`AGP.PrepFirstA`), the two give the same record.
+
+## Main statements
+
+* `AGP.arecDist_eq_lawOf`: the Born rule is the two-bit model.
+* `AGP.inv_progA`: the operator identity along a program with classical control.
+* `AGP.arun_freeze`, `AGP.akprod_freeze`, `AGP.rel_run`.
+
+## Restrictions
+
+* The faults are Pauli faults fixed in advance, as in `CSSTower.Circuit.bornLaw_eq_lawOf`.
+* The initial state is `|0…0⟩`, and every `CNOT` and every measurement acts on prepared qubits
+  (`AGP.PrepFirstA`), whatever wire the record chooses.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
+31 March 2026), Sections 2.3 (the Born rule) and 12.3 (CSS circuits); P. Aliferis,
+D. Gottesman, J. Preskill, arXiv:quant-ph/0504218v3, Section 8 (the classical control of the
+gadgets).
 -/
 
 namespace AGP
@@ -186,13 +219,7 @@ theorem swapM_conj_ppoB (q q' : Q) (x z : Q → Bool) :
 
 end Born
 
-end AGP
-
 /-! ### The two-bit run of a program in both pictures -/
-
-namespace AGP
-
-open Matrix CSSTower
 
 section Pair
 
@@ -343,7 +370,8 @@ theorem inv_progA (z₀ : Q → Bool) (P : List (AStep Q L)) (hP : (labels P).No
           ∑ ω, (2 : ℂ) • ∑ b, g (qupd l op (b + flipOf (β l) (F l)) (precA β F P ω z₀)) •
             (kraus (β l) op (F l) b * ppS (prunA β F P ω z₀) * (kraus (β l) op (F l) b)ᴴ) := by
         simp only [labels_append, labels_loc, labels_nil, List.length_append,
-          List.length_singleton, pow_succ, arec_snoc_loc, akprod_snoc, akstep_loc, CSSTower.conj_mul]
+          List.length_singleton, pow_succ, arec_snoc_loc, akprod_snoc, akstep_loc,
+          CSSTower.conj_mul]
         rw [mul_smul, sum_flip l (fun m b =>
             g (qupd l op (b + flipOf (β l) (F l)) (arec β F P m)) •
               (kraus (β l) op (F l) b * (akprod β F ctlM 0 m P * ppoB 0 z₀ *
@@ -368,12 +396,14 @@ theorem inv_progA (z₀ : Q → Bool) (P : List (AStep Q L)) (hP : (labels P).No
             (precA β F P ω z₀)) • ppS (pstep (β l) l op (F l) w (prunA β F P ω z₀)))
           (fun ω c w => by simp only [precA_update β F hl, prunA_update β F hl])]
     | sel q c =>
-      simp only [labels_append, labels_sel, labels_nil, List.append_nil, arec_snoc_ctl β F P (.sel q c) rfl,
+      simp only [labels_append, labels_sel, labels_nil, List.append_nil,
+        arec_snoc_ctl β F P (.sel q c) rfl,
         akprod_snoc, akstep, ctlM, mask_zero, CSSTower.conj_mul, precA_snoc_sel, prunA_snoc, pexec]
       rw [← conj_sum_smul, ← conj_smul, ih, conj_sum_smul]
       simp only [swapM_conj_ppoB]
     | fix q f g' =>
-      simp only [labels_append, labels_fix, labels_nil, List.append_nil, arec_snoc_ctl β F P (.fix q f g') rfl,
+      simp only [labels_append, labels_fix, labels_nil, List.append_nil,
+        arec_snoc_ctl β F P (.fix q f g') rfl,
         akprod_snoc, akstep, ctlM, mask_zero, CSSTower.conj_mul, precA_snoc_fix, prunA_snoc, pexec]
       rw [← conj_sum_smul, ← conj_smul, ih, conj_sum_smul]
       simp only [pmat_conj_ppoB]
@@ -523,5 +553,100 @@ theorem rel_run : ∀ (S : Set Q) (P : List (AStep Q L)) (s : PSt Q L × PSt Q L
     · exact h.r j
 
 end Erase
+
+/-! ### The Born rule is the two-bit model -/
+
+section Assembly
+
+variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
+
+theorem trace_conj_single' (K : Matrix (Q → F2) (Q → F2) ℂ) :
+    (K * Matrix.single 0 0 1 * Kᴴ).trace = ((∑ u, Complex.normSq (K u 0) : ℝ) : ℂ) := by
+  rw [Matrix.trace, Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [Matrix.diag_apply, Matrix.mul_apply, Finset.sum_eq_single 0]
+  · rw [Matrix.mul_apply, Finset.sum_eq_single 0]
+    · rw [Matrix.single_apply_same, mul_one, conjTranspose_apply, Complex.star_def,
+        Complex.mul_conj]
+    · intro b _ hb
+      simp [Ne.symm hb]
+    · simp
+  · intro b _ hb
+    rw [Matrix.mul_apply, Finset.sum_eq_zero fun a _ => by simp [Ne.symm hb], zero_mul]
+  · simp
+
+variable {K : Type} (mk : L → Bool → K) (β : L → Bool) (F : L → Fault)
+
+omit [Fintype Q] [Fintype L] in
+/-- The record of the two-bit run in both pictures from `(0, z₀)` is that of the run of
+`AGP.exec` from the initial state. -/
+theorem precA_eq_arun {P : List (AStep Q L)} (hp : PrepFirstA ∅ P) (hc : ConstCtl P)
+    (ω : L → Bool) (z₀ : Q → Bool) : precA β F P ω z₀ = (arun mk β F ω P St.init).r :=
+  funext fun l => (rel_run ∅ P _ St.init hp hc ⟨fun _ h => h.elim, fun _ h => h.elim,
+    fun _ => by simp only [St.init]; split_ifs <;> rfl⟩ l).symm
+
+/-- **The Born rule of a circuit with classical control is its two-bit model**: if distinct
+locations have distinct labels and every `CNOT` and every measurement acts on prepared qubits,
+the Born probability of every record, on `|0…0⟩` with the Pauli faults `F`, is the probability
+that the run of `AGP.exec` over a uniform tape ends with this record. -/
+theorem arecDist_eq_lawOf (P : List (AStep Q L)) (hn : (labels P).Nodup) (hp : PrepFirstA ∅ P)
+    (ρ : L → Bool) :
+    arecDist β F ctlM P ρ = lawOf (fun ω => (arun mk β F ω P St.init).r) ρ := by
+  set P' := freeze ρ P
+  have hn' : (labels P').Nodup := by rw [labels_freeze]; exact hn
+  have hp' : PrepFirstA ∅ P' := prepFirstA_freezeAux ρ [] ∅ P hp
+  have hc' : ConstCtl P' := constCtl_freezeAux ρ [] P
+  set g : (L → Bool) → ℂ := fun r => if r = ρ then 1 else 0
+  set N : ℂ := ((Finset.univ.filter fun ω : L → Bool =>
+    (arun mk β F ω P St.init).r = ρ).card : ℂ)
+  -- the operator identity, traced
+  have hz : ∀ z₀ : Q → Bool, (2 : ℂ) ^ (labels P).length * ∑ m, g (arec β F P m) *
+      (akprod β F ctlM ρ m P * ppoB 0 z₀ * (akprod β F ctlM ρ m P)ᴴ).trace = N := by
+    intro z₀
+    have h := congrArg Matrix.trace (inv_progA β F z₀ P' hn' g)
+    rw [Matrix.trace_smul, Matrix.trace_sum, Matrix.trace_sum] at h
+    simp only [Matrix.trace_smul, trace_ppo, smul_eq_mul, mul_one,
+      precA_eq_arun mk β F hp' hc'] at h
+    simp only [P', arec, opsOf_freeze, akprod_freeze, labels_freeze] at h
+    simp only [arec]
+    rw [h]
+    simp only [g, N, Finset.sum_boole, Nat.cast_inj]
+    congr 1
+    ext ω
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact arun_freeze_r_iff ρ P hn
+  have h0 : (Matrix.single 0 0 1 : Matrix (Q → F2) (Q → F2) ℂ) =
+      ((2 : ℂ) ^ Fintype.card Q)⁻¹ • ∑ z₀ : Q → Bool, ppoB 0 z₀ := by
+    rw [sum_ppoB_zero, smul_smul, inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero), one_smul]
+  have hm : ∀ m, ((∑ u, Complex.normSq (akprod β F ctlM ρ m P u 0) : ℝ) : ℂ) =
+      ((2 : ℂ) ^ Fintype.card Q)⁻¹ * ∑ z₀ : Q → Bool,
+        (akprod β F ctlM ρ m P * ppoB 0 z₀ * (akprod β F ctlM ρ m P)ᴴ).trace := by
+    intro m
+    rw [← trace_conj_single', h0, Matrix.mul_smul, Matrix.smul_mul, Matrix.trace_smul,
+      Matrix.mul_sum, Matrix.sum_mul, Matrix.trace_sum, smul_eq_mul]
+  have key : ((2 : ℂ) ^ (labels P).length) * ∑ m, g (arec β F P m) *
+      ((∑ u, Complex.normSq (akprod β F ctlM ρ m P u 0) : ℝ) : ℂ) = N := by
+    simp only [hm, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have : ∀ z₀ : Q → Bool, ∑ m, (2 : ℂ) ^ (labels P).length * (g (arec β F P m) *
+        (((2 : ℂ) ^ Fintype.card Q)⁻¹ * (akprod β F ctlM ρ m P * ppoB 0 z₀ *
+          (akprod β F ctlM ρ m P)ᴴ).trace)) = ((2 : ℂ) ^ Fintype.card Q)⁻¹ * N := by
+      intro z₀
+      rw [← hz z₀, Finset.mul_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun m _ => by ring
+    rw [Finset.sum_congr rfl fun z₀ _ => this z₀, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat,
+      ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ two_ne_zero), one_mul]
+  rw [arecDist, lawOf, div_mul_eq_mul_div]
+  congr 1
+  apply Complex.ofReal_injective
+  push_cast
+  refine Eq.trans ?_ key
+  congr 1
+  refine Finset.sum_congr rfl fun m _ => ?_
+  simp only [g]
+  split_ifs <;> simp
+
+end Assembly
 
 end AGP
