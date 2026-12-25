@@ -69,12 +69,8 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) ℂ}
   · intro hχ
     refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
     have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      calc toMatrix P * Uᴴ
-          = (Uᴴ * U) * toMatrix P * Uᴴ := by rw [hU'U, Matrix.one_mul]
-        _ = Uᴴ * (U * toMatrix P) * Uᴴ := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * (toMatrix (φ P) * U) * Uᴴ := by rw [h P]
-        _ = Uᴴ * toMatrix (φ P) * (U * Uᴴ) := by simp only [Matrix.mul_assoc]
-        _ = Uᴴ * toMatrix (φ P) := by rw [hUU, Matrix.mul_one]
+      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
+        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
     rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
 
 end Pauli
