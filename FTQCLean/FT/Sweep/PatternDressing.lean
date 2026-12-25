@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Sweep.DephasingWords
 import FTQCLean.FT.Sweep.InsertedNoise
-import FTQCLean.FT.SignExpansion
+import FTQCLean.FT.SignMonomials
 
 /-!
 # The coupling of a period to a realized bath is a fault of its slots
