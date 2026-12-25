@@ -672,13 +672,15 @@ and none of this has been refereed.
 
 10e. **The toric code with Toom's rule, asynchronous: a threshold uniform in the update rate, so a
    time-independent local memory in the limit.** `SweepRule.Dim.async_threshold`
-   (FT/SweepRule/Async, about 2530 lines): on `(ℤ/L)^d`, `d ≥ 2`, qubits on faces, in each small
+   and `async_threshold_both` (FT/SweepRule/Async, about 2690 lines): on `(ℤ/L)^d`, `d ≥ 2`, qubits on faces, in each small
    step every face is active with probability `q`, independently of everything else, and an active
    face flips if both its forward edges are marked; errors are local stochastic with rate `p`.
    There are `p₀ > 0`, `Δ`, `b`, `L₀` depending on `d` only such that for `L ≥ L₀`,
    `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, a fixed decoder of the exact final syndrome
-   (no measurement errors) fails with probability at most `M L^d 2^(−⌊L/b⌋)`. One sector in Lean; both sectors for
-   `d = 4` under way. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
+   (no measurement errors) fails with probability at most `M L^d 2^(−⌊L/b⌋)`. Both sectors of the 4D toric
+   code (`async_threshold_both`): every face has one clock per sector, all independent; one joint
+   error law, required to be local stochastic only on each sector separately (so `Y` errors and
+   depolarizing noise are included), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
    no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
    face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
    logical qubits for times exponential in `L` in a time-independent local translation-invariant
