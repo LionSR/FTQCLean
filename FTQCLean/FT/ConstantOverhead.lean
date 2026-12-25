@@ -124,9 +124,9 @@ ancillas of any circuit. The total variation statements assume a composed protoc
 whenever every block-round avoids its bad family. No circuit is simulated: the gadgets of
 Gottesman's construction (state preparation, gate teleportation, the concatenated-code ancillas) and
 the second half of his Theorem 3 (`arXiv:1310.2984v3`: without a logical error the residual error is
-local stochastic of rate at most `p₀ / 3`) are not formalized. Circuit noise on the
-syndrome-extraction circuits is treated in `FTQCLean.FT.ConstantOverheadCircuit` and
-`FTQCLean.FT.ConstantOverheadCSS`.
+local stochastic of rate at most `p₀ / 3`; `docs/paper-gaps/gottesman14_theorem3_residual.tex`) are
+not formalized. Circuit noise on the syndrome-extraction circuits is treated in
+`FTQCLean.FT.ConstantOverheadCircuit` and `FTQCLean.FT.ConstantOverheadCSS`.
 -/
 
 open Finset Matrix

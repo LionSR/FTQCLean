@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 17 of the 180 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 18 of the 181 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -89,6 +89,12 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [gottesman14_theorem3_residual](paper-gaps/gottesman14_theorem3_residual.tex)
+
+*clarification.* the residual bound of Theorem 3 is joint with success, not conditional on it; the second half of Theorem 3 is not formalized, and the constant-overhead theorems decode each block from its whole syndrome history instead
+
+Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 
