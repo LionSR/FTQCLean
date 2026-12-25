@@ -324,10 +324,48 @@ every power of `1/L`, but not of the form `exp(-c L^β)`.
 choice, not by an explicit circuit. All sites update together, although no site knows the time; the
 simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
 of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
-full invariance is not proved. A window that stores only a list of the defects left by a first
-decoder of radius `polylog L` is not enough: one cluster of `polylog L` faults can leave more defects
-than the list holds. The blocks of Statements 9–11 solve this by coarse-graining, and an invariant
-substitute for the blocks is missing.
+full invariance is proved for `D = 1` only (Statement 15).
+
+## Statement 15 (translation invariance, polylogarithmic memory and exponent 1/6 for the repetition code)
+
+*Setting.* `D = 1`: the repetition code on a ring of `L` sites, with wrong outcomes, for all local
+stochastic noise. The machine is an `InvariantMachine` as in Statement 14: one initial state and
+one rule for all sites and rounds.
+
+*One level of width `w`.* The inputs are charges (changes of the outcomes) at arbitrary sites and
+times. A site holds at most one charge with its age. A charge of age `2w` that sees no charge
+within distance `w` on its left becomes a carrier. A carrier moves to the right, one site in every
+round, absorbs all charges that it meets, and stops after `w` steps; if its parity is odd, it hands
+one charge to the next level. A charge of age `4w + 1` is handed on where it is. Sight and carriers
+have the same speed, so that a charge to the right of the leftmost one is blocked exactly until the
+carrier arrives.
+
+*Two facts.* All activity stays within `w` sites and `5w + 1` rounds of an insertion. An even
+number of charges in a box of width and duration `w`, with nothing else near, disappears
+completely. So a level removes the errors near isolated points, and what it does near other points
+stays near them.
+
+*All levels.* The widths are `20 · 64^k + 2`, `k = 0, …, m`. Take chunks as in Bravyi–Haah
+(arXiv:1112.3252, after Gács): a chunk of level `k + 1` consists of two disjoint chunks of level
+`k` with diameter at most `4 · 64^(k+1)`. Without a chunk of level `m + 1` the faults have a
+hierarchy of isolated points, and all errors are corrected. A chunk of level `m + 1` has `2^(m+1)`
+points, and the chunks of level `k` have probability at most `(T+1) L (2^33 p)^(2^k)`.
+
+*Result.* For every `L ≥ 248` there is one machine with at most `(log₂ L)²` bits for every site and
+latency at most `L`, such that for every number `T` of rounds and all local stochastic noise of
+rate `exp(-A)`, `A ≥ 46`, the memory fails with probability at most `(T+1) L exp(-A L^(1/6) / 6)`.
+
+*Comparison.* Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `β > 0`
+unspecified, also for the toric code, and the second paper has fewer bits. Here
+`β = 1/6 = log 2 / log 64`, the threshold and the rule are explicit, but only in one dimension. The
+proof uses only the two facts above, for any rule of a level. The ratio `64` is not optimized.
+
+*Limits.* Only `D = 1`, which protects against one type of errors. All sites update together. The
+noise ends with the round `T`, and the outcomes of the following `110 · 64^m + 13 ≤ L` rounds are
+correct. Corrections are added in software. No bound on the number of gates is stated in Lean,
+although the rule is explicit and compares and increments counters of `O(log L)` bits on `O(log L)`
+levels. For `D ≥ 2` one needs a level with the same two facts: the leftmost charge of a cluster has
+to find the others, which are no longer on a line.
 
 ## Not covered
 
@@ -335,7 +373,7 @@ An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
-exponent (Statement 14); memory lower bounds; optimized constants;
+exponent in dimension `D ≥ 2` (Statement 15 has `D = 1`); memory lower bounds; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -392,3 +430,8 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
   `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
   `invariant_memory_linear`).
+* Statement 15: proved. `FTQCLean/FT/Sweep/Level.lean` (`conservation`, `cover`,
+  `Isolated.out_eq_zero`), `FTQCLean/FT/Sweep/Chain.lean` (`level_step`),
+  `FTQCLean/FT/Sweep/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
+  `FTQCLean/FT/Sweep/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
+  `prob_sweeper_fails_le`, `polylog_invariant_memory`).
