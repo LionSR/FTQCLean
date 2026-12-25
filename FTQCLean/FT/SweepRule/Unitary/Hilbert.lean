@@ -150,7 +150,7 @@ theorem hadL_pauli2 [DecidableEq A] (p : Fr D A) (φ : Vec D) :
   have h1 : ∑ b : A → F2, sgn (b ⬝ᵥ a) * sgn (p.z ⬝ᵥ y + p.za ⬝ᵥ b) =
       sgn (p.z ⬝ᵥ y) * if a = p.za then (2 : ℂ) ^ Fintype.card A else 0 := by
     simp only [← vec_add_eq_zero (a := a) (b := p.za)]
-    rw [← FlatCircuit.sum_neg_one_pow_dotProduct_F2, mul_sum]
+    rw [← F2.sum_neg_one_pow_dotProduct (R := ℂ), mul_sum]
     refine sum_congr rfl fun b _ => ?_
     change _ = _ * sgn (b ⬝ᵥ (a + p.za))
     rw [dotProduct_add, sgn_add, sgn_add, dotProduct_comm p.za b]
@@ -231,7 +231,7 @@ theorem dualize_dualize [DecidableEq D] {δ : D → D} (hδ : Function.Involutiv
       exact ⟨fun h => funext fun i => by simpa [hδ i] using (congrFun h (δ i)).symm,
         fun h => h ▸ rfl⟩
     simp only [← h2]
-    rw [← FlatCircuit.sum_neg_one_pow_dotProduct_F2]
+    rw [← F2.sum_neg_one_pow_dotProduct (R := ℂ)]
     refine sum_congr rfl fun x _ => ?_
     change _ = sgn (x ⬝ᵥ (y ∘ δ + u ∘ δ))
     rw [dotProduct_add, sgn_add, ← dotProduct_comp hδ u x, dotProduct_comm (u ∘ δ)]

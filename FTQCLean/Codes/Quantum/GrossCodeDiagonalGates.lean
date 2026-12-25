@@ -95,7 +95,7 @@ end TwoBlockDiagonalGates
 
 namespace BB144
 
-open TwoBlockDiagonalGates
+open TwoBlockDiagonalGates GrossCode
 
 theorem row_mul_row₁ :
     (HX (bbPoly 12 6 A) (bbPoly 12 6 B)).row (0, 1) *
