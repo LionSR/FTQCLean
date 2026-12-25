@@ -2031,3 +2031,4 @@ import FTQCLean.FT.SweepRule.Unitary.Hamiltonian
 import FTQCLean.FT.SweepRule.Unitary.Correlated
 import FTQCLean.Quantum.Code.Qudit.Cert4
 import FTQCLean.FT.Postselection.CheckFlagged
+import FTQCLean.FT.SweepRule.Unitary.LongRange

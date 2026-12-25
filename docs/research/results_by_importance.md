@@ -1438,7 +1438,8 @@ and none of this has been refereed.
   `QCode.quditHammingBound_four` (and `_four'` for any distance), every `d ≥ 4`, via Lemma 3 with
   `β = 3`, a per-target neighbour-sum pairing (`QuditStep.N_le_nb`) and a certificate at `c = 15`
   with per-cell bounds (Qudit/Cert4, 622 lines; 7 kernel chunks, 31 s; float margins 0.020 and
-  0.043; about 900 lines with the generalized Lloyd, chain and step lemmas; not yet refereed).
+  0.043; about 900 lines with the generalized Lloyd, chain and step lemmas; refereed correct:
+  pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
   Not covered: `d = 3`, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
@@ -1657,7 +1658,13 @@ and none of this has been refereed.
   perfect start and noiseless final rounds. The product-state restriction is removed by
   `hamiltonian_threshold_correlated` (Unitary/Correlated, 344 lines): any initial state of
   data ⊗ environment ⊗ reference with every component encoded, arbitrarily entangled, with the
-  constant 4 instead of 3. Statement refereed faithful
+  constant 4 instead of 3. **Long-range correlated noise** (Aharonov–Kitaev–Preskill,
+  quant-ph/0510231, condition (5); Unitary/LongRange, 434 lines): `many_body_threshold` (terms on
+  at most `m` qubits with total strength `≤ ρ^m` at each qubit), `long_range_threshold` (AKP's
+  pairs, `∑_{q'} g_{qq'} ≤ η ≤ p₀²`, bound with `√η`) and `power_law_threshold` (couplings
+  `λ(1+d)^{−α}`, `α > 4` on the 4D lattice). AKP's noise model for a measurement-free memory, not a
+  new answer to an open question; the coupling bound is per step, not pointwise in time (stronger
+  than AKP's (5) for time-dependent couplings); `α ≤ 4` not treated. Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
