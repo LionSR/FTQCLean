@@ -3,45 +3,334 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExclusiveDecoderLower
+import FTQCLean.FT.DecoderFailure
+import FTQCLean.FT.Noise.ExclusiveLower
 
 /-!
-# Lower bounds from many disjoint logicals: the parity argument
+# Lower bounds for every decoder under exclusive noise: the parity argument
 
-Let `G₁, …, Gₙ` be logicals at disjoint sets of sites, all flipping the same observables. A
-decoder sees the same syndrome on `E` and on `E ∆ G_S` for every set `S` of blocks, and its output
-changes by the flip `|S|` times: within each orbit it can be right on one parity class at most.
-Under product noise the blocks are independent, and the decoder fails with probability at least
-`(1 - ∏ᵢ (1 - Sᵢ)) / 2`, where `Sᵢ` is the weight on block `i` of the lighter configuration of each
-flipped pair. With `n` blocks of weight `Sᵢ ≥ s` this is `(1 - (1 - s)^n) / 2`: it grows linearly
-in `n` while `n s` is small and saturates at `1/2`.
+Let `G₁, …, Gₙ` be logical operators at disjoint sets of sites, all flipping the same observables.
+A decoder sees the same syndrome on `E` and on `E ∆ G_S` for every set `S` of blocks, and the
+residual changes by the flip `|S|` times: within each orbit it can be right on one parity class at
+most. Under product noise the blocks are independent, and the decoder fails with probability at
+least `(1 - ∏ᵢ (1 - Sᵢ)) / 2`, where `Sᵢ` is the weight on block `i` of the lighter configuration of
+each flipped pair. With `n` blocks of weight `Sᵢ ≥ s` this is `(1 - (1 - s)^n) / 2`: it grows
+linearly in `n` while `n s` is small and saturates at `1/2`.
 
 The proof is an induction on the blocks. Conditioning on block `j` (`sum_mul_sum_replace`), the
 remaining blocks satisfy the hypothesis for every configuration of block `j`; the two members of
 a flipped pair of block `j` see outcomes that differ by the flip, so one of them is wrong
 (`pair_lower`).
 
+Exclusive noise switches on at most one mechanism at each site. The configurations of a block `G`
+that switch on `Y ⊆ G` are exchanged with those that switch on `G \ Y`. If both parts have at most
+`k` mechanisms, both configurations have weight at least `r^k (1 - p)^k`, for rate `r` per mechanism
+and total rate at most `p` per site. The number of sites of the circuit does not enter.
+
 ## Main definitions
 
+* `ParityLower.toggle σ G c`: flip every site of `G` between no fault and its mechanism of `G`.
 * `ParityLower.wt q c`: the product weight `∏ₛ q s (c s)` of a configuration.
-* `ParityLower.replace A c u`: the configuration equal to `u` on `A` and to `c` off `A`.
 * `ParityLower.pairMass σ q G`: the weight `S` of the lighter member of each flipped pair.
+* `splitCount N k`: the number of splits of `N` faults into two parts of at most `k` faults.
 
 ## Main results
 
-* `ParityLower.sum_mul_sum_replace`: conditioning on the sites `A`.
-* `ParityLower.pair_lower`: one flipped pair of blocks.
+* `ParityLower.choicePath_toggle`: flipping changes the fault path by `G`.
 * `ParityLower.parity_lower`: **the parity lower bound**.
-* `ParityLower.choose_mul_le_pairMass`: the pair mass under exclusive noise.
-* `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_parity`: the parity lower bound for every
-  decoder.
+* `ParityLower.splitCount_mul_le_pairMass`: the pair mass under exclusive noise.
+* `Decoder.parity_le_failProb`: the parity lower bound for every decoder.
+* `Decoder.rounds_le_failProb`: the same with equal blocks, `(1 - (1 - a)^n) / 2` with
+  `a = splitCount N k · r^k (1 - p)^k`.
 -/
 
 open Finset
 
+/-- The number of ordered splits of `N` faults into two parts of at most `k` faults each. It is
+`C(N, k)` if `N = 2k`, and `2 C(N, k)` if `N = 2k - 1`. -/
+def splitCount (N k : ℕ) : ℕ := ∑ j ∈ Icc (N - k) k, N.choose j
+
+theorem splitCount_eq_card {α : Type*} (G : Finset α) (k : ℕ) :
+    (G.powerset.filter fun Y => Y.card ≤ k ∧ G.card - Y.card ≤ k).card = splitCount G.card k := by
+  classical
+  rw [splitCount, card_eq_sum_card_fiberwise (f := card) (t := Icc (G.card - k) k) fun Y hY => ?_]
+  · refine sum_congr rfl fun j hj => ?_
+    rw [← card_powersetCard]
+    congr 1
+    ext Y
+    simp only [mem_filter, mem_powerset, mem_powersetCard]
+    have := mem_Icc.1 hj
+    constructor
+    · exact fun h => ⟨h.1.1, h.2⟩
+    · exact fun h => ⟨⟨h.1, by omega, by omega⟩, h.2⟩
+  · have := (mem_filter.1 hY).2
+    exact mem_coe.2 (mem_Icc.2 (by omega))
+
+/-- `splitCount N k` is at least `C(N, k)`, and at least `2 C(N, k)` if `N < 2k`. -/
+theorem choose_le_splitCount {N k : ℕ} (h : N ≤ 2 * k) (hk : k ≤ N) :
+    (if N < 2 * k then 2 else 1) * N.choose k ≤ splitCount N k := by
+  split_ifs with h'
+  · rw [two_mul]
+    nth_rw 1 [← Nat.choose_symm hk]
+    exact (sum_pair (f := N.choose) (by omega : N - k ≠ k)).symm.trans_le
+      (sum_le_sum_of_subset fun j hj => by
+        rcases mem_insert.1 hj with rfl | hj
+        · exact mem_Icc.2 (by omega)
+        · rw [mem_singleton.1 hj]
+          exact mem_Icc.2 (by omega))
+  · rw [one_mul]
+    exact single_le_sum (f := N.choose) (fun _ _ => Nat.zero_le _) (mem_Icc.2 (by omega))
+
 namespace ParityLower
 
-section Generic
+section Toggle
+
+variable {Loc Site : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Site] [DecidableEq Site]
+variable {σ : Loc → Site}
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem choiceOf_spec {G : Finset Loc} {s : Site} {g : Loc} (h : choiceOf σ G s = some g) :
+    g ∈ G ∧ σ g = s := by
+  by_cases hex : ∃ l ∈ G, σ l = s
+  · simp only [choiceOf, hex, ↓reduceDIte, Option.some.injEq] at h
+    subst h
+    exact Classical.choose_spec hex
+  · simp [choiceOf, hex] at h
+
+variable (σ) in
+/-- Flip every site of `G` between no fault and its mechanism of `G`; keep the other sites. -/
+noncomputable def toggle (G : Finset Loc) (c : Site → Option Loc) (s : Site) : Option Loc :=
+  match choiceOf σ G s with
+  | none => c s
+  | some g => if c s = none then some g else none
+
+variable (σ) in
+/-- The mechanisms of `G` switched on by the choice `c`. -/
+def onSet (G : Finset Loc) (c : Site → Option Loc) : Finset Loc :=
+  G.filter fun g => c (σ g) = some g
+
+omit [Fintype Loc] [Fintype Site] [DecidableEq Site] in
+theorem onSet_subset (G : Finset Loc) (c : Site → Option Loc) : onSet σ G c ⊆ G :=
+  filter_subset _ _
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem toggle_of_none {G : Finset Loc} {c : Site → Option Loc} {s : Site}
+    (h : choiceOf σ G s = none) : toggle σ G c s = c s := by
+  simp [toggle, h]
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem toggle_of_some {G : Finset Loc} {c : Site → Option Loc} {s : Site} {g : Loc}
+    (h : choiceOf σ G s = some g) :
+    toggle σ G c s = if c s = none then some g else none := by
+  simp [toggle, h]
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem toggle_self {G : Finset Loc} (hG : Set.InjOn σ G) (c : Site → Option Loc) {g : Loc}
+    (hg : g ∈ G) : toggle σ G c (σ g) = if c (σ g) = none then some g else none :=
+  toggle_of_some (choiceOf_of_mem hG hg)
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem toggle_of_not_mem {G : Finset Loc} {c : Site → Option Loc} {s : Site}
+    (hs : s ∉ G.image σ) : toggle σ G c s = c s :=
+  toggle_of_none (choiceOf_of_not_mem fun l hl h => hs (mem_image.2 ⟨l, hl, h⟩))
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem isCol_toggle {G : Finset Loc} (hG : Set.InjOn σ G) (c : Site → Option Loc) :
+    ∀ g ∈ G, toggle σ G c (σ g) = none ∨ toggle σ G c (σ g) = some g := by
+  intro g hg
+  rw [toggle_self hG c hg]
+  split_ifs
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+omit [Fintype Loc] [Fintype Site] in
+theorem onSet_toggle {G : Finset Loc} (hG : Set.InjOn σ G) {c : Site → Option Loc}
+    (hc : ∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) :
+    onSet σ G (toggle σ G c) = G \ onSet σ G c := by
+  ext g
+  simp only [onSet, mem_filter, mem_sdiff]
+  constructor
+  · rintro ⟨hg, h⟩
+    refine ⟨hg, fun ⟨_, h'⟩ => ?_⟩
+    rw [toggle_self hG c hg, h'] at h
+    simp at h
+  · rintro ⟨hg, h⟩
+    refine ⟨hg, ?_⟩
+    rw [toggle_self hG c hg]
+    rcases hc g hg with h0 | h0
+    · simp [h0]
+    · exact absurd ⟨hg, h0⟩ h
+
+omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
+theorem toggle_toggle {G : Finset Loc} {c : Site → Option Loc}
+    (hc : ∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) :
+    toggle σ G (toggle σ G c) = c := by
+  funext s
+  cases h : choiceOf σ G s with
+  | none => rw [toggle_of_none h, toggle_of_none h]
+  | some g =>
+    obtain ⟨hg, rfl⟩ := choiceOf_spec h
+    rw [toggle_of_some h, toggle_of_some h]
+    rcases hc g hg with h0 | h0 <;> simp [h0]
+
+omit [Fintype Site] in
+/-- **Flipping the sites of `G` changes the fault path by `G`.** -/
+theorem choicePath_toggle {G : Finset Loc} (hG : Set.InjOn σ G) {c : Site → Option Loc}
+    (hc : ∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) :
+    choicePath σ (toggle σ G c) = symmDiff (choicePath σ c) G := by
+  ext l
+  rw [mem_choicePath, mem_symmDiff, mem_choicePath]
+  cases h : choiceOf σ G (σ l) with
+  | none =>
+    rw [toggle_of_none h]
+    have hl : l ∉ G := fun hl => by
+      rw [choiceOf_of_mem hG hl] at h
+      exact Option.some_ne_none l h
+    tauto
+  | some g =>
+    obtain ⟨hg, hgl⟩ := choiceOf_spec h
+    rw [toggle_of_some h]
+    have key : l ∈ G ↔ g = l := ⟨fun hl => hG hg hl hgl, fun e => e ▸ hg⟩
+    rw [key, ← hgl]
+    rcases hc g hg with h0 | h0 <;> simp [h0]
+
+/-! ### Weights -/
+
+variable {r p : ℝ}
+
+omit [DecidableEq Loc] [Fintype Site] in
+theorem one_sub_le_siteProb_none (hq : ∀ s, ∑ l with σ l = s, r ≤ p) (s : Site) :
+    1 - p ≤ siteProb σ (fun _ => r) s none := by
+  simp only [siteProb]
+  linarith [hq s]
+
+/-- The product of the site probabilities over the sites outside `G`. -/
+noncomputable def offProd (σ : Loc → Site) (r : ℝ) (G : Finset Loc) (c : Site → Option Loc) : ℝ :=
+  ∏ s ∈ (G.image σ)ᶜ, siteProb σ (fun _ => r) s (c s)
+
+omit [DecidableEq Loc] in
+theorem offProd_toggle (G : Finset Loc) (c : Site → Option Loc) :
+    offProd σ r G (toggle σ G c) = offProd σ r G c :=
+  prod_congr rfl fun _ hs => by rw [toggle_of_not_mem (mem_compl.1 hs)]
+
+omit [DecidableEq Loc] in
+theorem offProd_nonneg (hr0 : 0 ≤ r) (hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1) (G : Finset Loc)
+    (c : Site → Option Loc) : 0 ≤ offProd σ r G c :=
+  prod_nonneg fun s _ => siteProb_nonneg (fun _ => hr0) hq1 s _
+
+omit [DecidableEq Loc] in
+/-- The probability of a choice: the sites of `G`, times the other sites. -/
+theorem prod_siteProb_eq {G : Finset Loc} (hG : Set.InjOn σ G) (c : Site → Option Loc) :
+    ∏ s, siteProb σ (fun _ => r) s (c s) =
+      (∏ g ∈ G, siteProb σ (fun _ => r) (σ g) (c (σ g))) * offProd σ r G c := by
+  rw [offProd, ← prod_mul_prod_compl (G.image σ), prod_image hG]
+
+omit [Fintype Site] in
+/-- On the sites of `G`, a choice with `a` mechanisms of `G` switched on has probability at least
+`r^a (1 - p)^(|G| - a)`. -/
+theorem le_prod_col (hr0 : 0 ≤ r) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p)
+    {G : Finset Loc} {c : Site → Option Loc}
+    (hc : ∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) :
+    r ^ (onSet σ G c).card * (1 - p) ^ (G.card - (onSet σ G c).card) ≤
+      ∏ g ∈ G, siteProb σ (fun _ => r) (σ g) (c (σ g)) := by
+  rw [← prod_filter_mul_prod_filter_not G fun g => c (σ g) = some g]
+  have hcard : (G.filter fun g => ¬ c (σ g) = some g).card = G.card - (onSet σ G c).card := by
+    rw [onSet, ← card_filter_add_card_filter_not (s := G) fun g => c (σ g) = some g]
+    omega
+  have hon : ∏ g ∈ G with c (σ g) = some g, siteProb σ (fun _ => r) (σ g) (c (σ g)) =
+      r ^ (onSet σ G c).card := by
+    rw [onSet, ← prod_const]
+    refine prod_congr rfl fun g hg => ?_
+    rw [(mem_filter.1 hg).2]
+    simp [siteProb]
+  rw [hon]
+  refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hr0 _)
+  · rw [← hcard, ← prod_const]
+    refine prod_le_prod₀ (fun _ _ => by linarith) fun g hg => ?_
+    obtain ⟨hgG, hne⟩ := mem_filter.1 hg
+    rcases hc g hgG with h0 | h0
+    · rw [h0]; exact one_sub_le_siteProb_none hq _
+    · exact absurd h0 hne
+
+/-! ### Counting -/
+
+omit [Fintype Loc] [Fintype Site] in
+theorem choiceOf_of_subset {G Y : Finset Loc} (hG : Set.InjOn σ G) (hY : Y ⊆ G) {g : Loc}
+    (hg : g ∈ G) : choiceOf σ Y (σ g) = if g ∈ Y then some g else none := by
+  split_ifs with h
+  · exact choiceOf_of_mem (hG.mono (coe_subset.2 hY)) h
+  · exact choiceOf_of_not_mem fun l hl e => h (hG (hY hl) hg e ▸ hl)
+
+/-- The choices that switch on exactly the mechanisms `Y ⊆ G` among the sites of `G` carry total
+weight `1` off the sites of `G`. -/
+theorem sum_pattern_offProd (G Y : Finset Loc) :
+    ∑ c : Site → Option Loc,
+        (if ∀ g ∈ G, c (σ g) = choiceOf σ Y (σ g) then offProd σ r G c else 0) = 1 := by
+  set h : Site → Option Loc → ℝ := fun s o =>
+    if s ∈ G.image σ then (if o = choiceOf σ Y s then 1 else 0) else siteProb σ (fun _ => r) s o
+  have hprod : ∀ c : Site → Option Loc, ∏ s, h s (c s) =
+      if ∀ g ∈ G, c (σ g) = choiceOf σ Y (σ g) then offProd σ r G c else 0 := by
+    intro c
+    rw [← prod_mul_prod_compl (G.image σ)]
+    have h1 : ∏ s ∈ G.image σ, h s (c s) =
+        ∏ s ∈ G.image σ, (if c s = choiceOf σ Y s then (1 : ℝ) else 0) :=
+      prod_congr rfl fun s hs => by simp only [h, hs, ↓reduceIte]
+    have h2 : ∏ s ∈ (G.image σ)ᶜ, h s (c s) = offProd σ r G c :=
+      prod_congr rfl fun s hs => by simp only [h, mem_compl.1 hs, ↓reduceIte]
+    rw [h1, h2, prod_boole]
+    simp only [forall_mem_image, ite_mul, one_mul, zero_mul]
+  simp_rw [← hprod]
+  rw [← Fintype.piFinset_univ, ← prod_univ_sum]
+  refine prod_eq_one fun s _ => ?_
+  by_cases hs : s ∈ G.image σ
+  · simp only [h, hs, ↓reduceIte, sum_ite_eq', mem_univ]
+  · simp only [h, hs, ↓reduceIte]
+    exact sum_siteProb s
+
+/-- **Counting the choices.** For a set `𝒴` of subsets of `G`, the choices that switch on exactly
+the mechanisms `Y` at the sites of `G` for some `Y ∈ 𝒴` carry total weight `|𝒴|` off the sites of
+`G`. -/
+theorem sum_offProd_eq_card {G : Finset Loc} (hG : Set.InjOn σ G) {𝒴 : Finset (Finset Loc)}
+    (h𝒴 : ∀ Y ∈ 𝒴, Y ⊆ G) :
+    ∑ c with (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ onSet σ G c ∈ 𝒴,
+      offProd σ r G c = (𝒴.card : ℝ) := by
+  rw [← sum_fiberwise_of_maps_to (g := onSet σ G) (t := 𝒴) fun c hc => (mem_filter.1 hc).2.2,
+    cast_card]
+  refine sum_congr rfl fun Y hY => ?_
+  have hYG := h𝒴 Y hY
+  rw [← sum_pattern_offProd (σ := σ) (r := r) G Y, filter_filter, ← sum_filter]
+  refine sum_congr ?_ fun _ _ => rfl
+  ext c
+  simp only [mem_filter, mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨hc, _⟩, rfl⟩ g hg
+    rw [choiceOf_of_subset hG (onSet_subset G c) hg]
+    by_cases h : c (σ g) = some g
+    · have hm : g ∈ onSet σ G c := mem_filter.2 ⟨hg, h⟩
+      simp only [hm, ↓reduceIte, h]
+    · have hm : g ∉ onSet σ G c := fun h' => h (mem_filter.1 h').2
+      simp only [hm, ↓reduceIte]
+      exact (hc g hg).resolve_right h
+  · intro hc
+    have hc' : ∀ g ∈ G, c (σ g) = if g ∈ Y then some g else none := fun g hg => by
+      rw [hc g hg, choiceOf_of_subset hG hYG hg]
+    have hon : onSet σ G c = Y := by
+      ext g
+      simp only [onSet, mem_filter]
+      constructor
+      · rintro ⟨hg, h⟩
+        rw [hc' g hg] at h
+        by_contra hgY
+        simp [hgY] at h
+      · intro hgY
+        exact ⟨hYG hgY, by rw [hc' g (hYG hgY)]; simp only [hgY, ↓reduceIte]⟩
+    refine ⟨⟨fun g hg => ?_, hon ▸ hY⟩, hon⟩
+    rw [hc' g hg]
+    split_ifs
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+
+end Toggle
 
 variable {Site α : Type*} [Fintype Site] [DecidableEq Site] [Fintype α] [DecidableEq α]
 
@@ -145,12 +434,6 @@ theorem pair_lower {β : Type*} [Fintype β] (w P : β → ℝ) (C : β → Prop
     rw [← mul_add, htot, mul_one]
   rw [← sum_filter_add_sum_filter_not univ C (fun u => w u * P u)]
   linarith
-
-end Generic
-
-section Exclusive
-
-open ExclusivePairs
 
 variable {Loc Site : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Site] [DecidableEq Site]
 variable {σ : Loc → Site}
@@ -298,141 +581,102 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
       _ ≤ _ := hmain
 
 /-- **The pair mass under exclusive noise.** With rate `r ≤ 1` per mechanism and total rate at
-most `p ≤ 1` per site, the pair mass of a block `G` at distinct sites is at least
-`C(|G|, k) r^k (1 - p)^k` for every `k` with `|G| ≤ 2k ≤ 2|G|`. -/
-theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
-    (hk : G.card ≤ 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
-    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
-      pairMass σ (siteProb σ fun _ => r) G := by
+most `p ≤ 1` per site, the pair mass of a block `G` at distinct sites is at least `r^k (1 - p)^k`
+times the number of splits of `G` into two parts of at most `k` mechanisms. -/
+theorem splitCount_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) (k : ℕ) {r p : ℝ}
+    (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (splitCount G.card k : ℝ) * (r ^ k * (1 - p) ^ k) ≤ pairMass σ (siteProb σ fun _ => r) G := by
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
   have h1p : 0 ≤ 1 - p := by linarith
-  set A := univ.filter (fun c : Site → Option Loc =>
-    (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k)
-  have hlow : ∀ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c ≤
-      min (wt (siteProb σ fun _ => r) c) (wt (siteProb σ fun _ => r) (toggle σ G c)) := by
-    intro c hc
-    obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
-    have hoff := offProd_nonneg hr0 hq1 G c
-    refine le_min ?_ ?_
-    · simp only [wt]
-      rw [prod_siteProb_eq hG]
-      refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hcol)) hoff
-      rw [hcard]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one h1p (by linarith) (by omega))
-        (pow_nonneg hr0 _)
-    · simp only [wt]
-      rw [prod_siteProb_eq hG, offProd_toggle]
-      refine mul_le_mul_of_nonneg_right
-        (le_trans ?_ (le_prod_col hr0 hp1 hq (isCol_toggle hG c))) hoff
-      rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard,
-        show G.card - (G.card - k) = k by omega]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0 hr1 (by omega))
-        (pow_nonneg h1p _)
-  have hsub : A ⊆ univ.filter (IsCol σ G) := fun c hc =>
-    mem_filter.2 ⟨mem_univ _, (mem_filter.1 hc).2.1⟩
-  have hnn : ∀ c, 0 ≤ min (wt (siteProb σ fun _ => r) c)
-      (wt (siteProb σ fun _ => r) (toggle σ G c)) := fun c =>
-    le_min (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) c)
-      (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) _)
-  calc (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k)
-      = ∑ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c := by
-        rw [← mul_sum, sum_offProd_eq_choose hG k]; ring
-    _ ≤ ∑ c ∈ A, min (wt (siteProb σ fun _ => r) c)
-          (wt (siteProb σ fun _ => r) (toggle σ G c)) := sum_le_sum hlow
-    _ ≤ pairMass σ (siteProb σ fun _ => r) G :=
-        sum_le_sum_of_subset_of_nonneg hsub fun c _ _ => hnn c
-
-end Exclusive
+  set q := siteProb σ fun _ => r
+  have hwt0 : ∀ c, 0 ≤ wt q c := wt_nonneg fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a
+  have hlow : ∀ c, IsCol σ G c → (onSet σ G c).card ≤ k → G.card - (onSet σ G c).card ≤ k →
+      r ^ k * (1 - p) ^ k * offProd σ r G c ≤ wt q c := by
+    intro c hc h1 h2
+    rw [wt, prod_siteProb_eq hG]
+    refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hc))
+      (offProd_nonneg hr0 hq1 G c)
+    exact mul_le_mul (pow_le_pow_of_le_one hr0 hr1 h1) (pow_le_pow_of_le_one h1p (by linarith) h2)
+      (pow_nonneg h1p _) (pow_nonneg hr0 _)
+  rw [← splitCount_eq_card, ← sum_offProd_eq_card (r := r) hG fun Y hY =>
+    mem_powerset.1 (mem_filter.1 hY).1, sum_mul]
+  refine (sum_le_sum fun c hc => ?_).trans (sum_le_sum_of_subset_of_nonneg
+    (fun c hc => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hc).2.1⟩)
+    fun c _ _ => le_min (hwt0 c) (hwt0 _))
+  obtain ⟨hcol, hY⟩ := (mem_filter.1 hc).2
+  obtain ⟨-, h1, h2⟩ := mem_filter.1 hY
+  have hcard := card_le_card (onSet_subset (σ := σ) G c)
+  rw [mul_comm]
+  refine le_min (hlow c hcol h1 h2) ?_
+  rw [← offProd_toggle]
+  refine hlow _ (isCol_toggle hG c) ?_ ?_ <;>
+    rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c)]
+  · exact h2
+  · omega
 
 end ParityLower
 
-namespace MinWeightConverse
+namespace Decoder
 
-open Matrix ComposableFT ExclusivePairs ParityLower
+open Matrix ParityLower
 
-/-- **The parity lower bound for every decoder.** Let the clean detectors and observables be
-deterministic, and let the blocks `G i`, `i ∈ 𝓑`, be undetectable sets of mechanisms at pairwise
-disjoint sites, all flipping the observables by the same `v ≠ 0`. Under exclusive noise with rate
-`r` per mechanism and total rate at most `p ≤ 1` per site, every decoder is at least
-`(1 - ∏ᵢ (1 - Sᵢ)) / 2` away from the ideal outcome, where `Sᵢ` is the pair mass of block `i`. -/
-theorem le_tvDist_mixedDecodedOutLaw_parity {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
-    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
-    {Site : Type*} [Fintype Site] [DecidableEq Site] {σ : Λ.Mech → Site}
-    {ι : Type*} (G : ι → Finset Λ.Mech) (𝓑 : Finset ι) (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
+variable {D O Loc Site : Type*} [Fintype D] [Fintype O] [Fintype Loc] [DecidableEq Loc]
+  [Fintype Site] [DecidableEq Site] {P : DistProblem D O Loc} {σ : Loc → Site} {ι : Type*}
+
+/-- **The parity lower bound for every decoder.** Let the blocks `G i`, `i ∈ 𝓑`, be sets of
+mechanisms without syndrome at pairwise disjoint sites, all flipping the observables by the same
+`v ≠ 0`. Under exclusive noise with rate `r` per mechanism and total rate at most `1` per site,
+every decoder fails with probability at least `(1 - ∏ᵢ (1 - Sᵢ)) / 2`, where `Sᵢ` is the pair mass
+of block `i`. -/
+theorem parity_le_failProb (dec : Decoder P) (G : ι → Finset Loc) (𝓑 : Finset ι)
+    (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
     (hdisj : ∀ i ∈ 𝓑, ∀ j ∈ 𝓑, i ≠ j → Disjoint ((G i).image σ) ((G j).image σ))
-    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, (dem c δ Λ).H *ᵥ F2.indicator (G i) = 0)
-    (hL : ∀ i ∈ 𝓑, (dem c δ Λ).L *ᵥ F2.indicator (G i) = v) {r p : ℝ} (hr0 : 0 ≤ r)
-    (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, P.H *ᵥ F2.indicator (G i) = 0)
+    (hL : ∀ i ∈ 𝓑, P.L *ᵥ F2.indicator (G i) = v) {r : ℝ} (hr0 : 0 ≤ r)
+    (hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1) :
     (1 - ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i))) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
-  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
-  set y : Finset Λ.Mech → Option (O → F2) := fun E => decodeDetObs (dem c δ Λ) dec d₀
-    (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E) with hy
-  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
-  have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
-  refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y (some o₀)
-    (univ.filter fun E => y E ≠ some o₀) fun E hE => (mem_filter.1 hE).2)
-  rw [sum_exclusiveWeight (fun E => y E ≠ some o₀)]
-  have hpar : ∀ i ∈ 𝓑, ∀ c', IsCol σ (G i) c' → y (choicePath σ (toggle σ (G i) c')) =
-      Option.map (· + v) (y (choicePath σ c')) := by
-    intro i hi c' hc'
-    rw [choicePath_toggle (hinj i hi) hc']
-    simp only [hy]
-    rw [F2.indicator_symmDiff, mulVec_add, mulVec_add, hH i hi, hL i hi, add_zero]
-    simp only [decodeDetObs]
-    split_ifs
-    · simp only [Option.map_some, Option.some.injEq]
-      abel
-    · rfl
-  have hx : Option.map (· + v) (some o₀) ≠ some o₀ := by
-    intro h
-    simp only [Option.map_some, Option.some.injEq, add_eq_left] at h
-    exact hv h
+      dec.failProb (exclusiveWeight σ fun _ => r) := by
+  classical
+  set y : (Site → Option Loc) → (D → F2) × (O → F2) := fun c =>
+    (P.H *ᵥ dec.residual (F2.indicator (choicePath σ c)),
+      P.L *ᵥ dec.residual (F2.indicator (choicePath σ c))) with hy
+  have hpar : ∀ i ∈ 𝓑, ∀ c, IsCol σ (G i) c → y (toggle σ (G i) c) = y c + (0, v) := by
+    intro i hi c hc
+    simp only [hy, choicePath_toggle (hinj i hi) hc, F2.indicator_symmDiff,
+      dec.residual_add _ (hH i hi), mulVec_add, hH i hi, hL i hi, Prod.mk_add_mk]
   refine (parity_lower (siteProb σ fun _ => r) (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a)
-    (fun s => sum_siteProb s) G (Option.map (· + v)) 𝓑 hinj hdisj
-    (fun c' => y (choicePath σ c')) hpar (some o₀) hx).trans_eq (sum_congr rfl fun c' _ => ?_)
-  simp only [wt]
-  split_ifs <;> simp
+    (fun s => sum_siteProb s) G (· + (0, v)) 𝓑 hinj hdisj y hpar 0 (by simpa using hv)).trans_eq ?_
+  rw [failProb, sum_exclusiveWeight fun E => dec.Fails (F2.indicator E)]
+  refine sum_congr rfl fun c _ => ?_
+  have hiff : y c ≠ 0 ↔ dec.Fails (F2.indicator (choicePath σ c)) := by
+    simp only [hy, Fails, ne_eq, Prod.mk_eq_zero]
+  simp only [hiff, wt, mul_ite, mul_one, mul_zero]
 
 /-- **The parity lower bound with equal blocks.** If every block `G i`, `i ∈ 𝓑`, has `N`
-mechanisms, then every decoder is at least `(1 - (1 - C(N, k) r^k (1 - p)^k)^|𝓑|) / 2` away from
-the ideal outcome, for every `k` with `N ≤ 2k ≤ 2N`. With one block per round, this grows
-linearly in the number of rounds as long as it is small. -/
-theorem le_tvDist_mixedDecodedOutLaw_parity_pow {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
-    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
-    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
-    {Site : Type*} [Fintype Site] [DecidableEq Site] {σ : Λ.Mech → Site}
-    {ι : Type*} (G : ι → Finset Λ.Mech) (𝓑 : Finset ι) (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
+mechanisms, then every decoder fails with probability at least `(1 - (1 - a)^|𝓑|) / 2` with
+`a = splitCount N k · r^k (1 - p)^k`, for every `k`. With one block per round, this grows linearly
+in the number of rounds as long as it is small. -/
+theorem rounds_le_failProb (dec : Decoder P) (G : ι → Finset Loc) (𝓑 : Finset ι)
+    (hinj : ∀ i ∈ 𝓑, Set.InjOn σ (G i))
     (hdisj : ∀ i ∈ 𝓑, ∀ j ∈ 𝓑, i ≠ j → Disjoint ((G i).image σ) ((G j).image σ))
-    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, (dem c δ Λ).H *ᵥ F2.indicator (G i) = 0)
-    (hL : ∀ i ∈ 𝓑, (dem c δ Λ).L *ᵥ F2.indicator (G i) = v) {N k : ℕ}
-    (hN : ∀ i ∈ 𝓑, (G i).card = N) (hk : N ≤ 2 * k) (hkN : k ≤ N) {r p : ℝ} (hr0 : 0 ≤ r)
-    (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
-    (1 - (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
-  refine le_trans ?_ (le_tvDist_mixedDecodedOutLaw_parity c δ Λ dec ρ d₀ o₀ hdet G 𝓑 hinj
-    hdisj hv hH hL hr0 hp1 hq)
+    {v : O → F2} (hv : v ≠ 0) (hH : ∀ i ∈ 𝓑, P.H *ᵥ F2.indicator (G i) = 0)
+    (hL : ∀ i ∈ 𝓑, P.L *ᵥ F2.indicator (G i) = v) {N : ℕ} (hN : ∀ i ∈ 𝓑, (G i).card = N) (k : ℕ)
+    {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (1 - (1 - (splitCount N k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
+      dec.failProb (exclusiveWeight σ fun _ => r) := by
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
+  refine le_trans ?_ (dec.parity_le_failProb G 𝓑 hinj hdisj hv hH hL hr0 hq1)
   have hprod : ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i)) ≤
-      (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card := by
+      (1 - (splitCount N k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card := by
     rw [← prod_const]
     refine Finset.prod_le_prod₀ (fun i _ => ?_) fun i hi => ?_
     · have := pairMass_le_one (σ := σ) (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a)
         (fun s => sum_siteProb s) (G i)
       linarith
-    · have h := choose_mul_le_pairMass (hinj i hi) (k := k) (by rw [hN i hi]; exact hk)
-        (by rw [hN i hi]; exact hkN) hr0 hr1 hp0 hp1 hq
+    · have h := splitCount_mul_le_pairMass (hinj i hi) k hr0 hr1 hp0 hp1 hq
       rw [hN i hi] at h
       linarith
   linarith
 
-
-end MinWeightConverse
+end Decoder

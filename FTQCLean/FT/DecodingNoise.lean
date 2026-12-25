@@ -117,13 +117,20 @@ theorem mass_graft_const {p y : ℝ} (hp : 0 ≤ p) {m : L₀ → Finset (Finset
       prod_le_prod₀ (fun _ _ => mass_nonneg (fun _ => hp) _) fun l _ => hm l
 
 omit [DecidableEq L] in
+/-- The mass of a family moved by an injective map. -/
+theorem mass_image_comp {L' : Type*} [DecidableEq L'] {f : L → L'}
+    (hf : Function.Injective f) (p : L' → ℝ) (W : Finset (Finset L)) :
+    mass p (W.image fun M => M.image f) = mass (p ∘ f) W := by
+  unfold mass
+  rw [sum_image fun M _ N _ h => image_injective hf h]
+  exact sum_congr rfl fun M _ => prod_image fun a _ b _ h => hf h
+
+omit [DecidableEq L] in
 /-- The mass of a family does not change under a relabelling of the locations. -/
 theorem mass_image {L' : Type*} [DecidableEq L'] {f : L → L'} (hf : Function.Injective f)
     (p : ℝ) (W : Finset (Finset L)) :
-    mass (fun _ => p) (W.image fun M => M.image f) = mass (fun _ => p) W := by
-  unfold mass
-  rw [sum_image fun M _ N _ h => image_injective hf h]
-  exact sum_congr rfl fun M _ => by rw [prod_const, prod_const, card_image_of_injective _ hf]
+    mass (fun _ => p) (W.image fun M => M.image f) = mass (fun _ => p) W :=
+  mass_image_comp hf _ W
 
 end Mass
 

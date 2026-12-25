@@ -61,6 +61,18 @@ theorem isHermitian_op {ι : Type*} [Fintype ι] [DecidableEq ι] (b : CheckBasi
   · exact Pauli.isHermitian_X q
   · exact Pauli.isHermitian_Z q
 
+/-- The product of the operators of a basis on the qubits of `v`. -/
+def ofVec {ι : Type*} (b : CheckBasis) (v : ι → F2) : Pauli ι :=
+  match b with
+  | X => Pauli.ofX v
+  | Z => Pauli.ofZ v
+
+theorem ofVec_add {ι : Type*} [Fintype ι] (b : CheckBasis) (u v : ι → F2) :
+    b.ofVec (u + v) = b.ofVec u * b.ofVec v := by
+  cases b
+  · exact GenPauli.ofX_add u v
+  · exact GenPauli.ofZ_add u v
+
 /-- The component `(x, z)` of an error that anticommutes with the operator of the basis. -/
 def flips (b : CheckBasis) (e : F2 × F2) : F2 :=
   match b with

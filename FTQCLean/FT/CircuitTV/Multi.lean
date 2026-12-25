@@ -49,10 +49,6 @@ noncomputable def memDemTM {O : Type} [Fintype O] (E : Finset (Fin (T + 2) × Fi
 
 variable {O : Type} [Fintype O]
 
-theorem memDemTM_H (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (W : O → Fin (circT S).numMeas → F2) (w : Fin (circT S).numMeas → F2) :
-    (memDemTM S E W).H = (memDemT S E w).H := rfl
-
 /-- **The distance with several observables** is at least `D` if it is for each observable. -/
 theorem distGE_memDemTM (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (W : O → Fin (circT S).numMeas → F2) {D : ℕ} (h : ∀ o, (memDemT S E (W o)).DistGE D) :

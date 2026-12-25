@@ -271,6 +271,47 @@ structure OutRegions (C : STower.Circuit Out) (o : I → C.Q) where
     o i ∈ prepSet A
   plain : ∀ i, C.had (last i) = false ∧ C.ph (last i) = false
 
+/-- **Outputs that end with a wait**: if a circuit prepares the qubits `o i` in the part `P` and
+ends with one wait on each of them, this wait is the region of the output `i`. -/
+def OutRegions.ofWaits {Out I : Type} [Fintype I] {C : STower.Circuit Out} {o : I → C.Q}
+    (ho : Function.Injective o) {f : I → C.L} (hf : Function.Injective f)
+    {P : List (C.L × Op C.Q)}
+    (hC : P ++ (univ : Finset I).toList.map (fun i => (f i, .wait (o i))) = C.prog)
+    (h1 : ∀ x ∈ P, ∀ i, x.1 ≠ f i) (h2 : ∀ i, o i ∈ prepSet P)
+    (h3 : ∀ i, C.had (f i) = false ∧ C.ph (f i) = false) : OutRegions C o where
+  reg i := {f i}
+  closed i := by
+    rw [← hC]
+    refine List.pairwise_append.2 ⟨?_, ?_, ?_⟩
+    · exact List.pairwise_of_forall_mem_list fun x hx y _ h => absurd h (h1 x hx i)
+    · refine List.pairwise_of_forall_mem_list fun x hx y hy h ⟨z, h4, h5⟩ => ?_
+      obtain ⟨a, -, rfl⟩ := List.mem_map.1 hx
+      obtain ⟨b, -, rfl⟩ := List.mem_map.1 hy
+      have e : b = a := ho ((List.mem_singleton.1 h5).symm.trans (List.mem_singleton.1 h4))
+      exact e ▸ h
+    · exact fun x hx y _ h => absurd h (h1 x hx i)
+  disjoint i j h := Set.disjoint_singleton.2 fun e => h (hf e)
+  only i j y hy h h' := by
+    rw [← hC] at hy
+    rcases List.mem_append.1 hy with hy | hy
+    · exact absurd h (h1 y hy i)
+    · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hy
+      exact (ho (List.mem_singleton.1 h')).trans (hf h)
+  last := f
+  last_mem _ := rfl
+  last_spec i := by
+    obtain ⟨l₁, l₂, hl⟩ := List.append_of_mem (mem_toList.2 (mem_univ i))
+    have hnd := hl ▸ nodup_toList (univ : Finset I)
+    have hi : i ∉ l₂ := (List.nodup_cons.1 (List.nodup_append.1 hnd).2.1).1
+    refine ⟨P ++ l₁.map fun i => (f i, .wait (o i)), l₂.map fun i => (f i, .wait (o i)), ?_,
+      fun y hy h => ?_, ?_⟩
+    · rw [← hC, hl, List.map_append, List.map_cons, List.append_assoc]
+    · obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
+      exact hi (ho (List.mem_singleton.1 h) ▸ ha)
+    · obtain ⟨l, hl⟩ := h2 i
+      exact ⟨l, List.mem_append_left _ hl⟩
+  plain := h3
+
 end Regions
 
 section Fix

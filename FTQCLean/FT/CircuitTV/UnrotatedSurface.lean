@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Surface
-import FTQCLean.FT.CircuitTV.GenericTheta
+import FTQCLean.FT.CircuitTV.MemoryError
 
 /-!
 # The unrotated surface code: `Θ((T + 1) p^⌈d/2⌉)`
@@ -57,57 +57,27 @@ theorem unrotated_distanceX (m T : ℕ) :
     (by rw [dotProduct_comm, zcol_dotProduct_xrow]; exact one_ne_zero)
   rwa [hammingNorm_zcol] at h
 
-/-- **The decoded error of the unrotated surface-code `Z`-memory is `Θ((T + 1) p^⌈d/2⌉)`.** For the
-unrotated surface code of distance `d = m + 1` with its four-slot schedule under location-wise
-depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`,
-there is one reference syndrome `d₀` for which, on the logical `|0⟩` input, no decoder is closer
-to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k` and
-`d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
-`|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem unrotated_theta (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).nZ → F2,
-      (∀ (dec : Decoder (memDemTM (TSched.ofSched (surfSched m) T) ∅
-          fun _ : Unit => obsRow (zcol m 0))) {k : ℕ},
-        m + 1 ≤ 2 * k → k ≤ m + 1 →
-        (T + 1 : ℕ) * depolTerm (m + 1) k p / (2 * (1 + (T + 1 : ℕ) * depolTerm (m + 1) k p)) ≤
-          memErr (surfSched m) T (fun _ : Unit => zcol m 0) dec d₀ (zeroIn (surfSched m) T)
-            (depolWeight (surfSched m) T p)) ∧
-      memErr (surfSched m) T (fun _ : Unit => zcol m 0) (DistProblem.minWeightDecoder _) d₀
-          (zeroIn (surfSched m) T) (depolWeight (surfSched m) T p) ≤
-        clusterBound
-          (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ
-            (surfSched m).W T)) (memDelta 4 4 4) (m + 1) p :=
-  ofSched_theta_logical (surfSched m) T (zcol m 0) horth (fun a => hX_dotProduct_zcol a 0)
-    card_sX_le card_sZ_le (Nat.le_add_left 1 m) (unrotated_distance m T).1 (xrow m 0)
-    (fun b => hZ_dotProduct_xrow b 0) (by rw [zcol_dotProduct_xrow]; exact one_ne_zero)
-    hammingNorm_xrow hp0 hp
+/-- The unrotated surface code with its four-slot schedule is a memory. -/
+theorem isMemory (m : ℕ) : IsMemory (surfSched m) (fun _ : Unit => zcol m 0) 4 4 :=
+  ⟨horth, fun _ a => hX_dotProduct_zcol a 0, card_sX_le, card_sZ_le⟩
 
-/-- **The decoded error of the unrotated surface-code `X`-memory is `Θ((T + 1) p^⌈d/2⌉)`.** For the
-unrotated surface code of distance `d = m + 1` with its four-slot schedule under location-wise
-depolarizing noise of strength `p` below the threshold `(2 e Δ)^-2` with `Δ = memDelta 4 4 4`,
-there is one reference syndrome `d₀` for which, on the logical `|+⟩` input, no decoder is closer
-to the Born law than `(T + 1) a / (2 (1 + (T + 1) a))` with `a = C(d, k) (p/16)^k (1 - p)^k` and
-`d ≤ 2k ≤ 2d`, while minimum-weight decoding is within
-`|faults| / (e Δ) · (2 e Δ)^d p^⌈d/2⌉ (1 + 2 e Δ) / (1 - 2 e Δ √p)`. -/
-theorem unrotated_thetaX (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) :
-    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).swap.nZ → F2,
-      (∀ (dec : Decoder (dem (circHT (TSched.ofSched (surfSched m).swap T))
-          (detectorsHTM (TSched.ofSched (surfSched m).swap T) ∅ fun _ : Unit => obsRow (xrow m 0))
-          (faultModelHT (TSched.ofSched (surfSched m).swap T)))) {k : ℕ},
-        m + 1 ≤ 2 * k → k ≤ m + 1 →
-        (T + 1 : ℕ) * depolTerm (m + 1) k p / (2 * (1 + (T + 1 : ℕ) * depolTerm (m + 1) k p)) ≤
-          memErrX (surfSched m).swap T (fun _ : Unit => xrow m 0) dec d₀
-            (plusInput (surfSched m).swap T) (depolWeight (surfSched m).swap T p)) ∧
-      memErrX (surfSched m).swap T (fun _ : Unit => xrow m 0) (DistProblem.minWeightDecoder _) d₀
-          (plusInput (surfSched m).swap T) (depolWeight (surfSched m).swap T p) ≤
-        clusterBound
-          (Fintype.card (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ
-            (surfSched m).swap.W T)) (memDelta 4 4 4) (m + 1) p :=
-  ofSchedX_theta_logical (surfSched m).swap T (xrow m 0) (Sched.swap_orth horth)
-    (fun b => hZ_dotProduct_xrow b 0) card_sZ_le card_sX_le (Nat.le_add_left 1 m)
-    (unrotated_distanceX m T).1 (zcol m 0) (fun a => hX_dotProduct_zcol a 0)
-    (by rw [dotProduct_comm, zcol_dotProduct_xrow]; exact one_ne_zero) hammingNorm_zcol hp0 hp
+/-- **The decoded error of the unrotated surface-code memory is `Θ((T + 1) p^⌈d/2⌉)`**, for the
+distance `d = m + 1` and the readout of the logical `Z`. For `b = X` the circuit is the Hadamard
+dual. -/
+theorem unrotated_theta (b : CheckBasis) (m T : ℕ) :
+    MemoryErrorTheta b (surfSched m) T (zcol m 0) (memDelta 4 4 4) (m + 1) :=
+  (isMemory m).theta_logical b (Nat.le_add_left 1 m) (unrotated_distance m T).1 (xrow m 0)
+    (fun b => hZ_dotProduct_xrow b 0) (by rw [zcol_dotProduct_xrow]; exact one_ne_zero)
+    hammingNorm_xrow
+
+/-- **The decoded error of the unrotated surface-code memory for the readout of the logical `X` is
+`Θ((T + 1) p^⌈d/2⌉)`.** The exchanged schedule in the basis `b = X` is the original circuit up to
+Hadamards on the ancillas. -/
+theorem unrotated_thetaX (b : CheckBasis) (m T : ℕ) :
+    MemoryErrorTheta b (surfSched m).swap T (xrow m 0) (memDelta 4 4 4) (m + 1) :=
+  IsMemory.theta_logical ⟨Sched.swap_orth horth, fun _ b => hZ_dotProduct_xrow b 0, card_sZ_le,
+      card_sX_le⟩ b (Nat.le_add_left 1 m) (unrotated_distanceX m T).1 (zcol m 0)
+    (fun a => hX_dotProduct_zcol a 0)
+    (by rw [dotProduct_comm, zcol_dotProduct_xrow]; exact one_ne_zero) hammingNorm_zcol
 
 end TVUnrotated
