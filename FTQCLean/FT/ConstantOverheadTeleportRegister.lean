@@ -298,20 +298,22 @@ def regFrame (steps : ℕ → RegStep S) : ℕ → Symp Q F2
 fault layers have the right supports, and let every step decode the error that its part carries
 (`Step.Decodes`, for the error collected since the part was last teleported). Then after `n` steps
 the register is `z • P(f_n)` times the ideal state, for a scalar `z` and the Pauli error
-`f_n = regFrame steps n`, which the noise determines and the controller does not know.
-The blocks may be entangled, in the initial state and by the gates. -/
+`f_n = regFrame steps n`, which the noise determines and the controller does not know. If `z` is
+not zero, the decoded Bell outcomes are logical operators. The blocks may be entangled, in the
+initial state and by the gates. -/
 theorem regRun_eq (steps : ℕ → RegStep S) {Ψ₀ : (Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ S.codeSpace)
     (hU : ∀ t, ∀ χ ∈ (steps t).T.codeSpace, (steps t).step.U *ᵥ χ ∈ (steps t).T.codeSpace)
     (hF : ∀ t, FaultSupports (steps t).step.G (steps t).step.Mx (steps t).step.Mz
       (steps t).step.Cf) (n : ℕ)
     (hdec : ∀ t < n, (steps t).step.Decodes (steps t).T
       (onA (steps t).σ ((steps t).idle.toSymp + regFrame steps t))) :
-    ∃ z : ℂ, (z ≠ 0 → regIdeal steps Ψ₀ n ∈ S.codeSpace) ∧
+    ∃ z : ℂ, (z ≠ 0 → (∀ t < n, (steps t).step.out ∈ Symp.dual (steps t).T.hat) ∧
+        regIdeal steps Ψ₀ n ∈ S.codeSpace) ∧
       regRun steps Ψ₀ n =
         z • (Pauli.toMatrix (GenPauli.ofSymp (regFrame steps n)) *ᵥ regIdeal steps Ψ₀ n) := by
   induction n with
   | zero =>
-    refine ⟨1, fun _ => hΨ₀, ?_⟩
+    refine ⟨1, fun _ => ⟨fun t ht => absurd ht t.not_lt_zero, hΨ₀⟩, ?_⟩
     rw [one_smul, regFrame, ofSymp_zero, map_one, Matrix.one_mulVec]
     rfl
   | succ t ih =>
@@ -339,9 +341,13 @@ theorem regRun_eq (steps : ℕ → RegStep S) {Ψ₀ : (Q → F2) → ℂ} (hΨ�
         Matrix.smul_mulVec, smul_smul, onPart_smul s.σ hKs]
     by_cases hz0 : z = 0
     · exact ⟨0, fun h => absurd rfl h, by rw [hrun, hz0, zero_mul, zero_smul, zero_smul]⟩
-    have hI := hzc hz0
+    obtain ⟨hO, hI⟩ := hzc hz0
     refine ⟨z * c * z', fun hzz => ?_, ?_⟩
     · have hu := hz'u (right_ne_zero_of_mul hzz)
+      refine ⟨fun t' ht' => ?_, ?_⟩
+      · rcases Nat.lt_succ_iff_lt_or_eq.1 ht' with h | rfl
+        · exact hO t' h
+        · exact hu
       refine s.part.onPart_mem (fun c χ => ?_)
         (fun χ hχ => hU t _ (toMatrix_ofSymp_mulVec_mem s.T hu hχ)) hI
       rw [Matrix.mulVec_smul, Matrix.mulVec_smul]

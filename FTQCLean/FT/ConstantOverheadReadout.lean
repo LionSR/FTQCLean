@@ -265,7 +265,7 @@ follow `e` and the decoders (as in `Exact`) and every initial code state, on eve
 earlier measurements, every logical function `g` of the corrected outcomes of the final `Z`
 measurement has the distribution of the ideal computation. The outcome is `y` with the probability
 of `y + m` in the state of the register, `m` the flips of the measurement; `‖z‖ ^ 2` is the weight
-of the branch. -/
+of the branch. If it is not zero, the decoded Bell outcomes are logical operators. -/
 def ExactOutput (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
     (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)]
     (e : RegLoc β Q Cp Cb S D → Pauli2) : Prop :=
@@ -274,6 +274,7 @@ def ExactOutput (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
       (steps t).U *ᵥ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace) →
     (∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf) →
     ∀ Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace, ∃ z : ℂ,
+      (z ≠ 0 → ∀ t < D, (steps t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) ∧
       ∀ {V : Type} [DecidableEq V] (g : (β × Q → F2) → V),
         (∀ y, ∀ c ∈ (blockCSS β C).C_X, g (y + c) = g y) → ∀ v : V,
         ∑ y with g (decodeOut Pp τp Pb τb decB act e y) = v,
@@ -290,11 +291,11 @@ theorem exactOutput_of_good {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     ExactOutput Pp τp Pb τb C decP decB act e := by
   intro steps hf hU hF Ψ₀ hΨ₀
   obtain ⟨z, hz, h⟩ := regRun_of_not_runFail hC hf hrun hU hF hΨ₀ le_rfl
-  refine ⟨z, fun {V} _ g hg v => ?_⟩
+  refine ⟨z, fun h0 => (hz h0).1, fun {V} _ g hg v => ?_⟩
   rw [h]
   by_cases h0 : z = 0
   · simp [h0]
-  · exact sum_decodeOut_eq hC hf hgood hlast (hz h0) z hg v
+  · exact sum_decodeOut_eq hC hf hgood hlast (hz h0).2 z hg v
 
 variable (Pp τp Pb τb) in
 /-- **The decoding of a window fails**: of one before a teleportation or of a last one. -/
