@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Dem
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.Pauli.Lift
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.Distance
 
@@ -126,46 +127,16 @@ private theorem noncommProd_mem_subgroup (H : Subgroup G) (s : Finset α) (f : �
     exact H.mul_mem (hmem a (Finset.mem_insert_self a s))
       (ih _ fun b hb => hmem b (Finset.mem_insert_of_mem hb))
 
-private theorem commute_noncommProd_right (Q : G) (s : Finset α) (f : α → G)
-    (hf : (s : Set α).Pairwise (Function.onFun Commute f))
-    (hc : ∀ a ∈ s, Commute Q (f a)) :
-    Commute Q (s.noncommProd f hf) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.noncommProd_empty]; exact Commute.one_right Q
-  | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem s a f hf ha]
-    exact (hc a (Finset.mem_insert_self a s)).mul_right
-      (ih _ fun b hb => hc b (Finset.mem_insert_of_mem hb))
-
-private theorem commute_noncommProd_left (Q : G) (s : Finset α) (f : α → G)
-    (hf : (s : Set α).Pairwise (Function.onFun Commute f))
-    (hc : ∀ a ∈ s, Commute (f a) Q) :
-    Commute (s.noncommProd f hf) Q :=
-  (commute_noncommProd_right Q s f hf fun a ha => (hc a ha).symm).symm
-
-private theorem noncommProd_map_eq (s : Finset α) (e : α ↪ β) (f : β → G)
-    (hc : ∀ x y, Commute (f x) (f y))
-    (hf : ((s.map e : Finset β) : Set β).Pairwise (Function.onFun Commute f))
-    (hfe : (s : Set α).Pairwise (Function.onFun Commute (f ∘ e))) :
-    (s.map e).noncommProd f hf = s.noncommProd (f ∘ e) hfe := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    simp [Finset.map_empty]
-  | insert a s ha ih =>
-    have hmap : (insert a s).map e = insert (e a) (s.map e) := Finset.map_insert e a s
-    have hnot : e a ∉ s.map e := by simp [ha]
-    have hpw : ((insert (e a) (s.map e) : Finset β) : Set β).Pairwise (Function.onFun Commute f) :=
-      fun _ _ _ _ _ => hc _ _
-    have h1 : ((insert a s).map e).noncommProd f hf =
-        (insert (e a) (s.map e)).noncommProd f hpw := by
-      simp [hmap]
-    rw [h1, Finset.noncommProd_insert_of_notMem (s.map e) (e a) f hpw hnot,
-      Finset.noncommProd_insert_of_notMem s a (f ∘ e) hfe ha,
-      ih (fun _ _ _ _ _ => hc _ _) (fun _ _ _ _ _ => hc _ _)]
-    rfl
+private theorem noncommProd_disjSum (A : Finset α) (B : Finset β) (f : α ⊕ β → G)
+    (hf : ((A.disjSum B : Finset (α ⊕ β)) : Set (α ⊕ β)).Pairwise (Function.onFun Commute f))
+    (hA : (A : Set α).Pairwise (Function.onFun Commute fun a => f (Sum.inl a)))
+    (hB : (B : Set β).Pairwise (Function.onFun Commute fun b => f (Sum.inr b))) :
+    (A.disjSum B).noncommProd f hf =
+      A.noncommProd (fun a => f (Sum.inl a)) hA * B.noncommProd (fun b => f (Sum.inr b)) hB := by
+  have h : Multiset.map f (A.disjSum B).val =
+      A.val.map (fun a => f (Sum.inl a)) + B.val.map (fun b => f (Sum.inr b)) := by
+    simp [Finset.disjSum, Multiset.disjSum]
+  simp only [Finset.noncommProd, h, Multiset.noncommProd_add]
 
 end NoncommHelpers
 
@@ -921,24 +892,23 @@ theorem plaquetteOp_commute_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] (p : He
 
 /-! #### Global product identities on the `3m × 3n` torus -/
 
-private theorem noncommProd_neg {ι α : Type*} [Fintype ι] (s : Finset α)
-    (f : α → Pauli ι) (hc : ∀ a b, Commute (f a) (f b)) :
-    s.noncommProd (fun a => -f a)
-        (Pauli.setPairwise_commute (fun a b => by
-          rw [Pauli.commute_iff, GenPauli.toSymp_neg, GenPauli.toSymp_neg]
-          exact Pauli.commute_iff.1 (hc a b)) _) =
-      Pauli.signed (s.card : F2) (s.noncommProd f (Pauli.setPairwise_commute hc _)) := by
+private theorem noncommProd_signed {ι α : Type*} [Fintype ι] (s : Finset α)
+    (b : α → F2) (f : α → Pauli ι) (hc : ∀ x y, Commute (f x) (f y)) :
+    s.noncommProd (fun a => Pauli.signed (b a) (f a))
+        (Pauli.setPairwise_commute (fun x y =>
+          (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
+            (Pauli.toSymp_signed _ _).symm).1 (hc x y)) _) =
+      Pauli.signed (∑ a ∈ s, b a) (s.noncommProd f (Pauli.setPairwise_commute hc _)) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.noncommProd_insert_of_notMem s a _ _ ha,
       Finset.noncommProd_insert_of_notMem s a _ _ ha,
-      ih, Finset.card_insert_of_notMem ha, Nat.cast_add, Nat.cast_one,
-      Pauli.signed_add_one, Pauli.signed_eq_scalar_mul, Pauli.signed_eq_scalar_mul,
-      GenPauli.neg_eq_scalar_mul, GenPauli.neg_eq_scalar_mul, mul_assoc (Pauli.scalar 2)]
-    congr 1
-    rw [← mul_assoc (f a), ← GenPauli.scalar_mul_comm (F2.toPhase (s.card : F2)) (f a), mul_assoc]
+      Finset.sum_insert ha, ih]
+    simp only [Pauli.signed_eq_scalar_mul, map_add, GenPauli.scalar_add, mul_assoc]
+    rw [← mul_assoc (f a), ← GenPauli.scalar_mul_comm (F2.toPhase (∑ x ∈ s, b x)) (f a),
+      mul_assoc]
 
 /-- Product of all `3 * m * n` plaquettes of color `r` equals `(-1)^{m n} * pauliOn r univ`. -/
 theorem prod_plaquetteOp_color (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
@@ -946,21 +916,13 @@ theorem prod_plaquetteOp_color (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
         (plaquetteOp m n)
         (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _) =
       Pauli.signed ((m * n : ℕ) : F2) (pauliOn r Finset.univ) := by
-  have hc_neg : ∀ p₁ p₂ : HexFace m n,
-      Commute (-pauliOn r (hexFace m n p₁)) (-pauliOn r (hexFace m n p₂)) := fun p₁ p₂ => by
-    rw [Pauli.commute_iff, GenPauli.toSymp_neg, GenPauli.toSymp_neg]
-    exact Pauli.commute_iff.1 (commute_pauliOn_same r _ _)
-  have hcongr :
-      (Finset.univ.filter fun p : HexFace m n => hexColor m n p = r).noncommProd
-          (plaquetteOp m n)
-          (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _) =
-        (Finset.univ.filter fun p : HexFace m n => hexColor m n p = r).noncommProd
-          (fun p => -pauliOn r (hexFace m n p))
-          (Pauli.setPairwise_commute hc_neg _) := by
-    refine Finset.noncommProd_congr rfl (fun p hp => ?_) _
-    rw [Finset.mem_filter] at hp
-    rw [plaquetteOp, hp.2]
-  rw [hcongr, noncommProd_neg _ _ (fun p₁ p₂ => commute_pauliOn_same r _ _), card_faces_of_color]
+  have hc := fun p₁ p₂ : HexFace m n => commute_pauliOn_same r (hexFace m n p₁) (hexFace m n p₂)
+  have hcongr := (Finset.noncommProd_congr rfl (fun p hp => by
+      rw [plaquetteOp, (Finset.mem_filter.1 hp).2, Pauli.signed_one])
+    (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _)).trans
+    (noncommProd_signed (Finset.univ.filter fun p : HexFace m n => hexColor m n p = r)
+      (fun _ => 1) (fun p => pauliOn r (hexFace m n p)) hc)
+  rw [hcongr, Finset.sum_const, nsmul_one, card_faces_of_color]
   have hdisj :
       ((Finset.univ.filter fun p : HexFace m n => hexColor m n p = r) :
         Set (HexFace m n)).PairwiseDisjoint (hexFace m n) := by
@@ -1092,12 +1054,7 @@ theorem isgGen_isHermitian (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) (s : He
     (i : HexFace m n ⊕ HexFace m n) : (isgGen m n r s i).IsHermitian := by
   cases i with
   | inl p => exact plaquetteOp_isHermitian m n p
-  | inr e =>
-    change (Pauli.signed (s e) (edgeCheck m n r e)).IsHermitian
-    rcases F2.eq_zero_or_eq_one (s e) with h | h
-    · rw [h, Pauli.signed_zero]; exact edgeCheck_isHermitian m n r e
-    · rw [h, Pauli.signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-      exact GenPauli.isHermitian_iff_mul_self.1 (edgeCheck_isHermitian m n r e)
+  | inr e => exact Pauli.isHermitian_signed (edgeCheck_isHermitian m n r e)
 
 theorem isgGen_commute (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) (s : HexFace m n → F2)
     (i j : HexFace m n ⊕ HexFace m n) : Commute (isgGen m n r s i) (isgGen m n r s j) := by
@@ -1137,78 +1094,67 @@ def isgRelAllPlaq (m n : ℕ) : HexFace m n ⊕ HexFace m n → F2
   | Sum.inl _ => 1
   | Sum.inr _ => 0
 
-/-- Helper: any function `f : HexFace m n → F2` invariant under `+(1, 1)` and `+(0, 3)` on all
-faces of color `c` is constant on all faces of color `c`. -/
-private theorem const_on_color_of_shifts (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3)
-    (f : HexFace m n → F2)
-    (hdiag : ∀ p : HexFace m n, hexColor m n p = c → f (p.1 + 1, p.2 + 1) = f p)
-    (hstep3 : ∀ p : HexFace m n, hexColor m n p = c → f (p.1, p.2 + 3) = f p)
-    (p₁ p₂ : HexFace m n) (hp₁ : hexColor m n p₁ = c) (hp₂ : hexColor m n p₂ = c) :
-    f p₁ = f p₂ := by
-  let c' : ZMod 3 := c
-  have hdiag_nat : ∀ (k : ℕ) (p : HexFace m n), hexColor m n p = c →
-      f (p.1 + (k : ZMod (3 * m)), p.2 + (k : ZMod (3 * n))) = f p := by
-    intro k
-    induction k with
-    | zero => intro p _; simp
-    | succ k ih =>
-      intro p hp
-      have hcol : hexColor m n (p.1 + (k : ZMod (3 * m)), p.2 + (k : ZMod (3 * n))) = c := by
-        change (hexMod3 m (p.1 + (k : ZMod (3 * m))) -
-          hexMod3 n (p.2 + (k : ZMod (3 * n))) : ZMod 3) = c'
-        rw [map_add, map_add, map_natCast, map_natCast]
-        have hp' : hexMod3 m p.1 - hexMod3 n p.2 = c' := hp
-        linear_combination hp'
-      have heq : (p.1 + ((k + 1 : ℕ) : ZMod (3 * m)), p.2 + ((k + 1 : ℕ) : ZMod (3 * n))) =
-          ((p.1 + (k : ZMod (3 * m))) + 1, (p.2 + (k : ZMod (3 * n))) + 1) := by
-        push_cast; ext <;> ring
-      rw [heq, hdiag _ hcol, ih p hp]
-  have hstep3_nat : ∀ (q : ℕ) (p : HexFace m n), hexColor m n p = c →
-      f (p.1, p.2 + ((3 * q : ℕ) : ZMod (3 * n))) = f p := by
-    intro q
-    induction q with
-    | zero => intro p _; simp
-    | succ q ih =>
-      intro p hp
-      have hcol : hexColor m n (p.1, p.2 + ((3 * q : ℕ) : ZMod (3 * n))) = c := by
-        change (hexMod3 m p.1 - hexMod3 n (p.2 + ((3 * q : ℕ) : ZMod (3 * n))) : ZMod 3) = c'
-        rw [map_add, map_natCast, Nat.cast_mul, show ((3 : ℕ) : ZMod 3) = 0 by decide, zero_mul,
-          add_zero]
-        exact hp
-      have heq : (p.1, p.2 + ((3 * (q + 1) : ℕ) : ZMod (3 * n))) =
-          (p.1, (p.2 + ((3 * q : ℕ) : ZMod (3 * n))) + 3) := by
-        push_cast; ext <;> ring
-      rw [heq, hstep3 _ hcol, ih p hp]
-  set k : ℕ := (p₂.1 - p₁.1).val
-  have hk : p₁.1 + (k : ZMod (3 * m)) = p₂.1 := by simp [k]
-  let pmid : HexFace m n := (p₂.1, p₁.2 + (k : ZMod (3 * n)))
-  have hpmid_eq : f pmid = f p₁ := by
-    have := hdiag_nat k p₁ hp₁
-    rwa [hk] at this
-  have hpmid_col : hexColor m n pmid = c := by
-    change (hexMod3 m p₂.1 - hexMod3 n (p₁.2 + (k : ZMod (3 * n))) : ZMod 3) = c'
-    have ha : hexMod3 m p₂.1 = hexMod3 m p₁.1 + (k : ZMod 3) := by
-      rw [← hk, map_add, map_natCast]
-    rw [ha, map_add, map_natCast]
-    have hp₁' : hexMod3 m p₁.1 - hexMod3 n p₁.2 = c' := hp₁
-    linear_combination hp₁'
-  set diff : ZMod (3 * n) := p₂.2 - pmid.2
-  have hdiff_mod3 : hexMod3 n diff = 0 := by
-    rw [show diff = p₂.2 - pmid.2 from rfl, map_sub]
-    have h1 : hexMod3 m p₂.1 - hexMod3 n p₂.2 = c' := hp₂
-    have h2 : hexMod3 m p₂.1 - hexMod3 n pmid.2 = c' := hpmid_col
-    linear_combination h2 - h1
-  have h3dvd : 3 ∣ diff.val := by
-    have hcast : ((diff.val : ℕ) : ZMod 3) = 0 := by
-      rw [← map_natCast (hexMod3 n), ZMod.natCast_zmod_val, hdiff_mod3]
-    exact (ZMod.natCast_eq_zero_iff diff.val 3).1 hcast
-  obtain ⟨q, hq⟩ := h3dvd
-  have hdest : (pmid.1, pmid.2 + ((3 * q : ℕ) : ZMod (3 * n))) = p₂ := by
-    ext
-    · rfl
-    · dsimp only
-      rw [← hq, ZMod.natCast_zmod_val, show diff = p₂.2 - pmid.2 from rfl, add_sub_cancel]
-  rw [← hpmid_eq, ← hstep3_nat q pmid hpmid_col, hdest]
+theorem isgCheckMap_single (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) (s : HexFace m n → F2)
+    (i : HexFace m n ⊕ HexFace m n) :
+    isgCheckMap m n r (Pi.single i 1) = (isgGen m n r s i).toSymp := by
+  change ∑ j, (Pi.single i 1 : HexFace m n ⊕ HexFace m n → F2) j • (isgGen m n r 0 j).toSymp = _
+  rw [Finset.sum_eq_single i (fun j _ h => by simp [h]) (by simp), Pi.single_eq_same, one_smul]
+  cases i <;> simp [isgGen]
+
+/-- The homomorphism sending a check combination to the product of its signed check operators. -/
+private def isgProd (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) (s : HexFace m n → F2) :
+    Multiplicative (HexFace m n ⊕ HexFace m n → F2) →* Pauli (HexVert m n) :=
+  Pauli.vecHom (isgGen m n r s)
+    (fun i => GenPauli.isHermitian_iff_mul_self.1 (isgGen_isHermitian m n r s i))
+    (isgGen_commute m n r s)
+
+private theorem toSymp_isgProd (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
+    (s : HexFace m n → F2) (g : HexFace m n ⊕ HexFace m n → F2) :
+    (isgProd m n r s (.ofAdd g)).toSymp = isgCheckMap m n r g := by
+  induction g using Pauli.vec_induction with
+  | h0 => simp
+  | hadd a j h =>
+    rw [isgProd, Pauli.vecHom_add_single, GenPauli.toSymp_mul, map_add, isgCheckMap_single m n r s]
+    exact congrArg (· + _) h
+
+/-- The product of the plaquettes in `A` and the signed round-`r` edge checks in `B`. -/
+private theorem noncommProd_isgGen (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
+    (s : HexFace m n → F2) (A B : Finset (HexFace m n)) :
+    (A.disjSum B).noncommProd (isgGen m n r s)
+        (Pauli.setPairwise_commute (isgGen_commute m n r s) _) =
+      A.noncommProd (plaquetteOp m n)
+          (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _) *
+        Pauli.signed (∑ e ∈ B, s e) (pauliOn r (B.biUnion (edgeVerts m n r))) := by
+  rw [noncommProd_disjSum _ _ _ _ (fun _ _ _ _ _ => isgGen_commute m n r s _ _)
+      (fun _ _ _ _ _ => isgGen_commute m n r s _ _),
+    pauliOn_biUnion_of_pairwiseDisjoint r B _ (edgeVerts_pairwiseDisjoint m n r _)]
+  exact congrArg (_ * ·) (noncommProd_signed B s (edgeCheck m n r)
+    (commute_edgeCheck_same_round m n r))
+
+/-- The first global relation: the product of the color-`r` plaquettes and all edge checks. -/
+private theorem isgProd_relColor (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
+    {s : HexFace m n → F2} (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
+    isgProd m n r s (.ofAdd (isgRelColor m n r)) = 1 := by
+  have h : isgRelColor m n r = fun i =>
+      if i ∈ (Finset.univ.filter fun p => hexColor m n p = r).disjSum Finset.univ
+        then 1 else 0 := by
+    funext i; cases i <;> simp [isgRelColor]
+  rw [h, isgProd, Pauli.vecHom_indicator _ _ _ _
+      (Pauli.setPairwise_commute (isgGen_commute m n r s) _),
+    noncommProd_isgGen, prod_plaquetteOp_color, hs,
+    biUnion_edgeVerts_univ]
+  exact GenPauli.isHermitian_iff_mul_self.1 (Pauli.isHermitian_signed (pauliOn_isHermitian r _))
+
+/-- The second global relation: the product of all plaquettes. -/
+private theorem isgProd_relAllPlaq (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
+    (s : HexFace m n → F2) : isgProd m n r s (.ofAdd (isgRelAllPlaq m n)) = 1 := by
+  have h : isgRelAllPlaq m n = fun i =>
+      if i ∈ (Finset.univ : Finset (HexFace m n)).disjSum ∅ then 1 else 0 := by
+    funext i; cases i <;> simp [isgRelAllPlaq]
+  rw [h, isgProd, Pauli.vecHom_indicator _ _ _ _
+      (Pauli.setPairwise_commute (isgGen_commute m n r s) _),
+    noncommProd_isgGen, prod_plaquetteOp_all]
+  simp
 
 /-- Single-site coordinate evaluation of `isgCheckMap`: at any vertex `v`, the sum of check
 symplectic vectors vanishes iff the 3 adjacent face coefficients (with the incident color-`r` edge
@@ -1343,222 +1289,80 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
   rcases fin3_cases c₀ with hc | hc | hc <;>
     rw [hc] at eqX eqZ <;> revert a0 a1 a2 eqX eqZ <;> decide
 
-set_option linter.longDeclaration false in
 /-- **Exact Kernel Theorem for `ISG r`**: every linear dependency among the `18 * m * n` check
 generators of `ISG r` is a linear combination of the two global relation vectors `isgRelColor r`
 and `isgRelAllPlaq`. -/
 theorem isg_ker_eq_span (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
     LinearMap.ker (isgCheckMap m n r) =
       Submodule.span F2 {isgRelColor m n r, isgRelAllPlaq m n} := by
-  have hmem_col : isgRelColor m n r ∈ LinearMap.ker (isgCheckMap m n r) := by
-    rw [LinearMap.mem_ker]
-    change ∑ i : HexFace m n ⊕ HexFace m n, isgRelColor m n r i • (isgGen m n r 0 i).toSymp = 0
-    rw [Fintype.sum_sum_type]
-    have h1 : (∑ p : HexFace m n,
-        isgRelColor m n r (Sum.inl p) • (isgGen m n r 0 (Sum.inl p)).toSymp) =
-        sympOn r Finset.univ := by
-      simp only [isgRelColor, isgGen, toSymp_plaquetteOp, ite_smul, one_smul, zero_smul,
-        ← Finset.sum_filter]
-      have hp := congrArg GenPauli.toSymp (prod_plaquetteOp_color m n r)
-      rw [Pauli.toSymp_noncommProd, Pauli.toSymp_signed, toSymp_pauliOn] at hp
-      simpa only [toSymp_plaquetteOp] using hp
-    have h2 : (∑ e : HexFace m n,
-        isgRelColor m n r (Sum.inr e) • (isgGen m n r 0 (Sum.inr e)).toSymp) =
-        sympOn r Finset.univ := by
-      simp only [isgRelColor, isgGen, Pauli.toSymp_signed, one_smul]
-      have he := congrArg GenPauli.toSymp (prod_edgeCheck_round m n r)
-      rw [Pauli.toSymp_noncommProd, toSymp_pauliOn] at he
-      exact he
-    rw [h1, h2, F2.vec_add_self]
-  have hmem_all : isgRelAllPlaq m n ∈ LinearMap.ker (isgCheckMap m n r) := by
-    rw [LinearMap.mem_ker]
-    change ∑ i : HexFace m n ⊕ HexFace m n, isgRelAllPlaq m n i • (isgGen m n r 0 i).toSymp = 0
-    rw [Fintype.sum_sum_type]
-    simp only [isgRelAllPlaq, isgGen, one_smul, zero_smul, Finset.sum_const_zero, add_zero]
-    have ha := congrArg GenPauli.toSymp (prod_plaquetteOp_all m n)
-    rw [Pauli.toSymp_noncommProd, GenPauli.toSymp_one] at ha
-    exact ha
-  refine le_antisymm ?_ (Submodule.span_le.2 (by rintro _ (rfl | rfl) <;> assumption))
-  intro g hg
-  let c : HexFace m n → F2 := fun p => g (Sum.inl p)
-  let d : HexFace m n → F2 := fun e => g (Sum.inr e)
-  have hcase0 : ∀ x y, hexColor m n (x, y) = r →
-      c (x + 1, y + 1) = c (x, y) ∧ c (x + 1, y) = c (x, y + 1) ∧
-      c (x, y) + d (x, y) = c (x + 1, y) := by
-    intro x y hcol
-    have hF := isgCheckMap_ker_at_vert m n r hg x y false
-    have hT := isgCheckMap_ker_at_vert m n r hg x y true
-    have hinv : (matchPartner m n r).symm (x, y) = (x, y) := by
-      change matchPartnerInv m n r (x, y) = (x, y)
-      unfold matchPartnerInv
-      rw [hcol, sub_self]
-    have hne1 : r + 1 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hne2 : r + 2 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    simp only [hcol, hinv, ↓reduceIte, Bool.false_eq_true, hne1, hne2, add_zero] at hF hT
-    refine ⟨?_, hF.2, hF.1⟩
-    have hsum : c (x + 1, y + 1) + d (x, y) = c (x, y) + d (x, y) := hT.1.trans hF.1.symm
-    exact add_right_cancel hsum
-  have hcase1 : ∀ x y, hexColor m n (x, y) = r + 1 →
-      c (x + 1, y - 1) = c (x, y + 1) ∧ c (x, y) = c (x + 1, y) ∧
-      c (x, y + 1) + d (x, y) = c (x, y) := by
-    intro x y hcol
-    have hF := isgCheckMap_ker_at_vert m n r hg x y false
-    have hT := isgCheckMap_ker_at_vert m n r hg x (y - 1) true
-    have hcolT : hexColor m n (x, y - 1) = r + 2 := by
-      rw [hexColor_sub_right, hcol]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hinv : (matchPartner m n r).symm (x, y - 1) = (x, y) := by
-      change matchPartnerInv m n r (x, y - 1) = (x, y)
-      unfold matchPartnerInv
-      have hd : r - hexColor m n (x, y - 1) = 1 := by
-        rw [hcolT]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      simp [hd]
-    have hne0 : r + 1 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hne1 : r + 1 + 1 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have heq2 : r + 1 + 2 = r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hneT0 : r + 2 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have heqT1 : r + 2 + 1 = r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hneT2 : r + 2 + 2 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    simp only [hcol, Bool.false_eq_true, ↓reduceIte, hne0, hne1, heq2, add_zero] at hF
-    simp only [hcolT, hinv, ↓reduceIte, hneT0, heqT1, hneT2, add_zero, sub_add_cancel] at hT
-    refine ⟨?_, hF.1, (hF.1.trans hF.2).symm⟩
-    have hsum : c (x + 1, y - 1) + d (x, y) = c (x, y + 1) + d (x, y) :=
-      hT.2.trans (hF.1.trans hF.2)
-    exact add_right_cancel hsum
-  have hcase2 : ∀ x y, hexColor m n (x, y) = r + 2 →
-      c (x - 1, y + 1) = c (x + 1, y) ∧ c (x, y) = c (x, y + 1) ∧
-      c (x + 1, y) + d (x, y) = c (x, y) := by
-    intro x y hcol
-    have hF := isgCheckMap_ker_at_vert m n r hg x y false
-    have hT := isgCheckMap_ker_at_vert m n r hg (x - 1) y true
-    have hcolT : hexColor m n (x - 1, y) = r + 1 := by
-      rw [hexColor_sub_left, hcol]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hinv : (matchPartner m n r).symm (x - 1, y) = (x, y) := by
-      change matchPartnerInv m n r (x - 1, y) = (x, y)
-      unfold matchPartnerInv
-      have hd : r - hexColor m n (x - 1, y) = 2 := by
-        rw [hcolT]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      simp [hd]
-    have hne0 : r + 2 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have heq1 : r + 2 + 1 = r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hne2 : r + 2 + 2 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hneT0 : r + 1 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have hneT1 : r + 1 + 1 ≠ r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    have heqT2 : r + 1 + 2 = r := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    simp only [hcol, Bool.false_eq_true, ↓reduceIte, hne0, heq1, hne2, add_zero] at hF
-    simp only [hcolT, hinv, ↓reduceIte, hneT0, hneT1, heqT2, add_zero, sub_add_cancel] at hT
-    refine ⟨?_, hF.1.trans hF.2, hF.1.symm⟩
-    have hsum : c (x - 1, y + 1) + d (x, y) = c (x + 1, y) + d (x, y) :=
-      hT.2.symm.trans (hT.1.symm.trans (hF.1.trans hF.2).symm) |>.trans hF.1
-    exact add_right_cancel hsum
-  have hc_const_r : ∀ p₁ p₂ : HexFace m n, hexColor m n p₁ = r → hexColor m n p₂ = r →
-      c p₁ = c p₂ := by
-    refine const_on_color_of_shifts m n r c (fun p hp => (hcase0 p.1 p.2 hp).1) (fun p hp => ?_)
-    have hcol1 : hexColor m n (p.1, p.2 + 2) = r + 1 := by
-      let r' : ZMod 3 := r
-      change (hexMod3 m p.1 - hexMod3 n (p.2 + 2) : ZMod 3) = r' + 1
-      rw [map_add, map_ofNat]
-      have hp' : hexMod3 m p.1 - hexMod3 n p.2 = r' := hp
-      have h3 : (3 : ZMod 3) = 0 := by decide
-      linear_combination hp' - h3
-    have h1 := (hcase1 p.1 (p.2 + 2) hcol1).1
-    have h2 := (hcase0 p.1 p.2 hp).1
-    have heq1 : (p.1 + 1, p.2 + 2 - 1) = (p.1 + 1, p.2 + 1) := by ext <;> ring
-    have heq2 : (p.1, p.2 + 2 + 1) = (p.1, p.2 + 3) := by ext <;> ring
-    rw [heq1, heq2] at h1
-    exact h1.symm.trans h2
-  have hc_const_r1 : ∀ p₁ p₂ : HexFace m n, hexColor m n p₁ = r + 1 → hexColor m n p₂ = r + 1 →
-      c p₁ = c p₂ := by
-    refine const_on_color_of_shifts m n (r + 1) c (fun p hp => ?_) (fun p hp => ?_)
-    · have hcol2 : hexColor m n (p.1 + 1, p.2) = r + 2 := by
-        rw [hexColor_add_left, hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      exact (hcase2 (p.1 + 1) p.2 hcol2).2.1.symm.trans (hcase1 p.1 p.2 hp).2.1.symm
-    · have hcol0 : hexColor m n (p.1 - 1, p.2) = r := by
-        rw [hexColor_sub_left, hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      have hcol2 : hexColor m n (p.1 - 1, p.2 + 1) = r + 2 := by
-        rw [hexColor_add_right, hcol0]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      have hcol1 : hexColor m n (p.1 - 1, p.2 + 2) = r + 1 := by
-        rw [show p.2 + 2 = (p.2 + 1) + 1 by ring, hexColor_add_right, hcol2]
-        rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      have hcol2' : hexColor m n (p.1, p.2 + 2) = r + 2 := by
-        have := hexColor_add_left m n (p.1 - 1) (p.2 + 2)
-        rw [sub_add_cancel, hcol1] at this
-        rw [this]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      have hA : c (p.1, p.2) = c (p.1 - 1, p.2 + 1) := by
-        have := (hcase0 (p.1 - 1) p.2 hcol0).2.1
-        rwa [sub_add_cancel] at this
-      have hB : c (p.1 - 1, p.2 + 1) = c (p.1 - 1, p.2 + 2) := by
-        have := (hcase2 (p.1 - 1) (p.2 + 1) hcol2).2.1
-        rwa [show p.2 + 1 + 1 = p.2 + 2 by ring] at this
-      have hC : c (p.1 - 1, p.2 + 2) = c (p.1, p.2 + 2) := by
-        have := (hcase1 (p.1 - 1) (p.2 + 2) hcol1).2.1
-        rwa [sub_add_cancel] at this
-      have hD : c (p.1, p.2 + 2) = c (p.1, p.2 + 3) := by
-        have := (hcase2 p.1 (p.2 + 2) hcol2').2.1
-        rwa [show p.2 + 2 + 1 = p.2 + 3 by ring] at this
-      exact (hA.trans (hB.trans (hC.trans hD))).symm
-  let p_r : HexFace m n := faceOfColorFalse m n r (0, 0)
-  let p_r1 : HexFace m n := faceOfColorFalse m n (r + 1) (0, 0)
-  have hp_r : hexColor m n p_r = r := hexColor_faceOfColorFalse m n r (0, 0)
-  have hp_r1 : hexColor m n p_r1 = r + 1 := hexColor_faceOfColorFalse m n (r + 1) (0, 0)
-  let α : F2 := c p_r
-  let β : F2 := c p_r1
-  have hc_r : ∀ p, hexColor m n p = r → c p = α := fun p hp => hc_const_r p p_r hp hp_r
-  have hc_r1 : ∀ p, hexColor m n p = r + 1 → c p = β := fun p hp => hc_const_r1 p p_r1 hp hp_r1
-  have hc_r2 : ∀ p, hexColor m n p = r + 2 → c p = β := by
-    intro p hp
-    have h1 : hexColor m n (p.1, p.2 + 1) = r + 1 := by
-      rw [hexColor_add_right, hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-    exact (hcase2 p.1 p.2 hp).2.1.trans (hc_r1 _ h1)
-  have hd_all : ∀ e, d e = α + β := by
-    intro ⟨x, y⟩
-    have hcases : hexColor m n (x, y) = r ∨ hexColor m n (x, y) = r + 1 ∨
-        hexColor m n (x, y) = r + 2 := by
-      rcases fin3_cases r with rfl | rfl | rfl <;>
-        rcases fin3_cases (hexColor m n (x, y)) with hz | hz | hz <;> simp [hz]
-    rcases hcases with h0 | h1 | h2
-    · have hrel := (hcase0 x y h0).2.2
-      have hx1 : hexColor m n (x + 1, y) = r + 1 := by rw [hexColor_add_left, h0]
-      rw [hc_r _ h0, hc_r1 _ hx1, add_comm] at hrel
-      exact (CharTwo.add_eq_iff_eq_add.1 hrel).trans (add_comm β α)
-    · have hrel := (hcase1 x y h1).2.2
-      have hy1 : hexColor m n (x, y + 1) = r := by
-        rw [hexColor_add_right, h1]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      rw [hc_r _ hy1, hc_r1 _ h1, add_comm] at hrel
-      exact (CharTwo.add_eq_iff_eq_add.1 hrel).trans (add_comm β α)
-    · have hrel := (hcase2 x y h2).2.2
-      have hx1 : hexColor m n (x + 1, y) = r := by
-        rw [hexColor_add_left, h2]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-      rw [hc_r _ hx1, hc_r2 _ h2, add_comm] at hrel
-      exact (CharTwo.add_eq_iff_eq_add.1 hrel).trans (add_comm β α)
-  have hg_eq : g = (α + β) • isgRelColor m n r + β • isgRelAllPlaq m n := by
-    funext i
-    cases i with
-    | inl p =>
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, isgRelColor, isgRelAllPlaq, mul_one]
-      have hcases : hexColor m n p = r ∨ hexColor m n p = r + 1 ∨
-          hexColor m n p = r + 2 := by
-        rcases fin3_cases r with rfl | rfl | rfl <;>
-          rcases fin3_cases (hexColor m n p) with hz | hz | hz <;> simp [hz]
-      rcases hcases with h0 | h1 | h2
-      · simp only [h0, ↓reduceIte, mul_one]
-        change c p = (α + β) + β
-        rw [hc_r p h0, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-      · have hne : hexColor m n p ≠ r := by
-          rw [h1]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        simp only [hne, ↓reduceIte, mul_zero, zero_add]
-        exact hc_r1 p h1
-      · have hne : hexColor m n p ≠ r := by
-          rw [h2]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        simp only [hne, ↓reduceIte, mul_zero, zero_add]
-        exact hc_r2 p h2
-    | inr e =>
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, isgRelColor, isgRelAllPlaq, mul_one,
-        mul_zero, add_zero]
-      exact hd_all e
-  rw [hg_eq]
-  exact Submodule.add_mem _
-    (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert _ _)))
-    (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))
+  have hker : ∀ g, isgProd m n r (canonicalOutcome m n) (.ofAdd g) = 1 →
+      g ∈ LinearMap.ker (isgCheckMap m n r) := fun g h => by
+    rw [LinearMap.mem_ker, ← toSymp_isgProd m n r (canonicalOutcome m n), h, GenPauli.toSymp_one]
+  have hR := hker _ (isgProd_relColor m n r (sum_canonicalOutcome m n))
+  have hA := hker _ (isgProd_relAllPlaq m n r (canonicalOutcome m n))
+  refine le_antisymm (fun g hg => ?_) (Submodule.span_le.2 (by rintro _ (rfl | rfl) <;> assumption))
+  -- add relations to `g` until it vanishes on the face and the edge at the vertex `(0, 0, false)`
+  let a := g (Sum.inr (0, 0))
+  let b := g (Sum.inl (0, 0)) + if hexColor m n (0, 0) = r then a else 0
+  let h := g + a • isgRelColor m n r + b • isgRelAllPlaq m n
+  have hh : h ∈ LinearMap.ker (isgCheckMap m n r) :=
+    add_mem (add_mem hg (Submodule.smul_mem _ _ hR)) (Submodule.smul_mem _ _ hA)
+  suffices h0 : h = 0 by
+    refine (Submodule.add_mem_iff_left _ (Submodule.smul_mem _ a (Submodule.subset_span
+      (Set.mem_insert _ _)))).1 ((Submodule.add_mem_iff_left _ (Submodule.smul_mem _ b
+      (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))).1 ?_)
+    change h ∈ _
+    rw [h0]
+    exact Submodule.zero_mem _
+  -- then it vanishes on the three faces and the edge at every vertex: neighboring vertices share
+  -- two faces, and also the edge if it joins them
+  have key : ∀ (c r : Fin 3) (f₀ f₁ f₂ d : F2),
+      ((f₀ + if c = r then d else 0) = (f₁ + if c + 1 = r then d else 0) ∧
+        (f₁ + if c + 1 = r then d else 0) = (f₂ + if c + 2 = r then d else 0)) →
+      (f₁ = 0 → f₂ = 0 → (c = r → d = 0) → f₀ = 0 ∧ d = 0) ∧
+      (f₀ = 0 → f₂ = 0 → (c + 1 = r → d = 0) → f₁ = 0 ∧ d = 0) ∧
+      (f₀ = 0 → f₁ = 0 → (c + 2 = r → d = 0) → f₂ = 0 ∧ d = 0) := by
+    refine fun c r f₀ f₁ f₂ d h => ⟨?_, ?_, ?_⟩ <;> revert c r f₀ f₁ f₂ d <;> decide
+  let F : ZMod (3 * m) → ZMod (3 * n) → Prop := fun x y => h (Sum.inl (x, y)) = 0 ∧
+    h (Sum.inl (x + 1, y)) = 0 ∧ h (Sum.inl (x, y + 1)) = 0 ∧ h (Sum.inr (x, y)) = 0
+  have step : ∀ x y, F x y → h (Sum.inl (x + 1, y + 1)) = 0 ∧
+      h (Sum.inr (matchPartnerInv m n r (x, y))) = 0 := fun x y ⟨_, h1, h2, hd⟩ =>
+    (key _ _ _ _ _ _ (isgCheckMap_ker_at_vert m n r hh x y true)).1 h1 h2 fun hc => by
+      change h (Sum.inr (matchPartnerInv m n r (x, y))) = 0
+      simpa [matchPartnerInv, hc] using hd
+  have right : ∀ x y, F x y → F (x + 1) y := fun x y hF => by
+    obtain ⟨h3, he⟩ := step x y hF
+    have := (key _ _ _ _ _ _ (isgCheckMap_ker_at_vert m n r hh (x + 1) y false)).2.1 hF.2.1 h3
+      fun hc => by simpa [matchPartnerInv, ← hc, hexColor_add_left, add_assoc] using he
+    exact ⟨hF.2.1, this.1, h3, this.2⟩
+  have up : ∀ x y, F x y → F x (y + 1) := fun x y hF => by
+    obtain ⟨h3, he⟩ := step x y hF
+    have := (key _ _ _ _ _ _ (isgCheckMap_ker_at_vert m n r hh x (y + 1) false)).2.2 hF.2.2.1 h3
+      fun hc => by
+        have hd : r - hexColor m n (x, y) = 1 := by
+          rw [← hc, hexColor_add_right]; generalize hexColor m n (x, y) = c; revert c; decide
+        simpa [matchPartnerInv, hd] using he
+    exact ⟨hF.2.2.1, h3, this.1, this.2⟩
+  have all : ∀ i j : ℕ, F i j := by
+    intro i j
+    induction i with
+    | zero =>
+      induction j with
+      | zero =>
+        have hd : h (Sum.inr (0, 0)) = 0 := by
+          simp [h, a, isgRelColor, isgRelAllPlaq, CharTwo.add_self_eq_zero]
+        have h0 : h (Sum.inl (0, 0)) = 0 := by
+          simp [h, b, isgRelColor, isgRelAllPlaq, CharTwo.add_self_eq_zero]
+        have hF := isgCheckMap_ker_at_vert m n r hh 0 0 false
+        simp only [Bool.false_eq_true, ↓reduceIte, h0, hd, ite_self, add_zero] at hF
+        rw [zero_add, zero_add, eq_comm] at hF
+        simp [F, h0, hd, hF.1, ← hF.2]
+      | succ j ih => simpa using up _ _ ih
+    | succ i ih => simpa using right _ _ ih
+  funext i
+  rcases i with ⟨x, y⟩ | ⟨x, y⟩
+  · simpa using (all x.val y.val).1
+  · simpa using (all x.val y.val).2.2.2
 
 /-- The kernel of `isgCheckMap m n r` has exact dimension `2`. -/
 theorem isg_finrank_ker (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
@@ -1586,24 +1390,6 @@ theorem isg_finrank_ker (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3) :
     exact ⟨fun h => h.imp Eq.symm Eq.symm, fun h => h.imp Eq.symm Eq.symm⟩
   rw [hrange, finrank_span_eq_card hli, Fintype.card_fin]
 
-private theorem noncommProd_signed {ι α : Type*} [Fintype ι] (s : Finset α)
-    (b : α → F2) (f : α → Pauli ι) (hc : ∀ x y, Commute (f x) (f y)) :
-    s.noncommProd (fun a => Pauli.signed (b a) (f a))
-        (Pauli.setPairwise_commute (fun x y =>
-          (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-            (Pauli.toSymp_signed _ _).symm).1 (hc x y)) _) =
-      Pauli.signed (∑ a ∈ s, b a) (s.noncommProd f (Pauli.setPairwise_commute hc _)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem s a _ _ ha,
-      Finset.noncommProd_insert_of_notMem s a _ _ ha,
-      Finset.sum_insert ha, ih]
-    simp only [Pauli.signed_eq_scalar_mul, map_add, GenPauli.scalar_add, mul_assoc]
-    rw [← mul_assoc (f a), ← GenPauli.scalar_mul_comm (F2.toPhase (∑ x ∈ s, b x)) (f a),
-      mul_assoc]
-
 /-- **Well-definedness of `ISG r`**: for every `m, n ≥ 1`, round `r : Fin 3`, and parity-consistent
 measurement outcome vector `s` (`∑ e, s e = (m * n : F2)`), the subgroup generated by all
 `9 * m * n` plaquettes and all `9 * m * n` signed round-`r` edge checks does not contain `-1`. -/
@@ -1612,193 +1398,26 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
     (-1 : Pauli (HexVert m n)) ∉ Subgroup.closure (Set.range (isgGen m n r s)) := by
   have hsq : ∀ i, isgGen m n r s i * isgGen m n r s i = 1 :=
     fun i => GenPauli.isHermitian_iff_mul_self.1 (isgGen_isHermitian m n r s i)
-  have hc := isgGen_commute m n r s
-  have hrepr : ∀ P ∈ Subgroup.closure (Set.range (isgGen m n r s)),
-      ∃ t : Finset (HexFace m n ⊕ HexFace m n),
-        P = t.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) := by
-    intro P hP
-    induction hP using Subgroup.closure_induction_left with
-    | one => exact ⟨∅, by simp⟩
-    | mul_left _ hx _ _ ih =>
-      obtain ⟨j, rfl⟩ := hx
-      obtain ⟨t, rfl⟩ := ih
-      exact Pauli.exists_mul_noncommProd_eq hsq hc j t
-    | inv_mul_cancel _ hx _ _ ih =>
-      obtain ⟨j, rfl⟩ := hx
-      obtain ⟨t, rfl⟩ := ih
-      rw [isgGen_isHermitian m n r s j]
-      exact Pauli.exists_mul_noncommProd_eq hsq hc j t
-  intro hneg
-  obtain ⟨t, ht⟩ := hrepr (-1) hneg
-  have hker : colorIndicator t ∈ LinearMap.ker (isgCheckMap m n r) := by
-    rw [LinearMap.mem_ker]
-    have hsymp := congrArg GenPauli.toSymp ht
-    rw [Pauli.toSymp_noncommProd, GenPauli.toSymp_neg, GenPauli.toSymp_one] at hsymp
-    change ∑ i : HexFace m n ⊕ HexFace m n, colorIndicator t i • (isgGen m n r 0 i).toSymp = 0
-    have htsymp : ∀ i, (isgGen m n r 0 i).toSymp = (isgGen m n r s i).toSymp := by
-      intro i; cases i <;> simp [isgGen]
-    simp_rw [htsymp]
-    simp only [colorIndicator, ite_smul, one_smul, zero_smul, ← Finset.sum_filter,
-      Finset.filter_mem_eq_inter, Finset.univ_inter]
-    exact hsymp.symm
-  rw [isg_ker_eq_span, Submodule.mem_span_pair] at hker
-  obtain ⟨a, b, hab⟩ := hker
-  let t₀ : Finset (HexFace m n ⊕ HexFace m n) :=
-    (Finset.univ.filter fun p : HexFace m n => hexColor m n p = r).map
-      ⟨Sum.inl, Sum.inl_injective⟩
-  let t_notr : Finset (HexFace m n ⊕ HexFace m n) :=
-    (Finset.univ.filter fun p : HexFace m n => hexColor m n p ≠ r).map
-      ⟨Sum.inl, Sum.inl_injective⟩
-  let t_edge : Finset (HexFace m n ⊕ HexFace m n) :=
-    (Finset.univ : Finset (HexFace m n)).map ⟨Sum.inr, Sum.inr_injective⟩
-  let t₂ : Finset (HexFace m n ⊕ HexFace m n) :=
-    (Finset.univ : Finset (HexFace m n)).map ⟨Sum.inl, Sum.inl_injective⟩
-  have hd0 : Disjoint t₀ t_notr := by
-    rw [Finset.disjoint_left]
-    intro x h1 h2
-    simp only [t₀, t_notr, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
-      Function.Embedding.coeFn_mk] at h1 h2
-    rcases h1 with ⟨p₁, hp₁, rfl⟩
-    rcases h2 with ⟨p₂, hp₂, heq⟩
-    exact hp₂ ((Sum.inl_injective heq) ▸ hp₁)
-  have hd1 : Disjoint t₀ t_edge := by
-    rw [Finset.disjoint_left]
-    intro x h1 h2
-    simp only [t₀, t_edge, Finset.mem_map, Function.Embedding.coeFn_mk] at h1 h2
-    rcases h1 with ⟨_, _, rfl⟩; rcases h2 with ⟨_, _, heq⟩; exact Sum.inr_ne_inl heq
-  have hd2 : Disjoint t_notr t_edge := by
-    rw [Finset.disjoint_left]
-    intro x h1 h2
-    simp only [t_notr, t_edge, Finset.mem_map, Function.Embedding.coeFn_mk] at h1 h2
-    rcases h1 with ⟨_, _, rfl⟩; rcases h2 with ⟨_, _, heq⟩; exact Sum.inr_ne_inl heq
-  have hprod_rel1 : (t₀ ∪ t_edge).noncommProd (isgGen m n r s)
-      (Pauli.setPairwise_commute hc _) = 1 := by
-    rw [Finset.noncommProd_union_of_disjoint hd1,
-      noncommProd_map_eq _ _ _ hc _
-        (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _),
-      noncommProd_map_eq _ _ _ hc _
-        (Pauli.setPairwise_commute (fun e₁ e₂ =>
-          (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-            (Pauli.toSymp_signed _ _).symm).1 (commute_edgeCheck_same_round m n r e₁ e₂)) _)]
-    change (Finset.univ.filter fun p : HexFace m n => hexColor m n p = r).noncommProd
-          (plaquetteOp m n) _ *
-        (Finset.univ : Finset (HexFace m n)).noncommProd
-          (fun e => Pauli.signed (s e) (edgeCheck m n r e)) _ = 1
-    rw [prod_plaquetteOp_color m n r,
-      noncommProd_signed Finset.univ s (edgeCheck m n r) (commute_edgeCheck_same_round m n r),
-      hs, prod_edgeCheck_round m n r]
-    have hH : (Pauli.signed ((m * n : ℕ) : F2)
-        (pauliOn r (Finset.univ : Finset (HexVert m n)))).IsHermitian := by
-      rcases F2.eq_zero_or_eq_one ((m * n : ℕ) : F2) with h | h
-      · rw [h, Pauli.signed_zero]; exact pauliOn_isHermitian r _
-      · rw [h, Pauli.signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-        exact GenPauli.isHermitian_iff_mul_self.1 (pauliOn_isHermitian r _)
-    exact GenPauli.isHermitian_iff_mul_self.1 hH
-  have hprod_rel2 : t₂.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
-    rw [noncommProd_map_eq _ _ _ hc _
-      (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _)]
-    exact prod_plaquetteOp_all m n
-  have ht_eq_one : t.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · have hempty : t = ∅ := by
-        ext i
-        have hi := congrFun hab i
-        by_cases h : i ∈ t <;> simp [colorIndicator, h] at hi ⊢
-      subst hempty
-      exact Finset.noncommProd_empty _ _
-    · have hteq : t = t₂ := by
-        ext i
-        have hi := congrFun hab i
-        cases i with
-        | inl p =>
-          by_cases h : Sum.inl p ∈ t <;> simp [t₂, colorIndicator, isgRelAllPlaq, h] at hi ⊢
-        | inr e =>
-          by_cases h : Sum.inr e ∈ t <;> simp [t₂, colorIndicator, isgRelAllPlaq, h] at hi ⊢
-      subst hteq
-      exact hprod_rel2
-    · have hteq : t = t₀ ∪ t_edge := by
-        ext i
-        have hi := congrFun hab i
-        cases i with
-        | inl p =>
-          by_cases h : Sum.inl p ∈ t <;> by_cases hc' : hexColor m n p = r <;>
-            simp [t₀, t_edge, colorIndicator, isgRelColor, h, hc'] at hi ⊢
-        | inr e =>
-          by_cases h : Sum.inr e ∈ t <;> simp [t₀, t_edge, colorIndicator, isgRelColor, h] at hi ⊢
-      subst hteq
-      exact hprod_rel1
-    · have ht₂_eq : t₂ = t₀ ∪ t_notr := by
-        ext x
-        simp only [t₂, t₀, t_notr, Finset.mem_union, Finset.mem_map, Finset.mem_filter,
-          Finset.mem_univ, true_and, Function.Embedding.coeFn_mk]
-        constructor
-        · rintro ⟨p, rfl⟩; by_cases hp : hexColor m n p = r
-          · exact Or.inl ⟨p, hp, rfl⟩
-          · exact Or.inr ⟨p, hp, rfl⟩
-        · rintro (⟨p, _, rfl⟩ | ⟨p, _, rfl⟩) <;> exact ⟨p, rfl⟩
-      have ht_eq : t = t_notr ∪ t_edge := by
-        ext i
-        have hi := congrFun hab i
-        cases i with
-        | inl p =>
-          simp only [t_notr, t_edge, Finset.mem_union, Finset.mem_map, Finset.mem_filter,
-            Finset.mem_univ, true_and, Function.Embedding.coeFn_mk, Sum.inl.injEq,
-            reduceCtorEq, exists_const, or_false, exists_eq_right]
-          by_cases h : Sum.inl p ∈ t <;> by_cases hc' : hexColor m n p = r <;>
-            simp [colorIndicator, isgRelColor, isgRelAllPlaq, h, hc'] at hi ⊢
-        | inr e =>
-          simp only [t_notr, t_edge, Finset.mem_union, Finset.mem_map, Finset.mem_filter,
-            Finset.mem_univ, true_and, Function.Embedding.coeFn_mk, reduceCtorEq, Sum.inr.injEq]
-          by_cases h : Sum.inr e ∈ t <;>
-            simp [colorIndicator, isgRelColor, isgRelAllPlaq, h] at hi ⊢
-      have hP0_sq : t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-          t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
-        refine GenPauli.isHermitian_iff_mul_self.1 ?_
-        have hH : ∀ u : Finset (HexFace m n ⊕ HexFace m n),
-            (u.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)).IsHermitian := by
-          intro u
-          induction u using Finset.induction_on with
-          | empty => simpa using GenPauli.isHermitian_one
-          | insert x u hx ih =>
-            rw [Finset.noncommProd_insert_of_notMem u x _ _ hx]
-            refine (isgGen_isHermitian m n r s x).mul ih ?_
-            exact commute_noncommProd_right _ u _ _ fun y _ => hc x y
-        exact hH t₀
-      have h1 : t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-          t_edge.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
-        rw [← Finset.noncommProd_union_of_disjoint hd1]
-        exact hprod_rel1
-      have h2 : t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-          t_notr.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
-        rw [← Finset.noncommProd_union_of_disjoint hd0 _ (Pauli.setPairwise_commute hc _)]
-        have h2' : (t₀ ∪ t_notr).noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) =
-            t₂.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) := by
-          rw [ht₂_eq]
-        exact h2'.trans hprod_rel2
-      have hP_comm : Commute (t_notr.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _))
-          (t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)) :=
-        commute_noncommProd_left _ t_notr _ _ fun x _ =>
-          commute_noncommProd_right _ t₀ _ _ fun y _ => hc x y
-      subst ht_eq
-      rw [Finset.noncommProd_union_of_disjoint hd2]
-      calc t_notr.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-            t_edge.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)
-          = (t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-              t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)) *
-            (t_notr.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-              t_edge.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)) := by
-            rw [hP0_sq, one_mul]
-        _ = (t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-              t_notr.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)) *
-            (t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
-              t_edge.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _)) := by
-            rw [mul_assoc (t₀.noncommProd _ _),
-              ← mul_assoc (t₀.noncommProd _ _) (t_notr.noncommProd _ _),
-              hP_comm.symm.eq, mul_assoc (t_notr.noncommProd _ _), ← mul_assoc, ← hP_comm.eq]
-        _ = 1 := by rw [h2, h1, one_mul]
-  rw [ht_eq_one] at ht
-  exact GenPauli.neg_one_ne_one ht
+  -- the products over the elements of the kernel are `1`, since the two global relations are
+  have hker : ∀ g ∈ LinearMap.ker (isgCheckMap m n r), isgProd m n r s (.ofAdd g) = 1 := by
+    intro g hg
+    rw [isg_ker_eq_span] at hg
+    induction hg using Submodule.span_induction with
+    | mem g hg =>
+      rcases hg with rfl | rfl
+      exacts [isgProd_relColor m n r hs, isgProd_relAllPlaq m n r s]
+    | zero => exact map_one _
+    | add g₁ g₂ _ _ h₁ h₂ => rw [ofAdd_add, map_mul, h₁, h₂, one_mul]
+    | smul a g _ h =>
+      rcases F2.eq_zero_or_eq_one a with rfl | rfl
+      · rw [zero_smul]; exact map_one _
+      · rwa [one_smul]
+  refine Pauli.neg_one_notMem_closure hsq (isgGen_commute m n r s) fun t ht => ?_
+  rw [← Pauli.vecHom_indicator _ hsq (isgGen_commute m n r s)]
+  refine hker _ ?_
+  rw [LinearMap.mem_ker, ← toSymp_isgProd m n r s, isgProd, Pauli.vecHom_indicator _ _ _ _
+      (Pauli.setPairwise_commute (isgGen_commute m n r s) _),
+    Pauli.toSymp_noncommProd, ht]
 
 /-- The **Instantaneous Stabilizer Group (ISG)** at round `r : Fin 3` with parity-consistent
 measurement outcomes `s : HexFace m n → F2`. -/
@@ -1853,25 +1472,11 @@ subspace `hat = range (isgCheckMap m n r)`. -/
 theorem isgWithOutcome_hat_eq_range (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
     (s : HexFace m n → F2) (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
     (isgWithOutcome m n r s hs).hat = LinearMap.range (isgCheckMap m n r) := by
-  rw [isgWithOutcome, StabCode.hat_ofChecks]
-  refine le_antisymm ?_ ?_
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    refine ⟨Pi.single (M := fun _ => F2) i (1 : F2), ?_⟩
-    change ∑ j, Pi.single (M := fun _ => F2) i (1 : F2) j • (isgGen m n r 0 j).toSymp =
-      (isgGen m n r s i).toSymp
-    rw [Finset.sum_eq_single i]
-    · simp only [Pi.single_eq_same, one_smul]
-      cases i <;> simp [isgGen]
-    · intro j _ hji; simp [hji]
-    · intro h; exact absurd (Finset.mem_univ i) h
-  · rintro _ ⟨g, rfl⟩
-    change ∑ i, g i • (isgGen m n r 0 i).toSymp ∈ _
-    refine Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ ?_
-    have hsymp : (isgGen m n r 0 i).toSymp = (isgGen m n r s i).toSymp := by
-      cases i <;> simp [isgGen]
-    rw [hsymp]
-    exact Submodule.subset_span ⟨i, rfl⟩
+  rw [isgWithOutcome, StabCode.hat_ofChecks, LinearMap.range_eq_map, ← (Pi.basisFun F2 _).span_eq,
+    Submodule.map_span, ← Set.range_comp]
+  congr 2
+  funext i
+  rw [Function.comp_apply, Pi.basisFun_apply, isgCheckMap_single m n r s]
 
 theorem isgWithOutcome_hat_eq_isg_hat (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
     (s : HexFace m n → F2) (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
@@ -2045,7 +1650,6 @@ theorem IsCompatibleOutcome.sum_eq {m n : ℕ} [NeZero m] [NeZero n] {r : Fin 3}
           (faceFalseVerts m n), s e := (Finset.sum_biUnion hdisj).symm
     _ = ∑ e : HexFace m n, s e := by rw [hpart]
 
-set_option linter.longDeclaration false in
 /-- **Exact One-Round Measurement Transition (`ISG r → ISG (r + 1)`)**: starting from
 `isgWithOutcome m n r s hs` and measuring all `9 * m * n` round-`(r + 1)` edge checks in **any**
 order `L` with plaquette-compatible outcomes `s'`, every plaquette survives unchanged and the
@@ -2074,302 +1678,83 @@ theorem isg_transition (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
   · rintro Q (⟨x, hx, rfl⟩ | ⟨hQS, hQcomm⟩)
     · obtain ⟨e, rfl⟩ := (hL x).1 hx
       exact signed_edgeCheck_mem_isgWithOutcome m n (r + 1) s' hs' e
-    · -- Express `Q ∈ S` as a product of plaquettes and round-`r` edge checks.
-      have hsq : ∀ i, isgGen m n r s i * isgGen m n r s i = 1 :=
-        fun i => GenPauli.isHermitian_iff_mul_self.1 (isgGen_isHermitian m n r s i)
-      have hc := isgGen_commute m n r s
-      have hrepr : ∀ P ∈ S.toSubgroup, ∃ t : Finset (HexFace m n ⊕ HexFace m n),
-          P = t.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) := by
-        intro P hP
-        change P ∈ Subgroup.closure (Set.range (isgGen m n r s)) at hP
-        induction hP using Subgroup.closure_induction_left with
-        | one => exact ⟨∅, by simp⟩
-        | mul_left _ hx _ _ ih =>
-          obtain ⟨j, rfl⟩ := hx; obtain ⟨t, rfl⟩ := ih
-          exact Pauli.exists_mul_noncommProd_eq hsq hc j t
-        | inv_mul_cancel _ hx _ _ ih =>
-          obtain ⟨j, rfl⟩ := hx; obtain ⟨t, rfl⟩ := ih
-          rw [isgGen_isHermitian m n r s j]
-          exact Pauli.exists_mul_noncommProd_eq hsq hc j t
-      obtain ⟨t, rfl⟩ := hrepr Q hQS
-      let A : Finset (HexFace m n) := Finset.univ.filter fun p => Sum.inl p ∈ t
-      let B : Finset (HexFace m n) := Finset.univ.filter fun e => Sum.inr e ∈ t
-      have ht_split : t = A.map ⟨Sum.inl, Sum.inl_injective⟩ ∪
-          B.map ⟨Sum.inr, Sum.inr_injective⟩ := by
-        ext i
-        cases i with
-        | inl p => simp [A, B]
-        | inr e => simp [A, B]
-      have hdAB : Disjoint (A.map ⟨Sum.inl, Sum.inl_injective⟩)
-          (B.map ⟨Sum.inr, Sum.inr_injective⟩) := by
-        rw [Finset.disjoint_left]
-        intro x h1 h2
-        simp only [Finset.mem_map, Function.Embedding.coeFn_mk] at h1 h2
-        rcases h1 with ⟨_, _, rfl⟩; rcases h2 with ⟨_, _, h⟩; exact Sum.inr_ne_inl h
-      let P_A : Pauli (HexVert m n) :=
-        A.noncommProd (plaquetteOp m n)
-          (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _)
-      let P_B : Pauli (HexVert m n) :=
-        B.noncommProd (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-          (Pauli.setPairwise_commute (fun e₁ e₂ =>
-            (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-              (Pauli.toSymp_signed _ _).symm).1 (commute_edgeCheck_same_round m n r e₁ e₂)) _)
-      have hQ_eq : t.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = P_A * P_B := by
-        have h1 : t.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) =
-            (A.map ⟨Sum.inl, Sum.inl_injective⟩ ∪ B.map ⟨Sum.inr, Sum.inr_injective⟩).noncommProd
-              (isgGen m n r s) (Pauli.setPairwise_commute hc _) := by
-          rw [ht_split]
-        rw [h1, Finset.noncommProd_union_of_disjoint hdAB,
-          noncommProd_map_eq _ _ _ hc _
-            (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _),
-          noncommProd_map_eq _ _ _ hc _
-            (Pauli.setPairwise_commute (fun e₁ e₂ =>
-              (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                (Pauli.toSymp_signed _ _).symm).1 (commute_edgeCheck_same_round m n r e₁ e₂)) _)]
-        rfl
-      rw [hQ_eq]
-      have hPA_mem : P_A ∈ T.toSubgroup :=
-        noncommProd_mem_subgroup T.toSubgroup A _ _ fun p _ =>
-          plaquetteOp_mem_isgWithOutcome m n (r + 1) s' hs' p
-      -- `P_B` commutes with every round-`(r + 1)` edge check.
-      have hPB_comm : ∀ e' : HexFace m n, Commute P_B (edgeCheck m n (r + 1) e') := by
-        intro e'
-        have hQ_e' : Commute (P_A * P_B) (edgeCheck m n (r + 1) e') := by
-          rw [← hQ_eq]
-          exact hQcomm (edgeCheck m n (r + 1) e', s' e') ((hL _).2 ⟨e', rfl⟩)
-        have hPA_e' : Commute P_A (edgeCheck m n (r + 1) e') :=
-          commute_noncommProd_left _ A _ _ fun p _ => commute_plaquetteOp_edgeCheck m n p (r + 1) e'
+    · -- `Q` is a product of plaquettes and of the round-`r` edge checks in a set `B`.
+      obtain ⟨t, rfl⟩ := Pauli.exists_noncommProd_of_mem_closure
+        (fun i => GenPauli.isHermitian_iff_mul_self.1 (isgGen_isHermitian m n r s i))
+        (isgGen_commute m n r s) hQS
+      obtain ⟨A, B, rfl⟩ : ∃ A B : Finset (HexFace m n), t = A.disjSum B :=
+        ⟨_, _, t.toLeft_disjSum_toRight.symm⟩
+      have col : r ≠ r + 1 ∧ r ≠ r + 2 ∧ r + 1 ≠ r + 2 ∧ r + 2 + 1 = r ∧ r + 2 + 2 = r + 1 := by
+        clear * -; revert r; decide
+      obtain ⟨c01, c02, c12, c3, c4⟩ := col
+      rw [noncommProd_isgGen] at hQcomm ⊢
+      refine T.toSubgroup.mul_mem (noncommProd_mem_subgroup T.toSubgroup A _ _ fun p _ =>
+        plaquetteOp_mem_isgWithOutcome m n (r + 1) s' hs' p) ?_
+      -- A round-`(r + 1)` edge commutes with it, so both of its ends or none lie on edges of `B`.
+      have hB : ∀ e f : HexFace m n, matchPartner m n (r + 1) e = matchPartner m n r f →
+          (e ∈ B ↔ f ∈ B) := by
+        intro e f hef
+        have hQe := hQcomm (edgeCheck m n (r + 1) e, s' e) ((hL _).2 ⟨e, rfl⟩)
+        have hAe := (Finset.noncommProd_commute A (plaquetteOp m n)
+          (Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) _) _
+          fun p _ => (commute_plaquetteOp_edgeCheck m n p (r + 1) e).symm).symm
         rw [Pauli.commute_iff, GenPauli.toSymp_mul, map_add, LinearMap.add_apply,
-          Pauli.commute_iff.1 hPA_e', zero_add] at hQ_e'
-        exact Pauli.commute_iff.2 hQ_e'
-      -- Commutation forces `B` to be invariant across every color-`(r + 1)` edge.
-      have hPB_symp : P_B.toSymp = sympOn r (B.biUnion (edgeVerts m n r)) := by
-        have h1 : P_B = Pauli.signed (∑ e ∈ B, s e) (pauliOn r (B.biUnion (edgeVerts m n r))) := by
-          rw [pauliOn_biUnion_of_pairwiseDisjoint r B (edgeVerts m n r)
-            (edgeVerts_pairwiseDisjoint m n r B)]
-          exact noncommProd_signed B s (edgeCheck m n r) (commute_edgeCheck_same_round m n r)
-        rw [h1, Pauli.toSymp_signed, toSymp_pauliOn]
-      have hB_inv : ∀ e' : HexFace m n,
-          e' ∈ B ↔ (matchPartner m n r).symm (matchPartner m n (r + 1) e') ∈ B := by
-        intro e'
-        have h0 := Pauli.commute_iff.1 (hPB_comm e')
-        rw [hPB_symp, edgeCheck, toSymp_pauliOn, form_sympOn] at h0
-        have hrne : r ≠ r + 1 := by rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        simp only [hrne, ↓reduceIte] at h0
-        set v₁ : HexVert m n := (e'.1, e'.2, false)
-        set v₂ : HexVert m n :=
-          ((matchPartner m n (r + 1) e').1, (matchPartner m n (r + 1) e').2, true)
-        have hv12 : v₁ ≠ v₂ := by simp [v₁, v₂]
-        have hv1_mem : v₁ ∈ B.biUnion (edgeVerts m n r) ↔ e' ∈ B := by
-          simp only [Finset.mem_biUnion, v₁, edgeVerts, Finset.mem_insert, Finset.mem_singleton,
-            Prod.mk.injEq, Bool.false_eq_true, and_false, or_false, and_true]
-          constructor
-          · rintro ⟨e, heB, h1, h2⟩; exact (Prod.ext h1.symm h2.symm) ▸ heB
-          · intro heB; exact ⟨e', heB, rfl, rfl⟩
-        have hv2_mem : v₂ ∈ B.biUnion (edgeVerts m n r) ↔
-            (matchPartner m n r).symm (matchPartner m n (r + 1) e') ∈ B := by
-          simp only [Finset.mem_biUnion, v₂, edgeVerts, Finset.mem_insert, Finset.mem_singleton,
-            Prod.mk.injEq, Bool.true_eq_false, and_false, false_or, and_true]
-          constructor
-          · rintro ⟨e, heB, h1, h2⟩
-            have hmp : matchPartner m n r e = matchPartner m n (r + 1) e' :=
-              Prod.ext h1.symm h2.symm
-            rwa [← (Equiv.eq_symm_apply _).2 hmp]
-          · intro heB
-            refine ⟨(matchPartner m n r).symm (matchPartner m n (r + 1) e'), heB, ?_⟩
-            simp
-        have hinter : ((B.biUnion (edgeVerts m n r) ∩ edgeVerts m n (r + 1) e').card : F2) =
-            (if e' ∈ B then 1 else 0) +
-              (if (matchPartner m n r).symm (matchPartner m n (r + 1) e') ∈ B then 1 else 0) := by
-          have hpair : edgeVerts m n (r + 1) e' = {v₁, v₂} := rfl
-          rw [hpair]
-          by_cases h1 : e' ∈ B <;> by_cases h2 :
-              (matchPartner m n r).symm (matchPartner m n (r + 1) e') ∈ B
-          · have heq : B.biUnion (edgeVerts m n r) ∩ {v₁, v₂} = {v₁, v₂} := by
-              ext w; simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
-              constructor
-              · exact And.right
-              · rintro (rfl | rfl)
-                · exact ⟨hv1_mem.2 h1, Or.inl rfl⟩
-                · exact ⟨hv2_mem.2 h2, Or.inr rfl⟩
-            rw [heq, Finset.card_pair hv12]; simp only [h1, h2, ↓reduceIte]; decide
-          · have heq : B.biUnion (edgeVerts m n r) ∩ {v₁, v₂} = {v₁} := by
-              ext w; simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
-              constructor
-              · rintro ⟨hw, rfl | rfl⟩
-                · rfl
-                · exact absurd (hv2_mem.1 hw) h2
-              · rintro rfl; exact ⟨hv1_mem.2 h1, Or.inl rfl⟩
-            rw [heq, Finset.card_singleton]; simp [h1, h2]
-          · have heq : B.biUnion (edgeVerts m n r) ∩ {v₁, v₂} = {v₂} := by
-              ext w; simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton]
-              constructor
-              · rintro ⟨hw, rfl | rfl⟩
-                · exact absurd (hv1_mem.1 hw) h1
-                · rfl
-              · rintro rfl; exact ⟨hv2_mem.2 h2, Or.inr rfl⟩
-            rw [heq, Finset.card_singleton]; simp [h1, h2]
-          · have heq : B.biUnion (edgeVerts m n r) ∩ {v₁, v₂} = ∅ := by
-              rw [Finset.eq_empty_iff_forall_notMem]
-              intro w hw
-              simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] at hw
-              rcases hw with ⟨hw, rfl | rfl⟩
-              · exact h1 (hv1_mem.1 hw)
-              · exact h2 (hv2_mem.1 hw)
-            rw [heq, Finset.card_empty]; simp [h1, h2]
-        rw [hinter] at h0
-        by_cases h1 : e' ∈ B <;> by_cases h2 :
-            (matchPartner m n r).symm (matchPartner m n (r + 1) e') ∈ B <;> simp [h1, h2] at h0 ⊢
-      -- Hence `B` is constant on each color-`(r + 2)` face's `faceFalseVerts`.
-      have hB_face : ∀ p : HexFace m n, hexColor m n p = r + 2 →
-          ∀ e ∈ faceFalseVerts m n p, e ∈ B ↔ p ∈ B := by
+          Pauli.commute_iff.1 hAe, zero_add, Pauli.toSymp_signed, toSymp_pauliOn, edgeCheck,
+          toSymp_pauliOn, form_sympOn, ite_eq_right c01, Finset.inter_comm,
+          ← Finset.filter_mem_eq_inter, Finset.card_filter, edgeVerts,
+          Finset.sum_pair (by simp), hef] at hQe
+        have h1 : ((e.1, e.2, false) : HexVert m n) ∈ B.biUnion (edgeVerts m n r) ↔ e ∈ B := by
+          simp [edgeVerts]
+        have h2 : (((matchPartner m n r f).1, (matchPartner m n r f).2, true) : HexVert m n) ∈
+            B.biUnion (edgeVerts m n r) ↔ f ∈ B := by
+          simp [edgeVerts, ← Prod.ext_iff]
+        simp only [h1, h2] at hQe
+        by_cases he : e ∈ B <;> by_cases hf : f ∈ B <;> simp [he, hf] at hQe ⊢
+      -- So the three edges around a face of color `r + 2` lie in `B` or none does, ...
+      have hface : ∀ p, hexColor m n p = r + 2 → ∀ e ∈ faceFalseVerts m n p, e ∈ B ↔ p ∈ B := by
         intro p hp e he
-        have hr_ne : r ≠ hexColor m n p := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hr1_ne : r + 1 ≠ hexColor m n p := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hr_eq : r = hexColor m n p + 1 := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hr1_eq : r + 1 = hexColor m n p + 2 := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hmr := matchPartner_on_faceFalseVerts m n p hr_ne
-        have hmr1 := matchPartner_on_faceFalseVerts m n p hr1_ne
-        have hne12 : hexColor m n p + 1 ≠ hexColor m n p + 2 := by
-          rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> rw [hc] <;> decide
-        rcases hmr with ⟨_, h0r, _, h2r⟩ | ⟨hbad, _⟩
-        · rcases hmr1 with ⟨hbad, _⟩ | ⟨_, h0r1, h1r1, _⟩
-          · exact absurd (hr1_eq.symm.trans hbad) hne12.symm
-          · have hstep1 : (p.1, p.2) ∈ B ↔ (p.1, p.2 - 1) ∈ B := by
-              have h := hB_inv (p.1, p.2)
-              rwa [h0r1, ← h2r, Equiv.symm_apply_apply] at h
-            have hstep2 : (p.1 - 1, p.2) ∈ B ↔ (p.1, p.2) ∈ B := by
-              have h := hB_inv (p.1 - 1, p.2)
-              rwa [h1r1, ← h0r, Equiv.symm_apply_apply, h0r] at h
-            simp only [faceFalseVerts, Finset.mem_insert, Finset.mem_singleton] at he
-            rcases he with rfl | rfl | rfl
-            · rfl
-            · exact hstep2
-            · exact hstep1.symm
-        · exact absurd (hr_eq.symm.trans hbad) hne12
-      -- Partition `B` into whole triples `faceFalseVerts p` for color-`(r + 2)` faces `p ∈ C`.
-      let C : Finset (HexFace m n) :=
-        Finset.univ.filter fun p : HexFace m n => hexColor m n p = r + 2 ∧ p ∈ B
-      have hB_eq : B = C.biUnion (faceFalseVerts m n) := by
+        obtain ⟨-, h1, -, h2⟩ := (matchPartner_on_faceFalseVerts m n p (r := r)
+          (hp ▸ c02)).resolve_right fun h => c01 ((hp ▸ h.1).trans c4)
+        obtain ⟨-, h3, h4, -⟩ := (matchPartner_on_faceFalseVerts m n p (r := r + 1)
+          (hp ▸ c12)).resolve_left fun h => c01 (c3.symm.trans (hp ▸ h.1).symm)
+        simp only [faceFalseVerts, Finset.mem_insert, Finset.mem_singleton] at he
+        rcases he with rfl | rfl | rfl
+        exacts [Iff.rfl, hB _ _ (h4.trans h1.symm), (hB _ _ (h3.trans h2.symm)).symm]
+      -- ... and `B` consists of the edges around a set `C` of such faces.
+      let C := B.filter fun p => hexColor m n p = r + 2
+      have hC : B = C.biUnion (faceFalseVerts m n) := by
         ext e
-        simp only [Finset.mem_biUnion, C, Finset.mem_filter, Finset.mem_univ, true_and]
-        constructor
-        · intro heB
-          let p := faceOfColorFalse m n (r + 2) e
-          have hp : hexColor m n p = r + 2 := hexColor_faceOfColorFalse m n (r + 2) e
-          have he_in : e ∈ faceFalseVerts m n p :=
-            (mem_faceFalseVerts_iff_eq_faceOfColorFalse m n hp e).2 rfl
-          exact ⟨p, ⟨hp, (hB_face p hp e he_in).1 heB⟩, he_in⟩
-        · rintro ⟨p, ⟨hp, hpB⟩, he_in⟩
-          exact (hB_face p hp e he_in).2 hpB
-      have hC_disj : (C : Set (HexFace m n)).PairwiseDisjoint (faceFalseVerts m n) := by
-        refine (faceFalseVerts_pairwiseDisjoint_of_color m n (r + 2)).subset ?_
-        intro p hp
-        simp only [Finset.mem_coe, C, Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-        exact hp.1
-      -- Each color-`(r + 2)` face's signed round-`r` edge product lies in `T`.
-      have hface_mem_T : ∀ p ∈ C,
-          (faceFalseVerts m n p).noncommProd (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-            (Pauli.setPairwise_commute (fun e₁ e₂ =>
-              (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                (Pauli.toSymp_signed _ _).symm).1 (commute_edgeCheck_same_round m n r e₁ e₂)) _) ∈
-            T.toSubgroup := by
-        intro p hpC
-        have hp : hexColor m n p = r + 2 := (Finset.mem_filter.1 hpC).2.1
-        rw [noncommProd_signed _ s _ (commute_edgeCheck_same_round m n r), ← hcomp p hp]
-        have h1 : hexColor m n p + 1 = r := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have h2 : hexColor m n p + 2 = r + 1 := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hpf := plaquette_eq_prod_edges m n p
-        rw [h1, h2] at hpf
-        have hr1_ne : r + 1 ≠ hexColor m n p := by
-          rw [hp]; rcases fin3_cases r with rfl | rfl | rfl <;> decide
-        have hsq2 :
-            (faceFalseVerts m n p).noncommProd (edgeCheck m n (r + 1))
-                (Pauli.setPairwise_commute (commute_edgeCheck_same_round m n (r + 1)) _) *
-            (faceFalseVerts m n p).noncommProd (edgeCheck m n (r + 1))
-                (Pauli.setPairwise_commute (commute_edgeCheck_same_round m n (r + 1)) _) = 1 := by
-          rw [prod_boundary_edgeChecks m n p hr1_ne]
-          exact GenPauli.isHermitian_iff_mul_self.1 (pauliOn_isHermitian (r + 1) _)
-        have hedge_eq :
-            (faceFalseVerts m n p).noncommProd (edgeCheck m n r)
-              (Pauli.setPairwise_commute (commute_edgeCheck_same_round m n r) _) =
-            plaquetteOp m n p *
-              (faceFalseVerts m n p).noncommProd (edgeCheck m n (r + 1))
-                (Pauli.setPairwise_commute (commute_edgeCheck_same_round m n (r + 1)) _) := by
-          rw [hpf, mul_assoc, hsq2, mul_one]
-        rw [hedge_eq, Pauli.signed_eq_scalar_mul,
-          ← mul_assoc (Pauli.scalar _), GenPauli.scalar_mul_comm _ (plaquetteOp m n p),
-          mul_assoc (plaquetteOp m n p), ← Pauli.signed_eq_scalar_mul,
-          ← noncommProd_signed _ s' _ (commute_edgeCheck_same_round m n (r + 1))]
-        exact T.toSubgroup.mul_mem
-          (plaquetteOp_mem_isgWithOutcome m n (r + 1) s' hs' p)
-          (noncommProd_mem_subgroup T.toSubgroup _ _ _ fun e _ =>
-            signed_edgeCheck_mem_isgWithOutcome m n (r + 1) s' hs' e)
-      have hPB_mem : P_B ∈ T.toSubgroup := by
-        have hPB_eq : P_B = (C.biUnion (faceFalseVerts m n)).noncommProd
-            (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-            (Pauli.setPairwise_commute (fun e₁ e₂ =>
-              (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                (Pauli.toSymp_signed _ _).symm).1
-                (commute_edgeCheck_same_round m n r e₁ e₂)) _) := by
-          dsimp only [P_B]
-          rw [hB_eq]
-        rw [hPB_eq]
-        have key : ∀ D : Finset (HexFace m n),
-            (D : Set (HexFace m n)).PairwiseDisjoint (faceFalseVerts m n) →
-            (∀ p ∈ D, (faceFalseVerts m n p).noncommProd
-              (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-              (Pauli.setPairwise_commute (fun e₁ e₂ =>
-                (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                  (Pauli.toSymp_signed _ _).symm).1
-                  (commute_edgeCheck_same_round m n r e₁ e₂)) _) ∈ T.toSubgroup) →
-            (D.biUnion (faceFalseVerts m n)).noncommProd
-              (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-              (Pauli.setPairwise_commute (fun e₁ e₂ =>
-                (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                  (Pauli.toSymp_signed _ _).symm).1
-                  (commute_edgeCheck_same_round m n r e₁ e₂)) _) ∈ T.toSubgroup := by
-          intro D hC_disj hface_mem_T
-          induction D using Finset.induction_on with
-          | empty =>
-            have hemp : (∅ : Finset (HexFace m n)).biUnion (faceFalseVerts m n) = ∅ :=
-              Finset.biUnion_empty
-            simp only [hemp]
-            exact T.toSubgroup.one_mem
-          | insert p C hpC ih =>
-            have hins : (insert p C).biUnion (faceFalseVerts m n) =
-                faceFalseVerts m n p ∪ C.biUnion (faceFalseVerts m n) := Finset.biUnion_insert
-            have hdisj_p : Disjoint (faceFalseVerts m n p) (C.biUnion (faceFalseVerts m n)) := by
-              rw [Finset.disjoint_biUnion_right]
-              intro q hq
-              exact hC_disj (Finset.mem_insert_self p C) (Finset.mem_insert_of_mem hq)
-                (fun h => hpC (h ▸ hq))
-            have h1 : ((insert p C).biUnion (faceFalseVerts m n)).noncommProd
-                (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-                  (Pauli.setPairwise_commute (fun e₁ e₂ =>
-                    (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                      (Pauli.toSymp_signed _ _).symm).1
-                      (commute_edgeCheck_same_round m n r e₁ e₂)) _) =
-                (faceFalseVerts m n p ∪ C.biUnion (faceFalseVerts m n)).noncommProd
-                  (fun e => Pauli.signed (s e) (edgeCheck m n r e))
-                  (Pauli.setPairwise_commute (fun e₁ e₂ =>
-                    (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
-                      (Pauli.toSymp_signed _ _).symm).1
-                      (commute_edgeCheck_same_round m n r e₁ e₂)) _) := by
-              simp only [hins]
-            rw [h1, Finset.noncommProd_union_of_disjoint hdisj_p]
-            exact T.toSubgroup.mul_mem
-              (hface_mem_T p (Finset.mem_insert_self p C))
-              (ih (hC_disj.subset (Finset.subset_insert p C))
-                fun q hq => hface_mem_T q (Finset.mem_insert_of_mem hq))
-        exact key C hC_disj hface_mem_T
-      exact T.toSubgroup.mul_mem hPA_mem hPB_mem
+        simp only [Finset.mem_biUnion, C, Finset.mem_filter]
+        refine ⟨fun he => ?_, fun ⟨p, ⟨hpB, hp⟩, he⟩ => (hface p hp e he).2 hpB⟩
+        have hp := hexColor_faceOfColorFalse m n (r + 2) e
+        have he' := (mem_faceFalseVerts_iff_eq_faceOfColorFalse m n hp e).2 rfl
+        exact ⟨_, ⟨(hface _ hp e he').1 he, hp⟩, he'⟩
+      have hCr : ∀ p ∈ C, hexColor m n p = r + 2 := fun p hp => (Finset.mem_filter.1 hp).2
+      have hsum : ∑ e ∈ B, s e = ∑ p ∈ C, ∑ e ∈ faceFalseVerts m n p, s' e := by
+        rw [hC, Finset.sum_biUnion ((faceFalseVerts_pairwiseDisjoint_of_color m n (r + 2)).subset
+          fun p hp => by simpa using hCr p hp)]
+        exact Finset.sum_congr rfl fun p hp => (hcomp p (hCr p hp)).symm
+      have hsupp : B.biUnion (edgeVerts m n r) = C.biUnion (hexFace m n) := by
+        rw [hC, Finset.biUnion_biUnion]
+        exact Finset.biUnion_congr rfl fun p hp => biUnion_faceFalseVerts_edgeVerts m n p
+          (hCr p hp ▸ c02)
+      rw [hsum, hsupp, pauliOn_biUnion_of_pairwiseDisjoint r C (hexFace m n) fun p₁ h₁ p₂ h₂ hne =>
+        (hex666 m n).disjoint_same_color p₁ p₂ hne ((hCr p₁ h₁).trans (hCr p₂ h₂).symm),
+        ← noncommProd_signed C _ _ fun p₁ p₂ => commute_pauliOn_same r _ _]
+      -- Around such a face the round-`r` edge checks are the plaquette times the new ones.
+      refine noncommProd_mem_subgroup T.toSubgroup C _ _ fun p hpC => ?_
+      have hp := hCr p hpC
+      have hpf : pauliOn r (hexFace m n p) =
+          plaquetteOp m n p * pauliOn (r + 1) (hexFace m n p) := by
+        rw [plaquette_eq_prod_edges, prod_boundary_edgeChecks m n p (by simp),
+          prod_boundary_edgeChecks m n p (by simp), hp, c3, c4, mul_assoc,
+          GenPauli.isHermitian_iff_mul_self.1 (pauliOn_isHermitian (r + 1) _), mul_one]
+      rw [hpf, Pauli.signed_eq_scalar_mul, ← mul_assoc, GenPauli.scalar_mul_comm, mul_assoc,
+        ← Pauli.signed_eq_scalar_mul, ← prod_boundary_edgeChecks m n p (hp ▸ c12),
+        ← noncommProd_signed _ s' _ (commute_edgeCheck_same_round m n (r + 1))]
+      exact T.toSubgroup.mul_mem (plaquetteOp_mem_isgWithOutcome m n (r + 1) s' hs' p)
+        (noncommProd_mem_subgroup T.toSubgroup _ _ _ fun e _ =>
+          signed_edgeCheck_mem_isgWithOutcome m n (r + 1) s' hs' e)
   · change Subgroup.closure (Set.range (isgGen m n (r + 1) s')) ≤ _
     rw [Subgroup.closure_le]
     rintro _ ⟨i, rfl⟩
