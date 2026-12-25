@@ -1,6 +1,10 @@
 # Exact leading coefficients in the truncated Lemma 15.7 (plan for the coherent Clifford tower)
 
-Status: paper argument and numbers; the Lean step is approved, not yet written.
+Status: done in Lean. `FTQCLean/FT/Tower/CoherentExactCoeff.lean` (the exact counts, the two-weight
+count `DagExRec.Wiring.exactSum_le`, Lemma 15.7 `norm_sum_superset_bad_le_exactRate`) and
+`FTQCLean/FT/Tower/CoherentCliffordExact.lean` (the tower: `QCoh.exists_level_wrongProbQ_exact`,
+threshold `1 / cohX`, `cohX = 327645 · 2601/2500 · 101/100 ≈ 344290.7`, with `K = 51/50`; the
+old theorems with `1 / 10484640` are unchanged).
 
 ## Where the constant `32 C(A, 2)` comes from
 
