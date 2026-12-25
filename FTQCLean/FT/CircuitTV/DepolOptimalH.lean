@@ -54,7 +54,7 @@ theorem tvRH_any_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).du
     {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}
     (hw : IsLocalStochastic w q) :
     ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) ≤
-      tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+      statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T)
             (star (plusInput S.sh T))) w)
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -92,7 +92,7 @@ theorem tvRH_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -105,7 +105,7 @@ theorem tvRH_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T)
                   (star (plusInput S.sh T))) w)
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -140,7 +140,7 @@ theorem chainXR_exponent_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (3 * d) → F2) → ℂ},
         ψ ∈ (patchHCode d k (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chS d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
               (detectorsHTM (chS d k) (chE d k) (chW d k))
               (faultModelHT (chS d k)) (chDemH d k).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d k) d) (3 * d) p))
@@ -153,7 +153,7 @@ theorem chainXR_exponent_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
       ∀ dec : Decoder (chDemH d k),
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chS d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
               (detectorsHTM (chS d k) (chE d k) (chW d k))
               (faultModelHT (chS d k)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) (3 * d))
@@ -189,7 +189,7 @@ theorem chainXR_threshold_optimal_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (3 * d) → F2) → ℂ},
         ψ ∈ (patchHCode d k (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chS d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
               (detectorsHTM (chS d k) (chE d k) (chW d k))
               (faultModelHT (chS d k)) (chDemH d k).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d k) d) (3 * d) p))
@@ -204,7 +204,7 @@ theorem chainXR_threshold_optimal_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
             (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
               Loc (RQ (chainR d k) d) (rectSched (chainR d k) d))) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chS d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
               (detectorsHTM (chS d k) (chE d k) (chW d k))
               (faultModelHT (chS d k)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) (3 * d))
@@ -229,7 +229,8 @@ theorem chainXR_two_sided_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 �
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (3 * d) → F2) → ℂ},
         ψ ∈ (patchHCode d k (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chS d k)) (detectorsHTM (chS d k) (chE d k) (chW d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
+            (detectorsHTM (chS d k) (chE d k) (chW d k))
               (faultModelHT (chS d k)) (chDemH d k).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) (depolWeight (rectSched (chainR d k) d) (3 * d) p))
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
@@ -242,7 +243,7 @@ theorem chainXR_two_sided_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 �
       ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
           (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
             Loc (RQ (chainR d k) d) (rectSched (chainR d k) d))) ≤
-        tvDist (mixedDecodedOutLaw (circHT (chS d k)) (detectorsHTM (chS d k) (chE d k) (chW d k))
+        statDist (mixedDecodedOutLaw (circHT (chS d k)) (detectorsHTM (chS d k) (chE d k) (chW d k))
             (faultModelHT (chS d k)) (chDemH d k).minWeightDecoder d₀
             (vecMulVec (plusInput (rectSched (chainR d k) d) (3 * d))
               (star (plusInput (rectSched (chainR d k) d) (3 * d))))

@@ -43,8 +43,8 @@ open CSSTower OneBlock
 
 /-- A location read in the picture `p` has the basis that `p` sees. -/
 theorem readPic_basis_of_measuredIn {p : Pic} {o : AGP.Op} {q : ℕ}
-    (h : o.measuredIn p = some q) : readPic o.basis = p := by
-  cases p <;> cases o <;> simp_all [AGP.Op.measuredIn, readPic, AGP.Op.basis]
+    (h : o.measuredIn p = some q) : ownPic o.basis = p := by
+  cases p <;> cases o <;> simp_all [AGP.Op.measuredIn, ownPic, AGP.Op.basis]
 
 /-- **The certificate accepts** when every verifier word of its EC gadgets is accepted and, for a
 preparation read in its own picture, the verifier word of the preparation gadget. -/
@@ -178,8 +178,8 @@ theorem exists_certY_record {i : ℕ} (hi : i < C.prog.length) (hji : C.prog[i] 
       (fun s => p.basis ((ft C (fun _ => true)).basis s)) (fun s => pic p (F s)) ω [] 0
     simp only [List.append_nil] at e
     exact (h2 t ht).trans (congrArg (fun st => blockWord C.prog st (blkQ (C.basis j) op t)) e.symm)
-  · have hr : readPic ((ft C (fun _ => true)).basis (exLab hPI hMF hj a)) = p :=
-      (congrArg readPic (basis_siteOp_exLab hPI hMF hj ha)).trans
+  · have hr : ownPic ((ft C (fun _ => true)).basis (exLab hPI hMF hj a)) = p :=
+      (congrArg ownPic (basis_siteOp_exLab hPI hMF hj ha)).trans
         (readPic_basis_of_measuredIn hq)
     have e := record_eq_picRun C (fun _ => true) F ω (exLab hPI hMF hj a)
     rw [hr] at e

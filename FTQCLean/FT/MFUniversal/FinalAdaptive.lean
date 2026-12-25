@@ -400,14 +400,6 @@ theorem app_labFam_mixOf {I : Type} [Fintype I] (U : Matrix (W → F2) (W → F2
     · exact absurd h' hb
     · exact mulVec_zero _
 
-/-- The basis-state matrix of an involution acts on vectors by the involution. -/
-theorem permM_mulVec_of_involutive {α : Type} [Fintype α] [DecidableEq α] {f : α → α}
-    (hf : Function.Involutive f) (v : α → ℂ) (x : α) :
-    (DepthOne.permM f *ᵥ v) x = v (f x) := by
-  simp only [mulVec, dotProduct, DepthOne.permM_apply, ite_mul, one_mul, zero_mul]
-  rw [sum_eq_single (f x) (fun y _ hy => ite_eq_right fun h => hy (by rw [h, hf])) (by simp),
-    ite_eq_left (hf x).symm]
-
 /-- A controlled diagonal operator on the wire `q` multiplies every entry of a vector. -/
 theorem ctl1_mulVec_of_diag {S : Finset W} {q : W} {P : Lab S → Matrix F2 F2 ℂ}
     (hP : ∀ s a b, a ≠ b → P s a b = 0) (v : (W → F2) → ℂ) (σ : W → F2) :
@@ -602,7 +594,7 @@ theorem bgate_mulVec_awLift (f : (R → F2) → Bool) (ρ : R → F2) (b : F2)
     DepthOne.permM (bgMap (xorSet f) (xorPerm f)) *ᵥ awLift ρ b ψ =
       awLift ρ (b + bf (f ρ)) ψ := by
   funext σ
-  rw [permM_mulVec_of_involutive (bgMap_xorPerm_involutive f), bgMap_xorPerm]
+  rw [MemTower.permM_mulVec_apply (bgMap_xorPerm_involutive f), bgMap_xorPerm]
   have hr : (fun r => Function.update σ scrBit (σ scrBit + bf (f fun r => σ (recBit r)))
       (recBit r)) = fun r => σ (recBit r) :=
     funext fun r => Function.update_of_ne (by simp [recBit, scrBit]) _ _
@@ -684,7 +676,7 @@ wires sends the branch of `ρ` to the branch of `ρ` with `y q` written into `s`
 theorem copy_mulVec_awLift (q : Q) (s : R) (Φ : (R → F2) → (Q → F2) → ℂ)
     (hΦ : ∀ ρ, ρ s ≠ 0 → Φ ρ = 0) (ρ : R → F2)
     (y : Lab ({Sum.inl q, recBit s} : Finset (AW Q R))) :
-    (DepthOne.permM (cnotMap (Sum.inl q) (recBit s)) * projOn {Sum.inl q, recBit s} y) *ᵥ
+    (DepthOne.permM (Clifford.cnotMap (Sum.inl q) (recBit s)) * projOn {Sum.inl q, recBit s} y) *ᵥ
         awLift ρ 0 (Φ ρ) =
       if ρ s = 0 ∧ y.val (recBit s) = 0 then
         awLift (Function.update ρ s (y.val (Sum.inl q))) 0
@@ -693,26 +685,26 @@ theorem copy_mulVec_awLift (q : Q) (s : R) (Φ : (R → F2) → (Q → F2) → �
   have hne : (Sum.inl q : AW Q R) ≠ recBit s := by simp [recBit]
   have hF : ∀ x z : F2, x + z = 0 ↔ x = z := by decide
   funext σ
-  rw [← mulVec_mulVec, permM_mulVec_of_involutive (cnotMap_involutive hne), projOn,
+  rw [← mulVec_mulVec, MemTower.permM_mulVec_apply (cnotMap_involutive hne), projOn,
     mulVec_diagonal]
-  have hrec : (fun r => cnotMap (Sum.inl q) (recBit s) σ (recBit r)) =
+  have hrec : (fun r => Clifford.cnotMap (Sum.inl q) (recBit s) σ (recBit r)) =
       Function.update (fun r => σ (recBit r)) s (σ (recBit s) + σ (Sum.inl q)) := by
     funext r
     by_cases hr : r = s
     · subst hr
-      simp [cnotMap]
-    · rw [Function.update_of_ne hr, cnotMap, Function.update_of_ne]
+      simp [Clifford.cnotMap]
+    · rw [Function.update_of_ne hr, Clifford.cnotMap, Function.update_of_ne]
       simpa [recBit] using hr
-  have hscr : cnotMap (Sum.inl q) (recBit s) σ scrBit = σ scrBit :=
+  have hscr : Clifford.cnotMap (Sum.inl q) (recBit s) σ scrBit = σ scrBit :=
     Function.update_of_ne (by simp [recBit, scrBit]) _ _
-  have hqb : (fun x => cnotMap (Sum.inl q) (recBit s) σ (Sum.inl x)) =
+  have hqb : (fun x => Clifford.cnotMap (Sum.inl q) (recBit s) σ (Sum.inl x)) =
       fun x => σ (Sum.inl x) :=
     funext fun x => Function.update_of_ne (by simp [recBit]) _ _
-  have hlab : labOf {Sum.inl q, recBit s} (cnotMap (Sum.inl q) (recBit s) σ) = y ↔
+  have hlab : labOf {Sum.inl q, recBit s} (Clifford.cnotMap (Sum.inl q) (recBit s) σ) = y ↔
       σ (Sum.inl q) = y.val (Sum.inl q) ∧
         σ (recBit s) + σ (Sum.inl q) = y.val (recBit s) := by
     rw [labOf_eq_iff]
-    simp [cnotMap, Function.update_of_ne hne]
+    simp [Clifford.cnotMap, Function.update_of_ne hne]
   simp only [awLift, hrec, hscr, hqb, hlab, Function.update_eq_iff]
   by_cases hcase : ρ s = 0 ∧ y.val (recBit s) = 0
   · rw [ite_eq_left hcase]
@@ -746,9 +738,9 @@ theorem app_copy_awLift (q : Q) (s : R) (Φ : (R → F2) → (Q → F2) → ℂ)
   have hne : (Sum.inl q : AW Q R) ≠ recBit s := by simp [recBit]
   rw [mixOf, KFam.app_sum_vecMulVec]
   change ∑ p : (R → F2) × Lab ({Sum.inl q, recBit s} : Finset (AW Q R)),
-    vecMulVec ((DepthOne.permM (cnotMap (Sum.inl q) (recBit s)) *
+    vecMulVec ((DepthOne.permM (Clifford.cnotMap (Sum.inl q) (recBit s)) *
         projOn {Sum.inl q, recBit s} p.2) *ᵥ awLift p.1 0 (Φ p.1))
-      (star ((DepthOne.permM (cnotMap (Sum.inl q) (recBit s)) *
+      (star ((DepthOne.permM (Clifford.cnotMap (Sum.inl q) (recBit s)) *
         projOn {Sum.inl q, recBit s} p.2) *ᵥ awLift p.1 0 (Φ p.1))) = _
   simp only [copy_mulVec_awLift q s Φ hΦ, apply_ite (fun v => vecMulVec v (star v)), star_zero,
     vecMulVec_zero]

@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertCorrect
+import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Quantum.RemoteCNOT
 
 /-!
 # Theorem 10.3: fault tolerance with a persistent environment
@@ -62,6 +64,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open RemoteCNOT (sh sh_mul_sh star_sh)
 
 namespace PersistentEnv
 
@@ -290,22 +293,11 @@ section Expansion
 
 variable {Q E : Type*} [Fintype Q] [DecidableEq Q] [Fintype E] [DecidableEq E]
 
-/-- The Hermitian Pauli matrix `σ_v` (a tensor product of `I`, `X`, `Y`, `Z`). -/
-noncomputable abbrev sigma (v : Symp Q F2) : Matrix (Q → F2) (Q → F2) ℂ :=
-  Pauli.toMatrix (Pauli.herm v)
-
-theorem sigma_conjTranspose (v : Symp Q F2) : (sigma v)ᴴ = sigma v :=
-  (Pauli.isHermitian_toMatrix_herm v).eq
-
-theorem sigma_mul_self (v : Symp Q F2) : sigma v * sigma v = 1 := by
-  have h := (Matrix.mem_unitaryGroup_iff').1 (Pauli.toMatrix_mem_unitaryGroup (Pauli.herm v))
-  rwa [Matrix.star_eq_conjTranspose, sigma_conjTranspose] at h
-
 /-- The operator on the environment that multiplies `σ_v` in the Pauli expansion of an
 interaction `W` (eq. (10.25)): `V_v = 2^{-n} tr_Q ((σ_v ⊗ 1) W)`. -/
 noncomputable def envCoeff (W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) (v : Symp Q F2) :
     Matrix E E ℂ :=
-  ((2 : ℂ) ^ Fintype.card Q)⁻¹ • partialTraceLeft ((sigma v ⊗ₖ (1 : Matrix E E ℂ)) * W)
+  ((2 : ℂ) ^ Fintype.card Q)⁻¹ • partialTraceLeft ((Pauli.sigma v ⊗ₖ (1 : Matrix E E ℂ)) * W)
 
 omit [Fintype E] [DecidableEq E] in
 theorem partialTraceLeft_apply_eq_trace (X : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) (e e' : E) :
@@ -313,7 +305,7 @@ theorem partialTraceLeft_apply_eq_trace (X : Matrix ((Q → F2) × E) ((Q → F2
   simp [partialTraceLeft_apply, Matrix.trace, envBlock]
 
 theorem envCoeff_apply (W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) (v : Symp Q F2) (e e' : E) :
-    envCoeff W v e e' = ((2 : ℂ) ^ Fintype.card Q)⁻¹ * (sigma v * envBlock W e e').trace := by
+    envCoeff W v e e' = ((2 : ℂ) ^ Fintype.card Q)⁻¹ * (Pauli.sigma v * envBlock W e e').trace := by
   rw [envCoeff, Matrix.smul_apply, smul_eq_mul, partialTraceLeft_apply_eq_trace,
     envBlock_kronecker_one_mul]
 
@@ -325,7 +317,7 @@ theorem envBlock_sum {Y X ι : Type*} (s : Finset ι) (M : ι → Matrix (Y × E
 /-- **Eq. (10.25): the Pauli expansion of an interaction.** Every operator on the register and the
 environment is `∑_v σ_v ⊗ V_v` with `V_v = envCoeff W v`. -/
 theorem eq_sum_envCoeff (W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) :
-    W = ∑ v : Symp Q F2, sigma v ⊗ₖ envCoeff W v := by
+    W = ∑ v : Symp Q F2, Pauli.sigma v ⊗ₖ envCoeff W v := by
   ext ⟨q, e⟩ ⟨q', e'⟩
   have h := congrFun (congrFun (Pauli.eq_sum_trace_smul_toMatrix_herm (envBlock W e e')) q) q'
   simp only [envBlock, Matrix.of_apply] at h
@@ -338,7 +330,7 @@ theorem eq_sum_envCoeff (W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) :
 /-- The Pauli expansion is unique: the operator multiplying `σ_v` in any expansion is
 `envCoeff W v`. -/
 theorem envCoeff_sum (V : Symp Q F2 → Matrix E E ℂ) (v : Symp Q F2) :
-    envCoeff (∑ w : Symp Q F2, sigma w ⊗ₖ V w) v = V v := by
+    envCoeff (∑ w : Symp Q F2, Pauli.sigma w ⊗ₖ V w) v = V v := by
   ext e e'
   rw [envCoeff_apply, envBlock_sum]
   simp only [envBlock_kronecker]
@@ -347,11 +339,11 @@ theorem envCoeff_sum (V : Symp Q F2 → Matrix E E ℂ) (v : Symp Q F2) :
 /-- The trace of `σ_v A` vanishes when `A` acts on the qubits `T` and `σ_v` does not. -/
 theorem trace_sigma_mul_eq_zero {T : Finset Q} {A : Matrix (Q → F2) (Q → F2) ℂ}
     (hA : A.IsSupportedOn T) {v : Symp Q F2} (hv : ¬ Symp.support v ⊆ T) :
-    (sigma v * A).trace = 0 := by
+    (Pauli.sigma v * A).trace = 0 := by
   have hspan := LocGadget.isSupportedOn_mem_span_pauli hA
-  refine Submodule.span_induction (p := fun A _ => (sigma v * A).trace = 0) ?_ ?_ ?_ ?_ hspan
+  refine Submodule.span_induction (p := fun A _ => (Pauli.sigma v * A).trace = 0) ?_ ?_ ?_ ?_ hspan
   · rintro _ ⟨P, hP, rfl⟩
-    rw [← sigma_conjTranspose, sigma,
+    rw [← Pauli.conjTranspose_sigma, Pauli.sigma,
       GenPauli.trace_conjTranspose_mul_toMatrix Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase,
       Pauli.toSymp_herm, ite_eq_right_iff]
     intro h
@@ -405,7 +397,7 @@ theorem envCoeff_eq_zero_of_mem {T : Finset Q} {W : Matrix ((Q → F2) × E) ((Q
 theorem eq_sum_envCoeff_of_mem {T : Finset Q} {W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ}
     (hW : W ∈ interactionsOn T) :
     W = ∑ v ∈ univ.filter (fun v : Symp Q F2 => Symp.support v ⊆ T),
-      sigma v ⊗ₖ envCoeff W v := by
+      Pauli.sigma v ⊗ₖ envCoeff W v := by
   conv_lhs => rw [eq_sum_envCoeff W]
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun v _ => ?_
@@ -424,15 +416,15 @@ theorem partialTraceLeft_sum {ι : Type*} (s : Finset ι)
 /-- **Eqs. (10.26)–(10.27).** If `W = ∑ σ_v ⊗ V_v` is unitary (indeed an isometry suffices), then
 `∑_v V_v† V_v = 1`. -/
 theorem sum_conjTranspose_mul_eq_one {W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ}
-    (V : Symp Q F2 → Matrix E E ℂ) (hW : W = ∑ v, sigma v ⊗ₖ V v) (hU : Wᴴ * W = 1) :
+    (V : Symp Q F2 → Matrix E E ℂ) (hW : W = ∑ v, Pauli.sigma v ⊗ₖ V v) (hU : Wᴴ * W = 1) :
     ∑ v, (V v)ᴴ * V v = 1 := by
   have h2 : ((2 : ℂ) ^ Fintype.card Q) ≠ 0 := pow_ne_zero _ two_ne_zero
-  have hWW : Wᴴ * W = ∑ v, ∑ w, (sigma v * sigma w) ⊗ₖ ((V v)ᴴ * V w) := by
+  have hWW : Wᴴ * W = ∑ v, ∑ w, (Pauli.sigma v * Pauli.sigma w) ⊗ₖ ((V v)ᴴ * V w) := by
     rw [hW, conjTranspose_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun v _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ => ?_
-    rw [conjTranspose_kronecker, sigma_conjTranspose, ← mul_kronecker_mul]
+    rw [conjTranspose_kronecker, Pauli.conjTranspose_sigma, ← mul_kronecker_mul]
   have hL : partialTraceLeft (Wᴴ * W) = ((2 : ℂ) ^ Fintype.card Q) • ∑ v, (V v)ᴴ * V v := by
     rw [hWW, partialTraceLeft_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun v _ => ?_
@@ -451,7 +443,7 @@ theorem sum_conjTranspose_mul_eq_one {W : Matrix ((Q → F2) × E) ((Q → F2) �
 `ρ ↦ ∑_v V_v ρ V_v†`, is trace preserving: `∑_v tr (V_v ρ V_v†) = tr ρ`. This follows from
 eq. (10.27) alone (see `eq_10_31_counterexample` for the version printed in the book). -/
 theorem sum_trace_env_eq {W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ}
-    (V : Symp Q F2 → Matrix E E ℂ) (hW : W = ∑ v, sigma v ⊗ₖ V v) (hU : Wᴴ * W = 1)
+    (V : Symp Q F2 → Matrix E E ℂ) (hW : W = ∑ v, Pauli.sigma v ⊗ₖ V v) (hU : Wᴴ * W = 1)
     (ρ : Matrix E E ℂ) : ∑ v, (V v * ρ * (V v)ᴴ).trace = ρ.trace := by
   have h := sum_conjTranspose_mul_eq_one V hW hU
   calc ∑ v, (V v * ρ * (V v)ᴴ).trace = ∑ v, ((V v)ᴴ * V v * ρ).trace := by
@@ -498,28 +490,16 @@ theorem add_add_cancel_left' (a b : Symp Q F2) : a + (a + b) = b := by
   simp only [Pi.add_apply]
   rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
 
-omit [DecidableEq Q] in
-theorem add_add_cancel_right' (a b : Symp Q F2) : b + (a + b) = a := by
-  rw [add_comm a b, add_add_cancel_left']
-
-/-- The real number `1/√2` as a complex number. -/
-noncomputable abbrev invSqrtTwo : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
-
-theorem invSqrtTwo_mul_self : invSqrtTwo * invSqrtTwo = 1 / 2 := by
-  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by norm_num)]
-  push_cast
-  ring
-
 /-- The one-qubit unitary `(X + Z)/√2` (a Hadamard gate) on the qubit `q`, with a trivial
 environment: the interaction used in `eq_10_31_counterexample`. -/
 noncomputable def erratumW [Fintype Q] (q : Q) : Matrix ((Q → F2) × Unit) ((Q → F2) × Unit) ℂ :=
-  invSqrtTwo • ((sigma (xAt q) + sigma (zAt q)) ⊗ₖ (1 : Matrix Unit Unit ℂ))
+  sh • ((Pauli.sigma (xAt q) + Pauli.sigma (zAt q)) ⊗ₖ (1 : Matrix Unit Unit ℂ))
 
 /-- Its Pauli coefficients: `1/√2` on `X_q` and `Z_q`, zero elsewhere. -/
 noncomputable def erratumV [Fintype Q] (q : Q) (v : Symp Q F2) : Matrix Unit Unit ℂ :=
-  if v = xAt q ∨ v = zAt q then invSqrtTwo • 1 else 0
+  if v = xAt q ∨ v = zAt q then sh • 1 else 0
 
-theorem erratumW_eq_sum [Fintype Q] (q : Q) : erratumW q = ∑ v, sigma v ⊗ₖ erratumV q v := by
+theorem erratumW_eq_sum [Fintype Q] (q : Q) : erratumW q = ∑ v, Pauli.sigma v ⊗ₖ erratumV q v := by
   rw [Finset.sum_eq_add (xAt q) (zAt q) (xAt_ne_zAt q)
     (fun v _ hv => by simp [erratumV, hv.1, hv.2]) (by simp) (by simp)]
   simp only [erratumV, true_or, or_true, ite_true, erratumW, kronecker_smul, add_kronecker,
@@ -530,20 +510,22 @@ theorem envCoeff_erratumW [Fintype Q] (q : Q) : envCoeff (erratumW q) = erratumV
   rw [erratumW_eq_sum, envCoeff_sum]
 
 theorem erratumW_unitary [Fintype Q] (q : Q) : (erratumW q)ᴴ * erratumW q = 1 := by
-  have hanti : sigma (xAt q) * sigma (zAt q) = -(sigma (zAt q) * sigma (xAt q)) := by
+  have hanti : Pauli.sigma (xAt q) * Pauli.sigma (zAt q) =
+      -(Pauli.sigma (zAt q) * Pauli.sigma (xAt q)) := by
     refine Pauli.toMatrix_mul_eq_neg_iff.2 ?_
     rw [Pauli.toSymp_herm, Pauli.toSymp_herm]
     exact form_xAt_zAt q
-  have hsq : (sigma (xAt q) + sigma (zAt q)) * (sigma (xAt q) + sigma (zAt q)) =
+  have hsq : (Pauli.sigma (xAt q) + Pauli.sigma (zAt q)) *
+      (Pauli.sigma (xAt q) + Pauli.sigma (zAt q)) =
       (2 : ℂ) • 1 := by
-    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, sigma_mul_self, sigma_mul_self, hanti]
+    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Pauli.sigma_mul_self, Pauli.sigma_mul_self,
+      hanti]
     rw [two_smul]
     abel
-  have hstar : star invSqrtTwo = invSqrtTwo := Complex.conj_ofReal _
   rw [erratumW, conjTranspose_smul, conjTranspose_kronecker, conjTranspose_add,
-    sigma_conjTranspose, sigma_conjTranspose, conjTranspose_one, hstar, Matrix.smul_mul,
-    Matrix.mul_smul, ← mul_kronecker_mul, hsq, Matrix.one_mul, smul_smul, invSqrtTwo_mul_self,
-    smul_kronecker, one_kronecker_one, smul_smul]
+    Pauli.conjTranspose_sigma, Pauli.conjTranspose_sigma, conjTranspose_one, star_sh,
+    Matrix.smul_mul, Matrix.mul_smul, ← mul_kronecker_mul, hsq, Matrix.one_mul, smul_smul,
+    sh_mul_sh, smul_kronecker, one_kronecker_one, smul_smul]
   norm_num
 
 /-- **Erratum: eqs. (10.28) and (10.31) of Gottesman (p. 172) are false as printed.** For the
@@ -560,12 +542,11 @@ theorem eq_10_31_counterexample [Fintype Q] (q : Q) :
       (∑ v, ∑ w, (envCoeff (erratumW q) v)ᴴ * envCoeff (erratumW q) w ≠ 1) ∧
       xAt q + zAt q ≠ 0 ∧
       (∑ v, (envCoeff (erratumW q) v)ᴴ * envCoeff (erratumW q) (v + (xAt q + zAt q)) ≠ 0) := by
-  have hstar : star invSqrtTwo = invSqrtTwo := Complex.conj_ofReal _
-  have hc : (invSqrtTwo • (1 : Matrix Unit Unit ℂ))ᴴ * (invSqrtTwo • 1) = (1 / 2 : ℂ) • 1 := by
-    rw [conjTranspose_smul, conjTranspose_one, hstar, Matrix.smul_mul, Matrix.one_mul, smul_smul,
-      invSqrtTwo_mul_self]
+  have hc : (sh • (1 : Matrix Unit Unit ℂ))ᴴ * (sh • 1) = (1 / 2 : ℂ) • 1 := by
+    rw [conjTranspose_smul, conjTranspose_one, star_sh, Matrix.smul_mul, Matrix.one_mul, smul_smul,
+      sh_mul_sh]
   refine ⟨erratumW_unitary q, ?_, xAt_add_zAt_ne_zero q, ?_⟩
-  · have hsum : ∑ v, erratumV q v = invSqrtTwo • 1 + invSqrtTwo • 1 := by
+  · have hsum : ∑ v, erratumV q v = sh • 1 + sh • 1 := by
       rw [Finset.sum_eq_add (xAt q) (zAt q) (xAt_ne_zAt q)
         (fun v _ hv => by simp [erratumV, hv.1, hv.2]) (by simp) (by simp)]
       simp [erratumV]
@@ -577,7 +558,7 @@ theorem eq_10_31_counterexample [Fintype Q] (q : Q) :
     norm_num at this
   · rw [envCoeff_erratumW, Finset.sum_eq_add (xAt q) (zAt q) (xAt_ne_zAt q)
       (fun v _ hv => by simp [erratumV, hv.1, hv.2]) (by simp) (by simp),
-      add_add_cancel_left', add_add_cancel_right']
+      add_add_cancel_left', F2.module_add_cancel_middle]
     simp only [erratumV, true_or, or_true, ite_true, hc]
     intro h
     have := congrFun (congrFun h ()) ()

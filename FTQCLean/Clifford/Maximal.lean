@@ -115,10 +115,10 @@ theorem eq_bot_of_normal_of_isPGroup {H : Subgroup (Matrix.symplecticGroup ι F2
 
 /-- Every Pauli matrix is a phase times a Hermitian Pauli matrix `σ_v`. -/
 theorem exists_smul_sig (Q : Pauli ι) :
-    ∃ (c : ℂ) (v : Symp ι F2), toMatrix Q = c • sig v := by
+    ∃ (c : ℂ) (v : Symp ι F2), toMatrix Q = c • sigma v := by
   refine ⟨Complex.I ^ (Q.phase - (numY Q.toSymp : ZMod 4)).val, Q.toSymp, ?_⟩
   conv_lhs => rw [GenPauli.eq_scalar_mul_ofSymp Q]
-  rw [sig, herm_eq_scalar_mul_ofSymp, map_mul, map_mul, toMatrix_scalar, toMatrix_scalar,
+  rw [sigma, herm_eq_scalar_mul_ofSymp, map_mul, map_mul, toMatrix_scalar, toMatrix_scalar,
     Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← phaseChar_apply,
     ← phaseChar_apply, ← phaseChar_apply, ← AddChar.map_add_eq_mul, sub_add_cancel]
 
@@ -126,20 +126,20 @@ theorem exists_smul_sig (Q : Pauli ι) :
 Pauli matrix is a Clifford unitary. -/
 theorem mem_clifford_of_forall_mul_sig {U : Matrix.unitaryGroup (ι → F2) ℂ}
     (h : ∀ v : Symp ι F2, ∃ (c : ℂ) (w : Symp ι F2),
-      (U : Matrix (ι → F2) (ι → F2) ℂ) * sig v = c • sig w * U) : U ∈ Clifford ι := by
+      (U : Matrix (ι → F2) (ι → F2) ℂ) * sigma v = c • sigma w * U) : U ∈ Clifford ι := by
   rw [Clifford.mem_iff]
   have key : ∀ v : Symp ι F2, ∃ Q : Pauli ι,
-      (U : Matrix (ι → F2) (ι → F2) ℂ) * sig v = toMatrix Q * U := by
+      (U : Matrix (ι → F2) (ι → F2) ℂ) * sigma v = toMatrix Q * U := by
     intro v
     obtain ⟨c, w, hw⟩ := h v
     have hc : c * c = 1 := by
       have h1 : (U : Matrix (ι → F2) (ι → F2) ℂ) = (c * c) • (U : Matrix (ι → F2) (ι → F2) ℂ) := by
-        calc (U : Matrix (ι → F2) (ι → F2) ℂ) = U * sig v * sig v := by
-              rw [Matrix.mul_assoc, sig_mul_self, Matrix.mul_one]
-          _ = c • sig w * (c • sig w * U) := by rw [hw, Matrix.mul_assoc, hw]
+        calc (U : Matrix (ι → F2) (ι → F2) ℂ) = U * sigma v * sigma v := by
+              rw [Matrix.mul_assoc, sigma_mul_self, Matrix.mul_one]
+          _ = c • sigma w * (c • sigma w * U) := by rw [hw, Matrix.mul_assoc, hw]
           _ = (c * c) • U := by
               rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-                ← Matrix.mul_assoc, sig_mul_self, Matrix.one_mul]
+                ← Matrix.mul_assoc, sigma_mul_self, Matrix.one_mul]
       have h2 := congrArg (· * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) h1
       simp only [Matrix.smul_mul, Clifford.mul_conjTranspose_self] at h2
       simpa using (congrFun (congrFun h2 0) 0).symm
@@ -162,7 +162,7 @@ theorem mem_clifford_of_forall_mul_sig {U : Matrix.unitaryGroup (ι → F2) ℂ}
 /-- Rotations by the same Pauli matrix multiply by adding the angles. -/
 theorem pauliRot_mul_pauliRot (a b : ℝ) (v : Symp ι F2) :
     pauliRot a (herm v) * pauliRot b (herm v) = pauliRot (a + b) (herm v) := by
-  rw [pauliRot, pauliRot, pauliRot, smul_add_smul_mul (sig_mul_self v), Real.cos_add,
+  rw [pauliRot, pauliRot, pauliRot, smul_add_smul_mul (sigma_mul_self v), Real.cos_add,
     Real.sin_add]
   push_cast
   congr 2
@@ -175,8 +175,8 @@ theorem pauliRot_zero (P : Pauli ι) : pauliRot 0 P = 1 := by
 
 /-- A Pauli matrix `σ_w` that anticommutes with `σ_v` inverts the rotations by `σ_v`. -/
 theorem pauliRot_mul_sig {v w : Symp ι F2} (h : Symp.form v w = 1) (θ : ℝ) :
-    pauliRot θ (herm v) * sig w = sig w * pauliRot (-θ) (herm v) := by
-  have h1 : sig v * sig w = -(sig w * sig v) :=
+    pauliRot θ (herm v) * sigma w = sigma w * pauliRot (-θ) (herm v) := by
+  have h1 : sigma v * sigma w = -(sigma w * sigma v) :=
     toMatrix_mul_eq_neg_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
   rw [pauliRot, pauliRot, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.smul_mul, h1,
     Matrix.mul_smul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, Real.cos_neg, Real.sin_neg]
@@ -200,7 +200,7 @@ theorem det_pauliRot {v : Symp ι F2} (hv : v ≠ 0) (θ : ℝ) :
       have h2 := congrArg Matrix.det (pauliRot_mul_sig hw1 a)
       rw [Matrix.det_mul, Matrix.det_mul, mul_comm] at h2
       refine mul_left_cancel₀ (fun h0 ↦ ?_) h2
-      have h3 := congrArg Matrix.det (sig_mul_self w)
+      have h3 := congrArg Matrix.det (sigma_mul_self w)
       rw [Matrix.det_mul, h0, Matrix.det_one, mul_zero] at h3
       exact zero_ne_one h3
     conv_lhs => arg 1; rw [h1]
@@ -211,7 +211,7 @@ theorem det_pauliRot {v : Symp ι F2} (hv : v ≠ 0) (θ : ℝ) :
 /-- `exp(-iπ/4 σ_v)² = -i σ_v`. -/
 theorem pauliRot_sq (v : Symp ι F2) :
     pauliRot (-(Real.pi / 4)) (herm v) * pauliRot (-(Real.pi / 4)) (herm v) =
-      (-Complex.I) • sig v := by
+      (-Complex.I) • sigma v := by
   rw [pauliRot_mul_pauliRot, show -(Real.pi / 4) + -(Real.pi / 4) = -(Real.pi / 2) by ring,
     pauliRot, Real.cos_neg, Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two]
   simp
@@ -236,23 +236,23 @@ theorem pauliRot_mem_clifford (v : Symp ι F2) :
     (⟨pauliRot (-(Real.pi / 4)) (herm v), pauliRot_mem_unitaryGroup (isHermitian_herm v) _⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := by
   refine mem_clifford_of_forall_mul_sig fun w ↦ ?_
-  change ∃ (c : ℂ) (u : Symp ι F2), pauliRot (-(Real.pi / 4)) (herm v) * sig w =
-    c • sig u * pauliRot (-(Real.pi / 4)) (herm v)
+  change ∃ (c : ℂ) (u : Symp ι F2), pauliRot (-(Real.pi / 4)) (herm v) * sigma w =
+    c • sigma u * pauliRot (-(Real.pi / 4)) (herm v)
   rcases F2.eq_zero_or_eq_one (Symp.form v w) with h | h
   · refine ⟨1, w, ?_⟩
-    have h1 : sig v * sig w = sig w * sig v :=
+    have h1 : sigma v * sigma w = sigma w * sigma v :=
       toMatrix_mul_eq_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
     rw [one_smul, pauliRot, Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.smul_mul, h1,
       Matrix.mul_smul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
   · obtain ⟨c, u, hu⟩ := exists_smul_sig (herm v * herm w)
     refine ⟨-Complex.I * c, u, ?_⟩
     have h1 := pauliRot_mul_sig h (Real.pi / 4)
-    calc pauliRot (-(Real.pi / 4)) (herm v) * sig w
+    calc pauliRot (-(Real.pi / 4)) (herm v) * sigma w
         = pauliRot (-(Real.pi / 4)) (herm v) * pauliRot (-(Real.pi / 4)) (herm v) *
-            (pauliRot (Real.pi / 4) (herm v) * sig w) := by
+            (pauliRot (Real.pi / 4) (herm v) * sigma w) := by
           rw [pauliRot_mul_pauliRot, ← Matrix.mul_assoc, pauliRot_mul_pauliRot,
             neg_add_cancel_right]
-      _ = (-Complex.I * c) • sig u * pauliRot (-(Real.pi / 4)) (herm v) := by
+      _ = (-Complex.I * c) • sigma u * pauliRot (-(Real.pi / 4)) (herm v) := by
           rw [h1, pauliRot_sq, ← Matrix.mul_assoc, Matrix.smul_mul, ← map_mul, hu, smul_smul]
 
 /-! ### Normal 2-subgroups of a group containing the Clifford group -/
@@ -262,11 +262,11 @@ theorem exists_phase_mul_det_eq_one {n : Type*} [Fintype n] [DecidableEq n] [Non
     (g : Matrix.unitaryGroup n ℂ) : ∃ (μ : ℂ) (z : Matrix.unitaryGroup n ℂ),
       (z : Matrix n n ℂ) = μ • 1 ∧
         ((z * g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ).det = 1 := by
-  obtain ⟨μ, -, hsu⟩ := Universality.exists_phase_root g
+  obtain ⟨μ, -, hsu⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup g
   obtain ⟨hU, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.mp hsu
   refine ⟨μ⁻¹, ⟨_, hU⟩ * g⁻¹, ?_, ?_⟩
   · change (μ⁻¹ • g.val) * g.valᴴ = μ⁻¹ • 1
-    rw [Matrix.smul_mul, mul_conjTranspose_self' g.property]
+    rw [Matrix.smul_mul, mul_conjTranspose_of_mem_unitaryGroup g.property]
   · rw [inv_mul_cancel_right]
     exact hdet
 
@@ -277,7 +277,7 @@ theorem exists_smul_sig_of_mem_clifford {K : Subgroup (Matrix.unitaryGroup (ι �
     (hK : IsPGroup 2 K)
     (hn : ∀ C ∈ Clifford ι, (C : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → ∀ k ∈ K, C * k * C⁻¹ ∈ K)
     {k : Matrix.unitaryGroup (ι → F2) ℂ} (hk : k ∈ K) (hkC : k ∈ Clifford ι) :
-    ∃ (c : ℂ) (v : Symp ι F2), (k : Matrix (ι → F2) (ι → F2) ℂ) = c • sig v := by
+    ∃ (c : ℂ) (v : Symp ι F2), (k : Matrix (ι → F2) (ι → F2) ℂ) = c • sigma v := by
   have hnormal : ((K.subgroupOf (Clifford ι)).map Clifford.toSymplectic).Normal := by
     refine ⟨?_⟩
     rintro _ ⟨D, hD, rfl⟩ A
@@ -301,18 +301,18 @@ theorem exists_smul_sig_of_mem_clifford {K : Subgroup (Matrix.unitaryGroup (ι �
 matrix, it is a Clifford unitary. -/
 theorem mem_clifford_of_forall_conj {g : Matrix.unitaryGroup (ι → F2) ℂ}
     (h : ∀ v : Symp ι F2, v ≠ 0 → ∃ (k : Matrix.unitaryGroup (ι → F2) ℂ) (c : ℂ) (w : Symp ι F2),
-      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sig v ∧
+      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sigma v ∧
         ((g * k * g⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-          c • sig w) : g ∈ Clifford ι := by
+          c • sigma w) : g ∈ Clifford ι := by
   refine mem_clifford_of_forall_mul_sig fun v ↦ ?_
   rcases eq_or_ne v 0 with rfl | hv
-  · exact ⟨1, 0, by rw [sig, herm_zero, map_one, Matrix.mul_one, one_smul, Matrix.one_mul]⟩
+  · exact ⟨1, 0, by rw [sigma, herm_zero, map_one, Matrix.mul_one, one_smul, Matrix.one_mul]⟩
   obtain ⟨k, c, w, hk, hc⟩ := h v hv
   refine ⟨Complex.I * c, w, ?_⟩
   have h1 : ((g * k : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      c • sig w * (g : Matrix (ι → F2) (ι → F2) ℂ) := by
+      c • sigma w * (g : Matrix (ι → F2) (ι → F2) ℂ) := by
     rw [← hc, ← Submonoid.coe_mul, inv_mul_cancel_right]
-  have h2 : sig v = Complex.I • (k : Matrix (ι → F2) (ι → F2) ℂ) := by
+  have h2 : sigma v = Complex.I • (k : Matrix (ι → F2) (ι → F2) ℂ) := by
     rw [hk, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]
   rw [h2, Matrix.mul_smul, ← Submonoid.coe_mul, h1, ← Matrix.smul_mul, smul_smul]
 
@@ -326,9 +326,9 @@ theorem exists_smul_sig_of_mem {K : Subgroup (Matrix.unitaryGroup (ι → F2) �
     (hK : IsPGroup 2 K)
     (hn : ∀ C ∈ Clifford ι, (C : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → ∀ k ∈ K, C * k * C⁻¹ ∈ K)
     (hP : ∀ v : Symp ι F2, v ≠ 0 → ∃ k ∈ K,
-      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sig v)
+      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sigma v)
     {k : Matrix.unitaryGroup (ι → F2) ℂ} (hk : k ∈ K) :
-    ∃ (c : ℂ) (v : Symp ι F2), (k : Matrix (ι → F2) (ι → F2) ℂ) = c • sig v := by
+    ∃ (c : ℂ) (v : Symp ι F2), (k : Matrix (ι → F2) (ι → F2) ℂ) = c • sigma v := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have : Group.IsNilpotent K := hK.isNilpotent
   have htop : (Clifford ι).subgroupOf K = ⊤ := by
@@ -417,7 +417,7 @@ theorem _root_.UniversalityInfinite.cliffordMaximal (ι : Type*) [Fintype ι] [D
     convert hO
     exact Subtype.ext hsq
   have hP : ∀ v : Symp ι F2, v ≠ 0 → ∃ k ∈ K₁.map G₁.subtype,
-      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sig v := by
+      (k : Matrix (ι → F2) (ι → F2) ℂ) = (-Complex.I) • sigma v := by
     intro v hv
     set r : G₁ := ⟨_, (hmem _).mpr ⟨hCG (pauliRot_mem_clifford v), det_pauliRot hv _⟩⟩
     refine ⟨_, ⟨r * r, ?_, rfl⟩, pauliRot_sq v⟩

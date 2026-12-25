@@ -7,28 +7,29 @@ import FTQCLean.FT.MFUniversal.DistCT
 import FTQCLean.FT.Universal.GateSet
 import FTQCLean.FT.Universal.LinWord
 /-!
-# Clifford+`T` words as circuits without measurement (Section 15.3.1)
+# The gates of Clifford+`T` words as locations without measurement (Section 15.3.1)
 
 Gottesman, Section 15.3.1 (pp. 286–291) with Section 15.1.1: the threshold for fault
 tolerance without measurement is stated for circuits over the gates the protocol implements;
 a circuit over another finite set of gates is first approximated by a word over `H`, `T`,
 `T†` and `CNOT` (Solovay–Kitaev, `HilbertMB.MemTower.FProg.exists_word_approx`).
 
-This file writes such a word as a Clifford+`T` circuit without measurement
-(`HilbertMB.MFGad.CTSpec`): every gate of the word is one location, except `T†`, which is
-the cube of the phase gate followed by `T`. The outcome distribution of the circuit is the
-measurement distribution of the word.
+This file gives the locations of the gates of such a word in a Clifford+`T` circuit without
+measurement (`HilbertMB.MFGad.CTSpec`): every gate of the word is one location, except `T†`,
+which is the cube of the phase gate followed by `T`. The circuit of a word, with its measurements
+at the end, is `HilbertMB.wordMF`.
 
 ## Main definitions
 
 * `MFGad.kindOf`: the locations of a list, followed by two locations on no wire.
 * `MFGad.rgLocs`: the locations of a gate of a word.
-* `MFGad.wordCT`: the circuit of a word.
 
 ## Main statements
 
-* `MFGad.ideal_wordCT`: the circuit of a word has the measurement distribution of the word.
-* `MFGad.card_supp_wordCT_le`: its locations act on at most two wires.
+* `MFGad.idealState_kindOf_list`: the ideal state of a circuit whose locations are the gates of a
+  list, up to phases.
+* `MFGad.exists_rgLocs_prod`: the product of the matrices of the locations of a gate is the matrix
+  of the gate up to a phase.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 15.1.1.
@@ -105,44 +106,6 @@ theorem card_supp_rgLocs_le {a : RGate W} {k : CTLoc W} (hk : k ∈ rgLocs a) :
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The locations of a word: those of its gates, in order. -/
-def wordLocs (gl : List (RGate ι)) : List (CTLoc ι) :=
-  gl.flatMap rgLocs
-
-/-- **The circuit without measurement of a Clifford+`T` word** (Gottesman, Sections 15.1.1,
-15.3.1): the wires are the qubits of the word, started in `|0…0⟩`; the locations are those
-of the gates of the word, followed by two waits of no qubit; every qubit is read at the end. -/
-noncomputable def wordCT (gl : List (RGate ι)) :
-    CTSpec ι (wordLocs gl).length (ι → F2) where
-  bit _ := false
-  kind := kindOf (wordLocs gl)
-  ok j := by
-    rcases kindOf_mem_or (wordLocs gl) j with h | h
-    · obtain ⟨a, -, ha⟩ := List.mem_flatMap.1 h
-      exact rgLocs_ok (fun _ _ => rfl) ha
-    · rw [h]
-      exact idle_empty_ok _
-  fresh j q c h := by
-    rcases kindOf_mem_or (wordLocs gl) j with h' | h'
-    · obtain ⟨a, -, ha⟩ := List.mem_flatMap.1 h'
-      exact absurd h (rgLocs_ne_copy ha q c)
-    · rw [h'] at h
-      simp at h
-  input σ := if σ = 0 then 1 else 0
-  input_norm := by
-    simp [dotProduct, Pi.star_apply]
-  read := id
-
-/-- **The locations of the circuit of a word act on at most two wires.** -/
-theorem card_supp_wordCT_le (gl : List (RGate ι)) (j : Fin ((wordLocs gl).length + 2)) :
-    ((wordCT gl).supp j).card ≤ 2 := by
-  change (kindOf (wordLocs gl) j).supp.card ≤ 2
-  rcases kindOf_mem_or (wordLocs gl) j with h | h
-  · obtain ⟨a, -, ha⟩ := List.mem_flatMap.1 h
-    exact card_supp_rgLocs_le ha
-  · rw [h]
-    simp [CTLoc.supp, WLoc.supp]
-
 /-- **A gate reading no wire acts by conjugation**: `ρ ↦ U ρ U†`. -/
 theorem app_labFam_empty (U ρ : Matrix (W → F2) (W → F2) ℂ) :
     (labFam U ∅).app ρ = U * ρ * Uᴴ := by
@@ -163,13 +126,6 @@ theorem prod_reverse_take_add_one {M : Type*} [Monoid M] (l : List M) (m : ℕ) 
       List.reverse_append, List.prod_append, List.reverse_singleton, List.prod_singleton]
   · rw [List.getElem?_eq_none (not_lt.1 h), List.getD_eq_default _ _ (not_lt.1 h)]
     simp
-
-omit [Fintype W] [DecidableEq W] in
-/-- Conjugating the outer product `|v⟩⟨v|` by `A` gives the outer product of `A |v⟩` with
-itself. -/
-theorem mul_vecMulVec_mul_conjTranspose {X : Type} [Fintype X] (A : Matrix X X ℂ) (v : X → ℂ) :
-    A * vecMulVec v (star v) * Aᴴ = vecMulVec (A *ᵥ v) (star (A *ᵥ v)) := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
 
 /-- **The ideal channel of a location of `kindOf L`**, when the locations of `L` are the gates
 `labFam V ∅` for the members `V` of `Us`: conjugation by the member `m` of `Us`, or by the
@@ -218,7 +174,7 @@ theorem idealState_kindOf_list {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : 
     simp only [List.length_map] at this
     omega
   rw [key, List.take_of_length_le hl]
-  exact mul_vecMulVec_mul_conjTranspose _ _
+  exact mul_vecMulVec_star_mul_conjTranspose _ _
 
 /-- **The ideal state of a circuit of unitary locations**: if every location of the list `L`
 is a gate reading no wire (`labFam (U i) ∅` for the member `i`), the ideal state after all
@@ -243,13 +199,6 @@ theorem on1_eq_onSite (q : W) (e : Matrix F2 F2 ℂ) : on1 q e = Qubit.onSite q 
   rw [Qubit.onSite_apply]
   rfl
 
-/-- The Hadamard matrix of the wires is the Hadamard matrix of the circuits. -/
-theorem hadM_eq_hadamard : hadM = Qubit.hadamard := by
-  ext a b
-  simp only [hadM, hb, Qubit.hadamard, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [PauliFrame.ECCircuit.sgn_one, show (1 : F2).val = 1 from rfl]
-
 /-- **The gate `T` is the rotation `R_{π/8}` up to the phase `e^{iπ/8}`.** -/
 theorem tM_eq_smul_rot :
     tM = Complex.exp (↑(Real.pi / 8) * Complex.I) • Qubit.rot (Real.pi / 8) := by
@@ -273,9 +222,9 @@ theorem tM_mul_phaseM_three :
   ring
 
 /-- The basis-state matrix of the `CNOT` of the wires is the `CNOT` of the circuits. -/
-theorem permM_cnotMap (c u : W) : DepthOne.permM (cnotMap c u) = Clifford.cnot c u := by
+theorem permM_cnotMap (c u : W) : DepthOne.permM (Clifford.cnotMap c u) = Clifford.cnot c u := by
   ext σ τ
-  simp only [DepthOne.permM_apply, Clifford.cnot, cnotMap, Matrix.of_apply]
+  simp only [DepthOne.permM_apply, Clifford.cnot, Clifford.cnotMap, Matrix.of_apply]
   exact if_congr Iff.rfl rfl rfl
 
 /-- **The matrices of the locations of a gate of a word**: the product of the ideal unitaries
@@ -288,7 +237,7 @@ theorem exists_rgLocs_prod (a : RGate ι) :
   cases a with
   | had j =>
     refine ⟨[on1 j hadM], 1, norm_one, rfl, ?_⟩
-    simp [RGate.mat, Clifford.hadamard, on1_eq_onSite, hadM_eq_hadamard]
+    simp [RGate.mat, Clifford.hadamard, on1_eq_onSite, MemTower.hadM_eq]
   | t j =>
     refine ⟨[on1 j tM], Complex.exp (↑(Real.pi / 8) * Complex.I),
       Complex.norm_exp_ofReal_mul_I (Real.pi / 8), rfl, ?_⟩
@@ -300,47 +249,8 @@ theorem exists_rgLocs_prod (a : RGate ι) :
     simp [RGate.mat, Clifford.rot, ← on1_eq_ctl1, on1_eq_onSite, Qubit.onSite_mul,
       tM_mul_phaseM_three, Universality.onSite_smul]
   | cx c u h =>
-    refine ⟨[DepthOne.permM (cnotMap c u)], 1, norm_one, rfl, ?_⟩
+    refine ⟨[DepthOne.permM (Clifford.cnotMap c u)], 1, norm_one, rfl, ?_⟩
     simp [RGate.mat, permM_cnotMap]
-
-/-- **The matrices of the locations of a word**: the product of the ideal unitaries of the
-locations of a word, the first acting first, is the matrix of the word up to a phase. -/
-theorem exists_wordLocs_prod : ∀ gl : List (RGate ι),
-    ∃ (Us : List (Matrix (ι → F2) (ι → F2) ℂ)) (μ : ℂ), ‖μ‖ = 1 ∧
-      (wordLocs gl).map CTLoc.fam = Us.map (fun M => labFam M ∅) ∧
-      Us.reverse.prod = μ • (gl.reverse.map RGate.mat).prod
-  | [] => ⟨[], 1, norm_one, rfl, by simp⟩
-  | a :: gl => by
-    obtain ⟨V, μ₁, hμ₁, hV, hVp⟩ := exists_rgLocs_prod a
-    obtain ⟨Us, μ, hμ, hU, hUp⟩ := exists_wordLocs_prod gl
-    refine ⟨V ++ Us, μ * μ₁, by rw [norm_mul, hμ, hμ₁, one_mul], ?_, ?_⟩
-    · rw [wordLocs, List.flatMap_cons, List.map_append, List.map_append, hV, ← hU]
-      rfl
-    · rw [List.reverse_append, List.prod_append, hUp, hVp, List.reverse_cons, List.map_append,
-        List.prod_append, smul_mul_smul_comm]
-      simp
-
-/-- **The circuit of a Clifford+`T` word has the measurement distribution of the word**
-(Gottesman, Sections 15.1.1, 15.3.1): its ideal outcome distribution, with exact gates `T`,
-is the distribution of the measurement of every qubit after the word is applied to
-`|0…0⟩`. -/
-theorem ideal_wordCT (gl : List (RGate ι)) :
-    (wordCT gl).circuit.ideal = MemTower.FProg.wordLaw gl := by
-  obtain ⟨Us, μ, hμ, hU, hUp⟩ := exists_wordLocs_prod gl
-  have hs := idealState_kindOf_list (wordCT gl) (wordLocs gl) rfl (fun _ => rfl) Us hU
-  have hin : (wordCT gl).input = ⇑(EuclideanSpace.single (0 : ι → F2) (1 : ℂ)) := by
-    funext σ
-    simp [wordCT, PiLp.single_apply]
-  have hr : ∀ x, (wordCT gl).circuit.read x = x := fun _ => rfl
-  funext o
-  rw [MemTower.FProg.wordLaw, ← born_circuitOut_smul hμ, ← hUp]
-  simp only [ChCircuit.ideal, hr, Finset.filter_eq', Finset.mem_univ, ite_true,
-    Finset.sum_singleton, hs]
-  rw [hin]
-  simp only [PiLp.ofLp_single, mulVec_single, MulOpposite.op_one, one_smul, vecMulVec_apply,
-    col_apply, Pi.star_apply, RCLike.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-    Complex.ofReal_re, CompilingBudget.born, CompilingBudget.circuitOut,
-    PiLp.continuousLinearEquiv_symm_apply]
 
 end MFGad
 

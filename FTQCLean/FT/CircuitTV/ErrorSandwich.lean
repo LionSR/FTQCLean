@@ -65,7 +65,7 @@ theorem chainR_error_sandwich (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
     ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
       (∀ dec : Decoder (memDemTM (chS d k) (chE d k) (chW d k)),
         (p * (1 - p) / 16) ^ (d / 2 + 1) ≤
-          tvDist (mixedDecodedOutLaw (circT (chS d k)) (detectorsTM (chS d k) (chE d k) (chW d k))
+          statDist (mixedDecodedOutLaw (circT (chS d k)) (detectorsTM (chS d k) (chE d k) (chW d k))
               (faultModelT (chS d k)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := 3 * d) (patchZ d k)
                   (patchZ_le_dual_bot d k))
@@ -75,7 +75,7 @@ theorem chainR_error_sandwich (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := 3 * d)
                 (patchZ d k) (patchZ_le_dual_bot d k))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (chS d k)) (detectorsTM (chS d k) (chE d k) (chW d k))
+      statDist (mixedDecodedOutLaw (circT (chS d k)) (detectorsTM (chS d k) (chE d k) (chW d k))
           (faultModelT (chS d k)) (memDemTM (chS d k) (chE d k) (chW d k)).minWeightDecoder d₀
           (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := 3 * d) (patchZ d k)
               (patchZ_le_dual_bot d k))
@@ -105,14 +105,14 @@ theorem chainXR_error_sandwich (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
     ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
       (∀ dec : Decoder (chDemH d k),
         (p * (1 - p) / 16) ^ (d / 2 + 1) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chS d k))
+          statDist (mixedDecodedOutLaw (circHT (chS d k))
               (detectorsHTM (chS d k) (chE d k) (chW d k)) (faultModelHT (chS d k)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) (3 * d))
                 (star (plusInput (rectSched (chainR d k) d) (3 * d))))
               (depolWeight (rectSched (chainR d k) d) (3 * d) p))
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) (3 * d))))) ∧
-      tvDist (mixedDecodedOutLaw (circHT (chS d k))
+      statDist (mixedDecodedOutLaw (circHT (chS d k))
           (detectorsHTM (chS d k) (chE d k) (chW d k)) (faultModelHT (chS d k))
           (chDemH d k).minWeightDecoder d₀
           (vecMulVec (plusInput (rectSched (chainR d k) d) (3 * d))

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Channel.PhysicalNoise
 import FTQCLean.Quantum.QuantumRepeaters
 
 /-!
@@ -77,27 +78,21 @@ fidelity with `|Φ⁺⟩` is `p(0)` (twirled pairs, in particular the Werner pai
 -/
 
 open Finset Matrix
+open F2 (eq_zero_or_eq_one)
 
 namespace RemoteCNOT
 
 /-! ### Two-valued amplitudes -/
 
-theorem bit_cases : ∀ a : F2, a = 0 ∨ a = 1 := by decide
+theorem chi_add (a b : F2) : zSign (a + b) = zSign a * zSign b := by
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [zSign, F2.add_self 1]
 
-theorem bit_one_add_one : (1 : F2) + 1 = 0 := by decide
+theorem chi_mul_self (a : F2) : zSign a * zSign a = 1 := by
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> simp [zSign]
 
-/-- The sign `(-1)^a` of a bit. -/
-def chi (a : F2) : ℂ := if a = 0 then 1 else -1
-
-theorem chi_add (a b : F2) : chi (a + b) = chi a * chi b := by
-  rcases bit_cases a with rfl | rfl <;> rcases bit_cases b with rfl | rfl <;>
-    simp [chi, bit_one_add_one]
-
-theorem chi_mul_self (a : F2) : chi a * chi a = 1 := by
-  rcases bit_cases a with rfl | rfl <;> simp [chi]
-
-theorem star_chi (a : F2) : star (chi a) = chi a := by
-  rcases bit_cases a with rfl | rfl <;> simp [chi]
+theorem star_chi (a : F2) : star (zSign a) = zSign a := by
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> simp [zSign]
 
 /-- The amplitude `1/√2`. -/
 noncomputable def sh : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
@@ -115,7 +110,7 @@ theorem star_sh : star sh = sh := Complex.conj_ofReal _
 `(1 ⊗ X^x Z^z) |Φ⁺⟩` at `|a b⟩`, with `|Φ⁺⟩ = (|00⟩ + |11⟩)/√2`. Every Bell-diagonal pair is a
 mixture of these four states. -/
 noncomputable def pairState (x z : F2) (a b : F2) : ℂ :=
-  if a = b + x then sh * chi (z * (b + x)) else 0
+  if a = b + x then sh * zSign (z * (b + x)) else 0
 
 /-- A state of the four qubits: Alice's control `c`, Bob's target `t`, Alice's half `a` and Bob's
 half `b` of the shared pair. -/
@@ -146,10 +141,10 @@ def cnotBT (Ψ : State3) : State3 := fun c t b => Ψ c (t + b) b
 
 /-- Step 5 (Bob): measure `b` in the `X` basis with outcome `k` (one bit sent to Alice). -/
 noncomputable def measXB (k : F2) (Ψ : State3) : State2 :=
-  fun c t => ∑ b, sh * chi (k * b) * Ψ c t b
+  fun c t => ∑ b, sh * zSign (k * b) * Ψ c t b
 
 /-- Step 6 (Alice): apply `Z^k` to `c`. -/
-def zC (k : F2) (Ψ : State2) : State2 := fun c t => chi (k * c) * Ψ c t
+def zC (k : F2) (Ψ : State2) : State2 := fun c t => zSign (k * c) * Ψ c t
 
 /-- **The remote `CNOT`** (Eisert–Jacobs–Papadopoulos–Plenio): the unnormalized output on the data
 qubits for the measurement outcomes `m`, `k`, with one shared pair carrying the error
@@ -161,24 +156,24 @@ noncomputable def remoteCNOT (ψ : State2) (x z m k : F2) : State2 :=
 def cnot (ψ : State2) : State2 := fun c t => ψ c (t + c)
 
 /-- The Pauli error `Z_c^z X_t^x` on the data. -/
-def pauliErr (x z : F2) (ψ : State2) : State2 := fun c t => chi (z * c) * ψ c (t + x)
+def pauliErr (x z : F2) (ψ : State2) : State2 := fun c t => zSign (z * c) * ψ c (t + x)
 
 /-- After Alice's measurement and Bob's correction, the pair forces `b = c + x`. -/
 theorem pairState_shift (x z m c b : F2) :
-    pairState x z (m + c) (b + m) = if b = c + x then sh * chi (z * (c + m)) else 0 := by
-  rcases bit_cases x with rfl | rfl <;> rcases bit_cases z with rfl | rfl <;>
-    rcases bit_cases m with rfl | rfl <;> rcases bit_cases c with rfl | rfl <;>
-    rcases bit_cases b with rfl | rfl <;> simp [pairState, chi, bit_one_add_one]
+    pairState x z (m + c) (b + m) = if b = c + x then sh * zSign (z * (c + m)) else 0 := by
+  rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases eq_zero_or_eq_one m with rfl | rfl <;> rcases eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases eq_zero_or_eq_one b with rfl | rfl <;> simp [pairState, zSign, F2.add_self 1]
 
 /-- **The remote `CNOT` theorem**: for every outcome `(m, k)` the output is
 `(±1/2) Z_c^z X_t^x CNOT |ψ⟩`: the `X` error of the pair becomes an `X` error on the target, its
 `Z` error a `Z` error on the control, and each outcome has probability `1/4`. -/
 theorem remoteCNOT_eq (ψ : State2) (x z m k : F2) :
     remoteCNOT ψ x z m k =
-      fun c t => (chi (k * x + z * m) * (1 / 2)) * pauliErr x z (cnot ψ) c t := by
+      fun c t => (zSign (k * x + z * m) * (1 / 2)) * pauliErr x z (cnot ψ) c t := by
   funext c t
   have hstep : ∀ b, cnotBT (xB m (measZA m (cnotCA (input ψ x z)))) c t b =
-      ψ c (t + b) * (if b = c + x then sh * chi (z * (c + m)) else 0) := by
+      ψ c (t + b) * (if b = c + x then sh * zSign (z * (c + m)) else 0) := by
     intro b
     simp only [cnotBT, xB, measZA, cnotCA, input]
     rw [pairState_shift]
@@ -186,10 +181,10 @@ theorem remoteCNOT_eq (ψ : State2) (x z m k : F2) :
     pauliErr, cnot, mul_add, chi_add]
   have ht : t + (c + x) = t + x + c := by abel
   rw [ht]
-  calc chi (k * c) * (sh * (chi (k * c) * chi (k * x)) *
-        (ψ c (t + x + c) * (sh * (chi (z * c) * chi (z * m)))))
-      = (chi (k * c) * chi (k * c)) * (sh * sh) *
-        (chi (k * x) * chi (z * m) * chi (z * c) * ψ c (t + x + c)) := by ring
+  calc zSign (k * c) * (sh * (zSign (k * c) * zSign (k * x)) *
+        (ψ c (t + x + c) * (sh * (zSign (z * c) * zSign (z * m)))))
+      = (zSign (k * c) * zSign (k * c)) * (sh * sh) *
+        (zSign (k * x) * zSign (z * m) * zSign (z * c) * ψ c (t + x + c)) := by ring
     _ = _ := by rw [chi_mul_self, sh_mul_sh]; ring
 
 /-- **With a perfect pair the remote `CNOT` is exact**: every outcome yields `CNOT |ψ⟩/2`. -/
@@ -197,7 +192,7 @@ theorem remoteCNOT_ideal (ψ : State2) (m k : F2) :
     remoteCNOT ψ 0 0 m k = fun c t => (1 / 2) * cnot ψ c t := by
   rw [remoteCNOT_eq]
   funext c t
-  simp [pauliErr, chi]
+  simp [pauliErr, zSign]
 
 /-! ### Bell-diagonal pairs: the remote `CNOT` as a stochastic Pauli location -/
 
@@ -219,7 +214,7 @@ noncomputable def outDensity (ψ : State2) (p : F2 × F2 → ℝ) : Matrix (F2 �
 
 theorem pauliErr_zero (ψ : State2) : pauliErr 0 0 ψ = ψ := by
   funext c t
-  simp [pauliErr, chi]
+  simp [pauliErr, zSign]
 
 /-- **The remote `CNOT` is the ideal `CNOT` followed by a Pauli error distributed as the label
 of the pair**: `∑_l p(l) E_l CNOT |ψ⟩⟨ψ| CNOT E_l†`, with `E_{(x,z)} = Z_c^z X_t^x`. -/
@@ -235,9 +230,9 @@ theorem outDensity_eq (ψ : State2) (p : F2 × F2 → ℝ) :
       Matrix.smul_apply, smul_eq_mul]
     have h2 : star (1 / 2 : ℂ) = 1 / 2 := by simp
     rw [h2]
-    calc chi (mk.2 * l.1 + l.2 * mk.1) * (1 / 2) * pauliErr l.1 l.2 (cnot ψ) i.1 i.2 *
-          (chi (mk.2 * l.1 + l.2 * mk.1) * (1 / 2) * star (pauliErr l.1 l.2 (cnot ψ) j.1 j.2))
-        = (chi (mk.2 * l.1 + l.2 * mk.1) * chi (mk.2 * l.1 + l.2 * mk.1)) * (1 / 4) *
+    calc zSign (mk.2 * l.1 + l.2 * mk.1) * (1 / 2) * pauliErr l.1 l.2 (cnot ψ) i.1 i.2 *
+          (zSign (mk.2 * l.1 + l.2 * mk.1) * (1 / 2) * star (pauliErr l.1 l.2 (cnot ψ) j.1 j.2))
+        = (zSign (mk.2 * l.1 + l.2 * mk.1) * zSign (mk.2 * l.1 + l.2 * mk.1)) * (1 / 4) *
           (pauliErr l.1 l.2 (cnot ψ) i.1 i.2 * star (pauliErr l.1 l.2 (cnot ψ) j.1 j.2)) := by
           ring
       _ = 1 / 4 * (pauliErr l.1 l.2 (cnot ψ) i.1 i.2 *

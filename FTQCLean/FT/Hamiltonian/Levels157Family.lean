@@ -299,17 +299,6 @@ theorem IsFaultFamily.mono {D : STower.Circuit Out}
     (hp : 0 ≤ p) (h : p ≤ p') : IsFaultFamily D W p' :=
   ⟨hW.mem, fun S => (hW.bound S).trans (prod_le_prod₀ (fun _ _ => hp) fun _ _ => h)⟩
 
-/-- The rate stays below the threshold, so that the lemma applies to the next level:
-`c p' ≤ 1` for `p' = QHam.levelRateW p` if `c p ≤ 1`. -/
-theorem cohW_mul_levelRateW_le_one {p : ℝ} (hp : 0 ≤ p) (hsmall : cohW * p ≤ 1) :
-    cohW * levelRateW p ≤ 1 := by
-  have hc := cohW_pos
-  calc cohW * levelRateW p ≤ cohW * (cohW * p ^ 2) := by
-        gcongr
-        exact levelRateW_le hp hsmall
-    _ = (cohW * p) ^ 2 := by ring
-    _ ≤ 1 := pow_le_one₀ (by positivity) hsmall
-
 /-- **Lemma 15.7 iterated over `k` levels of concatenation, with one decoder for all fault paths**
 (Gottesman, eqs. (15.91)-(15.96)). Let `C` be a scheduled circuit in which no alive qubit waits,
 `Dec` a decoder of `k` levels for all fault paths (`QHam.exists_towerDecoder`) and `W` a locally

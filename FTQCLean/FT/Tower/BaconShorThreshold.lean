@@ -259,9 +259,6 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
       rw [z0, add_zero, σ0]
       exact ec_single1 u (tr.est k.val.2) _ _ x hx sg
 
-theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) :
-    es P k e ≠ es P k' e' := fun he => h (by rw [(DagExRec.Site.ec_injective2 he).1])
-
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ec_x` on
 its block, and nothing else changes. -/
 theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
@@ -789,10 +786,6 @@ section Frame
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)} {β : L → Bool}
   {o : Bool}
 
-/-- The decoders of `φ + ρ` (`A`), `φ` (`B`) and `ρ` (`C`) are related additively. -/
-def TrRel (A B C : TrZ Q L) : Prop :=
-  A.est = B.est ∧ C.est = 0 ∧ A.reg = B.reg + C.reg
-
 theorem mRec_add (l : L) (φ ρ : Site P → Bool) : mRec P l (φ + ρ) = mRec P l φ + mRec P l ρ :=
   rfl
 
@@ -801,8 +794,8 @@ theorem eSyn_add (k : Lnk P) (rd : Fin 2) (φ ρ : Site P → Bool) :
   rSyn_add o rd (fun e => φ (es P k e)) (fun e => ρ (es P k e))
 
 theorem trGad_rel (b : Bool) (l : L) (op : Op Q) (φ ρ : Site P → Bool)
-    (hv : ValidGad P b l ρ op) {A B C : TrZ Q L} (h : TrRel A B C) :
-    TrRel (trGad P b l (φ + ρ) A op) (trGad P b l φ B op) (trGad P b l ρ C op) := by
+    (hv : ValidGad P b l ρ op) {A B C : TrZ Q L} (h : TrRelZ A B C) :
+    TrRelZ (trGad P b l (φ + ρ) A op) (trGad P b l φ B op) (trGad P b l ρ C op) := by
   obtain ⟨h1, h2, h3⟩ := h
   cases op with
   | prep q =>
@@ -835,7 +828,7 @@ theorem trGad_rel (b : Bool) (l : L) (op : Op Q) (φ ρ : Site P → Bool)
   | wait q => cases b <;> exact ⟨h1, h2, h3⟩
 
 theorem trEC_rel (k : Lnk P) (φ ρ : Site P → Bool) (hv : ValidEC o k ρ) {A B C : TrZ Q L}
-    (hr : TrRel A B C) : TrRel (trEC P o k (φ + ρ) A) (trEC P o k φ B) (trEC P o k ρ C) := by
+    (hr : TrRelZ A B C) : TrRelZ (trEC P o k (φ + ρ) A) (trEC P o k φ B) (trEC P o k ρ C) := by
   obtain ⟨h1, h2, h3⟩ := hr
   obtain ⟨v0, v1⟩ := hv
   have e0 : eSyn P o k 0 (φ + ρ) = eSyn P o k 0 φ := by rw [eSyn_add, v0, add_zero]
@@ -851,7 +844,7 @@ theorem trEC_rel (k : Lnk P) (φ ρ : Site P → Bool) (hv : ValidEC o k ρ) {A 
 
 theorem trEcs_rel (l : L) (φ ρ : Site P → Bool) :
     ∀ (qs : List Q), (∀ q ∈ qs, ∀ hk, ValidEC o ⟨(l, q), hk⟩ ρ) → ∀ {A B C : TrZ Q L},
-      TrRel A B C → TrRel (trEcs P o l (φ + ρ) A qs) (trEcs P o l φ B qs) (trEcs P o l ρ C qs)
+      TrRelZ A B C → TrRelZ (trEcs P o l (φ + ρ) A qs) (trEcs P o l φ B qs) (trEcs P o l ρ C qs)
   | [], _, _, _, _, hr => hr
   | q :: qs, hv, A, B, C, hr => by
     refine trEcs_rel l φ ρ qs (fun q' hq' hk => hv q' (List.mem_cons_of_mem _ hq') hk) ?_
@@ -865,7 +858,7 @@ theorem trEcs_rel (l : L) (φ ρ : Site P → Bool) :
 run, it tracks the frames of `φ` and decodes the sum of the decoded records. -/
 theorem track_add (φ ρ : Site P → Bool) (hv : ∀ x ∈ P, ValidBlock (β := β) o x ρ) :
     (track P β o (φ + ρ)).reg = (track P β o φ).reg + (track P β o ρ).reg := by
-  exact (AllV.foldl_rel (V := fun _ x => ValidBlock (β := β) o x ρ) (R := TrRel)
+  exact (AllV.foldl_rel (V := fun _ x => ValidBlock (β := β) o x ρ) (R := TrRelZ)
     (fun x _ _ _ hr hx => trEcs_rel x.1 φ ρ x.2.supp hx.2 (trGad_rel _ _ _ φ ρ hx.1 hr))
     ⟨rfl, rfl, by funext l; simp⟩ (allV_of_forall_mem _ hv)).2.2
 

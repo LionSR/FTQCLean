@@ -149,10 +149,6 @@ theorem explWt_nonneg (hg : ∀ j Y, 0 ≤ g j Y) (hy : ∀ x, 0 ≤ y x) (R : F
     (Y : Finset (Site Lk Le Lg)) : 0 ≤ W.explWt T g y R Y :=
   mul_nonneg (prod_nonneg fun _ _ => hg _ _) (prod_nonneg fun _ _ => hy _)
 
-theorem explW_nonneg (hg : ∀ j Y, 0 ≤ g j Y) (hy : ∀ x, 0 ≤ y x) (R : Finset Loc) :
-    0 ≤ W.explW T g y R :=
-  sum_nonneg fun _ _ => explWt_nonneg hg hy _ _
-
 theorem explW_empty_le (hy : ∀ x, 0 ≤ y x) (hg : ∀ j Y, 0 ≤ g j Y) : W.explW T g y ∅ ≤ 1 := by
   have hsub : (univ.filter fun Y : Finset (Site Lk Le Lg) => Y ⊆ W.tReg T (W.tClo T ∅ Y)) ⊆
       {∅} := by

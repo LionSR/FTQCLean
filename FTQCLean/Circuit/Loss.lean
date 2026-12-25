@@ -110,16 +110,6 @@ theorem Symp.dual_supported (s : Set ι) :
     one_mul, sub_zero, zero_sub, neg_eq_zero, Symp.x_apply, Symp.z_apply] at hx hz
   exact ⟨hx, hz⟩
 
-/-- The symplectic dual of an intersection of subspaces is the sum of their duals. -/
-theorem Symp.dual_inf (V W : Submodule K (Symp ι K)) :
-    Symp.dual (V ⊓ W) = Symp.dual V ⊔ Symp.dual W :=
-  LinearMap.BilinForm.orthogonal_inf_of_nondegenerate Symp.form_nondegenerate Symp.form_isRefl
-
-/-- The symplectic dual of a sum of subspaces is the intersection of their duals. -/
-theorem Symp.dual_sup (V W : Submodule K (Symp ι K)) :
-    Symp.dual (V ⊔ W) = Symp.dual V ⊓ Symp.dual W :=
-  LinearMap.BilinForm.orthogonal_sup
-
 end SymplecticSupportDual
 
 namespace StabCode

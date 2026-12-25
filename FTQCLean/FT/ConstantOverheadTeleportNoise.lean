@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverhead
+import FTQCLean.ForMathlib.Coding.BlockCoding
 
 /-!
 # Constant-overhead fault tolerance: the noise of teleported logical gates
@@ -85,6 +86,7 @@ Sources:
 -/
 
 open Finset Matrix PauliFrame PauliFrame.ECCircuit ConstantOverhead
+open NoiselessCoding (prodDist)
 
 namespace ConstantOverheadTeleport
 
@@ -322,28 +324,25 @@ theorem isLocalStochastic_mapLaw_restrict {w : Finset L → ℝ} {p : L → ℝ}
 
 /-! ### Products over the steps of a computation -/
 
-/-- The product weight of `N` independent copies of a variable of law `ν`. -/
-def prodWeight {N : ℕ} (ν : X → ℝ) (ω : Fin N → X) : ℝ := ∏ t, ν (ω t)
-
 omit [Fintype X] in
 theorem prodWeight_nonneg {N : ℕ} {ν : X → ℝ} (hν : ∀ x, 0 ≤ ν x) (ω : Fin N → X) :
-    0 ≤ prodWeight ν ω :=
+    0 ≤ prodDist _ ν ω :=
   prod_nonneg fun t _ => hν (ω t)
 
 /-- The sum of a function of two distinct coordinates against a product weight. -/
 theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     {i j : Fin N} (hij : i ≠ j) (F : X → X → ℝ) :
-    ∑ ω : Fin N → X, F (ω i) (ω j) * prodWeight ν ω = ∑ a, ∑ b, F a b * (ν a * ν b) := by
+    ∑ ω : Fin N → X, F (ω i) (ω j) * prodDist _ ν ω = ∑ a, ∑ b, F a b * (ν a * ν b) := by
   classical
-  have hab : ∀ a b, ∑ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω =
+  have hab : ∀ a b, ∑ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodDist _ ν ω =
       ν a * ν b := by
     intro a b
     set g : Fin N → X → ℝ := fun t x => ν x * (if t = i then (if x = a then 1 else 0) else 1) *
       (if t = j then (if x = b then 1 else 0) else 1)
-    have h1 : ∀ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω =
+    have h1 : ∀ ω : Fin N → X, (if ω i = a ∧ ω j = b then 1 else 0) * prodDist _ ν ω =
         ∏ t, g t (ω t) := by
       intro ω
-      simp only [g, prodWeight, prod_mul_distrib]
+      simp only [g, prodDist, prod_mul_distrib]
       rw [prod_ite_eq' univ i, prod_ite_eq' univ j]
       simp only [mem_univ, ite_true]
       by_cases ha : ω i = a <;> by_cases hb : ω j = b <;> simp [ha, hb, mul_comm]
@@ -366,15 +365,15 @@ theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
       · simp [hti]
     rw [prod_congr rfl fun t _ => h3 t, prod_mul_distrib, prod_ite_eq' univ i, prod_ite_eq' univ j]
     simp
-  calc ∑ ω : Fin N → X, F (ω i) (ω j) * prodWeight ν ω
+  calc ∑ ω : Fin N → X, F (ω i) (ω j) * prodDist _ ν ω
       = ∑ ω : Fin N → X, ∑ a, ∑ b,
-          F a b * ((if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω) := by
+          F a b * ((if ω i = a ∧ ω j = b then 1 else 0) * prodDist _ ν ω) := by
         refine sum_congr rfl fun ω _ => ?_
         rw [Fintype.sum_eq_single (ω i) (fun a ha => sum_eq_zero fun b _ => by
           simp [Ne.symm ha]), Fintype.sum_eq_single (ω j) (fun b hb => by simp [Ne.symm hb])]
         simp
     _ = ∑ a, ∑ b, F a b * ∑ ω : Fin N → X,
-          (if ω i = a ∧ ω j = b then 1 else 0) * prodWeight ν ω := by
+          (if ω i = a ∧ ω j = b then 1 else 0) * prodDist _ ν ω := by
         rw [sum_comm]
         refine sum_congr rfl fun a _ => ?_
         rw [sum_comm]
@@ -385,15 +384,15 @@ theorem sum_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
 /-- The sum of a function of one coordinate against a product weight. -/
 theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     (i : Fin N) (F : X → ℝ) :
-    ∑ ω : Fin N → X, F (ω i) * prodWeight ν ω = ∑ a, F a * ν a := by
+    ∑ ω : Fin N → X, F (ω i) * prodDist _ ν ω = ∑ a, F a * ν a := by
   classical
-  have ha : ∀ a, ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω = ν a := by
+  have ha : ∀ a, ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodDist _ ν ω = ν a := by
     intro a
     set g : Fin N → X → ℝ := fun t x => ν x * (if t = i then (if x = a then 1 else 0) else 1)
-    have h1 : ∀ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω =
+    have h1 : ∀ ω : Fin N → X, (if ω i = a then 1 else 0) * prodDist _ ν ω =
         ∏ t, g t (ω t) := by
       intro ω
-      simp only [g, prodWeight, prod_mul_distrib]
+      simp only [g, prodDist, prod_mul_distrib]
       rw [prod_ite_eq' univ i]
       simp only [mem_univ, ite_true]
       by_cases h : ω i = a <;> simp [h, mul_comm]
@@ -403,12 +402,12 @@ theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     rw [sum_congr rfl fun ω _ => h1 ω, ← Fintype.prod_sum, prod_congr rfl fun t _ => h2 t,
       prod_ite_eq' univ i]
     simp
-  calc ∑ ω : Fin N → X, F (ω i) * prodWeight ν ω
-      = ∑ ω : Fin N → X, ∑ a, F a * ((if ω i = a then 1 else 0) * prodWeight ν ω) := by
+  calc ∑ ω : Fin N → X, F (ω i) * prodDist _ ν ω
+      = ∑ ω : Fin N → X, ∑ a, F a * ((if ω i = a then 1 else 0) * prodDist _ ν ω) := by
         refine sum_congr rfl fun ω _ => ?_
         rw [Fintype.sum_eq_single (ω i) (fun a ha => by simp [Ne.symm ha])]
         simp
-    _ = ∑ a, F a * ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodWeight ν ω := by
+    _ = ∑ a, F a * ∑ ω : Fin N → X, (if ω i = a then 1 else 0) * prodDist _ ν ω := by
         rw [sum_comm]
         refine sum_congr rfl fun a _ => ?_
         rw [mul_sum]
@@ -418,7 +417,7 @@ theorem sum_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
 law of the laws of the two pieces. -/
 theorem mapLaw_prodWeight_two {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     {i j : Fin N} (hij : i ≠ j) (f g : X → Finset L) :
-    mapLaw (fun ω : Fin N → X => f (ω i) ∪ g (ω j)) (prodWeight ν) =
+    mapLaw (fun ω : Fin N → X => f (ω i) ∪ g (ω j)) (prodDist _ ν) =
       unionLaw (mapLaw f ν) (mapLaw g ν) := by
   rw [← mapLaw_prodW_union]
   funext Φ
@@ -432,7 +431,7 @@ omit [Fintype L] in
 /-- The law of a set built from one step of a product over the steps. -/
 theorem mapLaw_prodWeight_one {N : ℕ} {ν : X → ℝ} (hν : ∑ x, ν x = 1)
     (i : Fin N) (f : X → Finset L) :
-    mapLaw (fun ω : Fin N → X => f (ω i)) (prodWeight ν) = mapLaw f ν := by
+    mapLaw (fun ω : Fin N → X => f (ω i)) (prodDist _ ν) = mapLaw f ν := by
   funext Φ
   unfold mapLaw
   have h := sum_prodWeight_one hν i (fun a => if f a = Φ then 1 else 0)
@@ -720,7 +719,7 @@ one and the input of this one (Gottesman `1310.2984v3`, eq. (28)). -/
 theorem isNearLS_recSet (hM : IsLocalStochastic wM (fun _ => pM))
     (hA : IsNearLS wA (fun _ => ε) δ) (hF : IsLocalStochastic wF (fun _ => pF))
     (hK : IsLocalStochastic wK (fun _ => pK)) (hε : 0 ≤ ε) (hpK : 0 ≤ pK) {N : ℕ} (t : Fin N) :
-    IsNearLS (mapLaw (fun ω => recSet ω t) (prodWeight (stepWeight wM wA wF wK)))
+    IsNearLS (mapLaw (fun ω => recSet ω t) (prodDist _ (stepWeight wM wA wF wK)))
       (fun _ => pM + pF + pK + 2 * ε) (2 * δ) := by
   have hν := sum_stepWeight hM hA hF hK
   have hδ := hA.delta_nonneg
@@ -770,14 +769,14 @@ theorem prob_badRun_le (Pp : DistProblem Con₁ Obs₁ ι) (Pb : DistProblem Con
     (hε : 0 ≤ ε) (hpK : 0 ≤ pK)
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
-    ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodWeight (stepWeight wM wA wF wK) ω ≤
+    ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodDist _ (stepWeight wM wA wF wK) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +
         peierlsBlockFail (Fintype.card ι) Δb d (pM + pF + pK + 2 * ε) + 2 * δ) := by
   set r := pM + pF + pK + 2 * ε
-  have hμ : ∀ ω : Fin N → StepNoise ι, 0 ≤ prodWeight (stepWeight wM wA wF wK) ω :=
+  have hμ : ∀ ω : Fin N → StepNoise ι, 0 ≤ prodDist _ (stepWeight wM wA wF wK) ω :=
     prodWeight_nonneg (stepWeight_nonneg hM hA hF hK)
   have hstep : ∀ t : Fin N, ∑ ω with (recSet ω t ∈ halfBadSet Pp d ∨
-      recSet ω t ∈ halfBadSet Pb d), prodWeight (stepWeight wM wA wF wK) ω ≤
+      recSet ω t ∈ halfBadSet Pb d), prodDist _ (stepWeight wM wA wF wK) ω ≤
       peierlsBlockFail (Fintype.card ι) Δp d r + peierlsBlockFail (Fintype.card ι) Δb d r +
         2 * δ := by
     intro t
@@ -794,9 +793,9 @@ theorem prob_badRun_le (Pp : DistProblem Con₁ Obs₁ ι) (Pb : DistProblem Con
           exact le_add_of_nonneg_right (sum_nonneg fun Φ _ => hv.nonneg Φ)
       _ ≤ _ := add_le_add (sum_halfBadSet_le Pp hΔp hΔp1 hd1 hv hrp)
           (sum_halfBadSet_le Pb hΔb hΔb1 hd1 hv hrb)
-  calc ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodWeight (stepWeight wM wA wF wK) ω
+  calc ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω, prodDist _ (stepWeight wM wA wF wK) ω
       ≤ ∑ t : Fin N, ∑ ω with (recSet ω t ∈ halfBadSet Pp d ∨ recSet ω t ∈ halfBadSet Pb d),
-          prodWeight (stepWeight wM wA wF wK) ω := by
+          prodDist _ (stepWeight wM wA wF wK) ω := by
         unfold BadRun
         exact sum_filter_exists_le univ _ _ hμ
     _ ≤ ∑ _t : Fin N, (peierlsBlockFail (Fintype.card ι) Δp d r +
@@ -943,7 +942,7 @@ theorem teleported_computation_threshold (C : CSSCode ι) {Cp Cb : Type*} [Finty
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
     ∑ ω : Fin N → StepNoise ι with BadRun (C.zDistProblem Hp) (C.xDistProblem Hb) d ω,
-        prodWeight (stepWeight wM wA wF wK) ω ≤
+        prodDist _ (stepWeight wM wA wF wK) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +
         peierlsBlockFail (Fintype.card ι) Δb d (pM + pF + pK + 2 * ε) + 2 * δ) ∧
     ∀ ω : Fin N → StepNoise ι, ¬ BadRun (C.zDistProblem Hp) (C.xDistProblem Hb) d ω →
@@ -973,7 +972,7 @@ theorem prob_badRun_le_faultWeight (Pp : DistProblem Con₁ Obs₁ ι) (Pb : Dis
     (hrp : peierlsRatio Δp (pM + pF + pK + 2 * ε) < 1)
     (hrb : peierlsRatio Δb (pM + pF + pK + 2 * ε) < 1) (N : ℕ) :
     ∑ ω : Fin N → StepNoise ι with BadRun Pp Pb d ω,
-        prodWeight (stepWeight (faultWeight fun _ => pM)
+        prodDist _ (stepWeight (faultWeight fun _ => pM)
           (fun Φ => (1 - θ) * faultWeight (fun _ => ε) Φ + θ * u Φ)
           (faultWeight fun _ => pF) (faultWeight fun _ => pK)) ω ≤
       N * (peierlsBlockFail (Fintype.card ι) Δp d (pM + pF + pK + 2 * ε) +

@@ -129,28 +129,6 @@ theorem Along.mul [Fintype S] [Fintype E]
   obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
   exact ⟨c.1, h s c.1 e c.2 (right_ne_zero_of_mul hc), h' c.1 s' c.2 e' (left_ne_zero_of_mul hc)⟩
 
-/-- A classical action is along its graph, whatever it does to the other system. -/
-theorem along_classOp [DecidableEq S] (f : S → S) (A : S → Matrix E E ℂ) :
-    Along (fun s s' => s' = f s) (classOp f A) := by
-  intro s s' e e' h
-  by_contra hne
-  exact h (by simp [classOp, hne])
-
-/-- A reversible classical action with unitaries on the other system is an isometry. -/
-theorem classOp_conjTranspose_mul [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E]
-    {f : S → S} (hf : Function.Injective f)
-    {A : S → Matrix E E ℂ} (hA : ∀ s, (A s)ᴴ * A s = 1) :
-    (classOp f A)ᴴ * classOp f A = 1 := by
-  ext ⟨s, e⟩ ⟨s', e'⟩
-  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, classOp, Matrix.of_apply,
-    Fintype.sum_prod_type]
-  by_cases hss : s = s'
-  · subst hss
-    have := congrFun (congrFun (hA s) e) e'
-    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply] at this
-    simpa [Matrix.one_apply] using this
-  · simp [hss, hf.ne (Ne.symm hss)]
-
 /-- **Every Kraus operator of a list of locations is along the composite relation** of the
 locations. -/
 theorem KProd.along [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E]

@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HilbertCliffordMeasurement
 import FTQCLean.FT.GeneralCode.CliffordTUniversal
 import FTQCLean.FT.ExRec.HilbertSteaneMB
+import FTQCLean.FT.HilbertFlagMeasurement
 import FTQCLean.FT.HilbertMagicInjection
 
 /-!
@@ -224,7 +225,7 @@ structure ErrBranch where
 theorem hadOne_unitary : hadOne ∈ Matrix.unitaryGroup F2 ℂ := by
   have hH : hadOneᴴ = hadOne := by
     ext a b
-    simp only [hadOne, hAmp, Matrix.conjTranspose_apply, Matrix.of_apply, star_mul',
+    simp only [hadOne, FlagHilbert.hadA, Matrix.conjTranspose_apply, Matrix.of_apply, star_mul',
       star_inv₀, Complex.star_def, Complex.conj_ofReal, mul_comm a b]
     congr 1
     rcases F2.eq_zero_or_eq_one (b * a) with h | h <;> simp [h, sgn_zero, sgn_one]

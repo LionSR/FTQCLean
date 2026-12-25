@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.Determinism
+import FTQCLean.Stabilizer.LCEquivalence
 
 /-!
 # Hadamard duality of flat stabilizer circuits
@@ -128,12 +129,6 @@ def HRel (φ ψ : PauliAut ι) : Prop :=
   ∀ P Q : Pauli ι, Q.toSymp = hswap P.toSymp → (ψ Q).toSymp = hswap (φ P).toSymp
 
 omit [DecidableEq ι] in
-theorem toSymp_congr (φ : PauliAut ι) {R R' : Pauli ι} (h : R.toSymp = R'.toSymp) :
-    (φ R).toSymp = (φ R').toSymp := by
-  classical
-  rw [PauliAut.toSymp_apply, PauliAut.toSymp_apply, h]
-
-omit [DecidableEq ι] in
 theorem HRel.one : HRel (1 : PauliAut ι) 1 := fun _ _ h => h
 
 omit [DecidableEq ι] in
@@ -145,7 +140,7 @@ theorem HRel.inv {φ ψ : PauliAut ι} (h : HRel φ ψ) : HRel φ⁻¹ ψ⁻¹ :
   intro P Q hQ
   have key := h (φ⁻¹ P) (Pauli.ofSymp (hswap (φ⁻¹ P).toSymp)) (GenPauli.toSymp_ofSymp _)
   rw [PauliAut.apply_inv_apply, ← hQ] at key
-  have := toSymp_congr ψ⁻¹ key
+  have := PauliAut.toSymp_apply_congr ψ⁻¹ key
   rw [PauliAut.inv_apply_apply, GenPauli.toSymp_ofSymp] at this
   exact this.symm
 

@@ -101,11 +101,11 @@ theorem toSymp_logicalHom_ofSymp (L : S.LogicalFrame lam) {v : Symp ι F2}
     (L.logicalHom ⟨GenPauli.ofSymp v, hN⟩).toSymp = logCoords L v := by
   have hmem : v + (L.toHom (L.logicalHom ⟨GenPauli.ofSymp v, hN⟩)).toSymp ∈ S.hat := by
     have := StabCode.toSymp_mem_hat (L.toHom_logicalHom_inv_mul_mem ⟨GenPauli.ofSymp v, hN⟩)
-    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, f2_neg,
+    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, F2.module_neg_eq,
       add_comm] at this
   have h0 := logCoords_eq_zero L hmem
   rw [map_add, toSymp_toHom, logCoords_logLift] at h0
-  rw [← neg_eq_of_add_eq_zero_left h0, f2_neg]
+  rw [← neg_eq_of_add_eq_zero_left h0, F2.module_neg_eq]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The square of a Pauli matrix is a multiple of the identity. -/
@@ -250,7 +250,7 @@ theorem magicCircuit_realizesGatePauli {M : κ' → Symp ι F2} {t : ℕ}
         logCoords F.toLogicalFrame (knillRecord mx mz T) := by
       have h0 := logCoords_eq_zero F.toLogicalFrame hdec
       rw [map_add] at h0
-      rw [← neg_eq_of_add_eq_zero_left h0, f2_neg]
+      rw [← neg_eq_of_add_eq_zero_left h0, F2.module_neg_eq]
     have hN : (GenPauli.ofSymp (knillRecord mx mz T) : Pauli ι) ∈ S.normalizer := by
       rw [StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
       exact hρ

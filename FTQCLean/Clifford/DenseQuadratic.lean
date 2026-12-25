@@ -61,7 +61,7 @@ private theorem neg_one_pow_pow_four (n : ℕ) : ((-1 : ℂ) ^ n) ^ 4 = 1 := by
   rw [show 4 = 2 * 2 from rfl, pow_mul, neg_one_pow_sq, one_pow]
 
 /-- Every fourth root of unity is a qubit phase `i^k`. -/
-private theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) :
+theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) :
     ∃ k : ZMod 4, Pauli.phaseChar k = c := by
   obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
   exact ⟨i, by rw [Pauli.phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]⟩

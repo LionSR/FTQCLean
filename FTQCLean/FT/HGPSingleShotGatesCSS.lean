@@ -128,15 +128,6 @@ theorem blin_comp_prodCongr [Fintype β] (M : Matrix β β F2) (eQ : Q' ≃ Q) (
     blin M (u ∘ Equiv.prodCongr (Equiv.refl β) eQ) =
       blin M u ∘ Equiv.prodCongr (Equiv.refl β) eQ := rfl
 
-theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
-  funext i j
-  simp only [transpose_apply, cnotMat]
-  by_cases h : j = i
-  · subst h
-    simp
-  · simp only [h, Ne.symm h, ↓reduceIte]
-    split_ifs <;> first | rfl | (exfalso; tauto)
-
 end Blocks
 
 /-! ### Both sectors of blocks of `hgp H H` -/
@@ -199,7 +190,7 @@ after `T` rounds with gates and a final perfect round has probability at most
 theorem exists_hgp_css_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →

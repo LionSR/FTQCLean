@@ -99,16 +99,10 @@ section Norm
 
 variable {X : Type} [Fintype X]
 
-/-- The inner product of a vector with itself is the sum of the squared moduli of its entries. -/
-theorem star_dotProduct_self (ψ : X → ℂ) : star ψ ⬝ᵥ ψ = ((∑ x, ‖ψ x‖ ^ 2 : ℝ) : ℂ) := by
-  rw [Complex.ofReal_sum]
-  refine sum_congr rfl fun x _ => ?_
-  rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
-
 /-- A vector is normalized if the squared moduli of its entries sum to one. -/
 theorem star_dotProduct_self_eq_one_iff {ψ : X → ℂ} :
     star ψ ⬝ᵥ ψ = 1 ↔ ∑ x, ‖ψ x‖ ^ 2 = 1 := by
-  rw [star_dotProduct_self]
+  rw [star_dotProduct_self_eq_sum]
   exact_mod_cast Iff.rfl
 
 /-- A nonzero vector is a multiple of a vector of norm one. -/

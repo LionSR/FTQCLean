@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.ExtendZero
 import FTQCLean.FT.Generic.KitMeasDecode
 import FTQCLean.FT.Generic.KitMeasProgram
 import FTQCLean.FT.Generic.KitMeasSlices
@@ -46,17 +47,14 @@ namespace KitMeas
 
 /-! ### The memory of a block -/
 
-/-- The record of `N` outcomes. -/
-def rdN (N : ℕ) (m : Fin N → F2) (i : ℕ) : F2 := if h : i < N then m ⟨i, h⟩ else 0
-
 /-- The first `N` outcomes. -/
 def wrN (N : ℕ) (x : ℕ → F2) (i : Fin N) : F2 := x i
 
 /-- The memory of one block holds a record. -/
-theorem stores_block (N : ℕ) : Stores (rdN N) (wrN N) N := by
+theorem stores_block (N : ℕ) : Stores F2.ext0 (wrN N) N := by
   refine ⟨fun x hx => ?_, fun m i hi => dite_eq_right (not_lt.2 hi)⟩
   funext i
-  rw [rdN]
+  rw [F2.ext0]
   split_ifs with h
   · rfl
   · exact (hx i (not_lt.1 h)).symm
@@ -64,7 +62,7 @@ theorem stores_block (N : ℕ) : Stores (rdN N) (wrN N) N := by
 /-- The memory of the blocks of a location holds a record, stored in every block and read from
 the first one. -/
 theorem stores_blocks {n : ℕ} (h : 0 < n) (N : ℕ) :
-    Stores (fun m : Fin n → Fin N → F2 => rdN N (m ⟨0, h⟩)) (fun x _ => wrN N x) N :=
+    Stores (fun m : Fin n → Fin N → F2 => F2.ext0 (m ⟨0, h⟩)) (fun x _ => wrN N x) N :=
   ⟨(stores_block N).1, fun _ => (stores_block N).2 _⟩
 
 /-- The length of a list of at least two locations. -/
@@ -101,7 +99,7 @@ variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {V Rq 
 /-- **The program of the gadget of a shape** for a parameter. -/
 noncomputable def ofTableProg (σ : A'.Sh) (p : A'.P σ) :
     Prog (alph u rdL) (Fin (A'.ar σ) × V) (Fin (A'.ar σ) → Fin L → F2) ((sh σ).length - 2) :=
-  mprog rdL (hsh σ) (length_eq_sub_add (h2 σ)) (fun m => rdN L (m ⟨0, h0 σ⟩))
+  mprog rdL (hsh σ) (length_eq_sub_add (h2 σ)) (fun m => F2.ext0 (m ⟨0, h0 σ⟩))
     (fun x _ => wrN L x) (par σ p)
 
 /-- **The gadget table given by lists of locations** (Gottesman, Definition 10.5), over the qubit
@@ -116,7 +114,7 @@ noncomputable def ofTable : Kit A' (alph u rdL) V (Fin L → F2) Rq where
   rdW_dec := hrd
   s0 := 0
   ne := ecP.length - 2
-  ec := mprog rdL hec (length_eq_sub_add h2e) (rdN L) (wrN L) 0
+  ec := mprog rdL hec (length_eq_sub_add h2e) F2.ext0 (wrN L) 0
   ec_self s s' o i := mprog_sel_congr hec (length_eq_sub_add h2e) s s' o i
   ng σ := (sh σ).length - 2
   gsh σ i := shOf (opOf i (getL (sh σ) (length_eq_sub_add (h2 σ)) i)) (injOK_getL (hsh σ) _ i)
@@ -124,12 +122,13 @@ noncomputable def ofTable : Kit A' (alph u rdL) V (Fin L → F2) Rq where
     (injOK_getL (hsh σ) _ i) (cxNe_getL (hsh σ) _ i)
   gsel σ i p := (ofTableProg rdL L hsh h2 par h0 σ p).sel i
   gupd σ i p := (ofTableProg rdL L hsh h2 par h0 σ p).upd i
-  fin σ m := A'.vis σ (lab σ (rdN L (m ⟨0, h0 σ⟩)))
+  fin σ m := A'.vis σ (lab σ (F2.ext0 (m ⟨0, h0 σ⟩)))
   gad_self σ _ s s' o i := mprog_sel_congr (hsh σ) (length_eq_sub_add (h2 σ)) s s' o i
   fin_indep σ p₀ _ s s' o := congrArg (fun m : Fin (A'.ar σ) → Fin L → F2 =>
-    A'.vis σ (lab σ (rdN L (m ⟨0, h0 σ⟩))))
+    A'.vis σ (lab σ (F2.ext0 (m ⟨0, h0 σ⟩))))
       (mprog_runTo_congr (rdL := rdL) (Mm := Fin (A'.ar σ) → Fin L → F2)
-        (rd := fun m => rdN L (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN L x) (θ := par σ p₀) (hsh σ)
+        (rd := fun m => F2.ext0 (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN L x)
+        (θ := par σ p₀) (hsh σ)
         (length_eq_sub_add (h2 σ)) s s' o _ le_rfl (Nat.succ_ne_zero _))
   glen := L
   ng_le σ := (length_eq_sub_add (h2 σ)).symm.trans_le (hL σ)
@@ -160,7 +159,7 @@ theorem ofTable_ecFT [Inhabited Lb'] (heL : ecP.length ≤ L)
     Cq.IsECb t (esl e e' (r.pOp (List.finRange (ecP.length - 2 + 2)) s w)) #F := by
   have h := esl_pOp_mem (hP := hec) (hn := length_eq_sub_add h2e) (θ := 0)
     ((length_eq_sub_add h2e).symm.trans_le heL) (stores_block L) r hloc s w e e'
-  generalize rdN L _ = r' at h
+  generalize F2.ext0 _ = r' at h
   have hle : ∀ (𝓛 : Set (Matrix Lb' Lb' ℂ)) (ρ : Rq), (∀ s' ≤ #F, ∀ M,
       MRun p 0 0 ecP s' 0 r' M → M * enc1 Cq ρ ∈ outs1 Cq pass s' 𝓛) →
       esl e e' (r.pOp (List.finRange (ecP.length - 2 + 2)) s w) * enc1 Cq ρ ∈
@@ -203,8 +202,9 @@ theorem ofTable_slices (σ : A'.Sh) (q : A'.P σ) {R : Type} [Fintype R] [Decida
     (N : Matrix (Fin (A'.ar σ) × V → F2) (Fin (A'.ar σ) × V → F2) ℂ)
     (hN : N = esl e e' (r.pOp (List.finRange ((sh σ).length - 2 + 2)) s pth)) :
     N * encCol Cq ρ₁ ∈
-      outs Cq pass (fun _ => ∑ c, ρ c + #F) {A'.gate σ q (lab σ (rdN L
-        (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).runMem
+      outs Cq pass (fun _ => ∑ c, ρ c + #F)
+      {A'.gate σ q (lab σ (F2.ext0
+      (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).runMem
           (List.finRange ((sh σ).length - 2 + 2)) s
           (r.pOut (List.finRange ((sh σ).length - 2 + 2)) s pth) ⟨0, h0 σ⟩)))} := by
   subst hN
@@ -229,7 +229,7 @@ theorem ofTable_isFTFOn [Inhabited Lb'] (heL : ecP.length ≤ L)
   ec r hloc e e' s w :=
     ofTable_ecFT rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hf hm heL he r hloc e e' s w
   gad σ q {R} _ _ {F} r hloc hF s := by
-    refine ⟨fun o => lab σ (rdN L
+    refine ⟨fun o => lab σ (F2.ext0
       (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).runMem
         (List.finRange ((sh σ).length - 2 + 2)) s o ⟨0, h0 σ⟩)), fun _ => rfl,
       fun ρ hρ e e' pth => ?_⟩

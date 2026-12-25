@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.GeneralCode.StabProtocol
 import FTQCLean.FT.VerifiedCatChain
 import FTQCLean.FT.SteaneMagicTGadget
 
@@ -70,6 +71,7 @@ open Finset Matrix QCode CliffordCat
 open PauliFrame (majority)
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
+open Clifford (qubitX)
 
 namespace QCode
 
@@ -80,35 +82,6 @@ section Blocks
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fintype (X i)]
   [∀ i, DecidableEq (X i)] {C : QCode (∀ i, X i)} {t : ℕ} {L : Type} [Fintype L] [DecidableEq L]
   {D : IdealDecoder C t L}
-
-/-- **The output error of a repeated measurement** is bounded by the input error and the faults
-of the measurement: in `QCode.IdealDecoder.IsLogicalInvolution.repProd_mul_enc` the output error
-lies on at most `r + ∑ sA + ∑ sB` sites. -/
-theorem IsLogicalInvolution.repProd_mul_enc' [Nonempty L] {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    {Ubar : Matrix L L ℂ} (hU : D.IsLogicalInvolution U Ubar)
-    {A B : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ} {oA : ℕ → F2} {r : ℕ}
-    (hA : ∀ i ≤ 2 * t, IsCliffRound U (sA i) (oA i) (A i))
-    (hB : ∀ j < 2 * t, D.IsFTEC (B j) (sB j))
-    (hrs : r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) ≤ t)
-    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r) :
-    ∃ G ∈ siteErrors X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)),
-      repProd A B (2 * t) * E * D.enc.toMatrix =
-        G * D.enc.toMatrix * logProj Ubar (majority (2 * t + 1) oA) := by
-  obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc hA hB hrs hE
-  refine ⟨G, siteErrors_mono ?_ hG, hY⟩
-  have hsA : sA (2 * t) ≤ ∑ i ∈ range (2 * t + 1), sA i :=
-    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-  rcases Nat.eq_zero_or_pos t with ht | ht
-  · subst ht
-    simp only [Nat.mul_zero, zero_add, Finset.sum_range_one, Finset.sum_range_zero, add_zero]
-    change sA 0 + r ≤ r + sA 0
-    omega
-  · obtain ⟨k, hk⟩ : ∃ k, 2 * t = k + 1 := ⟨2 * t - 1, by omega⟩
-    have hsB : sB k ≤ ∑ j ∈ range (2 * t), sB j :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-    have hin : roundInput r sB (2 * t) = sB k := by rw [hk]; rfl
-    rw [hin]
-    omega
 
 /-- **Fault-tolerant preparation from a corrupted-encoder identity.** If an operator `K` maps
 every corrupted encoder `E enc` (`E` on at most `f₀` sites) to a corrupted encoder `G enc P`
@@ -196,8 +169,8 @@ theorem measBlocks_mul_enc [Nonempty L] {U : ℕ → Matrix (∀ i, X i) (∀ i,
       simp [blockFaults, Finset.sum_range_succ]
     obtain ⟨G, hG, hY⟩ := ih (fun a ha => hU a (by omega)) (fun a ha => hA a (by omega))
       (fun a ha => hB a (by omega)) (by omega)
-    obtain ⟨G', hG', hY'⟩ := (hU k (by omega)).repProd_mul_enc' (hA k (by omega))
-      (hB k (by omega)) (by omega) hG
+    obtain ⟨G', hG', hY'⟩ := (hU k (by omega)).repProd_mul_enc_le (hA k (by omega))
+      (hB k (by omega)) _ (by omega) _ hG
     refine ⟨G', by rw [hsplit, ← add_assoc]; exact hG', ?_⟩
     change repProd (A k) (B k) (2 * t) * measBlocks A B t k * E * D.enc.toMatrix =
       G' * D.enc.toMatrix * (logProj (Ubar k) (majority (2 * t + 1) (oA k)) *
@@ -389,14 +362,9 @@ namespace SteaneMagicDet
 
 open PauliFrame PauliFrame.ECCircuit HilbertStrip.CodeSim SteaneMagicT VerifiedCatChain
 open SteaneFTProtocol
-open PauliFrame.TInjection (omega8)
-
-/-- The one-qubit `X`. -/
-def xOne : Matrix F2 F2 ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
-
 /-- **The transversal factor `W = e^{iπ/4} S† X`**: `W² = 1`, and `W^{⊗7}` is the logical
 `T̄ X̄ T̄† = e^{-iπ/4} S̄ X̄` of the Steane code (`hU_wOne`). -/
-noncomputable def wOne : Matrix F2 F2 ℂ := omega8 • (phOne (-Complex.I) * xOne)
+noncomputable def wOne : Matrix F2 F2 ℂ := RotatedCSS.omega8 • (phOne (-Complex.I) * qubitX)
 
 theorem wOne_mul_self : wOne * wOne = 1 := by
   have h2 := omega8_sq
@@ -405,16 +373,16 @@ theorem wOne_mul_self : wOne * wOne = 1 := by
   rw [Matrix.mul_apply, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [wOne, xOne, phOne, Matrix.mul_apply, Matrix.diagonal_apply, h11] <;>
+    simp [wOne, qubitX, phOne, Matrix.mul_apply, Matrix.diagonal_apply, h11] <;>
     linear_combination (-Complex.I) * h2 - Complex.I_sq
 
-theorem hadOne_zOne_hadOne : hadOne * zOne * hadOne = xOne := by
-  have h := qinv_mul_self
+theorem hadOne_zOne_hadOne : hadOne * zOne * hadOne = qubitX := by
+  have h := Clifford.inv_sqrt_two_mul_self_eq_half
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h1 : (1 : F2) * 1 = 1 := rfl
   ext a b
   rw [Matrix.mul_apply, F2.sum_univ]
-  simp only [zOne, phOne, Matrix.mul_diagonal, hadOne, hAmp, Matrix.of_apply, xOne]
+  simp only [zOne, phOne, Matrix.mul_diagonal, hadOne, FlagHilbert.hadA, Matrix.of_apply, qubitX]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [h11, h1, sgn_one] <;>
@@ -425,7 +393,7 @@ noncomputable abbrev xL : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ := hBar * zL 
 
 theorem xL_mulVec_apply (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
     (xL *ᵥ v) s = v (fun _ => s 0 + 1) := by
-  have h := qinv_mul_self
+  have h := MBQC.s2_mul_s2
   have h11 : (1 : F2) + 1 = 0 := rfl
   obtain ⟨b, rfl⟩ : ∃ b, s = fun _ => b := ⟨s 0, funext fun i => by rw [Fin.fin_one_eq_zero i]⟩
   rw [xL, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
@@ -440,24 +408,26 @@ theorem xL_mulVec_apply (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
 /-- **The logical operator `T̄ X̄ T̄† = e^{-iπ/4} S̄ X̄`** of one encoded qubit
 (`S̄ = diag(1, i)`). -/
 noncomputable def tBar : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
-  omega8 ^ 7 • (phL Complex.I * xL)
+  RotatedCSS.omega8 ^ 7 • (phL Complex.I * xL)
 
 /-- `T|+⟩` up to normalization: `|0⟩ + e^{iπ/4} |1⟩`. -/
-noncomputable def tPlus : (Fin 1 → F2) → ℂ := fun s => if s 0 = 0 then 1 else omega8
+noncomputable def tPlus : (Fin 1 → F2) → ℂ := fun s => if s 0 = 0 then 1 else RotatedCSS.omega8
 
 theorem tPlus_ne_zero : tPlus ≠ 0 := fun h => by
   simpa [tPlus] using congrFun h (fun _ => 0)
 
-theorem omega8_pow_eight : omega8 ^ 8 = 1 := by
-  rw [show omega8 ^ 8 = (omega8 * omega8) ^ 4 by ring, omega8_sq, Complex.I_pow_four]
+theorem omega8_pow_eight : RotatedCSS.omega8 ^ 8 = 1 := by
+  rw [show RotatedCSS.omega8 ^ 8 = (RotatedCSS.omega8 * RotatedCSS.omega8) ^ 4 by ring, omega8_sq,
+    Complex.I_pow_four]
 
-theorem omega8_pow_seven_mul_I : omega8 ^ 7 * Complex.I = omega8 := by
-  rw [← omega8_sq, show omega8 ^ 7 * (omega8 * omega8) = omega8 ^ 8 * omega8 by ring,
+theorem omega8_pow_seven_mul_I : RotatedCSS.omega8 ^ 7 * Complex.I = RotatedCSS.omega8 := by
+  rw [← omega8_sq, show RotatedCSS.omega8 ^ 7 * (RotatedCSS.omega8 * RotatedCSS.omega8) =
+    RotatedCSS.omega8 ^ 8 * RotatedCSS.omega8 by ring,
     omega8_pow_eight, one_mul]
 
 theorem tBar_mulVec_apply (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
     (tBar *ᵥ v) s =
-      omega8 ^ 7 * ((if s 0 = 0 then 1 else Complex.I) * v (fun _ => s 0 + 1)) := by
+      RotatedCSS.omega8 ^ 7 * ((if s 0 = 0 then 1 else Complex.I) * v (fun _ => s 0 + 1)) := by
   rw [tBar, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, Pi.smul_apply, phL_mulVec_apply,
     xL_mulVec_apply, smul_eq_mul]
 
@@ -469,7 +439,8 @@ theorem phL_logProj_tBar (b : F2) (y : (Fin 1 → F2) → ℂ) :
   have h8 := omega8_pow_eight
   have h9 := omega8_pow_seven_mul_I
   have h11 : (1 : F2) + 1 = 0 := rfl
-  refine ⟨(1 / 2) * (y (fun _ => 0) + sgn b * omega8 ^ 7 * y (fun _ => 1)), funext fun s => ?_⟩
+  refine ⟨(1 / 2) * (y (fun _ => 0) + sgn b * RotatedCSS.omega8 ^ 7 * y (fun _ => 1)),
+    funext fun s => ?_⟩
   obtain ⟨d, rfl⟩ : ∃ d, s = fun _ => d := ⟨s 0, funext fun i => by rw [Fin.fin_one_eq_zero i]⟩
   simp only [logProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     phL_mulVec_apply, Pi.smul_apply, Pi.add_apply, tBar_mulVec_apply, smul_eq_mul, tPlus]
@@ -490,12 +461,12 @@ variable (hZ : F.zbar 0 = Steane713.logicalZ) (hX : F.xbar 0 = Steane713.logical
 omit [Fintype κ] [DecidableEq κ] in
 include hZ hX in
 /-- The transversal `X^⊗7` is the logical `X̄` of the Steane code. -/
-theorem hU_xOne : Matrix.piKron (fun _ : Fin 7 => xOne) * F.encoderMatrix z =
+theorem hU_xOne : Matrix.piKron (fun _ : Fin 7 => qubitX) * F.encoderMatrix z =
     F.encoderMatrix z * xL := by
   have hh := hU_hadOne (z := z) hZ hX
   have hz := hU_zOne (z := z) hZ hX
   rw [FT.transversal1] at hh
-  have hsplit : Matrix.piKron (fun _ : Fin 7 => xOne) =
+  have hsplit : Matrix.piKron (fun _ : Fin 7 => qubitX) =
       Matrix.piKron (fun _ : Fin 7 => hadOne) * Matrix.piKron (fun _ : Fin 7 => zOne) *
         Matrix.piKron (fun _ : Fin 7 => hadOne) := by
     simp only [Matrix.piKron_mul, hadOne_zOne_hadOne]
@@ -515,9 +486,9 @@ theorem hU_wOne : Matrix.piKron (fun _ : Fin 7 => wOne) * F.encoderMatrix z =
   rw [show (-Complex.I) ^ 3 = Complex.I by rw [neg_pow, hI3]; ring] at hp
   rw [FT.transversal1] at hp
   have hx := hU_xOne (z := z) hZ hX
-  have hsplit : Matrix.piKron (fun _ : Fin 7 => wOne) = omega8 ^ 7 •
+  have hsplit : Matrix.piKron (fun _ : Fin 7 => wOne) = RotatedCSS.omega8 ^ 7 •
       (Matrix.piKron (fun _ : Fin 7 => phOne (-Complex.I)) *
-        Matrix.piKron (fun _ : Fin 7 => xOne)) := by
+        Matrix.piKron (fun _ : Fin 7 => qubitX)) := by
     rw [Matrix.piKron_mul]
     ext a b
     simp [wOne, Matrix.piKron_apply, Finset.prod_mul_distrib]

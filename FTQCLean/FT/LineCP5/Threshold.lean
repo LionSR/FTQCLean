@@ -60,11 +60,9 @@ section Embed
 variable {Out : Type}
 
 /-- **A CSS circuit as a Clifford circuit**: no location is a Hadamard or a phase gate. -/
-def toS (C : Circuit Out) : STower.Circuit Out :=
+abbrev toS (C : Circuit Out) : STower.Circuit Out :=
   { toHCircuit := { toCircuit := C, had := fun _ => false }, ph := fun _ => false,
     dg := fun _ => false }
-
-theorem isCSS_toS (C : Circuit Out) : PhaseInput.IsCSS (toS C) := fun _ => ⟨rfl, rfl⟩
 
 /-- **The Born law of a CSS circuit as a Clifford circuit** is its Born law. -/
 theorem bornLaw_toS [DecidableEq Out] (C : Circuit Out) (F : C.L → Fault) :
@@ -85,7 +83,6 @@ theorem bornLaw_toS [DecidableEq Out] (C : Circuit Out) (F : C.L → Fault) :
     fun m => by rw [Finset.sum_ite_eq]; simp
   rw [Finset.sum_congr rfl fun m _ => h m, Finset.sum_comm]
   refine Finset.sum_congr rfl fun r _ => ?_
-  change (if C.readout r = x then _ else _) = _
   split_ifs
   · rfl
   · simp

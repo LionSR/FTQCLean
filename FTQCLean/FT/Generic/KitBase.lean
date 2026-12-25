@@ -68,13 +68,6 @@ theorem nonempty_of_norm {Y : Type} [Fintype Y] {ψ : Y → ℂ} (h : star ψ �
   rw [not_nonempty_iff] at hY
   simp [dotProduct] at h
 
-/-- A register with a density matrix has a configuration. -/
-theorem nonempty_of_trace_eq_one {R : Type} [Fintype R] {ρ : Matrix R R ℂ}
-    (h : ρ.trace = 1) : Nonempty R := by
-  by_contra hR
-  rw [not_nonempty_iff] at hR
-  simp [Matrix.trace] at h
-
 section LiftSkel
 
 variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]

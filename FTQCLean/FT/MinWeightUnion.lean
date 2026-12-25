@@ -114,7 +114,7 @@ theorem qicCircuit_decoded_tv_le_minWeight_union (c : FlatCircuit Q) (δ : Detec
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
     (hπ : IsProbDist (cleanObsLaw c δ ρ d₀))
     {w : Finset Λ.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
       ((Fintype.card Λ.Mech).choose ((N + 1) / 2) : ℝ) * p ^ ((N + 1) / 2) := by
   have hFT := decodedOutLaw_faultTolerant_minWeight c δ Λ hmin hd hN ρ d₀ hz
   have hk : (N - 1) / 2 + 1 = (N + 1) / 2 := by omega

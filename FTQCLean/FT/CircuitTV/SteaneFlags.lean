@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.HookLower
 import FTQCLean.FT.CircuitTV.GenericTheta
+import FTQCLean.FT.CircuitTV.RotatedBadOrder
+import FTQCLean.FT.LocationFlagSteane
 
 /-!
 # The Steane code with bare ancillas has circuit distance two, in every `CNOT` order
@@ -28,24 +30,22 @@ order. Fault-tolerant syndrome extraction for the Steane code needs more than ba
 -/
 
 open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction
+open PauliFrame.FlagSteane (hlab)
 
 namespace TVSteane
 
 /-! ### The Hamming code -/
 
-/-- Bit `j` of the binary label `q + 1` of qubit `q`. -/
-def lab (q : Fin 7) (j : Fin 3) : F2 := if (q.val + 1) / 2 ^ j.val % 2 = 1 then 1 else 0
-
 /-- Row `j` of the Hamming parity-check matrix. -/
-def ham (j : Fin 3) : Fin 7 → F2 := fun q => lab q j
+def ham (j : Fin 3) : Fin 7 → F2 := fun q => hlab q j
 
 /-- The all-ones vector, the logical `Z`. -/
 def ones : Fin 7 → F2 := fun _ => 1
 
-theorem lab_eq_one_or (q : Fin 7) (j : Fin 3) : lab q j = 0 ∨ lab q j = 1 := by
-  unfold lab; split_ifs <;> simp
+theorem lab_eq_one_or (q : Fin 7) (j : Fin 3) : hlab q j = 0 ∨ hlab q j = 1 := by
+  unfold hlab; split_ifs <;> simp
 
-theorem card_supp (j : Fin 3) : (univ.filter fun q : Fin 7 => lab q j = 1).card = 4 := by
+theorem card_supp (j : Fin 3) : (univ.filter fun q : Fin 7 => hlab q j = 1).card = 4 := by
   revert j; decide
 
 theorem ham_orth (i j : Fin 3) : ham i ⬝ᵥ ham j = 0 := by
@@ -54,14 +54,15 @@ theorem ham_orth (i j : Fin 3) : ham i ⬝ᵥ ham j = 0 := by
 theorem ham_ones (j : Fin 3) : ham j ⬝ᵥ ones = 0 := by
   revert j; decide
 
-theorem lab_ne_zero (q : Fin 7) : ∃ j, lab q j ≠ 0 := by
+theorem lab_ne_zero (q : Fin 7) : ∃ j, hlab q j ≠ 0 := by
   revert q; decide
 
 /-- The third point `q ⊕ q'` of the Fano line through `q` and `q'`. -/
 def third (q q' : Fin 7) : Fin 7 :=
   ⟨(((q.val + 1) ^^^ (q'.val + 1)) - 1) % 7, Nat.mod_lt _ (by norm_num)⟩
 
-theorem third_lab : ∀ q q' : Fin 7, q ≠ q' → ∀ j, lab q j + lab q' j + lab (third q q') j = 0 := by
+theorem third_lab : ∀ q q' : Fin 7, q ≠ q' → ∀ j, hlab q j + hlab q' j + hlab (third q q') j =
+    0 := by
   decide
 
 theorem third_ne : ∀ q q' : Fin 7, q ≠ q' → third q q' ≠ q ∧ third q q' ≠ q' := by
@@ -81,17 +82,17 @@ def steane (σ τ : Fin 3 → Fin 4 → Fin 7) : Sched (Fin 7) where
 /-- The slot orders enumerate the supports of the checks. -/
 structure Valid (σ τ : Fin 3 → Fin 4 → Fin 7) : Prop where
   injX : ∀ a, Function.Injective (σ a)
-  suppX : ∀ a k, lab (σ a k) a = 1
+  suppX : ∀ a k, hlab (σ a k) a = 1
   injZ : ∀ b, Function.Injective (τ b)
-  suppZ : ∀ b k, lab (τ b k) b = 1
+  suppZ : ∀ b k, hlab (τ b k) b = 1
 
 variable {σ τ : Fin 3 → Fin 4 → Fin 7}
 
 /-- An order enumerating the support of a Hamming row gives that row. -/
 theorem sum_order_eq {ρ : Fin 4 → Fin 7} {j : Fin 3} (hinj : Function.Injective ρ)
-    (hsupp : ∀ k, lab (ρ k) j = 1) (q : Fin 7) :
+    (hsupp : ∀ k, hlab (ρ k) j = 1) (q : Fin 7) :
     (∑ k, if some (ρ k) = some q then (1 : F2) else 0) = ham j q := by
-  have himg : univ.image ρ = univ.filter fun q : Fin 7 => lab q j = 1 := by
+  have himg : univ.image ρ = univ.filter fun q : Fin 7 => hlab q j = 1 := by
     refine eq_of_subset_of_card_le (fun r hr => ?_) ?_
     · obtain ⟨k, _, rfl⟩ := mem_image.1 hr
       exact mem_filter.2 ⟨mem_univ _, hsupp k⟩
@@ -189,16 +190,13 @@ def hook (σ τ : Fin 3 → Fin 4 → Fin 7) : Finset (Fin (steane σ τ).nX × 
 /-- The idle fault completing the hook to a Fano line. -/
 def idle (σ : Fin 3 → Fin 4 → Fin 7) : Finset (Fin 7) := {third (σ 0 2) (σ 0 3)}
 
-theorem sum_upSlots_two (g : Fin 4 → F2) : ∑ k ∈ upSlots 4 2, g k = g 2 + g 3 := by
-  simp [upSlots, Finset.sum_filter, Fin.sum_univ_four]
-
 theorem hookVec_eq :
     sHookVec (steane σ τ) (hook σ τ) + F2.indicator (idle σ) =
       Pi.single (σ 0 2) 1 + Pi.single (σ 0 3) 1 + Pi.single (third (σ 0 2) (σ 0 3)) 1 := by
   funext r
   simp only [sHookVec, hook, sum_singleton, Pi.add_apply, sSlotVec, idle, F2.indicator_apply,
     mem_singleton]
-  erw [sum_upSlots_two (fun k => if some (σ 0 k) = some r then 1 else 0)]
+  erw [TVRotatedBad.sum_upSlots_two (fun k => if some (σ 0 k) = some r then 1 else 0)]
   simp only [Option.some.injEq, Pi.single_apply]
   congr 1
   · congr 1 <;> exact if_congr eq_comm rfl rfl
@@ -251,7 +249,7 @@ theorem steane_theta (hv : Valid σ τ) (T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         ((T + 1 : ℕ) : ℝ) * (((2 : ℕ).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               (((2 : ℕ).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
               (detectorsTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones)
               (faultModelT (TSched.ofSched (steane σ τ) T)) dec d₀
               (vecMulVec (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
@@ -262,7 +260,7 @@ theorem steane_theta (hv : Valid σ τ) (T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
             (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := steane σ τ) (T := T) ones)
               (zeroInput (S := steane σ τ) (T := T) (zSpan (steane σ τ))
                 (zSpan_le_dual_bot (steane σ τ)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched (steane σ τ) T))
           (detectorsTM (TSched.ofSched (steane σ τ) T) ∅ fun _ : Unit => obsRow ones)
           (faultModelT (TSched.ofSched (steane σ τ) T))
           (memDemTM (TSched.ofSched (steane σ τ) T) ∅

@@ -51,7 +51,7 @@ theorem toMatrix_eq_phaseChar_smul {π ρ : Pauli Q} (hx : π.x = ρ.x) (hz : π
   rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Pauli.phaseChar_apply]
 
 /-- A Pauli matrix times a nonzero matrix is nonzero. -/
-private theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
+theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
     Pauli.toMatrix π * M ≠ 0 := fun h => hM <| by
   have e := congrArg (Pauli.toMatrix π⁻¹ * ·) h
   simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
@@ -219,7 +219,7 @@ private theorem xRun_cons (β h p d g : L → Bool) (y : L × Op Q) (P : List (L
   rfl
 
 /-- The exact frame along a program depends on the source bits of its locations only. -/
-private theorem xRun_congr (β h p d : L → Bool) {g g' : L → Bool} :
+theorem xRun_congr (β h p d : L → Bool) {g g' : L → Bool} :
     ∀ {P : List (L × Op Q)}, (∀ y ∈ P, g y.1 = g' y.1) → ∀ W : XFr L Q,
       xRun β h p d g P W = xRun β h p d g' P W
   | [], _, _ => rfl

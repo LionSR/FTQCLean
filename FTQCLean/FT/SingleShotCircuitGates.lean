@@ -241,7 +241,7 @@ round has a logical error with probability at most `(T + 1) · 2 |V_B| / (e Δ_G
 theorem exists_hgp_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -268,7 +268,7 @@ theorem exists_hgp_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 �
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_blocks_gates_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist,
     fun S t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd τ decS hdecS w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   have hrow : ∀ j, hammingNorm ((bdiag (hgpHX H H) :
       Matrix (SingleShotCSS.BX β c b r) (SingleShotCSS.BQ β c b r) F2).row j) ≤ r + r :=

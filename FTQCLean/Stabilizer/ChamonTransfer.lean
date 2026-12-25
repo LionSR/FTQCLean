@@ -66,6 +66,7 @@ without any semisimplicity (the lengths `2L_i` are even).
 -/
 
 open Module
+open F2 (module_add_self)
 
 namespace CycleTransfer
 
@@ -73,23 +74,19 @@ section Char2
 
 variable {M : Type*} [AddCommGroup M] [Module F2 M]
 
-/-- In a vector space over `𝔽₂` every vector is its own negative: `m + m = 0`. -/
-theorem add_self_eq_zero (m : M) : m + m = 0 := by
-  rw [← two_smul F2 m, show (2 : F2) = 0 by decide, zero_smul]
-
 /-- Over `𝔽₂`, `a + b = 0` means `a = b`. -/
 theorem eq_of_add_eq_zero {a b : M} (h : a + b = 0) : a = b := by
   have := congrArg (· + b) h
-  simpa [add_assoc, add_self_eq_zero] using this
+  simpa [add_assoc, module_add_self] using this
 
 /-- Over `𝔽₂` a repeated summand cancels: `x + y + (z + (y + w)) = x + z + w`. -/
 theorem add_cancel_mid (x y z w : M) : x + y + (z + (y + w)) = x + z + w := by
   calc x + y + (z + (y + w)) = x + z + w + (y + y) := by abel
-    _ = _ := by rw [add_self_eq_zero, add_zero]
+    _ = _ := by rw [module_add_self, add_zero]
 
 /-- Over `𝔽₂`, `a + b = c` means `a = c + b`. -/
 theorem eq_add_of_add_eq {a b c : M} (h : a + b = c) : a = c + b := by
-  rw [← h, add_assoc, add_self_eq_zero, add_zero]
+  rw [← h, add_assoc, module_add_self, add_zero]
 
 /-- The **Dickson polynomial** `D_n` of `𝔽₂` (with parameter `1`) evaluated at an operator `ψ`:
 `D_0 = 0`, `D_1 = ψ`, `D_{n+2} = ψ D_{n+1} + D_n`; it satisfies `D_n(x + x⁻¹) = xⁿ + x⁻ⁿ`
@@ -131,7 +128,7 @@ theorem chebD_apply_of_recurrence {G : Type*} [AddCommGroup G] (ψ : Module.End 
   induction n using Nat.strong_induction_on generalizing j with
   | _ n ih =>
     match n, ih with
-    | 0, _ => simp [add_self_eq_zero]
+    | 0, _ => simp [module_add_self]
     | 1, _ => simpa using (hu j).symm
     | n + 2, ih =>
       rw [chebD_add_two, LinearMap.add_apply, mul_apply_eq_comp, ih (n + 1) (by omega),
@@ -148,7 +145,7 @@ theorem chebD_apply_of_recurrence {G : Type*} [AddCommGroup G] (ψ : Module.End 
             (u (j + n • e) + u (j - n • e))
           = u (j + (n + 2) • e) + u (j - (n + 2) • e) + (u (j + n • e) + u (j + n • e)) +
             (u (j - n • e) + u (j - n • e)) := by abel
-        _ = _ := by rw [add_self_eq_zero, add_self_eq_zero, add_zero, add_zero]
+        _ = _ := by rw [module_add_self, module_add_self, add_zero, add_zero]
 
 end Char2
 
@@ -233,12 +230,12 @@ theorem chebD_seqOf (ψ : Module.End F2 M) (a b : M) (n : ℕ) :
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     match n, ih with
-    | 0, _ => intro k _; simp [add_self_eq_zero]
+    | 0, _ => intro k _; simp [module_add_self]
     | 1, _ =>
       intro k hk
       obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
       simp only [chebD_one, Nat.add_sub_cancel]
-      rw [show m + 1 + 1 = m + 2 by omega, seqOf_add_two, add_assoc, add_self_eq_zero,
+      rw [show m + 1 + 1 = m + 2 by omega, seqOf_add_two, add_assoc, module_add_self,
         add_zero]
     | n + 2, ih =>
       intro k hk
@@ -272,7 +269,7 @@ theorem chebD_apply_eq_zero_of_mem_perSol {L : ℕ} {ψ : Module.End F2 M} {W : 
   have : j + L • (1 : ZMod (2 * L)) = j - L • 1 := by
     rw [sub_eq_add_neg, nsmul_one, add_right_inj, eq_neg_iff_add_eq_zero, ← two_mul]
     exact_mod_cast ZMod.natCast_self (2 * L)
-  rw [this, add_self_eq_zero]
+  rw [this, module_add_self]
 
 /-- A solution on `ℤ_n` vanishing at `0` and `1` vanishes (the recurrence determines it). -/
 theorem eq_zero_of_mem_perSol {n : ℕ} [NeZero n] {ψ : Module.End F2 M} {W : Submodule F2 M}
@@ -345,7 +342,7 @@ theorem exists_mem_perSol {L : ℕ} [NeZero L] {ψ : Module.End F2 M} {W : Submo
     rw [hrec]
     calc ψ (v t) + v (t + (2 * L - 1)) + v (t + (2 * L - 1))
         = ψ (v t) + (v (t + (2 * L - 1)) + v (t + (2 * L - 1))) := add_assoc _ _ _
-      _ = ψ (v t) := by rw [add_self_eq_zero, add_zero]
+      _ = ψ (v t) := by rw [module_add_self, add_zero]
   · have : (1 : ZMod (2 * L)) = ((1 : ℕ) : ZMod (2 * L)) := Nat.cast_one.symm
     simp only
     rw [this, ZMod.val_natCast, hmod]
@@ -485,7 +482,7 @@ theorem mem_ker_chebD_shiftSum {n : ℕ} (a : ℕ) (f : ZMod n → F2) :
     rw [chebD_shiftSum_apply, nsmul_one, Pi.zero_apply]
     have := h (j - a)
     rw [show j - (a : ZMod n) + ((2 * a : ℕ) : ZMod n) = j + a by push_cast; ring] at this
-    rw [this, add_self_eq_zero]
+    rw [this, module_add_self]
 
 /-- **Two periods on a cycle** (review §4.6, L623; Bravyi–Leemhuis–Terhal, arXiv:1006.4871): on
 `ℤ_{2L}`, a function has the periods `2a` and `2b` exactly when it has the period

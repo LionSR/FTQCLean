@@ -294,7 +294,7 @@ theorem isFFFaultFamily_mul {φ : (lv.B.Q → F2) → ℂ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
     (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) : IsFFFaultFamily lv φ W fun _ => m * η := by
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  exact ⟨h.mem, fun g hc => isLocallyBounded_of_le (h.bound g hc) (fun _ => by positivity)
+  exact ⟨h.mem, fun g hc => IsLocallyBounded.mono_rate (h.bound g hc) (fun _ => by positivity)
     fun l => mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0⟩
 
 end HamNoise.HamModel

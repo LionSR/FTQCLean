@@ -277,7 +277,7 @@ theorem outs1_of_waits {t : ℕ} (hw : ∀ {B : Type} [Fintype B] [DecidableEq B
     rfl
   have h := hw (fun _ : Unit => r) Q (fun _ => hr) (fun _ => ρ) (fun _ => hρ)
     (M.submatrix eV.symm eV.symm) (by
-      refine (hM.submatrix_comp_equiv g).mono fun v hv => ?_
+      refine (hM.submatrix_equiv g).mono fun v hv => ?_
       obtain ⟨a, ha, rfl⟩ := mem_map.1 hv
       exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 ha).2⟩)
   have h1 : ∀ T ∈ outs Cq pass (fun _ : Unit => r + #Q) {1},
@@ -488,11 +488,11 @@ theorem ofTableW_inTimeSteps (hrep : ∀ c, p (rep c) = c) (ha : 1 ≤ amax)
     have hs := stores_blocks (h0 σ) (amax * waitLen L (Fintype.card C))
     have h3 := mprog_sel_idle (rdL := rdL) (hP := fits_fill (hsh σ))
       (rd := fun m : Fin (A'.ar σ) → Fin (amax * waitLen L (Fintype.card C)) → F2 =>
-        rdN _ (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN _ x) (θ := par σ q) h1 (par σ q')
+        F2.ext0 (m ⟨0, h0 σ⟩)) (wr := fun x _ => wrN _ x) (θ := par σ q) h1 (par σ q')
     have h4 := mprog_upd_upd_idle (rdL := rdL) (hP := fits_fill (hsh σ)) (θ := par σ q) hs h1 h2
       (Fin.last _) m
     exact ⟨h3 m, fun v => ⟨rfl, fun w => congrArg (fun m : Fin (A'.ar σ) → Fin (amax * waitLen L
-      (Fintype.card C)) → F2 => A'.vis σ (lab σ fun i => rdN _ (m ⟨0, h0 σ⟩)
+      (Fintype.card C)) → F2 => A'.vis σ (lab σ fun i => F2.ext0 (m ⟨0, h0 σ⟩)
         (num (Prod.map id p) (Prod.map id rep) (sh σ) i))) (h4 v w)⟩⟩
 
 end Kit

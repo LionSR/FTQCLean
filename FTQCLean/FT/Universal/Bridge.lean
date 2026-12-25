@@ -221,7 +221,7 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
         exact resetLoc_lt _)
     have hd : (progKs B J).drop (Fintype.card (UQ B)) = bodyKs B :=
       List.drop_left' (length_resetKs J')
-    obtain ⟨f, hf, hout⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, pureM (ψ' k)) ∧
+    obtain ⟨f, hf, hout⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, MagicTwirl.ketBra (ψ' k)) ∧
         r.out =
           lawK (fun m _ => B.C.readout (recOf B m))
             (runK ((progKs B J).drop (Fintype.card (UQ B))) f) :=

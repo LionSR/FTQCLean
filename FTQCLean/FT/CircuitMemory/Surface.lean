@@ -422,11 +422,11 @@ theorem surface_memory_decoded_tv_le (m T : ℕ)
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
+        statDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
             (faultModel (surfSched m) T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥))
               (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /
@@ -442,11 +442,11 @@ theorem surface_memory_minWeight_tv_le (m T : ℕ) :
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
+        statDist (mixedDecodedOutLaw (circ (surfSched m) T) (detectors (surfSched m) T (zcol m 0))
             (faultModel (surfSched m) T) (memDem (surfSched m) T (zcol m 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥))
               (star (cssZeroState (inputCSS (S := surfSched m) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /

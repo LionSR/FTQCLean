@@ -205,7 +205,7 @@ theorem rotated_bad_order (d T : ℕ) (hd : 2 ≤ d) :
           ((T + 1 : ℕ) : ℝ) * ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
               (2 * (1 + ((T + 1 : ℕ) : ℝ) *
                 ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
+            statDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
                 (detectorsTM (TSched.ofSched (badSched d) T) ∅
                   fun _ : Unit => obsRow (zrow d 0))
                 (faultModelT (TSched.ofSched (badSched d) T)) dec d₀
@@ -296,7 +296,7 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
         ((T + 1 : ℕ) : ℝ) * ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               ((((d + 1) / 2).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
               (detectorsTM (TSched.ofSched (badSched d) T) ∅
                 fun _ : Unit => obsRow (zrow d 0))
               (faultModelT (TSched.ofSched (badSched d) T)) dec d₀
@@ -309,7 +309,7 @@ theorem rotated_bad_theta (d T : ℕ) (hd : 2 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
               (fun _ : Unit => dataZ (S := badSched d) (T := T) (zrow d 0))
               (zeroInput (S := badSched d) (T := T) (zSpan (badSched d))
                 (zSpan_le_dual_bot (badSched d)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched (badSched d) T))
           (detectorsTM (TSched.ofSched (badSched d) T) ∅ fun _ : Unit => obsRow (zrow d 0))
           (faultModelT (TSched.ofSched (badSched d) T))
           (memDemTM (TSched.ofSched (badSched d) T) ∅

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.PlessMoments
 import FTQCLean.Stabilizer.LiftedExpanderDistance
 import FTQCLean.Stabilizer.CyclicTranslationExpansion
 
@@ -93,7 +94,8 @@ omit [Group G] [DecidableEq G] [DecidableEq mA] [DecidableEq nA] in
 theorem hammingNorm_sum_blocks (z : (nA × Unit × G) ⊕ (mA × Unit × G) → F2) :
     hammingNorm z = hammingNorm (fun p : nA × G => z (Sum.inl (p.1, (), p.2))) +
       hammingNorm (fun p : mA × G => z (Sum.inr (p.1, (), p.2))) := by
-  simp only [hammingNorm_eq_sum, Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.univ_unit,
+  simp only [LinearCode.hammingNorm_eq_sum, Fintype.sum_sum_type, Fintype.sum_prod_type,
+    Fintype.univ_unit,
     sum_singleton]
 
 omit [DecidableEq nA] in
@@ -197,7 +199,7 @@ theorem blockMatrix_mulVec_of_mem_dual (A : mA → nA → (G → F2)) (s : G)
   funext ⟨i, g⟩
   have := congrFun hz (i, (), g)
   rw [hX_mulVec_apply] at this
-  exact LiftedExpander.f2_eq_of_add_eq_zero this
+  exact F2.module_eq_of_add_eq_zero this
 
 /-- A pair `((1 + s) h, B(A) h)` is a `Z`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
 arXiv:2012.04068v2, §V, Lemma 4; review §4.3, L557–558). -/
@@ -227,7 +229,7 @@ theorem blockMatrix_transpose_mulVec_of_mem_dual (A : mA → nA → (G → F2)) 
   funext ⟨j, k⟩
   have := congrFun hx (j, (), k)
   rw [hZ_mulVec_apply, add_comm] at this
-  exact LiftedExpander.f2_eq_of_add_eq_zero this
+  exact F2.module_eq_of_add_eq_zero this
 
 /-- A pair `(B(A)ᵀ h, (1 + s⁻¹) h)` is an `X`-stabilizer of `LP(A, 1 + s)` (Panteleev–Kalachev,
 arXiv:2012.04068v2, §V; review §4.3, L557–558). -/

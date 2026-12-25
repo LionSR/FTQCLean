@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FoldTransversal
+import FTQCLean.Stabilizer.EvenField
 
 /-!
 # Fold-transversal `S` and `H` on planar surface codes of every distance
@@ -167,7 +168,8 @@ theorem mapAut_foldH (m : ℕ) :
 /-- `S†` on the diagonal qubits `(r, r)` with `r` odd, `S` on the other diagonal qubits. -/
 def tS (m : ℕ) : Qb m → F2 := fun q => if q.val.1 = q.val.2 ∧ q.val.1.val % 2 = 1 then 1 else 0
 
-theorem lift_ite (P : Prop) [Decidable P] : lift (if P then 1 else 0) = if P then 1 else 0 := by
+theorem lift_ite (P : Prop) [Decidable P] : EvenFieldPauli.bitToPhase (if P then 1 else 0) =
+    if P then 1 else 0 := by
   split_ifs <;> rfl
 
 theorem foldPhase_row (u : Fin m × Fin m) : foldPhase (tau m) (tS m) ((HX m).row u) = 0 := by
@@ -322,7 +324,8 @@ theorem zBar_notMem (hm : m % 2 = 1) : zBar m ∉ (code m).C_Z := fun h => by
 
 theorem foldPhase_xBar (hm : 0 < m) : foldPhase (tau m) (tS m) (xBar m) = 1 := by
   rw [foldPhase, foldQ]
-  have hQ : ∑ q : Qb m, lift (xBar m q) * lift (xBar m (tau m q)) =
+  have hQ : ∑ q : Qb m, EvenFieldPauli.bitToPhase (xBar m q) * EvenFieldPauli.bitToPhase
+    (xBar m (tau m q)) =
       ((Finset.univ.filter fun q : Qb m => q.val.2.val = 0 ∧ q.val.1.val = 0).card : ZMod 4) := by
     rw [← Finset.sum_boole]
     refine Finset.sum_congr rfl fun q _ => ?_

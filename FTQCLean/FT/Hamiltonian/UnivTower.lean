@@ -82,13 +82,6 @@ def injTime (lv : JLevel A R) (τ : lv.B.L → ℕ) : lv.next.B.L → ℕ :=
 noncomputable def nextW (lv : JLevel A R) (τ : lv.B.L → ℕ) : JLevel A R :=
   lv.next.fillW (lv.injTime τ)
 
-/-- The circuit of a logical record of a level filled with waits is the circuit of the record
-filled with waits. -/
-theorem slice_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (σ : Matrix (R → F2) (R → F2) ℂ)
-    (κ : A.C.L → Bool) :
-    ((lv.fillW τ).toI σ).slice κ = wfill ((lv.toI σ).slice κ) τ :=
-  rfl
-
 end MInj.JLevel
 
 namespace QHam
@@ -152,11 +145,6 @@ def jtime0 (M : 𝓜) : (jlev0 M).B.L → ℕ := (SMagic.reg M).time
 
 omit [Fintype R] [DecidableEq R] in
 theorem jgood_lev0 (M : 𝓜) : LateMagic.JGood A (jlev0 M) := (SMagic.reg M).jgood_level0
-
-omit [Fintype R] [DecidableEq R] in
-/-- For a register whose first locations have minimal rank, the level `0` is the level `0` of the
-tower without a schedule. -/
-theorem jlev0_eq (M : MInj.MagicIn A R) : jlev0 M = jlevel0 M := rfl
 
 omit [Fintype R] [DecidableEq R] in
 /-- The level `0` is scheduled. -/

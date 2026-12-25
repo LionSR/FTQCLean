@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.ForMathlib.Coding.ShannonEntropy
 import FTQCLean.Quantum.Channel.Twirling
 import FTQCLean.Stabilizer.HashingBound
 
@@ -443,16 +444,16 @@ theorem one_kronecker_mul_bellDiag_mul (w : Symp ι F2) (c : Symp ι F2 → ℂ)
   simp only [h]
   refine Fintype.sum_equiv (Equiv.addLeft w) _ _ fun v => ?_
   simp only [Equiv.coe_addLeft]
-  rw [add_comm w v, add_assoc, Pauli.symp_add_eq_zero_iff.2 rfl, add_zero]
+  rw [add_comm w v, add_assoc, F2.module_add_eq_zero_iff.2 rfl, add_zero]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- In characteristic two, `v + w = x` exactly when `v = x + w`. -/
 theorem symp_add_eq_iff {v w x : Symp ι F2} : v + w = x ↔ v = x + w := by
   constructor
   · rintro rfl
-    rw [add_assoc, Pauli.symp_add_eq_zero_iff.2 rfl, add_zero]
+    rw [add_assoc, F2.module_add_eq_zero_iff.2 rfl, add_zero]
   · rintro rfl
-    rw [add_assoc, Pauli.symp_add_eq_zero_iff.2 rfl, add_zero]
+    rw [add_assoc, F2.module_add_eq_zero_iff.2 rfl, add_zero]
 
 theorem hermBasis_sign (u v : Symp ι F2) :
     (Pauli.hermBasis ι).sign u v = (-1 : ℂ) ^ (Symp.form u v).val :=
@@ -661,7 +662,7 @@ random stabilizer code, one-way communication of Alice's outcomes and Bob's Paul
 a maximum-likelihood decoding table; the fidelity is the weight of the output on the Bell states
 whose labels lie in `Ŝ`. -/
 theorem hashing_distillation {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1)
-    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + IIDProb.entropy q < Real.log 2) {ε : ℝ}
+    {R : ℝ} (hR0 : 0 ≤ R) (hR : R * Real.log 2 + DiscreteEntropy.H q < Real.log 2) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ S : StabCode (Fin n), R * n ≤ S.numLogical ∧
       ∃ (r : ℕ) (M : Fin r → Pauli (Fin n)) (Q : (Fin r → F2) → Symp (Fin n) F2),
@@ -714,17 +715,6 @@ theorem transpose_cnot {c t : ι} (h : c ≠ t) : (Clifford.cnot c t)ᵀ = Cliff
       simp [hi, h, add_assoc, F2.add_self]
   simp only [hiff]
 
-/-- The controlled-NOT is an involution. -/
-theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
-  have hu := Clifford.cnot_mem_unitaryGroup h
-  rw [Matrix.mem_unitaryGroup_iff] at hu
-  have hstar : star (Clifford.cnot c t) = Clifford.cnot c t := by
-    rw [star_eq_conjTranspose, conjTranspose, transpose_cnot h]
-    ext s' s
-    simp only [map_apply, Clifford.cnot, of_apply]
-    split_ifs <;> simp
-  rwa [hstar] at hu
-
 /-- **The bilateral CNOT on Bell pairs** (Bennett-Brassard-Popescu-Schumacher-Smolin-Wootters
 1996; Deutsch et al. 1996): applying the controlled-NOT from pair `c` to pair `t` on both sides
 maps the Bell state of label `v` to the Bell state of label `cnotSymp c t v` (up to a phase): the
@@ -740,29 +730,26 @@ theorem exists_cnot_kronecker_mulVec_pauliBell {c t : ι} (h : c ≠ t) (v : Sym
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toSymp_cnotFun,
       Pauli.toSymp_herm]
   rw [pauliBell, bellVec, kronecker_mulVec_bellOf, transpose_cnot h, Pauli.hermBasis_op,
-    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc, cnot_mul_cnot h,
+    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc,
+    Clifford.cnot_mul_self h,
     Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec, Pauli.hermBasis_op]
 
-/-- The class of `Z` on qubit `t`. -/
-def zClass (t : ι) : Symp ι F2 :=
-  Symp.mk 0 (Pi.single t 1)
-
 /-- The symplectic product with `Z_t` reads off the bit-flip bit at `t`. -/
-theorem form_zClass (t : ι) (v : Symp ι F2) : Symp.form (zClass t) v = Symp.x v t := by
-  simp [zClass, Symp.form, LinearMap.mk₂_apply]
+theorem form_zClass (t : ι) (v : Symp ι F2) : Symp.form (Symp.eZ t) v = Symp.x v t := by
+  simp [Symp.eZ, Symp.form, LinearMap.mk₂_apply]
 
 /-- **The parity check of the recurrence protocol.** Alice and Bob measure pair `t` in the
 standard basis and keep the pair when their outcomes agree: on Bell states, this keeps exactly
 the labels with no bit flip on pair `t`. -/
 theorem bitProj_zClass_mulVec_pauliBell (t : ι) (v : Symp ι F2) :
-    bitProj (zClass t) 0 *ᵥ pauliBell v = if Symp.x v t = 0 then pauliBell v else 0 := by
+    bitProj (Symp.eZ t) 0 *ᵥ pauliBell v = if Symp.x v t = 0 then pauliBell v else 0 := by
   rw [bitProj_mulVec_pauliBell, form_zClass]
 
 /-- One step of the recurrence protocol on the pairs `c` (kept) and `t` (measured): the bilateral
 CNOT followed by the parity check of pair `t`. -/
 noncomputable def recurrenceOp (c t : ι) :
     Matrix ((ι → F2) × (ι → F2)) ((ι → F2) × (ι → F2)) ℂ :=
-  bitProj (zClass t) 0 * (Clifford.cnot c t ⊗ₖ Clifford.cnot c t)
+  bitProj (Symp.eZ t) 0 * (Clifford.cnot c t ⊗ₖ Clifford.cnot c t)
 
 /-- **The recurrence step on Bell-diagonal states**: the (unnormalized) post-selected state is
 Bell-diagonal, the label `w` carrying the weight of `cnotSymp c t w` when `w` has no bit flip on

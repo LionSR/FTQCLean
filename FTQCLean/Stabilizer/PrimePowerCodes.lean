@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.BoseArcs
 import FTQCLean.Pauli.SelfDualBasis
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -806,19 +807,6 @@ theorem pairWord_notMem_span [DecidableEq ι] {a : ι → F} (ha : ∀ i, a i �
     Pi.single_eq_same, Pi.single_eq_of_ne hjk, add_zero] at hj
   exact hu hj.symm
 
-omit [Fintype κ] [DecidableEq κ] in
-/-- There is a third register when `n ≥ 3`. -/
-theorem exists_ne_ne (h3 : 3 ≤ Fintype.card ι) (j k : ι) : ∃ l, l ≠ j ∧ l ≠ k := by
-  classical
-  by_contra! h
-  have hsub : (Finset.univ : Finset ι) ⊆ {j, k} := fun l _ => by
-    by_cases hl : l = j
-    · simp [hl]
-    · simp [h l hl]
-  have := (Finset.card_le_card hsub).trans Finset.card_le_two
-  rw [Finset.card_univ] at this
-  omega
-
 variable {α β : ι → F} {hab : α ⬝ᵥ β = 0}
 
 omit [Fintype κ] [DecidableEq κ] in
@@ -980,7 +968,7 @@ theorem distance_toQudit_eq_two_of_rel (ha : ∀ i, α i ≠ 0) (hb : ∀ i, β 
     ((code (p := p) α β hab).toQudit D).distance = 2 := by
   classical
   refine le_antisymm ?_ (QuditStabCode.le_distance_iff.2 (distGE_two_toQudit D ha hb))
-  obtain ⟨l, hlj, hlk⟩ := exists_ne_ne h3 j k
+  obtain ⟨l, hlj, hlk⟩ := Arc.exists_third h3 j k
   have hu : c • D.prim i ≠ 0 := smul_ne_zero hc (D.prim.ne_zero i)
   refine (FieldStabCode.distance_toQudit_le_weight D _ (v := Symp.mk
     (pairWord j k (c • D.prim i) (c' • D.prim i')) 0) ?_ ?_).trans ?_
@@ -1033,7 +1021,7 @@ theorem exists_minWeight_logical_not_minWeight_toQudit [DecidableEq F] (ha : ∀
       (Symp.weight v : ℕ∞) = (code (p := p) α β hab).distance ∧
       ((code (p := p) α β hab).toQudit D).distance < Symp.weight (D.sympEquiv v) := by
   classical
-  obtain ⟨l, hlj, hlk⟩ := exists_ne_ne h3 j k
+  obtain ⟨l, hlj, hlk⟩ := Arc.exists_third h3 j k
   have hγ : (∑ i, D.prim i) ≠ 0 := by
     intro h0
     obtain ⟨i⟩ := D.prim.index_nonempty

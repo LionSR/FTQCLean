@@ -294,7 +294,8 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_reindexLinearEquiv,
       reindex_apply, Equiv.symm_symm]
-    rw [single_eq_piKron, KrausFamily.map_pi_piKron, piKron_submatrix_split, KrausFamily.map_prod,
+    rw [single_one_eq_piKron, KrausFamily.map_pi_piKron, piKron_submatrix_split,
+      KrausFamily.map_prod,
       KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron,
       ← piKron_submatrix_split p (fun i ↦ (K i).map (Matrix.single (x i) (x' i) 1)),
       submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
@@ -347,7 +348,7 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
   refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPi Γ).map)
       (g := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, single_one_eq_piKron,
           KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
         ext b b'
         simp only [partialTraceRight_apply, submatrix_apply, piKron_apply, ← (h _).left]
@@ -356,7 +357,7 @@ theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFa
     exact congrArg (· ρ) this
   · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPi Γ).map)
       (g := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, single_one_eq_piKron,
           KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
         ext b b'
         simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply, ← (h _).right]
@@ -414,14 +415,6 @@ theorem reindex_blockExt_idFamily_prod (N : KrausFamily c d)
   rw [Finset.sum_comm]
   rfl
 
-omit [DecidableEq b] [DecidableEq c] [DecidableEq R] in
-/-- A state has a nonempty index type. -/
-theorem nonempty_of_trace_eq_one {m : Type} [Fintype m] {τ : Matrix m m ℂ}
-    (hτ1 : τ.trace = 1) : Nonempty m := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  simp [Matrix.trace] at hτ1
-
 /-- **The coherent information of `K ⊗ N`, for `K` the identity and `N` with a symmetric
 extension, is at most `log |b|`**: with `B₁` the output of `K` and `B₂` that of `N`,
 `-S(R | B₁B₂) = S(B₁B₂) - S(RB₁B₂) ≤ S(B₁) + S(B₂) - S(RB₁B₂) ≤ S(B₁) ≤ log |b|`, where
@@ -434,7 +427,7 @@ theorem neg_refCondEntropy_blockExt_prod_le {K : KrausFamily b b} (hKid : ∀ ρ
   have hmap : (K.prod N).map = ((idFamily b).prod N).map :=
     map_prod_congr_left (fun ρ ↦ (hKid ρ).trans (map_idFamily ρ).symm) N
   rw [hmap]
-  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := nonempty_of_trace_eq_one hτ1
+  obtain ⟨⟨⟨b₀, c₀⟩, r₀⟩⟩ := nonempty_of_trace_eq_one _ hτ1
   have : Nonempty b := ⟨b₀⟩
   have : Nonempty c := ⟨c₀⟩
   have : Nonempty R := ⟨r₀⟩
@@ -524,7 +517,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hK : ∀ σ, (KrausFamily.pi fun i : {i // p i} ↦ F i).map σ = σ := by
     have : (KrausFamily.pi fun i : {i // p i} ↦ F i).map = LinearMap.id :=
       linearMap_ext_single fun x x' ↦ by
-        rw [single_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.id_apply]
+        rw [single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.id_apply]
         congr 1
         funext i
         simp only [F, ite_eq_left i.property, map_idFamily]
@@ -569,7 +562,7 @@ theorem map_pi_mix2 {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (K L : KrausFamily
       ∑ S : Finset ι, (erasureWeight t S : ℂ) • (patternChannel K L S).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.sum_apply]
+  rw [single_one_eq_piKron, KrausFamily.map_pi_piKron, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, patternChannel, KrausFamily.map_pi_piKron, map_mix2 ht0 ht1]
   ext y y'
   simp only [piKron_apply, Matrix.sum_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,

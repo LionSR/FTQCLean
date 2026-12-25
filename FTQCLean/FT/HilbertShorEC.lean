@@ -3,8 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
+import FTQCLean.FT.FlagShorEC
 import FTQCLean.FT.HilbertKnillCircuit
 import FTQCLean.FT.FTPreparation
+import FTQCLean.FT.HilbertMeasGadgets
 
 /-!
 # Shor error correction and Shor-verified preparation as Hilbert-space circuits
@@ -318,11 +321,6 @@ theorem sumElim_add (a a' : ι → F2) (b b' : κ → F2) :
   funext q
   rcases q with i | k <;> rfl
 
-omit [DecidableEq ι] [DecidableEq κ] in
-theorem dotProduct_sumElim (u : ι ⊕ κ → F2) (a : ι → F2) (b : κ → F2) :
-    u ⬝ᵥ Sum.elim a b = (fun i => u (Sum.inl i)) ⬝ᵥ a + (fun k => u (Sum.inr k)) ⬝ᵥ b := by
-  simp only [dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-
 omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 theorem eq_sumElim (t : ι ⊕ κ → F2) :
     t = Sum.elim (fun i => t (Sum.inl i)) (fun k => t (Sum.inr k)) := by
@@ -340,7 +338,7 @@ theorem toMatrix_mulVec_sumElim (R : Pauli (ι ⊕ κ)) (f : (ι ⊕ κ → F2) 
         (Pauli.toMatrix (pullP0 Sum.inl R) *ᵥ
           fun d' => f (Sum.elim d' (c + fun k => R.x (Sum.inr k)))) d := by
   rw [toMatrix_mulVec_apply, toMatrix_mulVec_apply]
-  conv_lhs => rw [eq_sumElim R.x, eq_sumElim R.z, sumElim_add, dotProduct_sumElim, sgn_add]
+  conv_lhs => rw [eq_sumElim R.x, eq_sumElim R.z, sumElim_add, MeasCircuit.dotProduct_elim, sgn_add]
   simp only [pullP0_phase, pullP0_x, pullP0_z, AddChar.map_zero_eq_one, one_mul,
     Function.comp_def, Sum.elim_inl, Sum.elim_inr]
   ring
@@ -619,7 +617,7 @@ theorem contractX_mulVec_toMatrix (r : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : 
   rw [contractX_mulVec, Pi.smul_apply, smul_eq_mul, toMatrix_mulVec_apply, contractX_mulVec]
   have hx : P.x = Sum.elim xd xa := eq_sumElim P.x
   have hz : P.z = Sum.elim zd za := eq_sumElim P.z
-  simp only [toMatrix_mulVec_apply, hx, hz, sumElim_add, dotProduct_sumElim, Sum.elim_inl,
+  simp only [toMatrix_mulVec_apply, hx, hz, sumElim_add, MeasCircuit.dotProduct_elim, Sum.elim_inl,
     Sum.elim_inr]
   rw [← Equiv.sum_comp (Equiv.addRight xa), Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
@@ -924,7 +922,7 @@ theorem stepGadget_realizes (L : CtrlLayer ι κ) (C : CatCircuit ι κ)
       simp only [Finset.mem_union, Symp.mem_support, hψ] at hk
       simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
     have h2 : hammingNorm ψ.flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
+      F2.hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
       Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
@@ -1172,7 +1170,7 @@ theorem catStep_ok_iff (C : CatCircuit ι κ) (r : κ → F2) (e : Symp ι F2) (
       C.bit e cat ψ = ∑ k, r k := by
   rw [mem_dual_catCode, CatCircuit.bit]
   simp only [Pi.add_apply, Finset.sum_add_distrib]
-  rw [add_eq_zero_iff_eq_neg, f2_neg]
+  rw [add_eq_zero_iff_eq_neg, F2.module_neg_eq]
   exact eq_comm
 
 /-- **One round of syndrome extraction as a circuit**: the cat-state measurements of the
@@ -1216,24 +1214,6 @@ theorem genTraj_eq_shorTraj {Ψ : Type*} [Fintype ι] (G : ℕ → StepGadget ι
   | n + 1 => by
     change roundTraj G (genTraj _ e ψ n) (ψ n) m = roundTraj G (shorTraj G m e ψ n) (ψ n) m
     rw [genTraj_eq_shorTraj G m e ψ n]
-
-omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-/-- The syndrome rule only reads the first `N` rounds. -/
-theorem agreed_congr {m N t : ℕ} {σ σ' : ℕ → Fin m → F2} (h : ∀ i < N, σ i = σ' i) :
-    agreed N t σ = agreed N t σ' := by
-  have hR : runStarts N t σ = runStarts N t σ' := by
-    ext i
-    simp only [mem_runStarts]
-    constructor <;> rintro ⟨h1, h2, h3⟩ <;> refine ⟨h1, h2, fun k hk => ?_⟩
-    · rw [← h _ (by omega), ← h _ h1]
-      exact h3 k hk
-    · rw [h _ (by omega), h _ h1]
-      exact h3 k hk
-  unfold agreed
-  simp only [hR]
-  split_ifs with hne
-  · exact h _ (mem_runStarts.1 (Finset.max'_mem _ hne)).1
-  · rfl
 
 /-- **The Pauli branches of `n` rounds of cat-state syndrome extraction realize the frame
 trajectory** `shorTraj` of the cat-state measurement steps `(C j).gadget Gc`, consistently with
@@ -1487,7 +1467,7 @@ theorem shorCircuit_hilbert_isFTECH [Fintype κs] [DecidableEq κs] [Finite Lc]
     (hK : (shorCircuit L C Pc m δ t N ρ).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((shorCircuit L C Pc m δ t N ρ).krausOp K a) Φ.card :=
   letI := Fintype.ofFinite Lc
-  isFTECH_of_realizesEC' _ F z hMin hd
+  LocGadget.isFTECH_of_realizesEC_reg _ F z hMin hd
     (catShorEC_isFTEC (κ := fun _ => κ) S.hat_le_dual hM (StabCode.distGE_iff_frame.1 hd) hN C
       (fun _ => rfl) (fun _ => Gc) (fun _ => hGc) hδ)
     (fun _ hPf => shorCircuit_realizesEC S L C hLC hS hPc m δ t N ρ hPf) (hK a)

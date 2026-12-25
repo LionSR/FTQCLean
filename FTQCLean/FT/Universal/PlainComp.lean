@@ -156,7 +156,7 @@ def dqEquiv (R : Type) :
 theorem card_DQ (R : Type) [Fintype R] :
     Fintype.card (DistillCircuit.DQ R) = 35 + Fintype.card R := by
   rw [Fintype.card_congr (dqEquiv R)]
-  simp only [Fintype.card_sum, Fintype.card_fin, card_Q15]
+  simp only [Fintype.card_sum, Fintype.card_fin, QRM15.card]
   omega
 
 /-- The factory of `r` rounds has `(7 · 15 ^ r - 5) / 2` qubits. -/
@@ -167,7 +167,7 @@ theorem card_Q_depth (r : ℕ) : 2 * Fintype.card (Fac.depth r).Q + 5 = 7 * 15 ^
     have e : Fintype.card (Fac.depth (r + 1)).Q = 35 + 15 * Fintype.card (Fac.depth r).Q := by
       change Fintype.card
         (DistillCircuit.DQ ({x : Fin 4 → ZMod 2 // x ≠ 0} × (Fac.depth r).Q)) = _
-      rw [card_DQ, Fintype.card_prod, card_Q15]
+      rw [card_DQ, Fintype.card_prod, QRM15.card]
     rw [e, pow_succ]
     omega
 

@@ -110,7 +110,7 @@ theorem singleShot_rounds_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε 
   have hK0 : 0 ≤ 1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by positivity
   intro t
   induction t with
-  | zero => exact fun _ => ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | zero => exact fun _ => ⟨x 0, by rw [F2.vec_add_self]; exact Submodule.zero_mem _, hx0⟩
   | succ t ih =>
     intro ht
     have htT : t < T := by omega
@@ -139,7 +139,7 @@ theorem singleShot_rounds_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε 
     refine ⟨s + f t, ?_, ?_⟩
     · rw [hx t htT]
       set o := output CA CB (noisySyn CA CB (x t) (η t)) (Lf t)
-      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, add_self_F2,
+      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, F2.vec_add_self,
         add_zero]
       exact hmem
     · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by

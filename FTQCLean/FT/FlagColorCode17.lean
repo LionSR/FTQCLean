@@ -34,6 +34,8 @@ B. W. Reichardt, Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329.
 -/
 
 open Finset
+open F2 (indicator)
+open FTQCLean.Cert (maskOfVec)
 
 namespace PauliFrame
 
@@ -111,16 +113,16 @@ theorem core_masks : ∀ S : Finset (Fin 8), S.card ≤ 2 → ∀ T ∈ S.powers
     ∀ R : Finset (Fin 6), S.card + R.card ≤ 2 →
     ∀ P Q : Finset (Fin 3), S.card + R.card + P.card + Q.card ≤ 2 →
     ∀ A ∈ R.powerset, ∀ B ∈ R.powerset, A ∪ B = R →
-    threeFlagEight.flagOf (FlagSchedule.ind T) (FlagSchedule.ind A) (FlagSchedule.ind B)
-      (FlagSchedule.ind P) (FlagSchedule.ind Q) ≠ 0 → ∀ D ∈ S.powerset,
-    (hookMask (fcode3 (threeFlagEight.flagOf (FlagSchedule.ind T) (FlagSchedule.ind A)
-      (FlagSchedule.ind B) (FlagSchedule.ind P) (FlagSchedule.ind Q)))
+    threeFlagEight.flagOf (indicator T) (indicator A) (indicator B)
+      (indicator P) (indicator Q) ≠ 0 → ∀ D ∈ S.powerset,
+    (hookMask (fcode3 (threeFlagEight.flagOf (indicator T) (indicator A)
+      (indicator B) (indicator P) (indicator Q)))
       (S.card + R.card + P.card + Q.card)).testBit
-        (encW (threeFlagEight.hookPatOf (FlagSchedule.ind T) (FlagSchedule.ind A) +
-          indPat D)) = true ∧
-    (dataMask (fcode3 (threeFlagEight.flagOf (FlagSchedule.ind T) (FlagSchedule.ind A)
-      (FlagSchedule.ind B) (FlagSchedule.ind P) (FlagSchedule.ind Q)))
-      (S.card + R.card + P.card + Q.card)).testBit (encW (indPat D)) = true := by
+        (maskOfVec (threeFlagEight.hookPatOf (indicator T) (indicator A) +
+          indicator D)) = true ∧
+    (dataMask (fcode3 (threeFlagEight.flagOf (indicator T) (indicator A)
+      (indicator B) (indicator P) (indicator Q)))
+      (S.card + R.card + P.card + Q.card)).testBit (maskOfVec (indicator D)) = true := by
   decide +kernel
 
 end ThreeFlag
@@ -131,13 +133,13 @@ theorem SchedFaults.patterns (φ : SchedFaults 8 3 6) (h2 : φ.count ≤ 2)
     (hfl : FlagCircuit.schedFlag threeFlagEight φ ≠ 0) :
     ∃ m, 1 ≤ m ∧ m ≤ φ.count ∧
       (ThreeFlag.hookMask (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagEight φ)) m).testBit
-        (encW (FlagCircuit.schedHook threeFlagEight φ + Symp.x φ.gateData)) ∧
+        (maskOfVec (FlagCircuit.schedHook threeFlagEight φ + Symp.x φ.gateData)) ∧
       (ThreeFlag.hookMask (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagEight φ)) m).testBit
-        (encW (FlagCircuit.schedHook threeFlagEight φ + Symp.z φ.gateData)) ∧
+        (maskOfVec (FlagCircuit.schedHook threeFlagEight φ + Symp.z φ.gateData)) ∧
       (ThreeFlag.dataMask (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagEight φ)) m).testBit
-        (encW (Symp.x φ.gateData)) ∧
+        (maskOfVec (Symp.x φ.gateData)) ∧
       (ThreeFlag.dataMask (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagEight φ)) m).testBit
-        (encW (Symp.z φ.gateData)) := by
+        (maskOfVec (Symp.z φ.gateData)) := by
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
       hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
@@ -203,15 +205,15 @@ theorem code_zero : code 0 = 0 := by decide
 
 /-- The code of the transported pattern with the binary digits of `n`. -/
 def patCode {w : ℕ} (pos : Fin w → Fin 17) (n : ℕ) : ℕ :=
-  code (Symp.x (push pos (Symp.mk (decodeW w n) 0)))
+  code (Symp.x (push pos (Symp.mk (ClusterSearch.maskVec w n) 0)))
 
 theorem code_x_push {w : ℕ} (pos : Fin w → Fin 17) (v : Symp (Fin w) F2) :
-    code (Symp.x (push pos v)) = patCode pos (encW (Symp.x v)) := by
+    code (Symp.x (push pos v)) = patCode pos (maskOfVec (Symp.x v)) := by
   rw [patCode, decodeW_encW]
   rfl
 
 theorem code_z_push {w : ℕ} (pos : Fin w → Fin 17) (v : Symp (Fin w) F2) :
-    code (Symp.z (push pos v)) = patCode pos (encW (Symp.z v)) := by
+    code (Symp.z (push pos v)) = patCode pos (maskOfVec (Symp.z v)) := by
   rw [patCode, decodeW_encW]
   rfl
 

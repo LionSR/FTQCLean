@@ -48,7 +48,7 @@ theorem noisySyn_add_of_mem_dual_C_Z (e : Sq A B → F2) (η : Bool × G → A �
 theorem noisySyn_eq_of_add_mem (η : Bool × G → A × B → F2) {x y : Sq A B → F2}
     (hxy : x + y ∈ (code CA CB).C_X) : noisySyn CA CB x η = noisySyn CA CB y η := by
   have hx : x = y + (x + y) := by
-    rw [add_comm x y, ← add_assoc, add_self_F2, zero_add]
+    rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
   rw [hx, noisySyn_add_of_mem_dual_C_Z y η ((code CA CB).orth hxy)]
 
 /-- **One round for an error equivalent to a small one.** If `x + y ∈ C_X` and `y` satisfies the
@@ -90,7 +90,7 @@ theorem singleShot_round_of_equiv {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 
   refine ⟨s, hs, ?_⟩
   set o := output CA CB (noisySyn CA CB y η) Lf
   have e1 : (x + y) + (y + o + s) = x + o + s := by
-    rw [show (x + y) + (y + o + s) = x + (y + y) + o + s by abel, add_self_F2, add_zero]
+    rw [show (x + y) + (y + o + s) = x + (y + y) + o + s by abel, F2.vec_add_self, add_zero]
   rw [← e1]
   exact Submodule.add_mem _ hxy hmem
 
@@ -132,7 +132,7 @@ theorem singleShot_rounds {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) 
   have h1ε : 0 < 1 - ε := by linarith
   intro t
   induction t with
-  | zero => exact ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | zero => exact ⟨x 0, by rw [F2.vec_add_self]; exact Submodule.zero_mem _, hx0⟩
   | succ t ih =>
     obtain ⟨y, hxy, hy⟩ := ih
     have hd1 : (0 : ℝ) < ρ * Δ := by positivity
@@ -155,7 +155,7 @@ theorem singleShot_rounds {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) 
     refine ⟨s + f t, ?_, ?_⟩
     · rw [hx t]
       set o := output CA CB (noisySyn CA CB (x t) (η t)) (Lf t)
-      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, add_self_F2,
+      rw [show x t + o + f t + (s + f t) = x t + o + s + (f t + f t) by abel, F2.vec_add_self,
         add_zero]
       exact hmem
     · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by

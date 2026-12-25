@@ -348,12 +348,6 @@ theorem sum_submatrix {ι X Y : Type} (s : Finset ι) (M : ι → Matrix X X ℂ
   ext a b
   simp [Matrix.sum_apply]
 
-/-- A finite sum of matrices in the first factor of a Kronecker product. -/
-theorem sum_kronecker {ι X Y : Type} (s : Finset ι) (A : ι → Matrix X X ℂ) (B : Matrix Y Y ℂ) :
-    (∑ i ∈ s, A i) ⊗ₖ B = ∑ i ∈ s, A i ⊗ₖ B := by
-  ext a b
-  simp [Matrix.sum_apply, Finset.sum_mul]
-
 omit [Fintype Q] [DecidableEq Q] [Fintype Eb] [DecidableEq Eb] in
 /-- An operator on the register, the environment and the copy register, of product form. -/
 theorem kronecker_kronecker_submatrix_copyEquiv (G : Matrix (Q → F2) (Q → F2) ℂ)
@@ -516,12 +510,6 @@ theorem firstAt_eq_some {jq : Q → Fin (n + 2)} (hinj : Function.Injective jq) 
   have h : ∃ q', jq q' = jq q := ⟨q, rfl⟩
   rw [firstAt, dite_eq_left h]
   exact congrArg some (hinj h.choose_spec)
-
-omit [DecidableEq Q] in
-/-- A location that is the first location of no qubit holds no qubit. -/
-theorem firstAt_eq_none {jq : Q → Fin (n + 2)} {j : Fin (n + 2)} (h : ∀ q, jq q ≠ j) :
-    firstAt jq j = none := by
-  rw [firstAt, dite_eq_right (not_exists.2 h)]
 
 omit [DecidableEq Q] in
 /-- The qubit found at a location has its first location there. -/

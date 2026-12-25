@@ -141,8 +141,6 @@ def ex (x : Q → Bool) : ((Q × Pos) ⊕ D) → Bool
   | .inl (q, p) => x q && decide (placeOf o p = 0)
   | .inr _ => false
 
-theorem bool_add_self (b : Bool) : b + b = false := by cases b <;> rfl
-
 theorem sum_line_single (b : Bool) : ∑ m : Fin 5, (b && decide (m = 0)) = b := by
   cases b <;> decide
 

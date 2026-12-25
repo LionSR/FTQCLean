@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.HilbertCatPreparation
 import FTQCLean.FT.SteaneFTProtocol
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 
@@ -53,6 +54,7 @@ The register is `m + 1` cat qubits plus one verification ancilla (`Reg m`).
 -/
 
 open Finset Matrix QCode CliffordCat
+open PauliFrame.CatPrepCircuit (cnotQ)
 
 namespace VerifiedCat
 
@@ -154,29 +156,26 @@ section Circuit
 
 variable {κ : Type} [DecidableEq κ]
 
-/-- The action of `CNOT_{c → t}` on bit strings: the control bit is added to the target bit. -/
-def cxStr (c t : κ) (s : κ → F2) : κ → F2 := s + Pi.single t (s c)
-
 theorem cxStr_add (c t : κ) (s e : κ → F2) :
-    cxStr c t (s + e) = cxStr c t s + cxStr c t e := by
+    cnotQ c t (s + e) = cnotQ c t s + cnotQ c t e := by
   funext i
-  simp only [cxStr, Pi.add_apply, Pi.single_add]
+  simp only [cnotQ, Pi.add_apply, Pi.single_add]
   ring
 
-theorem cxStr_cxStr {c t : κ} (h : c ≠ t) (s : κ → F2) : cxStr c t (cxStr c t s) = s := by
+theorem cxStr_cxStr {c t : κ} (h : c ≠ t) (s : κ → F2) : cnotQ c t (cnotQ c t s) = s := by
   funext i
-  simp only [cxStr, Pi.add_apply, Pi.single_apply, h, ite_false, add_zero, add_assoc,
+  simp only [cnotQ, Pi.add_apply, Pi.single_apply, h, ite_false, add_zero, add_assoc,
     PauliFrame.f2_add_self]
 
 /-- The action of a CNOT circuit on bit strings. -/
 def runStr : List (κ × κ) → (κ → F2) → κ → F2
   | [], s => s
-  | g :: gs, s => runStr gs (cxStr g.1 g.2 s)
+  | g :: gs, s => runStr gs (cnotQ g.1 g.2 s)
 
 /-- The inverse action of a CNOT circuit on bit strings. -/
 def runInvStr : List (κ × κ) → (κ → F2) → κ → F2
   | [], s => s
-  | g :: gs, s => cxStr g.1 g.2 (runInvStr gs s)
+  | g :: gs, s => cnotQ g.1 g.2 (runInvStr gs s)
 
 theorem runStr_runInvStr {gs : List (κ × κ)} (h : ∀ g ∈ gs, g.1 ≠ g.2) (s : κ → F2) :
     runStr gs (runInvStr gs s) = s := by
@@ -337,20 +336,20 @@ theorem chainSum_of_le {k : ℕ} (hk : m ≤ k) (e : Reg m → F2) : chainSum m 
         omega
 
 theorem chainSum_step {k : ℕ} (hk : k < m) (e : Reg m → F2) :
-    chainSum m (k + 1) (cxStr (chainGate m ⟨k, hk⟩).1 (chainGate m ⟨k, hk⟩).2 e) =
+    chainSum m (k + 1) (cnotQ (chainGate m ⟨k, hk⟩).1 (chainGate m ⟨k, hk⟩).2 e) =
       chainSum m k e := by
   set c : Fin (m + 1) := ⟨k, by omega⟩
   set d : Fin (m + 1) := ⟨k + 1, by omega⟩
   have hc : (chainGate m ⟨k, hk⟩).1 = some c := rfl
   have hd : (chainGate m ⟨k, hk⟩).2 = some d := rfl
   rw [hc, hd]
-  have hcx : ∀ i : Fin (m + 1), cxStr (some c) (some d) e (some i) =
+  have hcx : ∀ i : Fin (m + 1), cnotQ (some c) (some d) e (some i) =
       e (some i) + if i = d then e (some c) else 0 := by
     intro i
-    simp only [cxStr, Pi.add_apply, Pi.single_apply, Option.some.injEq]
+    simp only [cnotQ, Pi.add_apply, Pi.single_apply, Option.some.injEq]
   funext q
   rcases q with _ | j
-  · simp [chainSum, cxStr]
+  · simp [chainSum, cnotQ]
   · simp only [chainSum, Option.elim]
     by_cases hj : j.val < k
     · rw [ite_eq_left (by omega), ite_eq_left hj, hcx,
@@ -395,7 +394,7 @@ theorem runStr_verifGates (s : Reg m → F2) :
     runStr (verifGates m) s = fun q => q.elim (s none + s (some 0) + s (some (Fin.last m)))
       fun j => s (some j) := by
   funext q
-  rcases q with _ | j <;> simp [verifGates, runStr, cxStr, add_assoc]
+  rcases q with _ | j <;> simp [verifGates, runStr, cnotQ, add_assoc]
 
 /-- Gates with target the ancilla do not change the cat qubits. -/
 theorem runStr_some_of_target_none {gs : List (Reg m × Reg m)} (h : ∀ g ∈ gs, g.2 = none)
@@ -403,7 +402,7 @@ theorem runStr_some_of_target_none {gs : List (Reg m × Reg m)} (h : ∀ g ∈ g
   induction gs generalizing s with
   | nil => rfl
   | cons g gs ih =>
-    rw [runStr, ih (fun g hg => h g (List.mem_cons_of_mem _ hg)), cxStr, Pi.add_apply,
+    rw [runStr, ih (fun g hg => h g (List.mem_cons_of_mem _ hg)), cnotQ, Pi.add_apply,
       h g List.mem_cons_self, Pi.single_apply, ite_eq_right (by simp), add_zero]
 
 theorem catGates_drop_of_le {k : ℕ} (hk : k ≤ m) :

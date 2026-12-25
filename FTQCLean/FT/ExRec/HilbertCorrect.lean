@@ -189,12 +189,6 @@ def correctOn [Fintype L] [Fintype R] [Fintype X] [Fintype Y] (Din : Matrix (L �
 
 variable [Fintype L] [Fintype R] [Fintype X] [Fintype Y]
 
-theorem mem_correctOn {Din : Matrix (L × R) X ℂ} {Dout : Matrix (L' × R') Y ℂ}
-    {G : Matrix L' L ℂ} {𝓛 : Set (Matrix X Z ℂ)} {W : Matrix Y X ℂ} :
-    W ∈ correctOn Din Dout G 𝓛 ↔
-      ∃ A : Matrix R' R ℂ, ∀ ℓ ∈ 𝓛, Dout * W * ℓ = (G ⊗ₖ A) * (Din * ℓ) :=
-  Iff.rfl
-
 /-- Correctness after every operator of `𝓛` is correctness after every linear combination of
 them: for a fixed syndrome operator `A` the equation is linear in the leading operator. -/
 theorem correctOn_span {Din : Matrix (L × R) X ℂ} {Dout : Matrix (L' × R') Y ℂ}
@@ -437,7 +431,7 @@ theorem filter_mul_starDecode_of_forall_mem {Z : Type*} [Fintype Z] {s : ℕ}
     ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead) = (F.embed z)ᴴ * lead := by
   have hPi : (S.errorSpace s).projMatrix * lead = lead :=
-    PauliFrame.matrix_eq_of_forall_mulVec fun v => by
+    eq_of_forall_mulVec_eq fun v => by
       rw [← Matrix.mulVec_mulVec, (S.errorSpace s).projMatrix_mulVec_of_mem (h v)]
   calc ((1 : Matrix (lam → F2) (lam → F2) ℂ) ⊗ₖ Pauli.syndromeFilter F.gen s) *
         ((F.embed z)ᴴ * lead)
@@ -711,7 +705,7 @@ theorem RealizesGate.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : G
           (Pauli.toMatrix_mem_siteErrors hE) s_out
         have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
             (c * c') • (Pauli.toMatrix E * F.encoderMatrix z * U_L) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
+          refine eq_of_forall_mulVec_eq fun v => ?_
           rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
             hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState, hPE _ (hcode' v),
             hcode, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, smul_smul]
@@ -741,6 +735,20 @@ theorem mem_gaSpace {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t s :
   simp only [gaSpace, Submodule.mem_iInf, Submodule.mem_inf, mem_correctSpace]
   exact ⟨fun h => ⟨fun r hr => (h r hr).1, fun r hr => (h r hr).2⟩,
     fun h r hr => ⟨h.prop r hr, h.correct r hr⟩⟩
+
+/-- The gate properties GPP and GCP with `s` faults imply them with more faults. -/
+theorem IsGa.mono {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t s s' : ℕ}
+    {U : Matrix (lam → F2) (lam → F2) ℂ} {op : Matrix (ι → F2) (ι → F2) ℂ}
+    (h : IsGa F z t U op s) (hs : s ≤ s') : IsGa F z t U op s' :=
+  ⟨fun r hr ψ hψ => S.errorSpace_mono (by omega) (h.prop r (by omega) ψ hψ),
+    fun r hr => h.correct r (by omega)⟩
+
+/-- The error-correction properties ECRP and ECCP with `s` faults imply them with more faults. -/
+theorem IsFTECH.mono {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t s s' : ℕ}
+    {op : Matrix (ι → F2) (ι → F2) ℂ} (h : IsFTECH F z t op s) (hs : s ≤ s') :
+    IsFTECH F z t op s' :=
+  ⟨fun hs' ψ => S.errorSpace_mono hs (h.ecrp (hs.trans hs') ψ),
+    fun r hr => h.eccp r (by omega)⟩
 
 end Gadget
 
@@ -816,15 +824,6 @@ def mulComp (C₂ : LocGadget Q Loc₂ (Matrix Y X ℂ)) (C₁ : LocGadget Q Loc
           simp only [h1, h2, C₂.eval.map_update_smul, Matrix.smul_mul] }
 
 variable {C₂ : LocGadget Q Loc₂ (Matrix Y X ℂ)} {C₁ : LocGadget Q Loc₁ (Matrix X Z ℂ)}
-
-theorem mulComp_eval (N : Loc₁ ⊕ Loc₂ → Matrix (Q → F2) (Q → F2) ℂ) :
-    (mulComp C₂ C₁).eval N = C₂.eval (fun l => N (.inr l)) * C₁.eval (fun l => N (.inl l)) :=
-  rfl
-
-theorem pauliBranch_mulComp (P : Loc₁ ⊕ Loc₂ → Pauli Q) :
-    (mulComp C₂ C₁).pauliBranch P =
-      C₂.pauliBranch (fun l => P (.inr l)) * C₁.pauliBranch (fun l => P (.inl l)) :=
-  rfl
 
 /-- A Pauli branch of a composite circuit on `Φ` is a pair of Pauli branches of its parts on
 `Φ.toLeft` and `Φ.toRight`. -/

@@ -34,7 +34,7 @@ codewords, and the stabilizers of a verified ancilla flip its comparisons by sim
 
 ## Main statements
 
-* `QCoh.p0est_add`, `QCoh.trEcs_add`: the estimate of a verified ancilla and the trackers of the
+* `CSSTower.p0est_add`, `QCoh.trEcs_add`: the estimate of a verified ancilla and the trackers of the
   EC gadgets are invariant under codeword-shaped flips (decoding is affine along codewords,
   `CSSTower.dec_add_of_syn`, and the coset leader is constant on cosets of the simplex code,
   `CSSTower.ldr_add_of_exact`).
@@ -73,33 +73,6 @@ theorem dec_add_add {d : W7} (hd : syn d = 0) (h e : W7) :
     dec (h + d + e) = dec (h + e) + par d := by
   rw [show h + d + e = d + (h + e) by abel, dec_add_of_syn hd, add_comm]
 
-theorem w7_add_self (v : W7) : v + v = 0 := by
-  funext i
-  change v i + v i = false
-  cases v i <;> rfl
-
-/-- **The estimate of a verified ancilla is invariant under simplex flips of its comparisons.** -/
-theorem p0est_add {ρ δ : Fin 2 → W7} (h0 : Exact (δ 0) 0) (h1 : Exact (δ 1) 0) :
-    p0est (ρ + δ) = p0est ρ := by
-  unfold p0est
-  have e : (ρ + δ) 0 + (ρ + δ) 1 = (δ 0 + δ 1) + (ρ 0 + ρ 1) := by
-    simp only [Pi.add_apply]
-    abel
-  have hs : Exact (δ 0 + δ 1) 0 := by simpa using h0.add h1
-  have hiff : Exact ((δ 0 + δ 1) + (ρ 0 + ρ 1)) 0 ↔ Exact (ρ 0 + ρ 1) 0 := by
-    constructor
-    · intro h
-      have := hs.add h
-      rwa [← add_assoc, w7_add_self, zero_add, add_zero] at this
-    · intro h
-      simpa using hs.add h
-  rw [e]
-  by_cases hρ : Exact (ρ 0 + ρ 1) 0
-  · simp only [hiff.mpr hρ, hρ, ↓reduceIte, Pi.add_apply]
-    rw [add_comm (ρ 0), ldr_add_of_exact h0]
-  · have hρ' : ¬Exact ((δ 0 + δ 1) + (ρ 0 + ρ 1)) 0 := fun h => hρ (hiff.mp h)
-    simp only [hρ', hρ, ↓reduceIte]
-
 end Words
 
 /-! ### Codeword-shaped record flips -/
@@ -137,12 +110,12 @@ variable {δ : Site P → Bool} {τ : L → Bool}
 theorem CwFlip.p0est_es (hδ : CwFlip P δ τ) (k : Lnk P) (h : Bool) (r : Site P → Bool) :
     p0est (pRec (es P k h) (r + δ)) = p0est (pRec (es P k h) r) := by
   rw [pRec_add]
-  exact p0est_add (hδ.ec_cmp k h 0) (hδ.ec_cmp k h 1)
+  exact p0est_add _ _ (hδ.ec_cmp k h 0) (hδ.ec_cmp k h 1)
 
 theorem CwFlip.p0est_gs (hδ : CwFlip P δ τ) (l : L) (r : Site P → Bool) :
     p0est (pRec (gs P l) (r + δ)) = p0est (pRec (gs P l) r) := by
   rw [pRec_add]
-  exact p0est_add (hδ.gad_cmp l 0) (hδ.gad_cmp l 1)
+  exact p0est_add _ _ (hδ.gad_cmp l 0) (hδ.gad_cmp l 1)
 
 /-- **A half of an EC gadget is blind to codeword-shaped flips.** -/
 theorem CwFlip.trHalf_add (hδ : CwFlip P δ τ) (t : Bool) (k : Lnk P) (h : Bool)
@@ -209,18 +182,6 @@ end Rel
 section Track
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
-
-theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) :
-    ∀ (qs : List Q) (tr : TrSt Q L), (trEcs P o l r tr qs).reg = tr.reg
-  | [], _ => rfl
-  | q :: qs, tr => by
-    unfold trEcs
-    simp only [List.foldl_cons]
-    refine (trEcs_reg o l r qs _).trans ?_
-    split_ifs
-    · simp only [trEC, trHalf]
-      split_ifs <;> rfl
-    · rfl
 
 /-- The EC trackers do not change the decoded record, and depend on the frames only. -/
 theorem trEcs_congr (o : Bool) (l : L) (r : Site P → Bool) :

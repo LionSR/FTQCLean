@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.NonMarkovianModel
+import FTQCLean.ForMathlib.Probability.RademacherMGF
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -104,12 +105,6 @@ theorem integral_mono_of_nonneg {φ : ℝ → ℝ} (hφ0 : ∀ s, 0 ≤ φ s) {s
     0 ≤ ∫ r in (0 : ℝ)..s, φ r ∧ ∫ r in (0 : ℝ)..s, φ r ≤ ∫ r in (0 : ℝ)..t, φ r :=
   ⟨intervalIntegral.integral_nonneg hs fun r _ => hφ0 r,
     intervalIntegral.integral_mono_interval le_rfl hs hst (Filter.Eventually.of_forall hφ0) hφ⟩
-
-/-- The exponential series as a sum, `∑ xⁿ / n! = eˣ`. -/
-theorem hasSum_pow_div_factorial_exp (x : ℝ) :
-    HasSum (fun n => x ^ n / n.factorial) (Real.exp x) := by
-  rw [Real.exp_eq_exp_ℝ]
-  exact NormedSpace.expSeries_div_hasSum_exp x
 
 /-- An element of norm at most `m Φⁿ / n!` for every `n` is zero. -/
 theorem eq_zero_of_forall_norm_le_pow_div {E : Type*} [NormedAddCommGroup E] {x : E} {m Φ : ℝ}
@@ -221,7 +216,7 @@ omit [CompleteSpace A] in
 /-- `‖𝒯 exp (-i ∫₀ᵀ H)‖ ≤ exp ∫₀ᵀ ‖H‖`. -/
 theorem norm_dysonExp_le {H : ℝ → A} {T : ℝ} (hT : 0 ≤ T) (hH : IntervalIntegrable H volume 0 T) :
     ‖dysonExp H T‖ ≤ Real.exp (∫ s in (0 : ℝ)..T, ‖H s‖) :=
-  tsum_of_norm_bounded (hasSum_pow_div_factorial_exp _)
+  tsum_of_norm_bounded (RademacherMGF.hasSum_exp _)
     fun n => norm_dysonTerm_le hH n ⟨hT, le_rfl⟩
 
 omit [CompleteSpace A] in
@@ -259,7 +254,7 @@ theorem dysonExp_eq_one_add_integral {H : ℝ → A} {T : ℝ} (hH : IntervalInt
         (norm_dysonTerm_le_of_mem hH n (hsub s hs)) (norm_nonneg _))
     · exact Filter.Eventually.of_forall fun s _ =>
         (Real.summable_pow_div_factorial M).mul_left _
-    · simp_rw [tsum_mul_left, (hasSum_pow_div_factorial_exp M).tsum_eq]
+    · simp_rw [tsum_mul_left, (RademacherMGF.hasSum_exp M).tsum_eq]
       exact ((hH.mono_set htT).norm).mul_const _
     · refine Filter.Eventually.of_forall fun s hs => ?_
       exact (((summable_dysonTerm hH (hsub s hs)).of_norm.hasSum).mul_left (H s)).const_smul
@@ -408,7 +403,7 @@ theorem norm_dysonExp_sub_le {H G : ℝ → A} {T : ℝ} (hT : 0 ≤ T)
     ‖dysonExp H T - dysonExp G T‖ ≤ (∫ s in (0 : ℝ)..T, ‖H s - G s‖) *
       Real.exp ((∫ s in (0 : ℝ)..T, ‖H s‖) + ∫ s in (0 : ℝ)..T, ‖G s‖) := by
   rw [dysonExp_sub_eq_tsum hH hG ⟨hT, le_rfl⟩]
-  exact tsum_of_norm_bounded ((hasSum_pow_div_factorial_exp _).mul_left _)
+  exact tsum_of_norm_bounded ((RademacherMGF.hasSum_exp _).mul_left _)
     fun n => norm_dysonTerm_succ_sub_le hH hG n ⟨hT, le_rfl⟩
 
 omit [NormOneClass A] [CompleteSpace A] in

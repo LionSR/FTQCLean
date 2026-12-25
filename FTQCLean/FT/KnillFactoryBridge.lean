@@ -432,15 +432,6 @@ theorem blockOf_add {M A : Type} (v w : Symp (M × A) F2) (j : M) :
 def glueRep (v : Symp (Lev m × KA m) F2) : Symp (Pos (m + 1)) F2 :=
   glue fun j => rep (blockOf v j)
 
-theorem glueRep_add (v w : Symp (Lev m × KA m) F2) :
-    glueRep rep (v + w) = glueRep rep v + glueRep rep w := by
-  have h : (fun j => rep (blockOf (v + w) j)) =
-      (fun j => rep (blockOf v j)) + fun j => rep (blockOf w j) := by
-    funext j
-    simp [blockOf_add]
-  rw [glueRep, h, glue_add]
-  rfl
-
 theorem lift_glueRep (hrep : IsRep rep) (v : Symp (Lev m × KA m) F2) :
     lift m (glueRep rep v) = v := by
   rw [lift_apply]

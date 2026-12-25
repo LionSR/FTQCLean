@@ -29,8 +29,8 @@ open Matrix OperatorQEC Kronecker PauliRotationCalculus
 
 namespace PauliProductInjection
 
-local notation "σX" => Universality.pauliX
-local notation "σZ" => Universality.pauliZ
+local notation "σX" => Clifford.qubitX
+local notation "σZ" => Clifford.qubitZ
 
 section Prob
 

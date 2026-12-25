@@ -49,7 +49,7 @@ theorem chain_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
@@ -69,7 +69,7 @@ theorem chain_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
             ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) : ℕ) : ℝ) *
           ((p / 16) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) *
             (1 - p) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
@@ -83,7 +83,7 @@ theorem chain_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
       ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
           (chainW d k T m0 m1)),
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
@@ -137,7 +137,7 @@ theorem chainX_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1))
               (dem (circHT (chainSched d k T m0 m1))
@@ -159,7 +159,7 @@ theorem chainX_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
             ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) : ℕ) : ℝ) *
           ((p / 16) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) *
             (1 - p) ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) T)
@@ -171,7 +171,7 @@ theorem chainX_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
           (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
           (faultModelHT (chainSched d k T m0 m1))),
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) T)
@@ -212,7 +212,7 @@ theorem chain_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
@@ -229,7 +229,7 @@ theorem chain_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
       ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
           (chainW d k T m0 m1)),
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
@@ -268,7 +268,7 @@ theorem chainX_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1))
               (dem (circHT (chainSched d k T m0 m1))
@@ -287,7 +287,7 @@ theorem chainX_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
           (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
           (faultModelHT (chainSched d k T m0 m1))),
         ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) * (1 - p) ^ (d / 2 + 1)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) T)
@@ -324,7 +324,7 @@ theorem chain_exact_exponent (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd :
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
@@ -341,7 +341,7 @@ theorem chain_exact_exponent (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd :
       ∀ dec : Decoder (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
           (chainW d k T m0 m1)),
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) * (1 - p) ^ ((d + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
@@ -377,7 +377,7 @@ theorem chain_exact_exponent_time (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) 
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
@@ -397,7 +397,7 @@ theorem chain_exact_exponent_time (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) 
             ((M + 1) / 2) : ℕ) : ℝ) *
           ((p / 16) ^ ((M + 1) / 2) *
             (1 - p) ^ ((M + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d k) d) (T := T) (patchZ d k)
@@ -431,7 +431,7 @@ theorem chainX_exact_exponent (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd 
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1))
               (dem (circHT (chainSched d k T m0 m1))
@@ -450,7 +450,7 @@ theorem chainX_exact_exponent (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd 
           (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
           (faultModelHT (chainSched d k T m0 m1))),
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) * (1 - p) ^ ((d + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) T)
@@ -483,7 +483,7 @@ theorem chainX_exact_exponent_time (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
       (∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1))
               (dem (circHT (chainSched d k T m0 m1))
@@ -505,7 +505,7 @@ theorem chainX_exact_exponent_time (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
             ((M + 1) / 2) : ℕ) : ℝ) *
           ((p / 16) ^ ((M + 1) / 2) *
             (1 - p) ^ ((M + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d k) d) T)
@@ -544,7 +544,7 @@ theorem memory_exact_exponent (d T : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) {p :
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T))
               (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -559,7 +559,7 @@ theorem memory_exact_exponent (d T : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) {p :
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p)) ∧
       ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)),
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) * (1 - p) ^ ((d + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
@@ -587,7 +587,7 @@ theorem memoryX_exact_exponent (d T : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) {p 
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T))
               (dem (circHT (memSch d T))
@@ -606,7 +606,7 @@ theorem memoryX_exact_exponent (d T : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) {p 
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
           (faultModelHT (memSch d T))),
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) * (1 - p) ^ ((d + 1) / 2)) ≤
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d 0) d) T)

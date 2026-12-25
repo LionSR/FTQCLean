@@ -57,7 +57,7 @@ theorem tvR_exact_exponent (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -68,7 +68,7 @@ theorem tvR_exact_exponent (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
       ∀ (dec' : Decoder (memDemTM S E W)) {p : ℝ}, 0 ≤ p → p ≤ 1 →
           ((N.choose ((N + 1) / 2) : ℕ) : ℝ) *
               ((p / 16) ^ ((N + 1) / 2) * (1 - p) ^ ((N + 1) / 2)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -117,7 +117,7 @@ theorem tvRH_exact_exponent (B : LinearCode F2 V)
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -129,7 +129,7 @@ theorem tvRH_exact_exponent (B : LinearCode F2 V)
         p ≤ 1 →
           ((N.choose ((N + 1) / 2) : ℕ) : ℝ) *
               ((p / 16) ^ ((N + 1) / 2) * (1 - p) ^ ((N + 1) / 2)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T)
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))

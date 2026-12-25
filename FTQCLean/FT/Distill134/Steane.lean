@@ -81,10 +81,10 @@ variable (hZ : F.zbar 0 = Steane713.logicalZ) (hX : F.xbar 0 = Steane713.logical
 include hZ hX in
 /-- The transversal Hadamard of the Steane code is a fault-tolerant logical Hadamard. -/
 theorem hadBlock_isFTGate (S : Finset Q15) (a : Q15) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTGate (if a ∈ S then hL else 1)
+    (F.toIdealDecoder z hMin steane_distGE).IsFTGate (if a ∈ S then hBar else 1)
       (hadBlock S a) 0 := by
   have h := F.transversal1_isFTGate z hMin steane_distGE
-    (u := fun _ => if a ∈ S then hadOne else 1) (U := if a ∈ S then hL else 1)
+    (u := fun _ => if a ∈ S then hadOne else 1) (U := if a ∈ S then hBar else 1)
     (fun _ => by split_ifs; exacts [hadOne_unitary, one_mem _])
     (by
       split_ifs
@@ -118,10 +118,6 @@ theorem NetBranch.toPlusPrep_state (b : NetBranch) :
   rw [← QCode.piKron_mulVec_blockVec, piKron_hadBlock, Matrix.mulVec_mulVec,
     QCode.transversalOp_mul, NetBranch.state]
   simp only [Matrix.mul_assoc]
-
-theorem NetBranch.toPlusPrep_faults (b : NetBranch) :
-    (b.toPlusPrep (z := z) (hMin := hMin) hZ hX).faults = b.faults :=
-  rfl
 
 /-! ### Steps 6–7 -/
 

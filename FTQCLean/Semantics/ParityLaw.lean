@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
+import FTQCLean.Codes.Quantum.SurfacePreparation
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Circuit.ZBack
 
@@ -77,49 +79,18 @@ theorem sum_neg_one_pow_trace_branchOp (c : FlatCircuit Q) (hc : MeasHermitian c
 
 /-! ### Fourier inversion over `F₂^O` -/
 
-/-- The character sum `∑_s (-1)^{s ⬝ v} = 2^{|O|} [v = 0]`. -/
-theorem sum_neg_one_pow_dotProduct_F2 {O : Type} [Fintype O] [DecidableEq O] (v : O → F2) :
-    ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ v).val =
-      if v = 0 then (2 : ℂ) ^ Fintype.card O else 0 := by
-  split_ifs with hv
-  · subst hv
-    simp [ZMod.card]
-  · obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hv (funext h)
-    have h1 : (Pi.single i (1 : F2)) ⬝ᵥ v = 1 := by
-      rw [single_dotProduct, one_mul]
-      exact F2.eq_one_of_ne_zero hi
-    set T := ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ v).val
-    have hT : T = -T := by
-      calc T = ∑ s : O → F2, (-1 : ℂ) ^ ((s + Pi.single i 1) ⬝ᵥ v).val :=
-            (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
-        _ = -T := by
-          simp only [add_dotProduct, neg_one_pow_add_F2, h1,
-            show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, T]
-    have : (2 : ℂ) * T = 0 := by linear_combination hT
-    simpa using this
-
-theorem add_self_F2 {O : Type} (v : O → F2) : v + v = 0 := by
-  funext i
-  change v i + v i = 0
-  generalize v i = a
-  revert a
-  decide
-
 /-- The indicator of `x = o` as a character sum. -/
 theorem indicator_eq_sum_neg_one_pow {O : Type} [Fintype O] [DecidableEq O] (x o : O → F2) :
     (if x = o then (1 : ℂ) else 0) =
       ((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ (x + o)).val := by
-  rw [sum_neg_one_pow_dotProduct_F2]
+  rw [F2.sum_neg_one_pow_dotProduct]
   have h2 : (2 : ℂ) ^ Fintype.card O ≠ 0 := pow_ne_zero _ two_ne_zero
   by_cases h : x = o
   · subst h
-    rw [ite_eq_left rfl, ite_eq_left (add_self_F2 x)]
+    rw [ite_eq_left rfl, ite_eq_left (F2.vec_add_self x)]
     exact (inv_mul_cancel₀ h2).symm
   · have h' : x + o ≠ 0 := fun h0 => h (by
-      calc x = x + (o + o) := by rw [add_self_F2, add_zero]
+      calc x = x + (o + o) := by rw [F2.vec_add_self, add_zero]
         _ = (x + o) + o := (add_assoc _ _ _).symm
         _ = o := by rw [h0, zero_add])
     rw [ite_eq_right h, ite_eq_right h', mul_zero]
@@ -169,7 +140,7 @@ theorem sum_cleanDetObsProb_eq {D O : Type} [Fintype D] [Fintype O] [DecidableEq
   refine Finset.sum_congr rfl fun s _ => ?_
   rw [← sum_neg_one_pow_trace_branchOp c hc (hcomm s), Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ => ?_
-  rw [dotProduct_add, neg_one_pow_add_F2, Matrix.dotProduct_mulVec]
+  rw [dotProduct_add, F2.neg_one_pow_val_add, Matrix.dotProduct_mulVec]
   simp only [Matrix.mul_assoc]
   ring
 
@@ -242,12 +213,6 @@ noncomputable def zBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype 
     (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ))).re
 
 
-theorem toMatrix_ofZ_mulVec {ι : Type} [Fintype ι] [DecidableEq ι] (v : ι → F2)
-    (ψ : (ι → F2) → ℂ) :
-    Pauli.toMatrix (Pauli.ofZ v) *ᵥ ψ = fun x => (-1 : ℂ) ^ (v ⬝ᵥ x).val * ψ x := by
-  funext x
-  simp [Matrix.mulVec, dotProduct, Pauli.toMatrix_apply]
-
 theorem sum_smul_dotProduct {ι O : Type} [Fintype ι] [Fintype O] (s : O → F2) (z : O → ι → F2)
     (x : ι → F2) : (∑ i, s i • z i) ⬝ᵥ x = s ⬝ᵥ fun i => z i ⬝ᵥ x := by
   simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul,
@@ -265,7 +230,7 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
       star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ) =
         ∑ x : ι → F2, (-1 : ℂ) ^ (s ⬝ᵥ fun i => z i ⬝ᵥ x).val * (Complex.normSq (ψ x) : ℂ) := by
     intro s
-    rw [toMatrix_ofZ_mulVec]
+    rw [CSSPrep.toMatrix_ofZ_mulVec']
     refine Finset.sum_congr rfl fun x _ => ?_
     beta_reduce
     rw [sum_smul_dotProduct, Complex.normSq_eq_conj_mul_self]
@@ -280,7 +245,7 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
     simp only [indicator_eq_sum_neg_one_pow, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun s _ => ?_
-    rw [dotProduct_add, neg_one_pow_add_F2]
+    rw [dotProduct_add, F2.neg_one_pow_val_add]
     ring
   rw [h, Complex.re_sum]
   refine Finset.sum_congr rfl fun x _ => ?_

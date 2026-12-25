@@ -334,10 +334,6 @@ noncomputable def mbSimP {n : ℕ} {Out : Type} (C : HilbertStrip.StripCircuit n
 variable {n : ℕ} {Out : Type} {C : HilbertStrip.StripCircuit n (B → Lb) Out} {Lk : Type}
   {Λ : Layout n B Lk} {t : ℕ} {pin : B → Matrix Lb Lb ℂ} {Le Lg : Type}
 
-theorem mbSimP_admEC {k : Lk} {Fs : Finset Le} {K : HilbertStrip.KFam (B → Y)} :
-    (Q.mbSimP C Λ t pin Le Lg).admEC k Fs K ↔ (Q.mbSim C Λ t Le Lg).admEC k Fs K :=
-  Iff.rfl
-
 /-- **Every admissible gadget of `mbSim` is admissible in `mbSimP`.** -/
 theorem mbSimP_admGad_of_admGad {j : Fin (n + 2)} {Fs : Finset Lg}
     {K : HilbertStrip.KFam (B → Y)} (h : (Q.mbSim C Λ t Le Lg).admGad j Fs K) :

@@ -33,7 +33,8 @@ Source: K. Kasai, arXiv:2601.08824, Section 3; C. Zhao et al., arXiv:2604.16209,
 
 ## Main results
 
-* `AllApm.mulVec_apply`: a check of `H` sums the word at one variable of each block column.
+* `ApmSmall64.allApm_mulVec_apply`: a check of `H` sums the word at one variable of each block
+  column.
 * `AllApm.exists_partner`: every check of a variable of a word of `ker H` contains another variable
   of the word.
 * `AllApm.mulVec_comp_eval`: affine permutations commuting with all blocks preserve `ker H`.
@@ -47,22 +48,6 @@ namespace AllApm
 
 variable {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
 
-/-- A check of the block matrix of affine permutations sums the word at the variable of each block
-column that lies in this check. -/
-theorem mulVec_apply (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J)
-    (x : ZMod P) :
-    (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v) (i, x) = ∑ j, v (j, (A i j).eval x) := by
-  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockMatrix_apply]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  have h := AffinePerm.toMatrix_mulVec_apply (A i j) (fun y => v (j, y)) x
-  simpa only [Matrix.mulVec, dotProduct] using h
-
-theorem f2_eq_zero_of_ne_one {a : F2} (h : a ≠ 1) : a = 0 := by
-  revert a h; decide
-
-theorem f2_eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 := by
-  revert a h; decide
-
 /-- **Partners.** If a word of `ker H` contains the variable `(q, y)`, then the check of `(q, y)`
 in every block row contains a variable of the word in another block column. -/
 theorem exists_partner (A : Fin J → κ → AffinePerm P) {v : κ × ZMod P → F2}
@@ -72,10 +57,10 @@ theorem exists_partner (A : Fin J → κ → AffinePerm P) {v : κ × ZMod P →
   by_contra hcon
   push Not at hcon
   have h0 := congrFun hv (i, (A i q)⁻¹.eval y)
-  rw [mulVec_apply, Finset.sum_eq_single q] at h0
+  rw [ApmSmall64.allApm_mulVec_apply, Finset.sum_eq_single q] at h0
   · rw [AffinePerm.eval_eval_inv, hqy] at h0
     exact one_ne_zero h0
-  · exact fun j _ hj => f2_eq_zero_of_ne_one (hcon j hj)
+  · exact fun j _ hj => F2.eq_zero_of_ne_one (hcon j hj)
   · exact fun h => absurd (Finset.mem_univ q) h
 
 /-- **Symmetry.** An affine permutation that commutes with every block, applied to the coordinates
@@ -85,7 +70,7 @@ theorem mulVec_comp_eval (A : Fin J → κ → AffinePerm P) (h : AffinePerm P)
     blockMatrix (fun i j => (A i j).toMatrix) *ᵥ (fun p => v (p.1, h.eval p.2)) =
       fun p => (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ v) (p.1, h.eval p.2) := by
   funext ⟨i, x⟩
-  rw [mulVec_apply, mulVec_apply]
+  rw [ApmSmall64.allApm_mulVec_apply, ApmSmall64.allApm_mulVec_apply]
   refine Finset.sum_congr rfl fun j _ => ?_
   have h1 := congrArg (fun f => AffinePerm.eval f x) (hc i j).eq
   simp only [AffinePerm.eval_mul] at h1
@@ -103,7 +88,7 @@ theorem mulVec_listInd_apply (A : Fin J → κ → AffinePerm P) {T : List (κ �
     (hT : T.Nodup) (i : Fin J) (x : ZMod P) :
     (blockMatrix (fun i j => (A i j).toMatrix) *ᵥ listInd T) (i, x) =
       ((T.countP fun w => (A i w.1).eval x == w.2 : ℕ) : F2) := by
-  rw [mulVec_apply]
+  rw [ApmSmall64.allApm_mulVec_apply]
   simp only [listInd]
   rw [Finset.sum_boole, List.countP_eq_length_filter,
     ← List.toFinset_card_of_nodup (hT.filter _)]
@@ -210,7 +195,7 @@ theorem not_weight_four (A : Fin 3 → κ → AffinePerm P) {v : κ × ZMod P �
     · have hp' : p ∈ Finset.univ.filter fun p => v p ≠ 0 := hsub (List.mem_toFinset.2 hp)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp'
       simp only [listInd, hp, ite_true]
-      exact f2_eq_one_of_ne_zero hp'
+      exact F2.eq_one_of_ne_zero hp'
     · have hp' : p ∉ Finset.univ.filter fun p => v p ≠ 0 := by
         rw [← heq]; simpa using hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hp'
@@ -259,7 +244,7 @@ theorem six_le_minDist_ofCheck (A : Fin 3 → κ → AffinePerm P)
       rw [this, hammingNorm_comp_equiv, hw]
     have hv₁ : v' (q₁, r) = 1 := by
       simp only [hv'def, hhr]
-      exact f2_eq_one_of_ne_zero hp
+      exact F2.eq_one_of_ne_zero hp
     obtain ⟨q₂, h₂, hv₂⟩ := exists_partner A hv' hv₁ 0
     obtain ⟨q₃, h₃, hv₃⟩ := exists_partner A hv' hv₁ 1
     obtain ⟨q₄, h₄, hv₄⟩ := exists_partner A hv' hv₁ 2

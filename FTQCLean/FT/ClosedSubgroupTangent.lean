@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.EastinKnill
+import FTQCLean.Quantum.Register.MatrixIdentities
 import Mathlib.Topology.Algebra.Star.Unitary
 
 /-!
@@ -72,10 +73,6 @@ theorem conjTranspose_mul_self' {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryG
     Uᴴ * U = 1 :=
   Unitary.star_mul_self_of_mem hU
 
-theorem mul_conjTranspose_self' {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
-    U * Uᴴ = 1 :=
-  Unitary.mul_star_self_of_mem hU
-
 /-- The inverse in the unitary group is the conjugate transpose. -/
 theorem coe_inv' (g : Matrix.unitaryGroup n ℂ) :
     ((g⁻¹ : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = (g : Matrix n n ℂ)ᴴ :=
@@ -99,55 +96,6 @@ noncomputable local instance {n : Type*} [Fintype n] [DecidableEq n] :
     NormedAlgebra ℚ (Matrix n n ℂ) :=
   NormedAlgebra.restrictScalars ℚ ℂ (Matrix n n ℂ)
 
-/-- The `ℓ²` operator norm of a unitary matrix is at most `1`. -/
-private theorem l2_norm_le_one {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
-    ‖U‖ ≤ 1 := by
-  have hsq : ‖U‖ * ‖U‖ = ‖(1 : Matrix n n ℂ)‖ := by
-    rw [← Matrix.l2_opNorm_conjTranspose_mul_self U, conjTranspose_mul_self' hU]
-  have h1 : ‖(1 : Matrix n n ℂ)‖ ≤ 1 := by
-    have hdiag : (1 : Matrix n n ℂ) = Matrix.diagonal (fun _ : n ↦ (1 : ℂ)) := rfl
-    rw [hdiag, Matrix.l2_opNorm_diagonal]
-    exact (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp
-  nlinarith [norm_nonneg U]
-
-/-- `‖X ^ m - Y ^ m‖ ≤ m ‖X - Y‖` for contractions `X`, `Y` of a normed ring. -/
-private theorem norm_pow_sub_pow_le' {R : Type*} [NormedRing R] {X Y : R}
-    (hX : ‖X‖ ≤ 1) (hY : ‖Y‖ ≤ 1) (m : ℕ) :
-    ‖X ^ m - Y ^ m‖ ≤ (m : ℝ) * ‖X - Y‖ := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    cases m with
-    | zero => simp
-    | succ k =>
-      have hXk : ‖X ^ (k + 1)‖ ≤ 1 :=
-        (norm_pow_le' X (Nat.succ_pos k)).trans (pow_le_one₀ (norm_nonneg X) hX)
-      have hsplit : X ^ (k + 2) - Y ^ (k + 2) =
-          X ^ (k + 1) * (X - Y) + (X ^ (k + 1) - Y ^ (k + 1)) * Y := by
-        simp only [pow_succ, mul_sub, sub_mul]
-        abel
-      rw [hsplit]
-      calc ‖X ^ (k + 1) * (X - Y) + (X ^ (k + 1) - Y ^ (k + 1)) * Y‖
-          ≤ ‖X ^ (k + 1)‖ * ‖X - Y‖ + ‖X ^ (k + 1) - Y ^ (k + 1)‖ * ‖Y‖ :=
-            (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-        _ ≤ 1 * ‖X - Y‖ + ((k + 1 : ℕ) : ℝ) * ‖X - Y‖ * 1 := by gcongr
-        _ = ((k + 2 : ℕ) : ℝ) * ‖X - Y‖ := by push_cast; ring
-
-/-- The difference quotient of `s ↦ exp(s B)` at `0`, along a sequence `ε_k → 0⁺`. -/
-private theorem tendsto_exp_smul_sub_one_div' (B : Matrix n n ℂ) {ε : ℕ → ℝ}
-    (hε : ∀ k, 0 < ε k) (hε0 : Tendsto ε atTop (𝓝 0)) :
-    Tendsto (fun k ↦ (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1)) atTop (𝓝 B) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
-  have hderiv : HasDerivAt (fun s : ℝ ↦ NormedSpace.exp (s • B)) B 0 := by
-    simpa [NormedSpace.exp_zero] using hasDerivAt_exp_smul_const (𝕂 := ℝ) B 0
-  have hslope : Tendsto (fun s : ℝ ↦ s⁻¹ • (NormedSpace.exp (s • B) - 1)) (𝓝[≠] 0) (𝓝 B) := by
-    have h := hasDerivAt_iff_tendsto_slope_zero.mp hderiv
-    simpa [zero_add, zero_smul, NormedSpace.exp_zero] using h
-  have hε' : Tendsto ε atTop (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hε0
-      (Eventually.of_forall fun k ↦ (hε k).ne')
-  exact hslope.comp hε'
-
 /-- `exp(ε_k B) → 1` as `ε_k → 0`. -/
 private theorem tendsto_exp_smul_one (B : Matrix n n ℂ) {ε : ℕ → ℝ}
     (hε0 : Tendsto ε atTop (𝓝 0)) :
@@ -165,68 +113,10 @@ private theorem tendsto_exp_mul_exp_sub_one_div (X Y : Matrix n n ℂ) {ε : ℕ
         (ε k)⁻¹ • (NormedSpace.exp (ε k • Y) - 1) := fun k ↦ by
     rw [smul_mul_assoc, ← smul_add, sub_mul, one_mul, sub_add_sub_cancel]
   simp_rw [hrew]
-  have h := ((tendsto_exp_smul_sub_one_div' X hε hε0).mul (tendsto_exp_smul_one Y hε0)).add
-    (tendsto_exp_smul_sub_one_div' Y hε hε0)
+  have h := ((EastinKnill.tendsto_exp_smul_sub_one_div X hε hε0).mul
+    (tendsto_exp_smul_one Y hε0)).add
+    (EastinKnill.tendsto_exp_smul_sub_one_div Y hε hε0)
   rwa [mul_one] at h
-
-/-- Powers of near-identity unitaries converge to the exponential: if `u_k = 1 + ε_k B_k` are
-unitary, `ε_k → 0⁺`, `B_k → B` and `B` is skew-Hermitian, then `u_k ^ ⌊t / ε_k⌋ → exp(tB)` for
-`t ≥ 0`. -/
-private theorem tendsto_pow_floor_exp' {u Bseq : ℕ → Matrix n n ℂ} {B : Matrix n n ℂ}
-    {ε : ℕ → ℝ} {t : ℝ} (hu : ∀ k, u k ∈ Matrix.unitaryGroup n ℂ)
-    (hε : ∀ k, 0 < ε k) (hε0 : Tendsto ε atTop (𝓝 0))
-    (hu_eq : ∀ k, u k = 1 + ε k • Bseq k)
-    (hB : Tendsto Bseq atTop (𝓝 B)) (hBs : Bᴴ = -B) (ht : 0 ≤ t) :
-    Tendsto (fun k ↦ (u k) ^ ⌊t / ε k⌋₊) atTop (𝓝 (NormedSpace.exp (t • B))) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
-  let m : ℕ → ℕ := fun k ↦ ⌊t / ε k⌋₊
-  let Y : ℕ → Matrix n n ℂ := fun k ↦ NormedSpace.exp (ε k • B)
-  have hY_pow : ∀ k, Y k ^ m k = NormedSpace.exp (((m k : ℝ) * ε k) • B) := fun k ↦ by
-    dsimp only [Y]
-    rw [← Matrix.exp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-  have hmε : Tendsto (fun k ↦ (m k : ℝ) * ε k) atTop (𝓝 t) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le (g := fun k ↦ t - ε k) (h := fun _ ↦ t)
-      ?_ tendsto_const_nhds (fun k ↦ ?_) (fun k ↦ ?_)
-    · simpa using tendsto_const_nhds.sub hε0
-    · have hlt : t / ε k - 1 < (m k : ℝ) := Nat.sub_one_lt_floor (t / ε k)
-      have hmul : (t / ε k - 1) * ε k < (m k : ℝ) * ε k := mul_lt_mul_of_pos_right hlt (hε k)
-      have hsimp : (t / ε k - 1) * ε k = t - ε k := by
-        rw [sub_mul, div_mul_cancel₀ _ (hε k).ne', one_mul]
-      linarith
-    · have hle : (m k : ℝ) ≤ t / ε k := Nat.floor_le (div_nonneg ht (hε k).le)
-      have hmul : (m k : ℝ) * ε k ≤ (t / ε k) * ε k := mul_le_mul_of_nonneg_right hle (hε k).le
-      rwa [div_mul_cancel₀ _ (hε k).ne'] at hmul
-  have hY_tend : Tendsto (fun k ↦ Y k ^ m k) atTop (𝓝 (NormedSpace.exp (t • B))) := by
-    simp_rw [hY_pow]
-    exact (hmε.smul_const B).exp
-  have hdiff : Tendsto (fun k ↦ (u k) ^ m k - Y k ^ m k) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hq : Tendsto (fun k ↦ (ε k)⁻¹ • (u k - Y k)) atTop (𝓝 0) := by
-      have hrew : (fun k ↦ (ε k)⁻¹ • (u k - Y k)) =
-          fun k ↦ Bseq k - (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1) := by
-        funext k
-        dsimp only [Y]
-        rw [hu_eq k]
-        have h1 : (1 + ε k • Bseq k) - NormedSpace.exp (ε k • B) =
-            ε k • Bseq k - (NormedSpace.exp (ε k • B) - 1) := by abel
-        rw [h1, smul_sub, inv_smul_smul₀ (hε k).ne']
-      rw [hrew]
-      simpa using hB.sub (tendsto_exp_smul_sub_one_div' B hε hε0)
-    have hbound : Tendsto (fun k ↦ t * ‖(ε k)⁻¹ • (u k - Y k)‖) atTop (𝓝 0) := by
-      simpa using tendsto_const_nhds.mul hq.norm
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbound
-      (fun k ↦ norm_nonneg _) (fun k ↦ ?_)
-    have hYu : Y k ∈ Matrix.unitaryGroup n ℂ := EastinKnill.exp_smul_mem_unitaryGroup hBs (ε k)
-    have h1 : ‖(u k) ^ m k - Y k ^ m k‖ ≤ (m k : ℝ) * ‖u k - Y k‖ :=
-      norm_pow_sub_pow_le' (l2_norm_le_one (hu k)) (l2_norm_le_one hYu) (m k)
-    have h2 : (m k : ℝ) ≤ t / ε k := Nat.floor_le (div_nonneg ht (hε k).le)
-    have h3 : (t / ε k) * ‖u k - Y k‖ = t * ‖(ε k)⁻¹ • (u k - Y k)‖ := by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hε k).le), div_eq_mul_inv, mul_assoc]
-    calc ‖(u k) ^ m k - Y k ^ m k‖ ≤ (m k : ℝ) * ‖u k - Y k‖ := h1
-      _ ≤ (t / ε k) * ‖u k - Y k‖ := mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
-      _ = t * ‖(ε k)⁻¹ • (u k - Y k)‖ := h3
-  have hsum := hY_tend.add hdiff
-  simpa only [add_sub_cancel, add_zero] using hsum
 
 end L2Helpers
 
@@ -251,7 +141,7 @@ theorem exists_mem_exp_of_tangent {K : Subgroup (Matrix.unitaryGroup n ℂ)}
     have hpow : ∀ k, (((u k) ^ ⌊s / ε k⌋₊ : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
         (u k : Matrix n n ℂ) ^ ⌊s / ε k⌋₊ := fun k ↦ by simp
     simp_rw [hpow]
-    refine tendsto_pow_floor_exp' (Bseq := fun k ↦ (ε k)⁻¹ • ((u k : Matrix n n ℂ) - 1))
+    refine EastinKnill.tendsto_pow_floor_exp (Bseq := fun k ↦ (ε k)⁻¹ • ((u k : Matrix n n ℂ) - 1))
       (fun k ↦ (u k).property) hε hε0 (fun k ↦ ?_) hB hBs hs
     rw [smul_inv_smul₀ (hε k).ne', add_sub_cancel]
   rcases le_total 0 t with ht | ht
@@ -299,7 +189,7 @@ theorem mem_lieAlgebra_iff {K : Subgroup (Matrix.unitaryGroup n ℂ)} {X : Matri
 
 /-- A unitary matrix is a unit of the matrix ring. -/
 theorem isUnit_coe (g : Matrix.unitaryGroup n ℂ) : IsUnit (g : Matrix n n ℂ) :=
-  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, mul_conjTranspose_self' g.property,
+  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, mul_conjTranspose_of_mem_unitaryGroup g.property,
     conjTranspose_mul_self' g.property⟩, rfl⟩
 
 /-- `exp(g X g†) = g exp(X) g†` for a unitary `g`. -/
@@ -352,7 +242,7 @@ theorem isClosed_phaseClass [Nonempty n] (h : Matrix.unitaryGroup n ℂ) :
     constructor
     · rintro ⟨c, hc⟩ i j
       change _ = _
-      rw [hc, Matrix.smul_mul, mul_conjTranspose_self' h.property]
+      rw [hc, Matrix.smul_mul, mul_conjTranspose_of_mem_unitaryGroup h.property]
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij]
@@ -429,7 +319,7 @@ theorem not_finiteModPhases_of_pow [Nonempty n] {S : Set (Matrix.unitaryGroup n 
       ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
         ((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := by
     rw [hsplit, Submonoid.coe_mul]
-  have hUa := mul_conjTranspose_self' (U ^ a).property
+  have hUa := mul_conjTranspose_of_mem_unitaryGroup (U ^ a).property
   calc ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)
       = ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
           (((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
@@ -550,7 +440,7 @@ theorem exists_mem_lieAlgebra_of_not_finiteModPhases [Nonempty n]
       (continuous_id.matrix_conjTranspose.tendsto _).comp hφt
     simp_rw [hvcoe]
     have h := h1.mul h2
-    rwa [show M₀ * M₀ᴴ = 1 from mul_conjTranspose_self' hM₀] at h
+    rwa [show M₀ * M₀ᴴ = 1 from mul_conjTranspose_of_mem_unitaryGroup hM₀] at h
   have hv_ns : ∀ k (c : ℂ), (v k : Matrix n n ℂ) ≠ c • 1 := by
     intro k c hc
     apply hgr (φ k) (φ (k + 1)) (hφ (Nat.lt_succ_self k))

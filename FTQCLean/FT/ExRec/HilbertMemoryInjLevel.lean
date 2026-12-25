@@ -73,7 +73,7 @@ noncomputable def cmLevelF [Nonempty Q] [Fintype Out] [DecidableEq Out] :
   e := A.siteE
   frag := A.fragSites
   sim {F'} (r : A.compile.circuit.AnyViewRealization A.compile.blk F') := by
-    obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
     obtain ⟨r0, h0⟩ := A.exists_simI e₀ r.real

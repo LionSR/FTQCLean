@@ -92,7 +92,7 @@ private theorem testBit_boolToNat_add_two_mul (a b : Bool) :
   cases a <;> cases b <;> decide
 
 /-- The low bit of `a`. -/
-private theorem testBit_boolToNat (a : Bool) : a.toNat.testBit 0 = a := by
+theorem testBit_boolToNat (a : Bool) : a.toNat.testBit 0 = a := by
   cases a <;> decide
 
 /-- **A CSS fault splits into a frame fault, a tape shift and a residue**, at one location. -/

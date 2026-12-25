@@ -44,6 +44,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open F2 (eq_zero_or_eq_one)
 
 namespace HilbertMB
 
@@ -128,10 +129,6 @@ def phaseM (j : ZMod 4) : Matrix F2 F2 ℂ :=
 /-- The operator `P s` on the wire `q` for the value `s` of the wires of `S`. -/
 def ctl1 (S : Finset W) (q : W) (P : Lab S → Matrix F2 F2 ℂ) : Matrix (W → F2) (W → F2) ℂ :=
   Matrix.of fun σ τ => if ∀ w, w ≠ q → σ w = τ w then P (labOf S τ) (σ q) (τ q) else 0
-
-/-- The basis-state map of the `CNOT` from the wire `a` onto the wire `b`. -/
-def cnotMap (a b : W) (σ : W → F2) : W → F2 :=
-  Function.update σ b (σ b + σ a)
 
 /-- The basis-state map of the gate `g` on the wires of `S`. -/
 def bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) (σ : W → F2) : W → F2 :=
@@ -283,14 +280,14 @@ theorem isProj_eraseFam (S : Finset W) {ζ : Lab S → ℂ} (hζ : ∑ s, Comple
 
 omit [Fintype W] in
 /-- The `CNOT` between two different wires is an involution of the basis states. -/
-theorem cnotMap_involutive {a b : W} (h : a ≠ b) : Function.Involutive (cnotMap a b) := by
+theorem cnotMap_involutive {a b : W} (h : a ≠ b) : Function.Involutive (Clifford.cnotMap a b) := by
   intro σ
   funext w
   by_cases hw : w = b
   · subst hw
-    simp only [cnotMap, Function.update_self, Function.update_of_ne h]
+    simp only [Clifford.cnotMap, Function.update_self, Function.update_of_ne h]
     rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  · simp only [cnotMap, Function.update_of_ne hw]
+  · simp only [Clifford.cnotMap, Function.update_of_ne hw]
 
 omit [Fintype W] in
 /-- The gate `g` on the wires of `S` changes their value by `g`. -/
@@ -316,19 +313,6 @@ theorem conjTranspose_permM_mul_self {α : Type} [Fintype α] [DecidableEq α] {
   simp only [Matrix.mul_apply, conjTranspose_apply, DepthOne.permM_apply, Matrix.one_apply]
   simp [hf.eq_iff, eq_comm]
 
-/-- A sum over the configurations agreeing with `τ` outside the wire `q` is a sum over the value
-of the wire `q`. -/
-theorem sum_agreeOff_one (q : W) (τ : W → F2) (f : (W → F2) → ℂ) :
-    ∑ σ, (if ∀ w, w ≠ q → σ w = τ w then f σ else 0) = ∑ x, f (Function.update τ q x) := by
-  rw [← Finset.sum_filter]
-  have hu : ∀ σ ∈ univ.filter fun σ : W → F2 => ∀ w, w ≠ q → σ w = τ w,
-      Function.update τ q (σ q) = σ := fun σ hσ =>
-    (Function.eq_update_iff.2 ⟨rfl, (mem_filter.1 hσ).2⟩).symm
-  refine Finset.sum_nbij' (fun σ => σ q) (Function.update τ q) (by simp) (fun x _ => ?_) hu
-    (fun x _ => Function.update_self ..) fun σ hσ => by rw [hu σ hσ]
-  simp only [mem_filter, mem_univ, true_and]
-  exact fun w hw => Function.update_of_ne hw _ _
-
 /-- **Products of controlled single-wire operators**: `(P_s)† Q_s` on the wire `q`, for the
 value `s` of the wires of `S` not containing `q`. -/
 theorem conjTranspose_ctl1_mul {S : Finset W} {q : W} (hq : q ∉ S)
@@ -337,7 +321,7 @@ theorem conjTranspose_ctl1_mul {S : Finset W} {q : W} (hq : q ∉ S)
   ext τ τ'
   simp only [Matrix.mul_apply, conjTranspose_apply, ctl1, of_apply]
   rw [Finset.sum_congr rfl fun σ _ => by rw [apply_ite star, star_zero, ite_mul, zero_mul],
-    sum_agreeOff_one]
+    F2.sum_agree_off_one]
   by_cases h : ∀ w, w ≠ q → τ w = τ' w
   · have hl : labOf S τ = labOf S τ' :=
       labOf_eq_labOf_iff.2 fun w hw => h w fun e => hq (e ▸ hw)
@@ -378,8 +362,8 @@ theorem conjTranspose_ctl1_mul_self {S : Finset W} {q : W} (hq : q ∉ S)
 /-- The Pauli matrices are unitary. -/
 theorem conjTranspose_pauli1_mul_self (a b : F2) : (pauli1 a b)ᴴ * pauli1 a b = 1 := by
   ext x y
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one y with rfl | rfl <;>
     simp [pauli1, Matrix.mul_apply]
 
 /-- The powers of the phase gate are unitary. -/
@@ -396,7 +380,7 @@ theorem conjTranspose_phaseM_mul_self (j : ZMod 4) : (phaseM j)ᴴ * phaseM j = 
 /-- The square of the phase gate is the Pauli matrix `Z`. -/
 theorem phaseM_two : phaseM 2 = pauli1 0 1 := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one y with rfl | rfl <;>
     simp [phaseM, pauli1, show (2 : ZMod 4).val = 2 from rfl]
 
 /-- The state `|0⟩` of a bit is normalized. -/
@@ -449,13 +433,13 @@ theorem isSupportedOn_ctl1 {S T : Finset W} {q : W} {P : Lab S → Matrix F2 F2 
 
 /-- The `CNOT` from `a` to `b` acts on every set of wires containing `a` and `b`. -/
 theorem isSupportedOn_cnotMap {a b : W} {T : Finset W} (ha : a ∈ T) (hb : b ∈ T) :
-    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (cnotMap a b)) T := by
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (Clifford.cnotMap a b)) T := by
   refine isSupportedOn_permM _ _
     (fun τ q hq => Function.update_of_ne (by rintro rfl; exact hq hb) _ _) fun τ τ' h q hq => ?_
   by_cases hqb : q = b
   · subst hqb
-    simp only [cnotMap, Function.update_self, h q hq, h a ha]
-  · simp only [cnotMap, Function.update_of_ne hqb, h q hq]
+    simp only [Clifford.cnotMap, Function.update_self, h q hq, h a ha]
+  · simp only [Clifford.cnotMap, Function.update_of_ne hqb, h q hq]
 
 /-- The reversible gate `g` on the wires of `S` acts on the wires of `S`. -/
 theorem isSupportedOn_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) :
@@ -624,13 +608,13 @@ theorem liftI_eraseOp (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.ma
 omit [Fintype W] [Fintype W'] in
 /-- The `CNOT` between placed wires, read on the placed wires. -/
 theorem cnotMap_comp (ι : W ↪ W') (a b : W) (σ : W' → F2) :
-    cnotMap (ι a) (ι b) σ ∘ ι = cnotMap a b (σ ∘ ι) :=
+    Clifford.cnotMap (ι a) (ι b) σ ∘ ι = Clifford.cnotMap a b (σ ∘ ι) :=
   Function.update_comp_eq_of_injective σ ι.injective b _
 
 omit [Fintype W] [DecidableEq W] [Fintype W'] in
 /-- The `CNOT` between placed wires leaves the other wires unchanged. -/
 theorem offImg_cnotMap (ι : W ↪ W') (a b : W) (σ : W' → F2) :
-    OffImg ι (cnotMap (ι a) (ι b) σ) σ :=
+    OffImg ι (Clifford.cnotMap (ι a) (ι b) σ) σ :=
   fun _ hw => Function.update_of_ne (fun e => hw b e.symm) _ _
 
 omit [Fintype W] [Fintype W'] in
@@ -720,11 +704,11 @@ reads: the bits of the location, and the qubit of a copy. -/
 noncomputable def fam [Fintype W] [DecidableEq W] : WLoc W → KFam (W → F2)
   | idle _ => labFam 1 ∅
   | hold S => labFam 1 S
-  | cnot a b => labFam (DepthOne.permM (cnotMap a b)) ∅
+  | cnot a b => labFam (DepthOne.permM (Clifford.cnotMap a b)) ∅
   | had a => labFam (on1 a hadM) ∅
   | prep S ζ => eraseFam S ζ
   | reset c => eraseFam {c} fun s => if s.val c = 0 then 1 else 0
-  | copy q c => labFam (DepthOne.permM (cnotMap q c)) {q, c}
+  | copy q c => labFam (DepthOne.permM (Clifford.cnotMap q c)) {q, c}
   | bgate S g => labFam (DepthOne.permM (bgMap S g)) S
   | cpauli S q a b => labFam (ctl1 S q fun s => pauli1 (a s) (b s)) S
   | cphase c q j =>

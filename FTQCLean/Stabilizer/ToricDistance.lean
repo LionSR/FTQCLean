@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.CycleGeneration
 import FTQCLean.Stabilizer.KunnethSystole
 
 /-!
@@ -29,7 +30,7 @@ cycles (the coordinate `k`-tori) and of full vertex cochains with single edges.
 * `BasedComplex.hasSysLE_toricComplex`, `BasedComplex.hasCosysLE_toricComplex`: both bounds are
   attained for `k ≤ D`.
 * `BasedComplex.zDistance_toricComplex_css`, `BasedComplex.xDistance_toricComplex_css`.
-* `BasedComplex.card_qubits_toric4D_css`, `BasedComplex.distance_toric4D_css`,
+* `BasedComplex.card_qubits_toric4D`, `BasedComplex.distance_toric4D_css`,
   `BasedComplex.toric4D_css_parameters`: the 4D toric code is a `[[6L⁴, 6, L²]]` code.
 -/
 
@@ -38,14 +39,6 @@ open Finset Matrix
 namespace BasedComplex
 
 /-! ### Single cells -/
-
-/-- A single cell has weight at most one. -/
-theorem hammingNorm_single_one_le {ι : Type} [Fintype ι] [DecidableEq ι] (t : ι) :
-    hammingNorm (Pi.single t (1 : F2) : ι → F2) ≤ 1 := by
-  refine (Finset.card_le_card fun v hv => ?_).trans (Finset.card_singleton t).le
-  rw [Finset.mem_filter] at hv
-  by_contra hvt
-  exact hv.2 (Pi.single_eq_of_ne (Finset.notMem_singleton.1 hvt) 1)
 
 /-- Distinct single cells have disjoint supports. -/
 theorem single_one_disjoint {ι : Type} [DecidableEq ι] (t t' : ι) (htt' : t ≠ t') (v : ι)
@@ -141,7 +134,7 @@ theorem hasDisjointReps_zero_circleComplex : (circleComplex L hL).HasDisjointRep
 /-- A vertex is a nontrivial `0`-cycle of weight one. -/
 theorem hasSysLE_zero_circleComplex : (circleComplex L hL).HasSysLE 0 1 := by
   refine ⟨Pi.single (⟨0, by omega⟩ : Fin L) 1, Submodule.mem_top,
-    ⟨fun _ => 1, ?_, ?_⟩, hammingNorm_single_one_le _⟩
+    ⟨fun _ => 1, ?_, ?_⟩, Peeling.hammingNorm_single_le _⟩
   · exact one_mem_cocycles_zero_circleComplex L hL
   · change (fun _ : Fin L => (1 : F2)) ⬝ᵥ Pi.single _ 1 ≠ 0
     rw [dotProduct_single, mul_one]
@@ -169,7 +162,7 @@ theorem hasCosysLE_zero_circleComplex : (circleComplex L hL).HasCosysLE 0 L := b
 /-- An edge is a nontrivial `1`-cocycle of weight one. -/
 theorem hasCosysLE_one_circleComplex : (circleComplex L hL).HasCosysLE 1 1 := by
   refine ⟨Pi.single (⟨0, by omega⟩ : Fin L) 1, mem_cocycles_one_circleComplex L hL _,
-    ⟨fun _ => 1, ?_, ?_⟩, hammingNorm_single_one_le _⟩
+    ⟨fun _ => 1, ?_, ?_⟩, Peeling.hammingNorm_single_le _⟩
   · exact one_mem_cycles_one_circleComplex L hL
   · change Pi.single _ 1 ⬝ᵥ (fun _ : Fin L => (1 : F2)) ≠ 0
     rw [single_dotProduct, one_mul]
@@ -185,12 +178,12 @@ theorem hasSysLE_zero_pointComplex : pointComplex.HasSysLE 0 1 :=
     ⟨Pi.single (0 : Fin 1) 1, LinearMap.mem_ker.2 (funext fun i => (show Fin 0 from i).elim0), by
       change Pi.single (0 : Fin 1) (1 : F2) ⬝ᵥ Pi.single 0 1 ≠ 0
       rw [single_dotProduct, one_mul, Pi.single_eq_same]
-      exact one_ne_zero⟩, hammingNorm_single_one_le _⟩
+      exact one_ne_zero⟩, Peeling.hammingNorm_single_le _⟩
 
 /-- The point is a nontrivial `0`-cocycle of weight one. -/
 theorem hasCosysLE_zero_pointComplex : pointComplex.HasCosysLE 0 1 := by
   refine ⟨Pi.single (0 : Fin 1) 1, ?_, ⟨Pi.single (0 : Fin 1) 1, Submodule.mem_top, ?_⟩,
-    hammingNorm_single_one_le _⟩
+    Peeling.hammingNorm_single_le _⟩
   · exact LinearMap.mem_ker.2 (funext fun i => (show Fin 0 from i).elim0)
   · change Pi.single (0 : Fin 1) (1 : F2) ⬝ᵥ Pi.single 0 1 ≠ 0
     rw [single_dotProduct, one_mul, Pi.single_eq_same]
@@ -327,11 +320,6 @@ theorem distance_toricComplex_css {D i : ℕ} (hi : i + 1 ≤ D) :
 
 /-! ### The 4D toric code -/
 
-/-- **The 4D toric code has `6L⁴` qubits** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1,
-L334–336): the 2-cells of `(ℤ/L)⁴`. -/
-theorem card_qubits_toric4D_css : Fintype.card ((toric4D L hL).Cell 2) = 6 * L ^ 4 :=
-  card_cell_toricComplex L hL 4 2
-
 /-- **The 4D toric code has distance `L²`** (Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.1.1,
 L334–336): its minimal logical operators are the coordinate 2-tori, of `L²` plaquettes, on both
 the `X` and the `Z` side. -/
@@ -344,7 +332,7 @@ theorem toric4D_css_parameters :
     Fintype.card ((toric4D L hL).Cell 2) = 6 * L ^ 4 ∧
       ((toric4D L hL).css 1).toStabCode.numLogical = 6 ∧
       ((toric4D L hL).css 1).toStabCode.distance = (L ^ 2 : ℕ) :=
-  ⟨card_qubits_toric4D_css L hL, numLogical_toric4D_css L hL, distance_toric4D_css L hL⟩
+  ⟨card_qubits_toric4D L hL, numLogical_toric4D_css L hL, distance_toric4D_css L hL⟩
 
 end Torus
 

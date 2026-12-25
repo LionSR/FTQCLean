@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectWiring
+import FTQCLean.FT.Tower.CoherentInputGram
 import FTQCLean.FT.Tower.DistillTower
 
 /-!
@@ -207,10 +209,6 @@ theorem sum_split {M : Type*} [AddCommMonoid M] (f : (Q → F2) → M) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
     rw [extend_extend hℓ, ← hτ, extend_self hℓ]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
-theorem extend_comp_eq (x : Y → F2) (σ : Q → F2) : Function.extend ℓ x σ ∘ ℓ = x :=
-  Function.extend_comp hℓ _ _
-
 end Basis
 
 section Orth
@@ -335,30 +333,24 @@ theorem norm_toLp_sq {n : Type} [Fintype n] (v : n → ℂ) :
 
 variable {Out : Type} (A : FCircuit Out)
 
-/-- The Kraus operator of the branch `m` of a circuit with feed-forward, its gates chosen on the
-record of the branch. -/
-noncomputable def brK (m : A.C.L → Bool) : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ :=
-  skprod A.C.basis (A.had (qrec A.C.basis 0 A.C.prog m)) (A.ph (qrec A.C.basis 0 A.C.prog m))
-    A.C.dg 0 A.C.prog m
-
 theorem adaptLaw_brK [DecidableEq Out] (ψ : (A.C.Q → F2) → ℂ) (x : Out) :
     A.adaptLaw (vecMulVec ψ (star ψ)) x =
       ∑ m, if A.C.readout (qrec A.C.basis 0 A.C.prog m) = x then
-        ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 else 0 :=
+        ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 else 0 :=
   adaptLaw_pure A ψ x
 
 theorem sum_brK_of_unit [Finite Out] (ψ : (A.C.Q → F2) → ℂ) (hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    ∑ m, ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 = 1 := by
+    ∑ m, ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 = 1 := by
   classical
   have := Fintype.ofFinite Out
-  have h := sum_adaptLaw A (isDensity_pure ψ hn)
+  have h := sum_adaptLaw A (QIn.isDensity_pure hn)
   simp only [adaptLaw_brK] at h
   rw [Finset.sum_comm] at h
   simpa only [Finset.sum_ite_eq, Finset.mem_univ, ite_true] using h
 
 /-- **The branches of a circuit with feed-forward form an isometry.** -/
 theorem sum_brK [Finite Out] (v : (A.C.Q → F2) → ℂ) :
-    ∑ m, ∑ τ, ‖(brK A m *ᵥ v) τ‖ ^ 2 = ∑ τ, ‖v τ‖ ^ 2 := by
+    ∑ m, ∑ τ, ‖(consK A m *ᵥ v) τ‖ ^ 2 = ∑ τ, ‖v τ‖ ^ 2 := by
   set s := ∑ τ, ‖v τ‖ ^ 2 with hs_def
   have hs0 : 0 ≤ s := Finset.sum_nonneg fun _ _ => by positivity
   rcases hs0.lt_or_eq with hs | hs
@@ -389,21 +381,21 @@ theorem sum_abs_adaptLaw_sub_le [Fintype Out] [DecidableEq Out] (ψ φ : (A.C.Q 
     ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
       2 * Real.sqrt (∑ τ, ‖(ψ - φ) τ‖ ^ 2) := by
   set a : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
+    ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
   set b : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
+    ‖(WithLp.toLp 2 (consK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
   set d : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
-  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(brK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(brK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
+    ‖(WithLp.toLp 2 (consK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
+  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(consK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(consK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
   have hab : ∀ m, |a m ^ 2 - b m ^ 2| ≤ d m * a m + d m * b m := by
     intro m
-    have h1 : d m = ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
-        WithLp.toLp 2 (brK A m *ᵥ φ)‖ := by
+    have h1 : d m = ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
+        WithLp.toLp 2 (consK A m *ᵥ φ)‖ := by
       simp only [hd, mulVec_sub, WithLp.toLp_sub]
-    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (brK A m *ᵥ ψ) :
-      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (brK A m *ᵥ φ))
+    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (consK A m *ᵥ ψ) :
+      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (consK A m *ᵥ φ))
     rw [← h1] at h2
     have ha0 : 0 ≤ a m := norm_nonneg _
     have hb0 : 0 ≤ b m := norm_nonneg _
@@ -792,7 +784,7 @@ theorem comp_adaptLaw_goodIn [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) �
       ring
     · ring
   have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
+  have h1 := sum_adaptLaw (comp A M F) (QIn.isDensity_pure hn)
   have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
   have hc1 : c = 1 := by
     simp only [key, ← Finset.mul_sum, h2, mul_one] at h1
@@ -865,7 +857,7 @@ theorem sum_wgt_badSet_le {ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ} {p : ℝ
     (hL : LeafStoch (leafQ A M F) ψ p) :
     ∑ β ∈ badSet F, wgt (leafQ A M F) ψ β ≤
       Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) := by
-  refine (sum_biUnion_le_of_nonneg (fun β => wgt_nonneg ψ β) _ _).trans ?_
+  refine (PSWiring.sum_biUnion_le (fun β => wgt_nonneg ψ β)).trans ?_
   have h1 : ∀ rS ∈ (Finset.univ : Finset Rm) ×ˢ F.mal,
       ∑ β ∈ Finset.univ.filter (fun β : Rm × F.Lv → Bool => ∀ x ∈ rS.2, β (rS.1, x) = true),
         wgt (leafQ A M F) ψ β ≤ p ^ (2 ^ F.dep) := by

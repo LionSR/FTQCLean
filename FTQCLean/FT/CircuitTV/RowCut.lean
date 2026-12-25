@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.CircuitMemory.SurgeryX
 import FTQCLean.FT.CircuitTV.SurgeryJoint
 
 /-!
@@ -49,9 +50,6 @@ namespace TVRowCut
 
 variable {R C T : ℕ}
 
-/-- The coordinates of an `X`-plaquette. -/
-def posX (a : Fin (rectSched R C).nX) : Fin (R + 1) × Fin (C + 1) := finProdFinEquiv.symm a
-
 /-- The slots of the `X`-check on plaquette `(r, c)` without those on the cut-off rows. -/
 def cutX (R C : ℕ) (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k : Fin 4) :
     Option (RQ R C) :=
@@ -64,7 +62,7 @@ def zOff (o : ℕ → Bool) (b : Fin (rectSched R C).nZ) : Bool :=
 /-- **The row-cut schedule**: in round `ρ` the data rows `x` with `off ρ x` are cut off. -/
 abbrev cutSched (R C T : ℕ) (off : ℕ → ℕ → Bool) : TSched (RQ R C) T where
   sh := rectSched R C
-  tX ρ a k := cutX R C (off ρ.val) (posX a).1 (posX a).2 k
+  tX ρ a k := cutX R C (off ρ.val) (coordC a).1 (coordC a).2 k
   tZ ρ b k := if zOff (off ρ.val) b then none else (rectSched R C).sZ b k
 
 variable {off : ℕ → ℕ → Bool}
@@ -77,7 +75,7 @@ theorem rotX_row' {r : Fin (R + 1)} {c : Fin (C + 1)} {k : Fin 4} {q : RQ R C}
 
 theorem cut_isSub : (cutSched R C T off).IsSub := by
   refine ⟨fun ρ a k q h => ?_, fun ρ b k q h => ?_⟩
-  · have h' : cutX R C (off ρ.val) (posX a).1 (posX a).2 k = some q := h
+  · have h' : cutX R C (off ρ.val) (coordC a).1 (coordC a).2 k = some q := h
     change (rectSched R C).sX a k = some q
     unfold cutX at h'
     split_ifs at h'
@@ -100,7 +98,7 @@ theorem cut_hZ (ρ : Fin (T + 1)) (b : Fin (rectSched R C).nZ) :
 
 theorem cut_hX_dot (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (v : RQ R C → F2) :
     (cutSched R C T off).hX ρ a ⬝ᵥ v =
-      ∑ k : Fin 4, zAt v (cutX R C (off ρ.val) (posX a).1 (posX a).2 k) := by
+      ∑ k : Fin 4, zAt v (cutX R C (off ρ.val) (coordC a).1 (coordC a).2 k) := by
   rw [← sum_zAt_tX]
   rfl
 
@@ -138,8 +136,8 @@ theorem cut_horth (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (b : Fin (rect
   · exact dotProduct_zero _
   · rw [cut_hX_dot]
     rw [Finset.sum_congr rfl fun k _ =>
-      zAt_cutX (hZ_off (Bool.eq_false_iff.2 hb)) (posX a).1 (posX a).2 k]
-    have e : a = finProdFinEquiv (posX a) := (finProdFinEquiv.apply_symm_apply a).symm
+      zAt_cutX (hZ_off (Bool.eq_false_iff.2 hb)) (coordC a).1 (coordC a).2 k]
+    have e : a = finProdFinEquiv (coordC a) := (finProdFinEquiv.apply_symm_apply a).symm
     rw [← hX_dot_eq, ← e]
     exact horth a b
 
@@ -179,8 +177,8 @@ theorem cutX_hook_row (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k 
 
 theorem cut_hook_row (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (k : Fin 4) (u v : F2)
     (i : ℕ) (h : hookFlipT (cutSched R C T off) ρ (zrow R C i) a k u v ≠ 0) :
-    i = TVSurgery.slotRow (posX a).1.val k :=
-  cutX_hook_row (off ρ.val) (posX a).1 (posX a).2 k u v i h
+    i = TVSurgery.slotRow (coordC a).1.val k :=
+  cutX_hook_row (off ρ.val) (coordC a).1 (coordC a).2 k u v i h
 
 /-! ### Bands -/
 
@@ -322,7 +320,8 @@ theorem distGE_cutSched {D : ℕ} (E : Finset (Fin (T + 2) × Fin (rectSched R C
     exact hq rfl
   have hhk : ∀ i r a k u v, hookFlipT (cutSched R C T off) r
       (zU (S := cutSched R C T off) (τ i) (band R C (lo i) (hi i))) a k u v ≠ 0 →
-      lo i = TVSurgery.slotRow (posX a).1.val k ∨ hi i = TVSurgery.slotRow (posX a).1.val k := by
+      lo i = TVSurgery.slotRow (coordC a).1.val k ∨ hi i = TVSurgery.slotRow (coordC a).1.val
+        k := by
     intro i r a k u v h
     rw [hz, TVSurgery.hookFlipT_add] at h
     by_cases h1 : hookFlipT (cutSched R C T off) r (zrow R C (lo i)) a k u v = 0

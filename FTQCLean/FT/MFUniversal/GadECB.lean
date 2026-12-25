@@ -35,6 +35,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open HilbertMB.CompiledEC (dq)
 
 namespace HilbertMB
 
@@ -214,20 +215,20 @@ end Steps
 /-! ### The words of a block of a bit -/
 
 /-- The data bits of a configuration of a block. -/
-def dat (y : ECQ2 → F2) : Fin 7 → F2 := fun i => y (dW i)
+def dat (y : ECQ2 → F2) : Fin 7 → F2 := fun i => y (dq i)
 
 /-- The data wires of a block are distinct. -/
-theorem dW_inj {i i' : Fin 7} : dW i = dW i' ↔ i = i' := by simp [dW]
+theorem dW_inj {i i' : Fin 7} : dq i = dq i' ↔ i = i' := by simp [dq]
 
 /-- The record wires of a block are distinct. -/
 theorem rW_inj {κ κ' : Fin 2} {i i' j j' : Fin 7} :
     rW κ i j = rW κ' i' j' ↔ κ = κ' ∧ i = i' ∧ j = j' := by simp [rW]
 
 /-- A data wire is not a record wire. -/
-theorem dW_ne_rW (i : Fin 7) (κ : Fin 2) (i' j : Fin 7) : dW i ≠ rW κ i' j := by simp [dW, rW]
+theorem dW_ne_rW (i : Fin 7) (κ : Fin 2) (i' j : Fin 7) : dq i ≠ rW κ i' j := by simp [dq, rW]
 
 /-- A record wire is not a data wire. -/
-theorem rW_ne_dW (κ : Fin 2) (i j i' : Fin 7) : rW κ i j ≠ dW i' := by simp [dW, rW]
+theorem rW_ne_dW (κ : Fin 2) (i j i' : Fin 7) : rW κ i j ≠ dq i' := by simp [dq, rW]
 
 /-- The majority of a word differing from the repeated `c` in at most one bit is `c`. -/
 theorem maj7_eq_of_ne {d : Fin 7 → F2} {c : F2} {i₀ : Fin 7} (h : ∀ i, i ≠ i₀ → d i = c) :
@@ -250,8 +251,8 @@ theorem maj7_const (c : F2) : maj7 (fun _ => c) = c :=
 
 /-- The copy of the data bit `i` into the record bit `i` of the copy `j` without fault. -/
 theorem sem_copyPair_zero {i j : Fin 7} {y y' : ECQ2 → F2}
-    (h : Sem [WLoc.reset (rW 1 i j), xorG (dW i) (rW 1 i j)] 0 y y') :
-    y' = Function.update y (rW 1 i j) (y (dW i)) := by
+    (h : Sem [WLoc.reset (rW 1 i j), xorG (dq i) (rW 1 i j)] 0 y y') :
+    y' = Function.update y (rW 1 i j) (y (dq i)) := by
   obtain ⟨z, ⟨a, ha⟩, h⟩ := sem_cons_zero.1 h
   obtain ⟨z', ⟨a', ha'⟩, h⟩ := sem_cons_zero.1 h
   rw [show y' = z' from h, eq_update_of_xorG (dW_ne_rW i 1 i j) ha', eq_update_of_reset ha]
@@ -260,14 +261,14 @@ theorem sem_copyPair_zero {i j : Fin 7} {y y' : ECQ2 → F2}
 /-- The copy of the data bit `i` into the record bit `i` of the copy `j` changes no other wire,
 with any faults. -/
 theorem sem_copyPair_frame {i j : Fin 7} {b : ℕ} {y y' : ECQ2 → F2}
-    (h : Sem [WLoc.reset (rW 1 i j), xorG (dW i) (rW 1 i j)] b y y') (w : ECQ2)
-    (h1 : w ≠ rW 1 i j) (h2 : w ≠ dW i) : y' w = y w :=
+    (h : Sem [WLoc.reset (rW 1 i j), xorG (dq i) (rW 1 i j)] b y y') (w : ECQ2)
+    (h1 : w ≠ rW 1 i j) (h2 : w ≠ dq i) : y' w = y w :=
   sem_frame h w (by simp [WLoc.supp, xorG, h1, h2])
 
 /-- The majority of the copy `j` written into the data bit `j` without fault. -/
 theorem sem_majPair_zero {j : Fin 7} {y y' : ECQ2 → F2}
-    (h : Sem [WLoc.reset (dW j), majG (dW j) fun i => rW 1 i j] 0 y y') :
-    y' = Function.update y (dW j) (maj7 fun i => y (rW 1 i j)) := by
+    (h : Sem [WLoc.reset (dq j), majG (dq j) fun i => rW 1 i j] 0 y y') :
+    y' = Function.update y (dq j) (maj7 fun i => y (rW 1 i j)) := by
   obtain ⟨z, ⟨a, ha⟩, h⟩ := sem_cons_zero.1 h
   obtain ⟨z', ⟨a', ha'⟩, h⟩ := sem_cons_zero.1 h
   rw [show y' = z' from h, eq_update_of_majG (fun i => rW_ne_dW 1 i j j) ha',
@@ -277,31 +278,31 @@ theorem sem_majPair_zero {j : Fin 7} {y y' : ECQ2 → F2}
 /-- The majority of the copy `j` written into the data bit `j` changes no other wire, with any
 faults. -/
 theorem sem_majPair_frame {j : Fin 7} {b : ℕ} {y y' : ECQ2 → F2}
-    (h : Sem [WLoc.reset (dW j), majG (dW j) fun i => rW 1 i j] b y y') (w : ECQ2)
-    (h1 : w ≠ dW j) (h2 : ∀ i, w ≠ rW 1 i j) : y' w = y w :=
+    (h : Sem [WLoc.reset (dq j), majG (dq j) fun i => rW 1 i j] b y y') (w : ECQ2)
+    (h1 : w ≠ dq j) (h2 : ∀ i, w ≠ rW 1 i j) : y' w = y w :=
   sem_frame h w (by simp [WLoc.supp, majG, h1, fun i => (h2 i).symm])
 
 /-! ### The two phases of a round -/
 
 /-- The locations copying the data bits into the copy `j` of the word. -/
 def copyL (j : Fin 7) : List (WLoc ECQ2) :=
-  (List.finRange 7).flatMap fun i => [WLoc.reset (rW 1 i j), xorG (dW i) (rW 1 i j)]
+  (List.finRange 7).flatMap fun i => [WLoc.reset (rW 1 i j), xorG (dq i) (rW 1 i j)]
 
 /-- **The first phase of a round**: the data bits copied into the seven private copies. -/
 def ecBA : List (WLoc ECQ2) := (List.finRange 7).flatMap copyL
 
 /-- **The second phase of a round**: every data bit replaced by the majority of its copy. -/
 def ecBB : List (WLoc ECQ2) :=
-  (List.finRange 7).flatMap fun j => [WLoc.reset (dW j), majG (dW j) fun i => rW 1 i j]
+  (List.finRange 7).flatMap fun j => [WLoc.reset (dq j), majG (dq j) fun i => rW 1 i j]
 
 /-- A round is its first phase followed by its second phase. -/
 theorem ecB1_eq : ecB1 = ecBA ++ ecBB := rfl
 
 /-- **The copy `j` without fault** holds the data bits, and no other wire changes. -/
 theorem sem_copyL_zero {j : Fin 7} {y y' : ECQ2 → F2} (h : Sem (copyL j) 0 y y') :
-    (∀ w, (∀ i, w ≠ rW 1 i j) → y' w = y w) ∧ ∀ i, y' (rW 1 i j) = y (dW i) := by
+    (∀ w, (∀ i, w ≠ rW 1 i j) → y' w = y w) ∧ ∀ i, y' (rW 1 i j) = y (dq i) := by
   have key := hoare_flatMap0 (I := fun n x => (∀ w, (∀ i, w ≠ rW 1 i j) → x w = y w) ∧
-      ∀ i : Fin 7, i.val < n → x (rW 1 i j) = y (dW i)) _ (fun i x x' hx hs => by
+      ∀ i : Fin 7, i.val < n → x (rW 1 i j) = y (dq i)) _ (fun i x x' hx hs => by
     rw [sem_copyPair_zero hs]
     refine ⟨fun w hw => by rw [Function.update_of_ne (hw i), hx.1 w hw], fun i' hi' => ?_⟩
     by_cases hii : i' = i
@@ -315,10 +316,10 @@ theorem sem_copyL_zero {j : Fin 7} {y y' : ECQ2 → F2} (h : Sem (copyL j) 0 y y
 /-- **The first phase without fault** copies the data bits into every copy, and no other wire
 changes. -/
 theorem sem_ecBA_zero {y y' : ECQ2 → F2} (h : Sem ecBA 0 y y') :
-    (∀ w, (∀ i j, w ≠ rW 1 i j) → y' w = y w) ∧ ∀ i j, y' (rW 1 i j) = y (dW i) := by
+    (∀ w, (∀ i j, w ≠ rW 1 i j) → y' w = y w) ∧ ∀ i j, y' (rW 1 i j) = y (dq i) := by
   have key := hoare_flatMap0 (I := fun n x =>
       (∀ w, (∀ i (j : Fin 7), j.val < n → w ≠ rW 1 i j) → x w = y w) ∧
-      ∀ i (j : Fin 7), j.val < n → x (rW 1 i j) = y (dW i)) copyL (fun j x x' hx hs => by
+      ∀ i (j : Fin 7), j.val < n → x (rW 1 i j) = y (dq i)) copyL (fun j x x' hx hs => by
     obtain ⟨h1, h2⟩ := sem_copyL_zero hs
     refine ⟨fun w hw => ?_, fun i j' hj' => ?_⟩
     · rw [h1 w fun i => hw i j (by omega), hx.1 w fun i j' hj' => hw i j' (by omega)]
@@ -333,9 +334,9 @@ theorem sem_ecBA_zero {y y' : ECQ2 → F2} (h : Sem ecBA 0 y y') :
 /-- **The second phase without fault** writes into every data bit the majority of its copy, and
 no other wire changes. -/
 theorem sem_ecBB_zero {y y' : ECQ2 → F2} (h : Sem ecBB 0 y y') :
-    (∀ w, (∀ j, w ≠ dW j) → y' w = y w) ∧ ∀ j, y' (dW j) = maj7 fun i => y (rW 1 i j) := by
-  have key := hoare_flatMap0 (I := fun n x => (∀ w, (∀ j, w ≠ dW j) → x w = y w) ∧
-      ∀ j : Fin 7, j.val < n → x (dW j) = maj7 fun i => y (rW 1 i j)) _ (fun j x x' hx hs => by
+    (∀ w, (∀ j, w ≠ dq j) → y' w = y w) ∧ ∀ j, y' (dq j) = maj7 fun i => y (rW 1 i j) := by
+  have key := hoare_flatMap0 (I := fun n x => (∀ w, (∀ j, w ≠ dq j) → x w = y w) ∧
+      ∀ j : Fin 7, j.val < n → x (dq j) = maj7 fun i => y (rW 1 i j)) _ (fun j x x' hx hs => by
     rw [sem_majPair_zero hs]
     refine ⟨fun w hw => by rw [Function.update_of_ne (hw j), hx.1 w hw], fun j' hj' => ?_⟩
     by_cases hjj : j' = j
@@ -351,13 +352,13 @@ theorem sem_ecBB_zero {y y' : ECQ2 → F2} (h : Sem ecBB 0 y y') :
 earlier copies hold `c`, afterwards all data bits but one, `i₀`, are `c`, and every copy up to
 `j` holds `c` outside the bit `i₀`. -/
 theorem sem_copyL_one {j : Fin 7} {c : F2} {y y' : ECQ2 → F2} (h : Sem (copyL j) 1 y y')
-    (hd : ∀ i, y (dW i) = c) (hr : ∀ i (j' : Fin 7), j'.val < j.val → y (rW 1 i j') = c) :
-    ∃ i₀, (∀ i, i ≠ i₀ → y' (dW i) = c) ∧
+    (hd : ∀ i, y (dq i) = c) (hr : ∀ i (j' : Fin 7), j'.val < j.val → y (rW 1 i j') = c) :
+    ∃ i₀, (∀ i, i ≠ i₀ → y' (dq i) = c) ∧
       ∀ i, i ≠ i₀ → ∀ j' : Fin 7, j'.val < j.val + 1 → y' (rW 1 i j') = c := by
   have key := hoare_flatMap1
-    (C := fun n x => ((∀ i, x (dW i) = c) ∧ ∀ i (j' : Fin 7), j'.val < j.val → x (rW 1 i j') = c) ∧
+    (C := fun n x => ((∀ i, x (dq i) = c) ∧ ∀ i (j' : Fin 7), j'.val < j.val → x (rW 1 i j') = c) ∧
       ∀ i : Fin 7, i.val < n → x (rW 1 i j) = c)
-    (D := fun n x => ∃ i₀, (∀ i, i ≠ i₀ → x (dW i) = c) ∧
+    (D := fun n x => ∃ i₀, (∀ i, i ≠ i₀ → x (dq i) = c) ∧
       (∀ i, i ≠ i₀ → ∀ j' : Fin 7, j'.val < j.val → x (rW 1 i j') = c) ∧
       ∀ i : Fin 7, i ≠ i₀ → i.val < n → x (rW 1 i j) = c)
     (fun x hx => ⟨0, fun i _ => hx.1.1 i, fun i _ => hx.1.2 i, fun i _ hi => hx.2 i hi⟩) _
@@ -400,10 +401,10 @@ theorem sem_copyL_one {j : Fin 7} {c : F2} {y y' : ECQ2 → F2} (h : Sem (copyL 
 /-- **The first phase with one fault, from a repeated word**: every copy holds `c` outside
 one bit `i₀`. -/
 theorem sem_ecBA_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecBA 1 y y')
-    (hd : ∀ i, y (dW i) = c) : ∃ i₀, ∀ i, i ≠ i₀ → ∀ j, y' (rW 1 i j) = c := by
+    (hd : ∀ i, y (dq i) = c) : ∃ i₀, ∀ i, i ≠ i₀ → ∀ j, y' (rW 1 i j) = c := by
   have key := hoare_flatMap1
-    (C := fun n x => (∀ i, x (dW i) = c) ∧ ∀ i (j : Fin 7), j.val < n → x (rW 1 i j) = c)
-    (D := fun n x => ∃ i₀, (∀ i, i ≠ i₀ → x (dW i) = c) ∧
+    (C := fun n x => (∀ i, x (dq i) = c) ∧ ∀ i (j : Fin 7), j.val < n → x (rW 1 i j) = c)
+    (D := fun n x => ∃ i₀, (∀ i, i ≠ i₀ → x (dq i) = c) ∧
       ∀ i, i ≠ i₀ → ∀ j : Fin 7, j.val < n → x (rW 1 i j) = c)
     (fun x hx => ⟨0, fun i _ => hx.1 i, fun i _ => hx.2 i⟩) copyL
     (fun j x x' hx hs => by
@@ -432,11 +433,11 @@ theorem sem_ecBA_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecBA 1 y y')
 /-- **The second phase with one fault, from a repeated word with repeated copies**: all data
 bits but one are `c`. -/
 theorem sem_ecBB_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecBB 1 y y')
-    (hd : ∀ j, y (dW j) = c) (hr : ∀ i j, y (rW 1 i j) = c) :
-    ∃ j₀, ∀ j, j ≠ j₀ → y' (dW j) = c := by
+    (hd : ∀ j, y (dq j) = c) (hr : ∀ i j, y (rW 1 i j) = c) :
+    ∃ j₀, ∀ j, j ≠ j₀ → y' (dq j) = c := by
   have key := hoare_flatMap1
-    (C := fun n x => (∀ j, x (dW j) = c) ∧ ∀ i (j : Fin 7), n ≤ j.val → x (rW 1 i j) = c)
-    (D := fun n x => (∃ j₀, ∀ j, j ≠ j₀ → x (dW j) = c) ∧
+    (C := fun n x => (∀ j, x (dq j) = c) ∧ ∀ i (j : Fin 7), n ≤ j.val → x (rW 1 i j) = c)
+    (D := fun n x => (∃ j₀, ∀ j, j ≠ j₀ → x (dq j) = c) ∧
       ∀ i (j : Fin 7), n ≤ j.val → x (rW 1 i j) = c)
     (fun x hx => ⟨⟨0, fun j _ => hx.1 j⟩, hx.2⟩) _
     (fun j x x' hx hs => by
@@ -470,7 +471,7 @@ theorem sem_ecBB_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecBB 1 y y')
 
 /-- **A round without fault** writes the majority of the data bits into every data bit. -/
 theorem sem_ecB1_zero {y y' : ECQ2 → F2} (h : Sem ecB1 0 y y') :
-    ∀ j, y' (dW j) = maj7 (dat y) := by
+    ∀ j, y' (dq j) = maj7 (dat y) := by
   rw [ecB1_eq] at h
   obtain ⟨b₁, b₂, hb, z, h₁, h₂⟩ := sem_append h
   obtain ⟨rfl, rfl⟩ : b₁ = 0 ∧ b₂ = 0 := by omega
@@ -481,7 +482,7 @@ theorem sem_ecB1_zero {y y' : ECQ2 → F2} (h : Sem ecB1 0 y y') :
 /-- **A round with one fault, from a repeated word**: all data bits but one end equal to the
 repeated bit. -/
 theorem sem_ecB1_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecB1 1 y y')
-    (hd : ∀ i, y (dW i) = c) : ∃ j₀, ∀ j, j ≠ j₀ → y' (dW j) = c := by
+    (hd : ∀ i, y (dq i) = c) : ∃ j₀, ∀ j, j ≠ j₀ → y' (dq j) = c := by
   rw [ecB1_eq] at h
   obtain ⟨b₁, b₂, hb, z, h₁, h₂⟩ := sem_append h
   rcases Nat.lt_or_ge b₁ 1 with hb₁ | hb₁
@@ -498,7 +499,7 @@ theorem sem_ecB1_one {c : F2} {y y' : ECQ2 → F2} (h : Sem ecB1 1 y y')
 /-- **The EC gadget of a block of bits without fault** writes the majority of the data bits into
 every data bit. -/
 theorem sem_ecB_zero {y y' : ECQ2 → F2} (h : Sem ecB 0 y y') :
-    ∀ j, y' (dW j) = maj7 (dat y) := by
+    ∀ j, y' (dq j) = maj7 (dat y) := by
   obtain ⟨b₁, b₂, hb, z, h₁, h₂⟩ := sem_append (L₁ := ecB1) h
   obtain ⟨rfl, rfl⟩ : b₁ = 0 ∧ b₂ = 0 := by omega
   intro j
@@ -508,11 +509,11 @@ theorem sem_ecB_zero {y y' : ECQ2 → F2} (h : Sem ecB 0 y y') :
 /-- **The EC gadget of a block of bits with one fault** ends within distance one of a repeated
 word, and keeps the majority of a repeated word. -/
 theorem sem_ecB_one {y y' : ECQ2 → F2} (h : Sem ecB 1 y y') :
-    (∃ c j₀, ∀ j, j ≠ j₀ → y' (dW j) = c) ∧ ∀ c, (∀ i, y (dW i) = c) → maj7 (dat y') = c := by
+    (∃ c j₀, ∀ j, j ≠ j₀ → y' (dq j) = c) ∧ ∀ c, (∀ i, y (dq i) = c) → maj7 (dat y') = c := by
   obtain ⟨b₁, b₂, hb, z, h₁, h₂⟩ := sem_append (L₁ := ecB1) h
   rcases Nat.lt_or_ge b₁ 1 with hb₁ | hb₁
   · obtain rfl : b₁ = 0 := by omega
-    have hz : ∀ j, z (dW j) = maj7 (dat y) := sem_ecB1_zero h₁
+    have hz : ∀ j, z (dq j) = maj7 (dat y) := sem_ecB1_zero h₁
     obtain ⟨j₀, hj₀⟩ := sem_ecB1_one (sem_mono (by omega) h₂) hz
     refine ⟨⟨_, j₀, hj₀⟩, fun c hc => ?_⟩
     rw [maj7_eq_of_ne (d := dat y') hj₀, show dat y = fun _ => c from funext hc, maj7_const]

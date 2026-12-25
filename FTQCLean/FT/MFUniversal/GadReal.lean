@@ -144,7 +144,8 @@ theorem clProj_mul_fam_mem_span {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) (
       · exact absurd (h.1.symm.trans hbit) Bool.false_ne_true
       · exact Finset.mem_singleton.1 hb
     subst hb'
-    rw [eq_of_permM_ne_zero h2, cnotMap, Function.update_self, labOf_eq_iff.1 h1 b (by simp),
+    rw [eq_of_permM_ne_zero h2, Clifford.cnotMap, Function.update_self,
+      labOf_eq_iff.1 h1 b (by simp),
       labOf_eq_iff.1 h1 q (by simp)]
   | bgate S g' =>
     change Lab S at g

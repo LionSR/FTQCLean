@@ -411,7 +411,7 @@ theorem run_shQ_single {V : Type} [Fintype V] [DecidableEq V] (σ : SSh u) (e : 
   | measZ =>
     obtain ⟨b, h1, rfl⟩ := ideal_of_run h
     refine ⟨1, ?_⟩
-    rw [one_smul, ← hZ_eq, ← hb h1]
+    rw [one_smul, ← MemTower.hZ_eq_single, ← hb h1]
     exact (lift_place1_zero e _).symm
   | measX =>
     obtain ⟨_, _, ⟨-, rfl⟩, ⟨b, h1, rfl⟩, rfl⟩ := hseq h

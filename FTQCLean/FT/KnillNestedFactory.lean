@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.KnillFactoryBridge
 
 /-!
@@ -93,6 +94,7 @@ threshold of the nested scheme follows with explicit constants.
 -/
 
 open Finset KnillHTower PauliFrame
+open KnillConcat.RecLayout (famPick)
 
 namespace KnillConcat
 
@@ -265,9 +267,6 @@ def isTgt : Fin 4 → Bool
   | 2 => false
   | _ => true
 
-/-- The component of a pair: `false` the first, `true` the second. -/
-def pick {α : Type*} (b : Bool) (p : α × α) : α := if b then p.2 else p.1
-
 /-- The `CNOT` slot of the check of block `X` at `j`. -/
 def chkSlot {M : Type} {n : ℕ} (a : Fin 2) (X : Fin 4) (j : M) : CS M n :=
   if (X : ℕ) < 2 then .chkA a j else .chkB a j
@@ -316,11 +315,11 @@ def recU (sl : Fin 2) : Rec σ m → Symp (Pos m) F2
   | .tp (.enc a X s j) => layer (σ.ec m X s) (prevE m S a X s) j +
       inj (σ.ec m X s) (cframe m εp (.enc a X s)) j + (S (.enc a X s j)).dA +
       mframe m εp (.tp (.enc a X s j))
-  | .tp (.chk a X j) => pick (isTgt X) (cnotFrame (S (.enc a (chkCtl X) lastS j)).dB
-        (S (.enc a (chkTgt X) lastS j)).dB) + pick (isTgt X) (cframe m εp (chkSlot a X j)) +
+  | .tp (.chk a X j) => famPick (isTgt X) (cnotFrame (S (.enc a (chkCtl X) lastS j)).dB
+        (S (.enc a (chkTgt X) lastS j)).dB) + famPick (isTgt X) (cframe m εp (chkSlot a X j)) +
       (S (.chk a X j)).dA + mframe m εp (.tp (.chk a X j))
-  | .tp (.fin b j) => pick b (cnotFrame (S (.chk sl 0 j)).dB (S (.chk sl 2 j)).dB) +
-      pick b (cframe m εp (.fin j)) + (S (.fin b j)).dA + mframe m εp (.tp (.fin b j))
+  | .tp (.fin b j) => famPick b (cnotFrame (S (.chk sl 0 j)).dB (S (.chk sl 2 j)).dB) +
+      famPick b (cframe m εp (.fin j)) + (S (.fin b j)).dA + mframe m εp (.tp (.fin b j))
   | .rd a Y j => (S (.chk a (if Y then 3 else 1) j)).dB + mframe m εp (.rd a Y j)
 
 /-- **The feeding factories of a record** and the block of each that enters its record: its own
@@ -490,8 +489,6 @@ end Build
 noncomputable def repm (m : ℕ) : Symp (KA m) F2 →ₗ[F2] Symp (Pos m) F2 :=
   Classical.choose (exists_rep m)
 
-theorem repm_isRep (m : ℕ) : IsRep (repm m) := Classical.choose_spec (exists_rep m)
-
 /-- The location values of the factory of a teleportation record. -/
 def subε {m : ℕ} (ε : FLoc σ (m + 1) → V) (f : TRec σ m) : FLoc σ m → V :=
   fun l => ε (.inl (f, l))
@@ -533,7 +530,7 @@ theorem cov_cnotFrame {n : ℕ} {D : Finset (Node n)} {u v : Symp (Pos n) F2} (h
   exact ⟨cov_add' hu (cov_pz hv), cov_add' hv (cov_px hu)⟩
 
 theorem cov_pick {n : ℕ} {D : Finset (Node n)} {u v : Symp (Pos n) F2} (hu : Cov n D u)
-    (hv : Cov n D v) (b : Bool) : Cov n D (pick b (u, v)) := by
+    (hv : Cov n D v) (b : Bool) : Cov n D (famPick b (u, v)) := by
   cases b
   · exact hu
   · exact hv
@@ -808,7 +805,7 @@ theorem build_fD (b : Bool) :
 
 theorem build_fr (b : Bool) :
     (build m rep εp byp core S).fr b =
-      glue fun j => rep (blockOf (pick b (vrep m εp byp core S)) j) + (S (.fin b j)).dB := by
+      glue fun j => rep (blockOf (famPick b (vrep m εp byp core S)) j) + (S (.fin b j)).dB := by
   cases b <;> rfl
 
 /-- **The delivery of a factory is covered** by its flagged and damaged nodes, when the
@@ -1155,18 +1152,8 @@ def gWrong {n : ℕ} (K : ℕ) (ε : FLoc σ K → V) (adv : Adv σ K) (g : RIn 
   decF knillCorr n (gE K ε adv g) (gU K ε adv g) ≠ none ∧
     decF knillCorr n (gE K ε adv g) (gU K ε adv g) ≠ some 0
 
-theorem gFail_up {n K : ℕ} (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1)) (f : TRec σ K)
-    (g : RIn σ n K) :
-    gFail (K + 1) ε adv (gup f g) ↔ gFail K (subε σ ε f) (adv.2.2 f) g := Iff.rfl
-
-theorem gWrong_up {n K : ℕ} (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1)) (f : TRec σ K)
-    (g : RIn σ n K) :
-    gWrong (K + 1) ε adv (gup f g) ↔ gWrong K (subε σ ε f) (adv.2.2 f) g := Iff.rfl
-
 theorem gReg_up {n K : ℕ} (f : TRec σ K) (g : RIn σ n K) :
     gReg (K + 1) (gup f g) = (gReg K g).map (lin f) := rfl
-
-theorem gReg_own {n K : ℕ} (h : K = n) (r : Rec σ K) : gReg (K + 1) (gown h r) = oreg r := rfl
 
 theorem gFail_own {K n : ℕ} (h : K = n) (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1))
     (r : Rec σ K) :
@@ -2646,7 +2633,7 @@ theorem prob_root_le {k : ℕ}
     gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.val.1) ∧
       gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.val.2)
   classical
-  have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => Holds
+  have hstep := BaconShorExRec.sum_filter_le_sum_sum hw.nonneg (fun Ψ => Holds
     ((fac σ (k + 1) (real Ψ).1 (real Ψ).2).fE b) ((fac σ (k + 1) (real Ψ).1 (real Ψ).2).fD b)
     (root (k + 1), bb)) E fun Ψ hΨ => by
     simp only [fac_succ, build_fE, build_fD] at hΨ

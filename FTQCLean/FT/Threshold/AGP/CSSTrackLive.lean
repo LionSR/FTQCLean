@@ -83,18 +83,6 @@ theorem trEcs_est_of_notMem (l : L) (rr : Site P → Bool) (tr : CSSTower.TrSt Q
       exact Function.update_of_ne hq.1 _ _
     · exact ih _ hq.2
 
-/-- The EC gadgets of a location keep the decoded records. -/
-theorem trEcs_reg (l : L) (rr : Site P → Bool) (tr : CSSTower.TrSt Q L) (qs : List Q) :
-    (trEcs P p l rr tr qs).reg = tr.reg := by
-  induction qs generalizing tr with
-  | nil => rfl
-  | cons a qs ih =>
-    simp only [trEcs, List.foldl_cons] at ih ⊢
-    split_ifs
-    · rw [ih]
-      rfl
-    · exact ih _
-
 /-- **The EC gadgets of a location keep the relation** when the records added have zero syndrome
 on them. -/
 theorem liveRel_trEcs (dead : Q → Bool) (l : L) (qs : List Q)
@@ -216,7 +204,7 @@ theorem liveRel_trStep (dead : Q → Bool) (β : L → Bool) (x : L × CSSTower.
     intro q hq
     simp only [deadStep, hm] at hq ⊢
     split_ifs at hq ⊢ <;> simp_all
-  · refine ⟨by rw [trEcs_reg, trEcs_reg, trEcs_reg]; exact hg.1, fun q hq => ?_⟩
+  · refine ⟨by rw [reg_trEcs, reg_trEcs, reg_trEcs]; exact hg.1, fun q hq => ?_⟩
     have hq' : q ∉ x.2.supp := fun hm' => by simp [deadStep, hm', hm] at hq
     rw [trEcs_est_of_notMem _ _ _ hq', trEcs_est_of_notMem _ _ _ hq',
       trEcs_est_of_notMem _ _ _ hq']

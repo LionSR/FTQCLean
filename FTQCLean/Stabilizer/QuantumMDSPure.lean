@@ -148,23 +148,6 @@ open QuantumMDSPure
 
 variable {ι K : Type*} [Fintype ι] [Field K]
 
-/-- The dual of a sum is the intersection of the duals. -/
-theorem dual_sup (P Q : Submodule K (Symp ι K)) : dual (P ⊔ Q) = dual P ⊓ dual Q := by
-  ext w
-  simp only [Submodule.mem_inf, mem_dual]
-  constructor
-  · intro h
-    exact ⟨fun v hv => h v (Submodule.mem_sup_left hv),
-      fun v hv => h v (Submodule.mem_sup_right hv)⟩
-  · rintro ⟨h1, h2⟩ v hv
-    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
-    rw [map_add, LinearMap.add_apply, h1 a ha, h2 b hb, add_zero]
-
-/-- The dual of an intersection is the sum of the duals. -/
-theorem dual_inf (P Q : Submodule K (Symp ι K)) : dual (P ⊓ Q) = dual P ⊔ dual Q := by
-  rw [← dual_dual (dual P ⊔ dual Q), dual_sup]
-  simp only [dual_dual]
-
 /-- A vector vanishing on `B` is orthogonal to one vanishing on `Bᶜ`. -/
 theorem form_eq_zero_of_vanishOn [DecidableEq ι] {B : Finset ι} {v y : Symp ι K}
     (hv : v ∈ vanishOn B) (hy : y ∈ vanishOn Bᶜ) : form v y = 0 := by

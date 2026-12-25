@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.HilbertCorrect
 import FTQCLean.FT.HilbertGadgets
 
 /-!
@@ -57,7 +58,7 @@ off the fault layers (`steaneFaults`) and its output frame is computed by Pauli 
 * `PauliFrame.ECCircuit.steane_chain`: a Pauli branch of the Steane circuit on `E χ`.
 * `PauliFrame.ECCircuit.steaneCircuit_realizesEC`: the Pauli branches of the Steane circuit
   realize `PauliFrame.steaneEC` with as many faults as faulty locations.
-* `PauliFrame.ECCircuit.isFTECH_of_realizesEC'`: Corollary 10.2 for a circuit on a register with
+* `LocGadget.isFTECH_of_realizesEC_reg`: Corollary 10.2 for a circuit on a register with
   ancilla qubits.
 * `PauliFrame.ECCircuit.steaneCircuit_hilbert_isFTECH` (**Theorem 12.5 in Hilbert space** for
   the Steane circuit, arbitrary CP faults at every location of a fault path, including the
@@ -133,8 +134,6 @@ theorem sgn_one : sgn 1 = -1 := by
 
 theorem sgn_mul_self (v : F2) : sgn v * sgn v = 1 := by
   rw [← sgn_add, f2_add_self, sgn_zero]
-
-theorem f2fun_sub (a b : Q → F2) : a - b = a + b := f2_sub a b
 
 /-- The Pauli operator `P` read on the sites `e a`, with its phase. -/
 def pullP (e : Q₁ → Q) (P : Pauli Q) : Pauli Q₁ := ⟨P.x ∘ e, P.z ∘ e, P.phase⟩
@@ -700,14 +699,6 @@ noncomputable def plusState (C : CSSCode ι) : (ι → F2) → ℂ :=
 /-- The amplitude of the outcome `m` of the transversal `X` measurement of a state `ζ`. -/
 noncomputable def ampX (m : ι → F2) (ζ : (ι → F2) → ℂ) : ℂ := ∑ a, hadRow m a * ζ a
 
-/-- A codeword of a CSS code is invariant under the `X` stabilizers. -/
-theorem cssCodeword_add {C : CSSCode ι} {χ : (ι → F2) → ℂ}
-    (hχ : χ ∈ C.toStabCode.codeSpace) {a : ι → F2} (ha : a ∈ C.C_X) (d : ι → F2) :
-    χ (d + a) = χ d := by
-  have h := congrFun (hχ (Pauli.ofX a) (CSSCode.ofX_mem_toStabCode ha)) d
-  rw [toMatrix_mulVec_apply] at h
-  simpa using h
-
 /-- **The transversal `X` measurement of `|0̄⟩` only gives words of `C_X^⊥`**: the amplitude of
 the outcome `m` vanishes unless `m ∈ C_X^⊥`. -/
 theorem mem_dual_of_ampX_zeroState_ne_zero {C : CSSCode ι} {m : ι → F2}
@@ -761,13 +752,13 @@ theorem steane_cnots_ideal (C : CSSCode ι) {χ : (ι → F2) → ℂ}
   have f3 : (fun i => s (dataAncEquiv ι (Sum.inr (pairEquiv ι (Sum.inr i))))) = b := rfl
   rw [e1, e2, e3, f1, f2, f3]
   by_cases ha : a ∈ C.C_X
-  · rw [cssCodeword_add hχ ha]
+  · rw [Gadget.cssCode_codeSpace_shift hχ _ ha]
     by_cases hd : d ∈ C.C_Z.dual
     · have hb : b + d ∈ C.C_Z.dual ↔ b ∈ C.C_Z.dual :=
         ⟨fun h' => by simpa [add_assoc, f2_add_self] using C.C_Z.dual.add_mem h' hd,
           fun h' => C.C_Z.dual.add_mem h' hd⟩
       simp [plusState, hb]
-    · rw [cssCodeword_eq_zero hχ hd]
+    · rw [Gadget.cssCode_codeSpace_support hχ hd]
       simp
   · simp [zeroState, ha]
 
@@ -1280,23 +1271,6 @@ section SteaneHilbert
 variable {ι L0 Lp ρX ρZ lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam]
   [DecidableEq lam]
 
-/-- **Hilbert FTEC for a circuit on any register.** A circuit with locations on the register `Q`
-whose Kraus operators map the data block to the data block, and whose Pauli branches on the fault
-path `Φ` realize a frame FTEC gadget with `#Φ` faults, satisfies the Hilbert ECRP and ECCP with
-`#Φ` faults for every family of fault operators faulty at most on `Φ` (Theorem 10.1 and
-Corollary 10.2 with Definitions 10.17–10.18; `LocGadget.isFTECH_of_realizesEC` for a register
-with ancilla qubits). -/
-theorem isFTECH_of_realizesEC' {Q Loc Φf : Type*} [Fintype Q] [DecidableEq Q] [Finite Loc]
-    [Fintype κ] [DecidableEq κ] {S : StabCode ι}
-    (G : LocGadget Q Loc (Matrix (ι → F2) (ι → F2) ℂ)) {Gf : ECGadget ι Φf} {t : ℕ}
-    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
-    (hd : S.DistGE (2 * t + 1)) (hGf : Gf.IsFTEC S.hat t) {Φ : Finset Loc}
-    (hreal : ∀ Pf, G.IsPauliFault Φ Pf → RealizesEC S Gf Φ.card (G.pauliBranch Pf))
-    {N : Loc → Matrix (Q → F2) (Q → F2) ℂ} (hN : G.IsFaultFamily Φ N) :
-    Gadget.IsFTECH F z t (G.eval N) Φ.card :=
-  Gadget.mem_ftecSpace.1 (G.mem_of_forall_pauli (fun Pf hPf =>
-    Gadget.mem_ftecSpace.2 ((hreal Pf hPf).isFTECH F z hMin hd hGf)) hN)
-
 /-- **Theorem 12.5 in Hilbert space for the Steane EC circuit, arbitrary CP faults.** Let `C` be
 a CSS code of distance at least `2 t + 1`, `δX`, `δZ` bounded syndrome decoders for check matrices
 `HX`, `HZ` of `C_X^⊥` and `C_Z^⊥`, and `P0`, `Pp` preparation circuits of `|0̄⟩` and `|+̄⟩` whose
@@ -1324,7 +1298,8 @@ theorem steaneCircuit_hilbert_isFTECH [Fintype κ] [DecidableEq κ] (C : CSSCode
     {K : ∀ l, A l → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ}
     (hK : (steaneCircuit HX HZ δX δZ P0 Pp mA mB).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((steaneCircuit HX HZ δX δZ P0 Pp mA mB).krausOp K a) Φ.card :=
-  isFTECH_of_realizesEC' _ F z hMin hd (steaneEC_isFTEC hHX hHZ hd hδX hδZ h0P h0C hpP hpC)
+  LocGadget.isFTECH_of_realizesEC_reg _ F z hMin hd
+    (steaneEC_isFTEC hHX hHZ hd hδX hδZ h0P h0C hpP hpC)
     (fun _ hPf => steaneCircuit_realizesEC C HX HZ δX δZ hP0 hPp mA mB hPf) (hK a)
 
 end SteaneHilbert

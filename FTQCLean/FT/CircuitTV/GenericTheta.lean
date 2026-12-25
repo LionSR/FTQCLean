@@ -79,7 +79,7 @@ theorem ofSched_theta (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {k : ℕ}, D ≤ 2 * k → k ≤ D →
         ((T + 1 : ℕ) : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelT (TSched.ofSched sh T)) dec d₀
               (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
@@ -87,7 +87,7 @@ theorem ofSched_theta (sh : Sched V) (T : ℕ) (zL : V → F2)
               (depolWeight sh T p))
             (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
               (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
           (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
           (faultModelT (TSched.ofSched sh T))
           (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).minWeightDecoder d₀
@@ -137,7 +137,7 @@ theorem ofSchedX_theta (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {k : ℕ}, D ≤ 2 * k → k ≤ D →
         ((T + 1 : ℕ) : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
               (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelHT (TSched.ofSched sh T)) dec d₀
               (vecMulVec (plusInput sh T)
@@ -145,7 +145,7 @@ theorem ofSchedX_theta (sh : Sched V) (T : ℕ) (zL : V → F2)
               (depolWeight sh T p))
             (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
               (plusInput sh T)))) ∧
-      tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+      statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
           (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
           (faultModelHT (TSched.ofSched sh T))
           (dem (circHT (TSched.ofSched sh T))

@@ -42,9 +42,10 @@ section Generic
 
 variable {ι : Type*} [Fintype ι]
 
-theorem ov_add_le_right (x y z : ι → F2) : ov x (y + z) ≤ ov x y + ov x z := by
+theorem ov_add_le_right (x y z : ι → F2) : SingleShot.ov x (y + z) ≤
+    SingleShot.ov x y + SingleShot.ov x z := by
   classical
-  unfold ov
+  unfold SingleShot.ov
   refine (Finset.card_le_card fun p hp => ?_).trans (Finset.card_union_le _ _)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
     Pi.add_apply] at hp ⊢
@@ -54,12 +55,13 @@ theorem ov_add_le_right (x y z : ι → F2) : ov x (y + z) ≤ ov x y + ov x z :
   have hz := h.2 hp.1
   exact hp.2 (by rw [hy, hz, add_zero])
 
-theorem ov_le_right (x y : ι → F2) : ov x y ≤ hammingNorm y := by
+theorem ov_le_right (x y : ι → F2) : SingleShot.ov x y ≤ hammingNorm y := by
   rw [ov_comm]; exact ov_le_left y x
 
 /-- `|x| ≤ ov(x + r + o + n, x) + ov(x, r) + ov(x, o) + ov(x, n)`. -/
 theorem ov_add4_ge (x r o n : ι → F2) :
-    hammingNorm x ≤ ov (x + r + o + n) x + ov x r + ov x o + ov x n := by
+    hammingNorm x ≤ SingleShot.ov (x + r + o + n) x + SingleShot.ov x r + SingleShot.ov x o +
+    SingleShot.ov x n := by
   have h1 := ov_add3_ge x r (o + n)
   have h2 := ov_add_le_right x o n
   rw [← add_assoc] at h1
@@ -70,8 +72,8 @@ variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂] [DecidableEq ι�
 omit [DecidableEq ι₁] in
 /-- A column meets `n` only inside the column `b` of `n`. -/
 theorem ov_colPart_le_colPart (c n : ι₁ × ι₂ → F2) (b : ι₂) :
-    ov (colPart c b) n ≤ hammingNorm (colPart n b) := by
-  unfold ov hammingNorm
+    SingleShot.ov (colPart c b) n ≤ hammingNorm (colPart n b) := by
+  unfold SingleShot.ov hammingNorm
   refine Finset.card_le_card fun p hp => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
   have := (colPart_ne hp.1).1
@@ -80,8 +82,8 @@ theorem ov_colPart_le_colPart (c n : ι₁ × ι₂ → F2) (b : ι₂) :
 omit [DecidableEq ι₂] in
 /-- A row meets `n` only inside the row `a` of `n`. -/
 theorem ov_rowPart_le_rowPart (r n : ι₁ × ι₂ → F2) (a : ι₁) :
-    ov (rowPart r a) n ≤ hammingNorm (rowPart n a) := by
-  unfold ov hammingNorm
+    SingleShot.ov (rowPart r a) n ≤ hammingNorm (rowPart n a) := by
+  unfold SingleShot.ov hammingNorm
   refine Finset.card_le_card fun p hp => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
   have := (rowPart_ne hp.1).1
@@ -183,14 +185,16 @@ variable {W N : Sq A B → F2} (D : Decomp CA CB W) {ε ρ α : ℝ} {Δ : ℕ}
 theorem stall_own_noisy (hs : Stalled CA CB (W + N) ε) {τ : Bool × Bool} {h : G}
     (h0 : D.own τ h ≠ 0) :
     ε * hammingNorm (D.own τ h) <
-      2 * ov (D.own τ h) (D.oth τ h) + 2 * ov (D.own τ h) (vw τ h N) := by
+      2 * SingleShot.ov (D.own τ h) (D.oth τ h) + 2 * SingleShot.ov (D.own τ h) (vw τ h N) := by
   have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
   rw [vw_add, D.vw_eq τ h] at h1
   have h3 := ov_add3_ge (D.own τ h) (D.oth τ h) (vw τ h N)
-  have h1' : 2 * (ov (D.own τ h + D.oth τ h + vw τ h N) (D.own τ h) : ℝ) <
+  have h1' : 2 * (SingleShot.ov (D.own τ h + D.oth τ h + vw τ h N) (D.own τ h) : ℝ) <
       (2 - ε) * hammingNorm (D.own τ h) := h1
-  have h3' : (hammingNorm (D.own τ h) : ℝ) ≤ ov (D.own τ h + D.oth τ h + vw τ h N) (D.own τ h) +
-      ov (D.own τ h) (D.oth τ h) + ov (D.own τ h) (vw τ h N) := by exact_mod_cast h3
+  have h3' : (hammingNorm (D.own τ h) : ℝ) ≤ SingleShot.ov (D.own τ h + D.oth τ h + vw τ h N)
+    (D.own τ h) +
+      SingleShot.ov (D.own τ h) (D.oth τ h) + SingleShot.ov (D.own τ h)
+      (vw τ h N) := by exact_mod_cast h3
   linarith
 
 /-- A vertex that is neither heavy nor noisy carries fewer than `α Δ` lines; here
@@ -204,11 +208,11 @@ theorem lnorm_lt_of_light_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε) (
   by_cases h0 : D.own σ h = 0
   · rw [D.lnorm_eq_zero_of_own hD h0, Nat.cast_zero]
     positivity
-  have hh' : (ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 4 := by
+  have hh' : (SingleShot.ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 4 := by
     simpa [heavy] using hh
   have hn' : (hammingNorm (vw σ h N) : ℝ) < ε * ρ * α * Δ ^ 2 / 4 := by
     simpa [noisyV] using hn
-  have hov : (ov (D.own σ h) (vw σ h N) : ℝ) ≤ hammingNorm (vw σ h N) := by
+  have hov : (SingleShot.ov (D.own σ h) (vw σ h N) : ℝ) ≤ hammingNorm (vw σ h N) := by
     exact_mod_cast ov_le_right _ _
   have h1 := D.stall_own_noisy hs h0
   have h2 := D.mul_lnorm_le hD hρ.le hpe hA hB σ h
@@ -235,16 +239,17 @@ theorem lt_card_rowNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d
     simpa [x, colPart, col] using this)
   have h1 := hs.ov_lt τ v (Submodule.mem_sup_left hxm) hx0
   rw [vw_add, D.vw_eq] at h1
-  have hc : ov (D.own τ v + D.oth τ v + vw τ v N) x = ov (x + D.rl τ v + D.oth τ v + vw τ v N) x :=
+  have hc : SingleShot.ov (D.own τ v + D.oth τ v + vw τ v N) x =
+    SingleShot.ov (x + D.rl τ v + D.oth τ v + vw τ v N) x :=
     ov_congr_left fun p hp => by
       simp only [own, Pi.add_apply, (colPart_ne hp).2, x]
   rw [hc] at h1
   have h3 := ov_add4_ge x (D.rl τ v) (D.oth τ v) (vw τ v N)
-  have h4 : ov x (D.rl τ v) ≤ D.lnorm τ v :=
+  have h4 : SingleShot.ov x (D.rl τ v) ≤ D.lnorm τ v :=
     (ov_colPart_le _ _ b).trans (Nat.le_add_left _ _)
-  have h5 : ov x (D.oth τ v) ≤
+  have h5 : SingleShot.ov x (D.oth τ v) ≤
       #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by
-    unfold ov
+    unfold SingleShot.ov
     refine Finset.card_le_card_of_injOn (fun p => p.1) (fun p hp => ?_)
       (fun p hp p' hp' h => ?_)
     · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -262,13 +267,15 @@ theorem lt_card_rowNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d
     have hcol : col (D.cl τ v) b ∈ CA := (D.cl_mem τ v).2 b
     have hne : col (D.cl τ v) b ≠ 0 := (Finset.mem_filter.1 hb).2
     exact (hdA _ hcol hne).trans (hammingNorm_col_le_colPart _ _)
-  have h1' : 2 * (ov (x + D.rl τ v + D.oth τ v + vw τ v N) x : ℝ) < (2 - ε) * hammingNorm x := h1
-  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.rl τ v + D.oth τ v + vw τ v N) x + ov x (D.rl τ v) +
-      ov x (D.oth τ v) + ov x (vw τ v N) := by exact_mod_cast h3
-  have h4' : (ov x (D.rl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
-  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+  have h1' : 2 * (SingleShot.ov (x + D.rl τ v + D.oth τ v + vw τ v N) x : ℝ) <
+    (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ SingleShot.ov (x + D.rl τ v + D.oth τ v + vw τ v N) x +
+    SingleShot.ov x (D.rl τ v) +
+      SingleShot.ov x (D.oth τ v) + SingleShot.ov x (vw τ v N) := by exact_mod_cast h3
+  have h4' : (SingleShot.ov x (D.rl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (SingleShot.ov x (D.oth τ v) : ℝ) ≤
       #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by exact_mod_cast h5
-  have h5n' : (ov x (vw τ v N) : ℝ) ≤ hammingNorm (colPart (vw τ v N) b) := by
+  have h5n' : (SingleShot.ov x (vw τ v N) : ℝ) ≤ hammingNorm (colPart (vw τ v N) b) := by
     exact_mod_cast h5n
   have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
   linarith
@@ -287,17 +294,18 @@ theorem lt_card_colNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d
     simpa [x, rowPart, row] using this)
   have h1 := hs.ov_lt τ v (Submodule.mem_sup_right hxm) hx0
   rw [vw_add, D.vw_eq] at h1
-  have hc : ov (D.own τ v + D.oth τ v + vw τ v N) x = ov (x + D.cl τ v + D.oth τ v + vw τ v N) x :=
+  have hc : SingleShot.ov (D.own τ v + D.oth τ v + vw τ v N) x =
+    SingleShot.ov (x + D.cl τ v + D.oth τ v + vw τ v N) x :=
     ov_congr_left fun p hp => by
       simp only [own, Pi.add_apply, (rowPart_ne hp).2, x]
       abel
   rw [hc] at h1
   have h3 := ov_add4_ge x (D.cl τ v) (D.oth τ v) (vw τ v N)
-  have h4 : ov x (D.cl τ v) ≤ D.lnorm τ v :=
+  have h4 : SingleShot.ov x (D.cl τ v) ≤ D.lnorm τ v :=
     (ov_rowPart_le _ _ a).trans (Nat.le_add_right _ _)
-  have h5 : ov x (D.oth τ v) ≤
+  have h5 : SingleShot.ov x (D.oth τ v) ≤
       #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by
-    unfold ov
+    unfold SingleShot.ov
     refine Finset.card_le_card_of_injOn (fun p => p.2) (fun p hp => ?_)
       (fun p hp p' hp' h => ?_)
     · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -315,13 +323,15 @@ theorem lt_card_colNbr_noisy (hs : Stalled CA CB (W + N) ε) (hε : 0 ≤ ε) {d
     have hrow : row (D.rl τ v) a ∈ CB := (D.rl_mem τ v).1 a
     have hne : row (D.rl τ v) a ≠ 0 := (Finset.mem_filter.1 ha).2
     exact (hdB _ hrow hne).trans (hammingNorm_row_le_rowPart _ _)
-  have h1' : 2 * (ov (x + D.cl τ v + D.oth τ v + vw τ v N) x : ℝ) < (2 - ε) * hammingNorm x := h1
-  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.cl τ v + D.oth τ v + vw τ v N) x + ov x (D.cl τ v) +
-      ov x (D.oth τ v) + ov x (vw τ v N) := by exact_mod_cast h3
-  have h4' : (ov x (D.cl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
-  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+  have h1' : 2 * (SingleShot.ov (x + D.cl τ v + D.oth τ v + vw τ v N) x : ℝ) <
+    (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ SingleShot.ov (x + D.cl τ v + D.oth τ v + vw τ v N) x +
+    SingleShot.ov x (D.cl τ v) +
+      SingleShot.ov x (D.oth τ v) + SingleShot.ov x (vw τ v N) := by exact_mod_cast h3
+  have h4' : (SingleShot.ov x (D.cl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (SingleShot.ov x (D.oth τ v) : ℝ) ≤
       #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by exact_mod_cast h5
-  have h5n' : (ov x (vw τ v N) : ℝ) ≤ hammingNorm (rowPart (vw τ v N) a) := by
+  have h5n' : (SingleShot.ov x (vw τ v N) : ℝ) ≤ hammingNorm (rowPart (vw τ v N) a) := by
     exact_mod_cast h5n
   have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
   linarith

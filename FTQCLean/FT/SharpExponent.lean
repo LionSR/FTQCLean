@@ -42,12 +42,6 @@ theorem choose_half_mul_pow_le_two_pow (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) :
       _ = 2 ^ s := Nat.sum_range_choose s
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast h) (pow_nonneg hp0 _)
 
-theorem sqrt_pow_le_pow_half (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    Real.sqrt p ^ s ≤ p ^ (s / 2) := by
-  calc Real.sqrt p ^ s ≤ Real.sqrt p ^ (2 * (s / 2)) :=
-        pow_le_pow_of_le_one (Real.sqrt_nonneg p) (Real.sqrt_le_one.mpr hp1) (by omega)
-    _ = p ^ (s / 2) := by rw [pow_mul, Real.sq_sqrt hp0]
-
 theorem pow_half_le_sqrt_pow (s : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     p ^ ((s + 1) / 2) ≤ Real.sqrt p ^ s := by
   calc p ^ ((s + 1) / 2) = Real.sqrt p ^ (2 * ((s + 1) / 2)) := by
@@ -120,7 +114,7 @@ theorem enumerator_halfBad_le_ceil [DecidableEq Ω] (𝒞 : Finset (Finset Ω))
           rw [hrdef, mul_pow]
       _ ≤ A * ((2 * lam) ^ (d + 1) * p ^ ((d + 1) / 2)) := by
           gcongr
-          exact sqrt_pow_le_pow_half (d + 1) hp0 hp1
+          exact AFT.sqrt_pow_le_pow_div_two hp0 hp1
       _ = X * (2 * lam) := by rw [hX, pow_succ]; ring
   calc (halfBad 𝒞).enumerator (fun _ => p) ≤ X + A * r ^ (d + 1) / (1 - r) :=
         hstep.trans (add_le_add h1 h2)
@@ -203,7 +197,7 @@ theorem qicCircuit_decoded_tv_le_random_ceil (c : FlatCircuit Q) (δ : DetectorD
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ)) ^ d *
         p ^ ((d + 1) / 2) * (1 + 2 * Real.exp 1 * (Δ : ℝ)) /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by

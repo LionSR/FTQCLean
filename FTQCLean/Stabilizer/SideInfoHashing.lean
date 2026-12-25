@@ -102,7 +102,7 @@ noncomputable def sideMarginal (q : Λ × (F2 × F2) → ℝ) (s : Λ) : ℝ :=
 /-- The **conditional entropy** `H(L | S) = H(S, L) - H(S)` of the Pauli error given the side
 information, in natural units. -/
 noncomputable def condEntropy [Fintype Λ] (q : Λ × (F2 × F2) → ℝ) : ℝ :=
-  entropy q - entropy (sideMarginal q)
+  DiscreteEntropy.H q - DiscreteEntropy.H (sideMarginal q)
 
 /-- The conditional surprisal `-log q(s, a) + log q_S(s) = -log P(a | s)`. -/
 noncomputable def condSurprisal (q : Λ × (F2 × F2) → ℝ) (x : Λ × (F2 × F2)) : ℝ :=
@@ -116,11 +116,11 @@ noncomputable def condSurprisalVar [Fintype Λ] (q : Λ × (F2 × F2) → ℝ) :
 theorem sum_mul_condSurprisal [Fintype Λ] (q : Λ × (F2 × F2) → ℝ) :
     ∑ x, q x * condSurprisal q x = condEntropy q := by
   simp only [condSurprisal, mul_add, mul_neg, Finset.sum_add_distrib, Finset.sum_neg_distrib]
-  have h1 : ∑ x, q x * Real.log (q x) = -entropy q := by
-    simp only [entropy, Real.negMulLog, neg_mul, Finset.sum_neg_distrib, neg_neg]
-  have h2 : ∑ x, q x * Real.log (sideMarginal q x.1) = -entropy (sideMarginal q) := by
+  have h1 : ∑ x, q x * Real.log (q x) = -DiscreteEntropy.H q := by
+    simp only [DiscreteEntropy.H, Real.negMulLog, neg_mul, Finset.sum_neg_distrib, neg_neg]
+  have h2 : ∑ x, q x * Real.log (sideMarginal q x.1) = -DiscreteEntropy.H (sideMarginal q) := by
     rw [Fintype.sum_prod_type]
-    simp only [entropy, Real.negMulLog, neg_mul, Finset.sum_neg_distrib, neg_neg]
+    simp only [DiscreteEntropy.H, Real.negMulLog, neg_mul, Finset.sum_neg_distrib, neg_neg]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [← Finset.sum_mul]
     rfl
@@ -676,7 +676,7 @@ theorem dss_rate_achievable {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {r : ℝ} 
 concatenated codes achieve a positive rate `r > 0`. -/
 theorem dss_beats_hashing :
     (∀ R : ℝ, 0 ≤ R →
-      ¬ R * Real.log 2 + IIDProb.entropy (depolarizingDist (19 / 100)) < Real.log 2) ∧
+      ¬ R * Real.log 2 + DiscreteEntropy.H (depolarizingDist (19 / 100)) < Real.log 2) ∧
     ∃ r : ℝ, 0 < r ∧ ∀ ε > 0, ∃ N : ℕ, ∀ n ≥ N, ∃ S : StabCode (Fin n),
       r * (3 * n) ≤ S.numLogical ∧
       ∀ {Syn : Type} (σ : Symp (Fin n) F2 → Syn),

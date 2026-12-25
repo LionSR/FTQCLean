@@ -154,12 +154,12 @@ boundary amplitudes and the pair implements the two logical Hadamards. -/
 theorem shared_flip_transcript :
     ∃ (m : Transcript) (k : ℂ), sector m.first ≠ sector m.middle ∧ k ≠ 0 ∧
       ∀ ψ ∈ code.codeSpace,
-        adjacent (.ec .ideal) (.fault .first .phase (.factoryWait 0 0) dataBitFlip)
+        adjacent (.ec .ideal) (.fault .first .phase (.factoryWait 0 0) Clifford.qubitX)
           (.ec .ideal) zeroTranscript m zeroTranscript ψ = k • (H *ᵥ (H *ᵥ ψ)) := by
   obtain ⟨a,ha,outer⟩ := quiet_branch
   obtain ⟨x,y,z,b,hm,_,hb,mid⟩ := differing_early_flip
   let m : Transcript := ⟨x,y,z⟩
-  let c := Circuit.fault .first .phase (.factoryWait 0 0) dataBitFlip
+  let c := Circuit.fault .first .phase (.factoryWait 0 0) Clifford.qubitX
   refine ⟨m,a*(b*a),hm,mul_ne_zero ha (mul_ne_zero hb ha),fun ψ hψ => ?_⟩
   have hmψ : m.branch c (H *ᵥ ψ) = b • (H *ᵥ ψ) :=
     (m.branch_apply c _).trans (mid _ (hadamard_encoded hψ))

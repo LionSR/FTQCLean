@@ -301,7 +301,7 @@ theorem repCircuit_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs]
     {K : ∀ l, A l → Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ}
     (hK : (repCircuit H hS m t N δ o r).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((repCircuit H hS m t N δ o r).krausOp K a) Φ.card :=
-  isFTECH_of_realizesEC' (t := t) _ F z hMin hd hFT
+  LocGadget.isFTECH_of_realizesEC_reg (t := t) _ F z hMin hd hFT
     (fun _ hPf => repCircuit_realizesEC S H hS hM m t N δ o r hPf) (hK a)
 
 end Circuit

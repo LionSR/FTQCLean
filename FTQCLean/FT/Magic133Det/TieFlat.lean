@@ -94,14 +94,6 @@ theorem norm_apply_eq_of_forall_x_eq_zero {ζ : (Q → F2) → ℂ} (hζ : ζ �
   rw [ECCircuit.toMatrix_mulVec_apply, hPx, ← add_assoc, F2.vec_add_self, zero_add] at h
   rw [← h, norm_mul, norm_mul, norm_phaseChar, ECCircuit.sgn, norm_phaseChar, one_mul, one_mul]
 
-/-- A product of one-qubit unitaries is unitary. -/
-theorem piKron_mem_unitaryGroup {V : Q → Matrix F2 F2 ℂ} (hV : ∀ q, V q ∈ unitaryGroup F2 ℂ) :
-    piKron V ∈ unitaryGroup (Q → F2) ℂ := by
-  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, piKron_conjTranspose, piKron_mul]
-  have h1 : (fun q => (V q)ᴴ * V q) = fun _ => (1 : Matrix F2 F2 ℂ) :=
-    funext fun q => Unitary.star_mul_self_of_mem (hV q)
-  rw [h1, piKron_one]
-
 /-- A unitary matrix maps a nonzero vector to a nonzero vector. -/
 theorem mulVec_ne_zero_of_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
     {U : Matrix n n ℂ} (hU : U ∈ unitaryGroup n ℂ) {v : n → ℂ} (hv : v ≠ 0) : U *ᵥ v ≠ 0 := by
@@ -168,7 +160,8 @@ theorem exists_flatBasis {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0) (hT : IsStat
   obtain ⟨W, hW, hconj⟩ :=
     PauliAut.IsLocalClifford.exists_piKron (PauliAut.hadamardOn_mem_localClifford H)
   refine ⟨W, hW, ?_⟩
-  have hζ' : piKron W *ᵥ ζ ≠ 0 := mulVec_ne_zero_of_mem_unitaryGroup (piKron_mem_unitaryGroup hW) hζ
+  have hζ' : piKron W *ᵥ ζ ≠ 0 := mulVec_ne_zero_of_mem_unitaryGroup
+    (StabCode.piKron_mem_unitaryGroup hW) hζ
   set T := (stateStab ζ).hat
   set T' := (stateStab (piKron W *ᵥ ζ)).hat
   have hle : T.map (swapOn H) ≤ T' := by
@@ -212,8 +205,8 @@ theorem exists_readoutBasis {ζ₀ ζ₁ : (Q → F2) → ℂ} (hζ₀ : ζ₀ �
       ∀ b, (Matrix.piKron W₁ *ᵥ ζ₁) b = θ b * (Matrix.piKron W₀ *ᵥ ζ₀) b := by
   obtain ⟨W₀, hW₀, h₀⟩ := exists_flatBasis hζ₀ hT₀
   obtain ⟨W₁, hW₁, h₁⟩ := exists_flatBasis hζ₁ hT₁
-  have hU₀ := piKron_mem_unitaryGroup hW₀
-  have hU₁ := piKron_mem_unitaryGroup hW₁
+  have hU₀ := StabCode.piKron_mem_unitaryGroup hW₀
+  have hU₁ := StabCode.piKron_mem_unitaryGroup hW₁
   set ψ₀ := piKron W₀ *ᵥ ζ₀
   set ψ₁ := piKron W₁ *ᵥ ζ₁
   have hsum : ∑ b, ‖ψ₀ b‖ ^ 2 = ∑ b, ‖ψ₁ b‖ ^ 2 := by

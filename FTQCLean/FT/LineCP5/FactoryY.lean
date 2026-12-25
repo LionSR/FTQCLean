@@ -43,8 +43,10 @@ Section 13.4 (magic state distillation; the 7-qubit code for `|Y⟩`, the 15-qub
 
 open Finset Matrix
 open CSSTower (Op Fault kprod qrec bf sg)
-open BS5Compile (magY pmY dlt)
+open BS5Compile (magY pmY)
 open MagicRealize (magA)
+open DecoherenceFree (ket prodVec)
+open MBQC (s2)
 
 namespace BS5Fac
 
@@ -156,7 +158,7 @@ noncomputable def yIn (w : Fin 7 → F2 → ℂ) (σ : YQ → F2) : ℂ :=
 /-- The state after a `|Y⟩` round with the record `r`: `ν` on the output, `|±⟩` on the code
 qubits and `|0/1⟩` on the inputs. -/
 noncomputable def yOut (ν : F2 → ℂ) (r : YLoc → Bool) (σ : YQ → F2) : ℂ :=
-  ν (σ none) * (∏ i, pmY (bf (r (.mC i))) (σ (YQ.c i))) * ∏ i, dlt (bf (r (.mY i))) (σ (YQ.y i))
+  ν (σ none) * (∏ i, pmY (bf (r (.mC i))) (σ (YQ.c i))) * ∏ i, ket (bf (r (.mY i))) (σ (YQ.y i))
 
 /-! ### The computation of a round -/
 
@@ -165,50 +167,48 @@ open CSSTower BS5Compile
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The product vector `⨂_q a_q` of one-qubit vectors. -/
-noncomputable def ps (a : Q → F2 → ℂ) : (Q → F2) → ℂ := fun σ => ∏ q, a q (σ q)
-
 /-- A product vector is the factor at `q` times the product of the others. -/
 theorem ps_eq (a : Q → F2 → ℂ) (q : Q) (σ : Q → F2) :
-    ps a σ = a q (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
+    prodVec a σ = a q (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
   Fintype.prod_eq_mul_prod_compl q _
 
 /-- A product vector with the factor at `q` replaced. -/
 theorem ps_update (a : Q → F2 → ℂ) (q : Q) (g : F2 → ℂ) (σ : Q → F2) :
-    ps (Function.update a q g) σ = g (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
+    prodVec (Function.update a q g) σ = g (σ q) * ∏ q' ∈ {q}ᶜ, a q' (σ q') :=
   MagicRealize.prod_update_fun a g σ q
 
 /-- A product vector at a basis word changed at `q`. -/
 theorem ps_apply_update (a : Q → F2 → ℂ) (q : Q) (z : F2) (σ : Q → F2) :
-    ps a (Function.update σ q z) = a q z * ∏ q' ∈ {q}ᶜ, a q' (σ q') := by
+    prodVec a (Function.update σ q z) = a q z * ∏ q' ∈ {q}ᶜ, a q' (σ q') := by
   rw [ps_eq a q, Function.update_self]
   congr 1
   refine Finset.prod_congr rfl fun q' hq' => ?_
   rw [Function.update_of_ne fun e => (Finset.mem_compl.mp hq') (Finset.mem_singleton.mpr e)]
 
 /-- A `CNOT` with a control in a basis state `|e⟩` shifts the target by `e`. -/
-theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = dlt e) :
-    Clifford.cnot x c *ᵥ ps a = ps (Function.update a c fun d => a c (d + e)) := by
+theorem cnot_ps {x c : Q} (hxc : x ≠ c) {a : Q → F2 → ℂ} {e : F2} (ha : a x = ket e) :
+    Clifford.cnot x c *ᵥ prodVec a = prodVec (Function.update a c fun d => a c (d + e)) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec hxc, ps_apply_update, ps_update]
+  rw [GateTeleportation.cnot_mulVec_apply hxc, ps_apply_update, ps_update]
   by_cases hx : σ x = e
   · rw [hx]
   · have h0 : ∏ q' ∈ {c}ᶜ, a q' (σ q') = 0 :=
       Finset.prod_eq_zero (Finset.mem_compl.mpr fun h => hxc (Finset.mem_singleton.mp h))
-        (by rw [ha]; simp [dlt, hx])
+        (by rw [ha]; simp [ket, hx])
     rw [h0, mul_zero, mul_zero]
 
 /-- A `Z` measurement with outcome `y` projects one factor on `|y⟩`. -/
 theorem measZ_ps (q : Q) (y : F2) (a : Q → F2 → ℂ) :
-    Pauli.measProj (Pauli.Z q) y *ᵥ ps a = ps (Function.update a q fun d => dlt y d * a q d) := by
+    Pauli.measProj (Pauli.Z q) y *ᵥ prodVec a =
+    prodVec (Function.update a q fun d => ket y d * a q d) := by
   funext σ
   rw [MagicRealize.measZ_mulVec, ps_update, ps_eq a q]
-  split_ifs with h <;> simp [dlt, h]
+  split_ifs with h <;> simp [ket, h]
 
 /-- An `X` measurement with outcome `y` projects one factor on `|±⟩`. -/
 theorem measX_ps (q : Q) (y : F2) (a : Q → F2 → ℂ) :
-    Pauli.measProj (Pauli.X q) y *ᵥ ps a =
-      ps (Function.update a q ((is2 * hatW (a q) y) • pmY y)) := by
+    Pauli.measProj (Pauli.X q) y *ᵥ prodVec a =
+      prodVec (Function.update a q ((s2 * hatW (a q) y) • pmY y)) := by
   funext σ
   rw [measX_mulVec, ps_apply_update, ps_update, ps_eq a q, Pi.smul_apply, smul_eq_mul]
   have h := hatW_spec (a q) y (σ q) 0
@@ -221,7 +221,7 @@ noncomputable def prepXf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ :=
   sg (bf m * d) * ((1 / 2 : ℂ) * (f d + sg (bf m) * f (d + 1)))
 
 /-- The vector left on one qubit by a preparation of `|0⟩` with outcome `m`. -/
-def prepZf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ := dlt 0 d * f (d + bf m)
+def prepZf (m : Bool) (f : F2 → ℂ) (d : F2) : ℂ := ket 0 d * f (d + bf m)
 
 /-- The action of the `Z`-type Pauli operator `Z^b` on a vector. -/
 theorem pmatZ_mulVec (b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
@@ -233,7 +233,7 @@ theorem pmatZ_mulVec (b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
 
 /-- A preparation of `|+⟩` with outcome `m` replaces one factor of a product vector. -/
 theorem prepX_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus true (.prep q) m *ᵥ ps a = ps (Function.update a q (prepXf m (a q))) := by
+    baseKraus true (.prep q) m *ᵥ prodVec a = prodVec (Function.update a q (prepXf m (a q))) := by
   funext σ
   simp only [baseKraus, ↓reduceIte]
   rw [← Matrix.mulVec_mulVec, pmatZ_mulVec, measX_mulVec, ps_apply_update,
@@ -242,7 +242,7 @@ theorem prepX_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
 
 /-- A preparation of `|0⟩` with outcome `m` replaces one factor of a product vector. -/
 theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus false (.prep q) m *ᵥ ps a = ps (Function.update a q (prepZf m (a q))) := by
+    baseKraus false (.prep q) m *ᵥ prodVec a = prodVec (Function.update a q (prepZf m (a q))) := by
   funext σ
   simp only [baseKraus, Bool.false_eq_true, ↓reduceIte]
   have hs : σ + toF (Pi.single q m) = Function.update σ q (σ q + bf m) := by
@@ -250,19 +250,20 @@ theorem prepZ_ps (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
     by_cases h : q' = q
     · subst h; simp
     · simp [h]
-  rw [← Matrix.mulVec_mulVec, pmatX_mulVec, MagicRealize.measZ_mulVec, hs, ps_apply_update,
+  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, hs,
+    ps_apply_update,
     ps_update, prepZf, Function.update_self]
   by_cases h : σ q = 0
-  · simp [h, dlt]
+  · simp [h, ket]
   · have h1 : σ q + bf m ≠ bf m := fun e => h (by simpa using e)
-    simp [h, h1, dlt]
+    simp [h, h1, ket]
 
 /-- The vector left on one qubit by a preparation with basis `β` and outcome `m`. -/
 noncomputable def prepF (β m : Bool) : (F2 → ℂ) → F2 → ℂ := if β then prepXf m else prepZf m
 
 /-- A preparation replaces one factor of a product vector. -/
 theorem prep_ps (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
-    baseKraus β (.prep q) m *ᵥ ps a = ps (Function.update a q (prepF β m (a q))) := by
+    baseKraus β (.prep q) m *ᵥ prodVec a = prodVec (Function.update a q (prepF β m (a q))) := by
   cases β
   · exact prepZ_ps q m a
   · exact prepX_ps q m a
@@ -270,7 +271,7 @@ theorem prep_ps (β : Bool) (q : Q) (m : Bool) (a : Q → F2 → ℂ) :
 /-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
 theorem kraus_zero (β : Bool) (op : Op Q) (m : Bool) :
     kraus β op (0 : Fault) m = baseKraus β op m := by
-  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, MagicRealize.pmat_zero_zero',
+  rw [kraus, STower.faultX_zero, STower.faultZ_zero, toF_zero, QCoh.pmat_zero_zero,
     Matrix.one_mul]
 
 section Prog
@@ -367,15 +368,15 @@ theorem update_yco_y (n g : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) (i : Fin 7)
 
 /-- The amplitudes of a product vector of a round. -/
 theorem ps_yco (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) (σ : YQ → F2) :
-    ps (yco n u v) σ = n (σ none) * (∏ i, u i (σ (YQ.c i))) * ∏ i, v i (σ (YQ.y i)) := by
-  rw [ps, Fintype.prod_option, Fintype.prod_sum_type, mul_assoc]
+    prodVec (yco n u v) σ = n (σ none) * (∏ i, u i (σ (YQ.c i))) * ∏ i, v i (σ (YQ.y i)) := by
+  rw [prodVec, Fintype.prod_option, Fintype.prod_sum_type, mul_assoc]
   rfl
 
 /-- The input of a round is a product vector. -/
-theorem yIn_eq (w : Fin 7 → F2 → ℂ) : yIn w = ps (yco (dlt 0) (fun _ => dlt 0) w) := by
+theorem yIn_eq (w : Fin 7 → F2 → ℂ) : yIn w = prodVec (yco (ket 0) (fun _ => ket 0) w) := by
   funext σ
   rw [ps_yco, yIn]
-  simp only [dlt, Finset.prod_boole, Finset.mem_univ, true_implies]
+  simp only [ket, Finset.prod_boole, Finset.mem_univ, true_implies]
   by_cases h0 : σ none = 0 <;> by_cases hc : ∀ i, σ (YQ.c i) = 0 <;> simp [h0, hc]
 
 /-! ### The layers of the round -/
@@ -417,7 +418,7 @@ theorem yProg_eq : yProg = yPO ++ yPC ++ yEnc ++ yEO ++ yGY ++ yMY ++ yMC := rfl
 
 /-- The preparation of the output. -/
 theorem kprod_pO (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yPO m *ᵥ ps (yco n u v) = ps (yco (prepXf (m .pO) n) u v) := by
+    kprod yBas 0 yPO m *ᵥ prodVec (yco n u v) = prodVec (yco (prepXf (m .pO) n) u v) := by
   rw [yPO, kprod_cons, ← Matrix.mulVec_mulVec, Pi.zero_apply, kraus_zero]
   simp only [kprod, List.foldl_nil, Matrix.one_mulVec]
   rw [show yBas .pO = true from rfl, prepX_ps, update_yco_none]
@@ -425,9 +426,9 @@ theorem kprod_pO (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → �
 
 /-- The preparations of the code qubits. -/
 theorem kprod_pC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yPC m *ᵥ ps (yco n u v) =
-      ps (yco n (fun i => prepF (yBas (.pC i)) (m (.pC i)) (u i)) v) := by
-  refine (kprod_map_mulVec yBas 0 m _ (fun u => ps (yco n u v))
+    kprod yBas 0 yPC m *ᵥ prodVec (yco n u v) =
+      prodVec (yco n (fun i => prepF (yBas (.pC i)) (m (.pC i)) (u i)) v) := by
+  refine (kprod_map_mulVec yBas 0 m _ (fun u => prodVec (yco n u v))
     (fun i u => Function.update u i (prepF (yBas (.pC i)) (m (.pC i)) (u i))) (fun _ => 1)
     (fun i u => ?_) _ u).trans ?_
   · rw [Pi.zero_apply, kraus_zero, prep_ps, update_yco_c, one_smul]
@@ -450,22 +451,22 @@ theorem foldl_encStep (t : Fin 3 → Bool) :
   decide
 
 /-- Shifting the argument of a basis vector shifts the basis vector. -/
-theorem dlt_add (a d e : F2) : dlt a (d + e) = dlt (a + e) d := by
+theorem dlt_add (a d e : F2) : ket a (d + e) = ket (a + e) d := by
   have h : d + e = a ↔ d = a + e := by
     constructor <;> intro h
     · rw [← h, add_assoc, F2.add_self, add_zero]
     · rw [h, add_assoc, F2.add_self, add_zero]
-  simp only [dlt, h]
+  simp only [ket, h]
 
 /-- The encoder on basis states of the code qubits: a classical update of the code word. -/
 theorem kprod_en (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yEnc m *ᵥ ps (yco n (fun i => dlt (x i)) v) =
+    kprod yBas 0 yEnc m *ᵥ prodVec (yco n (fun i => ket (x i)) v) =
       (((List.finRange 3 ×ˢ List.finRange 7).map fun p => bz (m (.en p.1 p.2))).prod) •
-        ps (yco n (fun i => dlt ((List.finRange 3 ×ˢ List.finRange 7).foldl
+        prodVec (yco n (fun i => ket ((List.finRange 3 ×ˢ List.finRange 7).foldl
           (fun x p => encStep p x) x i)) v) := by
   refine kprod_map_mulVec yBas 0 m
     (fun p => (YLoc.en p.1 p.2, encOp YQ.c YQ.c_injective pvY p.1 p.2))
-    (fun x => ps (yco n (fun i => dlt (x i)) v)) encStep (fun p => bz (m (.en p.1 p.2)))
+    (fun x => prodVec (yco n (fun i => ket (x i)) v)) encStep (fun p => bz (m (.en p.1 p.2)))
     (fun p x => ?_) (List.finRange 3 ×ˢ List.finRange 7) x
   obtain ⟨j, i⟩ := p
   simp only [encOp, encStep]
@@ -485,24 +486,24 @@ theorem kprod_en (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fi
 
 /-- The `CNOT`s from the output in the basis state `|e⟩` add `e` to every code qubit. -/
 theorem kprod_eO (m : YLoc → Bool) (e : F2) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yEO m *ᵥ ps (yco (dlt e) u v) =
+    kprod yBas 0 yEO m *ᵥ prodVec (yco (ket e) u v) =
       ((List.finRange 7).map fun i => bz (m (.eO i))).prod •
-        ps (yco (dlt e) (fun i d => u i (d + e)) v) := by
+        prodVec (yco (ket e) (fun i d => u i (d + e)) v) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.eO i, Op.cnot none (YQ.c i) (by simp)))
-    (fun u => ps (yco (dlt e) u v)) (fun i u => Function.update u i fun d => u i (d + e))
+    (fun u => prodVec (yco (ket e) u v)) (fun i u => Function.update u i fun d => u i (d + e))
     (fun i => bz (m (.eO i))) (fun i u => ?_) (List.finRange 7) u).trans ?_
-  · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (by simp) (rfl : yco (dlt e) u v none = _),
+  · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (by simp) (rfl : yco (ket e) u v none = _),
       update_yco_c]
     rfl
   · rw [foldl_update_finRange (fun (_ : Fin 7) (f : F2 → ℂ) d => f (d + e))]
 
 /-- The `CNOT`s from the code qubits in basis states to the inputs shift the inputs. -/
 theorem kprod_gY (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yGY m *ᵥ ps (yco n (fun i => dlt (x i)) v) =
+    kprod yBas 0 yGY m *ᵥ prodVec (yco n (fun i => ket (x i)) v) =
       ((List.finRange 7).map fun i => bz (m (.gY i))).prod •
-        ps (yco n (fun i => dlt (x i)) (fun i d => v i (d + x i))) := by
+        prodVec (yco n (fun i => ket (x i)) (fun i d => v i (d + x i))) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.gY i, Op.cnot (YQ.c i) (YQ.y i) (by simp)))
-    (fun v => ps (yco n (fun i => dlt (x i)) v))
+    (fun v => prodVec (yco n (fun i => ket (x i)) v))
     (fun i v => Function.update v i fun d => v i (d + x i))
     (fun i => bz (m (.gY i))) (fun i v => ?_) (List.finRange 7) v).trans ?_
   · rw [kraus_cnot _ _ _ _ rfl, cnot_ps (by simp) (rfl : yco n _ v (YQ.c i) = _),
@@ -512,78 +513,78 @@ theorem kprod_gY (m : YLoc → Bool) (n : F2 → ℂ) (x : Fin 7 → F2) (v : Fi
 
 /-- The `Z` measurements of the inputs. -/
 theorem kprod_mY (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yMY m *ᵥ ps (yco n u v) =
-      ps (yco n u fun i d => dlt (bf (m (.mY i))) d * v i d) := by
+    kprod yBas 0 yMY m *ᵥ prodVec (yco n u v) =
+      prodVec (yco n u fun i d => ket (bf (m (.mY i))) d * v i d) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mY i, Op.meas (YQ.y i)))
-    (fun v => ps (yco n u v))
-    (fun i v => Function.update v i fun d => dlt (bf (m (.mY i))) d * v i d)
+    (fun v => prodVec (yco n u v))
+    (fun i v => Function.update v i fun d => ket (bf (m (.mY i))) d * v i d)
     (fun _ => 1) (fun i v => ?_) (List.finRange 7) v).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, Bool.false_eq_true, ↓reduceIte]
     rw [measZ_ps, update_yco_y]
     rfl
-  · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 → ℂ) d => dlt (bf (m (.mY i))) d * f d)]
+  · rw [foldl_update_finRange (fun (i : Fin 7) (f : F2 → ℂ) d => ket (bf (m (.mY i))) d * f d)]
     simp
 
 /-- The `X` measurements of the code qubits. -/
 theorem kprod_mC (m : YLoc → Bool) (n : F2 → ℂ) (u v : Fin 7 → F2 → ℂ) :
-    kprod yBas 0 yMC m *ᵥ ps (yco n u v) =
-      ps (yco n (fun i => (is2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))) v) := by
+    kprod yBas 0 yMC m *ᵥ prodVec (yco n u v) =
+      prodVec (yco n (fun i => (s2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))) v) := by
   refine (kprod_map_mulVec yBas 0 m (fun i => (YLoc.mC i, Op.meas (YQ.c i)))
-    (fun u => ps (yco n u v))
-    (fun i u => Function.update u i ((is2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))))
+    (fun u => prodVec (yco n u v))
+    (fun i u => Function.update u i ((s2 * hatW (u i) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))))
     (fun _ => 1) (fun i u => ?_) (List.finRange 7) u).trans ?_
   · rw [Pi.zero_apply, kraus_zero, one_smul]
     simp only [yBas, baseKraus, ↓reduceIte]
     rw [measX_ps, update_yco_c]
     rfl
   · rw [foldl_update_finRange
-      (fun (i : Fin 7) (f : F2 → ℂ) => (is2 * hatW f (bf (m (.mC i)))) • pmY (bf (m (.mC i))))]
+      (fun (i : Fin 7) (f : F2 → ℂ) => (s2 * hatW f (bf (m (.mC i)))) • pmY (bf (m (.mC i))))]
     simp
 
 /-! ### After the preparations -/
 
 /-- The preparation of `|+⟩` on `|0⟩` leaves `|+⟩`, unnormalised, on both outcomes. -/
-theorem prepXf_dlt (m : Bool) : prepXf m (dlt 0) = fun _ => 1 / 2 := by
+theorem prepXf_dlt (m : Bool) : prepXf m (ket 0) = fun _ => 1 / 2 := by
   funext d
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;> cases m <;>
-    simp [prepXf, dlt, show (1 : F2) + 1 = 0 from rfl]
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;> cases m <;>
+    simp [prepXf, ket, show (1 : F2) + 1 = 0 from rfl]
 
 /-- The preparation of `|0⟩` on `|0⟩` leaves `|0⟩` on the outcome `0`, else `0`. -/
-theorem prepZf_dlt (m : Bool) : prepZf m (dlt 0) = bz m • dlt 0 := by
+theorem prepZf_dlt (m : Bool) : prepZf m (ket 0) = bz m • ket 0 := by
   funext d
-  rcases DistillCircuit.F2_cases d with rfl | rfl <;> cases m <;> simp [prepZf, dlt, bz]
+  rcases F2.eq_zero_or_eq_one d with rfl | rfl <;> cases m <;> simp [prepZf, ket, bz]
 
 /-- The basis vectors sum to the constant `1`. -/
-theorem sum_dlt_bf (s : F2) : ∑ x : Bool, dlt (bf x) s = 1 := by
+theorem sum_dlt_bf (s : F2) : ∑ x : Bool, ket (bf x) s = 1 := by
   rw [Fintype.sum_bool]
-  rcases DistillCircuit.F2_cases s with rfl | rfl <;> simp [dlt, show (0 : F2) ≠ 1 by decide]
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp [ket, show (0 : F2) ≠ 1 by decide]
 
 /-- Summed over the pivot bits, the code words on the pivots give the uniform vector. -/
 theorem sum_prod_dlt_x0 (s : Fin 7 → F2) :
-    ∑ t : Fin 3 → Bool, ∏ i, dlt (x0 t i) (s i) =
-      dlt 0 (s 2) * dlt 0 (s 4) * dlt 0 (s 5) * dlt 0 (s 6) := by
-  have h : ∀ t : Fin 3 → Bool, ∏ i, dlt (x0 t i) (s i) =
-      (∏ j, dlt (bf (t j)) (s (pvY j))) * (dlt 0 (s 2) * dlt 0 (s 4) * dlt 0 (s 5) *
-        dlt 0 (s 6)) := by
+    ∑ t : Fin 3 → Bool, ∏ i, ket (x0 t i) (s i) =
+      ket 0 (s 2) * ket 0 (s 4) * ket 0 (s 5) * ket 0 (s 6) := by
+  have h : ∀ t : Fin 3 → Bool, ∏ i, ket (x0 t i) (s i) =
+      (∏ j, ket (bf (t j)) (s (pvY j))) * (ket 0 (s 2) * ket 0 (s 4) * ket 0 (s 5) *
+        ket 0 (s 6)) := by
     intro t
     simp only [Fin.prod_univ_seven, Fin.prod_univ_three, x0, pvY]
     simp
     ring
   rw [Finset.sum_congr rfl fun t _ => h t, ← Finset.sum_mul,
-    ← Fintype.prod_sum (fun j x => dlt (bf x) (s (pvY j)))]
+    ← Fintype.prod_sum (fun j x => ket (bf x) (s (pvY j)))]
   simp only [sum_dlt_bf, Finset.prod_const_one, one_mul]
 
 /-- **The state after the preparations**, as a sum over the output bit `b` and the pivot bits
 `t` of product states. -/
 theorem ps_prep_expand (m : YLoc → Bool) (v : Fin 7 → F2 → ℂ) :
-    ps (yco (fun _ => 1 / 2) (fun i => prepF (yBas (.pC i)) (m (.pC i)) (dlt 0)) v) =
+    prodVec (yco (fun _ => 1 / 2) (fun i => prepF (yBas (.pC i)) (m (.pC i)) (ket 0)) v) =
       ((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) •
-        ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (bf b)) (fun i => dlt (x0 t i)) v) := by
+        ∑ b : Bool, ∑ t : Fin 3 → Bool, prodVec (yco (ket (bf b)) (fun i => ket (x0 t i)) v) := by
   funext σ
   simp only [Pi.smul_apply, Finset.sum_apply, ps_yco, smul_eq_mul]
-  have e : ∀ b t, dlt (bf b) (σ none) * (∏ i, dlt (x0 t i) (σ (YQ.c i))) *
-      ∏ i, v i (σ (YQ.y i)) = dlt (bf b) (σ none) * ((∏ i, dlt (x0 t i) (σ (YQ.c i))) *
+  have e : ∀ b t, ket (bf b) (σ none) * (∏ i, ket (x0 t i) (σ (YQ.c i))) *
+      ∏ i, v i (σ (YQ.y i)) = ket (bf b) (σ none) * ((∏ i, ket (x0 t i) (σ (YQ.c i))) *
       ∏ i, v i (σ (YQ.y i))) := fun _ _ => mul_assoc _ _ _
   simp only [e, ← Finset.mul_sum, ← Finset.sum_mul, sum_dlt_bf, one_mul,
     sum_prod_dlt_x0 (fun i => σ (YQ.c i))]
@@ -609,25 +610,25 @@ theorem bf_cw (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) :
 
 /-- The code qubit `i` after the round, in the branch `(b, t)`. -/
 noncomputable def uFin (m : YLoc → Bool) (b : Bool) (t : Fin 3 → Bool) (i : Fin 7) : F2 → ℂ :=
-  (is2 * hatW (dlt (bf (cw b t i))) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))
+  (s2 * hatW (ket (bf (cw b t i))) (bf (m (.mC i)))) • pmY (bf (m (.mC i)))
 
 /-- The input `i` after the round, in the branch `(b, t)`. -/
 noncomputable def vFin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
     (i : Fin 7) (d : F2) : ℂ :=
-  dlt (bf (m (.mY i))) d * w i (d + bf (cw b t i))
+  ket (bf (m (.mY i))) d * w i (d + bf (cw b t i))
 
 /-- **The round after the preparations, on one branch `(b, t)` of the sum**: the encoder, the
 gadgets and the measurements leave a product vector. -/
 theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, ∀ b t, kprod yBas 0 yMC m *ᵥ (kprod yBas 0 yMY m *ᵥ (kprod yBas 0 yGY m *ᵥ
       (kprod yBas 0 yEO m *ᵥ (kprod yBas 0 yEnc m *ᵥ
-        ps (yco (dlt (bf b)) (fun i => dlt (x0 t i)) w))))) =
-      κ • ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) := by
+        prodVec (yco (ket (bf b)) (fun i => ket (x0 t i)) w))))) =
+      κ • prodVec (yco (ket (bf b)) (uFin m b t) (vFin m w b t)) := by
   refine ⟨((List.finRange 3 ×ˢ List.finRange 7).map fun p => bz (m (.en p.1 p.2))).prod *
     ((List.finRange 7).map fun i => bz (m (.eO i))).prod *
       ((List.finRange 7).map fun i => bz (m (.gY i))).prod, fun b t => ?_⟩
-  have hu : (fun (i : Fin 7) d => dlt (bf (cw false t i)) (d + bf b)) =
-      fun i => dlt (bf (cw b t i)) := by
+  have hu : (fun (i : Fin 7) d => ket (bf (cw false t i)) (d + bf b)) =
+      fun i => ket (bf (cw b t i)) := by
     funext i d
     rw [dlt_add, ← bf_cw]
   rw [kprod_en, foldl_encStep, Matrix.mulVec_smul, kprod_eO, hu]
@@ -640,7 +641,8 @@ theorem kprod_layers (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 /-- **The state after a round**, as a sum of product vectors over `b` and `t`. -/
 theorem kprod_yIn (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
     ∃ κ : ℂ, kprod yBas 0 yProg m *ᵥ yIn w =
-      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool, ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) := by
+      κ • ∑ b : Bool, ∑ t : Fin 3 → Bool,
+      prodVec (yco (ket (bf b)) (uFin m b t) (vFin m w b t)) := by
   obtain ⟨κ, hκ⟩ := kprod_layers m w
   refine ⟨((1 / 16 : ℂ) * bz (m (.pC 2)) * bz (m (.pC 4)) * bz (m (.pC 5)) * bz (m (.pC 6))) * κ,
     ?_⟩
@@ -651,23 +653,23 @@ theorem kprod_yIn (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
 
 /-- The amplitude contributed by the code qubit `i` and its input, on the code bit `c`. -/
 noncomputable def coefY (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (i : Fin 7) (c : Bool) : ℂ :=
-  is2 * hatW (dlt (bf c)) (bf (m (.mC i))) * w i (bf (m (.mY i)) + bf c)
+  s2 * hatW (ket (bf c)) (bf (m (.mC i))) * w i (bf (m (.mY i)) + bf c)
 
 /-- A function multiplied by a basis vector is evaluated at its basis word. -/
-theorem dlt_mul (y d : F2) (f : F2 → ℂ) : dlt y d * f d = dlt y d * f y := by
+theorem dlt_mul (y d : F2) (f : F2 → ℂ) : ket y d * f d = ket y d * f y := by
   by_cases h : d = y
   · rw [h]
-  · simp [dlt, h]
+  · simp [ket, h]
 
 /-- The amplitudes of the product vector of one branch after a round. -/
 theorem ps_fin (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (b : Bool) (t : Fin 3 → Bool)
     (σ : YQ → F2) :
-    ps (yco (dlt (bf b)) (uFin m b t) (vFin m w b t)) σ =
-      dlt (bf b) (σ none) * (∏ i, coefY m w i (cw b t i)) *
-        ((∏ i, pmY (bf (m (.mC i))) (σ (YQ.c i))) * ∏ i, dlt (bf (m (.mY i))) (σ (YQ.y i))) := by
+    prodVec (yco (ket (bf b)) (uFin m b t) (vFin m w b t)) σ =
+      ket (bf b) (σ none) * (∏ i, coefY m w i (cw b t i)) *
+        ((∏ i, pmY (bf (m (.mC i))) (σ (YQ.c i))) * ∏ i, ket (bf (m (.mY i))) (σ (YQ.y i))) := by
   rw [ps_yco]
   have hv : ∀ i, vFin m w b t i (σ (YQ.y i)) =
-      dlt (bf (m (.mY i))) (σ (YQ.y i)) * w i (bf (m (.mY i)) + bf (cw b t i)) := fun i =>
+      ket (bf (m (.mY i))) (σ (YQ.y i)) * w i (bf (m (.mY i)) + bf (cw b t i)) := fun i =>
     dlt_mul _ _ (fun d => w i (d + bf (cw b t i)))
   simp only [uFin, Pi.smul_apply, smul_eq_mul, hv, coefY, Finset.prod_mul_distrib]
   ring
@@ -702,7 +704,7 @@ theorem qrec_mY (m : YLoc → Bool) (i : Fin 7) : qrec yBas 0 yProg m (.mY i) = 
 
 /-- The output vector of a branch of the round. -/
 noncomputable def yNu (κ : ℂ) (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (s : F2) : ℂ :=
-  κ * ∑ b : Bool, ∑ t : Fin 3 → Bool, dlt (bf b) s * ∏ i, coefY m w i (cw b t i)
+  κ * ∑ b : Bool, ∑ t : Fin 3 → Bool, ket (bf b) s * ∏ i, coefY m w i (cw b t i)
 
 /-- **Every branch of a round leaves a product state**, with the output `yNu`. -/
 theorem kprod_yIn_eq (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) :
@@ -755,13 +757,6 @@ theorem sum_bf_cw_and (b : Bool) (t : Fin 3 → Bool) (e : Fin 7 → Bool) :
 
 /-! ### The phases of the code words -/
 
-/-- A product of signs is the sign of the sum. -/
-theorem prod_sg {ι : Type} (s : Finset ι) (x : ι → F2) : ∏ i ∈ s, sg (x i) = sg (∑ i ∈ s, x i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, sg_add]
-
 /-- The phase `i (-1)^e` of a code bit `1`, `1` on a code bit `0`. -/
 noncomputable def phc (e c : Bool) : ℂ := if c then Complex.I * sg (bf e) else 1
 
@@ -771,7 +766,7 @@ theorem prod_phc (e c : Fin 7 → Bool) :
   have h : ∀ i, phc (e i) (c i) = (if c i = true then Complex.I else 1) * sg (bf (c i && e i)) := by
     intro i
     cases c i <;> simp [phc]
-  simp only [h, Finset.prod_mul_distrib, prod_sg, Finset.prod_ite, Finset.prod_const, one_pow,
+  simp only [h, Finset.prod_mul_distrib, ← sg_sum, Finset.prod_ite, Finset.prod_const, one_pow,
     mul_one]
 
 /-- `i` to the weight of a coset word: `-i` on the coset `1`, `1` on the code. -/
@@ -790,7 +785,7 @@ theorem sum_sg_bf_mul (s : F2) : ∑ x : Bool, sg (bf x * s) = if s = 0 then 2 e
 /-- The character sum over three bits of an affine function. -/
 theorem sum_sg_lin (A : F2) (s : Fin 3 → F2) :
     ∑ t : Fin 3 → Bool, sg (A + ∑ j, bf (t j) * s j) = sg A * if ∀ j, s j = 0 then 8 else 0 := by
-  simp only [sg_add, ← prod_sg, ← Finset.mul_sum]
+  simp only [sg_add, sg_sum, ← Finset.mul_sum]
   rw [← Fintype.prod_sum (fun j x => sg (bf x * s j))]
   simp only [sum_sg_bf_mul, Fintype.prod_ite_zero, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin]
@@ -798,10 +793,10 @@ theorem sum_sg_lin (A : F2) (s : Fin 3 → F2) :
 
 /-- The amplitudes of `Z^f |Y⟩`. -/
 theorem magZ_bf (f b : Bool) :
-    16 * is2 * magZ false f (bf b) = 8 * if b then Complex.I * sg (bf f) else 1 := by
+    16 * s2 * magZ false f (bf b) = 8 * if b then Complex.I * sg (bf f) else 1 := by
   simp only [magZ, magY, Bool.false_eq_true, ↓reduceIte]
-  rw [show (16 : ℂ) * is2 * (sg (bf f * bf b) * (is2 * (if bf b = 0 then 1 else Complex.I))) =
-    16 * (is2 * is2) * (sg (bf f * bf b) * (if bf b = 0 then 1 else Complex.I)) by ring, is2_sq]
+  rw [show (16 : ℂ) * s2 * (sg (bf f * bf b) * (s2 * (if bf b = 0 then 1 else Complex.I))) =
+    16 * (s2 * s2) * (sg (bf f * bf b) * (if bf b = 0 then 1 else Complex.I)) by ring, is2_sq]
   cases b <;> cases f <;> simp <;> ring
 
 /-- A bit is `0` in `F2` exactly when it is `false`. -/
@@ -812,7 +807,7 @@ theorem bf_eq_zero_iff (a : Bool) : bf a = 0 ↔ a = false := by
 the syndrome of `e` is zero, and are then `Z^{1 + |e|} |Y⟩` up to a factor. -/
 theorem sum_prod_phc (e : Fin 7 → Bool) (b : Bool) :
     ∑ t : Fin 3 → Bool, ∏ i, phc (e i) (cw b t i) =
-      if syn 3 e then 0 else 16 * is2 * magZ false (!par e) (bf b) := by
+      if syn 3 e then 0 else 16 * s2 * magZ false (!par e) (bf b) := by
   simp only [prod_phc, I_pow_card_cw, sum_bf_cw_and]
   rw [← Finset.mul_sum, sum_sg_lin, magZ_bf]
   have hs : (∀ j : Fin 3, bf (par fun i => gen j i && e i) = 0) ↔ syn 3 e = false := by
@@ -831,12 +826,12 @@ theorem sum_prod_phc (e : Fin 7 → Bool) (b : Bool) :
 /-- **One gadget on its magic state**: the amplitude of the code bit `c` is the phase `phc`
 of the corrected outcome, up to a factor independent of `c`. -/
 theorem coef_magZ (μ y f c : Bool) :
-    is2 * hatW (dlt (bf c)) (bf μ) * magZ false f (bf y + bf c) =
-      is2 * magZ false f (bf y) * phc (xor (xor μ y) f) c := by
+    s2 * hatW (ket (bf c)) (bf μ) * magZ false f (bf y + bf c) =
+      s2 * magZ false f (bf y) * phc (xor (xor μ y) f) c := by
   cases c
-  · simp [hatW, dlt, phc]
+  · simp [hatW, ket, phc]
   · cases μ <;> cases y <;> cases f <;>
-      simp [hatW, dlt, phc, magZ, magY, show (1 : F2) + 1 = 0 from rfl, mul_assoc]
+      simp [hatW, ket, phc, magZ, magY, show (1 : F2) + 1 = 0 from rfl, mul_assoc]
 
 /-- Every function of one bit is a combination of the two phases `phc e` and `phc (!e)`. -/
 theorem coef_split (g : Bool → ℂ) (e : Bool) :
@@ -882,10 +877,10 @@ theorem syn_flip (e : Fin 7 → Bool) (i₀ : Fin 7) (h : syn 3 e = false) :
   exact ⟨j, by rw [h', par_flip, h j]; rfl⟩
 
 /-- Summing a function against the basis vectors evaluates it. -/
-theorem sum_dlt_bf_mul (s : F2) (g : F2 → ℂ) : ∑ b : Bool, dlt (bf b) s * g (bf b) = g s := by
+theorem sum_dlt_bf_mul (s : F2) (g : F2 → ℂ) : ∑ b : Bool, ket (bf b) s * g (bf b) = g s := by
   rw [Fintype.sum_bool]
-  rcases DistillCircuit.F2_cases s with rfl | rfl <;>
-    simp [dlt, show (0 : F2) ≠ 1 by decide]
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+    simp [ket, show (0 : F2) ≠ 1 by decide]
 
 /-- **The frame of one round**: if all inputs but `i₀` are `Z^{f i} |Y⟩`, the amplitudes of the
 two cosets are those of `Z^F |Y⟩`, `F` the frame bit of the record. -/
@@ -898,7 +893,7 @@ theorem sum_coefY_frame (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (f : Fin 
     simp only [yFrame, qrec_mC, qrec_mY, he]
   obtain ⟨α, β, hαβ⟩ := coef_split (coefY m w i₀) (e i₀)
   set e' := Function.update e i₀ (!e i₀) with he'
-  set P := ∏ i ∈ {i₀}ᶜ, is2 * magZ false (f i) (bf (m (.mY i)))
+  set P := ∏ i ∈ {i₀}ᶜ, s2 * magZ false (f i) (bf (m (.mY i)))
   have hprod : ∀ c : Fin 7 → Bool, ∏ i, coefY m w i (c i) =
       P * (α * ∏ i, phc (e i) (c i) + β * ∏ i, phc (e' i) (c i)) := by
     intro c
@@ -920,11 +915,11 @@ theorem sum_coefY_frame (m : YLoc → Bool) (w : Fin 7 → F2 → ℂ) (f : Fin 
   by_cases hs : syn 3 e = true
   · by_cases hs' : syn 3 e' = true
     · exact ⟨0, fun b => by simp [hs, hs']⟩
-    · refine ⟨P * β * (16 * is2), fun b => ?_⟩
+    · refine ⟨P * β * (16 * s2), fun b => ?_⟩
       simp only [hs, hs', hF, hpe', Bool.not_not, ↓reduceIte, Bool.xor_true, Bool.false_eq_true]
       ring
   · have hs' : syn 3 e' = true := syn_flip e i₀ (by simpa using hs)
-    refine ⟨P * α * (16 * is2), fun b => ?_⟩
+    refine ⟨P * α * (16 * s2), fun b => ?_⟩
     simp only [hs, hs', hF, ↓reduceIte, Bool.false_eq_true, Bool.xor_false]
     ring
 
@@ -944,7 +939,7 @@ theorem yblock_spec (w : Fin 7 → F2 → ℂ) (f : Fin 7 → Bool) (m : YLoc �
   obtain ⟨c, hc⟩ := YRound.sum_coefY_frame m w f i₀ hw
   refine ⟨κ * c, funext fun s => ?_⟩
   simp only [YRound.yNu, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, hc]
-  rw [Finset.sum_congr rfl fun b _ => (mul_left_comm (dlt (bf b) s) c _), ← Finset.mul_sum,
+  rw [Finset.sum_congr rfl fun b _ => (mul_left_comm (ket (bf b) s) c _), ← Finset.mul_sum,
     YRound.sum_dlt_bf_mul]
   ring
 

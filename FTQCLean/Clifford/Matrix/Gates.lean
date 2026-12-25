@@ -140,6 +140,13 @@ theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ =
   · subst h; simp
   · simp [Function.update_of_ne h]
 
+/-- Placing a one-qubit matrix on qubit `j` is additive. -/
+theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) :
+    onSite j (A + B) = onSite j A + onSite j B := by
+  ext t s
+  rw [Matrix.add_apply, onSite_apply, onSite_apply, onSite_apply]
+  split_ifs <;> simp
+
 end Qubit
 
 namespace Clifford
@@ -175,12 +182,33 @@ def swap (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
 
 /-! ### Unitarity -/
 
-private theorem inv_sqrt_two_mul_self :
+/-- The square of the complex number `√2` is `2`. -/
+theorem ofReal_sqrt_two_sq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+  norm_num
+
+/-- The normalization `1/√2` of the Hadamard matrix squares to `2⁻¹`. -/
+theorem inv_sqrt_two_mul_self :
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
-private theorem qubit_hadamard_conjTranspose_mul_self :
+/-- The normalization `1/√2` of the Hadamard matrix squares to `1/2`. -/
+theorem inv_sqrt_two_mul_self_eq_half :
+    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+  rw [inv_sqrt_two_mul_self, one_div]
+
+/-- The one-qubit Hadamard matrix is Hermitian. -/
+theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
+  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
+  ext x y
+  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
+    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
+  simp
+
+/-- The adjoint of the one-qubit Hadamard matrix times the matrix is the identity. -/
+theorem qubit_hadamard_conjTranspose_mul_self :
     Qubit.hadamardᴴ * Qubit.hadamard = 1 := by
   have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
@@ -192,6 +220,20 @@ private theorem qubit_hadamard_conjTranspose_mul_self :
     simp [Matrix.conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>
     norm_num
 
+/-- The one-qubit Hadamard matrix is unitary. -/
+theorem qubit_hadamard_mem_unitaryGroup : Qubit.hadamard ∈ Matrix.unitaryGroup F2 ℂ :=
+  Matrix.mem_unitaryGroup_iff'.mpr qubit_hadamard_conjTranspose_mul_self
+
+/-- The one-qubit rotations `R_θ` are unitary. -/
+theorem _root_.Qubit.rot_mem_unitaryGroup (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
+    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  convert Matrix.diagonal_one with a
+  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
+      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
+  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
+  simp [Complex.conj_ofReal, Complex.conj_I]
+
 /-- The Hadamard gate is unitary. -/
 theorem hadamard_mem_unitaryGroup (j : ι) : hadamard j ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, hadamard,
@@ -201,24 +243,20 @@ theorem hadamard_mem_unitaryGroup (j : ι) : hadamard j ∈ Matrix.unitaryGroup 
 /-- The rotations `R_θ` are unitary. -/
 theorem rot_mem_unitaryGroup (θ : ℝ) (j : ι) : rot θ j ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, rot, Qubit.onSite_conjTranspose,
-    Qubit.onSite_mul]
-  have hrot : (Qubit.rot θ)ᴴ * Qubit.rot θ = 1 := by
-    rw [Qubit.rot, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-    convert Matrix.diagonal_one with a
-    change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-        Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-    rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-    simp [Complex.conj_ofReal, Complex.conj_I]
-  rw [hrot, Qubit.onSite_one]
+    Qubit.onSite_mul, ← Matrix.star_eq_conjTranspose (Qubit.rot θ),
+    Matrix.mem_unitaryGroup_iff'.mp (Qubit.rot_mem_unitaryGroup θ), Qubit.onSite_one]
 
-private def cnotMap (c t : ι) (s : ι → F2) : ι → F2 :=
+/-- The action of the controlled-NOT with control `c` and target `t` on basis vectors: the bit
+at `c` is added to the bit at `t`. -/
+def cnotMap (c t : ι) (s : ι → F2) : ι → F2 :=
   Function.update s t (s t + s c)
 
 private theorem cnot_apply (c t : ι) (t' s : ι → F2) :
     cnot c t t' s = if t' = cnotMap c t s then 1 else 0 := rfl
 
 omit [Fintype ι] in
-private theorem cnotMap_invol {c t : ι} (h : c ≠ t) (s : ι → F2) :
+/-- The controlled-NOT is an involution on basis vectors. -/
+theorem cnotMap_invol {c t : ι} (h : c ≠ t) (s : ι → F2) :
     cnotMap c t (cnotMap c t s) = s := by
   ext i
   by_cases hi : i = t
@@ -227,7 +265,8 @@ private theorem cnotMap_invol {c t : ι} (h : c ≠ t) (s : ι → F2) :
   · simp [cnotMap, hi]
 
 omit [Fintype ι] in
-private theorem cnotMap_add (c t : ι) (u v : ι → F2) :
+/-- The controlled-NOT is linear on basis vectors. -/
+theorem cnotMap_add (c t : ι) (u v : ι → F2) :
     cnotMap c t (u + v) = cnotMap c t u + cnotMap c t v := by
   ext i
   by_cases hi : i = t
@@ -250,23 +289,28 @@ private theorem cnot_mul_apply {c t : ι} (h : c ≠ t) (M : Matrix (ι → F2) 
   · intro habs
     exact absurd (Finset.mem_univ _) habs
 
-/-- The controlled-NOT is unitary. -/
-theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
-    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (cnot c t)ᴴ = cnot c t := by
-    ext t' s
-    rw [Matrix.conjTranspose_apply, cnot_apply, cnot_apply]
-    have hiff : s = cnotMap c t t' ↔ t' = cnotMap c t s :=
-      ⟨fun hs => by rw [hs, cnotMap_invol h], fun ht => by rw [ht, cnotMap_invol h]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
+/-- The controlled-NOT is Hermitian. -/
+theorem cnot_conjTranspose {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t := by
+  ext t' s
+  rw [Matrix.conjTranspose_apply, cnot_apply, cnot_apply]
+  have hiff : s = cnotMap c t t' ↔ t' = cnotMap c t s :=
+    ⟨fun hs => by rw [hs, cnotMap_invol h], fun ht => by rw [ht, cnotMap_invol h]⟩
+  simp only [hiff]
+  split_ifs <;> simp
+
+/-- The controlled-NOT is an involution. -/
+theorem cnot_mul_self {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 := by
   ext t' s
   rw [cnot_mul_apply h, cnot_apply, Matrix.one_apply]
   have hiff : cnotMap c t t' = cnotMap c t s ↔ t' = s :=
     ⟨fun heq => by rw [← cnotMap_invol h t', heq, cnotMap_invol h], fun heq => heq ▸ rfl⟩
   simp only [hiff]
+
+/-- The controlled-NOT is unitary. -/
+theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
+    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, cnot_conjTranspose h,
+    cnot_mul_self h]
 
 /-- The controlled-`Z` is unitary. -/
 theorem cz_mem_unitaryGroup (a b : ι) : cz a b ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -309,17 +353,33 @@ private theorem mul_toMatrix_of_generators {U : Matrix (ι → F2) (ι → F2) �
     _ = (U * toMatrix P * Uᴴ) * U := by simp only [Matrix.mul_assoc]
     _ = toMatrix (φ P) * U := by rw [hP]
 
-private def qubitX : Matrix F2 F2 ℂ :=
+/-- The one-qubit Pauli matrix `X`. -/
+def qubitX : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then 1 else 0
 
-private def qubitZ : Matrix F2 F2 ℂ :=
+/-- The one-qubit Pauli matrix `Z`. -/
+def qubitZ : Matrix F2 F2 ℂ :=
   Matrix.diagonal fun a => (-1 : ℂ) ^ a.val
 
-private def qubitY : Matrix F2 F2 ℂ :=
+/-- The one-qubit Pauli matrix `Y`. -/
+def qubitY : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- Two basis vectors are equal exactly when they agree off `j` and at `j`. -/
+theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
+    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
+  classical
+  refine ⟨fun ht => ⟨fun i _ => congrFun ht i, congrFun ht j⟩, fun ⟨hne, hj⟩ => ?_⟩
+  ext i
+  by_cases hi : i = j
+  · rw [hi, hj]
+  · exact hne i hi
+
 omit [Fintype ι] in
-private theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
+/-- A basis vector is `s` with the bit at `j` flipped exactly when it agrees with `s` off `j`
+and differs at `j`. -/
+theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
     t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
   constructor
   · intro ht
@@ -332,25 +392,24 @@ private theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
     · subst hi; simpa using hj
     · simp [Pi.single_eq_of_ne hi, hne i hi]
 
-private theorem toMatrix_X_eq_onSite (j : ι) :
+/-- The matrix of `X_j` is the one-qubit `X` on qubit `j`. -/
+theorem toMatrix_X_eq_onSite (j : ι) :
     toMatrix (X j) = Qubit.onSite j qubitX := by
   ext t s
   rw [toMatrix_X_apply, Qubit.onSite_apply]
   simp only [eq_add_single_iff j, qubitX, Matrix.of_apply]
   split_ifs <;> simp_all
 
-private theorem toMatrix_Z_eq_onSite (j : ι) :
+/-- The matrix of `Z_j` is the one-qubit `Z` on qubit `j`. -/
+theorem toMatrix_Z_eq_onSite (j : ι) :
     toMatrix (Z j) = Qubit.onSite j qubitZ := by
   ext t s
   rw [toMatrix_Z_apply, Qubit.onSite_apply]
-  have h : t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-    constructor
-    · intro ht; exact ⟨fun i _ => congrFun ht i, congrFun ht j⟩
-    · rintro ⟨hne, hj⟩; ext i; by_cases hi : i = j <;> simp_all
-  simp only [h, qubitZ, Matrix.diagonal_apply]
+  simp only [eq_iff_forall_ne_and j t s, qubitZ, Matrix.diagonal_apply]
   split_ifs <;> simp_all
 
-private theorem toMatrix_Y_eq_onSite (j : ι) :
+/-- The matrix of `Y_j` is the one-qubit `Y` on qubit `j`. -/
+theorem toMatrix_Y_eq_onSite (j : ι) :
     toMatrix (Y j) = Qubit.onSite j qubitY := by
   ext t s
   rw [toMatrix_Y_apply, Qubit.onSite_apply]

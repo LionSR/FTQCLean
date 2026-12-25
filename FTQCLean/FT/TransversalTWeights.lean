@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.FT.Transversal
 
 /-!
@@ -32,20 +33,6 @@ namespace CSSCode
 
 variable {ι : Type*} [Fintype ι]
 
-/-- For binary words, `wt(x + y) + 2 wt(x · y) = wt x + wt y`, where `x · y` is the entrywise
-product. -/
-private theorem hammingNorm_add_add_two_mul_aux (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
 /-- The weight computation before eq. (11.38) (Gottesman, Section 11.5.1): if every word of
 `C_X` has weight divisible by `8` and `wt(u · x)` is divisible by `4` for every `x ∈ C_X`, then
 every word of the coset `u + C_X` has the weight of `u` modulo `8`. -/
@@ -54,7 +41,7 @@ theorem hammingNorm_add_mod_eight_of_weights (C : CSSCode ι)
     (h4 : ∀ x ∈ C.C_X, 4 ∣ hammingNorm (fun i => u i * x i)) :
     ∀ x ∈ C.C_X, hammingNorm (u + x) % 8 = hammingNorm u % 8 := by
   intro x hx
-  have h := hammingNorm_add_add_two_mul_aux u x
+  have h := F2.hammingNorm_add_add_two_mul u x
   obtain ⟨a, ha⟩ := h8 x hx
   obtain ⟨b, hb⟩ := h4 x hx
   omega

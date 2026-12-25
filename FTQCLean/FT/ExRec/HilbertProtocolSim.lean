@@ -142,7 +142,7 @@ theorem isECb_of_isFTEC {N : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ} (h 
     Q.IsECb t N s := by
   refine ⟨fun hs => ?_, fun r hr => hQ.exists_of_decodeCorrect (h.eccp r hr)⟩
   have hN : QCode.filterProj Cq s * N = N :=
-    PauliFrame.matrix_eq_of_forall_mulVec fun v => by
+    eq_of_forall_mulVec_eq fun v => by
       rw [← Matrix.mulVec_mulVec]
       exact QCode.filterProj_mulVec_eq_self_iff.2 (h.ecrp hs v)
   rw [← hQ.filt, ← D_conj_mul, hN]

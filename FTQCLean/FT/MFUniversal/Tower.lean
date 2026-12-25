@@ -105,11 +105,6 @@ theorem card_supp_tower_le (L : Lvl Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j).ca
   | zero => exact (hm j).trans (le_max_left _ _)
   | succ k ih => exact card_supp_next_le (tower L k) ih j
 
-/-- The numbers of locations of the gadgets are the same at every level. -/
-theorem mfGad_N_M (W W' : Type) :
-    (mfGad W).N = (mfGad W').N ∧ (mfGad W).M = (mfGad W').M :=
-  ⟨rfl, rfl⟩
-
 /-- **A threshold for measurement-free circuits with classical wires** (Gottesman,
 Section 15.3.1 with Theorems 10.4, 14.7, eq. (14.50); restricted to distance 3, the gates
 `CNOT`, `H`, reversible gates on bits, copies and Pauli gates controlled by bits, preparations

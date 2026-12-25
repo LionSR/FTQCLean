@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Checker
 import FTQCLean.FT.FlagSchedule
 import FTQCLean.FT.FlagColorCode
+import FTQCLean.Stabilizer.ClusterSearch
 
 /-!
 # A fast check of the finite core of a flag schedule
@@ -39,6 +41,9 @@ numbers of set bits.
 -/
 
 open Finset
+open ClusterSearch (maskVec)
+open FTQCLean.Cert (maskOfVec)
+open F2 (indicator)
 
 namespace PauliFrame
 
@@ -129,17 +134,17 @@ theorem testBit_maskOf (P : ℕ → Bool) (n i : ℕ) :
       have hne : n ≠ i := by omega
       by_cases hP : P n = true <;> simp [h1, h2, hP, hne]
 
-theorem decodeW_zero (n : ℕ) : decodeW n 0 = 0 := by
+theorem decodeW_zero (n : ℕ) : maskVec n 0 = 0 := by
   funext k
-  simp [decodeW]
+  simp [maskVec]
 
-theorem decodeW_xor (n x y : ℕ) : decodeW n (x ^^^ y) = decodeW n x + decodeW n y := by
+theorem decodeW_xor (n x y : ℕ) : maskVec n (x ^^^ y) = maskVec n x + maskVec n y := by
   funext k
-  simp only [decodeW, Pi.add_apply, Nat.testBit_xor]
+  simp only [maskVec, Pi.add_apply, Nat.testBit_xor]
   cases x.testBit k <;> cases y.testBit k <;> decide
 
 theorem decodeW_xorOver (n m : ℕ) (f : ℕ → ℕ) (N : ℕ) :
-    decodeW n (xorOver m f N) = ∑ k ∈ range N, if m.testBit k then decodeW n (f k) else 0 := by
+    maskVec n (xorOver m f N) = ∑ k ∈ range N, if m.testBit k then maskVec n (f k) else 0 := by
   induction N with
   | zero => simp [xorOver, decodeW_zero]
   | succ N ih =>
@@ -147,30 +152,30 @@ theorem decodeW_xorOver (n m : ℕ) (f : ℕ → ℕ) (N : ℕ) :
     by_cases h : m.testBit N <;> simp [h, decodeW_zero]
 
 theorem testBit_encW {N : ℕ} (a : Fin N → F2) (k : Fin N) :
-    (encW a).testBit k = decide (a k = 1) := by
+    (maskOfVec a).testBit k = decide (a k = 1) := by
   have h := congrFun (decodeW_encW a) k
-  simp only [decodeW] at h
+  simp only [maskVec] at h
   rcases F2.eq_zero_or_eq_one (a k) with h0 | h1
   · rw [h0] at h ⊢
-    by_cases hb : (encW a).testBit k = true
+    by_cases hb : (maskOfVec a).testBit k = true
     · simp [hb] at h
     · simpa using hb
   · rw [h1]
-    by_cases hb : (encW a).testBit k = true
+    by_cases hb : (maskOfVec a).testBit k = true
     · simpa using hb
     · simp [hb, h1] at h
 
 theorem decodeW_xorOver_encW {n N : ℕ} (a : Fin N → F2) (f : ℕ → ℕ) :
-    decodeW n (xorOver (encW a) f N) = ∑ k : Fin N, a k • decodeW n (f k) := by
+    maskVec n (xorOver (maskOfVec a) f N) = ∑ k : Fin N, a k • maskVec n (f k) := by
   rw [decodeW_xorOver, ← Fin.sum_univ_eq_sum_range
-    (fun k => if (encW a).testBit k then decodeW n (f k) else 0)]
+    (fun k => if (maskOfVec a).testBit k then maskVec n (f k) else 0)]
   refine sum_congr rfl fun k _ => ?_
   rw [testBit_encW]
   rcases F2.eq_zero_or_eq_one (a k) with h | h <;> simp [h]
 
-theorem decodeW_tailN (w n : ℕ) : decodeW w (tailN w n) = tailPat w n := by
+theorem decodeW_tailN (w n : ℕ) : maskVec w (tailN w n) = sufN n := by
   funext j
-  simp [decodeW, tailN, testBit_maskOf, j.isLt, tailPat]
+  simp [maskVec, tailN, testBit_maskOf, j.isLt, sufN]
 
 theorem gt_fin {n : ℕ} (f : Fin n → ℕ) (k : Fin n) : gt f k = f k := by
   simp [gt, k.isLt]
@@ -189,18 +194,18 @@ theorem card_range_filter (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
   · rintro ⟨i, hi, rfl⟩
     exact ⟨i.isLt, hi⟩
 
-theorem popc_eq (n x : ℕ) : popc n x = hammingNorm (decodeW n x) := by
+theorem popc_eq (n x : ℕ) : popc n x = hammingNorm (maskVec n x) := by
   rw [popc, card_range_filter, hammingNorm]
   congr 1
   ext k
-  simp only [mem_filter, mem_univ, true_and, decodeW]
+  simp only [mem_filter, mem_univ, true_and, maskVec]
   by_cases h : x.testBit k = true <;> simp [h]
 
-theorem hammingNorm_ind {n : ℕ} (T : Finset (Fin n)) : hammingNorm (ind T) = T.card := by
+theorem hammingNorm_ind {n : ℕ} (T : Finset (Fin n)) : hammingNorm (indicator T) = T.card := by
   rw [hammingNorm]
   congr 1
   ext k
-  by_cases h : k ∈ T <;> simp [ind, h]
+  by_cases h : k ∈ T <;> simp [indicator, h]
 
 theorem hammingNorm_add_le' {n : ℕ} (x y : Fin n → F2) :
     hammingNorm (x + y) ≤ hammingNorm x + hammingNorm y := by
@@ -212,37 +217,30 @@ theorem hammingNorm_add_le' {n : ℕ} (x y : Fin n → F2) :
   rw [h.1, h.2, add_zero] at hk
   exact hk rfl
 
-theorem decodeW_encW_ind {n : ℕ} (T : Finset (Fin n)) : decodeW n (encW (ind T)) = ind T :=
+theorem decodeW_encW_ind {n : ℕ} (T : Finset (Fin n)) : maskVec n (maskOfVec (indicator T)) =
+    indicator T :=
   decodeW_encW _
 
-theorem popc_encW_ind {n : ℕ} (T : Finset (Fin n)) : popc n (encW (ind T)) = T.card := by
+theorem popc_encW_ind {n : ℕ} (T : Finset (Fin n)) : popc n (maskOfVec (indicator T)) = T.card := by
   rw [popc_eq, decodeW_encW_ind, hammingNorm_ind]
 
 theorem testBit_encW_ind {n : ℕ} (T : Finset (Fin n)) (k : Fin n) :
-    (encW (ind T)).testBit k = decide (k ∈ T) := by
+    (maskOfVec (indicator T)).testBit k = decide (k ∈ T) := by
   rw [testBit_encW]
-  by_cases h : k ∈ T <;> simp [ind, h]
-
-theorem popc_lor_encW_ind {n : ℕ} (A B : Finset (Fin n)) :
-    popc n (encW (ind A) ||| encW (ind B)) = (A ∪ B).card := by
-  rw [popc_eq, ← hammingNorm_ind]
-  congr 1
-  funext k
-  simp only [decodeW, Nat.testBit_lor, testBit_encW_ind, ind, mem_union]
-  by_cases hA : k ∈ A <;> by_cases hB : k ∈ B <;> simp [hA, hB]
+  by_cases h : k ∈ T <;> simp [indicator, h]
 
 theorem countN_eq {w : ℕ} (T : Finset (Fin w)) (h : ℕ) :
-    countN w (encW (ind T)) h = ((univ.filter fun k => decodeW w h k ≠ 0) \ T).card := by
+    countN w (maskOfVec (indicator T)) h = ((univ.filter fun k => maskVec w h k ≠ 0) \ T).card := by
   rw [countN, card_range_filter]
   congr 1
   ext k
-  simp only [mem_filter, mem_univ, true_and, mem_sdiff, testBit_encW_ind, decodeW]
+  simp only [mem_filter, mem_univ, true_and, mem_sdiff, testBit_encW_ind, maskVec]
   by_cases hk : k ∈ T <;> by_cases hb : h.testBit k = true <;> simp [hk, hb]
 
 theorem decodeW_xor_full {w : ℕ} (h : ℕ) :
-    decodeW w (h ^^^ (2 ^ w - 1)) = decodeW w h + 1 := by
+    maskVec w (h ^^^ (2 ^ w - 1)) = maskVec w h + 1 := by
   funext k
-  simp only [decodeW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, k.isLt, decide_true,
+  simp only [maskVec, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, k.isLt, decide_true,
     Pi.add_apply, Pi.one_apply]
   rcases Bool.eq_false_or_eq_true (h.testBit k) with hb | hb <;> rw [hb] <;> decide
 
@@ -290,7 +288,7 @@ theorem mem_subs (a : ℕ) : ∀ (n b : ℕ), b < 2 ^ n →
 variable {σ}
 
 theorem decodeW_hookN (kx : Fin w → F2) (cA : Fin nc → F2) :
-    decodeW w (σ.hookN (encW kx) (encW cA)) = σ.hookPatOf kx cA := by
+    maskVec w (σ.hookN (maskOfVec kx) (maskOfVec cA)) = σ.hookPatOf kx cA := by
   rw [hookN, decodeW_xor, decodeW_xorOver_encW, decodeW_xorOver_encW, hookPatOf]
   simp only [decodeW_tailN, gt_fin]
 
@@ -301,21 +299,21 @@ theorem flagOf_split (kx : Fin w → F2) (cA cF : Fin nc → F2) (pF fF : Fin nf
   abel
 
 theorem decodeW_flagN (kx : Fin w → F2) (cA cF : Fin nc → F2) :
-    decodeW nf (σ.flagN (encW kx) (encW cA) (encW cF)) = σ.flagOf kx cA cF 0 0 := by
+    maskVec nf (σ.flagN (maskOfVec kx) (maskOfVec cA) (maskOfVec cF)) = σ.flagOf kx cA cF 0 0 := by
   rw [flagN, decodeW_xor, decodeW_xor, decodeW_xorOver_encW, decodeW_xorOver_encW,
     decodeW_xorOver_encW]
   funext j
-  have hg : ∀ k : Fin w, decodeW nf (σ.gateFlag k) j =
+  have hg : ∀ k : Fin w, maskVec nf (σ.gateFlag k) j =
       if σ.openS j < k.val ∧ k.val ≤ σ.closeS j then 1 else 0 := fun k => by
-    simp only [decodeW, gateFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
+    simp only [maskVec, gateFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
     by_cases h : σ.openS j < k.val ∧ k.val ≤ σ.closeS j <;> simp [h]
-  have ha : ∀ c : Fin nc, decodeW nf (σ.cAFlag c) j =
+  have ha : ∀ c : Fin nc, maskVec nf (σ.cAFlag c) j =
       if σ.openC j ≤ c.val ∧ c.val < σ.closeC j then 1 else 0 := fun c => by
-    simp only [decodeW, cAFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
+    simp only [maskVec, cAFlag, testBit_maskOf, j.isLt, decide_true, Bool.true_and, gt_fin]
     by_cases h : σ.openC j ≤ c.val ∧ c.val < σ.closeC j <;> simp [h]
-  have hf : ∀ c : Fin nc, decodeW nf (σ.cFFlag c) j = if σ.fl c = j then 1 else 0 :=
+  have hf : ∀ c : Fin nc, maskVec nf (σ.cFFlag c) j = if σ.fl c = j then 1 else 0 :=
     fun c => by
-    simp only [decodeW, cFFlag, Nat.testBit_two_pow, gt_fin]
+    simp only [maskVec, cFFlag, Nat.testBit_two_pow, gt_fin]
     by_cases h : σ.fl c = j
     · simp [h]
     · have h' : (σ.fl c : ℕ) ≠ j := fun h' => h (Fin.ext h')
@@ -339,7 +337,7 @@ theorem flagOf_cF_add (kx : Fin w → F2) (cA cF cF' : Fin nc → F2) :
   abel
 
 theorem hammingNorm_flagOf_ind (B : Finset (Fin nc)) :
-    hammingNorm (σ.flagOf 0 0 (ind B) 0 0) ≤ B.card := by
+    hammingNorm (σ.flagOf 0 0 (indicator B) 0 0) ≤ B.card := by
   refine le_trans ?_ (card_image_le (f := fun c => σ.fl c))
   refine card_le_card fun j hj => ?_
   simp only [mem_filter, mem_univ, true_and] at hj
@@ -350,13 +348,13 @@ theorem hammingNorm_flagOf_ind (B : Finset (Fin nc)) :
   split_ifs with hc
   · by_cases hcB : c ∈ B
     · exact absurd (mem_image.2 ⟨c, hcB, hc⟩) hjB
-    · simp [ind, hcB]
+    · simp [indicator, hcB]
   · rfl
 
 theorem ind_inter_add_sdiff {n : ℕ} (A B : Finset (Fin n)) :
-    ind (B ∩ A) + ind (B \ A) = ind B := by
+    indicator (B ∩ A) + indicator (B \ A) = indicator B := by
   funext k
-  by_cases hB : k ∈ B <;> by_cases hA : k ∈ A <;> simp [ind, hA, hB]
+  by_cases hB : k ∈ B <;> by_cases hA : k ∈ A <;> simp [indicator, hA, hB]
 
 theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
   intro S hS T hT R hR P Q hPQ A hA B hB hAB hfl
@@ -366,36 +364,39 @@ theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
   have pA := popc_encW_ind A
   have hRc : R.card = A.card + (B \ A).card := by
     rw [← hAB, ← union_sdiff_self_eq_union, card_union_of_disjoint disjoint_sdiff]
-  have pF : hammingNorm (σ.flagOf (ind T) (ind A) (ind B) 0 0) ≤ P.card + Q.card := by
+  have pF : hammingNorm (σ.flagOf (indicator T) (indicator A) (indicator B) 0 0) ≤
+    P.card + Q.card := by
     have h0 := hfl
     rw [flagOf_split] at h0
-    have : σ.flagOf (ind T) (ind A) (ind B) 0 0 = ind P + ind Q := by
+    have : σ.flagOf (indicator T) (indicator A) (indicator B) 0 0 = indicator P + indicator Q := by
       funext j
       have hj := congrFun h0 j
       simp only [Pi.add_apply, Pi.zero_apply] at hj ⊢
       revert hj
-      generalize ind P j = x
-      generalize ind Q j = y
-      generalize σ.flagOf (ind T) (ind A) (ind B) 0 0 j = z
+      generalize indicator P j = x
+      generalize indicator Q j = y
+      generalize σ.flagOf (indicator T) (indicator A) (indicator B) 0 0 j = z
       revert x y z
       decide
     rw [this, ← hammingNorm_ind P, ← hammingNorm_ind Q]
     exact hammingNorm_add_le' _ _
-  have pF' : popc nf (σ.flagN (encW (ind T)) (encW (ind A)) (encW (ind (B ∩ A)))) ≤
+  have pF' : popc nf (σ.flagN (maskOfVec (indicator T)) (maskOfVec (indicator A))
+    (maskOfVec (indicator (B ∩ A)))) ≤
       P.card + Q.card + (B \ A).card := by
     rw [popc_eq, decodeW_flagN]
-    have hsplit : σ.flagOf (ind T) (ind A) (ind (B ∩ A)) 0 0 =
-        σ.flagOf (ind T) (ind A) (ind B) 0 0 + σ.flagOf 0 0 (ind (B \ A)) 0 0 := by
+    have hsplit : σ.flagOf (indicator T) (indicator A) (indicator (B ∩ A)) 0 0 =
+        σ.flagOf (indicator T) (indicator A) (indicator B) 0 0 + σ.flagOf 0 0 (indicator (B \ A)) 0
+        0 := by
       rw [← ind_inter_add_sdiff A B, flagOf_cF_add]
       funext j
       simp only [Pi.add_apply]
-      generalize σ.flagOf (ind T) (ind A) (ind (B ∩ A)) 0 0 j = x
-      generalize σ.flagOf 0 0 (ind (B \ A)) 0 0 j = y
+      generalize σ.flagOf (indicator T) (indicator A) (indicator (B ∩ A)) 0 0 j = x
+      generalize σ.flagOf 0 0 (indicator (B \ A)) 0 0 j = y
       revert x y
       decide
     rw [hsplit]
     exact (hammingNorm_add_le' _ _).trans (add_le_add pF (hammingNorm_flagOf_ind _))
-  have hsub : encW (ind (B ∩ A)) ∈ subs nc (encW (ind A)) :=
+  have hsub : maskOfVec (indicator (B ∩ A)) ∈ subs nc (maskOfVec (indicator A)) :=
     mem_subs _ nc _ (encW_lt _) fun i hi hbi => by
       have h1 := testBit_encW_ind (B ∩ A) ⟨i, hi⟩
       have h2 := testBit_encW_ind A ⟨i, hi⟩
@@ -404,20 +405,23 @@ theorem core_of_coreN {t : ℕ} (hN : σ.coreN t = true) : σ.Core t := by
       rw [h2, decide_eq_true_eq]
       exact hbi.2
   rw [coreN, List.all_eq_true] at hN
-  have h1 := hN _ (mem_small (encW_lt (ind T)) (by omega))
+  have h1 := hN _ (mem_small (encW_lt (indicator T)) (by omega))
   rw [List.all_eq_true] at h1
-  have h2 := h1 _ (mem_small (encW_lt (ind A)) (by omega))
+  have h2 := h1 _ (mem_small (encW_lt (indicator A)) (by omega))
   rw [ite_eq_left (by omega), List.all_eq_true] at h2
   have h3 := h2 _ hsub
   simp only [decide_eq_true_eq] at h3
   have h4 := h3 (by omega)
   rw [countN_eq, countN_eq, decodeW_xor_full, decodeW_hookN] at h4
-  have hm : ∀ a : F2, ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ S).card ≤
-      ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + a ≠ 0) \ T).card := fun a =>
+  have hm : ∀ a : F2, ((univ.filter fun k => σ.hookPatOf (indicator T) (indicator A) k + a ≠ 0) \
+    S).card ≤
+      ((univ.filter fun k => σ.hookPatOf (indicator T) (indicator A) k + a ≠ 0) \ T).card :=
+      fun a =>
     card_le_card (sdiff_subset_sdiff le_rfl hTS)
   rcases le_total
-      ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k ≠ 0) \ T).card
-      ((univ.filter fun k => (σ.hookPatOf (ind T) (ind A) + 1) k ≠ 0) \ T).card with hle | hle
+      ((univ.filter fun k => σ.hookPatOf (indicator T) (indicator A) k ≠ 0) \ T).card
+      ((univ.filter fun k => (σ.hookPatOf (indicator T) (indicator A) + 1) k ≠ 0) \ T).card with
+        hle | hle
   · refine ⟨0, (hm 0).trans ?_⟩
     simp only [add_zero]
     rw [min_eq_left hle] at h4
@@ -468,12 +472,12 @@ theorem tableR_append {v : ℕ} {hm dm : ℕ → ℕ} {lo mid hi : ℕ}
       rwa [ite_eq_left ⟨by omega, hlh.2⟩] at this
   · rw [ite_eq_right hlh]
 
-theorem encW_decodeW {n x : ℕ} (hx : x < 2 ^ n) : encW (decodeW n x) = x := by
+theorem encW_decodeW {n x : ℕ} (hx : x < 2 ^ n) : maskOfVec (maskVec n x) = x := by
   apply Nat.eq_of_testBit_eq
   intro i
   by_cases hi : i < n
   · rw [show i = ((⟨i, hi⟩ : Fin n) : ℕ) from rfl, testBit_encW]
-    simp only [decodeW]
+    simp only [maskVec]
     by_cases hb : x.testBit i = true <;> simp [hb]
   · rw [Nat.testBit_lt_two_pow ((encW_lt _).trans_le (Nat.pow_le_pow_right (by norm_num)
       (by omega))), Nat.testBit_lt_two_pow (hx.trans_le (Nat.pow_le_pow_right (by norm_num)
@@ -506,7 +510,7 @@ theorem flagN_lt (tt a b : ℕ) : σ.flagN tt a b < 2 ^ nf := by
   exact Nat.pow_lt_pow_right (by norm_num) (σ.fl _).isLt
 
 theorem and_eq_of_support {n : ℕ} {S : Finset (Fin n)} {x : Fin n → F2}
-    (h : ∀ k, x k ≠ 0 → k ∈ S) : encW x &&& encW (ind S) = encW x := by
+    (h : ∀ k, x k ≠ 0 → k ∈ S) : maskOfVec x &&& maskOfVec (indicator S) = maskOfVec x := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [Nat.testBit_and]
@@ -519,11 +523,11 @@ theorem and_eq_of_support {n : ℕ} {S : Finset (Fin n)} {x : Fin n → F2}
       (by omega)))]
     simp
 
-theorem popc_encW {n : ℕ} (x : Fin n → F2) : popc n (encW x) = hammingNorm x := by
+theorem popc_encW {n : ℕ} (x : Fin n → F2) : popc n (maskOfVec x) = hammingNorm x := by
   rw [popc_eq, decodeW_encW]
 
 theorem popc_lor_encW {n : ℕ} (x y : Fin n → F2) :
-    popc n (encW x ||| encW y) = (univ.filter fun c => x c ≠ 0 ∨ y c ≠ 0).card := by
+    popc n (maskOfVec x ||| maskOfVec y) = (univ.filter fun c => x c ≠ 0 ∨ y c ≠ 0).card := by
   rw [popc, card_range_filter]
   congr 1
   ext k
@@ -536,18 +540,20 @@ theorem popc_lor_encW {n : ℕ} (x y : Fin n → F2) :
 tables. -/
 theorem patterns_of_tableN {v : ℕ} {hm dm : ℕ → ℕ} (hN : σ.tableN v hm dm = true)
     (φ : SchedFaults w nf nc) (hc : φ.count ≤ v) (hfl : FlagCircuit.schedFlag σ φ ≠ 0) :
-    (hm (encW (FlagCircuit.schedFlag σ φ))).testBit
-        (encW (FlagCircuit.schedHook σ φ + Symp.x φ.gateData)) = true ∧
-      (hm (encW (FlagCircuit.schedFlag σ φ))).testBit
-        (encW (FlagCircuit.schedHook σ φ + Symp.z φ.gateData)) = true ∧
-      (dm (encW (FlagCircuit.schedFlag σ φ))).testBit (encW (Symp.x φ.gateData)) = true ∧
-      (dm (encW (FlagCircuit.schedFlag σ φ))).testBit (encW (Symp.z φ.gateData)) = true := by
+    (hm (maskOfVec (FlagCircuit.schedFlag σ φ))).testBit
+        (maskOfVec (FlagCircuit.schedHook σ φ + Symp.x φ.gateData)) = true ∧
+      (hm (maskOfVec (FlagCircuit.schedFlag σ φ))).testBit
+        (maskOfVec (FlagCircuit.schedHook σ φ + Symp.z φ.gateData)) = true ∧
+      (dm (maskOfVec (FlagCircuit.schedFlag σ φ))).testBit (maskOfVec (Symp.x φ.gateData)) = true ∧
+      (dm (maskOfVec (FlagCircuit.schedFlag σ φ))).testBit (maskOfVec (Symp.z φ.gateData)) =
+        true := by
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
       hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
   have h3 := SchedFaults.nzc_le φ
   rw [nzc] at h3
-  have hsub : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) → encW x &&& encW (ind S) = encW x :=
+  have hsub : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) → maskOfVec x &&& maskOfVec (indicator S) =
+    maskOfVec x :=
     fun x hx => and_eq_of_support hx
   have hA : ∀ k, Symp.x φ.gateA k ≠ 0 → k ∈ S := fun k hk =>
     mem_union_left _ (Symp.mem_support.2 (Or.inl hk))
@@ -559,11 +565,12 @@ theorem patterns_of_tableN {v : ℕ} {hm dm : ℕ → ℕ} (hN : σ.tableN v hm 
   have pR := popc_lor_encW (Symp.x φ.cnotA) (Symp.x φ.cnotF)
   have pP := popc_encW φ.prepF
   have pQ := popc_encW φ.flipF
-  have hpos : ∀ n (x : Fin n → F2), popc n (encW x) ≤ v → encW x ∈ small n v :=
+  have hpos : ∀ n (x : Fin n → F2), popc n (maskOfVec x) ≤ v → maskOfVec x ∈ small n v :=
     fun n x h => mem_small (encW_lt x) h
-  set f := σ.flagN (encW (Symp.x φ.gateA)) (encW (Symp.x φ.cnotA)) (encW (Symp.x φ.cnotF)) ^^^
-    encW φ.prepF ^^^ encW φ.flipF with hf
-  have hfe : f = encW (FlagCircuit.schedFlag σ φ) := by
+  set f := σ.flagN (maskOfVec (Symp.x φ.gateA)) (maskOfVec (Symp.x φ.cnotA))
+    (maskOfVec (Symp.x φ.cnotF)) ^^^
+    maskOfVec φ.prepF ^^^ maskOfVec φ.flipF with hf
+  have hfe : f = maskOfVec (FlagCircuit.schedFlag σ φ) := by
     rw [hf, ← encW_decodeW (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow (σ.flagN_lt _ _ _)
       (encW_lt _)) (encW_lt _)), decodeW_xor, decodeW_xor, decodeW_flagN, decodeW_encW,
       decodeW_encW, FlagCircuit.schedFlag,
@@ -575,35 +582,37 @@ theorem patterns_of_tableN {v : ℕ} {hm dm : ℕ → ℕ} (hN : σ.tableN v hm 
     intro h0
     apply hfl
     rw [← decodeW_encW (FlagCircuit.schedFlag σ φ), h0, decodeW_zero]
-  have hhook : ∀ x : Fin w → F2, σ.hookN (encW (Symp.x φ.gateA)) (encW (Symp.x φ.cnotA)) ^^^
-      encW x = encW (FlagCircuit.schedHook σ φ + x) := fun x => by
+  have hhook : ∀ x : Fin w → F2, σ.hookN (maskOfVec (Symp.x φ.gateA)) (maskOfVec (Symp.x φ.cnotA))
+    ^^^
+      maskOfVec x = maskOfVec (FlagCircuit.schedHook σ φ + x) := fun x => by
     rw [← encW_decodeW (Nat.xor_lt_two_pow (σ.hookN_lt _ _) (encW_lt _)), decodeW_xor,
       decodeW_hookN, decodeW_encW, FlagCircuit.schedHook]
   rw [tableN, tableR, List.all_eq_true] at hN
-  have h1 := hN _ (hpos w (ind S) (by omega))
+  have h1 := hN _ (hpos w (indicator S) (by omega))
   rw [ite_eq_left ⟨Nat.zero_le _, encW_lt _⟩, List.all_eq_true] at h1
-  have hsubs : ∀ {n : ℕ} (x : Fin n → F2) (m : ℕ), (∀ i, (encW x).testBit i = true →
-      m.testBit i = true) → encW x ∈ subs n m := fun x m h =>
+  have hsubs : ∀ {n : ℕ} (x : Fin n → F2) (m : ℕ), (∀ i, (maskOfVec x).testBit i = true →
+      m.testBit i = true) → maskOfVec x ∈ subs n m := fun x m h =>
     mem_subs m _ _ (encW_lt x) fun i _ hi => h i hi
-  have hsS : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) → encW x ∈ subs w (encW (ind S)) :=
+  have hsS : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) →
+    maskOfVec x ∈ subs w (maskOfVec (indicator S)) :=
     fun x hx => hsubs x _ fun i hi => by
       rw [← hsub x hx, Nat.testBit_and, Bool.and_eq_true] at hi
       exact hi.2
-  have he := h1 (encW (Symp.x φ.cnotA) ||| encW (Symp.x φ.cnotF))
+  have he := h1 (maskOfVec (Symp.x φ.cnotA) ||| maskOfVec (Symp.x φ.cnotF))
     (mem_small (Nat.or_lt_two_pow (encW_lt _) (encW_lt _)) (by omega))
   rw [ite_eq_left (by omega), List.all_eq_true] at he
   have key : ∀ x : Fin w → F2, (∀ k, x k ≠ 0 → k ∈ S) →
-      (hm f).testBit (encW (FlagCircuit.schedHook σ φ + x)) = true ∧
-        (dm f).testBit (encW x) = true := by
+      (hm f).testBit (maskOfVec (FlagCircuit.schedHook σ φ + x)) = true ∧
+        (dm f).testBit (maskOfVec x) = true := by
     intro x hx
     have h2 := he _ (hsS _ hA)
     rw [List.all_eq_true] at h2
     have h3' := h2 _ (hsS _ hx)
     rw [List.all_eq_true] at h3'
-    have h4 := h3' (encW (Symp.x φ.cnotA))
+    have h4 := h3' (maskOfVec (Symp.x φ.cnotA))
       (hsubs _ _ fun i hi => by rw [Nat.testBit_or, hi, Bool.true_or])
     rw [List.all_eq_true] at h4
-    have h5 := h4 (encW (Symp.x φ.cnotF))
+    have h5 := h4 (maskOfVec (Symp.x φ.cnotF))
       (hsubs _ _ fun i hi => by rw [Nat.testBit_or, hi, Bool.or_true])
     rw [ite_eq_left rfl, List.all_eq_true] at h5
     have h6 := h5 _ (hpos nf φ.prepF (by rw [popc_encW]; omega))
@@ -647,14 +656,14 @@ theorem z_push_eq_sum {w : ℕ} (pos : Fin w → Fin n) (v : Symp (Fin w) F2) :
 /-- **The code of a sum of single qubits** is the exclusive or of their codes. -/
 theorem code_sum_eq_xorOver (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {w : ℕ}
     (e : Fin w → Fin n → F2) (a : Fin w → F2) :
-    ε (∑ k, a k • e k) = xorOver (encW a) (gt fun k => ε (e k)) w := by
+    ε (∑ k, a k • e k) = xorOver (maskOfVec a) (gt fun k => ε (e k)) w := by
   have hε0 : ε 0 = 0 := by
     have h := hε 0 0
     rw [add_zero] at h
     have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
     omega
   have key : ∀ N ≤ w, ε (∑ k ∈ univ.filter (fun k : Fin w => k.val < N), a k • e k) =
-      xorOver (encW a) (gt fun k => ε (e k)) N := by
+      xorOver (maskOfVec a) (gt fun k => ε (e k)) N := by
     intro N
     induction N with
     | zero =>
@@ -667,7 +676,7 @@ theorem code_sum_eq_xorOver (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {w : ℕ
         ext k
         simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
         omega
-      have ht : (encW a).testBit N = decide (a ⟨N, hN⟩ = 1) := testBit_encW a ⟨N, hN⟩
+      have ht : (maskOfVec a).testBit N = decide (a ⟨N, hN⟩ = 1) := testBit_encW a ⟨N, hN⟩
       have hg : gt (fun k => ε (e k)) N = ε (e ⟨N, hN⟩) := gt_fin _ ⟨N, hN⟩
       rw [hins, sum_insert (by simp), hε, ih (by omega), xorOver, Nat.xor_comm, ht, hg]
       rcases F2.eq_zero_or_eq_one (a ⟨N, hN⟩) with h | h <;> simp [h, hε0]

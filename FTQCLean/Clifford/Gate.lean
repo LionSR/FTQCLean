@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.PauliAut
+import FTQCLean.Clifford.Tableau
 import FTQCLean.Pauli.Tensor
 /-!
 # The standard Clifford gates acting on the Pauli group
@@ -289,6 +290,14 @@ def swap (a b : ι) : PauliAut ι := perm (Equiv.swap a b)
 
 @[simp] theorem cz_apply (a b : ι) (h : a ≠ b) (P : Pauli ι) : cz a b h P = czFun a b P := rfl
 
+/-- The controlled-`Z` automorphism is symmetric in its two qubits. -/
+theorem cz_comm (a b : ι) (h : a ≠ b) : cz a b h = cz b a h.symm := by
+  refine ext fun P => ?_
+  ext i
+  · rfl
+  · by_cases ha : i = a <;> by_cases hb : i = b <;> simp_all [czFun]
+  · simp [czFun, mul_comm]
+
 omit [DecidableEq ι] in
 @[simp] theorem perm_apply (e : Equiv.Perm ι) (P : Pauli ι) :
     perm e P = GenPauli.reindex e P := rfl
@@ -539,18 +548,6 @@ namespace PauliAut
 open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [Fintype ι] in
-/-- The Pauli operator of the coordinate vector at `Sum.inl i` is `X_i`. -/
-private theorem ofSymp_single_inl (i : ι) :
-    (GenPauli.ofSymp (Pi.single (Sum.inl i) 1) : Pauli ι) = X i := by
-  ext k <;> simp [GenPauli.X, Pi.single_apply]
-
-omit [Fintype ι] in
-/-- The Pauli operator of the coordinate vector at `Sum.inr i` is `Z_i`. -/
-private theorem ofSymp_single_inr (i : ι) :
-    (GenPauli.ofSymp (Pi.single (Sum.inr i) 1) : Pauli ι) = Z i := by
-  ext k <;> simp [GenPauli.Z, Pi.single_apply]
 
 /-- The symplectic matrix of the Hadamard gate (Gottesman, eq. (6.79), p. 101). -/
 theorem symplecticMatrix_hadamard (j : ι) :

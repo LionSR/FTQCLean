@@ -186,10 +186,10 @@ theorem exists_eq_add_on1_pauliZ_mul {q : W} {T : Finset W} (hq : q ∉ T)
     of_apply, smul_eq_mul]
   by_cases h : σ q = τ q
   · simp only [ite_eq_left h]
-    rcases f2_cases (σ q) with h0 | h0
+    rcases F2.eq_zero_or_eq_one (σ q) with h0 | h0
     · have e1 : Function.update σ q 0 = σ := by rw [← h0, Function.update_eq_self]
       have e2 : Function.update τ q 0 = τ := by rw [← h0, h, Function.update_eq_self]
-      rw [e1, e2, h0, ite_eq_right f2_zero_ne_one]
+      rw [e1, e2, h0, ite_eq_right (zero_ne_one (α := F2))]
       ring
     · have e1 : Function.update σ q 1 = σ := by rw [← h0, Function.update_eq_self]
       have e2 : Function.update τ q 1 = τ := by rw [← h0, h, Function.update_eq_self]
@@ -274,7 +274,7 @@ theorem listProds_tInjL_fault {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac :
       exact ite_eq_right_iff.2 fun _ => diagonal_apply_ne _ h
     have h₂q : ∀ σ τ : W → F2, σ q ≠ τ q → (WLoc.cnot q a).fam.op s₂ σ τ = 0 := by
       intro σ τ h
-      change (DepthOne.permM (cnotMap q a) * projOn ∅ s₂) σ τ = 0
+      change (DepthOne.permM (Clifford.cnotMap q a) * projOn ∅ s₂) σ τ = 0
       refine mul_apply_eq_zero_of_ne (fun σ τ h => ?_)
         (hq (isSupportedOn_projOn _ s₂) (Finset.notMem_empty q)) σ τ h
       rw [DepthOne.permM_apply, ite_eq_right]

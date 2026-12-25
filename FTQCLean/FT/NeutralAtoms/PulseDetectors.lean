@@ -263,7 +263,7 @@ theorem single_mem_zeroState :
     · exact congrFun ((Submodule.mem_bot F2).1 hx) i
     · rfl
     · exact hp
-  rw [hP, toMatrix_ofZ_mulVec]
+  rw [hP, CSSPrep.toMatrix_ofZ_mulVec']
   funext s
   by_cases hs : s = 0
   · subst hs

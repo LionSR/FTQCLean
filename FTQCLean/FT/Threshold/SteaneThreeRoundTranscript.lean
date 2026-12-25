@@ -15,18 +15,17 @@ the agreed earlier reports. The surviving output really carries the physical X.
 -/
 
 open Matrix Steane713.Ancilla Steane713.Syndrome.HadamardRect
+open Clifford (qubitX)
 
 namespace Steane713.Syndrome.Layout.ThreeRound
 
-def dataBitFlip : Matrix F2 F2 ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
-
 theorem onWire_flip (i : Wire) :
-    (onWire i dataBitFlip).val = Pauli.toMatrix (Pauli.X i) := by
+    (onWire i qubitX).val = Pauli.toMatrix (Pauli.X i) := by
   ext t s
-  change Qubit.onSite i dataBitFlip t s = _
+  change Qubit.onSite i qubitX t s = _
   rw [Qubit.onSite, Matrix.piKron_update_apply, Pauli.toMatrix_X_apply]
   simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero, dataBitFlip, Matrix.of_apply]
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero, qubitX, Matrix.of_apply]
   have h : t = s + Pi.single i 1 ↔ (∀ j ≠ i, t j = s j) ∧ t i = s i + 1 := by
     constructor
     · rintro rfl
@@ -41,7 +40,7 @@ theorem onWire_flip (i : Wire) :
 
 private def changed : Log := { zeroLog with bit.raw := Pi.single 0 1 }
 
-private def lateX := RoundFault.phase (.factoryWait 0 0) dataBitFlip
+private def lateX := RoundFault.phase (.factoryWait 0 0) qubitX
 
 private theorem lateX_zero {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
     lateX.run zeroLog ψ = scalar zeroLog • act (Pauli.X 0) ψ := by
@@ -52,7 +51,7 @@ private theorem lateX_zero {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
   simp only [GenPauli.X_z, component, ↓reduceIte] at hz
   rw [RoundFault.refines]
   change RoundFault.ideal.coeff zeroLog •
-    (idealCheck .phase 0 0 ((onWire 0 dataBitFlip).val *ᵥ idealCheck .bit 0 0 ψ)) = _
+    (idealCheck .phase 0 0 ((onWire 0 qubitX).val *ᵥ idealCheck .bit 0 0 ψ)) = _
   rw [hb, Matrix.mulVec_smul, map_smul, onWire_flip]
   change _ • (_ • idealCheck .phase 0 0 (act (Pauli.X 0) ψ)) = _
   rw [hz, smul_smul, smul_smul, mul_assoc]
@@ -64,7 +63,7 @@ theorem agreeing_late_flip :
     ∃ (r s t : Log) (a : ℂ), sector r = sector s ∧ sector s ≠ sector t ∧
       chosen r s t = sector r ∧ a ≠ 0 ∧
       ∀ ψ ∈ code.codeSpace,
-        (Circuit.fault .middle .phase (.factoryWait 0 0) dataBitFlip).run r s t ψ =
+        (Circuit.fault .middle .phase (.factoryWait 0 0) qubitX).run r s t ψ =
           a • act (Pauli.X 0) ψ := by
   have h0 : representative (sector zeroLog) = 1 := by decide
   have hX : representative (sector changed) = Pauli.X 0 := by decide
@@ -93,7 +92,7 @@ see the shifted sector, so the third frame restores the clean logical input. -/
 theorem differing_early_flip :
     ∃ (r s t : Log) (a : ℂ), sector r ≠ sector s ∧ chosen r s t = sector t ∧ a ≠ 0 ∧
       ∀ ψ ∈ code.codeSpace,
-        (Circuit.fault .first .phase (.factoryWait 0 0) dataBitFlip).run r s t ψ = a • ψ := by
+        (Circuit.fault .first .phase (.factoryWait 0 0) qubitX).run r s t ψ = a • ψ := by
   have he : sector zeroLog ≠ sector changed := by decide
   have hX : representative (sector changed) = Pauli.X 0 := by decide
   have hn : scalar changed ≠ 0 := by

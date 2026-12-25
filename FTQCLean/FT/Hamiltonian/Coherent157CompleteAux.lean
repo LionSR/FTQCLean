@@ -198,7 +198,7 @@ theorem hasCrt_prj {γ : Pauli Q} (hG : Pauli.toMatrix γ * Pauli.toMatrix γ = 
     (hGh : (Pauli.toMatrix γ)ᴴ = Pauli.toMatrix γ) :
     HasCrt fun b => prj (Pauli.toMatrix γ) (bf b) := by
   refine ⟨fun b => sg (bf b), γ, fun b => by simp [sg_mul_self], fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, mul_prj_self hG, smul_smul, sg_mul_self,
+  · rw [map_one, Matrix.mul_one, bool_add_false, mul_prj_self hG, smul_smul, sg_mul_self,
       one_smul]
   · rw [prj_conjTranspose hGh, prj_mul_prj_eq_ite hG]
     rfl
@@ -210,17 +210,17 @@ theorem hasCrt_pkr {F : Matrix (Q → F2) (Q → F2) ℂ} {γ : Pauli Q} (hF : F
     (hFG : F * Pauli.toMatrix γ = -(Pauli.toMatrix γ * F)) :
     HasCrt (pkr F (Pauli.toMatrix γ)) := by
   refine ⟨fun _ => 1, γ, fun b => by simp, fun b => ?_, fun b c => ?_⟩
-  · rw [map_one, Matrix.mul_one, QCoh.bool_add_false, one_smul, meas_mul_pkr hG hFG]
-  · have hm : ∀ a : Bool, (mpow F a)ᴴ = mpow F a := fun a => by
-      cases a <;> simp [mpow, hFh]
+  · rw [map_one, Matrix.mul_one, bool_add_false, one_smul, meas_mul_pkr hG hFG]
+  · have hm : ∀ a : Bool, (GaugeFixing.pw F a)ᴴ = GaugeFixing.pw F a := fun a => by
+      cases a <;> simp [GaugeFixing.pw, hFh]
     rw [pkr, pkr, conjTranspose_mul, hm, prj_conjTranspose hGh, Matrix.mul_assoc,
       ← Matrix.mul_assoc (prj _ _), prj_mul_prj_eq_ite hG]
     split_ifs with h
     · subst h
       rw [one_smul]
       cases b
-      · simp [mpow, prj]
-      · simp only [mpow, ite_true, bf_true]
+      · simp [GaugeFixing.pw, prj]
+      · simp only [GaugeFixing.pw, ite_true, bf_true]
         rw [prj_mul_anti hFG, ← Matrix.mul_assoc, hF, Matrix.one_mul]
         simp [prj, show (1 : F2) + 1 = 0 from rfl]
     · simp
@@ -310,7 +310,7 @@ theorem exists_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ} (hK : CanPus
       (π.x = 0 → π.z = 0 → π'.x = 0 ∧ π'.z = 0) := by
   by_cases h : π.x = 0 ∧ π.z = 0
   · refine ⟨false, fun _ => 1, π, fun _ => by simp, fun b => ?_, fun _ _ => h⟩
-    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, QCoh.bool_add_false, one_smul,
+    rw [toMatrix_eq_pmat, h.1, h.2, pmat_zero_zero, bool_add_false, one_smul,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
   · obtain ⟨a, ν, π', hν, hK'⟩ := hK π
     exact ⟨a, ν, π', hν, hK', fun h1 h2 => absurd ⟨h1, h2⟩ h⟩
@@ -369,17 +369,10 @@ theorem Clean.comp {U U' : PFrame L Q} {l : L} (hU : U.Clean l) (hU' : U'.Clean 
     simp [PFrame.comp, hU.2, hU'.2]⟩
 
 omit [Fintype L] [Fintype Q] [DecidableEq Q] in
-/-- The frame after a location is clean at the cells it was clean at, other than its own. -/
-theorem Clean.next {U : PFrame L Q} {l l' : L} (hne : l' ≠ l) (hU : U.Clean l') (a : Bool)
-    (ν : Bool → ℂ) (π : Pauli Q) : (U.next l a ν π).Clean l' :=
-  ⟨by simp [PFrame.next, Function.update_of_ne hne, hU.1],
-    by simp [PFrame.next, Function.update_of_ne hne, hU.2]⟩
-
-omit [Fintype L] [Fintype Q] [DecidableEq Q] in
 /-- A created frame is clean at the other cells. -/
 theorem clean_crF {l l' : L} (hne : l' ≠ l) (μ : Bool → ℂ) (γ : Pauli Q) :
     (crF l μ γ : PFrame L Q).Clean l' :=
-  Clean.next hne ⟨rfl, rfl⟩ false μ γ
+  clean_next _ hne false μ γ ⟨rfl, rfl⟩
 
 omit [Fintype L] [Fintype Q] [DecidableEq Q] in
 /-- A frame clean at a cell passes a location of `A` there unchanged. -/
@@ -660,7 +653,7 @@ theorem stabAvg_snoc_ideal (D : STower.Circuit Out) (A : Finset D.L)
     · refine ⟨false, fun _ => 1, 1, ⟨rfl, rfl⟩, fun _ => by simp, fun b => ?_, rfl⟩
       change idealK D x b * Pauli.toMatrix (1 : Pauli D.Q) =
         (1 : ℂ) • (Pauli.toMatrix (1 : Pauli D.Q) * idealK D x (b + false))
-      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, QCoh.bool_add_false]
+      rw [map_one, Matrix.mul_one, Matrix.one_mul, one_smul, bool_add_false]
     · exact ⟨false, μ, γ, ⟨rfl, rfl⟩, hμ, hKγ, rfl⟩
   have hWstep : ∀ j, FStep x.1 (idealK D x) (V j.1) (W j) := fun j => by
     have h := fstep_comp ⟨a j.1, ν j.1, π' j.1, hcl j.1 x.1 hxP, hν j.1, hK j.1, rfl⟩
@@ -671,7 +664,7 @@ theorem stabAvg_snoc_ideal (D : STower.Circuit Out) (A : Finset D.L)
   · obtain ⟨U, hU0, hUu, hch⟩ := hst j.1
     exact ⟨U, hU0, hUu, achain_snoc D A x hch ⟨fun h => absurd h hxA, fun _ => hWstep j⟩⟩
   · obtain ⟨hlP, hne⟩ := not_mem_map_snoc.mp hl
-    refine QHam.Clean.comp (Clean.next hne (hcl i l hlP) _ _ _) ?_
+    refine QHam.Clean.comp (clean_next _ hne _ _ _ (hcl i l hlP)) ?_
     cases k
     · exact clean_crF hne _ _
     · exact clean_crF hne _ _

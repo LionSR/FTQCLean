@@ -54,7 +54,7 @@ private noncomputable def coeff (C : QCode (Fin 4 → F2)) (u : Symp (Fin 4) F2)
 /-- The Pauli expansion of the projector of a code on four qubits. -/
 private theorem projMatrix_eq_sum (C : QCode (Fin 4 → F2)) :
     C.projMatrix = ∑ u, coeff C u • Pauli.sigma u := by
-  conv_lhs => rw [eq_sum_trace_smul_sigma C.projMatrix]
+  conv_lhs => rw [eq_sum_trace_smul_toMatrix_herm C.projMatrix]
   rw [Fintype.card_fin, show ((2 : ℂ) ^ 4)⁻¹ = 16⁻¹ by norm_num]
   rfl
 
@@ -650,7 +650,7 @@ private def cut0 : (Fin 4 → F2) ≃ F2 × F2 × (Fin 2 → F2) where
     fin_cases i <;> rfl
 
 /-- A configuration of two qubits is the vector of its two bits. -/
-private theorem vec2_eta (x : Fin 2 → F2) : ![x 0, x 1] = x := by
+theorem vec2_eta (x : Fin 2 → F2) : ![x 0, x 1] = x := by
   funext i
   fin_cases i <;> rfl
 

@@ -215,7 +215,7 @@ theorem IsFTGate.exists_mul_enc [Nonempty L] {U : Matrix L L ℂ}
   choose F hF hFY using hY
   obtain ⟨A, hA⟩ := h.gcp w hw
   have hfix : filterProj C w * (E * D.enc.toMatrix) = E * D.enc.toMatrix := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+    refine eq_of_forall_mulVec_eq fun v => ?_
     rw [← Matrix.mulVec_mulVec, filterProj_mulVec_eq_self_iff.mpr (D.mul_enc_mulVec_mem hE v)]
   choose a ha using fun j => D.exists_scalar_of_le (by omega) hE j
   have hdec : ∀ k, D.dec.op k * (op * E * D.enc.toMatrix) = (∑ j, A k j * a j) • U := by
@@ -232,7 +232,7 @@ theorem IsFTGate.exists_mul_enc [Nonempty L] {U : Matrix L L ℂ}
           simp only [ha, Matrix.mul_smul, Matrix.mul_one, smul_smul, Finset.sum_smul]
   refine ⟨∑ k, (∑ j, A k j * a j) • F k,
     Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (hF k), ?_⟩
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+  refine eq_of_forall_mulVec_eq fun x => ?_
   have hmem : (op * E * D.enc.toMatrix) *ᵥ x ∈ filterSpace C (w + s) := by
     rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
     exact h.gpp w hw _ (D.mul_enc_mulVec_mem hE x)
@@ -273,7 +273,7 @@ theorem IsFTMeas.mul_enc_mul_proj [Nonempty L] {Pl : Matrix L L ℂ} (hPl : Pl *
     {O : Type*} {K : Matrix O (∀ i, X i) ℂ} {s : ℕ} (hK : D.IsFTMeas Pl K s) {f : ℕ}
     (hf : f + s ≤ t) {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X f) :
     K * E * D.enc.toMatrix * Pl = K * E * D.enc.toMatrix := by
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+  refine eq_of_forall_mulVec_eq fun x => ?_
   have hzero : K *ᵥ ((E * D.enc.toMatrix) *ᵥ (x - Pl *ᵥ x)) = 0 := by
     refine hK f hf _ (D.mul_enc_mulVec_mem hE _) fun k => ?_
     obtain ⟨a, ha⟩ := D.exists_scalar_of_le (by omega) hE k
@@ -354,7 +354,7 @@ theorem IsFTBlockGate.exists_mul_blockEnc [Nonempty L] {U : Matrix (B → L) (B 
   choose F hF hFY using hY
   obtain ⟨A, hA⟩ := h.gcp w hw
   have hfix : blockFilterProj C w * (E * blockEnc D.enc B) = E * blockEnc D.enc B := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+    refine eq_of_forall_mulVec_eq fun v => ?_
     rw [← Matrix.mulVec_mulVec, blockFilterProj_mulVec_of_mem]
     rw [blockFilterSpace_eq_errorRange D.enc, ← Matrix.mulVec_mulVec]
     exact mulVec_mem_errorRange hE v
@@ -375,7 +375,7 @@ theorem IsFTBlockGate.exists_mul_blockEnc [Nonempty L] {U : Matrix (B → L) (B 
   refine ⟨∑ k : B → D.dec.Index, (∑ j, A k j * a j) • Matrix.piKron (fun b => F b (k b)),
     Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _
       (piKron_mem_blockErrors fun b => hF b (k b)), ?_⟩
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+  refine eq_of_forall_mulVec_eq fun x => ?_
   have hmem : (op * E * blockEnc D.enc B) *ᵥ x ∈ blockFilterSpace C (fun _ => ∑ a, w a + s) := by
     rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
     refine h.gpp w hw _ ?_

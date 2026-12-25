@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistillFactory
+import FTQCLean.FT.Universal.LinCons
 import FTQCLean.FT.Universal.PlainComp
 import FTQCLean.FT.Universal.LinProg
 
@@ -226,29 +227,6 @@ theorem le_facTime_of_out (r : ℕ) {x : (Fac.depth (r + 1)).L × Op (Fac.depth 
 
 /-! ### The spans -/
 
-/-- **A bound on the steps between any two locations on `q`** bounds the span of `q`. -/
-theorem opSpan_le_of_sub_le {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
-    {P : List (L × Op Q)} {q : Q} {c : ℕ}
-    (h : ∀ x ∈ P, ∀ y ∈ P, q ∈ x.2.supp → q ∈ y.2.supp → θ y.1 - θ x.1 ≤ c) :
-    opSpan θ P q ≤ c := by
-  refine Finset.sup_le fun l hl => ?_
-  obtain ⟨h1, h2⟩ := Finset.mem_product.mp hl
-  simp only [labelsOn, List.mem_toFinset, List.mem_map, List.mem_filter,
-    decide_eq_true_eq] at h1 h2
-  obtain ⟨x, ⟨hx, hqx⟩, ex⟩ := h1
-  obtain ⟨y, ⟨hy, hqy⟩, ey⟩ := h2
-  rw [← ex, ← ey]
-  exact h x hx y hy hqx hqy
-
-/-- **A window containing every step on `q`** bounds the span of `q`. -/
-theorem opSpan_le_of_window {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
-    {P : List (L × Op Q)} {q : Q} {a b : ℕ}
-    (h : ∀ x ∈ P, q ∈ x.2.supp → a ≤ θ x.1 ∧ θ x.1 ≤ b) : opSpan θ P q ≤ b - a :=
-  opSpan_le_of_sub_le θ fun x hx y hy hqx hqy => by
-    have := h x hx hqx
-    have := h y hy hqy
-    omega
-
 /-- **The spans of one more round**: with the copies at the steps `θ` before the step `T`, the
 output of the factory touched from the step `T - 245` on, and the gadget one location per step
 from the step `T`, the spans sum to at most fifteen times those of the factory plus `10490`: a
@@ -262,7 +240,7 @@ theorem sum_opSpan_step (F : Fac) {θ : F.L → ℕ} {T : ℕ} (hT : ∀ l, θ l
   have hg : ∀ u : DQ (Q15 × F.Q), (∀ p q, u ≠ subQ F p q) →
       opSpan θ' (stepProg F) u ≤ 244 := by
     intro u hu
-    refine (opSpan_le_of_window θ' (a := T) (b := T + 244) fun x hx hux => ?_).trans
+    refine (opSpan_le_of_forall θ' (a := T) (b := T + 244) fun x hx hux => ?_).trans
       (by omega)
     rcases mem_stepProg_supp F hx hux with ⟨p, y, -, q, -, -, e⟩ | ⟨y, -, hxy, -⟩
     · exact absurd e (hu p q)
@@ -272,7 +250,7 @@ theorem sum_opSpan_step (F : Fac) {θ : F.L → ℕ} {T : ℕ} (hT : ∀ l, θ l
       omega
   have hmag : ∀ p, opSpan θ' (stepProg F) (.mag p) ≤ 374 := by
     intro p
-    refine (opSpan_le_of_window θ' (a := T - 245) (b := T + 129) fun x hx hux => ?_).trans
+    refine (opSpan_le_of_forall θ' (a := T - 245) (b := T + 129) fun x hx hux => ?_).trans
       (by omega)
     rcases mem_stepProg_supp F hx hux with ⟨p', y, hy, q, hq, hxy, e⟩ | ⟨y, hy, hxy, hu⟩
     · unfold subQ at e
@@ -299,7 +277,7 @@ theorem sum_opSpan_step (F : Fac) {θ : F.L → ℕ} {T : ℕ} (hT : ∀ l, θ l
         exact ⟨w, hw, hq', by rw [hzw]; rfl⟩
       · obtain ⟨i, hi⟩ := mem_stage_of_mem_prog hw
         exact absurd rfl (supp_ne_env_stage i w hi _ hu (p, q))
-    refine opSpan_le_of_sub_le θ' fun x hx y hy hqx hqy => ?_
+    refine opSpan_le_of_pair θ' fun x hx y hy hqx hqy => ?_
     obtain ⟨x', hx', hqx', ex⟩ := key x hx hqx
     obtain ⟨y', hy', hqy', ey⟩ := key y hy hqy
     rw [ex, ey]
@@ -343,7 +321,7 @@ theorem sum_opSpan_facTime_le (r : ℕ) :
   induction r with
   | zero =>
     have h : ∀ q, opSpan (facTime 0) (Fac.depth 0).prog q = 0 := fun q =>
-      Nat.le_zero.mp (opSpan_le_of_sub_le _ fun x hx => absurd hx List.not_mem_nil)
+      Nat.le_zero.mp (opSpan_le_of_pair _ fun x hx => absurd hx List.not_mem_nil)
     simp [h]
   | succ r ih =>
     have h : ∑ q, opSpan (facTime (r + 1)) (Fac.depth (r + 1)).prog q ≤

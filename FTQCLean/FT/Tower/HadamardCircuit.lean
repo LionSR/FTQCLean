@@ -236,21 +236,15 @@ theorem proj_heis {n : Type} [Fintype n] [DecidableEq n] (Z M : Matrix n n ℂ) 
 theorem sg_bf (b : Bool) : sg (bf b) = if b then -1 else 1 := by
   cases b <;> simp
 
-omit [Fintype Q] in
-theorem update_eq_add_single (x : Q → Bool) (q : Q) (c : Bool) :
-    Function.update x q c = x + Pi.single q (x q + c) := bvec_upd x q c
-
 @[simp] theorem bool_true_mul (b : Bool) : true * b = b := by cases b <;> rfl
 
 @[simp] theorem bool_mul_true (b : Bool) : b * true = b := by cases b <;> rfl
 
+attribute [simp] bool_add_false bool_false_add
+
 @[simp] theorem bool_false_mul (b : Bool) : false * b = false := rfl
 
 @[simp] theorem bool_mul_false (b : Bool) : b * false = false := by cases b <;> rfl
-
-@[simp] theorem bool_add_false (b : Bool) : b + false = b := by cases b <;> rfl
-
-@[simp] theorem bool_false_add' (b : Bool) : false + b = b := by cases b <;> rfl
 
 theorem bool_false_eq_zero : false = (0 : Bool) := rfl
 
@@ -284,7 +278,7 @@ theorem hmat_mulZ (q : Q) (w : HV Q) :
     hmat w * pmat 0 (Pi.single q 1) = hmat (w.1, w.2.1, Function.update w.2.2 q (!w.2.2 q)) := by
   have h := hmat_mul_pmat w 0 (Pi.single q true)
   rw [toF_zero, toF_single_true, dotProduct_zero, add_zero, add_zero] at h
-  rw [h, update_eq_add_single]
+  rw [h, bvec_upd]
   congr 3
   cases w.2.2 q <;> rfl
 
@@ -293,7 +287,7 @@ theorem hmat_mulX (q : Q) (w : HV Q) :
       hmat (w.1 + w.2.2 q, Function.update w.2.1 q (!w.2.1 q), w.2.2) := by
   have h := hmat_mul_pmat w (Pi.single q true) 0
   rw [toF_zero, toF_single_true, dotProduct_single, bool_mul_true, add_zero] at h
-  rw [h, update_eq_add_single]
+  rw [h, bvec_upd]
   congr 3
   cases w.2.1 q <;> rfl
 
@@ -1426,8 +1420,6 @@ def fixC (C : Circuit Out) : Circuit Out where
   toCircuit := CSSTower.fixC C.toCircuit
   had := C.had
 
-theorem fixC_prog (C : Circuit Out) : (fixC C).prog = fixP ∅ C.prog := rfl
-
 /-- **Turning the waits on unprepared qubits into preparations changes no probability.** -/
 theorem recDist_fixC (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) (F : C.L → Fault) :
     (fixC C).recDist F = C.recDist F := by
@@ -1465,9 +1457,6 @@ noncomputable def hnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
     have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
     change C.bornLaw F.val = _
     rw [this]
-
-theorem hnoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (hnoisy C).Real Φ) :
-    (hnoisy C).out F = C.bornLaw F.val := rfl
 
 theorem hnoisy_ideal (C : Circuit Out) : (hnoisy C).ideal = C.bornLaw 0 := rfl
 

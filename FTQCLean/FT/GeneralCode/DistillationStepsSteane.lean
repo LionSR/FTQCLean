@@ -66,6 +66,7 @@ Protocol 13.4 (p. 239), Lemma 13.5, Section 13.5.1, Section 11.3.
 -/
 
 open Finset Matrix
+open MBQC (s2)
 
 namespace DistillSteps
 
@@ -125,20 +126,11 @@ theorem mem_infoSet_of_ne {x : Q15} (hx : x ∈ infoSet) (hne : x ≠ pAll) : x 
 
 /-! ### The systematic encoder of `R*(1, 4)` and the networks -/
 
-theorem f2_two : (2 : F2) = 0 := by decide
-theorem f2_three : (3 : F2) = 1 := by decide
-theorem f2_five : (5 : F2) = 1 := by decide
-theorem f2_six : (6 : F2) = 0 := by decide
-
 /-- Normalize a ring identity over `𝔽₂`. -/
 macro "f2_ring" : tactic =>
-  `(tactic| (ring_nf <;> simp only [f2_two, f2_three, f2_five, f2_six, mul_zero, mul_one,
+  `(tactic| (ring_nf <;> simp only [PauliFrame.f2_two, PauliFrame.f2_three, PauliFrame.f2_five,
+    PauliFrame.f2_six, mul_zero, mul_one,
     zero_add, add_zero, zero_mul]))
-
-/-- `𝔽₂` has characteristic two. -/
-theorem f2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    decide
 
 /-- The logical bit `c` read from the information set. -/
 def cVal (u : Q15 → F2) : F2 := u pAll + ∑ i, u (pt i)
@@ -252,13 +244,6 @@ theorem encW_proj (u : Q15 → F2) : encW (proj u) = encW u := by
     simp only [aVal, hc, proj, pt_mem_infoSet, ↓reduceIte]
   rw [encW_eq_rmWord, encW_eq_rmWord, hc, ha]
 
-theorem proj_encW (u : Q15 → F2) : proj (encW u) = proj u := by
-  funext x
-  simp only [proj]
-  split_ifs with hx
-  · exact encW_eq_of_mem u hx
-  · rfl
-
 theorem qA_eq_on (u : Q15 → F2) {x : Q15} (hx : x ∈ infoSet) : qA u x = u x := by
   rw [qA_apply, encW_eq_of_mem u hx, proj, ite_eq_left hx]
   f2_ring
@@ -291,9 +276,9 @@ theorem qA_eq_zero_off_iff (v : Q15 → F2) :
     by_cases hx : x ∈ infoSet
     · exact (encW_eq_of_mem v hx).symm
     · have := h x hx
-      rwa [qA_eq_off v hx, f2_add_eq_zero_iff] at this
+      rwa [qA_eq_off v hx, F2.module_add_eq_zero_iff] at this
   · rintro ⟨c, a, rfl⟩ x hx
-    rw [qA_eq_off _ hx, encW_rmWord, f2_add_eq_zero_iff]
+    rw [qA_eq_off _ hx, encW_rmWord, F2.module_add_eq_zero_iff]
 
 /-- The decoding network `qC`: add the bits on `e₀, …, e₃` to the bit on `1111`. -/
 def qC : (Q15 → F2) →ₗ[F2] (Q15 → F2) where
@@ -389,11 +374,6 @@ theorem mem_C_X_iff (x : Q15 → F2) : x ∈ QRM15.C_X ↔ ∃ a, x = rmWord 0 a
     funext p
     simp [rmWord, vecMul, dotProduct, binaryHammingMatrix, mul_comm]
 
-theorem rmWord_add_one (c : F2) (a : Fin 4 → F2) : rmWord c a + 1 = rmWord (c + 1) a := by
-  funext x
-  simp only [rmWord, Pi.add_apply, Pi.one_apply]
-  ring
-
 theorem rmWord_inj_c {c c' : F2} {a a' : Fin 4 → F2} (h : rmWord c a = rmWord c' a') :
     c = c' := by
   have := congrArg cVal h
@@ -424,37 +404,32 @@ theorem f2_sub_eq_add (v w : Q15 → F2) : v - w = v + w := by
 
 /-! ### The logical circuits of steps 3 and 6–7 -/
 
-/-- The logical Hadamard of one block. -/
-noncomputable abbrev hL : Matrix L1 L1 ℂ := Clifford.hadamard (0 : Fin 1)
+theorem hL_apply (x y : L1) : CliffordCat.hBar x y = s2 * (-1 : ℂ) ^ ((x 0).val * (y 0).val) := by
+  simp [CliffordCat.hBar, Clifford.hadamard, Qubit.onSite, Matrix.piKron_apply, Qubit.hadamard,
+    s2]
 
-/-- `1/√2`. -/
-noncomputable abbrev sq2inv : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
-
-theorem hL_apply (x y : L1) : hL x y = sq2inv * (-1 : ℂ) ^ ((x 0).val * (y 0).val) := by
-  simp [hL, Clifford.hadamard, Qubit.onSite, Matrix.piKron_apply, Qubit.hadamard]
-
-theorem hL_zero_left (y : L1) : hL 0 y = sq2inv := by
+theorem hL_zero_left (y : L1) : CliffordCat.hBar 0 y = s2 := by
   rw [hL_apply]
   simp
 
-theorem hL_zero_right (y : L1) : hL y 0 = sq2inv := by
+theorem hL_zero_right (y : L1) : CliffordCat.hBar y 0 = s2 := by
   rw [hL_apply]
   simp
 
-theorem sq2inv_sq : sq2inv ^ 2 = 2⁻¹ := by
-  rw [inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+theorem sq2inv_sq : s2 ^ 2 = 2⁻¹ := by
+  rw [s2, inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
   norm_num
 
-theorem sq2inv_pow_four : sq2inv ^ 4 = 4⁻¹ := by
+theorem sq2inv_pow_four : s2 ^ 4 = 4⁻¹ := by
   rw [show 4 = 2 * 2 from rfl, pow_mul, sq2inv_sq]
   norm_num
 
-theorem sq2inv_pow_five : sq2inv ^ 5 = sq2inv * 4⁻¹ := by
+theorem sq2inv_pow_five : s2 ^ 5 = s2 * 4⁻¹ := by
   rw [pow_succ, sq2inv_pow_four, mul_comm]
 
 /-- Logical Hadamards on the blocks of `S`. -/
 noncomputable def hadOnL (S : Finset Q15) : Matrix (Q15 → L1) (Q15 → L1) ℂ :=
-  Matrix.piKron fun a => if a ∈ S then hL else 1
+  Matrix.piKron fun a => if a ∈ S then CliffordCat.hBar else 1
 
 theorem l1_ext {x y : L1} : x = y ↔ x 0 = y 0 :=
   ⟨fun h => h ▸ rfl, fun h => funext fun i => by fin_cases i; exact h⟩
@@ -470,8 +445,8 @@ theorem prod_ite_mem (S : Finset Q15) (c : ℂ) (P : Q15 → Prop) [DecidablePre
   · rw [ite_eq_right hP, ite_eq_right fun h => hP fun a ha => h a (by simpa using ha)]
 
 theorem hadOnL_apply_zero_right (S : Finset Q15) (τ : Q15 → L1) :
-    hadOnL S τ 0 = sq2inv ^ S.card * if ∀ a, a ∉ S → τ a = 0 then 1 else 0 := by
-  rw [← prod_ite_mem S sq2inv (fun a => τ a = 0), hadOnL, Matrix.piKron_apply]
+    hadOnL S τ 0 = s2 ^ S.card * if ∀ a, a ∉ S → τ a = 0 then 1 else 0 := by
+  rw [← prod_ite_mem S s2 (fun a => τ a = 0), hadOnL, Matrix.piKron_apply]
   refine Finset.prod_congr rfl fun a _ => ?_
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte, Pi.zero_apply, hL_zero_right]
@@ -479,8 +454,8 @@ theorem hadOnL_apply_zero_right (S : Finset Q15) (τ : Q15 → L1) :
 
 theorem hadOnL_apply_of_left (S : Finset Q15) {τ : Q15 → L1} (hτ : ∀ a ∈ S, τ a = 0)
     (ρ : Q15 → L1) :
-    hadOnL S τ ρ = sq2inv ^ S.card * if ∀ a, a ∉ S → τ a = ρ a then 1 else 0 := by
-  rw [← prod_ite_mem S sq2inv (fun a => τ a = ρ a), hadOnL, Matrix.piKron_apply]
+    hadOnL S τ ρ = s2 ^ S.card * if ∀ a, a ∉ S → τ a = ρ a then 1 else 0 := by
+  rw [← prod_ite_mem S s2 (fun a => τ a = ρ a), hadOnL, Matrix.piKron_apply]
   refine Finset.prod_congr rfl fun a _ => ?_
   by_cases ha : a ∈ S
   · simp only [ha, ↓reduceIte, hτ a ha, hL_zero_left]
@@ -524,7 +499,7 @@ theorem uPrep_mulVec :
     simp [Matrix.mulVec, dotProduct, Pi.single_apply]
   rw [hcol, hadOnL_apply_zero_right, card_infoSet, sq2inv_pow_five, plusL, Function.comp_apply,
     QRM15.encoder_mulVec, ← hv]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, logicalKet_apply, ketPlus]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, logicalKet_apply, ketPlus, s2]
   have hc : ∀ c : F2, c = 0 ∨ c = 1 := F2.eq_zero_or_eq_one
   by_cases h0 : ∃ a, v = rmWord 0 a
   · have h1 : ¬ ∃ a, v = rmWord 1 a := fun ⟨a', ha'⟩ => by

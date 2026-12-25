@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.ThresholdTheorem
 import FTQCLean.Stabilizer.PermLift
 
@@ -198,19 +199,6 @@ theorem peierlsBlockFail_mono_vol {V₁ V₂ p : ℝ} {Δ d : ℕ} (hV : V₁ �
   exact div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right hV (by positivity))
       (pow_nonneg (peierlsRatio_nonneg Δ p) d))
-    hsub.le
-
-theorem peierlsBlockFail_antitone_dist {V p : ℝ} {Δ d₁ d₂ : ℕ} (hV : 0 ≤ V) (hΔ : 1 ≤ Δ)
-    (hd : d₁ ≤ d₂) (hp0 : 0 ≤ p) (hp : p < peierlsThreshold Δ) :
-    peierlsBlockFail V Δ d₂ p ≤ peierlsBlockFail V Δ d₁ p := by
-  have hΔ' : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hr1 : peierlsRatio Δ p < 1 := (peierlsRatio_lt_one_iff hΔ hp0).mpr hp
-  have hsub : 0 < 1 - peierlsRatio Δ p := sub_pos.mpr hr1
-  unfold peierlsBlockFail
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_left
-      (pow_le_pow_of_le_one (peierlsRatio_nonneg Δ p) hr1.le hd)
-      (div_nonneg hV (by positivity)))
     hsub.le
 
 /-- **Logarithmic distance sufficiency for Peierls suppression**: below `p < (2 * e * Δ)⁻²`,
@@ -635,13 +623,6 @@ noncomputable def blockBad (F : GoodLDPCFamily) (m : ℕ) : BadFamily (F.ι m) :
   open Classical in
   BadFamily.halfBad ((F.problem m).adjGraph.connectedClustersGE (F.d m))
 
-theorem numBlocks_pos (F : GoodLDPCFamily) (m : ℕ) {W : ℕ} (hW : 1 ≤ W) :
-    1 ≤ F.numBlocks m W := by
-  unfold numBlocks
-  have hk0 : (0 : ℝ) < (F.k m : ℝ) := Nat.cast_pos.mpr (F.hk_pos m)
-  have hW0 : (0 : ℝ) < (W : ℝ) := Nat.cast_pos.mpr (by omega)
-  exact Nat.succ_le_of_lt (Nat.ceil_pos.mpr (div_pos hW0 hk0))
-
 /-- Exact single-block count: encoding `W = k m` logical qubits uses exactly `1` block. -/
 @[simp]
 theorem numBlocks_self (F : GoodLDPCFamily) (m : ℕ) : F.numBlocks m (F.k m) = 1 := by
@@ -789,7 +770,7 @@ theorem multiBlock_faultTolerant_tv_le (F : GoodLDPCFamily) (m W T : ℕ)
     (hp0 : 0 ≤ p) (hp : p < peierlsThreshold F.Δ) :
     ComposableFT.FaultTolerant runComposed ideal
         (ComposableFT.unionStageBad (fun _ : Fin (F.numBlocks m W * T) => F.blockBad m)) ∧
-      ComposableFT.tvDist (ComposableFT.mixedLaw w runComposed) (ComposableFT.liftIdeal ideal) ≤
+      statDist (ComposableFT.mixedLaw w runComposed) (ComposableFT.liftIdeal ideal) ≤
         F.totalFail m W T p := by
   have hcomp := ComposableFT.FaultTolerant.comp_union
     (fun _ : Fin (F.numBlocks m W * T) => F.blockBad m) hstages hrun hideal hw
@@ -823,7 +804,7 @@ theorem multiBlock_composeStages_tv_le (F : GoodLDPCFamily) (m W T : ℕ)
     ComposableFT.FaultTolerant (ComposableFT.composeStages K init)
         (ComposableFT.composeIdeal K_id init)
         (ComposableFT.unionStageBad (fun _ : Fin (F.numBlocks m W * T) => F.blockBad m)) ∧
-      ComposableFT.tvDist
+      statDist
           (ComposableFT.mixedLaw w (ComposableFT.composeStages K init))
           (ComposableFT.liftIdeal (ComposableFT.composeIdeal K_id init)) ≤
         F.totalFail m W T p :=
@@ -847,8 +828,8 @@ theorem qicCircuit_block_tv_le (F : GoodLDPCFamily) (m : ℕ)
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
     {w : Finset Λ.Mech → ℝ} {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < peierlsThreshold F.Δ) :
-    ComposableFT.tvDist (ComposableFT.mixedDecodedOutLaw c δ Λ dec d₀ ρ w)
-        (ComposableFT.liftIdeal (ComposableFT.delta o₀)) ≤
+    statDist (ComposableFT.mixedDecodedOutLaw c δ Λ dec d₀ ρ w)
+        (ComposableFT.liftIdeal (PostSelect.dirac o₀)) ≤
       F.blockFail m p := by
   have htv := ComposableFT.qicCircuit_decoded_tv_le_of_ldpc c δ Λ hdec hdem F.hΔ_pos hd
     (F.hd_pos m) ρ d₀ o₀ hdet hw hp0 hp
@@ -1092,7 +1073,7 @@ theorem gottesman_constant_overhead_composable_tv (F : GoodLDPCFamily)
             (∀ E, IsProbDist (runComposed E)) → IsProbDist ideal →
             ∀ {w : Finset (Sigma (fun _ : Fin (F.numBlocks m W * T) => F.ι m)) → ℝ},
               IsLocalStochastic w (fun _ => p) →
-              ComposableFT.tvDist (ComposableFT.mixedLaw w runComposed)
+              statDist (ComposableFT.mixedLaw w runComposed)
                 (ComposableFT.liftIdeal ideal) ≤ ε := by
   obtain ⟨W₀, hW₀, hmain⟩ := gottesman_constant_overhead_threshold F (κ := κ) hp0 hp hA hβ hε
   refine ⟨W₀, hW₀, fun W T hW hT => ?_⟩

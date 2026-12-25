@@ -40,6 +40,7 @@ Section 15.8.3 (Lemma 15.7), Section 14.1, Section 15.2.2 (p. 284).
 
 open Finset QCoh BS5Tower BS5Inj CSSLine
 open CSSTower (Op Lnk Circuit wir)
+open QHam (mem_opSupp_iff_mem_supp)
 
 namespace BS5Line
 
@@ -88,7 +89,7 @@ theorem spath_untouched (β h p : L → Bool) (A : Finset L) :
       obtain ⟨hF, hz, hp⟩ := hp
       obtain ⟨w', F', hp', hF'⟩ := spath_untouched β h p A P hnd.2 {q | q ∈ U ∧ q ∉ opSupp op}
         v v' w F (fun q hq => (firstPrep_cons_of_notMem fun h' =>
-          hq.2 ((mem_opSupp_iff _ _).mpr h')).mp (hU q hq.1))
+          hq.2 ((mem_opSupp_iff_mem_supp _ _).mpr h')).mp (hU q hq.1))
         (fun q hq => by
           by_cases hqU : q ∈ U
           · have hq' : q ∈ opSupp op := by_contra fun h' => hq ⟨hqU, h'⟩
@@ -129,12 +130,12 @@ theorem spath_untouched (β h p : L → Bool) (A : Finset L) :
           hmeas _ F' hF' fun q' e => absurd e (by simp)⟩
       · have hnU : ∀ j ∈ opSupp op, j ∉ U := fun j hj hjU => hpr ⟨j, hjU, by
           have := hU j hjU
-          simp only [FirstPrep, (mem_opSupp_iff _ _).mp hj, ↓reduceIte] at this
+          simp only [FirstPrep, (mem_opSupp_iff_mem_supp _ _).mp hj, ↓reduceIte] at this
           exact this⟩
         let v₁' : Fr Q := patch (opSupp op) v₁ v'
         obtain ⟨w', F', hp', hF'⟩ := spath_untouched β h p A P hnd.2 U v₁ v₁' w F
           (fun j hj => (firstPrep_cons_of_notMem fun h' =>
-            hnU j ((mem_opSupp_iff _ _).mpr h') hj).mp (hU j hj))
+            hnU j ((mem_opSupp_iff_mem_supp _ _).mpr h') hj).mp (hU j hj))
           (fun j hj => by
             by_cases hjo : j ∈ opSupp op
             · simp [v₁', patch, hjo]
@@ -402,13 +403,13 @@ theorem walk (C : Circuit Out) [DecidableEq (Site C.prog)] (Ψ : Finset C.L)
       rw [← hnext, ← hk]
       exact k.nextUse_eq
     have hksupp : ∀ k : Lnk C.prog, k.val.1 = l → k.val.2 ∈ opSupp op := fun k hk => by
-      rw [mem_opSupp_iff, ← houts, ← hk]
+      rw [mem_opSupp_iff_mem_supp, ← houts, ← hk]
       exact k.property.1
     -- the gadget of `l`
     have hW : ∀ q ∈ opSupp op, EncAt W q (cl l).1 (cl l).2 (w.1 q, w.2 q) := fun q hq => by
       obtain ⟨cr, he, hcr⟩ := henc q
       rw [← hcr l (by rw [CSSTower.skel_cons, BitTower.firstUse_cons, CSSTower.Op.supp_toBit,
-        ite_eq_left ((mem_opSupp_iff _ _).mp hq)])]
+        ite_eq_left ((mem_opSupp_iff_mem_supp _ _).mp hq)])]
       exact he
     obtain ⟨W₁, G, hg, he₁, hf₁, hm₁⟩ :=
       gad_walk C.prog C.basis S Ψ l op (cl l) (hok.gad l) hst hΨ W hW
@@ -438,7 +439,7 @@ theorem walk (C : Circuit Out) [DecidableEq (Site C.prog)] (Ψ : Finset C.L)
         exact Or.inr ⟨hok.free k hl' hc, hb, hok.after k hl' hc⟩
     obtain ⟨W₂, hec, he₂, hf₂⟩ := ecs_walk C.prog C.basis S l (cl l) (fun k => cl k.cons) sw
       (fun q => (w₁.1 q, w₁.2 q)) hkok op.supp op.supp_nodup W₁
-      fun q hq => he₁ q ((mem_opSupp_iff _ _).mpr hq)
+      fun q hq => he₁ q ((mem_opSupp_iff_mem_supp _ _).mpr hq)
     -- the rest of the walk
     have henc' : BlockEnc C cl R w₁ W₂ := fun q => by
       by_cases hq : q ∈ op.supp
@@ -450,7 +451,7 @@ theorem walk (C : Circuit Out) [DecidableEq (Site C.prog)] (Ψ : Finset C.L)
         change BitTower.nextUse (CSSTower.skel C.prog) l q = _ at e
         rw [hnext, hl', Option.some_inj] at e
         rw [ht ⟨(l, q), hL⟩ rfl, ← e]
-      · have hqo : q ∉ opSupp op := fun h => hq ((mem_opSupp_iff _ _).mp h)
+      · have hqo : q ∉ opSupp op := fun h => hq ((mem_opSupp_iff_mem_supp _ _).mp h)
         obtain ⟨cr, he, hcr⟩ := henc q
         refine ⟨cr, ?_, fun l' hl' => hcr l' ?_⟩
         · rw [(hframe q hqo).1, (hframe q hqo).2]

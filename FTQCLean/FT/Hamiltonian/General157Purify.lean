@@ -144,9 +144,6 @@ noncomputable def amplₗ (ι : Type) (W : H₀ →L[ℂ] StateSp X H) :
     change W ((c • f) i) x = c • W (f i) x
     rw [lp.coeFn_smul, Pi.smul_apply, map_smul, PiLp.smul_apply]
 
-theorem amplₗ_apply (W : H₀ →L[ℂ] StateSp X H) (f : PureBath ι H₀) (x : X) (i : ι) :
-    amplₗ ι W f x i = W (f i) x := rfl
-
 /-- The squared norm of the enlarged operator at a family is the sum of the squared norms at its
 members. -/
 theorem hasSum_sq_amplₗ (W : H₀ →L[ℂ] StateSp X H) (f : PureBath ι H₀) :
@@ -176,12 +173,6 @@ theorem ampl_apply (W : H₀ →L[ℂ] StateSp X H) (f : PureBath ι H₀) (x : 
 /-- **Enlarging the bath does not increase the norm.** -/
 theorem norm_ampl_le (W : H₀ →L[ℂ] StateSp X H) : ‖ampl ι W‖ ≤ ‖W‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _
-
-/-- The squared norm of the enlarged operator at a family is the sum of the squared norms at its
-members. -/
-theorem hasSum_sq_ampl (W : H₀ →L[ℂ] StateSp X H) (f : PureBath ι H₀) :
-    HasSum (fun i => ‖W (f i)‖ ^ 2) (‖ampl ι W f‖ ^ 2) :=
-  hasSum_sq_amplₗ W f
 
 /-- **Enlarging the bath commutes with sums.** -/
 theorem ampl_sum {K : Type*} (s : Finset K) (W : K → H₀ →L[ℂ] StateSp X H) :

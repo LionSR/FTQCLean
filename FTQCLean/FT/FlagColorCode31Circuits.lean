@@ -23,6 +23,7 @@ The gates of every face follow the boundary of the face.
 -/
 
 open Finset
+open FTQCLean.Cert (maskOfVec)
 
 namespace PauliFrame
 
@@ -85,7 +86,7 @@ theorem emb4_eq_zero (b : F2) : emb4 b = 0 ↔ b = 0 := by
     funext i
     fin_cases i <;> rfl
 
-theorem encW_emb4_one : encW (emb4 1) = 1 := by decide
+theorem encW_emb4_one : maskOfVec (emb4 1) = 1 := by decide
 
 /-! ### The tables of codes -/
 
@@ -521,14 +522,16 @@ theorem face_mem {j : ℕ} {c : Fin 4 → F2} {v v' : ℕ} {h h' : Symp (Fin 31)
 /-- The table of the codes of the `X` parts of the flagged errors of one fault (`l = 1`) or of
 at most two faults (`l = 2`). -/
 def QX (l j : ℕ) (c : Fin 4 → F2) : List ℕ :=
-  if l = 1 then (if j < 15 then hookTab1 (j % 15) (encW c) else dataTab1 (j % 15) (encW c))
-  else (if j < 15 then hookTab2 (j % 15) (encW c) else dataTab2 (j % 15) (encW c))
+  if l = 1 then (if j < 15 then hookTab1 (j % 15) (maskOfVec c) else dataTab1 (j % 15)
+    (maskOfVec c))
+  else (if j < 15 then hookTab2 (j % 15) (maskOfVec c) else dataTab2 (j % 15) (maskOfVec c))
 
 /-- The table of the codes of the `Z` parts of the flagged errors of one fault (`l = 1`) or of
 at most two faults (`l = 2`). -/
 def QZ (l j : ℕ) (c : Fin 4 → F2) : List ℕ :=
-  if l = 1 then (if j < 15 then dataTab1 (j % 15) (encW c) else hookTab1 (j % 15) (encW c))
-  else (if j < 15 then dataTab2 (j % 15) (encW c) else hookTab2 (j % 15) (encW c))
+  if l = 1 then (if j < 15 then dataTab1 (j % 15) (maskOfVec c) else hookTab1 (j % 15)
+    (maskOfVec c))
+  else (if j < 15 then dataTab2 (j % 15) (maskOfVec c) else hookTab2 (j % 15) (maskOfVec c))
 
 /-- **The parts of the flagged errors of one or two faults lie in the tables.** -/
 theorem codes_mem {l : ℕ} (hl : l = 1 ∨ l = 2) {j : ℕ} {c : Fin 4 → F2} {h : Symp (Fin 31) F2}
@@ -537,8 +540,8 @@ theorem codes_mem {l : ℕ} (hl : l = 1 ∨ l = 2) {j : ℕ} {c : Fin 4 → F2} 
   split_ifs at hh with hcond hoct
   · obtain ⟨hj, hc, -⟩ := hcond
     obtain ⟨φ, hcount, rfl, rfl⟩ := hh
-    have hfl : encW (FlagCircuit.schedFlag fourFlagEight φ) < 16 := encW_lt (w := 4) _
-    have hpat : ∀ x : Fin 8 → F2, encW x < 256 := fun x => encW_lt (w := 8) x
+    have hfl : maskOfVec (FlagCircuit.schedFlag fourFlagEight φ) < 16 := encW_lt (w := 4) _
+    have hpat : ∀ x : Fin 8 → F2, maskOfVec x < 256 := fun x => encW_lt (w := 8) x
     rw [code_x_push, code_z_push]
     rcases hl with rfl | rfl
     · obtain ⟨hx1, hz1, hx2, hz2⟩ := patterns_of_tableN table1 φ hcount.le hc
@@ -576,7 +579,7 @@ theorem codes_mem {l : ℕ} (hl : l = 1 ∨ l = 2) {j : ℕ} {c : Fin 4 → F2} 
     obtain ⟨m, hm1, hmv, hx1, hz1, hx2, hz2⟩ :=
       FlagFaults.patterns_four φ (by rcases hl with rfl | rfl <;> omega)
         (by rw [hflag]; exact one_ne_zero)
-    have hpat : ∀ x : Fin 4 → F2, encW x < 16 := fun x => encW_lt (w := 4) x
+    have hpat : ∀ x : Fin 4 → F2, maskOfVec x < 16 := fun x => encW_lt (w := 4) x
     rw [code_x_push, code_z_push]
     rcases hl with rfl | rfl
     · have hm : m = 1 := by omega

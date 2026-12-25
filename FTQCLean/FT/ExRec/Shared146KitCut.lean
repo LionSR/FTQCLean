@@ -822,7 +822,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
         A'.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
   have : Nonempty (Fin (A'.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.toViewRealization.env_trace
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one _ r.toViewRealization.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk {y // y ∈ S} :=
     { (K.copyGad C j m.1 m.2).addEnv φ hφ with
@@ -880,7 +880,7 @@ theorem exists_alone_ec_env
         place (ecEmb (Y := Y) C k)
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (f pth)) := by
   have : Nonempty Sc := ⟨K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one _ r.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁ K.ec.blk Empty :=
     { (K.copyEC C k m.1 m.2).addEnv φ hφ with
       κ := Function.Embedding.ofIsEmpty

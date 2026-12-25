@@ -251,7 +251,7 @@ private theorem place_cutOp_ins [Nonempty M₂] (i : Fin (n₂ + 2)) (s : M₂) 
 private theorem tp_cut [Inhabited Lb] [Nonempty M₂] (i : Fin (n₂ + 2)) (s : M₂) :
     ∑ k, (cutOp D.ι (r.op (D.g i) (D.ins i (G.gate i s)) k))ᴴ *
       cutOp D.ι (r.op (D.g i) (D.ins i (G.gate i s)) k) = 1 := by
-  have := nonempty_of_trace_eq_one r.env_trace
+  have := nonempty_of_trace_eq_one _ r.env_trace
   apply place_injective D.ι
   rw [place_sum, place_one]
   simp only [place_mul, ← place_conjTranspose, D.place_cutOp_ins r]
@@ -263,7 +263,7 @@ private theorem ideal_cut [Inhabited Lb] [Nonempty M₂] (i : Fin (n₂ + 2)) (h
     IdealCM (G.gateK i s)
       ⟨r.I (D.g i), fun k => cutOp D.ι (r.op (D.g i) (D.ins i (G.gate i s)) k)⟩
       (fun k => D.eO i (r.outc (D.g i) (D.ins i (G.gate i s)) k)) := by
-  have hE := nonempty_of_trace_eq_one r.env_trace
+  have hE := nonempty_of_trace_eq_one _ r.env_trace
   obtain ⟨Aenv, hA, hsum⟩ := r.ideal (D.g i) hi (D.ext s)
   have hA₁ : ∀ k, r.op (D.g i) (C₁.gate (D.g i) (D.ext s)) k =
       C₁.gate (D.g i) (D.ext s) (r.outc (D.g i) (C₁.gate (D.g i) (D.ext s)) k) ⊗ₖ Aenv k := hA
@@ -299,7 +299,7 @@ private noncomputable abbrev real [Inhabited Lb] [Nonempty M₂] (e₀ : V → E
 private theorem regLocal_real [Inhabited Lb] [Nonempty M₂] (e₀ : V → Eb) (i : Fin (n₂ + 2))
     (s : M₂) (k : r.I (D.g i)) :
     RegLocal ((D.real r e₀).op i (G.gate i s) k) (S i) := by
-  have := nonempty_of_trace_eq_one r.env_trace
+  have := nonempty_of_trace_eq_one _ r.env_trace
   have : Nonempty (V' → Lb × Eb) := (BlockCode.pairEquiv V' Lb Eb).nonempty
   refine regLocal_of_isBlockLocal_place D.ι ?_ (D.blk_sub i)
   rw [show place D.ι ((D.real r e₀).op i (G.gate i s) k) = _ from D.place_cutOp_ins r i s k]
@@ -647,7 +647,7 @@ theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
         A'.vis (C.prog.sh j) (K.dlab C j o) := by
   have : Nonempty (Fin (A'.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one _ r.env_trace
   let D : LocalCopy (K.compile C).cm _ (K.compile C).blk
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk :=
     { K.copyGad C j m.1 m.2 with blk_sub := fun i => (K.blk_gadLoc C j i _).le }
@@ -682,7 +682,7 @@ theorem exists_alone_ec (k : Layout.ULink C.blk) (m : M × (B → Sc)) :
         place ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (φ pth)) := by
   have : Nonempty Sc := ⟨K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one _ r.env_trace
   let D : LocalCopy (K.compile C).cm _ (K.compile C).blk K.ec.blk :=
     { K.copyEC C k m.1 m.2 with blk_sub := fun i => (K.blk_ecLoc C k i).le }
   have hm : D.ext (m.2 k.val.2) = m := Prod.ext rfl (Function.update_eq_self _ _)

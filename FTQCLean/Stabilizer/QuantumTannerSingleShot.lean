@@ -186,7 +186,7 @@ theorem chkView_add_minRep_mem (e : Sq A B → F2) (η : Bool × G → A × B �
     chkView e v + (minRep CA CB (noisySyn CA CB e η v) + η v) ∈ dualTensor CA CB := by
   have := noisyPart_mem (CA := CA) (CB := CB) e η v
   unfold noisyPart at this
-  rw [sub_eq_add_F2] at this
+  rw [F2.module_sub_eq_add] at this
   convert this using 1
   abel
 
@@ -274,7 +274,7 @@ theorem residual_mem (e : Sq A B → F2) (η : Bool × G → A × B → F2) (L :
           simp only [output, noiseWord10, Lines.sum, map_add, Finset.sum_add_distrib]
           abel
       _ = 0 := by
-          rw [← D.sum, ← hZ, ← hN, hW, add_self_F2, add_self_F2, add_zero]
+          rw [← D.sum, ← hZ, ← hN, hW, F2.vec_add_self, F2.vec_add_self, add_zero]
 
 /-- `|ê| ≤ |e| + |η| + (|A| + |B|) ‖L‖` for the noisy syndromes. -/
 theorem hammingNorm_output_noisy_le (e : Sq A B → F2) (η : Bool × G → A × B → F2)

@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.Justesen
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.ShadowEnumerator
 
 /-!
 # Panteleev–Kalachev lifted product codes and Kasai affine-permutation-matrix (APM) qLDPC codes
@@ -105,25 +107,9 @@ Source:
 -/
 
 open Finset Function Matrix Module
+open Justesen (hammingNorm_eq_sum)
 
 /-! ### Auxiliary lemmas -/
-
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
-private theorem hammingNorm_prod {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α × β → γ) :
-    hammingNorm f = ∑ a : α, hammingNorm fun b : β => f (a, b) := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-
-private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
-  rw [ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
-
-private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
-  revert a b; decide
 
 /-- Upper-bounding the `Z`-distance of `CSSCode.ofCheck HX HZ h` by exhibiting a `Z`-logical
 candidate `z ∈ ker HX` and an anticommuting `X`-logical candidate `x ∈ ker HZ` with
@@ -273,16 +259,16 @@ theorem hammingNorm_row_lpHX
     funext q; cases q <;> rfl
   rw [hrow, hammingNorm_sum_elim]
   congr 1
-  · rw [hammingNorm_prod]
+  · rw [hammingNorm_eq_sum]
     refine Finset.sum_congr rfl fun j₁ _ => ?_
-    rw [hammingNorm_prod, Finset.sum_eq_single i₂]
+    rw [hammingNorm_eq_sum, Finset.sum_eq_single i₂]
     · simp only [↓reduceIte]; rfl
     · intro i₂' _ hi₂'
       simp only [Ne.symm hi₂', ↓reduceIte]
       exact hammingNorm_zero
     · intro hm; exact absurd (Finset.mem_univ i₂) hm
-  · rw [hammingNorm_prod, Finset.sum_eq_single i₁]
-    · simp only [↓reduceIte, hammingNorm_prod]; rfl
+  · rw [hammingNorm_eq_sum, Finset.sum_eq_single i₁]
+    · simp only [↓reduceIte, hammingNorm_eq_sum]; rfl
     · intro i₁' _ hi₁'
       simp only [Ne.symm hi₁', ↓reduceIte]
       exact hammingNorm_zero
@@ -297,9 +283,9 @@ theorem hammingNorm_col_lpHX_inl
       ∑ i₁ : mA, hammingNorm ((A i₁ j₁).col h) := by
   have hcol : (lpHX A B).col (Sum.inl (j₁, i₂, h)) =
       fun r : mA × mB × G => if r.2.1 = i₂ then A r.1 j₁ r.2.2 h else 0 := rfl
-  rw [hcol, hammingNorm_prod]
+  rw [hcol, hammingNorm_eq_sum]
   refine Finset.sum_congr rfl fun i₁ _ => ?_
-  rw [hammingNorm_prod, Finset.sum_eq_single i₂]
+  rw [hammingNorm_eq_sum, Finset.sum_eq_single i₂]
   · simp only [↓reduceIte]; rfl
   · intro i₂' _ hi₂'
     simp only [hi₂', ↓reduceIte]
@@ -315,8 +301,8 @@ theorem hammingNorm_col_lpHX_inr
       ∑ i₂ : mB, hammingNorm ((B i₂ j₂).col h) := by
   have hcol : (lpHX A B).col (Sum.inr (i₁, j₂, h)) =
       fun r : mA × mB × G => if r.1 = i₁ then B r.2.1 j₂ r.2.2 h else 0 := rfl
-  rw [hcol, hammingNorm_prod, Finset.sum_eq_single i₁]
-  · simp only [↓reduceIte, hammingNorm_prod]; rfl
+  rw [hcol, hammingNorm_eq_sum, Finset.sum_eq_single i₁]
+  · simp only [↓reduceIte, hammingNorm_eq_sum]; rfl
   · intro i₁' _ hi₁'
     simp only [hi₁', ↓reduceIte]
     exact hammingNorm_zero
@@ -337,15 +323,15 @@ theorem hammingNorm_row_lpHZ
     funext q; cases q <;> rfl
   rw [hrow, hammingNorm_sum_elim]
   congr 1
-  · rw [hammingNorm_prod, Finset.sum_eq_single j₁]
-    · simp only [↓reduceIte, hammingNorm_prod]; rfl
+  · rw [hammingNorm_eq_sum, Finset.sum_eq_single j₁]
+    · simp only [↓reduceIte, hammingNorm_eq_sum]; rfl
     · intro j₁' _ hj₁'
       simp only [Ne.symm hj₁', ↓reduceIte]
       exact hammingNorm_zero
     · intro hm; exact absurd (Finset.mem_univ j₁) hm
-  · rw [hammingNorm_prod]
+  · rw [hammingNorm_eq_sum]
     refine Finset.sum_congr rfl fun i₁ _ => ?_
-    rw [hammingNorm_prod, Finset.sum_eq_single j₂]
+    rw [hammingNorm_eq_sum, Finset.sum_eq_single j₂]
     · simp only [↓reduceIte]; rfl
     · intro j₂' _ hj₂'
       simp only [Ne.symm hj₂', ↓reduceIte]
@@ -361,8 +347,8 @@ theorem hammingNorm_col_lpHZ_inl
       ∑ j₂ : nB, hammingNorm ((B i₂ j₂).row h) := by
   have hcol : (lpHZ A B).col (Sum.inl (j₁, i₂, h)) =
       fun r : nA × nB × G => if r.1 = j₁ then B i₂ r.2.1 h r.2.2 else 0 := rfl
-  rw [hcol, hammingNorm_prod, Finset.sum_eq_single j₁]
-  · simp only [↓reduceIte, hammingNorm_prod]; rfl
+  rw [hcol, hammingNorm_eq_sum, Finset.sum_eq_single j₁]
+  · simp only [↓reduceIte, hammingNorm_eq_sum]; rfl
   · intro j₁' _ hj₁'
     simp only [hj₁', ↓reduceIte]
     exact hammingNorm_zero
@@ -377,9 +363,9 @@ theorem hammingNorm_col_lpHZ_inr
       ∑ j₁ : nA, hammingNorm ((A i₁ j₁).row h) := by
   have hcol : (lpHZ A B).col (Sum.inr (i₁, j₂, h)) =
       fun r : nA × nB × G => if r.2.1 = j₂ then A i₁ r.1 h r.2.2 else 0 := rfl
-  rw [hcol, hammingNorm_prod]
+  rw [hcol, hammingNorm_eq_sum]
   refine Finset.sum_congr rfl fun j₁ _ => ?_
-  rw [hammingNorm_prod, Finset.sum_eq_single j₂]
+  rw [hammingNorm_eq_sum, Finset.sum_eq_single j₂]
   · simp only [↓reduceIte]; rfl
   · intro j₂' _ hj₂'
     simp only [hj₂', ↓reduceIte]
@@ -901,13 +887,13 @@ theorem blockMatrix_mul_transpose_eq_zero_iff {ρX ρZ κ ι : Type*} [Fintype �
 theorem hammingNorm_row_blockMatrix {ρ κ ι : Type*} [Fintype κ] [Fintype ι]
     (M : ρ → κ → Matrix ι ι F2) (i : ρ) (x : ι) :
     hammingNorm ((blockMatrix M).row (i, x)) = ∑ j : κ, hammingNorm ((M i j).row x) :=
-  hammingNorm_prod _
+  hammingNorm_eq_sum _
 
 /-- Exact Hamming weight of column `(j, y)` of `blockMatrix M`. -/
 theorem hammingNorm_col_blockMatrix {ρ κ ι : Type*} [Fintype ρ] [Fintype ι]
     (M : ρ → κ → Matrix ι ι F2) (j : κ) (y : ι) :
     hammingNorm ((blockMatrix M).col (j, y)) = ∑ i : ρ, hammingNorm ((M i j).col y) :=
-  hammingNorm_prod _
+  hammingNorm_eq_sum _
 
 /-- Matrix associated to an optional affine permutation: `none ↦ 0`, `some f ↦ f.toMatrix`. -/
 def optAffineMatrix {L : ℕ} [NeZero L] : Option (AffinePerm L) → Matrix (ZMod L) (ZMod L) F2
@@ -985,11 +971,11 @@ theorem sum_toMatrix_mul_transpose_eq_zero_iff {κ : Type*} [Fintype κ] {L : �
   constructor
   · intro h x y
     have h0 := congrFun (congrFun h x) y
-    rw [hsum x y, Matrix.zero_apply, f2_natCast_eq_zero_iff] at h0
+    rw [hsum x y, Matrix.zero_apply, Symp.natCast_f2_eq_zero_iff_even] at h0
     exact h0
   · intro h
     ext x y
-    rw [hsum x y, Matrix.zero_apply, f2_natCast_eq_zero_iff]
+    rw [hsum x y, Matrix.zero_apply, Symp.natCast_f2_eq_zero_iff_even]
     exact h x y
 
 /-- **Pair-cancellation theorem for optional affine permutation matrices:**
@@ -1022,7 +1008,7 @@ theorem sum_optAffineMatrix_eq_zero_of_even_fiber {κ : Type*} [Fintype κ]
     rw [hconst]
     have hev : Even (Finset.univ.filter fun k => h k = some f).card := by
       simpa [hk₀] using heven k₀ (by simp [hk₀])
-    rw [(f2_natCast_eq_zero_iff _).2 hev, zero_smul]
+    rw [(Symp.natCast_f2_eq_zero_iff_even _).2 hev, zero_smul]
 
 /-- **Pair-cancellation sufficiency for block products of APMs:**
 if every affine permutation `g` appears as `P k * (Q k)⁻¹` an even number of times,
@@ -1058,7 +1044,7 @@ theorem add_toMatrix_mul_transpose_eq_zero_iff {L : ℕ} [NeZero L]
   · intro h
     apply AffinePerm.toMatrix_injective
     ext x y
-    exact (f2_add_eq_zero_iff _ _).1 (congrFun (congrFun h x) y)
+    exact (F2.module_add_eq_zero_iff).1 (congrFun (congrFun h x) y)
   · intro h
     rw [h]
     ext x y
@@ -1082,7 +1068,7 @@ theorem sum_toMatrix_eq_zero_iff_of_eq_slope {κ : Type*} [Fintype κ]
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, AffinePerm.ext_iff, hslope k, hga,
           true_and]
-      rw [hfilt, ← f2_natCast_eq_zero_iff, Finset.card_filter, Nat.cast_sum]
+      rw [hfilt, ← Symp.natCast_f2_eq_zero_iff_even, Finset.card_filter, Nat.cast_sum]
       simpa [Nat.cast_ite] using h0
     · have hempty : (Finset.univ.filter fun k : κ => f k = g) = ∅ := by
         ext k
@@ -1417,7 +1403,7 @@ theorem kasaiApmHX_mul_transpose_ne_zero_of_unique_noncommute {M P : ℕ} [NeZer
   apply AffinePerm.toMatrix_injective
   rw [AffinePerm.toMatrix_mul, AffinePerm.toMatrix_mul]
   ext x y
-  exact (f2_add_eq_zero_iff _ _).1 (congrFun (congrFun hik x) y)
+  exact (F2.module_add_eq_zero_iff).1 (congrFun (congrFun hik x) y)
 
 end KasaiActiveOrthogonality
 
@@ -1545,7 +1531,7 @@ theorem even_hammingNorm_of_allApm_mulVec_eq_zero [Fintype κ] (hJ : 0 < J)
     refine Finset.sum_congr rfl fun q _ => ?_
     generalize v q = a
     revert a; decide
-  rw [← f2_natCast_eq_zero_iff, hcast]
+  rw [← Symp.natCast_f2_eq_zero_iff_even, hcast]
   exact hsum0
 
 /-- Algebraic column-distinctness criterion for an all-APM block matrix with `0 < J`:
@@ -1874,7 +1860,7 @@ def logicalZ : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
 def anticommX : (ZMod 4 ⊕ ZMod 4) × ZMod 8 → F2 :=
   finsetIndicator {(Sum.inl 0, 0), (Sum.inl 0, 4), (Sum.inl 1, 0), (Sum.inl 1, 4)}
 
-private theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
+theorem allApm_mulVec_apply {J P : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
     (A : Fin J → κ → AffinePerm P) (v : κ × ZMod P → F2) (i : Fin J) (x : ZMod P) :
     (blockMatrix (fun i' j => (A i' j).toMatrix) *ᵥ v) (i, x) =
       ∑ j : κ, v (j, (A i j).eval x) := by

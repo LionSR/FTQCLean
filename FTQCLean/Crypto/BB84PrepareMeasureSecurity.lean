@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.BB84PrepareMeasure
 import FTQCLean.Quantum.Code.CoherentInfo
+import FTQCLean.Quantum.Code.OperatorQEC
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Security of prepare-and-measure BB84 against Eve's real system
@@ -95,6 +97,7 @@ Sources:
 
 open Matrix Finset BellPair
 open scoped Kronecker ComplexOrder
+open OperatorQEC (tensorVec)
 
 namespace BB84
 
@@ -535,7 +538,7 @@ theorem toMatrix_herm_x_apply (i : ι) (t s : ι → F2) :
 omit [Fintype ι] in
 theorem add_single_eq_iff {t s : ι → F2} (i : ι) :
     t = s + Pi.single i 1 ↔ s = t + Pi.single i 1 := by
-  constructor <;> rintro rfl <;> exact (add_add_self_F2 _ _).symm
+  constructor <;> rintro rfl <;> exact (F2.module_add_add_cancel _ _).symm
 
 /-- `Z_i` (and its transpose) on a BB84 state with a computational basis at `i`. -/
 theorem toMatrix_herm_z_mulVec_bbState {β : ι → Bool} {i : ι} (hβ : β i = false) (u : ι → F2) :
@@ -568,9 +571,9 @@ theorem toMatrix_herm_x_mulVec_bbState {β : ι → Bool} {i : ι} (hβ : β i =
 /-- A Kronecker product acts factorwise on a product vector. -/
 theorem kronecker_mulVec_prodVec {P Q : Type} [Fintype P] [Fintype Q] (A : Matrix P P ℂ)
     (B : Matrix Q Q ℂ) (x : P → ℂ) (y : Q → ℂ) :
-    (A ⊗ₖ B) *ᵥ prodVec x y = prodVec (A *ᵥ x) (B *ᵥ y) := by
+    (A ⊗ₖ B) *ᵥ tensorVec x y = tensorVec (A *ᵥ x) (B *ᵥ y) := by
   funext ⟨p, q⟩
-  simp only [mulVec, dotProduct, kroneckerMap_apply, prodVec, Fintype.sum_prod_type,
+  simp only [mulVec, dotProduct, kroneckerMap_apply, tensorVec, Fintype.sum_prod_type,
     Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
 
@@ -674,7 +677,7 @@ variable [DecidableEq G]
 /-- The product BB84 state `|a_β⟩ ⊗ |b_β⟩` of the pairs, `β = BB84.testBases ω`. -/
 noncomputable def bbPair (ω : Roles G) (a b : G × Fin 3 → F2) :
     (G × Fin 3 → F2) × (G × Fin 3 → F2) → ℂ :=
-  prodVec (bbState (testBases ω) a) (bbState (testBases ω) b)
+  tensorVec (bbState (testBases ω) a) (bbState (testBases ω) b)
 
 omit [DecidableEq G] in
 theorem star_bbPair (ω : Roles G) (a b : G × Fin 3 → F2) : star (bbPair ω a b) = bbPair ω a b := by
@@ -682,7 +685,7 @@ theorem star_bbPair (ω : Roles G) (a b : G × Fin 3 → F2) : star (bbPair ω a
   have h1 := congrFun (star_bbState (testBases ω) a) w.1
   have h2 := congrFun (star_bbState (testBases ω) b) w.2
   simp only [Pi.star_apply] at h1 h2
-  simp only [bbPair, prodVec, Pi.star_apply, star_mul', h1, h2]
+  simp only [bbPair, tensorVec, Pi.star_apply, star_mul', h1, h2]
 
 /-- The product BB84 states are complete. -/
 theorem sum_bbPair_mul_star (ω : Roles G) (w w' : (G × Fin 3 → F2) × (G × Fin 3 → F2)) :
@@ -692,7 +695,7 @@ theorem sum_bbPair_mul_star (ω : Roles G) (w w' : (G × Fin 3 → F2) × (G × 
       star (bbPair ω c.1 c.2 w') = bbPair ω c.1 c.2 w' := fun c => by
     rw [← Pi.star_apply, star_bbPair]
   simp only [h]
-  simp only [bbPair, prodVec, Fintype.sum_prod_type]
+  simp only [bbPair, tensorVec, Fintype.sum_prod_type]
   have h2 : ∀ a : G × Fin 3 → F2, ∑ b : G × Fin 3 → F2,
       bbState (testBases ω) a w.1 * bbState (testBases ω) b w.2 *
         (bbState (testBases ω) a w'.1 * bbState (testBases ω) b w'.2) =
@@ -724,13 +727,13 @@ theorem bilateralOp_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F
     rw [(toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) a).2,
       (toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
+    simp only [tensorVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
   · simp only [testVec, localOutcome]
     rw [(toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) a).2,
       (toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
+    simp only [tensorVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
 
 theorem syndromeProj_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F2)
@@ -770,7 +773,7 @@ theorem keyDiag_mulVec_bbPair (ω : Roles G) (x : (G → F2) × (G → F2)) (a b
   rw [keyDiag, mulVec_diagonal]
   have hsupp : bbPair ω a b w ≠ 0 → keyPart ω w.1 = keyPart ω a ∧ keyPart ω w.2 = keyPart ω b := by
     intro hw
-    constructor <;> funext g <;> by_contra hne <;> apply hw <;> simp only [bbPair, prodVec]
+    constructor <;> funext g <;> by_contra hne <;> apply hw <;> simp only [bbPair, tensorVec]
     · rw [bbState_eq_zero_of_ne (testBases_key ω g) hne, zero_mul]
     · rw [bbState_eq_zero_of_ne (testBases_key ω g) hne, mul_zero]
   by_cases hw : bbPair ω a b w = 0
@@ -962,7 +965,7 @@ theorem star_bbPair_eveBlock_sourceState [Finite E] (ω : Roles G)
           (X (w, (v, e)) (w', (v', e')) *
             (bbState (testBases ω) a w' * bbState (testBases ω) b v')) := by
         simp only [dotProduct, mulVec, eveBlock, sourceState, submatrix_apply,
-          Equiv.prodAssoc_apply, bbPair, prodVec, Fintype.sum_prod_type, Finset.mul_sum]
+          Equiv.prodAssoc_apply, bbPair, tensorVec, Fintype.sum_prod_type, Finset.mul_sum]
         rfl
     _ = ∑ v, ∑ v', ∑ w, ∑ w', bbState (testBases ω) a w * bbState (testBases ω) b v *
           (X (w, (v, e)) (w', (v', e')) *

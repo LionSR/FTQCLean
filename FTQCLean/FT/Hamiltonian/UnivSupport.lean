@@ -155,7 +155,7 @@ theorem sum_norm_isoM {Q R : Type} [Fintype Q] [DecidableEq Q] [Fintype R] [Deci
     (hψ : IsDensity (vecMulVec ψ (star ψ))) : ∑ y, ‖(isoM ι *ᵥ ψ) y‖ ^ 2 = 1 := by
   have h := (isDensity_embed hι hψ).trace_eq
   rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h
-  rw [← re_dotProduct_star', h, Complex.one_re]
+  rw [← re_dotProduct_star_self, h, Complex.one_re]
 
 /-- **The initial state has the norm of the bath state**: a normalized register state `ψ` placed
 on the qubits `ι`, with `|0⟩` on every other qubit, the empty record and the bath state `h₀`. -/

@@ -19,8 +19,8 @@ register: its \*-decoder is `D ⊗ 1_E` and its filters are `filt r ⊗ 1_E`.
 
 * `HilbertMB.BlockCode.envExt`: the block code with the environments carried in the syndrome
   register.
-* `HilbertMB.EnvCode.eP`, `HilbertMB.EnvCode.eD`: the regroupings of the physical and of the
-  decoded registers of several blocks as a register without environments times the register
+* `HilbertMB.BlockCode.pairEquiv`, `HilbertMB.EnvCode.eD`: the regroupings of the physical and of
+  the decoded registers of several blocks as a register without environments times the register
   `B → E` of all environments.
 
 ## Main results
@@ -68,22 +68,12 @@ namespace EnvCode
 
 variable (B Y E : Type)
 
-/-- The physical register of the blocks `B` with environments, regrouped as the blocks without
-environments times the environments of all blocks. -/
-abbrev eP : (B → Y × E) ≃ (B → Y) × (B → E) :=
-  Equiv.arrowProdEquivProdArrow B (fun _ => Y) (fun _ => E)
-
 /-- The decoded register of the blocks `B` with environments carried in the syndromes, regrouped
 as the decoded register without environments times the environments of all blocks. -/
 abbrev eD (Lb Rb : Type) : (B → Lb) × (B → Rb × E) ≃ ((B → Lb) × (B → Rb)) × (B → E) :=
-  (Equiv.prodCongr (Equiv.refl _) (eP B Rb E)).trans (Equiv.prodAssoc _ _ _).symm
+  (Equiv.prodCongr (Equiv.refl _) (BlockCode.pairEquiv B Rb E)).trans (Equiv.prodAssoc _ _ _).symm
 
 variable {B Y E}
-
-theorem submatrix_equiv_inj {α β : Type} {M N : Matrix α α ℂ} (e : β ≃ α)
-    (h : M.submatrix e e = N.submatrix e e) : M = N := by
-  have h' := congrArg (fun Z => Z.submatrix e.symm e.symm) h
-  simpa [submatrix_submatrix] using h'
 
 theorem one_apply_pi [Fintype B] [DecidableEq E] (u v : B → E) :
     (1 : Matrix (B → E) (B → E) ℂ) u v = ∏ b, (1 : Matrix E E ℂ) (u b) (v b) := by
@@ -142,7 +132,7 @@ omit [DecidableEq B] in
 environments times the identity on the environments of all blocks. -/
 theorem gDec_envExt (e₀ : E) :
     (Q.envExt E e₀).gDec B = (Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)).submatrix
-      (eD B E Lb Rb) (eP B Y E) := by
+      (eD B E Lb Rb) (pairEquiv B Y E) := by
   ext ⟨x, q⟩ f
   change ∏ b, (Q.D ⊗ₖ (1 : Matrix E E ℂ)) ((x b, (q b).1), (q b).2) (f b) = _
   simp only [submatrix_apply, kroneckerMap_apply, one_apply_pi, Finset.prod_mul_distrib]
@@ -172,11 +162,12 @@ coordinates. -/
 theorem conj_gDec_envExt (e₀ : E) (op : Matrix (B → Y × E) (B → Y × E) ℂ) :
     (Q.envExt E e₀).gDec B * op * ((Q.envExt E e₀).gDec B)ᴴ =
       ((Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-          op.submatrix (eP B Y E).symm (eP B Y E).symm *
+          op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
           ((Q.gDec B)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))).submatrix
         (eD B E Lb Rb) (eD B E Lb Rb) := by
-  have hop : op = (op.submatrix (eP B Y E).symm (eP B Y E).symm).submatrix (eP B Y E)
-      (eP B Y E) := by
+  have hop : op = (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm).submatrix
+    (pairEquiv B Y E)
+      (pairEquiv B Y E) := by
     simp [submatrix_submatrix]
   rw [gDec_envExt, conjTranspose_submatrix, conjTranspose_kronecker, conjTranspose_one]
   conv_lhs => rw [hop]
@@ -189,13 +180,14 @@ theorem isGaMB_envExt {t : ℕ} (e₀ : E) {S : Finset B} {U : Matrix (B → Lb)
     {op : Matrix (B → Y × E) (B → Y × E) ℂ} {s : ℕ}
     (hsupp : Matrix.IsSupportedOn (X := fun _ : B => Y × E) op S)
     (h : ∀ u u' : B → E,
-      Q.IsGaMB t S U (esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm)) s) :
+      Q.IsGaMB t S U (esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm)) s) :
     (Q.envExt E e₀).IsGaMB t S U op s := by
   have hX : ∀ (u u' : B → E) (C : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ),
       esl u u' ((Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-        op.submatrix (eP B Y E).symm (eP B Y E).symm *
+        op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
         ((Q.gDec B)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) * (C ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))) =
-        Q.gDec B * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (Q.gDec B)ᴴ * C := by
+        Q.gDec B * esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) *
+          (Q.gDec B)ᴴ * C := by
     intro u u' C
     simp only [esl_mul_kron_one, esl_kron_one_mul]
   refine ⟨hsupp, fun r hr => ?_, fun r hr => ?_⟩
@@ -207,7 +199,8 @@ theorem isGaMB_envExt {t : ℕ} (e₀ : E) {S : Finset B} {U : Matrix (B → Lb)
     simp only [esl_mul_kron_one, esl_kron_one_mul]
     exact (h u u').gpp r hr
   · have hA : ∀ u u' : B → E, ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-        Q.gDec B * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (Q.gDec B)ᴴ *
+        Q.gDec B * esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) *
+        (Q.gDec B)ᴴ *
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) = U ⊗ₖ A :=
       fun u u' => (h u u').gcp r hr
     choose A hA using hA
@@ -227,15 +220,16 @@ theorem sum_conj_gDec_envExt_apply (e₀ : E) (Z : Matrix (B → Y × E) (B → 
     (x : B → Lb) :
     ∑ q : B → Rb × E, ((Q.envExt E e₀).gDec B * Z * ((Q.envExt E e₀).gDec B)ᴴ) (x, q) (x, q) =
       ∑ u : B → E, ∑ ρ : B → Rb,
-        (Q.gDec B * esl u u (Z.submatrix (eP B Y E).symm (eP B Y E).symm) *
+        (Q.gDec B * esl u u (Z.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) *
           (Q.gDec B)ᴴ) (x, ρ) (x, ρ) := by
   rw [conj_gDec_envExt]
-  rw [← (eP B Rb E).symm.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [← (pairEquiv B Rb E).symm.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun ρ _ => ?_
   have h : esl u u ((Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-      Z.submatrix (eP B Y E).symm (eP B Y E).symm *
+      Z.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
       ((Q.gDec B)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))) =
-      Q.gDec B * esl u u (Z.submatrix (eP B Y E).symm (eP B Y E).symm) * (Q.gDec B)ᴴ := by
+      Q.gDec B * esl u u (Z.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) *
+        (Q.gDec B)ᴴ := by
     simp only [esl_mul_kron_one, esl_kron_one_mul]
   rw [← h]
   rfl
@@ -248,7 +242,7 @@ theorem conjTranspose_gDec_envExt_mul (e₀ : E)
     (ε : Matrix (B → E) (B → E) ℂ) :
     ((Q.envExt E e₀).gDec B)ᴴ * (Ψ ⊗ₖ ε).submatrix (eD B E Lb Rb) (eD B E Lb Rb) *
         (Q.envExt E e₀).gDec B =
-      (((Q.gDec B)ᴴ * Ψ * Q.gDec B) ⊗ₖ ε).submatrix (eP B Y E) (eP B Y E) := by
+      (((Q.gDec B)ᴴ * Ψ * Q.gDec B) ⊗ₖ ε).submatrix (pairEquiv B Y E) (pairEquiv B Y E) := by
   rw [gDec_envExt, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
     conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, ← mul_kronecker_mul,
     Matrix.one_mul, Matrix.mul_one]

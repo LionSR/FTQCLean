@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentReadout
+import FTQCLean.FT.Tower.MagicInjectTower
 
 /-!
 # Lemma 15.7 on encoded inputs: logical Pauli frames through the Steane tower
@@ -169,10 +170,6 @@ def withRd {Out' : Type} (D : STower.Circuit Out) (g : (D.L → Bool) → Out') 
     STower.Circuit Out' :=
   { D with readout := g }
 
-theorem sft_withRd (D : STower.Circuit Out) {Out' : Type} (g : (D.L → Bool) → Out') :
-    sft (withRd D g) = withRd (sft D) fun r => g (decRecS D.prog D.had D.ph D.basis false r) :=
-  rfl
-
 /-- **The decoder of the input tower**: the level-`k` records decoded to records of `C`. -/
 noncomputable def decI (C : STower.Circuit Out) : (k : ℕ) → ((towerI C k).L → Bool) → C.L → Bool
   | 0, r => r
@@ -188,8 +185,6 @@ theorem readout_towerI (C : STower.Circuit Out) :
 /-- The level-`k` circuit read out by its decoded record. -/
 noncomputable def recT (C : STower.Circuit Out) (k : ℕ) : STower.Circuit (C.L → Bool) :=
   withRd (towerI C k) (decI C k)
-
-theorem recT_succ (C : STower.Circuit Out) (k : ℕ) : recT C (k + 1) = sft (recT C k) := rfl
 
 theorem bornLawI_recT_zero (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (r : C.L → Bool) : bornLawI (recT C 0) ρ 0 r = recDistI C ρ 0 r := by
@@ -237,20 +232,6 @@ theorem fixP_of_forall : ∀ (P : List (L × Op Q)) (T : Finset Q), (∀ q, q �
     | meas q => simp only [fixP]; rw [fixP_of_forall P T hT]
     | wait q => simp only [fixP, hT q, ↓reduceIte]; rw [fixP_of_forall P T hT]
 
-omit [DecidableEq Q] [DecidableEq L] in
-/-- With every qubit counted as prepared, every program acts on prepared qubits. -/
-theorem prepFirstH_univ' (had : L → Bool) : ∀ P : List (L × Op Q), PrepFirstH had Set.univ P
-  | [] => trivial
-  | (l, op) :: P => by
-    cases op with
-    | prep q =>
-      change PrepFirstH had (insert q Set.univ) P
-      rw [Set.insert_eq_of_mem (Set.mem_univ q)]
-      exact prepFirstH_univ' had P
-    | cnot a c _ => exact ⟨Set.mem_univ _, Set.mem_univ _, prepFirstH_univ' had P⟩
-    | meas q => exact ⟨Set.mem_univ _, prepFirstH_univ' had P⟩
-    | wait q => exact ⟨fun _ => Set.mem_univ _, prepFirstH_univ' had P⟩
-
 /-- **The encoded frame** of the bits `w`: on the data block of every qubit `q` the bits of `w` at
 `q` times the Fano line `cur q` (a Hamming codeword of odd parity); nothing on the ancillas. -/
 def encF (P : List (L × Op Q)) (cur : Q → Fin 7) (w : Fr Q) : Fr (FQ P) :=
@@ -281,7 +262,7 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
   have hfix : fixP univ P = P := fixP_of_forall P univ fun q => mem_univ q
   obtain ⟨W', F', hs, hgad, hec⟩ := walk P D.basis D.had D.ph (Φ ∪ Φ') Ψ ln hnd hok D.prog univ
     Set.univ w wf F cur (encF P cur w) ⟨[], by rw [hfix]; rfl⟩ (fun q _ => mem_univ q)
-    (prepFirstH_univ' _ _) hpath
+    (MInj.prepFirstH_univ _ _) hpath
     (fun q i => by
       rw [(effw_of_mem (Set.mem_univ q) w).1, (effw_of_mem (Set.mem_univ q) w).2]
       exact ⟨rfl, rfl⟩)
@@ -339,18 +320,18 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem toF_tb {X : Type} (x : X → F2) : toF (fun y => tb (x y)) = x :=
+theorem toF_tb {X : Type} (x : X → F2) : toF (fun y => boolOf (x y)) = x :=
   funext fun y => by simp
 
 omit [Fintype Q] [Fintype L] in
 /-- The encoded frame is a lift of its bits: Hamming codewords of the parities of the bits on the
 data blocks, nothing on the ancillas. -/
 theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
-    LiftS (P := P) (false, fun q => tb (w.1 q), fun q => tb (w.2 q))
-      (false, fun y => tb ((encF P cur w).1 y), fun y => tb ((encF P cur w).2 y)) := by
+    LiftS (P := P) (false, fun q => boolOf (w.1 q), fun q => boolOf (w.2 q))
+      (false, fun y => boolOf ((encF P cur w).1 y), fun y => boolOf ((encF P cur w).2 y)) := by
   refine ⟨rfl, fun q => ⟨syn_sc_lw (w.1 q) (cur q), par_sc_lw (w.1 q) (cur q),
     syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩, 
-    fun b i => ⟨by simp [encF, tb], by simp [encF, tb]⟩⟩
+    fun b i => ⟨by simp [encF, boolOf], by simp [encF, boolOf]⟩⟩
 
 omit [Fintype L] [DecidableEq L] in
 theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R ℂ) (u : Q → F2)
@@ -369,12 +350,12 @@ theorem pmat_mul_apply_rect {R : Type} (a b : Q → F2) (N : Matrix (Q → F2) R
 theorem encF_mul_encM (cur : Q → Fin 7) (w : Fr Q) :
     pmat (encF P cur w).1 (encF P cur w).2 * encM P = encM P * pmat w.1 w.2 := by
   have hL := liftS_encF (P := P) cur w
-  set U : FQ P → Bool := fun y => tb ((encF P cur w).1 y)
-  set V : FQ P → Bool := fun y => tb ((encF P cur w).2 y)
+  set U : FQ P → Bool := fun y => boolOf ((encF P cur w).1 y)
+  set V : FQ P → Bool := fun y => boolOf ((encF P cur w).2 y)
   have eU : (encF P cur w).1 = toF U := (toF_tb _).symm
   have eV : (encF P cur w).2 = toF V := (toF_tb _).symm
-  have eu : w.1 = toF fun q => tb (w.1 q) := (toF_tb _).symm
-  have ev : w.2 = toF fun q => tb (w.2 q) := (toF_tb _).symm
+  have eu : w.1 = toF fun q => boolOf (w.1 q) := (toF_tb _).symm
+  have ev : w.2 = toF fun q => boolOf (w.2 q) := (toF_tb _).symm
   ext y z
   rw [eU, eV, pmat_mul_apply_rect, encM_mul, pmat_apply]
   have hE : ∀ y' : FQ P → F2, encM P y' z = if Valid y' ∧ lval y' = z then (nrm Q : ℂ) else 0 :=

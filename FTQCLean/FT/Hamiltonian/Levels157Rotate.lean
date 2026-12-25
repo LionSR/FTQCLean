@@ -250,7 +250,8 @@ theorem pkr_xz_mulVec_of_zeroOff {T : Finset Q} {φ : (Q → F2) → ℂ} (h : Z
     rw [prj, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec, hz]
     module
   cases b
-  · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false, one_mulVec]
+  · simp only [pkr, GaugeFixing.pw, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false,
+      one_mulVec]
     rw [hp, sg_zero]
     norm_num
   · simp only [pkr, ite_true, bf_true, zero_mulVec]
@@ -298,10 +299,11 @@ theorem hadamard_mul_pkr_mul (q : Q) (b : Bool) :
     intro c
     simp only [prj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.smul_mul,
       Matrix.add_mul, Matrix.one_mul, hadamard_mul_xq]
-  have hm : Clifford.hadamard q * mpow (zq q) b = mpow (xq q) b * Clifford.hadamard q := by
+  have hm : Clifford.hadamard q * GaugeFixing.pw (zq q) b = GaugeFixing.pw (xq q) b *
+    Clifford.hadamard q := by
     cases b
-    · simp [mpow]
-    · simp [mpow, hadamard_mul_zq]
+    · simp [GaugeFixing.pw]
+    · simp [GaugeFixing.pw, hadamard_mul_zq]
   rw [pkr, pkr, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hm, Matrix.mul_assoc _ _ (prj _ _), hp,
     Matrix.mul_assoc, Matrix.mul_assoc, hHH, Matrix.mul_one]
 

@@ -51,10 +51,6 @@ def bfv {Q L : Type} (s : PSt Q L × PSt Q L) : (Q → F2) × (Q → F2) :=
 
 namespace DevMerge
 
-/-- The Boolean of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf_eq (b : Bool) : boolOf (bf b) = b := by
-  cases b <;> rfl
-
 section Aux
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
@@ -132,13 +128,13 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
   have h1 : IsTrivF (fun m => skraus β h p d op 0 m) (GFault.one Q) :=
     ⟨1, one_ne_zero, fun m => by
       simp only [gSand, GFault.one, pmat_zero_zero, Matrix.one_mul, Matrix.mul_one,
-        QCoh.bool_add_false, one_smul]⟩
+        bool_add_false, one_smul]⟩
   cases op with
   | prep q =>
     refine ⟨⟨0, 0, if β then Pi.single q (bf b) else 0, if β then 0 else Pi.single q (bf b),
       false⟩, ⟨1, one_ne_zero, fun m => ?_⟩, zero_mem_supF _, zero_mem_supF _, hs β q b,
       hs' β q b, ?_, ?_, ?_, ?_⟩
-    · simp only [gSand, pmat_zero_zero, Matrix.mul_one, QCoh.bool_add_false, one_smul]
+    · simp only [gSand, pmat_zero_zero, Matrix.mul_one, bool_add_false, one_smul]
       exact sigma_mul_prep β h p d q b m
     · cases β
       · refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;> by_cases hj : j = q <;>
@@ -146,7 +142,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
       · refine Prod.ext (funext fun j => ?_) (funext fun j => ?_) <;> by_cases hj : j = q <;>
           simp [gStep, bfv, fstepS, HTower.fstep, pstep, step, gaugeF, isPM, hj]
     · rintro q' ⟨⟩
-      cases β <;> simp [gStep, bfv, boolOf_bf_eq]
+      cases β <;> simp [gStep, bfv]
     · rintro q' ⟨⟩
     · intro h'
       cases h'
@@ -158,7 +154,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
     refine ⟨⟨if β then Pi.single q (bf t) else 0, if β then 0 else Pi.single q (bf t),
       if β then Pi.single q (bf t) else 0, if β then 0 else Pi.single q (bf t), false⟩,
       ⟨1, one_ne_zero, fun m => ?_⟩, hs β q t, hs' β q t, hs β q t, hs' β q t, ?_, ?_, ?_, ?_⟩
-    · simp only [gSand, QCoh.bool_add_false, one_smul]
+    · simp only [gSand, bool_add_false, one_smul]
       exact sigma_mul_meas_mul_sigma β h p d q t m
     · have ht' : bf t = bf ((if β then s.1.v q else s.2.v q) + b) := by
         rw [add_comm]
@@ -168,7 +164,7 @@ theorem exists_good_step {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L
     · rintro q' ⟨⟩
     · rintro q' ⟨⟩
       rw [ht]
-      cases β <;> simp [gStep, bfv, ← bf_add, boolOf_bf_eq]
+      cases β <;> simp [gStep, bfv, ← bf_add]
     · intro h'
       cases h'
   | cnot a c hac =>
@@ -220,24 +216,6 @@ theorem iStep_off (β h p : Bool) (op : Op Q) (w : (Q → F2) × (Q → F2)) {j 
     cases p <;> cases h <;> simp [iStep, sxz, hxz, hj]
 
 variable [DecidableEq L]
-
-/-- The step of a classical frame at a location leaves the bits off its qubits. -/
-theorem fstepS_v_off (β h p : Bool) (l : L) (op : Op Q) (f : Fault) (s : PSt Q L × PSt Q L)
-    {j : Q} (hj : j ∉ op.supp) :
-    (fstepS β h p l op f s).1.v j = s.1.v j ∧ (fstepS β h p l op f s).2.v j = s.2.v j := by
-  cases op with
-  | prep q =>
-    simp only [Op.supp, List.mem_singleton] at hj
-    cases β <;> simp [fstepS, HTower.fstep, pstep, step, hj]
-  | meas q =>
-    simp only [Op.supp, List.mem_singleton] at hj
-    cases β <;> simp [fstepS, HTower.fstep, pstep, step, hj]
-  | cnot a c hac =>
-    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or] at hj
-    cases β <;> simp [fstepS, HTower.fstep, pstep, step, hj]
-  | wait q =>
-    simp only [Op.supp, List.mem_singleton] at hj
-    cases p <;> cases h <;> simp [fstepS, HTower.fstep, pstep, step, hj]
 
 /-- The bits of the qubits of a location after it depend only on the bits of these qubits
 before it. -/
@@ -311,7 +289,7 @@ theorem exists_bad_step {Q : Type} [Fintype Q] [DecidableEq Q] (β h p : Bool) (
     simp only [GFault.one, Pi.add_apply, Pi.zero_apply, add_zero] at h1 h2 h3 h4
     exact ⟨h1.trans h3, h2.trans h4⟩
   have hb : ∀ u : F2, boolOf (u + (u + bf a)) = a := fun u => by
-    rw [← add_assoc, F2.add_self, zero_add, boolOf_bf_eq]
+    rw [← add_assoc, F2.add_self, zero_add, QRead.boolOf_bf]
   have hq : ∀ (q : Q) (u : F2), (Pi.single q u : Q → F2) ∈ supF {q} := fun q u =>
     single_mem_supF q u (Finset.mem_singleton_self q)
   cases op with
@@ -463,7 +441,7 @@ theorem readFr_off {q : E.Q} (hq : q ∉ x.2.supp) :
       (readFr E B D S G (pre ++ [x]) rest).2.v q = (readFr E B D S G pre (x :: rest)).2.v q := by
   have h : IsFinished E B (x :: rest) q ↔ IsFinished E B rest q := by
     simp [IsFinished, hq]
-  obtain ⟨h1, h2⟩ := fstepS_v_off (E.basis x.1) (E.had x.1) (E.ph x.1) x.1 x.2 (G x.1)
+  obtain ⟨h1, h2⟩ := QLocal.fstepS_v_notMem (E.basis x.1) (E.had x.1) (E.ph x.1) x.1 x.2 (G x.1)
     (clE E G pre) hq
   rw [← clE_snoc] at h1 h2
   by_cases hf : IsFinished E B rest q
@@ -490,7 +468,7 @@ theorem fstepS_readFr (hP : pre ++ x :: rest = E.fixC.prog) (hx : x.1 ∉ B) :
         (fun q hq => readFr_of_mem List.mem_cons_self hq) hq
       rw [← clE_snoc] at h1 h2
       exact ⟨h1.trans (ite_eq_right hf).symm, h2.trans (ite_eq_right hf).symm⟩
-    · obtain ⟨h1, h2⟩ := fstepS_v_off (E.basis x.1) (E.had x.1) (E.ph x.1) x.1 x.2 (G x.1)
+    · obtain ⟨h1, h2⟩ := QLocal.fstepS_v_notMem (E.basis x.1) (E.had x.1) (E.ph x.1) x.1 x.2 (G x.1)
         (readFr E B D S G pre (x :: rest)) hq
       obtain ⟨h3, h4⟩ := readFr_off (B := B) (D := D) (S := S) (G := G) (pre := pre)
         (rest := rest) hq
@@ -557,7 +535,7 @@ theorem exists_step_readFr (h : ReadOK E B D S G) (hP : pre ++ x :: rest = E.fix
         obtain ⟨e1, e2⟩ := iStep_off (E.basis x.1) (E.had x.1) (E.ph x.1) x.2
           (bfv (readFr E B D S G pre (x :: rest))) hq
         obtain ⟨e3, e4⟩ := readFr_off (B := B) (D := D) (S := S) (G := G) (pre := pre)
-          (rest := rest) (fun h => hq ((mem_opSupp_iff _ _).mpr h))
+          (rest := rest) (fun h => hq ((mem_opSupp_iff_mem_supp _ _).mpr h))
         simp only [gStep_eq, GFault.one, add_zero, Prod.mk.eta, e1, e2]
         exact ⟨congrArg bf e3, congrArg bf e4⟩)
       (fun hop => dite_eq_right (not_isLive hx hop))
@@ -678,6 +656,6 @@ theorem exists_gfr_of_readOK (E : STower.Circuit Out) (hW : PrepFirstS ∅ E.pro
     · exact (ite_eq_left (hmem l)).trans (dite_eq_left hl)
     · change decide (bf ((readFr E B D S G E.fixC.prog []).2.v q) = 1) = _
       rw [(readFr_prog h q).2]
-      exact boolOf_bf_eq _
+      exact QRead.boolOf_bf _
 
 end QHam

@@ -19,7 +19,7 @@ trailing EC gadgets (`AGP.Compile.exists_exLink_in`, `AGP.Compile.exists_exLink_
 passes its input, a `CNOT` copies in each picture the bit of the block whose logical error it
 copies there (`AGP.src`) onto the other block, a preparation puts the bit of the tape in the
 picture that does not see its basis, and a measurement records the bit of its input in the
-picture that reads its basis (`AGP.Compile.readPic`).
+picture that reads its basis (`AGP.OneBlock.ownPic`).
 
 ## Main definitions
 
@@ -56,6 +56,8 @@ theorem Pic.ext_bit {v w : Bool × Bool} (h : ∀ p : Pic, p.bit v = p.bit w) : 
 namespace Compile
 
 open CSSTower
+
+open AGP.OneBlock (ownPic)
 
 /-- **Every qubit of a location is the qubit of one of its data blocks.** -/
 theorem exists_blkQ_eq {Q : Type} (b : Bool) {op : CSSTower.Op Q} {q : Q} (hq : q ∈ op.supp) :
@@ -113,7 +115,7 @@ theorem bit_act_dagWith (ω : C.L → Bool) (x : C.Link → Bool × Bool) (k : C
 that reads its basis. -/
 theorem res_dagWith (ω : C.L → Bool) (x : C.Link → Bool × Bool) :
     (C.dagWith 0 ω).res j x =
-      (step false j op 0 (ω j) (C.inSt j fun k => (readPic (C.basis j)).bit (x k))).r j := by
+      (step false j op 0 (ω j) (C.inSt j fun k => (ownPic (C.basis j)).bit (x k))).r j := by
   obtain ⟨pre, op', rest, hs⟩ := C.exists_split j
   obtain rfl := CSSTower.Circuit.op_eq_of_split hs hj
   change ite _ _ _ = _
@@ -213,10 +215,10 @@ theorem act_prep {q : C.Q} (hop : op = .prep q) (x : C.Link → Bool × Bool) {k
 
 /-- **A measurement records the bit of its input** in the picture that reads its basis. -/
 theorem res_meas {q : C.Q} (hop : op = .meas q) (ω : C.L → Bool) (x : C.Link → Bool × Bool) :
-    (C.dagWith 0 ω).res j x = (readPic (C.basis j)).bit (x (exLink hPI hMF hj 0)) := by
+    (C.dagWith 0 ω).res j x = (ownPic (C.basis j)).bit (x (exLink hPI hMF hj 0)) := by
   subst hop
   rw [res_dagWith hj, ← inSt_v_exLink hj hPI hMF (e := 0) Nat.one_pos
-    fun k => (readPic (C.basis j)).bit (x k)]
+    fun k => (ownPic (C.basis j)).bit (x k)]
   simp [step, blkQ]
 
 end Compile

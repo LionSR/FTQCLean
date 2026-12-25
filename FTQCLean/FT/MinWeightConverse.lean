@@ -28,6 +28,7 @@ weight to the decoded error, so the decoded law is at least that weight away fro
 -/
 
 open Finset Matrix
+open PostSelect (dirac)
 
 /-- The indicators of disjoint sets add up to the indicator of the union. -/
 theorem F2.indicator_add_indicator {ι : Type*} [DecidableEq ι] {A B : Finset ι}
@@ -46,10 +47,6 @@ variable {ι : Type*}
 theorem add_eq_zero_vec {x y : ι → F2} (h : x + y = 0) : y = x := by
   have key : ∀ a b : F2, a + b = 0 → b = a := by decide
   exact funext fun i => key _ _ (congrFun h i)
-
-theorem add_add_cancel_left_vec (x y : ι → F2) : x + y + x = y := by
-  have key : ∀ a b : F2, a + b + a = b := by decide
-  exact funext fun i => key _ _
 
 theorem add_add_add_cancel_vec (e c g : ι → F2) : e + c + (e + g) = c + g := by
   have key : ∀ a b u : F2, a + b + (a + u) = b + u := by decide
@@ -99,7 +96,7 @@ theorem decodeDetObs_ne_of_half {D O : Type*} [Fintype D] [Fintype O] [Decidable
     (hd : P.DistGE N) (d₀ : D → F2) (o₀ : O → F2) {e c : ι → F2}
     (hlog : P.IsLogical (e + c)) (hc : 2 * hammingNorm c < N) :
     decodeDetObs P dec d₀ (d₀ + P.H *ᵥ e, o₀ + P.L *ᵥ e) ≠ some o₀ := by
-  have hs : d₀ + P.H *ᵥ e + d₀ = P.H *ᵥ e := add_add_cancel_left_vec _ _
+  have hs : d₀ + P.H *ᵥ e + d₀ = P.H *ᵥ e := F2.module_add_add_cancel_comm _ _
   unfold decodeDetObs
   simp only [hs, hmin.1 e, ↓reduceIte]
   intro h
@@ -117,43 +114,43 @@ theorem le_tvDist_mixedLaw_delta {Ω Out : Type*} [Fintype Ω] [Fintype Out] [De
     {w : Finset Ω → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1)
     (y : Finset Ω → Option Out) (x₀ : Option Out) (B : Finset (Finset Ω))
     (hB : ∀ E ∈ B, y E ≠ x₀) :
-    ∑ E ∈ B, w E ≤ tvDist (mixedLaw w fun E => delta (y E)) (delta x₀) := by
-  set μ := mixedLaw w fun E => delta (y E) with hμ
+    ∑ E ∈ B, w E ≤ statDist (mixedLaw w fun E => dirac (y E)) (dirac x₀) := by
+  set μ := mixedLaw w fun E => dirac (y E) with hμ
   have hsum : ∑ x, μ x = 1 := by
     simp only [hμ, mixedLaw]
     rw [Finset.sum_comm]
     simp_rw [← Finset.mul_sum]
-    simp [delta, hw1]
-  have hpt : ∀ x, (if x = x₀ then delta x₀ x - μ x else μ x - delta x₀ x) =
+    simp [dirac, hw1]
+  have hpt : ∀ x, (if x = x₀ then dirac x₀ x - μ x else μ x - dirac x₀ x) =
       μ x + (if x = x₀ then 1 - 2 * μ x₀ else 0) := by
     intro x
     split_ifs with h
-    · subst h; simp [delta]; ring
-    · simp [delta, h]
-  have hlow : 2 * (1 - μ x₀) ≤ ∑ x, |μ x - delta x₀ x| := by
-    calc 2 * (1 - μ x₀) = ∑ x, (if x = x₀ then delta x₀ x - μ x else μ x - delta x₀ x) := by
+    · subst h; simp [dirac]; ring
+    · simp [dirac, h]
+  have hlow : 2 * (1 - μ x₀) ≤ ∑ x, |μ x - dirac x₀ x| := by
+    calc 2 * (1 - μ x₀) = ∑ x, (if x = x₀ then dirac x₀ x - μ x else μ x - dirac x₀ x) := by
           simp_rw [hpt]
           rw [Finset.sum_add_distrib, hsum, Finset.sum_ite_eq']
           simp only [mem_univ, ite_true]
           ring
-      _ ≤ ∑ x, |μ x - delta x₀ x| := by
+      _ ≤ ∑ x, |μ x - dirac x₀ x| := by
           refine Finset.sum_le_sum fun x _ => ?_
           split_ifs
           · rw [abs_sub_comm]; exact le_abs_self _
           · exact le_abs_self _
-  have hμ0 : 1 - μ x₀ = ∑ E, w E * (1 - delta (y E) x₀) := by
+  have hμ0 : 1 - μ x₀ = ∑ E, w E * (1 - dirac (y E) x₀) := by
     simp only [hμ, mixedLaw, mul_sub, mul_one, Finset.sum_sub_distrib, hw1]
   have hB' : ∑ E ∈ B, w E ≤ 1 - μ x₀ := by
     rw [hμ0]
-    calc ∑ E ∈ B, w E = ∑ E ∈ B, w E * (1 - delta (y E) x₀) := by
+    calc ∑ E ∈ B, w E = ∑ E ∈ B, w E * (1 - dirac (y E) x₀) := by
           refine Finset.sum_congr rfl fun E hE => ?_
           rw [delta_of_ne (Ne.symm (hB E hE)), sub_zero, mul_one]
-      _ ≤ ∑ E, w E * (1 - delta (y E) x₀) := by
+      _ ≤ ∑ E, w E * (1 - dirac (y E) x₀) := by
           refine Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) fun E _ _ => ?_
           refine mul_nonneg (hw0 E) ?_
-          unfold delta
+          unfold dirac
           split_ifs <;> norm_num
-  unfold tvDist
+  unfold statDist
   linarith
 
 open FTQCLean.Semantics
@@ -173,10 +170,10 @@ theorem le_tvDist_mixedDecodedOutLaw_of_half {Q D O : Type} [Fintype Q] [Decidab
     (B : Finset (Finset Λ.Mech))
     (hB : ∀ E ∈ B, ∃ c' : Λ.Mech → F2,
       (dem c δ Λ).IsLogical (F2.indicator E + c') ∧ 2 * hammingNorm c' < N) :
-    ∑ E ∈ B, w E ≤ tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
+    ∑ E ∈ B, w E ≤ statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (dirac o₀)) := by
   rw [liftIdeal_delta]
   have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      fun E => dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
     funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
   unfold mixedDecodedOutLaw

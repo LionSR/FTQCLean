@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.FT.Assumptions.FreshAncilla
 import QICLean.Analysis.TraceNorm.TraceNormContractivity
 import Mathlib.Algebra.Order.Chebyshev
@@ -204,8 +205,6 @@ theorem IsLocal.mono {S T : Finset ι} {M : Op ι} (h : IsLocal S M) (hST : S �
     IsLocal T M :=
   fun i hi => h i fun hS => hi (hST hS)
 
-theorem isLocal_one (S : Finset ι) : IsLocal S (1 : Op ι) := fun i _ => twirl_one i
-
 omit [Fintype ι] in
 /-- Twirling the qubit `i` of an `S`-local operator gives an operator acting on `S \ {i}`. -/
 theorem IsLocal.twirl_erase {S : Finset ι} {M : Op ι} (h : IsLocal S M) (i : ι) :
@@ -338,9 +337,6 @@ theorem IsLocal.conjTranspose {S : Finset ι} {A : Op ι} (hA : IsLocal S A) :
     IsLocal S Aᴴ :=
   fun i hi => twirl_conjTranspose_of_eq (hA i hi)
 
-/-- Keep the bits of `x` on `S` and set the others to `0`. -/
-def keepOn (S : Finset ι) (x : ι → ZMod 2) : ι → ZMod 2 := fun i => if i ∈ S then x i else 0
-
 /-- The entries of an operator acting trivially on every qubit of `R`. -/
 theorem apply_eq_of_forall_twirl (A : Op ι) :
     ∀ (R : Finset ι), (∀ i ∈ R, twirl i A = A) → ∀ x y, A x y =
@@ -381,12 +377,12 @@ theorem apply_eq_of_forall_twirl (A : Op ι) :
 /-- The entries of an `S`-local operator: `A x y` vanishes unless `x` and `y` agree outside `S`,
 and then only depends on the bits of `x` and `y` in `S`. -/
 theorem IsLocal.apply_eq {S : Finset ι} {A : Op ι} (h : IsLocal S A) (x y : ι → ZMod 2) :
-    A x y = if ∀ i, i ∉ S → x i = y i then A (keepOn S x) (keepOn S y) else 0 := by
+    A x y = if ∀ i, i ∉ S → x i = y i then A (F2.restrict S x) (F2.restrict S y) else 0 := by
   have hR : ∀ i ∈ Sᶜ, twirl i A = A := fun i hi => h i (mem_compl.1 hi)
-  have hk : ∀ z : ι → ZMod 2, (fun j => if j ∉ S then 0 else z j) = keepOn S z := by
+  have hk : ∀ z : ι → ZMod 2, (fun j => if j ∉ S then 0 else z j) = F2.restrict S z := by
     intro z
     funext j
-    by_cases hj : j ∈ S <;> simp [keepOn, hj]
+    by_cases hj : j ∈ S <;> simp [F2.restrict, hj]
   have := apply_eq_of_forall_twirl A Sᶜ hR x y
   simp only [mem_compl] at this
   rw [hk, hk] at this
@@ -396,20 +392,20 @@ theorem IsLocal.apply_eq {S : Finset ι} {A : Op ι} (h : IsLocal S A) (x y : ι
 theorem IsLocal.mul_apply_of_disjoint {S T : Finset ι} {A B : Op ι} (hA : IsLocal S A)
     (hB : IsLocal T B) (hST : Disjoint S T) (x y : ι → ZMod 2) :
     (A * B) x y = if ∀ i, i ∉ S → i ∉ T → x i = y i then
-      A (keepOn S x) (keepOn S y) * B (keepOn T x) (keepOn T y) else 0 := by
+      A (F2.restrict S x) (F2.restrict S y) * B (F2.restrict T x) (F2.restrict T y) else 0 := by
   set m : ι → ZMod 2 := fun i => if i ∈ S then y i else x i with hm
   have hnT : ∀ i ∈ S, i ∉ T := fun i hi hT => disjoint_left.1 hST hi hT
   rw [Matrix.mul_apply, sum_eq_single m]
   · have hxm : ∀ i, i ∉ S → x i = m i := fun i hi => by simp [hm, hi]
-    have hkm : keepOn S m = keepOn S y := by
+    have hkm : F2.restrict S m = F2.restrict S y := by
       funext j
-      by_cases hj : j ∈ S <;> simp [keepOn, hm, hj]
-    have hkm' : keepOn T m = keepOn T x := by
+      by_cases hj : j ∈ S <;> simp [F2.restrict, hm, hj]
+    have hkm' : F2.restrict T m = F2.restrict T x := by
       funext j
       by_cases hj : j ∈ T
       · have : j ∉ S := fun hS => hnT j hS hj
-        simp [keepOn, hm, hj, this]
-      · simp [keepOn, hj]
+        simp [F2.restrict, hm, hj, this]
+      · simp [F2.restrict, hj]
     rw [hA.apply_eq, ite_eq_left hxm, hkm, hB.apply_eq, hkm']
     have hiff : (∀ i, i ∉ T → m i = y i) ↔ ∀ i, i ∉ S → i ∉ T → x i = y i := by
       constructor

@@ -156,13 +156,14 @@ theorem eccp_ecs (j : Fin (n + 2)) (S : Finset B) (Ks : Finset Lk)
       ((Ks.erase k₀).image Λ.lblk) := by
     refine isBlockLocal_dconj H.code H.eb e₀
       (T' := univ.filter fun q => (H.eb q).1 ∈ (Ks.erase k₀).image Λ.lblk)
-      (fun q hq => (Finset.mem_filter.1 hq).2) (r.isBlockLocal_pOp l' (fun x hx q hq => ?_) m p')
+      (fun q hq => (Finset.mem_filter.1 hq).2)
+        (isBlockLocal_pOp_of_subset r l' (fun x hx q hq => ?_) m p')
     rw [hl', List.mem_filter, decide_eq_true_eq] at hx
     obtain ⟨k, hk, hxk⟩ := hx.2
     have h1 := H.blk_sub x q hq
     rw [H.fb_ec x k hxk, Finset.mem_singleton] at h1
     exact Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.mem_image.2 ⟨k, hk, h1.symm⟩⟩
-  have hcomm := MemTower.QSpec.commute_of_isBlockLocal hloc
+  have hcomm := AdaptiveCM.isBlockLocal_commute hloc
     (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
       (BlockCode.isSupportedOn_place1 (Λ.lblk k₀) (Φ.filt r₀)))
     (Finset.disjoint_singleton_right.2 fun hb => by
@@ -220,7 +221,8 @@ theorem isBlockLocal_dconj_kept (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m
     IsBlockLocal (dconj H.code H.eb e₀ (r.toViewRealization.pOp (keptList H.e Λ Bd j) m p))
       (Λ.blk j) := by
   refine isBlockLocal_dconj H.code H.eb e₀ (T' := univ.filter fun q => (H.eb q).1 ∈ Λ.blk j)
-    (fun q hq => (Finset.mem_filter.1 hq).2) (r.isBlockLocal_pOp _ (fun x hx q hq => ?_) m p)
+    (fun q hq => (Finset.mem_filter.1 hq).2) (isBlockLocal_pOp_of_subset r _ (fun x hx q hq => ?_) m
+    p)
   rw [keptList, List.mem_filter, decide_eq_true_eq] at hx
   obtain ⟨k, hxk, hkj, -⟩ := hx.2
   have h1 := H.blk_sub x q hq
@@ -288,7 +290,7 @@ theorem exists_goodLoc {Bd : Finset (Fin (n + 2))} {j : Fin (n + 2)} (hj : j ∉
       (C'.runMem (gadList H.e j) (H.canon d) x) pk)
   have hKtp : ∀ d x, ∑ pk, (Kx d x pk)ᴴ * Kx d x pk = 1 := fun d x =>
     sum_dconj_conjTranspose_mul H.code H.eb e₀ _
-      (r.toViewRealization.sum_pOp_conjTranspose_mul _ _)
+      (sum_pOp_conjTranspose_mul_pOp r.toViewRealization _ _)
   let J : M → Type := fun d => (Ik d × r.toViewRealization.PIdx (keptList H.e Λ Bd j)) ⊕ Ik d
   let nK : ∀ d, J d →
       Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=

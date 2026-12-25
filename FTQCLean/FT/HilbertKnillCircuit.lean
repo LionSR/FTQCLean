@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.HilbertCorrect
 import FTQCLean.FT.HilbertECCircuits
 
 /-!
@@ -537,7 +538,7 @@ theorem knillCircuit_hilbert_isFTECH [Fintype κ] [DecidableEq κ] {S : StabCode
     {K : ∀ l, A l → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ}
     (hK : (knillCircuit M δ Pb mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((knillCircuit M δ Pb mx mz).krausOp K a) Φ.card :=
-  isFTECH_of_realizesEC' _ F z hMin hd
+  LocGadget.isFTECH_of_realizesEC_reg _ F z hMin hd
     (knillEC_isFTEC S.hat_le_dual hM (StabCode.distGE_iff_frame.1 hd) hδ hGP hGC)
     (fun _ hPf => knillCircuit_realizesEC S M δ (generators_mem hM)
       (hδ.zero_mem hM (StabCode.distGE_iff_frame.1 hd)) hPb mx mz hPf) (hK a)

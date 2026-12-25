@@ -57,7 +57,7 @@ theorem sum_plc_ckVw (τ₀ : Bool × Bool) (x : Sq A B → F2) :
     ∑ v : Bool × G, plc (ckT τ₀ v.1) v.2 (ckVw τ₀ x v) = 0 := by
   rw [Fintype.sum_prod_type, Fintype.sum_bool]
   simp only [ckVw, ckT, Bool.cond_true, Bool.cond_false]
-  rw [sum_plc_vw, sum_plc_vw, add_self_F2]
+  rw [sum_plc_vw, sum_plc_vw, F2.vec_add_self]
 
 omit [DecidableEq G] in
 theorem sum_hammingNorm_ckVw (τ₀ : Bool × Bool) (x : Sq A B → F2) :
@@ -158,7 +158,7 @@ theorem outputU_views (τ₀ : Bool × Bool) (e : Sq A B → F2) (L : Lines CA C
   obtain ⟨i, j⟩ := τ₀
   have hmem : ∀ v : Bool × G, ckVw (i, j) e v + minRep CA CB (σ v) ∈ dualTensor CA CB :=
     fun v => by
-      rw [add_comm, ← sub_eq_add_F2]
+      rw [add_comm, ← F2.module_sub_eq_add]
       exact minRep_sub_mem CA CB (ckVw (i, j) e v)
   have hZ : mismatchU CA CB (i, j) σ = ∑ h, plc (i, j) h (minRep CA CB (σ (false, h))) +
       ∑ h, plc (diag (i, j)) h (minRep CA CB (σ (true, h))) := by

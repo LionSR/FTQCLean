@@ -148,7 +148,8 @@ noncomputable def steaneCode : BlockCode (MQ → F2) F2 ((κS → F2) × WS) :=
 /-- **The code of a block of the Steane kit is the block code of a stabilizer code** for the frame
 `DepthOne.sFrame` of the Steane code, with the workspace in the syndrome register. -/
 theorem steaneCode_eq :
-    steaneCode = (((Stab.blockCode DepthOne.sFrame DepthOne.sZero).relabel (Equiv.refl _) eF
+    steaneCode = (((Stab.blockCode DepthOne.sFrame DepthOne.sZero).relabel (Equiv.refl _)
+    QCode.fin1Equiv
       (Equiv.refl _)).envExt WS 0).reindexY eqW :=
   rfl
 
@@ -173,7 +174,7 @@ theorem rdW_dec (l : F2) :
       steaneCode.Dᴴ * (Matrix.diagonal (fun x : F2 => if x = l then (1 : ℂ) else 0) ⊗ₖ
         (1 : Matrix ((κS → F2) × WS) ((κS → F2) × WS) ℂ)) * steaneCode.D := by
   have hD : ∀ (x : F2) (ρ : κS → F2) (w : WS) (σ : MQ → F2), steaneCode.D (x, (ρ, w)) σ =
-      star (DepthOne.sFrame.embed DepthOne.sZero (eqW σ).1 (eF x, ρ)) *
+      star (DepthOne.sFrame.embed DepthOne.sZero (eqW σ).1 (QCode.fin1Equiv x, ρ)) *
         (1 : Matrix WS WS ℂ) w (eqW σ).2 :=
     fun _ _ _ _ => rfl
   rw [← diagonal_one, diagonal_kronecker_diagonal]
@@ -184,7 +185,7 @@ theorem rdW_dec (l : F2) :
   · simp only [mul_diagonal, conjTranspose_apply, hD, star_star, one_apply_eq, mul_one,
       ↓reduceIte, ← mul_assoc]
     rw [← Finset.sum_mul, Stab.sum_embed_mul_star DepthOne.sFrame_zbar DepthOne.sFrame_xbar
-      DepthOne.sFrame_dec, show (eF l) 0 = l from rfl]
+      DepthOne.sFrame_dec, show (QCode.fin1Equiv l) 0 = l from rfl]
     by_cases hσ : σ = σ'
     · subst hσ
       by_cases hb : decodeBit (eqW σ).1 = l <;> simp [rdW_eq, hb]
@@ -223,7 +224,7 @@ theorem isECb_of_blkOpM {R : Type} [Fintype R] [DecidableEq R] (e₁ : EME R) (e
     {N : Matrix ((MQ → F2) × R) ((MQ → F2) × R) ℂ}
     (h : (DepthOne.sCode.envExt (EME R) e₁).IsECb t (blkOpM N) s) :
     (steaneCode.envExt R e₀).IsECb t N s := by
-  refine IsECb.of_relabel (eqM R).symm eF (Equiv.prodAssoc _ _ _) ?_ (fun r => ?_) h
+  refine IsECb.of_relabel (eqM R).symm QCode.fin1Equiv (Equiv.prodAssoc _ _ _) ?_ (fun r => ?_) h
   · ext ⟨l, ⟨ρ, w⟩, u⟩ ⟨σ, u'⟩
     simp only [envExt, steaneCode, reindexY, relabel, sCodeF, submatrix_apply, kroneckerMap_apply,
       Equiv.prodCongr_apply, Prod.map, Equiv.prodAssoc_symm_apply, Equiv.prodAssoc_apply,

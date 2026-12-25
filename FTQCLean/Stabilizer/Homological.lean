@@ -443,24 +443,6 @@ theorem card_cell_tensor (C₁ C₂ : BasedComplex) (k : ℕ) :
   exact Finset.sum_coe_sort (Finset.antidiagonal k)
     (fun p => Fintype.card (C₁.Cell p.1) * Fintype.card (C₂.Cell p.2))
 
-private theorem hammingNorm_prod_ite_left' {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
-    hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single a₀]
-  · simp
-  · intro a _ ha; simp [Ne.symm ha]
-  · intro h; exact absurd (Finset.mem_univ a₀) h
-
-private theorem hammingNorm_prod_ite_right' {α β γ : Type*} [Fintype α] [Fintype β]
-    [DecidableEq β] [Zero γ] [DecidableEq γ] (b₀ : β) (f : α → γ) :
-    hammingNorm (fun p : α × β => if b₀ = p.2 then f p.1 else 0) = hammingNorm f := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
-  rw [Finset.sum_eq_single b₀]
-  · simp
-  · intro b _ hb; simp [Ne.symm hb]
-  · intro h; exact absurd (Finset.mem_univ b₀) h
-
 private theorem hammingNorm_sigma {α : Type*} [Fintype α] {β : α → Type*} [∀ a, Fintype (β a)]
     {γ : Type*} [Zero γ] [DecidableEq γ] (f : (Σ a, β a) → γ) :
     hammingNorm f = ∑ a, hammingNorm (fun b => f ⟨a, b⟩) := by
@@ -502,7 +484,7 @@ theorem hammingNorm_row_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
         fun q => if x = q.1 then (C₂.d b).row y q.2 else 0 := by
       funext ⟨x', y'⟩
       simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.row]
-    rw [hL, hR, hammingNorm_prod_ite_right', hammingNorm_prod_ite_left']
+    rw [hL, hR, hammingNorm_prod_ite_right, hammingNorm_prod_ite_left]
   · intro m _ hm
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
     have h1 : ¬(m.val.1 = a + 1 ∧ m.val.2 = b) := fun h =>
@@ -547,7 +529,7 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
             fun p => if x' = p.1 then (C₂.d b).col y' p.2 else 0 := by
           funext ⟨x, y⟩
           simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.col, eq_comm]
-        rw [heq, hammingNorm_prod_ite_left']
+        rw [heq, hammingNorm_prod_ite_left]
       · intro m _ hm
         have h1 : ¬(0 = m.val.1 + 1 ∧ b + 1 = m.val.2) := by omega
         have h2 : ¬(0 = m.val.1 ∧ b + 1 = m.val.2 + 1) := fun h =>
@@ -568,7 +550,7 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
             fun p => if y' = p.2 then (C₁.d a).col x' p.1 else 0 := by
           funext ⟨x, y⟩
           simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.col, eq_comm]
-        rw [heq, hammingNorm_prod_ite_right']
+        rw [heq, hammingNorm_prod_ite_right]
       · intro m _ hm
         have h1 : ¬(a + 1 = m.val.1 + 1 ∧ 0 = m.val.2) := fun h =>
           hm (Subtype.ext (Prod.ext (show m.val.1 = a by omega) h.2.symm))
@@ -599,7 +581,7 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
             fun p => if x' = p.1 then (C₂.d b).col y' p.2 else 0 := by
           funext ⟨x, y⟩
           simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.col, eq_comm]
-        rw [hL, hR, hammingNorm_prod_ite_right', hammingNorm_prod_ite_left']
+        rw [hL, hR, hammingNorm_prod_ite_right, hammingNorm_prod_ite_left]
       · intro m _ hm
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
         have h1 : ¬(a + 1 = m.val.1 + 1 ∧ b + 1 = m.val.2) := fun h =>
@@ -1055,14 +1037,14 @@ def tensorMat {C₁ C₁' C₂ C₂' : BasedComplex}
     else
       0
 
-private theorem tensorMat_apply_same {C₁ C₁' C₂ C₂' : BasedComplex}
+theorem tensorMat_apply_same {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
     (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell u.val.1 × C₂.Cell u.val.2) :
     tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.val.1 ⊗ₖ P₂ u.val.2) p q :=
   dite_eq_left rfl
 
-private theorem tensorMat_apply_ne {C₁ C₁' C₂ C₂' : BasedComplex}
+theorem tensorMat_apply_ne {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
     (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell w.val.1 × C₂.Cell w.val.2) :

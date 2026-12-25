@@ -99,7 +99,7 @@ theorem mul_state_of_lead (w : DecWitness C blk out) (Q : HilbertMB.BlockCode Y 
     (Matrix.isSupportedOn_one _) (HilbertMB.BlockCode.isSupportedOn_place1 b _)
   have hcomm : ∀ t, (∀ ht : t < n + 2, b ∉ blk ⟨t, ht⟩) → ∀ (h : t < n + 2) m p,
       P * w.R.op ⟨t, h⟩ m p = w.R.op ⟨t, h⟩ m p * P := fun t ht h m p =>
-    HilbertMB.MemTower.QSpec.commute_of_isBlockLocal hPl (w.R.loc_local ⟨t, h⟩ m p)
+    HilbertMB.AdaptiveCM.isBlockLocal_commute hPl (w.R.loc_local ⟨t, h⟩ m p)
       (disjoint_singleton_left.2 (ht h))
   rcases hlead b hb with ⟨hfresh, h0⟩ | ⟨j₀, hj₀, hbet, hran⟩
   · exact w.R.mul_state_eq _ (j₀ := 0) (Nat.zero_le _)

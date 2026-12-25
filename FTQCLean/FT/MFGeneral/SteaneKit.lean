@@ -54,14 +54,6 @@ noncomputable def mfN : ℕ := (mfGadT Unit).N
 /-- The number of locations of a gadget of the measurement-free tower, minus one. -/
 noncomputable def mfM : ℕ := (mfGadT Unit).M
 
-/-- The sizes of the gadgets do not depend on the wires. -/
-theorem mfGadT_N (W : Type) : (mfGadT W).N = mfN :=
-  rfl
-
-/-- The sizes of the gadgets do not depend on the wires. -/
-theorem mfGadT_M (W : Type) : (mfGadT W).M = mfM :=
-  rfl
-
 /-- **The constant of the level reduction** of the measurement-free tower for circuits whose
 locations act on at most `m` wires: `C(2 max(m, 15) N + M + 1, 2)`. -/
 noncomputable def thrC (m : ℕ) : ℕ :=
@@ -81,11 +73,6 @@ noncomputable def steaneTable : MFTable where
   xbit := (mfGadT Unit).xbit
   ec := (mfGadT Unit).ec
   gad := fun {W} _ _ => (mfGadT W).gad
-
-/-- The gadgets of the table are those of the measurement-free tower of the 7-qubit code. -/
-theorem steaneTable_gadget (W : Type) [Fintype W] [DecidableEq W] :
-    steaneTable.gadget W = mfGadT W :=
-  rfl
 
 /-- The gadgets of the table are correct with at most one fault, the encoder of a magic state
 without faults. -/

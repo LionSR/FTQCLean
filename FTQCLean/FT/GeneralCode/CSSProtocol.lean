@@ -45,7 +45,7 @@ The protocol (`CSSProtocol.protocol`) uses:
 * `CSSProtocol.protocol`, `CSSProtocol.exists_protocol`, `CSSProtocol.nonempty_ftProtocol`:
   **Theorem 13.3 for every CSS code with one logical qubit and distance at least `2 t + 1`**, with
   noisy gadgets.
-* `CSSProtocol.nonempty_branches`, `CSSProtocol.nonempty_ftProtocol_steane`: every gadget has a
+* `CSSProtocol.nonempty_branches`, `SteaneFTProtocol.nonempty_ftProtocol`: every gadget has a
   branch, and the hypotheses hold for the Steane code.
 
 ## Restrictions
@@ -178,10 +178,6 @@ theorem dotProduct_v_u (hu : ∀ j, L.xbar j = Pauli.ofX (u j))
 /-! ### The encoded zero state and the encoder -/
 
 open Classical in
-/-- The indicator of `C_X`. -/
-noncomputable def indX (C : CSSCode ι) : (ι → F2) → ℂ := fun x => if x ∈ C.C_X then 1 else 0
-
-open Classical in
 /-- The number of words of `C_X`. -/
 noncomputable def cardX (C : CSSCode ι) : ℕ := (univ.filter fun x : ι → F2 => x ∈ C.C_X).card
 
@@ -191,9 +187,9 @@ theorem cardX_pos (C : CSSCode ι) : 0 < cardX C := by
 
 /-- The normalized uniform superposition of `C_X`. -/
 noncomputable def zeroVec (C : CSSCode ι) : (ι → F2) → ℂ :=
-  ((Real.sqrt (cardX C) : ℝ) : ℂ)⁻¹ • indX C
+  ((Real.sqrt (cardX C) : ℝ) : ℂ)⁻¹ • ECCircuit.zeroState C
 
-theorem indX_mem_codeSpace (C : CSSCode ι) : indX C ∈ C.toStabCode.codeSpace := by
+theorem indX_mem_codeSpace (C : CSSCode ι) : ECCircuit.zeroState C ∈ C.toStabCode.codeSpace := by
   classical
   intro P hP
   obtain ⟨hx, hz, hph⟩ := CSSCode.mem_toStabCode.1 hP
@@ -201,14 +197,14 @@ theorem indX_mem_codeSpace (C : CSSCode ι) : indX C ∈ C.toStabCode.codeSpace 
   rw [toMatrix_mulVec_apply, hph]
   by_cases ht : t ∈ C.C_X
   · have htx : t + P.x ∈ C.C_X := C.C_X.add_mem ht hx
-    simp [indX, ht, htx, C.dotProduct_eq_zero' htx hz]
+    simp [ECCircuit.zeroState, ht, htx, C.dotProduct_eq_zero' htx hz]
   · have htx : t + P.x ∉ C.C_X := fun h => ht (by
       simpa [add_assoc, PauliFrame.f2_add_self] using C.C_X.add_mem h hx)
-    simp [indX, ht, htx]
+    simp [ECCircuit.zeroState, ht, htx]
 
 omit [DecidableEq lam] in
 theorem zbar_mulVec_indX (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) (j : lam) :
-    Pauli.toMatrix (L.zbar j) *ᵥ indX C = indX C := by
+    Pauli.toMatrix (L.zbar j) *ᵥ ECCircuit.zeroState C = ECCircuit.zeroState C := by
   classical
   funext t
   rw [toMatrix_mulVec_apply, hv]
@@ -216,12 +212,13 @@ theorem zbar_mulVec_indX (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) (j : lam) :
   · have h0 : v j ⬝ᵥ t = 0 := by
       rw [dotProduct_comm]
       exact LinearCode.mem_dual.1 (mem_dual_of_zbar hv j) t ht
-    simp [indX, ht, h0]
-  · simp [indX, ht]
+    simp [ECCircuit.zeroState, ht, h0]
+  · simp [ECCircuit.zeroState, ht]
 
-theorem star_indX_dotProduct (C : CSSCode ι) : star (indX C) ⬝ᵥ indX C = cardX C := by
+theorem star_indX_dotProduct (C : CSSCode ι) : star (ECCircuit.zeroState C) ⬝ᵥ ECCircuit.zeroState C
+    = cardX C := by
   classical
-  simp only [dotProduct, Pi.star_apply, indX, cardX]
+  simp only [dotProduct, Pi.star_apply, ECCircuit.zeroState, cardX]
   rw [← Finset.sum_boole]
   refine Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> simp
@@ -246,11 +243,11 @@ noncomputable def zeroState (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) : L.ZeroSta
 omit [DecidableEq lam] in
 /-- **Every encoded zero state of a CSS frame is a multiple of the superposition of `C_X`.** -/
 theorem zeroState_apply (hv : ∀ j, L.zbar j = Pauli.ofZ (v j)) (z : L.ZeroState)
-    (x : ι → F2) : z.vec x = z.vec 0 * indX C x := by
+    (x : ι → F2) : z.vec x = z.vec 0 * ECCircuit.zeroState C x := by
   obtain ⟨c, -, hc⟩ := (zeroState hv).exists_smul_eq z
-  have h0 : indX C 0 = 1 := by
+  have h0 : ECCircuit.zeroState C 0 = 1 := by
     classical
-    simp [indX, C.C_X.zero_mem]
+    simp [ECCircuit.zeroState, C.C_X.zero_mem]
   rw [hc]
   simp only [zeroState, zeroVec, Pi.smul_apply, smul_eq_mul, h0, mul_one]
   ring
@@ -264,7 +261,7 @@ theorem encoderMatrix_apply (hu : ∀ j, L.xbar j = Pauli.ofX (u j))
   classical
   change (Pauli.toMatrix (L.toHom (Pauli.ofX l)) *ᵥ z.vec) x = _
   rw [toHom_ofX hu, toMatrix_mulVec_apply, zeroState_apply hv z]
-  by_cases h : x + xMap u l ∈ C.C_X <;> simp [indX, h]
+  by_cases h : x + xMap u l ∈ C.C_X <;> simp [ECCircuit.zeroState, h]
 
 open Classical in
 /-- **The transversal `CNOT` of a CSS code is the logical `CNOT`** (Section 11.3), for every CSS
@@ -787,12 +784,6 @@ theorem nonempty_ftProtocol (C : CSSCode ι) (hk : C.toStabCode.numLogical = 1) 
     Nonempty (FTProtocol C.toStabCode.codeSpace t (Fin 1 → F2)) := by
   obtain ⟨F, z, hMin, u, v, hu, hv, -⟩ := exists_protocol C hk hd
   exact ⟨protocol F z hMin hd hu hv⟩
-
-/-- **The hypotheses are satisfiable**: the Steane code is a CSS code with one logical qubit and
-distance `3`, so `exists_protocol` applies with `t = 1`. -/
-theorem nonempty_ftProtocol_steane :
-    Nonempty (FTProtocol Steane713.code.codeSpace 1 (Fin 1 → F2)) :=
-  nonempty_ftProtocol Steane713.css Steane713.numLogical_code steane_distGE
 
 end Existence
 

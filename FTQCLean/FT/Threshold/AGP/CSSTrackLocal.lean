@@ -91,6 +91,8 @@ namespace Compile
 
 open CSSTower (FQ Lnk PSt W7)
 
+open AGP.OneBlock (ownPic)
+
 variable {Out : Type} {C : CSSTower.Circuit Out}
 
 /-! ### What the decoder reads -/
@@ -248,7 +250,7 @@ theorem record_congr_prefixProg {F F' : Site C.prog → CSSTower.Fault} (ω : Si
     (ft C zf).record F ω s = (ft C zf).record F' ω s := by
   obtain ⟨i, hi, him, hsb⟩ := exists_mem_blockProg zf hs
   rw [record_eq_picRun, record_eq_picRun]
-  set p := readPic ((ft C zf).basis s)
+  set p := ownPic ((ft C zf).basis s)
   have e1 : (picRun C zf p F ω (ft C zf).prog).r s = (CSSTower.run
       (fun s => p.basis ((ft C zf).basis s)) (prefixProg C.prog C.basis zf (i + 1))
       (fun s => pic p (F s)) ω 0).r s :=
@@ -413,9 +415,9 @@ theorem record_congr_of_ecProg {s : Site C.prog}
   · have hii' : i' = i := by omega
     subst hii'
     rw [record_eq_picRun, record_eq_picRun]
-    exact (run_r_ftProg C.basis zf C.nodup hi hsb _ (fun l => pic (readPic ((ft C zf).basis s))
+    exact (run_r_ftProg C.basis zf C.nodup hi hsb _ (fun l => pic (ownPic ((ft C zf).basis s))
       (F l)) ω 0).trans (((run_prefixProg_agree_off zf ω hi K hK h
-        (readPic ((ft C zf).basis s))).2 s hs').trans
+        (ownPic ((ft C zf).basis s))).2 s hs').trans
           (run_r_ftProg C.basis zf C.nodup hi hsb _ _ ω 0).symm)
 
 /-- **The decoded value of a link out of the location that is not in `K`** reads no fault of the

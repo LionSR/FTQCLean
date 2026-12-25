@@ -190,14 +190,6 @@ noncomputable def injG (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L
     simG C.nodup C.basis C.had C.ph (phiS C wl Φ) (injF2 C ι wl F) l
   else 0
 
-theorem injG_of_notMem (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L)
-    (Φ : Finset ((R × Fin 18) ⊕ (sft C).L)) (F : (preCat (sft C) (injPre C ι)).L → Fault)
-    {l : C.L} (hl : l ∉ badX C.nodup (phiS C wl Φ)) : injG C ι wl Φ F l = 0 := by
-  unfold injG
-  split_ifs with h
-  · exact absurd h hl
-  · rfl
-
 /-- **Level reduction of a slice with an injection prefix, with explicit faults**
 (`MInj.bornLawI_inj`): `FT(C)` preceded by the encoders, with Pauli faults `F` confined to `Φ`,
 has the Born law of `C` on the register with the faults `injG C ι wl Φ F`, which vanish outside
@@ -301,12 +293,6 @@ noncomputable def simJ (lv : JLevel A R) (Φ : Finset lv.next.B.L)
     CFrame.simG (fixT lv.B lv.regT).nodup lv.B.basis (lv.hadK κ) (lv.phK κ)
       (phiS (fixT lv.B lv.regT) lv.wl Φ) (CFrame.injF2 (fixT lv.B lv.regT) lv.ι lv.wl (G κ)) l
   else 0
-
-omit [Fintype Out] [DecidableEq Out] in
-theorem simJ_eq (lv : JLevel A R) (Φ : Finset lv.next.B.L)
-    (G : (A.C.L → Bool) → lv.next.B.L → Fault) (κ : A.C.L → Bool) :
-    simJ lv Φ G κ = CFrame.injG (fixT ((lv.toI σ).slice κ) lv.regT) lv.ι lv.wl Φ (G κ) :=
-  rfl
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The simulated faults are causal**: if the faults `G` of the next level are causal, so are

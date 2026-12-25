@@ -113,7 +113,7 @@ theorem ideal_stepI {Φ : Finset L} {P : List (L × Op Q)} (x : L × Op Q)
     rw [Function.update_of_ne hne]
     exact hs l fun h => hl (by simp [h])
   · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, hF0, flipOf_zero,
-      QCoh.bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
+      bool_add_false, qrec_update _ _ hx, regRec_update hx, hrec]
   · congr 1
     have h := kvec_snoc β had ph dg φ₀ F x hx m 0 b
     rw [← hF0, Function.update_eq_self] at h
@@ -261,18 +261,6 @@ theorem exists_branch_of_runF_ne_zero (D : STower.Circuit Out) {Φ : Finset D.L}
   obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_spanI hmem p hp'
   exact ⟨F, m, hF, hrec, hu⟩
 
-theorem re_dotProduct_star' {n : Type} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- The Born probability of a branch on a pure input is `‖K v‖²`. -/
-theorem re_trace_pure' {n : Type} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star']
-
 /-- A pure state of norm one is a density matrix. -/
 theorem isDensity_pure {n : Type} [Fintype n] {v : n → ℂ} (hv : ∑ s, ‖v s‖ ^ 2 = 1) :
     IsDensity (vecMulVec v (star v)) where
@@ -280,7 +268,7 @@ theorem isDensity_pure {n : Type} [Fintype n] {v : n → ℂ} (hv : ∑ s, ‖v 
   trace_eq := by
     rw [Matrix.trace_vecMulVec]
     apply Complex.ext
-    · rw [re_dotProduct_star', hv, Complex.one_re]
+    · rw [re_dotProduct_star_self, hv, Complex.one_re]
     · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.one_im]
       refine Finset.sum_eq_zero fun s _ => ?_
       rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_im]
@@ -304,7 +292,7 @@ theorem recDistI_pure (D : STower.Circuit Out) (v : (D.Q → F2) → ℂ) (F : D
       ∑ m, if D.qrecord F m = r then ∑ s, ‖(D.krausOf F m *ᵥ v) s‖ ^ 2 else 0 := by
   unfold recDistI
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [re_trace_pure']
+  rw [re_trace_mul_vecMulVec_star_mul_conjTranspose]
 
 end Support
 
@@ -496,7 +484,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 theorem pmat_x_bv (a y : Q → F2) : pmat a 0 *ᵥ bv y = bv (y + a) := by
   funext σ
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul]
   simp only [bv]
   by_cases h : σ = y + a
   · rw [ite_eq_left h, ite_eq_left (by rw [h, add_assoc, F2.vec_add_self, add_zero])]
@@ -505,7 +493,7 @@ theorem pmat_x_bv (a y : Q → F2) : pmat a 0 *ᵥ bv y = bv (y + a) := by
 
 theorem pmat_z_bv (b y : Q → F2) : pmat 0 b *ᵥ bv y = sg (b ⬝ᵥ y) • bv y := by
   funext σ
-  rw [pmat_mulVec_apply', add_zero, Pi.smul_apply, smul_eq_mul]
+  rw [pmat_mulVec_apply, add_zero, Pi.smul_apply, smul_eq_mul]
   simp only [bv]
   by_cases h : σ = y
   · subst h
@@ -694,13 +682,13 @@ theorem kraus_eq_zero_of_eigen (C : STower.Circuit Out) (a : C.L → Bool) {μ :
   have hR : ∀ r', 0 ≤ R r' := fun r' => recDistI_nonneg C (posSemidef_vecMulVec_self_star v) 0 r'
   set S := ∑ s, ‖v s‖ ^ 2
   have hsum : ∑ r', R r' = S := by
-    rw [sum_recDistI, Matrix.trace_vecMulVec, re_dotProduct_star']
+    rw [sum_recDistI, Matrix.trace_vecMulVec, re_dotProduct_star_self]
   have hf : ∑ r', R r' * chiR a r' = μ * S := by
     have h := fourier_recDistI C ρ 0 a
     rw [fhat] at h
     rw [h, Matrix.vecMulVec_mul, Matrix.trace_vecMulVec, dotProduct_comm,
       ← Matrix.dotProduct_mulVec, hv, dotProduct_smul, smul_eq_mul, Complex.re_ofReal_mul,
-      dotProduct_comm, re_dotProduct_star']
+      dotProduct_comm, re_dotProduct_star_self]
   have hz : ∑ r', R r' * (1 - μ * chiR a r') = 0 := by
     simp only [mul_sub, mul_one, sum_sub_distrib]
     have : ∑ r', R r' * (μ * chiR a r') = μ * (μ * S) := by

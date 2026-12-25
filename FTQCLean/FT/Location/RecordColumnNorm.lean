@@ -77,13 +77,6 @@ private theorem compose_apply
     compose N M k i x = ∑ j, N k j (M j i x) :=
   map_sum (AddMonoidHom.eval x) _ _
 
-omit [Fintype K] in
-theorem run_compose (N : ∀ k j, Y j →+ Z k) (M : ∀ j i, X i →+ Y j)
-    (x : ∀ i, X i) (k : K) :
-    run (compose N M) x k = run N (run M x) k := by
-  simp only [run, compose_apply, map_sum]
-  rw [sum_comm]
-
 omit [Fintype I] in
 /-- The changing record interface is compatible with submultiplicativity;
 no factor proportional to the number of intermediate records is needed. -/

@@ -217,9 +217,9 @@ theorem codeZ_secondSwap (b : Bool) :
 
 /-- The logical action `Z/2 + (√3/2) X` of the second exchange of a block. -/
 noncomputable def nGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX
+  (1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalX
 
-theorem sqrt3_eq : sqrt3 = ((Real.sqrt 3 : ℝ) : ℂ) := rfl
+theorem sqrt3_eq : MagicTwirl.sqrt3 = ((Real.sqrt 3 : ℝ) : ℂ) := rfl
 
 /-- **The first exchange of a block acts as the logical `-Z`** on that block's qubit. -/
 theorem permOp_firstSwap_mul_sixEncoder (b : Bool) :
@@ -436,7 +436,7 @@ def logicalY : Matrix (ZMod 2) (ZMod 2) ℂ :=
 
 /-- The action `Z/2 + (√3/2) Y` on the second qubit when the first is `|1⟩`. -/
 noncomputable def mGate : Matrix (ZMod 2) (ZMod 2) ℂ :=
-  (1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalY
+  (1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalY
 
 /-- The controlled gate `|0⟩⟨0| ⊗ k 0 + |1⟩⟨1| ⊗ k 1`, controlled by the first encoded qubit. -/
 def ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) : Matrix Pair Pair ℂ :=
@@ -503,11 +503,11 @@ theorem conjPulse_entangles {θ : ℝ} (hθ : Real.sin θ ≠ 0) :
     have h01 : pulseL entL θ (0, 1) (0, 0) + pulseL entL θ (0, 1) (1, 0) = 0 := by
       simp [pulseL, entL, ctrlGate, logicalZ]
     have h11 : pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
-        sqrt3 / 2 * Real.sin θ := by
+        MagicTwirl.sqrt3 / 2 * Real.sin θ := by
       rw [show pulseL entL θ (1, 1) (0, 0) + pulseL entL θ (1, 1) (1, 0) =
-          -(Complex.I * Real.sin θ * (sqrt3 / 2 * Complex.I)) by
+          -(Complex.I * Real.sin θ * (MagicTwirl.sqrt3 / 2 * Complex.I)) by
         simp [pulseL, entL, ctrlGate, mGate, logicalZ, logicalY]]
-      linear_combination (-(sqrt3 / 2 * Real.sin θ)) * Complex.I_sq
+      linear_combination (-(MagicTwirl.sqrt3 / 2 * Real.sin θ)) * Complex.I_sq
     rw [e, e, e, e, h00, h01, h11, zero_mul]
     refine mul_ne_zero ?_ (mul_ne_zero (div_ne_zero sqrt3_ne_zero two_ne_zero) ?_)
     · intro h

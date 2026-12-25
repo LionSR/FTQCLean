@@ -61,7 +61,7 @@ theorem ofSched_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [De
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
               (faultModelT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -76,7 +76,7 @@ theorem ofSched_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [De
         ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
                 (detectorsTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
                 (faultModelT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
@@ -116,7 +116,7 @@ theorem ofSchedX_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [D
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
               (detectorsHTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
               (faultModelHT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -133,7 +133,7 @@ theorem ofSchedX_rounds_multi (sh : Sched V) (T : ℕ) {O : Type} [Fintype O] [D
         ∀ {o₁ : O}, zL o₁ ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
                 (detectorsHTM (TSched.ofSched sh T) ∅ fun o => obsRow (zL o))
                 (faultModelHT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (plusInput sh T)
@@ -175,7 +175,7 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -190,7 +190,7 @@ theorem ofSched_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
                 (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
                 (faultModelT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
@@ -227,7 +227,7 @@ theorem ofSched_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelT (TSched.ofSched sh T))
               (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL).minWeightDecoder d₀
@@ -267,7 +267,7 @@ theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
               (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelHT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -284,7 +284,7 @@ theorem ofSchedX_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
                 (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
                 (faultModelHT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (plusInput sh T)
@@ -324,7 +324,7 @@ theorem ofSchedX_threshold (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
               (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelHT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)

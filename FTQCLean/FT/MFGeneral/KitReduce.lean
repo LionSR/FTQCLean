@@ -104,7 +104,7 @@ theorem esl_chain_mem_lset {Eb : Type} [Fintype Eb] [DecidableEq Eb] (g : ℕ �
   · rw [lset, ite_eq_left hF]
     exact Submodule.subset_span (DepthOne.isSupportedOn_esl (hloc l hl x) e1 e2)
   · obtain ⟨A, hA⟩ := hid l hl hF x
-    rw [lset, ite_eq_right hF, hA, MFGad.esl_sum]
+    rw [lset, ite_eq_right hF, hA, Kit.esl_sum]
     refine Submodule.sum_mem _ fun a _ => ?_
     rw [esl_kron]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)

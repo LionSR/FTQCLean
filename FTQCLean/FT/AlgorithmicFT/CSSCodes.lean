@@ -173,7 +173,7 @@ theorem tvDist_css_le (h : HX * HZᵀ = 0) (hX : HZ * GXᵀ = 0) (hZ : HX * GZ�
     (hdec : dec.IsClusterHalving)
     {w : Finset (L.withExtraction checkType (fromRows HX HZ) col hcol).Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hp : p < aftThreshold D r (2 * c)) :
-    tvDist (mixedDecodedOutLaw _
+    statDist (mixedDecodedOutLaw _
         (L.detectorData pb mb checkType (fromRows HX HZ) col hcol (logicalOperators GX GZ))
         (L.withExtraction checkType (fromRows HX HZ) col hcol).faultModel dec 0
         (L.physicalInput pb checkType) w)
@@ -250,7 +250,7 @@ theorem tvDist_surfaceCode_le (m : ℕ) {L : TimedCircuit β} {pb mb : β → Ch
     {w : Finset (L.withExtraction checkType (fromRows (surfaceCodeHX m) (surfaceCodeHZ m)) col
       hcol).Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hp : p < aftThreshold 5 4 4) :
-    tvDist (mixedDecodedOutLaw _
+    statDist (mixedDecodedOutLaw _
         (L.detectorData pb mb checkType (fromRows (surfaceCodeHX m) (surfaceCodeHZ m)) col hcol
           (logicalOperators (fun _ : Unit => surfaceCodeXLog m) fun _ => surfaceCodeZLog m))
         (L.withExtraction checkType (fromRows (surfaceCodeHX m) (surfaceCodeHZ m)) col

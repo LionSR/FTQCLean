@@ -211,11 +211,6 @@ noncomputable def elevel (e : ESpec A Out) : ℕ → ESpec A Out
   | 0 => e
   | k + 1 => K.eft (elevel e k)
 
-omit [Inhabited Lb] [Fintype Out] [DecidableEq Out] in
-/-- The level `k + 1` is the simulation of the level `k`. -/
-theorem elevel_succ (e : ESpec A Out) (k : ℕ) : K.elevel e (k + 1) = K.eft (K.elevel e k) :=
-  rfl
-
 /-- **Theorem 14.7 for a fault-tolerant kit, with an environment shared by the gadget
 locations of all levels** (Gottesman, Theorem 14.7, p. 274, with the noise of Definition 14.1
 for an environment that the EC gadgets of different blocks do not share). For a kit of gadgets

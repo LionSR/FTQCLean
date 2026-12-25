@@ -272,20 +272,6 @@ section Hilbert
 
 variable [Fintype κ] [DecidableEq κ]
 
-/-- The gate properties GPP and GCP with `s` faults imply them with more faults. -/
-theorem isGa_mono' {S : StabCode ι} {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t : ℕ}
-    {U : Matrix (lam → F2) (lam → F2) ℂ} {op : Matrix (ι → F2) (ι → F2) ℂ} {s s' : ℕ}
-    (h : Gadget.IsGa F z t U op s) (hs : s ≤ s') : Gadget.IsGa F z t U op s' :=
-  ⟨fun r hr ψ hψ => S.errorSpace_mono (by omega) (h.prop r (by omega) ψ hψ),
-    fun r hr => h.correct r (by omega)⟩
-
-/-- The error-correction properties ECRP and ECCP with `s` faults imply them with more faults. -/
-theorem isFTECH_mono' {S : StabCode ι} {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState}
-    {t : ℕ} {op : Matrix (ι → F2) (ι → F2) ℂ} {s s' : ℕ} (h : Gadget.IsFTECH F z t op s)
-    (hs : s ≤ s') : Gadget.IsFTECH F z t op s' :=
-  ⟨fun hs' ψ => S.errorSpace_mono hs (h.ecrp (hs.trans hs') ψ),
-    fun r hr => h.eccp r (by omega)⟩
-
 /-- **Theorem 13.2 with a given ancilla** (Section 13.1.3, Figure 13.4). Let `S` be a stabilizer
 code of distance at least `2 t + 1` with generators `M`, a decoder `δ` correcting `t` errors and
 a frame of least weight, and let `Ū` implement the logical gate `U_L` and act on the Pauli frame
@@ -307,7 +293,7 @@ theorem teleVec_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ
     Gadget.IsGa F z t U_L ((teleVec M δ w Γ mx mz).krausOp K a) (s + Φ.card) := by
   refine Gadget.mem_gaSpace.1 (teleVec_krausOp_mem hΓ
     (V := Gadget.gaSpace F z t U_L) (fun _ _ h _ hx => Gadget.mem_gaSpace.2
-      (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
+      (Gadget.IsGa.mono (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
   exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
     (TwoPrepGadget.idealWithError_isPPP _ t)
     (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
@@ -332,7 +318,7 @@ theorem teleVec_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : 
       (s + Φ.card) := by
   refine Gadget.mem_ftecSpace.1 (teleVec_krausOp_mem hΓ
     (V := Gadget.ftecSpace F z t) (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
-      (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
+      (Gadget.IsFTECH.mono (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hK a)
   exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
     (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
     (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
@@ -420,7 +406,7 @@ theorem magicVec_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t 
       simp only [Sum.elim_inl, Sum.elim_inr] at hG
       rw [hc₁, hc₂, Matrix.smul_mul, Matrix.mul_smul]
       refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Gadget.mem_gaSpace.2 ?_))
-      refine isGa_mono' hG ?_
+      refine Gadget.IsGa.mono hG ?_
       rw [Finset.card_disjSum, Finset.card_disjSum, Finset.card_disjSum]
       change E.support.card ≤ s at hE
       change E'.support.card ≤ s' at hE'

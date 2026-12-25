@@ -27,6 +27,8 @@ in `ψ`.
 
 open Finset Matrix
 open scoped Kronecker
+open MagicTwirl (ketBra)
+open DistillationHilbert (mul_ketBra_mul_conjTranspose ketBra_smul ketBra_zero)
 
 namespace HilbertMB
 
@@ -78,11 +80,6 @@ theorem runK_single (a : QK Q) (m : Q → F2) (ρ : Matrix (Q → F2) (Q → F2)
     runK [a] (Pi.single m ρ) =
       ∑ k, Pi.single (a.op.upd m k) (a.op.gate m k * ρ * (a.op.gate m k)ᴴ) :=
   step_single a.ck m ρ
-
-/-- Conjugating the density matrix of a vector is applying the operator to the vector. -/
-theorem conj_vecMulVec {X : Type} [Fintype X] (M : Matrix X X ℂ) (φ : X → ℂ) :
-    M * vecMulVec φ (star φ) * Mᴴ = vecMulVec (M *ᵥ φ) (star (M *ᵥ φ)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
 /-- An operator on one site applied to a vector. -/
 theorem place1_mulVec_apply {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
@@ -140,7 +137,8 @@ open SteaneCh
 /-- The Hadamard matrix of the memory model is that of the circuits. -/
 theorem hadM_eq : hadM = Qubit.hadamard := by
   ext a b
-  simp only [hadM, hb, Qubit.hadamard, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+  simp only [hadM, PauliFrame.FlagHilbert.hadA, Qubit.hadamard, Matrix.of_apply, Matrix.smul_apply,
+    smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [PauliFrame.ECCircuit.sgn_one, show (1 : F2).val = 1 from rfl]
 
@@ -156,22 +154,6 @@ theorem permM_mulVec_apply {α : Type} [Fintype α] [DecidableEq α] {f : α →
     rintro rfl
     exact hy (hf y).symm
   · simp
-
-/-- The projection of the `Z` measurement of `q` with outcome `o` applied to a vector. -/
-theorem measProj_Z_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (o : F2)
-    (ψ : (Q → F2) → ℂ) (s : Q → F2) :
-    (Pauli.measProj (Pauli.Z q) o *ᵥ ψ) s = if s q = o then ψ s else 0 := by
-  rw [CSSTower.measProj_Z]
-  simp only [mulVec, dotProduct, Matrix.smul_apply, Matrix.add_apply, Matrix.smul_apply,
-    CSSTower.pmat_apply, smul_eq_mul]
-  rw [Finset.sum_eq_single s (fun x _ hx => by simp [one_apply_ne' hx, Ne.symm hx])
-    (fun h => absurd (mem_univ s) h)]
-  simp only [one_apply_eq]
-  have : ∑ i, (Pi.single q (1 : F2) : Q → F2) i * s i = s q := by simp [Pi.single_apply]
-  rw [this]
-  generalize s q = a
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    simp <;> norm_num
 
 /-- The phase rotation `R_{π/4}` is `S` up to the phase `e^{-iπ/4}`. -/
 theorem rot_pi_div_four_eq :
@@ -207,29 +189,14 @@ theorem phaseM_one_conjTranspose : (phaseM 1)ᴴ = phaseM 3 := by
     rw [Complex.star_def, Complex.conj_I, pow_three, Complex.I_mul_I]
     ring
 
-/-- A Pauli `X^a` applied to a vector. -/
-theorem pmat_zero_mulVec_apply {Q : Type} [Fintype Q] [DecidableEq Q] (a : Q → F2)
-    (v : (Q → F2) → ℂ) (t : Q → F2) : (CSSTower.pmat a 0 *ᵥ v) t = v (t + a) := by
-  have haa : ∀ u : Q → F2, u + a + a = u := fun u => by
-    funext i
-    simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-  simp only [mulVec, dotProduct, CSSTower.pmat_apply, Pi.zero_apply, zero_mul,
-    Finset.sum_const_zero, CSSTower.sg_zero, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (t + a)]
-  · rw [ite_eq_left (haa t).symm]
-  · intro s _ hs
-    rw [ite_eq_right]
-    rintro rfl
-    exact hs (haa s).symm
-  · simp
-
 /-- The Kraus operator of the preparation of `|0⟩` with outcome `b` is `|0⟩⟨b|` on `q`. -/
 theorem baseKraus_prep_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (b : Bool)
     (ψ : (Q → F2) → ℂ) :
     CSSTower.baseKraus false (.prep q) b *ᵥ ψ = place1 q (ket0bra (CSSTower.bf b)) *ᵥ ψ := by
   funext t
   simp only [CSSTower.baseKraus, Bool.false_eq_true, ↓reduceIte, ← mulVec_mulVec,
-    pmat_zero_mulVec_apply, measProj_Z_mulVec_apply, place1_mulVec_apply, ket0bra, of_apply]
+    CSSTower.pmat_zero_mulVec_apply, MagicRealize.measZ_mulVec, place1_mulVec_apply, ket0bra,
+    of_apply]
   have ha : ∀ i, (t + CSSTower.toF (Pi.single q b)) i =
       if i = q then t q + CSSTower.bf b else t i := fun i => by
     by_cases hi : i = q
@@ -254,11 +221,6 @@ section Records
 
 open CSSTower
 
-/-- A location changes the record only at its own label. -/
-theorem qupd_of_ne {Q L : Type} [DecidableEq L] {j l : L} (h : j ≠ l) (op : Op Q) (c : Bool)
-    (r : L → Bool) : qupd l op c r j = r j := by
-  cases op <;> simp [qupd, Function.update_of_ne h]
-
 /-- Locations appended to a program leave the record at the other labels. -/
 theorem qrec_append_of_notMem {Q L : Type} [DecidableEq L] (β : L → Bool) (F : L → Fault)
     (P S : List (L × Op Q)) (m : L → Bool) {j : L} (hj : j ∉ S.map Prod.fst) :
@@ -275,7 +237,7 @@ theorem qrec_append_of_notMem {Q L : Type} [DecidableEq L] (β : L → Bool) (F 
 theorem hkraus_zero {Q : Type} [Fintype Q] [DecidableEq Q] (β h : Bool) (op : Op Q) (b : Bool) :
     HTower.hkraus β h op 0 b = HTower.baseH β h op b := by
   rw [HTower.hkraus, STower.faultX_zero, STower.faultZ_zero, toF_zero,
-    MagicRealize.pmat_zero_zero', Matrix.one_mul]
+    QCoh.pmat_zero_zero, Matrix.one_mul]
 
 end Records
 
@@ -291,10 +253,6 @@ def liftR (c : Option A.C.L → F2) (ψ : (A.C.Q → F2) → ℂ) (τ : UQ A →
   if τ ∘ Sum.inr = c then ψ (τ ∘ Sum.inl) else 0
 
 theorem liftQ_eq_liftR (ψ : (A.C.Q → F2) → ℂ) : liftQ A ψ = liftR A 0 ψ := rfl
-
-/-- The density matrix of a vector. -/
-noncomputable abbrev pureM {X : Type} (φ : X → ℂ) : Matrix X X ℂ :=
-  vecMulVec φ (star φ)
 
 section OneLocation
 
@@ -325,7 +283,8 @@ theorem cxQ_inl_mulVec_liftR (a b : A.C.Q) (h : a ≠ b) :
     cxQ (Sum.inl a : UQ A) (Sum.inl b) *ᵥ liftR A c ψ = liftR A c (Clifford.cnot a b *ᵥ ψ) := by
   funext τ
   rw [cxQ, permM_mulVec_apply (cxMap_cxMap (fun e => h (Sum.inl_injective e)))]
-  simp only [liftR, MagicRealize.cnot_mulVec h, cxMap, update_inl_comp_inr, update_inl_comp_inl]
+  simp only [liftR, GateTeleportation.cnot_mulVec_apply h, cxMap, update_inl_comp_inr,
+    update_inl_comp_inl]
   rfl
 
 /-- A sum of two bits vanishes when they agree. -/
@@ -349,7 +308,7 @@ theorem measZ_mulVec_cx_liftR (l : A.C.L) (q : A.C.Q) (o : F2) (hc : c (some l) 
   have h2 : cxMap (Sum.inl q : UQ A) (Sum.inr (some l)) τ ∘ Sum.inr =
       Function.update (τ ∘ Sum.inr) (some l) (τ (Sum.inr (some l)) + τ (Sum.inl q)) :=
     Function.update_comp_eq_of_injective _ Sum.inr_injective _ _
-  simp only [liftR, h1, h2, measProj_Z_mulVec_apply, hZ, Matrix.of_apply, Function.comp_apply]
+  simp only [liftR, h1, h2, MagicRealize.measZ_mulVec, hZ, Matrix.of_apply, Function.comp_apply]
   by_cases ho : τ (Sum.inr (some l)) = o
   · subst ho
     simp only [and_self, ↓reduceIte, one_mul]
@@ -369,12 +328,10 @@ theorem measZ_mulVec_cx_liftR (l : A.C.L) (q : A.C.Q) (o : F2) (hc : c (some l) 
     simp [ho, e2]
 
 /-- A phase of modulus one disappears in the density matrix. -/
-theorem pureM_smul {X : Type} (k : ℂ) (hk : ‖k‖ = 1) (φ : X → ℂ) : pureM (k • φ) = pureM φ := by
+theorem pureM_smul {X : Type} (k : ℂ) (hk : ‖k‖ = 1) (φ : X → ℂ) : ketBra (k • φ) = ketBra φ := by
   have : k * star k = 1 := by
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hk]; simp
-  ext i j
-  simp only [vecMulVec_apply, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
-  linear_combination (φ i * star (φ j)) * this
+  rw [ketBra_smul, this, one_smul]
 
 /-- The lift of a vector is linear in the vector. -/
 theorem liftR_smul (k : ℂ) : liftR A c (k • ψ) = k • liftR A c ψ := by
@@ -385,70 +342,70 @@ theorem liftR_smul (k : ℂ) : liftR A c (k • ψ) = k • liftR A c ψ := by
 /-- A preparation of the circuit is the preparation of the program: the two Kraus operators
 `|0⟩⟨b|`. -/
 theorem runK_trOp_prep :
-    runK (trOp A (l, .prep q)) (Pi.single m (pureM (liftR A c ψ))) =
-      Pi.single m (∑ b : Bool, pureM (liftR A c (baseKraus false (.prep q) b *ᵥ ψ))) := by
+    runK (trOp A (l, .prep q)) (Pi.single m (ketBra (liftR A c ψ))) =
+      Pi.single m (∑ b : Bool, ketBra (liftR A c (baseKraus false (.prep q) b *ᵥ ψ))) := by
   rw [show trOp A (l, .prep q) = [.prep (.inl q)] from rfl, runK_single]
   change ∑ x : F2, Pi.single (M := fun _ => _) m
-    (place1 (Sum.inl q : UQ A) (ket0bra x) * pureM (liftR A c ψ) *
+    (place1 (Sum.inl q : UQ A) (ket0bra x) * ketBra (liftR A c ψ) *
       (place1 (Sum.inl q : UQ A) (ket0bra x))ᴴ) = _
-  simp only [conj_vecMulVec, place1_inl_mulVec_liftR, baseKraus_prep_mulVec]
+  simp only [mul_ketBra_mul_conjTranspose, place1_inl_mulVec_liftR, baseKraus_prep_mulVec]
   refine (Fin.sum_univ_two _).trans ?_
   rw [Fintype.sum_bool, ← Pi.single_add, add_comm]
   rfl
 
 /-- A `CNOT` of the circuit is the `CNOT` of the program. -/
 theorem runK_trOp_cnot (a b : A.C.Q) (h : a ≠ b) :
-    runK (trOp A (l, .cnot a b h)) (Pi.single m (pureM (liftR A c ψ))) =
-      Pi.single m (pureM (liftR A c (Clifford.cnot a b *ᵥ ψ))) := by
+    runK (trOp A (l, .cnot a b h)) (Pi.single m (ketBra (liftR A c ψ))) =
+      Pi.single m (ketBra (liftR A c (Clifford.cnot a b *ᵥ ψ))) := by
   rw [show trOp A (l, .cnot a b h) = [.cx (.inl a) (.inl b)] from rfl, runK_single]
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
-    (cxQ (Sum.inl a : UQ A) (Sum.inl b) * pureM (liftR A c ψ) *
+    (cxQ (Sum.inl a : UQ A) (Sum.inl b) * ketBra (liftR A c ψ) *
       (cxQ (Sum.inl a : UQ A) (Sum.inl b))ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, cxQ_inl_mulVec_liftR A c ψ a b h]
+  rw [Fintype.sum_unique, mul_ketBra_mul_conjTranspose, cxQ_inl_mulVec_liftR A c ψ a b h]
 
 /-- A measurement of the circuit, copied onto its record qubit in `|0⟩`: the outcome `o` is
 written in the memory and in the record qubit, and the qubit is projected. -/
 theorem runK_trOp_meas (hc : c (some l) = 0) :
-    runK (trOp A (l, .meas q)) (Pi.single m (pureM (liftR A c ψ))) =
+    runK (trOp A (l, .meas q)) (Pi.single m (ketBra (liftR A c ψ))) =
       ∑ o : F2, Pi.single (Function.update m (.inr (some l)) o)
-        (pureM (liftR A (Function.update c (some l) o)
+        (ketBra (liftR A (Function.update c (some l) o)
           (Pauli.measProj (Pauli.Z q) o *ᵥ ψ))) := by
   rw [show trOp A (l, .meas q) = [.cx (.inl q) (.inr (some l))] ++ [.measZ (.inr (some l))]
     from rfl, runK_append, runK_single]
   change runK _ (∑ _x : Unit, Pi.single (M := fun _ => _) m
-    (cxQ (Sum.inl q : UQ A) (Sum.inr (some l)) * pureM (liftR A c ψ) *
+    (cxQ (Sum.inl q : UQ A) (Sum.inr (some l)) * ketBra (liftR A c ψ) *
       (cxQ (Sum.inl q : UQ A) (Sum.inr (some l)))ᴴ)) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, runK_single]
+  rw [Fintype.sum_unique, mul_ketBra_mul_conjTranspose, runK_single]
   change ∑ o : F2, Pi.single (M := fun _ => _) (Function.update m (.inr (some l)) o)
     (place1 (Sum.inr (some l) : UQ A) (hZ o) * _ * (place1 (Sum.inr (some l) : UQ A) (hZ o))ᴴ) = _
-  simp only [conj_vecMulVec, measZ_mulVec_cx_liftR A c ψ l q _ hc]
+  simp only [mul_ketBra_mul_conjTranspose, measZ_mulVec_cx_liftR A c ψ l q _ hc]
 
 /-- A wait with the Hadamard flag is the Hadamard gate of the program. -/
 theorem runK_trOp_wait_had (h : A.had (fun _ => false) l = true) :
-    runK (trOp A (l, .wait q)) (Pi.single m (pureM (liftR A c ψ))) =
-      Pi.single m (pureM (liftR A c (Clifford.hadamard q *ᵥ ψ))) := by
+    runK (trOp A (l, .wait q)) (Pi.single m (ketBra (liftR A c ψ))) =
+      Pi.single m (ketBra (liftR A c (Clifford.hadamard q *ᵥ ψ))) := by
   rw [show trOp A (l, .wait q) = [.had (.inl q)] by simp [trOp, h], runK_single]
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
-    (place1 (Sum.inl q : UQ A) hadM * pureM (liftR A c ψ) * (place1 (Sum.inl q : UQ A) hadM)ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, place1_inl_mulVec_liftR, hadM_eq]
+    (place1 (Sum.inl q : UQ A) hadM * ketBra (liftR A c ψ) * (place1 (Sum.inl q : UQ A) hadM)ᴴ) = _
+  rw [Fintype.sum_unique, mul_ketBra_mul_conjTranspose, place1_inl_mulVec_liftR, hadM_eq]
   rfl
 
 /-- A wait without the Hadamard flag is the phase gate of the program, chosen on the record in
 the memory: `S` or `S†` if the phase flag holds, the identity otherwise. The global phase of
 `Clifford.phaseGate` disappears in the density matrix. -/
 theorem runK_trOp_wait_ph (h : A.had (fun _ => false) l = false) :
-    runK (trOp A (l, .wait q)) (Pi.single m (pureM (liftR A c ψ))) =
-      Pi.single m (pureM (liftR A c
+    runK (trOp A (l, .wait q)) (Pi.single m (ketBra (liftR A c ψ))) =
+      Pi.single m (ketBra (liftR A c
         ((if A.ph (recOf A m) l then STower.sgate (A.C.dg l) q else 1) *ᵥ ψ))) := by
   rw [show trOp A (l, .wait q) = [.phase (.inl q) fun m =>
       if A.ph (recOf A m) l then (if A.C.dg l then 3 else 1) else 0] by simp [trOp, h],
     runK_single]
   change ∑ _x : Unit, Pi.single (M := fun _ => _) m
-    (place1 (Sum.inl q : UQ A) (phaseM _) * pureM (liftR A c ψ) *
+    (place1 (Sum.inl q : UQ A) (phaseM _) * ketBra (liftR A c ψ) *
       (place1 (Sum.inl q : UQ A) (phaseM _))ᴴ) = _
-  rw [Fintype.sum_unique, conj_vecMulVec, place1_inl_mulVec_liftR]
+  rw [Fintype.sum_unique, mul_ketBra_mul_conjTranspose, place1_inl_mulVec_liftR]
   congr 1
-  change pureM _ = pureM _
+  change ketBra _ = ketBra _
   set k := Complex.exp (-(Real.pi / 4 * Complex.I))
   have hk : ‖k‖ = 1 := by
     rw [Complex.norm_exp]; simp
@@ -539,7 +496,7 @@ noncomputable def branches (P : List (A.C.L × Op A.C.Q)) : Finset (A.C.L → Bo
 noncomputable def brTerm (ψ : (A.C.Q → F2) → ℂ) (P : List (A.C.L × Op A.C.Q)) (m : A.C.L → Bool) :
     (UQ A → F2) → Matrix (UQ A → F2) (UQ A → F2) ℂ :=
   Pi.single (memOf A (qrec A.C.basis 0 P m))
-    (pureM (liftR A (cfgOf A (qrec A.C.basis 0 P m)) (brKP A P m *ᵥ ψ)))
+    (ketBra (liftR A (cfgOf A (qrec A.C.basis 0 P m)) (brKP A P m *ᵥ ψ)))
 
 /-- The branches of `P` followed by `x` are the branches of `P` with an outcome at `x`. -/
 theorem sum_branches_snoc {M : Type*} [AddCommMonoid M] (P : List (A.C.L × Op A.C.Q))
@@ -621,10 +578,8 @@ theorem brKP_snoc (hprog : A.C.prog = P ++ (l, op) :: R) (m : A.C.L → Bool) (b
   exact ATower.qrec_congr _ _ _ (Function.update_of_ne hjl _ _)
 
 /-- The density matrix of the zero vector. -/
-theorem pureM_liftR_zero (c : Option A.C.L → F2) : pureM (liftR A c 0) = 0 := by
-  have : liftR A c 0 = 0 := by funext τ; simp [liftR]
-  rw [this]
-  simp
+theorem pureM_liftR_zero (c : Option A.C.L → F2) : ketBra (liftR A c 0) = 0 := by
+  rw [show liftR A c 0 = 0 by funext τ; simp [liftR], ketBra_zero]
 
 /-- A sum over the two outcomes of states with the same memory. -/
 theorem single_sum_bool {M : Type*} [AddCommMonoid M] (i : UQ A → F2) (f : Bool → M) :
@@ -674,14 +629,14 @@ theorem runK_trOp_brTerm (hA : Plain A) (hprog : A.C.prog = P ++ (l, op) :: R)
       rw [runK_trOp_wait_ph A l q _ _ _ hh', Fintype.sum_bool, recOf_memOf]
       by_cases hp : A.ph (qrec A.C.basis 0 P m) l <;>
         simp [hp, hh', baseKraus, pureM_liftR_zero, STower.faultX_zero, STower.faultZ_zero,
-          MagicRealize.pmat_zero_zero']
+          QCoh.pmat_zero_zero]
 
 end Step
 
 /-- **The run of a prefix of the body**: the sum over the branches of the prefix. -/
 theorem runK_prefix (hA : Plain A) (ψ : (A.C.Q → F2) → ℂ) (P : List (A.C.L × Op A.C.Q)) :
     ∀ R, A.C.prog = P ++ R →
-      runK (P.flatMap (trOp A)) (Pi.single 0 (pureM (liftQ A ψ))) =
+      runK (P.flatMap (trOp A)) (Pi.single 0 (ketBra (liftQ A ψ))) =
         ∑ m ∈ branches A P, brTerm A ψ P m := by
   induction P using List.reverseRecOn with
   | nil =>
@@ -692,7 +647,7 @@ theorem runK_prefix (hA : Plain A) (ψ : (A.C.Q → F2) → ℂ) (P : List (A.C.
         mem_filter, mem_univ, true_and, mem_singleton]
       exact ⟨fun h => funext h, fun h l => by rw [h]; rfl⟩
     rw [hB, sum_singleton, brTerm]
-    change _ = Pi.single (M := fun _ => _) (memOf A 0) (pureM (liftR A (cfgOf A 0) (1 *ᵥ ψ)))
+    change _ = Pi.single (M := fun _ => _) (memOf A 0) (ketBra (liftR A (cfgOf A 0) (1 *ᵥ ψ)))
     rw [memOf_zero, cfgOf_zero, one_mulVec, liftQ_eq_liftR]
     rfl
   | append_singleton P x ih =>
@@ -704,7 +659,7 @@ theorem runK_prefix (hA : Plain A) (ψ : (A.C.Q → F2) → ℂ) (P : List (A.C.
     exact Finset.sum_congr rfl fun m _ => runK_trOp_brTerm hA hprog ψ m
 
 /-- The diagonal of the density matrix of a vector. -/
-theorem re_pureM_apply {X : Type} (v : X → ℂ) (τ : X) : (pureM v τ τ).re = ‖v τ‖ ^ 2 := by
+theorem re_pureM_apply {X : Type} (v : X → ℂ) (τ : X) : (ketBra v τ τ).re = ‖v τ‖ ^ 2 := by
   change (v τ * star (v τ)).re = _
   rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
 
@@ -726,10 +681,11 @@ of the circuit in `ψ`, the ideal run of the body, read through the record in th
 law `A.adaptLaw` of the circuit on `ψ`. The vector `ψ` need not be normalized. -/
 theorem lawK_runK_bodyKs [DecidableEq Out] (hA : Plain A) (ψ : (A.C.Q → F2) → ℂ) :
     lawK (fun m _ => A.C.readout (recOf A m))
-        (runK (bodyKs A) (Pi.single 0 (pureM (liftQ A ψ)))) =
-      A.adaptLaw (pureM ψ) := by
+        (runK (bodyKs A) (Pi.single 0 (ketBra (liftQ A ψ)))) =
+      A.adaptLaw (ketBra ψ) := by
   funext x
-  rw [bodyKs, runK_prefix A hA ψ A.C.prog [] (List.append_nil _).symm, QDistill.adaptLaw_brK]
+  rw [bodyKs, runK_prefix A hA ψ A.C.prog [] (List.append_nil _).symm,
+    show ketBra ψ = vecMulVec ψ (star ψ) from rfl, QDistill.adaptLaw_brK]
   have hB : branches A A.C.prog = univ := by
     ext m
     simp [branches, A.C.complete]

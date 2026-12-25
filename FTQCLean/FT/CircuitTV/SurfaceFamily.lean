@@ -40,7 +40,7 @@ theorem memory_uniform (d T : ℕ) (hd : 1 ≤ d) :
       ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {p : ℝ}, 0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T))
               (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -80,7 +80,7 @@ theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
         ∀ ε > 0, ∀ᶠ d in atTop,
           ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (T d) → F2) → ℂ},
             ψ ∈ (patchCode d 0 (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw (circT (memSch d (T d)))
+            statDist (mixedDecodedOutLaw (circT (memSch d (T d)))
                 (detectorsTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d)))
                 (faultModelT (memSch d (T d)))
                 (memDemTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d))).minWeightDecoder
@@ -120,7 +120,7 @@ theorem memory_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
   have hMle : M ≤ 140 * ((T d : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := card_mech_mem_le d (T d)
   have hpow : A ^ d * p ^ ((d + 1) / 2) ≤ ρ ^ d :=
     calc A ^ d * p ^ ((d + 1) / 2) ≤ A ^ d * Real.sqrt p ^ d :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+          mul_le_mul_of_nonneg_left (BadFamily.pow_half_le_sqrt_pow _ hp0 hp1) (by positivity)
       _ = ρ ^ d := (mul_pow A _ _).symm
   have hd2 : (d : ℝ) + 1 ≤ 2 * d := by
     have : (1 : ℝ) ≤ d := by exact_mod_cast hd1
@@ -158,7 +158,7 @@ theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p))) * p ^ ((d + 1) / 2) ≤ δ →
         ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
           ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T))
               (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -169,7 +169,7 @@ theorem memory_lifetime (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
         2 * δ / (1 - 2 * δ) ≤
           ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) →
         ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)),
-          δ ≤ tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          δ ≤ statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
@@ -219,7 +219,7 @@ theorem chain_uniform (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
       ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T → F2) → ℂ},
         ψ ∈ (patchCode d k T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {p : ℝ}, 0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
@@ -260,7 +260,7 @@ theorem chain_family (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ → ℕ) (
         ∀ ε > 0, ∀ᶠ d in atTop,
           ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (T d) → F2) → ℂ},
             ψ ∈ (patchCode d k (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw (circT (chainSched d k (T d) (m0 d) (m1 d)))
+            statDist (mixedDecodedOutLaw (circT (chainSched d k (T d) (m0 d) (m1 d)))
                 (detectorsTM (chainSched d k (T d) (m0 d) (m1 d)) (chainE d k (T d) (m0 d) (m1 d))
                   (chainW d k (T d) (m0 d) (m1 d)))
                 (faultModelT (chainSched d k (T d) (m0 d) (m1 d)))
@@ -306,7 +306,7 @@ theorem chain_family (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ → ℕ) (
     card_mech_chainT_le d k (T d)
   have hpow : A ^ d * p ^ ((d + 1) / 2) ≤ ρ ^ d :=
     calc A ^ d * p ^ ((d + 1) / 2) ≤ A ^ d * Real.sqrt p ^ d :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+          mul_le_mul_of_nonneg_left (BadFamily.pow_half_le_sqrt_pow _ hp0 hp1) (by positivity)
       _ = ρ ^ d := (mul_pow A _ _).symm
   have hd2 : (d : ℝ) + 1 ≤ 2 * d := by
     have : (1 : ℝ) ≤ d := by exact_mod_cast hd1
@@ -355,7 +355,7 @@ theorem memory_family_explicit (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
         ∀ ε > 0, ∀ᶠ d in atTop,
           ∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) (T d) → F2) → ℂ},
             ψ ∈ (patchCode d 0 (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw (circT (memSch d (T d)))
+            statDist (mixedDecodedOutLaw (circT (memSch d (T d)))
                 (detectorsTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d)))
                 (faultModelT (memSch d (T d)))
                 (memDemTM (memSch d (T d)) (memEs d (T d)) (memWs d (T d))).minWeightDecoder
@@ -376,7 +376,7 @@ theorem chain_family_explicit (k : ℕ) (T : ℕ → ℕ) (m0 m1 : ℕ → ℕ �
         ∀ ε > 0, ∀ᶠ d in atTop,
           ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (T d) → F2) → ℂ},
             ψ ∈ (patchCode d k (T d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw (circT (chainSched d k (T d) (m0 d) (m1 d)))
+            statDist (mixedDecodedOutLaw (circT (chainSched d k (T d) (m0 d) (m1 d)))
                 (detectorsTM (chainSched d k (T d) (m0 d) (m1 d)) (chainE d k (T d) (m0 d) (m1 d))
                   (chainW d k (T d) (m0 d) (m1 d)))
                 (faultModelT (chainSched d k (T d) (m0 d) (m1 d)))

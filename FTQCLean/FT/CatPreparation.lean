@@ -207,9 +207,6 @@ theorem z_pt (i : α) (a : F2 × F2) (k : α) :
     Symp.z (pt i a) k = if k = i then a.2 else 0 := by
   simp [pt, Pi.single_apply]
 
-theorem pt_add (i : α) (a b : F2 × F2) : pt i (a + b) = pt i a + pt i b := by
-  simp [pt, Pi.single_add]
-
 theorem weight_pt_le [Fintype α] (i : α) (a : F2 × F2) : Symp.weight (pt i a) ≤ 1 := by
   refine (weight_le_card_of_forall {i} fun k hk => ?_).trans (by simp)
   rw [Finset.mem_singleton] at hk
@@ -826,16 +823,6 @@ theorem verifiedCatNone_accepted (t : ℕ) :
       rw [ih, chainChecks, parityCheck_out_none]
   rw [hr, chainChecks, parityCheck_bit_none]
   simp
-
-theorem verifiedCat_faults_none (t : ℕ) :
-    (verifiedCat n t).faults ⟨verifiedCatNone n, verifiedCatNone_accepted t⟩ = 0 := by
-  change (chainEnc n).faults _ + ∑ i ∈ range t, roundFaults (chainChecks n) n _ = 0
-  have h1 : (chainEnc n).faults (verifiedCatNone n).enc = 0 := by
-    simp [chainEnc, verifiedCatNone]
-  rw [h1, zero_add]
-  refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
-  change ParityFaults.count ParityFaults.none = 0
-  simp [ParityFaults.count, ParityFaults.none]
 
 /-- **Theorem 12.1 with verified cat states (equation (12.6)).** On a code of distance at least
 `2 t + 1`, the cat-state measurement of a logical Pauli operator, repeated `2 t + 1` times with

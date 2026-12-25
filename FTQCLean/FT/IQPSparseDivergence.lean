@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPSparseDepth
+import FTQCLean.ForMathlib.Combinatorics.Landau
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -155,7 +156,7 @@ theorem choose_div_two_pow_mul_le (hn : 2 ≤ n) {m : ℕ} (hm : 2 * m ≤ n - 1
     intro S
     refine pow_nonneg ?_ ℓ
     have hle : (pqw S : ℝ) ≤ n.choose 2 := by
-      rw [← card_pair, pqw, ← Finset.card_univ]
+      rw [← Landau.card_pair, pqw, ← Finset.card_univ]
       exact_mod_cast card_filter_le _ _
     rw [sub_nonneg, div_le_one hCpos]; exact hle
   have hsum : (n.choose m : ℝ) * 2 ^ (n - m) * b ^ ℓ ≤
@@ -510,7 +511,7 @@ theorem three_sub_add_le_two_pow_mul_avgCollisionSparse (hn : 5 ≤ n) (ℓ : �
   set f : (Fin n → Fin 4) → ℝ := fun S => (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ with hf
   set w := Real.exp (-(2 * ℓ / (n.choose 2 : ℝ))) with hw
   have hpqwle : ∀ S : Fin n → Fin 4, (pqw S : ℝ) ≤ n.choose 2 := fun S => by
-    rw [← card_pair, pqw, ← Finset.card_univ]
+    rw [← Landau.card_pair, pqw, ← Finset.card_univ]
     exact_mod_cast card_filter_le _ _
   have hf0 : ∀ S, 0 ≤ f S := fun S => pow_nonneg (by
     rw [sub_nonneg, div_le_one hCpos]; exact hpqwle S) ℓ

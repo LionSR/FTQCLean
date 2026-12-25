@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SteaneFTProtocol
 import FTQCLean.FT.GeneralCode.OneBitTeleport
+import FTQCLean.Stabilizer.MBQC
 
 /-!
 # The Steane `T` gadget with a fault-tolerantly prepared magic state
@@ -65,11 +66,13 @@ the distillation of Protocol 13.4.
 open Finset Matrix QCode CliffordCat
 open PauliFrame (majority)
 open PauliFrame.CatMeasCircuit (repProd)
+open MBQC (s2)
+open DistillCorrect (gT)
 
 namespace SteaneMagicT
 
 open PauliFrame PauliFrame.ECCircuit HilbertStrip.CodeSim SteaneFTProtocol
-open PauliFrame.TInjection (omega8 tau tau_one_eq)
+open PauliFrame.TInjection (tau_one_eq)
 
 /-! ### Transversal phase gates of the Steane code -/
 
@@ -186,17 +189,10 @@ theorem logProj_zL (o : F2) :
   · have : ¬ ((fun _ => o) = x ∧ (fun _ => o) = y) := fun h => hxy (h.1.symm.trans h.2)
     simp [hxy, this]
 
-/-- `1/√2`. -/
-noncomputable abbrev qinv : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
-
-theorem qinv_mul_self : qinv * qinv = 1 / 2 := by
-  rw [qinv, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem hBar_mulVec_apply (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
-    (hBar *ᵥ v) s = qinv * (v (fun _ => 0) + sgn (s 0) * v (fun _ => 1)) := by
+    (hBar *ᵥ v) s = s2 * (v (fun _ => 0) + sgn (s 0) * v (fun _ => 1)) := by
   rw [Matrix.mulVec, dotProduct, sum_fin1]
-  simp only [hBar, hadamard_one_apply, mul_zero, mul_one, sgn_zero]
+  simp only [hBar, hadamard_one_apply, mul_zero, mul_one, sgn_zero, s2]
   ring
 
 theorem phL_mulVec_apply (c : ℂ) (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
@@ -204,17 +200,17 @@ theorem phL_mulVec_apply (c : ℂ) (v : (Fin 1 → F2) → ℂ) (s : Fin 1 → F
   rw [phL, Matrix.mulVec_diagonal]
 
 theorem magicH_apply (s : Fin 1 → F2) :
-    magicH s = (if s 0 = 0 then 1 else 0) / 2 + qinv / 2 := by
+    magicH s = (if s 0 = 0 then 1 else 0) / 2 + s2 / 2 := by
   rw [magicH, Matrix.mulVec, dotProduct, Finset.sum_eq_single 0 (fun b _ hb => by simp [hb])
     (by simp)]
   simp only [logProj, sgn_zero, one_smul, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
     hBar, hadamard_one_apply, Pi.zero_apply, mul_zero, smul_eq_mul, Pi.single_eq_same, mul_one]
   by_cases h : s 0 = 0
   · have hs : s = 0 := fin1_ext.2 h
-    simp [hs, qinv]
+    simp [hs, s2]
     ring
   · have hs : s ≠ 0 := fun hs => h (by rw [hs]; rfl)
-    simp [hs, h, qinv]
+    simp [hs, h, s2]
     ring
 
 /-- **The `T`-type magic state from the `H`-type one**: `m = H̄ S̄† H̄ magicH`, a multiple of
@@ -222,19 +218,19 @@ theorem magicH_apply (s : Fin 1 → F2) :
 noncomputable def magicT : (Fin 1 → F2) → ℂ :=
   (hBar * phL (-Complex.I) * hBar) *ᵥ magicH
 
-theorem magicT_zero : magicT (fun _ => 0) = (1 + 2 * qinv - Complex.I) / 4 := by
+theorem magicT_zero : magicT (fun _ => 0) = (1 + 2 * s2 - Complex.I) / 4 := by
   rw [magicT, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
   simp only [hBar_mulVec_apply, phL_mulVec_apply, magicH_apply, sgn_zero, sgn_one]
   simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte]
-  linear_combination (1 / 2 + qinv - Complex.I / 2) * qinv_mul_self
+  linear_combination (1 / 2 + s2 - Complex.I / 2) * MBQC.s2_mul_s2
 
 /-- `e^{iπ/4} = (1 + i)/√2`. -/
-theorem omega8_eq : omega8 = qinv * (1 + Complex.I) := by
-  rw [omega8, show (Real.pi : ℂ) / 4 * Complex.I = ((Real.pi / 4 : ℝ) : ℂ) * Complex.I by
+theorem omega8_eq : RotatedCSS.omega8 = s2 * (1 + Complex.I) := by
+  rw [RotatedCSS.omega8, show (Real.pi : ℂ) / 4 * Complex.I = ((Real.pi / 4 : ℝ) : ℂ) * Complex.I by
     push_cast; ring, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Real.cos_pi_div_four, Real.sin_pi_div_four]
   have h2 : (Real.sqrt 2 : ℝ) ≠ 0 := by positivity
-  rw [qinv]
+  rw [s2]
   field_simp
   push_cast
   have hs : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = 2 := by
@@ -242,28 +238,30 @@ theorem omega8_eq : omega8 = qinv * (1 + Complex.I) := by
     norm_num
   linear_combination (1 + Complex.I) * hs / 2
 
-theorem magicT_one : magicT (fun _ => 1) = omega8 * magicT (fun _ => 0) := by
-  have h1 : magicT (fun _ => 1) = (1 + 2 * qinv + Complex.I) / 4 := by
+theorem magicT_one : magicT (fun _ => 1) = RotatedCSS.omega8 * magicT (fun _ => 0) := by
+  have h1 : magicT (fun _ => 1) = (1 + 2 * s2 + Complex.I) / 4 := by
     rw [magicT, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
     simp only [hBar_mulVec_apply, phL_mulVec_apply, magicH_apply, sgn_zero, sgn_one]
     simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte]
-    linear_combination (1 / 2 + qinv + Complex.I / 2) * qinv_mul_self
+    linear_combination (1 / 2 + s2 + Complex.I / 2) * MBQC.s2_mul_s2
   rw [h1, magicT_zero, omega8_eq]
-  linear_combination (-(1 + Complex.I) / 2) * qinv_mul_self + (qinv / 4) * Complex.I_mul_I
+  linear_combination (-(1 + Complex.I) / 2) * MBQC.s2_mul_s2 + (s2 / 4) *
+    Complex.I_mul_I
 
-theorem omega8_sq : omega8 * omega8 = Complex.I := by
+theorem omega8_sq : RotatedCSS.omega8 * RotatedCSS.omega8 = Complex.I := by
   rw [omega8_eq]
-  linear_combination (2 * Complex.I) * qinv_mul_self + (qinv * qinv) * Complex.I_mul_I
+  linear_combination (2 * Complex.I) * MBQC.s2_mul_s2 + (s2 * s2) *
+    Complex.I_mul_I
 
-theorem tau_zero_ne : tau 0 ≠ 0 := by
+theorem tau_zero_ne : gT 0 ≠ 0 := by
   rw [PauliFrame.TInjection.tau_zero]
   exact Complex.exp_ne_zero _
 
 /-- The logical `T` of one encoded qubit is diagonal. -/
-theorem tGate_fin1 : Clifford.tGate (0 : Fin 1) = Matrix.diagonal fun x => tau (x 0) := by
+theorem tGate_fin1 : Clifford.tGate (0 : Fin 1) = Matrix.diagonal fun x => gT (x 0) := by
   ext x y
   simp only [Clifford.tGate, Clifford.rot, Qubit.onSite, Matrix.piKron_apply, Fin.prod_univ_one,
-    Function.update_self, Qubit.rot, Matrix.diagonal_apply, tau]
+    Function.update_self, Qubit.rot, Matrix.diagonal_apply, gT]
   by_cases h : x = y
   · subst h
     simp
@@ -296,19 +294,16 @@ theorem contractTwo_blkCX_injectTwo {A : Type} [AddCommGroup A] [Module F2 A] [F
     exact Finset.sum_eq_zero fun b _ => by simp [ha]
   · simp
 
-/-- The phase of the transversal correction: `S†` on every qubit (the logical `S`) after the
-outcome `1`, nothing after the outcome `0`. -/
-noncomputable def corrPhase (o : F2) : ℂ := if o = 0 then 1 else -Complex.I
-
-theorem corrPhase_pow_four (o : F2) : corrPhase o ^ 4 = 1 := by
-  unfold corrPhase
+theorem corrPhase_pow_four (o : F2) : TInjection.sdagPhase o ^ 4 = 1 := by
+  unfold TInjection.sdagPhase
   split_ifs
   · simp
   · rw [neg_pow, Complex.I_pow_four]
     norm_num
 
-theorem star_corrPhase_mul (o : F2) : star (corrPhase o) * corrPhase o = 1 := by
-  unfold corrPhase
+theorem star_corrPhase_mul (o : F2) : star (TInjection.sdagPhase o) * TInjection.sdagPhase o =
+    1 := by
+  unfold TInjection.sdagPhase
   split_ifs
   · simp
   · simp
@@ -317,7 +312,8 @@ theorem star_corrPhase_mul (o : F2) : star (corrPhase o) * corrPhase o = 1 := by
 logical correction `diag(1, c_o³)` after the logical circuit with the ancilla `magicT` is a
 multiple of the logical `T`. -/
 theorem corr_teleport_eq (o : F2) :
-    ∃ c : ℂ, phL (corrPhase o ^ 3) * contractTwo (Pi.single (fun _ : Fin 1 => o) (1 : ℂ)) *
+    ∃ c : ℂ, phL (TInjection.sdagPhase o ^ 3) * contractTwo (Pi.single (fun _ : Fin 1 => o) (1 : ℂ))
+    *
       HilbertMB.Stab.blkCX (0 : Fin 2) 1 (Fin 1 → F2) * injectTwo magicT =
         c • Clifford.tGate (0 : Fin 1) := by
   have hm := magicT_one
@@ -338,9 +334,10 @@ theorem corr_teleport_eq (o : F2) :
   have hx : ∀ x : Fin 1 → F2, x = (fun _ => 0) ∨ x = fun _ => 1 := fun x =>
     (F2.eq_zero_or_eq_one (x 0)).imp fin1_ext.2 fin1_ext.2
   rcases F2.eq_zero_or_eq_one o with rfl | rfl
-  · refine ⟨magicT (fun _ => 0) / tau 0, ?_⟩
+  · refine ⟨magicT (fun _ => 0) / gT 0, ?_⟩
     rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (contractTwo _),
-      contractTwo_blkCX_injectTwo, corrPhase, ite_eq_left rfl, one_pow, phL_one, Matrix.one_mul,
+      contractTwo_blkCX_injectTwo, TInjection.sdagPhase, ite_eq_left rfl, one_pow, phL_one,
+      Matrix.one_mul,
       tGate_fin1]
     ext x y
     simp only [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul]
@@ -352,10 +349,10 @@ theorem corr_teleport_eq (o : F2) :
         field_simp
       · rw [h01, hm]
         simp only [↓reduceIte]
-        rw [show tau 1 = omega8 * tau 0 from hτ]
+        rw [show gT 1 = RotatedCSS.omega8 * gT 0 from hτ]
         field_simp
     · simp [hxy]
-  · refine ⟨omega8 * magicT (fun _ => 0) / tau 0, ?_⟩
+  · refine ⟨RotatedCSS.omega8 * magicT (fun _ => 0) / gT 0, ?_⟩
     rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (contractTwo _),
       contractTwo_blkCX_injectTwo, tGate_fin1, phL, Matrix.diagonal_mul_diagonal]
     ext x y
@@ -366,8 +363,8 @@ theorem corr_teleport_eq (o : F2) :
       · rw [h10, hm]
         simp only [↓reduceIte]
         field_simp
-      · rw [h11, show tau 1 = omega8 * tau 0 from hτ]
-        simp only [↓reduceIte, show (1 : F2) ≠ 0 by decide, corrPhase]
+      · rw [h11, show gT 1 = RotatedCSS.omega8 * gT 0 from hτ]
+        simp only [↓reduceIte, show (1 : F2) ≠ 0 by decide, TInjection.sdagPhase]
         have hI3 : (-Complex.I) ^ 3 = Complex.I := by
           rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ, neg_sq, Complex.I_sq]
           ring
@@ -417,7 +414,7 @@ noncomputable def TMagicBranch.ancilla (b : TMagicBranch) : (Fin 7 → F2) → �
 `CNOT`, the noisy measurement of `Z̄` on block `1` (discarding its residual state with the label
 `ρ`), and the noisy transversal correction `(S†)^⊗7` or `1` on block `0`. -/
 noncomputable def TMagicBranch.op (b : TMagicBranch) : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
-  b.corr.E * FT.transversal1 (fun _ => phOne (corrPhase b.meas.outcome)) *
+  b.corr.E * FT.transversal1 (fun _ => phOne (TInjection.sdagPhase b.meas.outcome)) *
     contractTwo (zMeasOp b.meas b.ρ) * b.cx.op * injectTwo b.ancilla
 
 /-- The number of faults of a `T` branch. -/

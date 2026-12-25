@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPSparseCollision
+import FTQCLean.ForMathlib.Combinatorics.Landau
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -191,7 +192,7 @@ theorem le_two_pow_mul_avgCollisionSparse (ℓ : ℕ) (hn : 2 ≤ n) :
     intro S
     refine pow_nonneg ?_ ℓ
     have hle : (pqw S : ℝ) ≤ n.choose 2 := by
-      rw [← card_pair, pqw, ← Finset.card_univ]
+      rw [← Landau.card_pair, pqw, ← Finset.card_univ]
       exact_mod_cast card_filter_le _ _
     rw [sub_nonneg, div_le_one hC]; exact hle
   set A : Finset (Fin n → Fin 4) := {S | pqw S = 0} with hA
@@ -239,7 +240,7 @@ theorem two_pow_mul_avgCollisionSparse_le (ℓ : ℕ) (hn : 2 ≤ n) :
     · simp [h]
     · simp only [h, ↓reduceIte, add_zero, hq]
       have hle : (pqw S : ℝ) ≤ n.choose 2 := by
-        rw [← card_pair, pqw, ← Finset.card_univ]
+        rw [← Landau.card_pair, pqw, ← Finset.card_univ]
         exact_mod_cast card_filter_le _ _
       have h1 : (1 : ℝ) ≤ pqw S := by exact_mod_cast Nat.one_le_iff_ne_zero.2 h
       refine pow_le_pow_left₀ ?_ ?_ ℓ

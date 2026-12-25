@@ -76,8 +76,6 @@ noncomputable def lawOn [DecidableEq Out] (N : KNoise D K q) (φ : (D.Q → F2) 
 noncomputable def law [DecidableEq Out] (N : KNoise D K q) : Out → ℝ :=
   N.val.law
 
-theorem law_toKNoise [DecidableEq Out] (N : ChanNoise D K q) : N.toKNoise.law = N.law := rfl
-
 /-- **Independent noise is isometric**: every location preserves the norm of the states whose
 cell is clear. -/
 theorem isIsometric (N : KNoise D K q) : N.val.IsIsometric :=

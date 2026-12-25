@@ -205,9 +205,9 @@ theorem mem_inv_top (hst : C.startSet ⊆ D) (x : (B → Lb') × (B → Rb) → 
     · subst h1
       by_cases h2 : q₂ = p₂
       · subst h2
-        simp [tens]
-      · simp [tens, h2, Ne.symm h2]
-    · simp [tens, h1, Ne.symm h1]
+        simp [OperatorQEC.tensorVec]
+      · simp [OperatorQEC.tensorVec, h2, Ne.symm h2]
+    · simp [OperatorQEC.tensorVec, h1, Ne.symm h1]
 
 include hD hec hK in
 /-- **Lemma 15.7 for one level, with a logical operator between two locations** (Gottesman, Section

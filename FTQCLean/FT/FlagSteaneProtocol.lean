@@ -143,8 +143,6 @@ noncomputable def steaneProtocol : FTProtocol Steane713.code logicalFrame 1 :=
   flagProtocol logicalFrame distGE_code 0 (by norm_num) circ 6 hat_code.symm cs dist_single
     dist_flag
 
-theorem steaneProtocol_ec : steaneProtocol.ec = steaneCodeFTEC := rfl
-
 /-- **The locations of the protocol for the Steane code with flag error correction.** -/
 noncomputable def steaneLocations :
     steaneProtocol.Locations (FlagLe (Fin 7) 6 4)
@@ -168,4 +166,3 @@ theorem steaneProtocol_levelReduces {n : ℕ} (c : Fin n → FTProtocol.GateLabe
 end FlagSteaneCode
 
 end PauliFrame
-

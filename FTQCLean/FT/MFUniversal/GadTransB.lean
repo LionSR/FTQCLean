@@ -34,6 +34,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open HilbertMB.CompiledEC (dq)
 
 namespace HilbertMB
 
@@ -48,20 +49,20 @@ section Columns
 variable {W : Type} [DecidableEq W]
 
 /-- **The copy `i` of the bits**: the data wire `i` of the block of every wire. -/
-def cpy (y : W × ECQ2 → F2) (i : Fin 7) : W → F2 := fun w => y (w, dW i)
+def cpy (y : W × ECQ2 → F2) (i : Fin 7) : W → F2 := fun w => y (w, dq i)
 
 /-- A change of the wires of a column leaves the other copies unchanged. -/
-theorem cpy_eq_of_off {k : WLoc (W × ECQ2)} {j : Fin 7} (hk : ∀ x ∈ k.supp, x.2 = dW j)
+theorem cpy_eq_of_off {k : WLoc (W × ECQ2)} {j : Fin 7} (hk : ∀ x ∈ k.supp, x.2 = dq j)
     {y z : W × ECQ2 → F2} (h : ∀ x, x ∉ k.supp → z x = y x) {i : Fin 7} (hij : i ≠ j) :
     cpy z i = cpy y i :=
-  funext fun w => h (w, dW i) fun hw => hij (dW_inj.1 (hk _ hw))
+  funext fun w => h (w, dq i) fun hw => hij (dW_inj.1 (hk _ hw))
 
 /-- **The runs of columns**: if the location `g i` acts on the column `i` and its ideal
 transitions apply `π` to the copy `i`, then a run of the columns of `L` with `b` faults applies
 `π` to every copy of `L` outside at most `b` copies, and leaves the copies outside `L`
 unchanged. -/
 theorem sem_map_cols [Fintype W] {π : (W → F2) → W → F2} (g : Fin 7 → WLoc (W × ECQ2))
-    (hsupp : ∀ i, ∀ x ∈ (g i).supp, x.2 = dW i)
+    (hsupp : ∀ i, ∀ x ∈ (g i).supp, x.2 = dq i)
     (hstep : ∀ i a y y', (g i).fam.op a y' y ≠ 0 → cpy y' i = π (cpy y i)) :
     ∀ L : List (Fin 7), L.Nodup → ∀ {b : ℕ} {y y' : W × ECQ2 → F2}, Sem (L.map g) b y y' →
       ∃ Fb : Finset (Fin 7), Fb.card ≤ b ∧ (∀ i ∈ L, i ∉ Fb → cpy y' i = π (cpy y i)) ∧
@@ -104,14 +105,14 @@ theorem word_of_cols {T : Finset W} {π : (W → F2) → W → F2}
     {y y' : W × ECQ2 → F2} {b s : ℕ} (hbs : b ≤ s)
     (hcol : ∃ Fb : Finset (Fin 7), Fb.card ≤ b ∧ ∀ i, i ∉ Fb → cpy y' i = π (cpy y i))
     (r : W → ℕ) (hr : ∑ w ∈ T, r w + s ≤ 1)
-    (hin : ∀ w ∈ T, repWt (syn7 fun i => y (w, dW i)) ≤ r w) :
-    (∀ w ∈ T, repWt (syn7 fun i => y' (w, dW i)) ≤ ∑ w ∈ T, r w + s) ∧
-      ∀ w ∈ T, maj7 (fun i => y' (w, dW i)) = π (fun v => maj7 fun i => y (v, dW i)) w := by
+    (hin : ∀ w ∈ T, repWt (syn7 fun i => y (w, dq i)) ≤ r w) :
+    (∀ w ∈ T, repWt (syn7 fun i => y' (w, dq i)) ≤ ∑ w ∈ T, r w + s) ∧
+      ∀ w ∈ T, maj7 (fun i => y' (w, dq i)) = π (fun v => maj7 fun i => y (v, dq i)) w := by
   obtain ⟨Fb, hFb, hcol⟩ := hcol
   have hrw : ∀ w ∈ T, r w ≤ 1 := fun w hw =>
     (Finset.single_le_sum (fun v _ => Nat.zero_le (r v)) hw).trans (by omega)
   have hbad : ∀ w, ∃ Fw : Finset (Fin 7), w ∈ T →
-      Fw.card ≤ r w ∧ ∀ i, i ∉ Fw → y (w, dW i) = maj7 fun i => y (w, dW i) := by
+      Fw.card ≤ r w ∧ ∀ i, i ∉ Fw → y (w, dq i) = maj7 fun i => y (w, dq i) := by
     intro w
     by_cases hw : w ∈ T
     · obtain ⟨Fw, h1, h2⟩ := exists_bad_of_repWt (hrw w hw) (hin w hw)
@@ -123,7 +124,7 @@ theorem word_of_cols {T : Finset W} {π : (W → F2) → W → F2}
     (Finset.card_union_le _ _).trans (add_le_add (Finset.card_biUnion_le.trans
       (Finset.sum_le_sum fun w hw => (hFi w hw).1)) (hFb.trans hbs))
   have hout : ∀ w ∈ T, ∀ i, i ∉ Fo →
-      y' (w, dW i) = π (fun v => maj7 fun i => y (v, dW i)) w := by
+      y' (w, dq i) = π (fun v => maj7 fun i => y (v, dq i)) w := by
     intro w hw i hi
     have hiF : i ∉ Fb := fun h => hi (Finset.mem_union_right _ h)
     have hiT : ∀ v ∈ T, i ∉ Fi v := fun v hv h =>
@@ -305,7 +306,7 @@ theorem gadOK_of_bitCols {bit : W → Bool} {k : WLoc W} (hT : ∀ w ∈ k.supp,
     (y := fun x => (z' x.1).1 x.2) (y' := fun x => (z x.1).1 x.2)
     (e := fun x => (z' x.1).2 x.2) (e' := fun x => (z x.1).2 x.2) hz
   rw [hL] at hsem
-  have hsupp : ∀ i, ∀ x ∈ (k.map (col i)).supp, x.2 = dW i := fun i x hx => by
+  have hsupp : ∀ i, ∀ x ∈ (k.map (col i)).supp, x.2 = dq i := fun i x hx => by
     rw [WLoc.supp_map, Finset.mem_map] at hx
     obtain ⟨w, -, rfl⟩ := hx
     rfl
@@ -351,7 +352,7 @@ theorem gadOK_reset {bit : W → Bool} (c : W) (h : (WLoc.reset c).Ok bit) :
   intro i a y y' hy
   rw [eq_update_of_reset hy]
   funext w
-  change Function.update y (c, dW i) 0 (w, dW i) = Function.update (cpy y i) c 0 w
+  change Function.update y (c, dq i) 0 (w, dq i) = Function.update (cpy y i) c 0 w
   simp only [cpy, Function.update_apply, Prod.mk.injEq, and_true]
 
 /-- **The transversal reversible gate on bits is correct with at most one fault**: the gate

@@ -256,7 +256,8 @@ theorem exists_passes_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
     (hf : ∀ x, f x ≠ 1 → (K.cdata C).Hits (Fc K C F') (aft K C k) x) {s : (B → Rb) → ℂ}
     (hs : Passes K.code (Rk K C F' D k) s) (S : Finset B)
     (hS : ∀ b ∈ S, ∃ u, FU C k b u ∧ u ∉ D ∧ K.Idle Q (C.prog.sh u)) :
-    ∃ s', (∀ φ, bdec K.code (piKron (blkPart S f)) *ᵥ tens φ s = tens φ s') ∧
+    ∃ s', (∀ φ, bdec K.code (piKron (blkPart S f)) *ᵥ OperatorQEC.tensorVec φ s =
+        OperatorQEC.tensorVec φ s') ∧
       Passes K.code (fun b r => b ∉ S ∧ Rk K C F' D k b r) s' := by
   induction S using Finset.induction_on with
   | empty =>
@@ -292,11 +293,13 @@ theorem exists_passes_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
       have h4 := congrArg (dplace (B := B) (C.prog.pos u)) hY
       rw [dplace_mul, dplace_kronecker, dplace_kronecker, lift_one] at h4
       rw [piKron_blkPart_insert hb, bdec_mul, ← mulVec_mulVec, h1, piKron_eq_lift _ hbl, bdec_lift]
-      have h6 : tens φ s₁ = ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ lift (C.prog.pos u)
-          (K.code.gFilt univ fun c => lead K C F' u (C.prog.pos u c))) *ᵥ tens φ s₁ := by
+      have h6 : OperatorQEC.tensorVec φ s₁ =
+          ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ lift (C.prog.pos u)
+            (K.code.gFilt univ fun c => lead K C F' u (C.prog.pos u c))) *ᵥ
+              OperatorQEC.tensorVec φ s₁ := by
         rw [kronecker_mulVec_tens, one_mulVec, h3]
       rw [h6, mulVec_mulVec]
-      refine (congrArg (· *ᵥ tens φ s₁) h4).trans ?_
+      refine (congrArg (· *ᵥ OperatorQEC.tensorVec φ s₁) h4).trans ?_
       rw [kronecker_mulVec_tens, one_mulVec]
     · have hb' : b' ≠ C.prog.pos u c := fun h' => h.1 (h' ▸ mem_insert_self _ _)
       have h5 : BlockCode.place1 b' (K.code.filt r) * lift (C.prog.pos u) Y =

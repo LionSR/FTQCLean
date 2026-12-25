@@ -99,7 +99,7 @@ rounds `T ≤ A N_m^β`, every circuit with block-linear gates and noisy transve
 `B` blocks of `hgp (H m) (H m)` fails with probability at most `ε` (`GatesMeasBound`). -/
 theorem exists_css_constant_overhead_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
+      (∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (famN c r m : ℝ) * ((r : ℝ) - c) ^ 2 = (famK c r m : ℝ) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧

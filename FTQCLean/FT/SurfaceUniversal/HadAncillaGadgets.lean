@@ -174,7 +174,7 @@ theorem ancResetOp_complete (S : PatchSource m v p β) (κ : Type) [Fintype κ]
       Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
   simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec,
     SurfaceUniversal.vecMulVec_single_mulVec, vecNormSq_smul, ← Finset.mul_sum, S.complete,
-    mul_one, SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+    mul_one, Pauli.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
 
 open SurfaceUniversal in
@@ -193,7 +193,7 @@ theorem exists_mulVec_ket_of_not_resetFails (S : PatchSource m v p β) (F : Fins
   by_cases hs : hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ
       (r.1 + F2.indicator (S.readFlips F)) = 0
   · refine ⟨κ₀ * (nX m)⁻¹, fun a => ?_⟩
-    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply,
+    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
       read_apply (readProblem_minWeight_consistent m)
         ((surfaceLogicalBlock m).ket_mem_codeSpace a) r.1 _ (not_not.mp hgood) hs,
       ← hb, ket_apply_smul, hκ]
@@ -203,9 +203,9 @@ theorem exists_mulVec_ket_of_not_resetFails (S : PatchSource m v p β) (F : Fins
       exact sum_congr rfl fun _ _ => by ring_nf
     · simp [ha, vecMulVec_apply]
   · refine ⟨0, fun a => ?_⟩
-    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply,
-      apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
-        fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
+    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
+      Gadget.cssCode_codeSpace_support ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+        fun hd => hs ((mem_surfaceCode_C_Z_dual_iff _ _).1 hd), zero_smul, zero_smul]
 
 /-- **The law of the reset of the ancilla from a source**: unless it fails, a multiple of the
 encoded reset of the ancilla to `s.vec` with the decoded outcome. -/

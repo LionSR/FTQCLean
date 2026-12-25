@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.PhaseCode
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.SiteLabels
 
@@ -378,10 +379,6 @@ end Wiring
 
 section Position
 
-/-- The majority of three bits. -/
-def maj3 (v : Fin 3 → Bool) : Bool :=
-  (v 0 && v 1) || (v 0 && v 2) || (v 1 && v 2)
-
 /-- The number of bits of a block that differ from `b`. -/
 def wrongs (v : Fin 3 → Bool) (b : Bool) : ℕ :=
   #{i | v i ≠ b}
@@ -415,7 +412,7 @@ def single (s₀ : Fin 10) (v : MFault) : Fin 10 → Option MFault :=
   fun s => if s = s₀ then some v else none
 
 theorem posOut_none : ∀ (i : Fin 3) (d a : Fin 3 → Bool),
-    posOut i (fun _ => none) d a = Function.update d i (maj3 d) := by
+    posOut i (fun _ => none) d a = Function.update d i (PhaseTower.maj3 d) := by
   decide
 
 theorem wrongs_posOut_single : ∀ (i : Fin 3) (b : Bool) (a : Fin 3 → Bool) (s₀ : Fin 10)
@@ -444,33 +441,35 @@ def ecOut (G : ECLoc → Option MFault) (v : Fin 3 → Bool) (a : Fin 3 → Fin 
 def nfault (G : ECLoc → Option MFault) : ℕ :=
   #{a | G a ≠ none}
 
-theorem maj3_eq_of_wrongs_le : ∀ (v : Fin 3 → Bool) (b : Bool), wrongs v b ≤ 1 → maj3 v = b := by
+theorem maj3_eq_of_wrongs_le : ∀ (v : Fin 3 → Bool) (b : Bool), wrongs v b ≤ 1 → PhaseTower.maj3 v =
+    b := by
   decide
 
-theorem wrongs_maj3_le : ∀ v : Fin 3 → Bool, wrongs v (maj3 v) ≤ 1 := by
+theorem wrongs_maj3_le : ∀ v : Fin 3 → Bool, wrongs v (PhaseTower.maj3 v) ≤ 1 := by
   decide
 
 theorem wrongs_const (b : Bool) : wrongs (fun _ => b) b = 0 := by
   simp [wrongs]
 
 theorem ecOut_votes : ∀ v : Fin 3 → Bool,
-    Function.update (Function.update (Function.update v 0 (maj3 v)) 1
-      (maj3 (Function.update v 0 (maj3 v)))) 2
-      (maj3 (Function.update (Function.update v 0 (maj3 v)) 1
-        (maj3 (Function.update v 0 (maj3 v))))) = fun _ => maj3 v := by
+    Function.update (Function.update (Function.update v 0 (PhaseTower.maj3 v)) 1
+      (PhaseTower.maj3 (Function.update v 0 (PhaseTower.maj3 v)))) 2
+      (PhaseTower.maj3 (Function.update (Function.update v 0 (PhaseTower.maj3 v)) 1
+        (PhaseTower.maj3 (Function.update v 0 (PhaseTower.maj3 v))))) = fun _ =>
+        PhaseTower.maj3 v := by
   decide
 
 theorem wrongs_vote_le : ∀ (v : Fin 3 → Bool) (i : Fin 3) (b : Bool), wrongs v b ≤ 1 →
-    wrongs (Function.update v i (maj3 v)) b ≤ wrongs v b := by
+    wrongs (Function.update v i (PhaseTower.maj3 v)) b ≤ wrongs v b := by
   decide
 
 theorem update_const_maj3 : ∀ (i : Fin 3) (b : Bool),
-    Function.update (fun _ : Fin 3 => b) i (maj3 fun _ => b) = fun _ => b := by
+    Function.update (fun _ : Fin 3 => b) i (PhaseTower.maj3 fun _ => b) = fun _ => b := by
   decide
 
 /-- **The fault-free coherent EC outputs the codeword of the majority** of its input. -/
 theorem ecOut_none (v : Fin 3 → Bool) (a : Fin 3 → Fin 3 → Bool) :
-    ecOut (fun _ => none) v a = fun _ => maj3 v := by
+    ecOut (fun _ => none) v a = fun _ => PhaseTower.maj3 v := by
   simp only [ecOut, posOut_none]
   exact ecOut_votes v
 
@@ -484,17 +483,15 @@ theorem eq_none_of_nfault_eq_zero {G : ECLoc → Option MFault} (h : nfault G = 
 /-- **ECRP for the coherent EC** (Definition 10.13, counting form): the output differs from the
 codeword of its majority in at most as many bits as the EC gadget has faults. -/
 theorem wrongs_ecOut_maj3_le (G : ECLoc → Option MFault) (v : Fin 3 → Bool)
-    (a : Fin 3 → Fin 3 → Bool) : wrongs (ecOut G v a) (maj3 (ecOut G v a)) ≤ nfault G := by
+    (a : Fin 3 → Fin 3 → Bool) : wrongs (ecOut G v a) (PhaseTower.maj3 (ecOut G v a)) ≤
+    nfault G := by
   rcases Nat.eq_zero_or_pos (nfault G) with h | h
   · have hG : G = fun _ => none := funext (eq_none_of_nfault_eq_zero h)
     subst hG
-    rw [ecOut_none, show (maj3 fun _ : Fin 3 => maj3 v) = maj3 v by simp [maj3], wrongs_const]
+    rw [ecOut_none, show (PhaseTower.maj3 fun _ : Fin 3 => PhaseTower.maj3 v) =
+      PhaseTower.maj3 v by simp [PhaseTower.maj3], wrongs_const]
     exact Nat.zero_le _
   · exact (wrongs_maj3_le _).trans h
-
-theorem posOut_congr {i : Fin 3} {G G' : Fin 10 → Option MFault} (h : ∀ s, G s = G' s)
-    (d a : Fin 3 → Bool) : posOut i G d a = posOut i G' d a := by
-  rw [funext h]
 
 /-- **ECCP for the coherent EC** (Definition 10.14, counting form): if the input block has `w`
 wrong bits with respect to `b` and the gadget has `f` faults, `w + f ≤ 1`, the output has at most
@@ -783,7 +780,7 @@ end FT
 
 /-- The decoded register: the majority of the three cells of every cell. -/
 def dec {K : Type} (r : FK K → Bool) (c : K) : Bool :=
-  maj3 fun i => r (c, i)
+  PhaseTower.maj3 fun i => r (c, i)
 
 /-- **The fault-tolerant simulation `FT(C)` of a measurement-free circuit** with the 3-bit
 repetition code and coherent error correction: bits `FQ C.Q` (twelve per bit of `C`), register
@@ -1060,14 +1057,15 @@ omit [Fintype L] [DecidableEq L] in
 /-- The faulty outputs given to a bad location of `C` in Lemma 14.5: the majority of every output
 block of `FT(C)` after its EC gadgets, and the decoded recorded bit for a measurement. -/
 def faultVal : MInstr Q K → St (FQ Q) (FK K) → MFault
-  | .gate1 q _, s => (maj3 (blk s q), false, false)
-  | .gate2 a b _ _, s => (maj3 (blk s a), maj3 (blk s b), false)
-  | .gate3 a b c _ _ _ _, s => (maj3 (blk s a), maj3 (blk s b), maj3 (blk s c))
-  | .meas q c, s => (maj3 (blk s q), dec s.r c, false)
+  | .gate1 q _, s => (PhaseTower.maj3 (blk s q), false, false)
+  | .gate2 a b _ _, s => (PhaseTower.maj3 (blk s a), PhaseTower.maj3 (blk s b), false)
+  | .gate3 a b c _ _ _ _, s => (PhaseTower.maj3 (blk s a), PhaseTower.maj3 (blk s b),
+    PhaseTower.maj3 (blk s c))
+  | .meas q c, s => (PhaseTower.maj3 (blk s q), dec s.r c, false)
 
 omit [Fintype L] [DecidableEq L] [DecidableEq K] in
 theorem qfault_faultVal {ins : MInstr Q K} {q : Q} (hq : q ∈ ins.supp) (s : St (FQ Q) (FK K))
-    (x : Q → Bool) : ins.qfault (faultVal ins s) x q = maj3 (blk s q) := by
+    (x : Q → Bool) : ins.qfault (faultVal ins s) x q = PhaseTower.maj3 (blk s q) := by
   cases ins with
   | gate2 a b h g =>
     simp only [MInstr.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -1104,10 +1102,6 @@ variable (P) in
 outgoing links. -/
 def block (x : L × MInstr Q K) : List (Site P × MInstr (FQ Q) (FK K)) :=
   gadList P x.1 x.2 ++ ecsOf P x.1 x.2.supp
-
-omit [Fintype L] [DecidableEq K] in
-theorem ftProg_eq : ftProg P = P.flatMap (block P) :=
-  rfl
 
 /-- **One step of Lemma 14.5** (with Theorem 14.1 for the good exRec, `t = 1`): the invariant is
 kept through a location `l` of `C` and its part of `FT(C)`. -/
@@ -1193,7 +1187,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
   refine ⟨?_, fun q j hj hjb => ?_⟩
   · -- the register
     funext c
-    have hdec : dec sf₁.r c = maj3 fun i => sg.r (c, i) := by
+    have hdec : dec sf₁.r c = PhaseTower.maj3 fun i => sg.r (c, i) := by
       simp only [dec, he3]
     rw [hdec]
     cases ins with
@@ -1244,7 +1238,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
         have := nfault_le_leadCnt hconf k
         rwa [hkc] at this
       by_cases hl : l ∈ badSet hP Φ
-      · have hA : (ins.apply (stepFault hP Φ l ins sf₁) sk).x q = maj3 (blk sf₁ q) := by
+      · have hA : (ins.apply (stepFault hP Φ l ins sf₁) sk).x q = PhaseTower.maj3 (blk sf₁ q) := by
           simp only [stepFault, hl, ↓reduceIte, MInstr.apply]
           exact qfault_faultVal hq _ _
         rw [hA, ha]
@@ -1304,7 +1298,7 @@ theorem exists_run_eq (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
 omit [DecidableEq Q] [DecidableEq K] in
 theorem dec_init : dec (BitTower.St.init : St (FQ Q) (FK K)).r = (BitTower.St.init : St Q K).r := by
   funext c
-  simp [dec, maj3, BitTower.St.init]
+  simp [dec, PhaseTower.maj3, BitTower.St.init]
 
 /-- **Lemma 14.5** (Gottesman, p. 266) for measurement-free circuits with coherent error
 correction: for every fault path `Φ` of `FT(C)` and every choice `F'` of faulty outputs confined
@@ -1550,9 +1544,6 @@ theorem isCoherent_map {Q' K' : Type} (e : Q ↪ Q') (ek : K ↪ K') (ins : MIns
 theorem isCoherent_prep (q : Q) : (prep q : MInstr Q K).IsCoherent :=
   Or.inr rfl
 
-theorem isCoherent_xGate (q : Q) : (xGate q : MInstr Q K).IsCoherent :=
-  Or.inl (by decide)
-
 theorem isCoherent_cnot (a b : Q) (h : a ≠ b) : (cnot a b h : MInstr Q K).IsCoherent := by
   change Function.Bijective _
   decide
@@ -1636,13 +1627,6 @@ def demo : MCircuit Bool where
 
 theorem demo_outcome : demo.outcome (fun _ => none) = true := by
   decide
-
-theorem demo_isCoherent : demo.IsCoherent := by
-  unfold MCircuit.IsCoherent demo
-  simp only [List.forall_mem_cons]
-  exact ⟨MInstr.isCoherent_prep _, MInstr.isCoherent_xGate _, MInstr.isCoherent_prep _,
-    MInstr.isCoherent_xGate _, MInstr.isCoherent_prep _, MInstr.isCoherent_toffoli _ _ _ _ _ _,
-    trivial, fun _ h => by simp at h⟩
 
 /-- **The threshold theorem for `demo`**: for `p ≤ 1 / 16653`, the level `l` coherent simulation
 of `demo` outputs `1` except with probability at most `7 * (1 / 16653) * (16653 p) ^ (2 ^ l)`

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentCliffordLocal
 import FTQCLean.FT.Tower.MagicCompiled
 import FTQCLean.FT.GateTeleportation
 
@@ -159,32 +160,6 @@ theorem cnot_inl (c t : ι) :
       exact h1 (funext fun i => by simp)
     simp only [h1, e, ↓reduceIte]
 
-/-- The action of the `CNOT` on a vector. -/
-theorem cnot_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] {a c : Q} (hac : a ≠ c)
-    (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (Clifford.cnot a c *ᵥ v) s = v (Function.update s c (s c + s a)) := by
-  have hF : ∀ x y : F2, x + y + y = x := by decide
-  simp only [mulVec, dotProduct, Clifford.cnot, Matrix.of_apply, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (Function.update s c (s c + s a))]
-  · have : s = Function.update (Function.update s c (s c + s a)) c
-        ((Function.update s c (s c + s a)) c + (Function.update s c (s c + s a)) a) := by
-      funext x
-      by_cases hx : x = c
-      · subst hx
-        simp only [Function.update_self, Function.update_of_ne hac, hF]
-      · simp [Function.update_of_ne hx]
-    simp only [← this, ↓reduceIte]
-  · intro t _ ht
-    refine ite_eq_right_iff.mpr fun hs => absurd ?_ ht
-    funext x
-    by_cases hx : x = c
-    · subst hx
-      rw [hs]
-      simp only [Function.update_self, Function.update_of_ne hac, hF]
-    · rw [hs]
-      simp [Function.update_of_ne hx]
-  · simp
-
 /-- The action of a diagonal single-qubit operator on a vector. -/
 theorem onSite_diagonal_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (j : Q) (d : F2 → ℂ)
     (v : (Q → F2) → ℂ) (s : Q → F2) :
@@ -322,7 +297,7 @@ theorem inj_mulVec {ι α : Type} [Fintype ι] [DecidableEq ι] [Fintype α] [De
       (Clifford.cnot (Sum.inl j) (Sum.inr i) *ᵥ pst φ ν)) =
       kap • pst (Clifford.rot θ j *ᵥ φ) (Function.update ν i fun z => if z = y then 1 else 0) := by
   funext s
-  rw [onSite_diagonal_mulVec, measZ_mulVec, cnot_mulVec Sum.inl_ne_inr]
+  rw [onSite_diagonal_mulVec, measZ_mulVec, GateTeleportation.cnot_mulVec_apply Sum.inl_ne_inr]
   simp only [Pi.smul_apply, smul_eq_mul, pst]
   rw [Clifford.rot, rot_eq_diagonal, onSite_diagonal_mulVec, prod_update_fun, prod_update_inr, hν]
   have hu : ∀ z, (fun q => Function.update s (Sum.inr i) z (Sum.inl q)) = fun q => s (.inl q) :=
@@ -417,23 +392,19 @@ section Kraus
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-theorem pmat_zero_zero' : pmat (0 : Q → F2) 0 = 1 := by
-  rw [pmat]
-  exact map_one _
-
 theorem skraus_wait (h p d : Bool) (q : Q) (a : Bool) :
     skraus false h p d (.wait q) 0 a =
       if a then 0 else if p then sgate d q else if h then Clifford.hadamard q else 1 := by
   cases a <;> cases p <;> cases h <;>
-    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+    simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, QCoh.pmat_zero_zero]
 
 theorem skraus_cnot (h p d : Bool) {a c : Q} (hac : a ≠ c) (m : Bool) :
     skraus false h p d (.cnot a c hac) 0 m = if m then 0 else Clifford.cnot a c := by
-  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  cases m <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, QCoh.pmat_zero_zero]
 
 theorem skraus_meas (h p d : Bool) (q : Q) (m : Bool) :
     skraus false h p d (.meas q) 0 m = Pauli.measProj (Pauli.Z q) (bf m) := by
-  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, pmat_zero_zero']
+  simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero, QCoh.pmat_zero_zero]
 
 theorem sgate_eq (d : Bool) (q : Q) :
     sgate d q =
@@ -561,18 +532,6 @@ theorem qrec_meas (l : L) (q : Q) : ∀ (P : List (L × Op Q)) (r : L → Bool),
       have h0 : flipOf (β l) (0 : Fault) = 0 := by cases β l <;> rfl
       rw [h0, add_zero]
     · exact qrec_meas l q P _ hn.2 h
-
-theorem re_dotProduct_star {n : Type} [Fintype n] (v : n → ℂ) :
-    (v ⬝ᵥ star v).re = ∑ s, ‖v s‖ ^ 2 := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
-
-/-- **The Born probability of a branch on a pure input** `|Ψ⟩⟨Ψ|`: `‖K Ψ‖²`. -/
-theorem re_trace_pure {n : Type} [Fintype n] (K : Matrix n n ℂ) (v : n → ℂ) :
-    (trace (K * vecMulVec v (star v) * Kᴴ)).re = ∑ s, ‖(K *ᵥ v) s‖ ^ 2 := by
-  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
-    re_dotProduct_star]
 
 end Tools
 
@@ -929,7 +888,8 @@ theorem adaptLaw_circ (ψ : (ι → F2) → ℂ) :
     intro m
     simp only [qL_inr]
     split_ifs with hx
-    · rw [inp, re_trace_pure, KL_mulVec_psi0 g _ m (fun i hi => qL_inl g m i hi),
+    · rw [inp, re_trace_mul_vecMulVec_star_mul_conjTranspose,
+        KL_mulVec_psi0 g _ m (fun i hi => qL_inl g m i hi),
         sum_norm_proj_pst, hx, Finset.prod_eq_one fun i _ => foldl_upd_norm g m _ _
           (norm_nu0 g) i, mul_one]
     · rw [zero_mul]
@@ -987,14 +947,6 @@ section Words
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext a b
-  rw [Qubit.hadamard, Matrix.conjTranspose_smul, hstar, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.of_apply, mul_comm a.val]
-  simp
-
 theorem star_rot (θ : ℝ) : star (Qubit.rot θ) = Qubit.rot (-θ) := by
   rw [rot_eq_diagonal, rot_eq_diagonal, Matrix.star_eq_conjTranspose,
     Matrix.diagonal_conjTranspose]
@@ -1017,7 +969,8 @@ theorem exists_rgate {M : Matrix (ι → F2) (ι → F2) ℂ}
     · refine ⟨.had j, Complex.I, by simp, ?_⟩
       rw [SolovayKitaev.coe_inv_specialUnitary]
       change Qubit.onSite j (star Universality.su2H) = _
-      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose, hadamard_conjTranspose,
+      rw [Universality.su2H, star_smul, Matrix.star_eq_conjTranspose,
+        Clifford.qubit_hadamard_conjTranspose,
         Universality.onSite_smul]
       simp [RGate.mat, Clifford.hadamard]
     · exact ⟨.t j, 1, by simp, by rw [one_smul]; rfl⟩

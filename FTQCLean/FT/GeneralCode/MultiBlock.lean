@@ -337,7 +337,7 @@ theorem mapsBlockFilter_iff_blockFilterProj
       blockFilterProj C r' * op * blockFilterProj C r = op * blockFilterProj C r := by
   constructor
   · intro h
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun φ => ?_
+    refine eq_of_forall_mulVec_eq fun φ => ?_
     simp only [← Matrix.mulVec_mulVec]
     exact blockFilterProj_mulVec_of_mem (h _ (blockFilterProj_mulVec_mem φ))
   · intro h Ψ hΨ
@@ -607,11 +607,6 @@ def transversalOp (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
 
 theorem transversalOp_apply (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) (σ τ : B → ∀ i, X i) :
     transversalOp V σ τ = ∏ i, V i (fun a => σ a i) (fun a => τ a i) :=
-  rfl
-
-theorem transversalOp_conjTranspose (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
-    (transversalOp V)ᴴ = transversalOp fun i => (V i)ᴴ := by
-  rw [transversalOp, Matrix.conjTranspose_submatrix, Matrix.piKron_conjTranspose]
   rfl
 
 theorem transversalOp_mul [Fintype B] [DecidableEq B] [DecidableEq ι] [∀ i, Fintype (X i)]
@@ -894,7 +889,7 @@ blocks to codewords acts on the encoded states as the logical operator `encᴴ o
 theorem mul_blockEnc_eq_of_preserves {op : Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ}
     (hop : ∀ Ψ ∈ tensorCode C B, op *ᵥ Ψ ∈ tensorCode C B) (U : Encoder C L) :
     op * blockEnc U B = blockEnc U B * ((blockEnc U B)ᴴ * op * blockEnc U B) := by
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+  refine eq_of_forall_mulVec_eq fun v => ?_
   obtain ⟨y, hy⟩ : op *ᵥ (blockEnc U B *ᵥ v) ∈ LinearMap.range (blockEnc U B).mulVecLin := by
     rw [← tensorCode_eq_range U]
     exact hop _ (blockEnc_mulVec_mem_tensorCode U v)

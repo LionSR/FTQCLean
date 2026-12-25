@@ -140,12 +140,6 @@ theorem nfaults_append (l₁ l₂ : List (FStep ι)) :
 theorem nfaults_eq_zero {l : List (FStep ι)} : nfaults l = 0 ↔ ∀ s ∈ l, s.2 = none := by
   simp [nfaults, List.countP_eq_zero, Option.isSome_iff_ne_none]
 
-theorem nfaults_flatten (Ls : List (List (FStep ι))) :
-    nfaults Ls.flatten = (Ls.map nfaults).sum := by
-  induction Ls with
-  | nil => rfl
-  | cons L Ls ih => simp [nfaults_append, ih]
-
 /-- A bit that every gate of a circuit either leaves alone or only reads keeps its value. -/
 theorem ideal_apply_of_ctrl {c : List (CGate ι)} {i : ι} (h : ∀ g ∈ c, i ∈ g.supp → i ∈ g.ctrl)
     (x : ι → ZMod 2) : ideal c x i = x i := by

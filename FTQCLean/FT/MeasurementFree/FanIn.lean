@@ -131,7 +131,7 @@ theorem statDist_level0_le {I : Type} [Fintype I] (ν : AdvNoise (level0 A M F) 
     fun l h => by
       obtain ⟨y, -, hy⟩ := Finset.mem_image.mp h
       exact Sum.inl_ne_inr hy
-  refine (sum_union_le_of_nonneg hf _ _).trans (add_le_add ?_ ?_)
+  refine (PSWiring.sum_union_le hf).trans (add_le_add ?_ ?_)
   · refine (le_of_eq (sum_image_singleton (fun l : (comp A M F).C.L =>
       (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective _)).trans ?_
     calc ∑ l : (comp A M F).C.L, ν.rate (Sum.inr l)

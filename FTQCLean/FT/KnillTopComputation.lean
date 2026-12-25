@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.KnillNestedFactory
 
 /-!
@@ -431,15 +432,6 @@ noncomputable def layout
 
 variable {P} {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
-theorem fail_tup {j : ℕ} (i : FI T k) (g : RIn σ j n) (Ψ : Finset (TL σ n T k)) :
-    (layout P real).Fail (tup i g) Ψ ↔ gFail n (εF (real Ψ).1 i) ((real Ψ).2 i) g := Iff.rfl
-
-theorem wrong_tup {j : ℕ} (i : FI T k) (g : RIn σ j n) (Ψ : Finset (TL σ n T k)) :
-    (layout P real).Wrong (tup i g) Ψ ↔ gWrong n (εF (real Ψ).1 i) ((real Ψ).2 i) g := Iff.rfl
-
-theorem greg_tup {j : ℕ} (i : FI T k) (g : RIn σ j n) :
-    (layout P real).greg (tup i g) = (gReg n g).map (tin i) := rfl
-
 /-- **The failure of a record of the computation** in the layout is the failure of its flagged
 decoding. -/
 theorem fail_town (r : TRc T k) (Ψ : Finset (TL σ n T k)) :
@@ -500,8 +492,6 @@ theorem bell_town (r : TRc T k) (β : Node n) :
 
 theorem phys_town (r : TRc T k) (β : Node n) :
     (layout P real).phys (town r) β = tphys P r β := rfl
-
-theorem greg_town (r : TRc T k) : (layout P real).greg (town r) = treg P r := rfl
 
 theorem E_town (r : TRc T k) (Ψ : Finset (TL σ n T k)) :
     (layout P real).E (town r) Ψ = recE P (dl (real Ψ).1 (real Ψ).2) r := rfl
@@ -847,7 +837,8 @@ theorem prob_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 :
     ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤
       2 * T * k * (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1 := by
   set X := (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1
-  have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => ¬ Success P (real Ψ).1 (real Ψ).2)
+  have hstep := BaconShorExRec.sum_filter_le_sum_sum hw.nonneg
+    (fun Ψ => ¬ Success P (real Ψ).1 (real Ψ).2)
     (fun (r : TRc T k) Ψ => decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) r ≠ some 0)
     fun Ψ hΨ => by
       simp only [Success, not_forall] at hΨ

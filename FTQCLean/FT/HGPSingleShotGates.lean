@@ -81,7 +81,7 @@ gates and a final perfect round lies outside the stabilizers with probability at
 theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -111,7 +111,7 @@ theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (h
   classical
   have hdist' := hdist
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
+  have hcn' : ∀ j, #(FlipDecoder.nbr H j) ≤ r := fun j => (hcn j).trans_le hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   set q₀ := thrQ₀ r
   set σ := gateSigma r a

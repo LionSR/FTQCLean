@@ -54,10 +54,6 @@ theorem not_fresh_lblk {k : Lk} {j : Fin (n + 2)} (hk : Λ.W.cons k = j) :
     ¬ Λ.Fresh j (Λ.lblk k) :=
   fun h => h (Λ.W.prod k) (hk ▸ Λ.prod_lt_cons k) (Λ.lblk_prod k)
 
-/-- Every block is fresh at the location `0`. -/
-theorem fresh_zero (b : B) : Λ.Fresh 0 b :=
-  fun _ hu => absurd hu (Nat.not_lt_zero _)
-
 /-- **The layouts with an all-block preparation are covered**: a fed layout is fed or fresh. -/
 theorem Fed.fedOrFresh {Λ : Layout n B Lk} (h : Λ.Fed) : Λ.FedOrFresh := by
   intro j b hb

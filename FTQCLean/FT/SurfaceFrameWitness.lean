@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.FT.SurfaceComputationSoundness
 
 /-!
@@ -610,11 +611,6 @@ open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ}
 
-private theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
-    (b : β → F2) : hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  congr 1
-
 /-- Every inherited check of the two patches has weight at most `4`. -/
 theorem capH_rowWeightLe (m : ℕ) : (capH m).RowWeightLe 4 := by
   intro k
@@ -622,12 +618,12 @@ theorem capH_rowWeightLe (m : ℕ) : (capH m).RowWeightLe 4 := by
   · have : (capH m).row (.inl k) =
         Sum.elim ((hgpHZ (openRepCheck m) (openRepCheck m)).row k) (0 : SurfaceQubit m → F2) := by
       funext q; rcases q with q | q <;> rfl
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, add_zero]
+    rw [this, F2.hammingNorm_sum_elim, hammingNorm_zero, add_zero]
     exact rowWeightLe_hgpHZ_openRepCheck m k
   · have : (capH m).row (.inr k) =
         Sum.elim (0 : SurfaceQubit m → F2) ((hgpHZ (openRepCheck m) (openRepCheck m)).row k) := by
       funext q; rcases q with q | q <;> rfl
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, zero_add]
+    rw [this, F2.hammingNorm_sum_elim, hammingNorm_zero, zero_add]
     exact rowWeightLe_hgpHZ_openRepCheck m k
 
 /-- Every qubit of the two patches lies in at most `2` inherited checks. -/
@@ -638,13 +634,13 @@ theorem capH_colWeightLe (m : ℕ) : (capH m).ColWeightLe 2 := by
         Sum.elim ((hgpHZ (openRepCheck m) (openRepCheck m)).col q)
           (0 : Fin (m + 1) × Fin m → F2) := by
       funext k; rcases k with k | k <;> rfl
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, add_zero]
+    rw [this, F2.hammingNorm_sum_elim, hammingNorm_zero, add_zero]
     exact colWeightLe_hgpHZ_openRepCheck m q
   · have : (capH m).col (.inr q) =
         Sum.elim (0 : Fin (m + 1) × Fin m → F2)
           ((hgpHZ (openRepCheck m) (openRepCheck m)).col q) := by
       funext k; rcases k with k | k <;> rfl
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, zero_add]
+    rw [this, F2.hammingNorm_sum_elim, hammingNorm_zero, zero_add]
     exact colWeightLe_hgpHZ_openRepCheck m q
 
 /-- The inherited checks protect the logical classes of the two patches to distance `m + 1`. -/

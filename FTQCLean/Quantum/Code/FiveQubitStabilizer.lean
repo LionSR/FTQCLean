@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.MagicPolytope
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Quantum.Code.FiveQubitSlices
 
@@ -34,29 +35,30 @@ fixed by sixteen Pauli operators is the code space of the stabilizer they genera
 -/
 
 open Matrix Module MagicTwirl SteaneTransversal
+open MagicPolytope (sigma)
 
 namespace Code442
 
 attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
 
 /-- The Pauli matrices `X`, `Y`, `Z` are reflections. -/
-theorem isReflection_pauliMat (i : Fin 3) : IsReflection (pauliMat i) := by
+theorem isReflection_pauliMat (i : Fin 3) : IsReflection (sigma i) := by
   refine ⟨?_, ?_, ?_⟩
   · ext s t
     fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
-      simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.conjTranspose_apply]
-  · fin_cases i <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, sum_F2]
+      simp [sigma, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.conjTranspose_apply]
+  · fin_cases i <;> simp [sigma, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.trace, sum_F2]
   · ext s t
     fin_cases i <;> rcases F2_cases s with rfl | rfl <;> rcases F2_cases t with rfl | rfl <;>
-      simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.mul_apply]
+      simp [sigma, sigmaX, sigmaY, sigmaZ, xzMat_apply, Matrix.mul_apply]
 
 /-- The six matrices `±X`, `±Y`, `±Z` are different: if `σ_i = ±σ_j` then `i = j`. -/
 theorem eq_of_pauliMat_eq_or_eq_neg {i j : Fin 3}
-    (h : pauliMat i = pauliMat j ∨ pauliMat i = -pauliMat j) : i = j := by
+    (h : sigma i = sigma j ∨ sigma i = -sigma j) : i = j := by
   have e : ∀ M N : Matrix F2 F2 ℂ, M = N → M 0 0 = N 0 0 ∧ M 0 1 = N 0 1 :=
     fun M N h => by subst h; exact ⟨rfl, rfl⟩
   rcases h with h | h <;> have h' := e _ _ h <;> fin_cases i <;> fin_cases j <;>
-    simp [pauliMat, sigmaX, sigmaY, sigmaZ, xzMat_apply, Complex.ext_iff] at h' ⊢
+    simp [sigma, sigmaX, sigmaY, sigmaZ, xzMat_apply, Complex.ext_iff] at h' ⊢
 
 /-- The conjugate `Wᴴ R W` of a reflection `R` by a unitary `W` is a reflection. -/
 theorem IsReflection.conj {R W : Matrix F2 F2 ℂ} (hR : IsReflection R) (hW : W * Wᴴ = 1) :
@@ -77,8 +79,8 @@ theorem IsReflection.conj {R W : Matrix F2 F2 ℂ} (hR : IsReflection R) (hW : W
 them up to sign. -/
 theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ}
     (hR : IsReflection R)
-    (h : ∀ i : Fin 3, R * pauliMat i = pauliMat i * R ∨ R * pauliMat i = -(pauliMat i * R)) :
-    ∃ j : Fin 3, R = pauliMat j ∨ R = -pauliMat j := by
+    (h : ∀ i : Fin 3, R * sigma i = sigma i * R ∨ R * sigma i = -(sigma i * R)) :
+    ∃ j : Fin 3, R = sigma j ∨ R = -sigma j := by
   obtain ⟨hH, htr, hsq⟩ := hR
   obtain ⟨h00, h11, h01, h10⟩ := entries_of_hermitian hH htr
   have hn := bloch_norm hH htr hsq
@@ -89,7 +91,7 @@ theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ
     rcases h 0 with e | e <;>
     · have e1 := congrFun (congrFun e 0) 0
       have e2 := congrFun (congrFun e 0) 1
-      simp [pauliMat, sigmaX, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+      simp [sigma, sigmaX, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
         at e1 e2
       simp only [Complex.ext_iff] at e1 e2
       simp at e1 e2
@@ -98,7 +100,7 @@ theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ
     rcases h 1 with e | e <;>
     · have e1 := congrFun (congrFun e 0) 0
       have e2 := congrFun (congrFun e 0) 1
-      simp [pauliMat, sigmaY, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+      simp [sigma, sigmaY, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
         at e1 e2
       simp only [Complex.ext_iff] at e1 e2
       simp at e1 e2
@@ -165,10 +167,10 @@ of the same code, and a qubit `q` other than `a` and `a'`, the Pauli matrices of
 theorem IsFrameAt.exists_pauliMat_conj {Q : QCode (Fin 5 → F2)} {a a' : Fin 5}
     {V V' : Fin 5 → Matrix F2 F2 ℂ} (hV : IsFrameAt Q a V) (hV' : IsFrameAt Q a' V')
     (haa' : a ≠ a') {q : Fin 5} (hq : q ≠ a) (hq' : q ≠ a') (i : Fin 3) :
-    ∃ j : Fin 3, V' q * ((V q)ᴴ * pauliMat i * V q) * (V' q)ᴴ = pauliMat j ∨
-      V' q * ((V q)ᴴ * pauliMat i * V q) * (V' q)ᴴ = -pauliMat j := by
+    ∃ j : Fin 3, V' q * ((V q)ᴴ * sigma i * V q) * (V' q)ᴴ = sigma j ∨
+      V' q * ((V q)ᴴ * sigma i * V q) * (V' q)ᴴ = -sigma j := by
   set g := frameOp a V i
-  have hgq : g q = (V q)ᴴ * pauliMat i * V q := by simp [g, frameOp, hq]
+  have hgq : g q = (V q)ᴴ * sigma i * V q := by simp [g, frameOp, hq]
   have hcomm : ∀ i' : Fin 3, frameOp a' V' i' q * g q * frameOp a' V' i' q = g q ∨
       frameOp a' V' i' q * g q * frameOp a' V' i' q = -g q := by
     intro i'
@@ -204,19 +206,19 @@ theorem IsFrameAt.exists_pauliMat_conj {Q : QCode (Fin 5 → F2)} {a a' : Fin 5}
       refine eq_of_pauliMat_eq_or_eq_neg ?_
       rcases h with h | h
       · left
-        rw [← key (pauliMat i), h, key]
+        rw [← key (sigma i), h, key]
       · right
-        rw [← key (pauliMat i), h, Matrix.mul_neg, Matrix.neg_mul, key]
+        rw [← key (sigma i), h, Matrix.mul_neg, Matrix.neg_mul, key]
     subst hii₀
     exact hi₀ q hq
   have hu1 : V' q * (V' q)ᴴ = 1 := Matrix.mem_unitaryGroup_iff.1 (hV'.unitary q)
   have hu2 : (V' q)ᴴ * V' q = 1 := Matrix.mem_unitaryGroup_iff'.1 (hV'.unitary q)
-  have hσ : ∀ i' : Fin 3, V' q * frameOp a' V' i' q * (V' q)ᴴ = pauliMat i' := by
+  have hσ : ∀ i' : Fin 3, V' q * frameOp a' V' i' q * (V' q)ᴴ = sigma i' := by
     intro i'
     simp only [frameOp, hq', ite_false]
-    calc V' q * ((V' q)ᴴ * pauliMat i' * V' q) * (V' q)ᴴ =
-          V' q * (V' q)ᴴ * pauliMat i' * (V' q * (V' q)ᴴ) := by simp only [Matrix.mul_assoc]
-      _ = pauliMat i' := by rw [hu1, Matrix.one_mul, Matrix.mul_one]
+    calc V' q * ((V' q)ᴴ * sigma i' * V' q) * (V' q)ᴴ =
+          V' q * (V' q)ᴴ * sigma i' * (V' q * (V' q)ᴴ) := by simp only [Matrix.mul_assoc]
+      _ = sigma i' := by rw [hu1, Matrix.one_mul, Matrix.mul_one]
   have hR : IsReflection (V' q * g q * (V' q)ᴴ) := by
     have h := (isReflection_frameOp hV.unitary i hq).conj (W := (V' q)ᴴ)
       (by rwa [conjTranspose_conjTranspose])
@@ -238,12 +240,12 @@ def kOf (j : Fin 3) : ZMod 4 := if j = 1 then 1 else 0
 
 /-- Each Pauli matrix is a power of `i` times `X^x Z^z`. -/
 theorem pauliMat_eq_smul_xzMat (j : Fin 3) :
-    pauliMat j = Pauli.phaseChar (kOf j) • xzMat (xOf j) (zOf j) := by
-  fin_cases j <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, kOf, xOf, zOf]
+    sigma j = Pauli.phaseChar (kOf j) • xzMat (xOf j) (zOf j) := by
+  fin_cases j <;> simp [sigma, sigmaX, sigmaY, sigmaZ, kOf, xOf, zOf]
 
 /-- The negative of each Pauli matrix is a power of `i` times `X^x Z^z`. -/
 theorem neg_pauliMat_eq_smul_xzMat (j : Fin 3) :
-    -pauliMat j = Pauli.phaseChar (kOf j + 2) • xzMat (xOf j) (zOf j) := by
+    -sigma j = Pauli.phaseChar (kOf j + 2) • xzMat (xOf j) (zOf j) := by
   rw [AddChar.map_add_eq_mul, Pauli.phaseChar_two, mul_neg_one, neg_smul,
     pauliMat_eq_smul_xzMat]
 
@@ -259,19 +261,19 @@ theorem toMatrix_mk (k : Fin 5 → ZMod 4) (x z : Fin 5 → F2) :
 at every other qubit is the matrix of a Pauli operator with support the complement of `a`,
 whose letter at each qubit `q ≠ a` is that of the Pauli matrix there. -/
 theorem exists_pauli_of_letters (a : Fin 5) (m : Fin 5 → Matrix F2 F2 ℂ) (hma : m a = 1)
-    (hm : ∀ q, q ≠ a → ∃ j, m q = pauliMat j ∨ m q = -pauliMat j) :
+    (hm : ∀ q, q ≠ a → ∃ j, m q = sigma j ∨ m q = -sigma j) :
     ∃ P : Pauli (Fin 5), Pauli.toMatrix P = piKron m ∧ P.support = Finset.univ.erase a ∧
-      ∀ q j, q ≠ a → (m q = pauliMat j ∨ m q = -pauliMat j) → P.x q = xOf j ∧ P.z q = zOf j := by
+      ∀ q j, q ≠ a → (m q = sigma j ∨ m q = -sigma j) → P.x q = xOf j ∧ P.z q = zOf j := by
   have hl : ∀ q, ∃ t : ZMod 4 × F2 × F2, m q = Pauli.phaseChar t.1 • xzMat t.2.1 t.2.2 ∧
       (q = a → t.2.1 = 0 ∧ t.2.2 = 0) ∧
-      (q ≠ a → ∀ j, (m q = pauliMat j ∨ m q = -pauliMat j) → t.2.1 = xOf j ∧ t.2.2 = zOf j) := by
+      (q ≠ a → ∀ j, (m q = sigma j ∨ m q = -sigma j) → t.2.1 = xOf j ∧ t.2.2 = zOf j) := by
     intro q
     by_cases hq : q = a
     · subst hq
       refine ⟨(0, 0, 0), ?_, fun _ => ⟨rfl, rfl⟩, fun h => absurd rfl h⟩
       simp [hma, xzMat_zero_zero]
     · obtain ⟨j, hj⟩ := hm q hq
-      have hu : ∀ j', (m q = pauliMat j' ∨ m q = -pauliMat j') → xOf j = xOf j' ∧
+      have hu : ∀ j', (m q = sigma j' ∨ m q = -sigma j') → xOf j = xOf j' ∧
           zOf j = zOf j' := by
         intro j' hj'
         have : j = j' := by
@@ -279,7 +281,7 @@ theorem exists_pauli_of_letters (a : Fin 5) (m : Fin 5 → Matrix F2 F2 ℂ) (hm
           rcases hj with h | h <;> rcases hj' with h' | h'
           · exact Or.inl (h.symm.trans h')
           · exact Or.inr (h.symm.trans h')
-          · exact Or.inr (by rw [← neg_neg (pauliMat j), ← h, h'])
+          · exact Or.inr (by rw [← neg_neg (sigma j), ← h, h'])
           · exact Or.inl (neg_injective (h.symm.trans h'))
         subst this; exact ⟨rfl, rfl⟩
       rcases hj with h | h
@@ -320,18 +322,18 @@ theorem exists_pauli_frames (Q : QCode (Fin 5 → F2)) (V : Fin 5 → Fin 5 → 
   have hm : ∀ i : Fin 3, ∃ P : Pauli (Fin 5),
       Pauli.toMatrix P = piKron (fun q => U q * frameOp a (V a) i q * (U q)ᴴ) ∧
       P.support = Finset.univ.erase a ∧
-      ∀ q j, q ≠ a → (U q * frameOp a (V a) i q * (U q)ᴴ = pauliMat j ∨
-        U q * frameOp a (V a) i q * (U q)ᴴ = -pauliMat j) → P.x q = xOf j ∧ P.z q = zOf j := by
+      ∀ q j, q ≠ a → (U q * frameOp a (V a) i q * (U q)ᴴ = sigma j ∨
+        U q * frameOp a (V a) i q * (U q)ᴴ = -sigma j) → P.x q = xOf j ∧ P.z q = zOf j := by
     intro i
     refine exists_pauli_of_letters a _ (by simp [frameOp, hU1]) fun q hq => ?_
     by_cases haq : a = q + 1
     · refine ⟨i, Or.inl ?_⟩
       have hu := hU1 q
       simp only [U, ← haq, frameOp, hq, ite_false] at hu ⊢
-      calc V a q * ((V a q)ᴴ * pauliMat i * V a q) * (V a q)ᴴ =
-            V a q * (V a q)ᴴ * pauliMat i * (V a q * (V a q)ᴴ) := by
+      calc V a q * ((V a q)ᴴ * sigma i * V a q) * (V a q)ᴴ =
+            V a q * (V a q)ᴴ * sigma i * (V a q * (V a q)ᴴ) := by
             simp only [Matrix.mul_assoc]
-        _ = pauliMat i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
+        _ = sigma i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
     · have h := (hV a).exists_pauliMat_conj (hV (q + 1)) haq hq (hsucc q) i
       simpa only [frameOp, hq, ite_false] using h
   choose P hPm hPs hPl using hm
@@ -339,14 +341,14 @@ theorem exists_pauli_frames (Q : QCode (Fin 5 → F2)) (V : Fin 5 → Fin 5 → 
   · set q₀ := a - 1
     have hq₀ : q₀ + 1 = a := sub_add_cancel a 1
     have hq₀a : q₀ ≠ a := fun h => hsucc q₀ (h.trans hq₀.symm)
-    have hlet : ∀ i : Fin 3, U q₀ * frameOp a (V a) i q₀ * (U q₀)ᴴ = pauliMat i := by
+    have hlet : ∀ i : Fin 3, U q₀ * frameOp a (V a) i q₀ * (U q₀)ᴴ = sigma i := by
       intro i
       have hu := hU1 q₀
       simp only [U, hq₀, frameOp, hq₀a, ite_false] at hu ⊢
-      calc V a q₀ * ((V a q₀)ᴴ * pauliMat i * V a q₀) * (V a q₀)ᴴ =
-            V a q₀ * (V a q₀)ᴴ * pauliMat i * (V a q₀ * (V a q₀)ᴴ) := by
+      calc V a q₀ * ((V a q₀)ᴴ * sigma i * V a q₀) * (V a q₀)ᴴ =
+            V a q₀ * (V a q₀)ᴴ * sigma i * (V a q₀ * (V a q₀)ᴴ) := by
             simp only [Matrix.mul_assoc]
-        _ = pauliMat i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
+        _ = sigma i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
     obtain ⟨hx, hz⟩ := hPl i q₀ i hq₀a (Or.inl (hlet i))
     obtain ⟨hx', hz'⟩ := hPl i' q₀ i' hq₀a (Or.inl (hlet i'))
     rw [hii'] at hx hz

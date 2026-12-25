@@ -65,7 +65,7 @@ theorem memory_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T))
               (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -81,7 +81,7 @@ theorem memory_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 
       ∀ dec : Decoder (memDemTM (memSch d T) (memEs d T) (memWs d T)), ∀ {k : ℕ}, d ≤ 2 * k →
         k ≤ d →
         (1 - (1 - (d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
@@ -118,7 +118,7 @@ theorem memory_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T))
               (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -135,7 +135,7 @@ theorem memory_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p
         k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
@@ -164,7 +164,7 @@ theorem memoryX_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T))
               (dem (circHT (memSch d T))
@@ -183,7 +183,7 @@ theorem memoryX_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
           (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         (1 - (1 - (d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d 0) d) T)
@@ -217,7 +217,7 @@ theorem memoryX_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
       (∀ {ψ : (Qb (RQ (chainR d 0) d) (rectSched (chainR d 0) d) T → F2) → ℂ},
         ψ ∈ (patchHCode d 0 T).codeSpace → star ψ ⬝ᵥ ψ = 1 →
           p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T))
               (dem (circHT (memSch d T))
@@ -237,7 +237,7 @@ theorem memoryX_rounds_linear (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
           (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d 0) d) T)
@@ -269,7 +269,7 @@ theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
         k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (memSch d T))
+          statDist (mixedDecodedOutLaw (circT (memSch d T))
               (detectorsTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelT (memSch d T)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := T) (patchZ d 0)
@@ -280,7 +280,7 @@ theorem memory_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
               (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := T)
                 (patchZ d 0) (patchZ_le_dual_bot d 0))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (memSch d T))
+      statDist (mixedDecodedOutLaw (circT (memSch d T))
           (detectorsTM (memSch d T) (memEs d T) (memWs d T))
           (faultModelT (memSch d T))
           (memDemTM (memSch d T) (memEs d T) (memWs d T)).minWeightDecoder d₀
@@ -321,7 +321,7 @@ theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
           (faultModelHT (memSch d T))), ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+          statDist (mixedDecodedOutLaw (circHT (memSch d T))
               (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
               (faultModelHT (memSch d T)) dec d₀
               (vecMulVec (plusInput (rectSched (chainR d 0) d) T)
@@ -329,7 +329,7 @@ theorem memoryX_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
               (depolWeight (rectSched (chainR d 0) d) T p))
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
               (chainLog d 0 o)) (plusInput (rectSched (chainR d 0) d) T)))) ∧
-      tvDist (mixedDecodedOutLaw (circHT (memSch d T))
+      statDist (mixedDecodedOutLaw (circHT (memSch d T))
           (detectorsHTM (memSch d T) (memEs d T) (memWs d T))
           (faultModelHT (memSch d T))
           (dem (circHT (memSch d T))

@@ -321,9 +321,6 @@ noncomputable def circuit (A : ASpec B n Out) : CMCircuit n (B → Fin 1 → F2)
   m0 := 0
   read := A.read
 
-theorem gateLocal (A : ASpec B n Out) : A.circuit.GateLocal A.blk :=
-  fun j => (A.kind j).gate_local
-
 /-- **The compilation into the Steane code**: every location `j` becomes the `7` locations
 `(j, i)`, the column `i` of its gadget; the controls read the decoded memory; the input is encoded
 with zero syndromes; the readout decodes the final memory and the final readout block by block
@@ -551,13 +548,15 @@ theorem gcp0_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {A : Matrix Rb R
 slices (the GCP half of `BlockCode.isGaMB_envExt`). -/
 theorem gcp0_envExt {E : Type} [Fintype E] [DecidableEq E] (e₀ : E) {S : Finset B}
     {U : Matrix (B → Lb) (B → Lb) ℂ} {op : Matrix (B → Y × E) (B → Y × E) ℂ}
-    (h : ∀ u u' : B → E, Gcp0 Q S U (esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm))) :
+    (h : ∀ u u' : B → E, Gcp0 Q S U (esl u u'
+      (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm))) :
     Gcp0 (Q.envExt E e₀) S U op := by
   have hX : ∀ (u u' : B → E) (C : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ),
       esl u u' ((Q.gDec B ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-        op.submatrix (eP B Y E).symm (eP B Y E).symm *
+        op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
         ((Q.gDec B)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) * (C ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))) =
-        Q.gDec B * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (Q.gDec B)ᴴ * C := by
+        Q.gDec B * esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) *
+          (Q.gDec B)ᴴ * C := by
     intro u u' C
     simp only [esl_mul_kron_one, esl_kron_one_mul]
   choose A hA using h
@@ -760,11 +759,6 @@ theorem locN_locE (j : Fin (n + 2)) (i : Fin 7) :
   rw [locE_val]
   simp only
   ring
-
-theorem kind_locE (j : Fin (n + 2)) (i : Fin 7) :
-    A.compile.circuit.O (locE n (j, i)) = ((A.kind j).lift i).O := by
-  change (A.compile.kind (locE n (j, i))).O = _
-  rw [A.compile_kind_locE]
 
 /-- **The column `i` of the gadget of a classically controlled gate**: with the memory unchanged,
 every Kraus operator acts on the column `i` of the blocks of the gate chosen by the decoded
@@ -1160,7 +1154,7 @@ theorem isTP_simLoc (j : Fin (n + 2)) : (simLoc A r e₀ j).IsTP := by
   change ∑ x, (simOp A r e₀ j q x)ᴴ * simOp A r e₀ j q x = 1
   rw [Fintype.sum_sum_type]
   simp only [simOp, Sum.elim_inl, Sum.elim_inr, conj_kron_mul]
-  rw [← KFam.sum_kronecker_left, hG]
+  rw [← sum_kronecker, hG]
   have hP := pf_herm A e₀ j (Eb := Eb)
   have hPP := pf_idem A e₀ j (Eb := Eb)
   by_cases hc : q.2 = memDec (r.proj q.1)
@@ -1246,14 +1240,14 @@ theorem isBlockLocal_simLoc (j : Fin (n + 2)) (q : r.Mr × (B → F2))
 /-- The decoded initial state of the syndromes (zero) and of the environments of the qubits. -/
 noncomputable def sigma0 : Matrix (B → RS Eb) (B → RS Eb) ℂ :=
   (sCode.synZeroG B ⊗ₖ r.env.submatrix (Equiv.curry B (Fin 7) Eb).symm
-    (Equiv.curry B (Fin 7) Eb).symm).submatrix (EnvCode.eP B _ _) (EnvCode.eP B _ _)
+    (Equiv.curry B (Fin 7) Eb).symm).submatrix (pairEquiv B _ _) (pairEquiv B _ _)
 
 theorem sigma0_psd : (sigma0 A r).PosSemidef :=
   ((posSemidef_vecMulVec_self_star _).kronecker (r.env_psd.submatrix _)).submatrix _
 
 theorem sigma0_trace : (sigma0 A r).trace = 1 := by
-  rw [sigma0, DepthOne.trace_submatrix_equiv, trace_kronecker, synZeroG_trace,
-    DepthOne.trace_submatrix_equiv, r.env_trace, one_mul]
+  rw [sigma0, trace_submatrix_equiv, trace_kronecker, synZeroG_trace,
+    trace_submatrix_equiv, r.env_trace, one_mul]
 
 /-- **The realization of the circuit with block-local faults simulating `r`** (Lemma 14.5 with
 noiseless classical memory): the realization memory is the raw memory of the next level with a
@@ -1326,8 +1320,8 @@ theorem dec_ite (c : Prop) [Decidable c] (N : Matrix (NReg B Eb) (NReg B Eb) ℂ
 /-- **The filters of the code with the environments of the qubits.** -/
 theorem gFilt_envExt (S : Finset B) (k : B → ℕ) :
     (sCode.envExt (Fin 7 → Eb) e₀).gFilt S k = (sCode.gFilt S k ⊗ₖ
-      (1 : Matrix (B → Fin 7 → Eb) (B → Fin 7 → Eb) ℂ)).submatrix (EnvCode.eP B _ _)
-        (EnvCode.eP B _ _) := by
+      (1 : Matrix (B → Fin 7 → Eb) (B → Fin 7 → Eb) ℂ)).submatrix (pairEquiv B _ _)
+        (pairEquiv B _ _) := by
   ext u v
   have hf : ∀ b, (if b ∈ S then (sCode.envExt (Fin 7 → Eb) e₀).filt (k b) else 1) =
       (if b ∈ S then sCode.filt (k b) else 1) ⊗ₖ (1 : Matrix (Fin 7 → Eb) (Fin 7 → Eb) ℂ) := by
@@ -1360,9 +1354,9 @@ theorem dec_initState :
     simp only [sigma0, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', hv, synZ, CMCircuit.inState, ASpec.circuit]
     have e1 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x, q)) =
-        ((x, (EnvCode.eP B _ _ q).1), (EnvCode.eP B _ _ q).2) := rfl
+        ((x, (pairEquiv B _ _ q).1), (pairEquiv B _ _ q).2) := rfl
     have e2 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x', q')) =
-        ((x', (EnvCode.eP B _ _ q').1), (EnvCode.eP B _ _ q').2) := rfl
+        ((x', (pairEquiv B _ _ q').1), (pairEquiv B _ _ q').2) := rfl
     rw [e1, e2]
     ring
   have h2 : (sCode.gDec B)ᴴ * vecMulVec v (star v) * sCode.gDec B =
@@ -1689,7 +1683,7 @@ noncomputable def cmLevel [Nonempty B] (A : ASpec B n Out) :
     CMLevel A.compile.circuit A.compile.blk A.circuit (Layout.ofUses A.blk) 1 Empty (Fin 7) where
   e := gEmb n _
   sim {F'} (r : A.compile.circuit.AnyLocalRealization A.compile.blk F') := by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : Fin 7 → r.Eb := fun _ => f (b₀, 0)
     exact ⟨(⟨RS r.Eb, simReal A r.real e₀⟩ : A.circuit.AnyLocalRealization A.blk _),

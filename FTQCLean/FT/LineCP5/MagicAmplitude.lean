@@ -50,13 +50,6 @@ theorem regRate_nonneg {L : Type} [DecidableEq L] (S : Finset L) {c ω : ℝ} (h
   unfold regRate
   split_ifs <;> assumption
 
-theorem regRate_le {L : Type} [DecidableEq L] (S : Finset L) {c ω : ℝ} (h : c ≤ ω) (l : L) :
-    regRate S c ω l ≤ ω := by
-  unfold regRate
-  split_ifs
-  · exact le_rfl
-  · exact h
-
 theorem regRate_self {L : Type} [DecidableEq L] (S : Finset L) (c : ℝ) :
     regRate S c c = fun _ => c := by
   funext l
@@ -166,14 +159,6 @@ theorem exists_mem_cellOf_of_mem_parS {y : (lineRJ C R e).L} {s : Site C.prog}
       simp only [okJ, Sum.elim_inl, Sum.elim_inr] at h1
     · rw [hy] at h1
       exact ⟨s', rfl, mem_cellOf h1⟩
-
-/-- An encoder location of the line circuit has no parent in `FT(C)`. -/
-theorem parS_eq_empty {y : (lineRJ C R e).L} {a : RQ C R × EL} (hy : y.val.1 = Sum.inl a) :
-    parS C R e y = ∅ :=
-  eq_empty_of_forall_notMem fun s hs => by
-    obtain ⟨s', h, -⟩ := exists_mem_cellOf_of_mem_parS C R e hs
-    rw [hy] at h
-    exact Sum.inl_ne_inr h
 
 /-- A location of the line circuit has at most two parents in `FT(C)`. -/
 theorem card_parS_le (y : (lineRJ C R e).L) : #(parS C R e y) ≤ 2 :=

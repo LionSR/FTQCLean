@@ -123,7 +123,7 @@ variable [Nonempty ι]
 13.5) with verified cat states, interleaved with the error correction of the family `𝔈`. -/
 structure ECMeasBranch (𝔈 : ECFamily t) (S : StabCode ι) where
   /-- The rounds of each step. -/
-  rounds : ℕ → ℕ → CSSMagicT.VerRound ι (catDeg ι)
+  rounds : ℕ → ℕ → CSSMagicT.VerRound ι (catWidth ι)
   /-- The EC branches between the rounds of each step. -/
   ecs : ℕ → ℕ → (𝔈.gadget S).Branch
 

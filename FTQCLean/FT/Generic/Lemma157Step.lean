@@ -40,6 +40,7 @@ Section 15.8.3, Lemma 15.7, eqs. (15.62), (15.63); Procedure 14.1.
 
 open Finset Matrix
 open scoped Kronecker
+open OperatorQEC (tensorVec)
 
 namespace HilbertMB
 
@@ -61,7 +62,7 @@ logical systems of the blocks `P`, and `u` a vector of the syndromes passing the
 def Inv (V : Submodule ℂ ((B → Lb) → ℂ)) (P : B → Prop) (R : B → ℕ → Prop) :
     Submodule ℂ ((B → Lb) × (B → Rb) → ℂ) :=
   Submodule.span ℂ {x | ∃ (f : B → Matrix Lb Lb ℂ) (v : (B → Lb) → ℂ) (u : (B → Rb) → ℂ),
-    (∀ b, ¬ P b → f b = 1) ∧ v ∈ V ∧ Passes Q R u ∧ x = tens (piKron f *ᵥ v) u}
+    (∀ b, ¬ P b → f b = 1) ∧ v ∈ V ∧ Passes Q R u ∧ x = tensorVec (piKron f *ᵥ v) u}
 
 variable {Q}
 
@@ -84,7 +85,7 @@ theorem slice_mem_of_mem_inv {V : Submodule ℂ ((B → Lb) → ℂ)} {P : B →
     rintro _ ⟨f, v, u, hf, hv, -, rfl⟩
     have h1 : piKron f *ᵥ v = v := by
       rw [show f = fun _ => 1 from funext fun b => hf b (hP b), piKron_one, one_mulVec]
-    have h2 : φ (tens (piKron f *ᵥ v) u) = u s • v := by
+    have h2 : φ (tensorVec (piKron f *ᵥ v) u) = u s • v := by
       rw [h1]
       funext l
       exact mul_comm _ _
@@ -178,11 +179,11 @@ theorem inv_step {O : Type} [Fintype O] (pos : α ↪ B)
     refine Submodule.span_le.2 ?_
     rintro _ ⟨f, v, u, hf, hv, hu, rfl⟩
     change dplace pos M *ᵥ _ ∈ Inv Q V' P' R'
-    have h1 : dplace pos M *ᵥ tens (piKron f *ᵥ v) u =
-        ∑ o, tens (lift pos (g o) *ᵥ (piKron f *ᵥ v)) (lift pos (A o) *ᵥ u) := by
-      have h2 : dplace pos M *ᵥ tens (piKron f *ᵥ v) u =
+    have h1 : dplace pos M *ᵥ tensorVec (piKron f *ᵥ v) u =
+        ∑ o, tensorVec (lift pos (g o) *ᵥ (piKron f *ᵥ v)) (lift pos (A o) *ᵥ u) := by
+      have h2 : dplace pos M *ᵥ tensorVec (piKron f *ᵥ v) u =
           dplace pos (M * ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi)) *ᵥ
-            tens (piKron f *ᵥ v) u := by
+            tensorVec (piKron f *ᵥ v) u := by
         have h3 : dplace (B := B) pos (M * ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi)) =
             dplace pos M * dplace pos ((1 : Matrix (α → Lb) (α → Lb) ℂ) ⊗ₖ Fi) := by
           rw [dplace, dplace, dplace, klift, klift, klift, submatrix_mul_equiv,

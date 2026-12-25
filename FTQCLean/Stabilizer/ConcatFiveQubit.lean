@@ -116,10 +116,6 @@ theorem toSymp_toHom_congr (L : S.LogicalFrame lam) {P Q : Pauli lam}
   obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h
   rw [map_mul, L.toHom_scalar, GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add]
 
-private theorem f2_cases (a : F2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
 /-- For one logical qubit, the class of the logical operator of `P` is
 `x(P) X̄ + z(P) Z̄`. -/
 theorem toSymp_toHom_unit (L : S.LogicalFrame Unit) (P : Pauli Unit) :
@@ -127,7 +123,8 @@ theorem toSymp_toHom_unit (L : S.LogicalFrame Unit) (P : Pauli Unit) :
   have hsymp : ∀ Q : Pauli Unit, Q.x () = P.x () → Q.z () = P.z () → P.toSymp = Q.toSymp :=
     fun Q hx hz => Symp.ext_xz (funext fun u => by cases u; exact hx.symm)
       (funext fun u => by cases u; exact hz.symm)
-  rcases f2_cases (P.x ()) with hx | hx <;> rcases f2_cases (P.z ()) with hz | hz
+  rcases F2.eq_zero_or_eq_one (P.x ()) with hx | hx <;> rcases F2.eq_zero_or_eq_one (P.z ()) with
+    hz | hz
   · rw [L.toSymp_toHom_congr (hsymp 1 (by rw [hx]; rfl) (by rw [hz]; rfl)), map_one, hx, hz]
     simp
   · rw [L.toSymp_toHom_congr (hsymp (Z ()) (by rw [hx]; rfl) (by rw [hz]; rfl)), L.toHom_Z,

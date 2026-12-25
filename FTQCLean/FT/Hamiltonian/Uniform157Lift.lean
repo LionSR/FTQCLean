@@ -90,11 +90,6 @@ variable {ι : Type}
 noncomputable def shL [Fintype X] (F : BlockFam X ι) (is : List ι) : (X → ℂ) →ₗ[ℂ] (X → ℂ) :=
   (is.map fun i => blockShift (F.fl i) (F.e i)).foldr (fun A B => A ∘ₗ B) LinearMap.id
 
-/-- The logical shift of a set of blocks is the product along the list of the set. -/
-theorem sh_eq_shL [Fintype X] [Fintype ι] (F : BlockFam X ι) (t : ι → Bool) :
-    F.sh t = F.shL (univ.filter fun i => t i = true).toList :=
-  rfl
-
 /-- **The flips of a list of blocks by chosen representatives** of the logical operator. -/
 def flL (F : BlockFam X ι) (o : ι → Option (Fin 7)) (is : List ι) (p : X) : X :=
   is.foldr (fun i q => F.fl i (oddRep (o i)) q) p

@@ -87,12 +87,6 @@ theorem mem_cssHat {A B : Submodule F2 (ι → F2)} {v : Symp ι F2} :
     v ∈ cssHat A B ↔ Symp.x v ∈ A ∧ Symp.z v ∈ B :=
   Iff.rfl
 
-theorem zeroHat_eq_cssHat [Fintype ι] (C : CSSCode ι) : zeroHat C = cssHat C.C_X C.C_X.dual :=
-  rfl
-
-theorem plusHat_eq_cssHat [Fintype ι] (C : CSSCode ι) : plusHat C = cssHat C.C_Z.dual C.C_Z :=
-  rfl
-
 /-- A word vanishing outside `U`. -/
 def Off (U : Finset ι) (w : ι → F2) : Prop :=
   ∀ i ∉ U, w i = 0
@@ -129,11 +123,6 @@ theorem Near.add_off (h : Near S U w) (h' : Off U w') : Near S U (w + w') := by
 
 theorem Near.add_mem (h : Near S U w) {s : ι → F2} (hs : s ∈ S) : Near S U (w + s) :=
   h.add (near_of_mem hs)
-
-theorem Near.of_add_mem {s : ι → F2} (h : w + s ∈ S) (hs : s ∈ S) : Near S U w := by
-  have : w = (w + s) + s := by f2_abel
-  rw [this]
-  exact (near_of_mem h).add_mem hs
 
 theorem Near.of_add_mem_add_off {s o : ι → F2} (h : w + s + o ∈ S) (hs : s ∈ S) (ho : Off U o) :
     Near S U w := by
@@ -197,10 +186,6 @@ def CompareFaults.none : CompareFaults ι := ⟨0, 0, 0⟩
 
 theorem CompareFaults.card_supp_le (ψ : CompareFaults ι) : ψ.supp.card ≤ ψ.count :=
   (Finset.card_union_le _ _).trans le_rfl
-
-theorem CompareFaults.supp_eq_empty {ψ : CompareFaults ι} (h : ψ.count = 0) : ψ.supp = ∅ := by
-  have := ψ.card_supp_le
-  exact Finset.card_eq_zero.1 (by omega)
 
 theorem CompareFaults.ctrl_eq_zero {ψ : CompareFaults ι} (h : ψ.count = 0) : ψ.ctrl = 0 := by
   have h1 : (Symp.support ψ.ctrl ∪ Symp.support ψ.tgt).card = 0 := by
@@ -818,7 +803,7 @@ theorem hamming743_covering (z : Fin 7 → F2) :
   refine ⟨b, hb, ?_⟩
   rw [hammingDist_eq_hammingNorm] at hdist
   convert hdist using 2
-  rw [f2_neg, add_comm]
+  rw [F2.module_neg_eq, add_comm]
 
 /-- The `Z` part of every frame is within one error of `C_X^⊥` for the Steane code. -/
 theorem steane_covering (z : Fin 7 → F2) :

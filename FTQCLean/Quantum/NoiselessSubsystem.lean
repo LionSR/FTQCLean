@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Quantum.DecoherenceFree
 import Mathlib.Analysis.InnerProductSpace.JointEigenspace
 
@@ -907,9 +908,6 @@ since `P_σ² = 1` (`permOp_swap_mul_self`). -/
 noncomputable def exchangeGate (σ : Equiv.Perm ι) (θ : ℝ) : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ :=
   (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) • permOp σ
 
-theorem sum_zmod_two {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) : ∑ i, f i = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The logical Pauli `Z = diag(1, -1)`. -/
 def logicalZ : Matrix (ZMod 2) (ZMod 2) ℂ := diagonal fun i ↦ if i = 0 then 1 else -1
 
@@ -937,19 +935,17 @@ noncomputable def dfs4Encoder : Matrix (Fin 4 → ZMod 2) (ZMod 2) ℂ :=
 theorem dfs4Encoder_isometry : dfs4Encoderᴴ * dfs4Encoder = 1 :=
   normalizedFrame_isometry dfs4Z_orthogonal (by decide)
 
-/-- `√3` as a complex number. -/
-noncomputable def sqrt3 : ℂ := (Real.sqrt 3 : ℂ)
-
-theorem sqrt3_mul_self : sqrt3 * sqrt3 = 3 := by
-  rw [sqrt3, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+theorem sqrt3_mul_self : MagicTwirl.sqrt3 * MagicTwirl.sqrt3 = 3 := by
+  rw [MagicTwirl.sqrt3, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   norm_num
 
-theorem sqrt3_ne_zero : sqrt3 ≠ 0 := by
-  rw [sqrt3, Complex.ofReal_ne_zero]
+theorem sqrt3_ne_zero : MagicTwirl.sqrt3 ≠ 0 := by
+  rw [MagicTwirl.sqrt3, Complex.ofReal_ne_zero]
   exact (Real.sqrt_pos.mpr (by norm_num)).ne'
 
 theorem dfs4Encoder_apply (x : Fin 4 → ZMod 2) (i : ZMod 2) :
-    dfs4Encoder x i = if i = 0 then (dfs4Z x 0 : ℂ) / 2 else (dfs4Z x 1 : ℂ) / (2 * sqrt3) := by
+    dfs4Encoder x i = if i = 0 then (dfs4Z x 0 : ℂ) / 2 else (dfs4Z x 1 : ℂ) /
+    (2 * MagicTwirl.sqrt3) := by
   have h4 : Real.sqrt 4 = 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   have h12 : Real.sqrt 12 = 2 * Real.sqrt 3 := by
@@ -957,7 +953,8 @@ theorem dfs4Encoder_apply (x : Fin 4 → ZMod 2) (i : ZMod 2) :
       Real.sqrt_sq (by norm_num)]
   rcases Matrix.zmod_two_cases i with rfl | rfl
   · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h4, div_eq_mul_inv]
-  · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h12, sqrt3, div_eq_mul_inv]
+  · simp [dfs4Encoder, normalizedFrame, mul_diagonal, dfs4Norm, h12, MagicTwirl.sqrt3,
+      div_eq_mul_inv]
 
 theorem dfs4Z_swap01 (x : Fin 4 → ZMod 2) :
     dfs4Z (x ∘ Equiv.swap 0 1) 0 = -dfs4Z x 0 ∧ dfs4Z (x ∘ Equiv.swap 0 1) 1 = dfs4Z x 1 := by
@@ -987,9 +984,9 @@ theorem permOp_swap01_mul_dfs4Encoder :
 /-- **The exchange `SWAP_{23}` acts on the DFS as `Z/2 + (√3/2) X`**. -/
 theorem permOp_swap12_mul_dfs4Encoder :
     permOp (Equiv.swap (1 : Fin 4) 2) * dfs4Encoder =
-      dfs4Encoder * ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
+      dfs4Encoder * ((1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalX) := by
   ext x i
-  rw [permOp_mul_apply, Matrix.mul_apply, sum_zmod_two]
+  rw [permOp_mul_apply, Matrix.mul_apply, F2.sum_univ]
   obtain ⟨h0, h1⟩ := dfs4Z_swap12 x
   have h0' : (dfs4Z (x ∘ Equiv.swap 1 2) 0 : ℂ) = ((dfs4Z x 0 : ℂ) + dfs4Z x 1) / 2 := by
     rw [eq_div_iff two_ne_zero, mul_comm]
@@ -1003,13 +1000,13 @@ theorem permOp_swap12_mul_dfs4Encoder :
   · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h0']
-    change _ = _ * _ + (dfs4Z x 1 : ℂ) / (2 * sqrt3) * _
+    change _ = _ * _ + (dfs4Z x 1 : ℂ) / (2 * MagicTwirl.sqrt3) * _
     simp
     field_simp
   · simp only [dfs4Encoder_apply, logicalZ, logicalX, Matrix.add_apply, Matrix.smul_apply,
       diagonal_apply, Matrix.of_apply, smul_eq_mul]
     simp only [Fin.isValue, ↓reduceIte, h1']
-    change _ = (dfs4Z x 0 : ℂ) / 2 * _ + (dfs4Z x 1 : ℂ) / (2 * sqrt3) * _
+    change _ = (dfs4Z x 0 : ℂ) / 2 * _ + (dfs4Z x 1 : ℂ) / (2 * MagicTwirl.sqrt3) * _
     simp
     field_simp
     linear_combination (-(dfs4Z x 0 : ℂ)) * hs
@@ -1017,12 +1014,12 @@ theorem permOp_swap12_mul_dfs4Encoder :
 /-- **Logical `X` from exchange interactions**: the combination
 `(2 SWAP_{23} + SWAP_{12}) / √3` of exchange operators acts on the DFS as the logical `X`. -/
 theorem exchange_logicalX :
-    ((2 / sqrt3) • permOp (Equiv.swap (1 : Fin 4) 2) +
-        (1 / sqrt3) • permOp (Equiv.swap (0 : Fin 4) 1)) * dfs4Encoder =
+    ((2 / MagicTwirl.sqrt3) • permOp (Equiv.swap (1 : Fin 4) 2) +
+        (1 / MagicTwirl.sqrt3) • permOp (Equiv.swap (0 : Fin 4) 1)) * dfs4Encoder =
       dfs4Encoder * logicalX := by
   have hne := sqrt3_ne_zero
-  have hc1 : (2 / sqrt3) * (1 / 2) = 1 / sqrt3 := by field_simp
-  have hc2 : (2 / sqrt3) * (sqrt3 / 2) = 1 := by field_simp
+  have hc1 : (2 / MagicTwirl.sqrt3) * (1 / 2) = 1 / MagicTwirl.sqrt3 := by field_simp
+  have hc2 : (2 / MagicTwirl.sqrt3) * (MagicTwirl.sqrt3 / 2) = 1 := by field_simp
   rw [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, permOp_swap12_mul_dfs4Encoder,
     permOp_swap01_mul_dfs4Encoder, ← Matrix.mul_smul, ← Matrix.mul_smul, ← Matrix.mul_add,
     smul_add, smul_smul, smul_smul, hc1, hc2, one_smul, smul_neg]
@@ -1049,7 +1046,8 @@ theorem dfs4Z_one_cast (x : Fin 4 → ZMod 2) :
 /-- The columns of the encoder are in the span of the singlet pairs. -/
 theorem dfs4Encoder_col (i : ZMod 2) :
     (fun x ↦ dfs4Encoder x i) = if i = 0 then (1 / 2 : ℂ) • singletPairs
-      else (1 / sqrt3) • singletPairs' - (1 / (2 * sqrt3)) • singletPairs := by
+      else (1 / MagicTwirl.sqrt3) • singletPairs' - (1 / (2 * MagicTwirl.sqrt3)) •
+      singletPairs := by
   have hne := sqrt3_ne_zero
   funext x
   rw [dfs4Encoder_apply]
@@ -1104,7 +1102,7 @@ theorem permOp_mulVec_mem_singletSpace {σ : Equiv.Perm (Fin 4)}
   rcases hσ with rfl | rfl
   · refine ⟨(-logicalZ) *ᵥ v, ?_⟩
     simp only [Matrix.mulVecLin_apply, mulVec_mulVec, permOp_swap01_mul_dfs4Encoder]
-  · refine ⟨((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) *ᵥ v, ?_⟩
+  · refine ⟨((1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalX) *ᵥ v, ?_⟩
     simp only [Matrix.mulVecLin_apply, mulVec_mulVec, permOp_swap12_mul_dfs4Encoder]
 
 /-- The Pauli `Y = [[0, -i], [i, 0]]`. -/

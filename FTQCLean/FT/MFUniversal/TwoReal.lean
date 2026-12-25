@@ -60,13 +60,13 @@ theorem locRW_pos (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v) {m : ℕ}
 /-- **The gadget of the location `j`**: the composition of its `M + 1` locations, grouped by
 block. -/
 noncomputable def gadKW (j : Fin (n + 2)) : KFam (W → (X → F2) × (X → Eb)) :=
-  DepthOne.kReindex (CompiledEC.grp W X Eb).symm
+  BlockCode.reindexFam (CompiledEC.grp W X Eb).symm
     (KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M j) (G.M + 1))
 
 /-- **The EC gadget of the link `k`**: the composition of its `N` locations, grouped by
 block. -/
 noncomputable def ecKW (k : Ws.Lk) : KFam (W → (X → F2) × (X → Eb)) :=
-  DepthOne.kReindex (CompiledEC.grp W X Eb).symm
+  BlockCode.reindexFam (CompiledEC.grp W X Eb).symm
     (KFam.chain (locRW r) (FTIx.ecStart Ws.supp G.N G.M k) G.N)
 
 /-- The gadget of a location is trace preserving. -/
@@ -150,7 +150,7 @@ theorem sigma0W_psd : (sigma0W r).PosSemidef :=
   ((posSemidef_vecMulVec_self_star _).kronecker r.env_psd).submatrix _
 
 theorem sigma0W_trace : (sigma0W r).trace = 1 := by
-  rw [sigma0W, DepthOne.trace_submatrix_equiv, trace_kronecker, r.env_trace, mul_one]
+  rw [sigma0W, trace_submatrix_equiv, trace_kronecker, r.env_trace, mul_one]
   simp [Matrix.trace, vecMulVec_apply, Pi.single_apply]
 
 omit [DecidableEq X] [Fintype Rb] [Fintype Eb] in

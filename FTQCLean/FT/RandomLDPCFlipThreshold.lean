@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.RandomExpander
+import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Noise.LocalStochastic
 
 /-!
@@ -28,16 +29,14 @@ all proved.
 -/
 
 open Finset Matrix
+open F2 (indicator)
 
 namespace ExpanderCode
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The error vector flipping the bits of a fault path. -/
-def flipVec (Φ : Finset ι) : ι → F2 := fun j => if j ∈ Φ then 1 else 0
-
-@[simp] theorem hammingNorm_flipVec (Φ : Finset ι) : hammingNorm (flipVec Φ) = #Φ := by
-  unfold hammingNorm flipVec
+@[simp] theorem hammingNorm_flipVec (Φ : Finset ι) : hammingNorm (indicator Φ) = #Φ := by
+  unfold hammingNorm indicator
   congr 1
   ext j
   by_cases h : j ∈ Φ <;> simp [h]
@@ -49,9 +48,9 @@ with probability at most `C(n, R / 2 + 1) p^{R / 2 + 1}`. -/
 theorem sum_fail_le {𝒮 : Type*} [SetLike 𝒮 (ι → F2)] {C : 𝒮} {dec : (ι → F2) → ι → F2} {R : ℕ}
     (hdec : ∀ x ∈ C, ∀ e, 2 * hammingNorm e ≤ R → dec (x + e) = x)
     {w : Finset ι → ℝ} {p : ℝ} (hw : IsLocalStochastic w fun _ => p) :
-    ∑ Φ with ¬ ∀ x ∈ C, dec (x + flipVec Φ) = x, w Φ ≤
+    ∑ Φ with ¬ ∀ x ∈ C, dec (x + indicator Φ) = x, w Φ ≤
       (Fintype.card ι).choose (R / 2 + 1) * p ^ (R / 2 + 1) := by
-  have hsub : ∑ Φ with ¬ ∀ x ∈ C, dec (x + flipVec Φ) = x, w Φ ≤
+  have hsub : ∑ Φ with ¬ ∀ x ∈ C, dec (x + indicator Φ) = x, w Φ ≤
       ∑ Φ with R / 2 < #(Φ ∩ univ), w Φ := by
     refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ
     rw [mem_filter] at hΦ ⊢
@@ -103,11 +102,11 @@ theorem exists_flip_threshold {t : ℕ} (ht : 1 ≤ t) :
         ClassicalCode.minDist (LinearCode.ofCheck Hᵀ : Set (Fin (16 * t) → F2)) ∧
       (∀ (w : Finset (Fin (32 * t)) → ℝ) (p : ℝ), IsLocalStochastic w (fun _ => p) →
         p ≤ 1 / (4 * 10 ^ 12) →
-        ∑ Φ with ¬ ∀ x ∈ LinearCode.ofCheck H, flipDecode H (x + flipVec Φ) = x, w Φ ≤
+        ∑ Φ with ¬ ∀ x ∈ LinearCode.ofCheck H, flipDecode H (x + indicator Φ) = x, w Φ ≤
           (1 / 2) ^ (LinearCode.expRad t / 2 + 1)) ∧
       (∀ (w : Finset (Fin (16 * t)) → ℝ) (p : ℝ), IsLocalStochastic w (fun _ => p) →
         p ≤ 1 / (4 * 10 ^ 12) →
-        ∑ Φ with ¬ ∀ x ∈ LinearCode.ofCheck Hᵀ, flipDecode Hᵀ (x + flipVec Φ) = x, w Φ ≤
+        ∑ Φ with ¬ ∀ x ∈ LinearCode.ofCheck Hᵀ, flipDecode Hᵀ (x + indicator Φ) = x, w Φ ≤
           (1 / 2) ^ (LinearCode.expRad t / 2 + 1)) := by
   obtain ⟨H, hc, hr, h1, h2, hd1, hd2⟩ := exists_flipDecodable_ldpc ht
   refine ⟨H, hc, hr, hd1, hd2, fun w p hw hp => ?_, fun w p hw hp => ?_⟩

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertCompiledECLevel
+import FTQCLean.FT.ExRec.HilbertMemoryVerifiedPrep
 import FTQCLean.FT.MFUniversal.Gadget
 /-!
 # Theorem 12.5 for the measurement-free Steane EC gadget (Section 15.3.1, Figure 15.5)
@@ -97,15 +98,6 @@ theorem prodSet_flatMap_subset (N : ℕ) (sub : ℕ → List (Set (Matrix L L �
         omega)
       rwa [List.getD_append _ _ _ _ hp] at hp'
 
-/-- The total length of the first `a` groups is at most that of the first `b ≥ a` groups. -/
-theorem sum_map_range_le (g : ℕ → ℕ) {a b : ℕ} (h : a ≤ b) :
-    ((List.range a).map g).sum ≤ ((List.range b).map g).sum := by
-  induction b, h using Nat.le_induction with
-  | base => exact le_rfl
-  | succ n _ ih =>
-    rw [List.sum_range_succ]
-    omega
-
 /-- **The entries of a concatenation of groups**: the entry `start l + i` of the concatenation of
 the groups `sub 0, …, sub (N - 1)` is the entry `i` of the group `sub l`, where `start l` is the
 total length of the groups before `l`. -/
@@ -120,7 +112,7 @@ theorem getD_flatMap_range_sum {α : Type} (sub : ℕ → List α) (len : ℕ �
       simp only [hlen]
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hl with hl | rfl
-    · have hle := sum_map_range_le len (Nat.succ_le_of_lt hl)
+    · have hle := sum_map_range_mono len (Nat.succ_le_of_lt hl)
       rw [List.sum_range_succ] at hle
       rw [List.getD_append _ _ _ _ (by omega)]
       exact getD_flatMap_range_sum sub len hlen d N l hl i hi
@@ -145,31 +137,16 @@ theorem prodUpTo_mem_listProds {X Q : Type} [Fintype X] [DecidableEq X] :
         Matrix.mul_one, ← hk]
       rfl
 
-/-- A product of operators supported on `T` is supported on `T`. -/
-theorem isSupportedOn_prodUpTo {ι : Type} [Fintype ι] [DecidableEq ι] {T : Finset ι}
-    {Y : ℕ → Matrix (ι → F2) (ι → F2) ℂ} :
-    ∀ {n : ℕ}, (∀ t < n, (Y t).IsSupportedOn T) → (prodUpTo Y n).IsSupportedOn T
-  | 0, _ => Matrix.isSupportedOn_one T
-  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo fun t ht => h t (by omega))
-
 /-- The group of `l + 1` starts after the `mlen l` locations of the group of `l`. -/
 theorem mfStart_succ (l : ℕ) : mfStart (l + 1) = mfStart l + mlen l :=
   List.sum_range_succ _ _
 
-/-- The groups of the `118` locations of the gadget with measurements fill the `mfN` locations of
-the measurement-free gadget. -/
-theorem mfStart_eq_mfN : mfStart 118 = mfN := by
-  have h := length_mfList
-  rw [mfList, List.length_flatMap] at h
-  simp only [length_mfSub] at h
-  exact h
-
 /-- The locations of the group of the location `l < 118` are locations of the measurement-free
 gadget. -/
 theorem mfStart_add_lt {l i : ℕ} (hl : l < 118) (hi : i < mlen l) : mfStart l + i < mfN := by
-  have h : mfStart (l + 1) ≤ mfStart 118 := sum_map_range_le mlen (Nat.succ_le_of_lt hl)
+  have h : mfStart (l + 1) ≤ mfStart 118 := sum_map_range_mono mlen (Nat.succ_le_of_lt hl)
   rw [mfStart_succ] at h
-  rw [← mfStart_eq_mfN]
+  rw [← mfStart_118]
   omega
 
 /-- The location `i < mlen l` of the group of `l` is the entry `i` of `mfSub l`. -/
@@ -186,7 +163,7 @@ theorem prodUpTo_group_mem (F : Finset ℕ) {l : ℕ} (hl : l < 118) (Y : ℕ �
     prodUpTo Y (mlen l) ∈ Submodule.span ℂ (ftLocSet (F.image mfGrp) l) := by
   by_cases hlF : l ∈ F.image mfGrp
   · rw [ftLocSet, ite_eq_left hlF, faultSet2, ← supportedOperators_eq_span_piKron]
-    refine isSupportedOn_prodUpTo fun i hi => ?_
+    refine MemEC.isSupportedOn_prodUpTo_of _ _ fun i hi => ?_
     have hsub : mfSupp (mfStart l + i) ⊆ ftSupp l := mfSub_supp_subset hl (mfList_getD_mem hl hi)
     have hYi := hY i hi
     by_cases hiF : mfStart l + i ∈ F
@@ -219,7 +196,7 @@ theorem prodSet_mfLocSet_subset (F : Finset ℕ) :
     (List.range (mlen l)).map fun i => mfLocSet F (mfStart l + i)
   have hlen : ∀ l, (sub l).length = mlen l := fun l => by simp [sub]
   have hflatLen : ((List.range 118).flatMap sub).length = mfN := by
-    rw [List.length_flatMap, ← mfStart_eq_mfN]
+    rw [List.length_flatMap, ← mfStart_118]
     simp only [hlen]
     rfl
   have hflat : ∀ p < mfN, ((List.range 118).flatMap sub).getD p ∅ = mfLocSet F p := by

@@ -221,9 +221,6 @@ theorem infoWord_of_notMem (p : F2 × (Fin 3 → F2)) {x : V3} (hx : x ∉ infoS
   simp only [infoSet, Finset.mem_insert, Finset.mem_singleton, not_or] at hx
   simp [infoWord, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2]
 
-private theorem add_add_self (u v : ZMod 2) : u + (v + u) = v := by
-  revert u v; decide
-
 /-- A bit string supported on `infoSet` is an `infoWord`. -/
 theorem eq_infoWord {h : V3 → F2} (hh : ∀ x, x ∉ infoSet → h x = 0) :
     h = infoWord (h ![0, 0, 0], fun i => h (Pi.single i 1) + h ![0, 0, 0]) := by
@@ -242,18 +239,13 @@ theorem eq_infoWord {h : V3 → F2} (hh : ∀ x, x ∉ infoSet → h x = 0) :
     simp only [infoSet, Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl | rfl | rfl
     · rw [h0]
-    · rw [h1, add_add_self]
-    · rw [h2, add_add_self]
-    · rw [h3, add_add_self]
+    · rw [h1, F2.module_add_cancel_middle]
+    · rw [h2, F2.module_add_cancel_middle]
+    · rw [h3, F2.module_add_cancel_middle]
   · rw [hh x hx, infoWord_of_notMem _ hx]
 
 /-- The logical state `|-, +, -⟩` of one block, unnormalized: `(-1)^{a₀ + a₂}`. -/
 noncomputable def minusPlusMinus : (Fin 3 → F2) → ℂ := fun a => csgn (a 0 + a 2)
-
-private theorem sum_zmod_two {M : Type*} [AddCommMonoid M] (g : ZMod 2 → M) :
-    ∑ c, g c = g 0 + g 1 := by
-  refine Fintype.sum_eq_add 0 1 (by decide) fun x hx => ?_
-  exact absurd hx (by revert x; decide)
 
 /-- **Physical preparation of `|-_L, +_L, -_L⟩`** (arXiv:2312.03982, Methods, "[[8,3,2]] circuit
 implementation"): the circuit `prepGates` of physical `CNOT` and `Z` gates applied to `|+⟩` on
@@ -273,7 +265,7 @@ theorem circuitMatrix_prepGates_mulVec_plusZero :
     simp only [hp, mul_one, circuitMap_infoWord, circuitPhase_infoWord]
     rw [Fintype.sum_prod_type, Finset.sum_comm]
     refine Finset.sum_congr rfl fun a _ => ?_
-    rw [sum_zmod_two]
+    rw [F2.sum_univ]
     have e0 : (fun x => (0 : F2) + linWord a x) = linWord a := funext fun _ => zero_add _
     have e1 : (fun x => (1 : F2) + linWord a x) = 1 + linWord a := rfl
     simp only [e0, e1, encoder, of_apply, logicalBasis_eq_add, add_mul, ite_mul, one_mul,

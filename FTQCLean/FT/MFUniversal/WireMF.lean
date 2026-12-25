@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Checker
 import FTQCLean.FT.MFUniversal.Level
 import FTQCLean.FT.MFUniversal.WireSpec
 /-!
@@ -175,8 +176,8 @@ def vcorrK (i : Fin 7) : WLoc ECQ :=
 /-! ### The Kraus operators of the kinds -/
 
 /-- The Hadamard gate on a qubit is the single-qubit operator on its wire. -/
-theorem hadS_eq_on1 (s : Fin 3 × Fin 7) : hadS s = on1 (Sum.inl s) hadM := by
-  rw [hadS, onQ, kr_piKron_one, ← piKron_update_one]
+theorem hadS_eq_on1 (s : Fin 3 × Fin 7) : SteaneCh.hAt s = on1 (Sum.inl s) hadM := by
+  rw [SteaneCh.hAt, onQ, kr_piKron_one, ← piKron_update_one]
   congr 1
   funext w
   rcases w with q | q
@@ -205,23 +206,23 @@ theorem kr_permM_one (f : V → V) :
 
 /-- The `CNOT` from the qubit `(c, k)` to the qubit `(g, k)` is the `CNOT` between their wires. -/
 theorem cxOp_eq (c g : Fin 3) (k : Fin 7) :
-    cxOp c g k = DepthOne.permM (Wire.cnotMap (Sum.inl (c, k)) (Sum.inl (g, k))) := by
+    cxOp c g k = DepthOne.permM (Clifford.cnotMap (Sum.inl (c, k)) (Sum.inl (g, k))) := by
   rw [cxOp, cx1, kr_permM_one]
   congr 1
   funext σ w
   rcases w with q | q
-  · simp only [Sum.elim_inl, cnot1Map, Function.comp_apply, Wire.cnotMap, Function.update_apply,
+  · simp only [Sum.elim_inl, cnot1Map, Function.comp_apply, Clifford.cnotMap, Function.update_apply,
       Sum.inl.injEq]
     split_ifs <;> simp_all
-  · simp [Wire.cnotMap]
+  · simp [Clifford.cnotMap]
 
 /-- The copy of a qubit onto a record bit is the `CNOT` between their wires. -/
 theorem copyOp_eq (s : Fin 3 × Fin 7) (q : RIdx) :
-    copyOp s q = DepthOne.permM (Wire.cnotMap (Sum.inl s) (Sum.inr q)) := by
+    copyOp s q = DepthOne.permM (Clifford.cnotMap (Sum.inl s) (Sum.inr q)) := by
   rw [copyOp]
   congr 1
   funext σ x
-  simp only [copyMap, Wire.cnotMap, Function.update_apply]
+  simp only [copyMap, Clifford.cnotMap, Function.update_apply]
   split_ifs with h
   · rw [h]
   · rw [add_zero]
@@ -452,7 +453,8 @@ theorem refines_cxK {c g : Fin 3} (h : c ≠ g) (k : Fin 7) :
 
 /-- **A Hadamard gate refines the corresponding location.** -/
 theorem refines_hadK (s : Fin 3 × Fin 7) :
-    Refines ecBit (KFam.unitFam (hadS s), ({s} : Finset (Fin 3 × Fin 7)).disjSum ∅) (hadK s) :=
+    Refines ecBit (KFam.unitFam (SteaneCh.hAt s), ({s} : Finset (Fin 3 × Fin 7)).disjSum ∅)
+    (hadK s) :=
   ⟨rfl, by simp [hadK, WLoc.supp], by rw [hadS_eq_on1]; exact spanLE_unitFam_labFam _ _⟩
 
 /-- **A reset of a record bit refines the corresponding location.** -/
@@ -705,12 +707,6 @@ theorem ftK_ne_copy (l : ℕ) (q c : ECQ2) : ftK l ≠ WLoc.copy q c := by
   unfold ftK vK ecK
   split_ifs <;> simp [WLoc.map, prepK, cxK, hadK, vcorrK, corrK]
 
-/-- The entry of a mapped list is the image of the entry, whatever the default values. -/
-theorem getD_map_of_lt {α β : Type*} (f : α → β) {L : List α} {j : ℕ} (hj : j < L.length)
-    (d : α) (d' : β) : (L.map f).getD j d' = f (L.getD j d) := by
-  rw [List.getD_eq_getElem _ _ (by simpa using hj), List.getD_eq_getElem _ _ hj,
-    List.getElem_map]
-
 /-- Refinements one by one of two lists give refinements of their entries. -/
 theorem refines_getD {W : Type} [Fintype W] [DecidableEq W] {bit : W → Bool}
     {L : List (KFam (W → F2) × Finset W)} {K : List (WLoc W)}
@@ -757,7 +753,8 @@ theorem exists_wloc_mfGate : ∃ κ : ℕ → WLoc ECQ2,
     rw [← length_kSub, hk, List.length_map, length_measK]
   have hget : ∀ j' < mlen l, mfK (mfStart l + j') = ((measK xb t).getD j' (WLoc.idle ∅)).map ι :=
     fun j' hj' => by
-      rw [mfK_mfStart_add hl hj', hk, getD_map_of_lt _ (by rw [length_measK]; omega)]
+      rw [mfK_mfStart_add hl hj', hk, FTQCLean.Cert.PMat.getD_map_of_lt _ _ _ _
+        (by rw [length_measK]; omega)]
   rw [← mfK_mfStart_add hl hj, hget j hj] at hpc
   rcases measK_cases (xb := xb) (t := t) (by omega : j < _) (WLoc.idle ∅) with
     ⟨-, he⟩ | ⟨a, ⟨-, he⟩ | ⟨rfl, he⟩⟩
@@ -805,24 +802,25 @@ qubits `i`. -/
 theorem liftI_colι_blkCX (b₁ b₂ : B) (i : Fin 7) :
     liftI (colι (pairBlocks b₁ b₂) i)
         (blkCX ⟨b₁, mem_pairBlocks_left b₁ b₂⟩ ⟨b₂, mem_pairBlocks_right b₁ b₂⟩ F2) =
-      DepthOne.permM (Wire.cnotMap (b₁, dq i) (b₂, dq i)) := by
+      DepthOne.permM (Clifford.cnotMap (b₁, dq i) (b₂, dq i)) := by
   set j₁ : {c // c ∈ pairBlocks b₁ b₂} := ⟨b₁, mem_pairBlocks_left b₁ b₂⟩
   set j₂ : {c // c ∈ pairBlocks b₁ b₂} := ⟨b₂, mem_pairBlocks_right b₁ b₂⟩
   have hj : ∀ c : {c // c ∈ pairBlocks b₁ b₂}, colι _ i c = (b₂, dq i) ↔ c = j₂ := fun c => by
     simp [colι, j₂, Subtype.ext_iff]
-  have key : ∀ σ τ : B × ECQ2 → F2, σ = Wire.cnotMap (b₁, dq i) (b₂, dq i) τ ↔
+  have key : ∀ σ τ : B × ECQ2 → F2, σ = Clifford.cnotMap (b₁, dq i) (b₂, dq i) τ ↔
       OffImg (colι (pairBlocks b₁ b₂) i) σ τ ∧
         σ ∘ colι _ i = blkCXBits j₁ j₂ (τ ∘ colι _ i) := by
     intro σ τ
     constructor
     · rintro rfl
       refine ⟨fun x hx => ?_, funext fun c => ?_⟩
-      · rw [Wire.cnotMap,
+      · rw [Clifford.cnotMap,
           Function.update_of_ne (show x ≠ (b₂, dq i) from fun e => hx j₂ e.symm)]
       · by_cases hc : c = j₂
         · rw [hc]
-          simp [Wire.cnotMap, blkCXBits, colι, j₁, j₂]
-        · rw [Function.comp_apply, Wire.cnotMap, Function.update_of_ne (fun e => hc ((hj c).1 e)),
+          simp [Clifford.cnotMap, blkCXBits, colι, j₁, j₂]
+        · rw [Function.comp_apply, Clifford.cnotMap,
+            Function.update_of_ne (fun e => hc ((hj c).1 e)),
             blkCXBits, Function.update_of_ne hc]
           rfl
     · rintro ⟨h1, h2⟩
@@ -837,14 +835,14 @@ theorem liftI_colι_blkCX (b₁ b₂ : B) (i : Fin 7) :
           rw [Function.update_self]
           exact e
         · rw [Function.comp_apply, blkCXBits, Function.update_of_ne hc] at e
-          rw [Wire.cnotMap, Function.update_of_ne (fun e' => hc ((hj c).1 e')), e]
+          rw [Clifford.cnotMap, Function.update_of_ne (fun e' => hc ((hj c).1 e')), e]
           rfl
       · simp only [not_exists] at hx
-        rw [h1 x hx, Wire.cnotMap,
+        rw [h1 x hx, Clifford.cnotMap,
           Function.update_of_ne (show x ≠ (b₂, dq i) from fun e => hx j₂ e.symm)]
   ext σ τ
   simp only [liftI, blkCX, DepthOne.permM_apply, Matrix.of_apply]
-  by_cases h' : σ = Wire.cnotMap (b₁, dq i) (b₂, dq i) τ
+  by_cases h' : σ = Clifford.cnotMap (b₁, dq i) (b₂, dq i) τ
   · obtain ⟨h1, h2⟩ := (key σ τ).1 h'
     rw [ite_eq_left h', ite_eq_left h1, ite_eq_left h2]
   · rw [ite_eq_right h']
@@ -874,7 +872,7 @@ theorem exists_wloc_col (g : DGate B) (i : Fin 7) : ∃ k : WLoc (B × ECQ2),
       simp only [WLoc.supp, Finset.mem_insert, Finset.mem_singleton] at hw
       rcases hw with rfl | rfl <;> simp [DGate.blk]
     · have e : liftI (colι (DGate.cx b₁ b₂ h).blk i) (DGate.cx b₁ b₂ h).colGate =
-          DepthOne.permM (Wire.cnotMap (b₁, dq i) (b₂, dq i)) := liftI_colι_blkCX b₁ b₂ i
+          DepthOne.permM (Clifford.cnotMap (b₁, dq i) (b₂, dq i)) := liftI_colι_blkCX b₁ b₂ i
       change liftI (colι (DGate.cx b₁ b₂ h).blk i) (DGate.cx b₁ b₂ h).colGate ∈ _
       rw [e]
       exact mem_span_labFam _ ∅
@@ -961,10 +959,6 @@ theorem exists_wspec_compileMF : ∃ Ws : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out
 noncomputable def wMF : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out :=
   Classical.choose D.exists_wspec_compileMF
 
-/-- The bits of the circuit with classical wires are the record bits. -/
-theorem wMF_bit (x : B × ECQ2) : D.wMF.bit x = mfBit x.2 :=
-  (Classical.choose_spec D.exists_wspec_compileMF).1 x
-
 /-- The circuit with classical wires has the input of the compiled circuit. -/
 theorem wMF_input : D.wMF.input = D.compileMF.input :=
   (Classical.choose_spec D.exists_wspec_compileMF).2.1
@@ -972,11 +966,6 @@ theorem wMF_input : D.wMF.input = D.compileMF.input :=
 /-- The circuit with classical wires has the readout of the compiled circuit. -/
 theorem wMF_read : D.wMF.read = D.compileMF.read :=
   (Classical.choose_spec D.exists_wspec_compileMF).2.2.1
-
-/-- Every location of the circuit with classical wires acts on qubits of the location of the
-compiled circuit. -/
-theorem wMF_supp_subset (p : Fin (D.n1G ECGad.mf + 2)) : D.wMF.supp p ⊆ D.blk1MF p :=
-  (Classical.choose_spec D.exists_wspec_compileMF).2.2.2.1 p
 
 /-- Every Kraus operator of a location of the measurement-free compiled circuit is a
 combination of the labelled Kraus operators of the location of the circuit with classical

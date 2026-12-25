@@ -79,7 +79,7 @@ syndrome `s` of the reported values, choose a Pauli `Q(s)` of syndrome `s`, and 
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod zpowMod_add zpowMod_zero eigProj_two_conj ω_two_one)
+open CliffordMeasurement (eigProj zpowMod zpowMod_add zpowMod_zero eigProj_two_conj ω_two_one)
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
 
@@ -117,8 +117,8 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- The readout amplitudes `⟨μ|H|c⟩` of a cat qubit are those of a cat qudit for `r = 2`. -/
-theorem hAmp_eq_qAmp (μ c : F2) : hAmp μ c = QuditCat.qAmp (r := 2) μ c := by
-  rw [hAmp, QuditCat.qAmp]
+theorem hAmp_eq_qAmp (μ c : F2) : PauliFrame.FlagHilbert.hadA μ c = QuditCat.qAmp (r := 2) μ c := by
+  rw [PauliFrame.FlagHilbert.hadA, QuditCat.qAmp]
   rcases F2.eq_zero_or_eq_one μ with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl
   · simp
   · simp
@@ -326,11 +326,11 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
       refine Finset.sum_congr rfl fun a _ => ?_
       rw [hsplit, hR, hI.prod_act, hcc, Matrix.smul_mul, Matrix.one_mul]
     · change (∏ p, QuditCat.qAmp (m p) a) • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ) =
-        ω (-((∑ p, m p) * a)) • ((∏ p, QuditCat.qAmp (m p) 0) • 1)
+        ZMod.stdAddChar (-((∑ p, m p) * a)) • ((∏ p, QuditCat.qAmp (m p) 0) • 1)
       rw [smul_smul]
       congr 1
       simp only [QuditCat.qAmp, mul_zero, neg_zero, AddChar.map_zero_eq_one, mul_one,
-        Finset.prod_mul_distrib, ← CliffordMeasurement.addChar_sum, Finset.sum_mul,
+        Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod, Finset.sum_mul,
         Finset.sum_neg_distrib]
       ring
   · choose F hF hFR using fun a : ZMod r => hI.faultProp A a (R a)
@@ -692,10 +692,11 @@ theorem correction_mulVec {V : Matrix (lam → F2) (lam → F2) ℂ}
       eigSpace (conjOps V fun i : Fin k => M i) fun i : Fin k => qmaj t (oA i) :=
     fun i => heig i i.isLt
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
-  have hzero : ((fun i : Fin k => qmaj t (oA i)) + pauliSyn (fun i : Fin k => M i) Q) = 0 := by
-    have : pauliSyn (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
+  have hzero : ((fun i : Fin k => qmaj t (oA i)) + Pauli.syndrome (fun i : Fin k => M i) Q) =
+    0 := by
+    have : Pauli.syndrome (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
     rw [this]
-    exact fn_add_self _
+    exact F2.vec_add_self _
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM.symm] at hcorr
   exact exists_eq_smul_of_mem_conjFixedSpace hV hS hξ hξ0 ((mem_conjFixedSpace_iff hV).2 hcorr)
 
@@ -733,7 +734,6 @@ end Lemma135Derived
 namespace SteaneDerived
 
 open QCode HierarchyTeleportation SteaneMagicT SteaneMagicDet Lemma135Derived
-open PauliFrame.TInjection (omega8)
 open PauliFrame.ECCircuit (sgn sgn_zero sgn_one)
 
 /-- The logical `X` of one qubit, as a Pauli operator. -/
@@ -778,15 +778,17 @@ theorem plusVec_mem : plusVec ∈ plusCode.codeSpace := by
 
 theorem plusVec_ne_zero : plusVec ≠ 0 := fun h => by simpa [plusVec] using congrFun h 0
 
-theorem star_omega8_mul : star omega8 * omega8 = 1 := by
-  have hq : star qinv = qinv := by
-    rw [qinv, star_inv₀, Complex.star_def, Complex.conj_ofReal]
+theorem star_omega8_mul : star RotatedCSS.omega8 * RotatedCSS.omega8 = 1 := by
+  have hq : star MBQC.s2 = MBQC.s2 := by
+    rw [MBQC.s2, star_inv₀, Complex.star_def, Complex.conj_ofReal]
   rw [omega8_eq, star_mul', hq, star_add, star_one, Complex.star_def, Complex.conj_I]
-  linear_combination (2 : ℂ) * qinv_mul_self - qinv * qinv * Complex.I_mul_I
+  linear_combination (2 : ℂ) * MBQC.s2_mul_s2 - MBQC.s2 * MBQC.s2 *
+    Complex.I_mul_I
 
-theorem star_omega8 : star omega8 = omega8 ^ 7 := by
-  calc star omega8 = star omega8 * omega8 ^ 8 := by rw [omega8_pow_eight, mul_one]
-    _ = (star omega8 * omega8) * omega8 ^ 7 := by ring
+theorem star_omega8 : star RotatedCSS.omega8 = RotatedCSS.omega8 ^ 7 := by
+  calc star RotatedCSS.omega8 = star RotatedCSS.omega8 * RotatedCSS.omega8 ^
+    8 := by rw [omega8_pow_eight, mul_one]
+    _ = (star RotatedCSS.omega8 * RotatedCSS.omega8) * RotatedCSS.omega8 ^ 7 := by ring
     _ = _ := by rw [star_omega8_mul, one_mul]
 
 theorem phL_conjTranspose (c : ℂ) : (phL c)ᴴ = phL (star c) := by
@@ -796,18 +798,18 @@ theorem phL_conjTranspose (c : ℂ) : (phL c)ᴴ = phL (star c) := by
   by_cases h : x 0 = 0 <;> simp [h]
 
 /-- The logical `T = diag(1, e^{iπ/4})` is unitary. -/
-theorem tL_mem_unitaryGroup : phL omega8 ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ := by
+theorem tL_mem_unitaryGroup : phL RotatedCSS.omega8 ∈ Matrix.unitaryGroup (Fin 1 → F2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, phL_conjTranspose, phL, phL,
     Matrix.diagonal_mul_diagonal]
-  have h : (starRingEnd ℂ) omega8 * omega8 = 1 := star_omega8_mul
+  have h : (starRingEnd ℂ) RotatedCSS.omega8 * RotatedCSS.omega8 = 1 := star_omega8_mul
   ext x y
   simp only [Matrix.diagonal_apply, Matrix.one_apply]
   split_ifs with h1 h2 <;> simp_all
 
 /-- **`T X T† = T̄ X̄ T̄†`**: the measured operator of the Steane magic-state preparation is
 `V P V†` with `V = T`, `P = X`. -/
-theorem conjOps_tL_xP (a : ℕ) : conjOps (phL omega8) (fun _ => xP) a = tBar := by
-  refine PauliFrame.matrix_eq_of_forall_mulVec fun v => funext fun s => ?_
+theorem conjOps_tL_xP (a : ℕ) : conjOps (phL RotatedCSS.omega8) (fun _ => xP) a = tBar := by
+  refine eq_of_forall_mulVec_eq fun v => funext fun s => ?_
   have h11 : (1 : F2) + 1 = 0 := rfl
   rw [conjOps, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, phL_conjTranspose,
     phL_mulVec_apply, xP, toMatrix_xz_zero_mulVec, phL_mulVec_apply, tBar_mulVec_apply,
@@ -824,19 +826,20 @@ theorem conjOps_tL_xP (a : ℕ) : conjOps (phL omega8) (fun _ => xP) a = tBar :=
     rw [Fin.fin_one_eq_zero i, Pi.add_apply, hs, h11]
 
 /-- `V |+⟩ = T|+⟩`. -/
-theorem tL_mulVec_plusVec : phL omega8 *ᵥ plusVec = tPlus := by
+theorem tL_mulVec_plusVec : phL RotatedCSS.omega8 *ᵥ plusVec = tPlus := by
   funext s
   rw [phL_mulVec_apply]
   simp [plusVec, tPlus]
 
 /-- The derived correction `V Q V†` for the outcome `b` (`Q = Z^b`) is `Z̄^b = diag(1, (-1)^b)`. -/
 theorem correction_eq (b : F2) :
-    phL omega8 * Pauli.toMatrix (if b = 0 then 1 else zP) * (phL omega8)ᴴ = phL (sgn b ^ 3) := by
-  have hV' : phL omega8 * (phL omega8)ᴴ = 1 :=
+    phL RotatedCSS.omega8 * Pauli.toMatrix (if b = 0 then 1 else zP) * (phL RotatedCSS.omega8)ᴴ =
+    phL (sgn b ^ 3) := by
+  have hV' : phL RotatedCSS.omega8 * (phL RotatedCSS.omega8)ᴴ = 1 :=
     Unitary.mul_star_self_of_mem tL_mem_unitaryGroup
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · simp only [↓reduceIte, map_one, Matrix.mul_one, hV', sgn_zero, one_pow, phL_one]
-  · refine PauliFrame.matrix_eq_of_forall_mulVec fun v => funext fun s => ?_
+  · refine eq_of_forall_mulVec_eq fun v => funext fun s => ?_
     simp only [show (1 : F2) ≠ 0 by decide, ↓reduceIte]
     rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, phL_conjTranspose, phL_mulVec_apply, zP,
       toMatrix_xz_zero_left_mulVec, phL_mulVec_apply, phL_mulVec_apply, sgn_one]
@@ -892,7 +895,7 @@ theorem tPlus_derived_isFTPrep {γ : ℕ → (Fin 7 → F2) → ℂ} {sc : ℕ �
   have hσ : sgn b ^ 4 = 1 := by
     rcases F2.eq_zero_or_eq_one b with h | h <;> rw [h] <;> norm_num [sgn_one]
   have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate
-      (phL omega8 * Pauli.toMatrix (if b = 0 then 1 else zP) * (phL omega8)ᴴ)
+      (phL RotatedCSS.omega8 * Pauli.toMatrix (if b = 0 then 1 else zP) * (phL RotatedCSS.omega8)ᴴ)
       (E * FT.transversal1 (fun _ => phOne (sgn b))) s := by
     rw [correction_eq]
     exact F.transversal1_isFTGate z hMin steane_distGE
@@ -900,7 +903,7 @@ theorem tPlus_derived_isFTPrep {γ : ℕ → (Fin 7 → F2) → ℂ} {sc : ℕ �
         rcases F2.eq_zero_or_eq_one b with h | h <;> rw [h] <;> simp [sgn_one]))
       (transversal1_phOne_mul_encoderMatrix (z := z) (c := sgn b) hZ hX hσ) hE
   have hU : ∀ a < 1, (F.toIdealDecoder z hMin steane_distGE).IsLogicalOrder 2
-      (Matrix.piKron fun _ : Fin 7 => wOne) (conjOps (phL omega8) (fun _ => xP) a) := by
+      (Matrix.piKron fun _ : Fin 7 => wOne) (conjOps (phL RotatedCSS.omega8) (fun _ => xP) a) := by
     intro a _
     rw [conjOps_tL_xP]
     exact IdealDecoder.isLogicalOrder_piKron (fun _ => IsUnit.of_mul_eq_one _ wOne_mul_self)

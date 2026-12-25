@@ -125,7 +125,7 @@ theorem mul_encoderMatrix_of_mem {A : Matrix (Fin 2 × ι → F2) (Fin 2 × ι �
     (h₀ : A *ᵥ magicAnc F z j ∈ (magicCode F z j).codeSpace)
     (h₁ : A *ᵥ magicAnc₁ F z j ∈ (magicCode F z j).codeSpace) :
     A * F₁.encoderMatrix z₁ = F₁.encoderMatrix z₁ * logicalOf F₁ z₁ A := by
-  refine matrix_eq_of_forall_mulVec fun x => ?_
+  refine eq_of_forall_mulVec_eq fun x => ?_
   have hx : F₁.encoderMatrix z₁ *ᵥ x ∈ Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
     rw [← codeSpace_magicCode, ← F₁.toLogicalFrame.range_encoderMatrix z₁]
     exact LinearMap.mem_range_self _ x

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.HilbertClassicalMemoryLevel
 import FTQCLean.FT.ExRec.HilbertMemoryFTEC
 import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.ExRec.HilbertPerBlock
@@ -105,6 +106,7 @@ Section 13.3.2, Definitions 14.2–14.4, Procedure 14.1.
 
 open Finset Matrix
 open scoped Kronecker
+open F2 (eq_zero_or_eq_one)
 
 namespace HilbertMB
 
@@ -116,37 +118,28 @@ open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection PauliFrame.ECCi
 
 section OneQubit
 
-theorem f2_one_add_one : (1 : F2) + 1 = 0 := by decide
-
-theorem f2_val_one : ZMod.val (1 : F2) = 1 := rfl
-
 theorem ket0bra_conj_mul (x : F2) :
     (ket0bra x)ᴴ * ket0bra x = Matrix.diagonal fun a => if a = x then 1 else 0 := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;>
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases eq_zero_or_eq_one x with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, ket0bra]
 
 theorem hZ_conj_mul (o : F2) :
     (hZ o)ᴴ * hZ o = Matrix.diagonal fun a => if a = o then 1 else 0 := by
   ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases o with rfl | rfl <;>
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    rcases eq_zero_or_eq_one o with rfl | rfl <;>
     simp [Matrix.mul_apply, conjTranspose_apply, hZ]
-
-theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
-  ext a b
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases o with rfl | rfl <;>
-    simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_univ]
 
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
 
 theorem pauliM_unitary (x z : F2) : (pauliM x z)ᴴ * pauliM x z = 1 := by
   ext s s'
-  rcases f2_cases s with rfl | rfl <;> rcases f2_cases s' with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
-    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, f2_one_add_one, f2_val_one]
+  rcases eq_zero_or_eq_one s with rfl | rfl <;> rcases eq_zero_or_eq_one s' with rfl | rfl <;>
+    rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one z with rfl | rfl <;>
+    simp [Matrix.mul_apply, conjTranspose_apply, pauliM, F2.add_self 1, ZMod.val_one 2]
 
 /-- The phase gates `diag(1, i ^ c)` are unitary. -/
 theorem phaseM_unitary (c : ZMod 4) : (phaseM c)ᴴ * phaseM c = 1 := by
@@ -211,22 +204,11 @@ theorem isProj_hX : (KFam.mk F2 hX).IsProj := by
   rw [he]
   exact h
 
-theorem place1_ne_zero' {Q Y : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Y] (b : Q)
-    {N : Matrix Y Y ℂ} (hN : N ≠ 0) : place1 b N ≠ 0 := fun h => hN (by
-  ext z z'
-  have h1 : place1 b N (Function.update (fun _ => z) b z) (Function.update (fun _ => z) b z') =
-      N z z' := by
-    rw [place1, piKron_apply, Finset.prod_eq_single b (fun c _ hc => by
-      rw [Function.update_of_ne hc, Function.update_of_ne hc, Function.update_of_ne hc,
-        one_apply_eq]) (fun h => absurd (mem_univ b) h)]
-    simp
-  rw [← h1, h, Matrix.zero_apply, Matrix.zero_apply])
-
 /-- **A single-qubit projective instrument placed on the qubit `q`** is a projective instrument. -/
 theorem isProj_placeFam1 {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) {G : KFam F2}
     (hG : G.IsProj) : (placeFam1 q G).IsProj where
   tp := placeFam1_isTP q hG.tp
-  ne k := place1_ne_zero' q (hG.ne k)
+  ne k := AdaptiveCM.AKind.place1_ne_zero q (hG.ne k)
   orth a b hab := by
     change (place1 q (G.op a))ᴴ * place1 q (G.op a) * ((place1 q (G.op b))ᴴ * place1 q (G.op b))
       = 0
@@ -1216,11 +1198,6 @@ theorem ecSlot_inj {c c' : Fin 3} {p p' : Fin 2 × Fin 7} :
 /-- The records of the EC gadget are not in the slots of the data qubits. -/
 theorem ecSlot_ne_dq (c : Fin 3) (p : Fin 2 × Fin 7) (i : Fin 7) : ecSlot c p ≠ dq i := by
   fin_cases c <;> simp [ecSlot, dq, Fin.succ_ne_zero]
-
-/-- The qubits measured by the verified preparation are not in the kept block. -/
-theorem sV_fst_ne_zero (u : ℕ) : (sV u).1 ≠ 0 := by
-  rw [sV_eq]
-  exact Fin.succ_ne_zero _
 
 /-- **The measurements of the EC gadget**: every measured qubit is the slot of its record. -/
 theorem ecOp_meas (t : ℕ) {x : MQ} {w : R2 → F2 → R2}

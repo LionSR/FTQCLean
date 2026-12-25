@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.KempeRegevUngerDeWolfCircuits
 import FTQCLean.FT.Assumptions.NonUnitalQubit
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # Lemma 8 of Kempe–Regev–Unger–de Wolf for every qubit channel
@@ -190,8 +191,6 @@ noncomputable def pauliCoords (c : Fin 4 → ℝ) : M2 :=
     if a = b then (if a = 0 then ((c 0 + c 3 : ℝ) : ℂ) else ((c 0 - c 3 : ℝ) : ℂ))
     else (if a = 0 then (c 1 : ℂ) - (c 2 : ℂ) * Complex.I else (c 1 : ℂ) + (c 2 : ℂ) * Complex.I)
 
-theorem one_ne_zero_zmod2 : (1 : ZMod 2) ≠ 0 := by decide
-
 @[simp] theorem pauliCoords_00 (c : Fin 4 → ℝ) : pauliCoords c 0 0 = ((c 0 + c 3 : ℝ) : ℂ) := by
   simp [pauliCoords]
 
@@ -206,20 +205,6 @@ theorem one_ne_zero_zmod2 : (1 : ZMod 2) ≠ 0 := by decide
 @[simp] theorem pauliCoords_11 (c : Fin 4 → ℝ) : pauliCoords c 1 1 = ((c 0 - c 3 : ℝ) : ℂ) := by
   simp [pauliCoords]
 
-/-- The determinant of a qubit matrix. -/
-theorem det_qubit (A : M2) : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 :=
-  Matrix.det_fin_two A
-
-/-- Ext over the four entries of a qubit matrix. -/
-theorem qubit_ext {A B : M2} (h00 : A 0 0 = B 0 0) (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0)
-    (h11 : A 1 1 = B 1 1) : A = B := by
-  ext a b
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;> rcases Matrix.zmod_two_cases b with rfl | rfl
-  · exact h00
-  · exact h01
-  · exact h10
-  · exact h11
-
 theorem pauliCoords_add_smul (x y : Fin 4 → ℝ) (a b : ℝ) :
     pauliCoords (a • x + b • y) = (a : ℂ) • pauliCoords x + (b : ℂ) • pauliCoords y := by
   apply qubit_ext <;> simp <;> ring
@@ -232,7 +217,7 @@ theorem pauliCoords_conjTranspose (c : Fin 4 → ℝ) : (pauliCoords c)ᴴ = pau
 
 theorem det_pauliCoords_re (c : Fin 4 → ℝ) :
     (pauliCoords c).det.re = c 0 ^ 2 - c 1 ^ 2 - c 2 ^ 2 - c 3 ^ 2 := by
-  rw [det_qubit]
+  rw [det_zmod_two]
   simp [Complex.mul_re]
   ring
 
@@ -326,7 +311,7 @@ theorem det_re_add_smul (A B : M2) (a b : ℝ) :
       a ^ 2 * A.det.re + b ^ 2 * B.det.re + a * b * (detPolar A B).re := by
   have h : ((a : ℂ) • A + (b : ℂ) • B).det =
       ((a ^ 2 : ℝ) : ℂ) * A.det + ((b ^ 2 : ℝ) : ℂ) * B.det + ((a * b : ℝ) : ℂ) * detPolar A B := by
-    rw [det_qubit, det_qubit, det_qubit, detPolar]
+    rw [det_zmod_two, det_zmod_two, det_zmod_two, detPolar]
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     push_cast
     ring
@@ -353,7 +338,7 @@ theorem hsNormSq_eq_of_herm {H : M2} (hH : Hᴴ = H) :
   obtain ⟨h10, h00, h11⟩ := herm_entries hH
   have i00 : (H 0 0).im = 0 := Complex.conj_eq_iff_im.mp h00
   have i11 : (H 1 1).im = 0 := Complex.conj_eq_iff_im.mp h11
-  rw [hsNormSq_qubit, trace_qubit, det_qubit, h10]
+  rw [hsNormSq_qubit, trace_qubit, det_zmod_two, h10]
   simp [Complex.normSq_apply, Complex.mul_re, i00, i11]
   ring
 
@@ -373,7 +358,7 @@ theorem exists_det_ge (hΦ : IsPosTP Φ) :
   refine ⟨β, hβ0, ?_, fun H hH => ?_⟩
   · have h1 := hβ ![1, 0, 0, 0]
     have hI : pauliCoords ![1, 0, 0, 0] = 1 := by
-      apply qubit_ext <;> simp [one_ne_zero_zmod2.symm]
+      apply qubit_ext <;> simp [(one_ne_zero (α := ZMod 2)).symm]
     simp only [hI, Matrix.det_one, Complex.one_re] at h1
     set M := Φ 1
     have hMh : Mᴴ = M := by rw [hΦ.conjTranspose_map, Matrix.conjTranspose_one]
@@ -551,7 +536,7 @@ theorem hsNormSq_eq_sum_blockMap (i : ι) (Z : Op ι) :
 
 theorem hsNormSq_smul_one_qubit (t : ℂ) : hsNormSq ((t / 2) • (1 : M2)) = Complex.normSq t / 2 := by
   rw [hsNormSq_qubit]
-  simp [one_ne_zero_zmod2.symm]
+  simp [(one_ne_zero (α := ZMod 2)).symm]
   norm_num
   ring
 

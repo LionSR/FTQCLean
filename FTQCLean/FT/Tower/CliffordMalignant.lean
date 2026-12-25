@@ -272,18 +272,6 @@ theorem kind_ne_meas_of_idleLabK {op : Op Q} {g : HLoc} (h : idleLabK op.kind g 
   rw [he] at h
   rcases g with p | ⟨_ | _, i⟩ <;> simp [idleLabK] at h
 
-theorem supp_pOp {B : Type} (blk : Fin 3 → B) (hblk : Function.Injective blk) (p : PLoc) :
-    ∀ x ∈ (pOp blk hblk p).supp, ∃ c i, x = (blk c, i) := by
-  rcases p with ⟨c, i | j⟩ | ⟨j, _ | _, i⟩ <;> simp [pOp, Op.supp]
-
-theorem supp_hOp {B : Type} (d : B) (blk : Fin 3 → B) (hblk : Function.Injective blk)
-    (hd : ∀ c, d ≠ blk c) (g : HLoc) :
-    ∀ x ∈ (hOp d blk hblk hd g).supp, (∃ i, x = (d, i)) ∨ ∃ c i, x = (blk c, i) := by
-  rcases g with p | ⟨_ | _, i⟩
-  · exact fun x hx => Or.inr (supp_pOp blk hblk p x hx)
-  · simp [hOp, Op.supp]
-  · simp [hOp, Op.supp]
-
 /-- The qubits of a gadget are data qubits or qubits of the ancilla blocks of the gadget. -/
 theorem supp_gadOp (l : L) (op : Op Q) (g : HLoc) :
     ∀ x ∈ (gadOp (Lk := Lk) l op g).supp,
@@ -292,7 +280,7 @@ theorem supp_gadOp (l : L) (op : Op Q) (g : HLoc) :
   cases op with
   | prep q =>
     rcases g with p | g
-    · obtain ⟨c, i, rfl⟩ := supp_pOp _ (prepBlk_injective q l) p x hx
+    · obtain ⟨c, i, rfl⟩ := supp_pOp (hblk := prepBlk_injective q l) p hx
       fin_cases c
       · exact Or.inl ⟨q, i, rfl⟩
       · exact Or.inr ⟨1, i, rfl⟩
@@ -310,7 +298,7 @@ theorem supp_gadOp (l : L) (op : Op Q) (g : HLoc) :
     · simp only [gadOp, Op.supp, List.mem_singleton] at hx
       exact Or.inr ⟨0, 0, hx⟩
   | meas q =>
-    rcases supp_hOp _ _ (gb_injective l) (fun c h => by simp [gb] at h) g x hx with
+    rcases supp_hOp (hblk := gb_injective l) (hd := fun c h => by simp [gb] at h) g hx with
       ⟨i, rfl⟩ | ⟨c, i, rfl⟩
     · exact Or.inl ⟨q, i, rfl⟩
     · exact Or.inr ⟨c, i, rfl⟩
@@ -331,7 +319,7 @@ theorem idle_notMem_supp_gadOp (l : L) {op : Op Q} {g : HLoc} (hm : op.kind ≠ 
   cases op with
   | prep q =>
     rcases g with p | g
-    · obtain ⟨c, i, he⟩ := supp_pOp _ (prepBlk_injective q l) p _ hx
+    · obtain ⟨c, i, he⟩ := supp_pOp (hblk := prepBlk_injective q l) p hx
       fin_cases c <;> simp_all [idle, prepBlk, gb]
     · simp [idleLabK, Op.kind] at hg
   | cnot a c h =>
@@ -345,10 +333,6 @@ theorem idle_notMem_supp_gadOp (l : L) {op : Op Q} {g : HLoc} (hm : op.kind ≠ 
     · simp [idleLabK, Op.kind] at hg
     · simp [gadOp, Op.supp, idle, gb] at hx
     · simp [idleLabK, Op.kind] at hg
-
-theorem supp_ecOp (q : Q) (k : Lk) (h : Bool) (g : HLoc) :
-    ∀ x ∈ (ecOp (L := L) q k h g).supp, (∃ i, x = (Sum.inl q, i)) ∨ ∃ c i, x = (eb k h c, i) :=
-  supp_hOp _ _ _ _ g
 
 variable [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q))
 
@@ -419,7 +403,7 @@ theorem idle_structure (hP : (P.map Prod.fst).Nodup) {x : Site P × Op (FQ P)}
         exact idle_notMem_supp_gadOp _ hm' hg hq
   · refine ⟨fun hi => absurd hi (not_idleSite_ec k (h, g)), fun _ q hq hI => ?_⟩
     obtain ⟨l', op', -, -, rfl⟩ := hI
-    rcases supp_ecOp _ _ _ g _ hq with ⟨i, he⟩ | ⟨c, i, he⟩
+    rcases supp_ecOp _ _ _ g hq with ⟨i, he⟩ | ⟨c, i, he⟩
     · simp [idle, gb] at he
     · simp [idle, gb, eb] at he
 

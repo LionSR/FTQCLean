@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.PhaseCodeSim
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.LocalBitTower
 
@@ -53,6 +55,7 @@ the two qubits of its location, `frame_blockD`).
 -/
 
 open Finset STower CSSTower HTower
+open CSSLine (mainOp)
 
 namespace QLocal
 
@@ -399,12 +402,8 @@ theorem addTo_swap {x y : P} (h : x ≠ y) (v : P → Bool) :
     · subst hx; simp [h]; cases v p <;> cases v y <;> rfl
     · simp [hx, hy]
 
-/-- **A SWAP gate**: three `CNOT`s (nothing if the two sites agree). -/
-def swapOps (x y : P) : List (Op P) :=
-  if h : x = y then [] else [.cnot x y h, .cnot y x (Ne.symm h), .cnot x y h]
-
-theorem length_swapOps_le (x y : P) : (swapOps x y).length ≤ 3 := by
-  unfold swapOps; split_ifs <;> simp
+theorem length_swapOps_le (x y : P) : (CSSLine.swapOps x y).length ≤ 3 := by
+  unfold CSSLine.swapOps; split_ifs <;> simp
 
 /-- The permutation of the sites by the SWAP gates of a list of pairs, the first pair first. -/
 def permOf (S : List (P × P)) : Equiv.Perm P :=
@@ -459,10 +458,6 @@ theorem hOps_append (A B : List (Op P)) (W : PW P) :
     hOps (A ++ B) W = hOps A (hOps B W) := by
   simp [hOps, List.foldr_append]
 
-theorem sstep_dg (op : Op P) (d : Bool) (w : PV P) :
-    sstep false false false d false op 0 w = sstep false false false false false op 0 w := by
-  cases op <;> rfl
-
 /-- **A program of locations without flags, faults and characters** acts in the Heisenberg
 picture by `hOps`. -/
 theorem sback_aux {Λ : Type} (β had ph dg a : Λ → Bool) (F : Λ → Fault) (B : List (Λ × Op P))
@@ -485,9 +480,9 @@ theorem sstep_cnot0 (β h p d c : Bool) {x y : P} (hxy : x ≠ y) (k : ZMod 4) (
   cases β <;> simp [hbase, liftW, addTo, sgn4]
 
 theorem hOps_swapOps (x y : P) (k : ZMod 4) (u v : P → Bool) :
-    hOps (swapOps x y) (some (k, u, v)) =
+    hOps (CSSLine.swapOps x y) (some (k, u, v)) =
       some (k, u ∘ Equiv.swap x y, v ∘ Equiv.swap x y) := by
-  unfold swapOps
+  unfold CSSLine.swapOps
   split_ifs with h
   · subst h; simp [hOps]
   · simp only [hOps, List.foldr_cons, List.foldr_nil, Option.bind_some, sstep_cnot0,
@@ -497,7 +492,7 @@ theorem hOps_swapOps (x y : P) (k : ZMod 4) (u v : P → Bool) :
 /-- **The SWAP gates of a list of pairs in the Heisenberg picture**: the bits are permuted by the
 SWAP gates, the last pair first. -/
 theorem hOps_flatMap_swapOps (S : List (P × P)) (k : ZMod 4) (u v : P → Bool) :
-    hOps (S.flatMap fun e => swapOps e.1 e.2) (some (k, u, v)) =
+    hOps (S.flatMap fun e => CSSLine.swapOps e.1 e.2) (some (k, u, v)) =
       some (k, u ∘ permOf S.reverse, v ∘ permOf S.reverse) := by
   induction S with
   | nil => simp [hOps, permOf]
@@ -552,7 +547,6 @@ theorem step_noMeas {L : Type} [DecidableEq L] (b : Bool) (l : L) {op : Op P} (h
   cases op with
   | prep q =>
     cases b <;> simp [step, fv]
-    rfl
   | cnot x y hxy =>
     cases b <;> simp only [step, Bool.false_eq_true, ↓reduceIte, fv, addTo] <;> congr 1 <;>
       funext p <;> simp only [Function.update_apply, Prod.fst_zero, Prod.snd_zero] <;>
@@ -596,8 +590,8 @@ section AuxF2
 variable {P : Type} [DecidableEq P]
 
 theorem fOps_swapOps (b : Bool) (x y : P) (v : P → Bool) :
-    fOps b (swapOps x y) v = v ∘ Equiv.swap x y := by
-  unfold swapOps
+    fOps b (CSSLine.swapOps x y) v = v ∘ Equiv.swap x y := by
+  unfold CSSLine.swapOps
   split_ifs with h
   · subst h; simp [fOps]
   · cases b
@@ -609,7 +603,7 @@ theorem fOps_swapOps (b : Bool) (x y : P) (v : P → Bool) :
 /-- **The SWAP gates of a list of pairs on the Pauli frame**: the bits are permuted, the first
 pair first. -/
 theorem fOps_flatMap_swapOps (b : Bool) (S : List (P × P)) (v : P → Bool) :
-    fOps b (S.flatMap fun e => swapOps e.1 e.2) v = v ∘ permOf S := by
+    fOps b (S.flatMap fun e => CSSLine.swapOps e.1 e.2) v = v ∘ permOf S := by
   induction S generalizing v with
   | nil => simp [fOps, permOf]
   | cons e S ih =>
@@ -759,16 +753,12 @@ section Blocks
 
 variable {P : Type}
 
-/-- A `CNOT` from `x` to `y` (a wait if they agree). -/
-def cnotTo [DecidableEq P] (x y : P) : Op P :=
-  if h : x = y then .wait x else .cnot x y h
+theorem noMeas_cnotTo [DecidableEq P] (x y : P) : NoMeas (mainOp x y) := by
+  unfold mainOp; split_ifs <;> trivial
 
-theorem noMeas_cnotTo [DecidableEq P] (x y : P) : NoMeas (cnotTo x y) := by
-  unfold cnotTo; split_ifs <;> trivial
-
-theorem noMeas_of_mem_swapOps [DecidableEq P] {x y : P} {op : Op P} (h : op ∈ swapOps x y) :
+theorem noMeas_of_mem_swapOps [DecidableEq P] {x y : P} {op : Op P} (h : op ∈ CSSLine.swapOps x y) :
     NoMeas op := by
-  unfold swapOps at h
+  unfold CSSLine.swapOps at h
   split_ifs at h
   · simp at h
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -778,11 +768,11 @@ variable {Q : Type}
 
 /-- The SWAP gates of the walk of `p` along `ws`. -/
 def walkOps [DecidableEq P] (p : P) (ws : List P) : List (Op P) :=
-  (LocalFrame.walkSwaps p ws).flatMap fun e => swapOps e.1 e.2
+  (LocalFrame.walkSwaps p ws).flatMap fun e => CSSLine.swapOps e.1 e.2
 
 /-- The SWAP gates of the walk of `p` along `ws`, undone. -/
 def unwalkOps [DecidableEq P] (p : P) (ws : List P) : List (Op P) :=
-  (LocalFrame.walkSwaps p ws).reverse.flatMap fun e => swapOps e.1 e.2
+  (LocalFrame.walkSwaps p ws).reverse.flatMap fun e => CSSLine.swapOps e.1 e.2
 
 /-- **The block replacing a location** (Gottesman, Section 15.2.1), each location with a flag
 marking the one that carries the label, the flags and the record of the original location. A
@@ -794,7 +784,7 @@ def blockOps [DecidableEq P] (σ : Q → P) (path : Q → Q → List P) : Op Q �
   | .cnot a b _ =>
     ((path a b).map fun p => (false, Op.prep p)) ++
       ((walkOps (σ b) (path a b)).map fun op => (false, op)) ++
-      [(true, cnotTo (σ a) (LocalFrame.walkEnd (σ b) (path a b)))] ++
+      [(true, mainOp (σ a) (LocalFrame.walkEnd (σ b) (path a b)))] ++
       ((unwalkOps (σ b) (path a b)).map fun op => (false, op))
   | .prep q => [(true, .prep (σ q))]
   | .meas q => [(true, .meas (σ q))]
@@ -814,7 +804,7 @@ theorem length_blockOps_le [DecidableEq P] (σ : Q → P) (path : Q → Q → Li
   | cnot a b hab =>
     have h1 := hm a b hab rfl
     have hw : ∀ (p : P) (ws : List P) (S : List (P × P)), S = LocalFrame.walkSwaps p ws →
-        (S.flatMap fun e => swapOps e.1 e.2).length ≤ 3 * ws.length := by
+        (S.flatMap fun e => CSSLine.swapOps e.1 e.2).length ≤ 3 * ws.length := by
       intro p ws S hS
       rw [List.length_flatMap, ← LocalFrame.length_walkSwaps p ws, ← hS]
       clear hS
@@ -826,7 +816,7 @@ theorem length_blockOps_le [DecidableEq P] (σ : Q → P) (path : Q → Q → Li
         omega
     have h2 := hw (σ b) (path a b) _ rfl
     have h3 : ((LocalFrame.walkSwaps (σ b) (path a b)).reverse.flatMap
-        fun e => swapOps e.1 e.2).length ≤ 3 * (path a b).length := by
+        fun e => CSSLine.swapOps e.1 e.2).length ≤ 3 * (path a b).length := by
       rw [List.length_flatMap, List.map_reverse, List.sum_reverse, ← List.length_flatMap]
       exact h2
     simp only [blockOps, walkOps, unwalkOps, List.length_append, List.length_map,
@@ -1107,8 +1097,8 @@ theorem hF_cnotBlock {Q : Type} {σ : Q → P} {path : Q → Q → List P} (hs :
       some (k, if β then addTo (σ b) (σ a) u else addTo (σ a) (σ b) u,
         if β then addTo (σ a) (σ b) v else addTo (σ b) (σ a) v) := by
   obtain ⟨ha1, hb1, hae, -, -⟩ := safe_facts hs hσ
-  have hc : cnotTo (σ a) (LocalFrame.walkEnd (σ b) (path a b)) = .cnot (σ a) _ hae := by
-    simp [cnotTo, hae]
+  have hc : mainOp (σ a) (LocalFrame.walkEnd (σ b) (path a b)) = .cnot (σ a) _ hae := by
+    simp [mainOp, hae]
   have hpre : (path a b).map (fun p => (false, Op.prep p)) =
       ((path a b).map Op.prep).map (fun op => (false, op)) := by simp
   simp only [blockOps, hc, hpre, hF_append, hF_false]
@@ -1212,8 +1202,8 @@ theorem fFl_cnotBlock {Q : Type} {σ : Q → P} {path : Q → Q → List P} (hs 
     (hz : z ∉ path a b) :
     fFl bm ba (blockOps σ path (.cnot a b hab)) v z = fv bm (.cnot (σ a) (σ b) hσ) v z := by
   obtain ⟨ha1, hb1, hae, -, -⟩ := safe_facts hs hσ
-  have hc : cnotTo (σ a) (LocalFrame.walkEnd (σ b) (path a b)) = .cnot (σ a) _ hae := by
-    simp [cnotTo, hae]
+  have hc : mainOp (σ a) (LocalFrame.walkEnd (σ b) (path a b)) = .cnot (σ a) _ hae := by
+    simp [mainOp, hae]
   have hpre : (path a b).map (fun p => (false, Op.prep p)) =
       ((path a b).map Op.prep).map (fun op => (false, op)) := by simp
   simp only [blockOps, hc, hpre, fFl_append, fFl_false]
@@ -1309,17 +1299,6 @@ theorem frun_r_noMeas {L : Type} [DecidableEq L] (β had ph : L → Bool) (F : L
     obtain ⟨h3, h4⟩ := fstepS_r_noMeas (β y.1) (had y.1) (ph y.1) y.1 (hz y List.mem_cons_self)
       (F y.1) s
     exact ⟨h1.trans h3, h2.trans h4⟩
-
-omit [Fintype P] in
-theorem frunS_congr {L : Type} [DecidableEq L] (β had ph : L → Bool) {F G : L → Fault}
-    {Z : List (L × Op P)} (h : ∀ y ∈ Z, F y.1 = G y.1) (s : PSt P L × PSt P L) :
-    STower.frun β had ph F Z s = STower.frun β had ph G Z s := by
-  induction Z generalizing s with
-  | nil => rfl
-  | cons y Z ih =>
-    simp only [STower.frun, List.foldl_cons] at ih ⊢
-    rw [h y List.mem_cons_self]
-    exact ih (fun y' hy' => h y' (List.mem_cons_of_mem _ hy')) _
 
 end FrameBlocks
 
@@ -1481,9 +1460,9 @@ section FrameConv
 
 variable {P : Type} [DecidableEq P]
 
-theorem supp_swapOps {x y : P} {op : Op P} (h : op ∈ swapOps x y) {z : P} (hz : z ∈ op.supp) :
-    z = x ∨ z = y := by
-  unfold swapOps at h
+theorem supp_swapOps {x y : P} {op : Op P} (h : op ∈ CSSLine.swapOps x y) {z : P}
+    (hz : z ∈ op.supp) : z = x ∨ z = y := by
+  unfold CSSLine.swapOps at h
   split_ifs at h
   · simp at h
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -1491,7 +1470,7 @@ theorem supp_swapOps {x y : P} {op : Op P} (h : op ∈ swapOps x y) {z : P} (hz 
 
 theorem supp_walk {p : P} {ws : List P} {S : List (P × P)}
     (hS : ∀ e ∈ S, e ∈ LocalFrame.walkSwaps p ws) {op : Op P}
-    (h : op ∈ S.flatMap fun e => swapOps e.1 e.2) {z : P} (hz : z ∈ op.supp) :
+    (h : op ∈ S.flatMap fun e => CSSLine.swapOps e.1 e.2) {z : P} (hz : z ∈ op.supp) :
     z = p ∨ z ∈ ws := by
   obtain ⟨e, he, hop⟩ := List.mem_flatMap.mp h
   obtain ⟨h1, h2⟩ := LocalFrame.mem_walkSwaps (hS e he)
@@ -1514,7 +1493,7 @@ theorem supp_cnotBlock {σ : Q → P} {path : Q → Q → List P} {a b : Q} {hab
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr h)
   · have he := walkEnd_mem (σ b) (path a b)
-    unfold cnotTo at hz
+    unfold mainOp at hz
     split_ifs at hz with h
     · simp only [Op.supp, List.mem_singleton] at hz
       exact Or.inl hz
@@ -1540,7 +1519,7 @@ theorem noMeas_cnotBlock {σ : Q → P} {path : Q → Q → List P} {a b : Q} {h
 
 theorem flagged_cnotBlock {σ : Q → P} {path : Q → Q → List P} {a b : Q} {hab : a ≠ b}
     {op : Op P} (hy : (true, op) ∈ blockOps σ path (.cnot a b hab)) :
-    op = cnotTo (σ a) (LocalFrame.walkEnd (σ b) (path a b)) := by
+    op = mainOp (σ a) (LocalFrame.walkEnd (σ b) (path a b)) := by
   simp only [blockOps, List.append_assoc, List.mem_append, List.mem_map, List.mem_singleton,
     Prod.mk.injEq] at hy
   rcases hy with ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | ⟨_, h⟩ | ⟨_, _, h, _⟩
@@ -1591,9 +1570,6 @@ theorem blockD_single {l : D.L} {op : Op D.Q} (hop : ∀ a b hab, op ≠ .cnot a
 def RecRel {L' : Type} (s' : PSt P L' × PSt P L') (m : D.L → L')
     (s : PSt D.Q D.L × PSt D.Q D.L) : Prop :=
   ∀ l, s'.1.r (m l) = s.1.r l ∧ s'.2.r (m l) = s.2.r l
-
-theorem bool_add_add_cancel (x y : Bool) : x + (y + x) = y := by
-  cases x <;> cases y <;> rfl
 
 /-- **A block on the Pauli frame, moved to the sites**: a fault of the converted circuit in the
 block of `x` acts as a fault `g` of `x`, read on the sites. -/
@@ -1690,7 +1666,7 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
           · have hy' := hmZ y hy
             rw [show y.1.val.2.1 = true from h] at hy'
             refine ⟨_, _, (safe_facts hs hσ).2.2.1, (flagged_cnotBlock hy').trans ?_⟩
-            simp [cnotTo, (safe_facts hs hσ).2.2.1]
+            simp [mainOp, (safe_facts hs hσ).2.2.1]
           · simp [show y.1.val.2.1 = false from h]) s'
       have hZm : Z.map (fun z => (z.1.val.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
         map_flag_blockD D σ path (l, .cnot a b hab) hx
@@ -1725,10 +1701,10 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
         rw [step_cnot_fault]
         by_cases hqa : q = a
         · subst hqa
-          simp [hab, g, bool_add_add_cancel]
+          simp [hab, g, PhaseTower.add_add_cancel]
         · by_cases hqb : q = b
           · subst hqb
-            simp [hqa, g, bool_add_add_cancel]
+            simp [hqa, g, PhaseTower.add_add_cancel]
           · simp only [hqa, hqb, ↓reduceIte, bool_add_false]
             rw [fv_cnot_of_ne hab _ _ hqa hqb, (hother q hq hqa hqb).1]
             exact h1 q hq
@@ -1738,10 +1714,10 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
         rw [step_cnot_fault]
         by_cases hqa : q = a
         · subst hqa
-          simp [hab, g, bool_add_add_cancel]
+          simp [hab, g, PhaseTower.add_add_cancel]
         · by_cases hqb : q = b
           · subst hqb
-            simp [hqa, g, bool_add_add_cancel]
+            simp [hqa, g, PhaseTower.add_add_cancel]
           · simp only [hqa, hqb, ↓reduceIte, bool_add_false]
             rw [fv_cnot_of_ne hab _ _ hqa hqb, (hother q hq hqa hqb).2]
             exact h2 q hq

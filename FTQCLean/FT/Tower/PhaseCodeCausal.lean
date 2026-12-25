@@ -277,11 +277,6 @@ open CSSTower
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype L] in
-theorem qupd_ne {l j : L} (hj : j ≠ l) (op : Op Q) (c : Bool) (r : L → Bool) :
-    qupd l op c r j = r j := by
-  cases op <;> simp [qupd, Function.update_of_ne hj]
-
-omit [Fintype Q] [DecidableEq Q] [Fintype L] in
 theorem foldl_qupd_notMem (g : L → Bool) {P : List (L × Op Q)} {j : L}
     (hj : j ∉ P.map Prod.fst) (r₀ : L → Bool) :
     (P.foldl (fun r x => qupd x.1 x.2 (g x.1) r) r₀) j = r₀ j := by
@@ -290,7 +285,7 @@ theorem foldl_qupd_notMem (g : L → Bool) {P : List (L × Op Q)} {j : L}
   | cons y P ih =>
     simp only [List.map_cons, List.mem_cons, not_or] at hj
     simp only [List.foldl_cons]
-    rw [ih hj.2, qupd_ne hj.1]
+    rw [ih hj.2, qupd_of_ne hj.1]
 
 omit [Fintype Q] [DecidableEq Q] [Fintype L] in
 /-- The record of a location of a program with distinct labels is written at that location
@@ -308,7 +303,7 @@ theorem foldl_qupd_of_mem (g : L → Bool) {P : List (L × Op Q)} (hP : (P.map P
     · rw [ih hP.2 hx]
       have hne : x.1 ≠ y.1 := fun he => hP.1 (he ▸ List.mem_map_of_mem hx)
       obtain ⟨l, op⟩ := x
-      cases op <;> simp only [qupd, Function.update_self] <;> exact qupd_ne hne _ _ _
+      cases op <;> simp only [qupd, Function.update_self] <;> exact qupd_of_ne hne _ _ _
 
 variable (ls : List L) (opr : (L → Bool) → L → Op Q) (bas : (L → Bool) → L → Bool)
   (rk : L → ℕ)
@@ -383,13 +378,6 @@ theorem rsO_congr (hc : CausalO ls opr bas rk) (F : L → Fault) {m m' : L → B
       rw [hc.op _ _ j hr, hc.bas _ _ j hr, h j hjn]
   exact fun j hj => key _ j rfl hj
 
-omit [Fintype L] [DecidableEq L] in
-theorem kprod_congr_bas {β β' : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
-    (h : ∀ x ∈ P, β x.1 = β' x.1) (m : L → Bool) :
-    kprod β F P m = kprod β' F P m := by
-  unfold kprod
-  exact foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
-
 /-- **The chain rule with causally chosen operations**: summed over all branches, the traces of
 the evolved input by the Kraus operators of the first `n` locations, each in the program chosen
 on the record of its branch, make `2 ^ (|L| - n) tr ρ`. -/
@@ -451,7 +439,7 @@ theorem chainO (hc : CausalO ls opr bas rk) (ρ : Matrix (Q → F2) (Q → F2) �
           (ls.take n).map fun y => (y, opr (rsO ls opr bas F m) y) :=
         List.map_congr_left fun y hy => by rw [(hag m b y (hpre y hy).1).1]
       rw [hl']
-      refine kprod_congr_bas F (fun x hx => ?_) m
+      refine kprod_congr_basis F (fun x hx => ?_) m
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       exact (hag m b y (hpre y hy).1).2
     have hstep : ∀ m : L → Bool,

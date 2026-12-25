@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.MagicPolytope
 import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.SteaneTransversalClifford
@@ -31,7 +32,7 @@ This is what makes the one-qubit frames of the slices of a `((5, 2, 3))` code ri
 ## Main definitions
 
 * `Code442.bell`: the four Bell vectors `|00⟩ ± |11⟩`, `|01⟩ ± |10⟩` (not normalized).
-* `Code442.pauliMat`: the Pauli matrices `X`, `Y`, `Z` indexed by `Fin 3`.
+* `sigma`: the Pauli matrices `X`, `Y`, `Z` indexed by `Fin 3`.
 * `Code442.IsReflection M`: `M` is a Hermitian `2 × 2` matrix of trace zero and square one.
 
 ## Main statements
@@ -45,6 +46,7 @@ This is what makes the one-qubit frames of the slices of a `((5, 2, 3))` code ri
 
 open Matrix Module MagicTwirl SteaneTransversal
 open scoped ComplexOrder
+open MagicPolytope (sigma)
 
 namespace Code442
 
@@ -57,10 +59,6 @@ def bell : Fin 4 → (Fin 2 → F2) → ℂ
   | 1 => fun x => if x 0 = x 1 then (-1) ^ (x 0).val else 0
   | 2 => fun x => if x 0 = x 1 then 0 else 1
   | 3 => fun x => if x 0 = x 1 then 0 else (-1) ^ (x 0).val
-
-/-- The Pauli matrices `X`, `Y`, `Z`, in this order. -/
-noncomputable def pauliMat : Fin 3 → Matrix F2 F2 ℂ :=
-  ![sigmaX, sigmaY, sigmaZ]
 
 /-- **A one-qubit reflection**: a Hermitian matrix of trace zero and square one, that is,
 `n_x X + n_y Y + n_z Z` for a real unit vector `n`. -/
@@ -597,7 +595,7 @@ theorem exists_localUnitary_eq_code422 (C : QCode (Fin 4 → F2))
 
 /-- The fourth tensor powers of `X`, `Y`, `Z` are the matrices of elements of the stabilizer of
 the `[[4, 2, 2]]` code. -/
-theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => pauliMat i) =
+theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => sigma i) =
     Pauli.toMatrix (uniformPauli (if i = 2 then 0 else 1) (if i = 0 then 0 else 1)) := by
   rw [toMatrix_uniformPauli]
   fin_cases i
@@ -610,7 +608,7 @@ theorem piKron_pauliMat_eq (i : Fin 3) : piKron (fun _ : Fin 4 => pauliMat i) =
 /-- Each of `X⊗X⊗X⊗X`, `Y⊗Y⊗Y⊗Y`, `Z⊗Z⊗Z⊗Z` fixes the code space of the `[[4, 2, 2]]`
 code. -/
 theorem piKron_pauliMat_mulVec_of_mem_code422 (i : Fin 3) {ψ : (Fin 4 → F2) → ℂ}
-    (hψ : ψ ∈ Code422.code.codeSpace) : piKron (fun _ : Fin 4 => pauliMat i) *ᵥ ψ = ψ := by
+    (hψ : ψ ∈ Code422.code.codeSpace) : piKron (fun _ : Fin 4 => sigma i) *ᵥ ψ = ψ := by
   rw [piKron_pauliMat_eq]
   exact StabCode.mem_codeSpace.1 hψ _ (uniformPauli_mem _ _)
 
@@ -619,9 +617,9 @@ matrix. -/
 theorem eq_pauliMat_of_bloch_ne_zero {ρ : Matrix F2 F2 ℂ} (hρ : IsReflection ρ)
     (hxy : blochX ρ ^ 2 * blochY ρ ^ 2 = 0) (hyz : blochY ρ ^ 2 * blochZ ρ ^ 2 = 0)
     (hxz : blochX ρ ^ 2 * blochZ ρ ^ 2 = 0) :
-    (blochX ρ ≠ 0 → ρ = pauliMat 0 ∨ ρ = -pauliMat 0) ∧
-      (blochY ρ ≠ 0 → ρ = pauliMat 1 ∨ ρ = -pauliMat 1) ∧
-      (blochZ ρ ≠ 0 → ρ = pauliMat 2 ∨ ρ = -pauliMat 2) := by
+    (blochX ρ ≠ 0 → ρ = sigma 0 ∨ ρ = -sigma 0) ∧
+      (blochY ρ ≠ 0 → ρ = sigma 1 ∨ ρ = -sigma 1) ∧
+      (blochZ ρ ≠ 0 → ρ = sigma 2 ∨ ρ = -sigma 2) := by
   obtain ⟨hH, htr, hsq⟩ := hρ
   have hn := bloch_norm hH htr hsq
   have he := eq_bloch hH htr
@@ -638,27 +636,27 @@ theorem eq_pauliMat_of_bloch_ne_zero {ρ : Matrix F2 F2 ℂ} (hρ : IsReflection
     have hc : c = 0 := sq0 _ ((mul_eq_zero.1 hxz).resolve_left (pow_ne_zero 2 ha))
     rw [hb, hc] at he
     rcases pm a (by rw [hb, hc] at hn; linarith) with h | h <;> rw [h] at he
-    · left; rw [he]; simp [pauliMat, sigmaX]
-    · right; rw [he]; simp [pauliMat, sigmaX]
+    · left; rw [he]; simp [sigma, sigmaX]
+    · right; rw [he]; simp [sigma, sigmaX]
   · have ha : a = 0 := sq0 _ ((mul_eq_zero.1 hxy).resolve_right (pow_ne_zero 2 hb))
     have hc : c = 0 := sq0 _ ((mul_eq_zero.1 hyz).resolve_left (pow_ne_zero 2 hb))
     rw [ha, hc] at he
     rcases pm b (by rw [ha, hc] at hn; linarith) with h | h <;> rw [h] at he
-    · right; rw [he]; simp [pauliMat, sigmaY]
-    · left; rw [he]; simp [pauliMat, sigmaY]
+    · right; rw [he]; simp [sigma, sigmaY]
+    · left; rw [he]; simp [sigma, sigmaY]
   · have ha : a = 0 := sq0 _ ((mul_eq_zero.1 hxz).resolve_right (pow_ne_zero 2 hc))
     have hb : b = 0 := sq0 _ ((mul_eq_zero.1 hyz).resolve_right (pow_ne_zero 2 hc))
     rw [ha, hb] at he
     rcases pm c (by rw [ha, hb] at hn; linarith) with h | h <;> rw [h] at he
-    · left; rw [he]; simp [pauliMat, sigmaZ]
-    · right; rw [he]; simp [pauliMat, sigmaZ]
+    · left; rw [he]; simp [sigma, sigmaZ]
+    · right; rw [he]; simp [sigma, sigmaZ]
 
 /-- **The product reflections that fix the `[[4, 2, 2]]` code.** If a product of four one-qubit
 reflections fixes every vector of the code space, then all four are, up to signs, the same
 Pauli matrix. -/
 theorem eq_pauliMat_of_fix_code422 (r : Fin 4 → Matrix F2 F2 ℂ) (hr : ∀ q, IsReflection (r q))
     (hfix : ∀ ψ ∈ Code422.code.codeSpace, piKron r *ᵥ ψ = ψ) :
-    ∃ i : Fin 3, ∀ q, r q = pauliMat i ∨ r q = -pauliMat i := by
+    ∃ i : Fin 3, ∀ q, r q = sigma i ∨ r q = -sigma i := by
   set Pr := Code422.code.codeSpace.projMatrix
   have hHPr : piKron r * Pr = Pr := by
     refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => ?_)

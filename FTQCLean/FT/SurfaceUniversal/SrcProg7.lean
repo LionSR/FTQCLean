@@ -31,9 +31,9 @@ open LogicalCompile
 theorem rf_y_corr (y d : F2) :
     MagicRealize.rf (Real.pi / 4) (d + y) =
       (if d = 1 then 1 else Complex.exp (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I)) *
-        (sgn ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 4)) y) := by
+        (zSign ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 4)) y) := by
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp only [rf_eq, sgn, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
+    simp only [rf_eq, zSign, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
       one_mul, ↓reduceIte, one_ne_zero, zero_ne_one, neg_mul, neg_exp',
       MagicRealize.exp_mul_exp] <;>
     congr 2 <;> push_cast <;> ring

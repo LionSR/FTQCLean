@@ -174,8 +174,8 @@ theorem threshold_word_rot_encRaw {θ₀ : ℝ} (hθ0 : 0 ≤ θ₀) (hθ₀ : �
       ∀ hθ : (∀ l, |θ l| ≤ θ₀), ∀ h₀ : H, ‖h₀‖ = 1 →
         statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
             (wRaw gl r fun _ => aRot φ) L
-            (UNoise.rot H (igood_level (DistillTower.isDensity_pure _
-              (sum_norm_wRaw gl r fun _ => sum_norm_aRot φ)) L) hθ0 θ hθ).val h₀)
+            (UNoise.rot H (igood_level (isDensity_pure (sum_norm_wRaw gl r fun _ =>
+              sum_norm_aRot φ)) L) hθ0 θ hθ).val h₀)
           (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨r, L₀, h⟩ := threshold_word_encRaw (H := H) hθ0 hθ₀ (sq_nonneg (Real.sin φ)) hφ gl hδ
   exact ⟨r, L₀, fun L hL θ hθ h₀ hn₀ => h L hL (fun _ => aRot φ) (fun _ => sum_norm_aRot φ)

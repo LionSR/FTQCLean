@@ -34,7 +34,7 @@ qubits sends the computational basis state `|f⟩` to `|f ∘ σ⟩`; its Heisen
   `def:phantom_code` in its Hilbert-space reading).
 * `CSSCode.hypercube_exists_permQubits_mul_encoder`: the Hilbert-space statement for every
   hypercube code `[[2^D, D, 2]]`.
-* `Cube832.encoder_eq_hypercube_encoder`, `Cube832.exists_qubitPerm_mul_encoder'`: the
+* `Cube832.encoder_eq_hypercube_encoder`, `Cube832.exists_qubitPerm_mul_encoder`: the
   `[[8, 3, 2]]` encoder is the generic one, and its Hilbert-space phantom statement
   (`Cube832.exists_qubitPerm_mul_encoder`) is recovered as a corollary.
 -/
@@ -244,15 +244,5 @@ theorem qubitPerm_eq_permQubits (σ : Equiv.Perm (Fin 3 → ZMod 2)) :
     qubitPerm σ = CSSCode.permQubits σ.symm := by
   ext g f
   simp [qubitPerm, CSSCode.permQubits]
-
-/-- The Hilbert-space phantom statement for `[[8, 3, 2]]` (`exists_qubitPerm_mul_encoder`) as a
-corollary of the generic `CSSCode.hypercube_exists_permQubits_mul_encoder` (arXiv:2601.20927,
-Def. `def:phantom_code`). -/
-theorem exists_qubitPerm_mul_encoder' (k t : Fin 3) (h : k ≠ t) :
-    ∃ σ : Equiv.Perm (Fin 3 → ZMod 2), qubitPerm σ * encoder = encoder * Clifford.cnot k t := by
-  obtain ⟨σ, hσ⟩ := CSSCode.hypercube_exists_permQubits_mul_encoder 1 h
-  refine ⟨σ.symm, ?_⟩
-  rw [qubitPerm_eq_permQubits, Equiv.symm_symm, encoder_eq_hypercube_encoder]
-  exact hσ
 
 end Cube832

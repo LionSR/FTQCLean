@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceSplitWitness
+import FTQCLean.FT.SurfaceUniversal.PatchSites
 
 /-!
 # Cluster witnesses for the stage transitions of the patch rotation (Fig. 17.24)
@@ -693,9 +694,6 @@ theorem xRot_sub (u v : ℕ) (h : xRot L u v = true) : patchDRot L u v = true :=
   simp only [xRot] at h; box_pick
 
 
-theorem patchD_le (x y : ℕ) (h : patchD L x y = true) : merged4 L x y = true := by
-  simp [merged4, merged3, merged2, merged1, uni, h]
-
 theorem merged1_le (x y : ℕ) (h : merged1 L x y = true) : merged4 L x y = true :=
   merged2_le x y (by simp [merged2, uni, h])
 
@@ -734,7 +732,7 @@ theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L 
   cases t
   · exact trProblem_distGE_same merged1_le (merged1_encodesOne hL) zM1_sub zM1_par
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
-  · refine trProblem_distGE_same patchD_le (patchD_encodesOne hL) xD_sub xD_par
+  · refine trProblem_distGE_same (fun _ _ => merged4_of_patchD) (patchD_encodesOne hL) xD_sub xD_par
       fun x y h hc => ⟨by simp [merged1, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega

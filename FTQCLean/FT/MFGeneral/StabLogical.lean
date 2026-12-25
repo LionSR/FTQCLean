@@ -290,7 +290,8 @@ theorem lop_mul_encP (P : Pauli (Λ × lam)) (σ : Λ → κ → F2) :
     toMatrix (lop F Λ P) * encP F z₀ σ =
       sgn (Symp.form (lop F Λ P).toSymp (errC F σ).toSymp) •
         (encP F z₀ σ * toMatrix P) := by
-  rw [← toMatrix_errC, ← Matrix.mul_assoc, toMatrix_mul_swap, Matrix.smul_mul, Matrix.mul_assoc,
+  rw [← toMatrix_errC, ← Matrix.mul_assoc, PauliFrame.AncCircuit.toMatrix_mul_toMatrix,
+    Matrix.smul_mul, Matrix.mul_assoc,
     lop_mul_encP_zero, ← Matrix.mul_assoc]
 
 omit [DecidableEq κ] in

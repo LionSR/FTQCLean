@@ -60,9 +60,6 @@ def FTProtocol.withEC (Pr : FTProtocol S L t) {Φ : Type} (ec : ECGadget ι Φ)
     (h : ec.IsFTEC S.hat t) : FTProtocol S L t :=
   { Pr with Φe := Φ, ec := ec, ec_ftec := h }
 
-theorem FTProtocol.withEC_ec (Pr : FTProtocol S L t) {Φ : Type} (ec : ECGadget ι Φ)
-    (h : ec.IsFTEC S.hat t) : (Pr.withEC ec h).ec = ec := rfl
-
 /-- The locations of a protocol with its EC gadget replaced: those of the new EC gadget, and the
 old ones for the other gadgets. -/
 def FTProtocol.Locations.withEC {Pr : FTProtocol S L t} {Le Lp Lg Lm : Type}
@@ -158,9 +155,6 @@ stabilizer with distinguishable flagged errors. -/
 noncomputable def flagProtocol : FTProtocol S L 1 :=
   (verProtocol L hd j₀).withEC (flagCircuitsEC circ r)
     (flagCircuitsEC_isFTEC hw circ r hS cs hD0 hDF)
-
-theorem flagProtocol_ec : (flagProtocol L hd j₀ hw circ r hS cs hD0 hDF).ec =
-    flagCircuitsEC circ r := rfl
 
 /-- **The locations of the protocol with flag error correction.** -/
 noncomputable def flagLocations :

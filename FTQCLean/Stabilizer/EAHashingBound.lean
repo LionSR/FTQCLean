@@ -447,7 +447,7 @@ theorem exists_succProb_iidPauli {s c : ℕ} (hsc : s + c ≤ Fintype.card ι)
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual C.V).toAddSubgroup) →
         ∀ Q : Syn → Symp ι F2, IsMaxLikelihood C.radical.toAddSubgroup σ (iidPauli q) Q →
           1 - surprisalVar q / (Fintype.card ι * δ ^ 2) -
-              Real.exp (Fintype.card ι * (entropy q + δ)) / 2 ^ (s + 2 * c) ≤
+              Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) / 2 ^ (s + 2 * c) ≤
             succProb C.radical.toAddSubgroup σ (iidPauli q) Q := by
   set T : Finset (Symp ι F2) := (typicalSet (ι := ι) q δ).map sympEquivPi.symm.toEmbedding
   obtain ⟨C, hs, hc, hC⟩ := exists_succProb_ge hsc (iidPauli_nonneg hq) (sum_iidPauli hq1) T
@@ -456,11 +456,11 @@ theorem exists_succProb_iidPauli {s c : ℕ} (hsc : s + c ≤ Fintype.card ι)
     refine le_trans (sum_typicalSet_ge hq hq1 hδ hn) (le_of_eq ?_)
     rw [Finset.sum_map]
     simp only [Equiv.coe_toEmbedding, iidPauli_eq, Equiv.apply_symm_apply]
-  have hcard : (#T : ℝ) ≤ Real.exp (Fintype.card ι * (entropy q + δ)) := by
+  have hcard : (#T : ℝ) ≤ Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) := by
     rw [Finset.card_map]
     exact card_typicalSet_le hq hq1 δ
   have h3 : (#T : ℝ) / 2 ^ (s + 2 * c) ≤
-      Real.exp (Fintype.card ι * (entropy q + δ)) / 2 ^ (s + 2 * c) :=
+      Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) / 2 ^ (s + 2 * c) :=
     div_le_div_of_nonneg_right hcard (by positivity)
   linarith
 
@@ -481,13 +481,13 @@ sufficiently large `n` there is an EA code on `n` qubits with `k ≥ R n` logica
 `1 - H₂(q)` (`StabCode.hashing_bound`) by one qubit per channel use. -/
 theorem ea_hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1)
     {R E : ℝ} (hR0 : 0 ≤ R) (hE0 : 0 ≤ E) (hRE : R + E ≤ 1)
-    (hR : R * Real.log 2 + entropy q < (1 + E) * Real.log 2) {ε : ℝ} (hε : 0 < ε) :
+    (hR : R * Real.log 2 + DiscreteEntropy.H q < (1 + E) * Real.log 2) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ C : EAQECC (Fin n), R * n ≤ C.numLogical ∧ (C.ebits : ℝ) ≤ E * n ∧
       ∀ {Syn : Type} [Finite Syn] (σ : Symp (Fin n) F2 → Syn),
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual C.V).toAddSubgroup) →
         ∀ Q : Syn → Symp (Fin n) F2, IsMaxLikelihood C.radical.toAddSubgroup σ (iidPauli q) Q →
           1 - ε ≤ succProb C.radical.toAddSubgroup σ (iidPauli q) Q := by
-  set H := entropy q with hHdef
+  set H := DiscreteEntropy.H q with hHdef
   set g := (1 + E - R) * Real.log 2 - H with hg
   have hg0 : 0 < g := by rw [hg]; linarith
   set δ := g / 2 with hδdef
@@ -566,7 +566,7 @@ codes achieve every rate `R < 1 - H₂(q)/2` on the independent Pauli channel `q
 entanglement-assisted quantum capacity of a Pauli channel, Bennett–Shor–Smolin–Thapliyal 2002),
 twice the distance of the hashing bound from one. -/
 theorem ea_hashing_bound_maximal {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1)
-    {R : ℝ} (hR0 : 0 ≤ R) (hR : 2 * R * Real.log 2 + entropy q < 2 * Real.log 2) {ε : ℝ}
+    {R : ℝ} (hR0 : 0 ≤ R) (hR : 2 * R * Real.log 2 + DiscreteEntropy.H q < 2 * Real.log 2) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ C : EAQECC (Fin n), R * n ≤ C.numLogical ∧
       (C.ebits : ℝ) ≤ (1 - R) * n ∧
@@ -575,7 +575,7 @@ theorem ea_hashing_bound_maximal {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) 
         ∀ Q : Syn → Symp (Fin n) F2, IsMaxLikelihood C.radical.toAddSubgroup σ (iidPauli q) Q →
           1 - ε ≤ succProb C.radical.toAddSubgroup σ (iidPauli q) Q := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hH : 0 ≤ entropy q := entropy_nonneg hq fun a =>
+  have hH : 0 ≤ DiscreteEntropy.H q := entropy_nonneg hq fun a =>
     hq1 ▸ Finset.single_le_sum (fun b _ => hq b) (Finset.mem_univ a)
   have hR1 : R ≤ 1 := by nlinarith
   exact ea_hashing_bound hq hq1 hR0 (by linarith) (by linarith) (by linarith) hε

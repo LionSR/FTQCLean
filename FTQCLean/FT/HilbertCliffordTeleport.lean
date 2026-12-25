@@ -598,7 +598,7 @@ theorem implementsAction_encodedGate (F : S.Frame lam κ) (z : F.toLogicalFrame.
         ⟨GenPauli.ofSymp v, hN⟩)).toSymp ∈ S.hat := by
       have := StabCode.toSymp_mem_hat
         (F.toLogicalFrame.toHom_logicalHom_inv_mul_mem ⟨GenPauli.ofSymp v, hN⟩)
-      rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, f2_neg,
+      rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, F2.module_neg_eq,
         add_comm] at this
     have h0 : cliffordAction F.toLogicalFrame C (v + (F.toLogicalFrame.toHom
         (F.toLogicalFrame.logicalHom ⟨GenPauli.ofSymp v, hN⟩)).toSymp) = 0 := by
@@ -608,7 +608,7 @@ theorem implementsAction_encodedGate (F : S.Frame lam κ) (z : F.toLogicalFrame.
         cliffordAction F.toLogicalFrame C v := by
       rw [← cliffordAction_toHom]
       rw [map_add] at h0
-      rw [← neg_eq_of_add_eq_zero_right h0, f2_neg]
+      rw [← neg_eq_of_add_eq_zero_right h0, F2.module_neg_eq]
     refine ⟨c, fun χ hχ => ?_⟩
     obtain ⟨y, rfl⟩ : ∃ y, χ = F.encoderMatrix z *ᵥ y :=
       ⟨(F.encoderMatrix z)ᴴ *ᵥ χ, by

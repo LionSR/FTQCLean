@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.DenseQuadratic
 import FTQCLean.Clifford.QuditGeneration
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Quotient
@@ -284,13 +285,6 @@ theorem pauli_toMatrix_eq_smul_matrixBasis (P : Pauli ι) :
   conv_lhs => rw [GenPauli.eq_scalar_mul_ofSymp P]
   rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, matrixBasis_two_eq]
 
-/-- Every fourth root of unity is a qubit phase `i^k`. -/
-theorem exists_pauli_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) :
-    ∃ k : ZMod 4, Pauli.phaseChar k = c := by
-  obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
-  refine ⟨i, ?_⟩
-  rw [Pauli.phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]
-
 /-- For `p = 2`, the phase-free Pauli matrices satisfy `P_v ^ 4 = 1`. -/
 theorem matrixBasis_two_pow_four (v : Symp ι (ZMod 2)) :
     (matrixBasis v : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) ^ 4 = 1 := by
@@ -307,7 +301,7 @@ theorem eq_clifford : BookClifford 2 ι = Clifford ι := by
     obtain ⟨c, w, hw⟩ := h P.toSymp
     have hc : c ^ 4 = 1 := pow_eq_one_of_conj_eq U.property (matrixBasis_two_pow_four _)
       (matrixBasis_two_pow_four w) hw
-    obtain ⟨k, rfl⟩ := exists_pauli_phaseChar_eq hc
+    obtain ⟨k, rfl⟩ := CliffordDense.exists_phaseChar_eq hc
     refine ⟨GenPauli.scalar (P.phase + k) * GenPauli.ofSymp w, ?_⟩
     rw [pauli_toMatrix_eq_smul_matrixBasis P, Matrix.mul_smul, Matrix.smul_mul, hw, map_mul,
       GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, ← matrixBasis_two_eq,

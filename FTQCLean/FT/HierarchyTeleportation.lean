@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.SurfacePreparation
 import FTQCLean.FT.GateTeleportation
+import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 
 /-!
@@ -61,6 +63,7 @@ proof of Lemma 13.5 (Section 13.4).
 
 open Finset Matrix
 open scoped Kronecker
+open F2 (module_add_add_cancel vec_add_self)
 
 namespace HierarchyTeleportation
 
@@ -76,20 +79,6 @@ def bellVec (A : Matrix n n ℂ) : n × n → ℂ := fun p => A p.1 p.2
 
 /-- The unnormalized Bell pair `|Φ⟩ = ∑_x |x⟩|x⟩`. -/
 def bellPair [DecidableEq n] : n × n → ℂ := bellVec 1
-
-theorem kronecker_one_mulVec_bellPair [DecidableEq n] (A : Matrix n n ℂ) :
-    (A ⊗ₖ (1 : Matrix n n ℂ)) *ᵥ bellPair = bellVec A := by
-  funext p
-  simp only [mulVec, dotProduct, kroneckerMap_apply, bellPair, bellVec, Fintype.sum_prod_type,
-    Matrix.one_apply]
-  rw [Finset.sum_eq_single p.2]
-  · simp
-  · intro b _ hb
-    refine Finset.sum_eq_zero fun c _ => ?_
-    by_cases hc : p.2 = c
-    · subst hc; simp [hb]
-    · simp [hc]
-  · simp
 
 /-- Bob's gate on his half of the pair: `(I ⊗ U) |Φ⟩ = (Uᵀ ⊗ I) |Φ⟩`. -/
 theorem one_kronecker_mulVec_bellPair [DecidableEq n] (U : Matrix n n ℂ) :
@@ -245,28 +234,6 @@ section PauliBell
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem fn_add_self (v : ι → F2) : v + v = 0 := by
-  funext i
-  simp only [Pi.add_apply, Pi.zero_apply]
-  exact CharTwo.add_self_eq_zero _
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem f2_add_add_cancel (u v : ι → F2) : u + v + v = u := by
-  rw [add_assoc, fn_add_self, add_zero]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem fn_add_eq_zero_iff {u v : ι → F2} : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    have := congrArg (· + v) h
-    simpa [f2_add_add_cancel] using this
-  · rintro rfl
-    exact fn_add_self u
-
-theorem star_neg_one_pow_val (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
-  simp
-
 /-- The character sum `∑_b (-1)^{b · v} = 2^n [v = 0]`. -/
 theorem sum_neg_one_pow_dotProduct (v : ι → F2) :
     ∑ b : ι → F2, (-1 : ℂ) ^ (b ⬝ᵥ v).val =
@@ -308,11 +275,11 @@ theorem toMatrix_xz_zero_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) (y : 
     (Pauli.toMatrix (xz a 0) *ᵥ ψ) y = ψ (y + a) := by
   simp only [mulVec, dotProduct, toMatrix_xz_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (y + a)]
-  · simp [f2_add_add_cancel]
+  · simp [module_add_add_cancel]
   · intro s _ hs
     have : ¬ y = s + a := by
       rintro rfl
-      exact hs (f2_add_add_cancel s a).symm
+      exact hs (module_add_add_cancel s a).symm
     simp [this]
   · simp
 
@@ -327,8 +294,8 @@ theorem toMatrix_xz_mul_self (a b : ι → F2) (hb : b = 0 ∨ a = 0) :
   refine Pauli.toMatrix_mul_self_of_isHermitian ?_
   rw [GenPauli.isHermitian_iff_mul_self]
   refine GenPauli.ext ?_ ?_ ?_
-  · simp [xz, fn_add_self]
-  · simp [xz, fn_add_self]
+  · simp [xz, vec_add_self]
+  · simp [xz, vec_add_self]
   · rcases hb with rfl | rfl <;> simp [xz]
 
 /-- **The Bell vectors of the Pauli operators are orthogonal**, of squared norm `2^n`. -/
@@ -364,7 +331,7 @@ theorem sum_vecMulVec_bellVec_xz :
     · have e1 : (x = y + a) = True := eq_true h.1
       have e2 : (x' = y' + a) = True := eq_true h.2
       have e3 : (x = y + a ∧ x' = y' + a) = True := eq_true h
-      simp only [e1, e2, ite_true, star_neg_one_pow_val]
+      simp only [e1, e2, ite_true, CSSPrep.star_neg_one_pow]
       rw [← sum_neg_one_pow_dotProduct]
       refine Finset.sum_congr rfl fun b _ => ?_
       rw [dotProduct_add, F2.neg_one_pow_val_add]
@@ -380,18 +347,18 @@ theorem sum_vecMulVec_bellVec_xz :
     intro a
     constructor
     · rintro rfl
-      rw [add_comm y a, f2_add_add_cancel]
+      rw [add_comm y a, module_add_add_cancel]
     · rintro rfl
-      rw [add_comm x y, ← add_assoc, fn_add_self, zero_add]
+      rw [add_comm x y, ← add_assoc, vec_add_self, zero_add]
   rw [Finset.sum_eq_single (x + y)]
   · by_cases hy : y = y'
     · subst hy
       have e1 : (x = y + (x + y)) = True := eq_true ((hxa (x + y)).2 rfl)
-      have hyx : y + (x + y) = x := by rw [add_comm x y, ← add_assoc, fn_add_self, zero_add]
+      have hyx : y + (x + y) = x := by rw [add_comm x y, ← add_assoc, vec_add_self, zero_add]
       have e2 : (x' = y + (x + y)) = (x = x') := by rw [hyx]; exact propext eq_comm
-      simp only [e1, true_and, e2, fn_add_self, ite_true, and_true]
+      simp only [e1, true_and, e2, vec_add_self, ite_true, and_true]
       split_ifs <;> simp
-    · simp [hy, fn_add_eq_zero_iff]
+    · simp [hy, F2.module_add_eq_zero_iff]
   · intro a _ ha
     have : ¬ (x = y + a ∧ x' = y' + a) := fun h => ha ((hxa a).1 h.1)
     simp only [this, ↓reduceIte]
@@ -425,12 +392,6 @@ section Hierarchy
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem coe_inv_unitary (U : unitaryGroup (ι → F2) ℂ) :
-    ((U⁻¹ : unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [← star_eq_conjTranspose]
-  rfl
-
 /-- Bob's correction `U P U†` in Protocol 13.1 for the Bell outcome `P`. -/
 noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     unitaryGroup (ι → F2) ℂ :=
@@ -439,7 +400,7 @@ noncomputable def teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι)
 theorem coe_teleportCorr (U : unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     (teleportCorr U P : Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  rw [teleportCorr, ← coe_inv_unitary]
+  rw [teleportCorr, ← Clifford.coe_inv_unitary]
   rfl
 
 /-- **Corrections go one level down the hierarchy** (Definition 13.1): for `U ∈ C_{k+2}` every
@@ -520,11 +481,11 @@ theorem cnotBA_mulVec (v : (ι → F2) × (ι → F2) → ℂ) (p : (ι → F2) 
     (cnotBA *ᵥ v) p = v (p.1 + p.2, p.2) := by
   simp only [mulVec, dotProduct, cnotBA, of_apply, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single (p.1 + p.2, p.2)]
-  · simp [f2_add_add_cancel]
+  · simp [module_add_add_cancel]
   · rintro ⟨a, b⟩ _ hq
     have : ¬ p = (a + b, b) := by
       rintro rfl
-      exact hq (by simp [f2_add_add_cancel])
+      exact hq (by simp [module_add_add_cancel])
     simp [this]
   · simp
 
@@ -532,11 +493,11 @@ theorem cnotAB_mulVec (v : (ι → F2) × (ι → F2) → ℂ) (p : (ι → F2) 
     (cnotAB *ᵥ v) p = v (p.1, p.2 + p.1) := by
   simp only [mulVec, dotProduct, cnotAB, of_apply, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single (p.1, p.2 + p.1)]
-  · simp [f2_add_add_cancel]
+  · simp [module_add_add_cancel]
   · rintro ⟨a, b⟩ _ hq
     have : ¬ p = (a, b + a) := by
       rintro rfl
-      exact hq (by simp [f2_add_add_cancel])
+      exact hq (by simp [module_add_add_cancel])
     simp [this]
   · simp
 
@@ -608,10 +569,10 @@ theorem oneBit_teleportation_zero (ψ : (ι → F2) → ℂ) (m : ι → F2) :
       smul_eq_mul, cnotAB_mulVec, prod2, Pi.single_apply]
     simp only [mulVec, dotProduct, hadamardAll, of_apply]
     rw [Finset.sum_eq_single y]
-    · simp only [fn_add_self, ↓reduceIte, mul_one]
+    · simp only [vec_add_self, ↓reduceIte, mul_one]
       ring
     · intro x _ hx
-      have : ¬ y + x = 0 := fun h => hx (fn_add_eq_zero_iff.1 h).symm
+      have : ¬ y + x = 0 := fun h => hx (F2.module_add_eq_zero_iff.1 h).symm
       simp only [this, ↓reduceIte, mul_zero]
     · simp
   refine ⟨h1, ?_⟩
@@ -777,14 +738,11 @@ theorem mem_eigSpace_conjOps_iff {V : Matrix (ι → F2) (ι → F2) ℂ}
     rw [Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, h i, mulVec_smul, mulVec_mulVec,
       hV'', one_mulVec]
 
-/-- The syndrome of a Pauli operator with respect to the generators. -/
-def pauliSyn (M : κ → Pauli ι) (Q : Pauli ι) : κ → F2 := fun i => Symp.form (M i).toSymp Q.toSymp
-
 /-- A Pauli operator `Q` moves the joint eigenspace of the generators from the signs `s` to the
 signs `s + syn Q`. -/
 theorem toMatrix_mulVec_mem_eigSpace {M : κ → Pauli ι} {s : κ → F2} {φ : (ι → F2) → ℂ}
     (hφ : φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) s) (Q : Pauli ι) :
-    Pauli.toMatrix Q *ᵥ φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) (s + pauliSyn M Q) := by
+    Pauli.toMatrix Q *ᵥ φ ∈ eigSpace (fun i => Pauli.toMatrix (M i)) (s + Pauli.syndrome M Q) := by
   intro i
   change Pauli.toMatrix (M i) *ᵥ (Pauli.toMatrix Q *ᵥ φ) = _
   rw [mulVec_mulVec, GenPauli.toMatrix_mul_comm, Pauli.phaseChar_toPhase, smul_mulVec,
@@ -795,7 +753,7 @@ theorem toMatrix_mulVec_mem_eigSpace {M : κ → Pauli ι} {s : κ → F2} {φ :
 theorem conj_mulVec_mem_eigSpace_conjOps {V : Matrix (ι → F2) (ι → F2) ℂ}
     (hV : V ∈ unitaryGroup (ι → F2) ℂ) {M : κ → Pauli ι} {s : κ → F2} {φ : (ι → F2) → ℂ}
     (hφ : φ ∈ eigSpace (conjOps V M) s) (Q : Pauli ι) :
-    (V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ ∈ eigSpace (conjOps V M) (s + pauliSyn M Q) := by
+    (V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ ∈ eigSpace (conjOps V M) (s + Pauli.syndrome M Q) := by
   have hV' : Vᴴ * V = 1 := Unitary.star_mul_self_of_mem hV
   rw [mem_eigSpace_conjOps_iff hV] at hφ ⊢
   have : Vᴴ *ᵥ ((V * Pauli.toMatrix Q * Vᴴ) *ᵥ φ) = Pauli.toMatrix Q *ᵥ (Vᴴ *ᵥ φ) := by
@@ -818,12 +776,6 @@ theorem eigSpace_zero_eq_codeSpace {S : StabCode ι} {M : κ → Pauli ι}
   simp only [Pi.zero_apply, show (0 : ZMod 2).val = 0 from rfl, pow_zero, one_smul,
     Set.forall_mem_range]
 
-/-- `(-1)^b P` as a matrix. -/
-theorem toMatrix_signed (b : F2) (P : Pauli ι) :
-    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
-  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul,
-    Matrix.one_mul, Pauli.phaseChar_toPhase]
-
 /-- The measurement projector of a Hermitian Pauli `P` is an eigenprojector:
 `P Π_b = (-1)^b Π_b`. -/
 theorem toMatrix_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
@@ -832,7 +784,8 @@ theorem toMatrix_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   have hc : (-1 : ℂ) ^ b.val • ((-1 : ℂ) ^ b.val • Pauli.toMatrix P) = Pauli.toMatrix P := by
     rw [smul_smul, hsq, one_smul]
-  rw [Pauli.measProj, toMatrix_signed, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+  rw [Pauli.measProj, FTQCLean.Semantics.toMatrix_signed_eq_smul, Matrix.mul_smul, Matrix.mul_add,
+    Matrix.mul_one,
     Matrix.mul_smul, Pauli.toMatrix_mul_self_of_isHermitian hP, smul_comm _ (1 / 2 : ℂ),
     smul_add ((-1 : ℂ) ^ b.val) (1 : Matrix (ι → F2) (ι → F2) ℂ), hc, add_comm]
 
@@ -864,7 +817,8 @@ theorem conjMeasProj_add {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : V ∈ un
     (P : Pauli ι) : conjMeasProj V P 0 + conjMeasProj V P 1 = 1 := by
   have hV'' : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
   rw [conjMeasProj, conjMeasProj, ← Matrix.add_mul, ← Matrix.mul_add, Pauli.measProj,
-    Pauli.measProj, toMatrix_signed, toMatrix_signed, ← smul_add]
+    Pauli.measProj, FTQCLean.Semantics.toMatrix_signed_eq_smul,
+    FTQCLean.Semantics.toMatrix_signed_eq_smul, ← smul_add]
   have : (1 : Matrix (ι → F2) (ι → F2) ℂ) + (-1 : ℂ) ^ (0 : F2).val • Pauli.toMatrix P +
       (1 + (-1 : ℂ) ^ (1 : F2).val • Pauli.toMatrix P) = (2 : ℂ) • 1 := by
     rw [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
@@ -883,7 +837,8 @@ theorem conjMeasProj_mulVec_preserves {V : Matrix (ι → F2) (ι → F2) ℂ}
   have hcomm : Pauli.toMatrix P * Pauli.measProj Q b = Pauli.measProj Q b * Pauli.toMatrix P := by
     have hPQ' : Pauli.toMatrix P * Pauli.toMatrix Q = Pauli.toMatrix Q * Pauli.toMatrix P := by
       rw [← map_mul, hPQ.eq, map_mul]
-    rw [Pauli.measProj, toMatrix_signed, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
+    rw [Pauli.measProj, FTQCLean.Semantics.toMatrix_signed_eq_smul, Matrix.mul_smul,
+      Matrix.smul_mul, Matrix.mul_add,
       Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, hPQ']
   have hop : V * Pauli.toMatrix P * Vᴴ * conjMeasProj V Q b =
       conjMeasProj V Q b * (V * Pauli.toMatrix P * Vᴴ) := by
@@ -940,7 +895,7 @@ theorem magic_preparation_deterministic {V : Matrix (ι → F2) (ι → F2) ℂ}
     (hV : V ∈ unitaryGroup (ι → F2) ℂ) {S : StabCode ι} {M : κ → Pauli ι}
     (hM : S.toSubgroup = Subgroup.closure (Set.range M)) (hS : S.numLogical = 0)
     {ξ : (ι → F2) → ℂ} (hξ : ξ ∈ S.codeSpace) (hξ0 : ξ ≠ 0) (s : κ → F2) {Q : Pauli ι}
-    (hQ : pauliSyn M Q = s) {l : List κ} (hl : ∀ i, i ∈ l) (φ : (ι → F2) → ℂ) :
+    (hQ : Pauli.syndrome M Q = s) {l : List κ} (hl : ∀ i, i ∈ l) (φ : (ι → F2) → ℂ) :
     ∃ c : ℂ, (V * Pauli.toMatrix Q * Vᴴ) *ᵥ measureAll V M s l φ = c • (V *ᵥ ξ) := by
   have hMS : ∀ i, M i ∈ S := fun i => by
     change M i ∈ S.toSubgroup
@@ -949,7 +904,7 @@ theorem magic_preparation_deterministic {V : Matrix (ι → F2) (ι → F2) ℂ}
   have hmeas := measureAll_mem_eigSpace hV (fun i => S.isHermitian (hMS i))
     (fun i j => S.commute (hMS i) (hMS j)) s hl φ
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
-  have hzero : s + pauliSyn M Q = 0 := by rw [hQ]; exact fn_add_self s
+  have hzero : s + Pauli.syndrome M Q = 0 := by rw [hQ]; exact vec_add_self s
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM] at hcorr
   have hfix : (V * Pauli.toMatrix Q * Vᴴ) *ᵥ measureAll V M s l φ ∈ conjFixedSpace V S :=
     (mem_conjFixedSpace_iff hV).2 hcorr

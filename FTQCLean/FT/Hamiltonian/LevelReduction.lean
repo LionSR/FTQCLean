@@ -22,7 +22,7 @@ simulation of `E` with every waiting step a location, with feed-forward of the m
 syndromes inside the gadgets, and the level map `QHam.badW` sends a fault path of the simulation
 to the set of locations of `E` whose extended rectangle is bad (Procedure 14.1, truncation
 included) for the fault path attributed to the locations of the simulation. The levels of the
-tower `QHam.towerW` are instances (`QHam.towerW_succ_eq_ftW`, `QHam.cbadW_succ`).
+tower `QHam.towerW` are instances (`QHam.towerW_succ`, `QHam.cbadW_succ`).
 
 **Book erratum:** eq. (15.72) fails with the truncation of Procedure 14.1
 (`NonMarkovianLevel.badness_not_local`), and the count (15.85)-(15.90) fails for extended
@@ -76,10 +76,6 @@ simulation of `E`. -/
 noncomputable def badW (E : STower.Circuit Out) (σ : E.L → ℕ) (Φ : Finset (ftW E σ).L) :
     Finset E.L :=
   badX E.fixC.nodup (Φ.image (wattr (sft E.fixC).prog (sftTime E.fixC σ)))
-
-/-- The level `l + 1` of the tower is the simulation of the level `l`. -/
-theorem towerW_succ_eq_ftW (C : STower.Circuit Out) (τ : C.L → ℕ) (l : ℕ) :
-    towerW C τ (l + 1) = ftW (towerW C τ l) (timeW C τ l) := rfl
 
 /-- The level-`0` fault path of a fault path of the level `l + 1` is that of its image under
 the level map. -/

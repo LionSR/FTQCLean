@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryECBase
 import FTQCLean.FT.ExRec.HilbertCompiledEC
+import FTQCLean.FT.Threshold.SteaneZeroEncoder
 
 /-!
 # The verified preparation of `|0̄⟩` from one- and two-qubit locations, records in the memory
@@ -149,7 +150,7 @@ theorem lift0_xw_single (i : Fin 7) (b : F2) :
   · rw [ite_eq_right h, ite_eq_right fun h' => h (key.2 h')]
 
 theorem liftI_blkQ_ketBra (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 → F2) :
-    liftI (blkQ c) (ketBra ζ x) = resetV c ζ x := by
+    liftI (blkQ c) (colOp ζ x) = resetV c ζ x := by
   ext w v
   have hoff : OffImg (blkQ c) w v ↔ ∀ q : Fin 3 × Fin 7, q.1 ≠ c → w q = v q := by
     constructor
@@ -157,7 +158,7 @@ theorem liftI_blkQ_ketBra (c : Fin 3) (ζ : (Fin 7 → F2) → ℂ) (x : Fin 7 �
       exact h q fun i hi => hq (by rw [← hi]; rfl)
     · intro h q hq
       exact h q fun hc => hq q.2 (by rw [← hc]; rfl)
-  simp only [liftI, ketBra, resetV, Matrix.of_apply]
+  simp only [liftI, colOp, resetV, Matrix.of_apply]
   by_cases h1 : OffImg (blkQ c) w v
   · rw [ite_eq_left h1]
     by_cases h2 : v ∘ blkQ c = x
@@ -206,16 +207,6 @@ theorem isSupportedOn_wz (t : ℕ) (W : RIdx → Matrix F2 F2 ℂ) :
   funext q
   simp
 
-theorem kr_add_left (A A' : Matrix V V ℂ) (B : Matrix Rg Rg ℂ) :
-    kr (A + A') B = kr A B + kr A' B := by
-  ext σ τ
-  simp only [kr_apply, Matrix.add_apply, add_mul]
-
-theorem kr_smul_left' (c : ℂ) (A : Matrix V V ℂ) (B : Matrix Rg Rg ℂ) :
-    kr (c • A) B = c • kr A B := by
-  ext σ τ
-  simp only [kr_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc]
-
 theorem kr_add_right (A : Matrix V V ℂ) (B B' : Matrix Rg Rg ℂ) :
     kr A (B + B') = kr A B + kr A B' := by
   ext σ τ
@@ -234,7 +225,7 @@ theorem kr_mem_span_faultSet {A : Matrix V V ℂ} {B : Matrix Rg Rg ℂ}
     (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn T) (hS : ∀ a ∈ S, Sum.inl a ∈ U)
     (hT : ∀ b ∈ T, Sum.inr b ∈ U) : kr A B ∈ Submodule.span ℂ (faultSet U) := by
   refine mem_of_span_of_linear (fun A => kr A B) (fun A A' => kr_add_left A A' B)
-    (fun c A => kr_smul_left' c A B) (mem_span_piKron_of_isSupportedOn hA) ?_
+    (fun c A => kr_smul_left c A B) (mem_span_piKron_of_isSupportedOn hA) ?_
   rintro _ ⟨a, rfl⟩
   refine mem_of_span_of_linear (fun B => kr _ B) (fun B B' => kr_add_right _ B B')
     (fun c B => kr_smul_right c _ B) (mem_span_piKron_of_isSupportedOn hB) ?_
@@ -325,11 +316,12 @@ theorem encGroup_key {F F' : Finset ℕ} (l : ℕ) (hl : l < 3)
       exact ⟨_, ho.trans ho', o', rfl⟩
     choose! W hW1 hW2 using hgood
     obtain ⟨x, hx⟩ := encGad_eq (fun i => rs (19 * l + i)) W hW2
-    have hprod : prodUpTo (fun i => Y (19 * l + i)) 19 = encK • resetV c0 sxInd x := by
+    have hprod : prodUpTo (fun i => Y (19 * l + i)) 19 = Steane713.Ancilla.scale • resetV c0 sxInd
+      x := by
       rw [prodUpTo_congr fun i hi => hW1 i hi, prodUpTo_liftI' (blkQ_injective c0), hx,
         liftI_smul, liftI_blkQ_ketBra]
     obtain ⟨κ, hκ, hz⟩ := zeta0_eq
-    refine ⟨(encK * κ⁻¹) • prepOp c0 zeta0 x, ?_, fun c => ?_⟩
+    refine ⟨(Steane713.Ancilla.scale * κ⁻¹) • prepOp c0 zeta0 x, ?_, fun c => ?_⟩
     · rw [vLocSet, ite_eq_right hlF, show l = c0.val from rfl, vGate_prep c0]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
     · rw [rslR_smul, prepOp, rslR_kr_one, hprod, hz, resetV_smul]

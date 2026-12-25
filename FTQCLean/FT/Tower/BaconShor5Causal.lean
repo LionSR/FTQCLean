@@ -583,11 +583,6 @@ theorem bornLawI_injD [DecidableEq Out] {wl : C.Q → C.L} (hok : InjOK C R wl)
   push_cast
   field_simp
 
-theorem simF_reb {O : Type} (b : C.L → Bool) (ro : (C.L → Bool) → O) (wl : C.Q → C.L)
-    (F : IL C R → Fault) : simF (reb C b ro) R wl F = simF C R wl F := by
-  funext s
-  rfl
-
 end Circ
 
 /-! ### The causal level reduction of the tower with injection -/

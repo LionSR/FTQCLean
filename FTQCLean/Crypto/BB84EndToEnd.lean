@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.Crypto.BB84Security
+import FTQCLean.Quantum.Code.OperatorQEC
+import FTQCLean.Quantum.Register.MatrixIdentities
 import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -95,6 +98,7 @@ Sources:
 
 open Matrix Finset
 open scoped Kronecker ComplexOrder MatrixOrder
+open OperatorQEC (tensorVec)
 
 namespace BB84
 
@@ -117,13 +121,6 @@ noncomputable def bellAmp (x z a b : F2) : ℂ :=
 theorem I_pow_natCast_val (n : ℕ) : Complex.I ^ (n : ZMod 4).val = Complex.I ^ n := by
   rw [ZMod.val_natCast]
   conv_rhs => rw [← Nat.div_add_mod n 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
-
-theorem neg_one_pow_val_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    (-1 : ℂ) ^ (∑ i ∈ s, f i).val = ∏ i ∈ s, (-1 : ℂ) ^ (f i).val := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, F2.neg_one_pow_val_add, ih]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -152,7 +149,7 @@ theorem pauliBell_apply_eq_prod (v : Symp ι F2) (a b : ι → F2) :
     rfl
   by_cases h : b = a + Symp.x v
   · rw [ite_eq_left h, ite_eq_left (hiff.1 h), prod_mul_distrib, prod_mul_distrib, prod_const,
-      card_univ, Finset.prod_pow_eq_pow_sum, ← numY_eq_sum, dotProduct, ← neg_one_pow_val_sum,
+      card_univ, Finset.prod_pow_eq_pow_sum, ← numY_eq_sum, dotProduct, ← F2.neg_one_pow_val_sum,
       amp_fun_eq]
     simp only [Symp.z_apply]
     ring_nf
@@ -237,13 +234,9 @@ theorem pauliBell_splitPair_symm (σ : κ ⊕ τ ≃ ι) (e : Symp ι F2)
     pauliBell_apply_eq_prod, ← Equiv.prod_comp σ, Fintype.prod_sum_type]
   simp
 
-/-- The product vector `φ ⊗ χ`. -/
-def prodVec {P Q : Type} (φ : P → ℂ) (χ : Q → ℂ) : P × Q → ℂ :=
-  fun x => φ x.1 * χ x.2
-
 /-- The tensor product of two Bell states is the Bell state of the joint label. -/
 theorem prodVec_pauliBell (σ : κ ⊕ τ ≃ ι) (v : Symp κ F2) (w : Symp τ F2) :
-    prodVec (pauliBell v) (pauliBell w) =
+    tensorVec (pauliBell v) (pauliBell w) =
       pauliBell ((splitSymp σ).symm (v, w)) ∘ (splitPair σ).symm := by
   funext x
   obtain ⟨p, q⟩ := x
@@ -256,7 +249,7 @@ omit [Fintype κ] [DecidableEq κ] in
 theorem star_dotProduct_partialTraceRight_mulVec {P : Type} [Fintype P]
     (Y : Matrix (P × ((τ → F2) × (τ → F2))) (P × ((τ → F2) × (τ → F2))) ℂ) (φ : P → ℂ) :
     star φ ⬝ᵥ (partialTraceRight Y *ᵥ φ) =
-      ∑ w : Symp τ F2, star (prodVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ prodVec φ (pauliBell w)) := by
+      ∑ w : Symp τ F2, star (tensorVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ tensorVec φ (pauliBell w)) := by
   have hc : ∀ t t' : (τ → F2) × (τ → F2),
       ∑ w : Symp τ F2, star (pauliBell w t) * pauliBell w t' = if t = t' then 1 else 0 := by
     intro t t'
@@ -268,10 +261,10 @@ theorem star_dotProduct_partialTraceRight_mulVec {P : Type} [Fintype P]
     rw [← h]
     exact sum_congr rfl fun w _ => mul_comm _ _
   symm
-  calc ∑ w : Symp τ F2, star (prodVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ prodVec φ (pauliBell w))
+  calc ∑ w : Symp τ F2, star (tensorVec φ (pauliBell w)) ⬝ᵥ (Y *ᵥ tensorVec φ (pauliBell w))
       = ∑ x, ∑ y, star (φ x.1) * Y x y * φ y.1 *
           ∑ w : Symp τ F2, star (pauliBell w x.2) * pauliBell w y.2 := by
-        simp only [dotProduct, mulVec, prodVec, Pi.star_apply, star_mul', Finset.mul_sum]
+        simp only [dotProduct, mulVec, tensorVec, Pi.star_apply, star_mul', Finset.mul_sum]
         rw [Finset.sum_comm]
         refine sum_congr rfl fun x _ => ?_
         rw [Finset.sum_comm]
@@ -736,12 +729,6 @@ noncomputable def keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
       ((KeySite RX RZ → F2) × (KeySite RX RZ → F2)) ℂ :=
   partialTraceRight ((σ.submatrix (decodePair M) (decodePair M)).submatrix
     (splitPair (keySplit RX RZ)).symm (splitPair (keySplit RX RZ)).symm)
-
-/-- Reindexing a matrix along an equivalence preserves the trace. -/
-theorem trace_submatrix_equiv {S T : Type} [Fintype S] [Fintype T] (J : S ≃ T)
-    (X : Matrix T T ℂ) : (X.submatrix J J).trace = X.trace := by
-  simp only [Matrix.trace, Matrix.diag, submatrix_apply]
-  exact Equiv.sum_comp J fun t => X t t
 
 /-- The decoding and the discarding of the check pairs preserve the trace. -/
 theorem trace_keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)

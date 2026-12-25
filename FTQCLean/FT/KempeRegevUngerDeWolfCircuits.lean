@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.KempeRegevUngerDeWolf
+import FTQCLean.Quantum.Channel.PhysicalNoise
 
 /-!
 # Kempe-Regev-Unger-de Wolf: one-qubit channels, non-layered circuits and CNOT circuits
@@ -106,6 +107,7 @@ trace-preserving maps on M₂*, Linear Algebra Appl. 347 (2002) 159-187; D. Gott
 
 open Matrix Finset FreshAncilla UpperBounds
 open scoped ComplexOrder MatrixOrder
+open Clifford (cnotMap)
 
 namespace KRUW
 
@@ -138,25 +140,19 @@ theorem flipAt_comm (i j : ι) (x : ι → ZMod 2) :
   rw [flipAt_apply_of_ne hki, flipAt_apply_of_ne hkj, flipAt_apply_of_ne hkj,
     flipAt_apply_of_ne hki]
 
-theorem zmod2_add_one_ne (a : ZMod 2) : a + 1 ≠ a := by
-  rcases Matrix.zmod_two_cases a with h | h <;> rw [h] <;> decide
-
 theorem zmod2_eq_add_one_of_ne {a b : ZMod 2} (h : a ≠ b) : b = a + 1 := by
   revert a b
   decide
 
-/-- The sign `(-1) ^ c` of a bit. -/
-def bitSign (c : ZMod 2) : ℂ := if c = 0 then 1 else -1
-
-theorem bitSign_add_one (c : ZMod 2) : bitSign (c + 1) = -bitSign c := by
+theorem bitSign_add_one (c : ZMod 2) : zSign (c + 1) = -zSign c := by
   rcases Matrix.zmod_two_cases c with h | h <;> rw [h]
-  · change bitSign 1 = -bitSign 0
-    simp [bitSign]
-  · change bitSign 0 = -bitSign 1
-    simp [bitSign]
+  · change zSign 1 = -zSign 0
+    simp [zSign]
+  · change zSign 0 = -zSign 1
+    simp [zSign]
 
-theorem norm_bitSign (c : ZMod 2) : ‖bitSign c‖ = 1 := by
-  unfold bitSign; split_ifs <;> simp
+theorem norm_bitSign (c : ZMod 2) : ‖zSign c‖ = 1 := by
+  unfold zSign; split_ifs <;> simp
 
 end Flip
 
@@ -386,7 +382,7 @@ coefficients of `X` and `Y`. -/
 noncomputable def rswCore (i : ι) (l₁ l₂ t : ℝ) : Op ι →ₗ[ℂ] Op ι where
   toFun Y := Matrix.of fun x y =>
     if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * zSign (x i) * symPart i Y x y
     else (l₁ : ℂ) * symPart i Y x y + (l₂ : ℂ) * antiPart i Y x y
   map_add' Y Z := by
     ext x y
@@ -402,12 +398,8 @@ omit [Fintype ι] in
 theorem rswCore_apply (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
     rswCore i l₁ l₂ t Y x y =
       if x i = y i then symPart i Y x y + ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * zSign (x i) * symPart i Y x y
       else (l₁ : ℂ) * symPart i Y x y + (l₂ : ℂ) * antiPart i Y x y := rfl
-
-omit [Fintype ι] in
-theorem flipAt_eq_iff (i : ι) (x y : ι → ZMod 2) : flipAt i x i = flipAt i y i ↔ x i = y i := by
-  rw [flipAt_apply_self, flipAt_apply_self, add_left_inj]
 
 omit [Fintype ι] in
 theorem symPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
@@ -422,7 +414,7 @@ omit [Fintype ι] in
 theorem antiPart_rswCore (i : ι) (l₁ l₂ t : ℝ) (Y : Op ι) (x y : ι → ZMod 2) :
     antiPart i (rswCore i l₁ l₂ t Y) x y =
       if x i = y i then ((l₁ * l₂ : ℝ) : ℂ) * antiPart i Y x y +
-        (t : ℂ) * bitSign (x i) * symPart i Y x y
+        (t : ℂ) * zSign (x i) * symPart i Y x y
       else (l₂ : ℂ) * antiPart i Y x y := by
   change (rswCore i l₁ l₂ t Y x y - rswCore i l₁ l₂ t Y (flipAt i x) (flipAt i y)) / 2 = _
   rw [rswCore_apply, rswCore_apply]
@@ -523,7 +515,7 @@ theorem isQubitMap_rswCore (i : ι) {l₁ l₂ t : ℝ} (hl₁ : |l₁| ≤ 1) (
     have hs := Complex.normSq_nonneg (symPart i X x y)
     have ha := Complex.normSq_nonneg (antiPart i X x y)
     split_ifs with h
-    · have := normSq_add_le_aux hl₁ hl₂ ht (bitSign (x i)) (symPart i X x y)
+    · have := normSq_add_le_aux hl₁ hl₂ ht (zSign (x i)) (symPart i X x y)
         (antiPart i X x y) (norm_bitSign _)
       nlinarith
     · rw [Complex.normSq_mul, Complex.normSq_mul, Complex.normSq_ofReal, Complex.normSq_ofReal]
@@ -540,15 +532,11 @@ theorem rswCore_reset_apply (i : ι) (Y : Op ι) : rswCore i 0 0 1 Y = cut i (tw
   by_cases h : x i = y i
   · rcases Matrix.zmod_two_cases (x i) with hx | hx
     · have hy : y i = 0 := h ▸ hx
-      simp [hx, hy, bitSign]
+      simp [hx, hy, zSign]
       ring
     · have hy : y i = 1 := h ▸ hx
-      simp [hx, hy, bitSign]
+      simp [hx, hy, zSign]
   · simp [h]
-
-theorem isQubitMap_reset (i : ι) : IsQubitMap i 0 (rswCore i 0 0 1) := by
-  have h := isQubitMap_rswCore i (l₁ := 0) (l₂ := 0) (t := 1) (by simp) (by simp) (by norm_num)
-  simpa using h
 
 /-- **Amplitude damping** with damping probability `0 ≤ γ ≤ 1` (`λ₁ = λ₂ = √(1 - γ)`, `t = γ`) is
 a one-qubit map with `β = 1 - γ`. -/
@@ -957,72 +945,65 @@ end Depth
 
 section CNOT
 
-/-- The basis permutation of the `CNOT` with control `a` and target `b`. -/
-def cnotPerm (a b : ι) (x : ι → ZMod 2) : ι → ZMod 2 := Function.update x b (x b + x a)
-
 omit [Fintype ι] in
 theorem cnotPerm_apply_of_ne {a b j : ι} (hj : j ≠ b) (x : ι → ZMod 2) :
-    cnotPerm a b x j = x j := by
-  simp [cnotPerm, Function.update_of_ne hj]
-
-omit [Fintype ι] in
-theorem cnotPerm_apply_target (a b : ι) (x : ι → ZMod 2) : cnotPerm a b x b = x b + x a := by
-  simp [cnotPerm]
+    cnotMap a b x j = x j := by
+  simp [cnotMap, Function.update_of_ne hj]
 
 omit [Fintype ι] in
 theorem cnotPerm_cnotPerm {a b : ι} (hab : a ≠ b) (x : ι → ZMod 2) :
-    cnotPerm a b (cnotPerm a b x) = x := by
+    cnotMap a b (cnotMap a b x) = x := by
   have h : x b + x a + x a = x b := by
     rw [add_assoc, ← two_mul, show (2 : ZMod 2) = 0 from rfl, zero_mul, add_zero]
-  simp [cnotPerm, Function.update_of_ne hab, h]
+  simp [cnotMap, Function.update_of_ne hab, h]
 
 omit [Fintype ι] in
 theorem cnotPerm_eq_iff {a b : ι} (hab : a ≠ b) (x y : ι → ZMod 2) :
-    x = cnotPerm a b y ↔ y = cnotPerm a b x := by
+    x = cnotMap a b y ↔ y = cnotMap a b x := by
   constructor
   · rintro rfl; exact (cnotPerm_cnotPerm hab y).symm
   · rintro rfl; exact (cnotPerm_cnotPerm hab x).symm
 
-/-- **The `CNOT` gate** with control `a` and target `b`: the permutation matrix of `cnotPerm`. -/
+/-- **The `CNOT` gate** with control `a` and target `b`: the permutation matrix of `cnotMap`. -/
 noncomputable def cnotOp (a b : ι) : Op ι :=
-  Matrix.of fun x y => if x = cnotPerm a b y then 1 else 0
+  Matrix.of fun x y => if x = cnotMap a b y then 1 else 0
 
 theorem cnotOp_apply (a b : ι) (x y : ι → ZMod 2) :
-    cnotOp a b x y = if x = cnotPerm a b y then 1 else 0 := rfl
+    cnotOp a b x y = if x = cnotMap a b y then 1 else 0 := rfl
 
 theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
-    (M * (cnotOp a b)ᴴ) x y = M x (cnotPerm a b y) := by
-  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b y)]
+    (M * (cnotOp a b)ᴴ) x y = M x (cnotMap a b y) := by
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotMap a b y)]
   · rw [conjTranspose_apply, cnotOp_apply]
     simp [cnotPerm_cnotPerm hab]
   · intro w hw
-    have h : ¬y = cnotPerm a b w := fun h => hw ((cnotPerm_eq_iff hab y w).1 h)
+    have h : ¬y = cnotMap a b w := fun h => hw ((cnotPerm_eq_iff hab y w).1 h)
     rw [conjTranspose_apply, cnotOp_apply]
     simp [h]
 
 theorem cnotOp_mul_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
-    (cnotOp a b * M) x y = M (cnotPerm a b x) y := by
-  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
+    (cnotOp a b * M) x y = M (cnotMap a b x) y := by
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotMap a b x)]
   · rw [cnotOp_apply]
     simp [cnotPerm_cnotPerm hab]
   · intro w hw
-    have h : ¬x = cnotPerm a b w := fun h => hw ((cnotPerm_eq_iff hab x w).1 h)
+    have h : ¬x = cnotMap a b w := fun h => hw ((cnotPerm_eq_iff hab x w).1 h)
     rw [cnotOp_apply]
     simp [h]
 
 /-- Conjugation by the `CNOT` permutes the entries: `(C Y Cᴴ) x y = Y (π x) (π y)`. -/
 theorem cnotOp_conj_apply {a b : ι} (hab : a ≠ b) (Y : Op ι) (x y : ι → ZMod 2) :
-    (cnotOp a b * Y * (cnotOp a b)ᴴ) x y = Y (cnotPerm a b x) (cnotPerm a b y) := by
+    (cnotOp a b * Y * (cnotOp a b)ᴴ) x y = Y (cnotMap a b x) (cnotMap a b y) := by
   rw [mul_cnotOp_conjTranspose_apply hab, cnotOp_mul_apply hab]
 
 theorem cnotOp_unitary {a b : ι} (hab : a ≠ b) : (cnotOp a b)ᴴ * cnotOp a b = 1 := by
   ext x y
-  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotMap a b x)]
   · rw [conjTranspose_apply, cnotOp_apply, cnotOp_apply, Matrix.one_apply]
     by_cases h : x = y
     · subst h; simp
-    · have h' : ¬cnotPerm a b x = cnotPerm a b y := fun e => h (by
-        have := congrArg (cnotPerm a b) e
+    · have h' : ¬cnotMap a b x = cnotMap a b y := fun e => h (by
+        have := congrArg (cnotMap a b) e
         rwa [cnotPerm_cnotPerm hab, cnotPerm_cnotPerm hab] at this)
       simp [h, h']
   · intro w hw
@@ -1047,27 +1028,27 @@ theorem isLocal_cnotOp (a b : ι) : IsLocal {a, b} (cnotOp a b) := by
   have hjb : j ≠ b := fun e => hj (by simp [e])
   rw [twirl_eq_self_iff]
   intro x y
-  have hperm : cnotPerm a b (Function.update y j 0) = Function.update (cnotPerm a b y) j 0 := by
-    simp only [cnotPerm, Function.update_of_ne hjb.symm, Function.update_of_ne hja.symm]
+  have hperm : cnotMap a b (Function.update y j 0) = Function.update (cnotMap a b y) j 0 := by
+    simp only [cnotMap, Function.update_of_ne hjb.symm, Function.update_of_ne hja.symm]
     exact Function.update_comm hjb 0 _ y
   rw [cnotOp_apply, cnotOp_apply, hperm]
   by_cases hxy : x j = y j
-  · have h' := update_zero_eq_iff (z := cnotPerm a b y)
+  · have h' := update_zero_eq_iff (z := cnotMap a b y)
       (hxy.trans (cnotPerm_apply_of_ne (a := a) hjb y).symm)
     simp [hxy, h']
-  · have hne : x ≠ cnotPerm a b y := fun e => hxy (by rw [e, cnotPerm_apply_of_ne hjb])
+  · have hne : x ≠ cnotMap a b y := fun e => hxy (by rw [e, cnotPerm_apply_of_ne hjb])
     simp [hxy, hne]
 
 omit [Fintype ι] in
 theorem cnotPerm_update_target {a b : ι} (hab : a ≠ b) (x : ι → ZMod 2) (c : ZMod 2) :
-    cnotPerm a b (Function.update x b c) = Function.update x b (c + x a) := by
-  simp [cnotPerm, Function.update_of_ne hab]
+    cnotMap a b (Function.update x b c) = Function.update x b (c + x a) := by
+  simp [cnotMap, Function.update_of_ne hab]
 
 omit [Fintype ι] in
 theorem cnotPerm_update_control {a b : ι} (hab : a ≠ b) (x : ι → ZMod 2) (c : ZMod 2) :
-    cnotPerm a b (Function.update x a c) =
+    cnotMap a b (Function.update x a c) =
       Function.update (Function.update x a c) b (x b + c) := by
-  simp [cnotPerm, Function.update_of_ne hab.symm]
+  simp [cnotMap, Function.update_of_ne hab.symm]
 
 /-- **Pauli strings trivial on the control and nontrivial on the target stay nontrivial on the
 target** (Kempe, Regev, Unger and de Wolf, Figure 3): if `Z` is fixed by the twirl of the control

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157CodeCells
+import FTQCLean.FT.Hamiltonian.Uniform157DevReadOK
 import FTQCLean.FT.Hamiltonian.Uniform157Fresh
 import FTQCLean.FT.Hamiltonian.Uniform157Supp
 import FTQCLean.FT.Hamiltonian.Uniform157DevRead
@@ -173,7 +174,7 @@ theorem isolated_ecProg (k : Lnk P) : (ecProg P k).Pairwise fun x y =>
   obtain ⟨g, -, rfl⟩ := List.mem_map.mp hx
   obtain ⟨g', -, rfl⟩ := List.mem_map.mp hy
   obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
+  rcases supp_ecOp _ _ _ g' hu' with ⟨i', h⟩ | ⟨c', i', h⟩ <;> simp [eb] at h
 
 /-- In the EC gadgets of the outgoing links of `l` a measured qubit is not used afterwards. -/
 theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
@@ -186,7 +187,7 @@ theorem isolated_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
   · obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P hx
     obtain ⟨k', h', g', hk', rfl⟩ := exists_of_mem_ecLink P hy
     obtain ⟨c, i, rfl⟩ := exists_of_ecOp_eq_meas hu
-    rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
+    rcases supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩
     · simp [eb] at e
     · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at e
       have e' := congrArg (fun k : Lnk P => k.val.2) e.1.1
@@ -215,7 +216,7 @@ theorem isolated_blockProg (x : L × Op Q) : (blockProg P x).Pairwise fun y z =>
   obtain ⟨q, -, hz⟩ := List.mem_flatMap.mp hz
   obtain ⟨k, h, g', -, rfl⟩ := exists_of_mem_ecLink P hz
   obtain ⟨c, i, rfl⟩ := exists_of_gadOp_eq_meas hu
-  rcases QLocal.supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
+  rcases supp_ecOp _ _ _ g' hu' with ⟨i', e⟩ | ⟨c', i', e⟩ <;> simp [gb, eb] at e
 
 /-- **In `FT(C)` a measured qubit is not used afterwards.** -/
 theorem isolated_ftProg (hP : (P.map Prod.fst).Nodup) : (CSSTower.ftProg P).Pairwise
@@ -282,7 +283,7 @@ def pushG (β h ph : Bool) (op : Op Q) (g : GFault Q) : Fault :=
 /-- The classical fault of the trivial fault is trivial. -/
 theorem pushG_one (β h ph : Bool) (op : Op Q) : pushG β h ph op (GFault.one Q) = 0 := by
   cases op <;> cases β <;> cases h <;> cases ph <;>
-    simp [pushG, conjXZ, GFault.one, cxz, hxz, sxz, boolOf] <;> rfl
+    simp [pushG, conjXZ, GFault.one, cxz, hxz, sxz, boolOf]
 
 /-- **A fault on the qubits of a location**: its Pauli operators are trivial elsewhere. -/
 def SuppOn (op : Op Q) (g : GFault Q) : Prop :=
@@ -305,7 +306,7 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
     | prep q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       cases β <;>
-      simp [Agree, gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_boolOf]
+      simp [Agree, gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ]
     | meas q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       exact absurd rfl hm
@@ -314,14 +315,14 @@ theorem Agree.step {β h ph : Bool} {l : L} {op : Op Q} {g : GFault Q} (hg : Sup
       obtain ⟨hc1, hc2⟩ := hs c (by simp [Op.supp])
       have h : u = a ∨ u = c := by simpa [Op.supp] using hq
       rcases h with rfl | rfl <;> cases β <;> refine ⟨?_, ?_⟩ <;>
-        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, bf_boolOf,
-          cxz, hac, hac.symm, ha1, ha2, hc1, hc2] <;>
+        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, cxz,
+          hac, hac.symm, ha1, ha2, hc1, hc2] <;>
         abel
     | wait q =>
       obtain rfl : u = q := by simpa [Op.supp] using hq
       cases ph <;> cases h <;> refine ⟨?_, ?_⟩ <;>
-        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, bf_boolOf,
-          sxz, hxz, hu1, hu2] <;>
+        simp [gStep, fstepS, HTower.fstep, pstep, CSSTower.step, pushG, conjXZ, bf_add, sxz,
+          hxz, hu1, hu2] <;>
         abel
   · obtain ⟨h1, h2, h3, h4⟩ := hg u hq
     cases op with
@@ -458,35 +459,6 @@ theorem gRun_bits_last {A B : List (L × Op Q)} {x : L × Op Q}
   rw [gRun_append]
   exact gRun_bits_of_notMem hG hu ⟨_, _, _, _⟩
 
-/-- A location keeps the bits of the qubits it does not act on, in the classical frame. -/
-theorem fstepS_v_of_notMem {β h ph : Bool} {l : L} {op : Op Q} (f : Fault)
-    (s : PSt Q L × PSt Q L) {u : Q} (hu : u ∉ op.supp) :
-    (fstepS β h ph l op f s).1.v u = s.1.v u ∧ (fstepS β h ph l op f s).2.v u = s.2.v u := by
-  cases op with
-  | cnot a c hac =>
-    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or] at hu
-    cases β <;> simp [fstepS, HTower.fstep, pstep, CSSTower.step, hu.1, hu.2]
-  | wait q =>
-    have hu : u ≠ q := by simpa [Op.supp] using hu
-    cases ph <;> cases h <;> simp [fstepS, HTower.fstep, pstep, CSSTower.step, hu]
-  | _ q =>
-    have hu : u ≠ q := by simpa [Op.supp] using hu
-    cases β <;> simp [fstepS, HTower.fstep, pstep, CSSTower.step, hu]
-
-/-- The classical frame keeps the bits of the qubits on which the program does not act. -/
-theorem frun_v_of_notMem {A : List (L × Op Q)} {u : Q} (hu : ∀ x ∈ A, u ∉ x.2.supp)
-    (s : PSt Q L × PSt Q L) :
-    (STower.frun β h ph F A s).1.v u = s.1.v u ∧
-      (STower.frun β h ph F A s).2.v u = s.2.v u := by
-  induction A generalizing s with
-  | nil => exact ⟨rfl, rfl⟩
-  | cons x A ih =>
-    obtain ⟨h1, h2⟩ := ih (fun y hy => hu y (List.mem_cons_of_mem _ hy))
-      (fstepS (β x.1) (h x.1) (ph x.1) x.1 x.2 (F x.1) s)
-    obtain ⟨h3, h4⟩ := fstepS_v_of_notMem (β := β x.1) (h := h x.1) (ph := ph x.1) (l := x.1)
-      (F x.1) s (hu x List.mem_cons_self)
-    exact ⟨h1.trans h3, h2.trans h4⟩
-
 /-- **The binary frame agrees with the classical frame of the classical faults** at every qubit
 that is not yet measured, if a measured qubit is not used afterwards. -/
 theorem agree_frun {P : List (L × Op Q)}
@@ -584,8 +556,8 @@ theorem gRun_a_meas {P : List (L × Op Q)} (hnd : (P.map Prod.fst).Nodup)
     congrArg Prod.snd (gRun_cell hnd _)
   obtain ⟨h1, h2⟩ := gRun_bits_last (β := β) (h := h) (ph := ph) (A := A) (x := (l, .meas q))
     (fun y hy => hG y (List.mem_append_right _ (List.mem_cons_of_mem _ hy))) hB' ⟨0, 0, 0, 0⟩
-  obtain ⟨h3, h4⟩ := frun_v_of_notMem (β := β) (h := h) (ph := ph) (F := F) hB'
-    (fstepS (β l) (h l) (ph l) l (.meas q) (F l) (STower.frun β h ph F A 0))
+  obtain ⟨h3, h4⟩ := QLocal.frun_v_notMem β h ph F B
+    (fstepS (β l) (h l) (ph l) l (.meas q) (F l) (STower.frun β h ph F A 0)) hB'
   rw [ha, h1, h2, STower.frun_append]
   refine Eq.trans ?_ (if_congr Iff.rfl h3 h4).symm
   rw [hF _ hx]
@@ -667,28 +639,6 @@ theorem sum_cell_of_ne {ι C : Type} [Fintype ι] [DecidableEq C] {c : ι → Fi
     (∑ l, ∑ i, if c l i = w then g l i else false) = false :=
   sum_eq_zero fun l _ => sum_eq_zero fun i _ => ite_eq_right (h l i)
 
-/-- A sum of indicators of distinct cells, at a cell of the family. -/
-theorem sum_cell_of_inj {ι C : Type} [Fintype ι] [DecidableEq C] {c : ι → Fin 7 → C}
-    (g : ι → Fin 7 → Bool) (hc : ∀ l i l' i', c l i = c l' i' → l = l' ∧ i = i') (l : ι)
-    (i : Fin 7) : (∑ l', ∑ i', if c l' i' = c l i then g l' i' else false) = g l i := by
-  rw [sum_eq_single l, sum_eq_single i, ite_eq_left rfl]
-  · exact fun i' _ hi => ite_eq_right fun h => hi (hc _ _ _ _ h).2
-  · exact fun h => absurd (mem_univ i) h
-  · exact fun l' _ hl => sum_eq_zero fun i' _ => ite_eq_right fun h => hl (hc _ _ _ _ h).1
-  · exact fun h => absurd (mem_univ l) h
-
-/-- The cells of the preparations of the data blocks are distinct. -/
-theorem prepCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) (i : Fin 7) (l' : E.L)
-    (i' : Fin 7) (h : prepCell E σ l i = prepCell E σ l' i') : l = l' ∧ i = i' := by
-  obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
-  exact ⟨rfl, prepCell_injective E σ _ h⟩
-
-/-- The cells of the measurements of the gadgets are distinct. -/
-theorem measCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) (i : Fin 7) (l' : E.L)
-    (i' : Fin 7) (h : measCell E σ l i = measCell E σ l' i') : l = l' ∧ i = i' := by
-  obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
-  exact ⟨rfl, measCell_injective E σ _ h⟩
-
 /-- The part of a program before a label, for a splitting of the program at the label. -/
 theorem takeWhile_ne_eq {L Q : Type} [DecidableEq L] {pre rest : List (L × Op Q)} {l : L}
     {op : Op Q} (hnd : ((pre ++ (l, op) :: rest).map Prod.fst).Nodup) :
@@ -751,11 +701,11 @@ theorem gRun_ftProg_prep (hnd : (P.map Prod.fst).Nodup)
       obtain ⟨x, -, hx⟩ := List.mem_flatMap.mp (hmem y hy)
       cases ancOwner_of_blockProg_meas hx hm
   have key := gRun_prep hnd' hag
-  have hv := frun_v_of_notMem (β := β) (h := h) (ph := ph) (F := F) (A := L₁.map f)
-    (u := ((Sum.inl q, i) : FQ P)) (fun y hy hu => by
+  have hv := QLocal.frun_v_notMem β h ph F (L₁.map f)
+    (STower.frun β h ph F (pre.flatMap (blockProg P)) 0) (z := ((Sum.inl q, i) : FQ P))
+    (fun y hy hu => by
       obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
       exact hi j hj (by simpa [hf, Op.supp, eq_comm] using hu))
-    (STower.frun β h ph F (pre.flatMap (blockProg P)) 0)
   rw [STower.frun_append, hv.1, hv.2, ← hP] at key
   exact key
 
@@ -790,7 +740,7 @@ theorem clEps_eq_zero (hG : GSupp (sft E.fixC) Φ₁ G₁) {s : Site E.fixC.prog
 /-- The sign bits added by the change of basis at the cells of a measurement. -/
 theorem mPh_measCell (W : BFr (ftW E σ).L (ftW E σ).Q) (l : E.L) (i : Fin 7) :
     mPh E σ W (measCell E σ l i) = mBit E σ W l i :=
-  sum_cell_of_inj (mBit E σ W) (measCell_inj E σ) l i
+  sum_ite_cell (measCell_inj E σ) (mBit E σ W) l i
 
 /-- No sign bit is added by the change of basis at the cells of the preparations. -/
 theorem mPh_prepCell (W : BFr (ftW E σ).L (ftW E σ).Q) (l : E.L) (i : Fin 7) :
@@ -840,7 +790,7 @@ theorem toB_a_meas (hG : GSupp (sft E.fixC) Φ₁ G₁) (l : E.L) (q : E.Q) (i :
   have hk := measKind_of_meas E hl
   have hb : (sft E.fixC).basis (gs E.fixC.prog l (Sum.inr (true, i))) = E.fixC.basis l := rfl
   refine (congrArg₂ xor (ite_eq_right h1) (mPh_measCell E σ _ l i)).trans (Eq.trans ?_
-    ((congrArg₂ (· + ·) (sum_cell_of_inj _ (measCell_inj E σ) l i) (sum_cell_of_ne _
+    ((congrArg₂ (· + ·) (sum_ite_cell (measCell_inj E σ) _ l i) (sum_cell_of_ne _
       fun l' i' => prepCell_ne_measCell E σ l' l i' i)).trans (add_zero (M := Bool) _)).symm)
   simp only [mBit, hk]
   rw [hb] at h3
@@ -915,12 +865,12 @@ theorem toB_prep (hG : GSupp (sft E.fixC) Φ₁ G₁) (l : E.L) (q : E.Q) (i : F
       E.fixC.basis l + srcs i := rfl
   have hC : (clB E σ (clF E G₁) (clEps E G₁)).c (prepCell E σ l i) =
       (prepRd E σ (clF E G₁) (clEps E G₁) l i).1 :=
-    (congrArg₂ (· + ·) hr (sum_cell_of_inj _ (prepCell_inj E σ) l i)).trans
+    (congrArg₂ (· + ·) hr (sum_ite_cell (prepCell_inj E σ) _ l i)).trans
       (zero_add (M := Bool) _)
   have hA : (clB E σ (clF E G₁) (clEps E G₁)).a (prepCell E σ l i) =
       (prepRd E σ (clF E G₁) (clEps E G₁) l i).2 :=
     (congrArg₂ (· + ·) (sum_cell_of_ne _ fun l' i' h =>
-      prepCell_ne_measCell E σ l l' i i' h.symm) (sum_cell_of_inj _ (prepCell_inj E σ) l i)).trans
+      prepCell_ne_measCell E σ l l' i i' h.symm) (sum_ite_cell (prepCell_inj E σ) _ l i)).trans
       (zero_add (M := Bool) _)
   rw [hC, hA]
   have hm := prepCell_mem_prepCells E σ hl i

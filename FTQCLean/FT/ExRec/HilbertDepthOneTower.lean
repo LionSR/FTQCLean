@@ -563,12 +563,8 @@ open HilbertStrip
 
 variable {X X' : Type} [Fintype X] [Fintype X']
 
-/-- A map on `X` read on `X'` through the bijection `e`. -/
-def kReindex (e : X' ≃ X) (K : KFam X) : KFam X' :=
-  ⟨K.idx, fun a => (K.op a).submatrix e e⟩
-
 theorem isTP_kReindex [DecidableEq X] [DecidableEq X'] (e : X' ≃ X) {K : KFam X}
-    (h : K.IsTP) : (kReindex e K).IsTP := by
+    (h : K.IsTP) : (reindexFam e K).IsTP := by
   unfold KFam.IsTP at *
   change ∑ a, ((K.op a).submatrix e e)ᴴ * (K.op a).submatrix e e = 1
   ext x y
@@ -578,23 +574,11 @@ theorem isTP_kReindex [DecidableEq X] [DecidableEq X'] (e : X' ≃ X) {K : KFam 
     Matrix.one_apply, e.injective.eq_iff]
 
 theorem app_kReindex (e : X' ≃ X) (K : KFam X) (ρ : Matrix X X ℂ) :
-    (kReindex e K).app (ρ.submatrix e e) = (K.app ρ).submatrix e e := by
+    (reindexFam e K).app (ρ.submatrix e e) = (K.app ρ).submatrix e e := by
   ext x y
-  simp only [KFam.app, kReindex, conjTranspose_submatrix, submatrix_mul_equiv, Matrix.sum_apply,
+  simp only [KFam.app, reindexFam, conjTranspose_submatrix, submatrix_mul_equiv, Matrix.sum_apply,
     submatrix_apply]
   rfl
-
-/-- The trace of a matrix read through a bijection. -/
-theorem trace_submatrix_equiv {α : Type} [Fintype α] (e : α ≃ X) (M : Matrix X X ℂ) :
-    (M.submatrix e e).trace = M.trace := by
-  simp only [Matrix.trace, diag_apply, submatrix_apply]
-  exact e.sum_comp fun x => M x x
-
-omit [Fintype X'] in
-theorem nonempty_of_trace_eq_one {M : Matrix X X ℂ} (h : M.trace = 1) : Nonempty X := by
-  by_contra hX
-  rw [not_nonempty_iff] at hX
-  simp [Matrix.trace, Finset.univ_eq_empty] at h
 
 end Reindex
 
@@ -763,7 +747,7 @@ theorem gadFaults_map_gEmb {n : ℕ} {Lk : Type} [DecidableEq Lk] (F' : Finset (
 /-- The Steane blocks with the environments of their qubits, as the qubits and the environments
 of the next level. -/
 def tauE (B Eb : Type) : (B → (Fin 7 → F2) × (Fin 7 → Eb)) ≃ NReg B Eb :=
-  (EnvCode.eP B (Fin 7 → F2) (Fin 7 → Eb)).trans
+  (pairEquiv B (Fin 7 → F2) (Fin 7 → Eb)).trans
     (Equiv.prodCongr (qE B).symm (Equiv.curry B (Fin 7) Eb).symm)
 
 /-- **Placing an operator on one block with environments, acting trivially on the
@@ -771,8 +755,8 @@ environment.** -/
 theorem place1_kronecker_one {B Rb E : Type} [Fintype B] [DecidableEq B] [DecidableEq Rb]
     [DecidableEq E] (b : B) (N : Matrix Rb Rb ℂ) :
     place1 b (N ⊗ₖ (1 : Matrix E E ℂ)) =
-      (place1 b N ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)).submatrix (EnvCode.eP B Rb E)
-        (EnvCode.eP B Rb E) := by
+      (place1 b N ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)).submatrix (pairEquiv B Rb E)
+        (pairEquiv B Rb E) := by
   ext σ τ
   simp only [place1, piKron_apply, submatrix_apply, kroneckerMap_apply, EnvCode.one_apply_pi,
     ← Finset.prod_mul_distrib]
@@ -796,7 +780,7 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type} [Fintype 
 /-- **The gadget of the location `j`**: the composition of the `7` locations `(j, i)` of the
 compiled circuit, on the Steane blocks with the environments of their qubits. -/
 noncomputable def gadK (j : Fin (n + 2)) : KFam (B → (Fin 7 → F2) × (Fin 7 → Eb)) :=
-  kReindex (tauE B Eb) (KFam.chain R.toRealization.locN (7 * j.val) 7)
+  reindexFam (tauE B Eb) (KFam.chain R.toRealization.locN (7 * j.val) 7)
 
 omit [Fintype Out] [DecidableEq Out] in
 theorem locN_locE (j : Fin (n + 2)) (i : Fin 7) :
@@ -868,8 +852,8 @@ theorem isSupportedOn_gadK (j : Fin (n + 2)) (a) :
 
 omit [Fintype Out] [DecidableEq Out] in
 theorem esl_gadK (j : Fin (n + 2)) (a) (u u' : B → Fin 7 → Eb) :
-    esl u u' (((gadK D R j).op a).submatrix (EnvCode.eP B (Fin 7 → F2) (Fin 7 → Eb)).symm
-      (EnvCode.eP B (Fin 7 → F2) (Fin 7 → Eb)).symm) =
+    esl u u' (((gadK D R j).op a).submatrix (pairEquiv B (Fin 7 → F2) (Fin 7 → Eb)).symm
+      (pairEquiv B (Fin 7 → F2) (Fin 7 → Eb)).symm) =
       tsl ((Equiv.curry B (Fin 7) Eb).symm u) ((Equiv.curry B (Fin 7) Eb).symm u')
         ((KFam.chain R.toRealization.locN (7 * j.val) 7).op a) :=
   rfl
@@ -894,7 +878,7 @@ noncomputable def sigma0 :
     Matrix (B → (Fin Steane713.code.rank → F2) × (Fin 7 → Eb))
       (B → (Fin Steane713.code.rank → F2) × (Fin 7 → Eb)) ℂ :=
   (sCode.synZeroG B ⊗ₖ R.env.submatrix (Equiv.curry B (Fin 7) Eb).symm
-    (Equiv.curry B (Fin 7) Eb).symm).submatrix (EnvCode.eP B _ _) (EnvCode.eP B _ _)
+    (Equiv.curry B (Fin 7) Eb).symm).submatrix (pairEquiv B _ _) (pairEquiv B _ _)
 
 omit [Fintype Out] [DecidableEq Out] in
 theorem sigma0_psd : (sigma0 D R).PosSemidef :=
@@ -947,9 +931,9 @@ theorem initState_simP (e₀ : Fin 7 → Eb) :
     simp only [sigma0, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', hv, synZ, DSpec.circuit]
     have e1 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x, q)) =
-        ((x, (EnvCode.eP B _ _ q).1), (EnvCode.eP B _ _ q).2) := rfl
+        ((x, (pairEquiv B _ _ q).1), (pairEquiv B _ _ q).2) := rfl
     have e2 : (EnvCode.eD B (Fin 7 → Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x', q')) =
-        ((x', (EnvCode.eP B _ _ q').1), (EnvCode.eP B _ _ q').2) := rfl
+        ((x', (pairEquiv B _ _ q').1), (pairEquiv B _ _ q').2) := rfl
     rw [e1, e2]
     ring
   have h2 : (sCode.gDec B)ᴴ * vecMulVec v (star v) * sCode.gDec B =
@@ -1063,7 +1047,7 @@ noncomputable def hilbertLevel [Nonempty B] (D : DSpec B n Out) :
   e := gEmb n _
   gate_local := D.gate_local
   sim {F'} r := by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : Fin 7 → r.Eb := fun _ => f (b₀, 0)
     exact ⟨{ Y := (Fin 7 → F2) × (Fin 7 → r.Eb)

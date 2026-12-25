@@ -61,9 +61,9 @@ fiber bound `B = 1440 · 151`.
 
 open Finset BS5Tower CSSLine
 open CSSTower hiding Input Inv Site TrRel ValidBlock ValidEC ValidGad bell_tower blockProg
-  blockProg_fst bw card_exRec_le card_ft_le card_tower_le ecProg ecProg_fst ec_ne_of_snd_ne
+  blockProg_fst bw card_exRec_le card_ft_le card_tower_le ecProg ecProg_fst
   ec_x ecsOf ecs_x es es_injective exists_sim fR finish_bad finish_good ft ftBasis ftBasis_dual
-  ftProg ft_basis ft_outcome ft_prog ft_readout gadOp gadProg good_cnot good_meas good_prep
+  ftProg ft_outcome ft_readout gadOp gadProg good_cnot good_meas good_prep
   good_wait gs gs_injective ideal_ft inv_init inv_step levelReduction
   mem_ecsOf mem_ecsOf_of mem_ftProg nodup_blockProg nodup_ftProg
   noisy_tower_ideal owner owner_of_mem_block piHom piHom_surjective sim_pic tower towerThreshold
@@ -245,9 +245,6 @@ end Occ
 /-! ### The structure of `FT(C)` -/
 
 section Struct
-
-theorem chkProg_eq (c : Chk) : chkProg c = [((c, 0), chkOp c 0), ((c, 1), chkOp c 1),
-    ((c, 2), chkOp c 2), ((c, 3), chkOp c 3)] := rfl
 
 /-- **The EC gadget is a sequence of gauge checks**: a property of lists closed under
 concatenation and true for every check holds for the EC gadget. -/

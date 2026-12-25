@@ -211,7 +211,7 @@ theorem tvDist_mixedDecodedOutLaw_le_reliable (c : FlatCircuit Q) (δ : Detector
     (hπ : IsProbDist (cleanObsLaw c δ ρ d₀)) (A : Matrix R O F2)
     (hinv : ∀ v, A *ᵥ v = 0 → ∀ o, cleanObsLaw c δ ρ d₀ (o + v) = cleanObsLaw c δ ρ d₀ o)
     {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
       failProb (dec.mapObs A) w := by
   refine tvDist_mixture_le_pred hw0 hw1
     (fun E => isProbDist_decodedOutLaw_random c δ Λ dec ρ d₀ hz hπ (F2.indicator E))

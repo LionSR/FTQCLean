@@ -66,11 +66,6 @@ section Concatenation
 
 variable {B P : Type}
 
-/-- In `F2`, `a + b = 0` means `b = a`. -/
-theorem f2_eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : b = a := by
-  have key : ∀ a b : F2, a + b = 0 → b = a := by decide
-  exact key a b h
-
 /-- The `x` part of a qubit of block `i` of the concatenated register. -/
 abbrev bx (u : Symp (B × Fin 3 ⊕ P) F2) (i : B) (k : Fin 3) : F2 :=
   u (Sum.inl (Sum.inl (i, k)))
@@ -138,8 +133,9 @@ theorem bx_eq_of_catSyn_eq_zero {u : Symp (B × Fin 3 ⊕ P) F2} (h : catSyn u =
   have h2 := congrArg Prod.snd (congrFun h i)
   simp only [catSyn, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, Prod.fst_zero,
     Prod.snd_zero] at h1 h2
-  have e1 : bx u i 1 = bx u i 0 := f2_eq_of_add_eq_zero h1
-  exact ⟨e1, (f2_eq_of_add_eq_zero h2).trans e1⟩
+  have e1 : bx u i 1 = bx u i 0 :=
+    (F2.module_eq_of_add_eq_zero h1).symm
+  exact ⟨e1, (F2.module_eq_of_add_eq_zero h2).symm.trans e1⟩
 
 variable [Fintype B] [Fintype P]
 

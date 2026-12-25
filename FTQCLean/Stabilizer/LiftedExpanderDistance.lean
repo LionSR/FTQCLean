@@ -178,7 +178,7 @@ theorem alongX_notMem_C_X [Finite mA] (A : mA → nA → (G → F2)) {s : G}
       rw [show (∑ g, u (i, (), g) * onePlus s (g⁻¹ * h)) =
           ∑ g, onePlus s (g⁻¹ * h) * u (i, (), g) from sum_congr rfl fun _ _ => mul_comm _ _,
         sum_onePlus_inv_mul] at h1
-      exact f2_eq_of_add_eq_zero h1
+      exact F2.module_eq_of_add_eq_zero h1
     · intro i' _ hi'
       exact sum_eq_zero fun _ _ => ite_eq_right hi'
     · simp
@@ -231,7 +231,7 @@ theorem alongZ_notMem_C_Z [Finite nA] (A : mA → nA → (G → F2)) {s : G}
       rw [show (∑ k, v (j, (), k) * onePlus s (h⁻¹ * k)) =
           ∑ k, onePlus s (h⁻¹ * k) * v (j, (), k) from sum_congr rfl fun _ _ => mul_comm _ _,
         sum_onePlus_inv_mul' (v := fun k => v (j, (), k))] at h1
-      exact (f2_eq_of_add_eq_zero h1).symm
+      exact (F2.module_eq_of_add_eq_zero h1).symm
     · intro j' _ hj'
       exact sum_eq_zero fun _ _ => ite_eq_right hj'
     · simp

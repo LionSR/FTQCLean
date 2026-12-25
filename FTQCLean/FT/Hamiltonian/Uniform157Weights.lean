@@ -70,16 +70,6 @@ theorem forall_w7 {P : W7 → Prop}
 theorem oddRep_exact : ∀ o, Exact (oddRep o) true := by
   decide
 
-theorem oddRep_injective : Function.Injective oddRep := by
-  intro o o' h
-  revert o o'
-  decide
-
-/-- Every Hamming codeword of odd parity is a representative. -/
-theorem exists_oddRep : ∀ u : W7, Exact u true → ∃ o, oddRep o = u := by
-  refine forall_w7 ?_
-  set_option maxRecDepth 100000 in decide
-
 /-- The weights sum to one. -/
 theorem sum_starWt : ∑ o, starWt o = 4 := by
   decide

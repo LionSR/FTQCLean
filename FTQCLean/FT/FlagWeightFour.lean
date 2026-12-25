@@ -45,7 +45,7 @@ def nz2 (a b : F2) : ℕ := if a = 0 ∧ b = 0 then 0 else 1
 /-- The hook pattern of the ancilla `X` faults `kx` on the controlled gates and `c0`, `c1` after
 the two flag gates. -/
 def hookPatOf (w : ℕ) (kx : Fin w → F2) (c0 c1 : F2) : Fin w → F2 :=
-  ∑ k : Fin w, kx k • tailPat w k + c0 • tailPat w 0 + c1 • tailPat w (w - 2)
+  ∑ k : Fin w, kx k • sufN k + c0 • sufN 0 + c1 • sufN (w - 2)
 
 /-- The flag of the ancilla `X` faults and the flag-ancilla faults. -/
 def flagOf (w : ℕ) (kx : Fin w → F2) (c0 f0 f1 pF fF : F2) : F2 :=

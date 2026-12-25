@@ -54,7 +54,7 @@ def closeSlot (w : ℕ) (j : Fin 2) : ℕ := w - 3 + j.val
 /-- The hook pattern of the ancilla `X` faults `kx` after the controlled gates and `cA` after the
 flag gates. -/
 def hookPatOf (w : ℕ) (kx : Fin w → F2) (cA : Fin 4 → F2) : Fin w → F2 :=
-  ∑ k : Fin w, kx k • tailPat w k + ∑ c : Fin 4, cA c • tailPat w (cslot w c)
+  ∑ k : Fin w, kx k • sufN k + ∑ c : Fin 4, cA c • sufN (cslot w c)
 
 /-- The flags of the ancilla `X` faults, the flag-qubit `X` faults `cF` after the flag gates and
 the preparation and outcome faults of the flags. -/

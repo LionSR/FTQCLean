@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.WaitTower
 import FTQCLean.FT.Tower.CoherentCliffordLiftPieces
 
 /-!
@@ -74,8 +75,6 @@ theorem sc_apply_zero {x : F2} {v : V7} {i : Fin 7} (h : v i = 0) : sc x v i = 0
 
 theorem exact_wb_zero : Exact (wb 0) false := by decide
 
-theorem f2_add_self_one : ∀ a : F2, a + a = 0 := by decide
-
 /-! ### The circuit and its simulation -/
 
 section Setup
@@ -146,8 +145,8 @@ theorem ec_step (k : Lnk P) (W : Fr (FQ P)) (x z : F2) (kL kL' : Fin 7)
           exact_sc_lw_add x kL kL', exact_sc_lw_add z kL kL', fun i => ?_, fun i => ?_,
           fun q hq => absurd ⟨false, q, hq⟩ hb, fun q hq => absurd ⟨true, q, hq⟩ hb,
           fun h b i hi => ?_⟩
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
-        · simp only [sc, Pi.add_apply]; rw [← add_assoc, f2_add_self_one, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
+        · simp only [sc, Pi.add_apply]; rw [← add_assoc, F2.add_self, zero_add]
         · obtain ⟨a1, a2⟩ := hp h b i hi
           simp [sc, lw_eq_zero a1, lw_eq_zero a2]
   have hd0 : ∀ c, d ≠ eb k false c := fun c he => by simp [d, eb] at he
@@ -670,10 +669,6 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
             rw [← hk', ← hq']; exact k'.property) hk
         · exact hok₂ k' hk' hq'
 
-theorem mem_opSupp_iff {X : Type} [DecidableEq X] (op : Op X) (q : X) :
-    q ∈ opSupp op ↔ q ∈ op.supp := by
-  cases op <;> simp [opSupp, Op.supp]
-
 theorem mem_supp_of_link (hnd : (P.map Prod.fst).Nodup) {l : L} {op : Op Q} (hm : (l, op) ∈ P)
     (k : Lnk P) (hk : k.val.1 = l) : k.val.2 ∈ op.supp := by
   obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs k.property.1
@@ -783,7 +778,7 @@ theorem gad_step (hnd : (P.map Prod.fst).Nodup) (l : L) (opD opP : Op Q) (hm : (
   have hz : ∀ {q : Q}, q ∈ opD.supp → ZeroOn w opD ∧ ZeroOn w' opD →
       (effw S w).1 q = 0 ∧ (effw S w).2 q = 0 ∧ (effw S' w').1 q = 0 ∧ (effw S' w').2 q = 0 :=
     fun {q} hq h => by
-      have hq' := (mem_opSupp_iff opD q).mpr hq
+      have hq' := (QHam.mem_opSupp_iff_mem_supp opD q).mpr hq
       obtain ⟨a1, a2⟩ := h.1 q hq'
       obtain ⟨b1, b2⟩ := h.2 q hq'
       simp [effw, a1, a2, b1, b2]
@@ -912,9 +907,9 @@ theorem spath_zero_of_firstUse {β h p : L → Bool} {Ψ : Finset L} :
     · simp only [hq, ↓reduceIte] at hf
       cases hf
       simp only [hl, ↓reduceIte] at hp
-      exact hp.2.1 q ((mem_opSupp_iff _ _).mpr hq)
+      exact hp.2.1 q ((QHam.mem_opSupp_iff_mem_supp _ _).mpr hq)
     · simp only [hq, ↓reduceIte] at hf
-      have hq' : q ∉ opSupp y.2 := fun h => hq ((mem_opSupp_iff _ _).mp h)
+      have hq' : q ∉ opSupp y.2 := fun h => hq ((QHam.mem_opSupp_iff_mem_supp _ _).mp h)
       by_cases hy : y.1 ∈ Ψ
       · simp only [hy, ↓reduceIte] at hp
         exact spath_zero_of_firstUse R w wf F q l hp.2.2 hf hl
@@ -1064,7 +1059,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
         rw [htgt k hk, ← hk]
         have hq : k.val.2 ∈ opD.supp := hsupp ▸ mem_supp_of_link P hnd hm k hk
         by_cases hl : l ∈ Ψ
-        · have h := (hzz hl).2 k.val.2 ((mem_opSupp_iff _ _).mpr hq)
+        · have h := (hzz hl).2 k.val.2 ((QHam.mem_opSupp_iff_mem_supp _ _).mpr hq)
           exact Or.inl ⟨by simp [effw, h.1], by simp [effw, h.2]⟩
         by_cases hc : k.cons ∈ Ψ
         · have h := spath_zero_of_firstUse R w' wf F k.val.2 k.cons hrest (hcons k hk) hc
@@ -1075,7 +1070,7 @@ theorem walk (hnd : (P.map Prod.fst).Nodup) (hok : LineOK P A Ψ ln) :
     -- the rest of the walk
     let cur' : Q → Fin 7 := fun q => if q ∈ opD.supp then tgt q else cur q
     have hframe : ∀ q, q ∉ opD.supp → w'.1 q = w.1 q ∧ w'.2 q = w.2 q := fun q hq =>
-      sstep_frame hst q fun h => hq ((mem_opSupp_iff _ _).mp h)
+      sstep_frame hst q fun h => hq ((QHam.mem_opSupp_iff_mem_supp _ _).mp h)
     obtain ⟨W₂, F₂, hs₂, hgok₂, hecok₂⟩ := walk hnd hok R T' S' w' wf F cur' W₁
       ⟨pre ++ [(l, opP)], by rw [hpre]; simp⟩ hST' hpf' hrest
       (fun q i => by

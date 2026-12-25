@@ -59,11 +59,6 @@ instance [DecidableEq Lk] [DecidableEq Le] [DecidableEq Lg]
     (cut : Lk → Bool) (S : Finset (Site n Lk Le Lg)) : Decidable (famBad mal j cut S) :=
   inferInstanceAs (Decidable (∃ M ∈ mal j, M ⊆ S))
 
-theorem not_famBad_empty {mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg))}
-    (h : ∀ j, ∅ ∉ mal j) (j : Fin (n + 2)) (cut : Lk → Bool) : ¬ famBad mal j cut ∅ := by
-  rintro ⟨M, hM, hsub⟩
-  exact h j (by rwa [Finset.subset_empty.mp hsub] at hM)
-
 end Family
 
 variable {n : ℕ} {B Lb Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]

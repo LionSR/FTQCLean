@@ -215,7 +215,7 @@ theorem pmat_mulVec_update {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q)
     (hu : u q = false) (v : Q → Bool) :
     pmat (toF u) (toF (Function.update v q false)) *ᵥ φ = pmat (toF u) (toF v) *ᵥ φ := by
   funext σ
-  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply]
+  rw [pmat_mulVec_apply, pmat_mulVec_apply]
   by_cases h : (σ + toF u) q = 0
   · congr 2
     simp only [dotProduct]
@@ -229,7 +229,7 @@ theorem pmat_mulVec_update {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q)
 theorem dot_pmat_mulVec_eq_zero {φ : (Q → F2) → ℂ} {q : Q} (hφ : ZeroAt φ q) {u : Q → Bool}
     (hu : u q = true) (v : Q → Bool) : star φ ⬝ᵥ (pmat (toF u) (toF v) *ᵥ φ) = 0 := by
   refine Finset.sum_eq_zero fun σ _ => ?_
-  rw [DistillTower.pmat_mulVec_apply]
+  rw [pmat_mulVec_apply]
   by_cases hσ : σ q = 0
   · have h : (σ + toF u) q ≠ 0 := by
       simp only [Pi.add_apply, toF_apply, hσ, hu, bf_true, zero_add]
@@ -372,7 +372,7 @@ theorem tPhase_mul_self : tPhase * tPhase = Complex.exp ((Real.pi / 4 : ℝ) * C
 /-- `|T⟩ = T |+⟩` is the magic state `|A⟩` of `MagicRealize` up to the phase `e^{-iπ/8}`. -/
 theorem magicStateT_eq (a : F2) :
     GateTeleportation.magicStateT a = tPhase⁻¹ * magA a := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [magicStateT_zero, magA, invSqrt2, ↓reduceIte]
     ring
   · simp only [magicStateT_one, magA, invSqrt2, one_ne_zero, ↓reduceIte, ← tPhase_mul_self]
@@ -476,9 +476,6 @@ theorem card_jlevel_le {Out R : Type} [Fintype R] [DecidableEq R] {A : FCircuit 
     rw [e2] at hs
     nlinarith
 
-/-- The fifteen points of the `[[15, 1, 3]]` code. -/
-theorem card_Q15 : Fintype.card {x : Fin 4 → ZMod 2 // x ≠ 0} = 15 := by decide
-
 set_option maxRecDepth 100000 in
 /-- The `245` locations of the distillation gadget. -/
 theorem card_DL : Fintype.card DistillCircuit.DL = 245 := by decide
@@ -488,7 +485,7 @@ theorem card_Lv_depth : ∀ r, Fintype.card (Fac.depth r).Lv = 15 ^ r
   | 0 => rfl
   | r + 1 => by
     change Fintype.card ({x : Fin 4 → ZMod 2 // x ≠ 0} × (Fac.depth r).Lv) = _
-    rw [Fintype.card_prod, card_Q15, card_Lv_depth r, pow_succ, mul_comm]
+    rw [Fintype.card_prod, QRM15.card, card_Lv_depth r, pow_succ, mul_comm]
 
 /-- **The locations of `r` rounds of distillation**: `245 (15 ^ r - 1) / 14`. -/
 theorem card_L_depth : ∀ r, 14 * Fintype.card (Fac.depth r).L + 245 = 245 * 15 ^ r
@@ -498,7 +495,7 @@ theorem card_L_depth : ∀ r, 14 * Fintype.card (Fac.depth r).L + 245 = 245 * 15
     have e : Fintype.card (Fac.depth (r + 1)).L =
         15 * Fintype.card (Fac.depth r).L + 245 := by
       change Fintype.card ({x : Fin 4 → ZMod 2 // x ≠ 0} × (Fac.depth r).L ⊕ DistillCircuit.DL) = _
-      rw [Fintype.card_sum, Fintype.card_prod, card_Q15, card_DL]
+      rw [Fintype.card_sum, Fintype.card_prod, QRM15.card, card_DL]
     rw [e, pow_succ]
     linarith
 

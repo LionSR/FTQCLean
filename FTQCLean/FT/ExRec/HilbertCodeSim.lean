@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertLevelReduction
 import FTQCLean.FT.ExRec.HilbertTInjection
+import FTQCLean.FT.SteaneYDistillation
 
 /-!
 # Code simulations from the gadget properties; Theorem 14.6 for Steane Clifford+`T` gadgets
@@ -233,21 +234,11 @@ theorem lead_add_gad_add_trail_le (Φ : Finset (Site n Le Lg)) (j : Fin (n + 2))
 
 end Counts
 
-/-! ### Monotonicity and scaling of the gadget properties -/
+/-! ### Scaling of the gadget properties -/
 
 section Props
 
 variable {F : S.Frame lam κ} {z : F.toLogicalFrame.ZeroState} {t : ℕ}
-
-theorem isFTECH_mono {op : Matrix (ι → F2) (ι → F2) ℂ} {s s' : ℕ}
-    (h : Gadget.IsFTECH F z t op s) (hs : s ≤ s') : Gadget.IsFTECH F z t op s' :=
-  ⟨fun hs' ψ => S.errorSpace_mono hs (h.ecrp (hs.trans hs') ψ),
-    fun r hr => h.eccp r (by omega)⟩
-
-theorem isGa_mono {U : Matrix (lam → F2) (lam → F2) ℂ} {op : Matrix (ι → F2) (ι → F2) ℂ}
-    {s s' : ℕ} (h : Gadget.IsGa F z t U op s) (hs : s ≤ s') : Gadget.IsGa F z t U op s' :=
-  ⟨fun r hr ψ hψ => S.errorSpace_mono (by omega) (h.prop r (by omega) ψ hψ),
-    fun r hr => h.correct r (by omega)⟩
 
 theorem isFTECH_smul {op : Matrix (ι → F2) (ι → F2) ℂ} {s : ℕ} (c : ℂ)
     (h : Gadget.IsFTECH F z t op s) : Gadget.IsFTECH F z t (c • op) s :=
@@ -265,26 +256,13 @@ section Ideal
 
 variable (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
 
-/-- **The ideal decoder is trace preserving**: `∑ₛ decodeKraus s† decodeKraus s = 1`. -/
-theorem sum_decodeKraus_conjTranspose_mul :
-    ∑ s : κ → F2, (F.decodeKraus z s)ᴴ * F.decodeKraus z s = 1 := by
-  have h := F.embed_mul_conjTranspose z
-  ext c c'
-  have hc := congrFun (congrFun h c) c'
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_comm] at hc
-  rw [Matrix.sum_apply, ← hc]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [Matrix.mul_apply, F.decodeKraus_eq_submatrix z]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  simp [conjTranspose_apply]
-
 /-- **The ideal-syndrome EC gadget is trace preserving.** -/
 theorem sum_idealECBranch :
     ∑ s : κ → F2, (Gadget.idealECBranch F z s)ᴴ * Gadget.idealECBranch F z s = 1 := by
   simp only [Gadget.idealECBranch, conjTranspose_mul, Matrix.mul_assoc]
   simp only [← Matrix.mul_assoc (F.encoderMatrix z)ᴴ,
     F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z, Matrix.one_mul]
-  exact sum_decodeKraus_conjTranspose_mul F z
+  exact StabCode.Frame.sum_conjTranspose_decodeKraus_mul_self F z
 
 /-- The ideal-syndrome EC gadget, as a trace-preserving map. -/
 noncomputable def idealECFam : KFam (ι → F2) :=
@@ -307,7 +285,7 @@ theorem idealECFam_isFTECH (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * 
     change prodML ι (Matrix (ι → F2) (ι → F2) ℂ) (fun _ => 1) * _ = _
     rw [TInjection.prodML_one, Matrix.one_mul]
   rw [heval, Finset.card_empty] at h
-  exact isFTECH_mono h (Nat.zero_le s)
+  exact Gadget.IsFTECH.mono h (Nat.zero_le s)
 
 /-- The fault-free wait gadget, as a trace-preserving map. -/
 def waitFam : KFam (ι → F2) :=
@@ -325,7 +303,7 @@ theorem waitFam_isGa (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)
     (fun _ hP => storageCircuit_realizesGate hP) (isFaultFamily_empty_one (storageCircuit ι))
   have heval : (storageCircuit ι).eval (fun _ => 1) = 1 := TInjection.prodML_one
   rw [heval, Finset.card_empty] at h
-  exact isGa_mono h (Nat.zero_le s)
+  exact Gadget.IsGa.mono h (Nat.zero_le s)
 
 end Ideal
 
@@ -481,9 +459,6 @@ theorem support_hConj (P : Pauli (Fin 7)) : (hConj P).support = P.support := by
   simp only [GenPauli.mem_support, hConj]
   tauto
 
-theorem sgn_mul_sgn_self (v : F2) : sgn v * sgn v = 1 := by
-  rw [← sgn_add, f2_add_self, sgn_zero]
-
 /-- **Pauli operators through the transversal Hadamard.** -/
 theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ) :
     hadMat *ᵥ (Pauli.toMatrix P *ᵥ ψ) =
@@ -496,7 +471,7 @@ theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ)
   simp only [Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [hadRow_add_left, dotProduct_add, sgn_add, dotProduct_comm d P.x]
-  have := sgn_mul_sgn_self (P.x ⬝ᵥ P.z)
+  have := ECCircuit.sgn_mul_self (P.x ⬝ᵥ P.z)
   linear_combination (-(Pauli.phaseChar P.phase * sgn (P.x ⬝ᵥ d) * hadRow d b *
     sgn (P.z ⬝ᵥ b) * ψ b)) * this
 
@@ -540,10 +515,6 @@ theorem mem_C_X_iff (a : Fin 7 → F2) :
   revert a
   decide
 
-theorem mem_C_X_dual_iff (d : Fin 7 → F2) : d ∈ css.C_X.dual ↔ checkMatrix *ᵥ d = 0 := by
-  rw [css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
-    LinearCode.mem_ofCheck]
-
 set_option maxRecDepth 100000 in
 theorem card_C_X : (univ.filter fun a : Fin 7 → F2 => checkMatrix *ᵥ a = 0 ∧ parity a = 0).card =
     8 := by
@@ -560,7 +531,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
         if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 7 else 0 := by
       intro a
       split_ifs with ha
-      · have hdual := (mem_C_X_dual_iff d).2 hd
+      · have hdual := (mem_dual_C_X_iff d).2 hd
         rw [LinearCode.mem_dual] at hdual
         have := hdual a ((mem_C_X_iff a).2 ha)
         rw [hadRow, dotProduct_comm, this, sgn_zero, mul_one, Fintype.card_fin]
@@ -572,7 +543,7 @@ theorem hadMat_zero_indicator (d : Fin 7 → F2) :
     obtain ⟨c, hc, hdc⟩ : ∃ c ∈ css.C_X, c ⬝ᵥ d ≠ 0 := by
       by_contra h
       push Not at h
-      exact hd ((mem_C_X_dual_iff d).1 (LinearCode.mem_dual.2 h))
+      exact hd ((mem_dual_C_X_iff d).1 (LinearCode.mem_dual.2 h))
     have hneg : ∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) =
         -∑ a, hadRow d a * (if checkMatrix *ᵥ a = 0 ∧ parity a = 0 then (1 : ℂ) else 0) := by
       conv_lhs => rw [← Equiv.sum_comp (Equiv.addRight c)]
@@ -625,7 +596,7 @@ theorem zeroState_apply {κ : Type} (F : Steane713.code.Frame (Fin 1) κ)
   by_cases hd : checkMatrix *ᵥ d = 0
   · by_cases hp : parity d = 0
     · rw [ite_eq_left ⟨hd, hp⟩, mul_one]
-      have := cssCodeword_add hcode ((mem_C_X_iff d).2 ⟨hd, hp⟩) 0
+      have := Gadget.cssCode_codeSpace_shift hcode 0 ((mem_C_X_iff d).2 ⟨hd, hp⟩)
       rwa [zero_add] at this
     · rw [ite_eq_right (fun h => hp h.2), mul_zero]
       have h : Pauli.toMatrix (F.zbar 0) *ᵥ z.vec = z.vec := z.zbar_mulVec 0
@@ -910,7 +881,7 @@ theorem steaneH_admissible (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX)
   obtain ⟨Ψ', A, Kr, b, c, hcard, hKr, heq⟩ := hK a
   change Gadget.IsGa F z 1 (C.gate j) (K.op a) Ψ.card
   rw [heq, hj]
-  exact isGa_mono (isGa_smul c (steaneH_isGa F hZ hX z hMin (hKr b))) hcard
+  exact Gadget.IsGa.mono (isGa_smul c (steaneH_isGa F hZ hX z hMin (hKr b))) hcard
 
 /-- The fault-free Hadamard gadget as a trace-preserving map. -/
 noncomputable def hFam : KFam (Fin 7 → F2) :=
@@ -952,14 +923,14 @@ theorem steaneSim_nonempty (hZ : F.zbar 0 = logicalZ) (hX : F.xbar 0 = logicalX)
         change prodML (Fin 7) (Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) (fun _ => 1) * hadMat = _
         rw [prodML_one, Matrix.one_mul]
       rw [heval, Finset.card_empty] at h
-      exact isGa_mono h (Nat.zero_le _)
+      exact Gadget.IsGa.mono h (Nat.zero_le _)
     · rw [ite_eq_right h1, ite_eq_right h2]
       refine ⟨tFam_isTP, fun a => ?_⟩
       change Gadget.IsGa F z 1 (C.gate j) _ _
       rw [((hC j).resolve_left h1).resolve_left h2]
       have h := steaneT_isGa F hZ z hMin a (isFaultFamily_empty_one (steaneT a))
       rw [Finset.card_empty] at h
-      exact isGa_mono (isGa_smul (1 / 4) h) (Nat.zero_le _)
+      exact Gadget.IsGa.mono (isGa_smul (1 / 4) h) (Nat.zero_le _)
 
 /-- The number of locations of an exRec of the Steane simulation. -/
 abbrev steaneA : ℕ := 2 * Fintype.card SteaneLe + Fintype.card SteaneLg

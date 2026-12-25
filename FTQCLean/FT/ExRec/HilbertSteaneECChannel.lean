@@ -733,17 +733,6 @@ theorem prodUpTo_37 (Y : ℕ → Matrix Reg Reg ℂ) :
 
 /-! ### Consistent records -/
 
-theorem wr_consistent {lab : ℕ → F2 × (Fin 7 → F2)} {r r' : Rg} {t0 : ℕ}
-    {FB : RIdx → Matrix F2 F2 ℂ}
-    (h : (piKron fun q => if idxR q = t0 then FB q else wrF (lab (idxR q)).1
-      ((lab (idxR q)).2 q.2.2)) r r' ≠ 0) : ∀ q, idxR q ≠ t0 → r q = (lab (idxR q)).1 := by
-  intro q hq
-  rw [piKron_apply] at h
-  have h1 := (Finset.prod_ne_zero_iff.1 h) q (mem_univ q)
-  rw [ite_eq_right hq] at h1
-  by_contra hne
-  exact h1 (by simp [wrF, hne])
-
 /-- **The corrections read from consistent copies of the records `m`, `m'`** are the correction
 of `steaneEC`. -/
 theorem lift0_cpS_eq (r : Rg) (m m' : Fin 7 → F2) (h0 : ∀ j k, r (0, j, k) = m j)
@@ -921,13 +910,6 @@ theorem toMatrix_split {Q : Type} [Fintype Q] [DecidableEq Q] (w w' x z : Q → 
   refine ⟨(Complex.I ^ (F2.toPhase (w' ⬝ᵥ x)).val)⁻¹, ?_⟩
   rw [smul_smul, inv_mul_cancel₀ (pow_ne_zero _ Complex.I_ne_zero), one_smul]
 
-theorem toMatrix_conjTranspose_mul_self {Q : Type} [Fintype Q] [DecidableEq Q] (P : Pauli Q) :
-    (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 :=
-  by
-    have h := Pauli.toMatrix_mem_unitaryGroup P
-    rw [Matrix.mem_unitaryGroup_iff'] at h
-    exact h
-
 /-- The `Z` operator on the qubit `j` of the `|0̄⟩` ancilla. -/
 noncomputable def zOp (j : Fin 7) : Matrix V V ℂ :=
   Pauli.toMatrix (⟨0, Pi.single (1, j) 1, 0⟩ : Pauli (Fin 3 × Fin 7))
@@ -1014,10 +996,11 @@ theorem zOp_commute_cnotMat02 (j : Fin 7) : zOp j * cnotMat 0 2 = cnotMat 0 2 * 
   (isSupportedOn_zOp j).commute_of_disjoint isSupportedOn_cnotMat02 (by simp)
 
 theorem f2_eq_or (a v : F2) : a = v ∨ a = v + 1 := by
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases v with rfl | rfl <;> decide
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
+    decide
 
 theorem f2_ne_add_one (v : F2) : v ≠ v + 1 := by
-  rcases f2_cases v with rfl | rfl <;> decide
+  rcases F2.eq_zero_or_eq_one v with rfl | rfl <;> decide
 
 /-- **Inconsistent copies of one bit of the record** (Steane EC with one faulty measurement): the
 decisions of the corrections read from the copies are those of one value `v` of the bit up to one
@@ -1121,7 +1104,7 @@ theorem corr_fault_alg (r : Rg) {t0 : ℕ} (ht0 : t0 < 7)
     simp only [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_univ, true_and, hf]
     omega
   rw [hfull, map_mul, map_mul, hcomm, Matrix.mul_assoc af (Pauli.toMatrix _)ᴴ,
-    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, toMatrix_conjTranspose_mul_self, Matrix.one_mul,
+    ← Matrix.mul_assoc (Pauli.toMatrix _)ᴴ, Pauli.conjTranspose_toMatrix_mul_self, Matrix.one_mul,
     Matrix.mul_assoc]
 
 /-! ### One faulty measurement -/

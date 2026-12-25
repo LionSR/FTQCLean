@@ -90,10 +90,6 @@ theorem isTP_iff [Fintype X] [DecidableEq X] (F : KFam X) : F.IsTP ↔ F.toKraus
 theorem isProj_iff [Fintype X] [DecidableEq X] (F : KFam X) : F.IsProj ↔ F.toKraus.IsProj :=
   ⟨fun h => ⟨h.tp, h.ne, h.orth⟩, fun h => ⟨h.tp, h.ne, h.orth⟩⟩
 
-theorem toKraus_one [DecidableEq X] : (one : KFam X).toKraus = KrausFamily.single 1 := rfl
-
-theorem toKraus_unitFam (U : Matrix X X ℂ) : (unitFam U).toKraus = KrausFamily.single U := rfl
-
 /-- **The composition of two families composes their maps.** -/
 theorem map_toKraus_comp [Fintype X] (F G : KFam X) (ρ : Matrix X X ℂ) :
     (F.comp G).toKraus.map ρ = F.toKraus.map (G.toKraus.map ρ) :=
@@ -112,18 +108,11 @@ after it, `F.nxt m`, is a record of the family. -/
 def kraus (F : CKFam X M) (m : M) : KrausFamily X X :=
   (F.fam m).toKraus
 
-theorem kraus_one [DecidableEq X] (m : M) : (one : CKFam X M).kraus m = KrausFamily.single 1 :=
-  rfl
-
 /-- **The composition is the feed-forward of Kraus families**: the second instrument is chosen by
 the memory after the first. -/
 theorem kraus_comp [Fintype X] (G F : CKFam X M) (m : M) :
     (G.comp F).kraus m = onOutcome (F.kraus m) (F.nxt m) G.kraus :=
   rfl
-
-theorem isTP_iff [Fintype X] [DecidableEq X] (F : CKFam X M) :
-    F.IsTP ↔ ∀ m, (F.kraus m).IsTP :=
-  Iff.rfl
 
 /-- **The step on classical-quantum states**: the branch of the memory `m'` is the sum over the
 memories `m` of the outcome `m'` of the family at `m`. -/
@@ -163,12 +152,6 @@ def kraus : KrausFamily L L :=
 def finalMem : C.kraus.Index → M :=
   C.total.nxt C.m0
 
-theorem isTP_gateK (j : Fin (n + 2)) (m : M) : (C.gateK j m).toKraus.IsTP :=
-  (C.gate_proj j m).tp
-
-theorem isProj_gateK (j : Fin (n + 2)) (m : M) : (C.gateK j m).toKraus.IsProj :=
-  (KFam.isProj_iff _).1 (C.gate_proj j m)
-
 theorem isTP_idealN (t : ℕ) : (C.idealN t).IsTP := by
   unfold idealN
   split_ifs with h
@@ -193,11 +176,6 @@ theorem ideal_eq_outcome [DecidableEq Out] (o : Out) :
     C.ideal o = ∑ m, ∑ x with C.read m x = o,
       (outcome C.kraus C.finalMem C.inState m x x).re := by
   simp only [ideal, idealState_eq_outcome]
-
-/-- The final state of the register, whatever the memory is. -/
-theorem map_kraus : C.kraus.map C.inState = ∑ m, C.idealState (n + 2) m := by
-  simp only [idealState_eq_outcome]
-  exact (sum_outcome C.kraus C.finalMem C.inState).symm
 
 end CMCircuit
 

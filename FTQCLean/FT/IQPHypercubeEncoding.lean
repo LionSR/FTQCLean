@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.FT.IQPGateSequence
+import FTQCLean.FT.KempeRegevUngerDeWolfCircuits
 
 /-!
 # Transversal `CNOT`s on a hypercube of `[[8, 3, 2]]` code blocks
@@ -163,9 +164,6 @@ theorem mem_blockPairs (k : Fin D) (u w : Fin D → F2) :
   · rintro ⟨hu, rfl⟩
     exact ⟨u, hu, rfl, rfl⟩
 
-/-- Two distinct bits differ by one. -/
-private theorem ne_add_one : ∀ x y : F2, x ≠ y → y = x + 1 := by decide
-
 /-- Two vertices of the hypercube are adjacent iff they differ by a unit vector. -/
 theorem hammingDist_eq_one_iff (u w : Fin D → F2) :
     hammingDist u w = 1 ↔ ∃ k, w = u + Pi.single k 1 := by
@@ -177,7 +175,7 @@ theorem hammingDist_eq_one_iff (u w : Fin D → F2) :
     · subst hi
       have : i ∈ univ.filter fun j => u j ≠ w j := by rw [hk]; exact Finset.mem_singleton_self _
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at this
-      simpa using ne_add_one _ _ this
+      simpa using KRUW.zmod2_eq_add_one_of_ne this
     · have : i ∉ univ.filter fun j => u j ≠ w j := by rw [hk]; simpa using hi
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at this
       simp [hi, this]

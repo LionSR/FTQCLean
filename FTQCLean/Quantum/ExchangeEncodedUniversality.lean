@@ -239,23 +239,12 @@ theorem PhaseRealizes.of_smul {M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) 
   obtain ⟨c, hc, h⟩ := h
   exact ⟨c * d, by rw [norm_mul, hc, hd, one_mul], by rwa [smul_smul] at h⟩
 
-theorem det_bit (A : Matrix (ZMod 2) (ZMod 2) ℂ) : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 :=
-  Matrix.det_fin_two A
-
 theorem norm_det_of_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix n n ℂ}
     (hu : u ∈ Matrix.unitaryGroup n ℂ) : ‖u.det‖ = 1 := by
   have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp hu)
   rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose,
     Complex.star_def, Complex.conj_mul'] at h
   exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp (by exact_mod_cast h)
-
-theorem smul_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix n n ℂ}
-    (hu : u ∈ Matrix.unitaryGroup n ℂ) {c : ℂ} (hc : ‖c‖ = 1) :
-    c • u ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff'] at hu ⊢
-  rw [star_smul, Matrix.smul_mul, Matrix.mul_smul, hu, smul_smul, Complex.star_def,
-    Complex.conj_mul', hc]
-  simp
 
 /-- **Every encoded single-qubit unitary is realized up to a phase.** -/
 theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
@@ -268,7 +257,7 @@ theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
   have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
   have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
     rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
+    refine ⟨smul_mem_unitaryGroup hn hu, ?_⟩
     rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
   refine ⟨μ⁻¹, hn, ?_⟩
   rw [← blockGate_smul]
@@ -492,16 +481,16 @@ theorem I_smul_mem_specialUnitaryGroup {M : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hM : M ∈ Matrix.unitaryGroup (ZMod 2) ℂ) (hdet : M.det = -1) :
     Complex.I • M ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨smul_mem_unitaryGroup hM (by simp), ?_⟩
+  refine ⟨smul_mem_unitaryGroup (by simp) hM, ?_⟩
   rw [Matrix.det_smul, ZMod.card, hdet, Complex.I_sq]
   norm_num
 
 theorem det_logicalZ : logicalZ.det = -1 := by
-  rw [det_bit]
+  rw [det_zmod_two]
   simp [logicalZ]
 
 theorem det_logicalX : logicalX.det = -1 := by
-  rw [det_bit]
+  rw [det_zmod_two]
   simp [logicalX]
 
 /-- Conjugating the `ZZ` rotation by the logical `X` on the first qubit exchanges its two

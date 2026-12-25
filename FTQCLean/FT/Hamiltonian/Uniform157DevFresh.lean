@@ -89,7 +89,7 @@ theorem nu_prepX {Q : Type} [Fintype Q] [DecidableEq Q] {h p d : Bool} {q : Q}
     rw [e, e, map_one, Matrix.one_mul, one_smul, pkrS]
     have h1 := pkr_mul_mpow_flip (F := Pauli.toMatrix (sq (!false) q))
       (G := Pauli.toMatrix (sq false q)) (sq_mul_self true q) (sq_anti false q) b true
-    simpa [mpow] using h1
+    simpa [GaugeFixing.pw] using h1
   obtain ⟨c₀, hc₀⟩ := exists_skraus_ne_zero true h p d (.prep q)
   have key := push_comm hK hK hW (b := c₀ + a + true)
     (by rwa [(show ∀ x y : Bool, x + y + true + y + true = x by decide) c₀ a])

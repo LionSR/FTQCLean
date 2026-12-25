@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagCSSSched
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Flag error correction of stabilizer codes with generators of weight at most seven
@@ -85,11 +86,12 @@ theorem circOf_pauli (p : Symp ι F2) : (circOf p).pauli = p := by
 
 /-- The flag gadget measuring `p`, with flags extended by zeros. -/
 noncomputable def gadget (p : Symp ι F2) :=
-  ((circOf p).schedGadget (CSSFlag.sched (Symp.weight p))).mapFlag extFlag
+  ((circOf p).schedGadget (CSSFlag.sched (Symp.weight p))).mapFlag F2.ext0
 
 /-- The flagged errors of the circuit measuring `p`. -/
 noncomputable def errors (p : Symp ι F2) (c : ℕ → F2) (v : ℕ) : Set (Symp ι F2) :=
-  {h | ∃ c', extFlag c' = c ∧ h ∈ (circOf p).schedErrors (CSSFlag.sched (Symp.weight p)) c' v}
+  {h | ∃ c', F2.ext0 c' = c ∧ h ∈ (circOf p).schedErrors (CSSFlag.sched (Symp.weight p))
+    c' v}
 
 /-- **Flag fault-tolerant error correction up to half the distance with generators of weight at
 most seven.** If the measured Paulis `g j`, `j < m`, of weight at most seven lie in the stabilizer

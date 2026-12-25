@@ -73,14 +73,6 @@ theorem pastExt_of_lt {l : lv.B.L} (p : Past lv l) {i : A.C.L} (h : A.rk i < A.r
     pastExt l p i = p ⟨i, h⟩ :=
   dite_eq_left h
 
-/-- The extended record of the decision of the controller is the decision. -/
-theorem pastExt_pastSel (l : lv.B.L) (s : lv.B.L → Bool) :
-    pastExt l (pastSel l s) = selClear lv l s := by
-  funext i
-  by_cases h : A.rk i < A.rk (lv.own l)
-  · rw [pastExt_of_lt _ h, pastSel]
-  · rw [pastExt, dite_eq_right h, selClear, sel, trunc, ite_eq_right h]
-
 /-- The parameter of a location does not see its cell. -/
 theorem cellInv_pastSel (l : lv.B.L) : CellInv (pastSel (lv := lv) l) l := fun s b => by
   unfold pastSel selClear

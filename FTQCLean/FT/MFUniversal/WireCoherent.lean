@@ -104,7 +104,7 @@ theorem CohIdealOn.of_spanLE {G G' : KFam L} {K : KFam (L × R)} (h : CohIdealOn
   intro k
   obtain ⟨A, hA⟩ := h k
   refine ⟨fun b => ∑ a, c a b • A a, ?_⟩
-  simp only [hA, hc, sum_kronecker_left, smul_kronecker, HilbertExRec.kronecker_sum,
+  simp only [hA, hc, sum_kronecker, smul_kronecker, HilbertExRec.kronecker_sum,
     kronecker_smul]
   exact Finset.sum_comm
 
@@ -116,7 +116,7 @@ theorem cohIdealOn_extOne_of_spanLE [DecidableEq R] {G G' : KFam L} (hG : SpanLE
   obtain ⟨c, hc⟩ := hG.exists_coeff k
   refine ⟨fun b => c b • (1 : Matrix R R ℂ), ?_⟩
   change G.op k ⊗ₖ (1 : Matrix R R ℂ) = _
-  simp only [hc, sum_kronecker_left, smul_kronecker, kronecker_smul]
+  simp only [hc, sum_kronecker, smul_kronecker, kronecker_smul]
 
 section Proj
 
@@ -241,10 +241,6 @@ variable (r : C.CohRealization R F)
 faulty. -/
 noncomputable def toShadow : C.shadow.Realization R univ :=
   C.shadowOfView r.val
-
-theorem toShadow_ofShadow (s : C.shadow.Realization R univ)
-    (h : ∀ j ∉ F, KFam.CohIdealOn (C.gate j) (s.loc j)) : (ofShadow s h).toShadow = s :=
-  rfl
 
 /-- The map applied at each location. -/
 noncomputable abbrev loc (j : Fin (n + 2)) : KFam (L × R) :=

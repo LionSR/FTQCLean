@@ -89,9 +89,6 @@ section Module
 
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
 
-theorem blkLin_apply (M : Matrix J J F2) (y : J → V) (a : J) :
-    blkLin M y a = ∑ b, M a b • y b := rfl
-
 theorem blkLin_add (M : Matrix J J F2) (x y : J → V) :
     blkLin M (x + y) = blkLin M x + blkLin M y := by
   funext a
@@ -149,11 +146,6 @@ theorem mul_permMat_apply [DecidableEq J] [Fintype V] {Z : Type*} (N : Matrix Z 
   · intro y _ hy
     rw [permMat_apply, ite_eq_right hy, mul_zero]
   · simp
-
-theorem permMat_mul_permMat [DecidableEq J] [Fintype V] (M N : Matrix J J F2) :
-    permMat M V * permMat N V = permMat (M * N) V := by
-  ext x z
-  rw [mul_permMat_apply, permMat_apply, permMat_apply, blkLin_blkLin]
 
 variable [DecidableEq J] [Fintype V]
 

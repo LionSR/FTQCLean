@@ -348,7 +348,7 @@ theorem prob_logicalFailure_le_anisotropic {w : Finset (Location L T) → ℝ} {
   case witness =>
     intro F bad
     obtain ⟨C, cyc, _, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut h v bad
-    exact ⟨C, subset_univ C, cyc, long.trans (setCost_one_zero_le_card C), heavy⟩
+    exact ⟨C, subset_univ C, cyc, long.trans (spatial_count_le_card C), heavy⟩
   case fixed =>
     intro C _
     refine (half_weight_odds_bound noise h v C hb (fun i _ => noise.rate_nonneg i)

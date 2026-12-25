@@ -13,11 +13,10 @@ Gottesman, Section 15.3.1 (pp. 286–291): for a general fault-tolerant protocol
 measurements and classical processing are replaced by quantum circuits there is still a
 threshold for universal quantum computation.
 
-`HilbertMB.MFGad.threshold_gateSet_mfT` states this for the 7-qubit code, with an ideal readout
-of the encoded qubits at the end. Here the protocol is any kit of measurement-free gadgets
-(`MFKit t`, any code of the qubits, any `t ≥ 1`), and the measurements at the end of the
-computation are locations of the final circuit: every qubit is copied onto a bit, the copy
-fails like the other locations, and the outcome is decoded classically from the bits.
+The protocol is any kit of measurement-free gadgets (`MFKit t`, any code of the qubits, any
+`t ≥ 1`), and the measurements at the end of the computation are locations of the final circuit:
+every qubit is copied onto a bit, the copy fails like the other locations, and the outcome is
+decoded classically from the bits.
 
 ## Main definitions
 
@@ -28,8 +27,6 @@ fails like the other locations, and the outcome is decoded classically from the 
 
 * `ideal_wordMF`: its ideal outcome distribution is that of the word.
 * `MFKit.threshold_gateSet`: the threshold theorem for circuits over a finite gate set.
-* `MFKit.threshold_gateSet_read`: the same with an ideal final readout of the qubits, for codes
-  whose readout can be decoded.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 15.1.1, Theorems 10.4, 15.1.
@@ -150,32 +147,6 @@ theorem MFKit.threshold_gateSet {t : ℕ} (K : MFKit t) (ht : 1 ≤ t) {G : Type
   refine ⟨gl, k, l₀, hlen, fun l hl ν hν => ?_⟩
   have h3 := hkl l hl ν hν
   rw [ideal_wordMF] at h3
-  linarith [statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)]
-
-/-- **The threshold theorem for universal computation without measurement, for a general protocol
-and an ideal final readout** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1 and
-Theorem 15.1): the statement of `MFKit.threshold_gateSet` for the circuit of the word alone, without
-the copies of the qubits onto bits, if the readout of a block of a qubit in the computational basis
-can be decoded (`WCode.Read`), as for a CSS code with a transversal measurement. Every qubit is read
-at the end without a fault. -/
-theorem MFKit.threshold_gateSet_read {t : ℕ} (K : MFKit t) (ht : 1 ≤ t) (hK : K.code.Read false)
-    {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)]
-    [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
-    ∃ Ks : ℝ, 0 ≤ Ks ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ K.threshold 2 →
-      ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, κ g ↪ ι))
-        (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
-        ∃ (gl : List (RGate ι)) (k l₀ : ℕ),
-          (gl.length : ℝ) ≤ polyBound Ks 4 c.length (ε / 2) ∧
-          ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (K.tower (distN (wordCT gl).comp k) l).Ws.noisy I,
-            (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨Ks, hK0, hKs⟩ := exists_word_approx U
-  refine ⟨Ks, hK0, fun {p} hp0 hp ι _ _ c I _ ε hε => ?_⟩
-  obtain ⟨gl, hlen, hgl⟩ := hKs c (half_pos hε)
-  obtain ⟨k, l₀, hkl⟩ := K.exists_statDist_ct_le ht (wordCT gl) (K.read_eq_of_read hK _)
-    (card_supp_wordCT_le gl) I hp0 hp (half_pos hε)
-  refine ⟨gl, k, l₀, hlen, fun l hl ν hν => ?_⟩
-  have h3 := hkl l hl ν hν
-  rw [ideal_wordCT] at h3
   linarith [statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)]
 
 end HilbertMB

@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.Quantum.Channel.UnitaryAverages
+import FTQCLean.Quantum.Register.MatrixIdentities
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -108,6 +110,7 @@ A. Barenco et al., *Elementary gates for quantum computation*, Phys. Rev. A 52 (
 
 open Matrix Filter Topology
 open scoped Matrix ComplexConjugate
+open Clifford (qubitX)
 
 namespace Universality
 
@@ -115,29 +118,9 @@ namespace Universality
 
 section SU2Basics
 
-private theorem det_F2 (M : Matrix F2 F2 ℂ) :
-    M.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
-  Matrix.det_fin_two M
-
-private theorem trace_F2 (M : Matrix F2 F2 ℂ) :
-    M.trace = M 0 0 + M 1 1 :=
-  Fin.sum_univ_two fun i : F2 => M i i
-
 private theorem vec3_0 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 0 = a := rfl
 private theorem vec3_1 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 1 = b := rfl
 private theorem vec3_2 (a b c : ℝ) : (![a, b, c] : Fin 3 → ℝ) 2 = c := rfl
-
-/-- Single-qubit Pauli `X` matrix `[[0, 1], [1, 0]]`. -/
-def pauliX : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then 1 else 0
-
-/-- Single-qubit Pauli `Y` matrix `[[0, -i], [i, 0]]`. -/
-def pauliY : Matrix F2 F2 ℂ :=
-  Matrix.of fun a b : F2 => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
-
-/-- Single-qubit Pauli `Z` matrix `[[1, 0], [0, -1]]`. -/
-def pauliZ : Matrix F2 F2 ℂ :=
-  Matrix.diagonal fun a : F2 => (-1 : ℂ) ^ a.val
 
 /-- Determinant-one single-qubit Hadamard matrix `(-i) • H ∈ SU(2)`. -/
 noncomputable def su2H : Matrix F2 F2 ℂ :=
@@ -157,7 +140,7 @@ noncomputable def su2Z : Matrix F2 F2 ℂ :=
 
 /-- Determinant-one single-qubit `X`-rotation `(-i) • X ∈ SU(2)`. -/
 def su2X : Matrix F2 F2 ℂ :=
-  (-Complex.I) • pauliX
+  (-Complex.I) • qubitX
 
 /-- Cayley–Klein / quaternion parameterization of `2 × 2` complex matrices:
 `su2OfAxis c x y z = c I - i (x X + y Y + z Z)`. -/
@@ -207,12 +190,12 @@ theorem su2OfAxis_mul (c₁ x₁ y₁ z₁ c₂ x₂ y₂ z₂ : ℝ) :
 
 theorem su2OfAxis_det (c x y z : ℝ) :
     (su2OfAxis c x y z).det = ((c ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 : ℝ) : ℂ) := by
-  rw [det_F2]
+  rw [det_zmod_two]
   apply Complex.ext <;> simp [sq] <;> ring
 
 theorem su2OfAxis_trace (c x y z : ℝ) :
     (su2OfAxis c x y z).trace = 2 * (c : ℂ) := by
-  rw [trace_F2]
+  rw [trace_zmod_two]
   apply Complex.ext <;> simp [two_mul]
 
 theorem su2OfAxis_injective {c₁ x₁ y₁ z₁ c₂ x₂ y₂ z₂ : ℝ}
@@ -249,7 +232,7 @@ theorem exists_su2OfAxis_of_mem_specialUnitaryGroup {U : Matrix F2 F2 ℂ}
     simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp hU.1
   have hdet1 : U.det = 1 := hU.2
   have hdet : U 0 0 * U 1 1 - U 0 1 * U 1 0 = 1 := by
-    simpa [det_F2] using hdet1
+    simpa [det_zmod_two] using hdet1
   -- Direct `2 × 2` inverse formula `U * A = 1`, hence `Uᴴ = A`.
   let A : Matrix F2 F2 ℂ := Matrix.of fun a b : F2 =>
     if a = 0 then (if b = 0 then U 1 1 else -U 0 1) else (if b = 0 then -U 1 0 else U 0 0)
@@ -318,19 +301,6 @@ theorem continuous_su2OfAxis :
         fun p => (p.1 : ℂ) + (p.2.2.2 : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
     rw [h]; fun_prop
-
-instance instIsTopologicalGroupSpecialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n] :
-    IsTopologicalGroup (Matrix.specialUnitaryGroup n ℂ) where
-  continuous_mul := by
-    refine Continuous.subtype_mk ?_ _
-    exact (continuous_subtypeVal.comp continuous_fst).mul
-      (continuous_subtypeVal.comp continuous_snd)
-  continuous_inv := by
-    refine Continuous.subtype_mk ?_ _
-    change Continuous fun U : Matrix.specialUnitaryGroup n ℂ => U.valᴴ
-    refine continuous_matrix fun i j => ?_
-    exact Complex.continuous_conj.comp
-      ((continuous_apply i).comp ((continuous_apply j).comp continuous_subtypeVal))
 
 /-- Euclidean inner product on `ℝ³ = Fin 3 → ℝ`. -/
 def dot3 (u v : Fin 3 → ℝ) : ℝ :=
@@ -495,7 +465,7 @@ theorem su2X_eq_su2OfAxis : su2X = su2OfAxis 0 1 0 0 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (simp only [su2X, pauliX, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
+    (simp only [su2X, qubitX, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero,
       ↓reduceIte, mul_zero, mul_one, neg_zero];
@@ -764,12 +734,6 @@ theorem cos_boykinAngle : Real.cos boykinAngle = (2 + Real.sqrt 2) / 4 := by
   rw [boykinAngle, Real.cos_arccos, cos_pi_div_eight_sq]
   · nlinarith [sq_nonneg (Real.cos (Real.pi / 8))]
   · nlinarith [Real.cos_sq_le_one (Real.pi / 8)]
-
-theorem trace_boykinV1 :
-    boykinV1.trace = ((1 + Real.sqrt 2 / 2 : ℝ) : ℂ) := by
-  rw [boykinV1_eq_su2OfAxis, su2OfAxis_trace, cos_pi_div_eight_sq]
-  push_cast
-  ring
 
 theorem sin_boykinAngle_pos : 0 < Real.sin boykinAngle := by
   rw [boykinAngle, Real.sin_arccos]
@@ -1660,38 +1624,29 @@ end SU2Density
 
 section BarencoAndTwoQubit
 
-private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
+private theorem pauliX_mul_pauliX : qubitX * qubitX = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, F2.sum_univ]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
-
-private theorem pauliX_mem_unitaryGroup : pauliX ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : pauliXᴴ = pauliX := by
-    ext a b
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [pauliX, Matrix.conjTranspose_apply, show (1 : F2) + 1 = 0 by decide]
-  rw [hH, pauliX_mul_pauliX]
+    (rw [Matrix.mul_apply, F2.sum_univ]; simp [qubitX, show (1 : F2) + 1 = 0 by decide])
 
 private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
-    pauliX * rotAxis ez t * pauliX = rotAxis ez (-t) := by
+    qubitX * rotAxis ez t * qubitX = rotAxis ez (-t) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ez, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_univ, qubitX, rotAxis, ez, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
       neg_neg, neg_zero]
 
 private theorem pauliX_mul_rotAxis_ey_mul_pauliX (t : ℝ) :
-    pauliX * rotAxis ey t * pauliX = rotAxis ey (-t) := by
+    qubitX * rotAxis ey t * qubitX = rotAxis ey (-t) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ey, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_univ, qubitX, rotAxis, ey, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1702,7 +1657,7 @@ for every `U ∈ SU(2)`, there exist `A, B, C ∈ SU(2)` with `A * B * C = 1` an
 `A * X * B * X * C = U`. -/
 theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
     ∃ A B C : Matrix.specialUnitaryGroup F2 ℂ,
-      A * B * C = 1 ∧ A.val * pauliX * B.val * pauliX * C.val = U.val := by
+      A * B * C = 1 ∧ A.val * qubitX * B.val * qubitX * C.val = U.val := by
   obtain ⟨α, β, γ, hU⟩ := su2EulerZYZ U
   let A : Matrix.specialUnitaryGroup F2 ℂ :=
     rotAxisSU ez normSq3_ez α * rotAxisSU ey normSq3_ey (β / 2)
@@ -1725,16 +1680,16 @@ theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
             rw [rotAxisSU_zero, mul_one, rotAxisSU_add]
             congr 1; ring
       _ = 1 := rotAxisSU_zero ez normSq3_ez
-  · have hXBX : pauliX * B.val * pauliX =
+  · have hXBX : qubitX * B.val * qubitX =
         rotAxis ey (β / 2) * rotAxis ez ((γ + α) / 2) := by
-      change pauliX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * pauliX = _
-      calc pauliX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * pauliX
-          = (pauliX * rotAxis ey (-(β / 2)) * (pauliX * pauliX)) *
-              (rotAxis ez (-((γ + α) / 2)) * pauliX) := by
+      change qubitX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * qubitX = _
+      calc qubitX * (rotAxis ey (-(β / 2)) * rotAxis ez (-((γ + α) / 2))) * qubitX
+          = (qubitX * rotAxis ey (-(β / 2)) * (qubitX * qubitX)) *
+              (rotAxis ez (-((γ + α) / 2)) * qubitX) := by
                 rw [pauliX_mul_pauliX, Matrix.mul_one]
                 simp only [Matrix.mul_assoc]
-        _ = (pauliX * rotAxis ey (-(β / 2)) * pauliX) *
-              (pauliX * rotAxis ez (-((γ + α) / 2)) * pauliX) := by
+        _ = (qubitX * rotAxis ey (-(β / 2)) * qubitX) *
+              (qubitX * rotAxis ez (-((γ + α) / 2)) * qubitX) := by
                 simp only [Matrix.mul_assoc]
         _ = rotAxis ey (- -(β / 2)) * rotAxis ez (- -((γ + α) / 2)) := by
               rw [pauliX_mul_rotAxis_ey_mul_pauliX, pauliX_mul_rotAxis_ez_mul_pauliX]
@@ -1742,8 +1697,8 @@ theorem barenco_abc (U : Matrix.specialUnitaryGroup F2 ℂ) :
     have hRHS : U.val = rotAxis ez α * rotAxis ey β * rotAxis ez γ := by
       simpa using congrArg Subtype.val hU
     rw [hRHS]
-    calc A.val * pauliX * B.val * pauliX * C.val
-        = A.val * (pauliX * B.val * pauliX) * C.val := by simp only [Matrix.mul_assoc]
+    calc A.val * qubitX * B.val * qubitX * C.val
+        = A.val * (qubitX * B.val * qubitX) * C.val := by simp only [Matrix.mul_assoc]
       _ = (rotAxis ez α * rotAxis ey (β / 2)) *
             (rotAxis ey (β / 2) * rotAxis ez ((γ + α) / 2)) *
             rotAxis ez ((γ - α) / 2) := by rw [hXBX]; rfl
@@ -1932,7 +1887,7 @@ theorem ctrlOpSet_insert_commutator {R : Finset ι} {s t : ι} (ht : t ∉ R) (h
 
 /-- Controlled-`X` on site `t` with control `s` active at `1` is `Clifford.cnot s t`. -/
 theorem ctrlOpSet_singleton_pauliX_eq_cnot {s t : ι} (hst : s ≠ t) :
-    ctrlOpSet {s} (fun _ => 1) t pauliX = Clifford.cnot s t := by
+    ctrlOpSet {s} (fun _ => 1) t qubitX = Clifford.cnot s t := by
   ext x y
   rw [ctrlOpSet, QuantumCircuit.ctrlElem, Matrix.add_apply, Matrix.sub_apply, ctrlProjSet,
     Matrix.diagonal_mul, Qubit.onSite_apply, Matrix.one_apply, Matrix.diagonal_apply,
@@ -1977,7 +1932,7 @@ theorem ctrlOpSet_singleton_one_abc {s t : ι} (hst : s ≠ t) {A B C : Matrix F
     (hABC : A * B * C = 1) :
     Qubit.onSite t A * Clifford.cnot s t * Qubit.onSite t B *
         Clifford.cnot s t * Qubit.onSite t C =
-      ctrlOpSet {s} (fun _ => 1) t (A * pauliX * B * pauliX * C) := by
+      ctrlOpSet {s} (fun _ => 1) t (A * qubitX * B * qubitX * C) := by
   have ht : t ∉ ({s} : Finset ι) := by simpa using Ne.symm hst
   set p := ctrlProjSet ({s} : Finset ι) (fun _ => 1)
   have hp : p * p = p := isIdempotentElem_ctrlProjSet _ _
@@ -1991,60 +1946,60 @@ theorem ctrlOpSet_singleton_one_abc {s t : ι} (hst : s ≠ t) {A B C : Matrix F
     (commute_ctrlProjSet_onSite ht _ B).eq
   have hcC : p * Qubit.onSite t C = Qubit.onSite t C * p :=
     (commute_ctrlProjSet_onSite ht _ C).eq
-  have hcX : p * Qubit.onSite t pauliX = Qubit.onSite t pauliX * p :=
-    (commute_ctrlProjSet_onSite ht _ pauliX).eq
+  have hcX : p * Qubit.onSite t qubitX = Qubit.onSite t qubitX * p :=
+    (commute_ctrlProjSet_onSite ht _ qubitX).eq
   have hcB1 : (1 - p) * Qubit.onSite t B = Qubit.onSite t B * (1 - p) := by
     rw [sub_mul, one_mul, mul_sub, mul_one, hcB]
   rw [← ctrlOpSet_singleton_pauliX_eq_cnot hst]
-  change Qubit.onSite t A * (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t B *
-      (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t C =
-    p * Qubit.onSite t (A * pauliX * B * pauliX * C) + (1 - p)
-  have hL : Qubit.onSite t A * (p * Qubit.onSite t pauliX + (1 - p)) =
-      p * Qubit.onSite t (A * pauliX) + (1 - p) * Qubit.onSite t A := by
+  change Qubit.onSite t A * (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t B *
+      (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t C =
+    p * Qubit.onSite t (A * qubitX * B * qubitX * C) + (1 - p)
+  have hL : Qubit.onSite t A * (p * Qubit.onSite t qubitX + (1 - p)) =
+      p * Qubit.onSite t (A * qubitX) + (1 - p) * Qubit.onSite t A := by
     rw [Matrix.mul_add, ← Matrix.mul_assoc, ← hcA, Matrix.mul_assoc, Qubit.onSite_mul,
       mul_sub, mul_one, ← hcA, sub_mul, one_mul]
-  have hR : Qubit.onSite t B * (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t C =
-      p * Qubit.onSite t (B * pauliX * C) + (1 - p) * Qubit.onSite t (B * C) := by
-    calc Qubit.onSite t B * (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t C
-        = (p * Qubit.onSite t (B * pauliX) + (1 - p) * Qubit.onSite t B) * Qubit.onSite t C := by
+  have hR : Qubit.onSite t B * (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t C =
+      p * Qubit.onSite t (B * qubitX * C) + (1 - p) * Qubit.onSite t (B * C) := by
+    calc Qubit.onSite t B * (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t C
+        = (p * Qubit.onSite t (B * qubitX) + (1 - p) * Qubit.onSite t B) * Qubit.onSite t C := by
             rw [Matrix.mul_add, ← Matrix.mul_assoc, ← hcB, Matrix.mul_assoc, Qubit.onSite_mul,
               ← hcB1]
-      _ = p * (Qubit.onSite t (B * pauliX) * Qubit.onSite t C) +
+      _ = p * (Qubit.onSite t (B * qubitX) * Qubit.onSite t C) +
             (1 - p) * (Qubit.onSite t B * Qubit.onSite t C) := by
             rw [Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_assoc]
-      _ = p * Qubit.onSite t (B * pauliX * C) + (1 - p) * Qubit.onSite t (B * C) := by
+      _ = p * Qubit.onSite t (B * qubitX * C) + (1 - p) * Qubit.onSite t (B * C) := by
             rw [Qubit.onSite_mul, Qubit.onSite_mul]
-  have hmid : (p * Qubit.onSite t (A * pauliX) + (1 - p) * Qubit.onSite t A) *
-      (p * Qubit.onSite t (B * pauliX * C) + (1 - p) * Qubit.onSite t (B * C)) =
-      p * Qubit.onSite t (A * pauliX * B * pauliX * C) + (1 - p) * Qubit.onSite t (A * B * C) := by
-    have hcAX : p * Qubit.onSite t (A * pauliX) = Qubit.onSite t (A * pauliX) * p :=
+  have hmid : (p * Qubit.onSite t (A * qubitX) + (1 - p) * Qubit.onSite t A) *
+      (p * Qubit.onSite t (B * qubitX * C) + (1 - p) * Qubit.onSite t (B * C)) =
+      p * Qubit.onSite t (A * qubitX * B * qubitX * C) + (1 - p) * Qubit.onSite t (A * B * C) := by
+    have hcAX : p * Qubit.onSite t (A * qubitX) = Qubit.onSite t (A * qubitX) * p :=
       (commute_ctrlProjSet_onSite ht _ _).eq
-    have hcAX1 : (1 - p) * Qubit.onSite t (A * pauliX) =
-        Qubit.onSite t (A * pauliX) * (1 - p) := by
+    have hcAX1 : (1 - p) * Qubit.onSite t (A * qubitX) =
+        Qubit.onSite t (A * qubitX) * (1 - p) := by
       rw [sub_mul, one_mul, mul_sub, mul_one, hcAX]
     have hcA1 : (1 - p) * Qubit.onSite t A = Qubit.onSite t A * (1 - p) := by
       rw [sub_mul, one_mul, mul_sub, mul_one, hcA]
-    have t1 : (p * Qubit.onSite t (A * pauliX)) * (p * Qubit.onSite t (B * pauliX * C)) =
-        p * Qubit.onSite t (A * pauliX * B * pauliX * C) := by
-      calc (p * Qubit.onSite t (A * pauliX)) * (p * Qubit.onSite t (B * pauliX * C))
-          = p * (Qubit.onSite t (A * pauliX) * p) * Qubit.onSite t (B * pauliX * C) := by
+    have t1 : (p * Qubit.onSite t (A * qubitX)) * (p * Qubit.onSite t (B * qubitX * C)) =
+        p * Qubit.onSite t (A * qubitX * B * qubitX * C) := by
+      calc (p * Qubit.onSite t (A * qubitX)) * (p * Qubit.onSite t (B * qubitX * C))
+          = p * (Qubit.onSite t (A * qubitX) * p) * Qubit.onSite t (B * qubitX * C) := by
               simp only [Matrix.mul_assoc]
-        _ = (p * p) * (Qubit.onSite t (A * pauliX) * Qubit.onSite t (B * pauliX * C)) := by
+        _ = (p * p) * (Qubit.onSite t (A * qubitX) * Qubit.onSite t (B * qubitX * C)) := by
               rw [← hcAX]; simp only [Matrix.mul_assoc]
-        _ = p * Qubit.onSite t (A * pauliX * B * pauliX * C) := by
+        _ = p * Qubit.onSite t (A * qubitX * B * qubitX * C) := by
               rw [hp, Qubit.onSite_mul]; simp only [Matrix.mul_assoc]
-    have t2 : (p * Qubit.onSite t (A * pauliX)) * ((1 - p) * Qubit.onSite t (B * C)) = 0 := by
-      calc (p * Qubit.onSite t (A * pauliX)) * ((1 - p) * Qubit.onSite t (B * C))
-          = p * (Qubit.onSite t (A * pauliX) * (1 - p)) * Qubit.onSite t (B * C) := by
+    have t2 : (p * Qubit.onSite t (A * qubitX)) * ((1 - p) * Qubit.onSite t (B * C)) = 0 := by
+      calc (p * Qubit.onSite t (A * qubitX)) * ((1 - p) * Qubit.onSite t (B * C))
+          = p * (Qubit.onSite t (A * qubitX) * (1 - p)) * Qubit.onSite t (B * C) := by
               simp only [Matrix.mul_assoc]
-        _ = (p * (1 - p)) * Qubit.onSite t (A * pauliX) * Qubit.onSite t (B * C) := by
+        _ = (p * (1 - p)) * Qubit.onSite t (A * qubitX) * Qubit.onSite t (B * C) := by
               rw [← hcAX1]; simp only [Matrix.mul_assoc]
         _ = 0 := by rw [hp1, Matrix.zero_mul, Matrix.zero_mul]
-    have t3 : ((1 - p) * Qubit.onSite t A) * (p * Qubit.onSite t (B * pauliX * C)) = 0 := by
-      calc ((1 - p) * Qubit.onSite t A) * (p * Qubit.onSite t (B * pauliX * C))
-          = (1 - p) * (Qubit.onSite t A * p) * Qubit.onSite t (B * pauliX * C) := by
+    have t3 : ((1 - p) * Qubit.onSite t A) * (p * Qubit.onSite t (B * qubitX * C)) = 0 := by
+      calc ((1 - p) * Qubit.onSite t A) * (p * Qubit.onSite t (B * qubitX * C))
+          = (1 - p) * (Qubit.onSite t A * p) * Qubit.onSite t (B * qubitX * C) := by
               simp only [Matrix.mul_assoc]
-        _ = ((1 - p) * p) * Qubit.onSite t A * Qubit.onSite t (B * pauliX * C) := by
+        _ = ((1 - p) * p) * Qubit.onSite t A * Qubit.onSite t (B * qubitX * C) := by
               rw [← hcA]; simp only [Matrix.mul_assoc]
         _ = 0 := by rw [h1p0, Matrix.zero_mul, Matrix.zero_mul]
     have t4 : ((1 - p) * Qubit.onSite t A) * ((1 - p) * Qubit.onSite t (B * C)) =
@@ -2057,14 +2012,14 @@ theorem ctrlOpSet_singleton_one_abc {s t : ι} (hst : s ≠ t) {A B C : Matrix F
         _ = (1 - p) * Qubit.onSite t (A * B * C) := by
               rw [h1p, Qubit.onSite_mul, Matrix.mul_assoc]
     rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, t1, t2, t3, t4, add_zero, zero_add]
-  calc Qubit.onSite t A * (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t B *
-        (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t C
-      = (Qubit.onSite t A * (p * Qubit.onSite t pauliX + (1 - p))) *
-          (Qubit.onSite t B * (p * Qubit.onSite t pauliX + (1 - p)) * Qubit.onSite t C) := by
+  calc Qubit.onSite t A * (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t B *
+        (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t C
+      = (Qubit.onSite t A * (p * Qubit.onSite t qubitX + (1 - p))) *
+          (Qubit.onSite t B * (p * Qubit.onSite t qubitX + (1 - p)) * Qubit.onSite t C) := by
             simp only [Matrix.mul_assoc]
-    _ = p * Qubit.onSite t (A * pauliX * B * pauliX * C) +
+    _ = p * Qubit.onSite t (A * qubitX * B * qubitX * C) +
           (1 - p) * Qubit.onSite t (A * B * C) := by rw [hL, hR, hmid]
-    _ = p * Qubit.onSite t (A * pauliX * B * pauliX * C) + (1 - p) := by
+    _ = p * Qubit.onSite t (A * qubitX * B * qubitX * C) + (1 - p) := by
           rw [hABC, Qubit.onSite_one, Matrix.mul_one]
 
 /-- Flipping the control bit `0 ↔ 1` on a single-control gate via `Qubit.onSite s su2X`. -/
@@ -2665,23 +2620,6 @@ private theorem ctrlOpSet_det_eq_one_of_isSpecialTwo {ι : Type*} [Fintype ι] [
         rwa [QuantumCircuit.twoLevel_conjTranspose] at this)]
     ring
 
-private theorem cnot_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {s t : ι} (hst : s ≠ t) : Clifford.cnot s t * Clifford.cnot s t = 1 := by
-  have hC := Clifford.cnot_mem_unitaryGroup hst
-  have hCH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
-    ext x y
-    rw [Matrix.conjTranspose_apply, Clifford.cnot, Matrix.of_apply, Matrix.of_apply]
-    have hiff : y = Function.update x t (x t + x s) ↔
-        x = Function.update y t (y t + y s) := by
-      constructor <;> intro h <;> funext i <;> by_cases hi : i = t
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-    simp only [hiff]; split_ifs <;> simp
-  have := Unitary.star_mul_self_of_mem hC
-  rwa [Matrix.star_eq_conjTranspose, hCH] at this
-
 private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ) :
     Clifford.cnot s t * U.val * Clifford.cnot s t ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
@@ -2690,7 +2628,7 @@ private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [Dec
   refine ⟨(Matrix.unitaryGroup (ι → F2) ℂ).mul_mem
       ((Matrix.unitaryGroup (ι → F2) ℂ).mul_mem hC U.property.1) hC, ?_⟩
   have hUdet : U.val.det = 1 := U.property.2
-  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, cnot_mul_self hst,
+  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, Clifford.cnot_mul_self hst,
     Matrix.det_one]
 
 set_option linter.longDeclaration false in
@@ -3542,13 +3480,6 @@ noncomputable def toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] :
   | T j => Clifford.tGate j
   | CNOT c t _ => Clifford.cnot c t
 
-theorem toMatrix_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (g : CliffordTGate ι) : g.toMatrix ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  cases g with
-  | H j => exact Clifford.hadamard_mem_unitaryGroup j
-  | T j => exact Clifford.tGate_mem_unitaryGroup j
-  | CNOT c t h => exact Clifford.cnot_mem_unitaryGroup h
-
 /-- Local `4 × 4` CNOT matrix on `F2 × F2`. -/
 def cnotLocal : Matrix (F2 × F2) (F2 × F2) ℂ :=
   Matrix.of fun p q => if p = (q.1, q.2 + q.1) then 1 else 0
@@ -3828,7 +3759,7 @@ theorem exists_toUnitaryCircuit_eq {ι : Type} [Fintype ι] [DecidableEq ι]
 end CliffordTCircuit
 
 open scoped Matrix.Norms.L2Operator in
-private theorem norm_unitary_le_one {α : Type*} [Fintype α] [DecidableEq α]
+theorem norm_unitary_le_one {α : Type*} [Fintype α] [DecidableEq α]
     {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) : ‖U‖ ≤ 1 := by
   rcases isEmpty_or_nonempty α with hE | hNE
   · have : U = 0 := Subsingleton.elim _ _

@@ -78,10 +78,6 @@ theorem cast2_add_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i + 1) = cast2 L i
 theorem cast2_sub_one (L : ℕ) (i : ZMod (2 * L)) : cast2 L (i - 1) = cast2 L i + 1 := by
   rw [map_sub, map_one, CharTwo.sub_eq_add]
 
-/-- An element of `ℤ_2` is `0` or `1`. -/
-theorem zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
-  revert x; decide
-
 variable (L₁ L₂ L₃) in
 /-- The functions supported on the sites of parity `p`. -/
 def supp (p : ZMod 2) :
@@ -133,7 +129,7 @@ theorem proj_add_proj (r : ZMod (2 * L₁) → ZMod (2 * L₂) → ZMod (2 * L�
     proj 1 r + proj 0 r = r := by
   funext i j k
   simp only [Pi.add_apply, proj]
-  rcases zmod2_eq_zero_or_one (par i j k) with h | h <;> simp [h]
+  rcases F2.eq_zero_or_eq_one (par i j k) with h | h <;> simp [h]
 
 /-- Every solution is the sum of an odd and an even solution (review §4.6, L617–623). -/
 theorem oddSol_sup_evenSol : oddSol L₁ L₂ L₃ ⊔ evenSol L₁ L₂ L₃ = torusSol L₁ L₂ L₃ := by
@@ -150,7 +146,7 @@ theorem oddSol_inf_evenSol : oddSol L₁ L₂ L₃ ⊓ evenSol L₁ L₂ L₃ = 
   rintro r ⟨⟨-, h1⟩, ⟨-, h0⟩⟩
   rw [Submodule.mem_bot]
   funext i j k
-  rcases zmod2_eq_zero_or_one (par i j k) with h | h
+  rcases F2.eq_zero_or_eq_one (par i j k) with h | h
   · exact h1 i j k (by rw [h]; decide)
   · exact h0 i j k (by rw [h]; decide)
 
@@ -518,7 +514,7 @@ theorem mem_ker_genMap_iff (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤
     · obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
       obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
       obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
-      rcases zmod2_eq_zero_or_one (parity ((a, b, d) :
+      rcases F2.eq_zero_or_eq_one (parity ((a, b, d) :
         Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃))) with hp | hp
       · have h := (key ⟨(a, b, d), hp⟩).1
         rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂] at h
@@ -530,7 +526,7 @@ theorem mem_ker_genMap_iff (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤
     · obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i
       obtain ⟨b, rfl⟩ := (axisEquiv L₂).surjective j
       obtain ⟨d, rfl⟩ := (axisEquiv L₃).surjective k
-      rcases zmod2_eq_zero_or_one (parity ((a, b, d) :
+      rcases F2.eq_zero_or_eq_one (parity ((a, b, d) :
         Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃))) with hp | hp
       · have h := (key ⟨(a, b, d), hp⟩).2
         rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃] at h
@@ -542,8 +538,8 @@ theorem mem_ker_genMap_iff (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤
   · rintro ⟨ha, hb⟩
     funext v
     rcases v with q | q
-    · rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂, ha, CycleTransfer.add_self_eq_zero]; rfl
-    · rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃, hb, CycleTransfer.add_self_eq_zero]; rfl
+    · rw [genMap_inl, sum_dir₁ h₁, sum_dir₂ h₂, ha, F2.module_add_self]; rfl
+    · rw [genMap_inr, sum_dir₂ h₂, sum_dir₃ h₃, hb, F2.module_add_self]; rfl
 
 /-- The extension by zero is injective. -/
 theorem extendCheck_injective :

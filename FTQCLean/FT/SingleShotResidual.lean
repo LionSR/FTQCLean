@@ -238,7 +238,7 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
   have hTX : ∀ t ∈ T, (.inl t : Q ⊕ κ) ∈ X := fun t ht => by
     simp [hXdef, qfs, hT t ht]
   have hXr : ∀ k, (.inr k : Q ⊕ κ) ∉ X := fun k => by simp [hXdef, qfs]
-  set A := X.filter fun v => ∃ t ∈ T, v ∈ componentOf Γ X (.inl t) with hAdef
+  set A := X.filter fun v => ∃ t ∈ T, v ∈ PeierlsPrivate.componentOf Γ X (.inl t) with hAdef
   have hAX : A ⊆ X := filter_subset _ _
   have hsep : Sep Γ (supp X []) A := by
     rw [hXs]
@@ -289,7 +289,7 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
         ⟨.inl t, hTP t ht⟩ ⟨v, hv⟩ := by
     intro v hv hvA
     obtain ⟨-, t, ht, hvt⟩ := mem_filter.1 hvA
-    have hcomp : componentOf Γ X (.inl t) ⊆ A ∪ B := fun u hu =>
+    have hcomp : PeierlsPrivate.componentOf Γ X (.inl t) ⊆ A ∪ B := fun u hu =>
       mem_union_left _ (mem_filter.2 ⟨componentOf_subset X _ hu, t, ht, hu⟩)
     have hconn := isConnectedFinset_componentOf (Γ := Γ) (hTX t ht)
     exact ⟨t, ht, reachable_induce_mono (coe_subset.2 hcomp)
@@ -389,7 +389,7 @@ theorem witnessed_combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ}
     (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
     (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
     (hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
+      (1 + 2 * K * (Δ + 1)) * #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) < W)
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
     ∃ y ∈ S, Witnessed HX G (20 * K + 1) Φ Y
       (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
@@ -402,7 +402,7 @@ theorem witnessed_combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ}
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
     rw [h1, h2]
     simpa using witnessed_zero (HX := HX) (G := G) (M := 20 * K + 1) Φ ∅
-  set C := componentOf (clusterGraph HX G) (supp Φ L) v
+  set C := PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v
   have hCY : C ⊆ Y := hY.componentOf_subset hv
   have hC : Sep (clusterGraph HX G) (supp Φ L) C := sep_componentOf _ _
   have hvC : v ∈ C := self_mem_componentOf (hY.1 hv)
@@ -460,10 +460,11 @@ theorem witnessed_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W 
   have hterm' : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)) :=
     fun F hF => hterm F hF
   have hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W := by
+      (1 + 2 * K * (Δ + 1)) * #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) <
+      W := by
     intro v hv
     have hle := card_le_of_sep hcol (sep_componentOf (Γ := clusterGraph HX G) (supp Φ L) v) hL
-    have hlt : #(componentOf (clusterGraph HX G) (supp Φ L) v) < t := by
+    have hlt : #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) < t := by
       by_contra h
       push Not at h
       have := hΦ _ h (isConnectedFinset_componentOf hv)

@@ -103,15 +103,9 @@ theorem hammingNorm_le_mul_rowSupp (x : ι₁ × ι₂ → F2) :
   exact hp (by simpa [row] using congrFun h0 p.2)
 
 omit [Fintype ι₁] [Fintype ι₂] in
-/-- Over `F₂`, subtraction is addition. -/
-theorem sub_eq_add_F2 (x y : ι₁ → F2) : x - y = x + y := by
-  funext p
-  exact CharTwo.sub_eq_add (x p) (y p)
-
-omit [Fintype ι₁] [Fintype ι₂] in
 /-- Over `F₂`, `x + y = 0` means `x = y`. -/
 theorem eq_of_add_eq_zero_F2 {x y : ι₁ → F2} (h : x + y = 0) : x = y := by
-  calc x = x + (y + y) := by rw [add_self_F2, add_zero]
+  calc x = x + (y + y) := by rw [F2.vec_add_self, add_zero]
     _ = (x + y) + y := by rw [add_assoc]
     _ = y := by rw [h, zero_add]
 
@@ -513,7 +507,7 @@ theorem output_mem_dual_C_Z (e : Sq A B → F2) (L : Lines CA CB)
     e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_Z.dual := by
   set σ := locSyn CA CB e
   have hmem : ∀ v : Bool × G, chkView e v + minRep CA CB (σ v) ∈ dualTensor CA CB := fun v => by
-    rw [add_comm, ← sub_eq_add_F2]
+    rw [add_comm, ← F2.module_sub_eq_add]
     exact minRep_sub_mem CA CB (chkView e v)
   have hZ : mismatch CA CB σ = ∑ h, placeC (false, h) (minRep CA CB (σ (false, h))) +
       ∑ h, placeC (true, h) (minRep CA CB (σ (true, h))) := by

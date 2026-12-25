@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.BaconShorTowerGadgets
 import FTQCLean.FT.Tower.LineBitTower
 import FTQCLean.FT.Tower.TwoPictures
 
@@ -67,25 +68,12 @@ section StepFacts
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-attribute [simp] bool_zero_eq
-
-@[simp]
-theorem bool_add_false (x : Bool) : x + false = x := by cases x <;> rfl
-
-@[simp]
-theorem bool_false_add (x : Bool) : false + x = x := by cases x <;> rfl
-
-@[simp]
-theorem bool_add_self (x : Bool) : x + x = false := by cases x <;> rfl
+attribute [simp] bool_zero_eq bool_add_false bool_false_add bool_add_self
 
 /-- A location other than a measurement does not touch the record. -/
 def NoMeas : Op Q → Prop
   | .meas _ => False
   | _ => True
-
-theorem step_r_of_noMeas (b : Bool) (l : L) {op : Op Q} (h : NoMeas op) (f : PF) (w : Bool)
-    (s : PSt Q L) : (step b l op f w s).r = s.r := by
-  cases op <;> cases b <;> simp_all [step, NoMeas]
 
 /-- The simp set unfolding one location. -/
 macro "step_simp" : tactic =>
@@ -183,20 +171,12 @@ omit [DecidableEq Q] [DecidableEq L] in
 theorem pst_zero_add (s : PSt Q L) : 0 + s = s := by
   ext <;> simp
 
-omit [DecidableEq Q] [DecidableEq L] in
-theorem pst_add_zero (s : PSt Q L) : s + 0 = s := by
-  ext <;> simp
-
 /-- The run without faults and tape is additive in the initial state. -/
 theorem run_add_state (β : L → Bool) (P : List (L × Op Q)) (s s' : PSt Q L) :
     run β P 0 0 (s + s') = run β P 0 0 s + run β P 0 0 s' := by
   have h := run_add β P 0 0 0 0 s s'
   rw [add_zero, add_zero] at h
   exact h
-
-theorem run_zero' (β : L → Bool) (P : List (L × Op Q)) {F : L → PF}
-    (hF : ∀ x ∈ P, F x.1 = 0) : run β P F 0 0 = 0 := by
-  rw [run_congr (F' := 0) (ω' := 0) (fun x hx => ⟨rfl, hF x hx, rfl⟩), run_zero]
 
 /-- **The record of a run without tape is additive in the faults.** -/
 theorem run_r_sum {ι : Type} (β : L → Bool) (P : List (L × Op Q)) (S : Finset ι)
@@ -273,14 +253,6 @@ theorem swapV_cnotV_swapV (b : Bool) {a p q : Q} (hap : a ≠ p) (haq : a ≠ q)
   funext z
   cases b <;> simp only [cnotV, swapV, Function.update_apply, Equiv.swap_apply_def,
     Bool.false_eq_true, ↓reduceIte] <;> split_ifs <;> simp_all
-
-theorem swapV_apply_of_ne {p q z : Q} (hp : z ≠ p) (hq : z ≠ q) (v : Q → Bool) :
-    swapV p q v z = v z := by
-  simp [swapV, Equiv.swap_apply_of_ne_of_ne hp hq]
-
-theorem cnotV_apply_of_ne (b : Bool) {a p z : Q} (ha : z ≠ a) (hp : z ≠ p) (v : Q → Bool) :
-    cnotV b a p v z = v z := by
-  cases b <;> simp [cnotV, ha, hp]
 
 theorem occ_mem_routed {a : Q} : ∀ {qs : List Q} {p : Q} {o : Op Q} {w : Q},
     (o, some w) ∈ routed a p qs → w ∈ qs
@@ -455,9 +427,6 @@ theorem labB_swap (l : L) {p q : Q} (h : p ≠ q) (n : ℕ) :
     labB l ((swapOps p q).map fun o => (o, some q)) n =
       [((l, some (n, q)), .cnot p q h), ((l, some (n + 1, q)), .cnot q p (Ne.symm h)),
         ((l, some (n + 2, q)), .cnot p q h)] := by
-  simp [swapOps, h]
-
-theorem length_swapOps {p q : Q} (h : p ≠ q) : (swapOps p q).length = 3 := by
   simp [swapOps, h]
 
 theorem noMeas_of_mem_labB_routed {l : L} {a p : Q} {qs : List Q} {n : ℕ} {x : RL L Q × Op Q}
@@ -771,15 +740,6 @@ theorem kills_of_notMem {w : Q} : ∀ {A : List (L × Op Q)}, (∀ x ∈ A, w �
     exact kills_of_notMem fun x hx => h x (List.mem_cons_of_mem _ hx)
 
 omit [DecidableEq L] in
-theorem kills_flatMap {α : Type} {w : Q} (f : α → List (L × Op Q)) :
-    ∀ {A : List α}, (∀ a ∈ A, Kills w (f a)) → Kills w (A.flatMap f)
-  | [], _ => trivial
-  | a :: A, h => by
-    rw [List.flatMap_cons]
-    exact kills_append (h a List.mem_cons_self)
-      (kills_flatMap f fun b hb => h b (List.mem_cons_of_mem _ hb))
-
-omit [DecidableEq L] in
 /-- **The next location acting on a qubit**, if any. -/
 theorem kills_or_next (w : Q) : ∀ post : List (L × Op Q), Kills w post ∨
     ∃ mid y post', post = mid ++ y :: post' ∧ w ∈ y.2.supp ∧ ∀ z ∈ mid, w ∉ z.2.supp
@@ -851,7 +811,7 @@ theorem run_single_at (β : L → Bool) {P pre post : List (L × Op Q)} {x : L �
   rw [h, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [h, run_append, run_cons, run_zero' β pre (fun z hz => Pi.single_eq_of_ne
+  rw [h, run_append, run_cons, BSTower.run_faults_zero β (fun z hz => Pi.single_eq_of_ne
     (fun (he : z.1 = x.1) => hpre (he ▸ List.mem_map_of_mem (f := Prod.fst) hz)) _),
     Pi.single_eq_same]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne
@@ -932,7 +892,7 @@ theorem run_rawProg_single (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (c : 
   rw [hdec, List.map_append, List.map_cons, List.nodup_append] at hnd
   have hpre : x.1 ∉ pre.map Prod.fst := fun hm => hnd.2.2 _ hm _ List.mem_cons_self rfl
   have hpost : x.1 ∉ post.map Prod.fst := (List.nodup_cons.mp hnd.2.1).1
-  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append, run_zero' _ (rawProg path pre)
+  rw [hdec, rawProg_append, rawProg_cons, run_append, run_append, BSTower.run_faults_zero _
     (fun z hz => Pi.single_eq_of_ne (fun (he : z.1 = y) => hpre (by
       rw [← hyl, ← he]; exact fst_mem_of_mem_rawProg hz)) _)]
   refine run_congr (fun z hz => ⟨rfl, Pi.single_eq_of_ne (fun (he : z.1 = y) => hpost (by
@@ -1107,7 +1067,7 @@ theorem exists_single (hP : (P.map Prod.fst).Nodup) (hpath : PathOK path P)
     | wait q => exact exists_single_noncnot hP hpath β c f hx rfl hy
     | cnot a b hab => exact exists_single_cnot hP hpath hatt β c f hx hy
   · refine ⟨0, fun l h => absurd rfl h, fun l => ?_⟩
-    rw [run_zero' _ _ (fun z hz => ?_), run_zero]
+    rw [BSTower.run_faults_zero _ (fun z hz => ?_), run_zero]
     · rfl
     · obtain ⟨x, hx, hz'⟩ := mem_rawProg hz
       exact Pi.single_eq_of_ne (fun (he : z.1 = y) => hy ⟨x, hx, by

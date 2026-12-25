@@ -64,10 +64,6 @@ theorem fieldNorm_conj (x : ZOmega) : fieldNorm (conj x) = fieldNorm x := by
   simp only [fieldNorm, conj]
   ring
 
-theorem fieldNorm_bul (x : ZOmega) : fieldNorm (bul x) = fieldNorm x := by
-  simp only [fieldNorm, bul]
-  ring
-
 /-- The field norm of `a + b√2` is `(a² - 2b²)²`. -/
 theorem fieldNorm_ofRI (a b : ℤ) : fieldNorm (ofRI a b 0 0) = (a ^ 2 - 2 * b ^ 2) ^ 2 := by
   simp only [fieldNorm, ofRI]

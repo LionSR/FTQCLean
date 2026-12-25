@@ -74,13 +74,6 @@ namespace MFKit
 
 variable {t : ℕ} (K : MFKit t)
 
-omit [Fintype Out] [DecidableEq Out] in
-/-- If the code of a qubit can be read, the outcome of a circuit may depend on all its wires. -/
-theorem read_eq_of_read (hK : K.code.Read false) {W : Type} [Fintype W] [DecidableEq W] {n : ℕ}
-    (X : CTSpec W n Out) (σ σ' : W → F2) (h : ∀ w, K.code.Read (X.bit w) → σ w = σ' w) :
-    X.read σ = X.read σ' :=
-  congrArg X.read (funext fun w => h w (K.read_of_read hK _))
-
 /-- **The two rates below `l` levels of the tower of a kit** under noise of rate `p`:
 `(2 E + 3) p` for the preparations of magic states (`true`), `E = K.encN`, and
 `(C p) ^ ((t + 1) ^ l) / C` for the other locations (`false`). -/

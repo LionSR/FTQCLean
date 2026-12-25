@@ -67,8 +67,8 @@ theorem memoryRH_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2) (B : F
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circH S T) (detectorsRH S T zL B) (faultModelH S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          statDist (mixedDecodedOutLaw (circH S T) (detectorsRH S T zL B) (faultModelH S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
@@ -345,10 +345,10 @@ theorem surgeryX_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ
             (rectSched d (2 * d + 1)).swap.nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
+          statDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
               (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
                 (rectSched d (2 * d + 1)).swap.nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -371,14 +371,14 @@ theorem surgeryX_seam_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
           (rectSched d (2 * d + 1)).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
+        statDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap T)
             (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
             (faultModelH (rectSched d (2 * d + 1)).swap T)
             (dem (circH (rectSched d (2 * d + 1)).swap T)
               (detectorsRH (rectSched d (2 * d + 1)).swap T (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap T)).minWeightDecoder d₀
             (Matrix.vecMulVec (seamStateX d T) (star (seamStateX d T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
               (rectSched d (2 * d + 1)).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -417,14 +417,14 @@ theorem surgeryX_threshold {p : ℝ} (hp0 : 0 ≤ p)
         ∀ {w : Finset (Mech (RQ d (2 * d + 1)) (rectSched d (2 * d + 1)).swap.nX
             (rectSched d (2 * d + 1)).swap.nZ 4 d) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap d)
+          statDist (mixedDecodedOutLaw (circH (rectSched d (2 * d + 1)).swap d)
               (detectorsRH (rectSched d (2 * d + 1)).swap d (zXX d) (mergeBX d))
               (faultModelH (rectSched d (2 * d + 1)).swap d)
               (dem (circH (rectSched d (2 * d + 1)).swap d)
                 (detectorsRH (rectSched d (2 * d + 1)).swap d (zXX d) (mergeBX d))
                 (faultModelH (rectSched d (2 * d + 1)).swap d)).minWeightDecoder d₀
               (Matrix.vecMulVec (seamStateX d d) (star (seamStateX d d))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 280) (by norm_num) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd

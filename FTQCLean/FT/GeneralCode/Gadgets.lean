@@ -141,11 +141,6 @@ def decodeCorrectSpace (Din : KrausFamily n L) (P : Matrix n n ℂ) (Dout : Krau
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Matrix.smul_apply, smul_eq_mul, mul_smul]
 
-theorem mem_decodeCorrectSpace {Din : KrausFamily n L} {P : Matrix n n ℂ}
-    {Dout : KrausFamily n' L'} {U : Matrix L' L ℂ} {op : Matrix n' n ℂ} :
-    op ∈ decodeCorrectSpace Din P Dout U ↔ DecodeCorrectWith Din P Dout U op :=
-  Iff.rfl
-
 /-- **Composition** (the step of Proposition 11.2 and of the exRec lemmas): if `op₁` is correct
 for `U₁` on the `P`-filtered states and maps them into the `P'`-filtered states, and `op₂` is
 correct for `U₂` on the `P'`-filtered states, then `op₂ * op₁` is correct for `U₂ * U₁`. -/
@@ -247,11 +242,6 @@ theorem exists_conjTranspose_mul_mul_eq_smul_one [DecidableEq n] [DecidableEq L]
   simp only [ha, hb, conjTranspose_smul, conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul,
     Matrix.one_mul, smul_smul, Finset.sum_smul]
   exact Finset.sum_congr rfl fun j _ => by rw [mul_comm]
-
-/-- A matrix is determined by its action on vectors. -/
-private theorem eq_of_forall_mulVec {m : Type*} {A B : Matrix m n ℂ}
-    (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B :=
-  PauliFrame.matrix_eq_of_forall_mulVec h
 
 /-- **Ideal-decoder correctness from the corrupted codewords.** Let `Din` be a trace-preserving
 decoder that undoes every error of the subspace `W` on the codewords of the encoder `Uenc`, up to
@@ -359,7 +349,7 @@ theorem decodeCorrectWith_of_forall [DecidableEq n] [DecidableEq L] [Nonempty L]
       rw [Matrix.mulVec_smul, Matrix.mulVec_smul, hv, Finset.smul_sum]
       refine Finset.sum_congr rfl fun m _ => ?_
       rw [Matrix.mulVec_smul, Matrix.mulVec_smul, smul_comm]
-  refine eq_of_forall_mulVec fun v => ?_
+  refine eq_of_forall_mulVec_eq fun v => ?_
   rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hvec _ (hP v), Matrix.sum_mulVec]
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
@@ -478,7 +468,7 @@ theorem mapsFilter_iff_filterProj {op : Matrix (∀ i, X i) (∀ i, X i) ℂ} :
     MapsFilter C r s op ↔ filterProj C s * op * filterProj C r = op * filterProj C r := by
   constructor
   · intro h
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun φ => ?_
+    refine eq_of_forall_mulVec_eq fun φ => ?_
     simp only [← Matrix.mulVec_mulVec]
     exact filterProj_mulVec_eq_self_iff.mpr (h _ (filterProj_mulVec_mem C r φ))
   · intro h ψ hψ

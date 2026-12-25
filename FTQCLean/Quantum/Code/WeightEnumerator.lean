@@ -128,11 +128,8 @@ theorem f2Sign_natCast (m : ℕ) : (f2Sign (m : F2) : ℤ) = (-1) ^ m := by
 noncomputable abbrev sigma (v : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   toMatrix (herm v)
 
-theorem sigma_isHermitian (v : Symp ι F2) : (sigma v).IsHermitian :=
-  isHermitian_toMatrix_herm v
-
 theorem conjTranspose_sigma (v : Symp ι F2) : (sigma v)ᴴ = sigma v :=
-  (sigma_isHermitian v).eq
+  (isHermitian_toMatrix_herm v).eq
 
 @[simp] theorem sigma_mul_self (v : Symp ι F2) : sigma v * sigma v = 1 :=
   toMatrix_mul_self_of_isHermitian (isHermitian_herm v)
@@ -149,22 +146,12 @@ theorem sigma_mul_sigma_mul_sigma (v w : Symp ι F2) :
     sigma v * sigma w * sigma v = (f2Sign (Symp.form v w) : ℂ) • sigma w := by
   rw [sigma_mul_comm, Matrix.smul_mul, Matrix.mul_assoc, sigma_mul_self, Matrix.mul_one]
 
-/-- The trace of a product of two Hermitian Pauli matrices. -/
-theorem trace_sigma_mul_sigma (v w : Symp ι F2) :
-    (sigma v * sigma w).trace = if v = w then (2 : ℂ) ^ Fintype.card ι else 0 :=
-  trace_toMatrix_herm_mul v w
-
-/-- The Pauli expansion of a matrix with the Hermitian Pauli matrices. -/
-theorem eq_sum_trace_smul_sigma (M : Matrix (ι → F2) (ι → F2) ℂ) :
-    M = ∑ u : Symp ι F2, (((2 : ℂ) ^ Fintype.card ι)⁻¹ * (sigma u * M).trace) • sigma u :=
-  eq_sum_trace_smul_toMatrix_herm M
-
 /-- Conjugating a matrix by `σ_v` multiplies its Pauli coefficients by the commutation signs. -/
 theorem sigma_mul_mul_sigma (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
     sigma v * M * sigma v = ∑ u : Symp ι F2,
       (((2 : ℂ) ^ Fintype.card ι)⁻¹ * (sigma u * M).trace * (f2Sign (Symp.form v u) : ℂ)) •
         sigma u := by
-  conv_lhs => rw [eq_sum_trace_smul_sigma M]
+  conv_lhs => rw [eq_sum_trace_smul_toMatrix_herm M]
   rw [Matrix.mul_sum, Matrix.sum_mul]
   refine Finset.sum_congr rfl fun u _ => ?_
   rw [Matrix.mul_smul, Matrix.smul_mul, sigma_mul_sigma_mul_sigma, smul_smul]
@@ -1030,7 +1017,8 @@ theorem sum_weightCoeff (hQ : Q ≠ ⊥) :
   have hK : (finrank ℂ Q : ℂ) ≠ 0 := by exact_mod_cast ((finrank_pos_iff Q).2 hQ).ne'
   have hpars : ∑ u : Symp ι F2, (sigma u * Q.projMatrix).trace * (sigma u * Q.projMatrix).trace =
       (2 : ℂ) ^ Fintype.card ι * (finrank ℂ Q : ℂ) := by
-    have h := congrArg (fun M => (Q.projMatrix * M).trace) (eq_sum_trace_smul_sigma Q.projMatrix)
+    have h := congrArg (fun M => (Q.projMatrix * M).trace)
+      (eq_sum_trace_smul_toMatrix_herm Q.projMatrix)
     simp only [Submodule.projMatrix_mul_self, trace_projMatrix_eq, Matrix.mul_sum,
       Matrix.trace_sum, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul] at h
     rw [h, mul_sum]

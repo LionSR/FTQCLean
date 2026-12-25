@@ -254,8 +254,6 @@ theorem exists_of_mem_hookSet (hw : 0 < w) {g : Symp ι F2} (hg : g ∈ C.hookSe
   · exact ⟨⟨0, hw⟩, 1, 0, 0, by rw [one_smul, push_single1_zero, add_zero]⟩
   · exact ⟨j, 1, u, v, by rw [one_smul]⟩
 
-theorem f2_eq_one_of_ne_zero : ∀ x : F2, x ≠ 0 → x = 1 := by decide
-
 /-- **The flag property of the flagged circuit** (Chao–Reichardt): a fault-free run measures `M`
 without disturbing the data and without a flag; with one fault the data error is `M` times an
 error of weight at most one unless the flag is raised, and a flagged error lies in `hookSet`. -/
@@ -311,7 +309,7 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
           · rw [hfj] at hf
             change v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
               push C.pos (single1 j (v 2) (v 3)) = _
-            rw [f2_eq_one_of_ne_zero _ hf, one_smul]
+            rw [F2.eq_one_of_ne_zero hf, one_smul]
           rw [hfj] at hf
           change Symp.weight (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
             push C.pos (single1 j (v 2) (v 3))) ≤ 1
@@ -368,7 +366,7 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
             rw [zero_smul, add_zero]; rfl, fun hf => absurd hf hfi, fun _ => ?_⟩
           by_cases hv : v 0 = 0
           · exact Or.inl (by rw [hv, zero_smul])
-          rw [f2_eq_one_of_ne_zero _ hv, one_smul]
+          rw [F2.eq_one_of_ne_zero hv, one_smul]
           fin_cases i
           · exact Or.inr (Or.inl rfl)
           · by_cases hw2 : w - 2 = 0

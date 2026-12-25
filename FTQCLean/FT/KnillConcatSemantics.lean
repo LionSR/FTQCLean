@@ -570,8 +570,6 @@ theorem blockOf_lift {n : ℕ} (u : Symp (Pos (n + 1)) F2) (j : Lev n) :
 
 theorem mem_N_zero (u : Symp (Pos 0) F2) : u ∈ N 0 := Submodule.mem_top
 
-theorem L_zero (u : Symp (Pos 0) F2) : L 0 u = u := rfl
-
 theorem mem_N_succ {n : ℕ} {u : Symp (Pos (n + 1)) F2} :
     u ∈ N (n + 1) ↔ (∀ j, res j u ∈ N n) ∧ lift n u ∈ (top n).N := by
   simp only [N, NL, lift, L, Submodule.mem_inf, Submodule.mem_iInf, Submodule.mem_comap]
@@ -586,8 +584,6 @@ level `n + 1` is decoded by the rule of its code (`flagRule`, with flagged corre
 noncomputable def dec (corr : ℕ → Bool) : (n : ℕ) → Symp (Pos n) F2 → Option (Symp (KA n) F2)
   | 0, u => some u
   | n + 1, u => flagRule (top n) (corr n) fun j => dec corr n (res j u)
-
-theorem dec_zero (corr : ℕ → Bool) (u : Symp (Pos 0) F2) : dec corr 0 u = some u := rfl
 
 theorem dec_succ (corr : ℕ → Bool) {n : ℕ} (u : Symp (Pos (n + 1)) F2) :
     dec corr (n + 1) u = flagRule (top n) (corr n) fun j => dec corr n (res j u) := rfl

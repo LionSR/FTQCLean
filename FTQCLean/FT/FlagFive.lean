@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LocationFlagCircuit
 import FTQCLean.FT.FlagFTEC
+import FTQCLean.FT.LocationFlagSteane
 
 /-!
 # Flag error correction for the five-qubit code
@@ -185,12 +186,8 @@ theorem dec_flag_mem (j : ℕ) (hj : j < 4) (g : Symp (Fin 5) F2) (hg : g ∈ (c
 theorem isFlagStep_circ (j : ℕ) : (circ j).gadget.IsFlagStep (gen j) (circ j).hookSet :=
   (circ j).isFlagStep (by norm_num)
 
-/-- A flagged gadget, forgetting the flag, is a measurement step without faults. -/
-def toStep {ι Φ : Type*} [Fintype ι] (G : LocationFlagGadget ι Φ) : StepGadget ι Φ :=
-  ⟨G.out, G.bit, G.faults⟩
-
 theorem isMeasStep_toStep {ι Φ : Type*} [Fintype ι] {G : LocationFlagGadget ι Φ} {M : Symp ι F2}
-    {H : Set (Symp ι F2)} (hG : G.IsFlagStep M H) : (toStep G).IsMeasStep M 0 := by
+    {H : Set (Symp ι F2)} (hG : G.IsFlagStep M H) : (FlagSteane.toStep G).IsMeasStep M 0 := by
   intro e ψ hψ
   obtain ⟨⟨a, ha⟩, hb, -⟩ := hG.clean e ψ (Nat.le_zero.1 hψ)
   exact ⟨⟨a, 0, by simp, by rw [add_zero]; exact ha⟩, fun _ => hb⟩
@@ -198,7 +195,7 @@ theorem isMeasStep_toStep {ι Φ : Type*} [Fintype ι] {G : LocationFlagGadget �
 /-- **The Chao–Reichardt gadget for the five-qubit code.** -/
 noncomputable def fiveFlagEC : ECGadget (Fin 5)
     (LocationFlagFaults (Fin 5) (fun _ => FLoc 4 → LocFault) (fun _ => FLoc 4 → LocFault)) :=
-  locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 4 fiveDec
+  locationFlagEC (fun j => (circ j).gadget) (fun j => FlagSteane.toStep (circ j).gadget) 4 fiveDec
 
 /-- **The Chao–Reichardt protocol for the five-qubit code satisfies ECCP for one fault.** -/
 theorem fiveFlagEC_isECCP : fiveFlagEC.IsECCP fiveV 1 :=

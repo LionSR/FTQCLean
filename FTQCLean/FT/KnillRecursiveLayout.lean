@@ -115,9 +115,6 @@ theorem root_nodeLe : ∀ (n : ℕ) (β : Node n), NodeLe n (root n) β
   | 0, _ => trivial
   | _ + 1, _ => trivial
 
-theorem nodeLe_child {n : ℕ} {j j' : Lev n} {β γ : Node n} :
-    NodeLe (n + 1) (child j β) (child j' γ) ↔ j = j' ∧ NodeLe n β γ := Iff.rfl
-
 /-- Two ancestors of a node are comparable. -/
 theorem nodeLe_total_of_le : ∀ (n : ℕ) {β γ δ : Node n}, NodeLe n β δ → NodeLe n γ δ →
     NodeLe n β γ ∨ NodeLe n γ β
@@ -151,11 +148,6 @@ theorem nlev_le : ∀ (n : ℕ) (β : Node n), nlev n β ≤ n
   | 0, _ => le_rfl
   | _ + 1, none => le_rfl
   | n + 1, some (_, β) => (nlev_le n β).trans (Nat.le_succ n)
-
-theorem nlev_lt_of_ne_root : ∀ (n : ℕ) (β : Node n), β ≠ root n → nlev n β < n
-  | 0, (), h => absurd rfl h
-  | _ + 1, none, h => absurd rfl h
-  | n + 1, some (_, β), _ => Nat.lt_succ_of_le (nlev_le n β)
 
 theorem nlev_leaf : ∀ (n : ℕ) (π : Pos n), nlev n (leaf n π) = 0
   | 0, _ => rfl

@@ -514,12 +514,6 @@ theorem trace_rhoA_pmat (a b : Fin 2 → F2) :
   · simp
   · simp
 
-theorem sqrt2_ne : (Real.sqrt 2 : ℂ) ≠ 0 := by
-  exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne'
-
-theorem sqrt2_sq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-  exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-
 /-- **The input is a density matrix.** -/
 theorem isDensity_rhoA : IsDensity rhoA where
   psd := posSemidef_vecMulVec_self_star psiA
@@ -533,7 +527,7 @@ theorem isDensity_rhoA : IsDensity rhoA where
     simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, map_div₀, map_add, map_one,
       Complex.conj_I, map_ofNat]
     field_simp
-    rw [sqrt2_sq]
+    rw [Clifford.ofReal_sqrt_two_sq]
     ring_nf
     rw [Complex.I_sq]
     ring

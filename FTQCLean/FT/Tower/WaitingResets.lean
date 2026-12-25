@@ -346,21 +346,19 @@ theorem sum_gadCoin (r η : ℝ) : ∑ c, gadCoin r η c = 1 := by
   simp [gadCoin, Fin.sum_univ_three]
   ring
 
-/-- The bit `b` as a basis label. -/
-def bz (b : Bool) : ZMod 2 := if b then 1 else 0
-
 /-- **The coins are generalized amplitude damping**: for every input bit `b` and output bit `b'`,
 the probability that the damped bit is `b'` under the coins of `gadCoin (1 - (1 - p) ^ k) η` is
 the population of `|b'⟩` after `k` steps of generalized amplitude damping on `|b⟩`. -/
 theorem sum_gadCoin_therm {p η : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hη : 0 ≤ η) (hη1 : η ≤ 1) (k : ℕ)
     (b b' : Bool) :
     (((∑ c, gadCoin (1 - (1 - p) ^ k) η c * if therm c b = b' then 1 else 0 : ℝ)) : ℂ) =
-      ((gadChannel p η).map ^ k) (Matrix.single (bz b) (bz b) 1) (bz b') (bz b') := by
+      ((gadChannel p η).map ^ k) (Matrix.single (CSSTower.bf b) (CSSTower.bf b) 1) (CSSTower.bf b')
+      (CSSTower.bf b') := by
   rw [gad_pow_single hp hp1 hη hη1]
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
   obtain ⟨t0, t1, -, -⟩ := thermal_apply η
   cases b <;> cases b' <;>
-    simp [Fin.sum_univ_three, gadCoin, therm, bz, t0, t1, h10, h10.symm] <;> ring
+    simp [Fin.sum_univ_three, gadCoin, therm, CSSTower.bf, t0, t1, h10, h10.symm] <;> ring
 
 /-- **Waiting after a measurement is a stochastic preparation error, exactly** (Hilbert space).
 Let `Δ` be the complete dephasing (a `Z` measurement whose outcome is discarded). Then

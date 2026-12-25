@@ -74,9 +74,6 @@ def groupComm (a b : E) : E :=
   a * b * star a * star b
 
 omit [CStarRing E] in
-theorem groupComm_def (a b : E) : groupComm a b = a * b * star a * star b := rfl
-
-omit [CStarRing E] in
 theorem groupComm_mem_unitary {a b : E} (ha : a ∈ unitary E) (hb : b ∈ unitary E) :
     groupComm a b ∈ unitary E :=
   mul_mem (mul_mem (mul_mem ha hb) (Unitary.star_mem ha)) (Unitary.star_mem hb)

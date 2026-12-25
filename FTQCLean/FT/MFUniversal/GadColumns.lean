@@ -146,7 +146,7 @@ omit [DecidableEq B] in
 blocks without environments times the identity on the environments. -/
 theorem fDec_envExt (Q : B → BlockCode Y Lb Rb) (e₀ : E) :
     fDec (fun b => (Q b).envExt E e₀) = (fDec Q ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)).submatrix
-      (eD B E Lb Rb) (eP B Y E) := by
+      (eD B E Lb Rb) (pairEquiv B Y E) := by
   ext ⟨x, q⟩ f
   change ∏ b, ((Q b).D ⊗ₖ (1 : Matrix E E ℂ)) ((x b, (q b).1), (q b).2) (f b) = _
   simp only [submatrix_apply, kroneckerMap_apply, one_apply_pi, Finset.prod_mul_distrib]
@@ -177,11 +177,12 @@ theorem conj_fDec_envExt (Q : B → BlockCode Y Lb Rb) (e₀ : E)
     (op : Matrix (B → Y × E) (B → Y × E) ℂ) :
     fDec (fun b => (Q b).envExt E e₀) * op * (fDec (fun b => (Q b).envExt E e₀))ᴴ =
       ((fDec Q ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-          op.submatrix (eP B Y E).symm (eP B Y E).symm *
+          op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
           ((fDec Q)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))).submatrix
         (eD B E Lb Rb) (eD B E Lb Rb) := by
-  have hop : op = (op.submatrix (eP B Y E).symm (eP B Y E).symm).submatrix (eP B Y E)
-      (eP B Y E) := by
+  have hop : op = (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm).submatrix
+    (pairEquiv B Y E)
+      (pairEquiv B Y E) := by
     simp [submatrix_submatrix]
   rw [fDec_envExt, conjTranspose_submatrix, conjTranspose_kronecker, conjTranspose_one]
   conv_lhs => rw [hop]
@@ -194,13 +195,14 @@ theorem isGaCoh_envExt_of_slices {Q : B → BlockCode Y Lb Rb} (e₀ : E) {t : �
     {G : KFam (B → Lb)} {op : Matrix (B → Y × E) (B → Y × E) ℂ} {s : ℕ}
     (hsupp : Matrix.IsSupportedOn (X := fun _ : B => Y × E) op S)
     (h : ∀ u u' : B → E,
-      IsGaCoh Q t S G (esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm)) s) :
+      IsGaCoh Q t S G (esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm)) s) :
     IsGaCoh (fun b => (Q b).envExt E e₀) t S G op s := by
   have hX : ∀ (u u' : B → E) (C : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ),
       esl u u' ((fDec Q ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) *
-        op.submatrix (eP B Y E).symm (eP B Y E).symm *
+        op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm *
         ((fDec Q)ᴴ ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ)) * (C ⊗ₖ (1 : Matrix (B → E) (B → E) ℂ))) =
-        fDec Q * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (fDec Q)ᴴ * C := by
+        fDec Q * esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) * (fDec Q)ᴴ *
+          C := by
     intro u u' C
     simp only [esl_mul_kron_one, esl_kron_one_mul]
   refine ⟨hsupp, fun r hr => ?_, fun r hr => ?_⟩
@@ -212,7 +214,7 @@ theorem isGaCoh_envExt_of_slices {Q : B → BlockCode Y Lb Rb} (e₀ : E) {t : �
     simp only [esl_mul_kron_one, esl_kron_one_mul]
     exact (h u u').gpp r hr
   · have hA : ∀ u u' : B → E, ∃ A : G.idx → Matrix (B → Rb) (B → Rb) ℂ,
-        fDec Q * esl u u' (op.submatrix (eP B Y E).symm (eP B Y E).symm) * (fDec Q)ᴴ *
+        fDec Q * esl u u' (op.submatrix (pairEquiv B Y E).symm (pairEquiv B Y E).symm) * (fDec Q)ᴴ *
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S r) = ∑ g, G.op g ⊗ₖ A g :=
       fun u u' => (h u u').gcp r hr
     choose A hA using hA

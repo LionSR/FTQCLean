@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AFT
 import FTQCLean.FT.Gadgets
+import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.Semantics.CircuitBridge
 
@@ -31,9 +32,8 @@ This file establishes three tightly connected pillars of fault-tolerant quantum 
      `N * S ^ L ≤ N * (2 * log (N / (C * ε)) / log (1 / (C * p))) ^ (log S / log 2)`.
 
 2. **Total Variation Distance & Composable HNP Fault Tolerance (`namespace ComposableFT`)**:
-   - Finite-support total variation distance `tvDist` (agreeing with `statDist`) with metric
-     properties, the Data Processing Inequality (`tvDist_pushforward_le`), and the Mixture Coupling
-     Lemma (`tvDist_mixture_le`).
+   - For the finite-support total variation distance `statDist`, the Data Processing Inequality
+     (`tvDist_pushforward_le`) and the Mixture Coupling Lemma (`tvDist_mixture_le`).
    - Heralded-abort output distributions `OptionOutLaw Out` (`none` = abort, `some o` = accepted
      output), lifted ideal laws `liftIdeal`, abort probability `abortProb`, and the sharp bound
      `abortProb_le_tvDist`.
@@ -72,9 +72,9 @@ Sources:
 
 * `ConcatThreshold.levelErr`: level-`L` recursive concatenated failure bound.
 * `ConcatThreshold.exRecBad`: bad family of `(t + 1)`-subsets of an extended rectangle.
-* `ComposableFT.tvDist`, `ComposableFT.pushforward`: total variation distance and pushforward.
+* `statDist`, `ComposableFT.pushforward`: total variation distance and pushforward.
 * `ComposableFT.OptionOutLaw`, `ComposableFT.liftIdeal`, `ComposableFT.abortProb`,
-  `ComposableFT.delta`, `ComposableFT.mixedLaw`: heralded-abort output laws.
+  `dirac`, `ComposableFT.mixedLaw`: heralded-abort output laws.
 * `ComposableFT.FaultTolerant`: composable bad-family fault tolerance (HNP Proposition 5.1).
 * `ComposableFT.liftStageBad`, `ComposableFT.unionStageBad`, `ComposableFT.bindOptionLaw`,
   `ComposableFT.composeStages`: `T`-stage sequential composition of fault-tolerant gadgets.
@@ -107,6 +107,7 @@ Sources:
 -/
 
 open Finset
+open PostSelect (dirac)
 
 /-! ## Part 1: Gottesman Chapter 14 / AGP Concatenated Threshold & Polylogarithmic Overhead -/
 
@@ -519,38 +520,6 @@ section TVDist
 
 variable {α β ι : Type*} [Fintype α]
 
-/-- Total variation distance between two real-valued distributions on a finite type `α`:
-half of their `ℓ¹` distance. On probability distributions it lies in `[0, 1]` and agrees
-definitionally with `statDist`. -/
-noncomputable def tvDist (μ ν : α → ℝ) : ℝ :=
-  (1 / 2) * ∑ x, |μ x - ν x|
-
-theorem tvDist_eq_statDist (μ ν : α → ℝ) : tvDist μ ν = statDist μ ν :=
-  rfl
-
-theorem tvDist_nonneg (μ ν : α → ℝ) : 0 ≤ tvDist μ ν :=
-  statDist_nonneg μ ν
-
-@[simp]
-theorem tvDist_self (μ : α → ℝ) : tvDist μ μ = 0 :=
-  statDist_self μ
-
-theorem tvDist_comm (μ ν : α → ℝ) : tvDist μ ν = tvDist ν μ :=
-  statDist_comm μ ν
-
-theorem tvDist_triangle (μ ν ξ : α → ℝ) : tvDist μ ξ ≤ tvDist μ ν + tvDist ν ξ :=
-  statDist_triangle μ ν ξ
-
-theorem tvDist_le_one {μ ν : α → ℝ} (hμ : IsProbDist μ) (hν : IsProbDist ν) :
-    tvDist μ ν ≤ 1 :=
-  statDist_le_one hμ hν
-
-theorem tvDist_le_one' {μ ν : α → ℝ}
-    (hμ0 : ∀ x, 0 ≤ μ x) (hμ1 : ∑ x, μ x = 1)
-    (hν0 : ∀ x, 0 ≤ ν x) (hν1 : ∑ x, ν x = 1) :
-    tvDist μ ν ≤ 1 :=
-  statDist_le_one ⟨hμ0, hμ1⟩ ⟨hν0, hν1⟩
-
 /-- Pushforward (marginal / classical post-processing) of a finite distribution `μ` along a
 deterministic map `g : α → β`. -/
 def pushforward [DecidableEq β] (g : α → β) (μ : α → ℝ) (y : β) : ℝ :=
@@ -567,27 +536,27 @@ theorem isProbDist_pushforward [Fintype β] [DecidableEq β] (g : α → β) {μ
 /-- **Data Processing Inequality**: deterministic post-processing along `g : α → β` cannot increase
 total variation distance. -/
 theorem tvDist_pushforward_le [Fintype β] [DecidableEq β] (g : α → β) (μ ν : α → ℝ) :
-    tvDist (pushforward g μ) (pushforward g ν) ≤ tvDist μ ν :=
+    statDist (pushforward g μ) (pushforward g ν) ≤ statDist μ ν :=
   statDist_map_le g μ ν
 
 /-- **Mixture Coupling Lemma (predicate form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
 probability distributions agreeing with `ν` outside a bad event `bad`, then
-`tvDist μ ν ≤ ∑ f with bad f, w f`. -/
+`statDist μ ν ≤ ∑ f with bad f, w f`. -/
 theorem tvDist_mixture_le_pred [Fintype ι] {w : ι → ℝ} (hw0 : ∀ f, 0 ≤ w f)
     (hw1 : ∑ f, w f = 1) {μ : ι → α → ℝ} (hμ : ∀ f, IsProbDist (μ f))
     {ν : α → ℝ} (hν : IsProbDist ν) (bad : ι → Prop) [DecidablePred bad]
     (hgood : ∀ f, ¬ bad f → μ f = ν) :
-    tvDist (fun x => ∑ f, w f * μ f x) ν ≤ ∑ f with bad f, w f :=
+    statDist (fun x => ∑ f, w f * μ f x) ν ≤ ∑ f with bad f, w f :=
   statDist_mixture_le hw0 hw1 hμ hν bad hgood
 
 /-- **Mixture Coupling Lemma (`Finset` form)**: if `μ = ∑ f, w f • μ_f` is a mixture of
 probability distributions agreeing with `ν` for every `f ∉ B`, then
-`tvDist μ ν ≤ ∑ f ∈ B, w f`. -/
+`statDist μ ν ≤ ∑ f ∈ B, w f`. -/
 theorem tvDist_mixture_le [Fintype ι] {w : ι → ℝ} (hw0 : ∀ f, 0 ≤ w f)
     (hw1 : ∑ f, w f = 1) {μ : ι → α → ℝ} (hμ : ∀ f, IsProbDist (μ f))
     {ν : α → ℝ} (hν : IsProbDist ν) (B : Finset ι)
     (hgood : ∀ f, f ∉ B → μ f = ν) :
-    tvDist (fun x => ∑ f, w f * μ f x) ν ≤ ∑ f ∈ B, w f := by
+    statDist (fun x => ∑ f, w f * μ f x) ν ≤ ∑ f ∈ B, w f := by
   classical
   have h := tvDist_mixture_le_pred hw0 hw1 hμ hν (fun f => f ∈ B) hgood
   have hfilt : (univ.filter fun f : ι => f ∈ B) = B := by
@@ -597,7 +566,7 @@ theorem tvDist_mixture_le [Fintype ι] {w : ι → ℝ} (hw0 : ∀ f, 0 ≤ w f)
 
 end TVDist
 
-/-! ### Heralded-abort output laws (`OptionOutLaw`) and point masses (`delta`) -/
+/-! ### Heralded-abort output laws (`OptionOutLaw`) and point masses (`dirac`) -/
 
 section OptionLaws
 
@@ -641,43 +610,39 @@ theorem abortProb_liftIdeal (ideal : Out → ℝ) : abortProb (liftIdeal ideal) 
 
 /-- **Abort probability is bounded by total variation distance**: for any valid probability
 distributions `law` on `Option Out` and `ideal` on `Out`,
-`law none ≤ tvDist law (liftIdeal ideal)`. -/
+`law none ≤ statDist law (liftIdeal ideal)`. -/
 theorem abortProb_le_tvDist [Fintype Out] {law : OptionOutLaw Out} {ideal : Out → ℝ}
     (hlaw : IsProbDist law) (hideal : IsProbDist ideal) :
-    abortProb law ≤ tvDist law (liftIdeal ideal) := by
+    abortProb law ≤ statDist law (liftIdeal ideal) := by
   have hmass : ∑ x : Option Out, law x = ∑ x : Option Out, liftIdeal ideal x := by
     rw [hlaw.sum_eq_one, (isProbDist_liftIdeal hideal).sum_eq_one]
   have habs := abs_sum_sub_le_statDist hmass ({none} : Finset (Option Out))
   simp only [sum_singleton, liftIdeal_none, sub_zero, abs_of_nonneg (hlaw.nonneg none)] at habs
   exact habs
 
-/-- Point-mass (Dirac delta) probability distribution at `a : α`. -/
-def delta {α : Type*} [DecidableEq α] (a : α) : α → ℝ :=
-  fun x => if x = a then 1 else 0
-
 @[simp]
-theorem delta_self {α : Type*} [DecidableEq α] (a : α) : delta a a = 1 :=
+theorem delta_self {α : Type*} [DecidableEq α] (a : α) : dirac a a = 1 :=
   ite_eq_left rfl
 
-theorem delta_of_ne {α : Type*} [DecidableEq α] {a x : α} (h : x ≠ a) : delta a x = 0 :=
+theorem delta_of_ne {α : Type*} [DecidableEq α] {a x : α} (h : x ≠ a) : dirac a x = 0 :=
   ite_eq_right h
 
 theorem isProbDist_delta {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
-    IsProbDist (delta a) where
+    IsProbDist (dirac a) where
   nonneg x := by
-    unfold delta
+    unfold dirac
     split_ifs <;> norm_num
   sum_eq_one := by
-    unfold delta
+    unfold dirac
     simp
 
 /-- Lifting `delta o` on `Out` equals `delta (some o)` on `Option Out`. -/
 theorem liftIdeal_delta [DecidableEq Out] (o : Out) :
-    liftIdeal (delta o) = delta (some o) := by
+    liftIdeal (dirac o) = dirac (some o) := by
   funext x
   cases x with
-  | none => simp [delta]
-  | some o' => simp [delta]
+  | none => simp [dirac]
+  | some o' => simp [dirac]
 
 end OptionLaws
 
@@ -746,8 +711,8 @@ theorem tv_le {Ω Out : Type*} [Fintype Ω] [DecidableEq Ω] [Fintype Out]
     (h : FaultTolerant runWith ideal F)
     (hrun : ∀ E, IsProbDist (runWith E)) (hideal : IsProbDist ideal)
     {w : Finset Ω → ℝ} {p : Ω → ℝ} (hw : IsLocalStochastic w p) :
-    tvDist (mixedLaw w runWith) (liftIdeal ideal) ≤ F.enumerator p :=
-  calc tvDist (mixedLaw w runWith) (liftIdeal ideal)
+    statDist (mixedLaw w runWith) (liftIdeal ideal) ≤ F.enumerator p :=
+  calc statDist (mixedLaw w runWith) (liftIdeal ideal)
       ≤ ∑ E with ¬ F.Avoiding E, w E :=
         tvDist_mixture_le_pred hw.nonneg hw.sum_eq_one hrun (isProbDist_liftIdeal hideal)
           (fun E => ¬ F.Avoiding E) fun E hE => h.correct E (not_not.mp hE)
@@ -760,7 +725,7 @@ theorem tv_le_of_le {Ω Out : Type*} [Fintype Ω] [DecidableEq Ω] [Fintype Out]
     (h : FaultTolerant runWith ideal F₁) (hLE : F₁.LE F₂)
     (hrun : ∀ E, IsProbDist (runWith E)) (hideal : IsProbDist ideal)
     {w : Finset Ω → ℝ} {p : Ω → ℝ} (hw : IsLocalStochastic w p) :
-    tvDist (mixedLaw w runWith) (liftIdeal ideal) ≤ F₂.enumerator p :=
+    statDist (mixedLaw w runWith) (liftIdeal ideal) ≤ F₂.enumerator p :=
   (h.mono hLE).tv_le hrun hideal hw
 
 /-- **Abort-probability corollary (`FaultTolerant.abortProb_le`, `docs/definitions.md` §3.9)**:
@@ -875,7 +840,7 @@ theorem FaultTolerant.comp_union [∀ k, Fintype (Ω k)] [∀ k, DecidableEq (Ω
     (hrun : ∀ E, IsProbDist (runComposed E)) (hideal : IsProbDist ideal)
     {w : Finset (Sigma Ω) → ℝ} {p : Sigma Ω → ℝ} (hw : IsLocalStochastic w p) :
     FaultTolerant runComposed ideal (unionStageBad F) ∧
-      tvDist (mixedLaw w runComposed) (liftIdeal ideal) ≤
+      statDist (mixedLaw w runComposed) (liftIdeal ideal) ≤
         ∑ k : Fin T, (F k).enumerator (fun l => p ⟨k, l⟩) := by
   have hFT : FaultTolerant runComposed ideal (unionStageBad F) :=
     ⟨fun E hE => hstages E ((avoiding_unionStageBad_iff F E).mp hE)⟩
@@ -1038,7 +1003,7 @@ theorem composeStages_tv_le {T : ℕ} {Ω : Fin T → Type*} [∀ k, Fintype (Ω
     (hFT : ∀ k s, FaultTolerant (fun E_k => K k E_k s) (K_id k s) (F k))
     {w : Finset (Sigma Ω) → ℝ} {p : Sigma Ω → ℝ} (hw : IsLocalStochastic w p) :
     FaultTolerant (composeStages K init) (composeIdeal K_id init) (unionStageBad F) ∧
-      tvDist (mixedLaw w (composeStages K init)) (liftIdeal (composeIdeal K_id init)) ≤
+      statDist (mixedLaw w (composeStages K init)) (liftIdeal (composeIdeal K_id init)) ≤
         ∑ k : Fin T, (F k).enumerator (fun l => p ⟨k, l⟩) :=
   FaultTolerant.comp_union F (composeStages_eq_liftIdeal hFT)
     (isProbDist_composeStages hinit hK) (isProbDist_composeIdeal hinit hKid) hw
@@ -1058,7 +1023,7 @@ theorem FaultTolerant.comp_sub {Ω₁ Ω₂ Out : Type*}
     {w : Finset Ω₂ → ℝ} {p : Ω₂ → ℝ} (hw : IsLocalStochastic w p)
     (hdisj : ∀ i₁ i₂, i₁ ≠ i₂ → ∀ g₁ ∈ G i₁, ∀ g₂ ∈ G i₂, Disjoint g₁ g₂) :
     FaultTolerant runWith ideal (F_out.comp G) ∧
-      tvDist (mixedLaw w runWith) (liftIdeal ideal) ≤
+      statDist (mixedLaw w runWith) (liftIdeal ideal) ≤
         F_out.enumerator (fun i => (G i).enumerator p) := by
   have hFT : FaultTolerant runWith ideal (F_out.comp G) :=
     ⟨fun E hE => hsub E ((BadFamily.avoiding_comp_iff F_out G E).mp hE)⟩
@@ -1176,7 +1141,7 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
     (f : Λ.Mech → F2) :
     decodedOutLaw c δ Λ dec d₀ ρ f =
-      delta (decodeDetObs (dem c δ Λ) dec d₀
+      dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f)) := by
   funext y
   rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward]
@@ -1186,28 +1151,28 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
           StabGate.ev (FlatCircuit.noisyDetObsReadout c δ Λ f) ρ x =
         if (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f) = x then 1 else 0 := by
     rintro ⟨d, o⟩
-    have hlaw := FlatCircuit.dem_sound_law c δ Λ (delta f) ρ d₀ o₀ hdet d o
+    have hlaw := FlatCircuit.dem_sound_law c δ Λ (dirac f) ρ d₀ o₀ hdet d o
     have hlhs :
-        FlatCircuit.noisyDetObsProb c δ Λ (delta f) ρ (d, o) =
+        FlatCircuit.noisyDetObsProb c δ Λ (dirac f) ρ (d, o) =
           (FlatCircuit.toNoisyQICCircuit c Λ f).outcomeProb
             StabGate.ev (FlatCircuit.noisyDetObsReadout c δ Λ f) ρ (d, o) := by
       unfold FlatCircuit.noisyDetObsProb
       rw [Finset.sum_eq_single f]
-      · simp [delta]
+      · simp [dirac]
       · intro f' _ hf'
-        simp [delta, hf']
+        simp [dirac, hf']
       · intro hnot
         exact absurd (mem_univ f) hnot
     have hrhs :
         (∑ f' ∈ univ.filter
             (fun f' => (d₀ + (dem c δ Λ).H *ᵥ f', o₀ + (dem c δ Λ).L *ᵥ f') = (d, o)),
-            delta f f') =
+            dirac f f') =
           if (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f) = (d, o) then 1 else 0 := by
       rw [sum_filter]
       rw [Finset.sum_eq_single f]
-      · simp [delta]
+      · simp [dirac]
       · intro f' _ hf'
-        simp [delta, hf']
+        simp [dirac, hf']
       · intro hnot
         exact absurd (mem_univ f) hnot
     rw [← hlhs, hlaw, hrhs]
@@ -1215,7 +1180,7 @@ theorem decodedOutLaw_eq_delta_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
   set x₀ : (D → F2) × (O → F2) := (d₀ + (dem c δ Λ).H *ᵥ f, o₀ + (dem c δ Λ).L *ᵥ f)
   by_cases hy : decodeDetObs (dem c δ Λ) dec d₀ x₀ = y
   · rw [Finset.sum_eq_single x₀]
-    · simp [delta, hy.symm]
+    · simp [dirac, hy.symm]
     · intro x _ hx
       simp [Ne.symm hx]
     · intro hnot
@@ -1254,7 +1219,7 @@ theorem decodedOutLaw_faultTolerant {Q D O : Type} [Fintype Q] [DecidableEq Q]
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
     FaultTolerant
       (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E))
-      (delta o₀)
+      (dirac o₀)
       (BadFamily.halfBad ((dem c δ Λ).adjGraph.connectedClustersGE d)) := by
   refine ⟨fun E hE => ?_⟩
   rw [decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet (F2.indicator E), liftIdeal_delta]
@@ -1351,7 +1316,7 @@ theorem qicCircuit_decoded_tv_le_of_ldpc {Q D O : Type} [Fintype Q] [DecidableEq
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) ≤
+    statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (dirac o₀)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
@@ -1398,7 +1363,7 @@ theorem qicCircuit_decoded_tv_le_of_rowCol {Q D O : Type} [Fintype Q] [Decidable
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) ≤
+    statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (dirac o₀)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ)) *
         (2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (((r - 1) * c_w : ℕ) : ℝ) * Real.sqrt p) :=
@@ -1423,8 +1388,8 @@ theorem qicCircuit_decoded_tv_le_of_isStateDeterministic {Q D O : Type} [Fintype
         ∀ {w : Finset Λ.Mech → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w)
-              (liftIdeal (delta o₀)) ≤
+          statDist (mixedDecodedOutLaw c δ Λ dec d₀ (Matrix.vecMulVec ψ (star ψ)) w)
+              (liftIdeal (dirac o₀)) ≤
             (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
               (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
               (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
@@ -1651,12 +1616,12 @@ theorem surfaceCode_qicCircuit_decoded_tv_le (m T : ℕ)
     {w : Finset (AFT.surfaceCodePhenomFaultModel m T).Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((104 * Real.exp 1) ^ 2)⁻¹) :
-    tvDist
+    statDist
       (mixedDecodedOutLaw (AFT.surfaceCodeMemoryCircuit m T)
         (AFT.surfaceCodeMemoryDetectors m T)
         (AFT.surfaceCodePhenomFaultModel m T) dec 0
         (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) w)
-      (liftIdeal (delta (0 : Unit → F2))) ≤
+      (liftIdeal (dirac (0 : Unit → F2))) ≤
       (((T + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ) / (52 * Real.exp 1) *
         (104 * Real.exp 1 * Real.sqrt p) ^ (m + 1) /
         (1 - 104 * Real.exp 1 * Real.sqrt p) := by
@@ -1705,15 +1670,15 @@ theorem surfaceCode_qicCircuit_decoded_tv_tendsto_zero {C_T : ℝ} {b : ℕ}
     (hp0 : 0 ≤ p) (hp : p < ((104 * Real.exp 1) ^ 2)⁻¹) :
     Filter.Tendsto
       (fun m : ℕ =>
-        tvDist
+        statDist
           (mixedDecodedOutLaw (AFT.surfaceCodeMemoryCircuit m (T m))
             (AFT.surfaceCodeMemoryDetectors m (T m))
             (AFT.surfaceCodePhenomFaultModel m (T m)) (dec m) 0
             (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) (w m))
-          (liftIdeal (delta (0 : Unit → F2))))
+          (liftIdeal (dirac (0 : Unit → F2))))
       Filter.atTop (nhds 0) :=
   squeeze_zero
-    (fun _ => tvDist_nonneg _ _)
+    (fun _ => statDist_nonneg _ _)
     (fun m => surfaceCode_qicCircuit_decoded_tv_le m (T m) (hdec m) (hw m) hp0 hp)
     (AFT.surfaceCode_aft_tendsto_zero hCT hT hp0 hp)
 
@@ -1729,13 +1694,13 @@ theorem surfaceCode_qicCircuit_decoded_tv_tendsto_zero_minWeight {C_T : ℝ} {b 
     (hp0 : 0 ≤ p) (hp : p < ((104 * Real.exp 1) ^ 2)⁻¹) :
     Filter.Tendsto
       (fun m : ℕ =>
-        tvDist
+        statDist
           (mixedDecodedOutLaw (AFT.surfaceCodeMemoryCircuit m (T m))
             (AFT.surfaceCodeMemoryDetectors m (T m))
             (AFT.surfaceCodePhenomFaultModel m (T m))
             (AFT.surfaceCodeAFTDem m (T m)).minWeightDecoder 0
             (Matrix.vecMulVec (surfaceCodeZeroState m) (star (surfaceCodeZeroState m))) (w m))
-          (liftIdeal (delta (0 : Unit → F2))))
+          (liftIdeal (dirac (0 : Unit → F2))))
       Filter.atTop (nhds 0) :=
   surfaceCode_qicCircuit_decoded_tv_tendsto_zero
     (fun m => (AFT.surfaceCodeAFTDem m (T m)).minWeightDecoder)

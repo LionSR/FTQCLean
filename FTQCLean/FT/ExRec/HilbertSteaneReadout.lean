@@ -87,18 +87,15 @@ theorem hammingNorm_add_le' (u v : Fin 7 → F2) :
   rw [h.1, h.2, add_zero] at hi
   exact hi rfl
 
-theorem f2_vec_add_self {α : Type*} (u : α → F2) : u + u = 0 :=
-  funext fun i => PauliFrame.f2_add_self (u i)
-
 /-- **A word of weight at most one is the coset leader of its syndrome.** -/
 theorem hamLeader_check {e : Fin 7 → F2} (he : hammingNorm e ≤ 1) :
     hamLeader (checkMatrix *ᵥ e) = e := by
   have hl := hammingNorm_hamLeader_le (checkMatrix *ᵥ e)
   have h := eq_zero_of_hammingNorm_le_two (hamLeader (checkMatrix *ᵥ e) + e)
     ((hammingNorm_add_le' _ _).trans (by omega))
-    (by rw [mulVec_add, checkMatrix_mulVec_hamLeader, f2_vec_add_self])
+    (by rw [mulVec_add, checkMatrix_mulVec_hamLeader, F2.vec_add_self])
   calc hamLeader (checkMatrix *ᵥ e) = hamLeader (checkMatrix *ᵥ e) + e + e := by
-        rw [add_assoc, f2_vec_add_self, add_zero]
+        rw [add_assoc, F2.vec_add_self, add_zero]
     _ = e := by rw [h, zero_add]
 
 theorem hamLeader_zero : hamLeader 0 = 0 := by
@@ -106,21 +103,6 @@ theorem hamLeader_zero : hamLeader 0 = 0 := by
   rwa [mulVec_zero] at h
 
 /-! ### The CSS frame -/
-
-/-- In the Steane code, a Pauli operator lies in the normalizer exactly when both of its parts are
-words of the Hamming code. -/
-theorem mem_normalizer_iff_check {P : Pauli (Fin 7)} :
-    P ∈ Steane713.code.normalizer ↔ checkMatrix *ᵥ P.x = 0 ∧ checkMatrix *ᵥ P.z = 0 := by
-  rw [Steane713.code, CSSCode.mem_normalizer_toStabCode, ← ofCheck_checkMatrix_eq_C_Z,
-    ← ofCheck_checkMatrix_eq_C_X, LinearCode.mem_ofCheck, LinearCode.mem_ofCheck]
-
-theorem f2_vec_add_eq_zero_iff {α : Type*} {u v : α → F2} : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    calc u = u + v + v := by rw [add_assoc, f2_vec_add_self, add_zero]
-      _ = v := by rw [h, zero_add]
-  · rintro rfl
-    exact f2_vec_add_self u
 
 variable {κ : Type}
 
@@ -131,11 +113,11 @@ theorem syndrome_eq_iff (F : Steane713.code.Frame (Fin 1) κ) {P P' : Pauli (Fin
       checkMatrix *ᵥ P.x = checkMatrix *ᵥ P'.x ∧ checkMatrix *ᵥ P.z = checkMatrix *ᵥ P'.z := by
   have h : Pauli.syndrome F.gen P = Pauli.syndrome F.gen P' ↔
       Pauli.syndrome F.gen (P * P') = 0 := by
-    rw [Pauli.syndrome_mul, f2_vec_add_eq_zero_iff]
+    rw [Pauli.syndrome_mul, F2.module_add_eq_zero_iff]
   change Pauli.syndrome F.gen P = Pauli.syndrome F.gen P' ↔ _
   rw [h, F.isBasis.isGeneratedBy.syndrome_eq_zero_iff,
-    mem_normalizer_iff_check, GenPauli.mul_x, GenPauli.mul_z, mulVec_add, mulVec_add,
-    f2_vec_add_eq_zero_iff, f2_vec_add_eq_zero_iff]
+    ImpureCode.mem_normalizer_steane_iff, GenPauli.mul_x, GenPauli.mul_z, mulVec_add, mulVec_add,
+    F2.module_add_eq_zero_iff, F2.module_add_eq_zero_iff]
 
 /-- **The CSS correction table**: for the syndrome `s`, the operator `X^{a} Z^{b}` whose parts are
 the coset leaders of the classical syndromes of the parts of `F.dec s`. -/
@@ -165,10 +147,6 @@ noncomputable def cssFrame (F : Steane713.code.Frame (Fin 1) κ) :
 @[simp]
 theorem cssFrame_toLogicalFrame (F : Steane713.code.Frame (Fin 1) κ) :
     (cssFrame F).toLogicalFrame = F.toLogicalFrame :=
-  rfl
-
-theorem cssFrame_dec (F : Steane713.code.Frame (Fin 1) κ) (s : κ → F2) :
-    (cssFrame F).dec s = cssDec F s :=
   rfl
 
 /-- The `X` part of every correction of the CSS table has weight at most one. -/
@@ -255,14 +233,11 @@ theorem zeroState_vec_eq_zero {F : Steane713.code.Frame (Fin 1) κ} (hZ : F.zbar
     simp only [logicalZ, GenPauli.ofZ, add_zero, AddChar.map_zero_eq_one, one_mul] at h
     linear_combination -h / 2
 
-theorem eq_zero_or_one : ∀ c : F2, c = 0 ∨ c = 1 := by
-  decide
-
 /-- The `X` part of the logical operator `X̄^x` of the Steane code with `X̄ = X^⊗7`. -/
 theorem toHom_ofX_x {F : Steane713.code.Frame (Fin 1) κ} (hX : F.xbar 0 = logicalX)
     (x : Fin 1 → F2) :
     (F.toHom (Pauli.ofX x)).x = fun _ => x 0 := by
-  rcases eq_zero_or_one (x 0) with h | h
+  rcases F2.eq_zero_or_eq_one (x 0) with h | h
   · have hx : x = 0 := funext fun i => by rw [Subsingleton.elim i 0, h]; rfl
     subst hx
     rw [GenPauli.ofX_zero, map_one, GenPauli.one_x]
@@ -292,13 +267,13 @@ theorem embed_apply_eq_zero {F : Steane713.code.Frame (Fin 1) κ} (hZ : F.zbar 0
   push Not at hw
   obtain ⟨hw1, hw2⟩ := hw
   have hm : checkMatrix *ᵥ (y + a) = 0 := by
-    have : y + a = y + a + c + c := by rw [add_assoc (y + a), f2_vec_add_self, add_zero]
+    have : y + a = y + a + c + c := by rw [add_assoc (y + a), F2.vec_add_self, add_zero]
     rw [this, mulVec_add, hw1, checkMatrix_mulVec_const, add_zero]
-  have hy : y = (y + a) + a := by rw [add_assoc, f2_vec_add_self, add_zero]
+  have hy : y = (y + a) + a := by rw [add_assoc, F2.vec_add_self, add_zero]
   apply h
   rw [hy, decodeBit_add hm (hd s)]
   have : parity (y + a) = parity (y + a + c) + parity c := by
-    rw [← parity_add, add_assoc (y + a), f2_vec_add_self, add_zero]
+    rw [← parity_add, add_assoc (y + a), F2.vec_add_self, add_zero]
   rw [this, hw2, parity_const, zero_add]
 
 /-- **The transversal `Z` readout of one block in decoded coordinates** (Gottesman, Section 12.3):

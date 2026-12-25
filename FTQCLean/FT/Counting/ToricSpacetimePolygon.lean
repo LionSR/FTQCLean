@@ -44,23 +44,6 @@ def linkEnds : Location L T → (Fin (T + 1) × Site L) × (Fin (T + 1) × Site 
   | .inl (t, .inr (a, b)) => ((t.castSucc, (a, b)), (t.castSucc, (a, finRotate L b)))
   | .inr (t, w) => ((t.castSucc, w), (t.succ, w))
 
-private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have := i.neZero
-  have h := congrArg Fin.val heq
-  rw [finRotate_apply] at h
-  simp only [Fin.val_add] at h
-  have h1 : ((1 : Fin L) : ℕ) = 1 := by
-    rw [Fin.val_one']
-    exact Nat.mod_eq_of_lt (by omega)
-  rw [h1] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 /-- Every link has two distinct ends. -/
 theorem linkEnds_ne (hL : 2 ≤ L) (i : Location L T) : (linkEnds i).1 ≠ (linkEnds i).2 := by
   rcases i with ⟨t, ⟨a, b⟩ | ⟨a, b⟩⟩ | ⟨t, w⟩
@@ -227,17 +210,6 @@ theorem exists_polygon_of_logicalFailure (hL : 2 ≤ L) (cut : Site L) (h v : �
     simp only [faultVector_ofSet, F2.support_indicator] at heavy
     exact ⟨C, cyc, closed, wind, long, heavy⟩
 
-/-- A spatial cost counts at most the number of links. -/
-theorem setCost_one_zero_le_card (S : Finset (Location L T)) : setCost 1 0 S ≤ S.card := by
-  calc
-    _ ≤ ∑ _i ∈ S, 1 := sum_le_sum fun i _ => by cases i <;> simp [edgeCost]
-    _ = _ := by simp
-
-/-- The spacetime lattice has `3 T L²` links. -/
-theorem card_location : Fintype.card (Location L T) = 3 * T * L ^ 2 := by
-  simp [Location, Edge, Site, Fintype.card_prod]
-  ring
-
 /-- Non-backtracking walks of length `n + 1` from a fixed detector number at most
 `6 · 5 ^ n` (DKLP §5.3, `n(ℓ) ≤ 2d (2d - 1)^(ℓ - 1)` with `d = 3`). -/
 theorem card_walks_le (hL : 2 ≤ L) (x : Fin (T + 1) × Site L) (n : ℕ) :
@@ -271,7 +243,7 @@ theorem card_polygons_le (hL : 2 ≤ L) (𝒞 : Finset (Finset (Location L T)))
     _ = 2 * (univ : Finset (Location L T)).card * 5 ^ n := by
         rw [← sum_mul, LabelledCycles.sum_degreeIn linkEnds _ fun i _ => linkEnds_ne hL i]
     _ = 6 * T * L ^ 2 * 5 ^ n := by
-        rw [card_univ, card_location]
+        rw [card_univ, cardinal_locations]
         ring
 
 end Toric.Spacetime

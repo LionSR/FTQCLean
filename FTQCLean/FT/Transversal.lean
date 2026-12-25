@@ -143,7 +143,7 @@ private theorem hammingNorm_eq_sum_val {κ : Type*} [Fintype κ] (x : κ → F2)
 
 /-- Addition law for Hamming weight modulo `4`:
 `|x + y| ≡ |x| + |y| + 2 (x · y) (mod 4)`. -/
-private theorem hammingNorm_add_zmod4 {κ : Type*} [Fintype κ] (x y : κ → F2) :
+theorem hammingNorm_add_zmod4 {κ : Type*} [Fintype κ] (x y : κ → F2) :
     (hammingNorm (x + y) : ZMod 4) =
       (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
   simp only [hammingNorm_eq_sum_val, Nat.cast_sum, dotProduct, map_sum, ← Finset.sum_add_distrib]

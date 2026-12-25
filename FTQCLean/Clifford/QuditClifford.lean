@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Matrix.Group
+import FTQCLean.Pauli.SelfDualBasis
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Stabilizer.Qudit
 import Mathlib.Algebra.Group.Subgroup.Ker
@@ -91,17 +92,9 @@ section Helpers
 
 variable {p : ℕ} [Fact p.Prime] {ι : Type*}
 
-/-- For an odd prime `p`, `2` is nonzero in `ZMod p`. -/
-theorem two_ne_zero_of_odd (hp : Odd p) : (2 : ZMod p) ≠ 0 := by
-  intro h
-  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 (by simpa using h)
-  have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_two).1 hdvd
-  subst hp2
-  exact (by decide : ¬ Odd 2) hp
-
 /-- For an odd prime `p`, `2 * 2⁻¹ = 1` in `ZMod p`. -/
 theorem two_mul_inv_two_of_odd (hp : Odd p) : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 :=
-  mul_inv_cancel₀ (two_ne_zero_of_odd hp)
+  mul_inv_cancel₀ (QuadraticExt.two_ne_zero hp)
 
 /-- Orthogonality of the qudit phase character on `ZMod p`: `∑ x, ω^(a x)` equals `p` if `a = 0`
 and `0` otherwise. -/

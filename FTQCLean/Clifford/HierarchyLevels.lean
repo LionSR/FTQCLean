@@ -60,6 +60,7 @@ Section 13.2.2, Definition 13.1 and eqs. (13.4)–(13.11).
 -/
 
 open Matrix
+open F2 (eq_zero_or_eq_one)
 
 namespace Clifford
 
@@ -254,9 +255,9 @@ theorem tof_mul_Z_target_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
   congr 1
   funext s
   simp only [Function.comp_apply, Function.update_self]
-  rcases F2.eq_zero_or_eq_one (s t) with h1 | h1 <;>
-    rcases F2.eq_zero_or_eq_one (s a) with h2 | h2 <;>
-    rcases F2.eq_zero_or_eq_one (s b) with h3 | h3 <;>
+  rcases eq_zero_or_eq_one (s t) with h1 | h1 <;>
+    rcases eq_zero_or_eq_one (s a) with h2 | h2 <;>
+    rcases eq_zero_or_eq_one (s b) with h3 | h3 <;>
     simp [h1, h2, h3, show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide]
 
 /-- `Tof` commutes with `X_i` for every qubit `i` other than `a`, `b`, `t`. -/
@@ -270,7 +271,7 @@ theorem tof_mul_X_of_ne (hat : a ≠ t) (hbt : b ≠ t) {i : ι} (hia : i ≠ a)
     Ne.symm hia, Ne.symm hib, Ne.symm hit, ite_true, ite_false]
   split_ifs <;> subst_vars <;> ring_nf <;> simp_all [show (2 : F2) = 0 from rfl]
 
-private theorem cnot_mem_clifford' {c t : ι} (h : c ≠ t) :
+theorem cnot_mem_clifford' {c t : ι} (h : c ≠ t) :
     (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
   (exists_conjAut_eq_of_forall_mul_eq (cnot_mem_unitaryGroup h) (PauliAut.cnot c t h)
     (cnot_mul_toMatrix c t h)).1
@@ -347,9 +348,6 @@ theorem tof_notMem_clifford (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) :
 private def ctrlBoth (a b : ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.diagonal fun s => if s a = 1 ∧ s b = 1 then 1 else 0
 
-omit [DecidableEq ι] in
-private theorem F2_cases (x : F2) : x = 0 ∨ x = 1 := F2.eq_zero_or_eq_one x
-
 private theorem ccz_eq_ctrlBoth :
     ccz a b t = ctrlBoth a b * Pauli.toMatrix (Pauli.Z t) + (1 - ctrlBoth a b) := by
   rw [ccz, ctrlBoth, toMatrix_Z_eq_diagonal, Matrix.diagonal_mul_diagonal]
@@ -357,8 +355,9 @@ private theorem ccz_eq_ctrlBoth :
   simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.diagonal_apply]
   by_cases h : s' = s
   · subst h
-    rcases F2_cases (s' t) with h1 | h1 <;> rcases F2_cases (s' a) with h2 | h2 <;>
-      rcases F2_cases (s' b) with h3 | h3 <;>
+    rcases eq_zero_or_eq_one (s' t) with h1 | h1 <;> rcases eq_zero_or_eq_one (s' a) with
+    h2 | h2 <;>
+      rcases eq_zero_or_eq_one (s' b) with h3 | h3 <;>
       simp [h1, h2, h3, show (1 : F2).val = 1 from rfl]
   · simp [h]
 
@@ -391,7 +390,8 @@ private theorem tof_eq_ctrlBoth (hat : a ≠ t) (hbt : b ≠ t) :
       funext i
       by_cases hi : i = t
       · subst hi
-        rcases F2_cases (s a) with h2 | h2 <;> rcases F2_cases (s b) with h3 | h3 <;>
+        rcases eq_zero_or_eq_one (s a) with h2 | h2 <;> rcases eq_zero_or_eq_one (s b) with
+        h3 | h3 <;>
           simp_all
       · simp [Function.update_of_ne hi]
     simp only [hupd]
@@ -418,15 +418,6 @@ theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
       · rw [Function.update_of_ne hi]; exact h i hi
     rw [hs, hd, Function.update_self, mul_comm]
   · simp
-
-private theorem qubit_hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
-  have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
-    rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
-  ext x y
-  rw [Matrix.conjTranspose_apply, Qubit.hadamard, Matrix.smul_apply, Matrix.smul_apply,
-    Matrix.of_apply, Matrix.of_apply, smul_eq_mul, smul_eq_mul, star_mul', hstar, mul_comm y.val]
-  congr 1
-  rcases F2_cases x with rfl | rfl <;> rcases F2_cases y with rfl | rfl <;> simp
 
 /-- The Hadamard gate is self-adjoint. -/
 theorem hadamard_conjTranspose (j : ι) : (hadamard j)ᴴ = hadamard j := by
@@ -486,7 +477,7 @@ private theorem rot_entry_mul_star (θ : ℝ) (v w : F2) :
       if w = v + 1 then Complex.exp ((-1 : ℂ) ^ (v.val + 1) * (2 * θ : ℝ) * Complex.I)
       else 1 := by
   rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  rcases F2_cases v with rfl | rfl <;> rcases F2_cases w with rfl | rfl <;>
+  rcases eq_zero_or_eq_one v with rfl | rfl <;> rcases eq_zero_or_eq_one w with rfl | rfl <;>
     simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide, map_mul,
       Complex.conj_ofReal] <;> ring_nf
 
@@ -513,7 +504,7 @@ theorem rot_comm_toMatrix (θ : ℝ) (j : ι) (P : Pauli ι) :
     funext t
     simp only [Pi.star_apply]
     have hx0 : P.x j = 0 := by
-      rcases F2_cases (P.x j) with h | h
+      rcases eq_zero_or_eq_one (P.x j) with h | h
       · exact h
       · exact absurd h hx
     rw [rot_entry_mul_star]
@@ -589,7 +580,7 @@ theorem rot_mem_hierarchy_zero_iff (θ : ℝ) (j : ι) :
     congr 1
     funext s
     simp only [Pi.smul_apply, smul_eq_mul, mul_one]
-    rcases F2_cases (s j) with h | h <;> rw [h]
+    rcases eq_zero_or_eq_one (s j) with h | h <;> rw [h]
     · congr 1; simp [show (0 : F2).val = 0 from rfl]
     · rw [← key]; congr 1; simp [show (1 : F2).val = 1 from rfl]
 
@@ -699,13 +690,6 @@ private theorem sq_sq_eq_of_sq_smul {c d : ℂ} {A : Matrix (ι → F2) (ι → 
   obtain ⟨δ, hδ, h2⟩ := hd'
   exact key ε δ hε hδ h1 h2
 
-private theorem coe_conj_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
-    ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-      Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  change (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * star (U : Matrix _ _ ℂ) = _
-  rw [Matrix.star_eq_conjTranspose]
-
 /-- The statement that the set `F` represents `C_k` modulo phases. -/
 private def RepModPhase (k : ℕ) (F : Set (Matrix.unitaryGroup (ι → F2) ℂ)) : Prop :=
   ∀ U ∈ hierarchy ι k, ∃ V ∈ F, ∃ c : ℂ,
@@ -725,7 +709,7 @@ private theorem finite_mod_phase_succ (k : ℕ) {F' : Set (Matrix.unitaryGroup (
       (U : M) * Pauli.toMatrix P * (U : M)ᴴ ∈ W := by
     intro U hU P
     obtain ⟨V, hV, c, hc⟩ := hrep _ (hU P)
-    rw [coe_conj_unitary] at hc
+    rw [coe_conj_toUnitary] at hc
     have hUU : (U : M)ᴴ * (U : M) = 1 := conjTranspose_mul_self U
     have hsq : c ^ 2 • ((V : M) * V) = 1 ∨ c ^ 2 • ((V : M) * V) = -1 := by
       have e : c ^ 2 • ((V : M) * V) =
@@ -809,7 +793,7 @@ theorem rot_conjTranspose (θ : ℝ) (j : ι) : (rot θ j)ᴴ = rot (-θ) j := b
   simp only [Pi.star_apply]
   rw [Complex.star_def, ← Complex.exp_conj]
   congr 1
-  rcases F2_cases (s j) with h | h <;>
+  rcases eq_zero_or_eq_one (s j) with h | h <;>
     simp [h, show (1 : F2).val = 1 from rfl, map_mul, Complex.conj_ofReal]
 
 private theorem mem_scalar_iff (U V : Matrix.unitaryGroup (ι → F2) ℂ) :

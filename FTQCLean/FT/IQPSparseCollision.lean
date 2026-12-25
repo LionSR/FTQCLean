@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPXEB
+import FTQCLean.ForMathlib.Combinatorics.Landau
 
 /-!
 # The exact second moment of sparse random IQP circuits
@@ -45,17 +46,13 @@ namespace Sparse
 
 variable {n : ℕ}
 
-/-- The pairs `i < j` of qubits, `binom(n, 2)` of them (`IQP.Sparse.card_pair`). -/
+/-- The pairs `i < j` of qubits, `binom(n, 2)` of them (`Landau.card_pair`). -/
 abbrev Pair (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
 
 /-- A layer of the sparse ensemble: a pair `i < j` and the exponents `(a, b, c)` of
 `Z_i^a Z_j^b CZ_{ij}^c` (arXiv:2404.19005, Theorem `lem:ac`: "a random two-qubit IQP circuit
 `D_{(i,j)}` on a random qubit pair"). -/
 abbrev Layer (n : ℕ) := Pair n × (Fin 3 → F2)
-
-/-- The number of pairs is `binom(n, 2)`. -/
-theorem card_pair (n : ℕ) : Fintype.card (Pair n) = n.choose 2 := by
-  rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin]
 
 /-- The phase polynomial `a z_i + b z_j + c z_i z_j` of one layer. -/
 def layerPhase (L : Layer n) (z : Fin n → F2) : F2 :=
@@ -258,10 +255,10 @@ theorem avgCollisionSparse_eq (ℓ : ℕ) (hn : 2 ≤ n) :
       simp only [hs, ↓reduceIte, hZ, implies_true]
       congr 1
       have hg := good_add_pqw hZ
-      rw [card_pair] at hg
+      rw [Landau.card_pair] at hg
       have hg' : (good Z : ℝ) = n.choose 2 - pqw (fun k => cls fun i => Z i k) := by
         rw [← hg]; push_cast; ring
-      rw [card_pair, hg']
+      rw [Landau.card_pair, hg']
       field_simp
     · have hs : ¬ ∑ i, Z i = 0 := fun h => hZ ((sum_eq_zero_iff_ev Z).1 h)
       simp [hs, hZ]
@@ -276,7 +273,7 @@ theorem avgCollisionSparse_eq (ℓ : ℕ) (hn : 2 ≤ n) :
 theorem three_sub_le_two_pow_mul_avgCollisionSparse (ℓ : ℕ) (hn : 2 ≤ n) :
     3 - 2 / 2 ^ n ≤ 2 ^ n * avgCollisionSparse n ℓ := by
   have hP : (0 : ℝ) < Fintype.card (Pair n) := by
-    rw [card_pair]; exact_mod_cast Nat.choose_pos hn
+    rw [Landau.card_pair]; exact_mod_cast Nat.choose_pos hn
   have hle : ∀ Z : Fin 4 → Fin n → F2, (good Z : ℝ) ≤ Fintype.card (Pair n) := fun Z => by
     rw [good, ← Finset.card_univ]
     exact_mod_cast Finset.card_filter_le _ _

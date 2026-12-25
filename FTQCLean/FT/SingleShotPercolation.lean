@@ -85,44 +85,40 @@ section Components
 
 variable {V : Type*} (Γ : SimpleGraph V)
 
-/-- The connected component of `u` in the subgraph induced on `X`. -/
-noncomputable def componentOf (X : Finset V) (u : V) : Finset V :=
-  open Classical in
-  X.filter fun v => ∃ hu : u ∈ X, ∃ hv : v ∈ X, (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩
-
 variable {Γ}
 
 theorem mem_componentOf {X : Finset V} {u v : V} :
-    v ∈ componentOf Γ X u ↔
+    v ∈ PeierlsPrivate.componentOf Γ X u ↔
       ∃ hu : u ∈ X, ∃ hv : v ∈ X, (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
   classical
-  simp only [componentOf, mem_filter]
+  simp only [PeierlsPrivate.componentOf, mem_filter]
   exact ⟨fun h => h.2, fun ⟨hu, hv, hr⟩ => ⟨hv, hu, hv, hr⟩⟩
 
-theorem self_mem_componentOf {X : Finset V} {u : V} (hu : u ∈ X) : u ∈ componentOf Γ X u :=
+theorem self_mem_componentOf {X : Finset V} {u : V} (hu : u ∈ X) : u ∈ PeierlsPrivate.componentOf Γ
+    X u :=
   mem_componentOf.2 ⟨hu, hu, SimpleGraph.Reachable.refl _⟩
 
-theorem componentOf_subset (X : Finset V) (u : V) : componentOf Γ X u ⊆ X := by
+theorem componentOf_subset (X : Finset V) (u : V) : PeierlsPrivate.componentOf Γ X u ⊆ X := by
   classical
   exact filter_subset _ _
 
 theorem reachable_induce_componentOf {X : Finset V} {u : V} (hu : u ∈ X) {a b : (X : Set V)}
     (ha : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ a) (W : (Γ.induce (X : Set V)).Walk a b) :
-    (Γ.induce (componentOf Γ X u : Set V)).Reachable
+    (Γ.induce (PeierlsPrivate.componentOf Γ X u : Set V)).Reachable
       ⟨a.val, mem_componentOf.2 ⟨hu, a.property, ha⟩⟩
       ⟨b.val, mem_componentOf.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
   induction W with
   | nil => exact SimpleGraph.Reachable.refl _
   | @cons x y z hxy W' ih =>
     have hy : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
-    have hstep : (Γ.induce (componentOf Γ X u : Set V)).Adj
+    have hstep : (Γ.induce (PeierlsPrivate.componentOf Γ X u : Set V)).Adj
         ⟨x.val, mem_componentOf.2 ⟨hu, x.property, ha⟩⟩
         ⟨y.val, mem_componentOf.2 ⟨hu, y.property, hy⟩⟩ := hxy
     exact hstep.reachable.trans (ih hy)
 
 theorem isConnectedFinset_componentOf {X : Finset V} {u : V} (hu : u ∈ X) :
-    Γ.IsConnectedFinset (componentOf Γ X u) := by
-  have : Nonempty (componentOf Γ X u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
+    Γ.IsConnectedFinset (PeierlsPrivate.componentOf Γ X u) := by
+  have : Nonempty (PeierlsPrivate.componentOf Γ X u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
   refine SimpleGraph.Connected.mk fun a b => ?_
   obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.property
   obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.property
@@ -147,14 +143,14 @@ theorem Sep.mem {X Y : Finset V} (h : Sep Γ X Y) {u v : V} (hu : u ∈ Y) (hv :
 theorem Sep.mem' {X Y : Finset V} (h : Sep Γ X Y) {u v : V} (hu : u ∈ Y) (hv : v ∈ X)
     (hadj : Γ.Adj v u) : v ∈ Y := h.mem hu hv hadj.symm
 
-theorem sep_componentOf (X : Finset V) (u : V) : Sep Γ X (componentOf Γ X u) := by
+theorem sep_componentOf (X : Finset V) (u : V) : Sep Γ X (PeierlsPrivate.componentOf Γ X u) := by
   refine ⟨componentOf_subset X u, fun x hx y hyX hy hadj => hy ?_⟩
   obtain ⟨huS, hxS, hux⟩ := mem_componentOf.1 hx
   have hadj' : (Γ.induce (X : Set V)).Adj ⟨x, hxS⟩ ⟨y, hyX⟩ := hadj
   exact mem_componentOf.2 ⟨huS, hyX, hux.trans hadj'.reachable⟩
 
 theorem Sep.componentOf_subset {X Y : Finset V} (h : Sep Γ X Y) {u : V} (hu : u ∈ Y) :
-    componentOf Γ X u ⊆ Y := by
+    PeierlsPrivate.componentOf Γ X u ⊆ Y := by
   intro w hw
   obtain ⟨huX, hwX, ⟨W⟩⟩ := mem_componentOf.1 hw
   suffices ∀ {a b : (X : Set V)}, (Γ.induce (X : Set V)).Walk a b → a.val ∈ Y → b.val ∈ Y from
@@ -506,7 +502,7 @@ theorem combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z
     (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
     (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
     (hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
+      (1 + 2 * K * (Δ + 1)) * #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) < W)
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
     ∃ y ∈ S, hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ≤
       20 * K * hammingNorm (res Y.toRight (errC Φ)) := by
@@ -518,7 +514,7 @@ theorem combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z
     have h2 : L.filter (PY (∅ : Finset (Q ⊕ κ))) = [] :=
       List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
     simp [h1, h2]
-  set C := componentOf (clusterGraph HX G) (supp Φ L) v
+  set C := PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v
   have hCY : C ⊆ Y := hY.componentOf_subset hv
   have hC : Sep (clusterGraph HX G) (supp Φ L) C := sep_componentOf _ _
   have hvC : v ∈ C := self_mem_componentOf (hY.1 hv)
@@ -576,10 +572,11 @@ theorem decodes_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W t 
   have hterm' : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)) :=
     fun F hF => hterm F hF
   have hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W := by
+      (1 + 2 * K * (Δ + 1)) * #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) <
+      W := by
     intro v hv
     have hle := card_le_of_sep hcol (sep_componentOf (Γ := clusterGraph HX G) (supp Φ L) v) hL
-    have hlt : #(componentOf (clusterGraph HX G) (supp Φ L) v) < t := by
+    have hlt : #(PeierlsPrivate.componentOf (clusterGraph HX G) (supp Φ L) v) < t := by
       by_contra h
       push Not at h
       have := hΦ _ h (isConnectedFinset_componentOf hv)

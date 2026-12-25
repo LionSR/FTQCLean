@@ -108,6 +108,15 @@ theorem sqrt_inv_card_mul_self (V : Type) [Fintype V] :
 variable {V n : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n]
   (F : HermitianErrorBasis V n)
 
+/-- The sign of the identity operator is one. -/
+theorem sign_eq_one_of_op_eq_one [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) :
+    F.sign u v₀ = 1 := by
+  have h := F.op_mul_op_mul_op u v₀
+  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
+  obtain ⟨a⟩ := ‹Nonempty n›
+  have := congrFun (congrFun h a) a
+  simpa using this.symm
+
 section Expansion
 
 /-- Pairing a combination of the basis operators with one of them by the trace reads off its
@@ -746,23 +755,6 @@ theorem sum_neg_one_pow_form (x : Symp ι F2) :
     have : (2 : ℂ) * S = 0 := by linear_combination hS
     simpa using this
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- In characteristic two, `v + w = 0` exactly when `v = w`. -/
-theorem symp_add_eq_zero_iff {v w : Symp ι F2} : v + w = 0 ↔ v = w := by
-  constructor
-  · intro h
-    funext i
-    have := congrFun h i
-    simp only [Pi.add_apply, Pi.zero_apply] at this
-    revert this
-    generalize v i = a
-    generalize w i = b
-    revert a b
-    decide
-  · rintro rfl
-    funext i
-    exact CharTwo.add_self_eq_zero _
-
 /-- The Hermitian Pauli matrices of `n` qubits, the tensor products of `I`, `X`, `Y`, `Z`, as a
 Hermitian error basis indexed by the binary symplectic space; the sign of the conjugation is
 `(-1)` to the symplectic form (Gottesman, Section 3.1, p. 46, and Proposition 3.14, p. 56). -/
@@ -790,7 +782,7 @@ noncomputable def hermBasis (ι : Type) [Fintype ι] [DecidableEq ι] :
         (-1 : ℂ) ^ (Symp.form u v).val * star ((-1 : ℂ) ^ (Symp.form u w).val) =
           (-1 : ℂ) ^ (Symp.form u (v + w)).val := fun u ↦ by
       rw [map_add, F2.neg_one_pow_val_add, star_pow, star_neg, star_one]
-    simp_rw [h, sum_neg_one_pow_form, symp_add_eq_zero_iff]
+    simp_rw [h, sum_neg_one_pow_form, F2.module_add_eq_zero_iff]
   trace_op_mul_op v w := by
     rw [trace_toMatrix_herm_mul]
     simp [ZMod.card]
@@ -850,7 +842,7 @@ theorem coeff_allZ_eq_zero_of_mem_siteErrors {t : ℕ} (ht : t < Fintype.card ι
   refine (Pauli.hermBasis ι).coeff_eq_zero_of_mem_span ?_ hA
   rintro _ ⟨P, hP, rfl⟩
   have hne : (Pauli.herm (allZ ι) * P).toSymp ≠ 0 := by
-    rw [GenPauli.toSymp_mul, Pauli.toSymp_herm, ne_eq, Pauli.symp_add_eq_zero_iff]
+    rw [GenPauli.toSymp_mul, Pauli.toSymp_herm, ne_eq, F2.module_add_eq_zero_iff]
     intro h
     have h1 : Symp.weight (allZ ι) ≤ t := by
       rw [h]

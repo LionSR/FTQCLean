@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Crypto.BB84Classical
 import FTQCLean.Quantum.EntanglementDistillation
 import FTQCLean.Quantum.Channel.Operations
+import FTQCLean.Quantum.Register.MatrixIdentities
 import QICLean.Analysis.TraceNorm.PureStateTraceDistance
 
 /-!
@@ -272,18 +273,12 @@ end Distillation
 
 section KeySecurity
 
-/-- `⟨x|x⟩` is the sum of the squared moduli. -/
-theorem star_dotProduct_self_eq {n : Type} [Fintype n] (x : n → ℂ) :
-    star x ⬝ᵥ x = ((∑ i, ‖x i‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_sum,
-    Complex.ofReal_pow]
-
 /-- A vector with `⟨x|x⟩ = 1` is a unit vector of the Euclidean space. -/
 theorem norm_toLp_eq_one {n : Type} [Fintype n] {x : n → ℂ} (hx : star x ⬝ᵥ x = 1) :
     ‖(WithLp.toLp 2 x : EuclideanSpace ℂ n)‖ = 1 := by
   have h2 : ‖(WithLp.toLp 2 x : EuclideanSpace ℂ n)‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq]
-    have h := congrArg Complex.re ((star_dotProduct_self_eq x).symm.trans hx)
+    have h := congrArg Complex.re ((star_dotProduct_self_eq_sum x).symm.trans hx)
     rw [Complex.ofReal_re, Complex.one_re] at h
     exact h
   have h0 := norm_nonneg (WithLp.toLp 2 x : EuclideanSpace ℂ n)
@@ -402,7 +397,7 @@ theorem exists_unit_overlap [Nonempty E] (e : E → ℂ) :
       ‖star e' ⬝ᵥ e‖ ^ 2 = (star e ⬝ᵥ e).re := by
   classical
   set F : ℝ := ∑ i, ‖e i‖ ^ 2 with hF
-  have heF : star e ⬝ᵥ e = (F : ℂ) := star_dotProduct_self_eq e
+  have heF : star e ⬝ᵥ e = (F : ℂ) := star_dotProduct_self_eq_sum e
   have hF0 : 0 ≤ F := Finset.sum_nonneg fun _ _ => sq_nonneg _
   rw [heF, Complex.ofReal_re]
   by_cases he : F = 0

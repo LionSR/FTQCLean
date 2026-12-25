@@ -186,18 +186,6 @@ theorem protZ (a b : ℕ) (v : RQ a b → F2) (hv : HX a b *ᵥ v = 0) (hw : ham
 
 /-! ### Two helper facts -/
 
-theorem hammingNorm_comp_le {α β : Type*} [Fintype α] [Fintype β] (e : α ↪ β) (x : β → F2) :
-    hammingNorm (x ∘ e) ≤ hammingNorm x := by
-  classical
-  unfold hammingNorm
-  calc #(univ.filter fun f => (x ∘ e) f ≠ 0)
-      = #((univ.filter fun f => (x ∘ e) f ≠ 0).map e) := (card_map _).symm
-    _ ≤ #(univ.filter fun s => x s ≠ 0) := by
-        apply card_le_card
-        intro s hs
-        obtain ⟨f, hf, rfl⟩ := mem_map.mp hs
-        simpa using hf
-
 /-- The dot product with a vector vanishing on the new qubits is read on the old ones. -/
 theorem dot_restrict {Q P : Type} [Fintype Q] [Fintype P] (ι : Q ↪ P)
     (v x : P → F2) (hv : ∀ p, IsNew ι p → v p = 0) : v ⬝ᵥ x = (v ∘ ι) ⬝ᵥ (x ∘ ι) := by
@@ -444,7 +432,7 @@ theorem grow₁_protZ (h : a ≤ a') (v : RQ a' b → F2)
     (hv : ∀ c, (grow₁ (b := b) h).oldX c = true → (HX a' b *ᵥ v) c = 0)
     (hw : hammingNorm v < a + 1) : xL a' b ⬝ᵥ v = 0 := by
   rw [dot_restrict (emb₁ h) _ _ (xL_new₁ h), xL_emb₁]
-  refine protZ a b (v ∘ emb₁ h) ?_ ((hammingNorm_comp_le _ v).trans_lt hw)
+  refine protZ a b (v ∘ emb₁ h) ?_ ((DistProblem.hammingNorm_comp_emb_le _ v).trans_lt hw)
   funext ⟨c, j₂⟩
   have h1 := hv (⟨c.val, by omega⟩, j₂) (decide_eq_true c.isLt)
   change HX a' b (⟨c.val, by omega⟩, j₂) ⬝ᵥ v = 0 at h1
@@ -649,7 +637,7 @@ theorem grow₂_protX (h : b ≤ b') (v : RQ a b' → F2)
     (hv : ∀ c, (grow₂ (a := a) h).oldZ c = true → (HZ a b' *ᵥ v) c = 0)
     (hw : hammingNorm v < b + 1) : zL a b' ⬝ᵥ v = 0 := by
   rw [dot_restrict (emb₂ h) _ _ (zL_new₂ h), zL_emb₂]
-  refine protX a b (v ∘ emb₂ h) ?_ ((hammingNorm_comp_le _ v).trans_lt hw)
+  refine protX a b (v ∘ emb₂ h) ?_ ((DistProblem.hammingNorm_comp_emb_le _ v).trans_lt hw)
   funext ⟨j₁, i₂⟩
   have h1 := hv (j₁, ⟨i₂.val, by omega⟩) (decide_eq_true i₂.isLt)
   change HZ a b' (j₁, ⟨i₂.val, by omega⟩) ⬝ᵥ v = 0 at h1

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.GraphState
 
 /-!
@@ -321,12 +322,12 @@ def LCEquiv (S T : StabCode ι) : Prop :=
   ∃ φ : PauliAut ι, φ.IsLocalClifford ∧ S.mapAut φ = T
 
 theorem LCEquiv.refl (S : StabCode ι) : LCEquiv S S :=
-  ⟨1, PauliAut.isLocalClifford_one, mapAut_one S⟩
+  ⟨1, PauliAut.isLocalClifford_one, mapAut_one_eq_self S⟩
 
 theorem LCEquiv.symm {S T : StabCode ι} (h : LCEquiv S T) : LCEquiv T S := by
   obtain ⟨φ, hφ, rfl⟩ := h
   refine ⟨φ⁻¹, PauliAut.isLocalClifford_inv hφ, ?_⟩
-  rw [mapAut_mul, inv_mul_cancel, mapAut_one]
+  rw [mapAut_mul, inv_mul_cancel, mapAut_one_eq_self]
 
 theorem LCEquiv.trans {S T U : StabCode ι} (h₁ : LCEquiv S T) (h₂ : LCEquiv T U) :
     LCEquiv S U := by

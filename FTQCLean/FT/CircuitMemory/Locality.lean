@@ -317,13 +317,6 @@ theorem detRow_mIdx_inl {t : Fin (T + 2)} {b : Fin S.nZ} {r : Fin (T + 1)} {b' :
     exact ⟨rfl, rfl⟩
 
 omit [DecidableEq V] [Fintype V] in
-theorem ne_zero_or_of_add {x y : F2} (h : x + y ≠ 0) : x ≠ 0 ∨ y ≠ 0 := by
-  by_contra h'
-  push Not at h'
-  rw [h'.1, h'.2, add_zero] at h
-  exact h rfl
-
-omit [DecidableEq V] [Fintype V] in
 theorem off_xs_succ_lt (a : Fin S.nX) (k : Fin S.W) :
     off (Sum.inl (a, k) : RSlot S) + 1 < S.K := by
   have h1 := off_xs_lt (S := S) a k
@@ -361,7 +354,7 @@ theorem H_support (zL : V → F2) {d : Fin (T + 2) × Fin S.nZ} {μ : Mech V S.n
           (off (Sum.inl (a, k) : RSlot S) + 1) + S.K * r.val := by
         rw [code_round]; ring
       rw [hstep] at h
-      rcases ne_zero_or_of_add h with h1 | h1
+      rcases F2.ne_zero_or_ne_zero_of_add_ne_zero h with h1 | h1
       · obtain ⟨ht, hr, htouch⟩ := xa_support (step_le_of_round (off_xs_succ_lt a k) r)
           (right_ne_zero_of_mul h1)
         refine ⟨?_, htouch⟩
@@ -379,7 +372,7 @@ theorem H_support (zL : V → F2) {d : Fin (T + 2) × Fin S.nZ} {μ : Mech V S.n
           (off (Sum.inr (Sum.inl (b', k)) : RSlot S) + 1) + S.K * r.val := by
         rw [code_round]; ring
       rw [hstep] at h
-      rcases ne_zero_or_of_add h with h1 | h1
+      rcases F2.ne_zero_or_ne_zero_of_add_ne_zero h with h1 | h1
       · have h2 := right_ne_zero_of_mul h1
         rcases hq : S.sZ b' k with _ | q
         · rw [hq] at h2; exact absurd rfl h2

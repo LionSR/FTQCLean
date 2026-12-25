@@ -250,7 +250,7 @@ theorem levelReduces_attempts {I : Type*} [Fintype I] {q P : ℝ} (hq : 0 ≤ q)
   · have hprod : ∏ _x ∈ (instFull W j : Finset (Inst Lk αe αg)),
         ∑ i ∈ range N, ((Cn : ℝ) * q) ^ i ≤ (1 / (1 - (Cn : ℝ) * q)) ^ K := by
       refine (prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => pow_nonneg hQ _)
-        fun _ _ => geom_sum_le_inv hQ hCq N).trans ?_
+        fun _ _ => MasterTheorem.geom_le hQ hCq N).trans ?_
       rw [prod_const]
       exact pow_le_pow_right₀ hge1 (hK j)
     calc (∑ M ∈ T.mal j, q ^ #M) * ∏ _x ∈ (instFull W j : Finset (Inst Lk αe αg)),

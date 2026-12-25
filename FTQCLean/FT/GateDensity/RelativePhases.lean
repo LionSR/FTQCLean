@@ -66,7 +66,7 @@ theorem relative_phases_of_nonreal {z : ℂ} (hz : z.im ≠ 0)
       hd, move_diag s _ hd', Matrix.diagonal_mul_diagonal]
     rfl
   have hnorm (i : N) : d i * star (d i) = 1 := by
-    have eq := mul_conjTranspose_self' D.property
+    have eq := mul_conjTranspose_of_mem_unitaryGroup D.property
     rw [hd, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal] at eq
     simpa using congrArg (fun X : Mat => X i i) eq
   refine ⟨z, hz, ?_⟩

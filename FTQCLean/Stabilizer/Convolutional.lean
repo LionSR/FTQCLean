@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Convolutional
+import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Symplectic.Reindex
 
@@ -429,31 +430,13 @@ section Isotropic
 
 variable {ν κ : Type*} [Fintype ν]
 
-/-- Every isotropic subspace of the symplectic space is the space of classes of some
-stabilizer: choose a basis and lift it to commuting Hermitian Paulis. -/
-theorem exists_stabCode_hat_eq {V : Submodule F2 (Symp ν F2)} (hV : Symp.IsIsotropic V) :
-    ∃ S : StabCode ν, S.hat = V := by
-  let b := Module.finBasis F2 V
-  let M : Fin (Module.finrank F2 V) → Pauli ν := fun i => Pauli.herm (b i).val
-  have hH : ∀ i, (M i).IsHermitian := fun i => Pauli.isHermitian_herm _
-  have hc : ∀ i j, Commute (M i) (M j) := fun i j => by
-    rw [Pauli.commute_iff, Pauli.toSymp_herm, Pauli.toSymp_herm]
-    exact Symp.isIsotropic_iff.1 hV _ (b i).property _ (b j).property
-  have hfun : (fun i => (M i).toSymp) = V.subtype ∘ b := funext fun i => Pauli.toSymp_herm _
-  have hi : GenPauli.IsIndependent M := by
-    rw [GenPauli.isIndependent_iff, hfun]
-    exact b.linearIndependent.map' V.subtype V.ker_subtype
-  refine ⟨StabCode.ofGenerators M hH hc hi, ?_⟩
-  rw [(StabCode.ofGenerators_isBasis M hH hc hi).isGeneratedBy.hat_eq, hfun, Set.range_comp,
-    Submodule.span_image, b.span_eq, Submodule.map_top, Submodule.range_subtype]
-
 /-- A stabilizer whose space of classes is the given isotropic subspace. -/
 def stabOfIsotropic (V : Submodule F2 (Symp ν F2)) (hV : Symp.IsIsotropic V) : StabCode ν :=
-  (exists_stabCode_hat_eq hV).choose
+  (StabCode.exists_stabCode_hat_eq hV).choose
 
 @[simp] theorem hat_stabOfIsotropic (V : Submodule F2 (Symp ν F2)) (hV : Symp.IsIsotropic V) :
     (stabOfIsotropic V hV).hat = V :=
-  (exists_stabCode_hat_eq hV).choose_spec
+  (StabCode.exists_stabCode_hat_eq hV).choose_spec
 
 /-- The span of pairwise orthogonal vectors is isotropic. -/
 theorem isIsotropic_span {g : κ → Symp ν F2} (h : ∀ i j, Symp.form (g i) (g j) = 0) :

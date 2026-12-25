@@ -158,7 +158,7 @@ theorem act_runC_ftW (E : STower.Circuit Out) (σ : E.L → ℕ)
   funext p
   obtain ⟨s, x⟩ := p
   have key := runC_ftW E σ hE hσ
-  have hfl : ∀ c, (s + U'.flip) (Sum.inr c) = s (Sum.inr c) := fun c => QCoh.bool_add_false _
+  have hfl : ∀ c, (s + U'.flip) (Sum.inr c) = s (Sum.inr c) := fun c => bool_add_false _
   by_cases h : ∀ c : WCell (sft E.fixC).prog (sftTime E.fixC σ), s (Sum.inr c) = false
   · have hph : U'.ph s = U.ph fun l => s (Sum.inl l) := by
       refine (Fintype.prod_sum_type fun l => U'.cph l (s l)).trans ?_

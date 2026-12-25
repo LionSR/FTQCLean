@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Tower.CoherentEntangledInput
 
 /-!
@@ -91,21 +92,21 @@ theorem sum_abs_adaptLaw_sub_le' [Fintype Out] (ψ φ : (A.C.Q → F2) → ℂ) 
     ∑ x, |A.adaptLaw (vecMulVec ψ (star ψ)) x - A.adaptLaw (vecMulVec φ (star φ)) x| ≤
       vn (ψ - φ) * (vn ψ + vn φ) := by
   set a : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
+    ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with ha
   set b : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
+    ‖(WithLp.toLp 2 (consK A m *ᵥ φ) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hb
   set d : (A.C.L → Bool) → ℝ := fun m =>
-    ‖(WithLp.toLp 2 (brK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
-  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(brK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(brK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
-  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(brK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
+    ‖(WithLp.toLp 2 (consK A m *ᵥ (ψ - φ)) : EuclideanSpace ℂ (A.C.Q → F2))‖ with hd
+  have ha2 : ∀ m, a m ^ 2 = ∑ τ, ‖(consK A m *ᵥ ψ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hb2 : ∀ m, b m ^ 2 = ∑ τ, ‖(consK A m *ᵥ φ) τ‖ ^ 2 := fun m => norm_toLp_sq _
+  have hd2 : ∀ m, d m ^ 2 = ∑ τ, ‖(consK A m *ᵥ (ψ - φ)) τ‖ ^ 2 := fun m => norm_toLp_sq _
   have hab : ∀ m, |a m ^ 2 - b m ^ 2| ≤ d m * a m + d m * b m := by
     intro m
-    have h1 : d m = ‖(WithLp.toLp 2 (brK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
-        WithLp.toLp 2 (brK A m *ᵥ φ)‖ := by
+    have h1 : d m = ‖(WithLp.toLp 2 (consK A m *ᵥ ψ) : EuclideanSpace ℂ (A.C.Q → F2)) -
+        WithLp.toLp 2 (consK A m *ᵥ φ)‖ := by
       simp only [hd, mulVec_sub, WithLp.toLp_sub]
-    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (brK A m *ᵥ ψ) :
-      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (brK A m *ᵥ φ))
+    have h2 := abs_norm_sub_norm_le (WithLp.toLp 2 (consK A m *ᵥ ψ) :
+      EuclideanSpace ℂ (A.C.Q → F2)) (WithLp.toLp 2 (consK A m *ᵥ φ))
     rw [← h1] at h2
     have ha0 : 0 ≤ a m := norm_nonneg _
     have hb0 : 0 ≤ b m := norm_nonneg _
@@ -175,8 +176,7 @@ theorem sum_wgt_badSet_le_mix {n : ℕ} {ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q) �
     (hp : 0 ≤ p) (hL : LeafStochMix (leafQ A M F) ψ p) :
     ∑ β ∈ badSet F, ∑ k, wgt (leafQ A M F) (ψ k) β ≤
       Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) := by
-  refine (sum_biUnion_le_of_nonneg (fun β => sum_nonneg fun k _ => wgt_nonneg (ψ k) β) _
-    _).trans ?_
+  refine (PSWiring.sum_biUnion_le (fun β => sum_nonneg fun k _ => wgt_nonneg (ψ k) β)).trans ?_
   have h1 : ∀ rS ∈ (Finset.univ : Finset Rm) ×ˢ F.mal,
       ∑ β ∈ Finset.univ.filter (fun β : Rm × F.Lv → Bool => ∀ x ∈ rS.2, β (rS.1, x) = true),
         ∑ k, wgt (leafQ A M F) (ψ k) β ≤ p ^ (2 ^ F.dep) := by

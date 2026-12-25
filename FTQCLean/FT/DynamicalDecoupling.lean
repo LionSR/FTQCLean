@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Numerics.TrotterMultiTerm
 import FTQCLean.Quantum.Channel.ErrorModels
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -130,16 +131,6 @@ theorem norm_exp_sub_one_sub_le (x : 𝔸) : ‖exp x - 1 - x‖ ≤ Real.exp �
 theorem exp_sub_one_sub_nonneg (t : ℝ) : 0 ≤ Real.exp t - 1 - t := by
   linarith [Real.add_one_le_exp t]
 
-/-- The real function `t ↦ e^t - 1 - t` is monotone on `[0, ∞)`. -/
-theorem exp_sub_one_sub_mono {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    Real.exp a - 1 - a ≤ Real.exp b - 1 - b := by
-  have h1 : 1 + (b - a) ≤ Real.exp (b - a) := by linarith [Real.add_one_le_exp (b - a)]
-  have h2 : Real.exp b = Real.exp a * Real.exp (b - a) := by
-    rw [← Real.exp_add]; ring_nf
-  have h3 : 1 ≤ Real.exp a := Real.one_le_exp ha
-  rw [h2]
-  nlinarith
-
 /-- `e^s - 1 - s ≤ s²` for `0 ≤ s ≤ 1`. -/
 theorem exp_sub_one_sub_le_sq {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤ 1) :
     Real.exp s - 1 - s ≤ s ^ 2 := by
@@ -213,7 +204,7 @@ theorem norm_prod_exp_sub_exp_sum_le (l : List 𝔸) :
       2 * (Real.exp (l.map norm).sum - 1 - (l.map norm).sum) := by
   have h1 := (norm_prod_exp_sub_le l).2
   have h2 := norm_exp_sub_one_sub_le l.sum
-  have h3 := exp_sub_one_sub_mono (norm_nonneg l.sum) (norm_list_sum_le' l)
+  have h3 := TrotterMultiTerm.exp_sub_one_sub_mono (norm_nonneg l.sum) (norm_list_sum_le' l)
   have heq : (l.map exp).prod - exp l.sum =
       ((l.map exp).prod - 1 - l.sum) - (exp l.sum - 1 - l.sum) := by abel
   rw [heq]
@@ -387,11 +378,6 @@ theorem coe_sysUnitary [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b]
       Matrix (n × b) (n × b) ℂ) = sysOp A :=
   rfl
 
-theorem sum_kronecker {ι : Type*} (s : Finset ι) (f : ι → Matrix n n ℂ) (B : Matrix b b ℂ) :
-    (∑ i ∈ s, f i) ⊗ₖ B = ∑ i ∈ s, f i ⊗ₖ B := by
-  ext x y
-  simp [Matrix.sum_apply, Finset.sum_mul]
-
 variable {V : Type} [Fintype V] [DecidableEq V]
 
 /-- **Every system–bath operator has a Pauli expansion on the system**:
@@ -406,21 +392,12 @@ theorem eq_sum_kronecker [Fintype n] [DecidableEq n] [Nonempty n]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [kronecker_apply, Matrix.of_apply, mul_comm]
 
-/-- The sign of conjugating the identity element of a Hermitian error basis is `1`. -/
-theorem sign_eq_one_of_op_eq_one [Fintype n] [DecidableEq n] [Nonempty n]
-    (F : HermitianErrorBasis V n) {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) : F.sign u v₀ = 1 := by
-  have h := F.op_mul_op_mul_op u v₀
-  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
-  obtain ⟨i⟩ := ‹Nonempty n›
-  have := congr_fun (congr_fun h i) i
-  simpa using this.symm
-
 /-- The sign characters sum to `|V|` at the identity and to `0` elsewhere. -/
 theorem sum_sign_eq [Fintype n] [DecidableEq n] [Nonempty n] (F : HermitianErrorBasis V n)
     {v₀ : V} (h₀ : F.op v₀ = 1) (v : V) :
     ∑ u, F.sign u v = if v = v₀ then (Fintype.card V : ℂ) else 0 := by
   rw [← F.sum_sign_mul_star v v₀]
-  simp [sign_eq_one_of_op_eq_one F h₀]
+  simp [HermitianErrorBasis.sign_eq_one_of_op_eq_one F h₀]
 
 /-- **The decoupling identity** (Viola–Knill–Lloyd, the decoupling-group condition). Averaging
 a system–bath Hamiltonian `∑_v σ_v ⊗ B_v` over conjugation by the system operators `σ_u ⊗ 1` of a

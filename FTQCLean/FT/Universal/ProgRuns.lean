@@ -301,7 +301,7 @@ theorem trSteps_mulVec_mem (hA : Plain A) (o : A.C.L → F2) {P : List (A.C.L ×
       simp only [qupd, skraus, hh', hkraus_zero, baseH, Bool.false_eq_true, ↓reduceIte] at h
       by_cases hp : A.ph (qrec A.C.basis 0 P m) l
       · simp only [hp, ↓reduceIte, STower.faultX_zero, STower.faultZ_zero, toF_zero,
-          MagicRealize.pmat_zero_zero', Matrix.one_mul] at h ⊢
+          QCoh.pmat_zero_zero, Matrix.one_mul] at h ⊢
         have hk : Complex.exp (-(Real.pi / 4 * Complex.I)) ≠ 0 := Complex.exp_ne_zero _
         cases hd : A.C.dg l
         · rw [hd, sgate_false_eq, smul_mulVec, liftR_smul] at h

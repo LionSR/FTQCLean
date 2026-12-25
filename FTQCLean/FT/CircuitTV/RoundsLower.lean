@@ -161,7 +161,7 @@ theorem H_idleSetAt_of (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
   change ∑ μ ∈ idleSetAt S r X, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
   rw [sum_flip_idleSetAt (zSupp_detRowE E d), F2.sum_eq_dotProduct_indicator]
   by_cases hd : d ∈ E
-  · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+  · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
   · simp only [detRowE, hd, ↓reduceIte]
     exact hH d hd
 
@@ -197,7 +197,7 @@ theorem tvR_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
     {v : O → F2} (hv : v ≠ 0) (hWr : ∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o)
     {k : ℕ} (hk : X.card ≤ 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+      statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
           (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
             (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -234,7 +234,7 @@ theorem tvR_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card ≤ 2 * k)
     (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-      tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+      statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
           (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
             (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -273,7 +273,7 @@ theorem tvR_threshold_depol_rounds (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -287,7 +287,7 @@ theorem tvR_threshold_depol_rounds (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
         ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k →
         k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -320,7 +320,7 @@ theorem tvR_threshold_depol_rounds_on (B : LinearCode F2 V) (hB : B ≤ (⊥ : L
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -334,7 +334,7 @@ theorem tvR_threshold_depol_rounds_on (B : LinearCode F2 V) (hB : B ≤ (⊥ : L
         ∀ {v : O → F2}, v ≠ 0 → (∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o) →
         ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -367,7 +367,7 @@ theorem tvRH_depol_rounds_on_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearC
     {v : O → F2} (hv : v ≠ 0) (hWr : ∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o)
     {k : ℕ} (hk : X.card ≤ 2 * k) (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+      statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T)
             (star (plusInput S.sh T))) (depolWeight S.sh T p))
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -409,7 +409,7 @@ theorem tvRH_depol_rounds_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
     (ho : dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0) {k : ℕ} (hk : X.card ≤ 2 * k)
     (hkX : k ≤ X.card) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-      tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+      statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T)
             (star (plusInput S.sh T))) (depolWeight S.sh T p))
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -443,7 +443,7 @@ theorem tvRH_threshold_depol_rounds (B : LinearCode F2 V)
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -457,7 +457,7 @@ theorem tvRH_threshold_depol_rounds (B : LinearCode F2 V)
         ∀ {o₁ : O}, dReg (W o₁) 0 ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k →
         k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T)
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -491,7 +491,7 @@ theorem tvRH_threshold_depol_rounds_on (B : LinearCode F2 V)
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -506,7 +506,7 @@ theorem tvRH_threshold_depol_rounds_on (B : LinearCode F2 V)
         ∀ {v : O → F2}, v ≠ 0 → (∀ o, ∀ r ∈ 𝓑, dReg (W o) r.val ⬝ᵥ F2.indicator X = v o) →
         ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by

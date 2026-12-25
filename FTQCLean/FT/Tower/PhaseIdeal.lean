@@ -106,12 +106,6 @@ theorem sft_prog (C : Circuit Out) : (sft C).prog = ftProg C.prog := rfl
 
 theorem sft_basis (C : Circuit Out) : (sft C).basis = ftBasis C.prog C.basis false := rfl
 
-theorem sft_had (C : Circuit Out) : (sft C).had = ftHad C.prog C.had := rfl
-
-theorem sft_ph (C : Circuit Out) : (sft C).ph = ftHad C.prog C.ph := rfl
-
-theorem sft_dg (C : Circuit Out) : (sft C).dg = ftDg C.prog C.dg := rfl
-
 theorem sft_readout (C : Circuit Out) (r : (sft C).L → Bool) :
     (sft C).readout r = C.readout (decRecS C.prog C.had C.ph C.basis false r) := rfl
 
@@ -316,14 +310,6 @@ theorem lift_block4 (hP : (P.map Prod.fst).Nodup) (β had ph dg : L → Bool) (c
     subst hy
     obtain ⟨C1, C2⟩ := B2 _ hV
     exact ⟨fun q hq => C1 q hq, fun q' hq' => C2 q' hq'⟩
-
-omit [Fintype Q] [Fintype L] in
-theorem ftHad_true (had : L → Bool) (l : L) (i : Fin 7) :
-    ftHad P had (gs P l (Sum.inr (true, i))) = false := rfl
-
-omit [Fintype Q] [Fintype L] in
-theorem ftHad_inl (had : L → Bool) (l : L) (p : PLoc) :
-    ftHad P had (gs P l (Sum.inl p)) = false := rfl
 
 /-- **The transversal phase gadget lifts the phase gate**: `(S†)^⊗7` acts on Hamming codewords as
 the logical `S` (and `S^⊗7` as `S†`), by `ham_wt`. -/

@@ -182,7 +182,7 @@ theorem pkrS_push (β : Bool) (q : Q) (π : Pauli Q) (b : Bool) :
       Matrix.mul_assoc, e', ← Matrix.mul_assoc (pkr _ _ b),
       pkr_mul_mpow_meas (pmatX_mul_self q), Matrix.smul_mul,
       pkr_mul_mpow_flip (pmatZ_mul_self q) (zq_mul_xq q), Matrix.mul_smul]
-    simp only [↓reduceIte, QCoh.bool_add_false]
+    simp only [↓reduceIte, bool_add_false]
 
 /-- **The exact push of a Pauli operator through an ideal location** (Section 14.4.2). -/
 theorem skraus_xpush (β h p d g : Bool) (op : Op Q) (π : Pauli Q) (b : Bool) :

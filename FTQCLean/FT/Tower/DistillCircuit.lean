@@ -50,14 +50,6 @@ stages `st0`–`st11`) is:
   protocol, on the state of the magic qubits (`corrInput_of_rec`; a wrong teleportation record is a
   phase error on its magic state, `corrInput`). `kr_prog_output`: when the protocol outputs `|T⟩`,
   so does the gadget.
-* `gadget_output_T` (**correctness at `t = 1`, circuit level**): if the 15 input magic states are
-  `T^{⊗ 15} χ` with `χ` depending on the magic register only through one magic state `j` (an
-  arbitrary bad magic state, arbitrarily entangled with the rest), the teleportation corrections
-  of the other 14 are chosen on their true records and the final correction on the true event
-  `s ≠ 0`, then for every branch the output qubit is exactly `|T⟩` in a product with the rest:
-  `K_m ψ (σ, 1) ⟨0|T⟩ = K_m ψ (σ, 0) ⟨1|T⟩`. This is the circuit form of
-  `DistillCorrect.sum_ketBra_kraus_of_local` (one bad magic state) and of
-  `DistillCorrect.krausFlip_mulVec_of_local` (one flipped teleportation record) at once.
 * `gadget_perfect_ne_zero`: on perfect magic states the gadget does not vanish (non-vacuity).
 * `circ`, `causal_circ`, `fcirc`, `krausOf_fcirc`: the gadget is an `MTower.FCircuit` with causal
   feed-forward (the correction of the magic state `p` reads its measurement, the output
@@ -79,6 +71,7 @@ Generic tools: `skprod_layerE` (a layer of single-qubit locations acts by a prod
 -/
 
 open Matrix Finset
+open F2 (eq_zero_or_eq_one)
 
 namespace DistillCircuit
 
@@ -195,14 +188,6 @@ theorem onSite_mulVec_apply (q : Q) (K : Matrix F2 F2 ℂ) (v : (Q → F2) → �
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
-theorem actsBy_onSite (q : Q) (K : Matrix F2 F2 ℂ) :
-    ActsBy (Qubit.onSite q K) q fun x a => K x a :=
-  onSite_mulVec_apply q K
-
-theorem actsBy_zero (q : Q) : ActsBy (0 : Matrix (Q → F2) (Q → F2) ℂ) q fun _ _ => 0 := by
-  intro v s
-  simp
-
 theorem actsBy_one (q : Q) :
     ActsBy (1 : Matrix (Q → F2) (Q → F2) ℂ) q fun x a => if a = x then 1 else 0 := by
   intro v s
@@ -288,13 +273,6 @@ theorem actsBy_sgate (d : Bool) (q : Q) :
 theorem actsBy_hadamard (q : Q) :
     ActsBy (Clifford.hadamard q) q fun x a => Qubit.hadamard x a :=
   onSite_mulVec_apply q _
-
-theorem actsBy_ite {K : Matrix (Q → F2) (Q → F2) ℂ} {q : Q} {k : F2 → F2 → ℂ} (h : ActsBy K q k)
-    (m : Bool) :
-    ActsBy (if m then 0 else K) q fun x a => if m then 0 else k x a := by
-  cases m
-  · simpa using h
-  · simpa using actsBy_zero q
 
 variable {β h p d : Bool} {f : Fault}
 
@@ -697,12 +675,6 @@ def rk : DL → ℕ
   | .ms _ => 10
   | .zc _ => 11
 
-theorem rk_of_mem_stage (i : Fin 12) : ∀ x ∈ (stage i : List (DL × Op (DQ R))), rk x.1 = i := by
-  fin_cases i <;>
-    simp [stage, st0, st1, st2, st3, st4, st5, st6, st7, st8, st9, st10, st11, rk, fanL, layerL,
-      List.mem_flatMap]
-  aesop
-
 /-! ### The registers -/
 
 /-- The code block of a basis state. -/
@@ -1099,10 +1071,6 @@ theorem infoOf_setSyn (y : Fin 4 → F2) (σ : DQ R → F2) :
   funext i
   refine Fin.cases ?_ (fun k => ?_) i <;> simp [infoOf]
 
-theorem F2_add_eq_zero_iff {a b : F2} : a + b = 0 ↔ a = b := by
-  revert a b
-  decide
-
 end Registers
 
 /-- **The input amplitude seen by the gadget**: the input `ψ` with the code block and the
@@ -1168,7 +1136,7 @@ theorem V4 (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
   rw [V_succ F r m ψ 3 (by norm_num)]
   change (kr F r m (fanL DL.fan) *ᵥ _) σ = _
   rw [ev_fanL F r m hF hm DL.fan (fun _ _ => ⟨rfl, rfl, rfl⟩), V3 F r m ψ hF hm]
-  simp only [Pi.add_apply, codeShift_code, F2_add_eq_zero_iff]
+  simp only [Pi.add_apply, codeShift_code, F2.module_add_eq_zero_iff]
   rw [Ψ_congr ψ m (σ' := σ) (by simp) (by simp)]
 
 omit [Fintype R] [DecidableEq R] in
@@ -1303,43 +1271,36 @@ def ex (x : F2) (n0 n1 : ℕ) : ℕ := if x = 0 then n0 else n1
 
 theorem val_zero2 : (0 : F2).val = 0 := rfl
 
-theorem val_one2 : (1 : F2).val = 1 := rfl
-
 theorem ex_zero (n0 n1 : ℕ) : ex 0 n0 n1 = n0 := rfl
 
 theorem ex_one (n0 n1 : ℕ) : ex 1 n0 n1 = n1 := rfl
 
-theorem F2_cases (x : F2) : x = 0 ∨ x = 1 := by
-  fin_cases x
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
 theorem gT_eq (x : F2) : gT x = w8 ^ ex x 15 1 := by
   rw [gT, rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 15 (-1) (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 1 0 (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 1 0 (by rw [ZMod.val_one 2]; push_cast; ring)
 
 theorem sphF_eq (x : F2) : sph false x = w8 ^ ex x 14 2 := by
   change Qubit.rot (Real.pi / 4) x x = _
   rw [rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 14 (-1) (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 2 0 (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 2 0 (by rw [ZMod.val_one 2]; push_cast; ring)
 
 theorem sphT_eq (x : F2) : sph true x = w8 ^ ex x 2 14 := by
   change (Qubit.rot (Real.pi / 4))ᴴ x x = _
   rw [rot_conjTranspose, rot_apply_self]
-  rcases F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · exact exp_eq_w8_pow 2 0 (by rw [val_zero2]; push_cast; ring)
-  · exact exp_eq_w8_pow 14 (-1) (by rw [val_one2]; push_cast; ring)
+  · exact exp_eq_w8_pow 14 (-1) (by rw [ZMod.val_one 2]; push_cast; ring)
 
 /-- The phase `S† T` of a perfect teleported magic state after the transversal `S†`. -/
 noncomputable def gS (x : F2) : ℂ := sph true x * gT x
 
 theorem gS_eq (x : F2) : gS x = w8 ^ ex x 1 15 := by
   rw [gS, sphT_eq, gT_eq, ← pow_add, w8_pow_mod]
-  rcases F2_cases x with rfl | rfl <;> rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 /-- **The teleportation correction**: on the record `c` of the teleportation measurement, the
 correction `S^c` followed by `S†` turns the teleported phase `T(c + x)` into `S† T(x)`. -/
@@ -1349,7 +1310,7 @@ theorem corr_phase (c : Bool) (x : F2) :
   · simp [bf, gS]
   · simp only [↓reduceIte, gS, sphF_eq, sphT_eq, gT_eq, ← pow_add]
     rw [w8_pow_mod, w8_pow_mod (_ + _)]
-    rcases F2_cases x with rfl | rfl <;> rfl
+    rcases eq_zero_or_eq_one x with rfl | rfl <;> rfl
 
 theorem w8_pow_8 : w8 ^ 8 = -1 := by
   rw [w8, ← Complex.exp_natCast_mul,
@@ -1448,11 +1409,11 @@ theorem zeta_eq {r m : DL → Bool} (hs : synR r = 0 ↔ synR m = 0) (a : F2) :
       rw [DistillCorrect.corr, dite_eq_right h0, single_one_dotProduct, Pi.smul_apply,
         Pi.one_apply, smul_eq_mul, mul_one]
     simp only [zeta, corrPhase, mt hs.1 h0, h0, hc, ne_eq, not_false_eq_true, ↓reduceIte, sphF_eq]
-    rcases F2_cases a with rfl | rfl
+    rcases eq_zero_or_eq_one a with rfl | rfl
     · rw [ex_zero, ← pow_add, show 14 + 14 = 8 + 8 + 8 + 4 by rfl]
       simp only [pow_add, w8_pow_8, val_zero2, pow_zero]
       ring
-    · rw [ex_one, ← pow_add, val_one2]
+    · rw [ex_one, ← pow_add, ZMod.val_one 2]
       ring
 
 /-- The Kraus operator of the gadget through that of Protocol 13.2 with correction
@@ -1553,49 +1514,6 @@ theorem kr_prog_output (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (hs : synR r =
     DQ.info.injEq, Fin.succ_ne_zero, Pi.smul_apply, smul_eq_mul, ite_mul, zero_mul]
   exact ite_congr rfl (fun _ => by ring) fun _ => rfl
 
-/-- **The distillation gadget outputs exactly `|T⟩` with one bad magic state and one wrong
-teleportation correction (circuit level, Gottesman Section 13.4 at `t = 1`).**
-
-The input `ψ` on all the qubits of the gadget has its 15 magic states of the form
-`T^{⊗ 15} χ`, where `χ` depends on the magic-state register only through the magic state `j`
-(`hχ`): the 14 other magic states are perfect `|T⟩`s and the magic state `j` is an arbitrary
-state, possibly entangled with everything else (the code block, the information register,
-the environment). The Pauli-free faults `F` include arbitrary flips of the records. The
-teleportation correction of every magic state `p ≠ j` is chosen on its true outcome (`hr`),
-the one of `j` on an arbitrary record bit, and the final `Z`-correction is triggered on the
-right event (`hs`). Then for every branch `m` and every basis state `σ` of the other qubits,
-the amplitudes of the output qubit are in the ratio of `|T⟩`:
-`K_m ψ (σ, out = 1) · ⟨0|T⟩ = K_m ψ (σ, out = 0) · ⟨1|T⟩`. That is, the output qubit is
-exactly in the state `|T⟩`, in a product with the rest. -/
-theorem gadget_output_T (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (j : Q15)
-    (χ : (DQ R → F2) → ℂ)
-    (hψ : ∀ τ, ψ τ = (∏ p, gT (τ (.mag p))) * χ τ)
-    (hχ : ∀ τ (y : Q15 → F2), y j = 0 → χ (τ + magShift y) = χ τ)
-    (hr : ∀ p, p ≠ j → r (.mz p) = m (.mz p))
-    (hs : synR r = 0 ↔ synR m = 0) (σ : DQ R → F2) :
-    (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 1) * magicStateT 0 =
-      (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 0) * magicStateT 1 := by
-  have hξ : ∀ y y' : Q15 → F2, (∀ p ∈ ({j} : Finset Q15), y p = y' p) →
-      (∏ p, (gT (y p + telR m p + telR r p))⁻¹) * ψ (inputOf m σ y) =
-        (∏ p, (gT (y' p + telR m p + telR r p))⁻¹) * ψ (inputOf m σ y') := by
-    intro y y' h
-    have hj : y j = y' j := h j (Finset.mem_singleton_self j)
-    have hχy : χ (inputOf m σ y) = χ (inputOf m σ y') := by
-      rw [← hχ (inputOf m σ y') (y - y') (by simp [hj])]
-      congr 1
-      funext q
-      cases q <;> simp [inputOf]
-    rw [hψ, hψ, hχy, ← mul_assoc, ← mul_assoc, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-    refine congrArg (· * _) (Finset.prod_congr rfl fun p _ => ?_)
-    by_cases hp : p = j
-    · rw [hp, inputOf, inputOf, hj]
-    · have h1 : ∀ x : F2, x + telR m p + telR r p = x := fun x => by
-        rw [telR, telR, hr p hp, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-      rw [h1, h1, inputOf, inputOf, inv_mul_cancel₀ (gT_ne_zero _), inv_mul_cancel₀ (gT_ne_zero _)]
-  refine kr_prog_output F r m ψ hF hm hs σ ?_
-  rw [corrInput]
-  exact kraus_mulVec_of_local (telR m) (synR m) (Finset.card_singleton j).le hξ
-
 end Protocol
 
 /-! ### The gadget as a circuit with causal feed-forward -/
@@ -1689,8 +1607,7 @@ end Circ
 /-! ### A concrete instance -/
 
 /-- **The perfect gadget does not vanish**: on perfect magic states, with no faults and all the
-records `0`, the amplitude of the all-`0` basis state is `2^{-5/2} · 4 · T(0) ≠ 0`. In
-particular the hypotheses of `gadget_output_T` are satisfiable with a nonzero output. -/
+records `0`, the amplitude of the all-`0` basis state is `2^{-5/2} · 4 · T(0) ≠ 0`. -/
 theorem gadget_perfect_ne_zero (F : DL → Fault) (hF : ∀ l, NoPauli (F l)) :
     (kr F (fun _ => false) (fun _ => false) prog *ᵥ
       fun τ : DQ R → F2 => ∏ p, gT (τ (.mag p))) (fun _ => 0) ≠ 0 := by

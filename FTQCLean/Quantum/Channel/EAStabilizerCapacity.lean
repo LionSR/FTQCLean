@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.Quantum.Channel.StabilizerCapacity
 import FTQCLean.Quantum.Channel.PauliEACapacity
 import FTQCLean.Quantum.Channel.CapacityConverse
@@ -293,13 +294,6 @@ theorem sum_elim_add_sum_elim (y : ι → F2) (v a : κ → F2) :
   funext j
   cases j <;> simp
 
-/-- A sum over the register `ι ⊕ κ` as a double sum over its two parts. -/
-theorem sum_sumArrow {M : Type} [AddCommMonoid M] (f : (ι ⊕ κ → F2) → M) :
-    ∑ u, f u = ∑ y : ι → F2, ∑ v : κ → F2, f (Sum.elim y v) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow ι κ F2) _ _ fun u ↦ by
-    simp [Equiv.sumArrowEquivProdArrow]
-
 /-- **The receiver's marginal as a Pauli sum**: for any matrix `E` with rows on `ι ⊕ κ`,
 `∑_y E^*_{(y,b), r} E_{(y,b'), r'} = 2^{-|κ|} ∑_w (-1)^{w · b'} (E† (1 ⊗ X^{b+b'} Z^w) E)_{r r'}`,
 the expansion of `1 ⊗ |b⟩⟨b'|` in Pauli operators on the receiver's qubits. -/
@@ -315,13 +309,13 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
     simp only [Matrix.mul_apply, conjTranspose_apply, toMatrix_bobPauli_apply, mul_ite, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   simp_rw [hentry, Finset.mul_sum]
-  rw [Finset.sum_comm, sum_sumArrow]
+  rw [Finset.sum_comm, F2.sum_sum_elim]
   have hchar : ∀ (v : κ → F2) (A : ℂ), ∑ w : κ → F2, (-1 : ℂ) ^ (w ⬝ᵥ b').val *
       (A * (-1 : ℂ) ^ (w ⬝ᵥ v).val) = A * if b' = v then (2 : ℂ) ^ Fintype.card κ else 0 := by
     intro v A
     rw [show (if b' = v then (2 : ℂ) ^ Fintype.card κ else 0) =
         if b' + v = 0 then (2 : ℂ) ^ Fintype.card κ else 0 from
-        if_congr HierarchyTeleportation.fn_add_eq_zero_iff.symm rfl rfl,
+        if_congr F2.module_add_eq_zero_iff.symm rfl rfl,
       ← HierarchyTeleportation.sum_neg_one_pow_dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [dotProduct_add, F2.neg_one_pow_val_add]
@@ -331,7 +325,7 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
   simp_rw [← Finset.mul_sum, mul_right_comm _ _ (E _ r'), hchar, mul_ite, mul_zero,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [sum_elim_add_sum_elim, show b' + (b + b') = b by
-    rw [add_comm b b', ← add_assoc, HierarchyTeleportation.fn_add_self, zero_add]]
+    rw [add_comm b b', ← add_assoc, F2.vec_add_self, zero_add]]
   field_simp
 
 /-- The encoder sandwiches every Pauli operator of nonzero syndrome to zero:
@@ -375,7 +369,7 @@ theorem sum_star_encoderMatrix_mul
   simp_rw [hsand]
   rw [Finset.sum_eq_single (0 : κ → F2) (fun w _ hw ↦ by simp [hw]) (by simp)]
   simp only [zero_dotProduct, ZMod.val_zero, pow_zero, one_mul, and_true,
-    HierarchyTeleportation.fn_add_eq_zero_iff]
+    F2.module_add_eq_zero_iff]
   by_cases hb : b = b' <;> by_cases hr : r = r' <;> simp [hb, hr, Matrix.one_apply]
 
 end BobMarginal
@@ -499,8 +493,9 @@ theorem eaKraus_op_eaFrameCode [Fintype K'] [DecidableEq K'] [NeZero K] (p : Fin
   simp only [eaFrameCode, eaDecoder, KrausFamily.single, Matrix.submatrix_apply,
     Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, eaEncoder_apply, jointEquiv_apply,
     Fintype.sum_prod_type]
-  rw [sum_sumArrow]
-  simp only [Finset.sum_mul, sum_sumArrow (fun u ↦ _ * toMatrix _ u _), toMatrix_embedAlice_apply,
+  rw [F2.sum_sum_elim]
+  simp only [Finset.sum_mul, F2.sum_sum_elim (fun u ↦ _ * toMatrix _ u _),
+    toMatrix_embedAlice_apply,
     Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
   set tk := F.tableKraus z (fun s ↦ Symp.embedAlice (Q s)) s

@@ -64,13 +64,6 @@ theorem SimpleGraph.IsConnectedFinset.mono {V : Type*} {G G' : SimpleGraph V} {C
     (h : G ≤ G') (hC : G.IsConnectedFinset C) : G'.IsConnectedFinset C :=
   SimpleGraph.Connected.mono (fun _ _ hab => h hab) hC
 
-/-- If every nonzero entry of the check matrix of `P` is a nonzero entry of that of `Q`, the
-decoding graph of `P` is contained in that of `Q`. -/
-theorem DistProblem.adjGraph_le_of_support {Con Obs Obs' ι : Type*} [Fintype Con] [Fintype Obs]
-    [Fintype Obs'] [Fintype ι] {P : DistProblem Con Obs ι} {Q : DistProblem Con Obs' ι}
-    (h : ∀ c i, P.H c i ≠ 0 → Q.H c i ≠ 0) : P.adjGraph ≤ Q.adjGraph :=
-  fun _ _ ⟨hne, c, hi, hj⟩ => ⟨hne, c, h c _ hi, h c _ hj⟩
-
 namespace BadFamily
 
 section HalfBadAt
@@ -236,7 +229,7 @@ theorem tv_le_of_sharedClusters [Fintype Out] {G : SimpleGraph ι} [DecidableRel
     (hrun : ∀ E, IsProbDist (runWith E)) (hideal : IsProbDist ideal) {w : Finset ι → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    tvDist (mixedLaw w runWith) (liftIdeal ideal) ≤
+    statDist (mixedLaw w runWith) (liftIdeal ideal) ≤
       ∑ g, SurfaceComputation.clusterBound #(A g) Δ d p :=
   (h.tv_le hrun hideal hw).trans (BadFamily.enumerator_biUnion_halfBadAt_le hΔ hΔ1 hd A hp hr)
 
@@ -256,7 +249,7 @@ theorem decodedOutLaw_faultTolerant_gadgets {Q D O κ : Type} [Fintype Q] [Decid
     [DecidablePred (dem c δ Λ).adjGraph.IsConnectedFinset] {A : κ → Finset Λ.Mech}
     (hA : ∀ i, ∃ g, i ∈ A g) (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0) :
-    FaultTolerant (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) (delta o₀)
+    FaultTolerant (fun E => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) (PostSelect.dirac o₀)
       (univ.biUnion fun g => BadFamily.halfBadAt (dem c δ Λ).adjGraph d (A g)) :=
   (decodedOutLaw_faultTolerant c δ Λ hdec hd ρ d₀ o₀ hdet).mono fun E hE =>
     (BadFamily.avoiding_biUnion_halfBadAt_iff hA E).1 hE

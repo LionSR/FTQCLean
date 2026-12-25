@@ -162,11 +162,11 @@ noncomputable def clusterTail (L T : ℕ) (u : ℝ) : ℝ :=
   (3 * T * (L : ℝ) ^ 2) / (Real.exp 1 * 10) *
     (Real.exp 1 * 10 * u) ^ L / (1 - Real.exp 1 * 10 * u)
 
-private theorem cardinal_locations : Fintype.card (Location L T) = 3 * T * L ^ 2 := by
+theorem cardinal_locations : Fintype.card (Location L T) = 3 * T * L ^ 2 := by
   simp [Location, Edge, Site, Fintype.card_prod]
   ring
 
-private theorem spatial_count_le_card (S : Finset (Location L T)) : setCost 1 0 S ≤ S.card := by
+theorem spatial_count_le_card (S : Finset (Location L T)) : setCost 1 0 S ≤ S.card := by
   calc
     _ ≤ ∑ _i ∈ S, 1 := sum_le_sum fun i _ => by cases i <;> simp [edgeCost]
     _ = _ := by simp

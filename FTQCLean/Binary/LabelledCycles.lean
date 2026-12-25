@@ -66,7 +66,7 @@ private theorem reachable [Finite V] (ends : ι → V × V) (S : Finset ι)
   have hv : v ∉ K := fun h => no (mem_filter.mp h).2
   simp [mass,hu,hv] at parity
 
-private theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
+theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
     (p : (graph ends S).Walk u v) :
     ∃ ls : List ι, (∀ i ∈ ls, i ∈ S) ∧ ls.map (footprint ends) = p.edges ∧
       (ls.map (edgeMark ends)).sum = EndpointPairing.mark u v := by
@@ -86,7 +86,7 @@ private theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
       rw [add_assoc,← add_assoc (Pi.single v 1) (Pi.single v 1),F2.vec_add_self,zero_add]
 
 omit [DecidableEq V] in
-private theorem sum_labels [DecidableEq ι] (f : ι → V → F2) (ls : List ι) (h : ls.Nodup) :
+theorem sum_labels [DecidableEq ι] (f : ι → V → F2) (ls : List ι) (h : ls.Nodup) :
     ∑ i ∈ ls.toFinset, f i = (ls.map f).sum := by
   induction ls with
   | nil => simp

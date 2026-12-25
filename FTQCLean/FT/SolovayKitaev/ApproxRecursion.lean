@@ -64,11 +64,6 @@ theorem HasCommProducts.hasApproxCommProducts {m : ℕ} {C r : ℝ}
   obtain ⟨V, W, hVW, hn⟩ := h U hU
   exact ⟨V, W, by rw [← hVW]; simp, hn⟩
 
-/-- A single exact balanced commutator is an approximate product of one. -/
-theorem HasBalancedCommutators.hasApproxCommProducts {C r : ℝ}
-    (h : HasBalancedCommutators n C r) : HasApproxCommProducts n 1 C 0 r :=
-  h.hasCommProducts.hasApproxCommProducts
-
 /-- A routine `decomp` returning approximate products of `m` balanced commutators with constants
 `C`, `K` on the `r`-ball. -/
 def IsApproxCommProductsDecomp {m : ℕ} (decomp : SU[n] → Fin m → SU[n] × SU[n]) (C K r : ℝ) :

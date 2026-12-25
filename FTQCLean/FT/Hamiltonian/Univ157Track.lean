@@ -123,7 +123,7 @@ theorem TSim.trStep {t' : TrSt Q' L'} {t : TrSt Q L} (h : H.TSim t' t) (β : L' 
     H.TSim (trStep P' β o r t' (mapL eL e H.inj x))
       (CSSTower.trStep P (fun l => β (eL l)) o (fun s => r (H.eSite s)) t x) := by
   have h1 := (h.trGad H (β (eL x.1)) x.1 r x.2).trEcs H o x.1 r x.2.supp
-  rw [← supp_map H.inj x.2] at h1
+  rw [← PhaseTower.supp_map _ H.inj x.2] at h1
   exact h1
 
 /-- The block of a location in both pictures. -/

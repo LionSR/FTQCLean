@@ -601,29 +601,11 @@ theorem gadM_fst (l : L) (d : Bool) (op : MOp Q) :
 theorem ecPm_fst (k : MLnk P) : (ecPm P k).map Prod.fst = (ecM.map Prod.fst).map (esm P k) := by
   simp [ecPm, Function.comp_def]
 
-theorem mem_ecsOfM {l : L} {qs : List Q} {s : MSite P} (h : s ∈ (ecsOfM P l qs).map Prod.fst) :
-    ∃ (k : MLnk P) (e : ELm), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecPm_fst).mp h
-  exact ⟨k, e, h⟩
-
-theorem mem_ecsOfM_of {l : L} {qs : List Q} {k : MLnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
-    (e : ELm) : (DagExRec.Site.ec k e : MSite P) ∈ (ecsOfM P l qs).map Prod.fst :=
-  (DagExRec.mem_trailingECs ecPm_fst).mpr ⟨k, e, mem_ecM e, hk, hq, rfl⟩
-
-theorem blockM_fst (δ : L → Bool) (x : L × MOp Q) : (blockM P δ x).map Prod.fst =
-    (gLabs x.2).map (gsm P x.1) ++ (ecsOfM P x.1 x.2.supp).map Prod.fst := by
-  rw [blockM, List.map_append, gadM_fst]
-
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
 def ownerM : MSite P → L
   | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
-
-theorem ownerM_of_mem_block {δ : L → Bool} {x : L × MOp Q} {s : MSite P}
-    (h : s ∈ (blockM P δ x).map Prod.fst) : ownerM P s = x.1 := by
-  rw [← DagExRec.owner_of_mem_block ecPm_fst (gadM_fst x.1 (δ x.1) x.2) h]
-  rcases s with s | s <;> rfl
 
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
 theorem nodup_ftProgM (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
@@ -677,11 +659,6 @@ noncomputable def ftM (o : Bool) (C : Circuit Out) : Circuit Out where
   basis := ftB C.prog C.basis o
   readout r := C.readout fun l => maj3 (mRecM C.prog l r)
 
-theorem ftM_prog (o : Bool) (C : Circuit Out) :
-    (ftM o C).prog = ftProgM C.prog fun l => xor (C.basis l) o := rfl
-
-theorem ftM_basis (o : Bool) (C : Circuit Out) : (ftM o C).basis = ftB C.prog C.basis o := rfl
-
 /-! ### Sizes -/
 
 theorem card_CGL : Fintype.card CGL = 45 := rfl
@@ -731,10 +708,6 @@ def phTm3 (ω : MSite P × Bool → Bool) (l : L) : Bool :=
 
 theorem lB_emb : ∀ (b : Bool) (g : GLab), lB b (emb g).2 = BSTower.gBasis b g := by
   decide
-
-theorem emb_four (ℓ : Fin 3) : emb (ℓ, 4) = (ℓ, 4) := rfl
-
-theorem emb_zero (ℓ : Fin 3) : emb (ℓ, 0) = (ℓ, 0) := rfl
 
 /-! #### Supports and labels -/
 
@@ -791,13 +764,6 @@ theorem supp_gadM {l : L} {d : Bool} {op : MOp Q} {x : MSite P × MOp (MQ P)}
     · exact Or.inl ⟨c, by simp [MOp.supp], y, rfl⟩
     · exact Or.inr ⟨_, rfl⟩
 
-theorem lab_of_mem_gadM {l : L} {d : Bool} {op : MOp Q} {x : MSite P × MOp (MQ P)}
-    (hx : x ∈ gadM P l d op) : ∃ g, x.1 = gsm P l g := by
-  have h : x.1 ∈ (gadM P l d op).map Prod.fst := List.mem_map.mpr ⟨x, hx, rfl⟩
-  rw [gadM_fst] at h
-  obtain ⟨g, -, hg⟩ := List.mem_map.mp h
-  exact ⟨g, hg.symm⟩
-
 /-- **A gadget acts on the blocks of its location only.** -/
 theorem gadM_bw_of_notMem (l : L) (d : Bool) (op : MOp Q) {q : Q} (hq : q ∉ op.supp)
     (s : St (MQ P) (MSite P)) : bwm (run βf (gadM P l d op) F ω s) q = bwm s q := by
@@ -807,14 +773,6 @@ theorem gadM_bw_of_notMem (l : L) (d : Bool) (op : MOp Q) {q : Q} (hq : q ∉ op
   · simp only [Sum.inl.injEq, Prod.mk.injEq] at he
     exact hq (he.1 ▸ hq')
   · simp at he
-
-theorem gadM_v_anc (l : L) (d : Bool) (op : MOp Q) {u : MQ P}
-    (hu : ∀ q p, u ≠ .inl (q, p)) (hu' : ∀ y, u ≠ .inr (.inl (l, y)))
-    (s : St (MQ P) (MSite P)) : (run βf (gadM P l d op) F ω s).v u = s.v u := by
-  refine run_v_of_notMem (fun x hx hx' => ?_) s
-  rcases supp_gadM hx hx' with ⟨q', -, p', he⟩ | ⟨y, he⟩
-  · exact hu _ _ he
-  · exact hu' _ he
 
 /-- A gadget writes the records and the log of its own sites only. -/
 theorem gadM_rc_of_ne (l : L) (d : Bool) (op : MOp Q) {l' : MSite P}
@@ -913,9 +871,6 @@ abbrev Fe (F : MSite P → PF) (l : L) : GLab → PF := fun g => F (gsm P l (emb
 
 theorem basis_emb (hβ : ∀ g, βf (gsm P l g) = lB b g.2) :
     (fun g => βf (gsm P l (emb g))) = BSTower.gBasis b := funext fun g => by rw [hβ, lB_emb]
-
-theorem phL_emb (ω : MSite P × Bool → Bool) (l : L) :
-    phL (fun g => ω (gsm P l (emb g), false)) = phTm P ω l := rfl
 
 /-- The block of a one-block CSS gadget, through its local run. -/
 theorem bw_css1 (hβ : ∀ g, βf (gsm P l g) = lB b g.2) (q : Q) (f : GLab → Op G1)
@@ -1095,12 +1050,6 @@ theorem cgGad_loc (hβ : ∀ g, βf (gsm P l g) = lB b g.2) (d : Bool) {a c : Q}
   rw [hb] at e
   exact e
 
-theorem lwA_loc {a c : Q} (l : L) (o : Bool) (s : St (MQ P) (MSite P)) :
-    lwA o (s.loc (ιgm P a c l) (gsm P l)).v = lp o (bwm s a) := rfl
-
-theorem lwC_loc {a c : Q} (l : L) (o : Bool) (s : St (MQ P) (MSite P)) :
-    lwC o (s.loc (ιgm P a c l) (gsm P l)).v = lp o (bwm s c) := rfl
-
 /-- **The gadget of a classical gate writes no record**, and no log in the conjugate basis. -/
 theorem gadM_cg_rc (hβ : ∀ g, βf (gsm P l g) = lB b g.2) (d : Bool) {a c : Q} (h : a ≠ c)
     (g : Bool → Bool → Bool × Bool) (s : St (MQ P) (MSite P)) :
@@ -1161,9 +1110,6 @@ theorem ecPm_loc {o : Bool} (k : MLnk P) (hβ : ∀ e, βf (esm P k e) = ecB o e
   have hb : βf ∘ esm P k = ecB o := funext fun x => hβ x
   rw [hb] at e
   exact e
-
-theorem dwm_loc (k : MLnk P) (s : St (MQ P) (MSite P)) :
-    dwm (s.loc (ιEm P k) (esm P k)).v = bwm s k.val.2 := rfl
 
 set_option maxRecDepth 100000 in
 theorem isMeas_ecM : ∀ x ∈ ecM, x.2.isMeas = false := by

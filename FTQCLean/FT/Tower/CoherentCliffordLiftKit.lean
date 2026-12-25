@@ -238,10 +238,6 @@ theorem liftSymp_of_prog_eq_nil {D : STower.Circuit Out} (hD : D.prog = []) : Li
   rw [sft_fixC_prog_eq_nil hD]
   rfl
 
-theorem liftSymp_towerS_of_prog_eq_nil {C : STower.Circuit Out} (hC : C.prog = []) (k : ℕ) :
-    LiftSymp (towerS C k) :=
-  liftSymp_of_prog_eq_nil (towerS_prog_eq_nil hC k)
-
 end Final
 
 end QCoh

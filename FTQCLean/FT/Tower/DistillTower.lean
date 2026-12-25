@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectWiring
+import FTQCLean.FT.Tower.CoherentInputGram
 import FTQCLean.FT.Tower.DistillFactory
 
 /-!
@@ -128,7 +130,7 @@ theorem sum_recDistI_pure {Out' : Type} [DecidableEq Out'] (C : STower.Circuit O
     (fun κ m => (trace (skprod C.basis (h κ) (p κ) C.dg F C.prog m * vecMulVec ψ (star ψ) *
       (skprod C.basis (h κ) (p κ) C.dg F C.prog m)ᴴ)).re) x]
   refine Finset.sum_congr rfl fun m _ => ?_
-  rw [MagicRealize.re_trace_pure]
+  rw [re_trace_mul_vecMulVec_star_mul_conjTranspose]
 
 theorem adaptLaw_eq_sum (A : FCircuit Out) [DecidableEq Out]
     (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (x : Out) :
@@ -153,17 +155,6 @@ theorem sum_adaptLaw (A : FCircuit Out) [Fintype Out] [DecidableEq Out]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   have := sum_adaptive_recDistI A.C (had := A.had) (ph := A.ph) ρ 0 A.rk A.causal A.C.readout
   rw [this, hρ.trace_eq, Complex.one_re]
-
-theorem isDensity_pure {n : Type} [Fintype n] (ψ : n → ℂ) (h : ∑ τ, ‖ψ τ‖ ^ 2 = 1) :
-    IsDensity (vecMulVec ψ (star ψ)) where
-  psd := Matrix.posSemidef_vecMulVec_self_star ψ
-  trace_eq := by
-    rw [Matrix.trace_vecMulVec]
-    have : ψ ⬝ᵥ star ψ = ((∑ τ, ‖ψ τ‖ ^ 2 : ℝ) : ℂ) := by
-      simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
-      refine Finset.sum_congr rfl fun τ _ => ?_
-      rw [Complex.star_def, Complex.mul_conj']
-    rw [this, h, Complex.ofReal_one]
 
 end Pure
 
@@ -535,7 +526,7 @@ theorem sum_norm_tT : ∑ u, ‖tT (Rm := Rm) u‖ ^ 2 = 1 := by
   rw [← Fintype.prod_sum (fun (_ : Rm) (a : F2) => ‖magicStateT a‖ ^ 2)]
   simp [sum_norm_magicStateT]
 
-theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := isDensity_pure _ sum_norm_tT
+theorem isDensity_sigmaT : IsDensity (sigmaT (Rm := Rm)) := QIn.isDensity_pure sum_norm_tT
 
 /-- **`|T⟩` on the qubits `ι`, `|0⟩` elsewhere.** -/
 noncomputable def phiT {Q : Type} [Fintype Q] [DecidableEq Q] (ι : Rm → Q) (u : Q → F2) : ℂ :=
@@ -700,7 +691,7 @@ theorem comp_adaptLaw [Finite Out] (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
       ring
     · ring
   have := Fintype.ofFinite Out
-  have h1 := sum_adaptLaw (comp A M F) (isDensity_pure ψ hn)
+  have h1 := sum_adaptLaw (comp A M F) (QIn.isDensity_pure hn)
   have h2 := sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
   have hc1 : c = 1 := by
     simp only [key, ← Finset.mul_sum, h2, mul_one] at h1
@@ -863,18 +854,6 @@ end Final
 section Waits
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
-
-theorem pmat_mulVec_apply (a b : Q → F2) (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
-theorem norm_sg (a : F2) : ‖sg a‖ = 1 := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;> simp [sg]
 
 theorem facT_pmat {a b : Q → F2} {q : Q} (ha : a q = 0) (hb : b q = 0) {v : (Q → F2) → ℂ}
     (hv : FacT v q) : FacT (pmat a b *ᵥ v) q := by
@@ -1321,21 +1300,6 @@ section MainThm
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
   (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
 
-theorem sum_union_le_of_nonneg {α : Type} [DecidableEq α] {f : α → ℝ} (hf : ∀ a, 0 ≤ f a)
-    (s t : Finset α) : ∑ a ∈ s ∪ t, f a ≤ ∑ a ∈ s, f a + ∑ a ∈ t, f a :=
-  le_of_add_le_of_nonneg_left (Finset.sum_union_inter).le (Finset.sum_nonneg fun a _ => hf a)
-
-theorem sum_biUnion_le_of_nonneg {α ι : Type} [DecidableEq α] {f : α → ℝ}
-    (hf : ∀ a, 0 ≤ f a) (t : ι → Finset α) :
-    ∀ s : Finset ι, ∑ a ∈ s.biUnion t, f a ≤ ∑ i ∈ s, ∑ a ∈ t i, f a := by
-  classical
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.biUnion_insert, Finset.sum_insert hi]
-    exact (sum_union_le_of_nonneg hf _ _).trans (add_le_add le_rfl ih)
-
 theorem sum_image_singleton {α β : Type} [DecidableEq α] [Fintype β] (g : β → α)
     (hg : Function.Injective g) (r : α → ℝ) :
     ∑ S ∈ (Finset.univ.image fun b => ({g b} : Finset α)), ∏ x ∈ S, r x = ∑ b, r (g b) := by
@@ -1348,7 +1312,7 @@ theorem sum_biUnion_mal {α : Type} [DecidableEq α] (emb : Rm → F.Lv ↪ α) 
     ∑ S ∈ Finset.univ.biUnion (fun i => F.mal.image fun S => S.map (emb i)), ∏ a ∈ S, r a ≤
       Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * ε ^ (2 ^ F.dep)) := by
   have hf : ∀ S : Finset α, 0 ≤ ∏ a ∈ S, r a := fun S => Finset.prod_nonneg fun a _ => h0 a
-  refine (sum_biUnion_le_of_nonneg hf _ _).trans ?_
+  refine (PSWiring.sum_biUnion_le hf).trans ?_
   calc ∑ i : Rm, ∑ S ∈ F.mal.image (fun S => S.map (emb i)), ∏ a ∈ S, r a
       ≤ ∑ _i : Rm, 105 ^ (2 ^ F.dep - 1) * ε ^ (2 ^ F.dep) := by
         refine Finset.sum_le_sum fun i _ => ?_
@@ -1394,7 +1358,7 @@ theorem distill_statDist_le_of_causal (n : ℕ)
     rw [MInj.cRate_eq, towerThreshold_eq, one_div, div_inv_eq_mul, mul_comm p, inv_mul_eq_div]
   have hf : ∀ S : Finset (compW A M F).C.L, 0 ≤ ∏ l ∈ S, ν0.rate l := fun S =>
     Finset.prod_nonneg fun l _ => ν0.rate_nonneg l
-  refine (sum_union_le_of_nonneg hf _ _).trans (add_le_add ?_ ?_)
+  refine (PSWiring.sum_union_le hf).trans (add_le_add ?_ ?_)
   · refine (le_of_eq (sum_image_singleton (fun l : (comp A M F).C.L =>
       (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective _)).trans ?_
     calc ∑ l : (comp A M F).C.L, ν0.rate (Sum.inr l)
@@ -1534,10 +1498,10 @@ theorem embed_tMag : MInj.embed tMag sigmaT = MTower.rhoA := by
         · exact h
         · exact absurd rfl (hq ())
     unfold phiT
-    rcases DistillCircuit.F2_cases (u 0) with h0 | h0
+    rcases F2.eq_zero_or_eq_one (u 0) with h0 | h0
     · rw [ite_eq_left (hc.mpr h0), Fintype.prod_unique]
       change magicStateT (u 1) = _
-      rcases DistillCircuit.F2_cases (u 1) with h1 | h1
+      rcases F2.eq_zero_or_eq_one (u 1) with h1 | h1
       · have : u = MTower.s00 := by rw [hu, h0, h1]; rfl
         rw [h1, magicStateT_zero, this, MTower.psiA, ite_eq_left rfl, invSqrt2]
         push_cast

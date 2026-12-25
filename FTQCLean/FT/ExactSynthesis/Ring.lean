@@ -324,8 +324,6 @@ noncomputable def toCHom : ZOmega →+* ℂ where
 
 @[simp] theorem toCHom_apply (x : ZOmega) : toCHom x = toC x := rfl
 
-theorem toC_pow (x : ZOmega) (n : ℕ) : toC (x ^ n) = toC x ^ n := map_pow toCHom x n
-
 @[simp] theorem two_a : (2 : ZOmega).a = 2 := rfl
 @[simp] theorem two_b : (2 : ZOmega).b = 0 := rfl
 @[simp] theorem two_c : (2 : ZOmega).c = 0 := rfl
@@ -349,7 +347,7 @@ def s2 : ZOmega := ⟨0, 1, 0, -1⟩
 @[simp] theorem toC_omega8 : toC omega8 = zeta := by simp [toC, omega8]
 
 theorem toC_omega8_pow (j : ℕ) : toC (omega8 ^ j) = zeta ^ j := by
-  rw [toC_pow, toC_omega8]
+  rw [toC_npow, toC_omega8]
 
 @[simp] theorem toC_s2 : toC s2 = sqrt2 := by
   simp [toC, s2, ← zeta_sub_zeta_cube]
@@ -445,17 +443,6 @@ def parity (x : ZOmega) : ZMod 2 := x.a + x.b + x.c + x.d
 
 /-- The residue condition for divisibility by `√2`: `a ≡ c` and `b ≡ d` modulo `2`. -/
 def IsS2Dvd (x : ZOmega) : Prop := (x.a : ZMod 2) = x.c ∧ (x.b : ZMod 2) = x.d
-
-theorem isS2Dvd_s2_mul (y : ZOmega) : IsS2Dvd (s2 * y) := by
-  rw [s2_mul_eq, IsS2Dvd]
-  constructor
-  · rw [ZMod.intCast_eq_intCast_iff_dvd_sub]; exact ⟨y.d, by push_cast; ring⟩
-  · rw [ZMod.intCast_eq_intCast_iff_dvd_sub]; exact ⟨-y.a, by push_cast; ring⟩
-
-theorem parity_s2_mul (y : ZOmega) : parity (s2 * y) = 0 := by
-  rw [s2_mul_eq, parity, ← Int.cast_add, ← Int.cast_add, ← Int.cast_add,
-    ZMod.intCast_zmod_eq_zero_iff_dvd]
-  exact ⟨y.b + y.c, by push_cast; ring⟩
 
 /-- `√2` divides `x` when `a ≡ c` and `b ≡ d` modulo `2`. -/
 theorem exists_eq_s2_mul {x : ZOmega} (h : IsS2Dvd x) : ∃ y, x = s2 * y := by
@@ -707,7 +694,7 @@ noncomputable def dOmega : Subring ℂ where
     refine ⟨k + m, s2 ^ m * z + s2 ^ k * y, ?_⟩
     have hk := sqrt2_pow_ne_zero k
     have hm := sqrt2_pow_ne_zero m
-    rw [toC_add, toC_mul, toC_mul, toC_pow, toC_pow, toC_s2, pow_add]
+    rw [toC_add, toC_mul, toC_mul, toC_npow, toC_npow, toC_s2, pow_add]
     field_simp
   zero_mem' := ⟨0, 0, by simp⟩
   neg_mem' := by
@@ -766,7 +753,7 @@ theorem exists_common_denom {ι : Type*} [Finite ι] (f : ι → ℂ) (hf : ∀ 
     Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
   have hk := sqrt2_pow_ne_zero (k i)
   have hK := sqrt2_pow_ne_zero (∑ i, k i - k i)
-  rw [hz i, toC_mul, toC_pow, toC_s2, ← Nat.sub_add_cancel hle, pow_add,
+  rw [hz i, toC_mul, toC_npow, toC_s2, ← Nat.sub_add_cancel hle, pow_add,
     Nat.add_sub_cancel]
   field_simp
 

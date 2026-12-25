@@ -275,10 +275,6 @@ noncomputable def uProg (gl : List (RGate ι)) (r : ℕ) :
       (ι → F2) :=
   prog (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))
 
-theorem uProg_eq (gl : List (RGate ι)) (r : ℕ) :
-    uProg gl r = prog (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r)) :=
-  rfl
-
 end FProg
 
 end MemTower

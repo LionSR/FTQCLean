@@ -172,7 +172,7 @@ theorem resetFirst_wordSched : (wordSched gl σ r).spec.ResetFirst :=
 theorem opSpan_gLab_le (q : (gword gl r).C.Q) :
     opSpan (gLab gl σ r) (gword gl r).C.prog q ≤
       opSpan (awLabTime (plainW gl) noRead σ r) (awCirc (plainW gl) noRead r).C.prog q :=
-  opSpan_le_of_sub_le _ fun x hx y hy hqx hqy => by
+  opSpan_le_of_pair _ fun x hx y hy hqx hqy => by
     rw [gLab_eq, gLab_eq]
     exact sub_le_opSpan _ (mem_awCirc r hx) (mem_awCirc r hy) hqx hqy
 

@@ -465,11 +465,6 @@ noncomputable def tensorPow (U : Clifford β) : Clifford α :=
   ⟨⟨_, colKron_mem_unitaryGroup e (U : Matrix.unitaryGroup (β → F2) ℂ).property⟩,
     (exists_conjAut_eq_of_forall_mul_eq _ _ (colKron_mul_toMatrix e (mul_toMatrix U))).1⟩
 
-theorem coe_tensorPow (U : Clifford β) :
-    ((tensorPow e U : Matrix.unitaryGroup (α → F2) ℂ) : Matrix (α → F2) (α → F2) ℂ) =
-      Matrix.colKron e fun _ => ((U : Matrix.unitaryGroup (β → F2) ℂ) :
-        Matrix (β → F2) (β → F2) ℂ) := rfl
-
 /-- **`U^⊗n` acts on the Pauli group as `(U · U†)^⊗n`.** -/
 theorem conjAut_tensorPow (U : Clifford β) :
     conjAut (tensorPow e U) = PauliAut.transversalPow e (conjAut U) :=

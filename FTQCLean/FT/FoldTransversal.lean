@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LogicalClifford
+import FTQCLean.Stabilizer.EvenField
 
 /-!
 # Fold-transversal Clifford gates
@@ -47,6 +48,7 @@ surface codes*, Phys. Rev. A 94, 042316 (2016).
 -/
 
 open Matrix
+open EvenFieldPauli (bitToPhase)
 
 namespace FoldTransversal
 
@@ -56,22 +58,19 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### The phase of fold-`S` -/
 
-/-- The lift of a bit to `ZMod 4`. -/
-def lift (a : F2) : ZMod 4 := (a.val : ZMod 4)
+@[simp] theorem lift_zero : bitToPhase 0 = 0 := rfl
 
-@[simp] theorem lift_zero : lift 0 = 0 := rfl
-
-theorem lift_mul (a b : F2) : lift (a * b) = lift a * lift b := by
+theorem lift_mul (a b : F2) : bitToPhase (a * b) = bitToPhase a * bitToPhase b := by
   revert a b
   decide
 
-theorem two_mul_lift (a : F2) : 2 * lift a = F2.toPhase a := by
+theorem two_mul_lift (a : F2) : 2 * bitToPhase a = F2.toPhase a := by
   revert a
   decide
 
 /-- The quadratic part of the phase: `Σᵢ x̂ᵢ x̂_{τ i}`, counting `x_i` at every fixed point and
 `2 x_a x_b` at every pair `{a, b}`. -/
-def foldQ (τ : Equiv.Perm ι) (x : ι → F2) : ZMod 4 := ∑ i, lift (x i) * lift (x (τ i))
+def foldQ (τ : Equiv.Perm ι) (x : ι → F2) : ZMod 4 := ∑ i, bitToPhase (x i) * bitToPhase (x (τ i))
 
 /-- The phase exponent of fold-`S` on `X^x`: `Σᵢ x̂ᵢ x̂_{τ i} + 2 (t · x)`. -/
 def foldPhase (τ : Equiv.Perm ι) (t x : ι → F2) : ZMod 4 := foldQ τ x + F2.toPhase (t ⬝ᵥ x)
@@ -88,7 +87,8 @@ private theorem foldQ_term (a b c d : ZMod 4) :
   decide
 
 omit [DecidableEq ι] in
-theorem lift_add (a b : F2) : lift (a + b) = lift a + lift b + 2 * lift a * lift b := by
+theorem lift_add (a b : F2) : bitToPhase (a + b) = bitToPhase a + bitToPhase b + 2 * bitToPhase a *
+    bitToPhase b := by
   revert a b
   decide
 
@@ -96,20 +96,26 @@ omit [DecidableEq ι] in
 /-- `q` is a quadratic refinement of `(x, y) ↦ (x ∘ τ) · y`. -/
 theorem foldQ_add {τ : Equiv.Perm ι} (hτ : ∀ i, τ (τ i) = i) (x y : ι → F2) :
     foldQ τ (x + y) = foldQ τ x + foldQ τ y + F2.toPhase ((x ∘ τ) ⬝ᵥ y) := by
-  have h1 : ∑ i, lift (x i) * lift (y (τ i)) = ∑ i, lift (x (τ i)) * lift (y i) := by
+  have h1 : ∑ i, bitToPhase (x i) * bitToPhase (y (τ i)) = ∑ i, bitToPhase (x (τ i)) * bitToPhase
+    (y i) := by
     conv_rhs => rw [← Equiv.sum_comp τ]
     simp only [hτ]
-  have h2 : ∑ i, 2 * (lift (x (τ i)) * lift (y (τ i)) * (lift (x i) + lift (y i))) =
-      ∑ i, 2 * (lift (x i) * lift (y i) * (lift (x (τ i)) + lift (y (τ i)))) := by
+  have h2 : ∑ i, 2 * (bitToPhase (x (τ i)) * bitToPhase (y (τ i)) *
+    (bitToPhase (x i) + bitToPhase (y i))) =
+      ∑ i, 2 * (bitToPhase (x i) * bitToPhase (y i) *
+      (bitToPhase (x (τ i)) + bitToPhase (y (τ i)))) := by
     conv_lhs => rw [← Equiv.sum_comp τ]
     simp only [hτ]
   have h3 : F2.toPhase ((x ∘ τ) ⬝ᵥ y) =
-      ∑ i, lift (x (τ i)) * lift (y i) + ∑ i, lift (x (τ i)) * lift (y i) := by
+      ∑ i, bitToPhase (x (τ i)) * bitToPhase (y i) + ∑ i, bitToPhase (x (τ i)) * bitToPhase
+      (y i) := by
     rw [dotProduct, map_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Function.comp_apply, ← two_mul_lift, lift_mul, two_mul]
-  have h4 : ∑ i, 2 * (lift (x i) * lift (y i) * (lift (x (τ i)) + lift (y (τ i)))) +
-      ∑ i, 2 * (lift (x i) * lift (y i) * (lift (x (τ i)) + lift (y (τ i)))) = 0 := by
+  have h4 : ∑ i, 2 * (bitToPhase (x i) * bitToPhase (y i) *
+    (bitToPhase (x (τ i)) + bitToPhase (y (τ i)))) +
+      ∑ i, 2 * (bitToPhase (x i) * bitToPhase (y i) * (bitToPhase (x (τ i)) + bitToPhase (y (τ i))))
+      = 0 := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [← two_mul, ← mul_assoc, show (2 : ZMod 4) * 2 = 0 by decide, zero_mul]

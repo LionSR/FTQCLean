@@ -254,6 +254,14 @@ theorem dual_le_dual {V W : Submodule K (Symp ι K)} (h : V ≤ W) : dual W ≤ 
 @[simp] theorem dual_dual (V : Submodule K (Symp ι K)) : dual (dual V) = V :=
   BilinForm.orthogonal_orthogonal form_nondegenerate form_isRefl V
 
+/-- The dual of a sum is the intersection of the duals. -/
+theorem dual_sup (V W : Submodule K (Symp ι K)) : dual (V ⊔ W) = dual V ⊓ dual W :=
+  LinearMap.BilinForm.orthogonal_sup
+
+/-- The dual of an intersection is the sum of the duals. -/
+theorem dual_inf (V W : Submodule K (Symp ι K)) : dual (V ⊓ W) = dual V ⊔ dual W :=
+  LinearMap.BilinForm.orthogonal_inf_of_nondegenerate form_nondegenerate form_isRefl
+
 /-- The dimensions of a subspace of the symplectic space and of its dual add up to `2 |ι|`. -/
 theorem finrank_add_finrank_dual (V : Submodule K (Symp ι K)) :
     finrank K V + finrank K (dual V) = 2 * Fintype.card ι := by

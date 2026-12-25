@@ -266,7 +266,7 @@ theorem isFTBlockGate_of_isFTGate (D : IdealDecoder (X := fun _ : ι => F2) C t 
     obtain ⟨A, hA⟩ := h.gcp R hr
     have hfix : filterProj (X := fun _ : B × ι => F2) Cp R * (Ep * Dp.enc.toMatrix) =
         Ep * Dp.enc.toMatrix := by
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+      refine eq_of_forall_mulVec_eq fun v => ?_
       rw [← Matrix.mulVec_mulVec, filterProj_mulVec_eq_self_iff.mpr]
       rw [← Matrix.mulVec_mulVec]
       exact mulVec_mem_filterSpace hEp (Dp.enc.mulVec_mem _)
@@ -628,7 +628,7 @@ theorem teleCircuit_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.Dis
 block `1`, as a Clifford operator of the logical qubits of two blocks. -/
 noncomputable def crossCNOT (j j' : lam) : Clifford (Fin 2 × lam) :=
   ⟨⟨Clifford.cnot ((0 : Fin 2), j) ((1 : Fin 2), j'),
-    Clifford.cnot_mem_unitaryGroup (by simp)⟩, GateTeleportation.cnot_mem_clifford (by simp)⟩
+    Clifford.cnot_mem_unitaryGroup (by simp)⟩, Clifford.cnot_mem_clifford' (by simp)⟩
 
 /-- **Figure 13.5 in Hilbert space, per block: the logical `CNOT` between two blocks of every
 stabilizer code by teleportation** is a fault-tolerant two-block gate gadget in the sense of

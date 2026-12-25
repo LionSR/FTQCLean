@@ -121,7 +121,7 @@ theorem exists_uniformTowerReduction_univ : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b �
     ⟨(hD σ).norm_sum_ffFam_fam hg' hg hc W h₀, (hD σ).outDistQ_sum_ffFam_fam hg' hg hc W h₀⟩⟩
   refine (hD σ).isLocallyBounded_fam hg' hg hc W ?_
   have hW' : IsLocallyBounded (ffFam ((jlevelW M n).toI σ) g W) (rate2 (jlevelW M n) p p) := by
-    refine isLocallyBounded_of_le (hW.bound g hc) (fun l => hp) fun l => ?_
+    refine IsLocallyBounded.mono_rate (hW.bound g hc) (fun l => hp) fun l => ?_
     unfold rate2
     split_ifs <;> exact le_rfl
   have h := hab M n _ hp hp hp1 hap hN hW'

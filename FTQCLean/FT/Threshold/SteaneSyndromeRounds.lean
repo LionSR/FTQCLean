@@ -128,7 +128,7 @@ theorem frame_cancel (x z : Word) (h : (xz x z).weight ≤ 1) (ψ : Ket) :
     act (xz x z) ψ = _
   rw [hx, hz, act, Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, one_mulVec]
 
-private theorem frame_zero (d : Ket) : frame 0 d = d := by
+theorem frame_zero (d : Ket) : frame 0 d = d := by
   have hz : Hamming743.decoder 0 = 0 := by decide
   change act (xz (Hamming743.decoder 0) (Hamming743.decoder 0))⁻¹ d = d
   simp [hz, act, xz]

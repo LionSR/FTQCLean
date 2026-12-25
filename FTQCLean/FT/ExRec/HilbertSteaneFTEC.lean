@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertSteaneVerifiedPrep
+import FTQCLean.FT.HilbertFlagMeasurement
 
 /-!
 # The Steane EC gadget with verified ancillas: Theorem 12.5 under the plain location count
@@ -629,10 +630,10 @@ theorem liftI_blk_mem_ideal (c : Fin 3) {M : Matrix (Fin 7 → F2) (Fin 7 → F2
 /-! ### The transversal Hadamard on the `|+̄⟩` ancilla -/
 
 /-- The Hadamard gate. -/
-noncomputable def hadM : Matrix F2 F2 ℂ := Matrix.of fun m a => hb m a
+noncomputable def hadM : Matrix F2 F2 ℂ := Matrix.of fun m a => PauliFrame.FlagHilbert.hadA m a
 
-theorem hb_comm (m a : F2) : hb m a = hb a m := by
-  rw [hb, hb, mul_comm m a]
+theorem hb_comm (m a : F2) : PauliFrame.FlagHilbert.hadA m a = PauliFrame.FlagHilbert.hadA a m := by
+  rw [PauliFrame.FlagHilbert.hadA, PauliFrame.FlagHilbert.hadA, mul_comm m a]
 
 theorem hadM_mul_self : hadM * hadM = 1 := by
   ext y y'
@@ -657,9 +658,6 @@ theorem onQ_mul_onQ (s : Fin 3 × Fin 7) (e e' : Matrix F2 F2 ℂ) :
     simp
   · simp [Function.update_of_ne hs]
 
-theorem hOp_mul_self (i : Fin 7) : hOp i * hOp i = 1 := by
-  rw [hOp, kr_mul, Matrix.mul_one, onQ_mul_onQ, hadM_mul_self, onQ_one, kr_one]
-
 theorem isSupportedOn_hOp (i : Fin 7) :
     (hOp i).IsSupportedOn (({(2, i)} : Finset (Fin 3 × Fin 7)).disjSum ∅) :=
   kr_isSupportedOn (isSupportedOn_onQ _ _) (Matrix.isSupportedOn_one _)
@@ -683,9 +681,6 @@ theorem prodUpTo_hOp : prodUpTo (fun t => hOp (fin7 t)) 7 = kr hadB2 1 := by
       · rfl
       · rfl
   rw [prodUpTo_congr e, prodUpTo_ite_one, ite_eq_left i.isLt]
-
-theorem onQ_two_eq (q : Fin 7) (e : Matrix F2 F2 ℂ) :
-    onQ (2, q) e = piKron (Function.update (fun _ => 1) (2, q) e) := rfl
 
 /-- **Single-qubit operators pass through the transversal Hadamard.** -/
 theorem hadB2_mul_onQ (q : Fin 7) (e : Matrix F2 F2 ℂ) :

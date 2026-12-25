@@ -475,7 +475,7 @@ theorem logCoords_logLift (a : Symp lam F2) : logCoords L (logLift L a) = a := b
   · change Symp.form (logLift L a) (L.zbar j).toSymp = a (Sum.inl j)
     rw [← L.toHom_Z j, toSymp_toHom, form_logLift, GenPauli.Z_def, GenPauli.toSymp_ofZ,
       Symp.form_apply]
-    simp [f2_neg]
+    simp [F2.module_neg_eq]
   · change Symp.form (logLift L a) (L.xbar j).toSymp = a (Sum.inr j)
     rw [← L.toHom_X j, toSymp_toHom, form_logLift, GenPauli.X_def, GenPauli.toSymp_ofX,
       Symp.form_apply]
@@ -499,7 +499,8 @@ theorem add_logLift_mem {n : Symp ι F2} (hn : n ∈ Symp.dual S.hat) :
   obtain ⟨P, hP, -⟩ := L.existsUnique_toHom_inv_mul_mem hN
   have h1 : n + logLift L P.toSymp ∈ S.hat := by
     have := StabCode.toSymp_mem_hat hP
-    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, toSymp_toHom, f2_neg,
+    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, toSymp_toHom,
+      F2.module_neg_eq,
       add_comm] at this
   have h2 : logCoords L n = P.toSymp := by
     have h := congrArg (logCoords L)
@@ -848,7 +849,7 @@ theorem isPairStateHat_bellHatMap_cliffordAction (C : Clifford lam) :
       exact h
     have hσ : φ.sympImage (logCoords L p.1) = logCoords L p.2 := by
       have h := congrArg φ.sympImage hkey
-      rwa [map_add, sympImage_apply_inv, map_zero, add_eq_zero_iff_eq_neg, f2_neg] at h
+      rwa [map_add, sympImage_apply_inv, map_zero, add_eq_zero_iff_eq_neg, F2.module_neg_eq] at h
     have h := add_logLift_mem L hp₂
     rw [cliffordAction, logicalAction_apply]
     change logLift L (φ.sympImage (logCoords L p.1)) + p.2 ∈ S.hat
@@ -926,7 +927,7 @@ theorem cliffordTSubgroup_le_closure_logicalGates :
   rintro U ((⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩)
   · exact Subgroup.subset_closure (Or.inl (Clifford.hadamard_mem_clifford j))
   · exact Subgroup.subset_closure (Or.inr ⟨j, rfl⟩)
-  · exact Subgroup.subset_closure (Or.inl (GateTeleportation.cnot_mem_clifford h))
+  · exact Subgroup.subset_closure (Or.inl (Clifford.cnot_mem_clifford' h))
 
 open scoped Matrix.Norms.L2Operator in
 /-- **The logical gate set is universal** (Section 13.2.3): every unitary of determinant one is

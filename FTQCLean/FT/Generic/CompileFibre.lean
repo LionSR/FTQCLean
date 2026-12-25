@@ -173,8 +173,9 @@ theorem kronecker_one_eq_submatrix (P : Matrix (B → Lb) (B → Lb) ℂ) :
         (regD eb Lb Rb Eb) (regD eb Lb Rb Eb) := by
   have h : (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ) =
       ((1 : Matrix (B → Rb) (B → Rb) ℂ) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
-        ((EnvCode.eP B Rb (W → Eb)).trans (Equiv.prodCongr (Equiv.refl _) (cur eb Eb)))
-        ((EnvCode.eP B Rb (W → Eb)).trans (Equiv.prodCongr (Equiv.refl _) (cur eb Eb))) := by
+        ((BlockCode.pairEquiv B Rb (W → Eb)).trans (Equiv.prodCongr (Equiv.refl _) (cur eb Eb)))
+        ((BlockCode.pairEquiv B Rb (W → Eb)).trans
+          (Equiv.prodCongr (Equiv.refl _) (cur eb Eb))) := by
     rw [one_kronecker_one, submatrix_one_equiv]
   rw [h]
   ext ⟨x, q⟩ ⟨x', q'⟩

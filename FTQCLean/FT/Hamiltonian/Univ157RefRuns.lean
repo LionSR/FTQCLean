@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Univ157RegRuns
+import FTQCLean.FT.LineCP5.RandomGadget
 
 /-!
 # The runs of the reference circuit are runs of the circuit
@@ -182,7 +183,7 @@ theorem regL_mem (hι : Function.Injective ι) (φ : (R → F2) → ℂ) (c : R 
     exact List.mem_append_right _ ((mem_mapP _).mpr ⟨x, hx, rfl⟩)
   have hloc : ∀ x ∈ E.prog, ∀ b,
       IsLocalMat ((opSupp x.2).image (Sum.inl : E.Q → E.Q ⊕ R)) (N (Sum.inr x.1) b) :=
-    fun x hx b => (opSupp_map (Q' := E.Q ⊕ R) Sum.inl_injective x.2) ▸
+    fun x hx b => (BS5Line.opSupp_map (Q' := E.Q ⊕ R) _ Sum.inl_injective x.2) ▸
       (frames_mono _ (subset_univ _) hN _ (hmem x hx)).2 (mem_univ _) b
   have hlift : ∀ l : E.L, N (Sum.inr l) = fun b => liftM Sum.inl (N' l b) := fun l => by
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (E.complete l)

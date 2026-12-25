@@ -30,8 +30,11 @@ Section 13.4 (the 15-qubit code for `|A⟩`), Section 13.2 (injection and its co
 
 open Finset Matrix
 open CSSTower (Op Fault kprod qrec bf sg)
-open BS5Compile (magY pmY dlt)
+open BS5Compile (magY pmY)
 open MagicRealize (magA)
+open DecoherenceFree (ket)
+open F2 (eq_zero_or_eq_one)
+open MBQC (s2)
 
 namespace BS5Fac
 
@@ -132,9 +135,9 @@ noncomputable def aIn (wa wy : Fin 15 → F2 → ℂ) (σ : AQ → F2) : ℂ :=
 qubits, `|0/1⟩` on the inputs `|A⟩`, and `|0/1⟩` or `|±⟩` on the inputs `|Y⟩`. -/
 noncomputable def aOut (ν : F2 → ℂ) (r : ALoc → Bool) (σ : AQ → F2) : ℂ :=
   ν (σ none) * (∏ i, pmY (bf (r (.mC i))) (σ (AQ.c i))) *
-    (∏ i, dlt (bf (r (.mA i))) (σ (AQ.a i))) *
+    (∏ i, ket (bf (r (.mA i))) (σ (AQ.a i))) *
     ∏ i, (if r (.mA i) then pmY (bf (r (.mY i))) (σ (AQ.y i))
-      else dlt (bf (r (.mY i))) (σ (AQ.y i)))
+      else ket (bf (r (.mY i))) (σ (AQ.y i)))
 
 /-! ### The computation of a round
 
@@ -146,7 +149,7 @@ states the diagonal operator of a gadget is the phase `T†` twisted by the corr
 its code qubit (`ARound.coef_good`); the sum over the code of these phases is `Z^f |A⟩` when the
 syndrome vanishes and `0` otherwise (`ARound.sum_prod_eA`). -/
 
-open BS5Compile (is2 om tD sD teD hatW)
+open BS5Compile (om tD sD teD hatW)
 
 namespace ARound
 
@@ -154,24 +157,12 @@ section Program
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The Kraus operator of a location without fault is its ideal Kraus operator. -/
-theorem kraus_zero (β : Bool) (op : Op Q) (c : Bool) :
-    CSSTower.kraus β op 0 c = CSSTower.baseKraus β op c := by
-  rw [CSSTower.kraus, STower.faultX_zero, STower.faultZ_zero, CSSTower.toF_zero,
-    MagicRealize.pmat_zero_zero', Matrix.one_mul]
-
-/-- The Kraus operator of a concatenation of programs: the second after the first. -/
-theorem kprod_append (β : L → Bool) (F : L → Fault) (P P' : List (L × Op Q)) (m : L → Bool) :
-    kprod β F (P ++ P') m = kprod β F P' m * kprod β F P m := by
-  unfold kprod
-  rw [List.foldl_append, DistillCircuit.foldl_kmul]
-
 /-- The Kraus operator of a program with a first location `x`, on a vector. -/
 theorem kprod_cons_mulVec (β : L → Bool) (F : L → Fault) (x : L × Op Q) (P : List (L × Op Q))
     (m : L → Bool) (v : (Q → F2) → ℂ) :
     kprod β F (x :: P) m *ᵥ v =
       kprod β F P m *ᵥ (CSSTower.kraus (β x.1) x.2 (F x.1) (m x.1) *ᵥ v) := by
-  rw [show x :: P = [x] ++ P from rfl, kprod_append, ← Matrix.mulVec_mulVec]
+  rw [show x :: P = [x] ++ P from rfl, YRound.kprod_append, ← Matrix.mulVec_mulVec]
   simp [kprod]
 
 /-- A program with a location whose Kraus operator vanishes on the branch has the Kraus operator
@@ -180,13 +171,8 @@ theorem kprod_eq_zero_of_mem (β : L → Bool) (F : L → Fault) {P : List (L ×
     {x : L × Op Q} (hx : x ∈ P) (m : L → Bool)
     (h0 : CSSTower.kraus (β x.1) x.2 (F x.1) (m x.1) = 0) : kprod β F P m = 0 := by
   obtain ⟨P1, P2, rfl⟩ := List.append_of_mem hx
-  rw [kprod_append, show x :: P2 = [x] ++ P2 from rfl, kprod_append]
+  rw [YRound.kprod_append, show x :: P2 = [x] ++ P2 from rfl, YRound.kprod_append]
   simp [kprod, h0]
-
-omit [Fintype Q] [DecidableEq Q] in
-/-- A location without fault does not flip its outcome. -/
-theorem flipOf_zero (b : Bool) : CSSTower.flipOf b (0 : Fault) = false := by
-  cases b <;> rfl
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- Without faults, a program with no measurement labelled `l` leaves the record at `l`. -/
@@ -222,7 +208,7 @@ theorem foldl_qupd_of_mem [DecidableEq L] (β : L → Bool) (m : L → Bool)
       rw [foldl_qupd_of_forall_notMem β m h']
       rcases List.mem_cons.mp h with e | e
       · subst e
-        simp [CSSTower.qupd, flipOf_zero]
+        simp [CSSTower.qupd, QCoh.flipOf_zero]
       · exact absurd e (h' q)
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -291,32 +277,25 @@ theorem kprod_cnots (β : L → Bool) (m : L → Bool) (P : List (L × Op Q))
         exact hP x List.mem_cons_self y (List.mem_cons_of_mem _ hy)) x
         List.mem_cons_self s s
     rcases hop with ⟨a, c, hac, he⟩ | ⟨q, he⟩
-    · rw [Pi.zero_apply, hb, hm, he, kraus_zero]
+    · rw [Pi.zero_apply, hb, hm, he, YRound.kraus_zero]
       simp only [CSSTower.baseKraus, Bool.false_eq_true, ↓reduceIte]
       rw [DistillCircuit.actsBy_cnot_shift hac, ← he, hx, DistillCircuit.cshiftL_cons]
       congr 1
       abel
-    · rw [Pi.zero_apply, hb, hm, he, kraus_zero]
+    · rw [Pi.zero_apply, hb, hm, he, YRound.kraus_zero]
       simp [CSSTower.baseKraus, DistillCircuit.cshiftL_cons, he, DistillCircuit.cshift]
-
-/-- A Pauli `Z^z` on a vector. -/
-theorem pmat_zero_mulVec (z : Q → F2) (v : (Q → F2) → ℂ) (s : Q → F2) :
-    (CSSTower.pmat 0 z *ᵥ v) s = sg (z ⬝ᵥ s) * v s := by
-  simp only [mulVec, dotProduct, CSSTower.pmat_apply, add_zero, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single s (fun t _ ht => by simp [Ne.symm ht]) (by simp)]
-  simp
 
 /-- The preparation of `|+⟩` acts on its qubit by the kernel `(-1)^{c a} / 2`. -/
 theorem actsBy_prepX (q : Q) (c : Bool) :
     DistillCircuit.ActsBy (CSSTower.kraus true (.prep q) 0 c) q
       fun _ a => (1 / 2 : ℂ) * sg (bf c * a) := by
   intro v s
-  rw [kraus_zero]
+  rw [YRound.kraus_zero]
   simp only [CSSTower.baseKraus, ↓reduceIte]
-  rw [← Matrix.mulVec_mulVec, pmat_zero_mulVec, BS5Compile.measX_mulVec, BS5Compile.sum_F2,
+  rw [← Matrix.mulVec_mulVec, YRound.pmatZ_mulVec, BS5Compile.measX_mulVec, F2.sum_univ,
     CSSTower.toF_single, BS5Compile.single_dot]
   have hs := BS5Compile.is2_sq
-  rcases DistillCircuit.F2_cases (s q) with h | h
+  rcases eq_zero_or_eq_one (s q) with h | h
   · have e : Function.update s q 0 = s := by rw [← h, Function.update_eq_self]
     rw [h, e, zero_add]
     simp only [mul_zero, mul_one, CSSTower.sg_zero, one_mul]
@@ -331,7 +310,7 @@ theorem actsBy_prepX (q : Q) (c : Bool) :
 theorem actsBy_prepZ (q : Q) (c : Bool) :
     DistillCircuit.ActsBy (CSSTower.kraus false (.prep q) 0 c) q
       fun x a => if x = 0 ∧ a = bf c then 1 else 0 := by
-  rw [kraus_zero]
+  rw [YRound.kraus_zero]
   exact DistillCircuit.actsBy_prepZ q c
 
 /-- The `X` measurement acts on its qubit by the kernel `|±⟩⟨±|`. -/
@@ -339,10 +318,10 @@ theorem actsBy_measX (q : Q) (c : Bool) :
     DistillCircuit.ActsBy (CSSTower.kraus true (.meas q) 0 c) q
       fun x a => pmY (bf c) x * pmY (bf c) a := by
   intro v s
-  rw [BS5Compile.k_measX, BS5Compile.measX_mulVec, BS5Compile.sum_F2]
+  rw [BS5Compile.k_measX, BS5Compile.measX_mulVec, F2.sum_univ]
   have hs := BS5Compile.is2_sq
   simp only [pmY]
-  rcases DistillCircuit.F2_cases (s q) with h | h
+  rcases eq_zero_or_eq_one (s q) with h | h
   · have e : Function.update s q 0 = s := by rw [← h, Function.update_eq_self]
     rw [h, e, zero_add]
     simp only [mul_zero, CSSTower.sg_zero, mul_one]
@@ -416,14 +395,14 @@ theorem cnotA_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 
     Clifford.cnot (AQ.c i) (AQ.a i) *ᵥ pf C F =
       pf C (Function.update F i fun x y z => F i x (y + x) z) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec (by simp), pf_update_a, pf_update_eq_mul]
+  rw [GateTeleportation.cnot_mulVec_apply (by simp), pf_update_a, pf_update_eq_mul]
 
 /-- The `CNOT` from the code qubit `i` to its input `|Y⟩`. -/
 theorem cnotY_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 → F2 → ℂ) (i : Fin 15) :
     Clifford.cnot (AQ.c i) (AQ.y i) *ᵥ pf C F =
       pf C (Function.update F i fun x y z => F i x y (z + x)) := by
   funext σ
-  rw [MagicRealize.cnot_mulVec (by simp), pf_update_y, pf_update_eq_mul]
+  rw [GateTeleportation.cnot_mulVec_apply (by simp), pf_update_y, pf_update_eq_mul]
 
 /-- The `Z` measurement of the input `|A⟩` of the code qubit `i`. -/
 theorem measZA_pf (C : F2 → (Fin 15 → F2) → ℂ) (F : Fin 15 → F2 → F2 → F2 → ℂ) (i : Fin 15)
@@ -499,7 +478,7 @@ theorem prep_mulVec (β m : ALoc → Bool) (hβO : β .pO = true)
       fun σ => (1 / 2 : ℂ) * uIn wa wy σ * ∏ i, kPrep (m (.pC i)) i (σ (AQ.c i)) 0 := by
   have hc : Function.Injective AQ.c := AQ.c_injective
   funext s
-  rw [kprod_append, ← Matrix.mulVec_mulVec,
+  rw [YRound.kprod_append, ← Matrix.mulVec_mulVec,
     kprod_layer β m ALoc.pC (fun i => Op.prep (AQ.c i)) AQ.c hc (fun i => kPrep (m (.pC i)) i)
       (fun i => ?_)]
   · have h0 : ∀ σ : AQ → F2, (kprod β 0 [(ALoc.pO, Op.prep none)] m *ᵥ aIn wa wy) σ =
@@ -508,7 +487,7 @@ theorem prep_mulVec (β m : ALoc → Bool) (hβO : β .pO = true)
       have e : kprod β 0 [(ALoc.pO, Op.prep (none : AQ))] m =
           CSSTower.kraus true (Op.prep none) 0 (m .pO) := by
         simp [kprod, hβO]
-      rw [e, actsBy_prepX, BS5Compile.sum_F2]
+      rw [e, actsBy_prepX, F2.sum_univ]
       simp only [aIn, uIn, Function.update_self, ne_eq, reduceCtorEq, not_false_eq_true,
         Function.update_of_ne, true_and, one_ne_zero, false_and, ite_false, mul_zero, add_zero,
         CSSTower.sg_zero]
@@ -670,7 +649,7 @@ theorem encode_mulVec (β m : ALoc → Bool) (hβE : ∀ j i, β (.en j i) = fal
         (fun σ => (1 / 2 : ℂ) * uIn wa wy σ * ∏ i, kPrep (mp i) i (σ (AQ.c i)) 0) =
       pf (encW mp) (fun i _ y z => wa i y * wy i z) := by
   funext s
-  rw [kprod_append, ← Matrix.mulVec_mulVec]
+  rw [YRound.kprod_append, ← Matrix.mulVec_mulVec]
   rw [kprod_cnots β m outL ?_ ctrlOK_outL, kprod_cnots β m encL ?_ ctrlOK_encL]
   · have htq : ∀ q : AQ, (∀ i, q ≠ AQ.c i) → ((s + DistillCircuit.cshiftL outL s) +
         DistillCircuit.cshiftL encL (s + DistillCircuit.cshiftL outL s)) q = s q := by
@@ -707,7 +686,7 @@ injection of the input `wa i` with the outcome `m (mA i)`, then the input `wy i`
 `Z` basis (outcome `m (mY i)`) or, when `m (mA i)` is `1`, in the `X` basis. -/
 noncomputable def gG (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (i : Fin 15) (x : F2) : ℂ :=
   wa i (bf (m (.mA i)) + x) *
-    if m (.mA i) then BS5Compile.is2 * BS5Compile.hatW (wy i) (bf (m (.mY i))) *
+    if m (.mA i) then s2 * BS5Compile.hatW (wy i) (bf (m (.mY i))) *
       sg (bf (m (.mY i)) * x)
     else wy i (bf (m (.mY i)) + x)
 
@@ -722,16 +701,16 @@ theorem gadget_mulVec (β m : ALoc → Bool) (hβA : ∀ i, β (.gA i) = false)
       (List.finRange 15).map (fun i => (ALoc.mA i, Op.meas (AQ.a i))) ++
       (List.finRange 15).map (fun i => (ALoc.mY i, Op.meas (AQ.y i)))) m *ᵥ
         pf C (fun i _ y z => wa i y * wy i z) =
-      pf C (fun i x y z => gG m wa wy i x * dlt (bf (m (.mA i))) y *
-        if m (.mA i) then pmY (bf (m (.mY i))) z else dlt (bf (m (.mY i))) z) := by
-  simp only [kprod_append, ← Matrix.mulVec_mulVec]
+      pf C (fun i x y z => gG m wa wy i x * ket (bf (m (.mA i))) y *
+        if m (.mA i) then pmY (bf (m (.mY i))) z else ket (bf (m (.mY i))) z) := by
+  simp only [YRound.kprod_append, ← Matrix.mulVec_mulVec]
   rw [kprod_pf β m ALoc.gA (fun i => Op.cnot (AQ.c i) (AQ.a i) (by simp))
       (fun _ G x y z => G x (y + x) z) (fun i C F => by
-        rw [hβA, hmA, kraus_zero]
+        rw [hβA, hmA, YRound.kraus_zero]
         exact cnotA_pf C F i),
     kprod_pf β m ALoc.gY (fun i => Op.cnot (AQ.c i) (AQ.y i) (by simp))
       (fun _ G x y z => G x y (z + x)) (fun i C F => by
-        rw [hβY, hmY, kraus_zero]
+        rw [hβY, hmY, YRound.kraus_zero]
         exact cnotY_pf C F i),
     kprod_pf β m ALoc.mA (fun i => Op.meas (AQ.a i))
       (fun i G x y z => if y = bf (m (.mA i)) then G x y z else 0) (fun i C F => by
@@ -751,9 +730,9 @@ theorem gadget_mulVec (β m : ALoc → Bool) (hβA : ∀ i, β (.gA i) = false)
   funext i x y z
   simp only [gG]
   cases m (.mA i)
-  · simp only [Bool.false_eq_true, ite_false, CSSTower.bf_false, zero_add, dlt]
+  · simp only [Bool.false_eq_true, ite_false, CSSTower.bf_false, zero_add, ket]
     split_ifs with h1 h2 <;> simp_all
-  · simp only [ite_true, CSSTower.bf_true, dlt]
+  · simp only [ite_true, CSSTower.bf_true, ket]
     by_cases h : y = 1
     · subst h
       have hw := BS5Compile.hatW_spec (wy i) (bf (m (.mY i))) z x
@@ -814,9 +793,10 @@ theorem ablock_mulVec (wa wy : Fin 15 → F2 → ℂ) (m r : ALoc → Bool)
   have hEnc : kprod (aBas r) 0 (([(ALoc.pO, Op.prep none)] ++
       (List.finRange 15).map (fun i => (ALoc.pC i, Op.prep (AQ.c i)))) ++ (encL ++ outL)) m *ᵥ
         aIn wa wy = pf (encW fun i => m (.pC i)) (fun i _ y z => wa i y * wy i z) := by
-    rw [kprod_append, ← Matrix.mulVec_mulVec, prep_mulVec (aBas r) m rfl (fun _ => rfl),
+    rw [YRound.kprod_append, ← Matrix.mulVec_mulVec, prep_mulVec (aBas r) m rfl (fun _ => rfl),
       encode_mulVec (aBas r) m (fun _ _ => rfl) (fun _ => rfl) hE hO]
-  rw [e, kprod_append, kprod_append, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hEnc,
+  rw [e, YRound.kprod_append, YRound.kprod_append, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    hEnc,
     gadget_mulVec (aBas r) m (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) hrA hA hY,
     measC_mulVec (aBas r) m (fun _ => rfl)]
   funext s
@@ -831,20 +811,20 @@ theorem kprod_aProg_eq_zero (β m : ALoc → Bool)
   rcases h with ⟨j, i, hm⟩ | ⟨i, hm⟩ | ⟨i, hm⟩ | ⟨i, hm⟩
   · refine kprod_eq_zero_of_mem β 0 (x := (ALoc.en j i, encOp AQ.c AQ.c_injective pvA j i))
       (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     unfold encOp
     split_ifs <;> simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.eO i, Op.cnot none (AQ.c i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.gA i, Op.cnot (AQ.c i) (AQ.a i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
   · refine kprod_eq_zero_of_mem β 0
       (x := (ALoc.gY i, Op.cnot (AQ.c i) (AQ.y i) (by simp))) (by simp [aProg]) m ?_
-    rw [Pi.zero_apply, kraus_zero, hm]
+    rw [Pi.zero_apply, YRound.kraus_zero, hm]
     simp [CSSTower.baseKraus]
 
 /-! ### The code words over `F2` -/
@@ -1006,20 +986,20 @@ theorem star_om_pow_seven : star om ^ 7 = om := by
 
 /-- `T S = Z T†` on the diagonal. -/
 theorem tD_mul_sD (x : F2) : tD x * sD x = sg x * teD 1 x := by
-  rcases DistillCircuit.F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · simp [tD, sD, teD]
   · simp only [tD, sD, teD, one_ne_zero, ite_false, CSSTower.sg_one, star_om_eq]
     ring
 
 /-- The phase gate on a sum. -/
 theorem sD_add (y x : F2) : sD (y + x) = sD y * sg (y * x) * sD x := by
-  rcases DistillCircuit.F2_cases y with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases x with rfl | rfl <;>
+  rcases eq_zero_or_eq_one y with rfl | rfl <;>
+    rcases eq_zero_or_eq_one x with rfl | rfl <;>
     simp [sD, show (1 : F2) + 1 = 0 from rfl]
 
 /-- `T X = ω T†` on the diagonal. -/
 theorem tD_one_add (x : F2) : tD (1 + x) = om * teD 1 x := by
-  rcases DistillCircuit.F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · simp [tD, teD]
   · simp only [tD, teD, show (1 : F2) + 1 = 0 from rfl, one_ne_zero, ↓reduceIte]
     exact BS5Compile.om_mul_star.symm
@@ -1031,7 +1011,7 @@ noncomputable def eA (μ x : F2) : ℂ := sg (μ * x) * teD 1 x
 theorem eA_split (h : F2 → ℂ) (μ : F2) :
     ∃ α β : ℂ, ∀ x, h x = α * eA μ x + β * eA (μ + 1) x := by
   refine ⟨(h 0 + sg μ * om * h 1) / 2, (h 0 - sg μ * om * h 1) / 2, fun x => ?_⟩
-  rcases DistillCircuit.F2_cases x with rfl | rfl
+  rcases eq_zero_or_eq_one x with rfl | rfl
   · simp only [eA, teD, mul_zero, CSSTower.sg_zero, ite_true, mul_one]
     ring
   · simp only [eA, teD, mul_one, one_ne_zero, ite_false, CSSTower.sg_add, CSSTower.sg_one]
@@ -1076,15 +1056,15 @@ theorem sum_mul_cwF (ν : Fin 15 → F2) (b : F2) (τ : Fin 4 → F2) :
 
 /-- The character sum of one bit over `F2`. -/
 theorem sum_sg_mul (s : F2) : ∑ t : F2, sg (t * s) = if s = 0 then 2 else 0 := by
-  rw [BS5Compile.sum_F2]
-  rcases DistillCircuit.F2_cases s with rfl | rfl
+  rw [F2.sum_univ]
+  rcases eq_zero_or_eq_one s with rfl | rfl
   · norm_num
   · simp
 
 /-- The character sum over four bits of an affine function. -/
 theorem sum_sg_lin (A : F2) (s : Fin 4 → F2) :
     ∑ τ : Fin 4 → F2, sg (A + ∑ j, τ j * s j) = sg A * if ∀ j, s j = 0 then 16 else 0 := by
-  simp only [CSSTower.sg_add, ← YRound.prod_sg, ← Finset.mul_sum]
+  simp only [CSSTower.sg_add, CSSTower.sg_sum, ← Finset.mul_sum]
   rw [← Fintype.prod_sum (fun j (t : F2) => sg (t * s j))]
   simp only [sum_sg_mul, Fintype.prod_ite_zero, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin]
@@ -1096,7 +1076,7 @@ theorem prod_teD_cwF (b : F2) (τ : Fin 4 → F2) : ∏ i, teD 1 (cwF b τ i) = 
   simp only [h, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
   rw [← Nat.div_add_mod #{i | ¬cwF b τ i = 0} 8, pow_add, pow_mul, star_om_pow_eight, one_pow,
     one_mul, card_cwF]
-  rcases DistillCircuit.F2_cases b with rfl | rfl
+  rcases eq_zero_or_eq_one b with rfl | rfl
   · simp [tD]
   · simp only [one_ne_zero, ↓reduceIte, tD, star_om_pow_seven]
 
@@ -1105,7 +1085,7 @@ vanish unless the syndrome of `ν` is zero, and are then `Z^{∑ ν} T |+⟩` up
 theorem sum_prod_eA (ν : Fin 15 → F2) (b : F2) :
     ∑ τ : Fin 4 → F2, ∏ i, eA (ν i) (cwF b τ i) =
       (if ∀ j, synF ν j = 0 then 16 else 0) * sg (b * ∑ i, ν i) * tD b := by
-  simp only [eA, Finset.prod_mul_distrib, prod_teD_cwF, YRound.prod_sg, sum_mul_cwF,
+  simp only [eA, Finset.prod_mul_distrib, prod_teD_cwF, ← CSSTower.sg_sum, sum_mul_cwF,
     ← Finset.sum_mul, sum_sg_lin]
   ring
 
@@ -1119,15 +1099,11 @@ def aMu (fa fy : Fin 15 → Bool) (r : ALoc → Bool) (i : Fin 15) : Bool :=
 theorem aFrame_eq (fa fy : Fin 15 → Bool) (r : ALoc → Bool) :
     aFrame fa fy r = xor (par (aMu fa fy r)) (syn 4 (aMu fa fy r)) := rfl
 
-/-- `bf` of an exclusive or. -/
-theorem bf_xor (a b : Bool) : bf (xor a b) = bf a + bf b := by
-  cases a <;> cases b <;> decide
-
 /-- The amplitudes of `Z^f |A⟩`. -/
-theorem magZ_true (f : Bool) (a : F2) : magZ true f a = sg (bf f * a) * (is2 * tD a) := rfl
+theorem magZ_true (f : Bool) (a : F2) : magZ true f a = sg (bf f * a) * (s2 * tD a) := rfl
 
 /-- The amplitudes of `Z^f |Y⟩`. -/
-theorem magZ_false (f : Bool) (a : F2) : magZ false f a = sg (bf f * a) * (is2 * sD a) := rfl
+theorem magZ_false (f : Bool) (a : F2) : magZ false f a = sg (bf f * a) * (s2 * sD a) := rfl
 
 /-- The gadget operator when the injection gave the outcome `0`. -/
 theorem gG_of_false (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (i : Fin 15) (x : F2)
@@ -1137,7 +1113,7 @@ theorem gG_of_false (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (i : Fin
 /-- The gadget operator when the injection gave the outcome `1`. -/
 theorem gG_of_true (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (i : Fin 15) (x : F2)
     (h : m (.mA i) = true) :
-    gG m wa wy i x = wa i (1 + x) * (is2 * hatW (wy i) (bf (m (.mY i))) *
+    gG m wa wy i x = wa i (1 + x) * (s2 * hatW (wy i) (bf (m (.mY i))) *
       sg (bf (m (.mY i)) * x)) := by
   simp [gG, h]
 
@@ -1146,16 +1122,16 @@ outcome of `mC i`, is `eA` of the corrected outcome of `i`, up to a factor indep
 theorem coef_good (m : ALoc → Bool) (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool)
     (i : Fin 15) (ha : wa i = magZ true (fa i)) (hy : wy i = magZ false (fy i)) :
     ∃ K : ℂ, ∀ x, pmY (bf (m (.mC i))) x * gG m wa wy i x = K * eA (bf (aMu fa fy m i)) x := by
-  simp only [aMu, bf_xor]
+  simp only [aMu, CSSTower.bf_xor]
   cases hA : m (.mA i)
-  · refine ⟨is2 * is2 * is2 * sg (bf (fy i) * bf (m (.mY i))) * sD (bf (m (.mY i))),
+  · refine ⟨s2 * s2 * s2 * sg (bf (fy i) * bf (m (.mY i))) * sD (bf (m (.mY i))),
       fun x => ?_⟩
     simp only [gG_of_false m wa wy i x hA, Bool.not_false, Bool.true_and, CSSTower.bf_not, ha, hy,
       magZ_true, magZ_false, pmY, eA, sD_add, mul_add, add_mul, one_mul, CSSTower.sg_add]
-    linear_combination (is2 * is2 * is2 * sg (bf (fy i) * bf (m (.mY i))) *
+    linear_combination (s2 * s2 * s2 * sg (bf (fy i) * bf (m (.mY i))) *
       sD (bf (m (.mY i))) * sg (bf (m (.mC i)) * x) * sg (bf (fa i) * x) * sg (bf (fy i) * x) *
       sg (bf (m (.mY i)) * x)) * tD_mul_sD x
-  · refine ⟨is2 * is2 * is2 * sg (bf (fa i)) * om * hatW (wy i) (bf (m (.mY i))), fun x => ?_⟩
+  · refine ⟨s2 * s2 * s2 * sg (bf (fa i)) * om * hatW (wy i) (bf (m (.mY i))), fun x => ?_⟩
     simp only [gG_of_true m wa wy i x hA, Bool.not_true, Bool.false_and, CSSTower.bf_false,
       add_zero, ha, magZ_true, pmY, eA, tD_one_add, mul_add, add_mul, mul_one, CSSTower.sg_add]
     ring
@@ -1208,7 +1184,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
     simp only [syn, decide_eq_false_iff_not, not_exists, Bool.not_eq_true, ← hsj,
       YRound.bf_eq_zero_iff]
   have hframe : bf (aFrame fa fy m) = ∑ i, μ i + bf (syn 4 (aMu fa fy m)) := by
-    rw [aFrame_eq, bf_xor, YRound.bf_par]
+    rw [aFrame_eq, CSSTower.bf_xor, YRound.bf_par]
   by_cases hs : ∀ j, synF μ j = 0
   · have hs' : ¬∀ j, synF μ' j = 0 := by
       obtain ⟨j, hj⟩ := exists_gen i₀
@@ -1216,7 +1192,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
       have h1 := h' j
       rw [hsyn' j, hs j, hj] at h1
       simp at h1
-    refine ⟨α * is2, funext fun b => ?_⟩
+    refine ⟨α * s2, funext fun b => ?_⟩
     rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn.mpr hs, CSSTower.bf_false,
       add_zero, ite_eq_left hs, ite_eq_right hs',
       mul_comm (∑ i, μ i) b]
@@ -1225,7 +1201,7 @@ theorem nuA_eq_smul (wa wy : Fin 15 → F2 → ℂ) (fa fy : Fin 15 → Bool) (m
       cases h1 : syn 4 (aMu fa fy m)
       · exact absurd (hsyn.mp h1) hs
       · rfl
-    refine ⟨(1 / 2) ^ 5 * β * (if ∀ j, synF μ' j = 0 then 16 else 0) * 2 * is2,
+    refine ⟨(1 / 2) ^ 5 * β * (if ∀ j, synF μ' j = 0 then 16 else 0) * 2 * s2,
       funext fun b => ?_⟩
     rw [hν, Pi.smul_apply, smul_eq_mul, magZ_true, hframe, hsyn1, CSSTower.bf_true, ← hsum',
       ite_eq_right hs, mul_comm (∑ i, μ' i) b]

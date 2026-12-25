@@ -76,7 +76,7 @@ theorem tvDist_feedForward_le
     {w : ∀ k h, Finset ((L k h).withExtraction τ H col hcol).Mech → ℝ} {p : ℝ}
     (hw : ∀ k h, IsLocalStochastic (w k h) fun _ => p) (hp0 : 0 ≤ p) (hp : p < aftThreshold D r c)
     {V : ℕ → ℕ} (hV : ∀ k h, (L k h).spacetimeVolume ι K D ≤ V k) (N : ℕ) :
-    tvDist
+    statDist
       (historyLaw (fun k h => mixedDecodedOutLaw _
         ((L k h).detectorData (pb k h) (mb k h) τ H col hcol G)
         ((L k h).withExtraction τ H col hcol).faultModel (dec k h) 0

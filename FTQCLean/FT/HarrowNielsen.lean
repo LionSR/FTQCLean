@@ -759,11 +759,6 @@ theorem isState_diag {A : M2} (hA : IsState A) (a : Fin 2) : A a a = ((A a a).re
   rw [Complex.star_def] at h
   exact (Complex.conj_eq_iff_re.1 h).symm
 
-omit [DecidableEq ι] in
-theorem prodProb_nonneg {s : ι → M2} (hs : ∀ l, IsState (s l)) (y : ι → Fin 2) :
-    0 ≤ prodProb s y :=
-  prod_nonneg fun l _ => (Complex.nonneg_iff.1 ((hs l).1.diag_nonneg)).1
-
 /-- The independent bits form a probability distribution on the outcomes. -/
 theorem sum_prodProb {s : ι → M2} (hs : ∀ l, IsState (s l)) : ∑ y, prodProb s y = 1 := by
   have h := Finset.prod_univ_sum (fun _ : ι => (univ : Finset (Fin 2)))

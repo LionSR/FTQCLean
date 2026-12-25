@@ -319,11 +319,6 @@ variable {W : Fr (Q × Fin 26)} {q : Q} {c r : Fin 5} {u : F2 × F2}
 
 omit [DecidableEq Q] [DecidableEq L]
 
-/-- The frame of a bare logical operator is trivial on the ancilla site. -/
-theorem encAt_anc (hW : EncAt W q c r u) : W.1 (q, 0) = 0 ∧ W.2 (q, 0) = 0 := by
-  obtain ⟨h1, h2⟩ := hW 0
-  simp [h1, h2, lineX_zero, lineZ_zero]
-
 /-- The frame of a bare logical operator on a data site. -/
 theorem encAt_dS (hW : EncAt W q c r u) (p : Pos) :
     W.1 (dS q p) = u.1 * (if p.2 = c then 1 else 0) ∧
@@ -412,7 +407,7 @@ theorem half_spath_keep (k : Lnk P) (S : Finset (Site P)) (ρ : Fin 9) (d : Bool
       subst hW'
       obtain ⟨h1, h2⟩ := BS5Tower.mem_halfList hch
       obtain ⟨hS1, hS2⟩ := hS ch h1 h2
-      exact ⟨chk_spath P β k S ch 0 W' (encAt_anc hW) (encAt_line hW ch) (fun _ _ => rfl)
+      exact ⟨chk_spath P β k S ch 0 W' (EncAt.anc hW) (encAt_line hW ch) (fun _ _ => rfl)
         (fun h => encAt_off hW (hS1 h)) (fun h => encAt_off hW (hS2 h)), by simp⟩) W rfl
   simpa using h
 
@@ -452,7 +447,7 @@ theorem half_spath_row (k : Lnk P) (S : Finset (Site P)) (ρ : Fin 9)
         (ecPart P k (halfOps ρ false)) W W' (fun _ => false) ∧ EncAt W' k.val.2 c r' u ∧
         ∀ s : Q × Fin 26, s.1 ≠ k.val.2 → W'.1 s = W.1 s ∧ W'.2 s = W.2 s := by
   refine ⟨_, half_spath_inj P β k S ρ false hS (bMove u.2 r r') W
-    ⟨encAt_anc hW, fun ch _ => encAt_line hW ch⟩, fun i => ?_, fun s hs => ?_⟩
+    ⟨EncAt.anc hW, fun ch _ => encAt_line hW ch⟩, fun i => ?_, fun s hs => ?_⟩
   · simp only [Bool.false_eq_true, ↓reduceIte, Prod.fst_add, Prod.snd_add, Pi.add_apply,
       Pi.zero_apply, add_zero]
     refine ⟨(hW i).1, ?_⟩
@@ -475,7 +470,7 @@ theorem half_spath_col (k : Lnk P) (S : Finset (Site P)) (ρ : Fin 9)
         (ecPart P k (halfOps ρ true)) W W' (fun _ => false) ∧ EncAt W' k.val.2 c' r u ∧
         ∀ s : Q × Fin 26, s.1 ≠ k.val.2 → W'.1 s = W.1 s ∧ W'.2 s = W.2 s := by
   refine ⟨_, half_spath_inj P β k S ρ true hS (bMove u.1 c c') W
-    ⟨encAt_anc hW, fun ch _ => encAt_line hW ch⟩, fun i => ?_, fun s hs => ?_⟩
+    ⟨EncAt.anc hW, fun ch _ => encAt_line hW ch⟩, fun i => ?_, fun s hs => ?_⟩
   · simp only [↓reduceIte, Prod.fst_add, Prod.snd_add, Pi.add_apply, Pi.zero_apply, add_zero]
     refine ⟨?_, (hW i).2⟩
     refine Fin.cases ?_ (fun j => ?_) i

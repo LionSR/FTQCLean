@@ -194,7 +194,7 @@ theorem had_pauli1_had (b : F2) : hadM * (pauli1 0 b * hadM) = pauli1 b 0 := by
   rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> ext a c <;>
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [Matrix.mul_apply, pauli1, hadM, hb, SteaneCh.sum_F2, h1, h2, h3,
+    simp [Matrix.mul_apply, pauli1, hadM, PauliFrame.FlagHilbert.hadA, F2.sum_univ, h1, h2, h3,
       PauliFrame.ECCircuit.sgn_one]
 
 /-- **The controlled `Z` gate without fault** applies `Z` to the data qubit if the condition holds

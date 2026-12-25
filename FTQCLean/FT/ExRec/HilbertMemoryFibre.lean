@@ -86,21 +86,6 @@ namespace MemTower
 
 open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection
 
-/-! ### Reindexing a memory-controlled instrument -/
-
-theorem CKFam.step_uni_congr {X M I J : Type} [Fintype X] [Fintype M] [DecidableEq M]
-    [Fintype I] [Fintype J] (e : I ≃ J) {op : M → I → Matrix X X ℂ} {nxt : M → I → M}
-    {op' : M → J → Matrix X X ℂ} {nxt' : M → J → M} (hop : ∀ m i, op' m (e i) = op m i)
-    (hnxt : ∀ m i, nxt' m (e i) = nxt m i) :
-    (CKFam.uni I op nxt).step = (CKFam.uni J op' nxt').step := by
-  funext ρ m''
-  simp only [CKFam.step]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  change ∑ i : I, (if nxt m i = m'' then op m i * ρ m * (op m i)ᴴ else 0) =
-    ∑ i : J, (if nxt' m i = m'' then op' m i * ρ m * (op' m i)ᴴ else 0)
-  rw [← e.sum_comp]
-  simp only [hop, hnxt]
-
 /-! ### Summing the memory over the fibres of a projection -/
 
 section Fibre
@@ -729,9 +714,10 @@ theorem pauliM_inj {x z x' z' : F2} (h : pauliM x z = pauliM x' z') : x = x' ∧
   have h1 := congrFun (congrFun h x) 0
   have h2 := congrFun (congrFun h (1 + x)) 1
   clear h
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases x' with rfl | rfl <;>
-    rcases f2_cases z with rfl | rfl <;> rcases f2_cases z' with rfl | rfl <;>
-    simp [pauliM, f2_one_add_one, f2_val_one] at h1 h2 ⊢ <;> norm_num at h1 h2
+  rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> rcases F2.eq_zero_or_eq_one x' with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one z with rfl | rfl <;> rcases F2.eq_zero_or_eq_one z' with
+    rfl | rfl <;>
+    simp [pauliM, F2.add_self 1, ZMod.val_one 2] at h1 h2 ⊢ <;> norm_num at h1 h2
 
 /-- **A classically controlled Pauli placed on a qubit determines its Pauli.** -/
 theorem pauli_eq_of_gate_eq {a : QK Q} {q : Q} {f : (Q → F2) → F2 × F2} (ha : a = .pauli q f)

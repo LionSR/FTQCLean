@@ -337,17 +337,6 @@ theorem mul_Wd_conj_eq_of_raw (e₀ : EM Eb)
         simp only [← Matrix.mul_assoc, hWW', Matrix.one_mul]
     _ = _ := by rw [hX, hN]
 
-/-- The projector of one qubit on `0`, as an operator on the logical qubit. -/
-private theorem hZ_submatrix_eF : (hZ 0).submatrix eF.symm eF.symm = AdaptiveCM.projL 0 := by
-  ext x x'
-  have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
-    rw [Fin.fin_one_eq_zero i, h]⟩
-  rw [AdaptiveCM.projL_apply, submatrix_apply, hZ, of_apply]
-  change (if x 0 = x' 0 ∧ x' 0 = 0 then (1 : ℂ) else 0) = if x = x' ∧ x 0 = 0 then 1 else 0
-  by_cases h : x 0 = x' 0
-  · simp [hx.2 h]
-  · simp [h, mt hx.1 h]
-
 end Decoded
 
 namespace QSpec
@@ -372,7 +361,7 @@ theorem vprep_decoded (e₀ : EM Eb) (j : Fin (n + 2)) (q : Q) (s0 : ℕ)
         (Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ) =
       Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ := by
   have hbd : A.off j + s0 + 92 ≤ A.nc + 2 := by
-    have := A.off_add_len_le' j
+    have := A.off_add_len_le_nc j
     omega
   obtain ⟨p', e1, -⟩ := A.pathOp_finRng r (A.off j + s0) 92 hbd L hL m p
   rw [e1]

@@ -55,6 +55,8 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker ComplexOrder Pointwise
+open QCode (fin1Equiv)
+open F2 (eq_zero_or_eq_one)
 
 namespace HilbertMB
 
@@ -74,7 +76,7 @@ variable (Q Eb) in
 /-- **The data qubits of the blocks and the rest** (workspaces and environments), as the register
 of the compiled circuit. -/
 def datM : (Q → Fin 7 → F2) × (Q → EM Eb) ≃ (Q × MQ → F2) × (Q × MQ → Eb) :=
-  (eP Q (Fin 7 → F2) (EM Eb)).symm.trans (blkM Q Eb)
+  (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm.trans (blkM Q Eb)
 
 /-- **The data slice of an operator of the compiled circuit** between configurations `u`, `u'`
 of the workspaces and environments of the blocks. -/
@@ -86,7 +88,7 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem dsl_eq (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) :
     dsl u u' M = esl u u' ((M.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix
-      (eP Q (Fin 7 → F2) (EM Eb)).symm (eP Q (Fin 7 → F2) (EM Eb)).symm) :=
+      (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm) :=
   rfl
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -303,17 +305,6 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
     rfl
   · rw [ite_eq_right fun h' => h ((hoff x x').1 h'), ite_eq_right h, zero_mul, zero_mul]
 
-omit [DecidableEq Q] in
-theorem placeOn_update_smulM [DecidableEq Q] (S : Finset Q) (i : Fin 7) (c : ℂ)
-    (K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) :
-    placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
-      (Function.update (fun _ => 1) i (c • K))) =
-    c • placeOn (X := fun _ => Fin 7 → F2) S (QCode.transversalOp (X := fun _ : Fin 7 => F2)
-      (Function.update (fun _ => 1) i K)) := by
-  ext y y'
-  simp only [placeOn_apply, DepthOne.transversalOp_update_apply, Matrix.smul_apply, smul_eq_mul]
-  split_ifs <;> simp
-
 end Column
 
 /-! ### Transversal gadgets with arbitrary column gates -/
@@ -359,7 +350,7 @@ theorem dsl_mem_colG {Eb : Type} (S : Finset Q)
   · exact Submodule.subset_span ⟨_, Or.inl hi, rfl⟩
   · obtain ⟨A, rfl⟩ := hid hi
     classical
-    rw [colKM_ideal, placeOn_update_smulM]
+    rw [colKM_ideal, CompiledEC.placeOn_update_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, Or.inr rfl, rfl⟩)
 
 end Gadgets
@@ -408,7 +399,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 /-- The logical register of the blocks, as `F2` or as `Fin 1 → F2`. -/
 def eFQ (Q : Type) : (Q → F2) ≃ (Q → Fin 1 → F2) :=
-  Equiv.piCongrRight fun _ => eF
+  Equiv.piCongrRight fun _ => fin1Equiv
 
 theorem sCodeF_gDec_conj (op : Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :
     sCodeF.gDec Q * op * (sCodeF.gDec Q)ᴴ =
@@ -549,13 +540,13 @@ theorem placeOn_single [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 →
   · rw [ite_eq_right fun h' => h fun c hc => h' c (by simpa using hc), ite_eq_right h, mul_zero]
 
 theorem place1_submatrix_eFQ [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) :
-    (place1 q u).submatrix (eFQ Q) (eFQ Q) = place1 q (u.submatrix eF eF) := by
+    (place1 q u).submatrix (eFQ Q) (eFQ Q) = place1 q (u.submatrix fin1Equiv fin1Equiv) := by
   ext σ τ
   rw [submatrix_apply, place1_apply', place1_apply', submatrix_apply]
   congr 2
   apply propext
   refine forall_congr' fun c => imp_congr_right fun _ => ?_
-  exact eF.injective.eq_iff
+  exact fin1Equiv.injective.eq_iff
 
 theorem unitary_place1 {B : Type} [Fintype B] [DecidableEq B] (b : B) {v : Matrix F2 F2 ℂ}
     (hv : vᴴ * v = 1) : (place1 b v)ᴴ * place1 b v = 1 := by
@@ -564,24 +555,24 @@ theorem unitary_place1 {B : Type} [Fintype B] [DecidableEq B] (b : B) {v : Matri
 omit [DecidableEq Q] in
 /-- **The logical Hadamard of the Steane code, on the logical qubit as `F2`.** -/
 theorem hadamard_submatrix_eF :
-    (Clifford.hadamard (0 : Fin 1)).submatrix eF eF = hadM := by
+    (Clifford.hadamard (0 : Fin 1)).submatrix fin1Equiv fin1Equiv = hadM := by
   ext a b
   rw [submatrix_apply, Clifford.hadamard, Qubit.onSite, piKron_apply, Fintype.prod_unique]
   simp only [Fin.default_eq_zero, Function.update_self]
-  change Qubit.hadamard a b = hb a b
-  rw [Qubit.hadamard, hb, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+  change Qubit.hadamard a b = PauliFrame.FlagHilbert.hadA a b
+  rw [Qubit.hadamard, PauliFrame.FlagHilbert.hadA, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
   congr 1
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    simp [PauliFrame.ECCircuit.sgn_one, f2_val_one]
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [PauliFrame.ECCircuit.sgn_one, ZMod.val_one 2]
 
 /-- The logical Pauli `X̄^x Z̄^z` of the Steane code. -/
 noncomputable def pauliL (x z : F2) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
   (if x = 1 then SteaneMagicDet.xL else 1) * (if z = 1 then SteaneMagicT.zL else 1)
 
 omit [DecidableEq Q] in
-theorem xOne_eq : SteaneMagicDet.xOne = pauliM 1 0 := by
+theorem xOne_eq : Clifford.qubitX = pauliM 1 0 := by
   ext t s
-  simp only [SteaneMagicDet.xOne, pauliM, Matrix.of_apply, zero_mul]
+  simp only [Clifford.qubitX, pauliM, Matrix.of_apply, zero_mul]
   simp
 
 omit [DecidableEq Q] in
@@ -589,15 +580,16 @@ theorem zOne_eq : SteaneMagicT.zOne = pauliM 0 1 := by
   ext t s
   simp only [SteaneMagicT.zOne, SteaneMagicT.phOne, pauliM, Matrix.of_apply, diagonal_apply,
     add_zero, one_mul]
-  rcases f2_cases t with rfl | rfl <;> rcases f2_cases s with rfl | rfl <;> simp [f2_val_one]
+  rcases eq_zero_or_eq_one t with rfl | rfl <;> rcases eq_zero_or_eq_one s with rfl | rfl <;>
+    simp [ZMod.val_one 2]
 
 omit [DecidableEq Q] in
 theorem pauliM_eq (x z : F2) :
     pauliM x z = (if x = 1 then pauliM 1 0 else 1) * (if z = 1 then pauliM 0 1 else 1) := by
   ext t s
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases z with rfl | rfl <;>
-    rcases f2_cases t with rfl | rfl <;> rcases f2_cases s with rfl | rfl <;>
-    simp [pauliM, Matrix.mul_apply, f2_val_one, f2_one_add_one, Matrix.one_apply]
+  rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one z with rfl | rfl <;>
+    rcases eq_zero_or_eq_one t with rfl | rfl <;> rcases eq_zero_or_eq_one s with rfl | rfl <;>
+    simp [pauliM, Matrix.mul_apply, ZMod.val_one 2, F2.add_self 1, Matrix.one_apply]
 
 theorem hU_pauliM (x z : F2) :
     piKron (fun _ : Fin 7 => pauliM x z) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
@@ -624,30 +616,31 @@ theorem hU_pauliM (x z : F2) :
     Matrix.mul_assoc]
 
 omit [DecidableEq Q] in
-theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix eF eF = pauliM x z := by
-  have hxL : SteaneMagicDet.xL.submatrix eF eF = pauliM 1 0 := by
+theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix fin1Equiv fin1Equiv =
+    pauliM x z := by
+  have hxL : SteaneMagicDet.xL.submatrix fin1Equiv fin1Equiv = pauliM 1 0 := by
     ext a b
-    have h := SteaneMagicDet.xL_mulVec_apply (Pi.single (eF b) 1) (eF a)
+    have h := SteaneMagicDet.xL_mulVec_apply (Pi.single (fin1Equiv b) 1) (fin1Equiv a)
     rw [mulVec_single_one] at h
-    rw [submatrix_apply, show SteaneMagicDet.xL (eF a) (eF b) =
-      SteaneMagicDet.xL.col (eF b) (eF a) from rfl, h]
+    rw [submatrix_apply, show SteaneMagicDet.xL (fin1Equiv a) (fin1Equiv b) =
+      SteaneMagicDet.xL.col (fin1Equiv b) (fin1Equiv a) from rfl, h]
     simp only [pauliM, Matrix.of_apply, zero_mul, Pi.single_apply]
-    rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-      simp [eF, funext_iff, f2_one_add_one]
-  have hzL : SteaneMagicT.zL.submatrix eF eF = pauliM 0 1 := by
+    rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+      simp [fin1Equiv, funext_iff, F2.add_self 1]
+  have hzL : SteaneMagicT.zL.submatrix fin1Equiv fin1Equiv = pauliM 0 1 := by
     ext a b
     simp only [submatrix_apply, SteaneMagicT.zL, SteaneMagicT.phL, diagonal_apply, pauliM,
       Matrix.of_apply, add_zero, one_mul]
-    rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-      simp [eF, funext_iff, f2_val_one]
-  rw [pauliL, ← submatrix_mul_equiv _ _ _ eF eF, pauliM_eq]
+    rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+      simp [fin1Equiv, funext_iff, ZMod.val_one 2]
+  rw [pauliL, ← submatrix_mul_equiv _ _ _ fin1Equiv fin1Equiv, pauliM_eq]
   congr 1
   · split_ifs
     · exact hxL
-    · exact submatrix_one_equiv eF
+    · exact submatrix_one_equiv fin1Equiv
   · split_ifs
     · exact hzL
-    · exact submatrix_one_equiv eF
+    · exact submatrix_one_equiv fin1Equiv
 
 /-- The logical phase gate `diag(1, i ^ c)` of the Steane code. -/
 noncomputable def phaseL (c : ZMod 4) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
@@ -672,11 +665,11 @@ theorem hU_phaseM (c : ZMod 4) :
 
 omit [DecidableEq Q] in
 /-- The logical phase gate, read on one qubit, is the phase gate. -/
-theorem phaseL_submatrix_eF (c : ZMod 4) : (phaseL c).submatrix eF eF = phaseM c := by
+theorem phaseL_submatrix_eF (c : ZMod 4) : (phaseL c).submatrix fin1Equiv fin1Equiv = phaseM c := by
   ext a b
   simp only [submatrix_apply, phaseL, SteaneMagicT.phL, diagonal_apply, phaseM]
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    simp [eF, funext_iff]
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [fin1Equiv, funext_iff]
 
 theorem hU_hadM : piKron (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
     DepthOne.sFrame.encoderMatrix DepthOne.sZero * Clifford.hadamard (0 : Fin 1) :=
@@ -800,7 +793,7 @@ theorem colGad_isGaMB (e₀ : EM Eb) {j : Fin (n + 2)} (S : Finset Q)
         (blkM Q Eb) (blkM Q Eb)) (A.stretchFaults F' j 0 7).card := by
   have hseg : ∀ (i : Fin 7) (y : Fin (A.nc + 2)), y.val = A.off j + i.val →
       y = A.segLoc j i.val := fun i y hy => Fin.ext (by rw [segLoc_val A (by omega), hy])
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine isGaMB_cB e₀ ?_ fun u u' => ?_
   · refine A.compile.isBlockLocal_pathOp r _ _ (fun y hy => ?_) m p
     rw [mem_finRng] at hy
@@ -859,7 +852,7 @@ theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
   ext σ τ
   simp only [Stab.cxL, submatrix_apply, placeOn_apply, cxQ, DepthOne.permM_apply, Stab.blkCX,
     Matrix.of_apply]
-  have hef : ∀ a b : F2, eF a = eF b ↔ a = b := fun a b => eF.injective.eq_iff
+  have hef : ∀ a b : F2, fin1Equiv a = fin1Equiv b ↔ a = b := fun a b => fin1Equiv.injective.eq_iff
   have hS : ∀ v, v ∈ Stab.pairBlocks q q' ↔ v = q ∨ v = q' := fun v => by
     simp [Stab.pairBlocks]
   by_cases h : σ = MemEC.cxMap q q' τ
@@ -875,9 +868,9 @@ theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
     obtain ⟨c, hc⟩ := c
     rcases (hS c).1 hc with h | h
     · subst h
-      simp [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, hqq]
+      simp [eFQ, fin1Equiv, MemEC.cxMap, Stab.blkCXBits, hqq]
     · subst h
-      simp [eFQ, eF, MemEC.cxMap, Stab.blkCXBits]
+      simp [eFQ, fin1Equiv, MemEC.cxMap, Stab.blkCXBits]
   · rw [ite_eq_right_iff.2 fun h' => absurd h' h]
     split_ifs with h1 h2
     · exfalso
@@ -887,13 +880,13 @@ theorem cxL_submatrix {q q' : Q} (hqq : q ≠ q') :
       · have := congrFun (congrFun h2 ⟨v, hv⟩) 0
         rcases (hS v).1 hv with h3 | h3
         · subst h3
-          simpa [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, Function.update_apply, hqq] using this
+          simpa [eFQ, fin1Equiv, MemEC.cxMap, Stab.blkCXBits, Function.update_apply, hqq] using this
         · subst h3
-          simpa [eFQ, eF, MemEC.cxMap, Stab.blkCXBits, Function.update_apply] using this
+          simpa [eFQ, fin1Equiv, MemEC.cxMap, Stab.blkCXBits, Function.update_apply] using this
       · have := congrFun (h1 v hv) 0
         rw [hS] at hv
         push Not at hv
-        simpa [eFQ, eF, MemEC.cxMap, Function.update_of_ne hv.2] using this
+        simpa [eFQ, fin1Equiv, MemEC.cxMap, Function.update_of_ne hv.2] using this
     · rfl
     · rfl
 
@@ -946,10 +939,6 @@ theorem segOp_cx_col (q q' : Q) (i : Fin 7) :
     segOp (QK.cx q q') i.val = QK.cx (q, dq i) (q', dq i) := by
   have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
   rw [segOp_cx, segCx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem colιM_apply (S : Finset Q) (i : Fin 7) (c : {c // c ∈ S}) : colιM S i c = (c.val, dq i) :=
-  rfl
 
 set_option synthInstance.maxSize 256 in
 /-- **The good `CNOT` rectangles are correct**: every Kraus operator of the decoded rectangle of a

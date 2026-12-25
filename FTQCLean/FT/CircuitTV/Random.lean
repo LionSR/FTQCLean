@@ -133,7 +133,7 @@ theorem tvR_decoded_tv_le [DecidableEq O] (A B : LinearCode F2 V) (hAB : B ≤ A
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (Matrix.vecMulVec ψ (star ψ)) wt)
             (liftIdeal (cleanObsLaw (circT S) (detectorsTM S E W)
               (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤

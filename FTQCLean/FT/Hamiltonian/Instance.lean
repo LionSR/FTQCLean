@@ -364,30 +364,6 @@ theorem rot_eq_exp_smul (θ : ℝ) (q : Q) :
       simp [h, sg, single_dotProduct, show (1 : F2).val = 1 from rfl] <;> ring_nf
   · simp [hxy]
 
-/-- The controlled-NOT is Hermitian. -/
-theorem cnot_conjTranspose_of_ne {a c : Q} (h : a ≠ c) :
-    (Clifford.cnot a c)ᴴ = Clifford.cnot a c := by
-  set f : (Q → F2) → Q → F2 := fun s => Function.update s c (s c + s a) with hfdef
-  have hf : ∀ s, f (f s) = s := by
-    intro s
-    funext i
-    by_cases hi : i = c
-    · subst hi
-      simp [f, Function.update_of_ne h, add_assoc, F2.add_self]
-    · simp [f, hi]
-  ext x y
-  simp only [conjTranspose_apply, Clifford.cnot, Matrix.of_apply]
-  have hiff : y = f x ↔ x = f y := ⟨fun e => by rw [e, hf], fun e => by rw [e, hf]⟩
-  change star (if y = f x then (1 : ℂ) else 0) = if x = f y then 1 else 0
-  simp only [hiff]
-  split_ifs <;> simp
-
-/-- The controlled-NOT is an involution. -/
-theorem cnot_mul_self_of_ne {a c : Q} (h : a ≠ c) :
-    Clifford.cnot a c * Clifford.cnot a c = 1 := by
-  have hu := Matrix.mem_unitaryGroup_iff'.mp (Clifford.cnot_mem_unitaryGroup h)
-  rwa [Matrix.star_eq_conjTranspose, cnot_conjTranspose_of_ne h] at hu
-
 end Cell
 
 variable {Out : Type}
@@ -420,12 +396,13 @@ theorem exists_ideal_generator (D : STower.Circuit Out) (x : D.L × CSSTower.Op 
         STower.faultZ_zero, pmat_zero_zero, hβ, measProj_X_eq_prj, toF_single]
   | cnot a c hac =>
     cases hβ : D.basis l
-    · refine exists_generator_unitary _ (cnot_mul_self_of_ne hac) (cnot_conjTranspose_of_ne hac)
+    · refine exists_generator_unitary _ (Clifford.cnot_mul_self hac)
+        (Clifford.cnot_conjTranspose hac)
         (isLocalMat_cnot a c) _ fun b => ?_
       cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
         STower.faultZ_zero, pmat_zero_zero, hβ]
-    · refine exists_generator_unitary _ (cnot_mul_self_of_ne hac.symm)
-        (cnot_conjTranspose_of_ne hac.symm) (by
+    · refine exists_generator_unitary _ (Clifford.cnot_mul_self hac.symm)
+        (Clifford.cnot_conjTranspose hac.symm) (by
           rw [show opSupp (CSSTower.Op.cnot a c hac) = {c, a} from pair_comm a c]
           exact isLocalMat_cnot c a) _ fun b => ?_
       cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,

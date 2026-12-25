@@ -152,7 +152,7 @@ theorem gadFT0_of_isGaMB (σ : A'.Sh) (p : A'.P σ)
     exact (hG u u' pth).gcp ρ hρ'
   choose Y hY using hc
   refine gadIdeal_of_kraus (A'.gate_proj σ p) (A'.vis σ) ?_ ?_
-    (K.sum_conjTranspose_gdec_mul _ (r.sum_pOp_conjTranspose_mul _ s))
+    (K.sum_conjTranspose_gdec_mul _ (sum_pOp_conjTranspose_mul_pOp r _ s))
     (fun pth => Matrix.of fun x y => Y pth x.2 y.2 x.1 y.1) (fun pth => ?_) (fun pth => ?_)
   · rw [IsHermitian, conjTranspose_kronecker, (K.code.gFilt_isHermitian _ _).eq,
       conjTranspose_one]
@@ -216,7 +216,8 @@ theorem exists_gPath_inj (h : u) (p : (alphabet u).P (SSh.inj h : SSh u)) (m : F
     (o : ((steaneKit u).gadC (SSh.inj h) p).OPath
       (List.finRange ((steaneKit u).ng (SSh.inj h) + 2))) :
     ∃ x : Fin 7 → F2, ((steaneKit u).gadC (SSh.inj h) p).gPath
-      (List.finRange ((steaneKit u).ng (SSh.inj h) + 2)) m o = liftI ιI (encK • ketBra magV x) := by
+      (List.finRange ((steaneKit u).ng (SSh.inj h) + 2)) m o =
+      liftI ιI (Steane713.Ancilla.scale • colOp magV x) := by
   obtain ⟨Y, hY, he⟩ := CMCircuit.exists_gPath_eq_prodUpTo _ _ m o
   have key : ∀ (i : Fin ((steaneKit u).ng (SSh.inj h) + 2)) (t : ℕ), i.val = t →
       ∀ o'' : (injOp i.val : QOp (Fin 7) Unit).O,
@@ -276,30 +277,31 @@ Section 13.5): `|Ā⟩⟨x|` on the seven data qubits outputs states passing eve
 inputs passing the `r`-filter, `r ≤ 1`, it acts as `|A⟩⟨dec x|` on the logical qubit times an
 operator on the syndrome. -/
 theorem isGab_ketBra_magV (x : Fin 7 → F2) :
-    sCodeF.IsGab 1 (ketAbra (decodeBit x)) (ketBra magV x) 0 := by
-  have hcol : ketBra magV x ∈ colSub (Submodule.span ℂ {magV}) := by
+    sCodeF.IsGab 1 (ketAbra (decodeBit x)) (colOp magV x) 0 := by
+  have hcol : colOp magV x ∈ colSub (Submodule.span ℂ {magV}) := by
     simpa using smul_ketBra_mem_colSub 1 x
-  have hF : ∀ r, phiF r * ketBra magV x = ketBra magV x := fun r =>
+  have hF : ∀ r, phiF r * colOp magV x = colOp magV x := fun r =>
     mul_eq_of_mem_colSub (QSpec.mem_span_magV_fix (phiF_mulVec_magV r)) hcol
-  have hA : phiL (projA.submatrix eF.symm eF.symm) * ketBra magV x = ketBra magV x :=
+  have hA : phiL (projA.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm) * colOp magV x =
+    colOp magV x :=
     mul_eq_of_mem_colSub (QSpec.mem_span_magV_fix phiL_projA_mulVec_magV) hcol
-  have hW : ketBra magV x * piKron (fun i => hZ (x i)) = ketBra magV x := by
+  have hW : colOp magV x * piKron (fun i => hZ (x i)) = colOp magV x := by
     ext w v
-    rw [Matrix.mul_apply, Finset.sum_eq_single x (fun v' _ hv => by simp [ketBra, hv])
+    rw [Matrix.mul_apply, Finset.sum_eq_single x (fun v' _ hv => by simp [colOp, hv])
       (by simp)]
     by_cases hv : v = x
     · subst hv
-      simp [ketBra, hZ]
+      simp [colOp, hZ]
     · obtain ⟨i, hi⟩ : ∃ i, x i ≠ v i := by
         by_contra hc
         push Not at hc
         exact hv (funext fun i => (hc i).symm)
       rw [piKron_apply, Finset.prod_eq_zero (mem_univ i) (by simp [hZ, hi])]
-      simp [ketBra, hv]
-  have hR : ∀ r, sCodeF.D * ketBra magV x * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) =
-      sCodeF.D * (ketBra magV x * phiF r) * sCodeF.Dᴴ := fun r => by
+      simp [colOp, hv]
+  have hR : ∀ r, sCodeF.D * colOp magV x * sCodeF.Dᴴ * ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r) =
+      sCodeF.D * (colOp magV x * phiF r) * sCodeF.Dᴴ := fun r => by
     have h := mul_unitary_conj_mul sCodeF.D_unitary 1 ((1 : Matrix F2 F2 ℂ) ⊗ₖ sCodeF.filt r)
-      (ketBra magV x)
+      (colOp magV x)
     rwa [Matrix.one_mul, Matrix.mul_one, sCodeF.D_isometry, Matrix.one_mul,
       sCodeF_conj_filt] at h
   constructor
@@ -311,20 +313,20 @@ theorem isGab_ketBra_magV (x : Fin 7 → F2) :
       (by simpa using hr) fun i _ z z' hz => by
         by_contra h
         simp [hZ, h] at hz
-    have hX : ketBra magV x * phiF r =
-        ketBra magV x * phiF r * phiL (AdaptiveCM.projL (decodeBit x)) := by
-      calc ketBra magV x * phiF r = ketBra magV x * (piKron (fun i => hZ (x i)) * phiF r) := by
+    have hX : colOp magV x * phiF r =
+        colOp magV x * phiF r * phiL (AdaptiveCM.projL (decodeBit x)) := by
+      calc colOp magV x * phiF r = colOp magV x * (piKron (fun i => hZ (x i)) * phiF r) := by
             rw [← Matrix.mul_assoc, hW]
-        _ = ketBra magV x * (piKron (fun i => hZ (x i)) * phiF r *
+        _ = colOp magV x * (piKron (fun i => hZ (x i)) * phiF r *
               phiL (AdaptiveCM.projL (decodeBit x))) := by rw [← hrp]
         _ = _ := by rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hW]
     have hAx : sCodeF.Dᴴ * (projA ⊗ₖ (1 : Matrix (κS → F2) (κS → F2) ℂ)) * sCodeF.D *
-        (ketBra magV x * phiF r) = ketBra magV x * phiF r := by
+        (colOp magV x * phiF r) = colOp magV x * phiF r := by
       rw [sCodeF_conj_log, ← Matrix.mul_assoc]
       exact congrArg (· * phiF r) hA
-    have hZx : ketBra magV x * phiF r *
+    have hZx : colOp magV x * phiF r *
         (sCodeF.Dᴴ * (hZ (decodeBit x) ⊗ₖ (1 : Matrix (κS → F2) (κS → F2) ℂ)) * sCodeF.D) =
-        ketBra magV x * phiF r := by
+        colOp magV x * phiF r := by
       rw [sCodeF_conj_log, hZ_submatrix_eF]
       exact hX.symm
     rw [hR]
@@ -375,14 +377,14 @@ theorem offImg_ιI_iff (d d' : Fin 1 → Fin 7 → F2) (w w' : Fin 1 → WS) :
 for the Kraus operator `|A⟩⟨dec x|` of the injection. -/
 theorem isGaMB_inj (x : Fin 7 → F2) :
     steaneCode.IsGaMB 1 univ (place1 (0 : Fin 1) (ketAbra (decodeBit x)))
-      ((liftI ιI (ketBra magV x)).submatrix (Equiv.curry (Fin 1) MQ F2).symm
+      ((liftI ιI (colOp magV x)).submatrix (Equiv.curry (Fin 1) MQ F2).symm
         (Equiv.curry (Fin 1) MQ F2).symm) 0 := by
   refine isGaMB_steaneCode (Matrix.isSupportedOn_univ _) fun w w' => ?_
   have e : (Matrix.of fun d d' : Fin 1 → Fin 7 → F2 =>
-      (liftI ιI (ketBra magV x)).submatrix (Equiv.curry (Fin 1) MQ F2).symm
+      (liftI ιI (colOp magV x)).submatrix (Equiv.curry (Fin 1) MQ F2).symm
         (Equiv.curry (Fin 1) MQ F2).symm (fun b => eqW.symm (d b, w b))
         (fun b => eqW.symm (d' b, w' b))) =
-      (if w = w' then (1 : ℂ) else 0) • place1 (0 : Fin 1) (ketBra magV x) := by
+      (if w = w' then (1 : ℂ) else 0) • place1 (0 : Fin 1) (colOp magV x) := by
     ext d d'
     simp only [Matrix.of_apply, submatrix_apply, liftI, Matrix.smul_apply, if_congr
       (offImg_ιI_iff d d' w w') rfl rfl]
@@ -405,7 +407,7 @@ theorem steane_inj (h : u) (p : (alphabet u).P (SSh.inj h : SSh u)) :
   obtain ⟨E, hE⟩ := r.exists_pOp_eq_gPath_kronecker _ (fun _ _ => Finset.notMem_empty _) s pth
   have key : steaneCode.IsGaMB 1 univ
       (place1 (0 : Fin 1) (ketAbra (decodeBit (xo (r.pOut _ s pth)))))
-      ((E e e' • liftI ιI (encK • ketBra magV (xo (r.pOut _ s pth)))).submatrix
+      ((E e e' • liftI ιI (Steane713.Ancilla.scale • colOp magV (xo (r.pOut _ s pth)))).submatrix
         (Equiv.curry (Fin 1) MQ F2).symm (Equiv.curry (Fin 1) MQ F2).symm) 0 := by
     rw [liftI_smul, submatrix_smul, submatrix_smul]
     exact ((isGaMB_inj _).smul _).smul _

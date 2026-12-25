@@ -147,7 +147,7 @@ rate `p` of the faulty locations and every adversary `ad`, the circuit with Paul
 single-shot decoding and a final perfect round has logical-error probability at most `ε`. -/
 theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
+      (∀ m, (∀ q, #(FlipDecoder.nbr (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, ((r - c : ℝ) ^ 2 / (r ^ 2 + c ^ 2)) * (famN c r m : ℝ) ≤
         ((CSSCode.hgp (H m) (H m)).toStabCode.numLogical : ℝ)) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧

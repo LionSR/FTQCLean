@@ -106,9 +106,6 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × MOp Q)}
 the measurement-free EC gadget are physical). -/
 def cwm (o : Bool) (s : St (MQ P) (MSite P)) (q : Q) : W3 := lp o (bwm s q)
 
-theorem ec_ne_of_snd_neM {k k' : MLnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELm) :
-    esm P k e ≠ esm P k' e' := fun he => h (by rw [(DagExRec.Site.ec_injective2 he).1])
-
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ecPm_x` on
 its block, and nothing else changes; no record is written. -/
 theorem ecs_xM (hβ : ∀ k e, βf (esm P k e) = ecB o e) (l : L) : ∀ (qs : List Q), qs.Nodup →
@@ -604,9 +601,6 @@ theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
       rw [e (hclean hΦ) (hlead hΦ), maj3_cst3]
       grind
 
-theorem bool_cancel (x y : Bool) : y + (x + y) = x := by
-  cases x <;> cases y <;> rfl
-
 /-- **The gadget of a classical gate of basis `false` at a good location** (X picture): every
 line computes the gate on its line parities, so that one fault, or one wrong line in one input,
 leaves both outputs within one error of the codewords of the outputs of the gate; without fault
@@ -779,11 +773,11 @@ theorem good_cgM_true (hF : ∀ s, s ∉ Φ → F s = 0) (a c : Q) {l : L}
   have hva : sC'.v a = maj3 (cwm o sG a) := by
     simp only [sC', step, ↓reduceIte, Function.update_apply, h, Prod.fst_zero, Prod.snd_zero,
       add_zero, w]
-    exact bool_cancel _ _
+    exact add_add_cancel _ _
   have hvc : sC'.v c = maj3 (cwm o sG c) := by
     simp only [sC', step, ↓reduceIte, Function.update_self, Prod.snd_zero, Prod.fst_zero,
       add_zero, w']
-    exact bool_cancel _ _
+    exact add_add_cancel _ _
   have hkeep := keep_rc (sC' := sC') hreg0 hid0 gr (gc rfl) rfl
     (step_c_eq _ _ _ _ _ _ _ fun _ _ _ _ _ => rfl)
   refine ⟨w, w', ⟨fun q hq =>

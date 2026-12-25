@@ -176,10 +176,10 @@ theorem pas_bells {ι : R → Q₀} (hι : Function.Injective ι) {f : R × Fin 
     have hsz : syn (z c + z t) = 0 := by rw [syn_add, hz.syn, hz.syn, add_zero]
     have hpx : par (x t + x c) = false := by
       rw [par_add, ← hx.par r]
-      exact add_self_bool _
+      exact bool_add_self _
     have hpz : par (z c + z t) = false := by
       rw [par_add, ← hz.par r]
-      exact add_self_bool _
+      exact bool_add_self _
     have syn_upd : ∀ (y : BN (Q₀ ⊕ R) L (Lnk P) → W7) (q₀ : Q₀ ⊕ R) (v : W7),
         (∀ q, syn (y (Sum.inl q)) = 0) → syn v = 0 →
         ∀ q, syn (Function.update y (Sum.inl q₀) v (Sum.inl q)) = 0 := by
@@ -220,7 +220,7 @@ theorem pas_bells {ι : R → Q₀} (hι : Function.Injective ι) {f : R × Fin 
         simp only [clr]
         rw [Function.update_of_ne h2, Function.update_of_ne h1]
     have w7a : ∀ u v : W7, u + v + v = u := fun u v => by
-      rw [add_assoc, w7_add_self, add_zero]
+      rw [add_assoc, add_self_w7, add_zero]
     have ex : Function.update x₂ (Sum.inl (Sum.inl (ι r)))
         (x₂ (Sum.inl (Sum.inl (ι r))) + x₂ (Sum.inl (Sum.inr r))) = x := by
       funext b

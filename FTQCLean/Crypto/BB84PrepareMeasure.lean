@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Crypto.BB84EndToEnd
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.Quantum.Code.OperatorQEC
 
 /-!
 # BB84 as a prepare-and-measure protocol
@@ -168,10 +169,10 @@ theorem krausMap_vecMulVec {α β : Type} [Fintype α] (K : KrausFamily α β) (
 
 /-- The projector onto a product vector is the Kronecker product of the projectors. -/
 theorem vecMulVec_prodVec {P Q : Type} (x : P → ℂ) (y : Q → ℂ) :
-    vecMulVec (prodVec x y) (star (prodVec x y)) =
+    vecMulVec (OperatorQEC.tensorVec x y) (star (OperatorQEC.tensorVec x y)) =
       vecMulVec x (star x) ⊗ₖ vecMulVec y (star y) := by
   ext p q
-  simp only [vecMulVec_apply, prodVec, Pi.star_apply, star_mul', kroneckerMap_apply]
+  simp only [vecMulVec_apply, OperatorQEC.tensorVec, Pi.star_apply, star_mul', kroneckerMap_apply]
   ring
 
 /-- **Eve's attack on Bob's half**: the Kraus map `K` acts on the second factor, the identity on
@@ -216,7 +217,7 @@ theorem aliceMeasure_op_mulVec_onSecond {C : Type} [Fintype C] [DecidableEq C]
     (β : ι → Bool) (K : Matrix C (ι → F2) ℂ) (a : ι → F2) :
     (vecMulVec (Pi.single a 1) (bbState β a) ⊗ₖ (1 : Matrix C C ℂ)) *ᵥ
         (((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ K) *ᵥ phiPlus (ι → F2)) =
-      prodVec (Pi.single a 1) (amp (ι → F2) • (K *ᵥ bbState β a)) := by
+      OperatorQEC.tensorVec (Pi.single a 1) (amp (ι → F2) • (K *ᵥ bbState β a)) := by
   have h1 : ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ K) *ᵥ phiPlus (ι → F2) =
       fun p => amp (ι → F2) * K p.2 p.1 := by
     funext ⟨u, c⟩
@@ -228,7 +229,8 @@ theorem aliceMeasure_op_mulVec_onSecond {C : Type} [Fintype C] [DecidableEq C]
   rw [h1]
   funext ⟨x, c⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, Matrix.one_apply,
-    Fintype.sum_prod_type, prodVec, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Fintype.sum_prod_type, OperatorQEC.tensorVec, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ => ?_
   ring
@@ -275,11 +277,6 @@ section Projectors
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem add_add_self_F2 (a x : ι → F2) : a + x + x = a := by
-  funext i
-  exact (by decide : ∀ u v : F2, u + v + v = u) (a i) (x i)
-
 theorem eq_add_of_toMatrix_ne_zero {P : Pauli ι} {t s : ι → F2} (h : Pauli.toMatrix P t s ≠ 0) :
     t = s + P.x := by
   rw [Pauli.toMatrix_apply] at h
@@ -304,7 +301,7 @@ theorem commute_diagonal_bilateralOp (u : Symp ι F2) {g : (ι → F2) × (ι �
   rw [Pauli.herm_x] at e1 e2
   have hp : p = (q.1 + Symp.x u, q.2 + Symp.x u) := by
     ext1
-    · rw [e1, add_add_self_F2]
+    · rw [e1, F2.module_add_add_cancel]
     · exact e2
   have hgpq : g p = g q := by rw [hp, hg]
   rw [hgpq]
@@ -360,15 +357,6 @@ theorem syndromeProj_mul_self {r : ℕ} (M : Fin r → Pauli ι) (s : Fin r → 
     rw [h', ite_eq_left h]
   · exact Matrix.mul_zero _
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem add_eq_zero_iff_F2 (a a' : ι → F2) : a + a' = 0 ↔ a = a' := by
-  constructor
-  · intro h
-    rw [← add_add_self_F2 a a', h, zero_add]
-  · rintro rfl
-    funext i
-    exact (by decide : ∀ u : F2, u + u = 0) (a i)
-
 /-- **The Bell states with bit-flip label `x`, summed over the phase-flip labels**, give the
 projector onto the computational basis states `|a, a + x⟩`: the phase information is erased. -/
 theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
@@ -390,7 +378,7 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
           amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ (a + a')).val := by
         intro z
         rw [ite_eq_left hb, ite_eq_left hb', dotProduct_add, F2.neg_one_pow_val_add, star_mul',
-          star_mul', star_amp, HierarchyTeleportation.star_neg_one_pow_val]
+          star_mul', star_amp, CSSPrep.star_neg_one_pow]
         have h := star_I_pow_mul_self (Pauli.numY (Symp.mk x z))
         linear_combination (amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ a).val *
           (-1) ^ (z ⬝ᵥ a').val) * h
@@ -404,10 +392,10 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
         have h2 : (Fintype.card (ι → F2) : ℂ) = 2 ^ Fintype.card ι := by
           simp [ZMod.card]
         have hbb : b = b' := hb.trans hb'.symm
-        rw [ite_eq_left ((add_eq_zero_iff_F2 a a).2 rfl), h2, ite_eq_left ⟨rfl, hbb⟩,
+        rw [ite_eq_left ((F2.module_add_eq_zero_iff).2 rfl), h2, ite_eq_left ⟨rfl, hbb⟩,
           ite_eq_left hb]
         exact inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero)
-      · rw [ite_eq_right fun h => ha ((add_eq_zero_iff_F2 a a').1 h),
+      · rw [ite_eq_right fun h => ha ((F2.module_add_eq_zero_iff).1 h),
           ite_eq_right fun h => ha h.1, mul_zero]
     · simp only [hb', ite_false, zero_mul, star_zero, mul_zero, Finset.sum_const_zero]
       by_cases h : a = a' ∧ b = b'
@@ -426,7 +414,7 @@ theorem conjTranspose_corr_mul_diagonal_mul_corr (q : Symp ι F2)
   set c : (ι → F2) → ℂ := fun s =>
     Complex.I ^ (Pauli.herm q).phase.val * (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val
   have hc : ∀ s, star (c s) * c s = 1 := fun s => by
-    simp only [c, star_mul', HierarchyTeleportation.star_neg_one_pow_val]
+    simp only [c, star_mul', CSSPrep.star_neg_one_pow]
     have h := star_I_pow_mul_self (Pauli.herm q).phase.val
     have h2 : ((-1 : ℂ) ^ ((Pauli.herm q).z ⬝ᵥ s).val) *
         (-1) ^ ((Pauli.herm q).z ⬝ᵥ s).val = 1 := by
@@ -534,10 +522,10 @@ theorem trace_diagonal_mul_hashingOutput {r : ℕ} (M : Fin r → Pauli ι)
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun p _ => ?_
   rw [Finset.sum_eq_single (p.1 + p.2)]
-  · rw [ite_eq_left (by rw [← add_assoc, (add_eq_zero_iff_F2 p.1 p.1).2 rfl, zero_add])]
+  · rw [ite_eq_left (by rw [← add_assoc, (F2.module_add_eq_zero_iff).2 rfl, zero_add])]
   · intro x _ hx
     refine ite_eq_right_iff.2 fun h => absurd ?_ hx
-    rw [h, ← add_assoc, (add_eq_zero_iff_F2 p.1 p.1).2 rfl, zero_add]
+    rw [h, ← add_assoc, (F2.module_add_eq_zero_iff).2 rfl, zero_add]
   · simp
 
 end Commutation

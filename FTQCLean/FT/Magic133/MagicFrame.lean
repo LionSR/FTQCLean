@@ -349,7 +349,8 @@ theorem exists_magicLogicalFrame (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.
     simp at h1
   · rw [encoderMatrix_mulVec_fin_one]
     change magicL 0 • z₁.vec + magicL (Pi.single 0 1) • (Pauli.toMatrix Xn *ᵥ z₁.vec) = _
-    have hL1 : magicL (Pi.single 0 1) = magicStateT 1 := by simp [magicL, e1]
+    have hL1 : magicL (Pi.single 0 1) = magicStateT
+      1 := by simp [magicL, FaceDistillation.logicalEquiv]
     rw [show magicL 0 = magicStateT 0 from rfl, hL1, hvec, hXΦ, ← map_smul, ← map_smul,
       ← map_add, hΓ₀, ← map_smul, hD, ← smul_smul, ← hkey]
     refine congrArg Φ ?_

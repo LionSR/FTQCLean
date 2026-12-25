@@ -125,7 +125,7 @@ theorem pulseL_nGate (θ : ℝ) :
   rcases Matrix.zmod_two_cases a with rfl | rfl <;>
     rcases Matrix.zmod_two_cases b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, nGate, logicalZ, logicalX, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, nGate, logicalZ, logicalX, MagicTwirl.sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 theorem pulseL_mGate (θ : ℝ) :
@@ -135,7 +135,7 @@ theorem pulseL_mGate (θ : ℝ) :
   rcases Matrix.zmod_two_cases a with rfl | rfl <;>
     rcases Matrix.zmod_two_cases b with rfl | rfl <;>
     apply Complex.ext <;>
-    simp [pulseL, mGate, logicalZ, logicalY, sqrt3, Complex.cos_ofReal_re,
+    simp [pulseL, mGate, logicalZ, logicalY, MagicTwirl.sqrt3, Complex.cos_ofReal_re,
       Complex.sin_ofReal_re]
 
 end Quaternion
@@ -207,7 +207,8 @@ theorem sixRealizes_blockGate (b : Bool) (U : Matrix.specialUnitaryGroup (ZMod 2
       sixEncoder * blockGate b (pulseL (-logicalZ) θ) := fun θ ↦ by
     rw [exchangeGate_mul_sixEncoder (permOp_firstSwap_mul_sixEncoder b), pulseL_blockGate]
   have f2 : ∀ θ, exchangeGate (secondSwap b) θ * sixEncoder =
-      sixEncoder * blockGate b (pulseL ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) θ) :=
+      sixEncoder * blockGate b (pulseL ((1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalX)
+      θ) :=
     fun θ ↦ by
       rw [exchangeGate_mul_sixEncoder (permOp_secondSwap_mul_sixEncoder b), pulseL_blockGate]
       rfl
@@ -253,7 +254,7 @@ theorem sixPhaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
   have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
   have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
     rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
+    refine ⟨smul_mem_unitaryGroup hn hu, ?_⟩
     rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
   refine ⟨μ⁻¹, hn, ?_⟩
   rw [← blockGate_smul]
@@ -597,7 +598,7 @@ theorem ctrlMinusIZ_mul_self :
 theorem neg_one_mem_specialUnitaryGroup :
     (-1 : Matrix (ZMod 2) (ZMod 2) ℂ) ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   have h := I_smul_mem_specialUnitaryGroup (M := Complex.I • (1 : Matrix (ZMod 2) (ZMod 2) ℂ))
-    (smul_mem_unitaryGroup (one_mem _) (by simp)) (by simp [ZMod.card])
+    (smul_mem_unitaryGroup (by simp) (one_mem _)) (by simp [ZMod.card])
   rwa [smul_smul, Complex.I_mul_I, neg_one_smul] at h
 
 theorem sixRealizes_neg_one : SixRealizes ((-1 : ℂ) • 1) := by

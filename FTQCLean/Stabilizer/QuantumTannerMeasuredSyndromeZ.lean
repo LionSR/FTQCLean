@@ -90,7 +90,7 @@ theorem measSynX_hX_add (e : Sq A B → F2) (ζ : XRow CA CB → F2) :
         lift (xLoc CA CB) (pairing (xLoc CA CB) (ckVw (false, false) e v)) +
         lift (xLoc CA CB) (fun i => ζ (v, i)) +
           (ckVw (false, false) e v + ckVw (false, false) e v) by abel,
-      add_self_F2, add_zero]
+      F2.vec_add_self, add_zero]
   rw [this, dualTensor_eq_dual_productCode, dual_dual, dual_dual]
   exact add_lift_pairing_mem_dual _ _
 

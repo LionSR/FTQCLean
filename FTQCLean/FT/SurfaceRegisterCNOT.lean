@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.BravyiHaahSubroutine
 import FTQCLean.FT.SurfaceUniversalLogic
 
 /-!
@@ -182,36 +183,6 @@ section OnePatch
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-theorem ofX_mul_ofX (u v : ι → F2) :
-    Pauli.toMatrix (Pauli.ofX u) * Pauli.toMatrix (Pauli.ofX v) =
-      Pauli.toMatrix (Pauli.ofX (u + v)) := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [← Matrix.mulVec_mulVec, toMatrix_ofX_mulVec_apply, toMatrix_ofX_mulVec_apply,
-    toMatrix_ofX_mulVec_apply, add_assoc]
-
-theorem ofZ_mul_ofZ (u v : ι → F2) :
-    Pauli.toMatrix (Pauli.ofZ u) * Pauli.toMatrix (Pauli.ofZ v) =
-      Pauli.toMatrix (Pauli.ofZ (u + v)) := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [← Matrix.mulVec_mulVec, toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply,
-    toMatrix_ofZ_mulVec_apply, add_dotProduct, sgn_add, mul_assoc]
-
-theorem ofZ_zero_toMatrix : Pauli.toMatrix (Pauli.ofZ (0 : ι → F2)) = 1 := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [toMatrix_ofZ_mulVec_apply, zero_dotProduct, sgn_zero, one_mul, Matrix.one_mulVec]
-
-theorem ofX_zero_toMatrix : Pauli.toMatrix (Pauli.ofX (0 : ι → F2)) = 1 := by
-  rw [Matrix.ext_iff_mulVec]
-  intro ψ
-  funext x
-  rw [toMatrix_ofX_mulVec_apply, add_zero, Matrix.one_mulVec]
-
 theorem ofZ_mul_ofX (z v : ι → F2) :
     Pauli.toMatrix (Pauli.ofZ z) * Pauli.toMatrix (Pauli.ofX v) =
       sgn (z ⬝ᵥ v) • (Pauli.toMatrix (Pauli.ofX v) * Pauli.toMatrix (Pauli.ofZ z)) := by
@@ -219,18 +190,20 @@ theorem ofZ_mul_ofX (z v : ι → F2) :
   intro ψ
   funext x
   rw [← Matrix.mulVec_mulVec, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
-    toMatrix_ofZ_mulVec_apply, toMatrix_ofX_mulVec_apply, Pi.smul_apply,
-    toMatrix_ofX_mulVec_apply, toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add, sgn_add]
+    toMatrix_ofZ_mulVec_apply, Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply,
+    Pauli.toMatrix_ofX_mulVec_apply, toMatrix_ofZ_mulVec_apply, smul_eq_mul, dotProduct_add,
+      sgn_add]
   have hs := sgn_mul_self (z ⬝ᵥ v)
   linear_combination (-(sgn (z ⬝ᵥ x) * ψ (x + v))) * hs
 
 end OnePatch
 
 theorem XL_mul_self (k : Fin n) : XL (m := m) k * XL k = 1 := by
-  rw [XL, onPatch_mul, ofX_mul_ofX, F2.vec_add_self, ofX_zero_toMatrix, onPatch_one]
+  rw [XL, onPatch_mul, Time.shift_mul_shift, F2.vec_add_self, ZFrame.shift_zero', onPatch_one]
 
 theorem ZL_mul_self (k : Fin n) : ZL (m := m) k * ZL k = 1 := by
-  rw [ZL, onPatch_mul, ofZ_mul_ofZ, F2.vec_add_self, ofZ_zero_toMatrix, onPatch_one]
+  rw [ZL, onPatch_mul, TriorthogonalMatrix.toMatrix_ofZ_mul_toMatrix_ofZ, F2.vec_add_self,
+    show Pauli.toMatrix (Pauli.ofZ 0) = 1 from ZFrame.zph_zero, onPatch_one]
 
 /-- `Z̄` and `X̄` of the same patch anticommute. -/
 theorem ZL_mul_XL (k : Fin n) : ZL (m := m) k * XL k = -(XL k * ZL k) := by
@@ -364,8 +337,10 @@ theorem stab_comm_ofZ {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
   have h0 : z ⬝ᵥ g.x = 0 := by
     rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hz _ hx
-  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofZ,
-    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero, one_smul, Matrix.mul_assoc, ofZ_mul_ofZ,
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc,
+    TriorthogonalMatrix.toMatrix_ofZ_mul_toMatrix_ofZ,
+    ← Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero, one_smul, Matrix.mul_assoc,
+    TriorthogonalMatrix.toMatrix_ofZ_mul_toMatrix_ofZ,
     add_comm g.z z]
 
 theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).toStabCode)
@@ -375,7 +350,8 @@ theorem stab_comm_ofX {g : Pauli (SurfaceQubit m)} (hg : g ∈ (surfaceCode m).t
   obtain ⟨-, hz, hph⟩ := CSSCode.mem_toStabCode.1 hg
   have h0 : g.z ⬝ᵥ x = 0 := LinearCode.mem_dual.1 hx _ hz
   rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, Matrix.mul_assoc, ofZ_mul_ofX, h0, sgn_zero,
-    one_smul, ← Matrix.mul_assoc, ofX_mul_ofX, ← Matrix.mul_assoc, ofX_mul_ofX, add_comm g.x x]
+    one_smul, ← Matrix.mul_assoc, Time.shift_mul_shift, ← Matrix.mul_assoc, Time.shift_mul_shift,
+    add_comm g.x x]
 
 theorem ZL_mem (k : Fin n) {Ψ : SurfReg n m → ℂ} (hΨ : Ψ ∈ surfRegCode n m) :
     ZL k *ᵥ Ψ ∈ surfRegCode n m :=
@@ -416,7 +392,7 @@ theorem zLeft_eq (k : Fin n) {Ψ : SurfReg n m → ℂ} (hΨ : Ψ ∈ surfRegCod
   have e : Pauli.toMatrix (Pauli.ofZ (surfaceZLogLeft m)) =
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m)) *
         Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight m + surfaceZLogLeft m)) := by
-    rw [ofZ_mul_ofZ, ← add_assoc, F2.vec_add_self, zero_add]
+    rw [TriorthogonalMatrix.toMatrix_ofZ_mul_toMatrix_ofZ, ← add_assoc, F2.vec_add_self, zero_add]
   rw [e, ← onPatch_mulVec_mulVec, hΨ k _ (CSSCode.ofZ_mem_toStabCode hst), ZL]
 
 /-- **The smooth merge's ideal on register code states**: `½ (1 + (-1)^s Z̄_i Z̄_j)`. -/

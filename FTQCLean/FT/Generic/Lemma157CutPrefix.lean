@@ -163,11 +163,12 @@ theorem slice_bdec_mem_of_idle {k : ℕ} {f : B × W → Matrix Lb Lb ℂ}
     refine Submodule.span_le.2 ?_
     rintro _ ⟨g, v, u, hg, hv, hu, rfl⟩
     obtain ⟨u', h3, -⟩ := exists_passes_of_idle hD hK hf hu S hS
-    change (fun l => (bdec K.code (piKron (blkPart S f)) *ᵥ tens (piKron g *ᵥ v) u) (l, s)) ∈
+    change (fun l => (bdec K.code (piKron (blkPart S f)) *ᵥ
+      OperatorQEC.tensorVec (piKron g *ᵥ v) u) (l, s)) ∈
       act (C.prog.data.jn (· ∈ D) ((List.finRange (n + 2)).drop k)) V
     rw [h3]
-    have h4 : (fun l => tens (piKron g *ᵥ v) u' (l, s)) = u' s • (piKron g *ᵥ v) :=
-      funext fun l => by simp [tens, mul_comm]
+    have h4 : (fun l => OperatorQEC.tensorVec (piKron g *ᵥ v) u' (l, s)) = u' s • (piKron g *ᵥ v) :=
+      funext fun l => by simp [OperatorQEC.tensorVec, mul_comm]
     rw [h4]
     refine Submodule.smul_mem _ _ (mem_act (Submodule.subset_span ⟨g, fun b hb => ?_, rfl⟩) hv)
     obtain ⟨u, hu, huD⟩ := by_contra fun h => hb (hg b h)

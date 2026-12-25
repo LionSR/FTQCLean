@@ -183,14 +183,6 @@ theorem depolSite_depolSet (q : ℝ) (i : ι) (S : Finset ι) (X : Op ι) :
   depolSite_depolList q i _ X
 
 omit [Fintype ι] in
-theorem twirlSet_comm (S T : Finset ι) (X : Op ι) :
-    twirlSet S (twirlSet T X) = twirlSet T (twirlSet S X) := by
-  induction S using Finset.induction_on generalizing X with
-  | empty => simp
-  | insert i S hi ih =>
-    rw [twirlSet_insert hi, twirlSet_insert hi, twirl_twirlSet, ih]
-
-omit [Fintype ι] in
 theorem twirlSet_union {S T : Finset ι} (h : Disjoint S T) (X : Op ι) :
     twirlSet (S ∪ T) X = twirlSet S (twirlSet T X) := by
   induction S using Finset.induction_on generalizing X with

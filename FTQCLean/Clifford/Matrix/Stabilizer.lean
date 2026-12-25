@@ -116,26 +116,18 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def measProj (P : Pauli ι) (b : F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   (1 / 2 : ℂ) • (1 + toMatrix (signed b P))
 
-omit [DecidableEq ι] in
-private theorem isHermitian_signed {b : F2} {P : Pauli ι} (hP : P.IsHermitian) :
-    (signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-
-private theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b).IsHermitian := by
   have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
   rw [measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf, Matrix.conjTranspose_add,
     Matrix.conjTranspose_one, (isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
 
-private theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     toMatrix (signed b P) * measProj P b = measProj P b := by
   rw [measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
 
-private theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     measProj P b * measProj P b = measProj P b := by
   calc measProj P b * measProj P b
       = (1 / 2 : ℂ) • (1 + toMatrix (signed b P)) * measProj P b := rfl

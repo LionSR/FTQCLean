@@ -295,7 +295,7 @@ theorem input_mem_inv : gd K.code (Equiv.refl (B × W)) *ᵥ (K.compile C).input
   · change gd K.code (Equiv.refl (B × W)) *ᵥ K.encIn C.input = _
     rw [encIn, mulVec_mulVec, gd_unitary, one_mulVec, piKron_one, one_mulVec]
     funext x
-    rw [tens, Pi.single_apply]
+    rw [OperatorQEC.tensorVec, Pi.single_apply]
 
 include hD hec hK in
 /-- **Lemma 15.7 for one level** (Gottesman, Section 15.8.3), for one fault path: a fault run of

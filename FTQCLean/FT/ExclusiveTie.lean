@@ -39,7 +39,8 @@ theorem le_tvDist_mixedLaw_exclusive_tie {Out : Type*} [Fintype Out] [DecidableE
     (hy : ∀ E, y E ≠ x₀ ∨ y (symmDiff E G) ≠ x₀) {k : ℕ} (hk : G.card = 2 * k) {r p : ℝ}
     (hr0 : 0 ≤ r) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) / 2 ≤
-      tvDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => delta (y E)) (delta x₀) := by
+      statDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => PostSelect.dirac (y E))
+      (PostSelect.dirac x₀) := by
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
   have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
   refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y x₀
@@ -122,11 +123,11 @@ theorem le_tvDist_mixedDecodedOutLaw_exclusive_tie {Q D O : Type} [Fintype Q] [D
     (hk : G.card = 2 * k) {r p : ℝ} (hr0 : 0 ≤ r) (hp1 : p ≤ 1)
     (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (PostSelect.dirac o₀)) := by
   rw [liftIdeal_delta]
   have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      fun E => PostSelect.dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
     funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
   unfold mixedDecodedOutLaw

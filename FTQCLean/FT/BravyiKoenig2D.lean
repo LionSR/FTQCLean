@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.FT.BravyiKoenigCircuit
 
@@ -59,18 +60,17 @@ open BPT
 
 variable {L : ℕ}
 
-/-- The distance `|a - b|` of natural numbers. -/
-def ad (a b : ℕ) : ℕ := a - b + (b - a)
+theorem ad_triangle (a b c : ℕ) : LocalCode.ad a c ≤ LocalCode.ad a b + LocalCode.ad b
+    c := by unfold LocalCode.ad; omega
 
-theorem ad_triangle (a b c : ℕ) : ad a c ≤ ad a b + ad b c := by unfold ad; omega
-
-theorem ad_comm (a b : ℕ) : ad a b = ad b a := by unfold ad; omega
+theorem ad_comm (a b : ℕ) : LocalCode.ad a b = LocalCode.ad b a := by unfold LocalCode.ad; omega
 
 /-- The `ℓ^∞` distance of the grid. -/
-def gdist (p q : Fin L × Fin L) : ℕ := max (ad p.1.val q.1.val) (ad p.2.val q.2.val)
+def gdist (p q : Fin L × Fin L) : ℕ := max (LocalCode.ad p.1.val q.1.val)
+    (LocalCode.ad p.2.val q.2.val)
 
 theorem isDist_gdist : IsDist (gdist (L := L)) where
-  refl _ := by simp only [gdist, ad, Nat.sub_self, add_zero, max_self]
+  refl _ := by simp only [gdist, LocalCode.ad, Nat.sub_self, add_zero, max_self]
   symm _ _ := by simp only [gdist, ad_comm]
   triangle p q k := by
     simp only [gdist]
@@ -95,11 +95,6 @@ def regB (L s a' b : ℕ) : Finset (Fin L × Fin L) :=
 
 /-- The corner neighbourhoods. -/
 def regC (L s c : ℕ) : Finset (Fin L × Fin L) := ball gdist c (corners L s)
-
-theorem ball_le {r r' : ℕ} (h : r ≤ r') (T : Finset (Fin L × Fin L)) :
-    ball gdist r T ⊆ ball gdist r' T := fun _ hp => by
-  obtain ⟨q, hq, hpq⟩ := mem_ball.mp hp
-  exact mem_ball.mpr ⟨q, hq, hpq.trans h⟩
 
 /-- **The covering inclusion**, by the triangle inequality alone. -/
 theorem key_subset {s a a' b c ρ : ℕ} (ha' : a + 3 * ρ ≤ a') (hc : b + 2 * ρ ≤ c) :
@@ -134,25 +129,25 @@ theorem mem_corners {s : ℕ} {p : Fin L × Fin L} :
 
 /-- A point outside `ball a lines` is more than `a` away from every vertical line. -/
 theorem lt_ad_fst {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist a (lines L s)) {x : ℕ}
-    (hx : x < L) (hxs : x % s = 0) : a < ad p.1.val x := by
+    (hx : x < L) (hxs : x % s = 0) : a < LocalCode.ad p.1.val x := by
   by_contra h
   apply hp
   refine mem_ball.mpr ⟨(⟨x, hx⟩, p.2), mem_lines.mpr (Or.inl hxs), ?_⟩
-  simp only [gdist, ad] at h ⊢
+  simp only [gdist, LocalCode.ad] at h ⊢
   omega
 
 theorem lt_ad_snd {s a : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist a (lines L s)) {y : ℕ}
-    (hy : y < L) (hys : y % s = 0) : a < ad p.2.val y := by
+    (hy : y < L) (hys : y % s = 0) : a < LocalCode.ad p.2.val y := by
   by_contra h
   apply hp
   refine mem_ball.mpr ⟨(p.1, ⟨y, hy⟩), mem_lines.mpr (Or.inr hys), ?_⟩
-  simp only [gdist, ad] at h ⊢
+  simp only [gdist, LocalCode.ad] at h ⊢
   omega
 
 /-- A point outside `ball b corners` is more than `b` away from every corner. -/
 theorem lt_max_ad {s b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s)) {x y : ℕ}
     (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0) :
-    b < max (ad p.1.val x) (ad p.2.val y) := by
+    b < max (LocalCode.ad p.1.val x) (LocalCode.ad p.2.val y) := by
   by_contra h
   apply hp
   exact mem_ball.mpr ⟨(⟨x, hx⟩, ⟨y, hy⟩), mem_corners.mpr ⟨hxs, hys⟩, by
@@ -219,28 +214,29 @@ theorem correctsErasure_of_subset_box (hloc : IsLocal2D L r S) (hd : S.DistGE d)
 
 /-- The square of half-side `c` around a corner `g`. -/
 def cornerPiece (L c : ℕ) (g : Fin L × Fin L) : Finset (Fin L × Fin L) :=
-  Finset.univ.filter fun p => ad p.1.val g.1.val ≤ c ∧ ad p.2.val g.2.val ≤ c
+  Finset.univ.filter fun p => LocalCode.ad p.1.val g.1.val ≤ c ∧ LocalCode.ad p.2.val g.2.val ≤ c
 
 theorem mem_cornerPiece {c : ℕ} {g p : Fin L × Fin L} :
-    p ∈ cornerPiece L c g ↔ ad p.1.val g.1.val ≤ c ∧ ad p.2.val g.2.val ≤ c := by
+    p ∈ cornerPiece L c g ↔ LocalCode.ad p.1.val g.1.val ≤ c ∧ LocalCode.ad p.2.val g.2.val ≤
+    c := by
   simp [cornerPiece]
 
 /-- The part of the edge region along the vertical line `x`, in the `l`-th row of tiles. -/
 def vPiece (L s a' b x l : ℕ) : Finset (Fin L × Fin L) :=
-  (regB L s a' b).filter fun p => ad p.1.val x ≤ a' ∧ p.2.val / s = l ∧ x % s = 0 ∧ x < L
+  (regB L s a' b).filter fun p => LocalCode.ad p.1.val x ≤ a' ∧ p.2.val / s = l ∧ x % s = 0 ∧ x < L
 
 /-- The part of the edge region along the horizontal line `y`, in the `k`-th column of tiles. -/
 def hPiece (L s a' b y k : ℕ) : Finset (Fin L × Fin L) :=
-  (regB L s a' b).filter fun p => ad p.2.val y ≤ a' ∧ p.1.val / s = k ∧ y % s = 0 ∧ y < L
+  (regB L s a' b).filter fun p => LocalCode.ad p.2.val y ≤ a' ∧ p.1.val / s = k ∧ y % s = 0 ∧ y < L
 
 theorem mem_vPiece {s a' b x l : ℕ} {p : Fin L × Fin L} :
     p ∈ vPiece L s a' b x l ↔
-      p ∈ regB L s a' b ∧ ad p.1.val x ≤ a' ∧ p.2.val / s = l ∧ x % s = 0 ∧ x < L :=
+      p ∈ regB L s a' b ∧ LocalCode.ad p.1.val x ≤ a' ∧ p.2.val / s = l ∧ x % s = 0 ∧ x < L :=
   Finset.mem_filter
 
 theorem mem_hPiece {s a' b y k : ℕ} {p : Fin L × Fin L} :
     p ∈ hPiece L s a' b y k ↔
-      p ∈ regB L s a' b ∧ ad p.2.val y ≤ a' ∧ p.1.val / s = k ∧ y % s = 0 ∧ y < L :=
+      p ∈ regB L s a' b ∧ LocalCode.ad p.2.val y ≤ a' ∧ p.1.val / s = k ∧ y % s = 0 ∧ y < L :=
   Finset.mem_filter
 
 /-- The pieces of the edge region, indexed by the direction, the line and the tile. -/
@@ -248,23 +244,18 @@ def bPiece (L s a' b : ℕ) : Bool × ℕ × ℕ → Finset (Fin L × Fin L)
   | (true, x, l) => vPiece L s a' b x l
   | (false, y, k) => hPiece L s a' b y k
 
-theorem isSeparated_symm {r : ℕ} {U V : Finset (Fin L × Fin L)} (h : IsSeparated r U V) :
-    IsSeparated r V U := fun p hp q hq => by
-  have := h q hq p hp
-  omega
-
 /-- A point far from the corners and near the vertical line `x` is far from the corners of
 that line. -/
 theorem far_snd {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s))
     {x y : ℕ} (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0)
-    (hpx : ad p.1.val x ≤ a') (hab : a' ≤ b) : b < ad p.2.val y := by
+    (hpx : LocalCode.ad p.1.val x ≤ a') (hab : a' ≤ b) : b < LocalCode.ad p.2.val y := by
   rcases lt_max_iff.mp (lt_max_ad hp hx hy hxs hys) with h | h
   · omega
   · exact h
 
 theorem far_fst {s a' b : ℕ} {p : Fin L × Fin L} (hp : p ∉ ball gdist b (corners L s))
     {x y : ℕ} (hx : x < L) (hy : y < L) (hxs : x % s = 0) (hys : y % s = 0)
-    (hpy : ad p.2.val y ≤ a') (hab : a' ≤ b) : b < ad p.1.val x := by
+    (hpy : LocalCode.ad p.2.val y ≤ a') (hab : a' ≤ b) : b < LocalCode.ad p.1.val x := by
   rcases lt_max_iff.mp (lt_max_ad hp hx hy hxs hys) with h | h
   · exact h
   · omega
@@ -287,15 +278,15 @@ theorem isSeparated_vPiece {x l x' l' : ℕ} (hne : (x, l) ≠ (x', l')) :
     · obtain ⟨e1, e2, e3⟩ := tile_lt hs h
       have m1 := far_snd hpB.2 hx (lt_of_le_of_lt e2 q.2.isLt) hxs e3 hpx (by omega)
       have m2 := far_snd hqB.2 hx (lt_of_le_of_lt e2 q.2.isLt) hxs e3 hqx (by omega)
-      unfold ad at m1 m2
+      unfold LocalCode.ad at m1 m2
       omega
     · obtain ⟨e1, e2, e3⟩ := tile_lt hs h
       have m1 := far_snd hpB.2 hx (lt_of_le_of_lt e2 p.2.isLt) hxs e3 hpx (by omega)
       have m2 := far_snd hqB.2 hx (lt_of_le_of_lt e2 p.2.isLt) hxs e3 hqx (by omega)
-      unfold ad at m1 m2
+      unfold LocalCode.ad at m1 m2
       omega
   · have := sep_of_mod hxs hxs' h1
-    unfold ad at hpx hqx
+    unfold LocalCode.ad at hpx hqx
     omega
 
 theorem isSeparated_hPiece {y k y' k' : ℕ} (hne : (y, k) ≠ (y', k')) :
@@ -311,15 +302,15 @@ theorem isSeparated_hPiece {y k y' k' : ℕ} (hne : (y, k) ≠ (y', k')) :
     · obtain ⟨e1, e2, e3⟩ := tile_lt hs h
       have m1 := far_fst hpB.2 (lt_of_le_of_lt e2 q.1.isLt) hy e3 hys hpy (by omega)
       have m2 := far_fst hqB.2 (lt_of_le_of_lt e2 q.1.isLt) hy e3 hys hqy (by omega)
-      unfold ad at m1 m2
+      unfold LocalCode.ad at m1 m2
       omega
     · obtain ⟨e1, e2, e3⟩ := tile_lt hs h
       have m1 := far_fst hpB.2 (lt_of_le_of_lt e2 p.1.isLt) hy e3 hys hpy (by omega)
       have m2 := far_fst hqB.2 (lt_of_le_of_lt e2 p.1.isLt) hy e3 hys hqy (by omega)
-      unfold ad at m1 m2
+      unfold LocalCode.ad at m1 m2
       omega
   · have := sep_of_mod hys hys' h1
-    unfold ad at hpy hqy
+    unfold LocalCode.ad at hpy hqy
     omega
 
 omit hs hsa in
@@ -330,7 +321,7 @@ theorem isSeparated_vPiece_hPiece {x l y k : ℕ} :
   obtain ⟨-, hqy, -, hys, hy⟩ := mem_hPiece.mp hq
   rw [regB, Finset.mem_sdiff] at hpB
   have m := far_snd hpB.2 hx hy hxs hys hpx (by omega)
-  unfold ad at m hqy
+  unfold LocalCode.ad at m hqy
   omega
 
 end Sep
@@ -356,12 +347,12 @@ theorem correctsErasure_regC {s c : ℕ} (hsc : 2 * c + r < s) (hcT : 2 * c + 1 
   · refine correctsErasure_of_subset_box hloc hd hTr (g.1.val - c) (g.2.val - c) (2 * c + 1)
       hcT fun p hp => ?_
     have := mem_cornerPiece.mp hp
-    unfold ad at this
+    unfold LocalCode.ad at this
     omega
   · intro g hg g' hg' hne p hp q hq
     have hp' := mem_cornerPiece.mp hp
     have hq' := mem_cornerPiece.mp hq
-    unfold ad at hp' hq'
+    unfold LocalCode.ad at hp' hq'
     rw [mem_corners] at hg hg'
     by_cases h1 : g.1.val = g'.1.val
     · have h2 : g.2.val ≠ g'.2.val := fun h2 => hne (Prod.ext (Fin.ext h1) (Fin.ext h2))
@@ -406,7 +397,7 @@ theorem correctsErasure_regA {s a : ℕ} (hs : 0 < s) (har : r ≤ 2 * a) (hsT :
         have g2 := lt_ad_fst hv (lt_of_le_of_lt f1 v.1.isLt) f3
         have : (u.1.val / s + 1) * s ≤ (v.1.val / s) * s :=
           Nat.mul_le_mul_right s (Nat.succ_le_of_lt h)
-        simp only [ad] at g1 g2
+        simp only [LocalCode.ad] at g1 g2
         omega
       · intro h
         obtain ⟨e1, e2, e3⟩ := tile_lt hs h
@@ -415,7 +406,7 @@ theorem correctsErasure_regA {s a : ℕ} (hs : 0 < s) (har : r ≤ 2 * a) (hsT :
         have g2 := lt_ad_snd hv (lt_of_le_of_lt f1 v.2.isLt) f3
         have : (u.2.val / s + 1) * s ≤ (v.2.val / s) * s :=
           Nat.mul_le_mul_right s (Nat.succ_le_of_lt h)
-        simp only [ad] at g1 g2
+        simp only [LocalCode.ad] at g1 g2
         omega
     have hne' : p.1.val / s ≠ q.1.val / s ∨ p.2.val / s ≠ q.2.val / s := by
       by_contra h
@@ -455,17 +446,17 @@ theorem correctsErasure_regB {s a' b : ℕ} (hs : 0 < s) (hab : a' + r ≤ b)
       obtain ⟨-, hpx, hpl, -, -⟩ := mem_hPiece.mp hp
       have b1 := tile_bounds s p.1.val hs
       rw [hpl] at b1
-      unfold ad at hpx
+      unfold LocalCode.ad at hpx
       omega
     · refine correctsErasure_of_subset_box hloc hd hTr (x - a') (l * s) s hsT fun p hp => ?_
       obtain ⟨-, hpx, hpl, -, -⟩ := mem_vPiece.mp hp
       have b2 := tile_bounds s p.2.val hs
       rw [hpl] at b2
-      unfold ad at hpx
+      unfold LocalCode.ad at hpx
       omega
   · rintro ⟨_ | _, x, l⟩ - ⟨_ | _, x', l'⟩ - hne
     · exact isSeparated_hPiece hs hab hsa fun h => hne (by rw [h])
-    · exact isSeparated_symm (isSeparated_vPiece_hPiece hab)
+    · exact IsSeparated.symm (isSeparated_vPiece_hPiece hab)
     · exact isSeparated_vPiece_hPiece hab
     · exact isSeparated_vPiece hs hab hsa fun h => hne (by rw [h])
 

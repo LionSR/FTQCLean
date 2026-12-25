@@ -70,7 +70,7 @@ noncomputable def memoryLaw (p h : ℝ) (dec : Decoder (problem b m T)) :
 noiseless output. -/
 theorem tvDist_memoryLaw_le {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
     {dec : Decoder (problem b m T)} (hdec : dec.IsConsistent) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤ logicalFail p h dec := by
+    statDist (memoryLaw p h dec) (PostSelect.dirac (some 0)) ≤ logicalFail p h dec := by
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun n => by
     unfold strength
     split_ifs <;> assumption
@@ -83,7 +83,7 @@ theorem tvDist_memoryLaw_le {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 �
 `5 (T + 2) d ρ ^ d / (1 - ρ)` of its noiseless value, with `d = m + 1` and `ρ = √(980 p)`. -/
 theorem eightStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p p dec) :
-    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+    statDist (memoryLaw p p dec) (PostSelect.dirac (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980)) :=
   (tvDist_memoryLaw_le hp.le (by linarith) hp.le (by linarith) hdec.1).trans
     (eightStep_logicalFail_le hp hp0 hm hdec)
@@ -91,7 +91,7 @@ theorem eightStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980)
 /-- The threshold theorem for the output of the six-step circuit, with threshold `1/760`. -/
 theorem sixStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 760) (hm : 1 ≤ m)
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p 0 dec) :
-    tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
+    statDist (memoryLaw p 0 dec) (PostSelect.dirac (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 760) ^ (m + 1) / (1 - √(p * 760)) :=
   (tvDist_memoryLaw_le hp.le (by linarith) le_rfl zero_le_one hdec.1).trans
     (sixStep_logicalFail_le hp hp0 hm hdec)

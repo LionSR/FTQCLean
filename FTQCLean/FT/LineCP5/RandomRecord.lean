@@ -59,9 +59,6 @@ def decFT (C : Circuit Out) (r : Site C.prog → Bool) : C.L → Bool := fun l =
   if C.basis l then (track C.prog (fun l => !C.basis l) true r).reg l
   else (track C.prog C.basis false r).reg l
 
-theorem readout_ftC (C : Circuit Out) (r : Site C.prog → Bool) :
-    (ftC false C).readout r = C.readout (decFT C r) := rfl
-
 variable {N : ℕ}
 
 /-- **The decoder of one level of the line tower**: the decoder of `FT(C)` on the records of
@@ -69,10 +66,6 @@ the main locations of the line conversion. -/
 noncomputable def decStep (C : Circuit Out) (e : C.Q ≃ Fin N)
     (r : (lineConv (ftC false C) (e26 e)).L → Bool) : C.L → Bool :=
   decFT C fun s => r (main (ftC false C) (LineBitTower.linePath (e26 e)) s)
-
-theorem readout_step (C : Circuit Out) (e : C.Q ≃ Fin N)
-    (r : (lineConv (ftC false C) (e26 e)).L → Bool) :
-    (lineConv (ftC false C) (e26 e)).readout r = C.readout (decStep C e r) := rfl
 
 /-- **The decoder of the records of the level `m`** of the line tower to records of the
 logical circuit: the composite of the decoders of the levels. -/
@@ -139,11 +132,6 @@ theorem trEcs_est_reg (anch o : Bool) (l : L) (r : Site P → Bool) :
     split_ifs with hq
     · exact trEcs_est_reg anch o l r qs _ _ (by simp only [BS5Tower.trEC, h])
     · exact trEcs_est_reg anch o l r qs tr tr' h
-
-/-- The logical word recorded by a measurement is additive in the record. -/
-theorem mRec_add (o : Bool) (l : L) (r δ : Site P → Bool) :
-    mRec P o l (r + δ) = mRec P o l r + mRec P o l δ :=
-  lp_add o (fun p => r (gs P l p)) fun p => δ (gs P l p)
 
 /-- **The decoder of one picture under a bare record flip.** If the flip `δ` vanishes on the EC
 gadgets and moves the logical word of the measurement of every location `l` of basis `0` by the
@@ -283,15 +271,6 @@ set_option maxRecDepth 4000 in -- the parents of the refinement unfold through `
 theorem bad_recC (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.prog)
     (Φ : Finset (lineConv (ftC false C) (e26 e)).L) :
     (lineLevelReduction (recC C) e hNN).bad Φ = (lineLevelReduction C e hNN).bad Φ := rfl
-
-omit [Fintype Out] [DecidableEq Out] in
-/-- The outcome of the line circuit of `FT` of the circuit with its record as outcome is the
-decoded record. -/
-theorem outcome_recC (C : Circuit Out) (e : C.Q ≃ Fin N)
-    (F : (lineConv (ftC false C) (e26 e)).L → Fault)
-    (ω : (lineConv (ftC false C) (e26 e)).L → Bool) :
-    (lineConv (ftC false (recC C)) (e26 e)).outcome F ω =
-      decStep C e ((lineConv (ftC false C) (e26 e)).record F ω) := rfl
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The record distribution of a CSS circuit whose qubits are prepared before use** is the law

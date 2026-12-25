@@ -3,10 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.DistillationCorrect
+import FTQCLean.Codes.Quantum.RotatedCSS
 import FTQCLean.FT.ExRec.HilbertCorrect
 import FTQCLean.FT.HilbertShorEC
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Clifford.Hierarchy
+import FTQCLean.FT.HilbertVerifiedPrep
 
 /-!
 # The `T` gadget by magic-state injection in Hilbert space: Theorem 14.1 for the Steane code
@@ -82,6 +85,8 @@ Sections 11.3, 12.3.1, 13.2 (Protocol 13.1), Definitions 14.5, 14.6, 14.8, Theor
 -/
 
 open Finset Matrix
+open PauliFrame.AncCircuit (bcnotMap)
+open DistillCorrect (gT)
 
 namespace PauliFrame
 
@@ -95,24 +100,14 @@ section Gates
 
 variable {ι : Type*}
 
-/-- The basis-state map of the transversal `CNOT` from the data block `0` (controls) to the
-ancilla block `1` (targets) of the register `Fin 2 × ι`. -/
-def cxMap (t : Fin 2 × ι → F2) : Fin 2 × ι → F2 :=
-  fun q => t q + if q.1 = 1 then t (0, q.2) else 0
-
-/-- The map of `Z` parts under the transversal `CNOT` from block `0` to block `1`: the `Z` parts of
-the controls are increased by those of the targets. -/
-def cxAdj (z : Fin 2 × ι → F2) : Fin 2 × ι → F2 :=
-  fun q => z q + if q.1 = 0 then z (1, q.2) else 0
-
-theorem cxMap_add (s t : Fin 2 × ι → F2) : cxMap (s + t) = cxMap s + cxMap t := by
+theorem cxMap_add (s t : Fin 2 × ι → F2) : bcnotMap (s + t) = bcnotMap s + bcnotMap t := by
   funext q
-  simp only [cxMap, Pi.add_apply]
+  simp only [bcnotMap, Pi.add_apply]
   split_ifs <;> ring
 
-theorem cxMap_cxMap (t : Fin 2 × ι → F2) : cxMap (cxMap t) = t := by
+theorem cxMap_cxMap (t : Fin 2 × ι → F2) : bcnotMap (bcnotMap t) = t := by
   funext q
-  by_cases hq : q.1 = 1 <;> simp [cxMap, hq, add_assoc, f2_add_self]
+  by_cases hq : q.1 = 1 <;> simp [bcnotMap, hq, add_assoc, f2_add_self]
 
 /-- Two-block dot products split over the blocks. -/
 theorem dotProduct_two [Fintype ι] (z u : Fin 2 × ι → F2) :
@@ -121,9 +116,9 @@ theorem dotProduct_two [Fintype ι] (z u : Fin 2 × ι → F2) :
   simp only [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two]
 
 theorem cxAdj_dotProduct [Fintype ι] (z u : Fin 2 × ι → F2) :
-    cxAdj z ⬝ᵥ u = z ⬝ᵥ cxMap u := by
+    AncCircuit.bcnotAdj z ⬝ᵥ u = z ⬝ᵥ bcnotMap u := by
   rw [dotProduct_two, dotProduct_two]
-  simp only [cxAdj, cxMap, dotProduct, add_mul, mul_add, Finset.sum_add_distrib]
+  simp only [AncCircuit.bcnotAdj, bcnotMap, dotProduct, add_mul, mul_add, Finset.sum_add_distrib]
   simp
   ring
 
@@ -132,16 +127,16 @@ variable [Fintype ι] [DecidableEq ι]
 /-- **The transversal `CNOT`** from the data block `0` to the ancilla block `1`, a permutation
 matrix. -/
 noncomputable def cxMat : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ :=
-  LinearMap.toMatrix' (LinearMap.funLeft ℂ ℂ (cxMap (ι := ι)))
+  LinearMap.toMatrix' (LinearMap.funLeft ℂ ℂ (bcnotMap (ι := ι)))
 
-theorem cxMat_mulVec (f : (Fin 2 × ι → F2) → ℂ) : cxMat *ᵥ f = f ∘ cxMap := by
+theorem cxMat_mulVec (f : (Fin 2 × ι → F2) → ℂ) : cxMat *ᵥ f = f ∘ bcnotMap := by
   rw [cxMat, LinearMap.toMatrix'_mulVec]
   rfl
 
 /-- The conjugate of a Pauli operator by the transversal `CNOT`: `X` propagates from the data to
 the ancilla, `Z` from the ancilla to the data (Gottesman, Table 6.1). -/
 def cxConj (P : Pauli (Fin 2 × ι)) : Pauli (Fin 2 × ι) :=
-  ⟨cxMap P.x, cxAdj P.z, P.phase⟩
+  ⟨bcnotMap P.x, AncCircuit.bcnotAdj P.z, P.phase⟩
 
 /-- **Pauli operators through the transversal `CNOT`.** -/
 theorem cxMat_mulVec_toMatrix (P : Pauli (Fin 2 × ι)) (f : (Fin 2 × ι → F2) → ℂ) :
@@ -149,10 +144,10 @@ theorem cxMat_mulVec_toMatrix (P : Pauli (Fin 2 × ι)) (f : (Fin 2 × ι → F2
   funext s
   rw [cxMat_mulVec, cxMat_mulVec, Function.comp_apply, toMatrix_mulVec_apply,
     toMatrix_mulVec_apply, Function.comp_apply]
-  have h1 : cxMap (s + cxMap P.x) = cxMap s + P.x := by
+  have h1 : bcnotMap (s + bcnotMap P.x) = bcnotMap s + P.x := by
     rw [cxMap_add, cxMap_cxMap]
-  change _ = Pauli.phaseChar P.phase * sgn (cxAdj P.z ⬝ᵥ (s + cxMap P.x)) *
-    f (cxMap (s + cxMap P.x))
+  change _ = Pauli.phaseChar P.phase * sgn (AncCircuit.bcnotAdj P.z ⬝ᵥ (s + bcnotMap P.x)) *
+    f (bcnotMap (s + bcnotMap P.x))
   rw [h1, cxAdj_dotProduct, h1]
 
 /-- The basis state of the register with the data block `d` and the ancilla block `m`. -/
@@ -301,7 +296,7 @@ theorem measZ_cxMat_tensor (m : ι → F2) (Γ ψ : (ι → F2) → ℂ) :
     measZ m *ᵥ (cxMat *ᵥ tensor (pairEquiv ι) ψ Γ) = dmul m Γ ψ := by
   funext d
   rw [measZ_mulVec, cxMat_mulVec, Function.comp_apply]
-  simp only [tensor, dmul, cxMap, glueZ, pairEquiv]
+  simp only [tensor, dmul, bcnotMap, glueZ, pairEquiv]
   simp only [Fin.isValue, Equiv.coe_fn_mk, Sum.elim_inl, ↓reduceIte, zero_ne_one, add_zero,
     Sum.elim_inr, one_ne_zero]
   rfl
@@ -344,7 +339,7 @@ theorem mem_posSupp {P : Pauli (Fin 2 × ι)} {i : ι} :
 theorem posSupp_cxConj (P : Pauli (Fin 2 × ι)) : posSupp (cxConj P) ⊆ posSupp P := by
   intro i hi
   obtain ⟨b, hb⟩ := mem_posSupp.1 hi
-  simp only [cxConj, cxMap, cxAdj] at hb
+  simp only [cxConj, bcnotMap, AncCircuit.bcnotAdj] at hb
   by_contra hP
   have h0 : ∀ b' : Fin 2, P.x (b', i) = 0 ∧ P.z (b', i) = 0 := by
     intro b'
@@ -713,9 +708,9 @@ theorem sum_measZ : ∑ m : ι → F2, (measZ m)ᴴ * measZ m = 1 := by
   · simp
 
 theorem cxMat_apply (s t : Fin 2 × ι → F2) :
-    (cxMat : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) s t = if cxMap s = t then 1 else 0 := by
+    (cxMat : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) s t = if bcnotMap s = t then 1 else 0 := by
   rw [cxMat, LinearMap.toMatrix'_apply]
-  change (Pi.single t (1 : ℂ) : (Fin 2 × ι → F2) → ℂ) (cxMap s) = _
+  change (Pi.single t (1 : ℂ) : (Fin 2 × ι → F2) → ℂ) (bcnotMap s) = _
   rw [Pi.single_apply]
 
 /-- The transversal `CNOT` is unitary. -/
@@ -724,13 +719,13 @@ theorem cxMat_unitary :
   have hsymm : (cxMat : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)ᴴ = cxMat := by
     ext s t
     rw [conjTranspose_apply, cxMat_apply, cxMat_apply]
-    have : cxMap t = s ↔ cxMap s = t :=
+    have : bcnotMap t = s ↔ bcnotMap s = t :=
       ⟨fun h => by rw [← h, cxMap_cxMap], fun h => by rw [← h, cxMap_cxMap]⟩
-    by_cases h : cxMap s = t
+    by_cases h : bcnotMap s = t
     · simp [h, this.2 h]
-    · simp [h, show ¬ cxMap t = s from fun h' => h (this.1 h')]
+    · simp [h, show ¬ bcnotMap t = s from fun h' => h (this.1 h')]
   rw [hsymm]
-  refine matrix_eq_of_forall_mulVec fun f => ?_
+  refine eq_of_forall_mulVec_eq fun f => ?_
   rw [← Matrix.mulVec_mulVec, cxMat_mulVec, cxMat_mulVec, Matrix.one_mulVec]
   funext t
   simp [cxMap_cxMap]
@@ -828,7 +823,7 @@ theorem RealizesGatePauli.isGa [Fintype κ] [DecidableEq κ] {S : StabCode ι} {
           (Pauli.toMatrix_mem_siteErrors (show E'.weight ≤ t by omega)) s_out
         have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
             c • (Pauli.toMatrix E' * F.encoderMatrix z * U_L) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
+          refine eq_of_forall_mulVec_eq fun v => ?_
           rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
             hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), hcode, Matrix.smul_mulVec,
             ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
@@ -908,26 +903,19 @@ theorem codeword_eq_zero {χ : (Fin 7 → F2) → ℂ} (hχ : χ ∈ Steane713.c
   simp only [GenPauli.ofZ, add_zero, AddChar.map_zero_eq_one, one_mul] at h
   linear_combination -h / 2
 
-/-- The phases of `T = R_{π/8}` (Gottesman, eq. (6.7)): `e^{-iπ/8}` on `|0⟩`, `e^{iπ/8}` on
-`|1⟩`. -/
-noncomputable def tau (b : F2) : ℂ := Qubit.rot (Real.pi / 8) b b
+theorem tau_zero : gT 0 = Complex.exp (-(Real.pi / 8 * Complex.I)) := by
+  simp [gT, Qubit.rot]
 
-/-- `e^{iπ/4}`, the relative phase of `T`. -/
-noncomputable def omega8 : ℂ := Complex.exp (Real.pi / 4 * Complex.I)
+theorem tau_one : gT 1 = Complex.exp (Real.pi / 8 * Complex.I) := by
+  simp [gT, Qubit.rot, show (1 : F2).val = 1 from rfl]
 
-theorem tau_zero : tau 0 = Complex.exp (-(Real.pi / 8 * Complex.I)) := by
-  simp [tau, Qubit.rot]
-
-theorem tau_one : tau 1 = Complex.exp (Real.pi / 8 * Complex.I) := by
-  simp [tau, Qubit.rot, show (1 : F2).val = 1 from rfl]
-
-theorem tau_one_eq : tau 1 = omega8 * tau 0 := by
-  rw [tau_one, tau_zero, omega8, ← Complex.exp_add]
+theorem tau_one_eq : gT 1 = RotatedCSS.omega8 * gT 0 := by
+  rw [tau_one, tau_zero, RotatedCSS.omega8, ← Complex.exp_add]
   congr 1
   ring
 
-theorem I_mul_tau_zero : Complex.I * tau 0 = omega8 * tau 1 := by
-  rw [tau_one, tau_zero, omega8]
+theorem I_mul_tau_zero : Complex.I * gT 0 = RotatedCSS.omega8 * gT 1 := by
+  rw [tau_one, tau_zero, RotatedCSS.omega8]
   calc Complex.I * Complex.exp (-(Real.pi / 8 * Complex.I)) =
       Complex.exp (Real.pi / 2 * Complex.I) * Complex.exp (-(Real.pi / 8 * Complex.I)) := by
         rw [Complex.exp_pi_div_two_mul_I]
@@ -940,12 +928,12 @@ theorem I_mul_tau_zero : Complex.I * tau 0 = omega8 * tau 1 := by
 phase `e^{∓iπ/8}` on the words of even and odd parity. On the code space it is the logical
 `T = R_{π/8}` for the logical frame `X̄ = X^⊗7`, `Z̄ = Z^⊗7` (`Ubar_mul_encoderMatrix`). -/
 noncomputable def Ubar : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ :=
-  Matrix.diagonal fun t => tau (parity t)
+  Matrix.diagonal fun t => gT (parity t)
 
 /-- **The encoded magic state `T̄ |+̄⟩`** of the Steane code (unnormalized): the phase
 `e^{∓iπ/8}` on the even and odd words of the Hamming code (`magicA_eq`). -/
 noncomputable def magicA : (Fin 7 → F2) → ℂ :=
-  fun y => if checkMatrix *ᵥ y = 0 then tau (parity y) else 0
+  fun y => if checkMatrix *ᵥ y = 0 then gT (parity y) else 0
 
 /-- The magic ancilla is `T̄` applied to the encoded `|+̄⟩` (the superposition of the Hamming
 code, `ECCircuit.plusState`). -/
@@ -974,7 +962,7 @@ theorem hamming_weight_mod_four : ∀ d : Fin 7 → F2, checkMatrix *ᵥ d = 0 �
 injection: on a Hamming codeword `d`, `(S†)^⊗7` times the phase of `T` at the flipped logical
 value is `e^{iπ/4}` times the phase of `T` at its logical value. -/
 theorem sdag_tau {d : Fin 7 → F2} (hd : checkMatrix *ᵥ d = 0) :
-    (∏ i, sdagPhase (d i)) * tau (1 + parity d) = omega8 * tau (parity d) := by
+    (∏ i, sdagPhase (d i)) * gT (1 + parity d) = RotatedCSS.omega8 * gT (parity d) := by
   rw [prod_sdagPhase]
   have hI4 : (-Complex.I) ^ 4 = 1 := by
     rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul]
@@ -997,7 +985,7 @@ section SteaneT
 open Steane713 Hamming743
 
 theorem Ubar_mulVec_apply (χ : (Fin 7 → F2) → ℂ) (d : Fin 7 → F2) :
-    (Ubar *ᵥ χ) d = tau (parity d) * χ d := by
+    (Ubar *ᵥ χ) d = gT (parity d) * χ d := by
   simp [Ubar, mulVec_diagonal]
 
 /-- **The ideal injection on the Steane code.** For a record `m` whose ancilla `X` error `a` has
@@ -1015,7 +1003,7 @@ theorem corrMat_dmul_eq (m a : Fin 7 → F2) (ha : hammingNorm a ≤ 1) :
       exact decodeBit_add hm ha
     -- on a Hamming word `d`, the ancilla phase is that of `parity (m + a) + parity d`
     have hA : ∀ χ ∈ Steane713.code.codeSpace, ∀ d,
-        dmul (m + a) magicA χ d = tau (parity (m + a) + parity d) * χ d := by
+        dmul (m + a) magicA χ d = gT (parity (m + a) + parity d) * χ d := by
       intro χ hχ d
       by_cases hd : checkMatrix *ᵥ d = 0
       · have h1 : checkMatrix *ᵥ (m + a + d) = 0 := by rw [Matrix.mulVec_add, hm, hd, add_zero]
@@ -1029,7 +1017,7 @@ theorem corrMat_dmul_eq (m a : Fin 7 → F2) (ha : hammingNorm a ≤ 1) :
       funext d
       simp only [hbit, hp, corrMat, ↓reduceIte, Matrix.one_mulVec, hA χ hχ, zero_add, one_smul,
         Ubar_mulVec_apply]
-    · refine ⟨omega8, fun χ hχ => ?_⟩
+    · refine ⟨RotatedCSS.omega8, fun χ hχ => ?_⟩
       funext d
       simp only [hbit, hp, corrMat, one_ne_zero, ↓reduceIte, sdagMat, mulVec_diagonal,
         hA χ hχ, Pi.smul_apply, Ubar_mulVec_apply, smul_eq_mul]
@@ -1076,18 +1064,18 @@ theorem steaneT_realizesGatePauli (m : Fin 7 → F2) {Ψ : Finset (TLoc (Fin 7) 
 
 /-- `T = R_{π/8}` on one qubit, through the logical `Z`. -/
 theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
-    (tau 0 / 2) • (1 + Pauli.toMatrix (Pauli.Z (0 : Fin 1))) +
-      (tau 1 / 2) • (1 - Pauli.toMatrix (Pauli.Z (0 : Fin 1))) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+    (gT 0 / 2) • (1 + Pauli.toMatrix (Pauli.Z (0 : Fin 1))) +
+      (gT 1 / 2) • (1 - Pauli.toMatrix (Pauli.Z (0 : Fin 1))) := by
+  refine eq_of_forall_mulVec_eq fun v => ?_
   funext t
   have ht : ∀ s : Fin 1 → F2, s = t ↔ s 0 = t 0 := fun s =>
     ⟨fun h => h ▸ rfl, fun h => funext fun i => by rw [Fin.fin_one_eq_zero i]; exact h⟩
-  have hT : (Clifford.tGate (0 : Fin 1) *ᵥ v) t = tau (t 0) * v t := by
+  have hT : (Clifford.tGate (0 : Fin 1) *ᵥ v) t = gT (t 0) * v t := by
     simp only [Clifford.tGate, Clifford.rot, Qubit.onSite, Matrix.mulVec, dotProduct,
       Matrix.piKron_apply, Fin.prod_univ_one, Function.update_self, Qubit.rot,
       Matrix.diagonal_apply]
     rw [Finset.sum_eq_single t]
-    · simp [tau, Qubit.rot]
+    · simp [gT, Qubit.rot]
     · intro s _ hs
       have hne : ¬ t 0 = s 0 := fun h => hs ((ht s).2 h.symm)
       simp [hne]
@@ -1099,9 +1087,9 @@ theorem tGate_eq : Clifford.tGate (0 : Fin 1) =
     simp [Pauli.Z, GenPauli.Z, GenPauli.ofZ, dotProduct, h, sgn_one] <;> ring
 
 /-- The encoded `T` through the logical `Z̄ = Z^⊗7`. -/
-theorem Ubar_eq : Ubar = (tau 0 / 2) • (1 + Pauli.toMatrix logicalZ) +
-    (tau 1 / 2) • (1 - Pauli.toMatrix logicalZ) := by
-  refine matrix_eq_of_forall_mulVec fun v => ?_
+theorem Ubar_eq : Ubar = (gT 0 / 2) • (1 + Pauli.toMatrix logicalZ) +
+    (gT 1 / 2) • (1 - Pauli.toMatrix logicalZ) := by
+  refine eq_of_forall_mulVec_eq fun v => ?_
   funext t
   rw [Ubar_mulVec_apply, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec]
@@ -1289,7 +1277,7 @@ set_option maxRecDepth 100000 in
 theorem card_hamming : (univ.filter fun y : Fin 7 → F2 => checkMatrix *ᵥ y = 0).card = 16 := by
   decide
 
-theorem tau_norm (b : F2) : star (tau b) * tau b = 1 := by
+theorem tau_norm (b : F2) : star (gT b) * gT b = 1 := by
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rw [tau_zero, Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
     simp [Complex.conj_ofReal, map_ofNat]

@@ -152,9 +152,6 @@ section HGad
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-theorem ftHad_ec (had : L → Bool) (k : Lnk P) (a : Bool × HLoc) :
-    ftHad P had (DagExRec.Site.ec k a) = false := rfl
-
 theorem frun_ecs (β had : L → Bool) (F : Site P → Fault) (l : L) (qs : List Q)
     (s : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) :
     frun (ftBasis P β false) (ftHad P had) F (ecsOf P l qs) s =
@@ -842,25 +839,25 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 theorem hRec_gs_chkG (l l₀ : L) (w : W7) :
     hRec (gs P l) (chkG l₀ w) = if l = l₀ then w else 0 := by
   funext i
-  by_cases h : l = l₀ <;> simp [hRec, chkG, gs, DagExRec.Site.gad, h, bool_zero_eq_false]
+  by_cases h : l = l₀ <;> simp [hRec, chkG, gs, DagExRec.Site.gad, h, bool_zero_eq]
 
 theorem pRec_gs_chkGP (l l₀ : L) (j j₀ : Fin 2) (w : W7) :
     pRec (gs P l) (chkGP l₀ j₀ w) j = if l = l₀ ∧ j = j₀ then w else 0 := by
   funext i
   by_cases h : l = l₀ <;> by_cases h' : j = j₀ <;>
-    simp [pRec, chkGP, gs, DagExRec.Site.gad, h, h', bool_zero_eq_false]
+    simp [pRec, chkGP, gs, DagExRec.Site.gad, h, h', bool_zero_eq]
 
 theorem hRec_es_chkE (k k₀ : Lnk P) (h h₀ : Bool) (w : W7) :
     hRec (es P k h) (chkE k₀ h₀ w) = if k = k₀ ∧ h = h₀ then w else 0 := by
   funext i
   by_cases e : k = k₀ <;> by_cases e' : h = h₀ <;>
-    simp [hRec, chkE, es, DagExRec.Site.ec, e, e', bool_zero_eq_false]
+    simp [hRec, chkE, es, DagExRec.Site.ec, e, e', bool_zero_eq]
 
 theorem pRec_es_chkEP (k k₀ : Lnk P) (h h₀ : Bool) (j j₀ : Fin 2) (w : W7) :
     pRec (es P k h) (chkEP k₀ h₀ j₀ w) j = if k = k₀ ∧ h = h₀ ∧ j = j₀ then w else 0 := by
   funext i
   by_cases e : k = k₀ <;> by_cases e' : h = h₀ <;> by_cases e'' : j = j₀ <;>
-    simp [pRec, chkEP, es, DagExRec.Site.ec, e, e', e'', bool_zero_eq_false]
+    simp [pRec, chkEP, es, DagExRec.Site.ec, e, e', e'', bool_zero_eq]
 
 theorem syn_ite {c : Prop} [Decidable c] {w : W7} (hw : syn w = 0) :
     syn (if c then w else 0) = 0 := by
@@ -1274,8 +1271,6 @@ def cOf (a : L → Bool) : Site P → Bool
 theorem hRec_cOf (a : L → Bool) (l : L) :
     hRec (gs P l) (cOf P a) = fun _ => a l && isMeasAt P l := rfl
 
-theorem syn_const (b : Bool) : syn (fun _ => b) = 0 := by cases b <;> decide
-
 theorem adm_cOf (a : L → Bool) :
     Adm P (cOf P a) ∧ aOf P (cOf P a) = fun l => a l && isMeasAt P l := by
   refine ⟨⟨fun l => ⟨by rw [hRec_cOf]; exact syn_const _, fun j => ?_⟩, fun k => ⟨?_, ?_, ?_⟩⟩,
@@ -1617,8 +1612,6 @@ noncomputable def towerH (C : Circuit Out) : ℕ → Circuit Out
 
 @[simp]
 theorem towerH_zero (C : Circuit Out) : towerH C 0 = C := rfl
-
-theorem towerH_succ (C : Circuit Out) (k : ℕ) : towerH C (k + 1) = ft ((towerH C k).fixC) := rfl
 
 /-- **Every level of the tower acts on prepared qubits**, Hadamard gates included, if `C`
 does. -/

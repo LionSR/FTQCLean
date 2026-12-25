@@ -649,7 +649,7 @@ private theorem star_czPhase (e : Sym2 Q) (s : Q → F2) :
   | _ a b =>
     simp [czPhase_mk]
 
-private theorem isSupportedOn_diagonal [Fintype Q] {d : (Q → F2) → ℂ} {T : Finset Q}
+theorem isSupportedOn_diagonal [Fintype Q] {d : (Q → F2) → ℂ} {T : Finset Q}
     (hd : ∀ σ τ : Q → F2, (∀ v ∈ T, σ v = τ v) → d σ = d τ) :
     (Matrix.diagonal d).IsSupportedOn T := by
   classical
@@ -695,16 +695,6 @@ private theorem czFun_z_eq {a b : Q} (hab : a ≠ b) (P : Pauli Q) (i : Q) :
   by_cases ha : i = a <;> by_cases hb : i = b <;>
     simp [Pauli.czFun, ha, hb, hab, hab.symm]
 
-/-- `PauliAut.cz` is symmetric in its two qubit arguments. -/
-private theorem pauliAut_cz_comm {a b : Q} (h : a ≠ b) :
-    PauliAut.cz a b h = PauliAut.cz b a h.symm := by
-  refine PauliAut.ext fun P => ?_
-  ext i
-  · rfl
-  · simp only [PauliAut.cz_apply, czFun_z_eq h, czFun_z_eq h.symm]
-    ring
-  · simp [Pauli.czFun, mul_comm]
-
 /-- The controlled-`Z` matrix indexed by an unordered pair `e : Sym2 Q`. -/
 def czOfSym2 (e : Sym2 Q) : Matrix (Q → F2) (Q → F2) ℂ :=
   Sym2.lift ⟨Clifford.cz, fun a b => cz_comm a b⟩ e
@@ -746,7 +736,7 @@ def czAutOfSym2 (e : Sym2 Q) : PauliAut Q :=
         · subst h; simp
         · have h' : b ≠ a := Ne.symm h
           simp only [h, h', ↓reduceDIte]
-          exact pauliAut_cz_comm h⟩ e
+          exact PauliAut.cz_comm _ _ h⟩ e
 
 theorem czAutOfSym2_mk_of_ne {a b : Q} (h : a ≠ b) :
     czAutOfSym2 s(a, b) = PauliAut.cz a b h := by

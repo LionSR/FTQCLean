@@ -30,6 +30,8 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Finset Matrix
+open PauliFrame.FlagHilbert (hadA)
+open F2 (eq_zero_or_eq_one)
 
 namespace HilbertMB
 
@@ -125,7 +127,7 @@ theorem projOn_mul_apply (D : Finset W) (s : Lab D) (B : Matrix (W → F2) (W �
 theorem on1_mul_apply (q : W) (e : Matrix F2 F2 ℂ) (B : Matrix (W → F2) (W → F2) ℂ)
     (σ τ : W → F2) :
     (on1 q e * B) σ τ = ∑ t, e (σ q) t * B (Function.update σ q t) τ := by
-  have h := sum_agreeOff_one q σ fun ρ => e (σ q) (ρ q) * B ρ τ
+  have h := F2.sum_agree_off_one q σ fun ρ => e (σ q) (ρ q) * B ρ τ
   simp only [Function.update_self] at h
   rw [Matrix.mul_apply, ← h]
   refine Finset.sum_congr rfl fun ρ _ => ?_
@@ -191,30 +193,24 @@ theorem reset_op_mul_apply (c : W) (a : Lab ({c} : Finset W)) (B : Matrix (W →
 /-- A row of the Kraus operator of a Hadamard gate times `B`. -/
 theorem had_op_mul_apply (a : W) (s : Lab (∅ : Finset W)) (B : Matrix (W → F2) (W → F2) ℂ)
     (σ τ : W → F2) :
-    ((WLoc.had a).fam.op s * B) σ τ = ∑ t, hb (σ a) t * B (Function.update σ a t) τ := by
+    ((WLoc.had a).fam.op s * B) σ τ = ∑ t, hadA (σ a) t * B (Function.update σ a t) τ := by
   change (on1 a hadM * projOn ∅ s * B) σ τ = _
   rw [projOn_empty, Matrix.mul_one, on1_mul_apply]
   rfl
 
 /-- The Kraus operator of a `CNOT` is the matrix of its map of basis states. -/
 theorem cnot_op_eq (a b : W) (s : Lab (∅ : Finset W)) :
-    (WLoc.cnot a b).fam.op s = DepthOne.permM (cnotMap a b) := by
-  change DepthOne.permM (cnotMap a b) * projOn ∅ s = _
+    (WLoc.cnot a b).fam.op s = DepthOne.permM (Clifford.cnotMap a b) := by
+  change DepthOne.permM (Clifford.cnotMap a b) * projOn ∅ s = _
   rw [projOn_empty, Matrix.mul_one]
-
-/-- A row of the Kraus operator of a `CNOT` times `B`. -/
-theorem cnot_op_mul_apply {a b : W} (hab : a ≠ b) (s : Lab (∅ : Finset W))
-    (B : Matrix (W → F2) (W → F2) ℂ) (σ τ : W → F2) :
-    ((WLoc.cnot a b).fam.op s * B) σ τ = B (cnotMap a b σ) τ := by
-  change (DepthOne.permM (cnotMap a b) * projOn ∅ s * B) σ τ = _
-  rw [projOn_empty, Matrix.mul_one, permM_mul_apply (cnotMap_involutive hab)]
 
 /-- A row of a Kraus operator of the copy of the qubit `q` onto the bit `c` times `B`. -/
 theorem copy_op_mul_apply {q c : W} (hqc : q ≠ c) (l : Lab ({q, c} : Finset W))
     (B : Matrix (W → F2) (W → F2) ℂ) (σ τ : W → F2) :
     ((WLoc.copy q c).fam.op l * B) σ τ =
-      (if labOf {q, c} (cnotMap q c σ) = l then 1 else 0) * B (cnotMap q c σ) τ := by
-  change (DepthOne.permM (cnotMap q c) * projOn {q, c} l * B) σ τ = _
+      (if labOf {q, c} (Clifford.cnotMap q c σ) = l then 1 else 0) * B (Clifford.cnotMap q c σ)
+      τ := by
+  change (DepthOne.permM (Clifford.cnotMap q c) * projOn {q, c} l * B) σ τ = _
   rw [Matrix.mul_assoc, permM_mul_apply (cnotMap_involutive hqc), projOn_mul_apply]
 
 /-- A row of a Kraus operator of a Pauli `Z` controlled by bits times `B`. -/
@@ -228,7 +224,8 @@ theorem cpauli_op_mul_apply (S : Finset W) (q : W) (b : Lab S → F2)
   rw [Matrix.mul_assoc, ctl1_mul_apply (fun s x y hxy => by simp [pauli1, hxy]),
     projOn_mul_apply]
   congr 1
-  rcases f2_cases (b (labOf S σ)) with h | h <;> rcases f2_cases (σ q) with h' | h' <;>
+  rcases eq_zero_or_eq_one (b (labOf S σ)) with h | h <;> rcases eq_zero_or_eq_one (σ q) with
+    h' | h' <;>
     simp [pauli1, h, h', PauliFrame.ECCircuit.sgn_one]
 
 /-- A row of the Kraus operator of the phase gate times `B`. -/
@@ -280,7 +277,7 @@ theorem hadList_mul_apply (g : W → F2 → ℂ) :
       ∀ B' : (W → F2) → (W → F2) → ℂ,
         (∀ σ τ w t, w ∈ l → B' (Function.update σ w t) τ = B' σ τ) → ∀ σ τ,
         (P * Matrix.of fun σ τ => (l.map fun w => g w (σ w)).prod * B' σ τ) σ τ =
-          (l.map fun w => ∑ t, hb (σ w) t * g w t).prod * B' σ τ
+          (l.map fun w => ∑ t, hadA (σ w) t * g w t).prod * B' σ τ
   | [], _, P, hP, B', _, σ, τ => by simp [eq_one_of_mem_listProds_nil hP]
   | a :: l, hl, P, hP, B', hB', σ, τ => by
     obtain ⟨b, P', hP', rfl⟩ := mem_listProds_cons hP
@@ -288,7 +285,7 @@ theorem hadList_mul_apply (g : W → F2 → ℂ) :
     have e : (WLoc.had a).fam.op b * (Matrix.of fun σ τ =>
         ((a :: l).map fun w => g w (σ w)).prod * B' σ τ) =
         Matrix.of fun σ τ => (l.map fun w => g w (σ w)).prod *
-          ((∑ t, hb (σ a) t * g a t) * B' σ τ) := by
+          ((∑ t, hadA (σ a) t * g a t) * B' σ τ) := by
       ext σ τ
       rw [had_op_mul_apply a b, of_apply, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ => ?_
@@ -299,7 +296,7 @@ theorem hadList_mul_apply (g : W → F2 → ℂ) :
         hB' σ τ a t (by simp)]
       ring
     have IH := hadList_mul_apply g (List.nodup_cons.1 hl).2 hP'
-      (fun σ τ => (∑ t, hb (σ a) t * g a t) * B' σ τ) (fun σ τ w t hw => by
+      (fun σ τ => (∑ t, hadA (σ a) t * g a t) * B' σ τ) (fun σ τ w t hw => by
         rw [Function.update_of_ne (by rintro rfl; exact ha hw), hB' σ τ w t (by simp [hw])]) σ τ
     beta_reduce at IH
     rw [Matrix.mul_assoc, e, IH, List.map_cons, List.prod_cons]
@@ -307,7 +304,7 @@ theorem hadList_mul_apply (g : W → F2 → ℂ) :
 
 /-- The map of basis states of a location: `cnotMap a b` for a `CNOT`, the identity otherwise. -/
 def locMap : WLoc W → (W → F2) → W → F2
-  | WLoc.cnot a b => cnotMap a b
+  | WLoc.cnot a b => Clifford.cnotMap a b
   | _ => id
 
 /-- The map of basis states of a list of locations, the head applied first. -/
@@ -335,7 +332,7 @@ theorem isSupportedOn_of_mem_listProds {L : List (WLoc W)} {T : Finset W}
     (hL : ∀ k ∈ L, k.supp ⊆ T) {P : Matrix (W → F2) (W → F2) ℂ} (hP : P ∈ listProds L ∅) :
     Matrix.IsSupportedOn (X := fun _ : W => F2) P T := by
   obtain ⟨Y, hY, rfl⟩ := hP
-  refine MFSteane.isSupportedOn_prodUpTo fun t ht => ?_
+  refine MemEC.isSupportedOn_prodUpTo_of _ _ fun t ht => ?_
   obtain ⟨a, ha⟩ : Y t ∈ Set.range (L.getD t (WLoc.idle ∅)).fam.op := by
     simpa [locSet] using hY t ht
   rw [← ha]
@@ -485,19 +482,20 @@ theorem listMap_eq_withQ : ∀ {L : List (WLoc FW)},
   | k :: L, hL, σ => by
     obtain ⟨a, b, rfl⟩ := hL k (by simp)
     have IH := listMap_eq_withQ (L := L) (fun k hk => hL k (by simp [hk]))
-      (cnotMap (FW.q a) (FW.q b) σ)
-    have h1 : qv (cnotMap (FW.q a) (FW.q b) σ) = qcnot (WLoc.cnot (FW.q a) (FW.q b)) (qv σ) := by
+      (Clifford.cnotMap (FW.q a) (FW.q b) σ)
+    have h1 : qv (Clifford.cnotMap (FW.q a) (FW.q b) σ) = qcnot (WLoc.cnot (FW.q a) (FW.q b))
+      (qv σ) := by
       funext i
       by_cases hi : i = b
       · subst hi
-        simp [qv, qcnot, cnotMap]
-      · simp [qv, qcnot, cnotMap, Function.update_of_ne hi,
+        simp [qv, qcnot, Clifford.cnotMap]
+      · simp [qv, qcnot, Clifford.cnotMap, Function.update_of_ne hi,
           Function.update_of_ne (show FW.q i ≠ FW.q b from fun h => hi (FW.q.inj h))]
-    change listMap L (cnotMap (FW.q a) (FW.q b) σ) =
+    change listMap L (Clifford.cnotMap (FW.q a) (FW.q b) σ) =
       withQ σ (qcnots L (qcnot (WLoc.cnot (FW.q a) (FW.q b)) (qv σ)))
     rw [IH, h1]
     funext w
-    cases w <;> simp [withQ, cnotMap]
+    cases w <;> simp [withQ, Clifford.cnotMap]
 
 /-- The encoding `CNOT`s act between qubits of the code. -/
 theorem mem_encC {k : WLoc FW} (hk : k ∈ encC) : ∃ a b, k = WLoc.cnot (FW.q a) (FW.q b) := by
@@ -517,7 +515,7 @@ theorem sum_ite_rmH (u : Fin 4 → F2) (i : Fin 15) :
       ((#(univ.filter fun k => (decide (u k = 1) && rmH i k) = true) : ℕ) : F2) := by
   rw [Finset.natCast_card_filter]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rcases f2_cases (u k) with h | h <;> cases rmH i k <;> simp [h]
+  rcases eq_zero_or_eq_one (u k) with h | h <;> cases rmH i k <;> simp [h]
 
 /-- A letter of a code word in terms of Booleans. -/
 theorem rmWord_eq_one_iff (u₀ : F2) (u : Fin 4 → F2) (i : Fin 15) :
@@ -527,7 +525,7 @@ theorem rmWord_eq_one_iff (u₀ : F2) (u : Fin 4 → F2) (i : Fin 15) :
   generalize #(univ.filter fun k => (decide (u k = 1) && rmH i k) = true) = n
   rw [← ZMod.natCast_mod n 2]
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;>
-    rcases f2_cases u₀ with rfl | rfl <;> decide
+    rcases eq_zero_or_eq_one u₀ with rfl | rfl <;> decide
 
 /-- **The weights of the code words modulo `8`**, in bits: `7` if the all-ones word occurs and `0`
 otherwise. -/
@@ -536,7 +534,7 @@ theorem card_rmWord_mod' (u₀ : F2) (u : Fin 4 → F2) :
   have h := card_rmWord_mod (decide (u₀ = 1)) (fun k => decide (u k = 1))
   simp only [← rmWord_eq_one_iff] at h
   rw [h]
-  rcases f2_cases u₀ with rfl | rfl <;> simp
+  rcases eq_zero_or_eq_one u₀ with rfl | rfl <;> simp
 
 /-- **The diagonal entries of `Z^e T`.** -/
 noncomputable def tz (e x : F2) : ℂ :=
@@ -559,7 +557,7 @@ theorem tM_eq_diagonal : tM = diagonal (tz 0) := by
 /-- `Z T` is the diagonal matrix of the entries of `Z¹ T`. -/
 theorem pauli1_mul_tM_eq_diagonal : pauli1 0 1 * tM = diagonal (tz 1) := by
   ext x y
-  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+  rcases eq_zero_or_eq_one x with rfl | rfl <;> rcases eq_zero_or_eq_one y with rfl | rfl <;>
     simp [tM, tz, pauli1, Matrix.mul_apply, PauliFrame.ECCircuit.sgn_one]
 
 /-- One more qubit of the code in the gates `Z^e T`. -/
@@ -703,7 +701,8 @@ theorem omega_pow_seven_mul_I : ω ^ 7 * Complex.I = ω := by
 e i w i` times `e^{iπ/4}` to the weight of `w`. -/
 theorem prod_tz (e w : Fin 15 → F2) :
     ∏ i, tz (e i) (w i) = sgn (∑ i, e i * w i) * ω ^ #(univ.filter fun i => w i = 1) := by
-  simp only [tz, Finset.prod_mul_distrib, sgn_sum, Finset.prod_ite, Finset.prod_const, one_pow,
+  simp only [tz, Finset.prod_mul_distrib, PauliFrame.TInjection.sgn_sum, Finset.prod_ite,
+    Finset.prod_const, one_pow,
     mul_one]
 
 /-- A configuration whose qubits of the code other than the five encoded ones are `0` is the
@@ -752,7 +751,8 @@ theorem prod_tz_listMap {σ : FW → F2} (h : ∀ i, i ∉ infoQ → σ (FW.q i)
   have hs : ∀ w : Fin 15 → F2, ∑ i, (Pi.single i₀ b : Fin 15 → F2) i * w i = b * w i₀ := by
     intro w
     simp [Pi.single_apply]
-  rw [hs, rmWord, mul_add, PauliFrame.ECCircuit.sgn_add, Finset.mul_sum, sgn_sum, List.map_map,
+  rw [hs, rmWord, mul_add, PauliFrame.ECCircuit.sgn_add, Finset.mul_sum,
+    PauliFrame.TInjection.sgn_sum, List.map_map,
     ← List.ofFn_eq_map, List.prod_ofFn]
   have hp : ∀ k, b * (if rmH i₀ k then σ (FW.q (synQ k)) else 0) =
       b * (if rmH i₀ k then 1 else 0) * σ (FW.q (synQ k)) := by
@@ -764,10 +764,10 @@ theorem prod_tz_listMap {σ : FW → F2} (h : ∀ i, i ∉ infoQ → σ (FW.q i)
 /-- A Hadamard gate after the phase `(-1)^{c t}`: `∑ t, H a t (-1)^{c t}` is `√2` if `a = c` and `0`
 otherwise. -/
 theorem sum_hb_mul_sgn (a c : F2) :
-    ∑ t, hb a t * sgn (c * t) = if a = c then 2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
+    ∑ t, hadA a t * sgn (c * t) = if a = c then 2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ else 0 := by
   rw [F2.sum_univ]
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases c with rfl | rfl <;>
-    simp [hb, PauliFrame.ECCircuit.sgn_one] <;> ring
+  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one c with rfl | rfl <;>
+    simp [hadA, PauliFrame.ECCircuit.sgn_one] <;> ring
 
 /-- **Entries `φ(σ out) G(σ, τ)`**: the operator `M` has the entries `φ (σ out) * G σ τ`, where `G`
 does not depend on the output qubit of the row and vanishes unless the row satisfies `C` and the
@@ -897,9 +897,9 @@ theorem outForm_had {x : FW → F2} {Pp Ph P4 : Matrix (FW → F2) (FW → F2) �
     intro σ τ
     rw [hPp, hadList_mul_apply (fun _ t => if t = 0 then (1 : ℂ) else 0) (by rw [hIW]; decide) hPh
       B₁ hB₁u]
-    have e : ∀ a : F2, ∑ t, hb a t * (if t = 0 then (1 : ℂ) else 0) = ((√2 : ℝ) : ℂ)⁻¹ := by
+    have e : ∀ a : F2, ∑ t, hadA a t * (if t = 0 then (1 : ℂ) else 0) = ((√2 : ℝ) : ℂ)⁻¹ := by
       intro a
-      simp [hb]
+      simp [hadA]
     simp only [e]
   set c₁ := (IW.map fun _ => ((√2 : ℝ) : ℂ)⁻¹).prod with hc₁
   set g₀ : F2 → ℂ := fun t => sgn (b * t) * (if t = 1 then ω ^ 7 else 1) with hg₀
@@ -952,8 +952,9 @@ theorem outForm_had {x : FW → F2} {Pp Ph P4 : Matrix (FW → F2) (FW → F2) �
 
 /-- A `CNOT` commutes with changing a third wire. -/
 theorem cnotMap_update_of_ne {q c o : FW} (hq : q ≠ o) (hc : c ≠ o) (σ : FW → F2) (t : F2) :
-    cnotMap q c (Function.update σ o t) = Function.update (cnotMap q c σ) o t := by
-  simp only [cnotMap, Function.update_of_ne hq, Function.update_of_ne hc]
+    Clifford.cnotMap q c (Function.update σ o t) = Function.update (Clifford.cnotMap q c σ) o
+    t := by
+  simp only [Clifford.cnotMap, Function.update_of_ne hq, Function.update_of_ne hc]
   exact (Function.update_comm hc _ _ _).symm
 
 /-- The condition of the form may be weakened. -/
@@ -967,24 +968,26 @@ theorem OutForm.mono {x : FW → F2} {φ : F2 → ℂ} {C C' : (FW → F2) → P
 theorem OutForm.copy {x : FW → F2} {φ : F2 → ℂ} {C : (FW → F2) → Prop}
     {B : Matrix (FW → F2) (FW → F2) ℂ} {q c : FW} (hqc : q ≠ c) (hq : q ≠ FW.out)
     (hc : c ≠ FW.out) (l : Lab ({q, c} : Finset FW)) (h : OutForm x φ C B) :
-    OutForm x φ (fun σ => (if labOf {q, c} (cnotMap q c σ) = l then (1 : ℂ) else 0) ≠ 0 ∧
-      C (cnotMap q c σ)) ((WLoc.copy q c).fam.op l * B) :=
+    OutForm x φ (fun σ => (if labOf {q, c} (Clifford.cnotMap q c σ) = l then (1 : ℂ) else 0) ≠ 0 ∧
+      C (Clifford.cnotMap q c σ)) ((WLoc.copy q c).fam.op l * B) :=
   OutForm.step _ _ (copy_op_mul_apply hqc l B)
     (fun σ t => by
       rw [cnotMap_update_of_ne hq hc, labOf_update_of_notMem (by simp [hq.symm, hc.symm])])
     (fun σ t => cnotMap_update_of_ne hq hc σ t)
-    (fun σ => by simp only [cnotMap, Function.update_of_ne hc.symm]) h
+    (fun σ => by simp only [Clifford.cnotMap, Function.update_of_ne hc.symm]) h
 
 /-- The four copies add the stabilizer qubits onto the syndrome bits and keep the stabilizer qubits.
 -/
 theorem copies_apply (σ : FW → F2) (k : Fin 4) :
-    cnotMap (FW.q (synQ 0)) (FW.s 0) (cnotMap (FW.q (synQ 1)) (FW.s 1)
-      (cnotMap (FW.q (synQ 2)) (FW.s 2) (cnotMap (FW.q (synQ 3)) (FW.s 3) σ))) (FW.s k) =
+    Clifford.cnotMap (FW.q (synQ 0)) (FW.s 0) (Clifford.cnotMap (FW.q (synQ 1)) (FW.s 1)
+      (Clifford.cnotMap (FW.q (synQ 2)) (FW.s 2) (Clifford.cnotMap (FW.q (synQ 3)) (FW.s 3) σ)))
+      (FW.s k) =
         σ (FW.s k) + σ (FW.q (synQ k)) ∧
-    cnotMap (FW.q (synQ 0)) (FW.s 0) (cnotMap (FW.q (synQ 1)) (FW.s 1)
-      (cnotMap (FW.q (synQ 2)) (FW.s 2) (cnotMap (FW.q (synQ 3)) (FW.s 3) σ))) (FW.q (synQ k)) =
+    Clifford.cnotMap (FW.q (synQ 0)) (FW.s 0) (Clifford.cnotMap (FW.q (synQ 1)) (FW.s 1)
+      (Clifford.cnotMap (FW.q (synQ 2)) (FW.s 2) (Clifford.cnotMap (FW.q (synQ 3)) (FW.s 3) σ)))
+      (FW.q (synQ k)) =
         σ (FW.q (synQ k)) := by
-  fin_cases k <;> simp [cnotMap, synQ]
+  fin_cases k <;> simp [Clifford.cnotMap, synQ]
 
 /-- Every column of the check matrix is nonzero. -/
 theorem exists_rmH (i₀ : Fin 15) : ∃ k, rmH i₀ k = true := by
@@ -998,7 +1001,7 @@ theorem syn_decision {i₀ : Fin 15} {b : F2} {σ : FW → F2}
     (if ∀ k, (labOf synS σ).val (FW.s k) = 0 then (0 : F2) else 1) = b := by
   have hl : ∀ k, (labOf synS σ).val (FW.s k) = σ (FW.s k) := fun k => by simp [labOf, synS]
   simp only [hl, h, hW_synQ]
-  rcases f2_cases b with rfl | rfl
+  rcases eq_zero_or_eq_one b with rfl | rfl
   · simp
   · obtain ⟨k, hk⟩ := exists_rmH i₀
     rw [ite_eq_right fun h' => by simpa [hk] using h' k]
@@ -1077,7 +1080,7 @@ theorem outForm_tail {x : FW → F2} {i₀ : Fin 15} {b : F2}
     (fun σ τ => phaseL_op_mul_apply FW.out a' _ σ τ) (fun σ _ => (mul_one _).symm)
     (fun _ _ => rfl) h₆
   obtain ⟨R, hR, hE⟩ := h₇.exists_eq_eraseOp fun t => by
-    rcases f2_cases t with rfl | rfl
+    rcases eq_zero_or_eq_one t with rfl | rfl
     · simp
     · simp only [ite_true, mul_one, ← mul_assoc, PauliFrame.ECCircuit.sgn_mul_self, one_mul]
       rw [mul_comm, omega_pow_seven_mul_I]

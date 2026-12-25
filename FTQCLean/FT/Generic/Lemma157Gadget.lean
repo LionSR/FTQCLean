@@ -311,7 +311,7 @@ noncomputable def pathReal (hU : ∀ i, (U i)ᴴ * U i = 1) : (P.cm0 m0).ViewRea
         rw [ite_eq_right hk, Matrix.mul_zero, zero_kronecker]
       · exact fun h => absurd (mem_univ _) h
     · simp only [hi, ite_false]
-      refine (KFam.sum_kronecker_left univ _ _).symm.trans ?_
+      refine (sum_kronecker univ _ _).symm.trans ?_
       exact (congrArg (· ⊗ₖ (1 : Matrix Unit Unit ℂ)) ((P.cm0 m0).gate_proj i m).tp).trans
         one_kronecker_one
   ideal i hi m := by

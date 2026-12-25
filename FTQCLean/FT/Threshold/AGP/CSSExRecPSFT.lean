@@ -322,10 +322,10 @@ theorem correct_psDec (j : C.L) (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j)
         exact hacc _ (by simp [PSWiring.instIn, (exLink_of_lt hPI hMF hx he').1])
       have hpr0 : ∀ u : PrepAt C.prog j, accW (verWord C.prog C.basis (fun _ => true)
           (Sum.inr ⟨j, u⟩) ψ 0) = true := fun u => hacc _ (by simp [PSWiring.instIn])
-      have h := decRp_meas hPI hMF hx hi hji ψ 0 (readPic (C.basis j)) hS hacc0 hpr0 rfl
+      have h := decRp_meas hPI hMF hx hi hji ψ 0 (ownPic (C.basis j)) hS hacc0 hpr0 rfl
         (by cases C.basis j <;> rfl)
       rw [← h]
-      unfold decR decRp readPic
+      unfold decR decRp ownPic
       cases C.basis j <;> rfl
 
 /-- **An idle location is correct**: at a location that does not measure and from which no link

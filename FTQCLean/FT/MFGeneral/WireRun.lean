@@ -133,13 +133,6 @@ theorem bsl_one {z' z : V → F2} (hz' : IsCl qw z') (hz : IsCl qw z) :
   simp only [bsl, of_apply, Matrix.one_apply, ext_eq_iff hz' hz, Matrix.smul_apply]
   by_cases h : z' = z <;> by_cases h' : q' = q <;> simp [h, h']
 
-omit [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A] in
-/-- The blocks of a combination. -/
-theorem bsl_sum {ι : Type} (s : Finset ι) (z' z : V → F2) (M : ι → Matrix (V → F2) (V → F2) ℂ) :
-    bsl qw z' z (∑ i ∈ s, M i) = ∑ i ∈ s, bsl qw z' z (M i) := by
-  ext q' q
-  simp [bsl, Matrix.sum_apply]
-
 omit [Fintype V] [DecidableEq A] in
 /-- **The blocks of an operator on the wires of `T`** vanish between values of the bits that
 differ off `T`, and act on the qubits of `T`. -/

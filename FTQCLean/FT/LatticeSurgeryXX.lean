@@ -3,11 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.ExtendZero
+import FTQCLean.Codes.Quantum.SurfacePreparation
 import FTQCLean.FT.LatticeSurgery
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.LatticeSurgeryRect
+import FTQCLean.FT.SteaneYDistillation
 
 /-!
 # Rough lattice merges, growing magic states, and Protocol 17.7
@@ -72,6 +75,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix Module
+open F2 (ext0)
 
 namespace LatticeSurgery
 
@@ -295,14 +299,6 @@ noncomputable def grownKet0 (m : F2) : (ι₁ ⊕ ι₂ → F2) → ℂ :=
   ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (tensorSum (B₁.ket 0) (B₂.ket 0) +
     ((-1 : ℂ) ^ m.val) • tensorSum (B₁.ket 1) (B₂.ket 1))
 
-private theorem inv_sqrt2_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
-    (1 / 2 : ℂ) := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
-private theorem neg_one_pow_mul_self (m : F2) : ((-1 : ℂ) ^ m.val) * ((-1 : ℂ) ^ m.val) = 1 := by
-  rw [← mul_pow, neg_mul_neg, one_mul, one_pow]
-
 theorem grownKet0_eq (m : F2) :
     grownKet0 B₁ B₂ m = (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * 2) •
       (Pauli.measProj (xxOp B₁ B₂) m *ᵥ tensorSum (B₁.ket 0) (B₂.ket 0)) := by
@@ -354,7 +350,7 @@ noncomputable def grownBlock (m : F2) : LogicalBlock (ι₁ ⊕ ι₂) where
       simp [Complex.conj_ofReal]
     rw [hs, hr]
     linear_combination (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) *
-      neg_one_pow_mul_self m + 2 * inv_sqrt2_mul_self
+      CSSPrep.neg_one_pow_mul_self m + 2 * Clifford.inv_sqrt_two_mul_self_eq_half
 
 theorem grownBlock_ket_zero (m : F2) : (grownBlock B₁ B₂ m).ket 0 = grownKet0 B₁ B₂ m := rfl
 
@@ -377,9 +373,9 @@ theorem grow_by_merge (m : F2) (α β : ℂ) :
     tensorSum_smul_left, tensorSum_smul_left, Matrix.mulVec_add, Matrix.mulVec_smul,
     Matrix.mulVec_smul, xxMerge_on_ket, xxMerge_on_ket, zero_add, F2.add_self]
   have e1 : ∀ x : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) =
-      x * (1 / 2) := fun x => by rw [← inv_sqrt2_mul_self]; ring
+      x * (1 / 2) := fun x => by rw [← Clifford.inv_sqrt_two_mul_self_eq_half]; ring
   have e2 : ∀ x y : ℂ, ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (x * (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * y)) =
-      x * (1 / 2 * y) := fun x y => by rw [← inv_sqrt2_mul_self]; ring
+      x * (1 / 2 * y) := fun x y => by rw [← Clifford.inv_sqrt_two_mul_self_eq_half]; ring
   simp only [smul_add, smul_smul, e1, e2]
 
 /-- Both outcomes of the growing merge occur with probability `1/2`. -/
@@ -396,7 +392,7 @@ theorem grow_by_merge_prob (m : F2) (α β : ℂ) :
     add_dotProduct, dotProduct_add, hG, h1, show (0 : F2) ≠ 1 by decide,
     show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_zero, zero_add, smul_eq_mul,
     mul_zero, mul_one, hr]
-  linear_combination (star α * α + star β * β) * inv_sqrt2_mul_self
+  linear_combination (star α * α + star β * β) * Clifford.inv_sqrt_two_mul_self_eq_half
 
 /-- The grown magic state: a rough merge of `|0̄⟩ + i |1̄⟩` with `|0̄⟩` gives the state
 `|0̄'⟩ + i |1̄'⟩` of the grown patch. -/
@@ -422,7 +418,7 @@ theorem grow_wrong_frame (m : F2) :
   congr 1
   · rw [mul_comm]
   · congr 1
-    linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * neg_one_pow_mul_self m
+    linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * CSSPrep.neg_one_pow_mul_self m
 
 /-- **Protocol 17.7, steps 2 and 4.** Grow a `|0̄⟩ + i |1̄⟩` patch `B₁` by a rough merge with a
 `|0̄⟩` patch `B₂` (outcome `m`), then use the grown patch for the `S`-gate teleportation of
@@ -460,10 +456,6 @@ def faultEquiv : Finset (Fin 7) ≃ (Fin 7 → F2) where
     · simp [CSSCode.faultVec, h]
     · simp [CSSCode.faultVec, F2.eq_one_of_ne_zero h]
 
-theorem faultWeight_seven (p : ℝ) (Φ : Finset (Fin 7)) :
-    faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (7 - #Φ) := by
-  rw [faultWeight, prod_const, prod_const, card_compl, Fintype.card_fin]
-
 private theorem sum_faults (P : (Fin 7 → F2) → Prop) [DecidablePred P]
     (Q : Finset (Fin 7) → Prop) [DecidablePred Q] (hPQ : ∀ Φ, Q Φ ↔ P (CSSCode.faultVec Φ))
     (p : ℝ) :
@@ -473,7 +465,7 @@ private theorem sum_faults (P : (Fin 7 → F2) → Prop) [DecidablePred P]
   refine Fintype.sum_equiv faultEquiv _ _ fun Φ => ?_
   change _ = if P (CSSCode.faultVec Φ) then p ^ hammingNorm (CSSCode.faultVec Φ) *
     (1 - p) ^ (7 - hammingNorm (CSSCode.faultVec Φ)) else 0
-  rw [CSSCode.hammingNorm_faultVec, faultWeight_seven]
+  rw [CSSCode.hammingNorm_faultVec, Steane713.faultWeight_const_seven]
   by_cases h : Q Φ
   · simp only [h, (hPQ Φ).mp h, ↓reduceIte]
   · have h' : ¬ P (CSSCode.faultVec Φ) := fun h' => h ((hPQ Φ).mpr h')
@@ -486,16 +478,6 @@ private theorem sum_by_weight (S : Finset (Fin 7 → F2)) (g : ℕ → ℝ) :
     mem_range.mpr (Nat.lt_succ_of_le (hammingNorm_le_card_fintype.trans (by simp)))]
   refine sum_congr rfl fun k _ => ?_
   rw [sum_congr rfl fun x hx => by rw [(mem_filter.mp hx).2], sum_const, nsmul_eq_mul]
-
-theorem steane_mem_C_X_dual (x : Fin 7 → F2) :
-    x ∈ Steane713.css.C_X.dual ↔ Hamming743.checkMatrix *ᵥ x = 0 := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
-    LinearCode.mem_ofCheck]
-
-theorem steane_mem_C_Z (x : Fin 7 → F2) :
-    x ∈ Steane713.css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
-  rw [Steane713.css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code,
-    LinearCode.mem_ofGenerator]
 
 set_option maxRecDepth 100000 in
 private theorem accepted_counts :
@@ -526,7 +508,7 @@ theorem steane_acceptProb (p : ℝ) :
       (1 - p) ^ 7 + 7 * p ^ 3 * (1 - p) ^ 4 + 7 * p ^ 4 * (1 - p) ^ 3 + p ^ 7 := by
   classical
   rw [CSSCode.acceptProb, sum_faults (fun x => Hamming743.checkMatrix *ᵥ x = 0) _
-    (fun Φ => steane_mem_C_X_dual _) p, sum_by_weight _
+    (fun Φ => Steane713.mem_dual_C_X_iff _) p, sum_by_weight _
     (fun k => p ^ k * (1 - p) ^ (7 - k))]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := accepted_counts
   simp only [sum_range_succ, range_zero, sum_empty, h0, h1, h2, h3, h4, h5, h6, h7]
@@ -570,7 +552,7 @@ theorem steane_logicalZErrProb (p : ℝ) :
   classical
   rw [CSSCode.logicalZErrProb, sum_faults (fun x => Hamming743.checkMatrix *ᵥ x = 0 ∧
       ¬ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x) _
-    (fun Φ => by rw [steane_mem_C_X_dual, steane_mem_C_Z]) p, sum_by_weight _
+    (fun Φ => by rw [Steane713.mem_dual_C_X_iff, Steane713.mem_C_Z_iff]) p, sum_by_weight _
     (fun k => p ^ k * (1 - p) ^ (7 - k))]
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := bad_counts
   simp only [sum_range_succ, range_zero, sum_empty, h0, h1, h2, h3, h4, h5, h6, h7]

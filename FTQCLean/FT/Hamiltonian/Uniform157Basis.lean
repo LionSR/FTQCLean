@@ -360,28 +360,6 @@ structure StarShiftB (E : STower.Circuit Out) (σ : E.L → ℕ) where
       (fun p => V.mono (dC p) * sh (V.flip, V.pauli.x) (B (runC (ftW E σ).prog M)) p) =
         B (runC (ftW E σ).prog M)
 
-/-- The \*-decoder data in the given basis are data in a changed basis, with the identity. -/
-def StarShift.toB {E : STower.Circuit Out} {σ : E.L → ℕ} (S : StarShift E σ) :
-    StarShiftB E σ where
-  B := LinearMap.id
-  B_inner _ _ := rfl
-  B_rec p p' h := by
-    classical
-    have hp : p' = p := by
-      by_contra hne
-      exact h (by simp [hne])
-    rw [hp]
-  T := S.T
-  dC := S.dC
-  sh := S.sh
-  dC_mem := S.dC_mem
-  sh_add := S.sh_add
-  sh_inner := S.sh_inner
-  sh_fibre := S.sh_fibre
-  rec_dC := S.rec_dC
-  stab_mem := S.stab_mem
-  fix := S.fix
-
 /-- A vector is the combination of the configurations with its amplitudes. -/
 theorem eq_sum_single {X : Type} [Fintype X] [DecidableEq X] (ξ : X → ℂ) :
     ξ = ∑ p, ξ p • (Pi.single p 1 : X → ℂ) := by

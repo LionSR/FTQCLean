@@ -7,6 +7,7 @@ import FTQCLean.FT.ExRec.HilbertMemorySim
 import FTQCLean.FT.ExRec.HilbertMemoryFibre
 import FTQCLean.FT.ExRec.HilbertSteaneReadout
 import FTQCLean.FT.ExRec.StabBlockCode
+import FTQCLean.FT.GeneralCode.CliffordTUniversal
 
 /-!
 # The \*-decoder of a compiled circuit with a noiseless classical memory
@@ -59,6 +60,7 @@ Section 14.4.2 (the \*-decoder), Procedure 14.1, Lemma 14.5, Section 12.3.
 
 open Finset Matrix
 open scoped Kronecker ComplexOrder
+open QCode (fin1Equiv)
 
 namespace HilbertMB
 
@@ -71,16 +73,13 @@ open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection
 /-- The syndromes of the Steane code. -/
 abbrev κS : Type := Fin Steane713.code.rank
 
-/-- The logical qubit as `F2`. -/
-def eF : F2 ≃ (Fin 1 → F2) :=
-  (Equiv.funUnique (Fin 1) F2).symm
-
 /-- **The Steane code of the compilation with the logical qubit as `F2`.** -/
 noncomputable def sCodeF : BlockCode (Fin 7 → F2) F2 (κS → F2) :=
-  DepthOne.sCode.relabel (Equiv.refl _) eF (Equiv.refl _)
+  DepthOne.sCode.relabel (Equiv.refl _) fin1Equiv (Equiv.refl _)
 
 /-- The \*-decoder of the Steane code with the logical qubit as `F2`. -/
-theorem sCodeF_D : sCodeF.D = DepthOne.sCode.D.submatrix (Equiv.prodCongr eF (Equiv.refl _)) id :=
+theorem sCodeF_D : sCodeF.D = DepthOne.sCode.D.submatrix (Equiv.prodCongr fin1Equiv (Equiv.refl _))
+    id :=
   rfl
 
 /-- The filters of the Steane code with the logical qubit as `F2`. -/
@@ -115,11 +114,6 @@ def blkM : (Q → (Fin 7 → F2) × EM Eb) ≃ (Q × MQ → F2) × (Q × MQ → 
       (Equiv.prodCongr (Equiv.curry Q MQ F2).symm (Equiv.curry Q MQ Eb).symm))
 
 variable {Q Eb}
-
-theorem blkM_apply (y : Q → (Fin 7 → F2) × EM Eb) :
-    blkM Q Eb y = (fun x => (eqM (MQ → Eb) (y x.1)).1 x.2,
-      fun x => (eqM (MQ → Eb) (y x.1)).2 x.2) :=
-  rfl
 
 variable [Fintype Q] [DecidableEq Q] [Fintype Eb] [DecidableEq Eb]
 
@@ -303,7 +297,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 omit [DecidableEq Q] in
 theorem sCodeF_gDec : sCodeF.gDec Q =
     (DepthOne.sCode.gDec Q).submatrix (fun p : (Q → F2) × (Q → κS → F2) =>
-      ((fun q => eF (p.1 q)), p.2)) id :=
+      ((fun q => fin1Equiv (p.1 q)), p.2)) id :=
   rfl
 
 omit [DecidableEq Q] in
@@ -319,10 +313,10 @@ theorem sum_sCodeF_conj (x : Q → F2) (W : Matrix (Q → Fin 7 → F2) (Q → F
     ∑ s : Q → κS → F2, (sCodeF.gDec Q * W * (sCodeF.gDec Q)ᴴ) (x, s) (x, s) =
       ∑ y with ∀ q, decodeBit (y q) = x q, W y y := by
   have h := Stab.sum_gDec_conj_apply DepthOne.sFrame_zbar DepthOne.sFrame_xbar DepthOne.sFrame_dec
-    DepthOne.sZero (fun q => eF (x q)) W
+    DepthOne.sZero (fun q => fin1Equiv (x q)) W
   have he : ∀ s : Q → κS → F2, (sCodeF.gDec Q * W * (sCodeF.gDec Q)ᴴ) (x, s) (x, s) =
-      (DepthOne.sCode.gDec Q * W * (DepthOne.sCode.gDec Q)ᴴ) (fun q => eF (x q), s)
-        (fun q => eF (x q), s) := by
+      (DepthOne.sCode.gDec Q * W * (DepthOne.sCode.gDec Q)ᴴ) (fun q => fin1Equiv (x q), s)
+        (fun q => fin1Equiv (x q), s) := by
     intro s
     rw [sCodeF_gDec]
     exact mul_mul_conjTranspose_submatrix _ _ _ _ _
@@ -361,11 +355,6 @@ noncomputable def decRect : A.circuit.DecRect A.blk (Sb Eb) where
   congr j d d' h := funext fun p => by rw [A.rectOp_congr cut r.toViewRealization j h]
   loc_local j d p := isBlockLocal_Wd_conj e₀ (A.isBlockLocal_rectOp cut r j d p)
 
-theorem decRect_op (j : Fin (n + 2)) (d : Q → F2) (p : (A.decRect e₀ r cut).P j) :
-    (A.decRect e₀ r cut).op j d p =
-      Wd Q e₀ * A.rectOp cut r.toViewRealization j d p * (Wd Q e₀)ᴴ :=
-  rfl
-
 /-! ### The decoded initial state -/
 
 section Init
@@ -395,8 +384,8 @@ noncomputable def envInit [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
 noncomputable def env0 [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
     (env : Matrix (Q' × MQ → Eb') (Q' × MQ → Eb') ℂ) :
     Matrix (Q' → Sb Eb') (Q' → Sb Eb') ℂ :=
-  (sCodeF.synZeroG Q' ⊗ₖ envInit env).submatrix (eP Q' (κS → F2) (EM Eb'))
-    (eP Q' (κS → F2) (EM Eb'))
+  (sCodeF.synZeroG Q' ⊗ₖ envInit env).submatrix (pairEquiv Q' (κS → F2) (EM Eb'))
+    (pairEquiv Q' (κS → F2) (EM Eb'))
 
 theorem env0_psd [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
     {env : Matrix (Q' × MQ → Eb') (Q' × MQ → Eb') ℂ} (h : env.PosSemidef) :
@@ -407,8 +396,8 @@ theorem env0_psd [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
 theorem env0_trace [Fintype Q'] [DecidableEq Q'] [Fintype Eb']
     {env : Matrix (Q' × MQ → Eb') (Q' × MQ → Eb') ℂ} (h : env.trace = 1) :
     (env0 env).trace = 1 := by
-  rw [env0, DepthOne.trace_submatrix_equiv, trace_kronecker, synZeroG_trace, envInit,
-    DepthOne.trace_submatrix_equiv, trace_kronecker, h, one_mul, mul_one]
+  rw [env0, trace_submatrix_equiv, trace_kronecker, synZeroG_trace, envInit,
+    trace_submatrix_equiv, trace_kronecker, h, one_mul, mul_one]
   simp [Matrix.trace, vecMulVec_apply, Pi.single_apply]
 
 /-- **The decoder of the Steane blocks with the logical qubits as `F2` encodes the input with
@@ -484,8 +473,10 @@ theorem encode_rho0 :
     ext ⟨x, q⟩ ⟨x', q'⟩
     simp only [rho0, env0, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', DepthOne.synZ, CMCircuit.inState]
-    have e1 : eD Q (EM Eb) F2 (κS → F2) (x, q) = ((x, (eP Q _ _ q).1), (eP Q _ _ q).2) := rfl
-    have e2 : eD Q (EM Eb) F2 (κS → F2) (x', q') = ((x', (eP Q _ _ q').1), (eP Q _ _ q').2) :=
+    have e1 : eD Q (EM Eb) F2 (κS → F2) (x, q) =
+      ((x, (pairEquiv Q _ _ q).1), (pairEquiv Q _ _ q).2) := rfl
+    have e2 : eD Q (EM Eb) F2 (κS → F2) (x', q') =
+      ((x', (pairEquiv Q _ _ q').1), (pairEquiv Q _ _ q').2) :=
       rfl
     rw [e1, e2]
     change A.input x * star (A.input x') * _ = _
@@ -580,12 +571,12 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
     (x : Q → F2) :
     ∑ s, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s) =
       ∑ σ with (fun q => decodeBit fun i => σ (q, dq i)) = x, ∑ e, ρ (σ, e) (σ, e) := by
-  set N := (ρ.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix (eP Q (Fin 7 → F2) (EM Eb)).symm
-    (eP Q (Fin 7 → F2) (EM Eb)).symm with hN
+  set N := (ρ.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm
+    (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm with hN
   set G := sCodeF.gDec Q
   have hA : ∀ s : Q → Sb Eb, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s) =
-      (G * esl (eP Q (κS → F2) (EM Eb) s).2 (eP Q (κS → F2) (EM Eb) s).2 N * Gᴴ)
-        (x, (eP Q (κS → F2) (EM Eb) s).1) (x, (eP Q (κS → F2) (EM Eb) s).1) := by
+      (G * esl (pairEquiv Q (κS → F2) (EM Eb) s).2 (pairEquiv Q (κS → F2) (EM Eb) s).2 N * Gᴴ)
+        (x, (pairEquiv Q (κS → F2) (EM Eb) s).1) (x, (pairEquiv Q (κS → F2) (EM Eb) s).1) := by
     intro s
     rw [Wd_conj, conj_gDec_envExt, submatrix_apply, ← esl_kron_one_mul, ← esl_mul_kron_one]
     rfl
@@ -593,11 +584,12 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
       ((fun q => decodeBit fun i => (blkM Q Eb y).1 (q, dq i)) = x ↔
         ∀ q, decodeBit (y q).1 = x q) := fun y => funext_iff
   calc ∑ s, (Wd Q e₀ * ρ * (Wd Q e₀)ᴴ) (x, s) (x, s)
-      = ∑ s : Q → Sb Eb, (G * esl (eP Q (κS → F2) (EM Eb) s).2 (eP Q (κS → F2) (EM Eb) s).2 N *
-          Gᴴ) (x, (eP Q (κS → F2) (EM Eb) s).1) (x, (eP Q (κS → F2) (EM Eb) s).1) :=
+      = ∑ s : Q → Sb Eb, (G * esl (pairEquiv Q (κS → F2) (EM Eb) s).2
+      (pairEquiv Q (κS → F2) (EM Eb) s).2 N *
+          Gᴴ) (x, (pairEquiv Q (κS → F2) (EM Eb) s).1) (x, (pairEquiv Q (κS → F2) (EM Eb) s).1) :=
         Finset.sum_congr rfl fun s _ => hA s
     _ = ∑ p : (Q → κS → F2) × (Q → EM Eb), (G * esl p.2 p.2 N * Gᴴ) (x, p.1) (x, p.1) :=
-        (eP Q (κS → F2) (EM Eb)).sum_comp
+        (pairEquiv Q (κS → F2) (EM Eb)).sum_comp
           (fun p : (Q → κS → F2) × (Q → EM Eb) => (G * esl p.2 p.2 N * Gᴴ) (x, p.1) (x, p.1))
     _ = ∑ b : Q → EM Eb, ∑ a : Q → κS → F2, (G * esl b b N * Gᴴ) (x, a) (x, a) := by
         rw [Fintype.sum_prod_type, Finset.sum_comm]
@@ -612,7 +604,7 @@ theorem sum_Wd_conj [Fintype Eb] [DecidableEq Eb]
         split_ifs <;> simp
     _ = ∑ y : Q → (Fin 7 → F2) × EM Eb, if ∀ q, decodeBit (y q).1 = x q then
           ρ (blkM Q Eb y) (blkM Q Eb y) else 0 :=
-        ((eP Q (Fin 7 → F2) (EM Eb)).sum_comp (fun p : (Q → Fin 7 → F2) × (Q → EM Eb) =>
+        ((pairEquiv Q (Fin 7 → F2) (EM Eb)).sum_comp (fun p : (Q → Fin 7 → F2) × (Q → EM Eb) =>
           if ∀ q, decodeBit (p.1 q) = x q then N p p else 0)).symm
     _ = ∑ p : (Q × MQ → F2) × (Q × MQ → Eb), if (fun q => decodeBit fun i => p.1 (q, dq i)) = x
           then ρ p p else 0 := by

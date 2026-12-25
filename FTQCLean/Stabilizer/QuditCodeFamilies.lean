@@ -1047,7 +1047,7 @@ private theorem trace_sigma_mul_eq_zero {t : ℕ} {E : Matrix (ι → F2) (ι �
       rintro rfl
       have hP' : Symp.weight P.toSymp ≤ t := hP
       omega
-    rw [hc, Matrix.mul_smul, Matrix.trace_smul, trace_sigma_mul_sigma]
+    rw [hc, Matrix.mul_smul, Matrix.trace_smul, trace_toMatrix_herm_mul]
     simp [hne]
   | zero => simp
   | add _ _ _ _ h1 h2 => rw [Matrix.mul_add, Matrix.trace_add, h1, h2, add_zero]
@@ -1081,7 +1081,7 @@ theorem not_isDegenerateFor_of_isPure {Q : QCode (ι → F2)} (hQ : Q ≠ ⊥) {
     rw [not_lt] at hu
     have hzero : star ψ ⬝ᵥ (sigma u *ᵥ (E *ᵥ ψ)) = 0 := by
       rw [hEQ ψ hψ, mulVec_zero, dotProduct_zero]
-    conv at hzero => rw [eq_sum_trace_smul_sigma E]
+    conv at hzero => rw [eq_sum_trace_smul_toMatrix_herm E]
     rw [sum_mulVec, mulVec_sum, dotProduct_sum, Finset.sum_eq_single u] at hzero
     · rw [smul_mulVec, mulVec_smul, dotProduct_smul, mulVec_mulVec, sigma_mul_self, one_mulVec,
         smul_eq_mul, mul_eq_zero, mul_eq_zero] at hzero
@@ -1113,7 +1113,7 @@ theorem not_isDegenerateFor_of_isPure {Q : QCode (ι → F2)} (hQ : Q ≠ ⊥) {
     · intro h
       exact absurd (Finset.mem_univ u) h
   apply hE0
-  rw [eq_sum_trace_smul_sigma E]
+  rw [eq_sum_trace_smul_toMatrix_herm E]
   exact Finset.sum_eq_zero fun u _ => by rw [hcoef u, mul_zero, zero_smul]
 
 end QCode

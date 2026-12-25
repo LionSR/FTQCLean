@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Univ157Register
 import FTQCLean.FT.Hamiltonian.Univ157PrefixState
+import FTQCLean.FT.LineCP5.RandomGadget
 
 /-!
 # Fault runs of a circuit at the end of another
@@ -153,7 +154,7 @@ theorem gluM_mem_frames (H : IsCTail F B eL e Pre) {Φ : Finset B.L}
         have hsx' : s = x.1 := H.injL (Sum.inl_injective hsx)
         subst hsx'
         rw [gluM_inl_map τ H]
-        exact (opSupp_map H.inj x.2).symm ▸ isLocalMat_liftM ((hM x hx).2 hs b)
+        exact (BS5Line.opSupp_map _ H.inj x.2).symm ▸ isLocalMat_liftM ((hM x hx).2 hs b)
   · refine ⟨fun _ => ?_, fun hm => ?_⟩
     · exact (skraus_wait false false false false c.val.2).symm
     · obtain ⟨s, -, hs⟩ := mem_image.mp hm

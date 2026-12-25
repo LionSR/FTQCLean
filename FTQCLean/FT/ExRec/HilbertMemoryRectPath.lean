@@ -61,6 +61,22 @@ namespace MemTower
 
 open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection
 
+/-! ### The measurement of the logical qubit -/
+
+open SteaneCh AdaptiveCM in
+/-- The `Z`-measurement projector, read on one qubit of the logical register, is `projL o`. -/
+theorem hZ_submatrix_eF (o : F2) : (hZ o).submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm =
+    projL o := by
+  ext x x'
+  rw [submatrix_apply, hZ, of_apply, projL_apply]
+  have hx : ∀ y : Fin 1 → F2, QCode.fin1Equiv.symm y = y 0 := fun _ => rfl
+  have he : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
+    rw [Fin.fin_one_eq_zero i, h]⟩
+  rw [hx, hx]
+  by_cases h : x 0 = x' 0
+  · simp [he.2 h]
+  · simp [h, mt he.1 h]
+
 /-! ### Consecutive locations -/
 
 /-- The locations `a, a + 1, …, a + N - 1` (those below `K`), in this order. -/
@@ -315,18 +331,11 @@ theorem rkey_segLoc_iff {j : Fin (n + 2)} {t : ℕ} (ht : t < (A.kind j).len) :
       omega
     · exact absurd ⟨x, hx, hc⟩ h
 
-theorem off_add_len_le' (j : Fin (n + 2)) : A.off j + (A.kind j).len ≤ A.nc + 2 := by
-  have h := (A.locEq ⟨j, ⟨(A.kind j).len - 1, by have := QK.len_pos (A.kind j); omega⟩⟩).isLt
-  rw [locEq_val] at h
-  simp only at h
-  have := QK.len_pos (A.kind j)
-  omega
-
 /-- **The rectangle of a good location is its segment without the cut EC gadgets.** -/
 theorem rectL_eq_filter {j : Fin (n + 2)} (hj : j ∉ A.badSet F') :
     A.rectL (A.procCut F') j = (finRng (A.nc + 2) (A.off j) (A.kind j).len).filter
       fun y => decide (A.rkey (A.procCut F') y / 2 = j.val) := by
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   have hsplit : List.finRange (A.nc + 2) = finRng (A.nc + 2) 0 (A.off j) ++
       (finRng (A.nc + 2) (A.off j) (A.kind j).len ++
         finRng (A.nc + 2) (A.off j + (A.kind j).len) (A.nc + 2 - (A.off j + (A.kind j).len))) := by
@@ -814,7 +823,7 @@ theorem ecPart_correct {j : Fin (n + 2)} (mo : ℕ)
           rw [ecL, ite_eq_right_iff.2 (fun h => absurd h hc), he]
         have hbd : A.off j + ecOff (A.kind j) x.1 + 226 ≤ A.nc + 2 := by
           rw [he]
-          have h1 := A.off_add_len_le' j
+          have h1 := A.off_add_len_le_nc j
           have h2 := hst.1
           omega
         obtain ⟨p', e1, -⟩ := A.pathOp_finRng r (A.off j + ecOff (A.kind j) x.1) 226 hbd _ hL m p1
@@ -831,7 +840,8 @@ theorem ecPart_correct {j : Fin (n + 2)} (mo : ℕ)
           (Wd Q e₀)ᴴ * X := by
       intro x' hx'
       have hne : x'.1 ≠ x.1 := fun h => hnd.1 (h ▸ List.mem_map_of_mem hx')
-      have hc := commute_of_isBlockLocal (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+      have hc := AdaptiveCM.isBlockLocal_commute
+        (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
         (isSupportedOn_place1 x'.1 ((cB Eb e₀).filt mo))) key.1
         (Finset.disjoint_singleton.2 hne)
       rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc, hPX x' (List.mem_cons_of_mem _ hx')]

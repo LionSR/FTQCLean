@@ -197,7 +197,7 @@ theorem DecodeCorrectWith.exists_scalar [DecidableEq L] {Uenc : Matrix n L ℂ}
   obtain ⟨A, hA⟩ := h
   choose c hc using hW F hF
   have hPF : P * (F * Uenc) = F * Uenc := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+    refine Matrix.eq_of_forall_mulVec_eq fun x => ?_
     simp only [← Matrix.mulVec_mulVec]
     exact hP _ (mulVec_mem_errorRange hF x)
   refine ⟨∑ j, A k j * c j, ?_⟩
@@ -518,7 +518,7 @@ theorem isFTEC_iff_map [Nonempty L] {G : KrausFamily (∀ i, X i) (∀ i, X i)} 
     intro b
     constructor
     · intro h
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun ψ => ?_
+      refine Matrix.eq_of_forall_mulVec_eq fun ψ => ?_
       rw [← mulVec_mulVec]
       exact filterProj_mulVec_eq_self_iff.mpr (h ψ)
     · intro h ψ
@@ -668,7 +668,7 @@ theorem isFTMeas_iff_map {R : Type} [Fintype R] {G : KrausFamily (∀ i, X i) R}
     obtain ⟨Y, hY1, hY2, hY3⟩ := D.exists_split_filterProj (r := r) (by omega) hsum
     have hzero : ∀ b o', out b ≠ o' → G.op b * Y o' = 0 := by
       intro b o' hne
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+      refine Matrix.eq_of_forall_mulVec_eq fun v => ?_
       rw [zero_mulVec, ← mulVec_mulVec]
       refine h b r hr _ (hY1 o' v) fun k => ?_
       rw [mulVec_mulVec v, hY3, mulVec_mulVec, ← Matrix.mul_assoc, hmul, ite_eq_right hne,
@@ -824,7 +824,7 @@ theorem isGadgetFor_of_isFTBlockGate [Nonempty L] {U : Matrix (B → L) (B → L
   have h1 := ((D.isFTBlockGate_iff_map hU hG 0).mp h (fun _ => 0) (by simp)).2
     (blockEnc D.enc B * ρ * (blockEnc D.enc B)ᴴ)
   have h2 : blockFilterProj C (fun _ : B => 0) * blockEnc D.enc B = blockEnc D.enc B := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+    refine Matrix.eq_of_forall_mulVec_eq fun x => ?_
     rw [← mulVec_mulVec]
     exact blockFilterProj_mulVec_of_mem
       (tensorCode_le_blockFilterSpace (blockEnc_mulVec_mem_tensorCode D.enc x))

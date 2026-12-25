@@ -109,7 +109,7 @@ theorem two_mul_sqrt_le_of_le {K ε₀ : ℝ} (hK : 0 < K) (h : ε₀ ≤ 1 / (4
 in the word. -/
 theorem bornLaw_lineU_eq_zero_iff (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ}
     (e : (facF g r).Q ≃ Fin N) (y : ι → F2) :
-    (lineU g r e).bornLaw y = 0 ↔ word g ket0 y = 0 := by
+    (lineU g r e).bornLaw y = 0 ↔ word g CDist.ket0 y = 0 := by
   rw [bornLaw_lineU, pow_eq_zero_iff two_ne_zero, norm_eq_zero]
 
 /-- **The threshold on a single line with magic states distilled on the line, coherent noise**
@@ -125,7 +125,7 @@ theorem exists_threshold_word_coherent : ∃ q₀ : ℝ, 0 < q₀ ∧
         ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
           [Nontrivial H]
           (Ns : UNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv H q) (h₀ : H),
-          ∑ p with word g ket0
+          ∑ p with word g CDist.ket0
               ((jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv.readU p) = 0,
             ‖Ns.evolution (vec 0 (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) h₀)
               p‖ ^ 2 ≤ ε * ‖h₀‖ ^ 2 := by
@@ -152,7 +152,7 @@ theorem exists_threshold_word_kraus : ∃ q₀ : ℝ, 0 < q₀ ∧
       q ≤ q₀ → ∀ {ε : ℝ}, 0 < ε → ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
         ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ {Kr : Type} [Fintype Kr]
           (Ns : UKNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv Kr q),
-          ∑ o with word g ket0 o = 0,
+          ∑ o with word g CDist.ket0 o = 0,
             Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) o ≤ ε := by
   obtain ⟨K, hK, h⟩ := BS5Inj.exists_level_wrongProb_jk
   have hK0 : 0 < K := by linarith
@@ -178,7 +178,7 @@ theorem exists_threshold_word_diamond : ∃ ε₁ : ℝ, 0 < ε₁ ∧
       ε₀ ≤ ε₁ → ∀ {ε : ℝ}, 0 < ε → ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
         ∃ m₀ : ℕ, ∀ m, m₀ ≤ m →
           ∀ Ns : UDiamNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv ε₀,
-          ∑ o with word g ket0 o = 0,
+          ∑ o with word g CDist.ket0 o = 0,
             Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)) o ≤ ε := by
   obtain ⟨K, hK, h⟩ := BS5Inj.exists_level_wrongProb_jdiam
   have hK0 : 0 < K := by linarith
@@ -202,12 +202,12 @@ outcome `o` with certainty, the outcome distribution of the noisy circuit is wit
 ideal one in statistical distance. -/
 theorem exists_threshold_word_statDist : ∃ ε₁ : ℝ, 0 < ε₁ ∧
     ∀ {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → CTGate ι) {o : ι → F2},
-      (∀ o', o' ≠ o → word g ket0 o' = 0) → ∀ {ε₀ : ℝ}, 0 ≤ ε₀ →
+      (∀ o', o' ≠ o → word g CDist.ket0 o' = 0) → ∀ {ε₀ : ℝ}, 0 ≤ ε₀ →
       ε₀ ≤ ε₁ → ∀ {ε : ℝ}, 0 < ε → ∃ r : ℕ, ∀ {N : ℕ} (e : (facF g r).Q ≃ Fin N),
         ∃ m₀ : ℕ, ∀ m, m₀ ≤ m →
           ∀ Ns : UDiamNoise (jltower (MagicU.waits ((facU g r).loc e)) e m).X.lv ε₀,
           statDist (Ns.law (jinV (MagicU.waits ((facU g r).loc e)) e m (linePsi g r)))
-            (fun o' => ‖word g ket0 o'‖ ^ 2) ≤ ε := by
+            (fun o' => ‖word g CDist.ket0 o'‖ ^ 2) ≤ ε := by
   obtain ⟨K, hK, h⟩ := BS5Inj.exists_level_statDist_jdiam_det
   have hK0 : 0 < K := by linarith
   refine ⟨min (1 / (4 * 10 ^ 120)) (1 / (4 * (5400 * K) ^ 2)), by positivity, ?_⟩

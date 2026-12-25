@@ -317,7 +317,7 @@ theorem flag2Circuit_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κ
     {K : ∀ l, A l → Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ}
     (hK : (flag2Circuit H hS m δ o r).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z 1 ((flag2Circuit H hS m δ o r).krausOp K a) Φ.card :=
-  isFTECH_of_realizesEC' (t := 1) _ F z hMin hd hFT
+  LocGadget.isFTECH_of_realizesEC_reg (t := 1) _ F z hMin hd hFT
     (fun _ hPf => flag2Circuit_realizesEC S H hS hM m δ hskip hPf) (hK a)
 
 /-- **Flag EC in Hilbert space with arbitrary CP faults, round 3 run.** As
@@ -335,7 +335,7 @@ theorem flag3Circuit_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κ
     {K : ∀ l, A l → Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ}
     (hK : (flag3Circuit H hS m δ o r).IsKrausFault Φ K) (a : ∀ l, A l) :
     Gadget.IsFTECH F z 1 ((flag3Circuit H hS m δ o r).krausOp K a) Φ.card :=
-  isFTECH_of_realizesEC' (t := 1) _ F z hMin hd hFT
+  LocGadget.isFTECH_of_realizesEC_reg (t := 1) _ F z hMin hd hFT
     (fun _ hPf => flag3Circuit_realizesEC S H hS hM m δ hrun hPf) (hK a)
 
 end Circuits

@@ -402,13 +402,6 @@ def HasCommProducts (n : Type*) [Fintype n] [DecidableEq n] (m : ℕ) (C r : ℝ
       ∀ i, ‖(V i : Matrix n n ℂ) - 1‖ ≤ C * √‖(U : Matrix n n ℂ) - 1‖ ∧
         ‖(W i : Matrix n n ℂ) - 1‖ ≤ C * √‖(U : Matrix n n ℂ) - 1‖
 
-/-- A single balanced commutator is a product of one. -/
-theorem HasBalancedCommutators.hasCommProducts {C r : ℝ} (h : HasBalancedCommutators n C r) :
-    HasCommProducts n 1 C r := by
-  intro U hU
-  obtain ⟨V, W, hVW, hV, hW⟩ := h U hU
-  exact ⟨fun _ => V, fun _ => W, by simp [hVW], fun _ => ⟨hV, hW⟩⟩
-
 /-- The diagonal `SU(2)` element `diag(z, z̄)` for `|z| = 1`. -/
 def diagSU2 {z : ℂ} (hz : star z * z = 1) : SU[F2] :=
   ⟨diagonal fun x : F2 => if x = 0 then z else star z, by

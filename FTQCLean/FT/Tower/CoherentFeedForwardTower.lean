@@ -636,7 +636,7 @@ theorem sum_norm_psiA : ∑ y, ‖MTower.psiA y‖ ^ 2 = 1 := by
   have h := isDensity_rhoA.trace_eq
   rw [rhoA, Matrix.trace_vecMulVec] at h
   have h' := congrArg Complex.re h
-  rwa [re_dotProduct_star', Complex.one_re] at h'
+  rwa [re_dotProduct_star_self, Complex.one_re] at h'
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
 

@@ -54,8 +54,6 @@ verified protocol for `t = 1` with the EC gadget of `FTQCLean.FT.FlagFive`. -/
 noncomputable def fiveProtocol : FTProtocol cyclic cyclicLogicalFrame 1 :=
   (verProtocol cyclicLogicalFrame distGE_cyclic 0).withEC fiveFTEC fiveFTEC_isFTEC_cyclic
 
-theorem fiveProtocol_ec : fiveProtocol.ec = fiveFTEC := rfl
-
 /-- **The locations of the five-qubit protocol with flag error correction**: every gate location
 of the three flagged rounds and every qubit of the final correction for EC, and the locations of
 the verified gadgets otherwise. -/

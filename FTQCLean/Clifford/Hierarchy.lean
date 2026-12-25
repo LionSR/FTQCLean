@@ -99,13 +99,13 @@ theorem mem_hierarchy_add_two_iff {k : ℕ} {U : Matrix.unitaryGroup (ι → F2)
       ∀ P : Pauli ι, U * Pauli.toUnitary P * U⁻¹ ∈ hierarchy ι (k + 1) :=
   Iff.rfl
 
-private theorem coe_inv_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) :
+theorem coe_inv_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
   rw [← Matrix.star_eq_conjTranspose]
   rfl
 
-private theorem coe_conj_toUnitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
+theorem coe_conj_toUnitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
     ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
       Matrix (ι → F2) (ι → F2) ℂ) =
       (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P *

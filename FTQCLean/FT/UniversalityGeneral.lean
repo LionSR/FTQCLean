@@ -3,9 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.FT.SolovayKitaev
 import FTQCLean.FT.Universality
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.Clifford.Matrix.Generation
+import FTQCLean.Quantum.Register.MatrixIdentities
 import Mathlib.Algebra.Quaternion
 
 /-!
@@ -16,8 +19,9 @@ in `SU(2^n)`; the book defers the proof. `FTQCLean.FT.Universality` proves densi
 specific gate set `Clifford + T`. Here we prove the theorem for one qubit in full, and for `n`
 qubits whenever the extra gate is a single-qubit gate (on any qubit):
 
-1. **Quaternion model.** Unit quaternions `ℍ[ℝ]` are identified with `SU(2)` via `quatMat`
-   (matching `su2OfAxis`), and `MemQ K q` says that `q` is represented in a subgroup `K`. The
+1. **Quaternion model.** Unit quaternions `ℍ[ℝ]` are identified with `SU(2)` via
+   `SolovayKitaev.quatToMat` (matching `su2OfAxis`), and `MemQ K q` says that `q` is represented in
+   a subgroup `K`. The
    single-qubit determinant-one Clifford group is `cliffordSU2 = ⟨su2H, su2S⟩` (the binary
    octahedral group); we exhibit its `48` elements `±1, ±i, …, (±1 ± i)/√2, …, (±1 ± i ± j ± k)/2`.
 
@@ -50,7 +54,7 @@ Section 6.5, Theorem 6.9. The descent argument is the classical commutator argum
 
 ## Main definitions
 
-* `Universality.quatMat`, `Universality.MemQ`: quaternions as `SU(2)` matrices.
+* `quatToMat`, `Universality.MemQ`: quaternions as `SU(2)` matrices.
 * `Universality.cliffordSU2`: the single-qubit determinant-one Clifford group `Ĉ₁ = ⟨H, S⟩`.
 * `Universality.phaseExt`: the phase extension of a subgroup of `SU(2^n)` inside `U(2^n)`.
 
@@ -78,6 +82,7 @@ gate (for example the Toffoli gate) is not covered.
 
 open Matrix Filter Topology Quaternion
 open scoped Matrix ComplexConjugate
+open SolovayKitaev (quatToMat)
 
 namespace Universality
 
@@ -85,44 +90,34 @@ namespace Universality
 
 section Quat
 
-/-- The `2 × 2` complex matrix of a real quaternion `q = c + x i + y j + z k`, namely
-`c I - i (x X + y Y + z Z)`. -/
-def quatMat (q : ℍ[ℝ]) : Matrix F2 F2 ℂ :=
-  su2OfAxis q.re q.imI q.imJ q.imK
-
-theorem quatMat_mul (p q : ℍ[ℝ]) : quatMat (p * q) = quatMat p * quatMat q := by
-  rw [quatMat, quatMat, quatMat, su2OfAxis_mul]
+theorem quatMat_mul (p q : ℍ[ℝ]) : quatToMat (p * q) = quatToMat p * quatToMat q := by
+  rw [quatToMat, quatToMat, quatToMat, su2OfAxis_mul]
   congr 1 <;>
     simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
       Quaternion.imK_mul] <;> ring
 
-theorem quatMat_star (q : ℍ[ℝ]) : quatMat (star q) = (quatMat q)ᴴ := by
-  rw [quatMat, quatMat, su2OfAxis_conjTranspose]
+theorem quatMat_star (q : ℍ[ℝ]) : quatToMat (star q) = (quatToMat q)ᴴ := by
+  rw [quatToMat, quatToMat, su2OfAxis_conjTranspose]
   simp
 
-theorem quatMat_one : quatMat 1 = 1 := by
-  simpa [quatMat] using su2OfAxis_one
+theorem quatMat_one : quatToMat 1 = 1 := by
+  simpa [quatToMat] using su2OfAxis_one
 
 theorem quatMat_mem_iff (q : ℍ[ℝ]) :
-    quatMat q ∈ Matrix.specialUnitaryGroup F2 ℂ ↔ normSq q = 1 := by
-  rw [quatMat, su2OfAxis_mem_specialUnitaryGroup_iff, Quaternion.normSq_def']
+    quatToMat q ∈ Matrix.specialUnitaryGroup F2 ℂ ↔ normSq q = 1 := by
+  rw [quatToMat, su2OfAxis_mem_specialUnitaryGroup_iff, Quaternion.normSq_def']
 
 /-- Every element of `SU(2)` is the matrix of a unit quaternion. -/
 theorem exists_quatMat (W : Matrix.specialUnitaryGroup F2 ℂ) :
-    ∃ q : ℍ[ℝ], normSq q = 1 ∧ (W : Matrix F2 F2 ℂ) = quatMat q := by
+    ∃ q : ℍ[ℝ], normSq q = 1 ∧ (W : Matrix F2 F2 ℂ) = quatToMat q := by
   obtain ⟨c, x, y, z, hn, hW⟩ := exists_su2OfAxis_of_mem_specialUnitaryGroup W.property
   refine ⟨⟨c, x, y, z⟩, ?_, hW⟩
   rw [Quaternion.normSq_def']
   exact hn
 
-theorem quatMat_injective : Function.Injective quatMat := by
-  intro p q h
-  obtain ⟨h1, h2, h3, h4⟩ := su2OfAxis_injective h
-  exact Quaternion.ext _ _ h1 h2 h3 h4
-
 /-- The quaternion `q` is represented in the subgroup `K` of `SU(2)`. -/
 def MemQ (K : Subgroup (Matrix.specialUnitaryGroup F2 ℂ)) (q : ℍ[ℝ]) : Prop :=
-  ∃ W ∈ K, (W : Matrix F2 F2 ℂ) = quatMat q
+  ∃ W ∈ K, (W : Matrix F2 F2 ℂ) = quatToMat q
 
 variable {K L : Subgroup (Matrix.specialUnitaryGroup F2 ℂ)} {p q : ℍ[ℝ]}
 
@@ -144,7 +139,7 @@ theorem MemQ.mono (hq : MemQ K q) (h : K ≤ L) : MemQ L q := by
   exact ⟨W, h hW, hWe⟩
 
 theorem MemQ.mem {W : Matrix.specialUnitaryGroup F2 ℂ} (hq : MemQ K q)
-    (hW : (W : Matrix F2 F2 ℂ) = quatMat q) : W ∈ K := by
+    (hW : (W : Matrix F2 F2 ℂ) = quatToMat q) : W ∈ K := by
   obtain ⟨V, hV, hVe⟩ := hq
   have : W = V := Subtype.ext (hW.trans hVe.symm)
   rw [this]
@@ -168,8 +163,6 @@ theorem rt_pow_four : rt ^ 4 = 1 / 4 := by
   rw [show rt ^ 4 = (rt ^ 2) ^ 2 by ring, rt_sq]; norm_num
 
 theorem rt_mul_rt : rt * rt = 1 / 2 := by rw [← sq, rt_sq]
-
-theorem rt_pos : 0 < rt := by rw [rt]; positivity
 
 /-- Normalize a polynomial identity in `rt` using `rt ^ 2 = 1 / 2`. -/
 macro "rt_ring" : tactic =>
@@ -215,12 +208,12 @@ noncomputable def qY : ℍ[ℝ] := ⟨rt, 0, rt, 0⟩
 /-- The rotation by `2π/3` around `(1, 1, 1)`: `(1 + i + j + k) / 2`. -/
 noncomputable def qR : ℍ[ℝ] := ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩
 
-theorem su2S_eq_quatMat : su2S = quatMat qS := by
-  rw [su2S, rot_eq_rotAxis_ez, rotAxis, quatMat, qS, Real.cos_pi_div_four,
+theorem su2S_eq_quatMat : su2S = quatToMat qS := by
+  rw [su2S, rot_eq_rotAxis_ez, rotAxis, quatToMat, qS, Real.cos_pi_div_four,
     Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
   simp [ez]
 
-theorem su2H_eq_quatMat : su2H = quatMat qH := by
+theorem su2H_eq_quatMat : su2H = quatToMat qH := by
   rw [su2H_eq_su2OfAxis]
   rfl
 
@@ -811,7 +804,7 @@ theorem tendsto_rotAxis {u : ℕ → Fin 3 → ℝ} {u₀ : Fin 3 → ℝ} {s : 
 axis `u = v / |v|` (`v` its vector part) by the half-angle `α = arcsin |v| ∈ (0, π/2]`. -/
 theorem quatMat_eq_rotAxis {q : ℍ[ℝ]} (hn : normSq q = 1) (hre : 0 ≤ q.re)
     (hpos : 0 < 1 - q.re ^ 2) :
-    quatMat q = rotAxis ![q.imI / Real.sqrt (1 - q.re ^ 2), q.imJ / Real.sqrt (1 - q.re ^ 2),
+    quatToMat q = rotAxis ![q.imI / Real.sqrt (1 - q.re ^ 2), q.imJ / Real.sqrt (1 - q.re ^ 2),
         q.imK / Real.sqrt (1 - q.re ^ 2)] (Real.arcsin (Real.sqrt (1 - q.re ^ 2))) ∧
       normSq3 ![q.imI / Real.sqrt (1 - q.re ^ 2), q.imJ / Real.sqrt (1 - q.re ^ 2),
         q.imK / Real.sqrt (1 - q.re ^ 2)] = 1 := by
@@ -824,7 +817,7 @@ theorem quatMat_eq_rotAxis {q : ℍ[ℝ]} (hn : normSq q = 1) (hre : 0 ≤ q.re)
     nlinarith [sq_nonneg q.re]
   have hσne : σ ≠ 0 := hσpos.ne'
   constructor
-  · rw [rotAxis, quatMat, Real.cos_arcsin, Real.sin_arcsin (by linarith) hσle, hσsq,
+  · rw [rotAxis, quatToMat, Real.cos_arcsin, Real.sin_arcsin (by linarith) hσle, hσsq,
       show 1 - (1 - q.re ^ 2) = q.re ^ 2 by ring, Real.sqrt_sq hre]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.head_cons, Matrix.tail_cons]
@@ -856,7 +849,7 @@ theorem exists_circle_of_small {K : Subgroup (Matrix.specialUnitaryGroup F2 ℂ)
   set α : ℕ → ℝ := fun n => Real.arcsin (σ n) with hα
   set u : ℕ → Fin 3 → ℝ :=
     fun n => ![(b n).imI / σ n, (b n).imJ / σ n, (b n).imK / σ n] with hu
-  have hrep : ∀ n, quatMat (b n) = rotAxis (u n) (α n) ∧ normSq3 (u n) = 1 := fun n =>
+  have hrep : ∀ n, quatToMat (b n) = rotAxis (u n) (α n) ∧ normSq3 (u n) = 1 := fun n =>
     quatMat_eq_rotAxis (hbK n).normSq_eq_one (hbre n) (hbpos n)
   have hσpos : ∀ n, 0 < σ n := fun n => Real.sqrt_pos.2 (hbpos n)
   have hαdef : ∀ n, α n = Real.arcsin (σ n) := fun n => rfl
@@ -922,16 +915,16 @@ theorem exists_circle_of_small {K : Subgroup (Matrix.specialUnitaryGroup F2 ℂ)
     tendsto_subtype_rng.2 hconv
   exact hKc.mem_of_tendsto hconv' (Eventually.of_forall hmem)
 
-theorem rotAxis_ex_quarter : rotAxis ex (Real.pi / 4) = quatMat qX := by
-  rw [rotAxis, quatMat, qX, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
+theorem rotAxis_ex_quarter : rotAxis ex (Real.pi / 4) = quatToMat qX := by
+  rw [rotAxis, quatToMat, qX, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
   simp [ex]
 
-theorem rotAxis_ey_quarter : rotAxis ey (Real.pi / 4) = quatMat qY := by
-  rw [rotAxis, quatMat, qY, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
+theorem rotAxis_ey_quarter : rotAxis ey (Real.pi / 4) = quatToMat qY := by
+  rw [rotAxis, quatToMat, qY, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
   simp [ey]
 
-theorem rotAxis_ez_quarter : rotAxis ez (Real.pi / 4) = quatMat qS := by
-  rw [rotAxis, quatMat, qS, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
+theorem rotAxis_ez_quarter : rotAxis ez (Real.pi / 4) = quatToMat qS := by
+  rw [rotAxis, quatToMat, qS, Real.cos_pi_div_four, Real.sin_pi_div_four, rt_eq_sqrt_two_div_two]
   simp [ez]
 
 /-- A closed subgroup of `SU(2)` containing `Ĉ₁` and a one-parameter rotation subgroup is all of
@@ -1158,48 +1151,8 @@ theorem coe_swapUnitary {a b : ι} (h : a ≠ b) :
   (Clifford.swap_eq a b h).symm
 
 theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Clifford ι :=
-  (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
-    (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
-
-/-- Every unitary is a phase times a special unitary. -/
-theorem exists_phase_root {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
-    (U : Matrix.unitaryGroup n ℂ) :
-    ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
-  have hpos : 0 < Fintype.card n := Fintype.card_pos
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card n = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
-  refine ⟨μ, hμn, ?_⟩
-  rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-    intro h
-    rw [h] at hdet_norm
-    simp at hdet_norm
-
-/-- A phase multiple of a unitary matrix is unitary. -/
-theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    {μ : ℂ} (hμ : ‖μ‖ = 1) (hA : A ∈ Matrix.unitaryGroup n ℂ) :
-    μ • A ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.mul_conj', hμ]
-  have := Matrix.mem_unitaryGroup_iff.mp hA
-  rw [Matrix.star_eq_conjTranspose] at this
-  rw [this]
-  simp
+  (Clifford ι).mul_mem ((Clifford ι).mul_mem (Clifford.cnot_mem_clifford' h)
+    (Clifford.cnot_mem_clifford' h.symm)) (Clifford.cnot_mem_clifford' h)
 
 /-- The phase-extension of a subgroup `K` of `SU(2^n)`: all `μ • W` with `|μ| = 1`, `W ∈ K`. -/
 def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
@@ -1214,7 +1167,7 @@ def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
   one_mem' := ⟨1, norm_one, 1, K.one_mem, by simp⟩
   inv_mem' := by
     rintro W ⟨μ, hμ, W', hW', hW⟩
-    refine ⟨star μ, by rw [norm_star, hμ], W'⁻¹, K.inv_mem hW', ?_⟩
+    refine ⟨star μ, by rw [Complex.star_def, RCLike.norm_conj, hμ], W'⁻¹, K.inv_mem hW', ?_⟩
     change star (W : Matrix (ι → F2) (ι → F2) ℂ) = star μ • star W'.val
     rw [hW, StarModule.star_smul]
 
@@ -1255,7 +1208,7 @@ theorem dense_of_clifford_le_of_onSite
   set Φ := phaseExt K
   have hCliff : Clifford ι ≤ Φ := by
     intro C hCmem
-    obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
+    obtain ⟨μ, hμ, hsu⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup C
     have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
     refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hGK (hC _ ?_), ?_⟩
     · exact smul_mem_clifford hCmem rfl
@@ -1288,7 +1241,7 @@ theorem dense_of_clifford_le_of_onSite
     rintro U ((⟨k, rfl⟩ | ⟨k, rfl⟩) | ⟨c, t, hct, rfl⟩)
     · exact hCliff (Clifford.hadamard_mem_clifford k)
     · exact hT k
-    · exact hCliff (GateTeleportation.cnot_mem_clifford hct)
+    · exact hCliff (Clifford.cnot_mem_clifford' hct)
   -- Step 3: the determinant-one `Clifford + T` subgroup lies in `K`.
   have hCTK : cliffordTSpecialSubgroup ι ≤ K := by
     intro W hW
@@ -1350,7 +1303,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   set G' := G.comap (specialUnitaryToUnitary ι)
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root V
+  obtain ⟨μ, hμ, hsu⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup V
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   set V' : Matrix.specialUnitaryGroup F2 ℂ := ⟨μ⁻¹ • V.val, hsu⟩
   have hμinv : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμ, inv_one]
@@ -1377,7 +1330,7 @@ theorem dense_unitary_of_clifford_le_of_onSite
     exact G.mul_mem (hCG hphase) hVG
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro X
-  obtain ⟨ν, hν, hXsu⟩ := exists_phase_root X
+  obtain ⟨ν, hν, hXsu⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup X
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
   let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (ι → F2) ℂ :=
     fun g => ⟨ν • g.val, smul_mem_unitaryGroup hν g.property.1⟩

@@ -129,7 +129,7 @@ theorem ofSched_rounds_col (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -144,7 +144,7 @@ theorem ofSched_rounds_col (sh : Sched V) (T : ℕ) (zL : V → F2)
         zL ⬝ᵥ F2.indicator X ≠ 0 → ∀ {k : ℕ}, X.card ≤ 2 * k → k ≤ X.card →
         ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - (X.card.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-            tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
                 (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
                 (faultModelT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))

@@ -399,11 +399,11 @@ theorem isReal_copy {q c : W} (hk : (WLoc.copy q c).Ok bit)
     rw [ext0_apply x hqS, ext0_apply x hcS]
     refine and_congr (by rw [show y q = b' from ite_eq_left rfl]) ?_
     rw [show y c = l ⟨c, hcS⟩ from (ite_eq_right hqc.symm).trans (ext0_apply l hcS)]
-  have h2 : ext0 x' = cnotMap q c (ext0 x) ↔
+  have h2 : ext0 x' = Clifford.cnotMap q c (ext0 x) ↔
       x' ⟨q, hqS⟩ = x ⟨q, hqS⟩ ∧ x' ⟨c, hcS⟩ = x ⟨c, hcS⟩ + x ⟨q, hqS⟩ := by
-    have hv : ∀ w, cnotMap q c (ext0 x) w =
+    have hv : ∀ w, Clifford.cnotMap q c (ext0 x) w =
         if w = c then ext0 x c + ext0 x q else ext0 x w := fun w => by
-      rw [cnotMap, Function.update_apply]
+      rw [Clifford.cnotMap, Function.update_apply]
     refine ⟨fun h => ⟨?_, ?_⟩, fun h => funext fun w => ?_⟩
     · have h3 := (congrFun h q).trans ((hv q).trans (ite_eq_right hqc))
       rwa [ext0_apply x' hqS, ext0_apply x hqS] at h3

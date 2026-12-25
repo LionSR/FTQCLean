@@ -145,7 +145,7 @@ theorem shorTele_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : �
   · by_cases hs : s ≤ t
     · simp only [hs, ↓reduceIte] at hΓ'
       refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_gaSpace.2
-        (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+        (Gadget.IsGa.mono (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
       exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
         (TwoPrepGadget.idealWithError_isPPP _ t)
         (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
@@ -184,7 +184,7 @@ theorem shorTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t :
   · by_cases hs : s ≤ t
     · simp only [hs, ↓reduceIte] at hΓ'
       refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
-        (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+        (Gadget.IsFTECH.mono (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
       exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
         (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
         (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
@@ -347,7 +347,7 @@ theorem shorMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t
   simp only [Sum.elim_inl, Sum.elim_inr] at hG
   rw [f1, f2] at hG
   rw [shorMagic, thenGadget_pauliBranch, e1, shorTele, e2]
-  refine Gadget.mem_gaSpace.2 (isGa_mono' hG ?_)
+  refine Gadget.mem_gaSpace.2 (Gadget.IsGa.mono hG ?_)
   rw [Finset.card_disjSum]
   omega
 

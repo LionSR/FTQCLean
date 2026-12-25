@@ -131,8 +131,6 @@ theorem eq_cst3_of_synW (u : W3) (h : synW u = 0) : u = cst3 (maj3 u) := by
 theorem add_corrS_of_small (e : W3) (h : maj3 e = false) : e + corrS (synW e) = 0 := by
   revert e; decide
 
-theorem maj3_zero : maj3 0 = false := rfl
-
 /-! ### The EC gadget on its local qubits -/
 
 /-- **The gauge checks of the EC gadget**: `(r, d, k, m)` is the check of the round `r` on the
@@ -273,9 +271,6 @@ theorem mem_gList (g : GLab) : g ∈ gList := by
 def progG {X : Type} (f : GLab → Op X) : List (GLab × Op X) :=
   gList.map fun g => (g, f g)
 
-theorem map_fst_progG {X : Type} (f : GLab → Op X) : (progG f).map Prod.fst = gList := by
-  simp [progG, Function.comp_def]
-
 /-! ### `FT(C)` -/
 
 section FT
@@ -387,11 +382,6 @@ theorem gadProg_fst (l : L) (d : Bool) (op : Op Q) :
     (gadProg P l d op).map Prod.fst = gList.map (gs P l) := by
   cases op <;> simp [gadProg, progG, Function.comp_def]
 
-theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
-  exact ⟨k, e, h⟩
-
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst :=
   (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, mem_ecOpsL e, hk, hq, rfl⟩
@@ -496,11 +486,6 @@ noncomputable def ft (o : Bool) (C : Circuit Out) : Circuit Out where
   readout r := C.readout fun l =>
     if C.basis l then (track C.prog (fun l => !C.basis l) (!o) r).reg l
     else (track C.prog C.basis o r).reg l
-
-theorem ft_prog (o : Bool) (C : Circuit Out) :
-    (ft o C).prog = ftProg C.prog fun l => xor (C.basis l) o := rfl
-
-theorem ft_basis (o : Bool) (C : Circuit Out) : (ft o C).basis = ftBasis C.prog C.basis o := rfl
 
 /-! ### Sizes -/
 

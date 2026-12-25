@@ -230,24 +230,6 @@ noncomputable def zParityProj (C : CSSCode ι) (ω : C.C_X.dual → F2) :
     Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.diagonal fun x => @ite _ (zParities C x = ω) (Classical.dec _) 1 0
 
-/-- Every codeword of a CSS code is supported on `C_Z^⊥`. -/
-theorem cssCodeword_eq_zero {C : CSSCode ι} {χ : (ι → F2) → ℂ}
-    (hχ : χ ∈ C.toStabCode.codeSpace) {y : ι → F2} (hy : y ∉ C.C_Z.dual) : χ y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have hfix := congrFun (hχ (Pauli.ofZ z) (CSSCode.ofZ_mem_toStabCode hz)) y
-  simp only [Matrix.mulVec, dotProduct] at hfix
-  rw [Finset.sum_eq_single y] at hfix
-  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul,
-      F2.eq_one_of_ne_zero hzy, show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at hfix
-    exact CharZero.neg_eq_self_iff.1 hfix
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
 /-- A nonzero amplitude of `P χ` at `m` comes from the amplitude of `χ` at `m + P.x`. -/
 theorem toMatrix_mulVec_apply_ne_zero {P : Pauli ι} {χ : (ι → F2) → ℂ} {m : ι → F2}
     (h : (Pauli.toMatrix P *ᵥ χ) m ≠ 0) : χ (m + P.x) ≠ 0 := by
@@ -296,7 +278,7 @@ theorem transversalZCircuit_realizesMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
   set x := m + (Q * E).x
   have hxC : x ∈ C.C_Z.dual := by
     by_contra hn
-    exact hx (cssCodeword_eq_zero hχ hn)
+    exact hx (Gadget.cssCode_codeSpace_support hχ hn)
   refine ⟨⟨x, hxC⟩, Q.x, ?_, ?_, ?_⟩
   · have hQ : (pauliProd P).support ⊆ Φ := support_pauliProd_subset ⟨hP.1, hP.2⟩
     calc hammingNorm Q.x = hammingNorm (Symp.x Q.toSymp) := rfl
@@ -595,7 +577,7 @@ theorem toSymp_add_dec_mem_dual (F : S.Frame lam κ) (E : Pauli ι) :
     rw [← F.isBasis.isGeneratedBy.syndrome_eq_zero_iff, Pauli.syndrome_mul, Pauli.syndrome_inv,
       F.syndrome_dec, f2_add_self]
   have h := StabCode.mem_normalizer_iff_toSymp.1 hN
-  rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, f2_neg, add_comm] at h
+  rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, F2.module_neg_eq, add_comm] at h
 
 /-- **The ideal-syndrome EC gadget in the Pauli-frame model**: the ideal measurement of the
 syndrome of the generators of the frame `F`, the correction `dec σ` of the measured syndrome `σ`,
@@ -687,7 +669,7 @@ theorem idealSyndromeCircuit_realizesEC [Finite κ] (F : S.Frame lam κ)
       change R.toSymp = E.toSymp +
         (F.dec (F.syndrome (GenPauli.ofSymp E.toSymp))).toSymp + Q.toSymp
       rw [hs, ← hσ]
-      simp only [R, GenPauli.toSymp_mul, GenPauli.toSymp_inv, f2_neg]
+      simp only [R, GenPauli.toSymp_mul, GenPauli.toSymp_inv, F2.module_neg_eq]
       f2_abel
     obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq hRT
     refine ⟨Complex.I ^ a.val, fun χ hχ => ?_⟩

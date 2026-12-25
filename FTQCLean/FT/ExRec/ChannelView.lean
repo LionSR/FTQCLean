@@ -71,9 +71,6 @@ noncomputable def toCM : CMCircuit n L Unit Out where
   m0 := ()
   read _ := C.read
 
-theorem toCM_gateK (j : Fin (n + 2)) (m : Unit) : C.toCM.gateK j m = C.gate j :=
-  rfl
-
 theorem toCM_idealState : ∀ (t : ℕ) (m : Unit), C.toCM.idealState t m = C.idealState t
   | 0, m => by
     change (CKFam.one : CKFam L Unit).step (Pi.single () C.inState) m = KFam.one.app C.inState
@@ -92,12 +89,6 @@ theorem toCM_ideal [DecidableEq Out] : C.toCM.ideal = C.ideal := by
   funext o
   simp only [CMCircuit.ideal, toCM_idealState, Finset.univ_unique, Finset.sum_singleton]
   rfl
-
-/-- The ideal instruments act on the blocks of the locations when the channels do. -/
-theorem toCM_gateLocal {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
-    {C : ChCircuit n (B → Lb) Out} {blk : Fin (n + 2) → Finset B} (h : C.GateLocal blk) :
-    C.toCM.GateLocal blk :=
-  fun j _ a => h j a
 
 /-- Every location of a channel circuit has an outcome. -/
 theorem nonempty_idx (j : Fin (n + 2)) : Nonempty (C.gate j).idx := by

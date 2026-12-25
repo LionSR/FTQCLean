@@ -385,7 +385,7 @@ theorem iLaw_eq_sum (hV : IsDilation J out V) (c : List (List (I × ILoc κ O A 
         exact ht (ite_eq_right h)
       rw [this.1]
       rfl
-  rw [iLaw, h1, Complex.re_sum, Finset.sum_filter, sum_sumElim, sum_sumElim]
+  rw [iLaw, h1, Complex.re_sum, Finset.sum_filter, F2.sum_sum_elim, F2.sum_sum_elim]
   rw [Finset.sum_eq_single (y ∘ Sum.inl)]
   · refine Finset.sum_congr rfl fun z _ => ?_
     rw [Finset.sum_eq_single (y ∘ Sum.inr)]

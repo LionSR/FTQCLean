@@ -208,7 +208,7 @@ theorem mem_sup_vertZ_iff (A : mA → nA → (G → F2)) {s : G}
       rw [this]
       exact CharTwo.add_self_eq_zero _
     refine Submodule.mem_sup.2 ⟨w, hwZ, z + w, hzw, ?_⟩
-    rw [add_comm z, ← add_assoc, f2_add_self', zero_add]
+    rw [add_comm z, ← add_assoc, F2.vec_add_self, zero_add]
 
 /-- **The horizontal split of `LP(A, 1 + s)` for `|G|` odd** (arXiv:2012.09271v3,
 §`sec:subsystemofourthing`, lines 381–394, with the decomposition of lines 341–365): gauge
@@ -229,7 +229,7 @@ theorem liftedSplit (A : mA → nA → (G → F2)) {s : G} (hs : ∀ g, g ∈ Su
     · have hc := constLeft_mem_dual A s (augMatrix_mulVec_rowSum A s hz)
       refine (mem_sup_vertZ_iff A hs (Submodule.add_mem _ hz hc)).2 ?_
       rw [map_add, rowSum_constLeft_of_odd hodd]
-      exact f2_add_self' _
+      exact F2.vec_add_self _
 
 /-- **Logical qubits of the horizontal subsystem code** (arXiv:2012.09271v3, Theorem
 `thm:encodingratecircle`, lines 367–373): for `s` generating `G` and `|G|` odd it encodes exactly

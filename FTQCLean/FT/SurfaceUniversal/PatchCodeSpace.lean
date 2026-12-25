@@ -205,8 +205,8 @@ variable {m T : ℕ}
 theorem oldWord_mergePatchHX_transpose (g : SurfaceMergeXCheck m → F2) :
     Early.oldWord ((mergePatchHX m)ᵀ *ᵥ g) = 0 := by
   obtain ⟨h1, h2⟩ := (exists_mergePatchHX_iff _).1 ⟨g, rfl⟩
-  rw [Early.oldWord_blocks, (SurfaceUniversal.mem_dual_iff_hgpHZ _).1 ((surfaceCode m).orth h1),
-    (SurfaceUniversal.mem_dual_iff_hgpHZ _).1 ((surfaceCode m).orth h2)]
+  rw [Early.oldWord_blocks, (mem_surfaceCode_C_Z_dual_iff _ _).1 ((surfaceCode m).orth h1),
+    (mem_surfaceCode_C_Z_dual_iff _ _).1 ((surfaceCode m).orth h2)]
   funext j
   rcases j with j | j <;> rfl
 
@@ -233,9 +233,9 @@ theorem zph_mulVec_of_oldWord {z : Early.Word m} (h1 : z ∘ Sum.inl ∈ (surfac
   · have hb := Early.oldWord_blocks x
     rw [hx] at hb
     have hL : x ∘ Sum.inl ∈ (surfaceCode m).C_Z.dual :=
-      (SurfaceUniversal.mem_dual_iff_hgpHZ _).2 (by simpa using (congrArg (· ∘ Sum.inl) hb).symm)
+      (mem_surfaceCode_C_Z_dual_iff _ _).2 (by simpa using (congrArg (· ∘ Sum.inl) hb).symm)
     have hR : x ∘ Sum.inr ∈ (surfaceCode m).C_Z.dual :=
-      (SurfaceUniversal.mem_dual_iff_hgpHZ _).2 (by simpa using (congrArg (· ∘ Sum.inr) hb).symm)
+      (mem_surfaceCode_C_Z_dual_iff _ _).2 (by simpa using (congrArg (· ∘ Sum.inr) hb).symm)
     have h0 : z ⬝ᵥ x = 0 := by
       have e : z ⬝ᵥ x = (z ∘ Sum.inl) ⬝ᵥ (x ∘ Sum.inl) + (z ∘ Sum.inr) ⬝ᵥ (x ∘ Sum.inr) := by
         simp [dotProduct, Fintype.sum_sum_type]

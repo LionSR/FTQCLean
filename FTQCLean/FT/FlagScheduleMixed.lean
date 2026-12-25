@@ -5,18 +5,19 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagScheduleDistance
 import FTQCLean.FT.FlagColorCode
+import FTQCLean.Binary.ExtendZero
 
 /-!
 # Flag error correction up to half the distance with checks of several weights
 
 `FTQCLean.FT.FlagScheduleDistance` measures every generator with the same flag schedule. Here
 generator `j` has its own weight `w j` and its own schedule `σ j`, with `nf j` flags; the flag
-values of all generators are extended by zeros to `ℕ → F2` (`extFlag`). If every schedule
-satisfies the core for `w j - 1` faults, the block-restart protocol corrects `t` faults on every
-code of distance at least `2 t + 1` (`mixed_flagShorEC_isFTEC`). Schedules with this core exist
-for every weight up to seven: no flag on two gates, one flag on three and four gates, two flags on
-five gates (`noFlagTwo`, `oneFlagThree`, `oneFlagFour`, `twoFlagFive`), three flags on six gates
-(`threeFlagSix`) and four flags on seven gates (`fourFlagSeven`; the kernel checks its core in
+values of all generators are extended by zeros to `ℕ → F2` (`F2.ext0`). If every
+schedule satisfies the core for `w j - 1` faults, the block-restart protocol corrects `t` faults on
+every code of distance at least `2 t + 1` (`mixed_flagShorEC_isFTEC`). Schedules with this core
+exist for every weight up to seven: no flag on two gates, one flag on three and four gates, two
+flags on five gates (`noFlagTwo`, `oneFlagThree`, `oneFlagFour`, `twoFlagFive`), three flags on six
+gates (`threeFlagSix`) and four flags on seven gates (`fourFlagSeven`; the kernel checks its core in
 32 blocks to bound memory).
 
 ## Main statements
@@ -31,22 +32,20 @@ distance codes*, Quantum 2, 53 (2018), arXiv:1708.02246.
 -/
 
 open Finset
+open F2 (ext0)
 
 namespace PauliFrame
 
-/-- Flag values of `nf` flags, extended by zeros. -/
-def extFlag {nf : ℕ} (c : Fin nf → F2) : ℕ → F2 := fun i => if h : i < nf then c ⟨i, h⟩ else 0
-
-theorem extFlag_injective {nf : ℕ} : Function.Injective (extFlag (nf := nf)) := by
+theorem extFlag_injective {nf : ℕ} : Function.Injective (ext0 (n := nf)) := by
   intro c c' h
   funext i
   have := congrFun h i
-  simpa [extFlag, i.isLt] using this
+  simpa [ext0, i.isLt] using this
 
-theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : extFlag c = 0 ↔ c = 0 := by
-  have h0 : extFlag (0 : Fin nf → F2) = 0 := by
+theorem extFlag_eq_zero {nf : ℕ} (c : Fin nf → F2) : ext0 c = 0 ↔ c = 0 := by
+  have h0 : ext0 (0 : Fin nf → F2) = 0 := by
     funext i
-    simp [extFlag]
+    simp [ext0]
   rw [← h0, extFlag_injective.eq_iff]
 
 section Mixed
@@ -62,8 +61,8 @@ theorem mixed_flagShorEC_isFTEC (hV : V ≤ Symp.dual V) {m t : ℕ} {w nf nc : 
     (hσ : ∀ j, (σ j).Core (w j - 1)) (hM : ∀ j, (C j).pauli ∈ V)
     (hspan : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V)
     (hd : DistGE V (2 * t + 1)) :
-    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag extFlag) m (fun j => (C j).pauli)
-      (fun j c v => {h | ∃ c', extFlag c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
+    (flagShorEC (fun j => ((C j).schedGadget (σ j)).mapFlag ext0) m (fun j => (C j).pauli)
+      (fun j c v => {h | ∃ c', ext0 c' = c ∧ h ∈ (C j).schedErrors (σ j) c' v}) t
       ((t + 1) * (t + 1)) (t + 1)).IsFTEC V t :=
   flagShorEC_isFTEC hV hspan
     (fun j _ => ((C j).schedGadget_isTFlag (σ j) ((hσ j).of_pred t)).mapFlag extFlag_eq_zero)

@@ -208,12 +208,6 @@ theorem facTE_gate_inj {a : QK Q} {q : Q} (h : a = .inj q) (m : Q → F2) (o : a
   subst h
   exact facTE_inj q o A Φ
 
-/-- The conjugation of the projector onto `v` by `M` is the projector onto `M v`. -/
-theorem mul_vecMulVec_star_mul_conjTranspose {X : Type} [Fintype X] (M : Matrix X X ℂ)
-    (v : X → ℂ) :
-    M * vecMulVec v (star v) * Mᴴ = vecMulVec (M *ᵥ v) (star (M *ᵥ v)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
-
 variable {Out : Type}
 
 /-- **The reduced state after the resets** (Gottesman, Section 13.5): for a realization

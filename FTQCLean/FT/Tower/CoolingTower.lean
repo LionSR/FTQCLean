@@ -104,10 +104,6 @@ def bodyC (B : STower.Circuit Out) : STower.Circuit Out where
 theorem isPrep_bodyC (B : STower.Circuit Out) : ∀ y ∈ (bodyC B).prog, isPrep y.2 = false :=
   fun y hy => isPrep_body B (Sum.inl y.1, y.2) (List.mem_map_of_mem hy)
 
-theorem card_bodyC_Q (B : STower.Circuit Out) :
-    Fintype.card (bodyC B).Q = Fintype.card B.Q + Fintype.card B.L :=
-  Fintype.card_sum
-
 /-- The bit flips `b` of the stored qubits, as faults of the preparations at the start. -/
 def xG {L : Type} (b : L → Bool) : L → Fault := fun l => tau false (b l)
 
@@ -298,10 +294,6 @@ theorem inB_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (b : L → Bool) (x y 
       rw [Finset.sum_eq_zero fun c _ => by simp [hx'], zero_mul]
     · simp [hy]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L] in
-theorem toF_injective' : Function.Injective (toF : (L → Bool) → L → F2) := fun _ _ h =>
-  funext fun l => bf_injective (congrFun h l)
-
 /-- **The cooled input is the product state** `ρ ⊗ ⊗_l diag(1 - e l, e l)`: its matrix elements
 are those of `ρ` on the qubits `Q` times, on every stored qubit, those of the diagonal state with
 excited population `e l` (the thermal state `NonUnital.thermal (1 - e l)` of ground population
@@ -336,7 +328,7 @@ theorem coolIn_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (e : L → ℝ) (x 
   · intro b _ hb
     rw [ite_eq_right, mul_zero]
     rintro ⟨h1, -⟩
-    exact hb (toF_injective' (h1.symm.trans hb₀.symm).symm |>.symm)
+    exact hb (toF_injective (h1.symm.trans hb₀.symm).symm |>.symm)
   · simp
 
 end Input

@@ -57,13 +57,14 @@ variable {O : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 of `Φ` of a coherent noise on a CSS circuit maps `|0⟩ ⊗ φ ⊗ h₀` to a vector with a nonzero
 component at the register `s`, then the circuit with some Pauli fault pattern confined to `Φ`
 gives the record read from `s` a positive Born probability on the input `|φ⟩⟨φ|`. -/
-theorem recDistI_pos_of_pathOp_ne_zero (C : Circuit O) {q : ℝ} (N : QNoise (cssS C) H q)
+theorem recDistI_pos_of_pathOp_ne_zero (C : Circuit O) {q : ℝ} (N : QNoise (BS5Line.toS C) H q)
     (Φ : Finset C.L) (φ : (C.Q → F2) → ℂ) (h₀ : H) (p : Cfg C.L C.Q)
     (hp : N.pathOp Φ (vec 0 φ h₀) p ≠ 0) :
     ∃ F : C.L → Fault, (∀ l, l ∉ Φ → F l = 0) ∧
       0 < recDistI C (vecMulVec φ (star φ)) F (regRec C.prog p.1) := by
-  have hmem := QIn.mem_span_gensI_prod (β := (cssS C).basis) (had := (cssS C).had)
-    (ph := (cssS C).ph) (dg := (cssS C).dg) (φ₀ := φ) Φ h₀ (cssS C).prog (cssS C).nodup
+  have hmem := QIn.mem_span_gensI_prod (β := (BS5Line.toS C).basis) (had := (BS5Line.toS C).had)
+    (ph := (BS5Line.toS C).ph) (dg := (BS5Line.toS C).dg) (φ₀ := φ) Φ h₀ (BS5Line.toS C).prog
+    (BS5Line.toS C).nodup
     (Φ.piecewise (fun l => N.V l - N.G l) N.G) fun x hx =>
       ⟨fun h => by
         rw [Finset.piecewise_eq_of_notMem _ _ _ h]
@@ -73,8 +74,8 @@ theorem recDistI_pos_of_pathOp_ne_zero (C : Circuit O) {q : ℝ} (N : QNoise (cs
   rw [QNoise.pathOp, evolS_apply] at hp
   obtain ⟨F, m, hF, hrec, hu⟩ := QIn.exists_branch_of_mem_spanI hmem p hp
   refine ⟨F, hF, ?_⟩
-  rw [← PhaseCausal.recDistI_css (cssS C) (isCSS_cssS C), QIn.recDistI_pure]
-  have hrec' : (cssS C).qrecord F m = regRec C.prog p.1 := hrec
+  rw [← PhaseCausal.recDistI_css (BS5Line.toS C) (isCSS_cssS C), QIn.recDistI_pure]
+  have hrec' : (BS5Line.toS C).qrecord F m = regRec C.prog p.1 := hrec
   refine Finset.sum_pos' (fun m' _ => ?_) ⟨m, Finset.mem_univ _, ?_⟩
   · split_ifs
     · positivity

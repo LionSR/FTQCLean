@@ -49,14 +49,6 @@ def PrepFresh {L Q : Type} : Set Q → List (L × Op Q) → Prop
   | _, [] => True
   | U, x :: P => (∀ q, x.2 = .prep q → q ∉ U) ∧ PrepFresh (U ∪ {q | q ∈ x.2.supp}) P
 
-/-- A program without preparation has no re-preparation. -/
-theorem prepFresh_of_forall_ne {L Q : Type} :
-    ∀ (P : List (L × Op Q)) (U : Set Q), (∀ x ∈ P, ∀ q, x.2 ≠ .prep q) → PrepFresh U P
-  | [], _, _ => trivial
-  | x :: P, _, h =>
-    ⟨fun q hq => absurd hq (h x List.mem_cons_self q),
-      prepFresh_of_forall_ne P _ fun y hy => h y (List.mem_cons_of_mem _ hy)⟩
-
 section Pairwise
 
 variable {L Q : Type}
@@ -153,7 +145,7 @@ theorem eq_or_lt_of_noPrepOn [DecidableEq Q] {P : List (L × Op Q)} {τ : L → 
   rcases eq_or_rel_of_pairwise (hτ.and hF) hx hy with h | ⟨-, h⟩ | ⟨h, -⟩
   · exact Or.inl h
   · exact absurd hzx (h z hz)
-  · refine Or.inr (h (Finset.not_disjoint_iff.mpr ⟨z, ?_, (mem_opSupp_iff _ _).mpr hzx⟩))
+  · refine Or.inr (h (Finset.not_disjoint_iff.mpr ⟨z, ?_, (mem_opSupp_iff_mem_supp _ _).mpr hzx⟩))
     rw [hz]
     exact Finset.mem_singleton_self z
 
@@ -182,7 +174,7 @@ theorem pairwise_noPrepOn_wprog [DecidableEq Q] [Fintype L] [Fintype Q] {P : Lis
     obtain ⟨⟨w, hw, hqw, hwc⟩, -⟩ := c.property.1
     have hne : τ w.1 ≠ c.val.1 := fun h => c.property.2 ⟨w, hw, h, hqw⟩
     simp only [wtime, Sum.elim_inl, Sum.elim_inr] at hle
-    rcases eq_or_lt_of_noPrepOn hτ hF hw hy hb (hz ▸ (mem_opSupp_iff _ _).mp hqw) with
+    rcases eq_or_lt_of_noPrepOn hτ hF hw hy hb (hz ▸ (mem_opSupp_iff_mem_supp _ _).mp hqw) with
       rfl | hlt <;> omega
 
 end Pairwise
@@ -360,12 +352,12 @@ theorem supp_blockProg {x : L × Op Q} {a : Site P × Op (FQ P)} (ha : a ∈ blo
       ancOwner (fun k : Lnk P => k.val.1) z = some x.1 := by
   rcases List.mem_append.mp ha with ha | ha
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, rfl⟩
+    rcases supp_gadOp x.1 x.2 g hz with h | ⟨c, i, rfl⟩
     · exact Or.inl h
     · exact Or.inr rfl
   · obtain ⟨q, hq, ha⟩ := List.mem_flatMap.mp ha
     obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P ha
-    rcases QLocal.supp_ecOp q k h g hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
+    rcases supp_ecOp q k h g hz with ⟨i, rfl⟩ | ⟨c, i, rfl⟩
     · exact Or.inl ⟨q, hq, i, rfl⟩
     · exact Or.inr (congrArg (fun p : L × Q => some p.1) hk)
 
@@ -400,7 +392,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
         obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
         obtain ⟨g', -, rfl⟩ := List.mem_map.mp hb
         obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-        rcases QLocal.supp_ecOp _ _ _ g hza with ⟨i', h'⟩ | ⟨c', i', h'⟩ <;> simp [eb] at h'
+        rcases supp_ecOp _ _ _ g hza with ⟨i', h'⟩ | ⟨c', i', h'⟩ <;> simp [eb] at h'
       · rw [dite_eq_right hl]
         exact List.Pairwise.nil
     · refine (List.nodup_iff_pairwise_ne.mp x.2.supp_nodup).imp
@@ -408,7 +400,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
       obtain ⟨k, h, g, hk, rfl⟩ := exists_of_mem_ecLink P ha
       obtain ⟨k', h', g', hk', rfl⟩ := exists_of_mem_ecLink P hb
       obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-      rcases QLocal.supp_ecOp _ _ _ g hza with ⟨i', h''⟩ | ⟨c', i', h''⟩
+      rcases supp_ecOp _ _ _ g hza with ⟨i', h''⟩ | ⟨c', i', h''⟩
       · simp [eb] at h''
       · simp only [eb, Prod.mk.injEq, Sum.inr.injEq] at h''
         have e := congrArg (fun k : Lnk P => k.val.2) h''.1.1
@@ -419,7 +411,7 @@ theorem pairwise_blockProg (x : L × Op Q) :
     obtain ⟨q, -, hb⟩ := List.mem_flatMap.mp hb
     obtain ⟨k, h, g', -, rfl⟩ := exists_of_mem_ecLink P hb
     obtain ⟨c, i, rfl⟩ := ecOp_eq_prep hz
-    rcases QLocal.supp_gadOp x.1 x.2 g hza with ⟨q', -, i', h'⟩ | ⟨c', i', h'⟩ <;>
+    rcases supp_gadOp x.1 x.2 g hza with ⟨q', -, i', h'⟩ | ⟨c', i', h'⟩ <;>
       simp [eb, gb] at h'
 
 /-- **The simulation of a program without re-preparation has none**: a location of the

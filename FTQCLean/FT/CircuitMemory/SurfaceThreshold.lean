@@ -75,11 +75,11 @@ theorem surface_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
     ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 m) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
+        statDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
             (faultModel (surfSched m) m) (memDem (surfSched m) m (zcol m 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))
               (star (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+            (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le' (K := 143) (by norm_num) hp0 hp hε
   refine ⟨D, fun m hm => ?_⟩
   obtain ⟨-, hN⟩ := hD (m + 1) (by omega)
@@ -93,13 +93,13 @@ theorem surface_memoryX_threshold {p : ℝ} (hp0 : 0 ≤ p)
     ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
       ∀ {w : Finset (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 m) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
+        statDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
             (detectorsH (surfSched m).swap m (xrow m 0)) (faultModelH (surfSched m).swap m)
             (dem (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
               (faultModelH (surfSched m).swap m)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))
               (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+            (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le' (K := 143) (by norm_num) hp0 hp hε
   refine ⟨D, fun m hm => ?_⟩
   obtain ⟨-, hN⟩ := hD (m + 1) (by omega)
@@ -112,12 +112,12 @@ noise.** -/
 theorem surface_memory_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
+      statDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
           (faultModel (surfSched m) m) (memDem (surfSched m) m (zcol m 0)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))
             (star (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))))
           (depolWeight (surfSched m) m p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := surface_memory_threshold hp0 hp hε
   exact ⟨D, fun m hm => let ⟨d₀, o₀, h⟩ := hD m hm
     ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
@@ -127,14 +127,14 @@ depolarizing noise.** -/
 theorem surface_memoryX_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
+      statDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
           (detectorsH (surfSched m).swap m (xrow m 0)) (faultModelH (surfSched m).swap m)
           (dem (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
             (faultModelH (surfSched m).swap m)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))
             (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))))
           (depolWeight (surfSched m).swap m p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := surface_memoryX_threshold hp0 hp hε
   exact ⟨D, fun m hm => let ⟨d₀, o₀, h⟩ := hD m hm
     ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩

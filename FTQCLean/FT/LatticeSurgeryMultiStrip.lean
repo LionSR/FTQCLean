@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.FT.LatticeSurgeryMergeSplit
 import FTQCLean.FT.LatticeSurgeryMulti
 
@@ -131,7 +132,7 @@ theorem ancillaMerge_split {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k :
     · intro e; funext a; exact (CharTwo.add_eq_zero.mp (congrFun e a)).symm
     · intro e; rw [e, F2.vec_add_self]
   simp only [joint, ancKet, hcomp, hcompl, hiff, mul_ite, mul_one, mul_zero]
-  rw [sum_ite_ancilla_eq hr k x κx hκx hker hone, toMatrix_ofX_mulVec_apply',
+  rw [sum_ite_ancilla_eq hr k x κx hκx hker hone, Pauli.toMatrix_ofX_mulVec_apply,
     measProj_ofX_mulVec_apply, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun κ₀ _ => ?_
   have hsign : ∑ j, (κx + fun _ : Fin r => κ₀) j * t j = ∑ j, κx j * t j + κ₀ * ∑ j, t j := by
@@ -140,7 +141,7 @@ theorem ancillaMerge_split {r : ℕ} (hr : 0 < r) (h : Fin r → ι → F2) (k :
   have harg : y ∘ Sum.inl + ∑ j, (κx + fun _ : Fin r => κ₀) j • h j =
       y ∘ Sum.inl + ∑ j, κx j • h j + κ₀ • ∑ j, h j := by
     simp [add_smul, Finset.sum_add_distrib, Finset.smul_sum, add_assoc]
-  rw [hsign, harg, negOnePow_val_add]
+  rw [hsign, harg, F2.neg_one_pow_val_add]
   ring
 
 end Generic

@@ -172,13 +172,6 @@ theorem ketAbra_eq (b : F2) : ketAbra b = MLoc.ketbra MLoc.tAmp b := by
     rw [magicAmp, MLoc.tAmp, ite_eq_right one_ne_zero, ite_eq_left rfl, h, mul_comm]
     exact (div_eq_mul_inv _ _).symm
 
-/-- The operator `|b⟩⟨b|` of a measurement. -/
-theorem hZ_eq (b : F2) : hZ b = Matrix.single b b 1 := by
-  ext x y
-  rw [Matrix.single_apply]
-  exact if_congr ⟨fun h => ⟨(h.1.trans h.2).symm, h.2.symm⟩,
-    fun h => ⟨h.1.symm.trans h.2, h.2.symm⟩⟩ rfl rfl
-
 variable [Fintype V] [DecidableEq V]
 
 /-- **A location acts and updates the memory as the location of the list without fault**
@@ -198,7 +191,7 @@ theorem ideal_opOf (l : ℕ) (k : MLoc V Bc) (θ : Bc → F2) (r : ℕ → F2) (
   | prepT a => exact ⟨rfl, o, (h1 _ _).trans (congrArg (on1 a) (ketAbra_eq _))⟩
   | phase a j => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (phaseM_eq j))⟩
   | cphase c a j => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (phaseM_eq _))⟩
-  | meas a => exact ⟨o, rfl, (h1 _ _).trans (congrArg (on1 a) (hZ_eq _))⟩
+  | meas a => exact ⟨o, rfl, (h1 _ _).trans (congrArg (on1 a) (hZ_eq_single _))⟩
   | pauli a f g => exact ⟨rfl, (h1 _ _).trans (congrArg (on1 a) (pauliM_eq _ _))⟩
 
 end Loc

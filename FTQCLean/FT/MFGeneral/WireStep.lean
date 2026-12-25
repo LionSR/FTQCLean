@@ -113,23 +113,23 @@ theorem bsl_had (a : A) {z z₁ : V → F2} (hz : IsCl qw z) (hz₁ : IsCl qw z�
 /-- **The `CNOT` gate** keeps the bits. -/
 theorem bsl_cnot (a b : A) {z z₁ : V → F2} (hz : IsCl qw z) (hz₁ : IsCl qw z₁)
     {g : Lab (∅ : Finset V)}
-    (h : bsl qw z₁ z ((labFam (DepthOne.permM (cnotMap (qw a) (qw b))) ∅).op g) ≠ 0) :
-    z₁ = z ∧ bsl qw z₁ z ((labFam (DepthOne.permM (cnotMap (qw a) (qw b))) ∅).op g) =
-      DepthOne.permM (cnotMap a b) := by
-  have h1 : bsl qw z₁ z (DepthOne.permM (cnotMap (qw a) (qw b))) =
-      (if z₁ = z then (1 : ℂ) else 0) • DepthOne.permM (cnotMap a b) := by
+    (h : bsl qw z₁ z ((labFam (DepthOne.permM (Clifford.cnotMap (qw a) (qw b))) ∅).op g) ≠ 0) :
+    z₁ = z ∧ bsl qw z₁ z ((labFam (DepthOne.permM (Clifford.cnotMap (qw a) (qw b))) ∅).op g) =
+      DepthOne.permM (Clifford.cnotMap a b) := by
+  have h1 : bsl qw z₁ z (DepthOne.permM (Clifford.cnotMap (qw a) (qw b))) =
+      (if z₁ = z then (1 : ℂ) else 0) • DepthOne.permM (Clifford.cnotMap a b) := by
     ext q' q
-    have h2 : cnotMap (qw a) (qw b) (Function.extend qw q z) =
-        Function.extend qw (cnotMap a b q) z := by
+    have h2 : Clifford.cnotMap (qw a) (qw b) (Function.extend qw q z) =
+        Function.extend qw (Clifford.cnotMap a b q) z := by
       funext w
       by_cases hv : ∃ a', qw a' = w
       · obtain ⟨a', rfl⟩ := hv
-        rw [ext_qw, cnotMap, cnotMap, ext_qw, ext_qw]
+        rw [ext_qw, Clifford.cnotMap, Clifford.cnotMap, ext_qw, ext_qw]
         by_cases hb : a' = b
         · subst hb
           rw [Function.update_self, Function.update_self]
         · rw [Function.update_of_ne hb, Function.update_of_ne (qw.injective.ne hb), ext_qw]
-      · rw [cnotMap, Function.update_of_ne fun hc => hv ⟨b, hc.symm⟩,
+      · rw [Clifford.cnotMap, Function.update_of_ne fun hc => hv ⟨b, hc.symm⟩,
           Function.extend_apply' _ _ _ hv, Function.extend_apply' _ _ _ hv]
     simp only [bsl, of_apply, DepthOne.permM_apply, h2, ext_eq_iff hz₁ hz, Matrix.smul_apply]
     by_cases h3 : z₁ = z <;> simp [h3]
@@ -143,19 +143,19 @@ theorem bsl_cnot (a b : A) {z z₁ : V → F2} (hz : IsCl qw z) (hz₁ : IsCl qw
 the bit and projects the qubit. -/
 theorem bsl_copy (a : A) {c : V} (hc : ∀ a, qw a ≠ c) {z z₁ : V → F2} (hz : IsCl qw z)
     (hz₁ : IsCl qw z₁) {g : Lab {qw a, c}}
-    (h : bsl qw z₁ z ((labFam (DepthOne.permM (cnotMap (qw a) c)) {qw a, c}).op g) ≠ 0) :
+    (h : bsl qw z₁ z ((labFam (DepthOne.permM (Clifford.cnotMap (qw a) c)) {qw a, c}).op g) ≠ 0) :
     ∃ b, z₁ = Function.update z c (z c + b) ∧
-      bsl qw z₁ z ((labFam (DepthOne.permM (cnotMap (qw a) c)) {qw a, c}).op g) =
+      bsl qw z₁ z ((labFam (DepthOne.permM (Clifford.cnotMap (qw a) c)) {qw a, c}).op g) =
         on1 a (Matrix.single b b 1) := by
   set b := g.val (qw a)
   have hu : IsCl qw (Function.update z c (z c + b)) := fun a' => by
     rw [Function.update_of_ne (hc a')]
     exact hz a'
-  have h1 : bsl qw z₁ z ((labFam (DepthOne.permM (cnotMap (qw a) c)) {qw a, c}).op g) =
+  have h1 : bsl qw z₁ z ((labFam (DepthOne.permM (Clifford.cnotMap (qw a) c)) {qw a, c}).op g) =
       (if z₁ = Function.update z c (z c + b) ∧ z c = g.val c then (1 : ℂ) else 0) •
         on1 a (Matrix.single b b 1) := by
     ext q' q
-    change (DepthOne.permM (cnotMap (qw a) c) * projOn {qw a, c} g) _ _ = _
+    change (DepthOne.permM (Clifford.cnotMap (qw a) c) * projOn {qw a, c} g) _ _ = _
     have hl : labOf {qw a, c} (Function.extend qw q z) = g ↔ q a = b ∧ z c = g.val c := by
       rw [labOf_eq_iff]
       simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq, ext_qw,
@@ -164,13 +164,13 @@ theorem bsl_copy (a : A) {c : V} (hc : ∀ a, qw a ≠ c) {z z₁ : V → F2} (h
     rw [projOn, Matrix.mul_diagonal, DepthOne.permM_apply]
     simp only [hl, Matrix.smul_apply, smul_eq_mul, on1, of_apply, Matrix.single_apply]
     by_cases hqa : q a = b
-    · have h2 : cnotMap (qw a) c (Function.extend qw q z) =
+    · have h2 : Clifford.cnotMap (qw a) c (Function.extend qw q z) =
           Function.extend qw q (Function.update z c (z c + b)) := by
         funext w
         by_cases hv : ∃ a', qw a' = w
         · obtain ⟨a', rfl⟩ := hv
-          rw [ext_qw, cnotMap, Function.update_of_ne (hc a'), ext_qw]
-        · rw [Function.extend_apply' _ _ _ hv, cnotMap, ext_qw, ext_off _ _ hc, hqa]
+          rw [ext_qw, Clifford.cnotMap, Function.update_of_ne (hc a'), ext_qw]
+        · rw [Function.extend_apply' _ _ _ hv, Clifford.cnotMap, ext_qw, ext_off _ _ hc, hqa]
           by_cases hw : w = c
           · subst hw
             rw [Function.update_self, Function.update_self]

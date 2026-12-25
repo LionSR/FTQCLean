@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Universality
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -93,14 +94,6 @@ open scoped Matrix
 namespace EastinKnill
 
 /-! ### Private algebraic helpers -/
-
-private theorem unitary_conjTranspose_mul {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : Uᴴ * U = 1 :=
-  Unitary.star_mul_self_of_mem hU
-
-private theorem unitary_mul_conjTranspose {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : U * Uᴴ = 1 :=
-  Unitary.mul_star_self_of_mem hU
 
 private theorem star_mul_self_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) : star c * c = 1 := by
   rw [Complex.star_def, Complex.conj_mul', hc]
@@ -212,8 +205,8 @@ theorem PreservesCode.conjTranspose {Q : QCode α} {U : Matrix α α ℂ}
 theorem preservesCode_iff_map_eq {Q : QCode α} {U : Matrix α α ℂ}
     (hU : U ∈ Matrix.unitaryGroup α ℂ) :
     PreservesCode Q U ↔ Q.map U.mulVecLin = Q := by
-  have hU_mul : U * Uᴴ = 1 := unitary_mul_conjTranspose hU
-  have hU_mul' : Uᴴ * U = 1 := unitary_conjTranspose_mul hU
+  have hU_mul : U * Uᴴ = 1 := mul_conjTranspose_of_mem_unitaryGroup hU
+  have hU_mul' : Uᴴ * U = 1 := conjTranspose_mul_of_mem_unitaryGroup hU
   constructor
   · intro hP
     have hP' : PreservesCode Q Uᴴ := hP.conjTranspose
@@ -262,9 +255,6 @@ theorem isClosed_preservesCode (Q : QCode α) :
 /-- The logical compression `Π U Π` of an operator `U` to the code space `Q`. -/
 noncomputable def logicalAction (Q : QCode α) (U : Matrix α α ℂ) : Matrix α α ℂ :=
   Q.projMatrix * U * Q.projMatrix
-
-theorem logicalAction_one (Q : QCode α) : logicalAction Q 1 = Q.projMatrix := by
-  simp [logicalAction]
 
 theorem logicalAction_mul {Q : QCode α} {U V : Matrix α α ℂ}
     (hV : PreservesCode Q V) :
@@ -320,7 +310,7 @@ theorem logicalUnitaryMatrix_mem_unitaryGroup {Q : QCode α} {κ : Type*} [Finty
     logicalUnitaryMatrix V U ∈ Matrix.unitaryGroup κ ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose,
     logicalUnitaryMatrix_conjTranspose, ← logicalUnitaryMatrix_mul V hP,
-    unitary_conjTranspose_mul hU, logicalUnitaryMatrix_one]
+    conjTranspose_mul_of_mem_unitaryGroup hU, logicalUnitaryMatrix_one]
 
 /-- An operator `U` acts as a global phase (unit-modulus scalar) on the code space `Q`. -/
 def ActsAsScalarOn (Q : QCode α) (U : Matrix α α ℂ) : Prop :=
@@ -350,7 +340,8 @@ theorem actsAsScalarOn_iff_exists_projMatrix {Q : QCode α} {U : Matrix α α �
         _ = (Q.projMatrix * Q.projMatrix) * (Uᴴ * U) * Q.projMatrix := by
               simp only [Matrix.mul_assoc]
         _ = Q.projMatrix := by
-              rw [Submodule.projMatrix_mul_self, unitary_conjTranspose_mul hU, Matrix.mul_one,
+              rw [Submodule.projMatrix_mul_self, conjTranspose_mul_of_mem_unitaryGroup hU,
+                Matrix.mul_one,
                 Submodule.projMatrix_mul_self]
     rw [hc, Matrix.conjTranspose_smul, Submodule.conjTranspose_projMatrix, Matrix.smul_mul,
       Matrix.mul_smul, smul_smul, Submodule.projMatrix_mul_self] at hmul
@@ -505,7 +496,7 @@ instance scalarKernel_normal (Q : QCode (∀ i, X i)) : (ScalarKernel Q).Normal 
             rw [LocalUnitary.toMatrix_inv]; simp only [Matrix.mul_assoc]
       _ = Q.projMatrix := by
             rw [Submodule.projMatrix_mul_self,
-              unitary_mul_conjTranspose g.val.toMatrix_mem_unitaryGroup, Matrix.mul_one,
+              mul_conjTranspose_of_mem_unitaryGroup g.val.toMatrix_mem_unitaryGroup, Matrix.mul_one,
               Submodule.projMatrix_mul_self]
 
 /-- Two transversal gates represent the same element of `TransversalGroup Q ⧸ ScalarKernel Q`
@@ -526,10 +517,10 @@ theorem quotient_eq_iff_logicalUnitary_smul {Q : QCode (∀ i, X i)} {κ : Type*
   rw [hmul]
   have hLu1 :
       (logicalUnitary V u : Matrix κ κ ℂ) * (logicalUnitary V u : Matrix κ κ ℂ)ᴴ = 1 :=
-    unitary_mul_conjTranspose (logicalUnitary V u).property
+    mul_conjTranspose_of_mem_unitaryGroup (logicalUnitary V u).property
   have hLu2 :
       (logicalUnitary V u : Matrix κ κ ℂ)ᴴ * (logicalUnitary V u : Matrix κ κ ℂ) = 1 :=
-    unitary_conjTranspose_mul (logicalUnitary V u).property
+    conjTranspose_mul_of_mem_unitaryGroup (logicalUnitary V u).property
   constructor
   · rintro ⟨c, hc1, hc⟩
     refine ⟨star c, by simp [hc1], ?_⟩
@@ -812,12 +803,6 @@ theorem transversalExp_zero (A : ∀ i, Matrix (X i) (X i) ℂ) :
   classical
   rw [transversalExp_eq_exp_sumLocalOp, zero_smul, NormedSpace.exp_zero]
 
-theorem transversalExp_add (A : ∀ i, Matrix (X i) (X i) ℂ) (s t : ℝ) :
-    transversalExp A (s + t) = transversalExp A s * transversalExp A t := by
-  rw [transversalExp_eq_exp_sumLocalOp, transversalExp_eq_exp_sumLocalOp,
-    transversalExp_eq_exp_sumLocalOp, add_smul]
-  exact Matrix.exp_add_of_commute _ _ (((Commute.refl _).smul_left s).smul_right t)
-
 /-- If a matrix `B` is skew-Hermitian (`Bᴴ = -B`), then `NormedSpace.exp (t • B)` is unitary for
 every `t : ℝ`. -/
 theorem exp_smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
@@ -1004,28 +989,17 @@ noncomputable local instance {n : Type*} [Fintype n] [DecidableEq n] :
     NormedAlgebra ℚ (Matrix n n ℂ) :=
   NormedAlgebra.restrictScalars ℚ ℂ (Matrix n n ℂ)
 
-/-- The `ℓ²` operator norm of a unitary matrix is at most `1`. -/
-private theorem l2_opNorm_le_one_of_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : ‖U‖ ≤ 1 := by
-  have hsq : ‖U‖ * ‖U‖ = ‖(1 : Matrix n n ℂ)‖ := by
-    rw [← Matrix.l2_opNorm_conjTranspose_mul_self U, unitary_conjTranspose_mul hU]
-  have h1 : ‖(1 : Matrix n n ℂ)‖ ≤ 1 := by
-    have hdiag : (1 : Matrix n n ℂ) = Matrix.diagonal (fun _ : n ↦ (1 : ℂ)) := rfl
-    rw [hdiag, Matrix.l2_opNorm_diagonal]
-    exact (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun _ ↦ by simp
-  nlinarith [norm_nonneg U]
-
 /-- Right multiplication by a unitary matrix preserves the `ℓ²` operator norm. -/
 private theorem l2_opNorm_mul_unitary {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℂ) {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) :
     ‖A * U‖ = ‖A‖ := by
-  have hU1 : ‖U‖ ≤ 1 := l2_opNorm_le_one_of_unitary hU
+  have hU1 : ‖U‖ ≤ 1 := Universality.norm_unitary_le_one hU
   have hUstar : ‖Uᴴ‖ ≤ 1 := by rwa [Matrix.l2_opNorm_conjTranspose]
   refine le_antisymm ?_ ?_
   · calc ‖A * U‖ ≤ ‖A‖ * ‖U‖ := Matrix.l2_opNorm_mul A U
       _ ≤ ‖A‖ * 1 := mul_le_mul_of_nonneg_left hU1 (norm_nonneg A)
       _ = ‖A‖ := mul_one _
-  · calc ‖A‖ = ‖A * U * Uᴴ‖ := by rw [Matrix.mul_assoc, unitary_mul_conjTranspose hU,
+  · calc ‖A‖ = ‖A * U * Uᴴ‖ := by rw [Matrix.mul_assoc, mul_conjTranspose_of_mem_unitaryGroup hU,
         Matrix.mul_one]
       _ ≤ ‖A * U‖ * ‖Uᴴ‖ := Matrix.l2_opNorm_mul (A * U) Uᴴ
       _ ≤ ‖A * U‖ * 1 := mul_le_mul_of_nonneg_left hUstar (norm_nonneg _)
@@ -1033,7 +1007,7 @@ private theorem l2_opNorm_mul_unitary {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Telescoping bound on powers of contractions in a normed ring: if `‖X‖ ≤ 1` and
 `‖Y‖ ≤ 1`, then `‖X ^ m - Y ^ m‖ ≤ m * ‖X - Y‖` for all `m : ℕ`. -/
-private theorem norm_pow_sub_pow_le {R : Type*} [NormedRing R] {X Y : R}
+theorem norm_pow_sub_pow_le {R : Type*} [NormedRing R] {X Y : R}
     (hX : ‖X‖ ≤ 1) (hY : ‖Y‖ ≤ 1) (m : ℕ) :
     ‖X ^ m - Y ^ m‖ ≤ (m : ℝ) * ‖X - Y‖ := by
   induction m with
@@ -1060,7 +1034,7 @@ private theorem norm_pow_sub_pow_le {R : Type*} [NormedRing R] {X Y : R}
         _ = ((k + 2 : ℕ) : ℝ) * ‖X - Y‖ := by push_cast; ring
 
 /-- First-order difference quotient of `s ↦ NormedSpace.exp (s • B)` at `s = 0`. -/
-private theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableEq n]
+theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableEq n]
     (B : Matrix n n ℂ) {ε : ℕ → ℝ} (hε_pos : ∀ k, 0 < ε k)
     (hε_zero : Tendsto ε atTop (𝓝 0)) :
     Tendsto (fun k ↦ (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1)) atTop (𝓝 B) := by
@@ -1080,7 +1054,7 @@ private theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableE
 /-- Exponential limit lemma for unitary matrices: if `u_k = 1 + ε_k • B_k` are unitary with
 `ε_k > 0`, `ε_k → 0`, `B_k → B`, and `Bᴴ = -B`, then for every `t ≥ 0`,
 `(u_k) ^ ⌊t / ε_k⌋₊ → NormedSpace.exp (t • B)`. -/
-private theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
+theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
     {u Bseq : ℕ → Matrix n n ℂ} {B : Matrix n n ℂ} {ε : ℕ → ℝ} {t : ℝ}
     (hu : ∀ k, u k ∈ Matrix.unitaryGroup n ℂ)
     (hε_pos : ∀ k, 0 < ε k) (hε_zero : Tendsto ε atTop (𝓝 0))
@@ -1130,8 +1104,8 @@ private theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
       (fun k ↦ norm_nonneg _) (fun k ↦ ?_)
     have hY_u : Y k ∈ Matrix.unitaryGroup n ℂ := exp_smul_mem_unitaryGroup hB_skew (ε k)
     have h1 : ‖(u k) ^ m k - Y k ^ m k‖ ≤ (m k : ℝ) * ‖u k - Y k‖ :=
-      norm_pow_sub_pow_le (l2_opNorm_le_one_of_unitary (hu k))
-        (l2_opNorm_le_one_of_unitary hY_u) (m k)
+      norm_pow_sub_pow_le (Universality.norm_unitary_le_one (hu k))
+        (Universality.norm_unitary_le_one hY_u) (m k)
     have h2 : (m k : ℝ) ≤ t / ε k := Nat.floor_le (div_nonneg ht (hε_pos k).le)
     have h3 : (t / ε k) * ‖u k - Y k‖ = t * ‖(ε k)⁻¹ • (u k - Y k)‖ := by
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hε_pos k).le), div_eq_mul_inv, mul_assoc]
@@ -1222,7 +1196,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
         fun n ↦ coeMat (u (φ (n + 1))).val i * (coeMat (u (φ n)).val i)ᴴ := by
       funext n
       simp [v, coeMat, Matrix.star_eq_conjTranspose]
-    rw [hmul_eq, Pi.one_apply, ← unitary_mul_conjTranspose (u₀.val i).property]
+    rw [hmul_eq, Pi.one_apply, ← mul_conjTranspose_of_mem_unitaryGroup (u₀.val i).property]
     exact hmul
   -- Step 2: Project each `v n` onto a nearest point `k n ∈ ScalarKernel Q`.
   have hk_exists : ∀ n : ℕ, ∃ k ∈ (ScalarKernel Q : Set (TransversalGroup Q)),
@@ -1259,7 +1233,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       change coeMat ((v n).val * (k n).val⁻¹) i - 1 =
         (coeMat (v n).val i - coeMat (k n).val i) * coeMat (k n).val⁻¹ i
       rw [hcoeMat_mul, Matrix.sub_mul, hcoeMat_inv,
-        unitary_mul_conjTranspose ((k n).val i).property]
+        mul_conjTranspose_of_mem_unitaryGroup ((k n).val i).property]
     dsimp only [ε]
     rw [hrew, hcoeMat_mul_norm]
   have hε_zero : Tendsto ε atTop (𝓝 0) := by
@@ -1286,9 +1260,9 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
       congr 1
       calc
         (1 : Matrix (X i) (X i) ℂ) = (coeMat g.val i)ᴴ * coeMat g.val i :=
-          (unitary_conjTranspose_mul (g.val i).property).symm
+          (conjTranspose_mul_of_mem_unitaryGroup (g.val i).property).symm
         _ = (coeMat g.val i)ᴴ * (coeMat (k n).val i * (coeMat (k n).val i)ᴴ) * coeMat g.val i := by
-          rw [unitary_mul_conjTranspose ((k n).val i).property, Matrix.mul_one]
+          rw [mul_conjTranspose_of_mem_unitaryGroup ((k n).val i).property, Matrix.mul_one]
         _ = (coeMat g.val i)ᴴ * coeMat (k n).val i * ((coeMat (k n).val i)ᴴ * coeMat g.val i) := by
           simp only [Matrix.mul_assoc]
     rw [hrew, hcoeMat_mul_norm, hε_eq_dist n]
@@ -1322,7 +1296,7 @@ theorem finite_logicalQuotient {Q : QCode (∀ i, X i)} (hDist : Q.DistGE 2) :
     have hzero_seq :
         ∀ n, (A' n i)ᴴ + A' n i + ε' n • ((A' n i)ᴴ * A' n i) = 0 := fun n ↦ by
       have hu1 : (coeMat (w' n).val i)ᴴ * coeMat (w' n).val i = 1 :=
-        unitary_conjTranspose_mul ((w' n).val i).property
+        conjTranspose_mul_of_mem_unitaryGroup ((w' n).val i).property
       rw [hw'_eq n i, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
         Matrix.conjTranspose_smul, star_trivial, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add,
         Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
@@ -1447,14 +1421,6 @@ def transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [De
     (V : Encoder Q κ) : Set (Matrix.unitaryGroup κ ℂ) :=
   {W | ∃ u : TransversalGroup Q, ∃ c : ℂ, ‖c‖ = 1 ∧
     (W : Matrix κ κ ℂ) = c • (logicalUnitary V u : Matrix κ κ ℂ)}
-
-/-- Scaling a unitary matrix by a unit-modulus complex scalar preserves unitarity. -/
-private theorem smul_mem_unitaryGroup {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {c : ℂ} (hc : ‖c‖ = 1) {W : Matrix κ κ ℂ} (hW : W ∈ Matrix.unitaryGroup κ ℂ) :
-    c • W ∈ Matrix.unitaryGroup κ ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, unitary_conjTranspose_mul hW,
-    star_mul_self_of_norm_eq_one hc, one_smul]
 
 /-- The phase-saturated transversal logical set is compact. -/
 theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ]

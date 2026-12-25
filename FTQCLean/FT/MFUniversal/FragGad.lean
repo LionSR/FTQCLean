@@ -108,13 +108,13 @@ theorem mfGadT_gad_prepT (a : W) (l : ℕ) :
 
 /-- The first location of the gadget of the preparation of a magic state is the preparation of
 a magic state on the data wire `1` of the block. -/
-theorem mfGadT_gad_prepT_zero (a : W) : (mfGadT W).gad (prepT a) 0 = prepT (a, dW 1) :=
+theorem mfGadT_gad_prepT_zero (a : W) : (mfGadT W).gad (prepT a) 0 = prepT (a, CompiledEC.dq 1) :=
   (mfGadT_gad_prepT a 0).trans (tPrepL_getD_zero _ _)
 
 /-- The data wires of the block of a qubit are qubits of the next level. -/
 theorem bit1_dW {bit : W → Bool} {a : W} (ha : bit a = false) (i : Fin 7) :
-    (mfGadT W).bit1 bit (a, dW i) = false := by
-  change (bit a || MFSteane.mfBit (dW i)) = false
+    (mfGadT W).bit1 bit (a, CompiledEC.dq i) = false := by
+  change (bit a || MFSteane.mfBit (CompiledEC.dq i)) = false
   rw [ha]
   rfl
 

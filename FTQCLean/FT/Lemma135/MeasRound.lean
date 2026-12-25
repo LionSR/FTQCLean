@@ -31,7 +31,7 @@ Lemma 13.5 and its proof, Theorem 12.1, Definitions 10.12 and 10.15.
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod eigProj_mul_eigProj)
+open CliffordMeasurement (eigProj zpowMod eigProj_mul_eigProj)
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
 
@@ -79,11 +79,6 @@ def measRoundSpace (Ubar : Matrix L L ℂ) (s : ℕ) (o : ZMod r) :
     · simp only [Matrix.smul_mul, h.kill hs c hc, smul_zero]
 
 variable {D}
-
-theorem mem_measRoundSpace {Ubar : Matrix L L ℂ} {s : ℕ} {o : ZMod r}
-    {K : Matrix (∀ i, X i) (∀ i, X i) ℂ} :
-    K ∈ D.measRoundSpace Ubar s o ↔ D.IsMeasRound Ubar s o K :=
-  Iff.rfl
 
 /-- A round with `s` faults is a round with more faults. -/
 theorem IsMeasRound.mono {Ubar : Matrix L L ℂ} {s s' : ℕ} {o : ZMod r}

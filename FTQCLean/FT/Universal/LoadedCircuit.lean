@@ -146,12 +146,6 @@ noncomputable def outFrom [DecidableEq Out] (r : C.ViewRealization R F)
     (ρ₀ : Matrix (L × R) (L × R) ℂ) (o : Out) : ℝ :=
   ∑ m, ∑ x with C.read m x = o, ∑ e, (r.stateFrom ρ₀ (n + 2) m (x, e) (x, e)).re
 
-/-- The run from the product of the input of the circuit and the state of the environment is
-the run of the realization. -/
-theorem stateFrom_inState (r : C.ViewRealization R F) (t : ℕ) :
-    r.stateFrom (C.inState ⊗ₖ r.env) t = r.toRealization.state t :=
-  rfl
-
 /-- The outcome distribution of the run from the product of the input of the circuit and the
 state of the environment is that of the realization. -/
 theorem outFrom_inState [DecidableEq Out] (r : C.ViewRealization R F) :

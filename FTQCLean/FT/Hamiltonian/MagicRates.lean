@@ -30,7 +30,7 @@ rectangle.
 * `QHam.jbad_eq`: the bad locations for faults `Φ` are those of the faults of `Φ` in the
   simulation, and the first rectangles of the register qubits whose encoder has a fault.
 * `QHam.norm_sum_superset_jbad_le`: Lemma 15.7 for one level with two rates.
-* `QHam.isLocallyBounded_of_le`: larger rates.
+* `IsLocallyBounded.mono_rate`: larger rates.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312) with eqs. (15.59)-(15.104), applied to the gadgets with
@@ -44,7 +44,7 @@ namespace QHam
 open CSSTower HTower STower ATower MTower MInj QCoh CoherentTower AmplitudeRep
 
 /-- A weight locally bounded with nonnegative rates is locally bounded with larger rates. -/
-theorem isLocallyBounded_of_le {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*}
+theorem _root_.IsLocallyBounded.mono_rate {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*}
     [SeminormedAddCommGroup E] {W : Finset Loc → E} {p p' : Loc → ℝ}
     (hW : IsLocallyBounded W p) (hp : ∀ l, 0 ≤ p l) (hle : ∀ l, p l ≤ p' l) :
     IsLocallyBounded W p' := fun S =>

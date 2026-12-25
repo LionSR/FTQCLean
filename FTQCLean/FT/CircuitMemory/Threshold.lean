@@ -66,8 +66,8 @@ theorem memory_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2)
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          statDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
@@ -104,8 +104,8 @@ theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          statDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
@@ -152,10 +152,10 @@ theorem memory_zero_decoded_tv_le_hook (zL : V → F2) (horth : ∀ a b, S.hX a 
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+        statDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := S) (T := T) ⊥))
               (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
@@ -186,10 +186,10 @@ theorem memory_zero_decoded_tv_le (zL : V → F2) (horth : ∀ a b, S.hX a ⬝�
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+        statDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := S) (T := T) ⊥))
               (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /

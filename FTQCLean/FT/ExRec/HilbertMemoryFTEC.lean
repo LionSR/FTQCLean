@@ -225,10 +225,6 @@ theorem enc2_comp_jrV (r : R2) (κ : Fin 2) : enc2 r ∘ jrV κ = enc1 (r κ.cas
 
 theorem enc2_comp_inl (r : R2) : enc2 r ∘ Sum.inl = enc1 (r 2) := rfl
 
-theorem enc1_injective : Function.Injective enc1 := fun r r' h => by
-  funext p
-  exact congrFun h (p.1, p.2, 0)
-
 /-- **The records of one part of the gadget, the others unchanged.** -/
 theorem eq_enc2_update_iff {g : Fin 3} {jr : RIdx → CQ}
     (hc : ∀ r, enc2 r ∘ jr = enc1 (r g))
@@ -250,9 +246,6 @@ theorem eq_enc2_update_iff {g : Fin 3} {jr : RIdx → CQ}
   · rintro rfl
     refine ⟨fun x hx => hoff r s x hx, ?_⟩
     rw [hc, Function.update_self]
-
-theorem jrV_injective (κ : Fin 2) : Function.Injective (jrV κ) := fun q q' h => by
-  simpa [jrV] using h
 
 theorem enc2_update_off_jrV (κ : Fin 2) (r : R2) (s : R1) (x : CQ)
     (hx : ∀ q, jrV κ q ≠ x) : enc2 (Function.update r κ.castSucc s) x = enc2 r x := by
@@ -560,11 +553,6 @@ theorem vSt_step {l : ℕ} (hl : l < 38) : vSt l ≤ vSt (l + 1) ∧ vSt (l + 1)
   unfold vSt
   split_ifs <;> omega
 
-theorem liftI_zero' {α β : Type} [Fintype α] [Fintype β] [DecidableEq β] (ι : α → β) :
-    liftI ι (0 : Matrix (α → F2) (α → F2) ℂ) = 0 := by
-  ext
-  simp [liftI]
-
 /-- **Allowed operators of a part of the channel gadget, placed, are allowed operators of the
 channel gadget.** -/
 theorem liftI_mem_ftLocSet {ι : ECQ → ECQ2} (hι : Function.Injective ι) {L : ℕ} {G : KFam Reg}
@@ -636,7 +624,7 @@ theorem verKey (κ : Fin 2) (off off' : ℕ)
   by_cases hA : ∀ g, (∀ q, jrV κ q ≠ g) → c g = enc2 (rs (off + vSt l)) g
   · by_cases hB : c ∘ jrV κ = enc1 (rs (off + vSt (l + 1)) κ.castSucc)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 theorem ftGate_e {t : ℕ} (ht : t < 42) : ftGate (76 + t) = liftK Sum.inl (eGate t) := by
@@ -673,7 +661,7 @@ theorem ecKey {F F' : Finset ℕ} (hFF : ∀ t < 42, 184 + t ∈ F → 76 + t �
   by_cases hA : ∀ g, (∀ q, (Sum.inl q : CQ) ≠ g) → c g = enc2 (rs (184 + t)) g
   · by_cases hB : c ∘ Sum.inl = enc1 (rs (184 + t + 1) 2)
     · rw [ite_eq_left hA, ite_eq_left hB, ite_eq_left (hiff.1 ⟨hA, hB⟩), one_smul]
-    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero', smul_zero]
+    · rw [ite_eq_right hB, ite_eq_right fun h => hB (hiff.2 h).2, liftI_zero, smul_zero]
   · rw [ite_eq_right hA, ite_eq_right fun h => hA (hiff.2 h).1, zero_smul]
 
 /-! ### Theorem 12.5 for the memory gadget -/

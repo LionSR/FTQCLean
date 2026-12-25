@@ -421,14 +421,14 @@ theorem IsSymmExt.pow {Γ : KrausFamily α (β × β)} {N : KrausFamily α β} (
   refine ⟨isTP_symmExtPow h.isTP n, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPow Γ n).map)
       (g := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, single_one_eq_piKron,
           KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
           partialTraceRight_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
         simp only [h.left]
     exact congrArg (· ρ) this
   · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
       (g := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, single_eq_piKron,
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, single_one_eq_piKron,
           KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
           partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
         simp only [h.right]

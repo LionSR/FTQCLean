@@ -266,7 +266,7 @@ theorem verShorStateCircuit_pauliBranch_isFTECH [Nonempty Q] (F : S.Frame lam κ
     funext fun i => funext fun j => hγE i j
   choose c hc using fun i j => exists_toMatrix_eq_smul_lprod_siteP (E i j)
   rw [verShorStateCircuit_pauliBranch_eq_smul S t ρ hc]
-  exact Submodule.smul_mem _ _ (Gadget.mem_ftecSpace.2 (isFTECH_mono'
+  exact Submodule.smul_mem _ _ (Gadget.mem_ftecSpace.2 (Gadget.IsFTECH.mono
     (shorStateCircuit_pauliBranch_isFTECH F z hMin hd ρ
       (shorStateCircuit_isPauliFault_shorFill E hPf)) (card_shorFillSet_le S t hE Ψ)))
 
@@ -307,7 +307,7 @@ structure CatRec (Q : Type) [Fintype Q] where
   /-- The readout records of the cat states. -/
   ρ : ℕ → ℕ → Q → F2
   /-- The branches of the verified cat preparations. -/
-  cb : ℕ → ℕ → VerCat (catDeg Q)
+  cb : ℕ → ℕ → VerCat (catWidth Q)
 
 /-- The cat states of a branch: the accepted outputs of the verified preparations with `t`
 rounds of checks, on the register `Q`. -/

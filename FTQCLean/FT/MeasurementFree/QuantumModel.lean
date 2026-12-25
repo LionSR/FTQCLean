@@ -133,10 +133,6 @@ end MOp
 def mskel {Q L : Type} (P : List (L × MOp Q)) : List (L × BitTower.Instr Q Unit) :=
   skel (P.map fun x => (x.1, x.2.skelOp))
 
-theorem map_fst_mskel {Q L : Type} (P : List (L × MOp Q)) :
-    (mskel P).map Prod.fst = P.map Prod.fst := by
-  simp [mskel, Function.comp_def]
-
 /-! ### States and the X picture -/
 
 /-- **The state of one picture**: the bits of the qubits, the record, and the log of the inputs
@@ -310,9 +306,6 @@ end CSS
 section Frame
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
-
-theorem bool_four (x y : Bool) : x + y + x + y = false := by
-  cases x <;> cases y <;> rfl
 
 theorem pf_add_zero_add_add_zero (f : PF) : f + 0 + f + 0 = 0 := by
   obtain ⟨⟨a, b⟩, c⟩ := f

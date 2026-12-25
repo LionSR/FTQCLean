@@ -76,10 +76,6 @@ theorem Op.IsCSSOn.tapeOp {m : ℕ} {o : Op} (h : o.IsCSSOn m) (p : Pic) :
   rw [Op.qubits_tapeOp]
   exact h
 
-/-- The low bit of a boolean. -/
-private theorem testBit_toNat_zero (b : Bool) : b.toNat.testBit 0 = b := by
-  cases b <;> rfl
-
 /-- **A tape bit is a fault**: in the picture `p`, a location with the tape bit `w` and the CSS
 fault of the component `k` takes the step of `AGP.Op.tapeOp` with the zero tape and the CSS
 fault of `w` (at a location whose outcome is a tape bit) or of `k` (elsewhere). -/
@@ -90,7 +86,7 @@ theorem step_tapeOp {m : ℕ} [NeZero m] {L : Type} [DecidableEq L] (o : Op) (p 
         ((o.tapeOp p).pf p (if o.isTape p then w.toNat else k)) 0 s := by
   cases p <;> cases o <;>
     simp only [Op.tapeOp, Op.isTape, Op.toCSS, Op.pf, Op.basis, Pic.basis, Bool.not_false,
-      Bool.not_true, Bool.false_eq_true, ↓reduceIte, testBit_toNat_zero] <;>
+      Bool.not_true, Bool.false_eq_true, ↓reduceIte, testBit_boolToNat] <;>
     (try split) <;>
     simp [CSSTower.step]
 

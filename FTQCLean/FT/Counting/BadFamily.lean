@@ -137,9 +137,6 @@ instance instDecidableAvoiding [DecidableEq Ω] (F : BadFamily Ω) (X : Finset �
     Decidable (F.Avoiding X) :=
   inferInstanceAs (Decidable (∀ f ∈ F, ¬ f ⊆ X))
 
-theorem avoiding_empty (X : Finset Ω) : (∅ : BadFamily Ω).Avoiding X :=
-  fun _ hf => (notMem_empty _ hf).elim
-
 theorem Avoiding.mono {F : BadFamily Ω} {X Y : Finset Ω} (h : F.Avoiding X) (hYX : Y ⊆ X) :
     F.Avoiding Y :=
   fun f hf hfY => h f hf (hfY.trans hYX)
@@ -170,10 +167,6 @@ theorem enumerator_mono (F : BadFamily Ω) {p q : Ω → ℝ} (hp : ∀ i, 0 ≤
     (hpq : ∀ i, p i ≤ q i) : F.enumerator p ≤ F.enumerator q :=
   sum_le_sum fun _ _ => prod_le_prod₀ (fun i _ => hp i) fun i _ => hpq i
 
-theorem enumerator_le_of_subset {F G : BadFamily Ω} (hFG : F ⊆ G) {p : Ω → ℝ}
-    (hp : ∀ i, 0 ≤ p i) : F.enumerator p ≤ G.enumerator p :=
-  sum_le_sum_of_subset_of_nonneg hFG fun _ _ _ => prod_nonneg fun i _ => hp i
-
 theorem enumerator_biUnion_le {ι : Type*} [DecidableEq Ω] (s : Finset ι)
     (F : ι → BadFamily Ω) {p : Ω → ℝ} (hp : ∀ i, 0 ≤ p i) :
     enumerator (s.biUnion F) p ≤ ∑ a ∈ s, (F a).enumerator p :=
@@ -190,9 +183,6 @@ theorem LE.refl (F : BadFamily Ω) : F.LE F :=
 
 theorem LE.trans {F G H : BadFamily Ω} (hFG : F.LE G) (hGH : G.LE H) : F.LE H :=
   fun X hH => hFG X (hGH X hH)
-
-theorem LE.of_subset {F G : BadFamily Ω} (hFG : F ⊆ G) : F.LE G :=
-  fun _ hG f hf => hG f (hFG hf)
 
 /-- A bad family `F` is dominated by `G` if and only if every member of `F` contains some member
 of `G` (He–Nguyen–Pattison, Definition 2.9). -/

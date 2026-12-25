@@ -29,7 +29,7 @@ def bothBanks (r : Log) : Boundary := ⟨repeated r, repeated r⟩
 
 def flipLog : Log := { zeroLog with bit.raw := Pi.single 0 1 }
 
-noncomputable def bothFlip := dataBitFlip ⊗ₖ dataBitFlip
+noncomputable def bothFlip := Clifford.qubitX ⊗ₖ Clifford.qubitX
 
 /-- A concrete pair fault hits both data blocks before the ECs. -/
 theorem both_flip_action (i : Wire) :

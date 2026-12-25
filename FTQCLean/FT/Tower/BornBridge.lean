@@ -270,6 +270,12 @@ def qupd (l : L) : Op Q → Bool → (L → Bool) → L → Bool
   | _, _, r => r
 
 omit [Fintype Q] [DecidableEq Q] in
+/-- A location changes no other cell of the record. -/
+theorem qupd_of_ne {l j : L} (hj : j ≠ l) (op : Op Q) (c : Bool) (r : L → Bool) :
+    qupd l op c r j = r j := by
+  cases op <;> simp [qupd, Function.update_of_ne hj]
+
+omit [Fintype Q] [DecidableEq Q] in
 theorem bvec_upd (x : Q → Bool) (q : Q) (c : Bool) [DecidableEq Q] :
     Function.update x q c = x + Pi.single q (x q + c) := by
   funext i
@@ -281,6 +287,12 @@ theorem bool_add_add_self (a b : Bool) : a + (a + b) = b := by
   cases a <;> cases b <;> rfl
 
 theorem bool_false_add (b : Bool) : false + b = b := by
+  cases b <;> rfl
+
+theorem bool_add_false (b : Bool) : b + false = b := by
+  cases b <;> rfl
+
+theorem bool_add_self (b : Bool) : b + b = false := by
   cases b <;> rfl
 
 theorem bool_add_add_self' (a b c : Bool) : a + (a + b + c) = b + c := by
@@ -523,6 +535,13 @@ omit [DecidableEq L] in
 theorem kprod_snoc (P : List (L × Op Q)) (x : L × Op Q) (m : L → Bool) :
     kprod β F (P ++ [x]) m = kraus (β x.1) x.2 (F x.1) (m x.1) * kprod β F P m := by
   simp [kprod, List.foldl_append]
+
+omit [DecidableEq L] in
+/-- The Kraus operator of a branch depends only on the bases of the locations of the program. -/
+theorem kprod_congr_basis {β β' : L → Bool} (F : L → Fault) {P : List (L × Op Q)}
+    (h : ∀ x ∈ P, β x.1 = β' x.1) (m : L → Bool) :
+    kprod β F P m = kprod β' F P m :=
+  foldl_congr_mem (fun x hx M => by rw [h x hx]) 1
 
 theorem kprod_update {P : List (L × Op Q)} {l : L} (hl : l ∉ P.map Prod.fst) (m : L → Bool)
     (c : Bool) : kprod β F P (Function.update m l c) = kprod β F P m :=

@@ -414,11 +414,11 @@ theorem le_tvDist_mixedDecodedOutLaw_parity {Q D O : Type} [Fintype Q] [Decidabl
     (hL : ∀ i ∈ 𝓑, (dem c δ Λ).L *ᵥ F2.indicator (G i) = v) {r p : ℝ} (hr0 : 0 ≤ r)
     (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (1 - ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i))) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (PostSelect.dirac o₀)) := by
   rw [liftIdeal_delta]
   have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      fun E => PostSelect.dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
     funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
   unfold mixedDecodedOutLaw
@@ -468,8 +468,8 @@ theorem le_tvDist_mixedDecodedOutLaw_parity_pow {Q D O : Type} [Fintype Q] [Deci
     (hN : ∀ i ∈ 𝓑, (G i).card = N) (hk : N < 2 * k) (hkN : k ≤ N) {r p : ℝ} (hr0 : 0 ≤ r)
     (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (1 - (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (PostSelect.dirac o₀)) := by
   refine le_trans ?_ (le_tvDist_mixedDecodedOutLaw_parity c δ Λ dec ρ d₀ o₀ hdet G 𝓑 hinj
     hdisj hv hH hL hr0 hp1 hq)
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
@@ -501,8 +501,8 @@ theorem le_tvDist_mixedDecodedOutLaw_parity_pow_of_le {Q D O : Type} [Fintype Q]
     (hN : ∀ i ∈ 𝓑, (G i).card = N) (hk : N ≤ 2 * k) (hkN : k ≤ N) {r p : ℝ} (hr0 : 0 ≤ r)
     (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (1 - (1 - (N.choose k : ℝ) * (r ^ k * (1 - p) ^ k)) ^ 𝓑.card) / 2 ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (PostSelect.dirac o₀)) := by
   refine le_trans ?_ (le_tvDist_mixedDecodedOutLaw_parity c δ Λ dec ρ d₀ o₀ hdet G 𝓑 hinj
     hdisj hv hH hL hr0 hp1 hq)
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1

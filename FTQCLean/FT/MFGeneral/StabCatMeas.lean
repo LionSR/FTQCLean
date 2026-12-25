@@ -169,7 +169,7 @@ theorem ro_ideal {ks : List D} (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
         simp only [List.mem_cons, hx, false_or]
     rw [h4, h5, List.toFinset_cons, sum_insert (fun h => hk.1 (List.mem_toFinset.1 h)), sgn_add]
     congr 1
-    rw [hadM, of_apply, hb, hv, Function.update_self]
+    rw [hadM, of_apply, PauliFrame.FlagHilbert.hadA, hv, Function.update_self]
     ring
 
 /-! ### The program -/

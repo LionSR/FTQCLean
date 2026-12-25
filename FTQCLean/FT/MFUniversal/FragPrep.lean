@@ -46,6 +46,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open HilbertMB.CompiledEC (dq)
 
 namespace HilbertMB
 
@@ -90,7 +91,8 @@ theorem on1_ketAbra {W : Type} [Fintype W] [DecidableEq W] (c : W) (m : F2) :
     MFSteane.labOf_singleton_eq_iff, Finset.mem_singleton]
   have hl : (labOf {c} σ).val c = σ c := by simp [labOf]
   rw [hl]
-  rcases f2_cases (σ c) with h | h <;> rw [h] <;> split_ifs <;> simp_all [div_eq_inv_mul]
+  rcases F2.eq_zero_or_eq_one (σ c) with h | h <;> rw [h] <;> split_ifs <;>
+    simp_all [div_eq_inv_mul]
 
 /-- The location of the encoder with the magic state as input for a location of
 `MemEC.injOp`. -/
@@ -150,15 +152,15 @@ theorem isEncOp_or_tOp {n : ℕ} (hn : n < 21) : IsEncOp (tOp n) ∨ ∃ q, tOp 
     Or.inl trivial]
 
 /-- **The encoder with the magic state as input composes to `|Ā⟩⟨x|`** up to the nonzero
-constant `MemEC.encK`, placed on the qubits `b`. -/
+constant `Steane713.Ancilla.scale`, placed on the qubits `b`. -/
 theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {Y : ℕ → Matrix (X → F2) (X → F2) ℂ}
     (hY : ∀ l < 21, Y l ∈ Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) :
-    ∃ x, prodUpTo Y 21 = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, prodUpTo Y 21 = liftI b (Steane713.Ancilla.scale • colOp MemTower.magV x) := by
   have h : ∀ n < 21, ∃ M, Y n = liftI b M ∧ ∃ o, M = (tOp n).gate () o := by
     intro n hn
     have hYn := hY n hn
-    rw [tPrepL_eq, MFSteane.getD_map_of_lt _ (by simpa using hn) 0,
+    rw [tPrepL_eq, FTQCLean.Cert.PMat.getD_map_of_lt _ _ 0 _ (by simpa using hn),
       List.getD_eq_getElem _ _ (by simpa using hn), List.getElem_range] at hYn
     obtain ⟨k, hk⟩ := hYn
     obtain ⟨o, ho⟩ := exists_tW_op hb _ (isEncOp_or_tOp hn) k
@@ -195,35 +197,35 @@ theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
 /-! ### The encoder on the data wires of a block -/
 
 /-- The data wires of a block are different wires. -/
-theorem dW_injective : Function.Injective dW := fun i j h => by
-  simpa [dW] using h
+theorem dW_injective : Function.Injective dq := fun i j h => by
+  simpa [dq] using h
 
 /-- **An operator on the data wires of a block with the identity on the workspace** is the
 operator placed on the data wires. -/
 theorem submatrix_wkEquiv_eq_liftI (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
-    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dW Φ := by
+    (Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm = liftI dq Φ := by
   ext σ τ
   obtain ⟨⟨d, w⟩, rfl⟩ := wkEquiv.surjective σ
   obtain ⟨⟨d', w'⟩, rfl⟩ := wkEquiv.surjective τ
-  have hd : ∀ (d : Fin 7 → F2) (w : Wk), wkEquiv (d, w) ∘ dW = d := fun _ _ => rfl
-  have hoff : OffImg dW (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
+  have hd : ∀ (d : Fin 7 → F2) (w : Wk), wkEquiv (d, w) ∘ dq = d := fun _ _ => rfl
+  have hoff : OffImg dq (wkEquiv (d, w)) (wkEquiv (d', w')) ↔ w = w' := by
     constructor
     · intro h
       obtain ⟨a, b, r, x⟩ := w
       obtain ⟨a', b', r', x'⟩ := w'
-      have h1 : ∀ c : Fin 3, c ≠ 0 → ∀ i, ∀ j, dW j ≠ Sum.inl (Sum.inl (c, i)) :=
+      have h1 : ∀ c : Fin 3, c ≠ 0 → ∀ i, ∀ j, dq j ≠ Sum.inl (Sum.inl (c, i)) :=
         fun c hc i j hj => hc (by
-          simp only [dW, Sum.inl.injEq, Prod.mk.injEq] at hj
+          simp only [dq, Sum.inl.injEq, Prod.mk.injEq] at hj
           exact hj.1.symm)
       simp only [Prod.mk.injEq]
       refine ⟨funext fun i => ?_, funext fun i => ?_, funext fun q => ?_, funext fun q => ?_⟩
       · simpa [wkEquiv, gl] using h _ (h1 1 (by decide) i)
       · simpa [wkEquiv, gl] using h _ (h1 2 (by decide) i)
-      · exact h (Sum.inl (Sum.inr q)) fun j hj => by simp [dW] at hj
-      · exact h (Sum.inr q) fun j hj => by simp [dW] at hj
+      · exact h (Sum.inl (Sum.inr q)) fun j hj => by simp [dq] at hj
+      · exact h (Sum.inr q) fun j hj => by simp [dq] at hj
     · rintro rfl b hb
       rcases b with (⟨c, i⟩ | ρ) | x
-      · have hc : c ≠ 0 := fun h => hb i (by simp [dW, h])
+      · have hc : c ≠ 0 := fun h => hb i (by simp [dq, h])
         change gl d _ _ (c, i) = gl d' _ _ (c, i)
         simp [gl, hc]
       · rfl
@@ -259,7 +261,7 @@ its length, are multiples of `|Ā⟩⟨x|` placed on the qubits `b`. -/
 theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
     (hb : Function.Injective b) {n : ℕ} (hn : 21 ≤ n) {M : Matrix (X → F2) (X → F2) ℂ}
     (hM : M ∈ prodSet (fun l => Set.range ((tPrepL b).getD l (WLoc.idle ∅)).fam.op) n) :
-    ∃ x, M = liftI b (MemEC.encK • MemEC.ketBra MemTower.magV x) := by
+    ∃ x, M = liftI b (Steane713.Ancilla.scale • colOp MemTower.magV x) := by
   obtain ⟨Y, hY, rfl⟩ := hM
   obtain ⟨x, hx⟩ := prodUpTo_tPrepL hb fun l hl => hY l (by omega)
   refine ⟨x, ?_⟩
@@ -268,16 +270,16 @@ theorem mem_prodSet_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 →
 
 /-- An operator times `|ζ⟩⟨x|` is `|Φ ζ⟩⟨x|`. -/
 theorem mul_ketBra (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) (ζ : (Fin 7 → F2) → ℂ)
-    (x : Fin 7 → F2) : Φ * MemEC.ketBra ζ x = MemEC.ketBra (Φ *ᵥ ζ) x := by
+    (x : Fin 7 → F2) : Φ * colOp ζ x = colOp (Φ *ᵥ ζ) x := by
   ext w v
-  by_cases h : v = x <;> simp [MemEC.ketBra, Matrix.mul_apply, mulVec, dotProduct, h]
+  by_cases h : v = x <;> simp [colOp, Matrix.mul_apply, mulVec, dotProduct, h]
 
 /-- **The data wires of an operator whose environment slices are products of the encoder with
 the magic state as input are fixed by every operator of the data wires fixing `|Ā⟩`.** -/
 theorem kron_mul_eq_of_esl_tPrepL {Eb : Type} [Fintype Eb] [DecidableEq Eb] {n : ℕ}
     (hn : 21 ≤ n) {N0 : Matrix (Reg2 × (ECQ2 → Eb)) (Reg2 × (ECQ2 → Eb)) ℂ}
     (hsl : ∀ e e', EnvSlice.esl e e' N0 ∈ Submodule.span ℂ
-      (prodSet (fun l => Set.range ((tPrepL dW).getD l (WLoc.idle ∅)).fam.op) n))
+      (prodSet (fun l => Set.range ((tPrepL dq).getD l (WLoc.idle ∅)).fam.op) n))
     {Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} (hΦ : Φ *ᵥ MemTower.magV = MemTower.magV) :
     ((Φ ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
       (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ)) * N0 = N0 := by
@@ -302,7 +304,7 @@ theorem mfCode_conj_logOp {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2
     ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).Dᴴ *
         (L ⊗ₖ (1 : Matrix (MRb × (ECQ2 → Eb)) (MRb × (ECQ2 → Eb)) ℂ)) *
         ((mfCodeOf false).envExt (ECQ2 → Eb) e₀).D =
-      (MemTower.phiL (L.submatrix MemTower.eF.symm MemTower.eF.symm) ⊗ₖ
+      (MemTower.phiL (L.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm) ⊗ₖ
         (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
@@ -373,14 +375,14 @@ variable {W : Type}
 Sections 13.5, 15.3.1): the encoder with input `T|+⟩` on the data wires of the block of
 `a`. -/
 noncomputable def tPrepG (a : W) : List (WLoc (W × ECQ2)) :=
-  tPrepL fun i => (a, dW i)
+  tPrepL fun i => (a, dq i)
 
 /-- The locations of the gadget of a preparation of a magic state are the locations of the
 encoder on the data wires of a block, placed on the block of the qubit. -/
 theorem tPrepG_getD (a : W) (l : ℕ) :
     (tPrepG a).getD l (WLoc.idle ∅) =
-      ((tPrepL dW).getD l (WLoc.idle ∅)).map (Function.Embedding.sectR a ECQ2) := by
-  have h : tPrepG a = (tPrepL dW).map (WLoc.map (Function.Embedding.sectR a ECQ2)) := rfl
+      ((tPrepL dq).getD l (WLoc.idle ∅)).map (Function.Embedding.sectR a ECQ2) := by
+  have h : tPrepG a = (tPrepL dq).map (WLoc.map (Function.Embedding.sectR a ECQ2)) := rfl
   rw [h, getD_map_wlocMap]
 
 variable [Fintype W] [DecidableEq W]
@@ -403,7 +405,7 @@ theorem gadOK0_prepT {bit : W → Bool} {a : W} (ha : bit a = false)
       (CompiledEC.gOp ((KFam.chain f a0 ((mfGad W).M + 1)).op p)) 0 := by
   set g0 : W → (ECQ2 → F2) × (ECQ2 → Eb) := fun c => (0, fun x => e (c, x))
   have hloc : ∀ l ≤ (mfGad W).M, ∀ x, IsBlockLocal ((f (a0 + l)).op x)
-      ({a} ×ˢ ((tPrepL dW).getD l (WLoc.idle ∅)).supp) := by
+      ({a} ×ˢ ((tPrepL dq).getD l (WLoc.idle ∅)).supp) := by
     intro l hl x
     have h := h1 l hl x
     rwa [tPrepG_getD, WLoc.supp_map, ← Finset.singleton_product] at h
@@ -414,7 +416,7 @@ theorem gadOK0_prepT {bit : W → Bool} {a : W} (ha : bit a = false)
   obtain ⟨hs, p', hres⟩ := CompiledEC.res_chain a g0 f a0 _ hsupp _ le_rfl p
   have hsl : ∀ e1 e2, EnvSlice.esl e1 e2
       ((KFam.chain (fun l => CompiledEC.resK a g0 (f l)) a0 ((mfGad W).M + 1)).op p') ∈
-        Submodule.span ℂ (prodSet (fun l => Set.range ((tPrepL dW).getD l (WLoc.idle ∅)).fam.op)
+        Submodule.span ℂ (prodSet (fun l => Set.range ((tPrepL dq).getD l (WLoc.idle ∅)).fam.op)
           ((mfGad W).M + 1)) := by
     refine esl_chain_mem (fun l => CompiledEC.resK a g0 (f l)) a0 _ ((mfGad W).M + 1)
       (fun l hl k e1 e2 => ?_) ((mfGad W).M + 1) le_rfl p'
@@ -422,7 +424,7 @@ theorem gadOK0_prepT {bit : W → Bool} {a : W} (ha : bit a = false)
     rw [tPrepG_getD] at hc
     obtain ⟨A, hA⟩ := WSpec.cohIdealOn_resK a g0
       (KFam.CohIdealOn.of_spanLE hc (WLoc.spanLE_map_liftK _ _)) k
-    rw [hA, esl_sum]
+    rw [hA, Kit.esl_sum]
     refine Submodule.sum_mem _ fun c _ => ?_
     rw [EnvSlice.esl_kron]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨c, rfl⟩)

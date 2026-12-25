@@ -319,12 +319,6 @@ noncomputable def next : JLevel A R where
   ι := injQ (fixT lv.B lv.regT) lv.ι
   wl r := Sum.inl (r, 0)
 
-/-- The slices of the next level: the injection prefix followed by `FT` of the slice. -/
-theorem slice_next (σ : Matrix (R → F2) (R → F2) ℂ) (κ : A.C.L → Bool) :
-    (lv.next.toI σ).slice κ = preCat (sft (fixT ((lv.toI σ).slice κ) lv.regT))
-      (injPre (fixT ((lv.toI σ).slice κ) lv.regT) lv.ι) :=
-  rfl
-
 end JLevel
 
 end MInj

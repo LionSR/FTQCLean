@@ -322,7 +322,7 @@ theorem exists_clifford_blockAt_eq {e : κ → ι} (he : Function.Injective e)
       ∀ s, blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ) = (C : Matrix (κ → F2) (κ → F2) ℂ) := by
   obtain ⟨c, V, hV, hCV⟩ := Clifford.exists_smul_mem_closure_gateSet ⟨C, hC⟩
   obtain ⟨W, hW, hb, hs⟩ := exists_closure_gateSet_blockAt_eq he hV
-  refine ⟨⟨c • (W : Matrix (ι → F2) (ι → F2) ℂ), Universality.smul_mem_unitaryGroup
+  refine ⟨⟨c • (W : Matrix (ι → F2) (ι → F2) ℂ), smul_mem_unitaryGroup
       (norm_eq_one_of_val_eq_smul hCV) W.property⟩,
     Universality.smul_mem_clifford (Clifford.closure_gateSet_le hW) rfl, hb.smul c,
     fun s => ?_⟩

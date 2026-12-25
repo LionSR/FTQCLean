@@ -130,7 +130,7 @@ variable {M : ℕ} {B : Type} [Fintype B] [DecidableEq B]
 /-- The purification `Ω((r, e), b) = ∑_x K_e(b, x) Φ(x, r)` of the output of `K ⊗ id_R` on the
 maximally entangled state: reference `r`, environment (Kraus index) `e`, output `b`. -/
 noncomputable def purifiedOutput (K : KrausFamily (Fin M) B) : (Fin M × K.Index) × B → ℂ :=
-  fun p ↦ ∑ x, K.op p.1.2 p.2 x * maxEntVec (Fin M) (x, p.1.1)
+  fun p ↦ ∑ x, K.op p.1.2 p.2 x * IndependentNoise.maxEntVec (Fin M) (x, p.1.1)
 
 /-- The state `ω_{RE}` of the reference and the environment. -/
 noncomputable def refEnvState (K : KrausFamily (Fin M) B) :
@@ -138,7 +138,7 @@ noncomputable def refEnvState (K : KrausFamily (Fin M) B) :
   ptrR (vecMulVec (purifiedOutput K) (star (purifiedOutput K)))
 
 theorem maxEntState_eq_vecMulVec (k : Type) [Fintype k] [DecidableEq k] (p q : k × k) :
-    maxEntState k p q = maxEntVec k p * star (maxEntVec k q) := by
+    maxEntState k p q = IndependentNoise.maxEntVec k p * star (IndependentNoise.maxEntVec k q) := by
   simp [maxEntState, maxEntCol, Matrix.mul_apply, conjTranspose_apply]
 
 omit [Fintype B] [DecidableEq B] in
@@ -360,10 +360,11 @@ theorem overlap_eq_sum_normSq [NeZero M] {ι : Type} [Fintype ι] {w : ι → Fi
     {σ : Matrix (Fin M × Fin M) (Fin M × Fin M) ℂ}
     (hσ : ∀ p q, σ p q = ∑ k, w k p * star (w k q)) :
     maxEntangledOverlap M σ =
-      ∑ k, Complex.normSq (∑ p, star (maxEntVec (Fin M) p) * w k p) := by
+      ∑ k, Complex.normSq (∑ p, star (IndependentNoise.maxEntVec (Fin M) p) * w k p) := by
   rw [maxEntangledOverlap_def, ← maxEntState_fin_eq_omegaProj]
   have : (maxEntState (Fin M) * σ).trace =
-      ((∑ k, Complex.normSq (∑ p, star (maxEntVec (Fin M) p) * w k p) : ℝ) : ℂ) := by
+      ((∑ k, Complex.normSq (∑ p, star (IndependentNoise.maxEntVec (Fin M) p) * w k p) : ℝ) :
+      ℂ) := by
     push_cast
     simp only [Complex.normSq_eq_conj_mul_self, ← Complex.star_def, star_sum, star_mul',
       star_star, Finset.sum_mul_sum]
@@ -379,7 +380,7 @@ theorem overlap_eq_sum_normSq [NeZero M] {ι : Type} [Fintype ι] {w : ι → Fi
 /-- The coefficient `∑_{r,t} Φ(t, r)^* x((r, e), (t, e'))` of a vector `x` along `Φ_M`. -/
 noncomputable def phiCoeff {E E' : Type} (x : (Fin M × E) × (Fin M × E') → ℂ) (e : E) (e' : E') :
     ℂ :=
-  ∑ r, ∑ t, star (maxEntVec (Fin M) (t, r)) * x ((r, e), (t, e'))
+  ∑ r, ∑ t, star (IndependentNoise.maxEntVec (Fin M) (t, r)) * x ((r, e), (t, e'))
 
 omit [DecidableEq B] in
 /-- **The fidelity of the recovery is at least the weight of the `Φ_M` components** of the
@@ -408,7 +409,7 @@ theorem sum_normSq_phiCoeff_le [NeZero M] {E J : Type} [Fintype E] [Fintype J]
     ring
   rw [overlap_eq_sum_normSq hσ, Fintype.sum_prod_type, Fintype.sum_sum_type]
   have hk : ∀ e', ∀ e : K.Index,
-      (∑ p, star (maxEntVec (Fin M) p) * w (Sum.inl e', e) p) =
+      (∑ p, star (IndependentNoise.maxEntVec (Fin M) p) * w (Sum.inl e', e) p) =
         phiCoeff (fun p : (Fin M × K.Index) × (Fin M × E) ↦
           ∑ b, V (Sum.inl p.2) b * purifiedOutput K (p.1, b)) e e' := by
     intro e' e
@@ -417,7 +418,7 @@ theorem sum_normSq_phiCoeff_le [NeZero M] {E J : Type} [Fintype E] [Fintype J]
     rfl
   simp only [hk]
   have hJ : 0 ≤ ∑ j : J, ∑ e, Complex.normSq
-      (∑ p, star (maxEntVec (Fin M) p) * w (Sum.inr j, e) p) :=
+      (∑ p, star (IndependentNoise.maxEntVec (Fin M) p) * w (Sum.inr j, e) p) :=
     Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ Complex.normSq_nonneg _
   rw [Finset.sum_comm (s := (univ : Finset K.Index))]
   linarith
@@ -477,7 +478,7 @@ theorem exists_recovery_of_refMutualInfo_le [NeZero M] {K : KrausFamily (Fin M) 
   set ρE := partialTraceLeft ρ
   have hρE : ρE.PosSemidef := hρpsd.partialTraceLeft
   -- the target purification `Φ_M ⊗ s'` of `ω_R ⊗ ω_E`
-  set φM : Fin M × Fin M → ℂ := fun p ↦ maxEntVec (Fin M) (p.2, p.1)
+  set φM : Fin M × Fin M → ℂ := fun p ↦ IndependentNoise.maxEntVec (Fin M) (p.2, p.1)
   set s' := canonicalPurification ρE
   set φ := tensorPurification φM s'
   have hφM : partialTraceRight (vecMulVec φM (star φM)) = partialTraceRight ρ := by

@@ -113,7 +113,7 @@ theorem noisySynU_eq_of_add_mem_C_Z {x y : Sq A B → F2} (hxy : x + y ∈ (code
     noisySynU CA.dual CB.dual (false, false) x η =
       noisySynU CA.dual CB.dual (false, false) y η := by
   have hx : x = y + (x + y) := by
-    rw [add_comm x y, ← add_assoc, add_self_F2, zero_add]
+    rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
   rw [hx, noisySynU_add_of_mem_dual_C_X y η ((code CA CB).C_Z_le_C_X_dual hxy)]
 
 /-- The noiseless phase-flip syndromes of errors equivalent modulo `C_Z` agree. -/
@@ -160,7 +160,7 @@ theorem decode_Z_of_equiv {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) 
   have hmem := h2 LF hreach hfinal
   set o := outputU CA.dual CB.dual (false, false) (locSynU CA.dual CB.dual (false, false) y) LF
   have e1 : (x + y) + (y + o) = x + o := by
-    rw [show (x + y) + (y + o) = x + (y + y) + o by abel, add_self_F2, add_zero]
+    rw [show (x + y) + (y + o) = x + (y + y) + o by abel, F2.vec_add_self, add_zero]
   rw [← e1]
   exact Submodule.add_mem _ hxy hmem
 
@@ -203,7 +203,7 @@ theorem singleShot_rounds_Z_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (h�
   have hK0 : 0 ≤ 1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * δ)) := by positivity
   intro t
   induction t with
-  | zero => exact fun _ => ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | zero => exact fun _ => ⟨x 0, by rw [F2.vec_add_self]; exact Submodule.zero_mem _, hx0⟩
   | succ t ih =>
     intro ht
     have htT : t < T := by omega
@@ -239,7 +239,7 @@ theorem singleShot_rounds_Z_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (h�
         (noisySynU CA.dual CB.dual (false, false) y (η t)) (Lf t)
       rw [show x t + o + f t + (s + f t) = (x t + y) + (y + o + s) + (f t + f t) by
         rw [show (x t + y) + (y + o + s) + (f t + f t) = x t + (y + y) + o + s + (f t + f t) by
-          abel, add_self_F2, add_zero]; abel, add_self_F2, add_zero]
+          abel, F2.vec_add_self, add_zero]; abel, F2.vec_add_self, add_zero]
       exact Submodule.add_mem _ hxy hmem
     · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
         exact_mod_cast _root_.hammingNorm_add_le _ _

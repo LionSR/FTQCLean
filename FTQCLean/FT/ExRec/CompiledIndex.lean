@@ -313,7 +313,7 @@ variable {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] (g
 corresponding stretch of the compiled circuit, if every EC gadget is the composition of its
 locations. -/
 theorem app_listComp_segL {ec : Layout.ULink blk → KFam X}
-    (hec : ∀ k, ec k = DepthOne.kReindex g (KFam.chain loc (ecStart blk N M k) N))
+    (hec : ∀ k, ec k = BlockCode.reindexFam g (KFam.chain loc (ecStart blk N M k) N))
     (v : Fin (n + 2)) (Z : Matrix Y Y ℂ) :
     ∀ m ≤ cnt blk v, (KFam.listComp (((segL blk v).take m).reverse.map ec)).app
         (Z.submatrix g g) =
@@ -338,8 +338,8 @@ theorem ftState_eq {L Out R : Type} [Fintype L] [DecidableEq L] [Fintype R] [Dec
     {Φ : Finset (Site n (Layout.ULink blk) (Fin N) (Fin (M + 1)))} (rl : P.Realization Φ)
     (g : (∀ b, Xb b) ≃ Y) {ρ : Matrix Y Y ℂ} (h0 : P.initState = ρ.submatrix g g)
     (hgad : ∀ j : Fin (n + 2),
-      rl.gad j = DepthOne.kReindex g (KFam.chain loc (start blk N M j) (M + 1)))
-    (hec : ∀ k, rl.ec k = DepthOne.kReindex g (KFam.chain loc (ecStart blk N M k) N)) :
+      rl.gad j = BlockCode.reindexFam g (KFam.chain loc (start blk N M j) (M + 1)))
+    (hec : ∀ k, rl.ec k = BlockCode.reindexFam g (KFam.chain loc (ecStart blk N M k) N)) :
     ∀ v ≤ n + 2, rl.ftState v =
       ((KFam.chain loc 0 (start blk N M v)).app ρ).submatrix g g
   | 0, _ => by

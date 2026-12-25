@@ -51,7 +51,7 @@ theorem tvRH_depol_hooks_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
     {k : ℕ} (hk : H.card + Y.card ≤ 2 * k) (hkN : k ≤ H.card + Y.card) {p : ℝ} (hp0 : 0 ≤ p)
     (hp1 : p ≤ 1) :
     (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) / 2 ≤
-      tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+      statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) (depolWeight S.sh T p))
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (plusInput S.sh T))) := by
@@ -95,7 +95,7 @@ theorem tvRH_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -111,7 +111,7 @@ theorem tvRH_threshold_depol_hooks (B : LinearCode F2 V) (hB : B ≤ (⊥ : Line
         ∀ {k : ℕ}, H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
               2 ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec' d₀
                 (vecMulVec (plusInput S.sh T) (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
@@ -152,7 +152,7 @@ theorem ofSchedX_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         ∀ {wt : Finset (Mech V sh.nX sh.nZ sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
               (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelHT (TSched.ofSched sh T)) dec d₀
               (vecMulVec ψ (star ψ)) wt)
@@ -168,7 +168,7 @@ theorem ofSchedX_hook_rounds (sh : Sched V) (T : ℕ) (zL : V → F2)
         H.card + Y.card ≤ 2 * k → k ≤ H.card + Y.card → ∀ {p : ℝ}, 0 ≤ p → p ≤ 1 →
           (1 - (1 - ((H.card + Y.card).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ (T + 1)) /
               2 ≤
-            tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
+            statDist (mixedDecodedOutLaw (circHT (TSched.ofSched sh T))
                 (detectorsHTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
                 (faultModelHT (TSched.ofSched sh T)) dec' d₀
                 (vecMulVec (plusInput sh T) (star (plusInput sh T)))

@@ -237,7 +237,7 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨ρ, φ, hφ, c, hco, hK⟩ := h (F.dec t')
     by_cases hc : c = 0
     · refine ⟨0, fun _ => ?_⟩
-      refine matrix_eq_of_forall_mulVec fun v => ?_
+      refine eq_of_forall_mulVec_eq fun v => ?_
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         hK _ (encoderMatrix_mulVec_mem_codeSpace F z v), hc, zero_smul, Matrix.mulVec_zero,
         zero_smul, Matrix.zero_mulVec]
@@ -257,7 +257,7 @@ theorem RealizesNDMeas.isNDMCPH [Fintype κ] [DecidableEq κ] {S : StabCode ι}
     obtain ⟨c₄, hc₄⟩ := Gadget.exists_scalar_decodeKraus_mul_of_mem_siteErrors z hMin hd
       (Pauli.toMatrix_mem_siteErrors (P := (GenPauli.ofSymp f : Pauli ι))
         (by rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp]; omega)) s_out
-    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => matrix_eq_of_forall_mulVec fun v => ?_⟩
+    refine ⟨c * c₁ * c₂ * c₃ * c₄, fun _ => eq_of_forall_mulVec_eq fun v => ?_⟩
     have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
     have hPχ := hPm o _ hχ
     have e1 : K *ᵥ (Pauli.toMatrix (F.dec t') *ᵥ (F.encoderMatrix z *ᵥ v)) =
@@ -694,9 +694,9 @@ theorem coset_zeroState_eq {C : CSSCode ι} {χ : (ι → F2) → ℂ}
   funext d
   by_cases hd : d ∈ C.C_Z.dual
   swap
-  · rw [cssCodeword_eq_zero hχ hd, zero_mul]
+  · rw [Gadget.cssCode_codeSpace_support hχ hd, zero_mul]
     split_ifs
-    · simp [zParityProj, Matrix.mulVec_diagonal, cssCodeword_eq_zero hχ hd]
+    · simp [zParityProj, Matrix.mulVec_diagonal, Gadget.cssCode_codeSpace_support hχ hd]
     · rfl
   split_ifs with hm
   · have key : d + m ∈ C.C_X ↔ zParities C d = zParities C m := by
@@ -738,7 +738,8 @@ theorem toMatrix_ofSymp_zParityProj {C : CSSCode ι} {w : Symp ι F2} (hw : w �
     funext zb
     rw [zParities, zParities, dotProduct_add, hx0, add_zero]
   have hpar' : zParities C (t + (GenPauli.ofSymp w : Pauli ι).x) = zParities C t := hpar
-  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t := cssCodeword_add hχ hw.1 t
+  have hχ' : χ (t + (GenPauli.ofSymp w : Pauli ι).x) = χ t := Gadget.cssCode_codeSpace_shift hχ _
+    hw.1
   rw [toMatrix_mulVec_apply, Pi.smul_apply, zParityProj, Matrix.mulVec_diagonal,
     Matrix.mulVec_diagonal, hχ']
   by_cases h : zParities C t = ω

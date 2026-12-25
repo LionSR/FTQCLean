@@ -51,7 +51,7 @@ block), plus the record fault of `KnillConcat.Top.recU`.
   adaptive computations fed by the nested factories**): under local stochastic noise of rate at
   most `q` per location, with probability at least `1 - 2 T k X_n` every physical record decodes
   correctly, and then the run is correct and every adaptive choice is the ideal one;
-  `KnillConcat.Top.knill_scheme_threshold_odd`: at `n = 2 K + 1`,
+  `KnillConcat.Top.prob_fail_odd_le`: at `n = 2 K + 1`,
   `X_n ≤ (κ (4 + d) r) ^ (2 ^ K) / κ` when `κ (4 + d) r ≤ 1`;
   `KnillConcat.Top.knill_scheme_threshold_e2`: for three-step encoders, below the explicit
   threshold `q ≤ 10 ^ (-42)`.
@@ -327,21 +327,6 @@ theorem knill_scheme_threshold (P : Sch T k) (rep : Symp (KA n) F2 →ₗ[F2] Sy
       choice_eq P _ _ rep ρ₀ π₀ C hρ hπ hs⟩⟩
 
 open scoped Classical in
-/-- **The threshold of Knill's scheme at odd levels**: with `κ = kκ c d`, if `κ (4 + d) r ≤ 1`, a
-run on level-`(2 K + 1)` blocks fails with probability at most
-`2 T k (κ (4 + d) r) ^ (2 ^ K) / κ`, and otherwise it is correct (`knill_scheme_threshold`). -/
-theorem knill_scheme_threshold_odd (K : ℕ) (hn : n = 2 * K + 1) (P : Sch T k)
-    (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 : 0 ≤ q)
-    (hreal : ∀ Ψ l, (real Ψ).1 l ≠ 0 → l ∈ Ψ)
-    (hr1 : kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) *
-      ((4 + (6 * recB σ ^ 2 : ℕ)) * ((6 * physB σ + 2) * q)) ≤ 1) :
-    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤
-      2 * T * k * ((kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) *
-        ((4 + (6 * recB σ ^ 2 : ℕ)) * ((6 * physB σ + 2) * q))) ^ (2 ^ K) /
-        kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ)) :=
-  prob_fail_odd_le P K hn hw hq hq0 hreal hr1
-
-open scoped Classical in
 /-- **The threshold theorem of Knill's scheme with an explicit threshold** (three-step encoders,
 `e = 2`): for every rate `q ≤ 10 ^ (-42)` per location, a run on level-`(2 K + 1)` blocks fails
 with probability at most `2 T k (κ (4 + d) r) ^ (2 ^ K) / κ`, and on the complementary event it
@@ -361,7 +346,7 @@ theorem knill_scheme_threshold_e2 (K : ℕ) (hn : n = 2 * K + 1) (he : σ.e = 2)
         ∀ (t : Fin T) (b : Fin k),
           C t b (run P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) rep ρ₀ π₀ C t).2 =
             C t b (ideal P ρ₀ t) :=
-  ⟨knill_scheme_threshold_odd K hn P hw hq hq0 hreal (threshold_e2 σ he hq1),
+  ⟨prob_fail_odd_le P K hn hw hq hq0 hreal (threshold_e2 σ he hq1),
     (knill_scheme_threshold P rep C hρ hπ hw hq hq0 hreal).2⟩
 
 end Scheme
@@ -388,12 +373,6 @@ noncomputable def sAct (a : KA n) : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2 whe
     · rfl
     · simp only [Sum.elim_inr, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
       split_ifs <;> ring
-
-theorem sAct_inl (a a' : KA n) (v : Symp (KA n) F2) : sAct a v (.inl a') = v (.inl a') := rfl
-
-theorem sAct_inr_self (a : KA n) (v : Symp (KA n) F2) :
-    sAct a v (.inr a) = v (.inr a) + v (.inl a) := by
-  simp [sAct]
 
 /-- **A `T` injection** (the gadget of `GateTeleportation.tGate_teleportation`) on the logical
 qubit `a` of the data slot `d`, with the slot `m` holding the encoded magic state: at step `t`

@@ -316,7 +316,7 @@ theorem apply_smul_eq_inner {χ : (SurfaceQubit m → F2) → ℂ}
       intro v
       split_ifs with hv
       · rw [star_one, one_mul]
-        have := apply_add_of_mem hχ (a • surfaceXLog m) hv
+        have := Gadget.cssCode_codeSpace_shift hχ (a • surfaceXLog m) hv
         rwa [add_sub_cancel] at this
       · rw [star_zero, zero_mul]
     rw [Finset.sum_congr rfl fun v _ => e v]
@@ -377,11 +377,6 @@ theorem teleOp_basis (φ : (SurfaceQubit m → F2) → ℂ) (b a x y : F2) :
   · rw [onL_tensorSum, hadT_ket, readIdeal_tensorSum, ketX_apply_smul]
   · simp
 
-theorem sqrt_two_inv_mul_self :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
 /-- **Teleportation of a phase gate through the gadget operators.** On the magic state
 `|θ̄⟩ = (|0̄⟩ + θ|1̄⟩)/√2` (left patch) and the data `α|0̄⟩ + β|1̄⟩` (right patch), the gadget
 with outcomes `b`, `a` leaves `φ` on the left patch and on the right patch
@@ -414,7 +409,7 @@ theorem teleOp_phase (φ : (SurfaceQubit m → F2) → ℂ) (θ α β : ℂ) (b 
       show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
       zero_smul, tensorSum_add_right, tensorSum_smul_right]
   all_goals
-    rw [← sqrt_two_inv_mul_self]
+    rw [← Clifford.inv_sqrt_two_mul_self]
     module
 
 /-- **The `S` gadget** (Protocol 17.7 with a `|Ȳ⟩` patch, Litinski's twist-free version):
@@ -446,13 +441,6 @@ theorem teleOp_S (φ : (SurfaceQubit m → F2) → ℂ) (α β : ℂ) (b a : F2)
 
 /-- The `T` phase `e^{iπ/4}`. -/
 noncomputable abbrev tPhase : ℂ := Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)
-
-theorem tPhase_mul_self : tPhase * tPhase = Complex.I := by
-  rw [tPhase, ← Complex.exp_add, ← two_mul, ← mul_assoc, ← Complex.ofReal_ofNat,
-    ← Complex.ofReal_mul, show (2 : ℝ) * (Real.pi / 4) = Real.pi / 2 by ring,
-    Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two,
-    Real.sin_pi_div_two]
-  simp
 
 /-- **The `T` gadget with its conditional `S` correction.** The `T` gadget (magic patch `|T̄⟩`,
 outcomes `b`, `a`) applies `Z̄^a T̄` if `b = 0`; if `b = 1` it applies `Z̄^a T̄†` and delivers
@@ -487,7 +475,7 @@ theorem teleOp_T_corrected (φ' : (SurfaceQubit m → F2) → ℂ) (α β : ℂ)
     Matrix.mulVec_smul, Matrix.mulVec_smul, (surfaceLogicalBlock m).logZ_pow_mulVec_ket,
     (surfaceLogicalBlock m).logZ_pow_mulVec_ket, smul_smul]
   have hI : Complex.I = Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) *
-      Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) := tPhase_mul_self.symm
+      Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) := exp_pi_div_four_mul_self.symm
   have h4 : Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) ^ 4 = -1 := by
     rw [show Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) ^ 4 =
       (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I)) *

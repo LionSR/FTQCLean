@@ -156,7 +156,7 @@ theorem confined_of_branches (B : FCircuit O) (hB : Plain B) (J : Finset B.C.Q)
     simpa only [ψ, Sum.update_elim_inl] using h
   have hd : (progKs B J).drop (Fintype.card (UQ B)) = bodyKs B :=
     List.drop_left' (length_resetKs J')
-  obtain ⟨f, hf, ht⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, pureM (ψ' k)) ∧
+  obtain ⟨f, hf, ht⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, MagicTwirl.ketBra (ψ' k)) ∧
       (fun m : UQ B → F2 => partialTraceRight
         (r.real.toViewRealization.toRealization.state ((progKs B J).length + 2) m)) =
           runK ((progKs B J).drop (Fintype.card (UQ B))) f :=
@@ -172,7 +172,7 @@ theorem confined_of_branches (B : FCircuit O) (hB : Plain B) (J : Finset B.C.Q)
   rw [pi_single_sum, runK_sum, Finset.sum_apply] at hm
   have hcol : (fun x => partialTraceRight
       (r.real.toViewRealization.toRealization.state ((progKs B J).length + 2) m) x y) =
-      ∑ k, fun x => runK (bodyKs B) (Pi.single 0 (pureM (liftQ B (ψ k)))) m x y := by
+      ∑ k, fun x => runK (bodyKs B) (Pi.single 0 (MagicTwirl.ketBra (liftQ B (ψ k)))) m x y := by
     funext x
     refine (congrFun (congrFun hm x) y).trans ?_
     rw [Matrix.sum_apply, Finset.sum_apply]

@@ -90,11 +90,6 @@ section Merge
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 variable (B₁ : LogicalBlock ι₁) (B₂ : LogicalBlock ι₂)
 
-private theorem inv_sqrt2_sq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
-    (1 / 2 : ℂ) := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-  norm_num
-
 /-- The logical coefficients of the merge product (Horsman et al., arXiv:1111.4022, eq. `ems`
 with the identification `mnb`): `(α α' + (-1)^M β β', β α' + (-1)^M α β')`. -/
 noncomputable def mergeCoeff (m : F2) (α β α' β' : ℂ) : F2 → ℂ := fun a =>
@@ -111,7 +106,7 @@ theorem xxMerge_eq_encode (m : F2) (α β α' β' : ℂ) :
   simp only [tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left, tensorSum_smul_right,
     Matrix.mulVec_add, Matrix.mulVec_smul, xxMerge_on_ket, F2.add_self, zero_add, mergeCoeff,
     show (1 : F2) ≠ 0 by decide, ↓reduceIte]
-  have hs := inv_sqrt2_sq
+  have hs := Clifford.inv_sqrt_two_mul_self_eq_half
   set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
   ext x
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
@@ -154,7 +149,7 @@ theorem xxMerge_prob (m : F2) (α β α' β' : ℂ) :
   have hr : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
     simp [Complex.conj_ofReal]
   simp only [φ, xxMerge_eq_encode, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul,
-    LogicalBlock.star_encode_dotProduct, hr, ← mul_assoc, inv_sqrt2_sq]
+    LogicalBlock.star_encode_dotProduct, hr, ← mul_assoc, Clifford.inv_sqrt_two_mul_self_eq_half]
 
 /-- The merged state lies in the code space of the merged code. -/
 theorem xxMerge_mem_codeSpace (m : F2) (α β α' β' : ℂ) :
@@ -172,7 +167,7 @@ theorem grownBlock_ket_zero_eq_ketX (m : F2) :
     (grownBlock B₁ B₂ m).ket 0 = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ •
       (tensorSum (B₁.ketX 0) (B₂.ketX m) + tensorSum (B₁.ketX 1) (B₂.ketX (1 + m))) := by
   rw [grownBlock_ket_zero, grownKet0]
-  have hs := inv_sqrt2_sq
+  have hs := Clifford.inv_sqrt_two_mul_self_eq_half
   simp only [LogicalBlock.ketX, tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left,
     tensorSum_smul_right]
   set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
@@ -198,7 +193,7 @@ theorem grownBlock_grownBlock_ket_zero {ι₃ : Type*} [Fintype ι₃] [Decidabl
       (tensorSum (tensorSum (B₁.ketX 0) (B₂.ketX m)) (B₃.ketX m') +
         tensorSum (tensorSum (B₁.ketX 1) (B₂.ketX (1 + m))) (B₃.ketX (1 + m'))) := by
   rw [grownBlock_ket_zero, grownKet0, grownBlock_ket_zero, grownBlock_ket_one, grownKet0]
-  have hs := inv_sqrt2_sq
+  have hs := Clifford.inv_sqrt_two_mul_self_eq_half
   simp only [LogicalBlock.ketX, tensorSum_add_left, tensorSum_add_right, tensorSum_smul_left,
     tensorSum_smul_right]
   set s := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹

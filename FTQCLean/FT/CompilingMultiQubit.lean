@@ -143,29 +143,6 @@ def cnotSingleGates (ι : Type*) [Fintype ι] [DecidableEq ι] :
       Qubit.onSite j (u : Matrix F2 F2 ℂ)} ∪
     {U | ∃ c t : ι, c ≠ t ∧ (U : Matrix (ι → F2) (ι → F2) ℂ) = Clifford.cnot c t}
 
-omit [Fintype ι] in
-private theorem cnotMap_invol' {c t : ι} (h : c ≠ t) (s : ι → F2) :
-    Function.update (Function.update s t (s t + s c)) t
-      (Function.update s t (s t + s c) t + Function.update s t (s t + s c) c) = s := by
-  funext i
-  by_cases hi : i = t
-  · subst hi
-    simp [Function.update_of_ne h, add_assoc, F2.add_self]
-  · simp [Function.update_of_ne hi]
-
-/-- The CNOT is self-adjoint. -/
-theorem conjTranspose_cnot {c t : ι} (h : c ≠ t) :
-    (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
-  ext s' s
-  simp only [conjTranspose_apply, Clifford.cnot, of_apply]
-  have hiff : s = Function.update s' t (s' t + s' c) ↔
-      s' = Function.update s t (s t + s c) := by
-    constructor
-    · rintro rfl; exact (cnotMap_invol' h s').symm
-    · rintro rfl; exact (cnotMap_invol' h s).symm
-  simp only [hiff]
-  split_ifs <;> simp
-
 theorem one_mem_cnotSingleGates [Nonempty ι] : (1 : Matrix.unitaryGroup (ι → F2) ℂ) ∈
     cnotSingleGates ι :=
   Or.inl ⟨Classical.arbitrary ι, 1, by simp⟩
@@ -180,7 +157,8 @@ theorem inv_cnotSingleGates_subset : (cnotSingleGates ι)⁻¹ ⊆ cnotSingleGat
   · refine Or.inl ⟨j, u⁻¹, ?_⟩
     rw [hstar, hu, star_eq_conjTranspose, Qubit.onSite_conjTranspose]
     rfl
-  · exact Or.inr ⟨c, t, hct, by rw [hstar, hU', star_eq_conjTranspose, conjTranspose_cnot hct]⟩
+  · exact Or.inr ⟨c, t, hct, by rw [hstar, hU', star_eq_conjTranspose, Clifford.cnot_conjTranspose
+      hct]⟩
 
 theorem isCompact_cnotSingleGates : IsCompact (cnotSingleGates ι) := by
   have := EastinKnill.compactSpace_unitaryGroup F2
@@ -266,12 +244,6 @@ open scoped Matrix.Norms.L2Operator
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) :
-    Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
-  ext t s
-  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
-  split_ifs <;> simp
-
 /-- `Qubit.onSite j` as a star algebra homomorphism `M₂(ℂ) → M_{2^n}(ℂ)`. -/
 noncomputable def onSiteStarAlgHom (j : ι) :
     Matrix F2 F2 ℂ →⋆ₙₐ[ℂ] Matrix (ι → F2) (ι → F2) ℂ where
@@ -280,7 +252,7 @@ noncomputable def onSiteStarAlgHom (j : ι) :
   map_zero' := by
     have h := onSite_smul j 0 (1 : Matrix F2 F2 ℂ)
     rwa [zero_smul, zero_smul] at h
-  map_add' := onSite_add j
+  map_add' := Qubit.onSite_add j
   map_mul' A B := (Qubit.onSite_mul j A B).symm
   map_star' A := (Qubit.onSite_conjTranspose j A).symm
 

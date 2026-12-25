@@ -82,7 +82,8 @@ theorem magic_ne_zero {α β : ℂ} (h : (α, β) ≠ (0, 0)) : C.magic α β �
   intro h0
   have h1 := congrFun h0 0
   have h2 := congrFun h0 C.xL
-  simp only [magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, shift_mulVec_apply, zero_add,
+  simp only [magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pauli.toMatrix_ofX_mulVec_apply,
+    zero_add,
     C.ket0_xL, F2.vec_add_self, Pi.zero_apply, mul_zero, add_zero] at h1 h2
   rw [(mul_eq_zero.mp h1).resolve_right C.ket0_zero_ne,
     (mul_eq_zero.mp h2).resolve_right C.ket0_zero_ne] at h
@@ -123,11 +124,11 @@ theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P �
     split_ifs with hi
     · have h := ho ⟨i.val, hi⟩
       have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
-      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [hc, add_assoc, F2.module_add_eq_iff_eq_add] at h
       rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
     · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
       subst hl
-      rw [vadd_eq_iff] at hw
+      rw [F2.module_add_eq_iff_eq_add] at hw
       rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
   have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
       (prob B old lo T).H *ᵥ f := by
@@ -139,7 +140,7 @@ theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P �
   set fh := dec.decode ((prob B old lo T).H *ᵥ f)
   have hδ : (prob B old lo T).H *ᵥ (f + fh) = 0 := by
     rw [Matrix.mulVec_add, hdec f, F2.vec_add_self]
-  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have hw' : w = s + B *ᵥ FrameDem.final f := (F2.module_add_eq_iff_eq_add _ _ _).mp hw
   have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
     intro c hc
     have h1 := final_old_zero B old lo _ hδ c hc

@@ -164,7 +164,7 @@ theorem FlagSurface.surfaceRep_isFTEC {N : ℕ} (hN : 4 ≤ N) :
 /-- **Repeated flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code.** -/
 theorem FlagQRM15.qrmRep_isFTEC {N : ℕ} (hN : 4 ≤ N) :
     (flagRepCircuitsEC FlagQRM15.circ 14 N).IsFTEC FlagQRM15.qrmV 1 :=
-  flagRepCircuits_isFTEC (by norm_num) _ 14 FlagQRM15.comm FlagQRM15.cs
+  flagRepCircuits_isFTEC (by norm_num) _ 14 FlagQRM15.comm FlagReedMuller.cs
     FlagQRM15.dist_single FlagQRM15.dist_flag hN
 
 /-- **Repeated flag error correction for the Steane code.** -/

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPSparseAnticoncentration
+import FTQCLean.ForMathlib.Combinatorics.Landau
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -196,7 +197,7 @@ theorem term_le (hn : 2 ≤ n) {x : ℝ} (hx0 : 0 < x) (hx1 : x ≤ 1) (t ℓ : 
   set y := Real.exp (-(ℓ * t / (n.choose 2 : ℝ))) with hy
   have hC : (0 : ℝ) < n.choose 2 := by exact_mod_cast Nat.choose_pos hn
   have hle : (pqw S : ℝ) ≤ n.choose 2 := by
-    rw [← card_pair, pqw, ← Finset.card_univ]
+    rw [← Landau.card_pair, pqw, ← Finset.card_univ]
     exact_mod_cast card_filter_le _ _
   have hb0 : 0 ≤ 1 - (pqw S : ℝ) / n.choose 2 := by
     rw [sub_nonneg, div_le_one hC]; exact hle

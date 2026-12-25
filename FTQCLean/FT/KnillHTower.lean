@@ -269,11 +269,6 @@ def hbound (Lev : ℕ → Type u) [∀ n, Fintype (Lev n)] (d : ℕ) (q : ℝ) :
   | 0 => q
   | n + 1 => (Fintype.card (Lev n)).choose d * hbound Lev d q n ^ d
 
-omit [∀ n, DecidableEq (Lev n)] in
-theorem hbound_nonneg {q : ℝ} (hq : 0 ≤ q) : ∀ n, 0 ≤ hbound Lev d q n
-  | 0 => hq
-  | n + 1 => mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (hbound_nonneg hq n) d)
-
 /-- **The weight of the malignant sets**: with rates between `0` and `q`, the malignant sets of a
 level-`n` tower weigh at most `B_n`. -/
 theorem sum_mal_le {q : ℝ} : ∀ (n : ℕ) (p : Path Lev n → ℝ), (∀ π, 0 ≤ p π) → (∀ π, p π ≤ q) →

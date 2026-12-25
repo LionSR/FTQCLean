@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.Elimination
 import FTQCLean.Stabilizer.ConvolutionalDecoding
 import FTQCLean.Quantum.Code.Basic
 
@@ -99,6 +100,7 @@ Section 9.2, Definition 9.3 (p. 146), Figure 9.2, eqs. (9.5)–(9.12) (p. 149), 
 
 open Finset Matrix Module
 open scoped AddMonoidAlgebra
+open Symp (eZ eX)
 
 noncomputable section
 
@@ -202,11 +204,6 @@ section Frame
 
 variable {ι : Type*} [Fintype ι] {m : ℕ}
 
-theorem add_add_self_vec {κ : Type*} (x y : Symp κ F2) : x + (y + x) = y := by
-  funext u
-  simp only [Pi.add_apply]
-  rw [add_comm (y u), ← add_assoc, F2.add_self, zero_add]
-
 /-- The symplectic form of the windows of two Paulis is the sum over the blocks of the window. -/
 theorem form_windowSymp_eq_sum (v w : Symp ι F2[ℤ]) (o : ℤ) :
     Symp.form (windowSymp o (m + 1) v) (windowSymp o (m + 1) w) =
@@ -236,7 +233,7 @@ def act (o : ℤ) (v : Symp ι F2[ℤ]) : Symp ι F2[ℤ] :=
 
 theorem windowSymp_act (o : ℤ) (v : Symp ι F2[ℤ]) :
     windowSymp o (m + 1) (F.act o v) = F.U (windowSymp o (m + 1) v) := by
-  rw [act, map_add, windowSymp_place_self, add_add_self_vec]
+  rw [act, map_add, windowSymp_place_self, F2.module_add_cancel_middle]
 
 theorem act_of_fixed {o : ℤ} {v : Symp ι F2[ℤ]}
     (h : F.U (windowSymp o (m + 1) v) = windowSymp o (m + 1) v) : F.act o v = v := by
@@ -341,7 +338,7 @@ theorem enc_place_newIn {p : Symp ι F2} (hp : F.Fixes p) {o N : ℕ} (ho : o �
   have c1 : ∀ o' : ℤ, o' < o → F.act o' x = x := fun o' h => F.act_of_fixed (by
     rw [windowSymp_place_newIn_of_lt h, map_zero])
   have c2 : F.act o x = place o g := by
-    rw [act, windowSymp_place_self, ← place_add, add_add_self_vec]
+    rw [act, windowSymp_place_self, ← place_add, F2.module_add_cancel_middle]
   have c3 : ∀ k : ℕ, 1 ≤ k → F.act ((o : ℤ) + k) (place o g) = place o g := fun k hk =>
     F.act_of_fixed (by
       rw [windowSymp_place]
@@ -400,45 +397,39 @@ theorem polyForm_out {p q : Symp ι F2} (hp : F.Fixes p) (hq : F.Fixes q) :
     omega
   · intro h; exact_mod_cast (show (o : ℤ) = o' by omega)
 
-/-- The Pauli `Z` on the qubit `i` of a block. -/
-def zAt [DecidableEq ι] (i : ι) : Symp ι F2 := Symp.mk 0 (Pi.single i 1)
-
-/-- The Pauli `X` on the qubit `i` of a block. -/
-def xAt [DecidableEq ι] (i : ι) : Symp ι F2 := Symp.mk (Pi.single i 1) 0
-
 variable [DecidableEq ι]
 
-theorem form_zAt_zAt (i j : ι) : Symp.form (zAt i) (zAt j) = 0 := by simp [zAt]
+theorem form_zAt_zAt (i j : ι) : Symp.form (eZ i) (eZ j) = 0 := by simp [eZ]
 
-theorem form_xAt_xAt (i j : ι) : Symp.form (xAt i) (xAt j) = 0 := by simp [xAt]
+theorem form_xAt_xAt (i j : ι) : Symp.form (eX i) (eX j) = 0 := by simp [eX]
 
-theorem form_xAt_zAt (i j : ι) : Symp.form (xAt i) (zAt j) = if i = j then 1 else 0 := by
-  simp only [xAt, zAt, Symp.form_mk, zero_dotProduct, zero_sub, single_dotProduct, one_mul,
+theorem form_xAt_zAt (i j : ι) : Symp.form (eX i) (eZ j) = if i = j then 1 else 0 := by
+  simp only [eX, eZ, Symp.form_mk, zero_dotProduct, zero_sub, single_dotProduct, one_mul,
     Pi.single_apply, F2.neg_eq]
 
 /-- **The convolutional code produced by an encoder** (Gottesman, Definition 9.3): the
 generators are the outputs `M_a = U(Z_a)` of the ancillas `a` of the new block. -/
-def toQConvCode {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (zAt (anc a))) :
+def toQConvCode {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (eZ (anc a))) :
     QConvCode ι κ where
-  gen a := F.out (zAt (anc a))
+  gen a := F.out (eZ (anc a))
   polyForm_gen a b := by rw [F.polyForm_out (hfix a) (hfix b), form_zAt_zAt, zero_smul]
 
 /-- The ancilla inputs of step `o` leave the circuit as the shifted generators `D^o M_a`. -/
-theorem enc_place_zAt {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (zAt (anc a))) (a : κ)
+theorem enc_place_zAt {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (eZ (anc a))) (a : κ)
     {o N : ℕ} (ho : o ≤ N) :
-    F.enc N (place o (newIn (m := m) (zAt (anc a)))) =
+    F.enc N (place o (newIn (m := m) (eZ (anc a)))) =
       delay (o : ℤ) • (F.toQConvCode anc hfix).gen a :=
   F.enc_place_newIn (hfix a) ho
 
 /-- An input commuting with the ancilla inputs gives a logical operator of the code. -/
-theorem isLogical_out {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (zAt (anc a)))
-    {p : Symp ι F2} (hp : F.Fixes p) (hc : ∀ a, Symp.form p (zAt (anc a)) = 0) :
+theorem isLogical_out {κ : Type*} (anc : κ → ι) (hfix : ∀ a, F.Fixes (eZ (anc a)))
+    {p : Symp ι F2} (hp : F.Fixes p) (hc : ∀ a, Symp.form p (eZ (anc a)) = 0) :
     (F.toQConvCode anc hfix).IsLogical (F.out p) := fun a => by
   rw [toQConvCode, F.polyForm_out hp (hfix a), hc a, zero_smul]
 
 /-- The logical inputs `X_l`, `Z_l` give conjugate pairs of logical operators. -/
-theorem polyForm_out_xAt_zAt {l l' : ι} (hl : F.Fixes (xAt l)) (hl' : F.Fixes (zAt l')) :
-    polyForm (F.out (xAt l)) (F.out (zAt l')) = if l = l' then 1 else 0 := by
+theorem polyForm_out_xAt_zAt {l l' : ι} (hl : F.Fixes (eX l)) (hl' : F.Fixes (eZ l')) :
+    polyForm (F.out (eX l)) (F.out (eZ l')) = if l = l' then 1 else 0 := by
   rw [F.polyForm_out hl hl', form_xAt_zAt]
   split_ifs <;> simp
 
@@ -624,10 +615,10 @@ theorem fixes_of {p : Symp (Fin 5) F2}
 
 /-- `U` leaves unchanged what it produced (the book's requirement on `U_i`): for the four
 ancillas and the logical qubit of the new block. -/
-theorem fixes_zAt (i : Fin 5) : frame.Fixes (Frame.zAt i) :=
+theorem fixes_zAt (i : Fin 5) : frame.Fixes (eZ i) :=
   fixes_of (by revert i; decide +kernel)
 
-theorem fixes_xAt : frame.Fixes (Frame.xAt 1) := fixes_of (by decide +kernel)
+theorem fixes_xAt : frame.Fixes (eX 1) := fixes_of (by decide +kernel)
 
 /-- The ancillas of the new block: the book's qubits `3, 5, 6, 7` of the window. -/
 def anc : Fin 4 → Fin 5 := ![0, 2, 3, 4]
@@ -636,14 +627,14 @@ def anc : Fin 4 → Fin 5 := ![0, 2, 3, 4]
 def code : QConvCode (Fin 5) (Fin 4) := frame.toQConvCode anc fun _ => fixes_zAt _
 
 /-- The logical operators produced from the logical qubit (position `1` of the new block). -/
-theorem isLogical_out_xAt : code.IsLogical (frame.out (Frame.xAt 1)) :=
+theorem isLogical_out_xAt : code.IsLogical (frame.out (eX 1)) :=
   frame.isLogical_out anc _ fixes_xAt fun a => by revert a; decide +kernel
 
-theorem isLogical_out_zAt : code.IsLogical (frame.out (Frame.zAt 1)) :=
+theorem isLogical_out_zAt : code.IsLogical (frame.out (eZ 1)) :=
   frame.isLogical_out anc _ (fixes_zAt 1) fun a => by revert a; decide +kernel
 
 theorem polyForm_out_xAt_zAt :
-    polyForm (frame.out (Frame.xAt 1)) (frame.out (Frame.zAt 1)) = 1 := by
+    polyForm (frame.out (eX 1)) (frame.out (eZ 1)) = 1 := by
   rw [frame.polyForm_out_xAt_zAt fixes_xAt (fixes_zAt 1), ite_eq_left rfl]
 
 /-- The relabelling moving the block boundary two qubits later: position `p` of a block of the
@@ -753,10 +744,10 @@ theorem fixes_of {p : Symp (Fin 3) F2}
   obtain rfl : k = 1 := by omega
   exact h
 
-theorem fixes_zAt (i : Fin 3) : frame.Fixes (Frame.zAt i) :=
+theorem fixes_zAt (i : Fin 3) : frame.Fixes (eZ i) :=
   fixes_of (by revert i; decide +kernel)
 
-theorem fixes_xAt : frame.Fixes (Frame.xAt 0) := fixes_of (by decide +kernel)
+theorem fixes_xAt : frame.Fixes (eX 0) := fixes_of (by decide +kernel)
 
 /-- The ancillas of the new block. -/
 def anc : Fin 2 → Fin 3 := ![1, 2]
@@ -791,8 +782,8 @@ theorem code_gen (a : Fin 2) : code.gen a = Table93.gen a := by
 
 /-- **The encoder produces the logical operators of Table 9.3**: `X̄ = X Y Z` and
 `Z̄ = Z X Y` on the previous block. -/
-theorem out_logical : frame.out (Frame.xAt 0) = Table93.logX ∧
-    frame.out (Frame.zAt 0) = Table93.logZ := by
+theorem out_logical : frame.out (eX 0) = Table93.logX ∧
+    frame.out (eZ 0) = Table93.logZ := by
   have hX : SupportedIn Table93.logX 0 2 := fun u => by
     rcases u with i | i <;> fin_cases i <;> exact polySupportedIn_of_mem (by simp [Table93.logX])
   have hZ : SupportedIn Table93.logZ 0 2 := fun u => by

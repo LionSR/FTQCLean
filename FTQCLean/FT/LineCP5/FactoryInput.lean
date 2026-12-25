@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LineCP5.MagicTolerant
 import FTQCLean.FT.Tower.BaconShor5InjectCompile
+import FTQCLean.FT.Tower.QubitBathOps
 /-!
 # Pauli faults on the input waits of a universal circuit
 
@@ -53,38 +54,13 @@ open CSSTower
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **The product of two Pauli operators**: `X^a Z^b X^a' Z^b' = (-1)^(b · a') X^(a + a')
-Z^(b + b')`. -/
-theorem pmat_mul_pmat (a b a' b' : Q → F2) :
-    pmat a b * pmat a' b' = sg (b ⬝ᵥ a') • pmat (a + a') (b + b') := by
-  ext u v
-  rw [pmat_mul_apply, pmat_apply, Matrix.smul_apply, pmat_apply, smul_eq_mul]
-  by_cases h : u + a = v + a'
-  · have h' : u = v + (a + a') := by
-      have e := congrArg (· + a) h
-      simp only [add_assoc, F2.vec_add_self, add_zero] at e
-      rw [e, add_comm a a']
-    rw [ite_eq_left h, ite_eq_left h', ← sg_add, ← sg_add, h]
-    congr 1
-    simp only [dotProduct_add, add_dotProduct]
-    ring
-  · have h' : ¬ u = v + (a + a') := fun he => h (by
-      rw [he, add_comm a a', ← add_assoc, add_assoc (v + a') a a, F2.vec_add_self, add_zero])
-    rw [ite_eq_right h, ite_eq_right h']
-    simp
-
 /-- Conjugating by two Pauli operators in turn is conjugating by their product: the sign of the
 product cancels. -/
 theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
     pmat a b * (pmat a' b' * ρ * (pmat a' b')ᴴ) * (pmat a b)ᴴ =
       pmat (a + a') (b + b') * ρ * (pmat (a + a') (b + b'))ᴴ := by
-  rw [← CSSTower.conj_mul, pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul,
+  rw [← CSSTower.conj_mul, QCoh.pmat_mul_pmat, Matrix.smul_mul, Matrix.smul_mul, conjTranspose_smul,
     Matrix.mul_smul, smul_smul, star_sg, sg_mul_self, one_smul]
-
-/-- Conjugating a pure state by a matrix applies the matrix to its vector. -/
-theorem mul_vecMulVec_mul_conjTranspose {n : Type} [Fintype n] (M : Matrix n n ℂ) (v : n → ℂ) :
-    M * vecMulVec v (star v) * Mᴴ = vecMulVec (M *ᵥ v) (star (M *ᵥ v)) := by
-  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
 end Pauli
 
@@ -278,7 +254,7 @@ theorem faultLaw_withWaits [DecidableEq Out] (A : UCirc Out) {ψ : (A.C.Q → F2
     rw [recDistI_waitC_fault A.C _ _ hG]
   refine (Finset.sum_congr rfl fun r' _ => e r').trans ?_
   refine (sum_recDistI_withWaits A _ x).trans ?_
-  rw [waitPauli_univ, hψ, mul_vecMulVec_mul_conjTranspose]
+  rw [waitPauli_univ, hψ, mul_vecMulVec_star_mul_conjTranspose]
 
 /-- **Two-bit runs from points differing on prepared qubits have the same records**: if every
 qubit on which `a` or `b` is `1` is prepared by its first location (or never used), the record of
@@ -337,7 +313,7 @@ theorem recDistI_pauli_firstPrep (C : Circuit Out) (x z : C.Q → Bool)
     (r : C.L → Bool) :
     recDistI C (vecMulVec (pmat (toF x) (toF z) *ᵥ v) (star (pmat (toF x) (toF z) *ᵥ v))) 0 r =
       recDistI C (vecMulVec v (star v)) 0 r := by
-  rw [← mul_vecMulVec_mul_conjTranspose]
+  rw [← mul_vecMulVec_star_mul_conjTranspose]
   exact recDistI_pmat_conj_of_firstPrep C h _ 0 r
 
 /-- The input waits keep the `CNOT`s on neighbours of the line. -/

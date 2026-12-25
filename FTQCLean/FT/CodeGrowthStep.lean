@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.FT.SurfaceSplitStep
 import FTQCLean.FT.RotationTransitions
 
@@ -91,17 +92,6 @@ onto the computational basis states of syndrome `r`. -/
 noncomputable def zMeas (H : Matrix κ P F2) (r : κ → F2) : Matrix (P → F2) (P → F2) ℂ :=
   diagonal fun x => if H *ᵥ x = r then 1 else 0
 
-theorem shift_apply' (u x y : P → F2) : shift u x y = if x = y + u then 1 else 0 :=
-  CodeDeformation.toMatrix_ofX_apply u x y
-
-omit [Fintype P] [DecidableEq P] [Fintype κ] [DecidableEq κ] in
-theorem vadd_eq_iff {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v := by
-  constructor
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
-  · rintro rfl
-    rw [add_assoc, F2.vec_add_self, add_zero]
-
 omit [DecidableEq P] in
 theorem sum_zMeas (H : Matrix κ P F2) : ∑ r, zMeas H r = 1 := by
   ext x y
@@ -128,12 +118,13 @@ omit [DecidableEq κ] in
 theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     zMeas H r * shift u = shift u * zMeas H (r + H *ᵥ u) := by
   ext x y
-  simp only [zMeas, Matrix.mul_apply, diagonal_apply, shift_apply', mul_ite, mul_one, mul_zero]
+  simp only [zMeas, Matrix.mul_apply, diagonal_apply, CodeDeformation.toMatrix_ofX_apply, mul_ite,
+    mul_one, mul_zero]
   simp only [Finset.sum_ite_eq', mem_univ, ↓reduceIte]
   by_cases hxy : x = y + u
   · subst hxy
     have : H *ᵥ (y + u) = r ↔ H *ᵥ y = r + H *ᵥ u := by
-      rw [Matrix.mulVec_add, vadd_eq_iff]
+      rw [Matrix.mulVec_add, F2.module_add_eq_iff_eq_add]
     simp only [this]
     split_ifs <;> simp
   · simp [hxy]
@@ -158,13 +149,10 @@ theorem zph_row_mul_zMeas (H : Matrix κ P F2) (r g : κ → F2) :
   · rw [mul_one, mul_one, dotProduct_comm, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, h]
   · simp
 
-theorem shift_mul_shift (a b : P → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
-
 theorem xMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     xMeas H r * shift u = shift u * xMeas H r := by
   simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
-    shift_mul_shift, add_comm u]
+    LatticeSurgery.Seam.Time.shift_mul_shift, add_comm u]
 
 /-- Translating the products of checks in the character sum of an `X`-check measurement. -/
 theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
@@ -178,7 +166,8 @@ theorem sum_shift_translate (H : Matrix κ P F2) (r g : κ → F2) :
 /-- A product of `X` checks acts on an `X`-check measurement branch as the sign of its outcome. -/
 theorem shift_row_mul_xMeas (H : Matrix κ P F2) (r g : κ → F2) :
     shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift, ← Matrix.mulVec_add,
+  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, LatticeSurgery.Seam.Time.shift_mul_shift,
+    ← Matrix.mulVec_add,
     sum_shift_translate, smul_comm (bitSign (r ⬝ᵥ g))]
 
 theorem xMeas_mul (H : Matrix κ P F2) (r : κ → F2) (M : Matrix (P → F2) (P → F2) ℂ) :
@@ -226,7 +215,8 @@ theorem W_mul_W (a b a' b' : P → F2) :
     W a b * W a' b' = bitSign (b ⬝ᵥ a') • W (a + a') (b + b') := by
   rw [W, W, W, mul_assoc, ← mul_assoc (zph b), zph_mul_shift, smul_mul_assoc, Matrix.mul_smul]
   refine congrArg _ ?_
-  rw [← mul_assoc, ← mul_assoc, shift_mul_shift, mul_assoc, ← ZFrame.zph_add]
+  rw [← mul_assoc, ← mul_assoc, LatticeSurgery.Seam.Time.shift_mul_shift, mul_assoc,
+    ← ZFrame.zph_add]
 
 @[simp] theorem W_zero : W (0 : P → F2) 0 = 1 := by
   rw [W, ZFrame.shift_zero', ZFrame.zph_zero, one_mul]
@@ -410,15 +400,6 @@ theorem proj_mul_zph_zL : C.proj * zph C.zL = zph C.zL * C.proj := by
   rw [W, ZFrame.shift_zero', one_mul, C.hzL, Matrix.mulVec_zero, add_zero, add_zero] at h
   exact h
 
-theorem shift_mulVec_apply (u : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
-    (shift u *ᵥ φ) x = φ (x + u) := by
-  simp only [Matrix.mulVec, dotProduct, shift_apply', ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_eq_single (x + u)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro y _ hy
-    exact ite_eq_right fun h => hy (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
-
 theorem zph_mulVec_apply (v : P → F2) (φ : (P → F2) → ℂ) (x : P → F2) :
     (zph v *ᵥ φ) x = bitSign (v ⬝ᵥ x) * φ x := by
   rw [ZFrame.zph_eq, Matrix.mulVec_diagonal]
@@ -465,7 +446,7 @@ theorem apply_eq_of_mem {φ : (P → F2) → ℂ} (hφ : φ ∈ C.space) (hz : z
     rw [mem_space] at hφ
     rw [← Matrix.mulVec_mulVec, hφ] at hs
     have := congrFun hs 0
-    rw [shift_mulVec_apply, zero_add, hg] at this
+    rw [Pauli.toMatrix_ofX_mulVec_apply, zero_add, hg] at this
     exact this
   · by_cases h1 : C.HZ *ᵥ x = 0
     · have h2 : C.zL ⬝ᵥ x = 1 := by
@@ -489,7 +470,8 @@ theorem ket0_zero_ne : C.ket0 0 ≠ 0 := by
   have e : ∀ g : QX → F2, ((bitSign ((0 : QX → F2) ⬝ᵥ g) • shift (C.HXᵀ *ᵥ g)) *ᵥ
       (Pi.single 0 1 : (P → F2) → ℂ)) 0 = if C.HXᵀ *ᵥ g = 0 then 1 else 0 := by
     intro g
-    rw [Matrix.smul_mulVec, Pi.smul_apply, shift_mulVec_apply, zero_dotProduct, zero_add]
+    rw [Matrix.smul_mulVec, Pi.smul_apply, Pauli.toMatrix_ofX_mulVec_apply, zero_dotProduct,
+      zero_add]
     simp [bitSign, Pi.single_apply]
   simp only [e]
   rw [Finset.sum_boole]
@@ -603,11 +585,11 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     split_ifs with hi
     · have h := ho ⟨i.val, hi⟩
       have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
-      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [hc, add_assoc, F2.module_add_eq_iff_eq_add] at h
       rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
     · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
       subst hl
-      rw [vadd_eq_iff] at hw
+      rw [F2.module_add_eq_iff_eq_add] at hw
       rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
   have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
       (prob B old lo T).H *ᵥ f := by
@@ -624,7 +606,7 @@ theorem corr_resid {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → 
     change FrameDem.obsMat (rowMat lo) T *ᵥ (f + fh) = 0 at h
     rw [FrameDem.obsMat_mulVec, rowMat_mulVec] at h
     exact congrFun h ()
-  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have hw' : w = s + B *ᵥ FrameDem.final f := (F2.module_add_eq_iff_eq_add _ _ _).mp hw
   have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
     intro c hc
     have h1 := final_old_zero B old lo _ hδ c hc
@@ -1036,8 +1018,8 @@ theorem shift_prep (ι : Q ↪ P) (plus : Bool) (u : P → F2)
     (hu : plus = true ∨ ∀ p, IsNew ι p → u p = 0) (ψ : (Q → F2) → ℂ) :
     shift u *ᵥ (prep ι plus *ᵥ ψ) = prep ι plus *ᵥ (shift (u ∘ ι) *ᵥ ψ) := by
   funext x
-  rw [Code.shift_mulVec_apply, prep_mulVec_apply, prep_mulVec_apply]
-  simp only [prepOK_add ι plus u x hu, Code.shift_mulVec_apply]
+  rw [Pauli.toMatrix_ofX_mulVec_apply, prep_mulVec_apply, prep_mulVec_apply]
+  simp only [prepOK_add ι plus u x hu, Pauli.toMatrix_ofX_mulVec_apply]
   rfl
 
 omit [DecidableEq Q] in

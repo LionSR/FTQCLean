@@ -109,7 +109,7 @@ theorem enumerator_le_of {α : Type*} (A : Finset α) {S R q : ℝ} {m N : ℕ} 
   have hprod : ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i ≤
       (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ m := by
     refine (prod_le_prod₀ (fun _ _ => sum_nonneg fun _ _ => pow_nonneg hQ _)
-      fun _ _ => PostSelect.geom_sum_le_inv hQ hCq N).trans ?_
+      fun _ _ => MasterTheorem.geom_le hQ hCq N).trans ?_
     rw [prod_const]
     exact pow_le_pow_right₀ hge1 hm
   have hA : S * ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i ≤ R / (1 - 50 * q) ^ m := by

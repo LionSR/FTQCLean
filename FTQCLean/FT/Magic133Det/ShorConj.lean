@@ -173,13 +173,13 @@ theorem exists_pauli_conj_encoderMatrix (L : S.LogicalFrame lam) (z : L.ZeroStat
     rw [← Matrix.mul_assoc, hmove P hP, Matrix.mul_assoc, h1, Matrix.mul_assoc]
   -- the columns lie in the code space
   have hcode : E * (Eᴴ * (toMatrix R⁻¹ * E')) = toMatrix R⁻¹ * E' := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+    refine eq_of_forall_mulVec_eq fun x => ?_
     rw [← Matrix.mul_assoc, ← Matrix.mulVec_mulVec]
     refine L.encoderMatrix_mul_conjTranspose_mulVec z ?_
     refine hM.isGeneratedBy.mem_codeSpace_iff.2 fun i => ?_
     have hEi : toMatrix (M i) * E = E * toMatrix 1 := by
       rw [map_one, Matrix.mul_one]
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun x => ?_
+      refine eq_of_forall_mulVec_eq fun x => ?_
       rw [← Matrix.mulVec_mulVec]
       exact StabCode.mem_codeSpace.1 (L.range_encoderMatrix z ▸
         LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin x) _ (hM.isGeneratedBy.mem i)
@@ -284,7 +284,7 @@ theorem exists_pauli_cliffordAncState {κ : Type*} (F : S.Frame lam κ)
       rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
     rw [h1, smul_smul, inv_mul_cancel₀ (GenPauli.addChar_ne_zero _ _), one_smul]
   have hpr : Eᴴ * S.projector = Eᴴ := by
-    have h1 : S.projector * E = E := matrix_eq_of_forall_mulVec fun v => by
+    have h1 : S.projector * E = E := eq_of_forall_mulVec_eq fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
       exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
     have h2 := congrArg Matrix.conjTranspose h1

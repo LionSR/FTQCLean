@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Ancilla.ShorState
 import FTQCLean.FT.Ancilla.VectorAncilla
 import FTQCLean.FT.VerifiedCatChain
+import FTQCLean.FT.VerifiedCatProtocol
 
 /-!
 # The Shor preparation of a stabilizer state with verified cat states
@@ -216,14 +217,6 @@ theorem catP_eq_one {E : Pauli Q} {q : Q} (hq : q ∉ E.support) : catP E q = 1 
   · simp [catP, hq.1]
   · simp [catP, hq.2]
   · rfl
-
-omit [DecidableEq Q] in
-/-- The symplectic vector of a product of Pauli operators is the sum of their vectors. -/
-theorem toSymp_list_prod_eq_sum (l : List (Pauli Q)) :
-    l.prod.toSymp = (l.map GenPauli.toSymp).sum := by
-  induction l with
-  | nil => simp
-  | cons P l ih => rw [List.prod_cons, GenPauli.toSymp_mul, ih, List.map_cons, List.sum_cons]
 
 /-- A Pauli operator is a phase times the product of its factors on the qubits. -/
 theorem exists_toMatrix_eq_smul_lprod_siteP (E : Pauli Q) :
@@ -708,13 +701,6 @@ theorem verShorStatePrep_pauliBranch_mem_nearSpace [Nonempty Q] {ζ : (Q → F2)
 
 /-! ### Verified cat states -/
 
-/-- The number of qubits of a cat state on the whole register `Q`, minus one. -/
-abbrev catDeg (Q : Type) [Fintype Q] : ℕ := Fintype.card Q - 1
-
-/-- The cat qubits `0, …, catDeg Q` of the verified preparation placed on the register `Q`. -/
-noncomputable def catEquiv (Q : Type) [Fintype Q] [Nonempty Q] : Fin (catDeg Q + 1) ≃ Q :=
-  (Fintype.equivFinOfCardEq (α := Q) (Nat.sub_add_cancel (Fintype.card_pos (α := Q))).symm).symm
-
 /-- **The data of a branch of the Shor preparation with verified cat states**: the cat records,
 the initial state, and a Kraus branch `cb i j` of the verified preparation (Section 12.1.3) of the
 cat state of the measurement of generator `j` in round `i`. -/
@@ -724,7 +710,7 @@ structure VerShorRec (Q : Type) [Fintype Q] where
   /-- The initial state. -/
   ψ₀ : (Q → F2) → ℂ
   /-- The branches of the verified cat preparations. -/
-  cb : ℕ → ℕ → VerCat (catDeg Q)
+  cb : ℕ → ℕ → VerCat (catWidth Q)
 
 /-- The cat states of a branch: the accepted outputs of the verified preparations with `t`
 rounds of checks, on the register `Q`. -/

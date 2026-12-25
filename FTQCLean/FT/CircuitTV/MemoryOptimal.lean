@@ -55,7 +55,7 @@ theorem tvR_born_le_union (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
       cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0)
     (hnorm : star ψ ⬝ᵥ ψ = 1) {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic wt (fun _ => p)) (hp0 : 0 ≤ p) :
-    tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+    statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
         (vecMulVec ψ (star ψ)) wt)
       (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
       ((Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T)).choose ((N + 1) / 2) : ℝ) *
@@ -85,7 +85,7 @@ theorem tvR_born_union_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linear
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             ((Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T)).choose ((N + 1) / 2) : ℝ) *
@@ -95,7 +95,7 @@ theorem tvR_born_union_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linear
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -139,7 +139,7 @@ theorem tvR_any_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dua
     {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}
     (hw : IsLocalStochastic w q) :
     ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) ≤
-      tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+      statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
           (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
             (star (zeroInput (S := S.sh) (T := T) B hB))) w)
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -170,7 +170,7 @@ theorem tvR_born_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             ((Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T)).choose ((N + 1) / 2) : ℝ) *
@@ -180,7 +180,7 @@ theorem tvR_born_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -217,7 +217,7 @@ theorem tvR_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCod
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -229,7 +229,7 @@ theorem tvR_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCod
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powersetCard k, min (w (idleSet S Y)) (w (idleSet S (X \ Y))) ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec' d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -264,7 +264,7 @@ theorem memoryR_optimal_depol (d : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) :
         ∀ {w : Finset (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
             (rectSched (chainR d 0) d).nZ 4 (3 * d)) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) → 0 ≤ p →
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) w)
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
@@ -276,7 +276,7 @@ theorem memoryR_optimal_depol (d : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) :
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) *
             (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
               Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) ≤
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) dec d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d) (patchZ d 0)
                   (patchZ_le_dual_bot d 0))
@@ -319,7 +319,7 @@ theorem memoryR_order_depol (d : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) :
         ∀ {w : Finset (Mech (RQ (chainR d 0) d) (rectSched (chainR d 0) d).nX
             (rectSched (chainR d 0) d).nZ 4 (3 * d)) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) → 0 ≤ p →
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) w)
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
@@ -331,7 +331,7 @@ theorem memoryR_order_depol (d : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) :
         ((d.choose ((d + 1) / 2) : ℕ) : ℝ) * ((p / 16) ^ ((d + 1) / 2) *
             (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
               Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) ≤
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d) (patchZ d 0)
                   (patchZ_le_dual_bot d 0))

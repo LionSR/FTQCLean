@@ -278,9 +278,6 @@ instance (pol : Bool) (x : W7) : Decidable (okX pol x) := by unfold okX; infer_i
 
 instance (pol : Bool) (z : W7) : Decidable (okZ pol z) := by unfold okZ; infer_instance
 
-theorem okX_iff_okZ_not (pol : Bool) (x : W7) : okX pol x ↔ okZ (!pol) x := by
-  cases pol <;> rfl
-
 set_option maxRecDepth 20000 in
 theorem encX (pol : Bool) : ∀ x : Fin 7 → Bool,
     hback (fun e => pol + encBasis e) (fun _ => false) (fun _ => false) 0 encProgL
@@ -706,8 +703,6 @@ theorem hback_ite {Q : Type} [Fintype Q] [DecidableEq Q] (β had a : L → Bool)
   · rfl
   · exact hback_none _ _ _ _ _
 
-theorem bool_zero_eq_false : (0 : Bool) = false := rfl
-
 theorem okZ_false_add {z w : W7} (hw : syn w = 0) : okZ false (z + w) ↔ okZ false z := by
   simp only [okZ, Bool.false_eq_true, ↓reduceIte, syn_add, hw, add_zero]
 
@@ -835,8 +830,8 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
       · rw [st3_blk hblk]
         fin_cases c
         · simp [hu 0 i]
-        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hu 1 i, bool_zero_eq_false]
-        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hu 2 i, bool_zero_eq_false]
+        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hu 1 i, bool_zero_eq]
+        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hu 2 i, bool_zero_eq]
       · rw [st3_off _ _ hp]
         simp [setW, hp 0]
     have eV : setW (setW v (blk 0) (fun i => v (blk 0, i) + wM i)) d
@@ -846,8 +841,8 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
       · rw [st3_blk hblk, setW_other _ (hne c)]
         fin_cases c
         · simp [hv 0 i]
-        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hv 1 i, bool_zero_eq_false]
-        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hv 2 i, bool_zero_eq_false]
+        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hv 1 i, bool_zero_eq]
+        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hv 2 i, bool_zero_eq]
       · rw [st3_off _ _ hp]
         obtain ⟨p1, p2⟩ := p
         by_cases h1 : p1 = d
@@ -874,8 +869,8 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
       · rw [st3_blk hblk]
         fin_cases c
         · simp [hv 0 i]
-        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hv 1 i, bool_zero_eq_false]
-        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hv 2 i, bool_zero_eq_false]
+        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hv 1 i, bool_zero_eq]
+        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hv 2 i, bool_zero_eq]
       · rw [st3_off _ _ hp]
         simp [setW, hp 0]
     have eU : setW (setW u (blk 0) (fun i => u (blk 0, i) + wM i)) d
@@ -885,8 +880,8 @@ theorem hback_hList (pol b : Bool) (d : B) (blk : Fin 3 → B) (hblk : Function.
       · rw [st3_blk hblk, setW_other _ (hne c)]
         fin_cases c
         · simp [hu 0 i]
-        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hu 1 i, bool_zero_eq_false]
-        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hu 2 i, bool_zero_eq_false]
+        · simp [setW_other _ (hblk.ne (by decide : (1 : Fin 3) ≠ 0)), hu 1 i, bool_zero_eq]
+        · simp [setW_other _ (hblk.ne (by decide : (2 : Fin 3) ≠ 0)), hu 2 i, bool_zero_eq]
       · rw [st3_off _ _ hp]
         obtain ⟨p1, p2⟩ := p
         by_cases h1 : p1 = d

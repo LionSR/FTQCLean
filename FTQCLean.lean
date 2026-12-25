@@ -1,5 +1,7 @@
 import FTQCLean.Binary.EdmondsMatching
 import FTQCLean.Binary.F2
+import FTQCLean.Binary.ExtendZero
+import FTQCLean.Binary.Vector
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
@@ -1901,6 +1903,7 @@ import FTQCLean.Quantum.Code.LinearProgramming
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
+import FTQCLean.Quantum.Register.MatrixIdentities
 import FTQCLean.Quantum.Register.Support
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics

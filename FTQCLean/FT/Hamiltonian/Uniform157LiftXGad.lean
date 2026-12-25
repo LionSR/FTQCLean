@@ -109,8 +109,9 @@ set_option maxRecDepth 10000 in
 /-- The phase of the transversal phase gate on a multiple of the representative: three times the
 phase of one qubit, the opposite of it modulo `4`. -/
 theorem ph_sum_lamB (s b : Bool) :
-    ((List.finRange 7).map fun j => if s then -ph1 (lamB b j) else ph1 (lamB b j)).sum =
-      if s then ph1 b else -ph1 b := by
+    ((List.finRange 7).map fun j => if s then -STower.bph (lamB b j) else STower.bph (lamB b j)).sum
+    =
+      if s then STower.bph b else -STower.bph b := by
   cases s <;> cases b <;> decide
 
 -- The decision runs through the words of seven bits.
@@ -409,7 +410,7 @@ theorem XPas.exists_xRun {P : List (L × Op Q)} {π π' : Pauli Q}
         xRun β h p d g P ⟨Function.update W.c y.1 (F y.1), Function.update W.a y.1 (A y.1),
           Function.update W.k y.1 c, π'⟩ := by
       simp only [xRun, Function.update_self, hW, hy]
-      exact xRun_congr P _ hgP
+      exact xRun_congr _ _ _ _ hgP _
     rw [e1]
     obtain ⟨i1, i2, i3, i4, i5⟩ := hg ⟨Function.update W.c y.1 (F y.1),
       Function.update W.a y.1 (A y.1), Function.update W.k y.1 c, π'⟩ rfl
@@ -489,10 +490,6 @@ section Steps2
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The bit of the element of `F2` of a bit is the bit. -/
-theorem boolOf_bf (b : Bool) : boolOf (bf b) = b := by
-  cases b <;> rfl
-
 /-- **A measurement** with the source bit `g`: the cell flips by the bit of the other basis,
 takes the sign bit `g`, and the source adds the measured operator. -/
 theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (r : Q) :
@@ -501,32 +498,32 @@ theorem xStep_meas_bp_gen (β h p d g : Bool) (x z : Q → Bool) (φ : ZMod 4) (
         else bp x (Function.update z r (z r + g)) φ,
         if β then z r else x r, g, if β then z r else x r) := by
   have ex : Function.update x r (x r + false) = x := by
-    rw [QCoh.bool_add_false]
+    rw [bool_add_false]
     exact Function.update_eq_self _ _
   have ez : Function.update z r (z r + false) = z := by
-    rw [QCoh.bool_add_false]
+    rw [bool_add_false]
     exact Function.update_eq_self _ _
   cases β <;> cases g
-  · simp [xStep, abit, bp, boolOf_bf]
+  · simp [xStep, abit, bp]
   · simp only [xStep, abit, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp [bp, sq_x]
     · simp only [GenPauli.mul_z, sq_z, ↓reduceIte, bp]
-      rw [add_single_eq_update, bf_update, bf_add]
+      rw [F2.vec_add_single, bf_update, bf_add]
       rfl
     · simp [bp, QCoh.sq]
-    · simp [bp, boolOf_bf]
-  · simp [xStep, abit, bp, boolOf_bf]
+    · simp [bp]
+  · simp [xStep, abit, bp]
   · simp only [xStep, abit, Bool.not_true, ↓reduceIte, Bool.false_eq_true]
     refine Prod.ext (GenPauli.ext ?_ ?_ ?_) ?_
     · simp only [GenPauli.mul_x, sq_x, Bool.false_eq_true, ↓reduceIte, bp]
-      rw [add_single_eq_update, bf_update, bf_add]
+      rw [F2.vec_add_single, bf_update, bf_add]
       rfl
     · simp [bp, sq_z]
     · simp only [GenPauli.mul_phase, bp, QCoh.sq, Bool.false_eq_true, ↓reduceIte,
         dotProduct_single, mul_one, add_zero, Bool.and_true]
       cases hz : z r <;> simp [F2.toPhase_one]
-    · simp [bp, boolOf_bf]
+    · simp [bp]
 
 end Steps2
 
@@ -1099,14 +1096,15 @@ theorem pas_gad_wait_ph' (l : L) (q : Q) (hp : isHAt P ph₀ l = true)
     Pas (ftBasis P β₀ false) (ftHad P had₀) (ftHad P ph₀) (ftDg P dg₀)
       (gProg (gs P l) (gadOp l (.wait q))) (bw x z φ)
       (bw x (Function.update z (Sum.inl q) (z (Sum.inl q) + x (Sum.inl q)))
-        (if dg₀ l then φ - ph1 xq else φ + ph1 xq)) := by
+        (if dg₀ l then φ - STower.bph xq else φ + STower.bph xq)) := by
   rw [gProg_eq]
   have h1 := pas_twait_ph (β := ftBasis P β₀ false) (h := ftHad P had₀) (p := ftHad P ph₀)
     (d := ftDg P dg₀) (fun i => gs P l (Sum.inr (false, i))) (Sum.inl q) (!dg₀ l) (fun i => hp)
     (fun i => rfl) (List.finRange 7) (List.nodup_finRange 7) x z φ
   simp only [List.mem_finRange, ↓reduceIte] at h1
   rw [hxq, ph_sum_lamB, ← hxq] at h1
-  have e : (φ + if !dg₀ l then ph1 xq else -ph1 xq) = if dg₀ l then φ - ph1 xq else φ + ph1 xq := by
+  have e : (φ + if !dg₀ l then STower.bph xq else -STower.bph xq) = if dg₀ l then φ - STower.bph xq
+    else φ + STower.bph xq := by
     cases dg₀ l
     · rfl
     · simp [sub_eq_add_neg]

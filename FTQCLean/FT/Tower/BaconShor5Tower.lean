@@ -117,13 +117,7 @@ theorem eq_zero_of_wt (v : W5) (h : wt v = 0) : v = 0 := by
 theorem wt_add_le (u v : W5) : wt (u + v) ≤ wt u + wt v := by
   revert u v; decide
 
-theorem wt_le_five (v : W5) : wt v ≤ 5 := by
-  unfold wt
-  exact (card_filter_le _ _).trans (by simp)
-
 theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
-
-theorem cst5_zero : cst5 0 = 0 := rfl
 
 theorem maj5_cst5 (b : Bool) : maj5 (cst5 b) = b := by
   revert b; decide
@@ -143,8 +137,6 @@ theorem synW5_add (u v : W5) : synW5 (u + v) = synW5 u + synW5 v := by
 theorem synW5_cst5 (b : Bool) : synW5 (cst5 b) = 0 := by
   revert b; decide
 
-theorem synW5_zero : synW5 0 = 0 := synW5_cst5 false
-
 /-- **Anchored decoding**: a word corrected by the anchored correction of its syndrome is the
 codeword of its first bit. -/
 theorem add_corrA_synW5 (u : W5) : u + corrA (synW5 u) = cst5 (u 0) := by
@@ -158,8 +150,6 @@ theorem add_corr5_synW5 (u : W5) : u + corr5 (synW5 u) = cst5 (maj5 u) := by
 theorem corrA_add (σ τ : Fin 4 → Bool) : corrA (σ + τ) = corrA σ + corrA τ := by
   funext i
   fin_cases i <;> simp [corrA] <;> abel
-
-theorem corrA_zero : corrA 0 = 0 := by decide
 
 theorem corr5_zero : corr5 0 = 0 := by decide
 

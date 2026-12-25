@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.WaitStab
+import FTQCLean.FT.Hamiltonian.WaitTower
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.CoherentCliffordLiftKit
 
@@ -242,34 +244,6 @@ theorem convFlips_eq_false {F : L → Bool} {l : L} (hF : F l = false)
   · rfl
   · rw [(mem_labB hy).1, hF]
 
-omit [DecidableEq L] in
-/-- The qubits of a location, as a finite set and as a list. -/
-private theorem mem_opSupp_iff_mem_supp (op : Op Q) (q : Q) : q ∈ opSupp op ↔ q ∈ op.supp := by
-  cases op <;> simp [opSupp, Op.supp]
-
-/-- **Paths split** along concatenated programs. -/
-private theorem spath_split (β h p : L → Bool) (A : Finset L) (F : L → Bool) :
-    ∀ (P P' : List (L × Op Q)) (w w'' : (Q → F2) × (Q → F2)), SPath β h p A (P ++ P') w w'' F →
-      ∃ w', SPath β h p A P w w' F ∧ SPath β h p A P' w' w'' F
-  | [], _, w, _, hP => ⟨w, rfl, hP⟩
-  | y :: P, P', w, w'', hP => by
-    rw [List.cons_append] at hP
-    unfold SPath at hP
-    by_cases hy : y.1 ∈ A
-    · simp only [hy, ↓reduceIte] at hP
-      obtain ⟨w', h1, h2⟩ := spath_split β h p A F P P' w w'' hP.2.2
-      refine ⟨w', ?_, h2⟩
-      unfold SPath
-      simp only [hy, ↓reduceIte]
-      exact ⟨hP.1, hP.2.1, h1⟩
-    · simp only [hy, ↓reduceIte] at hP
-      obtain ⟨w₁, hs, hP⟩ := hP
-      obtain ⟨w', h1, h2⟩ := spath_split β h p A F P P' w₁ w'' hP
-      refine ⟨w', ?_, h2⟩
-      unfold SPath
-      simp only [hy, ↓reduceIte]
-      exact ⟨w₁, hs, h1⟩
-
 /-! ### A routed block carries the frame by SWAP gates -/
 
 omit [DecidableEq L] in
@@ -499,10 +473,10 @@ theorem pastZero_snoc {A : Finset L} {pre : List (L × Op Q)} {w w₁ : (Q → F
   intro pre₁ y mid q hdec hyA hq hmid
   rcases List.eq_nil_or_concat mid with rfl | ⟨mid', z, rfl⟩
   · obtain ⟨-, rfl⟩ := List.append_singleton_inj.mp hdec
-    exact h2 hyA q ((mem_opSupp_iff_mem_supp _ _).mpr hq)
+    exact h2 hyA q ((QHam.mem_opSupp_iff_mem_supp _ _).mpr hq)
   · rw [List.concat_eq_append, ← List.cons_append, ← List.append_assoc] at hdec
     obtain ⟨hpre, rfl⟩ := List.append_singleton_inj.mp hdec
-    obtain ⟨e1, e2⟩ := h1 q fun h => hmid x (by simp) ((mem_opSupp_iff_mem_supp _ _).mp h)
+    obtain ⟨e1, e2⟩ := h1 q fun h => hmid x (by simp) ((QHam.mem_opSupp_iff_mem_supp _ _).mp h)
     obtain ⟨f1, f2⟩ := hw pre₁ y mid' q hpre hyA hq fun z' hz' => hmid z' (by simp [hz'])
     exact ⟨e1.trans f1, e2.trans f2⟩
 
@@ -542,13 +516,13 @@ theorem spathZ_adj (β h p : L → Bool) (A : Finset L) (Z Z' : L × Op Q → Fi
           ⟨pre₂, x₂, mid, post, hx₂, hdec₂, hqy, hmid⟩⟩
       · exact hZx q hq
       · obtain ⟨-, -, rfl⟩ := eq_of_decomp hP hx₂ hdec₂ hdec
-        obtain ⟨w₂, hm, hy⟩ := spath_split β h p A F mid (y :: post) w₁ w' htail.spath
+        obtain ⟨w₂, hm, hy⟩ := QHam.spath_split mid (y :: post) w₁ w' htail.spath
         unfold SPath at hy
         simp only [hyA, ↓reduceIte] at hy
-        obtain ⟨g1, g2⟩ := hy.2.1 q ((mem_opSupp_iff_mem_supp _ _).mpr hqy)
+        obtain ⟨g1, g2⟩ := hy.2.1 q ((QHam.mem_opSupp_iff_mem_supp _ _).mpr hqy)
         obtain ⟨e1, e2⟩ := spath_frame β h p A F q mid w₁ w₂ hm
-          fun z hz h' => hmid z hz ((mem_opSupp_iff_mem_supp _ _).mp h')
-        obtain ⟨f1, f2⟩ := hfr q fun h' => hqx ((mem_opSupp_iff_mem_supp _ _).mp h')
+          fun z hz h' => hmid z hz ((QHam.mem_opSupp_iff_mem_supp _ _).mp h')
+        obtain ⟨f1, f2⟩ := hfr q fun h' => hqx ((QHam.mem_opSupp_iff_mem_supp _ _).mp h')
         exact ⟨f1.symm.trans (e1.symm.trans g1), f2.symm.trans (e2.symm.trans g2)⟩
       · have hdec₃ : P = (pre₂ ++ y :: mid) ++ x₂ :: post := by rw [hdec₂]; simp
         obtain ⟨hpre, -, -⟩ := eq_of_decomp hP hx₂ hdec₃ hdec

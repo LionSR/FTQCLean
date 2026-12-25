@@ -353,8 +353,8 @@ theorem memoryR_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2) (B : Fi
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ S T) (detectorsR S T zL B) (faultModel S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          statDist (mixedDecodedOutLaw (circ S T) (detectorsR S T zL B) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /

@@ -274,57 +274,12 @@ theorem trackS_est_congr (had ph β : L → Bool) (o : Bool) {rX rZ rX' rZ' : Si
     obtain ⟨e1, e2⟩ := trStepS_est_congr had ph β o hX hZ h1 h2 x
     exact trackS_est_congr had ph β o hX hZ xs e1 e2
 
-/-- The gadget of a location writes the decoded record at this location only. -/
-theorem trGad_reg_of_ne (b : Bool) {l l' : L} (h : l' ≠ l) (r : Site P → Bool) (tr : TrSt Q L)
-    (op : Op Q) : (trGad P b l r tr op).reg l' = tr.reg l' := by
-  cases op <;> cases b <;> simp [trGad, Function.update_of_ne h]
-
-/-- The block of a location, in one picture, writes the decoded record at this location only. -/
-theorem trStep_reg_of_ne (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L)
-    {x : L × Op Q} {l' : L} (h : l' ≠ x.1) : (trStep P β o r tr x).reg l' = tr.reg l' := by
-  rw [trStep, QCoh.trEcs_reg]
-  exact trGad_reg_of_ne _ h _ _ _
-
-/-- The block of a location writes the decoded records of the two pictures at this location
-only. -/
-theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool)
-    (t : TrSt Q L × TrSt Q L) {x : L × Op Q} {l' : L} (h : l' ≠ x.1) :
-    (trStepS P had ph β o rX rZ t x).1.reg l' = t.1.reg l' ∧
-      (trStepS P had ph β o rX rZ t x).2.reg l' = t.2.reg l' := by
-  obtain ⟨l, op⟩ := x
-  have hs := And.intro (trStep_reg_of_ne β o rX t.1 h)
-    (trStep_reg_of_ne (fun l => !β l) (!o) rZ t.2 h)
-  cases op
-  case wait q =>
-    simp only [trStepS, trStepH]
-    split_ifs
-    · simp [QCoh.trEcs_reg]
-    · simp [QCoh.trEcs_reg]
-    · exact hs
-  all_goals exact hs
-
 /-- The trackers along a list of locations: the block of the first location, then the others. -/
 theorem trackS_cons (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool) (x : L × Op Q)
     (xs : List (L × Op Q)) (t : TrSt Q L × TrSt Q L) :
     trackS P had ph β o rX rZ (x :: xs) t =
       trackS P had ph β o rX rZ xs (trStepS P had ph β o rX rZ t x) :=
   rfl
-
-/-- The trackers along a list of locations keep the decoded records at the other locations. -/
-theorem trackS_reg_of_notMem (had ph β : L → Bool) (o : Bool) (rX rZ : Site P → Bool) {l' : L} :
-    ∀ (xs : List (L × Op Q)) (t : TrSt Q L × TrSt Q L), l' ∉ xs.map Prod.fst →
-      (trackS P had ph β o rX rZ xs t).1.reg l' = t.1.reg l' ∧
-        (trackS P had ph β o rX rZ xs t).2.reg l' = t.2.reg l'
-  | [], _, _ => ⟨rfl, rfl⟩
-  | x :: xs, t, h => by
-    have hx : l' ≠ x.1 := by
-      rintro rfl
-      exact h (List.mem_map_of_mem List.mem_cons_self)
-    obtain ⟨e1, e2⟩ := trStepS_reg_of_ne had ph β o rX rZ t hx
-    obtain ⟨f1, f2⟩ := trackS_reg_of_notMem had ph β o rX rZ xs (trStepS P had ph β o rX rZ t x)
-      fun h' => h (List.mem_cons_of_mem _ h')
-    rw [trackS_cons]
-    exact ⟨f1.trans e1, f2.trans e2⟩
 
 /-- **The decoded bit of a measurement** `(l, meas q)`: the decoding of the record of the
 measurement of its gadget with the estimate of its ancilla and the frame of its qubit tracked
@@ -346,10 +301,10 @@ theorem trackS_reg_meas (had ph β : L → Bool) (o : Bool) (r : Site P → Bool
         · exact h.symm
         · exact absurd (hx ▸ List.mem_map_of_mem (f := Prod.fst) h) hnd.1
       subst hxe
-      obtain ⟨e1, e2⟩ := trackS_reg_of_notMem had ph β o r r xs
+      obtain ⟨e1, e2⟩ := ATower.trackS_reg_of_notMem had ph β o r r xs
         (trStepS P had ph β o r r t (l, .meas q)) hnd.1
       rw [trackS_cons, e1, e2, List.takeWhile_cons_of_neg (by simp)]
-      cases hb : β l <;> simp [trStepS, trStepH, trStep, QCoh.trEcs_reg, trGad, hb, trackS]
+      cases hb : β l <;> simp [trStepS, trStepH, trStep, trEcs_reg, trGad, hb, trackS]
     · have hmem : (l, Op.meas q) ∈ xs := by
         rcases List.mem_cons.mp h with h | h
         · exact absurd (congrArg Prod.fst h).symm hx
@@ -530,7 +485,7 @@ theorem recS_flCells_liveCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E
     recS E σ (flCells (liveCell E σ l) u p) s = recS E σ p s := by
   rw [recS_flCells]
   cases h : regRec (ftProg E.fixC.prog) (fun s' => cellWord (liveCell E σ l) u (Sum.inl s')) s
-  · exact HTower.bool_add_false _
+  · exact bool_add_false _
   · exfalso
     obtain ⟨⟨y, hy, hys, q, hq⟩, hw⟩ := regRec_eq_true h
     obtain ⟨i, hci, -⟩ := cellWord_eq_true hw
@@ -695,7 +650,7 @@ theorem starFam_dec_other (E : STower.Circuit Out) (σ : E.L → ℕ)
           funext k
           refine (congrArg (p.1 (prepCell E σ l k) + ·)
             (cellWord_apply_of_ne u fun i => liveCell_ne σ hne i _)).trans ?_
-          exact HTower.bool_add_false _
+          exact bool_add_false _
         simp only [liveDec, hq]
         rw [hw, he]
       · have hx : (l, Op.meas q) ∈ E.fixC.prog := hq ▸ mem_prog_opOf E.fixC l

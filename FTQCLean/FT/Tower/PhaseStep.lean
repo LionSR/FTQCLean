@@ -138,14 +138,14 @@ theorem sword_good {Gf Fp Fx Fz : Site P → PF} (hG : ∀ s, s ∉ Φ → Gf s 
       simp only [fD, hp _ (hc _)]
       rfl
     rw [h0, add_zero]
-    exact ⟨near_add_jn hjn hiz.1 hix.1, fun _ hlc => exact_add_jn
+    exact ⟨near_add_jn hjn hiz.1 hix.1, fun _ hlc => Exact.add
       (hiz.2 (leadClean_mono hz (hlc q))) (hix.2 (leadClean_mono hx (hlc q)))⟩
   · obtain ⟨g₀, hg₀⟩ := gad_single (hP := hP) hG hl
     obtain ⟨i, x, -, hD, -⟩ := single_coup (F := Fp) (lab := gs P l)
       ⟨g₀, fun g hg => hp _ (hg₀ g hg)⟩
     rw [hD]
     have hlc := lead_of_gad hG hl hc q
-    exact ⟨(exact_add_jn (hiz.2 (leadClean_mono hz hlc))
+    exact ⟨(Exact.add (hiz.2 (leadClean_mono hz hlc))
       (hix.2 (leadClean_mono hx hlc))).near_add_sing i x, fun h => absurd h hc⟩
 
 omit [Fintype L] in

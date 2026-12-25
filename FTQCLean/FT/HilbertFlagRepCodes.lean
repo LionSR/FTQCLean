@@ -48,12 +48,12 @@ theorem distGE_of_weight_le {S : StabCode ι} {M : κ → Symp ι F2} (hM : ∀ 
   rw [StabCode.distGE_iff_symp]
   intro v hv hw
   obtain ⟨a, b, ha, hb, rfl⟩ := Symp.exists_neg_add_eq_of_weight_le (t := t) (v := v) (by omega)
-  rw [f2_neg] at hv ⊢
+  rw [F2.module_neg_eq] at hv ⊢
   refine h a b ha hb ?_
   have h0 : syn M (a + b) = 0 := syn_eq_zero_of_mem_dual hM hv
   rw [syn_add] at h0
   have h1 := add_eq_zero_iff_eq_neg.1 h0
-  rwa [f2_neg] at h1
+  rwa [F2.module_neg_eq] at h1
 
 end Dist
 
@@ -202,7 +202,8 @@ theorem qrmRep_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {la
     Gadget.IsFTECH F z 1 ((repCircuit H scheduleOK_eight 14 1 N
       (flagRepLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).krausOp K a)
       Φ.card :=
-  lookupRep_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm cs dist_single dist_flag
+  lookupRep_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm FlagReedMuller.cs
+    dist_single dist_flag
     hat_code hHC hM F z hMin o r hN hK a
 
 end QRM

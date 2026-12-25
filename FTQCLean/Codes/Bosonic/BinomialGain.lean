@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Bosonic.BinomialDephasing
+import FTQCLean.Codes.Bosonic.SpacedDephasing
 
 /-!
 # Binomial codes correct photon loss, gain and dephasing
@@ -29,8 +30,8 @@ most `N`, equal for both codewords by `Fock.sum_even_choose_eval_eq_sum_odd`.
 
 * `Fock.Binomial.wordIn N S D i`, `Fock.Binomial.codeIn N S D`: the binomial code in the Fock
   space `Fin D → ℂ`.
-* `Fock.Binomial.lossErr D ℓ d`, `Fock.Binomial.gainErr D g d`: the errors `n̂^d a^ℓ` and
-  `n̂^d (a†)^g`.
+* `Fock.Binomial.gainErr D g d`: the error `n̂^d (a†)^g`; the error `n̂^d a^ℓ` is
+  `Fock.lossDephOp D ℓ d`.
 
 ## Main statements
 
@@ -105,16 +106,12 @@ theorem amp_mul_amp_eq_zero_of_ne {a b : ℕ} (hne : a ≠ b) (h1 : a ≤ b + S)
 
 /-! ### Errors and their action on the codewords -/
 
-/-- The error `n̂^d a^ℓ` on the Fock space with at most `D - 1` photons. -/
-noncomputable def lossErr (D ℓ d : ℕ) : Matrix (Fin D) (Fin D) ℂ :=
-  numOp D ^ d * lossOp D ℓ
-
 /-- The error `n̂^d (a†)^g` on the Fock space with at most `D - 1` photons. -/
 noncomputable def gainErr (D g d : ℕ) : Matrix (Fin D) (Fin D) ℂ :=
   numOp D ^ d * gainOp D g
 
-theorem gainErr_zero (D d : ℕ) : gainErr D 0 d = lossErr D 0 d := by
-  rw [gainErr, lossErr, gainOp_zero, lossOp_zero]
+theorem gainErr_zero (D d : ℕ) : gainErr D 0 d = lossDephOp D 0 d := by
+  rw [gainErr, lossDephOp, gainOp_zero, lossOp_zero]
 
 /-- The components of `n̂^d a^ℓ |W_i⟩`. -/
 noncomputable def lossVec (i : Fin 2) (ℓ d : ℕ) (m : ℕ) : ℝ :=
@@ -125,11 +122,12 @@ noncomputable def gainVec (i : Fin 2) (g d : ℕ) (m : ℕ) : ℝ :=
   (m : ℝ) ^ d * (Real.sqrt (m.descFactorial g) * amp N S i (m - g))
 
 theorem lossErr_mulVec {D : ℕ} (hD : dim N S ≤ D) (ℓ d : ℕ) (i : Fin 2) :
-    lossErr D ℓ d *ᵥ wordIn N S D i = fun m : Fin D => ((lossVec N S i ℓ d (m : ℕ) : ℝ) : ℂ) := by
+    lossDephOp D ℓ d *ᵥ wordIn N S D i = fun m : Fin D =>
+    ((lossVec N S i ℓ d (m : ℕ) : ℝ) : ℂ) := by
   have hz : ∀ n, D ≤ n → ((amp N S i n : ℝ) : ℂ) = 0 := fun n hn => by
     rw [amp_eq_zero_of_le N S (hD.trans hn), Complex.ofReal_zero]
   funext m
-  rw [lossErr, numOp_pow_mul_mulVec_apply]
+  rw [lossDephOp, numOp_pow_mul_mulVec_apply]
   change _ * (lossOp D ℓ *ᵥ fun n : Fin D => ((amp N S i (n : ℕ) : ℝ) : ℂ)) m = _
   rw [lossOp_mulVec_apply _ _ _ hz, lossVec]
   push_cast
@@ -183,10 +181,10 @@ theorem natDegree_gainPoly_le (g K : ℕ) : (gainPoly S g K).natDegree ≤ g + K
 /-- The Knill–Laflamme conditions between two losses. -/
 theorem kl_loss_loss {D : ℕ} (hD : dim N S ≤ D) {ℓ d ℓ' d' : ℕ} (hℓ : ℓ ≤ S) (hℓ' : ℓ' ≤ S)
     (hN : ℓ = ℓ' → ℓ + (d + d') ≤ N) : ∃ C : ℂ, ∀ i j : Fin 2,
-      star (lossErr D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (lossErr D ℓ' d' *ᵥ wordIn N S D j) =
+      star (lossDephOp D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (lossDephOp D ℓ' d' *ᵥ wordIn N S D j) =
         if i = j then C else 0 := by
   have hsum : ∀ i j : Fin 2,
-      star (lossErr D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (lossErr D ℓ' d' *ᵥ wordIn N S D j) =
+      star (lossDephOp D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (lossDephOp D ℓ' d' *ᵥ wordIn N S D j) =
       ((∑ m ∈ range (dim N S), (m : ℝ) ^ (d + d') *
         (Real.sqrt ((m + ℓ).descFactorial ℓ) * amp N S i (m + ℓ) *
           (Real.sqrt ((m + ℓ').descFactorial ℓ') * amp N S j (m + ℓ'))) : ℝ) : ℂ) := by
@@ -303,8 +301,8 @@ theorem lossVec_mul_gainVec_eq_zero {ℓ g : ℕ} (hpos : 0 < ℓ + g) (hS : ℓ
 /-- The Knill–Laflamme conditions between a loss and a gain that do not both vanish. -/
 theorem kl_loss_gain {D : ℕ} (hD : dim N S ≤ D) {ℓ d g d' : ℕ} (hpos : 0 < ℓ + g)
     (hS : ℓ + g ≤ S) : ∀ i j : Fin 2,
-      star (lossErr D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (gainErr D g d' *ᵥ wordIn N S D j) = 0 ∧
-      star (gainErr D g d' *ᵥ wordIn N S D j) ⬝ᵥ (lossErr D ℓ d *ᵥ wordIn N S D i) = 0 := by
+      star (lossDephOp D ℓ d *ᵥ wordIn N S D i) ⬝ᵥ (gainErr D g d' *ᵥ wordIn N S D j) = 0 ∧
+      star (gainErr D g d' *ᵥ wordIn N S D j) ⬝ᵥ (lossDephOp D ℓ d *ᵥ wordIn N S D i) = 0 := by
   intro i j
   rw [lossErr_mulVec N S hD, gainErr_mulVec,
     star_ofReal_dotProduct (lossVec N S i ℓ d) (gainVec N S j g d'),
@@ -320,7 +318,7 @@ corrects every `n̂^d a^ℓ` with `ℓ ≤ L`, `ℓ + 2d ≤ N`, and every `n̂^
 `g + 2d ≤ N`. -/
 theorem corrects_shift_dephasing {D : ℕ} (L G : ℕ) (hD : dim N S + G ≤ D) (hS : L + G ≤ S) :
     QCode.Corrects (codeIn N S D)
-      ({E | ∃ ℓ d, ℓ ≤ L ∧ ℓ + 2 * d ≤ N ∧ E = lossErr D ℓ d} ∪
+      ({E | ∃ ℓ d, ℓ ≤ L ∧ ℓ + 2 * d ≤ N ∧ E = lossDephOp D ℓ d} ∪
         {E | ∃ g d, g ≤ G ∧ g + 2 * d ≤ N ∧ E = gainErr D g d}) := by
   have hD' : dim N S ≤ D := le_of_add_le_left hD
   unfold codeIn
@@ -356,11 +354,11 @@ theorem corrects_loss_gain_dephasing {Dm : ℕ} (L G D : ℕ) (hDm : dim N S + G
   refine (corrects_shift_dephasing N S L G hDm hS).mono ?_
   rintro _ ((⟨ℓ, hℓ, rfl⟩ | ⟨g, hg, rfl⟩) | ⟨d, hd, rfl⟩)
   · refine Or.inl ⟨ℓ, 0, hℓ, by omega, ?_⟩
-    rw [annihilation_pow, lossErr, pow_zero, one_mul]
+    rw [annihilation_pow, lossDephOp, pow_zero, one_mul]
   · refine Or.inr ⟨g, 0, hg, by omega, ?_⟩
     rw [creation_pow, gainErr, pow_zero, one_mul]
   · refine Or.inl ⟨0, d, Nat.zero_le _, by omega, ?_⟩
-    rw [lossErr, lossOp_zero, mul_one]
+    rw [lossDephOp, lossOp_zero, mul_one]
 
 end Binomial
 

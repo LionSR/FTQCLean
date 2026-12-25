@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ConstantOverheadCSS
 import FTQCLean.FT.SingleShotCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuit
 
@@ -158,7 +159,7 @@ after `T` rounds with gates and a final perfect round has probability at most
 theorem exists_hgp_css_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c)
     (hc : c ≤ r) (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
@@ -194,7 +195,7 @@ theorem exists_hgp_css_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 1
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_blocks_gates_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 β _ _ Ms a d ha1 hd1
     ha hd τX τZ decS hdecS Λ _ _ effX effZ hsX hsZ hKX hKZ w p hw hp0 hpX hpZ ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrateX, hKpX⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hpX
   obtain ⟨hrateZ, _⟩ := compRate_le_pthGate (d := a) hr hd1 hs1 hK1 hp0 hpZ
@@ -232,7 +233,7 @@ theorem exists_hgp_css_circuit_blocks_gates_threshold {b r c A : ℕ} (hc121 : 1
           (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
         (restrictTo (ω.biUnion effZ) y)) ω, ← sum_add_distrib]
     refine sum_le_sum fun x _ => ?_
-    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
+    exact ConstantOverheadCSS.ite_or_le (mul_nonneg (hw.nonneg ω) (had0 ω x))
   refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
   rw [sum_add_distrib, two_mul]
   refine add_le_add ?_ ?_

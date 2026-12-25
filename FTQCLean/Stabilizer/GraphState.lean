@@ -188,14 +188,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The controlled-`Z` automorphism is symmetric in its two qubits. -/
-theorem cz_comm (a b : ι) (h : a ≠ b) : cz a b h = cz b a h.symm := by
-  refine ext fun P => ?_
-  ext i
-  · rfl
-  · by_cases ha : i = a <;> by_cases hb : i = b <;> simp_all [czFun]
-  · simp [czFun, mul_comm]
-
 omit [Fintype ι] in
 private theorem czFun_z_eq {a b : ι} (h : a ≠ b) (P : Pauli ι) :
     (czFun a b P).z = P.z + Pi.single a (P.x b) + Pi.single b (P.x a) := by
@@ -723,18 +715,6 @@ namespace StabCode
 open Pauli
 
 variable {ι : Type*} [Fintype ι]
-
-@[simp] theorem mapAut_one (S : StabCode ι) : S.mapAut 1 = S := by
-  ext P; simp
-
-theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
-    (S.mapAut ψ).mapAut φ = S.mapAut (φ * ψ) := by
-  ext P
-  simp [mem_mapAut]
-
-@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) :
-    (S.mapAut φ).rank = S.rank :=
-  rank_map _ _ S
 
 @[simp] theorem numLogical_mapAut (φ : PauliAut ι) (S : StabCode ι) :
     (S.mapAut φ).numLogical = S.numLogical := by

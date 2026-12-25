@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HilbertCliffordTeleport
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.HilbertMeasGadgets
 
 /-!
 # Constant-overhead fault tolerance: logical gates by teleportation, in Hilbert space
@@ -114,15 +115,6 @@ theorem toMatrix_eq_smul_of_toSymp_eq {P Q : Pauli ι} (h : P.toSymp = Q.toSymp)
   obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h
   refine ⟨Complex.I ^ a.val, pow_ne_zero _ Complex.I_ne_zero, ?_⟩
   rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
-
-/-- The Pauli operator of a sum is the product of the Pauli operators, up to a phase. -/
-theorem toMatrix_ofSymp_add (v w : Symp ι F2) :
-    ∃ c : ℂ, Pauli.toMatrix (GenPauli.ofSymp (v + w)) =
-      c • (Pauli.toMatrix (GenPauli.ofSymp v) * Pauli.toMatrix (GenPauli.ofSymp w)) := by
-  obtain ⟨c, -, hc⟩ := toMatrix_eq_smul_of_toSymp_eq
-    (P := (GenPauli.ofSymp v * GenPauli.ofSymp w : Pauli ι)) (Q := GenPauli.ofSymp (v + w))
-    (by simp)
-  exact ⟨c, by rw [hc, map_mul]⟩
 
 /-- The square of a Pauli operator is a phase. -/
 theorem toMatrix_ofSymp_mul_self (v : Symp ι F2) :
@@ -284,7 +276,7 @@ theorem teleBranch_eq_of_residual (S : StabCode ι) (U : Matrix (ι → F2) (ι 
       have h := (Symp.dual S.hat).add_mem (S.hat_le_dual hs) hρ
       rwa [add_assoc, F2.vec_add_self, add_zero] at h
     have hρu : ρ = u + (u + ρ) := by rw [← add_assoc, F2.vec_add_self, zero_add]
-    obtain ⟨c₁, hc₁⟩ := toMatrix_ofSymp_add u (u + ρ)
+    obtain ⟨c₁, hc₁⟩ := exists_toMatrix_ofSymp_add u (u + ρ)
     obtain ⟨c₂, hc₂⟩ := exists_toMatrix_ofSymp_mulVec_of_mem_hat S hs
     refine ⟨amp * (c₁ * c₂), fun _ => hu, fun χ hχ => ?_⟩
     rw [hbr, projector_mulVec_toMatrix_of_mem S hχ hρ, hρu, hc₁, Matrix.smul_mulVec,
@@ -327,7 +319,7 @@ theorem teleBranch_eq_of_implements (S : StabCode ι) {U : Matrix (ι → F2) (�
   by_cases hz0 : z = 0
   · exact ⟨0, fun χ hχ => by rw [hbr χ hχ, hz0, zero_smul, zero_smul]⟩
   obtain ⟨c₃, hc₃⟩ := hU.conj u (hz hz0)
-  obtain ⟨c₄, hc₄⟩ := toMatrix_ofSymp_add (blkSymp 2 Cf + a₂) (w u)
+  obtain ⟨c₄, hc₄⟩ := exists_toMatrix_ofSymp_add (blkSymp 2 Cf + a₂) (w u)
   obtain ⟨c₅, hc₅⟩ := toMatrix_ofSymp_mul_self (w u)
   refine ⟨z * (c₃ * (c₄ * c₅)), fun χ hχ => ?_⟩
   have e1 : blkSymp 2 Cf + w u + a₂ = blkSymp 2 Cf + a₂ + w u := add_right_comm _ _ _

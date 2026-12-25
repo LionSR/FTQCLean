@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.LocationFlagCircuit
+import FTQCLean.Stabilizer.BaconShorExtraction
 import FTQCLean.Stabilizer.CSSSubspace
 
 /-!
@@ -53,7 +56,7 @@ theorem hammingNorm_le_two_or_add_one {κ : Type*} [Fintype κ] (hκ : Fintype.c
 /-- A word on the qubits of one gate has weight at most one. -/
 theorem hammingNorm_le_one_of_supported {a : Fin w → F2} {n : ℕ}
     (h : ∀ j : Fin w, j.val ≠ n → a j = 0) : hammingNorm a ≤ 1 := by
-  refine (hammingNorm_le_card_of_forall (univ.filter fun j : Fin w => j.val = n) fun j hj =>
+  refine (F2.hammingNorm_le_card_of_forall (univ.filter fun j : Fin w => j.val = n) fun j hj =>
     h j fun e => hj (Finset.mem_filter.2 ⟨Finset.mem_univ _, e⟩)).trans ?_
   exact Finset.card_le_one.2 fun a ha b hb => Fin.ext (by
     rw [(Finset.mem_filter.1 ha).2, (Finset.mem_filter.1 hb).2])
@@ -133,7 +136,7 @@ theorem distinguishable_of_xType (hV : V ≤ Symp.dual V)
   rintro _ ⟨n, v, hv, -, rfl⟩ _ ⟨n', v', hv', -, rfl⟩ hsyn
   have hdual := (syn_eq_syn_iff hM).1 hsyn
   have hu : C.tail n + push C.pos v + (C.tail n' + push C.pos v') =
-      push C.pos (Symp.mk (tailPat w n + Symp.x v + (tailPat w n' + Symp.x v'))
+      push C.pos (Symp.mk (sufN n + Symp.x v + (sufN n' + Symp.x v'))
         (Symp.z v + Symp.z v')) := by
     have hv0 : v = Symp.mk (Symp.x v) (Symp.z v) := (Symp.mk_x_z v).symm
     have hv0' : v' = Symp.mk (Symp.x v') (Symp.z v') := (Symp.mk_x_z v').symm
@@ -149,7 +152,7 @@ theorem distinguishable_of_xType (hV : V ≤ Symp.dual V)
     refine hd _ hz ((weight_push_mk_le _ _ _).trans_lt ?_)
     have h1 := hammingNorm_le_one_of_supported (a := Symp.z v) fun j hj => (hv j hj).2
     have h2 := hammingNorm_le_one_of_supported (a := Symp.z v') fun j hj => (hv' j hj).2
-    have := hammingNorm_add_le' (Symp.z v) (Symp.z v')
+    have := BaconShorExtraction.hammingNorm_add_le (Symp.z v) (Symp.z v')
     simp only [hammingNorm_zero]
     omega
 
@@ -163,7 +166,7 @@ theorem distinguishable_of_zType (hV : V ≤ Symp.dual V)
   have hdual := (syn_eq_syn_iff hM).1 hsyn
   have hu : C.tail n + push C.pos v + (C.tail n' + push C.pos v') =
       push C.pos (Symp.mk (Symp.x v + Symp.x v')
-        (tailPat w n + Symp.z v + (tailPat w n' + Symp.z v'))) := by
+        (sufN n + Symp.z v + (sufN n' + Symp.z v'))) := by
     have hv0 : v = Symp.mk (Symp.x v) (Symp.z v) := (Symp.mk_x_z v).symm
     have hv0' : v' = Symp.mk (Symp.x v') (Symp.z v') := (Symp.mk_x_z v').symm
     simp only [tail, hZ, mask, Symp.x_mk, Symp.z_mk, mul_one, mul_zero]
@@ -176,7 +179,7 @@ theorem distinguishable_of_zType (hV : V ≤ Symp.dual V)
     refine hd _ hx ((weight_push_mk_le _ _ _).trans_lt ?_)
     have h1 := hammingNorm_le_one_of_supported (a := Symp.x v) fun j hj => (hv j hj).1
     have h2 := hammingNorm_le_one_of_supported (a := Symp.x v') fun j hj => (hv' j hj).1
-    have := hammingNorm_add_le' (Symp.x v) (Symp.x v')
+    have := BaconShorExtraction.hammingNorm_add_le (Symp.x v) (Symp.x v')
     simp only [hammingNorm_zero]
     omega
   · rw [z_push_mk, Symp.z_mk] at hz ⊢

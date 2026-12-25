@@ -30,15 +30,6 @@ open Finset Matrix FlatCircuit ComposableFT CSSExtraction Filter Topology
 
 namespace TVExtraction
 
-/-- `p^⌈N/2⌉ ≤ (√p)^N` for `0 ≤ p ≤ 1`. -/
-theorem pow_ceil_half_le_sqrt_pow {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (N : ℕ) :
-    p ^ ((N + 1) / 2) ≤ Real.sqrt p ^ N := by
-  have hs0 : 0 ≤ Real.sqrt p := Real.sqrt_nonneg p
-  have hs1 : Real.sqrt p ≤ 1 := Real.sqrt_le_one.2 hp1
-  calc p ^ ((N + 1) / 2) = Real.sqrt p ^ (2 * ((N + 1) / 2)) := by
-        rw [pow_mul, Real.sq_sqrt hp0]
-    _ ≤ Real.sqrt p ^ N := pow_le_pow_of_le_one hs0 hs1 (by omega)
-
 /-- `D ≤ c (⌊(D - 1)/c⌋ + 1)` for `c ≥ 1`. -/
 theorem le_mul_div_succ {D c : ℕ} (hc : 1 ≤ c) : D ≤ c * ((D - 1) / c + 1) := by
   have h := Nat.lt_div_mul_add (a := D - 1) (b := c) (by omega)
@@ -92,7 +83,7 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
             star ψ ⬝ᵥ ψ = 1 →
             ∀ {wt : Finset (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (sh m) (T m)))
+              statDist (mixedDecodedOutLaw (circT (TSched.ofSched (sh m) (T m)))
                   (detectorsTM (TSched.ofSched (sh m) (T m)) ∅ fun _ : Unit => obsRow (zL m))
                   (faultModelT (TSched.ofSched (sh m) (T m)))
                   (memDemTM (TSched.ofSched (sh m) (T m)) ∅
@@ -138,7 +129,7 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
   have hM0 : 0 ≤ M := Nat.cast_nonneg _
   have hpow : A ^ N m * p ^ ((N m + 1) / 2) ≤ σ ^ D m :=
     calc A ^ N m * p ^ ((N m + 1) / 2) ≤ A ^ N m * Real.sqrt p ^ N m :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+          mul_le_mul_of_nonneg_left (BadFamily.pow_half_le_sqrt_pow _ hp0 hp1) (by positivity)
       _ = ρ ^ N m := (mul_pow A _ _).symm
       _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
   have heq : M / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N m * p ^ ((N m + 1) / 2) *
@@ -181,7 +172,7 @@ theorem ofSchedX_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] 
             star ψ ⬝ᵥ ψ = 1 →
             ∀ {wt : Finset (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched (sh m) (T m)))
+              statDist (mixedDecodedOutLaw (circHT (TSched.ofSched (sh m) (T m)))
                   (detectorsHTM (TSched.ofSched (sh m) (T m)) ∅ fun _ : Unit => obsRow (zL m))
                   (faultModelHT (TSched.ofSched (sh m) (T m)))
                   (dem (circHT (TSched.ofSched (sh m) (T m)))
@@ -228,7 +219,7 @@ theorem ofSchedX_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] 
   have hM0 : 0 ≤ M := Nat.cast_nonneg _
   have hpow : A ^ N m * p ^ ((N m + 1) / 2) ≤ σ ^ D m :=
     calc A ^ N m * p ^ ((N m + 1) / 2) ≤ A ^ N m * Real.sqrt p ^ N m :=
-          mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
+          mul_le_mul_of_nonneg_left (BadFamily.pow_half_le_sqrt_pow _ hp0 hp1) (by positivity)
       _ = ρ ^ N m := (mul_pow A _ _).symm
       _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
   have heq : M / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N m * p ^ ((N m + 1) / 2) *
@@ -251,7 +242,7 @@ theorem ofSched_forgets {V : Type} [DecidableEq V] [Fintype V] (sh : Sched V) (z
     ∀ ε > 0, ∀ᶠ T in atTop, ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
       ∀ dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL),
         1 / 2 - ε ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
               (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
               (faultModelT (TSched.ofSched sh T)) dec d₀
               (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))

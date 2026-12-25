@@ -170,11 +170,11 @@ theorem rotated_memoryX_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d)
       ∀ {w : Finset (Mech (RQ d) (rotSched d).swap.nX (rotSched d).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (rotSched d).swap T)
+        statDist (mixedDecodedOutLaw (circH (rotSched d).swap T)
             (detectorsH (rotSched d).swap T (xcol d 0)) (faultModelH (rotSched d).swap T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := T) ⊥))
               (star (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (RQ d) (rotSched d).swap.nX (rotSched d).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
@@ -191,13 +191,13 @@ theorem rotated_memoryX_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
       ∀ {w : Finset (Mech (RQ d) (rotSched d).swap.nX (rotSched d).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (rotSched d).swap T)
+        statDist (mixedDecodedOutLaw (circH (rotSched d).swap T)
             (detectorsH (rotSched d).swap T (xcol d 0)) (faultModelH (rotSched d).swap T)
             (dem (circH (rotSched d).swap T) (detectorsH (rotSched d).swap T (xcol d 0))
               (faultModelH (rotSched d).swap T)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := T) ⊥))
               (star (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (RQ d) (rotSched d).swap.nX (rotSched d).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ d /
@@ -215,13 +215,13 @@ theorem rotated_memoryX_threshold {p : ℝ} (hp0 : 0 ≤ p)
     ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).swap.nZ → F2) (o₀ : Unit → F2),
       ∀ {w : Finset (Mech (RQ d) (rotSched d).swap.nX (rotSched d).swap.nZ 4 d) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circH (rotSched d).swap d)
+        statDist (mixedDecodedOutLaw (circH (rotSched d).swap d)
             (detectorsH (rotSched d).swap d (xcol d 0)) (faultModelH (rotSched d).swap d)
             (dem (circH (rotSched d).swap d) (detectorsH (rotSched d).swap d (xcol d 0))
               (faultModelH (rotSched d).swap d)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := d) ⊥))
               (star (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := d) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+            (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd

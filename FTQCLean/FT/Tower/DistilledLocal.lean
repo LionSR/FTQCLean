@@ -395,7 +395,7 @@ theorem rate_refine_le {N₀ : NoisyCircuit Loc₀ Out} (R : LevelReduction N N�
     (R.refine F).rate p L ≤ ∑ S ∈ R.malignant L, ∏ l ∈ S, ∑ x ∈ F.fiber l, p x := by
   unfold LevelReduction.rate
   change ∑ T ∈ (R.malignant L).biUnion F.lifts, ∏ x ∈ T, p x ≤ _
-  exact (sum_biUnion_le_of_nonneg (fun T => Finset.prod_nonneg fun x _ => hp x) _ _).trans
+  exact (PSWiring.sum_biUnion_le (fun T => Finset.prod_nonneg fun x _ => hp x)).trans
     (Finset.sum_le_sum fun S _ => sum_lifts_le F hp S)
 
 end RefineRate
@@ -772,7 +772,7 @@ theorem local_distill_statDist_le_adv (n : ℕ)
     exact (hΩ y).trans (by have := lω_le n p hp0 hp; linarith)
   have hf : ∀ S : Finset (compW A M F).C.L, 0 ≤ ∏ l ∈ S, ν0.rate l := fun S =>
     Finset.prod_nonneg fun l _ => ν0.rate_nonneg l
-  refine (sum_union_le_of_nonneg hf _ _).trans (add_le_add ?_ ?_)
+  refine (PSWiring.sum_union_le hf).trans (add_le_add ?_ ?_)
   · refine (le_of_eq (sum_image_singleton (fun l : (comp A M F).C.L =>
       (Sum.inr l : (compW A M F).C.L)) Sum.inr_injective _)).trans ?_
     have hle : ∀ l : (comp A M F).C.L, ν0.rate (Sum.inr l) ≤

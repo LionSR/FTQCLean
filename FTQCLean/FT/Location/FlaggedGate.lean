@@ -141,11 +141,6 @@ theorem actual_complete (k : Fin n) (h : Record k.val) :
   exact referenced_complete _ (gateActual_complete (S.ideal k h) _ (S.isometry k h) hs)
     (S.input k h) (S.output k h)
 
-theorem comparator_complete (k : Fin n) (h : Record k.val) :
-    ∑ o, (S.comparator k h o)ᴴ * S.comparator k h o = 1 :=
-  referenced_complete _ (gateIdeal_complete (O := Jump k) _ (S.isometry k h))
-    (S.input k h) (S.output k h)
-
 /-- This is one budget per physical slot, not one per history or output label. -/
 theorem rawBudget : RawBudget S.actual S.comparator (fun k => 2 * S.probability k) := by
   intro k h X

@@ -251,7 +251,7 @@ theorem cfg_sep (h : k.Ok bit) {a b : k.fam.idx} (hab : a ≠ b)
     obtain rfl := eq_of_permM_ne_zero hya
     obtain rfl := eq_of_permM_ne_zero hyb
     refine bcfg_ne_of (w := c) h.2 ?_
-    simpa [cnotMap, h0, h0'] using hq
+    simpa [Clifford.cnotMap, h0, h0'] using hq
   | bgate S g =>
     obtain ⟨hxa, hya⟩ := labFam_op_ne_zero hy
     obtain ⟨hxb, hyb⟩ := labFam_op_ne_zero hy'

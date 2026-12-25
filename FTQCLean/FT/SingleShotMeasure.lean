@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotGates
+import FTQCLean.FT.SingleShotCSS
 
 /-!
 # Transversal measurements of blocks between single-shot rounds
@@ -92,14 +93,6 @@ end Final
 end SingleShotPerc
 
 namespace SingleShotBlocks
-
-theorem sum_or_le {γ : Type*} [Fintype γ] {w : γ → ℝ} (hw : ∀ x, 0 ≤ w x)
-    (P R : γ → Prop) [DecidablePred P] [DecidablePred R] :
-    ∑ x with (P x ∨ R x), w x ≤ ∑ x with P x, w x + ∑ x with R x, w x := by
-  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
-  refine sum_le_sum fun x _ => ?_
-  have := hw x
-  by_cases hP : P x <;> by_cases hR : R x <;> simp [hP, hR, this]
 
 /-- Resetting block `i` to a fresh code state acts on the errors as the block-linear map that
 zeroes block `i`; the errors of the preparation are the fresh errors of the next round. -/
@@ -268,11 +261,11 @@ theorem blocks_memory_gates_meas [Finite ι] [DecidableRel (clusterGraph HX G).A
           ∑ Φ with ∃ m ∈ Meas, ¬ NoFrac HX G M t (mk (blk (residG rep L m.1 Φ) m.2) ∅),
             w Φ :=
         by
-          have h1 := sum_or_le hw0
+          have h1 := SingleShotCSS.sum_filter_or_le hw0
             (fun Φ => (∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ)) ∨
               ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ) ∅))
             (fun Φ => ∃ m ∈ Meas, ¬ NoFrac HX G M t (mk (blk (residG rep L m.1 Φ) m.2) ∅))
-          have h2 := sum_or_le hw0
+          have h2 := SingleShotCSS.sum_filter_or_le hw0
             (fun Φ => ∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ))
             (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ) ∅))
           linarith
@@ -315,7 +308,7 @@ are the qubits and checks of all blocks and of one block. -/
 theorem exists_hgp_blocks_gates_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
@@ -355,7 +348,7 @@ theorem exists_hgp_blocks_gates_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ 
   classical
   have hdist' := hdist
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
+  have hcn' : ∀ j, #(FlipDecoder.nbr H j) ≤ r := fun j => (hcn j).trans_le hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   set q₀ := thrQ₀ r
   set σ := gateSigma r a

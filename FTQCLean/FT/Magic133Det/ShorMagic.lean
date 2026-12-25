@@ -46,7 +46,7 @@ variable {lam : Type} [Fintype lam] [DecidableEq lam]
 /-- The Bell state `∑ₐ |a⟩|a⟩` of the logical qubits of two blocks is the vectorized identity. -/
 theorem bellState_bot : bellState (⊥ : StabCode lam) = vecState 1 := by
   have h : (⊥ : StabCode lam).projector = 1 := by
-    refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+    refine eq_of_forall_mulVec_eq fun v => ?_
     rw [StabCode.projector_eq_projMatrix, Matrix.one_mulVec]
     exact Submodule.projMatrix_mulVec_of_mem _ (by rw [StabCode.codeSpace_bot]; trivial)
   rw [← vecState_projector, h]

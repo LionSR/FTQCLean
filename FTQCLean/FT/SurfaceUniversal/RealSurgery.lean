@@ -3,8 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.MatrixIsometry
+import FTQCLean.Codes.Quantum.SurfaceSeamParallelInstrument
 import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.SurfaceRegisterCNOT
+import FTQCLean.FT.SurfaceUniversal.RealPrep
 import FTQCLean.FT.SurfaceUniversal.RealRegister
 
 /-!
@@ -25,6 +28,7 @@ Sections 17.3.3 and 17.3.4 (Protocol 17.7).
 -/
 
 open Finset Matrix
+open Pauli (conjTranspose_toMatrix_mul_self)
 
 namespace SurfaceComputation
 
@@ -148,19 +152,6 @@ theorem sum_conjTranspose_mul_diagonal {β V : Type} [Fintype β] [DecidableEq �
     simp
   · simp [hxy]
 
-/-- An `X`-type Pauli operator is Hermitian. -/
-theorem conjTranspose_shift {ι : Type} [Fintype ι] [DecidableEq ι] (u : ι → F2) :
-    (Persistent.shift u)ᴴ = Persistent.shift u := by
-  ext x y
-  have h : y = x + u ↔ x = y + u := ⟨fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero],
-    fun h => by rw [h, add_assoc, F2.vec_add_self, add_zero]⟩
-  simp [Pauli.toMatrix_apply, h]
-
-/-- The projectors of the measurement of commuting `X` checks are Hermitian. -/
-theorem conjTranspose_xMeas {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι] [DecidableEq ι]
-    (H : Matrix κ ι F2) (r : κ → F2) : (xMeas H r)ᴴ = xMeas H r := by
-  simp [xMeas, conjTranspose_sum, conjTranspose_shift, Toric.Extraction.bitSign]
-
 /-- The measurement of commuting `X` checks, with its outcomes translated by `c`, is
 complete. -/
 theorem sum_xMeas_conjTranspose_mul {κ ι : Type} [Fintype κ] [DecidableEq κ] [Fintype ι]
@@ -208,24 +199,6 @@ theorem scanRows_eq_diagonal {m : ℕ} (js : List (OldZ m)) (w : Early.OldWord m
     simp only [List.forall_mem_cons]
     split_ifs <;> simp_all
 
-/-- A scan of all merged `Z` checks is the diagonal projector onto the reported syndrome. -/
-theorem observe_eq_diagonal {m : ℕ} (z : Rec m) :
-    observe z = diagonal fun x => if surfaceMergeHZ m *ᵥ x = z then 1 else 0 := by
-  rw [observe, scanRows_eq_diagonal, Noise.reread_eq, diagonal_mul_diagonal]
-  congr 1
-  funext x
-  have h : surfaceMergeHZ m *ᵥ x = z ↔ (∀ j ∈ (univ : Finset (OldZ m)).toList,
-      (surfaceMergeHZ m).row (.inl j) ⬝ᵥ x = (z ∘ Sum.inl) j) ∧ syndrome x = z ∘ Sum.inr := by
-    constructor
-    · rintro rfl
-      exact ⟨fun j _ => rfl, rfl⟩
-    · rintro ⟨h1, h2⟩
-      funext k
-      rcases k with k | k
-      · exact h1 k (by simp)
-      · exact congrFun h2 k
-  simp only [h, ite_zero_mul_ite_zero, mul_one]
-
 open Toric.Extraction (bitSign) in
 /-- The entries of the destructive `X` readout of the bridge. -/
 theorem bridgeRead_apply {m : ℕ} (t : Fin m → F2) (x : Patches m → F2) (y : Data m → F2) :
@@ -271,17 +244,6 @@ theorem sum_bridgeRead (m : ℕ) :
   · have hy : y ≠ y' := fun h => hl (h ▸ rfl)
     simp [hl, hy]
 
-/-- A Pauli operator is unitary. -/
-theorem pauli_conjTranspose_mul_self {ι : Type} [Fintype ι] [DecidableEq ι] (P : Pauli ι) :
-    (Pauli.toMatrix P)ᴴ * Pauli.toMatrix P = 1 :=
-  (Matrix.mem_unitaryGroup_iff').mp (Pauli.toMatrix_mem_unitaryGroup P)
-
-/-- A product of isometries is an isometry. -/
-theorem conjTranspose_mul_self_mul {U V W : Type} [Fintype U] [Fintype V] [DecidableEq V]
-    [DecidableEq W] {M : Matrix U V ℂ} {A : Matrix V W ℂ} (hM : Mᴴ * M = 1)
-    (hA : Aᴴ * A = 1) : (M * A)ᴴ * (M * A) = 1 := by
-  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Mᴴ, hM, Matrix.one_mul, hA]
-
 /-- Summing over all values of one coordinate of every function counts every function
 `|β|` times. -/
 theorem sum_sum_update {n : ℕ} {β M : Type*} [Fintype β] [AddCommMonoid M]
@@ -311,7 +273,7 @@ theorem card_mul_sum_vecNormSq_update {n : ℕ} {β U V W : Type} [Fintype β]
 theorem sum_observe_conjTranspose_mul {m : ℕ} (e : Rec m) :
     ∑ z, (observe (z + e))ᴴ * observe (z + e) = 1 := by
   refine (Equiv.sum_comp (Equiv.addRight e) (fun z => (observe z)ᴴ * observe z)).trans ?_
-  simp only [observe_eq_diagonal]
+  simp only [Parallel.serial_diag]
   exact sum_conjTranspose_mul_diagonal _
 
 /-- One round of the merge, a scan of the `Z` checks then a measurement of the `X` checks,
@@ -352,8 +314,8 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
   induction i using Fin.induction with
   | zero =>
     set W := zph (FrameDem.data z 0) * (Persistent.shift (h.data 0) * Seam.attach m)
-    have hW : Wᴴ * W = 1 := conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _)
-      (conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _) (attach_isometry m))
+    have hW : Wᴴ * W = 1 := FTQCLean.CircuitGram.isometry_mul (conjTranspose_toMatrix_mul_self _)
+      (FTQCLean.CircuitGram.isometry_mul (conjTranspose_toMatrix_mul_self _) (attach_isometry m))
     have key := card_mul_sum_vecNormSq_update (0 : Fin (T + 1)) (fun _ => W) (fun _ _ => rfl)
       _ (sum_round_conjTranspose_mul (h.flip 0) (FrameDem.flip z 0)) ψ
     simp only [vecNormSq_mulVec_of_conjTranspose_mul_self W hW, Finset.sum_const,
@@ -368,8 +330,8 @@ theorem sum_vecNormSq_throughZ (h : History m T) (z : SplitSlot m T → F2) (i :
     rw [pow_succ', mul_assoc]
   | succ j ih =>
     set M := zph (FrameDem.data z j.succ.castSucc) * Persistent.shift (h.data j.succ)
-    have hM : Mᴴ * M = 1 := conjTranspose_mul_self_mul (pauli_conjTranspose_mul_self _)
-      (pauli_conjTranspose_mul_self _)
+    have hM : Mᴴ * M = 1 := FTQCLean.CircuitGram.isometry_mul (conjTranspose_toMatrix_mul_self _)
+      (conjTranspose_toMatrix_mul_self _)
     have key := card_mul_sum_vecNormSq_update j.succ
       (fun τ : Fin (T + 1) → Rec m × (SurfaceMergeXCheck m → F2) =>
         throughZ h z (fun j => (τ j).1) (fun j => (τ j).2) j.castSucc)
@@ -411,17 +373,17 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
   have hX : ∀ xo : Fin (m + 1) → SurfaceMergeXCheck m → F2,
       ∑ wx, (zFrameKraus decZ xo wx)ᴴ * zFrameKraus decZ xo wx = 1 := fun xo =>
     sum_conjTranspose_mul_unitary_left (fun wx => xSynProj wx) hS
-      (fun wx => zph (zCorrection decZ xo wx)) fun _ => pauli_conjTranspose_mul_self _
+      (fun wx => zph (zCorrection decZ xo wx)) fun _ => conjTranspose_toMatrix_mul_self _
   have hW : ∀ o : Tape m m, ∑ w, (frameKraus dec o w)ᴴ * frameKraus dec o w = 1 := fun o =>
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_diagonal Early.oldWord) _
-      fun _ => pauli_conjTranspose_mul_self _
+      fun _ => conjTranspose_toMatrix_mul_self _
   have hT : ∑ t : Fin m → F2, (Persistent.shift h.terminal *
       (Pauli.toMatrix (Split.frame t) * Noise.bridgeRead t))ᴴ *
         (Persistent.shift h.terminal * (Pauli.toMatrix (Split.frame t) * Noise.bridgeRead t)) =
       1 :=
     sum_conjTranspose_mul_unitary_left _ (sum_conjTranspose_mul_unitary_left _
-      (sum_bridgeRead m) _ fun _ => pauli_conjTranspose_mul_self _) _
-      fun _ => pauli_conjTranspose_mul_self _
+      (sum_bridgeRead m) _ fun _ => conjTranspose_toMatrix_mul_self _) _
+      fun _ => conjTranspose_toMatrix_mul_self _
   simp only [Fintype.sum_prod_type]
   simp only [sum_vecNormSq_mul_mulVec _ (hX _), sum_vecNormSq_mul_mulVec _ (hW _)]
   have e : ∀ (o : Tape m m) xo t, finishedZ h z o xo t =
@@ -431,23 +393,15 @@ theorem sum_vecNormSq_mergeSplit (dec : Decoder (outProblem m m))
     simp only [finishedZ, Matrix.mul_assoc]
   simp only [e, sum_vecNormSq_mul_mulVec _ hT]
   simp only [← Matrix.mulVec_mulVec,
-    vecNormSq_mulVec_of_conjTranspose_mul_self _ (pauli_conjTranspose_mul_self _)]
+    vecNormSq_mulVec_of_conjTranspose_mul_self _ (conjTranspose_toMatrix_mul_self _)]
   rw [sum_vecNormSq_throughZ, Fin.val_last, Nat.sub_self, pow_zero, one_mul]
-
-/-- The Hadamard transform of all qubits is Hermitian. -/
-theorem conjTranspose_hadamardAll {ι : Type} [Fintype ι] :
-    (HierarchyTeleportation.hadamardAll : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
-      HierarchyTeleportation.hadamardAll := by
-  ext x y
-  simp [conjTranspose_apply, CodeDeformation.hadamardAll_apply, CodeDeformation.sgn,
-    dotProduct_comm]
 
 /-- The dual operator of two patches preserves the squared norm. -/
 theorem vecNormSq_dual_mulVec (v : Early.Word m → ℂ) :
     vecNormSq (SurfaceDual.dual m *ᵥ v) = vecNormSq v := by
   have hH : (HierarchyTeleportation.hadamardAll : Matrix (Early.Word m) (Early.Word m) ℂ)ᴴ *
       HierarchyTeleportation.hadamardAll = 1 := by
-    rw [conjTranspose_hadamardAll, CodeDeformation.hadamardAll_mul_self]
+    rw [CodeDeformation.conjTranspose_hadamardAll, CodeDeformation.hadamardAll_mul_self]
   have hinv : Function.Involutive fun x : Early.Word m => x ∘ SurfaceDual.trP m := fun x => by
     funext q
     simp [SurfaceDual.trP_involutive m q]
@@ -588,12 +542,6 @@ theorem onPatch_mulVec_prod_of_eq_smul {n : ℕ} {α : Type} [Fintype α] [Decid
   exact Finset.prod_congr rfl fun l hl => by rw [Function.update_of_ne (by simpa using hl)]
 
 omit [DecidableEq κ] in
-/-- The state of the patch of the logical qubit `x` in the encoding of a basis state. -/
-theorem patchKet_dataPatch (m : ℕ) (u : κ → F2) (x : κ) :
-    patchKet m u (dataPatch x) = (surfaceLogicalBlock m).ket (u x) := by
-  simp [patchKet, dataPatch]
-
-omit [DecidableEq κ] in
 /-- The state of the spare patch `|0̄⟩` in the encoding of a basis state. -/
 theorem patchKet_spareZero (m : ℕ) (u : κ → F2) :
     patchKet m u spareZero = (surfaceLogicalBlock m).ket 0 := by
@@ -612,7 +560,7 @@ theorem update_patchKet (m : ℕ) (u : κ → F2) (x : κ) :
   funext l
   by_cases hl : l = dataPatch x
   · subst hl
-    rw [Function.update_self, patchKet_dataPatch, Pi.add_apply, Pi.single_eq_same]
+    rw [Function.update_self, PrepRecords.patchKet_dataPatch, Pi.add_apply, Pi.single_eq_same]
   · rw [Function.update_of_ne hl]
     induction l using Fin.addCases with
     | left q =>
@@ -656,7 +604,7 @@ omit [DecidableEq κ] in
 theorem ZL_dataPatch_regBasis (m : ℕ) (x : κ) (u : κ → F2) :
     SurfaceCNOT.ZL (dataPatch x) *ᵥ regBasis m u = ((-1 : ℂ) ^ (u x).val) • regBasis m u :=
   onPatch_mulVec_prod_of_eq_smul _ _ _ _ (by
-    rw [patchKet_dataPatch]
+    rw [PrepRecords.patchKet_dataPatch]
     exact (surfaceLogicalBlock m).logZ_mulVec_ket _)
 
 omit [DecidableEq κ] in
@@ -673,7 +621,7 @@ theorem XL_dataPatch_regBasis (m : ℕ) (x : κ) (u : κ → F2) :
       (1 : ℂ) • regBasis m (Equiv.addRight (Pi.single x 1) u) := by
   rw [one_smul]
   refine (onPatch_mulVec_prod _ _ _).trans ?_
-  rw [patchKet_dataPatch]
+  rw [PrepRecords.patchKet_dataPatch]
   change (fun X => ∏ l, Function.update (patchKet m u) (dataPatch x)
     (Pauli.toMatrix (surfaceLogicalBlock m).logX *ᵥ (surfaceLogicalBlock m).ket (u x)) l
       (getP l X)) = _

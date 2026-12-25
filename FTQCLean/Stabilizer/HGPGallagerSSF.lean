@@ -27,6 +27,7 @@ Theorem 2; M. Sipser and D. A. Spielman, *Expander codes* (1996).
 -/
 
 open Finset Matrix
+open FlipDecoder (nbr)
 
 namespace HGPSSF
 
@@ -42,10 +43,10 @@ theorem uniq_subset_biUnion (S : Finset ι) :
   obtain ⟨a, ha⟩ := card_eq_one.1 hi.2
   have haS : a ∈ S.filter (H i · ≠ 0) := by rw [ha]; exact mem_singleton_self a
   rw [mem_filter] at haS
-  refine mem_biUnion.2 ⟨a, haS.1, mem_sdiff.2 ⟨by simpa [cn] using haS.2, fun h => ?_⟩⟩
+  refine mem_biUnion.2 ⟨a, haS.1, mem_sdiff.2 ⟨by simpa [nbr] using haS.2, fun h => ?_⟩⟩
   obtain ⟨a', ha', hia'⟩ := mem_biUnion.1 h
   rw [mem_erase] at ha'
-  have : a' ∈ S.filter (H i · ≠ 0) := mem_filter.2 ⟨ha'.2, by simpa [cn] using hia'⟩
+  have : a' ∈ S.filter (H i · ≠ 0) := mem_filter.2 ⟨ha'.2, by simpa [nbr] using hia'⟩
   rw [ha, mem_singleton] at this
   exact ha'.1 this
 
@@ -53,7 +54,7 @@ omit [Fintype ι] in
 /-- **Unique-neighbour expansion from expansion.** If every bit has degree `c ≥ 14` and every
 nonempty set `S` of fewer than `W` bits has more than `(c - 2)|S|` checks, some bit of every such
 `S` has more than three quarters of its checks as unique neighbours. -/
-theorem uniqA_of_expansion {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 14 ≤ c)
+theorem uniqA_of_expansion {c W : ℕ} (hdeg : ∀ a, #(nbr H a) = c) (hc : 14 ≤ c)
     (hexp : ∀ S : Finset ι, S.Nonempty → #S < W → (c - 2) * #S < #(FlipDecoder.nbhd H S)) :
     UniqA H W := by
   intro S hS hW
@@ -68,8 +69,7 @@ theorem uniqA_of_expansion {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 14 �
     (card_le_card (uniq_subset_biUnion S)).trans (card_biUnion_le.trans
       (sum_le_card_nsmul _ _ _ hle))
   have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
-  have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = #S * c := by
-    change ∑ q ∈ S, #(cn H q) = _
+  have hsum : ∑ q ∈ S, #(nbr H q) = #S * c := by
     rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul]
   have h3 := hexp S hS hW
   rw [hsum] at h2
@@ -99,13 +99,13 @@ theorem lt_hammingNorm_of_uniqA {W : ℕ} (hA : UniqA H W) {x : ι → F2} (hx :
   have hsum : (H *ᵥ x) i = x a := by
     simp only [mulVec, dotProduct]
     rw [Finset.sum_eq_single a]
-    · rw [F2.eq_one_of_ne_zero (show H i a ≠ 0 by simpa [cn] using hi.1), one_mul]
+    · rw [F2.eq_one_of_ne_zero (show H i a ≠ 0 by simpa [nbr] using hi.1), one_mul]
     · intro j _ hne
       by_cases hxj : x j = 0
       · rw [hxj, mul_zero]
       · have : H i j = 0 := by
           by_contra h
-          exact hi.2 j (mem_erase.2 ⟨hne, by simpa [S] using hxj⟩) (by simpa [cn] using h)
+          exact hi.2 j (mem_erase.2 ⟨hne, by simpa [S] using hxj⟩) (by simpa [nbr] using h)
         rw [this, zero_mul]
     · simp
   exact hxa (by rw [← hsum, hHx, Pi.zero_apply])
@@ -119,7 +119,7 @@ corrects `e`. -/
 theorem exists_hgp_ssf {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
     (hA : 4 * (2 * c * A ^ 2 * r) ^ c ≤ b * r) (hB : 4 * (r * A) ^ r ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2, (1 + r) * hammingNorm e ≤ A →
         (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))
@@ -134,7 +134,7 @@ theorem exists_hgp_ssf {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
                  have := Nat.mul_le_mul_right t (show 2 ≤ r by omega); omega)
     hA hB
   set H := Gallager.checkMatrix σ
-  have hcn : ∀ q, #(cn H q) = c := Gallager.hammingNorm_col σ
+  have hcn : ∀ q, #(nbr H q) = c := Gallager.hammingNorm_col σ
   have hrn : ∀ i, #(rn H i) = r := Gallager.hammingNorm_row σ
   have hUA : UniqA H (A + 1) :=
     uniqA_of_expansion hcn hc14 fun S hS hW => hL S hS (by omega)
@@ -161,7 +161,7 @@ i.e. of order the square root of the number of qubits. -/
 theorem exists_hgp_ssf_linear {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2, (1 + r) * hammingNorm e ≤ A →
@@ -172,7 +172,7 @@ theorem exists_hgp_ssf_linear {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
             e + s.2 ∈ LinearCode.ofGenerator (hgpHZ H H) := by
   obtain ⟨σ, hL, hR⟩ := Gallager.exists_expanding_linear (b := b) (by omega) hc hA
   set H := Gallager.checkMatrix σ
-  have hcn : ∀ q, #(cn H q) = c := Gallager.hammingNorm_col σ
+  have hcn : ∀ q, #(nbr H q) = c := Gallager.hammingNorm_col σ
   have hrn : ∀ i, #(rn H i) = r := Gallager.hammingNorm_row σ
   have hUA : UniqA H (A + 1) :=
     uniqA_of_expansion hcn hc14 fun S hS hW => hL S hS (by omega)

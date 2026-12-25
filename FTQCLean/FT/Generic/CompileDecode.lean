@@ -157,7 +157,7 @@ section Paths
 variable {n : ℕ} {M Out R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
 
 /-- **The paths through a list of locations are trace preserving.** -/
-private theorem sum_pOp_conjTranspose_mul_pOp {L : Type} [Fintype L] [DecidableEq L]
+theorem sum_pOp_conjTranspose_mul_pOp {L : Type} [Fintype L] [DecidableEq L]
     {C : CMCircuit n L M Out} (r : C.ViewRealization R F) :
     ∀ (l : List (Fin (n + 2))) (m : M), ∑ p : r.PIdx l, (r.pOp l m p)ᴴ * r.pOp l m p = 1
   | [], _ => by
@@ -174,7 +174,7 @@ private theorem sum_pOp_conjTranspose_mul_pOp {L : Type} [Fintype L] [DecidableE
 
 /-- **A path through locations acting on the blocks of `T` acts on these blocks** and their
 environments. -/
-private theorem isBlockLocal_pOp_of_subset {B Lb Eb : Type} [Fintype B] [DecidableEq B]
+theorem isBlockLocal_pOp_of_subset {B Lb Eb : Type} [Fintype B] [DecidableEq B]
     [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] {C : CMCircuit n (B → Lb) M Out}
     {blk : Fin (n + 2) → Finset B} (r : C.ViewLocalRealization blk Eb F) {T : Finset B} :
     ∀ l : List (Fin (n + 2)), (∀ x ∈ l, blk x ⊆ T) → ∀ (m : M) (p : r.toViewRealization.PIdx l),

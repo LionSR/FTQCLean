@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.SurfaceRegisterCNOT
 import FTQCLean.FT.SurfaceUniversalLogic
 
 /-!
@@ -128,7 +129,7 @@ theorem apply_eq_sum_ket {χ : (SurfaceQubit m → F2) → ℂ}
     rw [← mul_assoc, nX_mul_ket_apply]
     split_ifs with h
     · rw [one_mul, one_mul]
-      have := apply_add_of_mem hχ (y • surfaceXLog m) h
+      have := Gadget.cssCode_codeSpace_shift hχ (y • surfaceXLog m) h
       rw [add_sub_cancel] at this
       exact this.symm
     · simp
@@ -137,7 +138,7 @@ theorem apply_eq_sum_ket {χ : (SurfaceQubit m → F2) → ℂ}
     sub_zero, one_smul, coset_ind_add]
   split_ifs with hv
   · rw [one_mul]
-  · rw [zero_mul, apply_eq_zero_of_not_mem hχ hv]
+  · rw [zero_mul, Gadget.cssCode_codeSpace_support hχ hv]
 
 /-- **A code state of two patches in the encoded product basis.** -/
 theorem eq_sum_tensorSum {ψ : Early.Word m → ℂ} (hψ : ψ ∈ (incoming m).codeSpace) :
@@ -389,13 +390,6 @@ section Decompose
 
 variable {α : Type} {k l : Fin n}
 
-/-- Setting a patch twice keeps the second value. -/
-theorem setP_setP_self (x : Reg n α) (w w' : α → F2) :
-    setP k (setP k x w) w' = setP k x w' := by
-  funext q
-  simp only [setP]
-  split_ifs <;> rfl
-
 /-- Setting two different patches commutes. -/
 theorem setP_comm (hkl : k ≠ l) (x : Reg n α) (w w' : α → F2) :
     setP k (setP l x w) w' = setP l (setP k x w') w := by
@@ -413,7 +407,7 @@ theorem patch_mem {S1 : StabCode α} {Ψ : Reg n α → ℂ} (hΨ : Ψ ∈ regCo
   funext w'
   have h := congrFun (hΨ k g hg) (setP k x w')
   rw [onPatch_mulVec] at h
-  simp only [getP_setP, setP_setP_self] at h
+  simp only [getP_setP, setP_setP] at h
   exact h
 
 end Decompose
@@ -438,9 +432,9 @@ theorem isOff3_setCAT {c a t : Fin n} (hca : c ≠ a) (hat : a ≠ t) (hct : c �
     IsOff3 c a t (fun x => Ψ (setCAT c a t y₁ y₂ y₃ x)) := by
   intro x w
   refine ⟨?_, ?_, ?_⟩ <;> simp only [setCAT]
-  · rw [setP_setP_self]
-  · rw [setP_comm hca, setP_setP_self]
-  · rw [setP_comm hct, setP_comm hat, setP_setP_self]
+  · rw [setP_setP]
+  · rw [setP_comm hca, setP_setP]
+  · rw [setP_comm hct, setP_comm hat, setP_setP]
 
 /-- **An encoded register vector in the encoded basis of three patches.** -/
 theorem eq_sum_triVec {c a t : Fin n} (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t)

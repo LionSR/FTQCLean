@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.BinaryMacWilliams
+import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.FT.LatticeSurgerySeam
+import FTQCLean.FT.LatticeSurgeryXXFaults
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 
 /-!
@@ -39,6 +42,7 @@ patches; `FTQCLean.FT.LatticeSurgeryMergeSplit` composes merge and split.
 -/
 
 open Finset Matrix
+open F2 (ext0)
 
 namespace LatticeSurgery
 
@@ -77,27 +81,6 @@ section XChecks
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `(-1)^{a + b} = (-1)^a (-1)^b` for `a b : F2`. -/
-theorem negOnePow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  <;> simp [show (1 : F2) + 1 = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
-/-- `X^v` translates the argument of a state: `(X^v ψ)(y) = ψ(y + v)`. -/
-theorem toMatrix_ofX_mulVec_apply' (v : ι → F2) (ψ : (ι → F2) → ℂ) (y : ι → F2) :
-    (Pauli.toMatrix (Pauli.ofX v) *ᵥ ψ) y = ψ (y + v) := by
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_eq_single (y + v)]
-  · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
-    simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
-  · intro x _ hx
-    rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
-    intro h
-    apply hx
-    rw [h, add_assoc, F2.vec_add_self, add_zero]
-  · simp
-
 /-- The measurement projector of an `X`-type operator with outcome `t` averages the two
 translates: `(Π_{X^h}^{(t)} ψ)(y) = ½ ∑_κ (-1)^{κ t} ψ(y + κ h)` (Gottesman, eq. (6.61)). -/
 theorem measProj_ofX_mulVec_apply (h : ι → F2) (t : F2) (ψ : (ι → F2) → ℂ) (y : ι → F2) :
@@ -107,8 +90,8 @@ theorem measProj_ofX_mulVec_apply (h : ι → F2) (t : F2) (ψ : (ι → F2) →
   rw [huniv, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj, Matrix.smul_mulVec,
     Matrix.add_mulVec, Matrix.one_mulVec]
   rcases F2.eq_zero_or_eq_one t with rfl | rfl
-  · simp [toMatrix_ofX_mulVec_apply']
-  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, toMatrix_ofX_mulVec_apply',
+  · simp [Pauli.toMatrix_ofX_mulVec_apply]
+  · simp [Pauli.toMatrix_neg, Matrix.neg_mulVec, Pauli.toMatrix_ofX_mulVec_apply,
       show (1 : F2).val = 1 from rfl]
 
 /-- **The syndrome projector of `X`-type checks.** Measuring the commuting checks
@@ -137,7 +120,7 @@ theorem synProj_ofX_mulVec_apply {r : ℕ} (h : Fin r → ι → F2) (t : Fin r 
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun κ _ => ?_
     simp only [Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-      negOnePow_val_add, add_assoc]
+      F2.neg_one_pow_val_add, add_assoc]
     ring
 
 end XChecks
@@ -292,10 +275,6 @@ section Grown
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 
-omit [Fintype ι₁] [Fintype ι₂] in
-/-- The two elements of `F2`. -/
-private theorem univ_F2 : (Finset.univ : Finset F2) = {0, 1} := by decide
-
 /-- The `X̄ X̄`-symmetrized product of two coset states is twice the projection of their product
 onto the `+1` eigenspace of `X(x₁) ⊗ X(x₂)` (Horsman et al., arXiv:1111.4022, §3, eq. mnb). -/
 theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSCode ι₂)
@@ -303,7 +282,7 @@ theorem sum_tensorSum_cosetState_eq_measProj (C₁ : CSSCode ι₁) (C₂ : CSSC
     ∑ κ : F2, tensorSum (C₁.cosetState (a + κ • x₁)) (C₂.cosetState (b + κ • x₂)) =
       (2 : ℂ) • (Pauli.measProj (blockPauli (Pauli.ofX x₁) (Pauli.ofX x₂)) 0 *ᵥ
         tensorSum (C₁.cosetState a) (C₂.cosetState b)) := by
-  rw [univ_F2, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
+  rw [LinearCode.univ_zmod2, Finset.sum_pair (show (0 : F2) ≠ 1 by decide), Pauli.measProj,
     Pauli.signed_zero, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
     toMatrix_blockPauli_mulVec_tensorSum, C₁.toMatrix_ofX_mulVec_cosetState,
     C₂.toMatrix_ofX_mulVec_cosetState, smul_smul]
@@ -330,27 +309,13 @@ end Grown
 
 /-! ### The split on the physical qubits -/
 
-/-- The logical `X` string along the last row of `surfaceCode m` has overlap one with the logical
-`Z` string along the right column. -/
-theorem xRow_dotProduct_surfaceZLogRight (r : Fin (m + 1)) :
-    xRow m r ⬝ᵥ surfaceZLogRight m = 1 := by
-  simp only [dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, xRow, surfaceZLogRight,
-    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero, add_zero]
-  rw [Finset.sum_eq_single r]
-  · rw [Finset.sum_eq_single (Fin.last m)]
-    · simp
-    · intro c _ hc; simp [hc]
-    · simp
-  · intro r' _ hr'; exact Finset.sum_eq_zero fun c _ => by simp [hr']
-  · simp
-
 /-- The top patch of the rough merge as a logical block: `surfaceCode m` with logical `X` the
 string along its bottom row `r = m` (next to the seam) and logical `Z` the right column
 (Horsman et al., arXiv:1111.4022, Fig. 6). -/
 noncomputable def topBlock : LogicalBlock (SurfaceQubit m) :=
   LogicalBlock.ofCSS (surfaceCode m) (xRow m (Fin.last m)) (surfaceZLogRight m)
     (xRow_logical m (Fin.last m)).1 (surfaceZLogRight_mem_dual_C_X m)
-    (xRow_dotProduct_surfaceZLogRight m (Fin.last m))
+    (RoughSeam.xRow_dot_zLogRight m (Fin.last m))
 
 /-- The grown code of the rough merge on the two planar patches: the two code spaces with
 `X̄_top X̄_bot = +1` added, where `X̄_top` is the bottom row of the top patch and `X̄_bot` the top

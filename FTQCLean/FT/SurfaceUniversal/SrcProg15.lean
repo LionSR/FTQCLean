@@ -105,7 +105,7 @@ theorem nonempty_round15 : Nonempty (LogicalRound In15 vin15 PrepState.magicT.ve
       have hc := rf_tdg_corr y dY
       rw [add_comm y dY] at hc
       simp only [h0, decide_true, ↓reduceIte, zero_add, one_mul]
-      linear_combination (sgn ((dY + 1) * y) * cT * cY * s * s) * hc +
+      linear_combination (zSign ((dY + 1) * y) * cT * cY * s * s) * hc +
         (cT * cY * s * s * E * MagicRealize.rf (-(Real.pi / 8)) y) *
           RoundLayout.sgn_mul_self ((dY + 1) * y)
     · refine ⟨cT * s, fun y => ?_⟩

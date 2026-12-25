@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.MBQC
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Algebra.Polynomial.Eval.Degree
@@ -555,9 +556,6 @@ itself at all times, this is exact. -/
 noncomputable def dephase (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![exp (-(φ / 2 : ℝ) * I), 0; 0, exp ((φ / 2 : ℝ) * I)]
 
-/-- The ideal `π` pulse `X`. -/
-def pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-
 theorem dephase_mul (a b : ℝ) : dephase a * dephase b = dephase (a + b) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -567,18 +565,14 @@ theorem dephase_zero : dephase 0 = 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [dephase]
 
-theorem pauliX_mul_self : pauliX * pauliX = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [pauliX, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- A `π` pulse flips the sign of the dephasing phase. -/
-theorem dephase_mul_pauliX (φ : ℝ) : dephase φ * pauliX = pauliX * dephase (-φ) := by
+theorem dephase_mul_pauliX (φ : ℝ) : dephase φ * MBQC.pauliX = MBQC.pauliX * dephase (-φ) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [dephase, pauliX, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf
+    simp [dephase, MBQC.pauliX, Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf
 
 theorem dephase_mul_pauliX_pow (φ : ℝ) (m : ℕ) :
-    dephase φ * pauliX ^ m = pauliX ^ m * dephase ((-1) ^ m * φ) := by
+    dephase φ * MBQC.pauliX ^ m = MBQC.pauliX ^ m * dephase ((-1) ^ m * φ) := by
   induction m generalizing φ with
   | zero => simp
   | succ m ih =>
@@ -590,11 +584,11 @@ theorem dephase_mul_pauliX_pow (φ : ℝ) (m : ℕ) :
 `φ_1`, …, a `π` pulse, free dephasing by `φ_k`. -/
 noncomputable def pulsedDephasing (φ : ℕ → ℝ) : ℕ → Matrix (Fin 2) (Fin 2) ℂ
   | 0 => dephase (φ 0)
-  | k + 1 => dephase (φ (k + 1)) * pauliX * pulsedDephasing φ k
+  | k + 1 => dephase (φ (k + 1)) * MBQC.pauliX * pulsedDephasing φ k
 
 /-- **The toggling frame**: `k` pulses leave `X^k e^{-iΦZ/2}` with `Φ = ∑_j (-1)^j φ_j`. -/
 theorem pulsedDephasing_eq (φ : ℕ → ℝ) (k : ℕ) :
-    pulsedDephasing φ k = pauliX ^ k * dephase (∑ j ∈ range (k + 1), (-1) ^ j * φ j) := by
+    pulsedDephasing φ k = MBQC.pauliX ^ k * dephase (∑ j ∈ range (k + 1), (-1) ^ j * φ j) := by
   induction k with
   | zero => simp [pulsedDephasing]
   | succ k ih =>
@@ -608,7 +602,7 @@ time, the `n`-pulse Uhrig sequence returns exactly `X^n` (the identity for even 
 completely decoupled from the field. -/
 theorem udd_qubit_eq (T : ℝ) {n : ℕ} {P : Polynomial ℝ} (hP : P.natDegree < n) :
     pulsedDephasing (fun j => ∫ x in uddTime T n j..uddTime T n (j + 1), P.eval x) n =
-      pauliX ^ n := by
+      MBQC.pauliX ^ n := by
   rw [pulsedDephasing_eq]
   have h := togglingPhase_udd_poly T hP
   rw [togglingPhase] at h
@@ -622,7 +616,7 @@ theorem udd_qubit_residual {T M : ℝ} (hT : 0 ≤ T) {n : ℕ} {β : ℝ → �
     (hR : ∀ x ∈ Set.Icc 0 T, |β x - P.eval x| ≤ M * x ^ n) :
     ∃ Φ : ℝ, |Φ| ≤ M * T ^ (n + 1) / (n + 1) ∧
       pulsedDephasing (fun j => ∫ x in uddTime T n j..uddTime T n (j + 1), β x) n =
-        pauliX ^ n * dephase Φ :=
+        MBQC.pauliX ^ n * dephase Φ :=
   ⟨togglingPhase (uddTime T n) n β, abs_togglingPhase_udd_le hT hβ hP hR,
     pulsedDephasing_eq _ _⟩
 

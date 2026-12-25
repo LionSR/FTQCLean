@@ -128,10 +128,6 @@ theorem form_liftD (v : Symp (ι ⊕ Fin 2) F2) (P : Pauli ι) :
 omit [DecidableEq ι] in
 theorem emb_x_inr_zero (F : FFrame ι) : Symp.x (emb F) (Sum.inr 0) = F.xa := rfl
 omit [DecidableEq ι] in
-theorem emb_z_inr_zero (F : FFrame ι) : Symp.z (emb F) (Sum.inr 0) = F.za := rfl
-omit [DecidableEq ι] in
-theorem emb_x_inr_one (F : FFrame ι) : Symp.x (emb F) (Sum.inr 1) = F.xf := rfl
-omit [DecidableEq ι] in
 theorem emb_z_inr_one (F : FFrame ι) : Symp.z (emb F) (Sum.inr 1) = F.zf := rfl
 
 omit [DecidableEq ι] in
@@ -186,37 +182,6 @@ theorem gateMat_pushes (g : FGate w) : Pushes (H.gateMat g) (H.gateH g) := by
       (Pauli.isHermitian_herm (xF : Symp (ι ⊕ Fin 2) F2))
       (by rw [Pauli.toSymp_herm, Pauli.toSymp_herm]; exact form_zA_xF)
     rwa [Pauli.toSymp_herm, Pauli.toSymp_herm] at this
-
-theorem gateOp_eq (k : Fin w) :
-    H.C.gateOp k = Symp.mk (Pi.single (H.C.pos k) (Symp.x H.C.ctrl k))
-      (Pi.single (H.C.pos k) (Symp.z H.C.ctrl k)) := by
-  apply Symp.ext_xz <;> funext i
-  · rw [LocationFlagCircuit.gateOp, x_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [mask]
-      · simp [mask, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
-  · rw [LocationFlagCircuit.gateOp, z_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [mask]
-      · simp [mask, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
 
 /-- **The gates act on the register frame as in the frame model.** -/
 theorem emb_act (g : FGate w) (F : FFrame ι) :
@@ -550,20 +515,6 @@ theorem opProd_one_mulVec_one (Ls : List (FLoc w)) (φ : (ι → F2) → ℂ) {c
 /-- The measured operator: the product of the controlled operators. -/
 noncomputable def measOp : Pauli ι := H.L.word 1
 
-theorem measOp_isHermitian : H.measOp.IsHermitian := by
-  rw [GenPauli.isHermitian_iff_mul_self, measOp, ← CtrlLayer.word_add]
-  have : (1 : Fin w → F2) + 1 = 0 := by
-    funext k
-    exact f2_add_self 1
-  rw [this, CtrlLayer.word_zero]
-
-theorem toSymp_measOp : H.measOp.toSymp = H.C.pauli := by
-  rw [measOp, CtrlLayer.toSymp_word]
-  simp only [Pi.one_apply, one_smul, H.toSymp_op, LocationFlagCircuit.gateOp, ← map_sum]
-  rw [LocationFlagCircuit.pauli]
-  congr 1
-  apply Symp.ext_xz <;> funext j <;> simp [mask, Finset.sum_apply, Pi.single_apply]
-
 /-- The input state of the ancilla and the flag: `a` in `|0⟩ + |1⟩`, `f` in `|0⟩`
 (unnormalized). -/
 noncomputable def inState : (Fin 2 → F2) → ℂ := Pi.single ![0, 0] 1 + Pi.single ![1, 0] 1
@@ -612,9 +563,6 @@ section Read
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem sum_F2 (f : F2 → ℂ) : ∑ a : F2, f a = f 0 + f 1 := Fin.sum_univ_two f
-
-omit [Fintype ι] [DecidableEq ι] in
 theorem single_vec2 (c : Fin 2 → F2) (a r : F2) :
     (Pi.single c (1 : ℂ) : (Fin 2 → F2) → ℂ) ![a, r] = if a = c 0 ∧ r = c 1 then 1 else 0 := by
   rw [Pi.single_apply]
@@ -645,7 +593,7 @@ theorem read_ideal (b f : F2) {M : Pauli ι} {χ : (ι → F2) → ℂ}
         χ := by
   rw [hχ]
   funext d
-  rw [read_mulVec, sum_F2, Pi.smul_apply, smul_eq_mul]
+  rw [read_mulVec, F2.sum_univ, Pi.smul_apply, smul_eq_mul]
   change hadA b 0 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f] +
       χ d * (Pi.single ![1, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f]) +
     hadA b 1 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![1, f] +
@@ -808,9 +756,6 @@ section Realize
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem f2_eq_of_add_eq_zero : ∀ a b : F2, a + b = 0 → b = a := by decide
-
 namespace FlagHCircuit
 
 variable (H : FlagHCircuit ι w)
@@ -899,11 +844,11 @@ theorem flagMeasCircuit_realizes (hS : ScheduleOK w) (o r : F2) {X : Set ((ι �
   · constructor
     · by_contra hb
       have hb' : ¬ (o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hb (f2_eq_of_add_eq_zero _ _ h)
+        hb (F2.module_eq_of_add_eq_zero h).symm
       exact hne (by simp [hb'])
     · by_contra hf
       have hf' : ¬ (r + H.C.gadget.flag (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hf (f2_eq_of_add_eq_zero _ _ h)
+        hf (F2.module_eq_of_add_eq_zero h).symm
       exact hne (by simp [hf'])
 
 end FlagHCircuit

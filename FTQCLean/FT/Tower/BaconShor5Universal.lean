@@ -102,9 +102,6 @@ section Causal
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-theorem trEC_reg (anch o : Bool) (k : Lnk P) (r : Site P → Bool) (tr : Tr5 Q L) :
-    (trEC P anch o k r tr).reg = tr.reg := rfl
-
 theorem trEcs_reg (anch o : Bool) (l : L) (r : Site P → Bool) :
     ∀ (qs : List Q) (tr : Tr5 Q L), (trEcs P anch o l r tr qs).reg = tr.reg
   | [], _ => rfl
@@ -302,9 +299,6 @@ noncomputable def next (lv : ULevel A) : ULevel A where
 /-- **The slices of the next level are the simulations of the slices**, on the encoded input. -/
 theorem slice_next (lv : ULevel A) (κ : A.C.L → Bool) : lv.next.slice κ = ftR false (lv.slice κ) :=
   rfl
-
-theorem inp_next (lv : ULevel A) (κ : A.C.L → Bool) :
-    lv.next.inp = encode false (lv.slice κ) lv.inp := rfl
 
 end ULevel
 
@@ -636,12 +630,6 @@ theorem grecord_split (C : Circuit Out) (x z : C.Q → Bool) (F : C.L → Fault)
     rfl
   · rw [e1]
     rfl
-
-theorem ext_zero {α X : Type} [DecidableEq α] [Zero X] {S : Finset α} :
-    CSSLine.ext (S := S) (fun _ => (0 : X)) = 0 := by
-  funext y
-  unfold CSSLine.ext
-  split_ifs <;> rfl
 
 /-- **The converted circuit propagates an initial frame as the circuit**: at the main
 locations, the ideal record from a point is that of `D`. -/
@@ -1000,9 +988,6 @@ noncomputable def lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) : ULevel A where
   roK κ := (lineR (lv.slice κ) e).readout
   own y := lv.own (owner lv.B.prog y.val.1)
   inp := encWc (Q := lv.B.Q) false * lv.inp * (encWc (Q := lv.B.Q) false)ᴴ
-
-theorem slice_lnext (lv : ULevel A) (e : lv.B.Q ≃ Fin N) (κ : A.C.L → Bool) :
-    (lv.lnext e).slice κ = lineR (lv.slice κ) e := rfl
 
 end ULevel
 

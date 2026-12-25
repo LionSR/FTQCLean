@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.MacWilliams
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.Clifford.HierarchyLevels
@@ -78,6 +79,7 @@ Section 13.4, Lemma 13.5 and eq. (13.19), Proposition 13.4, Section 13.2.2, Theo
 
 open Finset Matrix
 open scoped Kronecker
+open ZMod (stdAddChar)
 
 namespace CliffordMeasurement
 
@@ -86,14 +88,6 @@ namespace CliffordMeasurement
 section Projectors
 
 variable {r : ℕ} [NeZero r] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The value of an additive character on a sum is the product of its values. -/
-theorem addChar_sum {A M ι : Type*} [AddCommMonoid A] [CommMonoid M] (ψ : AddChar A M)
-    (s : Finset ι) (f : ι → A) : ψ (∑ i ∈ s, f i) = ∏ i ∈ s, ψ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
 
 /-- `U^b` for `b : ZMod r`, through the representative `b.val`. -/
 def zpowMod (U : Matrix n n ℂ) (b : ZMod r) : Matrix n n ℂ := U ^ b.val
@@ -118,45 +112,43 @@ omit [NeZero r] in
 theorem zpowMod_one (hU : U ^ r = 1) : zpowMod U (1 : ZMod r) = U := by
   rw [zpowMod, ZMod.val_one_eq_one_mod, pow_mod_of_pow_eq_one hU, pow_one]
 
-/-- The primitive `r`-th root of unity as an additive character of `ZMod r`: `ω c = e^{2πi c/r}`. -/
-noncomputable abbrev ω : AddChar (ZMod r) ℂ := ZMod.stdAddChar
-
 /-- **The spectral projector of `U` for the eigenvalue `ω^c`** (`U^r = 1`):
 `Π_c = r⁻¹ ∑_b ω^{-c b} U^b`. -/
 noncomputable def eigProj (U : Matrix n n ℂ) (c : ZMod r) : Matrix n n ℂ :=
-  (r : ℂ)⁻¹ • ∑ b : ZMod r, ω (-(c * b)) • zpowMod U b
+  (r : ℂ)⁻¹ • ∑ b : ZMod r, stdAddChar (-(c * b)) • zpowMod U b
 
 omit [Fintype n] [DecidableEq n] in
 theorem r_ne_zero : (r : ℂ) ≠ 0 := (Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne r)
 
 omit [Fintype n] [DecidableEq n] in
 theorem sum_mulShift_ω (k : ZMod r) :
-    ∑ b : ZMod r, ω (b * k) = if k = 0 then (r : ℂ) else 0 := by
+    ∑ b : ZMod r, stdAddChar (b * k) = if k = 0 then (r : ℂ) else 0 := by
   rw [AddChar.sum_mulShift k (ZMod.isPrimitive_stdAddChar r), ZMod.card]
   split_ifs <;> simp
 
 /-- **`Π_c` is an eigenprojector**: `U Π_c = ω^c Π_c`. -/
-theorem mul_eigProj (hU : U ^ r = 1) (c : ZMod r) : U * eigProj U c = ω c • eigProj U c := by
+theorem mul_eigProj (hU : U ^ r = 1) (c : ZMod r) :
+    U * eigProj U c = stdAddChar c • eigProj U c := by
   have hshift : ∀ b : ZMod r, U * zpowMod U b = zpowMod U (1 + b) := fun b => by
     rw [zpowMod_add hU, zpowMod_one hU]
-  have h : ∀ b : ZMod r, ω (-(c * b)) • zpowMod U (1 + b) =
-      ω c • (ω (-(c * (1 + b))) • zpowMod U (1 + b)) := fun b => by
+  have h : ∀ b : ZMod r, stdAddChar (-(c * b)) • zpowMod U (1 + b) =
+      stdAddChar c • (stdAddChar (-(c * (1 + b))) • zpowMod U (1 + b)) := fun b => by
     rw [smul_smul, ← AddChar.map_add_eq_mul]
     congr 2
     ring
-  rw [eigProj, Matrix.mul_smul, Finset.mul_sum, smul_comm (ω c)]
+  rw [eigProj, Matrix.mul_smul, Finset.mul_sum, smul_comm (stdAddChar c)]
   congr 1
   rw [Finset.smul_sum]
   simp_rw [Matrix.mul_smul, hshift, h]
   exact Equiv.sum_comp (Equiv.addLeft (1 : ZMod r))
-    (fun b => ω c • (ω (-(c * b)) • zpowMod U b))
+    (fun b => stdAddChar c • (stdAddChar (-(c * b)) • zpowMod U b))
 
 /-- **The projectors `Π_c` sum to the identity** (the measurement is complete). -/
 theorem sum_eigProj (U : Matrix n n ℂ) : ∑ c : ZMod r, eigProj U c = 1 := by
   simp only [eigProj, ← Finset.smul_sum]
   rw [Finset.sum_comm]
   simp_rw [← Finset.sum_smul]
-  have h : ∀ b : ZMod r, ∑ c : ZMod r, ω (-(c * b)) = if b = 0 then (r : ℂ) else 0 := by
+  have h : ∀ b : ZMod r, ∑ c : ZMod r, stdAddChar (-(c * b)) = if b = 0 then (r : ℂ) else 0 := by
     intro b
     have := sum_mulShift_ω (r := r) (-b)
     simp only [mul_neg, neg_eq_zero] at this
@@ -165,9 +157,10 @@ theorem sum_eigProj (U : Matrix n n ℂ) : ∑ c : ZMod r, eigProj U c = 1 := by
   simp [smul_smul]
 
 /-- Powers of `U` act on an eigenvector by the powers of its eigenvalue. -/
-theorem zpowMod_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = ω c • ψ) (b : ZMod r) :
-    zpowMod U b *ᵥ ψ = ω (b * c) • ψ := by
-  have hk : ∀ k : ℕ, (U ^ k) *ᵥ ψ = (ω c) ^ k • ψ := by
+theorem zpowMod_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = stdAddChar c • ψ)
+    (b : ZMod r) :
+    zpowMod U b *ᵥ ψ = stdAddChar (b * c) • ψ := by
+  have hk : ∀ k : ℕ, (U ^ k) *ᵥ ψ = (stdAddChar c) ^ k • ψ := by
     intro k
     induction k with
     | zero => simp
@@ -176,7 +169,8 @@ theorem zpowMod_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = �
 
 /-- **`Π_{c'}` on an eigenvector of eigenvalue `ω^c`** is the identity for `c' = c` and zero
 otherwise. -/
-theorem eigProj_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = ω c • ψ) (c' : ZMod r) :
+theorem eigProj_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = stdAddChar c • ψ)
+    (c' : ZMod r) :
     eigProj U c' *ᵥ ψ = if c' = c then ψ else 0 := by
   rw [eigProj, Matrix.smul_mulVec, Matrix.sum_mulVec]
   simp_rw [Matrix.smul_mulVec, zpowMod_mulVec_of_eigen h, smul_smul, ← AddChar.map_add_eq_mul]
@@ -189,8 +183,8 @@ theorem eigProj_mulVec_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = �
 
 /-- Powers of `U` act on `Π_c` by the powers of `ω^c`. -/
 theorem zpowMod_mul_eigProj (hU : U ^ r = 1) (b c : ZMod r) :
-    zpowMod U b * eigProj U c = ω (b * c) • eigProj U c := by
-  have hk : ∀ k : ℕ, (U ^ k) * eigProj U c = (ω c) ^ k • eigProj U c := by
+    zpowMod U b * eigProj U c = stdAddChar (b * c) • eigProj U c := by
+  have hk : ∀ k : ℕ, (U ^ k) * eigProj U c = (stdAddChar c) ^ k • eigProj U c := by
     intro k
     induction k with
     | zero => simp
@@ -200,7 +194,7 @@ theorem zpowMod_mul_eigProj (hU : U ^ r = 1) (b c : ZMod r) :
 
 /-- `Π_c` applied to an eigenoperator of `U` (`U^b A = ω^{b c'} A`). -/
 theorem eigProj_mul_of {A : Matrix n n ℂ} {c' : ZMod r}
-    (hA : ∀ b, zpowMod U b * A = ω (b * c') • A) (c : ZMod r) :
+    (hA : ∀ b, zpowMod U b * A = stdAddChar (b * c') • A) (c : ZMod r) :
     eigProj U c * A = if c = c' then A else 0 := by
   rw [eigProj, Matrix.smul_mul, Finset.sum_mul]
   simp_rw [Matrix.smul_mul, hA, smul_smul, ← AddChar.map_add_eq_mul]
@@ -217,17 +211,17 @@ theorem eigProj_mul_eigProj (hU : U ^ r = 1) (c c' : ZMod r) :
   eigProj_mul_of (zpowMod_mul_eigProj hU · c') c
 
 /-- An eigenvector of eigenvalue `ω^c` lies in the range of `Π_c`. -/
-theorem eigProj_mulVec_self_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = ω c • ψ) :
+theorem eigProj_mulVec_self_of_eigen {ψ : n → ℂ} {c : ZMod r} (h : U *ᵥ ψ = stdAddChar c • ψ) :
     eigProj U c *ᵥ ψ = ψ := by
   simp [eigProj_mulVec_of_eigen h]
 
 omit [Fintype n] [DecidableEq n] in
-/-- The values of `ω` lie on the unit circle: `ω̄ x = ω (-x)`. -/
-theorem star_ω (x : ZMod r) : star (ω x) = ω (-x) := by
-  have hpow : (ω x) ^ r = 1 := by
+/-- The values of `stdAddChar` lie on the unit circle: `ω̄ x = ω (-x)`. -/
+theorem star_ω (x : ZMod r) : star (stdAddChar x) = stdAddChar (-x) := by
+  have hpow : (stdAddChar x) ^ r = 1 := by
     rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
       AddChar.map_zero_eq_one]
-  have hnorm : ‖ω x‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hpow (NeZero.ne r)
+  have hnorm : ‖stdAddChar x‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hpow (NeZero.ne r)
   rw [AddChar.map_neg_eq_inv, Complex.inv_def, Complex.normSq_eq_norm_sq, hnorm]
   simp
 
@@ -249,7 +243,7 @@ theorem eigProj_conjTranspose (hUu : U ∈ Matrix.unitaryGroup n ℂ) (hU : U ^ 
     (c : ZMod r) : (eigProj U c)ᴴ = eigProj U c := by
   rw [eigProj, conjTranspose_smul, conjTranspose_sum]
   simp_rw [conjTranspose_smul, star_ω, zpowMod_conjTranspose hUu hU, neg_neg]
-  have h := Equiv.sum_comp (Equiv.neg (ZMod r)) (fun b => ω (-(c * b)) • zpowMod U b)
+  have h := Equiv.sum_comp (Equiv.neg (ZMod r)) (fun b => stdAddChar (-(c * b)) • zpowMod U b)
   simp only [Equiv.neg_apply, mul_neg, neg_neg] at h
   rw [h]
   congr 1
@@ -299,7 +293,7 @@ noncomputable def ctrlW (W : ∀ a, Matrix (Q a) (Q a) ℂ) :
 /-- The (unnormalized) inverse quantum Fourier transform of one qudit:
 `|b⟩ ↦ ∑_m ω^{-m b} |m⟩`. -/
 noncomputable def qftInv : Matrix (ZMod r) (ZMod r) ℂ :=
-  Matrix.of fun m b => ω (-(m * b))
+  Matrix.of fun m b => stdAddChar (-(m * b))
 
 /-- The transversal inverse Fourier transform of the cat register. -/
 noncomputable def qftAll : Matrix (κ → ZMod r) (κ → ZMod r) ℂ :=
@@ -345,8 +339,9 @@ theorem ctrlW_mulVec_catInit (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q
 omit [DecidableEq κ] in
 /-- The inverse Fourier transform of `|b … b⟩` at the outcome `m`: `ω^{-(∑ m) b}`. -/
 theorem qftAll_const (m : κ → ZMod r) (b : ZMod r) :
-    (qftAll (r := r) (κ := κ)) m (fun _ => b) = ω (-((∑ a, m a) * b)) := by
-  rw [qftAll, Matrix.piKron_apply, Finset.sum_mul, ← Finset.sum_neg_distrib, addChar_sum]
+    (qftAll (r := r) (κ := κ)) m (fun _ => b) = stdAddChar (-((∑ a, m a) * b)) := by
+  rw [qftAll, Matrix.piKron_apply, Finset.sum_mul, ← Finset.sum_neg_distrib,
+    AddChar.map_sum_eq_prod]
   rfl
 
 /-- **The cat-state circuit measures `U = ⨂_a W_a`** (eq. (13.19) and the inverse Fourier
@@ -369,7 +364,7 @@ theorem catReadout_apply (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q a) 
 has nonzero amplitude only when `∑_a m_a = c`, and then the data is undisturbed: the sum of the
 measured values modulo `r` is `c`. -/
 theorem catReadout_of_eigen (W : ∀ a, Matrix (Q a) (Q a) ℂ) {ψ : (∀ a, Q a) → ℂ} {c : ZMod r}
-    (h : Matrix.piKron W *ᵥ ψ = ω c • ψ) (m : κ → ZMod r) (x : ∀ a, Q a) :
+    (h : Matrix.piKron W *ᵥ ψ = stdAddChar c • ψ) (m : κ → ZMod r) (x : ∀ a, Q a) :
     catReadout W ψ (m, x) = if ∑ a, m a = c then (r : ℂ) * ψ x else 0 := by
   rw [catReadout_apply, eigProj_mulVec_of_eigen h]
   split_ifs <;> simp
@@ -404,7 +399,7 @@ theorem ctrlBlock_eq_error_mul_pow {W : ∀ a, Matrix (Q a) (Q a) ℂ} (hW : ∀
 /-- A phase fault `Z^k` on cat qudit `a₀` (before the Fourier transform). -/
 noncomputable def phaseFault (a₀ : κ) (k : ZMod r) (v : (κ → ZMod r) × (∀ a, Q a) → ℂ) :
     (κ → ZMod r) × (∀ a, Q a) → ℂ :=
-  fun p => ω (k * p.1 a₀) * v p
+  fun p => stdAddChar (k * p.1 a₀) * v p
 
 /-- **A phase fault on one cat qudit shifts the readout**: with `Z^k` on cat qudit `a₀`, the
 amplitude at `m` is the fault-free amplitude at `m - k e_{a₀}`, whose sum is `∑ m - k`. Such a
@@ -418,7 +413,7 @@ theorem catReadout_phaseFault (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, 
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [phaseFault, ← mul_assoc]
   congr 1
-  simp only [qftAll, Matrix.piKron_apply, qftInv, Matrix.of_apply, ← addChar_sum,
+  simp only [qftAll, Matrix.piKron_apply, qftInv, Matrix.of_apply, ← AddChar.map_sum_eq_prod,
     ← AddChar.map_add_eq_mul]
   congr 1
   have hs : ∑ a, (Pi.single a₀ k : κ → ZMod r) a * c a = k * c a₀ := by
@@ -684,14 +679,15 @@ open HierarchyTeleportation
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- `ω 1 = -1` for `r = 2`. -/
-theorem ω_two_one : (ω : AddChar (ZMod 2) ℂ) 1 = -1 := by
-  have hsq : (ω : AddChar (ZMod 2) ℂ) 1 * (ω : AddChar (ZMod 2) ℂ) 1 = 1 := by
+theorem ω_two_one : (stdAddChar : AddChar (ZMod 2) ℂ) 1 = -1 := by
+  have hsq : (stdAddChar : AddChar (ZMod 2) ℂ) 1 * (stdAddChar : AddChar (ZMod 2) ℂ) 1 = 1 := by
     rw [← AddChar.map_add_eq_mul, show (1 : ZMod 2) + 1 = 0 from rfl, AddChar.map_zero_eq_one]
-  have hne : (ω : AddChar (ZMod 2) ℂ) 1 ≠ 1 := by
+  have hne : (stdAddChar : AddChar (ZMod 2) ℂ) 1 ≠ 1 := by
     intro h
-    rw [← AddChar.map_zero_eq_one (ω : AddChar (ZMod 2) ℂ)] at h
+    rw [← AddChar.map_zero_eq_one (stdAddChar : AddChar (ZMod 2) ℂ)] at h
     exact absurd (ZMod.injective_stdAddChar h) (by decide)
-  have hmul : ((ω : AddChar (ZMod 2) ℂ) 1 - 1) * ((ω : AddChar (ZMod 2) ℂ) 1 + 1) = 0 := by
+  have hmul : ((stdAddChar : AddChar (ZMod 2) ℂ) 1 - 1) *
+      ((stdAddChar : AddChar (ZMod 2) ℂ) 1 + 1) = 0 := by
     linear_combination hsq
   rcases mul_eq_zero.1 hmul with h | h
   · exact absurd (sub_eq_zero.1 h) hne
@@ -706,7 +702,8 @@ theorem eigProj_two_conj {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : V ∈ Ma
     eigProj (r := 2) (V * Pauli.toMatrix P * Vᴴ) c = conjMeasProj V P c := by
   have hV' : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
   have huniv : (Finset.univ : Finset (ZMod 2)) = {0, 1} := by decide
-  rw [eigProj, huniv, Finset.sum_pair (by decide), conjMeasProj, Pauli.measProj, toMatrix_signed]
+  rw [eigProj, huniv, Finset.sum_pair (by decide), conjMeasProj, Pauli.measProj,
+    FTQCLean.Semantics.toMatrix_signed_eq_smul]
   have h1 : zpowMod (V * Pauli.toMatrix P * Vᴴ) (1 : ZMod 2) = V * Pauli.toMatrix P * Vᴴ := by
     rw [zpowMod, show (1 : ZMod 2).val = 1 from rfl, pow_one]
   rw [h1, zpowMod_zero, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.smul_mul,
@@ -723,7 +720,7 @@ open SmallExamples in
 `catReadout`), with outcomes `(-1)^{s i}`. For every Pauli `Q` of syndrome `s` the correction
 `V Q V†` turns the post-measurement state into a multiple of the magic state `(I ⊗ T)|Φ⟩`. -/
 theorem magicBell_deterministic (s : Fin 2 → F2) {Q : Pauli (Fin 2)}
-    (hQ : pauliSyn (bellGens 0 0) Q = s) (φ : (Fin 2 → F2) → ℂ) :
+    (hQ : Pauli.syndrome (bellGens 0 0) Q = s) (φ : (Fin 2 → F2) → ℂ) :
     ∃ c : ℂ, (Clifford.tGate 1 * Pauli.toMatrix Q * (Clifford.tGate (1 : Fin 2))ᴴ) *ᵥ
         measureAll (Clifford.tGate 1) (bellGens 0 0) s [0, 1] φ =
       c • (Clifford.tGate (1 : Fin 2) *ᵥ SmallExamples.bellVec 0 0) := by
@@ -744,9 +741,9 @@ are `+1`, the state is already a multiple of `(I ⊗ T)|Φ⟩`. -/
 theorem magicBell_postselected (φ : (Fin 2 → F2) → ℂ) :
     ∃ c : ℂ, measureAll (Clifford.tGate 1) (bellGens 0 0) 0 [0, 1] φ =
       c • (Clifford.tGate (1 : Fin 2) *ᵥ SmallExamples.bellVec 0 0) := by
-  have hQ : pauliSyn (bellGens 0 0) (1 : Pauli (Fin 2)) = 0 := by
+  have hQ : Pauli.syndrome (bellGens 0 0) (1 : Pauli (Fin 2)) = 0 := by
     funext i
-    simp [pauliSyn]
+    simp [Pauli.syndrome]
   obtain ⟨c, hc⟩ := magicBell_deterministic 0 hQ φ
   refine ⟨c, ?_⟩
   have hVV : Clifford.tGate (1 : Fin 2) * (Clifford.tGate (1 : Fin 2))ᴴ = 1 :=

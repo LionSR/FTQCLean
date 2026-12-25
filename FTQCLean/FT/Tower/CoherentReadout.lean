@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CSSInputBorn
 import FTQCLean.FT.Tower.CoherentReadoutCode
 
 /-!
@@ -382,23 +383,9 @@ theorem boolOf_add_bf (x : F2) (b : Bool) : boolOf (x + bf b) = boolOf x + b := 
 
 theorem bf_mul (a b : Bool) : bf (a * b) = bf a * bf b := by cases a <;> cases b <;> rfl
 
-theorem bf_sum {ι : Type*} (s : Finset ι) (f : ι → Bool) :
-    bf (∑ i ∈ s, f i) = ∑ i ∈ s, bf (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert i s hi ih => rw [sum_insert hi, sum_insert hi, bf_add, ih]
-
 theorem sg_bf_inj {a b : Bool} (h : sg (bf a) = sg (bf b)) : a = b := by
   rw [sg_bf, sg_bf] at h
   cases a <;> cases b <;> first | rfl | norm_num at h
-
-theorem prod_sg {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    ∏ i ∈ s, sg (f i) = sg (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [prod_insert hi, sum_insert hi, ih, sg_add]
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
@@ -456,16 +443,6 @@ noncomputable def nrm (n m : ℕ) : ℝ := (Real.sqrt (((cws m false).card : ℝ
 basis state, weighted by `ψ`. -/
 noncomputable def encA (m : ℕ) (ψ : (Fin n → Bool) → ℂ) : (RQ n m → F2) → ℂ :=
   fun y => if AllCw y then (nrm n m : ℂ) * ψ (lgv y) else 0
-
-theorem pmat_mulVec_apply' {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q → F2)
-    (v : (Q → F2) → ℂ) (σ : Q → F2) :
-    (pmat a b *ᵥ v) σ = sg (b ⬝ᵥ (σ + a)) * v (σ + a) := by
-  simp only [mulVec, dotProduct, pmat_apply, ite_mul, zero_mul]
-  rw [Finset.sum_eq_single (σ + a)]
-  · rw [ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
-  · intro t _ ht
-    exact ite_eq_right fun h => ht (by rw [h, add_assoc, F2.vec_add_self, add_zero])
-  · simp
 
 theorem lgv_eq (y : RQ n m → F2) : lgv y = fun j => lg m (blkQ y j) := rfl
 
@@ -534,7 +511,7 @@ theorem lgv_add_xv {j : Fin n} (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_x_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat (xv j w) 0 *ᵥ encA m ψ = encA m (if lg m w then lX j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', zero_dotProduct, sg_zero, one_mul]
+  rw [pmat_mulVec_apply, zero_dotProduct, sg_zero, one_mul]
   by_cases h1 : AllCw y
   · have h1' : AllCw (y + xv j w) := (allCw_add_xv hw).mpr h1
     simp only [encA, h1, h1', ↓reduceIte, lgv_add_xv]
@@ -544,7 +521,7 @@ theorem pmat_x_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool
 
 theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
     xv j w ⬝ᵥ y = bf (w ⬝ᵥ blkQ y j) := by
-  rw [dotProduct, dotProduct, bf_sum, Fintype.sum_prod_type, sum_eq_single j]
+  rw [dotProduct, dotProduct, CSSInput.bf_sum, Fintype.sum_prod_type, sum_eq_single j]
   · refine sum_congr rfl fun p _ => ?_
     simp only [xv, ite_true, blkQ, bf_mul, bf_boolOf]
   · intro i _ hi
@@ -555,7 +532,7 @@ theorem xv_dot (j : Fin n) (w : Wd m) (y : RQ n m → F2) :
 theorem pmat_z_encA {j : Fin n} {w : Wd m} (hw : IsCw m w) (ψ : (Fin n → Bool) → ℂ) :
     pmat 0 (xv j w) *ᵥ encA m ψ = encA m (if lg m w then lZ j ψ else ψ) := by
   funext y
-  rw [pmat_mulVec_apply', add_zero, xv_dot]
+  rw [pmat_mulVec_apply, add_zero, xv_dot]
   by_cases h1 : AllCw y
   · simp only [encA, h1, ↓reduceIte]
     rw [dot_eq_lg m hw (h1 j), sg_bf]
@@ -642,16 +619,12 @@ noncomputable def coef (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o 
 noncomputable def bornR (β : Fin n → Bool) (ψ : (Fin n → Bool) → ℂ) (o : Fin n → Bool) : ℝ :=
   Complex.normSq (coef β ψ o)
 
-theorem inv_sqrt_two_mul_self : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem star_inv_sqrt_two : star ((Real.sqrt 2 : ℂ)⁻¹) = (Real.sqrt 2 : ℂ)⁻¹ := by
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal]
 
 theorem sum_bb (β x y : Bool) :
     ∑ o, bb β o x * star (bb β o y) = if x = y then 1 else 0 := by
-  have h := inv_sqrt_two_mul_self
+  have h := Clifford.inv_sqrt_two_mul_self_eq_half
   rw [Fintype.sum_bool]
   cases β <;> cases x <;> cases y <;> simp [bb, h] <;> norm_num
 
@@ -1179,7 +1152,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
     refine ⟨false, fun b => sg (bf b), sP β j (xvA j w (insert l A)), hclean,
       fun b => star_mul_self_sg _, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [toMatrix_sP_split hS.1 hv, hupd, QCoh.bool_add_false]
+      rw [toMatrix_sP_split hS.1 hv, hupd, bool_add_false]
       refine absorb_step (hloc b) (pTriv_sP j (by simp [xvA])) ?_
       rw [hid hlΦ b]
       exact prj_mul_self (gD_mul_self l) _
@@ -1199,7 +1172,7 @@ theorem fstep_dFr {Φ : Finset (RQ n m)}
       · simp [xvA, hq]
     refine ⟨false, fun _ => 1, sP β j (xvA j w A), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (sP β j (xvA j w A)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [bool_add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_sP j hv0)
     · simp only [dFr, PFrame.next, hsame]
       congr 1
@@ -1239,7 +1212,7 @@ theorem fstep_fFr {Φ : Finset (RQ n m)}
         · simp [hq]
   · refine ⟨false, fun _ => 1, fPa β j (xv j u), hclean, fun _ => by simp, fun b => ?_, ?_⟩
     · change M l b * Pauli.toMatrix (fPa β j (xv j u)) = _
-      rw [QCoh.bool_add_false, one_smul]
+      rw [bool_add_false, one_smul]
       exact isLocalMat_mul_toMatrix (hloc b) (pTriv_fPa j (xv_apply_of_not hS))
     · simp only [fFr, PFrame.next]
       congr 1
@@ -1317,7 +1290,7 @@ theorem ph_dFr_univ (j : Fin n) (w : Wd m) (s : RQ n m → Bool) :
   rw [Fintype.prod_prod_type, prod_eq_single j (fun i _ hi => prod_eq_one fun p _ => by simp [hi])
     (by simp)]
   simp only [ite_true]
-  rw [prod_sg, ← bf_sum]
+  rw [← sg_sum, ← CSSInput.bf_sum]
   rfl
 
 /-- The phase frame at the end: the phase `(-1) ^ (w · s)` of the record of the block. -/
@@ -1660,7 +1633,7 @@ theorem bornR_magic : bornR (fun _ => true) psiA (fun _ => false) = (2 + Real.sq
     rw [coef, sum_fin_one]
     simp only [bvec, bb, psiA, Bool.false_and, Fin.prod_univ_one, ↓reduceIte, one_mul,
       Bool.false_eq_true, star_inv_sqrt_two]
-    rw [inv_sqrt_two_mul_self]
+    rw [Clifford.inv_sqrt_two_mul_self_eq_half]
     apply Complex.ext
     · simp
       field_simp

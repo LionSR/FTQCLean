@@ -113,7 +113,7 @@ theorem isWeight_rec (S : Site E.fixC.prog → Prop)
         refine (recS_flCells E σ _ u p s).trans ?_
         cases h : regRec (ftProg E.fixC.prog)
           (fun s' => cellWord (liveCell E σ l.val) u (Sum.inl s')) s
-        · exact HTower.bool_add_false _
+        · exact bool_add_false _
         · exfalso
           obtain ⟨⟨y, hy, hys, q', hq'⟩, hw⟩ := regRec_eq_true h
           obtain ⟨i, hci, -⟩ := cellWord_eq_true hw

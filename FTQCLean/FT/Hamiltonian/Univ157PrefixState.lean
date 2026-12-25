@@ -58,16 +58,6 @@ theorem wdB_eq_zero {B : Type} {y : B × Fin 7 → F2} {b : B} :
     rw [h i]
     rfl
 
-/-- The word of a sum with the qubit word of the words `x`. -/
-theorem wdB_add {B : Type} (y : B × Fin 7 → F2) (x : B → W7) (b : B) :
-    wdB (y + fun r => bf (x r.1 r.2)) b = wdB y b + x b := by
-  funext i
-  change boolOf (y (b, i) + bf (x b i)) = boolOf (y (b, i)) + x b i
-  generalize y (b, i) = a
-  generalize x b i = c
-  revert a c
-  decide
-
 open Classical in
 /-- **The unnormalized codeword state `|x̄⟩`** on the blocks of the register `ι`, with `|0⟩` on all
 other qubits. -/
@@ -145,7 +135,7 @@ theorem isPosAt_prj (t : Bool) (q : Q) :
       beta_reduce
       by_cases h : i = j
       · rw [ite_eq_left h, ite_eq_left h, ite_eq_left h]
-        rcases f2_cases (j q) with hs | hs <;> rw [hs] <;> simp [sg_zero, sg_one]
+        rcases F2.eq_zero_or_eq_one (j q) with hs | hs <;> rw [hs] <;> simp [sg_zero, sg_one]
         norm_num
       · rw [ite_eq_right h, ite_eq_right h, ite_eq_right h]
         simp
@@ -166,8 +156,8 @@ theorem isPosAt_skraus (β d : Bool) (op : Op Q) :
   cases op with
   | prep q =>
     rw [congrFun (QCoh.skraus_prep β false false d q) false]
-    change IsPosAt 0 (mpow _ false * prj _ (bf false))
-    rw [show mpow (Pauli.toMatrix (sq (!!β) q)) false = 1 from rfl, Matrix.one_mul]
+    change IsPosAt 0 (GaugeFixing.pw _ false * prj _ (bf false))
+    rw [show GaugeFixing.pw (Pauli.toMatrix (sq (!!β) q)) false = 1 from rfl, Matrix.one_mul]
     exact isPosAt_prj _ q
   | meas q =>
     rw [congrFun (QCoh.skraus_meas β false false d q) false]
@@ -329,10 +319,6 @@ theorem toMatrix_mulVec_preSt (hι : Function.Injective ι)
   exact mulVec_of_pas (refS E ι) (preP E ι) (mapP (isTail_refC h).eSite (isTail_refC h).eFQ
     (isTail_refC h).eFQ_injective (ftProg E.prog)) (refS_prog h) _ hp s
 
-/-- The blocks of the register qubits of `E` in the simulation of the reference circuit. -/
-theorem eFQ_regB (h : PrepFirstS (Set.range ι) E.prog) (r : R) (i : Fin 7) :
-    (isTail_refC h).eFQ (Sum.inl (ι r), i) = (regB _ _ ι r, i) := rfl
-
 /-- **The prefix acts on the pairs and on its own ancillas only**: the other blocks of the
 simulation of `E` are `0` after it. -/
 theorem preSt_zeroAt (h : PrepFirstS (Set.range ι) E.prog) (s : (refS E ι).L → Bool)
@@ -347,7 +333,7 @@ theorem preSt_zeroAt (h : PrepFirstS (Set.range ι) E.prog) (s : (refS E ι).L �
     refine zeroAt_mulVec_of_isLocalMat (isLocalMat_skraus _ _ _ _ a.2 c) (fun hmem => ?_) hv
     obtain ⟨x, hx, hax⟩ := List.mem_flatMap.mp ha
     have hz : (isTail_refC h).eFQ (b, i) ∈ a.2.supp :=
-      (mem_opSupp_iff (X := (refS E ι).Q) a.2 _).mp hmem
+      (mem_opSupp_iff_mem_supp (X := (refS E ι).Q) a.2 _).mp hmem
     obtain ⟨r, hxr⟩ := mem_bellProg.mp hx
     rcases supp_blockProg _ hax hz with ⟨q, hq, j, e⟩ | e
     · rcases b with q' | b'

@@ -286,34 +286,6 @@ theorem clusterBound_nonneg {V : ℝ} (hV : 0 ≤ V) {Δ d : ℕ} {p : ℝ}
   have : 0 < 1 - 2 * Real.exp 1 * Δ * Real.sqrt p := by linarith
   positivity
 
-/-- The connected clusters of size exactly `s ≥ d` number at most `V / (e Δ) · (e Δ)^s`. -/
-theorem card_clusters_le {S : Type*} [Fintype S] (G : SimpleGraph S)
-    [DecidableRel G.Adj] [DecidablePred G.IsConnectedFinset] {Δ d : ℕ}
-    (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd : 1 ≤ d) (s : ℕ)
-    (hs : d ≤ s) :
-    (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-      (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (Real.exp 1 * Δ) ^ s := by
-  classical
-  have hfilt : ((G.connectedClustersGE d).filter fun C => C.card = s) =
-      univ.filter fun C : Finset S => C.card = s ∧ G.IsConnectedFinset C := by
-    ext C
-    simp only [mem_filter, SimpleGraph.mem_connectedClustersGE, mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hc⟩, hcard⟩
-      exact ⟨hcard, hc⟩
-    · rintro ⟨hcard, hc⟩
-      exact ⟨⟨hcard ▸ hs, hc⟩, hcard⟩
-  rw [hfilt]
-  have hlam : 0 < Real.exp 1 * (Δ : ℝ) := by
-    have : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
-    positivity
-  have hpow : (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (Real.exp 1 * Δ) ^ s =
-      (Fintype.card S : ℝ) * (Real.exp 1 * Δ) ^ (s - 1) := by
-    conv_lhs => rw [← Nat.sub_add_cancel (le_trans hd hs), pow_succ']
-    field_simp
-  rw [hpow]
-  exact G.card_connectedFinset_le hΔ s
-
 variable {Loc : Type*} {Ω : Type*} {path : Ω → Finset Loc}
 
 /-- **Gadgets with a cluster witness.** Let a gadget occupy the locations `emb S` of the
@@ -362,8 +334,8 @@ theorem Witnessed.ofCluster {S : Type*} [Fintype S] [DecidableEq S] (emb : S ↪
       _ ≤ (Fintype.card S : ℝ) / (Real.exp 1 * Δ) * (2 * (Real.exp 1 * Δ) * Real.sqrt p) ^ d /
             (1 - 2 * (Real.exp 1 * Δ) * Real.sqrt p) :=
           BadFamily.enumerator_halfBad_le _ hp hp1 hA hlam hr'
-            (card_clusters_le G hΔ hΔ1 hd) fun C hC =>
-              (SimpleGraph.mem_connectedClustersGE.mp hC).1
+            (fun _ => SimpleGraph.card_connectedClustersGE_filter_card_le G hΔ hΔ1 hd)
+            fun C hC => (SimpleGraph.mem_connectedClustersGE.mp hC).1
       _ = clusterBound (Fintype.card S) Δ d p := by
           unfold clusterBound
           ring_nf

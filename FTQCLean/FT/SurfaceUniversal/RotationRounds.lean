@@ -229,14 +229,14 @@ theorem isCSS_of_spanStep {r : Round n} {s s' : Stage n} (h : SpanStep r s s') (
     s'.IsCSS ∧ ∃ (σ' : Bool → ℕ → F2) (χ : (Fin n → F2) → ℂ), χ ≠ 0 ∧ InStage s' σ' χ := by
   obtain ⟨o₀, hχ⟩ := exists_branch_ne_zero r.typ r.meas hψ0
   have hk := stepOK_spanCert h
-  obtain ⟨h1, h2⟩ := step_sound hk hψ (extend o₀)
+  obtain ⟨h1, h2⟩ := step_sound hk hψ (F2.ext0 o₀)
   refine ⟨⟨fun g hg g' hg' => ?_, fun τ g hg => ?_⟩, _, _, hχ, h1⟩
   · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hg
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg'
     refine dotProduct_eq_zero_of_eigen (t := true) (s := false) (by decide) hχ (h1 false j hj) ?_
     rw [h1 true i hi, Matrix.mulVec_smul, h1 false j hj, smul_comm]
   · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg
-    have hφ := (step_sound hk (hψ.op_logical hs τ) (extend o₀)).1
+    have hφ := (step_sound hk (hψ.op_logical hs τ) (F2.ext0 o₀)).1
     refine dotProduct_eq_zero_of_eigen (t := τ) (s := !τ) (by cases τ <;> decide) hχ
       (h1 (!τ) j hj) ?_
     rw [h2 τ, Matrix.mulVec_smul, hφ (!τ) j hj, smul_comm]

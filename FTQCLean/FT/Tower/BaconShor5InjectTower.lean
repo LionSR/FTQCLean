@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.Tower.BaconShor5Universal
 
@@ -26,7 +27,7 @@ feed-forward, on an input density matrix).
   on a logical record, owners, input) with its register `R` and first locations `wl`.
 * `BS5Inj.JLevel.next`: `B_{k+1}` is the injected circuit `injC (B_k) R` (the encoders of the
   register, owned by the first location of their register qubit, then `FT(B_k)`), its slices
-  `injC (slice κ) R` (`JLevel.slice_next`), its input `liftM` of the input of `B_k` (the input
+  `injC (slice κ) R`, its input `liftM` of the input of `B_k` (the input
   placed at the encoder inputs, `|0⟩` elsewhere). The next register is the set of encoder inputs
   (`regN`), their first locations the encoder input waits (`wlN`).
 * `BS5Inj.JGood`: the invariants — those of `BS5Tower.UGood`, the hypotheses of injection
@@ -132,7 +133,7 @@ theorem firstPrep_map {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι : Q →
   induction P with
   | nil => trivial
   | cons x P ih =>
-    simp only [List.map_cons, FirstPrep, supp_map_eq] at h ⊢
+    simp only [List.map_cons, FirstPrep, PhaseTower.supp_map] at h ⊢
     by_cases hq : q ∈ x.2.supp
     · have hq' : ι q ∈ x.2.supp.map ι := List.mem_map_of_mem hq
       rw [ite_eq_left hq] at h
@@ -152,7 +153,7 @@ theorem firstPrep_map_notMem {Q' L' : Type} [DecidableEq Q'] (f : L → L') (ι 
     FirstPrep (P.map fun x => (f x.1, x.2.map ι hι)) b := by
   refine firstPrep_of_notMem fun x hx hm => ?_
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hm
+  rw [PhaseTower.supp_map] at hm
   obtain ⟨a, -, he⟩ := List.mem_map.mp hm
   exact hb a he
 
@@ -191,7 +192,7 @@ section FreshFT
 theorem firstPrep_chkProg (c c' : Chk) : FirstPrep (chkProg c) (.inr c' : EQ) := by
   by_cases h : c' = c
   · subst h
-    rw [BS5Line.chkProg_eq]
+    rw [chkProg_eq]
     simp [FirstPrep, chkOp, Op.supp]
   · refine firstPrep_of_notMem fun x hx hm => ?_
     simp only [chkProg, List.mem_map] at hx
@@ -247,7 +248,7 @@ theorem encR_supp (r : RQ C R) :
     ∀ x ∈ encR C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  rw [supp_map_eq] at hb
+  rw [PhaseTower.supp_map] at hb
   obtain ⟨p, -, rfl⟩ := List.mem_map.mp hb
   exact ⟨p, rfl⟩
 
@@ -339,7 +340,7 @@ theorem injOK_next {wl : C.Q → C.L} (hok : InjOK C R wl) :
               List.mem_flatMap.mpr ⟨⟨c, hc⟩, Finset.mem_toList.mpr (Finset.mem_attach _ _),
                 List.mem_map.mpr ⟨(.inl p, st1 p), List.mem_append_left _
                   (List.mem_map.mpr ⟨p, mem_posList p, rfl⟩), rfl⟩⟩, rfl⟩, ?_⟩
-          rw [supp_map_eq]
+          rw [PhaseTower.supp_map]
           unfold st1
           split_ifs <;> simp [Op.supp, blk]
       · refine firstPrep_append_of_notMem (fun x hx hm => ?_) ?_
@@ -395,8 +396,6 @@ noncomputable def next : JLevel A where
 
 /-- **The slices of the next level are the injected circuits of the slices.** -/
 theorem slice_next (κ : A.C.L → Bool) : X.next.lv.slice κ = injC (X.lv.slice κ) X.R := rfl
-
-theorem inp_next : X.next.lv.inp = liftM X.lv.B X.lv.inp := rfl
 
 end JLevel
 
@@ -554,7 +553,7 @@ theorem sum_malInj_le {wl : C.Q → C.L} (hok : InjOK C R wl) {p : IL C R → �
             norm_num
     linarith [hω r]
   have hB : ∑ S ∈ B, ∏ x ∈ S, p x ≤ if ∃ r ∈ R, wl r = l then 49 * c + ω else 0 := by
-    refine (sum_biUnion_le_of_nonneg _ _ _ fun S => hnn S).trans ?_
+    refine (PSWiring.sum_biUnion_le fun S => hnn S).trans ?_
     split_ifs with hex
     · refine (Finset.sum_le_sum fun r _ => hr r).trans ?_
       rw [Finset.sum_const, nsmul_eq_mul]

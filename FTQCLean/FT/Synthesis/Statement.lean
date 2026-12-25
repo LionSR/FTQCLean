@@ -51,6 +51,7 @@ Proposition 3.1) and the size of a Deligne-free route through Kloosterman's meth
 
 open Matrix Universality SolovayKitaev
 open scoped Matrix.Norms.L2Operator
+open MagicTwirl (tPhase)
 
 namespace CliffordTExact
 
@@ -113,18 +114,18 @@ theorem HasDenom.conjTranspose {U : Matrix (Fin 2) (Fin 2) ℂ} {k : ℕ} (hU : 
     star_sqrt2]
 
 /-- `(e^{iπ/8})² = ω`. -/
-theorem eighth_sq : eighth ^ 2 = zeta := by
-  rw [eighth, sq, ← Complex.exp_add, zeta_eq_exp]
+theorem eighth_sq : tPhase ^ 2 = zeta := by
+  rw [tPhase, sq, ← Complex.exp_add, zeta_eq_exp]
   congr 1
   push_cast
   ring
 
 /-- `e^{iπ/8} ≠ 0`. -/
-theorem eighth_ne_zero : eighth ≠ 0 := Complex.exp_ne_zero _
+theorem eighth_ne_zero : tPhase ≠ 0 := Complex.exp_ne_zero _
 
 /-- The complex conjugate of `e^{iπ/8}` is its inverse. -/
-theorem conj_eighth : (starRingEnd ℂ) eighth = eighth⁻¹ := by
-  rw [eighth, ← Complex.exp_conj, ← Complex.exp_neg, map_mul, Complex.conj_ofReal,
+theorem conj_eighth : (starRingEnd ℂ) tPhase = tPhase⁻¹ := by
+  rw [tPhase, ← Complex.exp_conj, ← Complex.exp_neg, map_mul, Complex.conj_ofReal,
     Complex.conj_I, mul_neg]
 
 /-- `H' = -i H` has all entries in `(1/√2) ℤ[ω]`. -/
@@ -136,14 +137,14 @@ theorem hasDenom_su2H : HasDenom (ofF2 su2H) 1 := by
   exact (by simpa using Gate.hasDenom .H : HasDenom (Gate.mat .H) 1).smul_toC _
 
 /-- `e^{iπ/8} R_{π/8} = diag(1, ω)` has all entries in `ℤ[ω]`. -/
-theorem hasDenom_eighth_smul_su2T : HasDenom (ofF2 (eighth • su2T)) 0 := by
-  have e : ofF2 (eighth • su2T) = Gate.mat .T := Gate.mat_T_eq.symm
+theorem hasDenom_eighth_smul_su2T : HasDenom (ofF2 (tPhase • su2T)) 0 := by
+  have e : ofF2 (tPhase • su2T) = Gate.mat .T := Gate.mat_T_eq.symm
   rw [e]
   simpa using Gate.hasDenom .T
 
 /-- `e^{iπ/8} R_{π/8}† = diag(ω, 1)` has all entries in `ℤ[ω]`. -/
-theorem hasDenom_eighth_smul_star_su2T : HasDenom (ofF2 (eighth • star su2T)) 0 := by
-  have e : eighth • star su2T = toC omega8 • star (eighth • su2T) := by
+theorem hasDenom_eighth_smul_star_su2T : HasDenom (ofF2 (tPhase • star su2T)) 0 := by
+  have e : tPhase • star su2T = toC omega8 • star (tPhase • su2T) := by
     rw [star_smul, smul_smul, toC_omega8, ← eighth_sq, Complex.star_def, conj_eighth, sq,
       mul_assoc, mul_inv_cancel₀ eighth_ne_zero, mul_one]
   rw [e]
@@ -180,7 +181,7 @@ theorem su2TSU_ne_inv : su2TSU ≠ su2TSU⁻¹ := by
 /-- The product of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` with `n` letters `R_{π/8}^{±1}`,
 multiplied by `e^{iπn/8}`, has all entries in `(1/√2^k) ℤ[ω]`, `k` the length of the word. -/
 theorem hasDenom_eighth_pow_smul_prod {l : List SU[F2]} (hl : IsWord cliffordTGateSet l) :
-    HasDenom (ofF2 (eighth ^ (l.count su2TSU + l.count su2TSU⁻¹) •
+    HasDenom (ofF2 (tPhase ^ (l.count su2TSU + l.count su2TSU⁻¹) •
       ((l.prod : SU[F2]) : Matrix F2 F2 ℂ))) l.length := by
   induction l with
   | nil =>
@@ -193,7 +194,7 @@ theorem hasDenom_eighth_pow_smul_prod {l : List SU[F2]} (hl : IsWord cliffordTGa
     have key : ∃ d e : ℕ, d ≤ 1 ∧
         (g :: l).count su2TSU + (g :: l).count su2TSU⁻¹ =
           e + (l.count su2TSU + l.count su2TSU⁻¹) ∧
-        HasDenom (ofF2 (eighth ^ e • (g : Matrix F2 F2 ℂ))) d := by
+        HasDenom (ofF2 (tPhase ^ e • (g : Matrix F2 F2 ℂ))) d := by
       have h1 := su2HSU_ne_su2TSU
       have h2 := su2HSU_ne_inv_su2TSU
       have h3 := su2TSU_ne_inv
@@ -223,11 +224,11 @@ theorem hasDenom_prod_of_even {l : List SU[F2]} (hl : IsWord cliffordTGateSet l)
     HasDenom (ofF2 ((l.prod : SU[F2]) : Matrix F2 F2 ℂ)) l.length := by
   obtain ⟨m, hm⟩ := he
   have h := (hasDenom_eighth_pow_smul_prod hl).smul_toC (omega8 ^ (7 * m))
-  have hc : toC (omega8 ^ (7 * m)) * eighth ^ (m + m) = 1 := by
-    rw [toC_omega8_pow, ← two_mul, pow_mul eighth, eighth_sq, ← pow_add,
+  have hc : toC (omega8 ^ (7 * m)) * tPhase ^ (m + m) = 1 := by
+    rw [toC_omega8_pow, ← two_mul, pow_mul tPhase, eighth_sq, ← pow_add,
       show 7 * m + m = 8 * m by ring, pow_mul, zeta_pow_eight, one_pow]
   rw [hm] at h
-  change HasDenom (toC (omega8 ^ (7 * m)) • eighth ^ (m + m) •
+  change HasDenom (toC (omega8 ^ (7 * m)) • tPhase ^ (m + m) •
     ((l.prod : SU[F2]) : Matrix F2 F2 ℂ)) l.length at h
   rwa [smul_smul, hc, one_smul] at h
 
@@ -406,7 +407,7 @@ def PrimeCandidateHyp (A B : ℝ) : Prop :=
 theorem re_toC_two_pow_sub_normSq_nonneg {k : ℕ} {v : ZOmega}
     (hv : ‖toC v‖ ≤ Real.sqrt 2 ^ k) : 0 ≤ (toC (2 ^ k - normSq v)).re := by
   have h2 : toC ((2 : ZOmega) ^ k) = ((2 ^ k : ℝ) : ℂ) := by
-    rw [toC_pow, show toC 2 = 2 from toC_natCast 2]
+    rw [toC_npow, show toC 2 = 2 from toC_natCast 2]
     push_cast
     rfl
   rw [toC_sub, h2, toC_normSq_eq, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re,

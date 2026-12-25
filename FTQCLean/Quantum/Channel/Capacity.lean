@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Channel.IndependentNoise
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
@@ -138,10 +139,6 @@ open scoped Matrix.Norms.L2Operator
 open IndependentNoise
 
 variable {k : Type} [Fintype k] [DecidableEq k]
-
-/-- The maximally entangled vector `M^{-1/2} ∑_x |x⟩|x⟩` of a system and a copy of it. -/
-noncomputable def maxEntVec (k : Type) [Fintype k] [DecidableEq k] (p : k × k) : ℂ :=
-  if p.1 = p.2 then ((√(Fintype.card k : ℝ))⁻¹ : ℝ) else 0
 
 theorem maxEntVec_mul_star [Nonempty k] (p q : k × k) :
     maxEntVec k p * star (maxEntVec k q) =
@@ -413,14 +410,6 @@ theorem linearMap_ext_single {a b : Type} [Finite a] [DecidableEq a]
     rw [Matrix.smul_single, smul_eq_mul, mul_one]
   rw [hs, map_smul, map_smul, h]
 
-/-- A matrix unit of a register is the product of the matrix units of the sites. -/
-theorem single_eq_piKron {ι : Type} [Fintype ι] {X : ι → Type} [∀ i, DecidableEq (X i)]
-    (x x' : ∀ i, X i) :
-    Matrix.single x x' (1 : ℂ) = piKron fun i ↦ Matrix.single (x i) (x' i) 1 := by
-  ext y y'
-  simp only [piKron_apply, Matrix.single_apply, Finset.prod_boole, Finset.mem_univ,
-    true_implies, funext_iff, forall_and]
-
 /-- **The product of compositions is the composition of products**:
 `⨂ i, (L_i ∘ K_i) = (⨂ i, L_i) ∘ (⨂ i, K_i)`, as maps. -/
 theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
@@ -430,7 +419,7 @@ theorem _root_.KrausFamily.map_pi_comp {ι : Type} [Fintype ι] [DecidableEq ι]
       (KrausFamily.pi L).map ∘ₗ (KrausFamily.pi K).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, LinearMap.comp_apply, KrausFamily.map_pi_piKron,
+  rw [single_one_eq_piKron, LinearMap.comp_apply, KrausFamily.map_pi_piKron,
     KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
   simp only [KrausFamily.map_comp]
 
@@ -440,7 +429,7 @@ theorem _root_.KrausFamily.map_pi_congr {ι : Type} [Fintype ι] [DecidableEq ι
     (h : ∀ i, (K i).map = (L i).map) : (KrausFamily.pi K).map = (KrausFamily.pi L).map := by
   classical
   refine linearMap_ext_single fun x x' ↦ ?_
-  rw [single_eq_piKron, KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+  rw [single_one_eq_piKron, KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
   simp only [h]
 
 end TensorProducts
@@ -472,7 +461,7 @@ theorem map_tensorPow_congr [Fintype α] {N N' : KrausFamily α β} (h : N.map =
 theorem map_tensorPow_idFamily [Fintype α] [DecidableEq α] (n : ℕ) :
     ((Capacity.idFamily α).tensorPow n).map = LinearMap.id := by
   refine Capacity.linearMap_ext_single fun x x' ↦ ?_
-  rw [Capacity.single_eq_piKron, tensorPow, map_pi_piKron]
+  rw [single_one_eq_piKron, tensorPow, map_pi_piKron]
   simp only [Capacity.map_idFamily, LinearMap.id_apply]
 
 end KrausFamily

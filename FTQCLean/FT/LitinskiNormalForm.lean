@@ -132,22 +132,6 @@ theorem map_fst_axesFrom (C : A) (c : List (A ⊕ ℝ × A)) :
     | inl U => exact ih _
     | inr p => simp [axesFrom, angles, ih]
 
-omit [Algebra ℂ A] in
-theorem length_axesFrom (C : A) (c : List (A ⊕ ℝ × A)) :
-    (axesFrom C c).length = (angles c).length := by
-  rw [← map_fst_axesFrom C c, List.length_map]
-
-omit [Algebra ℂ A] in
-theorem cliffordPart_mem_unitary {c : List (A ⊕ ℝ × A)}
-    (hc : ∀ U, Sum.inl U ∈ c → U ∈ unitary A) : cliffordPart c ∈ unitary A := by
-  induction c with
-  | nil => exact one_mem _
-  | cons g c ih =>
-    have ih' := ih fun U hU ↦ hc U (List.mem_cons_of_mem _ hU)
-    cases g with
-    | inl U => exact mul_mem ih' (hc U List.mem_cons_self)
-    | inr p => exact ih'
-
 /-- **Commuting the Clifford gates to the end** (Litinski, arXiv:1808.02892v3, §2), with an
 initial frame: for a unitary `C`, `U_circ · C = C_part · C · ∏_j (C_j^† P_j C_j)_{φ_j}`. -/
 theorem eval_mul_eq {c : List (A ⊕ ℝ × A)} (hc : ∀ U, Sum.inl U ∈ c → U ∈ unitary A)
@@ -457,14 +441,6 @@ noncomputable def ofCliffordT : Universality.CliffordTGate ι → Mat ⊕ ℝ ×
   | .H j => .inl (Clifford.hadamard j)
   | .T j => .inr (Real.pi / 8, toMatrix (Z j))
   | .CNOT c t _ => .inl (Clifford.cnot c t)
-
-/-- `ofCliffordT` does not change the matrix of a gate. -/
-theorem gateOp_ofCliffordT (g : Universality.CliffordTGate ι) :
-    gateOp (ofCliffordT g) = g.toMatrix := by
-  cases g with
-  | H j => rfl
-  | T j => exact rot_toMatrix_Z _ j
-  | CNOT c t h => rfl
 
 /-- **Litinski's normal form for circuits of the gates `H`, `T`, `CNOT`** (arXiv:1808.02892v3,
 §2): the circuit equals a Clifford unitary times as many `π/8` rotations about Hermitian Pauli

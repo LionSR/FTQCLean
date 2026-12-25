@@ -115,28 +115,6 @@ theorem right_pOut_pJoin (l₁ l₂ : List (Fin (n + 2))) (m : M) (p₁ : r.PIdx
   | nil => rfl
   | cons x l₁ ih => exact ih _ p₁.2
 
-/-- **The paths through a list are trace preserving.** -/
-theorem sum_pOp_conjTranspose_mul (l : List (Fin (n + 2))) (m : M) :
-    ∑ p : r.PIdx l, (r.pOp l m p)ᴴ * r.pOp l m p = 1 := by
-  induction l generalizing m with
-  | nil =>
-    change ∑ _p : Unit, (1 : Matrix (L × R) (L × R) ℂ)ᴴ * 1 = 1
-    simp
-  | cons x l ih =>
-    change ∑ p : r.I x × r.PIdx l, (r.pOp l _ p.2 * r.op x (C.gate x m) p.1)ᴴ *
-      (r.pOp l _ p.2 * r.op x (C.gate x m) p.1) = 1
-    rw [Fintype.sum_prod_type, ← r.tp x m]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    set m' := C.upd x m (r.outc x (C.gate x m) k)
-    set K := r.op x (C.gate x m) k
-    calc ∑ p : r.PIdx l, (r.pOp l m' p * K)ᴴ * (r.pOp l m' p * K)
-        = Kᴴ * (∑ p : r.PIdx l, (r.pOp l m' p)ᴴ * r.pOp l m' p) * K := by
-          rw [Matrix.mul_sum, Matrix.sum_mul]
-          refine Finset.sum_congr rfl fun p _ => ?_
-          rw [conjTranspose_mul]
-          simp only [Matrix.mul_assoc]
-      _ = Kᴴ * K := by rw [ih, Matrix.mul_one]
-
 end ViewRealization
 
 namespace ViewLocalRealization
@@ -144,16 +122,6 @@ namespace ViewLocalRealization
 variable {n : ℕ} {B Lb M Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   {C : CMCircuit n (B → Lb) M Out} {blk : Fin (n + 2) → Finset B} {Eb : Type} [Fintype Eb]
   [DecidableEq Eb] {F : Finset (Fin (n + 2))} (r : C.ViewLocalRealization blk Eb F)
-
-/-- **A path through locations acting on the blocks of `T` acts on these blocks** and their
-environments. -/
-theorem isBlockLocal_pOp {T : Finset B} :
-    ∀ l : List (Fin (n + 2)), (∀ x ∈ l, blk x ⊆ T) → ∀ (m : M) (p : r.toViewRealization.PIdx l),
-      HilbertMB.IsBlockLocal (r.toViewRealization.pOp l m p) T
-  | [], _, _, _ => HilbertMB.MemTower.isBlockLocal_one' T
-  | x :: l, h, m, p =>
-    (isBlockLocal_pOp l (fun y hy => h y (List.mem_cons_of_mem x hy)) _ p.2).mul
-      (Matrix.IsSupportedOn.mono (r.loc_local x m p.1) (h x List.mem_cons_self))
 
 end ViewLocalRealization
 

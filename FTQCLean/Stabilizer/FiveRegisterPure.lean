@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Circuit.Loss
 import FTQCLean.Stabilizer.FiveQuditTable
 
 /-!
@@ -110,26 +111,6 @@ private theorem finrank_supportedK (S : Finset ι) :
 
 variable [Fintype ι]
 
-/-- The dual of the space of vectors supported on `s` is the space of vectors supported on the
-complement of `s`. -/
-private theorem dual_supportedK (s : Set ι) :
-    dual (supported s : Submodule K (Symp ι K)) = supported sᶜ := by
-  classical
-  refine le_antisymm (fun w hw i hi => ?_)
-    (fun w hw v hv => form_eq_zero_of_disjoint disjoint_compl_right hv hw)
-  have his : i ∈ s := Set.notMem_compl_iff.mp hi
-  have h1 : mk (0 : ι → K) (Pi.single i (1 : K)) ∈ supported s := fun j hj => by
-    have hji : j ≠ i := fun h => hj (h ▸ his)
-    simp [hji]
-  have h2 : mk (Pi.single i (1 : K)) (0 : ι → K) ∈ supported s := fun j hj => by
-    have hji : j ≠ i := fun h => hj (h ▸ his)
-    simp [hji]
-  have hx := hw _ h1
-  have hz := hw _ h2
-  simp only [form_apply, z_mk, x_mk, zero_dotProduct, single_dotProduct, one_mul,
-    sub_zero, zero_sub, neg_eq_zero, x_apply] at hx hz
-  exact ⟨hx, hz⟩
-
 variable [DecidableEq ι]
 
 /-- **Dimension of the dual vectors supported on a set of registers**: for a subspace `V` and
@@ -141,7 +122,7 @@ theorem finrank_dual_inf_supportedK_add (V : Submodule K (Symp ι K)) (s : Finse
   have h1 : dual V ⊓ supported (s : Set ι) = dual (V ⊔ supported ((sᶜ : Finset ι) : Set ι)) := by
     rw [show dual (V ⊔ supported ((sᶜ : Finset ι) : Set ι)) =
         dual V ⊓ dual (supported ((sᶜ : Finset ι) : Set ι)) from
-      LinearMap.BilinForm.orthogonal_sup, dual_supportedK, Finset.coe_compl, compl_compl]
+      LinearMap.BilinForm.orthogonal_sup, dual_supported, Finset.coe_compl, compl_compl]
   have h2 := finrank_add_finrank_dual (V ⊔ supported ((sᶜ : Finset ι) : Set ι))
   have h3 := Submodule.finrank_sup_add_finrank_inf_eq V (supported ((sᶜ : Finset ι) : Set ι))
   rw [finrank_supportedK, Finset.card_compl] at h3

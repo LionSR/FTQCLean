@@ -284,7 +284,7 @@ noncomputable def cohLevelOf (Cc : Bool → BlockCode (X → F2) F2 Rb) (rd : (W
     CohLevelF (Ws.ftOf G Cc rd hG hdom).isClassical (Ws.ftOf G Cc rd hG hdom).supp Ws.isClassical
       Ws.lay t (Fin G.N) (Fin (G.M + 1)) :=
   CohLevelF.ofWitness _ _ (FTIx.emb Ws.supp G.N G.M) (Ws.fragOf G fr) Ws.gateLocal fun {F'} r => by
-    obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.env_trace
     exact ⟨{ Y := (X → F2) × (X → r.Eb)
              Rb := Rb × (X → r.Eb)
              P := simPWXF r.real fr f t

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.KnillFlaggedDecoding
 
 /-!
@@ -373,18 +374,6 @@ end Deliver
 
 section Prob
 
-/-- The union bound over one finite family of events. -/
-theorem sum_filter_le_sum_of_exists {Ω I : Type*} [Fintype Ω] [Fintype I] {w : Ω → ℝ}
-    (hw : ∀ ω, 0 ≤ w ω) (A : Ω → Prop) [DecidablePred A] (E : I → Ω → Prop)
-    [∀ i, DecidablePred (E i)] (h : ∀ ω, A ω → ∃ i, E i ω) :
-    ∑ ω with A ω, w ω ≤ ∑ i, ∑ ω with E i ω, w ω := by
-  classical
-  calc ∑ ω with A ω, w ω ≤ ∑ ω ∈ univ.biUnion fun i => univ.filter (E i), w ω := by
-        refine sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hw ω
-        obtain ⟨i, hi⟩ := h ω (mem_filter.1 hω).2
-        exact mem_biUnion.2 ⟨i, mem_univ _, mem_filter.2 ⟨mem_univ _, hi⟩⟩
-    _ ≤ _ := sum_biUnion_le_sum_of_nonneg _ _ _ hw
-
 /-- **A decoding is wrong rarely**: if a frame `F Ψ` is supported on the positions whose window
 meets the fault path, Knill's decoding of it is wrong with probability at most `(eb P n).2`. -/
 theorem prob_dec_wrong_le {n : ℕ} {Ev : Type*} [Fintype Ev] [DecidableEq Ev]
@@ -441,7 +430,7 @@ theorem prob_cone_le (hw : IsLocalStochastic w p) {real : Finset (Loc k n T) →
     (P : Faults k n → ℕ → Fin k → Prop) {ε : ℝ}
     (hP : ∀ (t : Fin T) (b : Fin k), ∑ Ψ with P (real Ψ) t b, w Ψ ≤ ε) (b : Fin k) :
     ∑ Ψ with b ∈ cone G (P (real Ψ)) T, w Ψ ≤ T * k * ε := by
-  refine (sum_filter_le_sum_of_exists hw.nonneg _
+  refine (BaconShorExRec.sum_filter_le_sum_sum hw.nonneg _
     (fun (tb : Fin T × Fin k) Ψ => P (real Ψ) tb.1 tb.2) fun Ψ hΨ => ?_).trans ?_
   · obtain ⟨s, hs, b', h⟩ := exists_of_mem_cone G hΨ
     exact ⟨(⟨s, hs⟩, b'), h⟩

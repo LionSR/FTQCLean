@@ -45,7 +45,7 @@ theorem chainXR_born_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
             (rectSched (chainR d k) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
+          statDist (mixedDecodedOutLaw (circHT (chainSched d k T m0 m1))
               (detectorsHTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelHT (chainSched d k T m0 m1)) dec d₀
               (Matrix.vecMulVec ψ (star ψ)) w)
@@ -81,7 +81,7 @@ theorem chainXR_born_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
           ∀ {w : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
               (rectSched (chainR d k) d).nZ 4 (3 * d)) → ℝ},
             IsLocalStochastic w (fun _ => p) →
-            tvDist (mixedDecodedOutLaw
+            statDist (mixedDecodedOutLaw
                 (circHT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
                 (detectorsHTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
@@ -117,7 +117,7 @@ theorem chainXR_born_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
       ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
         ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (3 * d) → F2) → ℂ},
           ψ ∈ (patchHCode d k (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw
+            statDist (mixedDecodedOutLaw
                 (circHT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
                 (detectorsHTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))

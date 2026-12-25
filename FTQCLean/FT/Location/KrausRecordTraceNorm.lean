@@ -23,7 +23,7 @@ namespace FTQCLean.KrausRecordTraceNorm
 
 variable {O : Type} [Fintype O] {m n : ℕ}
 
-private theorem traceNorm_eq_trace_of_psd {d : ℕ} (X : Matrix (Fin d) (Fin d) ℂ)
+theorem traceNorm_eq_trace_of_psd {d : ℕ} (X : Matrix (Fin d) (Fin d) ℂ)
     (hX : X.PosSemidef) : traceNorm X = X.trace.re := by
   rw [traceNorm_eq_re_trace_abs, CFC.abs_of_nonneg _ (nonneg_iff_posSemidef.mpr hX)]
 

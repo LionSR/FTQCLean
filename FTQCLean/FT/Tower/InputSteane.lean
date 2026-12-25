@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentCliffordLocal
 import FTQCLean.FT.Tower.InputBorn
 
 /-!
@@ -65,6 +66,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Matrix Finset
 
 open scoped ComplexOrder
+open QCoh (boolOf)
 
 namespace MTower
 
@@ -72,14 +74,11 @@ open CSSTower HTower STower ATower
 
 /-! ### Bits -/
 
-/-- The bit of an element of `F2`. -/
-def tb (x : F2) : Bool := decide (x = 1)
+@[simp] theorem tb_bf (b : Bool) : boolOf (bf b) = b := by cases b <;> decide
 
-@[simp] theorem tb_bf (b : Bool) : tb (bf b) = b := by cases b <;> decide
+@[simp] theorem bf_tb (x : F2) : bf (boolOf x) = x := by revert x; decide
 
-@[simp] theorem bf_tb (x : F2) : bf (tb x) = x := by revert x; decide
-
-theorem tb_add (x y : F2) : tb (x + y) = (tb x + tb y) := by revert x y; decide
+theorem tb_add (x y : F2) : boolOf (x + y) = (boolOf x + boolOf y) := by revert x y; decide
 
 /-! ### The Hamming code -/
 
@@ -118,7 +117,7 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 /-- The word of the data block `q` of a basis state of `FT(C)`. -/
-def blk (y : FQ P → F2) (q : Q) : W7 := fun i => tb (y (Sum.inl q, i))
+def blk (y : FQ P → F2) (q : Q) : W7 := fun i => boolOf (y (Sum.inl q, i))
 
 /-- **A valid basis state**: the ancilla blocks are `0` and every data block is a Hamming
 codeword. -/

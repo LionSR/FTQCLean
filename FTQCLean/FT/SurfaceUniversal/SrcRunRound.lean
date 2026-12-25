@@ -138,16 +138,6 @@ theorem vecNormSq_patchKet (u : κ → F2) (k : Fin (nPatch κ)) :
   apply Complex.ofReal_injective
   rw [vecNormSq_eq_dotProduct, star_patchKet_dotProduct_self, Complex.ofReal_one]
 
-/-- Changing the bit of the logical qubit `x` does not change the states of the other
-patches. -/
-theorem patchKet_update_of_ne (u : κ → F2) (x : κ) (a : F2) {k : Fin (nPatch κ)}
-    (hk : k ≠ dataPatch x) : patchKet m (Function.update u x a) k = patchKet m u k := by
-  induction k using Fin.addCases with
-  | left q =>
-    have hq : (Fintype.equivFin κ).symm q ≠ x := fun e => hk (by simp [dataPatch, ← e])
-    simp [patchKet, Function.update_of_ne hq]
-  | right s => simp [patchKet]
-
 omit [DecidableEq κ] in
 /-- The state of a patch in the encoding of a basis state that vanishes on the logical qubits of
 that patch is the state of the patch in the encoding of `0`. -/
@@ -166,7 +156,7 @@ theorem update_patchKet_add (u : κ → F2) (x : κ) (a : F2) :
   funext l
   by_cases hl : l = dataPatch x
   · subst hl
-    rw [Function.update_self, MergeRecords.patchKet_dataPatch, Pi.add_apply, Pi.single_eq_same]
+    rw [Function.update_self, PrepRecords.patchKet_dataPatch, Pi.add_apply, Pi.single_eq_same]
   · rw [Function.update_of_ne hl]
     induction l using Fin.addCases with
     | left q =>
@@ -193,7 +183,7 @@ theorem exists_cut_regEnc_eq_smul {o : κ} {v : F2 → ℂ} {Φ : (κ → F2) �
   have hD : ∀ (u : κ → F2) a,
       ∏ l ∈ {dataPatch o}ᶜ, patchKet m (Function.update u o a) l (getP l z) =
         ∏ l ∈ {dataPatch o}ᶜ, patchKet m u l (getP l z) := fun u a =>
-    prod_congr rfl fun l hl => by rw [patchKet_update_of_ne u o a (by simpa using hl)]
+    prod_congr rfl fun l hl => by rw [PrepRecords.patchKet_update _ o u a (by simpa using hl)]
   let e : (κ → F2) ≃ F2 × {u : κ → F2 // u o = 0} :=
     { toFun := fun u => (u o, ⟨Function.update u o 0, by simp⟩)
       invFun := fun p => Function.update p.2.val o p.1
@@ -209,7 +199,7 @@ theorem exists_cut_regEnc_eq_smul {o : κ} {v : F2 → ℂ} {Φ : (κ → F2) �
   have hu : Function.update (Function.update u.val o a) o 0 = u.val := by
     rw [Function.update_idem, Function.update_eq_self_iff]
     exact u.property.symm
-  simp only [e, Equiv.coe_fn_symm_mk, regBasis_setP, MergeRecords.patchKet_dataPatch, hw,
+  simp only [e, Equiv.coe_fn_symm_mk, regBasis_setP, PrepRecords.patchKet_dataPatch, hw,
     Function.update_self, hu, hD]
   ring
 
@@ -410,7 +400,7 @@ theorem initPhys_patchState (w : J → F2 → ℂ) :
     simp only [regBasis]
     rw [L.prod_eq_prod_inpPatch_mul]
     congr 1
-    · exact prod_congr rfl fun j _ => by rw [inpPatch_apply, MergeRecords.patchKet_dataPatch]
+    · exact prod_congr rfl fun j _ => by rw [inpPatch_apply, PrepRecords.patchKet_dataPatch]
     · refine prod_congr rfl fun k hk => ?_
       rw [patchKet_eq_zero_of u fun x hx => hu x fun j hj => ?_]
       exact (mem_compl.mp hk) (hx ▸ hj ▸ mem_map_of_mem L.inpPatch (mem_univ j))
@@ -492,7 +482,7 @@ theorem onPatch_patchPauli_regBasis {κ : Type} [Fintype κ] [DecidableEq κ] (o
       (-1 : ℂ) ^ (b.val * (u o).val) • regBasis m (u + Pi.single o a) := by
   have h1 : patchPauli m a b *ᵥ patchKet m u (dataPatch o) =
       (-1 : ℂ) ^ (b.val * (u o).val) • (surfaceLogicalBlock m).ket (u o + a) := by
-    rw [MergeRecords.patchKet_dataPatch, patchPauli_mulVec_ket]
+    rw [PrepRecords.patchKet_dataPatch, patchPauli_mulVec_ket]
   have h2 : ∀ u' : κ → F2, regBasis m u' = fun X => ∏ l, patchKet m u' l (getP l X) :=
     fun _ => rfl
   rw [h2, h2, MergeRecords.onPatch_mulVec_prod, h1, ← update_patchKet_add]

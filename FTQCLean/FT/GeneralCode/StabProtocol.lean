@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
 import FTQCLean.FT.GeneralCode.CSSProtocol
 import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
 
@@ -102,16 +103,6 @@ theorem siteHerm_mul_self (a b : F2) : siteHerm a b * siteHerm a b = 1 := by
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The phase character maps sums to products. -/
-theorem phaseChar_sum (u : Finset ι) (f : ι → ZMod 4) :
-    Pauli.phaseChar (∑ i ∈ u, f i) = ∏ i ∈ u, Pauli.phaseChar (f i) := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert a u ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- **A Hermitian Pauli operator without sign is transversal**: `herm v` is the tensor product
 of the single-qubit Hermitian Pauli matrices `i^{x_i z_i} X^{x_i} Z^{z_i}`. -/
 theorem piKron_siteHerm (v : Symp ι F2) :
@@ -122,7 +113,8 @@ theorem piKron_siteHerm (v : Symp ι F2) :
   simp only [siteHerm, Matrix.of_apply]
   rw [Finset.prod_ite_zero]
   split_ifs with h1 h2 h2
-  · rw [Finset.prod_mul_distrib, ← phaseChar_sum, ← phaseChar_sum, ← map_sum]
+  · rw [Finset.prod_mul_distrib, ← FaceDistillation.phaseChar_sum, ← FaceDistillation.phaseChar_sum,
+      ← map_sum]
     congr 2
     · rw [Finset.sum_boole, Pauli.herm_phase, Pauli.numY]
       rfl
@@ -974,7 +966,7 @@ noncomputable def hadC (j : Fin k) : _root_.Clifford (Fin k) :=
 /-- The logical `CNOT_{j j'}` (`j ≠ j'`) inside a block as a Clifford operator. -/
 noncomputable def cnotC (p : {p : Fin k × Fin k // p.1 ≠ p.2}) : _root_.Clifford (Fin k) :=
   ⟨⟨Clifford.cnot p.val.1 p.val.2, Clifford.cnot_mem_unitaryGroup p.property⟩,
-    GateTeleportation.cnot_mem_clifford p.property⟩
+    Clifford.cnot_mem_clifford' p.property⟩
 
 /-! ### Fault tolerance of the gadgets -/
 

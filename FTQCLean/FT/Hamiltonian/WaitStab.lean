@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordLiftKit
 import FTQCLean.FT.Hamiltonian.WaitFill
+import FTQCLean.FT.Tower.CoherentCliffordLiftPieces
 
 /-!
 # Spacetime stabilizers of a circuit with its waiting steps
@@ -37,56 +38,6 @@ open QCoh CSSTower HTower STower
 section Local
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
-
-/-- A symplectic step depends only on the bits on the qubits of its location: it can be
-transplanted to bits agreeing with the input there, with an output equal to the new input
-elsewhere and to the old output there. -/
-theorem sstep_local {β h p : Bool} {op : Op Q} {u u' v v' : (Q → F2) × (Q → F2)} {a : Bool}
-    (hs : SStep β h p op u u' a)
-    (h1 : ∀ j ∈ opSupp op, v.1 j = u.1 j ∧ v.2 j = u.2 j)
-    (h2 : ∀ j ∉ opSupp op, v'.1 j = v.1 j ∧ v'.2 j = v.2 j)
-    (h3 : ∀ j ∈ opSupp op, v'.1 j = u'.1 j ∧ v'.2 j = u'.2 j) : SStep β h p op v v' a := by
-  cases op with
-  | prep q =>
-    obtain ⟨ha, -, hq⟩ := hs
-    obtain ⟨e1, e2⟩ := h1 q (by simp [opSupp])
-    obtain ⟨f1, f2⟩ := h3 q (by simp [opSupp])
-    refine ⟨by rw [ha, e1, e2], fun j hj => h2 j (by simp [opSupp, hj]), ?_⟩
-    rw [f1, f2]
-    exact hq
-  | meas q =>
-    obtain ⟨ha, -, hq⟩ := hs
-    obtain ⟨e1, e2⟩ := h1 q (by simp [opSupp])
-    obtain ⟨f1, f2⟩ := h3 q (by simp [opSupp])
-    refine ⟨by rw [ha, e1, e2], fun j hj => h2 j (by simp [opSupp, hj]), ?_⟩
-    rw [f1, f2, e1, e2]
-    exact hq
-  | cnot c t hct =>
-    obtain ⟨ha, rfl⟩ := hs
-    obtain ⟨c1, c2⟩ := h1 c (by simp [opSupp])
-    obtain ⟨t1, t2⟩ := h1 t (by simp [opSupp])
-    refine ⟨ha, Prod.ext (funext fun j => ?_) (funext fun j => ?_)⟩ <;>
-    · by_cases hj : j ∈ opSupp (Op.cnot c t hct)
-      · have hj' : j = c ∨ j = t := by simpa [opSupp] using hj
-        simp only [(h3 j hj).1, (h3 j hj).2]
-        rcases hj' with rfl | rfl <;> cases β <;> simp [cxz, Function.update_apply, c1, c2, t1, t2]
-      · have hc : j ≠ c := fun e => hj (by simp [opSupp, e])
-        have ht : j ≠ t := fun e => hj (by simp [opSupp, e])
-        simp only [(h2 j hj).1, (h2 j hj).2]
-        cases β <;> simp [cxz, hc, ht]
-  | wait q =>
-    obtain ⟨ha, rfl⟩ := hs
-    obtain ⟨e1, e2⟩ := h1 q (by simp [opSupp])
-    refine ⟨ha, Prod.ext (funext fun j => ?_) (funext fun j => ?_)⟩ <;>
-    · by_cases hj : j = q
-      · subst hj
-        obtain ⟨f1, f2⟩ := h3 j (by simp [opSupp])
-        simp only [f1, f2]
-        cases p <;> cases h <;> simp [sxz, hxz, e1, e2]
-      · obtain ⟨f1, f2⟩ := h2 j (by simp [opSupp, hj])
-        simp only [f1, f2]
-        cases p <;> cases h <;> simp [sxz, hxz, hj]
-
 
 /-- **One location of a path avoiding `A`**: at a location of `A`, no flip, bits vanishing on its
 qubits and no change; elsewhere a symplectic step. -/
@@ -139,7 +90,7 @@ theorem lstep_local {y : L × Op Q} {u u' v v' : (Q → F2) × (Q → F2)}
     · by_cases hj : j ∈ opSupp y.2
       · rw [(h3 j hj).2, (h1 j hj).2]
       · exact (h2 j hj).2
-  · exact sstep_local hs h1 h2 h3
+  · exact QCoh.sstep_local hs h1 h3 h2
 
 /-- **Two steps on disjoint qubits commute.** -/
 theorem lstep_swap {x y : L × Op Q} (hd : Disjoint (opSupp x.2) (opSupp y.2))

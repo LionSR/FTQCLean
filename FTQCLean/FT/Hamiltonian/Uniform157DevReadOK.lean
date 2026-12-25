@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.Uniform157CodeCells
 import FTQCLean.FT.Hamiltonian.Uniform157DevRead
 /-!
 # Lemma 15.7: the readings of the decoder on a classical frame
@@ -171,7 +172,7 @@ theorem decP_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.pr
 
 /-- A sum over the seven cells of all the locations collapses at one of the cells, when the cells
 are pairwise distinct. -/
-private theorem sum_ite_cell {A X : Type} [Fintype A] [DecidableEq X]
+theorem sum_ite_cell {A X : Type} [Fintype A] [DecidableEq X]
     {c : A → Fin 7 → X} (hc : ∀ a a' i i', c a i = c a' i' → a = a' ∧ i = i')
     (f : A → Fin 7 → Bool) (a : A) (i : Fin 7) :
     (∑ a', ∑ i', if c a' i' = c a i then f a' i' else false) = f a i := by
@@ -181,21 +182,16 @@ private theorem sum_ite_cell {A X : Type} [Fintype A] [DecidableEq X]
     (ite_eq_left rfl)
 
 /-- The cells of the preparations of the data blocks are pairwise distinct. -/
-private theorem prepCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L) (i i' : Fin 7)
+theorem prepCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L) (i i' : Fin 7)
     (h : prepCell E σ l i = prepCell E σ l' i') : l = l' ∧ i = i' := by
   obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
   exact ⟨rfl, prepCell_injective E σ l h⟩
 
 /-- The cells of the measurements of the gadgets are pairwise distinct. -/
-private theorem measCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L) (i i' : Fin 7)
+theorem measCell_inj (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L) (i i' : Fin 7)
     (h : measCell E σ l i = measCell E σ l' i') : l = l' ∧ i = i' := by
   obtain ⟨rfl, -⟩ := gs_inj (Sum.inl.inj h)
   exact ⟨rfl, measCell_injective E σ l h⟩
-
-/-- A cell of a preparation is no cell of the measurement of a gadget. -/
-private theorem prepCell_ne_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) (l l' : E.L)
-    (i i' : Fin 7) : prepCell E σ l i ≠ measCell E σ l' i' := fun h => by
-  simpa using (gs_inj (Sum.inl.inj h)).2
 
 /-- The flips at the cells of the preparations of a data block are the first readings. -/
 private theorem prepWord_clB (E : STower.Circuit Out) (σ : E.L → ℕ) (F : Site E.fixC.prog → Fault)

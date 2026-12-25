@@ -145,10 +145,6 @@ theorem ec_step_z (k : Lnk P) (s : PSt (PQ P) (PSite P)) (tr : TrZ Q L) (r' : PS
     rw [this]
     exact Bool.false_xor b
 
-theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (a a' : Fin 11) :
-    (pe P k a : PSite P) ≠ pe P k' a' := fun he =>
-  h (by rw [(DagExRec.Site.ec_injective2 he).1])
-
 /-- **The EC gadgets of the outgoing links of `l`** in the Z picture: each acts as `ec_step_z`
 on its block, and nothing else changes. -/
 theorem ecs_z (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (PQ P) (PSite P))
@@ -222,8 +218,6 @@ def phHom (β : L → Bool) : (PSite P → Bool) →+ (L → Bool) where
     funext l
     simp only [phT, Pi.add_apply]
     split_ifs <;> abel
-
-theorem phHom_apply (β : L → Bool) (ω : PSite P → Bool) : phHom P β ω = phT P β ω := rfl
 
 theorem phHom_surjective (β : L → Bool) : Function.Surjective (phHom P β) := by
   intro τ

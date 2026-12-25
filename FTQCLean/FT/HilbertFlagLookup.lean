@@ -62,12 +62,12 @@ theorem distGE_three_of_single {S : StabCode ι} {M : κ → Symp ι F2} (hM : �
   rw [StabCode.distGE_iff_symp]
   intro v hv hw
   obtain ⟨a, b, ha, hb, rfl⟩ := Symp.exists_neg_add_eq_of_weight_le (t := 1) (v := v) (by omega)
-  rw [f2_neg] at hv ⊢
+  rw [F2.module_neg_eq] at hv ⊢
   refine h a b ha hb ?_
   have h0 : syn M (a + b) = 0 := syn_eq_zero_of_mem_dual hM hv
   rw [syn_add] at h0
   have h1 := add_eq_zero_iff_eq_neg.1 h0
-  rwa [f2_neg] at h1
+  rwa [F2.module_neg_eq] at h1
 
 end Dist
 
@@ -261,7 +261,8 @@ theorem qrmFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {
     Gadget.IsFTECH F z 1 ((flag2Circuit H scheduleOK_eight 14
       (flagLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).krausOp K a)
       Φ.card :=
-  lookupFlag2_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm cs dist_single
+  lookupFlag2_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm FlagReedMuller.cs
+    dist_single
     dist_flag hat_code hHC hM F z hMin hskip hK a
 
 /-- **Flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code in Hilbert space,
@@ -280,7 +281,8 @@ theorem qrmFlag3_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {
     Gadget.IsFTECH F z 1 ((flag3Circuit H scheduleOK_eight 14
       (flagLookup (fun j => (circ j).pauli) 14 fun j => (circ j).hookSet) o r).krausOp K a)
       Φ.card :=
-  lookupFlag3_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm cs dist_single
+  lookupFlag3_hilbert_isFTECH (by norm_num) scheduleOK_eight circ 14 comm FlagReedMuller.cs
+    dist_single
     dist_flag hat_code hHC hM F z hMin hrun hK a
 
 end QRM

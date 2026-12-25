@@ -204,37 +204,13 @@ section Hadamard
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-omit [Fintype κ] in
-private theorem eq_add_single_iff' (j : κ) (t s : κ → F2) :
-    t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
-  constructor
-  · rintro rfl
-    exact ⟨fun i hi => by simp [Pi.single_eq_of_ne hi], by simp⟩
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; simpa using hj
-    · simp [Pi.single_eq_of_ne hi, hne i hi]
-
-omit [Fintype κ] [DecidableEq κ] in
-private theorem eq_iff' (j : κ) (t s : κ → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · rintro rfl
-    exact ⟨fun _ _ => rfl, rfl⟩
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; exact hj
-    · exact hne i hi
-
 /-- The Hadamard gate on qubit `j` is `(X_j + Z_j) / √2` (Gottesman, eq. (6.5)). -/
 theorem hadamard_eq_smul (j : κ) :
     Clifford.hadamard j = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (toMatrix (X j) + toMatrix (Z j)) := by
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
     toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j t s, eq_iff' j t s]
+  simp only [Clifford.eq_add_single_iff j t s, Clifford.eq_iff_forall_ne_and j t s]
   by_cases h : ∀ i ≠ j, t i = s i
   · rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
       rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
@@ -396,15 +372,6 @@ is the product of the three gates, the first gate rightmost. -/
 noncomputable def pauliMeasCircuit (P : Pauli ι) : Matrix (ι ⊕ Unit → F2) (ι ⊕ Unit → F2) ℂ :=
   Clifford.hadamard anc * ctrlPauli P * Clifford.hadamard anc
 
-omit [Fintype ι] [DecidableEq ι] in
-private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ b : F2, f b = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
-private theorem inv_sqrt_two_mul_self' :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
 theorem measProj_zero_eq (P : Pauli ι) : measProj P 0 = (1 / 2 : ℂ) • (1 + toMatrix P) := by
   rw [measProj, signed_zero]
 
@@ -419,7 +386,7 @@ theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
   rw [pauliMeasCircuit, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, joint_ancKet_zero,
     hadamard_anc_mulVec_branch, ctrlPauli_mulVec_branch, hadamard_anc_mulVec_branch,
     measProj_zero_eq, measProj_one_eq]
-  have h := inv_sqrt_two_mul_self'
+  have h := Clifford.inv_sqrt_two_mul_self_eq_half
   congr 1 <;> ext x <;>
     simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul, Matrix.smul_mulVec,
       Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.mulVec_smul, add_zero,
@@ -431,7 +398,7 @@ theorem pauliMeasCircuit_mulVec (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
 theorem pauliMeasCircuit_mulVec_eq_sum (P : Pauli ι) (ψ : (ι → F2) → ℂ) :
     pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0) =
       ∑ b : F2, joint (measProj P b *ᵥ ψ) (ancKet fun _ => b) := by
-  rw [pauliMeasCircuit_mulVec, branch_eq_joint, sum_F2]
+  rw [pauliMeasCircuit_mulVec, branch_eq_joint, F2.sum_univ]
 
 /-- **Kraus operators of the one-ancilla circuit.** The data state left by the ancilla outcome
 `b` is `(1 + (-1)^b P) ψ / 2`: the Kraus operators of the circuit are the projectors
@@ -478,7 +445,7 @@ theorem sum_star_ancBranch_pauliMeasCircuit {P : Pauli ι} (hP : P.IsHermitian)
         ancBranch b (pauliMeasCircuit P *ᵥ joint ψ (ancKet fun _ => 0)) = star ψ ⬝ᵥ ψ := by
   simp only [ancBranch_pauliMeasCircuit, Matrix.star_mulVec_dotProduct_mulVec,
     conjTranspose_measProj_mul_self hP]
-  rw [sum_F2, ← dotProduct_add, ← Matrix.add_mulVec, measProj_zero_add_measProj_one,
+  rw [F2.sum_univ, ← dotProduct_add, ← Matrix.add_mulVec, measProj_zero_add_measProj_one,
     Matrix.one_mulVec]
 
 /-- **Measuring a stabilizer element does not disturb a codeword.** If `(-1)^b P` stabilizes
@@ -519,7 +486,7 @@ theorem faultyPauliMeasCircuit_mulVec {L R : Pauli ι} (hR : R.IsHermitian)
     hadamard_anc_mulVec_branch, ctrlPauli_mulVec_branch, toMatrix_X_anc_mulVec_branch,
     ctrlPauli_mulVec_branch, hadamard_anc_mulVec_branch, toMatrix_inl_mulVec_branch,
     toMatrix_Z_anc_mulVec_branch, measProj_zero_eq, measProj_one_eq, map_mul]
-  have h := inv_sqrt_two_mul_self'
+  have h := Clifford.inv_sqrt_two_mul_self_eq_half
   congr 1 <;> ext x <;>
     simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec,
       Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_sub, ← Matrix.mulVec_mulVec, hRR,
@@ -916,7 +883,7 @@ theorem rot_eq_cos_smul_sub_sin_smul (θ : ℝ) (i : ι) :
     simp [Qubit.rot, hexp]
   · simp only [hts, ↓reduceIte, smul_zero, sub_zero]
     split_ifs with h
-    · have hi : t i ≠ s i := fun hi => hts ((eq_iff' i t s).2 ⟨h, hi⟩)
+    · have hi : t i ≠ s i := fun hi => hts ((Clifford.eq_iff_forall_ne_and i t s).2 ⟨h, hi⟩)
       simp [Qubit.rot, Matrix.diagonal_apply_ne _ hi]
     · rfl
 

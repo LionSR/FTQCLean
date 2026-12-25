@@ -112,7 +112,7 @@ theorem mem_dual_of_pairing_eq_zero {x : ι → F2} (hx : pairing P x = 0) : x �
 theorem add_lift_pairing_mem_dual (c : ι → F2) : c + lift P (pairing P c) ∈ P.dual := by
   refine mem_dual_of_pairing_eq_zero P ?_
   rw [map_add, pairing_lift]
-  exact add_self_F2 _
+  exact F2.vec_add_self _
 
 theorem hammingNorm_lift_le (σ : Fin (Module.finrank F2 P) → F2) :
     hammingNorm (lift P σ) ≤ hammingNorm σ * Fintype.card ι := by
@@ -205,7 +205,7 @@ theorem measSyn_hZ_add (e : Sq A B → F2) (ζ : ZRow CA CB → F2) :
         (chkView e v + lift (zLoc CA CB) fun i => ζ (v, i)) =
         lift (zLoc CA CB) (pairing (zLoc CA CB) (chkView e v)) +
         lift (zLoc CA CB) (fun i => ζ (v, i)) + (chkView e v + chkView e v) by abel,
-      add_self_F2, add_zero]
+      F2.vec_add_self, add_zero]
   rw [this, dualTensor_eq_dual_productCode]
   exact add_lift_pairing_mem_dual _ _
 

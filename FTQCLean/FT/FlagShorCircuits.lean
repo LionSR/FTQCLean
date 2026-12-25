@@ -163,7 +163,7 @@ blocks. -/
 theorem flagShorEC_isFTEC :
     (flagShorEC (fun j => (circuit j).flagGadget) 6 (fun j => (circuit j).pauli)
       (circuitHooks 6 circuit) 1 4 2).IsFTEC Steane713.code.hat 1 :=
-  flagCircuitShorEC_isFTEC_css (hat_le_dual_hat _) Steane713.css.isCSS_hat circuit span_pauli
+  flagCircuitShorEC_isFTEC_css (StabCode.hat_le_dual _) Steane713.css.isCSS_hat circuit span_pauli
     distGE (fun _ _ => by norm_num) (fun j _ => by unfold circuit; split_ifs <;> simp)
     le_rfl le_rfl
 
@@ -178,7 +178,7 @@ block-restart protocol (ECRP and ECCP for one fault). -/
 theorem flagShorEC_isFTEC :
     (flagShorEC (fun j => (circuit j).flagGadget) 4 (fun j => (circuit j).pauli)
       (circuitHooks 4 circuit) 1 4 2).IsFTEC cyclic.hat 1 :=
-  flagCircuitShorEC_isFTEC (hat_le_dual_hat _) circuit span_pauli distGE
+  flagCircuitShorEC_isFTEC (StabCode.hat_le_dual _) circuit span_pauli distGE
     (fun i hi => distinguishable ⟨i, hi⟩) le_rfl le_rfl
 
 end FiveQubitFlag

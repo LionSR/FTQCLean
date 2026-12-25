@@ -110,14 +110,11 @@ def Gate.fsupp (full : Bool) : Gate Q → Finset Q
 /-- A Pauli fault: the `X` part and the `Z` part. -/
 abbrev Flt (Q : Type) : Type := (Q → F2) × (Q → F2)
 
-/-- The restriction of a vector of bits to the set `T` of qubits. -/
-def maskTo (T : Finset Q) (a : Q → F2) : Q → F2 := fun q => if q ∈ T then a q else 0
-
 /-- **A location with its fault**: the gate, followed by the Pauli operator of the fault
 restricted to the qubits on which a fault of this location acts. -/
 noncomputable def Gate.kraus (full : Bool) (g : Gate Q) (f : Flt Q) :
     Matrix (Q → F2) (Q → F2) ℂ :=
-  pmat (maskTo (g.fsupp full) f.1) (maskTo (g.fsupp full) f.2) * g.mat
+  pmat (F2.restrict (g.fsupp full) f.1) (F2.restrict (g.fsupp full) f.2) * g.mat
 
 /-- **The evolution of a program** with the Pauli faults `F`, one after every gate. -/
 noncomputable def evol {L : Type} (full : Bool) (F : L → Flt Q) (P : List (L × Gate Q)) :

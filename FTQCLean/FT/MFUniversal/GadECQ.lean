@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Generic.KitDecoded
 import FTQCLean.FT.MFUniversal.GadDef
+import FTQCLean.FT.MFUniversal.GadECB
 /-!
 # The EC gadget of a qubit is correct (Section 15.3.1, Figure 15.5)
 
@@ -123,11 +125,11 @@ theorem range_resetK_subset (q : RIdx) :
 
 /-- The Kraus operator of a Hadamard gate with classical wires is the Hadamard gate. -/
 theorem range_hadK_subset (s : Fin 3 × Fin 7) :
-    Set.range (hadK s).fam.op ⊆ Set.range (KFam.unitFam (hadS s)).op := by
+    Set.range (hadK s).fam.op ⊆ Set.range (KFam.unitFam (SteaneCh.hAt s)).op := by
   rintro _ ⟨x, rfl⟩
   change Lab (∅ : Finset ECQ) at x
   refine ⟨(), ?_⟩
-  change hadS s = on1 (Sum.inl s) hadM * projOn ∅ x
+  change SteaneCh.hAt s = on1 (Sum.inl s) hadM * projOn ∅ x
   rw [projOn_empty, Matrix.mul_one, hadS_eq_on1]
 
 /-- **The copies of a qubit onto distinct record bits, each reading the two bits it acts on**,
@@ -152,7 +154,8 @@ theorem exists_eq_of_mem_listProds_copyK (s : Fin 3 × Fin 7) {l : List RIdx} (h
     have hq : q ∉ l := (List.nodup_cons.1 hl).1
     obtain ⟨δ, hδ, rfl⟩ := ih (List.nodup_cons.1 hl).2 hM'
     have hk : ((fun q => ((copyK s q).fam, (copyK s q).supp)) q).1.op k =
-        DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) * projOn {Sum.inl s, Sum.inr q} k :=
+        DepthOne.permM (Clifford.cnotMap (Sum.inl s) (Sum.inr q)) * projOn {Sum.inl s, Sum.inr q}
+        k :=
       rfl
     rw [hk]
     refine ⟨fun σ => δ σ * (if labOf {Sum.inl s, Sum.inr q} σ = k then 1 else 0),
@@ -165,16 +168,16 @@ theorem exists_eq_of_mem_listProds_copyK (s : Fin 3 × Fin 7) {l : List RIdx} (h
         · exact hs
         · exact hr q List.mem_cons_self
       rw [hδ σ τ hs fun q' hq' => hr q' (List.mem_cons_of_mem _ hq'), hl]
-    · have hc : diagonal δ * DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) =
-          DepthOne.permM (cnotMap (Sum.inl s) (Sum.inr q)) * diagonal δ := by
+    · have hc : diagonal δ * DepthOne.permM (Clifford.cnotMap (Sum.inl s) (Sum.inr q)) =
+          DepthOne.permM (Clifford.cnotMap (Sum.inl s) (Sum.inr q)) * diagonal δ := by
         ext σ τ
         rw [diagonal_mul, mul_diagonal, DepthOne.permM_apply]
-        by_cases h : σ = cnotMap (Sum.inl s) (Sum.inr q) τ
+        by_cases h : σ = Clifford.cnotMap (Sum.inl s) (Sum.inr q) τ
         · rw [ite_eq_left h, one_mul, mul_one, h]
           refine hδ _ _ ?_ fun q' hq' => ?_
-          · simp [cnotMap]
+          · simp [Clifford.cnotMap]
           · have hne : q' ≠ q := fun h' => hq (h' ▸ hq')
-            simp [cnotMap, hne]
+            simp [Clifford.cnotMap, hne]
         · rw [ite_eq_right h, mul_zero, zero_mul]
       rw [projOn, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal δ), hc, Matrix.mul_assoc,
         diagonal_mul_diagonal, ← Matrix.mul_assoc, ← copyOp_eq, copyOp, permM_mul]
@@ -266,7 +269,7 @@ theorem prodUpTo_measK_mem (xb : Bool) {t : ℕ} (ht : t < 14) {Z : ℕ → Matr
     refine listProds_mono ?_ hR
     rw [List.map_map, List.map_map, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
     exact List.forall₂_same.2 fun i _ => range_resetK_subset (regOf t i)
-  have hMH : MH = if xb then hadS (sV t) else 1 := by
+  have hMH : MH = if xb then SteaneCh.hAt (sV t) else 1 := by
     cases xb
     · exact hH
     · obtain ⟨k, M', hM', rfl⟩ := hH
@@ -293,7 +296,8 @@ theorem prodUpTo_measK_mem (xb : Bool) {t : ℕ} (ht : t < 14) {Z : ℕ → Matr
   cases xb
   · rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true, Matrix.mul_one]
     rfl
-  · rw [ite_eq_left rfl, ite_eq_left rfl, hadS, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
+  · rw [ite_eq_left rfl, ite_eq_left rfl, SteaneCh.hAt, kr_mul, Matrix.mul_one, onQ_mul_onQ,
+      ← hX_eq]
     rfl
 
 /-! ### The groups of an encoder -/
@@ -364,7 +368,7 @@ theorem encW_cx {W : Type} [Fintype W] [DecidableEq W] {b : Fin 7 → W}
       liftI b ((MemEC.QOp.cx q q' : MemEC.QOp (Fin 7) Unit).gate () o) := by
   change Lab (∅ : Finset W) at k
   refine ⟨(), ?_⟩
-  change DepthOne.permM (cnotMap (b q) (b q')) * projOn ∅ k = liftI b (MemEC.cxQ q q')
+  change DepthOne.permM (Clifford.cnotMap (b q) (b q')) * projOn ∅ k = liftI b (MemEC.cxQ q q')
   rw [projOn_empty, Matrix.mul_one, MemEC.liftI_cxQ hb]
   rfl
 
@@ -407,7 +411,7 @@ theorem prodUpTo_encL_mem (κ : Fin 2) (c : Fin 3) {Y : ℕ → Matrix Reg2 Reg2
       ∃ o, M = (MemEC.encOp n : MemEC.QOp (Fin 7) Unit).gate () o := by
     intro n hn
     have hYn := hY n (by rw [hlen]; exact hn)
-    rw [encL_eq, getD_map_of_lt _ (by simpa using hn) 0,
+    rw [encL_eq, FTQCLean.Cert.PMat.getD_map_of_lt _ _ 0 _ (by simpa using hn),
       List.getD_eq_getElem _ _ (by simpa using hn), List.getElem_range] at hYn
     obtain ⟨k, hk⟩ := hYn
     obtain ⟨o, ho⟩ := exists_encW_op hb (isEncOp_encOp hn) k
@@ -746,7 +750,7 @@ theorem exists_prodUpTo_map_liftI (ι : ECQ ↪ ECQ2) (K : List (WLoc ECQ))
       Y i = liftI ι Z := by
     intro i hi
     have hYi := hY i hi
-    rw [getD_map_of_lt _ hi (WLoc.idle ∅)] at hYi
+    rw [FTQCLean.Cert.PMat.getD_map_of_lt _ _ (WLoc.idle ∅) _ hi] at hYi
     obtain ⟨b, hb⟩ := hYi
     obtain ⟨a, ha⟩ := WLoc.exists_liftI_op ι _ b
     exact ⟨_, ⟨a, rfl⟩, by rw [← hb, ← ha]⟩
@@ -878,7 +882,7 @@ theorem ftK_mem_idealSet {l : ℕ} (hl : l < 118) (hm : ¬IsMeasLoc l)
       (by rw [ftK, ite_eq_right h0, ite_eq_right h1, ite_eq_left h2])
       (by rw [ftGate, ite_eq_right h0, ite_eq_right h1, ite_eq_left h2]; rfl) ?_ hM
     refine ⟨hOp (fin7 (l - 76)), ∅, fun a => ⟨a, ?_⟩, ⟨(), rfl⟩, by simp⟩
-    rw [show hOp (fin7 (l - 76)) = hadS (2, fin7 (l - 76)) from rfl, hadS_eq_on1]
+    rw [show hOp (fin7 (l - 76)) = SteaneCh.hAt (2, fin7 (l - 76)) from rfl, hadS_eq_on1]
     rfl
   · refine mem_idealSet_of_map (G := ecGate (l - 81))
       (by rw [ftK, ite_eq_right h0, ite_eq_right h1, ite_eq_right h2])
@@ -1010,7 +1014,7 @@ theorem supp_kSubE_subset {l : ℕ} (hl : l < 118) {i : ℕ} (hi : i < (kSubE l)
   have henc : ∀ (κ : Fin 2) (c : Fin 3), ftSupp l = (vSupp c.val).map ⟨ιV κ, ιV_injective κ⟩ →
       i < 19 → ((encL fun j => ιV κ (Sum.inl (c, j))).getD i (WLoc.idle ∅)).supp ⊆ ftSupp l := by
     intro κ c hs hi'
-    rw [encL_eq, getD_map_of_lt _ (by simpa using hi') 0,
+    rw [encL_eq, FTQCLean.Cert.PMat.getD_map_of_lt _ _ 0 _ (by simpa using hi'),
       List.getD_eq_getElem _ _ (by simpa using hi'), List.getElem_range, hs, vSupp_prep]
     refine (supp_encW_subset _ _).trans fun w hw => ?_
     obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hw
@@ -1058,10 +1062,6 @@ theorem length_ecQ : ecQ.length = qStart 118 := by
   rw [ecQ, List.length_flatMap]
   rfl
 
-/-- The EC gadget of a bit has `224` locations. -/
-theorem length_ecB : ecB.length = 224 := by
-  simp [ecB, ecB1]
-
 /-- Every location of the Steane EC gadget with verified ancillas is replaced by at least as many
 locations in the EC gadget of a qubit as in the measurement-free gadget. -/
 theorem mlen_le_qlen (l : ℕ) : mlen l ≤ qlen l := by
@@ -1078,8 +1078,8 @@ theorem mlen_le_qlen (l : ℕ) : mlen l ≤ qlen l := by
 /-- **The EC gadget of a qubit is longer than the EC gadget of a bit.** -/
 theorem length_ecB_le_length_ecQ : ecB.length ≤ ecQ.length := by
   have h : mfStart 118 ≤ qStart 118 := List.sum_le_sum fun l _ => mlen_le_qlen l
-  rw [mfStart_eq_mfN, mfN_eq] at h
-  rw [length_ecB, length_ecQ]
+  rw [mfStart_118, mfN_eq] at h
+  rw [ecB_length, length_ecQ]
   omega
 
 /-- **The operators allowed at the location `p` of the EC gadget of a qubit** for the fault path
@@ -1098,7 +1098,7 @@ theorem prodUpTo_ecqGroup_mem (F : Finset ℕ) {l : ℕ} (hl : l < 118)
     fun i hi => getD_flatMap_range_sum kSubE qlen (fun _ => rfl) _ 118 l hl i hi
   by_cases hlF : l ∈ F.image qGrp
   · rw [grpSet, ite_eq_left hlF, faultSet2, ← supportedOperators_eq_span_piKron]
-    refine isSupportedOn_prodUpTo fun i hi => ?_
+    refine MemEC.isSupportedOn_prodUpTo_of _ _ fun i hi => ?_
     have hsub := supp_kSubE_subset hl hi
     have hYi := hY i hi
     by_cases hiF : qStart l + i ∈ F
@@ -1199,7 +1199,8 @@ theorem isECb_mfCode_of_blkOp2 {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ :
     (e₀' : EnvE2 Eb) {t s : ℕ} {N : Matrix (Reg2 × (ECQ2 → Eb)) (Reg2 × (ECQ2 → Eb)) ℂ}
     (h : (DepthOne.sCode.envExt (EnvE2 Eb) e₀').IsECb t (blkOp2 N) s) :
     ((mfCode.code false).envExt (ECQ2 → Eb) e₀).IsECb t N s := by
-  refine h.of_equiv (blkEquiv2 Eb) eF.symm (Equiv.prodAssoc _ _ _).symm (fun l r y => ?_)
+  refine h.of_equiv (blkEquiv2 Eb) QCode.fin1Equiv.symm (Equiv.prodAssoc _ _ _).symm
+    (fun l r y => ?_)
     (fun k r r' => ?_)
   · obtain ⟨d, w, e⟩ := y
     obtain ⟨σ, w', e'⟩ := r
@@ -1214,12 +1215,6 @@ theorem isECb_mfCode_of_blkOp2 {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ :
     simp [BlockCode.envExt, BlockCode.reindexY_filt, mfCode, mfCodeOf, sCodeF_filt,
       Matrix.one_apply]
     split_ifs <;> simp_all
-
-/-- The environment slices of a sum are the sums of the environment slices. -/
-theorem esl_sum {α E I : Type} (s : Finset I) (N : I → Matrix (α × E) (α × E) ℂ) (e e' : E) :
-    EnvSlice.esl e e' (∑ k ∈ s, N k) = ∑ k ∈ s, EnvSlice.esl e e' (N k) := by
-  ext x y
-  simp [EnvSlice.esl, Matrix.sum_apply]
 
 set_option maxRecDepth 8000 in
 /-- **The EC gadget of a block of a qubit satisfies the ECRP and the ECCP with at most one
@@ -1246,7 +1241,7 @@ theorem isECb_ecQ (W : Type) {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : E
       exact DepthOne.isSupportedOn_esl (hloc l hl k) e e'
     · rw [ecqSet, ite_eq_right hF]
       obtain ⟨A, hA⟩ := hid l hl hF k
-      rw [hA, esl_sum]
+      rw [hA, Kit.esl_sum]
       refine Submodule.sum_mem _ fun a _ => ?_
       rw [EnvSlice.esl_kron]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)

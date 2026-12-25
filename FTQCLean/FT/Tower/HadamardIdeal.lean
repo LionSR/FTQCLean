@@ -131,12 +131,6 @@ noncomputable def ft (C : Circuit Out) : Circuit Out where
     readout := fun r => C.readout (decRec C.prog C.had C.basis false r) }
   had := ftHad C.prog C.had
 
-theorem ft_prog (C : Circuit Out) : (ft C).prog = ftProg C.prog := rfl
-
-theorem ft_basis (C : Circuit Out) : (ft C).basis = ftBasis C.prog C.basis false := rfl
-
-theorem ft_had (C : Circuit Out) : (ft C).had = ftHad C.prog C.had := rfl
-
 theorem ft_readout (C : Circuit Out) (r : (ft C).L → Bool) :
     (ft C).readout r = C.readout (decRec C.prog C.had C.basis false r) := rfl
 
@@ -171,8 +165,6 @@ measurements, Hamming codewords on the comparisons of the ancillas. -/
 def AdmEC (c : Site P → Bool) (k : Lnk P) : Prop :=
   Exact (hRec (es P k false) c) 0 ∧ Exact (hRec (es P k true) c) 0 ∧
     ∀ h j, syn (pRec (es P k h) c j) = 0
-
-theorem exact_syn {x : W7} (h : Exact x 0) : syn x = 0 := h.1
 
 theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : AdmEC P c k)
     (w : HV Q) (x : HV (FQ P)) (hx : LiftS w x) :
@@ -285,10 +277,6 @@ theorem okX_false_iff {x : W7} (hx : syn x = 0) : okX false x ↔ par x = false 
 
 theorem okZ_true_iff {x : W7} (hx : syn x = 0) : okZ true x ↔ par x = false :=
   ⟨fun h => h.2, fun h => ⟨hx, h⟩⟩
-
-omit [Fintype Q] [Fintype L] in
-theorem ftHad_false (had : L → Bool) (l : L) (i : Fin 7) :
-    ftHad P had (gs P l (Sum.inr (false, i))) = isHAt P had l := rfl
 
 theorem hback_idle (β had : L → Bool) (a : Site P → Bool) (l : L) (b : Bool)
     (hb : b = true ∨ isHAt P had l = false) (W : HW (FQ P)) :

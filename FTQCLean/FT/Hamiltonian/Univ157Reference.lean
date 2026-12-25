@@ -219,7 +219,7 @@ theorem isTail_refC (h : PrepFirstS (Set.range ι) E.prog) :
   inj := Sum.inl_injective
   eq := by
     have h1 : (refC E ι).fixC.prog = (refC E ι).prog :=
-      fixP_eq_self (by rw [Finset.coe_empty]; exact prepFirstS_refC h)
+      fixP_of_prepFirstS (by rw [Finset.coe_empty]; exact prepFirstS_refC h)
     exact h1.trans (refC_prog E ι)
   off := fun l hl => by
     obtain ⟨y, hy, hyl⟩ := List.mem_map.mp hl
@@ -232,11 +232,6 @@ end Defs
 section Ops
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
-
-/-- Two clear values of a qubit: a bit is `0` or `1`. -/
-theorem f2_cases (a : F2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
 
 /-- The preparation of `|+⟩` on a clear qubit. -/
 theorem prepX_mulVec {ψ : (Q → F2) → ℂ} {q : Q} (h : ZeroAt ψ q) (b : Bool) (z : Q → F2) :
@@ -264,22 +259,22 @@ theorem prepX_mulVec {ψ : (Q → F2) → ℂ} {q : Q} (h : ZeroAt ψ q) (b : Bo
   have hp : ∀ z : Q → F2, z q = 0 → ψ (z + Pi.single q 1) = 0 := fun z hz =>
     h _ (by rw [Pi.add_apply, Pi.single_eq_same, hz]; decide)
   change (pkr (zq q) (xq q) b *ᵥ ψ) z = _
-  rcases f2_cases (z q) with hz | hz
+  rcases F2.eq_zero_or_eq_one (z q) with hz | hz
   · rw [hu0 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
+    · simp only [pkr, GaugeFixing.pw, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
       rw [e3, hp z hz]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
+    · simp only [pkr, GaugeFixing.pw, ite_true, bf_true]
       rw [← mulVec_mulVec, e2, e3, hp z hz, hz, sg_zero]
       ring
   · have hψ : ψ z = 0 := h z (by rw [hz]; decide)
     rw [hu1 hz]
     cases b
-    · simp only [pkr, mpow, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
+    · simp only [pkr, GaugeFixing.pw, Bool.false_eq_true, ite_false, Matrix.one_mul, bf_false]
       rw [e3, hψ, sg_zero]
       ring
-    · simp only [pkr, mpow, ite_true, bf_true]
+    · simp only [pkr, GaugeFixing.pw, ite_true, bf_true]
       rw [← mulVec_mulVec, e2, e3, hψ, hz, sg_one]
       ring
 

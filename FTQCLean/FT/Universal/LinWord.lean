@@ -220,18 +220,6 @@ theorem length_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
   rfl
 
 omit [∀ g, Fintype (κ g)] in
-/-- Two lists of blocks over the same list, with blocks of equal lengths, zipped are the blocks
-zipped. -/
-theorem zip_flatMap_flatMap {α β γ : Type*} (l : List α) {f : α → List β} {g : α → List γ}
-    (h : ∀ a ∈ l, (f a).length = (g a).length) :
-    (l.flatMap f).zip (l.flatMap g) = l.flatMap fun a => (f a).zip (g a) := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_cons,
-      List.zip_append (h a List.mem_cons_self), ih fun b hb => h b (List.mem_cons_of_mem a hb)]
-
-omit [∀ g, Fintype (κ g)] in
 /-- **A word with a list of steps is a word in time steps** when, in the list of its gates
 paired with their steps, two pairs whose steps are not in the order of the list act on
 disjoint qubits. -/
@@ -263,9 +251,9 @@ theorem zip_layerWord_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
     (c : List (List (Σ g, κ g ↪ ι))) :
     (layerWord w c).zip (layerSteps w L c) = c.zipIdx.flatMap fun Lt => Lt.1.flatMap fun x =>
       ((w x.1).map (rmap x.2)).zip ((List.range (w x.1).length).map fun j => Lt.2 * L + j) := by
-  rw [layerWord_eq, layerSteps, zip_flatMap_flatMap]
+  rw [layerWord_eq, layerSteps, zip_flatMap]
   · exact congrArg (fun F => c.zipIdx.flatMap F)
-      (funext fun Lt => zip_flatMap_flatMap Lt.1 fun x _ => by simp)
+      (funext fun Lt => zip_flatMap fun x _ => by simp)
   · intro Lt _
     simp [List.length_flatMap]
 

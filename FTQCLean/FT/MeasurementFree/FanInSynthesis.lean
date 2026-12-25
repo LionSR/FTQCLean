@@ -525,7 +525,8 @@ theorem pmat_elim_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2)
     (pmat (Sum.elim x xr) (Sum.elim z zr) *ᵥ Φ) (Sum.elim a c) =
       if c = ρ (a + x) + xr then (sg (zr ⬝ᵥ ρ (a + x)) * σ (a + x)) * (pmat x z *ᵥ φ) a
       else 0 := by
-  rw [mulVec_pmat, mulVec_pmat, elim_add, hΦ, dot_elim]
+  rw [pmat_mulVec_apply, pmat_mulVec_apply, PauliFrame.AncCircuit.sumElim_add, hΦ,
+    PauliFrame.MeasCircuit.dotProduct_elim]
   have hiff : c + xr = ρ (a + x) ↔ c = ρ (a + x) + xr := by
     constructor <;> intro h
     · rw [← h, add_assoc, F2.vec_add_self, add_zero]
@@ -574,10 +575,11 @@ omit [Fintype Q] [Fintype L] in
 /-- The restriction of a bit string on `Q ⊕ L` to a set whose qubits of `Q` form `T`. -/
 theorem maskTo_elim {T' : Finset (Q ⊕ L)} {T : Finset Q} (hT : ∀ q, Sum.inl q ∈ T' ↔ q ∈ T)
     (v : Q ⊕ L → F2) :
-    maskTo T' v = Sum.elim (maskTo T fun q => v (.inl q)) fun r => maskTo T' v (.inr r) := by
+    F2.restrict T' v = Sum.elim (F2.restrict T fun q => v (.inl q))
+      fun r => F2.restrict T' v (.inr r) := by
   funext y
   rcases y with q | r
-  · simp [maskTo, hT]
+  · simp [F2.restrict, hT]
   · rfl
 
 /-- A sign has norm one. -/
@@ -599,18 +601,18 @@ theorem kraus_mulVec_sector {Φ : (Q ⊕ L → F2) → ℂ} {φ : (Q → F2) →
     (hT : ∀ q, Sum.inl q ∈ g'.fsupp true ↔ q ∈ g.fsupp false) (f' : Flt (Q ⊕ L))
     (a : Q → F2) (c : L → F2) :
     (g'.kraus true f' *ᵥ Φ) (Sum.elim a c) =
-      if c = ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q))) +
-          fun r => maskTo (g'.fsupp true) f'.1 (.inr r) then
-        (sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ
-          ρ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
-          σ (a + maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))) *
+      if c = ρ (a + F2.restrict (g.fsupp false) (fun q => f'.1 (.inl q))) +
+          fun r => F2.restrict (g'.fsupp true) f'.1 (.inr r) then
+        (sg ((fun r => F2.restrict (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ
+          ρ (a + F2.restrict (g.fsupp false) (fun q => f'.1 (.inl q)))) *
+          σ (a + F2.restrict (g.fsupp false) (fun q => f'.1 (.inl q)))) *
           (g.kraus false ((fun q => f'.1 (.inl q)), fun q => f'.2 (.inl q)) *ᵥ φ) a
       else 0 := by
   have hA := liftF_mulVec_sector hΦ E hρ hσ M hM g.mat hMN
-  have hB := pmat_elim_mulVec_sector hA (maskTo (g.fsupp false) (fun q => f'.1 (.inl q)))
-    (maskTo (g.fsupp false) (fun q => f'.2 (.inl q)))
-    (fun r => maskTo (g'.fsupp true) f'.1 (.inr r))
-    (fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) a c
+  have hB := pmat_elim_mulVec_sector hA (F2.restrict (g.fsupp false) (fun q => f'.1 (.inl q)))
+    (F2.restrict (g.fsupp false) (fun q => f'.2 (.inl q)))
+    (fun r => F2.restrict (g'.fsupp true) f'.1 (.inr r))
+    (fun r => F2.restrict (g'.fsupp true) f'.2 (.inr r)) a c
   rw [← maskTo_elim hT, ← maskTo_elim hT, ← hg', mulVec_mulVec, mulVec_mulVec] at hB
   exact hB
 
@@ -623,10 +625,10 @@ theorem evol_eq_foldl {Λ : Type} (full : Bool) (F : Λ → Flt Q) (P : List (Λ
   | nil => rfl
   | append_singleton P y ih =>
     rw [evol_snoc, ih fun z hz => hP z (by simp [hz]), List.map_append, List.foldl_append]
-    have hm : ∀ T : Finset Q, maskTo T (0 : Q → F2) = 0 := fun T => funext fun q => by
-      simp [maskTo]
+    have hm : ∀ T : Finset Q, F2.restrict T (0 : Q → F2) = 0 := fun T => funext fun q => by
+      simp [F2.restrict]
     simp only [List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil]
-    rw [Gate.kraus, hP y (by simp), Prod.fst_zero, Prod.snd_zero, hm, pmat_zero_zero',
+    rw [Gate.kraus, hP y (by simp), Prod.fst_zero, Prod.snd_zero, hm, QCoh.pmat_zero_zero,
       one_mul]
 
 end Sector
@@ -798,14 +800,6 @@ theorem selAt_gate {l : C.L} {g : Gate (C.Q ⊕ C.FReg)} (hg : g ∈ C.selAt l) 
       · exact .inr ⟨_, h⟩
   · simp at hg
 
-/-- The selector program of `l` does not change the qubits of the circuit. -/
-theorem progAct_selAt_inl (l : C.L) (s : C.Q ⊕ C.FReg → F2) (q : C.Q) :
-    progAct (C.selAt l) s (.inl q) = s (.inl q) :=
-  progAct_apply_of_forall_ne _ _ fun g hg => by
-    obtain ⟨w, h⟩ := (selAt_gate hg).2.2.1
-    rw [h]
-    exact Sum.inl_ne_inr
-
 /-- With distinct labels, the gates after `x` have other labels. -/
 theorem fst_ne_of_mem_suffix (hn : C.Nodup) {P₁ P₂ : List (C.L × Gate C.Q)}
     {x : C.L × Gate C.Q} (hP : C.prog = P₁ ++ x :: P₂) {y : C.L × Gate C.Q} (hy : y ∈ P₂) :
@@ -865,9 +859,9 @@ theorem fanInTwo_sector (hn : C.Nodup) (hd : C.CtrlDead) (h4 : C.Sel4)
           (∀ a, ∀ y ∈ Rest, ∀ w, ρ₁ a ⟨y.1, w⟩ = 0) ∧ ∀ a, Complex.normSq (σ₁ a) = 1 := by
       intro Ψ ρ' hΨ hρ' hz₁ g' M hg' hM hMN hT hT'
       set f' := F' (.inl l)
-      set x₀ := maskTo (g.fsupp false) fun q => f'.1 (.inl q)
-      refine ⟨fun a => ρ' (a + x₀) + fun r => maskTo (g'.fsupp true) f'.1 (.inr r),
-        fun a => sg ((fun r => maskTo (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ ρ' (a + x₀)) *
+      set x₀ := F2.restrict (g.fsupp false) fun q => f'.1 (.inl q)
+      refine ⟨fun a => ρ' (a + x₀) + fun r => F2.restrict (g'.fsupp true) f'.1 (.inr r),
+        fun a => sg ((fun r => F2.restrict (g'.fsupp true) f'.2 (.inr r)) ⬝ᵥ ρ' (a + x₀)) *
           σ (a + x₀),
         kraus_mulVec_sector hΨ E hρ' hσ g' g M hg' hM hMN hT f', fun a a' h => ?_,
         fun a y hy w => ?_, fun a => ?_⟩
@@ -876,7 +870,7 @@ theorem fanInTwo_sector (hn : C.Nodup) (hd : C.CtrlDead) (h4 : C.Sel4)
         simp only [hρ' _ _ h', hσ _ _ h']
         exact ⟨trivial, trivial⟩
       · have hm : Sum.inr ⟨y.1, w⟩ ∉ g'.fsupp true := fun h => hne y hy (hT' _ h)
-        simp [hz₁ _ y hy w, maskTo, hm]
+        simp [hz₁ _ y hy w, F2.restrict, hm]
       · rw [map_mul, normSq_sg, hnorm, one_mul]
     have hev1 : ∀ g' : Gate (C.Q ⊕ C.FReg), C.finGateAt l = some g' →
         evol true F' ((Pre ++ [(l, g)]).flatMap fun x => C.blockAt x.1) =

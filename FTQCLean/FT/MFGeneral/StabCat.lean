@@ -202,8 +202,9 @@ theorem chk_ideal {x₀ x : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → 
   obtain ⟨rfl, rfl⟩ := h5
   obtain ⟨b, rfl, rfl⟩ := h6
   refine ⟨e, fun z f u T => ?_⟩
-  have hc : ∀ (y : D) (u : F2), cnotMap (cW w y) (qW w) (conf w z f u) = conf w z f (u + f y) :=
-    fun y u => by rw [cnotMap, conf_qW, conf_cW, update_conf_qW]
+  have hc : ∀ (y : D) (u : F2), Clifford.cnotMap (cW w y) (qW w) (conf w z f u) =
+    conf w z f (u + f y) :=
+    fun y u => by rw [Clifford.cnotMap, conf_qW, conf_cW, update_conf_qW]
   have hq := qW_notMem w
   have hb : ∀ r : ℕ → F2, Function.update r (l + 1 + 1 + 1) b (l + 3) = b := fun r =>
     Function.update_self ..
@@ -404,7 +405,7 @@ theorem quiet_step (hw : Spaced p q w) {k : MLoc V Bc} (hk : Quiet w k) {l s : �
       rw [cnot_mul_ket_off (cW_ne_qW w x) (cW_notMem w x) hq]
       refine Submodule.subset_span ⟨_, le_of_eq (colCard_eq_zero q
         fun y h => (mem_filter.1 h).2 ?_), rfl⟩
-      rw [cnotMap, Function.update_of_ne (cW_ne_qW w y)]
+      rw [Clifford.cnotMap, Function.update_of_ne (cW_ne_qW w y)]
     · obtain ⟨b, -, rfl⟩ := h
       exact hon _
   | fault hB _ =>

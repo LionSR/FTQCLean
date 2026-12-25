@@ -39,6 +39,7 @@ Protocol 13.4 (p. 239), Section 13.5, eqs. (13.23)–(13.26).
 -/
 
 open Finset Matrix
+open FaceDistillation (logicalEquiv)
 
 namespace DistillSteps
 
@@ -98,7 +99,7 @@ theorem kappa_mul_star (b : Q15 → F2) : kappa b * star (kappa b) = 1 := by
 logical qubits of the blocks. -/
 theorem distillLogical_eq (b : Q15 → F2) :
     decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL =
-      kappa b • (protocol132Kraus b).submatrix e1 eQ := by
+      kappa b • (protocol132Kraus b).submatrix logicalEquiv eQ := by
   ext x σ
   have hs : (Pi.single (eQ σ) (1 : ℂ)) ∘ eQ = Pi.single σ 1 := by
     funext τ
@@ -117,7 +118,7 @@ theorem distillLogical_twirl {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : 
     (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *
         (Matrix.piKron fun _ : Q15 => twirlT ρ).submatrix eQ eQ *
         (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL)ᴴ =
-      (mu15 • rhoOut ε).submatrix e1 e1 := by
+      (mu15 • rhoOut ε).submatrix logicalEquiv logicalEquiv := by
   rw [distillLogical_eq, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
     Matrix.smul_mul, smul_smul, mul_comm, kappa_mul_star, one_smul,
     Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv,
@@ -188,7 +189,7 @@ theorem RoundBranch.output_twirl (b : RoundBranch) {ρ : Matrix F2 F2 ℂ} (hρ 
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
     ∃ G ∈ siteErrors (fun _ : Fin 7 => F2) b.outFaults,
       b.out (z := z) (hMin := hMin) hZ hX ρ WM =
-        (G * F.encoderMatrix z) * (mu15 • rhoOut ε).submatrix e1 e1 *
+        (G * F.encoderMatrix z) * (mu15 • rhoOut ε).submatrix logicalEquiv logicalEquiv *
           (G * F.encoderMatrix z)ᴴ := by
   obtain ⟨G, hG, hGe⟩ := b.mul_blockEnc (z := z) (hMin := hMin) hZ hX hWM hrM hblk hout
   refine ⟨G, hG, ?_⟩
@@ -253,38 +254,40 @@ theorem RoundBranch.decDens_output_twirl (b : RoundBranch) {ρ : Matrix F2 F2 �
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (b.ec j).Φ.card ≤ 1)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
     ∃ w : ℝ, 0 ≤ w ∧ decDens (z := z) (hMin := hMin) (b.out (z := z) (hMin := hMin) hZ hX ρ WM) =
-      (w : ℂ) • (rhoOut ε).submatrix e1 e1 := by
+      (w : ℂ) • (rhoOut ε).submatrix logicalEquiv logicalEquiv := by
   obtain ⟨G, hG, hGe⟩ := b.output_twirl hZ hX hρ hε hWM hrM hblk hout
   obtain ⟨w, hw, hwe⟩ := decDens_mul_enc (z := z) (hMin := hMin) hout hG
-    ((mu15 • rhoOut ε).submatrix e1 e1)
+    ((mu15 • rhoOut ε).submatrix logicalEquiv logicalEquiv)
   have hmu : mu15 = (((2 : ℝ) ^ 15)⁻¹ : ℝ) := by
     rw [mu15, telNorm_mul_star]
     simp
-  have hsub : (mu15 • rhoOut ε).submatrix e1 e1 = mu15 • (rhoOut ε).submatrix e1 e1 := by
+  have hsub : (mu15 • rhoOut ε).submatrix logicalEquiv logicalEquiv = mu15 • (rhoOut ε).submatrix
+    logicalEquiv logicalEquiv := by
     ext
     simp
   refine ⟨w * ((2 : ℝ) ^ 15)⁻¹, by positivity, ?_⟩
   rw [hGe, hwe, hsub, smul_smul, hmu, Complex.ofReal_mul]
 
 /-- The logical `Z|T⟩` of one block. -/
-noncomputable abbrev magicLPerp : L1 → ℂ := magicStateTPerp ∘ e1
+noncomputable abbrev magicLPerp : L1 → ℂ := magicStateTPerp ∘ logicalEquiv
 
 theorem dotProduct_submatrix_e1 (M : Matrix F2 F2 ℂ) (v : F2 → ℂ) :
-    star (v ∘ e1) ⬝ᵥ (M.submatrix e1 e1 *ᵥ (v ∘ e1)) = star v ⬝ᵥ (M *ᵥ v) := by
+    star (v ∘ logicalEquiv) ⬝ᵥ (M.submatrix logicalEquiv logicalEquiv *ᵥ (v ∘ logicalEquiv)) =
+    star v ⬝ᵥ (M *ᵥ v) := by
   rw [Matrix.submatrix_mulVec_equiv]
   simp only [dotProduct, Pi.star_apply, Function.comp_apply]
-  exact e1.sum_comp (fun y => star (v y) * (M *ᵥ v) y)
+  exact logicalEquiv.sum_comp (fun y => star (v y) * (M *ᵥ v) y)
 
 theorem rhoOut_perp {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
     (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
-    star magicLPerp ⬝ᵥ ((rhoOut ε).submatrix e1 e1 *ᵥ magicLPerp) =
+    star magicLPerp ⬝ᵥ ((rhoOut ε).submatrix logicalEquiv logicalEquiv *ᵥ magicLPerp) =
       QRM15.logicalZErrProb ε := by
   rw [dotProduct_submatrix_e1]
   have h := protocol132_output_error hρ hε
   rwa [protocol132_output hρ hε] at h
 
 theorem rhoOut_magic (ε : ℝ) :
-    star magicL ⬝ᵥ ((rhoOut ε).submatrix e1 e1 *ᵥ magicL) =
+    star magicL ⬝ᵥ ((rhoOut ε).submatrix logicalEquiv logicalEquiv *ᵥ magicL) =
       QRM15.acceptProb ε - QRM15.logicalZErrProb ε := by
   have h00 : star magicStateT ⬝ᵥ magicStateT = 1 := tBasis_orthonormal false false
   have h01 : star magicStateTPerp ⬝ᵥ magicStateT = 0 := tBasis_orthonormal true false
@@ -335,7 +338,8 @@ theorem steane_protocol134_stochastic {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 
     (hgood i hi).1 (hgood i hi).2.1 (hgood i hi).2.2.1 (hgood i hi).2.2.2
   have hgsum : decDens (z := z) (hMin := hMin)
       (∑ i ∈ g, (b i).out (z := z) (hMin := hMin) hZ hX ρ (WM i)) =
-      ((∑ i ∈ g.attach, w i.val i.property : ℝ) : ℂ) • (rhoOut ε).submatrix e1 e1 := by
+      ((∑ i ∈ g.attach, w i.val i.property : ℝ) : ℂ) • (rhoOut ε).submatrix logicalEquiv
+        logicalEquiv := by
     rw [decDens_sum, ← Finset.sum_attach, Complex.ofReal_sum, Finset.sum_smul]
     exact Finset.sum_congr rfl fun i _ => hwe i.val i.property
   refine ⟨∑ i ∈ g.attach, w i.val i.property,

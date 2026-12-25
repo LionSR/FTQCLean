@@ -64,7 +64,7 @@ theorem IsECb.isECd {Q : BlockCode Y Lb Rb} {t : ℕ} {N : Matrix Y Y ℂ} {s : 
   refine ⟨h.ecrp, fun r hr => ?_⟩
   obtain ⟨A, hA⟩ := h.eccp r hr
   refine ⟨fun _ => A, ?_⟩
-  rw [hA, ← KFam.sum_kronecker_left]
+  rw [hA, ← sum_kronecker]
   congr 1
   ext i j
   by_cases hij : i = j
@@ -79,12 +79,6 @@ variable (Q : B → BlockCode Y Lb Rb) (cl : B → Bool)
 operators diagonal in the logical basis, and the ECCP if the block is not classical. -/
 def IsECx (b : B) (t : ℕ) (N : Matrix Y Y ℂ) (s : ℕ) : Prop :=
   (Q b).IsECd t N s ∧ (cl b = false → (Q b).IsECb t N s)
-
-omit [Fintype B] [DecidableEq B] in
-variable {Q cl} in
-theorem IsECb.isECx {b : B} {t : ℕ} {N : Matrix Y Y ℂ} {s : ℕ} (h : (Q b).IsECb t N s) :
-    IsECx Q cl b t N s :=
-  ⟨h.isECd, fun _ => h⟩
 
 /-- **The projector on the values `u` of the classical blocks of `S`.** -/
 def clProj (S : Finset B) (u : B → Lb) : Matrix (B → Lb) (B → Lb) ℂ :=
@@ -117,7 +111,7 @@ theorem ecLayerX_correct {t : ℕ} {S : Finset B} {m : ℕ} (K : B → Matrix Y 
   classical
   have hsingle : ∀ A : Matrix Rb Rb ℂ,
       (1 : Matrix Lb Lb ℂ) ⊗ₖ A = ∑ l, Matrix.single l l 1 ⊗ₖ A := fun A => by
-    rw [← KFam.sum_kronecker_left, Matrix.sum_single_one]
+    rw [← sum_kronecker, Matrix.sum_single_one]
   have hc : ∀ c, ∃ A : Lb → Matrix Rb Rb ℂ, (Q c).D * K c * (Q c).Dᴴ *
       ((1 : Matrix Lb Lb ℂ) ⊗ₖ (if c ∈ S then (Q c).filt m else 1)) =
         ∑ l, Matrix.single l l 1 ⊗ₖ A l ∧ (¬(c ∈ S ∧ cl c = true) → ∀ l l', A l = A l') := by
@@ -191,7 +185,7 @@ theorem rectX_correct {t : ℕ} {S : Finset B} {G : KFam (B → Lb)}
   refine ⟨fun h => ∑ u ∈ J, ∑ g, c u g h • (A' u * A g), ?_⟩
   rw [fDec_conj_mul, Matrix.mul_assoc, ← hG.gpp r hr, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, hA', Matrix.mul_assoc, hA, Finset.sum_mul]
-  simp only [Finset.mul_sum, ← mul_kronecker_mul, hc, KFam.sum_kronecker_left, smul_kronecker,
+  simp only [Finset.mul_sum, ← mul_kronecker_mul, hc, sum_kronecker, smul_kronecker,
     HilbertExRec.kronecker_sum, kronecker_smul]
   exact (Finset.sum_congr rfl fun u _ => Finset.sum_comm).trans Finset.sum_comm
 

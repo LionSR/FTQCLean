@@ -165,8 +165,9 @@ private copies of the word, then every data bit is reset and replaced by the maj
 own copy of the word. -/
 def ecB1 : List (WLoc ECQ2) :=
   ((List.finRange 7).flatMap fun j => (List.finRange 7).flatMap fun i =>
-      [WLoc.reset (rW 1 i j), xorG (dW i) (rW 1 i j)]) ++
-    (List.finRange 7).flatMap fun j => [WLoc.reset (dW j), majG (dW j) fun i => rW 1 i j]
+      [WLoc.reset (rW 1 i j), xorG (CompiledEC.dq i) (rW 1 i j)]) ++
+    (List.finRange 7).flatMap fun j => [WLoc.reset (CompiledEC.dq j),
+      majG (CompiledEC.dq j) fun i => rW 1 i j]
 
 /-- **The EC gadget of a block of bits** (Gottesman, Section 15.3.1): two rounds of majority
 voting through private copies. -/
@@ -177,7 +178,8 @@ def ecB : List (WLoc ECQ2) := ecB1 ++ ecB1
 variable {W : Type} [DecidableEq W]
 
 /-- The data wire `i` of the block of every wire. -/
-def col (i : Fin 7) : W ↪ W × ECQ2 := ⟨fun w => (w, dW i), fun _ _ h => (Prod.mk.inj h).1⟩
+def col (i : Fin 7) : W ↪ W × ECQ2 := ⟨fun w => (w, CompiledEC.dq i), fun _ _ h =>
+    (Prod.mk.inj h).1⟩
 
 /-- **The gadget of the preparation of the qubit `q` in `|0⟩`**: the verified preparation of
 `|0̄⟩` on the data wires of the block of `q`. -/
@@ -192,11 +194,11 @@ Hamming decoding of the record `j` added to the data bit `j` of the block of `c`
 noncomputable def copyG (q c : W) : List (WLoc (W × ECQ2)) :=
   (vList.map (WLoc.map ⟨ιV 0, ιV_injective 0⟩)).map
       (WLoc.map (Function.Embedding.sectR q ECQ2)) ++
-    (List.finRange 7).map (fun i => WLoc.cnot (q, dW i) (q, aW i)) ++
+    (List.finRange 7).map (fun i => WLoc.cnot (q, CompiledEC.dq i) (q, aW i)) ++
     ((List.finRange 7).flatMap fun j => (List.finRange 7).flatMap fun i =>
       [WLoc.reset (c, rW 0 i j), WLoc.copy (q, aW i) (c, rW 0 i j)]) ++
     (List.finRange 7).map fun j =>
-      (decG (dW j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
+      (decG (CompiledEC.dq j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
 
 /-- **The locations of the gadget of a location**: the verified preparation for a preparation,
 the copy gadget for a copy, the seven columns of the inverse power for a power of the phase
@@ -681,7 +683,7 @@ theorem tabLoc_of_mem_copyG {bit : W → Bool} {q c : W} (hq : bit q = false) (h
   rcases hk with ((⟨k₁, ⟨k₀, hk₀, rfl⟩, rfl⟩ | ⟨i, rfl⟩) | ⟨j, i, rfl | rfl⟩) | ⟨j, rfl⟩
   · refine ((tabLoc_of_mem_vList hk₀).map _ (mfBit_ιV 0)).map _ fun x => ?_
     rw [Function.Embedding.sectR_apply, bit1_apply, hq, Bool.false_or]
-  · exact tabLoc_cnot (by simp [dW, aW]) (by rw [bit1_apply, hq]; rfl)
+  · exact tabLoc_cnot (by simp [CompiledEC.dq, aW]) (by rw [bit1_apply, hq]; rfl)
       (by rw [bit1_apply, hq]; rfl)
   · exact tabLoc_reset (by rw [bit1_apply, hc]; rfl)
   · exact tabLoc_copy (by rw [bit1_apply, hq]; rfl) (by rw [bit1_apply, hc]; rfl)

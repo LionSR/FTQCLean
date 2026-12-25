@@ -275,10 +275,6 @@ theorem ec_x (k : Lnk P) (s : PSt (FQ P) (Site P)) (tr : TrSt Q L) (r' : Site P 
       have hs2 : Single F (es P k true) := ⟨g₀, fun g hg => ha _ (by simpa using hg)⟩
       exact a6 hs2 b ((b5 hc1).2.1 b hv)
 
-theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (a a' : Bool × HLoc) :
-    (DagExRec.Site.ec k a : Site P) ≠ DagExRec.Site.ec k' a' := fun he =>
-  h (by rw [(DagExRec.Site.ec_injective2 he).1])
-
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ec_x` on its
 block, and nothing else changes. -/
 theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (FQ P) (Site P)) (tr : TrSt Q L)

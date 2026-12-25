@@ -239,27 +239,6 @@ theorem rate_le_of_two_pow_mul_log_ge {p pth B ε : ℝ} {L : ℕ} (hp : 0 < p) 
     _ ≤ 1 * ε := by gcongr
     _ = ε := one_mul ε
 
-/-- `L² ≤ 2^L` for `L ≥ 4`. -/
-theorem sq_le_two_pow {L : ℕ} (hL : 4 ≤ L) : L ^ 2 ≤ 2 ^ L := by
-  induction L, hL using Nat.le_induction with
-  | base => norm_num
-  | succ L hL ih =>
-    rw [pow_succ 2]
-    nlinarith
-
-/-- There is a level `L₁ ≥ 1`, depending only on `λ = log (p_th / p) > 0`, with
-`8 L₁ ≤ 2^{L₁} λ`; one may take `L₁ = max 4 ⌈8 / λ⌉`. -/
-theorem exists_eight_mul_le_two_pow_mul {lam : ℝ} (hlam : 0 < lam) :
-    ∃ L₁ : ℕ, 1 ≤ L₁ ∧ (8 * L₁ : ℝ) ≤ 2 ^ L₁ * lam := by
-  refine ⟨max 4 ⌈8 / lam⌉₊, by omega, ?_⟩
-  set L₁ := max 4 ⌈8 / lam⌉₊
-  have h4 : 4 ≤ L₁ := le_max_left _ _
-  have h8 : 8 / lam ≤ L₁ := (Nat.le_ceil _).trans (by exact_mod_cast le_max_right _ _)
-  have hsq : ((L₁ : ℝ)) ^ 2 ≤ 2 ^ L₁ := by exact_mod_cast sq_le_two_pow h4
-  have hL₁ : (0 : ℝ) ≤ L₁ := Nat.cast_nonneg _
-  have h8' : 8 ≤ L₁ * lam := by rwa [div_le_iff₀ hlam] at h8
-  nlinarith
-
 /-- **The explicit number of levels** (Yamasaki–Koashi, arXiv:2207.08826v3, eq. `L`:
 `L_M = Θ(log log (M/ε))`). Let `λ = log (p_th / p) > 0`, `Y ≥ 1` (in the application
 `Y = C W D p_th / ε`), and `L₁ ≥ 1` with `8 L₁ ≤ 2^{L₁} λ`. With
@@ -360,14 +339,6 @@ theorem hamming_depthFactor_le {G : ℕ → ℝ} {a : ℝ} {b : ℕ} (ha : 1 ≤
         * ∏ l ∈ Ico 1 (L + 1), G l
       ≤ 2 ^ s * s * (a ^ L * 2 ^ (b * s)) := by gcongr
     _ = s * a ^ L * 2 ^ ((1 + b) * s) := by rw [add_mul, one_mul, pow_add]; ring
-
-/-- `∑_{l=1}^{L} (l + 2) = L (L + 5) / 2`, in the form `2 s = L (L + 5)`. -/
-theorem two_mul_sum_Ico_add_two (L : ℕ) : 2 * ∑ l ∈ Ico 1 (L + 1), (l + 2) = L * (L + 5) := by
-  induction L with
-  | zero => simp
-  | succ L ih =>
-    rw [Finset.sum_Ico_succ_top (by omega), mul_add, ih]
-    ring
 
 /-- **The code size for `r_l ≤ β log₂ l + 1`** (Yamasaki–Koashi, arXiv:2207.08826v3, eq.
 `r_l_log`, with `r_l = ⌈β log₂ l⌉ ≤ β log₂ l + 1`): `N^{(L)} = ∏_{l=1}^{L} N_{r_l}` is at most

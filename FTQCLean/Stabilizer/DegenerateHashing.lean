@@ -73,6 +73,7 @@ D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft
 -/
 
 open Finset Real
+open F2 (eq_zero_or_eq_one)
 
 namespace StabCode
 
@@ -173,7 +174,7 @@ noncomputable def repSyndromeDist (p : ℝ) (s : F2 × F2) : ℝ :=
 /-- The conditional entropy `H(L | S) = H(S, L) - H(S)` of the logical class given the
 syndrome, in natural units. -/
 noncomputable def repCondEntropy (p : ℝ) : ℝ :=
-  IIDProb.entropy (repJoint p) - IIDProb.entropy (repSyndromeDist p)
+  DiscreteEntropy.H (repJoint p) - DiscreteEntropy.H (repSyndromeDist p)
 
 /-- The DiVincenzo–Shor–Smolin rate `(1 - H₂(L | S))/3` of the three-qubit repetition code
 concatenated with an outer hashing code, in qubits per channel use. -/
@@ -182,7 +183,7 @@ noncomputable def dssRate (p : ℝ) : ℝ :=
 
 /-- The hashing rate `1 - H₂(p)` of the depolarizing channel. -/
 noncomputable def hashingRate (p : ℝ) : ℝ :=
-  1 - IIDProb.entropy (depolarizingDist p) / Real.log 2
+  1 - DiscreteEntropy.H (depolarizingDist p) / Real.log 2
 
 /-- The probability that no qubit is bit-flipped and the phase flips have even parity. -/
 noncomputable def repA (p : ℝ) : ℝ := ((1 - 2 * p / 3) ^ 3 + (1 - 4 * p / 3) ^ 3) / 2
@@ -201,106 +202,100 @@ noncomputable def repJointClosed (p : ℝ) (sL : (F2 × F2) × (F2 × F2)) : ℝ
   else if sL.1 = (1, 0) then (if sL.2.1 = 1 then repD p else repE p)
   else (if sL.2.1 = 0 then repD p else repE p)
 
-private theorem F2_one_add_one : (1 : F2) + 1 = 0 := rfl
-
-private theorem F2_eq_zero_or_one (a : F2) : a = 0 ∨ a = 1 := by
-  revert a
-  decide
-
 private theorem repJoint_0000 (p : ℝ) :
     repJoint p ((0, 0), (0, 0)) = repA p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repA, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repA, F2.add_self 1]
   ring
 
 private theorem repJoint_0001 (p : ℝ) :
     repJoint p ((0, 0), (0, 1)) = repB p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repB, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repB, F2.add_self 1]
   ring
 
 private theorem repJoint_0010 (p : ℝ) :
     repJoint p ((0, 0), (1, 0)) = repC p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repC, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repC, F2.add_self 1]
   ring
 
 private theorem repJoint_0011 (p : ℝ) :
     repJoint p ((0, 0), (1, 1)) = repC p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repC, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repC, F2.add_self 1]
   ring
 
 private theorem repJoint_0100 (p : ℝ) :
     repJoint p ((0, 1), (0, 0)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_0101 (p : ℝ) :
     repJoint p ((0, 1), (0, 1)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_0110 (p : ℝ) :
     repJoint p ((0, 1), (1, 0)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 private theorem repJoint_0111 (p : ℝ) :
     repJoint p ((0, 1), (1, 1)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 private theorem repJoint_1000 (p : ℝ) :
     repJoint p ((1, 0), (0, 0)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 private theorem repJoint_1001 (p : ℝ) :
     repJoint p ((1, 0), (0, 1)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 private theorem repJoint_1010 (p : ℝ) :
     repJoint p ((1, 0), (1, 0)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_1011 (p : ℝ) :
     repJoint p ((1, 0), (1, 1)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_1100 (p : ℝ) :
     repJoint p ((1, 1), (0, 0)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_1101 (p : ℝ) :
     repJoint p ((1, 1), (0, 1)) = repD p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repD, F2.add_self 1]
   ring
 
 private theorem repJoint_1110 (p : ℝ) :
     repJoint p ((1, 1), (1, 0)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 private theorem repJoint_1111 (p : ℝ) :
     repJoint p ((1, 1), (1, 1)) = repE p := by
   simp only [repJoint, Fintype.sum_prod_type, F2.sum_univ]
-  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2_one_add_one]
+  simp [repSyndrome, repLogical, errProb3, depolarizingDist, repE, F2.add_self 1]
   ring
 
 /-- **The joint distribution of syndrome and logical class** in closed form, with
@@ -310,8 +305,8 @@ private theorem repJoint_1111 (p : ℝ) :
 theorem repJoint_apply (p : ℝ) (sL : (F2 × F2) × (F2 × F2)) :
     repJoint p sL = repJointClosed p sL := by
   obtain ⟨⟨s₁, s₂⟩, ⟨l₁, l₂⟩⟩ := sL
-  rcases F2_eq_zero_or_one s₁ with rfl | rfl <;> rcases F2_eq_zero_or_one s₂ with rfl | rfl <;>
-    rcases F2_eq_zero_or_one l₁ with rfl | rfl <;> rcases F2_eq_zero_or_one l₂ with rfl | rfl
+  rcases eq_zero_or_eq_one s₁ with rfl | rfl <;> rcases eq_zero_or_eq_one s₂ with rfl | rfl <;>
+    rcases eq_zero_or_eq_one l₁ with rfl | rfl <;> rcases eq_zero_or_eq_one l₂ with rfl | rfl
   · rw [repJoint_0000]; simp [repJointClosed]
   · rw [repJoint_0001]; simp [repJointClosed]
   · rw [repJoint_0010]; simp [repJointClosed]
@@ -336,22 +331,22 @@ theorem repSyndromeDist_apply (p : ℝ) (s : F2 × F2) :
       else 2 * repD p + 2 * repE p := by
   obtain ⟨s₁, s₂⟩ := s
   simp only [repSyndromeDist, repJoint_apply, Fintype.sum_prod_type, F2.sum_univ, repJointClosed]
-  rcases F2_eq_zero_or_one s₁ with rfl | rfl <;> rcases F2_eq_zero_or_one s₂ with rfl | rfl <;>
+  rcases eq_zero_or_eq_one s₁ with rfl | rfl <;> rcases eq_zero_or_eq_one s₂ with rfl | rfl <;>
     simp <;> ring
 
 /-- The joint entropy `H(S, L)` in closed form. -/
 theorem entropy_repJoint (p : ℝ) :
-    IIDProb.entropy (repJoint p) = negMulLog (repA p) + negMulLog (repB p) +
+    DiscreteEntropy.H (repJoint p) = negMulLog (repA p) + negMulLog (repB p) +
       2 * negMulLog (repC p) + 6 * negMulLog (repD p) + 6 * negMulLog (repE p) := by
-  simp only [IIDProb.entropy, repJoint_apply, Fintype.sum_prod_type, F2.sum_univ, repJointClosed]
+  simp only [DiscreteEntropy.H, repJoint_apply, Fintype.sum_prod_type, F2.sum_univ, repJointClosed]
   simp
   ring
 
 /-- The syndrome entropy `H(S)` in closed form. -/
 theorem entropy_repSyndromeDist (p : ℝ) :
-    IIDProb.entropy (repSyndromeDist p) = negMulLog (repA p + repB p + 2 * repC p) +
+    DiscreteEntropy.H (repSyndromeDist p) = negMulLog (repA p + repB p + 2 * repC p) +
       3 * negMulLog (2 * repD p + 2 * repE p) := by
-  simp only [IIDProb.entropy, repSyndromeDist_apply, Fintype.sum_prod_type, F2.sum_univ]
+  simp only [DiscreteEntropy.H, repSyndromeDist_apply, Fintype.sum_prod_type, F2.sum_univ]
   simp
   ring
 
@@ -414,8 +409,9 @@ theorem log_q1_mem : (-55186869929 / 20000000000 : ℝ) ≤ Real.log (19 / 300 :
 /-- **The hashing rate is negative at `p = 0.19`**: `H(0.19) > 1` bit, the entropy of the
 depolarizing distribution exceeds `log 2`. -/
 theorem log_two_lt_entropy_depolarizing :
-    Real.log 2 < IIDProb.entropy (depolarizingDist (19 / 100)) := by
-  simp only [IIDProb.entropy, depolarizingDist, Fintype.sum_prod_type, F2.sum_univ, Prod.mk_eq_zero,
+    Real.log 2 < DiscreteEntropy.H (depolarizingDist (19 / 100)) := by
+  simp only [DiscreteEntropy.H, depolarizingDist, Fintype.sum_prod_type, F2.sum_univ,
+    Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte, Real.negMulLog]
   rw [show (1 : ℝ) - 19 / 100 = 81 / 100 by norm_num, show (19 / 100 : ℝ) / 3 = 19 / 300 by
     norm_num]

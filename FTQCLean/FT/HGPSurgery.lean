@@ -24,7 +24,6 @@ minimum-weight `Z`-logical of a second code. In the library convention it is
 
 * `numLogical_ancillaPatch`: the ancilla patch encodes one logical qubit;
 * `xDistance_ancillaPatch`: its `X`-distance is exactly `m_A`;
-* `zDistance_ancillaPatch_le`: its `Z`-distance is at most `m_B`.
 
 **Correction (dimension of the restricted kernel):** the source's proof says that elements of
 `ker H_Ā` "are bit strings of length at most `ker H_Ā`" and concludes `ker H_Ā = {0, 𝟏}` from the
@@ -62,10 +61,6 @@ variable {ι ρX ρZ : Type*} [Fintype ι] [DecidableEq ι] [Fintype ρX] [Finty
 def restrictToSupport {r : Type*} (HZ : Matrix ρZ ι F2) (f : r → ρZ) (x : ι → F2) :
     Matrix r {j // x j ≠ 0} F2 :=
   HZ.submatrix f Subtype.val
-
-omit [Fintype ρZ] in
-private theorem f2_ne_zero {a : F2} (h : a ≠ 0) : a = 1 := by
-  revert a h; decide
 
 omit [Fintype ρZ] [DecidableEq ι] in
 private theorem hammingNorm_extend {x : ι → F2} (v : {j // x j ≠ 0} → F2) :
@@ -148,12 +143,12 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
     obtain ⟨j₁, hj₁⟩ : ∃ j, v j ≠ 0 := Function.ne_iff.1 hv0
     obtain ⟨j₀, hj₀⟩ : ∃ j, v j ≠ 1 := Function.ne_iff.1 hv1
     have hj₀' : v j₀ = 0 := by
-      by_contra h0; exact hj₀ (f2_ne_zero h0)
+      by_contra h0; exact hj₀ (F2.eq_one_of_ne_zero h0)
     have hxy : x + y = fun j => if hj : x j ≠ 0 then (1 + v) ⟨j, hj⟩ else 0 := by
       funext j
       simp only [Pi.add_apply, hy_def]
       split_ifs with hj
-      · simp [f2_ne_zero hj]
+      · simp [F2.eq_one_of_ne_zero hj]
       · simp [not_not.1 hj]
     have hwy : hammingNorm y < hammingNorm x := by
       rw [hy_def, hammingNorm_extend, hammingNorm_eq_card_support x]
@@ -161,7 +156,7 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
     have hwxy : hammingNorm (x + y) < hammingNorm x := by
       rw [hxy, hammingNorm_extend, hammingNorm_eq_card_support x]
       refine hammingNorm_lt_card (j := j₁) ?_
-      simp only [Pi.add_apply, Pi.one_apply, f2_ne_zero hj₁]; decide
+      simp only [Pi.add_apply, Pi.one_apply, F2.eq_one_of_ne_zero hj₁]; decide
     by_cases hyX : y ∈ (CSSCode.ofCheck HX HZ h).C_X
     · have hxyX : x + y ∉ (CSSCode.ofCheck HX HZ h).C_X := fun hm => hxX (by
         simpa using (CSSCode.ofCheck HX HZ h).C_X.sub_mem hm hyX)
@@ -176,7 +171,7 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
       have hx1 : (fun j => if hj : x j ≠ 0 then (1 : {j // x j ≠ 0} → F2) ⟨j, hj⟩ else 0) = x := by
         funext j
         split_ifs with hj
-        · exact (f2_ne_zero hj).symm
+        · exact (F2.eq_one_of_ne_zero hj).symm
         · exact (not_not.1 hj).symm
       rw [hx1, hHx] at h1
       simpa [restrictToSupport, Matrix.mulVec, dotProduct] using h1.symm
@@ -267,16 +262,6 @@ theorem xDistance_ancillaPatch (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
     exact CSSCode.xDistance_hgp_le_right HB HA hAne
   · have := CSSCode.min_minDist_le_xDistance_hgp HB HA
     rwa [hBt, LinearCode.minDist_bot, min_top_right, hdist] at this
-
-/-- **`Z`-distance of the ancilla patch, upper bound**: the `Z`-logical `𝟏 ⊗ e_a` has weight
-`m_B`, so the `Z`-distance of `CSSCode.hgp H_B̄ H_Ā` is at most the distance of `ker H_B̄`
-whenever `ker H_Ā ≠ 0` (arXiv:2308.08648, SI, Prop. `prop:ancilla-patch-params`: "minimal weight
-representatives of `Z̄` are given by `Z` supported on rows"). -/
-theorem zDistance_ancillaPatch_le (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
-    (hA : LinearCode.ofCheck HA ≠ ⊥) :
-    (CSSCode.hgp HB HA).zDistance ≤
-      ClassicalCode.minDist (LinearCode.ofCheck HB : Set (mB → F2)) :=
-  CSSCode.zDistance_hgp_le_left HB HA hA
 
 /-! ### The disjoint-representatives argument -/
 
@@ -480,7 +465,7 @@ theorem zDistance_ancillaPatch (HA : Matrix rA mA F2) (HB : Matrix rB mB F2)
     (CSSCode.hgp HB HA).zDistance = Fintype.card mB := by
   refine le_antisymm ?_ ?_
   · rw [← minDist_ofCheck_eq_card HB hB]
-    refine zDistance_ancillaPatch_le HA HB fun h => ?_
+    refine CSSCode.zDistance_hgp_le_left HB HA fun h => ?_
     have h1 : (1 : mA → F2) ∈ LinearCode.ofCheck HA :=
       LinearCode.mem_ofCheck.2 ((hA 1).2 (Or.inr rfl))
     rw [h] at h1
@@ -636,7 +621,7 @@ theorem eq_sum_ite_val (x : ι → F2) (q : ι) :
     have : q ≠ i.val := fun h => i.property (h ▸ hq)
     simp [this]
   · rw [Finset.sum_eq_single ⟨q, hq⟩]
-    · simp [f2_ne_zero hq]
+    · simp [F2.eq_one_of_ne_zero hq]
     · intro i _ hi
       have : q ≠ i.val := fun h => hi (Subtype.ext h.symm)
       simp [this]

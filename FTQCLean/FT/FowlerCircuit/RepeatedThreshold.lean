@@ -51,6 +51,7 @@ The numerical thresholds of `1009.3686` for the three error models are larger, a
 -/
 
 open Finset Matrix ComposableFT
+open PostSelect (dirac)
 
 namespace FowlerCircuit
 
@@ -69,7 +70,7 @@ noncomputable def repeatedLaw (e : OpRates) (S : Finset (RepeatedReport b m T))
 noiseless output. -/
 theorem tvDist_repeatedLaw_le (he : e.IsValid) {dec : Decoder (repeatedProblem b m T S)}
     (hdec : dec.IsConsistent) :
-    tvDist (repeatedLaw e S dec) (delta (some 0)) ≤ failProb dec (repeatedNoise e S) :=
+    statDist (repeatedLaw e S dec) (dirac (some 0)) ≤ failProb dec (repeatedNoise e S) :=
   tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec _ 0 0 repeated_cleanDetObsProb_eq
     (isLocalStochastic_repeatedNoise he).nonneg (isLocalStochastic_repeatedNoise he).sum_eq_one
 
@@ -112,7 +113,7 @@ theorem tvDist_repeatedLaw_le_of_isAdmissible (he : e.IsValid) {g i f s q : ℝ}
     (hb : e.IsBounded g i f s q) (hm : 1 ≤ m) {y : LineKind → Bool → ℝ} {ρ : ℝ}
     (hy : IsAdmissible (repeatedRates b g i f s q) y ρ) (hlong : (∀ s, 0 < y .long s) ∨ S = ∅)
     {dec : Decoder (repeatedProblem b m T S)} (hdec : IsWeightedMatching y dec) :
-    tvDist (repeatedLaw e S dec) (delta (some 0)) ≤
+    statDist (repeatedLaw e S dec) (dirac (some 0)) ≤
       5 * (T + 2) * (m + 1) * ρ ^ (m + 1) / (1 - ρ) := by
   have hs0 : 0 ≤ s := by linarith [he.project_nonneg, he.misread_nonneg, he.prep_nonneg, hb.time_le]
   refine (tvDist_repeatedLaw_le he hdec.1).trans
@@ -306,7 +307,7 @@ operator of the distance-`(m + 1)` code after `T + 1` rounds is within
 `5000 (T + 2) (m + 1) (999/1000) ^ (m + 1)` of its noiseless value, in both bases `b`. -/
 theorem InRegion.tvDist_repeatedLaw_le (h : e.InRegion p i q) (he : e.IsValid) (hm : 1 ≤ m)
     {dec : Decoder (repeatedProblem b m T ∅)} (hdec : IsWeightedMatching (regionWeight b) dec) :
-    tvDist (repeatedLaw e ∅ dec) (delta (some 0)) ≤
+    statDist (repeatedLaw e ∅ dec) (dirac (some 0)) ≤
       5000 * (T + 2) * (m + 1) * (999 / 1000) ^ (m + 1) := by
   refine (tvDist_repeatedLaw_le_of_isAdmissible he h.isBounded hm (isAdmissible_region
     (he.gate_nonneg.trans h.gate_le) (he.idle_nonneg.trans h.idle_le)
@@ -320,9 +321,9 @@ size of the code. -/
 theorem InRegion.tendsto_tvDist_repeatedLaw (h : e.InRegion p i q) (he : e.IsValid)
     {dec : ∀ n, Decoder (repeatedProblem b (n + 1) (n + 1) ∅)}
     (hdec : ∀ n, IsWeightedMatching (regionWeight b) (dec n)) :
-    Filter.Tendsto (fun n => tvDist (repeatedLaw e ∅ (dec n)) (delta (some 0))) Filter.atTop
+    Filter.Tendsto (fun n => statDist (repeatedLaw e ∅ (dec n)) (dirac (some 0))) Filter.atTop
       (nhds 0) := by
-  refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
+  refine squeeze_zero (fun _ => statDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 999 / 1000) (by norm_num) (by norm_num))
   refine (h.tvDist_repeatedLaw_le he (Nat.succ_pos n) (hdec n)).trans_eq ?_
   norm_num
@@ -369,7 +370,7 @@ theorem tvDist_repeatedLaw_le_of_misreport (hg : e.gate ≤ 11 / 10000) (hi : e.
     (hM : e.project + e.misread ≤ 11 / 10000) (hP : e.prep ≤ 11 / 10000) (he : e.IsValid)
     (hm : 1 ≤ m) {dec : Decoder (repeatedProblem b m T S)}
     (hdec : IsWeightedMatching (misreportWeight b) dec) :
-    tvDist (repeatedLaw e S dec) (delta (some 0)) ≤
+    statDist (repeatedLaw e S dec) (dirac (some 0)) ≤
       2500 / 7 * (T + 2) * (m + 1) * (493 / 500) ^ (m + 1) := by
   refine (tvDist_repeatedLaw_le_of_isAdmissible he ⟨hg, hi, hM, hP, by linarith,
     by linarith [he.project_nonneg], by norm_num⟩ hm
@@ -385,9 +386,9 @@ theorem tendsto_tvDist_repeatedLaw_of_misreport (hg : e.gate ≤ 11 / 10000)
     {S : ∀ n, Finset (RepeatedReport b (n + 1) (n + 1))}
     {dec : ∀ n, Decoder (repeatedProblem b (n + 1) (n + 1) (S n))}
     (hdec : ∀ n, IsWeightedMatching (misreportWeight b) (dec n)) :
-    Filter.Tendsto (fun n => tvDist (repeatedLaw e (S n) (dec n)) (delta (some 0))) Filter.atTop
+    Filter.Tendsto (fun n => statDist (repeatedLaw e (S n) (dec n)) (dirac (some 0))) Filter.atTop
       (nhds 0) := by
-  refine squeeze_zero (fun _ => tvDist_nonneg _ _) (fun n => ?_)
+  refine squeeze_zero (fun _ => statDist_nonneg _ _) (fun n => ?_)
     (tendsto_failureBound (ρ := 493 / 500) (by norm_num) (by norm_num))
   refine (tvDist_repeatedLaw_le_of_misreport hg hi hM hP he (Nat.succ_pos n) (hdec n)).trans_eq ?_
   norm_num

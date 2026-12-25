@@ -24,6 +24,7 @@ to a word of weight at most `b`.
 -/
 
 open Finset LinearCode
+open F2 (vec_add_self)
 
 namespace QuantumTanner
 
@@ -74,7 +75,7 @@ theorem ckVw_add_minRep_memU (τ₀ : Bool × Bool) (e : Sq A B → F2)
     ckVw τ₀ e v + (minRep CA CB (noisySynU CA CB τ₀ e η v) + η v) ∈ dualTensor CA CB := by
   have := noisyPartU_mem (CA := CA) (CB := CB) τ₀ e η v
   unfold noisyPartU at this
-  rw [sub_eq_add_F2] at this
+  rw [F2.module_sub_eq_add] at this
   convert this using 1
   abel
 
@@ -213,7 +214,7 @@ theorem residualU_views (τ₀ : Bool × Bool) (e : Sq A B → F2) (η : Bool ×
             (simp only [outputU, noiseWordU0, Lines.sum, map_add, Finset.sum_add_distrib,
               Bool.not_false, Bool.not_true]; abel)
       _ = 0 := by
-          rw [← D.sum, ← hZ, ← hN, hW, add_self_F2, add_self_F2, add_zero]
+          rw [← D.sum, ← hZ, ← hN, hW, vec_add_self, vec_add_self, add_zero]
   constructor
   · have hv : vw (i, j) g (e + outputU CA CB (i, j) σ L + (D.C (i, j).1 + D.R (i, j).2) +
         noiseWordU0 (i, j) η) = (ckVw (i, j) e (false, g) + (minRep CA CB (σ (false, g)) +
@@ -490,7 +491,7 @@ theorem singleShot_rounds_Z {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε
   have h1ε : 0 < 1 - ε := by linarith
   intro t
   induction t with
-  | zero => exact ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | zero => exact ⟨x 0, by rw [vec_add_self]; exact Submodule.zero_mem _, hx0⟩
   | succ t ih =>
     obtain ⟨y, hxy, hy⟩ := ih
     have hd1 : (0 : ℝ) < ρ * Δ := by positivity
@@ -508,7 +509,7 @@ theorem singleShot_rounds_Z {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε
     have hsyn : noisySynU CA.dual CB.dual (false, false) (x t) (η t) =
         noisySynU CA.dual CB.dual (false, false) y (η t) := by
       have hx' : x t = y + (x t + y) := by
-        rw [add_comm (x t) y, ← add_assoc, add_self_F2, zero_add]
+        rw [add_comm (x t) y, ← add_assoc, vec_add_self, zero_add]
       rw [hx', noisySynU_add_of_mem_dual_C_X y (η t) ((code CA CB).C_Z_le_C_X_dual hxy)]
     obtain ⟨-, h2⟩ := singleShot_round_Z hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB
       hlA hlB hspA hspB hαL hαδ hbig hdist y (η t)
@@ -525,7 +526,7 @@ theorem singleShot_rounds_Z {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε
         (noisySynU CA.dual CB.dual (false, false) y (η t)) (Lf t)
       rw [show x t + o + f t + (s + f t) = (x t + y) + (y + o + s) + (f t + f t) by
         rw [show (x t + y) + (y + o + s) + (f t + f t) = x t + (y + y) + o + s + (f t + f t) by
-          abel, add_self_F2, add_zero]; abel, add_self_F2, add_zero]
+          abel, vec_add_self, add_zero]; abel, vec_add_self, add_zero]
       exact Submodule.add_mem _ hxy hmem
     · have h1 : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
         exact_mod_cast _root_.hammingNorm_add_le _ _

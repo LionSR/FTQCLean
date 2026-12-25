@@ -54,23 +54,6 @@ section Generic
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-/-- **The bits on a qubit pass unchanged** through a stretch of a path none of whose locations
-acts on the qubit. -/
-theorem spath_frame_of_forall {β h p : L → Bool} {Ψ : Finset L} {Fl : L → Bool} (z : Q) :
-    ∀ (P : List (L × Op Q)) (w w' : Fr Q), SPath β h p Ψ P w w' Fl →
-      (∀ x ∈ P, z ∉ opSupp x.2) → w'.1 z = w.1 z ∧ w'.2 z = w.2 z
-  | [], w, w', hP, _ => by
-    change w' = w at hP
-    subst hP
-    exact ⟨rfl, rfl⟩
-  | y :: P, w, w', hP, hz => by
-    rw [spath_cons_iff] at hP
-    obtain ⟨w₁, hy, hr⟩ := hP
-    obtain ⟨e1, e2⟩ := spath_frame_of_forall z P w₁ w' hr fun x hx =>
-      hz x (List.mem_cons_of_mem _ hx)
-    obtain ⟨f1, f2⟩ := lstep_frame hy z (hz y List.mem_cons_self)
-    exact ⟨e1.trans f1, e2.trans f2⟩
-
 /-- **The bits vanish on the qubit of an avoided first location**: if a path avoids the first
 location on the qubit `z`, its bits at the start vanish on `z`. -/
 theorem spath_zero_of_firstOn {β h p : L → Bool} {Ψ : Finset L} {Fl : L → Bool}
@@ -81,7 +64,7 @@ theorem spath_zero_of_firstOn {β h p : L → Bool} {Ψ : Finset L} {Fl : L → 
   rw [spath_cons_iff] at h2
   obtain ⟨w₂, hy, -⟩ := h2
   simp only [LStep, hs, ↓reduceIte] at hy
-  obtain ⟨e1, e2⟩ := spath_frame_of_forall z P1 w w₁ h1 fun x hx hz =>
+  obtain ⟨e1, e2⟩ := spath_frame _ _ _ _ _ z P1 w w₁ h1 fun x hx hz =>
     hP1 x hx ((mem_opSupp_iff_mem_supp _ _).mp hz)
   obtain ⟨z1, z2⟩ := hy.2.1 z (by simp [opSupp])
   rw [← e1, ← e2]

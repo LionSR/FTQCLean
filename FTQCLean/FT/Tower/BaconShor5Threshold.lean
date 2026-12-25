@@ -92,13 +92,6 @@ theorem cnt_congr {S T : Site P → Prop} (h : ∀ s, F s ≠ 0 → (S s ↔ T s
   rw [mem_cntSet, mem_cntSet]
   exact ⟨fun ⟨a, b, c⟩ => ⟨a, b, (h s b).mp c⟩, fun ⟨a, b, c⟩ => ⟨a, b, (h s b).mpr c⟩⟩
 
-theorem cnt_mono {S T : Site P → Prop} (h : ∀ s, F s ≠ 0 → S s → T s) :
-    cnt Φ F S ≤ cnt Φ F T := by
-  unfold cnt
-  refine card_le_card fun s hs => ?_
-  rw [mem_cntSet] at hs ⊢
-  exact ⟨hs.1, hs.2.1, h s hs.2.1 hs.2.2⟩
-
 theorem cnt_add {S T : Site P → Prop} (h : ∀ s, F s ≠ 0 → S s → T s → False) :
     cnt Φ F S + cnt Φ F T = cnt Φ F fun s => S s ∨ T s := by
   unfold cnt

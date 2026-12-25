@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.MalignantRefined
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.FT.LocationFlagSteane
 
 /-!
 # Examples and non-examples of Chapter 14
@@ -55,6 +56,7 @@ Procedure 14.1, Section 14.6.3, Table 5.1.
 -/
 
 open Finset
+open PauliFrame.FlagSteane (xErr)
 
 /-! ### Section 14.1.2: global errors are not local stochastic -/
 
@@ -324,16 +326,13 @@ def corrX (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
 def steaneEC (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
   corrX (corrZ v)
 
-/-- The single-qubit frames of the example. -/
-def xAt (i : Fin 7) : Symp (Fin 7) F2 := Symp.mk (Pi.single i 1) 0
-
 /-- A phase error on the qubit `i`. -/
 def zAt (i : Fin 7) : Symp (Fin 7) F2 := Symp.mk 0 (Pi.single i 1)
 
 /-- The leading EC of Figure 14.6 with its fault: a `Y` error on the first data qubit in the
 bit-flip step, whose `X` part enters the bit-flip syndrome and whose `Z` part stays on the data. -/
 def faultyLeadEC (v : Symp (Fin 7) F2) : Symp (Fin 7) F2 :=
-  corrX (corrZ v + xAt 0) + zAt 0
+  corrX (corrZ v + xErr 0) + zAt 0
 
 /-- The Steane wait exRec of Figure 14.6: the faulty leading EC, the transversal wait with a fault
 `Z₃`, and a fault-free trailing EC. -/
@@ -348,7 +347,7 @@ def zBar : Symp (Fin 7) F2 := Symp.mk 0 1
 
 /-- The case `E = X₂` of Figure 14.6: the frame after the exRec is `X₁ X₂ X₇ Z₁ Z₃ Z₆`. -/
 theorem waitExRec_x :
-    waitExRec (xAt 1) = Symp.mk ![1, 1, 0, 0, 0, 0, 1] ![1, 0, 1, 0, 0, 1, 0] := by
+    waitExRec (xErr 1) = Symp.mk ![1, 1, 0, 0, 0, 0, 1] ![1, 0, 1, 0, 0, 1, 0] := by
   decide
 
 /-- The case `E = Z₅` of Figure 14.6: the frame after the exRec is `Z₁ Z₃ Z₆`. -/
@@ -362,10 +361,10 @@ decoder after the exRec gives the logical `Y = X̄ Z̄` for `E = X₂` and the l
 `E = Z₅`, which differ by the nontrivial logical `X̄`. No noisy logical wait location determined
 by the decoded input and the faults inside the exRec simulates both. -/
 theorem fig_14_6 :
-    vDec V (xAt 1) ∈ V ∧ vDec V (zAt 4) ∈ V ∧
-      vDec V (waitExRec (xAt 1)) + (xBar + zBar) ∈ V ∧
+    vDec V (xErr 1) ∈ V ∧ vDec V (zAt 4) ∈ V ∧
+      vDec V (waitExRec (xErr 1)) + (xBar + zBar) ∈ V ∧
       vDec V (waitExRec (zAt 4)) + zBar ∈ V ∧
-      vDec V (waitExRec (xAt 1)) + vDec V (waitExRec (zAt 4)) ∉ V := by
+      vDec V (waitExRec (xErr 1)) + vDec V (waitExRec (zAt 4)) ∉ V := by
   have hD : DecoderSpec (Subtype.val : V → Symp (Fin 7) F2)
       (minWeightSympDecoder Subtype.val) V 1 :=
     ⟨iso, span_range_subtype_val V, dist, isSympDecoder_minWeightSympDecoder _ 1⟩
@@ -373,9 +372,9 @@ theorem fig_14_6 :
     have := hD.idealDec_add_mem le_rfl (Symp.dual V).zero_mem
       (⟨e, he, by rw [f2_add_self, add_zero]; exact V.zero_mem⟩ : Decodes V 1 e 0)
     rwa [add_zero] at this
-  have hwx : Symp.weight (xAt 1) ≤ 1 := by decide
+  have hwx : Symp.weight (xErr 1) ≤ 1 := by decide
   have hwz : Symp.weight (zAt 4) ≤ 1 := by decide
-  have ha : waitExRec (xAt 1) ∈ Symp.dual V := by
+  have ha : waitExRec (xErr 1) ∈ Symp.dual V := by
     rw [waitExRec_x, mem_dual_V]
     decide
   have hb : waitExRec (zAt 4) ∈ Symp.dual V := by
@@ -383,13 +382,13 @@ theorem fig_14_6 :
     decide
   have hva := vDec_add_self_mem dist ha
   have hvb := vDec_add_self_mem dist hb
-  have hY : waitExRec (xAt 1) + (xBar + zBar) ∈ V := by
+  have hY : waitExRec (xErr 1) + (xBar + zBar) ∈ V := by
     rw [waitExRec_x, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨![1, 1, 0], by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
   have hZ : waitExRec (zAt 4) + zBar ∈ V := by
     rw [waitExRec_z, mem_V, LinearCode.mem_ofGenerator, LinearCode.mem_ofGenerator]
     exact ⟨⟨0, by decide⟩, ⟨![1, 0, 1], by decide⟩⟩
-  have hX : waitExRec (xAt 1) + waitExRec (zAt 4) ∉ V := by
+  have hX : waitExRec (xErr 1) + waitExRec (zAt 4) ∉ V := by
     rw [waitExRec_x, waitExRec_z, mem_V, LinearCode.mem_ofGenerator]
     rintro ⟨⟨c, hc⟩, -⟩
     revert c
@@ -397,10 +396,10 @@ theorem fig_14_6 :
   refine ⟨hdec _ hwx, hdec _ hwz, add_mem_trans hva hY,
     add_mem_trans hvb hZ, fun h => hX ?_⟩
   have := V.add_mem (V.add_mem hva hvb) h
-  rwa [show vDec V (waitExRec (xAt 1)) + waitExRec (xAt 1) +
+  rwa [show vDec V (waitExRec (xErr 1)) + waitExRec (xErr 1) +
       (vDec V (waitExRec (zAt 4)) + waitExRec (zAt 4)) +
-      (vDec V (waitExRec (xAt 1)) + vDec V (waitExRec (zAt 4))) =
-      waitExRec (xAt 1) + waitExRec (zAt 4) by f2_abel] at this
+      (vDec V (waitExRec (xErr 1)) + vDec V (waitExRec (zAt 4))) =
+      waitExRec (xErr 1) + waitExRec (zAt 4) by f2_abel] at this
 
 /-! #### Eq. (14.15) fails for the 7-qubit code -/
 

@@ -114,7 +114,7 @@ theorem attempts_le_div {α : Type*} [Fintype α] {N : ℕ} {P x : ℝ} (hP0 : 0
   refine mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun a _ => sum_nonneg fun i _ =>
     pow_nonneg hx0 i) fun a _ => ?_) hP0
   rw [← one_div]
-  exact geom_sum_le_inv hx0 hx N
+  exact MasterTheorem.geom_le hx0 hx N
 
 /-- **An extended rectangle with one attempt per post-selected ancilla** (Gottesman,
 Section 14.5.2; AGP §8.3), as a function of the faults `ψ : Fin n → F` at its locations: the

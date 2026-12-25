@@ -55,9 +55,9 @@ theorem trStepS_reg_of_notMeas (had ph β : L → Bool) (o : Bool) (rX rZ : Site
   | meas q => exact absurd rfl (hx q)
   | wait q =>
     simp only [trStepS, trStepH]
-    split_ifs <;> simp [ATower.trEcs_reg, trStep, trGad]
+    split_ifs <;> simp [trEcs_reg, trStep, trGad]
   | _ =>
-    simp only [trStepS, trStepH, trStep, ATower.trEcs_reg, trGad]
+    simp only [trStepS, trStepH, trStep, trEcs_reg, trGad]
     constructor <;> split_ifs <;> rfl
 
 /-- The decoder writes the record of the measurements only. -/
@@ -110,11 +110,6 @@ record `κ`. -/
 noncomputable def sliceRec (lv : JLevel A R) (τ : lv.B.L → ℕ) (κ : A.C.L → Bool)
     (r : (lv.nextW τ).B.L → Bool) : lv.B.L → Bool :=
   decRecS lv.fP (lv.hadK κ) (lv.phK κ) lv.B.basis false fun s => r (Sum.inl (Sum.inr s))
-
-/-- The logical record of the next level is that of the decoded record. -/
-theorem roK_nextW (lv : JLevel A R) (τ : lv.B.L → ℕ) (κ : A.C.L → Bool)
-    (r : (lv.nextW τ).B.L → Bool) : (lv.nextW τ).roK κ r = lv.roK κ (sliceRec lv τ κ r) :=
-  rfl
 
 /-- The decoder that absorbs the waits, with the junk not named: for a circuit with a schedule and
 every register `inp`. -/

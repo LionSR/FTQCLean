@@ -345,18 +345,6 @@ def mbqcGates (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Matrix.unitaryGr
     {U | ∃ (j : ι) (θ : ℝ), U.val = Qubit.onSite j (toF2 (hadamard * rz θ))} ∪
     {U | ∃ c t : ι, c ≠ t ∧ U.val = Clifford.cnot c t}
 
-private theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {μ : ℂ}
-    (hμ : ‖μ‖ = 1) {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
-    μ • A ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff'] at hA ⊢
-  rw [star_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hA, Complex.star_def,
-    Complex.conj_mul', hμ]
-  simp
-
-private theorem rot_mem_unitaryGroup (t : ℝ) : Qubit.rot t ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Universality.rot_eq_rotAxis_ez]
-  exact (Universality.rotAxis_mem_specialUnitaryGroup Universality.normSq3_ez t).1
-
 /-- **Universality of measurement-based computation on cluster states** (Raussendorf and Briegel
 2001; Raussendorf, Browne and Briegel 2003, Section III): on every finite register, every unitary
 is a product of global phases, the single-qubit gates `H R_z(θ)` implemented by the measured
@@ -396,7 +384,8 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       refine ⟨?_, Subgroup.subset_closure (Or.inl (Or.inr ⟨j, -2 * φ, rfl⟩))⟩
       rw [toF2_hadamard_mul_rz]
       exact smul_mem_unitaryGroup (Complex.norm_exp_ofReal_mul_I φ)
-        (mul_mem Universality.qubitHadamard_mem_unitaryGroup (rot_mem_unitaryGroup φ))
+        (mul_mem Universality.qubitHadamard_mem_unitaryGroup
+        (Qubit.rot_mem_unitaryGroup φ))
     refine hcongr ?_ (hmul (hphase j (Complex.norm_exp_ofReal_mul_I (-φ))) hgen)
     rw [toF2_hadamard_mul_rz, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← Complex.exp_add]
     simp

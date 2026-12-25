@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CoherentDistillTower
 import FTQCLean.FT.Tower.CompiledDistilled
 import FTQCLean.FT.Tower.CoolingTower
 import FTQCLean.FT.Tower.DelayedMagic
@@ -532,12 +533,6 @@ theorem tInjD_waits_adaptLaw :
   (MInj.adaptLaw_withWaits tInjD tMag _).trans
     ((congrArg tInjD.adaptLaw embed_tMag).trans tInjD_adaptLaw)
 
-theorem tInj_waits_adaptLaw :
-    (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
-      fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
-  (MInj.adaptLaw_withWaits MTower.tInj tMag _).trans
-    ((congrArg MTower.tInj.adaptLaw embed_tMag).trans MTower.tInj_adaptLaw)
-
 theorem fLatent_tInjD_waits : FLatent (MInj.withWaits tInjD tMag) 2 :=
   fLatent_withWaits tInjD_latent tMag
 
@@ -617,7 +612,7 @@ theorem tInj_distilled_hoist_deph (r n : ℕ) {I : Type} [Fintype I] {p pz : ℝ
     norm_num
   have h := distill_hoist_deph_statDist_le _ tMagicD (Fac.depth r) n hp0 h0 h1 hth ν hν _ hμ
     (fun z x => WaitReset.zFault (z x, false)) fun _ _ => rfl
-  rw [tInj_waits_adaptLaw] at h
+  rw [QDistill.tInj_law] at h
   unfold dBound at h
   rw [Fac.dep_depth] at h
   simpa using h
@@ -641,7 +636,7 @@ theorem tInj_distilled_ad_cool (r n : ℕ) {I : Type} [Fintype I] {p γ : ℝ} (
         105 ^ (2 ^ r - 1) * (37 * (p + (1 - γ) ^ k)) ^ (2 ^ r) := by
   have h := distill_gad_cool_statDist_le _ tMagicD (Fac.depth r) n hp0 hγ hγ1 zero_le_one le_rfl
     k (by simpa using hth) η₀ h0 h1 ν hν
-  rw [tInj_waits_adaptLaw] at h
+  rw [QDistill.tInj_law] at h
   unfold dBound at h
   rw [Fac.dep_depth] at h
   simpa using h

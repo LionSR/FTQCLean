@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Stabilizer.QuantumTannerTypes
 
 /-!
@@ -43,38 +44,31 @@ section Overlap
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The overlap of two binary words: the positions where both are nonzero. -/
-def ov (x y : ι → F2) : ℕ := #{p | x p ≠ 0 ∧ y p ≠ 0}
-
-omit [Fintype ι] in
-theorem add_self_F2 (x : ι → F2) : x + x = 0 := by
-  funext p
-  exact CharTwo.add_self_eq_zero (x p)
-
 /-- `|x + y| + 2 ov(x, y) = |x| + |y|` over `F₂`. -/
 theorem hammingNorm_add_add_ov (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * ov x y = hammingNorm x + hammingNorm y := by
+    hammingNorm (x + y) + 2 * SingleShot.ov x y = hammingNorm x + hammingNorm y := by
   have k : ∀ a b : F2, ((if a + b ≠ 0 then 1 else 0) + 2 * (if a ≠ 0 ∧ b ≠ 0 then 1 else 0) :
       ℕ) = (if a ≠ 0 then 1 else 0) + (if b ≠ 0 then 1 else 0) := by decide
-  unfold hammingNorm ov
+  unfold hammingNorm SingleShot.ov
   simp only [Finset.card_filter, Pi.add_apply]
   rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun p _ => k (x p) (y p)
 
-theorem ov_comm (x y : ι → F2) : ov x y = ov y x := by
-  unfold ov; congr 1; ext p; simp [and_comm]
+theorem ov_comm (x y : ι → F2) : SingleShot.ov x y = SingleShot.ov y x := by
+  unfold SingleShot.ov; congr 1; ext p; simp [and_comm]
 
-theorem ov_le_left (x y : ι → F2) : ov x y ≤ hammingNorm x := by
-  unfold ov hammingNorm
+theorem ov_le_left (x y : ι → F2) : SingleShot.ov x y ≤ hammingNorm x := by
+  unfold SingleShot.ov hammingNorm
   exact Finset.card_le_card fun p hp => by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; exact hp.1
 
 /-- `ov(y + o, y) + ov(y, o) = |y|`. -/
-theorem ov_add_self (y o : ι → F2) : ov (y + o) y + ov y o = hammingNorm y := by
+theorem ov_add_self (y o : ι → F2) : SingleShot.ov (y + o) y + SingleShot.ov y o =
+    hammingNorm y := by
   classical
   have k1 : ∀ a b : F2, (a + b ≠ 0 ∧ a ≠ 0) ∨ (a ≠ 0 ∧ b ≠ 0) ↔ a ≠ 0 := by decide
   have k2 : ∀ a b : F2, a + b ≠ 0 → a ≠ 0 → b ≠ 0 → False := by decide
-  unfold ov hammingNorm
+  unfold SingleShot.ov hammingNorm
   rw [← Finset.card_union_of_disjoint]
   · congr 1
     ext p
@@ -87,11 +81,11 @@ theorem ov_add_self (y o : ι → F2) : ov (y + o) y + ov y o = hammingNorm y :=
 
 /-- `|x| ≤ ov(x + r + o, x) + ov(x, r) + ov(x, o)`. -/
 theorem ov_add3_ge (x r o : ι → F2) :
-    hammingNorm x ≤ ov (x + r + o) x + ov x r + ov x o := by
+    hammingNorm x ≤ SingleShot.ov (x + r + o) x + SingleShot.ov x r + SingleShot.ov x o := by
   classical
   have k : ∀ a b c : F2, a ≠ 0 →
       (a + b + c ≠ 0 ∧ a ≠ 0) ∨ (a ≠ 0 ∧ b ≠ 0) ∨ (a ≠ 0 ∧ c ≠ 0) := by decide
-  unfold ov hammingNorm
+  unfold SingleShot.ov hammingNorm
   calc #{p | x p ≠ 0} ≤ #((Finset.univ.filter fun p => (x + r + o) p ≠ 0 ∧ x p ≠ 0) ∪
         (Finset.univ.filter fun p => x p ≠ 0 ∧ r p ≠ 0) ∪
         (Finset.univ.filter fun p => x p ≠ 0 ∧ o p ≠ 0)) := by
@@ -216,7 +210,7 @@ theorem lnorm_le_of_isMin (hD : D.IsMin) (τ : Bool × Bool) (h : G) {c' r' : A 
   have hsum0 : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = 0 := by
     have : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = (c' + r') + D.own (i, j) h := by
       simp only [own]; abel
-    rw [this, he, add_self_F2]
+    rw [this, he, F2.vec_add_self]
   have hz : plc (i, j) h (c' + D.cl (i, j) h) + plc (i, j) h (r' + D.rl (i, j) h) = 0 := by
     rw [← map_add, hsum0, map_zero]
   obtain ⟨D', hD'C, hD'R⟩ : ∃ D' : Decomp CA CB Z,
@@ -247,7 +241,7 @@ theorem lnorm_le_of_isMin (hD : D.IsMin) (τ : Bool × Bool) (h : G) {c' r' : A 
     rw [colCnt_eq i j, colCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(colSupp y)) (i, j) h (D.C i) (c' + D.cl (i, j) h)
     have e : vw (i, j) h (D.C i) + (c' + D.cl (i, j) h) = c' := by
-      simp only [cl]; rw [add_comm c', ← add_assoc, add_self_F2, zero_add]
+      simp only [cl]; rw [add_comm c', ← add_assoc, F2.vec_add_self, zero_add]
     rw [e] at this
     exact this
   have hrow : rowCnt j (D.R j + plc (i, j) h (r' + D.rl (i, j) h)) + #(rowSupp (D.rl (i, j) h)) =
@@ -255,7 +249,7 @@ theorem lnorm_le_of_isMin (hD : D.IsMin) (τ : Bool × Bool) (h : G) {c' r' : A 
     rw [rowCnt_eq i j, rowCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(rowSupp y)) (i, j) h (D.R j) (r' + D.rl (i, j) h)
     have e : vw (i, j) h (D.R j) + (r' + D.rl (i, j) h) = r' := by
-      simp only [rl]; rw [add_comm r', ← add_assoc, add_self_F2, zero_add]
+      simp only [rl]; rw [add_comm r', ← add_assoc, F2.vec_add_self, zero_add]
     rw [e] at this
     exact this
   simp only [norm, hD'C, hD'R] at hle
@@ -382,13 +376,13 @@ def Stalled (Z : Sq A B → F2) (ε : ℝ) : Prop :=
 /-- In a stalled state, `2 ov(Z_v, x) < (2 - ε) |x|` for every local dual-tensor word. -/
 theorem Stalled.ov_lt {Z : Sq A B → F2} {ε : ℝ} (hs : Stalled CA CB Z ε) (τ : Bool × Bool)
     (h : G) {x : A × B → F2} (hx : x ∈ dualTensor CA CB) (hx0 : x ≠ 0) :
-    2 * (ov (vw τ h Z) x : ℝ) < (2 - ε) * hammingNorm x := by
+    2 * (SingleShot.ov (vw τ h Z) x : ℝ) < (2 - ε) * hammingNorm x := by
   have h1 := hs τ h x hx hx0
   have h2 := hammingNorm_add_plc τ h Z x
   have h3 := hammingNorm_add_add_ov (vw τ h Z) x
   have h2' : (hammingNorm (Z + plc τ h x) : ℝ) + hammingNorm (vw τ h Z) =
       hammingNorm Z + hammingNorm (vw τ h Z + x) := by exact_mod_cast h2
-  have h3' : (hammingNorm (vw τ h Z + x) : ℝ) + 2 * ov (vw τ h Z) x =
+  have h3' : (hammingNorm (vw τ h Z + x) : ℝ) + 2 * SingleShot.ov (vw τ h Z) x =
       hammingNorm (vw τ h Z) + hammingNorm x := by exact_mod_cast h3
   linarith
 
@@ -400,11 +394,12 @@ variable {Z : Sq A B → F2} (D : Decomp CA CB Z)
 -/
 theorem stall_own {ε : ℝ} (hs : Stalled CA CB Z ε) {τ : Bool × Bool} {h : G}
     (h0 : D.own τ h ≠ 0) :
-    ε * hammingNorm (D.own τ h) < 2 * ov (D.own τ h) (D.oth τ h) := by
+    ε * hammingNorm (D.own τ h) < 2 * SingleShot.ov (D.own τ h) (D.oth τ h) := by
   have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
   rw [D.vw_eq τ h] at h1
   have h2 := ov_add_self (D.own τ h) (D.oth τ h)
-  have h2' : (ov (D.own τ h + D.oth τ h) (D.own τ h) : ℝ) + ov (D.own τ h) (D.oth τ h) =
+  have h2' : (SingleShot.ov (D.own τ h + D.oth τ h) (D.own τ h) : ℝ) + SingleShot.ov (D.own τ h)
+    (D.oth τ h) =
       hammingNorm (D.own τ h) := by exact_mod_cast h2
   linarith
 

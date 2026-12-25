@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordLiftDecoder
+import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 
 /-!
 # The lifting step of Lemma 15.7: spacetime stabilizers as binary symplectic paths
@@ -119,25 +120,6 @@ theorem toMatrix_ne_zero (π : Pauli Q) : Pauli.toMatrix π ≠ 0 := fun h => by
   rw [h, Matrix.zero_mul] at this
   exact zero_ne_one this
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem symp_add_eq_zero_iff {a b : Symp Q F2} : a + b = 0 ↔ a = b := by
-  constructor
-  · intro h
-    funext i
-    have := congrFun h i
-    simp only [Pi.add_apply, Pi.zero_apply] at this
-    revert this
-    generalize a i = u
-    generalize b i = v
-    revert u v
-    decide
-  · rintro rfl
-    funext i
-    simp only [Pi.add_apply, Pi.zero_apply]
-    generalize a i = u
-    revert u
-    decide
-
 omit [DecidableEq Q] in
 theorem symp_mul_inv (ρ σ : Pauli Q) : (σ⁻¹ * ρ).toSymp = σ.toSymp + ρ.toSymp := by
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv]
@@ -173,7 +155,7 @@ theorem symp_of_mul_prj {G0 R : Pauli Q} (hG : G0.toSymp ≠ 0)
   have hm : Pauli.toMatrix (G0 * R) = c 0 • 1 := by
     rw [map_mul, hR', Matrix.mul_smul, hGG]
   have hs : (G0 * R).toSymp ≠ 0 := by
-    rw [GenPauli.toSymp_mul, Ne, symp_add_eq_zero_iff]
+    rw [GenPauli.toSymp_mul, Ne, F2.module_add_eq_zero_iff]
     exact fun e => hne.2 e.symm
   have ht2 := congrArg Matrix.trace hm
   rw [trace_toMatrix_of_ne hs, trace_smul, trace_one, smul_eq_mul] at ht2
@@ -267,7 +249,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 omit [DecidableEq Q] in
 theorem symp_eq_of {ρ σ : Pauli Q} (h : (σ⁻¹ * ρ).toSymp = 0) : σ.x = ρ.x ∧ σ.z = ρ.z := by
-  rw [symp_mul_inv, symp_add_eq_zero_iff] at h
+  rw [symp_mul_inv, F2.module_add_eq_zero_iff] at h
   exact ⟨congrArg Symp.x h, congrArg Symp.z h⟩
 
 omit [DecidableEq Q] in
@@ -437,8 +419,8 @@ theorem ptriv_offQ (π : Pauli Q) (q : Q) : PTriv (offQ π q) {q} := fun j hj =>
   simp [hj]
 
 theorem toMatrix_offQ (π : Pauli Q) (q : Q) : Pauli.toMatrix π = Pauli.toMatrix (offQ π q) *
-    (mpow (xq q) (boolOf (π.x q)) * mpow (zq q) (boolOf (π.z q))) := by
-  have e : mpow (xq q) (boolOf (π.x q)) * mpow (zq q) (boolOf (π.z q)) =
+    (GaugeFixing.pw (xq q) (boolOf (π.x q)) * GaugeFixing.pw (zq q) (boolOf (π.z q))) := by
+  have e : GaugeFixing.pw (xq q) (boolOf (π.x q)) * GaugeFixing.pw (zq q) (boolOf (π.z q)) =
       Pauli.toMatrix (⟨Pi.single q (π.x q), Pi.single q (π.z q), 0⟩ : Pauli Q) := by
     rw [mpow_xq, mpow_zq, pmat_x_mul_pmat_z, bf_boolOf, bf_boolOf]
     rfl
@@ -487,7 +469,7 @@ theorem prep_push (t : Bool) (q : Q) (π : Pauli Q) : ∃ ν : Bool → ℂ,
 theorem pkrS_eq (t : Bool) (q : Q) (c : Bool) : pkrS t q c =
     Pauli.toMatrix ((fun c => if c then sq (!t) q else 1) c) *
       prj (Pauli.toMatrix (sq t q)) (bf c) := by
-  cases c <;> simp [pkrS, pkr, mpow]
+  cases c <;> simp [pkrS, pkr, GaugeFixing.pw]
 
 /-- **Uniqueness at a preparation**: the flip is the bit of `q` anticommuting with the prepared
 eigenstate, and the operator after is the one before without its bits on `q`, possibly times
@@ -714,8 +696,6 @@ theorem sstep_of_fstep {β h p d : Bool} {op : Op Q} {l : L} {U W : PFrame L Q}
     rw [h1, h2]
     exact hxz
 
-theorem bf_eq_ite (b : Bool) : bf b = if b then 1 else 0 := rfl
-
 omit [DecidableEq Q] in
 theorem ite_mul_x (γ : Bool) (A B : Pauli Q) (j : Q) :
     (if γ then A * B else A).x j = A.x j + bf γ * B.x j := by
@@ -746,10 +726,6 @@ theorem prep_xz (β : Bool) (π : Pauli Q) (q : Q) (w' : (Q → F2) × (Q → F2
       cases β <;> simp_all
     · cases β <;> simp [hj, (hoff j hj).2]
 
-theorem f2_add_add_self (a b : F2) : a + (b + a) = b := by
-  revert a b
-  decide
-
 theorem meas_xz (β : Bool) (π : Pauli Q) (q : Q) (w' : (Q → F2) × (Q → F2)) (γ : Bool)
     (hγ : bf γ = if β then w'.1 q + π.x q else w'.2 q + π.z q)
     (hoff : ∀ j, j ≠ q → w'.1 j = π.x j ∧ w'.2 j = π.z j)
@@ -760,13 +736,13 @@ theorem meas_xz (β : Bool) (π : Pauli Q) (q : Q) (w' : (Q → F2) × (Q → F2
     rw [ite_mul_x, sq_x]
     by_cases hj : j = q
     · subst hj
-      cases β <;> simp_all [f2_add_add_self]
+      cases β <;> simp_all [F2.module_add_cancel_middle]
     · cases β <;> simp [hj, (hoff j hj).1]
   · funext j
     rw [ite_mul_z, sq_z]
     by_cases hj : j = q
     · subst hj
-      cases β <;> simp_all [f2_add_add_self]
+      cases β <;> simp_all [F2.module_add_cancel_middle]
     · cases β <;> simp [hj, (hoff j hj).2]
 
 /-- **A frame step over every symplectic step** (existence). -/

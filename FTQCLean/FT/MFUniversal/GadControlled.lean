@@ -40,6 +40,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open QCode (fin1Equiv)
 
 namespace HilbertMB
 
@@ -230,7 +231,7 @@ theorem ctlG_isGab {S : Finset W} {q : W} (hq : q ∉ S) {P : Lab S → Matrix F
     (hr : ∑ w ∈ insert q S, r w + s ≤ 1) (u' u : (W → F2) × (W → MemTower.κS → F2))
     (hu : ∀ w ∈ S, repWt (synE.symm (u.2 w)) ≤ r w) :
     ∃ s', r q + s' ≤ ∑ w ∈ insert q S, r w + s ∧
-      MemTower.sCodeF.IsGab 1 ((PL (labOf S u.1)).submatrix MemTower.eF MemTower.eF)
+      MemTower.sCodeF.IsGab 1 ((PL (labOf S u.1)).submatrix fin1Equiv fin1Equiv)
         (sliceAt q (placeOn (X := fun _ => Fin 7 → F2) (insert q S)
           (QCode.transversalOp (X := fun _ : Fin 7 => F2) Wc)) (repWords u') (repWords u)) s' := by
   have hrT : ∑ w ∈ insert q S, r w = r q + ∑ w ∈ S, r w := sum_insert hq
@@ -308,7 +309,7 @@ theorem isGaCoh_ctlG {S : Finset W} {q : W} (hq : q ∉ S) {P : Lab S → Matrix
     (hP : ∀ l, (P l)ᴴ * P l = 1) {PL : Lab S → Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     (hU : ∀ l, piKron (fun _ : Fin 7 => P l) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * PL l)
-    {P₀ : Lab S → Matrix F2 F2 ℂ} (hP₀ : ∀ l, (PL l).submatrix MemTower.eF MemTower.eF = P₀ l)
+    {P₀ : Lab S → Matrix F2 F2 ℂ} (hP₀ : ∀ l, (PL l).submatrix fin1Equiv fin1Equiv = P₀ l)
     (t : Lab S → F2) (ht : ∀ l, P₀ l (t l) 0 = 1)
     {Fs : Finset (Fin 7)} {s : ℕ} (hFs : Fs.card ≤ s)
     {Wc : Fin 7 → Matrix ({c // c ∈ insert q S} → F2) ({c // c ∈ insert q S} → F2) ℂ}
@@ -558,7 +559,7 @@ theorem gadOK_of_ctl {bit : W → Bool} {k : WLoc W} {S : Finset W} {q : W}
     (hP : ∀ l, (P l)ᴴ * P l = 1) {PL : Lab S → Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     (hU : ∀ l, piKron (fun _ : Fin 7 => P l) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
       DepthOne.sFrame.encoderMatrix DepthOne.sZero * PL l)
-    {P₀ : Lab S → Matrix F2 F2 ℂ} (hP₀ : ∀ l, (PL l).submatrix MemTower.eF MemTower.eF = P₀ l)
+    {P₀ : Lab S → Matrix F2 F2 ℂ} (hP₀ : ∀ l, (PL l).submatrix fin1Equiv fin1Equiv = P₀ l)
     (t : Lab S → F2) (ht : ∀ l, P₀ l (t l) 0 = 1) (hk : k.supp = insert q S)
     (hfam : k.fam = labFam (ctl1 S q P₀) S) {g : Fin 7 → WLoc (W × ECQ2)}
     (hcol : ∀ i : Fin 7, (mfGad W).gad k i.val = g i)

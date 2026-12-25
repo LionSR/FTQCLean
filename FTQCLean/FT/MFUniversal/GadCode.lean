@@ -20,7 +20,7 @@ codeword.
 
 ## Main definitions
 
-* `MFGad.dW`, `MFGad.Wk`, `MFGad.MRb`, `MFGad.wkEquiv`: data wires, workspace, syndrome register.
+* `MFGad.Wk`, `MFGad.MRb`, `MFGad.wkEquiv`: data wires, workspace, syndrome register.
 * `MFGad.maj7`, `MFGad.repMap`, `MFGad.repCode`: the repetition code of seven bits.
 * `MFGad.mfCodeOf`, `MFGad.mfRd`, `MFGad.mfCode`: the codes of a qubit and of a bit.
 
@@ -40,9 +40,6 @@ namespace HilbertMB
 open HilbertStrip SteaneCh Wire MemTower PauliFrame.TInjection
 
 namespace MFGad
-
-/-- **The data wire `i` of a block.** -/
-def dW (i : Fin 7) : ECQ2 := Sum.inl (Sum.inl (0, i))
 
 /-- **The workspace of a block**: the two ancilla blocks, the record bits, and the wires of the
 verifications. -/
@@ -145,7 +142,7 @@ noncomputable def mfCodeOf (b : Bool) : BlockCode Reg2 F2 MRb :=
 /-- **The classical decoding of the readout of a block**: the majority of the data wires of a
 block of a bit, the Hamming decoding of the data wires of a block of a qubit. -/
 def mfRd (b : Bool) (y : Reg2) : F2 :=
-  if b then maj7 fun i => y (dW i) else decodeBit fun i => y (dW i)
+  if b then maj7 fun i => y (CompiledEC.dq i) else decodeBit fun i => y (CompiledEC.dq i)
 
 /-- **Decoding a basis state gives the logical basis state of its classical decoding**, for
 both codes. -/
@@ -153,13 +150,14 @@ theorem mfRd_of_ne_zero (b : Bool) (l : F2) (r : MRb) (y : Reg2)
     (h : (mfCodeOf b).D (l, r) y ≠ 0) : mfRd b y = l := by
   obtain ⟨s, w⟩ := r
   have e : (mfCodeOf b).D (l, (s, w)) y =
-      (if b then repCode else sCodeF).D (l, s) (fun i => y (dW i)) *
+      (if b then repCode else sCodeF).D (l, s) (fun i => y (CompiledEC.dq i)) *
         (1 : Matrix Wk Wk ℂ) w (wkEquiv.symm y).2 := rfl
   have hz := left_ne_zero_of_mul (e ▸ h)
   by_contra hne
   apply hz
   cases b
-  · change star (DepthOne.sFrame.embed DepthOne.sZero (fun i => y (dW i)) (eF l, s)) = 0
+  · change star (DepthOne.sFrame.embed DepthOne.sZero (fun i => y (CompiledEC.dq i))
+      (QCode.fin1Equiv l, s)) = 0
     rw [star_eq_zero]
     exact Stab.embed_apply_eq_zero DepthOne.sFrame_zbar DepthOne.sFrame_xbar DepthOne.sFrame_dec
       DepthOne.sZero s hne

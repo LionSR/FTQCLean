@@ -281,14 +281,6 @@ def ofStabCode (S : StabCode ι) : CSSCode ι where
     rw [dotProduct_comm]
     exact (commute_ofX_ofZ_iff x z).1 (S.commute hx hz)
 
-theorem mem_ofStabCode_C_X {S : StabCode ι} {x : ι → F2} :
-    x ∈ (ofStabCode S).C_X ↔ (ofX x : Pauli ι) ∈ S :=
-  Iff.rfl
-
-theorem mem_ofStabCode_C_Z {S : StabCode ι} {z : ι → F2} :
-    z ∈ (ofStabCode S).C_Z ↔ (ofZ z : Pauli ι) ∈ S :=
-  Iff.rfl
-
 /-- The CSS code of the `X`-type and `Z`-type elements of `S` has a stabilizer contained in `S`;
 it is `S` exactly when `S` is CSS. -/
 theorem toStabCode_ofStabCode_le (S : StabCode ι) : (ofStabCode S).toStabCode ≤ S := by

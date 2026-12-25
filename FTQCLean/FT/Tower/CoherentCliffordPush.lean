@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.PauliProductInjection
 import FTQCLean.FT.Tower.CoherentCliffordGramRecord
+import FTQCLean.Quantum.EntanglementDistillation
 
 /-!
 # Lemma 15.7: the amplitude-level frame push and spacetime stabilizers
@@ -285,10 +287,6 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q]
 def PTriv (π : Pauli Q) (S : Finset Q) : Prop :=
   ∀ q ∈ S, π.x q = 0 ∧ π.z q = 0
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem vec_add_add_self (s x : Q → F2) : s + x + x = s := by
-  rw [add_assoc, F2.vec_add_self, add_zero]
-
 /-- **A Pauli operator trivial on `S` commutes with every matrix acting on `S`.** -/
 theorem isLocalMat_mul_toMatrix {S : Finset Q} {N : Matrix (Q → F2) (Q → F2) ℂ}
     (hN : IsLocalMat S N) {π : Pauli Q} (hπ : PTriv π S) :
@@ -300,14 +298,14 @@ theorem isLocalMat_mul_toMatrix {S : Finset Q} {N : Matrix (Q → F2) (Q → F2)
   have e : ∀ y : Q → F2, (t = y + π.x ↔ y = t + π.x) := fun y => by
     constructor
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.module_add_add_cancel]
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.module_add_add_cancel]
   simp only [e]
   rw [sum_ite_eq' univ (t + π.x), ite_eq_left (mem_univ _)]
   have htr : N (t + π.x) s = N t (s + π.x) := by
     have := hN.2 t (s + π.x) π.x fun q hq => (hπ q hq).1
-    rw [vec_add_add_self] at this
+    rw [F2.module_add_add_cancel] at this
     exact this
   rw [htr]
   by_cases h0 : N t (s + π.x) = 0
@@ -357,20 +355,12 @@ theorem act_eq_mono (V : PFrame L Q) (ξ : Cfg L Q → ℂ) :
   have e : ∀ y : Q → F2, (x = y + V.pauli.x ↔ y = x + V.pauli.x) := fun y => by
     constructor
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.module_add_add_cancel]
     · rintro rfl
-      rw [vec_add_add_self]
+      rw [F2.module_add_add_cancel]
   simp only [e]
   rw [sum_ite_eq' univ (x + V.pauli.x), ite_eq_left (mem_univ _)]
   ring
-
-theorem star_mul_self_I_pow (n : ℕ) : star (Complex.I ^ n) * Complex.I ^ n = 1 := by
-  rw [Complex.star_def, map_pow, Complex.conj_I, ← mul_pow, neg_mul, Complex.I_mul_I, neg_neg,
-    one_pow]
-
-theorem star_mul_self_neg_one_pow (n : ℕ) : star ((-1 : ℂ) ^ n) * (-1 : ℂ) ^ n = 1 := by
-  rw [Complex.star_def, map_pow, map_neg, map_one, ← mul_pow]
-  norm_num
 
 omit [DecidableEq L] [Fintype Q] [DecidableEq Q] in
 theorem star_mul_self_ph {V : PFrame L Q} (hV : ∀ l b, star (V.cph l b) * V.cph l b = 1)
@@ -393,7 +383,8 @@ theorem star_mul_self_mono {V : PFrame L Q} (hV : ∀ l b, star (V.cph l b) * V.
           (star ((-1 : ℂ) ^ (V.pauli.z ⬝ᵥ (p.2 + V.pauli.x)).val) *
             (-1) ^ (V.pauli.z ⬝ᵥ (p.2 + V.pauli.x)).val)) := by ring
     _ = 1 := by
-      rw [star_mul_self_ph hV, star_mul_self_I_pow, star_mul_self_neg_one_pow, one_mul, one_mul]
+      rw [star_mul_self_ph hV, BellPair.star_I_pow_mul_self,
+        PauliProductInjection.star_sign_mul_self, one_mul, one_mul]
 
 end PFrame
 

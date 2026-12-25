@@ -226,7 +226,7 @@ theorem prodUpTo_encL_mem_vGate (c : Fin 3) {Y : ℕ → Matrix Reg Reg ℂ}
       ∃ o, M = (MemEC.encOp n : MemEC.QOp (Fin 7) Unit).gate () o := by
     intro n hn
     have hYn := hY n (by rw [hlen]; exact hn)
-    rw [encL_eq, getD_map_of_lt _ (by simpa using hn) 0,
+    rw [encL_eq, FTQCLean.Cert.PMat.getD_map_of_lt _ _ 0 _ (by simpa using hn),
       List.getD_eq_getElem _ _ (by simpa using hn), List.getElem_range] at hYn
     obtain ⟨k, hk⟩ := hYn
     obtain ⟨o, ho⟩ := exists_encW_op hb (isEncOp_encOp hn) k
@@ -306,7 +306,8 @@ theorem supp_vSubE_subset {l : ℕ} (hl : l < 38) {i : ℕ} (hi : i < vlen l) :
     ((vSubE l).getD i (WLoc.idle ∅)).supp ⊆ vSupp l := by
   by_cases h3 : l < 3
   · rw [vlen, vSubE, dite_eq_left h3, length_encL] at hi
-    rw [vSubE, dite_eq_left h3, encL_eq, getD_map_of_lt _ (by simpa using hi) 0,
+    rw [vSubE, dite_eq_left h3, encL_eq, FTQCLean.Cert.PMat.getD_map_of_lt _ _ 0 _
+      (by simpa using hi),
       List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_range,
       show vSupp l = (blkSet ⟨l, h3⟩).disjSum ∅ from vSupp_prep ⟨l, h3⟩]
     refine (supp_encW_subset _ _).trans fun w hw => ?_
@@ -367,7 +368,7 @@ theorem prodUpTo_vGroup_mem (F : Finset ℕ) {l : ℕ} (hl : l < 38)
     fun i hi => getD_flatMap_range_sum vSubE vlen (fun _ => rfl) _ 38 l hl i hi
   by_cases hlF : l ∈ F.image vGrp
   · rw [vGrpSet, ite_eq_left hlF, faultSet, ← supportedOperators_eq_span_piKron]
-    refine isSupportedOn_prodUpTo fun i hi => ?_
+    refine MemEC.isSupportedOn_prodUpTo_of _ _ fun i hi => ?_
     have hsub := supp_vSubE_subset hl hi
     have hYi := hY i hi
     by_cases hiF : vStart l + i ∈ F
@@ -497,18 +498,6 @@ theorem mem_prodSet_pSet {F : Finset ℕ} {n : ℕ} (hn : vList.length ≤ n)
 
 /-! ### The decoded data wires -/
 
-/-- The projector of a qubit on `0`, read on the logical qubit of the Steane code. -/
-theorem hZ_zero_submatrix_eF :
-    (hZ 0).submatrix MemTower.eF.symm MemTower.eF.symm = AdaptiveCM.projL 0 := by
-  ext x x'
-  have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
-    rw [Fin.fin_one_eq_zero i, h]⟩
-  rw [AdaptiveCM.projL_apply, submatrix_apply, hZ, of_apply]
-  change (if x 0 = x' 0 ∧ x' 0 = 0 then (1 : ℂ) else 0) = if x = x' ∧ x 0 = 0 then 1 else 0
-  by_cases h : x 0 = x' 0
-  · simp [hx.2 h]
-  · simp [h, mt hx.1 h]
-
 /-- **The logical projector on `|0⟩` of the code of a qubit with the environments, pulled
 back**, is the logical projector of the Steane code on the data wires. -/
 theorem mfCode_conj_log {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 → Eb) :
@@ -520,7 +509,7 @@ theorem mfCode_conj_log {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 �
   rw [MemTower.envExt_conj_log,
     show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
     BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log,
-    hZ_zero_submatrix_eF]
+    MemTower.hZ_submatrix_eF]
   rfl
 
 /-- **The filter of the code of a qubit with the environments, pulled back**, is the filter of
@@ -764,7 +753,7 @@ theorem gadOK_prep0 {bit : W → Bool} (q : W) (h : (prep0 q).Ok bit) :
       rw [gad_prep0] at hc
       obtain ⟨A, hA⟩ := WSpec.cohIdealOn_resK q g0
         (KFam.CohIdealOn.of_spanLE hc (WLoc.spanLE_map_liftK _ _)) k
-      rw [pSet, ite_eq_right hF, hA, esl_sum]
+      rw [pSet, ite_eq_right hF, hA, Kit.esl_sum]
       refine Submodule.sum_mem _ fun a _ => ?_
       rw [EnvSlice.esl_kron]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)

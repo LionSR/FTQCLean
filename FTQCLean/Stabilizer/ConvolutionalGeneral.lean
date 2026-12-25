@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Machine.AtomArray
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Stabilizer.ConvolutionalEncoding
 import FTQCLean.Clifford.LogicalEncoder
@@ -370,27 +371,6 @@ theorem linearIndependent_of_inner_eq {X n : Type*} [Fintype n] [DecidableEq X] 
     Finset.sum_ite_eq, hi, ↓reduceIte, dotProduct_zero] at this
   exact (mul_eq_zero.1 this).resolve_right hc
 
-/-- A diagonal operator whose entries depend only on the configuration on `S` is supported on
-`S`. -/
-theorem isSupportedOn_diagonal_of {ι : Type*} [Fintype ι] {S : Finset ι}
-    {d : (ι → ZMod 2) → ℂ} (hd : ∀ σ τ, (∀ v ∈ S, σ v = τ v) → d σ = d τ) :
-    (diagonal d).IsSupportedOn S := by
-  refine ⟨fun σ τ ⟨v, _, hne⟩ => diagonal_apply_ne _ fun h => hne (h ▸ rfl),
-    fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-  by_cases hστ : σ = τ
-  · subst hστ
-    have : σ' = τ' := funext fun v => by
-      by_cases hv : v ∈ S
-      · rw [← h1 v hv, ← h2 v hv]
-      · exact h4 v hv
-    subst this
-    rw [diagonal_apply_eq, diagonal_apply_eq, hd σ σ' h1]
-  · obtain ⟨v, hv⟩ : ∃ v, σ v ≠ τ v := by
-      by_contra h; push Not at h; exact hστ (funext h)
-    have hvS : v ∈ S := by by_contra hvS; exact hv (h3 v hvS)
-    have : σ' ≠ τ' := fun h => hv (by rw [h1 v hvS, h2 v hvS, h])
-    rw [diagonal_apply_ne _ hστ, diagonal_apply_ne _ this]
-
 /-! ### Definition 9.3 -/
 
 /-- **A qubit quantum convolutional code** (Gottesman, Definition 9.3, p. 146), given by its
@@ -602,7 +582,7 @@ theorem card_regionR (ℓ i : ℕ) : (regionR (a := a) (r := r) (t := t) ℓ i).
 
 theorem isSupportedOn_projR (ℓ i : ℕ) (β : BSite r ℓ → ZMod 2) :
     (projR (a := a) (t := t) ℓ i β).IsSupportedOn (regionR ℓ i) := by
-  refine isSupportedOn_diagonal_of fun σ τ h => ?_
+  refine AtomArray.isSupportedOn_diagonal fun σ τ h => ?_
   have : truncB ℓ (i + 1) (pb σ) = truncB ℓ (i + 1) (pb τ) := by
     rw [truncB_eq, truncB_eq]
     funext b

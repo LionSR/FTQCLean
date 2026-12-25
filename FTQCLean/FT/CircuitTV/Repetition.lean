@@ -136,7 +136,7 @@ theorem repetition_theta (n T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         ((T + 1 : ℕ) : ℝ) * (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
               (detectorsTM (TSched.ofSched (repSched n) T) ∅ fun _ : Unit => obsRow (zL n))
               (faultModelT (TSched.ofSched (repSched n) T)) dec d₀
               (vecMulVec (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
@@ -147,7 +147,7 @@ theorem repetition_theta (n T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
             (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched n) (T := T) (zL n))
               (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
                 (zSpan_le_dual_bot (repSched n)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
           (detectorsTM (TSched.ofSched (repSched n) T) ∅ fun _ : Unit => obsRow (zL n))
           (faultModelT (TSched.ofSched (repSched n) T))
           (memDemTM (TSched.ofSched (repSched n) T) ∅
@@ -191,7 +191,7 @@ theorem repetition_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
             ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
               (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
+              statDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
                   (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
                     fun _ : Unit => obsRow (zL m))
                   (faultModelT (TSched.ofSched (repSched m) (T m)))
@@ -252,7 +252,7 @@ theorem repetition_family_explicit (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
             ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
               (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
+              statDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
                   (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
                     fun _ : Unit => obsRow (zL m))
                   (faultModelT (TSched.ofSched (repSched m) (T m)))

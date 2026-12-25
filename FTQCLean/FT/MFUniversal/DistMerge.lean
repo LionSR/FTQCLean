@@ -264,7 +264,7 @@ theorem exists_eq_sum_kronecker_of_esl [Finite Eb] (G : KFam (W → F2))
       obtain ⟨R, hR, rfl⟩ := hV M hM
       choose Q hQ using fun a => exists_submatrix_kronecker_eq_one (hR a) E
       refine ⟨Q, ?_⟩
-      rw [KFam.sum_kronecker_left, submatrix_sum]
+      rw [sum_kronecker, submatrix_sum]
       refine Finset.sum_congr rfl fun a _ => ?_
       rw [← Matrix.one_mul E, mul_kronecker_mul, ← submatrix_mul_equiv _ _ _
         (ancEquiv a₀ Eb).symm, submatrix_liftI_kronecker_one, hQ a, ← mul_kronecker_mul,
@@ -395,7 +395,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
       f (K * j.val + s) = R.loc (slotIx n K (j, ⟨s, hs⟩)) := locN_slotIx R
   -- the merged locations
   let loc0 : Fin (n + 2) → KFam ((W → F2) × (W → AncEnv a₀ Eb)) := fun j =>
-    DepthOne.kReindex (ancEquiv a₀ Eb).symm (KFam.chain f (K * j.val) K)
+    BlockCode.reindexFam (ancEquiv a₀ Eb).symm (KFam.chain f (K * j.val) K)
   have hloc_local : ∀ j k, IsBlockLocal ((loc0 j).op k) (blk j) := by
     intro j k
     refine isBlockLocal_submatrix_ancEquiv (T := univ.filter fun x : W × A => x.1 ∈ blk j) ?_
@@ -448,7 +448,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
     rw [hin]
   have htr : (ancEnvState a₀ R.env).trace = 1 := by
     have h := congrArg Matrix.trace hinit
-    rwa [DepthOne.trace_submatrix_equiv, R.toCohRealization.toShadow.trace_initState,
+    rwa [trace_submatrix_equiv, R.toCohRealization.toShadow.trace_initState,
       trace_kronecker, trace_vecMulVec, dotProduct_comm, C.input_norm, one_mul] at h
   let r0 : C.CohLocalRealization blk (AncEnv a₀ Eb) F :=
     .ofShadow
@@ -480,7 +480,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
         rw [← hloc]
         exact StripCircuit.Realization.state_succ _ m
       rw [h1, ih (by omega)]
-      change (DepthOne.kReindex (ancEquiv a₀ Eb).symm (KFam.chain f (K * m) K)).app _ = _
+      change (BlockCode.reindexFam (ancEquiv a₀ Eb).symm (KFam.chain f (K * m) K)).app _ = _
       rw [DepthOne.app_kReindex, Nat.mul_succ]
       refine congrArg (fun M : Matrix ((W × A → F2) × (W × A → Eb))
         ((W × A → F2) × (W × A → Eb)) ℂ =>

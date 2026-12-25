@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.MeasSim
+import FTQCLean.FT.MFGeneral.StabRun
 /-!
 # Runs of the translation of a program (Section 15.3.1)
 
@@ -240,7 +241,7 @@ theorem compileP_sim {n t : ℕ} (ht : 2 * t < L + Fintype.card O) (hn : t ≤ n
           | fault _ h => exact h.resolve_right fun h => hk h.1
         rw [h0]
         exact hr i fun h => absurd h.1 (Nat.lt_irrefl _)
-      · rw [hst.eq_of_ne hil]
+      · rw [hst.agree hil]
         exact hr i fun h => hi ⟨by omega, h.2⟩
     obtain ⟨c₂, B₂', s₂', r', rfl, hrun, hc₂, hr', ⟨M, hM, hp₂⟩, hx₂⟩ :=
       ih (l := l + 1) (by omega)

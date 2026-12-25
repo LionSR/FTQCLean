@@ -74,10 +74,12 @@ one first rephases it (`CliffordMeasurement.exists_rephase_pow_eq_one`).
 -/
 
 open Finset Matrix
-open CliffordMeasurement (ω eigProj zpowMod zpowMod_add zpowMod_zero zpowMod_mul_eigProj
+open CliffordMeasurement (eigProj zpowMod zpowMod_add zpowMod_zero zpowMod_mul_eigProj
   eigProj_mul_eigProj sum_eigProj sum_mulShift_ω)
 open PauliFrame.CatMeasCircuit (repProd)
 open VerifiedCatChain (descProd)
+open ZMod (stdAddChar)
+open Clifford (qubitX)
 
 namespace QCode
 
@@ -95,7 +97,7 @@ for the eigenvalue `ω^o`. For `r = 2` this is `QCode.IsCliffRound`. -/
 def IsQuditRound (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : ZMod r)
     (K : Matrix (∀ i, X i) (∀ i, X i) ℂ) : Prop :=
   ∃ F : ZMod r → Matrix (∀ i, X i) (∀ i, X i) ℂ, (∀ b, F b ∈ siteErrors X s) ∧
-    K = ∑ b, F b * zpowMod U b ∧ (s = 0 → ∀ b, F b = ω (-(o * b)) • F 0)
+    K = ∑ b, F b * zpowMod U b ∧ (s = 0 → ∀ b, F b = stdAddChar (-(o * b)) • F 0)
 
 /-- The rounds with `s` faults reporting `o` form a subspace. -/
 def quditRoundSpace (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : ZMod r) :
@@ -112,10 +114,6 @@ def quditRoundSpace (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : ZM
     refine ⟨c • F, fun b => Submodule.smul_mem _ _ (hF b), ?_, fun hs b => ?_⟩
     · simp only [Pi.smul_apply, Matrix.smul_mul, Finset.smul_sum]
     · simp only [Pi.smul_apply, h hs b, smul_comm c]
-
-theorem mem_quditRoundSpace {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ} {o : ZMod r}
-    {K : Matrix (∀ i, X i) (∀ i, X i) ℂ} : K ∈ quditRoundSpace U s o ↔ IsQuditRound U s o K :=
-  Iff.rfl
 
 theorem IsQuditRound.mono {U K : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s s' : ℕ} {o : ZMod r}
     (h : IsQuditRound U s o K) (hs : s ≤ s') : IsQuditRound U s' o K := by
@@ -231,27 +229,28 @@ theorem IsLogicalOrder.round_step {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {Ub
     ∃ G' ∈ siteErrors X (s + w), K * G * D.enc.toMatrix * eigProj Ubar c =
       G' * D.enc.toMatrix * eigProj Ubar c ∧ (s = 0 → w = 0 → o ≠ c → G' = 0) := by
   obtain ⟨F, hF, rfl, h0⟩ := hK
-  have hP : ∀ b : ZMod r, zpowMod Ubar b * eigProj Ubar c = ω (b * c) • eigProj Ubar c :=
+  have hP : ∀ b : ZMod r, zpowMod Ubar b * eigProj Ubar c = stdAddChar (b * c) • eigProj Ubar c :=
     fun b => zpowMod_mul_eigProj hU.pow_eq_one b c
   by_cases hsw : s = 0 ∧ w = 0
   · obtain ⟨rfl, rfl⟩ := hsw
     obtain ⟨l, rfl⟩ := exists_eq_smul_one_of_mem_siteErrors_zero hG
-    refine ⟨((∑ b : ZMod r, ω (b * (c - o))) * l) • F 0,
+    refine ⟨((∑ b : ZMod r, stdAddChar (b * (c - o))) * l) • F 0,
       Submodule.smul_mem _ _ (hF 0), ?_, fun _ _ hoc => ?_⟩
     · have hb : ∀ b : ZMod r, F b * zpowMod U b * (l • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ)) *
           D.enc.toMatrix * eigProj Ubar c =
-          (ω (b * (c - o)) * l) • (F 0 * D.enc.toMatrix * eigProj Ubar c) := by
+          (stdAddChar (b * (c - o)) * l) • (F 0 * D.enc.toMatrix * eigProj Ubar c) := by
         intro b
         have e1 : F b * zpowMod U b * (l • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ)) *
             D.enc.toMatrix * eigProj Ubar c =
-            (ω (-(o * b)) * l) • (F 0 * (zpowMod U b * D.enc.toMatrix) * eigProj Ubar c) := by
+            (stdAddChar (-(o * b)) * l) • (F 0 * (zpowMod U b * D.enc.toMatrix) * eigProj Ubar
+              c) := by
           rw [h0 rfl b]
           simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_assoc,
             smul_smul]
           congr 1
           ring
         have e2 : F 0 * (zpowMod U b * D.enc.toMatrix) * eigProj Ubar c =
-            ω (b * c) • (F 0 * D.enc.toMatrix * eigProj Ubar c) := by
+            stdAddChar (b * c) • (F 0 * D.enc.toMatrix * eigProj Ubar c) := by
           rw [zpowMod, hU.pow_mul_enc, ← zpowMod, Matrix.mul_assoc, Matrix.mul_assoc, hP b,
             Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_assoc]
         rw [e1, e2, smul_smul]
@@ -262,11 +261,11 @@ theorem IsLogicalOrder.round_step {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {Ub
       simp only [Finset.sum_mul, Matrix.sum_mul, hb, ← Finset.sum_smul, Matrix.smul_mul]
     · simp [sum_mulShift_ω, sub_ne_zero.2 (Ne.symm hoc)]
   · choose G' hG' hGU using fun b : ZMod r => hU.push_pow hw hG b.val
-    refine ⟨∑ b, ω (b * c) • (F b * G' b),
+    refine ⟨∑ b, stdAddChar (b * c) • (F b * G' b),
       Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (mul_mem_siteErrors (hF b) (hG' b)),
       ?_, fun hs hw' => absurd ⟨hs, hw'⟩ hsw⟩
     have hb : ∀ b : ZMod r, F b * zpowMod U b * G * D.enc.toMatrix * eigProj Ubar c =
-        ω (b * c) • (F b * G' b) * D.enc.toMatrix * eigProj Ubar c := by
+        stdAddChar (b * c) • (F b * G' b) * D.enc.toMatrix * eigProj Ubar c := by
       intro b
       calc F b * zpowMod U b * G * D.enc.toMatrix * eigProj Ubar c
           = F b * (U ^ b.val * G * D.enc.toMatrix) * eigProj Ubar c := by
@@ -614,7 +613,7 @@ variable {r : ℕ} [NeZero r]
 
 /-- The amplitude `⟨μ| F† |c⟩ = ω^{-μ c} / √r` of the readout of a cat qudit after the inverse
 Fourier transform. -/
-noncomputable def qAmp (μ c : ZMod r) : ℂ := ((Real.sqrt r : ℝ) : ℂ)⁻¹ * ω (-(μ * c))
+noncomputable def qAmp (μ c : ZMod r) : ℂ := ((Real.sqrt r : ℝ) : ℂ)⁻¹ * stdAddChar (-(μ * c))
 
 variable (r) in
 /-- **The controlled gate `C−W` of eq. (13.19)** on a data qubit and a cat qudit (the pair
@@ -780,7 +779,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W
   rw [piKron_smul_one, piKron_smul_one, smul_smul]
   congr 1
   simp only [qAmp, mul_zero, neg_zero, AddChar.map_zero_eq_one, mul_one, Finset.prod_mul_distrib,
-    ← CliffordMeasurement.addChar_sum, Finset.sum_mul, Finset.sum_neg_distrib]
+    ← AddChar.map_sum_eq_prod, Finset.sum_mul, Finset.sum_neg_distrib]
   ring
 
 /-- **One round with a qudit cat state passing the `s`-filter of the cat code** (for example a
@@ -1007,7 +1006,7 @@ def zeroVec : (Fin 1 → F2) → ℂ := fun s => if s 0 = 0 then 1 else 0
 /-- **The spectral projectors of `S̄† = diag(1, -i)`**, entrywise. -/
 theorem eigProj_sDag_mulVec_apply (c : ZMod 4) (y : (Fin 1 → F2) → ℂ) (s : Fin 1 → F2) :
     (eigProj (phL (Complex.I ^ 3)) c *ᵥ y) s =
-      (4 : ℂ)⁻¹ * (∑ b : ZMod 4, ω (-(c * b)) *
+      (4 : ℂ)⁻¹ * (∑ b : ZMod 4, stdAddChar (-(c * b)) *
         (if s 0 = 0 then 1 else (Complex.I ^ 3) ^ b.val)) * y s := by
   simp only [eigProj, Matrix.smul_mulVec, Matrix.sum_mulVec, zpowMod, phL_pow, Pi.smul_apply,
     Finset.sum_apply, phL_mulVec_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
@@ -1050,7 +1049,7 @@ theorem xL_eigProj_sDag {c : ZMod 4} (hc : c ≠ 0) (y : (Fin 1 → F2) → ℂ)
   · simp only [hs, h11, show (1 : F2) ≠ 0 by decide, ↓reduceIte, mul_zero]
     rw [eigProj_sDag_mulVec_apply]
     simp only [↓reduceIte, mul_one]
-    have hsum : ∑ b : ZMod 4, ω (-(c * b)) = 0 := by
+    have hsum : ∑ b : ZMod 4, stdAddChar (-(c * b)) = 0 := by
       have := sum_mulShift_ω (r := 4) (-c)
       simp only [neg_eq_zero, hc, ↓reduceIte] at this
       rw [← this]
@@ -1059,13 +1058,13 @@ theorem xL_eigProj_sDag {c : ZMod 4} (hc : c ≠ 0) (y : (Fin 1 → F2) → ℂ)
     ring
 
 /-- The one-qubit `X` is unitary. -/
-theorem xOne_mem_unitaryGroup : xOne ∈ Matrix.unitaryGroup F2 ℂ := by
+theorem xOne_mem_unitaryGroup : qubitX ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h01 : (0 : F2) ≠ 1 := by decide
-  have hx : xOneᴴ = xOne := by
+  have hx : Clifford.qubitXᴴ = qubitX := by
     ext a b
-    simp only [Matrix.conjTranspose_apply, xOne, Matrix.of_apply]
+    simp only [Matrix.conjTranspose_apply, qubitX, Matrix.of_apply]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [h11, h01, h01.symm]
   rw [hx]
@@ -1073,7 +1072,7 @@ theorem xOne_mem_unitaryGroup : xOne ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Matrix.mul_apply, show (Finset.univ : Finset F2) = {0, 1} by decide,
     Finset.sum_pair (by decide)]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [xOne, h11]
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [qubitX, h11]
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ] {F : Steane713.code.Frame (Fin 1) κ}
   {z : F.toLogicalFrame.ZeroState}
@@ -1131,7 +1130,7 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
     {E : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ}
     (hE : E ∈ siteErrors (fun _ : Fin 7 => F2) s) (ψ : (Fin 7 → F2) → ℂ) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep zeroVec
-      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) = 0 then 1 else xOne)) *ᵥ
+      ((E * FT.transversal1 (fun _ => if qmaj 1 (fun i => ∑ j, m i j) = 0 then 1 else qubitX)) *ᵥ
         (repProd (fun i => round (fun _ => phOne Complex.I) (γ i) (G i) (M i) (m i)) B (2 * 1) *ᵥ
           (B₀ *ᵥ ψ)))
       (f₀ + ((∑ i ∈ range (2 * 1 + 1), (sc i + (T i).card + (T' i).card) +
@@ -1145,7 +1144,7 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
   have hA := fun i (_ : i ≤ 2 * 1) => round_isQuditRound hu (m i) (hγ i) (hG i) (hM i)
   by_cases hc : c = 0
   · have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate 1
-        (E * FT.transversal1 (fun _ => if c = 0 then 1 else xOne)) s := by
+        (E * FT.transversal1 (fun _ => if c = 0 then 1 else qubitX)) s := by
       simp only [hc, ↓reduceIte]
       refine F.transversal1_isFTGate z hMin steane_distGE (fun _ => one_mem _) ?_ hE
       rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]
@@ -1153,7 +1152,7 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
     rw [Matrix.one_mulVec, show qmaj 1 (fun i => ∑ j, m i j) = 0 from hc, eigProj_sDag_zero]
     exact ⟨_, rfl⟩
   · have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate xL
-        (E * FT.transversal1 (fun _ => if c = 0 then 1 else xOne)) s := by
+        (E * FT.transversal1 (fun _ => if c = 0 then 1 else qubitX)) s := by
       simp only [hc, ↓reduceIte]
       refine F.transversal1_isFTGate z hMin steane_distGE (fun _ => xOne_mem_unitaryGroup) ?_ hE
       rw [FT.transversal1]

@@ -137,9 +137,6 @@ noncomputable def refineLR (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ
     rw [hR]
     exact exists_disjoint_witness_refined D Φ
 
-theorem refineLR_malignant (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ) :
-    (refineLR R hR).malignant = refinedPairs D := rfl
-
 theorem card_two_of_mem_refineLR (R : LevelReduction N₁ N₀) (hR : ∀ Φ, R.bad Φ = badX D.nodup Φ)
     {j : D.L} {S : Finset (Site D.prog)} (hS : S ∈ (refineLR R hR).malignant j) : #S = 2 :=
   (mem_powersetCard.mp (mem_refinedPairs.mp hS).1).2

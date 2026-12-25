@@ -164,7 +164,7 @@ theorem rotated_good_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
         ∀ {k : ℕ}, d ≤ 2 * k → k ≤ d →
         ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) * ((d.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (rotSched d) T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched (rotSched d) T))
               (detectorsTM (TSched.ofSched (rotSched d) T) ∅
                 fun _ : Unit => obsRow (zrow d 0))
               (faultModelT (TSched.ofSched (rotSched d) T)) dec d₀
@@ -177,7 +177,7 @@ theorem rotated_good_theta (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p)
               (fun _ : Unit => dataZ (S := rotSched d) (T := T) (zrow d 0))
               (zeroInput (S := rotSched d) (T := T) (zSpan (rotSched d))
                 (zSpan_le_dual_bot (rotSched d)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (rotSched d) T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched (rotSched d) T))
           (detectorsTM (TSched.ofSched (rotSched d) T) ∅ fun _ : Unit => obsRow (zrow d 0))
           (faultModelT (TSched.ofSched (rotSched d) T))
           (memDemTM (TSched.ofSched (rotSched d) T) ∅

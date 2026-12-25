@@ -81,12 +81,6 @@ def envCond (En : Finset B) (Eb : Type) : C.LocCond (B → Eb) :=
 
 variable {C blk}
 
-/-- An environment block may be treated as an ordinary block. -/
-theorem envCond_mono {En En' : Finset B} (h : En' ⊆ En) {Eb : Type} {j : Fin (n + 2)} {m : M}
-    {K : KFam ((B → Lb) × (B → Eb))} {cl : K.idx → C.O j} (hK : C.envCond blk En Eb j m K cl) :
-    C.envCond blk En' Eb j m K cl :=
-  fun k => ⟨(hK k).1, fun ε ε' => ((hK k).2 ε ε').mono (compl_subset_compl.2 h)⟩
-
 /-- Without environment blocks the condition is block-locality. -/
 theorem envCond_empty_iff {Eb : Type} {j : Fin (n + 2)} {m : M}
     {K : KFam ((B → Lb) × (B → Eb))} {cl : K.idx → C.O j} :

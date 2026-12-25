@@ -94,9 +94,7 @@ theorem badFaults_count_le (c : Symp (Fin 5) F2) : (badFaults c).count ≤ 2 := 
 theorem hookPat_badFaults (c : Symp (Fin 5) F2) :
     hookPat (badFaults c) = fun k => if k = 2 ∨ k = 3 then 1 else 0 := by
   funext k
-  fin_cases k <;> simp [hookPat, badFaults, tailPat, Fin.sum_univ_five, CharTwo.add_self_eq_zero]
-
-theorem f2_zero_or_one (a : F2) : a = 0 ∨ a = 1 := by decide +revert
+  fin_cases k <;> simp [hookPat, badFaults, sufN, Fin.sum_univ_five, CharTwo.add_self_eq_zero]
 
 theorem three_le_weight (c : Symp (Fin 5) F2) (hc : ∀ k, Symp.x c k ≠ 0 ∨ Symp.z c k ≠ 0)
     (a : F2) :
@@ -111,10 +109,10 @@ theorem three_le_weight (c : Symp (Fin 5) F2) (hc : ∀ k, Symp.x c k ≠ 0 ∨ 
     have e0 := k0 _ _ (hc 1)
     have e1 := k1 _ _ (hc 1)
     have h := hc k
-    obtain rfl | rfl := f2_zero_or_one a
+    obtain rfl | rfl := F2.eq_zero_or_eq_one a
     all_goals fin_cases k <;> simp_all [mask, badFaults]
   refine le_trans ?_ (Finset.card_le_card key)
-  obtain rfl | rfl := f2_zero_or_one a
+  obtain rfl | rfl := F2.eq_zero_or_eq_one a
   · exact le_of_eq (rfl : ({1, 2, 3} : Finset (Fin 5)).card = 3).symm
   · exact le_of_eq (rfl : ({0, 1, 4} : Finset (Fin 5)).card = 3).symm
 

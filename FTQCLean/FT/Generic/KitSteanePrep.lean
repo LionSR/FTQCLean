@@ -362,7 +362,8 @@ qubits, the identity on the rest. -/
 theorem gd1_log (L : Matrix F2 F2 ℂ) :
     gd1ᴴ * (place1 (0 : Fin 1) L ⊗ₖ (1 : Matrix (Fin 1 → (κS → F2) × WS)
       (Fin 1 → (κS → F2) × WS) ℂ)) * gd1 =
-      liftI (ιP (0 : Fin 1)) (lift0 (phiL (L.submatrix eF.symm eF.symm))) := by
+      liftI (ιP (0 : Fin 1)) (lift0 (phiL
+        (L.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm))) := by
   rw [conjTranspose_gd_mul_mul_gd, gDec_conj_place1_log,
     show steaneCode = (sCodeF.envExt WS 0).reindexY eqW from rfl, reindexY_conj,
     envExt_conj_log, sCodeF_conj_log]
@@ -842,9 +843,9 @@ def decSet (l : F2) : Submodule ℂ ((Fin 7 → F2) → ℂ) where
 theorem decodeBit_add_const (y : Fin 7 → F2) (l : F2) :
     decodeBit (y + fun _ => l) = decodeBit y + l := by
   have hc : Hamming743.checkMatrix *ᵥ (fun _ : Fin 7 => l) = 0 := by
-    rcases f2_cases l with rfl | rfl <;> decide
+    rcases F2.eq_zero_or_eq_one l with rfl | rfl <;> decide
   have hp : parity (fun _ : Fin 7 => l) = l := by
-    rcases f2_cases l with rfl | rfl <;> decide
+    rcases F2.eq_zero_or_eq_one l with rfl | rfl <;> decide
   have hp' : parity (y + fun _ => l) = parity y + parity fun _ : Fin 7 => l := by
     simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
   rw [decodeBit, decodeBit, Matrix.mulVec_add, hc, add_zero, hp', hp]
@@ -918,7 +919,7 @@ theorem decodeBit_of_isSx_update_add {y : Fin 7 → F2} {i : Fin 7} {z l : F2}
   rw [e] at h
   have h0 := decodeBit_eq_zero_of_isSx_update h
   rw [decodeBit_add_const] at h0
-  have : decodeBit y = decodeBit y + l + l := by rw [add_assoc, f2_add_self', add_zero]
+  have : decodeBit y = decodeBit y + l + l := by rw [add_assoc, F2.add_self, add_zero]
   rw [this, h0, zero_add]
 
 /-- **A single-qubit operator on `X̄^l |0̄⟩`** gives a vector vanishing on the words of decoded
@@ -939,7 +940,7 @@ theorem wL_mem_decSet (l : F2) : wL l ∈ decSet l := by
 
 /-- `X̄^l |0̄⟩` is a codeword of the Steane code. -/
 theorem wL_mem_codeSpace (l : F2) : wL l ∈ Steane713.code.codeSpace := by
-  rcases f2_cases l with rfl | rfl
+  rcases F2.eq_zero_or_eq_one l with rfl | rfl
   · have e : wL 0 = sxInd := funext fun y => by
       rw [wL]
       congr 1
@@ -1000,9 +1001,9 @@ theorem xw_mulVec_actQ (l : F2) (i : Fin 7) (e : Matrix F2 F2 ℂ) :
     funext j
     by_cases hj : j = i
     · subst hj
-      simp [add_assoc, f2_add_self']
+      simp [add_assoc, F2.add_self]
     · simp [hj]
-  simp only [Equiv.coe_addRight, add_assoc, f2_add_self', add_zero, e1]
+  simp only [Equiv.coe_addRight, add_assoc, F2.add_self, add_zero, e1]
 
 /-- **The transversal `X^l` on single-qubit errors on `|0̄⟩`.** -/
 theorem xw_mulVec_mem_of_mem_sxV1 (l : F2) {v : (Fin 7 → F2) → ℂ} (hv : v ∈ sxV1) :
@@ -1023,7 +1024,7 @@ theorem pauliM_mul_self (l : F2) : pauliM l 0 * pauliM l 0 = 1 := by
   rw [e, permM_mul, ← DepthOne.permM_id]
   congr 1
   funext a
-  simp [add_assoc, f2_add_self']
+  simp [add_assoc, F2.add_self]
 
 /-- The transversal `X^l` as a product operator. -/
 theorem piKron_pauliM (l : F2) : piKron (fun _ : Fin 7 => pauliM l 0) = xw fun _ => l := by
@@ -1740,7 +1741,8 @@ theorem kraus_of_rawX {R : Type} [Fintype R] [DecidableEq R]
   have dG : ∀ L : Matrix F2 F2 ℂ, place1 (0 : Fin 1) L ⊗ₖ
       (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) =
       (steaneKit u).gdec (a := 1) (liftI (ιP (0 : Fin 1))
-        (lift0 (phiL (L.submatrix eF.symm eF.symm))) ⊗ₖ (1 : Matrix R R ℂ)) := fun L => by
+        (lift0 (phiL (L.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm))) ⊗ₖ
+        (1 : Matrix R R ℂ)) := fun L => by
     rw [gdec_raw (gd1_log L), kron_one_one_assoc]
   have hpk : ∀ M M' : Matrix F2 F2 ℂ, (place1 (0 : Fin 1) M ⊗ₖ
       (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
@@ -1789,7 +1791,7 @@ theorem kraus_of_rawX {R : Type} [Fintype R] [DecidableEq R]
         rw [Matrix.mul_assoc _ Y', h2', h1']
       _ = _ := by
         rw [place1_hZ_mul_mul, ← mul_kronecker_mul, place1_mul, Matrix.mul_one, of_eq_hZ,
-          MemTower.hX_eq]
+          hX_eq]
   · rw [dF (fun _ => s1), hYdef, ← Kit.gdec_mul, ← Matrix.mul_assoc, hfo]
 
 variable (p : (SSh.measX : SSh u).P)
@@ -1904,7 +1906,7 @@ theorem sl_mx_mem {R : Type} [Fintype R] [DecidableEq R]
         refine Submodule.span_mono ?_ (sl_liftI_kron e e' _ (A k))
         rintro _ rfl
         refine ⟨_, rfl, fun _ z z' hz => ?_⟩
-        rw [MemTower.hX_eq, Matrix.mul_assoc, hadM_mul_self, Matrix.mul_one] at hz
+        rw [hX_eq, Matrix.mul_assoc, hadM_mul_self, Matrix.mul_one] at hz
         by_contra h
         exact hz (by simp [hZ, h])
     refine Submodule.span_mono ?_ hmem

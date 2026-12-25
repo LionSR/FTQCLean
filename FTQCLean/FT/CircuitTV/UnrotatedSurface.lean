@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.CircuitMemory.SurfaceX
 import FTQCLean.FT.CircuitTV.GenericColumns
 import FTQCLean.FT.CircuitTV.GenericTheta
 
@@ -108,12 +109,6 @@ theorem ind_xrow_inl (x y : Fin (m + 1)) :
 theorem ind_xrow_inr (q : Fin m × Fin m) : F2.indicator (xrow m) (Sum.inr q) = 0 := by
   simp [xrow]
 
-theorem hZ_dot_eq (r : Fin (m + 1)) (j : Fin m) (v : SQ m → F2) :
-    (surfSched m).hZ (finProdFinEquiv (r, j)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (surfZ m r j k) := by
-  refine (hZ_dotProduct (finProdFinEquiv (r, j)) v).trans ?_
-  simp only [surfSched_sZ]
-  rfl
-
 /-- The row of vertical edges commutes with every `Z`-check. -/
 theorem hXZ (b : Fin (surfSched m).nZ) : (surfSched m).hZ b ⬝ᵥ F2.indicator (xrow m) = 0 := by
   obtain ⟨⟨r, j⟩, rfl⟩ := finProdFinEquiv.surjective b
@@ -159,7 +154,7 @@ theorem unrotated_theta (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         ((T + 1 : ℕ) : ℝ) * (((m + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
             (2 * (1 + ((T + 1 : ℕ) : ℝ) *
               (((m + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (surfSched m) T))
+          statDist (mixedDecodedOutLaw (circT (TSched.ofSched (surfSched m) T))
               (detectorsTM (TSched.ofSched (surfSched m) T) ∅
                 fun _ : Unit => obsRow (zcol m 0))
               (faultModelT (TSched.ofSched (surfSched m) T)) dec d₀
@@ -171,7 +166,7 @@ theorem unrotated_theta (m T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
             (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := surfSched m) (T := T) (zcol m 0))
               (zeroInput (S := surfSched m) (T := T) (zSpan (surfSched m))
                 (zSpan_le_dual_bot (surfSched m)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (surfSched m) T))
+      statDist (mixedDecodedOutLaw (circT (TSched.ofSched (surfSched m) T))
           (detectorsTM (TSched.ofSched (surfSched m) T) ∅ fun _ : Unit => obsRow (zcol m 0))
           (faultModelT (TSched.ofSched (surfSched m) T))
           (memDemTM (TSched.ofSched (surfSched m) T) ∅

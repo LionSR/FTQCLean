@@ -190,7 +190,7 @@ theorem exists_tInj_distill_rot {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ
               (vecMulVec (tRaw r φ) (star (tRaw r φ))) L).B.prog x.1)))
           ((rotFF (ilevel (comp (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r))
               (vecMulVec (tRaw r φ) (star (tRaw r φ))) L)
-            (igood_level (DistillTower.isDensity_pure _ (sum_norm_tRaw r φ)) L) H θ).evolution
+            (igood_level (isDensity_pure (sum_norm_tRaw r φ)) L) H θ).evolution
             (vec 0 (encN (comp (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r))
               (vecMulVec (tRaw r φ) (star (tRaw r φ))) L (tRaw r φ)) h₀)))
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤ δ := by
@@ -205,7 +205,7 @@ theorem exists_tInj_distill_rot {θ : ℝ} (hθ : |θ| < 1 / 10484640) {φ : ℝ
     leafStoch_prod (leafQ_injective _ _ _) (fun _ => sum_norm_aRot φ)
       fun _ => (infid_aRot φ).le
   have h1 := h L hL (tRaw r φ) (sum_norm_tRaw r φ) hz hLs
-    (rotFF _ (igood_level (DistillTower.isDensity_pure _ (sum_norm_tRaw r φ)) L) H θ)
+    (rotFF _ (igood_level (isDensity_pure (sum_norm_tRaw r φ)) L) H θ)
     (fun _ => rotNoise_isIsometric _ θ) (fun _ => rotNoise_bathIndep _ θ) h₀ hn₀
   rwa [tInj_law] at h1
 

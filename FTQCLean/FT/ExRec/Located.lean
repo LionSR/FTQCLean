@@ -298,13 +298,6 @@ noncomputable def stdProtocol (S : StabCode ι) (L : S.LogicalFrame lam) {t : �
   bellDecoder := minWeightSympDecoder Subtype.val
   bellDecoder_spec := isSympDecoder_minWeightSympDecoder _ t
 
-omit [DecidableEq ι] in
-/-- The concrete protocol is a witness of Theorem 13.3. -/
-theorem nonempty_ftProtocol_of_stdProtocol (S : StabCode ι) (L : S.LogicalFrame lam) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) (j₀ : lam) : Nonempty (FTProtocol S L t) := by
-  classical
-  exact ⟨stdProtocol S L hd j₀⟩
-
 omit [Fintype ι] [DecidableEq ι] in
 instance [Finite ι] : Finite (Symp ι F2 →+ Symp ι F2) :=
   Finite.of_injective _ DFunLike.coe_injective

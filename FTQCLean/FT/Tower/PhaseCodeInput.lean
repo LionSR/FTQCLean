@@ -93,7 +93,7 @@ open CSSTower HTower PhaseTower
 /-! ### Bits of a block -/
 
 /-- The parity of a word of `F2`, as a bit. -/
-theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = bf (par3 fun i => MTower.tb (w i)) := by
+theorem sum_w3 (w : Fin 3 → F2) : ∑ i, w i = bf (par3 fun i => QCoh.boolOf (w i)) := by
   revert w; decide
 
 theorem card_par3 (b : F2) : Fintype.card {w : W3 // bf (par3 w) = b} = 4 := by
@@ -107,7 +107,7 @@ variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)}
 
 /-- The word of the data block `q` of a basis state of `PFT(D)`. -/
-def pblk (y : PQ P → F2) (q : Q) : W3 := fun i => MTower.tb (y (Sum.inl (q, i)))
+def pblk (y : PQ P → F2) (q : Q) : W3 := fun i => QCoh.boolOf (y (Sum.inl (q, i)))
 
 /-- **A valid basis state**: the ancillas are `0` (each data block may hold any word). -/
 def Valid (y : PQ P → F2) : Prop := ∀ b, y (Sum.inr b) = 0
@@ -170,7 +170,7 @@ def fibEquiv (z : Q → F2) :
     · exact MTower.bf_tb _
     · exact (y.property.1 b).symm)
   right_inv f := funext fun q => Subtype.ext (funext fun i => by
-    change MTower.tb (bf ((f q).val i)) = (f q).val i
+    change QCoh.boolOf (bf ((f q).val i)) = (f q).val i
     exact MTower.tb_bf _)
 
 /-- **`4 ^ |Q|` valid basis states of each logical value.** -/
@@ -621,8 +621,6 @@ every EC gadget. -/
 def Adm (P : List (L × Op Q)) (c : PSite P → Bool) : Prop :=
   ∀ k : Lnk P, par3 (ecRec P k c) = false
 
-theorem liftO_none : LiftO (P := P) none none := trivial
-
 theorem update_par3_add {u : Q → Bool} {q : Q} {U e : W3} (hU : par3 U = u q)
     (he : par3 e = false) : Function.update u q (par3 (U + e)) = u := by
   rw [par3_add, hU, he]
@@ -634,11 +632,6 @@ section GlobalF
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)} (β : L → Bool)
-
-theorem progL_mem {X : Type} {n : ℕ} {f : Fin n → Op X} {y : Fin n × Op X}
-    (hy : y ∈ progL f) : y = (y.1, f y.1) := by
-  obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-  rfl
 
 /-- **The EC gadget of a link in the Heisenberg picture, with an admissible character**: it keeps
 the lift of the same operator of `D`. -/
@@ -1121,8 +1114,6 @@ theorem mask_six {β : L → Bool} {l : L} (hβ : β l = false) (r : PSite P →
     PhaseTower.mask P (PhaseTower.ftBasis P β) false r (pg P l 6) = r (pg P l 6) := by
   simp [PhaseTower.mask, PhaseTower.ftBasis, gBasis, hβ, pg, DagExRec.Site.gad]
 
-theorem bzero : (0 : Bool) = false := rfl
-
 theorem par3_cst3 (b : Bool) : par3 (cst3 b) = b := by cases b <;> rfl
 
 theorem validEC_mask (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r) (k : Lnk P) :
@@ -1138,9 +1129,9 @@ theorem decR_valid (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r) :
   simp only [tm]
   generalize isMeasAt P l = m
   cases hβ : β l
-  · cases m <;> simp [mask_six hβ, bzero]
+  · cases m <;> simp [mask_six hβ, bool_zero_eq]
   · obtain ⟨b, hb⟩ := hr.2 l
-    cases m <;> simp [gRec_mask hβ, hb, maj3_cst3, par3_cst3, bzero]
+    cases m <;> simp [gRec_mask hβ, hb, maj3_cst3, par3_cst3, bool_zero_eq]
 
 theorem validBlockZ_mask (β : L → Bool) {r : PSite P → Bool} (hr : ValidR P r)
     (x : L × Op Q) : ValidBlockZ β x (PhaseTower.mask P (PhaseTower.ftBasis P β) true r) := by

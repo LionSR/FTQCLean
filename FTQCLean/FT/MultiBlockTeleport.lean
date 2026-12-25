@@ -93,9 +93,6 @@ variable {m : ℕ} {ι : Type*}
 def blkSlice (b : Fin m) : Symp (Fin m × ι) F2 →ₗ[F2] Symp ι F2 :=
   LinearMap.funLeft F2 F2 (Sum.map (Prod.mk b) (Prod.mk b))
 
-theorem blkSlice_apply (b : Fin m) (v : Symp (Fin m × ι) F2) (s : ι ⊕ ι) :
-    blkSlice b v s = v (Sum.map (Prod.mk b) (Prod.mk b) s) := rfl
-
 /-- The frame of `m` blocks with the given blocks. -/
 def blkGlue (u : Fin m → Symp ι F2) : Symp (Fin m × ι) F2 :=
   Sum.elim (fun p => u p.1 (Sum.inl p.2)) (fun p => u p.1 (Sum.inr p.2))
@@ -356,7 +353,7 @@ theorem LogicalCoords.isPairStateHat_bellHatMap (hV : V ≤ Symp.dual V)
       exact h
     have hσp : σ (Λ.coords p.1) = Λ.coords p.2 := by
       have h := congrArg σ hkey
-      rwa [map_add, hσσ', map_zero, add_eq_zero_iff_eq_neg, f2_neg] at h
+      rwa [map_add, hσσ', map_zero, add_eq_zero_iff_eq_neg, F2.module_neg_eq] at h
     have h := Λ.add_lift_mem _ hp₂
     rw [Λ.action_apply, hσp, add_comm]
     exact h
@@ -392,10 +389,6 @@ def LogicalCoords.blocks (m : ℕ) : LogicalCoords (blockHat V m) (Fin m × lam)
 theorem LogicalCoords.blkSlice_blocks_lift (m : ℕ) (a : Symp (Fin m × lam) F2) (b : Fin m) :
     blkSlice b ((Λ.blocks m).lift a) = Λ.lift (blkSlice b a) :=
   blkSlice_blkGlue (fun b => Λ.lift (blkSlice b a)) b
-
-theorem LogicalCoords.blkSlice_blocks_coords (m : ℕ) (v : Symp (Fin m × ι) F2) (b : Fin m) :
-    blkSlice b ((Λ.blocks m).coords v) = Λ.coords (blkSlice b v) :=
-  blkSlice_blkGlue (fun b => Λ.coords (blkSlice b v)) b
 
 end LogicalCoords
 
@@ -653,7 +646,7 @@ theorem pairCliffordGadget_isFTGate {t : ℕ} (hd : S.DistGE (2 * t + 1))
 the second block. -/
 noncomputable def pairCNOT (j : lam) : Clifford (Fin 2 × lam) :=
   ⟨⟨Clifford.cnot ((0 : Fin 2), j) ((1 : Fin 2), j),
-    Clifford.cnot_mem_unitaryGroup (by simp)⟩, GateTeleportation.cnot_mem_clifford (by simp)⟩
+    Clifford.cnot_mem_unitaryGroup (by simp)⟩, Clifford.cnot_mem_clifford' (by simp)⟩
 
 /-- **The logical `CNOT` between two blocks of every stabilizer code** has a fault-tolerant
 two-block gadget (CSS or not; for CSS codes the transversal `CNOT` is an alternative,

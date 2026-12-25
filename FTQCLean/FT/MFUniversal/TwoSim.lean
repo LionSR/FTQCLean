@@ -110,7 +110,7 @@ theorem goodFamCoh_spec [Fintype L] [DecidableEq L] [Fintype R] [DecidableEq R] 
       rw [conjTranspose_kronecker, ← mul_kronecker_mul, hQ]
     simp only [e1, e2]
     rw [← Finset.sum_mul, ← Finset.mul_sum, hTP, Matrix.mul_one, h𝒬𝒬,
-      ← KFam.sum_kronecker_left, hG, ← kronecker_add, add_sub_cancel, one_kronecker_one]
+      ← sum_kronecker, hG, ← kronecker_add, add_sub_cancel, one_kronecker_one]
   · have hfil := mul_mul_conjTranspose_eq_of_filter h𝒬 h1 h2
     change ∑ o : K.idx ⊕ G.idx, Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))
         (fun a => G.op a ⊗ₖ (1 - P)) o * σ * (Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))

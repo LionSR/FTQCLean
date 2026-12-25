@@ -92,7 +92,7 @@ theorem IsGaCoh.of_spanLE {t : ℕ} {S : Finset B} {G G' : KFam (B → Lb)}
   choose c hc using hc
   refine ⟨fun b => ∑ g, c g b • A g, ?_⟩
   rw [hA]
-  simp only [hc, KFam.sum_kronecker_left, smul_kronecker, HilbertExRec.kronecker_sum,
+  simp only [hc, sum_kronecker, smul_kronecker, HilbertExRec.kronecker_sum,
     kronecker_smul]
   exact Finset.sum_comm
 

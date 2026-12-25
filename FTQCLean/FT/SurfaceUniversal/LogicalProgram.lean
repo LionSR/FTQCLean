@@ -3,7 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.ExtendZero
 import FTQCLean.FT.SurfaceUniversal.Instrument
+import FTQCLean.FT.Tower.DistillCircuit
+import FTQCLean.Quantum.Channel.PhysicalNoise
 
 /-!
 # Lattice-surgery programs on logical qubits and the compilation of Clifford + `T` words
@@ -26,6 +29,7 @@ Sections 17.3.2 to 17.3.5 (lattice surgery, magic state injection, Protocol 17.7
 -/
 
 open Finset Matrix
+open F2 (ext0)
 
 namespace SurfaceComputation
 
@@ -296,27 +300,24 @@ namespace LogicalCompile
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The sign `(-1)^a` of a bit. -/
-def sgn (a : F2) : ℂ := if a = 0 then 1 else -1
-
 /-- The sign of a sum of bits is the product of the signs. -/
-theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
+theorem sgn_add (a b : F2) : zSign (a + b) = zSign a * zSign b := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl]
+    simp [zSign, show (1 : F2) + 1 = 0 from rfl]
 
 /-- The sign of zero. -/
-@[simp] theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
+@[simp] theorem sgn_zero : zSign 0 = 1 := by simp [zSign]
 
 /-- The sign of a bit as a power of `-1`. -/
-theorem neg_one_pow_val (a : F2) : (-1 : ℂ) ^ a.val = sgn a := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [sgn, show (1 : F2).val = 1 from rfl]
+theorem neg_one_pow_val (a : F2) : (-1 : ℂ) ^ a.val = zSign a := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [zSign, show (1 : F2).val = 1 from rfl]
 
 /-- A sign has squared modulus one. -/
-@[simp] theorem normSq_sgn (a : F2) : Complex.normSq (sgn a) = 1 := by
-  unfold sgn; split_ifs <;> simp
+@[simp] theorem normSq_sgn (a : F2) : Complex.normSq (zSign a) = 1 := by
+  unfold zSign; split_ifs <;> simp
 
 /-- The character `v ↦ (-1)^{z · v}` of `F₂^ι`. -/
-def ch (z v : ι → F2) : ℂ := sgn (∑ k, z k * v k)
+def ch (z v : ι → F2) : ℂ := zSign (∑ k, z k * v k)
 
 omit [DecidableEq ι] in
 /-- The character is multiplicative in its argument. -/
@@ -329,11 +330,11 @@ theorem ch_add_left (z z' v : ι → F2) : ch (z + z') v = ch z v * ch z' v := b
   simp only [ch, Pi.add_apply, add_mul, Finset.sum_add_distrib, sgn_add]
 
 /-- The character on a vector with one nonzero coordinate. -/
-theorem ch_single_right (z : ι → F2) (q : ι) (a : F2) : ch z (Pi.single q a) = sgn (z q * a) := by
+theorem ch_single_right (z : ι → F2) (q : ι) (a : F2) : ch z (Pi.single q a) = zSign (z q * a) := by
   simp [ch, Pi.single_apply]
 
 /-- The character with a label with one nonzero coordinate. -/
-theorem ch_single_left (q : ι) (a : F2) (v : ι → F2) : ch (Pi.single q a) v = sgn (a * v q) := by
+theorem ch_single_left (q : ι) (a : F2) (v : ι → F2) : ch (Pi.single q a) v = zSign (a * v q) := by
   simp [ch, Pi.single_apply]
 
 omit [DecidableEq ι] in
@@ -399,7 +400,7 @@ theorem dg_pf (q : ι) (d : F2 → ℂ) (x z : ι → F2) (W : (ι → F2) → �
 
 /-- The diagonal sign `Z^a` on the qubit `q` is absorbed into the Pauli frame. -/
 theorem pf_dg_sgn (q : ι) (a : F2) (d : F2 → ℂ) (x z : ι → F2) (W : (ι → F2) → ℂ) :
-    pf x z (dg q (fun y => sgn (a * y) * d y) W) = pf x (z + Pi.single q a) (dg q d W) := by
+    pf x z (dg q (fun y => zSign (a * y) * d y) W) = pf x (z + Pi.single q a) (dg q d W) := by
   funext v
   simp only [pf, dg, ch_add_left, ch_single_left]
   ring
@@ -436,46 +437,20 @@ theorem update_eq_add_single (w : ι → F2) (q : ι) (c : F2) :
 
 /-- The character at an updated vector. -/
 theorem ch_update (z w : ι → F2) (q : ι) (c : F2) :
-    ch z (Function.update w q c) = ch z w * sgn (z q * (c + w q)) := by
+    ch z (Function.update w q c) = ch z w * zSign (z q * (c + w q)) := by
   rw [update_eq_add_single, ch_add_right, ch_single_right]
-
-/-- The action of an operator on one qubit. -/
-theorem onSite_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (K : Matrix F2 F2 ℂ)
-    (ψ : (Q → F2) → ℂ) (v : Q → F2) :
-    (Qubit.onSite q K *ᵥ ψ) v = ∑ c, K (v q) c * ψ (Function.update v q c) := by
-  have hc : ∀ c, K (v q) c * ψ (Function.update v q c) =
-      ∑ s, if s = Function.update v q c then K (v q) (s q) * ψ s else 0 := fun c => by
-    rw [Finset.sum_ite_eq']; simp
-  simp only [mulVec, dotProduct, Qubit.onSite_apply, hc]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  by_cases h : ∀ i ≠ q, v i = s i
-  · have hs : s = Function.update v q (s q) := funext fun i => by
-      by_cases hi : i = q
-      · subst hi; simp
-      · simp [hi, h i hi]
-    rw [Finset.sum_eq_single (s q)]
-    · simp only [← hs, ↓reduceIte, eq_true h]
-    · intro c _ hc
-      have : s ≠ Function.update v q c := fun hs' => hc (by rw [hs']; simp)
-      simp only [this, ↓reduceIte]
-    · simp
-  · simp only [eq_false h, ↓reduceIte, zero_mul]
-    refine (Finset.sum_eq_zero fun c _ => ?_).symm
-    have : s ≠ Function.update v q c := fun hs => h fun i hi => by rw [hs]; simp [hi]
-    simp only [this, ↓reduceIte]
 
 /-- The action of the Hadamard gate on one qubit. -/
 theorem hadamard_mulVec (q : ι) (ψ : (ι → F2) → ℂ) (v : ι → F2) :
     (Clifford.hadamard q *ᵥ ψ) v =
-      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ∑ c, sgn (v q * c) * ψ (Function.update v q c) := by
-  rw [Clifford.hadamard, onSite_mulVec, Finset.mul_sum]
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ∑ c, zSign (v q * c) * ψ (Function.update v q c) := by
+  rw [Clifford.hadamard, DistillCircuit.onSite_mulVec_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun c _ => ?_
-  have h : ∀ a b : F2, (-1 : ℂ) ^ (a.val * b.val) = sgn (a * b) := by
+  have h : ∀ a b : F2, (-1 : ℂ) ^ (a.val * b.val) = zSign (a * b) := by
     intro a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [sgn, show (1 : F2).val = 1 from rfl]
+      simp [zSign, show (1 : F2).val = 1 from rfl]
   simp only [Qubit.hadamard, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul, h]
   ring
 
@@ -492,8 +467,8 @@ of `X_a` with outcome `a`, acts on the data as the diagonal operator
 `y ↦ μ(y + b) (-1)^{a (y + b)}` on `q` and leaves the ancilla in `(-1)^{a w} / 2`. -/
 theorem teleport_tens (q : ι) (μ : F2 → ℂ) (b a : F2) (ψ : (ι → F2) → ℂ) :
     xProj (Pi.single none 1) a *ᵥ (zProj (Pi.single (some q) 1 + Pi.single none 1) b *ᵥ
-      tens ψ μ) = tens (dg q (fun y => μ (y + b) * sgn (a * (y + b))) ψ)
-        (fun w => 2⁻¹ * sgn (a * w)) := by
+      tens ψ μ) = tens (dg q (fun y => μ (y + b) * zSign (a * (y + b))) ψ)
+        (fun w => 2⁻¹ * zSign (a * w)) := by
   funext u
   have h1 : (fun i => (u + Pi.single none (1 : F2) : Option ι → F2) (some i)) =
       fun i => u (some i) := by
@@ -510,7 +485,7 @@ theorem teleport_tens (q : ι) (μ : F2 → ℂ) (b a : F2) (ψ : (ι → F2) �
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one w with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [zSign, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 omit [Fintype ι] in
 /-- The data part of an updated configuration of the data qubits and the ancilla. -/
@@ -533,9 +508,9 @@ theorem hadamard_some_tens (q : ι) (ψ : (ι → F2) → ℂ) (χ : F2 → ℂ)
 
 /-- The sign identity behind `hadamard_pf`. -/
 theorem sgn_hadamard (v x z c : F2) :
-    sgn (v * (c + x)) * sgn (z * (c + (v + x))) =
-      sgn (x * z) * sgn ((x + z) * v) * sgn ((x + z) * x) * sgn ((z + (x + z)) * (x + z)) *
-        sgn ((v + (x + (x + z))) * c) := by
+    zSign (v * (c + x)) * zSign (z * (c + (v + x))) =
+      zSign (x * z) * zSign ((x + z) * v) * zSign ((x + z) * x) * zSign ((z + (x + z)) * (x + z)) *
+        zSign ((v + (x + (x + z))) * c) := by
   simp only [← sgn_add]
   congr 1
   revert v x z c
@@ -544,7 +519,7 @@ theorem sgn_hadamard (v x z c : F2) :
 /-- **The Hadamard gate through the Pauli frame**: `H X^x Z^z = ± X^{x'} Z^{z'} H`, the bits of
 the qubit `q` exchanged. -/
 theorem hadamard_pf (q : ι) (x z : ι → F2) (W : (ι → F2) → ℂ) :
-    Clifford.hadamard q *ᵥ pf x z W = sgn (x q * z q) •
+    Clifford.hadamard q *ᵥ pf x z W = zSign (x q * z q) •
       pf (x + Pi.single q (x q + z q)) (z + Pi.single q (x q + z q))
         (Clifford.hadamard q *ᵥ W) := by
   funext v
@@ -575,7 +550,7 @@ of `Z_c Z_a`, `X_a X_u` and `Z_a` with outcomes `m₁`, `m₂`, `m₃` act on th
 theorem cnot_tens (c u : ι) (hcu : c ≠ u) (k : ℂ) (m1 m2 m3 : F2) (ψ : (ι → F2) → ℂ) :
     zProj (Pi.single none 1) m3 *ᵥ (xProj (Pi.single none 1 + Pi.single (some u) 1) m2 *ᵥ
       (zProj (Pi.single (some c) 1 + Pi.single none 1) m1 *ᵥ tens ψ (fun _ => k))) =
-    tens (fun v => sgn (m2 * (v c + (m1 + m3))) * ψ (v + Pi.single u (v c + (m1 + m3))))
+    tens (fun v => zSign (m2 * (v c + (m1 + m3))) * ψ (v + Pi.single u (v c + (m1 + m3))))
       (fun w => 2⁻¹ * k * if w = m3 then 1 else 0) := by
   funext u'
   have hs1 : ∀ u'' : Option ι → F2, ∑ k, (Pi.single none 1 : Option ι → F2) k * u'' k =
@@ -602,12 +577,13 @@ theorem cnot_tens (c u : ι) (hcu : c ≠ u) (k : ℂ) (m1 m2 m3 : F2) (ψ : (ι
     rcases F2.eq_zero_or_eq_one m1 with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one m2 with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one m3 with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [zSign, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 /-- The sign identity behind `cnot_pf`. -/
 theorem sgn_cnot (vc xc s zu m2 : F2) :
-    sgn (m2 * (vc + s)) * sgn (zu * (vc + s)) =
-      sgn (m2 * (s + xc)) * sgn ((zu + m2) * vc) * sgn ((zu + m2) * xc) * sgn (zu * (xc + s)) := by
+    zSign (m2 * (vc + s)) * zSign (zu * (vc + s)) =
+      zSign (m2 * (s + xc)) * zSign ((zu + m2) * vc) * zSign ((zu + m2) * xc) * zSign
+      (zu * (xc + s)) := by
   simp only [← sgn_add]
   congr 1
   revert vc xc s zu m2
@@ -616,8 +592,8 @@ theorem sgn_cnot (vc xc s zu m2 : F2) :
 /-- **The `CNOT` through the Pauli frame**: the data map of the `CNOT` gadget applied to
 `X^x Z^z W` is `± X^{x'} Z^{z'}` applied to `CNOT W`. -/
 theorem cnot_pf (c u : ι) (hcu : c ≠ u) (s m2 : F2) (x z : ι → F2) (W : (ι → F2) → ℂ) :
-    (fun v => sgn (m2 * (v c + s)) * pf x z W (v + Pi.single u (v c + s))) =
-      sgn (m2 * (s + x c)) • pf (x + Pi.single u (x c + s)) (z + Pi.single c (z u + m2))
+    (fun v => zSign (m2 * (v c + s)) * pf x z W (v + Pi.single u (v c + s))) =
+      zSign (m2 * (s + x c)) • pf (x + Pi.single u (x c + s)) (z + Pi.single c (z u + m2))
         (Clifford.cnot c u *ᵥ W) := by
   funext v
   have e1 : v + Pi.single u (v c + s) + x = (v + x) + Pi.single u (v c + s) := add_right_comm _ _ _
@@ -630,7 +606,7 @@ theorem cnot_pf (c u : ι) (hcu : c ≠ u) (s m2 : F2) (x z : ι → F2) (W : (�
       have h : ∀ a b d e f : F2, a + (b + (d + f)) + (e + d) = a + b + (e + f) := by decide
       simp [Ne.symm hcu, h]
     · simp [hi]
-  simp only [Pi.smul_apply, smul_eq_mul, pf, MagicRealize.cnot_mulVec hcu]
+  simp only [Pi.smul_apply, smul_eq_mul, pf, GateTeleportation.cnot_mulVec_apply hcu]
   rw [e1, e2]
   simp only [ch_add_left, ch_single_left, ch_add_right, ch_single_right, Pi.add_apply,
     Pi.single_eq_of_ne hcu.symm, add_zero]
@@ -640,7 +616,7 @@ theorem cnot_pf (c u : ι) (hcu : c ≠ u) (s m2 : F2) (x z : ι → F2) (W : (�
 /-- A diagonal operator on `q` that differs from `d'` by the sign `Z^e` and the factor `κ` is
 absorbed into the Pauli frame. -/
 theorem pf_dg_eq (x z : ι → F2) (q : ι) {d d' : F2 → ℂ} (e : F2) (κ : ℂ)
-    (h : ∀ y, d y = κ * (sgn (e * y) * d' y)) (W : (ι → F2) → ℂ) :
+    (h : ∀ y, d y = κ * (zSign (e * y) * d' y)) (W : (ι → F2) → ℂ) :
     pf x z (dg q d W) = κ • pf x (z + Pi.single q e) (dg q d' W) := by
   funext v
   simp only [pf, dg, h, Pi.smul_apply, smul_eq_mul, ch_add_left, ch_single_left, Pi.add_apply]
@@ -654,7 +630,8 @@ theorem tPart (q : ι) (θ : ℝ) (c b a : F2) (x z : ι → F2) (W : (ι → F2
     xProj (Pi.single none 1) a *ᵥ (zProj (Pi.single (some q) 1 + Pi.single none 1) b *ᵥ
       (resetOp none (Qubit.rot θ *ᵥ GateTeleportation.ketPlus) c *ᵥ tens (pf x z W) χ)) =
     tens (pf x (z + Pi.single q a) (dg q (fun y => MagicRealize.rf θ (y + (x q + b))) W))
-      ((χ c * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (a * (x q + b))) • fun w => 2⁻¹ * sgn (a * w)) := by
+      ((χ c * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * zSign (a * (x q + b))) • fun w =>
+      2⁻¹ * zSign (a * w)) := by
   rw [resetOp_none_tens, teleport_tens]
   funext u
   simp only [tens, dg, pf, Pi.smul_apply, smul_eq_mul, ch_add_left, ch_single_left, Pi.add_apply,
@@ -667,7 +644,7 @@ theorem tPart (q : ι) (θ : ℝ) (c b a : F2) (x z : ι → F2) (W : (ι → F2
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one w with rfl | rfl <;>
-    simp [sgn, show (1 : F2) + 1 = 0 from rfl] <;> ring
+    simp [zSign, show (1 : F2) + 1 = 0 from rfl] <;> ring
 
 /-- The diagonal entries of `R_θ` as exponentials. -/
 theorem rf_eq (θ : ℝ) (y : F2) :
@@ -686,9 +663,9 @@ and a phase. -/
 theorem rf_t_corr (y d : F2) :
     MagicRealize.rf (Real.pi / 4) (y + d) * MagicRealize.rf (Real.pi / 8) (y + 1) =
       (if d = 0 then 1 else Complex.exp (((Real.pi / 2 : ℝ) : ℂ) * Complex.I)) *
-        (sgn (d * y) * MagicRealize.rf (Real.pi / 8) y) := by
+        (zSign (d * y) * MagicRealize.rf (Real.pi / 8) y) := by
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp only [rf_eq, sgn, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
+    simp only [rf_eq, zSign, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
       one_mul, ↓reduceIte, one_ne_zero, neg_mul, neg_exp, MagicRealize.exp_mul_exp] <;>
     congr 2 <;> push_cast <;> ring
 
@@ -702,9 +679,9 @@ and a phase. -/
 theorem rf_tdg_corr (y d : F2) :
     MagicRealize.rf (Real.pi / 4) (y + d) * MagicRealize.rf (Real.pi / 8) y =
       (if d = 1 then 1 else Complex.exp (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I)) *
-        (sgn ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 8)) y) := by
+        (zSign ((d + 1) * y) * MagicRealize.rf (-(Real.pi / 8)) y) := by
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp only [rf_eq, sgn, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
+    simp only [rf_eq, zSign, show (1 : F2) + 1 = 0 from rfl, add_zero, zero_add, mul_zero, mul_one,
       one_mul, ↓reduceIte, one_ne_zero, zero_ne_one, neg_mul, neg_exp',
       MagicRealize.exp_mul_exp] <;>
     congr 2 <;> push_cast <;> ring
@@ -807,7 +784,7 @@ theorem runGadget_eq (o : ℕ) (F : (ℕ → F2) → (ι → F2) × (ι → F2))
           MagicRealize.rf (Real.pi / 8) (y + 1) =
           (if (F r).1 q + r (o + 4) = 0 then 1 else
             Complex.exp (((Real.pi / 2 : ℝ) : ℂ) * Complex.I)) *
-          (sgn (((F r).1 q + r (o + 4)) * y) * MagicRealize.rf (Real.pi / 8) y) := fun y =>
+          (zSign (((F r).1 q + r (o + 4)) * y) * MagicRealize.rf (Real.pi / 8) y) := fun y =>
         rf_t_corr y _
       simp only [gk, hδ, decide_true, ↓reduceIte, LInstr.kraus, PrepState.vec, ketY]
       rw [tPart, dg_dg, pf_dg_eq _ _ q _ _ hd]
@@ -815,7 +792,7 @@ theorem runGadget_eq (o : ℕ) (F : (ℕ → F2) → (ι → F2) × (ι → F2))
       exact ⟨_, rfl⟩
     · have hδ0 : (F r).1 q + r (o + 1) = 0 := (F2.eq_zero_or_eq_one _).resolve_right hδ
       have hd : ∀ y, MagicRealize.rf (Real.pi / 8) (y + ((F r).1 q + r (o + 1))) =
-          1 * (sgn (0 * y) * MagicRealize.rf (Real.pi / 8) y) := fun y => by
+          1 * (zSign (0 * y) * MagicRealize.rf (Real.pi / 8) y) := fun y => by
         rw [hδ0]; simp
       simp only [gk, hδ, decide_false, Bool.false_eq_true, ↓reduceIte, skip_kraus_mulVec,
         smul_tens]
@@ -832,7 +809,7 @@ theorem runGadget_eq (o : ℕ) (F : (ℕ → F2) → (ι → F2) × (ι → F2))
           MagicRealize.rf (Real.pi / 8) y =
           (if (F r).1 q + r (o + 4) = 1 then 1 else
             Complex.exp (((-(Real.pi / 2) : ℝ) : ℂ) * Complex.I)) *
-          (sgn (((F r).1 q + r (o + 4) + 1) * y) * MagicRealize.rf (-(Real.pi / 8)) y) := fun y =>
+          (zSign (((F r).1 q + r (o + 4) + 1) * y) * MagicRealize.rf (-(Real.pi / 8)) y) := fun y =>
         rf_tdg_corr y _
       simp only [gk, hδ, decide_true, ↓reduceIte, LInstr.kraus, PrepState.vec, ketY, add_zero]
       rw [tPart, dg_dg, pf_dg_eq _ _ q _ _ hd]
@@ -840,7 +817,7 @@ theorem runGadget_eq (o : ℕ) (F : (ℕ → F2) → (ι → F2) × (ι → F2))
       exact ⟨_, rfl⟩
     · have hδ1 : (F r).1 q + r (o + 1) = 1 := (F2.eq_zero_or_eq_one _).resolve_left hδ
       have hd : ∀ y, MagicRealize.rf (Real.pi / 8) (y + ((F r).1 q + r (o + 1))) =
-          1 * (sgn (0 * y) * MagicRealize.rf (-(Real.pi / 8)) y) := fun y => by
+          1 * (zSign (0 * y) * MagicRealize.rf (-(Real.pi / 8)) y) := fun y => by
         rw [hδ1, rf_add_one]; simp
       simp only [gk, hδ, decide_false, Bool.false_eq_true, ↓reduceIte, skip_kraus_mulVec,
         smul_tens]
@@ -955,21 +932,12 @@ noncomputable def wordMat (gl : List (MagicRealize.RGate ι)) (m : ℕ) :
     Matrix (ι → F2) (ι → F2) ℂ :=
   ((gl.take m).reverse.map MagicRealize.RGate.mat).prod
 
-/-- Every gate is unitary. -/
-theorem mat_mem_unitaryGroup (g : MagicRealize.RGate ι) :
-    g.mat ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  cases g with
-  | had q => exact Clifford.hadamard_mem_unitaryGroup q
-  | t q => exact Clifford.rot_mem_unitaryGroup _ q
-  | tdg q => exact Clifford.rot_mem_unitaryGroup _ q
-  | cx c u h => exact Clifford.cnot_mem_unitaryGroup h
-
 /-- The matrix of a word is unitary. -/
 theorem wordMat_mem_unitaryGroup (gl : List (MagicRealize.RGate ι)) (m : ℕ) :
     wordMat gl m ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
   Submonoid.list_prod_mem _ fun M hM => by
     obtain ⟨g, -, rfl⟩ := List.mem_map.mp hM
-    exact mat_mem_unitaryGroup g
+    exact MagicRealize.RGate.mat_mem_unitaryGroup g
 
 omit [DecidableEq ι] in
 /-- The basis vector `|0…0⟩` of the data qubits as a product. -/
@@ -1187,25 +1155,22 @@ noncomputable def prog (gl : List (MagicRealize.RGate ι)) : List (GInstr (Optio
 theorem length_prog (gl : List (MagicRealize.RGate ι)) :
     (prog gl).length = Fintype.card ι + 6 * gl.length + Fintype.card ι := List.length_ofFn
 
-/-- A word of records continued by zero. -/
-def ext {n : ℕ} (l : Fin n → F2) : ℕ → F2 := fun s => if h : s < n then l ⟨s, h⟩ else 0
-
 /-- The operator of a step of the program is the operator `opAt` on the continued records. -/
 theorem progOp_prog (gl : List (MagicRealize.RGate ι)) (t : Fin (prog gl).length)
-    (l : Fin (prog gl).length → F2) : progOp (prog gl) t l = opAt gl (ext l) t := by
+    (l : Fin (prog gl).length → F2) : progOp (prog gl) t l = opAt gl (ext0 l) t := by
   have hget : (prog gl).get t = instrAt gl t := by
     rw [List.get_eq_getElem]
     simp only [prog, List.getElem_ofFn]
-  have hpast : (instrAt gl t).guard (pastRec t l) = (instrAt gl t).guard (ext l) :=
-    instrAt_guard_congr gl t fun s hs => by simp [pastRec, ext, hs, hs.trans t.isLt]
-  simp only [progOp, opAt, gk, hget, hpast, ext, t.isLt, ↓reduceDIte]
+  have hpast : (instrAt gl t).guard (pastRec t l) = (instrAt gl t).guard (ext0 l) :=
+    instrAt_guard_congr gl t fun s hs => by simp [pastRec, ext0, hs, hs.trans t.isLt]
+  simp only [progOp, opAt, gk, hget, hpast, ext0, t.isLt, ↓reduceDIte]
 
 /-- The output of the program: the measured bits of the data qubits plus the `X` part of the
 final frame. -/
 noncomputable def outFn (gl : List (MagicRealize.RGate ι)) (l : Fin (prog gl).length → F2) :
     ι → F2 := fun i =>
-  ext l (Fintype.card ι + 6 * gl.length + idx i) +
-    (frame gl (Fintype.card ι) gl.length (ext l)).1 i
+  ext0 l (Fintype.card ι + 6 * gl.length + idx i) +
+    (frame gl (Fintype.card ι) gl.length (ext0 l)).1 i
 
 /-- The splitting of a word of records into the records before the final measurements and the
 final measured bits. -/
@@ -1238,19 +1203,20 @@ theorem progLaw_prog (gl : List (MagicRealize.RGate ι)) (φ : (Option ι → F2
   have hn : (prog gl).length = Fintype.card ι + 6 * gl.length + Fintype.card ι := length_prog gl
   let e := splitEquiv (ι := ι) hn
   let A : (Fin (Fintype.card ι + 6 * gl.length) → F2) → ℝ := fun p =>
-    vecNormSq (stv (opAt gl (ext p)) φ (Fintype.card ι + 6 * gl.length))
+    vecNormSq (stv (opAt gl (ext0 p)) φ (Fintype.card ι + 6 * gl.length))
   let X : (Fin (Fintype.card ι + 6 * gl.length) → F2) → ι → F2 := fun p =>
-    (frame gl (Fintype.card ι) gl.length (ext p)).1
-  have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, ext l s = ext (e l).1 s := fun l s hs => by
-    simp [ext, e, splitEquiv, hs, show s < (prog gl).length by omega]
-  have hlast : ∀ l i, ext l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i => by
+    (frame gl (Fintype.card ι) gl.length (ext0 p)).1
+  have hext : ∀ l, ∀ s < Fintype.card ι + 6 * gl.length, ext0 l s = ext0 (e l).1 s :=
+    fun l s hs => by
+    simp [ext0, e, splitEquiv, hs, show s < (prog gl).length by omega]
+  have hlast : ∀ l i, ext0 l (Fintype.card ι + 6 * gl.length + idx i) = (e l).2 i := fun l i => by
     have := idx_lt i
-    simp [ext, e, splitEquiv,
+    simp [ext0, e, splitEquiv,
       show Fintype.card ι + 6 * gl.length + idx i < (prog gl).length by omega]
   have hterm : ∀ l, vecNormSq (runProd _ (progOp (prog gl)) l *ᵥ φ) =
       Complex.normSq (W ((e l).2 + X (e l).1)) * A (e l).1 := fun l => by
-    rw [runProd_mulVec_eq φ l (opAt gl (ext l)) _ _ fun t => progOp_prog gl t l,
-      congrArg (stv (opAt gl (ext l)) φ) hn, vecNormSq_stv_final, stv_congr gl φ _ _ _ (hext l),
+    rw [runProd_mulVec_eq φ l (opAt gl (ext0 l)) _ _ fun t => progOp_prog gl t l,
+      congrArg (stv (opAt gl (ext0 l)) φ) hn, vecNormSq_stv_final, stv_congr gl φ _ _ _ (hext l),
       frame_congr gl (Fintype.card ι) _ _ _ (hext l)]
     congr 3
     funext i

@@ -54,10 +54,6 @@ open CSSTower PhaseTower
 theorem wt_single (j : Fin 5) (x : Bool) : wt (Pi.single j x) = if x then 1 else 0 := by
   revert j x; decide
 
-theorem wt_single_le (j : Fin 5) (x : Bool) : wt (Pi.single j x) ≤ 1 := by
-  rw [wt_single]
-  split_ifs <;> omega
-
 theorem wt_listSum_le (l : List W5) : wt l.sum ≤ (l.map wt).sum := by
   induction l with
   | nil => simp [wt_zero]
@@ -81,9 +77,6 @@ theorem lp_listSum (o : Bool) (l : List (Pos → Bool)) : lp o l.sum = (l.map (l
 
 theorem add_self5 (v : W5) : v + v = 0 := by
   revert v; decide
-
-theorem wt_add_cst5_self (v : W5) (y : Bool) : wt (v + cst5 y + cst5 y) = wt v := by
-  revert v y; decide
 
 /-! ### A gauge check on its local qubits -/
 
@@ -597,8 +590,6 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 def bw (s : PSt (BQ P) (Site P)) (q : Q) : Pos → Bool :=
   fun p => s.v (.inl (q, p))
 
-theorem bw_add (s s' : PSt (BQ P) (Site P)) (q : Q) : bw (s + s') q = bw s q + bw s' q := rfl
-
 variable (P) in
 /-- The program of the round `r` of the EC gadget of `k`. -/
 def rProg (k : Lnk P) (r : Fin 9) : List (Site P × Op (BQ P)) :=
@@ -937,36 +928,6 @@ theorem wt_fR (o : Bool) (l : L) : wt (lp o (fR F l)) ≤ nG F l :=
     unfold fR at h2
     rw [h] at h2
     exact absurd h2 (by decide))
-
-theorem fX1_zero {l : L} (h : nG F l = 0) : fX1 F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fX1, this]
-
-theorem fR_zero {l : L} (h : nG F l = 0) : fR F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fR, this]
-
-theorem fX2_zero {l : L} (h : nG F l = 0) : fX2 F l = 0 := by
-  funext p
-  have : F (gs P l p) = 0 := by
-    by_contra hne
-    have hm : p ∈ (univ.filter fun p => F (gs P l p) ≠ 0) := by simp [hne]
-    rw [nG, card_eq_zero] at h
-    rw [h] at hm
-    exact notMem_empty p hm
-  simp [fX2, this]
 
 variable {l : L} {b : Bool}
 

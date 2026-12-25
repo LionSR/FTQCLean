@@ -175,7 +175,7 @@ theorem Wd_mul_apply {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb) {�
       decVec w κ (fun σ => R (σ, e) c) x := by
   rw [decVec_apply, Matrix.mul_apply, ← (blkM Q Eb).sum_comp]
   simp only [Wd, submatrix_apply, id, Equiv.symm_apply_apply, gDec_envExt, kroneckerMap_apply]
-  rw [← (eP Q (Fin 7 → F2) (EM Eb)).symm.sum_comp, Fintype.sum_prod_type]
+  rw [← (pairEquiv Q (Fin 7 → F2) (EM Eb)).symm.sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun y _ => ?_
   rw [sum_eq_single fun q => (w q, fun y => e (q, y))]
   · rw [Matrix.one_apply, ite_eq_left (by rfl), mul_one]
@@ -212,7 +212,7 @@ theorem SharpOn.compile [Nonempty Q] [DecidableEq Out] {A : QSpec Q n Out}
     A.compile.SharpOn {Φ | A.badSetI Φ ∈ 𝒢} τ := by
   obtain ⟨E, hE, h⟩ := h
   refine ⟨MemTower.decSub E, hE.decSub, fun Φ hΦ r m e z => mem_decSub.2 fun w κ => ?_⟩
-  obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
+  obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toViewRealization.env_trace
   obtain ⟨q₀⟩ := ‹Nonempty Q›
   let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
   obtain ⟨r0, h0⟩ := A.exists_simI_state e₀ r.real

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FTErrorCorrection
 import FTQCLean.FT.Location.FaultExpansion
+import FTQCLean.Quantum.Register.MatrixIdentities
 
 /-!
 # From Pauli faults to arbitrary faults, and from the Pauli frame to Hilbert space
@@ -257,10 +258,6 @@ def recoverySpace (S : StabCode ι) (s : ℕ) : Submodule ℂ (Matrix (ι → F2
   smul_mem' c a ha ψ := by
     rw [Matrix.smul_mulVec]
     exact Submodule.smul_mem _ c (ha ψ)
-
-theorem mem_recoverySpace {S : StabCode ι} {s : ℕ} {op : Matrix (ι → F2) (ι → F2) ℂ} :
-    op ∈ recoverySpace S s ↔ ∀ ψ, op *ᵥ ψ ∈ S.errorSpace s :=
-  Iff.rfl
 
 /-- The operators satisfying `MapsErrorSpace S r s`, a subspace (Gottesman, Definition 10.10:
 gate propagation from an `r`-filter to an `s`-filter). -/
@@ -612,13 +609,6 @@ theorem encoderMatrix_mulVec_mem_codeSpace {S : StabCode ι} (F : S.Frame lam κ
     F.encoderMatrix z *ᵥ v ∈ S.codeSpace :=
   F.range_encoderMatrix z ▸ LinearMap.mem_range_self (F.encoderMatrix z).mulVecLin _
 
-/-- A matrix is determined by its action on vectors. -/
-theorem matrix_eq_of_forall_mulVec {m n : Type*} [Fintype n]
-    {A B : Matrix m n ℂ} (h : ∀ v, A *ᵥ v = B *ᵥ v) : A = B := by
-  classical
-  exact Matrix.mulVecLin_injective (LinearMap.ext fun v => by
-    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h v])
-
 /-- **An operator realizes a frame EC gadget with `s` faults** (the frame semantics of a Pauli
 branch). For every Pauli error `E` on the input there is one branch `φ` of the frame gadget `G`
 with at most `s` faults such that, on every codeword `χ`, the operator maps the input `E χ` to a
@@ -662,7 +652,7 @@ theorem RealizesEC.isFTECH [Fintype κ] [DecidableEq κ] {S : StabCode ι} {G : 
           (Pauli.toMatrix_mem_siteErrors hE) s_out
         have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
             (c * c') • (Pauli.toMatrix E * F.encoderMatrix z) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
+          refine eq_of_forall_mulVec_eq fun v => ?_
           have hχ := encoderMatrix_mulVec_mem_codeSpace F z v
           rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hc _ hχ, frameState, hPE _ hχ,
             Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, smul_smul]

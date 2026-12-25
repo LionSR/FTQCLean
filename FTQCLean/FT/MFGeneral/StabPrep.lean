@@ -134,16 +134,6 @@ theorem length_chkR (x₀ : D) (l : ℕ) :
       rfl
   rw [chkR, h, length_sites]
 
-omit [DecidableEq V] [Fintype V] in
-/-- The parities decided are read from the locations of the rounds. -/
-theorem catO_congr {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
-    (h : ∀ i, l ≤ i → i < l + (chks (Bc := Bc) w t x₀ l).length → r i = r' i) :
-    catO Bc w t x₀ l r = catO Bc w t x₀ l r' := by
-  have h1 := hist_congr (v := chkV (Bc := Bc) w x₀) (n := Fintype.card D * 4) (N := nR t)
-    (fun l r r' h' => chkV_congr w (by rwa [length_chkR])) fun i h1 h2 =>
-      h i h1 (by rwa [chks, length_rds (length_chkR x₀)])
-  rw [catO, h1, ← catO]
-
 /-- The states with the parities `o` up to bit flips in `s` columns. -/
 def nearO (q : D → Q) (w : D ⊕ D ⊕ Unit ↪ V) (T : Matrix (D → F2) J ℂ) (o : D → F2) (s : ℕ) :
     Submodule ℂ (Matrix (V → F2) J ℂ) :=

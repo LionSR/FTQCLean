@@ -83,14 +83,11 @@ section PauliAlgebra
 
 namespace Matrix
 
-private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
-  rfl
-
 @[simp] theorem pauliX_apply_zero_zero : pauliX 0 0 = 0 := by simp [pauliX]
-@[simp] theorem pauliX_apply_zero_one : pauliX 0 1 = 1 := by simp [pauliX, zmod_two_one_add_one']
+@[simp] theorem pauliX_apply_zero_one : pauliX 0 1 = 1 := by simp [pauliX, F2.add_self 1]
 @[simp] theorem pauliX_apply_one_zero : pauliX 1 0 = 1 := by simp [pauliX]
 @[simp] theorem pauliX_apply_one_one : pauliX 1 1 = 0 := by
-  simp [pauliX, zmod_two_one_add_one']
+  simp [pauliX, F2.add_self 1]
 
 @[simp] theorem pauliZ_apply_zero_zero : pauliZ 0 0 = 1 := by simp [pauliZ]
 @[simp] theorem pauliZ_apply_zero_one : pauliZ 0 1 = 0 := by simp [pauliZ]
@@ -105,13 +102,6 @@ private theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
   simp [pauliY, Matrix.mul_apply, sum_zmod_two]
 @[simp] theorem pauliY_apply_one_one : pauliY 1 1 = 0 := by
   simp [pauliY, Matrix.mul_apply, sum_zmod_two]
-
-/-- Two qubit matrices are equal when their four entries are. -/
-theorem qubit_ext {A B : Matrix (ZMod 2) (ZMod 2) ℂ} (h00 : A 0 0 = B 0 0)
-    (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0) (h11 : A 1 1 = B 1 1) : A = B := by
-  ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    assumption
 
 @[simp] theorem one_apply_zero_one' : (1 : Matrix (ZMod 2) (ZMod 2) ℂ) 0 1 = 0 := by
   simp
@@ -133,14 +123,8 @@ theorem pauliZ_conjTranspose : pauliZᴴ = pauliZ :=
   qubit_ext (by simp [conjTranspose_apply]) (by simp [conjTranspose_apply])
     (by simp [conjTranspose_apply]) (by simp [conjTranspose_apply])
 
-theorem pauliX_mul_self : pauliX * pauliX = 1 := by
-  simpa [pauliX_conjTranspose] using pauliX_conjTranspose_mul_self
-
 theorem pauliY_mul_self : pauliY * pauliY = 1 := by
   simpa [pauliY_conjTranspose] using pauliY_conjTranspose_mul_self
-
-theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
-  simpa [pauliZ_conjTranspose] using pauliZ_conjTranspose_mul_self
 
 /-- `X Y = i Z`. -/
 theorem pauliX_mul_pauliY : pauliX * pauliY = Complex.I • pauliZ :=
@@ -891,16 +875,12 @@ private theorem hadamard_eq : Qubit.hadamard = ((√2 : ℝ) : ℂ)⁻¹ • had
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [Qubit.hadamard, show (1 : ZMod 2).val = 1 from rfl]
 
-private theorem sqrt_two_inv_mul : ((√2 : ℝ) : ℂ)⁻¹ * ((√2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  push_cast
-  ring
-
 /-- Conjugating by the Hadamard gate is conjugating by `[[1, 1], [1, -1]]`, halved. -/
 private theorem hadamard_conj_eq (A : Matrix (ZMod 2) (ZMod 2) ℂ) :
     Qubit.hadamard * A * Qubit.hadamardᴴ = (1 / 2 : ℂ) • (hadamard0 * A * hadamard0ᴴ) := by
   rw [hadamard_eq, conjTranspose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal, sqrt_two_inv_mul]
+    smul_smul, star_inv₀, Complex.star_def, Complex.conj_ofReal,
+    Clifford.inv_sqrt_two_mul_self_eq_half]
 
 /-- The Hadamard gate is unitary. -/
 theorem qubit_hadamard_mul_conjTranspose : Qubit.hadamard * Qubit.hadamardᴴ = 1 := by

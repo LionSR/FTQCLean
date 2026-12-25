@@ -52,16 +52,13 @@ and it is a product of `2^{n+1} − 1` rotations by `±π/2^{n+1}` (the caption 
 -/
 
 open Matrix
+open Clifford (qubitZ qubitX)
 
 namespace PauliRotationCalculus
 
-theorem ofReal_sqrt_two_sq : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
-  rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
-  norm_num
-
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic => `(tactic| (ring_nf; (try simp only [Complex.I_sq,
-    Complex.I_pow_three, Complex.I_pow_four, ofReal_sqrt_two_sq]); (try ring_nf)))
+    Complex.I_pow_three, Complex.I_pow_four, Clifford.ofReal_sqrt_two_sq]); (try ring_nf)))
 
 section Ring
 
@@ -372,10 +369,6 @@ theorem rot_toMatrix_eq_pauliRot (φ : ℝ) (P : Pauli ι) :
     sub_eq_add_neg, Algebra.smul_def]
   simp [Algebra.algebraMap_eq_smul_one]
 
-/-- A Hermitian Pauli matrix is an involution. -/
-theorem toMatrix_mul_self {P : Pauli ι} (hP : P.IsHermitian) : toMatrix P * toMatrix P = 1 :=
-  toMatrix_mul_self_of_isHermitian hP
-
 /-- **π/4 rotations are Clifford gates** (Litinski, §2): `P_{π/4}` conjugates every Pauli
 operator to a Pauli operator, by `conj_pi_div_four_of_commute` and
 `conj_pi_div_four_of_anticommute`. -/
@@ -383,7 +376,7 @@ theorem rot_pi_div_four_mem_clifford {P : Pauli ι} (hP : P.IsHermitian) :
     (⟨rot (Real.pi / 4) (toMatrix P), by
         rw [rot_toMatrix_eq_pauliRot]; exact pauliRot_mem_unitaryGroup hP _⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := by
-  have hP2 := toMatrix_mul_self hP
+  have hP2 := toMatrix_mul_self_of_isHermitian hP
   have hstar : (rot (Real.pi / 4) (toMatrix P))ᴴ = rot (-(Real.pi / 4)) (toMatrix P) := by
     have hh : (toMatrix P)ᴴ = toMatrix P := (isHermitian_toMatrix_iff.mpr hP).eq
     simp [rot, conjTranspose_sub, conjTranspose_smul, hh, Real.sin_neg, Real.cos_neg]
@@ -421,39 +414,37 @@ theorem rot_pi_div_eight_notMem_clifford {P : Pauli ι} (hP : P.IsHermitian)
   convert h using 2
   exact Subtype.ext (rot_toMatrix_eq_pauliRot _ _)
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 private theorem F2_facts : (1 : F2) + 1 = 0 ∧ ZMod.val (1 : F2) = 1 ∧ ZMod.val (0 : F2) = 0 ∧
     (0 : F2) + 1 = 1 := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- `Z X = i Y` for the one-qubit Pauli matrices. -/
-theorem pauliZ_mul_pauliX : Universality.pauliZ * Universality.pauliX =
-    Complex.I • Universality.pauliY := by
+theorem pauliZ_mul_pauliX : qubitZ * qubitX =
+    Complex.I • Clifford.qubitY := by
   ext a b
-  rw [Matrix.mul_apply, sum_F2, Matrix.smul_apply]
+  rw [Matrix.mul_apply, F2.sum_univ, Matrix.smul_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Universality.pauliZ, Universality.pauliX, Universality.pauliY, F2_facts]
+    simp [qubitZ, qubitX, Clifford.qubitY, F2_facts]
 
 /-- `X` and `Z` anticommute. -/
-theorem pauliX_mul_pauliZ : Universality.pauliX * Universality.pauliZ =
-    -(Universality.pauliZ * Universality.pauliX) := by
+theorem pauliX_mul_pauliZ : qubitX * qubitZ =
+    -(qubitZ * qubitX) := by
   ext a b
-  rw [Matrix.mul_apply, Matrix.neg_apply, Matrix.mul_apply, sum_F2, sum_F2]
+  rw [Matrix.mul_apply, Matrix.neg_apply, Matrix.mul_apply, F2.sum_univ, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Universality.pauliZ, Universality.pauliX, F2_facts]
+    simp [qubitZ, qubitX, F2_facts]
 
-theorem pauliZ_mul_pauliZ : Universality.pauliZ * Universality.pauliZ = 1 := by
+theorem pauliZ_mul_pauliZ : qubitZ * qubitZ = 1 := by
   ext a b
-  rw [Matrix.mul_apply, sum_F2]
+  rw [Matrix.mul_apply, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Universality.pauliZ, F2_facts]
+    simp [qubitZ, F2_facts]
 
 /-- **`Y_{π/4} = Z_{π/4} X_{π/4} Z_{−π/4}`** (Litinski, arXiv:1808.02892v3, §2: a `Y` rotation is
 an `X` rotation conjugated by a `Z` rotation). -/
 theorem rot_pi_div_four_pauliY :
-    rot (Real.pi / 4) Universality.pauliY =
-      rot (Real.pi / 4) Universality.pauliZ * rot (Real.pi / 4) Universality.pauliX *
-        rot (-(Real.pi / 4)) Universality.pauliZ := by
+    rot (Real.pi / 4) Clifford.qubitY =
+      rot (Real.pi / 4) qubitZ * rot (Real.pi / 4) qubitX *
+        rot (-(Real.pi / 4)) qubitZ := by
   rw [conj_rot_pi_div_four_of_anticommute pauliZ_mul_pauliZ pauliX_mul_pauliZ, pauliZ_mul_pauliX,
     smul_smul]
   simp

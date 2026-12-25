@@ -54,7 +54,7 @@ theorem gadOK_of_mem_dom {bit : W → Bool} {k : WLoc W} (hk : k ∈ mfDom bit) 
   | copy q c => exact gadOK_copy q c hok
   | bgate S g => exact gadOK_bgate S g hok
   | cpauli S q a b => exact gadOK_cpauli S q a b hok
-  | cphase c q j => exact gadOK_cphase c q j hok
+  | cphase c q j => exact gadOK_cphase_ctl c q j hok
 
 set_option maxRecDepth 8000 in
 /-- **The measurement-free gadgets are correct with at most one fault** (Gottesman,

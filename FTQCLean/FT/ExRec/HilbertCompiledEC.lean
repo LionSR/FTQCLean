@@ -261,10 +261,6 @@ def wsOf (σ : Reg2) : (Fin 7 → F2) × (Fin 7 → F2) × Rg × (XQ → F2) :=
 
 variable {Eb : Type}
 
-theorem blkEquiv2_dq (d : Fin 7 → F2) (w : EnvE2 Eb) (i : Fin 7) :
-    (blkEquiv2 Eb (d, w)).1 (dq i) = d i :=
-  rfl
-
 theorem wsOf_blkEquiv2 (d : Fin 7 → F2) (w : EnvE2 Eb) : wsOf (blkEquiv2 Eb (d, w)).1 = w.1 :=
   rfl
 
@@ -316,13 +312,9 @@ def blkEq : (B → (Fin 7 → F2) × EnvE2 Eb) ≃ (B × ECQ2 → F2) × (B × E
 /-- **The data qubits of the blocks and the rest (workspaces and environments), as the qubits
 and the environments of the next level.** -/
 def datEq : (B → Fin 7 → F2) × (B → EnvE2 Eb) ≃ (B × ECQ2 → F2) × (B × ECQ2 → Eb) :=
-  (eP B (Fin 7 → F2) (EnvE2 Eb)).symm.trans (blkEq B Eb)
+  (BlockCode.pairEquiv B (Fin 7 → F2) (EnvE2 Eb)).symm.trans (blkEq B Eb)
 
 variable {B Eb}
-
-theorem datEq_fst (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) (x : B × ECQ2) :
-    (datEq B Eb (y, u)).1 x = (blkEquiv2 Eb (y x.1, u x.1)).1 x.2 :=
-  rfl
 
 theorem datEq_snd (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) (x : B × ECQ2) :
     (datEq B Eb (y, u)).2 x = (u x.1).2 x.2 :=
@@ -340,11 +332,6 @@ blocks between the configurations `u`, `u'` of the workspaces and the environmen
 def dslice (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
     Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ :=
   Matrix.of fun y y' => M (datEq B Eb (y, u)) (datEq B Eb (y', u'))
-
-theorem dslice_eq (u u' : B → EnvE2 Eb) (M : Matrix (L1 B Eb) (L1 B Eb) ℂ) :
-    dslice u u' M = esl u u' ((M.submatrix (blkEq B Eb) (blkEq B Eb)).submatrix
-      (eP B (Fin 7 → F2) (EnvE2 Eb)).symm (eP B (Fin 7 → F2) (EnvE2 Eb)).symm) :=
-  rfl
 
 variable [Fintype B] [DecidableEq B] [Fintype Eb] [DecidableEq Eb]
 
@@ -608,12 +595,6 @@ def qsplit : (B × ECQ2 → F2) ≃ (B → Fin 7 → F2) × (B → WSb) where
     have h := (blkEquiv2 Unit).apply_symm_apply ((fun q => σ (b, q)), fun _ => ())
     exact congrFun (congrArg Prod.fst h) q
   right_inv _ := rfl
-
-variable {B}
-
-theorem datEq_fst_eq {Eb : Type} (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) :
-    (datEq B Eb (y, u)).1 = (qsplit B).symm (y, fun b => (u b).1) :=
-  rfl
 
 end Split
 

@@ -70,14 +70,14 @@ theorem prob_logicalFailure_le_pathTail {w : Finset (Location L T) → ℝ} {p q
     (fun F => logicalFailure cut h v F = true)
     (fun C F => setCost h v C ≤ 2 * setCost h v (C ∩ F)) (u := 2 * s) (by positivity)
     (by rw [h10]; exact hr) (L := L) (by omega) ?witness ?fixed
-  · rw [h10, card_univ, card_location] at bound
+  · rw [h10, card_univ, cardinal_locations] at bound
     refine bound.trans (le_of_eq ?_)
     push_cast
     ring
   case witness =>
     intro F bad
     obtain ⟨C, cyc, _, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut h v bad
-    exact ⟨C, subset_univ C, cyc, long.trans (setCost_one_zero_le_card C), heavy⟩
+    exact ⟨C, subset_univ C, cyc, long.trans (spatial_count_le_card C), heavy⟩
   case fixed =>
     intro C _
     refine (half_weight_odds_bound noise h v C hb (fun i _ => noise.rate_nonneg i)
@@ -176,7 +176,7 @@ theorem prob_logicalFailure_le_planeTail {w : Finset (Location L 1) → ℝ} {p 
     intro F bad
     obtain ⟨C, cyc, closed, _, long, heavy⟩ := exists_polygon_of_logicalFailure hL cut h v bad
     exact ⟨C, subset_spatialLinks_of_closed hL closed, cyc,
-      long.trans (setCost_one_zero_le_card C), heavy⟩
+      long.trans (spatial_count_le_card C), heavy⟩
   case fixed =>
     intro C hC
     have spatial (i) (hi : i ∈ C) : i.isLeft := (mem_filter.mp (hC hi)).2

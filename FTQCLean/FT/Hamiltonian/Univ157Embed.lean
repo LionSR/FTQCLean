@@ -98,25 +98,15 @@ theorem liftM_one [Fintype Q] [Fintype Q'] :
     rintro rfl
     exact h fun _ _ => rfl
 
-/-- The word `x` with the image of `e` overwritten by `y`. -/
-theorem extend_comp (he : Function.Injective e) (y : Q → F2) (x : Q' → F2) :
-    Function.extend e y x ∘ e = y :=
-  funext fun q => he.extend_apply y x q
-
 theorem extend_off (y : Q → F2) (x : Q' → F2) {z : Q'} (hz : z ∉ Set.range e) :
     Function.extend e y x z = x z :=
   Function.extend_apply' _ _ _ fun ⟨q, hq⟩ => hz ⟨q, hq⟩
-
-/-- A word overwritten by its own values on the image of `e`. -/
-theorem extend_self (he : Function.Injective e) (x : Q' → F2) :
-    Function.extend e (x ∘ e) x = x :=
-  (eq_iff_agree (e := e) _ _).mpr ⟨fun _ hz => extend_off _ _ hz, extend_comp he _ _⟩
 
 /-- A word agreeing with `x` off the image of `e` is `x` overwritten by its values there. -/
 theorem extend_of_agree (he : Function.Injective e) {x y : Q' → F2}
     (h : ∀ z, z ∉ Set.range e → x z = y z) : Function.extend e (y ∘ e) x = y :=
   (eq_iff_agree (e := e) _ _).mpr
-    ⟨fun z hz => (extend_off _ _ hz).trans (h z hz), extend_comp he _ _⟩
+    ⟨fun z hz => (extend_off _ _ hz).trans (h z hz), DistillTower.extend_comp he _ _⟩
 
 variable [Fintype Q] [Fintype Q'] [DecidableEq Q] [DecidableEq Q']
 
@@ -127,13 +117,13 @@ theorem liftM_mulVec (he : Function.Injective e) (M : Matrix (Q → F2) (Q → F
   refine (Fintype.sum_of_injective (fun y : Q → F2 => Function.extend e y x)
     (fun y y' h => ?_) _ _ (fun y hy => ?_) fun y => ?_).symm
   · have := congrArg (· ∘ e) h
-    simpa only [extend_comp he] using this
+    simpa only [DistillTower.extend_comp he] using this
   · have h : ¬ ∀ z, z ∉ Set.range e → x z = y z := fun h =>
       hy ⟨y ∘ e, extend_of_agree he h⟩
     change liftM e M x y * ψ y = 0
     rw [liftM_apply_of_not _ h, zero_mul]
   · change _ = liftM e M x (Function.extend e y x) * _
-    rw [liftM_apply_of_agree _ fun z hz => (extend_off y x hz).symm, extend_comp he]
+    rw [liftM_apply_of_agree _ fun z hz => (extend_off y x hz).symm, DistillTower.extend_comp he]
 
 /-- Moving operators keeps products. -/
 theorem liftM_mul (he : Function.Injective e) (M N : Matrix (Q → F2) (Q → F2) ℂ) :
@@ -145,7 +135,8 @@ theorem liftM_mul (he : Function.Injective e) (M N : Matrix (Q → F2) (Q → F2
   · rw [liftM_apply_of_agree _ h]
     refine sum_congr rfl fun v _ => ?_
     have h2 : liftM e N (Function.extend e v x) y = N v (y ∘ e) := by
-      rw [liftM_apply_of_agree _ fun z hz => (extend_off v x hz).trans (h z hz), extend_comp he]
+      rw [liftM_apply_of_agree _ fun z hz => (extend_off v x hz).trans (h z hz),
+        DistillTower.extend_comp he]
     simp only [h2]
   · rw [liftM_apply_of_not _ h]
     refine (sum_eq_zero fun v _ => ?_).symm
@@ -330,14 +321,6 @@ theorem map_fst_mapP (P : List (L × Op Q)) :
   rfl
 
 variable [DecidableEq Q']
-
-/-- The qubits of a moved location. -/
-theorem opSupp_map [DecidableEq Q] (op : Op Q) : opSupp (op.map e he) = (opSupp op).image e := by
-  cases op with
-  | cnot a c hac =>
-    change ({e a, e c} : Finset Q') = ({a, c} : Finset Q).image e
-    rw [image_insert, image_singleton]
-  | _ => exact (image_singleton _ _).symm
 
 variable [Fintype Q] [Fintype Q'] [DecidableEq Q]
 

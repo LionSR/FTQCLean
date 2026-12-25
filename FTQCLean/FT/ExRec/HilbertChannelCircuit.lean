@@ -223,11 +223,6 @@ def IdealOn [Fintype R] [DecidableEq R] (G : KFam L) (K : KFam (L × R)) : Prop 
   ∃ (lab : K.idx → G.idx) (A : K.idx → Matrix R R ℂ), (∀ k, K.op k = G.op (lab k) ⊗ₖ A k) ∧
     ∀ a, ∑ k with lab k = a, (A k)ᴴ * A k = 1
 
-theorem sum_kronecker_left {ι : Type} (s : Finset ι) (M : ι → Matrix L L ℂ) (A : Matrix R R ℂ) :
-    (∑ i ∈ s, M i) ⊗ₖ A = ∑ i ∈ s, M i ⊗ₖ A := by
-  ext ⟨a, b⟩ ⟨c, d⟩
-  simp [Matrix.sum_apply, Finset.sum_mul]
-
 /-- **An ideal location acts as its channel on the register**: `tr_R (K ρ) = G (tr_R ρ)` for every
 state `ρ` of the register and the environment. -/
 theorem IdealOn.ptr_app [Fintype L] [Fintype R] [DecidableEq R] {G : KFam L}
@@ -280,7 +275,7 @@ theorem IdealOn.isTP [Fintype L] [DecidableEq L] [Fintype R] [DecidableEq R] {G 
       _ = ((G.op a)ᴴ * G.op a) ⊗ₖ ∑ k with lab k = a, (A k)ᴴ * A k :=
           (HilbertExRec.kronecker_sum _ _ _).symm
       _ = _ := by convert rfl using 2; exact (hA a).symm
-  rw [Finset.sum_congr rfl fun a _ => hstep a, ← sum_kronecker_left, hG, one_kronecker_one]
+  rw [Finset.sum_congr rfl fun a _ => hstep a, ← sum_kronecker, hG, one_kronecker_one]
 
 /-- The channel `G` on the register with the identity on the environment. -/
 def extOne [DecidableEq R] (G : KFam L) : KFam (L × R) :=
@@ -427,11 +422,6 @@ theorem out_eq_ideal_of_empty [DecidableEq Out] (r : C.Realization R ∅) : r.ou
   funext o
   rw [out, readout_eq, ideal, ptr_state_of_empty r]
 
-theorem out_eq_ideal_of_eq_empty [DecidableEq Out] (r : C.Realization R F) (h : F = ∅) :
-    r.out = C.ideal := by
-  subst h
-  exact r.out_eq_ideal_of_empty
-
 end Realization
 
 /-- A fault-free realization: the environment in a pure state, untouched. -/
@@ -577,9 +567,6 @@ def Realization.toCh (r : C.Realization R F) : C.toCh.Realization R F where
   loc_tp := r.loc_tp
   loc_ideal _ hj := idealOn_of_kronecker r hj
 
-theorem Realization.toCh_out [DecidableEq Out] (r : C.Realization R F) : r.toCh.out = r.out :=
-  rfl
-
 end StripCircuit
 
 namespace ChCircuit
@@ -598,10 +585,6 @@ def Realization.ofToCh (r : C.toCh.Realization R F) : C.Realization R F where
   loc_ideal j hj k := by
     obtain ⟨lab, A, hK, -⟩ := r.loc_ideal j hj
     exact ⟨A k, hK k⟩
-
-theorem Realization.ofToCh_out [DecidableEq Out] (r : C.toCh.Realization R F) :
-    r.ofToCh.out = r.out :=
-  rfl
 
 variable {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   {C : StripCircuit n (B → Lb) Out} {blk : Fin (n + 2) → Finset B}

@@ -48,18 +48,13 @@ theorem ideal_repeat (r : Log) (s : Sector) {ψ : Ket} (hψ : ψ ∈ code.codeSp
   rw [representative, perfect_pauli _ _ _ hψ, report_decoder, report_decoder, Prod.mk.eta]
   by_cases h : sector r = s <;> simp only [sector] at h ⊢ <;> simp [h, scalar, smul_smul]
 
-private theorem frame_act (s : Sector) (ψ : Ket) :
-    frame s (act (representative s) ψ) = ψ := by
-  change act (representative s)⁻¹ (act (representative s) ψ) = ψ
-  rw [← act_mul, inv_mul_cancel, act, map_one, Matrix.one_mulVec]
-
 private theorem code_le_one : code.codeSpace ≤ code.errorSpace 1 :=
   fun ψ hψ => errorSpan_le_filter hψ (self_mem ψ)
 
 private theorem ideal_resets (t : Log) (v : Ket) :
     frame (sector t) (RoundFault.ideal.run t v) ∈ code.codeSpace := by
   obtain ⟨ψ, hψ, h⟩ := ideal_image t v
-  rwa [h, frame_act]
+  rwa [h, undo]
 
 /-- Interpreting a known sector's frame preserves the weight of any subsequent
 Pauli error, even if the sector representative itself has weight two. -/
@@ -98,7 +93,7 @@ private theorem first_fault (p : RoundFault) (r s t : Log) (d : Ket) :
   rw [evaluate, h, ideal_repeat _ _ hψ]
   by_cases he : sector t = sector s
   · have hc : chosen r s t = sector s := by simp [chosen, he]
-    rw [hc, map_smul, frame_act]
+    rw [hc, map_smul, undo]
     exact code.codeSpace.smul_mem _ hψ
   · simp [he]
 
@@ -216,7 +211,7 @@ theorem ideal_all_sectors (r s t : Log) (d : Ket) :
   · by_cases hst : sector s = sector t
     · have htr := (hrs.trans hst).symm
       rw [ite_eq_left hrs.symm, ite_eq_left htr, ite_eq_left ⟨hrs, hst⟩, chosen,
-        ite_eq_left hrs, ← hrs, map_smul, map_smul, map_smul, frame_act, smul_smul, smul_smul]
+        ite_eq_left hrs, ← hrs, map_smul, map_smul, map_smul, undo, smul_smul, smul_smul]
       exact congrArg (· • _) (by ring)
     · simp [hrs, hst, Ne.symm hst]
   · simp [hrs, Ne.symm hrs]
@@ -271,11 +266,6 @@ private theorem clean_eigen (r : Log) {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
   have h0 : representative 0 = 1 := by decide
   simpa only [h0, act, map_one, Matrix.one_mulVec] using ideal_repeat r 0 hψ
 
-private theorem zero_frame (v : Ket) : frame 0 v = v := by
-  have h0 : representative 0 = 1 := by decide
-  change act (representative 0)⁻¹ v = v
-  simp [h0, act]
-
 private theorem early_clean (p : RoundFault) (r s t : Log) {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
     evaluate p .ideal .ideal r s t ψ ∈ errorSpan ψ := by
   by_cases he : sector s = sector t
@@ -303,7 +293,7 @@ theorem clean_one_fault (c : Circuit) (r s t : Log) {ψ : Ket} (hψ : ψ ∈ cod
       by_cases hr : sector r = 0
       · apply (errorSpan ψ).smul_mem
         by_cases he : sector r = sector s
-        · rw [chosen, ite_eq_left he, ← he, hr, zero_frame]
+        · rw [chosen, ite_eq_left he, ← he, hr, frame_zero]
           exact clean_near _ hψ (clean_run p s hψ)
         · rw [chosen, ite_eq_right he]
           exact ((Submodule.span_singleton_le_iff_mem ..).mpr (self_mem _))
@@ -314,7 +304,7 @@ theorem clean_one_fault (c : Circuit) (r s t : Log) {ψ : Ket} (hψ : ψ ∈ cod
       rw [evaluate, clean_eigen r hψ, run_smul, clean_eigen s hψ, run_smul, run_smul,
         map_smul, map_smul]
       by_cases hr : sector r = 0 <;> by_cases hs : sector s = 0
-      · simp only [hr, hs, chosen, ↓reduceIte, zero_frame]
+      · simp only [hr, hs, chosen, ↓reduceIte, frame_zero]
         exact (errorSpan ψ).smul_mem _ ((errorSpan ψ).smul_mem _ (clean_run p t hψ))
       all_goals simp [*]
 

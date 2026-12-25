@@ -340,8 +340,6 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 def bw (s : PSt (BQ P) (Site P)) (q : Q) : Pos → Bool :=
   fun p => s.v (.inl (q, p))
 
-theorem bw_add (s s' : PSt (BQ P) (Site P)) (q : Q) : bw (s + s') q = bw s q + bw s' q := rfl
-
 variable (P) in
 /-- The program of the round `r` of the EC gadget of `k`. -/
 def rProg (k : Lnk P) (r : Fin 2) : List (Site P × Op (BQ P)) :=

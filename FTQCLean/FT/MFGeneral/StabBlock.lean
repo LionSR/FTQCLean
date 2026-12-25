@@ -230,14 +230,6 @@ theorem sum_encP_mul_conjTranspose [DecidableEq κ] :
   rw [Matrix.piKron_one, Matrix.one_apply, Matrix.one_apply]
   exact ite_congr (propext (Equiv.apply_eq_iff_eq _)) (fun _ => rfl) fun _ => rfl
 
-omit [DecidableEq ι] in
-/-- Two Pauli operators commute up to the sign of their symplectic form. -/
-theorem toMatrix_mul_swap [DecidableEq ι] (P Q : Pauli ι) : toMatrix P * toMatrix Q =
-    sgn (Symp.form P.toSymp Q.toSymp) • (toMatrix Q * toMatrix P) := by
-  rw [← map_mul, GenPauli.mul_eq_scalar_mul_mul, map_mul, toMatrix_scalar, map_mul,
-    Matrix.smul_mul, Matrix.one_mul]
-  rfl
-
 end StabKit
 
 end HilbertMB

@@ -51,11 +51,6 @@ theorem choiceOf_spec {G : Finset Loc} {s : Site} {g : Loc} (h : choiceOf σ G s
     exact Classical.choose_spec hex
   · simp [choiceOf, hex] at h
 
-omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
-theorem choiceOf_self {G : Finset Loc} (hG : Set.InjOn σ G) {g : Loc} (hg : g ∈ G) :
-    choiceOf σ G (σ g) = some g :=
-  choiceOf_of_mem hG hg
-
 variable (σ) in
 /-- Flip every site of `G` between no fault and its mechanism of `G`; keep the other sites. -/
 noncomputable def toggle (G : Finset Loc) (c : Site → Option Loc) (s : Site) : Option Loc :=
@@ -86,7 +81,7 @@ theorem toggle_of_some {G : Finset Loc} {c : Site → Option Loc} {s : Site} {g 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem toggle_self {G : Finset Loc} (hG : Set.InjOn σ G) (c : Site → Option Loc) {g : Loc}
     (hg : g ∈ G) : toggle σ G c (σ g) = if c (σ g) = none then some g else none :=
-  toggle_of_some (choiceOf_self hG hg)
+  toggle_of_some (choiceOf_of_mem hG hg)
 
 omit [Fintype Loc] [DecidableEq Loc] [Fintype Site] in
 theorem toggle_of_not_mem {G : Finset Loc} {c : Site → Option Loc} {s : Site}
@@ -143,7 +138,7 @@ theorem choicePath_toggle {G : Finset Loc} (hG : Set.InjOn σ G) {c : Site → O
   | none =>
     rw [toggle_of_none h]
     have hl : l ∉ G := fun hl => by
-      rw [choiceOf_self hG hl] at h
+      rw [choiceOf_of_mem hG hl] at h
       exact Option.some_ne_none l h
     tauto
   | some g =>
@@ -162,13 +157,6 @@ theorem one_sub_le_siteProb_none (hq : ∀ s, ∑ l with σ l = s, r ≤ p) (s :
     1 - p ≤ siteProb σ (fun _ => r) s none := by
   simp only [siteProb]
   linarith [hq s]
-
-omit [DecidableEq Loc] [Fintype Site] in
-theorem siteProb_none_le_one (hr0 : 0 ≤ r) (s : Site) :
-    siteProb σ (fun _ => r) s none ≤ 1 := by
-  simp only [siteProb]
-  have : 0 ≤ ∑ l with σ l = s, r := sum_nonneg fun _ _ => hr0
-  linarith
 
 /-- The product of the site probabilities over the sites outside `G`. -/
 noncomputable def offProd (σ : Loc → Site) (r : ℝ) (G : Finset Loc) (c : Site → Option Loc) : ℝ :=
@@ -310,7 +298,8 @@ theorem le_tvDist_mixedLaw_exclusive {Out : Type*} [Fintype Out] [DecidableEq Ou
     (hkG : k ≤ G.card) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
-      tvDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => delta (y E)) (delta x₀) := by
+      statDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => PostSelect.dirac (y E))
+      (PostSelect.dirac x₀) := by
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
   have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
   refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y x₀
@@ -413,11 +402,11 @@ theorem le_tvDist_mixedDecodedOutLaw_exclusive {Q D O : Type} [Fintype Q] [Decid
     (hk : G.card < 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
-        (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (PostSelect.dirac o₀)) := by
   rw [liftIdeal_delta]
   have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      fun E => PostSelect.dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
     funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
   unfold mixedDecodedOutLaw

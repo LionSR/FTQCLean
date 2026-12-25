@@ -181,15 +181,17 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem hZ_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hZ b)ᴴ * SteaneCh.hZ b' = 0 := by
   ext a c
-  rcases SteaneCh.f2_cases a with rfl | rfl <;> rcases SteaneCh.f2_cases c with rfl | rfl <;>
-    rcases SteaneCh.f2_cases b with rfl | rfl <;> rcases SteaneCh.f2_cases b' with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b' with
+    rfl | rfl <;>
     simp_all [Matrix.mul_apply, conjTranspose_apply, SteaneCh.hZ]
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- The `X`-measurement operators of two different outcomes have orthogonal ranges. -/
 theorem hX_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
     (SteaneCh.hX b)ᴴ * SteaneCh.hX b' = 0 := by
-  rw [hX_eq, hX_eq, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
+  rw [SteaneCh.hX_eq, SteaneCh.hX_eq, conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
     hZ_conjTranspose_mul_of_ne h, Matrix.zero_mul, Matrix.mul_zero]
 
 /-- An operator on one qubit with orthogonal ranges placed on a register keeps them. -/
@@ -209,7 +211,7 @@ theorem conjTranspose_mul_sum_kronecker_pauliM {X : Type} [Fintype X] [Decidable
   simp_rw [Finset.mul_sum, conjTranspose_kronecker, ← mul_kronecker_mul]
   rw [Finset.sum_congr rfl fun b _ => Finset.sum_eq_single b (fun b' _ hb' => by
     rw [horth b b' (Ne.symm hb'), zero_kronecker]) (by simp)]
-  simp_rw [pauliM_unitary, ← KFam.sum_kronecker_left, htp, one_kronecker_one]
+  simp_rw [pauliM_unitary, ← sum_kronecker, htp, one_kronecker_one]
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- A trace-preserving family beside an untouched system is trace preserving. -/
@@ -218,7 +220,7 @@ theorem sum_conjTranspose_mul_kronecker_one {X R O : Type} [Fintype X] [Decidabl
     (htp : ∑ o, (g o)ᴴ * g o = 1) :
     ∑ o, (g o ⊗ₖ (1 : Matrix R R ℂ))ᴴ * (g o ⊗ₖ (1 : Matrix R R ℂ)) = 1 := by
   simp_rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.mul_one,
-    ← KFam.sum_kronecker_left, htp, one_kronecker_one]
+    ← sum_kronecker, htp, one_kronecker_one]
 
 /-- **The measurement-free form of a location is trace preserving**; for a measurement, a gate
 controlled by the memory, a Hadamard and a `CNOT` it is one unitary (`Valid` excludes a `CNOT`

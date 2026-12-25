@@ -54,10 +54,6 @@ theorem toMatrix_mulVec_mem_nearSpace {E : Pauli Q} {s : ℕ} (hE : E.weight ≤
     (ζ : (Q → F2) → ℂ) : Pauli.toMatrix E *ᵥ ζ ∈ nearSpace ζ s :=
   Submodule.subset_span ⟨E, hE, rfl⟩
 
-theorem self_mem_nearSpace (ζ : (Q → F2) → ℂ) (s : ℕ) : ζ ∈ nearSpace ζ s := by
-  have h := toMatrix_mulVec_mem_nearSpace (E := (1 : Pauli Q)) (s := s) (by simp) ζ
-  rwa [map_one, Matrix.one_mulVec] at h
-
 theorem nearSpace_mono (ζ : (Q → F2) → ℂ) {s s' : ℕ} (h : s ≤ s') :
     nearSpace ζ s ≤ nearSpace ζ s' :=
   Submodule.span_mono fun _ ⟨E, hE, hφ⟩ => ⟨E, hE.trans h, hφ⟩
@@ -287,7 +283,7 @@ theorem exists_mul_mul_transpose_eq_smul {S : StabCode ι} {Ubar : Matrix (ι �
     exact Submodule.projMatrix_mulVec_mem _ x
   have k1 : Ubar * (Pauli.toMatrix (GenPauli.ofSymp p) * S.projector) =
       c₁ • (Pauli.toMatrix (GenPauli.ofSymp (w p)) * (Ubar * S.projector)) :=
-    matrix_eq_of_forall_mulVec fun x => by
+    eq_of_forall_mulVec_eq fun x => by
       simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact h₁ _ (hPx x)
   obtain ⟨a, ha⟩ := StabCode.toSymp_mem_hat_iff.1
@@ -296,7 +292,7 @@ theorem exists_mul_mul_transpose_eq_smul {S : StabCode ι} {Ubar : Matrix (ι �
   have hI : (Complex.I ^ a.val) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
   have k3 : Pauli.toMatrix (GenPauli.ofSymp (q + w p)) * (Ubar * S.projector) =
       (Complex.I ^ a.val)⁻¹ • (Ubar * S.projector) :=
-    matrix_eq_of_forall_mulVec fun x => by
+    eq_of_forall_mulVec_eq fun x => by
       have hy := StabCode.mem_codeSpace.1 (hU.mapsTo _ (hPx x)) _ ha
       rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
         Matrix.smul_mulVec] at hy
@@ -319,7 +315,7 @@ theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam 
   have h0 : encodedGate F z U * S.projector = 0 :=
     vecState_injective (h.trans (by funext u; simp [vecState]))
   have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
-    matrix_eq_of_forall_mulVec fun v => by
+    eq_of_forall_mulVec_eq fun v => by
       rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
       exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
   have hU0 : U = 0 := by

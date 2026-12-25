@@ -57,11 +57,6 @@ noncomputable def decP (E : STower.Circuit Out) (σ : E.L → ℕ)
   decRecS E.fixC.prog E.fixC.had E.fixC.ph E.fixC.basis false
     fun s => regRec (ftW E σ).prog p.1 (Sum.inl s)
 
-/-- The readout of the simulation is the readout of `E` on the decoded record. -/
-theorem readQ_ftW (E : STower.Circuit Out) (σ : E.L → ℕ) (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    readQ (ftW E σ) p = E.readout (decP E σ p) :=
-  rfl
-
 /-- **The span of the fault runs of `D` on the fault path `Φ`**, without bath: the amplitude
 vectors of `D` with the ideal instrument outside `Φ` and any operators on the qubits of the
 location and its cell on `Φ`. -/
@@ -120,10 +115,6 @@ def slices {Y : Type} (J : Type) (F : Submodule ℂ (Y → ℂ)) : Submodule ℂ
   add_mem' := fun h h' j => F.add_mem (h j) (h' j)
   zero_mem' := fun _ => F.zero_mem
   smul_mem' := fun c _ h j => F.smul_mem c (h j)
-
-theorem mem_slices {Y J : Type} {F : Submodule ℂ (Y → ℂ)} {ζ : Y × J → ℂ} :
-    ζ ∈ slices J F ↔ ∀ j, (fun q => ζ (q, j)) ∈ F :=
-  Iff.rfl
 
 theorem slices_mono {Y : Type} (J : Type) {F F' : Submodule ℂ (Y → ℂ)} (h : F ≤ F') :
     slices J F ≤ slices J F' :=

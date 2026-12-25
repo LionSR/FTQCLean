@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Stabilizer.QuantumTannerDecomp
 
 /-!
@@ -44,8 +45,9 @@ theorem hammingNorm_le_of_imp {x y : ι → F2} (h : ∀ p, x p ≠ 0 → y p �
   exact Finset.card_le_card fun p hp => by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢; exact h p hp
 
-theorem ov_congr_left {f g z : ι → F2} (h : ∀ p, z p ≠ 0 → f p = g p) : ov f z = ov g z := by
-  unfold ov
+theorem ov_congr_left {f g z : ι → F2} (h : ∀ p, z p ≠ 0 → f p = g p) : SingleShot.ov f z =
+    SingleShot.ov g z := by
+  unfold SingleShot.ov
   congr 1
   ext p
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -133,8 +135,9 @@ theorem hammingNorm_row_le_rowPart (c : ι₁ × ι₂ → F2) (a : ι₁) :
 
 omit [DecidableEq ι₁] in
 /-- A column meets at most `#rowSupp r` entries of `r`. -/
-theorem ov_colPart_le (c r : ι₁ × ι₂ → F2) (b : ι₂) : ov (colPart c b) r ≤ #(rowSupp r) := by
-  unfold ov
+theorem ov_colPart_le (c r : ι₁ × ι₂ → F2) (b : ι₂) : SingleShot.ov (colPart c b) r ≤
+    #(rowSupp r) := by
+  unfold SingleShot.ov
   refine Finset.card_le_card_of_injOn (fun p => p.1) (fun p hp => ?_) (fun p hp p' hp' h => ?_)
   · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp
     simp only [rowSupp, Finset.coe_filter, Finset.mem_univ, true_and]
@@ -145,8 +148,9 @@ theorem ov_colPart_le (c r : ι₁ × ι₂ → F2) (b : ι₂) : ov (colPart c 
 
 omit [DecidableEq ι₂] in
 /-- A row meets at most `#colSupp c` entries of `c`. -/
-theorem ov_rowPart_le (r c : ι₁ × ι₂ → F2) (a : ι₁) : ov (rowPart r a) c ≤ #(colSupp c) := by
-  unfold ov
+theorem ov_rowPart_le (r c : ι₁ × ι₂ → F2) (a : ι₁) : SingleShot.ov (rowPart r a) c ≤
+    #(colSupp c) := by
+  unfold SingleShot.ov
   refine Finset.card_le_card_of_injOn (fun p => p.2) (fun p hp => ?_) (fun p hp p' hp' h => ?_)
   · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp
     simp only [colSupp, Finset.coe_filter, Finset.mem_univ, true_and]
@@ -167,7 +171,7 @@ variable {Z : Sq A B → F2} (D : Decomp CA CB Z)
 
 /-- The heavy vertices of type `σ`: their own and other parts overlap in at least `w` places. -/
 noncomputable def heavy (w : ℝ) (σ : Bool × Bool) : Finset G :=
-  {h | w ≤ (ov (D.own σ h) (D.oth σ h) : ℝ)}
+  {h | w ≤ (SingleShot.ov (D.own σ h) (D.oth σ h) : ℝ)}
 
 variable {ε ρ α : ℝ} {Δ : ℕ}
 
@@ -179,7 +183,7 @@ theorem lnorm_lt_of_not_heavy (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 
   by_cases h0 : D.own σ h = 0
   · rw [D.lnorm_eq_zero_of_own hD h0, Nat.cast_zero]
     positivity
-  have hh' : (ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 2 := by
+  have hh' : (SingleShot.ov (D.own σ h) (D.oth σ h) : ℝ) < ε * ρ * α * Δ ^ 2 / 2 := by
     simpa [heavy] using hh
   have h1 := D.stall_own hs h0
   have h2 := D.mul_lnorm_le hD hρ.le hpe hA hB σ h
@@ -195,7 +199,7 @@ theorem lnorm_lt_of_not_heavy (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 
 /-- The overlap at a vertex is bounded by the number of its squares with active diagonal corner.
 -/
 theorem ov_le_ind (σ : Bool × Bool) (h : G) :
-    ov (D.own σ h) (D.oth σ h) ≤
+    SingleShot.ov (D.own σ h) (D.oth σ h) ≤
       hammingNorm (vw σ h (ind (A := A) (B := B) (diag σ) (D.act (diag σ)))) := by
   rw [ov_comm]
   refine (ov_le_left _ _).trans (hammingNorm_le_of_imp fun p hp => ?_)
@@ -248,16 +252,16 @@ theorem lt_card_rowNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
     simpa [x, colPart, col] using this)
   have h1 := hs.ov_lt τ v (Submodule.mem_sup_left hxm) hx0
   rw [D.vw_eq] at h1
-  have hc : ov (D.own τ v + D.oth τ v) x = ov (x + D.rl τ v + D.oth τ v) x :=
+  have hc : SingleShot.ov (D.own τ v + D.oth τ v) x = SingleShot.ov (x + D.rl τ v + D.oth τ v) x :=
     ov_congr_left fun p hp => by
       simp only [own, Pi.add_apply, (colPart_ne hp).2, x]
   rw [hc] at h1
   have h3 := ov_add3_ge x (D.rl τ v) (D.oth τ v)
-  have h4 : ov x (D.rl τ v) ≤ D.lnorm τ v :=
+  have h4 : SingleShot.ov x (D.rl τ v) ≤ D.lnorm τ v :=
     (ov_colPart_le _ _ b).trans (Nat.le_add_left _ _)
-  have h5 : ov x (D.oth τ v) ≤
+  have h5 : SingleShot.ov x (D.oth τ v) ≤
       #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by
-    unfold ov
+    unfold SingleShot.ov
     refine Finset.card_le_card_of_injOn (fun p => p.1) (fun p hp => ?_)
       (fun p hp p' hp' h => ?_)
     · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -274,11 +278,12 @@ theorem lt_card_rowNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
     have hcol : col (D.cl τ v) b ∈ CA := (D.cl_mem τ v).2 b
     have hne : col (D.cl τ v) b ≠ 0 := (Finset.mem_filter.1 hb).2
     exact (hdA _ hcol hne).trans (hammingNorm_col_le_colPart _ _)
-  have h1' : 2 * (ov (x + D.rl τ v + D.oth τ v) x : ℝ) < (2 - ε) * hammingNorm x := h1
-  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.rl τ v + D.oth τ v) x + ov x (D.rl τ v) +
-      ov x (D.oth τ v) := by exact_mod_cast h3
-  have h4' : (ov x (D.rl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
-  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+  have h1' : 2 * (SingleShot.ov (x + D.rl τ v + D.oth τ v) x : ℝ) < (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ SingleShot.ov (x + D.rl τ v + D.oth τ v) x + SingleShot.ov x
+    (D.rl τ v) +
+      SingleShot.ov x (D.oth τ v) := by exact_mod_cast h3
+  have h4' : (SingleShot.ov x (D.rl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (SingleShot.ov x (D.oth τ v) : ℝ) ≤
       #{a : A | rowNbr (flip2 τ) (colNbr τ v b) a ∈ D.act (diag τ)} := by exact_mod_cast h5
   have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
   linarith
@@ -298,17 +303,17 @@ theorem lt_card_colNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
     simpa [x, rowPart, row] using this)
   have h1 := hs.ov_lt τ v (Submodule.mem_sup_right hxm) hx0
   rw [D.vw_eq] at h1
-  have hc : ov (D.own τ v + D.oth τ v) x = ov (x + D.cl τ v + D.oth τ v) x :=
+  have hc : SingleShot.ov (D.own τ v + D.oth τ v) x = SingleShot.ov (x + D.cl τ v + D.oth τ v) x :=
     ov_congr_left fun p hp => by
       simp only [own, Pi.add_apply, (rowPart_ne hp).2, x]
       abel
   rw [hc] at h1
   have h3 := ov_add3_ge x (D.cl τ v) (D.oth τ v)
-  have h4 : ov x (D.cl τ v) ≤ D.lnorm τ v :=
+  have h4 : SingleShot.ov x (D.cl τ v) ≤ D.lnorm τ v :=
     (ov_rowPart_le _ _ a).trans (Nat.le_add_right _ _)
-  have h5 : ov x (D.oth τ v) ≤
+  have h5 : SingleShot.ov x (D.oth τ v) ≤
       #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by
-    unfold ov
+    unfold SingleShot.ov
     refine Finset.card_le_card_of_injOn (fun p => p.2) (fun p hp => ?_)
       (fun p hp p' hp' h => ?_)
     · simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -325,11 +330,12 @@ theorem lt_card_colNbr (hs : Stalled CA CB Z ε) (hε : 0 ≤ ε) {d : ℕ}
     have hrow : row (D.rl τ v) a ∈ CB := (D.rl_mem τ v).1 a
     have hne : row (D.rl τ v) a ≠ 0 := (Finset.mem_filter.1 ha).2
     exact (hdB _ hrow hne).trans (hammingNorm_row_le_rowPart _ _)
-  have h1' : 2 * (ov (x + D.cl τ v + D.oth τ v) x : ℝ) < (2 - ε) * hammingNorm x := h1
-  have h3' : (hammingNorm x : ℝ) ≤ ov (x + D.cl τ v + D.oth τ v) x + ov x (D.cl τ v) +
-      ov x (D.oth τ v) := by exact_mod_cast h3
-  have h4' : (ov x (D.cl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
-  have h5' : (ov x (D.oth τ v) : ℝ) ≤
+  have h1' : 2 * (SingleShot.ov (x + D.cl τ v + D.oth τ v) x : ℝ) < (2 - ε) * hammingNorm x := h1
+  have h3' : (hammingNorm x : ℝ) ≤ SingleShot.ov (x + D.cl τ v + D.oth τ v) x + SingleShot.ov x
+    (D.cl τ v) +
+      SingleShot.ov x (D.oth τ v) := by exact_mod_cast h3
+  have h4' : (SingleShot.ov x (D.cl τ v) : ℝ) ≤ D.lnorm τ v := by exact_mod_cast h4
+  have h5' : (SingleShot.ov x (D.oth τ v) : ℝ) ≤
       #{b : B | colNbr (flip1 τ) (rowNbr τ v a) b ∈ D.act (diag τ)} := by exact_mod_cast h5
   have h6' : ε * d ≤ ε * hammingNorm x := mul_le_mul_of_nonneg_left (by exact_mod_cast h6) hε
   linarith

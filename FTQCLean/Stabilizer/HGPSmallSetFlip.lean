@@ -43,6 +43,7 @@ with the reduction modulo generators (`exists_good_flip`).
 -/
 
 open Finset Matrix
+open FlipDecoder (nbr)
 
 namespace HGPSSF
 
@@ -50,9 +51,6 @@ variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq
 
 /-- The qubits of the hypergraph product of `H` with itself. -/
 abbrev Qb (κ ι : Type*) := (ι × ι) ⊕ (κ × κ)
-
-/-- The checks of the bit `a`. -/
-def cn (H : Matrix κ ι F2) (a : ι) : Finset κ := univ.filter (H · a ≠ 0)
 
 /-- The bits of the check `b`. -/
 def rn (H : Matrix κ ι F2) (b : κ) : Finset ι := univ.filter (H b · ≠ 0)
@@ -133,7 +131,7 @@ theorem hammingNorm_flipVec (a : ι) (b : κ) (P : Finset ι) (Q : Finset κ) :
 def gen (g : ι × κ) : Finset (Qb κ ι) := univ.filter (hgpHZ H H g · ≠ 0)
 
 theorem flipVec_mem_gen {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP : P ⊆ rn H b)
-    (hQ : Q ⊆ cn H a) (q : Qb κ ι) (hq : flipVec a b P Q q ≠ 0) : q ∈ gen H (a, b) := by
+    (hQ : Q ⊆ nbr H a) (q : Qb κ ι) (hq : flipVec a b P Q q ≠ 0) : q ∈ gen H (a, b) := by
   simp only [gen, mem_filter, mem_univ, true_and]
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · simp only [flipVec, Sum.elim_inl] at hq
@@ -147,13 +145,13 @@ theorem flipVec_mem_gen {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP : 
     split_ifs at hq with h
     · obtain ⟨rfl, hi⟩ := h
       have := hQ hi
-      simp only [cn, mem_filter, mem_univ, true_and] at this
+      simp only [nbr, mem_filter, mem_univ, true_and] at this
       simpa using this
     · exact absurd rfl hq
 
 /-- Flips are small when they lie in one generator. -/
 theorem small_flipVec {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} (hP : P ⊆ rn H b)
-    (hQ : Q ⊆ cn H a) (hne : 0 < #P + #Q) :
+    (hQ : Q ⊆ nbr H a) (hne : 0 < #P + #Q) :
     SmallSetFlip.Small (gen H) (flipVec a b P Q) := by
   refine ⟨fun h => ?_, (a, b), flipVec_mem_gen H hP hQ⟩
   have := hammingNorm_flipVec (κ := κ) a b P Q
@@ -226,11 +224,11 @@ variable {H}
 /-- On the grid `U_A × U_B` inside `Γ(a) × Γ(b)` the flip changes the syndrome by
 `[j ∈ P] + [i ∈ Q]`. -/
 theorem hgpHX_mulVec_flipVec_of_mem {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) (P : Finset ι) (Q : Finset κ) {i : κ} {j : ι}
+    (hUA : UA ⊆ nbr H a) (hUB : UB ⊆ rn H b) (P : Finset ι) (Q : Finset κ) {i : κ} {j : ι}
     (hi : i ∈ UA) (hj : j ∈ UB) :
     (hgpHX H H *ᵥ flipVec a b P Q) (i, j) =
       (if j ∈ P then 1 else 0) + (if i ∈ Q then 1 else 0) := by
-  have hia : H i a ≠ 0 := by have := hUA hi; simpa [cn] using this
+  have hia : H i a ≠ 0 := by have := hUA hi; simpa [nbr] using this
   have hbj : H b j ≠ 0 := by have := hUB hj; simpa [rn] using this
   rw [hgpHX_mulVec_flipVec]
   simp [hia, hbj]
@@ -239,14 +237,14 @@ theorem hgpHX_mulVec_flipVec_of_mem {a : ι} {b : κ} {UA : Finset κ} {UB : Fin
 syndrome weight under the flip is at least its part on `U_A × U_B` minus
 `|P| (|Γ(a)| - |U_A|) + |Q| (|Γ(b)| - |U_B|)`. -/
 theorem drop_flipVec_ge (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
+    (hUA : UA ⊆ nbr H a) (hUB : UB ⊆ rn H b) {P : Finset ι} {Q : Finset κ} (hP : P ⊆ UB)
     (hQ : Q ⊆ UA) :
     ∑ k ∈ UA ×ˢ UB, sgn σ (hgpHX H H *ᵥ flipVec a b P Q) k -
-        ((#P : ℤ) * (#(cn H a) - #UA) + (#Q : ℤ) * (#(rn H b) - #UB)) ≤
+        ((#P : ℤ) * (#(nbr H a) - #UA) + (#Q : ℤ) * (#(rn H b) - #UB)) ≤
       (hammingNorm σ : ℤ) - hammingNorm (σ + hgpHX H H *ᵥ flipVec a b P Q) := by
   set d := hgpHX H H *ᵥ flipVec a b P Q
   refine le_trans ?_ (drop_ge σ d (UA ×ˢ UB))
-  have hsub : (UA ×ˢ UB)ᶜ.filter (d · ≠ 0) ⊆ ((cn H a \ UA) ×ˢ P) ∪ (Q ×ˢ (rn H b \ UB)) := by
+  have hsub : (UA ×ˢ UB)ᶜ.filter (d · ≠ 0) ⊆ ((nbr H a \ UA) ×ˢ P) ∪ (Q ×ˢ (rn H b \ UB)) := by
     rintro ⟨i, j⟩ hk
     simp only [mem_filter, mem_compl, mem_product, not_and] at hk
     obtain ⟨hR, hd⟩ := hk
@@ -255,7 +253,7 @@ theorem drop_flipVec_ge (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ
     by_cases h1 : H i a ≠ 0 ∧ j ∈ P
     · left
       have hiUA : i ∉ UA := fun hi => hR hi (hP h1.2)
-      exact ⟨⟨by simpa [cn] using h1.1, hiUA⟩, h1.2⟩
+      exact ⟨⟨by simpa [nbr] using h1.1, hiUA⟩, h1.2⟩
     · have h2 : i ∈ Q ∧ H b j ≠ 0 := by
         by_contra h2
         simp [h1, h2] at hd
@@ -263,10 +261,10 @@ theorem drop_flipVec_ge (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ
       exact ⟨h2.1, by simpa [rn] using h2.2, fun hj => hR (hQ h2.1) hj⟩
   have hcard := (card_le_card hsub).trans (card_union_le _ _)
   rw [card_product, card_product, card_sdiff_of_subset hUA, card_sdiff_of_subset hUB] at hcard
-  have hA : #UA ≤ #(cn H a) := card_le_card hUA
+  have hA : #UA ≤ #(nbr H a) := card_le_card hUA
   have hB : #UB ≤ #(rn H b) := card_le_card hUB
   have : ((#((UA ×ˢ UB)ᶜ.filter (d · ≠ 0)) : ℕ) : ℤ) ≤
-      (#P : ℤ) * (#(cn H a) - #UA) + (#Q : ℤ) * (#(rn H b) - #UB) := by
+      (#P : ℤ) * (#(nbr H a) - #UA) + (#Q : ℤ) * (#(rn H b) - #UB) := by
     have := hcard
     zify [hA, hB] at this
     linarith
@@ -274,7 +272,7 @@ theorem drop_flipVec_ge (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ
 
 /-- The part on the grid of a single flip of `(a, j₀)`. -/
 theorem sum_sgn_single_A (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {j₀ : ι} (hj₀ : j₀ ∈ UB) :
+    (hUA : UA ⊆ nbr H a) (hUB : UB ⊆ rn H b) {j₀ : ι} (hj₀ : j₀ ∈ UB) :
     ∑ k ∈ UA ×ˢ UB, sgn σ (hgpHX H H *ᵥ flipVec a b {j₀} ∅) k =
       ∑ i ∈ UA, (if σ (i, j₀) = 0 then -1 else 1) := by
   rw [Finset.sum_product]
@@ -287,7 +285,7 @@ theorem sum_sgn_single_A (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset �
 
 /-- The part on the grid of a single flip of `(i₀, b)`. -/
 theorem sum_sgn_single_B (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b) {i₀ : κ} (hi₀ : i₀ ∈ UA) :
+    (hUA : UA ⊆ nbr H a) (hUB : UB ⊆ rn H b) {i₀ : κ} (hi₀ : i₀ ∈ UA) :
     ∑ k ∈ UA ×ˢ UB, sgn σ (hgpHX H H *ᵥ flipVec a b ∅ {i₀}) k =
       ∑ j ∈ UB, (if σ (i₀, j) = 0 then -1 else 1) := by
   rw [Finset.sum_product, Finset.sum_eq_single i₀]
@@ -305,8 +303,8 @@ syndrome on the grid is `[j ∈ P₀] + [i ∈ Q₀]` with `(P₀, Q₀)` neithe
 Then a flip inside the generator `(a, b)` lowers the syndrome weight by at least its own weight:
 a single qubit when `|Q₀| > |Γ(a)|/2` or `|P₀| > |Γ(b)|/2`, and otherwise `P₀ ∪ Q₀`. -/
 theorem exists_flip_local (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} {UB : Finset ι}
-    (hUA : UA ⊆ cn H a) (hUB : UB ⊆ rn H b)
-    (huA : 3 * #(cn H a) + 2 ≤ 4 * #UA) (huB : 3 * #(rn H b) + 2 ≤ 4 * #UB)
+    (hUA : UA ⊆ nbr H a) (hUB : UB ⊆ rn H b)
+    (huA : 3 * #(nbr H a) + 2 ≤ 4 * #UA) (huB : 3 * #(rn H b) + 2 ≤ 4 * #UB)
     {P₀ : Finset ι} {Q₀ : Finset κ} (hP₀ : P₀ ⊆ UB) (hQ₀ : Q₀ ⊆ UA)
     (hσ : ∀ i ∈ UA, ∀ j ∈ UB,
       σ (i, j) = (if j ∈ P₀ then 1 else 0) + (if i ∈ Q₀ then 1 else 0))
@@ -318,7 +316,7 @@ theorem exists_flip_local (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset 
   have hq := card_le_card hQ₀
   have hcA := card_le_card hUA
   have hcB := card_le_card hUB
-  by_cases h1 : #P₀ < #UB ∧ #(cn H a) < 2 * #Q₀
+  by_cases h1 : #P₀ < #UB ∧ #(nbr H a) < 2 * #Q₀
   · -- flip one qubit `(a, j₀)` with `j₀ ∉ P₀`
     obtain ⟨j₀, hj₀⟩ : (UB \ P₀).Nonempty := by
       rw [← card_pos, card_sdiff_of_subset hP₀]; omega
@@ -334,7 +332,7 @@ theorem exists_flip_local (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset 
       by_cases hiQ : i ∈ Q₀ <;> simp [hiQ, hj₀.2]
     rw [hin, sum_ite_mem_eq UA Q₀ hQ₀] at hd
     simp only [card_singleton, card_empty, Nat.cast_one, Nat.cast_zero] at hd ⊢
-    have : (#(cn H a) : ℤ) + 1 ≤ 2 * #Q₀ := by have := h1.2; omega
+    have : (#(nbr H a) : ℤ) + 1 ≤ 2 * #Q₀ := by have := h1.2; omega
     push_cast at hd ⊢
     linarith
   by_cases h2 : #Q₀ < #UA ∧ #(rn H b) < 2 * #P₀
@@ -367,7 +365,7 @@ theorem exists_flip_local (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset 
     by_contra hqu
     have hQeq : Q₀ = UA := eq_of_subset_of_card_le hQ₀ (by omega)
     exact h1 ⟨hpu, by omega⟩
-  have h1' : 2 * #Q₀ ≤ #(cn H a) := by omega
+  have h1' : 2 * #Q₀ ≤ #(nbr H a) := by omega
   have h2' : 2 * #P₀ ≤ #(rn H b) := by omega
   refine ⟨P₀, Q₀, hP₀, hQ₀, hne, ?_⟩
   have hd := drop_flipVec_ge σ hUA hUB hP₀ hQ₀
@@ -392,21 +390,21 @@ theorem exists_flip_local (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset 
     have : (3 * #(rn H b) + 2 : ℤ) ≤ 4 * #UB := by exact_mod_cast huB
     have : (2 * #P₀ : ℤ) ≤ #(rn H b) := by exact_mod_cast h2'
     linarith
-  have k2 : (1 : ℤ) ≤ 2 * #UA - #Q₀ - #(cn H a) := by
-    have : (3 * #(cn H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
-    have : (2 * #Q₀ : ℤ) ≤ #(cn H a) := by exact_mod_cast h1'
+  have k2 : (1 : ℤ) ≤ 2 * #UA - #Q₀ - #(nbr H a) := by
+    have : (3 * #(nbr H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
+    have : (2 * #Q₀ : ℤ) ≤ #(nbr H a) := by exact_mod_cast h1'
     linarith
   have k3 : (#Q₀ : ℤ) ≤ #Q₀ * (2 * #UB - #P₀ - #(rn H b)) :=
     le_mul_of_one_le_right (by positivity) k1
-  have k4 : (#P₀ : ℤ) ≤ #P₀ * (2 * #UA - #Q₀ - #(cn H a)) :=
+  have k4 : (#P₀ : ℤ) ≤ #P₀ * (2 * #UA - #Q₀ - #(nbr H a)) :=
     le_mul_of_one_le_right (by positivity) k2
   push_cast
   nlinarith
 
 /-- A single flip `(a, j)` lowers the syndrome weight when the syndrome is `1` on more than three
 quarters of the column `Γ(a) × {j}`. -/
-theorem single_A (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} (hUA : UA ⊆ cn H a)
-    (huA : 3 * #(cn H a) + 2 ≤ 4 * #UA) {j : ι} (hjb : H b j ≠ 0)
+theorem single_A (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} (hUA : UA ⊆ nbr H a)
+    (huA : 3 * #(nbr H a) + 2 ≤ 4 * #UA) {j : ι} (hjb : H b j ≠ 0)
     (hσ : ∀ i ∈ UA, σ (i, j) ≠ 0) :
     ((#({j} : Finset ι) + #(∅ : Finset κ) : ℕ) : ℤ) ≤
       (hammingNorm σ : ℤ) - hammingNorm (σ + hgpHX H H *ᵥ flipVec a b {j} ∅) := by
@@ -417,9 +415,9 @@ theorem single_A (σ : κ × ι → F2) {a : ι} {b : κ} {UA : Finset κ} (hUA 
     rw [sum_congr rfl fun i hi => by rw [ite_eq_right_iff.2 fun h => absurd h (hσ i hi)]]
     simp
   rw [hin] at hd
-  have hcA : (#UA : ℤ) ≤ #(cn H a) := by exact_mod_cast card_le_card hUA
-  have h3 : (3 * #(cn H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
-  have h0 : (0 : ℤ) ≤ #(cn H a) := by positivity
+  have hcA : (#UA : ℤ) ≤ #(nbr H a) := by exact_mod_cast card_le_card hUA
+  have h3 : (3 * #(nbr H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
+  have h0 : (0 : ℤ) ≤ #(nbr H a) := by positivity
   simp only [card_singleton, card_empty] at hd ⊢
   push_cast at hd ⊢
   linarith
@@ -431,7 +429,7 @@ theorem single_B (σ : κ × ι → F2) {a : ι} {b : κ} {UB : Finset ι} (hUB 
     (hσ : ∀ j ∈ UB, σ (i, j) ≠ 0) :
     ((#(∅ : Finset ι) + #({i} : Finset κ) : ℕ) : ℤ) ≤
       (hammingNorm σ : ℤ) - hammingNorm (σ + hgpHX H H *ᵥ flipVec a b ∅ {i}) := by
-  have hUA : ({i} : Finset κ) ⊆ cn H a := singleton_subset_iff.2 (by simpa [cn] using hia)
+  have hUA : ({i} : Finset κ) ⊆ nbr H a := singleton_subset_iff.2 (by simpa [nbr] using hia)
   have hd := drop_flipVec_ge σ hUA hUB (P := ∅) (Q := {i}) (empty_subset _) subset_rfl
   rw [sum_sgn_single_B σ hUA hUB (mem_singleton_self i)] at hd
   have hin : ∑ j ∈ UB, (if σ (i, j) = 0 then (-1 : ℤ) else 1) = #UB := by
@@ -460,14 +458,14 @@ theorem flipVec_inr_ne_zero {a : ι} {b : κ} {P : Finset ι} {Q : Finset κ} {i
 variable (H) in
 /-- The `Z`-generator `(a, b)` is the full flip `flipVec a b Γ(b) Γ(a)`. -/
 theorem hgpHZ_eq_flipVec (a : ι) (b : κ) :
-    hgpHZ H H (a, b) = flipVec a b (rn H b) (cn H a) := by
+    hgpHZ H H (a, b) = flipVec a b (rn H b) (nbr H a) := by
   funext q
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · simp only [hgpHZ_apply_inl, flipVec, Sum.elim_inl, rn, mem_filter, mem_univ, true_and]
     by_cases h : j₁ = a
     · subst h; rcases F2.eq_zero_or_eq_one (H b j₂) with h' | h' <;> simp [h']
     · simp [h, Ne.symm h]
-  · simp only [hgpHZ_apply_inr, flipVec, Sum.elim_inr, cn, mem_filter, mem_univ, true_and]
+  · simp only [hgpHZ_apply_inr, flipVec, Sum.elim_inr, nbr, mem_filter, mem_univ, true_and]
     by_cases h : i₂ = b
     · subst h; rcases F2.eq_zero_or_eq_one (H i₁ a) with h' | h' <;> simp [h']
     · simp [h, Ne.symm h]
@@ -523,7 +521,7 @@ theorem weight_add_flipVec_ge (x : Qb κ ι → F2) (a : ι) (b : κ) {P P' : Fi
 variable (H) in
 /-- The checks of the bit `a` that see no other bit of `S`. -/
 def uA (S : Finset ι) (a : ι) : Finset κ :=
-  cn H a \ (S.erase a).biUnion (cn H)
+  nbr H a \ (S.erase a).biUnion (nbr H)
 
 variable (H) in
 /-- The bits of the check `b` that see no other check of `T`. -/
@@ -531,7 +529,7 @@ def uB (T : Finset κ) (b : κ) : Finset ι :=
   rn H b \ (T.erase b).biUnion (rn H)
 
 omit [Fintype ι] in
-theorem uA_subset (S : Finset ι) (a : ι) : uA H S a ⊆ cn H a := sdiff_subset
+theorem uA_subset (S : Finset ι) (a : ι) : uA H S a ⊆ nbr H a := sdiff_subset
 
 omit [Fintype κ] in
 theorem uB_subset (T : Finset κ) (b : κ) : uB H T b ⊆ rn H b := sdiff_subset
@@ -540,7 +538,7 @@ variable (H) in
 /-- **Unique-neighbour expansion of the bits** below `W`: every nonempty set `S` of fewer than
 `W` bits has a bit `a` more than three quarters of whose checks see no other bit of `S`. -/
 def UniqA (W : ℕ) : Prop :=
-  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, 3 * #(cn H a) + 2 ≤ 4 * #(uA H S a)
+  ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, 3 * #(nbr H a) + 2 ≤ 4 * #(uA H S a)
 
 variable (H) in
 /-- **Unique-neighbour expansion of the checks** below `W`: every nonempty set `T` of fewer than
@@ -553,8 +551,8 @@ theorem UniqA.exists_check {W : ℕ} (hA : UniqA H W) (hW : 1 < W) (j : ι) : �
   obtain ⟨a, ha, hc⟩ := hA {j} (singleton_nonempty j) (by simpa using hW)
   rw [mem_singleton] at ha; subst ha
   have := card_le_card (uA_subset (H := H) {a} a)
-  obtain ⟨b, hb⟩ : (cn H a).Nonempty := by rw [← card_pos]; omega
-  exact ⟨b, by simpa [cn] using hb⟩
+  obtain ⟨b, hb⟩ : (nbr H a).Nonempty := by rw [← card_pos]; omega
+  exact ⟨b, by simpa [nbr] using hb⟩
 
 omit [Fintype κ] in
 theorem UniqB.exists_bit {W : ℕ} (hB : UniqB H W) (hW : 1 < W) (i : κ) : ∃ a, H i a ≠ 0 := by
@@ -571,12 +569,12 @@ theorem sum_row_eq (x : Qb κ ι → F2) {S : Finset ι} {a j : ι}
     ∑ j₁, H i j₁ * x (Sum.inl (j₁, j)) = x (Sum.inl (a, j)) := by
   simp only [uA, mem_sdiff, mem_biUnion, not_exists, not_and] at hi
   rw [Finset.sum_eq_single a]
-  · rw [F2.eq_one_of_ne_zero (show H i a ≠ 0 by simpa [cn] using hi.1), one_mul]
+  · rw [F2.eq_one_of_ne_zero (show H i a ≠ 0 by simpa [nbr] using hi.1), one_mul]
   · intro j₁ _ hne
     by_cases hx : x (Sum.inl (j₁, j)) = 0
     · rw [hx, mul_zero]
     · have : H i j₁ = 0 := by
-        by_contra h; exact hi.2 j₁ (mem_erase.2 ⟨hne, hS j₁ hx⟩) (by simpa [cn] using h)
+        by_contra h; exact hi.2 j₁ (mem_erase.2 ⟨hne, hS j₁ hx⟩) (by simpa [nbr] using h)
       rw [this, zero_mul]
   · simp
 
@@ -619,7 +617,7 @@ own weight. -/
 theorem exists_good_flip_of_reduced {W : ℕ} (hA : UniqA H W) (hB : UniqB H W)
     (x : Qb κ ι → F2) (hx : hgpHX H H *ᵥ x ≠ 0) (hW : hammingNorm x < W)
     (hred : ∀ g, hammingNorm x ≤ hammingNorm (x + hgpHZ H H g)) :
-    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
+    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ nbr H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤ (hammingNorm (hgpHX H H *ᵥ x) : ℤ) -
         hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ flipVec a b P Q) := by
   set σ := hgpHX H H *ᵥ x with hσdef
@@ -684,12 +682,12 @@ theorem exists_good_flip_of_reduced {W : ℕ} (hA : UniqA H W) (hB : UniqB H W)
         have h2 := card_le_card (uB_subset (H := H) E b)
         have hr := hred (a, b)
         rw [hgpHZ_eq_flipVec] at hr
-        have hr' : (hammingNorm x : ℤ) ≤ hammingNorm (x + flipVec a b (rn H b) (cn H a)) := by
+        have hr' : (hammingNorm x : ℤ) ≤ hammingNorm (x + flipVec a b (rn H b) (nbr H a)) := by
           exact_mod_cast hr
         push_cast at hw
-        have h1' : (#UA : ℤ) ≤ #(cn H a) := by exact_mod_cast h1
+        have h1' : (#UA : ℤ) ≤ #(nbr H a) := by exact_mod_cast h1
         have h2' : (#UB : ℤ) ≤ #(rn H b) := by exact_mod_cast h2
-        have h3 : (3 * #(cn H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
+        have h3 : (3 * #(nbr H a) + 2 : ℤ) ≤ 4 * #UA := by exact_mod_cast huA
         have h4 : (3 * #(rn H b) + 2 : ℤ) ≤ 4 * #UB := by exact_mod_cast huB
         linarith
       obtain ⟨P, Q, hP, hQ, hpos, hd⟩ := exists_flip_local σ (uA_subset SA a) (uB_subset E b)
@@ -710,7 +708,7 @@ theorem exists_good_flip_of_reduced {W : ℕ} (hA : UniqA H W) (hB : UniqB H W)
       obtain ⟨⟨i, b'⟩, hq, rfl⟩ := mem_image.1 hbT
       exact ⟨i, by simpa using hq⟩
     obtain ⟨a, ha⟩ := hB.exists_bit hW1 i
-    refine ⟨a, b, ∅, {i}, empty_subset _, singleton_subset_iff.2 (by simpa [cn] using ha),
+    refine ⟨a, b, ∅, {i}, empty_subset _, singleton_subset_iff.2 (by simpa [nbr] using ha),
       by simp, single_B σ (uB_subset TB b) huB ha fun j hj => ?_⟩
     rw [hσdef, hgpHX_mulVec_apply, sum_col_eq x (hTB i) hj, Finset.sum_eq_zero, zero_add]
     · exact hi
@@ -723,7 +721,7 @@ admits a flip inside one generator which lowers the syndrome weight by at least 
 The proof replaces `x` by a reduced representative modulo the generators. -/
 theorem exists_good_flip {W : ℕ} (hA : UniqA H W) (hB : UniqB H W)
     (x : Qb κ ι → F2) (hx : hgpHX H H *ᵥ x ≠ 0) (hW : hammingNorm x < W) :
-    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ cn H a ∧ 0 < #P + #Q ∧
+    ∃ a b P Q, P ⊆ rn H b ∧ Q ⊆ nbr H a ∧ 0 < #P + #Q ∧
       ((#P + #Q : ℕ) : ℤ) ≤ (hammingNorm (hgpHX H H *ᵥ x) : ℤ) -
         hammingNorm (hgpHX H H *ᵥ x + hgpHX H H *ᵥ flipVec a b P Q) := by
   induction hn : hammingNorm x using Nat.strong_induction_on generalizing x with
@@ -741,20 +739,20 @@ theorem exists_good_flip {W : ℕ} (hA : UniqA H W) (hB : UniqB H W)
 
 /-- Each qubit of `hgp H H` lies in at most `D` of its `X`-checks when every bit and every check of
 `H` has degree at most `D`. -/
-theorem card_nbr_hgpHX_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
-    (q : Qb κ ι) : #(FlipDecoder.nbr (hgpHX H H) q) ≤ D := by
+theorem card_nbr_hgpHX_le {D : ℕ} (hcn : ∀ j, #(nbr H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (q : Qb κ ι) : #(nbr (hgpHX H H) q) ≤ D := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
-  · refine (card_le_card (t := (cn H j₁).image fun i => (i, j₂)) ?_).trans
+  · refine (card_le_card (t := (nbr H j₁).image fun i => (i, j₂)) ?_).trans
       (card_image_le.trans (hcn j₁))
     rintro ⟨i, j⟩ h
-    simp only [FlipDecoder.nbr, mem_filter, mem_univ, true_and, hgpHX_apply_inl] at h
+    simp only [nbr, mem_filter, mem_univ, true_and, hgpHX_apply_inl] at h
     split_ifs at h with hj
-    · subst hj; exact mem_image.2 ⟨i, by simpa [cn] using h, rfl⟩
+    · subst hj; exact mem_image.2 ⟨i, by simpa [nbr] using h, rfl⟩
     · exact absurd rfl h
   · refine (card_le_card (t := (rn H i₂).image fun j => (i₁, j)) ?_).trans
       (card_image_le.trans (hrn i₂))
     rintro ⟨i, j⟩ h
-    simp only [FlipDecoder.nbr, mem_filter, mem_univ, true_and, hgpHX_apply_inr] at h
+    simp only [nbr, mem_filter, mem_univ, true_and, hgpHX_apply_inr] at h
     split_ifs at h with hi
     · subst hi; exact mem_image.2 ⟨j, by simpa [rn] using h, rfl⟩
     · exact absurd rfl h
@@ -762,7 +760,7 @@ theorem card_nbr_hgpHX_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i,
 /-- The hypotheses of the small-set-flip decoding theorem hold for `hgp H H` with ratio `β = 1`,
 under unique-neighbour expansion of `H` and `Hᵀ` below `W`, degrees at most `D`, and an error of
 weight below `W / (1 + D)`. -/
-theorem hyp {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem hyp {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {e : Qb κ ι → F2} (he : (1 + D) * hammingNorm e < W) :
     SmallSetFlip.Hyp (hgpHX H H) (gen H) 1 D W e where
   key x hx hW := by
@@ -778,7 +776,7 @@ with the key lemma proved in `exists_good_flip`). Let `H` and `Hᵀ` have unique
 expansion below `W`, all degrees at most `D`, and let the `Z`-distance of `hgp H H` be at least
 `W`. Then for every `X`-error `e` with `(1 + D) |e| < W`, the decoder started from the syndrome
 of `e` stops, and every stopped run corrects `e` up to a `Z`-stabilizer. -/
-theorem decodes {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem decodes {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(nbr H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hdist : (CSSCode.hgp H H).ZDistGE W) {e : Qb κ ι → F2}
     (he : (1 + D) * hammingNorm e < W) :
     (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))

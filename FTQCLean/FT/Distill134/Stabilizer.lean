@@ -374,7 +374,7 @@ noncomputable def Branch.slot (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD 
 /-- A Hadamard branch on the blocks of a set, nothing elsewhere. -/
 theorem hBranch_isFTGate (A : Finset Q15) (h : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t)
     (a : Q15) :
-    (F.toIdealDecoder z hMin hd).IsFTGate (if a ∈ A then hL else 1)
+    (F.toIdealDecoder z hMin hd).IsFTGate (if a ∈ A then hBar else 1)
       (if a ∈ A then (h a).2.op else 1) (if a ∈ A then (h a).2.Φ.card else 0) := by
   split_ifs
   · exact ShorCliffBranch.isFTGate F z hMin hd (h a)

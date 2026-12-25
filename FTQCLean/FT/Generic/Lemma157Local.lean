@@ -17,7 +17,6 @@ a product operator on the others.
 ## Main definitions
 
 * `Kit.dplace`: an operator on the logical systems and the syndromes of some blocks, placed.
-* `Kit.tens`: the product of a vector of the logical register and a vector of the syndromes.
 
 ## Main statements
 
@@ -144,17 +143,15 @@ section Tens
 
 variable {L S : Type}
 
-/-- **The product of a vector of the logical register and a vector of the syndromes.** -/
-def tens (v : L → ℂ) (u : S → ℂ) : L × S → ℂ := fun x => v x.1 * u x.2
-
 theorem kronecker_mulVec_tens [Fintype L] [Fintype S] (X : Matrix L L ℂ) (Y : Matrix S S ℂ)
-    (v : L → ℂ) (u : S → ℂ) : (X ⊗ₖ Y) *ᵥ tens v u = tens (X *ᵥ v) (Y *ᵥ u) := by
+    (v : L → ℂ) (u : S → ℂ) : (X ⊗ₖ Y) *ᵥ OperatorQEC.tensorVec v u = OperatorQEC.tensorVec (X *ᵥ v)
+    (Y *ᵥ u) := by
   funext x
-  simp only [mulVec, dotProduct, tens, kroneckerMap_apply, Fintype.sum_prod_type]
+  simp only [mulVec, dotProduct, OperatorQEC.tensorVec, kroneckerMap_apply, Fintype.sum_prod_type]
   rw [sum_mul_sum]
   exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => mul_mul_mul_comm _ _ _ _
 
-theorem tens_zero (v : L → ℂ) : tens v (0 : S → ℂ) = 0 := by
+theorem tens_zero (v : L → ℂ) : OperatorQEC.tensorVec v (0 : S → ℂ) = 0 := by
   funext x
   exact mul_zero _
 

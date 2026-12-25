@@ -96,14 +96,6 @@ variable {ι : Type}
 theorem neg_word (a : ι → F2) : -a = a :=
   funext fun i ↦ ZMod.neg_eq_self_mod_two (a i)
 
-/-- In characteristic two `a + a = 0`. -/
-theorem add_self_word (a : ι → F2) : a + a = 0 :=
-  funext fun i ↦ CharTwo.add_self_eq_zero (a i)
-
-/-- In characteristic two `a + b = 0` exactly when `a = b`. -/
-theorem add_eq_zero_word {a b : ι → F2} : a + b = 0 ↔ a = b := by
-  rw [add_eq_zero_iff_eq_neg, neg_word]
-
 variable [Fintype ι]
 
 /-- The sign `(-1)^{z · v}` of the phase `Z^z` on the basis state `|v⟩`. -/
@@ -212,12 +204,12 @@ theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
   simp only [mulVec, dotProduct]
   rw [Finset.sum_eq_single (t + a)]
   · rw [Pauli.toMatrix_apply, GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, add_assoc,
-      add_self_word, add_zero, ite_eq_left rfl, zero_dotProduct]
+      F2.vec_add_self, add_zero, ite_eq_left rfl, zero_dotProduct]
     simp [show (0 : ZMod 4).val = 0 from rfl, show (0 : F2).val = 0 from rfl]
   · intro s _ hs
     rw [Pauli.toMatrix_apply, GenPauli.ofX_x, ite_eq_right, zero_mul]
     intro hts
-    exact hs (by rw [hts, add_assoc, add_self_word, add_zero])
+    exact hs (by rw [hts, add_assoc, F2.vec_add_self, add_zero])
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
 
@@ -366,8 +358,8 @@ theorem sum_vecMulVec_cssState (C₂ : LinearCode F2 ι) (x : ι → F2) :
       rw [sum_sign]
       by_cases huv : u = v
       · subst huv
-        simp [add_self_word]
-      · have : u + v ≠ 0 := fun h ↦ huv (add_eq_zero_word.mp h)
+        simp [F2.vec_add_self]
+      · have : u + v ≠ 0 := fun h ↦ huv (F2.module_add_eq_zero_iff.mp h)
         simp [this, huv]
     · have huv : u ≠ v := fun h ↦ hv (h ▸ hu)
       simp [hv, huv]

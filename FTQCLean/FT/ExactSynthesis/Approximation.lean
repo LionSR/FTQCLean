@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.FT.ExactSynthesis
 import FTQCLean.FT.SolovayKitaev.LowerBound
 
@@ -117,8 +118,6 @@ theorem ofF2_mem_unitaryGroup {M : Matrix F2 F2 ℂ} (hM : M ∈ unitaryGroup F2
     exact mem_unitaryGroup_iff'.1 hM
   exact h
 
-theorem toF2_smul (c : ℂ) (A : Matrix (Fin 2) (Fin 2) ℂ) : toF2 (c • A) = c • toF2 A := rfl
-
 /-- The letter `H` is the book's Hadamard gate. -/
 theorem Gate.mat_H_eq_hadamard : toF2 (Gate.mat .H) = Qubit.hadamard := by
   ext a b
@@ -162,15 +161,12 @@ theorem Gate.mat_H_eq_su2H : toF2 (Gate.mat .H) = Complex.I • su2H := by
 
 /-! ### Clifford + T words as `SU(2)` words -/
 
-/-- The phase `e^{iπ/8}`. -/
-noncomputable def eighth : ℂ := Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I)
-
 /-- The global phase of a letter relative to its `SU(2)` word `Gate.su2Word`. -/
 noncomputable def Gate.phase : Gate → ℂ
   | .H => Complex.I
-  | .S => eighth ^ 2
-  | .T => eighth
-  | .W => (eighth ^ 2 * Complex.I) ^ 3
+  | .S => MagicTwirl.tPhase ^ 2
+  | .T => MagicTwirl.tPhase
+  | .W => (MagicTwirl.tPhase ^ 2 * Complex.I) ^ 3
 
 /-- A word over `{H', R_{π/8}} ⊆ SU(2)` for each letter: `S = T²` and `W = (S H)³`. -/
 noncomputable def Gate.su2Word : Gate → List SU[F2]
@@ -193,7 +189,7 @@ theorem Gate.mat_eq_phase_smul (g : Gate) :
     exact hH
   · simp only [Gate.su2Word, Gate.phase, List.prod_cons, List.prod_nil, mul_one,
       MulMemClass.coe_mul, coe_su2TSU]
-    rw [hS, hT, eighth, smul_mul_smul_comm, sq]
+    rw [hS, hT, MagicTwirl.tPhase, smul_mul_smul_comm, sq]
   · simp only [Gate.su2Word, Gate.phase, List.prod_cons, List.prod_nil, mul_one, coe_su2TSU]
     exact hT
   · have hW : toF2 (Gate.mat .W) = toF2 (Gate.mat .S) * toF2 (Gate.mat .H) *
@@ -204,7 +200,7 @@ theorem Gate.mat_eq_phase_smul (g : Gate) :
       simp only [toF2_mul, Matrix.mul_assoc]
     simp only [Gate.su2Word, Gate.phase, List.prod_cons, List.prod_nil, mul_one,
       MulMemClass.coe_mul, coe_su2TSU, coe_su2HSU]
-    rw [hW, hS, hT, hH, ← eighth]
+    rw [hW, hS, hT, hH, ← MagicTwirl.tPhase]
     simp only [smul_mul_smul_comm, Matrix.mul_assoc]
     congr 1
     ring

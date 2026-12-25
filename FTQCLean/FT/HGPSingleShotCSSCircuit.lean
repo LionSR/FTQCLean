@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ConstantOverheadCSS
 import FTQCLean.FT.HGPSingleShotCircuit
 import FTQCLean.FT.SingleShotCSS
 
@@ -44,11 +45,13 @@ section Degrees
 variable {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
   {H : Matrix κ ι F2}
 
-theorem hammingNorm_row_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+theorem hammingNorm_row_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D)
     (g : ι × κ) : hammingNorm ((hgpHZ H H).row g) ≤ D + D :=
   card_gen_le hcn hrn g
 
-theorem hammingNorm_col_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+theorem hammingNorm_col_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(FlipDecoder.nbr H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D)
     (q : Qb κ ι) : hammingNorm ((hgpHZ H H).col q) ≤ D := by
   rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
   · rw [hammingNorm_col_hgpHZ_inl]
@@ -73,10 +76,6 @@ theorem prob_compositeZ_eq {S T : ℕ} (τ : ι × κ → Qb κ ι → Fin S)
   rw [prob_composite_logicalError_eq, sum_logicalErrorZ_eq]
 
 end Degrees
-
-theorem ite_or_le (P Q : Prop) [Decidable P] [Decidable Q] {a : ℝ} (ha : 0 ≤ a) :
-    (if P ∨ Q then a else 0) ≤ (if P then a else 0) + (if Q then a else 0) := by
-  by_cases hP : P <;> by_cases hQ : Q <;> simp [hP, hQ, ha]
 
 /-- The marginal of a joint kernel on the first component. -/
 theorem sum_ite_fst {Ω X Y : Type*} [Fintype X] [Fintype Y] (w : Ω → ℝ)
@@ -123,7 +122,7 @@ noisy rounds and a final perfect round has probability at most
 theorem exists_hgp_css_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
@@ -154,7 +153,7 @@ theorem exists_hgp_css_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 τX τZ decS hdecS
     Λ _ _ effX effZ hsX hsZ hKX hKZ w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
   -- The marginal kernels of the two sectors.
@@ -186,7 +185,7 @@ theorem exists_hgp_css_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤
         (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
         (restrictTo (ω.biUnion effZ) y)) ω, ← sum_add_distrib]
     refine sum_le_sum fun x _ => ?_
-    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
+    exact ConstantOverheadCSS.ite_or_le (mul_nonneg (hw.nonneg ω) (had0 ω x))
   refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
   rw [sum_add_distrib, two_mul]
   refine add_le_add ?_ ?_

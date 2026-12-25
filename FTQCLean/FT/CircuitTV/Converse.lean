@@ -98,7 +98,7 @@ the all-zero outcome. -/
 theorem zBornLaw_zeroInput {O : Type} [Fintype O] [DecidableEq O] (B : LinearCode F2 V)
     (hB : B ≤ (⊥ : LinearCode F2 V).dual) (z : O → V → F2) :
     zBornLaw (fun o => dataZ (S := S) (T := T) (z o)) (zeroInput (S := S) (T := T) B hB) =
-      delta 0 := by
+      PostSelect.dirac 0 := by
   funext o
   rw [zBornLaw_eq_sum]
   have hterm : ∀ x : Qb V S T → F2,
@@ -115,8 +115,8 @@ theorem zBornLaw_zeroInput {O : Type} [Fintype O] [DecidableEq O] (B : LinearCod
   simp_rw [hterm]
   by_cases ho : o = 0
   · subst ho
-    simp [delta, sum_normSq_eq_one (zeroInput_norm (S := S) (T := T) B hB)]
-  · simp [delta, ho, Ne.symm ho]
+    simp [PostSelect.dirac, sum_normSq_eq_one (zeroInput_norm (S := S) (T := T) B hB)]
+  · simp [PostSelect.dirac, ho, Ne.symm ho]
 
 end CSSExtraction
 
@@ -150,10 +150,6 @@ theorem sum_flip_idleSet {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (X : 
   rw [flip_idle hw]
   simp [xBit, region_zero_dq]
 
-theorem dReg_zero_mask (r : ℕ) : dReg (S := S) 0 r = 0 := by
-  funext q
-  simp [dReg, finPart]
-
 variable {O : Type} [Fintype O]
 
 /-- **Idle `X` faults on a logical `X` form a logical fault path**: if the indicator of `X` is
@@ -169,7 +165,7 @@ theorem isLogical_idleSet (B : LinearCode F2 V) (E : Finset (Fin (T + 2) × Fin 
     change ∑ μ ∈ idleSet S X, detRowE E d ⬝ᵥ (faultModelT S).flipVec μ = 0
     rw [sum_flip_idleSet (zSupp_detRowE E d), F2.sum_eq_dotProduct_indicator]
     by_cases hd : d ∈ E
-    · simp only [detRowE, hd, ↓reduceIte, dReg_zero_mask, zero_dotProduct]
+    · simp only [detRowE, hd, ↓reduceIte, dReg_zero, zero_dotProduct]
     · simp only [detRowE, hd, ↓reduceIte]
       exact LinearCode.mem_dual.1 hXB _ (hdet d hd).mem_B
   · have h1 := congrFun h o₁
@@ -197,7 +193,7 @@ theorem cleanDetObsProb_zeroInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linea
   · subst hdd
     have h := congrFun (cleanObsLaw_circT ⊥ B hB (zeroInput_mem B hB) E W hWz hWX hz) o
     rw [zBornLaw_zeroInput] at h
-    exact h.trans (by simp [delta, Prod.ext_iff])
+    exact h.trans (by simp [PostSelect.dirac, Prod.ext_iff])
   · rw [hz d o hdd]
     simp [Prod.ext_iff, hdd]
 
@@ -222,7 +218,7 @@ theorem tvR_born_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).du
     {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}
     (hw : IsLocalStochastic w q) :
     ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
-      tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+      statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
           (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
             (star (zeroInput (S := S.sh) (T := T) B hB))) w)
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -275,7 +271,7 @@ theorem tvR_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+          statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -287,7 +283,7 @@ theorem tvR_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
-            tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+            statDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
                 (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))

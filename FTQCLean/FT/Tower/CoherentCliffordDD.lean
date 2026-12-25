@@ -80,7 +80,7 @@ abbrev eQ (q : Q) : Q → F2 := Pi.single q 1
 
 omit [Fintype L] [DecidableEq L] [Fintype Q] in
 theorem flipC_flipC (q : Q) (p : Cfg L Q) : (p.1, (p.2 + eQ q) + eQ q) = p := by
-  rw [add_assoc, f2_add_self, add_zero]
+  rw [add_assoc, F2.vec_add_self, add_zero]
 
 variable (L) in
 /-- Flipping the qubit `q` of a configuration. -/
@@ -116,12 +116,12 @@ theorem qX_eq (q : Q) :
     (qX L H q : CoherentTower.Op (Cfg L Q) H) = qbOp L (pmat (eQ q) 0) 1 := by
   ext Ψ p
   rw [qX_apply, qbOp_apply, sum_eq_single (p.2 + eQ q)]
-  · rw [pmat_apply, ite_eq_left (by rw [add_assoc, f2_add_self, add_zero])]
+  · rw [pmat_apply, ite_eq_left (by rw [add_assoc, F2.vec_add_self, add_zero])]
     simp
   · intro y _ hy
     rw [pmat_apply, ite_eq_right, zero_smul]
     intro h
-    exact hy (by rw [h, add_assoc, f2_add_self, add_zero])
+    exact hy (by rw [h, add_assoc, F2.vec_add_self, add_zero])
   · simp
 
 /-- `Z_q = Z_q ⊗ 1`. -/
@@ -144,12 +144,12 @@ theorem dot_eQ_self (q : Q) : eQ q ⬝ᵥ eQ q = 1 := by
 
 theorem qX_mul_self (q : Q) :
     (qX L H q : CoherentTower.Op (Cfg L Q) H) * qX L H q = 1 := by
-  rw [qX_eq, qbOp_mul, pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qX_eq, qbOp_mul, pmat_mul_pmat, zero_dotProduct, sg_zero, one_smul, F2.vec_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 theorem qZ_mul_self (q : Q) :
     (qZ L H q : CoherentTower.Op (Cfg L Q) H) * qZ L H q = 1 := by
-  rw [qZ_eq, qbOp_mul, pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, f2_add_self (eQ q),
+  rw [qZ_eq, qbOp_mul, pmat_mul_pmat, dotProduct_zero, sg_zero, one_smul, F2.vec_add_self (eQ q),
     add_zero, pmat_zero_zero, mul_one, qbOp_one_one]
 
 /-- `Z_q X_q = - X_q Z_q`. -/
@@ -217,7 +217,7 @@ theorem twirl_ddFrame (x : 𝔸) :
     twirl (ddFrame X Z) x = (x + (X : 𝔸) * x * X) + (Z : 𝔸) * (x + (X : 𝔸) * x * X) * Z := by
   have sX := star_eq_of_mul_self hX
   have sZ := star_eq_of_mul_self (X := Z) hZ
-  rw [twirl, Fintype.sum_prod_type, sum_zmod_two', sum_zmod_two', sum_zmod_two']
+  rw [twirl, Fintype.sum_prod_type, F2.sum_univ, F2.sum_univ, F2.sum_univ]
   simp only [coe_ddFrame, one_ne_zero, ↓reduceIte, mul_one, one_mul, star_one, star_mul, sX, sZ]
   noncomm_ring
 
@@ -307,21 +307,17 @@ noncomputable def twirlM (q : Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
   (M + pmat (eQ q) 0 * M * pmat (eQ q) 0) +
     pmat 0 (eQ q) * (M + pmat (eQ q) 0 * M * pmat (eQ q) 0) * pmat 0 (eQ q)
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem f2_add_add_self (e a : Q → F2) : e + a + e = a := by
-  rw [add_comm e a, add_assoc, f2_add_self, add_zero]
-
 /-- `X_q P X_q = (-1)^{b_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjX (q : Q) (a b : Q → F2) :
     pmat (eQ q) 0 * pmat a b * pmat (eQ q) 0 = sg (b ⬝ᵥ eQ q) • pmat a b := by
   rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, zero_dotProduct, sg_zero,
-    one_mul, zero_add, add_zero, f2_add_add_self]
+    one_mul, zero_add, add_zero, F2.module_add_add_cancel_comm]
 
 /-- `Z_q P Z_q = (-1)^{a_q} P` for `P = X^a Z^b`. -/
 theorem pmat_conjZ (q : Q) (a b : Q → F2) :
     pmat 0 (eQ q) * pmat a b * pmat 0 (eQ q) = sg (eQ q ⬝ᵥ a) • pmat a b := by
   rw [pmat_mul_pmat, Matrix.smul_mul, pmat_mul_pmat, smul_smul, dotProduct_zero, sg_zero,
-    mul_one, zero_add, add_zero, f2_add_add_self]
+    mul_one, zero_add, add_zero, F2.module_add_add_cancel_comm]
 
 theorem twirlM_pmat (q : Q) (a b : Q → F2) :
     twirlM q (pmat a b) = ((1 + sg (b ⬝ᵥ eQ q)) * (1 + sg (eQ q ⬝ᵥ a))) • pmat a b := by
@@ -409,7 +405,7 @@ omit [Fintype L] [DecidableEq L] in
 theorem unitM_empty : unitM (∅ : Finset Q) 0 0 = 1 := by
   ext x y
   simp only [unitM, Matrix.one_apply]
-  have hr : ∀ z : Q → F2, restr ∅ z = 0 := fun z => funext fun q => by simp [restr]
+  have hr : ∀ z : Q → F2, F2.restrict ∅ z = 0 := fun z => funext fun q => by simp [F2.restrict]
   simp only [hr, true_and, notMem_empty, not_false_eq_true, forall_const]
   exact if_congr ⟨fun h => funext h, fun h q => by rw [h]⟩ rfl rfl
 

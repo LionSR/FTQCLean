@@ -973,9 +973,6 @@ noncomputable def wfill (F : STower.Circuit Out) (τ : F.L → ℕ) : STower.Cir
   ph := Sum.elim F.ph fun _ => false
   dg := Sum.elim F.dg fun _ => false
 
-theorem wfill_prog (F : STower.Circuit Out) (τ : F.L → ℕ) :
-    (wfill F τ).prog = wprog F.prog τ := rfl
-
 /-- **The locations of the filled circuit act on prepared qubits** if those of the circuit do. -/
 theorem prepFirstH_wfill (F : STower.Circuit Out) (τ : F.L → ℕ) (hτ : IsSched F.prog τ)
     (hF : PrepFirstH F.gates ∅ F.prog) : PrepFirstH (wfill F τ).gates ∅ (wfill F τ).prog := by

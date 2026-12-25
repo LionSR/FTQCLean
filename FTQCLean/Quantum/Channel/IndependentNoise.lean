@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.DiamondNorm
+import FTQCLean.Quantum.Register.MatrixIdentities
 import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
 import QICLean.Analysis.TraceNorm.ColumnSelection
 import QICLean.Analysis.Exponential.HermitianDilation
@@ -331,23 +332,6 @@ theorem sum_norm_sq_mulVec_le_traceNorm [DecidableEq n] (X : Matrix n n ℂ) (x 
   rw [Finset.sum_comm]
   exact Matrix.sum_norm_sq_le_rectangularTraceNorm_sq X
 
-/-- `∑ᵢ |vᵢ|² = Re (v† v)`. -/
-theorem sum_norm_sq_eq_re_dotProduct (v : n → ℂ) :
-    ∑ i, ‖v i‖ ^ 2 = (star v ⬝ᵥ v).re := by
-  simp only [dotProduct, Pi.star_apply, Complex.re_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp [Complex.mul_re]
-
-theorem star_dotProduct_self_eq (v : n → ℂ) :
-    star v ⬝ᵥ v = ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
-  apply Complex.ext
-  · rw [Complex.ofReal_re, sum_norm_sq_eq_re_dotProduct]
-  · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.ofReal_im]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    simp [Complex.mul_im]
-    ring
-
 /-- Cauchy-Schwarz for `v† u`. -/
 theorem norm_star_dotProduct_le (v u : n → ℂ) :
     ‖star v ⬝ᵥ u‖ ^ 2 ≤ (∑ i, ‖v i‖ ^ 2) * ∑ i, ‖u i‖ ^ 2 := by
@@ -397,7 +381,7 @@ theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖maxEntVec k p‖ ^ 2 = 1 
   field_simp
 
 theorem star_maxEntVec_dotProduct [Nonempty k] : star (maxEntVec k) ⬝ᵥ maxEntVec k = 1 := by
-  rw [star_dotProduct_self_eq, sum_norm_sq_maxEntVec, Complex.ofReal_one]
+  rw [star_dotProduct_self_eq_sum, sum_norm_sq_maxEntVec, Complex.ofReal_one]
 
 theorem blk_maxEntProj (r r' : k) :
     blk (maxEntProj k) r r' = ((Fintype.card k : ℂ)⁻¹) • single r r' 1 := by
@@ -502,7 +486,7 @@ theorem exists_eq_rankOne_add_gram {C : Matrix n n ℂ} (hC : C.PosSemidef) (w :
     have h1 : star w ⬝ᵥ (C *ᵥ w) = star b ⬝ᵥ b := by
       rw [hB, hb, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
     have h3 : star b ⬝ᵥ b = ((star b ⬝ᵥ b).re : ℂ) := by
-      rw [star_dotProduct_self_eq, Complex.ofReal_re]
+      rw [star_dotProduct_self_eq_sum, Complex.ofReal_re]
     rw [hfdef, h1]
     exact h3
   have hu : C *ᵥ w = Bᴴ *ᵥ b := by rw [hB, hb, mulVec_mulVec]
@@ -724,7 +708,7 @@ theorem exists_kraus_near_id [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) {�
     have htrG : (Gᴴ * G).trace.re = 1 - f⁻¹ * ∑ p, ‖u p‖ ^ 2 := by
       have h := congrArg (fun M => (Matrix.trace M).re) hG
       simp only [hCtr, trace_add, trace_smul, trace_vecMulVec, dotProduct_comm u,
-        star_dotProduct_self_eq, smul_eq_mul, Complex.add_re, Complex.one_re] at h
+        star_dotProduct_self_eq_sum, smul_eq_mul, Complex.add_re, Complex.one_re] at h
       rw [← Complex.ofReal_inv, ← Complex.ofReal_mul, Complex.ofReal_re] at h
       linarith
     have hCS : f ^ 2 ≤ ∑ p, ‖u p‖ ^ 2 := by
@@ -774,12 +758,12 @@ theorem l2_opNorm_le_one_of_map_eq {E : KrausFamily k k} (hE : E.IsTP) {A₀ : M
       (B * vecMulVec x (star x) * Bᴴ).trace = ((∑ i, ‖(B *ᵥ x) i‖ ^ 2 : ℝ) : ℂ) := by
     intro B x
     rw [mul_vecMulVec, vecMulVec_mul, ← star_mulVec, trace_vecMulVec, dotProduct_comm,
-      star_dotProduct_self_eq]
+      star_dotProduct_self_eq_sum]
   refine l2_opNorm_le_of_sum_norm_sq_le A₀ zero_le_one fun x => ?_
   have h := congrArg (fun M => (Matrix.trace M).re) (hmap (vecMulVec x (star x)))
   simp only [KrausFamily.trace_map hE, trace_add, trace_sum, htr, Complex.add_re,
     Complex.ofReal_re, Complex.re_sum] at h
-  rw [trace_vecMulVec, dotProduct_comm, star_dotProduct_self_eq, Complex.ofReal_re] at h
+  rw [trace_vecMulVec, dotProduct_comm, star_dotProduct_self_eq_sum, Complex.ofReal_re] at h
   have hnn : 0 ≤ ∑ j, ∑ i, ‖(A j *ᵥ x) i‖ ^ 2 := by positivity
   rw [one_pow, one_mul]
   linarith
@@ -848,7 +832,8 @@ theorem piKron_add_eq_sum (P Q : ∀ i, Matrix (X i) (X i) ℂ) :
 theorem piMap_sandwich (B : ∀ i, Matrix (X i) (X i) ℂ) :
     piMap (fun i => sandwich (B i) (B i)) = sandwich (piKron B) (piKron B) := by
   refine linearMap_ext_single fun x y => ?_
-  rw [piMap_single, sandwich_apply, single_eq_piKron, piKron_conjTranspose, piKron_mul, piKron_mul]
+  rw [piMap_single, sandwich_apply, single_one_eq_piKron, piKron_conjTranspose, piKron_mul,
+    piKron_mul]
   rfl
 
 theorem sandwich_sub_sandwich {k l : Type} [Fintype k] (M M' : Matrix l k ℂ) :

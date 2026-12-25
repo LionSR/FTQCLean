@@ -258,7 +258,7 @@ theorem tvDist_withExtraction_le (hcol : IsSchedule τ H col) (hL : L.IsTransver
       (L.withExtraction τ H col hcol).faultModel)} (hdec : dec.IsClusterHalving)
     {w : Finset (L.withExtraction τ H col hcol).Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hp : p < aftThreshold D r c) :
-    tvDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
+    statDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
         (L.withExtraction τ H col hcol).faultModel dec 0 (L.physicalInput pb τ) w)
       (liftIdeal (cleanObsLaw _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤
       16 * L.spacetimeVolume ι K D /
@@ -288,7 +288,7 @@ theorem tvDist_withExtraction_depolarizing_le (hcol : IsSchedule τ H col)
       (L.withExtraction τ H col hcol).faultModel)} (hdec : dec.IsClusterHalving)
     {q : ℕ → ℝ} {p : ℝ} (hq0 : ∀ n, 0 ≤ q n) (hqp : ∀ n, q n ≤ p) (hp1 : p ≤ 1)
     (hp : p < aftThreshold D r c) :
-    tvDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
+    statDist (mixedDecodedOutLaw _ (L.detectorData pb mb τ H col hcol G)
         (L.withExtraction τ H col hcol).faultModel dec 0 (L.physicalInput pb τ)
           ((L.withExtraction τ H col hcol).depolWeight q))
       (liftIdeal (cleanObsLaw _ (L.detectorData pb mb τ H col hcol G) (L.physicalInput pb τ) 0)) ≤

@@ -96,16 +96,13 @@ end Matrix
 
 /-! ### Helper lemmas for `F2` and Hamming weights -/
 
-private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
-  revert a b; decide
-
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
+theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
     [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
     hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
   simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
   rfl
 
-private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
+theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
     hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
   simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type]
@@ -115,7 +112,7 @@ private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Finty
     simp [Ne.symm ha]
   · intro h; exact absurd (Finset.mem_univ a₀) h
 
-private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fintype β]
+theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fintype β]
     [DecidableEq β] [Zero γ] [DecidableEq γ] (b₀ : β) (f : α → γ) :
     hammingNorm (fun p : α × β => if b₀ = p.2 then f p.1 else 0) = hammingNorm f := by
   simp only [hammingNorm, Finset.card_filter, Fintype.sum_prod_type_right]
@@ -655,7 +652,7 @@ private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
       · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
       · intro hm; exact absurd (Finset.mem_univ i₂) hm
     rw [hL, hR] at h
-    exact (f2_add_eq_zero_iff _ _).1 h
+    exact (F2.module_add_eq_zero_iff).1 h
   · intro heq
     funext ⟨j₁, i₂⟩
     have h := congrFun (congrFun heq j₁) i₂
@@ -1165,7 +1162,7 @@ theorem ofCheck_openRepCheck_eq_span (m : ℕ) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [openRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [openRepCheck_mulVec_apply, Pi.zero_apply, F2.module_add_eq_zero_iff] at hstep
         exact hstep.symm.trans (ih (by omega))
     refine ⟨x 0, funext fun j => ?_⟩
     simpa [smul_eq_mul] using (hconst j.val j.isLt).symm
@@ -1442,7 +1439,7 @@ theorem ofCheck_ringRepCheck_eq_span (L : ℕ) (hL : 2 ≤ L) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, F2.module_add_eq_zero_iff] at hstep
         have hnext : cycNext L hL ⟨k, by omega⟩ = ⟨k + 1, hk⟩ := by
           apply Fin.ext
           dsimp [cycNext]
@@ -1461,7 +1458,7 @@ theorem ofCheck_ringRepCheck_transpose_eq (L : ℕ) (hL : 2 ≤ L) :
     LinearCode.ofCheck (ringRepCheck L hL)ᵀ = LinearCode.ofCheck (ringRepCheck L hL) := by
   ext x
   simp only [LinearCode.mem_ofCheck, funext_iff, Pi.zero_apply, ringRepCheck_mulVec_apply,
-    ringRepCheck_transpose_mulVec_apply, f2_add_eq_zero_iff]
+    ringRepCheck_transpose_mulVec_apply, F2.module_add_eq_zero_iff]
   constructor
   · intro h i
     have h1 := h (cycNext L hL i)

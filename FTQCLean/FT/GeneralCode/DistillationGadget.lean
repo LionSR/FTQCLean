@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SteaneMagicTGadget
 import FTQCLean.FT.GeneralCode.DistillProtocolInstances
+import FTQCLean.Quantum.Channel.UnitaryAverages
 
 /-!
 # Protocol 13.4: encoded magic-state distillation from fault-tolerant gadgets
@@ -89,6 +90,7 @@ Steane code (`DistillGadget`, `t = 1`):
 -/
 
 open Finset Matrix
+open FaceDistillation (logicalEquiv)
 
 namespace QCode
 
@@ -732,11 +734,8 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 /-- The logical system of one block with one logical qubit. -/
 abbrev L1 := Fin 1 → F2
 
-/-- The logical qubit of a block as a bit. -/
-def e1 : L1 ≃ F2 := Equiv.funUnique (Fin 1) F2
-
 /-- The logical qubits of the 15 blocks as a 15-bit string. -/
-def eQ : (Q15 → L1) ≃ (Q15 → F2) := Equiv.piCongrRight fun _ => e1
+def eQ : (Q15 → L1) ≃ (Q15 → F2) := Equiv.piCongrRight fun _ => logicalEquiv
 
 @[simp] theorem eQ_apply (z : Q15 → L1) (j : Q15) : eQ z j = z j 0 := rfl
 
@@ -746,10 +745,10 @@ noncomputable def plusL : (Q15 → L1) → ℂ := (QRM15.encoder *ᵥ ketPlus) �
 
 /-- The logical map of steps 6–7: projection onto the 15-qubit code space and decoding. -/
 noncomputable def decL : Matrix L1 (Q15 → L1) ℂ :=
-  (QRM15.decoder * QRM15.toStabCode.projector).submatrix e1 eQ
+  (QRM15.decoder * QRM15.toStabCode.projector).submatrix logicalEquiv eQ
 
 /-- The magic state `|T⟩ = R_{π/8}|+⟩` as a logical state of one block. -/
-noncomputable def magicL : L1 → ℂ := magicStateT ∘ e1
+noncomputable def magicL : L1 → ℂ := magicStateT ∘ logicalEquiv
 
 /-- The phase of the transversal correction of a slot of the Steane code: `S^⊗7 = S̄†` after
 the outcome `0` (the `R_{-π/4}` of step 5) and nothing after the outcome `1` (where the
@@ -811,11 +810,6 @@ theorem rot_zero_zero (θ : ℝ) :
   push_cast
   simp
 
-theorem rot_one_one (θ : ℝ) : Qubit.rot θ 1 1 = Complex.exp ((θ : ℂ) * Complex.I) := by
-  rw [rot_apply_self]
-  congr 1
-  simp [ZMod.val_one]
-
 theorem star_exp_ofReal_mul_I (r : ℝ) :
     star (Complex.exp ((r : ℂ) * Complex.I)) = Complex.exp (((-r : ℝ) : ℂ) * Complex.I) := by
   rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
@@ -845,20 +839,20 @@ theorem slot_phase (x o : F2) :
     ring
   · have h1 : (0 : F2) + 1 = 1 := by decide
     simp only [ite_true, h1, show (1 : F2) ≠ 0 by decide, ite_false, rot_zero_zero,
-      rot_one_one, star_exp_ofReal_mul_I, one_mul, ← Complex.exp_add]
+      Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, one_mul, ← Complex.exp_add]
     symm
     convert Complex.exp_zero using 2
     push_cast
     ring
   · simp only [show (1 : F2) ≠ 0 by decide, ite_false, ite_true, add_zero, corrS, hI3,
-      rot_one_one, star_exp_ofReal_mul_I, ← Complex.exp_add]
+      Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, ← Complex.exp_add]
     rw [← hmI]
     congr 1
     push_cast
     ring
   · have h1 : (1 : F2) + 1 = 0 := by decide
     simp only [show (1 : F2) ≠ 0 by decide, ite_false, h1, corrS, one_pow, one_mul,
-      rot_zero_zero, rot_one_one, star_exp_ofReal_mul_I, ← Complex.exp_add]
+      rot_zero_zero, Qubit.rot_apply_one_one_eq_exp, star_exp_ofReal_mul_I, ← Complex.exp_add]
     symm
     convert Complex.exp_zero using 2
     push_cast
@@ -966,7 +960,7 @@ theorem pairLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
 to the global phase `kappa b`. -/
 theorem distillLogical_mulVec (b : Q15 → F2) (y : (Q15 → F2) → ℂ) :
     (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ (y ∘ eQ) =
-      kappa b • ((protocol132Kraus b *ᵥ y) ∘ e1) := by
+      kappa b • ((protocol132Kraus b *ᵥ y) ∘ logicalEquiv) := by
   have h : ((rest b *ᵥ y) ∘ eQ) ∘ eQ.symm = rest b *ᵥ y := by
     funext x
     simp only [Function.comp_apply, Equiv.apply_symm_apply]
@@ -1032,10 +1026,6 @@ theorem SlotBranch.toSlot_logical (b : SlotBranch) :
 /-- The number of faults of a Steane slot branch. -/
 def SlotBranch.faults (b : SlotBranch) : ℕ := b.cx.s + b.meas.faults + b.corr.s
 
-theorem SlotBranch.toSlot_faults (b : SlotBranch) :
-    (b.toSlot (z := z) (hMin := hMin) hZ hX).faults = b.faults :=
-  rfl
-
 /-- **The logical circuit tolerates two bad magic states**: on magic states with errors on at
 most two blocks, the logical circuit of the Steane slots outputs a multiple of `|T⟩`
 (`Distillation.protocol132` through `distillLogical_mulVec`). -/
@@ -1043,11 +1033,11 @@ theorem perfectOff_distillLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 
     ∀ y ∈ perfectOff magicL E, ∃ c : ℂ,
       (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y = c • magicL :=
   fun _ hy => exists_mulVec_eq_smul (fun χ hχ => by
-    have h : blockVec χ = (blockVec fun j => χ j ∘ e1.symm) ∘ eQ := by
+    have h : blockVec χ = (blockVec fun j => χ j ∘ logicalEquiv.symm) ∘ eQ := by
       funext x
       simp only [Function.comp_apply, blockVec_apply, eQ, Equiv.piCongrRight_apply, Pi.map_apply,
         Equiv.symm_apply_apply]
-    obtain ⟨c, hc⟩ := protocol132.sound b hE (blockVec fun j => χ j ∘ e1.symm)
+    obtain ⟨c, hc⟩ := protocol132.sound b hE (blockVec fun j => χ j ∘ logicalEquiv.symm)
       (blockVec_mem_perfectOff fun j hj => by
         obtain ⟨c, hc⟩ := hχ j hj
         exact ⟨c, funext fun a => by simp [hc, magicL, protocol132]⟩)
@@ -1076,7 +1066,7 @@ theorem steane_distillOp_mulVec (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ (y ∘ eQ)) =
         (G * F.encoderMatrix z) *ᵥ
           (kappa (fun j => (S j).meas.outcome) •
-            ((protocol132Kraus (fun j => (S j).meas.outcome) *ᵥ y) ∘ e1)) := by
+            ((protocol132Kraus (fun j => (S j).meas.outcome) *ᵥ y) ∘ logicalEquiv)) := by
   obtain ⟨G, hG, hGe⟩ := IdealDecoder.distillOp_mul_blockEnc
     (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) hP hD hWM hbud
   refine ⟨G, hG, ?_⟩
@@ -1127,7 +1117,8 @@ theorem steane_distillOp_ofZ (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 → 
           ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ
             ((Pauli.toMatrix (Pauli.ofZ e) *ᵥ magicState (Clifford.transversalT Q15)) ∘ eQ)) =
         (G * F.encoderMatrix z) *ᵥ
-          (if e ∈ QRM15.C_X.dual then c • ((MagicTwirl.xzMat 0 (e ⬝ᵥ 1) *ᵥ magicStateT) ∘ e1)
+          (if e ∈ QRM15.C_X.dual then c •
+          ((MagicTwirl.xzMat 0 (e ⬝ᵥ 1) *ᵥ magicStateT) ∘ logicalEquiv)
             else 0) := by
   classical
   obtain ⟨G, hG, hGe⟩ := steane_distillOp_mulVec hZ hX S hP hD hWM hbud

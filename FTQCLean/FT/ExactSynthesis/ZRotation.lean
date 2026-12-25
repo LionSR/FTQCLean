@@ -135,7 +135,7 @@ theorem re_toC_normSq (x : ZOmega) : (toC (normSq x)).re = Complex.normSq (toC x
 theorem normSq_add_of_eq {u t : ZOmega} {k : ℕ} (h : normSq u + normSq t = 2 ^ k) :
     Complex.normSq (toC u) + Complex.normSq (toC t) = 2 ^ k := by
   have h1 := congrArg (fun x => (toC x).re) h
-  simp only [toC_add, Complex.add_re, toC_pow] at h1
+  simp only [toC_add, Complex.add_re, toC_npow] at h1
   rw [re_toC_normSq, re_toC_normSq] at h1
   rw [h1]
   have : toC 2 = 2 := toC_natCast 2
@@ -459,7 +459,7 @@ theorem exists_exactSU_of_hasDenom (U : SU[F2]) {k : ℕ}
     rw [← h, mul_comm]
   have hN : ZOmega.normSq (M 0 0) + ZOmega.normSq (M 1 0) = 2 ^ k := by
     apply toC_injective
-    rw [toC_add, toC_normSq_eq, toC_normSq_eq, h00, h10, toC_pow,
+    rw [toC_add, toC_normSq_eq, toC_normSq_eq, h00, h10, toC_npow,
       show toC 2 = 2 from toC_natCast 2, Complex.normSq_mul, Complex.normSq_mul,
       Complex.normSq_ofReal, Complex.normSq_mk, Complex.normSq_mk]
     rw [← Complex.ofReal_ofNat, ← Complex.ofReal_pow, ← hS2]

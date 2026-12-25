@@ -214,19 +214,6 @@ theorem cellHad_op (C : Finset L) (W : BFr L Q) (ξ : Cfg L Q → ℂ) :
 
 end Frames
 
-/-- `bf` of a sum of bits is the sum of the `bf`. -/
-theorem bf_sum {ι : Type} (s : Finset ι) (f : ι → Bool) :
-    bf (∑ i ∈ s, f i) = ∑ i ∈ s, bf (f i) :=
-  map_sum (AddMonoidHom.mk' bf bf_add) f s
-
-/-- The sign of a sum is the product of the signs. -/
-theorem sg_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
-    sg (∑ i ∈ s, f i) = ∏ i ∈ s, sg (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, sg_add, ih]
-
 /-- The sign of a frame as the sign of one sum. -/
 theorem BFr.sgn_eq_sg {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) :
     W.sgn p = sg (∑ c, bf (W.a c) * bf (p.1 c) + W.z ⬝ᵥ p.2) := by
@@ -256,7 +243,7 @@ theorem sum_bf_mPh (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E �
       ∑ l, ∑ i, bf (mBit E σ W l i) * bf (s (measCell E σ l i)) := by
   have e : ∀ c, mPh E σ W c =
       ∑ l, ∑ i, if measCell E σ l i = c then mBit E σ W l i else false := fun c => rfl
-  simp only [e, bf_sum, apply_ite bf, bf_false, sum_mul, ite_mul, zero_mul]
+  simp only [e, CSSInput.bf_sum, apply_ite bf, bf_false, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]
   refine sum_congr rfl fun l _ => ?_
   rw [sum_comm]
@@ -327,10 +314,6 @@ theorem mCopy_ancQub (E : STower.Circuit Out) (σ : E.L → ℕ) (s : (ftW E σ)
   rw [hl] at h
   exact absurd h.1 (by simp)
 
-/-- `bf` of an exclusive or is the sum. -/
-theorem bf_xor (a b : Bool) : bf (xor a b) = bf a + bf b :=
-  bf_add a b
-
 /-- **The frame after the change of basis of the measured ancillas**: the sign bits of the
 cells of the measurements gain the bits of their measured qubits (`QHam.mPh`), and the measured
 qubits gain the flips of the cells: as `X` bits at the measurements in the basis `Z`, as `Z`
@@ -384,7 +367,7 @@ theorem measUncopy_op (E : STower.Circuit Out) (σ : E.L → ℕ)
       | none => simp [mBit, hk]
       | some b =>
         cases b
-        · simp [mBit, hk, bf_boolOf]
+        · simp [mBit, hk]
         · simp only [mBit, hk, mCopy_ancQub E σ W.c hk, bf_boolOf, ↓reduceIte, bf_add,
             Option.some.injEq, Bool.true_eq_false, add_zero]
           exact e _ _ _ _

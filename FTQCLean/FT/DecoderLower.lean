@@ -65,7 +65,8 @@ theorem le_tvDist_mixedLaw_delta_pairs {Ω Out : Type*} [Fintype Ω] [Fintype Ou
     (y : Finset Ω → Option Out) (x₀ : Option Out) (B : Finset (Finset Ω))
     (π : Finset Ω → Finset Ω) (hπ : Set.InjOn π B) (hπB : ∀ E ∈ B, π E ∉ B)
     (hB : ∀ E ∈ B, y E ≠ x₀ ∨ y (π E) ≠ x₀) :
-    ∑ E ∈ B, min (w E) (w (π E)) ≤ tvDist (mixedLaw w fun E => delta (y E)) (delta x₀) := by
+    ∑ E ∈ B, min (w E) (w (π E)) ≤ statDist (mixedLaw w fun E => PostSelect.dirac (y E))
+      (PostSelect.dirac x₀) := by
   classical
   set bad : Finset (Finset Ω) := univ.filter fun E => y E ≠ x₀
   refine le_trans ?_ (le_tvDist_mixedLaw_delta hw0 hw1 y x₀ bad fun E hE =>
@@ -113,10 +114,10 @@ theorem le_tvDist_mixedDecodedOutLaw_pairs {Q D O : Type} [Fintype Q] [Decidable
     (hπB : ∀ E ∈ B, π E ∉ B)
     (hB : ∀ E ∈ B, (dem c δ Λ).IsLogical (F2.indicator E + F2.indicator (π E))) :
     ∑ E ∈ B, min (w E) (w (π E)) ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (PostSelect.dirac o₀)) := by
   rw [liftIdeal_delta]
   have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      fun E => PostSelect.dirac (decodeDetObs (dem c δ Λ) dec d₀
         (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
     funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
   unfold mixedDecodedOutLaw
@@ -135,7 +136,7 @@ theorem le_tvDist_mixedDecodedOutLaw_powersetCard {Q D O : Type} [Fintype Q] [De
     {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) {G : Finset Λ.Mech}
     (hG : (dem c δ Λ).IsLogical (F2.indicator G)) {k : ℕ} (hk : G.card < 2 * k) :
     ∑ F ∈ G.powersetCard k, min (w F) (w (G \ F)) ≤
-      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
+      statDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (PostSelect.dirac o₀)) := by
   refine le_tvDist_mixedDecodedOutLaw_pairs c δ Λ dec ρ d₀ o₀ hdet hw0 hw1 (G.powersetCard k)
     (G \ ·) (fun F₁ h₁ F₂ h₂ h => ?_) (fun F hF hF' => ?_) fun F hF => ?_
   · have e := congrArg (G \ ·) h

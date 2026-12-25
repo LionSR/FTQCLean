@@ -173,7 +173,8 @@ theorem turn_apply (v : N → ℂ) :
         (v - gap a b ((F : Mat)ᴴ *ᵥ v) • ((F : Mat) *ᵥ direction a b)) := by
   rw [turn, Submonoid.coe_mul, ← mulVec_mulVec, Submonoid.coe_mul, ← mulVec_mulVec,
     Submonoid.coe_mul, ← mulVec_mulVec, coe_inv', reflect h ((F : Mat)ᴴ *ᵥ v),
-    mulVec_sub, mulVec_smul, mulVec_mulVec, mul_conjTranspose_self' F.property, one_mulVec]
+    mulVec_sub, mulVec_smul, mulVec_mulVec, mul_conjTranspose_of_mem_unitaryGroup F.property,
+      one_mulVec]
 
 local notation "D₀" => direction a b
 local notation "D₁" => ((F : Matrix N N ℂ) *ᵥ direction a b)

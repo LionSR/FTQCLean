@@ -224,13 +224,6 @@ over `Z` of the unnormalised pure state of every branch. -/
 def Reduces (Ψ : (R → F2) → (ι ⊕ Z → F2) → ℂ) (σ : (R → F2) → Matrix (ι → F2) (ι → F2) ℂ) : Prop :=
   ∀ ρ x y, σ ρ x y = ∑ z : Z → F2, Ψ ρ (Sum.elim x z) * star (Ψ ρ (Sum.elim y z))
 
-/-- A sum over the vectors on a register is a sum over its two parts. -/
-theorem sum_sumElim {M : Type} [AddCommMonoid M] (f : (ι ⊕ Z → F2) → M) :
-    ∑ t, f t = ∑ x : ι → F2, ∑ z : Z → F2, f (Sum.elim x z) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow ι Z F2) _ _ fun t => by
-    simp [Equiv.sumArrowEquivProdArrow, Sum.elim_comp_inl_inr]
-
 omit [Fintype R] in
 /-- **The measurements of an outcome**: the `Z` measurements of the qubits `q o` into the slots
 `s o` keep the part of the state on which every qubit agrees with its record. -/
@@ -268,7 +261,7 @@ theorem embMat_sumMap_mulVec {Q W : Type} [Fintype Q] [Fintype W] (e : Q ↪ ι)
   have hz : (Function.extend j (0 : W → F2) z) ∘ j = 0 :=
     funext fun w => j.injective.extend_apply _ _ w
   simp only [Matrix.mulVec, dotProduct]
-  rw [sum_sumElim]
+  rw [F2.sum_sum_elim]
   refine Finset.sum_congr rfl fun x₀ _ => ?_
   rw [Finset.sum_eq_single (Function.extend j 0 z)]
   · congr 1
@@ -522,7 +515,7 @@ theorem reduces_dilation (hV : IsDilation J out V) (a : ILoc κ O A ι R)
     refine Finset.sum_congr rfl fun z _ => ?_
     rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, vecMulVec_apply, ← Matrix.star_mulVec]
     rfl
-  rw [Matrix.sum_apply, sum_sumElim]
+  rw [Matrix.sum_apply, F2.sum_sum_elim]
   rw [Finset.sum_eq_single (ρ ∘ s)]
   · refine Finset.sum_congr rfl fun w _ => ?_
     rw [hM]

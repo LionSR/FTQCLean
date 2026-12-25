@@ -660,13 +660,6 @@ the other locations do nothing. -/
 def restrictTo (ω : Finset (ExtLoc Q C S T)) (x : ExtLoc Q C S T → F2) : ExtLoc Q C S T → F2 :=
   fun l => if l ∈ ω then x l else 0
 
-omit [Fintype C] [DecidableEq Q] in
-private theorem ne_zero_or_ne_zero_of_add_ne_zero {a b : F2} (h : a + b ≠ 0) :
-    a ≠ 0 ∨ b ≠ 0 := by
-  by_contra hc
-  push Not at hc
-  exact h (by rw [hc.1, hc.2, add_zero])
-
 /-- **Every flipped bit is in the spread of a faulty location.** -/
 theorem support_bitVec_subset (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : ExtLoc Q C S T → F2) :
     F2.support (bitVec H τ x) ⊆ eventFaultPath (spread H τ) (F2.support x) := by
@@ -684,7 +677,7 @@ theorem support_bitVec_subset (H : Matrix C Q F2) (τ : C → Q → Fin S) (x : 
       have ht : t = Fin.last T := Fin.ext (by have := t.isLt; simp only [Fin.val_last]; omega)
       simp [spread, ht]
   · simp only [bitVec] at hb
-    rcases ne_zero_or_ne_zero_of_add_ne_zero hb with hs | ha
+    rcases F2.ne_zero_or_ne_zero_of_add_ne_zero hb with hs | ha
     · obtain ⟨q, -, hq⟩ := exists_ne_zero_of_sum_ne_zero hs
       have hHq : H j q ≠ 0 := left_ne_zero_of_mul hq
       obtain ⟨k, hk, hxk⟩ := exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul hq)
@@ -1135,7 +1128,7 @@ theorem circuit_constant_overhead_threshold [∀ m, DecidableEq (F.Con m)] (T S 
               ((Σ _ : Fin ((spacetimeFamily F T hC_c hcon).numBlocks m W * D),
                 ExtLoc (F.ι m) (F.Con m) S T) → F2) → ℝ},
             (∀ ω x, 0 ≤ κ' ω x) → (∀ ω, ∑ x, κ' ω x = 1) →
-            ComposableFT.tvDist
+            statDist
               (ComposableFT.mixedLaw (inducedWeight w κ' (stageBits (F.problem m).H τ))
                 runComposed)
               (ComposableFT.liftIdeal ideal) ≤ ε := by

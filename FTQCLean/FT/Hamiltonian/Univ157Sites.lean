@@ -48,11 +48,6 @@ section Uses
 variable {L Q L' Q' : Type} [DecidableEq L] [DecidableEq Q] [DecidableEq L'] [DecidableEq Q']
   {eL : L → L'} {e : Q → Q'} (hL : Function.Injective eL) (he : Function.Injective e)
 
-omit [DecidableEq Q] [DecidableEq Q'] in
-/-- The qubits of a moved location. -/
-theorem supp_map (op : Op Q) : (op.map e he).supp = op.supp.map e := by
-  cases op <;> rfl
-
 omit [DecidableEq L] [DecidableEq L'] in
 /-- The first use of a qubit in a moved program. -/
 theorem firstUse_mapP (P : List (L × Op Q)) (q : Q) :
@@ -63,7 +58,7 @@ theorem firstUse_mapP (P : List (L × Op Q)) (q : Q) :
   | cons x P ih =>
     have h1 : e q ∈ BitTower.HasSupp.supp (x.2.map e he).toBit ↔
         q ∈ BitTower.HasSupp.supp x.2.toBit := by
-      rw [Op.supp_toBit, Op.supp_toBit, supp_map, List.mem_map_of_injective he]
+      rw [Op.supp_toBit, Op.supp_toBit, PhaseTower.supp_map, List.mem_map_of_injective he]
     refine (BitTower.firstUse_cons (eL x.1) (x.2.map e he).toBit (skel (mapP eL e he P))
       (e q)).trans ?_
     rw [skel_cons, BitTower.firstUse_cons, if_congr h1 rfl rfl, ih]
@@ -80,7 +75,7 @@ theorem outs_mapP (P : List (L × Op Q)) (l : L) :
     change (if eL x.1 = eL l then (x.2.map e he).toBit.supp else
       BitTower.outs (skel (mapP eL e he P)) (eL l)) =
       (if x.1 = l then x.2.toBit.supp else BitTower.outs (skel P) l).map e
-    rw [if_congr hL.eq_iff rfl rfl, ih, supp_toBit', supp_toBit', supp_map]
+    rw [if_congr hL.eq_iff rfl rfl, ih, supp_toBit', supp_toBit', PhaseTower.supp_map]
     split_ifs <;> rfl
 
 include hL in
@@ -159,13 +154,13 @@ namespace IsTail
 omit [DecidableEq Q] [DecidableEq Q'] in
 theorem outs_eq (H : IsTail eL e Pre P P') (l : L) :
     BitTower.outs (skel P') (eL l) = (BitTower.outs (skel P) l).map e := by
-  rw [H.eq, skel_append, CFrame.outs_append_of_notMem, outs_mapP H.injL]
+  rw [H.eq, skel_append, BS5Causal.outs_append_of_notMem, outs_mapP H.injL]
   rw [map_fst_skel]
   exact H.off l
 
 theorem nextUse_eq (H : IsTail eL e Pre P P') (l : L) (q : Q) :
     BitTower.nextUse (skel P') (eL l) (e q) = (BitTower.nextUse (skel P) l q).map eL := by
-  rw [H.eq, skel_append, CFrame.nextUse_append_of_notMem, nextUse_mapP H.injL]
+  rw [H.eq, skel_append, BS5Causal.nextUse_append_of_notMem, nextUse_mapP H.injL]
   rw [map_fst_skel]
   exact H.off l
 
@@ -274,7 +269,7 @@ theorem mapP_blockProg (H : IsTail eL e Pre P P') (x : L × Op Q) :
   rw [blockProg, blockProg, mapP_append, H.mapP_ecsOf,
     mapP_gProg H.eFQ_injective (gs P x.1) (gadOp x.1 x.2) (lab' := gs P' (eL x.1))
       (fun _ => rfl) (H.gadOp_map x.1 x.2)]
-  exact congrArg₂ (· ++ ·) rfl (congrArg (ecsOf P' (eL x.1)) (supp_map H.inj x.2).symm)
+  exact congrArg₂ (· ++ ·) rfl (congrArg (ecsOf P' (eL x.1)) (PhaseTower.supp_map _ H.inj x.2).symm)
 
 /-- **`FT(P')` is the simulation of the prefix followed by `FT(P)`**, moved along the maps of the
 sites and qubits. -/

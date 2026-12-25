@@ -159,8 +159,6 @@ noncomputable def rotProtocol : FTProtocol code logicalFrame 1 :=
   flagProtocol logicalFrame distGE_code 0 (by norm_num) circ 8 hat_code.symm cs dist_single
     dist_flag
 
-theorem rotProtocol_ec : rotProtocol.ec = rotFTEC := rfl
-
 /-- **The locations of the protocol for the rotated surface code with flag error correction.** -/
 noncomputable def rotLocations :
     rotProtocol.Locations (FlagLe (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)) 8 4)
@@ -186,4 +184,3 @@ theorem rotProtocol_levelReduces {n : ℕ} (c : Fin n → FTProtocol.GateLabel (
 end FlagRotatedSurface
 
 end PauliFrame
-

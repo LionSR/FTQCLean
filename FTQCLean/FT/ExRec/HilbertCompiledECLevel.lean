@@ -97,7 +97,7 @@ section Witness
 omit [Fintype B] [DecidableEq B] in
 /-- The Kraus operators of a map of the next level read in the coordinates of the blocks. -/
 theorem kReindex_blkEq_op {Eb : Type} (K : KFam (L1 B Eb)) (a : K.idx) :
-    (kReindex (blkEq B Eb) K).op a = (gOp (K.op a)).submatrix
+    (reindexFam (blkEq B Eb) K).op a = (gOp (K.op a)).submatrix
       (Equiv.piCongrRight fun _ => blkEquiv2 Eb) (Equiv.piCongrRight fun _ => blkEquiv2 Eb) :=
   rfl
 
@@ -128,11 +128,11 @@ theorem locRG_ec (k : D.Lk) (l : Fin G.N) :
 
 /-- **The gadget of the location `j`**: the composition of the `7` locations of its columns. -/
 noncomputable def gadKG (j : Fin (n + 2)) : KFam (B → (Fin 7 → F2) × EnvE2 Eb) :=
-  kReindex (blkEq B Eb) (KFam.chain (locRG r) (FTIx.start D.blk G.N 6 j) 7)
+  reindexFam (blkEq B Eb) (KFam.chain (locRG r) (FTIx.start D.blk G.N 6 j) 7)
 
 /-- **The EC gadget of the link `k`**: the composition of its `G.N` locations. -/
 noncomputable def ecKG (k : D.Lk) : KFam (B → (Fin 7 → F2) × EnvE2 Eb) :=
-  kReindex (blkEq B Eb) (KFam.chain (locRG r) (FTIx.ecStart D.blk G.N 6 k) G.N)
+  reindexFam (blkEq B Eb) (KFam.chain (locRG r) (FTIx.ecStart D.blk G.N 6 k) G.N)
 
 /-- The gadget of `j` acts on the blocks of `j` and their environments. -/
 theorem isBlockLocal_gadChainG (j : Fin (n + 2)) (a) :
@@ -263,7 +263,7 @@ syndromes, workspaces in `|0⟩`, the environments as in the realization. -/
 noncomputable def sigma0G :
     Matrix (B → (Fin Steane713.code.rank → F2) × EnvE2 Eb)
       (B → (Fin Steane713.code.rank → F2) × EnvE2 Eb) ℂ :=
-  (sCode.synZeroG B ⊗ₖ envInitG r).submatrix (eP B _ _) (eP B _ _)
+  (sCode.synZeroG B ⊗ₖ envInitG r).submatrix (BlockCode.pairEquiv B _ _) (BlockCode.pairEquiv B _ _)
 
 /-- The decoded initial state of the syndrome register is positive semidefinite. -/
 theorem sigma0G_psd : (sigma0G r).PosSemidef :=
@@ -273,8 +273,8 @@ theorem sigma0G_psd : (sigma0G r).PosSemidef :=
 
 /-- The decoded initial state of the syndrome register has trace one. -/
 theorem sigma0G_trace : (sigma0G r).trace = 1 := by
-  rw [sigma0G, DepthOne.trace_submatrix_equiv, trace_kronecker, synZeroG_trace, envInitG,
-    DepthOne.trace_submatrix_equiv, trace_kronecker, r.toRealization.env_trace, one_mul, mul_one]
+  rw [sigma0G, trace_submatrix_equiv, trace_kronecker, synZeroG_trace, envInitG,
+    trace_submatrix_equiv, trace_kronecker, r.toRealization.env_trace, one_mul, mul_one]
   simp [Matrix.trace, vecMulVec_apply, Pi.single_apply]
 
 /-- The filter of zero syndrome on any block fixes the decoded initial state. -/
@@ -328,9 +328,9 @@ theorem initState_simPG (e₀ : EnvE2 Eb) :
     simp only [sigma0G, synZeroG, kroneckerMap_apply, submatrix_apply, vecMulVec_apply,
       Pi.star_apply, star_mul', hv, synZ]
     have e1 : (eD B (EnvE2 Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x, q)) =
-        ((x, (eP B _ _ q).1), (eP B _ _ q).2) := rfl
+        ((x, (BlockCode.pairEquiv B _ _ q).1), (BlockCode.pairEquiv B _ _ q).2) := rfl
     have e2 : (eD B (EnvE2 Eb) (Fin 1 → F2) (Fin Steane713.code.rank → F2) (x', q')) =
-        ((x', (eP B _ _ q').1), (eP B _ _ q').2) := rfl
+        ((x', (BlockCode.pairEquiv B _ _ q').1), (BlockCode.pairEquiv B _ _ q').2) := rfl
     rw [e1, e2]
     ring
   have h2 : (sCode.gDec B)ᴴ * vecMulVec v (star v) * sCode.gDec B =
@@ -413,7 +413,7 @@ the circuit of idles and `CNOT`s with block-local faults confined to the bad loc
 noncomputable def chLevelG [Nonempty B] :
     ChLevel (D.compileG G) (D.blk1G G) D.circuit.toCh D.lay 1 (Fin G.N) (Fin 7) :=
   ChLevel.ofWitness (D.embG G) (fun j _ => D.gate_local j) fun {F'} r => by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : EnvE2 r.Eb := (0, fun _ => f (b₀, dq 0))
     let g0 : B → (ECQ2 → F2) × (ECQ2 → r.Eb) := fun _ => (0, fun _ => f (b₀, dq 0))

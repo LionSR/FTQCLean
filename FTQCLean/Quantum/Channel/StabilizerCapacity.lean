@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.Noise
+import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.HashingBound
 import FTQCLean.Stabilizer.Hilbert.Decoder
 
@@ -87,7 +88,7 @@ theorem sum_pauliDist (p : Fin 4 → ℝ) : ∑ a, pauliDist p a = ∑ i, p i :=
 
 /-- The entropy of the Pauli class is the entropy of the distribution `p`. -/
 theorem entropy_pauliDist (p : Fin 4 → ℝ) :
-    IIDProb.entropy (pauliDist p) = ∑ i, Real.negMulLog (p i) :=
+    DiscreteEntropy.H (pauliDist p) = ∑ i, Real.negMulLog (p i) :=
   Equiv.sum_comp pauliIndex (fun i ↦ Real.negMulLog (p i))
 
 /-- The depolarizing channel has the depolarizing distribution of Pauli classes. -/
@@ -97,12 +98,6 @@ theorem pauliDist_depolarizing (p : ℝ) :
   obtain ⟨x, z⟩ := a
   rcases zmod_two_cases x with rfl | rfl <;> rcases zmod_two_cases z with rfl | rfl <;>
     simp [pauliDist, pauliIndex, depolarizingDist]
-
-theorem zmod_two_val_one : (1 : ZMod 2).val = 1 :=
-  rfl
-
-theorem zmod_two_one_add_one' : (1 : ZMod 2) + 1 = 0 :=
-  rfl
 
 theorem qubitKraus_apply (a : F2 × F2) (t s : F2) :
     qubitKraus a t s = if t = s + a.1 then (-1) ^ (a.2 * s).val else 0 :=
@@ -115,7 +110,7 @@ theorem qubitPauli_eq (i : Fin 4) :
       (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
     simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, sum_zmod_two,
-      zmod_two_val_one, zmod_two_one_add_one']
+      ZMod.val_one 2, F2.add_self 1]
 
 /-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities
 `pauliDist p a`. -/
@@ -146,14 +141,6 @@ section TensorPow
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- An additive character sends a finite sum to the product of its values. -/
-theorem addChar_map_sum {α A : Type*} [AddCommMonoid A] (χ : AddChar A ℂ) (s : Finset α)
-    (f : α → A) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-- The matrix of the Pauli operator without phase above `v` is the tensor product of the
 single-qubit matrices `qubitKraus (v_x i, v_z i)`. -/
 theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
@@ -168,7 +155,7 @@ theorem toMatrix_ofSymp_eq_piKron (v : Symp ι F2) :
     have hi : ∀ i, t i = s i + v (Sum.inl i) := fun i ↦ congrFun h i
     simp only [hi, ite_true]
     simp only [← phaseChar_toPhase]
-    rw [dotProduct, map_sum, addChar_map_sum]
+    rw [dotProduct, map_sum, addChar_sum]
     rfl
   · rw [ite_eq_right h]
     have hex : ∃ i, t i ≠ s i + v (Sum.inl i) := by
@@ -344,11 +331,6 @@ open Pauli StabCode CosetDecoding
 /-! ### The capacity code of a stabilizer code -/
 
 section FrameCode
-
-theorem trace_submatrix_equiv {m k : Type} [Fintype m] [Fintype k] (A : Matrix k k ℂ)
-    (e : m ≃ k) : (A.submatrix e e).trace = A.trace := by
-  simp only [Matrix.trace, Matrix.diag_apply, Matrix.submatrix_apply]
-  exact Equiv.sum_comp e fun i ↦ A i i
 
 /-- A Pauli matrix with no Pauli part, a phase `i^a` on `m` qubits, has `|tr|² = 4^m`. -/
 theorem normSq_trace_toMatrix_of_toSymp_eq_zero {lam : Type} [Fintype lam] [DecidableEq lam]

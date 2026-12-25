@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.GeneralCode.Protocol
 import FTQCLean.FT.HilbertCatMeasurement
 import FTQCLean.FT.ExRec.HilbertCodeSim
+import FTQCLean.FT.HilbertFlagMeasurement
+import FTQCLean.FT.Tower.PhasePoint
 
 /-!
 # Lemma 13.5: fault-tolerant measurement of a transversal Clifford operator, in Hilbert space
@@ -84,6 +86,7 @@ as is done here.
 open Finset Matrix
 open PauliFrame.ECCircuit (sgn sgn_add sgn_zero sgn_one sgn_mul_self)
 open PauliFrame (majority)
+open PauliFrame.FlagHilbert (hadA)
 
 namespace QCode
 
@@ -257,7 +260,7 @@ theorem exists_ec_mul_enc [Nonempty L] {B : Matrix (∀ i, X i) (∀ i, X i) ℂ
     exact hB.ecrp (by omega) _
   · obtain ⟨A, hA⟩ := hB.eccp w hwf
     have hfix : filterProj C w * (G * D.enc.toMatrix) = G * D.enc.toMatrix := by
-      refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
+      refine eq_of_forall_mulVec_eq fun v => ?_
       rw [← Matrix.mulVec_mulVec, filterProj_mulVec_eq_self_iff.mpr]
       rw [← Matrix.mulVec_mulVec]
       exact mulVec_mem_filterSpace hG (D.enc.mulVec_mem _)
@@ -351,10 +354,6 @@ def cliffRoundSpace (U : Matrix (∀ i, X i) (∀ i, X i) ℂ) (s : ℕ) (o : F2
     refine ⟨c • F₀, Submodule.smul_mem _ _ hF₀, c • F₁, Submodule.smul_mem _ _ hF₁,
       by rw [smul_add, Matrix.smul_mul], fun hs => by rw [h hs, smul_comm]⟩
 
-theorem mem_cliffRoundSpace {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s : ℕ} {o : F2}
-    {K : Matrix (∀ i, X i) (∀ i, X i) ℂ} : K ∈ cliffRoundSpace U s o ↔ IsCliffRound U s o K :=
-  Iff.rfl
-
 theorem IsCliffRound.mono {U K : Matrix (∀ i, X i) (∀ i, X i) ℂ} {s s' : ℕ} {o : F2}
     (h : IsCliffRound U s o K) (hs : s ≤ s') : IsCliffRound U s' o K := by
   obtain ⟨F₀, hF₀, F₁, hF₁, hK, h0⟩ := h
@@ -385,10 +384,6 @@ theorem IsLogicalInvolution.ubar_mul_self {U : Matrix (∀ i, X i) (∀ i, X i) 
   calc Ubar * Ubar = D.enc.toMatrixᴴ * (D.enc.toMatrix * (Ubar * Ubar)) := by
         rw [← Matrix.mul_assoc, D.enc.isometry, Matrix.one_mul]
     _ = 1 := by rw [h, D.enc.isometry]
-
-theorem f2_add_eq_one_of_ne {o c : F2} (h : o ≠ c) : o + c = 1 := by
-  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> first | rfl | exact absurd rfl h
 
 /-- **One round on a corrupted encoder, in a fixed eigenspace.** Let `K` be a round of the
 measurement of `U` with `s` faults reporting `o`, and `G` an error on at most `w` sites. On the
@@ -428,7 +423,7 @@ theorem IsLogicalInvolution.round_step {U : Matrix (∀ i, X i) (∀ i, X i) ℂ
     have hUU : U * (l • (1 : Matrix (∀ i, X i) (∀ i, X i) ℂ)) * U = l • 1 := by
       rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hU.mul_self]
     have hco : sgn c * sgn o = -1 := by
-      rw [← sgn_add, add_comm, f2_add_eq_one_of_ne hoc, sgn_one]
+      rw [← sgn_add, add_comm, CSSTower.f2_add_eq_one_of_ne hoc, sgn_one]
     rw [hUU, h0 hs]
     simp only [Matrix.mul_smul, Matrix.mul_one, smul_smul]
     rw [show sgn c * (l * sgn o) = -l by rw [mul_left_comm, hco, mul_neg_one], neg_smul,
@@ -735,13 +730,10 @@ def ctrlW (w : Matrix F2 F2 ℂ) : Matrix (F2 × F2) (F2 × F2) ℂ :=
 def catIn (v : F2 → ℂ) : Matrix (F2 × F2) F2 ℂ :=
   Matrix.of fun p y => if p.1 = y then v p.2 else 0
 
-/-- The amplitude `⟨μ| H |c⟩ = (-1)^{μ c} / √2` of the `X`-basis readout of a cat qubit. -/
-noncomputable def hAmp (μ c : F2) : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (μ * c)
-
 /-- **The `X` readout of a cat qubit** with result `μ` (Hadamard, then `Z` measurement), the data
 qubit untouched: `|x⟩ ⊗ |c⟩ ↦ ⟨μ|H|c⟩ |x⟩`. -/
 noncomputable def catOut (μ : F2) : Matrix F2 (F2 × F2) ℂ :=
-  Matrix.of fun y p => if p.1 = y then hAmp μ p.2 else 0
+  Matrix.of fun y p => if p.1 = y then hadA μ p.2 else 0
 
 /-- An operator `M` on the cat qubit of a pair. -/
 def onCat (M : Matrix F2 F2 ℂ) : Matrix (F2 × F2) (F2 × F2) ℂ :=
@@ -755,7 +747,7 @@ theorem onCat_one : onCat 1 = 1 := by
 /-- **An undisturbed site**: `⟨μ|H` after `C−W` on the cat basis state `|b⟩` acts on the data
 qubit as `⟨μ|H|b⟩ W^b`. -/
 theorem catOut_ctrlW_catIn (μ b : F2) (w : Matrix F2 F2 ℂ) :
-    catOut μ * ctrlW w * catIn (Pi.single b 1) = hAmp μ b • wpow w b := by
+    catOut μ * ctrlW w * catIn (Pi.single b 1) = hadA μ b • wpow w b := by
   ext y y'
   simp only [Matrix.mul_apply, catOut, ctrlW, catIn, Matrix.of_apply, Fintype.sum_prod_type,
     Matrix.smul_apply, smul_eq_mul, Pi.single_apply]
@@ -893,7 +885,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
     change round W _ G M m = _
     rw [piKron_mulVec_blockVec, round, catEmbed_blockVec, Matrix.piKron_mul, Matrix.piKron_mul,
       Matrix.piKron_mul, Matrix.piKron_mul]
-  have hA : ∀ b, ∀ i ∉ T₀, A b i = hAmp (m i) b • wpow (W i) b := by
+  have hA : ∀ b, ∀ i ∉ T₀, A b i = hadA (m i) b • wpow (W i) b := by
     intro b i hi
     have hiS : i ∉ S := fun h => hi (by simp [T₀, h])
     have hiT : i ∉ T := fun h => hi (by simp [T₀, h])
@@ -902,7 +894,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
     exact catOut_ctrlW_catIn (m i) b (W i)
   have hcard : T₀.card ≤ S.card + T.card + T'.card :=
     (Finset.card_union_le _ _).trans (by have := Finset.card_union_le S T; omega)
-  rw [hround, sum_piKron_eq hW A (fun b i => hAmp (m i) b) T₀ hA]
+  rw [hround, sum_piKron_eq hW A (fun b i => hadA (m i) b) T₀ hA]
   refine ⟨_, siteErrors_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), _,
     siteErrors_mono hcard (piKron_ite_smul_mem_siteErrors _ _ _), rfl, fun h0 => ?_⟩
   have hT₀ : T₀ = ∅ := by
@@ -911,7 +903,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i
   simp only [hT₀, Finset.notMem_empty, ↓reduceIte]
   rw [piKron_smul_one, piKron_smul_one, smul_smul]
   congr 1
-  simp only [hAmp, mul_zero, sgn_zero, mul_one, Finset.prod_mul_distrib, prod_sgn]
+  simp only [hadA, mul_zero, sgn_zero, mul_one, Finset.prod_mul_distrib, prod_sgn]
   ring
 
 /-- **One round with a cat state passing the `s`-filter of the cat code** (for example the output
@@ -1051,19 +1043,14 @@ namespace CliffordCat
 open QCode
 
 /-- The one-qubit Hadamard matrix, `H a b = (-1)^{a b} / √2`. -/
-noncomputable def hadOne : Matrix F2 F2 ℂ := Matrix.of hAmp
-
-private theorem inv_sqrt_two_mul_self' :
-    ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
+noncomputable def hadOne : Matrix F2 F2 ℂ := Matrix.of hadA
 
 theorem hadOne_mul_self : hadOne * hadOne = 1 := by
   have h11 : (1 : F2) * 1 = 1 := by decide
-  have h := inv_sqrt_two_mul_self'
+  have h := Clifford.inv_sqrt_two_mul_self
   ext a b
   rw [Matrix.mul_apply, F2.sum_univ]
-  simp only [hadOne, hAmp, Matrix.of_apply]
+  simp only [hadOne, hadA, Matrix.of_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [mul_zero, mul_one, h11, sgn_zero, sgn_one, Matrix.one_apply_eq,
@@ -1081,7 +1068,7 @@ open HilbertStrip.CodeSim in
 /-- **The transversal Hadamard of the Steane code is `H^⊗7`** as a product operator. -/
 theorem hadMat_eq_piKron : hadMat = Matrix.piKron fun _ : Fin 7 => hadOne := by
   ext c a
-  simp only [hadMat, Matrix.of_apply, Matrix.piKron_apply, hadOne, hAmp,
+  simp only [hadMat, Matrix.of_apply, Matrix.piKron_apply, hadOne, hadA,
     PauliFrame.ECCircuit.hadRow, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, prod_sgn, dotProduct]
 

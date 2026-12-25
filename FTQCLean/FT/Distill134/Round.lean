@@ -149,7 +149,7 @@ structure PlusPrep where
   had : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
   /-- Their faults. -/
   sHad : Q15 → ℕ
-  isFT_had : ∀ a, D.IsFTGate (if a ∈ infoSet then hL else 1) (had a) (sHad a)
+  isFT_had : ∀ a, D.IsFTGate (if a ∈ infoSet then CliffordCat.hBar else 1) (had a) (sHad a)
   /-- The branch of the encoding network. -/
   net : Matrix (Q15 → ∀ i, X i) (Q15 → ∀ i, X i) ℂ
   /-- Its faults. -/
@@ -168,7 +168,7 @@ def PlusPrep.faults (P : PlusPrep D) : ℕ := ∑ a, (P.sZero a + P.sHad a) + P.
 /-- The logical state of step 3 before the network. -/
 theorem hadOnL_mulVec_blockVec (S : Finset Q15) :
     hadOnL S *ᵥ blockVec (fun _ => (Pi.single 0 1 : L1 → ℂ)) =
-      blockVec fun a => (if a ∈ S then hL else 1) *ᵥ (Pi.single 0 1 : L1 → ℂ) := by
+      blockVec fun a => (if a ∈ S then CliffordCat.hBar else 1) *ᵥ (Pi.single 0 1 : L1 → ℂ) := by
   rw [hadOnL, QCode.piKron_mulVec_blockVec]
 
 /-- **Step 3 is a fault-tolerant preparation** of the logical `|+⟩` of the 15-qubit code encoded
@@ -202,7 +202,7 @@ structure Decode (O : Type) where
   had : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ
   /-- Their faults. -/
   sHad : Q15 → ℕ
-  isFT_had : ∀ a, D.IsFTGate (if a ∈ hSet then hL else 1) (had a) (sHad a)
+  isFT_had : ∀ a, D.IsFTGate (if a ∈ hSet then CliffordCat.hBar else 1) (had a) (sHad a)
   /-- The measured logical outcomes. -/
   out : Q15 → L1
   /-- The measurement branches. -/

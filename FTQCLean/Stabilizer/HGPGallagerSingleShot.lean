@@ -45,7 +45,7 @@ omit [Fintype ι] in
 /-- **Strong unique-neighbour expansion from expansion.** If every bit has degree `c ≥ 121` and
 every nonempty set `S` of fewer than `W` bits has more than `(c - 2)|S|` checks, some bit of
 every such `S` has more than `39/40` of its checks as unique neighbours. -/
-theorem uniqA40_of_expansion {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 121 ≤ c)
+theorem uniqA40_of_expansion {c W : ℕ} (hdeg : ∀ a, #(FlipDecoder.nbr H a) = c) (hc : 121 ≤ c)
     (hexp : ∀ S : Finset ι, S.Nonempty → #S < W → (c - 2) * #S < #(FlipDecoder.nbhd H S)) :
     UniqA40 H W := by
   intro S hS hW
@@ -61,7 +61,6 @@ theorem uniqA40_of_expansion {c W : ℕ} (hdeg : ∀ a, #(cn H a) = c) (hc : 121
       (sum_le_card_nsmul _ _ _ hle))
   have h2 := FlipDecoder.two_mul_card_nbhd_le (H := H) S
   have hsum : ∑ q ∈ S, #(FlipDecoder.nbr H q) = #S * c := by
-    change ∑ q ∈ S, #(cn H q) = _
     rw [sum_congr rfl fun q _ => hdeg q, sum_const, smul_eq_mul]
   have h3 := hexp S hS hW
   rw [hsum] at h2
@@ -83,13 +82,13 @@ product has at least `(n - c b)²` logical qubits and both distances greater tha
 theorem exists_gallager_uniq40 {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       UniqA40 H (A + 1) ∧ UniqB40 H (A + 1) := by
   obtain ⟨σ, hL, hR⟩ := Gallager.exists_expanding_linear (b := b) (by omega) hc hA
   set H := Gallager.checkMatrix σ
-  have hcn : ∀ q, #(cn H q) = c := Gallager.hammingNorm_col σ
+  have hcn : ∀ q, #(FlipDecoder.nbr H q) = c := Gallager.hammingNorm_col σ
   have hrn : ∀ i, #(rn H i) = r := Gallager.hammingNorm_row σ
   have hUA : UniqA H (A + 1) :=
     uniqA_of_expansion hcn (by omega) fun S hS hW => hL S hS (by omega)
@@ -132,7 +131,7 @@ weight at most `100 B`, up to a `Z`-stabilizer. -/
 theorem exists_hgp_single_shot_linear {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       (∀ (e : Qb (Fin c × Fin b) (Fin b × Fin r) → F2) (D : (Fin c × Fin b) × (Fin b × Fin r) → F2),

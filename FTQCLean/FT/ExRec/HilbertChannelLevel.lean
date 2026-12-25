@@ -51,7 +51,7 @@ simulated good location is an ideal location of the channel (`KFam.IdealOn`).
   at most `t` faults of the simulation by a block code is correct, with local filters.
 * `HilbertMB.BlockCode.realizationToCh`, `realizationToCh_out`: realizations of the simulation of a
   unitary circuit are realizations of the channel simulation of its channel circuit.
-* `HilbertMB.DepthOne.chLevel`, `DepthOne.toleratesRate_towerSpecW` (non-vacuity): the levels of
+* `HilbertMB.DepthOne.chLevel` (non-vacuity): the levels of
   the depth-one Steane tower with arbitrary block-local CP faults, obtained through `ChWitness`,
   `mbSimCh_correctL` and `ChLevel.ofWitness`, and the multi-level threshold `1 / 21`.
 
@@ -590,7 +590,7 @@ noncomputable def chLevel [Nonempty B] (D : DSpec B n Out) :
     ChLevel D.compile.circuit.toCh D.compile.blk D.circuit.toCh (Layout.ofUses D.blk) 1 Empty
       (Fin 7) :=
   ChLevel.ofWitness (gEmb n _) (fun j _ => D.gate_local j) fun {_} r => by
-    obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
+    obtain ⟨f⟩ := nonempty_of_trace_eq_one _ r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : Fin 7 → r.Eb := fun _ => f (b₀, 0)
     let r0 := (ChCircuit.AnyLocalRealization.ofToCh r).real
@@ -605,18 +605,6 @@ noncomputable def chLevel [Nonempty B] (D : DSpec B n Out) :
              real := (sCode.envExt (Fin 7 → r.Eb) e₀).realizationToCh (simReal D r0 e₀)
              out_eq := ((sCode.envExt (Fin 7 → r.Eb) e₀).realizationToCh_out
                (simReal D r0 e₀)).trans (out_simReal D r0 e₀) }⟩
-
-/-- **Theorem 10.4 for channel circuits through the channel level reduction**: the tower of
-Steane compilations of a depth-one circuit, as channel circuits with levels given by
-`chLevel`, tolerates every rate below `1 / 21` under arbitrary block-local CP faults. -/
-theorem toleratesRate_towerSpecW [Nonempty B] (D : DSpec B n Out) (I : Type) [Fintype I]
-    {p : ℝ} (hp0 : 0 ≤ p) (hp : p < 1 / 21) :
-    ToleratesRate I (fun k => (towerSpec D k).circuit.toCh.noisyLocalAny
-      (Layout.ofUses (towerSpec D k).blk).blk) p :=
-  toleratesRate_chTower (Lb := fun _ => Fin 1 → F2) (Le := fun _ => Empty)
-    (Lg := fun _ => Fin 7) (fun k => (towerSpec D k).circuit.toCh)
-    (fun k => Layout.ofUses (towerSpec D k).blk) (fun k => chLevel (towerSpec D k))
-    one_ne_zero (by norm_num) (card_exRec_towerSpec_le D) I hp0 (thresholdRate_seven ▸ hp)
 
 end DepthOne
 

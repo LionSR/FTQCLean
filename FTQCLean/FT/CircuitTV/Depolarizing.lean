@@ -31,7 +31,7 @@ theorem surgeryTV_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
       ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Unit → F2),
-          tvDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
+          statDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
               (detectorsT (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
                 (rMask ⟨d, by omega⟩ (mergeB d)))
               (faultModelT (surgSched d d (2 * d) (3 * d)))
@@ -39,7 +39,7 @@ theorem surgeryTV_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
                 (rMask ⟨d, by omega⟩ (mergeB d))).minWeightDecoder d₀
               (Matrix.vecMulVec (seamState d (3 * d)) (star (seamState d (3 * d))))
               (depolWeight (rectSched (2 * d + 1) d) (3 * d) p))
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := surgeryTV_threshold hp0 hp hε
   exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
     ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0
@@ -51,7 +51,7 @@ theorem surgeryJoint_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
       ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Fin 3 → F2),
-          tvDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
+          statDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
               (detectorsTM (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
                 (surgW d d (2 * d) (3 * d) ⟨d, by omega⟩))
               (faultModelT (surgSched d d (2 * d) (3 * d)))
@@ -59,7 +59,7 @@ theorem surgeryJoint_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
                 (surgW d d (2 * d) (3 * d) ⟨d, by omega⟩)).minWeightDecoder d₀
               (Matrix.vecMulVec (seamState d (3 * d)) (star (seamState d (3 * d))))
               (depolWeight (rectSched (2 * d + 1) d) (3 * d) p))
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := surgeryJoint_threshold hp0 hp hε
   exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
     ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0
@@ -71,7 +71,7 @@ theorem surgeryXJoint_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
       ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Fin 3 → F2),
-          tvDist (mixedDecodedOutLaw (circHT (surgSched d d (2 * d) (3 * d)))
+          statDist (mixedDecodedOutLaw (circHT (surgSched d d (2 * d) (3 * d)))
               (detectorsHTM (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
                 (surgW d d (2 * d) (3 * d) ⟨d, by omega⟩))
               (faultModelHT (surgSched d d (2 * d) (3 * d)))
@@ -81,7 +81,7 @@ theorem surgeryXJoint_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
                 (faultModelHT (surgSched d d (2 * d) (3 * d)))).minWeightDecoder d₀
               (Matrix.vecMulVec (seamStateH d (3 * d)) (star (seamStateH d (3 * d))))
               (depolWeight (rectSched (2 * d + 1) d) (3 * d) p))
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := surgeryXJoint_threshold hp0 hp hε
   exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
     ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0

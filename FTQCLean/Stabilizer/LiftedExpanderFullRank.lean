@@ -79,16 +79,16 @@ theorem le_hammingNorm_add_of_const {M : Matrix (κ × G) (ι × G) F2} (hM : Is
     set y := v + M *ᵥ h with hy
     have hys : rt s y = y := by
       have h1 : rt s h = u + h := by
-        rw [hh, add_comm h, add_assoc, f2_add_self', add_zero]
+        rw [hh, add_comm h, add_assoc, F2.vec_add_self, add_zero]
       rw [hy, rt_add, ← mulVec_rt hM, h1, mulVec_add, huv]
-      rw [add_comm v, add_assoc, ← add_assoc (rt s v) (rt s v), f2_add_self', zero_add]
+      rw [add_comm v, add_assoc, ← add_assoc (rt s v) (rt s v), F2.vec_add_self, zero_add]
     obtain ⟨c, hc, hMc⟩ := hconst y (rt_eq_of_rt_gen_eq hs hys)
     refine hnt ⟨h + c, ?_, ?_⟩
     · rw [rt_add, hc s, hh]
       funext p
       simp only [Pi.add_apply]
-      rw [add_add_add_comm, f2_add_self, add_zero]
-    · rw [mulVec_add, hMc, hy, add_comm v, ← add_assoc, f2_add_self', zero_add]
+      rw [add_add_add_comm, F2.add_self, add_zero]
+    · rw [mulVec_add, hMc, hy, add_comm v, ← add_assoc, F2.vec_add_self, zero_add]
 
 end Core
 

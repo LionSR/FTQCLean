@@ -38,7 +38,7 @@ variable {CA : LinearCode F2 A} {CB : LinearCode F2 B} {ρ : ℝ} {Δ : ℕ}
 theorem locSyn_eq_of_add_mem {x y : Sq A B → F2} (hxy : x + y ∈ (code CA CB).C_X) :
     locSyn CA CB x = locSyn CA CB y := by
   have hx : x = y + (x + y) := by
-    rw [add_comm x y, ← add_assoc, add_self_F2, zero_add]
+    rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
   rw [hx, locSyn_add_of_mem_dual_C_Z CA CB y ((code CA CB).orth hxy)]
 
 /-- **The noiseless decoder corrects any error equivalent to a small one.** If `x + y ∈ C_X` and
@@ -77,7 +77,7 @@ theorem decode_of_equiv {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (h
   have hmem := h2 LF hreach hfinal
   set o := output CA CB (locSyn CA CB y) LF
   have e1 : (x + y) + (y + o) = x + o := by
-    rw [show (x + y) + (y + o) = x + (y + y) + o by abel, add_self_F2, add_zero]
+    rw [show (x + y) + (y + o) = x + (y + y) + o by abel, F2.vec_add_self, add_zero]
   rw [← e1]
   exact Submodule.add_mem _ hxy hmem
 

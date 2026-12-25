@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryThreshold
 import FTQCLean.FT.ExRec.HilbertMemoryFragileLevel
+import FTQCLean.FT.Threshold.SteaneZeroEncoder
 
 /-!
 # The rectangle of a magic-state injection in the tower of Steane compilations
@@ -37,6 +38,7 @@ memory model.
 
 open Finset Matrix
 open scoped Kronecker
+open Steane713.Ancilla (scale)
 
 namespace HilbertMB
 
@@ -121,23 +123,23 @@ theorem cxInj_of_356 (σ : Fin 7 → F2) {i : Fin 7} (hi : i = 3 ∨ i = 5 ∨ i
   simp only [cxInj, MemEC.cxMap, Function.update_of_ne h4, Function.update_of_ne h2]
 
 /-- The entry of the product of the Hadamards of the encoder from a state with zeros on
-`3, 5, 6` is the constant `encK`. -/
+`3, 5, 6` is the constant `scale`. -/
 theorem prod_hadFac_zero (u : Fin 7 → F2) :
-    piKron hadFac u (fun i => if i = 3 ∨ i = 5 ∨ i = 6 then 0 else u i) = encK := by
+    piKron hadFac u (fun i => if i = 3 ∨ i = 5 ∨ i = 6 then 0 else u i) = scale := by
   rw [piKron_apply, Fin.prod_univ_seven]
   have h0 : ¬((0 : Fin 7) = 3 ∨ (0 : Fin 7) = 5 ∨ (0 : Fin 7) = 6) := by decide
   have h1 : ¬((1 : Fin 7) = 3 ∨ (1 : Fin 7) = 5 ∨ (1 : Fin 7) = 6) := by decide
   have h2 : ¬((2 : Fin 7) = 3 ∨ (2 : Fin 7) = 5 ∨ (2 : Fin 7) = 6) := by decide
   have h4 : ¬((4 : Fin 7) = 3 ∨ (4 : Fin 7) = 5 ∨ (4 : Fin 7) = 6) := by decide
   simp only [hadFac, ite_eq_right h0, ite_eq_right h1, ite_eq_right h2, ite_eq_right h4]
-  simp [hadM, hb, encK]
+  simp [hadM, PauliFrame.FlagHilbert.hadA, scale]
   ring
 
 /-- The entries of the injection encoder before its last nine CNOTs: only the states with zeros on
 the qubits `3, 5, 6` contribute. -/
 theorem injRest_apply (x u v : Fin 7 → F2) :
     (piKron hadFac * (DepthOne.permM cxInj * piKron (injFac x))) u v =
-      encK * piKron (injFac x) (cxInj fun i => if i = 3 ∨ i = 5 ∨ i = 6 then 0 else u i) v := by
+      scale * piKron (injFac x) (cxInj fun i => if i = 3 ∨ i = 5 ∨ i = 6 then 0 else u i) v := by
   set us : Fin 7 → F2 := fun i => if i = 3 ∨ i = 5 ∨ i = 6 then 0 else u i
   rw [Matrix.mul_apply, Finset.sum_eq_single us, prod_hadFac_zero,
     permM_mul_apply_of_invol cxInj_cxInj]
@@ -183,7 +185,7 @@ theorem piKron_injFac_injPre (x w v : Fin 7 → F2) :
 seven qubits. -/
 theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ)
     (hY : ∀ t < 21, ∃ o, Y t = ((injOp t : QOp (Fin 7) R)).gate (rs t) o) :
-    ∃ x : Fin 7 → F2, prodUpTo Y 21 = encK • ketBra magV x := by
+    ∃ x : Fin 7 → F2, prodUpTo Y 21 = scale • colOp magV x := by
   obtain ⟨o0, h0⟩ := hY 0 (by norm_num)
   obtain ⟨o1, h1⟩ := hY 1 (by norm_num)
   obtain ⟨o2, h2⟩ := hY 2 (by norm_num)
@@ -261,23 +263,13 @@ theorem injGad_eq {R : Type} (rs : ℕ → R) (Y : ℕ → Matrix (Fin 7 → F2)
   rw [Matrix.mul_apply, Finset.sum_eq_single (encInv w) (fun u _ hu => by
     rw [DepthOne.permM_apply, ite_eq_right fun h => hu (by rw [h, encInv_encMap]), zero_mul])
     (fun h => absurd (mem_univ _) h), DepthOne.permM_apply, ite_eq_left (encMap_encInv w).symm,
-    one_mul, injRest_apply, Matrix.smul_apply, ketBra, Matrix.of_apply, smul_eq_mul]
-  exact congrArg (encK * ·) (piKron_injFac_injPre x w v)
+    one_mul, injRest_apply, Matrix.smul_apply, colOp, Matrix.of_apply, smul_eq_mul]
+  exact congrArg (scale * ·) (piKron_injFac_injPre x w v)
 
 
 /-- The logical magic state with zero syndrome. -/
 noncomputable def magL (p : (Fin 1 → F2) × (κS → F2)) : ℂ :=
   magicAmp (p.1 0) * (Pi.single 0 1 : (κS → F2) → ℂ) p.2
-
-/-- A Kronecker product applied to a product vector is the product of the images. -/
-theorem kron_mulVec_prod {α β α' β' : Type} [Fintype α'] [Fintype β'] (L : Matrix α α' ℂ)
-    (M : Matrix β β' ℂ) (a : α' → ℂ) (b : β' → ℂ) :
-    (L ⊗ₖ M) *ᵥ (fun p : α' × β' => a p.1 * b p.2) = fun p => (L *ᵥ a) p.1 * (M *ᵥ b) p.2 := by
-  funext p
-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply]
-  rw [Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun s' _ => ?_
-  ring
 
 /-- The decoding unitary of the Steane code sends the logical magic state with zero syndrome to a
 nonzero multiple of the encoded magic state. -/
@@ -322,15 +314,18 @@ theorem projA_apply (a b : F2) : projA a b = magicAmp a * star (magicAmp b) := b
 
 /-- The projector on `|A⟩`, read on one logical qubit, fixes `|A⟩`. -/
 theorem projA_mulVec :
-    projA.submatrix eF.symm eF.symm *ᵥ (fun x : Fin 1 → F2 => magicAmp (x 0)) =
+    projA.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm *ᵥ
+    (fun x : Fin 1 → F2 => magicAmp (x 0)) =
       fun x => magicAmp (x 0) := by
   funext x
-  rw [mulVec, dotProduct, ← eF.sum_comp]
-  have he : ∀ a : F2, eF.symm (eF a) = a := eF.symm_apply_apply
-  have he0 : ∀ a : F2, eF a 0 = a := fun a => he a
+  rw [mulVec, dotProduct, ← QCode.fin1Equiv.sum_comp]
+  have he : ∀ a : F2, QCode.fin1Equiv.symm (QCode.fin1Equiv a) = a :=
+    QCode.fin1Equiv.symm_apply_apply
+  have he0 : ∀ a : F2, QCode.fin1Equiv a 0 = a := fun a => he a
   simp only [submatrix_apply, he, he0, projA_apply]
-  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide) (fun c hc => absurd (f2_cases c) (by tauto))]
-  have hx : eF.symm x = x 0 := rfl
+  rw [Fintype.sum_eq_add (0 : F2) 1 (by decide)
+    (fun c hc => absurd (F2.eq_zero_or_eq_one c) (by tauto))]
+  have hx : QCode.fin1Equiv.symm x = x 0 := rfl
   rw [hx]
   linear_combination (magicAmp (x 0)) * magicAmp_norm
 
@@ -353,10 +348,10 @@ theorem magL_eq : magL = fun p => (fun x : Fin 1 → F2 => magicAmp (x 0)) p.1 *
 
 /-- The logical projector on `|A⟩` fixes the encoded magic state. -/
 theorem phiL_projA_mulVec_magV :
-    phiL (projA.submatrix eF.symm eF.symm) *ᵥ magV = magV := by
+    phiL (projA.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm) *ᵥ magV = magV := by
   refine conj_mulVec_magV ?_
   rw [magL_eq]
-  refine (kron_mulVec_prod (projA.submatrix eF.symm eF.symm)
+  refine (kronecker_mulVec_prod (projA.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm)
     (1 : Matrix (κS → F2) (κS → F2) ℂ) (fun x : Fin 1 → F2 => magicAmp (x 0))
     (Pi.single 0 1)).trans ?_
   rw [projA_mulVec, one_mulVec]
@@ -365,7 +360,7 @@ theorem phiL_projA_mulVec_magV :
 theorem phiF_mulVec_magV (s : ℕ) : phiF s *ᵥ magV = magV := by
   refine conj_mulVec_magV ?_
   rw [magL_eq]
-  refine (kron_mulVec_prod (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) (DepthOne.sCode.filt s)
+  refine (kronecker_mulVec_prod (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) (DepthOne.sCode.filt s)
     (fun x : Fin 1 → F2 => magicAmp (x 0)) (Pi.single 0 1)).trans ?_
   rw [one_mulVec]
   have h := DepthOne.sCode.filt_zero s
@@ -454,10 +449,10 @@ end RawD
 
 /-- A multiple of `|Ā⟩⟨x|` has its columns in the span of `|Ā⟩`. -/
 theorem smul_ketBra_mem_colSub (c : ℂ) (x : Fin 7 → F2) :
-    c • ketBra magV x ∈ colSub (Submodule.span ℂ {magV}) := by
+    c • colOp magV x ∈ colSub (Submodule.span ℂ {magV}) := by
   intro d'
   refine Submodule.mem_span_singleton.2 ⟨if d' = x then c else 0, funext fun d => ?_⟩
-  by_cases h : d' = x <;> simp [ketBra, h]
+  by_cases h : d' = x <;> simp [colOp, h]
 
 /-- The slices of a Kraus operator of a placed gadget lie in the span of the paths of the gadget
 through its fault-free and faulty locations. -/
@@ -486,7 +481,7 @@ theorem cmInj_mem_placed {Q' : Type} [Fintype Q'] [DecidableEq Q'] {ι : Fin 7 �
     obtain ⟨o, -, ho⟩ := mLocSet_good (hY t ht) (hF t ht)
     exact ⟨o, ho⟩
   rw [SetLike.mem_coe, hx]
-  exact smul_ketBra_mem_colSub encK x
+  exact smul_ketBra_mem_colSub scale x
 
 
 /-- The injection encoder reads no memory. -/
@@ -555,14 +550,14 @@ theorem inj_decoded (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb
         (Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ) =
       Wd Q e₀ * A.compile.pathOp r.toViewRealization L m p * (Wd Q e₀)ᴴ := by
   have hbd : A.off j + 21 ≤ A.nc + 2 := by
-    have := A.off_add_len_le' j
+    have := A.off_add_len_le_nc j
     rw [hk] at this
     simp only [QK.len] at this
     omega
   obtain ⟨p', e1, -⟩ := A.pathOp_finRng r (A.off j) 21 hbd L hL m p
   rw [e1]
   have hv := A.inj_mem r.toLocal hk hF m p'
-  have hLog : rawOp (phiL (projA.submatrix eF.symm eF.symm)) q *
+  have hLog : rawOp (phiL (projA.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm)) q *
       ((CKFam.chain r.toLocal.toRealization.locN (A.off j) 21).fam m).op p' =
       ((CKFam.chain r.toLocal.toRealization.locN (A.off j) 21).fam m).op p' :=
     rawOp_mul_eq_of_mem_colSub_ιD q (mem_span_magV_fix phiL_projA_mulVec_magV) hv
@@ -712,7 +707,7 @@ theorem readCols_inj (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.k
           (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) *
           (place1 q (hZ x) ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine Exists.elim (A.dsl_readPrep r (A.off j) q 1 (A.colF F' j)
     (fun y k => outBit (A.compile.kind y) (r.outc y ((A.compile.kind y).op.gate 0) k))
     (fun i y hy m' k => ?_) 7 le_rfl (by omega) _ rfl p) fun w hw => ⟨decodeBit w, fun m => ?_⟩

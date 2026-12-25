@@ -40,14 +40,6 @@ the accuracy `ε`. -/
 noncomputable def quadBound (K : ℝ) (a T : ℕ) (ε : ℝ) : ℝ :=
   K * (T : ℝ) ^ 2 * Real.log (2 + T / ε) ^ a
 
-/-- The quadratic size bound is nonnegative. -/
-theorem quadBound_nonneg {K : ℝ} (hK : 0 ≤ K) (a T : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    0 ≤ quadBound K a T ε := by
-  have h : (1 : ℝ) ≤ 2 + T / ε := by
-    have : (0 : ℝ) ≤ T / ε := by positivity
-    linarith
-  exact mul_nonneg (mul_nonneg hK (by positivity)) (pow_nonneg (Real.log_nonneg h) a)
-
 /-- **Bernoulli's inequality from above**: `(1 + a) ^ N ≤ 1 + 2 N a` for `0 ≤ a ≤ 1` and
 `N a ≤ 1 / 2`. -/
 theorem one_add_pow_le_one_add_two_mul {a : ℝ} (N : ℕ) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)

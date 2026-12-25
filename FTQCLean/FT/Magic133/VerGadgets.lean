@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Magic133.VerShorState
 import FTQCLean.FT.Ancilla.PreparedProtocol
 import FTQCLean.FT.GeneralCode.CSSMagicTGadget
+import FTQCLean.FT.VerifiedCatProtocol
 
 /-!
 # Gadgets of a stabilizer code with ancillas prepared from verified cat states
@@ -120,7 +121,7 @@ theorem verTele_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ
     · simp only [hs, ↓reduceIte] at hΓ'
       rw [add_right_comm]
       refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_gaSpace.2
-        (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+        (Gadget.IsGa.mono (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
       exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
         (TwoPrepGadget.idealWithError_isPPP _ t)
         (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
@@ -157,7 +158,7 @@ theorem verTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : 
     · simp only [hs, ↓reduceIte] at hΓ'
       rw [add_right_comm]
       refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
-        (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+        (Gadget.IsFTECH.mono (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
       exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
         (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
         (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
@@ -233,7 +234,7 @@ theorem verMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t 
   simp only [Sum.elim_inl, Sum.elim_inr] at hG
   rw [f1, f2] at hG
   rw [verMagic, thenGadget_pauliBranch, e1, verTele, e2]
-  refine Gadget.mem_gaSpace.2 (isGa_mono' hG ?_)
+  refine Gadget.mem_gaSpace.2 (Gadget.IsGa.mono hG ?_)
   rw [Finset.card_disjSum]
   omega
 
@@ -372,7 +373,7 @@ noncomputable def VerCXBranch.faults {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2
 /-- **A round of the cat-state measurement of Lemma 13.5 with a verified cat state** as a round
 with a cat state passing the filter of the cat code (the hypothesis `hγ` holds for every branch of
 the verification, `VerCat.mem_filterSpace`). -/
-noncomputable def toCatRound (t : ℕ) (c : CSSMagicT.VerRound ι (catDeg ι)) :
+noncomputable def toCatRound (t : ℕ) (c : CSSMagicT.VerRound ι (catWidth ι)) :
     CSSProtocol.CatRound ι where
   γ := reindexVec (catEquiv ι) (c.cat.state t)
   sc := c.cat.faults t
@@ -390,7 +391,7 @@ noncomputable def toCatRound (t : ℕ) (c : CSSMagicT.VerRound ι (catDeg ι)) :
 with prepared Bell pairs. -/
 structure VerMeas1Branch (S : StabCode ι) (t : ℕ) where
   /-- The rounds. -/
-  rounds : ℕ → CSSMagicT.VerRound ι (catDeg ι)
+  rounds : ℕ → CSSMagicT.VerRound ι (catWidth ι)
   /-- The EC branches between the rounds. -/
   ecs : ℕ → VerKnillBranch S t
 
@@ -414,7 +415,7 @@ noncomputable def VerMeas1Branch.faults {t : ℕ} (b : VerMeas1Branch S t) : ℕ
 logical qubit in turn) with verified cat states and prepared Bell pairs. -/
 structure VerMeasBranch (S : StabCode ι) (t : ℕ) where
   /-- The rounds of each step. -/
-  rounds : ℕ → ℕ → CSSMagicT.VerRound ι (catDeg ι)
+  rounds : ℕ → ℕ → CSSMagicT.VerRound ι (catWidth ι)
   /-- The EC branches between the rounds of each step. -/
   ecs : ℕ → ℕ → VerKnillBranch S t
 

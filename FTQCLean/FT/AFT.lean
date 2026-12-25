@@ -891,7 +891,7 @@ private theorem sqrt_pow_le_rpow_of_le {x a : ℝ} {n : ℕ}
   · exact Real.rpow_le_rpow_of_exponent_ge hxpos hx1 han
 
 /-- Elementary integer-power comparison: for `0 ≤ x ≤ 1`, `(√x) ^ n ≤ x ^ (n / 2)`. -/
-private theorem sqrt_pow_le_pow_div_two {x : ℝ} {n : ℕ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+theorem sqrt_pow_le_pow_div_two {x : ℝ} {n : ℕ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     (Real.sqrt x) ^ n ≤ x ^ (n / 2) := by
   calc (Real.sqrt x) ^ n
       ≤ (Real.sqrt x) ^ (2 * (n / 2)) :=

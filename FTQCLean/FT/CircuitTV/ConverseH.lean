@@ -70,7 +70,7 @@ theorem plusInput_norm : star (plusInput S T) ⬝ᵥ plusInput S T = 1 :=
 /-- **The Born law of `X`-type data operators on the logical `|+⟩` input** is the point mass at
 the all-zero outcome. -/
 theorem xBornLaw_plusInput {O : Type} [Fintype O] [DecidableEq O] (z : O → V → F2) :
-    xBornLaw (fun o => dataZ (S := S) (T := T) (z o)) (plusInput S T) = delta 0 := by
+    xBornLaw (fun o => dataZ (S := S) (T := T) (z o)) (plusInput S T) = PostSelect.dirac 0 := by
   funext o
   have hfix : ∀ s : O → F2, Pauli.toMatrix (Pauli.ofX (∑ i, s i • dataZ (S := S) (T := T) (z i)))
       *ᵥ plusInput S T = plusInput S T := by
@@ -79,11 +79,11 @@ theorem xBornLaw_plusInput {O : Type} [Fintype O] [DecidableEq O] (z : O → V �
     refine Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ ?_
     exact ⟨Submodule.mem_top, fun _ _ => rfl⟩
   simp only [xBornLaw, hfix, plusInput_norm, mul_one]
-  rw [sum_neg_one_pow_dotProduct_F2]
+  rw [F2.sum_neg_one_pow_dotProduct]
   by_cases ho : o = 0
   · subst ho
-    simp [delta]
-  · simp [delta, ho]
+    simp [PostSelect.dirac]
+  · simp [PostSelect.dirac, ho]
 
 end CSSExtraction
 
@@ -109,7 +109,7 @@ theorem cleanDetObsProb_plusInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linea
   · subst hdd
     have h := congrFun (cleanObsLaw_circHT ⊥ B hB (plusInput_mem B hB) E W hWz hWX hz) o
     rw [xBornLaw_plusInput] at h
-    exact h.trans (by simp [delta, Prod.ext_iff])
+    exact h.trans (by simp [PostSelect.dirac, Prod.ext_iff])
   · rw [hz d o hdd]
     simp [Prod.ext_iff, hdd]
 
@@ -135,7 +135,7 @@ theorem tvRH_born_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).d
     {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}
     (hw : IsLocalStochastic w q) :
     ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
-      tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+      statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
           (vecMulVec (plusInput S.sh T)
             (star (plusInput S.sh T))) w)
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
@@ -192,7 +192,7 @@ theorem tvRH_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -204,7 +204,7 @@ theorem tvRH_born_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode 
         ∀ {w : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ}
           {q : Mech V S.sh.nX S.sh.nZ S.sh.W T → ℝ}, IsLocalStochastic w q →
           ∑ Y ∈ X.powerset with 2 * (X \ Y).card < N, w (idleSet S Y) ≤
-            tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+            statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
                 (vecMulVec (plusInput S.sh T)
                   (star (plusInput S.sh T))) w)
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))

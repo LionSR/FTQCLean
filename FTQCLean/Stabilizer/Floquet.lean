@@ -103,6 +103,7 @@ We formalize the full honeycomb code family on the periodic `3m × 3n` hexagonal
 -/
 
 open Finset Matrix Module ColorCode2D
+open F2 (indicator)
 
 namespace Floquet
 
@@ -184,17 +185,17 @@ def pauliAt (r : Fin 3) (v : ι) : Pauli ι :=
 `X^{⊗ s}` for `r = 0`, `Y^{⊗ s}` for `r = 1`, `Z^{⊗ s}` for `r = 2`. -/
 def sympOn (r : Fin 3) (s : Finset ι) : Symp ι F2 :=
   match r with
-  | ⟨0, _⟩ => Symp.mk (colorIndicator s) 0
-  | ⟨1, _⟩ => Symp.mk (colorIndicator s) (colorIndicator s)
-  | ⟨2, _⟩ => Symp.mk 0 (colorIndicator s)
+  | ⟨0, _⟩ => Symp.mk (indicator s) 0
+  | ⟨1, _⟩ => Symp.mk (indicator s) (indicator s)
+  | ⟨2, _⟩ => Symp.mk 0 (indicator s)
 
 theorem colorIndicator_union_of_disjoint {s t : Finset ι} (h : Disjoint s t) :
-    colorIndicator (s ∪ t) = colorIndicator s + colorIndicator t := by
+    indicator (s ∪ t) = indicator s + indicator t := by
   funext v
   by_cases hs : v ∈ s
   · have ht : v ∉ t := Finset.disjoint_left.1 h hs
-    simp [colorIndicator, hs, ht]
-  · by_cases ht : v ∈ t <;> simp [colorIndicator, hs, ht]
+    simp [indicator, hs, ht]
+  · by_cases ht : v ∈ t <;> simp [indicator, hs, ht]
 
 theorem sympOn_add_sympOn_succ (r : Fin 3) (s : Finset ι) :
     sympOn (r + 1) s + sympOn (r + 2) s = sympOn r s := by
@@ -203,7 +204,7 @@ theorem sympOn_add_sympOn_succ (r : Fin 3) (s : Finset ι) :
     simp [sympOn, F2.vec_add_self]
 
 theorem sympOn_add_colorIndicator (r : Fin 3) {s₁ s₂ s₃ : Finset ι}
-    (h : colorIndicator s₁ + colorIndicator s₂ = colorIndicator s₃) :
+    (h : indicator s₁ + indicator s₂ = indicator s₃) :
     sympOn r s₁ + sympOn r s₂ = sympOn r s₃ := by
   rcases fin3_cases r with rfl | rfl | rfl <;> simp [sympOn, h]
 
@@ -221,7 +222,7 @@ theorem pauliOn_isHermitian (r : Fin 3) (s : Finset ι) : (pauliOn r s).IsHermit
   Pauli.toSymp_herm (sympOn r s)
 
 @[simp] theorem pauliOn_empty (r : Fin 3) : pauliOn r (∅ : Finset ι) = 1 := by
-  have h0 : colorIndicator (∅ : Finset ι) = 0 := by funext v; simp [colorIndicator]
+  have h0 : indicator (∅ : Finset ι) = 0 := by funext v; simp [indicator]
   rcases fin3_cases r with rfl | rfl | rfl <;> simp [pauliOn, sympOn, h0, Pauli.herm_zero]
 
 theorem numY_sympOn (r : Fin 3) (s : Finset ι) :
@@ -230,23 +231,23 @@ theorem numY_sympOn (r : Fin 3) (s : Finset ι) :
   · simp [sympOn, Pauli.numY]
   · simp only [↓reduceIte, sympOn, Pauli.numY, Symp.mk_inl, Symp.mk_inr, and_self]
     refine congrArg Finset.card (Finset.ext fun v => ?_)
-    by_cases hv : v ∈ s <;> simp [colorIndicator, hv]
+    by_cases hv : v ∈ s <;> simp [indicator, hv]
   · simp [sympOn, Pauli.numY]
 
-theorem pauliOn_zero_eq (s : Finset ι) : pauliOn 0 s = Pauli.ofX (colorIndicator s) := by
+theorem pauliOn_zero_eq (s : Finset ι) : pauliOn 0 s = Pauli.ofX (indicator s) := by
   ext1
   · rfl
   · rfl
   · simp [pauliOn, numY_sympOn]
 
 theorem pauliOn_one_eq (s : Finset ι) :
-    pauliOn 1 s = ⟨colorIndicator s, colorIndicator s, (s.card : ZMod 4)⟩ := by
+    pauliOn 1 s = ⟨indicator s, indicator s, (s.card : ZMod 4)⟩ := by
   ext1
   · rfl
   · rfl
   · simp [pauliOn, numY_sympOn]
 
-theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (colorIndicator s) := by
+theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (indicator s) := by
   ext1
   · rfl
   · rfl
@@ -255,7 +256,7 @@ theorem pauliOn_two_eq (s : Finset ι) : pauliOn 2 s = Pauli.ofZ (colorIndicator
 theorem pauliOn_union_of_disjoint (r : Fin 3) {s t : Finset ι} (h : Disjoint s t) :
     pauliOn r (s ∪ t) = pauliOn r s * pauliOn r t := by
   have hind := colorIndicator_union_of_disjoint h
-  have hdot : colorIndicator s ⬝ᵥ colorIndicator t = 0 := by
+  have hdot : indicator s ⬝ᵥ indicator t = 0 := by
     rw [dotProduct_colorIndicator, Finset.disjoint_iff_inter_eq_empty.1 h, Finset.card_empty,
       Nat.cast_zero]
   rcases fin3_cases r with rfl | rfl | rfl
@@ -269,9 +270,9 @@ theorem pauliOn_union_of_disjoint (r : Fin 3) {s t : Finset ι} (h : Disjoint s 
   · rw [pauliOn_two_eq, pauliOn_two_eq, pauliOn_two_eq, hind, GenPauli.ofZ_add]
 
 theorem pauliOn_singleton (r : Fin 3) (v : ι) : pauliOn r {v} = pauliAt r v := by
-  have hind : colorIndicator ({v} : Finset ι) = Pi.single v (1 : F2) := by
+  have hind : indicator ({v} : Finset ι) = Pi.single v (1 : F2) := by
     funext w
-    by_cases hw : w = v <;> simp [colorIndicator, hw]
+    by_cases hw : w = v <;> simp [indicator, hw]
   rcases fin3_cases r with rfl | rfl | rfl
   · rw [pauliOn_zero_eq, hind]; rfl
   · rw [pauliOn_one_eq, hind]
@@ -330,7 +331,7 @@ theorem pauliOn_biUnion_of_pairwiseDisjoint {α : Type*} (r : Fin 3)
 theorem pauliOn_mul_pauliOn_succ (r : Fin 3) (s : Finset ι) :
     pauliOn (r + 1) s * pauliOn (r + 2) s =
       Pauli.scalar (s.card : ZMod 4) * pauliOn r s := by
-  have hself : colorIndicator s ⬝ᵥ colorIndicator s = (s.card : F2) := by
+  have hself : indicator s ⬝ᵥ indicator s = (s.card : F2) := by
     rw [dotProduct_colorIndicator, Finset.inter_self]
   rcases fin3_cases r with rfl | rfl | rfl
   · rw [show (0 : Fin 3) + 1 = 1 by decide, show (0 : Fin 3) + 2 = 2 by decide,
@@ -372,30 +373,6 @@ theorem pauliOn_triple_prod (s : Finset ι) :
 end PauliOnFinset
 
 section HexArithmetic
-
-private theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
-  have : NeZero k := ⟨by omega⟩
-  intro h
-  have hv := congrArg ZMod.val h
-  rw [ZMod.val_one_eq_one_mod, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
-  omega
-
-private theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 :=
-  fun h => zmod_one_ne_zero hk (neg_eq_zero.1 h)
-
-private theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
-  intro h
-  have h0 : (-1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [sub_eq_add_neg, add_comm] using h1
-  exact zmod_neg_one_ne_zero hk h0
-
-private theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
-  intro h
-  have h0 : (1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [add_comm] using h1
-  exact zmod_one_ne_zero hk h0
 
 private theorem hexColor_sub_left (m n : ℕ) (a : ZMod (3 * m)) (b : ZMod (3 * n)) :
     hexColor m n (a - 1, b) = hexColor m n (a, b) - 1 := by
@@ -1260,21 +1237,21 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
         simp
   have hker : isgCheckMap m n r g = 0 := LinearMap.mem_ker.1 hg
   have heval_coord : ∀ (k : Fin 3 → F2),
-      (∑ p : HexFace m n, g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) +
-        (∑ e : HexFace m n, g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) = 0 →
+      (∑ p : HexFace m n, g (Sum.inl p) * k (hexColor m n p) * indicator (hexFace m n p) v) +
+        (∑ e : HexFace m n, g (Sum.inr e) * k r * indicator (edgeVerts m n r e) v) = 0 →
       (g (Sum.inl f0) + if c₀ = r then g (Sum.inr e0) else 0) * k c₀ +
       (g (Sum.inl f1) + if c₀ + 1 = r then g (Sum.inr e0) else 0) * k (c₀ + 1) +
       (g (Sum.inl f2) + if c₀ + 2 = r then g (Sum.inr e0) else 0) * k (c₀ + 2) = 0 := by
     intro k hsum
     have hface_sum :
         (∑ p : HexFace m n,
-          g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
+          g (Sum.inl p) * k (hexColor m n p) * indicator (hexFace m n p) v) =
         g (Sum.inl f0) * k c₀ + g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2) := by
       have hfilt : (∑ p : HexFace m n,
-            g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
+            g (Sum.inl p) * k (hexColor m n p) * indicator (hexFace m n p) v) =
           ∑ p ∈ Finset.univ.filter (fun p : HexFace m n => v ∈ (hex666 m n).face p),
             g (Sum.inl p) * k (hexColor m n p) := by
-        simp only [colorIndicator, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
+        simp only [indicator, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
         rfl
       rw [hfilt, hex666_faces_containing m n v]
       cases t
@@ -1288,12 +1265,12 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
           hcol0, hcol1, hcol2, add_assoc]
     have hedge_sum :
         (∑ e : HexFace m n,
-          g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) =
+          g (Sum.inr e) * k r * indicator (edgeVerts m n r e) v) =
         g (Sum.inr e0) * k r := by
       rw [Finset.sum_eq_single e0]
-      · simp [colorIndicator, (hv_edge e0).2 rfl]
+      · simp [indicator, (hv_edge e0).2 rfl]
       · intro e _ he
-        simp [colorIndicator, hv_edge, he]
+        simp [indicator, hv_edge, he]
       · intro h; exact absurd (Finset.mem_univ e0) h
     rw [hface_sum, hedge_sum] at hsum
     have hsplit : g (Sum.inr e0) * k r =
@@ -1307,18 +1284,18 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
   have hx0 : Symp.x (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
   have hz0 : Symp.z (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
   have hsympX : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.x (sympOn c s) v = (if c = 0 ∨ c = 1 then (1 : F2) else 0) * colorIndicator s v := by
+      Symp.x (sympOn c s) v = (if c = 0 ∨ c = 1 then (1 : F2) else 0) * indicator s v := by
     intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
   have hsympZ : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.z (sympOn c s) v = (if c = 1 ∨ c = 2 then (1 : F2) else 0) * colorIndicator s v := by
+      Symp.z (sympOn c s) v = (if c = 1 ∨ c = 2 then (1 : F2) else 0) * indicator s v := by
     intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
   have hx_eq :
       (∑ p : HexFace m n,
           g (Sum.inl p) * (if hexColor m n p = 0 ∨ hexColor m n p = 1 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
+            indicator (hexFace m n p) v) +
       (∑ e : HexFace m n,
           g (Sum.inr e) * (if r = 0 ∨ r = 1 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
+            indicator (edgeVerts m n r e) v) = 0 := by
     simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
       map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
       toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympX, mul_assoc]
@@ -1326,10 +1303,10 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
   have hz_eq :
       (∑ p : HexFace m n,
           g (Sum.inl p) * (if hexColor m n p = 1 ∨ hexColor m n p = 2 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
+            indicator (hexFace m n p) v) +
       (∑ e : HexFace m n,
           g (Sum.inr e) * (if r = 1 ∨ r = 2 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
+            indicator (edgeVerts m n r e) v) = 0 := by
     simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
       map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
       toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympZ, mul_assoc]
@@ -1630,15 +1607,15 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
       exact Pauli.exists_mul_noncommProd_eq hsq hc j t
   intro hneg
   obtain ⟨t, ht⟩ := hrepr (-1) hneg
-  have hker : colorIndicator t ∈ LinearMap.ker (isgCheckMap m n r) := by
+  have hker : indicator t ∈ LinearMap.ker (isgCheckMap m n r) := by
     rw [LinearMap.mem_ker]
     have hsymp := congrArg GenPauli.toSymp ht
     rw [Pauli.toSymp_noncommProd, GenPauli.toSymp_neg, GenPauli.toSymp_one] at hsymp
-    change ∑ i : HexFace m n ⊕ HexFace m n, colorIndicator t i • (isgGen m n r 0 i).toSymp = 0
+    change ∑ i : HexFace m n ⊕ HexFace m n, indicator t i • (isgGen m n r 0 i).toSymp = 0
     have htsymp : ∀ i, (isgGen m n r 0 i).toSymp = (isgGen m n r s i).toSymp := by
       intro i; cases i <;> simp [isgGen]
     simp_rw [htsymp]
-    simp only [colorIndicator, ite_smul, one_smul, zero_smul, ← Finset.sum_filter,
+    simp only [indicator, ite_smul, one_smul, zero_smul, ← Finset.sum_filter,
       Finset.filter_mem_eq_inter, Finset.univ_inter]
     exact hsymp.symm
   rw [isg_ker_eq_span, Submodule.mem_span_pair] at hker
@@ -1704,7 +1681,7 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
     · have hempty : t = ∅ := by
         ext i
         have hi := congrFun hab i
-        by_cases h : i ∈ t <;> simp [colorIndicator, h] at hi ⊢
+        by_cases h : i ∈ t <;> simp [indicator, h] at hi ⊢
       subst hempty
       exact Finset.noncommProd_empty _ _
     · have hteq : t = t₂ := by
@@ -1712,9 +1689,9 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
         have hi := congrFun hab i
         cases i with
         | inl p =>
-          by_cases h : Sum.inl p ∈ t <;> simp [t₂, colorIndicator, isgRelAllPlaq, h] at hi ⊢
+          by_cases h : Sum.inl p ∈ t <;> simp [t₂, indicator, isgRelAllPlaq, h] at hi ⊢
         | inr e =>
-          by_cases h : Sum.inr e ∈ t <;> simp [t₂, colorIndicator, isgRelAllPlaq, h] at hi ⊢
+          by_cases h : Sum.inr e ∈ t <;> simp [t₂, indicator, isgRelAllPlaq, h] at hi ⊢
       subst hteq
       exact hprod_rel2
     · have hteq : t = t₀ ∪ t_edge := by
@@ -1723,9 +1700,9 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
         cases i with
         | inl p =>
           by_cases h : Sum.inl p ∈ t <;> by_cases hc' : hexColor m n p = r <;>
-            simp [t₀, t_edge, colorIndicator, isgRelColor, h, hc'] at hi ⊢
+            simp [t₀, t_edge, indicator, isgRelColor, h, hc'] at hi ⊢
         | inr e =>
-          by_cases h : Sum.inr e ∈ t <;> simp [t₀, t_edge, colorIndicator, isgRelColor, h] at hi ⊢
+          by_cases h : Sum.inr e ∈ t <;> simp [t₀, t_edge, indicator, isgRelColor, h] at hi ⊢
       subst hteq
       exact hprod_rel1
     · have ht₂_eq : t₂ = t₀ ∪ t_notr := by
@@ -1746,12 +1723,12 @@ theorem isg_well_defined (m n : ℕ) [NeZero m] [NeZero n] (r : Fin 3)
             Finset.mem_univ, true_and, Function.Embedding.coeFn_mk, Sum.inl.injEq,
             reduceCtorEq, exists_const, or_false, exists_eq_right]
           by_cases h : Sum.inl p ∈ t <;> by_cases hc' : hexColor m n p = r <;>
-            simp [colorIndicator, isgRelColor, isgRelAllPlaq, h, hc'] at hi ⊢
+            simp [indicator, isgRelColor, isgRelAllPlaq, h, hc'] at hi ⊢
         | inr e =>
           simp only [t_notr, t_edge, Finset.mem_union, Finset.mem_map, Finset.mem_filter,
             Finset.mem_univ, true_and, Function.Embedding.coeFn_mk, reduceCtorEq, Sum.inr.injEq]
           by_cases h : Sum.inr e ∈ t <;>
-            simp [colorIndicator, isgRelColor, isgRelAllPlaq, h] at hi ⊢
+            simp [indicator, isgRelColor, isgRelAllPlaq, h] at hi ⊢
       have hP0_sq : t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) *
           t₀.noncommProd (isgGen m n r s) (Pauli.setPairwise_commute hc _) = 1 := by
         refine GenPauli.isHermitian_iff_mul_self.1 ?_
@@ -1937,21 +1914,14 @@ noncomputable def foldMeasProj {ι : Type*} [Fintype ι] [DecidableEq ι] :
   | [] => 1
   | (P, b) :: rest => foldMeasProj rest * Pauli.measProj P b
 
-private theorem isHermitian_signed' {ι : Type*} [Fintype ι] {b : F2} {P : Pauli ι}
-    (hP : P.IsHermitian) : (Pauli.signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [Pauli.signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-
 /-- Two-coset characterization of `Pauli.measureSubgroup S P b` for a Hermitian Pauli `P`. -/
 private theorem mem_measureSubgroup_iff' {ι : Type*} [Fintype ι] {S : Subgroup (Pauli ι)}
     {P : Pauli ι} (hP : P.IsHermitian) (b : F2) {x : Pauli ι} :
     x ∈ Pauli.measureSubgroup S P b ↔
       (x ∈ S ∧ Commute x P) ∨ (Pauli.signed b P * x ∈ S ∧ Commute (Pauli.signed b P * x) P) := by
   set P' := Pauli.signed b P
-  have hP'_inv : P'⁻¹ = P' := isHermitian_signed' hP
-  have hP'_sq : P' * P' = 1 := GenPauli.isHermitian_iff_mul_self.1 (isHermitian_signed' hP)
+  have hP'_inv : P'⁻¹ = P' := Pauli.isHermitian_signed hP
+  have hP'_sq : P' * P' = 1 := GenPauli.isHermitian_iff_mul_self.1 (Pauli.isHermitian_signed hP)
   have hcommP' : ∀ {N : Pauli ι}, Commute N P → Commute N P' := fun hN =>
     (GenPauli.commute_congr rfl (Pauli.toSymp_signed b P).symm).1 hN
   let S₀ : Subgroup (Pauli ι) :=
@@ -2026,7 +1996,7 @@ theorem foldMeasure_eq_closure {ι : Type*} [Fintype ι] (S : Subgroup (Pauli ι
     have hCP : ∀ x ∈ rest, Commute P x.1 :=
       fun x hx => hC (P, b) (List.mem_cons_self ..) x (List.mem_cons_of_mem _ hx)
     have hP'_sq : Pauli.signed b P * Pauli.signed b P = 1 :=
-      GenPauli.isHermitian_iff_mul_self.1 (isHermitian_signed' hP)
+      GenPauli.isHermitian_iff_mul_self.1 (Pauli.isHermitian_signed hP)
     rw [foldMeasure, ih (Pauli.measureSubgroup S P b) hH_rest hC_rest]
     refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
     · rintro Q (⟨x, hx, rfl⟩ | ⟨hQ, hQrest⟩)
@@ -2890,10 +2860,10 @@ private theorem mem_vertEdgeSupport_iff (m n : ℕ) [NeZero m] [NeZero n] (c : F
 /-- Color-sum identity along the horizontal zig-zag cycle: every vertex on `y = 0` belongs to
 exactly 2 of the 3 edge-color supports, so their binary indicators sum to `0`. -/
 private theorem horizEdgeSupport_colorIndicator_sum (m n : ℕ) [NeZero m] [NeZero n] :
-    colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
-      colorIndicator (horizEdgeSupport m n 2) := by
+    indicator (horizEdgeSupport m n 0) + indicator (horizEdgeSupport m n 1) =
+      indicator (horizEdgeSupport m n 2) := by
   funext ⟨x, y, b⟩
-  simp only [Pi.add_apply, colorIndicator, mem_horizEdgeSupport_iff]
+  simp only [Pi.add_apply, indicator, mem_horizEdgeSupport_iff]
   by_cases hy : y = 0
   · subst hy
     cases b <;>
@@ -2905,10 +2875,10 @@ private theorem horizEdgeSupport_colorIndicator_sum (m n : ℕ) [NeZero m] [NeZe
 /-- Color-sum identity along the vertical zig-zag cycle: every vertex on `x = 0` belongs to
 exactly 2 of the 3 edge-color supports, so their binary indicators sum to `0`. -/
 private theorem vertEdgeSupport_colorIndicator_sum (m n : ℕ) [NeZero m] [NeZero n] :
-    colorIndicator (vertEdgeSupport m n 0) + colorIndicator (vertEdgeSupport m n 1) =
-      colorIndicator (vertEdgeSupport m n 2) := by
+    indicator (vertEdgeSupport m n 0) + indicator (vertEdgeSupport m n 1) =
+      indicator (vertEdgeSupport m n 2) := by
   funext ⟨x, y, b⟩
-  simp only [Pi.add_apply, colorIndicator, mem_vertEdgeSupport_iff]
+  simp only [Pi.add_apply, indicator, mem_vertEdgeSupport_iff]
   by_cases hx : x = 0
   · subst hx
     cases b <;>
@@ -3157,13 +3127,13 @@ def vertLog (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) : Pauli (HexVert m n) 
 with every weight-2 edge check of all 3 rounds and every plaquette, yet is a nontrivial logical
 operator in every `ISG r`. -/
 def innerHoriz (m n : ℕ) [NeZero m] [NeZero n] : Pauli (HexVert m n) :=
-  Pauli.herm (Symp.mk (colorIndicator (horizEdgeSupport m n 2))
-    (colorIndicator (horizEdgeSupport m n 0)))
+  Pauli.herm (Symp.mk (indicator (horizEdgeSupport m n 2))
+    (indicator (horizEdgeSupport m n 0)))
 
 /-- The **vertical inner (fermion `ψ_V = e_V * m_V`) logical operator** along `x = 0`. -/
 def innerVert (m n : ℕ) [NeZero m] [NeZero n] : Pauli (HexVert m n) :=
-  Pauli.herm (Symp.mk (colorIndicator (vertEdgeSupport m n 2))
-    (colorIndicator (vertEdgeSupport m n 0)))
+  Pauli.herm (Symp.mk (indicator (vertEdgeSupport m n 2))
+    (indicator (vertEdgeSupport m n 0)))
 
 theorem horizLog_isHermitian (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (horizLog m n t).IsHermitian :=
@@ -3232,15 +3202,15 @@ theorem horizLog_step_transition (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) :
     (horizLog m n t * horizStepUpdate m n t s).toSymp = (horizLog m n (t + 1)).toSymp := by
   have hsum := horizEdgeSupport_colorIndicator_sum m n
-  have h01 : colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
-      colorIndicator (horizEdgeSupport m n 2) := hsum
-  have h20 : colorIndicator (horizEdgeSupport m n 2) + colorIndicator (horizEdgeSupport m n 0) =
-      colorIndicator (horizEdgeSupport m n 1) := by
-    rw [← h01, add_comm (colorIndicator (horizEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
+  have h01 : indicator (horizEdgeSupport m n 0) + indicator (horizEdgeSupport m n 1) =
+      indicator (horizEdgeSupport m n 2) := hsum
+  have h20 : indicator (horizEdgeSupport m n 2) + indicator (horizEdgeSupport m n 0) =
+      indicator (horizEdgeSupport m n 1) := by
+    rw [← h01, add_comm (indicator (horizEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
       add_zero]
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← h01, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
+  have h12 : indicator (horizEdgeSupport m n 1) + indicator (horizEdgeSupport m n 2) =
+      indicator (horizEdgeSupport m n 0) := by
+    rw [← h01, add_comm (indicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
       zero_add]
   rw [GenPauli.toSymp_mul, horizLog, horizLog, toSymp_pauliOn, toSymp_pauliOn,
     toSymp_horizStepUpdate]
@@ -3270,15 +3240,15 @@ theorem vertLog_step_transition (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) :
     (vertLog m n t * vertStepUpdate m n t s).toSymp = (vertLog m n (t + 1)).toSymp := by
   have hsum := vertEdgeSupport_colorIndicator_sum m n
-  have h01 : colorIndicator (vertEdgeSupport m n 0) + colorIndicator (vertEdgeSupport m n 1) =
-      colorIndicator (vertEdgeSupport m n 2) := hsum
-  have h20 : colorIndicator (vertEdgeSupport m n 2) + colorIndicator (vertEdgeSupport m n 0) =
-      colorIndicator (vertEdgeSupport m n 1) := by
-    rw [← h01, add_comm (colorIndicator (vertEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
+  have h01 : indicator (vertEdgeSupport m n 0) + indicator (vertEdgeSupport m n 1) =
+      indicator (vertEdgeSupport m n 2) := hsum
+  have h20 : indicator (vertEdgeSupport m n 2) + indicator (vertEdgeSupport m n 0) =
+      indicator (vertEdgeSupport m n 1) := by
+    rw [← h01, add_comm (indicator (vertEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
       add_zero]
-  have h12 : colorIndicator (vertEdgeSupport m n 1) + colorIndicator (vertEdgeSupport m n 2) =
-      colorIndicator (vertEdgeSupport m n 0) := by
-    rw [← h01, add_comm (colorIndicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
+  have h12 : indicator (vertEdgeSupport m n 1) + indicator (vertEdgeSupport m n 2) =
+      indicator (vertEdgeSupport m n 0) := by
+    rw [← h01, add_comm (indicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
       zero_add]
   rw [GenPauli.toSymp_mul, vertLog, vertLog, toSymp_pauliOn, toSymp_pauliOn, toSymp_vertStepUpdate]
   fin_cases t
@@ -3651,9 +3621,9 @@ the invariant inner (fermion) logical operator `innerHoriz m n`. -/
 theorem toSymp_horizLog_add_shift3 (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (horizLog m n t).toSymp + (horizLog m n (t + 3)).toSymp = (innerHoriz m n).toSymp := by
   have hsum := horizEdgeSupport_colorIndicator_sum m n
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
+  have h12 : indicator (horizEdgeSupport m n 1) + indicator (horizEdgeSupport m n 2) =
+      indicator (horizEdgeSupport m n 0) := by
+    rw [← hsum, add_comm (indicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
       zero_add]
   rw [innerHoriz, Pauli.toSymp_herm, horizLog, horizLog, toSymp_pauliOn, toSymp_pauliOn]
   fin_cases t <;> apply Symp.ext_xz <;>
@@ -3664,9 +3634,9 @@ the invariant inner (fermion) logical operator `innerVert m n`. -/
 theorem toSymp_vertLog_add_shift3 (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (vertLog m n t).toSymp + (vertLog m n (t + 3)).toSymp = (innerVert m n).toSymp := by
   have hsum := vertEdgeSupport_colorIndicator_sum m n
-  have h12 : colorIndicator (vertEdgeSupport m n 1) + colorIndicator (vertEdgeSupport m n 2) =
-      colorIndicator (vertEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
+  have h12 : indicator (vertEdgeSupport m n 1) + indicator (vertEdgeSupport m n 2) =
+      indicator (vertEdgeSupport m n 0) := by
+    rw [← hsum, add_comm (indicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
       zero_add]
   rw [innerVert, Pauli.toSymp_herm, vertLog, vertLog, toSymp_pauliOn, toSymp_pauliOn]
   fin_cases t <;> apply Symp.ext_xz <;>
@@ -3688,9 +3658,9 @@ theorem innerHoriz_toSymp_mem_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] :
   refine ⟨Q0 * Q1 * Q2, (gaugeGroup m n).mul_mem ((gaugeGroup m n).mul_mem (hmem 0) (hmem 1))
     (hmem 2), ?_⟩
   have hsum := horizEdgeSupport_colorIndicator_sum m n
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
+  have h12 : indicator (horizEdgeSupport m n 1) + indicator (horizEdgeSupport m n 2) =
+      indicator (horizEdgeSupport m n 0) := by
+    rw [← hsum, add_comm (indicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
       zero_add]
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, toSymp_pauliOn, toSymp_pauliOn, toSymp_pauliOn,
     innerHoriz, Pauli.toSymp_herm]

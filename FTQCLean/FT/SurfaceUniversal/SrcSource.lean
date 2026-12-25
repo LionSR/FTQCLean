@@ -119,7 +119,7 @@ theorem onPatch_mul_regMat_of_ket (m : ℕ) (x : κ)
     simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
   rw [hL, hB, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
   simp only [M, Matrix.of_apply, Qubit.onSite_apply, mul_ite, mul_zero]
-  rw [PrepRecords.sum_ite_agree]
+  rw [F2.sum_agree_off_one]
   simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
   refine sum_congr rfl fun a _ => ?_
   rw [hsplit, hP, PrepRecords.patchKet_dataPatch, Function.update_self]
@@ -188,7 +188,7 @@ theorem resetOp_complete (S : PatchSource m v p β) (x : κ) (F : Finset S.Reset
       Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
   simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
     vecNormSq_smul, ← Finset.mul_sum, S.complete, mul_one,
-    SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+    Pauli.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
 
 /-- **The law of the reset from a source**: unless the reset fails, it acts on encoded states as
@@ -209,7 +209,7 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
         (r.1 + F2.indicator (S.readFlips F)) = 0
     · refine ⟨κ₀ * (nX m)⁻¹, fun a => ?_⟩
       rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+        Pauli.toMatrix_ofX_mulVec_apply,
         read_apply (readProblem_minWeight_consistent m)
           ((surfaceLogicalBlock m).ket_mem_codeSpace a) r.1 _ (not_not.mp hgood) hs,
         ← hb, ket_apply_smul, hκ]
@@ -220,9 +220,9 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
       · simp [ha, vecMulVec_apply]
     · refine ⟨0, fun a => ?_⟩
       rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
-        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
-        apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
-          fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
+        Pauli.toMatrix_ofX_mulVec_apply,
+        Gadget.cssCode_codeSpace_support ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+          fun hd => hs ((mem_surfaceCode_C_Z_dual_iff _ _).1 hd), zero_smul, zero_smul]
   have hK : (LInstr.prep x s).kraus (S.resetBit r) =
       Qubit.onSite x (vecMulVec s.vec (Pi.single (S.resetBit r) 1)) := by
     ext u w

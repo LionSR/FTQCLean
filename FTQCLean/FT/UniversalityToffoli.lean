@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.SolovayKitaev.Commutator
 import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.Clifford.HierarchyLevels
 import Mathlib.Topology.Algebra.Star.Unitary
@@ -426,8 +427,6 @@ theorem conj_r2 : (starRingEnd ℂ) r2 = r2 := star_r2
 theorem r2_mul_r2 : r2 * r2 = 1 / 2 := by
   rw [r2, ← Complex.ofReal_mul, rt_mul_rt]; push_cast; ring
 
-theorem star_q0 : star q0 = q0 := by funext x; simp [q0]
-theorem star_q1 : star q1 = q1 := by funext x; simp [q1]
 theorem star_qm : star qm = qm := by
   funext x
   simp only [qm, Pi.star_apply, star_mul', star_r2, star_pow, star_neg, star_one]
@@ -603,8 +602,6 @@ noncomputable def H3 : Matrix V3 V3 ℂ :=
 theorem hadamard_mulVec_q1 : Qubit.hadamard *ᵥ q1 = qm := by
   funext x
   simp [Qubit.hadamard, mulVec, dotProduct, q1, qm, r2, rt, show (1 : F2).val = 1 from rfl]
-
-theorem hadamard_mulVec_qm_eq : Qubit.hadamard *ᵥ q1 = qm := hadamard_mulVec_q1
 
 theorem H3_mulVec_e111 : H3 *ᵥ e111 = hmm := by
   rw [H3, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, e111, Clifford.hadamard,
@@ -927,10 +924,8 @@ theorem rotAxisSU_mem_of_irrational {K : Subgroup (Matrix.specialUnitaryGroup F2
   have ht : t ∈ closure (A : Set ℝ) := closure_mono (fun x hx => hsub hx) (hdense t)
   rwa [hclosed.closure_eq] at ht
 
-private theorem rt_sq' : rt ^ 2 = 1 / 2 := rt_sq
-
 private theorem s_sq : (rt * Real.sqrt 3 / 2) ^ 2 = 3 / 8 := by
-  rw [div_pow, mul_pow, rt_sq', Real.sq_sqrt (by norm_num)]; norm_num
+  rw [div_pow, mul_pow, rt_sq, Real.sq_sqrt (by norm_num)]; norm_num
 
 theorem coe_q₁ : (q₁ : Matrix F2 F2 ℂ) =
     su2OfAxis (rt / 2) (-(rt * Real.sqrt 3 / 2)) (-(rt * Real.sqrt 3 / 2)) (rt / 2) := by
@@ -994,7 +989,7 @@ of `SU(2)`. Both are rotations by angles `α` with `2 cos α = ±1/√2` (irrati
 theorem eq_top_of_q₁_q₂_mem {K : Subgroup (Matrix.specialUnitaryGroup F2 ℂ)}
     (hK : IsClosed (K : Set (Matrix.specialUnitaryGroup F2 ℂ))) (h₁ : q₁ ∈ K) (h₂ : q₂ ∈ K) :
     K = ⊤ :=
-  two_axes_aux hK s_sq (by rw [div_pow, rt_sq']; norm_num) h₁ h₂ coe_q₁ coe_q₂
+  two_axes_aux hK s_sq (by rw [div_pow, rt_sq]; norm_num) h₁ h₂ coe_q₁ coe_q₂
 
 end TwoRotations
 
@@ -1168,11 +1163,11 @@ theorem onSite_rotAxis_ey_notMem_clifford (j : ι) :
   have hC := onSite_mem_clifford_of_mem_cliffordSU2 j hW
   have hconj := mul_mem (mul_mem hC h) (inv_mem hC)
   have hq : rotAxis ey (Real.pi / 8) =
-      quatMat ⟨Real.cos (Real.pi / 8), 0, Real.sin (Real.pi / 8), 0⟩ := by
-    simp [rotAxis, quatMat, ey]
+      SolovayKitaev.quatToMat ⟨Real.cos (Real.pi / 8), 0, Real.sin (Real.pi / 8), 0⟩ := by
+    simp [rotAxis, SolovayKitaev.quatToMat, ey]
   have hrot : W.val * rotAxis ey (Real.pi / 8) * W.valᴴ = Qubit.rot (Real.pi / 8) := by
     rw [hWe, hq, ← quatMat_star, ← quatMat_mul, ← quatMat_mul, conj_qX, rot_eq_rotAxis_ez]
-    simp [rotAxis, quatMat, ez]
+    simp [rotAxis, SolovayKitaev.quatToMat, ez]
   have heq : (⟨Qubit.onSite j W.val, onSite_mem_unitaryGroup j W.property.1⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) * ⟨Qubit.onSite j (rotAxis ey (Real.pi / 8)),
         onSite_mem_unitaryGroup j (rotAxis_mem_specialUnitaryGroup normSq3_ey _).1⟩ *

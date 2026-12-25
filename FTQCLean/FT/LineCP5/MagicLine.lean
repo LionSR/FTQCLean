@@ -606,9 +606,6 @@ noncomputable def JLevel.lnext (X : JLevel A) (e : X.lv.B.Q ≃ Fin N) : JLevel 
 theorem JLevel.slice_lnext (X : JLevel A) (e : X.lv.B.Q ≃ Fin N) (κ : A.C.L → Bool) :
     (X.lnext e).lv.slice κ = lineRJ (X.lv.slice κ) X.R e := rfl
 
-theorem JLevel.inp_lnext (X : JLevel A) (e : X.lv.B.Q ≃ Fin N) :
-    (X.lnext e).lv.inp = liftMc X.lv.inp := rfl
-
 /-- **The invariants pass to the next level on the line.** -/
 theorem JGood.lnext {X : JLevel A} (hg : JGood X) (e : X.lv.B.Q ≃ Fin N)
     (hNN : LineNN e X.lv.B.prog) : JGood (X.lnext e) where

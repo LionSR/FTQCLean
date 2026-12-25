@@ -135,17 +135,6 @@ noncomputable def coarsen {M₁ : NoisyCircuit Loc₁ Out'} {M₀ : NoisyCircuit
       refine hg2 _ h.choose_spec.1 _ h'.choose_spec.1 fun e => hne ?_
       rw [← h.choose_spec.2, ← h'.choose_spec.2, e]
 
-theorem sum_biUnion_le_of_nonneg {ι α : Type} [DecidableEq α] (s : Finset ι) (t : ι → Finset α)
-    (f : α → ℝ) (hf : ∀ x, 0 ≤ f x) : ∑ x ∈ s.biUnion t, f x ≤ ∑ i ∈ s, ∑ x ∈ t i, f x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.biUnion_insert, Finset.sum_insert hi]
-    refine le_trans ?_ (add_le_add le_rfl ih)
-    rw [← Finset.sum_union_inter]
-    exact le_add_of_nonneg_right (Finset.sum_nonneg fun x _ => hf x)
-
 /-- **The rate of a coarse-grained location** is at most the sum of the rates of its preimages. -/
 theorem rate_coarsen_le {M₁ : NoisyCircuit Loc₁ Out'} {M₀ : NoisyCircuit Loc₀' Out'}
     (R : LevelReduction M₁ M₀) {N₁ : NoisyCircuit Loc₁ Out} (N₀ : NoisyCircuit Loc₀ Out)
@@ -153,7 +142,7 @@ theorem rate_coarsen_le {M₁ : NoisyCircuit Loc₁ Out'} {M₀ : NoisyCircuit L
     (sim : ∀ {Φ : Finset Loc₁} (r : N₁.Real Φ), ∃ r' : N₀.Real ((R.bad Φ).image own),
       N₀.out r' = N₁.out r) {p : Loc₁ → ℝ} (hp : ∀ x, 0 ≤ p x) (j : Loc₀) :
     (coarsen R N₀ own sim).rate p j ≤ ∑ j' ∈ univ.filter fun j' => own j' = j, R.rate p j' :=
-  sum_biUnion_le_of_nonneg _ _ _ fun _ => prod_nonneg fun x _ => hp x
+  PSWiring.sum_biUnion_le fun _ => prod_nonneg fun x _ => hp x
 
 /-- **The rate of a coarse-grained location** with at most `n` preimages of rate at most `c`. -/
 theorem rate_coarsen_le_mul {M₁ : NoisyCircuit Loc₁ Out'} {M₀ : NoisyCircuit Loc₀' Out'}

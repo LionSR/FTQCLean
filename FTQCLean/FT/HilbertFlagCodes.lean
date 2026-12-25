@@ -191,12 +191,12 @@ theorem distGE_three_of_decoder {S : StabCode ι} {m : ℕ} {M : ℕ → Symp ι
   rw [StabCode.distGE_iff_symp]
   intro v hv hw
   obtain ⟨a, b, ha, hb, rfl⟩ := Symp.exists_neg_add_eq_of_weight_le (t := 1) (v := v) (by omega)
-  rw [f2_neg] at hv ⊢
+  rw [F2.module_neg_eq] at hv ⊢
   have hs : syn (fun j : Fin m => M j) a = syn (fun j : Fin m => M j) b := by
     have h0 := syn_eq_zero_of_dual hMV hv
     rw [syn_add] at h0
     have h1 := add_eq_zero_iff_eq_neg.1 h0
-    rwa [f2_neg] at h1
+    rwa [F2.module_neg_eq] at h1
   have h := add_mem (hδ₀ a ha) (hδ₀ b hb)
   rw [hs, show b + δ₀ (syn (fun j : Fin m => M j) b) = δ₀ (syn (fun j : Fin m => M j) b) + b by
     abel, ← add_assoc, add_assoc a, ← two_smul F2, show (2 : F2) = 0 by decide, zero_smul,

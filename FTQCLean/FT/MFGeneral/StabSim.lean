@@ -371,7 +371,7 @@ theorem cnot_sim_aux {N : Type} [Fintype N] [DecidableEq N] {e : N ≃ B} {n₀ 
     M * encCol (lay cl F z₀ eL) ρ ∈ outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
       (cur eL g ((MLoc.cnot (eQ e g n) (eQ e g m) : MLoc Q Bc).logSet θ b)) := by
   refine cg_sim (C₀ := 1) (c := 2 * (1 + Complex.I))
-    (L := DepthOne.permM (cnotMap (eQ e g n) (eQ e g m))) hF hd ?_ (fun _ _ => rfl) h hs hρ
+    (L := DepthOne.permM (Clifford.cnotMap (eQ e g n) (eQ e g m))) hF hd ?_ (fun _ _ => rfl) h hs hρ
     ⟨0, ⟨rfl, rfl⟩, fun h => absurd h Bool.false_ne_true⟩ ?_
   · intro Pl hPl
     simp only [cnP, List.mem_cons, List.not_mem_nil, or_false] at hPl

@@ -140,15 +140,11 @@ private theorem projMatrix_mulVec_pairProd (C : QCode (Fin 4 → F2))
   exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
     Finset.sum_congr rfl fun _ _ => by ring
 
-/-- A configuration of two qubits is the vector of its two entries. -/
-private theorem vec_two_eta (p : Fin 2 → F2) : ![p 0, p 1] = p := by
-  funext i; fin_cases i <;> rfl
-
 /-- The coefficient of a product of pairs at the configuration made of `p` and `r`. -/
 private theorem pairProd_symm_apply (a g : (Fin 2 → F2) → ℂ) (p r : Fin 2 → F2) :
     pairProd a g (pairEquiv.symm (p, r)) = a p * g r := by
   change a ![p 0, p 1] * g ![r 0, r 1] = a p * g r
-  rw [vec_two_eta, vec_two_eta]
+  rw [vec2_eta, vec2_eta]
 
 /-- A product of pairs determines its first factor when the second one is nonzero. -/
 private theorem pairProd_left_cancel {a b g : (Fin 2 → F2) → ℂ} (hg : g ≠ 0)
@@ -194,7 +190,7 @@ private theorem exists_unit_of_finrank_range_eq_one {n : Type*} [Fintype n]
 /-- The trace of a two-qubit Pauli matrix: `4` for the identity, `0` otherwise. -/
 private theorem trace_sigma (u : Symp (Fin 2) F2) :
     (Pauli.sigma u).trace = if 0 = u then 4 else 0 := by
-  rw [← Matrix.one_mul (Pauli.sigma u), ← Pauli.sigma_zero, Pauli.trace_sigma_mul_sigma]
+  rw [← Matrix.one_mul (Pauli.sigma u), ← Pauli.sigma_zero, Pauli.trace_toMatrix_herm_mul]
   norm_num
 
 /-- A subspace whose projector is `¼ ∑_u σ_u ⊗ T_u` with `T_0 = 1` has dimension `4`: the

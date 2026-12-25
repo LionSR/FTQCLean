@@ -265,7 +265,7 @@ theorem lcEquiv_measure_Z (G : SimpleGraph ι) [DecidableRel G.Adj] (a : ι) (b 
       (ofGraph (G.deleteIncidenceSet a)) := by
   refine lcEquiv_iff_exists_hat.2 ⟨(PauliAut.hadamard a)⁻¹,
     PauliAut.isLocalClifford_inv (PauliAut.hadamard_mem_localClifford a), ?_⟩
-  rw [hat_mapAut_congr _ (hat_measure_Z G a b), mapAut_mul, inv_mul_cancel, mapAut_one]
+  rw [hat_mapAut_congr _ (hat_measure_Z G a b), mapAut_mul, inv_mul_cancel, mapAut_one_eq_self]
 
 /-- The local complementation gate at `a` sends `Y_a` to `±Z_a`. -/
 private theorem toSymp_lcGate_Y (G : SimpleGraph ι) [DecidableRel G.Adj] (a : ι) :

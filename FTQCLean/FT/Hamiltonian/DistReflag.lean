@@ -66,10 +66,6 @@ abbrev _root_.MTower.ILevel.withCtrl (lv : ILevel A) (g : (A.C.L → Bool) → A
   own := lv.own
   inp := lv.inp
 
-/-- The slice of the level read through `g` at `κ` is the slice at `g κ`. -/
-theorem slice_withCtrl (lv : ILevel A) (g : (A.C.L → Bool) → A.C.L → Bool)
-    (κ : A.C.L → Bool) : (lv.withCtrl g).slice κ = lv.slice (g κ) := rfl
-
 /-- **The invariants survive a causal map.** -/
 theorem igood_withCtrl {lv : ILevel A} (hg : IGood A lv) {g : (A.C.L → Bool) → A.C.L → Bool}
     (hc : IsCausalMap A g) : IGood A (lv.withCtrl g) where

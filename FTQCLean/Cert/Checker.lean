@@ -366,7 +366,7 @@ def mulTranspose {m n p : ℕ} (A : PMat m n) (B : PMat p n) : PMat m p where
   rows := A.rows.map fun r => mulVecRows n B.rows r
   length_rows := by simp [A.length_rows]
 
-private theorem getD_map_of_lt {α β : Type*} (f : α → β) (l : List α) (d₁ : α) (d₂ : β)
+theorem getD_map_of_lt {α β : Type*} (f : α → β) (l : List α) (d₁ : α) (d₂ : β)
     {i : ℕ} (hi : i < l.length) :
     (l.map f).getD i d₂ = f (l.getD i d₁) := by
   rw [List.getD_eq_getElem _ _ (by simp [hi]), List.getElem_map, List.getD_eq_getElem _ _ hi]

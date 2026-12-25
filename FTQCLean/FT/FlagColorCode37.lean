@@ -643,11 +643,11 @@ theorem gt_code_single {w : ℕ} (pos : Fin w → Fin 37) :
   simp only [code_single]
 
 theorem code_x_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
-    code (Symp.x (push pos v)) = patCode pos (encW (Symp.x v)) := by
+    code (Symp.x (push pos v)) = patCode pos (FTQCLean.Cert.maskOfVec (Symp.x v)) := by
   rw [x_push_eq_sum, code_sum_eq_xorOver code_add, gt_code_single, patCode]
 
 theorem code_z_push {w : ℕ} (pos : Fin w → Fin 37) (v : Symp (Fin w) F2) :
-    code (Symp.z (push pos v)) = patCode pos (encW (Symp.z v)) := by
+    code (Symp.z (push pos v)) = patCode pos (FTQCLean.Cert.maskOfVec (Symp.z v)) := by
   rw [z_push_eq_sum, code_sum_eq_xorOver code_add, gt_code_single, patCode]
 
 theorem colCode_mem_yOne : ∀ i : Fin 37, colCode i ∈ yOne := by decide +kernel
@@ -686,15 +686,6 @@ theorem colCode_pair_mem_yTwo (i j : Fin 37) : colCode i ^^^ colCode j ∈ yTwo 
   by_cases h3 : i.val < 28
   · exact colCode_pair_mem_yTwo_2 i j (by omega) h3
   · exact colCode_pair_mem_yTwo_3 i j (by omega) i.isLt
-
-theorem forall_mem_yTwo {p : ℕ → Prop} (h0 : ∀ a ∈ yTwo0, p a) (h1 : ∀ a ∈ yTwo1, p a)
-    (h2 : ∀ a ∈ yTwo2, p a) (h3 : ∀ a ∈ yTwo3, p a) (h4 : ∀ a ∈ yTwo4, p a)
-    (h5 : ∀ a ∈ yTwo5, p a) (h6 : ∀ a ∈ yTwo6, p a) (h7 : ∀ a ∈ yTwo7, p a) :
-    ∀ a ∈ yTwo, p a := by
-  intro a ha
-  simp only [yTwo, List.mem_append] at ha
-  rcases ha with ((((((h | h) | h) | h) | h) | h) | h) | h
-  exacts [h0 a h, h1 a h, h2 a h, h3 a h, h4 a h, h5 a h, h6 a h, h7 a h]
 
 theorem colCode_mem_tree : ∀ i : Fin 37, yTwoTree.mem (colCode i) = true := by decide +kernel
 

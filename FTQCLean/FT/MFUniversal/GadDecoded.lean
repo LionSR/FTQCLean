@@ -273,9 +273,9 @@ theorem one_kronecker_sCodeF_filt (m : ℕ) :
 /-- **The gadget properties of the Steane code, with the logical register as `F2`.** -/
 theorem isGab_sCodeF {t : ℕ} {U : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     {N : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ} {s : ℕ} (h : DepthOne.sCode.IsGab t U N s) :
-    MemTower.sCodeF.IsGab t (U.submatrix MemTower.eF MemTower.eF) N s := by
+    MemTower.sCodeF.IsGab t (U.submatrix QCode.fin1Equiv QCode.fin1Equiv) N s := by
   set E : F2 × (MemTower.κS → F2) ≃ (Fin 1 → F2) × (MemTower.κS → F2) :=
-    Equiv.prodCongr MemTower.eF (Equiv.refl _)
+    Equiv.prodCongr QCode.fin1Equiv (Equiv.refl _)
   have hconj : MemTower.sCodeF.D * N * MemTower.sCodeF.Dᴴ =
       (DepthOne.sCode.D * N * DepthOne.sCode.Dᴴ).submatrix E E := by
     ext x y
@@ -285,7 +285,7 @@ theorem isGab_sCodeF {t : ℕ} {U : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ}
     intro m
     ext ⟨x, σ⟩ ⟨x', σ'⟩
     simp only [kroneckerMap_apply, submatrix_apply, E, Equiv.prodCongr_apply, Equiv.coe_refl,
-      Prod.map_apply, id_eq, Matrix.one_apply, MemTower.eF.injective.eq_iff]
+      Prod.map_apply, id_eq, Matrix.one_apply, QCode.fin1Equiv.injective.eq_iff]
     rfl
   refine ⟨fun r hr => ?_, fun r hr => ?_⟩
   · rw [hconj, hfilt, hfilt, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv,

@@ -49,7 +49,7 @@ variable [Fintype κ] [DecidableEq κ]
 
 /-- `X^a Z^b` squares to the sign `(-1)^{a b}`. -/
 theorem pauliAt_mulVec_pauliAt (o : κ) (a b : F2) (ψ : (κ → F2) → ℂ) :
-    pauliAt o a b *ᵥ (pauliAt o a b *ᵥ ψ) = sgn (a * b) • ψ := by
+    pauliAt o a b *ᵥ (pauliAt o a b *ᵥ ψ) = zSign (a * b) • ψ := by
   funext u
   have hu : u + Pi.single o a + Pi.single o a = u := by
     rw [add_assoc, ← Pi.single_add, F2.add_self, Pi.single_zero, add_zero]
@@ -58,10 +58,10 @@ theorem pauliAt_mulVec_pauliAt (o : κ) (a b : F2) (ψ : (κ → F2) → ℂ) :
   simp only [Pi.add_apply, Pi.single_eq_same]
   generalize u o = y
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [sgn, show (1 : F2) + 1 = 0 from rfl]
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [zSign, show (1 : F2) + 1 = 0 from rfl]
 
 /-- The amplitudes of `|Y⟩ = R_{π/4} |+⟩`: `(1 ∓ i) / 2`. -/
-theorem ketY_apply (z : F2) : ketY z = (1 - sgn z * Complex.I) / 2 := by
+theorem ketY_apply (z : F2) : ketY z = (1 - zSign z * Complex.I) / 2 := by
   have h := stateY_vec_apply z
   simp only [PrepState.vec] at h
   rw [h]
@@ -73,15 +73,15 @@ theorem ketY_apply (z : F2) : ketY z = (1 - sgn z * Complex.I) / 2 := by
     ring
   · rw [MagicRealize.rf_one, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Real.cos_pi_div_four, Real.sin_pi_div_four]
-    simp only [sgn, one_ne_zero, ↓reduceIte]
+    simp only [zSign, one_ne_zero, ↓reduceIte]
     field_simp
     push_cast
     ring
 
 /-- `|Y⟩` is an eigenvector of `Y`: `⟨c + 1|Y⟩ = i (-1)^c ⟨c|Y⟩`. -/
-theorem ketY_add_one (c : F2) : ketY (c + 1) = Complex.I * sgn c * ketY c := by
+theorem ketY_add_one (c : F2) : ketY (c + 1) = Complex.I * zSign c * ketY c := by
   rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp only [ketY_apply, sgn, show (1 : F2) + 1 = 0 from rfl, zero_add,
+    simp only [ketY_apply, zSign, show (1 : F2) + 1 = 0 from rfl, zero_add,
       one_ne_zero, ↓reduceIte] <;> ring_nf <;> simp only [Complex.I_sq] <;> ring
 
 /-- **The measurement of `X_q X_a` followed by the reset of the ancilla**: measuring `X_q X_a`
@@ -89,7 +89,7 @@ with outcome `b`, then reading the ancilla in the `Z` basis with outcome `c` and
 `s`, acts on the data as `(μ(c) + (-1)^b μ(c + 1) X_q) / 2`. -/
 theorem teleport_xdiag_tens (q : κ) (μ s : F2 → ℂ) (b c : F2) (ψ : (κ → F2) → ℂ) :
     resetOp none s c *ᵥ (xProj (Pi.single (some q) 1 + Pi.single none 1) b *ᵥ tens ψ μ) =
-      tens ((2 : ℂ)⁻¹ • (μ c • ψ + (sgn b * μ (c + 1)) • (flipOp (Pi.single q 1) *ᵥ ψ))) s := by
+      tens ((2 : ℂ)⁻¹ • (μ c • ψ + (zSign b * μ (c + 1)) • (flipOp (Pi.single q 1) *ᵥ ψ))) s := by
   funext u
   have h1 : (fun i => (Function.update u none c + (Pi.single (some q) 1 + Pi.single none 1) :
       Option κ → F2) (some i)) = (fun i => u (some i)) + Pi.single q 1 := by
@@ -107,7 +107,7 @@ theorem teleport_xdiag_tens (q : κ) (μ s : F2 → ℂ) (b c : F2) (ψ : (κ �
 /-- The operator `1 + i (-1)^s X_q`, a multiple of `√X` on the qubit `q` (of its inverse for
 `s = 1`). -/
 noncomputable def sqrtXOp (q : κ) (s : F2) (ψ : (κ → F2) → ℂ) : (κ → F2) → ℂ :=
-  ψ + (Complex.I * sgn s) • (flipOp (Pi.single q 1) *ᵥ ψ)
+  ψ + (Complex.I * zSign s) • (flipOp (Pi.single q 1) *ᵥ ψ)
 
 /-- **`√X` teleported through `|Y⟩`**: with the ancilla in a multiple of `|Y⟩`, the measurement
 of `X_q X_a` with outcome `b` and the reset of the ancilla after its readout `c` act on the data
@@ -138,7 +138,7 @@ theorem dg_smul (q : κ) (d : F2 → ℂ) (c : ℂ) (W : (κ → F2) → ℂ) :
 with `D` the diagonal `y ↦ ⟨y + l₃|Y⟩ (-1)^{l₄ (y + l₃)}` (the teleported phase gate), is a
 multiple of `X^a Z^b H` for `a = 1 + l₃ + l₄ + s₃`, `b = 1 + s₁ + l₃ + l₄`. -/
 theorem sqrtXOp_dg_sqrtXOp (q : κ) (s₁ l₃ l₄ s₃ : F2) (φ : (κ → F2) → ℂ) :
-    sqrtXOp q s₃ (dg q (fun y => ketY (y + l₃) * sgn (l₄ * (y + l₃))) (sqrtXOp q s₁ φ)) =
+    sqrtXOp q s₃ (dg q (fun y => ketY (y + l₃) * zSign (l₄ * (y + l₃))) (sqrtXOp q s₁ φ)) =
       (((Real.sqrt 2 : ℝ) : ℂ) * (Complex.I * (-Complex.I) ^ (s₁.val + l₄.val + s₃.val))) •
         (pauliAt q (1 + l₃ + l₄ + s₃) (1 + s₁ + l₃ + l₄) *ᵥ (Clifford.hadamard q *ᵥ φ)) := by
   funext v
@@ -164,7 +164,7 @@ theorem sqrtXOp_dg_sqrtXOp (q : κ) (s₁ l₃ l₄ s₃ : F2) (φ : (κ → F2)
   have h0 : φ v = φ (Function.update v q (v q)) := by rw [Function.update_eq_self]
   rw [h0, h1]
   generalize v q = y
-  have sg1 : sgn 1 = -1 := by simp [sgn]
+  have sg1 : zSign 1 = -1 := by simp [zSign]
   have hI3 : Complex.I ^ 3 = -Complex.I := by
     rw [pow_succ, Complex.I_sq, neg_one_mul]
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;>
@@ -202,7 +202,7 @@ theorem hadProg_tens (x : κ) (l : Fin (hadProg x).length → F2) :
         c • tens (pauliAt x fr.1 fr.2 *ᵥ (Clifford.hadamard x *ᵥ φ)) (Pi.single 0 1) := by
   change Fin 8 → F2 at l
   refine ⟨(1 + l 3 + l 4 + (l 6 + l 7), 1 + (l 1 + l 2) + l 3 + l 4),
-    2⁻¹ * (2⁻¹ * sgn (l 4 * l 5) * ketY (l 7)) *
+    2⁻¹ * (2⁻¹ * zSign (l 4 * l 5) * ketY (l 7)) *
       (2⁻¹ * ((Pi.single 0 1 : F2 → ℂ) (l 0) * ketY (l 2)) * (((Real.sqrt 2 : ℝ) : ℂ) * (Complex.I *
         (-Complex.I) ^ ((l 1 + l 2).val + (l 4).val + (l 6 + l 7).val)))), fun φ => ?_⟩
   rw [progProd_hadProg, mul_one]

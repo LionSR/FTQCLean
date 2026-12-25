@@ -63,7 +63,7 @@ theorem copies_ideal {x₀ : D} {ks : List D} (hnd : ks.Nodup) (hks : x₀ ∉ k
     have hk := List.nodup_cons.1 hnd
     have hk0 : x₀ ≠ k := fun h => hks (h ▸ List.mem_cons_self)
     rw [Matrix.mul_assoc, cnot_mul_ket_off (fun h => hk0 ((cW w).injective h)) (cW_notMem w _)
-      (cW_notMem w _), cnotMap, conf_cW, conf_cW, update_conf_cW,
+      (cW_notMem w _), Clifford.cnotMap, conf_cW, conf_cW, update_conf_cW,
       hf k List.mem_cons_self, zero_add, ih hk.2 (fun h => hks (List.mem_cons_of_mem _ h)) h2 _
         fun x hx => by
           rw [Function.update_of_ne fun h' : x = k => hk.1 (h' ▸ hx)]

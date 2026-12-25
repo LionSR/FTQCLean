@@ -83,7 +83,7 @@ theorem clifford_le_phaseSat {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)
     (hC : ∀ U ∈ Clifford ι, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1 → U ∈ G) :
     Clifford ι ≤ phaseSat G := by
   intro C hCmem
-  obtain ⟨μ, hμ, hsu⟩ := Universality.exists_phase_root C
+  obtain ⟨μ, hμ, hsu⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup C
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   have hsu' := Matrix.mem_specialUnitaryGroup_iff.mp hsu
   refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu'.1⟩, hC _ (Universality.smul_mem_clifford hCmem rfl) hsu'.2, ?_⟩

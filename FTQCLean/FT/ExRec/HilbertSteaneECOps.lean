@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertChannelLevel
+import FTQCLean.FT.HilbertFlagMeasurement
 
 /-!
 # The operators of the Steane EC gadget written as channel locations
@@ -62,6 +63,7 @@ computation), Section 12.3.1 (Figures 12.8–12.9), Theorem 12.5.
 
 open Finset Matrix
 open scoped Kronecker
+open PauliFrame.FlagHilbert (hadA)
 
 namespace HilbertMB
 
@@ -426,55 +428,29 @@ theorem toMatrix_blockPauli_zero (x z : Fin 7 → F2) :
   · rw [ite_eq_right h]
     exact ite_eq_right (fun h' => h ((toMatrix_blockPauli_zero_x x z w v).1 h').1)
 
-theorem lift0_mul_lift0_toMatrix (P P' : Pauli (Fin 7)) :
-    lift0 (Pauli.toMatrix P) * lift0 (Pauli.toMatrix P') = lift0 (Pauli.toMatrix (P * P')) := by
-  rw [lift0_mul, map_mul]
-
 /-! ### The measurements of the ancilla qubits -/
 
-/-- The amplitude `⟨m| H |a⟩ = 2^{-1/2} (-1)^{m a}`. -/
-noncomputable def hb (m a : F2) : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sgn (m * a)
+theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hadA (m i) (a i) := by
+  simp only [hadRow, hadA, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+    dotProduct, PauliFrame.TInjection.sgn_sum]
 
-theorem sgn_sum {ι : Type*} (s : Finset ι) (f : ι → F2) :
-    sgn (∑ i ∈ s, f i) = ∏ i ∈ s, sgn (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, sgn_add, ih]
-
-theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hb (m i) (a i) := by
-  simp only [hadRow, hb, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-    dotProduct, sgn_sum]
-
-theorem sum_F2 (g : F2 → ℂ) : ∑ v, g v = g 0 + g 1 := F2.sum_univ g
-
-theorem sqrt2_inv_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
-  rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-  norm_num
-
-theorem f2_cases (y : F2) : y = 0 ∨ y = 1 := by
-  revert y
-  decide
-
-theorem f2_zero_ne_one : (0 : F2) ≠ 1 := by decide
-
-theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 else 0 := by
-  have h2 := sqrt2_inv_mul_self
+theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hadA v y * hadA v y' = if y = y' then 1 else 0 := by
+  have h2 := Clifford.inv_sqrt_two_mul_self_eq_half
   rw [F2.sum_univ]
-  simp only [hb, zero_mul, sgn_zero, one_mul, mul_one]
-  rcases f2_cases y with rfl | rfl <;> rcases f2_cases y' with rfl | rfl
+  simp only [hadA, zero_mul, sgn_zero, one_mul, mul_one]
+  rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one y' with rfl | rfl
   · simp only [sgn_zero, mul_one, ite_true]
     linear_combination 2 * h2
-  · simp only [sgn_zero, mul_one, sgn_one, f2_zero_ne_one, ite_false]
+  · simp only [sgn_zero, mul_one, sgn_one, zero_ne_one (α := ZMod 2), ite_false]
     ring
-  · simp only [sgn_zero, mul_one, sgn_one, f2_zero_ne_one.symm, ite_false]
+  · simp only [sgn_zero, mul_one, sgn_one, (zero_ne_one (α := ZMod 2)).symm, ite_false]
     ring
   · simp only [sgn_one, ite_true]
     linear_combination 2 * h2
 
 /-- The measurement of a qubit in the `X` basis reporting `m`: `|m⟩⟨m| H`. -/
 noncomputable def hX (m : F2) : Matrix F2 F2 ℂ :=
-  Matrix.of fun a' a => if a' = m then hb m a else 0
+  Matrix.of fun a' a => if a' = m then hadA m a else 0
 
 /-- The measurement of a qubit in the `Z` basis reporting `m`: `|m⟩⟨m|`. -/
 def hZ (m : F2) : Matrix F2 F2 ℂ :=
@@ -547,7 +523,8 @@ out: a combination of the two ideal outcomes of its `X` measurement. -/
 theorem sel_mul_measK_update_one (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matrix F2 F2 ℂ) :
     sel a b * piKron (Function.update (measK m m') (1, j) f) =
       (if (∀ i, i ≠ j → a i = m i) ∧ b = m' then (1 : ℂ) else 0) • ∑ w : F2,
-        (∑ y, f (a j) y * hb w y) • contract (steaneEquiv (Fin 7)) (Function.update m j w) m' := by
+        (∑ y, f (a j) y * hadA w y) • contract (steaneEquiv (Fin 7)) (Function.update m j w)
+        m' := by
   ext d v
   rw [sel_mul_piKron _ _ _ (fun i => by simp [Function.update, measK])]
   have hupd : ∀ i x y, Function.update (measK m m') (1, j) f (1, i) x y =
@@ -562,7 +539,7 @@ theorem sel_mul_measK_update_one (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matr
     simp [measK]
   simp only [hupd, hupd2, prod_hZ]
   rw [← Finset.mul_prod_erase univ _ (mem_univ j), ite_eq_left rfl]
-  set P := ∏ i ∈ univ.erase j, hb (m i) (b1 v i) with hP
+  set P := ∏ i ∈ univ.erase j, hadA (m i) (b1 v i) with hP
   have hrest : ∏ i ∈ univ.erase j, (if i = j then f (a i) (b1 v i) else hX (m i) (a i) (b1 v i))
       = if ∀ i, i ≠ j → a i = m i then P else 0 := by
     rw [← prod_erase_ite_zero]
@@ -570,23 +547,23 @@ theorem sel_mul_measK_update_one (a b m m' : Fin 7 → F2) (j : Fin 7) (f : Matr
     rw [ite_eq_right (Finset.ne_of_mem_erase hi)]
     rfl
   have hcon : ∀ w, contract (steaneEquiv (Fin 7)) (Function.update m j w) m' d v =
-      hb w (b1 v j) * ((if b0 v = d then 1 else 0) * (P * if b2 v = m' then 1 else 0)) := by
+      hadA w (b1 v j) * ((if b0 v = d then 1 else 0) * (P * if b2 v = m' then 1 else 0)) := by
     intro w
     rw [contract_eq_keep0]
     simp only [keep0, Matrix.of_apply]
     rw [hadRow_eq_prod, ← Finset.mul_prod_erase univ _ (mem_univ j), Function.update_self]
-    have hP' : ∏ i ∈ univ.erase j, hb (Function.update m j w i) (b1 v i) = P := by
+    have hP' : ∏ i ∈ univ.erase j, hadA (Function.update m j w i) (b1 v i) = P := by
       refine Finset.prod_congr rfl fun i hi => ?_
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
     rw [hP']
     split_ifs <;> ring
-  have hinv : ∑ w : F2, (∑ y, f (a j) y * hb w y) * hb w (b1 v j) = f (a j) (b1 v j) := by
+  have hinv : ∑ w : F2, (∑ y, f (a j) y * hadA w y) * hadA w (b1 v j) = f (a j) (b1 v j) := by
     simp only [Finset.sum_mul, mul_assoc]
     rw [Finset.sum_comm]
     simp only [← Finset.mul_sum, sum_hb_mul_hb, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, hcon]
-  have hsum : ∑ w : F2, (∑ y, f (a j) y * hb w y) * (hb w (b1 v j) *
+  have hsum : ∑ w : F2, (∑ y, f (a j) y * hadA w y) * (hadA w (b1 v j) *
       ((if b0 v = d then 1 else 0) * (P * if b2 v = m' then 1 else 0))) =
       f (a j) (b1 v j) * ((if b0 v = d then 1 else 0) * (P * if b2 v = m' then 1 else 0)) := by
     rw [← hinv, Finset.sum_mul]
@@ -820,12 +797,6 @@ theorem prodUpTo_piKron {ι : Type} [Fintype ι] [DecidableEq ι] (K : ℕ → �
     rw [prodUpTo_zero]
     exact piKron_one.symm
   | n + 1 => by rw [prodUpTo_succ, prodUpTo_piKron K n, piKron_mul]; rfl
-
-theorem prodUpTo_permM {α : Type} [Fintype α] [DecidableEq α] (f : ℕ → α → α) (g : ℕ → α → α)
-    (hg0 : g 0 = id) (hg : ∀ t, f t ∘ g t = g (t + 1)) :
-    ∀ n, prodUpTo (fun t => DepthOne.permM (f t)) n = DepthOne.permM (g n)
-  | 0 => by rw [prodUpTo_zero, hg0, DepthOne.permM_id]
-  | n + 1 => by rw [prodUpTo_succ, prodUpTo_permM f g hg0 hg n, permM_mul, hg]
 
 /-! ### Transversal `CNOT`s one qubit pair at a time -/
 

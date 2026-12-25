@@ -67,10 +67,6 @@ section Generic
 
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 
-omit [Fintype G] [DecidableEq G] in
-theorem f2_eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b; decide
-
 /-- The augmentation `𝔽₂[G] → 𝔽₂`, `a ↦ Σ_g a g`. -/
 def augmentation (a : G → F2) : F2 := ∑ g, a g
 
@@ -177,7 +173,7 @@ theorem ker_hX_transpose (A : mA → nA → (G → F2)) {s : G}
       rw [Finset.sum_eq_single i] at h1
       · simp only [↓reduceIte] at h1
         rw [sum_onePlus_inv_mul] at h1
-        exact f2_eq_of_add_eq_zero h1
+        exact F2.module_eq_of_add_eq_zero h1
       · intro i' _ hi'
         simp [hi']
       · simp
@@ -241,7 +237,7 @@ theorem ker_hZ_transpose (A : mA → nA → (G → F2)) {s : G}
       rw [Finset.sum_eq_single j] at h1
       · simp only [↓reduceIte] at h1
         rw [sum_onePlus_inv_mul' (v := fun k => v (j, (), k))] at h1
-        exact (f2_eq_of_add_eq_zero h1).symm
+        exact (F2.module_eq_of_add_eq_zero h1).symm
       · intro j' _ hj'
         simp [hj']
       · simp

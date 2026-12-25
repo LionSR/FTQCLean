@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Location.FlaggedWaitDeviation
 import FTQCLean.FT.Location.KrausRecordTraceNorm
 
 /-!
@@ -39,13 +40,6 @@ private theorem gram_trace_le (A : O → Matrix (Fin m) (Fin n) ℂ)
     trace_smul, smul_eq_mul, Complex.mul_re] at ht
   simpa using sub_nonneg.mp ht
 
-private theorem traceNorm_sub_bound (Y Z : Matrix (Fin m) (Fin m) ℂ) :
-    traceNorm (Y - Z) ≤ traceNorm Y + traceNorm Z := by
-  have he : traceNorm (-Z) = traceNorm Z := by
-    rw [← neg_one_smul ℂ Z, traceNorm_smul]
-    simp
-  simpa only [← sub_eq_add_neg, he] using traceNorm_add_le Y (-Z)
-
 private theorem polar_bound (A B : Matrix (Fin m) (Fin n) ℂ)
     (X : Matrix (Fin n) (Fin n) ℂ) (hX : X.PosSemidef) :
     traceNorm (A * X * Bᴴ + B * X * Aᴴ) ≤
@@ -60,7 +54,7 @@ private theorem polar_bound (A B : Matrix (Fin m) (Fin n) ℂ)
     simp only [U, V, conjTranspose_add, conjTranspose_sub, Matrix.add_mul, Matrix.sub_mul,
       Matrix.mul_add, Matrix.mul_sub, two_smul]
     abel
-  have h := traceNorm_sub_bound U V
+  have h := FlaggedWaitDeviation.norm_sub U V
   have hu : traceNorm U = U.trace.re := by
     rw [traceNorm_eq_re_trace_abs,
       CFC.abs_of_nonneg _ (nonneg_iff_posSemidef.mpr (hX.mul_mul_conjTranspose_same (A + B)))]
@@ -176,7 +170,7 @@ theorem sum_outcome_traceNorm_deviation_le (K L : O → Matrix (Fin m) (Fin n) �
       simp only [Matrix.mul_sub, Matrix.sub_mul]
       abel
     rw [he]
-    exact traceNorm_sub_bound _ _
+    exact FlaggedWaitDeviation.norm_sub _ _
   calc
     _ ≤ ∑ o, _ := sum_le_sum fun o _ => h o
     _ ≤ _ := by

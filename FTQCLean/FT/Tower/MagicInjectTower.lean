@@ -51,7 +51,7 @@ L11813) done level by level.
   tower. Its analysis needs the tolerance of the distillation circuit to bad *input* locations
   whose Pauli faults depend on the logical record (the faults that `MInj.bornLawI_inj` moves to
   the first locations depend on the slice `κ`), which `MTower.anoisyI` allows but
-  `DistillCircuit.gadget_output_T` does not state.
+  `DistillCircuit.kr_prog_output` does not state.
 * The compositions `MagicCompiled`, `MagicRealize`, `MagicLocal` and the delayed variant still
   use `MTower`; re-deriving them over `MInj.jlevel` is routine but not done.
 * Pauli faults only; CP faults are not covered.

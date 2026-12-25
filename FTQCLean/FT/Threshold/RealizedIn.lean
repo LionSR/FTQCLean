@@ -109,12 +109,6 @@ theorem trans {N'' : NoisyCircuit.{u, v, w''} Loc Out} (h : N.RealizedIn N')
   obtain ⟨r'', hr''⟩ := h' r'
   exact ⟨r'', hr''.trans hr'⟩
 
-/-- Along the identity, with no additional fault. -/
-theorem realizedAlong [DecidableEq Loc] (h : N.RealizedIn N') :
-    N.RealizedAlong N' (Function.Embedding.refl Loc) ∅ := fun Φ r => by
-  obtain ⟨r', hr'⟩ := h r
-  exact ⟨Φ, r', by rw [map_refl, empty_union], hr'⟩
-
 /-- A realization inside one that is contained in a larger circuit. -/
 theorem trans_realizedAlong {Loc' : Type u'} [DecidableEq Loc']
     {N'' : NoisyCircuit.{u', v, w''} Loc' Out} {e : Loc ↪ Loc'} {S₀ : Finset Loc'}

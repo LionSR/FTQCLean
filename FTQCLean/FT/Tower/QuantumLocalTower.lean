@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.QuantumLocal
 
 /-!
@@ -104,12 +105,12 @@ theorem stripNN_symm {u v : Fin N × Bool} (h : StripNN u v) : StripNN v u := by
 theorem stripNN_of_mem_walkOps (f : Q → Fin N) (a b : Q)
     {S : List ((Fin N × Bool) × (Fin N × Bool))}
     (hS : ∀ e ∈ S, e ∈ LocalFrame.walkSwaps (stripσ f b) (stripW f a b)) {op : Op (Fin N × Bool)}
-    (hop : op ∈ S.flatMap fun e => swapOps e.1 e.2) {u v : Fin N × Bool} {h : u ≠ v}
+    (hop : op ∈ S.flatMap fun e => CSSLine.swapOps e.1 e.2) {u v : Fin N × Bool} {h : u ≠ v}
     (he : op = .cnot u v h) : StripNN u v := by
   obtain ⟨e, he', hop⟩ := List.mem_flatMap.mp hop
   have hNN : StripNN e.1 e.2 := LocalFrame.Walk.rel_of_mem
     (by rw [stripσ_eq]; exact walk_stripPath _ (f a) (f b)) (hS e he')
-  unfold swapOps at hop
+  unfold CSSLine.swapOps at hop
   split_ifs at hop
   · simp at hop
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hop
@@ -160,7 +161,7 @@ theorem isNN_conv : ∀ z ∈ (conv D (stripσ f) (stripW f)).prog, ∀ u v h,
       have he : LocalFrame.walkEnd (stripσ f b) (stripW f a b) = (f a, true) := by
         rw [stripσ_eq]; exact walkEnd_stripPath _ (f a) (f b)
       rw [he] at h
-      unfold cnotTo at h
+      unfold CSSLine.mainOp at h
       split_ifs at h with h'
       cases h
       exact Or.inl ⟨rfl, by simp [stripσ]⟩
@@ -173,80 +174,6 @@ end Strip
 section Gadgets
 
 variable {Q L Lk : Type}
-
-theorem supp_pOp {B : Type} {blk : Fin 3 → B} {hblk : Function.Injective blk} (p : PLoc)
-    {z : B × Fin 7} (hz : z ∈ (pOp blk hblk p).supp) : ∃ c i, z = (blk c, i) := by
-  rcases p with ⟨c, i | j⟩ | ⟨j, b, i⟩
-  · simp only [pOp, Op.supp, List.mem_singleton] at hz
-    exact ⟨c, i, hz⟩
-  · simp only [pOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-    rcases hz with rfl | rfl
-    · exact ⟨c, _, rfl⟩
-    · exact ⟨c, _, rfl⟩
-  · cases b
-    · simp only [pOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-      rcases hz with rfl | rfl
-      · exact ⟨0, i, rfl⟩
-      · exact ⟨j.succ, i, rfl⟩
-    · simp only [pOp, Op.supp, List.mem_singleton] at hz
-      exact ⟨j.succ, i, hz⟩
-
-theorem supp_hOp {B : Type} {d : B} {blk : Fin 3 → B} {hblk : Function.Injective blk}
-    {hd : ∀ c, d ≠ blk c} (g : HLoc) {z : B × Fin 7} (hz : z ∈ (hOp d blk hblk hd g).supp) :
-    (∃ i, z = (d, i)) ∨ ∃ c i, z = (blk c, i) := by
-  rcases g with p | ⟨b, i⟩
-  · exact Or.inr (supp_pOp (hblk := hblk) p hz)
-  · cases b
-    · simp only [hOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-      rcases hz with rfl | rfl
-      · exact Or.inl ⟨i, rfl⟩
-      · exact Or.inr ⟨0, i, rfl⟩
-    · simp only [hOp, Op.supp, List.mem_singleton] at hz
-      exact Or.inr ⟨0, i, hz⟩
-
-/-- The qubits of the gadget of a location: those of the data blocks of its qubits, and its
-ancilla copies. -/
-theorem supp_gadOp (l : L) (op : Op Q) (g : HLoc) {z : BN Q L Lk × Fin 7}
-    (hz : z ∈ (gadOp l op g).supp) :
-    (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := by
-  have hidle : z ∈ (Op.wait (idle (Q := Q) (Lk := Lk) l)).supp →
-      (∃ q ∈ op.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (gb l c, i) := fun h => by
-    simp only [Op.supp, List.mem_singleton] at h
-    exact Or.inr ⟨0, 0, h⟩
-  cases op with
-  | prep q =>
-    rcases g with p | ⟨b, i⟩
-    · obtain ⟨c, i, rfl⟩ := supp_pOp (hblk := prepBlk_injective q l) p hz
-      fin_cases c
-      · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
-      · exact Or.inr ⟨1, i, rfl⟩
-      · exact Or.inr ⟨2, i, rfl⟩
-    · exact hidle hz
-  | cnot a b h =>
-    rcases g with p | ⟨bb, i⟩
-    · exact hidle hz
-    · cases bb
-      · simp only [gadOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz
-        rcases hz with rfl | rfl
-        · exact Or.inl ⟨a, by simp [Op.supp], i, rfl⟩
-        · exact Or.inl ⟨b, by simp [Op.supp], i, rfl⟩
-      · exact hidle hz
-  | meas q =>
-    rcases supp_hOp (hblk := gb_injective l) (hd := fun c h => by simp [gb] at h) g hz with
-      ⟨i, rfl⟩ | ⟨c, i, rfl⟩
-    · exact Or.inl ⟨q, by simp [Op.supp], i, rfl⟩
-    · exact Or.inr ⟨c, i, rfl⟩
-  | wait q =>
-    rcases g with p | ⟨bb, i⟩
-    · exact hidle hz
-    · cases bb
-      · simp only [gadOp, Op.supp, List.mem_singleton] at hz
-        exact Or.inl ⟨q, by simp [Op.supp], i, hz⟩
-      · exact hidle hz
-
-theorem supp_ecOp (q : Q) (k : Lk) (h : Bool) (g : HLoc) {z : BN Q L Lk × Fin 7}
-    (hz : z ∈ (ecOp q k h g).supp) : (∃ i, z = (Sum.inl q, i)) ∨ ∃ c i, z = (eb k h c, i) :=
-  supp_hOp (hblk := eb_injective k h) (hd := fun c he => by simp [eb] at he) g hz
 
 variable [DecidableEq Q] [DecidableEq L] (R : List (L × Op Q))
 
@@ -596,9 +523,6 @@ circuit at level `0`, and at level `k + 1` the conversion to two lines of `FT` o
 noncomputable def qtower (X : QPlaced Out) : ℕ → QPlaced Out
   | 0 => X
   | k + 1 => (qtower X k).step
-
-theorem qtower_succ_C (X : QPlaced Out) (k : ℕ) :
-    (qtower X (k + 1)).C = nextC (qtower X k).C (qtower X k).pos := rfl
 
 /-- **Every level `k ≥ 1` has range at most `2`**, every level at most `max r₀ 2`. -/
 theorem rangeOK_qtower (X : QPlaced Out) {r₀ : ℕ} (h0 : RangeOK X.pos X.C.prog r₀) (k : ℕ) :

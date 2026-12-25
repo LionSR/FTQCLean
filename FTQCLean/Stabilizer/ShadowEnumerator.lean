@@ -104,7 +104,7 @@ theorem weightMod2_eq_natCast_weight (v : Symp ι F2) :
   by_cases hcond : v (Sum.inl i) ≠ 0 ∨ v (Sum.inr i) ≠ 0 <;> simp [hcond]
 
 /-- A natural number casts to `0` in `F2` iff it is even. -/
-private theorem natCast_f2_eq_zero_iff_even (n : ℕ) : (n : F2) = 0 ↔ Even n := by
+theorem natCast_f2_eq_zero_iff_even (n : ℕ) : (n : F2) = 0 ↔ Even n := by
   rw [ZMod.natCast_eq_zero_iff, even_iff_two_dvd]
 
 /-- A natural number casts to `1` in `F2` iff it is odd. -/

@@ -51,8 +51,8 @@ open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneC
 /-- The Pauli `X^o` after the projector on `|0⟩` outputs `|o⟩`. -/
 theorem hZ_mul_pauliM_mul_hZ (o : F2) : hZ o * (pauliM o 0 * hZ 0) = pauliM o 0 * hZ 0 := by
   ext a b
-  rcases f2_cases o with rfl | rfl <;> rcases f2_cases a with rfl | rfl <;>
-    rcases f2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one o with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [hZ, pauliM, Matrix.mul_apply, Fintype.sum_eq_add_sum_compl (0 : F2)]
 
 /-! ### The segment of a measurement -/
@@ -163,7 +163,7 @@ theorem colGad_isGaMB_at (e₀ : EM Eb) {j : Fin (n + 2)} (s0 : ℕ) (S : Finset
   have hseg : ∀ (i : Fin 7) (y : Fin (A.nc + 2)), y.val = A.off j + s0 + i.val →
       y = A.segLoc j (s0 + i.val) := fun i y hy =>
     Fin.ext (by rw [segLoc_val A (by omega), hy, Nat.add_assoc])
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine isGaMB_cB e₀ ?_ fun u u' => ?_
   · refine A.compile.isBlockLocal_pathOp r _ _ (fun y hy => ?_) m p
     rw [mem_finRng] at hy
@@ -294,7 +294,7 @@ theorem measGad_decoded (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (mk : Q × MQ �
       Wd Q e₀ * A.compile.pathOp r.toViewRealization (finRng (A.nc + 2) (A.off j) 7 ++
         (LV ++ finRng (A.nc + 2) (A.off j + 99) 7)) m p * (Wd Q e₀)ᴴ *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) := by
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   have hkind : ∀ (y : Fin (A.nc + 2)) (t : ℕ), t < 106 → y.val = A.off j + t →
       A.compile.kind y = segMeas mk q t := fun y t ht hy => by
     rw [A.kind_of_val (by omega) hy, hseg]

@@ -458,8 +458,8 @@ theorem lift_xfr_of_liftPh (E : STower.Circuit Out) (σ : E.L → ℕ)
   have hU'act : U'.act (runC (ftW E σ).prog (idealM (ftW E σ))) =
       runC (ftW E σ).prog (idealM (ftW E σ)) :=
     act_runC_ftW E σ (QLocal.prepFirstH_of_prepFirstS hW) hσ U hU
-  have hxb : ∀ q, boolOf (W.π.x q) = xb q := fun q => by rw [hπ]; exact boolOf_bf _
-  have hzb : ∀ q, boolOf (W.π.z q) = zb q := fun q => by rw [hπ]; exact boolOf_bf _
+  have hxb : ∀ q, boolOf (W.π.x q) = xb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
+  have hzb : ∀ q, boolOf (W.π.z q) = zb q := fun q => by rw [hπ]; exact QRead.boolOf_bf _
   have hph : W.π.phase = φ := by rw [hπ]; rfl
   have hTinr : ∀ c : (ftW E σ).L, (∀ s, c ≠ Sum.inl s) → T c = false := fun c hc =>
     flLCells_of_ne E σ _ (fun l i h => by
@@ -628,10 +628,6 @@ theorem sum_lamB_mul : ∀ (w : W7) (a b : Bool),
       bf a * (bf (par (fun i => lamW i && w i)) + bf b) := by
   decide +kernel
 
-/-- A Hamming codeword decodes to its parity. -/
-theorem dec_eq_par : ∀ w : W7, syn w = 0 → dec w = par w := by
-  decide +kernel
-
 /-- The signs of the cells of the gadget of a preparation read by a word `w`: the signs of the
 cells of the preparations of the encoder of its output copy. -/
 theorem prod_gadCell_prep {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : Bool) :
@@ -659,17 +655,6 @@ theorem prod_gadCell_meas {Q : Type} (q : Q) (w : W7) (x : HLoc → Bool) (k : B
     · cases b
       · simp [gadCell]
       · exact absurd ⟨i, rfl⟩ hg
-  · simp [gadCell]
-
-/-- The gadgets of the other locations have no cells read by a word. -/
-theorem prod_gadCell_of_not_live {Q : Type} {o : Op Q} (ho : ∀ q, o ≠ .prep q ∧ o ≠ .meas q)
-    (w : W7) (x : HLoc → Bool) (k : Bool) :
-    ∏ g : HLoc, sg (bf (gadCell o w g && (x g + k))) = 1 := by
-  refine Finset.prod_eq_one fun g _ => ?_
-  rcases o with q | ⟨a, b, hab⟩ | q | q
-  · exact absurd rfl (ho q).1
-  · simp [gadCell]
-  · exact absurd rfl (ho q).2
   · simp [gadCell]
 
 /-- The signs of the three cells read by the representative are the sign of the parity of the
@@ -737,11 +722,11 @@ theorem liftPh_eq_mono (E : STower.Circuit Out) (σ : E.L → ℕ) (W : XFr E.L 
     have hz : ∀ i, liftZ E σ W (Sum.inl q, i) = bf (lamB (zb q) i) := fun i => by
       change bf (lamB (boolOf (W.π.z q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => bf (lamB b i)) (boolOf_bf _)
+      exact congrArg (fun b => bf (lamB b i)) (QRead.boolOf_bf _)
     have hx : ∀ i, liftX E σ W (Sum.inl q, i) = bf (lamB (xb q) i) := fun i => by
       change bf (lamB (boolOf (W.π.x q)) i) = _
       rw [hπ]
-      exact congrArg (fun b => bf (lamB b i)) (boolOf_bf _)
+      exact congrArg (fun b => bf (lamB b i)) (QRead.boolOf_bf _)
     have hp : ∀ i, p.2 (Sum.inl q, i) = bf (dataWord E σ q p i) := fun i =>
       (bf_boolOf (p.2 (Sum.inl q, i))).symm
     refine (Finset.sum_congr rfl fun i _ => by rw [hz, hx, hp]).trans ?_
@@ -822,7 +807,7 @@ theorem liveDec_meas (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
   have hs : syn (fun i => p.1 (measCell E σ l i)) = 0 := by
     rw [← hRec_recS_meas E σ hm p]
     exact (hg.1 l).1
-  rw [dec_eq_par _ hs, par_lamW_and _ hs]
+  rw [dec_of_syn hs, par_lamW_and _ hs]
 
 /-- A word of seven bits that every check of the Hamming code reads as `0` is a codeword. -/
 theorem syn_eq_zero_of_rows : ∀ w : W7,
@@ -989,7 +974,7 @@ theorem cellHad_flip_of_subset {L Q : Type} [Fintype L] [DecidableEq L] (C : Fin
     cellHad C (fun r => ξ (r.1 + F, r.2)) p = cellSign C F p.1 * cellHad C ξ p := by
   have hag : ∀ s : L → Bool, (∀ l, l ∉ C → (s + F) l = p.1 l) ↔ ∀ l, l ∉ C → s l = p.1 l :=
     fun s => forall_congr' fun l => imp_congr_right fun hl => by
-      rw [Pi.add_apply, hF l hl, QCoh.bool_add_false]
+      rw [Pi.add_apply, hF l hl, bool_add_false]
   have hb : ∀ a b c : Bool, ((if (a + b && c) = true then (-1 : ℂ) else 1) *
       if (b && c) = true then -1 else 1) = if (a && c) = true then -1 else 1 := by
     intro a b c
@@ -1101,7 +1086,7 @@ theorem act_pz_prefix_of (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepF
     · change sg (bf (false && _)) = 1
       simp
     · refine qubWord_apply_of_ne d fun i he => ?_
-      rcases mem_supp_blockProg _ x' hxb ((mem_opSupp_iff _ _).mp hz) with
+      rcases mem_supp_blockProg _ x' hxb ((mem_opSupp_iff_mem_supp _ _).mp hz) with
         ⟨q', hq', j, rfl⟩ | ⟨c, j, rfl⟩ | ⟨k, h, c, j, rfl⟩
       · have e : q = q' := Sum.inl_injective (congrArg Prod.fst he)
         exact hnot x' hx' (e ▸ hq')
@@ -1325,7 +1310,7 @@ theorem liveDec_prep (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirst
       (if E.fixC.basis l then (trkBefore E σ l p).2 else (trkBefore E σ l p).1).est q) := by
     unfold liveDec
     rw [hl]
-  rw [e1, he, add_zero, dec_eq_par _ hs, par_lamW_and _ hs]
+  rw [e1, he, add_zero, dec_of_syn hs, par_lamW_and _ hs]
 
 /-- **The phase of the lift of an exact frame on the ideal run** is its phase at the decoded
 configuration. -/
@@ -1351,7 +1336,7 @@ theorem liftPh_xfr (E : STower.Circuit Out) (σ : E.L → ℕ) (hW : PrepFirstS 
     change (if dec (dataWord E σ q p + (trkEnd E σ p).1.est q) then 1 else 0) = _
     rw [(trkEnd_est_zero E σ hE hσ p hp).1]
     change (if dec (dataWord E σ q p + 0) then 1 else 0) = _
-    rw [add_zero, dec_eq_par _ hs, par_lamW_and _ hs]
+    rw [add_zero, dec_of_syn hs, par_lamW_and _ hs]
     rfl
 /-- **The lift of an exact frame on the ideal run** (Lemma 15.7, eq. (15.63), without faults;
 Section 14.4.2): for an exact frame of `E` there are representatives `o` of the logical

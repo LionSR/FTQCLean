@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
+import FTQCLean.Quantum.Code.WeightEnumerator
+import FTQCLean.Stabilizer.ConvolutionalGeneral
 
 /-!
 # Theorem 6.9 for infinite extensions of the Clifford group
@@ -53,7 +55,7 @@ Clifford groups*, Des. Codes Cryptogr. 24 (2001), Section 6 (maximality of the C
 
 ## Main definitions
 
-* `UniversalityInfinite.sig`: the Hermitian Pauli matrix `σ_v`.
+* `Pauli.sigma`: the Hermitian Pauli matrix `σ_v`.
 * `UniversalityInfinite.twirl`: the signed Pauli twirl `∑_w (-1)^{⟨v, w⟩} σ_w M σ_w`.
 * `UniversalityInfinite.CliffordMaximal`: maximality of the Clifford group among groups that
   are finite modulo phases.
@@ -86,9 +88,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Signed Pauli twirls -/
 
-/-- The Hermitian Pauli matrix `σ_v` over the symplectic vector `v`. -/
-noncomputable abbrev sig (v : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ := toMatrix (herm v)
-
 /-- The sign character `(-1)^a` of `F2`. -/
 def sgn (a : F2) : ℝ := if a = 0 then 1 else -1
 
@@ -97,31 +96,18 @@ theorem sgn_add (a b : F2) : sgn (a + b) = sgn a * sgn b := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [sgn, h11]
 
-theorem sgn_mul_self (a : F2) : sgn a * sgn a = 1 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [sgn]
-
-theorem sig_mul_self (v : Symp ι F2) : sig v * sig v = 1 :=
-  toMatrix_mul_self_of_isHermitian (isHermitian_herm v)
-
-theorem sig_conjTranspose (v : Symp ι F2) : (sig v)ᴴ = sig v :=
-  isHermitian_toMatrix_herm v
-
 /-- Conjugating `σ_u` by `σ_w` multiplies it by the commutation sign `(-1)^{⟨w, u⟩}`. -/
 theorem sig_conj (w u : Symp ι F2) :
-    sig w * sig u * sig w = (sgn (Symp.form w u) : ℂ) • sig u := by
+    sigma w * sigma u * sigma w = (sgn (Symp.form w u) : ℂ) • sigma u := by
   rcases F2.eq_zero_or_eq_one (Symp.form w u) with h | h
-  · have hc : sig w * sig u = sig u * sig w :=
+  · have hc : sigma w * sigma u = sigma u * sigma w :=
       toMatrix_mul_eq_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
-    rw [hc, Matrix.mul_assoc, sig_mul_self, Matrix.mul_one, h]
+    rw [hc, Matrix.mul_assoc, sigma_mul_self, Matrix.mul_one, h]
     simp [sgn]
-  · have hc : sig w * sig u = -(sig u * sig w) :=
+  · have hc : sigma w * sigma u = -(sigma u * sigma w) :=
       toMatrix_mul_eq_neg_iff.mpr (by rw [toSymp_herm, toSymp_herm, h])
-    rw [hc, Matrix.neg_mul, Matrix.mul_assoc, sig_mul_self, Matrix.mul_one, h]
+    rw [hc, Matrix.neg_mul, Matrix.mul_assoc, sigma_mul_self, Matrix.mul_one, h]
     simp [sgn]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem neg_symp (x : Symp ι F2) : -x = x :=
-  funext fun i ↦ ZMod.neg_eq_self_mod_two (x i)
 
 /-- **Character sums**: `∑_w (-1)^{⟨a, w⟩}` is `4^n` for `a = 0` and `0` otherwise. -/
 theorem sum_sgn_form (a : Symp ι F2) :
@@ -155,18 +141,18 @@ theorem sum_sgn_mul_sgn (v u : Symp ι F2) :
   simp_rw [h]
   rw [sum_sgn_form]
   have hiff : v + u = 0 ↔ u = v := by
-    rw [add_eq_zero_iff_eq_neg, neg_symp, eq_comm]
+    rw [add_eq_zero_iff_eq_neg, Convolutional.Frame.neg_symp_fin, eq_comm]
   simp only [hiff]
 
 /-- The signed Pauli twirl `∑_w (-1)^{⟨v, w⟩} σ_w M σ_w`. -/
 noncomputable def twirl (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  ∑ w : Symp ι F2, (sgn (Symp.form v w) : ℂ) • (sig w * M * sig w)
+  ∑ w : Symp ι F2, (sgn (Symp.form v w) : ℂ) • (sigma w * M * sigma w)
 
 theorem twirl_sig (v u : Symp ι F2) :
-    twirl v (sig u) = if u = v then (Fintype.card (Symp ι F2) : ℂ) • sig v else 0 := by
-  have h : ∀ w, (sgn (Symp.form v w) : ℂ) • (sig w * sig u * sig w) =
-      ((sgn (Symp.form v w) * sgn (Symp.form w u) : ℝ) : ℂ) • sig u := fun w ↦ by
+    twirl v (sigma u) = if u = v then (Fintype.card (Symp ι F2) : ℂ) • sigma v else 0 := by
+  have h : ∀ w, (sgn (Symp.form v w) : ℂ) • (sigma w * sigma u * sigma w) =
+      ((sgn (Symp.form v w) * sgn (Symp.form w u) : ℝ) : ℂ) • sigma u := fun w ↦ by
     rw [sig_conj, smul_smul]
     push_cast
     rfl
@@ -177,10 +163,6 @@ theorem twirl_sig (v u : Symp ι F2) :
   · subst huv
     simp
   · simp
-
-theorem twirl_add (v : Symp ι F2) (M N : Matrix (ι → F2) (ι → F2) ℂ) :
-    twirl v (M + N) = twirl v M + twirl v N := by
-  simp only [twirl, Matrix.mul_add, Matrix.add_mul, smul_add, Finset.sum_add_distrib]
 
 theorem twirl_smul (v : Symp ι F2) (c : ℂ) (M : Matrix (ι → F2) (ι → F2) ℂ) :
     twirl v (c • M) = c • twirl v M := by
@@ -195,7 +177,7 @@ theorem twirl_sum (v : Symp ι F2) (f : Symp ι F2 → Matrix (ι → F2) (ι �
 /-- **The twirl projects onto a Pauli component**:
 `∑_w (-1)^{⟨v, w⟩} σ_w M σ_w = 2^n tr(σ_v M) σ_v`. -/
 theorem twirl_eq (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
-    twirl v M = ((2 : ℂ) ^ Fintype.card ι * (sig v * M).trace) • sig v := by
+    twirl v M = ((2 : ℂ) ^ Fintype.card ι * (sigma v * M).trace) • sigma v := by
   conv_lhs => rw [eq_sum_trace_smul_toMatrix_herm M]
   rw [twirl_sum]
   simp_rw [twirl_smul, twirl_sig, smul_ite, smul_zero]
@@ -224,9 +206,9 @@ algebra contains a nonzero traceless `X`, it contains `i σ_v` for some `v ≠ 0
 theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
     (hCG : Clifford ι ≤ G) {X : Matrix (ι → F2) (ι → F2) ℂ} (hX : X ∈ lieAlgebra G)
     (hX0 : X ≠ 0) (htr : X.trace = 0) :
-    ∃ v : Symp ι F2, v ≠ 0 ∧ Complex.I • sig v ∈ lieAlgebra G := by
+    ∃ v : Symp ι F2, v ≠ 0 ∧ Complex.I • sigma v ∈ lieAlgebra G := by
   -- A nonzero Pauli coefficient.
-  obtain ⟨v, hv⟩ : ∃ v : Symp ι F2, (sig v * X).trace ≠ 0 := by
+  obtain ⟨v, hv⟩ : ∃ v : Symp ι F2, (sigma v * X).trace ≠ 0 := by
     by_contra h
     push Not at h
     apply hX0
@@ -235,7 +217,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   have hv0 : v ≠ 0 := by
     rintro rfl
     apply hv
-    rw [sig, herm_zero, map_one, Matrix.one_mul, htr]
+    rw [sigma, herm_zero, map_one, Matrix.one_mul, htr]
   refine ⟨v, hv0, ?_⟩
   -- The twirl of `X` is in the Lie algebra.
   have htw : twirl v X ∈ lieAlgebra G := by
@@ -243,12 +225,12 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
     rw [ofReal_smul_matrix]
     refine Submodule.smul_mem _ _ ?_
     have hmem := conj_mem_lieAlgebra (G.le_topologicalClosure (hCG (herm_mem_clifford w))) hX
-    rwa [coe_toUnitary, sig_conjTranspose] at hmem
+    rwa [coe_toUnitary, conjTranspose_sigma] at hmem
   -- The coefficient is purely imaginary.
-  set z := (sig v * X).trace with hz
+  set z := (sigma v * X).trace with hz
   have hzre : z.re = 0 := by
     have h1 : star z = -z := by
-      rw [hz, ← Matrix.trace_conjTranspose, Matrix.conjTranspose_mul, sig_conjTranspose, hX.1,
+      rw [hz, ← Matrix.trace_conjTranspose, Matrix.conjTranspose_mul, conjTranspose_sigma, hX.1,
         Matrix.neg_mul, Matrix.trace_neg, Matrix.trace_mul_comm]
     have h2 := congrArg Complex.re h1
     simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h2
@@ -257,8 +239,8 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   have hzI : z = (z.im : ℂ) * Complex.I := by
     apply Complex.ext <;> simp [hzre]
   rw [twirl_eq, ← hz, hzI] at htw
-  have hr : ((2 : ℂ) ^ Fintype.card ι * ((z.im : ℂ) * Complex.I)) • sig v =
-      ((2 ^ Fintype.card ι * z.im : ℝ)) • (Complex.I • sig v) := by
+  have hr : ((2 : ℂ) ^ Fintype.card ι * ((z.im : ℂ) * Complex.I)) • sigma v =
+      ((2 ^ Fintype.card ι * z.im : ℝ)) • (Complex.I • sigma v) := by
     rw [← ofReal_smul_matrix, smul_smul]
     congr 1
     push_cast
@@ -324,7 +306,7 @@ theorem dense_of_clifford_le_of_not_finiteModPhases
   have hgR : g = ⟨pauliRot (Real.pi / 8) (herm v),
       pauliRot_mem_unitaryGroup (isHermitian_herm v) _⟩ := by
     apply Subtype.ext
-    rw [hge, exp_smul_I_smul (sig_mul_self v)]
+    rw [hge, exp_smul_I_smul (sigma_mul_self v)]
     rfl
   have hdense := dense_of_clifford_le_of_pauliRot (G := G.topologicalClosure)
     (hCG.trans G.le_topologicalClosure) (isHermitian_herm v) (by rwa [toSymp_herm])

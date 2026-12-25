@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.SteaneVerification
+import FTQCLean.Stabilizer.MBQC
 
 /-!
 # Nondestructive Steane syndrome measurement
@@ -35,7 +36,6 @@ theorem mem_translate (m e : Word) : m + e ∈ Hamming743.code ↔ report m = re
   · rintro h; rw [h, F2.vec_add_self]
 
 noncomputable abbrev H := Clifford.transversalH Wire
-noncomputable abbrev halfRoot := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
 noncomputable def plusKet : Ket := (1 / 4 : ℂ) • Gadget.steanePlusState css
 
 open Classical in
@@ -43,7 +43,7 @@ theorem plusKet_apply (m : Word) :
     plusKet m = if m ∈ Hamming743.code then (1 / 4 : ℂ) else 0 := by
   simp [plusKet, Gadget.steanePlusState_apply, css, LinearCode.dual_dual, mul_ite]
 
-private theorem H_apply (m y : Word) : H m y = halfRoot ^ 7 * (-1 : ℂ) ^ (m ⬝ᵥ y).val := by
+private theorem H_apply (m y : Word) : H m y = MBQC.s2 ^ 7 * (-1 : ℂ) ^ (m ⬝ᵥ y).val := by
   have single (a b : F2) : (-1 : ℂ) ^ (a.val * b.val) = (-1 : ℂ) ^ (a*b).val := by
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> rfl
@@ -68,11 +68,10 @@ theorem H_zero : H *ᵥ zeroKet = plusKet := by
     rw [Module.natCard_eq_pow_finrank (K := F2), Hamming743.hasParams_dual.finrank_eq,
       Nat.card_eq_fintype_card, ZMod.card]
     decide
-  have sq : halfRoot ^ 2 = (2 : ℂ)⁻¹ := by
-    rw [inv_pow, sq, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-    norm_num
-  have coeff : halfRoot ^ 7 * scale * 8 = (1 / 4 : ℂ) := by
-    change halfRoot ^ 7 * halfRoot ^ 3 * 8 = _
+  have sq : MBQC.s2 ^ 2 = (2 : ℂ)⁻¹ := by
+    rw [sq, MBQC.s2_mul_s2, one_div]
+  have coeff : MBQC.s2 ^ 7 * scale * 8 = (1 / 4 : ℂ) := by
+    change MBQC.s2 ^ 7 * MBQC.s2 ^ 3 * 8 = _
     rw [← pow_add, show 7+3 = 2*5 by decide, pow_mul, sq]
     norm_num
   funext m

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagScheduleMixed
 import FTQCLean.FT.FlagTwoBlock
+import FTQCLean.Binary.ExtendZero
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Codes.Quantum.SurfaceCodes
 
@@ -109,25 +110,25 @@ theorem elem_index {ρ : Type*} [Fintype ρ] [Nonempty ρ] (r : ρ) :
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The support of a vector. -/
-def supp (u : ι → F2) : Finset ι := univ.filter fun i => u i ≠ 0
-
 /-- The support of `u`, in the order of an enumeration. -/
-noncomputable def pos (u : ι → F2) (k : Fin (supp u).card) : ι := ((supp u).equivFin.symm k : ι)
+noncomputable def pos (u : ι → F2) (k : Fin (F2.support u).card) : ι :=
+    ((F2.support u).equivFin.symm k : ι)
 
 omit [DecidableEq ι] in
 theorem pos_injective (u : ι → F2) : Function.Injective (pos u) := fun _ _ h =>
-  (supp u).equivFin.symm.injective (Subtype.ext h)
+  (F2.support u).equivFin.symm.injective (Subtype.ext h)
 
 theorem ind_pos (u : ι → F2) : (fun i => if ∃ k, pos u k = i then (1 : F2) else 0) = u := by
   funext i
   have hiff : (∃ k, pos u k = i) ↔ u i ≠ 0 := by
     constructor
     · rintro ⟨k, rfl⟩
-      exact (mem_filter.1 ((supp u).equivFin.symm k).property).2
+      exact (mem_filter.1 ((F2.support u).equivFin.symm k).property).2
     · intro hi
-      exact ⟨(supp u).equivFin ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by simp [pos]⟩
-  obtain h | h := FlagCircuit.f2_zero_or_one (u i) <;> simp [hiff, h]
+      exact ⟨(F2.support u).equivFin ⟨i, mem_filter.2 ⟨mem_univ _, hi⟩⟩, by
+        rw [pos, Equiv.symm_apply_apply]⟩
+  refine (if_congr hiff rfl rfl).trans ?_
+  obtain h | h := F2.eq_zero_or_eq_one (u i) <;> simp [h]
 
 variable {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] [Nonempty ρX] [Nonempty ρZ]
   (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
@@ -138,7 +139,7 @@ noncomputable def row (j : ℕ) : ι → F2 :=
   if j < Fintype.card ρX then HX.row (elem j) else HZ.row (elem (j - Fintype.card ρX))
 
 /-- The weight of generator `j`. -/
-noncomputable def w (j : ℕ) : ℕ := (supp (row HX HZ j)).card
+noncomputable def w (j : ℕ) : ℕ := (F2.support (row HX HZ j)).card
 
 /-- The circuit of generator `j`: the gates on the support of its check, controlled `X` for
 `j < |ρX|` and controlled `Z` otherwise. -/
@@ -148,11 +149,11 @@ noncomputable def circ (j : ℕ) : FlagCircuit ι (w HX HZ j) :=
 
 /-- The flag gadget of generator `j`, with flags extended by zeros. -/
 noncomputable def gadget (j : ℕ) :=
-  ((circ HX HZ j).schedGadget (sched (w HX HZ j))).mapFlag extFlag
+  ((circ HX HZ j).schedGadget (sched (w HX HZ j))).mapFlag F2.ext0
 
 /-- The flagged errors of generator `j`. -/
 noncomputable def errors (j : ℕ) (c : ℕ → F2) (v : ℕ) : Set (Symp ι F2) :=
-  {h | ∃ c', extFlag c' = c ∧ h ∈ (circ HX HZ j).schedErrors (sched (w HX HZ j)) c' v}
+  {h | ∃ c', F2.ext0 c' = c ∧ h ∈ (circ HX HZ j).schedErrors (sched (w HX HZ j)) c' v}
 
 theorem circ_pauli (j : ℕ) : (circ HX HZ j).pauli =
     if j < Fintype.card ρX then Symp.mk (row HX HZ j) 0 else Symp.mk 0 (row HX HZ j) := by

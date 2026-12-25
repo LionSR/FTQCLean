@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Channel.MutualInfoAdditivity
 import FTQCLean.Quantum.Channel.ErrorModels
+import FTQCLean.Quantum.Channel.StabilizerCapacity
 
 /-!
 # The channel mutual information of Pauli channels
@@ -220,15 +221,6 @@ theorem sign_mul_sign [Nonempty n] (u v : V) : F.sign u v * F.sign u v = 1 := by
 /-- The conjugation signs have modulus one. -/
 theorem star_sign_mul_sign [Nonempty n] (u v : V) : star (F.sign u v) * F.sign u v = 1 := by
   rcases mul_self_eq_one_iff.mp (F.sign_mul_sign u v) with h | h <;> simp [h]
-
-/-- The sign of the identity operator is one. -/
-theorem sign_eq_one_of_op_eq_one [Nonempty n] {v₀ : V} (h₀ : F.op v₀ = 1) (u : V) :
-    F.sign u v₀ = 1 := by
-  have h := F.op_mul_op_mul_op u v₀
-  rw [h₀, Matrix.mul_one, F.op_mul_self] at h
-  obtain ⟨a⟩ := ‹Nonempty n›
-  have := congrFun (congrFun h a) a
-  simpa using this.symm
 
 /-- **Pauli channels are covariant under the basis operators**:
 `E_p(σ_k Y σ_k) = σ_k E_p(Y) σ_k`. -/
@@ -787,18 +779,6 @@ theorem eaCapacity_pauliChannel_le {p : Fin 4 → ℝ} (hp : ∀ v, 0 ≤ p v) (
   refine h.trans_eq ?_
   field_simp
 
-/-- The Shannon entropy of the depolarizing distribution is `h(p) + p log 3`. -/
-theorem sum_negMulLog_depolarizing (p : ℝ) :
-    ∑ v, Real.negMulLog ((![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) v) =
-      Real.binEntropy p + p * Real.log 3 := by
-  rw [Fin.sum_univ_four, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · simp only [Real.negMulLog, Real.log_div hp (by norm_num : (3 : ℝ) ≠ 0)]
-    ring
-
 /-- **`I_max` of the depolarizing channel**: `2 log 2 - h(p) - p log 3`. -/
 theorem chanMutualInfo_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     chanMutualInfo (depolarizingChannel p) =
@@ -809,7 +789,7 @@ theorem chanMutualInfo_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p �
     simp only [Fin.sum_univ_four]
     simp
     ring
-  rw [depolarizingChannel, chanMutualInfo_pauliChannel hw hs, sum_negMulLog_depolarizing]
+  rw [depolarizingChannel, chanMutualInfo_pauliChannel hw hs, sum_negMulLog_depolarizing']
 
 /-- **The EA capacity of the depolarizing channel** is at most `1 - (h(p) + p log₂ 3)/2`, the
 rate that `EAQECC.ea_hashing_bound_depolarizing` achieves with maximal assistance. -/

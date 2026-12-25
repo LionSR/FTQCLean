@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.GeneralCode.DistillProtocolInstances
+import FTQCLean.FT.Tower.CoherentClifford
 import FTQCLean.FT.Tower.DistillCircuit
 import FTQCLean.FT.Tower.MagicInjectTower
 import FTQCLean.FT.Tower.MagicRealize
@@ -31,7 +32,7 @@ A program on the qubits `Q`, moved along an injective map `g : Q → Q'` (`STowe
 
 * `DistillTower.FacT v q`: the vector `v` is in the state `|T⟩` on the qubit `q`, in a product
   with the rest (`v (τ[q ↦ 1]) ⟨0|T⟩ = v (τ[q ↦ 0]) ⟨1|T⟩`), the conclusion of
-  `DistillCircuit.gadget_output_T`.
+  `DistillCircuit.kr_prog_output`.
 * `DistillTower.facT_liftM_of_ne`: a program acting away from `q` keeps `FacT` at `q`;
   `DistillTower.facT_liftM_out`: a moved program puts its output in `|T⟩` if it does so on every
   slice; `DistillTower.facT_slice`: the slices inherit `FacT`.
@@ -51,6 +52,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Matrix Finset
+open F2 (AgreeOffRange)
 
 namespace DistillTower
 
@@ -62,10 +64,7 @@ section Basic
 
 variable {Q Q' : Type} {g : Q → Q'}
 
-/-- Two basis states agree outside the image of `g`. -/
-def Off (g : Q → Q') (σ τ : Q' → F2) : Prop := ∀ q', (∀ q, g q ≠ q') → σ q' = τ q'
-
-theorem off_extend (u : Q → F2) (σ : Q' → F2) : Off g σ (Function.extend g u σ) := by
+theorem off_extend (u : Q → F2) (σ : Q' → F2) : AgreeOffRange g σ (Function.extend g u σ) := by
   intro q' hq'
   rw [Function.extend_apply' _ _ _ fun ⟨q, h⟩ => hq' q h]
 
@@ -73,7 +72,7 @@ theorem extend_comp (hg : Function.Injective g) (u : Q → F2) (σ : Q' → F2) 
     Function.extend g u σ ∘ g = u :=
   funext fun q => hg.extend_apply u σ q
 
-theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : Off g σ τ) :
+theorem eq_extend_of_off (hg : Function.Injective g) {σ τ : Q' → F2} (h : AgreeOffRange g σ τ) :
     τ = Function.extend g (τ ∘ g) σ := by
   funext q'
   by_cases hq : ∃ q, g q = q'
@@ -89,12 +88,14 @@ theorem extend_injective (hg : Function.Injective g) (σ : Q' → F2) :
   have := congrArg (· ∘ g) h
   simpa only [extend_comp hg] using this
 
-theorem off_trans {σ τ ρ : Q' → F2} (h1 : Off g σ τ) (h2 : Off g τ ρ) : Off g σ ρ :=
+theorem off_trans {σ τ ρ : Q' → F2} (h1 : AgreeOffRange g σ τ) (h2 : AgreeOffRange g τ ρ) :
+    AgreeOffRange g σ ρ :=
   fun q' hq => (h1 q' hq).trans (h2 q' hq)
 
-theorem off_symm {σ τ : Q' → F2} (h : Off g σ τ) : Off g τ σ := fun q' hq => (h q' hq).symm
+theorem off_symm {σ τ : Q' → F2} (h : AgreeOffRange g σ τ) : AgreeOffRange g τ σ := fun q' hq =>
+    (h q' hq).symm
 
-theorem off_refl (σ : Q' → F2) : Off g σ σ := fun _ _ => rfl
+theorem off_refl (σ : Q' → F2) : AgreeOffRange g σ σ := fun _ _ => rfl
 
 theorem extend_zero : Function.extend g (0 : Q → F2) 0 = 0 := by
   funext x
@@ -119,13 +120,13 @@ section Lift
 
 variable {Q Q' : Type} [Fintype Q] [Fintype Q'] [DecidableEq Q']
 
-instance (g : Q → Q') (σ τ : Q' → F2) : Decidable (Off g σ τ) := by
-  unfold Off; infer_instance
+instance (g : Q → Q') (σ τ : Q' → F2) : Decidable (AgreeOffRange g σ τ) := by
+  unfold AgreeOffRange; infer_instance
 
 /-- **The operator `K ⊗ 1`** on the qubits `Q'`, `K` acting on the image of `g`. -/
 noncomputable def liftM (g : Q → Q') (K : Matrix (Q → F2) (Q → F2) ℂ) :
     Matrix (Q' → F2) (Q' → F2) ℂ :=
-  Matrix.of fun σ τ => if Off g σ τ then K (σ ∘ g) (τ ∘ g) else 0
+  Matrix.of fun σ τ => if AgreeOffRange g σ τ then K (σ ∘ g) (τ ∘ g) else 0
 
 variable {g : Q → Q'}
 
@@ -154,7 +155,7 @@ theorem liftM_mulVec (K : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q' → F2) →
   classical
   simp only [mulVec, dotProduct, liftM, Matrix.of_apply]
   have hz : ∀ τ ∉ (Finset.univ.image fun u : Q → F2 => Function.extend g u σ),
-      (if Off g σ τ then K (σ ∘ g) (τ ∘ g) else 0) * v τ = 0 := by
+      (if AgreeOffRange g σ τ then K (σ ∘ g) (τ ∘ g) else 0) * v τ = 0 := by
     intro τ hτ
     rw [ite_eq_right fun h => hτ (Finset.mem_image.mpr ⟨τ ∘ g, Finset.mem_univ _,
       (eq_extend_of_off hg h).symm⟩)]
@@ -172,7 +173,7 @@ theorem liftM_mul (K₁ K₂ : Matrix (Q → F2) (Q → F2) ℂ) :
     simp [Matrix.mul_apply, mulVec, dotProduct]
   rw [e, liftM_mulVec hg]
   simp only [liftM, Matrix.of_apply]
-  by_cases h : Off g σ τ
+  by_cases h : AgreeOffRange g σ τ
   · rw [ite_eq_left h]
     refine Finset.sum_congr rfl fun u _ => ?_
     rw [ite_eq_left (off_trans (off_symm (off_extend u σ)) h), extend_comp hg]
@@ -190,7 +191,7 @@ theorem liftM_one : liftM g (1 : Matrix (Q → F2) (Q → F2) ℂ) = 1 := by
   · subst h
     simp [off_refl]
   · rw [ite_eq_right h]
-    by_cases ho : Off g σ τ
+    by_cases ho : AgreeOffRange g σ τ
     · refine (ite_eq_left ho).trans (ite_eq_right fun he => h ?_)
       rw [eq_extend_of_off hg ho, ← he, ← eq_extend_of_off hg (off_refl σ)]
     · exact ite_eq_right ho
@@ -200,7 +201,7 @@ theorem liftM_onSite (q : Q) (M : Matrix F2 F2 ℂ) :
     liftM g (Qubit.onSite q M) = Qubit.onSite (g q) M := by
   ext σ τ
   simp only [liftM, Matrix.of_apply, Qubit.onSite_apply, Function.comp_apply]
-  have key : (Off g σ τ ∧ ∀ i ≠ q, σ (g i) = τ (g i)) ↔ ∀ x ≠ g q, σ x = τ x := by
+  have key : (AgreeOffRange g σ τ ∧ ∀ i ≠ q, σ (g i) = τ (g i)) ↔ ∀ x ≠ g q, σ x = τ x := by
     constructor
     · rintro ⟨h1, h2⟩ x hx
       by_cases hr : ∃ i, g i = x
@@ -232,7 +233,7 @@ theorem liftM_pmat (a b : Q → F2) :
     liftM g (pmat a b) = pmat (Function.extend g a 0) (Function.extend g b 0) := by
   ext σ τ
   simp only [liftM, Matrix.of_apply, pmat_apply]
-  have key : (Off g σ τ ∧ σ ∘ g = τ ∘ g + a) ↔ σ = τ + Function.extend g a 0 := by
+  have key : (AgreeOffRange g σ τ ∧ σ ∘ g = τ ∘ g + a) ↔ σ = τ + Function.extend g a 0 := by
     constructor
     · rintro ⟨h1, h2⟩
       funext x
@@ -288,7 +289,7 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
   ext σ τ
   simp only [liftM, Matrix.of_apply, Clifford.cnot, Function.comp_apply]
   have hac' : g a ≠ g c := fun e => hac (hg e)
-  have key : (Off g σ τ ∧ σ ∘ g = Function.update (τ ∘ g) c (τ (g c) + τ (g a))) ↔
+  have key : (AgreeOffRange g σ τ ∧ σ ∘ g = Function.update (τ ∘ g) c (τ (g c) + τ (g a))) ↔
       σ = Function.update τ (g c) (τ (g c) + τ (g a)) := by
     constructor
     · rintro ⟨h1, h2⟩
@@ -317,13 +318,6 @@ theorem liftM_cnot {a c : Q} (hac : a ≠ c) :
     exact (ite_eq_left h2).trans (ite_eq_left h).symm
   · rw [ite_eq_right h]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (key.mp ⟨h1, h2⟩) h
-
-omit [Fintype Q] in
-theorem toF_single (q : Q) (c : Bool) : toF (Pi.single q c) = Pi.single q (bf c) := by
-  funext i
-  by_cases hi : i = q
-  · subst hi; simp [toF]
-  · simp [toF, hi, bf]
 
 include hg in
 /-- **The fault-free Kraus operator of a moved location** is that of the location, tensored with
@@ -411,15 +405,12 @@ theorem facT_zero (q : Q) : FacT (0 : (Q → F2) → ℂ) q := fun _ => by simp
 omit [Fintype Q] in
 theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2) (a b : F2) :
     v (Function.update τ q a) * magicStateT b = v (Function.update τ q b) * magicStateT a := by
-  rcases DistillCircuit.F2_cases a with rfl | rfl <;>
-    rcases DistillCircuit.F2_cases b with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl
   · rfl
   · exact (h τ).symm
   · exact h τ
   · rfl
-
-omit [Fintype Q] in
-theorem update_update_self' (τ : Q → F2) (q : Q) : Function.update τ q (τ q) = τ := by simp
 
 /-- **The state `|T⟩` on every qubit outside `E` is perfection off `E`**, the hypothesis on the
 inputs of a distillation protocol (`Distillation.Protocol.sound`). -/
@@ -537,9 +528,6 @@ section Rec
 
 variable {Q L : Type} [DecidableEq L]
 
-omit [DecidableEq L] in
-theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by cases b <;> rfl
-
 theorem foldl_qupd_zero (β m : L → Bool) :
     ∀ (P : List (L × Op Q)) (r : L → Bool), (P.map Prod.fst).Nodup → ∀ l,
       P.foldl (fun r x => qupd x.1 x.2 (m x.1 + flipOf (β x.1) ((0 : L → Fault) x.1)) r) r l =
@@ -556,7 +544,7 @@ theorem foldl_qupd_zero (β m : L → Bool) :
       by_cases hl : l' = l
       · subst hl
         have hn1 := hn.1
-        cases op <;> simp [qupd, isMeas, flipOf_zero]
+        cases op <;> simp [qupd, isMeas, QCoh.flipOf_zero]
       · cases op <;> simp [qupd, isMeas, hl, Function.update_of_ne (Ne.symm hl)]
 
 /-- **The record of a fault-free branch** is its outcome on the measurements, `0` elsewhere. -/
@@ -604,25 +592,6 @@ theorem prepFirstH_mapQ (had : L → Bool) :
     | cnot a b _ => exact ⟨⟨a, h.1, rfl⟩, ⟨b, h.2.1, rfl⟩, prepFirstH_mapQ had h.2.2⟩
     | meas q => exact ⟨⟨q, h.1, rfl⟩, prepFirstH_mapQ had h.2⟩
     | wait q => exact ⟨fun hh => ⟨q, h.1 hh, rfl⟩, prepFirstH_mapQ had h.2⟩
-
-theorem prepSet_mapQ (P : List (L × Op Q)) :
-    g '' prepSet P ⊆ prepSet (P.map fun x => (x.1, x.2.map g hg)) := by
-  rintro _ ⟨q, ⟨l, hl⟩, rfl⟩
-  exact ⟨l, List.mem_map.mpr ⟨_, hl, rfl⟩⟩
-
-/-- A program whose locations act on qubits of `S` prepares before use. -/
-theorem prepFirstH_of_supp (had : L → Bool) {S : Set Q'} :
-    ∀ {P : List (L × Op Q')}, (∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S) → PrepFirstH had S P
-  | [], _ => trivial
-  | (l, op) :: P, h => by
-    have h' : ∀ x ∈ P, ∀ q ∈ x.2.supp, q ∈ S := fun x hx => h x (List.mem_cons_of_mem _ hx)
-    have h0 := h (l, op) List.mem_cons_self
-    cases op with
-    | prep q => exact (prepFirstH_of_supp had h').mono (Set.subset_insert _ _)
-    | cnot a b _ => exact ⟨h0 a (by simp [Op.supp]), h0 b (by simp [Op.supp]),
-        prepFirstH_of_supp had h'⟩
-    | meas q => exact ⟨h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
-    | wait q => exact ⟨fun _ => h0 q (by simp [Op.supp]), prepFirstH_of_supp had h'⟩
 
 end Prep
 

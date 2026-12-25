@@ -91,11 +91,8 @@ theorem f2_add_self (v : α) : v + v = 0 := by
 theorem f2_add_self_left (v w : α) : v + (v + w) = w := by
   rw [← add_assoc, f2_add_self, zero_add]
 
-theorem f2_neg (v : α) : -v = v := by
-  rw [← neg_one_smul F2 v, show (-1 : F2) = 1 from rfl, one_smul]
-
 theorem f2_sub (v w : α) : v - w = v + w := by
-  rw [sub_eq_add_neg, f2_neg]
+  rw [sub_eq_add_neg, F2.module_neg_eq]
 
 end CharTwo
 
@@ -118,7 +115,7 @@ theorem f2_eight : (8 : F2) = 0 := rfl
 /-- Normalize sums in an `F2`-module: `abel_nf` collects the multiplicity of every summand and
 the multiplicities are then reduced modulo two. -/
 macro "f2_abel" : tactic =>
-  `(tactic| ((try simp only [f2_sub, f2_neg]); abel_nf at ⊢;
+  `(tactic| ((try simp only [f2_sub, F2.module_neg_eq]); abel_nf at ⊢;
              (try simp only [f2_zsmul, f2_nsmul, Int.cast_ofNat, Nat.cast_ofNat, f2_two,
                f2_three, f2_four, f2_five, f2_six, f2_seven, f2_eight, zero_smul, one_smul,
                add_zero, zero_add]); done))
@@ -309,9 +306,6 @@ end Filters
 section StabCode
 
 variable {S : StabCode ι}
-
-theorem hat_le_dual_hat (S : StabCode ι) : S.hat ≤ Symp.dual S.hat :=
-  S.hat_le_dual
 
 /-- A Pauli error that passes the frame `r`-filter maps the code space into the Hilbert-space
 `r`-filter `S.errorSpace r` (Gottesman, Definition 10.7). -/
@@ -581,13 +575,6 @@ namespace PauliFrame
 section Syndrome
 
 variable {ι κ : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)}
-
-/-- A classical word vanishing outside `U` has Hamming weight at most `#U`. -/
-theorem hammingNorm_le_card_of_forall {w : ι → F2} (U : Finset ι) (h : ∀ i ∉ U, w i = 0) :
-    hammingNorm w ≤ U.card := by
-  refine Finset.card_le_card fun i hi => ?_
-  by_contra hU
-  exact (Finset.mem_filter.1 hi).2 (h i hU)
 
 /-- A classical word is zero off its support. -/
 theorem eq_zero_of_notMem_support {w : ι → F2} {i : ι}

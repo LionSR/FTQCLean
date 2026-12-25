@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.Checker
 import FTQCLean.FT.FlagTwoFlags
 import FTQCLean.FT.FlagCodeCertificate
+import FTQCLean.Stabilizer.ClusterSearch
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.FT.FlagSurfaceCircuits
 
@@ -48,14 +50,9 @@ arXiv:1705.02329.
 -/
 
 open Finset
+open FTQCLean.Cert (maskOfVec)
 
 namespace PauliFrame
-
-/-- The binary number of a pattern on `w` gates. -/
-def encW {w : ℕ} (a : Fin w → F2) : ℕ := ∑ k : Fin w, (a k).val * 2 ^ (k : ℕ)
-
-/-- The indicator pattern of a set of gates. -/
-def indPat {w : ℕ} (D : Finset (Fin w)) : Fin w → F2 := fun k => if k ∈ D then 1 else 0
 
 /-- The flag value as a number: flag `0` at place `1`, flag `1` at place `2`. -/
 def fcode (c : Fin 2 → F2) : ℕ := (c 0).val + 2 * (c 1).val
@@ -110,9 +107,10 @@ theorem core_masks : ∀ S : Finset (Fin 6), S.card ≤ 2 →
     flagOf 6 kx cA cF pF fF ≠ 0 → ∀ D ∈ S.powerset,
     (hookMask (fcode (flagOf 6 kx cA cF pF fF))
       (S.card + nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit
-        (encW (hookPatOf 6 kx cA + indPat D)) = true ∧
+        (maskOfVec (hookPatOf 6 kx cA + F2.indicator D)) = true ∧
     (dataMask (fcode (flagOf 6 kx cA cF pF fF))
-      (S.card + nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit (encW (indPat D)) = true := by
+      (S.card + nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit (maskOfVec (F2.indicator D)) =
+      true := by
   decide +kernel
 
 end TwoFlag
@@ -141,9 +139,9 @@ theorem core_masks_four : ∀ S : Finset (Fin 4), S.card ≤ 2 →
     ∀ c0 c1 f0 f1 pF fF : F2, S.card + nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0 ≤ 2 →
     flagOf 4 kx c0 f0 f1 pF fF ≠ 0 → ∀ D ∈ S.powerset,
     (sqHookMask (S.card + nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0)).testBit
-        (encW (hookPatOf 4 kx c0 c1 + indPat D)) = true ∧
+        (maskOfVec (hookPatOf 4 kx c0 c1 + F2.indicator D)) = true ∧
     (sqDataMask (S.card + nz2 c0 f0 + nz2 c1 f1 + nz2 pF 0 + nz2 fF 0)).testBit
-        (encW (indPat D)) = true := by
+        (maskOfVec (F2.indicator D)) = true := by
   decide +kernel
 
 end FlagCircuit
@@ -195,26 +193,23 @@ end Gadgets
 
 /-! ### Patterns and their numbers -/
 
-/-- The pattern with the binary digits of `n`. -/
-def decodeW (w n : ℕ) : Fin w → F2 := fun k => if n.testBit k then 1 else 0
-
-theorem decodeW_encW {w : ℕ} (a : Fin w → F2) : decodeW w (encW a) = a := by
+theorem decodeW_encW {w : ℕ} (a : Fin w → F2) : ClusterSearch.maskVec w (maskOfVec a) = a := by
   funext k
-  have h : (encW a).testBit k = decide (a k = 1) := by
-    rw [encW, SyndromePacking.testBit_bitmask_sum]
+  have h : (maskOfVec a).testBit k = decide (a k = 1) := by
+    rw [maskOfVec, SyndromePacking.testBit_bitmask_sum]
     simp [k.isLt]
-  simp only [decodeW, h]
+  simp only [ClusterSearch.maskVec, h]
   rcases F2.eq_zero_or_eq_one (a k) with h0 | h1
   · simp [h0]
   · simp [h1]
 
-theorem encW_lt {w : ℕ} (a : Fin w → F2) : encW a < 2 ^ w :=
+theorem encW_lt {w : ℕ} (a : Fin w → F2) : maskOfVec a < 2 ^ w :=
   SyndromePacking.bitmask_sum_lt_two_pow a
 
 theorem eq_indPat {w : ℕ} (a : Fin w → F2) :
-    a = indPat (univ.filter fun k => a k ≠ 0) := by
+    a = F2.indicator (univ.filter fun k => a k ≠ 0) := by
   funext k
-  simp only [indPat, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [F2.indicator, Finset.mem_filter, Finset.mem_univ, true_and]
   rcases F2.eq_zero_or_eq_one (a k) with h | h <;> simp [h]
 
 /-! ### The flagged errors of two faults as patterns -/
@@ -224,10 +219,10 @@ flags on six gates, as patterns: the hook pattern with the data faults, and the 
 alone, in the tables of the finite core. -/
 theorem TwoFlagFaults.patterns (φ : TwoFlagFaults 6) (h2 : φ.count ≤ 2) (hfl : φ.flag ≠ 0) :
     ∃ m, 1 ≤ m ∧ m ≤ φ.count ∧
-      (TwoFlag.hookMask (fcode φ.flag) m).testBit (encW (φ.hookPat + Symp.x φ.gateData)) ∧
-      (TwoFlag.hookMask (fcode φ.flag) m).testBit (encW (φ.hookPat + Symp.z φ.gateData)) ∧
-      (TwoFlag.dataMask (fcode φ.flag) m).testBit (encW (Symp.x φ.gateData)) ∧
-      (TwoFlag.dataMask (fcode φ.flag) m).testBit (encW (Symp.z φ.gateData)) := by
+      (TwoFlag.hookMask (fcode φ.flag) m).testBit (maskOfVec (φ.hookPat + Symp.x φ.gateData)) ∧
+      (TwoFlag.hookMask (fcode φ.flag) m).testBit (maskOfVec (φ.hookPat + Symp.z φ.gateData)) ∧
+      (TwoFlag.dataMask (fcode φ.flag) m).testBit (maskOfVec (Symp.x φ.gateData)) ∧
+      (TwoFlag.dataMask (fcode φ.flag) m).testBit (maskOfVec (Symp.z φ.gateData)) := by
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
       hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
@@ -264,11 +259,11 @@ gates, as patterns. -/
 theorem FlagFaults.patterns_four (φ : FlagFaults 4) (h2 : φ.count ≤ 2) (hfl : φ.flag ≠ 0) :
     ∃ m, 1 ≤ m ∧ m ≤ φ.count ∧
       (FlagCircuit.sqHookMask m).testBit
-        (encW (FlagCircuit.hookPat φ + Symp.x φ.gateData)) ∧
+        (maskOfVec (FlagCircuit.hookPat φ + Symp.x φ.gateData)) ∧
       (FlagCircuit.sqHookMask m).testBit
-        (encW (FlagCircuit.hookPat φ + Symp.z φ.gateData)) ∧
-      (FlagCircuit.sqDataMask m).testBit (encW (Symp.x φ.gateData)) ∧
-      (FlagCircuit.sqDataMask m).testBit (encW (Symp.z φ.gateData)) := by
+        (maskOfVec (FlagCircuit.hookPat φ + Symp.z φ.gateData)) ∧
+      (FlagCircuit.sqDataMask m).testBit (maskOfVec (Symp.x φ.gateData)) ∧
+      (FlagCircuit.sqDataMask m).testBit (maskOfVec (Symp.z φ.gateData)) := by
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.prepF, φ.flipA, φ.flipF] + S.card +
       (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
@@ -317,19 +312,19 @@ theorem eq_of_hammingNorm_le_two {n : ℕ} {u : Fin n → F2} (hu : hammingNorm 
   · rw [Finset.card_eq_zero.1 h]
     left
     funext k
-    simp [indPat]
+    simp [F2.indicator]
   · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
     refine Or.inr (Or.inl ⟨i, funext fun k => ?_⟩)
     by_cases hk : k = i
-    · subst hk; simp [indPat]
-    · simp [indPat, hk]
+    · subst hk; simp [F2.indicator]
+    · simp [F2.indicator, hk]
   · obtain ⟨i, j, hij, rfl⟩ := Finset.card_eq_two.1 h
     refine Or.inr (Or.inr ⟨i, j, hij, funext fun k => ?_⟩)
     by_cases hki : k = i
-    · subst hki; simp [indPat, hij]
+    · subst hki; simp [F2.indicator, hij]
     · by_cases hkj : k = j
-      · subst hkj; simp [indPat, hki]
-      · simp [indPat, hki, hkj]
+      · subst hkj; simp [F2.indicator, hki]
+      · simp [F2.indicator, hki, hkj]
 
 /-- A part of weight at most one is zero or a single qubit. -/
 theorem eq_of_hammingNorm_le_one {n : ℕ} {u : Fin n → F2} (hu : hammingNorm u ≤ 1) :
@@ -341,12 +336,12 @@ theorem eq_of_hammingNorm_le_one {n : ℕ} {u : Fin n → F2} (hu : hammingNorm 
   · rw [Finset.card_eq_zero.1 h]
     left
     funext k
-    simp [indPat]
+    simp [F2.indicator]
   · obtain ⟨i, rfl⟩ := Finset.card_eq_one.1 h
     refine Or.inr ⟨i, funext fun k => ?_⟩
     by_cases hk : k = i
-    · subst hk; simp [indPat]
-    · simp [indPat, hk]
+    · subst hk; simp [F2.indicator]
+    · simp [F2.indicator, hk]
 
 namespace Tri19Flag
 
@@ -369,15 +364,15 @@ theorem code_zero : code 0 = 0 := by decide
 
 /-- The code of the transported pattern with the binary digits of `n`. -/
 def patCode {w : ℕ} (pos : Fin w → Fin 19) (n : ℕ) : ℕ :=
-  code (Symp.x (push pos (Symp.mk (decodeW w n) 0)))
+  code (Symp.x (push pos (Symp.mk (ClusterSearch.maskVec w n) 0)))
 
 theorem code_x_push {w : ℕ} (pos : Fin w → Fin 19) (v : Symp (Fin w) F2) :
-    code (Symp.x (push pos v)) = patCode pos (encW (Symp.x v)) := by
+    code (Symp.x (push pos v)) = patCode pos (maskOfVec (Symp.x v)) := by
   rw [patCode, decodeW_encW]
   rfl
 
 theorem code_z_push {w : ℕ} (pos : Fin w → Fin 19) (v : Symp (Fin w) F2) :
-    code (Symp.z (push pos v)) = patCode pos (encW (Symp.z v)) := by
+    code (Symp.z (push pos v)) = patCode pos (maskOfVec (Symp.z v)) := by
   rw [patCode, decodeW_encW]
   rfl
 

@@ -570,9 +570,6 @@ def ft (C : BitCircuit Out) : BitCircuit Out where
 @[simp]
 theorem ft_prog (C : BitCircuit Out) : (ft t C).prog = ftProg t C.prog := rfl
 
-theorem ft_readout (C : BitCircuit Out) (r : (C.K ⊕ C.Q) × Fin (2 * t + 1) → Bool) :
-    (ft t C).readout r = C.readout (dec t r) := rfl
-
 /-! ### The gadget properties of Definitions 10.10–10.18 for the repetition code -/
 
 section Properties

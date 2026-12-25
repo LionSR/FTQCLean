@@ -69,6 +69,8 @@ namespace Compile
 
 open CSSTower (FQ Lnk PSt)
 
+open AGP.OneBlock (ownPic)
+
 section Parts
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × CSSTower.Op Q)}
@@ -150,7 +152,7 @@ of the site. -/
 theorem record_eq_picRun (F : Site C.prog → CSSTower.Fault) (ω : Site C.prog → Bool)
     (s : Site C.prog) :
     (ft C zf).record F ω s =
-      (picRun C zf (readPic ((ft C zf).basis s)) F ω (ft C zf).prog).r s := by
+      (picRun C zf (ownPic ((ft C zf).basis s)) F ω (ft C zf).prog).r s := by
   unfold CSSTower.Circuit.record
   cases (ft C zf).basis s <;> rfl
 
@@ -186,8 +188,8 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
     rw [record_eq_picRun, show (ft C zf).basis (verSite (Sum.inl (k, h)) c) = h from hb c,
       verWord_eq_run C.prog C.basis zf _ h hb ψ ω]
     set S := verSite (Sum.inl (k, h)) c
-    set β' : Site C.prog → Bool := fun s => (readPic h).basis ((ft C zf).basis s)
-    set G : Site C.prog → CSSTower.PF := fun s => pic (readPic h) (ψ s)
+    set β' : Site C.prog → Bool := fun s => (ownPic h).basis ((ft C zf).basis s)
+    set G : Site C.prog → CSSTower.PF := fun s => pic (ownPic h) (ψ s)
     set st0 := CSSTower.run β' (prefixProg C.prog C.basis zf i ++
       gadProg C.prog C.basis zf k.val.1) G ω 0
     -- the record is written by the EC gadget of `k`
@@ -195,7 +197,7 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
       rw [hs]
       obtain ⟨y, hy, he⟩ := List.mem_map.mp (mem_ecProg_fst C.basis zf k ⟨verLoc h + c, by omega⟩)
       exact he ▸ List.mem_map_of_mem (ecProg_subset_blockProg C.basis zf C.nodup hi k hk hy)
-    have e1 : (picRun C zf (readPic h) ψ ω (ft C zf).prog).r S =
+    have e1 : (picRun C zf (ownPic h) ψ ω (ft C zf).prog).r S =
         (CSSTower.run β' (prefixProg C.prog C.basis zf (i + 1)) G ω 0).r S :=
       run_r_ftProg C.basis zf C.nodup hi hmem β' G ω 0
     have e2 : (CSSTower.run β' (prefixProg C.prog C.basis zf (i + 1)) G ω 0).r S =
@@ -299,15 +301,15 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
     rw [record_eq_picRun, show (ft C zf).basis (verSite (Sum.inr ⟨j, u⟩) c) = C.basis j from hb c,
       verWord_eq_run C.prog C.basis zf _ (C.basis j) hb ψ ω]
     set S := verSite (Sum.inr ⟨j, u⟩) c
-    set β' : Site C.prog → Bool := fun s => (readPic (C.basis j)).basis ((ft C zf).basis s)
-    set G : Site C.prog → CSSTower.PF := fun s => pic (readPic (C.basis j)) (ψ s)
+    set β' : Site C.prog → Bool := fun s => (ownPic (C.basis j)).basis ((ft C zf).basis s)
+    set G : Site C.prog → CSSTower.PF := fun s => pic (ownPic (C.basis j)) (ψ s)
     set st0 := CSSTower.run β' (prefixProg C.prog C.basis zf i) G ω 0
     have hSg : S = DagExRec.Site.gad j (prepLoc u (43 + c) (by omega)) := rfl
     have hmem : S ∈ (blockProg C.prog C.basis zf C.prog[i]).map Prod.fst := by
       rw [hSg, hPi]
       simp only [blockProg, List.map_append]
       exact List.mem_append_left _ (mem_gadProg_fst C.basis zf j _)
-    have e1 : (picRun C zf (readPic (C.basis j)) ψ ω (ft C zf).prog).r S =
+    have e1 : (picRun C zf (ownPic (C.basis j)) ψ ω (ft C zf).prog).r S =
         (CSSTower.run β' (prefixProg C.prog C.basis zf (i + 1)) G ω 0).r S :=
       run_r_ftProg C.basis zf C.nodup hi hmem β' G ω 0
     have e2 : (CSSTower.run β' (prefixProg C.prog C.basis zf (i + 1)) G ω 0).r S =
@@ -354,8 +356,8 @@ theorem record_verSite (x : AInst C.prog) (c : Fin 7) (ψ : Site C.prog → CSST
         exact List.mem_append_left _ (List.mem_map_of_mem hxe)
       exact CSSTower.run_r_of_notMem
         (notMem_prefixProg_of_mem_blockProg C.basis zf C.nodup hi hxb) 0
-    have key : ∀ b : Bool, (CSSTower.run (fun s => (readPic b).basis ((ft C zf).basis s))
-        (attProg C.prog C.basis zf (Sum.inr ⟨j, u⟩)) (fun s => pic (readPic b) (ψ s)) ω 0).r S =
+    have key : ∀ b : Bool, (CSSTower.run (fun s => (ownPic b).basis ((ft C zf).basis s))
+        (attProg C.prog C.basis zf (Sum.inr ⟨j, u⟩)) (fun s => pic (ownPic b) (ψ s)) ω 0).r S =
         (CSSTower.run (fun s => (ancPic b).basis (sBasis C.prog C.basis zf s))
           (attProg C.prog C.basis zf (Sum.inr ⟨j, u⟩))
           (fun s => if b then (ψ s).2 else (ψ s).1) ω 0).r S := by

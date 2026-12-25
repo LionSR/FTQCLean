@@ -183,12 +183,6 @@ def act : FGate w → FFrame ι → FFrame ι
       F.xf, F.zf⟩
   | .flag, F => ⟨F.data, F.xa, F.za + F.zf, F.xf + F.xa, F.zf⟩
 
-theorem act_add (g : FGate w) (F G : FFrame ι) : C.act g (F + G) = C.act g F + C.act g G := by
-  cases g <;> ext <;> simp [act, add_smul, map_add] <;> abel
-
-theorem act_zero (g : FGate w) : C.act g 0 = 0 := by
-  cases g <;> ext <;> simp [act]
-
 /-- The action of a list of gates, applied in order. -/
 def run (gs : List (FGate w)) (F : FFrame ι) : FFrame ι := gs.foldl (fun F g => C.act g F) F
 

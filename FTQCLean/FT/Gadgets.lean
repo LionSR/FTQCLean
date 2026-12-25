@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Semantics.CircuitBridge
+import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.CSS
@@ -99,6 +101,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix Module
 open scoped Kronecker
+open AncillaMeas (toMatrix_mulVec_apply)
 
 namespace Gadget
 
@@ -970,7 +973,7 @@ theorem steaneEC_X_propagation [DecidableEq ι] (e_x e_z a_x a_z : ι → F2) :
   · simp [Pauli.transversalCNOTFun]
 
 /-- Helper: every codeword of a CSS code `C` is supported on `C.C_Z.dual`. -/
-private theorem cssCode_codeSpace_support [DecidableEq ι] {C : CSSCode ι}
+theorem cssCode_codeSpace_support [DecidableEq ι] {C : CSSCode ι}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) {y : ι → F2}
     (hy : y ∉ C.C_Z.dual) : ψ y = 0 := by
   rw [LinearCode.mem_dual] at hy
@@ -1336,7 +1339,7 @@ theorem steaneEC_Z_propagation (e_x e_z a_x a_z : ι → F2) :
   · simp [transversalCNOTRevAut, transversalCNOTRevFun]
 
 /-- Helper: every codeword of a CSS code `C` is invariant under translation by `C.C_X`. -/
-private theorem cssCode_codeSpace_shift [DecidableEq ι] {C : CSSCode ι}
+theorem cssCode_codeSpace_shift [DecidableEq ι] {C : CSSCode ι}
     {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) (y : ι → F2) {x : ι → F2}
     (hx : x ∈ C.C_X) : ψ (y + x) = ψ y := by
   have hfix := congrFun (hψ (Pauli.ofX x) (CSSCode.ofX_mem_toStabCode hx)) y
@@ -1832,22 +1835,6 @@ private theorem commute_measProj_toMatrix {P Q : Pauli α} (h : Commute P Q) (b 
   simp only [Pauli.measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,
     Matrix.mul_one, Matrix.one_mul, hM]
 
-private theorem toMatrix_signed_eq_smul (b : F2) (P : Pauli α) :
-    Pauli.toMatrix (Pauli.signed b P) = ((-1 : ℂ) ^ b.val) • Pauli.toMatrix P := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simp
-  · simp [Pauli.toMatrix_neg, show (1 : F2).val = 1 from rfl]
-
-private theorem measProj_mul_toMatrix_self {P : Pauli α} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.toMatrix P = ((-1 : ℂ) ^ b.val) • Pauli.measProj P b := by
-  have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
-  have hsign : (-1 : ℂ) ^ b.val * (-1 : ℂ) ^ b.val = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  have hcoef : (-1 : ℂ) ^ b.val * ((-1 : ℂ) ^ b.val * (1 / 2)) = 1 / 2 := by
-    rw [← mul_assoc, hsign, one_mul]
-  simp only [Pauli.measProj, toMatrix_signed_eq_smul, Matrix.smul_mul, Matrix.add_mul,
-    Matrix.one_mul, hsq, smul_add, smul_smul, mul_comm (1 / 2 : ℂ), hcoef, add_comm]
-
 private theorem setPairwise_commute_fun {M : Type*} [Mul M] {γ : Type*} {f : γ → M}
     (hc : ∀ i j, Commute (f i) (f j)) (s : Set γ) :
     s.Pairwise (Function.onFun Commute f) :=
@@ -1887,7 +1874,7 @@ private theorem jointMeasProj_mul_toMatrix_gen [Fintype β] (G : β → Pauli α
     intro k _
     exact commute_measProj_toMatrix (hcomm k j) (b k)
   rw [Matrix.mul_assoc, hcomm_erase.eq, ← Matrix.mul_assoc,
-    measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
+    FTQCLean.Semantics.measProj_mul_toMatrix_self (hH j) (b j), Matrix.smul_mul]
 
 private theorem jointMeasProj_mul_toMatrix_prod [Fintype β] (G : β → Pauli α)
     (hH : ∀ j, (G j).IsHermitian) (hcomm : ∀ i j, Commute (G i) (G j)) (b : β → F2)
@@ -1954,10 +1941,6 @@ def blockEmbed (b : Fin 3) : Pauli ι →* Pauli (Fin 3 × ι) where
 
 @[simp] theorem blockEmbed_phase (b : Fin 3) (P : Pauli ι) :
     (blockEmbed b P).phase = P.phase := rfl
-
-theorem blockEmbed_scalar (b : Fin 3) (k : ZMod 4) :
-    blockEmbed b (Pauli.scalar k : Pauli ι) = Pauli.scalar k := by
-  ext ⟨c, i⟩ <;> simp
 
 theorem form_blockEmbed_same (b : Fin 3) (P Q : Pauli ι) :
     Symp.form (blockEmbed b P).toSymp (blockEmbed b Q).toSymp = Symp.form P.toSymp Q.toSymp := by
@@ -2964,19 +2947,6 @@ theorem Z_zero_mul_Z_mem_catStab {w : ℕ} (i : Fin w) :
   · rw [← catGen_of_ne_zero hi]
     exact Subgroup.subset_closure ⟨i, rfl⟩
 
-private theorem pauli_toMatrix_mulVec {α : Type*} [Fintype α] [DecidableEq α]
-    (P : Pauli α) (ψ : (α → F2) → ℂ) (t : α → F2) :
-    (Pauli.toMatrix P *ᵥ ψ) t =
-      Complex.I ^ P.phase.val * (-1 : ℂ) ^ (P.z ⬝ᵥ (t + P.x)).val * ψ (t + P.x) := by
-  have hxx : P.x + P.x = 0 := funext fun i => F2.add_self (P.x i)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single (t + P.x)]
-  · rw [Pauli.toMatrix_apply, add_assoc, hxx, add_zero, ite_eq_left rfl]
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply]
-    have hne : t ≠ s + P.x := fun h => hs (by rw [h, add_assoc, hxx, add_zero])
-    simp [hne]
-  · intro habs; exact absurd (Finset.mem_univ _) habs
-
 /-- The `w`-qubit cat state `|cat_w⟩ = (|0…0⟩ + |1…1⟩) / √2`
 (Gottesman, Section 11.1, eq. (11.1), p. 180). -/
 noncomputable def catState (w : ℕ) : (Fin w → F2) → ℂ :=
@@ -2990,7 +2960,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
   unfold catGen
   split_ifs with hi
   · ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [toMatrix_mulVec_apply]
     simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
       zero_dotProduct, one_mul, catState]
     have h0 : s + (fun _ : Fin w => (1 : F2)) = 0 ↔ s = fun _ => 1 := by
@@ -3008,7 +2978,7 @@ theorem catState_mem_codeSpace (w : ℕ) : catState w ∈ (catStab w).codeSpace 
     simp only [h0, h1, add_comm]
   · rw [Z_mul_Z_eq_ofZ]
     ext s
-    rw [pauli_toMatrix_mulVec]
+    rw [toMatrix_mulVec_apply]
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct, one_mul]
     by_cases hs0 : s = 0
@@ -3047,7 +3017,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
   have hconst : ∀ s : Fin w → F2, (∃ i : Fin w, s i ≠ s ⟨0, hw⟩) → φ s = 0 := by
     rintro s ⟨i, hi⟩
     have hfix := congrFun (hφ _ (Z_zero_mul_Z_mem_catStab i)) s
-    rw [Z_mul_Z_eq_ofZ, pauli_toMatrix_mulVec] at hfix
+    rw [Z_mul_Z_eq_ofZ, toMatrix_mulVec_apply] at hfix
     simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero,
       one_mul, add_zero, add_dotProduct, single_dotProduct] at hfix
     have hsum : s ⟨0, hw⟩ + s i = 1 := by
@@ -3061,7 +3031,7 @@ theorem eq_smul_catState_of_mem_codeSpace {w : ℕ} (hw : 0 < w)
     exact (mul_eq_zero.1 h2).resolve_left (by norm_num)
   have h1eq0 : φ (fun _ => 1) = φ 0 := by
     have hfix := congrFun (hφ _ (ofX_all_mem_catStab w)) 0
-    rw [pauli_toMatrix_mulVec] at hfix
+    rw [toMatrix_mulVec_apply] at hfix
     simpa using hfix
   ext s
   by_cases hs0 : s = 0
@@ -3092,7 +3062,7 @@ def catStateH (w : ℕ) : (Fin w → F2) → ℂ :=
 theorem toMatrix_ofZ_all_mulVec_catStateH (w : ℕ) :
     Pauli.toMatrix (Pauli.ofZ (fun _ : Fin w => 1)) *ᵥ catStateH w = catStateH w := by
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [toMatrix_mulVec_apply]
   simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, ZMod.val_zero, pow_zero, one_mul,
     add_zero, dotProduct, catStateH]
   by_cases h : ∑ j : Fin w, s j = 0
@@ -3107,7 +3077,7 @@ theorem toMatrix_X_mul_X_mulVec_catStateH {w : ℕ} (i j : Fin w) :
     ext k <;> simp [GenPauli.X_def]
   rw [hmul]
   ext s
-  rw [pauli_toMatrix_mulVec]
+  rw [toMatrix_mulVec_apply]
   simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
     zero_dotProduct, one_mul, catStateH, Pi.add_apply]
   have hsum : ∑ k : Fin w,
@@ -3168,46 +3138,6 @@ def shorXCheck (loc : Fin w ↪ ι) : Pauli ι :=
 /-- The weight-`w` `Z`-type check operator `∏ j, Z_{loc j}` on the data register `ι`. -/
 def shorZCheck (loc : Fin w ↪ ι) : Pauli ι :=
   Pauli.ofZ (liftLoc loc (fun _ => 1))
-
-theorem weight_shorXCheck (loc : Fin w ↪ ι) : (shorXCheck loc).weight = w := by
-  have hsupp : (shorXCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorXCheck, GenPauli.ofX_x, GenPauli.ofX_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, or_false, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
-
-theorem weight_shorZCheck (loc : Fin w ↪ ι) : (shorZCheck loc).weight = w := by
-  have hsupp : (shorZCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorZCheck, GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, false_or, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
-
-theorem form_toSymp_shorXCheck (loc : Fin w ↪ ι) (E_d : Pauli ι) :
-    Symp.form E_d.toSymp (shorXCheck loc).toSymp = ∑ j : Fin w, E_d.z (loc j) := by
-  rw [shorXCheck, GenPauli.toSymp_ofX, Symp.form_apply, GenPauli.z_toSymp]
-  simp only [Symp.x_mk, Symp.z_mk, dotProduct_zero, sub_zero, dotProduct_liftLoc]
-  simp [dotProduct]
-
-theorem form_toSymp_shorZCheck (loc : Fin w ↪ ι) (E_d : Pauli ι) :
-    Symp.form E_d.toSymp (shorZCheck loc).toSymp = ∑ j : Fin w, E_d.x (loc j) := by
-  rw [shorZCheck, GenPauli.toSymp_ofZ, Symp.form_apply, GenPauli.x_toSymp]
-  simp only [Symp.x_mk, Symp.z_mk, dotProduct_zero, zero_sub, F2.neg_eq, dotProduct_liftLoc]
-  simp [dotProduct]
 
 /-- Restrict a Pauli operator on `ι ⊕ Fin w` to the data register `ι`. -/
 def dataPart (P : Pauli (ι ⊕ Fin w)) : Pauli ι :=
@@ -3322,7 +3252,7 @@ theorem toMatrix_tensor_mulVec_tensorSum (P : Pauli ι) (Q : Pauli (Fin w))
     Pauli.toMatrix (GenPauli.tensor (P, Q)) *ᵥ tensorSum ψ φ =
       tensorSum (Pauli.toMatrix P *ᵥ ψ) (Pauli.toMatrix Q *ᵥ φ) := by
   ext s
-  simp only [tensorSum, pauli_toMatrix_mulVec]
+  simp only [tensorSum, toMatrix_mulVec_apply]
   have hinl : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inl = (s ∘ Sum.inl) + P.x := rfl
   have hinr : (s + (GenPauli.tensor (P, Q)).x) ∘ Sum.inr = (s ∘ Sum.inr) + Q.x := rfl
   have hdot : (GenPauli.tensor (P, Q)).z ⬝ᵥ (s + (GenPauli.tensor (P, Q)).x) =
@@ -3633,21 +3563,6 @@ private theorem shorXMap_add (loc : Fin w ↪ ι) (s t : ι ⊕ Fin w → F2) :
 /-- The unitary matrix of transversal CNOT (`anc j → data (loc j)`) on `ι ⊕ Fin w`. -/
 def shorXMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   Matrix.of fun t s => if t = shorXMap loc s then 1 else 0
-
-theorem shorXMatrix_mem_unitaryGroup (loc : Fin w ↪ ι) :
-    shorXMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (shorXMatrix loc)ᴴ = shorXMatrix loc := by
-    ext t s
-    simp only [Matrix.conjTranspose_apply, shorXMatrix, Matrix.of_apply]
-    have hiff : s = shorXMap loc t ↔ t = shorXMap loc s :=
-      ⟨fun h => by rw [h, shorXMap_invol], fun h => by rw [h, shorXMap_invol]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
-  ext t s
-  simp only [Matrix.mul_apply, shorXMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, shorXMap_invol]
 
 /-- Conjugation by `shorXMatrix loc` implements `shorXAut loc` on all Pauli matrices. -/
 theorem shorXMatrix_mul_toMatrix (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
@@ -4004,15 +3919,6 @@ theorem shorZAut_eq_noncommProd (loc : Fin w ↪ ι) :
 /-- The unitary diagonal matrix of transversal `CZ (anc j, data (loc j))` on `ι ⊕ Fin w`. -/
 def shorZMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   Matrix.diagonal fun s => (-1 : ℂ) ^ (((s ∘ Sum.inl ∘ loc) ⬝ᵥ (s ∘ Sum.inr)).val)
-
-theorem shorZMatrix_mem_unitaryGroup (loc : Fin w ↪ ι) :
-    shorZMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, shorZMatrix,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with s
-  change star ((-1 : ℂ) ^ (((s ∘ Sum.inl ∘ loc) ⬝ᵥ (s ∘ Sum.inr)).val)) *
-      (-1 : ℂ) ^ (((s ∘ Sum.inl ∘ loc) ⬝ᵥ (s ∘ Sum.inr)).val) = 1
-  rw [star_pow, star_neg, star_one, ← mul_pow, neg_mul_neg, one_mul, one_pow]
 
 /-- Conjugation by `shorZMatrix loc` implements `shorZAut loc` on all Pauli matrices. -/
 theorem shorZMatrix_mul_toMatrix (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :
@@ -4385,21 +4291,6 @@ private theorem shorZCNOTMap_add (loc : Fin w ↪ ι) (s t : ι ⊕ Fin w → F2
 /-- The unitary matrix of transversal CNOT (`data (loc j) → anc j`) on `ι ⊕ Fin w`. -/
 def shorZCNOTMatrix (loc : Fin w ↪ ι) : Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   Matrix.of fun t s => if t = shorZCNOTMap loc s then 1 else 0
-
-theorem shorZCNOTMatrix_mem_unitaryGroup (loc : Fin w ↪ ι) :
-    shorZCNOTMatrix loc ∈ Matrix.unitaryGroup (ι ⊕ Fin w → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (shorZCNOTMatrix loc)ᴴ = shorZCNOTMatrix loc := by
-    ext t s
-    simp only [Matrix.conjTranspose_apply, shorZCNOTMatrix, Matrix.of_apply]
-    have hiff : s = shorZCNOTMap loc t ↔ t = shorZCNOTMap loc s :=
-      ⟨fun h => by rw [h, shorZCNOTMap_invol], fun h => by rw [h, shorZCNOTMap_invol]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
-  ext t s
-  simp only [Matrix.mul_apply, shorZCNOTMatrix, Matrix.of_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, shorZCNOTMap_invol]
 
 /-- Conjugation by `shorZCNOTMatrix loc` implements `shorZCNOTAut loc` on all Pauli matrices. -/
 theorem shorZCNOTMatrix_mul_toMatrix (loc : Fin w ↪ ι) (P : Pauli (ι ⊕ Fin w)) :

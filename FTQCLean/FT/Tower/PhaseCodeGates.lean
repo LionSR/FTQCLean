@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.Quantum.Register.MatrixIdentities
+import FTQCLean.Stabilizer.MBQC
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.IntermediateValue
@@ -113,6 +115,7 @@ Section 13.3 (Figures 13.6, 13.7).
 -/
 
 open Complex Matrix
+open MBQC (pauliZ pauliX)
 
 namespace PhaseCodeGates
 
@@ -120,14 +123,8 @@ namespace PhaseCodeGates
 
 section Single
 
-/-- The Pauli matrix `X`. -/
-def pX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-
 /-- The Pauli matrix `Y`. -/
 def pY : Matrix (Fin 2) (Fin 2) ℂ := !![0, -I; I, 0]
-
-/-- The Pauli matrix `Z`. -/
-def pZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
 
 /-- `√2 Q = Y + Z`, Gottesman's gate `Q` (the single-qubit Clifford gate exchanging `Y` and `Z`)
 without its normalization. -/
@@ -147,42 +144,40 @@ noncomputable def dM (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, exp 
 def ppow (P : Matrix (Fin 2) (Fin 2) ℂ) (k : Fin 2) : Matrix (Fin 2) (Fin 2) ℂ :=
   if k = 0 then 1 else P
 
-theorem qU_eq : qU = pY + pZ := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pZ]
+theorem qU_eq : qU = pY + pauliZ := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pauliZ]
 
 theorem qU_mul_self : qU * qU = 2 • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [qU, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
 /-- `Q Y = Z Q`: `Q` maps `Y` to `Z`. -/
-theorem qU_mul_pY : qU * pY = pZ * qU := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pZ, Matrix.mul_apply, Fin.sum_univ_two]
+theorem qU_mul_pY : qU * pY = pauliZ * qU := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pauliZ, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- `Q Z = Y Q`: `Q` maps `Z` to `Y`. -/
-theorem qU_mul_pZ : qU * pZ = pY * qU := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pZ, Matrix.mul_apply, Fin.sum_univ_two]
+theorem qU_mul_pZ : qU * pauliZ = pY * qU := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pauliZ, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- `Q X = -X Q`: `Q` maps `X` to `-X`. -/
-theorem qU_mul_pX : qU * pX = -(pX * qU) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pX, Matrix.mul_apply, Fin.sum_univ_two]
+theorem qU_mul_pX : qU * pauliX = -(pauliX * qU) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pauliX, Matrix.mul_apply, Fin.sum_univ_two]
 
 theorem pY_mul_self : pY * pY = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [pY, Matrix.mul_apply, Fin.sum_univ_two]
 
-theorem pZ_mul_self : pZ * pZ = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pZ, Matrix.mul_apply, Fin.sum_univ_two]
-
-theorem pX_mul_self : pX * pX = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX, Matrix.mul_apply, Fin.sum_univ_two]
+theorem pX_mul_self : pauliX * pauliX = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [pauliX, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- **The Hadamard gate from `Q` and `S`**: `√2 H = Z S (√2 Q) S`. With the Pauli frame, the gates
 `Q` and `R_{π/4}` generate the single-qubit Clifford gates of `STower` (Gottesman, p. 304: `Q`
 completes the Clifford group). -/
-theorem hU_eq : hU = pZ * sM * qU * sM := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [hU, pZ, sM, qU, Matrix.mul_apply, Fin.sum_univ_two]
+theorem hU_eq : hU = pauliZ * sM * qU * sM := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [hU, pauliZ, sM, qU, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- `S† = Z S`. -/
-theorem sM_conj : sMᴴ = pZ * sM := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [sM, pZ, Matrix.mul_apply, Fin.sum_univ_two]
+theorem sM_conj : sMᴴ = pauliZ * sM := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [sM, pauliZ, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- `S = diag(1, e^{iπ/2})`. -/
 theorem dM_pi_div_two : dM (Real.pi / 2) = sM := by
@@ -198,15 +193,16 @@ theorem ppow_mul_self {P : Matrix (Fin 2) (Fin 2) ℂ} (hP : P * P = 1) (k : Fin
   fin_cases k <;> simp [ppow, hP]
 
 /-- The correction of the `R_{π/4}` gadget is the Pauli `Y`: `S X S† = Y`. -/
-theorem dM_pi_div_two_conj : dM (Real.pi / 2) * pX * (dM (Real.pi / 2))ᴴ = pY := by
+theorem dM_pi_div_two_conj : dM (Real.pi / 2) * pauliX * (dM (Real.pi / 2))ᴴ = pY := by
   rw [dM_pi_div_two]
   ext i j; fin_cases i <;> fin_cases j <;>
-    simp [sM, pX, pY, Matrix.mul_apply, Fin.sum_univ_two]
+    simp [sM, pauliX, pY, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The correction of the `R_{π/8}` gadget is the Clifford gate `e^{-iπ/4} S X`, not a Pauli:
 `T X T† = e^{-iπ/4} S X`. -/
 theorem dM_pi_div_four_conj :
-    dM (Real.pi / 4) * pX * (dM (Real.pi / 4))ᴴ = exp (-(Real.pi / 4 : ℝ) * I) • (sM * pX) := by
+    dM (Real.pi / 4) * pauliX * (dM (Real.pi / 4))ᴴ = exp (-(Real.pi / 4 : ℝ) * I) •
+    (sM * pauliX) := by
   have hc : (starRingEnd ℂ) (exp (Real.pi / 4 * I)) = exp (-(Real.pi / 4 * I)) := by
     rw [← Complex.exp_conj]
     congr 1
@@ -218,10 +214,10 @@ theorem dM_pi_div_four_conj :
     ring
   rw [Complex.exp_pi_div_two_mul_I] at h
   ext i j; fin_cases i <;> fin_cases j
-  · simp [dM, sM, pX, Matrix.mul_apply, Fin.sum_univ_two]
-  · simp [dM, sM, pX, Matrix.mul_apply, Fin.sum_univ_two, hc]
-  · simpa [dM, sM, pX, Matrix.mul_apply, Fin.sum_univ_two] using h
-  · simp [dM, sM, pX, Matrix.mul_apply, Fin.sum_univ_two]
+  · simp [dM, sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two]
+  · simp [dM, sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two, hc]
+  · simpa [dM, sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two] using h
+  · simp [dM, sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two]
 
 end Single
 
@@ -271,30 +267,21 @@ theorem neg_one_pow_fin_add (e a b : Fin 2) :
   fin_cases e <;> fin_cases a <;> fin_cases b <;> simp
 
 theorem ppow_pZ_mulVec (e : Fin 2) (ψ : Fin 2 → ℂ) (a : Fin 2) :
-    (ppow pZ e *ᵥ ψ) a = (-1) ^ (e.val * a.val) * ψ a := by
+    (ppow pauliZ e *ᵥ ψ) a = (-1) ^ (e.val * a.val) * ψ a := by
   fin_cases e <;> fin_cases a <;>
-    simp [ppow, pZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.one_apply]
+    simp [ppow, pauliZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.one_apply]
 
 theorem prod2_zLeft (e : Fin 2) (ψ φ : Fin 2 → ℂ) :
-    prod2 (ppow pZ e *ᵥ ψ) φ = zOn1 e (prod2 ψ φ) := by
+    prod2 (ppow pauliZ e *ᵥ ψ) φ = zOn1 e (prod2 ψ φ) := by
   funext a b; simp only [prod2, zOn1, ppow_pZ_mulVec]; ring
 
 theorem prod2_zRight (e : Fin 2) (ψ φ : Fin 2 → ℂ) :
-    prod2 ψ (ppow pZ e *ᵥ φ) = zOn2 e (prod2 ψ φ) := by
+    prod2 ψ (ppow pauliZ e *ᵥ φ) = zOn2 e (prod2 ψ φ) := by
   funext a b; simp only [prod2, zOn2, ppow_pZ_mulVec]; ring
 
 theorem neg_one_pow_add_fin (e f a : Fin 2) :
     ((-1 : ℂ) ^ ((e + f).val * a.val)) = (-1) ^ (e.val * a.val) * (-1) ^ (f.val * a.val) := by
   fin_cases e <;> fin_cases f <;> fin_cases a <;> simp
-
-theorem zOn1_zOn1 (e f : Fin 2) (v : V2) : zOn1 e (zOn1 f v) = zOn1 (e + f) v := by
-  funext a b; simp only [zOn1, neg_one_pow_add_fin]; ring
-
-theorem zOn2_zOn2 (e f : Fin 2) (v : V2) : zOn2 e (zOn2 f v) = zOn2 (e + f) v := by
-  funext a b; simp only [zOn2, neg_one_pow_add_fin]; ring
-
-theorem zOn1_zOn2 (e f : Fin 2) (v : V2) : zOn1 e (zOn2 f v) = zOn2 f (zOn1 e v) := by
-  funext a b; simp only [zOn1, zOn2]; ring
 
 /-- A phase fault on the control commutes with the `CNOT`. -/
 theorem cnot12_zOn1 (e : Fin 2) (v : V2) : cnot12 (zOn1 e v) = zOn1 e (cnot12 v) := rfl
@@ -315,7 +302,7 @@ theorem xMeas1_zOn1 (m e : Fin 2) (v : V2) : xMeas1 m (zOn1 e v) = xMeas1 (m + e
   funext b; fin_cases m <;> fin_cases e <;> simp [xMeas1, zOn1]
 
 /-- A phase fault on the other qubit is left on it. -/
-theorem xMeas1_zOn2 (m e : Fin 2) (v : V2) : xMeas1 m (zOn2 e v) = ppow pZ e *ᵥ xMeas1 m v := by
+theorem xMeas1_zOn2 (m e : Fin 2) (v : V2) : xMeas1 m (zOn2 e v) = ppow pauliZ e *ᵥ xMeas1 m v := by
   funext b; simp only [xMeas1, zOn2, ppow_pZ_mulVec]; ring
 
 /-- A phase fault before a `Z` measurement changes only the sign. -/
@@ -323,7 +310,7 @@ theorem zMeas1_zOn1 (m e : Fin 2) (v : V2) :
     zMeas1 m (zOn1 e v) = (-1 : ℂ) ^ (e.val * m.val) • zMeas1 m v := by
   funext b; simp [zMeas1, zOn1]
 
-theorem zMeas1_zOn2 (m e : Fin 2) (v : V2) : zMeas1 m (zOn2 e v) = ppow pZ e *ᵥ zMeas1 m v := by
+theorem zMeas1_zOn2 (m e : Fin 2) (v : V2) : zMeas1 m (zOn2 e v) = ppow pauliZ e *ᵥ zMeas1 m v := by
   funext b; simp only [zMeas1, zOn2, ppow_pZ_mulVec]
 
 /-! #### Figure 15.10: the `Q` gadget -/
@@ -361,8 +348,8 @@ anywhere in the gadget is a Pauli fault of the logical `Q` location (an `X`, `Y`
 gadget does not preserve the bias, as `Q` itself maps `Z` to `Y`). -/
 theorem fig1510_faults (ψ : Fin 2 → ℂ) (a b c d m : Fin 2) :
     ppow pY (1 - m) *ᵥ xMeas1 m (zOn1 c (zOn2 d (cnot12
-        (prod2 (ppow pZ a *ᵥ ψ) (ppow pZ b *ᵥ yAnc))))) =
-      (ppow pY (1 - m) * ppow pZ (b + d) * ppow pY (1 - (m + a + b + c))) *ᵥ (qU *ᵥ ψ) := by
+        (prod2 (ppow pauliZ a *ᵥ ψ) (ppow pauliZ b *ᵥ yAnc))))) =
+      (ppow pY (1 - m) * ppow pauliZ (b + d) * ppow pY (1 - (m + a + b + c))) *ᵥ (qU *ᵥ ψ) := by
   have hv : zOn1 c (zOn2 d (cnot12 (zOn1 a (zOn2 b (prod2 ψ yAnc))))) =
       zOn1 (a + b + c) (zOn2 (b + d) (cnot12 (prod2 ψ yAnc))) := by
     rw [cnot12_zOn1, cnot12_zOn2]
@@ -379,30 +366,31 @@ for one qubit; `HierarchyTeleportation.compressed_teleportation` on `n` qubits):
 magic ancilla `|0⟩ + e^{iθ}|1⟩`, a `CNOT` from the ancilla into `|ψ⟩`, and the `Z` measurement of
 `|ψ⟩` with outcome `m` leave the ancilla in `D X^m |ψ⟩`, `D = diag(1, e^{iθ})`. -/
 theorem rGadget (θ : ℝ) (ψ : Fin 2 → ℂ) (m : Fin 2) :
-    zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) = (dM θ * ppow pX m) *ᵥ ψ := by
+    zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) = (dM θ * ppow pauliX m) *ᵥ ψ := by
   funext b
   fin_cases m <;> fin_cases b <;>
-    simp [zMeas1, cnot21, prod2, dAnc, dM, ppow, pX, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+    simp [zMeas1, cnot21, prod2, dAnc, dM, ppow, pauliX, Matrix.mulVec, dotProduct,
+      Fin.sum_univ_two,
       Matrix.mul_apply] <;> ring
 
 /-- **The `R` gadget is correct**: the correction `D X^m D†` restores `D |ψ⟩`. -/
 theorem rGadget_corrected (θ : ℝ) (ψ : Fin 2 → ℂ) (m : Fin 2) :
-    (dM θ * ppow pX m * (dM θ)ᴴ) *ᵥ zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) = dM θ *ᵥ ψ := by
+    (dM θ * ppow pauliX m * (dM θ)ᴴ) *ᵥ zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) = dM θ *ᵥ ψ := by
   rw [rGadget, Matrix.mulVec_mulVec]
   congr 1
-  calc dM θ * ppow pX m * (dM θ)ᴴ * (dM θ * ppow pX m)
-      = dM θ * (ppow pX m * ((dM θ)ᴴ * dM θ) * ppow pX m) := by simp only [Matrix.mul_assoc]
+  calc dM θ * ppow pauliX m * (dM θ)ᴴ * (dM θ * ppow pauliX m)
+      = dM θ * (ppow pauliX m * ((dM θ)ᴴ * dM θ) * ppow pauliX m) := by simp only [Matrix.mul_assoc]
     _ = dM θ := by rw [dM_conj_mul, Matrix.mul_one, ppow_mul_self pX_mul_self, Matrix.mul_one]
 
 /-- The correction of the `R` gadget commutes with a phase error up to the sign `(-1)^{k m}`. -/
 theorem rCorr_mul_ppow_pZ (θ : ℝ) (m k : Fin 2) :
-    dM θ * ppow pX m * (dM θ)ᴴ * ppow pZ k =
-      ((-1 : ℂ) ^ (k.val * m.val)) • (ppow pZ k * (dM θ * ppow pX m * (dM θ)ᴴ)) := by
+    dM θ * ppow pauliX m * (dM θ)ᴴ * ppow pauliZ k =
+      ((-1 : ℂ) ^ (k.val * m.val)) • (ppow pauliZ k * (dM θ * ppow pauliX m * (dM θ)ᴴ)) := by
   ext i j
   fin_cases m <;> fin_cases k <;> fin_cases i <;> fin_cases j <;>
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply,
       Matrix.conjTranspose_apply] <;>
-    simp [dM, ppow, pX, pZ, Matrix.one_apply]
+    simp [dM, ppow, pauliX, pauliZ, Matrix.one_apply]
 
 /-- **The `R` gadgets preserve the bias.** Let the gadget suffer phase faults `Z^a` on `|ψ⟩` and
 `Z^b` on the magic ancilla before the `CNOT`, and `Z^c`, `Z^d` on the two qubits after it. With the
@@ -410,10 +398,10 @@ recorded outcome `m` (a phase fault does not flip a `Z` measurement) and its cor
 `D X^m D†`, the output is `± Z^{a+b+d} D |ψ⟩`: every phase fault of the `R_{π/4}` and `R_{π/8}`
 gadgets is a phase error of the output. -/
 theorem rGadget_faults (θ : ℝ) (ψ : Fin 2 → ℂ) (a b c d m : Fin 2) :
-    (dM θ * ppow pX m * (dM θ)ᴴ) *ᵥ zMeas1 m (zOn1 c (zOn2 d (cnot21
-        (prod2 (ppow pZ a *ᵥ ψ) (ppow pZ b *ᵥ dAnc θ))))) =
+    (dM θ * ppow pauliX m * (dM θ)ᴴ) *ᵥ zMeas1 m (zOn1 c (zOn2 d (cnot21
+        (prod2 (ppow pauliZ a *ᵥ ψ) (ppow pauliZ b *ᵥ dAnc θ))))) =
       ((-1 : ℂ) ^ ((a + c).val * m.val) * (-1) ^ ((a + b + d).val * m.val)) •
-        (ppow pZ (a + b + d) *ᵥ (dM θ *ᵥ ψ)) := by
+        (ppow pauliZ (a + b + d) *ᵥ (dM θ *ᵥ ψ)) := by
   have hv : zOn1 c (zOn2 d (cnot21 (zOn1 a (zOn2 b (prod2 ψ (dAnc θ)))))) =
       zOn1 (a + c) (zOn2 (a + b + d) (cnot21 (prod2 ψ (dAnc θ)))) := by
     rw [cnot21_zOn1, cnot21_zOn2]
@@ -429,24 +417,25 @@ fault): the correction of the wrong outcome leaves `(D X D†) D |ψ⟩`. For `R
 Pauli error `Y` (`dM_pi_div_two_conj`); for `R_{π/8}` it is the Clifford error `e^{-iπ/4} S X`
 (`dM_pi_div_four_conj`), which is not a Pauli error (`sM_mul_pX_ne_smul_pauli`). -/
 theorem rGadget_flip (θ : ℝ) (ψ : Fin 2 → ℂ) (m : Fin 2) :
-    (dM θ * ppow pX (m + 1) * (dM θ)ᴴ) *ᵥ zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) =
-      (dM θ * pX * (dM θ)ᴴ) *ᵥ (dM θ *ᵥ ψ) := by
+    (dM θ * ppow pauliX (m + 1) * (dM θ)ᴴ) *ᵥ zMeas1 m (cnot21 (prod2 ψ (dAnc θ))) =
+      (dM θ * pauliX * (dM θ)ᴴ) *ᵥ (dM θ *ᵥ ψ) := by
   rw [rGadget, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
   refine congrArg (· *ᵥ ψ) ?_
-  have hX : ppow pX (m + 1) * ppow pX m = pX := by
+  have hX : ppow pauliX (m + 1) * ppow pauliX m = pauliX := by
     fin_cases m <;> simp [ppow]
-  calc dM θ * ppow pX (m + 1) * (dM θ)ᴴ * (dM θ * ppow pX m)
-      = dM θ * (ppow pX (m + 1) * ((dM θ)ᴴ * dM θ) * ppow pX m) := by
+  calc dM θ * ppow pauliX (m + 1) * (dM θ)ᴴ * (dM θ * ppow pauliX m)
+      = dM θ * (ppow pauliX (m + 1) * ((dM θ)ᴴ * dM θ) * ppow pauliX m) := by
         simp only [Matrix.mul_assoc]
-    _ = dM θ * pX * (dM θ)ᴴ * dM θ := by
+    _ = dM θ * pauliX * (dM θ)ᴴ * dM θ := by
         rw [dM_conj_mul, Matrix.mul_one, hX, Matrix.mul_assoc, dM_conj_mul, Matrix.mul_one]
 
 /-- **`S X` is not a multiple of a Pauli matrix**, so the error of a flipped record in the
 `R_{π/8}` gadget is not a Pauli error. -/
 theorem sM_mul_pX_ne_smul_pauli (c : ℂ) :
-    sM * pX ≠ c • 1 ∧ sM * pX ≠ c • pX ∧ sM * pX ≠ c • pY ∧ sM * pX ≠ c • pZ := by
-  have e01 : (sM * pX) 0 1 = 1 := by simp [sM, pX, Matrix.mul_apply, Fin.sum_univ_two]
-  have e10 : (sM * pX) 1 0 = I := by simp [sM, pX, Matrix.mul_apply, Fin.sum_univ_two]
+    sM * pauliX ≠ c • 1 ∧ sM * pauliX ≠ c • pauliX ∧ sM * pauliX ≠ c • pY ∧ sM * pauliX ≠ c •
+    pauliZ := by
+  have e01 : (sM * pauliX) 0 1 = 1 := by simp [sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two]
+  have e10 : (sM * pauliX) 1 0 = I := by simp [sM, pauliX, Matrix.mul_apply, Fin.sum_univ_two]
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
   · have h1 := congrFun (congrFun h 0) 1
     rw [e01, Matrix.smul_apply] at h1
@@ -454,11 +443,11 @@ theorem sM_mul_pX_ne_smul_pauli (c : ℂ) :
   · have h1 : (1 : ℂ) = c := by
       have h' := congrFun (congrFun h 0) 1
       rw [e01, Matrix.smul_apply] at h'
-      simpa [pX] using h'
+      simpa [pauliX] using h'
     have h2 : I = c := by
       have h' := congrFun (congrFun h 1) 0
       rw [e10, Matrix.smul_apply] at h'
-      simpa [pX] using h'
+      simpa [pauliX] using h'
     simpa using congrArg Complex.re (h2.trans h1.symm)
   · have h2 : c * I = 1 * I := by
       have h' := congrFun (congrFun h 1) 0
@@ -472,7 +461,7 @@ theorem sM_mul_pX_ne_smul_pauli (c : ℂ) :
     simp [Complex.ext_iff] at h1
   · have h1 := congrFun (congrFun h 0) 1
     rw [e01, Matrix.smul_apply] at h1
-    simp [pZ] at h1
+    simp [pauliZ] at h1
 
 end Gadget
 
@@ -492,29 +481,30 @@ def p0 : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, 0]
 def p1 : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; 0, 1]
 
 /-- **`CNOT`** (control the first qubit): `|0⟩⟨0| ⊗ I + |1⟩⟨1| ⊗ X`. -/
-def cnotM : M4 := p0 ⊗ₖ 1 + p1 ⊗ₖ pX
+def cnotM : M4 := p0 ⊗ₖ 1 + p1 ⊗ₖ pauliX
 
 /-- A phase fault on the target, `I ⊗ Z`. -/
-def z2 : M4 := 1 ⊗ₖ pZ
+def z2 : M4 := 1 ⊗ₖ pauliZ
 
 /-- **Gottesman's Hamiltonian is `CNOT`**: `ℋ = ½ (I + Z) ⊗ I + ½ (I - Z) ⊗ X = CNOT`. -/
 theorem hamiltonian_eq :
-    (1 / 2 : ℂ) • ((1 + pZ) ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) + (1 / 2 : ℂ) • ((1 - pZ) ⊗ₖ pX) =
+    (1 / 2 : ℂ) • ((1 + pauliZ) ⊗ₖ (1 : Matrix (Fin 2) (Fin 2) ℂ)) + (1 / 2 : ℂ) •
+    ((1 - pauliZ) ⊗ₖ pauliX) =
       cnotM := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [cnotM, p0, p1, pZ, pX] <;> norm_num
+    simp [cnotM, p0, p1, pauliZ, pauliX] <;> norm_num
 
 theorem cnotM_mul_self : cnotM * cnotM = 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [cnotM, p0, p1, pX, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
+    simp [cnotM, p0, p1, pauliX, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
       Matrix.one_apply]
 
 theorem cnotM_conjTranspose : cnotMᴴ = cnotM := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [cnotM, p0, p1, pX]
+    simp [cnotM, p0, p1, pauliX]
 
 /-- **The evolution `e^{-iθℋ}` under the Hamiltonian `ℋ = CNOT`**: since `ℋ² = I`,
 `e^{-iθℋ} = cos θ I - i sin θ ℋ`. -/
@@ -526,7 +516,7 @@ theorem evol_zero : evol 0 = 1 := by simp [evol]
 theorem evol_add (s t : ℝ) : evol s * evol t = evol (s + t) := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [evol, cnotM, p0, p1, pX, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
+    simp [evol, cnotM, p0, p1, pauliX, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
       Matrix.one_apply, Real.cos_add, Real.sin_add] <;> ring_nf <;> simp [Complex.I_sq] <;> ring
 
 /-- **The evolution for the time `π/2` is `CNOT`**, up to the global phase `-i` (Gottesman writes
@@ -538,10 +528,10 @@ theorem evol_pi_div_two : evol (Real.pi / 2) = (-I) • cnotM := by
 operator: `e^{-iθℋ} (I ⊗ Z) e^{iθℋ} = cos² θ (I ⊗ Z) + sin² θ (Z ⊗ Z) - cos θ sin θ (I - Z) ⊗ Y`. -/
 theorem evol_conj_z2 (θ : ℝ) :
     evol θ * z2 * evol (-θ) = ((Real.cos θ ^ 2 : ℝ) : ℂ) • z2 + ((Real.sin θ ^ 2 : ℝ) : ℂ) •
-      (pZ ⊗ₖ pZ) - ((Real.cos θ * Real.sin θ : ℝ) : ℂ) • ((1 - pZ) ⊗ₖ pY) := by
+      (pauliZ ⊗ₖ pauliZ) - ((Real.cos θ * Real.sin θ : ℝ) : ℂ) • ((1 - pauliZ) ⊗ₖ pY) := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [evol, z2, cnotM, p0, p1, pX, pY, pZ, Matrix.mul_apply, Fintype.sum_prod_type,
+    simp [evol, z2, cnotM, p0, p1, pauliX, pY, pauliZ, Matrix.mul_apply, Fintype.sum_prod_type,
       Fin.sum_univ_two, Matrix.one_apply] <;> ring_nf <;> simp [Complex.I_sq, sub_eq_add_neg]
 
 /-- **Eqs. (15.12)-(15.13)**: a phase fault on the target halfway through the evolution of `CNOT`
@@ -550,7 +540,7 @@ eq. (15.13) prints the coefficient `2` in front of `(I - Z) ⊗ Y`; the correct 
 as the unitarity of the error requires: `errMid_eq`.) -/
 theorem eq_15_13 :
     evol (Real.pi / 4) * z2 * evol (-(Real.pi / 4)) * cnotM =
-      (1 / 2 : ℂ) • (z2 - (1 - pZ) ⊗ₖ pY + pZ ⊗ₖ pZ) * cnotM := by
+      (1 / 2 : ℂ) • (z2 - (1 - pauliZ) ⊗ₖ pY + pauliZ ⊗ₖ pauliZ) * cnotM := by
   have hc : Real.cos (Real.pi / 4) ^ 2 = 1 / 2 := by
     rw [Real.cos_pi_div_four, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]; norm_num
   have hs : Real.sin (Real.pi / 4) ^ 2 = 1 / 2 := by
@@ -566,21 +556,22 @@ theorem eq_15_13 :
 /-- **The error left by a mid-gate phase fault**: `½ [I ⊗ Z - (I - Z) ⊗ Y + Z ⊗ Z] =
 |0⟩⟨0| ⊗ Z - |1⟩⟨1| ⊗ Y`, a phase error on the target if the control is `0` and a `Y` error if it
 is `1` ("the second qubit could have either a `Y` or a `Z` error"). -/
-theorem errMid_eq : (1 / 2 : ℂ) • (z2 - (1 - pZ) ⊗ₖ pY + pZ ⊗ₖ pZ) = p0 ⊗ₖ pZ - p1 ⊗ₖ pY := by
+theorem errMid_eq : (1 / 2 : ℂ) • (z2 - (1 - pauliZ) ⊗ₖ pY + pauliZ ⊗ₖ pauliZ) =
+    p0 ⊗ₖ pauliZ - p1 ⊗ₖ pY := by
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [z2, p0, p1, pY, pZ] <;> ring
+    simp [z2, p0, p1, pY, pauliZ] <;> ring
 
 /-- The error left by a mid-gate phase fault is not diagonal: it is not a phase error. -/
-theorem errMid_not_isDiag : ¬ Matrix.IsDiag (p0 ⊗ₖ pZ - p1 ⊗ₖ pY : M4) := by
+theorem errMid_not_isDiag : ¬ Matrix.IsDiag (p0 ⊗ₖ pauliZ - p1 ⊗ₖ pY : M4) := by
   intro h
   have := h (show ((1 : Fin 2), (0 : Fin 2)) ≠ ((1 : Fin 2), (1 : Fin 2)) by decide)
-  simp [p0, p1, pY, pZ] at this
+  simp [p0, p1, pY, pauliZ] at this
 
 /-- **The faulty `CNOT` itself**: with the phase fault at the time `π/4` of the evolution of time
 `π/2`, the gate performed is `-i (|0⟩⟨0| ⊗ Z - |1⟩⟨1| ⊗ Y) CNOT`. -/
 theorem faulty_cnot :
-    evol (Real.pi / 4) * z2 * evol (Real.pi / 4) = (-I) • ((p0 ⊗ₖ pZ - p1 ⊗ₖ pY) * cnotM) := by
+    evol (Real.pi / 4) * z2 * evol (Real.pi / 4) = (-I) • ((p0 ⊗ₖ pauliZ - p1 ⊗ₖ pY) * cnotM) := by
   have e : evol (Real.pi / 4) * z2 * evol (Real.pi / 4) =
       evol (Real.pi / 4) * z2 * evol (-(Real.pi / 4)) * evol (Real.pi / 2) := by
     rw [Matrix.mul_assoc _ (evol _) (evol _), evol_add]
@@ -597,14 +588,6 @@ def effErr {n : Type*} [Fintype n] (U : ℝ → Matrix n n ℂ) (P : Matrix n n 
     Matrix n n ℂ :=
   U T * (U t)ᴴ * P * U t * (U T)ᴴ
 
-theorem conjTranspose_mul_self_of_mem {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (h : A ∈ unitaryGroup n ℂ) : Aᴴ * A = 1 :=
-  (Matrix.mem_unitaryGroup_iff').mp h
-
-theorem mul_conjTranspose_self_of_mem {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    (h : A ∈ unitaryGroup n ℂ) : A * Aᴴ = 1 :=
-  (Matrix.mem_unitaryGroup_iff).mp h
-
 /-- **A gate whose evolution commutes with the fault preserves it** (Gottesman, p. 301: "When the
 Hamiltonian commutes with the error, it doesn't matter when the error occurs relative to the
 gate"): if every `U t` commutes with `P`, the effective error of `P` at any time is `P`. -/
@@ -612,17 +595,17 @@ theorem effErr_of_commute {n : Type*} [Fintype n] [DecidableEq n] (U : ℝ → M
     (P : Matrix n n ℂ) (hU : ∀ t, U t ∈ unitaryGroup n ℂ) (hc : ∀ t, U t * P = P * U t)
     (t T : ℝ) : effErr U P t T = P := by
   have h1 : (U t)ᴴ * P * U t = P := by
-    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, conjTranspose_mul_self_of_mem (hU t),
+    rw [Matrix.mul_assoc, ← hc t, ← Matrix.mul_assoc, conjTranspose_mul_of_mem_unitaryGroup (hU t),
       Matrix.one_mul]
   calc effErr U P t T = U T * ((U t)ᴴ * P * U t) * (U T)ᴴ := by
         simp only [effErr, Matrix.mul_assoc]
-    _ = P := by rw [h1, hc T, Matrix.mul_assoc, mul_conjTranspose_self_of_mem (hU T),
+    _ = P := by rw [h1, hc T, Matrix.mul_assoc, mul_conjTranspose_of_mem_unitaryGroup (hU T),
         Matrix.mul_one]
 
 /-- The phase fault on the target is diagonal. -/
 theorem z2_eq_diagonal : z2 = Matrix.diagonal fun x => if x.2 = 0 then 1 else -1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> simp [z2, pZ]
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;> simp [z2, pauliZ]
 
 theorem z2_mul_self : z2 * z2 = 1 := by
   rw [z2_eq_diagonal, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
@@ -702,12 +685,12 @@ theorem no_biasPreserving_cnot (U : ℝ → M4) (hU : Continuous U)
     have e : effErr U z2 t 1 * effErr U z2 t 1 = U 1 * (U t)ᴴ * z2 * (U t * ((U 1)ᴴ * U 1) *
         (U t)ᴴ) * z2 * U t * (U 1)ᴴ := by
       simp only [effErr, Matrix.mul_assoc]
-    rw [e, conjTranspose_mul_self_of_mem (hu 1), Matrix.mul_one,
-      mul_conjTranspose_self_of_mem (hu t), Matrix.mul_one,
+    rw [e, conjTranspose_mul_of_mem_unitaryGroup (hu 1), Matrix.mul_one,
+      mul_conjTranspose_of_mem_unitaryGroup (hu t), Matrix.mul_one,
       show U 1 * (U t)ᴴ * z2 * z2 * U t * (U 1)ᴴ = U 1 * ((U t)ᴴ * (z2 * z2) * U t) * (U 1)ᴴ by
         simp only [Matrix.mul_assoc],
-      z2_mul_self, Matrix.mul_one, conjTranspose_mul_self_of_mem (hu t), Matrix.mul_one,
-      mul_conjTranspose_self_of_mem (hu 1)]
+      z2_mul_self, Matrix.mul_one, conjTranspose_mul_of_mem_unitaryGroup (hu t), Matrix.mul_one,
+      mul_conjTranspose_of_mem_unitaryGroup (hu 1)]
   have hpm : ∀ t ∈ Set.Icc (0 : ℝ) 1, effErr U z2 t 1 k k = 1 ∨ effErr U z2 t 1 k k = -1 :=
     fun t ht => by
       have hd := hcon t ht
@@ -724,12 +707,12 @@ theorem no_biasPreserving_cnot (U : ℝ → M4) (hU : Continuous U)
       continuous_const).matrix_mul hU).matrix_mul continuous_const)
   have hf0 : (effErr U z2 0 1 k k).re = -1 := by
     rw [effErr, h0, h1, cnotM_conjTranspose]
-    simp [k, cnotM, z2, p0, p1, pX, pZ, Matrix.mul_apply, Fintype.sum_prod_type,
+    simp [k, cnotM, z2, p0, p1, pauliX, pauliZ, Matrix.mul_apply, Fintype.sum_prod_type,
       Fin.sum_univ_two]
   have hf1 : (effErr U z2 1 1 k k).re = 1 := by
     rw [effErr, h1, cnotM_conjTranspose, cnotM_mul_self, Matrix.one_mul, Matrix.mul_assoc,
       cnotM_mul_self, Matrix.mul_one]
-    simp [k, z2, pZ]
+    simp [k, z2, pauliZ]
   obtain ⟨t, ht, hft⟩ := intermediate_value_Icc (zero_le_one' ℝ) hcont.continuousOn
     (show (0 : ℝ) ∈ Set.Icc ((effErr U z2 0 1 k k).re) ((effErr U z2 1 1 k k).re) by
       rw [hf0, hf1]; constructor <;> norm_num)
@@ -770,7 +753,7 @@ phase errors `Z^{e₁}` and `Z^{e₂}` on qubits `1` and `2` only: the faults on
 are single (correctable) phase errors, while a phase fault on the injected qubit is the logical
 error `Z̄ = Z ⊗ Z ⊗ Z` acting as `Z` on `|φ⟩`. -/
 theorem encode_faults (φ : Fin 2 → ℂ) (e₀ e₁ e₂ : Fin 2) :
-    encode (zOn3 e₀ e₁ e₂ (encIn φ)) = zOn3 0 e₁ e₂ (encode (encIn (ppow pZ e₀ *ᵥ φ))) := by
+    encode (zOn3 e₀ e₁ e₂ (encIn φ)) = zOn3 0 e₁ e₂ (encode (encIn (ppow pauliZ e₀ *ᵥ φ))) := by
   funext a b c
   simp only [encode, zOn3, encIn, ppow_pZ_mulVec, neg_one_pow_fin_add, Fin.val_zero, zero_mul,
     pow_zero, one_mul]
@@ -784,7 +767,7 @@ theorem encode_faults_zero (e₀ e₁ e₂ : Fin 2) :
   congr 3
   funext x
   fin_cases e₀ <;> fin_cases x <;>
-    simp [ppow, pZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.one_apply]
+    simp [ppow, pauliZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.one_apply]
 
 /-- **A phase fault on `|0⟩ + i|1⟩` is a logical error**: `Z (|0⟩ + i|1⟩) = |0⟩ - i|1⟩` is
 orthogonal to `|0⟩ + i|1⟩`, and so are their encodings. Injection of `|0̄⟩ + i|1̄⟩` into the phase
@@ -793,8 +776,8 @@ seven-qubit code, whose transversal `R_{π/4}` is a logical gate,
 `ColorCode2D.tri7_transversalS`). -/
 theorem encode_yAnc_fault_orthogonal :
     ∑ a, ∑ b, ∑ c, star (encode (encIn yAnc) a b c) *
-      encode (encIn (ppow pZ 1 *ᵥ yAnc)) a b c = 0 := by
-  simp [encode, encIn, yAnc, ppow, pZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+      encode (encIn (ppow pauliZ 1 *ᵥ yAnc)) a b c = 0 := by
+  simp [encode, encIn, yAnc, ppow, pauliZ, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 end Inject
 

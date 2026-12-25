@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.Classical.Decoding
 import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.FT.Counting.BadFamily
@@ -138,11 +139,6 @@ theorem hammingNorm_indicator [Fintype ι] [DecidableEq ι] (S : Finset ι) :
     hammingNorm (indicator S) = S.card := by
   rw [← card_support, support_indicator]
 
-/-- Restriction of a binary vector `f : ι → F2` to a finset `C : Finset ι`, zeroing coordinates
-outside `C`. -/
-def restrict [DecidableEq ι] (C : Finset ι) (f : ι → F2) : ι → F2 :=
-  fun i => if i ∈ C then f i else 0
-
 @[simp]
 theorem restrict_apply [DecidableEq ι] (C : Finset ι) (f : ι → F2) (i : ι) :
     restrict C f i = if i ∈ C then f i else 0 :=
@@ -171,7 +167,7 @@ end F2
 namespace PeierlsPrivate
 
 /-- The connected component of `u` inside the induced subgraph `G.induce S`. -/
-private noncomputable def componentOf {V : Type*} (G : SimpleGraph V) (S : Finset V)
+noncomputable def componentOf {V : Type*} (G : SimpleGraph V) (S : Finset V)
     (u : V) : Finset V :=
   open Classical in
   S.filter fun v =>
@@ -763,7 +759,7 @@ theorem mem_connectedClustersGE {G : SimpleGraph V} {d : ℕ}
     C ∈ G.connectedClustersGE d ↔ d ≤ C.card ∧ G.IsConnectedFinset C := by
   simp [connectedClustersGE]
 
-private lemma card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
     {Δ d : ℕ} (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
     [DecidablePred G.IsConnectedFinset] {s : ℕ} (hds : d ≤ s) :
     (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤

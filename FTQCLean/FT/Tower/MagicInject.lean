@@ -239,18 +239,6 @@ theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) 
 def NoMeas (P : List (L × Op Q)) : Prop :=
   ∀ x ∈ P, isMeas x.2 = false
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem NoMeas.map_fst {L' : Type} {P : List (L × Op Q)} (h : NoMeas P) (f : L → L') :
-    NoMeas (P.map fun x => (f x.1, x.2)) := by
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-  exact h x hx
-
-/-- Away from measurements the Heisenberg step does not read the character. -/
-theorem sstep_char (β h p d c c' : Bool) {op : Op Q} (hop : isMeas op = false) (f : Fault)
-    (w : PV Q) : sstep β h p d c op f w = sstep β h p d c' op f w := by
-  cases op <;> simp_all [sstep, hstep, hbase, fsgn, measFlip, isMeas]
-
 theorem sback_char {P : List (L × Op Q)} (hP : NoMeas P) (β had ph dg a a' : L → Bool)
     (F : L → Fault) (W : PW Q) : sback β had ph dg a F P W = sback β had ph dg a' F P W := by
   induction P with
@@ -259,7 +247,7 @@ theorem sback_char {P : List (L × Op Q)} (hP : NoMeas P) (β had ph dg a a' : L
     rw [sback_cons, sback_cons, ih fun y hy => hP y (List.mem_cons_of_mem _ hy)]
     rcases sback β had ph dg a' F P W with _ | w
     · rfl
-    · exact sstep_char _ _ _ _ _ _ (hP x List.mem_cons_self) _ _
+    · exact sstep_mask _ _ _ _ _ _ _ _ _ (hP x List.mem_cons_self)
 
 omit [Fintype Q] in
 theorem fstepS_r [DecidableEq L] (β h p : Bool) (l : L) {op : Op Q} (hop : isMeas op = false)
@@ -310,7 +298,7 @@ theorem sstep_one (β d c : Bool) {op : Op Q} (hop : isMeas op = false) :
   | meas q => simp [isMeas] at hop
   | wait q => simp [sstep, hstep, hbase, fsgn_zero, sgn4]
   | prep q =>
-    cases β <;> simp [sstep, hstep, hbase, fsgn_zero, sgn4, Function.update_eq_self_iff] <;> rfl
+    cases β <;> simp [sstep, hstep, hbase, fsgn_zero, sgn4, Function.update_eq_self_iff]
   | cnot a b h =>
     cases β <;> simp [sstep, hstep, hbase, fsgn_zero, sgn4]
 
@@ -775,22 +763,6 @@ theorem fstepS_plain (β : Bool) (l : L) (op : Op Q) (f : Fault) (s : PSt Q L ×
     fstepS β false false l op f s = pstep β l op f false s := by
   cases op <;> rfl
 
-theorem step_v_out (b : Bool) (l : L) {op : Op Q} (f : PF) (w : Bool) (s : PSt Q L) {z : Q}
-    (hz : z ∉ op.supp) : (step b l op f w s).v z = s.v z := by
-  cases op with
-  | prep q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-  | cnot a c h =>
-    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or] at hz
-    cases b <;> simp [step, Function.update_of_ne hz.1, Function.update_of_ne hz.2]
-  | meas q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    cases b <;> simp [step, Function.update_of_ne hz]
-  | wait q =>
-    simp only [Op.supp, List.mem_singleton] at hz
-    simp [step, Function.update_of_ne hz]
-
 theorem step_v_zero (b : Bool) (l : L) {op : Op Q} (hop : isMeas op = false) (s : PSt Q L)
     (hs : ∀ z ∈ op.supp, s.v z = false) {z : Q} (hz : z ∈ op.supp) :
     (step b l op 0 false s).v z = false := by
@@ -798,9 +770,7 @@ theorem step_v_zero (b : Bool) (l : L) {op : Op Q} (hop : isMeas op = false) (s 
   | prep q =>
     simp only [Op.supp, List.mem_singleton] at hz
     subst hz
-    cases b
-    · simp [step]; rfl
-    · simp [step]
+    cases b <;> simp [step]
   | cnot a c h =>
     have ha := hs a (by simp [Op.supp])
     have hc := hs c (by simp [Op.supp])
@@ -830,7 +800,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
     simp only [pstep]
     rcases hZ x List.mem_cons_self with h | ⟨h, hF⟩
     · have hz' : z ∉ x.2.supp := fun hm => h z hm hz
-      rw [step_v_out _ _ _ _ _ hz', step_v_out _ _ _ _ _ hz']
+      rw [step_v_of_notMem hz', step_v_of_notMem hz']
       exact hs z hz
     · by_cases hm : z ∈ x.2.supp
       · rw [hF]
@@ -838,7 +808,7 @@ theorem frun_zero {P : List (L × Op Q)} (hP : NoMeas P) (Z : Set Q) (β : L →
           (fun z' hz' => (hs z' (h z' hz')).1) hm,
           step_v_zero _ _ (hP x List.mem_cons_self) _
           (fun z' hz' => (hs z' (h z' hz')).2) hm⟩
-      · rw [step_v_out _ _ _ _ _ hm, step_v_out _ _ _ _ _ hm]
+      · rw [step_v_of_notMem hm, step_v_of_notMem hm]
         exact hs z hz
 
 end FrameLocal
@@ -1091,7 +1061,7 @@ theorem foldr_back_eblock [Fintype B] [DecidableEq B] {ι : R → B} (hι : Func
       · subst h
         by_cases hi : i = 2
         · simp [hi]
-        · simp [hi]; rfl
+        · simp [hi]
       · simp [h]
     rw [key, key]
 
@@ -1234,7 +1204,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     (∃ q ∈ x.2.supp, ∃ i, z = (Sum.inl q, i)) ∨ ∃ b i, z = (Sum.inr b, i) := by
   rcases List.mem_append.mp hy with hy | hy
   · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
+    rcases supp_gadOp x.1 x.2 g hz with h | ⟨c, i, h⟩
     · exact Or.inl h
     · exact Or.inr ⟨_, i, h⟩
   · obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
@@ -1242,7 +1212,7 @@ theorem supp_blockProg (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blo
     · rw [dite_eq_left hl] at hy
       rcases List.mem_append.mp hy with hy | hy <;>
       · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-        rcases QLocal.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
+        rcases supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
         · exact Or.inl ⟨q, hq, i, h⟩
         · exact Or.inr ⟨_, i, h⟩
     · rw [dite_eq_right hl] at hy

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ToricSpacetimeDecoding
 import FTQCLean.Codes.Quantum.ToricSpacetimeDEM
+import FTQCLean.FT.Counting.RelativeCyclePeierls
 
 /-!
 # Weighted closed witnesses in a toric spacetime residual
@@ -167,27 +168,6 @@ theorem prob_half_weight_le {w : Finset (Location L T) → ℝ} {p : Location L 
   intro F bad
   exact ⟨S ∩ F, mem_filter.mpr ⟨mem_powerset.mpr inter_subset_left, bad⟩, inter_subset_right⟩
 
-/-- Location-dependent product bound for the moment of a multiplicative fault score.
-Expansion over subsets uses exactly the joint-containment inequalities of local stochastic noise. -/
-private theorem prod_moment_le {ι : Type*} [Fintype ι] [DecidableEq ι] {w : Finset ι → ℝ}
-    {p : ι → ℝ} (noise : IsLocalStochastic w p) (S : Finset ι) (u : ι → ℝ) (hu : ∀ i, 0 ≤ u i) :
-    ∑ F, w F * ∏ i ∈ S, (1 + if i ∈ F then u i else 0) ≤ ∏ i ∈ S, (1 + p i * u i) := by
-  have term (F U : Finset ι) : (∏ i ∈ U, if i ∈ F then u i else 0) =
-      if U ⊆ F then ∏ i ∈ U, u i else 0 := by
-    by_cases H : U ⊆ F
-    · rw [ite_eq_left H]
-      exact prod_congr rfl fun i hi => ite_eq_left (H hi)
-    · rw [ite_eq_right H]
-      obtain ⟨i, hi, hn⟩ := not_subset.mp H
-      exact prod_eq_zero hi (ite_eq_right hn)
-  simp_rw [prod_one_add, Finset.mul_sum]
-  rw [sum_comm]
-  apply sum_le_sum
-  intro U _
-  simp_rw [term, mul_ite, mul_zero]
-  rw [← sum_filter, ← Finset.sum_mul, prod_mul_distrib]
-  exact mul_le_mul_of_nonneg_right (noise.sum_superset_le U) (prod_nonneg fun i _ => hu i)
-
 /-- Exponential-moment bound on a fixed half-faulty witness with spatial cost `h`,
 temporal cost `v` and arbitrary location-dependent rates. The base `b ≥ 1` is free. -/
 theorem half_weight_moment_bound {w : Finset (Location L T) → ℝ} {p : Location L T → ℝ}
@@ -209,7 +189,7 @@ theorem half_weight_moment_bound {w : Finset (Location L T) → ℝ} {p : Locati
           (fun i : Location L T => b ^ (2 * edgeCost h v i))
         rw [filter_mem_eq_inter, prod_pow_eq_pow_sum, ← Finset.mul_sum] at expand
         exact expand.symm
-  apply le_trans _ (prod_moment_le noise S u hu)
+  apply le_trans _ (LabelledCycles.prod_moment_le' noise S u hu)
   rw [Finset.sum_mul, sum_filter]
   apply sum_le_sum
   intro F _

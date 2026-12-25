@@ -123,7 +123,8 @@ theorem isBlockLocal_dconj_gad (j : Fin (n + 2)) (m : M')
     IsBlockLocal (dconj H.code H.eb e₀ (r.toViewRealization.pOp (gadList H.e j) m p))
       (Λ.blk j) := by
   refine isBlockLocal_dconj H.code H.eb e₀ (T' := univ.filter fun q => (H.eb q).1 ∈ Λ.blk j)
-    (fun q hq => (Finset.mem_filter.1 hq).2) (r.isBlockLocal_pOp _ (fun x hx q hq => ?_) m p)
+    (fun q hq => (Finset.mem_filter.1 hq).2) (isBlockLocal_pOp_of_subset r _ (fun x hx q hq => ?_) m
+    p)
   rw [gadList, List.mem_filter, decide_eq_true_eq] at hx
   exact Finset.mem_filter.2 ⟨Finset.mem_univ _, H.fb_gad x j hx.2 (H.blk_sub x q hq)⟩
 
@@ -155,7 +156,7 @@ theorem chanIdeal_meas_of_kraus {j : Fin (n + 2)} (hj : ∀ k, Λ.W.prod k ≠ j
   refine chanIdeal_of_kraus H.gateLocal (Φ.gFilt_isHermitian _ _) (Φ.gFilt_mul_self _ _)
     (Matrix.isSupportedOn_piKron_ite (Λ.blk j) fun b => Φ.filt (ρ b))
     (sum_dconj_conjTranspose_mul H.code H.eb e₀ _
-      (r.toViewRealization.sum_pOp_conjTranspose_mul _ _))
+      (sum_pOp_conjTranspose_mul_pOp r.toViewRealization _ _))
     (H.isBlockLocal_dconj_gad r e₀ j m) A hA fun p => ?_
   rw [hFo, one_kronecker_one, Matrix.one_mul]
 

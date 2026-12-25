@@ -236,10 +236,6 @@ def ecM : Fin 3 → Fin 11 := ![8, 9, 10]
 def progL {X : Type} {n : ℕ} (f : Fin n → Op X) : List (Fin n × Op X) :=
   (List.finRange n).map fun g => (g, f g)
 
-theorem map_fst_progL {X : Type} {n : ℕ} (f : Fin n → Op X) :
-    (progL f).map Prod.fst = List.finRange n := by
-  simp [progL, Function.comp_def]
-
 /-- The local qubits of a one-block gadget: the block `inl i` and the ancilla `inr ()`. -/
 abbrev GQ1 : Type := Fin 3 ⊕ Unit
 
@@ -396,11 +392,6 @@ theorem gadProg_fst (l : L) (b : Bool) (op : Op Q) :
     (gadProg P l b op).map Prod.fst = (List.finRange 7).map (pg P l) := by
   cases op <;> simp [gadProg, progL, Function.comp_def]
 
-theorem mem_ecsOf {l : L} {qs : List Q} {s : PSite P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Lnk P) (e : Fin 11), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
-  exact ⟨k, e, h⟩
-
 theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : Fin 11) : (DagExRec.Site.ec k e : PSite P) ∈ (ecsOf P l qs).map Prod.fst :=
   (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, List.mem_finRange e, hk, hq, rfl⟩
@@ -523,8 +514,6 @@ noncomputable def pft (C : Circuit Out) : Circuit Out where
   readout r := C.readout fun l =>
     if C.basis l then (trackZ C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) true r)).reg l
     else trackX C.prog C.basis (mask C.prog (ftBasis C.prog C.basis) false r) l
-
-theorem pft_prog (C : Circuit Out) : (pft C).prog = ftProg C.prog C.basis := rfl
 
 theorem pft_basis (C : Circuit Out) : (pft C).basis = ftBasis C.prog C.basis := rfl
 

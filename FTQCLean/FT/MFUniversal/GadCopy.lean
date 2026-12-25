@@ -40,6 +40,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset Matrix
 open scoped Kronecker
+open HilbertMB.CompiledEC (dq)
 
 namespace HilbertMB
 
@@ -84,7 +85,7 @@ theorem mul_mem_errorSpace {p : (Fin 7 → F2) → ℂ} (hp : ∀ v, IsSx v → 
     ?_⟩
   funext t
   simp only [LinearMap.mulLeft_apply, Pi.mul_apply, PauliFrame.ECCircuit.toMatrix_mulVec_apply]
-  rw [add_assoc, Stab.f2_vec_add_self, add_zero]
+  rw [add_assoc, F2.vec_add_self, add_zero]
   ring
 
 /-- A vector within zero errors of the Steane code is a code state. -/
@@ -145,7 +146,7 @@ variable {W : Type} [DecidableEq W]
 def bW (κ : Fin 3) (i : Fin 7) : ECQ2 := Sum.inl (Sum.inl (κ, i))
 
 /-- The data qubit `i` is the qubit `i` of the block `0`. -/
-theorem dW_eq_bW (i : Fin 7) : dW i = bW 0 i := rfl
+theorem dW_eq_bW (i : Fin 7) : dq i = bW 0 i := rfl
 
 /-- The ancilla qubit `i` is the qubit `i` of the block `1`. -/
 theorem aW_eq_bW (i : Fin 7) : aW i = bW 1 i := rfl
@@ -229,11 +230,11 @@ abbrev setD (q : W) (d : Fin 7 → F2) (x : W × ECQ2 → F2) : W × ECQ2 → F2
 
 /-- Setting the data word gives its letters on the data qubits. -/
 theorem setD_dW (q : W) (d : Fin 7 → F2) (x : W × ECQ2 → F2) (i : Fin 7) :
-    setD q d x (q, dW i) = d i :=
+    setD q d x (q, dq i) = d i :=
   setW_bW q 0 d x i
 
 /-- Setting the data word leaves the other wires unchanged. -/
-theorem setD_of_ne {q : W} {w : W × ECQ2} (hw : ∀ i, w ≠ (q, dW i)) (d : Fin 7 → F2)
+theorem setD_of_ne {q : W} {w : W × ECQ2} (hw : ∀ i, w ≠ (q, dq i)) (d : Fin 7 → F2)
     (x : W × ECQ2 → F2) : setD q d x w = x w :=
   setW_of_ne hw d x
 
@@ -311,18 +312,18 @@ theorem exists_of_mulVec_ne_zero {α : Type} [Fintype α] {M : Matrix α α ℂ}
 /-- **An operator acting on no data wire of the block `q` acts trivially on its data words.** -/
 theorem dsl_eq_smul_one [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ}
     {T : Finset (W × ECQ2)} (hM : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) M T)
-    (hT : ∀ i, (q, dW i) ∉ T) (z' x : W × ECQ2 → F2) :
+    (hT : ∀ i, (q, dq i) ∉ T) (z' x : W × ECQ2 → F2) :
     dsl q z' x M = M (setD q 0 z') (setD q 0 x) • 1 := by
   ext d' d
   simp only [dsl, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hd : d' = d
   · subst hd
     rw [ite_eq_left rfl, mul_one]
-    have hTd : ∀ v ∈ T, ∀ i, v ≠ (q, dW i) := fun v hv i h => hT i (h ▸ hv)
+    have hTd : ∀ v ∈ T, ∀ i, v ≠ (q, dq i) := fun v hv i h => hT i (h ▸ hv)
     refine hM.apply_eq (fun v hv => ?_) (fun v hv => ?_) (fun v hv => ?_)
     · rw [setD_of_ne (hTd v hv), setD_of_ne (hTd v hv)]
     · rw [setD_of_ne (hTd v hv), setD_of_ne (hTd v hv)]
-    · by_cases hvd : ∃ i, v = (q, dW i)
+    · by_cases hvd : ∃ i, v = (q, dq i)
       · obtain ⟨i, rfl⟩ := hvd
         simp only [setD_dW]
       · push Not at hvd
@@ -332,22 +333,22 @@ theorem dsl_eq_smul_one [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W ×
       by_contra h
       push Not at h
       exact hd (funext h)
-    exact hM.1 _ _ ⟨(q, dW i), hT i, by rwa [setD_dW, setD_dW]⟩
+    exact hM.1 _ _ ⟨(q, dq i), hT i, by rwa [setD_dW, setD_dW]⟩
 
 /-- **An operator acting on the data wire `k` alone among the data wires of the block `q`** acts
 on its data words as an operator on the qubit `k`. -/
 theorem dsl_eq_place1 [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ}
     {T : Finset (W × ECQ2)} (hM : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) M T)
-    {k : Fin 7} (hT : ∀ i, i ≠ k → (q, dW i) ∉ T) (z' x : W × ECQ2 → F2) :
+    {k : Fin 7} (hT : ∀ i, i ≠ k → (q, dq i) ∉ T) (z' x : W × ECQ2 → F2) :
     dsl q z' x M = BlockCode.place1 k (Matrix.of fun b' b =>
       M (setD q (Pi.single k b') z') (setD q (Pi.single k b) x)) := by
   ext d' d
   rw [CompiledEC.place1_apply]
   simp only [dsl, Matrix.of_apply]
   split_ifs with h
-  · have hTd : ∀ v ∈ T, ∀ i, i ≠ k → v ≠ (q, dW i) := fun v hv i hi h' => hT i hi (h' ▸ hv)
+  · have hTd : ∀ v ∈ T, ∀ i, i ≠ k → v ≠ (q, dq i) := fun v hv i hi h' => hT i hi (h' ▸ hv)
     refine hM.apply_eq (fun v hv => ?_) (fun v hv => ?_) (fun v hv => ?_)
-    · by_cases hvd : ∃ i, v = (q, dW i)
+    · by_cases hvd : ∃ i, v = (q, dq i)
       · obtain ⟨i, rfl⟩ := hvd
         by_cases hik : i = k
         · subst hik
@@ -355,7 +356,7 @@ theorem dsl_eq_place1 [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W × E
         · exact absurd rfl (hTd _ hv i hik)
       · push Not at hvd
         rw [setD_of_ne hvd, setD_of_ne hvd]
-    · by_cases hvd : ∃ i, v = (q, dW i)
+    · by_cases hvd : ∃ i, v = (q, dq i)
       · obtain ⟨i, rfl⟩ := hvd
         by_cases hik : i = k
         · subst hik
@@ -363,7 +364,7 @@ theorem dsl_eq_place1 [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W × E
         · exact absurd rfl (hTd _ hv i hik)
       · push Not at hvd
         rw [setD_of_ne hvd, setD_of_ne hvd]
-    · by_cases hvd : ∃ i, v = (q, dW i)
+    · by_cases hvd : ∃ i, v = (q, dq i)
       · obtain ⟨i, rfl⟩ := hvd
         simp only [setD_dW]
         by_cases hik : i = k
@@ -374,13 +375,13 @@ theorem dsl_eq_place1 [Fintype W] {q : W} {M : Matrix (W × ECQ2 → F2) (W × E
         rw [setD_of_ne hvd, setD_of_ne hvd, setD_of_ne hvd, setD_of_ne hvd]
   · push Not at h
     obtain ⟨i, hik, hi⟩ := h
-    exact hM.1 _ _ ⟨(q, dW i), hT i hik, by rwa [setD_dW, setD_dW]⟩
+    exact hM.1 _ _ ⟨(q, dq i), hT i hik, by rwa [setD_dW, setD_dW]⟩
 
 /-- An operator acting on no data wire of the block `q` preserves every cylinder of its data
 words. -/
 theorem mulVec_mem_cyl_of_supp0 [Fintype W] {q : W} {P : Submodule ℂ ((Fin 7 → F2) → ℂ)}
     {M : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ} {T : Finset (W × ECQ2)}
-    (hM : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) M T) (hT : ∀ i, (q, dW i) ∉ T)
+    (hM : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) M T) (hT : ∀ i, (q, dq i) ∉ T)
     {ψ : (W × ECQ2 → F2) → ℂ} (hψ : ψ ∈ cyl q P) : M *ᵥ ψ ∈ cyl q P :=
   mulVec_mem_cyl (fun z' x f hf => by
     rw [dsl_eq_smul_one hM hT, Matrix.smul_mulVec, Matrix.one_mulVec]
@@ -391,7 +392,7 @@ cylinder of `P` into that of `P'` if the operators on the qubit `k` map `P` into
 theorem mulVec_mem_cyl_of_supp1 [Fintype W] {q : W} {P P' : Submodule ℂ ((Fin 7 → F2) → ℂ)}
     {M : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ} {T : Finset (W × ECQ2)}
     (hM : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) M T) {k : Fin 7}
-    (hT : ∀ i, i ≠ k → (q, dW i) ∉ T) (hP : ∀ e, ∀ f ∈ P, actQ k e f ∈ P')
+    (hT : ∀ i, i ≠ k → (q, dq i) ∉ T) (hP : ∀ e, ∀ f ∈ P, actQ k e f ∈ P')
     {ψ : (W × ECQ2 → F2) → ℂ} (hψ : ψ ∈ cyl q P) : M *ᵥ ψ ∈ cyl q P' :=
   mulVec_mem_cyl (fun z' x f hf => by
     rw [dsl_eq_place1 hM hT, MemTower.place1_mulVec]
@@ -410,11 +411,6 @@ def suppSub {α : Type} (C : α → Prop) : Submodule ℂ (α → ℂ) where
     · exact hf x hfx
   zero_mem' _ h := absurd rfl h
   smul_mem' c f hf x h := hf x (right_ne_zero_of_mul h)
-
-/-- Membership in the functions vanishing outside `C`. -/
-theorem mem_suppSub {α : Type} {C : α → Prop} {f : α → ℂ} :
-    f ∈ suppSub C ↔ ∀ x, f x ≠ 0 → C x :=
-  Iff.rfl
 
 /-- A Hamming codeword of even parity is a codeword of the dual Hamming code. -/
 theorem isSx_of_check_parity : ∀ m : Fin 7 → F2, checkMatrix *ᵥ m = 0 → parity m = 0 →
@@ -435,9 +431,6 @@ theorem codeSpace_add_isSx {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Steane713
 theorem isSx_z_of_mem_code {P : Pauli (Fin 7)} (hP : P ∈ Steane713.code) : IsSx P.z :=
   LinearCode.mem_ofGenerator.1 (PauliFrame.SteaneFrame.mem_V.1 (StabCode.toSymp_mem_hat hP)).2
 
-/-- The all-one word is a Hamming codeword. -/
-theorem check_one : checkMatrix *ᵥ (fun _ : Fin 7 => (1 : F2)) = 0 := by decide
-
 /-- Translating a code state of the Steane code by a repeated bit keeps it in the code space
 (the logical `X`). -/
 theorem add_const_mem_codeSpace {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Steane713.code.codeSpace)
@@ -455,25 +448,15 @@ theorem add_const_mem_codeSpace {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Stea
     show P.z ⬝ᵥ (t + (fun _ => l) + P.x) = P.z ⬝ᵥ (t + P.x) + P.z ⬝ᵥ (fun _ => l) by
       rw [add_right_comm, dotProduct_add], hz, add_zero]
 
-/-- The parity of a repeated bit is that bit. -/
-theorem parity_const : ∀ l : F2, parity (fun _ : Fin 7 => l) = l := by decide
-
-/-- A repeated bit is a Hamming codeword. -/
-theorem check_const (l : F2) : checkMatrix *ᵥ (fun _ : Fin 7 => l) = 0 := by
-  have h : (fun _ : Fin 7 => l) = l • fun _ => (1 : F2) := by
-    funext i
-    simp
-  rw [h, Matrix.mulVec_smul, check_one, smul_zero]
-
 /-- A Hamming codeword of parity `l` plus the repeated bit `l` is a codeword of the dual Hamming
 code. -/
 theorem isSx_iff_add_const {d : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ d = 0)
     (hp : parity d = l) : IsSx (d + fun _ => l) := by
   refine isSx_of_check_parity _ ?_ ?_
-  · rw [Matrix.mulVec_add, hc, check_const, add_zero]
+  · rw [Matrix.mulVec_add, hc, Stab.checkMatrix_mulVec_const, add_zero]
   · have : parity (d + fun _ => l) = parity d + parity (fun _ : Fin 7 => l) := by
       simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
-    rw [this, hp, parity_const, CharTwo.add_self_eq_zero]
+    rw [this, hp, Stab.parity_const, CharTwo.add_self_eq_zero]
 
 /-- **The code states decoding to `l` are the multiples of `|l̄⟩`**: their amplitudes are the
 amplitude at the repeated word `l` on the coset of the dual Hamming code. -/
@@ -481,7 +464,7 @@ theorem codeSpace_eq {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Steane713.code.
     (hl : ∀ d, ψ d ≠ 0 → decodeBit d = l) (d : Fin 7 → F2) :
     ψ d = ψ (fun _ => l) * sxInd (d + fun _ => l) := by
   have hsh : (fun _ : Fin 7 => l) + (d + fun _ => l) = d := by
-    rw [add_comm, add_assoc, Stab.f2_vec_add_self, add_zero]
+    rw [add_comm, add_assoc, F2.vec_add_self, add_zero]
   by_cases hs : IsSx (d + fun _ => l)
   · rw [sxInd, ite_eq_left hs, mul_one]
     conv_lhs => rw [← hsh]
@@ -515,7 +498,7 @@ theorem decodeBit_of_near {m e : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ m
 theorem decodeBit_update {m : Fin 7 → F2} {l : F2} (hc : checkMatrix *ᵥ m = 0)
     (hd : decodeBit m = l) (p : Fin 7) (z : F2) : decodeBit (Function.update m p z) = l := by
   have h := decodeBit_of_near hc hd (hammingNorm_add_update_le m p z)
-  rwa [← add_assoc, Stab.f2_vec_add_self, zero_add] at h
+  rwa [← add_assoc, F2.vec_add_self, zero_add] at h
 
 /-- The indicator of a coset of the dual Hamming code is invariant under its codewords. -/
 theorem sxInd_add_isSx (b : Fin 7 → F2) {v : Fin 7 → F2} (hv : IsSx v) (d : Fin 7 → F2) :
@@ -524,7 +507,7 @@ theorem sxInd_add_isSx (b : Fin 7 → F2) {v : Fin 7 → F2} (hv : IsSx v) (d : 
     constructor
     · intro h
       have := isSx_add h hv
-      rwa [← add_assoc, add_assoc, Stab.f2_vec_add_self, add_zero] at this
+      rwa [← add_assoc, add_assoc, F2.vec_add_self, add_zero] at this
     · intro h
       rw [← add_assoc]
       exact isSx_add h hv
@@ -613,11 +596,6 @@ theorem setW_bW_ne {q : W} {κ κ' : Fin 3} (h : κ ≠ κ') (d : Fin 7 → F2) 
     (i : Fin 7) : setW q κ d x (q, bW κ' i) = x (q, bW κ' i) :=
   setW_of_ne (fun _ hj => h (bW_inj.1 (Prod.mk.inj hj).2).1.symm) d x
 
-/-- Setting the wires of the block `q` leaves the wires of another block. -/
-theorem setW_other {q c : W} (hc : c ≠ q) (κ : Fin 3) (d : Fin 7 → F2) (x : W × ECQ2 → F2)
-    (w : ECQ2) : setW q κ d x (c, w) = x (c, w) :=
-  setW_of_ne (fun _ hj => hc (Prod.mk.inj hj).1) d x
-
 /-- Setting one block of wires leaves the word of another block. -/
 theorem wordW_setW_ne {q : W} {κ κ' : Fin 3} (h : κ ≠ κ') (d : Fin 7 → F2)
     (x : W × ECQ2 → F2) : wordW q κ' (setW q κ d x) = wordW q κ' x :=
@@ -659,17 +637,8 @@ theorem cnAll_setD (q : W) (d : Fin 7 → F2) (z : W × ECQ2 → F2) :
 /-- The transversal `CNOT` is an involution of configurations. -/
 theorem cnAll_cnAll (q : W) (x : W × ECQ2 → F2) : cnAll q (cnAll q x) = x := by
   unfold cnAll
-  rw [wordW_setW, wordW_setW_ne (by decide), setW_setW, add_assoc, Stab.f2_vec_add_self,
+  rw [wordW_setW, wordW_setW_ne (by decide), setW_setW, add_assoc, F2.vec_add_self,
     add_zero, setW_wordW]
-
-/-- The transversal `CNOT` of the block `q` leaves the words of the other blocks. -/
-theorem wordW_cnAll_other {q c : W} (hc : c ≠ q) (κ : Fin 3) (x : W × ECQ2 → F2) :
-    wordW c κ (cnAll q x) = wordW c κ x :=
-  funext fun _ => setW_other hc 1 _ x _
-
-/-- The transversal `CNOT` leaves the data word. -/
-theorem wordW_cnAll_zero (q : W) (x : W × ECQ2 → F2) : wordW q 0 (cnAll q x) = wordW q 0 x :=
-  wordW_setW_ne (by decide) _ x
 
 /-- The permutation matrix of an involution acts on vectors by composition. -/
 theorem permM_mulVec_of_invol {α : Type} [Fintype α] [DecidableEq α] {g : α → α}
@@ -737,14 +706,14 @@ theorem decodeBit_of_isSx_add_const {d : Fin 7 → F2} {l : F2} (h : IsSx (d + f
     checkMatrix *ᵥ d = 0 ∧ decodeBit d = l := by
   obtain ⟨h1, h2⟩ := MemTower.isSx_check_parity h
   have hd : d = (d + fun _ => l) + fun _ => l := by
-    rw [add_assoc, Stab.f2_vec_add_self, add_zero]
+    rw [add_assoc, F2.vec_add_self, add_zero]
   have hc : checkMatrix *ᵥ d = 0 := by
-    rw [hd, Matrix.mulVec_add, h1, check_const, add_zero]
+    rw [hd, Matrix.mulVec_add, h1, Stab.checkMatrix_mulVec_const, add_zero]
   refine ⟨hc, ?_⟩
   have hp : parity d = parity (d + fun _ => l) + parity (fun _ : Fin 7 => l) := by
     conv_lhs => rw [hd]
     simp only [parity, Pi.add_apply, Finset.sum_add_distrib]
-  rw [decodeBit, ite_eq_left hc, add_zero, hp, h2, zero_add, parity_const]
+  rw [decodeBit, ite_eq_left hc, add_zero, hp, h2, zero_add, Stab.parity_const]
 
 /-- Multiplying by a code state and shifting the argument, as a linear map. -/
 noncomputable def shiftMul (χ : (Fin 7 → F2) → ℂ) (a : Fin 7 → F2) :
@@ -781,10 +750,10 @@ theorem f2_add_eq_of_eq : ∀ a b c : F2, a + b = 0 → b = c → a = c := by de
 theorem aW_inj {i i' : Fin 7} : aW i = aW i' ↔ i = i' := by simp [aW_eq_bW, bW_inj]
 
 /-- A data qubit is not an ancilla qubit. -/
-theorem dW_ne_aW (i i' : Fin 7) : dW i ≠ aW i' := by simp [dW_eq_bW, aW_eq_bW, bW_inj]
+theorem dW_ne_aW (i i' : Fin 7) : dq i ≠ aW i' := by simp [dW_eq_bW, aW_eq_bW, bW_inj]
 
 /-- An ancilla qubit is not a data qubit. -/
-theorem aW_ne_dW (i i' : Fin 7) : aW i ≠ dW i' := fun h => dW_ne_aW i' i h.symm
+theorem aW_ne_dW (i i' : Fin 7) : aW i ≠ dq i' := fun h => dW_ne_aW i' i h.symm
 
 /-- An identity of bits. -/
 theorem f2_add_cancel3 : ∀ a b c : F2, c + b + (a + b + c) = a := by decide
@@ -830,7 +799,7 @@ theorem cn_faultV_mem [Fintype W] {q : W} {l : F2} {v : (W × ECQ2 → F2) → �
 faulty column acts on the data qubit `i₀` and the ancilla qubit `i₀` only. -/
 theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
     {Fm : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ}
-    (hF : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) Fm {(q, dW i₀), (q, aW i₀)})
+    (hF : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) Fm {(q, dq i₀), (q, aW i₀)})
     {v : (W × ECQ2 → F2) → ℂ} (hv : v ∈ cyl q (Pq l 0))
     (ha : v ∈ cylW q 1 (Submodule.span ℂ {sxInd})) :
     (Fm *ᵥ fun x => v (cnAll q x)) ∈ cyl q (Pout l 1) ∧
@@ -846,7 +815,7 @@ theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
     have hs := h2 y hy
     obtain ⟨hd, hc⟩ := near_of_cyl (Pq_le_supp l 0) h1 hy
     have hc := hc rfl
-    have hoff : ∀ w, w ∉ ({(q, dW i₀), (q, aW i₀)} : Finset (W × ECQ2)) → x w = y w := by
+    have hoff : ∀ w, w ∉ ({(q, dq i₀), (q, aW i₀)} : Finset (W × ECQ2)) → x w = y w := by
       intro w hw
       by_contra hne
       exact hFy (hF.1 x y ⟨w, hw, hne⟩)
@@ -874,7 +843,7 @@ theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
 
 /-- The `CNOT` of the column `i` from the data qubit to the ancilla qubit of the block `q`. -/
 noncomputable def cnM [Fintype W] (q : W) (i : Fin 7) : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ :=
-  DepthOne.permM (cnotMap (q, dW i) (q, aW i))
+  DepthOne.permM (Clifford.cnotMap (q, dq i) (q, aW i))
 
 /-- The first `n` columns of the transversal `CNOT`, on configurations. -/
 def cnN (q : W) (n : ℕ) (x : W × ECQ2 → F2) : W × ECQ2 → F2 :=
@@ -882,11 +851,11 @@ def cnN (q : W) (n : ℕ) (x : W × ECQ2 → F2) : W × ECQ2 → F2 :=
 
 /-- One more column of the transversal `CNOT`. -/
 theorem cnotMap_cnN (q : W) {n : ℕ} (hn : n < 7) (x : W × ECQ2 → F2) :
-    cnotMap (q, dW ⟨n, hn⟩) (q, aW ⟨n, hn⟩) (cnN q n x) = cnN q (n + 1) x := by
+    Clifford.cnotMap (q, dq ⟨n, hn⟩) (q, aW ⟨n, hn⟩) (cnN q n x) = cnN q (n + 1) x := by
   have hd : ∀ i m, cnN q m x (q, bW 0 i) = x (q, bW 0 i) := fun i m =>
     setW_bW_ne (by decide) _ x i
   funext w
-  simp only [cnotMap, aW_eq_bW, dW_eq_bW]
+  simp only [Clifford.cnotMap, aW_eq_bW, dW_eq_bW]
   by_cases hw : ∃ i, w = (q, bW 1 i)
   · obtain ⟨i, rfl⟩ := hw
     by_cases hi : i = ⟨n, hn⟩
@@ -931,7 +900,7 @@ theorem prodUpTo_cnM [Fintype W] (q : W) : ∀ n ≤ 7,
 
 /-- The `CNOT` of a column acts on the data and ancilla qubits of that column. -/
 theorem isSupportedOn_cnM [Fintype W] (q : W) (i : Fin 7) :
-    Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) (cnM q i) {(q, dW i), (q, aW i)} := by
+    Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) (cnM q i) {(q, dq i), (q, aW i)} := by
   unfold cnM
   exact isSupportedOn_cnotMap (by simp) (by simp)
 
@@ -958,7 +927,7 @@ theorem prodUpTo_eq_mul_update {X : Type} [Fintype X] [DecidableEq X]
 
 /-- Different columns of the transversal `CNOT` act on disjoint wires. -/
 theorem disjoint_cnSupp (q : W) {i t : Fin 7} (h : i ≠ t) :
-    Disjoint ({(q, dW i), (q, aW i)} : Finset (W × ECQ2)) {(q, dW t), (q, aW t)} := by
+    Disjoint ({(q, dq i), (q, aW i)} : Finset (W × ECQ2)) {(q, dq t), (q, aW t)} := by
   rw [Finset.disjoint_left]
   intro a ha hb
   simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
@@ -968,8 +937,8 @@ theorem disjoint_cnSupp (q : W) {i t : Fin 7} (h : i ≠ t) :
 /-- Operators on different columns of the transversal `CNOT` commute. -/
 theorem commute_of_cnSupp [Fintype W] {q : W} {i t : Fin 7} (h : i ≠ t)
     {A B : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ}
-    (hA : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) A {(q, dW i), (q, aW i)})
-    (hB : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) B {(q, dW t), (q, aW t)}) :
+    (hA : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) A {(q, dq i), (q, aW i)})
+    (hB : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) B {(q, dq t), (q, aW t)}) :
     Commute A B :=
   ManyBody.commute_of_mem_supportedOperators_of_disjoint (X := fun _ : W × ECQ2 => F2)
     (ManyBody.mem_supportedOperators_iff.2 hA) (ManyBody.mem_supportedOperators_iff.2 hB)
@@ -987,13 +956,13 @@ theorem prodUpTo_cn_ideal [Fintype W] {q : W} {Y : ℕ → Matrix (W × ECQ2 →
 the `CNOT` of its column, and the transversal `CNOT`. -/
 theorem prodUpTo_cn_fault [Fintype W] {q : W} {Y : ℕ → Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ}
     {i₀ : Fin 7} (hY : ∀ t (ht : t < 7), t ≠ i₀.val → Y t = cnM q ⟨t, ht⟩)
-    (hF : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) (Y i₀) {(q, dW i₀), (q, aW i₀)}) :
+    (hF : Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2) (Y i₀) {(q, dq i₀), (q, aW i₀)}) :
     prodUpTo Y 7 = Y i₀ * cnM q i₀ * DepthOne.permM (cnAll q) := by
   set Y' : ℕ → Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ :=
     fun t => if h : t < 7 then cnM q ⟨t, h⟩ else 1 with hY'
   have hY'i : Y' i₀ = cnM q i₀ := by simp [hY']
   have hsupp : ∀ t (ht : t < 7), Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2)
-      (Y' t) {(q, dW ⟨t, ht⟩), (q, aW ⟨t, ht⟩)} := fun t ht => by
+      (Y' t) {(q, dq ⟨t, ht⟩), (q, aW ⟨t, ht⟩)} := fun t ht => by
     simp only [hY', ht, ↓reduceDIte]
     exact isSupportedOn_cnM q _
   have hc : prodUpTo (Function.update Y i₀ 1) 7 = prodUpTo (Function.update Y' i₀ 1) 7 := by
@@ -1037,9 +1006,6 @@ def ιq (q : W) (a : ECQ) : W × ECQ2 := (q, ιV 0 a)
 theorem ιq_injective (q : W) : Function.Injective (ιq q) := fun _ _ h =>
   ιV_injective 0 (Prod.ext_iff.1 h).2
 
-/-- The kept block of the placed verified preparation is the first ancilla block. -/
-theorem ιq_inl_zero (q : W) (i : Fin 7) : ιq q (Sum.inl (0, i)) = (q, bW 1 i) := rfl
-
 /-- The placed verified preparation does not touch the data wires. -/
 theorem ιq_ne_dW (q w : W) (a : ECQ) (i : Fin 7) : ιq q a ≠ (w, bW 0 i) := by
   intro h
@@ -1050,9 +1016,6 @@ theorem ιq_ne_dW (q w : W) (a : ECQ) (i : Fin 7) : ιq q a ≠ (w, bW 0 i) := b
       simp [ιq, ιV, bW] at h2
     · simp [ιq, ιV, hc, bW] at h2
   · simp [ιq, ιV, bW] at h2
-
-/-- The placed verified preparation acts on the block `q` only. -/
-theorem ιq_fst (q : W) (a : ECQ) : (ιq q a).1 = q := rfl
 
 variable [DecidableEq W]
 
@@ -1138,11 +1101,11 @@ classical part. -/
 theorem gadL_copy (q c : W) : gadL (WLoc.copy q c) =
     ((vList.map (WLoc.map ⟨ιV 0, ιV_injective 0⟩)).map
       (WLoc.map (Function.Embedding.sectR q ECQ2)) ++
-    (List.finRange 7).map (fun i => WLoc.cnot (q, dW i) (q, aW i))) ++
+    (List.finRange 7).map (fun i => WLoc.cnot (q, dq i) (q, aW i))) ++
     (((List.finRange 7).flatMap fun j => (List.finRange 7).flatMap fun i =>
       [WLoc.reset (c, rW 0 i j), WLoc.copy (q, aW i) (c, rW 0 i j)]) ++
     (List.finRange 7).map fun j =>
-      (decG (dW j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)) := by
+      (decG (dq j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)) := by
   change copyG q c = _
   simp only [copyG, List.append_assoc]
 
@@ -1168,7 +1131,7 @@ omit [Fintype W] [DecidableEq W] in
 /-- **The transversal `CNOT` of the copy gadget.** -/
 theorem gad_copy_C (q c : W) {t : ℕ} (ht : t < 7) :
     (mfGad W).gad (WLoc.copy q c) (vList.length + t) =
-      WLoc.cnot (q, dW ⟨t, ht⟩) (q, aW ⟨t, ht⟩) := by
+      WLoc.cnot (q, dq ⟨t, ht⟩) (q, aW ⟨t, ht⟩) := by
   rw [gad_eq_getD]
   rw [gadL_copy, List.getD_append _ _ _ _ (by simp; omega),
     List.getD_append_right _ _ _ _ (by simp), List.getD_eq_getElem _ _ (by simp; omega)]
@@ -1179,7 +1142,7 @@ noncomputable def clL (q c : W) : List (WLoc (W × ECQ2)) :=
   ((List.finRange 7).flatMap fun j => (List.finRange 7).flatMap fun i =>
       [WLoc.reset (c, rW 0 i j), WLoc.copy (q, aW i) (c, rW 0 i j)]) ++
     (List.finRange 7).map fun j =>
-      (decG (dW j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
+      (decG (dq j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
 
 omit [Fintype W] [DecidableEq W] in
 /-- **The classical part of the copy gadget.** -/
@@ -1279,7 +1242,7 @@ def recW (c : W) (j : Fin 7) (y : W × ECQ2 → F2) : Fin 7 → F2 := fun i => y
 
 /-- The Hamming decoding of the record `j` of the block `c`, added to its data bit `j`. -/
 noncomputable def dgL (c : W) (j : Fin 7) : WLoc (W × ECQ2) :=
-  (decG (dW j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
+  (decG (dq j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
 
 /-- An ancilla qubit is never a record bit. -/
 theorem aW_ne_rW (i i' j : Fin 7) (κ : Fin 2) : aW i ≠ rW κ i' j := by simp [aW, rW]
@@ -1288,7 +1251,7 @@ theorem aW_ne_rW (i i' j : Fin 7) (κ : Fin 2) : aW i ≠ rW κ i' j := by simp 
 `j`. -/
 theorem eq_update_of_dgL {c : W} {j : Fin 7} {x : (dgL c j).fam.idx} {y y' : W × ECQ2 → F2}
     (h : (dgL c j).fam.op x y' y ≠ 0) :
-    y' = Function.update y (c, dW j) (y (c, dW j) + decodeBit (recW c j y)) := by
+    y' = Function.update y (c, dq j) (y (c, dq j) + decodeBit (recW c j y)) := by
   obtain ⟨hO, a, ha⟩ := of_map_op_ne_zero _ _ h
   have e := eq_update_of_decG (fun i => rW_ne_dW 0 i j j) ha
   funext w
@@ -1298,7 +1261,7 @@ theorem eq_update_of_dgL {c : W} {j : Fin 7} {x : (dgL c j).fam.idx} {y y' : W �
     have h2 := congrFun e w2
     simp only [Function.comp_apply, Function.Embedding.sectR_apply] at h2
     rw [h2]
-    by_cases hw2 : w2 = dW j
+    by_cases hw2 : w2 = dq j
     · subst hw2
       simp only [Function.update_self]
       rfl
@@ -1310,7 +1273,7 @@ theorem eq_update_of_dgL {c : W} {j : Fin 7} {x : (dgL c j).fam.idx} {y y' : W �
 omit [Fintype W] in
 /-- The decoding of the record `j` of `c` acts only on the data bit `j` and the record `j`. -/
 theorem supp_dgL (c : W) (j : Fin 7) {w : W × ECQ2} (hw : w ∈ (dgL c j).supp) :
-    w = (c, dW j) ∨ ∃ i, w = (c, rW 0 i j) := by
+    w = (c, dq j) ∨ ∃ i, w = (c, rW 0 i j) := by
   rw [dgL, WLoc.supp_map] at hw
   obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 hw
   simp only [decG, WLoc.supp, Finset.mem_insert, Finset.mem_image, Finset.mem_univ,
@@ -1530,7 +1493,7 @@ theorem sem_rlL_one {q c : W} {y y' : W × ECQ2 → F2} (h : Sem (rlL q c) 1 y y
 
 /-- A run without fault of the decoding of the record `j`. -/
 theorem sem_dgL_zero {c : W} {j : Fin 7} {y y' : W × ECQ2 → F2} (h : Sem [dgL c j] 0 y y') :
-    y' = Function.update y (c, dW j) (y (c, dW j) + decodeBit (recW c j y)) := by
+    y' = Function.update y (c, dq j) (y (c, dq j) + decodeBit (recW c j y)) := by
   rw [sem_cons_zero] at h
   obtain ⟨z, ⟨a, ha⟩, h⟩ := h
   have h' : y' = z := h
@@ -1538,7 +1501,7 @@ theorem sem_dgL_zero {c : W} {j : Fin 7} {y y' : W × ECQ2 → F2} (h : Sem [dgL
 
 /-- A run of the decoding of the record `j` changes only its data bit and its record. -/
 theorem sem_dgL_frame {c : W} {j : Fin 7} {b : ℕ} {y y' : W × ECQ2 → F2}
-    (h : Sem [dgL c j] b y y') {w : W × ECQ2} (hw1 : w ≠ (c, dW j))
+    (h : Sem [dgL c j] b y y') {w : W × ECQ2} (hw1 : w ≠ (c, dq j))
     (hw2 : ∀ i, w ≠ (c, rW 0 i j)) : y' w = y w :=
   sem_frame h w fun k hk hw => by
     rw [List.mem_singleton] at hk
@@ -1562,13 +1525,13 @@ def dlJ (c : W) (D0 : Fin 7 → F2) (l : F2) (n : ℕ) (y : W × ECQ2 → F2) : 
 omit [Fintype W] in
 /-- Changing a data bit of `c` leaves its records unchanged. -/
 theorem recW_update_dW (c : W) (j j' : Fin 7) (v : F2) (y : W × ECQ2 → F2) :
-    recW c j' (Function.update y (c, dW j) v) = recW c j' y :=
+    recW c j' (Function.update y (c, dq j) v) = recW c j' y :=
   funext fun i => Function.update_of_ne (fun e => rW_ne_dW 0 i j' j (congrArg Prod.snd e)) _ _
 
 omit [Fintype W] in
 /-- Changing the data bit `j` of `c` changes only the letter `j` of its data word. -/
 theorem datW_update_dW (c : W) (j j' : Fin 7) (v : F2) (y : W × ECQ2 → F2) :
-    datW c (Function.update y (c, dW j) v) j' = if j' = j then v else datW c y j' := by
+    datW c (Function.update y (c, dq j) v) j' = if j' = j then v else datW c y j' := by
   simp only [wordW, ← dW_eq_bW]
   by_cases h : j' = j
   · subst h
@@ -1596,7 +1559,7 @@ theorem hoare_dg0 (c : W) (D0 : Fin 7 → F2) (l : F2) (j : Fin 7) :
       rw [ite_eq_left rfl, hr j' le_rfl]
       have h1 := hd j'
       simp only [lt_self_iff_false, ↓reduceIte, add_zero, Nat.lt_add_one] at h1 ⊢
-      change y (c, dW j') + l = D0 j' + l
+      change y (c, dq j') + l = D0 j' + l
       rw [← h1]
       rfl
     · rw [ite_eq_right h, hd j', ite_lt_succ_eq h]
@@ -1616,7 +1579,7 @@ theorem hoare_dgJ0 (c : W) (D0 : Fin 7 → F2) (l : F2) (j : Fin 7) :
       rw [ite_eq_left rfl, hr j' le_rfl]
       have h1 := hd j' hj₀
       simp only [lt_self_iff_false, ↓reduceIte, add_zero, Nat.lt_add_one] at h1 ⊢
-      change y (c, dW j') + l = D0 j' + l
+      change y (c, dq j') + l = D0 j' + l
       rw [← h1]
       rfl
     · rw [ite_eq_right h, hd j' hj₀, ite_lt_succ_eq h]
@@ -1813,9 +1776,9 @@ theorem aSet_mem {k : WLoc W} {F : Finset ℕ} {l : ℕ}
 
 /-- The Kraus operator of a `CNOT`. -/
 theorem cnot_op (a b : W × ECQ2) (x : (WLoc.cnot a b).fam.idx) :
-    (WLoc.cnot a b).fam.op x = DepthOne.permM (cnotMap a b) := by
+    (WLoc.cnot a b).fam.op x = DepthOne.permM (Clifford.cnotMap a b) := by
   revert x
-  change ∀ x : Lab (∅ : Finset (W × ECQ2)), DepthOne.permM (cnotMap a b) * projOn ∅ x = _
+  change ∀ x : Lab (∅ : Finset (W × ECQ2)), DepthOne.permM (Clifford.cnotMap a b) * projOn ∅ x = _
   intro x
   rw [projOn_empty, Matrix.mul_one]
 
@@ -1825,7 +1788,7 @@ def blk (q : W) : Finset (W × ECQ2) := univ.filter fun w => w.1 = q
 omit [Fintype W] [DecidableEq W] in
 /-- The data word of `c` is a function of the wires outside `T` if `T` has no data wire of
 `c`. -/
-theorem datW_eq_of_eqOn {c : W} {T : Finset (W × ECQ2)} (hT : ∀ j, (c, dW j) ∉ T)
+theorem datW_eq_of_eqOn {c : W} {T : Finset (W × ECQ2)} (hT : ∀ j, (c, dq j) ∉ T)
     {y y' : W × ECQ2 → F2} (h : ∀ w ∉ T, y w = y' w) : datW c y = datW c y' :=
   funext fun j => h _ (hT j)
 
@@ -1834,10 +1797,10 @@ theorem cstage_supp {q c : W} {F : Finset ℕ} {Y : ℕ → Matrix (W × ECQ2 �
     (hY : ∀ t < 7, Y (vList.length + t) ∈ aSet (WLoc.copy q c) F (vList.length + t)) :
     Matrix.IsSupportedOn (X := fun _ : W × ECQ2 => F2)
       (prodUpTo (fun t => Y (vList.length + t)) 7) (blk q) :=
-  MFSteane.isSupportedOn_prodUpTo fun t ht => by
+  MemEC.isSupportedOn_prodUpTo_of _ _ fun t ht => by
     obtain ⟨h1, h2⟩ := aSet_mem (hY t ht)
     rw [gad_copy_C q c ht] at h1 h2
-    have hsub : (WLoc.cnot (q, dW ⟨t, ht⟩) (q, aW ⟨t, ht⟩)).supp ⊆ blk q := by
+    have hsub : (WLoc.cnot (q, dq ⟨t, ht⟩) (q, aW ⟨t, ht⟩)).supp ⊆ blk q := by
       intro w hw
       simp only [WLoc.supp, Finset.mem_insert, Finset.mem_singleton] at hw
       rcases hw with rfl | rfl <;> simp [blk]
@@ -1904,7 +1867,7 @@ theorem cstage {q c : W} {F : Finset ℕ} (hF : F.card ≤ 1)
     have hn := near_of_cyl (Pq_le_supp lq rq) h1 hx
     have hs := h2 x hx
     have e : wordW q 1 x = wordW q 0 x + (wordW q 1 x + wordW q 0 x) := by
-      rw [add_comm (wordW q 1 x), ← add_assoc, Stab.f2_vec_add_self, zero_add]
+      rw [add_comm (wordW q 1 x), ← add_assoc, F2.vec_add_self, zero_add]
     refine ⟨by rw [e, decodeBit_add_isSx _ hs]; exact hn.1, fun _ hr0 => ?_⟩
     rw [e, Matrix.mulVec_add, (MemTower.isSx_check_parity hs).1, add_zero]
     exact hn.2 hr0
@@ -1912,13 +1875,13 @@ theorem cstage {q c : W} {F : Finset ℕ} (hF : F.card ≤ 1)
 omit [Fintype W] in
 /-- The classical part of the copy gadget acts on no data wire of `q`. -/
 theorem clL_supp {q c : W} (hqc : q ≠ c) {k : WLoc (W × ECQ2)} (hk : k ∈ clL q c)
-    {w : W × ECQ2} (hw : w ∈ k.supp) (i : Fin 7) : w ≠ (q, dW i) := by
+    {w : W × ECQ2} (hw : w ∈ k.supp) (i : Fin 7) : w ≠ (q, dq i) := by
   rintro rfl
   simp only [clL, List.mem_append, List.mem_flatMap, List.mem_finRange, true_and,
     List.mem_cons, List.not_mem_nil, or_false, List.mem_map] at hk
   rcases hk with ⟨j, i', rfl | rfl⟩ | ⟨j, rfl⟩
-  · simp [WLoc.supp, rW, dW] at hw
-  · simp [WLoc.supp, rW, dW, aW] at hw
+  · simp [WLoc.supp, rW, dq] at hw
+  · simp [WLoc.supp, rW, dq, aW] at hw
   · rcases supp_dgL c j hw with h | ⟨i', h⟩
     · exact hqc (congrArg Prod.fst h)
     · exact rW_ne_dW 0 i' j i (congrArg Prod.snd h).symm
@@ -1991,7 +1954,7 @@ theorem tstage {q c : W} {F : Finset ℕ} (hF : F.card ≤ 1)
     rw [hj₀ j hj, hrep.eq_const j, hdec]
 
 /-- The wires other than the data wires of the block `q`. -/
-def nq (q : W) : Finset (W × ECQ2) := univ.filter fun w => ∀ i, w ≠ (q, dW i)
+def nq (q : W) : Finset (W × ECQ2) := univ.filter fun w => ∀ i, w ≠ (q, dq i)
 
 /-- The classical part of the copy gadget does not act on the data wires of `q`. -/
 theorem tL_supp {q c : W} (hqc : q ≠ c) {t : ℕ} (ht : t < (tL q c).length) :
@@ -2032,10 +1995,10 @@ theorem prodUpTo_copy_mulVec_mem {q c : W} (hqc : q ≠ c) {F : Finset ℕ} {lq 
   rw [show V + 113 = V + 7 + 106 by omega, prodUpTo_add, prodUpTo_add,
     ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
   obtain ⟨hVs, hVa, hVa0⟩ := vstage hF (Y := Y) fun l hl => hY l (by omega)
-  have hTV : ∀ i, (q, dW i) ∉ univ.map ⟨ιq q, ιq_injective q⟩ := fun i h => by
+  have hTV : ∀ i, (q, dq i) ∉ univ.map ⟨ιq q, ιq_injective q⟩ := fun i h => by
     obtain ⟨a, -, ha⟩ := Finset.mem_map.1 h
     exact ιq_ne_dW q q a i ha
-  have hTVc : ∀ j, (c, dW j) ∉ univ.map ⟨ιq q, ιq_injective q⟩ := fun j h => by
+  have hTVc : ∀ j, (c, dq j) ∉ univ.map ⟨ιq q, ιq_injective q⟩ := fun j h => by
     obtain ⟨a, -, ha⟩ := Finset.mem_map.1 h
     exact ιq_ne_dW q c a j ha
   have hv1q := mulVec_mem_cyl_of_supp0 hVs hTV hvq
@@ -2045,7 +2008,7 @@ theorem prodUpTo_copy_mulVec_mem {q c : W} (hqc : q ≠ c) {F : Finset ℕ} {lq 
   obtain ⟨hv2q, hv2a⟩ := cstage hF hYC (w := rq + rc + F.card) (by omega)
     (fun ⟨l, hl, _⟩ => ⟨(hFw l hl).1, (hFw l hl).2.2⟩) hv1q (hVa v)
     (fun h => hVa0 (fun l hl hlF => by have := h l hlF; omega) v)
-  have hTC : ∀ j, (c, dW j) ∉ blk q := fun j h => by
+  have hTC : ∀ j, (c, dq j) ∉ blk q := fun j h => by
     simp only [blk, Finset.mem_filter] at h
     exact hqc h.2.symm
   have hv2c := mulVec_mem_suppSub_of_supp (cstage_supp hYC)
@@ -2053,7 +2016,7 @@ theorem prodUpTo_copy_mulVec_mem {q c : W} (hqc : q ≠ c) {F : Finset ℕ} {lq 
   have hYT : ∀ t < 106, Y (V + 7 + t) ∈ aSet (WLoc.copy q c) F (V + 7 + t) :=
     fun t ht => hY _ (by omega)
   refine ⟨?_, tstage hF hYT (rc := rc) (w := rq + rc + F.card) (by omega) fun x hx => ?_⟩
-  · refine mulVec_mem_cyl_of_supp0 (T := nq q) (MFSteane.isSupportedOn_prodUpTo fun t ht => ?_)
+  · refine mulVec_mem_cyl_of_supp0 (T := nq q) (MemEC.isSupportedOn_prodUpTo_of _ _ fun t ht => ?_)
       (fun i h => (Finset.mem_filter.1 h).2 i rfl) hv2q
     have h := aSet_supp (hYT t ht)
     rw [← tL_getElem q c (by rw [length_tL]; exact ht)] at h
@@ -2096,7 +2059,7 @@ theorem esl_chain_mem_aSet (k : WLoc W) {Eb : Type} [Fintype Eb] [DecidableEq Eb
   · rw [aSet, ite_eq_left hF, ← supportedOperators_eq_span_piKron]
     exact DepthOne.isSupportedOn_esl (hloc l (by omega) x) e1 e2
   · obtain ⟨A, hA⟩ := hid l (by omega) hF x
-    rw [aSet, ite_eq_right hF, hA, esl_sum]
+    rw [aSet, ite_eq_right hF, hA, Kit.esl_sum]
     refine Submodule.sum_mem _ fun a _ => ?_
     rw [EnvSlice.esl_kron]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
@@ -2161,7 +2124,7 @@ theorem decodeBit_of_sCodeF_D_ne_zero {l : F2} {s : MemTower.κS → F2} {d : Fi
     (h : MemTower.sCodeF.D (l, s) d ≠ 0) : decodeBit d = l := by
   by_contra hne
   apply h
-  change star (DepthOne.sFrame.embed DepthOne.sZero d (MemTower.eF l, s)) = 0
+  change star (DepthOne.sFrame.embed DepthOne.sZero d (QCode.fin1Equiv l, s)) = 0
   rw [star_eq_zero]
   exact Stab.embed_apply_eq_zero DepthOne.sFrame_zbar DepthOne.sFrame_xbar DepthOne.sFrame_dec
     DepthOne.sZero s hne
@@ -2178,20 +2141,20 @@ theorem star_sCodeF_D_mem_Pq {r : ℕ} (l : F2) {s : MemTower.κS → F2} (hs : 
   exact hd (codeword_eq_zero (mem_codeSpace_of_mem_errorSpace_zero hmem) hc)
 
 /-- The workspace of a block does not see its data wires. -/
-theorem wkEquiv_symm_snd_eq {σ σ' : Reg2} (h : ∀ b, (∀ i, b ≠ dW i) → σ b = σ' b) :
+theorem wkEquiv_symm_snd_eq {σ σ' : Reg2} (h : ∀ b, (∀ i, b ≠ dq i) → σ b = σ' b) :
     (wkEquiv.symm σ).2 = (wkEquiv.symm σ').2 := by
   have hb : ∀ κ : Fin 3, κ ≠ 0 → ∀ i,
       σ (Sum.inl (Sum.inl (κ, i))) = σ' (Sum.inl (Sum.inl (κ, i))) :=
     fun κ hκ i => h _ fun j hj => hκ (by
-      simp only [dW, Sum.inl.injEq, Prod.mk.injEq] at hj
+      simp only [dq, Sum.inl.injEq, Prod.mk.injEq] at hj
       exact hj.1)
   have h1 : b1 (σ ∘ Sum.inl ∘ Sum.inl) = b1 (σ' ∘ Sum.inl ∘ Sum.inl) :=
     funext fun i => hb 1 (by decide) i
   have h2 : b2 (σ ∘ Sum.inl ∘ Sum.inl) = b2 (σ' ∘ Sum.inl ∘ Sum.inl) :=
     funext fun i => hb 2 (by decide) i
   have h3 : σ ∘ Sum.inl ∘ Sum.inr = σ' ∘ Sum.inl ∘ Sum.inr :=
-    funext fun ρ => h _ fun i => by simp [dW]
-  have h4 : σ ∘ Sum.inr = σ' ∘ Sum.inr := funext fun x => h _ fun i => by simp [dW]
+    funext fun ρ => h _ fun i => by simp [dq]
+  have h4 : σ ∘ Sum.inr = σ' ∘ Sum.inr := funext fun x => h _ fun i => by simp [dq]
   simp only [wkEquiv, Equiv.coe_fn_symm_mk]
   rw [h1, h2, h3, h4]
 
@@ -2264,13 +2227,6 @@ theorem dRow_ne_zero {bit : W → Bool} {u : DU W Eb} {y : W × ECQ2 → F2}
         (1 : Matrix Wk Wk ℂ) (u.2 b).1.2 (wkEquiv.symm fun x => y (b, x)).2 := rfl
   exact left_ne_zero_of_mul (e ▸ h1)
 
-/-- The decoder of the repetition code relabels the words. -/
-theorem repCode_D_eq_ite (x : F2 × (MemTower.κS → F2)) (d : Fin 7 → F2) :
-    repCode.D x d = if d = repEq.symm x then 1 else 0 := by
-  change (1 : Matrix (F2 × (MemTower.κS → F2)) (F2 × (MemTower.κS → F2)) ℂ) x (repEq d) = _
-  rw [Matrix.one_apply]
-  exact if_congr (by rw [Equiv.eq_symm_apply]; exact eq_comm) rfl rfl
-
 omit [DecidableEq W] [Fintype Eb] [DecidableEq Eb] in
 /-- A nonzero row of the decoder decodes a block of a bit into the majority and the syndrome of
 its data word. -/
@@ -2278,7 +2234,7 @@ theorem rep_of_dRow {bit : W → Bool} {c : W} (hc : bit c = true) {u : DU W Eb}
     {y : W × ECQ2 → F2} (h : dRow bit u y ≠ 0) :
     u.1 c = maj7 (datW c y) ∧ synE.symm (u.2 c).1.1 = syn7 (datW c y) := by
   have h1 := dRow_ne_zero h c
-  simp only [hc, ↓reduceIte, repCode_D_eq_ite] at h1
+  simp only [hc, ↓reduceIte, repCode_D_apply] at h1
   have hd : datW c y = repEq.symm (u.1 c, (u.2 c).1.1) := by
     by_contra hne
     exact h1 (ite_eq_right hne)
@@ -2317,11 +2273,11 @@ theorem dRow_setD {bit : W → Bool} {q : W} (hq : bit q = false) (u : DU W Eb)
     exact setD_of_ne (fun i h => hbq (congrArg Prod.fst h)) d x
   rw [Finset.prod_congr rfl hrest]
   have hq' : (mfCodeOf (bit q)).D (u.1 q, (u.2 q).1) (fun x' => setD q d x (q, x')) =
-      MemTower.sCodeF.D (u.1 q, (u.2 q).1.1) (fun i => setD q d x (q, dW i)) *
+      MemTower.sCodeF.D (u.1 q, (u.2 q).1.1) (fun i => setD q d x (q, dq i)) *
         (1 : Matrix Wk Wk ℂ) (u.2 q).1.2 (wkEquiv.symm fun x' => setD q d x (q, x')).2 := by
     rw [hq]
     rfl
-  have hd : (fun i => setD q d x (q, dW i)) = d := funext (setD_dW q d x)
+  have hd : (fun i => setD q d x (q, dq i)) = d := funext (setD_dW q d x)
   have hw : (wkEquiv.symm fun x' => setD q d x (q, x')).2 = (wkEquiv.symm fun x' => x (q, x')).2 :=
     wkEquiv_symm_snd_eq fun b hb => setD_of_ne (fun i h => hb i (congrArg Prod.snd h)) d x
   rw [hq', hd, hw]
@@ -2479,18 +2435,19 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
     change ∃ A : Lab ({q, c} : Finset W) → Matrix (W → MRb × (ECQ2 → Eb))
         (W → MRb × (ECQ2 → Eb)) ℂ,
       X * ((1 : Matrix (W → F2) (W → F2) ℂ) ⊗ₖ BlockCode.fFilt Q {q, c} r) =
-        ∑ s, (DepthOne.permM (cnotMap q c) * projOn {q, c} s) ⊗ₖ A s
+        ∑ s, (DepthOne.permM (Clifford.cnotMap q c) * projOn {q, c} s) ⊗ₖ A s
     have hMl : IsBlockLocal
         (X * ((1 : Matrix (W → F2) (W → F2) ℂ) ⊗ₖ BlockCode.fFilt Q {q, c} r)) {q, c} :=
       hX.mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
         (BlockCode.fFilt_supp Q _ r))
-    refine exists_eq_sum_permM_projOn (π := cnotMap q c)
+    refine exists_eq_sum_permM_projOn (π := Clifford.cnotMap q c)
       (fun x w hw => ?_) (fun x x' hxx w hw => ?_) hMl fun u' u hne => ?_
     · exact Function.update_of_ne (fun h => hw (by simp [h])) _ _
     · rcases Finset.mem_insert.1 hw with h | h
-      · rw [h, cnotMap, cnotMap, Function.update_of_ne hqc, Function.update_of_ne hqc]
+      · rw [h, Clifford.cnotMap, Clifford.cnotMap, Function.update_of_ne hqc,
+          Function.update_of_ne hqc]
         exact hxx q (by simp)
-      · rw [Finset.mem_singleton.1 h, cnotMap, cnotMap, Function.update_self,
+      · rw [Finset.mem_singleton.1 h, Clifford.cnotMap, Clifford.cnotMap, Function.update_self,
           Function.update_self, hxx c (by simp), hxx q (by simp)]
     · rw [hfilt, mul_diagonal]
       by_contra h0
@@ -2501,11 +2458,11 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
       obtain ⟨h1, -, h3, -⟩ := hent r hr' u' u (hpass r u hu).1 (hpass r u hu).2 hX0
       refine hne (funext fun w => ?_)
       by_cases hwc : w = c
-      · rw [hwc, h3, cnotMap, Function.update_self]
+      · rw [hwc, h3, Clifford.cnotMap, Function.update_self]
       by_cases hwq : w = q
-      · rw [hwq, h1, cnotMap, Function.update_of_ne hqc]
+      · rw [hwq, h1, Clifford.cnotMap, Function.update_of_ne hqc]
       have hw : w ∉ ({q, c} : Finset W) := by simp [hwq, hwc]
-      rw [cnotMap, Function.update_of_ne hwc]
+      rw [Clifford.cnotMap, Function.update_of_ne hwc]
       by_contra hne'
       exact hX0 (hX.1 (fun b => (u'.1 b, u'.2 b)) (fun b => (u.1 b, u.2 b))
         ⟨w, hw, fun e => hne' (congrArg Prod.fst e)⟩)

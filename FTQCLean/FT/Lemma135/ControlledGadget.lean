@@ -40,8 +40,9 @@ Lemma 13.5 and its proof, Section 12.1.3, Definitions 10.10–10.12 and 10.15.
 -/
 
 open Finset Matrix QCode
-open CliffordMeasurement (ω eigProj zpowMod)
+open CliffordMeasurement (eigProj zpowMod)
 open PauliFrame.CatMeasCircuit (repProd)
+open ZMod (stdAddChar)
 
 namespace CtrlGadget
 
@@ -76,12 +77,12 @@ variable {D : IdealDecoder C t L} {Ubar : Matrix L L ℂ} {In : Matrix (∀ j, Y
 /-- **The character sum of a fault-free round**: the readout amplitudes `∏_p ⟨m_p|F†|a⟩` of the
 cat value `a`, weighted by the eigenvalue `ω^{a c}`, sum to zero over `a` unless `c = ∑ m`. -/
 theorem sum_prod_qAmp_mul_ω (m : Fin n → ZMod r) {c : ZMod r} (hc : ∑ p, m p ≠ c) :
-    ∑ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * ω (a * c) = 0 := by
-  have h : ∀ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * ω (a * c) =
-      ((Real.sqrt r : ℝ) : ℂ)⁻¹ ^ n * ω (a * (c - ∑ p, m p)) := by
+    ∑ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * stdAddChar (a * c) = 0 := by
+  have h : ∀ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * stdAddChar (a * c) =
+      ((Real.sqrt r : ℝ) : ℂ)⁻¹ ^ n * stdAddChar (a * (c - ∑ p, m p)) := by
     intro a
     simp only [QuditCat.qAmp, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, ← CliffordMeasurement.addChar_sum, mul_assoc, ← AddChar.map_add_eq_mul]
+      Fintype.card_fin, ← AddChar.map_sum_eq_prod, mul_assoc, ← AddChar.map_add_eq_mul]
     congr 2
     rw [Finset.sum_neg_distrib, ← Finset.sum_mul]
     ring
@@ -171,13 +172,13 @@ theorem IsFTCtrl.round_piKron_catVec_isMeasRound [Nonempty L]
       ∑ a, cc a • (Out * (List.ofFn (R a)).prod * In) := by
     rw [hround, Matrix.mul_sum, Matrix.sum_mul]
     simp only [Matrix.mul_smul, Matrix.smul_mul]
-  have hP : ∀ a c : ZMod r, zpowMod Ubar a * eigProj Ubar c = ω (a * c) • eigProj Ubar c :=
+  have hP : ∀ a c : ZMod r, zpowMod Ubar a * eigProj Ubar c = stdAddChar (a * c) • eigProj Ubar c :=
     CliffordMeasurement.zpowMod_mul_eigProj hI.pow_eq_one
   have hcard : (S ∪ T).card ≤ S.card + T.card := Finset.card_union_le _ _
   refine ⟨fun w hw G hG c => ?_, fun hs c hc => ?_⟩
   · choose G' hG' hGR using fun a : ZMod r =>
       (hI.faultProp (S ∪ T) a (R a) (hRoff a) (hRon a)).exists_mul_enc D (by omega) hG
-    refine ⟨∑ a, (cc a * ω (a * c)) • G' a, Submodule.sum_mem _ fun a _ =>
+    refine ⟨∑ a, (cc a * stdAddChar (a * c)) • G' a, Submodule.sum_mem _ fun a _ =>
       Submodule.smul_mem _ _ (siteErrors_mono (by omega) (hG' a)), ?_⟩
     rw [hK]
     simp only [Matrix.sum_mul, Matrix.smul_mul]
@@ -187,7 +188,7 @@ theorem IsFTCtrl.round_piKron_catVec_isMeasRound [Nonempty L]
     have hR : ∀ a, R a = fun p => act g θ p a := fun a => funext fun p =>
       hRoff a p (by simp [hA])
     have hterm : ∀ a, cc a • (Out * (List.ofFn (R a)).prod * In) * D.enc.toMatrix *
-        eigProj Ubar c = ((∏ p, QuditCat.qAmp (m p) a) * ω (a * c)) •
+        eigProj Ubar c = ((∏ p, QuditCat.qAmp (m p) a) * stdAddChar (a * c)) •
           (D.enc.toMatrix * eigProj Ubar c) := by
       intro a
       rw [hR, hcc hA, Matrix.smul_mul, Matrix.smul_mul, hI.clean, Matrix.mul_assoc, hP,

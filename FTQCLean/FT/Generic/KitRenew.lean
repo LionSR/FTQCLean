@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitRenewTrace
-import FTQCLean.FT.Generic.KitUnivDistill
+import FTQCLean.FT.Generic.RegisterSharing
 import FTQCLean.FT.Universal.AnyInput
 
 /-!
@@ -401,43 +401,6 @@ noncomputable def KSpec.renew (s : KSpec A Out) (rs : Fin (s.n + 2) → Bool) : 
 
 variable [Fintype Out] [DecidableEq Out]
 
-omit [DecidableEq Out] in
-/-- **Noise confined to the locations of a kind transfers along realizations**: if every realization
-of `N'` with faults of the kind only has the outcome distribution of one of `N` with the same
-faults, noise on `N'` confined to the locations of the kind is tolerated as noise on `N` is. -/
-theorem _root_.NoisyCircuit.KindTol.statDist_le_of_confined {n : ℕ}
-    {N N' : NoisyCircuit.{0, 0, 1} (Fin n) Out} {kind : Fin n → Bool} {x η : ℝ} {τ : Out → ℝ}
-    (h : N.KindTol kind x η τ)
-    (hN : ∀ F : Finset (Fin n), (∀ i ∈ F, kind i = true) → ∀ r : N'.Real F,
-      ∃ r' : N.Real F, N.out r' = N'.out r) {I : Type} [Fintype I] (ν : AdvNoise N' I)
-    (hpath : ∀ i, ∀ L ∈ ν.path i, kind L = true) (hν : ∀ L, kind L = true → ν.rate L ≤ x) :
-    statDist ν.out τ ≤ η := by
-  choose real hreal using fun i => hN _ (hpath i) (ν.real i)
-  let ν' : AdvNoise N I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := real
-      rate := fun L => if kind L = true then ν.rate L else 0
-      sum_superset_le := fun T => by
-        by_cases hT : ∀ L ∈ T, kind L = true
-        · rw [Finset.prod_congr rfl fun L hL => ite_eq_left (hT L hL)]
-          exact ν.sum_superset_le T
-        · push Not at hT
-          obtain ⟨L, hL, hL'⟩ := hT
-          rw [Finset.prod_eq_zero hL (ite_eq_right hL'), Finset.filter_eq_empty_iff.mpr]
-          · exact Finset.sum_empty.le
-          · exact fun i _ hi => hL' (hpath i L (hi hL)) }
-  have ho : ν'.out = ν.out := funext fun o =>
-    Finset.sum_congr rfl fun i _ => congrArg (ν.w i * ·) (congrFun (hreal i) o)
-  rw [← ho]
-  refine (h I 0 le_rfl ν' fun L => ?_).trans_eq (by rw [mul_zero, zero_add])
-  change (if _ then _ else _) ≤ _
-  split_ifs with hL
-  · exact hν L hL
-  · exact le_rfl
-
 /-- **The circuit with a new system for every use tolerates the fragile faults the circuit
 tolerates** (Gottesman, Sections 13.5, 15.2.2), if the marked locations are resets that are not
 fragile. -/
@@ -446,15 +409,11 @@ theorem KSpec.FragTol.renew {s : KSpec A Out} {rs : Fin (s.n + 2) → Bool} {fr 
     (hin : s.circ.input = Pi.single (fun _ => default) 1)
     (hrs : ∀ i, rs i = true → A.IsReset (s.circ.prog.sh i))
     (hfr : ∀ i, rs i = true → fr (s.circ.prog.sh i) = false) : (s.renew rs).FragTol fr x η τ :=
-  NoisyCircuit.KindTol.of_forall_confined (n := (s.renew rs).n + 2) ⟨Unit,
+  NoisyCircuit.KindTol.of_confined (n := s.n + 2) h ⟨Unit,
     CMCircuit.trivialViewLocalRealization (gateLocal (s.renew rs).circ) Unit fun _ => ()⟩
-      fun I _ ν hpath hν =>
-    NoisyCircuit.KindTol.statDist_le_of_confined (N := s.noisy) (N' := (s.renew rs).noisy)
-      (n := s.n + 2) h (fun _ hF r => ACircuit.exists_real_renew hin hrs (fun i hi => by
+      fun _ hF r => ACircuit.exists_real_renew hin hrs (fun i hi => by
         by_contra hr
-        have h1 := hF i hi
-        rw [hfr i (by simpa using hr)] at h1
-        exact Bool.noConfusion h1) r) ν hpath hν
+        exact Bool.noConfusion ((hfr i (by simpa using hr)).symm.trans (hF i hi))) r
 
 end Kit
 

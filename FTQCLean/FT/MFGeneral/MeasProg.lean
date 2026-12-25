@@ -96,7 +96,7 @@ on the qubits is `B`. -/
 def Ideal (θ : Bc → F2) (l : ℕ) (r r' : ℕ → F2) (B : Matrix (A → F2) (A → F2) ℂ) :
     MLoc A Bc → Prop
   | idle _ => r' = r ∧ B = 1
-  | cnot a b => r' = r ∧ B = DepthOne.permM (cnotMap a b)
+  | cnot a b => r' = r ∧ B = DepthOne.permM (Clifford.cnotMap a b)
   | had a => r' = r ∧ B = on1 a hadM
   | prep0 a => r' = r ∧ ∃ x, B = on1 a (ketbra (fun y => if y = 0 then 1 else 0) x)
   | prepT a => r' = r ∧ ∃ x, B = on1 a (ketbra tAmp x)

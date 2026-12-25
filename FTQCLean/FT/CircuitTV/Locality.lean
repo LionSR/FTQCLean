@@ -320,7 +320,7 @@ theorem H_support (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
           (off (Sum.inl (a, k) : RSlot S.sh) + 1) + S.sh.K * r.val := by
         rw [code_round]; ring
       rw [hstep] at h
-      rcases ne_zero_or_of_add h with h1 | h1
+      rcases F2.ne_zero_or_ne_zero_of_add_ne_zero h with h1 | h1
       · obtain ⟨ht, hr, htouch⟩ := xa_support hsub hc
           (step_le_of_round (off_xs_succ_lt a k) r) (right_ne_zero_of_mul h1)
         refine ⟨?_, htouch⟩
@@ -338,7 +338,7 @@ theorem H_support (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
           (off (Sum.inr (Sum.inl (b', k)) : RSlot S.sh) + 1) + S.sh.K * r.val := by
         rw [code_round]; ring
       rw [hstep] at h
-      rcases ne_zero_or_of_add h with h1 | h1
+      rcases F2.ne_zero_or_ne_zero_of_add_ne_zero h with h1 | h1
       · have h2 := right_ne_zero_of_mul h1
         rcases hq : S.tZ r b' k with _ | q
         · rw [hq] at h2; exact absurd rfl h2

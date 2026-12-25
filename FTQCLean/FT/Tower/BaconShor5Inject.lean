@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Tower.BaconShor5Input
 import FTQCLean.FT.Tower.SteaneGadgets
 import FTQCLean.FT.Tower.MagicTower
@@ -193,8 +194,6 @@ theorem run_fresh (β : L → Bool) (P : List (L × Op Q)) (F : L → PF) (ω : 
     · rw [step_v_of_notMem hq, step_v_of_notMem hq] at hne
       exact (firstPrep_cons_of_notMem hq).mp (hv q hne)
 
-theorem bz0 : (0 : Bool) = false := rfl
-
 /-- **A program not acting on the support of a frame keeps it**: without faults and tape, the
 run from `⟨E, 0⟩` ends in `⟨E, 0⟩` if no location acts on a qubit where `E` is `1`. -/
 theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Bool)
@@ -230,7 +229,7 @@ theorem run_frame_notMem (β : L → Bool) (P : List (L × Op Q)) (E : Q → Boo
           · cases β l <;> simp [step]
         · cases β l
           · by_cases e : q = l
-            · subst e; simp [step, ha, bz0]
+            · subst e; simp [step, ha, bool_zero_eq]
             · simp [step, e]
           · rfl
       | wait a =>
@@ -355,10 +354,6 @@ theorem encZ_basis : ∀ e : Pos ⊕ EL,
     lp true (run (fun l => !encB l) encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)) := by
   decide
 
-theorem cst5_add (a b : Bool) : cst5 (a + b) = cst5 a + cst5 b := rfl
-
-theorem w5_add_self (w : W5) : w + w = 0 := funext fun i => bool_add_self (w i)
-
 theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (hb : ∀ e : Pos ⊕ EL, lp o (run β encL 0 (wb e) ⟨vb e, 0⟩).v = cst5 (vb e (0, 0)))
     (v : Pos → Bool) (ω : EL → Bool) :
@@ -374,13 +369,13 @@ theorem enc_lp_of (β : EL → Bool) (o : Bool)
     (fun a => by
       have h := hb (.inl a)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self])
+      simp only [h, add_self5])
     (fun c => by
       have h := hb (.inr c)
       simp only [vb, wb] at h
-      simp only [h, w5_add_self]) v ω
+      simp only [h, add_self5]) v ω
   have := congrArg (· + cst5 (v (0, 0))) key
-  simpa [add_assoc, w5_add_self] using this
+  simpa [add_assoc, add_self5] using this
 
 /-- **The fault-free encoder, X picture**: the rows all have the parity of the input. -/
 theorem encX (v : Pos → Bool) (ω : EL → Bool) :
@@ -502,10 +497,6 @@ section Support
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-theorem supp_map_eq {A B : Type} (ι : A → B) (hι : Function.Injective ι) (op : Op A) :
-    (op.map ι hι).supp = op.supp.map ι := by
-  cases op <;> rfl
-
 /-- **The block of a location acts on the blocks of its qubits and on ancillas only.** -/
 theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     ∀ y ∈ BS5Tower.blockProg P x, ∀ b ∈ y.2.supp,
@@ -529,7 +520,7 @@ theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     by_cases hl : BitTower.IsLink (skel P) (x.1, q)
     · rw [dite_eq_left hl] at hy
       obtain ⟨z, -, rfl⟩ := List.mem_map.mp hy
-      rw [supp_map_eq] at hb
+      rw [PhaseTower.supp_map] at hb
       obtain ⟨c, -, rfl⟩ := List.mem_map.mp hb
       rcases c with p | c
       · exact Or.inl ⟨q, hq, p, rfl⟩
@@ -801,7 +792,7 @@ theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃
   intro x hx b hb
   simp only [encPr, encR, List.map_map, List.mem_map, Function.comp_apply] at hx
   obtain ⟨y, -, rfl⟩ := hx
-  simp only [supp_map_eq, List.mem_map] at hb
+  simp only [PhaseTower.supp_map, List.mem_map] at hb
   obtain ⟨p, -, rfl⟩ := hb
   exact ⟨p, rfl⟩
 
@@ -955,8 +946,6 @@ theorem run_sum {Q L ι : Type} [DecidableEq Q] [DecidableEq L] (β : L → Bool
     rw [e1, e2, h i (Finset.mem_insert_self i s),
       ih fun j hj => h j (Finset.mem_insert_of_mem hj)]
 
-theorem badd_false (a : Bool) : a + false = a := by cases a <;> rfl
-
 /-- **One picture of the injected circuit**: the records of `FT(C)` after the noisy encoders
 are those of `FT(C)` from the encoded point `vStar`, with the encoder errors moved to faults at
 the first waits of the register qubits. -/
@@ -1001,7 +990,7 @@ theorem picture_core {wl : C.Q → C.L} (hok : InjOK C R wl) (βe : EL → Bool)
         rw [zero_add, add_zero, e0] at e
         rw [e, PSt.add_v, Pi.add_apply, Pi.add_apply, errAll, blkE_sum_apply]
         simp only [vStar, junk, h, ↓reduceDIte, ↓reduceIte, encErr]
-        rw [badd_false]
+        rw [bool_add_false]
         rfl
       · rw [hTo _ fun r _ p' he => h (by
           have := (Prod.mk.inj (Sum.inl_injective he)).1
@@ -1578,19 +1567,6 @@ noncomputable def injReduction {wl : C.Q → C.L} (hok : InjOK C R wl)
       · exact (Finset.disjoint_map _).mpr (hd l hl l' hl' hne)
 
 omit [Fintype Out] [DecidableEq Out] in
-theorem sum_biUnion_le_of_nonneg {α ι : Type} [DecidableEq α] (s : Finset ι) (t : ι → Finset α)
-    (f : α → ℝ) (hf : ∀ x, 0 ≤ f x) :
-    ∑ x ∈ s.biUnion t, f x ≤ ∑ i ∈ s, ∑ x ∈ t i, f x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.biUnion_insert, Finset.sum_insert hi]
-    refine le_trans ?_ (add_le_add_right ih _)
-    rw [← Finset.sum_union_inter]
-    exact le_add_of_nonneg_right (Finset.sum_nonneg fun x _ => hf x)
-
-omit [Fintype Out] [DecidableEq Out] in
 /-- At most one register qubit has a given first location. -/
 theorem card_wl_le_one {wl : C.Q → C.L} (hok : InjOK C R wl) (l : C.L) :
     #(univ.filter fun r : RQ C R => wl r.val = l) ≤ 1 := by
@@ -1640,7 +1616,7 @@ theorem rate_injReduction_le {wl : C.Q → C.L} (hok : InjOK C R wl)
     refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hq 3)
     exact Nat.cast_le.mpr (Nat.choose_le_choose 3 (BS5Tower.card_exRec_le C l _))
   have hB : ∑ S ∈ B, ∏ x ∈ S, p x ≤ 50 * q := by
-    refine (sum_biUnion_le_of_nonneg _ _ _ fun S => hnn S).trans ?_
+    refine (PSWiring.sum_biUnion_le fun S => hnn S).trans ?_
     have hr : ∀ r ∈ univ.filter fun r : RQ C R => wl r.val = l,
         ∑ S ∈ univ.image (fun e : EL => ({Sum.inl (r, e)} : Finset (IL C R))), ∏ x ∈ S, p x ≤
           50 * q := by

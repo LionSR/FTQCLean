@@ -88,14 +88,6 @@ theorem kraus_chainCircuit (m₀ : M) : ∀ (t : ℕ) (p : (chainCircuit h m₀ 
     rw [Circuit.kraus_ofLayer, kraus_layer, kraus_chainCircuit m₀ t]
     rfl
 
-/-- The circuit of `t` instruments has depth at most `t`. -/
-theorem depth_chainCircuit_le (m₀ : M) : ∀ t : ℕ, (chainCircuit h m₀ t).1.depth ≤ t
-  | 0 => le_rfl
-  | t + 1 => by
-    refine (Circuit.total_append (fun _ _ L => L.depth) _ _).trans (Nat.add_le_add
-      (depth_chainCircuit_le m₀ t) (Finset.sup_le fun p _ => ?_))
-    exact (Circuit.depth_ofLayer _).trans_le (Layer.depth_le_one _)
-
 end CKFam
 
 /-! ### Circuits with a classical memory -/
@@ -158,10 +150,6 @@ theorem map_toCircuit (h : C.LocalOn Γ cell) : (C.toCircuit h).map KrausGate.ev
 /-- The circuit is trace preserving. -/
 theorem isTP_toCircuit (h : C.LocalOn Γ cell) : ((C.toCircuit h).krausFamily KrausGate.ev).IsTP :=
   (KrausFamily.isTP_iff_of_equiv (C.toCircuitIndex h) (C.kraus_toCircuit h)).2 C.isTP_kraus
-
-/-- The depth is at most the number of locations. -/
-theorem depth_toCircuit_le (h : C.LocalOn Γ cell) : (C.toCircuit h).depth ≤ n + 2 :=
-  CKFam.depth_chainCircuit_le h.idealN C.m0 (n + 2)
 
 variable [DecidableEq M]
 

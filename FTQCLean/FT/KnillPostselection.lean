@@ -229,10 +229,6 @@ variable {ι Φb κ : Type*} [Fintype ι] [DecidableEq ι] {V : Submodule F2 (Sy
 def bellFlip (g : BellFaults ι) : Symp ι F2 :=
   Symp.mk (Symp.x g.gateAnc + g.flipX) (Symp.z g.gateData + g.flipZ)
 
-omit [DecidableEq ι] in
-theorem bellRecord_eq (e a : Symp ι F2) (g : BellFaults ι) :
-    bellRecord e a g = e + a + bellFlip g := rfl
-
 theorem weight_bellFlip_le (g : BellFaults ι) : Symp.weight (bellFlip g) ≤ g.count :=
   weight_bellFaults_le g
 

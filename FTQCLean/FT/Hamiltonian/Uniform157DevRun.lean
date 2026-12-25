@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.Uniform157CodeCells
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.QuantumLocalTower
 import FTQCLean.FT.Hamiltonian.Uniform157DevRead
@@ -47,34 +48,12 @@ section Block
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-/-- The qubits of the block of a location: the data blocks of its qubits, the ancilla copies of
-its gadget and the ancilla copies of the EC gadgets of its outgoing links. -/
-theorem supp_blockProg_cases (x : L × Op Q) {y : Site P × Op (FQ P)} (hy : y ∈ blockProg P x)
-    {z : FQ P} (hz : z ∈ y.2.supp) :
-    (∃ q ∈ x.2.supp, ∃ i, z = (Sum.inl q, i)) ∨ (∃ c i, z = (gb x.1 c, i)) ∨
-      ∃ k h c i, z = (eb k h c, i) := by
-  rcases List.mem_append.mp hy with hy | hy
-  · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    rcases QLocal.supp_gadOp x.1 x.2 g hz with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-  · obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
-    by_cases hl : BitTower.IsLink (skel P) (x.1, q)
-    · rw [dite_eq_left hl] at hy
-      rcases List.mem_append.mp hy with hy | hy <;>
-      · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-        rcases QLocal.supp_ecOp _ _ _ g hz with ⟨i, h⟩ | ⟨c, i, h⟩
-        · exact Or.inl ⟨q, hq, i, h⟩
-        · exact Or.inr (Or.inr ⟨_, _, c, i, h⟩)
-    · rw [dite_eq_right hl] at hy
-      exact absurd hy List.not_mem_nil
-
 /-- The blocks of locations not acting on `q` do not act on the data block of `q`. -/
 theorem data_notMem_blocks {B : List (L × Op Q)} {q : Q} (hq : ∀ y ∈ B, q ∉ y.2.supp)
     (i : Fin 7) : ∀ z ∈ B.flatMap (blockProg P), ((Sum.inl q, i) : FQ P) ∉ z.2.supp := by
   intro z hz hm
   obtain ⟨x, hx, hzx⟩ := List.mem_flatMap.mp hz
-  rcases supp_blockProg_cases x hzx hm with ⟨q', hq', j, h⟩ | ⟨c, j, h⟩ | ⟨k, b, c, j, h⟩
+  rcases mem_supp_blockProg _ x hzx hm with ⟨q', hq', j, h⟩ | ⟨c, j, h⟩ | ⟨k, b, c, j, h⟩
   · have h1 : q = q' := Sum.inl_injective (congrArg Prod.fst h)
     exact hq x hx (h1 ▸ hq')
   · exact Sum.inl_ne_inr (congrArg Prod.fst h)
@@ -86,7 +65,7 @@ theorem anc_notMem_blocks {B : List (L × Op Q)} {l : L} (hl : ∀ y ∈ B, y.1 
     (i : Fin 7) : ∀ z ∈ B.flatMap (blockProg P), ((gb l c, i) : FQ P) ∉ z.2.supp := by
   intro z hz hm
   obtain ⟨x, hx, hzx⟩ := List.mem_flatMap.mp hz
-  rcases supp_blockProg_cases x hzx hm with ⟨q', hq', j, h⟩ | ⟨c', j, h⟩ | ⟨k, b, c', j, h⟩
+  rcases mem_supp_blockProg _ x hzx hm with ⟨q', hq', j, h⟩ | ⟨c', j, h⟩ | ⟨k, b, c', j, h⟩
   · exact Sum.inr_ne_inl (congrArg Prod.fst h)
   · have h1 := Sum.inl_injective (Sum.inr_injective (congrArg Prod.fst h))
     exact hl x hx (congrArg Prod.fst h1).symm
@@ -101,7 +80,7 @@ theorem anc_notMem_ecsOf (l l' : L) (qs : List Q) (c : Fin 3) (i : Fin 7) :
   · rw [dite_eq_left hl] at hy
     rcases List.mem_append.mp hy with hy | hy <;>
     · obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-      rcases QLocal.supp_ecOp _ _ _ g hm with ⟨i, h⟩ | ⟨c', i, h⟩
+      rcases supp_ecOp _ _ _ g hm with ⟨i, h⟩ | ⟨c', i, h⟩
       · exact Sum.inr_ne_inl (congrArg Prod.fst h)
       · exact Sum.inl_ne_inr (Sum.inr_injective (congrArg Prod.fst h))
   · rw [dite_eq_right hl] at hy

@@ -43,10 +43,6 @@ def FFNoise.withCtrl (N : FFNoise lv H q) (g : (A.C.L → Bool) → A.C.L → Bo
   N κ := N.N (g κ)
   causal κ κ' l h := N.causal (g κ) (g κ') l (hc _ κ κ' h)
 
-/-- The slices of the noise read through `g` are the slices of the noise at `g κ`. -/
-theorem FFNoise.withCtrl_N (N : FFNoise lv H q) {g : (A.C.L → Bool) → A.C.L → Bool}
-    (hc : IsCausalMap A g) (κ : A.C.L → Bool) : (N.withCtrl g hc).N κ = N.N (g κ) := rfl
-
 /-- **The fault-path operators of a coherent noise with feed-forward** (eq. (15.34)), one family for
 every record, on the initial states of the bath and with the register `φ`. -/
 noncomputable def FFNoise.fam (N : FFNoise lv H q) (φ : (lv.B.Q → F2) → ℂ) (κ : A.C.L → Bool)
@@ -76,4 +72,3 @@ theorem FFNoise.isFFFaultFamily_fam (hg : IGood A lv) (N : FFNoise lv H q)
     ((N.withCtrl g hc).sum_pathOp_and_isLocallyBounded (igood_withCtrl hg hc)).2⟩
 
 end QFF
-

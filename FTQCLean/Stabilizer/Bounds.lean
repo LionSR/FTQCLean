@@ -105,7 +105,7 @@ theorem hamming_bound {S : StabCode ι} {t : ℕ} (hd : S.DistGE (2 * t + 1))
     _ = 2 ^ Fintype.card ι := by rw [← pow_add, S.rank_add_numLogical]
 
 /-- Every isotropic subspace of the symplectic space is the space of classes of some stabilizer. -/
-private theorem exists_stabCode_hat_eq {V : Submodule F2 (Symp ι F2)} (hV : Symp.IsIsotropic V) :
+theorem exists_stabCode_hat_eq {V : Submodule F2 (Symp ι F2)} (hV : Symp.IsIsotropic V) :
     ∃ S : StabCode ι, S.hat = V := by
   let b := Module.finBasis F2 V
   let M : Fin (Module.finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).val

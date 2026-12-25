@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Channel.Operations
 import FTQCLean.Quantum.Code.Erasure
@@ -77,19 +78,13 @@ theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   revert a
   decide
 
-private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
-  rfl
-
-private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
-  decide
-
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b
   simp only [Matrix.mul_apply, sum_zmod_two, pauliX, conjTranspose_apply, of_apply,
     Matrix.one_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [zmod_two_one_add_one]
+    simp [F2.add_self 1]
 
 /-- The Pauli matrix `Z` is unitary. -/
 theorem pauliZ_conjTranspose_mul_self : pauliZᴴ * pauliZ = 1 := by
@@ -106,7 +101,31 @@ theorem pauliY_conjTranspose_mul_self : pauliYᴴ * pauliY = 1 := by
   simp only [Matrix.mul_apply, sum_zmod_two, pauliZ, pauliX, conjTranspose_apply, diagonal_apply,
     Matrix.one_apply, of_apply]
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    simp [zmod_two_one_add_one]
+    simp [F2.add_self 1]
+
+/-- The Pauli matrix `X` is an involution. -/
+theorem pauliX_mul_self : pauliX * pauliX = 1 := by
+  have h : pauliXᴴ = pauliX := by
+    ext a b
+    simp only [pauliX, conjTranspose_apply, of_apply]
+    rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+      simp [F2.add_self 1]
+  simpa [h] using pauliX_conjTranspose_mul_self
+
+/-- The Pauli matrix `Z` is an involution. -/
+theorem pauliZ_mul_self : pauliZ * pauliZ = 1 := by
+  have h : pauliZᴴ = pauliZ := by
+    ext a b
+    simp only [pauliZ, conjTranspose_apply, diagonal_apply]
+    rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;> simp
+  simpa [h] using pauliZ_conjTranspose_mul_self
+
+/-- Two qubit matrices are equal when their four entries are. -/
+theorem qubit_ext {A B : Matrix (ZMod 2) (ZMod 2) ℂ} (h00 : A 0 0 = B 0 0)
+    (h01 : A 0 1 = B 0 1) (h10 : A 1 0 = B 1 0) (h11 : A 1 1 = B 1 1) : A = B := by
+  ext a b
+  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
+    assumption
 
 end Matrix
 

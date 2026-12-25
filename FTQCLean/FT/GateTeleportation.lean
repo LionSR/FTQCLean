@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Hierarchy
+import FTQCLean.Clifford.HierarchyLevels
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
 import Mathlib.Data.Finset.NoncommProd
@@ -110,16 +111,6 @@ private theorem star_inv_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
   rw [star_inv₀, Complex.star_def, Complex.conj_ofReal, ← mul_inv, ← Complex.ofReal_mul,
     Real.mul_self_sqrt hr]
 
-private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
-    Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- `|0⟩` has unit squared norm. -/
 theorem star_ketZero_dotProduct : star ketZero ⬝ᵥ ketZero = 1 :=
   star_single_one_dotProduct (0 : F2)
@@ -145,7 +136,7 @@ theorem hadamard_mulVec_ketZero : Qubit.hadamard *ᵥ ketZero = ketPlus := by
 theorem star_magicStateT_dotProduct : star magicStateT ⬝ᵥ magicStateT = 1 := by
   rw [magicStateT,
     Matrix.star_mulVec_dotProduct_mulVec_of_isometry
-      (Unitary.star_mul_self_of_mem (qubit_rot_mem_unitaryGroup (Real.pi / 8))),
+      (Unitary.star_mul_self_of_mem (Qubit.rot_mem_unitaryGroup (Real.pi / 8))),
     star_ketPlus_dotProduct]
 
 /-- Explicit amplitudes of the magic state `|T⟩`. -/
@@ -268,13 +259,6 @@ theorem measProj_Z_eq_diagonal (j : ι) (b : F2) :
   · rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simp [hts, Pauli.toMatrix_Z_apply]
     · simp [hts, Pauli.toMatrix_neg, Pauli.toMatrix_Z_apply]
-
-/-- The controlled-NOT gate on distinct qubits belongs to the Clifford group. -/
-theorem cnot_mem_clifford {c t : ι} (h : c ≠ t) :
-    (⟨Clifford.cnot c t, Clifford.cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
-      Clifford ι :=
-  (Clifford.exists_conjAut_eq_of_forall_mul_eq (Clifford.cnot_mem_unitaryGroup h)
-    (PauliAut.cnot c t h) (Clifford.cnot_mul_toMatrix c t h)).1
 
 /-- Action of `Clifford.cnot c t` on a state vector: it adds the control bit `s c` to the target
 bit `s t`. -/
@@ -402,7 +386,7 @@ theorem blockCNOT_mem_clifford :
   refine Finset.noncommProd_induction _ _ _ (· ∈ Clifford (Bool × ι))
     (fun _ _ hA hB => mul_mem hA hB) (one_mem _) ?_
   intro i _
-  exact cnot_mem_clifford (by simp)
+  exact Clifford.cnot_mem_clifford' (by simp)
 
 private theorem pairwise_commute_measProj_Z (b : ι → F2) :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
@@ -997,7 +981,7 @@ theorem tGate_teleportation_prob (ψ : F2 → ℂ) (b : F2) :
     tGate_teleportation ψ b, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
     ← mul_assoc, star_inv_sqrt_mul_self (by norm_num : (0 : ℝ) ≤ 2), star_tensorVec_dotProduct,
     Matrix.star_mulVec_dotProduct_mulVec_of_isometry
-      (Unitary.star_mul_self_of_mem (qubit_rot_mem_unitaryGroup (Real.pi / 8))),
+      (Unitary.star_mul_self_of_mem (Qubit.rot_mem_unitaryGroup (Real.pi / 8))),
     star_single_one_dotProduct, mul_one]
   norm_num
 
@@ -1178,14 +1162,6 @@ theorem cczCorr_mem_clifford (b : Fin 3 → F2) :
   · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 1))).property
   · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 2))).property
 
-private theorem toMatrix_Z_eq_diagonal {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
-    Pauli.toMatrix (Pauli.Z j) = Matrix.diagonal fun s : κ → F2 => (-1 : ℂ) ^ (s j).val := by
-  ext t s
-  rw [Pauli.toMatrix_Z_apply, Matrix.diagonal_apply]
-  split_ifs with h
-  · subst h; rfl
-  · rfl
-
 private theorem ite_diagonal_one {κ : Type*} [Fintype κ] (p : Prop) [Decidable p]
     (d : (κ → F2) → ℂ) :
     (if p then Matrix.diagonal d else (1 : Matrix (κ → F2) (κ → F2) ℂ)) =
@@ -1223,7 +1199,8 @@ theorem onData_diagCorr_ccz (b : Fin 3 → F2) :
       (-1 : ℂ) ^ ((b 0).val * (b 1).val * (b 2).val) • cczCorr b := by
   rw [Clifford.ccz, diagCorr_eq_diagonal, onData_diagonal, cczCorr,
     Clifford.cz, Clifford.cz, Clifford.cz,
-    toMatrix_Z_eq_diagonal, toMatrix_Z_eq_diagonal, toMatrix_Z_eq_diagonal,
+    Clifford.toMatrix_Z_eq_diagonal, Clifford.toMatrix_Z_eq_diagonal,
+      Clifford.toMatrix_Z_eq_diagonal,
     ite_diagonal_one, ite_diagonal_one, ite_diagonal_one,
     ite_diagonal_one, ite_diagonal_one, ite_diagonal_one,
     Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal,

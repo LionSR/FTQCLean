@@ -61,11 +61,6 @@ theorem runF_circuit_apply (D : STower.Circuit Out) (x : (D.Q → F2) → ℂ)
   rw [runF_cfgOf_apply M x D.prog D.nodup p]
   exact ite_eq_left fun l hl => absurd (D.complete l) hl
 
-/-- The span of the fault runs grows with the fault path. -/
-theorem runR_mono (D : STower.Circuit Out) {Φ Φ' : Finset D.L} (h : Φ ⊆ Φ')
-    (x : (D.Q → F2) → ℂ) : runR D Φ x ≤ runR D Φ' x :=
-  Submodule.span_mono (Set.image_mono (frames_mono D h))
-
 /-- The state of the qubits with the register `φ` at `ι` and `|0⟩` elsewhere. -/
 noncomputable def inpR {R Q : Type} [Fintype R] [DecidableEq R] [Fintype Q] [DecidableEq Q]
     (ι : R → Q)
@@ -411,7 +406,7 @@ theorem exists_unprepT (F : STower.Circuit Out) (T : Finset F.Q)
   refine ⟨isoDec U, ⟨⟨fun ξ ξ' => (Fintype.sum_prod_type _).trans ?_, fun p q h => ?_⟩,
     fun φ Φ ξ hξ => ?_⟩⟩
   · simpa [isoDec_apply] using hU.inner ξ ξ'
-  · refine Eq.trans ?_ (regRec_fixP_eq T F.prog p.1).symm
+  · refine Eq.trans ?_ (regRec_fixP T F.prog p.1).symm
     refine regRec_congr_of_meas _ fun x hx q' hq => hU.cells p q.1 h x.1 fun y hy hyx => ?_
     rw [List.inj_on_of_nodup_map F.nodup hy hx hyx, hq]
     rfl

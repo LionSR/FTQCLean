@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Noise.Purification
 import FTQCLean.FT.Tower.CausalTower
 import FTQCLean.FT.Tower.MagicLocal
 
@@ -117,11 +118,6 @@ theorem pst_add_zero (s : PSt Q L × PSt Q L) : s + 0 = s := by
   obtain ⟨⟨v, r⟩, ⟨v', r'⟩⟩ := s
   refine Prod.ext (PSt.ext ?_ ?_) (PSt.ext ?_ ?_) <;> simp
 
-omit [DecidableEq Q] [DecidableEq L] in
-theorem pst_zero_add (s : PSt Q L × PSt Q L) : 0 + s = s := by
-  obtain ⟨⟨v, r⟩, ⟨v', r'⟩⟩ := s
-  refine Prod.ext (PSt.ext ?_ ?_) (PSt.ext ?_ ?_) <;> simp
-
 /-- Without faults the zero frame stays zero. -/
 theorem frun_zero_zero (β had ph : L → Bool) (P : List (L × Op Q)) :
     STower.frun β had ph 0 P (0 : PSt Q L × PSt Q L) = 0 := by
@@ -167,14 +163,14 @@ theorem notWait_cnotBlock {P Q : Type} [DecidableEq P] {σ : Q → P} {path : Q 
   rcases hy with ⟨p, -, rfl⟩ | ⟨op, hop, rfl⟩ | rfl | ⟨op, hop, rfl⟩
   · simp
   · obtain ⟨e, -, h⟩ := List.mem_flatMap.mp hop
-    unfold swapOps at h
+    unfold CSSLine.swapOps at h
     split_ifs at h
     · simp at h
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl <;> simp
-  · simp [cnotTo, (safe_facts hs hσ).2.2.1]
+  · simp [CSSLine.mainOp, (safe_facts hs hσ).2.2.1]
   · obtain ⟨e, -, h⟩ := List.mem_flatMap.mp hop
-    unfold swapOps at h
+    unfold CSSLine.swapOps at h
     split_ifs at h
     · simp at h
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -223,7 +219,7 @@ theorem blkG_congr {F₁ F₂ : (conv D σ path).L → Fault} {x : D.L × Op D.Q
   | wait q => exact hm fun _ _ _ e => by cases e
   | cnot a b hab =>
     have e : bfr D σ path F₁ (l, .cnot a b hab) hx = bfr D σ path F₂ (l, .cnot a b hab) hx :=
-      QLocal.frunS_congr _ _ _ (fun y hy => h y hy) _
+      frunS_congr _ _ _ (fun y hy => h y hy) _
     simp only [blkG, e]
 
 /-- Without faults in its block, a location has no fault. -/
@@ -329,7 +325,7 @@ theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
         · have hy' := hmZ y hy
           rw [show y.1.val.2.1 = true from h] at hy'
           refine ⟨_, _, (safe_facts hs hσ).2.2.1, (flagged_cnotBlock hy').trans ?_⟩
-          simp [cnotTo, (safe_facts hs hσ).2.2.1]
+          simp [CSSLine.mainOp, (safe_facts hs hσ).2.2.1]
         · simp [show y.1.val.2.1 = false from h]) s'
     have hZm : Z.map (fun z => (z.1.val.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
       map_flag_blockD D σ path (l, .cnot a b hab) hx
@@ -394,14 +390,14 @@ section Prog
 variable {P : Type} [Fintype P] [DecidableEq P] {Out : Type} (D : STower.Circuit Out)
   (σ : D.Q → P) (path : D.Q → D.Q → List P)
 
-theorem exists_entry (l : D.L) : ∃ x ∈ D.prog, x.1 = l := List.mem_map.mp (D.complete l)
-
 /-- The location of the program with the label `l`. -/
-noncomputable def entry (l : D.L) : D.L × Op D.Q := Classical.choose (exists_entry D l)
+noncomputable def entry (l : D.L) : D.L × Op D.Q := Classical.choose (QCoh.exists_mem_prog D l)
 
-theorem entry_mem (l : D.L) : entry D l ∈ D.prog := (Classical.choose_spec (exists_entry D l)).1
+theorem entry_mem (l : D.L) : entry D l ∈ D.prog :=
+    (Classical.choose_spec (QCoh.exists_mem_prog D l)).1
 
-theorem entry_fst (l : D.L) : (entry D l).1 = l := (Classical.choose_spec (exists_entry D l)).2
+theorem entry_fst (l : D.L) : (entry D l).1 = l :=
+    (Classical.choose_spec (QCoh.exists_mem_prog D l)).2
 
 theorem entry_eq {x : D.L × Op D.Q} (hx : x ∈ D.prog) : entry D x.1 = x :=
   List.inj_on_of_nodup_map D.nodup (entry_mem D x.1) hx (entry_fst D x.1)
@@ -533,11 +529,6 @@ theorem bornLawI_convC [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → 
       rw [(Finset.mem_filter.mp hr').2]
       exact hx
     simp [this]
-
-omit [Fintype P] in
-theorem blockD_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
-    (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
-    blockD (reflag D had ph ro) σ path x hx = blockD D σ path x hx := rfl
 
 theorem blkG_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
     (F' : (conv D σ path).L → Fault) :

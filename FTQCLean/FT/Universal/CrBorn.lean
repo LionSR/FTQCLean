@@ -660,7 +660,8 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
         recAllU_congr g hr0
       simp only [hinr, hrec]
       split_ifs with hx
-      · rw [inp, re_trace_pure, KA_mulVec_psi0 g r m (fun i => ⟨hr1 i, hr0 i⟩),
+      · rw [inp, re_trace_mul_vecMulVec_star_mul_conjTranspose,
+          KA_mulVec_psi0 g r m (fun i => ⟨hr1 i, hr0 i⟩),
           sum_norm_proj_pst, Finset.prod_eq_one fun i _ => foldl_upd_norm (sh g) m _ _
             (norm_nu0 (sh g)) i, mul_one]
       · rw [mul_zero]

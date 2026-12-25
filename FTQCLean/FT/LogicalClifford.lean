@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.PermutationGadgets
+import FTQCLean.Quantum.Code.ImpureCodeQuditShadow
+import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.Hilbert.Encoder
 
 /-!
@@ -35,7 +37,7 @@ Sections 5.1.3 (eqs. (5.8)–(5.13)), 11.2.1–11.2.3 (Theorem 11.3), 11.3, 11.4
 * `Pauli.starMulEquiv`: complex conjugation of Pauli operators, `i^a X^x Z^z ↦ i^{-a} X^x Z^z`.
 * `PauliAut.complexConj`: the action `P ↦ (φ (P*))*` of the complex conjugate of a Clifford.
 * `Clifford.conj`: the entrywise complex conjugate of a Clifford unitary.
-* `Matrix.swapOp`: the SWAP of two registers.
+* `QuditShadow.swapMatrix`: the SWAP of two registers.
 * `CSSCode.bitFlip2`: the two-qubit bit-flip code (counterexample).
 
 ## Main statements
@@ -75,22 +77,16 @@ variable {ι lam : Type*} [Fintype ι] [Fintype lam]
 
 /-! ### Clifford gadgets: Theorem 11.3 and Pauli gadgets -/
 
-/-- Composition of gadgets acts on stabilizers as the composition of the actions. -/
-private theorem mapAut_mul_aux (φ ψ : PauliAut ι) (S : StabCode ι) :
-    S.mapAut (φ * ψ) = (S.mapAut ψ).mapAut φ := by
-  ext P
-  simp [_root_.mul_inv_rev]
-
 /-- A product of two gadgets is a gadget (Gottesman, Proposition 11.2, for Clifford gadgets). -/
 theorem mapAut_mul_of_eq {S : StabCode ι} {φ ψ : PauliAut ι} (hφ : S.mapAut φ = S)
     (hψ : S.mapAut ψ = S) : S.mapAut (φ * ψ) = S := by
-  rw [mapAut_mul_aux, hψ, hφ]
+  rw [← mapAut_mul, hψ, hφ]
 
 /-- The inverse of a gadget is a gadget. -/
 theorem mapAut_inv_of_eq {S : StabCode ι} {φ : PauliAut ι} (hφ : S.mapAut φ = S) :
     S.mapAut φ⁻¹ = S := by
   conv_lhs => rw [← hφ]
-  rw [← mapAut_mul_aux, inv_mul_cancel]
+  rw [mapAut_mul, inv_mul_cancel]
   ext P
   simp
 
@@ -570,17 +566,12 @@ open scoped Kronecker
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- The operator exchanging two registers of the same kind: `|a, b⟩ ↦ |b, a⟩`. For two blocks of
-a code it is the transversal SWAP, which swaps every qubit of the first block with the
-corresponding qubit of the second block. -/
-def swapOp (m : Type*) [DecidableEq m] : Matrix (m × m) (m × m) ℂ :=
-  Matrix.of fun a b => if a = b.swap then 1 else 0
-
 /-- The SWAP of two registers intertwines `A ⊗ B` with `B ⊗ A`. -/
 theorem swapOp_mul_kronecker (A B : Matrix m n ℂ) :
-    swapOp m * (A ⊗ₖ B) = (B ⊗ₖ A) * swapOp n := by
+    QuditShadow.swapMatrix m * (A ⊗ₖ B) = (B ⊗ₖ A) * QuditShadow.swapMatrix n := by
   ext ⟨a₁, a₂⟩ ⟨b₁, b₂⟩
-  simp only [Matrix.mul_apply, swapOp, Matrix.of_apply, Matrix.kroneckerMap_apply, ite_mul,
+  simp only [Matrix.mul_apply, QuditShadow.swapMatrix, Matrix.of_apply, Matrix.kroneckerMap_apply,
+    ite_mul,
     one_mul, zero_mul, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_eq_single (a₂, a₁), Finset.sum_eq_single (b₂, b₁)]
   · simp [mul_comm]
@@ -602,7 +593,7 @@ theorem swapOp_mul_kronecker (A B : Matrix m n ℂ) :
 number of encoded qubits), swapping the two blocks of `E ⊗ E` physically is the same as swapping
 the two logical registers: `SWAP (E ⊗ E) = (E ⊗ E) SWAP`. -/
 theorem swapOp_mul_kronecker_self (E : Matrix m n ℂ) :
-    swapOp m * (E ⊗ₖ E) = (E ⊗ₖ E) * swapOp n :=
+    QuditShadow.swapMatrix m * (E ⊗ₖ E) = (E ⊗ₖ E) * QuditShadow.swapMatrix n :=
   swapOp_mul_kronecker E E
 
 end Matrix
@@ -765,32 +756,13 @@ theorem mapAut_transversalS_bitFlip2 :
 /-! #### The `R_{π/4}^⊗n Z`-type fix-up gadget for self-dual codes that are not doubly even -/
 
 omit [DecidableEq ι] in
-/-- The weight modulo `4` of a sum: `|x + y| ≡ |x| + |y| + 2 (x · y)`. -/
-theorem natCast_hammingNorm_add (x y : ι → F2) :
-    (hammingNorm (x + y) : ZMod 4) =
-      (hammingNorm x : ZMod 4) + (hammingNorm y : ZMod 4) + F2.toPhase (x ⬝ᵥ y) := by
-  have hsum : ∀ v : ι → F2, (hammingNorm v : ZMod 4) = ∑ i, ((v i).val : ZMod 4) := by
-    intro v
-    simp only [hammingNorm, Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases F2.eq_zero_or_eq_one (v i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-  simp only [hsum, dotProduct, map_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ((x i + y i).val : ZMod 4) =
-    ((x i).val : ZMod 4) + ((y i).val : ZMod 4) + F2.toPhase (x i * y i)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
-omit [DecidableEq ι] in
 /-- In a self-dual CSS code every `X`-stabilizer vector has even weight, so its weight modulo `4`
 is a sign. -/
 theorem IsSelfDual.natCast_hammingNorm_eq_toPhase {C : CSSCode ι} (h : C.IsSelfDual)
     {x : ι → F2} (hx : x ∈ C.C_X) :
     (hammingNorm x : ZMod 4) = F2.toPhase (if (hammingNorm x : ZMod 4) = 0 then 0 else 1) := by
   have hxx : x ⬝ᵥ x = 0 := C.dotProduct_eq_zero hx (h ▸ hx)
-  have h2 := natCast_hammingNorm_add x x
+  have h2 := hammingNorm_add_zmod4 x x
   rw [hxx, map_zero, add_zero, show x + x = 0 from F2.vec_add_self x, hammingNorm_zero,
     Nat.cast_zero] at h2
   generalize (hammingNorm x : ZMod 4) = a at h2 ⊢
@@ -812,7 +784,7 @@ theorem IsSelfDual.exists_toPhase_dotProduct {C : CSSCode ι} (h : C.IsSelfDual)
         apply F2.toPhase_injective
         change F2.toPhase (g (x.val + y.val)) = F2.toPhase (g x.val + g y.val)
         rw [map_add, ← hg _ x.property, ← hg _ y.property,
-          ← hg _ (C.C_X.add_mem x.property y.property), natCast_hammingNorm_add,
+          ← hg _ (C.C_X.add_mem x.property y.property), hammingNorm_add_zmod4,
           C.dotProduct_eq_zero x.property (h ▸ y.property), map_zero, add_zero]
       map_smul' := fun c x => by
         rcases F2.eq_zero_or_eq_one c with rfl | rfl

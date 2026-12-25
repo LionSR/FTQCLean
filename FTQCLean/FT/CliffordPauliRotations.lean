@@ -33,16 +33,17 @@ open PauliRotationCalculus PauliProductInjection
 section CliffordRotations
 
 theorem ofReal_sqrt_two_pow_three : ((√2 : ℝ) : ℂ) ^ 3 = 2 * ((√2 : ℝ) : ℂ) := by
-  rw [pow_succ, ofReal_sqrt_two_sq]
+  rw [pow_succ, Clifford.ofReal_sqrt_two_sq]
 
 theorem ofReal_sqrt_two_pow_four : ((√2 : ℝ) : ℂ) ^ 4 = 4 := by
-  rw [show 4 = 2 * 2 from rfl, pow_mul, ofReal_sqrt_two_sq]
+  rw [show 4 = 2 * 2 from rfl, pow_mul, Clifford.ofReal_sqrt_two_sq]
   norm_num
 
 /-- Closes an identity of complex scalars polynomial in `i` and `√2`. -/
 local macro "iring" : tactic =>
   `(tactic| (ring_nf; (try simp only [Complex.I_sq, Complex.I_pow_three, Complex.I_pow_four,
-    ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three, ofReal_sqrt_two_pow_four]); (try ring_nf)))
+    Clifford.ofReal_sqrt_two_sq, ofReal_sqrt_two_pow_three,
+    ofReal_sqrt_two_pow_four]); (try ring_nf)))
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
@@ -88,31 +89,10 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 local notation "Mat" => Matrix (ι → F2) (ι → F2) ℂ
 
-omit [Fintype ι] in
-private theorem eq_add_single_iff' (j : ι) (t s : ι → F2) :
-    t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
-  constructor
-  · intro ht
-    refine ⟨fun i hi ↦ ?_, ?_⟩
-    · simpa [Pi.single_eq_of_ne hi] using congrFun ht i
-    · simpa using congrFun ht j
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; simpa using hj
-    · simp [Pi.single_eq_of_ne hi, hne i hi]
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem eq_iff' (j : ι) (t s : ι → F2) :
-    t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
-  constructor
-  · intro ht; exact ⟨fun i _ ↦ congrFun ht i, congrFun ht j⟩
-  · rintro ⟨hne, hj⟩; ext i; by_cases hi : i = j <;> simp_all
-
 private theorem inv_sqrt_two : ((√2 : ℝ) : ℂ)⁻¹ = ((√2 / 2 : ℝ) : ℂ) := by
   have h : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
     push_cast
-    linear_combination ofReal_sqrt_two_sq / 2
+    linear_combination Clifford.ofReal_sqrt_two_sq / 2
   exact inv_eq_of_mul_eq_one_right h
 
 theorem commute_Z_X {a b : ι} (hab : a ≠ b) : Commute (Z a : Pauli ι) (X b) := by
@@ -125,7 +105,7 @@ theorem hadamard_eq (j : ι) :
   ext t s
   rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply,
     toMatrix_X_apply, toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j, eq_iff' j, _root_.Qubit.hadamard,
+  simp only [Clifford.eq_add_single_iff j, Clifford.eq_iff_forall_ne_and j, _root_.Qubit.hadamard,
     Matrix.smul_apply, Matrix.of_apply, inv_sqrt_two]
   by_cases hoff : ∀ i ≠ j, t i = s i
   · simp only [iff_true_intro hoff, true_and, ↓reduceIte]

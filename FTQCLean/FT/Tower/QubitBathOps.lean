@@ -75,14 +75,6 @@ theorem f2_add_add_cancel (a b : Q → F2) : b + (a + b) = a := by
   revert x y
   decide
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem f2_add_self (a : Q → F2) : a + a = 0 := by
-  funext q
-  simp only [Pi.add_apply, Pi.zero_apply]
-  generalize a q = x
-  revert x
-  decide
-
 /-- **Local matrices with disjoint supports commute.** -/
 theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) ℂ}
     (hM : IsLocalMat S M) (hN : IsLocalMat T N) (hST : Disjoint S T) : M * N = N * M := by
@@ -125,7 +117,7 @@ theorem IsLocalMat.commute {S T : Finset Q} {M N : Matrix (Q → F2) (Q → F2) 
       have h := hN.2 x w₂ (w₁ + x) (fun q hq => by
         simp only [Pi.add_apply, hw₁, hq, ite_true]
         exact CharTwo.add_self_eq_zero (x q))
-      rw [show x + (w₁ + x) = w₁ by rw [add_comm w₁ x, ← add_assoc, f2_add_self, zero_add]] at h
+      rw [show x + (w₁ + x) = w₁ by rw [add_comm w₁ x, ← add_assoc, F2.vec_add_self, zero_add]] at h
       rw [← h]
       congr 1
       funext q
@@ -175,26 +167,27 @@ theorem pmat_mul_pmat (a b a' b' : Q → F2) :
 
 /-- The part of `a` outside `S`. -/
 theorem add_restr_mem_supF {S P : Finset Q} {a : Q → F2} (ha : a ∈ supF P) :
-    a + restr S a ∈ supF (P.filter (· ∉ S)) := by
+    a + F2.restrict S a ∈ supF (P.filter (· ∉ S)) := by
   refine mem_supF.mpr fun q hq => ?_
   simp only [mem_filter, not_and, not_not] at hq
-  simp only [Pi.add_apply, restr]
+  simp only [Pi.add_apply, F2.restrict]
   by_cases hqS : q ∈ S
   · simp only [hqS, ite_true, CharTwo.add_self_eq_zero]
   · have hqP : q ∉ P := fun h => hqS (hq h)
     simp only [hqS, ite_false, mem_supF.mp ha q hqP, add_zero]
 
 theorem dotProduct_restr_add_restr (S : Finset Q) (a b : Q → F2) :
-    restr S b ⬝ᵥ (a + restr S a) = 0 := by
+    F2.restrict S b ⬝ᵥ (a + F2.restrict S a) = 0 := by
   refine sum_eq_zero fun q _ => ?_
-  simp only [restr, Pi.add_apply]
+  simp only [F2.restrict, Pi.add_apply]
   by_cases hq : q ∈ S
   · simp only [hq, ite_true, CharTwo.add_self_eq_zero, mul_zero]
   · simp only [hq, ite_false, zero_mul]
 
 /-- `X^a Z^b` splits into its parts on `S` and outside `S`. -/
 theorem pmat_split (S : Finset Q) (a b : Q → F2) :
-    pmat a b = pmat (restr S a) (restr S b) * pmat (a + restr S a) (b + restr S b) := by
+    pmat a b = pmat (F2.restrict S a) (F2.restrict S b) *
+      pmat (a + F2.restrict S a) (b + F2.restrict S b) := by
   rw [pmat_mul_pmat, dotProduct_restr_add_restr, sg_zero, one_smul, f2_add_add_cancel,
     f2_add_add_cancel]
 
@@ -209,9 +202,9 @@ theorem mul_mem_span_split {S P : Finset Q} {M N : Matrix (Q → F2) (Q → F2) 
   have h1 := Submodule.apply_mem_span_image_of_mem_span (LinearMap.mulLeft ℂ M) hspan
   refine Submodule.span_mono ?_ h1
   rintro _ ⟨_, ⟨a, ha, b, hb, rfl⟩, rfl⟩
-  have hA : IsLocalMat (P.filter (· ∉ S)) (pmat (a + restr S a) (b + restr S b)) :=
+  have hA : IsLocalMat (P.filter (· ∉ S)) (pmat (a + F2.restrict S a) (b + F2.restrict S b)) :=
     isLocalMat_pmat (add_restr_mem_supF ha) (add_restr_mem_supF hb)
-  have hB : IsLocalMat S (M * pmat (restr S a) (restr S b)) :=
+  have hB : IsLocalMat S (M * pmat (F2.restrict S a) (F2.restrict S b)) :=
     hM.mul (isLocalMat_pmat (restr_mem_supF S a) (restr_mem_supF S b))
   refine ⟨_, _, hA, hB, ?_⟩
   change M * pmat a b = _
@@ -322,9 +315,6 @@ def locW (S : Finset Q) : Subalgebra ℂ (Matrix (Q → F2) (Q → F2) (H →L[�
       rintro rfl
       exact hxy rfl
     · simp only [Matrix.algebraMap_matrix_apply, add_right_eq_iff]
-
-theorem mem_locW {S : Finset Q} {W : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)} :
-    W ∈ locW H S ↔ IsLocalW S W := Iff.rfl
 
 theorem locW_mono {S T : Finset Q} (hST : S ⊆ T) : locW H S ≤ locW H T :=
   fun _ hW => ⟨fun x y ⟨q, hq, hxy⟩ => hW.1 x y ⟨q, fun h => hq (hST h), hxy⟩,
@@ -458,14 +448,6 @@ theorem qbOp_smul (c : ℂ) (M : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[�
   ext x y : 1
   simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, mul_smul]
 
-theorem qbOp_smul_right (c : ℂ) (M : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[ℂ] H) :
-    qbOp L M (c • E) = c • qbOp L M E := by
-  rw [qbOp, qbOp, ← qbW_smul]
-  congr 1
-  ext x y : 1
-  simp only [Matrix.of_apply, Matrix.smul_apply]
-  exact smul_comm _ _ _
-
 theorem qbOp_one_one : qbOp L (1 : Matrix (Q → F2) (Q → F2) ℂ) (1 : H →L[ℂ] H) = 1 := by
   rw [qbOp, ← qbW_one]
   congr 1
@@ -493,15 +475,15 @@ theorem qbOp_vec (M : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[ℂ] H) (s :
 /-- The matrix unit of the configurations `u`, `v` on `S`, local on `S`:
 `⟨x| e_{uv} |y⟩ = 1` iff `x` restricts to `u`, `y` to `v` on `S` and they agree outside `S`. -/
 def unitM (S : Finset Q) (u v : Q → F2) : Matrix (Q → F2) (Q → F2) ℂ :=
-  fun x y => if restr S x = u ∧ restr S y = v ∧ ∀ q ∉ S, x q = y q then 1 else 0
+  fun x y => if F2.restrict S x = u ∧ F2.restrict S y = v ∧ ∀ q ∉ S, x q = y q then 1 else 0
 
 omit [Fintype Q] in
 theorem restr_add_of_zero {S : Finset Q} {z : Q → F2} (hz : ∀ q ∈ S, z q = 0) (x : Q → F2) :
-    restr S (x + z) = restr S x := by
+    F2.restrict S (x + z) = F2.restrict S x := by
   funext q
   by_cases hq : q ∈ S
-  · simp [restr, hq, hz q hq]
-  · simp [restr, hq]
+  · simp [F2.restrict, hq, hz q hq]
+  · simp [F2.restrict, hq]
 
 theorem isLocalMat_unitM (S : Finset Q) (u v : Q → F2) : IsLocalMat S (unitM S u v) := by
   refine ⟨fun x y ⟨q, hq, hxy⟩ => ?_, fun x y z hz => ?_⟩
@@ -517,9 +499,9 @@ theorem isLocalMat_unitM (S : Finset Q) (u v : Q → F2) : IsLocalMat S (unitM S
 
 omit [Fintype Q] in
 theorem restr_add_restr_add (S : Finset Q) {x y : Q → F2} (hxy : ∀ q ∉ S, x q = y q) :
-    restr S y + (x + restr S x) = y := by
+    F2.restrict S y + (x + F2.restrict S x) = y := by
   funext q
-  simp only [Pi.add_apply, restr]
+  simp only [Pi.add_apply, F2.restrict]
   by_cases hq : q ∈ S
   · simp only [hq, ite_true]
     generalize x q = a
@@ -535,11 +517,11 @@ theorem eq_sum_unitM {S : Finset Q} {W : Matrix (Q → F2) (Q → F2) (H →L[�
     W = ∑ u ∈ supF S, ∑ v ∈ supF S, Matrix.of fun x y => unitM S u v x y • W u v := by
   ext x y : 1
   simp only [Matrix.sum_apply, Matrix.of_apply]
-  rw [sum_eq_single (restr S x), sum_eq_single (restr S y)]
+  rw [sum_eq_single (F2.restrict S x), sum_eq_single (F2.restrict S y)]
   · by_cases hag : ∀ q ∉ S, x q = y q
     · rw [unitM, ite_eq_left ⟨rfl, rfl, hag⟩, one_smul]
-      have h := hW.2 (restr S x) (restr S y) (x + restr S x) (fun q hq => by
-        simp [restr, hq, CharTwo.add_self_eq_zero])
+      have h := hW.2 (F2.restrict S x) (F2.restrict S y) (x + F2.restrict S x) (fun q hq => by
+        simp [F2.restrict, hq, CharTwo.add_self_eq_zero])
       rw [f2_add_add_cancel, restr_add_restr_add S hag] at h
       exact h
     · push Not at hag

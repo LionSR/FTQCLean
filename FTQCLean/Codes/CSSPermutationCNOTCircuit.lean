@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.CNOTSynthesis
 import FTQCLean.Codes.CSSPermutationCNOT
 import FTQCLean.Clifford.Gate
 import Mathlib.LinearAlgebra.Matrix.Transvection
@@ -40,11 +41,6 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- Ordered pairs of distinct indices: the control and the target of a CNOT gate. -/
 abbrev CNOTIndex (n : Type*) : Type _ := {p : n × n // p.1 ≠ p.2}
 
-/-- A binary transvection `1 + E_{ij}` is an involution. -/
-theorem transvection_one_mul_self {i j : n} (h : i ≠ j) :
-    transvection i j (1 : F2) * transvection i j 1 = 1 := by
-  rw [transvection_mul_transvection_same _ _ h, CharTwo.add_self_eq_zero, transvection_zero]
-
 omit [Fintype n] in
 theorem transvection_transpose {R : Type*} [CommRing R] (i j : n) (c : R) :
     (transvection i j c)ᵀ = transvection j i c := by
@@ -53,7 +49,7 @@ theorem transvection_transpose {R : Type*} [CommRing R] (i j : n) (c : R) :
 /-- `(1 + E_{ij})^{-T} = 1 + E_{ji}` over `F₂`. -/
 theorem inv_transpose_transvection_one {i j : n} (h : i ≠ j) :
     (transvection i j (1 : F2))⁻¹ᵀ = transvection j i 1 := by
-  rw [Matrix.inv_eq_right_inv (transvection_one_mul_self h), transvection_transpose]
+  rw [Matrix.inv_eq_right_inv (BinaryMatrix.transvection_mul_self h), transvection_transpose]
 
 /-- The inverse transpose of a product of binary transvections `1 + E_{ij}` is the product, in the
 same order, of the transvections `1 + E_{ji}`: the `Z` action of a CNOT circuit. -/

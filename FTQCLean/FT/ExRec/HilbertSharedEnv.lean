@@ -188,11 +188,6 @@ theorem apply_eq_psl (M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o)
   conv_lhs => rw [← ofPair_toPair M]
   rfl
 
-theorem psl_ext {M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ}
-    (h : ∀ e e', psl e e' M = psl e e' M') : M = M' := by
-  rw [← ofPair_toPair M, ← ofPair_toPair M']
-  exact congrArg ofPair (esl_ext h)
-
 section Mul
 
 variable [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y]
@@ -204,12 +199,6 @@ theorem ofPair_mul (N N' : Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
 theorem toPair_mul (M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ) :
     toPair (M * M') = toPair M * toPair M' :=
   (submatrix_mul_equiv _ _ _ _ _).symm
-
-omit [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y] in
-theorem ofPair_sum {ι : Type} (s : Finset ι) (N : ι → Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
-    ofPair (∑ i ∈ s, N i) = ∑ i ∈ s, ofPair (N i) := by
-  ext x y
-  simp [ofPair, Matrix.sum_apply]
 
 variable [DecidableEq E] [DecidableEq Y]
 
@@ -435,11 +424,6 @@ theorem envAssoc_mul [Fintype E] {α R : Type} [Fintype α] [Fintype R]
     (Z Z' : Matrix ((α × R) × E) ((α × R) × E) ℂ) :
     envAssoc Z * envAssoc Z' = envAssoc (Z * Z') :=
   submatrix_mul_equiv _ _ _ _ _
-
-theorem envAssoc_inj {α R : Type} {Z Z' : Matrix ((α × R) × E) ((α × R) × E) ℂ}
-    (h : envAssoc Z = envAssoc Z') : Z = Z' := by
-  ext ⟨⟨l, s⟩, e⟩ ⟨⟨l', s'⟩, e'⟩
-  exact congrFun (congrFun h (l, (s, e))) (l', (s', e'))
 
 theorem kron_eq_envAssoc {α R : Type} (X : Matrix α α ℂ) (A : Matrix (R × E) (R × E) ℂ) :
     X ⊗ₖ A = envAssoc ((X ⊗ₖ A).submatrix (Equiv.prodAssoc α R E) (Equiv.prodAssoc α R E)) := by

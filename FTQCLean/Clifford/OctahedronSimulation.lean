@@ -95,7 +95,7 @@ negates `Y`; the phase gate sends `X ↦ Y ↦ -X` and fixes `Z`. -/
 def act (t : Bool) (v : Fin 3 × Bool) : Fin 3 × Bool :=
   (if t then ![2, 1, 0] v.1 else ![1, 0, 2] v.1, if v.1 = 1 then !v.2 else v.2)
 
-private theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
+theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
   rw [tPhase, ← Complex.exp_natCast_mul,
     show ((4 : ℕ) : ℂ) * (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) =
       ((Real.pi / 2 : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_mul_I]

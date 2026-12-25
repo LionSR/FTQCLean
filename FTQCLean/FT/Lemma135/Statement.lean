@@ -63,7 +63,8 @@ Lemma 13.5 and its proof, Theorem 13.2, Section 12.1.3, Definitions 10.10–10.1
 -/
 
 open Finset Matrix QCode
-open CliffordMeasurement (ω eigProj zpowMod)
+open CliffordMeasurement (eigProj zpowMod)
+open ZMod (stdAddChar)
 
 /-! ### The joint eigenspace after measurements of commuting operators -/
 
@@ -73,7 +74,7 @@ theorem QCode.IdealDecoder.mul_blockProjQ {r : ℕ} [NeZero r] {L : Type} [Finty
     {Ubar : ℕ → Matrix L L ℂ} {t k : ℕ} (hr : ∀ a < k, Ubar a ^ r = 1)
     (hcomm : ∀ a < k, ∀ b < k, Commute (Ubar a) (Ubar b)) (oA : ℕ → ℕ → ZMod r) :
     ∀ a < k, Ubar a * IdealDecoder.blockProjQ oA Ubar t k =
-      ω (qmaj t (oA a)) • IdealDecoder.blockProjQ oA Ubar t k := by
+      stdAddChar (qmaj t (oA a)) • IdealDecoder.blockProjQ oA Ubar t k := by
   induction k with
   | zero => intro a ha; omega
   | succ k ih =>
@@ -97,7 +98,7 @@ are the reported values. -/
 theorem QCode.IdealDecoder.blockProjQ_mulVec_mem_span {r : ℕ} [NeZero r] {L : Type} [Fintype L]
     [DecidableEq L] {Ubar : ℕ → Matrix L L ℂ} {t k : ℕ} (hr : ∀ a < k, Ubar a ^ r = 1)
     (hcomm : ∀ a < k, ∀ b < k, Commute (Ubar a) (Ubar b)) {v : L → ℂ} {c : ℕ → ZMod r}
-    (hv : ∀ y, (∀ a < k, Ubar a *ᵥ y = ω (c a) • y) → ∃ s : ℂ, y = s • v)
+    (hv : ∀ y, (∀ a < k, Ubar a *ᵥ y = stdAddChar (c a) • y) → ∃ s : ℂ, y = s • v)
     {oA : ℕ → ℕ → ZMod r} (hm : ∀ a < k, qmaj t (oA a) = c a) (y : L → ℂ) :
     ∃ s : ℂ, IdealDecoder.blockProjQ oA Ubar t k *ᵥ y = s • v :=
   hv _ fun a ha => by
@@ -159,7 +160,7 @@ fault tolerance of the gadget fails, see the module docstring. -/
 theorem lemma135_postselected_of_isFTCtrl [Nonempty L] {k : ℕ}
     (hI : ∀ a < k, IsFTCtrl (r := r) D (Ubar a) (In a) (Out a) (g a) (θ a) (locOps a))
     (hcomm : ∀ a < k, ∀ b < k, Commute (Ubar a) (Ubar b)) {v : L → ℂ} {c : ℕ → ZMod r}
-    (hv : ∀ y, (∀ a < k, Ubar a *ᵥ y = ω (c a) • y) → ∃ s : ℂ, y = s • v)
+    (hv : ∀ y, (∀ a < k, Ubar a *ᵥ y = stdAddChar (c a) • y) → ∃ s : ℂ, y = s • v)
     (cb : ∀ a, ℕ → QVerCat r (n a)) (tv : ℕ)
     (hΛ : ∀ a i, ∀ p ∉ T a i, IsClean (g a) (θ a) p (Λ a i p))
     (hΛT : ∀ a i, ∀ p ∈ T a i, ∀ x y, Λ a i p x y ∈ locOps a p)
@@ -292,7 +293,7 @@ theorem lemma135_postselected_of_stabCode (F : S.Frame lam κ)
     (hr : ∀ a < k, Cl a ^ r = 1) (hcomm : ∀ a < k, ∀ b < k, Commute (Cl a) (Cl b))
     {v : (lam → F2) → ℂ} {c : ℕ → ZMod r}
     (hv : ∀ y, (∀ a < k, ((Cl a : Matrix.unitaryGroup (lam → F2) ℂ) :
-      Matrix (lam → F2) (lam → F2) ℂ) *ᵥ y = ω (c a) • y) → ∃ s : ℂ, y = s • v)
+      Matrix (lam → F2) (lam → F2) ℂ) *ᵥ y = stdAddChar (c a) • y) → ∃ s : ℂ, y = s • v)
     (rd : ∀ a, ResetData S (TeleData.ofClifford F z hMin hd (Cl a)).Ubar)
     (b : ∀ a, ℕ → StairRound (TeleData.ofClifford F z hMin hd (Cl a)) (rd a) n r)
     (hm : ∀ a < k, (qmaj t fun i => (b a i).outcome) = c a)

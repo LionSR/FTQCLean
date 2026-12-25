@@ -19,6 +19,8 @@ with three flags (`PauliFrame.threeFlagSix`), the squares with the two-ancilla c
 -/
 
 open Finset
+open F2 (indicator)
+open FTQCLean.Cert (maskOfVec)
 
 namespace PauliFrame
 
@@ -84,29 +86,29 @@ theorem core_masks1 : ∀ S : Finset (Fin 6), S.card ≤ 1 → ∀ T ∈ S.power
     ∀ R : Finset (Fin 6), S.card + R.card ≤ 1 →
     ∀ P Q : Finset (Fin 3), S.card + R.card + P.card + Q.card ≤ 1 →
     ∀ A ∈ R.powerset, ∀ B ∈ R.powerset, A ∪ B = R →
-    threeFlagSix.flagOf (FlagSchedule.ind T) (FlagSchedule.ind A) (FlagSchedule.ind B)
-      (FlagSchedule.ind P) (FlagSchedule.ind Q) ≠ 0 → ∀ D ∈ S.powerset,
-    (hookMask1 (ThreeFlag.fcode3 (threeFlagSix.flagOf (FlagSchedule.ind T)
-      (FlagSchedule.ind A) (FlagSchedule.ind B) (FlagSchedule.ind P)
-      (FlagSchedule.ind Q)))).testBit
-        (encW (threeFlagSix.hookPatOf (FlagSchedule.ind T) (FlagSchedule.ind A) +
-          indPat D)) = true ∧
-    (dataMask1 (ThreeFlag.fcode3 (threeFlagSix.flagOf (FlagSchedule.ind T)
-      (FlagSchedule.ind A) (FlagSchedule.ind B) (FlagSchedule.ind P)
-      (FlagSchedule.ind Q)))).testBit (encW (indPat D)) = true := by
+    threeFlagSix.flagOf (indicator T) (indicator A) (indicator B)
+      (indicator P) (indicator Q) ≠ 0 → ∀ D ∈ S.powerset,
+    (hookMask1 (ThreeFlag.fcode3 (threeFlagSix.flagOf (indicator T)
+      (indicator A) (indicator B) (indicator P)
+      (indicator Q)))).testBit
+        (maskOfVec (threeFlagSix.hookPatOf (indicator T) (indicator A) +
+          indicator D)) = true ∧
+    (dataMask1 (ThreeFlag.fcode3 (threeFlagSix.flagOf (indicator T)
+      (indicator A) (indicator B) (indicator P)
+      (indicator Q)))).testBit (maskOfVec (indicator D)) = true := by
   decide +kernel
 
 /-- The parts of the flagged errors of one fault of the hexagon circuit, as patterns. -/
 theorem patterns_one (φ : SchedFaults 6 3 6) (h1 : φ.count ≤ 1)
     (hfl : FlagCircuit.schedFlag threeFlagSix φ ≠ 0) :
     (hookMask1 (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagSix φ))).testBit
-        (encW (FlagCircuit.schedHook threeFlagSix φ + Symp.x φ.gateData)) ∧
+        (maskOfVec (FlagCircuit.schedHook threeFlagSix φ + Symp.x φ.gateData)) ∧
       (hookMask1 (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagSix φ))).testBit
-        (encW (FlagCircuit.schedHook threeFlagSix φ + Symp.z φ.gateData)) ∧
+        (maskOfVec (FlagCircuit.schedHook threeFlagSix φ + Symp.z φ.gateData)) ∧
       (dataMask1 (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagSix φ))).testBit
-        (encW (Symp.x φ.gateData)) ∧
+        (maskOfVec (Symp.x φ.gateData)) ∧
       (dataMask1 (ThreeFlag.fcode3 (FlagCircuit.schedFlag threeFlagSix φ))).testBit
-        (encW (Symp.z φ.gateData)) := by
+        (maskOfVec (Symp.z φ.gateData)) := by
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
       hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl

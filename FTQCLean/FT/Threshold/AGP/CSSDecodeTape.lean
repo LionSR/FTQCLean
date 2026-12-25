@@ -42,6 +42,8 @@ D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 3
 Section 10.1, Definition 10.6.
 -/
 
+open AGP.OneBlock (ownPic)
+
 namespace AGP
 
 /-- A qubit measured in a picture is measured in the basis the picture reads. -/
@@ -90,7 +92,7 @@ theorem trEcs_est_zero (l : L) (tr : CSSTower.TrSt Q L) {qs : List Q}
 theorem trStep_reg_of_ne (β : L → Bool) (tr : CSSTower.TrSt Q L) (x : L × CSSTower.Op Q) {l : L}
     (hl : l ≠ x.1) : (trStep P p β r tr x).reg l = tr.reg l := by
   obtain ⟨j, op⟩ := x
-  simp only [trStep, trEcs_reg]
+  simp only [trStep, reg_trEcs]
   cases op with
   | meas a => simp only [trGad]; split_ifs <;> simp [hl]
   | cnot a c _ => simp only [trGad]; split_ifs <;> rfl
@@ -145,7 +147,7 @@ theorem trStep_zero (β : L → Bool) (dead : Q → Bool) (x : L × CSSTower.Op 
     · simp only [deadStep, hqs, ↓reduceIte] at hq
       rw [trEcs_est_of_notMem j r _ hqs, hgad q hqs]
       exact ht q hq
-  · rw [trEcs_reg]
+  · rw [reg_trEcs]
     cases op with
     | meas a =>
       have ha := ht a (hlive rfl a (by simp [CSSTower.Op.supp]))
@@ -293,11 +295,7 @@ theorem syn_ecWord_record_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bo
   exact (liveWords_ft hC p ω).1 x hx
     (by rw [← isMeasAt_of_mem (j := x.1) (op := x.2) hx, e, hk]) k e.symm
 
-/-- The picture that reads a basis. -/
-def readPic (b : Bool) : Pic :=
-  if b then .Z else .X
-
-theorem basis_readPic (b : Bool) : (readPic b).basis b = false := by
+theorem basis_readPic (b : Bool) : (ownPic b).basis b = false := by
   cases b <;> rfl
 
 /-- **The measurement gadgets of `FT(C)` without faults record words of zero syndrome**, whose
@@ -314,11 +312,11 @@ theorem syn_measWord_record_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → 
   cases op with
   | meas q =>
     have hlk := lookup_eq_of_mem C.nodup hx
-    rw [measWord_record_ft C (readPic (C.basis j)) ω hlk (basis_readPic _)]
-    obtain ⟨h1, h2⟩ := (liveWords_ft hC (readPic (C.basis j)) ω).2 _ hx hm (basis_readPic _)
+    rw [measWord_record_ft C (ownPic (C.basis j)) ω hlk (basis_readPic _)]
+    obtain ⟨h1, h2⟩ := (liveWords_ft hC (ownPic (C.basis j)) ω).2 _ hx hm (basis_readPic _)
     refine ⟨h1, ?_⟩
     rw [h2]
-    unfold CSSTower.Circuit.record readPic
+    unfold CSSTower.Circuit.record ownPic
     cases C.basis j <;> rfl
   | _ => simp [CSSTower.Op.isMeas] at hm
 
@@ -338,10 +336,10 @@ theorem decR_zero_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bool) {l :
     decR C (fun _ => true) 0 ω l = C.record 0 (tapeC C ω) l := by
   obtain ⟨x, hx, e⟩ := List.mem_map.mp (C.complete l)
   have hm : x.2.isMeas = true := by rw [← isMeasAt_of_mem (j := x.1) (op := x.2) hx, e, hl]
-  have key : decRp C (fun _ => true) 0 ω (readPic (C.basis l)) l =
+  have key : decRp C (fun _ => true) 0 ω (ownPic (C.basis l)) l =
       CSSTower.dec (measWord ((ft C fun _ => true).record 0 ω) l) := by
     unfold decRp track
-    have h := (foldl_trStep_zero (p := readPic (C.basis l))
+    have h := (foldl_trStep_zero (p := ownPic (C.basis l))
       (r := (ft C fun _ => true).record 0 ω) C.basis C.prog C.nodup (fun _ => false)
       (fun _ h => by simp at h)
       (fun _ _ _ h hm _ hq => CSSTower.Circuit.firstPrep_of_isMeasDestructive hC h hm hq)
@@ -350,11 +348,11 @@ theorem decR_zero_ft (hC : C.IsMeasDestructive) (ω : Site C.prog → Bool) {l :
       (tr := ⟨0, 0⟩) fun _ _ => rfl).2 x hx hm (by rw [e]; exact basis_readPic _)
     rw [e] at h
     exact h
-  have hval : decRp C (fun _ => true) 0 ω (readPic (C.basis l)) l = C.record 0 (tapeC C ω) l := by
+  have hval : decRp C (fun _ => true) 0 ω (ownPic (C.basis l)) l = C.record 0 (tapeC C ω) l := by
     rw [key, CSSTower.dec_of_syn (syn_measWord_record_ft hC ω hl).1,
       (syn_measWord_record_ft hC ω hl).2]
   cases hb : C.basis l <;>
-    simp only [decR, readPic, hb, Bool.false_eq_true, ↓reduceIte] at hval ⊢ <;> exact hval
+    simp only [decR, ownPic, hb, Bool.false_eq_true, ↓reduceIte] at hval ⊢ <;> exact hval
 
 /-- **The outcome of `FT(C)`** is the readout of `C` on the decoded records of the faults alone
 plus the records of `C` without faults on the decoded tape, when measurements are destructive. -/

@@ -305,9 +305,6 @@ theorem qupd_congr (l : L) (op : Op Q) {c c' : Bool} (h : isMeas op = true → c
   | meas q => rw [h rfl]
   | _ => rfl
 
-theorem bool_add_false (b : Bool) : b + false = b := by
-  cases b <;> rfl
-
 omit [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] in
 theorem flipOf_zero (b : Bool) : flipOf b (0 : Fault) = false := by
   cases b <;> rfl

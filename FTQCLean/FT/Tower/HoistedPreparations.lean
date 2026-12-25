@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.MagicInject
 import FTQCLean.FT.Tower.TwirledNoise
 import FTQCLean.FT.Tower.QuantumLocal
 import FTQCLean.FT.Tower.MagicTower
@@ -731,15 +732,6 @@ theorem sback_front (had dg a : L → Bool) (G : L → Fault) :
         ite_eq_right (fun h => hall fun l' hl' => h l' (List.mem_cons_of_mem _ hl'))]
       rfl
 
-omit [Fintype L] [DecidableEq L] in
-theorem sback_map_fst {L' : Type} (e : L → L') (β had ph dg a : L' → Bool) (F : L' → Fault)
-    (P : List (L × Op Q)) (W : PW Q) :
-    sback β had ph dg a F (P.map fun y => (e y.1, y.2)) W =
-      sback (β ∘ e) (had ∘ e) (ph ∘ e) (dg ∘ e) (a ∘ e) (F ∘ e) P W := by
-  induction P with
-  | nil => rfl
-  | cons y P ih => rw [List.map_cons, sback_cons, sback_cons, ih]; rfl
-
 /-- **After the preparations at the start the relation is equality**: if the operator before the
 relabelled program is related to that of the program (from the initial wires, every stored wire
 of `Ls` closed or never used), then the preparations of all stored wires turn it into the
@@ -911,8 +903,6 @@ def hoist (B : STower.Circuit Out) : STower.Circuit Out where
   ph := Sum.elim (fun l => !prepAt B.prog l && B.ph l) fun _ => false
   dg := Sum.elim B.dg fun _ => false
 
-theorem hoist_prog (B : STower.Circuit Out) : (hoist B).prog = frontProg B ++ bodyProg B := rfl
-
 /-- **Only the start prepares**: every preparation of `hoist B` is one of the preparations at the
 start (a label `inr l`), and these come first. -/
 theorem isPrep_body (B : STower.Circuit Out) : ∀ y ∈ bodyProg B, isPrep y.2 = false := by
@@ -980,7 +970,7 @@ theorem heis_hoist (B : STower.Circuit Out) (F G : B.L → Fault) (a : B.L ⊕ B
   have hf : frontProg B = ((B.prog.map Prod.fst).map fun l =>
       (l, Op.prep (Sum.inr l : B.Q ⊕ B.L))).map fun y => (Sum.inr y.1, y.2) := by
     simp [frontProg, List.map_map, Function.comp_def]
-  rw [sback_append, bodyProg, sback_map_fst, hf, sback_map_fst]
+  rw [sback_append, bodyProg, MInj.sback_map_fst, hf, MInj.sback_map_fst]
   simp only [Sum.elim_comp_inl, Sum.elim_comp_inr]
   exact e
 

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.FT.ExactSynthesis.Ring
 import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -177,9 +178,6 @@ theorem inv_sqrt2_mul_inv_sqrt2 : sqrt2⁻¹ * sqrt2⁻¹ = 2⁻¹ := by
 theorem inv_sqrt2_sq : sqrt2⁻¹ ^ 2 = 2⁻¹ := by
   rw [inv_pow, sqrt2_sq]
 
-theorem star_inv_sqrt2 : (starRingEnd ℂ) sqrt2⁻¹ = sqrt2⁻¹ := by
-  rw [map_inv₀, star_sqrt2]
-
 theorem Gate.mat_mem_unitaryGroup (g : Gate) : g.mat ∈ unitaryGroup (Fin 2) ℂ := by
   rw [mem_unitaryGroup_iff]
   have hz := zeta_mul_star_zeta
@@ -213,7 +211,7 @@ theorem HasDenom.mono {U : Matrix (Fin 2) (Fin 2) ℂ} {k m : ℕ} (hU : HasDeno
   refine ⟨fun i j => s2 ^ (m - k) * M i j, fun i j => ?_⟩
   have hk := sqrt2_pow_ne_zero k
   have hm := sqrt2_pow_ne_zero (m - k)
-  rw [hM, toC_mul, toC_pow, toC_s2, ← Nat.sub_add_cancel hkm, pow_add, Nat.add_sub_cancel]
+  rw [hM, toC_mul, toC_npow, toC_s2, ← Nat.sub_add_cancel hkm, pow_add, Nat.add_sub_cancel]
   field_simp
 
 theorem hasDenom_one : HasDenom 1 0 :=
@@ -323,9 +321,6 @@ theorem length_invWord_le (w : List Gate) (hw : Gate.W ∉ w) :
 
 /-! ### The column reduction -/
 
-theorem zmod_two_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
-  revert x; decide
-
 theorem add_div_comm (a b c d : ℂ) : a / d + c * (b / d) = (a + c * b) / d := by ring
 
 theorem sub_div_comm (a b c d : ℂ) : a / d - c * (b / d) = (a - c * b) / d := by ring
@@ -395,7 +390,7 @@ theorem column_reduce (n : ℕ) : ∀ (k : ℕ) (u v : ZOmega), 2 * k + (parity 
         (by rw [h1, toC_mul, toC_s2, pow_succ']; field_simp)
       exact ⟨L, a, ha, hb, by omega, by omega, hW⟩
     have hpar := (omega8_pow_mul_conj)
-    rcases zmod_two_cases (parity u) with hpu | hpu
+    rcases F2.eq_zero_or_eq_one (parity u) with hpu | hpu
     · -- `u` even: `H T^j` lowers the exponent
       obtain ⟨j, hj, y, y', hy, hy'⟩ := exists_step_even h hdiv hpu
       have hn := normSq_add_normSq_sub (hpar j) u v
@@ -460,7 +455,7 @@ theorem normSq_add_eq_of_star {u v : ZOmega} {k : ℕ}
   have h2k : sqrt2 ^ k * sqrt2 ^ k = 2 ^ k := by rw [← mul_pow, sqrt2_mul_sqrt2]
   rw [star_div₀, star_div₀, hs] at h
   apply toC_injective
-  rw [toC_add, toC_normSq, toC_normSq, toC_pow, toC_two]
+  rw [toC_add, toC_normSq, toC_normSq, toC_npow, toC_two]
   field_simp at h
   simp only [Complex.star_def] at h
   linear_combination h + h2k

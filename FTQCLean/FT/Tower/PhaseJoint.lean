@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Tower.PhaseCode
 import FTQCLean.FT.Tower.PhaseIdeal
 
 /-!
@@ -54,11 +55,6 @@ theorem sing_false (i : Fin 7) : sing i false = 0 := by
   simp only [sing]
   split_ifs <;> rfl
 
-theorem syn_add_self (σ : Fin 3 → Bool) : σ + σ = 0 := by
-  funext k
-  simp only [Pi.add_apply, Pi.zero_apply]
-  cases σ k <;> rfl
-
 theorem js_of_sing {σ τ : Fin 3 → Bool} {i : Fin 7} {a b : Bool}
     (hx : σ = 0 ∨ σ = syn (sing i a)) (hz : τ = syn (sing i b)) : σ = 0 ∨ τ = 0 ∨ σ = τ := by
   rcases hx with hx | hx
@@ -71,10 +67,6 @@ theorem js_of_sing {σ τ : Fin 3 → Bool} {i : Fin 7} {a b : Bool}
         rw [hz, sing_false, syn_zero]
       · right; right
         rw [hx, hz]
-
-theorem jn_of_sing {x z : W7} {i : Fin 7} {a b : Bool} (hx : syn x = 0 ∨ syn x = syn (sing i a))
-    (hz : syn z = syn (sing i b)) : JN x z :=
-  js_of_sing hx hz
 
 theorem JN.symm {x z : W7} (h : JN x z) : JN z x := by
   rcases h with h | h | h
@@ -89,18 +81,11 @@ theorem near_add_jn {x z : W7} {a b : Bool} (h : JN x z) (hx : Near x a) (hz : N
   rcases h with h | h | h
   · rw [Near, dec_add_of_syn h, ← dec_of_syn h, hx, hz]
   · rw [Near, add_comm x z, dec_add_of_syn h, ← dec_of_syn h, hz, hx, add_comm]
-  · have hs : syn (x + z) = 0 := by rw [syn_add, h, syn_add_self]
+  · have hs : syn (x + z) = 0 := by rw [syn_add, h, PhaseTower.w3_add_self]
     rw [Near, dec_of_syn hs, ← hx, ← hz]
     unfold dec
     rw [h, par_add, par_add, par_add]
     cases par x <;> cases par z <;> cases par (corr (syn z)) <;> rfl
-
-theorem exact_add_jn {x z : W7} {a b : Bool} (hx : Exact x a) (hz : Exact z b) :
-    Exact (x + z) (a + b) :=
-  hx.add hz
-
-theorem jn_of_exact {x z : W7} {a : Bool} (hx : Exact x a) : JN x z :=
-  Or.inl hx.1
 
 end JN
 

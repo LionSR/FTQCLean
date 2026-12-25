@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Clifford.QuditClifford
 
@@ -192,14 +193,6 @@ theorem exists_isRecombination (hα : Function.Injective α) (hk : k ≤ Fintype
   rfl
 
 end Shares
-
-/-- An additive character turns sums into products. -/
-theorem addChar_sum {A κ : Type} [AddCommMonoid A] (χ : AddChar A ℂ) (s : Finset κ)
-    (f : κ → A) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
 
 /-! ### Encoded states -/
 

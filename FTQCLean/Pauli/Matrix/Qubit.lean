@@ -133,6 +133,10 @@ theorem toMatrix_mem_unitaryGroup (P : Pauli ι) :
     toMatrix P ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
   GenPauli.toMatrix_mem_unitaryGroup phaseChar P
 
+/-- The adjoint of a Pauli matrix times the matrix is the identity. -/
+theorem conjTranspose_toMatrix_mul_self (P : Pauli ι) : (toMatrix P)ᴴ * toMatrix P = 1 :=
+  Matrix.mem_unitaryGroup_iff'.mp (toMatrix_mem_unitaryGroup P)
+
 /-- The representation of the Pauli group on qubits is faithful. -/
 theorem toMatrix_injective : Function.Injective (toMatrix : Pauli ι → _) :=
   GenPauli.toMatrix_injective phaseChar phaseChar_injective isPrimitive_phaseChar_toPhase

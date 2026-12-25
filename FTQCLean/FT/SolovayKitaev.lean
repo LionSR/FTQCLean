@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SolovayKitaev.Commutator
+import FTQCLean.Quantum.Channel.UnitaryAverages
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.Star.Unitary
 
@@ -36,12 +37,13 @@ approximates every `U ∈ SU(2)` to accuracy `ε` in the operator norm with word
    (`IsNet.solovayKitaev`); equivalently `≤ K log^κ (1/ε)` for `ε ≤ 1/2`
    (`IsNet.solovayKitaev_polylog`).
 
-4. **Initial nets and instantiation.** `SU(n)` is compact (`isCompact_specialUnitaryGroup`), so
-   density of the generated subgroup yields an `(L₀, ε₀)`-net for every `ε₀ > 0`
-   (`exists_isNet_of_dense`). This gives the Solovay–Kitaev theorem for every inverse-closed
-   dense gate set in `SU(2)` (`solovayKitaev_su2`), and in particular for Clifford + T,
-   `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense` (`solovayKitaev_cliffordT`), and
-   up to a global phase for every `U ∈ U(2)` (`solovayKitaev_cliffordT_unitary`).
+4. **Initial nets and instantiation.** `SU(n)` is compact
+   (`Matrix.specialUnitaryGroup.isCompact`), so density of the generated subgroup yields an
+   `(L₀, ε₀)`-net for every `ε₀ > 0` (`exists_isNet_of_dense`). This gives the Solovay–Kitaev
+   theorem for every inverse-closed dense gate set in `SU(2)` (`solovayKitaev_su2`), and in
+   particular for Clifford + T, `{H, H†, T, T†}`, using `Universality.su2CliffordT_dense`
+   (`solovayKitaev_cliffordT`), and up to a global phase for every `U ∈ U(2)`
+   (`solovayKitaev_cliffordT_unitary`).
 
 5. **Whole circuits** (Gottesman, Section 15.1.1). Replacing the `T` gates of a circuit by
    approximations changes the product by at most the sum of the gate errors
@@ -106,10 +108,6 @@ theorem coe_mem_unitary (U : SU[n]) : (U : Matrix n n ℂ) ∈ unitary (Matrix n
 @[simp] theorem coe_inv_specialUnitary (U : SU[n]) :
     ((U⁻¹ : SU[n]) : Matrix n n ℂ) = star (U : Matrix n n ℂ) := rfl
 
-theorem coe_groupComm_specialUnitary (V W : SU[n]) :
-    ((V * W * V⁻¹ * W⁻¹ : SU[n]) : Matrix n n ℂ) =
-      groupComm (V : Matrix n n ℂ) (W : Matrix n n ℂ) := rfl
-
 /-- The operator-norm distance between two elements of `SU(n)` is the distance of their
 `L²` operator norm metric. -/
 theorem dist_specialUnitary (U V : SU[n]) :
@@ -165,10 +163,6 @@ theorem exists_word_of_mem_closure {S : Set SU[n]} (hS : IsInvClosed S) {g : SU[
   | inv x _ ihx =>
     obtain ⟨l, hl, rfl⟩ := ihx
     exact ⟨SolovayKitaev.wordInv l, hl.wordInv hS, prod_wordInv l⟩
-
-theorem prod_mem_closure_of_isWord {S : Set SU[n]} {l : List SU[n]} (h : IsWord S l) :
-    l.prod ∈ Subgroup.closure S :=
-  list_prod_mem fun g hg => Subgroup.subset_closure (h g hg)
 
 /-- An `(L, ε)`-net of words: every `U ∈ SU(n)` is approximated within `ε` (in the `L²`
 operator norm) by the product of a word over `S` of length at most `L`. -/
@@ -623,29 +617,9 @@ section Compactness
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `SU(n)` is a compact subset of `Matrix n n ℂ`: it is closed and its entries are bounded
-by `1`. -/
-theorem isCompact_specialUnitaryGroup :
-    IsCompact (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-  have hK : IsCompact (Set.univ.pi fun _ : n => Set.univ.pi fun _ : n =>
-      Metric.closedBall (0 : ℂ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_closedBall _ _
-  have hclosed : IsClosed (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) := by
-    have heq : (Matrix.specialUnitaryGroup n ℂ : Set (Matrix n n ℂ)) =
-        (unitary (Matrix n n ℂ) : Set (Matrix n n ℂ)) ∩ {A | A.det = 1} := by
-      ext A
-      exact Matrix.mem_specialUnitaryGroup_iff
-    rw [heq]
-    exact IsClosed.inter isClosed_unitary (isClosed_eq (continuous_id.matrix_det) continuous_const)
-  refine hK.of_isClosed_subset hclosed ?_
-  intro A hA
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, Metric.mem_closedBall, dist_zero_right]
-  intro i j
-  exact entry_norm_bound_of_unitary (Matrix.mem_specialUnitaryGroup_iff.mp hA).1 i j
-
 instance instCompactSpaceSpecialUnitaryGroup :
     CompactSpace (Matrix.specialUnitaryGroup n ℂ) :=
-  isCompact_iff_compactSpace.mp isCompact_specialUnitaryGroup
+  isCompact_iff_compactSpace.mp specialUnitaryGroup.isCompact
 
 end Compactness
 

@@ -28,10 +28,11 @@ abbrev JointMemory := Word → Memory
 raw-6 transcript and decoded zero-syndrome amplitude. -/
 noncomputable def controlledRow : Memory →ₗ[ℂ] Memory :=
   LinearMap.pi fun t => (CNOT.logicalRow (CNOT.repeated (raw 6))
-    (firstWait 0 (if t then dataBitFlip else 1)) 0).comp (LinearMap.proj t)
+    (firstWait 0 (if t then Clifford.qubitX else 1)) 0).comp (LinearMap.proj t)
 
 /-- Matrix blocks of the two-qubit controlled X, indexed by output and input bath. -/
-def waitBlock (t i : Bool) : Matrix F2 F2 ℂ := if t = i then (if t then dataBitFlip else 1) else 0
+def waitBlock (t i : Bool) : Matrix F2 F2 ℂ := if t = i then (if t then Clifford.qubitX else 1) else
+    0
 
 /-- The local fault is a reversible basis permutation on one data qubit and the bath. -/
 def waitPerm : (Bool × F2) ≃ (Bool × F2) where
@@ -42,7 +43,7 @@ def waitPerm : (Bool × F2) ≃ (Bool × F2) where
 
 theorem waitBlock_entry (t i : Bool) (x y : F2) :
     waitBlock t i x y = if (t,x) = waitPerm (i,y) then 1 else 0 := by
-  cases t <;> cases i <;> simp [waitBlock, waitPerm, dataBitFlip, Matrix.one_apply]
+  cases t <;> cases i <;> simp [waitBlock, waitPerm, Clifford.qubitX, Matrix.one_apply]
 
 /-- The coupled fault at this one wait has exactly the stated fixed-transcript
 map when the physical bath-index contractions are performed. -/

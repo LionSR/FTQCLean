@@ -50,7 +50,7 @@ theorem sum_gdec_pOp_conjTranspose_mul (σ : A'.Sh) (p : A'.P σ) {R : Type} [Fi
     (s : Fin (A'.ar σ) → Sc) :
     ∑ pth, (K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth))ᴴ *
       K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth) = 1 :=
-  K.sum_conjTranspose_gdec_mul _ (r.sum_pOp_conjTranspose_mul _ s)
+  K.sum_conjTranspose_gdec_mul _ (sum_pOp_conjTranspose_mul_pOp r _ s)
 
 open scoped Classical in
 /-- **The gadget of a shape is fault tolerant when its Kraus operators act as Kraus operators

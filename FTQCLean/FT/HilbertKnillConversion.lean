@@ -429,19 +429,6 @@ section Layers
 
 variable {L Q : Type*} [Fintype L] [Fintype Q] [DecidableEq Q]
 
-omit [DecidableEq Q] in
-/-- The product of a layer of Pauli faults vanishes on every qubit outside the qubits of the
-faulty locations. -/
-theorem lprod_eq_zero_of {P : L → Pauli Q} {Φ' : Finset L} {supp : L → Finset Q}
-    (h1 : ∀ l ∈ Φ', (P l).support ⊆ supp l) (h2 : ∀ l ∉ Φ', P l = 1) {q : Q}
-    (hq : ∀ l ∈ Φ', q ∉ supp l) : (lprod P).x q = 0 ∧ (lprod P).z q = 0 := by
-  by_contra hne
-  have hq' : q ∈ (lprod P).support := by
-    rw [GenPauli.mem_support]
-    tauto
-  obtain ⟨l, hl, hql⟩ := mem_support_lprod h1 h2 hq'
-  exact hq l hl hql
-
 /-- A function of the sites nonzero only on a set has Hamming norm at most its size. -/
 theorem hammingNorm_le_of {f : L → F2} {Φ' : Finset L} (h : ∀ l, f l ≠ 0 → l ∈ Φ') :
     hammingNorm f ≤ Φ'.card :=
@@ -601,19 +588,19 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
       Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr j)))) = 1 :=
     fun j hj => hPf2 _ (by simpa using hj)
   have hG : ∀ j, G.x (Sum.inr (Sum.inr j)) = 0 ∧ G.z (Sum.inr (Sum.inr j)) = 0 := fun j =>
-    lprod_eq_zero_of g1 g2 fun l _ => by simp
+    MeasCircuit.lprod_eq_zero_of g1 g2 fun l _ => by simp
   have hMx : (∀ i, Mx.x (Sum.inr (Sum.inl i)) = 0 ∧ Mx.z (Sum.inr (Sum.inl i)) = 0) ∧
       ∀ j, Mx.x (Sum.inr (Sum.inr j)) = 0 ∧ Mx.z (Sum.inr (Sum.inr j)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of x1 x2 fun l _ => by simp,
-      fun j => lprod_eq_zero_of x1 x2 fun l _ => by simp⟩
+    ⟨fun i => MeasCircuit.lprod_eq_zero_of x1 x2 fun l _ => by simp,
+      fun j => MeasCircuit.lprod_eq_zero_of x1 x2 fun l _ => by simp⟩
   have hMz : (∀ i, Mz.x (Sum.inl i) = 0 ∧ Mz.z (Sum.inl i) = 0) ∧
       ∀ j, Mz.x (Sum.inr (Sum.inr j)) = 0 ∧ Mz.z (Sum.inr (Sum.inr j)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of z1 z2 fun l _ => by simp,
-      fun j => lprod_eq_zero_of z1 z2 fun l _ => by simp⟩
+    ⟨fun i => MeasCircuit.lprod_eq_zero_of z1 z2 fun l _ => by simp,
+      fun j => MeasCircuit.lprod_eq_zero_of z1 z2 fun l _ => by simp⟩
   have hCf : (∀ i, Cf.x (Sum.inl i) = 0 ∧ Cf.z (Sum.inl i) = 0) ∧
       ∀ i, Cf.x (Sum.inr (Sum.inl i)) = 0 ∧ Cf.z (Sum.inr (Sum.inl i)) = 0 :=
-    ⟨fun i => lprod_eq_zero_of c1 c2 fun l _ => by simp,
-      fun i => lprod_eq_zero_of c1 c2 fun l _ => by simp⟩
+    ⟨fun i => MeasCircuit.lprod_eq_zero_of c1 c2 fun l _ => by simp,
+      fun i => MeasCircuit.lprod_eq_zero_of c1 c2 fun l _ => by simp⟩
   -- the number of faults of the frame branch
   have hcount : ∀ ρ₀, (knillConv S.hat M δ L Gb).faults (convFaults S φb G Mx Mz Cf ρ₀) ≤
       Φ.card := by
@@ -621,7 +608,7 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
     have hGd : ∀ i, G.x (Sum.inl i) ≠ 0 ∨ G.z (Sum.inl i) ≠ 0 → i ∈ Φ.toRight.toLeft := by
       intro i hi
       by_contra hn
-      have := lprod_eq_zero_of g1 g2 (q := Sum.inl i) fun l hl => by
+      have := MeasCircuit.lprod_eq_zero_of g1 g2 (q := Sum.inl i) fun l hl => by
         have : l ≠ i := fun h => hn (h ▸ hl)
         simp [this.symm]
       tauto
@@ -629,7 +616,7 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
         i ∈ Φ.toRight.toLeft := by
       intro i hi
       by_contra hn
-      have := lprod_eq_zero_of g1 g2 (q := Sum.inr (Sum.inl i)) fun l hl => by
+      have := MeasCircuit.lprod_eq_zero_of g1 g2 (q := Sum.inr (Sum.inl i)) fun l hl => by
         have : l ≠ i := fun h => hn (h ▸ hl)
         simp [this.symm]
       tauto
@@ -639,7 +626,7 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
     have e2 : hammingNorm (fun i => Mx.z (Sum.inl i)) ≤ Φ.toRight.toRight.toLeft.card :=
       hammingNorm_le_of fun i hi => by
         by_contra hn
-        have := lprod_eq_zero_of x1 x2 (q := Sum.inl i) fun l hl => by
+        have := MeasCircuit.lprod_eq_zero_of x1 x2 (q := Sum.inl i) fun l hl => by
           have : l ≠ i := fun h => hn (h ▸ hl)
           simp [this.symm]
         exact hi this.2
@@ -647,14 +634,14 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
         Φ.toRight.toRight.toRight.toLeft.card :=
       hammingNorm_le_of fun i hi => by
         by_contra hn
-        have := lprod_eq_zero_of z1 z2 (q := Sum.inr (Sum.inl i)) fun l hl => by
+        have := MeasCircuit.lprod_eq_zero_of z1 z2 (q := Sum.inr (Sum.inl i)) fun l hl => by
           have : l ≠ i := fun h => hn (h ▸ hl)
           simp [this.symm]
         exact hi this.1
     have e4 : Symp.weight (outSymp Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
       weight_le_of fun j hj => by
         by_contra hn
-        have := lprod_eq_zero_of c1 c2 (q := Sum.inr (Sum.inr j)) fun l hl => by
+        have := MeasCircuit.lprod_eq_zero_of c1 c2 (q := Sum.inr (Sum.inr j)) fun l hl => by
           have : l ≠ j := fun h => hn (h ▸ hl)
           simp [this.symm]
         simp only [outSymp, Symp.mk_inl, Symp.mk_inr] at hj
@@ -821,7 +808,7 @@ theorem RealizesConv.isFTConv {S : StabCode ι} {S₂ : StabCode ι₂} {Φ : Ty
           hd₂ (Pauli.toMatrix_mem_siteErrors hE) k
         have hop : op * (Pauli.toMatrix (F.dec t') * F.encoderMatrix z) =
             (c * c') • (Pauli.toMatrix E * F₂.encoderMatrix z₂) := by
-          refine matrix_eq_of_forall_mulVec fun v => ?_
+          refine eq_of_forall_mulVec_eq fun v => ?_
           rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
             hc _ (encoderMatrix_mulVec_mem_codeSpace F z v), frameState, hcode,
             hPE _ (encoderMatrix_mulVec_mem_codeSpace F₂ z₂ v), Matrix.smul_mulVec,
@@ -920,7 +907,7 @@ theorem switchOp_mul_projector (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
     (F₂ : S₂.Frame lam κ₂) (z₂ : F₂.toLogicalFrame.ZeroState) :
     switchOp F z F₂ z₂ * S.projector = switchOp F z F₂ z₂ := by
   have hPE : S.projector * F.encoderMatrix z = F.encoderMatrix z := by
-    refine matrix_eq_of_forall_mulVec fun v => ?_
+    refine eq_of_forall_mulVec_eq fun v => ?_
     rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
     exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
   have hH : S.projectorᴴ = S.projector := by
@@ -955,13 +942,13 @@ theorem implementsMap_switchOp (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroSt
         ⟨GenPauli.ofSymp v, hN⟩)).toSymp ∈ S.hat := by
       have := StabCode.toSymp_mem_hat
         (F.toLogicalFrame.toHom_logicalHom_inv_mul_mem ⟨GenPauli.ofSymp v, hN⟩)
-      rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, f2_neg,
+      rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp, F2.module_neg_eq,
         add_comm] at this
     have hcoords : logCoords F.toLogicalFrame v =
         (F.toLogicalFrame.logicalHom ⟨GenPauli.ofSymp v, hN⟩).toSymp := by
       have h0 := logCoords_eq_zero F.toLogicalFrame hmem
       rw [map_add, toSymp_toHom, logCoords_logLift] at h0
-      rw [← neg_eq_of_add_eq_zero_left h0, f2_neg]
+      rw [← neg_eq_of_add_eq_zero_left h0, F2.module_neg_eq]
     have hsymp : (F₂.toLogicalFrame.toHom (F.toLogicalFrame.logicalHom
         ⟨GenPauli.ofSymp v, hN⟩)).toSymp =
         (frameLogicalMap F.toLogicalFrame F₂.toLogicalFrame).toLin v := by

@@ -255,10 +255,6 @@ noncomputable def tensAlg (H : Type*) [NormedAddCommGroup H] [InnerProductSpace 
       rw [smul_mul_assoc]
       exact Submodule.smul_mem _ c h
 
-theorem mem_tensAlg {𝒴 : Subalgebra ℂ (Matrix X X ℂ)} {T : CoherentTower.Op X H} :
-    T ∈ tensAlg H 𝒴 ↔ T ∈ Submodule.span ℂ {T | ∃ M ∈ 𝒴, ∃ E : H →L[ℂ] H, T = matB M E} :=
-  Iff.rfl
-
 theorem matB_mem_tensAlg {𝒴 : Subalgebra ℂ (Matrix X X ℂ)} {M : Matrix X X ℂ} (hM : M ∈ 𝒴)
     (E : H →L[ℂ] H) : matB M E ∈ tensAlg H 𝒴 :=
   Submodule.subset_span ⟨M, hM, E, rfl⟩

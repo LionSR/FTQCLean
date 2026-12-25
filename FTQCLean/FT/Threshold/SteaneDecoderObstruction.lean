@@ -27,7 +27,7 @@ def triple : Word := Pi.single 0 1 + Pi.single 1 1 + Pi.single 6 1
 
 def firstWait (i : Wire) (M : Matrix F2 F2 ℂ) : Circuit := .fault .first .bit (.factoryWait 0 i) M
 
-noncomputable abbrev waitX := firstWait 0 dataBitFlip
+noncomputable abbrev waitX := firstWait 0 Clifford.qubitX
 
 private theorem coordinates_insert (s : Sector) (x : code.codeSpace) :
     sectorCoordinates (act (representative s) x.val) = Pi.single s x := by
@@ -80,7 +80,7 @@ private theorem normalizes : (Pauli.ofX triple : Pauli Wire) ∈ code.normalizer
 theorem physical_logical_X (x : code.codeSpace) :
     (CNOT.repeated (raw 6)).branch waitX (act (representative (sector (raw 1))) x.val) =
       scalar zeroLog ^ 3 • act (Pauli.ofX triple) x.val := by
-  have h := wait_pauli (CNOT.repeated (raw 6)) 0 dataBitFlip (Pauli.X 0) (onWire_flip 0)
+  have h := wait_pauli (CNOT.repeated (raw 6)) 0 Clifford.qubitX (Pauli.X 0) (onWire_flip 0)
     (sector (raw 1)) x
   have selected : sector (raw 6) = syndromeOf (Pauli.X 0 * representative (sector (raw 1))) := by
     decide

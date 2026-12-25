@@ -86,7 +86,7 @@ private def sampleSector (s : Sector) : RoundRecord :=
 private theorem sample_reports (s : Sector) : (sampleSector s).reports = s := by
   simp [sampleSector, RoundRecord.reports, report_decoder]
 
-private theorem undo (s : Sector) (v : Ket) : frame s (act (representative s) v) = v := by
+theorem undo (s : Sector) (v : Ket) : frame s (act (representative s) v) = v := by
   change Pauli.toMatrix (representative s)⁻¹ *ᵥ (Pauli.toMatrix (representative s) *ᵥ v) = v
   rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
 

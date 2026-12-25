@@ -277,7 +277,7 @@ theorem commute_dconj_pOp {b : B} (X : Matrix (Rb × (W → Eb)) (Rb × (W → E
         dconj H.code H.eb e₀ (r.op y (C'.gate y m) p.1) =
         dconj H.code H.eb e₀ (r.op y (C'.gate y m) p.1) *
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 b X) :=
-      MemTower.QSpec.commute_of_isBlockLocal
+      AdaptiveCM.isBlockLocal_commute
         (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (BlockCode.isSupportedOn_place1 b _))
         (isBlockLocal_dconj H.code H.eb e₀ (H.blk_sub y) (r.loc_local y m p.1))
         (disjoint_singleton_left.mpr (hl y List.mem_cons_self))

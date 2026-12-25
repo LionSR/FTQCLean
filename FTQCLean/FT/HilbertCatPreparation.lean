@@ -167,14 +167,6 @@ noncomputable def parityCircuit (i j : κ) (b : F2) :
 /-- The measured operator `Z_i Z_j`. -/
 def zzPauli (i j : κ) : Pauli κ := Pauli.Z i * Pauli.Z j
 
-theorem zzPauli_isHermitian (i j : κ) : (zzPauli i j).IsHermitian :=
-  (Pauli.isHermitian_Z i).mul (Pauli.isHermitian_Z j) (Pauli.commute_iff.2 (by
-    rw [Symp.form_eq_add]
-    simp))
-
-theorem toSymp_zzPauli (i j : κ) : (zzPauli i j).toSymp = zz i j := by
-  apply Symp.ext_xz <;> funext k <;> simp [zzPauli, zz, GenPauli.toSymp]
-
 /-- **The ideal parity check**: the record `b` keeps the part of the cat state of parity `b` on
 the qubits `i`, `j`, that is the projection onto the eigenvalue `(-1)^b` of `Z_i Z_j`. -/
 theorem parity_ideal (i j : κ) (b : F2) (χ : (κ → F2) → ℂ) :

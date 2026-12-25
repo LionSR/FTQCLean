@@ -7,6 +7,7 @@ import FTQCLean.FT.LineCP5.FactoryWord
 import FTQCLean.FT.LineCP5.FactoryRate
 import FTQCLean.FT.LineCP5.FactoryInput
 import FTQCLean.FT.LineCP5.MagicAmplitude
+import FTQCLean.FT.Tower.CompiledDistilled
 /-!
 # The distillation factories on the line tolerate the faults of the raw states
 
@@ -130,14 +131,6 @@ theorem sum_eq_sum_sq_add {M : Type*} [AddCommMonoid M] (F : FCirc Out) (f : F.Q
   refine sum_congr (Finset.ext fun q => ?_) fun _ _ => rfl
   simp
 
-/-- The sign of a sum is the product of the signs. -/
-theorem sg_finset_sum {α : Type} (s : Finset α) (f : α → F2) :
-    sg (∑ a ∈ s, f a) = ∏ a ∈ s, sg (f a) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, CSSTower.sg_add, ih]
-
 /-- **A Pauli operator on the input of a circuit with slots** acts on the slots through their
 vectors: `X^x Z^z` on the input with the slot vectors `w` is `X^x Z^z` off the slots on the
 input with the slot vectors `pauliW x z w`. -/
@@ -157,8 +150,8 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
       ∀ q, q ∉ Set.range F.sq → (t + toF x) q = 0 :=
     forall_congr' fun q => imp_congr_right fun hq => by
       simp only [Pi.add_apply, CSSTower.toF_apply, offSlots_of_notMem _ _ hq]
-  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
-    sg_finset_sum]
+  rw [CSSTower.pmat_mulVec_apply, CSSTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
+    CSSTower.sg_sum]
   unfold inVec
   simp only [hc]
   simp only [pauliW, Pi.add_apply, CSSTower.toF_apply, offSlots_sq, CSSTower.bf_false, add_zero,
@@ -168,7 +161,7 @@ theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 �
 /-- The Pauli operators keep the squared norms of the slot vectors. -/
 theorem sum_norm_pauliW_sq (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S) :
     ∑ u, ‖F.pauliW x z w s u‖ ^ 2 = ∑ u, ‖w s u‖ ^ 2 := by
-  simp only [pauliW, norm_mul, BS5Compile.norm_sg, one_mul]
+  simp only [pauliW, norm_mul, CSSTower.norm_sg, one_mul]
   exact Fintype.sum_equiv (Equiv.addRight (bf (x (F.sq s)))) _ _ fun u => rfl
 
 /-- A slot whose qubit carries no Pauli operator keeps its vector. -/
@@ -252,9 +245,9 @@ theorem mem_hitS (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q
 /-- **The ideal circuit computes the word**: the outcome `y` has the probability
 `|⟨y| g_k ⋯ g_1 |0…0⟩|²`. -/
 theorem bornLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
-    (y : ι → F2) : (lineU g r e).bornLaw y = ‖word g ket0 y‖ ^ 2 := by
+    (y : ι → F2) : (lineU g r e).bornLaw y = ‖word g CDist.ket0 y‖ ^ 2 := by
   have hT : (facF g r).lawOn (fun _ => false) (facF g r).w0 y =
-      ‖word g ket0 y‖ ^ 2 * ∑ σ, ‖(facF g r).inVec (facF g r).w0 σ‖ ^ 2 :=
+      ‖word g CDist.ket0 y‖ ^ 2 * ∑ σ, ‖(facF g r).inVec (facF g r).w0 σ‖ ^ 2 :=
     FCirc.Tol.rounds r (tol_wordF g) ∅ (FCirc.badR_empty r _) (fun _ => false) _
       (fun _ _ => rfl) y
   calc (lineU g r e).bornLaw y = ((facU g r).loc e).bornLaw y :=
@@ -285,7 +278,7 @@ theorem faultLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
       rw [h0]
       rfl
   have hT : (facF g r).lawOn (fun _ => false) w x =
-      ‖word g ket0 x‖ ^ 2 * ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 :=
+      ‖word g CDist.ket0 x‖ ^ 2 * ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 :=
     FCirc.Tol.rounds r (tol_wordF g) (hitS g r e Ω) h2 (fun _ => false) w hw0 x
   have hn : ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 = 1 := by
     rw [FCirc.sum_norm_inVec_sq, ← FCirc.sum_norm_inVec_w0_sq (facF g r),

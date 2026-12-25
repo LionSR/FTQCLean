@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SolovayKitaev.SpecialUnitary
+import FTQCLean.ForMathlib.Probability.Birthday
 
 /-!
 # A balanced Lie-algebra commutator for traceless real diagonal matrices
@@ -127,19 +128,6 @@ theorem fourierOn_mem_unitary [DecidableEq n] : fourierOn n ∈ unitary (Matrix 
       exact hjl ((Fintype.equivFin n).injective (Fin.ext (by omega)))
     simp [this, hjl]
 
-/-- Every entry of the Fourier matrix has modulus `D^{-1/2}`. -/
-theorem norm_fourierOn_apply (j k : n) :
-    ‖fourierOn n j k‖ = (√(Fintype.card n : ℝ))⁻¹ := by
-  rw [fourierOn, Matrix.of_apply, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (Real.sqrt_nonneg _)]
-  have h : 2 * Real.pi * Complex.I *
-      (((Fintype.equivFin n j : ℕ) : ℂ) * ((Fintype.equivFin n k : ℕ) : ℂ)) /
-        (Fintype.card n : ℂ) = ((2 * Real.pi * (((Fintype.equivFin n j : ℕ) : ℝ) *
-          ((Fintype.equivFin n k : ℕ) : ℝ)) / Fintype.card n : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    ring
-  rw [h, Complex.norm_exp_ofReal_mul_I, mul_one]
-
 /-- **Fourier conjugates have zero diagonal**: if `∑ v_j = 0`, every diagonal entry of
 `Φ diag(v) Φ⋆` vanishes. -/
 theorem fourierOn_conj_diagonal_apply_self [DecidableEq n] (v : n → ℂ) (hv : ∑ j, v j = 0) (j : n) :
@@ -162,16 +150,9 @@ variable {n : Type*} [Fintype n]
 noncomputable def levels (n : Type*) [Fintype n] (j : n) : ℝ :=
   ((Fintype.equivFin n j : ℕ) : ℝ) - ((Fintype.card n : ℝ) - 1) / 2
 
-/-- Twice the sum `∑_{i < m} i`, computed in `ℝ`. -/
-theorem sum_range_natCast_mul_two (m : ℕ) :
-    (∑ i ∈ Finset.range m, (i : ℝ)) * 2 = m * ((m : ℝ) - 1) := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Finset.sum_range_succ, add_mul, ih]; push_cast; ring
-
 /-- The levels sum to zero. -/
 theorem sum_levels : ∑ j, levels n j = 0 := by
-  have h := sum_range_natCast_mul_two (Fintype.card n)
+  have h := Birthday.sum_range_mul_two (Fintype.card n)
   rw [← Fin.sum_univ_eq_sum_range (fun i => (i : ℝ)),
     ← Fintype.sum_equiv (Fintype.equivFin n) (fun j => ((Fintype.equivFin n j : ℕ) : ℝ))
       _ (fun _ => rfl)] at h

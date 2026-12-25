@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.DistillationHilbert
 import FTQCLean.FT.FlagProtocol
 import FTQCLean.Codes.Quantum.ReedMuller
+import FTQCLean.FT.FlagReedMuller
 
 /-!
 # A fault-tolerant protocol for the `[[15, 1, 3]]` Reed–Muller code with flag error correction
@@ -55,61 +57,17 @@ theorem qb_injective : Function.Injective qb := by
 
 instance : Nonempty Q := ⟨qb 0⟩
 
-/-- The gate qubits of each generator, numbered as in `FTQCLean.FT.FlagReedMuller`. -/
-def posN : Fin 14 → Fin 8 → Fin 15 :=
-  ![![0, 2, 4, 6, 8, 10, 12, 14],
-    ![1, 2, 5, 6, 9, 10, 13, 14],
-    ![3, 4, 5, 6, 11, 12, 13, 14],
-    ![7, 8, 9, 10, 11, 12, 13, 14],
-    ![0, 2, 4, 6, 8, 10, 12, 14],
-    ![1, 2, 5, 6, 9, 10, 13, 14],
-    ![3, 4, 5, 6, 11, 12, 13, 14],
-    ![7, 8, 9, 10, 11, 12, 13, 14],
-    ![2, 6, 10, 14, 0, 1, 4, 3],
-    ![4, 6, 12, 14, 0, 2, 3, 1],
-    ![8, 10, 12, 14, 0, 2, 3, 1],
-    ![5, 6, 13, 14, 1, 2, 3, 0],
-    ![9, 10, 13, 14, 1, 2, 3, 0],
-    ![11, 12, 13, 14, 1, 2, 3, 0]]
-
-theorem posN_injective : ∀ j, Function.Injective (posN j) := by
+theorem posN_injective : ∀ j, Function.Injective (FlagReedMuller.posL j) := by
   decide
-
-/-- The single-qubit Paulis applied by the gates. -/
-def ctrlL : Fin 14 → Symp (Fin 8) F2 :=
-  ![Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0]]
 
 /-- The flagged circuit of generator `j mod 14`. -/
 def circ (j : ℕ) : LocationFlagCircuit Q 8 :=
-  ⟨qb ∘ posN ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩, qb_injective.comp (posN_injective _),
-    ctrlL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩⟩
+  ⟨qb ∘ FlagReedMuller.posL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩,
+    qb_injective.comp (posN_injective _),
+    FlagReedMuller.ctrlL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩⟩
 
 /-- The stabilizer space spanned by the measured operators. -/
 def qrmV : Submodule F2 (Symp Q F2) := circSpan circ 14
-
-/-- The stabilizers by which errors with the same syndrome may differ. -/
-def cs : List (Fin 14 → F2) :=
-  [![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0]]
 
 theorem comm : ∀ i j : Fin 14, Symp.form (circ i).pauli (circ j).pauli = 0 := by
   decide +kernel
@@ -117,13 +75,14 @@ theorem comm : ∀ i j : Fin 14, Symp.form (circ i).pauli (circ j).pauli = 0 := 
 theorem dist_single : ∀ (q q' : Q) (a b a' b' : F2),
     syn (fun j : Fin 14 => (circ j).pauli) (sgl q a b) =
       syn (fun j : Fin 14 => (circ j).pauli) (sgl q' a' b') →
-    cs.any (fun c => decide (sgl q a b + sgl q' a' b' = ∑ i, c i • (circ i).pauli)) = true := by
+    FlagReedMuller.cs.any (fun c => decide (sgl q a b + sgl q' a' b' = ∑ i, c i • (circ i).pauli)) =
+      true := by
   decide +kernel
 
 theorem dist_flag : ∀ j : Fin 14,
     (circ j).hookList.Forall fun g => (circ j).hookList.Forall fun g' =>
     syn (fun j : Fin 14 => (circ j).pauli) g = syn (fun j : Fin 14 => (circ j).pauli) g' →
-    cs.any (fun c => decide (g + g' = ∑ i, c i • (circ i).pauli)) = true := by
+    FlagReedMuller.cs.any (fun c => decide (g + g' = ∑ i, c i • (circ i).pauli)) = true := by
   decide +kernel
 
 /-- **Flag error correction with repeated syndromes and the lookup decoder for `QRM15`.** -/
@@ -134,7 +93,7 @@ noncomputable def qrmFTEC : ECGadget Q (FlagRounds Q fun _ => FLoc 8 → LocFaul
 /-- **Flag error correction for the `[[15, 1, 3]]` Reed–Muller code is fault tolerant**: ECRP and
 ECCP for `t = 1`. -/
 theorem qrmFTEC_isFTEC : qrmFTEC.IsFTEC qrmV 1 :=
-  flagCircuits_isFTEC (by norm_num) circ 14 comm cs dist_single dist_flag
+  flagCircuits_isFTEC (by norm_num) circ 14 comm FlagReedMuller.cs dist_single dist_flag
 
 /-! ### The stabilizer space of `QRM15` -/
 
@@ -229,10 +188,6 @@ theorem hat_code : QRM15.toStabCode.hat = qrmV := by
 
 /-! ### The logical frame and the protocol -/
 
-theorem one_mem_dual_C_X : (1 : Q → F2) ∈ QRM15.C_X.dual := by
-  rw [QRM15.dual_C_X_eq_puncturedReedMuller_two]
-  exact one_mem_puncturedReedMuller 2 4
-
 /-- **The logical frame `X̄ = X^⊗15`, `Z̄ = Z^⊗15` of `QRM15`.** -/
 def logicalFrame : QRM15.toStabCode.LogicalFrame (Fin 1) where
   xbar _ := Pauli.ofX 1
@@ -240,7 +195,7 @@ def logicalFrame : QRM15.toStabCode.LogicalFrame (Fin 1) where
   isHermitian_xbar _ := by decide
   isHermitian_zbar _ := by decide
   xbar_mem _ := CSSCode.ofX_mem_normalizer_toStabCode_iff.2 QRM15.one_mem_dual_C_Z
-  zbar_mem _ := CSSCode.ofZ_mem_normalizer_toStabCode_iff.2 one_mem_dual_C_X
+  zbar_mem _ := CSSCode.ofZ_mem_normalizer_toStabCode_iff.2 QRM15.one_mem_dual_C_X
   isSymplecticFamily :=
     { apply_x_x := by decide
       apply_z_z := by decide
@@ -254,10 +209,9 @@ theorem distGE_code : QRM15.toStabCode.DistGE (2 * 1 + 1) :=
 /-- **The protocol of Theorem 13.3 for the `[[15, 1, 3]]` Reed–Muller code with flag error
 correction.** -/
 noncomputable def qrmProtocol : FTProtocol QRM15.toStabCode logicalFrame 1 :=
-  flagProtocol logicalFrame distGE_code 0 (by norm_num) circ 14 hat_code.symm cs dist_single
+  flagProtocol logicalFrame distGE_code 0 (by norm_num) circ 14 hat_code.symm FlagReedMuller.cs
+    dist_single
     dist_flag
-
-theorem qrmProtocol_ec : qrmProtocol.ec = qrmFTEC := rfl
 
 /-- **The locations of the protocol for `QRM15` with flag error correction.** -/
 noncomputable def qrmLocations :
@@ -265,7 +219,8 @@ noncomputable def qrmLocations :
       (VerPrepLoc Q ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1)
       (VerLg Q ((1 + 1) * (1 + 1)) (cliffGenBound QRM15.toStabCode) 1)
       (VerLm Q ((1 + 1) * (1 + 1)) (zeroGenCount logicalFrame) 1) :=
-  flagLocations logicalFrame distGE_code 0 (by norm_num) circ 14 hat_code.symm cs dist_single
+  flagLocations logicalFrame distGE_code 0 (by norm_num) circ 14 hat_code.symm FlagReedMuller.cs
+    dist_single
     dist_flag
 
 set_option synthInstance.maxSize 2000 in

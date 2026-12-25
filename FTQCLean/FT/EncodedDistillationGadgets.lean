@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.OctahedronSimulation
+import FTQCLean.Codes.Quantum.CodeSwitching
 import FTQCLean.FT.EncodedDistillation
 import FTQCLean.FT.MultiBlockTeleport
 import FTQCLean.FT.VerifiedCatProtocol
@@ -84,12 +86,6 @@ open GateTeleportation
 `X^x Z^z`: `1/2` when `x = 1` (an `X` or `Y` error), and `z` otherwise. -/
 noncomputable def twirlQ (x z : F2) : ℝ := if x = 1 then 1 / 2 else if z = 1 then 1 else 0
 
-theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
-  rw [tPhase, ← Complex.exp_natCast_mul]
-  convert Complex.exp_pi_div_two_mul_I using 2
-  push_cast
-  ring
-
 theorem xzMat_mulVec_apply (x z a : F2) (v : F2 → ℂ) :
     (xzMat x z *ᵥ v) a = (-1 : ℂ) ^ (z * (a + x)).val * v (a + x) := by
   simp only [Matrix.mulVec, dotProduct, sum_F2, xzMat_apply]
@@ -100,7 +96,7 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
     star magicStateT ⬝ᵥ (xzMat x z *ᵥ magicStateT) *
         star (star magicStateT ⬝ᵥ (xzMat x z *ᵥ magicStateT)) = ((1 - twirlQ x z : ℝ) : ℂ) := by
   have ht : tPhase ≠ 0 := tPhase_ne_zero
-  have h4 := tPhase_pow_four
+  have h4 := OctahedronSim.tPhase_pow_four
   have hs := invSqrt2_sq
   simp only [dotProduct, sum_F2, xzMat_mulVec_apply, Pi.star_apply, RCLike.star_def]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
@@ -417,8 +413,8 @@ theorem protocol134T_qrm15_isPPP_isPCP (ht : t ≤ 2) (hV : V ≤ Symp.dual V)
     (hG : G.IsEncodedDistill QRM15 V t Q.Zbar) :
     (protocol134 P (twirlEC Ec Q t) G).IsPPP V t ∧
       (protocol134 P (twirlEC Ec Q t) G).IsPCP V t :=
-  ⟨protocol134T_isPPP hV hd Q hP hEc hG qrm15_zDistGE_three (by omega),
-    protocol134T_isPCP hV hd Q hP hEc hG qrm15_zDistGE_three (by omega)⟩
+  ⟨protocol134T_isPPP hV hd Q hP hEc hG QRM15Switch.zDistGE_QRM15 (by omega),
+    protocol134T_isPCP hV hd Q hP hEc hG QRM15Switch.zDistGE_QRM15 (by omega)⟩
 
 end Protocol134T
 

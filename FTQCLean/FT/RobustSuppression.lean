@@ -351,10 +351,6 @@ open scoped Kronecker Matrix.Norms.L2Operator
 
 variable {b : Type} [Fintype b] [DecidableEq b]
 
-theorem sum_zmod_two' {M : Type*} [AddCommMonoid M] (f : ZMod 2 → M) :
-    ∑ i, f i = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The frame operators `X^a Z^c` of the Pauli group modulo phases, `G = ℤ₂ × ℤ₂`. -/
 noncomputable def xzOp (g : ZMod 2 × ZMod 2) : Matrix (ZMod 2) (ZMod 2) ℂ :=
   (if g.1 = 0 then 1 else pauliX) * (if g.2 = 0 then 1 else pauliZ)
@@ -442,7 +438,7 @@ theorem twirl_xzFrame (x : Matrix (ZMod 2 × b) (ZMod 2 × b) ℂ) :
   have hc : ((4 : ℕ) : ℂ) = 4 := by norm_num
   have hc2 : ((2 : ℕ) : ℂ) = 2 := by norm_num
   rw [hc, hc2] at h
-  rw [twirl, Fintype.sum_prod_type, sum_zmod_two', sum_zmod_two', sum_zmod_two', bathPart, ← h]
+  rw [twirl, Fintype.sum_prod_type, F2.sum_univ, F2.sum_univ, F2.sum_univ, bathPart, ← h]
   have hXZ : pauliX * pauliZ = (-Complex.I) • pauliY := by
     rw [pauliX_mul_pauliZ, pauliZ_mul_pauliX, neg_smul]
   have hZX : pauliZ * pauliX = Complex.I • pauliY := pauliZ_mul_pauliX

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Quantum.Code.InfoTheoretic
 import FTQCLean.Stabilizer.PrimePower
 
@@ -81,6 +82,7 @@ Sources:
 -/
 
 open Matrix KrausFamily
+open MagicTwirl (invSqrt3)
 
 namespace QCode
 
@@ -405,14 +407,11 @@ theorem eq_of_agree_off {j : Fin 3} {a s b t : ZMod 3}
   revert j a s b t
   decide
 
-/-- The coefficient `1 / √3` of the codewords. -/
-noncomputable def c : ℂ := ((Real.sqrt 3 : ℝ) : ℂ)⁻¹
+theorem star_c : star invSqrt3 = invSqrt3 := by
+  simp [invSqrt3]
 
-theorem star_c : star c = c := by
-  simp [c]
-
-theorem c_mul_c : c * c = 1 / 3 := by
-  rw [c, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+theorem c_mul_c : invSqrt3 * invSqrt3 = 1 / 3 := by
+  rw [invSqrt3, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
   push_cast
   ring
 
@@ -420,10 +419,10 @@ theorem c_mul_c : c * c = 1 / 3 := by
 `|s⟩ ↦ (|line 0 s⟩ + |line 1 s⟩ + |line 2 s⟩) / √3`, that is, `|0⟩ ↦ |000⟩ + |111⟩ + |222⟩`,
 `|1⟩ ↦ |012⟩ + |120⟩ + |201⟩`, `|2⟩ ↦ |021⟩ + |102⟩ + |210⟩` up to normalization. -/
 noncomputable def encoderMatrix : Matrix (Fin 3 → ZMod 3) (ZMod 3) ℂ :=
-  of fun σ s ↦ ∑ a : ZMod 3, if σ = line a s then c else 0
+  of fun σ s ↦ ∑ a : ZMod 3, if σ = line a s then invSqrt3 else 0
 
 theorem encoderMatrix_apply (σ : Fin 3 → ZMod 3) (s : ZMod 3) :
-    encoderMatrix σ s = ∑ a : ZMod 3, if σ = line a s then c else 0 :=
+    encoderMatrix σ s = ∑ a : ZMod 3, if σ = line a s then invSqrt3 else 0 :=
   rfl
 
 /-- The encoder has real entries. -/
@@ -434,7 +433,7 @@ theorem star_encoderMatrix (σ : Fin 3 → ZMod 3) (s : ZMod 3) :
 /-- Pairing a column of the encoder with a vector sums the vector over the lines of slope
 `s`. -/
 theorem sum_encoderMatrix_mul (s : ZMod 3) (f : (Fin 3 → ZMod 3) → ℂ) :
-    ∑ σ, encoderMatrix σ s * f σ = c * ∑ a, f (line a s) := by
+    ∑ σ, encoderMatrix σ s * f σ = invSqrt3 * ∑ a, f (line a s) := by
   simp only [encoderMatrix_apply, Finset.sum_mul, ite_mul, zero_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -449,7 +448,7 @@ theorem conjTranspose_mul_mul_apply (M : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZM
   calc ∑ τ, (∑ σ, encoderMatrix σ s * M σ τ) * encoderMatrix τ t
       = ∑ τ, encoderMatrix τ t * (∑ σ, encoderMatrix σ s * M σ τ) :=
         Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-    _ = c * ∑ b, c * ∑ a, M (line a s) (line b t) := by
+    _ = invSqrt3 * ∑ b, invSqrt3 * ∑ a, M (line a s) (line b t) := by
         rw [sum_encoderMatrix_mul t]
         simp only [sum_encoderMatrix_mul s]
     _ = (1 / 3 : ℂ) * ∑ a, ∑ b, M (line a s) (line b t) := by

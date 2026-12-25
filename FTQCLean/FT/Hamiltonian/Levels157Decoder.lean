@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.DistLift
 import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Hamiltonian.Levels157Unprep
 import FTQCLean.FT.Hamiltonian.Uniform157
@@ -218,42 +219,6 @@ section Fix
 
 variable {L Q : Type} [DecidableEq Q]
 
-/-- A program whose locations act on touched qubits is not changed by `CSSTower.fixP`. -/
-theorem fixP_eq_self {P : List (L × Op Q)} :
-    ∀ {T : Finset Q}, PrepFirstS (↑T : Set Q) P → fixP T P = P := by
-  induction P with
-  | nil => exact fun _ => rfl
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    intro T h
-    cases op with
-    | prep q =>
-      have h' : PrepFirstS (↑(insert q T) : Set Q) P := by
-        rw [Finset.coe_insert]
-        exact h
-      exact congrArg _ (ih h')
-    | cnot a b hab => exact congrArg _ (ih h.2.2)
-    | meas q => exact congrArg _ (ih h.2)
-    | wait q =>
-      have hq : q ∈ T := h.1
-      simp only [fixP, hq, ite_true]
-      exact congrArg _ (ih h.2)
-
-/-- The record is not changed when waits are replaced by preparations. -/
-theorem regRec_fixP_eq [DecidableEq L] (T : Finset Q) (P : List (L × Op Q)) (s : L → Bool) :
-    regRec (fixP T P) s = regRec P s := by
-  unfold regRec
-  generalize (0 : L → Bool) = r
-  induction P generalizing T r with
-  | nil => rfl
-  | cons x P ih =>
-    obtain ⟨l, op⟩ := x
-    cases op with
-    | wait q =>
-      simp only [fixP]
-      split_ifs <;> exact ih _ _
-    | _ => exact ih _ _
-
 end Fix
 
 /-- **From `E.fixC` to `E`**: the isometry of `QHam.exists_unprep` as a decoder. -/
@@ -265,7 +230,7 @@ theorem exists_fixC_decoder (E : STower.Circuit Out) (hE : PrepFirstH E.gates �
     fun Φ ξ hξ _ => hmem Φ ξ hξ, fun _ _ _ _ _ => rfl⟩
   · simp only [Fintype.sum_unique]
     exact hin ξ ξ'
-  · exact (hrec p q.1 h).trans (regRec_fixP_eq ∅ E.prog p.1).symm
+  · exact (hrec p q.1 h).trans (regRec_fixP ∅ E.prog p.1).symm
 
 /-! ### One level -/
 
@@ -284,7 +249,7 @@ noncomputable def lvlRec (E : STower.Circuit Out) (σ : E.L → ℕ) (r : (ftW E
 /-- The decoded record of a configuration of the simulation is `QHam.decR`. -/
 theorem lvlRec_regRec (E : STower.Circuit Out) (σ : E.L → ℕ)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) : lvlRec E σ (regRec (ftW E σ).prog p.1) = decR E σ p :=
-  regRec_fixP_eq ∅ E.prog _
+  regRec_fixP ∅ E.prog _
 
 /-- The decoder of one level does not depend on the form in which the program of the simulated
 circuit is given. -/
@@ -318,7 +283,8 @@ theorem exists_levelDecoder_fixC (E : STower.Circuit Out) (σ : E.L → ℕ)
   have hH : PrepFirstH E.fixC.gates ∅ E.fixC.prog := QLocal.prepFirstH_of_prepFirstS hS
   obtain ⟨J, hJ, Dec, hDec⟩ := exists_uniformDecoder E.fixC σ hS hσ'
   refine exists_decoder_withProg E.fixC σ (P := fixP ∅ E.fixC.prog) E.fixC.fixC.nodup
-    E.fixC.fixC.complete (fixP_eq_self (by rwa [Finset.coe_empty])) ⟨J, hJ, Dec, hDec.1, ?_, ?_⟩
+    E.fixC.fixC.complete (fixP_of_prepFirstS (by rwa [Finset.coe_empty]))
+    ⟨J, hJ, Dec, hDec.1, ?_, ?_⟩
   · exact fun Φ ξ hξ => hDec.2 _ ξ (runSpanC_le_badRuns E.fixC σ subset_rfl hξ)
   · intro Φ ξ hξ p hp
     obtain ⟨M, hM, hMp⟩ : ∃ M ∈ Frames (ftW E.fixC σ) Φ, runC (ftW E.fixC σ).prog M p ≠ 0 := by

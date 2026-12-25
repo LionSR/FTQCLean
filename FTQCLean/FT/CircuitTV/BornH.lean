@@ -71,13 +71,13 @@ theorem trace_ofX_region (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     · have e : (fun q => u (dq q)) = 0 := by
         funext q
         simp only [hu_def, Pi.add_apply, region_zero_dq, dataZ, Sum.elim_inl, Pi.zero_apply]
-        exact congrFun (add_self_F2 (dReg w 0)) q
+        exact congrFun (F2.vec_add_self (dReg w 0)) q
       rw [e]
       exact B.zero_mem
     · change region w 0 (xa r a) + 0 = 0
       rw [region_zero_xa, hX, add_zero]
   have hsplit : region w 0 = dataZ (dReg w 0) + u := by
-    rw [hu_def, add_comm (region w 0), ← add_assoc, add_self_F2, zero_add]
+    rw [hu_def, add_comm (region w 0), ← add_assoc, F2.vec_add_self, zero_add]
   have hfix : Pauli.toMatrix (Pauli.ofX u) *ᵥ ψ = ψ := hψ _ (CSSCode.ofX_mem_toStabCode hu)
   rw [hsplit, GenPauli.ofX_add, map_mul, Matrix.mul_vecMulVec, Matrix.trace_vecMulVec,
     dotProduct_comm, ← Matrix.mulVec_mulVec, hfix]
@@ -165,7 +165,7 @@ theorem tvRH_born_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.IsSu
     (hnorm : star ψ ⬝ᵥ ψ = 1) {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic wt (fun _ => p)) (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+    statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
         (vecMulVec ψ (star ψ)) wt)
       (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
       (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
@@ -201,7 +201,7 @@ theorem tvRH_born_tv_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.I
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+          statDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
               (Matrix.vecMulVec ψ (star ψ)) wt)
             (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /

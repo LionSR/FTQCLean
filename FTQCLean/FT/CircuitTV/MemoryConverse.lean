@@ -70,7 +70,7 @@ theorem memoryR_born_two_sided (d : ℕ) (hd : 1 ≤ d) :
             (rectSched (chainR d 0) d).nZ 4 (3 * d)) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
               (vecMulVec ψ (star ψ)) w)
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
@@ -86,7 +86,7 @@ theorem memoryR_born_two_sided (d : ℕ) (hd : 1 ≤ d) :
           (rectSched (chainR d 0) d).nZ 4 (3 * d) → ℝ},
         IsLocalStochastic w q →
         ∑ Y ∈ (memCol d).powerset with 2 * (memCol d \ Y).card < d, w (idleSet (memS d) Y) ≤
-          tvDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
+          statDist (mixedDecodedOutLaw (circT (memS d)) (detectorsTM (memS d) (memE d) (memW d))
               (faultModelT (memS d)) (memDemTM (memS d) (memE d) (memW d)).minWeightDecoder d₀
               (vecMulVec (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d) (patchZ d 0)
                   (patchZ_le_dual_bot d 0))

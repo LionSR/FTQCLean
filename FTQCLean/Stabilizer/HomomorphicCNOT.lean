@@ -315,10 +315,6 @@ variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
 
 open Pauli
 
-private theorem add_add_self_f2 {κ : Type*} (a b : κ → F2) : a + b + b = a := by
-  funext k
-  simp only [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
-
 /-- **Homomorphic CNOTs preserve the stabilizer** (arXiv:2407.18490, Def. *Homomorphic CNOT* and
 the paragraph after it). The CNOT pattern of `γ` maps the joint stabilizer group of the blocks
 `Q` (controls) and `Q'` (targets) onto itself if and only if `γᵀ` maps the `X`-stabilizers of
@@ -350,9 +346,9 @@ theorem mapAut_homCNOT_iff (Q : CSSCode ι) (Q' : CSSCode ι') (γ : Matrix ι �
     · rintro ⟨⟨hx0, hx1⟩, ⟨hz0, hz1⟩, hp⟩
       refine ⟨⟨hx0, ?_⟩, ⟨?_, hz1⟩, hp⟩
       · have h := Q'.C_X.add_mem hx1 (hX _ hx0)
-        rwa [add_add_self_f2] at h
+        rwa [F2.module_add_add_cancel] at h
       · have h := Q.C_Z.add_mem hz0 (hZ _ hz1)
-        rwa [add_add_self_f2] at h
+        rwa [F2.module_add_add_cancel] at h
     · rintro ⟨⟨hx0, hx1⟩, ⟨hz0, hz1⟩, hp⟩
       exact ⟨⟨hx0, Q'.C_X.add_mem hx1 (hX _ hx0)⟩, ⟨Q.C_Z.add_mem hz0 (hZ _ hz1), hz1⟩, hp⟩
 
@@ -443,20 +439,6 @@ theorem mapAut_homCNOT {C' C : BasedComplex} {f : (n : ℕ) → Matrix (C.Cell n
   CSSCode.mapAut_homCNOT_ofCheck _ _ _ _ _ _ _ (f i) (f (i + 2)) (hf i).symm
     (by rw [Matrix.transpose_transpose, Matrix.transpose_transpose]; exact hf (i + 1))
 
-private theorem tensorMat_same {C₁ C₁' C₂ C₂' : BasedComplex}
-    (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
-    (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
-    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell u.val.1 × C₂.Cell u.val.2) :
-    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.val.1 ⊗ₖ P₂ u.val.2) p q :=
-  dite_eq_left rfl
-
-private theorem tensorMat_ne {C₁ C₁' C₂ C₂' : BasedComplex}
-    (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
-    (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
-    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell w.val.1 × C₂.Cell w.val.2) :
-    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨w, q⟩ = 0 :=
-  dite_eq_right h
-
 /-- **Tensor product of chain maps** (arXiv:2407.18490, Props. *Classically induced homomorphism
 for product complexes* and *for homological product codes*). The block-diagonal Kronecker product
 `γ_k = ⊕_{a + b = k} f₁_a ⊗ f₂_b` of two chain maps is a chain map of the total complexes
@@ -474,9 +456,9 @@ theorem tensor {C₁ C₁' C₂ C₂' : BasedComplex} {f₁ : (n : ℕ) → Matr
         ChainEquiv.tensorMat f₁ f₂ k ⟨⟨(a, b), hab⟩, p⟩ x *
           tensorBlock C₁ C₂ x.1.val.1 x.1.val.2 a' b' x.2 q = _
     rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a, b), hab⟩, Matrix.mul_apply]
-    · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
+    · exact Finset.sum_congr rfl fun y _ => by rw [ChainEquiv.tensorMat_apply_same]
     · intro v _ hv
-      exact Finset.sum_eq_zero fun y _ => by rw [tensorMat_ne _ _ hv, zero_mul]
+      exact Finset.sum_eq_zero fun y _ => by rw [ChainEquiv.tensorMat_apply_ne _ _ hv, zero_mul]
     · intro h; exact absurd (Finset.mem_univ _) h
   have hR : ((C₁'.tensor C₂').d k * ChainEquiv.tensorMat f₁ f₂ (k + 1))
       ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
@@ -485,9 +467,10 @@ theorem tensor {C₁ C₁' C₂ C₂' : BasedComplex} {f₁ : (n : ℕ) → Matr
         tensorBlock C₁' C₂' a b x.1.val.1 x.1.val.2 p x.2 *
           ChainEquiv.tensorMat f₁ f₂ (k + 1) x ⟨⟨(a', b'), hab'⟩, q⟩ = _
     rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a', b'), hab'⟩, Matrix.mul_apply]
-    · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
+    · exact Finset.sum_congr rfl fun y _ => by rw [ChainEquiv.tensorMat_apply_same]
     · intro v _ hv
-      exact Finset.sum_eq_zero fun y _ => by rw [tensorMat_ne _ _ (Ne.symm hv), mul_zero]
+      exact Finset.sum_eq_zero fun y _ => by rw [ChainEquiv.tensorMat_apply_ne _ _ (Ne.symm hv),
+        mul_zero]
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [hL, hR]
   by_cases h1 : a' = a + 1 ∧ b' = b

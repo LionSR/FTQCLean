@@ -315,7 +315,7 @@ theorem teleBil_one_blockPauli (mx mz : ι → F2) (B : Matrix (ι → F2) (ι �
     teleBil mx mz (fun _ => 1) (vecState B) (Pauli.toMatrix (blockPauli 2 v)) =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) • (Pauli.toMatrix (GenPauli.ofSymp v) * B *
         Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz))) := by
-  refine matrix_eq_of_forall_mulVec fun ψ => ?_
+  refine eq_of_forall_mulVec_eq fun ψ => ?_
   rw [teleBil_apply, bodyOp_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     embedLin_mulVec, ← Matrix.mulVec_mulVec, contract_mulVec_toMatrix]
   have hx : ∀ b : Fin 3, b ≠ 2 → (fun i => (blockPauli 2 v).x (b, i)) = 0 := fun b hb => by
@@ -411,7 +411,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
     rfl
   by_cases hm : m ∉ Symp.dual S.hat
   · have h0 : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) = 0 :=
-      matrix_eq_of_forall_mulVec fun x => by
+      eq_of_forall_mulVec_eq fun x => by
         rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
           projector_mulVec_toMatrix_of_notMem S (hcode x) hm, Matrix.zero_mulVec]
     refine ⟨1, norm_one, 0, fun a => ?_⟩
@@ -420,13 +420,13 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   have hsyn : syn M m = 0 := syn_eq_zero_of_mem_dual (generators_mem hM) hm
   have hPE : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
       Pauli.toMatrix (GenPauli.ofSymp m) * E :=
-    matrix_eq_of_forall_mulVec fun x => by
+    eq_of_forall_mulVec_eq fun x => by
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
         projector_mulVec_toMatrix_of_mem S (hcode x) hm]
   have hstab : ∀ {d : Symp ι F2}, d ∈ S.hat → ∃ μ : ℂ, ‖μ‖ = 1 ∧
       Pauli.toMatrix (GenPauli.ofSymp d) * E = μ • E := fun hd => by
     obtain ⟨μ, hμ, h⟩ := exists_toMatrix_ofSymp_mulVec_eq_smul hd
-    exact ⟨μ, hμ, matrix_eq_of_forall_mulVec fun x => by
+    exact ⟨μ, hμ, eq_of_forall_mulVec_eq fun x => by
       rw [← Matrix.mulVec_mulVec, h _ (hcode x), Matrix.smul_mulVec]⟩
   -- the identity
   obtain ⟨c₁, hc₁, h₁⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
@@ -444,7 +444,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
   have hρ : Ubar * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
       cρ • (Pauli.toMatrix (GenPauli.ofSymp (w m)) * (E * U_L)) := by
     rw [← hUL]
-    exact matrix_eq_of_forall_mulVec fun x => by
+    exact eq_of_forall_mulVec_eq fun x => by
       simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact hcρ _ (hcode x)
   have hUU' : U_Lᴴ * U_L = 1 := Matrix.mem_unitaryGroup_iff'.1 hUU
@@ -582,7 +582,7 @@ theorem teleBil_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
   have key := teleVec_hilbert_isGa hM hd hδ hU' hw' F z hMin hUL' hΓ mx mz hKf fun _ => ()
   rw [hprod, map_smul, teleBil_eq]
   exact Gadget.mem_gaSpace.1 (Submodule.smul_mem _ c
-    (Gadget.mem_gaSpace.2 (isGa_mono' key (by omega))))
+    (Gadget.mem_gaSpace.2 (Gadget.IsGa.mono key (by omega))))
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- **The phase of the selected correction**: for every Bell record there is a phase `φ` with

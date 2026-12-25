@@ -55,37 +55,15 @@ theorem hZ_eq_single (o : F2) : hZ o = Matrix.single o o (1 : ℂ) := by
   rw [hZ, of_apply, single_apply]
   by_cases h : a = b <;> by_cases h' : b = o <;> simp_all [eq_comm]
 
-/-- The `X`-measurement Kraus operator is a matrix unit followed by the Hadamard matrix. -/
-theorem hX_eq_single (o : F2) : hX o = Matrix.single o o (1 : ℂ) * hadM := by
-  rw [hX_eq, hZ_eq_single]
-
-/-- The `Z`-measurement projector, read on one qubit of the logical register, is `projL o`. -/
-theorem hZ_submatrix_eF (o : F2) : (hZ o).submatrix eF.symm eF.symm = projL o := by
-  ext x x'
-  rw [submatrix_apply, hZ, of_apply, projL_apply]
-  have hx : ∀ y : Fin 1 → F2, eF.symm y = y 0 := fun _ => rfl
-  have he : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
-    rw [Fin.fin_one_eq_zero i, h]⟩
-  rw [hx, hx]
-  by_cases h : x 0 = x' 0
-  · simp [he.2 h]
-  · simp [h, mt he.1 h]
-
 /-- The logical Hadamard of the Steane code, on the logical qubit as `F2`, read back. -/
-theorem hadM_submatrix_eF : hadM.submatrix eF.symm eF.symm = Clifford.hadamard (0 : Fin 1) := by
+theorem hadM_submatrix_eF : hadM.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm =
+    Clifford.hadamard (0 : Fin 1) := by
   rw [← hadamard_submatrix_eF, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
 
 /-- The single-qubit Hadamard gate is an involution. -/
 theorem hadamard_mul_self :
     Clifford.hadamard (0 : Fin 1) * Clifford.hadamard (0 : Fin 1) = 1 := by
   rw [← hadM_submatrix_eF, submatrix_mul_equiv, hadM_mul_self, submatrix_one_equiv]
-
-/-- The logical projector `projL o` is idempotent. -/
-theorem projL_mul_self (o : F2) : projL o * projL o = projL o := by
-  rw [projL, diagonal_mul_diagonal]
-  congr 1
-  funext x
-  split_ifs <;> simp
 
 end OneQubit
 
@@ -392,7 +370,8 @@ inputs passing the raw filter of the block `q` is one in the decoded coordinates
 theorem decoded_of_raw [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb) (q : Q) (s : ℕ)
     (L : Matrix F2 F2 ℂ)
     {P : Matrix ((Q × MQ → F2) × (Q × MQ → Eb)) ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ}
-    (h : P * rawFilt s q = P * rawFilt s q * rawOp (phiL (L.submatrix eF.symm eF.symm)) q) :
+    (h : P * rawFilt s q = P * rawFilt s q * rawOp
+      (phiL (L.submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm)) q) :
     Wd Q e₀ * P * (Wd Q e₀)ᴴ *
         ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) =
       Wd Q e₀ * P * (Wd Q e₀)ᴴ *
@@ -629,7 +608,7 @@ theorem readCols_measZ (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A
           (finRng (A.nc + 2) (A.off j) 7) m p) q)) ⊗ₖ
           (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   apply decoded_of_raw e₀ q s
   rw [hZ_submatrix_eF]
   refine raw_of_slices q _ _ fun u u' => mul_place1_of_mem_span q 1 _ (A.colF F' j) _ _
@@ -649,9 +628,10 @@ theorem readCols_measZ (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A
 /-- The `X`-measurement projector conjugated by Hadamards, read on one qubit of the logical
 register. -/
 theorem hadZhad_submatrix_eF (o : F2) :
-    (hadM * hZ o * hadM).submatrix eF.symm eF.symm =
+    (hadM * hZ o * hadM).submatrix QCode.fin1Equiv.symm QCode.fin1Equiv.symm =
       Clifford.hadamard (0 : Fin 1) * projL o * Clifford.hadamard (0 : Fin 1) := by
-  rw [← submatrix_mul_equiv _ _ _ eF.symm, ← submatrix_mul_equiv _ _ _ eF.symm,
+  rw [← submatrix_mul_equiv _ _ _ QCode.fin1Equiv.symm, ← submatrix_mul_equiv _ _ _
+    QCode.fin1Equiv.symm,
     hadM_submatrix_eF, hZ_submatrix_eF]
 
 set_option synthInstance.maxSize 256 in
@@ -670,7 +650,7 @@ theorem readCols_measX (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A
           (finRng (A.nc + 2) (A.off j) 7) m p) q) * hadM) ⊗ₖ
           (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   apply decoded_of_raw e₀ q s
   rw [hadZhad_submatrix_eF]
   refine raw_of_slices q _ _ fun u u' => mul_place1_of_mem_span q hadM _ (A.colF F' j) _ _
@@ -704,7 +684,7 @@ theorem readCols_prep (e₀ : EM Eb) {j : Fin (n + 2)} {q : Q} (hlen : 7 ≤ (A.
           (Wd Q e₀)ᴴ * ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ place1 q ((cB Eb e₀).filt s)) *
           (place1 q (hZ x) ⊗ₖ (1 : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ)) := by
   have hs' : s + (A.colF F' j).card ≤ 1 := by rw [A.card_colF]; exact hs
-  have hle := A.off_add_len_le' j
+  have hle := A.off_add_len_le_nc j
   refine Exists.elim (A.dsl_readPrep r (A.off j) q 1 (A.colF F' j)
     (fun y k => outBit (A.compile.kind y) (r.outc y ((A.compile.kind y).op.gate 0) k))
     (fun i y hy m' k => ?_) 7 le_rfl (by omega) _ rfl p) fun w hw => ⟨decodeBit w, fun m => ?_⟩

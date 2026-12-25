@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Coding.ShannonEntropy
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.MLDecoding
 
@@ -48,7 +49,7 @@ Quantum Computer in a Classical World* (2026 draft), Section 7.1 (eq. (7.3)), Pr
 
 ## Main definitions
 
-* `IIDProb.entropy q`, `IIDProb.surprisalVar q`, `IIDProb.typicalSet q δ`.
+* `IIDProb.surprisalVar q`, `IIDProb.typicalSet q δ`.
 * `CosetDecoding.typicalDecoder σ T`, `CosetDecoding.confusableCount S N T e`.
 * `StabCode.iidPauli q`: the independent Pauli channel on `n` qubits, as a distribution on
   Pauli classes; `StabCode.depolarizingDist p`.
@@ -148,20 +149,16 @@ theorem sum_filter_le_abs_sum_le (q g : α → ℝ) (hq : ∀ a, 0 ≤ q a) (hq1
 
 /-! ### Entropy and the typical set -/
 
-/-- The Shannon entropy `H(q) = -∑ a, q a log q a` of a distribution, in natural units. -/
-noncomputable def entropy (q : α → ℝ) : ℝ :=
-  ∑ a, Real.negMulLog (q a)
-
 /-- The centered surprisal `-log q a - H(q)`, a random variable of mean zero. -/
 noncomputable def surprisal (q : α → ℝ) (a : α) : ℝ :=
-  -Real.log (q a) - entropy q
+  -Real.log (q a) - DiscreteEntropy.H q
 
 /-- The variance `∑ a, q a (-log q a - H(q))²` of the surprisal. -/
 noncomputable def surprisalVar (q : α → ℝ) : ℝ :=
   ∑ a, q a * surprisal q a ^ 2
 
 theorem entropy_nonneg {q : α → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∀ a, q a ≤ 1) :
-    0 ≤ entropy q :=
+    0 ≤ DiscreteEntropy.H q :=
   Finset.sum_nonneg fun a _ => Real.negMulLog_nonneg (hq a) (hq1 a)
 
 theorem surprisalVar_nonneg {q : α → ℝ} (hq : ∀ a, 0 ≤ q a) : 0 ≤ surprisalVar q :=
@@ -169,20 +166,21 @@ theorem surprisalVar_nonneg {q : α → ℝ} (hq : ∀ a, 0 ≤ q a) : 0 ≤ sur
 
 /-- The surprisal has mean zero. -/
 theorem sum_mul_surprisal {q : α → ℝ} (hq1 : ∑ a, q a = 1) : ∑ a, q a * surprisal q a = 0 := by
-  simp only [surprisal, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq1, one_mul, entropy,
+  simp only [surprisal, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hq1, one_mul,
+    DiscreteEntropy.H,
     Real.negMulLog]
   simp
 
 /-- The typical set: the strings whose probability under the product distribution is at least
 `e^{-n (H(q) + δ)}`. -/
 noncomputable def typicalSet (q : α → ℝ) (δ : ℝ) : Finset (ι → α) :=
-  univ.filter fun x => Real.exp (-(Fintype.card ι * (entropy q + δ))) ≤ ∏ i, q (x i)
+  univ.filter fun x => Real.exp (-(Fintype.card ι * (DiscreteEntropy.H q + δ))) ≤ ∏ i, q (x i)
 
 /-- The typical set has at most `e^{n (H(q) + δ)}` elements: each carries probability at least
 `e^{-n (H(q) + δ)}`. -/
 theorem card_typicalSet_le {q : α → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1) (δ : ℝ) :
-    (#(typicalSet (ι := ι) q δ) : ℝ) ≤ Real.exp (Fintype.card ι * (entropy q + δ)) := by
-  set c := Fintype.card ι * (entropy q + δ)
+    (#(typicalSet (ι := ι) q δ) : ℝ) ≤ Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) := by
+  set c := Fintype.card ι * (DiscreteEntropy.H q + δ)
   have h1 : (#(typicalSet (ι := ι) q δ) : ℝ) * Real.exp (-c) ≤ 1 := by
     calc (#(typicalSet (ι := ι) q δ) : ℝ) * Real.exp (-c)
         = ∑ _x ∈ typicalSet (ι := ι) q δ, Real.exp (-c) := by rw [Finset.sum_const, nsmul_eq_mul]
@@ -203,8 +201,8 @@ theorem le_sum_surprisal_of_notMem_typicalSet {q : α → ℝ} (hq : ∀ a, 0 �
   simp only [typicalSet, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hx
   have hpos : 0 < ∏ i, q (x i) :=
     lt_of_le_of_ne (Finset.prod_nonneg fun i _ => hq _) (Ne.symm hx0)
-  have hlog : Real.log (∏ i, q (x i)) < -(Fintype.card ι * (entropy q + δ)) := by
-    rw [← Real.log_exp (-(Fintype.card ι * (entropy q + δ)))]
+  have hlog : Real.log (∏ i, q (x i)) < -(Fintype.card ι * (DiscreteEntropy.H q + δ)) := by
+    rw [← Real.log_exp (-(Fintype.card ι * (DiscreteEntropy.H q + δ)))]
     exact Real.log_lt_log hpos hx
   rw [Real.log_prod (fun i _ => Finset.prod_ne_zero_iff.1 hx0 i (Finset.mem_univ i))] at hlog
   simp only [surprisal, Finset.sum_sub_distrib, Finset.sum_neg_distrib, Finset.sum_const,
@@ -535,7 +533,7 @@ theorem exists_numLogical_eq_succProb_iidPauli [DecidableEq ι] {k : ℕ} (hk : 
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual S.hat).toAddSubgroup) →
         ∀ Q : Syn → Symp ι F2, IsMaxLikelihood S.hat.toAddSubgroup σ (iidPauli q) Q →
           1 - surprisalVar q / (Fintype.card ι * δ ^ 2) -
-              Real.exp (Fintype.card ι * (entropy q + δ)) * 2 ^ k / 2 ^ Fintype.card ι ≤
+              Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) * 2 ^ k / 2 ^ Fintype.card ι ≤
             succProb S.hat.toAddSubgroup σ (iidPauli q) Q := by
   set T : Finset (Symp ι F2) := (typicalSet (ι := ι) q δ).map sympEquivPi.symm.toEmbedding
   have hmem : ∀ v, v ∈ T ↔ sympEquivPi v ∈ typicalSet (ι := ι) q δ := fun v => by
@@ -547,12 +545,12 @@ theorem exists_numLogical_eq_succProb_iidPauli [DecidableEq ι] {k : ℕ} (hk : 
     refine le_trans (sum_typicalSet_ge hq hq1 hδ hn) (le_of_eq ?_)
     rw [Finset.sum_map]
     simp only [Equiv.coe_toEmbedding, iidPauli_eq, Equiv.apply_symm_apply]
-  have hcard : (#T : ℝ) ≤ Real.exp (Fintype.card ι * (entropy q + δ)) := by
+  have hcard : (#T : ℝ) ≤ Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) := by
     rw [Finset.card_map]
     exact card_typicalSet_le hq hq1 δ
   have h2 : (0 : ℝ) ≤ 2 ^ k / 2 ^ Fintype.card ι := by positivity
   have h3 : (#T : ℝ) * 2 ^ k / 2 ^ Fintype.card ι ≤
-      Real.exp (Fintype.card ι * (entropy q + δ)) * 2 ^ k / 2 ^ Fintype.card ι := by
+      Real.exp (Fintype.card ι * (DiscreteEntropy.H q + δ)) * 2 ^ k / 2 ^ Fintype.card ι := by
     rw [mul_div_assoc, mul_div_assoc]
     exact mul_le_mul_of_nonneg_right hcard h2
   linarith
@@ -571,13 +569,13 @@ every `ε > 0` and all sufficiently large `n` there is an `[[n, k]]` stabilizer 
 So the quantum capacity of a Pauli channel is at least `1 - H(q)`, the *hashing bound*; for the
 depolarizing channel see `StabCode.hashing_bound_depolarizing`. -/
 theorem hashing_bound {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a) (hq1 : ∑ a, q a = 1) {R : ℝ}
-    (hR0 : 0 ≤ R) (hR : R * Real.log 2 + entropy q < Real.log 2) {ε : ℝ} (hε : 0 < ε) :
+    (hR0 : 0 ≤ R) (hR : R * Real.log 2 + DiscreteEntropy.H q < Real.log 2) {ε : ℝ} (hε : 0 < ε) :
     ∃ N : ℕ, ∀ n ≥ N, ∃ S : StabCode (Fin n), R * n ≤ S.numLogical ∧
       ∀ {Syn : Type} [Finite Syn] (σ : Symp (Fin n) F2 → Syn),
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual S.hat).toAddSubgroup) →
         ∀ Q : Syn → Symp (Fin n) F2, IsMaxLikelihood S.hat.toAddSubgroup σ (iidPauli q) Q →
           1 - ε ≤ succProb S.hat.toAddSubgroup σ (iidPauli q) Q := by
-  set H := entropy q with hHdef
+  set H := DiscreteEntropy.H q with hHdef
   set c := Real.log 2 - H - R * Real.log 2 with hc
   have hc0 : 0 < c := by linarith
   set δ := c / 2 with hδdef
@@ -656,8 +654,9 @@ theorem depolarizingDist_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (a : F
 
 /-- The entropy of the depolarizing distribution is `h(p) + p log 3`. -/
 theorem entropy_depolarizingDist (p : ℝ) :
-    entropy (depolarizingDist p) = Real.binEntropy p + p * Real.log 3 := by
-  simp only [entropy, depolarizingDist, Fintype.sum_prod_type, F2.sum_univ, Prod.mk_eq_zero,
+    DiscreteEntropy.H (depolarizingDist p) = Real.binEntropy p + p * Real.log 3 := by
+  simp only [DiscreteEntropy.H, depolarizingDist, Fintype.sum_prod_type, F2.sum_univ,
+    Prod.mk_eq_zero,
     show (1 : F2) ≠ 0 from by decide, and_true, and_false, ↓reduceIte]
   rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   rcases eq_or_ne p 0 with rfl | hp
@@ -717,19 +716,20 @@ theorem IsAchievableRate.le_one {q : F2 × F2 → ℝ} {R : ℝ} (h : IsAchievab
 independent Pauli channel `q` is at least `1 - H(q) / log 2 = 1 - H₂(q)`, whenever this is
 positive (Bennett-DiVincenzo-Smolin-Wootters 1996; DiVincenzo-Shor-Smolin 1998). -/
 theorem one_sub_entropy_div_le_stabilizerCapacity {q : F2 × F2 → ℝ} (hq : ∀ a, 0 ≤ q a)
-    (hq1 : ∑ a, q a = 1) (hH : entropy q < Real.log 2) :
-    1 - entropy q / Real.log 2 ≤ stabilizerCapacity q := by
+    (hq1 : ∑ a, q a = 1) (hH : DiscreteEntropy.H q < Real.log 2) :
+    1 - DiscreteEntropy.H q / Real.log 2 ≤ stabilizerCapacity q := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hach : ∀ R, 0 ≤ R → R < 1 - entropy q / Real.log 2 → IsAchievableRate q R := by
+  have hach : ∀ R, 0 ≤ R → R < 1 - DiscreteEntropy.H q / Real.log 2 → IsAchievableRate q R := by
     intro R hR0 hR ε hε
     refine hashing_bound hq hq1 hR0 ?_ hε
-    have h1 : R + entropy q / Real.log 2 < 1 := by linarith
-    have h2 : (R + entropy q / Real.log 2) * Real.log 2 = R * Real.log 2 + entropy q := by
+    have h1 : R + DiscreteEntropy.H q / Real.log 2 < 1 := by linarith
+    have h2 : (R + DiscreteEntropy.H q / Real.log 2) * Real.log 2 =
+      R * Real.log 2 + DiscreteEntropy.H q := by
       field_simp
     nlinarith
   have hbdd : BddAbove {R | 0 ≤ R ∧ IsAchievableRate q R} :=
     ⟨1, fun R hR => hR.2.le_one⟩
-  have h0 : (0 : ℝ) < 1 - entropy q / Real.log 2 := by
+  have h0 : (0 : ℝ) < 1 - DiscreteEntropy.H q / Real.log 2 := by
     rw [sub_pos, div_lt_one hlog2]
     exact hH
   refine le_of_forall_lt_imp_le_of_dense fun R hR => ?_

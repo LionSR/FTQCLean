@@ -39,10 +39,6 @@ namespace SingleShotCirc
 /-- The read-out locations: bit `q` of block `i` read after `s` rounds. -/
 abbrev RLoc (β Q : Type*) (T : ℕ) : Type _ := Fin (T + 1) × (β × Q)
 
-private theorem f2_ite_ne' (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
-  revert a
-  decide
-
 variable {β κ Q : Type*} [Fintype β] [DecidableEq β] [Fintype κ] [Fintype Q] [DecidableEq κ]
   [DecidableEq Q] {S T : ℕ} (HX : Matrix κ Q F2) (τ : β × κ → β × Q → Fin S)
   (L : ℕ → (β × Q → F2) → β × Q → F2) {Λ : Type*} [DecidableEq Λ]
@@ -83,7 +79,7 @@ theorem readout_noisyFaults (m : Fin (T + 1) × β) (ω : Finset (Λ ⊕ RLoc β
   funext q
   simp only [SingleShotBlocks.readout, readF, noisyFaults, inr_mem_disjSum, mem_filter, mem_univ,
     true_and]
-  exact f2_ite_ne' _
+  exact f2_ite_ne _
 
 /-- **A wrong measured outcome with noisy read-out of the circuit is `NoisyMeasError` of its
 faults.** -/
@@ -226,7 +222,7 @@ most `(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (
 theorem exists_hgp_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ c)
     (hc : c ≤ r) (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
     ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (∀ q, #(FlipDecoder.nbr H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
       (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ (S t T s K' : ℕ), 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 → 1 ≤ s → 1 ≤ K' →
@@ -262,7 +258,7 @@ theorem exists_hgp_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc
     exists_hgp_blocks_gates_noisy_meas_threshold hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 β _ _ Ms a d ha1 hd1
     ha hd Meas τ decS hdecS decS₁ hdecS₁ Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
+  have hcn' : ∀ q, #(FlipDecoder.nbr H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrate', hKp⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hp
   rw [prob_noisy_meas_eq (hgpHX H H) τ (fun s => blin (Ms s)) eff (fun s => blin_add (Ms s))

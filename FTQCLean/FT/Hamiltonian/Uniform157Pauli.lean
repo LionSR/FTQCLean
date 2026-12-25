@@ -293,7 +293,7 @@ theorem skraus_push (β h p d : Bool) (op : Op Q) (π : Pauli Q) :
         Matrix.mul_assoc, e', ← Matrix.mul_assoc (pkr _ _ b),
         pkr_mul_mpow_meas (pmatX_mul_self q), Matrix.smul_mul,
         pkr_mul_mpow_flip (pmatZ_mul_self q) (zq_mul_xq q), Matrix.mul_smul]
-      simp only [iStep, ↓reduceIte, QCoh.bool_add_false]
+      simp only [iStep, ↓reduceIte, bool_add_false]
   | meas q =>
     have e : ∀ b, skraus β h p d (.meas q) 0 b = prj (Pauli.toMatrix (sq (!β) q)) (bf b) :=
       fun b => congrFun (skraus_meas β h p d q) b

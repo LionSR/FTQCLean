@@ -53,10 +53,6 @@ noncomputable def UCirc.faultLaw [DecidableEq Out] (A : UCirc Out) (G : A.C.L �
     (x : Out) : ℝ :=
   ∑ κ, if A.C.readout κ = x then recDistI (rebase A.C (A.bas κ)) A.ρ G κ else 0
 
-/-- Without faults it is the ideal outcome distribution. -/
-theorem UCirc.faultLaw_zero [DecidableEq Out] (A : UCirc Out) : A.faultLaw 0 = A.bornLaw :=
-  rfl
-
 /-- **A universal circuit tolerates fault paths up to the amplitude `η`, for the rates `r`**:
 there is a family `𝒯` of fault paths such that Pauli faults confined to a path of `𝒯` never
 give an outcome that the ideal circuit does not give, and such that, for every family of

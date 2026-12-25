@@ -185,12 +185,12 @@ with `n = (√3/2, 0, 1/2)` at angle `60°` from `e_z`. -/
 theorem exchangeGate_swap12_mul_dfs4Encoder_eq_rotAxis (θ : ℝ) :
     exchangeGate (Equiv.swap (1 : Fin 4) 2) θ * dfs4Encoder = dfs4Encoder * rotAxis nAxis θ := by
   have h : rotAxis nAxis θ = (Real.cos θ : ℂ) • 1 - (Complex.I * Real.sin θ) •
-      ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
+      ((1 / 2 : ℂ) • logicalZ + (MagicTwirl.sqrt3 / 2) • logicalX) := by
     ext a b
     rcases Matrix.zmod_two_cases a with rfl | rfl <;>
       rcases Matrix.zmod_two_cases b with rfl | rfl <;>
       apply Complex.ext <;>
-      simp [rotAxis, su2OfAxis, nAxis, logicalZ, logicalX, sqrt3, Complex.cos_ofReal_re,
+      simp [rotAxis, su2OfAxis, nAxis, logicalZ, logicalX, MagicTwirl.sqrt3, Complex.cos_ofReal_re,
         Complex.sin_ofReal_re]
   rw [exchangeGate, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul,
     permOp_swap12_mul_dfs4Encoder, h, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul,

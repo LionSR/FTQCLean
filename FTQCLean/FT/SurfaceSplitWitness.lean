@@ -307,12 +307,6 @@ theorem mem_nbrFinset_of_adj {p q : Site} (h : adj q p = true) : q ∈ nbrFinset
   simp only [nbrFinset, mem_insert, mem_singleton, Prod.mk.injEq]
   omega
 
-theorem adj_comm (p q : Site) : adj p q = adj q p := by
-  obtain ⟨p1, p2⟩ := p
-  obtain ⟨q1, q2⟩ := q
-  rw [Bool.eq_iff_iff, adj_iff, adj_iff]
-  omega
-
 /-- A site has at most four neighbours in any set of sites. -/
 theorem card_adj_le (S : Finset Site) (p : Site) :
     #(univ.filter fun q : S => adj q.val p = true) ≤ 4 := by

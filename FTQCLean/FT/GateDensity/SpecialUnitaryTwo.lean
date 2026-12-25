@@ -141,7 +141,8 @@ theorem exists_circle {g : U₂} (hd : (g : Two).det = 1) :
   have hg' := hg
   rw [hy, he] at hg'
   have h₁ : Complex.exp (μ 0 * Complex.I) * Complex.exp (μ 1 * Complex.I) = 1 := by
-    rw [← hd, ← hg', det_mul_right_comm, mul_conjTranspose_self' u.property, Matrix.one_mul,
+    rw [← hd, ← hg', det_mul_right_comm, mul_conjTranspose_of_mem_unitaryGroup u.property,
+      Matrix.one_mul,
       det_diagonal, Fin.prod_univ_two]
   have hD : diagonal (fun i => Complex.exp (D (μ 0) i)) =
       diagonal fun i => Complex.exp ((μ i : ℂ) * Complex.I) := by
@@ -191,7 +192,7 @@ theorem exists_circle {g : U₂} (hd : (g : Two).det = 1) :
         push_cast
         rw [Complex.exp_neg, Complex.exp_two_pi_mul_I, inv_one]
     rw [h₃, show diagonal (1 : Fin 2 → ℂ) = 1 from diagonal_one, Matrix.mul_one,
-      mul_conjTranspose_self' u.property]
+      mul_conjTranspose_of_mem_unitaryGroup u.property]
 
 /-- If no eigenvalue is a root of unity, the whole circle is in the closure of the powers. -/
 theorem circle_tangent {K : Subgroup (Matrix.unitaryGroup (Fin 2) ℂ)} {g : U₂} (hg : g ∈ K)

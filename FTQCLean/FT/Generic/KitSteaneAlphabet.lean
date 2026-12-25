@@ -66,34 +66,6 @@ inductive SSh (u : Prop) : Type
   /-- The preparation of the magic state `|A⟩`. -/
   | inj (h : u)
 
-/-- Two Paulis `X^x Z^z` and `X^x' Z^z'` that are equal as matrices have the same exponents. -/
-theorem pauliM_injective {x z x' z' : F2} (h : pauliM x z = pauliM x' z') :
-    x = x' ∧ z = z' := by
-  have h1 := congrFun (congrFun h x) 0
-  simp only [pauliM, Matrix.of_apply, zero_add, mul_zero, ZMod.val_zero, pow_zero,
-    ite_true] at h1
-  obtain rfl : x = x' := by_contra fun hne => by simp [hne] at h1
-  have h2 := congrFun (congrFun h (1 + x)) 1
-  simp only [pauliM, Matrix.of_apply, mul_one, ite_true] at h2
-  refine ⟨rfl, ZMod.val_injective _ ?_⟩
-  have hz := ZMod.val_lt z
-  have hz' := ZMod.val_lt z'
-  generalize z.val = a at *
-  generalize z'.val = b at *
-  interval_cases a <;> interval_cases b <;> norm_num at h2 <;> rfl
-
-/-- Two phase gates `diag(1, i^c)` and `diag(1, i^c')` that are equal as matrices have the same
-exponent. -/
-theorem phaseM_injective {c c' : ZMod 4} (h : phaseM c = phaseM c') : c = c' := by
-  have h1 := congrFun (congrFun h 1) 1
-  simp only [phaseM, Matrix.diagonal_apply_eq, one_ne_zero, ite_false] at h1
-  refine ZMod.val_injective _ ?_
-  have hc := ZMod.val_lt c
-  have hc' := ZMod.val_lt c'
-  generalize c.val = a at *
-  generalize c'.val = b at *
-  interval_cases a <;> interval_cases b <;> norm_num [pow_succ, Complex.ext_iff] at h1 <;> rfl
-
 namespace SSh
 
 variable {u : Prop}
@@ -222,10 +194,10 @@ theorem gate_inj (σ : SSh u) : Function.Injective (gate σ) := by
   | pauli =>
     intro p p' h
     have h' := CompiledEC.place1_injective (0 : Fin 1) (congrFun h ())
-    exact Prod.ext_iff.2 (pauliM_injective h')
+    exact Prod.ext_iff.2 (pauliM_inj h')
   | phase =>
     intro c c' h
-    exact phaseM_injective (CompiledEC.place1_injective (0 : Fin 1) (congrFun h ()))
+    exact phaseM_inj (CompiledEC.place1_injective (0 : Fin 1) (congrFun h ()))
   | _ => exact fun _ _ _ => rfl
 
 end SSh

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Certificate
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Stabilizer.HGP
 
 /-!
 # Two-block group algebra (2BGA) and bivariate bicycle (BB) qLDPC codes
@@ -84,14 +85,6 @@ Source:
 -/
 
 open Finset Function Matrix Module
-
-/-! ### Auxiliary lemmas -/
-
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
 
 /-! ### Two-block CSS codes from commuting square matrices -/
 

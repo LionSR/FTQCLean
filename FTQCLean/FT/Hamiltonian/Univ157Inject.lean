@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Univ157Encoder
 import FTQCLean.FT.Hamiltonian.Univ157RegDecoder
+import FTQCLean.FT.LineCP5.RandomGadget
 
 /-!
 # The decoder of the injection encoders
@@ -345,7 +346,7 @@ theorem exists_blockOps (hι : Function.Injective ι) {wl : R → E.L}
     intro r k b
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (encProg_complete k)
     have h1 := (frames_mono _ (subset_univ _) hM _ (hmem r x hx)).2 (mem_univ _) b
-    exact (liftM_restrM (posR_injective r) (opSupp_map (posR_injective r) x.2 ▸ h1)).symm
+    exact (liftM_restrM (posR_injective r) (BS5Line.opSupp_map _ (posR_injective r) x.2 ▸ h1)).symm
   have key : ∀ r, ∃ L : Matrix V7 V7 ℂ, ((∃ a : ℂ, L = a • 1) ∨ ∀ i, ∃ s ∈ phiS E wl Φ,
         FirstOn ((regD E ι r, i) : (sft E).Q) s (sft E).prog) ∧
       ∀ x, nprod (K r) encProg (fun k => c (r, k)) *ᵥ indW (inC x) = L *ᵥ indW (cwC x) := by
@@ -385,24 +386,6 @@ def injectDec : (Cfg (preCat (sft E) (injPre E ι)).L (preCat (sft E) (injPre E 
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-/-- The record of a program with a prefix at the labels of the program. -/
-theorem regRec_append_inr {L L' Q : Type} [DecidableEq L] [DecidableEq L']
-    (P : List (L × CSSTower.Op Q)) (P' : List (L' × CSSTower.Op Q)) (s : L ⊕ L' → Bool)
-    (l : L') :
-    regRec (P.map (fun x => ((Sum.inl x.1 : L ⊕ L'), x.2)) ++
-      P'.map fun x => ((Sum.inr x.1 : L ⊕ L'), x.2)) s (Sum.inr l) =
-      regRec P' (fun l => s (Sum.inr l)) l := by
-  rw [Bool.eq_iff_iff, regRec_eq_true_iff, regRec_eq_true_iff]
-  refine and_congr_left fun _ => ⟨?_, ?_⟩
-  · rintro ⟨x, hx, hxl, hq⟩
-    rcases List.mem_append.mp hx with hx | hx
-    · obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-      exact absurd hxl Sum.inl_ne_inr
-    · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-      exact ⟨y, hy, Sum.inr_injective hxl, hq⟩
-  · rintro ⟨y, hy, rfl, hq⟩
-    exact ⟨(Sum.inr y.1, y.2), List.mem_append_right _ (List.mem_map.mpr ⟨y, hy, rfl⟩), rfl, hq⟩
-
 variable (E ι) in
 /-- The configurations of the simulation of `E` with the cells of the encoders are the
 configurations of the level. -/
@@ -430,7 +413,7 @@ theorem isRegDecoder_inject (hι : Function.Injective ι) {wl : R → E.L}
       exact hq (Pi.single_eq_of_ne hne 1)
     subst h1
     exact funext fun l => 
-      (regRec_append_inr (injPre E ι).prog (sft E).prog (injectEquiv E ι q).1 l).symm
+      (regRec_append_map_inr (injPre E ι).prog (sft E).prog (injectEquiv E ι q).1 l).symm
   · refine mem_slices_of_frames (F := preCat (sft E) (injPre E ι)) (E := sft E)
       (Dec := injectDec E ι) (fun M hM c => ?_) hξ
     obtain ⟨L, hL, hψ⟩ := exists_blockOps hι hwl hM c

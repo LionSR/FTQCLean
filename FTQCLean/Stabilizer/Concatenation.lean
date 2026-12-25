@@ -1074,7 +1074,7 @@ section HilbertBridge
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
 
-private theorem addChar_sum {α A : Type*} [AddCommMonoid A]
+theorem addChar_sum {α A : Type*} [AddCommMonoid A]
     (χ : AddChar A ℂ) (s : Finset α) (f : α → A) :
     χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
   classical

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.SurfaceUniversal.RealRegister
 
 /-!
@@ -69,7 +70,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- An `X` shift preserves the squared norm. -/
 theorem vecNormSq_shift_mulVec (u : ι → F2) (φ : (ι → F2) → ℂ) :
     vecNormSq (shift u *ᵥ φ) = vecNormSq φ := by
-  simp only [vecNormSq, toMatrix_ofX_mulVec_apply]
+  simp only [vecNormSq, Pauli.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight u) _ _ fun _ => rfl
 
 /-- A `Z` phase preserves the squared norm. -/
@@ -95,28 +96,12 @@ theorem conjTranspose_shift_self (u : ι → F2) : (shift u)ᴴ = shift u := by
   rw [Pauli.conjTranspose_toMatrix]
   simp [ZModModule.neg_eq_self]
 
-/-- The product of two `X` shifts is the shift by the sum. -/
-theorem shift_mul_shift' (a b : ι → F2) : shift a * shift b = shift (a + b) := by
-  rw [← map_mul, ← GenPauli.ofX_add]
-
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
 /-- The measurement of commuting `X` checks has self-adjoint branches. -/
-private theorem conjTranspose_xMeas (H : Matrix κ ι F2) (r : κ → F2)
+theorem conjTranspose_xMeas (H : Matrix κ ι F2) (r : κ → F2)
     : (xMeas H r)ᴴ = xMeas H r := by
   simp [xMeas, conjTranspose_sum, conjTranspose_shift_self, bitSign]
-
-/-- A product of `X` checks acts on a branch of their measurement as the sign of the outcome. -/
-theorem shift_row_mul_xMeas' (H : Matrix κ ι F2) (r g : κ → F2) :
-    shift (Hᵀ *ᵥ g) * xMeas H r = bitSign (r ⬝ᵥ g) • xMeas H r := by
-  have ht : ∑ h : κ → F2, bitSign (r ⬝ᵥ h) • shift (Hᵀ *ᵥ (g + h)) =
-      bitSign (r ⬝ᵥ g) • ∑ h : κ → F2, bitSign (r ⬝ᵥ h) • shift (Hᵀ *ᵥ h) := by
-    rw [Finset.smul_sum]
-    exact Fintype.sum_equiv (Equiv.addLeft g) _ _ fun h => by
-      simp only [Equiv.coe_addLeft, smul_smul, dotProduct_add, Toric.Extraction.sign_add]
-      rw [← mul_assoc, sign_sq, one_mul]
-  simp only [xMeas, Matrix.mul_smul, Finset.mul_sum, shift_mul_shift', ← Matrix.mulVec_add, ht,
-    smul_comm (bitSign (r ⬝ᵥ g))]
 
 /-- The branches of the measurement of commuting `X` checks are idempotent. -/
 theorem xMeas_mul_self (H : Matrix κ ι F2) (r : κ → F2) : xMeas H r * xMeas H r = xMeas H r := by
@@ -124,7 +109,8 @@ theorem xMeas_mul_self (H : Matrix κ ι F2) (r : κ → F2) : xMeas H r * xMeas
       ∑ g : κ → F2, bitSign (r ⬝ᵥ g) • (shift (Hᵀ *ᵥ g) * M) := by
     simp only [xMeas, Finset.sum_mul, smul_mul_assoc]
   rw [e]
-  simp only [shift_row_mul_xMeas', smul_smul, sign_sq, one_smul, Finset.sum_const, card_univ,
+  simp only [CodeGrowth.shift_row_mul_xMeas, smul_smul, sign_sq, one_smul, Finset.sum_const,
+    card_univ,
     Fintype.card_fun, ZMod.card]
   rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
   push_cast
@@ -263,12 +249,6 @@ theorem pow_mul_sum_vecNormSq_memRoundsXZ (f : MemSlot m T → F2) (z : MemZSlot
     rw [pow_succ, mul_assoc, h, ← ih]
     simp only [vecNormSq_zph_mulVec, vecNormSq_shift_mulVec, Fin.val_castSucc]
 
-/-- An `X` shift commutes with the measurement of commuting `X` checks. -/
-theorem xMeas_mul_shift' {κ : Type} [Fintype κ] [DecidableEq κ] (H : Matrix κ ι F2)
-    (r : κ → F2) (u : ι → F2) : xMeas H r * shift u = shift u * xMeas H r := by
-  simp only [xMeas, Matrix.smul_mul, Matrix.mul_smul, Finset.sum_mul, Finset.mul_sum,
-    shift_mul_shift', add_comm u]
-
 /-- **A memory step is a complete instrument.** Summed over the reports and final readouts, the
 squared norms of the operators of a memory step with fixed faults are the squared norm of the
 input. -/
@@ -282,7 +262,7 @@ theorem sum_vecNormSq_memoryOp (dec : Decoder (memProblem m T))
       vecNormSq (xSynProj (wx + 0) *ᵥ (synProj (w + 0) *ᵥ
         (shift a *ᵥ (zph b *ᵥ (memRoundsXZ f z o xo (Fin.last T) *ᵥ v))))) := by
     simp only [zMemKraus, memKraus, ← mulVec_mulVec, vecNormSq_zph_mulVec, add_zero]
-    rw [mulVec_mulVec (M := xSynProj wx), xSynProj, xMeas_mul_shift', ← mulVec_mulVec,
+    rw [mulVec_mulVec (M := xSynProj wx), xSynProj, CodeGrowth.xMeas_mul_shift, ← mulVec_mulVec,
       vecNormSq_shift_mulVec]
   simp only [e, sum_vecNormSq_xSynProj, sum_vecNormSq_synProj, vecNormSq_shift_mulVec,
     vecNormSq_zph_mulVec]
@@ -316,7 +296,7 @@ theorem sum_vecNormSq_onL_readout {α : Type} [Fintype α] [DecidableEq α] (χ 
     simp only [vecNormSq]
     rw [sum_word_pair, Finset.sum_mul_sum]
     refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-    rw [onL_mulVec, ← mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply]
+    rw [onL_mulVec, ← mulVec_mulVec, vecMulVec_single_mulVec, Pauli.toMatrix_ofX_mulVec_apply]
     simp [lslice, Complex.normSq_mul, mul_comm]
   simp only [h, ← Finset.mul_sum]
   congr 1
@@ -493,26 +473,6 @@ theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
-/-- A sum over the words that agree with `u` outside `x` is a sum over the value at `x`. -/
-theorem sum_ite_agree (x : κ) (u : κ → F2) (f : (κ → F2) → ℂ) :
-    ∑ u', (if ∀ k, k ≠ x → u' k = u k then f u' else 0) =
-      ∑ a, f (Function.update u x a) := by
-  have e : univ.filter (fun u' : κ → F2 => ∀ k, k ≠ x → u' k = u k) =
-      univ.image (Function.update u x) := by
-    ext u'
-    simp only [mem_filter, mem_univ, true_and, mem_image]
-    constructor
-    · intro h
-      refine ⟨u' x, funext fun k => ?_⟩
-      by_cases hk : k = x
-      · subst hk
-        simp
-      · simp [hk, h k hk]
-    · rintro ⟨a, rfl⟩ k hk
-      simp [hk]
-  rw [← Finset.sum_filter, e,
-    Finset.sum_image fun a _ b _ h => Function.update_injective u x h]
-
 /-- The state of a patch other than that of `x` does not depend on the bit of `x`. -/
 theorem patchKet_update (m : ℕ) (x : κ) (u : κ → F2) (a : F2) {l : Fin (nPatch κ)}
     (hl : l ≠ dataPatch x) : patchKet m (Function.update u x a) l = patchKet m u l := by
@@ -566,7 +526,7 @@ theorem onPatch_mul_regMat (m : ℕ) (x : κ) (χ : F2 → ℂ) (b : F2) :
   simp only [M, Matrix.of_apply, resetOp, mul_ite, mul_one, mul_zero, ite_and]
   by_cases hb : u x = b
   · simp only [hb, ite_true]
-    rw [sum_ite_agree, ket_apply_smul, ite_eq_left rfl, Finset.mul_sum]
+    rw [F2.sum_agree_off_one, ket_apply_smul, ite_eq_left rfl, Finset.mul_sum]
     simp only [Finset.sum_mul]
     refine sum_congr rfl fun a _ => ?_
     rw [hsplit, hP, patchKet_dataPatch, Function.update_self]

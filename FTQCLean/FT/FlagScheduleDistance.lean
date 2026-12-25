@@ -134,7 +134,8 @@ theorem Core.of_pred {σ : FlagSchedule w nf nc} (hσ : σ.Core (w - 1)) (t : �
   by_cases h : S.card + R.card + P.card + Q.card ≤ w - 1
   · exact hσ S (by omega) T hT R (by omega) P Q h A hA B hB hAB hfl
   · refine ⟨0, ?_⟩
-    have h1 : ((univ.filter fun k => σ.hookPatOf (ind T) (ind A) k + 0 ≠ 0) \ S).card ≤
+    have h1 : ((univ.filter fun k => σ.hookPatOf (F2.indicator T) (F2.indicator A) k + 0 ≠ 0) \
+      S).card ≤
         (univ \ S).card := Finset.card_le_card (Finset.sdiff_subset_sdiff (subset_univ _) le_rfl)
     rw [Finset.card_sdiff_of_subset (subset_univ S), Finset.card_univ, Fintype.card_fin] at h1
     omega

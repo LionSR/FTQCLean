@@ -164,20 +164,6 @@ section Perm
 
 variable {ι α : Type*}
 
-/-- Relabelling the sites of an operator by a permutation `τ` moves its support `S` to the
-image of `S` under `τ`. -/
-theorem _root_.Matrix.IsSupportedOn.submatrix_comp_perm {S : Finset ι}
-    {E : Matrix (ι → α) (ι → α) ℂ} (hE : E.IsSupportedOn S) (τ : Equiv.Perm ι) :
-    (E.submatrix (fun x ↦ x ∘ τ) (fun x ↦ x ∘ τ)).IsSupportedOn (S.map τ.toEmbedding) := by
-  have hmem : ∀ v, τ v ∈ S.map τ.toEmbedding ↔ v ∈ S := fun v ↦ by simp
-  refine ⟨fun x y ⟨w, hw, hne⟩ ↦ hE.1 _ _ ⟨τ.symm w, ?_, by
-    change x (τ (τ.symm w)) ≠ y (τ (τ.symm w))
-    rwa [τ.apply_symm_apply]⟩,
-    fun x y x' y' h1 h2 h3 h4 ↦ hE.2 _ _ _ _ (fun v hv ↦ h1 _ ((hmem v).mpr hv))
-      (fun v hv ↦ h2 _ ((hmem v).mpr hv)) (fun v hv ↦ h3 _ (fun h ↦ hv ((hmem v).mp h)))
-      (fun v hv ↦ h4 _ (fun h ↦ hv ((hmem v).mp h)))⟩
-  rwa [← hmem, Equiv.apply_symm_apply]
-
 /-- The bijection `x ↦ x ∘ σ` of the configurations induced by a permutation of the sites. -/
 def sitePermEquiv (σ : Equiv.Perm ι) : (ι → α) ≃ (ι → α) :=
   σ.symm.arrowCongr (Equiv.refl α)
@@ -313,10 +299,10 @@ theorem IsEquivalent.distGE_iff {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q
     exact hE.piKron_mul_mul_piKron hstar'
   · refine fun S E hE ↦ ⟨S.map σ.symm.toEmbedding, (Finset.card_map _).le, ?_⟩
     rw [conjTranspose_submatrix_one_mul_mul]
-    exact hE.submatrix_comp_perm σ.symm
+    exact hE.submatrix_perm σ.symm
   · refine fun S E hE ↦ ⟨S.map σ.toEmbedding, (Finset.card_map _).le, ?_⟩
     rw [submatrix_one_mul_mul_conjTranspose]
-    exact hE.submatrix_comp_perm σ
+    exact hE.submatrix_perm σ
 
 /-- Equivalent codes have the same distance (Gottesman, Proposition 2.13, p. 42). -/
 theorem IsEquivalent.distance_eq {Q Q' : QCode (ι → α)} (h : IsEquivalent Q Q') :

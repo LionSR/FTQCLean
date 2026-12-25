@@ -193,7 +193,7 @@ theorem foldl_loc_mixOf {I : Type} [Fintype I] (L : List (AddOp W)) (B : Finset 
       congr 1
       funext α σ
       rw [show bgMap o.supp o.perm = o.act from funext o.bgMap_perm]
-      exact permM_mulVec_of_involutive o.act_involutive (v α) σ
+      exact MemTower.permM_mulVec_apply o.act_involutive (v α) σ
     rw [List.map_cons, List.foldl_cons, hstep,
       ih (fun o' ho' => hB o' (List.mem_cons_of_mem _ ho')) _ fun α => o.act (β α)]
     · rfl
@@ -371,23 +371,19 @@ theorem runOps_pointOps (p : R → F2) {l : List R} (hl : l.Nodup)
       (σ scrBit + if ∀ r ∈ l, σ (slBit r) = p r then 1 else 0) := by
   rw [runOps_pointOps_eq, (runOps_andOps p hl hσ).1]
 
-/-- The value of the slots that is `1` exactly on a set of slots. -/
-def ptOf (D : Finset R) (r : R) : F2 :=
-  if r ∈ D then 1 else 0
-
 /-- **The program of a function of the record slots** (Gottesman, Section 15.3.1): the programs of
 the indicators of the values of the slots it reads for which the function is true. -/
 noncomputable def selOps [Fintype R] (f : (R → F2) → Bool) :
     List (AddOp (AW Q (R ⊕ Option R))) :=
-  ((readSet f).powerset.filter fun D => f (ptOf D) = true).toList.flatMap fun D =>
-    pointOps (ptOf D) (readSet f).toList
+  ((readSet f).powerset.filter fun D => f (F2.indicator D) = true).toList.flatMap fun D =>
+    pointOps (F2.indicator D) (readSet f).toList
 
 /-- **Every gate of the program of a function of the slots acts on at most three bits**, which
 are slots, work bits or the scratch bit. -/
 theorem selOps_prop [Fintype R] (f : (R → F2) → Bool) {o : AddOp (AW Q (R ⊕ Option R))}
     (ho : o ∈ selOps f) : (∀ w ∈ o.supp, awBit w = true) ∧ o.supp.card ≤ 3 := by
   obtain ⟨D, -, ho⟩ := List.mem_flatMap.1 ho
-  have key : ∀ o ∈ andOps (Q := Q) (ptOf D) (readSet f).toList,
+  have key : ∀ o ∈ andOps (Q := Q) (F2.indicator D) (readSet f).toList,
       (∀ w ∈ o.supp, awBit w = true) ∧ o.supp.card ≤ 3 := by
     intro o ho
     obtain ⟨-, h, hc⟩ := andOps_prop _ _ ho
@@ -406,7 +402,7 @@ theorem selOps_prop [Fintype R] (f : (R → F2) → Bool) {o : AddOp (AW Q (R �
 theorem runOps_selOps_recBit [Fintype R] (f : (R → F2) → Bool) (σ : AW Q (R ⊕ Option R) → F2)
     (s : R ⊕ Option R) : runOps (selOps f) σ (recBit s) = σ (recBit s) := by
   rw [selOps]
-  induction ((readSet f).powerset.filter fun D => f (ptOf D) = true).toList with
+  induction ((readSet f).powerset.filter fun D => f (F2.indicator D) = true).toList with
   | nil => rfl
   | cons D Ds ih =>
     rw [List.flatMap_cons, runOps_append, runOps_pointOps_eq,
@@ -419,9 +415,9 @@ theorem runOps_selOps [Fintype R] (f : (R → F2) → Bool) {σ : AW Q (R ⊕ Op
     runOps (selOps f) σ =
       Function.update σ scrBit (σ scrBit + bf (f fun r => σ (slBit r))) := by
   set l := (readSet f).toList with hl
-  have key : ∀ Ds : List (Finset R), runOps (Ds.flatMap fun D => pointOps (ptOf D) l) σ =
+  have key : ∀ Ds : List (Finset R), runOps (Ds.flatMap fun D => pointOps (F2.indicator D) l) σ =
       Function.update σ scrBit (σ scrBit +
-        (Ds.map fun D => if ∀ r ∈ l, σ (slBit r) = ptOf D r then (1 : F2) else 0).sum) := by
+        (Ds.map fun D => if ∀ r ∈ l, σ (slBit r) = F2.indicator D r then (1 : F2) else 0).sum) := by
     intro Ds
     induction Ds with
     | nil => simp [runOps]
@@ -437,28 +433,28 @@ theorem runOps_selOps [Fintype R] (f : (R → F2) → Bool) {σ : AW Q (R ⊕ Op
   rw [selOps, ← hl, key, Finset.sum_map_toList]
   congr 2
   set D₀ := (readSet f).filter fun r => σ (slBit r) = 1 with hD₀
-  have hpt : ∀ r ∈ readSet f, σ (slBit r) = ptOf D₀ r := by
+  have hpt : ∀ r ∈ readSet f, σ (slBit r) = F2.indicator D₀ r := by
     intro r hr
     have h01 : ∀ x : F2, x = if x = 1 then 1 else 0 := by decide
-    rw [ptOf, hD₀]
+    rw [F2.indicator, hD₀]
     simp only [mem_filter, hr, true_and]
     exact h01 _
-  have hf : f (ptOf D₀) = f fun r => σ (slBit r) :=
+  have hf : f (F2.indicator D₀) = f fun r => σ (slBit r) :=
     (depOn_readSet f _ _ hpt).symm
-  have huniq : ∀ D ∈ (readSet f).powerset, (∀ r ∈ l, σ (slBit r) = ptOf D r) → D = D₀ := by
+  have huniq : ∀ D ∈ (readSet f).powerset, (∀ r ∈ l, σ (slBit r) = F2.indicator D r) → D = D₀ := by
     intro D hD h
     have hDs := mem_powerset.1 hD
     ext r
     rw [hD₀, mem_filter]
     constructor
     · intro hr
-      exact ⟨hDs hr, by rw [h r (mem_toList.2 (hDs hr)), ptOf, ite_eq_left hr]⟩
+      exact ⟨hDs hr, by rw [h r (mem_toList.2 (hDs hr)), F2.indicator, ite_eq_left hr]⟩
     · rintro ⟨hr, h1⟩
       by_contra hn
-      rw [h r (mem_toList.2 hr), ptOf, ite_eq_right hn] at h1
+      rw [h r (mem_toList.2 hr), F2.indicator, ite_eq_right hn] at h1
       exact absurd h1 (by decide)
   rw [sum_filter, sum_eq_single D₀ (fun D hD hne => ?_) fun h => ?_, hf]
-  · rw [ite_eq_left (show ∀ r ∈ l, σ (slBit r) = ptOf D₀ r from
+  · rw [ite_eq_left (show ∀ r ∈ l, σ (slBit r) = F2.indicator D₀ r from
       fun r hr => hpt r (mem_toList.1 hr))]
     cases f fun r => σ (slBit r) <;> simp [bf]
   · rw [ite_eq_right fun h => hne (huniq D hD h), ite_self]

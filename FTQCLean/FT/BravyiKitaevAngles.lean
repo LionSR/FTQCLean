@@ -44,16 +44,10 @@ namespace BravyiKitaevAngles
 
 open FT.Magic
 
-private theorem F2_cases (a : F2) : a = 0 ∨ a = 1 := F2.eq_zero_or_eq_one a
-
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x, f x = f 0 + f 1 := Fin.sum_univ_two f
-
-private theorem val_one : (1 : F2).val = 1 := rfl
-
 private theorem hadamard_mulVec (v : F2 → ℂ) (a : F2) :
     (Qubit.hadamard *ᵥ v) a = ((√2 : ℝ) : ℂ)⁻¹ * (v 0 + (-1 : ℂ) ^ a.val * v 1) := by
-  simp only [Qubit.hadamard, mulVec, dotProduct, sum_F2]
-  rcases F2_cases a with rfl | rfl <;> simp [val_one] <;> ring
+  simp only [Qubit.hadamard, mulVec, dotProduct, F2.sum_univ]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [ZMod.val_one 2] <;> ring
 
 private theorem exp_ofReal_mul_I (x : ℝ) :
     Complex.exp ((x : ℂ) * Complex.I) = (Real.cos x : ℂ) + (Real.sin x : ℂ) * Complex.I := by
@@ -85,12 +79,12 @@ theorem hadamard_sGate_hKet :
   simp only [Qudit.sGate, mulVec_diagonal, hKet, Pi.smul_apply, smul_eq_mul, aState,
     Complex.ofReal_neg]
   rw [hexp]
-  rcases F2_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [ZMod.val_zero, pow_zero, one_mul, mul_one, ite_true,
-      show (1 : F2) ≠ 0 from by decide, ite_false, val_one, pow_one]
+      show (1 : F2) ≠ 0 from by decide, ite_false, ZMod.val_one 2, pow_one]
     rw [exp_ofReal_mul_I]
     ring
-  · simp only [val_one, pow_one, ite_true, show (1 : F2) ≠ 0 from by decide, ite_false,
+  · simp only [ZMod.val_one 2, pow_one, ite_true, show (1 : F2) ≠ 0 from by decide, ite_false,
       ZMod.val_zero, pow_zero, one_mul]
     rw [exp_ofReal_mul_I]
     linear_combination (-(((√2 : ℝ) : ℂ)⁻¹ * ((Real.cos (Real.pi / 8) : ℂ) -
@@ -146,7 +140,7 @@ theorem xor_zzPlus_tKet :
         else Complex.I * ((Real.sin beta ^ 2 : ℝ) : ℂ)) (fun b ↦ if b = 0 then 1 else 0) := by
   ext ⟨a, b⟩
   simp only [xor12, zzPlus, tensorVec, tKet]
-  rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [zero_add, add_zero, show (1 : F2) + 1 = 0 from rfl, ite_true,
       show (1 : F2) ≠ 0 from by decide, show (0 : F2) ≠ 1 from by decide, ite_false, mul_one,
       mul_zero, Complex.ofReal_pow] <;>
@@ -169,7 +163,7 @@ theorem zzPlus_tKet_prob :
   have hs := congrArg (fun x : ℝ ↦ (x : ℂ)) sin_beta_sq
   simp only [Complex.ofReal_pow, Complex.ofReal_div, Complex.ofReal_add, Complex.ofReal_sub,
     Complex.ofReal_one, Complex.ofReal_inv, Complex.ofReal_ofNat] at hc hs
-  simp only [dotProduct, Fintype.sum_prod_type, sum_F2, zzPlus, tensorVec, tKet, Pi.star_apply,
+  simp only [dotProduct, Fintype.sum_prod_type, F2.sum_univ, zzPlus, tensorVec, tKet, Pi.star_apply,
     ite_true, show (1 : F2) ≠ 0 from by decide, show (0 : F2) ≠ 1 from by decide, ite_false,
     mul_zero, add_zero, zero_add, Complex.star_def]
   generalize Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) = z at hz ⊢
@@ -221,11 +215,11 @@ theorem hadamard_gammaKet :
   rw [hadamard_mulVec]
   simp only [Pi.smul_apply, smul_eq_mul, aState, ite_true,
     show (1 : F2) ≠ 0 from by decide, ite_false]
-  rcases F2_cases a with rfl | rfl
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · simp only [ZMod.val_zero, pow_zero, mul_one, one_mul, exp_ofReal_mul_I]
     rw [← hc, ← hs]
     ring_nf
-  · simp only [val_one, pow_one]
+  · simp only [ZMod.val_one 2, pow_one]
     rw [show ((√(2 / 3) : ℝ) : ℂ) * Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * Complex.I) *
         ((√2 : ℝ) : ℂ)⁻¹ * Complex.exp (((-(Real.pi / 6) : ℝ) : ℂ) * Complex.I) =
         ((√(2 / 3) : ℝ) : ℂ) * ((√2 : ℝ) : ℂ)⁻¹ *

@@ -51,12 +51,12 @@ theorem confined_body (B : FCircuit O) (hB : Plain B) {b : ℕ} (S : QSpec (UQ B
   set R := r.real.toViewRealization.toRealization with hR
   refine col_mem_of_partialTraceRight (R.posSemidef_state _ m) fun y => ?_
   have hm : partialTraceRight (R.state (b + 2) m) =
-      runK (bodyKs B) (Pi.single 0 (pureM (liftQ B ψ))) m := by
+      runK (bodyKs B) (Pi.single 0 (MagicTwirl.ketBra (liftQ B ψ))) m := by
     have h1 := CMCircuit.Realization.ptr_state_of_empty R (b + 2) m
     change ∑ mr ∈ univ.filter (fun mr : UQ B → F2 => mr = m),
         partialTraceRight (R.state (b + 2) mr) =
       (CKFam.chain S.circuit.idealN 0 (b + 2)).step
-        (Pi.single 0 (pureM S.input)) m at h1
+        (Pi.single 0 (MagicTwirl.ketBra S.input)) m at h1
     simp only [filter_eq', mem_univ, ite_true, sum_singleton] at h1
     rw [h1, hS]
     refine congrFun (step_chain_eq_runK (.inr none) _ _ 0 _ _ (fun i => ?_) hb) m

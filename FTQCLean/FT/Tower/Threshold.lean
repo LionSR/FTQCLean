@@ -179,9 +179,6 @@ outgoing links. -/
 def block (x : L × Instr Q K) : List (Site t P × FInstr t Q K) :=
   gadList t P x.1 x.2 ++ ecsOf t P x.1 x.2.supp
 
-omit [DecidableEq K] [Fintype L] in
-theorem ftProg_eq : ftProg t P = P.flatMap (block t P) := rfl
-
 variable (t) in
 /-- The faulty outputs given to a bad location of `C` in Lemma 14.5: the majority of every output
 block of `FT(C)` after its EC gadget, and the decoded recorded bit for a measurement. -/

@@ -242,7 +242,7 @@ theorem kSl_mem_colG (S : Finset (Fin a))
   by_cases hi : i ∈ Fs
   · exact Submodule.subset_span ⟨_, Or.inl hi, rfl⟩
   · obtain ⟨A, rfl⟩ := hid hi
-    rw [kCol_ideal, placeOn_update_smulM]
+    rw [kCol_ideal, CompiledEC.placeOn_update_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, Or.inr rfl, rfl⟩)
 
 /-- **The transversal gadgets on the columns of a list**: the column gate `V i` on the good

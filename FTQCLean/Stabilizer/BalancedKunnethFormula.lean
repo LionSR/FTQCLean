@@ -65,16 +65,11 @@ namespace Representation
 
 variable {G V : Type*} [Group G] [AddCommGroup V] [Module F2 V]
 
-/-- Every vector of an `𝔽₂`-space is its own negative: `v + v = 0` (used for the balanced Künneth
-formula, Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082). -/
-theorem f2_add_self (v : V) : v + v = 0 := by
-  rw [← two_smul F2 v, show (2 : F2) = 0 from rfl, zero_smul]
-
 /-- An odd multiple of a vector of an `𝔽₂`-space is the vector (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.6, L1081–1082: `|G|` odd). -/
 theorem odd_nsmul_eq_self {m : ℕ} (hm : Odd m) (v : V) : m • v = v := by
   obtain ⟨k, rfl⟩ := hm
-  rw [add_nsmul, one_nsmul, mul_comm, mul_nsmul, two_nsmul, f2_add_self, zero_add]
+  rw [add_nsmul, one_nsmul, mul_comm, mul_nsmul, two_nsmul, F2.module_add_self, zero_add]
 
 variable [Fintype G] (ρ : Representation F2 G V)
 

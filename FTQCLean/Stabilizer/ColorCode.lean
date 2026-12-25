@@ -3,9 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.Vector
 import FTQCLean.Classical.Certificate
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.TransversalCCZ
+import FTQCLean.FT.Counting.Peierls
 import FTQCLean.Stabilizer.HGP
 
 /-!
@@ -109,34 +111,30 @@ section Helpers
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- The binary indicator vector of a finite subset `s : Finset V`. -/
-def colorIndicator (s : Finset V) : V → F2 :=
-  fun v => if v ∈ s then 1 else 0
-
 omit [Fintype V] in
 @[simp] theorem colorIndicator_apply (s : Finset V) (v : V) :
-    colorIndicator s v = if v ∈ s then 1 else 0 :=
+    F2.indicator s v = if v ∈ s then 1 else 0 :=
   rfl
 
 /-- The Hamming weight of a set indicator equals the cardinality of the set. -/
 theorem hammingNorm_colorIndicator (s : Finset V) :
-    hammingNorm (colorIndicator s) = s.card := by
+    hammingNorm (F2.indicator s) = s.card := by
   rw [hammingNorm]
   refine congrArg Finset.card (Finset.ext fun v => ?_)
-  simp [colorIndicator]
+  simp [F2.indicator]
 
 omit [Fintype V] in
 /-- Pointwise product of two set indicators is the indicator of their intersection. -/
 theorem colorIndicator_mul (s t : Finset V) (v : V) :
-    colorIndicator s v * colorIndicator t v = colorIndicator (s ∩ t) v := by
-  by_cases hs : v ∈ s <;> by_cases ht : v ∈ t <;> simp [colorIndicator, hs, ht]
+    F2.indicator s v * F2.indicator t v = F2.indicator (s ∩ t) v := by
+  by_cases hs : v ∈ s <;> by_cases ht : v ∈ t <;> simp [F2.indicator, hs, ht]
 
 /-- Dot product of two set indicators equals the cardinality of their intersection modulo `2`. -/
 theorem dotProduct_colorIndicator (s t : Finset V) :
-    colorIndicator s ⬝ᵥ colorIndicator t = ((s ∩ t).card : F2) := by
+    F2.indicator s ⬝ᵥ F2.indicator t = ((s ∩ t).card : F2) := by
   simp only [dotProduct]
   simp_rw [colorIndicator_mul]
-  simp only [colorIndicator, Finset.sum_boole]
+  simp only [F2.indicator, Finset.sum_boole]
   have h : (Finset.univ.filter fun v : V => v ∈ s ∩ t) = s ∩ t := by
     ext v
     simp
@@ -144,27 +142,8 @@ theorem dotProduct_colorIndicator (s t : Finset V) :
 
 /-- Two set indicators are orthogonal over `F2` iff their intersection has even cardinality. -/
 theorem dotProduct_colorIndicator_eq_zero_iff (s t : Finset V) :
-    colorIndicator s ⬝ᵥ colorIndicator t = 0 ↔ 2 ∣ (s ∩ t).card := by
+    F2.indicator s ⬝ᵥ F2.indicator t = 0 ↔ 2 ∣ (s ∩ t).card := by
   rw [dotProduct_colorIndicator, ZMod.natCast_eq_zero_iff]
-
-/-- Exact binary Hamming-weight addition law:
-`|x + y| + 2 |x * y| = |x| + |y|`. -/
-theorem hammingNorm_add_add_two_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
-      hammingNorm x + hammingNorm y := by
-  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
-    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
-  generalize x i = a
-  generalize y i = b
-  revert a b
-  decide
-
-/-- The binary dot product equals the Hamming weight of the entrywise product modulo `2`. -/
-theorem dotProduct_eq_hammingNorm_mul {ι : Type*} [Fintype ι] (x y : ι → F2) :
-    x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) :=
-  sum_zmod_two_eq_hammingNorm (fun i => x i * y i)
 
 /-- **General Doubly-Even Closure Lemma**: if a weakly self-dual binary linear code `C` is spanned
 by a set `S` of vectors each having Hamming weight divisible by `4`, then every vector in `C` has
@@ -179,8 +158,8 @@ theorem four_dvd_hammingNorm_of_span {ι : Type*} [Fintype ι] {S : Set (ι → 
   | zero => simp
   | add a b ha hb iha ihb =>
     have hdot : a ⬝ᵥ b = 0 := LinearCode.isWeaklySelfDual_iff.1 hWSD a ha b hb
-    rw [dotProduct_eq_hammingNorm_mul, ZMod.natCast_eq_zero_iff] at hdot
-    have hsum := hammingNorm_add_add_two_mul a b
+    rw [F2.dotProduct_eq_hammingNorm, ZMod.natCast_eq_zero_iff] at hdot
+    have hsum := F2.hammingNorm_add_add_two_mul a b
     obtain ⟨k₁, hk₁⟩ := iha
     obtain ⟨k₂, hk₂⟩ := ihb
     obtain ⟨k₃, hk₃⟩ := hdot
@@ -360,7 +339,7 @@ def checkMatrix (K : ColorComplex2D V F) : Matrix F V F2 :=
 
 /-- Row `f` of `K.checkMatrix` is the indicator vector of `K.face f`. -/
 theorem checkMatrix_row (K : ColorComplex2D V F) (f : F) :
-    K.checkMatrix.row f = colorIndicator (K.face f) :=
+    K.checkMatrix.row f = F2.indicator (K.face f) :=
   rfl
 
 /-- The Hamming weight of row `f` of `K.checkMatrix` is `(K.face f).card`. -/
@@ -380,7 +359,7 @@ every pair of faces intersects in an even number of vertices. -/
 theorem checkMatrix_mul_transpose_eq_zero (K : ColorComplex2D V F) :
     K.checkMatrix * K.checkMatrixᵀ = 0 := by
   ext f₁ f₂
-  change colorIndicator (K.face f₁) ⬝ᵥ colorIndicator (K.face f₂) = 0
+  change F2.indicator (K.face f₁) ⬝ᵥ F2.indicator (K.face f₂) = 0
   exact (dotProduct_colorIndicator_eq_zero_iff (K.face f₁) (K.face f₂)).2 (K.even_inter f₁ f₂)
 
 /-- The self-dual CSS code defined by a 2D color complex, with `H_X = H_Z = checkMatrix`. -/
@@ -407,9 +386,9 @@ theorem isSelfDual (K : ColorComplex2D V F) : K.toCSSCode.IsSelfDual :=
 theorem one_mem_dual_C_X (K : ColorComplex2D V F) : (1 : V → F2) ∈ K.toCSSCode.C_X.dual := by
   rw [toCSSCode_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
   funext f
-  change colorIndicator (K.face f) ⬝ᵥ (1 : V → F2) = 0
-  have h1 : (1 : V → F2) = colorIndicator Finset.univ := by
-    funext v; simp [colorIndicator]
+  change F2.indicator (K.face f) ⬝ᵥ (1 : V → F2) = 0
+  have h1 : (1 : V → F2) = F2.indicator Finset.univ := by
+    funext v; simp [F2.indicator]
   rw [h1, dotProduct_colorIndicator_eq_zero_iff, Finset.inter_univ]
   exact K.even_face f
 
@@ -799,26 +778,17 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def transversalAltS (bip : ι → Bool) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun i => Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
 
-private theorem qubit_rot_mem_unitary (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- `Clifford.transversalAltS bip` is unitary. -/
 theorem transversalAltS_mem_unitaryGroup (bip : ι → Bool) :
     transversalAltS bip ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitary _
+  FT.transversal1_mem_unitaryGroup fun _ => Qubit.rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalAltS bip` is a single-block transversal unitary and preserves operator
 weights exactly (zero error spread). -/
 theorem opWeight_conj_transversalAltS (bip : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalAltS bip * E * (transversalAltS bip)ᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitary _) E
+  FT.opWeight_conj_transversal1 (fun _ => Qubit.rot_mem_unitaryGroup _) E
 
 private theorem rot_neg_pi_div_four_mul_toMatrix (j : ι) (Q : Pauli ι) :
     rot (-(Real.pi / 4)) j * toMatrix Q =
@@ -897,7 +867,7 @@ variable {V F : Type*} [Fintype V] [DecidableEq V] [Fintype F] [DecidableEq F]
 weight divisible by `4` (in particular, when every face has equal numbers of `false` and `true`
 vertices). -/
 def IsBalancedBipartition (K : ColorComplex2D V F) (bip : V → Bool) : Prop :=
-  ∀ f : F, (4 : ℤ) ∣ bipSignedWeight bip (colorIndicator (K.face f))
+  ∀ f : F, (4 : ℤ) ∣ bipSignedWeight bip (F2.indicator (K.face f))
 
 /-- If every face of `K` contains equally many vertices on each side of `bip`, then `bip` is a
 balanced bipartition (with signed weight `0` on every face). -/
@@ -906,22 +876,22 @@ theorem isBalancedBipartition_of_card_eq (K : ColorComplex2D V F) (bip : V → B
       ((K.face f).filter fun v => bip v).card) :
     K.IsBalancedBipartition bip := by
   intro f
-  have hzero : bipSignedWeight bip (colorIndicator (K.face f)) = 0 := by
+  have hzero : bipSignedWeight bip (F2.indicator (K.face f)) = 0 := by
     unfold bipSignedWeight
     have hsplit : (∑ v : V,
-        if bip v then -((colorIndicator (K.face f) v).val : ℤ)
-        else ((colorIndicator (K.face f) v).val : ℤ)) =
+        if bip v then -((F2.indicator (K.face f) v).val : ℤ)
+        else ((F2.indicator (K.face f) v).val : ℤ)) =
         (((K.face f).filter fun v => !bip v).card : ℤ) -
           (((K.face f).filter fun v => bip v).card : ℤ) := by
       have h1 : (∑ v : V,
-          if bip v then -((colorIndicator (K.face f) v).val : ℤ)
-          else ((colorIndicator (K.face f) v).val : ℤ)) =
+          if bip v then -((F2.indicator (K.face f) v).val : ℤ)
+          else ((F2.indicator (K.face f) v).val : ℤ)) =
           (∑ v : V, if v ∈ K.face f ∧ !bip v then (1 : ℤ) else 0) -
             (∑ v : V, if v ∈ K.face f ∧ bip v then (1 : ℤ) else 0) := by
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun v _ => ?_
         by_cases hv : v ∈ K.face f <;> cases bip v <;>
-          simp [colorIndicator, hv, show (1 : F2).val = 1 from rfl]
+          simp [F2.indicator, hv, show (1 : F2).val = 1 from rfl]
       rw [h1, Finset.sum_boole, Finset.sum_boole]
       congr 1
       · congr 2
@@ -1134,7 +1104,7 @@ theorem tri17_numLogical : tri17.toStabCode.numLogical = 1 := by
 /-- A minimum-weight (weight-5) logical operator on the Red boundary `{12, 13, 14, 15, 16}` of
 `tri17`. -/
 def tri17LightWord : Fin 17 → F2 :=
-  colorIndicator ({12, 13, 14, 15, 16} : Finset (Fin 17))
+  F2.indicator ({12, 13, 14, 15, 16} : Finset (Fin 17))
 
 theorem tri17LightWord_mem_dual : tri17LightWord ∈ tri17.toCSSCode.C_Z.dual := by
   rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
@@ -1273,7 +1243,7 @@ theorem tri19_numLogical : tri19.toStabCode.numLogical = 1 := by
 
 /-- A minimum-weight (weight-5) logical operator `{8, 9, 15, 17, 18}` of `tri19`. -/
 def tri19LightWord : Fin 19 → F2 :=
-  colorIndicator ({8, 9, 15, 17, 18} : Finset (Fin 19))
+  F2.indicator ({8, 9, 15, 17, 18} : Finset (Fin 19))
 
 theorem tri19LightWord_mem_dual : tri19LightWord ∈ tri19.toCSSCode.C_Z.dual := by
   rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
@@ -1390,14 +1360,14 @@ def hexFace (m n : ℕ) (p : HexFace m n) : Finset (HexVert m n) :=
 
 section HexArithmetic
 
-private theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
+theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
   have : NeZero k := ⟨by omega⟩
   intro h
   have hv := congrArg ZMod.val h
   rw [ZMod.val_one_eq_one_mod, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
   omega
 
-private theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 := by
+theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 := by
   intro h
   exact zmod_one_ne_zero hk (neg_eq_zero.1 h)
 
@@ -1409,14 +1379,14 @@ private theorem zmod_two_ne_zero {k : ℕ} (hk : 3 ≤ k) : (2 : ZMod k) ≠ 0 :
     Nat.mod_eq_of_lt (by omega)] at hv
   omega
 
-private theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
+theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
   intro h
   have : (-1 : ZMod k) = 0 := by
     have h1 := congrArg (· - a) h
     simpa [sub_eq_add_neg, add_comm] using h1
   exact zmod_neg_one_ne_zero hk this
 
-private theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
+theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
   intro h
   have : (1 : ZMod k) = 0 := by
     have h1 := congrArg (· - a) h
@@ -2219,13 +2189,13 @@ private theorem hex11_lowWeightCheck :
 
 /-- A weight-4 logical operator of `hex666 1 1` (`[[18, 4, 4]]`). -/
 def hex11LightWord : HexVert 1 1 → F2 :=
-  colorIndicator ({(0, 0, false), (0, 0, true), (0, 1, true), (0, 2, false)} :
+  F2.indicator ({(0, 0, false), (0, 0, true), (0, 1, true), (0, 2, false)} :
     Finset (HexVert 1 1))
 
 /-- A weight-4 dual logical operator anticommuting with `hex11LightWord`, certifying that
 `hex11LightWord ∉ C_X`. -/
 def hex11DualWitness : HexVert 1 1 → F2 :=
-  colorIndicator ({(0, 0, false), (0, 1, false), (1, 0, false), (2, 2, true)} :
+  F2.indicator ({(0, 0, false), (0, 1, false), (1, 0, false), (2, 2, true)} :
     Finset (HexVert 1 1))
 
 theorem hex11LightWord_mem_dual : hex11LightWord ∈ (hex666 1 1).toCSSCode.C_Z.dual := by
@@ -2335,18 +2305,18 @@ def checkMatrixZ (K : ColorComplex3D V C F) : Matrix F V F2 :=
   Matrix.of fun f v => if v ∈ K.face f then 1 else 0
 
 theorem checkMatrixX_row (K : ColorComplex3D V C F) (c : C) :
-    K.checkMatrixX.row c = colorIndicator (K.cell c) :=
+    K.checkMatrixX.row c = F2.indicator (K.cell c) :=
   rfl
 
 theorem checkMatrixZ_row (K : ColorComplex3D V C F) (f : F) :
-    K.checkMatrixZ.row f = colorIndicator (K.face f) :=
+    K.checkMatrixZ.row f = F2.indicator (K.face f) :=
   rfl
 
 /-- **CSS orthogonality of 3D color codes**: `checkMatrixX * checkMatrixZᵀ = 0` over `F2`. -/
 theorem checkMatrixX_mul_transpose_Z_eq_zero (K : ColorComplex3D V C F) :
     K.checkMatrixX * K.checkMatrixZᵀ = 0 := by
   ext c f
-  change colorIndicator (K.cell c) ⬝ᵥ colorIndicator (K.face f) = 0
+  change F2.indicator (K.cell c) ⬝ᵥ F2.indicator (K.face f) = 0
   exact (dotProduct_colorIndicator_eq_zero_iff (K.cell c) (K.face f)).2
     (K.even_cell_face_inter c f)
 
@@ -2383,9 +2353,9 @@ theorem trilinearForm_eq_zero_C_X (K : ColorComplex3D V C F)
       | mem gz hgz =>
         obtain ⟨c₃, rfl⟩ := hgz
         rw [checkMatrixX_row, checkMatrixX_row, checkMatrixX_row, trilinearForm_eq_hammingNorm]
-        have hmul : (fun v => colorIndicator (K.cell c₁) v * colorIndicator (K.cell c₂) v *
-            colorIndicator (K.cell c₃) v) =
-            colorIndicator (K.cell c₁ ∩ K.cell c₂ ∩ K.cell c₃) := by
+        have hmul : (fun v => F2.indicator (K.cell c₁) v * F2.indicator (K.cell c₂) v *
+            F2.indicator (K.cell c₃) v) =
+            F2.indicator (K.cell c₁ ∩ K.cell c₂ ∩ K.cell c₃) := by
           funext v
           rw [colorIndicator_mul, colorIndicator_mul]
         rw [hmul, hammingNorm_colorIndicator, ZMod.natCast_eq_zero_iff]
@@ -2425,7 +2395,7 @@ theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
     | mem g hg =>
       obtain ⟨c', rfl⟩ := hg
       have hmul : (fun v => K.checkMatrixX.row c v * K.checkMatrixX.row c' v) =
-          colorIndicator (K.cell c ∩ K.cell c') := by
+          F2.indicator (K.cell c ∩ K.cell c') := by
         funext v
         exact colorIndicator_mul (K.cell c) (K.cell c') v
       rw [hmul, hammingNorm_colorIndicator]
@@ -2441,7 +2411,7 @@ theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
         calc K.checkMatrixX.row c v * a v * (K.checkMatrixX.row c v * b v)
             = (K.checkMatrixX.row c v * K.checkMatrixX.row c v) * a v * b v := by ring
           _ = K.checkMatrixX.row c v * a v * b v := by rw [f2_mul_self]
-      have hsum := hammingNorm_add_add_two_mul (fun v => K.checkMatrixX.row c v * a v)
+      have hsum := F2.hammingNorm_add_add_two_mul (fun v => K.checkMatrixX.row c v * a v)
         (fun v => K.checkMatrixX.row c v * b v)
       rw [← hadd, hprod] at hsum
       have h3 := K.two_dvd_hammingNorm_triple_C_X
@@ -2466,7 +2436,7 @@ theorem four_dvd_hammingNorm_mul_C_X (K : ColorComplex3D V C F)
       funext v
       calc a v * y v * (b v * y v) = a v * b v * (y v * y v) := by ring
         _ = a v * b v * y v := by rw [f2_mul_self]
-    have hsum := hammingNorm_add_add_two_mul (fun v => a v * y v) (fun v => b v * y v)
+    have hsum := F2.hammingNorm_add_add_two_mul (fun v => a v * y v) (fun v => b v * y v)
     rw [← hadd, hprod] at hsum
     have h3 := K.two_dvd_hammingNorm_triple_C_X ha hb hy
     obtain ⟨k₁, hk₁⟩ := iha
@@ -2489,7 +2459,7 @@ theorem eight_dvd_hammingNorm_C_X (K : ColorComplex3D V C F)
     exact K.eight_dvd_cell c
   | zero => simp
   | add a b ha hb iha ihb =>
-    have hsum := hammingNorm_add_add_two_mul a b
+    have hsum := F2.hammingNorm_add_add_two_mul a b
     have h4 := K.four_dvd_hammingNorm_mul_C_X ha hb
     obtain ⟨k₁, hk₁⟩ := iha
     obtain ⟨k₂, hk₂⟩ := ihb
@@ -2510,7 +2480,7 @@ theorem isDoublyEven (K : ColorComplex3D V C F) : K.toCSSCode.IsDoublyEven :=
 3-cell generators of a 3D color complex. -/
 theorem satisfiesTrilinear_of_cell (K : ColorComplex3D V C F)
     (h : ∀ c : C, ∀ v ∈ K.toCSSCode.C_Z.dual, ∀ w ∈ K.toCSSCode.C_Z.dual,
-      trilinearForm (colorIndicator (K.cell c)) v w = 0) :
+      trilinearForm (F2.indicator (K.cell c)) v w = 0) :
     CSSCode.SatisfiesTrilinear K.toCSSCode K.toCSSCode K.toCSSCode := by
   have h1 : ∀ x ∈ K.toCSSCode.C_X, ∀ v ∈ K.toCSSCode.C_Z.dual, ∀ w ∈ K.toCSSCode.C_Z.dual,
       trilinearForm x v w = 0 := by
@@ -2532,8 +2502,8 @@ theorem one_mem_dual_C_Z (K : ColorComplex3D V C F) (hface : ∀ f, 2 ∣ (K.fac
     (1 : V → F2) ∈ K.toCSSCode.C_Z.dual := by
   rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
   funext f
-  change colorIndicator (K.face f) ⬝ᵥ (1 : V → F2) = 0
-  have h1 : (1 : V → F2) = colorIndicator Finset.univ := by funext v; simp [colorIndicator]
+  change F2.indicator (K.face f) ⬝ᵥ (1 : V → F2) = 0
+  have h1 : (1 : V → F2) = F2.indicator Finset.univ := by funext v; simp [F2.indicator]
   rw [h1, dotProduct_colorIndicator_eq_zero_iff, Finset.inter_univ]
   exact hface f
 
@@ -2593,7 +2563,7 @@ theorem satisfiesTrilinear_of_numLogical_eq_one (K : ColorComplex3D V C F)
     rw [h, ZMod.natCast_eq_zero_iff]
     exact dvd_trans (by norm_num : (2 : ℕ) ∣ 4) (K.four_dvd_hammingNorm_mul_C_X hx hy)
   refine K.satisfiesTrilinear_of_cell fun c v hv w hw => ?_
-  have hc : colorIndicator (K.cell c) ∈ K.toCSSCode.C_X :=
+  have hc : F2.indicator (K.cell c) ∈ K.toCSSCode.C_X :=
     LinearCode.row_mem_ofGenerator K.checkMatrixX c
   rw [hsup, Submodule.mem_sup] at hv hw
   obtain ⟨y, hy, zy, hzy, rfl⟩ := hv
@@ -2663,10 +2633,6 @@ def tetra15 : ColorComplex3D Tetra15Vert (Fin 4) Tetra15Face where
   four_dvd_cell_inter := by decide
   two_dvd_cell_triple := by decide
   even_cell_face_inter := by decide
-
-/-- `tetra15` has `15` physical qubits. -/
-theorem tetra15_card_qubits : Fintype.card Tetra15Vert = 15 :=
-  QRM15.card
 
 /-- `tetra15` has `18` geometric weight-4 2-faces. -/
 theorem tetra15_card_faces : Fintype.card Tetra15Face = 18 := by
@@ -2787,7 +2753,7 @@ theorem tetra15_map_codeSpace_transversalT :
       tetra15.toStabCode.codeSpace :=
   tetra15.map_codeSpace_transversalT_of_numLogical_eq_one
     (fun f => by rw [tetra15_card_face f]; exact ⟨2, rfl⟩)
-    (by rw [tetra15_card_qubits])
+    (by rw [QRM15.card])
     tetra15_numLogical
 
 /-- Three copies of `tetra15` satisfy the trilinear-form criterion for transversal `CCZ` (derived
@@ -2796,7 +2762,7 @@ theorem tetra15_satisfiesTrilinear :
     CSSCode.SatisfiesTrilinear tetra15.toCSSCode tetra15.toCSSCode tetra15.toCSSCode :=
   tetra15.satisfiesTrilinear_of_numLogical_eq_one
     (fun f => by rw [tetra15_card_face f]; exact ⟨2, rfl⟩)
-    (by rw [tetra15_card_qubits]; exact ⟨7, rfl⟩)
+    (by rw [QRM15.card]; exact ⟨7, rfl⟩)
     tetra15_numLogical
 
 /-- 3-block transversal `CCZ` preserves the three-block code space of `tetra15`. -/

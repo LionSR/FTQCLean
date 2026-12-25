@@ -360,38 +360,31 @@ section Criterion
 variable {n : ℕ} {B Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le]
   [Fintype Lg] [DecidableEq Lg]
 
-/-- The faulty locations of the EC gadget of the link `k` in the set `S`. -/
-def ecIn (S : Finset (Site n Lk Le Lg)) (k : Lk) : Finset Le :=
-  univ.filter fun a => DagExRec.Site.ec k a ∈ S
-
-/-- The faulty locations of the gadget of the location `j` in the set `S`. -/
-def gadIn (S : Finset (Site n Lk Le Lg)) (j : Fin (n + 2)) : Finset Lg :=
-  univ.filter fun a => DagExRec.Site.gad (Lg := fun _ => Lg) j a ∈ S
-
 /-- **The badness criterion that the proof of Theorem 14.1 needs** for an exRec of several
 blocks: the faults of the leading EC gadgets and of the gadget, plus the faults of the worst
 trailing EC gadget that is not cut, exceed `t`. Every exRec bad for it is bad for
 Definition 14.4 (`Layout.countBad_of_outBad`), not conversely. -/
 abbrev Layout.outBad (Λ : Layout n B Lk) (t : ℕ) (j : Fin (n + 2)) (cut : Lk → Bool)
     (S : Finset (Site n Lk Le Lg)) : Prop :=
-  t + 1 ≤ ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecIn S k).card + (gadIn S j).card +
-    (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup fun k => (ecIn S k).card
+  t + 1 ≤ ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults S k).card + (gadFaults S j).card +
+    (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup fun k => (ecFaults S k).card
 
 variable {Λ : Layout n B Lk}
 
 omit [Fintype Lk] [Fintype Lg] in
 theorem ecIn_faultsIn {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)} {cut : Lk → Bool}
     {k : Lk} (hk : Λ.W.cons k = j ∨ (Λ.W.prod k = j ∧ cut k = false)) :
-    ecIn (Λ.W.faultsIn Φ j cut) k = ecFaults Φ k := by
+    HilbertMB.ecFaults (Λ.W.faultsIn Φ j cut) k = ecFaults Φ k := by
   ext a
-  simp only [ecIn, ecFaults, mem_filter, mem_univ, true_and, DagExRec.Wiring.faultsIn]
+  simp only [HilbertMB.ecFaults, ecFaults, mem_filter, mem_univ, true_and, DagExRec.Wiring.faultsIn]
   exact ⟨fun h => h.1, fun h => ⟨h, (Λ.W.inExRec_ec j cut k a).mpr hk⟩⟩
 
 omit [Fintype Lk] [Fintype Le] in
 theorem gadIn_faultsIn {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)} {cut : Lk → Bool} :
-    gadIn (Λ.W.faultsIn Φ j cut) j = gadFaults Φ j := by
+    HilbertMB.gadFaults (Λ.W.faultsIn Φ j cut) j = gadFaults Φ j := by
   ext a
-  simp only [gadIn, gadFaults, mem_filter, mem_univ, true_and, DagExRec.Wiring.faultsIn]
+  simp only [HilbertMB.gadFaults, gadFaults, mem_filter, mem_univ, true_and,
+    DagExRec.Wiring.faultsIn]
   exact ⟨fun h => h.1,
     fun h => ⟨h, (Λ.W.inExRec_gad (Le := Le) (Lg := fun _ => Lg) j cut j a).mpr rfl⟩⟩
 
@@ -399,12 +392,12 @@ theorem gadIn_faultsIn {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)} {cut : 
 theorem Layout.not_outBad_iff_fewFaults [DecidableEq B] {t : ℕ} {Φ : Finset (Site n Lk Le Lg)}
     {j : Fin (n + 2)} {cut : Lk → Bool} :
     ¬ Λ.outBad t j cut (Λ.W.faultsIn Φ j cut) ↔ Λ.FewFaults Φ t j cut := by
-  have h1 : ∑ k with Λ.W.cons k = j, (ecIn (Λ.W.faultsIn Φ j cut) k).card =
+  have h1 : ∑ k with Λ.W.cons k = j, (HilbertMB.ecFaults (Λ.W.faultsIn Φ j cut) k).card =
       ∑ b ∈ Λ.blk j, Λ.leadFaults Φ j b := by
     rw [Λ.sum_leadFaults]
     exact sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
   have h2 : ((univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
-      fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) =
+      fun k => (HilbertMB.ecFaults (Λ.W.faultsIn Φ j cut) k).card) =
         (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup fun k => (ecFaults Φ k).card :=
     sup_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inr (mem_filter.1 hk).2)]
   rw [Layout.outBad, h1, h2, gadIn_faultsIn, Layout.FewFaults, not_le, Nat.lt_succ_iff]
@@ -488,7 +481,7 @@ theorem mbSim_pair_trailing_benign (hfed : Λ.Fed) (ht : 1 ≤ t) {j : Fin (n + 
     · exact Or.inr (DagExRec.Site.ec_injective2 (Finset.mem_singleton.1 h))
   refine ⟨Finset.card_pair fun h => hk (DagExRec.Site.ec_injective2 h).1,
     mbSim_not_malignant_of_not_outBad hfed ?_⟩
-  have hin : ∀ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecIn S k).card = 0 := by
+  have hin : ∀ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults S k).card = 0 := by
     intro k hk
     rw [Finset.card_eq_zero]
     refine Finset.eq_empty_of_forall_notMem fun a ha => ?_
@@ -500,14 +493,14 @@ theorem mbSim_pair_trailing_benign (hfed : Λ.Fed) (ht : 1 ≤ t) {j : Fin (n + 
     have := Λ.prod_lt_cons k
     rw [hp, hc] at this
     exact lt_irrefl _ this
-  have hgad : (gadIn S j).card = 0 := by
+  have hgad : (gadFaults S j).card = 0 := by
     rw [Finset.card_eq_zero]
     refine Finset.eq_empty_of_forall_notMem fun a ha => ?_
     rcases Finset.mem_insert.1 (Finset.mem_filter.1 ha).2 with h | h
     · exact DagExRec.Site.ec_ne_gad _ _ _ _ h.symm
     · exact DagExRec.Site.ec_ne_gad _ _ _ _ (Finset.mem_singleton.1 h).symm
   have hsup : ((univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
-      fun k => (ecIn S k).card) ≤ 1 := by
+      fun k => (ecFaults S k).card) ≤ 1 := by
     refine Finset.sup_le fun k _ => Finset.card_le_one.2 fun a ha a' ha' => ?_
     rcases hmem k a (Finset.mem_filter.1 ha).2 with ⟨hk1, ha1⟩ | ⟨hk2, ha2⟩ <;>
       rcases hmem k a' (Finset.mem_filter.1 ha').2 with ⟨hk1', ha1'⟩ | ⟨hk2', ha2'⟩

@@ -235,19 +235,12 @@ theorem sum_supF_sg (S : Finset Q) (w : Q → F2) :
     rw [hneg] at hflip
     linear_combination hflip / 2
 
-theorem f2_eq_of_add_eq_zero {a b : F2} (h : a + b = 0) : a = b := by
-  revert a b
-  decide
-
 /-- The coefficient of `X^a Z^b` in the Pauli expansion of a matrix acting on `S`. -/
 noncomputable def pcoef (S : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) (a b : Q → F2) : ℂ :=
   (#(supF S) : ℂ)⁻¹ * ∑ v ∈ supF S, M (v + a) v * sg (b ⬝ᵥ v)
 
-/-- The restriction of `y` to `S`. -/
-def restr (S : Finset Q) (y : Q → F2) : Q → F2 := fun q => if q ∈ S then y q else 0
-
-theorem restr_mem_supF (S : Finset Q) (y : Q → F2) : restr S y ∈ supF S :=
-  mem_supF.mpr fun q hq => by simp [restr, hq]
+theorem restr_mem_supF (S : Finset Q) (y : Q → F2) : F2.restrict S y ∈ supF S :=
+  mem_supF.mpr fun q hq => by simp [F2.restrict, hq]
 
 /-- **The Pauli expansion of a local matrix**: a matrix acting only on `S` is
 `∑_{a, b ⊆ S} c(a, b) X^a Z^b`. -/
@@ -273,7 +266,7 @@ theorem eq_sum_pcoef {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ} (hM :
       rw [hsum]
       simp only [sum_supF_sg, mul_ite, mul_zero]
       rw [sum_ite, sum_const_zero, add_zero]
-      have hfilt : (supF S).filter (fun v => ∀ q ∈ S, (v + y) q = 0) = {restr S y} := by
+      have hfilt : (supF S).filter (fun v => ∀ q ∈ S, (v + y) q = 0) = {F2.restrict S y} := by
         ext v
         simp only [mem_filter, mem_singleton]
         constructor
@@ -282,28 +275,28 @@ theorem eq_sum_pcoef {S : Finset Q} {M : Matrix (Q → F2) (Q → F2) ℂ} (hM :
           by_cases hq : q ∈ S
           · have := h q hq
             rw [Pi.add_apply] at this
-            simp only [restr, hq, ite_true]
-            exact f2_eq_of_add_eq_zero this
-          · simp [restr, hq, mem_supF.mp hv q hq]
+            simp only [F2.restrict, hq, ite_true]
+            exact F2.module_eq_of_add_eq_zero this
+          · simp [F2.restrict, hq, mem_supF.mp hv q hq]
         · rintro rfl
           refine ⟨restr_mem_supF S y, fun q hq => ?_⟩
-          simp [restr, hq, F2.add_self]
+          simp [F2.restrict, hq, F2.add_self]
       rw [hfilt, sum_singleton, mul_comm (M _ _), ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
-      have hz : ∀ q ∈ S, (y + restr S y) q = 0 := fun q hq => by
-        simp [restr, hq, F2.add_self]
-      have h1 := hM.2 (restr S y + (x + y)) (restr S y) (y + restr S y) hz
-      have e1 : restr S y + (x + y) + (y + restr S y) = x := by
+      have hz : ∀ q ∈ S, (y + F2.restrict S y) q = 0 := fun q hq => by
+        simp [F2.restrict, hq, F2.add_self]
+      have h1 := hM.2 (F2.restrict S y + (x + y)) (F2.restrict S y) (y + F2.restrict S y) hz
+      have e1 : F2.restrict S y + (x + y) + (y + F2.restrict S y) = x := by
         funext q
         simp only [Pi.add_apply]
-        generalize restr S y q = a
+        generalize F2.restrict S y q = a
         generalize x q = b
         generalize y q = c
         revert a b c
         decide
-      have e2 : restr S y + (y + restr S y) = y := by
+      have e2 : F2.restrict S y + (y + F2.restrict S y) = y := by
         funext q
         simp only [Pi.add_apply]
-        generalize restr S y q = a
+        generalize F2.restrict S y q = a
         generalize y q = c
         revert a c
         decide

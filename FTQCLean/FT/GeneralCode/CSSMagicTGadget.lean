@@ -72,7 +72,7 @@ open PauliFrame.CatMeasCircuit (repProd)
 namespace CSSMagicT
 
 open PauliFrame PauliFrame.ECCircuit HilbertMB.Stab SteaneMagicT CSSProtocol VerifiedCatChain
-open PauliFrame.TInjection (omega8 tau tau_one_eq tau_zero)
+open PauliFrame.TInjection (tau_one_eq tau_zero)
 open SteaneMagicDet (tPlus tBar phL_logProj_tBar)
 
 /-! ### The logical one-bit teleportation of `T` with an `S̄` correction -/
@@ -113,7 +113,7 @@ noncomputable def corrL (o : F2) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
 ancilla `m` with `m(1) = e^{iπ/4} m(0)` (a multiple of `T|+⟩`) and both outcomes `o`, the logical
 correction `S̄^o` after the logical circuit is a multiple of the logical `T`. -/
 theorem corrL_teleport_eq {m : (Fin 1 → F2) → ℂ}
-    (hm : m (fun _ => 1) = omega8 * m (fun _ => 0)) (o : F2) :
+    (hm : m (fun _ => 1) = RotatedCSS.omega8 * m (fun _ => 0)) (o : F2) :
     ∃ c : ℂ, corrL o * contractTwo (Pi.single (fun _ : Fin 1 => o) (1 : ℂ)) *
       HilbertMB.Stab.blkCX (0 : Fin 2) 1 (Fin 1 → F2) * injectTwo m =
         c • Clifford.tGate (0 : Fin 1) := by
@@ -132,7 +132,7 @@ theorem corrL_teleport_eq {m : (Fin 1 → F2) → ℂ}
   rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (contractTwo _),
     contractTwo_blkCX_injectTwo, tGate_fin1]
   rcases F2.eq_zero_or_eq_one o with rfl | rfl
-  · refine ⟨m (fun _ => 0) / tau 0, ?_⟩
+  · refine ⟨m (fun _ => 0) / DistillCorrect.gT 0, ?_⟩
     rw [corrL, ite_eq_left rfl, Matrix.one_mul]
     ext x y
     simp only [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul]
@@ -147,7 +147,7 @@ theorem corrL_teleport_eq {m : (Fin 1 → F2) → ℂ}
         rw [hτ]
         field_simp
     · simp [hxy]
-  · refine ⟨sig 0 * omega8 * m (fun _ => 0) / tau 0, ?_⟩
+  · refine ⟨sig 0 * RotatedCSS.omega8 * m (fun _ => 0) / DistillCorrect.gT 0, ?_⟩
     rw [corrL, ite_eq_right (by decide), phaseGate_fin1, Matrix.diagonal_mul_diagonal]
     ext x y
     simp only [Matrix.diagonal_apply, Matrix.smul_apply, smul_eq_mul]
@@ -216,7 +216,7 @@ family of Kraus branches, each a fault-tolerant preparation (PPP and PCP) of a f
 structure MagicSource where
   /-- The prepared logical state. -/
   m : (Fin 1 → F2) → ℂ
-  hm : m (fun _ => 1) = omega8 * m (fun _ => 0)
+  hm : m (fun _ => 1) = RotatedCSS.omega8 * m (fun _ => 0)
   /-- The branches of the preparation. -/
   Branch : Type
   /-- The noisy output of a branch. -/

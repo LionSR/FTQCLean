@@ -26,16 +26,12 @@ variable {O : Type} [Fintype O] {n : ℕ}
 
 private abbrev Mat (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
 
-private theorem norm_sub (U V : Mat n) :
+theorem norm_sub (U V : Mat n) :
     traceNorm (U - V) ≤ traceNorm U + traceNorm V := by
   have he : traceNorm (-V) = traceNorm V := by
     rw [← neg_one_smul ℂ V, traceNorm_smul]
     simp
   simpa only [← sub_eq_add_neg, he] using traceNorm_add_le U (-V)
-
-private theorem norm_of_positive (X : Mat n) (hX : X.PosSemidef) :
-    traceNorm X = X.trace.re := by
-  rw [traceNorm_eq_re_trace_abs, CFC.abs_of_nonneg _ (nonneg_iff_posSemidef.mpr hX)]
 
 private theorem sandwich_trace (A X : Mat n) :
     (A * X * Aᴴ).trace.re = ((Aᴴ * A) * X).trace.re := by
@@ -80,7 +76,8 @@ private theorem sum_jump_trace (L : O → Mat n) (X : Mat n) (hX : X.PosSemidef)
     ∑ o, traceNorm (L o * X * (L o)ᴴ) =
       (((∑ o, (L o)ᴴ * L o) * X).trace).re := by
   have he (o : O) : traceNorm (L o * X * (L o)ᴴ) = (((L o)ᴴ * L o) * X).trace.re :=
-    (norm_of_positive _ (hX.mul_mul_conjTranspose_same _)).trans (sandwich_trace _ _)
+    (KrausRecordTraceNorm.traceNorm_eq_trace_of_psd _ (hX.mul_mul_conjTranspose_same _)).trans
+      (sandwich_trace _ _)
   simp_rw [he]
   rw [← Complex.re_sum, Matrix.sum_mul, trace_sum]
 
@@ -116,8 +113,8 @@ theorem wait_posSemidef_bound (K : Mat n) (L : O → Mat n)
   have he' : traceNorm (p • (X - K * X * K)) = p * traceNorm (X - K * X * K) := by
     change traceNorm ((p : ℂ) • _) = _
     rw [traceNorm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hp₀]
-  rw [he, he', norm_of_positive _ (hX.mul_mul_conjTranspose_same _),
-    norm_of_positive _ (hX.mul_mul_conjTranspose_same _)] at ht
+  rw [he, he', KrausRecordTraceNorm.traceNorm_eq_trace_of_psd _ (hX.mul_mul_conjTranspose_same _),
+    KrausRecordTraceNorm.traceNorm_eq_trace_of_psd _ (hX.mul_mul_conjTranspose_same _)] at ht
   have htrace := congrArg (fun M : Mat n => M.trace.re) he
   simp only [trace_sub, Complex.sub_re, trace_smul, Complex.smul_re] at htrace
   have htrK : (K * X * K).trace.re = ((K * K) * X).trace.re := by

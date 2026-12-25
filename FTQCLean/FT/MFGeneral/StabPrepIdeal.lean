@@ -279,7 +279,8 @@ theorem hads_ideal {ks : List D} (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
         refine Fintype.sum_equiv (Equiv.addRight 1) _ _ fun y => ?_
         rw [Matrix.mul_smul, Matrix.mul_smul, ih2 _ x hk.1, Matrix.mul_smul]
         have h3 : ∀ y y' : F2, hadM y 0 = hadM y' 0 := fun y y' => by
-          rw [hadM, of_apply, of_apply, hb, hb, mul_zero, mul_zero]
+          rw [hadM, of_apply, of_apply, PauliFrame.FlagHilbert.hadA, PauliFrame.FlagHilbert.hadA,
+            mul_zero, mul_zero]
         have h4 : Function.update z (cW w x) y + Pi.single (cW w x) 1 =
             Function.update z (cW w x) (y + 1) := by
           funext v

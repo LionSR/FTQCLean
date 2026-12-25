@@ -186,10 +186,10 @@ theorem surgery_decoded_tv_le (d T : ℕ) (hd : 1 ≤ d) (A : LinearCode F2 (RQ 
             (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
+          statDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
               (detectorsR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d))
               (faultModel (rectSched (2 * d + 1) d) T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (PostSelect.dirac o₀)) ≤
             (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
                 (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -211,12 +211,12 @@ theorem surgery_seam_minWeight_tv_le (d T : ℕ) (hd : 1 ≤ d) :
           (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
+        statDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) T)
             (detectorsR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d))
             (faultModel (rectSched (2 * d + 1) d) T)
             (memDemR (rectSched (2 * d + 1) d) T (zZZ d) (mergeB d)).minWeightDecoder d₀
             (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (liftIdeal (PostSelect.dirac o₀)) ≤
           (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
               (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -259,12 +259,12 @@ theorem surgery_threshold {p : ℝ} (hp0 : 0 ≤ p)
         ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
             (rectSched (2 * d + 1) d).nZ 4 d) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) d)
+          statDist (mixedDecodedOutLaw (circ (rectSched (2 * d + 1) d) d)
               (detectorsR (rectSched (2 * d + 1) d) d (zZZ d) (mergeB d))
               (faultModel (rectSched (2 * d + 1) d) d)
               (memDemR (rectSched (2 * d + 1) d) d (zZZ d) (mergeB d)).minWeightDecoder d₀
               (Matrix.vecMulVec (seamState d d) (star (seamState d d))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (liftIdeal (PostSelect.dirac o₀)) ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 280) (by norm_num) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd

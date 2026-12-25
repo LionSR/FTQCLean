@@ -79,11 +79,6 @@ theorem pr_add (a b a' b' : N × lam → F2) : pr a b + pr a' b' = pr (a + a') (
   simp only [Pi.add_apply, pr]
   split_ifs <;> rfl
 
-omit [Fintype N] [DecidableEq N] [Fintype lam] [DecidableEq lam] in
-/-- A configuration determines its two parts. -/
-theorem pr_injective {a b a' b' : N × lam → F2} (h : pr a b = pr a' b') : a = a' ∧ b = b' :=
-  ⟨funext fun n => congrFun h ((0, n.1), n.2), funext fun n => congrFun h ((1, n.1), n.2)⟩
-
 /-- A Pauli operator on the data. -/
 theorem data_mul_iot (P : Pauli (N × lam)) (x : N × lam → F2) :
     toMatrix (eb 0 P) * iot x = iot x * toMatrix P := by

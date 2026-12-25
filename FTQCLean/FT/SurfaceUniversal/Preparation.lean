@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.SurfaceRegisterCNOT
 import FTQCLean.FT.SurfaceUniversalLogic
 
 /-!
@@ -184,11 +185,6 @@ theorem mergePatchHX_transpose_mulVec (g : SurfaceMergeXCheck m → F2) :
   funext q
   rcases q with q | q <;>
     simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, hl, hr, Matrix.transpose_apply]
-
-/-- The normalization `nX m` of the logical basis states is nonzero. -/
-theorem nX_ne_zero (m : ℕ) : nX m ≠ 0 := by
-  rw [nX, Complex.ofReal_ne_zero, Real.sqrt_ne_zero']
-  exact_mod_cast Nat.card_pos
 
 /-- The encoded state `|0̄ 0̄⟩` of two patches (not normalized). -/
 noncomputable def zeroPair (m : ℕ) : Early.Word m → ℂ :=
@@ -463,12 +459,6 @@ theorem prepPlus_law (dec : Decoder (memProblem m T)) {decZ : Decoder (memZProbl
   obtain ⟨κ, h⟩ := prepZero_law dec hdecZ loc zloc o xo w wx r ω hf
   exact ⟨κ, by rw [prepPlus, h, Matrix.mulVec_smul, hadT_ket_zero]⟩
 
-/-- `|+̄⟩` is a code state. -/
-theorem ketPlus_mem (m : ℕ) :
-    (surfaceLogicalBlock m).ketPlus ∈ (surfaceCode m).toStabCode.codeSpace := by
-  rw [← hadT_ket_zero]
-  exact hadT_mem ((surfaceLogicalBlock m).ket_mem_codeSpace 0)
-
 /-- **Reset of a patch to `|0̄⟩`**, as a two-patch step with no requirement: a destructive `Z`
 readout of the left patch (faulty qubits `rloc ω`, bits `y ω`) followed by the delivery of a
 noisily prepared `|0̄⟩`. It fails if the readout decoder or the `X` decoder of the preparation
@@ -496,7 +486,7 @@ noncomputable def prepPlusStep (rdec : Decoder (readProblem m)) (hrdec : rdec.Is
     (o : Ω → Fin (T + 1) → Early.OldWord m) (xo : Ω → Fin (T + 1) → SurfaceMergeXCheck m → F2)
     (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2)
     (r : Ω → SurfaceQubit m → F2) : Step Ω (Early.Word m) (incoming m).codeSpace :=
-  (readStep rdec hrdec (surfaceLogicalBlock m).ketPlus (ketPlus_mem m) rloc y
+  (readStep rdec hrdec (surfaceLogicalBlock m).ketPlus (SurfaceCNOT.plusBar_mem) rloc y
     (prepPlus dec decZ loc zloc o xo w wx r)).discharge
     (fun ω => MemFails dec (F2.indicator (loc ω)))
     (fun ω hf => prepPlus_law dec hdecZ loc zloc o xo w wx r ω hf)
