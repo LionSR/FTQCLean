@@ -11,6 +11,7 @@ import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -154,6 +155,45 @@ def ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj] : StabCode ι :=
 theorem isBasis_graphGen_ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj] :
     (ofGraph G).IsBasis (graphGen G) :=
   ofGenerators_isBasis _ _ _ _
+
+/-- **The classes of a graph state** are the vectors `(x, Γ x)`, with `Γ` the adjacency matrix:
+the stabilizer of `|G⟩` is `{± ∏_v K_v^{x_v}}`, and `∏_v K_v^{x_v}` has `X` part `x` and `Z` part
+`Γ x`. -/
+theorem mem_hat_ofGraph_iff (G : SimpleGraph ι) [DecidableRel G.Adj] {v : Symp ι F2} :
+    v ∈ (ofGraph G).hat ↔ Symp.z v = G.adjMatrix F2 *ᵥ Symp.x v := by
+  rw [(isBasis_graphGen_ofGraph G).isGeneratedBy.hat_eq]
+  constructor
+  · intro hv
+    induction hv using Submodule.span_induction with
+    | mem w hw =>
+      obtain ⟨u, rfl⟩ := hw
+      simp only [GenPauli.z_toSymp, GenPauli.x_toSymp, graphGen_x, graphGen_z]
+      funext i
+      simp only [mulVec, dotProduct, SimpleGraph.adjMatrix_apply, ite_mul, one_mul, zero_mul]
+      rw [Finset.sum_eq_single u (fun j _ hj => by simp [hj]) (by simp)]
+      simp [G.adj_comm]
+    | zero => simp
+    | add w w' _ _ hw hw' => rw [map_add, map_add, hw, hw', mulVec_add]
+    | smul c w _ hw => rw [map_smul, map_smul, hw, mulVec_smul]
+  · intro hv
+    have heq : v = ∑ k, Symp.x v k • (graphGen G k).toSymp := by
+      refine Symp.ext_xz ?_ ?_ <;> funext i
+      · simp only [map_sum, map_smul, GenPauli.x_toSymp, graphGen_x, Finset.sum_apply,
+          Pi.smul_apply, smul_eq_mul]
+        simp [Pi.single_apply]
+      · rw [hv]
+        simp only [map_sum, map_smul, GenPauli.z_toSymp, graphGen_z, Finset.sum_apply,
+          Pi.smul_apply, smul_eq_mul]
+        simp only [mulVec, dotProduct, SimpleGraph.adjMatrix_apply, ite_mul, one_mul, zero_mul,
+          mul_ite, mul_one, mul_zero]
+        exact Finset.sum_congr rfl fun x _ => by simp only [G.adj_comm]
+    rw [heq]
+    exact Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+
+/-- In the classes of a graph state, the `X` part determines the vector. -/
+theorem eq_zero_of_mem_hat_ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj]
+    {v : Symp ι F2} (hv : v ∈ (ofGraph G).hat) (hx : Symp.x v = 0) : v = 0 :=
+  Symp.eq_zero_iff.2 ⟨hx, by rw [(mem_hat_ofGraph_iff G).1 hv, hx, mulVec_zero]⟩
 
 /-- A graph state stabilizer on `ι` has rank `|ι|`. -/
 @[simp] theorem rank_ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj] :

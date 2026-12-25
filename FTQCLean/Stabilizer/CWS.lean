@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.Dual
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.Hilbert.Detection
 import Mathlib.Analysis.Complex.Norm
@@ -647,7 +648,7 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
     (hadd : ∀ w₁ ∈ C, ∀ w₂ ∈ C, w₁ + w₂ ∈ C) :
     ∃ S : StabCode ι, S.codeSpace = cwsCode G C := by
   classical
-  let W : Submodule F2 (ι → F2) :=
+  let W : LinearCode F2 ι :=
     { carrier := (C : Set (ι → F2))
       zero_mem' := h0
       add_mem' := fun {a b} ha hb => hadd a ha b hb
@@ -655,16 +656,6 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
         rcases F2.eq_zero_or_eq_one c with rfl | rfl
         · simpa using h0
         · simpa using hx }
-  let B : LinearMap.BilinForm F2 (ι → F2) :=
-    LinearMap.mk₂ F2 (fun x y => x ⬝ᵥ y)
-      (fun _ _ _ => add_dotProduct _ _ _)
-      (fun _ _ _ => smul_dotProduct _ _ _)
-      (fun _ _ _ => dotProduct_add _ _ _)
-      (fun _ _ _ => dotProduct_smul _ _ _)
-  have hB : B.Nondegenerate := by
-    have hl : ∀ x : ι → F2, (∀ y, x ⬝ᵥ y = 0) → x = 0 := fun x hx => funext fun i => by
-      simpa [dotProduct_single] using hx (Pi.single i 1)
-    exact ⟨hl, fun y hy => hl y fun x => by rw [dotProduct_comm]; exact hy x⟩
   let H : Subgroup (Pauli ι) :=
     { carrier := {P | P ∈ StabCode.ofGraph G ∧ ∀ w ∈ C, P.x ⬝ᵥ w = 0}
       one_mem' := ⟨one_mem _, fun _ _ => by simp⟩
@@ -675,34 +666,15 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
         ⟨inv_mem hP.1, fun w hw => by rw [Pauli.inv_x]; exact hP.2 w hw⟩ }
   let S : StabCode ι := ⟨H, fun h => (StabCode.ofGraph G).neg_one_notMem h.1⟩
   have hle_graph : S ≤ StabCode.ofGraph G := fun _ hP => hP.1
-  let f : S.hat →ₗ[F2] B.orthogonal W :=
-    { toFun := fun v =>
-        ⟨Symp.x v.val, fun w hw => by
-          obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.property
-          change w ⬝ᵥ Symp.x v.val = 0
-          rw [← hPv, GenPauli.x_toSymp, dotProduct_comm]
-          exact hP.2 w hw⟩
-      map_add' := fun _ _ => by ext; simp
-      map_smul' := fun _ _ => by ext; simp }
-  have hf_inj : Function.Injective f := by
-    intro v₁ v₂ hEq
-    have hx : Symp.x (v₁.val - v₂.val) = 0 := by
-      rw [map_sub, sub_eq_zero]
-      exact congrArg Subtype.val hEq
-    have hmem : v₁.val - v₂.val ∈ (StabCode.ofGraph G).hat :=
-      StabCode.hat_mono hle_graph (sub_mem v₁.property v₂.property)
-    rw [(StabCode.isBasis_graphGen_ofGraph G).isGeneratedBy.hat_eq,
-      Submodule.mem_span_range_iff_exists_fun] at hmem
-    obtain ⟨c, hc⟩ := hmem
-    have hc0 : c = 0 := funext fun j => by
-      have hj := congrFun (congrArg Symp.x hc) j
-      rw [hx] at hj
-      simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        GenPauli.x_toSymp, Pauli.graphGen_x, Pi.single_apply, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at hj
-      exact hj
-    have hv0 : v₁.val - v₂.val = 0 := by rw [← hc, hc0]; simp
-    exact Subtype.ext (sub_eq_zero.1 hv0)
+  -- the `X` part identifies the classes of `S` with the dual code of `C`
+  let f : S.hat →ₗ[F2] W.dual :=
+    (Symp.x.domRestrict S.hat).codRestrict W.dual fun v => LinearCode.mem_dual.2 fun w hw => by
+      obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.property
+      rw [LinearMap.domRestrict_apply, ← hPv, GenPauli.x_toSymp, dotProduct_comm]
+      exact hP.2 w hw
+  have hf_inj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv =>
+    Subtype.ext (StabCode.eq_zero_of_mem_hat_ofGraph G (StabCode.hat_mono hle_graph v.property)
+      (congrArg Subtype.val hv))
   have hf_surj : Function.Surjective f := by
     rintro ⟨x, hx⟩
     have hP_mem : graphProd G x ∈ S := by
@@ -710,13 +682,12 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
       rw [graphProd_x, dotProduct_comm]
       exact hx w hw
     refine ⟨⟨(graphProd G x).toSymp, StabCode.toSymp_mem_hat hP_mem⟩, Subtype.ext ?_⟩
-    simp [f]
-  have hrank : S.rank = Module.finrank F2 (B.orthogonal W) :=
-    (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).finrank_eq
-  have hdim_sum := LinearMap.BilinForm.finrank_add_finrank_orthogonal_of_nondegenerate hB W
-  rw [Module.finrank_fintype_fun_eq_card] at hdim_sum
+    exact graphProd_x G x
   have hnum : S.numLogical = Module.finrank F2 W := by
     have h1 := S.rank_add_numLogical
+    have h2 : S.rank = Module.finrank F2 W.dual :=
+      (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).finrank_eq
+    have h3 := LinearCode.finrank_dual_add_finrank W
     omega
   have hcard : C.card = 2 ^ Module.finrank F2 W := by
     have hWcard : Fintype.card W = C.card := by

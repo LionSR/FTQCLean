@@ -364,11 +364,6 @@ theorem exists_localClifford_le_ofGraph (S : StabCode ι) :
   rw [mem_mapAut] at hP ⊢
   exact hST hP
 
-/-- In the classes of a graph state, the `X` part determines the vector. -/
-private theorem eq_zero_of_mem_hat_ofGraph (G : SimpleGraph ι) [DecidableRel G.Adj]
-    {v : Symp ι F2} (hv : v ∈ (ofGraph G).hat) (hx : Symp.x v = 0) : v = 0 :=
-  Symp.eq_zero_iff.2 ⟨hx, by rw [(mem_hat_ofGraph_iff G).1 hv, hx, mulVec_zero]⟩
-
 /-- **Every stabilizer code is locally Clifford equivalent to a codeword stabilized graph code**
 (Schlingemann 2002; Grassl, Klappenecker and Rötteler 2002; Cross, Smith, Smolin and Zeng 2009,
 Theorem 4). For every stabilizer `S` with `k` logical qubits there are a graph `G`, a binary
