@@ -247,17 +247,6 @@ theorem dataOut_eq (e : Symp ι F2) (φ : FlagFaults w) :
     C.dataOut e φ = e + push C.pos (mask (hookPat φ) C.ctrl) + push C.pos φ.gateData := by
   rw [dataOut, map_add, add_assoc]
 
-/-- The hook pattern and the flag bit when the only fault is after the controlled gate `k`. -/
-theorem hookPat_flag_of_gate {φ : FlagFaults w} {k : Fin w}
-    (hgA : ∀ j ≠ k, Symp.x φ.gateA j = 0 ∧ Symp.z φ.gateA j = 0) (hcA : φ.cnotA = 0)
-    (hcF : φ.cnotF = 0) (hpF : φ.prepF = 0) (hfF : φ.flipF = 0) :
-    hookPat φ = Symp.x φ.gateA k • tailPat w k ∧
-      φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
-  rw [hookPat, FlagFaults.flag,
-    Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul]) (by simp),
-    Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1]) (by simp)]
-  simp [hcA, hcF, hpF, hfF]
-
 /-- Unflagged hook patterns that cover every gate after the first are `M` up to weight one. -/
 theorem out_tailPat_zero (e : Symp ι F2) (g : Symp (Fin w) F2)
     (hg : ∀ j : Fin w, j.val ≠ 0 → Symp.x g j = 0 ∧ Symp.z g j = 0) :
@@ -287,7 +276,15 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
     rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
         ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
     · exact ⟨0, 0, by simp, by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
-    · obtain ⟨hpat, hfl'⟩ := hookPat_flag_of_gate hgA hcA hcF hpF hfF
+    · have hpat : hookPat φ = Symp.x φ.gateA k • tailPat w k := by
+        rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
+          (by simp)]
+        simp [hcA]
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+          (by simp)]
+        simp [hcA, hcF, hpF, hfF]
       have hgD' : ∀ j : Fin w, j.val ≠ k.val →
           Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
         fun j hj => hgD j fun e => hj (e ▸ rfl)
@@ -326,7 +323,15 @@ theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
     rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
         ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
     · exact ⟨0, C.zero_mem_hooks, by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
-    · obtain ⟨hpat, hfl'⟩ := hookPat_flag_of_gate hgA hcA hcF hpF hfF
+    · have hpat : hookPat φ = Symp.x φ.gateA k • tailPat w k := by
+        rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
+          (by simp)]
+        simp [hcA]
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+          (by simp)]
+        simp [hcA, hcF, hpF, hfF]
       have hx : Symp.x φ.gateA k = 1 := by
         rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
         · exact absurd (by rw [hfl', hx]; split_ifs <;> rfl) hfl
