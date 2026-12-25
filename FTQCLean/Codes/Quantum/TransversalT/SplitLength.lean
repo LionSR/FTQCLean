@@ -108,9 +108,10 @@ variable {D : LinearCode (ZMod 2) ι} {x : ι → ZMod 2} {r d : ℕ}
 omit [DecidableEq ι] in
 /-- **The split linear program of a code with transversal `T`.** Take a logical X operator `y`
 of least weight `w` in its coset and split the coordinates into its support `W` and the rest. -/
-theorem exists_splitData (h : IsTransversalTCode D x r d) :
-    ∃ w, w % 2 = 1 ∧ d ≤ w ∧ w ≤ Fintype.card ι ∧
-      Nonempty (SplitData w (Fintype.card ι - w) d) := by
+theorem exists_splitData' (h : IsTransversalTCode D x r d) :
+    ∃ w, w % 2 = 1 ∧ d ≤ w ∧ w ≤ Fintype.card ι ∧ ∃ L : SplitData w (Fintype.card ι - w) d,
+      ((∀ u ∈ D.dual, x ⬝ᵥ u = 0 → u ≠ 0 → 3 ≤ hammingNorm u) →
+        ∀ s t, s % 2 = 0 → 1 ≤ s + t → s + t ≤ 2 → L.E s t = 0) := by
   classical
   obtain ⟨a0, ha0, hmin⟩ := exists_min_image (LinearCode.words D)
     (fun a => hammingNorm (x + a)) ⟨0, LinearCode.mem_words.2 D.zero_mem⟩
@@ -140,8 +141,7 @@ theorem exists_splitData (h : IsTransversalTCode D x r d) :
       exact ⟨by rw [h1]; exact one_ne_zero, by rw [h2]; exact one_ne_zero⟩
     · rintro ⟨h1, h2⟩
       exact ⟨LinearCode.eq_one_of_ne_zero h1, LinearCode.eq_one_of_ne_zero h2⟩
-  refine ⟨#W, by rw [hW]; have := h.odd; omega, hW ▸ hdw, card_le_univ _, ⟨?_⟩⟩
-  exact {
+  refine ⟨#W, by rw [hW]; have := h.odd; omega, hW ▸ hdw, card_le_univ _, {
     A := fun u v => splitA D W u v
     E := fun s t => #(LinearCode.words D) *
       #((LinearCode.words D.dual).filter fun b => wtIn W b = s ∧ wtOut W b = t)
@@ -197,7 +197,32 @@ theorem exists_splitData (h : IsTransversalTCode D x r d) :
       have := h.zDist b hb hxb
       rw [← wtIn_add_wtOut W b] at this
       omega
-    S_pow := ⟨Module.finrank (ZMod 2) D, by rw [card_words_eq]; push_cast; rfl⟩ }
+    S_pow := ⟨Module.finrank (ZMod 2) D, by rw [card_words_eq]; push_cast; rfl⟩ },
+    fun hZS s t hs h1 h2 => ?_⟩
+  change (#(LinearCode.words D) : ℝ) *
+    #((LinearCode.words D.dual).filter fun b => wtIn W b = s ∧ wtOut W b = t) = 0
+  rw [mul_eq_zero]
+  right
+  simp only [Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff, LinearCode.mem_words]
+  rintro b hb ⟨rfl, rfl⟩
+  have hxb : x ⬝ᵥ b = 0 := by
+    have e1 := hyb b
+    rw [hy_def, add_dotProduct, LinearCode.mem_dual.1 hb a0 ha0, add_zero] at e1
+    rw [e1, ZMod.natCast_eq_zero_iff_even, Nat.even_iff]
+    exact hs
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    simp [wtIn, wtOut] at h1
+  have := hZS b hb hxb hb0
+  rw [← wtIn_add_wtOut W b] at this
+  omega
+
+omit [DecidableEq ι] in
+theorem exists_splitData (h : IsTransversalTCode D x r d) :
+    ∃ w, w % 2 = 1 ∧ d ≤ w ∧ w ≤ Fintype.card ι ∧
+      Nonempty (SplitData w (Fintype.card ι - w) d) := by
+  obtain ⟨w, h1, h2, h3, L, -⟩ := exists_splitData' h
+  exact ⟨w, h1, h2, h3, ⟨L⟩⟩
 
 omit [DecidableEq ι] in
 /-- **A CSS code with transversal `T` and distance 5 has at least 33 qubits.** -/
