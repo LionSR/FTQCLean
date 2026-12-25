@@ -132,6 +132,23 @@ variant pattern where the two facing ends turn at clearly different times. For e
 block could clear its ghosts faster than the right one, so that the end that turns first reads only
 small leaks.
 
+**Geometry at a merge, `n = 6`** (`v = ∞`, phase `k − 1` → `k`, `N = 6^{k−1}`):
+`s ≈ 0.75 N`, `g ≈ 0.25 N`, `G ≈ 1.25 N`. At the merge time `t_d` the facing pair `x` (right end of
+group `A`) and `y` (left end of group `B`) are at distance `D ≈ G + g ≈ 1.5 N = g_k`. The ghosts on
+`x`'s far side form a ladder: the annihilation points of `A`'s inner pairs at distances
+`P_i ≈ i s + (i − 1) g ≈ (i − 1/4) N`, for `i = 1, …, 4`. `A`'s left end is at `s_k ≈ 4.75 N`. The
+ladder on `y`'s side is the mirror.
+- Ghost `P_i` is visible to `x` while `t − t_d < P_i / v`. Both ends recede towards `P_1` while it is
+  visible, since `0.75 N < D`. They turn at about `t_d + 0.75 N / v`, when `P_2 ≈ 1.75 N > D`
+  becomes the far reading. By the mirror symmetry of the groups, they turn at about the same time.
+- With `LakeFin.Turn.merge_turn` one needs `K > D + Q + F` and a clear far side up to `K`, where `F`
+  bounds the far reading at every receding step. A purely value-based bound fails here. A leak adds
+  about `D ≈ 1.5 N`, more than the ladder spacing `N`, so a ping-pong of leaks could climb the
+  ladder: a receding step with far reading at rung `i` allows a leak that exceeds rung `i + 1`.
+  What stops it must be the resonance arithmetic (`LakeFin.Leak`, `LakeFin.Turn.not_dvd_both`), not
+  the margins. Numerically nothing like this happens for `v ≥ 11`: no landed leak changes a decision
+  at `l = 5, 6`.
+
 **Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
