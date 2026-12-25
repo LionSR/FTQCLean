@@ -70,9 +70,27 @@ Equivalently `tr(Π_4 (α ⊗ γ ⊗ ρ ⊗ W)) ≥ 0` for every stabilizer witn
   `n = 4`, 20 runs; plus all triples from `{T^{⊗n}, H^{⊗n}, CCZ, W, φ_+}` for `n = 3, 4`. No
   violation found. Consistent with KEK's numerical evidence; no proof and no counterexample.
 
+## `B_2 = STAB_2`: a finite, mostly exact check
+
+`docs/research/bound_magic_b2_check.py` (about 30 s). A facet `b + a·r ≥ 0` of `STAB_2` holds on
+`B_2` iff `b 1 + ∑_P a_P λ_P P ⪰ 0` for every PPT Pauli channel (eigenvalues `λ`); the operator
+is affine in the channel, so the vertices of the PPT polytope suffice, and the Clifford group
+reduces the facets to orbit representatives. Results: 22320 facets of `STAB_2` in 8 Clifford
+orbits; the PPT polytope (`p ≥ 0`, `∑p = 1`, `q ≥ 0` from Proposition 1) has 252 vertices,
+with denominators 1, 4, 6; all 8 × 252 operators are positive semidefinite, checked exactly
+(every principal minor computed in `ℚ(i)`). Hence `B_2 = STAB_2`.
+
+Status: computer-assisted, not in Lean. Exact except for the completeness of the vertex list,
+which comes from floating-point double description (cdd) and is confirmed by qhull (same 252
+vertices); each listed vertex is checked exactly to be feasible and extreme. KEK also verified
+`B_2 = STAB_2` by computer (via the extremal rays of Müller-Hermes et al. and the
+Λ-polytope); this is an independent check with an exact final step, not a conceptual proof.
+Many pairs are tight (minimum eigenvalue exactly 0): about 1.4 million of the 5.6 million
+vertex–facet pairs.
+
 ## Ideas that did not work (one line each)
 
-* `B_2 = STAB_2` by a conceptual argument: not found in this session.
+* `B_2 = STAB_2` by a conceptual argument: not found; only the finite check above.
 * Two-qubit bound magic (KEK Discussion): no invariant found; not attempted beyond reading.
 * Face-direction threshold (task item 3): numerical search only, negative. Known-distillable
   region used: face-twirl below 0.173 (Bravyi–Kitaev five-qubit code) or edge-twirl outside the
