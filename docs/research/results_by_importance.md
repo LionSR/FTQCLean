@@ -524,6 +524,10 @@ and none of this has been refereed.
    erased, which has probability at most `4096 L² (λp)^L/(1 − λp)` for `p ≤ 0.36`;
    `Toric.Spacetime.prob_erasedWitness_le`: erased data and readouts, `p ≤ 0.2055`. The true
    erasure threshold is `1/2` (bond percolation on `ℤ²`); not proved here.
+   `Toric.prob_erasedCycle_le_arm`, `Toric.prob_erasedCycle_le_of_decay`: for independent erasures the
+   failure probability is at most `L² θ(p, n)` with `θ` the one-arm probability of a box of `ℤ²`
+   (`2n + 1 ≤ L`), so exponential decay of `θ` for `p < 1/2` (Harris, Kesten, Duminil-Copin–Tassion),
+   taken as a hypothesis, gives the exact threshold `1/2`; that decay is not proved here.
 
 16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:

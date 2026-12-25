@@ -1863,3 +1863,4 @@ import FTQCLean.FT.Counting.ErasureThreshold
 import FTQCLean.FT.Lake.InfTerminate
 import FTQCLean.FT.RG.CubicChannel
 import FTQCLean.FT.Sweep.ReferenceMemory
+import FTQCLean.FT.Counting.ErasurePercolation
