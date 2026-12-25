@@ -207,6 +207,9 @@ start right, which is the wrong direction asymptotically.
 
     I_s = C_s − C_{s+1} = ∑_{j ≤ r/2} C(n−s−1, j) 8^j 7^{r−2j} s! / ((t−r+j)!² (r−2j)!).
 
+Both formulas were checked exactly against the Krawtchouk transform, for every `s ≤ 2t + 1` at
+`(t, n) = (5, 22), (10, 44), (20, 85)`.
+
 **The tail inequality in increments.** Using `C_{s+d} = C_{s+2} + ∑ I`,
 `9⁻ⁿΓ_s = k₂C_{s+2} + k₁I_{s+1} + k₀I_s + k₋₁I_{s−1} + k₋₂I_{s−2}`. In the tail every
 coefficient is positive except `k₋₂ ≈ −0.006 h(s)`. So `Γ_s ≤ 0` needs only **lower bounds on the
