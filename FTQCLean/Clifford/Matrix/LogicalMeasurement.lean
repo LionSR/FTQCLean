@@ -208,32 +208,20 @@ theorem IsValid.exists_measProj_mul_encoder {F : StabFrame ι ρ κ} (hF : F.IsV
       rw [hA, hψ, reindex_Z, hgen]; exact hc i
     have h2 := Pauli.commute_iff.1 (hψcomm.1 h1)
     simpa [Symp.form_apply, GenPauli.toSymp] using h2
-  let L : Pauli ρ := ⟨A.x ∘ Sum.inl, A.z ∘ Sum.inl, A.phase⟩
   let R : Pauli κ := ⟨A.x ∘ Sum.inr, A.z ∘ Sum.inr, 0⟩
-  have hAt : A = GenPauli.inl L * GenPauli.inr R := by
-    rw [← GenPauli.tensor_eq_inl_mul_inr (L, R)]
-    ext (q | q) <;> simp [L, R]
-  have hL : L = GenPauli.scalar A.phase * GenPauli.ofZ (A.z ∘ Sum.inl) := by
-    ext q
-    · simp [L, hAx, GenPauli.scalar_mul_eq]
-    · simp [L, GenPauli.scalar_mul_eq]
-    · simp [L, GenPauli.scalar_mul_eq]
+  have hAt : A = GenPauli.scalar A.phase * GenPauli.inl (GenPauli.ofZ (A.z ∘ Sum.inl)) *
+      GenPauli.inr R := by
+    rw [← inl_scalar, ← map_mul, ← GenPauli.tensor_eq_inl_mul_inr (_, R)]
+    ext (q | q) <;> simp [R, hAx, GenPauli.scalar_mul_eq]
   set N := ψ (GenPauli.inl (GenPauli.ofZ (A.z ∘ Sum.inl)))
-  have hN : N ∈ F.stabilizer := by
-    have hmem : (GenPauli.ofZ (A.z ∘ Sum.inl) : Pauli ρ) ∈
-        Subgroup.closure (Set.range (Z : ρ → Pauli ρ)) :=
-      Pauli.ofZ_induction (p := fun Q => Q ∈ Subgroup.closure (Set.range (Z : ρ → Pauli ρ)))
-        (Subgroup.one_mem _)
-        (fun Q j h => Subgroup.mul_mem _ h (Subgroup.subset_closure ⟨j, rfl⟩)) _
-    have hmap := Subgroup.mem_map_of_mem (ψ.comp GenPauli.inl) hmem
-    rw [MonoidHom.map_closure, ← Set.range_comp] at hmap
-    have hfun : (ψ.comp GenPauli.inl) ∘ (Z : ρ → Pauli ρ) = F.gen := by
-      funext i
-      simp [hψ, inl_Z, reindex_Z, hgen]
-    rw [hfun] at hmap
-    exact hmap
+  have hN : N ∈ F.stabilizer :=
+    Pauli.ofZ_induction (p := fun Q => ψ (GenPauli.inl Q) ∈ F.stabilizer)
+      (by rw [map_one, map_one]; exact Subgroup.one_mem _)
+      (fun Q j h => by
+        rw [map_mul, map_mul, inl_Z, hψ (Z _), reindex_Z, hgen]
+        exact Subgroup.mul_mem _ h (F.gen_mem_stabilizer j)) _
   have hPdec : P = GenPauli.scalar A.phase * N * ψ (GenPauli.inr R) := by
-    conv_lhs => rw [← hA, hAt, map_mul, hL, map_mul, inl_scalar, map_mul, hψscalar]
+    conv_lhs => rw [← hA, hAt, map_mul, map_mul, hψscalar]
   -- the logical action of an encoder
   have hEint : ∀ E : Encoder (fixedSpace (F.stabilizer : Set (Pauli ι))) (κ → F2),
       (∀ j, E.toMatrix * toMatrix (X j) = toMatrix (F.logX j) * E.toMatrix) →
@@ -344,13 +332,7 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
     · simp [g']
   -- the qubits of the new generators
   let e' : ρ ⊕ Unit ↪ ι :=
-    ⟨Sum.elim (fun i => e (Sum.inl i)) fun _ => e (Sum.inr j₀), by
-      intro a a' h
-      rcases a with i | ⟨⟨⟩⟩ <;> rcases a' with i' | ⟨⟨⟩⟩
-      · exact congrArg Sum.inl (Sum.inl_injective (e.injective h))
-      · exact absurd (e.injective h) Sum.inl_ne_inr
-      · exact absurd (e.injective h) Sum.inr_ne_inl
-      · rfl⟩
+    ((Function.Embedding.refl ρ).sumMap ⟨fun _ => j₀, fun _ _ _ => rfl⟩).trans e.toEmbedding
   obtain ⟨χ, hχ⟩ := PauliAut.exists_apply_Z_eq g' hg'H hg'c hg'li e'
   -- the standard frame
   let std : StabFrame ι (ρ ⊕ Unit) {j : κ // j ≠ j₀} :=
