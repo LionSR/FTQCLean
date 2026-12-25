@@ -1769,7 +1769,7 @@ Their setting (arXiv:2004.07247, Section II): the rhombic dodecahedral lattice, 
 |---|---|
 | 1. changing directions, periodic lattice | **extends with a named change**: the period must be at least `C log(L T)`; for a constant period the argument breaks, and the clean rule does not remove large loops |
 | 2. rhombic dodecahedral lattice, periodic | **extends with a named change**: the functionals depend on the type of the vertex |
-| 3. boundaries | **breaks** in Lemma 1, case 3; with the period `C log L` the failure seems to be real |
+| 3. boundaries | **breaks** in Lemma 1, case 3; for a growing period the memory fails for a local stochastic noise of any rate (Statement 35) |
 
 **1. Changing directions.** Let the direction be constant in blocks of at least `τ` rounds, in any order, and let the rounds without faults at the end contain a full block. Put `τ' = min(τ, L)`.
 
@@ -1817,15 +1817,59 @@ define components by a larger bounded distance. The other directions are images 
 Lemma 1 fails: such a vertex keeps its syndrome and has no excuse with `ℓ_0` larger. In the lattice of that paper with `L = 5` we counted 54 of 227 faces whose single error is not removed in 12 rounds by one, two or three of the eight directions.
 
 * *No constant direction works for all boundaries.* The rough boundaries at opposite sides need opposite directions.
-* *Period `C log L`, as part 1 needs.* In a block with a bad direction, errors on some faces at the boundary are not removed. Their density grows like `p τ` until it is of order 1. For fixed `p` and `τ = C log L → ∞` a layer at the boundary fills with errors. A logical `Z` operator is a sheet between the rough boundaries, and it can lie in the layer at a smooth boundary.
-  So we expect that the memory **fails** for every fixed `p > 0` as `L → ∞`. This is a heuristic argument, not a proof. It does not contradict the simulations: with `p = 0.021` and `L ≤ 41` the product `p log L` is below `0.1`.
+* *Period `C log L`, as part 1 needs.* In a block with a bad direction, errors at the boundary are not removed. What this does to the logical class is Statement 35. An earlier version of this text expected a failure because of errors at the *rough* boundaries. That was wrong: the logical sheets lie along the *smooth* boundaries.
 * *Constant period.* The boundary is then harmless for small `p τ`, but part 1 breaks in the bulk.
-* *Both conditions together*, `τ ≥ C log(L T)` and `p τ ≤ c`, allow `p ≤ c'/log(L T)`. The proof should extend to this, but it is not a threshold, and we have not written it down.
 
 *Possible ways out, none of them proved:* a direction that depends on the place, constant in time, and good at the nearest boundary (then the functionals must fit together where the directions change, and a simple test shape with a flat side across such a line already gives no gain for piecewise linear functionals); a different rule at the bad vertices; or a proof for a constant period
 that uses the noise.
 
-**What this means for the question in print.** If the proofs above are correct, the answer is yes for the periodic lattices of 2004.07247, with a fixed direction or with a period of at least `C log(L T)`. For the lattice with boundaries the question is open, and with a period that grows like `log L` the answer is probably no.
+**What this means for the question in print.** If the proofs above are correct, the answer is yes for the periodic lattices of 2004.07247, with a fixed direction or with a period of at least `C log(L T)`. For the lattice with boundaries and a period that grows with `L`, Statement 35 excludes a threshold for local stochastic noise. For independent noise, and for a constant period, the question is open.
+
+## Statement 35 (no threshold for the sweep rule with boundaries, a growing period and local stochastic noise: paper and computer check, not refereed)
+
+**What Vasmer, Browne and Kubica claim** (arXiv:2004.07247). Theorem 1: a threshold for the lattice with boundaries with *perfect* measurements. For noisy measurements only numbers, for independent noise with `q = p`:
+
+* "We find that the sustainable threshold of toric codes defined on this lattice family is `p_sus ≈ 2.1%`" (Section II D, rhombic dodecahedral lattice with boundaries, `L ≤ 41`); for cubic lattices "with and without boundaries" `p_sus ≈ 1.7%` (Supplementary Note 2).
+* The schedule: "changing direction after `∼ log L` sweeps in the error-suppression phase and `L` sweeps in the perfect decoding phase gave the best performance". The eight directions are used in turn.
+
+**Theorem.** Take their rhombic dodecahedral lattice with boundaries, `L ≥ 9`, and the sweep rule once in each round. Let the schedule contain a block of `τ(L)` rounds with one direction that points out of one of the smooth boundaries, with `τ(L) → ∞` as `L → ∞`, in any way, for example `τ = c log L`. Then for **every** `p > 0` there is a local
+stochastic noise of rate `p`, with perfect measurements, such that at the end of this block, after their final decoding without errors (Algorithm 1), the probability of a logical error tends to 1.
+
+So a threshold theorem for local stochastic noise, as in Statement 34, is impossible for this lattice and a growing period. Four of the eight directions point out of a given smooth boundary, so every schedule with all directions and a growing period is covered.
+
+**What it does not say.**
+
+* It does **not** refute the numbers above. They are for independent noise and small `L`. The noise here is chosen by an adversary (it withholds errors), and the theorem needs `p^24 τ ≫ 1`: with `τ = c log L` this means `L > exp(C p^(-24))`. This has no practical meaning.
+* Nothing is proved for independent noise. The simulations below suggest the same mechanism.
+* It is about this lattice. The smooth boundary of the cubic lattice of their Supplementary Note 2 has no bad vertices, and the argument does not apply there.
+
+*Proof.* Coordinates as in the paper; the smooth boundaries are at the ends of the `x` direction. Let `S` be the sheet of faces next to the smooth boundary: the faces whose vertices have `x ≥ 1/2` with equality for some vertex. It has no syndrome, ends at the four rough boundaries, and crosses a line in the direction `x` an odd number of times. So it is a logical operator.
+
+1. *Frozen tiles.* The rule cannot move a large part of `S` when `ω` points out of the smooth boundary, because the faces it needs are missing. **Computer check:** divide the sheet into cells of side 4 (in units of the cubic lattice). For each of the four directions there are three families of tiles, sets of at most 24 faces near one cell, such that
+   * every union of tiles of the first family is a fixed point of the rule;
+   * every union of the first family (complete) and any tiles of the second is a fixed point, and the same for the first two families and any tiles of the third;
+   * all tiles together are exactly `S`.
+
+   The rule is local, so for each vertex one has to check the unions of the tiles that touch it. This was done for the complete lattices with `L = 9, …, 16`. The tiles repeat with the period 4 and depend at the rough boundaries only on `L mod 4`, so larger `L` give no new vertices.
+2. *The noise.* Take independent errors of rate `p` on all faces in all rounds as *candidates*. The noise uses only some of them: a subset of an independent set of rate `p` is local stochastic with rate `p`, also if it is chosen with knowledge of everything. Before the block no candidate is used, so there are no errors at its start. In the three thirds of the block the noise uses a set of candidates
+   exactly when they are all faces of a missing tile of the family 1, 2, 3 in the same round, and all tiles of the earlier families within two cells are present. By 1 the rule never changes anything.
+3. *Few holes.* A tile gets its chance in a round with probability at least `p^24`, independently for different tiles, up to a constant factor for tiles with common faces. So it misses all its chances with probability at most `ε = exp(-c p^24 τ)`, which tends to 0. At the end the error is `S + H`. A face of `H` has a tile within a bounded number of cells that missed its chances. So `r` given faces are all in `H` with probability
+   at most `(C ε^c)^r`: `H` is local stochastic with a rate `ε' → 0`.
+4. *Decoding.* `S` has no syndrome, so the decoder does the same for `S + H` as for `H`. For `ε'` below the threshold of Theorem 1 of the paper it corrects `H` up to a stabilizer, with a probability that tends to 1 (its proof uses only that `r` given faces have errors with probability at most `p^r`). What remains is `S`. ∎
+
+**Checks and simulations.**
+
+* *The lattice.* We built it from the text. The rule then has bad directions exactly as the paper says: single errors at each rough boundary are not removed for the four directions that point inwards, and only for these. For this a vertex must be allowed to move a syndrome with one edge if the other edge of the face is missing; otherwise the rough boundaries never work.
+* *End to end*, `L = 16`: without holes the final decoder returns the logical operator `S`; also with 10 % of the cells empty, in 8 of 8 runs.
+* *Independent noise*, `p = q`, a slab with two smooth boundaries, periodic in the other directions, four rows of cubes thick, only outward directions, 8000 rounds. Numbers of failures in 16 runs (logical error or a syndrome that is not removed), for periods `4, 6` (8, 12 cubes) in the plane: `p = 0.006`: 5, 5 (fixed direction) and 8, 6 (four outward directions in turn, 60 rounds each); `p = 0.01`: 12, 11 and 8, 9.
+  The failure does not decrease with the size, as a bounded lifetime of the boundary layer would give. For 800 rounds and widths of at least 8 cubes there was one failure in 288 runs, at `p = 0.01`.
+* *All eight directions*, 60 rounds each, 800 rounds, `p ≤ 0.01`: no failure for these sizes.
+* *Rough boundaries of the cubic lattice*, direction pointing into two rough boundaries for all times: the errors at the edge between them grow into the bulk, and the class is lost after about `0.08 L/p` rounds (`L = 7, 11, 15`, `p = 0.002, 0.008`). So a fixed direction is no solution, but with a period of `c log L` this region stays much smaller than `L`.
+  With one rough boundary and periodic conditions the syndrome stays within about 12 layers. (Here the rule does nothing at a vertex with a single edge.)
+
+**What to conclude.** For the lattice with smooth boundaries of this type, the period must be bounded for a threshold with local stochastic noise. For a bounded period the bulk needs a new argument (part 1 above). For the cubic lattice with boundaries we expect a threshold with a period `C log(L T)`; we have no proof.
+
+**Status.** One author, no second reader. The proof rests on a computer check with a Python program (step 1), which was written once and not repeated independently. The scripts are in `docs/research/scripts/sweep_boundaries/`.
 
 ## Not covered
 
