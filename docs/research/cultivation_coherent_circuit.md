@@ -625,3 +625,63 @@ that the kernel can decide (no `native_decide`).
   phase, by `X^{⊗7}`, with the exact phase convention of `Cultivation.hxyN`.
 If kernel `decide` is too slow, the fallback is a structured proof by fault position, whose
 length is unknown.
+
+## 11. The Z-flagged `d = 3` check of Chan et al.: phase 1 (circuit and numerics)
+
+**Source.** T. Chan, A. Strikis, Z. Sun, S. Cai, arXiv:2609.17706 (v3):
+* Section 6 ("Z-Flagged Double Checks") and Figure 8, whose caption reads: "A Z-flagged
+  version of the distance-3 double-check circuit that detects the four fault configurations
+  shown in Fig. 7."
+* The gate list below is the Crumble code linked in the Figure 8 caption, transcribed from the
+  page text. I have not seen the figure image.
+* Crumble is Clifford-only and writes `S`/`S†`. As Section 2.3 prescribes ("replacing all T (T†)
+  gates with S (S†)"), I read them as `T`/`T†`.
+* The paper's code is github.com/timchan0/cliffordea. The flagged circuit is probably
+  `cliffordea.enum.circuits.DoubleCheck(distance=3, ancilla_count=6, flag_count=2)`; this is
+  inferred, not checked.
+
+**Qubits.**
+* Data `{0, 3, 6, 8, 10, 12, 13}`. The root `6` is a data qubit, measured and reset mid-circuit.
+* GHZ partners `{1, 2, 5, 7, 11, 14}`.
+* `Z` flags `{4, 9}`.
+* Plaquettes (`X` and `Z`): `{0,3,6,10}`, `{3,6,8,12}`, `{6,10,12,13}`.
+
+**Gates** (Figure 8 Crumble code; letters are the time slices of the transcription).
+* (a–c) Measurements before the check (`Y` on all data, then `X` and `Z` on the plaquettes).
+  These have no detectors and prepare the input.
+* (d, e) `RX` on the partners. `T` on `{3, 10, 12}` and `T†` on `{0, 6, 8, 13}`.
+* (f) `CX 1→0, 11→10, 7→8, 5→6, 2→3, 14→13`. (g) `R` (|0⟩) on the flags.
+* (h) `CX 3→4, 6→9`. (i) `CX 6→4, 11→9`. (j) `CX 3→1, 6→7, 11→14`. (k) `CX 6→3, 11→12`.
+  (l) `CX 6→11`.
+* (m) `MX 6`, postselected. (n) `RX 6`.
+* (o)–(t) The mirror: (o) `CX 6→11`, (p) `CX 6→3, 11→12`, (q) `CX 3→1, 6→7, 11→14`,
+  (r) `CX 6→4, 11→9`, (s) `CX 3→4, 6→9`, (t) `CX 1→0, 11→10, 7→8, 14→13, 5→6, 2→3`.
+* (u) `M` (`Z` basis) on the flags, postselected.
+* (v) `MX` on the partners, postselected. (w) `T` on `{0, 6, 8, 13}`, `T†` on `{3, 10, 12}`.
+* (x–dd) The final stabilizer measurements, postselected, and the observable `Y` on all data.
+
+**Stated results** (Section 6.1 and abstract): the flags restore fault distance 3 at `d = 3`
+(the paper calls them "overkill" there). At `d = 5` the fault distance is 3 without flags, 4 with
+flags in three rounds, and 5 in four rounds.
+
+**Phase-1 numerics** (`postselection-scripts/flagged_d3_check.py`). The fault model is as in §10:
+`X`, `Y`, `Z` on every live qubit after every layer, the nine two-qubit Paulis after every CNOT,
+and flags live from (g) to (u).
+* 912 single faults; 218 survive the postselection (root, flags, partners). All 218 pass the
+  support criterion of `CheckCircuit.detects_of_noKernel`.
+* 33 674 surviving pairs.
+  * 90 fail the support criterion.
+  * All 90 pass the finer `T`-expansion test (`k ≥ 1`: no component `X^a Z^{C⊕b}`, `C ⊆ a`, is
+    a nontrivial logical modulo stabilizers, for `a` or its complement).
+  * An exact 15-qubit state-vector simulation gives these 90 pairs a wrong-magic component of
+    0 (maximum `1.4·10⁻¹⁵`).
+* Random fault triples reach a wrong component of `‖m̄‖/2`.
+* So the `q³` statement holds numerically, and a Lean certificate needs the finer test:
+  risk (b) of the plan materializes.
+
+**Pair-certificate prototype** (`postselection-scripts/pair_certificate_proto.lean`, 100 lines,
+not part of the build). Frames are linear, so a pair's frame is the XOR of the two single
+frames, with a combined rejection syndrome.
+* For the GSJ circuit (642 faults, 205 000 pairs), `failPairs = 1034` is checked by
+  `decide +kernel` in about 83 s.
+* For the flagged circuit (912 faults, 415 000 pairs) about 170 s is expected.
