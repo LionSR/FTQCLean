@@ -1,6 +1,6 @@
 # Toom's rule for the four-dimensional toric code in continuous time
 
-Date: 2026-12-25. A proof on paper, one author, **no second reader, not in Lean**. The trace rules of Section 4 were tested by simulation.
+Date: 2026-12-25. A proof on paper, **not in Lean yet**. Sections 4 to 6 and the limit were refereed by another session (`referee_async_toom.md`): no fatal error; the definition of a bad cube, one constant and one distance were corrected after the report. Sections 3.2 and 9 were not refereed. The trace rules of Section 4 were tested by simulation.
 
 ## 1. The question
 
@@ -46,7 +46,7 @@ with constant rates `γ_(f,A) ≥ 0`. (Edge checks see `Z` errors in this conven
 
 *Proof.*
 
-1. *Reduction to classical chains.* A Pauli error `A` maps a code state to an eigenvector of all checks. So `Z_f P_f` maps `A ρ A†` either to 0 or to `(Z_f A) ρ (Z_f A)†`, according to the syndrome of `A`. Hence `e^(t𝓛) ρ = ∑_A P_t(A) A ρ A†`, where `P_t` is the law at the time `t` of a Markov chain on Pauli errors modulo phases. Its `Z` part jumps as in Section 3 with rate 1 for each face with two marked forward edges, and by noise at the rate `γ_(f,Z) + γ_(f,Y)`.
+1. *Reduction to classical chains.* A Pauli error `A` maps a code state to an eigenvector of all checks. So `Z_f P_f` maps `A ρ A†` either to 0 or to `(Z_f A) ρ (Z_f A)†`, according to the syndrome of `A`. The part without a jump, `-½ {P_f, ·}`, since `(Z_f P_f)† Z_f P_f = P_f`, multiplies `A ρ A†` by `-1` or `0`, according to the same syndrome. Hence `e^(t𝓛) ρ = ∑_A P_t(A) A ρ A†`, where `P_t` is the law at the time `t` of a Markov chain on Pauli errors modulo phases. Its `Z` part jumps as in Section 3 with rate 1 for each face with two marked forward edges, and by noise at the rate `γ_(f,Z) + γ_(f,Y)`.
    The rates of the `Z` part do not depend on the `X` part, and conversely. So each part is itself a Markov chain. The two parts may be correlated, by the `Y` errors.
 2. *Small steps.* Fix `L`. The chain of the `Z` part has a finite state space and a generator `G`. For `δ ≤ ½` let `M_δ` be the transition matrix of the small steps of Section 3 with `q = δ` and independent errors, on the face `f` with probability `δ (γ_(f,Z) + γ_(f,Y))`. A step with exactly one event has the probability `δ · (rate) + O(δ²)`, and two events have the probability `O(δ²)`. So `M_δ = 1 + δ G + O(δ²)`, and `M_δ^⌊t/δ⌋ → e^(tG)` as `δ → 0`.
    The errors have the rate `p ≤ γ δ = γ q`, so the theorem of Section 3 applies for `γ ≤ p₀`, with a bound that does not contain `δ`. The set of failures does not depend on `δ` either, since the decoder is fixed. So the bound holds in the limit. (`L` is fixed while `δ → 0`; no uniformity in `L` is used.)
@@ -105,25 +105,30 @@ In the case (a) go to `(x - e_k, t')`, in the case (b) to `(v, t' - 1)`. Both ar
 **Lemma B.** Call a face *alone* in a step if it is active and no other face with the same corner is active. In the descending trace there is a pair `{i, j}` such that the face `(x; i, j)` is not alone in any of the steps `t' + 1, …, t`.
 *Proof.* After `t'` no backward edge at `x` is marked, and only faces with the corner `x` change edges at `x`. They act only on marked forward edges, so the set of marked edges at `x` does not grow. At `t` it is not empty and even, so it contains two edges `i, j`, and these were marked all the time. If `(x; i, j)` were alone in a step, both would be unmarked after this step. ∎
 
-**Lemma C (gain).** Put `D = d(d-1)/2`, `K = D (d + D)`, `q' = q 2^(-D)`. The probability that the descending trace of a given `(x, N)` can reach the time `0` with less than `g` moves is at most `g (2K)^g e^(-q' N/4)`, up to a constant factor.
+**Lemma C (gain).** Put `D = d(d-1)/2`, `K = D (d + D)`, `q' = q 2^(-D)`. The probability that the descending trace of a given `(x, N)` can reach the time `0` with less than `g` moves is at most `g (2 e^(1/8) K)^g e^(-q' N/4)`.
 *Proof.* A face is alone with probability at least `q (1-q)^(D-1) ≥ q'`. Fix the moves (at most `d + D` choices each) and the pairs (`D` choices each). Going back from the time `N`, every stretch ends at the latest at the last step before it in which its face is alone. This time is monotone in the starting time. So the number of steps up to `0` is at most a sum of `g` waiting times.
-The corners have different heights, so these are independent geometric variables `G` with a parameter of at least `q'`. With `θ = q'/4` one has `E e^(θG) ≤ 2`, so the sum exceeds `N` with probability at most `2^g e^(-θN)`. ∎
+The corners have different heights, so these are independent geometric variables `G` with a parameter of at least `q'`. With `θ = q'/4` one has `E e^(θG) ≤ 2`, and every move costs at most one step more. So the sum exceeds `N - g` with probability at most `2^g e^(θg) e^(-θN)`, and `θ ≤ 1/8`. ∎
+
+*The event that is bounded is local:* "for some fixed sequence of fewer than `g` corners and pairs that starts at `x`, the composition of the last times at which the faces are alone reaches the start of the block". It depends only on the activity at corners at a distance of at most `2g` from `x`, and it contains the event of the trace.
 
 **Lemma D (speed).** The probability that from a given vertex and *some* time in the block a staying trace makes at least `R` moves is at most `(2D)^R (e q N / R)^R`.
 *Proof.* There are at most `(2D)^R` sequences of moves, `C(N, R)` choices of the steps, and the `R` faces are different, so each choice has the probability `q^R`. ∎
+
+Here too the bounded event is local: "for some fixed sequence of `R` moves the faces are active at `R` different steps in the right order".
 
 **The excuses.** Let `g = ⌊c₁ Δ⌋` and `R = ⌈C₁ Δ⌉`. For the height use the descending trace until it has made `g` moves, and then the staying trace. If neither a slow nor a fast trace exists, one gets at the start of the block
 
 * for each coordinate `k` a marked `y` with `y_k ≥ x_k`;
 * a marked `y` with `h(y) ≤ h(x) - g`;
 
-all at a distance of at most `g + R` from `x`. For `c₁` small and `C₁` large, depending on `d` only, the exceptions have a probability of at most `e^(-c₂ Δ)`: the second phase starts at one of at most `(d + D)^g` vertices, and Lemma D covers all starting times. The active faces used in the two phases need not be independent; a union bound is enough.
+all at a distance of at most `2g + R` from `x`. For `c₁` small and `C₁` large, depending on `d` only, the exceptions have a probability of at most `e^(-c₂ Δ)`: the second phase starts at one of at most `(d + D)^g` vertices, and Lemma D covers all starting times. The active faces used in the two phases need not be independent; a union bound is enough.
 
 ## 5. Blocks in space
 
-Put `s = ⌊g / (2d)⌋` and divide `ℤ^d` into cubes `c` of side `s`, with coordinates `c_i = ⌊x_i / s⌋`. Choose `L` as a multiple of `s`; otherwise use sides between `s` and `2s` (not written out).
+Put `s = ⌊g / (2d)⌋` and divide `ℤ^d` into cubes `c` of side `s`, with coordinates `c_i = ⌊x_i / s⌋`. If `s` does not divide `L`, divide `ℤ/L` into `⌊L/s⌋` intervals with lengths between `s` and `2s`, the same in every coordinate, and lift this division periodically to `ℤ`. Let `c(z)` be the number of the interval of `z ∈ ℤ`. It is monotone, and `z - z' ≥ 2s` implies `c(z) - c(z') ≥ 1`, and `|c(z) - c(z')| ≤ |z - z'|/s + 1`.
+For the height take then the following in place of the computation below. The descending trace lowers the coordinates one by one and never raises one, so with `g ≥ 2ds` moves some coordinate is lowered by at least `2s` and none is raised: the sum of the `c(y_k)` is smaller by at least 1. The staying trace after it does not raise a coordinate either. (This also works for `s | L`.)
 
-*Bad.* A cube is bad in a block if a vertex at a distance of at most `K₁ s` has a slow or a fast trace in this block, or if there is an error at this distance in this block. Here `K₁` depends only on `d`, since `(g + R)/s` is bounded by a constant of `d`.
+*Bad.* A cube is bad in a block if for a vertex at a distance of at most `K₁ s` one of the two **local events** of Lemmas C and D happens in this block, or if there is an error at this distance in this block. These events depend only on the activity near the cube, and not on the marks. They contain all slow and fast traces, so a cube that is not bad has its excuses. Here `K₁` depends only on `d`, since `(2g + R)/s` is bounded by a constant of `d`.
 
 *The system.* `occ n` is the set of cubes with a vertex that is marked at the end of the block `n`, together with the bad cubes of the block; the bad cubes are the noise points. A cube in `occ (n+1)` that is not bad has a marked vertex `x`. Its excuses are the cubes of the `y` above. In the coordinates of the cubes:
 
@@ -227,7 +232,7 @@ A block has `N = ⌈Δ/r⌉` steps. The second trace has at most `2^g` courses w
 Now take squares of side `s = ⌊g/4⌋`. A square is bad in a block if a slow trace starts in it, or if there is noise at a distance of at most `2g`. A square that has a zero at the end of a block and is not bad has excuses: for `-⌊x_1/s⌋` and `-⌊x_2/s⌋` itself, and for `⌊x_1/s⌋ + ⌊x_2/s⌋` a square with a zero where this sum is larger by more than `g/s - 2 ≥ 2`. The displacement is at most 6 squares. The three functions have the sum 0.
 Bad squares are local stochastic (Section 5) with a rate `η ≤ C (Δ² e^(-c₂Δ))^(1/C') + C (Δ² N p)^(1/C')`, and `N p ≤ 2Δ p/r` for `Δ ≥ 1`. By `System.reg_cluster` a zero gives a closed walk through its square with `ν ≥ 1` different bad squares and a length of at most `α (ν - 1)`. So its probability at the end of a block is at most `∑_ν (C'' η)^ν`, which is small if first `Δ` is large and then `p/r` small. Every time is the end of a block if the first block is shorter; the start has no zeros. All constants are independent of `r`. ∎
 
-*Status.* Two steps are only as good as Sections 4 and 5, which are with a referee. **Novelty is open**: the authors write that one "may try to apply the (highly nontrivial) methods of [Gra99]", and Gray proved stability in the continuous-time limit. We have not read Gray, and did not search for later work beyond one query. `p_c` is used as in the paper: below it `ρ > 0`.
+*Status.* Not refereed; it repeats the steps of Sections 4 and 5, which were. **Novelty is open**: the authors write that one "may try to apply the (highly nontrivial) methods of [Gra99]", and Gray proved stability in the continuous-time limit. We have not read Gray, and did not search for later work beyond one query. `p_c` is used as in the paper: below it `ρ > 0`.
 
 ## 10. Weak points for a referee
 
