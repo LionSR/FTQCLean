@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.ChainRounds
+import FTQCLean.FT.CircuitTV.Multi
 
 /-!
 # A circuit distance for every code and every schedule
@@ -19,9 +19,8 @@ Up to the `X`-check itself, a stabilizer that commutes with the `Z`-checks and w
 observables, a hook flips the complementary slots instead, so the bound improves to
 `D / max(1, ⌊W/2⌋)`.
 
-This is a circuit distance for every CSS code and every check schedule, with no geometric input:
-with `ofSched_rounds` (`FT/CircuitTV/HookLower.lean`) it gives a threshold for every LDPC code
-family.
+This is a circuit distance for every CSS code and every check schedule, with no geometric input.
+With `TVExtraction.memErr_le_clusterBound` it gives a threshold for every LDPC code family.
 
 ## Main results
 
@@ -37,7 +36,7 @@ family.
   representatives of the logical that no hook meets twice.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction
+open Finset Matrix FlatCircuit CSSExtraction
 
 namespace TVExtraction
 
@@ -335,16 +334,12 @@ theorem ofSched_hX (sh : Sched V) (r : Fin (T + 1)) (a : Fin sh.nX) :
 /-- The span of the `Z`-checks of a schedule. -/
 def zSpan (sh : Sched V) : LinearCode F2 V := Submodule.span F2 (Set.range sh.hZ)
 
-theorem zSpan_le_dual_bot (sh : Sched V) : zSpan sh ≤ (⊥ : LinearCode F2 V).dual :=
-  fun _ _ => LinearCode.mem_dual.2 fun y hy => by
-    rw [Submodule.mem_bot] at hy
-    rw [hy, zero_dotProduct]
-
 /-- Every comparison of the fixed schedule is deterministic on the states stabilized by the
-`Z`-checks, if the checks are orthogonal. -/
+`Z`-operators of `B`, if the checks are orthogonal and `B` contains the check, for the first
+outcome of a check. -/
 theorem detCond_ofSched (sh : Sched V) (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b = 0)
-    (d : Fin (T + 2) × Fin sh.nZ) :
-    DetCond (S := TSched.ofSched sh T) (zSpan sh).dual (detRow d) := by
+    {B : LinearCode F2 V} (d : Fin (T + 2) × Fin sh.nZ) (hB : d.1 = 0 → sh.hZ d.2 ∈ B) :
+    DetCond (S := TSched.ofSched sh T) B.dual (detRow d) := by
   obtain ⟨t, b⟩ := d
   rcases Nat.lt_or_ge t.val (T + 1) with ht | ht
   · rcases Nat.eq_zero_or_eq_succ_pred t.val with h0 | h0
@@ -353,7 +348,7 @@ theorem detCond_ofSched (sh : Sched V) (horth : ∀ a b, sh.hX a ⬝ᵥ sh.hZ b 
       refine detCond_detRow_zero (S := TSched.ofSched sh T) _ b ?_ fun a => ?_
       · rw [LinearCode.dual_dual]
         erw [ofSched_hZ]
-        exact Submodule.subset_span ⟨b, rfl⟩
+        exact hB rfl
       · erw [ofSched_hZ, ofSched_hX]; exact horth a b
     · have e : t = ⟨t.val.pred + 1, by omega⟩ := Fin.ext h0
       rw [e]

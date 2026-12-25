@@ -277,13 +277,6 @@ theorem backPropSymp_hc (c : FlatCircuit ι) (hc' : ∀ i ∈ c, i.IsZInstr)
   rw [measStep_hc, (hrel_cliffordPrefix c hc' _).inv (measPauli c (hMeas c m))
     (measPauli (hc c) m) (by rw [measPauli_hc, toSymp_hdual])]
 
-/-- Deterministic checks transfer to the dual circuit, with the dual initial code. -/
-theorem deterministicCheck_hc (c : FlatCircuit ι) (hc' : ∀ i ∈ c, i.IsZInstr)
-    {S S' : StabCode ι} (hS : ∀ v, v ∈ S'.hat ↔ hswap v ∈ S.hat) (w : Fin (numMeas c) → F2) :
-    DeterministicCheck (hc c) S' (fun m => w (hMeas c m)) ↔ DeterministicCheck c S w := by
-  unfold DeterministicCheck
-  rw [backPropSymp_hc c hc', hS, hswap_hswap]
-
 section
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]

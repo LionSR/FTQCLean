@@ -28,7 +28,7 @@ operator is a `Z`-type operator with trivial phase (`backPropPauli_eq_ofZ`).
 * `FlatCircuit.sum_neg_one_pow_trace_branchOp`: **the Born rule for one parity**.
 * `FlatCircuit.sum_cleanDetObsProb_eq`: **the Born rule for the joint law of the observables**.
 * `FlatCircuit.backPropPauli_eq_ofZ`: back-propagated `Z`-parities are `Z`-type operators.
-* `FlatCircuit.zBornLaw_eq_sum`: the Born law of commuting `Z`-type operators is the law of the
+* `FlatCircuit.bornLaw_ofZ_eq_sum`: the Born law of commuting `Z`-type operators is the law of the
   parities of a computational-basis measurement.
 -/
 
@@ -196,16 +196,15 @@ theorem backPropPauli_eq_ofZ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
     fun m hm => (hw m hm).imp fun _ h => h.symm
   exact ⟨v, hv.symm⟩
 
-/-! ### The Born law of commuting `Z`-type operators -/
+/-! ### The Born law of commuting operators -/
 
-/-- **The joint Born law of commuting `Z`-type operators** `Z^{z_o}`, `o ∈ O`, on a vector `ψ`, in
-Fourier form: the probability of the outcomes `o` is
-`2^{-|O|} ∑_s (-1)^{s ⬝ o} ⟨ψ| Z^{∑_o s_o z_o} |ψ⟩`. -/
-noncomputable def zBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
-    (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) : ℝ :=
+/-- **The joint Born law of commuting Hermitian Pauli operators** `A_o`, `o ∈ O`, on a vector `ψ`,
+in Fourier form: if `A s` is the product of the `A_o` with `s_o = 1`, the probability of the
+outcomes `o` is `2^{-|O|} ∑_s (-1)^{s ⬝ o} ⟨ψ| A_s |ψ⟩`. -/
+noncomputable def bornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
+    (A : (O → F2) → Pauli ι) (ψ : (ι → F2) → ℂ) (o : O → F2) : ℝ :=
   (((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
-    (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ))).re
-
+    (star ψ ⬝ᵥ (Pauli.toMatrix (A s) *ᵥ ψ))).re
 
 theorem sum_smul_dotProduct {ι O : Type} [Fintype ι] [Fintype O] (s : O → F2) (z : O → ι → F2)
     (x : ι → F2) : (∑ i, s i • z i) ⬝ᵥ x = s ⬝ᵥ fun i => z i ⬝ᵥ x := by
@@ -216,9 +215,9 @@ theorem sum_smul_dotProduct {ι O : Type} [Fintype ι] [Fintype O] (s : O → F2
 /-- **The Born law of commuting `Z`-type operators is the law of the parities of a
 computational-basis measurement**: the probability of the outcomes `o` is the weight of the basis
 strings `x` with `z_o ⬝ x = o_o` for every `o`. -/
-theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
+theorem bornLaw_ofZ_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
     (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) :
-    zBornLaw z ψ o =
+    bornLaw (fun s => Pauli.ofZ (∑ i, s i • z i)) ψ o =
       ∑ x : ι → F2, if (fun i => z i ⬝ᵥ x) = o then Complex.normSq (ψ x) else 0 := by
   have hexp : ∀ s : O → F2,
       star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofZ (∑ i, s i • z i)) *ᵥ ψ) =
@@ -230,7 +229,7 @@ theorem zBornLaw_eq_sum {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] 
     rw [sum_smul_dotProduct, Complex.normSq_eq_conj_mul_self]
     simp only [Pi.star_apply, RCLike.star_def]
     ring
-  unfold zBornLaw
+  unfold bornLaw
   simp only [hexp]
   have h : ((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
       ∑ x : ι → F2, (-1 : ℂ) ^ (s ⬝ᵥ fun i => z i ⬝ᵥ x).val * (Complex.normSq (ψ x) : ℂ) =
@@ -271,12 +270,5 @@ theorem backPropPauli_eq_ofX (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
     (by rintro a t h _ ⟨v, rfl⟩; exact ⟨_, (cnot_inv_ofX a t h v.toAdd).symm⟩) c w hc
     fun m hm => (hw m hm).imp fun _ h => h.symm
   exact ⟨v, hv.symm⟩
-
-/-- **The joint Born law of commuting `X`-type operators** `X^{z_o}`, `o ∈ O`, on a vector `ψ`, in
-Fourier form. -/
-noncomputable def xBornLaw {ι O : Type} [Fintype ι] [DecidableEq ι] [Fintype O] [DecidableEq O]
-    (z : O → ι → F2) (ψ : (ι → F2) → ℂ) (o : O → F2) : ℝ :=
-  (((2 : ℂ) ^ Fintype.card O)⁻¹ * ∑ s : O → F2, (-1 : ℂ) ^ (s ⬝ᵥ o).val *
-    (star ψ ⬝ᵥ (Pauli.toMatrix (Pauli.ofX (∑ i, s i • z i)) *ᵥ ψ))).re
 
 end FlatCircuit

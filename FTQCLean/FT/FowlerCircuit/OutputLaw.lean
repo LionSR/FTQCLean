@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.FowlerCircuit.Threshold
 
 /-!
@@ -13,8 +14,8 @@ bounds are proved for the quantum circuit. The input is a product state: in the 
 in the basis `b` the data qubits start in `|0⟩` (`b = Z`) or `|+⟩` (`b = X`), and all ancillas in
 `|0⟩`. The noisy circuit acts on the Hilbert space, and the detectors and the logical operator are
 computed from the measurement outcomes with the Born rule. The corrected value of the logical
-operator is `0` up to the failure probability of the decoder, in total variation
-(`tvDist_memoryLaw_le`).
+operator differs from `0` with the failure probability of the decoder
+(`tvDist_memoryLaw_eq`).
 
 ## Main definitions
 
@@ -66,16 +67,17 @@ noncomputable def memoryLaw (p h : ℝ) (dec : Decoder (problem b m T)) :
   mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel dec 0
     (inputState b m T) ((circuit b m T).depolWeight (strength p h))
 
-/-- **The output law of the noisy circuit** is within the failure probability of the decoder of the
-noiseless output. -/
-theorem tvDist_memoryLaw_le {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
-    {dec : Decoder (problem b m T)} (hdec : dec.IsConsistent) :
-    tvDist (memoryLaw p h dec) (delta (some 0)) ≤ logicalFail p h dec := by
+/-- **The distance of the output law of the noisy circuit** from the noiseless output is the failure
+probability of the decoder. -/
+theorem tvDist_memoryLaw_eq {p h : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hh : 0 ≤ h) (hh1 : h ≤ 1)
+    (dec : Decoder (problem b m T)) :
+    tvDist (memoryLaw p h dec) (delta (some 0)) = logicalFail p h dec := by
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp hh) fun n => by
     unfold strength
     split_ifs <;> assumption
-  exact tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec _ 0 0 cleanDetObsProb_eq hw.nonneg
-    hw.sum_eq_one
+  exact tvDist_mixedDecodedOutLaw_eq _ _ _ dec
+    (fun d o hd => by rw [cleanDetObsProb_eq, ite_eq_right fun h => hd (congrArg Prod.fst h)])
+    (cleanObsLaw_eq_delta _ _ cleanDetObsProb_eq) hw.nonneg hw.sum_eq_one
 
 /-- **The threshold theorem for Fowler's circuit, for the output of the quantum circuit**
 (`1206.0800v2`): for depolarizing noise of strength `p < 1/980` on every operation and in both bases
@@ -85,7 +87,7 @@ theorem eightStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980)
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p p dec) :
     tvDist (memoryLaw p p dec) (delta (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980)) :=
-  (tvDist_memoryLaw_le hp.le (by linarith) hp.le (by linarith) hdec.1).trans
+  (tvDist_memoryLaw_eq hp.le (by linarith) hp.le (by linarith) dec).trans_le
     (eightStep_logicalFail_le hp hp0 hm hdec)
 
 /-- The threshold theorem for the output of the six-step circuit, with threshold `1/760`. -/
@@ -93,7 +95,7 @@ theorem sixStep_tvDist_memoryLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 760) (
     {dec : Decoder (problem b m T)} (hdec : IsMatchingDecoder p 0 dec) :
     tvDist (memoryLaw p 0 dec) (delta (some 0)) ≤
       5 * (T + 2) * (m + 1) * √(p * 760) ^ (m + 1) / (1 - √(p * 760)) :=
-  (tvDist_memoryLaw_le hp.le (by linarith) le_rfl zero_le_one hdec.1).trans
+  (tvDist_memoryLaw_eq hp.le (by linarith) le_rfl zero_le_one dec).trans_le
     (sixStep_logicalFail_le hp hp0 hm hdec)
 
 end FowlerCircuit

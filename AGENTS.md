@@ -15,6 +15,7 @@ FTQCLean is a Lean 4 library on quantum error correction and fault-tolerant quan
 - If a theorem needs a fact that is not proved, make it an explicit hypothesis, say so in the docstring, and add it to `docs/assumptions.md`.
 - Use what the library and Mathlib already have. Put lemmas that other papers need where others will find them.
 - Get the prebuilt Mathlib with `lake exe cache get`. Never build Mathlib from source.
+- Add a new module to `FTQCLean.lean`, commit its file, and run `tools/check_modules.py`.
 - Build the modules you changed. Warnings are errors, and `sorry` is allowed only in `skeleton/`.
 
 ## Before you submit
