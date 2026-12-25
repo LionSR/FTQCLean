@@ -557,18 +557,20 @@ and none of this has been refereed.
    proved: circuit noise in syndrome extraction, gates, other wall directions (by reflection, not
    formalized); `Y` errors count as two faults; tiny constants.
 
-10d. **Balanced sweep directions have no threshold for local stochastic noise, on the 3D torus.**
+10d. **Sweep rules with changing directions: a period of order `log L` is necessary and sufficient
+   for a threshold, on the 3D torus.**
    `SweepRule.Balanced.no_threshold` (FT/SweepRule/Balanced, 652 lines): the same sweep-rule
    memory as `SweepRule.sweep_threshold` (the 3D toric code with perfect or noisy measurements, any
    rule `IsSweep` in the direction of the round), but with directions that change so that the
    times of opposite directions in a plane differ by at most `m` at every time. For every
    `0 ≤ p ≤ 1` there is a local stochastic noise of rate `p`, with perfect measurements, such that
    after `T` rounds the errors are a complete plane (a logical operator without syndrome) and stay
-   so without noise, with probability at least `1 − L²(1 − p^((4m+2)²))^T`. The key step
+   so without noise, with probability at least `1 − L²(1 − p^(16m+8))^T` (the tile is the boundary
+   of an octagon, at most `16m + 8` faces). The key step
    (`Covers.step`) is deterministic: in the plane the rule is monotone, a round only displaces the
    diagonal sides of an octagonal tile, and unions of tiles never shrink. `no_threshold_periodic`:
    the eight directions in any fixed order, `τ` rounds each: for
-   `T ≥ p^(−(8τ+2)²)(2 log L + log(1/ε))` the errors are not a stabilizer with probability
+   `T ≥ p^(−(32τ+8))(2 log L + log(1/ε))` the errors are not a stabilizer with probability
    `≥ 1 − ε`, after any number of clean rounds. So with a constant period the memory time is
    `O(log L)`, while a fixed direction has a threshold (`sweep_threshold`, item 10a).
    **The other half, also in Lean:** `SweepRule.slow_threshold` (FT/SweepRule/Schedule): if every
@@ -576,8 +578,10 @@ and none of this has been refereed.
    `L ≥ 8` and `p ≤ p₀`, the errors after `T` noisy and `L` clean rounds are not a stabilizer with
    probability at most `T L³ (p/p₀)^(min(τ, L/4)/56000)`; `slow_threshold_log`: so `τ` and `L/4`
    of order `log(TL³/ε)` suffice for failure `≤ ε`. So for the same rule a period of order
-   `log(LT)` is enough and a constant period is not. Open: periods between these (the no-threshold
-   bound `p^(−O(τ²)) log L` still allows a polynomial memory time for `τ ~ √(log L)`). Constants
+   `log(LT)` is enough. `Balanced.no_threshold_sublog`: if `(32τ + 8) log(1/p) ≤ a log L`, the
+   memory is lost after `L^a (2 log L + log(1/ε))` rounds, so for `τ = o(log L)` the memory time is
+   below every power of `L` at every fixed `p`. So a period of order `log L` is necessary and
+   sufficient, up to constants (which are far apart). Constants
    are tiny (`p₀ = (126·750²⁰⁰⁰)^(−28)`); data and record noise only, no circuit noise; the proof
    is shorter than the paper proof of extension (1) and its sketch is not refereed (the theorem
    does not depend on it). Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
