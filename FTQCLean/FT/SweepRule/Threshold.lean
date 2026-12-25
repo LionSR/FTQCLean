@@ -210,14 +210,15 @@ with an odd number of marked edges. -/
 theorem sweep_memory {T R m : ℕ} (hm : 0 < m) (hL : 4 * m ≤ L) (hL' : 7 < L) (hR : m ≤ R)
     (hφ : ∀ t, IsSweep ω (φ t)) {P : Finset (Loc T L) → ℝ} {p : ℝ}
     (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hq : 126 * p ^ (1 / 28 : ℝ) ≤ 1) :
-    ∑ Φ with ¬ IsBoundary
-      (errors (fun _ => ω) φ (newErrors Φ) (measurementErrors Φ) (T + R)), P Φ ≤
+    ∑ Φ with ¬ ∃ C, errors (fun _ => ω) φ (newErrors Φ) (measurementErrors Φ) (T + R) =
+      cubeBoundary C, P Φ ≤
         T * L ^ 3 * (750 * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / 100 : ℝ)) ^ m := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hP.nonneg Φ)
     (sum_crowded_le hP hp hq ω m)
   refine mem_filter.2 ⟨mem_univ _, ?_⟩
   by_contra hB
-  refine (mem_filter.1 hΦ).2 (isBoundary_errors hφ hm hL hL' hR (fun t ht => ⟨?_, ?_⟩) hB)
+  refine (mem_filter.1 hΦ).2 (isBoundary_iff.1
+    (isBoundary_errors hφ hm hL hL' hR (fun t ht => ⟨?_, ?_⟩) hB))
   · funext c
     exact ite_eq_right fun ⟨h, _⟩ => absurd h (not_lt.2 ht)
   · funext c
@@ -259,12 +260,15 @@ theorem rate_eq {a b p θ : ℝ} (hb : 1 ≤ b) (hab : b ^ (1 / 100 : ℝ) = a)
 open Classical in
 /-- **A threshold for the sweep rule with measurement errors**, for `L ≥ 8`. After `T` rounds with
 faults of the rate `p ≤ sweepThreshold` and `L` rounds without faults the errors are not a
-stabilizer with a probability of at most `T L³ (p / sweepThreshold)^(⌊L/4⌋ / 2800)`. -/
+stabilizer with a probability of at most `T L³ (p / sweepThreshold)^(⌊L/4⌋ / 2800)`. A stabilizer is
+a sum of boundaries of cubes. It has no syndrome (`syndrome_cubeBoundary`), so an error with a
+remaining syndrome counts as a failure. The distribution `P` is one for all new errors and all
+measurement errors of all rounds together. -/
 theorem sweep_threshold {T : ℕ} (hL : 8 ≤ L) (hφ : ∀ t, IsSweep ω (φ t))
     {P : Finset (Loc T L) → ℝ} {p : ℝ} (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
     (hp0 : p ≤ sweepThreshold) :
-    ∑ Φ with ¬ IsBoundary
-      (errors (fun _ => ω) φ (newErrors Φ) (measurementErrors Φ) (T + L)), P Φ ≤
+    ∑ Φ with ¬ ∃ C, errors (fun _ => ω) φ (newErrors Φ) (measurementErrors Φ) (T + L) =
+      cubeBoundary C, P Φ ≤
         T * L ^ 3 * (p / sweepThreshold) ^ (((L / 4 : ℕ) : ℝ) / 2800) := by
   obtain ⟨hq, h1⟩ := rate_eq (a := 750) (b := 750 ^ 100) (θ := sweepThreshold)
     (one_le_pow₀ (by norm_num)) (by
