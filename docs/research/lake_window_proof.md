@@ -1,6 +1,7 @@
 # Lake's decoder at finite speed: a pattern with slow decoding (paper proof, draft)
 
-Status: **draft, not reviewed, nothing here is in Lean.** Parts (1) and (2) are proofs up to the
+Status: **draft; first review by cubic-barrier received (gaps A–F below, §6). v₀ = 43 is WITHDRAWN:
+v₀ is to be determined (review estimate ≈ 75–80). Nothing here is in Lean.** Parts (1) and (2) are proofs up to the
 routine checks named. Part (3) is a proof sketch with explicit inequalities. Its constant v₀ is
 crude (of order 50); numerically the statement holds already at v = 3.
 Scripts: `docs/research/lake_window/` (`recur.py`, `deep.py`, `late_win.py`, `margins.py`,
