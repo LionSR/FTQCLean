@@ -188,62 +188,72 @@ theorem choiFun_nonneg {M : Matrix α α ℂ → Matrix α α ℂ} (hM : BoundMa
 
 end Choi
 
+/-- The summand of the Choi functional of `X ↦ (W_v X W_v†)ᵀ`. -/
+theorem choiFun_entry (v : Lab d ι) (A : Op d ι) (s t : ι → ZMod d) :
+    (Aᴴ * (weyl v * Matrix.single s t (1 : ℂ) * (weyl v)ᴴ)ᵀ * A : Op d ι) s t =
+      star (A (t + v.1) s) * chi (v.2 ⬝ᵥ (s - t)) * A (s + v.1) t := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single (s + v.1)]
+  · rw [Matrix.mul_apply, Finset.sum_eq_single (t + v.1)]
+    · rw [transpose_apply, weyl_conj_apply]
+      simp [conjTranspose_apply]
+    · intro b _ hb
+      have : t ≠ b - v.1 := fun h => hb (by rw [h, sub_add_cancel])
+      rw [transpose_apply, weyl_conj_apply]
+      simp [this]
+    · simp
+  · intro b _ hb
+    have : s ≠ b - v.1 := fun h => hb (by rw [h, sub_add_cancel])
+    rw [Matrix.mul_apply, Finset.sum_eq_zero, zero_mul]
+    intro x _
+    rw [transpose_apply, weyl_conj_apply]
+    simp [this]
+  · simp
+
+/-- The test matrix `|s₀ + a⟩⟨t₀| - χ(b·(s₀ - t₀)) |t₀ + a⟩⟨s₀|` for the label `v = (a, b)`. -/
+noncomputable def witness (v : Lab d ι) (s₀ t₀ : ι → ZMod d) : Op d ι :=
+  Matrix.single (s₀ + v.1) t₀ 1 + Matrix.single (t₀ + v.1) s₀ (-chi (v.2 ⬝ᵥ (s₀ - t₀)))
+
+/-- The Choi functional of `X ↦ (W_v X W_v†)ᵀ` on the test matrix is `-2`. -/
+theorem choiFun_witness (v : Lab d ι) {s₀ t₀ : ι → ZMod d} (hst : s₀ ≠ t₀) :
+    choiFun (fun X : Op d ι => (weyl v * X * (weyl v)ᴴ)ᵀ) (witness v s₀ t₀) = -2 := by
+  set c := chi (v.2 ⬝ᵥ (s₀ - t₀))
+  set A : Op d ι := witness v s₀ t₀
+  have hc : star c * c = 1 := star_chi_mul_chi _
+  have hc' : c * chi (v.2 ⬝ᵥ (t₀ - s₀)) = 1 := by
+    rw [← chi_add, show v.2 ⬝ᵥ (s₀ - t₀) + v.2 ⬝ᵥ (t₀ - s₀) = 0 by
+      simp only [dotProduct_sub]; ring, chi_zero]
+  have hA : ∀ x y, A (x + v.1) y = (if x = s₀ ∧ y = t₀ then 1 else 0) +
+      if x = t₀ ∧ y = s₀ then -c else 0 := by
+    intro x y
+    simp only [A, witness, Matrix.add_apply, Matrix.single_apply, add_left_inj]
+    congr 1 <;> congr 1 <;> exact propext ⟨fun h => ⟨h.1.symm, h.2.symm⟩,
+      fun h => ⟨h.1.symm, h.2.symm⟩⟩
+  have ht : ∀ s t, star (A (t + v.1) s) * chi (v.2 ⬝ᵥ (s - t)) * A (s + v.1) t =
+      (if s = s₀ ∧ t = t₀ then -1 else 0) + (if s = t₀ ∧ t = s₀ then -1 else 0) := by
+    intro s t
+    rw [hA, hA]
+    by_cases h1 : s = s₀ ∧ t = t₀
+    · obtain ⟨rfl, rfl⟩ := h1
+      have := hc
+      simp only [c, dotProduct_sub, Complex.star_def] at this
+      simpa [hst, Ne.symm hst, c, dotProduct_sub] using this
+    by_cases h2 : s = t₀ ∧ t = s₀
+    · obtain ⟨rfl, rfl⟩ := h2
+      simpa [hst, Ne.symm hst, dotProduct_sub, mul_comm] using hc'
+    have h1' : ¬ (t = s₀ ∧ s = t₀) := fun h => h2 ⟨h.2, h.1⟩
+    have h2' : ¬ (t = t₀ ∧ s = s₀) := fun h => h1 ⟨h.2, h.1⟩
+    simp only [h1, h2, h1', h2', ite_false]
+    simp
+  simp only [choiFun, choiFun_entry, ht, Finset.sum_add_distrib, ite_and]
+  norm_num
+
 /-- **The transposition composed with a Weyl unitary is not completely positive**, as soon as
 there are two different computational basis states. -/
 theorem not_isKraus_transpose_weyl (v : Lab d ι) {s₀ t₀ : ι → ZMod d} (hst : s₀ ≠ t₀) :
     ¬ BoundMagic.IsKraus fun X : Op d ι => (weyl v * X * (weyl v)ᴴ)ᵀ := by
   intro hK
-  set c := chi (v.2 ⬝ᵥ (s₀ - t₀))
-  set A : Op d ι := Matrix.single (s₀ + v.1) t₀ 1 + Matrix.single (t₀ + v.1) s₀ (-c)
-  have hc : star c * c = 1 := star_chi_mul_chi _
-  have hc' : c * chi (v.2 ⬝ᵥ (t₀ - s₀)) = 1 := by
-    rw [← chi_add, show v.2 ⬝ᵥ (s₀ - t₀) + v.2 ⬝ᵥ (t₀ - s₀) = 0 by
-      simp only [dotProduct_sub]; ring, chi_zero]
-  have hterm : ∀ s t,
-      (Aᴴ * (weyl v * Matrix.single s t (1 : ℂ) * (weyl v)ᴴ)ᵀ * A : Op d ι) s t =
-      star (A (t + v.1) s) * chi (v.2 ⬝ᵥ (s - t)) * A (s + v.1) t := by
-    intro s t
-    rw [Matrix.mul_apply, Finset.sum_eq_single (s + v.1)]
-    · rw [Matrix.mul_apply, Finset.sum_eq_single (t + v.1)]
-      · rw [transpose_apply, weyl_conj_apply]
-        simp [conjTranspose_apply]
-      · intro b _ hb
-        have : t ≠ b - v.1 := fun h => hb (by rw [h, sub_add_cancel])
-        rw [transpose_apply, weyl_conj_apply]
-        simp [this]
-      · simp
-    · intro b _ hb
-      have : s ≠ b - v.1 := fun h => hb (by rw [h, sub_add_cancel])
-      rw [Matrix.mul_apply, Finset.sum_eq_zero, zero_mul]
-      intro x _
-      rw [transpose_apply, weyl_conj_apply]
-      simp [this]
-    · simp
-  have hval : choiFun (fun X : Op d ι => (weyl v * X * (weyl v)ᴴ)ᵀ) A = -2 := by
-    have hA : ∀ x y, A (x + v.1) y = (if x = s₀ ∧ y = t₀ then 1 else 0) +
-        if x = t₀ ∧ y = s₀ then -c else 0 := by
-      intro x y
-      simp only [A, Matrix.add_apply, Matrix.single_apply, add_left_inj, eq_comm]
-    have ht : ∀ s t, star (A (t + v.1) s) * chi (v.2 ⬝ᵥ (s - t)) * A (s + v.1) t =
-        (if s = s₀ ∧ t = t₀ then -1 else 0) + (if s = t₀ ∧ t = s₀ then -1 else 0) := by
-      intro s t
-      rw [hA, hA]
-      by_cases h1 : s = s₀ ∧ t = t₀
-      · obtain ⟨rfl, rfl⟩ := h1
-        have := hc
-        simp only [c, dotProduct_sub, Complex.star_def] at this
-        simpa [hst, Ne.symm hst, c, dotProduct_sub] using this
-      by_cases h2 : s = t₀ ∧ t = s₀
-      · obtain ⟨rfl, rfl⟩ := h2
-        simpa [hst, Ne.symm hst, dotProduct_sub, mul_comm] using hc'
-      have h1' : ¬ (t = s₀ ∧ s = t₀) := fun h => h2 ⟨h.2, h.1⟩
-      have h2' : ¬ (t = t₀ ∧ s = s₀) := fun h => h1 ⟨h.2, h.1⟩
-      simp only [h1, h2, h1', h2', ite_false]
-      simp
-    simp only [choiFun, hterm, ht, Finset.sum_add_distrib, ite_and]
-    norm_num
-  have := choiFun_nonneg hK A
-  rw [hval] at this
+  have := choiFun_nonneg hK (witness v s₀ t₀)
+  rw [choiFun_witness v hst] at this
   norm_num [Complex.le_def] at this
 
 /-- A PPT Weyl channel is not a single Weyl unitary: two labels carry positive weight. -/
