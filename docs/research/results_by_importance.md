@@ -708,10 +708,12 @@ and none of this has been refereed.
    `c ≥ 1 − 2⌈t/Δ⌉L⁴2^(−⌊L/b⌋)`, where `R` measures all checks without error and applies a
    fixed Pauli correction (`e^{tL}ρ` is the unique solution, `solution_eq`). So the 4D toric
    code keeps all six logical qubits for times exponential in `L` under a time-independent local
-   dynamics. Open for the auditor: the sum defining `L` also runs over cells that are not faces
-   (identity jumps, no effect, not a lemma); that the code space is nonzero and that `R`
-   preserves the trace are not shown for these definitions; `X`, `Z` are exchanged against
-   arXiv:1010.2901 eqs. (29)–(30). Not proved: a reference system, coherent or correlated
+   dynamics. Audited (`audit_vacuity_2026-12-25.md`, round 4): not vacuous (the code space has
+   rank `2^6`, depolarizing rates `p₀/2` qualify), faithful to PCC up to `X ↔ Z` and
+   lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`; true but not lemmas in Lean:
+   the code space is nonzero, `R` and `e^{tL}` preserve the trace, the jumps on non-face cells
+   are the identity. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
    noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
    Pauli jumps (§3.2). Pastawski–Clemente–Cirac
