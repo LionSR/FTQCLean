@@ -1,0 +1,214 @@
+# Logical gates with Toom's rule: orientation of the Hadamard gate, and Theorem A for CNOT
+
+**Status, 2026-12-25.** Paper only, not refereed, nothing in Lean. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
+
+**Notation.** Faces `c = (v, S)`, `v ∈ (ℤ/L)^4`, `#S = 2`; the centre of `c` is `v + e_S / 2`, `e_S = ∑_{i ∈ S} e_i`. `u = (1, 1, 1, 1)`. `∂` is the boundary (`boundary`). Toom's rule flips `(v, S)` if both edges `(v, {i})`, `i ∈ S`, are marked.
+As in `Unitary/`, a `Z` error on the face `c` is stored at `c`, and an `X` error on the face `c` is stored at `π(c) = (−v, Sᶜ)` (`dualCell`). In both sectors the rule is Toom's rule for the stored chain.
+
+## Part 1. The Hadamard gate by duality
+
+A Hadamard gate on every qubit exchanges `X` and `Z` errors, and then the qubits have to be relabelled by a duality. There are two natural ones:
+
+- `π(v, S) = (−v, Sᶜ)`. On centres it is the point reflection `x ↦ u/2 − x`. `π² = 1`.
+- `φ(v, S) = (v + e_S, Sᶜ)`. On centres it is the translation `x ↦ x + u/2`. This is the transpose map of Ponarovsky, arXiv:2610.38847, Definition 4.31.
+
+Both map the `X` checks (the faces of an edge) to the `Z` checks (the faces of a 3-cell), and back.
+
+**Lemma 1 (with `π`).** The gate `H_π` = (Hadamard on all qubits, then `π`) exchanges the two stored chains and moves no cell.
+
+*Proof.* A `Z` error on `c`, stored at `c`, becomes an `X` error on `π(c)`, stored at `π(π(c)) = c`. An `X` error stored at `c` is on the face `π(c)`. It becomes a `Z` error on `π(π(c)) = c`, stored at `c`. ∎
+
+So Toom's rule after the gate is the same rule, in the same direction, on the same chain. **The orientation is right with `π`.** This is not an accident: in the primal lattice the rule of the `X` sector runs against the rule of the `Z` sector, and the reflection turns
+one into the other.
+
+**Lemma 2 (with `φ`).** The gate `H_φ` exchanges the two stored chains and reflects them: a `Z` error stored at `(v, S)` becomes an `X` error stored at `(−v − e_S, S)`.
+
+*Proof.* The new `X` error is on `φ(v, S) = (v + e_S, Sᶜ)` and is stored at `π(φ(v, S)) = (−v − e_S, S)`. ∎
+
+So with the rules of `Unitary/` the direction of the rule, seen from the errors, is reversed by every `H_φ`. **This breaks the proof, and it breaks the rule itself.** In a plane Toom's rule is the majority of a site and two neighbours. If the direction alternates, the composed
+rule is not an eroder. Let `N`, `W` be the two neighbours of the first rule and `−N`, `−W` those of the second. Any two zeros among the site and its two neighbours force a zero. So the sets of zeros that force a zero for the composed rule are the sets
+`(z₁ + A₁) ∪ (z₂ + A₂)`, with `{z₁, z₂}` one of `{0, −N}`, `{0, −W}`, `{−N, −W}` and each of `A₁`, `A₂` one of `{0, N}`, `{0, W}`, `{N, W}`. In all 27 cases the origin is in the convex hull. Either it is in the set, or the set contains two opposite points: `N` and `−N`, `W` and `−W`, or
+`N − W` and `W − N`. So the intersection of the convex hulls contains the origin and is not empty, and by Toom's criterion (as quoted in arXiv:2202.10999) the rule does not erase
+islands. The simulation shows it: with a fixed direction a square, a diamond and two hexagons of radius 4, 8 and 16 disappear in 13 to 65 rounds, with alternating directions none of them does.
+
+*Remedies with `φ`.*
+1. Both sectors sweep in the direction `+` of the primal lattice, as Ponarovsky does. Then `H_φ` keeps the direction and moves the errors by `u/2`. For one block this is harmless. But blocks with different numbers of `H_φ` are moved by different amounts, and a proof with CNOT
+   gates between them has excuses at different displacements, which can cost more height than a round gains. I do not see a proof for arbitrary circuits.
+2. Use `π`.
+
+**Conclusion.** `H` by duality is fine in the form `H_π`, and it is then the simplest gate of all: it exchanges two labels. **The price is geometry:** `π` is a point reflection, so the gate is not local on the torus. It is local if every block is stored folded, with the face `c` next to
+`π(c)`. A point reflection preserves distances, so the checks and Toom's rule stay local in the folded block, and so does a transversal CNOT between two folded blocks. In `Unitary/` the relabelling `dualize` is a change of coordinates and needs no operation. As a gate it does.
+
+*Logical action.* `H_π` maps `X` checks to `Z` checks and `X` logical operators to `Z` logical operators. On homology the reflection is trivial over `F₂`, so on the 6 logical qubits it is a Hadamard gate on each, with the permutation `S ↔ Sᶜ`. (Not needed below.)
+
+## Part 2. Theorem A
+
+### 2.1 The model
+
+`Λ` is a finite set of *labels*, one for each pair (block, sector). The state is a 2-chain `E_t(j)` for each `j ∈ Λ`: the deviation from the ideal circuit in the stored form. `E_0 = 0`. In the round `t` first the gates act, then new errors `N_t(j)` (2-chains) appear, the syndrome is read with
+errors `M_t(j)`, and Toom's rule acts:
+
+    G_t(j) = ∑_k A_t(j, k) E_t(k),
+    E_{t+1}(j) = G_t(j) + N_t(j) + correction(∂(G_t(j) + N_t(j)) + M_t(j)).
+
+*CNOT.* A layer of transversal CNOT gates on disjoint pairs of blocks `a → b` acts by `X_b += X_a`, `Z_a += Z_b`. So the labels are divided into pairs and single labels, and `A_t = 1 + P_t`, where `P_t(j, k) = 1` for at most one `k` for every `j`, and `{j, k}` is then a pair. Write `j ~_t k` if `j = k` or
+`{j, k}` is a pair of the layer `t`. A label has at most 2 labels `k ~_t j`. A layer can be empty, and the layers are arbitrary and known in advance.
+
+*Faults.* The set of all faults, new errors on faces and errors of syndromes on edges, for all rounds `t < T` and all labels, is local stochastic with rate `p`. In the rounds `T ≤ t < T + R` there are no faults, but there may be gates.
+
+**Theorem A.** Let `L ≥ 8` and `R ≥ ⌊L/4⌋`. There is `p₀ > 0`, which depends neither on `L`, `T`, nor on the number of labels or the gates, such that for `p ≤ p₀`, except with probability at most
+
+    #Λ · T · L^4 · (p / p₀)^(⌊L/4⌋ / (2 α K)),       α = rate 4 = 82,  K = placeCount 4 = 352,
+
+every `E_{T+R}(j)` is the boundary of a chain of 3-cells. One can take `p₀ = ((K · (14 · 5^4)^(2α))^K)⁻¹`.
+
+So a CNOT layer is allowed in every round, with one round of the rule between two layers.
+
+### 2.2 Excuses
+
+Call a vertex *marked* for a 1-chain `σ` if it is an end of an edge of `σ` (`Marked`). Let
+
+    S_0(j) = ∅,     S_{t+1}(j) = {marked vertices of ∂E_{t+1}(j)} ∪ F_{t+1}(j),
+
+where `F_{t+1}(j)` are the noise points, the vertices near a fault of the label `j` in the round `t` (`noisy (N_t(j)) (M_t(j))`).
+
+**Lemma 3.** Let `w ∈ S_{t+1}(j) \ F_{t+1}(j)`. For every direction `i` there are `k ~_t j` and `I ∌ i`, `#I ≤ 2`, with `w − e_I ∈ S_t(k)`; and there are `k ~_t j` and `I ≠ ∅`, `#I ≤ 2`, with `w − e_I ∈ S_t(k)`.
+
+*Proof.* `exists_excuses` holds for an arbitrary chain before the round. For `G_t(j)` it gives such an `I` with `w − e_I` marked for `∂G_t(j)`. Now `∂G_t(j) = ∑_{k} A_t(j, k) ∂E_t(k)`. An edge of the left side is an edge of some `∂E_t(k)` with `A_t(j, k) = 1`. So `w − e_I` is marked for this `∂E_t(k)`. ∎
+
+The label `k` may be different for different directions, and may change from round to round.
+
+### 2.3 Walks
+
+Work on `ℤ^4 × Λ`, with the torus unrolled as in `Lift.lean`. The heights are those of `Lift.lean` and do not see the label: `ℓ_i(x, j) = x_i`, `ℓ_none(x, j) = −∑ x_i`. The graph `𝒢` has the points `(t, x, j)`. Two different points `(t, x, j)`, `(t', x', j')` are linked if
+`|x_i − x'_i| ≤ 2` for all `i` and
+
+- `t = t'` and `j ~_t j'`, or
+- `t' = t + 1` and `j ~_t j'` (or the same with the points exchanged).
+
+**Lemma 4.** With the excuses of Lemma 3 this is a `System` with `Explains` (`Explanation.lean`) for `𝒢`, with the same constants as in `Lift.lean`.
+
+*Proof.* The conditions, one by one.
+- *Arrow:* an excuse `(t, x − e_I, k)` of `(t + 1, x, j)` has `k ~_t j` and coordinates at distance at most 1.
+- *Fork:* two excuses of `(t + 1, x, j)` have labels `k, k' ~_t j`. As `~_t` is an equivalence relation with classes of at most 2 elements, `k ~_t k'`. The coordinates differ by at most 1.
+- *Sum of heights, cost of a link, progress:* these involve only the coordinates `x`, not the label. The progress in one round is `ℓ_none(x − e_I) ≥ ℓ_none(x) + 1` for `I ≠ ∅`, and `ℓ_i(x − e_I) = ℓ_i(x)` for `i ∉ I`. This is the same computation as in `explains`, and it is the only place where the
+  direction of the rule enters. ∎
+
+**The sets at one gate.** For a label `j` and a round `t` let
+
+    U_t(j) = ⋃_{k ~_t j} S_t(k) ∪ ⋃_{k ~_t j} S_{t+1}(k).
+
+It is a set of vertices of the torus, and depends only on the class of `j`.
+
+**Lemma 5.** Let `x, y` be connected in `U_t(j)` by steps between vertices of `U_t(j)` at distance at most 1 in each coordinate, lifted to a path in `ℤ^4`. Then for every direction `i` there is a closed walk in `𝒢` with a nonempty set `F` of noise points on it, which reaches a time `≥ t`, with
+
+    length + 2 · 5 · |x_i − y_i| ≤ α (#F − 1).
+
+*Proof.* This is `exists_walk_of_path`. Its input is: every point of the path has representatives, one for each height, which are not lower than the point for this height, and the representatives of two neighbours on the path are linked in `𝒢` or equal.
+Lift a vertex `x` of the path to a labelled point as follows. If `x ∈ S_t(k)` for some `k ~_t j`, take `(x, k)`, and let all its representatives be `(t, x, k)`. If not, `x ∈ S_{t+1}(k)` for some `k ~_t j`. If `x ∈ F_{t+1}(k)`, let all representatives be `(t + 1, x, k)`. Otherwise let them be the excuses
+`(t, x − e_I, k')`, `k' ~_t k`, of Lemma 3.
+All representatives have a label in the class of `j` for `~_t`, a time `t` or `t + 1`, and are not lower. The coordinates of representatives of two neighbours differ by at most 2. So the link exists if both times are `t` (labels `~_t`) or if they are `t` and `t + 1` (labels `~_t`).
+**The case that both times are `t + 1` needs care:** then the labels `k, k'` satisfy `k ~_t k'`, and `𝒢` as defined has a link at the time `t + 1` only for `~_{t+1}`. So add to `𝒢` the links between `(t, x, j)` and `(t, x', j')` with `j ~_{t−1} j'`. Then all cases are linked. The rest of the proof uses only these facts. ∎
+
+*Number of neighbours in `𝒢`, with the added links.* The step in time has 3 values and the step in space at most `5^4`. Given these, the new label is in the class of the old one for `~_t` or `~_{t−1}`: at most 2 choices for a step in time (`~_t` forward, `~_{t−1}` backward), and at most 3 for a step at equal time. So a step
+has at most `(2 + 3 + 2) · 5^4 = 7 · 5^4` values, and with the choice of the noise points among the steps, `14 · 5^4` for each step.
+
+**Lemma 6 (no crowded walk).** Say that there is a *crowded walk* if there are `m` steps in `𝒢` (on the torus), from a noise point, which meet at least `m / (2α)` different noise points. Let `4m ≤ L`, `m ≥ 1`, and assume that there is no crowded walk. Then for `x, y` as in Lemma 5, `2 |x_i − y_i| < m`, and there is a noise point at a time
+`s > t − m`.
+
+*Proof.* `exists_short_walk` and `crowded_of_walk`. They cut the closed walk of Lemma 5 into pieces of length `m`. Different noise points of `ℤ^4 × Λ` in one piece stay different on the torus, since `2m ≤ L`, and the label is kept. ∎
+
+**Probability.** There are at most `#Λ T L^4` starts and `(14 · 5^4)^m` choices of the steps and of the subset. For a given choice at least `m / (2α)` given labelled points are noise points. By `sum_noisy_le`, whose proof is for one label and is the same with the label as a part of the place, this has probability at most `q^(m/(2α))`,
+`q = K p^(1/K)`. Here `K = 352` counts the places of a fault for one noise point of the same label. With `m = ⌊L/4⌋` this is the bound of Theorem A (`rate_arith` with `a = 14 · 5^4`).
+
+### 2.4 The homological step in full
+
+From here on there is no crowded walk, `m = ⌊L/4⌋ ≥ 2`, `s = ⌊m/2⌋`. So `4s + 3 ≤ 2m + 3 < L`. By Lemma 6 every connected part of every `U_t(j)` has size at most `s` (`Spread (U_t(j)) s`).
+
+Recall from `LogicalClass.lean`, for a set `A` of vertices and a chain `E`: for a representative `r` of a component of `A`, `part A σ r` is the part of `σ` on this component. `Trivial A s E` says: there are 2-chains `D_r`, one for each vertex `r`, supported within distance `s` from `r`, with
+
+    ∂D_r = part A (∂E) r   for all r,     and     E + ∑_r D_r is a boundary of a 3-chain.
+
+In words: closing the syndrome in small boxes, component by component, gives a stabilizer. `EndsIn σ A` says that both ends of all edges of `σ` are in `A`.
+
+**`Trivial.step` (proved in Lean).** Let `4s + 3 < L`, `E`, `X` 2-chains, `Spread U s`, `A, A' ⊆ U`, `EndsIn (∂E) A`, `EndsIn (∂(E + X)) A'`, and for every face `(v, S)` of `X` let `v` and all `v + e_i`, `i ∈ S`, be in `U`. Then `Trivial A s E` implies `Trivial A' s (E + X)`.
+
+**Lemma 7 (coarsening).** Let `Spread U s`, `4s + 3 < L`, `A ⊆ U`, `EndsIn (∂E) A`, and `Trivial A s E`. Then `Trivial U s E`.
+
+*Proof.* `Trivial.step` with `X = 0` and `A' = U`. The conditions hold: `U ⊆ U`; the ends of `∂(E + 0) = ∂E` are in `A ⊆ U`; `X` has no faces. ∎
+
+*What this contains.* The components of `U` are unions of components of `A` and other vertices. The chains `D_r` for `A` are replaced by new ones for `U`. That the class does not change is because, for one component of `U`, the old and the new closing chains together have no boundary and lie in a box of side `4s + 3 < L`, so they
+bound. This is in the proof of `Trivial.step`.
+
+**Lemma 8 (sums, for one and the same set).** If `Trivial U s E` and `Trivial U s E'`, then `Trivial U s (E + E')`.
+
+*Proof.* Let `D_r`, `D'_r` be the closing chains. Take `D_r + D'_r`. It is a 2-chain, supported within distance `s` from `r`. Since `part U · r` is additive in the chain, for a fixed `U`,
+
+    ∂(D_r + D'_r) = part U (∂E) r + part U (∂E') r = part U (∂(E + E')) r.
+
+And `(E + E') + ∑_r (D_r + D'_r) = (E + ∑_r D_r) + (E' + ∑_r D'_r)` is a sum of two boundaries. ∎
+
+The point is to go to a common set *before* the sum. For the two different sets `S_t(k)`, `S_t(k')` the parts do not add. No spread condition on the marks of the sum alone is needed.
+
+**Proposition 9.** `Trivial (S_t(j)) s (E_t(j))` for all `t` and `j`.
+
+*Proof.* Induction on `t`. For `t = 0`, `E = 0` (`trivial_zero`). Let it hold for `t` and all labels. Fix `j` and `U = U_t(j)`. `Spread U s` holds by Lemma 6.
+1. For `k ~_t j`: `S_t(k) ⊆ U` and the ends of `∂E_t(k)` are in `S_t(k)`. By Lemma 7, `Trivial U s (E_t(k))`.
+2. `G_t(j)` is a sum of `E_t(k)` with `k ~_t j`. By Lemma 8, `Trivial U s (G_t(j))`.
+3. Let `X = N_t(j) + correction(…)`, so `E_{t+1}(j) = G_t(j) + X`. Apply `Trivial.step` with `A = U` and `A' = S_{t+1}(j) ⊆ U`. The ends of `∂G_t(j)` are in `⋃_k S_t(k) ⊆ U`. The ends of `∂E_{t+1}(j)` are in `S_{t+1}(j)`.
+   *The faces of `X`.* Let `(v, S)` be a face of `X`. If `v` is touched by a fault of the label `j` (`Touched`), then `v` and `v + e_i`, `i ∈ S`, are noise points, so in `F_{t+1}(j) ⊆ U`. If not, `N_t(j)` is 0 at the face, so the rule flips it, and the record at the forward edges of `v` is `∂G_t(j)`. Both edges `(v, {i})`, `i ∈ S`, are marked, so `v` and
+   `v + e_i` are marked for `∂G_t(j)`, and in `⋃_k S_t(k) ⊆ U`. (This is `corners_mem` with `G_t(j)` for the chain before the round.)
+   So `Trivial (S_{t+1}(j)) s (E_{t+1}(j))`. ∎
+
+**End of the proof of Theorem A.** At the time `t = T + R`, `R ≥ m`: if some `S_t(j)` had a point, Lemma 6 for the path of one point would give a noise point at a time `> T + R − m ≥ T`. Noise points have times at most `T`. So all `S_{T+R}(j)` are empty, and `∂E_{T+R}(j) = 0`. By Proposition 9 and
+`Trivial.isBoundary` (`2s + 1 < L`), `E_{T+R}(j)` is a boundary. ∎
+
+### 2.5 Remarks
+
+- **Other gates.** Nothing used that `A_t` comes from CNOT gates, except the classes with at most 2 labels. For `H_π` the label map is a permutation, `A_t(j, k) = 1` for `k = τ(j)`, `τ` an involution. With `j ~_t τ(j)` all lemmas hold as they stand. So **Theorem A holds for layers of CNOT and `H_π`**, on disjoint blocks. For classes with at most `w`
+  labels, replace `14` by a constant that grows with `w`. With `H_φ` Lemma 4 fails in the progress condition, as Part 1 explains.
+- **What the statement means.** `E_t(j)` is the deviation from the ideal circuit. That a transversal CNOT is a logical CNOT on each of the 6 pairs of logical qubits is standard and not part of the theorem.
+- **Constants.** `p₀` is about `10^(−228 000)`, against `10^(−207 000)` for one label. The method of linked sets (`Unitary/Linked.lean`) would give a better one, for blocks on a lattice with gates between neighbours.
+
+### 2.6 Compared with Ponarovsky, arXiv:2610.38847
+
+I read his Sections 4.5, 4.6 and 5.1, and 5.2 to Definition 5.25. I did not check his proof.
+
+| | Ponarovsky | Here |
+|---|---|---|
+| Errors through gates | Claim 4.37 and Corollary 4.38: Pauli errors through the *teleportation* gadgets for `S`, `T`, `H`; transversal `CX` is taken as transversal | A linear map on labels. No teleportation, no conditioned gates |
+| Links between blocks | Definition 5.14: the base graph links vertices at the times `t`, `t + 1` whose faces are in one gate. Definition 5.17 adds forks | Section 2.3: links between labels in one class, at one time or at consecutive times. The same idea |
+| Where the marks come from | The contour is the set of all marked vertices, with arrows along the base graph | Lemma 3: a marked vertex of the *sum* has an excuse in *one* of the summands, for every direction separately |
+| Homology | Corollary 5.11: gates are put in an order, and each step changes few qubits. The class cannot change while no register has a connected syndrome of size `c n` at any step | Lemmas 7, 8, Proposition 9: a whole layer at once. The union of the marks of the two blocks is used, then the sum |
+| Hadamard | Teleported, "for the sake of the proof"; `H_φ` only inside a correction cycle | `H_π` as a gate in any round. Part 1 says why `φ` is a problem |
+| Noise, measurement | Syndromes measured, classical logic, stochastic Pauli noise | Theorem A is also stochastic, with errors in syndromes. The circuit without measurement and general noise are Theorem B, not done |
+
+**So Theorem A for CNOT alone is not a new result in substance.** It is a formal version of a known idea with a different treatment of homology. What is new is `H_π` as a gate in every round, and Theorem B for which it is a lemma.
+
+### 2.7 Lean
+
+`System`, `Explains`, `reg_cluster` and `exists_cover_path` are stated for any type of points and any graph, so `ℤ^4 × Λ` can be used. `Trivial.step` and `exists_excuses` are for arbitrary chains. To be done again with labels: `Lift.lean` (299 lines), `Window.lean` (198), `Probability.lean` (231), `Threshold.lean` (284). `Lift` and `Window` are written for the graph
+`nearGraph d` on `ℤ^d`, not for a general one.
+
+| Part | Lines |
+|---|---|
+| Model with labels, Lemma 3, the system and the graph | 150–200 |
+| Lemma 5 | 120–170 |
+| Crowded walks and their number | 200–280 |
+| Lemmas 7, 8, Proposition 9 | 80–120 |
+| Theorem A | 80–120 |
+| **Total** | **630–890** |
+
+My estimates have been too low before; a limit of 1000 is realistic. An alternative is to generalize the four files to labels, with `Λ` = one point as the old case. That avoids double code but changes files that other theorems use.
+
+### 2.8 Points for the referee
+
+1. Lemma 5, the links at the time `t + 1`, and the count of neighbours.
+2. Lemma 6: that a piece of the walk on the torus, with labels, still has different noise points.
+3. Lemma 8 and step 3 of Proposition 9.
+4. Part 1: the claim that the composed rule is not an eroder, and Lemma 2.
+
+## Checks by computer
+
+- `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
+- `scripts/toom_network_check.py`: Toom's rule with random additions between labels in every round (table in the proposal). It works at `p = 0.001`.
