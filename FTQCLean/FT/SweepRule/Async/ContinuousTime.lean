@@ -15,8 +15,6 @@ The events of the dynamics in continuous time, and what they do to a Pauli error
 * `evPauli`, `evCond`: the Pauli operator and the condition of every jump.
 * `evStep_singleton`: **one event alone acts as its jump operator does.**
 * `sec_run`: many small steps are the asynchronous dynamics of `async_threshold` in each sector.
-
-The theorem on the master equation is not in this file yet.
 -/
 
 open Finset hiding restrict
