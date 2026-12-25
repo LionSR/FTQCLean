@@ -22,8 +22,9 @@ large `L` the field can apply a logical `X`, controlled by an environment qubit 
 *Is the condition `z > D` of Aharonov, Kitaev and Preskill, arXiv:quant-ph/0510231, necessary for
 every scheme?* We found no proof, in a short search. They state it as sufficient. J. Preskill,
 arXiv:1207.6131, says that his more general condition is sufficient and not necessary. For the
-surface code and stochastic errors of pairs with probability `p / r²`, A. Fowler and J. Martinis,
-arXiv:1401.2466, argue heuristically that there is no threshold.
+surface code and stochastic errors of pairs of qubits with probability `A p / r²`, A. Fowler and J.
+Martinis, arXiv:1401.2466, argue by counting that the errors have no bound for large sizes; their
+abstract calls this "a provable lack of a threshold error rate".
 -/
 
 open Finset Matrix PersistentEnv NonMarkovianModel

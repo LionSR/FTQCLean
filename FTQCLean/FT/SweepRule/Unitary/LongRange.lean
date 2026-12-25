@@ -373,14 +373,16 @@ theorem card_qdist_le (q : Anc L ⊕ Dat L) (r : ℕ) :
     simpa using card_biUnion_le_card_mul univ B _ fun k _ => hB k
   omega
 
-/-- The sum `∑ r ≥ 0, (r + 1) ^ (3 - α)`, which is finite for `α > 4`. -/
+/-- The sum `∑ r ≥ 0, (r + 1) ^ (3 - α)`. **Only for `α > 4`** it has this meaning
+(`summable_shell`). For `α ≤ 4` the series diverges, and the value of `∑'` in Lean is `0`. -/
 noncomputable def shellSum (α : ℝ) : ℝ := ∑' r : ℕ, ((r : ℝ) + 1) ^ (3 - α)
+
+theorem summable_shell {α : ℝ} (hα : 4 < α) : Summable fun r : ℕ => ((r : ℝ) + 1) ^ (3 - α) := by
+  have h := (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by linarith : 3 - α < -1))
+  simpa only [Nat.cast_add, Nat.cast_one] using h
 
 theorem sum_powerLaw_le {α lam : ℝ} (hα : 4 < α) (hlam : 0 ≤ lam) (q : Anc L ⊕ Dat L) :
     ∑ q', lam * (1 + (qdist q q' : ℝ)) ^ (-α) ≤ 1024 * lam * shellSum α := by
-  have hs : Summable fun r : ℕ => ((r : ℝ) + 1) ^ (3 - α) := by
-    have h := (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by linarith : 3 - α < -1))
-    simpa only [Nat.cast_add, Nat.cast_one] using h
   rw [← mul_sum, mul_comm 1024 lam, mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ hlam
   rw [← sum_fiberwise_of_maps_to (t := univ.image (qdist q)) (g := qdist q)
@@ -401,7 +403,8 @@ theorem sum_powerLaw_le {α lam : ℝ} (hα : 4 < α) (hlam : 0 ≤ lam) (q : An
               ring
     _ ≤ _ := by
         rw [← mul_sum]
-        exact mul_le_mul_of_nonneg_left (hs.sum_le_tsum _ fun r _ => by positivity) (by norm_num)
+        exact mul_le_mul_of_nonneg_left ((summable_shell hα).sum_le_tsum _
+          fun r _ => by positivity) (by norm_num)
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Interactions that decay as a power `α > 4` of the distance.** The coupling of the qubits `q`
@@ -409,16 +412,23 @@ and `q'` has norm at most `lam (1 + d(q, q')) ^ (-α)`, with the distance `d` on
 torus (`qdist`; for the distance of the centres `lam` changes by a factor of the order `2 ^ α`). The
 condition for `lam` does not depend on `L`. This is equation (6) of Aharonov, Kitaev and
 Preskill, arXiv:quant-ph/0510231, with their condition that the exponent is larger than the
-dimension. It is a sufficient condition; nothing is proved here about `α ≤ 4`. -/
+dimension.
+
+*The hypothesis `4 < α` is essential.* For `α ≤ 4` the value of `shellSum α` in Lean is `0`, since
+the series diverges. So the condition for `lam` is stated for all partial sums: they have no bound
+if `α ≤ 4`, and the condition cannot hold for `lam > 0`. The memory does fail for every `α ≤ 4` and
+`lam > 0`, see `power_law_no_threshold` in `LongRangeFailure.lean`. -/
 theorem power_law_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H) {α lam : ℝ} (hα : 4 < α)
-    (hlam : 0 ≤ lam) (hs : 1024 * lam * shellSum α ≤ linkedRate ^ 2)
+    (hlam : 0 ≤ lam)
+    (hs : ∀ N, 1024 * lam * ∑ r ∈ range N, ((r : ℝ) + 1) ^ (3 - α) ≤ linkedRate ^ 2)
     (hn : ∀ i q q', ∀ t ∈ Set.Icc (0 : ℝ) 1,
       ‖H i {q, q'} t‖ ≤ lam * (1 + (qdist q q' : ℝ)) ^ (-α))
     (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r)) (h1 : star Ψ ⬝ᵥ Ψ = 1) :
     traceDistance (reduced Ψ)
       (output (∅ : Finset (CLoc T L)) (fun _ => manyBodyEvolution T 2 HB H) Ψ) ≤
         4 * linkedBound T L √(1024 * lam * shellSum α) :=
-  long_range_threshold hL hN hs (fun i q t ht =>
+  long_range_threshold hL hN (le_of_tendsto'
+    ((summable_shell hα).hasSum.tendsto_sum_nat.const_mul _) hs) (fun i q t ht =>
     (sum_le_sum fun q' _ => hn i q q' t ht).trans (sum_powerLaw_le hα hlam q)) hΨ h1
 
 end SweepRule.Unitary
