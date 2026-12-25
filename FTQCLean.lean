@@ -1873,3 +1873,4 @@ import FTQCLean.Codes.Quantum.GrossCodeDiagonalGates
 import FTQCLean.FT.Sweep.PowerLawMemory
 import FTQCLean.FT.Sweep.GateDurationMemory
 import FTQCLean.FT.Lake.FiniteVErosionFalse
+import FTQCLean.FT.Sweep.LongRangeFailure

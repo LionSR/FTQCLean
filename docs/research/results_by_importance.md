@@ -359,7 +359,17 @@ and none of this has been refereed.
    of any size, acting for unit time together with the noise, which may differ from round to round
    (`cnotPulses`: they exist). Preparations and readouts remain ideal and instantaneous. Noise during
    gates is part of the models of Aliferis–Gottesman–Preskill and Aharonov–Kitaev–Preskill for
-   concatenated codes. `traceDistance_corrected_le_of_linked`
+   concatenated codes.
+   `LocalDecoder.Sweep.Circuit.power_law_no_memory`, `power_law_no_machine`: the converse for
+   `α ≤ 2`: for every `λ > 0` and all large `L` there are pair couplings of norm at most
+   `λ (1 + dist)^(-α)` (each a product of Pauli operators on two different qubits and an operator
+   on a one-qubit environment) under which two orthogonal code states give the same data state for
+   every record string, so every recovery fails for one of them with trace distance at least `1/2`.
+   So `α = 2` is the exact boundary for this circuit and this worst-case class. The couplings are
+   chosen by an adversary; nothing is claimed for a natural interaction such as `Σ d^(-α) Z_i Z_j`;
+   asymptotic only (at `α = 2`, `L` must grow exponentially in `1/λ`). Aharonov–Kitaev–Preskill
+   prove `α > D` sufficient and do not pose `α ≤ D`; Fowler–Martinis, arXiv:1401.2466, give the
+   heuristic for stochastic noise; no earlier proof was found in a short search. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
