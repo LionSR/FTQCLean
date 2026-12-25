@@ -1704,6 +1704,7 @@ import FTQCLean.FT.Tower.PhaseCodeAdaptive
 import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadClifford
+import FTQCLean.FT.ConstantOverheadWord
 import FTQCLean.FT.ConstantOverheadExtraction
 import FTQCLean.FT.ConstantOverheadExtractionCircuit
 import FTQCLean.FT.ConstantOverheadExtractionRegister
