@@ -28,7 +28,7 @@ within one slice (degree four).
 numerical connective constants `μ₃ ≈ 4.684`, `μ₂ ≈ 2.638` and obtain `p, q < 0.0114`
 (3D) and `p < 0.0373` (2D). The theorems here use the rigorous non-backtracking count
 `2d (2d - 1) ^ (ℓ - 1)`, which DKLP state as their crude bound, giving `0.0101` and `0.0286`.
-Documented in `docs/paper-gaps/dklp_path_counting.tex`.
+Documented in `docs/paper-gaps/dklp02_path_counting.tex`.
 
 The noise is local stochastic with rates `p` on data links and `q` on readout links, which
 includes independent faults (`prob_logicalFailure_le_pathTail_independent`); the decoder's
@@ -154,7 +154,7 @@ fails with probability at most `(4/3) L² (6 √(p (1 - p))) ^ L / (1 - 6 √(p 
 the spacetime model with `T = 1`: data faults, one readout, then the perfect readout. The
 readout-flip rate `q` and cost `v` are arbitrary (`q = 0` is perfect measurement), and the
 bound does not depend on them, because no closed set of links contains a readout flip
-(`subset_spatialLinks_of_closed`). Documented in `docs/paper-gaps/dklp_path_counting.tex`. The
+(`subset_spatialLinks_of_closed`). Documented in `docs/paper-gaps/dklp02_path_counting.tex`. The
 bound on the two-dimensional decoding objects for every `L` is `Toric.prob_minCorrection_failure_le`
 (`FTQCLean.FT.Counting.ToricPlaneThreshold`). -/
 theorem prob_logicalFailure_le_planeTail {w : Finset (Location L 1) → ℝ} {p q : ℝ}

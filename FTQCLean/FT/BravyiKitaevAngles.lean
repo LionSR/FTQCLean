@@ -29,7 +29,7 @@ Registers: one qubit is indexed by `F2`; two qubits by `F2 × F2`, product vecto
 **Local fix (BK §3, the `T`-type gadget):** the paper writes
 `H|Ψ₂⟩ = 2^{−1/2} e^{iγ}(|0⟩ + e^{−2iγ}|1⟩) = |A_{−π/6}⟩`; the last equality holds only up to
 the global phase `e^{iγ}`, which is harmless. We state `e^{iπ/12}|A_{−π/6}⟩`. Documented in
-`docs/paper-gaps/bravyi_kitaev_t_gadget_phase.tex`.
+`docs/paper-gaps/bk05_t_gadget_phase.tex`.
 
 The random-walk part of BK §3 (repeating the `ZZ` gadget until the accumulated angle is `θ`, with
 the tail `c N^{−1/2}`, exponential for `θ ∈ 2πℚ`) is not formalized here.

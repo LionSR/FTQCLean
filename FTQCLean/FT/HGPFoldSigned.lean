@@ -37,7 +37,7 @@ with `S` on one diagonal sublattice and `S†` on the other.
 **Scope restriction (stabilizer signs):** the signs are proved for the stabilizer group, in the
 frame of `FT/AFTJointLayers.lean`; the signs of the logical action are those of
 `Stabilizer/HGPFoldGadgets.lean` (binary), up to logical Pauli corrections. Documented in
-`docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+`docs/paper-gaps/xu24_hgp_clifford_generation.tex`.
 -/
 
 open Matrix Finset

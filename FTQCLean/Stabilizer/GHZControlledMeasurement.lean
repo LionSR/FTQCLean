@@ -39,7 +39,7 @@ CNOT gates*, arXiv:2409.17595, §2.3 (the check of the `T` state by a GHZ-contro
 **Scope restriction (noiseless check):** the statements are for ideal gates and measurements;
 the double-checking protocol with a fault model is in
 `FTQCLean/Stabilizer/GHZDoubleCheckTri7.lean` (Clifford form), and the postselection statistics
-are not formalized (`docs/paper-gaps/gsj_transversal_hxy.tex`).
+are not formalized (`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 -/
 
 open Matrix RotatedCSS

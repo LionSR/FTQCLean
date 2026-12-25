@@ -28,7 +28,7 @@ that the failure probability is at most a sum of `(2 μ √m) ^ ℓ` over `ℓ �
 
 **Scope restriction (counting hypothesis):** the conditional form assumes the polygon count
 as a hypothesis; DKLP quote it from the numerical literature. Documented in
-`docs/paper-gaps/dklp_path_counting.tex`.
+`docs/paper-gaps/dklp02_path_counting.tex`.
 -/
 
 open Finset Filter Topology

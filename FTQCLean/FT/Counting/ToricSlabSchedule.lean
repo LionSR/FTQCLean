@@ -43,7 +43,7 @@ both on the toric spacetime lattice `Toric.TimeBoundary`.
 minimise the number of links (DKLP weigh data and readout errors by their log-odds), the noise
 has one rate `p` for all links (DKLP: `p` for data errors, `q` for readout flips), and the two
 time boundaries are interior vertices (a perfect reference record and a perfect final readout).
-Documented in `docs/paper-gaps/dklp_window_recovery.tex`.
+Documented in `docs/paper-gaps/dklp02_window_recovery.tex`.
 -/
 
 namespace LabelledCycles
@@ -254,7 +254,7 @@ theorem intAt_slab {n s B k : ℕ} {x : Fin (T + 3) × Site L} :
   simp [WindowSchedule.intAt, slabSchedule]
 
 /-- **The slab schedule satisfies the cluster hypotheses** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`, "A cluster route"). With commit slabs of `s ≥ 2 ℓ`
+`docs/paper-gaps/dklp02_window_recovery.tex`, "A cluster route"). With commit slabs of `s ≥ 2 ℓ`
 layers, a buffer of `B ≥ ℓ` layers, at least one window and the time boundaries as interior
 vertices, the schedule meets `ClusterSchedule`: the time span bound `abs_layer_sub_lt_card`
 keeps every connected set of fewer than `ℓ` links within `ℓ` layers. -/
@@ -593,7 +593,7 @@ theorem isMinWindowDecoder_slab (hs : 2 ≤ s) (hnT : (n - 1) * s ≤ T + 1) :
 
 open scoped Classical in
 /-- **The windowed toric memory with the slab schedule** (DKLP §6.2 with the winding observable
-of §5.2; cluster route of `docs/paper-gaps/dklp_window_recovery.tex`). Decode the links of rounds
+of §5.2; cluster route of `docs/paper-gaps/dklp02_window_recovery.tex`). Decode the links of rounds
 `0, …, T` with `n ≥ 1` windows of the slab schedule (slabs of `s ≥ 2 ℓ` layers, buffer `B ≥ ℓ`,
 `(n - 1) s ≤ T + 1`) and the minimum-cardinality window decoders `minDec`, with both time
 boundaries as interior vertices. For `1 ≤ ℓ ≤ L`, local stochastic noise of rate `p ≤ q ^ 6` and

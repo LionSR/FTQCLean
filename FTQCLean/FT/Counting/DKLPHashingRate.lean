@@ -34,7 +34,7 @@ arbitrarily close to one. This rate hits zero when `p` has the value `p_c = .110
 
 **Local fix (range of `p`):** the source leaves `p ≤ 1/2` implicit (for `p > 1/2` the rate
 `1 - 2 H₂(p)` is positive again but typical-set decoding is meaningless); the hypothesis is
-stated. Documented in `docs/paper-gaps/dklp_hashing_rate.tex`.
+stated. Documented in `docs/paper-gaps/dklp02_hashing_rate.tex`.
 -/
 
 open Finset

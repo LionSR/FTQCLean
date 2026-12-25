@@ -35,7 +35,7 @@ the projected residual is not decided by the detectors of one step:
 the last round and flips at its ends) with nonzero winding. The theorems here bound the
 probability of a long relative polygon and of a winding closed polygon; whether the handed-over
 defects cause a logical error is decided by later steps (DKLP §6.2). Documented in
-`docs/paper-gaps/dklp_time_boundary.tex`.
+`docs/paper-gaps/dklp02_time_boundary.tex`.
 -/
 
 open Finset LabelledCycles

@@ -36,7 +36,7 @@ overhead is not constant, which is why Yamasaki–Koashi let `r_l` grow with the
 non-adaptive stabilizer gadgets with Pauli faults; locations act uniformly on the lanes of their
 registers; product lane semantics (`RCirc.out`); every rectangle uses fresh ancillas, so the
 qubit count is not the width of the circuit. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, registers (eq. `k_Q_l`), the proof of the threshold theorem

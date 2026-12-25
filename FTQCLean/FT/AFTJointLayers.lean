@@ -50,8 +50,8 @@ of the second, as in the source.
 `FT/AFTJoint.lean` (single-qubit faults between layers, pivot readout errors, ideal syndrome
 extraction); faults inside a layer are not modelled. All logical measurements are in the final
 round; feed-forward enters only through `tvDist_feedForward_le`, whose branch-wise bound is a
-hypothesis. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex` and
-`docs/paper-gaps/zhou_aft_adaptivity.tex`.
+hypothesis. Documented in `docs/paper-gaps/zhou24_aft_frame_model.tex` and
+`docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Matrix Pauli Finset
@@ -1080,7 +1080,7 @@ distribution. No layer hypothesis remains.
 
 **Scope restriction (noise model):** single-qubit faults between layers, pivot readout errors
 and ideal syndrome extraction, as in `FT/AFTJoint.lean`; non-adaptive circuits with all logical
-measurements in the final round. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+measurements in the final round. Documented in `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem surface_tvDist_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
     (L : FOp.StabLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
       (LOp.zeroStab (Fin B × SurfaceQubit m)))
@@ -1171,7 +1171,7 @@ check across the layer are not deterministic. This holds for every linear order 
 (the order only selects the `CZ` pairs). The source's fold `S` applies `S` on one diagonal
 sublattice and `S†` on the other (`AFT.FoldCode.foldSGatesB` with `AFT.surfaceFoldCode`), which
 gives `i ^ (1 + 3) = 1` (`AFT.surfaceFoldCode_signOK`). Recorded in
-`docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+`docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem foldSGates_surface_xCheck_neg (m : ℕ) [LinearOrder (SurfaceQubit (m + 1))] :
     CliffordCircuit.apply (foldSGates (surfaceFold (m + 1)))
         (GenPauli.ofX (surfaceCodeHZ (m + 1) (finProdFinEquiv (0, 0)) ∘ surfaceFold (m + 1)) :
@@ -1205,7 +1205,7 @@ joint-frame circuit is in its final round, so every stage reads the whole record
 (`AFT.FOp.StabLaw.tvDist_commit_born_le_zhou_final`).
 
 **Scope restriction (final logical measurements):** logical measurements before the last round
-are not modelled by `AFT.JointCircuit`; see `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+are not modelled by `AFT.JointCircuit`; see `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem tvDist_commit_born_le (hdet : C.DetOK)
     (L : FOp.StabLaw (LOp.circ C.ops) (LOp.zeroStab (Fin B × ι))) {N r₀ : ℕ}
     (σ : ((Fin B × Bool) × Lg) ≃ Fin N) (W : Fin r₀ → Fin N → F2)
@@ -1255,7 +1255,7 @@ the ideal readout. No layer hypothesis remains.
 
 **Scope restriction (noise model, final logical measurements):** as for `surface_tvDist_born_le`;
 all logical measurements are in the final round. Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+`docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem surface_tvDist_commit_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
     (L : FOp.StabLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
       (LOp.zeroStab (Fin B × SurfaceQubit m))) {N r₀ : ℕ}
@@ -1313,7 +1313,7 @@ with `N` rounds of feed-forward as the sum of the per-round bounds.
 on the committed outcome `a`, the remainder of the physical circuit is a non-adaptive circuit
 whose noisy committed readout has the law `K a`, with noise independent of `a`, is not derived
 from a labelled adaptive stabilizer circuit. Documented in
-`docs/paper-gaps/zhou_aft_adaptivity.tex`. -/
+`docs/paper-gaps/zhou24_aft_adaptivity.tex`. -/
 theorem tvDist_feedForward_le {α β : Type*} [Fintype α] [Fintype β] (P₁ Q₁ : α → ℝ)
     (K L : α → β → ℝ) (hQ₀ : ∀ a, 0 ≤ Q₁ a) (hQ₁ : ∑ a, Q₁ a = 1) (hK₀ : ∀ a b, 0 ≤ K a b)
     (hK₁ : ∀ a, ∑ b, K a b = 1) {ε : ℝ} (hε : ∀ a, tvDist (K a) (L a) ≤ ε) :

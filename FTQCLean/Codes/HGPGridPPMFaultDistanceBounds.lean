@@ -40,7 +40,7 @@ No correction of the source's claim is needed. **Scope restriction (one read-out
 fault model of Prop. `prop:fd`):** the bound is for the single-round fault model of
 `HomMeasFault` and one read-out ancilla logical; the `d` rounds of ancilla preparation, the mask
 step of the grid gadget and the outcome bookkeeping are not modelled. Recorded in
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 Source: Q. Xu et al., arXiv:2407.18490, §III.D.2 (Theorem `theorem:horizontal_PPMs_FT`) and
 §IV.A (Alg. `alg:HGP_grid_PPMs`); arXiv:2610.10731, SI, Prop. `prop:fd`.
@@ -279,7 +279,7 @@ include hA in
 `min(d(ker B), d(ker Aᵀ))`, the Tillich–Zémor bound on the `X`-distance of `hgp A B`.
 
 **Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem le_xFaultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2}
     (hz' : z' ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X.dual) :
     min (ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)))
@@ -321,7 +321,7 @@ undetected harmful set of `Z` faults is at least `min(d(ker A), d(ker Bᵀ))`, t
 Tillich–Zémor bound on the `Z`-distance of `hgp A B`; this is the source's `d_Z ≥ d`.
 
 **Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem le_zFaultDist (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2))
     (hT : (CSSCode.hgp A B).C_Z ≤ T) :
     min (ClassicalCode.minDist (LinearCode.ofCheck A : Set (nA → F2)))
@@ -346,7 +346,7 @@ ancilla operator, the least weight of an undetected harmful set of `X` faults is
 with `ancillaZ_mem`.
 
 **Scope restriction (one read-out logical):** see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem le_xFaultDist_gridAncillaZ {IB : Finset nB} {σ : Type*} (F : σ → Finset nB) (t : τ)
     (s : σ) :
     min (ClassicalCode.minDist (LinearCode.ofCheck B : Set (nB → F2)))
@@ -366,7 +366,7 @@ dual of the ancilla `X`-stabilizers and any `T ⊇ C_Z`, its least weight is at 
 and `B`.
 
 **Scope restriction (one read-out logical, the fault model of Prop. `prop:fd`):** see the module
-docstring and `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+docstring and `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem le_faultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2}
     (hz' : z' ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X.dual)
     (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2)) (hT : (CSSCode.hgp A B).C_Z ≤ T) :

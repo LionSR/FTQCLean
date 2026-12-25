@@ -21,7 +21,7 @@ elements modulo phases (`Clifford.ncard_phaseClasses_hierarchy_two_fin_one`,
 to its phase class *and* a sign, the phase being fixed up to sign because `(U X_j U†)² = 1`.
 The corrected bound is `|P_D / U(1)| ≤ (2 |P_{D−1} / U(1)|)^{2k}`
 (`Clifford.ncard_phaseClasses_hierarchy_add_two_le`). Documented in
-`docs/paper-gaps/bravyi_koenig_hierarchy_count.tex`.
+`docs/paper-gaps/bk13_hierarchy_count.tex`.
 
 ## Main definitions
 

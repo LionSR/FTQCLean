@@ -36,7 +36,7 @@ edge carries two half-edges.
 **Scope restriction (BE-15, distance):** the distance bounds of Panteleev and Kalachev
 (arXiv:2012.04068v2, Theorem 2, under their expansion hypotheses on the lifted Tanner code and its
 dual) and the random existence of good lifts are not formalized; the logical count here is exact
-and needs no hypothesis. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+and needs no hypothesis. Recorded in `docs/paper-gaps/be21_errata.tex`.
 
 **Local fix (E19):** the review lifts with "the adjacency matrix of the cycle graph of size `ℓ`"
 (§4.3, L558); the matrix is the incidence matrix `1 + x`, the check matrix of the cyclic
@@ -417,7 +417,7 @@ theorem tannerMatrix_mulVec_eq_zero_iff (inc : V → ι → E) (h : Matrix (Fin 
 code (arXiv:2012.04068v2, §IV; Breuckmann–Eberhardt, §4.3, L557–558, App. A.5, L1066–1067).
 
 **Local fix (E19):** the second factor is the incidence matrix `1 + s` of the cycle graph, not
-its adjacency matrix as printed at L558 (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`).
+its adjacency matrix as printed at L558 (`docs/paper-gaps/be21_errata.tex`).
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/lifted_product> -/
 def pkCode (inc : V → ι → E) (σ : V → ι → G) (h : Matrix (Fin r) (ι) F2) (s : G) :

@@ -44,7 +44,7 @@ restrictions to the components touched by `Ψ`.
 core only. The source's conclusion that the residual is a local stochastic error of rate
 controlled by the syndrome noise, and its iteration over rounds, are proved from it through the
 witnesses of `FT/Decoding/SSFWitness*.lean`. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17.
+`docs/paper-gaps/be21_errata.tex`, section BE-17.
 
 Source: O. Fawzi, A. Grospellier and A. Leverrier, *Constant overhead quantum fault-tolerance
 with quantum expander codes*, arXiv:1808.03821, §§3.2 and 4; N. P. Breuckmann and
@@ -91,7 +91,7 @@ in a connected set `C` with `|C| < d` and `|C| ≤ (1 + M Δ) |C ∩ Φ|` on whi
 acts.
 
 **Scope restriction (FGL single-shot, deterministic core):** see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17. -/
+`docs/paper-gaps/be21_errata.tex`, section BE-17. -/
 theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2)
     (𝓕 : Finset (ι → F2)) (S : Submodule F2 (ι → F2)) (G : SimpleGraph ι) {c W M Δ d : ℕ}
     (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q')
@@ -324,7 +324,7 @@ equivalent modulo the `Z`-stabilizers to a vector supported on connected sets of
 `min(m₁, m₂) + 1` qubits, of density at least `1 / k` in `Φ`, each acted on by a check of `Ψ`.
 
 **Scope restriction (FGL single-shot, deterministic core):** see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17. -/
+`docs/paper-gaps/be21_errata.tex`, section BE-17. -/
 theorem exists_ssfDecoder_hgp_noisy_of_sparse {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ₁ δ₂ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ₁ δ₂)
     (Φ : Finset ((n₁ × n₂) ⊕ (r₁ × r₂))) (Ψ : Finset (r₁ × n₂))

@@ -37,7 +37,7 @@ support of `C₁`, so `|A| ≥ s₁ d₂` with `s₁` the support size of `C₁`
 when no coordinate of `C₁` and `C₂` vanishes identically, `max {n₁ d₂, n₂ d₁} ≤ |A|`
 (`yoder_max_le_card_qubits`), so the printed bound holds for such codes
 (`yoder_min_le_card_qubits`); it fails only when a coordinate vanishes on every codeword.
-Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+Recorded in `docs/paper-gaps/be21_errata.tex`.
 
 ## Main definitions
 
@@ -554,7 +554,7 @@ omit [DecidableEq k] [DecidableEq n₁] [DecidableEq n₂] in
 arXiv:2103.06309v2, §5.2, L659; Yoder, arXiv:1901.06319). **Scope restriction:** the bound
 `min {n₁ d₂, d₁ n₂} ≤ n` holds when no coordinate vanishes on every codeword of `C₁` or `C₂`;
 without this it fails (`printed_qubit_bound_false`, E13 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+`docs/paper-gaps/be21_errata.tex`). -/
 theorem yoder_min_le_card_qubits (hG₁ : G₁.rank = Fintype.card k)
     (hG₂ : G₂.rank = Fintype.card k) (hQ : Q.rank = Fintype.card k) {d₁ d₂ : ℕ}
     (hd₁ : (d₁ : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofGenerator G₁ : Set (n₁ → F2)))

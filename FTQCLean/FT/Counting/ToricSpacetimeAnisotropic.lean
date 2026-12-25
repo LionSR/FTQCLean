@@ -30,7 +30,7 @@ geometric decay at rate `ρ`; such a vector with `ρ < 1` exists exactly when
 
 **Local fix (constants):** DKLP leave the anisotropic count open (they suggest the de Gennes
 correspondence, eq. (partition)); the region here comes from the crude non-backtracking count.
-Documented in `docs/paper-gaps/dklp_path_counting.tex`.
+Documented in `docs/paper-gaps/dklp02_path_counting.tex`.
 -/
 
 open Finset

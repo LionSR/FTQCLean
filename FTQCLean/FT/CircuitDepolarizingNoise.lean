@@ -41,7 +41,8 @@ stochasticity of the set of faulty gate and measurement locations. Theorem
 converts this into local stochastic syndrome-data noise at rate `Δ 2^{Δ+1} p^{1/(2Δ+2)}` after
 propagation through the depth-`Δ` syndrome extraction circuit, is a cited result; the propagation
 is proved, with the rate of a general depth-`Δ` circuit, in
-`FT/SyndromeExtractionNoisePropagation.lean`; see `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`FT/SyndromeExtractionNoisePropagation.lean`; see
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset

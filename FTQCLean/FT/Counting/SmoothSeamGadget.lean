@@ -45,7 +45,7 @@ of the data of the computation), and, when magic states are consumed, the factor
 **Scope restriction (seam gadgets):** a split fails only through a wrong seam parity at the cut
 (the frame bit of the outgoing patches); logical errors of the merged patch during its rounds, and
 the preparation and readout of the CNOT ancilla, are separate gadgets; the reference layers of the
-seam models are perfect. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+seam models are perfect. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles Matrix

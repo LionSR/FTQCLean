@@ -43,7 +43,7 @@ The conversion keeps the outcome `+1` of the `Z ⊗ Z` measurement and is normal
 probability, as in §3, where a failed attempt is repeated with a fresh pair. The walk is not
 post-selected: an aborted walk contributes nothing, and its weight is bounded by the budget.
 The conversion holds up to the global phase `e^{iπ/12}` (`hadamard_gammaKet`), which does not
-change the state; this is recorded in `docs/paper-gaps/bravyi_kitaev_t_gadget_phase.tex`.
+change the state; this is recorded in `docs/paper-gaps/bk05_t_gadget_phase.tex`.
 
 Source: S. Bravyi, A. Kitaev, *Universal quantum computation with ideal Clifford gates and noisy
 ancillas*, quant-ph/0403025v2, Theorem 1 and §3 (the conversion of `T`-type states to

@@ -23,7 +23,7 @@ location of a block on fresh qubits is preceded on its qubits only by locations 
 
 **Scope restriction (ancilla-only verified preparation):** the hypotheses `hanc` and `hfirst`
 on the selected locations of error correction, as in `Gadgets.siteAcc_ec_iff`; documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1 and
 Section 14.5.2; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7.

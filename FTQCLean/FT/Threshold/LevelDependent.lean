@@ -28,7 +28,7 @@ for codes correcting `t ≥ 1` errors with the rate `(p₀/p_th)^{(t+1)^l} p_th`
 (and the fault-tolerance conditions it relies on) is given only for `t = 1`; the hypothesis
 `n_l = exp(O(poly l))` is not used, only the bound on the constants `A(l)`. This file states the
 case `t = 1`, with the sharp condition `∑ 2^{-l} log A(l) < ∞` in place of the polynomial growth
-hypothesis. Documented in `docs/paper-gaps/yamasaki_koashi_general_threshold.tex`.
+hypothesis. Documented in `docs/paper-gaps/yk22_general_threshold.tex`.
 
 ## Main definitions
 
@@ -293,7 +293,7 @@ circuit is within `T (2^{2α} p)^{2^L} / 2^{α (L + 2)}` of the ideal outcome di
 `M L`, where `T` is the number of locations of `M L`.
 
 **Local fix:** the case `t = 1` of the printed theorem; see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`. -/
+`docs/paper-gaps/yk22_general_threshold.tex`. -/
 theorem totalVariationDistance_out_ideal_le_of_le_two_rpow_mul
     (M : ∀ m, NoisyCircuit (Loc m) Out) {c : ℕ → ℝ} {α p : ℝ} (hp : 0 ≤ p) (L : ℕ)
     [Fintype (Loc L)] (hc0 : ∀ m < L, 0 ≤ c (m + 1))

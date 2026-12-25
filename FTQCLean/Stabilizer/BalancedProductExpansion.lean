@@ -42,7 +42,7 @@ argument.
 **Scope restriction (BE-16, spectral bound and size of `H`):** the spectral bound is a hypothesis;
 the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs (quoted in the source) is not
 proved, and the `Ω(n^{3/5})` bound is not derived. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
+`docs/paper-gaps/be21_errata.tex`, section BE-16.
 
 ## Main statements
 
@@ -652,7 +652,7 @@ least `⌈γ |H|⌉`, `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`, `w = 2 max(|
 **Scope restriction (BE-16, spectral bound and size of `H`):** the spectral bound is a
 hypothesis (the Ramanujan property of the Lubotzky–Phillips–Sarnak graphs is quoted, not
 proved), and the bound is linear in `|H|`, not the `Ω(n^{3/5})` of arXiv:2012.09271, §VI. See
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16. -/
+`docs/paper-gaps/be21_errata.tex`, section BE-16. -/
 theorem le_distance_beCode_of_isSpectralBound {r : ℕ} (t : J → G)
     (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {lam : ℝ}
     (hlam : 0 ≤ lam) (hspec : (cayleyAdj t).IsSpectralBound lam) {d d' : ℕ} (hd : 0 < d)
@@ -696,7 +696,7 @@ and `β = cayleyTannerBeta Δ lam α d d' r` the distance is at least `⌈γ |H|
 `lam`, `d`, `d'` and `r`.
 
 **Scope restriction (BE-16, spectral bound and size of `H`):** as for
-`le_distance_beCode_of_isSpectralBound`; see `docs/paper-gaps/breuckmann_eberhardt_errata.tex`,
+`le_distance_beCode_of_isSpectralBound`; see `docs/paper-gaps/be21_errata.tex`,
 section BE-16. -/
 theorem le_distance_beCode_of_isSpectralBound' {r : ℕ} (t : J → G)
     (h : Matrix (Fin r) (J ⊕ J) F2) {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {lam : ℝ}

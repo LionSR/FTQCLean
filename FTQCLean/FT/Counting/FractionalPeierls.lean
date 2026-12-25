@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 The Peierls bound `SimpleGraph.prob_exists_halfFaulty_connected_le` controls connected clusters
 on which at least half of the locations are faulty. The cluster route for overlapping recovery
 (Dennis–Kitaev–Landahl–Preskill, arXiv:quant-ph/0110143, §6.2, as analysed in
-`docs/paper-gaps/dklp_window_recovery.tex`) produces clusters on which only a fraction `1/k`
+`docs/paper-gaps/dklp02_window_recovery.tex`) produces clusters on which only a fraction `1/k`
 (there `1/6`) of the locations is faulty. This file proves the bound once for every `k ≥ 1`.
 
 A cluster `C` of `s` locations with `s ≤ k |C ∩ Φ|` contains a faulty subset of

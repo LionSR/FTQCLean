@@ -68,7 +68,7 @@ one `X`-type and one `Z`-type logical representative (`X̄_j X̄_{j'}`, `Z̄_{k�
 stacked with the strip along their `Z̄` boundaries, so the measured product is `Z̄₀ ⋯ Z̄_R` of all
 patches (a sub-product is the same layout on fewer patches; mixed `X`/`Z` products and the twist
 of the `Y` measurement are not treated); faults are not modelled. See
-`docs/paper-gaps/horsman_merge_logical_level.tex`.
+`docs/paper-gaps/hfdv12_merge_logical_level.tex`.
 -/
 
 open Matrix FTQCLean.Cert

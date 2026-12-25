@@ -57,7 +57,7 @@ models: the reference after the cut belongs to the next gadget). The library's o
 last layer a boundary), on which the merged-patch crossing has no distance
 (`exists_short_crossing_last`); the decoder of the merge followed by the split is a
 minimum-weight decoder of the rectangle (`exists_minDec`), not a decoder of a seam readout model
-of the library. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+of the library. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles

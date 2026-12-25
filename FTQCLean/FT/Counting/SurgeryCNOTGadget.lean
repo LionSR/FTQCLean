@@ -34,7 +34,7 @@ admits (`3 d³`), and its logical observable is not the seam parity of the seam 
 neither existing witness applies; the elimination is a distance statement for the inherited
 logical string on the seam decoding graph. The preparation is a planar memory whose final round
 is taken perfect (the convention of the seam models: a boundary round belongs to the neighbouring
-gadget). See `docs/paper-gaps/dklp_surgery_seams.tex`. The merged-patch memory hypothesis is
+gadget). See `docs/paper-gaps/dklp02_surgery_seams.tex`. The merged-patch memory hypothesis is
 discharged in `FTQCLean.FT.Counting.MergedPatchMemory` (`IsMergedPatchMemory.witnessed`,
 `surface_threshold_surgery_merged`), for a merged patch given as a rectangular planar code.
 -/

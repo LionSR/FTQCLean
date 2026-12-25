@@ -37,7 +37,7 @@ entangling them (as well as applying `Z` gates)"), whose vertex labels are not i
 circuit here is an encoding circuit of the same state from `|+⟩` and `|0⟩` inputs by physical
 `CNOT` and `Z` gates, not the figure's gate sequence. The blocks are prepared independently; the
 prepared state of the `2^D` blocks is defined as the product of the block states. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Matrix Finset

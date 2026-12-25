@@ -13,7 +13,7 @@ half-edge per round (`UnionFind.grow`). The proof of Theorem 1 charges each roun
 an odd cluster to a newly grown half-edge of the error. For this charge to be counted once, a
 newly grown half-edge must not be grown by two different odd clusters in the same round. This
 file proves that it is not, by a parity invariant of the growth; the source does not state it
-(`docs/paper-gaps/dn_cluster_diameter.tex`).
+(`docs/paper-gaps/dn17_cluster_diameter.tex`).
 
 In the subdivided graph (`UnionFind.halfGraph`) a cluster is *saturated* (`IsSaturated`) if
 every half-edge at each of its vertices is grown, and *tip-free* (`IsTipFree`) if every

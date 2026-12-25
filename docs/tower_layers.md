@@ -171,7 +171,7 @@ check (`Reflect.Num.passesFilter_of_lookOK`, `Reflect.Num.decodes_of_lookOK`).
   Its fields `prep`, `frameLogical`, `tracked` are still the `IsFT.prep`, `IsFrameLogical`,
   `IsTracked` statements (an instance proves them through 2a and 2d).
 * Postselected preparations (`FT/Tower/Post/`; Gottesman §14.5.2, AGP §6 and §8.3; deviation
-  recorded in `docs/paper-gaps/agp_postselected_preparation.tex`). Frame level
+  recorded in `docs/paper-gaps/agp05_postselected_preparation.tex`). Frame level
   (`Post/Prep.lean`): PPP and PCP on accepted branches (`PrepGadget.IsPPPPost`,
   `IsPCPPost`), repeat until acceptance with `m + 1` attempts (`PrepGadget.attempts`), which has
   PPP and PCP at `t ≤ m` when every rejected branch has a fault (`isPPP_attempts`,
@@ -496,7 +496,7 @@ arXiv:2207.08826v3, eq. `k_Q_l`). It adds to the core and changes nothing in it.
   (`Q15.card_compile_q`), the largest rectangle `891` (`CSS.rectBound_le`, `Q15.rectBound_le`),
   and at most `15^L |Q| + 210 L 891^L |Loc|` qubits after `L` levels.
 
-The scope is in `docs/paper-gaps/yamasaki_koashi_registers.tex`: product lane semantics, uniform
+The scope is in `docs/paper-gaps/yk22_registers.tex`: product lane semantics, uniform
 lanes, the noiseless register law derived from per-gadget logical data (`RGadgets.IsLogical`),
 derived in turn from tableau certificates (`RGadgets.RTableauCert0`), and no gadget set of `Q_r`
 constructed (its code-specific checks, fault-free certificates, rules and decoders are hypotheses

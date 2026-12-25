@@ -63,7 +63,7 @@ at most one in each coordinate, the logical gate `J₂† U J₁` is a Clifford 
 `mem_hierarchy_of_isLocalityPreserving_torus`.
 
 **Local fix (asymptotic condition made explicit):** the source's "`L` large enough" is the
-condition `(60 ρ + 28)^2 < 2m + 1` (`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+condition `(60 ρ + 28)^2 < 2m + 1` (`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem mem_clifford_of_isLocalityPreserving_rotatedSurfaceCode (m : ℕ)
     (L₁ L₂ : (rotatedSurfaceCode m).toStabCode.LogicalFrame κ) (z₁ : L₁.ZeroState)
     (z₂ : L₂.ZeroState) {Γ : SimpleGraph (Fin (2 * m + 1) × Fin (2 * m + 1))}
@@ -245,7 +245,7 @@ provided `2 (60 ρ + 28)^2 < L`. This is the instance `D = 2`, `w = 2`, `μ = 2`
 `mem_hierarchy_of_isLocalityPreserving_torus`.
 
 **Local fix (asymptotic condition made explicit):** the source's "`L` large enough" is the
-condition `2 (60 ρ + 28)^2 < L` (`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+condition `2 (60 ρ + 28)^2 < L` (`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem mem_clifford_of_isLocalityPreserving_toricCode {L : ℕ} [NeZero L] (hL : 2 ≤ L)
     (L₁ L₂ : (toricLatticeCode L hL).toStabCode.LogicalFrame κ) (z₁ : L₁.ZeroState)
     (z₂ : L₂.ZeroState) {Γ : SimpleGraph (Edge L)}

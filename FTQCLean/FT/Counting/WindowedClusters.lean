@@ -14,7 +14,7 @@ each window computes a minimal chain `E'`, acts on the part it trusts, and hands
 the rest (`E'_keep`) to the next window. `FTQCLean.FT.Counting.WindowedRecovery` proves the
 consistency of the committed corrections and the per-window polygon bound; the implication from
 a logical failure of the windowed decoder to a rare event was left open. This file proves it by
-the cluster route recorded in `docs/paper-gaps/dklp_window_recovery.tex` (section "A cluster
+the cluster route recorded in `docs/paper-gaps/dklp02_window_recovery.tex` (section "A cluster
 route").
 
 Window `k` has the residual `R_k = (F ∩ Λ_k) ∆ D_k` (`windowResidualAt`). The *carried part*
@@ -56,7 +56,7 @@ connected sets of fewer than `ℓ` (or `2ℓ`) labels; they are derived for the 
 in `FTQCLean.FT.Counting.ToricSlabSchedule`. The bad event is controlled at
 fraction `1/6`, so the threshold `(2 e Δ) ^ (-6)` (`(20 e) ^ (-6)` on the toric spacetime
 lattice, `Toric.TimeBoundary.prob_clusterBad_le`) is far below the per-window polygon bound.
-Documented in `docs/paper-gaps/dklp_window_recovery.tex`.
+Documented in `docs/paper-gaps/dklp02_window_recovery.tex`.
 -/
 
 namespace LabelledCycles
@@ -111,7 +111,7 @@ end WindowSchedule
 /-! ### Hypotheses -/
 
 /-- **Geometric hypotheses on a window schedule** (DKLP §6.2 with time slabs; see
-`docs/paper-gaps/dklp_window_recovery.tex`, "A cluster route"). They say, for the label graph
+`docs/paper-gaps/dklp02_window_recovery.tex`, "A cluster route"). They say, for the label graph
 `labelGraph ends`, that commit slabs are long and far from the open future face:
 
 * `com_sub`, `early`: a window commits only its own labels, and no later window may use a label
@@ -151,7 +151,7 @@ structure IsMinWindowDecoder (ends : ι → V × V) (W : WindowSchedule ι V n)
   min : ∀ F j G, G ⊆ W.lab j → (∀ v, W.int j v → marks ends G v = windowTarget ends W dec F j v) →
     (windowOutput ends W dec F j).card ≤ G.card
 
-/-- **The bad event at fraction `1/6`** (`docs/paper-gaps/dklp_window_recovery.tex`): some
+/-- **The bad event at fraction `1/6`** (`docs/paper-gaps/dklp02_window_recovery.tex`): some
 connected set `X` of at least `ℓ` labels has `|X| ≤ 6 |X ∩ F|`. -/
 def ClusterBad (ends : ι → V × V) (ℓ : ℕ) (F : Finset ι) : Prop :=
   ∃ X : Finset ι, ℓ ≤ X.card ∧ (labelGraph ends).IsConnectedFinset X ∧ X.card ≤ 6 * (X ∩ F).card
@@ -175,7 +175,7 @@ theorem IsMinWindowDecoder.toCost {ends : ι → V × V} {W : WindowSchedule ι 
     IsMinCostWindowDecoder ends W dec (fun _ => 1) :=
   ⟨hD.lab, hD.syn, fun F j G hG hGv => by simpa using hD.min F j G hG hGv⟩
 
-/-- **The bad event at cost fraction `1/6`** (`docs/paper-gaps/dklp_window_recovery.tex`, the
+/-- **The bad event at cost fraction `1/6`** (`docs/paper-gaps/dklp02_window_recovery.tex`, the
 cluster route with costs): some connected set `X` of at least `ℓ` labels carries at least a sixth
 of its cost on faulty labels, `∑_{X} c ≤ 6 ∑_{X ∩ F} c`. -/
 def ClusterBadCost (ends : ι → V × V) (ℓ : ℕ) (c : ι → ℝ) (F : Finset ι) : Prop :=
@@ -351,7 +351,7 @@ section Induction
 variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
   {dec : Fin n → (V → F2) → Finset ι} {F : Finset ι} {ℓ : ℕ} {c : ι → ℝ}
 
-/-- The inductive invariant of window `k` (`docs/paper-gaps/dklp_window_recovery.tex`, claims
+/-- The inductive invariant of window `k` (`docs/paper-gaps/dklp02_window_recovery.tex`, claims
 (i) and (ii)): `E_k ⊆ κ_k`; `R'_k` is closed at the interior of window `k`; its components have
 fewer than `ℓ` labels; and each label of `E_k` comes from a short component of the previous
 window that meets the previous commit set. -/
@@ -635,7 +635,7 @@ theorem short_of [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
   linarith
 
 /-- **The deterministic claim of the cluster route** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`, claims (i) and (ii)). Off the bad event, the
+`docs/paper-gaps/dklp02_window_recovery.tex`, claims (i) and (ii)). Off the bad event, the
 invariant holds at every window. -/
 theorem adjusted_invariant [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
@@ -724,7 +724,7 @@ theorem carried_n_eq_empty [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     exact subset_empty.mp this
 
 /-- **The global residual on the first `m` commit sets** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`): off the bad event it is the symmetric difference of
+`docs/paper-gaps/dklp02_window_recovery.tex`): off the bad event it is the symmetric difference of
 the pieces of the first `m` windows, corrected by the carried part `E_m`. -/
 theorem residual_inter_comBelow [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     (hD : IsMinCostWindowDecoder ends W dec c) (hc : ∀ i, 0 ≤ c i)
@@ -768,7 +768,7 @@ theorem residual_inter_comBelow [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
     rfl
 
 /-- **The global residual is a sum of short closed pieces** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`, last step of the cluster route): off the bad event,
+`docs/paper-gaps/dklp02_window_recovery.tex`, last step of the cluster route): off the bad event,
 the residual `F ∆ K_n` of the committed corrections is the symmetric difference of the pieces
 of all windows. -/
 theorem residual_eq_symmAcc [Finite ι] (hS : ClusterSchedule ends bd W ℓ)
@@ -848,7 +848,7 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
 
 /-- **No logical failure off the bad event, with costs** (DKLP §6.2, toric.tex lines 1043–1061,
 with the window decoders minimising the weight of eq. (weight);
-`docs/paper-gaps/dklp_window_recovery.tex`). If an observable is additive over symmetric
+`docs/paper-gaps/dklp02_window_recovery.tex`). If an observable is additive over symmetric
 differences and vanishes on every connected set of fewer than `ℓ` labels that is closed relative
 to the boundary, it vanishes on the global residual `F ∆ K_n` of the minimum-cost windowed
 decoder (nonnegative costs `c`) whenever no connected set `X` of at least `ℓ` labels has
@@ -878,7 +878,7 @@ theorem logical_eq_zero_of_not_badCost [Finite ι] {M : Type*} [AddCommGroup M]
     exact dist _ hcl hconn hs
 
 /-- **No logical failure off the bad event** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`). If an observable is additive over symmetric
+`docs/paper-gaps/dklp02_window_recovery.tex`). If an observable is additive over symmetric
 differences and vanishes on every connected set of fewer than `ℓ` labels that is closed relative
 to the boundary, it vanishes on the global residual `F ∆ K_n` of the windowed decoder whenever
 no connected set `X` of at least `ℓ` labels has `|X| ≤ 6 |X ∩ F|`. -/
@@ -902,7 +902,7 @@ variable {ends : ι → V × V} {bd : V → Prop} {W : WindowSchedule ι V n}
 
 open scoped Classical in
 /-- **Logical failure of the windowed decoder** (DKLP §6.2, by the cluster route of
-`docs/paper-gaps/dklp_window_recovery.tex`). Under the schedule hypotheses `ClusterSchedule` and
+`docs/paper-gaps/dklp02_window_recovery.tex`). Under the schedule hypotheses `ClusterSchedule` and
 minimum-cardinality window decoders, let `φ` be an observable additive over symmetric differences
 that vanishes on every connected set of fewer than `ℓ ≥ 1` labels closed relative to the
 boundary. If the label graph has degree at most `Δ ≥ 1` and the noise is local stochastic of
@@ -930,7 +930,7 @@ theorem prob_logical_windowed_le [Fintype ι] {M : Type*} [AddCommGroup M]
 open scoped Classical in
 /-- **Logical failure of the minimum-cost windowed decoder** (DKLP §6.2, toric.tex
 lines 1043–1061, with the window decoders minimising the weight of eq. (weight), lines 751–772;
-cluster route of `docs/paper-gaps/dklp_window_recovery.tex`). Under the schedule hypotheses
+cluster route of `docs/paper-gaps/dklp02_window_recovery.tex`). Under the schedule hypotheses
 `ClusterSchedule` and minimum-cost window decoders with nonnegative costs `c`, let `φ` be an
 observable additive over symmetric differences that vanishes on every connected set of fewer than
 `ℓ ≥ 1` labels closed relative to the boundary. If the label graph has degree at most `Δ ≥ 1` and

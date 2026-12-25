@@ -51,7 +51,7 @@ strings of each kind carry the pairing of a full logical frame of the `N` encode
 joined by one strip, not an arbitrary planar region with `2N + 2` boundary segments; the
 identification is through the commutation pattern and the products of the strings (pairing with
 `xEdge`, `zEdge`), not through an explicit isomorphism of the logical space with `N` qubits. See
-`docs/paper-gaps/litinski_multicorner_patch.tex`.
+`docs/paper-gaps/litinski19_multicorner_patch.tex`.
 -/
 
 open Matrix

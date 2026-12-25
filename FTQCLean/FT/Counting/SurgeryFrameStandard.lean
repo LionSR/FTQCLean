@@ -34,7 +34,7 @@ surgery CNOT. This file packages these into a class where the injection is not d
 splits of the surgery CNOT) still enter by the definition of `cnotInject`; the library states the
 split only as an exact code deformation of stabilizer groups, with no decoded-outcome identity.
 The ancilla preparation bit `3` is the `|+̄⟩` preparation of `prepX_decoded` composed with the
-CNOT's merges. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+CNOT's merges. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix LatticeSurgery

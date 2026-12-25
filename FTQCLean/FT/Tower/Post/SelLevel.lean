@@ -48,7 +48,7 @@ accepted when the decoded record passes on every record of the fault-free circui
 **Scope restriction (deterministic acceptance):** the acceptance of an attempt is a function of
 the faults, on every fault-free record; the discarded attempts do not act on the rest of the
 circuit, and the used one is relabelled onto the qubits of attempt `0`. As for
-`Gadgets.selModelE`; documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+`Gadgets.selModelE`; documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **One level** (`Gadgets.selLevelOneEquiv`, `Gadgets.effT_one_toSelE`,
 `Gadgets.levelReduces_selLevel_one_selModelE`, `Gadgets.levelReduces_selModelE_selLevel_one`):
@@ -269,7 +269,7 @@ the fault path and acting on the qubits of the location of `G.compile^[k] C` the
 of; the outcome distribution is that of `G.compile^[k] C` with the effective fault.
 
 **Scope restriction (deterministic acceptance):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 def selLevel [Fintype Out] [DecidableEq Out] (k : ℕ) (C : Circ Out) :
     NoisyCircuit (G.SLoc R m k C) Out where
   Real Φ := {F : G.SLoc R m k C → Symp (G.compile^[k] C).Q F2 // (∀ y ∉ Φ, F y = 0) ∧

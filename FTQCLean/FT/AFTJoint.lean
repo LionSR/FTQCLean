@@ -62,7 +62,7 @@ an `AFT.SectorCircuit` whose layers are those block matrices. Its transversal di
 errors between the layers and readout errors on a pivot qubit; faults inside a layer and of the
 syndrome-extraction circuit are not modelled. The code must be fold-symmetric (`X` checks are the
 `Z` checks composed with `σ`, `X̄ = Z̄ ∘ σ`). Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Pauli Finset

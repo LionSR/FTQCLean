@@ -41,7 +41,7 @@ parities of `K_j` at the interior of window `j` are the *carried defects* (DKLP:
 The logical failure bound for the windowed decoder is proved by a cluster argument in
 `FTQCLean/FT/Counting/WindowedClusters.lean` (`prob_logical_windowed_le_linear`), which handles
 the carried defects that the polygon bound of this file does not control. Its remaining
-restrictions are recorded in `docs/paper-gaps/dklp_window_recovery.tex`.
+restrictions are recorded in `docs/paper-gaps/dklp02_window_recovery.tex`.
 -/
 
 namespace LabelledCycles

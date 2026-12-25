@@ -28,7 +28,7 @@ Two linear-algebra ingredients of the decoding strategy for transversal logical 
 
 **Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit; the
 feed-forward of the SI, which changes the circuit with the committed values, is not modelled. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex`.
+`docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

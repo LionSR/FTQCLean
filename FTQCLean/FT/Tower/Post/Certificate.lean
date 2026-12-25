@@ -37,7 +37,7 @@ theorem for the tower `pauliModel (G.compile^[k] C₀)` with rejecting preparati
 the threshold theorem with repeat until success is proved for abstract level reductions in
 `FTQCLean.FT.Tower.Post.Threshold`, and one level of encoding with a selection operation on top
 of the fragments in `FTQCLean.FT.Tower.Post.Select`. Documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Section 14.5.2, Theorem 10.4, Definitions 10.10–10.18; Aliferis–Gottesman–Preskill,

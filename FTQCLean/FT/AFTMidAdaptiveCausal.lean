@@ -32,8 +32,8 @@ are the same in both branches.
 
 **Scope restriction (deferred idle measurement, noise model):** the remaining restrictions of
 `AFT.SurfaceMidProgram.tvDist_born_le`: single-qubit faults between layers, pivot readout errors
-and ideal syndrome extraction. See `docs/paper-gaps/zhou_aft_adaptivity.tex` and
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+and ideal syndrome extraction. See `docs/paper-gaps/zhou24_aft_adaptivity.tex` and
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset Matrix
@@ -398,7 +398,7 @@ the ideal outcomes is proved (`idealPrefixCausal`).
 
 **Scope restriction (deferred idle measurement, noise model):** single-qubit faults between
 layers, pivot readout errors and ideal syndrome extraction. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem tvDist_born_le_adaptive {w : Finset P.schedule.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9) :
     tvDist (P.noisyLaw w) P.idealLaw ≤

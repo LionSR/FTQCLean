@@ -67,7 +67,7 @@ distance the stacked layout is proved in `FTQCLean/FT/LatticeSurgeryMultiLayout.
 (`stripProtocol_ok`).
 The deformation framework tracks one logical pair (`X̄₀ X̄₁`, `Z̄₁`), the other
 logical operators commuting with the measurement are not tracked; faults are not modelled. See
-`docs/paper-gaps/horsman_merge_logical_level.tex`.
+`docs/paper-gaps/hfdv12_merge_logical_level.tex`.
 -/
 
 open Matrix FTQCLean.Cert CodeDeformation PatchRotation

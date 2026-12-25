@@ -173,6 +173,26 @@ RENAMES: dict[str, str] = {
     "zhou_aft_adaptivity": "zhou24_aft_adaptivity",
     "zhou_aft_boundary_cluster": "zhou24_aft_boundary_cluster",
     "zhou_aft_frame_model": "zhou24_aft_frame_model",
+    # Notes added on main before the merge with the source-key registry.
+    "abo7_coherent_readout_support": "abo08_coherent_readout_support",
+    "abo7_logical_choi_certificate": "abo08_logical_choi_certificate",
+    "abo7_native_pipeline_readout": "abo08_native_pipeline_readout",
+    "abo7_native_terminal_readout": "abo08_native_terminal_readout",
+    "abo7_noisy_successor_terminal": "abo08_noisy_successor_terminal",
+    "abo7_owned_pipeline_output": "abo08_owned_pipeline_output",
+    "abo7_owned_recovery_chain_readout": "abo08_owned_recovery_chain_readout",
+    "abo7_paired_decoder_movement": "abo08_paired_decoder_movement",
+    "abo7_paired_faulty_readout": "abo08_paired_faulty_readout",
+    "abo7_paired_physical_choi": "abo08_paired_physical_choi",
+    "abo7_paired_readout_instrument": "abo08_paired_readout_instrument",
+    "abo7_recursive_polynomial_readout": "abo08_recursive_polynomial_readout",
+    "abo7_shared_readout_occurrences": "abo08_shared_readout_occurrences",
+    "abo7_unconditional_readout_cq": "abo08_unconditional_readout_cq",
+    "agp_cnot_exrec_order": "agp05_cnot_exrec_order",
+    "dhlv_decoder_robust": "dhlv22_decoder_robust",
+    "dhlv_systolic_step1": "dhlv22_systolic_step1",
+    "fgl_parallel_rounds": "fgl18_parallel_rounds",
+    "fowler_line_rates": "fowler12_line_rates",
 }
 
 REF_RE = re.compile(r"paper-gaps/([A-Za-z0-9_\-]+)\.tex")

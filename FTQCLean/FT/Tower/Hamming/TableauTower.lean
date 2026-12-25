@@ -20,7 +20,7 @@ follow from tracking on every lane.
 
 **Scope restriction (Hamming gadgets as hypotheses):** the register gadgets of `Q_{l+2}`, their
 tableau certificates and the bound on their exRecs remain hypotheses; no gadget set of `Q_r`
-with `K_r > 1` is constructed. Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+with `K_r > 1` is constructed. Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, Section `sec:constant_overhead`, Theorem
 `general_logical_error_rate`, eqs. `bound`, `p_th` and `p_L`, with `r_l = l + 2`.

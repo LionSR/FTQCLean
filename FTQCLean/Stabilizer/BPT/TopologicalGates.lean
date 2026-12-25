@@ -25,7 +25,7 @@ placed at the vertices of a graph, with the geometric input as hypotheses:
   nested commutator stays where it was, and it acts trivially on a region once one of its Pauli
   representatives avoids a neighbourhood of the region of radius the current light cone
   (`BravyiKoenig.physNested_avoid`). This replaces the support argument printed for `D > 2`
-  (see `docs/paper-gaps/bravyi_koenig_topological_gates.tex`);
+  (see `docs/paper-gaps/bk13_topological_gates.tex`);
 * a layer of disjoint gates of range `r` is locality preserving with radius `r`, and a circuit of
   depth `h` with radius `h r` (`BravyiKoenig.isLocalityPreserving_circuit`);
 * Theorem 1 in the general form for morphisms
@@ -44,7 +44,7 @@ operators off the thickened regions, the correctability (in the operator sense: 
 supported on the region compresses to a scalar) of the last region, and the partition into
 `D + 1` regions are hypotheses of the main theorems. Their derivation for topological
 stabilizer codes on `[1, L]^D` (Cleaning Lemma, Union Lemma, the simplicial partition) is not
-composed here. Documented in `docs/paper-gaps/bravyi_koenig_topological_gates.tex`.
+composed here. Documented in `docs/paper-gaps/bk13_topological_gates.tex`.
 -/
 
 open Matrix
@@ -584,7 +584,7 @@ topological stabilizer codes on `[1, L]^D` and constant-depth circuits, for larg
 cleaning of the logical Pauli operators off the thickened regions, the correctability of `C`, and
 the partition into `D + 1` regions are hypotheses; their derivation for topological stabilizer
 codes (Cleaning Lemma, Union Lemma and the simplicial partition) is not composed.
-Documented in `docs/paper-gaps/bravyi_koenig_topological_gates.tex`. -/
+Documented in `docs/paper-gaps/bk13_topological_gates.tex`. -/
 theorem mem_hierarchy_of_isLocalityPreserving {J₁ J₂ : Matrix (V → F2) (κ → F2) ℂ}
     (hJ₁ : J₁ᴴ * J₁ = 1) (hJ₂ : J₂ᴴ * J₂ = 1) {U : Matrix (V → F2) (V → F2) ℂ}
     (hU : U ∈ unitaryGroup (V → F2) ℂ) (hmor : U * (J₁ * J₁ᴴ) * Uᴴ = J₂ * J₂ᴴ) {ρ : ℕ}
@@ -812,7 +812,7 @@ theorem isLocalityPreserving_mono {W : Matrix (V → F2) (V → F2) ℂ} {m m' :
     hW.2.mono fun S => graphNeighborhood_mono G S h⟩
 
 /-- The protected gates are closed under inverses: the adjoint circuit has the same depth and is
-again an automorphism of the code (`docs/paper-gaps/bravyi_koenig_topological_gates.tex`, the
+again an automorphism of the code (`docs/paper-gaps/bk13_topological_gates.tex`, the
 fact needed for Corollary 1 that the source does not state).
 (Bravyi–König, arXiv:1206.1609, proof of Corollary 1). -/
 theorem inv_mem_protectedGates {J : Matrix (V → F2) (κ → F2) ℂ} {r h : ℕ}
@@ -880,7 +880,7 @@ range `r` lies in the level `D` of the Clifford hierarchy.
 **Scope restriction (codes and partitions as hypotheses):** as in
 `mem_hierarchy_of_isLocalityPreserving`; the family of codes and the limit of large `L` of the
 source are replaced by explicit cleaning and correctability hypotheses at the radius `R`.
-Documented in `docs/paper-gaps/bravyi_koenig_topological_gates.tex`. -/
+Documented in `docs/paper-gaps/bk13_topological_gates.tex`. -/
 theorem closure_protectedGates_subset_hierarchy {J : Matrix (V → F2) (κ → F2) ℂ}
     (hJ : Jᴴ * J = 1) {r h D : ℕ} (hD : 1 ≤ D) (Λ : ℕ → Finset V) (C : Finset V)
     (hcover : ∀ v, v ∈ C ∨ ∃ j < D, v ∈ Λ j) {R : ℕ}

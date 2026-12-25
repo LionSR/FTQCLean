@@ -31,7 +31,7 @@ by logical vectors `L a` with supports `lg a`:
 
 **Scope restriction (Yamasaki–Koashi, register gadgets of CSS codes):** self-dual CSS codes whose
 gadgets act on all logical qubits of a block at once. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sections 5.1, 6.4 and
 13.1; Yamasaki–Koashi, arXiv:2207.08826v3, the gadgets of `Q_{r_l}` on its `K_{r_l}` logical

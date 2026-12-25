@@ -45,7 +45,7 @@ library's Kraus operator of the core, a core fault reaches the output as `T_D P 
 its Clifford propagation, and `GHZDoubleCheckT.tCheck_single_fault` enumerates the faults.
 **Scope restriction (Clifford proxy):** the noiseless action of the `T` check on code states,
 faults before `T†` or after `T`, and the postselection statistics are not formalized; recorded
-in `docs/paper-gaps/gsj_transversal_hxy.tex`.
+in `docs/paper-gaps/gsj24_transversal_hxy.tex`.
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3`.

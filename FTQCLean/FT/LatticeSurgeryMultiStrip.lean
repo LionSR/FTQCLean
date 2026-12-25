@@ -29,7 +29,7 @@ The data checks of the patches themselves are not part of these statements: the 
 arbitrary and the patch logical operators enter only through their supports. What remains at the
 concrete sizes of `LatticeSurgeryMultiProtocol` is the combinatorial certificate that a planar
 layout of the patches realizes such a strip with commuting checks; that certificate is still
-decided only for the sizes recorded there (docs/paper-gaps/horsman_merge_logical_level.tex).
+decided only for the sizes recorded there (docs/paper-gaps/hfdv12_merge_logical_level.tex).
 -/
 
 open Finset Matrix

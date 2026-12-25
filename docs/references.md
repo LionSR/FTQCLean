@@ -97,7 +97,7 @@ Gottesman 的教材草稿、Nielsen–Chuang、经典编码教材（MacWilliams�
 | 权重 = 非恒等的量子比特数 = 辛权重 | 2007.05992v3，quantumf.tex 1258–1269 行，Lemma 2.11 | `PauliString.support`† |
 | 稳定子群不含 −1；交换是定理 | 2007.05992v3，quantumf.tex 782–809 行；quant-ph/9608006v5，main.tex 433–438 行 | `StabCode`、`StabCode.commute` |
 | 稳定子码距离 = C^{⊥a} ∖ C 的最小辛权重（Thm 2.12 的 k ≠ 0 分句） | 2007.05992v3，quantumf.tex 1277–1281 行 | `StabCode.distProblem`†、含义定理 II |
-| k = 0：`distance`、`minWt`† 取 ⊤，是本库的约定（`docs/paper-gaps/stabilizer_distance_k0.tex`，待写）；来源的 k = 0 分句以 S 的非恒等元的最小权重为距离（quantumf.tex 1058–1059、1280–1281 行；quant-ph/9608006v5，main.tex 709–718 行），1058 行也说 k = 0 时按定义一切错误可纠正 | 2007.05992v3；quant-ph/9608006v5 | `StabCode.distance_codeSpace`、含义定理 II |
+| k = 0：`distance`、`minWt`† 取 ⊤，是本库的约定（paper-gap 注记待写）；来源的 k = 0 分句以 S 的非恒等元的最小权重为距离（quantumf.tex 1058–1059、1280–1281 行；quant-ph/9608006v5，main.tex 709–718 行），1058 行也说 k = 0 时按定义一切错误可纠正 | 2007.05992v3；quant-ph/9608006v5 | `StabCode.distance_codeSpace`、含义定理 II |
 | `DistProblem` 没有逻辑元时 `minWt = ⊤`，与零码的距离取 ∞ 一致 | 0903.0566v2，ITv5.tex 955–957 行；2306.16400v1，q2gc023.tex 213–215 行 | `DistProblem.minWt`†、`ClassicalCode.minDist` |
 | 探测用投影形式 Π E Π = α Π；距离 = 最小的不可探测支撑 | quant-ph/9908066v1，main.tex 203–221 行 | `QCode.Detects`、`QCode.distance` |
 | Clifford = 固定标量的泡利群自同构；到酉的桥在 `Semantics/Pauli` | 1310.6813v4，clifford.tex 256–265 行，Prop 3.3 | `Clifford ι` |
@@ -116,12 +116,12 @@ Gottesman 的教材草稿、Nielsen–Chuang、经典编码教材（MacWilliams�
 | 结局位 b 对应本征值 (−1)^b（circuit_code.tex 279 行）；故障模相位（285–287 行） | 2304.05943v2；2407.13826v3，main.tex 166 行 | `Instr.mpp`†、`records`†、`Locations.Fault`† |
 | 探测器是记录的线性奇偶，常数偏置放在参考记录里 | 2407.13826v3，main.tex 205–219 行 | `DetectorData.det`、`r₀` |
 | 无噪声时探测器取确定值（140–141、222–225 行；Def. 2.1，143–145 行）；可观测量也须取定值是本库的设计选择，先例是 2103.02202v3 的 `DETECTOR`、`OBSERVABLE_INCLUDE`（anc/stim_src_v1.3/README.md 480–493 行）；Def. 2.10（486–488 行）的可观测量对任意逻辑态定义 | 2407.13826v3，main.tex | `DeterministicCheck` |
-| 来源对任意输入态陈述（2304.05943v2，circuit_code.tex 315–316 行；2309.08676v1，02-preliminaries-math.tex 179 行）；记录仿射取定理 4.2，无输入线路上条件分布均匀取问题 5.1（文献 4.3）。本库按稳定子输入表格 `inp` 陈述（`records inp`），由制备前缀归约；注记 `docs/paper-gaps/records_stabilizer_input.tex`（待写） | 2309.08676v1 | `records`†、`records_sound`† |
+| 来源对任意输入态陈述（2304.05943v2，circuit_code.tex 315–316 行；2309.08676v1，02-preliminaries-math.tex 179 行）；记录仿射取定理 4.2，无输入线路上条件分布均匀取问题 5.1（文献 4.3）。本库按稳定子输入表格 `inp` 陈述（`records inp`），由制备前缀归约；paper-gap 注记待写 | 2309.08676v1 | `records`†、`records_sound`† |
 | `dem` 的三条库约定：权重按位置计（同 2308.07915v2，arXiv_v2.tex 392–393 行；2407.13826v3、2303.15933v2、2506.17181v4 Def. 2.3（sections/02-errors-on-circuits.tex 60–67 行）按机制计，后者在其 Def. 2.4（92–109 行）的噪声下二者一致）；效果相同的机制不合并（2303.15933v2，main.tex 115 行与 2401.12017v2，sec03-ft-defs.tex 129–134 行合并；合并放 `Cert/FaultMinWt`）；不附加理想末轮（2401.12017v2，sec03-ft-defs.tex 19–25 行附加）。与印出的距离比较时注明单位与末轮 | 2407.13826v3，main.tex 403–408 行，Def. 2.9 | `dem`、`faultMinWt`、`DistProblem.Cell`† |
 | `Instr`† 没有随机比特指令；随机比特由复位后测 X 得到，只在证明里用 | 2309.08676v1，02-preliminaries-math.tex 188 行 | `Instr`† |
 | 局部随机噪声：对每个位置集 S，P(S ⊆ F) ≤ ∏_{i∈S} p_i，速率随位置 | 0904.2557v1 Def. 12（文献 4.4） | `IsLocalStochastic` |
 | 速率范围：来源要 p_i < 1（0904.2557v1 Def. 12）或 p_i ∈ (0,1]（2411.03683v2 Def. 2，文献 4.4）；`IsLocalStochastic` 不带，阈值陈述的假设结构带 0 ≤ p 的字段 | 同左 | `Threshold/Statements/` |
-| 出故障位置上的作用在来源里任意；`FaultTolerant` 的故障图样只有泡利、读出翻转与丢失，F2、C1 记 Scope restriction（路线图 1；注记 `docs/paper-gaps/fault_pattern_pauli_scope.tex`，待写）；放宽取 2508.08246v2 引理 4.12（main5.tex 1154 行起），以后补 | 0904.2557v1 Def. 12；2508.08246v2，main5.tex 1312–1319 行 | `FaultTolerant`、F2、C1 |
+| 出故障位置上的作用在来源里任意；`FaultTolerant` 的故障图样只有泡利、读出翻转与丢失，F2、C1 记 Scope restriction（路线图 1；paper-gap 注记待写）；放宽取 2508.08246v2 引理 4.12（main5.tex 1154 行起），以后补 | 0904.2557v1 Def. 12；2508.08246v2，main5.tex 1312–1319 行 | `FaultTolerant`、F2、C1 |
 | 独立模型是速率相同的局部随机模型（2827–2829、2837–2839 行）；故障位置是制备、门、等待、测量（Def. 6，2081–2084 行）；t 是码纠正的错误数（1423–1427 行） | 0904.2557v1，main.tex | `productLaw`†、`Locations`†、门控件性质 |
 | 准确度用全变差距离；以 L1 距离陈述的来源（quant-ph/0504218v3，threshold_v3.tex 612–636 行）换算时界差因子 2 | 2508.08246v2，main5.tex 1312–1319 行，命题 5.2 | `tvDist` |
 | X 避开 F 当且仅当 F 的成员都不含于 X（Def. 2.1，206–212 行）；枚举子取多元形式，p 取常数 x 时就是 W(F; x)（Def. 2.3，220–226 行） | 2508.08246v2，main5.tex | `Avoiding`、`enumerator` |

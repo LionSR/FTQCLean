@@ -47,7 +47,8 @@ in the matrix model (transversal layer one, in-block layer zero), and the in-blo
 realized by qubit permutations through the single-block
 `CSSCode.LogicalBasis.PhantomIn.exists_inBlock`, not assembled over all blocks here. The residual
 permutation is not implemented physically; Remark `remark:phantom_css_interblock_cnot_circuits`
-(depth `8k + 8` for it) is not formalized. Recorded in `docs/paper-gaps/phantom_codes_scope.tex`,
+(depth `8k + 8` for it) is not formalized. Recorded in
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`,
 Section 5.
 -/
 

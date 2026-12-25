@@ -44,7 +44,7 @@ stabilizers of the prepared qubits).
 modelled; faults are the phenomenological data and readout errors of the rounds (DKLP §4.1), and
 the last round is perfect (the convention of `RectSpacetime`). DKLP §8.3 add the boundary moves one
 at a time and measure in between; the moves of one row commute, so the whole row is added between
-two rounds here. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+two rounds here. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles

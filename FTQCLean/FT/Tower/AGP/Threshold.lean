@@ -36,7 +36,7 @@ noise of rate `1 / 38923 ≈ 2.569 · 10⁻⁵` (`AGP.statDist_le`, `AGP.tolerat
   none of a verified ancilla before its coupling, and none of the data block while the ancilla is
   measured. At the level `k + 1`, a block has no rest while the gadget of another block runs.
 
-See `docs/paper-gaps/agp_cnot_exrec_order.tex`.
+See `docs/paper-gaps/agp05_cnot_exrec_order.tex`.
 
 Source: P. Aliferis, D. Gottesman, J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218v3, Theorem 3 and Section 8.

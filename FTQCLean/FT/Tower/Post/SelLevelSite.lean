@@ -134,7 +134,7 @@ theorem recRule_ec_eq (r : (G.compile^[d + 1] (G.compile C)).Loc → F2) :
 
 **Scope restriction (ancilla-only verified preparation):** the selected locations act on
 ancillas only (`hanc`) and come first (`hfirst`); see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem siteAcc_ec_iff
     (a : ((G.compile^[d + 1] (G.selAnc R.sel hanc).circ).Loc → F2) → Bool)
     (hdet : ∀ s' f, (G.compile^[d + 1] (G.selAnc R.sel hanc).circ).frag.recLaw s' ≠ 0 →

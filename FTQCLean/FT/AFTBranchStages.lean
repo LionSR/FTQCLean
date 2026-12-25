@@ -40,7 +40,7 @@ strictly before the last measurement of stage `j`.
 
 **Scope restriction (frame model):** the frame variables of all branches are one uniform vector,
 and the outcome law of each branch is the affine record model of `FT/AFTFrame.lean`. See
-`docs/paper-gaps/zhou_aft_frame_model.tex` and `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex` and `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

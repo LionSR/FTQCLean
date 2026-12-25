@@ -30,7 +30,7 @@ correction as well as the verified preparations.
 **Scope restriction (error correction and wide checks not instantiated):** the wide checks
 `CSS.ChecksCoreW (D5.data ec ecTrack) tri17.toCSSCode` and postselected fault tolerance of the
 error-correction fragment are hypotheses; no error-correction fragment with verified ancillas is
-written down here. Documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+written down here. Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Section 14.5.2, Theorem 14.6, Definitions 10.13–10.18; Aliferis–Gottesman–Preskill,
@@ -55,7 +55,7 @@ postselected preparation conditions, the distance `5` and the decoder are proved
 checks of the data and postselected fault tolerance of its error correction are the hypotheses.
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
+docstring and `docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 def checksPWE (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode) (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict
       fun φ => ecAcc fun a => φ.val a.val).IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
@@ -77,7 +77,7 @@ def checksPWE (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode) (hacc0 : ec
 correction** (Gottesman, Section 13.1 and Section 14.5.2).
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
+docstring and `docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 noncomputable def certificatePE (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode)
     (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict
@@ -96,7 +96,7 @@ ancillas is simulated by adversarial noise of rate `C((m + 1) exRecBound, 3) q ^
 
 **Scope restriction (error correction and wide checks not instantiated; deterministic
 acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReducesE [DecidablePred ecSel]
     (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode) (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict

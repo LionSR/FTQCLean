@@ -28,7 +28,7 @@ read-out ancilla `Z`-logical (`HorizontalHyperedges.ppmMap_transpose_mulVec_mem`
 **Scope restriction (one read-out logical, `X` faults):** the count is for one read-out ancilla
 logical and for `X` faults, as in `HomMeasFault.xFaultDist_eq_min`; the lower bound of `d_X` in
 terms of the distances of the codes, the `Z`-type count and the mask step are not formalized. See
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Matrix
@@ -97,7 +97,7 @@ omit [DecidableEq τ] in
 harmful set of `X` faults is `min(d, d_X)`.
 
 **Scope restriction (one read-out logical, `X` faults):** see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem xFaultDist_gridAncillaZ_eq_min (t : τ) (s : σ) :
     HomMeasFault.xFaultDist (hgpHZ A B) (CSSCode.hgp A B).C_X
         (hgpHZ (𝓔.ancillaCheck A) B) 𝓔.ppmMapᵀ (𝓔.gridAncillaZ hA F IB t s) =

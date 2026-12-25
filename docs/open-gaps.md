@@ -8,6 +8,24 @@ The verdicts on the notes about the paper of Aharonov and Ben-Or are in
 [status.tsv](paper-gaps/status.tsv). They come from an audit in December 2026 that compared
 each note with the library, mostly without the text of the journal version.
 
+## [abo08_active_forward_fourier](paper-gaps/abo08_active_forward_fourier.tex)
+
+*scope-restriction.* abo08_active_forward_fourier
+
+Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `RecoveryFaultLocations.PhaseFault.recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
+
+## [abo08_active_fourier](paper-gaps/abo08_active_fourier.tex)
+
+*scope-restriction.* abo08_active_fourier
+
+Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
+
+## [abo08_active_selection_effect](paper-gaps/abo08_active_selection_effect.tex)
+
+*scope-restriction.* abo08_active_selection_effect
+
+Proved so far: `FactorySelectionInstrument.selectionPrefix_branch`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_cat_data_coupling](paper-gaps/abo08_cat_data_coupling.tex)
 
 *scope-restriction.* superseded: Theorems 5 and 6 use other circuits; the printed cat circuit with replicated flags is not itself analysed
@@ -38,17 +56,107 @@ Proved so far: `CSSMachine.DoublyEvenCode.gate_procedure`, `CSSMachine.DoublyEve
 
 Proved so far: `CSSMachine.DoublyEvenCode.gate_procedure`, `CSSMachine.DoublyEvenCode.repair_procedure`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`.
 
+## [abo08_clean_ket_recovery](paper-gaps/abo08_clean_ket_recovery.tex)
+
+*scope-restriction.* abo08_clean_ket_recovery
+
+Proved so far: `RecoveryFaultSets.cleanWeylKet_stitchedGoodSpan`, `RecoveryFaultSets.stitchedGoodSpan_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_clean_logical_preservation](paper-gaps/abo08_clean_logical_preservation.tex)
+
+*scope-restriction.* abo08_clean_logical_preservation
+
+Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_clean_native_report_trace](paper-gaps/abo08_clean_native_report_trace.tex)
+
+*scope-restriction.* abo08_clean_native_report_trace
+
+Proved so far: `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_clean_native_reserve](paper-gaps/abo08_clean_native_reserve.tex)
+
+*scope-restriction.* abo08_clean_native_reserve
+
+Proved so far: `CleanNativeReserve.native_raw_wireAction`, `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
+
+## [abo08_clean_phase_range](paper-gaps/abo08_clean_phase_range.tex)
+
+*scope-restriction.* abo08_clean_phase_range
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `Network.ComputationCode.PolynomialBase.recovery_range`.
+
+## [abo08_clean_raw_syndrome_instrument](paper-gaps/abo08_clean_raw_syndrome_instrument.tex)
+
+*scope-restriction.* printed recursive clause: see abo43
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
+
+## [abo08_clean_recovery_isometry](paper-gaps/abo08_clean_recovery_isometry.tex)
+
+*scope-restriction.* abo08_clean_recovery_isometry
+
+Proved so far: `RecoveryFaultSets.cleanWeylKet_stitched_jointPair`, `RecoveryFaultSets.goodHistory_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_clean_weyl_preservation](paper-gaps/abo08_clean_weyl_preservation.tex)
+
+*scope-restriction.* abo08_clean_weyl_preservation
+
+Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
 ## [abo08_coherent_fourth_resource](paper-gaps/abo08_coherent_fourth_resource.tex)
 
 *scope-restriction.* superseded: the verified preparation tolerates one arbitrary fault anywhere, for the library's own preparation
 
 Proved so far: `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`.
 
+## [abo08_coherent_marked_transport](paper-gaps/abo08_coherent_marked_transport.tex)
+
+*scope-restriction.* abo08_coherent_marked_transport
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialFrame.repair_moves`.
+
+## [abo08_coherent_record_fiber](paper-gaps/abo08_coherent_record_fiber.tex)
+
+*scope-restriction.* abo08_coherent_record_fiber
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
+
 ## [abo08_coherent_rectangle_order](paper-gaps/abo08_coherent_rectangle_order.tex)
 
 *open-gap.* superseded: the regrouping (8.7) is not formalized as printed; Theorem 13 and the bad part of Lemma 12 are proved without it. The printed bound on the good part of Lemma 12 has no separate theorem
 
 Proved so far: `SignedClock.signed_bad_at_depth`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem13`, `generalNoise_rate_decreases_iff`.
+
+## [abo08_coherent_two_half_records](paper-gaps/abo08_coherent_two_half_records.tex)
+
+*scope-restriction.* abo08_coherent_two_half_records
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
+
+## [abo08_compiled_final_dit](paper-gaps/abo08_compiled_final_dit.tex)
+
+*scope-restriction.* abo08_compiled_final_dit
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
+
+## [abo08_compiled_initializer_correction](paper-gaps/abo08_compiled_initializer_correction.tex)
+
+*scope-restriction.* abo08_compiled_initializer_correction
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
+## [abo08_complementary_allocations](paper-gaps/abo08_complementary_allocations.tex)
+
+*scope-restriction.* abo08_complementary_allocations
+
+Proved so far: `RecoveryComplementaryActiveCoverage.dit_complete`, `RecoveryComplementaryWaitCoverage.dit_complete`.
+
+## [abo08_complementary_held_waits](paper-gaps/abo08_complementary_held_waits.tex)
+
+*scope-restriction.* abo08_complementary_held_waits
+
+Proved so far: `RecoveryComplementaryActiveCoverage.dit_complete`, `RecoveryComplementaryWaitCoverage.dit_complete`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_computation_code](paper-gaps/abo08_computation_code.tex)
 
@@ -92,6 +200,12 @@ Proved so far: `Network.ComputationCode.Definition20.theorem12_13_selected`, `Ne
 
 Proved so far: `Network.ComputationCode.spread_not_stepwise`, `Network.ComputationCode.StepwiseSpread.spread`, `Network.ComputationCode.PolynomialBase.polynomialComputationCode`, `Network.ComputationCode.CSSBase.css_computation_code`, `Network.ComputationCode.PolynomialBase.polynomialUnitCode_stepwise`, `Network.ComputationCode.PolynomialBase.Thirteen.exists_code`.
 
+## [abo08_copy_initializer_effect](paper-gaps/abo08_copy_initializer_effect.tex)
+
+*scope-restriction.* abo08_copy_initializer_effect
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_copy_phase_transfer](paper-gaps/abo08_copy_phase_transfer.tex)
 
 *scope-restriction.* Faults at a copying SUM in the preliminary polynomial check
@@ -103,6 +217,12 @@ Proved so far: `PreparedFactory.factoryWithCopyFault_mulVec`, `FactoryNativeReco
 *scope-restriction.* First accepted selection with one globally correlated fault law
 
 Proved so far: `FTQCLean.OrderedFactoryWitnesses.failure_mass_le_geometric`, `Network.theorem14`.
+
+## [abo08_dit_sum_complete_instrument](paper-gaps/abo08_dit_sum_complete_instrument.tex)
+
+*scope-restriction.* abo08_dit_sum_complete_instrument
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_elementary_replacement](paper-gaps/abo08_elementary_replacement.tex)
 
@@ -116,11 +236,29 @@ Proved so far: `ElementarySwap.replace_one_elementary`, `FactoryNativeRecovery.d
 
 Proved so far: `Register.decode_resetSites_of_retainedMarginal`, `Network.ComputationCode.Corrects.replaced_channel`, `Network.ComputationCode.Corrects.masked`.
 
+## [abo08_exact_marked_target](paper-gaps/abo08_exact_marked_target.tex)
+
+*scope-restriction.* abo08_exact_marked_target
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_extraction_fault_sets](paper-gaps/abo08_extraction_fault_sets.tex)
 
 *scope-restriction.* Fault tolerance of the printed recovery for every number of faults when one ancilla factory has two or more faults; proved are many faults with at most one per factory (issued_tier, for the SUM rectangle) and one fault in the own recovery circuit (repair_procedure)
 
 Proved so far: `RecoveryFaultSets.stitched_polynomial_extraction_tails`, `TwoBlockSumBoundary.PolynomialFrame.issued_tier`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`, `TwoBlockSumBoundary.PolynomialFrame.repair_channel`.
+
+## [abo08_extraction_record_coefficients](paper-gaps/abo08_extraction_record_coefficients.tex)
+
+*scope-restriction.* abo08_extraction_record_coefficients
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
+
+## [abo08_factory_pair_selector](paper-gaps/abo08_factory_pair_selector.tex)
+
+*scope-restriction.* no factory implements this selector; not claimed by the source
+
+Proved so far: `FactoryPairSelect.complementary_selectKick`, `FactoryPairSelect.complementary_selectKick_control`, `PolynomialMachine.verified_source`, `Network.ComputationCode.PolynomialBase.polynomialComputationCode`.
 
 ## [abo08_feedback_shared_selector](paper-gaps/abo08_feedback_shared_selector.tex)
 
@@ -133,6 +271,12 @@ Proved so far: `PrivateReports.reportAndUse_one_fault`, `CompiledRecoveryAttachm
 *scope-restriction.* Native fifth-block preparation and the accepted branch
 
 Proved so far: `FifthAcceptance.accepted_with_prepared_fifth`, `PreparedFactory.nativeSource_selected_supported`, `FactoryNativeRecovery.decoded_logicalZero`.
+
+## [abo08_final_extraction_sum_guard](paper-gaps/abo08_final_extraction_sum_guard.tex)
+
+*scope-restriction.* abo08_final_extraction_sum_guard
+
+Proved so far: `FactoryActivePhaseExtraction.native_phaseReplacement_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
 
 ## [abo08_final_predicate_replacement_faults](paper-gaps/abo08_final_predicate_replacement_faults.tex)
 
@@ -152,11 +296,41 @@ Proved so far: `PreparedFactory.factoryWithCouplingCell_accepted`, `FactoryNativ
 
 Proved so far: `RecoveryFaultLocations.PhaseFault.recovered`, `CompiledRecoveryAttachment.Fault.recovered`, `TwoBlockSumBoundary.PolynomialFrame.issued_tier`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`.
 
+## [abo08_fourier_syndrome_frame](paper-gaps/abo08_fourier_syndrome_frame.tex)
+
+*scope-restriction.* printed recursive clause: see abo43
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
+
+## [abo08_global_fault_record_reduction](paper-gaps/abo08_global_fault_record_reduction.tex)
+
+*scope-restriction.* Coarse laws from one physical fault-and-record law
+
+Proved so far: `coarseWeight_localStochastic`, `Thirteen.theorem12_polynomial`, `Network.theorem14`.
+
+## [abo08_initializer_handoff](paper-gaps/abo08_initializer_handoff.tex)
+
+*scope-restriction.* abo08_initializer_handoff
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
+## [abo08_internal_tail_wait](paper-gaps/abo08_internal_tail_wait.tex)
+
+*scope-restriction.* abo08_internal_tail_wait
+
+Proved so far: `RecoveryInternalTailWait.recovered`, `RecoveryInternalTailWait.transported_supported`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
+
 ## [abo08_joint_extraction_weyl](paper-gaps/abo08_joint_extraction_weyl.tex)
 
 *scope-restriction.* A joint extraction fault in polynomial-code dit recovery
 
 Proved so far: `JointExtractionFault.replacement_raw_recovered`, `CompiledRecoveryAttachment.Fault.recovered`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`.
+
+## [abo08_joint_syndrome_frame](paper-gaps/abo08_joint_syndrome_frame.tex)
+
+*scope-restriction.* The recursive clause as printed: for an arbitrary density matrix and an (r,k)-sparse fault path the state is (r,d)-deviated from some code word. The library has its one-level form and replaces the induction by replaced_channel, which starts from encoded inputs. The note on this point, abo08_total_syndrome_reset, was deleted from the repository together with its Lean file; the statement is still not proved
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 
 ## [abo08_later_factory_faults](paper-gaps/abo08_later_factory_faults.tex)
 
@@ -164,11 +338,107 @@ Proved so far: `JointExtractionFault.replacement_raw_recovered`, `CompiledRecove
 
 Proved so far: `PreparedFactory.factoryWithPredicateLocation_accepted`, `FactoryNativeRecovery.decoded_logicalZero`.
 
+## [abo08_marked_factory_target](paper-gaps/abo08_marked_factory_target.tex)
+
+*scope-restriction.* abo08_marked_factory_target
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_mixed_block_marginal](paper-gaps/abo08_mixed_block_marginal.tex)
 
 *scope-restriction.* The joint retained marginal in leading block-local correction
 
 Proved so far: `KrausFamily.leadingCorrection_clean_witness`, `Network.ComputationCode.Corrects.replaced_channel`, `Network.ComputationCode.Corrects.masked`, `Network.ComputationCode.Definition20.theorem12_13_selected`.
+
+## [abo08_multicopy_coherence](paper-gaps/abo08_multicopy_coherence.tex)
+
+*scope-restriction.* abo08_multicopy_coherence
+
+Proved so far: `RecoveryMultiTargetWeyl.selected_cosets`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_native_decoded_effect](paper-gaps/abo08_native_decoded_effect.tex)
+
+*scope-restriction.* abo08_native_decoded_effect
+
+Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`, `ComputationCode.Definition20.theorem12_13_selected`.
+
+## [abo08_native_pair_budget](paper-gaps/abo08_native_pair_budget.tex)
+
+*scope-restriction.* abo08_native_pair_budget
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_native_recovery_ledger](paper-gaps/abo08_native_recovery_ledger.tex)
+
+*scope-restriction.* abo08_native_recovery_ledger
+
+Proved so far: `NativeCleanStack.continuedLiveOperator_decoded_of_subdraw`, `RecoveryFaultSets.nativeHistory_masks_eq`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [abo08_native_target_pair](paper-gaps/abo08_native_target_pair.tex)
+
+*scope-restriction.* abo08_native_target_pair
+
+Proved so far: `RecoveryPairWeylBank.selected_weyl_sum`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_native_terminal_normalization](paper-gaps/abo08_native_terminal_normalization.tex)
+
+*scope-restriction.* abo08_native_terminal_normalization
+
+Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`.
+
+## [abo08_occurrence_mask_probability](paper-gaps/abo08_occurrence_mask_probability.tex)
+
+*scope-restriction.* abo08_occurrence_mask_probability
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
+
+## [abo08_owned_recovery_output](paper-gaps/abo08_owned_recovery_output.tex)
+
+*scope-restriction.* abo08_owned_recovery_output
+
+Proved so far: `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_event`, `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_budget`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
+
+## [abo08_owned_recovery_reduction](paper-gaps/abo08_owned_recovery_reduction.tex)
+
+*scope-restriction.* abo08_owned_recovery_reduction
+
+Proved so far: `RecoveryFaultSets.OwnedRecovery.localStochastic`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
+
+## [abo08_paired_draw_budget](paper-gaps/abo08_paired_draw_budget.tex)
+
+*scope-restriction.* abo08_paired_draw_budget
+
+Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_paired_noisy_handoff](paper-gaps/abo08_paired_noisy_handoff.tex)
+
+*scope-restriction.* abo08_paired_noisy_handoff
+
+Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_paired_occurrence_bound](paper-gaps/abo08_paired_occurrence_bound.tex)
+
+*scope-restriction.* abo08_paired_occurrence_bound
+
+Proved so far: `TwoBlockSumBoundary.pipe_earlyColumns_card_le`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_paired_output](paper-gaps/abo08_paired_output.tex)
+
+*scope-restriction.* abo08_paired_output
+
+Proved so far: `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
+
+## [abo08_paired_owned_clock](paper-gaps/abo08_paired_owned_clock.tex)
+
+*scope-restriction.* abo08_paired_owned_clock
+
+Proved so far: `TwoBlockSumBoundary.pairedBad_iff_witness`, `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_paired_recovery_boundary](paper-gaps/abo08_paired_recovery_boundary.tex)
+
+*scope-restriction.* abo08_paired_recovery_boundary
+
+Proved so far: `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_paired_replacement](paper-gaps/abo08_paired_replacement.tex)
 
@@ -176,11 +446,41 @@ Proved so far: `KrausFamily.leadingCorrection_clean_witness`, `Network.Computati
 
 Proved so far: `PolynomialMachine.verified_source`, `FactoryNativeRecovery.decoded_logicalZero`.
 
+## [abo08_paired_sum_instrument](paper-gaps/abo08_paired_sum_instrument.tex)
+
+*scope-restriction.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
+
+Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [abo08_paired_terminal_recovery](paper-gaps/abo08_paired_terminal_recovery.tex)
+
+*scope-restriction.* abo08_paired_terminal_recovery
+
+Proved so far: `TwoBlockSumBoundary.history_then_cleanTerminals`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
 ## [abo08_parity_ancilla](paper-gaps/abo08_parity_ancilla.tex)
 
 *scope-restriction.* Native parity ancilla for a polynomial-code check
 
 Proved so far: `PolynomialMachine.verified_source`, `PolynomialFrame.repair_procedure`.
+
+## [abo08_phase_sum_complete_instrument](paper-gaps/abo08_phase_sum_complete_instrument.tex)
+
+*scope-restriction.* abo08_phase_sum_complete_instrument
+
+Proved so far: `FactoryPhaseSUMCompleteness.nativePhaseSUM_referenceTP`, `FactoryPhaseSUMCompleteness.nativePhaseSUM_logicalEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_physical_outcome_normalization](paper-gaps/abo08_physical_outcome_normalization.tex)
+
+*scope-restriction.* abo08_physical_outcome_normalization
+
+Proved so far: `RecoveryFaultSets.twoHalf_report_kraus_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [abo08_preliminary_initializers](paper-gaps/abo08_preliminary_initializers.tex)
+
+*scope-restriction.* abo08_preliminary_initializers
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_prepared_factory](paper-gaps/abo08_prepared_factory.tex)
 
@@ -200,11 +500,41 @@ Proved so far: `PolynomialMachine.verified_source`, `FactoryNativeRecovery.decod
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialFrame.repair_moves`.
 
+## [abo08_private_workspace_initializer](paper-gaps/abo08_private_workspace_initializer.tex)
+
+*scope-restriction.* abo08_private_workspace_initializer
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_probe_preparation_faults](paper-gaps/abo08_probe_preparation_faults.tex)
 
 *scope-restriction.* Located faults in the two polynomial probe preparations
 
 Proved so far: `PolynomialMachine.verified_source`, `FactoryNativeRecovery.decoded_logicalZero`.
+
+## [abo08_radius_and_reserve](paper-gaps/abo08_radius_and_reserve.tex)
+
+*scope-restriction.* whether two faults in the native factories really produce the alias is undecided, but the source claims nothing beyond its radius
+
+Proved so far: `RecoveryCosetReserve.accepted_nonzero_residual_bound`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.PolynomialBase.polynomialComputationCode`.
+
+## [abo08_recorded_continuation](paper-gaps/abo08_recorded_continuation.tex)
+
+*scope-restriction.* abo08_recorded_continuation
+
+Proved so far: `FTQCLean.CoherentRecordedTail.output_eq_partialTrace`, `FactorySingleTargetBudget.polynomialPrefix_tail`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
+
+## [abo08_recorded_factory_instrument](paper-gaps/abo08_recorded_factory_instrument.tex)
+
+*scope-restriction.* abo08_recorded_factory_instrument
+
+Proved so far: `terminalFault_zero`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
+
+## [abo08_recorded_rectangle_reduction](paper-gaps/abo08_recorded_rectangle_reduction.tex)
+
+*scope-restriction.* abo08_recorded_rectangle_reduction
+
+Proved so far: `FTQCLean.FaultRecordLaw.pushJoint_localStochastic_of_owned`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12`.
 
 ## [abo08_recovery_fault_sets](paper-gaps/abo08_recovery_fault_sets.tex)
 
@@ -218,17 +548,47 @@ Proved so far: `PolynomialFrame.repair_procedure`.
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `FactoryNativeRecovery.decoded_logicalZero`.
 
+## [abo08_recovery_output_error](paper-gaps/abo08_recovery_output_error.tex)
+
+*scope-restriction.* abo08_recovery_output_error
+
+Proved so far: `RecoveryFaultSets.stochasticRecovery_traceNorm_le`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
 ## [abo08_repeated_extraction_reports](paper-gaps/abo08_repeated_extraction_reports.tex)
 
 *scope-restriction.* Repeated extraction and the scope of independent reports
 
 Proved so far: `PolynomialFrame.repair_procedure`.
 
+## [abo08_resource_initializers](paper-gaps/abo08_resource_initializers.tex)
+
+*scope-restriction.* abo08_resource_initializers
+
+Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
+
 ## [abo08_scheduled_known_erasure](paper-gaps/abo08_scheduled_known_erasure.tex)
 
 *scope-restriction.* Scheduled leading recovery for a known qubit erasure
 
 Proved so far: `Code422.ErasureCircuit.leadingRecovery`, `ComputationCode.Corrects.replaced_channel`.
+
+## [abo08_scratch_initializer_effect](paper-gaps/abo08_scratch_initializer_effect.tex)
+
+*scope-restriction.* abo08_scratch_initializer_effect
+
+Proved so far: `FactoryScratchInstrument.scratchPrefix_branch`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
+
+## [abo08_shared_paired_handoff](paper-gaps/abo08_shared_paired_handoff.tex)
+
+*scope-restriction.* abo08_shared_paired_handoff
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.levelReduces`.
+
+## [abo08_shifted_extraction_banks](paper-gaps/abo08_shifted_extraction_banks.tex)
+
+*scope-restriction.* abo08_shifted_extraction_banks
+
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_simultaneous_probe_preparation](paper-gaps/abo08_simultaneous_probe_preparation.tex)
 
@@ -241,6 +601,24 @@ Proved so far: `PreparedFactory.simultaneousPreparation_distance_three`.
 *scope-restriction.* Lemma 9 itself for spread l>1 with the printed condition 2kl<=q and k>1 allowed faults, and with the printed one-pass schedule (Section 7.2). Theorems 12 and 13 do not need it: proved for 2l<=q with one allowed fault per rectangle and another schedule.
 
 Proved so far: `published_budget_not_sufficient`, `ComputationCode.Definition20.theorem12_13_selected`, `Thirteen.theorem12`.
+
+## [abo08_stochastic_pattern_mass](paper-gaps/abo08_stochastic_pattern_mass.tex)
+
+*scope-restriction.* abo08_stochastic_pattern_mass
+
+Proved so far: `RecoveryFaultSets.physicalPattern_event_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [abo08_terminal_data_budget](paper-gaps/abo08_terminal_data_budget.tex)
+
+*scope-restriction.* abo08_terminal_data_budget
+
+Proved so far: `FactoryTerminalWeylBudget.native_terminal_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
+
+## [abo08_two_block_sum_boundary](paper-gaps/abo08_two_block_sum_boundary.tex)
+
+*scope-restriction.* abo08_two_block_sum_boundary
+
+Proved so far: `TwoBlockSumBoundary.History.mem_handoff`, `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
 
 ## [abo08_verified_recovery_targets](paper-gaps/abo08_verified_recovery_targets.tex)
 
@@ -260,421 +638,39 @@ Proved so far: `VerifiedAttempt.restart_capped_failure`, `PolynomialMachine.veri
 
 Proved so far: `PreparedFactory.factoryWithCouplingCell_accepted`, `FactoryNativeRecovery.decoded_logicalZero`, `PolynomialMachine.verified_source`.
 
-## [abo13_global_fault_record_reduction](paper-gaps/abo13_global_fault_record_reduction.tex)
+## [abo08_weighted_good_recovery](paper-gaps/abo08_weighted_good_recovery.tex)
 
-*scope-restriction.* Coarse laws from one physical fault-and-record law
-
-Proved so far: `coarseWeight_localStochastic`, `Thirteen.theorem12_polynomial`, `Network.theorem14`.
-
-## [abo15_complementary_allocations](paper-gaps/abo15_complementary_allocations.tex)
-
-*scope-restriction.* abo15_complementary_allocations
-
-Proved so far: `RecoveryComplementaryActiveCoverage.dit_complete`, `RecoveryComplementaryWaitCoverage.dit_complete`.
-
-## [abo16_complementary_held_waits](paper-gaps/abo16_complementary_held_waits.tex)
-
-*scope-restriction.* abo16_complementary_held_waits
-
-Proved so far: `RecoveryComplementaryActiveCoverage.dit_complete`, `RecoveryComplementaryWaitCoverage.dit_complete`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
-
-## [abo17_recorded_factory_instrument](paper-gaps/abo17_recorded_factory_instrument.tex)
-
-*scope-restriction.* abo17_recorded_factory_instrument
-
-Proved so far: `terminalFault_zero`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
-
-## [abo18_native_terminal_normalization](paper-gaps/abo18_native_terminal_normalization.tex)
-
-*scope-restriction.* abo18_native_terminal_normalization
-
-Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`.
-
-## [abo19_native_decoded_effect](paper-gaps/abo19_native_decoded_effect.tex)
-
-*scope-restriction.* abo19_native_decoded_effect
-
-Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`, `ComputationCode.Definition20.theorem12_13_selected`.
-
-## [abo20_active_selection_effect](paper-gaps/abo20_active_selection_effect.tex)
-
-*scope-restriction.* abo20_active_selection_effect
-
-Proved so far: `FactorySelectionInstrument.selectionPrefix_branch`, `Thirteen.theorem12_polynomial`.
-
-## [abo21_scratch_initializer_effect](paper-gaps/abo21_scratch_initializer_effect.tex)
-
-*scope-restriction.* abo21_scratch_initializer_effect
-
-Proved so far: `FactoryScratchInstrument.scratchPrefix_branch`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
-
-## [abo22_private_workspace_initializer](paper-gaps/abo22_private_workspace_initializer.tex)
-
-*scope-restriction.* abo22_private_workspace_initializer
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo23_copy_initializer_effect](paper-gaps/abo23_copy_initializer_effect.tex)
-
-*scope-restriction.* abo23_copy_initializer_effect
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo24_preliminary_initializers](paper-gaps/abo24_preliminary_initializers.tex)
-
-*scope-restriction.* abo24_preliminary_initializers
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo25_resource_initializers](paper-gaps/abo25_resource_initializers.tex)
-
-*scope-restriction.* abo25_resource_initializers
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo26_coherent_marked_transport](paper-gaps/abo26_coherent_marked_transport.tex)
-
-*scope-restriction.* abo26_coherent_marked_transport
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialFrame.repair_moves`.
-
-## [abo26_compiled_initializer_correction](paper-gaps/abo26_compiled_initializer_correction.tex)
-
-*scope-restriction.* abo26_compiled_initializer_correction
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo26_initializer_handoff](paper-gaps/abo26_initializer_handoff.tex)
-
-*scope-restriction.* abo26_initializer_handoff
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo26_marked_factory_target](paper-gaps/abo26_marked_factory_target.tex)
-
-*scope-restriction.* abo26_marked_factory_target
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo27_exact_marked_target](paper-gaps/abo27_exact_marked_target.tex)
-
-*scope-restriction.* abo27_exact_marked_target
-
-Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
-
-## [abo28_multicopy_coherence](paper-gaps/abo28_multicopy_coherence.tex)
-
-*scope-restriction.* abo28_multicopy_coherence
-
-Proved so far: `RecoveryMultiTargetWeyl.selected_cosets`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo29_native_target_pair](paper-gaps/abo29_native_target_pair.tex)
-
-*scope-restriction.* abo29_native_target_pair
-
-Proved so far: `RecoveryPairWeylBank.selected_weyl_sum`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo30_radius_and_reserve](paper-gaps/abo30_radius_and_reserve.tex)
-
-*scope-restriction.* whether two faults in the native factories really produce the alias is undecided, but the source claims nothing beyond its radius
-
-Proved so far: `RecoveryCosetReserve.accepted_nonzero_residual_bound`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.PolynomialBase.polynomialComputationCode`.
-
-## [abo31_native_pair_budget](paper-gaps/abo31_native_pair_budget.tex)
-
-*scope-restriction.* abo31_native_pair_budget
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo32_recorded_continuation](paper-gaps/abo32_recorded_continuation.tex)
-
-*scope-restriction.* abo32_recorded_continuation
-
-Proved so far: `FTQCLean.CoherentRecordedTail.output_eq_partialTrace`, `FactorySingleTargetBudget.polynomialPrefix_tail`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo33_terminal_data_budget](paper-gaps/abo33_terminal_data_budget.tex)
-
-*scope-restriction.* abo33_terminal_data_budget
-
-Proved so far: `FactoryTerminalWeylBudget.native_terminal_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
-
-## [abo34_internal_tail_wait](paper-gaps/abo34_internal_tail_wait.tex)
-
-*scope-restriction.* abo34_internal_tail_wait
-
-Proved so far: `RecoveryInternalTailWait.recovered`, `RecoveryInternalTailWait.transported_supported`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
-
-## [abo35_recorded_rectangle_reduction](paper-gaps/abo35_recorded_rectangle_reduction.tex)
-
-*scope-restriction.* abo35_recorded_rectangle_reduction
-
-Proved so far: `FTQCLean.FaultRecordLaw.pushJoint_localStochastic_of_owned`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12`.
-
-## [abo36_factory_pair_selector](paper-gaps/abo36_factory_pair_selector.tex)
-
-*scope-restriction.* no factory implements this selector; not claimed by the source
-
-Proved so far: `FactoryPairSelect.complementary_selectKick`, `FactoryPairSelect.complementary_selectKick_control`, `PolynomialMachine.verified_source`, `Network.ComputationCode.PolynomialBase.polynomialComputationCode`.
-
-## [abo38_final_extraction_sum_guard](paper-gaps/abo38_final_extraction_sum_guard.tex)
-
-*scope-restriction.* abo38_final_extraction_sum_guard
-
-Proved so far: `FactoryActivePhaseExtraction.native_phaseReplacement_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
-
-## [abo39_phase_sum_complete_instrument](paper-gaps/abo39_phase_sum_complete_instrument.tex)
-
-*scope-restriction.* abo39_phase_sum_complete_instrument
-
-Proved so far: `FactoryPhaseSUMCompleteness.nativePhaseSUM_referenceTP`, `FactoryPhaseSUMCompleteness.nativePhaseSUM_logicalEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo40_dit_sum_complete_instrument](paper-gaps/abo40_dit_sum_complete_instrument.tex)
-
-*scope-restriction.* abo40_dit_sum_complete_instrument
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo410_clean_ket_recovery](paper-gaps/abo410_clean_ket_recovery.tex)
-
-*scope-restriction.* abo410_clean_ket_recovery
-
-Proved so far: `RecoveryFaultSets.cleanWeylKet_stitchedGoodSpan`, `RecoveryFaultSets.stitchedGoodSpan_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo410_clean_recovery_isometry](paper-gaps/abo410_clean_recovery_isometry.tex)
-
-*scope-restriction.* abo410_clean_recovery_isometry
-
-Proved so far: `RecoveryFaultSets.cleanWeylKet_stitched_jointPair`, `RecoveryFaultSets.goodHistory_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo410_coherent_record_fiber](paper-gaps/abo410_coherent_record_fiber.tex)
-
-*scope-restriction.* abo410_coherent_record_fiber
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
-
-## [abo410_coherent_two_half_records](paper-gaps/abo410_coherent_two_half_records.tex)
-
-*scope-restriction.* abo410_coherent_two_half_records
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
-
-## [abo410_extraction_record_coefficients](paper-gaps/abo410_extraction_record_coefficients.tex)
-
-*scope-restriction.* abo410_extraction_record_coefficients
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
-
-## [abo412_clean_logical_preservation](paper-gaps/abo412_clean_logical_preservation.tex)
-
-*scope-restriction.* abo412_clean_logical_preservation
-
-Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo412_clean_phase_range](paper-gaps/abo412_clean_phase_range.tex)
-
-*scope-restriction.* abo412_clean_phase_range
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `Network.ComputationCode.PolynomialBase.recovery_range`.
-
-## [abo412_clean_weyl_preservation](paper-gaps/abo412_clean_weyl_preservation.tex)
-
-*scope-restriction.* abo412_clean_weyl_preservation
-
-Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo412_shifted_extraction_banks](paper-gaps/abo412_shifted_extraction_banks.tex)
-
-*scope-restriction.* abo412_shifted_extraction_banks
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo41_compiled_final_dit](paper-gaps/abo41_compiled_final_dit.tex)
-
-*scope-restriction.* abo41_compiled_final_dit
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
-
-## [abo43_joint_syndrome_frame](paper-gaps/abo43_joint_syndrome_frame.tex)
-
-*scope-restriction.* The recursive clause as printed: for an arbitrary density matrix and an (r,k)-sparse fault path the state is (r,d)-deviated from some code word. The library has its one-level form and replaces the induction by replaced_channel, which starts from encoded inputs. The note on this point, abo42_total_syndrome_reset, was deleted from the repository together with its Lean file; the statement is still not proved
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
-
-## [abo44_fourier_syndrome_frame](paper-gaps/abo44_fourier_syndrome_frame.tex)
-
-*scope-restriction.* printed recursive clause: see abo43
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
-
-## [abo45_clean_raw_syndrome_instrument](paper-gaps/abo45_clean_raw_syndrome_instrument.tex)
-
-*scope-restriction.* printed recursive clause: see abo43
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
-
-## [abo46_clean_native_report_trace](paper-gaps/abo46_clean_native_report_trace.tex)
-
-*scope-restriction.* abo46_clean_native_report_trace
-
-Proved so far: `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo46_clean_native_reserve](paper-gaps/abo46_clean_native_reserve.tex)
-
-*scope-restriction.* abo46_clean_native_reserve
-
-Proved so far: `CleanNativeReserve.native_raw_wireAction`, `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
-
-## [abo7_native_recovery_ledger](paper-gaps/abo7_native_recovery_ledger.tex)
-
-*scope-restriction.* abo7_native_recovery_ledger
-
-Proved so far: `NativeCleanStack.continuedLiveOperator_decoded_of_subdraw`, `RecoveryFaultSets.nativeHistory_masks_eq`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [abo7_occurrence_mask_probability](paper-gaps/abo7_occurrence_mask_probability.tex)
-
-*scope-restriction.* abo7_occurrence_mask_probability
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
-
-## [abo7_owned_recovery_output](paper-gaps/abo7_owned_recovery_output.tex)
-
-*scope-restriction.* abo7_owned_recovery_output
-
-Proved so far: `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_event`, `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_budget`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
-
-## [abo7_owned_recovery_reduction](paper-gaps/abo7_owned_recovery_reduction.tex)
-
-*scope-restriction.* abo7_owned_recovery_reduction
-
-Proved so far: `RecoveryFaultSets.OwnedRecovery.localStochastic`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
-
-## [abo7_paired_draw_budget](paper-gaps/abo7_paired_draw_budget.tex)
-
-*scope-restriction.* abo7_paired_draw_budget
-
-Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_paired_noisy_handoff](paper-gaps/abo7_paired_noisy_handoff.tex)
-
-*scope-restriction.* abo7_paired_noisy_handoff
-
-Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_paired_occurrence_bound](paper-gaps/abo7_paired_occurrence_bound.tex)
-
-*scope-restriction.* abo7_paired_occurrence_bound
-
-Proved so far: `TwoBlockSumBoundary.pipe_earlyColumns_card_le`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_paired_output](paper-gaps/abo7_paired_output.tex)
-
-*scope-restriction.* abo7_paired_output
-
-Proved so far: `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
-
-## [abo7_paired_owned_clock](paper-gaps/abo7_paired_owned_clock.tex)
-
-*scope-restriction.* abo7_paired_owned_clock
-
-Proved so far: `TwoBlockSumBoundary.pairedBad_iff_witness`, `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_paired_recovery_boundary](paper-gaps/abo7_paired_recovery_boundary.tex)
-
-*scope-restriction.* abo7_paired_recovery_boundary
-
-Proved so far: `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_paired_sum_instrument](paper-gaps/abo7_paired_sum_instrument.tex)
-
-*scope-restriction.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
-
-Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [abo7_paired_terminal_recovery](paper-gaps/abo7_paired_terminal_recovery.tex)
-
-*scope-restriction.* abo7_paired_terminal_recovery
-
-Proved so far: `TwoBlockSumBoundary.history_then_cleanTerminals`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
-
-## [abo7_physical_outcome_normalization](paper-gaps/abo7_physical_outcome_normalization.tex)
-
-*scope-restriction.* abo7_physical_outcome_normalization
-
-Proved so far: `RecoveryFaultSets.twoHalf_report_kraus_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [abo7_recovery_output_error](paper-gaps/abo7_recovery_output_error.tex)
-
-*scope-restriction.* abo7_recovery_output_error
-
-Proved so far: `RecoveryFaultSets.stochasticRecovery_traceNorm_le`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [abo7_shared_paired_handoff](paper-gaps/abo7_shared_paired_handoff.tex)
-
-*scope-restriction.* abo7_shared_paired_handoff
-
-Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.levelReduces`.
-
-## [abo7_stochastic_pattern_mass](paper-gaps/abo7_stochastic_pattern_mass.tex)
-
-*scope-restriction.* abo7_stochastic_pattern_mass
-
-Proved so far: `RecoveryFaultSets.physicalPattern_event_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
-
-## [abo7_two_block_sum_boundary](paper-gaps/abo7_two_block_sum_boundary.tex)
-
-*scope-restriction.* abo7_two_block_sum_boundary
-
-Proved so far: `TwoBlockSumBoundary.History.mem_handoff`, `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
-
-## [abo7_weighted_good_recovery](paper-gaps/abo7_weighted_good_recovery.tex)
-
-*scope-restriction.* abo7_weighted_good_recovery
+*scope-restriction.* abo08_weighted_good_recovery
 
 Proved so far: `RecoveryFaultSets.stochasticGoodRecovery_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
-## [abo_active_forward_fourier](paper-gaps/abo_active_forward_fourier.tex)
-
-*scope-restriction.* abo_active_forward_fourier
-
-Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `RecoveryFaultLocations.PhaseFault.recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
-
-## [abo_active_fourier](paper-gaps/abo_active_fourier.tex)
-
-*scope-restriction.* abo_active_fourier
-
-Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
-
-## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
+## [agp05_cnot_exrec_order](paper-gaps/agp05_cnot_exrec_order.tex)
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
 
-## [agp_postselected_preparation](paper-gaps/agp_postselected_preparation.tex)
+## [agp05_postselected_preparation](paper-gaps/agp05_postselected_preparation.tex)
 
 *scope-restriction.* Postselected preparations in the threshold tower
 
-## [bell_distillation_scope](paper-gaps/bell_distillation_scope.tex)
+## [be21_errata](paper-gaps/be21_errata.tex)
 
-*scope-restriction.* Concatenated Bell-pair distillation: what is formalized
+*scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
 
-## [bk_thresholds_assembly](paper-gaps/bk_thresholds_assembly.tex)
-
-*scope-restriction.* Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers
-
-## [bluvstein_iqp_scope](paper-gaps/bluvstein_iqp_scope.tex)
-
-*scope-restriction.* Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized
-
-## [bravyi_haah_cost_lower_bound](paper-gaps/bravyi_haah_cost_lower_bound.tex)
+## [bh12_cost_lower_bound](paper-gaps/bh12_cost_lower_bound.tex)
 
 *scope-restriction.* The input cost of distillation: the sound part of the $\gamma\ge1$ argument
 
-## [bravyi_haah_subroutine_noise](paper-gaps/bravyi_haah_subroutine_noise.tex)
+## [bh12_subroutine_noise](paper-gaps/bh12_subroutine_noise.tex)
 
 *scope-restriction.* The Bravyi--Haah subroutine: the noisy $T$ gate is taken in the form of eq.~(TE)
 
-## [breuckmann_eberhardt_errata](paper-gaps/breuckmann_eberhardt_errata.tex)
+## [bk05_thresholds_assembly](paper-gaps/bk05_thresholds_assembly.tex)
 
-*scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
+*scope-restriction.* Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers
+
+## [bluvstein24_iqp_scope](paper-gaps/bluvstein24_iqp_scope.tex)
+
+*scope-restriction.* Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized
 
 ## [cain25_local_stochastic_cnot](paper-gaps/cain25_local_stochastic_cnot.tex)
 
@@ -684,27 +680,27 @@ Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBloc
 
 *scope-restriction.* Reduced number of syndrome rounds: the merge step without the circuit
 
-## [dklp_hook_mechanisms](paper-gaps/dklp_hook_mechanisms.tex)
+## [dklp02_hook_mechanisms](paper-gaps/dklp02_hook_mechanisms.tex)
 
 *scope-restriction.* Hook errors in the counting bound: one rate for all fault mechanisms
 
-## [dklp_matching_time](paper-gaps/dklp_matching_time.tex)
+## [dklp02_matching_time](paper-gaps/dklp02_matching_time.tex)
 
 *scope-restriction.* The running time of minimum-weight matching (Section 5.1)
 
-## [dklp_path_counting](paper-gaps/dklp_path_counting.tex)
+## [dklp02_path_counting](paper-gaps/dklp02_path_counting.tex)
 
 *scope-restriction.* Explicit constants in the counting bound for minimum-weight decoding
 
-## [dklp_surgery_seams](paper-gaps/dklp_surgery_seams.tex)
+## [dklp02_surgery_seams](paper-gaps/dklp02_surgery_seams.tex)
 
 *scope-restriction.* Seam gadgets of lattice surgery: merges, splits and the surgery CNOT
 
-## [dklp_time_boundary](paper-gaps/dklp_time_boundary.tex)
+## [dklp02_time_boundary](paper-gaps/dklp02_time_boundary.tex)
 
 *scope-restriction.* Relative chains at a time boundary and at the rough boundaries, and a transversal CNOT
 
-## [dklp_window_recovery](paper-gaps/dklp_window_recovery.tex)
+## [dklp02_window_recovery](paper-gaps/dklp02_window_recovery.tex)
 
 *scope-restriction.* Overlapping recovery (Section 6.2): what is proved and what is not
 
@@ -712,7 +708,7 @@ Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBloc
 
 *scope-restriction.* The threshold of $\alpha$-percolation under local stochastic noise
 
-## [fgl_parallel_rounds](paper-gaps/fgl_parallel_rounds.tex)
+## [fgl18_parallel_rounds](paper-gaps/fgl18_parallel_rounds.tex)
 
 *scope-restriction.* The syndrome decrease and the number of rounds of the parallel small-set-flip decoder
 
@@ -736,15 +732,19 @@ Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBloc
 
 *scope-restriction.* Unencoding a block of the concatenation tower
 
-## [gsj_transversal_hxy](paper-gaps/gsj_transversal_hxy.tex)
+## [gsj24_transversal_hxy](paper-gaps/gsj24_transversal_hxy.tex)
 
 *scope-restriction.* Transversal $H_{XY}$ on color codes: only the sufficient direction
 
-## [horsman_merge_logical_level](paper-gaps/horsman_merge_logical_level.tex)
+## [hfdv12_merge_logical_level](paper-gaps/hfdv12_merge_logical_level.tex)
 
 *scope-restriction.* The rough merge and split of lattice surgery at the level of logical blocks
 
-## [litinski_multicorner_patch](paper-gaps/litinski_multicorner_patch.tex)
+## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
+
+*scope-restriction.* Phantom codes: what is formalized
+
+## [litinski19_multicorner_patch](paper-gaps/litinski19_multicorner_patch.tex)
 
 *scope-restriction.* Patches with $2N+2$ corners: boundary operators only
 
@@ -752,51 +752,51 @@ Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBloc
 
 *scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
 
-## [phantom_codes_scope](paper-gaps/phantom_codes_scope.tex)
+## [menon25_tricycle_codes_scope](paper-gaps/menon25_tricycle_codes_scope.tex)
 
-*scope-restriction.* Phantom codes: what is formalized
+*false-source.* Tricycle codes: what is formalized
+
+## [pattison24_bell_distillation_scope](paper-gaps/pattison24_bell_distillation_scope.tex)
+
+*scope-restriction.* Concatenated Bell-pair distillation: what is formalized
 
 ## [template](paper-gaps/template.tex)
 
 *scope-restriction.* Model note: a printed statement and its formalization
 
-## [tricycle_codes_scope](paper-gaps/tricycle_codes_scope.tex)
-
-*false-source.* Tricycle codes: what is formalized
-
-## [xu_hgp_clifford_generation](paper-gaps/xu_hgp_clifford_generation.tex)
+## [xu24_hgp_clifford_generation](paper-gaps/xu24_hgp_clifford_generation.tex)
 
 *scope-restriction.* Clifford generation by the hypergraph-product gadgets: what is formalized, and a correction
 
-## [xu_hgp_homomorphic_gadgets](paper-gaps/xu_hgp_homomorphic_gadgets.tex)
+## [xu24_hgp_homomorphic_gadgets](paper-gaps/xu24_hgp_homomorphic_gadgets.tex)
 
 *scope-restriction.* Homomorphic gadgets, ancilla patches and single-shot conditions for hypergraph product codes: local fixes
-
-## [yamasaki_koashi_general_rate](paper-gaps/yamasaki_koashi_general_rate.tex)
-
-*scope-restriction.* The rate of a concatenation of growing codes
-
-## [yamasaki_koashi_general_threshold](paper-gaps/yamasaki_koashi_general_threshold.tex)
-
-*scope-restriction.* The threshold theorem for growing codes: the case $t = 1$
-
-## [yamasaki_koashi_registers](paper-gaps/yamasaki_koashi_registers.tex)
-
-*scope-restriction.* Registers of several logical qubits in the concatenation tower
 
 ## [yk22_edge_coloring](paper-gaps/yk22_edge_coloring.tex)
 
 *scope-restriction.* Scheduling the two-register gates of one layer
 
-## [zhou_aft_adaptivity](paper-gaps/zhou_aft_adaptivity.tex)
+## [yk22_general_rate](paper-gaps/yk22_general_rate.tex)
+
+*scope-restriction.* The rate of a concatenation of growing codes
+
+## [yk22_general_threshold](paper-gaps/yk22_general_threshold.tex)
+
+*scope-restriction.* The threshold theorem for growing codes: the case $t = 1$
+
+## [yk22_registers](paper-gaps/yk22_registers.tex)
+
+*scope-restriction.* Registers of several logical qubits in the concatenation tower
+
+## [zhou24_aft_adaptivity](paper-gaps/zhou24_aft_adaptivity.tex)
 
 *scope-restriction.* Algorithmic fault tolerance with feed-forward: what Theorem~10 needs
 
-## [zhou_aft_boundary_cluster](paper-gaps/zhou_aft_boundary_cluster.tex)
+## [zhou24_aft_boundary_cluster](paper-gaps/zhou24_aft_boundary_cluster.tex)
 
 *scope-restriction.* Clusters at the initialization boundary in transversal circuits
 
-## [zhou_aft_frame_model](paper-gaps/zhou_aft_frame_model.tex)
+## [zhou24_aft_frame_model](paper-gaps/zhou24_aft_frame_model.tex)
 
 *scope-restriction.* Frame variables of algorithmic fault tolerance: the affine record model
 
@@ -815,4 +815,4 @@ In these notes the statement that the source needs is proved, or nothing remains
 | [abo08_computation_radius_inputs](paper-gaps/abo08_computation_radius_inputs.tex) | superseded: both extra hypotheses are removed |
 | [abo08_computation_recast](paper-gaps/abo08_computation_recast.tex) | the procedures of the paper for its own codes are not shown to be computation codes; the library uses others |
 | [abo08_computation_reference](paper-gaps/abo08_computation_reference.tex) | goes beyond the source |
-| [abo7_unconditional_readout_cq](paper-gaps/abo7_unconditional_readout_cq.tex) | arbitrary bad child blocks: one-level form doubleRepair_handoff; printed clause see abo43 |
+| [abo08_unconditional_readout_cq](paper-gaps/abo08_unconditional_readout_cq.tex) | arbitrary bad child blocks: one-level form doubleRepair_handoff; printed clause see abo43 |

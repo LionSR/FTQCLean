@@ -58,7 +58,7 @@ by the faults, and the frame images of the sector model, which are physical fram
 circuit; the transversal measurement of a block is performed at the end of the circuit, the block
 being idle and noiseless after its measurement time, and an idle block is prepared at the start;
 single-qubit faults between layers, pivot readout errors and ideal syndrome extraction. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 The adaptive program of `AFT.MidSchedule.MidProgram` is not covered here: its branches are
 still laws of the frame record model (`AFT.SurfaceMidProgram.tvDist_le`).
 -/
@@ -702,7 +702,7 @@ circuit is fixed (no feed-forward); the transversal measurement of a block is pe
 end of the circuit, the block being idle and noiseless after its measurement time, and a fresh
 block is prepared at the start and is idle and noiseless before its first round; single-qubit
 faults between layers, pivot readout errors and ideal syndrome extraction. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem tvDist_commit_born_le (hmono : Monotone fun i => lt.schedule.death (sel i).1) {r₀ : ℕ}
     (W : Fin r₀ → Fin N → F2) (hW : ∀ i, W i ᵥ* (lt.model L hdet sel).frameLogical = 0)
     {d r c a : ℕ} (hd : 0 < d) (ha : 1 ≤ a) (hrow : C.H.RowWeightLe r)
@@ -793,7 +793,7 @@ hypothesis remains.
 
 **Scope restriction (non-adaptive circuits, deferred idle measurement, noise model):** as for
 `AFT.JointCircuit.Lifetimes.tvDist_commit_born_le`. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem surface_mid_tvDist_commit_born_le (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
     (lt : ((surfaceFoldCode m).circuit ls pb xb).Lifetimes)
     (L : FOp.StabLaw (LOp.circ lt.ops) (LOp.zeroStab (Fin B × SurfaceQubit m))) {N r₀ : ℕ}

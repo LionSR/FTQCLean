@@ -59,7 +59,7 @@ causality of the Born-rule laws of the ideal outcomes of the branches is a hypot
 The transversal measurement of a block is performed
 at the end of the circuit of its branch, the block being idle and noiseless after its measurement
 time; single-qubit faults between layers, pivot readout errors and ideal syndrome extraction. See
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset Matrix
@@ -771,8 +771,8 @@ of every stage are chosen from the outcomes before it.
 causality of the Born-rule laws of the ideal outcomes of the branches is a hypothesis here
 (`IdealPrefixCausal`), discharged in `tvDist_born_le_adaptive`
 (`FTQCLean/FT/AFTMidAdaptiveCausal.lean`); single-qubit faults between layers, pivot readout
-errors and ideal syndrome extraction. See `docs/paper-gaps/zhou_aft_adaptivity.tex` and
-`docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+errors and ideal syndrome extraction. See `docs/paper-gaps/zhou24_aft_adaptivity.tex` and
+`docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem tvDist_born_le (hcaus : P.IdealPrefixCausal) {w : Finset P.schedule.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9) :
     tvDist (P.noisyLaw w) P.idealLaw ≤

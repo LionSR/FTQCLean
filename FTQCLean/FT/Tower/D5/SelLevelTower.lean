@@ -28,7 +28,7 @@ and §9.
 
 **Scope restriction (selection at every level):** the models are those of
 `Gadgets.selLevel`, with the verified ancillas of every level repeated until success; see
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

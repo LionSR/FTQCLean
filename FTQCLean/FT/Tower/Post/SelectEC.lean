@@ -25,7 +25,7 @@ given fault elsewhere.
 
 **Scope restriction (deterministic acceptance):** as in `Gadgets.selModel`, the acceptance is a
 function of the faults of an attempt, and the discarded attempts do not act on the rest of the
-circuit. Documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+circuit. Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **The reduction.** The projected path (`Gadgets.selPathE`) contains a selected slot if some
 attempt is faulty there, or if every attempt of its site is faulty (the site is *exhausted*) and,
@@ -303,7 +303,7 @@ the spare attempts, confined to the fault path and acting on the qubits of their
 outcome distribution is the one of `G.compile C` with the effective fault.
 
 **Scope restriction (deterministic acceptance):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 noncomputable def selModelE : NoisyCircuit (G.SelLocE C m sel) Out where
   Real Φ := {F : G.SelLocE C m sel → Symp (G.EncQ C) F2 //
     (∀ x ∉ Φ, F x = 0) ∧ ∀ x, Symp.support (F x) ⊆ (G.selOpE C m sel x).support}
@@ -781,7 +781,7 @@ correction, adversarial noise of rate `q` on `selModelE` is simulated by adversa
 `C((m + 1) exRecBound, t + 1) q ^ (t + 1)` on `C`.
 
 **Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReduces_selModelE (htm : t ≤ m)
     (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
     (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed)
@@ -797,7 +797,7 @@ distribution within `|C| c p ^ (t + 1)` of the ideal output distribution of `C`,
 `c = C((m + 1) exRecBound, t + 1)`.
 
 **Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem totalVariationDistance_selModelE_le (htm : t ≤ m)
     (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)
     (hsizeE : t + 1 ≤ Fintype.card {e // Γ.ecSel e}) (hC : C.frag.WellFormed)

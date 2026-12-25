@@ -36,7 +36,7 @@ quotient Tanner code (`parameters_beBalancedSubsystem`, `scaling_beBalancedSubsy
 
 **Scope restriction (BE-16, odd lift):** as in `BalancedProductSubsystem`, `|H|` is odd, which is
 the source's own standing assumption `ℓ` odd (§`sec:subsystemofourthing`); see
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 -/
 
 open Finset Matrix Module
@@ -602,7 +602,7 @@ quotient checks: `N = (|J| + r)|G||M| + r|G||R|` qubits, `K` logical qubits with
 `min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|⌉)`.
 
 **Scope restriction (BE-16, odd lift):** `|H|` odd, the source's standing assumption; see
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem parameters_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hβ : 0 < β)
@@ -659,7 +659,7 @@ theorem parameters_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin 
 distance in place of the distance.
 
 **Scope restriction (BE-16, odd lift):** `|H|` odd, the source's standing assumption; see
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem scaling_beBalancedSubsystem {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) (hodd : Odd (Fintype.card H)) {α β : ℝ} {w : ℕ}
     (hα : 0 < α) (hβ : 0 < β)

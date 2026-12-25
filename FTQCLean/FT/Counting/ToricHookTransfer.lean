@@ -45,7 +45,7 @@ single error of rate `p_single`; here the per-link rate is the total rate of the
 meeting the link (`p_single + p_hook + q_hook` on spatial, `q_single + 2 q_hook` on readout
 links). Their binomial placement `C(H₂, H_hook)` and the orientation count `5^(…)` are replaced
 by the transfer matrix of the slots, whose certificate is checked exactly. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Transfer-matrix count".
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Transfer-matrix count".
 -/
 
 open Finset LabelledCycles HookPairs

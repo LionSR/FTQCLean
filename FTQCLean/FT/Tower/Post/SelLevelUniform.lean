@@ -26,7 +26,7 @@ Section 14.5.2.
 correction covering its block):** the hypotheses `hanc`, `hfirst`, `hprep`, `hec` of
 `Gadgets.CertificatePE.simSelBad`, and `hcov`: every data qubit of a block is acted on by a
 location of the error-correction fragment. See
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

@@ -49,7 +49,7 @@ description of the gauge-fixed code is the one the library uses as definition.
 
 The balanced `[[64, 4, 8]]` variant of Def. `def:balanced_64-4-8` (orbit-wise gauge fixing) is
 `CSSCode.balancedQRM64` in `Codes/PhantomBalanced64.lean`; see
-`docs/paper-gaps/phantom_codes_scope.tex`.
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`.
 -/
 
 open Matrix Module Finset

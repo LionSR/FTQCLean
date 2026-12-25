@@ -27,7 +27,7 @@ the bound sharp, for instance on an erased path of `d - 1` edges.
 
 Source: the fundamental-cycle argument is standard; this transfer completes the proof of
 Theorem 1 of N. Delfosse and N. H. Nickerson, arXiv:1709.06218v3, by a route not in the source
-(`docs/paper-gaps/dn_cluster_diameter.tex`).
+(`docs/paper-gaps/dn17_cluster_diameter.tex`).
 -/
 
 open Finset Peeling

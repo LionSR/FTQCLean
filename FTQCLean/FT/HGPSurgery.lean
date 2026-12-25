@@ -32,7 +32,7 @@ minimality of `X̄_A` alone, without separating a restricted kernel vector that 
 `X`-stabilizer from one that extends to a logical operator. The argument formalized here splits a
 kernel vector `v ∉ {0, 𝟏}` into `v` and `𝟏 + v`, both of weight less than `m_A`, at least one of
 which extends to a nontrivial logical operator. Documented in
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 The matching lower bound on the `Z`-distance follows the source's disjoint-representatives
 argument, proved once for any code with one logical qubit:

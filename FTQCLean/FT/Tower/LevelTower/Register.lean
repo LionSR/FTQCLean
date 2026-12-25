@@ -23,7 +23,7 @@ level (Gottesman, Theorem 10.4; Yamasaki–Koashi, arXiv:2207.08826v3, eq. `boun
 **Scope restriction (Yamasaki–Koashi, Theorem `general_logical_error_rate` and registers):** as
 for `FTQCLean.FT.Tower.Register.Tower`: `t = 1`, non-adaptive stabilizer gadgets with Pauli
 faults, locations acting uniformly on the lanes of their registers, product lane semantics.
-Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, the proof of the threshold theorem (eqs. `bound`, `p_th`,

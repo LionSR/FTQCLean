@@ -41,7 +41,7 @@ arXiv:2012.09271). Formalized here is only the reduction of the homology of `C �
 on the two-term complex `𝔽₂[ℤ/2] → 𝔽₂[ℤ/2]`, multiplication by `1 + g`, the quotient has zero
 boundary, so `b_0(C/G) = 1`, while every invariant `0`-chain is a boundary
 (`ComplexAction.OrderTwo.betti_quotient_ne`). Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section "BE-11: the balanced Künneth
+`docs/paper-gaps/be21_errata.tex`, section "BE-11: the balanced Künneth
 formula".
 -/
 

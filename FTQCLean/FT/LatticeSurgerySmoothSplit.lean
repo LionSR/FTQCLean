@@ -45,7 +45,7 @@ split is read as the identification of the merged code with the parts, with the 
 the merge outcomes; the deformed planar patch with its seam qubits
 (`LatticeSurgery.surfaceMergeCode`, `LatticeSurgery.roughMergeCode`) and the measurement of the
 seam qubits are not composed with these statements. See
-`docs/paper-gaps/horsman_merge_logical_level.tex`.
+`docs/paper-gaps/hfdv12_merge_logical_level.tex`.
 -/
 
 open Matrix

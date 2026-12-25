@@ -43,7 +43,7 @@ Lemma `lemma:phantom_css_interblock_cnot_circuits_two_codeblocks` (every binary 
 invertible or a sum of two invertible matrices), taken as the hypothesis `hsum`; and the existence
 of a row permutation making the top-left block invertible (the footnote to eq. `PLDU`) is the
 hypothesis `hP` of `exists_submatrix_eq_eval`. Documented in
-`docs/paper-gaps/phantom_codes_scope.tex`. Both facts are proved in
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`. Both facts are proved in
 `Codes/PhantomMatrixSum.lean` (`det_ne_zero_or_sumTwoUnits`,
 `exists_perm_det_toBlocks₁₁_ne_zero`), which states the hypothesis-free depth bound
 `exists_submatrix_eq_eval_of_det_ne_zero`.
@@ -184,7 +184,7 @@ transversal `CNOT`s.
 
 **Scope restriction (cited matrix facts):** `hsum` is [Malcolm et al., Lemma IX.7] and `hP` the
 row-permutation step of the footnote to eq. `PLDU`; see
-`docs/paper-gaps/phantom_codes_scope.tex`. -/
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`. -/
 theorem exists_submatrix_eq_eval {X : Matrix (lam ⊕ lam) (lam ⊕ lam) F2} (hX : X.det ≠ 0)
     (hP : ∃ σ : Equiv.Perm (lam ⊕ lam), (X.submatrix σ id).toBlocks₁₁.det ≠ 0)
     (hsum : ∀ U : Matrix lam lam F2, U.det ≠ 0 ∨ SumTwoUnits U) :

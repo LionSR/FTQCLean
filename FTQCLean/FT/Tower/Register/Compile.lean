@@ -47,7 +47,7 @@ every number of lanes; on one lane the register decoder is the decoder of the ga
 faults; every location acts uniformly on all logical qubits of its registers (transversal
 gadgets of a code with a logical basis in which they act lane by lane, as for `Q_r`); for more
 than one logical qubit per block (`μ` not a singleton) the two properties above are hypotheses,
-not yet derived from a certificate. Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+not yet derived from a certificate. Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, registers and interleaving (eq. `k_Q_l`), the gadget section

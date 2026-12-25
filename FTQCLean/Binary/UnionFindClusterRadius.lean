@@ -13,7 +13,7 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 Delfosse–Nickerson (arXiv:1709.06218v3, proof of Theorem 1) bound the size of the grown
 clusters by the number `t` of erased edges and the number `s` of edges of the error outside the
 erasure. The printed argument bounds a diameter, which does not suffice
-(`docs/paper-gaps/dn_cluster_diameter.tex`). This file bounds the *radius*, in half-edges: in
+(`docs/paper-gaps/dn17_cluster_diameter.tex`). This file bounds the *radius*, in half-edges: in
 the subdivided graph of the grown half-edges together with both halves of every edge of the
 error, every component has a centre from which every node is at distance at most `t + 2s`
 (`exists_center_finalHalves`).

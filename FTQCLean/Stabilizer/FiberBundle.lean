@@ -26,7 +26,7 @@ chain map `(φ₀, φ₁)` of the fibre, `H_F φ₁ = φ₀ H_F` (`FiberBundle.T
 `B₀ ⊗ F₁ ⊕ B₁ ⊗ F₀` is `(id ⊗ ∂^F, ∂_φ)`; and `∂² = 0` needs every `φ(b¹, b⁰)` to be a chain map
 of the fibre (`FiberBundle.d0_mul_d1`). With the trivial twist the code is the hypergraph
 product (`FiberBundle.css_trivialTwist`). Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 **Local fix (E11):** the review states `H¹(B ⊗_φ F) = H¹(B)` when `∂^B_1` is surjective "and
 technical conditions" (L1031–1033). The conditions are proved here in the form: the fibre has
@@ -35,7 +35,7 @@ every twist fixes `u` and `ω` (`FiberBundle.betti_one_complex`). This covers th
 repetition fibre of Hastings–Haah–O'Donnell with twists by permutations commuting with the
 boundary, in particular cyclic shifts (`FiberBundle.betti_one_complex_ringRepCheck`). Without
 the condition on the fibre the formula fails already for the trivial twist (Künneth gives
-`H¹(B) ⊗ H⁰(F)`). Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`H¹(B) ⊗ H⁰(F)`). Recorded in `docs/paper-gaps/be21_errata.tex`.
 
 ## Main definitions
 
@@ -147,7 +147,7 @@ theorem d0_mul_d1 : d0 HB HF τ * d1 HB HF τ = 0 := by
 
 /-- **The fibre bundle complex** `B ⊗_φ F` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.4,
 L1018–1029; Hastings–Haah–O'Donnell, arXiv:2009.03921), with the corrected boundary maps
-(**Local fix (E10)**, `docs/paper-gaps/breuckmann_eberhardt_errata.tex`).
+(**Local fix (E10)**, `docs/paper-gaps/be21_errata.tex`).
 
 Error Correction Zoo: <https://errorcorrectionzoo.org/c/fiber_bundle> -/
 def complex : BasedComplex where
@@ -375,7 +375,7 @@ theorem card_fibre_eq (u : F1 → F2) (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ a : F2,
 L1031–1033; Hastings–Haah–O'Donnell, arXiv:2009.03921). **Local fix (E11):** if `H_B` is
 surjective, the fibre has `ker H_F = ⟨u⟩` and `im H_F = ker ω` with `u, ω ≠ 0`, and every twist
 fixes `u` and `ω`, then the first homology of `B ⊗_φ F` has the dimension of the code
-`ker H_B` of the base, that is `|B₁| − |B₀|` (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`).
+`ker H_B` of the base, that is `|B₁| − |B₀|` (`docs/paper-gaps/be21_errata.tex`).
 -/
 theorem betti_one_complex (hB : HB.rank = Fintype.card B0) (u : F1 → F2)
     (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ a : F2, a • u = x) (hu0 : u ≠ 0)
@@ -422,7 +422,7 @@ theorem betti_one_complex (hB : HB.rank = Fintype.card B0) (u : F1 → F2)
 /-- **The number of logical qubits of a fibre bundle code** (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.4, L1031–1035): under the hypotheses of `betti_one_complex`, the
 fibre bundle code encodes as many qubits as the base code encodes bits. **Local fix (E11)**,
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem numLogical_css_complex (hB : HB.rank = Fintype.card B0) (u : F1 → F2)
     (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ a : F2, a • u = x) (hu0 : u ≠ 0)
     (hφ₁ : ∀ b1 b0, τ.φ₁ b1 b0 *ᵥ u = u) (ω : F0 → F2)
@@ -477,7 +477,7 @@ theorem exists_mulVec_eq_iff (u : F1 → F2) (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ 
 L1031–1035; Hastings–Haah–O'Donnell, arXiv:2009.03921): for a surjective base boundary `H_B`,
 the cyclic repetition fibre of length `L ≥ 2` and a twist whose components are permutation
 matrices (for instance cyclic shifts), `dim H₁(B ⊗_φ F) = |B₁| − |B₀|`, the number of bits
-encoded by the base. **Local fix (E11)**, `docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+encoded by the base. **Local fix (E11)**, `docs/paper-gaps/be21_errata.tex`. -/
 theorem betti_one_complex_ringRepCheck {L : ℕ} (hL : 2 ≤ L) {HB : Matrix B0 B1 F2}
     (τ : Twist (ringRepCheck L hL) B0 B1) (hB : HB.rank = Fintype.card B0)
     (hτ₀ : ∀ b1 b0, ∃ σ : Equiv.Perm (Fin L), τ.φ₀ b1 b0 = Equiv.Perm.permMatrix F2 σ)

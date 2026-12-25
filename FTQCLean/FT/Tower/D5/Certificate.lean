@@ -33,7 +33,7 @@ quant-ph/0504218v3, §7), accepted when every detector of the verification is tr
 syndromes, the tableau certificates of all fragments) and fault tolerance of the error-correction
 fragment are hypotheses of `D5.checksPW`; no error-correction fragment with verified ancillas
 is written down here. The postselected preparation conditions, the distance and the decoders are
-proved. Documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+proved. Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Section 14.5.2, Theorem 14.6, Definitions 10.13 and 10.14; Aliferis–Gottesman–Preskill,
@@ -143,7 +143,7 @@ distance `5` and the decoder are proved; the wide checks of the data and fault t
 error correction are the hypotheses.
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`.
+docstring and `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
 error-correction fragment on *every* branch. For a fragment that prepares verified ancillas
@@ -168,7 +168,7 @@ and Section 14.5.2), from the wide checks of the data and fault tolerance of its
 correction.
 
 **Scope restriction (error correction and wide checks not instantiated):** see the module
-docstring and `docs/paper-gaps/agp_postselected_preparation.tex`.
+docstring and `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
 error-correction fragment on *every* branch. For a fragment that prepares verified ancillas
@@ -210,7 +210,7 @@ adversarial noise of rate `C(exRecBound + m · gateBound, 3) q ^ 3` on `C`.
 
 **Scope restriction (error correction and wide checks not instantiated; deterministic
 acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **Warning (hypothesis `hec` believed unsatisfiable):** `hec` asks for ECRP and ECCP of the
 error-correction fragment on *every* branch. For a fragment that prepares verified ancillas

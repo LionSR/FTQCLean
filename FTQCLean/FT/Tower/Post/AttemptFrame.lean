@@ -45,7 +45,7 @@ locations `ecSel` of the error-correction fragment; the certificate interface
 their rule `ecAcc` on records, so the same statements need these two data; they are proved over
 the extension `Gadgets.ECSelRec` in `FTQCLean.FT.Tower.Post.AttemptFrameEC`. The level `k` model
 with selection at every level and its one-level reductions are not constructed here. Documented
-in `docs/paper-gaps/agp_postselected_preparation.tex`.
+in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §5, §7 and §9; Gottesman, *Surviving
 as a Quantum Computer in a Classical World*, Section 13.1, Section 14.5.2, Theorem 14.6.

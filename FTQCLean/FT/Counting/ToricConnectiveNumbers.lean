@@ -39,7 +39,7 @@ statement is the arithmetic only: no count-conditional failure bound for the pla
 (the plane bound with the crude count is `Toric.prob_minCorrection_failure_le`).
 **Local fix (printed digits):** `p̃ < 1/87.8` holds for every `p ≤ 0.0115`, so the printed
 `0.0114` is conservative (the bound on `p` is `0.01153`). Documented in
-`docs/paper-gaps/dklp_path_counting.tex`.
+`docs/paper-gaps/dklp02_path_counting.tex`.
 -/
 
 open Finset
@@ -96,7 +96,7 @@ theorem two_mul_mu_sqrt_lt_one_of_lt {μ m : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ �
 "`p, q < 0.0114`"). For `μ ≤ 4.684`, `0 ≤ p ≤ 0.0115` and `q ≤ 0.0115`, with
 `m = max(p(1-p), q(1-q))`, `2 μ √m < 1`. **Local fix (printed digits):** the printed `0.0114`
 is the bound on `p̃`; the bound on `p` is `0.01153`, and `0.0115` is used here
-(`docs/paper-gaps/dklp_path_counting.tex`). -/
+(`docs/paper-gaps/dklp02_path_counting.tex`). -/
 theorem two_mul_mu_sqrt_lt_one {μ p q : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ 4684 / 1000)
     (hp0 : 0 ≤ p) (hp : p ≤ 115 / 10000) (hq : q ≤ 115 / 10000) :
     2 * μ * Real.sqrt (max (p * (1 - p)) (q * (1 - q))) < 1 := by

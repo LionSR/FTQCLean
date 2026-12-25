@@ -18,7 +18,7 @@ largest depth of a level-`l` gadget, and conclude `A(l) ≤ 2^{α l}` (eq. `A_n`
 **Scope restriction (Yamasaki–Koashi, exRec count):** the count of locations of an exRec
 (registers per gadget, error-correction gadgets per period, depth `G(l)`) is a hypothesis; the
 source's gadgets are not constructed. Documented in
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`.
+`docs/paper-gaps/yk22_general_threshold.tex`.
 
 ## Main statements
 

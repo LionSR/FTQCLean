@@ -42,7 +42,7 @@ decrease the XEB") made precise; the phases enter only through the factor
 **Local fix (rate of `cor:degree-d anticoncentration`):** the printed rate `p(n) 2^{-2ℓ/n}` is
 false already without additional gates (`IQP.Sparse.printed_rate_lt_excess`); the corrected depth
 bound of `FT/IQPSparseDepth.lean` is transferred instead. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset
@@ -242,7 +242,7 @@ theorem avgCollisionSparsePhase_le {θ : (Fin n → F2) → ℂ} (hθ : ∀ z, �
 diagonal gates of phases `θ` with `‖θ z‖ ≤ 1`, `2^n E ∑_x p_θ(x)² ≤ 3 + ε`.
 
 **Local fix (rate of `cor:degree-d anticoncentration`)**: see the module docstring and
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem eventually_two_pow_mul_avgCollisionSparsePhase_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ ℓ : ℕ, 30 * n * Real.log (12 * n / ε) ≤ ℓ →
       ∀ θ : (Fin n → F2) → ℂ, (∀ z, ‖θ z‖ ≤ 1) →

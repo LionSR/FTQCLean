@@ -42,7 +42,7 @@ defined here from the geometry of the rectangular planar code (DKLP §3.2), as f
 patch in `FTQCLean.FT.Counting.PlanarSpacetimePathThreshold`; it is not derived from the seam
 readout models of `FTQCLean.FT.Counting.SeamReadoutGraph` (whose observable is the seam parity),
 and its first and last rounds are perfect (the convention of the seam models: boundary rounds
-belong to the neighbouring gadget). See `docs/paper-gaps/dklp_surgery_seams.tex`.
+belong to the neighbouring gadget). See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles

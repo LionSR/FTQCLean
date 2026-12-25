@@ -35,7 +35,7 @@ Theorem 1 is the case `H₁ = H₂`.
 **Scope restriction (adversarial errors):** this file states `Z`-errors; `X`-errors are in
 `FTQCLean/Stabilizer/SmallSetFlipHGPDual.lean`. Neither the running time nor the local stochastic
 analysis of Fawzi–Grospellier–Leverrier is formalized; recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17.
+`docs/paper-gaps/be21_errata.tex`, section BE-17.
 
 **Proof** (LTZ, Appendices A–B). An error of weight at most `min(m₁, m₂)` with nonzero syndrome
 is replaced by a minimum-weight representative `e'` of its coset (same syndrome). The projection

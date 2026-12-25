@@ -45,12 +45,12 @@ transversal layers.
 **Scope restriction (depth model):** depth is counted in the matrix model above (transversal
 layer one, in-block layer zero); the physical realization of an in-block layer is the single-block
 `CSSCode.LogicalBasis.PhantomIn.exists_inBlock`, not assembled here over all blocks. Recorded in
-`docs/paper-gaps/phantom_codes_scope.tex`, Section 5.
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`, Section 5.
 
 The general bound `4 (2^a - 1)` up to a permutation (the source's block LU decomposition of an
 arbitrary invertible block matrix after a permutation) is
 `CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable` in `Codes/PhantomInterblockGeneral.lean`;
-see `docs/paper-gaps/phantom_codes_scope.tex`.
+see `docs/paper-gaps/koh26_phantom_codes_scope.tex`.
 -/
 
 open Matrix

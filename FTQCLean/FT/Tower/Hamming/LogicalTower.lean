@@ -18,7 +18,7 @@ fragments (`RGadgets.IsLogical.law`, `RGadgets.IsLogical.SupportedIn.recordsIdea
 
 **Scope restriction (Hamming gadgets as hypotheses):** the register gadgets of `Q_{l+2}`, their
 certificates and the bound on their exRecs remain hypotheses. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, Section `sec:constant_overhead`, Theorem
 `general_logical_error_rate`, eqs. `bound`, `p_th` and `p_L`, with `r_l = l + 2`.

@@ -41,7 +41,7 @@ syndrome error of every round are bounded in weight, and the conclusion is a det
 on the residual. The contraction of one round for expander codes under syndrome noise
 (small-set-flip with noisy syndromes, Fawzi, Grospellier and Leverrier) is not formalized; it
 enters as the hypothesis `IsRoundContracting` or through soundness (`IsSound`). See
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset Matrix
@@ -75,7 +75,7 @@ weight at most `W`, `W + p ≤ A` and `f (W + p) q ≤ W`, then the residual has
 after every round.
 
 **Scope restriction (adversarial noise):** the source's statement is for local stochastic noise;
-see the module docstring and `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+see the module docstring and `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem residual_le {rw wt : G → ℕ} (hrw : ∀ x y, rw (x + y) ≤ rw x + wt y) {σ : G →+ R}
     {swt : R → ℕ} {dec : R → G} {A q p W : ℕ} {f : ℕ → ℕ → ℕ}
     (hdec : IsRoundContracting rw σ swt dec A q f)
@@ -155,7 +155,7 @@ decoder `singleShotDecode H M`, any data errors, and syndrome errors of weight a
 
 **Scope restriction (adversarial noise):** the source's single-shot threshold is stated for
 local stochastic noise; here the syndrome errors are bounded in weight. See
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem checkReducedWeight_residual_le_of_isSound {H : Matrix ρ ι F2} {M : Matrix μ ρ F2}
     {t dSS q : ℕ} {f : ℕ → ℕ} (hM : IsMetacheck M H) (hex : IsExactBelow M H dSS)
     (hsound : IsSound H t f) (hf : Monotone f) (hq : 2 * q < min t dSS) (E : ℕ → ι → F2)
@@ -198,7 +198,7 @@ initial residual lies in the stabilizer group, and every data error has weight a
 the residual lies in the stabilizer group, up to reduced weight zero, after every round.
 
 **Scope restriction (adversarial noise, perfect syndromes):** the source treats noisy syndromes
-and local stochastic noise; see `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+and local stochastic noise; see `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem reducedWeight_residual_eq_zero_of_isLocalGreedyDecoder {S : AddSubgroup G} {σ : G →+ R}
     {swt : R → ℕ} {wt : G → ℕ} (wt_zero : wt 0 = 0) (wt_add : ∀ x y, wt (x + y) ≤ wt x + wt y)
     (swt_zero : swt 0 = 0) (swt_eq_zero : ∀ v, swt v = 0 → v = 0) {s c : ℕ}

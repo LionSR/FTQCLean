@@ -33,7 +33,7 @@ staged form of SI Theorem 10 for the Born-rule distributions.
 measurement errors (`FT/AFTMeasFlip.lean`); the syndrome-extraction circuits are not written
 out. **Scope restriction (non-adaptive circuits):** the circuit is fixed and its logical
 measurements are all in the last round. Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex` and `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex` and `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Matrix Pauli Finset

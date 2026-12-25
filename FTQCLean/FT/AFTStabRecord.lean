@@ -59,7 +59,7 @@ with the Born rule on the Hilbert space is the library's Gottesman-Knill theorem
 For the transversal CNOT circuits of `FTQCLean/FT/AFTCNOTLayer.lean` the derived record model
 is compared with the sector models `CNOTCircuit.xSector.recordModel` and
 `CNOTCircuit.zSector.recordModel` in `FTQCLean/FT/AFTCNOTBorn.lean` and
-`FTQCLean/FT/AFTCNOTDet.lean`; see `docs/paper-gaps/zhou_aft_frame_model.tex`.
+`FTQCLean/FT/AFTCNOTDet.lean`; see `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Pauli

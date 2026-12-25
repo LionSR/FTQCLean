@@ -40,7 +40,7 @@ and on the left column of the fresh one.
 **Scope restriction (one patch added per step):** the chain grows by merging its last patch with
 a fresh `|+̄⟩` patch and splitting again, the `Z̄_r Z̄_{r+1}` measurement of the smooth split read
 forwards; the source splits one large patch, which is the same sequence of seam measurements read
-backwards (`docs/paper-gaps/horsman_merge_logical_level.tex`). Faults are not modelled.
+backwards (`docs/paper-gaps/hfdv12_merge_logical_level.tex`). Faults are not modelled.
 -/
 
 open Finset Matrix

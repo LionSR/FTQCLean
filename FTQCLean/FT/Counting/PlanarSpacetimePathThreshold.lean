@@ -34,7 +34,7 @@ stated in DKLP §5.3 ("the boundary has no effect" on the exponential rate).
 **Scope restriction (decoding graph defined directly):** the decoding graph and the syndrome are
 defined here from the geometry of DKLP Fig. 4 (sites, links and rough boundaries), not derived
 from the hypergraph-product presentation `Planar.planarCode`; the decoder is any minimum-cost
-decoder for this graph. Documented in `docs/paper-gaps/dklp_time_boundary.tex`. The
+decoder for this graph. Documented in `docs/paper-gaps/dklp02_time_boundary.tex`. The
 identification with `planarCode` and the logical failure on that code are proved in
 `FTQCLean.FT.Counting.PlanarSpacetimeCode` (`PlanarSpacetime.prob_logicalFailure_le_planarCode`).
 -/

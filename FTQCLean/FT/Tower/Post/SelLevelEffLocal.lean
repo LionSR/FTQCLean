@@ -23,7 +23,7 @@ rejected on its own verification record, and replaced by the next attempt); Gott
 
 **Scope restriction (ancilla-only verified preparation):** at error-correction sites the
 selected locations act on ancillas only (`hanc`) and come first (`hfirst`); see
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

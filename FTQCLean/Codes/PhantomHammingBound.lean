@@ -40,7 +40,7 @@ implement the same logical class their sum is a stabilizer, whose weight the dis
 bound (degenerate codes). `mul_le_packingNumber` therefore assumes that every nonzero word of
 `C_Z^⊥` has weight at least `d`; without it the library proves the bound with `η` replaced by
 `1` (`two_pow_sub_one_le_packingNumber`) and with `B(n, d)` replaced by `C(n, d)`
-(`mul_le_choose`). Documented in `docs/paper-gaps/phantom_codes_scope.tex`.
+(`mul_le_choose`). Documented in `docs/paper-gaps/koh26_phantom_codes_scope.tex`.
 -/
 
 open Matrix Module Finset
@@ -302,7 +302,7 @@ Thm. `thm:phantom_css_hamming_bound`, sector `X`): `η (2^k - 1) ≤ B(n, d)`.
 weight-`d` representatives to have weight at least `d`; for two representatives of the same
 class the sum is a nonzero stabilizer. The hypothesis `hd` asks that every nonzero word of
 `C_Z^⊥`, stabilizers included, has weight at least `d` (for `d = d_X` this says that no nonzero
-`X` stabilizer is lighter than `d_X`). See `docs/paper-gaps/phantom_codes_scope.tex`. -/
+`X` stabilizer is lighter than `d_X`). See `docs/paper-gaps/koh26_phantom_codes_scope.tex`. -/
 theorem IsPhantom.mul_le_packingNumber (h : C.IsPhantom) {u₀ : ι → F2}
     (hu₀ : u₀ ∈ C.C_Z.dual) (hu₀0 : u₀ ∉ C.C_X) {d : ℕ}
     (hd : ∀ v ∈ C.C_Z.dual, v ≠ 0 → d ≤ hammingNorm v) :

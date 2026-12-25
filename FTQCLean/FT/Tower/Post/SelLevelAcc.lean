@@ -42,11 +42,11 @@ so with `Gadgets.levelReduces_selLevel_one_selModelE` the one-level theorem
 level `k ≥ 1` are not proved here: the simulated fault `F₀` above is not confined to the bad
 locations, and confining it needs the frame simulation of each attempt, used or discarded, to be
 the restriction to the attempt of the frame simulation of the whole circuit (see
-`docs/paper-gaps/agp_postselected_preparation.tex`).
+`docs/paper-gaps/agp05_postselected_preparation.tex`).
 
 **Scope restriction (ancilla-only verified preparation):** at the sites of error correction the
 selected locations act on ancillas only and come first (`hanc`, `hfirst`), as in
-`Gadgets.siteAcc_ec_iff`; documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+`Gadgets.siteAcc_ec_iff`; documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3, §5, §7 and §9; Gottesman,
 *Surviving as a Quantum Computer in a Classical World*, Section 13.1, Section 14.5.2 and
@@ -181,7 +181,7 @@ with the fault `F₀` is accepted.
 
 **Scope restriction (ancilla-only verified preparation):** the selected locations act on
 ancillas only (`hanc`) and come first (`hfirst`); see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem siteAcc_ec_succ_iff (d : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
@@ -256,7 +256,7 @@ records of the preparation fragments (`hprep`) and of the verified ancillas (`he
 
 **Scope restriction (ancilla-only verified preparation):** the selected locations of error
 correction act on ancillas only (`hanc`) and come first (`hfirst`); see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem exists_siteAcc_succ_iff (hC : C.frag.WellFormed) (d : ℕ)
     (hprep : ∀ k, k.IsPrep → ∀ s f, (G.gate k).recLaw s ≠ 0 → R.accRec k (s + f) = R.acc k f)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
@@ -337,7 +337,7 @@ on the level `0` model, for any record rules `accRec`, `ecAccRec`.
 
 **Scope restriction (deterministic acceptance; the step from level `1` to level `0`):** the steps
 from level `k + 1` to level `k ≥ 1` are not proved; see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReduces_selLevel_one_zero (accRec : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
     (ecAccRec : ({e // Γ.ecSel e} → F2) → Bool) (htm : t ≤ m)
     (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc)

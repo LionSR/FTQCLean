@@ -184,7 +184,7 @@ with repeat-until-success ancillas is simulated by adversarial noise of rate
 
 **Scope restriction (deterministic acceptance; one level):** acceptance is a deterministic
 function of the record flip of the faults, and only one level is composed; see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReduces_three (C : Circ Out) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I ((gadgets (data ecFrag ecTrack)).selModelE C 2 ecSelG (acc ecFrag ecTrack)
       ecAcc) (pauliModel C) q (92231275465 * q ^ 3) :=

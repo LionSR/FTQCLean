@@ -45,7 +45,7 @@ same two ingredients (Lemma `pn synd decrease` and Lemma `robust`).
 **Scope restriction:** `Mass` is assumed, not derived for quantum expander codes, and it asks
 for at most one flip per generator, which the proof of Lemma `pn synd decrease` needs but the
 decomposition of Proposition `error_qubits_syn` does not give; the parameter `β` of the source is
-`1/2` (`Adm`). Documented in `docs/paper-gaps/fgl_parallel_rounds.tex`.
+`1/2` (`Adm`). Documented in `docs/paper-gaps/fgl18_parallel_rounds.tex`.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821 (`References/arXiv/1808.03821/src/main.tex`),

@@ -36,7 +36,7 @@ separately (`p_single`, `p_hook`, `q_single`, `q_hook`) and use that a hook is p
 cut only, which gives the region `p_hook < 5 p_single² (p_single^(-1/2) - 10)` and
 `(p_s)_c > 1.7 × 10⁻⁴`. Here every mechanism has the same rate `p` and the hook geometry is not
 used, so the threshold is the cruder `p < 10⁻⁴ / k²`. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`.
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`.
 -/
 
 open Finset LabelledCycles

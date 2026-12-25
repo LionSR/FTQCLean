@@ -32,7 +32,7 @@ over `𝔽₂` is the source's statement over `R`.
 Whether the matrices `A₁, B₁, C₁` arising in the proof of Thm. `thm::dzdx` can be of this form is
 not determined here; the lemma is false at the generality at which it is stated and proved. A
 random search over `𝔽₂[ℤ₂] = 𝔽₂[x]/(x²)` with matrices of size at most `3` found no
-counterexample. Recorded in `docs/paper-gaps/tricycle_codes_scope.tex`.
+counterexample. Recorded in `docs/paper-gaps/menon25_tricycle_codes_scope.tex`.
 
 ## Main statements
 

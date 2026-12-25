@@ -38,7 +38,7 @@ The hypotheses are stated for every lower bound of the systoles, so that no arit
 (Fetaya's systolic argument; the exponential growth of balls of radius below `sys/2` used
 by Delfosse, after Gromov) are not formalized; they are explicit hypotheses
 (`SystolicProductLe`, `GromovSystolicLe`). Only closed orientable surfaces given by combinatorial
-maps are treated. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-19).
+maps are treated. Recorded in `docs/paper-gaps/be21_errata.tex` (BE-19).
 
 ## Main definitions
 
@@ -97,7 +97,7 @@ and of its dual graph is at most `c n`, `n` the number of edges. Stated for all 
 the two systoles.
 
 **Scope restriction (BE-19, systolic inputs):** a hypothesis, not proved here
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-19). -/
+(`docs/paper-gaps/be21_errata.tex`, BE-19). -/
 def SystolicProductLe (c : ℝ) : Prop :=
   ∀ a b : ℕ, (a : ℕ∞) ≤ M.systole → (b : ℕ∞) ≤ M.dual.systole →
     (a : ℝ) * b ≤ c * Fintype.card M.Edge
@@ -108,7 +108,7 @@ genus `g`, `g · sys(G) · sys(G*) ≤ c (log g)² n`. Stated for all lower boun
 systoles.
 
 **Scope restriction (BE-19, systolic inputs):** a hypothesis, not proved here
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-19). -/
+(`docs/paper-gaps/be21_errata.tex`, BE-19). -/
 def GromovSystolicLe (c : ℝ) : Prop :=
   ∀ a b : ℕ, (a : ℕ∞) ≤ M.systole → (b : ℕ∞) ≤ M.dual.systole →
     (M.genus : ℝ) * (a * b) ≤ c * Real.log M.genus ^ 2 * Fintype.card M.Edge
@@ -118,7 +118,7 @@ Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.4, L449), from the combinatorial
 inequality: if `d` is at most the distance, then `d² ≤ c n`.
 
 **Scope restriction (BE-19, systolic inputs):** the systolic inequality is the hypothesis
-`SystolicProductLe` (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-19). -/
+`SystolicProductLe` (`docs/paper-gaps/be21_errata.tex`, BE-19). -/
 theorem sq_le_of_systolicProductLe {c : ℝ} (h : M.SystolicProductLe c) {d : ℕ}
     (hd : (d : ℕ∞) ≤ M.code.toStabCode.distance) :
     (d : ℝ) ^ 2 ≤ c * Fintype.card M.Edge := by
@@ -133,7 +133,7 @@ and `d` at most the distance, `k d² ≤ 2c (log k)² n`. The factor `2` comes f
 `log g ≤ log k`.
 
 **Scope restriction (BE-19, systolic inputs):** the systolic inequality is the hypothesis
-`GromovSystolicLe` (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-19). -/
+`GromovSystolicLe` (`docs/paper-gaps/be21_errata.tex`, BE-19). -/
 theorem numLogical_mul_sq_le_of_gromovSystolicLe [Nonempty D] (hc : M.Connected) {c : ℝ}
     (hc0 : 0 ≤ c) (h : M.GromovSystolicLe c) {d : ℕ}
     (hd : (d : ℕ∞) ≤ M.code.toStabCode.distance) :

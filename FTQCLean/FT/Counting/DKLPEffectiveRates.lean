@@ -51,7 +51,7 @@ circuit a single fault also fires mechanisms outside the catalogue (a plaquette-
 between the second and third CNOT is detected at opposite corners of the plaquette in
 consecutive rounds); its threshold is proved on the circuit's own detector graph
 (`FT/Counting/ToricCircuitPathThreshold.lean`, `FT/Counting/ToricTypedDegree.lean`).
-Documented in `docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the
+Documented in `docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Effective rates from the
 location count".
 -/
 
@@ -259,7 +259,7 @@ circuit does not measure the site check on code states: the two checks visit the
 links in opposite orders. **Corrected (false-source, CNOT schedule):** the library's circuit
 `Toric.Extraction` uses the order east-north-south-west for both checks, in which every site and
 plaquette visit their shared links in the same order (`Toric.Extraction.shared_precedence`);
-`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the location count". -/
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Effective rates from the location count". -/
 theorem propagate_printedPair : propagate printedPair (zOn 1) = fun _ => (false, true) := by
   decide
 
@@ -291,7 +291,7 @@ probability at most `90000 T L² (199/200)^(L - 1)`.
 
 **Scope restriction (mechanism catalogue):** the attribution `hatt` into `DKLPHooks` is a
 hypothesis; for the printed schedule some single faults fire three-link mechanisms outside the
-catalogue (`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Effective rates from the location
+catalogue (`docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Effective rates from the location
 count"). -/
 theorem prob_logicalFailure_le_dklpLocations {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
     (hL : 2 ≤ L) (cut : Site L) {pp pC ps pm : ℝ}

@@ -50,7 +50,7 @@ transversal `S ^ m` on all lanes at once (part of the certificate of the fault-f
 holds only for a logical basis whose vectors `L a` have one common weight modulo `4`; gates on
 single logical qubits (gate teleportation in the source) are not expressible. No instance with
 more than one logical qubit is constructed. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, the gadgets of `Q_{r_l}` (transversal gates acting
 on all `K_{r_l}` logical qubits of a block, Steane-type error correction, measurements decoded

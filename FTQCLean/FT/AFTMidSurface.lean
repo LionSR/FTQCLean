@@ -30,8 +30,8 @@ two virtual blocks `(b, false)` and `(b, true)`, the two fold coordinates of its
 **Scope restriction (frame model, noise model):** the outcome law of each branch is the affine
 record model of `FT/AFTMidCircuit.lean` (one sector of Pauli errors in the fold coordinates,
 propagated by the layers), not yet identified with the Born law of the concatenated stabilizer
-circuit. See `docs/paper-gaps/zhou_aft_frame_model.tex` and
-`docs/paper-gaps/zhou_aft_adaptivity.tex`.
+circuit. See `docs/paper-gaps/zhou24_aft_frame_model.tex` and
+`docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

@@ -51,7 +51,7 @@ to the total rate of that link (DKLP treat it as a single error, toric.tex line 
 derived region for DKLP's circuit is `3 p_CNOT + 2 p_s < 1.9 × 10⁻⁵` (storage only:
 `p_s < 9.5 × 10⁻⁶`), against the printed `3.5 × 10⁻⁴` (`p_s < 1.7 × 10⁻⁴`); the printed numbers
 are derived here from the printed ratios. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Binomial hook count".
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Binomial hook count".
 -/
 
 open Finset LabelledCycles HookPairs
@@ -196,7 +196,7 @@ theorem printed_storage {ps : ℝ} (hps : ps < 175 / 1000000) : qHook 0 ps < 35 
 ratio `10 θ (1 + q_hook / (4 θ⁴))²` is at most `199/200` when `q_hook < 1.9 × 10⁻⁵`, and the
 horizontal ratio `10 θ (1 + p_hook / (4 θ⁴))` is at most `199/200` when `p_hook < 1.9 × 10⁻⁵`.
 **Local fix (hook region constants):** DKLP's printed `3.5 × 10⁻⁴` is replaced by `1.9 × 10⁻⁵`;
-see the module docstring and `docs/paper-gaps/dklp_hook_mechanisms.tex`. -/
+see the module docstring and `docs/paper-gaps/dklp02_hook_mechanisms.tex`. -/
 theorem derived_ratios {ph qh : ℝ} (hqh : 0 ≤ qh)
     (hp : ph < 19 / 1000000) (hq : qh < 19 / 1000000) :
     10 * (49 / 640 : ℝ) * (1 + ph / (4 * (49 / 640) ^ 4)) ≤ 199 / 200 ∧
@@ -525,7 +525,7 @@ failure probability is at most `240 T L² (199/200) ^ L`.
 **Local fix (hook region constants):** DKLP print `3 p_CNOT + 2 p_s < 3.5 × 10⁻⁴` and
 `(p_s)_c > 1.7 × 10⁻⁴`; the constant proved here is `1.9 × 10⁻⁵` (storage only:
 `p_s < 9.5 × 10⁻⁶`), because the orientational entropy of the hooks is not used and hooks meeting
-a chain once are charged to the total link rate. See `docs/paper-gaps/dklp_hook_mechanisms.tex`,
+a chain once are charged to the total link rate. See `docs/paper-gaps/dklp02_hook_mechanisms.tex`,
 section "Binomial hook count"; the printed numbers follow from the printed ratios
 (`DKLPRegion.printed_region`, `DKLPRegion.printed_gate_accuracy`). -/
 theorem prob_logicalFailure_le_dklpCircuit (hL : 2 ≤ L) (cut : Site L) {pp pC ps pm : ℝ}

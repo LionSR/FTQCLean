@@ -27,7 +27,7 @@ definitionally equal to `G.compile^[n + 1] X`; records are transported along the
 (`Gadgets.decN_succ_eq`).
 
 **Scope restriction (ancilla-only verified preparation):** `hanc`, `hfirst`, as in
-`Gadgets.siteAcc_ec_succ_iff`; documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+`Gadgets.siteAcc_ec_succ_iff`; documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §3, §5, §7 and §9; Gottesman, *Surviving
 as a Quantum Computer in a Classical World*, Section 10.1.3, Section 14.5.2 and Lemma 14.5.

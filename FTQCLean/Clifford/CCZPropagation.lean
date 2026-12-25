@@ -15,7 +15,7 @@ superposition of four Pauli strings after it.
 **Local fix (coefficient `½`):** arXiv:2312.03982v1, Methods, paragraph "Clifford and non-Clifford
 gates, and universality", prints the coefficient `1/4` in both identities. The correct coefficient
 is `½`, as printed in arXiv:2403.03272v2, Fig. 5(a). The printed version is false
-(`ccz_conj_X_ne_quarter`). Documented in `docs/paper-gaps/bluvstein_ccz_coefficient.tex`.
+(`ccz_conj_X_ne_quarter`). Documented in `docs/paper-gaps/bluvstein24_ccz_coefficient.tex`.
 
 ## Main statements
 
@@ -43,7 +43,7 @@ private theorem toMatrix_Z_eq_diagonal (j : ι) :
 and universality"; with the coefficient corrected): `CZ_{ab} = ½(II + Z_a + Z_b − Z_a Z_b)`.
 
 **Local fix (coefficient `½`):** the source prints `1/4`; see
-`docs/paper-gaps/bluvstein_ccz_coefficient.tex`. The identity also holds for `a = b`, where both
+`docs/paper-gaps/bluvstein24_ccz_coefficient.tex`. The identity also holds for `a = b`, where both
 sides are `Z_a`. -/
 theorem cz_eq_pauli_sum (a b : ι) :
     cz a b = (1 / 2 : ℂ) • (1 + Pauli.toMatrix (Pauli.Z a) + Pauli.toMatrix (Pauli.Z b) -
@@ -71,7 +71,7 @@ Methods, "Clifford and non-Clifford gates, and universality", with the coefficie
 `CCZ (X_a) CCZ† = ½(X_a + X_a Z_b + X_a Z_c − X_a Z_b Z_c)`.
 
 **Local fix (coefficient `½`):** arXiv:2312.03982v1 prints `1/4`; see
-`docs/paper-gaps/bluvstein_ccz_coefficient.tex`. -/
+`docs/paper-gaps/bluvstein24_ccz_coefficient.tex`. -/
 theorem ccz_conj_X_eq_pauli_sum {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) :
     ccz a b c * Pauli.toMatrix (Pauli.X a) * (ccz a b c)ᴴ =
       (1 / 2 : ℂ) • (Pauli.toMatrix (Pauli.X a) +

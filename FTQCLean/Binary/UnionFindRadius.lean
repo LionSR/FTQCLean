@@ -12,7 +12,7 @@ import FTQCLean.Binary.UnionFindRounds
 
 Theorem 1 of Delfosse–Nickerson (arXiv:1709.06218v3): `uf_corrects`. The printed proof bounds the
 diameter of a grown cluster by `t + 2s` edges, which does not suffice
-(`docs/paper-gaps/dn_cluster_diameter.tex`). The proof here bounds the *radius* of a cluster by
+(`docs/paper-gaps/dn17_cluster_diameter.tex`). The proof here bounds the *radius* of a cluster by
 `t + 2s` half-edges, and this does.
 
 1. **Charges.** Every erased edge has charge one, and so does every half-edge of the error outside

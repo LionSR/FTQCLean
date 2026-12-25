@@ -44,7 +44,7 @@ arXiv:2012.09271 rests on the spectral expansion of the Lubotzky–Phillips–Sa
 (the Ramanujan property, quoted) and is not formalized, nor is the choice of the family of
 groups. Formalized are the construction, its identification with the balanced product, the
 number of qubits, the check weights and the exact range of `k`. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 **Local fix (E12):** the review says `PGL(2, q)` in App. A.6 and `PSL(2, q)` in §4.4; the
 construction needs only a finite group with generators and a subgroup acting freely by right

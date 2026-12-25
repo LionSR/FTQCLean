@@ -17,7 +17,7 @@ Theorem 15). This file assembles that statement from the separate results of
 
 **Local fix (distance):** the distance is at least `min{d₁, d₂}` always, and equal to it when
 `k₁, k₂ ≥ 1`; if `k₁ = 0` the code encodes nothing and its distance is `⊤`. Recorded as E4 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 The second part is the three-layer Tanner graph of a CSS code (§2.2.2, L273–282): the entry
 `(H_X H_Zᵀ)ᵢⱼ` is the parity of the number of qubits adjacent to both the `X`-check `i` and the
@@ -83,7 +83,7 @@ provided `k₁ ≥ 1` (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.1, L502; 
 arXiv:0903.0566, Theorem 15).
 
 **Local fix (E4):** the hypothesis `ker H₁ ≠ 0` is not in the review; without it the statement
-fails (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+fails (`docs/paper-gaps/be21_errata.tex`). -/
 theorem xDistance_hgp_of_linearIndependent (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
     (h₁ : LinearIndependent F2 H₁.row) (hk₁ : LinearCode.ofCheck H₁ ≠ ⊥) :
     (CSSCode.hgp H₁ H₂).xDistance =
@@ -97,7 +97,7 @@ theorem xDistance_hgp_of_linearIndependent (H₁ : Matrix r₁ n₁ F2) (H₂ : 
 provided `k₂ ≥ 1` (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.1, L502).
 
 **Local fix (E4):** the hypothesis `ker H₂ ≠ 0` is not in the review
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem zDistance_hgp_of_linearIndependent (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
     (h₂ : LinearIndependent F2 H₂.row) (hk₂ : LinearCode.ofCheck H₂ ≠ ⊥) :
     (CSSCode.hgp H₁ H₂).zDistance =
@@ -111,7 +111,7 @@ distance is `min{d₁, d₂}`.
 
 **Local fix (E4):** the review states the equality without `k₁, k₂ ≥ 1`; only the lower bound
 (`CSSCode.hgp_parameters`) holds without them
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem distance_hgp_of_linearIndependent (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
     (h₁ : LinearIndependent F2 H₁.row) (h₂ : LinearIndependent F2 H₂.row)
     (hk₁ : LinearCode.ofCheck H₁ ≠ ⊥) (hk₂ : LinearCode.ofCheck H₂ ≠ ⊥) :

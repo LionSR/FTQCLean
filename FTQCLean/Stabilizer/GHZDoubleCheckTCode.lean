@@ -34,7 +34,7 @@ file adds what happens on code states.
 **Scope restriction (no injection stage):** the input is a code state of `tri7` with the
 partners in `|+⟩`; faults at the `T` layers are reduced to faults of the core
 (`tLayer_conj_mul_X`, `tLayer_conj_mul_of_x_zero`) but their combination is not analysed
-(`docs/paper-gaps/gsj_transversal_hxy.tex`).
+(`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3`.

@@ -39,7 +39,7 @@ acceptance, convergence of the normalized output to the magic state). The source
 "universal quantum computation" additionally needs the distilled states to be consumed by gate
 teleportation and the density of the Clifford group with the `π/8` gate
 (`cliffordT_dense_specialUnitaryGroup`), with the error of the approximate magic states carried
-through; that combination is not stated (`docs/paper-gaps/bk_thresholds_assembly.tex`).
+through; that combination is not stated (`docs/paper-gaps/bk05_thresholds_assembly.tex`).
 -/
 
 open Matrix Filter Topology

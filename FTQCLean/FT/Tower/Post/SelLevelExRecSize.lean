@@ -44,7 +44,7 @@ World*, Definition 10.5, Section 13.1 and Section 14.5.2.
 preparation):** every data qubit of a block is acted on by a location of the error-correction
 fragment (`hcov`), and the selected locations of error correction act on ancillas only
 (`hanc`); both are properties of the gadget family, checked for `[[17, 1, 5]]`. Documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

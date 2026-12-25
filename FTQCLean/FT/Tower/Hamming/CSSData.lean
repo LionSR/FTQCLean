@@ -26,7 +26,7 @@ threshold of the Hamming tower from register gadgets (`Hamming.exists_level_of_c
 **Scope restriction (Hamming gadgets as hypotheses):** the rules, the decoders, the
 code-specific checks of the register gadgets (`CSS.RChecks`) and the certificates of their
 fault-free fragments remain hypotheses; only the fragments and their sizes are constructed.
-Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, Section "Gadgets" (the gadgets of `Q_{r_l}`) and
 Section `sec:constant_overhead`, eq. `bound`; Gottesman, *Surviving as a Quantum Computer in a
@@ -312,7 +312,7 @@ level `l + 1`, whose block and fragment sizes give `b = 2`, `c = 24`, so the thr
 
 **Scope restriction (Hamming gadgets as hypotheses):** the rules `R l`, the codes, the
 code-specific checks `X l` and the certificates `Θ l` remain hypotheses; documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+`docs/paper-gaps/yk22_registers.tex`. -/
 theorem exists_level_of_cssData (R : ∀ l, Rules (l + 2) (blockLen_pos _ (Nat.succ_pos _)))
     {C : ∀ l, CSSCode (cssData (l + 2) _ (R l)).B} (hC : ∀ l, (C l).IsSelfDual)
     (X : ∀ l, CSS.RChecks (cssData (l + 3) _ (R (l + 1))) (C (l + 1)) (Logical (l + 1)))

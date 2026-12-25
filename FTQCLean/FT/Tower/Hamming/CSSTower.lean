@@ -21,7 +21,7 @@ blocks of at most `2^{r_l}` qubits and the transversal phase gate `S ^ m` with `
 gadgets of `Q_{l+2}` (`CSS.RChecks`), the certificates of their fault-free fragments on the
 `K_{l+2}` logical qubits (`RGadgets.RTableauCert0`) and the size bounds of their preparation and
 error-correction fragments are hypotheses; no instance is constructed. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, Section `sec:constant_overhead`, Theorem
 `general_logical_error_rate`, eqs. `bound`, `p_th` and `p_L`, with `r_l = l + 2`.

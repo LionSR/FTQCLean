@@ -34,7 +34,7 @@ faulty qubits may be chosen adversarially. The syndrome is read without error.
 perfectly; FGL's Theorem 2 with syndrome errors (their single-shot statement) is formalized only
 in its deterministic core, in `Stabilizer/SmallSetFlipNoisyClusters.lean`.
 The constants are those of the cluster argument here (density `1 / (1 + M Δ)`, threshold
-`(2 e D)^{-(1 + M Δ)}`), not FGL's; recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`,
+`(2 e D)^{-(1 + M Δ)}`), not FGL's; recorded in `docs/paper-gaps/be21_errata.tex`,
 section BE-17.
 
 Source: O. Fawzi, A. Grospellier and A. Leverrier, *Constant overhead quantum fault-tolerance

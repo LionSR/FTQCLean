@@ -35,7 +35,7 @@ Computation*, arXiv:2207.08826v3, Section "Overhead", eqs. `level_L_space`, `L`,
 logical qubits. It follows for distance at least `3` (the case `t ≥ 1` of Theorem
 `general_logical_error_rate`), since the quantum Singleton bound gives `n_l - k_l ≥ 4`; this is
 `summable_add_sub_div_of_add_four_le` and `summable_add_sub_div_of_distGE`. Documented in
-`docs/paper-gaps/yamasaki_koashi_general_overhead.tex`.
+`docs/paper-gaps/yk22_general_overhead.tex`.
 
 **Scope restriction:** the statements are about the numbers of qubits and the depth factors of
 the source; the compilation of circuits into registers, and its width, are not formalized.

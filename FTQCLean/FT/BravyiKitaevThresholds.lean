@@ -42,7 +42,7 @@ the decoded 15-to-1 output is made here. Neither half composes the rounds into a
 circuit on `ρ^{⊗N}`, and the final step "distilled states plus Cliffords are universal" is the
 separate density theorem `cliffordT_dense_specialUnitaryGroup` (`FT/Universality.lean`), not
 combined with the above into one statement. The restriction is recorded in
-`docs/paper-gaps/bk_thresholds_assembly.tex`.
+`docs/paper-gaps/bk05_thresholds_assembly.tex`.
 -/
 
 open Filter Topology

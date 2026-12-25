@@ -26,7 +26,7 @@ The protocol is modelled combinatorially, as in `CSSCode.acceptProb` and
 **Scope restriction (deterministic post-selection):** acceptance and badness are functions of
 the set of bad inputs, as in the CSS-code model of the library; the hypothesis "the all-bad
 input is accepted with a bad output with probability 1" becomes `acc univ ∧ bad univ`. See
-`docs/paper-gaps/bravyi_haah_cost_lower_bound.tex`.
+`docs/paper-gaps/bh12_cost_lower_bound.tex`.
 
 ## Main statements
 

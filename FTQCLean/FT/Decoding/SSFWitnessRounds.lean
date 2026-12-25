@@ -36,7 +36,7 @@ the robustness data of `CircuitMemory.IsSSFSector`, and it does not follow from 
 uses their Proposition 4 and Corollary 3 (lines 583–618, the bound `|E ⊕ Ê| ≤ c₀ |D ∩ σ(E ⊕ Ê)|`
 on the residual at termination), which rest on the expansion of the quantum expander code beyond
 the one-flip robustness `|F| + c |H (ε + F)| ≤ c |H ε|` of `IsSSFSector`. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, BE-17.
+`docs/paper-gaps/be21_errata.tex`, BE-17.
 
 ## Main definitions
 

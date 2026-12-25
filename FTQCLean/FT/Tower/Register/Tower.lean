@@ -45,8 +45,8 @@ unit U8) is not formalized.
 `t = 1`; non-adaptive stabilizer gadgets with Pauli faults; locations act uniformly on the lanes
 of their registers; the lane semantics is the product semantics of `RCirc.out`; for more than one
 logical qubit per block the lane hypotheses are assumed, not derived from a certificate.
-Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex` and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`.
+Documented in `docs/paper-gaps/yk22_registers.tex` and
+`docs/paper-gaps/yk22_general_threshold.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, registers (eq. `k_Q_l`), the proof of the threshold theorem

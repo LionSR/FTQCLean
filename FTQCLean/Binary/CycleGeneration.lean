@@ -13,7 +13,7 @@ import FTQCLean.ForMathlib.Coding.Hamming
 The step of Theorem 1 of Delfosse–Nickerson (arXiv:1709.06218v3) that turns a size bound on the
 grown clusters into correctness reads: the grown erasure "contains no nontrivial logical". The
 printed argument uses a diameter bound, which does not suffice
-(`docs/paper-gaps/dn_cluster_diameter.tex`). This file proves a correct replacement, by the
+(`docs/paper-gaps/dn17_cluster_diameter.tex`). This file proves a correct replacement, by the
 standard fundamental-cycle argument, without spanning trees.
 
 Fix a set of edges `D`. Choose in each connected component of `D` a *centre* `c v` and, for each

@@ -31,4 +31,4 @@ The instruction lists of `design.py` agree with `prepZero 4`, `prepPlus 4` and `
 checks are proved in the kernel as well: `Q15.singleFault` of
 `FTQCLean/FT/Tower/Hamming/Q15Register.lean`, from the signature sweeps of
 `Q15ECSingle.lean`, `Q15PrepZero.lean` and `Q15PrepPlus.lean`; see
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.

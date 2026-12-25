@@ -640,7 +640,8 @@ homomorphism for classical codes*): `H γ₁ = H^S = γ₀ H^{S,+H₀}`.
 
 **Local fix (rank hypothesis):** the source writes `γ₀ = (I_{n−k}, 0)` and so takes `H` with
 `n − k` rows, that is, of full row rank. With `γ₀ = (I_r, 0)` for the actual number `r` of rows
-the identity holds for every `H`. Documented in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+the identity holds for every `H`. Documented in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
+-/
 theorem mul_punctureIncl_eq (H : Matrix r n F2) (S : Finset n) (H₀ : Matrix m {j // j ∉ S} F2) :
     H * punctureIncl S = punctureProj r m * punctureAugment H S H₀ := by
   rw [mul_punctureIncl, punctureProj_mul_punctureAugment]

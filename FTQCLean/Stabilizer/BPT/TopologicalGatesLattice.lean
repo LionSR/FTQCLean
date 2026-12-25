@@ -331,7 +331,7 @@ hierarchy, provided, with `R = 2^{D-1} ρ`, some `t` satisfies
 
 **Local fix (asymptotic condition made explicit):** the source requires `ξ, h r ≪ d^{1/D}` and
 "`L` large enough"; here this is the explicit condition on `t` above, which bounds `ρ` and `w`
-by a multiple of `d^{1/D}` (`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+by a multiple of `d^{1/D}` (`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem mem_hierarchy_of_isLocalityPreserving_lattice {α β : Type*}
     {S₁ S₂ : StabCode (Fin D → Fin L)} {G₁ : α → Pauli (Fin D → Fin L)}
     {G₂ : β → Pauli (Fin D → Fin L)} (hG₁ : S₁.IsGeneratedBy G₁) (hG₂ : S₂.IsGeneratedBy G₂)
@@ -378,7 +378,7 @@ hierarchy.
 
 **Local fix (asymptotic condition made explicit):** the source takes a family with fixed `k` and
 `L` large; here the condition on `t` above replaces it
-(`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+(`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem closure_protectedGates_subset_hierarchy_lattice {α : Type*}
     {S : StabCode (Fin D → Fin L)} {Gs : α → Pauli (Fin D → Fin L)} (hGs : S.IsGeneratedBy Gs)
     {w d : ℕ} (hloc : IsLocal Gs w) (hw : 0 < w) (hd : S.DistGE d) (L₀ : S.LogicalFrame κ)

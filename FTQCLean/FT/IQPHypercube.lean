@@ -49,7 +49,7 @@ the code blocks in the `X` basis. Physical preparation of `|-_L, +_L, -_L⟩` an
 `X` readout are in `FT/IQPHypercubePreparation.lean`. Error detection, the anticoncentration of
 the random hypercube ensemble (ED Fig. 8a, numerical) and its convergence to the uniform IQP
 ensemble (cited from Kalinowski et al.) are not formalized. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Matrix Finset

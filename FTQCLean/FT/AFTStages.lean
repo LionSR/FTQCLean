@@ -34,7 +34,7 @@ which do not see frame images.
 **Scope restriction (non-adaptive circuits):** the stages decode a fixed non-adaptive circuit. The
 per-stage failure bounds `ε_j` are hypotheses here; `FTQCLean/FT/AFTStageModels.lean` derives them
 from the record models of the circuit truncated at each stage
-(`AFT.RecordModel.tvDist_commit_le_zhou`). See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+(`AFT.RecordModel.tvDist_commit_le_zhou`). See `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

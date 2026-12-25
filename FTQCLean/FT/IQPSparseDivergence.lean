@@ -38,7 +38,7 @@ this file proves two lower bounds.
 claims `χ̄ ∈ 2 - 2^{-n+1} + p(n) 2^{-2ℓ/n}` for `ℓ ≥ (11/4) n log n` and `χ̄ ∈ Ω(2^n)` for
 `ℓ ∈ O(n)`. The first rate is refuted here; for the second, the divergence at linear depth is
 exponential (proved here) but not of order `2^n` (`IQP.Sparse.tendsto_avgCollisionSparse_of_linear`
-in `FT/IQPSparseDepth.lean`). Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
+in `FT/IQPSparseDepth.lean`). Documented in `docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset
@@ -200,7 +200,7 @@ theorem exp_neg_two_mul_le_one_sub {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2) 
 
 **Local fix (the order of divergence in `eq:diverging`):** the growth is exponential, not
 `Ω(2^n)` (`IQP.Sparse.tendsto_avgCollisionSparse_of_linear`); see
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem exists_two_pow_div_le_of_linear {κ : ℝ} (hκ : 0 ≤ κ) :
     ∃ R : ℕ, 0 < R ∧ ∀ n : ℕ, 2 ≤ n → ∀ ℓ : ℕ, (ℓ : ℝ) ≤ κ * n →
       (2 : ℝ) ^ (n / R) ≤ 2 ^ n * avgCollisionSparse n ℓ := by

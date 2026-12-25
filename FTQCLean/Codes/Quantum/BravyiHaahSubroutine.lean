@@ -49,7 +49,7 @@ Hilbert space it is `DistillationHilbert.teleport_ofZ` and `Distillation.piKrone
 
 **Scope restriction (noise model):** the statements start from `ℰ^{⊗n}` applied after `T^{⊗n}`
 (eq. `TE`); the teleportation circuit realizing `(ℰ ∘ 𝒯)^{⊗n}` from noisy `|A⟩` inputs is not
-composed with them. Documented in `docs/paper-gaps/bravyi_haah_subroutine_noise.tex`.
+composed with them. Documented in `docs/paper-gaps/bh12_subroutine_noise.tex`.
 -/
 
 open Finset Matrix MagicTwirl DistillationHilbert

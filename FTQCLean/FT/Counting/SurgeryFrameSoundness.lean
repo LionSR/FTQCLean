@@ -57,7 +57,7 @@ logical string named in `FTQCLean.FT.Counting.SeamSplitGadget`, `X̄` of the con
 split and `Z̄` of the target for the rough split; the injection of an ancilla preparation error
 `Z̄_A` is that of a flipped `X̄_A X̄_T` outcome). Soundness does not depend on these choices: any
 injection vanishing at zero gives it. Magic-state slots are not in the class. See
-`docs/paper-gaps/dklp_surgery_seams.tex`. The forms of memory, preparation and readout are
+`docs/paper-gaps/dklp02_surgery_seams.tex`. The forms of memory, preparation and readout are
 derived on any logical block in `FTQCLean.FT.Counting.SurgeryFrameGadgets`.
 -/
 

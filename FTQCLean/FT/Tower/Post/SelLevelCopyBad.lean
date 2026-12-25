@@ -27,7 +27,7 @@ form of the decoded-record hypothesis of `Gadgets.siteAcc_prep_succ_iff` and
 `Gadgets.siteAcc_ec_succ_iff`.
 
 **Scope restriction (ancilla-only verified preparation):** `hanc`, `hfirst`, through
-`Gadgets.selBelow_of_prev`; documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+`Gadgets.selBelow_of_prev`; documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §5, §7 and §9; Gottesman, *Surviving as
 a Quantum Computer in a Classical World*, Section 13.1, Section 14.5.2 and Lemma 14.5.

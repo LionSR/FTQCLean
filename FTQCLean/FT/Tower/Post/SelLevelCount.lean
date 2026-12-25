@@ -41,7 +41,7 @@ truncation of the used copy of `L` removes only the exRecs of later locations of
 
 **Scope restriction (attempts on fresh qubits):** the property `Gadgets.SelBelow` of the
 previous locations is a hypothesis (`hprev`), not derived from the gadgets; documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9 (the extended rectangle of a
 selected site contains all of its attempts); Gottesman, *Surviving as a Quantum Computer in a
@@ -338,7 +338,7 @@ faults of the leading error corrections, the gate fragment and the trailing erro
 followed by a location whose used copy is not bad number at most `t`.
 
 **Scope restriction (attempts on fresh qubits):** `hprev`, see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k + 1) X)}
     (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2)
     (hprev : ∀ (L : (G.compile^[k] X).Loc) (q : (G.compile^[k] X).Q) (L₀ : (G.compile^[k] X).Loc),
@@ -452,7 +452,7 @@ from the simulation of the bad copies, noise of rate `q` on the level `k + 1` mo
 by noise of rate `C((m + 1) ^ (k + 1) A, t + 1) q ^ (t + 1)` on the level `k` model.
 
 **Scope restriction (simulation of the bad copies as a hypothesis):** see
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReduces_selLevel_succ_of_simSel (I : Type*) [Fintype I]
     (hsim : G.SimSelBad m R t k X) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (selLevel G R m (k + 1) X) (selLevel G R m k X) q

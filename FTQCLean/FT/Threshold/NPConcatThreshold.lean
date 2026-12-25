@@ -22,7 +22,7 @@ absolute values of the terms, which converges.
 **Local fix (Nguyen–Pattison, Lemma `concat-threshold`):** the printed lemma states no hypothesis
 on `f` and `g` ("such that and consider"); `f > 0` (for `log f(i)`) and `g > 0` (for the real
 powers and the quotients) are assumed. The restriction `x ∈ [0, 1)` is not needed. Documented in
-`docs/paper-gaps/nguyen_pattison_concat_threshold.tex`.
+`docs/paper-gaps/np24_concat_threshold.tex`.
 
 ## Main definitions
 

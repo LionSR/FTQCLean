@@ -326,7 +326,7 @@ size condition is the source's `(h r + ξ)^D ≪ d` with explicit constants.
 
 **Local fix (asymptotic condition made explicit):** the source requires `ξ, h r ≪ d^{1/D}`;
 here this is the explicit condition on `d` above
-(`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+(`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem mem_hierarchy_of_isLocalityPreserving_torus [Fintype V] [DecidableEq V] {α β : Type*}
     (pos : V → Fin D → Fin L) {μ : ℕ}
     (hμ : ∀ x, (Finset.univ.filter fun v => pos v = x).card ≤ μ) {S₁ S₂ : StabCode V}
@@ -369,7 +369,7 @@ hierarchy.
 
 **Local fix (asymptotic condition made explicit):** the source takes a family with fixed `k` and
 `L` large; here the explicit condition `μ (2 (2D+3)(2R+w) + 2R)^D < d` replaces it
-(`docs/paper-gaps/bravyi_koenig_topological_gates.tex`). -/
+(`docs/paper-gaps/bk13_topological_gates.tex`). -/
 theorem closure_protectedGates_subset_hierarchy_torus [Fintype V] [DecidableEq V] {α : Type*}
     (pos : V → Fin D → Fin L) {μ : ℕ}
     (hμ : ∀ x, (Finset.univ.filter fun v => pos v = x).card ≤ μ) {S : StabCode V}

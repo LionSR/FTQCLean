@@ -33,7 +33,7 @@ arXiv:1209.2426v1, §4 (the distillation subroutine, `P_s = 1 − (8 + 3k)p + O(
 magic state. `22 p²` is the probability that some output fails
 (`bravyiHaah_two_logicalZErrProb_expansion`); the marginal error of each output is
 `13 p² = (1 + 3k) p²` (`bravyiHaah_two_outputErrProb_expansion`), and `5.5 = 22/4` is neither.
-See `docs/paper-gaps/litinski_twenty_to_four_output_error.tex`.
+See `docs/paper-gaps/litinski19_twenty_to_four_output_error.tex`.
 
 ## Main definitions
 

@@ -43,7 +43,7 @@ both). DKLP's printed estimates `(p_s)_c > 1.7 × 10⁻⁴`, `3 p_CNOT + 2 p_s <
 region `p_hook < 5 p_single² (p_single^(-1/2) - 10)` use a different circuit model (storage
 errors at every time step of the four-step schedule, both sectors and the binomial count of hook
 positions along a polygon) and are **not** derived here. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`.
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`.
 -/
 
 open Finset

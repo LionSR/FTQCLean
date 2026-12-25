@@ -57,7 +57,7 @@ and of the two initialization bases exchanged and each layer transposed.
 matrices (transversal CNOT layers among them); transversal `H` and `S`, which mix the sectors, are
 not included. Syndrome extraction is ideal and the noise is phenomenological. Each Pauli sector is a
 separate decoding problem (a `Y` error is one fault in each sector). See
-`docs/paper-gaps/zhou_aft_boundary_cluster.tex`.
+`docs/paper-gaps/zhou24_aft_boundary_cluster.tex`.
 -/
 
 open Finset Matrix

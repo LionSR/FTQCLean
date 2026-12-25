@@ -21,7 +21,7 @@ CNOT gates*, arXiv:2409.17595, §2.3 (the GHZ-controlled check of the `T` state 
 code).
 
 **Scope restriction (noiseless check):** ideal gates and measurements, as in
-`FTQCLean/Stabilizer/GHZControlledMeasurement.lean` (`docs/paper-gaps/gsj_transversal_hxy.tex`).
+`FTQCLean/Stabilizer/GHZControlledMeasurement.lean` (`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 -/
 
 open Matrix RotatedCSS HXY ColorCode2D

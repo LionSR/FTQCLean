@@ -26,7 +26,7 @@ column, chosen uniformly from the finite space `Ω` of families `A : [n] → \bi
 column-regular binary matrices. PK's Proposition 1 concerns the block matrices `B(A)` of random
 `w`-limited matrices over `𝔽₂[C_ℓ]` and their transposes simultaneously; neither the lifted model
 nor the transposed expansion is treated here, and no asymptotic estimate of the sum is given.
-See `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+See `docs/paper-gaps/be21_errata.tex`.
 -/
 
 open Finset Matrix
@@ -114,7 +114,7 @@ less than the number `C(m, w)^n` of families, then some family of `w`-subsets of
 an `(α, β)`-expanding column matrix (whose columns have weight exactly `w`).
 
 **Scope restriction (BE-15, random matrices):** see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem exists_isExpanding_of_sum_lt (w : ℕ) {α β : ℝ}
     (h : ∑ s ∈ Icc 1 ⌊α * Fintype.card c⌋₊,
         (Fintype.card c).choose s * (Fintype.card ρ).choose (badSize w β (Fintype.card ρ) s) *

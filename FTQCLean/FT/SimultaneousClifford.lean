@@ -23,7 +23,7 @@ Pauli operators `S_1, …, S_k` on `n` qubits there is a Clifford unitary `V` wi
 **Local fix (independent generators):** the printed §2 statement says "for any set of pairwise
 commuting stabilizers"; it is meant for independent generators of a stabilizer group, which is
 how the paper applies it, and it is stated here with linear independence of the symplectic
-vectors. Recorded in `docs/paper-gaps/bravyi_kitaev_simultaneous_clifford.tex`.
+vectors. Recorded in `docs/paper-gaps/bk05_simultaneous_clifford.tex`.
 -/
 
 open Matrix Pauli

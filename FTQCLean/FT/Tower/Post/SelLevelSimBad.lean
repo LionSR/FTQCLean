@@ -28,7 +28,7 @@ Section 14.5.2.
 error-correction sites the selected locations act on ancillas only (`hanc`) and come first
 (`hfirst`), and the record rules read parities vanishing on fault-free records (`hprep`, `hec`);
 the rate `C((m + 1) ^ (k + 1) A, t + 1) q ^ (t + 1)` depends on `k`. See
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

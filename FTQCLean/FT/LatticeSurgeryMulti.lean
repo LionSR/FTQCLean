@@ -44,7 +44,7 @@ arXiv:1111.4022, §3 (the product of the seam checks is the joint logical operat
 **Scope restriction (merge at the level of checks):** the new checks and the logical operators
 are arbitrary Pauli operators on a data register and an ancilla register; the planar geometry of
 the patches, the split that follows the merge, and the Pauli frame it leaves are not composed
-with these statements (`docs/paper-gaps/horsman_merge_logical_level.tex`).
+with these statements (`docs/paper-gaps/hfdv12_merge_logical_level.tex`).
 -/
 
 open Matrix Pauli

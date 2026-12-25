@@ -40,7 +40,7 @@ as a Quantum Computer in a Classical World*, Theorem 14.6, Section 13.1 and Sect
 **Scope restriction (ancilla-only verified preparation; deterministic acceptance):** at
 error-correction sites the selected locations act on ancillas only (`hanc`) and come first
 (`hfirst`), and the record rules read parities vanishing on fault-free records (`hprep`, `hec`);
-see `docs/paper-gaps/agp_postselected_preparation.tex`.
+see `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

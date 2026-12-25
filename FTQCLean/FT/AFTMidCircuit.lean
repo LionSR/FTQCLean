@@ -59,7 +59,7 @@ the fault-free reference record is `0` and the frame variables flip the records 
 `AFT.SectorCircuit.recordModel`; its identification with the Born rule of a stabilizer simulation
 of the circuit with mid-circuit measurements is not derived here. The noise model is that of
 `FT/AFTJoint.lean` (single-qubit faults between layers, readout flips, ideal syndrome extraction).
-See `docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
+See `docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset Matrix

@@ -29,7 +29,7 @@ patches, to be corrected by their next memory rounds. The Pauli-frame class of
 `FTQCLean/FT/Counting/SurgeryFrameSoundness.lean` still charges a split bit as a logical
 injection (`cnotInject`); the identity here is not fed into that class, and it covers the
 `Z̄Z̄` split of `SurfaceSeamSplit` only (no physical `X̄X̄` split was found in the library).
-Note `docs/paper-gaps/dklp_surgery_seams.tex`.
+Note `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix

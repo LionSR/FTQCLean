@@ -37,7 +37,7 @@ logical qubit per block (`Gadgets.Certificate` has one pair of logical maps `lx`
 local stochastic Pauli faults (`pauliModel`) rather than arbitrary fault channels. The adaptive
 preparations with verification, the abbreviated Clifford and `R_y(±π/4)` gadgets and the
 registers with several logical qubits of the source are outside the model. Documented in
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex` (the case `t = 1` and the summability
+`docs/paper-gaps/yk22_general_threshold.tex` (the case `t = 1` and the summability
 condition) and `docs/coverage/constant_overhead.md` (§ Yamasaki–Koashi from the concatenation
 tower).
 
@@ -231,7 +231,7 @@ distribution of `C₀`, where `levelRate c p 0 = p` and
 
 **Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
 block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`. -/
+`docs/paper-gaps/yk22_general_threshold.tex`. -/
 theorem totalVariationDistance_out_ideal_le_levelRate_of_certificate {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℕ → ℝ}
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c (l + 1)) (C₀ : Circ Out)
@@ -272,7 +272,7 @@ output distribution of `C₀`.
 
 **Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
 block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`. -/
+`docs/paper-gaps/yk22_general_threshold.tex`. -/
 theorem totalVariationDistance_out_ideal_le_of_certificate_of_le_two_rpow {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {α : ℝ}
     (hα : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -294,7 +294,7 @@ arXiv:2207.08826v3, Theorem `general_logical_error_rate` for `t = 1`, eq. `p_th`
 
 **Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
 block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`. -/
+`docs/paper-gaps/yk22_general_threshold.tex`. -/
 theorem toleratesRate_levelCompile_of_le_two_rpow {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {α : ℝ} (hα0 : 0 ≤ α)
     (hα : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ)))
@@ -324,7 +324,7 @@ and the tower tolerates every rate `p < p_th`.
 
 **Scope restriction:** `t = 1`, non-adaptive stabilizer gadgets with one logical qubit per
 block and Pauli faults; see the module docstring and
-`docs/paper-gaps/yamasaki_koashi_general_threshold.tex`. -/
+`docs/paper-gaps/yk22_general_threshold.tex`. -/
 theorem exists_threshold_levelCompile_of_summable_log {G : ℕ → Gadgets}
     (Γ : ∀ l, (G (l + 1)).Certificate) {c : ℕ → ℝ}
     (hc : ∀ l, ((G (l + 1)).exRecBound.choose 2 : ℝ) ≤ c (l + 1)) (hcpos : ∀ l, 0 < c (l + 1))

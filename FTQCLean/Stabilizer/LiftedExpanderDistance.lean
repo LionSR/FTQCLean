@@ -40,7 +40,7 @@ distances alone: small lifted products with `d_Z < min(d(ker A), ℓ)` exist.
 
 **Scope restriction (BE-15, existence):** the random existence of expanding matrices
 (Panteleev–Kalachev Proposition 1, Theorem 1) is not formalized, so the printed parameters are
-not derived. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
+not derived. Recorded in `docs/paper-gaps/be21_errata.tex` (BE-15).
 
 ## Main statements
 

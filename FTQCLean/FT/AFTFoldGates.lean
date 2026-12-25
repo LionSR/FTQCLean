@@ -35,7 +35,7 @@ list is computed.
 **Scope restriction (fold gates, symplectic level):** phases are not tracked; the fold `H`
 permutation is a relabelling of the qubits, not a list of `SWAP` gates. The circuit with these
 layers, its detectors and the distance property with `t = 2` are not formalized. See
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset

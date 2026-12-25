@@ -43,7 +43,7 @@ with level reductions whose malignant sets have this structure. The fragments of
 `FTQCLean.Tower.Frag` have no classically controlled operations, so the selection of the first
 accepted attempt is not a fragment, and no level reduction of the tower `pauliModel (G.compile C)`
 with this family is constructed here. Documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 14.5.2
 (eq. (14.33)), Theorem 14.6 and Theorem 10.4; Aliferis–Gottesman–Preskill, quant-ph/0504218v3,

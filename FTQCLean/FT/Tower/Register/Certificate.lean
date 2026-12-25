@@ -28,7 +28,7 @@ noiseless half (the noiseless decoded record law of a block is the product of th
 laws of its `μ` logical qubits, and the fault-free records lie in the records on which the
 frame rules are additive) is a field of the certificate: the noiseless simulation of the
 library (`Gadgets.IsLogical`, `Gadgets.TableauCert0`) encodes one logical qubit per block.
-Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki–Koashi, arXiv:2207.08826v3, Section `sec:constant_overhead` (the gadgets of
 `Q_{r_l}` acting on registers of `K_{r_l}` logical qubits, Lemma `lem:threshold` and Theorem
@@ -64,7 +64,7 @@ qubits `a : μ` of a block, and, in place of the fault-free tableau certificate 
 qubit, the noiseless simulation of a register (`law`, `support`).
 
 **Scope restriction (noiseless simulation of a register):** the fields `law` and `support` are
-hypotheses; see `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+hypotheses; see `docs/paper-gaps/yk22_registers.tex`. -/
 structure RCertificateT {μ : Type} [Fintype μ] (G : RGadgets μ) (t : ℕ) where
   /-- The stabilizer space of the code (as a space of Pauli frames). -/
   V : Submodule F2 (Symp G.toGadgets.B F2)

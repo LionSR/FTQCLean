@@ -35,7 +35,7 @@ eq. `growing_runtime`.
 whole window, for instance when it starts at the beginning of a window; a wait of `T` steps that
 starts in the middle of a window contains a whole window as soon as `T ≥ 2m - 1`, but not in
 general for `m ≤ T < 2m - 1`. Both statements are proved. Documented in
-`docs/paper-gaps/yamasaki_koashi_windowed_noise.tex`.
+`docs/paper-gaps/yk22_windowed_noise.tex`.
 
 ## Main definitions
 

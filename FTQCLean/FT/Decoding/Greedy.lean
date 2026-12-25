@@ -31,7 +31,7 @@ syndromes are weighed by `swt : R → ℕ`.
 **Local fix (syndrome weight in confinement):** the source's Def. Confinement writes
 `|σ(E)|_R ≥ α |E|_R`, applying the reduced weight to a syndrome; its proof of the greedy lemma
 uses the plain syndrome weight `|σ(E)|`, which is what is formalized. Documented in
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 ## Soundness gives single-shot state preparation (arXiv:2407.18490, App. D)
 
@@ -49,7 +49,7 @@ uses the plain syndrome weight `|σ(E)|`, which is what is formalized. Documente
 **Local fix (typos in App. D):** the proof of the lemma writes `|H_Z E|` where the measured checks
 are `H_X`, writes `|E|^r` for the reduced weight `|E|_{H_X}`, and the lemma's statement names
 `|1⟩_L` where the mirrored case prepares `|+⟩_L`; the soundness function is used only through its
-monotonicity. Documented in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+monotonicity. Documented in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset Matrix

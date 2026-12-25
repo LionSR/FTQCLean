@@ -37,7 +37,7 @@ This file formalizes the two decoding formulations of arXiv:2403.03272v2, §III.
 of the constraint as `½(1 + Cᵢ)`, after stating that `Cᵢ = +1` means an even number of errors in
 `I(Cᵢ)`. With that convention the right-hand side is `½(1 - Cᵢ)`, the bit `σᵢ` of §III.B
 (`Cᵢ = (-1)^{σᵢ}`). This file states the constraint with `σᵢ`. Documented in
-`docs/paper-gaps/cain_mle_constraint_sign.tex`.
+`docs/paper-gaps/cain24_mle_constraint_sign.tex`.
 -/
 
 open Finset Matrix
@@ -119,7 +119,7 @@ theorem mulVec_apply_eq_sum_incident (P : DistProblem Con Obs ι) (E : ι → F2
 every check `i`, where `σᵢ ∈ {0, 1}` is the observed check bit (`Cᵢ = (-1)^{σᵢ}`).
 
 **Local fix (sign of the constraint):** the source prints `½(1 + Cᵢ)` for `σᵢ`; see
-`docs/paper-gaps/cain_mle_constraint_sign.tex`. -/
+`docs/paper-gaps/cain24_mle_constraint_sign.tex`. -/
 def IPFeasible (P : DistProblem Con Obs ι) (σ : Con → F2) (E : ι → F2) (K : Con → ℕ) : Prop :=
   ∀ i, ((∑ j ∈ P.incident i, (E j).val : ℕ) : ℤ) - 2 * K i = (σ i).val
 

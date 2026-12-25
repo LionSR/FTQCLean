@@ -48,7 +48,7 @@ are not modelled. The law of the outputs of the program is the composition of th
 of the segments (the segments act on disjoint fresh registers, with the noise of a segment
 independent of the earlier noise given the history); it is not derived from one stabilizer
 simulation of the whole program. Within a segment the noise model is that of `FT/AFTJoint.lean`.
-Documented in `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+Documented in `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Matrix Finset
@@ -277,7 +277,7 @@ branch-wise hypothesis remains: the bound on each branch is
 
 **Scope restriction (segments measured completely):** every block of a segment is measured at its
 end and the next segment starts on fresh blocks; the joint law is the composition of the
-Born-rule laws of the segments. See `docs/paper-gaps/zhou_aft_adaptivity.tex`. -/
+Born-rule laws of the segments. See `docs/paper-gaps/zhou24_aft_adaptivity.tex`. -/
 theorem tvDist_le (D : P.Decoding) (hdec : ∀ k h, (D.dec k h).IsMinWeight) {p : ℝ}
     (hw : ∀ k h, IsLocalStochastic (D.w k h) fun _ => p) (hp0 : 0 ≤ p) (hp : p ≤ 38 / 10 ^ 9)
     {T : ℕ → ℕ} (hT : ∀ k h, (P.layers k h).length ≤ T k) (N : ℕ) :

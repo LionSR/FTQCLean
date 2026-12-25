@@ -54,7 +54,7 @@ fails for large `α` (for `A = (1, 1)ᵀ` over `𝔽₂[ℤ_ℓ]`, `B(A)` is `(�
 `d_X ≥ γ ℓ m` when `A(1)` does) are in `Stabilizer/LiftedExpanderFullRank.lean`
 (`CSSCode.pk_prop2_part2`, `CSSCode.pk_prop2_part3`, without `α ≤ 1`); their Theorem 1
 (existence of such `A`, Proposition 1) is not formalized. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex` (BE-15).
+`docs/paper-gaps/be21_errata.tex` (BE-15).
 
 ## Main statements
 

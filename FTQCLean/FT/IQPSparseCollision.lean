@@ -34,7 +34,7 @@ asymptotic conclusions of `lem:ac`, and the lower bound by the ideal score. The 
 themselves, corrected, are in `FT/IQPSparseAnticoncentration.lean` (depth of order `n³`),
 `FT/IQPSparseDepth.lean` (depth `30 n log (12 n/ε)`, and `χ̄ ∉ Ω(2^n)` at linear depth) and
 `FT/IQPSparseDivergence.lean` (exponential divergence at linear depth, the printed rate refuted,
-depth `n log n` necessary); see `docs/paper-gaps/bluvstein_iqp_scope.tex`.
+depth `n log n` necessary); see `docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset

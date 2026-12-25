@@ -54,7 +54,7 @@ point `y = ideal y g` (`AFT.Adaptive.realize`).
 constructed from staged record models in `FT/AFTBranchStages.lean`, and for circuits in which
 some blocks are measured transversally at an intermediate layer while others continue, in the
 sector record model, in `FT/AFTMidStages.lean`; deriving them from the stabilizer simulation of
-such a circuit is not done. See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+such a circuit is not done. See `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset
@@ -494,7 +494,7 @@ on the faults: `AFT.Adaptive.BranchRuns.stageFailProb_le` moves the union bound 
 branch to the fixed branches.
 
 **Scope restriction (branch runs given):** the branch runs are hypotheses; see the module
-docstring and `docs/paper-gaps/zhou_aft_adaptivity.tex`. -/
+docstring and `docs/paper-gaps/zhou24_aft_adaptivity.tex`. -/
 theorem tvDist_le {w : E → ℝ} (hw0 : ∀ e, 0 ≤ w e) (hw1 : ∑ e, w e = 1) {ε : ℕ → ℝ}
     (hε : ∀ k < N, ∀ h, ∑ e with B.fail k h e, w e ≤ ε k) :
     tvDist (B.noisyLaw w) B.idealLaw ≤ ∑ k ∈ range N, ε k :=

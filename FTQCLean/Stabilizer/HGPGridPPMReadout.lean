@@ -37,7 +37,7 @@ product `∏_{(a,b) ∈ E t × F s} Z̄_{a,b}` is a class of the final state
 **Scope restriction (mask-code realization):** step 4 is modelled as the direct measurement of
 the listed logical `X` classes of the ancilla. In the source these are measured with the mask
 code and vertical homomorphic gadgets; that realization, its fault tolerance and the outcome
-bookkeeping are not formalized. See `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+bookkeeping are not formalized. See `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Matrix Pauli
@@ -329,7 +329,7 @@ state (the ancilla is prepared in `|0̄⟩`), then after measuring any list of m
 
 **Scope restriction (mask-code realization):** the mask step is modelled as the direct
 measurement of the listed logical `X` classes; their realization with the mask code and vertical
-homomorphic gadgets is not formalized. See `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+homomorphic gadgets is not formalized. See `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem gridAncillaZ_mem_foldl_mask (hF : ∀ s s', s ≠ s' → Disjoint (F s) (F s'))
     (V : Submodule F2 (Symp (𝓔.GridQubit rA rB nB) F2))
     (h0 : ∀ t (b : IB),
@@ -360,7 +360,7 @@ measure every ancilla qubit in the `Z` basis. Then every grid product
 `∏_{(a,b) ∈ E t × F s} Z̄_{a,b}` is a class of the final state, for all `t` and `s` jointly.
 
 **Scope restriction (mask-code realization):** as in `gridAncillaZ_mem_foldl_mask`; see
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem gridZ_mem_readout (hF : ∀ s s', s ≠ s' → Disjoint (F s) (F s'))
     (V : Submodule F2 (Symp (𝓔.GridQubit rA rB nB) F2))
     (h0 : ∀ t (b : IB),

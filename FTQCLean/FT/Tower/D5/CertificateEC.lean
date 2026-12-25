@@ -30,7 +30,7 @@ gadgets (`D5.levelReduces_three`).
 
 **Scope restriction (deterministic acceptance; one level):** acceptance is a deterministic
 function of the record flip of the faults, and only one level is composed. Documented in
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1,
 Section 14.5.2, Theorem 14.6; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9.
@@ -74,7 +74,7 @@ repeat-until-success ancillas is simulated by adversarial noise of rate
 The wide checks `core` are a hypothesis, instantiated by `D5.core`.
 
 **Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReducesEC (core : ChecksCoreW (data ecFrag ecTrack) tri17.toCSSCode)
     (C : Circ Out) {m : ℕ} (hm : 2 ≤ m) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I ((gadgets (data ecFrag ecTrack)).selModelE C m ecSelG (acc ecFrag ecTrack)

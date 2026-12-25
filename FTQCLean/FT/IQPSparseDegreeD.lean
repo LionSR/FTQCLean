@@ -32,7 +32,7 @@ covered in `FT/IQPSparseDiagonalPhase.lean`. **Local fix (rate of
 `cor:degree-d anticoncentration`):** the printed rate `p(n) 2^{-2ℓ/n}` is false already without
 additional gates (`IQP.Sparse.printed_rate_lt_excess`); the corrected depth bound of
 `FT/IQPSparseDepth.lean` is transferred instead. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset
@@ -90,7 +90,7 @@ that for all `n ≥ N`, `ℓ ≥ 30 n log (12 n / ε)` and every phase polynomia
 
 **Scope restriction (diagonal gates with phases `±1`)** and **Local fix (rate of
 `cor:degree-d anticoncentration`)**: see the module docstring and
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem eventually_two_pow_mul_avgCollisionSparseWith_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ ℓ : ℕ, 30 * n * Real.log (12 * n / ε) ≤ ℓ →
       ∀ g : (Fin n → F2) → F2, 2 ^ n * avgCollisionSparseWith g ℓ ≤ 3 + ε := by

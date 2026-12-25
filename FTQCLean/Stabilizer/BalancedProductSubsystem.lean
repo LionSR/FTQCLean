@@ -45,7 +45,7 @@ Distance balancing of the subsystem code is in `BalancedProductSubsystemBalancin
 
 **Scope restriction (BE-16, odd lift):** as in the source (lines 329–330, "with `ℓ` odd"), the
 order `|H|` of the lift is odd for the logical count; the distance statements need no parity
-hypothesis. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
+hypothesis. Recorded in `docs/paper-gaps/be21_errata.tex`, section BE-16.
 -/
 
 open Finset Matrix Module

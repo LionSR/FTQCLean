@@ -30,7 +30,7 @@ acts on the retained logicals `x_1 x_2 x_j` by `M` exactly as for the phantom qR
   phantom, every logical `CNOT` circuit being realized by a qubit permutation.
 
 The orbit lists used are the corrected ones of `Codes/PhantomBalanced64.lean` (local fix recorded
-there and in `docs/paper-gaps/phantom_codes_scope.tex`).
+there and in `docs/paper-gaps/koh26_phantom_codes_scope.tex`).
 -/
 
 open Matrix Module Finset

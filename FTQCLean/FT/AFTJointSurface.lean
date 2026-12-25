@@ -32,7 +32,7 @@ The surface code is fold-symmetric: its `X` checks are its `Z` checks composed w
 `FT/AFTJoint.lean`; that each layer maps the products of checks to products of checks with trivial
 phase and acts on the fold coordinates by an involution of row and column weight at most `2` is a
 hypothesis here, discharged for concrete layers in `FT/AFTJointLayers.lean`. Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Pauli Finset

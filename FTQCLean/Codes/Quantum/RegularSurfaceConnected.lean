@@ -110,7 +110,7 @@ the connectivity of the 1-skeleton (`incidenceGraph N₁`) and of the dual graph
 (`incidenceGraph N₂`). Then `rs · k = (rs − 2r − 2s) n + 2rs`.
 
 **Local fix (E2):** "`s` polygons meeting at each edge" is read as `s` polygons at each vertex
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem mul_numLogical_of_regular_incidence_of_connected {V E F : Type*} [Fintype V] [Fintype E]
     [Fintype F] (N₁ : V → E → ℕ) (N₂ : F → E → ℕ)
     (h : (Matrix.of fun v e => (N₁ v e : F2)) * (Matrix.of fun f e => (N₂ f e : F2))ᵀ = 0)

@@ -22,7 +22,7 @@ exactly two faces, every vertex has degree `6`, and the Euler characteristic is
 
 **Local fix (E1):** the review says that *four* of the faces are adjacent to two edges; there
 are six of them (`6 · 2 + 6 = 18 = 2 · 9`), as `card_faces_weight_two` records. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 ## Main statements
 

@@ -30,7 +30,7 @@ faults elsewhere.
 record of an attempt (`Gadgets.BranchAcc`), so the selection is a function of the fault; this is
 the case when the verification detectors are parities that vanish on the ideal records
 (Gottesman, Section 13.1). The discarded attempts do not act on the rest of the circuit.
-Documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 **The reduction.** For a fault path `Φ` of the model, the *projected path* `Gadgets.selPath`
 puts on every slot of the preparation fragment of `L` the faulty locations of all attempts at
@@ -161,7 +161,7 @@ the qubits of their locations; the outcome distribution is the one of `G.compile
 effective fault.
 
 **Scope restriction (deterministic acceptance):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 noncomputable def selModel : NoisyCircuit (G.SelLoc C m) Out where
   Real Φ := {F : G.SelLoc C m → Symp (G.EncQ C) F2 //
     (∀ x ∉ Φ, F x = 0) ∧ ∀ x, Symp.support (F x) ⊆ (G.selOp C m x).support}
@@ -544,7 +544,7 @@ compiled circuit with repeat-until-success preparations is simulated by adversar
 rate `C(exRecBound + m * gateBound, t + 1) q ^ (t + 1)` on `C`.
 
 **Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem levelReduces_selModel (htm : t ≤ m)
     (hsize : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc) (hC : C.frag.WellFormed)
     {q : ℝ} (hq : 0 ≤ q) :
@@ -560,7 +560,7 @@ with repeat-until-success preparations gives an output distribution within
 `c = C(exRecBound + m * gateBound, t + 1)`.
 
 **Scope restriction (deterministic acceptance; one level):** see the module docstring and
-`docs/paper-gaps/agp_postselected_preparation.tex`. -/
+`docs/paper-gaps/agp05_postselected_preparation.tex`. -/
 theorem totalVariationDistance_selModel_le (htm : t ≤ m)
     (hsize : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate k).Loc) (hC : C.frag.WellFormed)
     {p : ℝ} (hp : 0 ≤ p) (ν : AdvNoise (G.selModel C m Γ.acc) I) (hν : ∀ L, ν.rate L ≤ p) :

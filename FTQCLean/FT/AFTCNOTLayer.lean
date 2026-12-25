@@ -44,7 +44,7 @@ threshold of the sector theorem is `p₀ = zhouThreshold 3 (r + 2)`; on the surf
 **Scope restriction (transversal CNOT circuits, one sector):** layers with transversal `H` are
 excluded (they exchange the sectors), each sector is a separate decoding problem, syndrome
 extraction is ideal and the noise phenomenological; see
-`docs/paper-gaps/zhou_aft_boundary_cluster.tex`.
+`docs/paper-gaps/zhou24_aft_boundary_cluster.tex`.
 -/
 
 open Finset Matrix

@@ -48,7 +48,7 @@ Both families are summed by product formulas over the letters.
 The condition `n ≥ N(ε)` comes from the bound `200^{-⌊n/30⌋}` on the strings with fewer than
 `3 ⌊n/30⌋` non-identity letters. The order `n log n` is necessary
 (`IQP.Sparse.le_depth_of_two_pow_mul_avgCollisionSparse_le`, `FT/IQPSparseDivergence.lean`).
-Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`.
+Documented in `docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset Filter Topology
@@ -294,7 +294,7 @@ non-asymptotic form): for `n ≥ 2`, `0 < x ≤ 1` and every `t, ℓ`,
 `y = exp (-ℓ t / binom(n, 2))`.
 
 **Local fix (rate and constant of `lem:ac`):** replaces the printed rate `p(n) 2^{-2ℓ/n}`; see
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem two_pow_mul_avgCollisionSparse_le_split (hn : 2 ≤ n) {x : ℝ} (hx0 : 0 < x)
     (hx1 : x ≤ 1) (t ℓ : ℕ) :
     2 ^ n * avgCollisionSparse n ℓ ≤ 3 - 2 / 2 ^ n + ((1 + 3 * x) / 2) ^ n / x ^ (3 * t) +
@@ -350,7 +350,7 @@ theorem div_thirty_le (hn : 30 ≤ n) (ℓ : ℕ) :
 
 **Local fix (rate and constant of `lem:ac`):** the depth `30 n log (12 n/ε)` and the additive
 `200^{-⌊n/30⌋}` replace the printed `(11/4) n log n` and `p(n) 2^{-2ℓ/n}`; see
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem two_pow_mul_avgCollisionSparse_le_of_depth (hn : 30 ≤ n) {ε : ℝ} (hε : 0 < ε)
     (hε1 : ε ≤ 1) {ℓ : ℕ} (hℓ : 30 * n * Real.log (12 * n / ε) ≤ ℓ) :
     2 ^ n * avgCollisionSparse n ℓ ≤ 3 + ε / 2 + (1 / 200 : ℝ) ^ (n / 30) := by
@@ -393,7 +393,7 @@ Theorem `lem:ac`, first conclusion, corrected): for every `0 < ε ≤ 1` there i
 all `n ≥ N` and `ℓ ≥ 30 n log (12 n / ε)`, `2^n E ∑_x p(x)² ≤ 3 + ε`, i.e. `χ̄ ≤ 2 + ε`.
 
 **Local fix (rate and constant of `lem:ac`):** see
-`two_pow_mul_avgCollisionSparse_le_of_depth` and `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`two_pow_mul_avgCollisionSparse_le_of_depth` and `docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem eventually_two_pow_mul_avgCollisionSparse_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ ℓ : ℕ, 30 * n * Real.log (12 * n / ε) ≤ ℓ →
       2 ^ n * avgCollisionSparse n ℓ ≤ 3 + ε := by
@@ -410,7 +410,7 @@ conclusion `eq:diverging`): for `n ≥ 30` and `ℓ ≥ κ n`,
 
 **Local fix (the order of divergence in `eq:diverging`):** the source states `χ̄ ∈ Ω(2^n)` for
 `ℓ ∈ O(n)`; at `ℓ ≥ κ n` with `κ > 0` the growth is at most `(1 + e^{-κ/30})^n`; see
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem two_pow_mul_avgCollisionSparse_le_of_linear (hn : 30 ≤ n) {κ : ℝ} {ℓ : ℕ}
     (hℓ : κ * n ≤ ℓ) :
     2 ^ n * avgCollisionSparse n ℓ ≤ 4 + 3 * (1 + Real.exp (-(κ / 30))) ^ n := by
@@ -444,7 +444,7 @@ so `χ̄ + 1 = 2^n E ∑_x p(x)²` is not bounded below by a positive multiple o
 **Local fix (the order of divergence in `eq:diverging`):** see
 `two_pow_mul_avgCollisionSparse_le_of_linear`; the exponential divergence that does hold at
 linear depth is `IQP.Sparse.exists_two_pow_div_le_of_linear`
-(`FT/IQPSparseDivergence.lean`). Documented in `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+(`FT/IQPSparseDivergence.lean`). Documented in `docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem tendsto_avgCollisionSparse_of_linear {κ : ℝ} (hκ : 0 < κ) {ℓ : ℕ → ℕ}
     (hℓ : ∀ n, κ * n ≤ ℓ n) :
     Tendsto (fun n => avgCollisionSparse n (ℓ n)) atTop (𝓝 0) := by

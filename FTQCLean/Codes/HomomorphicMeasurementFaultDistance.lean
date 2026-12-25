@@ -43,7 +43,7 @@ equals it on pure fault sets, the fault distance is the minimum of the two
 **Local fix (the bound `d_Z ≤ d`):** the source justifies `d_Z ≤ d` by admitting a minimum-weight
 data logical; it is admissible only if it lies outside `rowspace H_Z + W`. The formalized bound
 `zFaultDist_le` is stated for logicals outside `T`; the conclusion `min(d, d_X, d_Z)` does not use
-`d_Z ≤ d`. Recorded in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`d_Z ≤ d`. Recorded in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Matrix

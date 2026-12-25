@@ -36,7 +36,7 @@ and §8: after recovery the residual Pauli error is a stabilizer times a logical
 for the smooth split, `Z̄` of the target for the rough split) are not derived here: the library has
 the split only as an exact code deformation of stabilizer groups (the `LatticeSurgery` split
 statements), without a decoded-outcome identity. They remain part of the
-definition of the class. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+definition of the class. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix LatticeSurgery

@@ -27,7 +27,7 @@ self-avoiding polygon.
 **Local fix (half-weight inequality, cycles only):** DKLP §5.2 state the half-weight
 inequality for "any connected path, whether or not closed"; it holds for closed sets inside
 `E + E_min`, which is all the threshold argument uses. Documented in
-`docs/paper-gaps/dklp_polygon_witness.tex`.
+`docs/paper-gaps/dklp02_polygon_witness.tex`.
 -/
 
 open Finset Matrix

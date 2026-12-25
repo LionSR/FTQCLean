@@ -24,7 +24,7 @@ qubits into blocks of the quantum Hamming code `Q_{l+2}` of `N_{l+2} = 2^{l+2} -
 **Scope restriction (Hamming gadgets as hypotheses):** the register gadgets of `Q_{l+2}`, their
 certificates and the bound on their exRecs are hypotheses of the statements; the certificates
 carry the noiseless simulation of a register as a field (`RGadgets.RCertificateT`). Documented
-in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+in `docs/paper-gaps/yk22_registers.tex`.
 
 ## Main statements
 

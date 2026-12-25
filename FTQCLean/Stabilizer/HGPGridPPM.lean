@@ -48,7 +48,7 @@ vertical `X`-PPMs with the mask code) prepares. The hypothesis is discharged at 
 stabilizer classes, together with the joint transversal readout, in
 `FTQCLean/Stabilizer/HGPGridPPMReadout.lean`; the mask code with its vertical gadgets and the
 fault tolerance of the gadget are not formalized; see
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Matrix Pauli
@@ -429,7 +429,7 @@ followed by the CNOT.
 **Scope restriction (mask step):** that the ancilla state is stabilized by
 `∑_{b ∈ F s} Z̄'_{t,b}` is a hypothesis; in the source it is prepared by step 4 (the mask code
 and the vertical `X`-PPMs), which is not formalized. See
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem hat_measure_gridAncillaZ
     (S : StabCode (((nA × nB) ⊕ (rA × rB)) ⊕
       (({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB))))

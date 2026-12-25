@@ -25,7 +25,7 @@ and its transpose are hypotheses here; `Stabilizer/BalancedProductExpansion.lean
 from a spectral bound on the Cayley multigraph (`le_distance_beCode_of_isSpectralBound`), but the
 spectral gap of the Lubotzky–Phillips–Sarnak graphs (Ramanujan, quoted) stays a hypothesis, and
 the sharper `Ω(n^{3/5})` bound (arXiv:2012.09271, §VI) is not derived. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
+`docs/paper-gaps/be21_errata.tex`, section BE-16.
 
 ## Main statements
 
@@ -116,7 +116,7 @@ Proposition 2). Let `s` generate `H`, and let the Tanner matrix `T` of the Cayle
 `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`.
 
 **Scope restriction (BE-16):** expansion is a hypothesis, not derived from a spectral gap; see
-the module docstring and `docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+the module docstring and `docs/paper-gaps/be21_errata.tex`. -/
 theorem le_distance_beCode {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2) {s : H}
     (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ} (hα : 0 < α) (hβ : 0 < β)
     (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)

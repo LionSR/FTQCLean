@@ -43,7 +43,7 @@ problem.
   law in total variation.
 
 **Scope restriction (non-adaptive circuits):** one fixed non-adaptive circuit; the stage models
-are its truncations. See `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+are its truncations. See `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

@@ -21,7 +21,7 @@ every regular map, spherical, flat or hyperbolic, so it is stated over `ℤ`
 
 **Local fix (E2):** the review says "`s` polygons meeting at each edge"; at every edge exactly
 two polygons meet, and `s` is the number of polygons at each *vertex* (the degree). Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 For closed orientable surfaces the statement is proved on the library's combinatorial maps. The
 same count holds on non-orientable surfaces (`SurfaceCode.mul_numLogical_of_regular`), for a
@@ -86,10 +86,10 @@ a connected closed surface (`H₀ = H₂ = 𝔽₂`). Then `rs · k = (rs − 2r
 on both sides of one face, has a column of weight `0` in the incidence matrix, so the column
 hypotheses exclude such cellulations; for orientable surfaces they are covered without this
 restriction by `CombinatorialMap.mul_numLogical_of_isRegular`
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, E2).
+(`docs/paper-gaps/be21_errata.tex`, E2).
 
 **Local fix (E2):** "`s` polygons meeting at each edge" is read as `s` polygons at each vertex
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem mul_numLogical_of_regular {V E F : Type*} [Fintype V] [Fintype E] [Fintype F]
     [Nonempty V] [Nonempty F] (d₁ : Matrix V E F2) (d₂ : Matrix F E F2) (h : d₁ * d₂ᵀ = 0)
     (hV : ∀ a : V → F2, a ᵥ* d₁ = 0 ↔ a = 0 ∨ a = 1)
@@ -146,7 +146,7 @@ theorem card_darts_eq_mul_card_vertex {r s : ℕ} (hM : M.IsRegular r s) :
 `rs · k = (rs − 2r − 2s) n + 2rs`.
 
 **Local fix (E2):** `s` is the number of polygons at each vertex, not at each edge
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem mul_numLogical_of_isRegular [Nonempty D] (hc : M.Connected) {r s : ℕ}
     (hM : M.IsRegular r s) :
     ((r * s * M.code.toStabCode.numLogical : ℕ) : ℤ) =
@@ -165,7 +165,7 @@ theorem mul_numLogical_of_isRegular [Nonempty D] (hc : M.Connected) {r s : ℕ}
 in the review's form, for a connected regular `{r, s}` map with `r, s ≠ 0`.
 
 **Local fix (E2):** `s` is the number of polygons at each vertex
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem numLogical_eq_of_isRegular [Nonempty D] (hc : M.Connected) {r s : ℕ}
     (hM : M.IsRegular r s) (hr : r ≠ 0) (hs : s ≠ 0) :
     (M.code.toStabCode.numLogical : ℚ) =

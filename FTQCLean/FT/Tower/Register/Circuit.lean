@@ -45,7 +45,7 @@ of the one-lane semantics of `Circ.out_eq` (each lane a copy of a non-adaptive C
 with Pauli faults). That this product is the outcome distribution of the quantum circuit on the
 qubits `Q × κ` (the tensor product of the copies) is not formalized; locations act uniformly on
 the lanes, so a register circuit addresses no individual lane. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 Source: Yamasaki, Koashi, *Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum
 Computation*, arXiv:2207.08826v3, registers (eq. `k_Q_l`) and the fault-tolerance conditions of

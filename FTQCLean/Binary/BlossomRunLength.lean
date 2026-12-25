@@ -31,7 +31,7 @@ bounded by a polynomial of the number of lattice sites" (Edmonds). The algorithm
 machine operations; the cost of carrying out one step (finding a tight edge, the least weight
 adjustment, a blossom) is not modelled. Each step inspects polynomially many edges and sets, so
 the running time is polynomial in `n` once a cost model is fixed. Documented in
-`docs/paper-gaps/dklp_matching_time.tex`.
+`docs/paper-gaps/dklp02_matching_time.tex`.
 -/
 
 open Finset

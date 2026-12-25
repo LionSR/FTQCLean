@@ -40,7 +40,7 @@ the order of their measurement times.
 **Scope restriction (frame model, noise model):** the outcome law of each branch is the affine
 record model of the transversal sector of the circuit (`FT/AFTMidCircuit.lean`): one sector of
 Pauli errors propagated by the layers, with every block a code block of the same code. See
-`docs/paper-gaps/zhou_aft_frame_model.tex` and `docs/paper-gaps/zhou_aft_adaptivity.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex` and `docs/paper-gaps/zhou24_aft_adaptivity.tex`.
 -/
 
 open Finset Matrix

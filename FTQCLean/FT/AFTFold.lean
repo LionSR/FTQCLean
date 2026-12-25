@@ -40,7 +40,7 @@ We work at the level of Pauli operators modulo phases, `(x, z) ∈ F₂^ι × F�
 **Scope restriction (fold gates, symplectic level):** the logical action is proved modulo phases
 (on `F₂^ι × F₂^ι`), not on the Hilbert space; the extension of the transversal distance property
 (`AFT.SectorCircuit.dist_spread`) to circuits containing these gates, which mix the two Pauli
-sectors, is not proved. See `docs/paper-gaps/zhou_aft_boundary_cluster.tex`.
+sectors, is not proved. See `docs/paper-gaps/zhou24_aft_boundary_cluster.tex`.
 -/
 
 open Finset Matrix

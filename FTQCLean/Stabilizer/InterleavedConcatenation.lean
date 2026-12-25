@@ -40,13 +40,13 @@ constructed from a sequence of quantum Hamming codes" (eqs. `k_Q_l`, `n_Q_r_l_k_
 **Scope restriction (Yamasaki–Koashi, Theorem `general_rate`):** the construction is stated for
 CSS codes, which is the case the source uses (quantum Hamming codes). The theorem is printed for
 arbitrary stabilizer codes; this file does not treat non-CSS inner codes with several logical
-qubits. Documented in `docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+qubits. Documented in `docs/paper-gaps/yk22_general_rate.tex`.
 
 **Local fix (Yamasaki–Koashi, Theorem `general_rate`):** the source states that the concatenated
 code has distance `d^L`. Concatenation only gives the lower bound `≥ d^L` (the source's own
 phrase, "the distance of `Q^{(L)}` … is `3^L`", is used as a lower bound in its analysis); the
 distance statements here are lower bounds. Documented in
-`docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+`docs/paper-gaps/yk22_general_rate.tex`.
 
 ## Main definitions
 

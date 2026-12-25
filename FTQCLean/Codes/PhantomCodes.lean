@@ -59,7 +59,7 @@ hypercube codes, the Hamming-type bound and the interblock depth are in
 `Codes/PhantomPuncturedHypercube.lean`, `Codes/PhantomHammingBound.lean` and
 `Codes/PhantomInterblockCNOT.lean`. The phantom quantum Reed–Muller codes
 (Thm. `thm:phantom_qRM`) are not formalized. Documented in
-`docs/paper-gaps/phantom_codes_scope.tex`.
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`.
 -/
 
 open Matrix Module Finset

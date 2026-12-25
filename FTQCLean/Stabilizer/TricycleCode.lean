@@ -37,7 +37,7 @@ not apply as written, and the lemma is false over `𝔽₂[ℤ₂ × ℤ₂]`
 library proves the lemma over any field (`ker_inf_sup_eq`), which is the case `N = 1`. The
 distance bound Thm. `thm::dist_lower_bnd`, the inequality `d_Z ≤ d_X` of Thm. `thm::dzdx`, and
 the soundness statements are not formalized. Documented in
-`docs/paper-gaps/tricycle_codes_scope.tex`.
+`docs/paper-gaps/menon25_tricycle_codes_scope.tex`.
 -/
 
 open Matrix

@@ -43,7 +43,7 @@ large `n` and every polynomial `p` (`IQP.Sparse.mul_pow_div_four_pow_lt_excess` 
 `printed_rate_lt_excess`, `FT/IQPSparseDivergence.lean`); the printed rate is too fast. The
 bound proved here has rate `(1 - 1/binom(n, 2))^ℓ` and needs `ℓ` of order `n³` for
 anticoncentration; the `n log n` regime of the source is `FT/IQPSparseDepth.lean`. Documented in
-`docs/paper-gaps/bluvstein_iqp_scope.tex`.
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`.
 -/
 
 open Finset
@@ -185,7 +185,7 @@ Theorem `lem:ac`): for `n ≥ 2`,
 `2^n E ∑_x p(x)² ≥ 3 - 2^{1-n} + 2^{-n} (1 - 1/binom(n, 2))^ℓ`, from the strings of zero
 `PQ`-weight and one string of `PQ`-weight one. At `ℓ = n³` the excess `2^{-n} e^{-2n + O(1)}`
 is larger than `p(n) 2^{-2ℓ/n} = p(n) 2^{-2n²}` for large `n` and every polynomial `p`; see
-`docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem le_two_pow_mul_avgCollisionSparse (ℓ : ℕ) (hn : 2 ≤ n) :
     3 - 2 / 2 ^ n + (1 - 1 / (n.choose 2 : ℝ)) ^ ℓ / 2 ^ n ≤ 2 ^ n * avgCollisionSparse n ℓ := by
   have hC : (0 : ℝ) < n.choose 2 := by exact_mod_cast Nat.choose_pos hn
@@ -224,7 +224,7 @@ Theorem `lem:ac`, non-asymptotic form): for `n ≥ 2` and every number of layers
 `2^n E ∑_x p(x)² ≤ 3 - 2^{1-n} + (2^n - 3 + 2^{1-n}) (1 - 1/binom(n, 2))^ℓ`.
 
 **Local fix (printed rate of `lem:ac`):** the rate `(1 - 1/binom(n, 2))^ℓ` replaces the printed
-`p(n) 2^{-2ℓ/n}`, which is too fast; see `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`p(n) 2^{-2ℓ/n}`, which is too fast; see `docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem two_pow_mul_avgCollisionSparse_le (ℓ : ℕ) (hn : 2 ≤ n) :
     2 ^ n * avgCollisionSparse n ℓ ≤
       3 - 2 / 2 ^ n + (2 ^ n - 3 + 2 / 2 ^ n) * (1 - 1 / (n.choose 2 : ℝ)) ^ ℓ := by
@@ -276,7 +276,7 @@ Theorem `lem:ac`, non-asymptotic form): for `n ≥ 2`, `ε > 0` and
 `ℓ ≥ binom(n, 2) (n log 2 + log (1/ε))` layers, `2^n E ∑_x p(x)² ≤ 3 + ε`, i.e. `χ̄ ≤ 2 + ε`.
 
 **Local fix (printed rate of `lem:ac`):** the depth `binom(n, 2) (n log 2 + log (1/ε))`, of order
-`n³`, replaces the printed `(11/4) n log n`; see `docs/paper-gaps/bluvstein_iqp_scope.tex`. -/
+`n³`, replaces the printed `(11/4) n log n`; see `docs/paper-gaps/bluvstein24_iqp_scope.tex`. -/
 theorem two_pow_mul_avgCollisionSparse_le_three_add {ℓ : ℕ} {ε : ℝ} (hε : 0 < ε) (hn : 2 ≤ n)
     (hℓ : (n.choose 2 : ℝ) * (n * Real.log 2 + Real.log (1 / ε)) ≤ ℓ) :
     2 ^ n * avgCollisionSparse n ℓ ≤ 3 + ε := by

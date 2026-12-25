@@ -48,7 +48,7 @@ that it carries records to records and costs to costs.
 `raw` of the detector model (the selector `detector`, `localDecode`, is another minimum-cost
 choice, and only its ambiguity event is compared), and the terminal patch flips of the detector
 model, which lie after the split and have no counterpart in the seam readout model, must vanish
-for the transport to the seam readout model. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+for the transport to the seam readout model. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset Matrix

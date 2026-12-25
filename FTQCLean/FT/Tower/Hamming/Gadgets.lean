@@ -33,7 +33,7 @@ single-fault behaviour for `r = 4` is proved in `FTQCLean.Tower.Hamming.Q15.sing
 
 **Scope restriction (single-fault certificate for `r = 4` only):** the fault tolerance of these
 gadgets is proved for `r = 4` only, not uniformly in `r`. Documented in
-`docs/paper-gaps/yamasaki_koashi_registers.tex`.
+`docs/paper-gaps/yk22_registers.tex`.
 
 ## Main definitions and results
 

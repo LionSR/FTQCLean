@@ -40,7 +40,7 @@ that windowed decoder with these weights and these two rates, on the toric space
 reference record errors are fault locations at rate `q`, and the memory ends in a perfect readout
 of the checks); the threshold condition bounds both odds `p / (1 - p)` and `q / (1 - q)` by the
 same `ρ ^ 6`, at the cluster-route fraction `1/6`. Documented in
-`docs/paper-gaps/dklp_window_recovery.tex`.
+`docs/paper-gaps/dklp02_window_recovery.tex`.
 -/
 
 namespace LabelledCycles
@@ -185,7 +185,7 @@ theorem exp_neg_log_odds {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
 open scoped Classical in
 /-- **The windowed toric memory of DKLP §6.2 with log-odds weights and two rates** (toric.tex
 lines 1043–1061, with the weight of eq. (weight), lines 751–772; cluster route of
-`docs/paper-gaps/dklp_window_recovery.tex`). Decode the links of rounds `0, …, T` with
+`docs/paper-gaps/dklp02_window_recovery.tex`). Decode the links of rounds `0, …, T` with
 `n = ⌊(T + 1) / s⌋ + 1` windows of the slab schedule (slabs of `s ≥ 2 ℓ` layers, buffer
 `B ≥ ℓ`), each window decoder choosing a correction of least weight
 `H log((1-p)/p) + V log((1-q)/q)`, with both time boundaries as interior vertices. For local
@@ -196,7 +196,7 @@ at most `n · 3 s L² / (10 e) · (20 e ρ) ^ ℓ / (1 - 20 e ρ)`: linear in th
 
 **Scope restriction (perfect final readout, one threshold for both rates):** the final time
 boundary is read perfectly, and both odds are bounded by one `ρ ^ 6`
-(`docs/paper-gaps/dklp_window_recovery.tex`). -/
+(`docs/paper-gaps/dklp02_window_recovery.tex`). -/
 theorem prob_winding_slab_le_logOdds (hL : 2 ≤ L) (cut : Site L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
     (hℓL : ℓ ≤ L) (hs : 2 * ℓ ≤ s) (hB : ℓ ≤ B) {w : Finset (Loc L T) → ℝ} {p q ρ : ℝ}
     (noise : IsLocalStochastic w (twoRate p q)) (hp0 : 0 < p) (hp1 : p < 1) (hq0 : 0 < q)

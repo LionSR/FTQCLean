@@ -35,7 +35,7 @@ and the code `planarCode a b` (`X`-distance `a + 1`, `Z`-distance `b + 1`).
 **Scope restriction (growth between rounds):** the per-layer identification does not transport
 the data error of one layer across the growth CNOTs into the next (the CNOTs carry the old checks
 onto the new ones only as spans, `PlanarGrowth.map_span_colInitZ`), so the growth decoder is not
-yet a decoder of records of the growing code. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+yet a decoder of records of the growing code. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles Matrix

@@ -37,7 +37,7 @@ the decoder, but the counting bound only uses local stochastic rates, which are 
 **Local fix (rates `2p` for `2p(1 - p)`):** the noise of the two blocks is local stochastic, not
 independent, so the combined rate is `r₁ + r₂` (at most `2p`) instead of DKLP's `2p(1 - p)`; the
 two agree to first order, and `2p(1 - p) ≤ 2p`. Documented in
-`docs/paper-gaps/dklp_time_boundary.tex`.
+`docs/paper-gaps/dklp02_time_boundary.tex`.
 -/
 
 open Finset

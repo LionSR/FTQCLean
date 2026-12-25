@@ -28,7 +28,7 @@ monomials, omit `x_1 x_4 x_5`, `x_2 x_4 x_5` and `x_4 x_5 x_6`, and repeat `x_3 
 them the printed stabilizer counts `32` and `28` cannot hold. The orbits used here are the
 `GL(4, F₂)` orbits described above, for which the counts hold
 (`finrank_C_X_balancedQRM64`, `finrank_C_Z_balancedQRM64`); see
-`docs/paper-gaps/phantom_codes_scope.tex`.
+`docs/paper-gaps/koh26_phantom_codes_scope.tex`.
 
 ## Main results
 

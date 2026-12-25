@@ -44,7 +44,7 @@ and hook faults by separate effective rates `p_single`, `p_hook`, `q_single`, `q
 obtain `(p_s)_c > 1.7 × 10⁻⁴` by the binomial count of hook positions. Here every hardware
 location has the same rate `p` and the hook geometry enters only through the degree `60`; the
 bound is for one CSS sector decoded from its own record. Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`.
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`.
 -/
 
 open Finset

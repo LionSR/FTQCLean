@@ -25,7 +25,7 @@ the `6`-cycle has `36` qubits and also `2` logical qubits and distance `3`. The 
 **Local fix (E9):** the review states (App. A.5, L1062) that the numbers of `X`-checks,
 `Z`-checks and logical qubits are smaller by the factor `ℓ`; for logical qubits this is false,
 as the pair `twistedToric_numLogical`, `hgpCycles_numLogical` shows. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 ## Main statements
 
@@ -214,7 +214,7 @@ lifted product has a third of the qubits of the hypergraph product of the `3`- a
 and the same number `2` of logical qubits and the same distance `3`.
 
 **Local fix (E9):** the review claims that the number of logical qubits is also divided by `ℓ`
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem twistedToric_vs_hgpCycles :
     3 * Fintype.card Qubit = Fintype.card ((Fin 3 × Fin 6) ⊕ (Fin 3 × Fin 6)) ∧
       code.toStabCode.numLogical = hgpCycles.toStabCode.numLogical ∧

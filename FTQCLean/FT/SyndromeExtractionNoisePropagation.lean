@@ -54,7 +54,7 @@ cited `Δ 2^{Δ+1} p^{1/(2Δ+2)}`. The exponent `1/(2Δ+2)` needs a light cone o
 output coordinates, which a general depth-`Δ` circuit does not have (cones double in each layer);
 it is a property of the particular single-ancilla extraction circuit and is not proved here. Given
 such a cone bound `K` and a coverage bound `M`, `IsLocalStochastic.propagate` gives the rate
-`M p^{1/K}`. Recorded in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`M p^{1/K}`. Recorded in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset
@@ -304,7 +304,7 @@ Then the supports of the final errors are local stochastic at rate
 `c (Δ + 1) 2^Δ p^{1/2^{Δ+1}}`.
 
 **Local fix (rate of `thm:circuit-is-local-stochastic`)**: see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem isLocalStochastic_output (hπ : ∀ t q, π t (π t q) = q)
     (U : ℕ → (Q → G) →+ (Q → G)) (hU : ∀ t e q, e q = 0 → e (π t q) = 0 → U t e q = 0)
     (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset Q)
@@ -388,7 +388,7 @@ the final errors on the data and ancilla wires are local stochastic at rate
 `c (Δ + 1) 2^Δ p^{1/2^{Δ+1}}`.
 
 **Local fix (rate of `thm:circuit-is-local-stochastic`)**: see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem isLocalStochastic_output_depolarizing (hπ : ∀ t q, π t (π t q) = q)
     (U : ℕ → (Q → G) →+ (Q → G)) (hU : ∀ t e q, e q = 0 → e (π t q) = 0 → U t e q = 0)
     (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset Q)

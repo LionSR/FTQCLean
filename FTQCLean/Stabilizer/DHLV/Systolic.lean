@@ -35,7 +35,7 @@ The proof follows the source. Let `x` be a cycle of `X`.
 
 The source chooses the local arrays so that they vanish on every edge where `x` vanishes, and
 gets the weight bound `‖t₂‖ ≤ ‖c₁‖`. That choice is not possible in general; see
-`docs/paper-gaps/dhlv_systolic_step1.tex`.
+`docs/paper-gaps/dhlv22_systolic_step1.tex`.
 -/
 
 open Finset Matrix
@@ -561,7 +561,7 @@ whenever `2 (|B| k_a + |A| k_b) e ≤ d`. Here `ZDistGE` and `XDistGE` count bit
 
 The source states the distance `η / (2 Δ (m_a + m_b))` for the same `η` in both complexes. Its
 proof chooses local preimages that vanish on every edge where the cycle vanishes, which is not
-possible in general (`docs/paper-gaps/dhlv_systolic_step1.tex`). Here the local preimages vanish
+possible in general (`docs/paper-gaps/dhlv22_systolic_step1.tex`). Here the local preimages vanish
 only at vertices where the cycle vanishes, which costs the factor `2 (|B| k_a + |A| k_b)`. -/
 theorem xDistGE_code_of_zDistGE_dual {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
     {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
@@ -666,7 +666,7 @@ If every cocycle of the complex of `K_A`, `K_B` on fewer than `D` edges is a cob
 cycle `x` of the complex of `H_A`, `H_B` with `2 (|A| + |B|) ‖x‖_E < D` is a boundary. For
 `|A| = |B| = Δ` the factor is `4Δ`; the source has `1` here (Step 2 of the proof of Theorem
 `thm:co-expansion-implies-expansion` of arXiv:2206.07750, `‖t₂‖_E ≤ ‖c₁‖_E`), which is not
-justified (`docs/paper-gaps/dhlv_systolic_step1.tex`). -/
+justified (`docs/paper-gaps/dhlv22_systolic_step1.tex`). -/
 theorem mem_ofGenerator_of_edgeSupp {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
     {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
     (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)

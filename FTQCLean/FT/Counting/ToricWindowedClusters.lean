@@ -31,7 +31,7 @@ built here; the windows enter through `ClusterSchedule`, whose slab conditions f
 time span bound when the commit slabs have at least `2ℓ` rounds and lie at least `ℓ` rounds from
 the open future face of their window. The noise has one rate `p` for all links (DKLP use `p` for
 data errors and `q` for readout flips), and the window decoders count links without weights.
-Documented in `docs/paper-gaps/dklp_window_recovery.tex`.
+Documented in `docs/paper-gaps/dklp02_window_recovery.tex`.
 -/
 
 open Finset LabelledCycles SimpleGraph
@@ -87,7 +87,7 @@ theorem abs_layer_sub_lt_card {X : Finset (Loc L T)}
 
 open scoped Classical in
 /-- **The bad event of the cluster route on the spacetime lattice** (DKLP §6.2;
-`docs/paper-gaps/dklp_window_recovery.tex`). For local stochastic noise of rate `p ≤ q ^ 6` on
+`docs/paper-gaps/dklp02_window_recovery.tex`). For local stochastic noise of rate `p ≤ q ^ 6` on
 the links of rounds `0, …, T` with `20 e q < 1`, some connected set `X` of at least `ℓ ≥ 1`
 links has `|X| ≤ 6 |X ∩ F|` with probability at most
 `(3T + 4) L² / (10 e) · (20 e q) ^ ℓ / (1 - 20 e q)`. -/
@@ -111,7 +111,7 @@ theorem prob_clusterBad_le {w : Finset (Loc L T) → ℝ} {p q : ℝ}
 
 open scoped Classical in
 /-- **The windowed decoder on the toric spacetime lattice** (DKLP §6.2, cluster route of
-`docs/paper-gaps/dklp_window_recovery.tex`). For any window schedule on the links of rounds
+`docs/paper-gaps/dklp02_window_recovery.tex`). For any window schedule on the links of rounds
 `0, …, T` meeting `ClusterSchedule` with a boundary predicate `bd'` (for instance the time
 boundaries `bd`), minimum-cardinality window decoders, and an observable `φ` additive over
 symmetric differences that vanishes on connected sets of fewer than `ℓ ≥ 1` links closed

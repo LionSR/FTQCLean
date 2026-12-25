@@ -31,7 +31,7 @@ with `n` controls is a product of `2^n − 1` rotations `P_{π/2^n}`, and the ca
 speaks of "15 `π/15` rotations". With `n` controls the gate involves `m = n + 1` Pauli factors,
 and it is a product of `2^{n+1} − 1` rotations by `±π/2^{n+1}` (the caption should read
 `π/16`). This is `multiControlled_eq_prod_rot` with `m = card κ`; see
-`docs/paper-gaps/litinski_multicontrolled_count.tex`.
+`docs/paper-gaps/litinski19_multicontrolled_count.tex`.
 
 ## Main definitions
 
@@ -325,7 +325,7 @@ with `P_S = ∏_{j ∈ S} P_j`. The proof evaluates both sides on the joint eige
 
 **Local fix (Litinski §6.1):** with `n` controls there are `m = n + 1` factors, so the gate takes
 `2^{n+1} − 1` rotations by `π/2^{n+1}`, not `2^n − 1` rotations by `π/2^n`; see
-`docs/paper-gaps/litinski_multicontrolled_count.tex`. -/
+`docs/paper-gaps/litinski19_multicontrolled_count.tex`. -/
 theorem multiControlled_eq_prod_rot [DecidableEq κ] (P : κ → A) (hP : ∀ j, P j * P j = 1) :
     multiControlled P =
       Complex.exp (Complex.I * (Real.pi / 2 ^ Fintype.card κ : ℝ)) •

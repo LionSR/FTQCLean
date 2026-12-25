@@ -32,7 +32,7 @@ distance is the `X`-distance, `d_X' ≥ d_X d`, and `d_Z' = d_Z`. In general
 rows"), the classical checks are assumed independent, `rank H = r`, for the distance statements
 and for `k' = kl`; without it the classes of `H₀(C) ⊗ H₁(A)` can have small weight. EKZ state
 the theorem for the co-complex, which exchanges the roles of `X` and `Z`. Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 ## Main definitions
 
@@ -201,7 +201,7 @@ If the classical checks are independent (`rank H = r`, EKZ's `H₂(Y) = 0`), the
 `X`-distance at least `d_X` and every nonzero codeword of `ker H` has weight at least `d`, then
 the balanced code has `X`-distance at least `d_X d`. **Local fix (E5):** the review attaches
 the factor `d` to `d_Z`; in the orientation fixed by the qubit count `nm + r_X r` it is the
-`X`-distance (`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+`X`-distance (`docs/paper-gaps/be21_errata.tex`). -/
 theorem xDistGE_code (hH : H.rank = Fintype.card R) {dX d : ℕ} (hC : (C.css 0).XDistGE dX)
     (hd : ∀ v, H *ᵥ v = 0 → v ≠ 0 → d ≤ hammingNorm v) : (code C H).XDistGE (dX * d) := by
   classical

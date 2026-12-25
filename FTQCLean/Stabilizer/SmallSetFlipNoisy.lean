@@ -41,7 +41,7 @@ is the bound here at `β = 0` with `d_A = min(Δ₁, Δ₂)`.
 stochastic noise and is proved from this adversarial statement by a percolation argument, which
 is not formalized; only `Z`-errors are stated. FGL's size condition `|e ⊕ ê| ≤ γ₀ √n` on the
 residual is replaced by an explicit bound on the data error and the observed syndrome. Recorded in
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 Source: O. Fawzi, A. Grospellier and A. Leverrier, *Constant overhead quantum fault-tolerance
 with quantum expander codes*, arXiv:1808.03821, §3.2; A. Leverrier, J.-P. Tillich and G. Zémor,
@@ -745,7 +745,7 @@ the decoder on the observed syndrome `σ = H_X e + D` of a data error `e` with a
 
 **Scope restriction (adversarial, Z-errors):** FGL's Theorem `thm:correction` for local
 stochastic noise is not formalized; see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem exists_residual_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {Δ₁ Δ₂ m₁ m₂ : ℕ}
     {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
     (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (D : r₁ × n₂ → F2)
@@ -819,7 +819,7 @@ theorem exists_residual_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n�
 error and the syndrome error.
 
 **Scope restriction (adversarial, Z-errors):** see `CSSCode.exists_residual_hgp` and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem exists_residual_hgp_of_le {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
     (e : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (D : r₁ × n₂ → F2)

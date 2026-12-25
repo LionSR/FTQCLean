@@ -35,7 +35,7 @@ not formalized; the single-patch statements are in `FT/HGPSurgery*.lean`. The "c
 overhead" is the qubit count above; the threshold theorem it rests on (single-shot decoding of
 hypergraph product codes under local stochastic noise) is not formalized. In the library's
 convention `X̄_{(a,b)} = e_a ⊗ b_b` lies on a row of the grid, where the source says column.
-Documented in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+Documented in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Module Matrix

@@ -32,7 +32,7 @@ This file proves the two combinatorial steps and the arithmetic:
 sequence and per column-by-column or row-by-row sweep, `O(1)` per dense cluster, `O(√k log k)` for
 the transversal Hadamard and `|i⟩` preparation) are not derived from a circuit model; they enter as
 the constants `a`, `b`, `c₁`, `c₂`. The count bounds the sum of these costs. Documented in
-`docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+`docs/paper-gaps/xu24_hgp_clifford_generation.tex`.
 -/
 
 open Finset
@@ -95,7 +95,7 @@ cluster, the total is at most `(4 c₁ + c₂ + 2 a + b) k^{3/4}`.
 
 **Scope restriction (cost model):** the per-step costs are the hypotheses `a, b, c₁, c₂ ≥ 0` of
 the cost model, not derived from a circuit; see
-`docs/paper-gaps/xu_hgp_clifford_generation.tex`. -/
+`docs/paper-gaps/xu24_hgp_clifford_generation.tex`. -/
 theorem depth_le {s k D : ℕ} (hs : 1 ≤ s) (hk : k = s ^ 2) {a b c₁ c₂ : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
     (hD : D * (⌈Real.sqrt s⌉₊ + 1) ≤ k) :

@@ -32,7 +32,7 @@ two data links of the next layer (Dennis–Kitaev–Landahl–Preskill, arXiv:qu
 the stated counts; they are not derived from the CNOT schedule of
 `FTQCLean.FT.Counting.PlanarGrowthMoves` (which CNOT acts on which link's qubit), and a fault that
 propagates through a later CNOT of the same growth step is counted only through the two links it
-flips. See `docs/paper-gaps/dklp_surgery_seams.tex`.
+flips. See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Finset LabelledCycles

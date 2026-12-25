@@ -20,7 +20,7 @@ radii (`exists_center_of_pieces`).
 
 This is the radius bookkeeping of the cluster growth of the union-find decoder
 (Delfosse–Nickerson, arXiv:1709.06218v3, proof of Theorem 1), where it replaces the printed
-diameter bound (`docs/paper-gaps/dn_cluster_diameter.tex`). The statements are standard facts
+diameter bound (`docs/paper-gaps/dn17_cluster_diameter.tex`). The statements are standard facts
 about graph metrics; they are not statements of the source.
 -/
 

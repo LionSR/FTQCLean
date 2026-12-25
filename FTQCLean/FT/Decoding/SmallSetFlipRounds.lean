@@ -26,7 +26,7 @@ multi-round model `FTQC.MultiRound.residual` with that decoder, for the `Z`-erro
 
 **Scope restriction (adversarial noise, Z-errors):** the source statements are thresholds for
 local stochastic noise; here every data and syndrome error is bounded in weight, and only
-`Z`-errors are treated. Recorded in `docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`.
+`Z`-errors are treated. Recorded in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 
 Source: Q. Xu et al., arXiv:2308.08648, SI §II (Theorem `thm:single-shot-thresh`);
 O. Fawzi, A. Grospellier and A. Leverrier, arXiv:1808.03821, §3.2.
@@ -47,7 +47,7 @@ when `max(Δ₁, Δ₂) (A + (Δ₁ + Δ₂) (max(Δ₁, Δ₂) A + q)) ≤ min(
 `4 ≤ (1 - 16 δ) min(Δ₁, Δ₂) C`.
 
 **Scope restriction (adversarial noise, Z-errors):** see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem isRoundContracting_ssf_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
     {A q C : ℕ}
@@ -109,7 +109,7 @@ reduced weight at most `W`, then after every round of small-set-flip decoding th
 
 **Scope restriction (adversarial noise, Z-errors):** the source's single-shot threshold is
 for local stochastic noise; see the module docstring and
-`docs/paper-gaps/xu_hgp_homomorphic_gadgets.tex`. -/
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`. -/
 theorem reducedWeight_residual_le_ssf_hgp {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2}
     {Δ₁ Δ₂ m₁ m₂ : ℕ} {δ : ℝ} (hL : IsLTZExpanding H₁ H₂ Δ₁ Δ₂ m₁ m₂ δ δ) (hδ0 : 0 ≤ δ)
     {A p q C W : ℕ}

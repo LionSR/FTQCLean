@@ -60,7 +60,7 @@ with the intended logical value, up to a stabilizer.
 **Scope restriction (Clifford proxy):** the figure checks `S|+⟩` with `S` gates; the `T` state is
 checked by replacing `S` with `T`, which is not a Clifford gate, so Pauli faults then do not
 propagate as Pauli operators. As in the figure, the enumeration is over the Clifford circuit
-(`docs/paper-gaps/gsj_transversal_hxy.tex`).
+(`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 (the double check) and the figure `cat-check-d3` with its

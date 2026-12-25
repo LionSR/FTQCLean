@@ -28,13 +28,13 @@ This file proves the rate statement of the theorem, for the numbers `n_l`, `k_l`
 statement, that the interleaved concatenation of `[[n_l, k_l, d]]` codes has parameters
 `∏ n_l`, `∏ k_l` and distance at least `d^L`, is proved for Calderbank–Shor–Steane codes in
 `FTQCLean/Stabilizer/InterleavedConcatenation.lean`; see
-`docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+`docs/paper-gaps/yk22_general_rate.tex`.
 
 **Local fix (Yamasaki–Koashi, Theorem `general_rate`):** the printed theorem allows `k_l = 0`,
 in which case the rate is zero; the codes are taken to encode at least one qubit. The strict
 inequality between the rate at level `L` and the infinite product needs a later code with
 `k_l < n_l`, which holds for every code of distance at least two; it is stated under that
-hypothesis. Documented in `docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+hypothesis. Documented in `docs/paper-gaps/yk22_general_rate.tex`.
 
 ## Main definitions
 

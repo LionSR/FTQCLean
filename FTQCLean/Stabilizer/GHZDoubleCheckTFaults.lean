@@ -54,7 +54,7 @@ below.
 `T† P T` or `T P T†` inside the core. The noiseless analysis of the `T` check, that the branch
 `T_D K_r T_D†` applied to a code state with the partners in `|+⟩` gives the eigenprojection of
 `H̄_XY`, and the postselection statistics, are not formalized here
-(`docs/paper-gaps/gsj_transversal_hxy.tex`).
+(`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3` ("Replace `S` gates with `T`
@@ -479,7 +479,7 @@ Then on every branch the faulted `T` check is `(T_D P T_D†) · tBranch (r + s)
 
 **Scope restriction (faults of the core):** faults between the `T†` and `T` layers; the
 noiseless action of `tBranch` on code states is not formalized
-(`docs/paper-gaps/gsj_transversal_hxy.tex`). -/
+(`docs/paper-gaps/gsj24_transversal_hxy.tex`). -/
 theorem tCheck_single_fault (ω : ℂ) (hu : conj ω * ω = 1) (μ : CoreMech) :
     let P := cc.cumErr (cc.singleFault μ.step μ.pauli) (Fin.last cc.length)
     let s := cc.recordShift (cc.singleFault μ.step μ.pauli) 0

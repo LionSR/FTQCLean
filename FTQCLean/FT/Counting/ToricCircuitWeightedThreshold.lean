@@ -43,7 +43,7 @@ hypothesis of `sectorFailureMass_le_typed`; only the untyped degree bound `60`
 (`Toric.Extraction.DetectorGraph.degree_le`) is proved, and the cut argument of DKLP §7 bounding
 the number of hook links along a polygon is not formalized. DKLP's region
 `p_hook < 5 p_single² (p_single^(-1/2) - 10)` is therefore not derived. Each sector is decoded
-from its own record. Documented in `docs/paper-gaps/dklp_hook_mechanisms.tex`.
+from its own record. Documented in `docs/paper-gaps/dklp02_hook_mechanisms.tex`.
 -/
 
 open Finset
@@ -436,7 +436,7 @@ for `ρ = ∑ₖ d k ((1 - p k) / b ^ (cost k) + p k b ^ (cost k)) < 1`.
 
 **Scope restriction (typed degrees):** the typed degree bounds `d` are a hypothesis; only the
 untyped degree bound `60` of the circuit detector graph is proved (`degree_le`). Documented in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`. -/
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`. -/
 theorem sectorFailureMass_le_typed (s : Sector) (hL : 2 ≤ L) {Ω : Type*} [Fintype Ω]
     (A B : Ω → FaultAssignment L T) (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω)
     (fit : ∀ ω, sectorRecord s hL (A ω) = sectorRecord s hL (B ω))

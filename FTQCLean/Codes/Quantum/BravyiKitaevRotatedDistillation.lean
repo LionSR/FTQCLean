@@ -42,7 +42,7 @@ The decoding is the library's `QRM15.decoder` followed by `R_{π/4}` (Gottesman'
 **Scope restriction (decoder frame):** the output is computed for the library's decoder followed
 by `R_{π/4}`, not for the source's frame `Ẑ = -σ^z^{⊗15}`, and one representative `w` per
 `σ^z`-syndrome is supplied as a finset of cardinality `|L_2|` (`sum_bk6_output`). Documented in
-`docs/paper-gaps/bk_thresholds_assembly.tex` (update on the decoded fifteen-qubit round).
+`docs/paper-gaps/bk05_thresholds_assembly.tex` (update on the decoded fifteen-qubit round).
 -/
 
 open Matrix

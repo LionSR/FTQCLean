@@ -31,7 +31,7 @@ matrices to the lifted product as collapsing every `ℓ² × ℓ²` block "by ad
 action: the basis vectors `g ⊗ h` of the tensor product are identified along orbits and labelled
 by the product `g h`, so `u ⊗ v ↦ u v` (`collapse`, `collapse_eq_iff`). The lifted product check
 matrices are those of Panteleev–Kalachev, `lpHX`, `lpHZ` (E8). Recorded in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+`docs/paper-gaps/be21_errata.tex`.
 
 ## Main definitions
 
@@ -439,7 +439,7 @@ finite group.
 
 **Local fix (E7):** the identification is the collapse `u ⊗ v ↦ u v` of `collapse`, not the
 sum of the `ℓ × ℓ` subblocks printed in §4.3, L551–552 and App. A.5, L1054–1060
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 theorem balancedProductCSS_eq_groupLiftedProduct :
     (actA A).balancedProductCSS (actB B) 0 =
       (CSSCode.groupLiftedProduct A B).reindex (E₁ A B).symm := by

@@ -27,7 +27,7 @@ operator `A` as in Bravyi–Kitaev, quant-ph/0403025, §6), and `H_XY^{⊗n}` is
 **Scope restriction (sufficient direction only):** the converse (if some face has size
 `≡ 2 (mod 4)`, `H_XY^{⊗n}` does not preserve the code space), the reduction of the condition on
 `C_X` to the faces, and the logical action are not proved here; see
-`docs/paper-gaps/gsj_transversal_hxy.tex`.
+`docs/paper-gaps/gsj24_transversal_hxy.tex`.
 -/
 
 namespace HXY

@@ -58,7 +58,7 @@ every face `r` sides and every vertex degree `s`, and `hV`, `hF` say that `H₀ 
 connected closed surface). Then `rs · k = (rs − 2r − 2s) n + 2rs`.
 
 **Local fix (E2):** "`s` polygons meeting at each edge" is read as `s` polygons at each vertex
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). The hypotheses `hV` and `hF` are the
+(`docs/paper-gaps/be21_errata.tex`). The hypotheses `hV` and `hF` are the
 connectedness of the surface in homological form, as in `SurfaceCode.mul_numLogical_of_regular`
 (**Scope restriction (connectedness as a hypothesis)**, same note). -/
 theorem mul_numLogical_of_regular_incidence {V E F : Type*} [Fintype V] [Fintype E] [Fintype F]

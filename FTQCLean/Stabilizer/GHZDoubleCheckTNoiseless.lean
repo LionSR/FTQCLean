@@ -49,7 +49,7 @@ or lies in the span of the faces, a stabilizer.
 `|+⟩`; that a code state of the color code is mapped into the code space, and the postselection
 statistics, are not formalized; a fault `X_q` before `T_D†` is reduced to two Pauli faults of the
 core but the combination of their records is not analysed
-(`docs/paper-gaps/gsj_transversal_hxy.tex`).
+(`docs/paper-gaps/gsj24_transversal_hxy.tex`).
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3`.

@@ -25,7 +25,7 @@ code the readout pivots are explicit (`AFT.CNOTCircuit.surfacePivots`) and the b
 **Scope restriction (noise model):** the faults are single-qubit `X` and `Z` errors on every
 qubit at every time step and readout errors modelled by a single-qubit error on a pivot qubit of
 the check before and after its measurement; gate faults are not separate mechanisms. Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Pauli Finset

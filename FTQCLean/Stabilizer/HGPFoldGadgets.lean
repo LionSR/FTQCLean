@@ -37,7 +37,7 @@ does not apply once CZ-S is available.
 signs (the `S` versus `S†` choice on fixed points) are dropped here; the stabilizer signs are in
 `FT/HGPFoldSigned.lean`. Generation of `Sp(2k, F₂)` by H-SWAP, CZ-S and in-block `CNOT`s (as
 primitives) is `Stabilizer/HGPFoldGeneration.lean`; the depth count is
-`Stabilizer/HGPCliffordDepth.lean`. See `docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+`Stabilizer/HGPCliffordDepth.lean`. See `docs/paper-gaps/xu24_hgp_clifford_generation.tex`.
 -/
 
 open Matrix

@@ -28,7 +28,7 @@ logical vectors `L a` with supports `lg a`, the Boolean checks `CSS.WNumbering.k
 
 **Scope restriction (Yamasaki–Koashi, register gadgets of CSS codes):** self-dual CSS codes
 whose gadgets act on all logical qubits of a block at once, with logical vectors orthonormal for
-the dot product. Documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`.
+the dot product. Documented in `docs/paper-gaps/yk22_registers.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Sections 5.1, 6.4 and
 13.1; Yamasaki–Koashi, arXiv:2207.08826v3, the gadgets of `Q_{r_l}` on its `K_{r_l}` logical
@@ -806,7 +806,7 @@ numbering on the reference lanes, and every factorization is read from a finite 
 
 **Scope restriction (Yamasaki–Koashi, register gadgets of CSS codes):** self-dual CSS codes,
 gadgets acting on all logical qubits of a block, logical vectors orthonormal for the dot
-product; documented in `docs/paper-gaps/yamasaki_koashi_registers.tex`. -/
+product; documented in `docs/paper-gaps/yk22_registers.tex`. -/
 noncomputable def tableauCert0R (hC : C.IsSelfDual) (hLd : ∀ a, L a ∈ C.C_X.dual)
     (hLL : ∀ a b, L a ⬝ᵥ L b = if a = b then 1 else 0) (decZ decX : Fin K → (D.B → F2) → F2)
     (hdec : ∀ a k, k.IsMeas → ∀ u ∈ C.C_X.dual,

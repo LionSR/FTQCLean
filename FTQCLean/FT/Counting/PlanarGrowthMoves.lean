@@ -61,7 +61,7 @@ Applying the column step to `planarCode m m` and the row step to `planarCode (m 
 two-qubit corner operator and promoting it at the end. Here the corner (two-qubit) moves of a row
 are all applied first, then the three-qubit moves; the moves of a stage commute, so this is a
 reordering of DKLP's moves, and the corner operators need no promotion (the row of two-qubit
-operators becomes the row of boundary checks). See `docs/paper-gaps/dklp_surgery_seams.tex`.
+operators becomes the row of boundary checks). See `docs/paper-gaps/dklp02_surgery_seams.tex`.
 -/
 
 open Matrix

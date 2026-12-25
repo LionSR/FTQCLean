@@ -57,7 +57,7 @@ construction for the general case, and its claim (stated without proof) that dis
 respects the subsystem splitting, are not formalized. The expansion of the Cayley Tanner matrix
 is a hypothesis (derived from a spectral bound in `BalancedProductExpansion.lean`; the Ramanujan
 property of the LPS graphs is quoted), and the good classical codes and the sizes `|G| ≍ |H|³`
-are hypotheses. Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-16.
+are hypotheses. Recorded in `docs/paper-gaps/be21_errata.tex`, section BE-16.
 
 ## Main statements
 
@@ -250,7 +250,7 @@ vertical classes, §`sec:subsystemofourthing`, lines 391–392), then
 `d_Z (beCode) ≥ ⌈min(α/2, αβ/4) |J| |G|⌉`.
 
 **Scope restriction (BE-16, independent quotient checks):** the source treats dependent quotient
-checks by passing to a subsystem code; see `docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+checks by passing to a subsystem code; see `docs/paper-gaps/be21_errata.tex`. -/
 theorem le_zDistance_beCode_of_ker {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} (hβ : 0 < β)
     (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
@@ -364,7 +364,7 @@ independent classical checks distance balancing keeps the `Z`-distance
 `≥ ⌈min(α/2, αβ/4) |J| |G|⌉` of `le_zDistance_beCode_of_ker`.
 
 **Scope restriction (BE-16, independent quotient checks):** as for
-`le_zDistance_beCode_of_ker`; see `docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`le_zDistance_beCode_of_ker`; see `docs/paper-gaps/be21_errata.tex`. -/
 theorem le_zDistance_beBalanced {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} (hβ : 0 < β)
     (hexp : IsExpanding (tannerMatrix (cayleyEdge t) h) α β)
@@ -390,7 +390,7 @@ the balanced code has
   `γ = min(α/2, αβ/4, α min(β, 1)/(4w))`.
 
 **Scope restriction (BE-16, independent quotient checks):** see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem parameters_beBalanced {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ} (hα : 0 < α) (hβ : 0 < β)
     (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)
@@ -446,7 +446,7 @@ the balanced code and `D₀ = min(⌈γ |H|⌉ d_c, ⌈min(α/2, αβ/4) |J| |G|
 So `K ≍ N^{4/5}` and `D ≥ D₀ ≳ N^{3/5}` when `|J| > r` and the constants are positive.
 
 **Scope restriction (BE-16, independent quotient checks):** see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`. -/
+`docs/paper-gaps/be21_errata.tex`. -/
 theorem scaling_beBalanced {r : ℕ} (t : J → G) (h : Matrix (Fin r) (J ⊕ J) F2)
     {s : H} (hs : ∀ g, g ∈ Subgroup.zpowers s) {α β : ℝ} {w : ℕ} (hα : 0 < α) (hβ : 0 < β)
     (hrow : (tannerMatrix (cayleyEdge t) h).RowWeightLe w)

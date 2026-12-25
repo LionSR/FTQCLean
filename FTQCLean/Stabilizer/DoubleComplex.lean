@@ -23,7 +23,7 @@ matrices as `BasedComplex.tensor C D`.
 **Local fix (E18):** the review writes `(C ⊠ D)_{p,q} = C_p ⊗ C_q`, `∂^v = ∂^C ⊗ id` and
 `∂^h = id ⊗ ∂^D`. With its own convention `∂^v : E_{p,q} → E_{p,q−1}` (L929) the correct
 formulas are `C_p ⊗ D_q`, `∂^v = id ⊗ ∂^D`, `∂^h = ∂^C ⊗ id`; this is `DoubleComplex.boxTensor`.
-Recorded in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`.
+Recorded in `docs/paper-gaps/be21_errata.tex`.
 
 ## Main definitions
 
@@ -209,7 +209,7 @@ vertical boundary `id ⊗ ∂^D` (Kronecker products of the boundary matrices).
 
 **Local fix (E18):** the review prints `C_p ⊗ C_q`, `∂^v = ∂^C ⊗ id` and `∂^h = id ⊗ ∂^D`,
 inconsistent with `∂^v : E_{p,q} → E_{p,q−1}`
-(`docs/paper-gaps/breuckmann_eberhardt_errata.tex`). -/
+(`docs/paper-gaps/be21_errata.tex`). -/
 def boxTensor (C D : BasedComplex) : DoubleComplex where
   Cell p q := C.Cell p × D.Cell q
   dh p q := C.d p ⊗ₖ (1 : Matrix (D.Cell q) (D.Cell q) F2)

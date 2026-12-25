@@ -41,7 +41,7 @@ Fault-Tolerant Quantum Computation*, arXiv:2207.08826v3, Supplemental Informatio
 **Local fix (Yamasaki–Koashi, logical operators of `Q_r`):** the source takes `X̄_k` and `Z̄_k`
 with the same bit string and leaves the existence of such strings to the citation; the
 orthonormal basis is constructed here. The distance of `Q^{(L)}` is a lower bound `≥ 3^L`.
-Documented in `docs/paper-gaps/yamasaki_koashi_general_rate.tex`.
+Documented in `docs/paper-gaps/yk22_general_rate.tex`.
 
 ## Main definitions
 

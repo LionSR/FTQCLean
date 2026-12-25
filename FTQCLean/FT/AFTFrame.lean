@@ -44,7 +44,7 @@ simulation and the Born rule in `FTQCLean/FT/AFTStabRecord.lean` (`AFT.FOp.StabL
 The record models built by hand for transversal CNOT circuits (`AFT.SectorCircuit.recordModel`)
 are identified with the derived one at the level of the decoding problem (detectors, fault flips,
 outputs, frame logicals) in `FTQCLean/FT/AFTCNOTBorn.lean`, not as laws of the record. See
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset Matrix

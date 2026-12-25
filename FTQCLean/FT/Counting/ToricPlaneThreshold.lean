@@ -32,7 +32,7 @@ states the bound on the spacetime model with one noisy readout round.
 
 **Local fix (constants):** the non-backtracking count `4 · 3 ^ (ℓ - 1)` replaces DKLP's
 connective constant `μ₂ ≈ 2.638`, giving `p < 0.0286` in place of `0.0373`. Documented in
-`docs/paper-gaps/dklp_path_counting.tex`.
+`docs/paper-gaps/dklp02_path_counting.tex`.
 -/
 
 open Finset LabelledCycles

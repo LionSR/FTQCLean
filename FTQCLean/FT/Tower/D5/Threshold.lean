@@ -28,7 +28,7 @@ Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7 and §9.
 **Scope restriction (selection at every level; deterministic acceptance):** the noisy circuits
 of the tower are the models with repeat-until-success ancillas of `Gadgets.selLevel`, whose
 verified ancillas are accepted by the record rules of `D5.selRules`; see
-`docs/paper-gaps/agp_postselected_preparation.tex`.
+`docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 ## Main statements
 

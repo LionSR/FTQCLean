@@ -31,7 +31,7 @@ zEdge N`. We prove:
 **Scope restriction (tile-game level):** the statements concern the boundary operators assigned to
 the edges in the tile game. The surface-code patch with `2N + 2` corners (its checks, and the
 identification of each boundary string with the stated logical operator) is not constructed; see
-`docs/paper-gaps/litinski_multicorner_patch.tex`.
+`docs/paper-gaps/litinski19_multicorner_patch.tex`.
 -/
 
 namespace MultiCornerPatch

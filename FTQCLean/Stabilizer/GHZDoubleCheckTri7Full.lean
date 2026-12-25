@@ -29,7 +29,7 @@ the check itself loses nothing, and the undetected logical errors are those of m
 output, which any readout of `Ȳ` without repetition has.
 
 The circuit is the Clifford form of the figure (`S` in place of `T`); see the scope restriction of
-`GHZDoubleCheckTri7` and `docs/paper-gaps/gsj_transversal_hxy.tex`.
+`GHZDoubleCheckTri7` and `docs/paper-gaps/gsj24_transversal_hxy.tex`.
 
 Source: C. Gidney, N. Shutty, C. Jones, *Magic state cultivation: growing T states as cheap as
 CNOT gates*, arXiv:2409.17595, §3 and the figure `cat-check-d3`.

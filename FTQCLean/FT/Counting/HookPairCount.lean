@@ -43,7 +43,7 @@ This file states that count for an arbitrary family of *mechanisms* `μ`, each f
   the steps of a walk instead.
 
 **Local fix (hook count, rates):** two differences from DKLP's count, both recorded in
-`docs/paper-gaps/dklp_hook_mechanisms.tex`, section "Binomial hook count". First, a hook that
+`docs/paper-gaps/dklp02_hook_mechanisms.tex`, section "Binomial hook count". First, a hook that
 meets the chain in one link only is charged at its own rate to that link: the per-link rate
 `α s` is the total rate of the mechanisms meeting `s`, singles and hooks (DKLP replace such a hook
 by a single error of rate `p_single`, which is a bound only when `p_single` includes it). Second,

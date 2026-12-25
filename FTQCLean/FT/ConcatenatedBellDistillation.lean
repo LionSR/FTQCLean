@@ -50,7 +50,7 @@ attempt count exceeds `log(1/ε)/log(1/p_fail)` with probability at most `ε`; t
 claims a strict decrease of the error rate for every `p_X + p_Y + p_Z < 1/2`; at
 `p_X = p_Y = p_Z = 0` the rate stays `0`, so the strict form needs a nonzero rate
 (`TwoEPP.errorSum_lt`). Documented in
-`docs/paper-gaps/bell_distillation_scope.tex`.
+`docs/paper-gaps/pattison24_bell_distillation_scope.tex`.
 -/
 
 open Finset Real

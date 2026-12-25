@@ -57,7 +57,7 @@ stabilizer code after the measurement of `X̄₁ X̄₂` on two abstract blocks
 with its seam qubits; the identification of the two (`LatticeSurgery.roughSplit_iff`,
 `LatticeSurgery.roughMerge_seam_sum`) is not composed with the statements here, and the smooth
 (computational-basis) version of Experiment 1 and the splits of more than three patches are not
-stated. See `docs/paper-gaps/horsman_merge_logical_level.tex`.
+stated. See `docs/paper-gaps/hfdv12_merge_logical_level.tex`.
 -/
 
 open Matrix

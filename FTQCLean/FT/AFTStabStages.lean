@@ -37,7 +37,7 @@ probabilities `probR`.
   `(N + 1) · |faults| / (4 e c r) · (p/p₀)^{⌈d/t⌉/2}` of the ideal Born-rule readout law.
 
 **Scope restriction (non-adaptive circuits):** one fixed non-adaptive circuit; see
-`docs/paper-gaps/zhou_aft_adaptivity.tex` and `docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_adaptivity.tex` and `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Finset Matrix

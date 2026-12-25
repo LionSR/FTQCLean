@@ -10,7 +10,7 @@ import FTQCLean.Clifford.Generation
 # The fold gadgets and in-block `CNOT`s generate the logical Clifford group
 
 arXiv:2407.18490 (Xu et al.), Thm. `theorem:parallel_Clifford_gates`, first claim, corrected to
-symmetric hypergraph product codes (`docs/paper-gaps/xu_hgp_clifford_generation.tex`): on the
+symmetric hypergraph product codes (`docs/paper-gaps/xu24_hgp_clifford_generation.tex`): on the
 logical qubits `κ × κ` of a symmetric hypergraph product code with the canonical logical basis of
 `Stabilizer/HGPLogicalBasis.lean` (one information set `κ` on both factors), the logical actions of
 
@@ -45,7 +45,7 @@ their logical binary symplectic actions; signs are recovered from logical Pauli 
 in-block logical `CNOT`s are primitives here; the source realizes them by the measurement-based
 `CNOT` of Fig. `fig:Clifford_circuits`(c) with grid Pauli product measurements and teleportation
 through ancilla blocks, which is not formalized. Documented in
-`docs/paper-gaps/xu_hgp_clifford_generation.tex`.
+`docs/paper-gaps/xu24_hgp_clifford_generation.tex`.
 -/
 
 open Matrix
@@ -403,7 +403,7 @@ theorem inG_hadamard (q : κ × κ) : InG κ (Symp.hadamardMatrix q) := by
 variable (κ) in
 /-- **The fold gadgets and in-block `CNOT`s generate the logical Clifford group**
 (arXiv:2407.18490, Thm. `theorem:parallel_Clifford_gates`, first claim, on a symmetric
-hypergraph product code; `docs/paper-gaps/xu_hgp_clifford_generation.tex`): the logical H-SWAP,
+hypergraph product code; `docs/paper-gaps/xu24_hgp_clifford_generation.tex`): the logical H-SWAP,
 the logical CZ-S and the in-block logical `CNOT`s generate the binary symplectic group of the
 logical qubits `κ × κ`. -/
 theorem closure_gadgetSet : Subgroup.closure (gadgetSet κ) = ⊤ := by

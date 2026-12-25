@@ -31,7 +31,7 @@ printed range of `p`.
 **Scope restriction (noise model, segments measured completely):** as for
 `AFT.FoldCode.surface_tvDist_born_le` and `AFT.SurfaceProgram.tvDist_le`; the number of fault
 locations is that of the joint-frame noise model (`AFT.FoldCode.mechCount`), not the printed
-`M_sub B T (4n − k)`. See `docs/paper-gaps/zhou_aft_frame_model.tex`.
+`M_sub B T (4n − k)`. See `docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Finset
@@ -70,7 +70,7 @@ law. No layer hypothesis remains.
 
 **Scope restriction (noise model):** single-qubit faults between layers, pivot readout errors and
 ideal syndrome extraction, as in `FT/AFTJoint.lean`; `|faults|` is the number of mechanisms of
-that model. Documented in `docs/paper-gaps/zhou_aft_frame_model.tex`. -/
+that model. Documented in `docs/paper-gaps/zhou24_aft_frame_model.tex`. -/
 theorem surface_tvDist_born_le_si11 (m : ℕ) (ls : List (JLayer B)) (pb xb : Fin B → Bool)
     (L : FOp.StabLaw (LOp.circ ((surfaceFoldCode m).circuit ls pb xb).ops)
       (LOp.zeroStab (Fin B × SurfaceQubit m)))
@@ -152,7 +152,7 @@ joint law of the decoded logical outputs of the first `N` segments is within
 branch-wise hypothesis.
 
 **Scope restriction (segments measured completely):** as for `AFT.SurfaceProgram.tvDist_le`;
-see `docs/paper-gaps/zhou_aft_adaptivity.tex`. -/
+see `docs/paper-gaps/zhou24_aft_adaptivity.tex`. -/
 theorem tvDist_le_si11 (D : P.Decoding) (hdec : ∀ k h, (D.dec k h).IsMinWeight) {p : ℝ}
     (hw : ∀ k h, IsLocalStochastic (D.w k h) fun _ => p) (hp0 : 0 ≤ p)
     (hp : p < (121 / 144 : ℝ) * ((1536 * Real.exp 1) ^ 2)⁻¹)

@@ -31,7 +31,7 @@ layer act on disjoint qubits, so this is the same as right after its own gate.
 the check before and after its measurement, which flips the recorded outcome only
 (`AFT.FOp.simP_measFlip`, `FT/AFTMeasFlip.lean`); the syndrome-extraction circuits are not
 written out. Documented in
-`docs/paper-gaps/zhou_aft_frame_model.tex`.
+`docs/paper-gaps/zhou24_aft_frame_model.tex`.
 -/
 
 open Matrix Pauli Finset

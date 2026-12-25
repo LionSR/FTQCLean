@@ -29,7 +29,7 @@ attempt are those of the attempt circuit (`Gadgets.ecBlock_decN`).
 **Scope restriction (ancilla-only verified preparation):** the first condition is not part of
 the interface `Gadgets.ECSelRec`; it is a hypothesis here. It holds when the verified ancillas
 are prepared and checked on ancillas of their own, as in AGP §7 and Gottesman, Section 13.1.
-Documented in `docs/paper-gaps/agp_postselected_preparation.tex`.
+Documented in `docs/paper-gaps/agp05_postselected_preparation.tex`.
 
 Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.1 and
 Section 14.5.2; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7.
