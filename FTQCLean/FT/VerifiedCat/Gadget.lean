@@ -692,6 +692,14 @@ theorem round_cultivation (h : H * Hᵀ = 0) {D : Finset κ} (hD : IsPattern H D
       (by rw [Matrix.mulVec_smul, hψM])) (hs'.trans_lt hs) h'
   exact ⟨y * z, fun φ hφ => by rw [hy φ hφ, dotProduct_smul, smul_eq_mul, mul_assoc]⟩
 
+omit [Fintype Φ] in
+theorem gAny_good {L : Layout κ B} {t : Tmpl}
+    {c : ℤ × ℤ} (ht : t.Valid) (htN : t.N ≤ L.NB) (U : κ → Matrix F2 F2 ℂ)
+    (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset κ) (hT : Fits L t c T) {R d : ℕ} (hR : d ≤ R) :
+    (gAny L t c ht htN U hU T hT R).Good d :=
+  ⟨gAny_ideal L t c ht htN U hU T hT R, gAny_onData L t c ht htN U hU T hT R,
+    gAny_hasRoundsAtLeast L t c ht htN U hU T hT R hR, gCheck_avoids L t c ht htN U hU T hT R⟩
+
 end Round
 
 end VerifiedCat
