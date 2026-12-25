@@ -380,4 +380,148 @@ theorem inv_progA (z₀ : Q → Bool) (P : List (AStep Q L)) (hP : (labels P).No
 
 end Pair
 
+/-! ### Erasing the initial frame and the discarded qubits -/
+
+section Erase
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
+
+/-- What a location needs to be prepared: the qubits a `CNOT` or a measurement acts on. -/
+def Req (S : Set Q) : Op Q → Prop
+  | .cnot a c _ => a ∈ S ∧ c ∈ S
+  | .meas q => q ∈ S
+  | _ => True
+
+/-- The prepared qubits after a location: a preparation adds its qubit, a measurement
+discards its qubit. -/
+def nextS (S : Set Q) : Op Q → Set Q
+  | .prep q => insert q S
+  | .meas q => S \ {q}
+  | _ => S
+
+/-- **Every `CNOT` and every measurement acts on prepared qubits**, whatever the record:
+`PrepFirstA S P` says that in the program `P`, run after the qubits of `S` are prepared, every
+`CNOT` and every measurement acts on qubits prepared before and not measured since. An exchange
+of wires carries the prepared qubits along, for every wire that the record may choose. -/
+def PrepFirstA : Set Q → List (AStep Q L) → Prop
+  | _, [] => True
+  | S, .loc _ op :: P => Req S op ∧ PrepFirstA (nextS S op) P
+  | S, .sel q c :: P => ∀ r, PrepFirstA (Equiv.swap q (c r) ⁻¹' S) P
+  | S, .fix _ _ _ :: P => PrepFirstA S P
+
+/-- The controls of a program are constant. -/
+def ConstCtl : List (AStep Q L) → Prop
+  | [] => True
+  | .loc _ _ :: P => ConstCtl P
+  | .sel _ c :: P => (∀ r, c r = c 0) ∧ ConstCtl P
+  | .fix _ f g :: P => (∀ r, f r = f 0 ∧ g r = g 0) ∧ ConstCtl P
+
+omit [DecidableEq Q] in
+theorem constCtl_freezeAux (ρ : L → Bool) : ∀ (S : List L) (P : List (AStep Q L)),
+    ConstCtl (freezeAux ρ S P)
+  | _, [] => trivial
+  | S, .loc l _ :: P => constCtl_freezeAux ρ (S ++ [l]) P
+  | S, .sel _ _ :: P => ⟨fun _ => rfl, constCtl_freezeAux ρ S P⟩
+  | S, .fix _ _ _ :: P => ⟨fun _ => ⟨rfl, rfl⟩, constCtl_freezeAux ρ S P⟩
+
+theorem prepFirstA_freezeAux (ρ : L → Bool) : ∀ (S : List L) (T : Set Q) (P : List (AStep Q L)),
+    PrepFirstA T P → PrepFirstA T (freezeAux ρ S P)
+  | _, _, [], _ => trivial
+  | S, _, .loc l _ :: P, ⟨h1, h2⟩ => ⟨h1, prepFirstA_freezeAux ρ (S ++ [l]) _ P h2⟩
+  | S, _, .sel _ _ :: P, h => fun _ => prepFirstA_freezeAux ρ S _ P (h _)
+  | S, _, .fix _ _ _ :: P, h => prepFirstA_freezeAux ρ S _ P h
+
+/-- The two-bit run in both pictures and the run of `AGP.exec` agree on the prepared qubits and
+on the record. -/
+structure Rel {K : Type} (β : L → Bool) (S : Set Q) (s : PSt Q L × PSt Q L) (t : St Q L K) :
+    Prop where
+  x : ∀ q ∈ S, s.1.v q = t.x q
+  z : ∀ q ∈ S, s.2.v q = t.z q
+  r : ∀ l, t.r l = if β l then s.2.r l else s.1.r l
+
+variable {K : Type} {mk : L → Bool → K} {β : L → Bool} {F : L → Fault} {ω : L → Bool}
+
+theorem step_v_agree {S : Set Q} {op : Op Q} (hr : Req S op) (b : Bool) (l : L) (f : PF)
+    (w : Bool) {v v' : Q → Bool} (r r' : L → Bool) (hS : ∀ q ∈ S, v q = v' q) {u : Q}
+    (hu : u ∈ nextS S op) : (step b l op f w ⟨v, r⟩).v u = (step b l op f w ⟨v', r'⟩).v u := by
+  cases op with
+  | prep q =>
+    by_cases e : u = q
+    · subst e; simp [step]
+    · have : u ∈ S := by simpa [nextS, e] using hu
+      simp [step, Function.update_of_ne e, hS u this]
+  | cnot a c hac =>
+    obtain ⟨ha, hc⟩ := hr
+    have hu' : u ∈ S := hu
+    cases b <;> simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_apply] <;>
+      split_ifs <;> simp [hS a ha, hS c hc, hS u hu']
+  | meas q =>
+    obtain ⟨hu', e⟩ : u ∈ S ∧ u ≠ q := by simpa [nextS] using hu
+    cases b <;> simp [step, Function.update_of_ne e, hS u hu']
+  | wait q =>
+    have hu' : u ∈ S := hu
+    simp only [step, Function.update_apply]
+    split_ifs with e
+    · subst e; rw [hS u hu']
+    · exact hS u hu'
+
+theorem kill_of_mem {S : Set Q} {op : Op Q} (v : Q → Bool) {u : Q} (hu : u ∈ nextS S op) :
+    kill op v u = v u := by
+  cases op with
+  | meas q =>
+    obtain ⟨-, e⟩ : u ∈ S ∧ u ≠ q := by simpa [nextS] using hu
+    exact Function.update_of_ne e _ _
+  | _ => rfl
+
+theorem rel_loc {S : Set Q} {s : PSt Q L × PSt Q L} {t : St Q L K} (h : Rel β S s t) (l : L)
+    (op : Op Q) (hr : Req S op) :
+    Rel β (nextS S op) (pstep (β l) l op (F l) (ω l) s) (exec mk β F ω t (.loc l op)) := by
+  obtain ⟨hx, hz, hrr⟩ := h
+  refine ⟨fun u hu => ?_, fun u hu => ?_, fun j => ?_⟩
+  · simp only [pstep, exec]
+    rw [kill_of_mem _ hu]
+    exact step_v_agree hr _ _ _ _ _ _ hx hu
+  · simp only [pstep, exec]
+    rw [kill_of_mem _ hu]
+    exact step_v_agree hr _ _ _ _ _ _ hz hu
+  · have e1 := hrr j
+    simp only [pstep, exec, step_r]
+    cases op with
+    | meas q =>
+      have hq : s.1.v q = t.x q ∧ s.2.v q = t.z q := ⟨hx q hr, hz q hr⟩
+      by_cases e : j = l
+      · subst e
+        cases β j <;> simp [hq.1, hq.2]
+      · cases β l <;> simp only [Bool.not_false, Bool.not_true, ↓reduceIte,
+          Bool.false_eq_true, Function.update_of_ne e] <;> exact e1
+    | _ => exact e1
+
+/-- **The erasure**: if every `CNOT` and every measurement acts on prepared qubits, the record of
+the two-bit run in both pictures, without discarding the measured qubits, is that of the run of
+`AGP.exec`. -/
+theorem rel_run : ∀ (S : Set Q) (P : List (AStep Q L)) (s : PSt Q L × PSt Q L) (t : St Q L K),
+    PrepFirstA S P → ConstCtl P → Rel β S s t →
+    ∀ l, (arun mk β F ω P t).r l = if β l then (P.foldl (pexec β F ω) s).2.r l
+      else (P.foldl (pexec β F ω) s).1.r l
+  | _, [], _, _, _, _, h => h.r
+  | S, .loc l op :: P, s, t, ⟨h1, h2⟩, hc, h => rel_run _ P _ _ h2 hc (rel_loc h l op h1)
+  | S, .sel q c :: P, s, t, hp, ⟨hc1, hc2⟩, h => by
+    refine rel_run _ P _ _ (hp 0) hc2 ⟨fun u hu => ?_, fun u hu => ?_, fun j => ?_⟩
+    · simp only [pexec, exec, Function.comp_apply, hc1 t.r]; exact h.x _ hu
+    · simp only [pexec, exec, Function.comp_apply, hc1 t.r]; exact h.z _ hu
+    · exact h.r j
+  | S, .fix q f g :: P, s, t, hp, ⟨hc1, hc2⟩, h => by
+    refine rel_run _ P _ _ hp hc2 ⟨fun u hu => ?_, fun u hu => ?_, fun j => ?_⟩
+    · simp only [pexec, exec, (hc1 t.r).1, Pi.add_apply]
+      by_cases e : u = q
+      · subst e; simp [h.x _ hu]
+      · simp [e, h.x _ hu]
+    · simp only [pexec, exec, (hc1 t.r).2, Pi.add_apply]
+      by_cases e : u = q
+      · subst e; simp [h.z _ hu]
+      · simp [e, h.z _ hu]
+    · exact h.r j
+
+end Erase
+
 end AGP
