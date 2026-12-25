@@ -318,6 +318,315 @@ theorem nnCheck_adj (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 
     · exact one _
   · exact one _
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The positions are those of distinct qubits.** Data and cat qubits have distinct positions,
+different from those of the ancillas, and the ancillas of one round have distinct positions. The
+ancilla of the parity `i` has the same position in every round: it is reused, after its
+measurement, in the next round. -/
+theorem nnPos_injective {R : ℕ} (a b : Site (NNQ ι n) (Fin R × Fin (n - 1)))
+    (h : nnPos e a = nnPos e b) :
+    a = b ∨ (∃ p p' : Fin R × Fin (n - 1), a = anc p ∧ b = anc p' ∧ p.2 = p'.2) := by
+  have he : ∀ q q' : ι, ((e q : ℕ) : ℤ) = ((e q' : ℕ) : ℤ) → q = q' := fun q q' h =>
+    e.injective (Fin.ext (by exact_mod_cast h))
+  rcases a with (q | j) | (q | j) | p <;> rcases b with (q' | j') | (q' | j') | p' <;>
+    simp only [nnPos, Prod.mk.injEq] at h <;>
+    first
+    | omega
+    | (left; congr; exact he _ _ (by omega))
+    | (left; congr; exact Fin.ext (by omega))
+    | (right; exact ⟨p, p', rfl, rfl, Fin.ext (by omega)⟩)
+
+omit [DecidableEq ι] in
+include hn in
+/-- Values equal on the parities of neighbouring columns are constant on the data qubits. -/
+theorem const_of_cols (x : NNQ ι n → F2) (hx : ∀ i : Fin (n - 1),
+    x (.inl (col e i (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)))) =
+      x (.inl (col e (i + 1) (Nat.add_lt_of_lt_sub i.isLt)))) :
+    ∃ β, ∀ q ∈ (nnSupp : Finset (NNQ ι n)), x q = β := by
+  classical
+  have key : ∀ j (hj : j < n), x (.inl (col e j hj)) = x (.inl (col e 0 hn)) := by
+    intro j
+    induction j with
+    | zero => exact fun _ => rfl
+    | succ j ih =>
+      intro hj
+      rw [← ih (by omega)]
+      exact (hx ⟨j, by omega⟩).symm
+  refine ⟨x (.inl (col e 0 hn)), fun q hq => ?_⟩
+  obtain ⟨q', rfl⟩ := mem_nnSupp.1 hq
+  have : q' = col e (e q') (e q').isLt := by simp [col]
+  rw [this]
+  exact key _ _
+
+/-- The check has `R` rounds of parities, each the path of neighbouring columns. -/
+theorem nnCheck_hasRounds (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
+    ∃ cpl, (nnCheck e hn U hU R).HasRounds (gridRounds R (n - 1)) cpl := by
+  refine ⟨((site e hn 0 :: (growth e hn).map Prod.snd).filter (· ∈ nnSupp)).flatMap coupleLocs,
+    ⟨?_, nodup_gridRounds_flatten _ _, ?_, ?_, ?_⟩⟩
+  · change (gridRounds R (n - 1)).flatten.flatMap verifyLocs ++ _ = _
+    rw [flatMap_flatten]
+    rfl
+  · intro ℓ hℓ
+    obtain ⟨q, -, hq⟩ := List.mem_flatMap.1 hℓ
+    simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hq
+    exact ⟨q, hq⟩
+  · intro ℓ hℓ p
+    change ℓ ∈ Loc.root _ :: List.map _ _ at hℓ
+    rcases List.mem_cons.1 hℓ with rfl | hℓ
+    · simp [Check.support]
+    · obtain ⟨pq, _, rfl⟩ := List.mem_map.1 hℓ
+      simp [Check.support]
+  · intro r hr x hx
+    obtain ⟨r, -, rfl⟩ := List.mem_map.1 hr
+    exact const_of_cols e hn x fun i => hx (r, i) (List.mem_map.2 ⟨i, List.mem_finRange _, rfl⟩)
+
+/-- **Without faults the check measures `M`**: for the outcomes `m` that are accepted, the data in
+the state `v` are left in a nonzero multiple of `v ± M v`. -/
+theorem nnCheck_ideal (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ) :
+    ∃ a : (NNQ ι n ⊕ (Fin R × Fin (n - 1)) → F2) → ℂ,
+      (∀ m, (∀ j, (∀ q ∈ site e hn 0 :: (growth e hn).map Prod.snd, j ≠ Sum.inl q) → m j = 0) →
+        a m ≠ 0) ∧
+      ∀ v m, slice ((nnCheck e hn U hU R).ideal (nnCheck e hn U hU R).circuit *ᵥ input v) m =
+        (if ∀ j, (∀ q ∈ site e hn 0 :: (growth e hn).map Prod.snd, j ≠ Sum.inl q) → m j = 0
+          then a m else 0) • (v + (nnCheck e hn U hU R).measured *ᵥ v) := by
+  have hsupp : ∀ q ∈ (nnSupp : Finset (NNQ ι n)), q ∈ site e hn 0 :: (growth e hn).map Prod.snd :=
+    fun q hq => by obtain ⟨q', rfl⟩ := mem_nnSupp.1 hq; exact mem_cat e hn q'
+  have hends : ∀ p : Fin R × Fin (n - 1), (nnEnds e p).1 ∈ site e hn 0 :: (growth e hn).map
+      Prod.snd ∧ (nnEnds e p).2 ∈ site e hn 0 :: (growth e hn).map Prod.snd :=
+    fun p => ⟨mem_cat e hn _, mem_cat e hn _⟩
+  have := Check.tree_ideal (nnU U) (nnU_unitary hU) (nnEnds e) 0 (site e hn 0)
+    (growth e hn) (nodup_cat e hn) nnSupp hsupp
+    (gridRounds R (n - 1)).flatten (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten
+    hends (isTreeFrom_growth e hn)
+  obtain ⟨a, ha, h⟩ := this
+  have hs : (∏ q ∈ (site e hn 0 :: (growth e hn).map Prod.snd).toFinset,
+      if (0 : NNQ ι n → F2) q = 0 then (1 : ℂ) else -1) = 1 :=
+    Finset.prod_eq_one fun _ _ => by simp
+  have hc : nnCheck e hn U hU R = Check.tree (nnU U) (nnU_unitary hU) (nnEnds e) 0 (site e hn 0)
+      (growth e hn) (nodup_cat e hn) nnSupp hsupp (gridRounds R (n - 1)).flatten
+      (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten := rfl
+  refine ⟨a, ha, fun v m => ?_⟩
+  have h1 := h v m
+  rw [hs, one_smul] at h1
+  rw [hc]
+  convert h1 using 3
+
 end Layout
+
+/-! ### The unused data qubits of the bridges -/
+
+section Extend
+
+variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- A state of the data next to the bridges in `|0⟩`. -/
+def ext (v : (ι → F2) → ℂ) : (ι ⊕ κ → F2) → ℂ := fun σ =>
+  if (fun b => σ (Sum.inr b)) = 0 then v fun q => σ (Sum.inl q) else 0
+
+/-- An operator restricted to the bridges in `|0⟩`. -/
+def compress (O : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ :=
+  Matrix.of fun x y => O (Sum.elim x 0) (Sum.elim y 0)
+
+theorem sum_split (f : (ι ⊕ κ → F2) → ℂ) :
+    ∑ σ, f σ = ∑ x : ι → F2, ∑ y : κ → F2, f (Sum.elim x y) := by
+  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
+  rfl
+
+theorem sum_ext (f : (ι ⊕ κ → F2) → ℂ) (v : (ι → F2) → ℂ) :
+    ∑ σ, f σ * ext (κ := κ) v σ = ∑ x : ι → F2, f (Sum.elim x 0) * v x := by
+  rw [sum_split]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Finset.sum_eq_single 0]
+  · have h0 : (fun b => (Sum.elim x 0 : ι ⊕ κ → F2) (Sum.inr b)) = 0 := rfl
+    simp only [ext, h0, ↓reduceIte]
+    rfl
+  · intro y _ hy
+    have : (fun b => (Sum.elim x y : ι ⊕ κ → F2) (Sum.inr b)) ≠ 0 := by simpa using hy
+    simp only [ext, this, ↓reduceIte, mul_zero]
+  · simp
+
+theorem dotProduct_ext (φ ψ : (ι → F2) → ℂ) (O : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) :
+    star (ext (κ := κ) φ) ⬝ᵥ (O *ᵥ ext ψ) = star φ ⬝ᵥ (compress O *ᵥ ψ) := by
+  have h1 : star (ext (κ := κ) φ) = ext (star φ) := by
+    funext σ
+    simp only [ext, Pi.star_apply]
+    split_ifs <;> simp
+  rw [h1, dotProduct_comm, dotProduct, sum_ext, dotProduct]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [mul_comm]
+  congr 1
+  simp only [Matrix.mulVec, dotProduct, sum_ext]
+  rfl
+
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem isSupportedOn_compress {O : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ} {W : Finset (ι ⊕ κ)}
+    (hO : O.IsSupportedOn (X := fun _ : ι ⊕ κ => F2) W) :
+    (compress O).IsSupportedOn (X := fun _ : ι => F2)
+      (W.preimage Sum.inl Sum.inl_injective.injOn) := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · refine hO.1 _ _ ⟨Sum.inl v, fun h => hv (by simpa using h), by simpa using hne⟩
+  · refine hO.2 _ _ _ _ (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_) (fun j hj => ?_)
+    all_goals rcases j with q | b
+    all_goals first
+      | rfl
+      | simp only [Sum.elim_inl]
+    · exact h1 q (by simpa using hj)
+    · exact h2 q (by simpa using hj)
+    · exact h3 q (fun h => hj (by simpa using h))
+    · exact h4 q (fun h => hj (by simpa using h))
+
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem card_preimage_inl (W : Finset (ι ⊕ κ)) :
+    (W.preimage Sum.inl Sum.inl_injective.injOn).card ≤ W.card := by
+  rw [← Finset.card_map ⟨Sum.inl, Sum.inl_injective⟩]
+  refine Finset.card_le_card fun j hj => ?_
+  obtain ⟨q, hq, rfl⟩ := Finset.mem_map.1 hj
+  simpa using hq
+
+/-- A product operator that is the identity on the bridges acts on the data only. -/
+theorem piKron_mulVec_ext (f : ι ⊕ κ → Matrix F2 F2 ℂ) (hf : ∀ b, f (Sum.inr b) = 1)
+    (v : (ι → F2) → ℂ) :
+    piKron f *ᵥ ext (κ := κ) v = ext (piKron (fun q => f (Sum.inl q)) *ᵥ v) := by
+  funext σ
+  simp only [Matrix.mulVec, dotProduct, sum_ext, piKron_apply, Fintype.prod_sum_type, hf]
+  by_cases hσ : (fun b => σ (Sum.inr b)) = 0
+  · simp only [ext, hσ, ↓reduceIte]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    have : ∀ b, (1 : Matrix F2 F2 ℂ) (σ (Sum.inr b)) ((Sum.elim x 0 : ι ⊕ κ → F2) (Sum.inr b)) =
+        1 := fun b => by
+      have := congrFun hσ b
+      simp only [Pi.zero_apply] at this
+      rw [this]
+      rfl
+    simp only [this, Finset.prod_const_one, mul_one]
+    rfl
+  · simp only [ext, hσ, ↓reduceIte]
+    refine Finset.sum_eq_zero fun x _ => ?_
+    obtain ⟨b, hb⟩ := Function.ne_iff.1 hσ
+    rw [Finset.prod_eq_zero (Finset.mem_univ b)]
+    · simp
+    · have hb' : σ (Sum.inr b) ≠ 0 := hb
+      simp [Matrix.one_apply, hb']
+
+end Extend
+
+/-! ### Fault tolerance -/
+
+section Distance
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n) (hn : 0 < n)
+
+theorem nnCheck_measured_ext (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (R : ℕ)
+    (v : (ι → F2) → ℂ) :
+    (nnCheck e hn U hU R).measured *ᵥ ext (κ := Fin (2 * n - 1)) v =
+      ext (piKron (fun q => U q * xpow 1 * (U q)ᴴ) *ᵥ v) := by
+  have hf : (fun q => (nnCheck e hn U hU R).factor (Sum.inl q)) =
+      fun q => U q * xpow 1 * (U q)ᴴ := by
+    funext q
+    have : (Sum.inl q : NNQ ι n) ∈ (nnCheck e hn U hU R).supp := mem_nnSupp.2 ⟨q, rfl⟩
+    simp only [Check.factor, this, ↓reduceIte]
+    rfl
+  rw [Check.measured, piKron_mulVec_ext, hf]
+  intro b
+  have : (Sum.inr b : NNQ ι n) ∉ (nnCheck e hn U hU R).supp := fun h => by
+    obtain ⟨q, hq⟩ := mem_nnSupp.1 h
+    exact Sum.inr_ne_inl hq
+  simp only [Check.factor, this, ↓reduceIte]
+
+/-- **The check with nearest-neighbour gates keeps the full distance.** Let `S` be a stabilizer
+code of distance at least `d` on `n ≥ 1` qubits and `ψ` a code state that is an eigenvector of
+`M = ∏_q U_q X_q U_q†`. Run the check `nnCheck` with `R ≥ d` rounds of parities on `ψ`, with the
+bridges in `|0⟩`, and let fewer than `d` of its locations be faulty, each with an arbitrary
+operator on its qubits. Then for every outcome the data state, with the bridges in `|0⟩`, has a
+projection onto the code that is a multiple of `ψ`. -/
+theorem nnCheck_distance (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) {R : ℕ}
+    {S : StabCode ι} {d : ℕ} (hd : S.DistGE d) (hR : d ≤ R) {ψ : (ι → F2) → ℂ}
+    (hψ : ψ ∈ S.codeSpace) {z : ℂ}
+    (hM : piKron (fun q => U q * xpow 1 * (U q)ᴴ) *ᵥ ψ = z • ψ) {s : ℕ} (hs : s < d)
+    {K : Matrix (Site (NNQ ι n) (Fin R × Fin (n - 1)) → F2)
+      (Site (NNQ ι n) (Fin R × Fin (n - 1)) → F2) ℂ}
+    (hK : (nnCheck e hn U hU R).Run (nnCheck e hn U hU R).circuit s K)
+    (m : NNQ ι n ⊕ (Fin R × Fin (n - 1)) → F2) :
+    ∃ y : ℂ, ∀ φ ∈ S.codeSpace, star (ext (κ := Fin (2 * n - 1)) φ) ⬝ᵥ
+      slice (K *ᵥ input (ext ψ)) m = y * (star φ ⬝ᵥ ψ) := by
+  obtain ⟨W, hW, hKW⟩ := hK.exists_runW
+  obtain ⟨cpl, hc⟩ := nnCheck_hasRounds e hn U hU R
+  have hmeas : (nnCheck e hn U hU R).measured *ᵥ ext (κ := Fin (2 * n - 1)) ψ = z • ext ψ := by
+    rw [nnCheck_measured_ext, hM]
+    funext σ
+    simp only [ext, Pi.smul_apply, smul_eq_mul]
+    split_ifs <;> simp
+  have h1 := (nnCheck e hn U hU R).slice_mem_reach_rounds hc (C := Wᶜ) disjoint_compl_left hKW
+    (by rw [length_gridRounds]; omega) hmeas (v := ext ψ)
+    (by rw [compl_compl]; exact self_mem_reach _ _) m
+  rw [compl_compl] at h1
+  obtain ⟨O, hO, hOeq⟩ := h1
+  rw [hOeq]
+  have hO' := isSupportedOn_compress hO
+  have hCe := StabCode.correctsErasure_of_card_lt hd
+    ((card_preimage_inl W).trans_lt (hW.trans_lt hs))
+  have hdet : QCode.Detects S.codeSpace (supportedOperators (fun _ : ι => F2)
+      (W.preimage Sum.inl Sum.inl_injective.injOn)) :=
+    StabCode.detects_supportedOperators_codeSpace fun v hv hvD =>
+      StabCode.correctsErasure_iff_symp.1 hCe
+        ⟨hvD, Symp.mem_supported_iff.2 (Finset.coe_subset.2 hv)⟩
+  obtain ⟨y, hy⟩ := hdet hO'
+  exact ⟨y, fun φ hφ => by rw [dotProduct_ext]; exact hy φ hφ ψ hψ⟩
+
+end Distance
+
+/-! ### The octagon codes -/
+
+section Octagon
+
+open OctagonCode
+
+/-- A shortcut for the equality of qubits, which keeps the search for instances short. -/
+local instance (k : ℕ) : DecidableEq (Qubit k) := instDecidableEqSum
+
+theorem card_qubit_pos (k : ℕ) : 0 < Fintype.card (Qubit k) :=
+  Fintype.card_pos_iff.2 ⟨.inl 0⟩
+
+/-- **A check with nearest-neighbour gates on the octagon codes, at every distance.** For every `k`
+there are a pattern `D` of `T` and `T†` and a magic state `ψ` of the octagon code of distance
+`2 k + 1` such that, for every number `R ≥ 2 k + 1` of rounds, the check `nnCheck` of
+`M = ∏_q U_q X_q U_q†` with `U_q = T` or `T†`
+
+* has every two-qubit gate between neighbours of the square grid, at the positions `nnPos`;
+* without faults measures `M`, of which `ψ` is the unique eigenvector with eigenvalue `+1` in the
+  code (`VerifiedCat.nnCheck_ideal`);
+* with fewer than `2 k + 1` faulty locations, each an arbitrary operator on its qubits, leaves for
+  every outcome a data state whose projection onto the code is a multiple of `ψ`, the bridges being
+  in `|0⟩`.
+
+The data qubits are numbered by `Fintype.equivFin` and sit in a row; the stabilizers are not
+measured. -/
+theorem octagon_nnCheck (k : ℕ) :
+    ∃ (D : Finset (Qubit k)) (ψ : (Qubit k → F2) → ℂ), ψ ∈ (code k).toStabCode.codeSpace ∧
+      ψ ≠ 0 ∧ patM D *ᵥ ψ = ψ ∧
+      (∀ v ∈ (code k).toStabCode.codeSpace, patM D *ᵥ v = v → ∃ z : ℂ, v = z • ψ) ∧
+      ∀ R : ℕ, 2 * k + 1 ≤ R →
+        (∀ ℓ ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
+            (patGate_unitary D) R).circuit,
+          ∀ a ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
+            (patGate_unitary D) R).support ℓ,
+          ∀ b ∈ (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
+            (patGate_unitary D) R).support ℓ,
+          a ≠ b → GridAdj (nnPos (Fintype.equivFin (Qubit k)) a)
+            (nnPos (Fintype.equivFin (Qubit k)) b)) ∧
+        ∀ (s : ℕ) (K : Matrix _ _ ℂ), s < 2 * k + 1 →
+          (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k) (patGate D)
+            (patGate_unitary D) R).Run (nnCheck (Fintype.equivFin (Qubit k)) (card_qubit_pos k)
+              (patGate D) (patGate_unitary D) R).circuit s K →
+          ∀ m, ∃ y : ℂ, ∀ φ ∈ (code k).toStabCode.codeSpace,
+            star (ext (κ := Fin (2 * Fintype.card (Qubit k) - 1)) φ) ⬝ᵥ
+              slice (K *ᵥ input (ext ψ)) m = y * (star φ ⬝ᵥ ψ) := by
+  obtain ⟨D, hD⟩ := exists_pattern (check k) check_mul_transpose linearIndependent_check
+  obtain ⟨ψ, h1, h2, h3, h4⟩ := exists_magic check_mul_transpose hD odd_card numLogical_code
+  refine ⟨D, ψ, h1, h2, h3, h4, fun R hR => ⟨nnCheck_adj _ _ _ _ R, fun s K hs hK m => ?_⟩⟩
+  exact nnCheck_distance _ _ (patGate D) (patGate_unitary D) distGE_code hR h1
+    (z := 1) (by rw [one_smul]; exact h3) hs hK m
+
+end Octagon
 
 end VerifiedCat
