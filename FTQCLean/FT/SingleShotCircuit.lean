@@ -69,7 +69,7 @@ theorem emb_injective : Function.Injective (emb : Fin T × (Q ⊕ κ) → Bit Q 
   · rw [h.1, h.2]
 
 omit [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q] in
-private theorem f2_ite_ne (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
+theorem f2_ite_ne (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
   revert a
   decide
 

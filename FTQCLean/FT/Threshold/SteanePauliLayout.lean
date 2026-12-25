@@ -123,19 +123,6 @@ def edgesAt (i : Fin n) : List E :=
   | .hadamard a c => initialEdge s a ++ [c]
   | .cnot a b c d _ _ => initialEdge s a ++ initialEdge s b ++ [c,d]
 
-theorem vertex_banks (h : Labels E n) (i : Fin n) :
-    (vertex s l h i).flatMap Stage.banks =
-      (edgesAt s i).map (fun e => (l.bank e,h.detectors e)) := by
-  have init (e : E) :
-      (incoming (s.wire e) (l.bank e) (h.detectors e)).flatMap Stage.banks =
-        (initialEdge s e).map fun c => (l.bank c,h.detectors c) := by
-    cases he : s.wire e <;> simp [incoming, initialEdge, he, Link.source, Stage.banks]
-  have place := l.placement i
-  cases hg : s.ports i <;> simp only [hg] at place
-  · simp [vertex, edgesAt, hg, init, Stage.banks, place]
-  · obtain ⟨_,_,hc,hd⟩ := place
-    simp [vertex, edgesAt, hg, init, Stage.banks, hc, hd]
-
 private theorem mem_initialEdge (e a : E) :
     e ∈ initialEdge s a ↔ e = a ∧ (s.wire e).source = none := by
   by_cases h : (s.wire a).source = none <;> simp_all [initialEdge]

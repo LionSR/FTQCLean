@@ -39,13 +39,6 @@ namespace Schedule
 
 variable [DecidableEq Edge] (s : Schedule Edge n)
 
-theorem placeH_injective {i : Fin n} {a b : Edge} (hp : s.ports i = .hadamard a b) :
-    Function.Injective (placeH i a b) := by
-  have ne : a ≠ b := by
-    have dis := s.ports_disjoint i
-    simpa [hp, Ports.inputs, Ports.outputs] using dis
-  rintro (x | x | j) (y | y | k) eq <;> simp_all [placeH, ne.symm]
-
 theorem placeCNOT_injective {i : Fin n} {a b c d : Edge} {hab : a ≠ b} {hcd : c ≠ d}
     (hp : s.ports i = .cnot a b c d hab hcd) : Function.Injective (placeCNOT i a b c d) := by
   have dis := s.ports_disjoint i
@@ -58,24 +51,6 @@ theorem placeCNOT_injective {i : Fin n} {a b c d : Edge} {hab : a ≠ b} {hcd : 
     (try cases x) <;> (try cases y) <;> simp_all [placeCNOT, eq_comm]
 
 variable [Fintype Edge]
-
-theorem placeH_image {i : Fin n} {a b : Edge} (hp : s.ports i = .hadamard a b) :
-    univ.image (placeH i a b) = region s.wire ∅ i := by
-  rw [s.region_sites, kept_empty, hp]
-  ext x
-  rcases x with ⟨e, u⟩ | ⟨j, w⟩
-  · simp only [inl_mem_disjSum, mem_product, mem_univ, and_true, mem_image, true_and,
-      Ports.inputs, Ports.outputs, mem_union, mem_singleton]
-    constructor
-    · rintro ⟨(v | v | g), he⟩ <;> simp_all [placeH, eq_comm]
-    · rintro (rfl | rfl)
-      · exact ⟨.inl u, rfl⟩
-      · exact ⟨.inr (.inl u), rfl⟩
-  · simp only [inr_mem_disjSum, mem_product, mem_univ, and_true, mem_image, true_and, mem_singleton]
-    constructor
-    · rintro ⟨(v | v | g), he⟩ <;> simp_all [placeH, eq_comm]
-    · rintro rfl
-      exact ⟨.inr (.inr w), rfl⟩
 
 theorem placeCNOT_image {i : Fin n} {a b c d : Edge} {hab : a ≠ b} {hcd : c ≠ d}
     (hp : s.ports i = .cnot a b c d hab hcd) :

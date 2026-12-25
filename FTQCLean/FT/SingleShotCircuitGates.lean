@@ -200,11 +200,6 @@ theorem pthGate_le_one {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) : pthGate r a
   have hq1 : gateQ r a d ≤ 1 := (min_le_left _ _).trans (thrQ₀_le_one hr)
   exact (min_le_right _ _).trans (pow_le_one₀ (gateQ_pos hr ha).le hq1)
 
-theorem pcircGate_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) (S : ℕ) : 0 < pcircGate r a d S := by
-  have := pthGate_pos (d := d) hr ha
-  unfold pcircGate extK
-  positivity
-
 /-- Below the circuit-level threshold with gates the induced rate is below `p_th(r, a, d)`. -/
 theorem extRate_le_pthGate {r a d S : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ pcircGate r a d S) :

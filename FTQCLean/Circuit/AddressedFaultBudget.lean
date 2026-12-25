@@ -32,17 +32,6 @@ def replacementCount : List (Step X) → ℕ
   | nil => rfl
   | cons g rest ih => exact ih
 
-theorem replacementCount_append (steps rest : List (Step X)) :
-    replacementCount (steps ++ rest) = replacementCount steps + replacementCount rest := by
-  induction steps with
-  | nil => simp [replacementCount]
-  | cons step steps ih =>
-    cases step with
-    | ideal g => exact ih
-    | replaced g F hF =>
-      simp only [List.cons_append, replacementCount, ih]
-      omega
-
 /-- Zero marked occurrences identifies the original chronological list,
 rather than only asserting that its evaluation happens to be ideal. -/
 theorem eq_ideal_of_replacementCount_eq_zero (steps : List (Step X))
@@ -69,15 +58,6 @@ theorem evalHistory_eq_eval_of_replacementCount_eq_zero (steps : List (Step X))
     _ = evalHistory ((steps.map Step.gate).map Step.ideal) :=
       congrArg evalHistory (eq_ideal_of_replacementCount_eq_zero steps h)
     _ = _ := evalHistory_ideal _
-
-theorem faultPorts_eq_empty_of_replacementCount_eq_zero (steps : List (Step X))
-    (h : replacementCount steps = 0) : faultPorts steps = ∅ := by
-  calc
-    _ = faultPorts ((steps.map Step.gate).map Step.ideal) :=
-      congrArg faultPorts (eq_ideal_of_replacementCount_eq_zero steps h)
-    _ = _ := by
-      simpa only [List.append_nil, faultPorts] using
-        faultPorts_ideal_prefix (steps.map Step.gate) []
 
 /-- A gate contributes at most its footprint bound to the projected
 union. The estimate permits overlap but never refunds an occurrence. -/

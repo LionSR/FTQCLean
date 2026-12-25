@@ -454,13 +454,7 @@ theorem uexp_prod {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) (hB : N.
     simp [runF]
   | append_singleton P x ih =>
     intro hnd hsub
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
+    obtain ⟨hnd', hx⟩ := nodup_map_fst_append_singleton hnd
     have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
     have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
     have e : ∀ ξ h, ((P ++ [x]).map fun x =>
@@ -668,13 +662,7 @@ theorem runC_idealM_apply (D : STower.Circuit Out) :
       simp [hs, this]
   | append_singleton P x ih =>
     intro hnd hsub p
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
+    obtain ⟨hnd', hx⟩ := nodup_map_fst_append_singleton hnd
     have hxp : x ∈ D.prog := hsub x (List.mem_append_right _ (List.mem_singleton_self _))
     have ih' := ih hnd' fun y hy => hsub y (List.mem_append_left _ hy)
     obtain ⟨s, u⟩ := p

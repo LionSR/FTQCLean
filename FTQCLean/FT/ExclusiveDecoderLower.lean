@@ -18,7 +18,8 @@ The bound does not depend on the number of sites of the circuit. Work with the p
 `c` of exclusive noise. Flipping the sites of `G` between "no fault" and "the mechanism of `G`"
 (`toggle`) maps the choices with `k` mechanisms of `G` to those with `|G| - k`, and changes the
 fault path by `G`. Each choice and its flip agree off the sites of `G`, so the other sites
-contribute a common factor, which sums to `1`.
+contribute a common factor, which sums to `1`. At a tie `|G| = 2k` the flip maps the choices with
+`k` mechanisms of `G` to themselves, and the bound holds with half the weight.
 
 ## Main definitions
 
@@ -33,6 +34,8 @@ contribute a common factor, which sums to `1`.
   total weight `C(|G|, k)` off the sites of `G`.
 * `ExclusivePairs.le_tvDist_mixedLaw_exclusive`: the lower bound for outcome maps.
 * `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_exclusive`: the lower bound for every decoder.
+* `ExclusivePairs.le_tvDist_mixedLaw_exclusive_tie`,
+  `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_exclusive_tie`: the same at a tie.
 -/
 
 open Finset ComposableFT MinWeightConverse
@@ -163,13 +166,6 @@ theorem one_sub_le_siteProb_none (hq : ∀ s, ∑ l with σ l = s, r ≤ p) (s :
   simp only [siteProb]
   linarith [hq s]
 
-omit [DecidableEq Loc] [Fintype Site] in
-theorem siteProb_none_le_one (hr0 : 0 ≤ r) (s : Site) :
-    siteProb σ (fun _ => r) s none ≤ 1 := by
-  simp only [siteProb]
-  have : 0 ≤ ∑ l with σ l = s, r := sum_nonneg fun _ _ => hr0
-  linarith
-
 /-- The product of the site probabilities over the sites outside `G`. -/
 noncomputable def offProd (σ : Loc → Site) (r : ℝ) (G : Finset Loc) (c : Site → Option Loc) : ℝ :=
   ∏ s ∈ (G.image σ)ᶜ, siteProb σ (fun _ => r) s (c s)
@@ -299,6 +295,64 @@ theorem sum_offProd_eq_choose {G : Finset Loc} (hG : Set.InjOn σ G) (k : ℕ) :
 
 /-! ### The lower bound -/
 
+/-- **A choice or its flip gives a wrong outcome.** Let `G` be a set of mechanisms at distinct
+sites such that, for every fault path `E`, the outcome `y` is wrong on `E` or on `E ∆ G`. The
+choices with `k` mechanisms of `G` switched on have, together with their flips, wrong outcomes of
+total weight at least `C(|G|, k) r^k (1 - p)^k`, if neither power increases from the choice to its
+flip, which has `|G| - k` mechanisms of `G` switched on. -/
+theorem choose_mul_le_sum_wrong {Out : Type*} [DecidableEq Out]
+    (y : Finset Loc → Option Out) (x₀ : Option Out) {G : Finset Loc} (hG : Set.InjOn σ G)
+    (hy : ∀ E, y E ≠ x₀ ∨ y (symmDiff E G) ≠ x₀) {k : ℕ} (hkG : k ≤ G.card)
+    (hr0 : 0 ≤ r) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p)
+    (hrk : r ^ k ≤ r ^ (G.card - k)) (hpk : (1 - p) ^ k ≤ (1 - p) ^ (G.card - k))
+    {f : (Site → Option Loc) → ℝ}
+    (hf : ∀ c, f c = if y (choicePath σ c) ≠ x₀ then ∏ s, siteProb σ (fun _ => r) s (c s) else 0) :
+    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
+      ∑ c with (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k,
+        (f c + f (toggle σ G c)) := by
+  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
+  have hf0 : ∀ c, 0 ≤ f c := fun c => by
+    rw [hf]
+    split_ifs
+    · exact prod_nonneg fun s _ => siteProb_nonneg (fun _ => hr0) hq1 s _
+    · exact le_rfl
+  have h1p : 0 ≤ 1 - p := by linarith
+  rw [← sum_offProd_eq_choose (r := r) hG k, sum_mul]
+  refine sum_le_sum fun c hc => ?_
+  obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
+  have hoff := offProd_nonneg hr0 hq1 G c
+  rw [mul_comm]
+  rcases hy (choicePath σ c) with h | h
+  · refine le_trans ?_ (le_add_of_nonneg_right (hf0 _))
+    rw [hf, ite_eq_left h, prod_siteProb_eq hG]
+    refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hcol)) hoff
+    rw [hcard]
+    exact mul_le_mul_of_nonneg_left hpk (pow_nonneg hr0 _)
+  · refine le_trans ?_ (le_add_of_nonneg_left (hf0 _))
+    rw [← choicePath_toggle hG hcol] at h
+    rw [hf, ite_eq_left h, prod_siteProb_eq hG, offProd_toggle]
+    refine mul_le_mul_of_nonneg_right
+      (le_trans ?_ (le_prod_col hr0 hp1 hq (isCol_toggle hG c))) hoff
+    rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard,
+      show G.card - (G.card - k) = k by omega]
+    exact mul_le_mul_of_nonneg_right hrk (pow_nonneg h1p _)
+
+/-- Under exclusive noise the law of the outcome is away from the ideal one by at least the
+weight of any set of choices with a wrong outcome. -/
+theorem sum_wrong_le_tvDist {Out : Type*} [Fintype Out] [DecidableEq Out]
+    (y : Finset Loc → Option Out) (x₀ : Option Out) (hr0 : 0 ≤ r)
+    (hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1) (A : Finset (Site → Option Loc)) :
+    ∑ c ∈ A, (if y (choicePath σ c) ≠ x₀ then ∏ s, siteProb σ (fun _ => r) s (c s) else 0) ≤
+      tvDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => delta (y E)) (delta x₀) := by
+  have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
+  refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y x₀
+    (univ.filter fun E => y E ≠ x₀) fun E hE => (mem_filter.1 hE).2)
+  rw [sum_exclusiveWeight (fun E => y E ≠ x₀)]
+  refine sum_le_sum_of_subset_of_nonneg (subset_univ _) fun c _ _ => ?_
+  split_ifs
+  · exact prod_nonneg fun s _ => siteProb_nonneg (fun _ => hr0) hq1 s _
+  · exact le_rfl
+
 /-- **Decoder-independent lower bound under exclusive noise.** Let `G` be a set of mechanisms at
 distinct sites such that, for every fault path `E`, the outcome `y` is wrong on `E` or on
 `E ∆ G`. Under exclusive noise with rate `r ≤ 1` per mechanism and total rate at most `p ≤ 1` per
@@ -311,43 +365,8 @@ theorem le_tvDist_mixedLaw_exclusive {Out : Type*} [Fintype Out] [DecidableEq Ou
     (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
       tvDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => delta (y E)) (delta x₀) := by
-  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
-  have hls := isLocalStochastic_exclusiveWeight (σ := σ) (q := fun _ => r) (fun _ => hr0) hq1
-  refine le_trans ?_ (le_tvDist_mixedLaw_delta hls.nonneg hls.sum_eq_one y x₀
-    (univ.filter fun E => y E ≠ x₀) fun E hE => (mem_filter.1 hE).2)
-  rw [sum_exclusiveWeight (fun E => y E ≠ x₀)]
-  set P : (Site → Option Loc) → ℝ := fun c => ∏ s, siteProb σ (fun _ => r) s (c s) with hPdef
-  set f : (Site → Option Loc) → ℝ := fun c => if y (choicePath σ c) ≠ x₀ then P c else 0
   set A := univ.filter (fun c : Site → Option Loc =>
     (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k)
-  have hP0 : ∀ c, 0 ≤ P c := fun c => prod_nonneg fun s _ => siteProb_nonneg (fun _ => hr0) hq1 s _
-  have hf0 : ∀ c, 0 ≤ f c := fun c => by
-    simp only [f]
-    split_ifs
-    · exact hP0 c
-    · exact le_rfl
-  have h1p : 0 ≤ 1 - p := by linarith
-  -- both a choice of `A` and its flip have probability at least `r^k (1-p)^k` times `offProd`
-  have hlowP : ∀ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c ≤ P c ∧
-      r ^ k * (1 - p) ^ k * offProd σ r G c ≤ P (toggle σ G c) := by
-    intro c hc
-    obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
-    have hoff := offProd_nonneg hr0 hq1 G c
-    refine ⟨?_, ?_⟩
-    · simp only [P]
-      rw [prod_siteProb_eq hG]
-      refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hcol)) hoff
-      rw [hcard]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one h1p (by linarith) (by omega))
-        (pow_nonneg hr0 _)
-    · simp only [P]
-      rw [prod_siteProb_eq hG, offProd_toggle]
-      refine mul_le_mul_of_nonneg_right
-        (le_trans ?_ (le_prod_col hr0 hp1 hq (isCol_toggle hG c))) hoff
-      rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard,
-        show G.card - (G.card - k) = k by omega]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0 hr1 (by omega))
-        (pow_nonneg h1p _)
   have hinj : Set.InjOn (toggle σ G) A := fun c₁ h₁ c₂ h₂ e => by
     have e' := congrArg (toggle σ G) e
     rwa [toggle_toggle (mem_filter.1 h₁).2.1, toggle_toggle (mem_filter.1 h₂).2.1] at e'
@@ -359,26 +378,44 @@ theorem le_tvDist_mixedLaw_exclusive {Out : Type*} [Fintype Out] [DecidableEq Ou
     have h := (mem_filter.1 hc).2.2
     rw [onSet_toggle hG hcol', card_sdiff_of_subset (onSet_subset G c'), hcard'] at h
     omega
-  calc (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k)
-      = ∑ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c := by
-        rw [← mul_sum, sum_offProd_eq_choose hG k]; ring
-    _ ≤ ∑ c ∈ A, (f c + f (toggle σ G c)) := by
-        refine sum_le_sum fun c hc => ?_
-        obtain ⟨hl1, hl2⟩ := hlowP c hc
-        have hcol := (mem_filter.1 hc).2.1
-        rcases hy (choicePath σ c) with h | h
-        · have : f c = P c := by simp only [f, h, ne_eq, not_false_eq_true, ↓reduceIte]
-          linarith [hf0 (toggle σ G c)]
-        · rw [← choicePath_toggle hG hcol] at h
-          have : f (toggle σ G c) = P (toggle σ G c) := by
-            simp only [f, h, ne_eq, not_false_eq_true, ↓reduceIte]
-          linarith [hf0 c]
-    _ = ∑ c ∈ A ∪ A.image (toggle σ G), f c := by
-        rw [sum_union hdisj, sum_image hinj, sum_add_distrib]
-    _ ≤ ∑ c, f c := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun c _ _ => hf0 c
-    _ = _ := by
-        refine sum_congr rfl fun c _ => ?_
-        simp only [f, ne_eq, ite_not]
+  refine (choose_mul_le_sum_wrong y x₀ hG hy hkG hr0 hp1 hq
+    (pow_le_pow_of_le_one hr0 hr1 (by omega))
+    (pow_le_pow_of_le_one (by linarith) (by linarith) (by omega)) fun _ => rfl).trans ?_
+  rw [sum_add_distrib, ← sum_image hinj (f := fun c =>
+    if y (choicePath σ c) ≠ x₀ then ∏ s, siteProb σ (fun _ => r) s (c s) else 0),
+    ← sum_union hdisj]
+  exact sum_wrong_le_tvDist y x₀ hr0 (fun s => (hq s).trans hp1) _
+
+/-- **Decoder-independent lower bound under exclusive noise at a tie.** Let `G` be a set of
+`2k` mechanisms at distinct sites such that, for every fault path `E`, the outcome `y` is wrong on
+`E` or on `E ∆ G`. Under exclusive noise with rate `r ≤ 1` per mechanism and total rate at most
+`p ≤ 1` per site, the law of the outcome is at least `C(2k, k) r^k (1 - p)^k / 2` away from the
+point mass at the ideal outcome `x₀`. -/
+theorem le_tvDist_mixedLaw_exclusive_tie {Out : Type*} [Fintype Out] [DecidableEq Out]
+    (y : Finset Loc → Option Out) (x₀ : Option Out) {G : Finset Loc} (hG : Set.InjOn σ G)
+    (hy : ∀ E, y E ≠ x₀ ∨ y (symmDiff E G) ≠ x₀) {k : ℕ} (hk : G.card = 2 * k)
+    (hr0 : 0 ≤ r) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) / 2 ≤
+      tvDist (mixedLaw (exclusiveWeight σ fun _ => r) fun E => delta (y E)) (delta x₀) := by
+  set A := univ.filter (fun c : Site → Option Loc =>
+    (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k)
+  have hmaps : ∀ c ∈ A, toggle σ G c ∈ A := by
+    intro c hc
+    obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
+    refine mem_filter.2 ⟨mem_univ _, isCol_toggle hG c, ?_⟩
+    rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard]
+    omega
+  have hsub : G.card - k = k := by omega
+  have h := choose_mul_le_sum_wrong y x₀ hG hy (k := k) (by omega) hr0 hp1 hq (by rw [hsub])
+    (by rw [hsub]) fun _ => rfl
+  have hswap := sum_nbij' (s := A) (t := A)
+    (f := fun c => if y (choicePath σ (toggle σ G c)) ≠ x₀ then
+      ∏ s, siteProb σ (fun _ => r) s (toggle σ G c s) else 0)
+    (g := fun c => if y (choicePath σ c) ≠ x₀ then ∏ s, siteProb σ (fun _ => r) s (c s) else 0)
+    (toggle σ G) (toggle σ G) hmaps hmaps (fun c hc => toggle_toggle (mem_filter.1 hc).2.1)
+    (fun c hc => toggle_toggle (mem_filter.1 hc).2.1) fun _ _ => rfl
+  rw [sum_add_distrib, hswap] at h
+  linarith [sum_wrong_le_tvDist y x₀ hr0 (fun s => (hq s).trans hp1) A]
 
 end ExclusivePairs
 
@@ -393,9 +430,18 @@ theorem F2.indicator_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) :
   · simp [hA, hB]
   · simp [hA, hB]
 
+theorem F2.indicator_add_symmDiff {ι : Type*} [DecidableEq ι] (A B : Finset ι) :
+    F2.indicator A + F2.indicator (symmDiff A B) = F2.indicator B := by
+  rw [F2.indicator_symmDiff, ← add_assoc]
+  funext x
+  simp only [Pi.add_apply, CharTwo.add_self_eq_zero, zero_add]
+
 namespace MinWeightConverse
 
 open FTQCLean.Semantics Matrix
+
+variable {Q D O : Type} [Fintype Q] [DecidableEq Q] [Fintype D] [Fintype O] [DecidableEq D]
+  [DecidableEq O]
 
 /-- **The lower bound for every decoder under exclusive noise, uniformly in the circuit size.**
 If the clean circuit has the deterministic outcome `(d₀, o₀)` on `ρ` and `G` is a nontrivial
@@ -403,8 +449,7 @@ logical of the detector error model with its mechanisms at distinct sites, then 
 noise with rate `r ≤ 1` per mechanism and total rate at most `p ≤ 1` per site, every decoder has
 decoded output law at least `C(|G|, k) r^k (1 - p)^k` away from the ideal law, for every `k` with
 `|G| < 2k ≤ 2|G|`. -/
-theorem le_tvDist_mixedDecodedOutLaw_exclusive {Q D O : Type} [Fintype Q] [DecidableEq Q]
-    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
+theorem le_tvDist_mixedDecodedOutLaw_exclusive
     (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
     (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
@@ -415,22 +460,30 @@ theorem le_tvDist_mixedDecodedOutLaw_exclusive {Q D O : Type} [Fintype Q] [Decid
     (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
       tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
         (liftIdeal (delta o₀)) := by
-  rw [liftIdeal_delta]
-  have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
-        (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
-    funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
-  unfold mixedDecodedOutLaw
-  rw [hfun]
-  refine ExclusivePairs.le_tvDist_mixedLaw_exclusive _ _ hG (fun E => ?_) hk hkG hr0 hr1 hp0
-    hp1 hq
-  refine decodeDetObs_ne_or_ne _ dec d₀ o₀ ?_
-  have key : F2.indicator E + F2.indicator (symmDiff E G) = F2.indicator G := by
-    rw [F2.indicator_symmDiff]
-    funext x
-    simp only [Pi.add_apply]
-    rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
-  rw [key]
-  exact hlog
+  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
+  exact ExclusivePairs.le_tvDist_mixedLaw_exclusive _ _ hG
+    (fun E => decodeDetObs_ne_or_ne _ dec d₀ o₀ (by rwa [F2.indicator_add_symmDiff]))
+    hk hkG hr0 hr1 hp0 hp1 hq
+
+/-- **The lower bound for every decoder at a tie.** Let `G` be a nontrivial logical of the
+detector error model with `2k` mechanisms at distinct sites, and let the clean detectors and
+observables be deterministic. Under exclusive noise with rate `r` per mechanism and total rate at
+most `p ≤ 1` per site, every decoder is at least `C(2k, k) r^k (1 - p)^k / 2` away from the ideal
+outcome. For an even distance `d = 2k` this gives the exponent `d/2`, which the sharp cluster
+bound matches. -/
+theorem le_tvDist_mixedDecodedOutLaw_exclusive_tie
+    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
+    {Site : Type*} [Fintype Site] [DecidableEq Site] {σ : Λ.Mech → Site} {G : Finset Λ.Mech}
+    (hG : Set.InjOn σ G) (hlog : (dem c δ Λ).IsLogical (F2.indicator G)) {k : ℕ}
+    (hk : G.card = 2 * k) {r p : ℝ} (hr0 : 0 ≤ r) (hp1 : p ≤ 1)
+    (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) / 2 ≤
+      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
+        (liftIdeal (delta o₀)) := by
+  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
+  exact ExclusivePairs.le_tvDist_mixedLaw_exclusive_tie _ _ hG
+    (fun E => decodeDetObs_ne_or_ne _ dec d₀ o₀ (by rwa [F2.indicator_add_symmDiff])) hk hr0 hp1 hq
 
 end MinWeightConverse

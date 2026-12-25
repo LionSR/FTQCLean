@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitMemory.RandomStart
-import FTQCLean.FT.CircuitMemory.RotRect
+import FTQCLean.FT.CircuitMemory.Rotated
 
 /-!
 # Circuit-level lattice surgery: the `Z ⊗ Z` merge of two rotated surface-code patches

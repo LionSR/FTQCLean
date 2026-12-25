@@ -22,13 +22,6 @@ namespace FTQCLean.FaultRecordLaw
 variable {Loc Ω K : Type*} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
 variable (a : FaultRecordLaw Loc Ω)
 
-theorem eventMass_mono {E G : Ω → Prop} (h : ∀ o, E o → G o) :
-    a.eventMass E ≤ a.eventMass G := by
-  classical
-  exact sum_le_sum fun F _ => sum_le_sum_of_subset_of_nonneg
-    (fun o ho => mem_filter.mpr ⟨mem_univ _, h o (mem_filter.mp ho).2⟩)
-    (fun o _ _ => a.joint_nonneg F o)
-
 theorem eventMass_le_budget (W : Finset (Finset Loc)) (E : Ω → Prop)
     (h : ∀ F o, 0 < a.joint F o → E o → ∃ S ∈ W, S ⊆ F) :
     a.eventMass E ≤ a.budget W := by

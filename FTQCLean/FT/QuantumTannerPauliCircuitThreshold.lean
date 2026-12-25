@@ -70,8 +70,6 @@ theorem ssThresholdPauliCircuit_pos {s D Δ : ℕ} {ε ρ α : ℝ} (S : ℕ) (h
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 
-set_option maxHeartbeats 1000000 in
--- unifying the long two-sector conclusion with the instantiated stochastic memory is slow
 set_option synthInstance.maxSize 2048 in
 /-- **A circuit-level threshold for the Pauli single-shot quantum Tanner memory, with hooks.** In
 the linear-distance regime (`s⁸ ≤ Δ ≤ 2 s⁸`), run `T` rounds of the CSS extraction circuit
@@ -153,92 +151,20 @@ theorem singleShot_pauli_memory_circuit_threshold {s D d Δ : ℕ} {lam ε ρ α
         (measSynX CA CB (hX CA CB *ᵥ (readout z + F T)))) ε ρ LF L') →
       readout z + F T + outputU CA.dual CB.dual (false, false)
         (measSynX CA CB (hX CA CB *ᵥ (readout z + F T))) LF ∈ (code CA CB).C_Z) := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
-  have hsr : (0 : ℝ) < s := by exact_mod_cast hs0
-  have hn : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
-  have hΔ0 : 0 < Δ := lt_of_lt_of_le (pow_pos hs0 8) hΔ
-  have hc := ssRate_pos hε hε1 hρ hα hD hs0 hΔ0
-  set k := ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊ with hkdef
-  have hk : (Δ : ℝ) ^ 2 * k ≤ ssRate s D Δ ε ρ α * Fintype.card G := by
-    have := Nat.floor_le (by positivity : 0 ≤ ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
-    rw [← hkdef, le_div_iff₀ (by positivity)] at this
-    linarith
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hΔ0 hn hk
-  -- the rate of the spacetime patterns
+  obtain ⟨-, hs0, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
+  obtain ⟨hbk, hn1, hn2, hX, hb1, hb2, hbX⟩ :=
+    ssRate_floor_spec hε hε1 hρ hα hD hs0 hΔ0 (Fintype.card G) rfl rfl
   have hθ := ssRateCircuit_pos hε hε1 hρ hα hD hs0 hΔ0
   obtain ⟨hrate, hK⟩ := spRate_le_of_le (secK_pos (Δ * Δ) (2 * (Δ * Δ)) S)
     (secM_pos (Δ * Δ) (2 * (Δ * Δ))) hp0 hθ.le hpth
-  have hp1 : (secK (Δ * Δ) (2 * (Δ * Δ)) S : ℝ) * p ≤ 1 :=
-    hK.trans (pow_le_one₀ hθ.le (min_le_left _ _))
-  have hrate' : spRate (secK (Δ * Δ) (2 * (Δ * Δ)) S)
-      (secM (Δ * Δ) (2 * (Δ * Δ))) p ≤
-      ssRate s D Δ ε ρ α / (6 * Real.exp 1 * (Δ : ℝ) ^ 4) := hrate.trans (min_le_right _ _)
-  -- the distances
-  have hdist := CSSCode.distGE_toStabCode_iff.1
+  obtain ⟨hdistX, hdistZ⟩ := mem_of_hammingNorm_lt
     (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
-      hpunct
-      hpunct')
-  have hdistX : ∀ x ∈ (code CA CB).C_Z.dual,
-      (hammingNorm x : ℝ) < ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) →
-      x ∈ (code CA CB).C_X := fun x hx hlt => hdist.1 x hx (by exact_mod_cast hlt)
-  have hdistZ : ∀ z ∈ (code CA CB).C_X.dual,
-      (hammingNorm z : ℝ) < ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) →
-      z ∈ (code CA CB).C_Z := fun z hz hlt => hdist.2 z hz (by exact_mod_cast hlt)
-  have hdlt : (s : ℝ) ^ 10 * Fintype.card G / (4 * D * Δ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
-    have := div_lt_natDiv_add_one (s ^ 10 * Fintype.card G) (4 * D * Δ) (by positivity)
-    rw [Nat.cast_add, Nat.cast_one]
-    push_cast at this ⊢
-    exact this
-  have hl2 : lam ^ 2 ≤ 4 * ((Δ : ℕ) : ℝ) := hlamS
-  have hδd : 1 / (D : ℝ) * ((Δ : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((Δ : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
-  have hK128 : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
-  have hcast : ((Δ : ℕ) : ℝ) ^ 2 = (Δ : ℝ) ^ 2 := rfl
-  -- the rate condition
-  have hp : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) *
-      spRate (secK (Δ * Δ) (2 * (Δ * Δ)) S)
-        (secM (Δ * Δ) (2 * (Δ * Δ))) p ≤ (k : ℝ) + 1 := by
-    set q := spRate (secK (Δ * Δ) (2 * (Δ * Δ)) S)
-      (secM (Δ * Δ) (2 * (Δ * Δ))) p with hq
-    have hfl := Nat.lt_floor_add_one (ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
-    rw [← hkdef] at hfl
-    have hpth' := hrate'
-    rw [le_div_iff₀ (by positivity)] at hpth'
-    have e : 2 * Real.exp 1 * ((3 * Fintype.card G * Δ ^ 2 : ℕ) : ℝ) * q =
-        Fintype.card G * (q * (6 * Real.exp 1 * (Δ : ℝ) ^ 4)) / (Δ : ℝ) ^ 2 := by
-      field_simp
-      push_cast
-      ring
-    rw [e, div_le_iff₀ (by positivity)]
-    have h1' := mul_le_mul_of_nonneg_left hpth' hn
-    have h2' : ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2 * (Δ : ℝ) ^ 2 =
-        ssRate s D Δ ε ρ α * Fintype.card G := by field_simp
-    have h3' := mul_le_mul_of_nonneg_right hfl.le (by positivity : (0 : ℝ) ≤ (Δ : ℝ) ^ 2)
-    rw [h2'] at h3'
-    nlinarith
-  refine singleShot_pauli_memory_circuit_stochastic (δ := 1 / (D : ℝ)) (L := 4)
-    (b := ssK Δ D ε ρ α * ((Δ : ℝ) ^ 2 * k)) hε hε1 hρ hα (by positivity) hpe hpe' hΔA hΔB
-    (lt_of_lt_of_le (pow_pos hs0 8) hΔ) hδd hdA hdB hdA' hdB' (by norm_num) hlam hlam hl2 hl2 hA hB
-      ?_ ?_ ?_ hdistX
-    hdistZ τX τZ hw hκ0 hκ1 hp0 hp1 k hp ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · rw [mul_one_div]; linarith
-  · rw [mul_one_div]; exact hαδ
-  · linarith
-  · rw [hK128, hcast]; exact le_rfl
-  · rw [hcast]; exact h1
-  · rw [hcast, mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
-    linarith
-  · rw [hK128, hcast]; exact lt_of_le_of_lt h3 hdlt
-  · exact h4
-  · rw [mul_one_div, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
-    linarith
-  · exact lt_of_le_of_lt h6 hdlt
+      hpunct hpunct')
+  exact singleShot_pauli_memory_circuit_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
+    (by positivity) hpe hpe' hΔA hΔB hΔ0 hδd hdA hdB hdA' hdB' (by norm_num) hlam hlam hlamS hlamS
+    hA hB (by rw [mul_one_div]; linarith) (by rw [mul_one_div]; exact hαδ) (by linarith) hdistX
+    hdistZ τX τZ hw hκ0 hκ1 hp0 (hK.trans (pow_le_one₀ hθ.le (min_le_left _ _))) _
+    (two_exp_mul_le_floor_add_one hΔ0 _ (by norm_num) (hrate.trans ((min_le_right _ _).trans_eq
+      (by norm_num)))) hbk hn1 hn2 hX hb1 hb2 hbX
 
 end QuantumTanner

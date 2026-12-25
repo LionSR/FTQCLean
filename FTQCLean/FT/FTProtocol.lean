@@ -281,39 +281,21 @@ theorem cliffordTeleport_decodes (hV : V ≤ Symp.dual V) (hM : Submodule.span F
     (fun p hp => ⟨hp.1, hp.2.1⟩)
     (fun v v' hv hv' => ⟨hV hv, hV hv', V.add_mem (hw.map_mem v hv) hv'⟩) hd hGP hGC φ.bell
     (by omega)
-  obtain ⟨f, hf, hm⟩ := hdec
   obtain ⟨hb₁, -, hb₁₂⟩ := hb
-  have hgb := weight_bellFaults_le φ.meas
+  have hrec := hδ.bellRecord_mem hV hM hd hl hdec hf₁ hb₁ φ.ρ₀.property φ.meas (by omega)
   have hδ0 := hδ.zero_mem hM hd
-  dsimp only [cliffordTeleport, teleportRecord, bellRecord]
+  refine ⟨f₂ + φ.corr, (Symp.weight_add_le _ _).trans (Nat.add_le_add_right hf₂ _), ?_⟩
+  dsimp only [cliffordTeleport, teleportRecord]
   rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
-  generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
-  generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
-  generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
-    (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
-  have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-    (Symp.dual V).add_mem
-      ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
-  have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
-    have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
-        ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel
-    rw [this, syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hn, zero_add]
-  rw [hsyn]
-  have hwt : Symp.weight (f + f₁ + gb) ≤ t := by
-    have := Symp.weight_add_le (f + f₁) gb
-    have := Symp.weight_add_le f f₁
-    unfold BellFaults.count at hgb hrs
-    omega
-  have hcorr := hδ.add_mem hM hd hwt
-  generalize δ (syn M (f + f₁ + gb)) = D at hcorr ⊢
-  refine ⟨f₂ + φ.corr, Symp.weight_add_le _ _ |>.trans (Nat.add_le_add_right hf₂ _), ?_⟩
-  have key : a₂ + w ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) + D) + w ((φ.ρ₀ : Symp ι F2) + δ 0) +
-      φ.corr + (f₂ + φ.corr) + w l =
-      (w (a₁ + f₁) + (a₂ + f₂)) + w ((e + f + l) + ((f + f₁ + gb) + D)) + w (δ 0) := by
+  generalize (φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas +
+    δ (syn M ((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas)) = R at hrec ⊢
+  have key : (Gb.out φ.bell).2 + w R + w ((φ.ρ₀ : Symp ι F2) + δ 0) + φ.corr + (f₂ + φ.corr) +
+      w l = (w ((Gb.out φ.bell).1 + f₁) + ((Gb.out φ.bell).2 + f₂)) +
+        w (R + ((φ.ρ₀ : Symp ι F2) + l + ((Gb.out φ.bell).1 + f₁))) + w (δ 0) := by
     simp only [map_add]
     f2_abel
   rw [key]
-  exact V.add_mem (V.add_mem hb₁₂ (hw.map_mem _ (V.add_mem hm hcorr))) (hw.map_mem _ hδ0)
+  exact V.add_mem (V.add_mem hb₁₂ (hw.map_mem _ hrec)) (hw.map_mem _ hδ0)
 
 /-- **Theorem 13.2, GPP part.** Whatever the input, with `s ≤ t` faults the output of the
 teleportation gadget passes the `(s₁ + s₃)`-filter. -/
@@ -392,37 +374,12 @@ theorem magicTeleport (hV : V ≤ Symp.dual V) (hM : Submodule.span F2 (Set.rang
     (fun p hp => ⟨hp.1, hp.2.1⟩)
     (fun v v' hv hv' => ⟨hV hv, hV hv', V.add_mem hv hv'⟩) hd hGP hGC φb (by omega)
   obtain ⟨hb₁, hb₂, hb₁₂⟩ := hb
-  obtain ⟨f, hf, hm⟩ := hdec
-  have hgb := weight_bellFaults_le g
-  set a₁ := (Gb.out φb).1
-  set a₂ := (Gb.out φb).2
-  set gb := Symp.mk (Symp.x g.gateAnc + g.flipX) (Symp.z g.gateData + g.flipZ)
-  have hdec₂ : Decodes V (Gb.faults φb) a₂ (a₂ + f₂) :=
-    ⟨f₂, hf₂, by rw [show a₂ + f₂ + (a₂ + f₂) = 0 by f2_abel]; exact V.zero_mem⟩
-  refine ⟨a₁ + f₁, a₂ + f₂, hb₁, hb₁₂, ?_, hdec₂, ?_⟩
-  · have hn : (ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem
-        ((Symp.dual V).add_mem ((Symp.dual V).add_mem ρ₀.property hl) (hV hm)) hb₁
-    have hrec : (ρ₀ : Symp ι F2) + bellRecord e a₁ g =
-        ((ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by
-      have hbr : bellRecord e a₁ g = e + a₁ + gb := rfl
-      rw [hbr]
-      f2_abel
-    have hsyn : syn M ((ρ₀ : Symp ι F2) + bellRecord e a₁ g) = syn M (f + f₁ + gb) := by
-      rw [hrec, syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hn, zero_add]
-    have hwt : Symp.weight (f + f₁ + gb) ≤ t := by
-      have := Symp.weight_add_le (f + f₁) gb
-      have := Symp.weight_add_le f f₁
-      unfold BellFaults.count at hgb hrs
-      omega
-    have hcorr := hδ.add_mem hM hd hwt
-    rw [hsyn, hrec]
-    have : (ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) + (f + f₁ + gb) +
-        δ (syn M (f + f₁ + gb)) + ((ρ₀ : Symp ι F2) + l + (a₁ + f₁)) =
-        (e + f + l) + ((f + f₁ + gb) + δ (syn M (f + f₁ + gb))) := by f2_abel
-    rw [this]
-    exact V.add_mem hm hcorr
-  · exact hCg.decodes hV hd hwc.map_dual hb₂ hdec₂ (by omega)
+  have hdec₂ : Decodes V (Gb.faults φb) (Gb.out φb).2 ((Gb.out φb).2 + f₂) :=
+    ⟨f₂, hf₂, by
+      rw [show (Gb.out φb).2 + f₂ + ((Gb.out φb).2 + f₂) = 0 by f2_abel]; exact V.zero_mem⟩
+  exact ⟨(Gb.out φb).1 + f₁, (Gb.out φb).2 + f₂, hb₁, hb₁₂,
+    hδ.bellRecord_mem hV hM hd hl hdec hf₁ hb₁ ρ₀.property g (by omega), hdec₂,
+    hCg.decodes hV hd hwc.map_dual hb₂ hdec₂ (by omega)⟩
 
 end Teleport
 

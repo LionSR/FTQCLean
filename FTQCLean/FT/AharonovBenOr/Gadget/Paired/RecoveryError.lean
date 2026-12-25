@@ -819,13 +819,6 @@ theorem one_sub_pairedGoodWeight {Ω : Type} [Fintype Ω] (a : FTQCLean.FaultRec
   simpa only [pairedGoodWeight, not_not] using
     (a.one_sub_pairWeight (fun F _ => ¬ PairedBad clock b F))
 
-theorem pairedGoodWeight_ge {Ω : Type} [Fintype Ω] (a : FTQCLean.FaultRecordLaw L Ω)
-    (clock : PairedClock s order ↪ L) (b : ℕ) :
-    1 - a.budget (pairedWitnesses clock b) ≤ pairedGoodWeight a clock b := by
-  have hh := pairedBadMass_le a clock b
-  rw [← one_sub_pairedGoodWeight a clock b] at hh
-  linarith
-
 end Witnesses
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary

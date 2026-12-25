@@ -29,6 +29,8 @@ controls the distance between the decoded law and the noiseless one.
 
 * `ComposableFT.decodedOutLaw_eq_of_detDet`: the decoded law for one fault, with deterministic
   detectors.
+* `ComposableFT.decodedOutLaw_eq_liftIdeal_of_success`: a decoded fault with no logical residual
+  yields the noiseless law of the observables.
 * `ComposableFT.decodedOutLaw_faultTolerant_random`: decoding success gives the noiseless law.
 * `ComposableFT.qicCircuit_decoded_tv_le_random_of_ldpc`: **the threshold bound for random
   observables**.

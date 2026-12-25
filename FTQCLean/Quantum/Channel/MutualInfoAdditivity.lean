@@ -191,10 +191,6 @@ def swapRefEquiv (α R : Type) (m n : ℕ) :
     (Fin (m + n) → α) × R ≃ (Fin n → α) × ((Fin m → α) × R) :=
   (appendRefEquiv α R m n).trans (leftCommEquiv _ _ R).symm
 
-theorem swapRefEquiv_symm_apply (α R : Type) {m n : ℕ} (x₁ : Fin m → α) (x₂ : Fin n → α)
-    (r : R) : (swapRefEquiv α R m n).symm (x₂, (x₁, r)) = (Fin.append x₁ x₂, r) :=
-  rfl
-
 variable {α β R : Type}
 
 /-- The state after `N^{⊗n}` has acted on the last `n` inputs, arranged as

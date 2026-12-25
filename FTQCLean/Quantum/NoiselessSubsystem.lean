@@ -395,11 +395,6 @@ def jointEigenspace (𝓔 : Set (Matrix n n ℂ)) (χ : 𝓔 → ℂ) : QCode n 
   zero_mem' E := by rw [mulVec_zero, smul_zero]
   smul_mem' c ψ hψ E := by rw [mulVec_smul, hψ E, smul_comm]
 
-omit [DecidableEq n] in
-theorem mem_jointEigenspace {𝓔 : Set (Matrix n n ℂ)} {χ : 𝓔 → ℂ} {ψ : n → ℂ} :
-    ψ ∈ jointEigenspace 𝓔 χ ↔ ∀ E : 𝓔, (E : Matrix n n ℂ) *ᵥ ψ = χ E • ψ :=
-  Iff.rfl
-
 /-- Every joint eigenspace is a decoherence-free subspace for the errors. -/
 theorem jointEigenspace_isDecoherenceFree (𝓔 : Set (Matrix n n ℂ)) (χ : 𝓔 → ℂ) :
     (jointEigenspace 𝓔 χ).IsDecoherenceFree 𝓔 :=

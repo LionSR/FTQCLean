@@ -98,9 +98,6 @@ noncomputable def body (h : History) := encoderClocks h ++ checkClocks h ordered
 def timeline := [.prep, .hadamard] ++ (List.finRange 9).map Tick.encoder ++
   ordered.map Tick.check ++ [.read]
 
-theorem timeline_exact : timeline.map Tick.number = List.range 19 ∧
-    ∀ t : Tick, timeline.count t = 1 := by decide +kernel
-
 /-- The extra nineteen QICLean factors implement the insertion *at* each tick;
 the physical address type and its charge set still use the nineteen-tick layout. -/
 theorem body_length (h : History) : (body h).length + 2 = 19 + timeline.length := by rfl

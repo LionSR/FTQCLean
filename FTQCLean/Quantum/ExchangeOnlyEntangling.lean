@@ -139,10 +139,6 @@ theorem sixEncoder_eq : sixEncoder = frameC * diagonal colScale := by
 /-- The scale `rt a * rt b` of a label, as a complex number. -/
 noncomputable def rho (ab : Pair) : ℂ := ((rt ab.1 * rt ab.2 : ℝ) : ℂ)
 
-theorem rho_ne_zero (ab : Pair) : rho ab ≠ 0 := by
-  rw [rho, Complex.ofReal_ne_zero]
-  exact (mul_pos (rt_pos _) (rt_pos _)).ne'
-
 /-- **Transfer from the integer frame to the encoder**: if an operator acts on the integer
 frame as `K`, and `K` and `K'` are related by the column scales (`K_{ij} ρ_i = ρ_j K'_{ij}`),
 then it acts on the encoded qubits as `K'`. -/

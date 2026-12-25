@@ -138,12 +138,6 @@ def traceless : Submodule ℂ (Matrix α α ℂ) := LinearMap.ker (Matrix.traceL
 theorem mem_traceless {X : Matrix α α ℂ} : X ∈ (traceless : Submodule ℂ (Matrix α α ℂ)) ↔
     X.trace = 0 := Iff.rfl
 
-theorem trace_iterate (h : IsContraction Φ μ) (k : ℕ) (X : Matrix α α ℂ) :
-    (Φ^[k] X).trace = X.trace := by
-  induction k generalizing X with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply, ih, h.trace_map]
-
 /-- Iterating the map contracts traceless matrices by `μ ^ k`. -/
 theorem hsNormSq_iterate_le (h : IsContraction Φ μ) (hμ : 0 ≤ μ) (k : ℕ) {X : Matrix α α ℂ}
     (hX : X.trace = 0) : hsNormSq (Φ^[k] X) ≤ μ ^ k * hsNormSq X := by
@@ -648,15 +642,8 @@ theorem detect_eq (x : Leaky × ZMod 2) : xL (cnotL (xL (cnotL x))) = (x.1, x.2 
 /-- The permutation of the detection circuit: the ancilla gains the flag of the data qubit. -/
 def detectPerm (x : Leaky × ZMod 2) : Leaky × ZMod 2 := (x.1, x.2 + present x.1)
 
-theorem detectPerm_detectPerm (x : Leaky × ZMod 2) : detectPerm (detectPerm x) = x := by
-  have : ∀ a b : ZMod 2, a + b + b = a := by decide
-  simp [detectPerm, this]
-
 /-- The detection circuit as a unitary on the data qubit and the ancilla. -/
 def detectU : Matrix (Leaky × ZMod 2) (Leaky × ZMod 2) ℂ := NonUnital.permU detectPerm
-
-theorem detectU_conjTranspose_mul : detectUᴴ * detectU = 1 :=
-  NonUnital.permU_conjTranspose_mul detectPerm_detectPerm
 
 /-- **Leakage detection does not disturb the data**: run on the data state `ρ` and an ancilla in
 `|0⟩`, the circuit leaves the joint state whose entry at `(x, a), (y, b)` is `ρ x y` when the

@@ -185,6 +185,62 @@ theorem div_lt_natDiv_add_one (a m : ℕ) (hm : 0 < m) : (a : ℝ) / m < ((a / m
     linarith
   exact_mod_cast h
 
+/-- The distance `s¹⁰ N / (4 D Δ)` is less than its integer form. -/
+theorem dist_lt_natDiv_add_one {s D Δ : ℕ} (N : ℕ) (hD : 1 ≤ D) (hΔ : 0 < Δ) :
+    (s : ℝ) ^ 10 * N / (4 * D * Δ) < ((s ^ 10 * N / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
+  have := div_lt_natDiv_add_one (s ^ 10 * N) (4 * D * Δ) (by positivity)
+  rw [Nat.cast_add, Nat.cast_one]
+  push_cast at this ⊢
+  exact this
+
+/-- **The fault budget of measured bits.** A round with `k = ⌊c N / Δ²⌋` faulty bits has errors of
+weight at most `Δ² k`. With `b = K₀ Δ² k`, the smallness conditions of the memories read from
+measured bits hold for `δ = 1 / D` and the distance `⌊s¹⁰ N / (4 D Δ)⌋ + 1`. -/
+theorem ssRate_floor_spec {s D Δ : ℕ} {ε ρ α : ℝ} (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ)
+    (hα : 0 < α) (hD : 1 ≤ D) (hs : 0 < s) (hΔ : 0 < Δ) (N : ℕ) {k : ℕ}
+    (hkdef : k = ⌊ssRate s D Δ ε ρ α * N / (Δ : ℝ) ^ 2⌋₊) {b : ℝ}
+    (hb : b = ssK Δ D ε ρ α * ((Δ : ℝ) ^ 2 * k)) :
+    (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * (1 / (D : ℝ))))) * ((Δ : ℝ) ^ 2 * k) ≤ b ∧
+    8 * ((4 * b + 2 * ((Δ : ℝ) ^ 2 * k)) / (ρ * Δ) +
+      (2 * b + (Δ : ℝ) ^ 2 * k) / ((1 - ε) * ρ * Δ)) ≤ ε * ρ * α * N ∧
+    8 * ((4 * b + 2 * ((Δ : ℝ) ^ 2 * k)) / (ρ * Δ) +
+      (2 * b + (Δ : ℝ) ^ 2 * k) / ((1 - ε) * ρ * Δ)) ≤ ε * (1 / D) * N ∧
+    2 * b + (Δ : ℝ) ^ 2 * k + 2 * (2 * b + (Δ : ℝ) ^ 2 * k) / ((1 - ε) * ρ) +
+      (1 + Δ * (96 / (ε * ρ * α) + 128 / (ε * (1 / (D : ℝ))))) * ((Δ : ℝ) ^ 2 * k) <
+      ((s ^ 10 * N / (4 * D * Δ) + 1 : ℕ) : ℝ) ∧
+    32 * b ≤ ε * (1 - ε) * ρ ^ 2 * α * Δ * N ∧
+    64 * b ≤ ε * (1 - ε) * ρ * (1 / D) * Δ * N ∧
+    2 * b + 8 * b / ((1 - ε) * ρ) < ((s ^ 10 * N / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
+  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
+  have hn : (0 : ℝ) ≤ N := Nat.cast_nonneg _
+  have hc := ssRate_pos hε hε1 hρ hα hD hs hΔ
+  have hk : (Δ : ℝ) ^ 2 * k ≤ ssRate s D Δ ε ρ α * N := by
+    have := Nat.floor_le (by positivity : 0 ≤ ssRate s D Δ ε ρ α * N / (Δ : ℝ) ^ 2)
+    rw [← hkdef, le_div_iff₀ (by positivity)] at this
+    linarith
+  have hdist := dist_lt_natDiv_add_one (s := s) N hD hΔ
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hΔ hn hk
+  have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
+  rw [hK, hb]
+  refine ⟨le_rfl, h1, ?_, lt_of_le_of_lt h3 hdist, h4, ?_, lt_of_le_of_lt h6 hdist⟩
+  · rw [mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
+    linarith
+  · rw [mul_one_div, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
+    linarith
+
+/-- **The rate condition for measured bits.** If a round has at most `m N Δ²` locations of rate
+`q ≤ c / (2 m e Δ⁴)`, then `2 e` times their expected number of faults is at most `k + 1` for the
+budget `k = ⌊c N / Δ²⌋`. -/
+theorem two_exp_mul_le_floor_add_one {s D Δ : ℕ} {ε ρ α : ℝ} (hΔ : 0 < Δ) (N : ℕ) {m : ℕ}
+    (hm : 0 < m) {q : ℝ} (hq : q ≤ ssRate s D Δ ε ρ α / (2 * m * Real.exp 1 * (Δ : ℝ) ^ 4)) :
+    2 * Real.exp 1 * (m * N * Δ ^ 2 : ℕ) * q ≤
+      (⌊ssRate s D Δ ε ρ α * N / (Δ : ℝ) ^ 2⌋₊ : ℝ) + 1 := by
+  refine le_trans ?_ (Nat.lt_floor_add_one _).le
+  rw [le_div_iff₀ (by positivity)] at hq ⊢
+  calc 2 * Real.exp 1 * ((m * N * Δ ^ 2 : ℕ) : ℝ) * q * (Δ : ℝ) ^ 2
+      = q * (2 * m * Real.exp 1 * (Δ : ℝ) ^ 4) * N := by push_cast; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_right hq N.cast_nonneg
+
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 
@@ -253,24 +309,14 @@ theorem singleShot_pauli_memory_threshold {s D d Δ : ℕ} {lam ε ρ α : ℝ} 
       xX T + output CA CB (locSyn CA CB (xX T)) LFX ∈ (code CA CB).C_X ∧
       xZ T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (xZ T)) LFZ ∈ (code CA CB).C_Z := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
-  have hsr : (0 : ℝ) < s := by exact_mod_cast hs0
+  obtain ⟨hDr, hs0, hΔ0, -⟩ := regime_bounds hD hs hΔ hd
   have hn : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
-  have hΔ0 : 0 < Δ := lt_of_lt_of_le (pow_pos hs0 8) hΔ
   have hc := ssRate_pos hε hε1 hρ hα hD hs0 hΔ0
   have hk : (⌊ssRate s D Δ ε ρ α * Fintype.card G⌋₊ : ℝ) ≤ ssRate s D Δ ε ρ α * Fintype.card G :=
     Nat.floor_le (by positivity)
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hΔ0 hn hk
   -- the integer distance
-  have hdist : (s : ℝ) ^ 10 * Fintype.card G / (4 * D * Δ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
-    have := div_lt_natDiv_add_one (s ^ 10 * Fintype.card G) (4 * D * Δ) (by positivity)
-    rw [Nat.cast_add, Nat.cast_one]
-    push_cast at this ⊢
-    exact this
+  have hdist := dist_lt_natDiv_add_one (s := s) (Fintype.card G) hD hΔ0
   -- the rate condition
   have hp : 2 * Real.exp 1 * (3 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤
       (⌊ssRate s D Δ ε ρ α * Fintype.card G⌋₊ : ℝ) + 1 := by

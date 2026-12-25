@@ -331,11 +331,11 @@ stability invariant for higher levels.
 
 namespace Book.LocalRule
 
-variable (l : P.LocalRule c.cut k) (h : J × Fin m → Bool)
-
-include l in
-theorem clean_output (ha : ∀ j, promote k h j = false) (u : Net G J A B) :
-    ∃ e : Fits c.cut (u.path (promote k h)) (grouping ((P.grow u).path h)),
+/-- On a clean parent path the outputs of the grown circuit are clean, for every boundary. -/
+theorem clean_output {b : Boundary Q (words S Q)} (l : P.LocalRule b k) (h : J × Fin m → Bool)
+    (ha : ∀ j, promote k h j = false)
+    (u : Net G J A B) :
+    ∃ e : Fits b (u.path (promote k h)) (grouping ((P.grow u).path h)),
       ∀ i, e.output i = false := by
   induction u with
   | gate j g =>
@@ -345,22 +345,24 @@ theorem clean_output (ha : ∀ j, promote k h j = false) (u : Net G J A B) :
     exact ⟨Fits.good (l g _ hh), fun _ => rfl⟩
   | thenDo u v hu hv =>
     obtain ⟨a, _⟩ := hu
-    obtain ⟨b, hb⟩ := hv
+    obtain ⟨d, hd⟩ := hv
     rw [grow, Net.path, Net.path]
-    exact ⟨(b.compose a).restrict (grouping_serial _), hb⟩
+    exact ⟨(d.compose a).restrict (grouping_serial _), hd⟩
   | both u v hu hv =>
     obtain ⟨a, ha'⟩ := hu
-    obtain ⟨b, hb⟩ := hv
+    obtain ⟨d, hd⟩ := hv
     rw [grow, Net.path, Net.path, Net.path]
-    refine ⟨(a.tensor b).restrict (grouping_parallel _), ?_⟩
+    refine ⟨(a.tensor d).restrict (grouping_parallel _), ?_⟩
     intro i
     cases i with
     | inl i => exact ha' i
-    | inr i => exact hb i
+    | inr i => exact hd i
   | wires u i o hu =>
     obtain ⟨a, ha'⟩ := hu
     rw [grow, Net.path, Net.path]
     exact ⟨(a.reroute o i).restrict (grouping_route o i), fun j => ha' (o j)⟩
+
+variable (l : P.LocalRule c.cut k) (h : J × Fin m → Bool)
 
 include l in
 theorem prepared (u : Net G J A B) (f : Wire B Q → O)
@@ -443,15 +445,19 @@ def bankSpan (W : B → Space Q S S) : Space (words S Q) B B :=
 
 variable {W : B → Space Q S S}
 
-theorem Fits.contributing_word (h : Fits c.cut U V)
+/-- Every nonzero output of a recovered network comes from single terms on each output block and
+a nonzero output of the ideal network. -/
+theorem contributing_word {I : (A → Mat Q (words S Q)) → Prop}
+    {O : (B → Mat (words S Q) Q) → Prop}
+    (hv : V ≤ Submodule.span ℂ {T | ∃ (L : A → Mat Q (words S Q)) (R : B → Mat (words S Q) Q)
+      (G : Act Q B A), I L ∧ O R ∧ G ∈ U ∧ T = bank R * G * bank L})
     {x : Wire B (words S Q)} (hx : Populated (serial (bankSpan W) V) x) :
     ∃ (H : B → Mat (words S Q) (words S Q)) (R : B → Mat (words S Q) Q) (a : Wire B Q),
-      (∀ i, H i ∈ W i) ∧ Allows c.cut.write h.output R ∧ Populated U a ∧
-      ∀ i, (H i * R i) (x i) (a i) ≠ 0 := by
+      (∀ i, H i ∈ W i) ∧ O R ∧ Populated U a ∧ ∀ i, (H i * R i) (x i) (a i) ≠ 0 := by
   obtain ⟨M, N, z, hm, hn, he⟩ := contributing_pair hx
   obtain ⟨_, ⟨H, hh, rfl⟩, he'⟩ := contributing hm (entryAfter x z N) he
   obtain ⟨_, ⟨L, R, G, _, hr, hg, rfl⟩, hf⟩ :=
-    contributing (h.inside hn) (entryBefore x z (bank H)) he'
+    contributing (hv hn) (entryBefore x z (bank H)) he'
   change (bank H * (bank R * G * bank L)) x z ≠ 0 at hf
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, bank_mul, Matrix.mul_apply] at hf
   obtain ⟨b, _, hb⟩ := exists_ne_zero_of_sum_ne_zero hf
@@ -469,24 +475,40 @@ def Decodes (c : Coding Q S) (vote : Wire S Q → Q)
 def voted (vote : Wire S Q → Q) (x : Wire (grid B S) Q) : Wire B Q :=
   fun i => vote (collect B S Q x i)
 
+/-- **A bank of decoders contracts a damaged record.** If the ideal network `U` is closed under
+changes on the wires marked by `m`, and at every healthy output the decoder returns the value
+encoded by the term that produced its block, then the decoded record differs from a possible
+record of `U` only at the damaged outputs. -/
+theorem contributing_vote {I : (A → Mat Q (words S Q)) → Prop}
+    (O : B → Mat (words S Q) Q → Prop) {β m : B → Bool} (hm : LeftClosed U m)
+    (hv : V ≤ Submodule.span ℂ {T | ∃ (L : A → Mat Q (words S Q)) (R : B → Mat (words S Q) Q)
+      (G : Act Q B A), I L ∧ (∀ i, m i = false → O i (R i)) ∧ G ∈ U ∧ T = bank R * G * bank L})
+    {vote : Wire S Q → Q} {δ : grid B S → Bool} {x y : Wire (grid B S) Q}
+    (hd : ∀ i, β i = false → ∀ H ∈ W i, ∀ R : Matrix (Wire S Q) Q ℂ, O i R →
+      ∀ x a, (H * R) x a ≠ 0 →
+      ∀ y : Wire S Q, Off (fun j => δ (i, j)) x y → vote y = a)
+    (hx : Populated (serial (bankSpan W) V) (collect B S Q x)) (hy : Off δ x y) :
+    ∃ a, Populated U a ∧ Off β a (voted vote y) := by
+  obtain ⟨H, R, a, hh, hr, ha, hn⟩ := contributing_word hv hx
+  refine ⟨fun i => if m i then voted vote y i else a i,
+    LeftClosed.populate hm ha ?_, ?_⟩
+  · intro i hi
+    simp [hi]
+  intro i hi
+  change (if m i then voted vote y i else a i) = voted vote y i
+  split
+  · rfl
+  rename_i he
+  have he' : m i = false := Bool.eq_false_iff.mpr he
+  exact (hd i hi _ (hh i) _ (hr i he') _ _ (hn i) (collect B S Q y i)
+      (fun j hj => hy (i, j) hj)).symm
+
 theorem Fits.contract_readout (h : Fits c.cut U V) {vote : Wire S Q → Q}
     {δ : grid B S → Bool} {x y : Wire (grid B S) Q}
     (hd : ∀ i, β i = false → Decodes c vote (fun j => δ (i, j)) (W i))
     (hx : Populated (serial (bankSpan W) V) (collect B S Q x)) (hy : Off δ x y) :
-    ∃ a, Populated U a ∧ Off β a (voted vote y) := by
-  obtain ⟨H, R, a, hh, hr, ha, hn⟩ := h.contributing_word hx
-  refine ⟨fun i => if h.output i then voted vote y i else a i,
-    LeftClosed.populate h.after ha ?_, ?_⟩
-  · intro i hi
-    simp [hi]
-  intro i hi
-  change (if h.output i then voted vote y i else a i) = voted vote y i
-  split
-  · rfl
-  rename_i he
-  have he' : h.output i = false := Bool.eq_false_iff.mpr he
-  exact (hd i hi _ (hh i) _ (hr i he') _ _ (hn i) (collect B S Q y i)
-      (fun j hj => hy (i, j) hj)).symm
+    ∃ a, Populated U a ∧ Off β a (voted vote y) :=
+  contributing_vote (fun _ => c.cut.write) h.after h.inside hd hx hy
 
 end
 

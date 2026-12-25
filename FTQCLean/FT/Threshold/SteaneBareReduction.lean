@@ -75,11 +75,6 @@ theorem off_flag {Φ : Finset (Wiring.Site E n)} (h : LayoutHistory E n) {i : Fi
 
 variable [Fintype E]
 
-theorem physical_born {Φ : Finset (Wiring.Site E n)} {h : LayoutHistory E n} (inside : h.path ⊆ Φ) :
-    WaitHistory.distribution (WaitHistory.assembly s l h.compile) decodeZ (encodedInput z hz) =
-      born s l z (labels s l Φ h) :=
-  (all_output s l decodeZ (encodedInput z hz) inside).trans (logical_born s l z hz _)
-
 variable {I : Type*} [Fintype I]
 variable (ν : AdvNoise (allModel s l decodeZ (encodedInput z hz)) I)
 
@@ -93,12 +88,6 @@ noncomputable def noise : AdvNoise (model s l z hz) I where
   real i := ⟨labels s l (ν.path i) (ν.real i).val, fun _ hi => off_flag s l _ hi⟩
   rate := (allReduction s l decodeZ (encodedInput z hz)).rate ν.rate
   sum_superset_le := (allReduction s l decodeZ (encodedInput z hz)).sum_bad_superset_le ν
-
-theorem noise_output : (noise s l z hz ν).out = ν.out := by
-  funext b
-  apply sum_congr rfl
-  intro i _
-  exact congrArg (ν.w i * ·) (congrFun (physical_born s l z hz (ν.real i).property).symm b)
 
 theorem noise_rate {q : ℝ} (rate : ∀ a, ν.rate a ≤ q) (i : Fin n) :
     (noise s l z hz ν).rate i ≤ (s.ports i).pairs * q ^ 2 :=

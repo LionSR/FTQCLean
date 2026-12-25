@@ -310,7 +310,7 @@ theorem input_recursion [Nonempty Q] (hc : Corrects c q v)
     rw [regroup_marks, retain_basis (hu.next L hs)] at hi
     have hu := t.loaded hc hl.le hk hd h₁ hu.active hu.fresh _ (x := x)
       (hi M hm i.2) i.1
-    exact unwrap_column ((compareBlocks c v B).op i.1) ((repeatedRead c v r (grid B S)).op i.2)
+    exact column_assoc ((compareBlocks c v B).op i.1) ((repeatedRead c v r (grid B S)).op i.2)
       M (loadWord (repetition S r (duplicate x))) hu
 
 end
@@ -406,6 +406,50 @@ theorem Admitted.restrict {a : J → Bool} {K : Device Q A B}
   exact .inr ⟨d, hh.symm⟩
 
 omit [Nonempty S] [Nonempty A] in
+theorem full_restrict (b : Net G J A B) {p : J → Bool}
+    (hp : ∀ i ∈ b.events, p i) (f : J → Bool) :
+    b.full (G.intact _) (retain p f) = b.full (G.intact _) f := by
+  have h := b.full_index id (retain p f) f
+    (fun j hj => by simp [retain, hp j hj])
+  have hi : b.index id = b := by
+    clear h hp
+    induction b <;> simp_all only [Net.index, id_eq]
+  rwa [hi] at h
+
+omit [Nonempty S] [Nonempty A] in
+/-- Every admitted channel lies in the full space of marked replacements. -/
+theorem Admitted.full {a : J → Bool} {K : Device Q A B} (h : Admitted u a K) :
+    K.adjoint.map ∈ u.full (G.intact _) a := by
+  rcases h with h | ⟨d, rfl⟩
+  · refine (?_ : u.response a ≤ u.full (G.intact _) a) h
+    clear h K
+    induction u with
+    | gate j g =>
+      rw [Net.response, Net.full]
+      split
+      · exact le_top
+      exact le_rfl
+    | thenDo u v hu hv => exact paired_le fun _ hl _ hr => Net.full_seq (hu hl) (hv hr)
+    | both u v hu hv => exact paired_le fun _ hl _ hr => Net.full_both (hu hl) (hv hr)
+    | wires u i o hu => exact Submodule.map_mono hu
+  induction u with
+  | gate j g =>
+    rw [Net.run, Net.full]
+    split
+    · exact Submodule.mem_top
+    exact Submodule.subset_span rfl
+  | thenDo u v hu hv =>
+    have he : ((v.run a d).comp (u.run a d)).adjoint.map =
+        (u.run a d).adjoint.map.comp (v.run a d).adjoint.map := LinearMap.ext (pull_comp _ _)
+    exact he.symm ▸ Net.full_seq hu hv
+  | both u v hu hv =>
+    rw [Net.run, ← pullPair_pull]
+    exact Net.full_both hu hv
+  | wires u i o hu =>
+    rw [Net.run, ← realign_pull]
+    exact Net.full_wires i o hu
+
+omit [Nonempty S] [Nonempty A] in
 theorem Admitted.extend {a : J → Bool} {K : Device Q A B}
     {D : Companion G} {y : Net G J A C} {o : B → C}
     (h : Admitted u a K) (hs : Shadow D id o u y) :
@@ -476,7 +520,9 @@ theorem Loaded.compare (h : Loaded c v P L y e p t) (hr : RecoveryRange c v)
   obtain ⟨N, hn, hh⟩ := (hk.restrict (paid_scope P L hu he r)).extend
     (compile_shadow hs ha e L r)
   obtain ⟨z, hz⟩ := h.thin hy hF hn x
-  exact hr.normalize_shadow hs ht hh x hz M
+  ext i j
+  rw [Point.prepared, Point.prepared]
+  exact hr.normalize_shadow hs hh x (by rw [pull_one _ ht, Matrix.one_apply_eq]) hz M
 
 omit [Nonempty Q] in
 theorem Compares.born [DecidableEq O] (h : Compares c v P L u e t)

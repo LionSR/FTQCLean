@@ -642,7 +642,6 @@ private theorem checkDistColsAux_eq_distR (cols : List (ℕ × ℕ)) (w a b : �
     | zero => simp only [checkDistColsAux, bne, beq_eq_natBeq]; rfl
     | succ w => simp only [checkDistColsAux, ih]; rfl
 
-
 /-- `packColBit` with the recursor. -/
 private noncomputable def packColBitR (j : ℕ) (rs : List ℕ) : ℕ :=
   List.rec (motive := fun _ => ℕ) 0 (fun r _ ih => (bif r.testBit j then 1 else 0) + 2 * ih) rs
@@ -772,7 +771,6 @@ private theorem encodesOne_of_certOneR {R : Region} {lx lz d : ℕ}
     (h : certOneR R lx lz d = true) : EncodesOne R d :=
   certOne_sound ((certOne_eq_certOneR R lx lz d).trans h)
 
-
 /-- `certZero` with the recursor-based copies. -/
 private noncomputable def certZeroR (R : Region) : Bool :=
   frameR (PMat.ofRows (nq R) (hRowsR R true)) (PMat.ofRows (nq R) (hRowsR R false))
@@ -871,16 +869,6 @@ theorem rotation_nonvacuous {ψ : (Fin (N 3) → F2) → ℂ} (hψ : ψ ≠ 0) :
   exists_protoBranch_ne_zero _ hψ
 
 /-! ### The surface-code Hadamard -/
-
-theorem isQ_translate (x y : ℕ) : isQ (x + 1) (y + 1) = isQ x y := by
-  simp only [isQ, show x + 1 + (y + 1) = x + y + 2 by omega, Nat.add_mod_right]
-
-theorem isCheck_translate (t : Bool) (x y : ℕ) : isCheck t (x + 1) (y + 1) = isCheck (!t) x y := by
-  have hx : (x + 1) % 2 = 1 - x % 2 := by omega
-  have hy : (y + 1) % 2 = 1 - y % 2 := by omega
-  cases t <;> simp only [isCheck, hx, hy, Bool.not_true, Bool.not_false, Bool.false_eq_true,
-    ↓reduceIte] <;> rcases Nat.mod_two_eq_zero_or_one x with h | h <;>
-    rcases Nat.mod_two_eq_zero_or_one y with h' | h' <;> simp [h, h']
 
 /-- **The rotated patch is the original one shifted by half a cell, with the roles of `X` and
 `Z` exchanged.** `patchDRot` is `patchD` translated by `(-1, -1)` in doubled coordinates, the

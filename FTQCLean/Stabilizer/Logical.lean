@@ -209,9 +209,6 @@ theorem form_toHom (P Q : Pauli lam) :
   · rw [Pauli.mul_eq_neg_mul_iff.1 h, Pauli.mul_eq_neg_mul_iff.1]
     rw [← map_mul, h, toHom_neg, map_mul]
 
-theorem commute_toHom_iff {P Q : Pauli lam} : Commute (L.toHom P) (L.toHom Q) ↔ Commute P Q := by
-  rw [Pauli.commute_iff, Pauli.commute_iff, form_toHom]
-
 /-- A logical operator is Hermitian exactly when the operator it represents is. -/
 theorem isHermitian_toHom_iff {P : Pauli lam} : (L.toHom P).IsHermitian ↔ P.IsHermitian := by
   rw [GenPauli.isHermitian_iff, GenPauli.isHermitian_iff, ← map_inv]
@@ -339,9 +336,6 @@ noncomputable def logicalHom : S.normalizer →* Pauli lam :=
 @[simp] theorem logicalHom_toHom (P : Pauli lam) :
     L.logicalHom ⟨L.toHom P, L.toHom_mem_normalizer P⟩ = P :=
   (MulEquiv.ofBijective L.toQuotient L.toQuotient_bijective).symm_apply_apply P
-
-theorem logicalHom_surjective : Function.Surjective L.logicalHom :=
-  fun P => ⟨_, L.logicalHom_toHom P⟩
 
 /-- The elements of the normalizer that perform the identity are those of the stabilizer
 (Gottesman, Proposition 3.10, p. 53, in terms of the logical operation). -/

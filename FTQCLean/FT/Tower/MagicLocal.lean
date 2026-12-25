@@ -32,7 +32,7 @@ to two lines of nearest-neighbour qubits.
    (`QLocal.sback_progOf`) and is supported on the occupants, the Fourier transform of the
    converted record distribution is that of the circuit (`fhat_recDistI_conv`); with the frame
    lemma for inputs (`MTower.recDistI_shift`) and the frames of the converted circuit
-   (`QLocal.exists_frec_conv`) the Pauli faults of a block act as faults of its location.
+   (`QLocal.frec_conv`) the Pauli faults of a block act as faults of its location.
 3. **Waits on idle ancillas** (`fixWith`). `FT(C)` has waits on idle ancilla qubits that are never
    prepared; on reused sites such a wait would act on another qubit. They are turned into
    preparations, keeping the waits on the input-carrying data blocks (`fixP` relative to the data
@@ -286,66 +286,16 @@ theorem fhat_recDistI_conv (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (h
   · simp [pmatO]
   · exact congrArg Complex.re (trace_transport_pmat4 hWF ρ w (h2 w hW))
 
-/-- The Born rule of the converted circuit with the faults `F'` is that of `D` with the faults `G`,
-if `G` has the frame of `F'` on the records of `D`. -/
-theorem bornLawI_conv_of_frec [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
-    (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    {F' : (conv D σ path).L → Fault} {G : D.L → Fault}
-    (hfr : ∀ l, STower.Circuit.frec (conv D σ path) F' (mainLab D σ path l) =
-      STower.Circuit.frec D G l) :
-    bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
-  classical
-  set g : (Lab D σ path → Bool) → D.L → Bool := fun r' l => r' (mainLab D σ path l)
-  set f : (Lab D σ path → Bool) → ℝ := recDistI (conv D σ path) (transport σ o₀ ρ) F'
-  let μ : (D.L → Bool) → ℝ := fun r => ∑ r' with g r' = r, f r'
-  have hμ : μ = recDistI D ρ G := by
-    refine eq_of_fhat_eq fun a => ?_
-    have hfr' : g (STower.Circuit.frec (conv D σ path) F') = STower.Circuit.frec D G :=
-      funext hfr
-    calc fhat μ a = ∑ r', f r' * chiR a (g r') := by
-          unfold fhat
-          simp only [μ, Finset.sum_mul]
-          rw [← Finset.sum_fiberwise Finset.univ g fun r' => f r' * chiR a (g r')]
-          refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun r' hr' => ?_
-          rw [(Finset.mem_filter.mp hr').2]
-      _ = fhat f (extA D σ path a) := by
-          unfold fhat
-          simp only [chiR_extA, g]
-      _ = chiR a (STower.Circuit.frec D G) * fhat (recDistI D ρ 0) a := by
-          simp only [f]
-          rw [recDistI_shift (conv D σ path) _ F', fhat_shift, chiR_extA,
-            fhat_recDistI_conv D σ path hs o₀ hWF hocc ρ]
-          exact congrArg (fun r => chiR a r * _) hfr'
-      _ = fhat (recDistI D ρ G) a := by
-          rw [recDistI_shift D ρ G, fhat_shift]
-  funext x
-  rw [bornLawI_eq, bornLawI_eq, ← hμ]
-  rw [← Finset.sum_fiberwise Finset.univ g]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [μ]
-  split_ifs with hx
-  · refine Finset.sum_congr rfl fun r' hr' => ?_
-    have : (conv D σ path).readout r' = x := by
-      change D.readout (g r') = x
-      rw [(Finset.mem_filter.mp hr').2, hx]
-    exact ite_eq_left this
-  · refine Finset.sum_eq_zero fun r' hr' => ?_
-    have : (conv D σ path).readout r' ≠ x := by
-      change D.readout (g r') ≠ x
-      rw [(Finset.mem_filter.mp hr').2]
-      exact hx
-    simp [this]
-
 /-- **The Born rule of the converted circuit on the transported input**: with the faults `F'`,
-it is the Born rule of `D` on its input with faults `G` confined to the locations whose blocks
-have faults. -/
+it is the Born rule of `D` on its input with the faults `QLocal.convG F'`, each of which reads
+only the faults of its block. -/
 theorem bornLawI_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
     (F' : (conv D σ path).L → Fault) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
-      bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
-  obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
-  exact ⟨G, hG, bornLawI_conv_of_frec D σ path hs o₀ hWF hocc ρ hfr⟩
+    bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ (convG D σ path F') := by
+  funext x
+  rw [bornLawI_eq, bornLawI_eq, recDistI_shift _ _ F', recDistI_shift D]
+  exact law_conv D σ path hs o₀ hocc F' (fhat_recDistI_conv D σ path hs o₀ hWF hocc ρ) x
 
 end ConvInput
 
@@ -592,20 +542,10 @@ theorem exists_convI_law (lv : ILevel A) (hg : IGood A lv) {σ : lv.B.Q → P}
       (∀ κ l, l ∉ Φ.image (fun y => y.val.1) → G' κ l = 0) ∧
       ∀ κ, bornLawI (lv.slice κ) lv.inp (G' κ) =
         bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.val κ) := by
-  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.val.1) → G' l = 0) ∧
-      bornLawI (lv.slice κ) lv.inp G' =
-        bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.val κ) := by
-    intro κ
-    obtain ⟨G', hG', h⟩ := bornLawI_conv (lv.slice κ) σ path hs o₀ hWF hocc lv.inp (G.val κ)
-    refine ⟨G', fun l hl => ?_, h.symm.trans (bornLawI_of_eq (slice_convI lv σ path o₀ κ)
-      _ _ HEq.rfl (G.val κ) (G.val κ) HEq.rfl)⟩
-    by_contra hne
-    obtain ⟨y, hy, hFy⟩ := hG' l hne
-    by_cases hΦ : y ∈ Φ
-    · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (G.property.1 κ y hΦ)
-  choose G' hG' hlaw using hS
-  exact ⟨G', hG', hlaw⟩
+  refine ⟨fun κ => convG (lv.slice κ) σ path (G.val κ), fun κ l hl =>
+    convG_eq_zero_of_image (lv.slice κ) σ path (G.property.1 κ) hl, fun κ => ?_⟩
+  exact (bornLawI_conv (lv.slice κ) σ path hs o₀ hWF hocc lv.inp (G.val κ)).symm.trans
+    (bornLawI_of_eq (slice_convI lv σ path o₀ κ) _ _ HEq.rfl (G.val κ) (G.val κ) HEq.rfl)
 
 /-- **The conversion of a level on an input as a location refinement.** -/
 noncomputable def convRefI (lv : ILevel A) (hg : IGood A lv) {σ : lv.B.Q → P}

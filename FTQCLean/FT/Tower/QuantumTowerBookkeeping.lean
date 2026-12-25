@@ -298,13 +298,16 @@ theorem weightedRate_const (c : ℝ) : weightedRate (fun _ => c) = 900 * c := by
 
 variable {Out : Type}
 
-/-- **The kinds of an exRec of `FT(D)`, counted with the rates**: the total rate of the locations
-of the exRec of `j` (four EC gadgets of 42 preparations, 96 `CNOT`s and 42 measurements, and the
-gadget of `j`) is at most `weightedRate r` when the rate of a location of kind `κ` is `r κ`. -/
-theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind → ℝ}
-    (hr : 0 ≤ r) :
+/-- **The total rate of the locations of the exRec of `j`** (four EC gadgets of 42 preparations,
+96 `CNOT`s and 42 measurements, and the gadget of `j`) is at most `weightedRate r`, if the
+locations of the EC gadgets have the rates `r` of their kinds and the gadget of `j` has at most the
+rate of 21 preparations, 48 `CNOT`s, 90 waits and 21 measurements. -/
+theorem sum_exRec_le (D : Circuit Out) (j : D.L) {r : LocKind → ℝ} (hr : 0 ≤ r)
+    {f : Site D.prog → ℝ} (hf : ∀ x, 0 ≤ f x) (hec : ∀ k a, f (Sum.inl (k, a)) = r (hKind a.2))
+    (hgad : ∑ g : HLoc, f (Sum.inr ⟨j, g⟩) ≤
+      21 * r .prep + 48 * r .gate + 90 * r .wait + 21 * r .meas) :
     ∑ x ∈ (wir D.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false),
-      r ((ft o D).kindAt x) ≤ weightedRate r := by
+      f x ≤ weightedRate r := by
   classical
   set W := wir D.nodup
   set K : Finset (Lnk D.prog) := univ.filter fun k => W.cons k = j ∨ W.prod k = j with hK
@@ -315,8 +318,6 @@ theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind �
   set U₂ : Finset (Site D.prog) := (univ : Finset HLoc).map
     ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j,
       DagExRec.Site.gad_injective j⟩
-  set f : Site D.prog → ℝ := fun x => r ((ft o D).kindAt x)
-  have hf : ∀ x, 0 ≤ f x := fun x => hr _
   have hsub : W.exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false) ⊆ U₁ ∪ U₂ := by
     rintro (⟨k, a⟩ | ⟨j', a⟩) hx <;> rw [DagExRec.Wiring.mem_exRec] at hx
     · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
@@ -332,8 +333,8 @@ theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind �
     have hin : ∀ k : Lnk D.prog, ∑ a : Bool × HLoc, f (DagExRec.Site.ec k a) =
         2 * (21 * r .prep + 48 * r .gate + 21 * r .meas) := by
       intro k
-      change ∑ a : Bool × HLoc, r ((ft o D).kindAt (Sum.inl (k, a))) = _
-      simp_rw [kindAt_ft_ec]
+      change ∑ a : Bool × HLoc, f (Sum.inl (k, a)) = _
+      simp_rw [hec]
       rw [Fintype.sum_prod_type, Fintype.sum_bool, sum_hKind]
       ring
     calc _ = ∑ _k ∈ K, 2 * (21 * r .prep + 48 * r .gate + 21 * r .meas) :=
@@ -341,10 +342,7 @@ theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind �
       _ = _ := by rw [sum_const, nsmul_eq_mul]
   have hU₂ : ∑ x ∈ U₂, f x ≤ 21 * r .prep + 48 * r .gate + 90 * r .wait + 21 * r .meas := by
     rw [sum_map]
-    simp only [Function.Embedding.coeFn_mk, f]
-    change ∑ g : HLoc, r ((ft o D).kindAt (Sum.inr ⟨j, g⟩)) ≤ _
-    simp_rw [kindAt_ft_gad]
-    exact sum_gadKind_le hr _
+    exact hgad
   have hdeg : #K ≤ 4 := BitTower.deg_wiring_le (nodup_skel' D.nodup) j
   have hdeg' : (#K : ℝ) ≤ 4 := by exact_mod_cast hdeg
   have h0 : 0 ≤ 21 * r .prep + 48 * r .gate + 21 * r .meas := by
@@ -362,6 +360,17 @@ theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind �
         rw [hU₁]
         exact add_le_add (mul_le_mul_of_nonneg_right hdeg' (by positivity)) hU₂
     _ = weightedRate r := by unfold weightedRate; ring
+
+/-- **The kinds of an exRec of `FT(D)`, counted with the rates**: the total rate of the locations
+of the exRec of `j` is at most `weightedRate r` when the rate of a location of kind `κ` is
+`r κ`. -/
+theorem sum_exRec_kind_le (o : Bool) (D : Circuit Out) (j : D.L) {r : LocKind → ℝ}
+    (hr : 0 ≤ r) :
+    ∑ x ∈ (wir D.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false),
+      r ((ft o D).kindAt x) ≤ weightedRate r := by
+  refine sum_exRec_le D j hr (fun x => hr _) (fun k a => by rw [kindAt_ft_ec]) ?_
+  simp_rw [kindAt_ft_gad]
+  exact sum_gadKind_le hr _
 
 end Count
 

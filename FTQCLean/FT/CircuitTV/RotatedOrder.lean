@@ -66,7 +66,7 @@ theorem rows_meet (x : RQ d → F2) (hx : ∀ b, (rotSched d).hZ b ⬝ᵥ x = 0)
     (hz : zrow d 0 ⬝ᵥ x ≠ 0) : ∀ c < d, ∃ q, row d q = c ∧ x q ≠ 0 := by
   intro c hc
   have hdot : zrow d c ⬝ᵥ x ≠ 0 := by
-    rw [zrow_eq c hc, add_dotProduct, sum_dotProduct,
+    rw [zrow, RotRect.zrow_eq c hc, add_dotProduct, sum_dotProduct,
       sum_eq_zero fun b _ => by rw [smul_dotProduct, hx b, smul_zero], add_zero]
     exact hz
   obtain ⟨q, _, hq⟩ := exists_ne_zero_of_sum_ne_zero hdot
@@ -88,8 +88,8 @@ theorem hhook (a : Fin (rotSched d).nX) (j : ℕ) :
     have hk2 : 2 ≤ k.val := by
       simp only [upSlots, mem_filter, mem_univ, true_and] at hk
       omega
-    rw [rotSched_sX] at hq
-    simp only [rotX, Option.ite_none_right_eq_some, qAt_eq_some] at hq
+    rw [RotRect.rectSched_sX] at hq
+    simp only [RotRect.rotX, Option.ite_none_right_eq_some, qAt_eq_some] at hq
     simp only [row]
     split_ifs at hq <;> omega
   · right
@@ -99,8 +99,8 @@ theorem hhook (a : Fin (rotSched d).nX) (j : ℕ) :
     have hk1 : k.val < 2 := by
       simp only [upSlots, mem_compl, mem_filter, mem_univ, true_and] at hk
       omega
-    rw [rotSched_sX] at hq
-    simp only [rotX, Option.ite_none_right_eq_some, qAt_eq_some] at hq
+    rw [RotRect.rectSched_sX] at hq
+    simp only [RotRect.rotX, Option.ite_none_right_eq_some, qAt_eq_some] at hq
     simp only [row]
     split_ifs at hq <;> omega
 
@@ -115,7 +115,8 @@ theorem card_colSet (hd : 1 ≤ d) : (colSet d hd).card = d := by
 theorem indicator_colSet (hd : 1 ≤ d) : F2.indicator (colSet d hd) = xcol d 0 := by
   funext ⟨x, y⟩
   rw [F2.indicator_apply]
-  simp only [colSet, mem_image, mem_univ, true_and, Prod.mk.injEq, exists_eq_left, xcol]
+  simp only [colSet, mem_image, mem_univ, true_and, Prod.mk.injEq, exists_eq_left, xcol,
+    RotRect.xcol]
   by_cases hy : y.val = 0
   · have h : (⟨0, hd⟩ : Fin d) = y := (Fin.ext hy).symm
     simp [h, hy]
@@ -125,9 +126,9 @@ theorem indicator_colSet (hd : 1 ≤ d) : F2.indicator (colSet d hd) = xcol d 0 
 theorem zrow_dotProduct_xcol {i j : ℕ} (hi : i < d) (hj : j < d) :
     zrow d i ⬝ᵥ xcol d j = 1 := by
   rw [dotProduct, Finset.sum_eq_single ((⟨i, hi⟩, ⟨j, hj⟩) : RQ d)]
-  · simp [zrow, xcol]
+  · simp [zrow, xcol, RotRect.zrow, RotRect.xcol]
   · rintro ⟨x, y⟩ _ hq
-    simp only [zrow, xcol, mul_ite, mul_one, mul_zero]
+    simp only [zrow, xcol, RotRect.zrow, RotRect.xcol, mul_ite, mul_one, mul_zero]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (Prod.ext (Fin.ext h2) (Fin.ext h1)) hq
   · intro h; exact absurd (mem_univ _) h
 

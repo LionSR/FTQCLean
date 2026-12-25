@@ -21,8 +21,7 @@ blocks. This file shows that the elementary steps of gate teleportation, as a se
 layers and resets, are such gates with `a = d = 2`:
 
 * `resetSetMat I` clears the error of the blocks `I` (a fresh ancilla block; its preparation noise
-  enters as faults of the next round). It is diagonal, symmetric, of row and column degree `1`,
-  and for one block it is `SingleShotBlocks.resetMat` of `FTQCLean.FT.SingleShotMeasure`.
+  enters as faults of the next round). It is diagonal, symmetric, of row and column degree `1`.
 * `cnotLayerMat P` is a layer of transversal CNOTs along disjoint pairs `P` (`IsCnotLayer P`).
   It adds the error of each control to its target, has row and column degree `2`, is an
   involution (`cnotLayerMat_mul_self`, so the `Z` model is exact), and its transpose is the layer
@@ -120,14 +119,6 @@ theorem blin_resetSetMat [Fintype β] [DecidableEq β] (I : Finset β) (u : β �
   rw [sum_eq_single i (fun j _ hj => by rw [diagonal_apply_ne _ (Ne.symm hj), zero_mul])
     (by simp), diagonal_apply_eq]
   split_ifs <;> simp
-
-/-- Resetting one block is `resetMat`. -/
-theorem resetSetMat_singleton [DecidableEq β] (i : β) : resetSetMat {i} = resetMat i := by
-  ext j k
-  by_cases h : j = k
-  · subst h
-    by_cases hj : j = i <;> simp [resetSetMat, resetMat, hj]
-  · simp [resetSetMat, resetMat, h]
 
 /-- A reset is symmetric: it acts in the same way on `Z` errors. -/
 theorem resetSetMat_transpose [DecidableEq β] (I : Finset β) :

@@ -68,12 +68,4 @@ theorem all_history {I : Type*} [Fintype I] (ν : AdvNoise (allModel s l decode 
   calc (R.reduce ν).rate i ≤ R.enumerator i q := R.rate_le_enumerator ν.rate_nonneg rates i
     _ = _ := pair_enumerator s l decode d i q
 
-theorem all_one_level (I : Type*) [Fintype I] (q : ℝ) :
-    LevelReduces I (allModel s l decode d) (logicalModel s l decode d) q (138020805 * q ^ 2) := by
-  intro ν rates
-  have eq := all_history s l decode d ν rates
-  refine ⟨(allReduction s l decode d).reduce ν,eq.2.2.1,fun i => (eq.2.2.2 i).trans ?_⟩
-  apply mul_le_mul_of_nonneg_right _ (sq_nonneg q)
-  cases s.ports i <;> norm_num [Ports.pairs]
-
 end Steane713.Ancilla.FactoryHistory

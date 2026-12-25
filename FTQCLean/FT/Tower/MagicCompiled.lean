@@ -115,7 +115,7 @@ qubits `e i κ` of a register `ι` gate by gate (`f δ` gates for accuracy `δ`)
 of the magic tower with `c T f(ε/2T) p_th (p / p_th) ^ (2 ^ l) < ε / 2`, the physical output
 distribution (on the input encoded `l` times) is within `ε` of the ideal output distribution
 `born (V ψ)` of the circuit. This replaces the failure model `q ≤ p_l ∑ |w_i|` of
-`CompilingEmbedded.compiled_budget` by `MTower.magic_statDist_le`. -/
+`CompilingRegisterBudget.compiled_budget` by `MTower.magic_statDist_le`. -/
 theorem compiled_magic_statDist_lt_of_compiler {f : ℝ → ℝ}
     (hreg : ∀ (U : Matrix.unitaryGroup (κ → F2) ℂ) (δ : ℝ), 0 < δ → δ ≤ 1 / 2 →
       ∃ (μ : ℂ) (l : List (Matrix (κ → F2) (κ → F2) ℂ)), ‖μ‖ = 1 ∧

@@ -97,22 +97,17 @@ theorem fold_mul_apply (a b : ZMod p → F2) (k : ZMod p) :
     exact ite_eq_right fun h => hj (by rw [h]; abel)
   · simp
 
-omit [Fact p.Prime] in
-theorem eq_one_of_ne_zero' {x : F2} (hx : x ≠ 0) : x = 1 := by
-  revert x
-  decide
-
 /-- The coordinate sum of a binary word is the parity of its weight. -/
 theorem sum_eq_natCast_hammingNorm (c : ZMod p → F2) :
     ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
+  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero (mem_filter.1 hi).2,
     sum_const, nsmul_eq_mul, mul_one]
   rfl
 
 omit [Fact p.Prime] in
 theorem sum_eq_natCast_hammingNorm' {ι : Type*} [Fintype ι] (c : ι → F2) :
     ∑ i, c i = (hammingNorm c : F2) := by
-  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
+  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero (mem_filter.1 hi).2,
     sum_const, nsmul_eq_mul, mul_one]
   rfl
 
@@ -130,7 +125,7 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
       simp
     rw [e]
     exact fold_mul_comp_eq_zero hα hg hc hsum hneg
-  have hc1 : ∀ i, c i ≠ 0 ↔ c i = 1 := fun i => ⟨eq_one_of_ne_zero', fun h => by simp [h]⟩
+  have hc1 : ∀ i, c i ≠ 0 ↔ c i = 1 := fun i => ⟨eq_one_of_ne_zero, fun h => by simp [h]⟩
   -- `N_k` is even
   have hN : ∀ k : ZMod p, Even #({i ∈ S | i - k ∈ S} : Finset (ZMod p)) := by
     intro k
@@ -147,7 +142,7 @@ theorem four_dvd_hammingNorm (hα : IsPrimitiveRoot α p) (hneg : ¬IsSquare (-1
       · simp [hi]
       · by_cases hj : c (i - k) = 0
         · simp [hj]
-        · rw [eq_one_of_ne_zero' hi, eq_one_of_ne_zero' hj]
+        · rw [eq_one_of_ne_zero hi, eq_one_of_ne_zero hj]
           simp
     rw [h2, ZMod.natCast_eq_zero_iff] at h
     exact even_iff_two_dvd.2 h
@@ -296,7 +291,7 @@ theorem hammingNorm_mod_four_of_odd (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 
   have h1 : (1 : ZMod p → F2) + c ∈ gen p g := Submodule.add_mem _ (one_mem hα hg) hc
   have hs1 : ∑ i, ((1 : ZMod p → F2) + c) i = 0 := by
     simp only [Pi.add_apply]
-    rw [sum_add_distrib, sum_one (by omega), eq_one_of_ne_zero' hsum]
+    rw [sum_add_distrib, sum_one (by omega), eq_one_of_ne_zero hsum]
     decide
   have h4 := four_dvd_hammingNorm hα hneg hg h1 hs1
   have hcompl : hammingNorm ((1 : ZMod p → F2) + c) + hammingNorm c = p := by

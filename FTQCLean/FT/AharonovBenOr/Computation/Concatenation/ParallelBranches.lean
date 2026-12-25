@@ -63,6 +63,30 @@ def gridBlock (A : Ports) (p : S → B) : grid A S → grid A B := fun x => (x.1
 theorem mul_rows (d : Code Q S) (M : Act Q (grid A S) (grid A S)) :
     M * d.columns A = rename (Equiv.refl _) (withOne A) (M * tensorRows fun _ => d.embed) := rfl
 
+/-- Blocks damaged separately form a register damaged in as many parts as all blocks together. -/
+theorem rows_near {d : Code Q S} {p : S → B} {w : A → ℕ} {T : A → Act Q S one}
+    (ht : ∀ a, T a ∈ near p (w a) d.embed) :
+    rename (Equiv.refl _) (withOne A) (tensorRows T) ∈
+      near (B := grid A B) (gridBlock A p) (∑ a, w a) (d.columns A) := by
+  have hr := tensorRows_span fun a => near_banks (ht a)
+  refine Submodule.span_induction (p := fun M _ => rename (Equiv.refl _) (withOne A) M ∈
+    near (B := grid A B) (gridBlock A p) (∑ a, w a) (d.columns A)) ?_ (Submodule.zero_mem _)
+    (fun _ _ _ _ hx hy => Submodule.add_mem _ hx hy)
+    (fun a _ _ hx => Submodule.smul_mem _ a hx) hr
+  rintro _ ⟨R, hR, rfl⟩
+  choose D N hD hN hR using hR
+  obtain rfl : R = fun a => bank (N a) * d.embed := funext hR
+  refine Submodule.subset_span ⟨univ.biUnion fun a =>
+    (D a).map ⟨fun b => (a, b), Prod.mk_right_injective a⟩, ?_, _,
+      hurt_bank (N := fun x : grid A S => N x.1 x.2) ?_, ?_⟩
+  · refine card_biUnion_le.trans (sum_le_sum fun a _ => ?_)
+    rw [card_map]
+    exact hD a
+  · rintro ⟨a, x⟩ hx
+    refine hN a x fun hn => @of_decide_eq_false _ (_) hx ?_
+    exact mem_biUnion.mpr ⟨a, mem_univ a, mem_map_of_mem _ hn⟩
+  rw [mul_rows, ← tensorRows_bank, tensorRows_mul]
+
 theorem parallel_near {d : Code Q S} {v : Script G S S} {p : S → B} {N : ℕ}
     (h : ∀ (l : ℕ) (s : Finset S), l ≤ n → s.card + l ≤ N → ∀ M, Branch v l M →
       ∀ K ∈ hurt Q (fun a => decide (a ∈ s)), M * (K * d.embed) ∈ near p l d.embed)
@@ -90,30 +114,13 @@ theorem parallel_near {d : Code Q S} {v : Script G S S} {p : S → B} {N : ℕ}
       have hw : w a ≤ ∑ a, w a := single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ a)
       refine h (w a) s' hw (by omega) _ (hT a) _ (hurt_bank fun x hx => hL (a, x) ?_)
       exact @decide_eq_false _ (_) fun hn => of_decide_eq_false hx (mem_preimage.mpr hn)
-    have hr := tensorRows_span fun a => near_banks (hrow a)
     have e : tensorRows T * (bank L * d.columns A) = rename (Equiv.refl _) (withOne A)
         (tensorRows fun a => T a * (bank (fun x => L (a, x)) * d.embed)) := by
       rw [← tensorRows_mul T, ← tensorRows_mul (fun a => bank fun x => L (a, x)),
         tensorRows_bank fun a x => L (a, x)]
       rfl
     rw [e]
-    refine Submodule.span_induction (p := fun M _ => rename (Equiv.refl _) (withOne A) M ∈
-      near (B := grid A B) (gridBlock A p) (∑ a, w a) (d.columns A)) ?_ (Submodule.zero_mem _)
-      (fun _ _ _ _ hx hy => Submodule.add_mem _ hx hy)
-      (fun a _ _ hx => Submodule.smul_mem _ a hx) hr
-    rintro _ ⟨R, hR, rfl⟩
-    choose D N hD hN hR using hR
-    obtain rfl : R = fun a => bank (N a) * d.embed := funext hR
-    refine Submodule.subset_span ⟨univ.biUnion fun a =>
-      (D a).map ⟨fun b => (a, b), Prod.mk_right_injective a⟩, ?_, _,
-        hurt_bank (N := fun x : grid A S => N x.1 x.2) ?_, ?_⟩
-    · refine card_biUnion_le.trans (sum_le_sum fun a _ => ?_)
-      rw [card_map]
-      exact hD a
-    · rintro ⟨a, x⟩ hx
-      refine hN a x fun hn => @of_decide_eq_false _ (_) hx ?_
-      exact mem_biUnion.mpr ⟨a, mem_univ a, mem_map_of_mem _ hn⟩
-    rw [mul_rows, ← tensorRows_bank, tensorRows_mul]
+    exact rows_near hrow
 
 end ComputationCode
 

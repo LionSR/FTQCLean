@@ -33,8 +33,13 @@ basis, the gate flags and the record of the original location (`mainLab`).
   (snoisy D)`), the parent of a location being the location whose block it belongs to, if the
   walks are safe (`SafeWalks`: distinct sites, none holding a qubit) and every location of `D`
   acts on the occupants of its sites (`OccOK`, along the occupancy changed by preparations).
-* `bornLaw_conv`: the Born rule of the converted circuit with any Pauli faults is that of `D`
-  with faults confined to the locations whose blocks are faulty.
+* `bornLaw_conv`: the Born rule of the converted circuit with any Pauli faults `F'` is that of `D`
+  with the faults `convG F'`.
+* `blkG`, `convG`: the fault of a location produced by the faults of the converted circuit: for a
+  `CNOT` from `a` to `b`, the frame `bfr` of the faults of its block read on the sites of `a` and
+  `b`; for any other location, the fault of its single converted location.
+  `convG_congr` (**locality**): the fault of `l` depends only on the faults of the converted
+  locations with parent `l`; `convG_eq_zero`: none if its block has none.
 * `snoisy_conv_ideal`, `card_fiber_refinement_le` (blocks of at most `7 m + 1` locations for walks
   of length `m`, `length_blockOps_le`), `prepFirstH_conv` (the converted circuit acts on prepared
   sites).
@@ -48,12 +53,13 @@ sites (`sback_progOf`; a SWAP block acts by a permutation of the sites, `hF_cnot
 Fourier transform of the marginal of the records at the flagged locations is that of `D`
 (`fhat_recDist_conv`). The faults: by the frame lemma (`Circuit.recDist_shift`) a Pauli fault
 shifts the records by those of its Pauli frame, and the frame of the converted circuit read on the
-sites is that of `D` with faults `G` (`frame_progOfC`): the Pauli frame is additive in its
-faults and its initial frame (`frun_add`), so the frame of a `CNOT` block with faults `F'` is the
-fault-free frame of the block (the `CNOT` on the sites, `fFl_cnotBlock`) plus the frame of the
-faults alone, run from the zero frame (`bfr`), and this is a Pauli fault on the two qubits of its
-location (`blkG`, `frame_blockC`). The resulting faults are `G = convG F'`; the fault of a location
-reads only the faults of its block (`convG_congr`).
+sites is that of `D` with the faults `convG F'` (`frame_progOf`, `frec_conv`). For a `CNOT` block
+(`frame_blockD`) this uses that the Pauli frame of a Clifford program is additive in its faults
+and in its initial frame (`fstepS_add`, `frun_add`): the frame of the block run on the frame `s'`
+with the faults `F'` is the fault-free frame of the block on `s'` (the `CNOT` on the sites,
+`fFl_cnotBlock`) plus the frame of the faults `F'` alone, run from the zero frame (`bfr`), which
+reads `F'` only inside the block and does not read the Hadamard or phase flags (a block has no
+wait, `notWait_cnotBlock`, `frun_flags_irrel`).
 -/
 
 open Finset STower CSSTower HTower
@@ -1568,13 +1574,9 @@ theorem RelV.fv_cnot {σ : Q → P} {o : P → Option Q} {v' : P → Bool} {v : 
   · exact key ha hb
   · exact key hb ha
 
-theorem fv_cnot_of_ne {a b : Q} (hab : a ≠ b) (c : Bool) (v : Q → Bool) {q : Q} (hqa : q ≠ a)
-    (hqb : q ≠ b) : fv c (.cnot a b hab) v q = v q := by
-  cases c <;> simp [fv, addTo, Function.update_of_ne hqa, Function.update_of_ne hqb]
-
 end FrameConv
 
-/-! ### The Pauli frame is additive -/
+/-! ### The linearity of the Pauli frame -/
 
 section Lin
 
@@ -1623,11 +1625,6 @@ theorem frun_add (β had ph : L → Bool) (F F' : L → Fault) (P : List (L × O
 
 omit [DecidableEq Q] [DecidableEq L] in
 theorem pst_add_zero (s : PSt Q L × PSt Q L) : s + 0 = s := by
-  obtain ⟨⟨v, r⟩, ⟨v', r'⟩⟩ := s
-  refine Prod.ext (PSt.ext ?_ ?_) (PSt.ext ?_ ?_) <;> simp
-
-omit [DecidableEq Q] [DecidableEq L] in
-theorem pst_zero_add (s : PSt Q L × PSt Q L) : 0 + s = s := by
   obtain ⟨⟨v, r⟩, ⟨v', r'⟩⟩ := s
   refine Prod.ext (PSt.ext ?_ ?_) (PSt.ext ?_ ?_) <;> simp
 
@@ -1689,8 +1686,6 @@ theorem notWait_cnotBlock {P Q : Type} [DecidableEq P] {σ : Q → P} {path : Q 
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl <;> simp
 
-/-! ### The fault of a location produced by the faults of its block -/
-
 section FrameGlobal
 
 variable {P : Type} [Fintype P] [DecidableEq P] {Out : Type} (D : STower.Circuit Out)
@@ -1712,6 +1707,8 @@ theorem blockD_single {l : D.L} {op : Op D.Q} (hop : ∀ a b hab, op ≠ .cnot a
 def RecRel {L' : Type} (s' : PSt P L' × PSt P L') (m : D.L → L')
     (s : PSt D.Q D.L × PSt D.Q D.L) : Prop :=
   ∀ l, s'.1.r (m l) = s.1.r l ∧ s'.2.r (m l) = s.2.r l
+
+/-! ### The fault of a block, explicitly -/
 
 /-- **The Pauli frame of the faults of a block**, run from the zero frame. -/
 noncomputable def bfr (F' : (conv D σ path).L → Fault) (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
@@ -1749,7 +1746,7 @@ theorem blkG_congr {F₁ F₂ : (conv D σ path).L → Fault} {x : D.L × Op D.Q
   | wait q => exact hm fun _ _ _ e => by cases e
   | cnot a b hab =>
     have e : bfr D σ path F₁ (l, .cnot a b hab) hx = bfr D σ path F₂ (l, .cnot a b hab) hx :=
-      QLocal.frunS_congr _ _ _ (fun y hy => h y hy) _
+      frunS_congr _ _ _ (fun y hy => h y hy) _
     simp only [blkG, e]
 
 /-- Without faults in its block, a location has no fault. -/
@@ -1772,9 +1769,9 @@ theorem bfr_v_notMem (F' : (conv D σ path).L → Fault) {x : D.L × Op D.Q} (hx
   exact this
 
 /-- **A block on the Pauli frame, moved to the sites, with its explicit fault**: the faults of
-the converted circuit in the block of `x` act as the fault `blkG` of `x`, by the additivity of the
-frame (`frun_add`). -/
-theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
+the converted circuit in the block of `x` act as the fault `blkG` of `x` (`frame_blockD` with
+the fault made explicit, by the additivity of the frame, `frun_add`). -/
+theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
     {x : D.L × Op D.Q} (hx : x ∈ D.prog) {o : P → Option D.Q}
     (hok : OpOK σ o x.2) (s' : PSt P (conv D σ path).L × PSt P (conv D σ path).L)
     (s : PSt D.Q D.L × PSt D.Q D.L) (h1 : RelV σ o s'.1.v s.1.v) (h2 : RelV σ o s'.2.v s.2.v)
@@ -1911,6 +1908,8 @@ theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
       exact hgen (!D.basis l) true s'.2.v s.2.v t0.2.v h2 fun q hq hqa hqb =>
         (hoff q hq hqa hqb).2
 
+/-! ### The faults of the converted program, explicitly -/
+
 theorem exists_entry (l : D.L) : ∃ x ∈ D.prog, x.1 = l := List.mem_map.mp (D.complete l)
 
 /-- The location of the program with the label `l`. -/
@@ -1954,9 +1953,16 @@ theorem convG_eq_zero {F' : (conv D σ path).L → Fault} {l : D.L}
     (h : ∀ y : (conv D σ path).L, y.val.1 = l → F' y = 0) : convG D σ path F' l = 0 :=
   (convG_congr D σ path (F₂ := 0) h).trans (blkG_zero D σ path _)
 
+/-- The faults of the converted circuit confined to `Φ` give faults confined to the parents of
+the locations of `Φ`. -/
+theorem convG_eq_zero_of_image {F' : (conv D σ path).L → Fault} {Φ : Finset (conv D σ path).L}
+    (hF : ∀ y, y ∉ Φ → F' y = 0) {l : D.L} (hl : l ∉ Φ.image fun y => y.val.1) :
+    convG D σ path F' l = 0 :=
+  convG_eq_zero D σ path fun y hy => hF y fun hyΦ => hl (Finset.mem_image.mpr ⟨y, hyΦ, hy⟩)
+
 /-- **The Pauli frame of the converted circuit, moved to the sites, with explicit faults**: the
 faults of the converted program of `R` act as the faults `convG` of `R`. -/
-theorem frame_progOfC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path) :
+theorem frame_progOf (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path) :
     ∀ (R : List (D.L × Op D.Q)) (hR : ∀ x ∈ R, x ∈ D.prog) (o : P → Option D.Q),
       OccOK σ o R →
       ∀ (s' : PSt P (conv D σ path).L × PSt P (conv D σ path).L)
@@ -1975,9 +1981,9 @@ theorem frame_progOfC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ pat
   | x :: R, hR, o, hok, s', s, h1, h2, hr => by
     obtain ⟨hok1, hok2⟩ := hok
     have hx := hR x List.mem_cons_self
-    obtain ⟨e1, e2, e3⟩ := frame_blockC D σ path F' hs hx hok1 s' s h1 h2 hr
+    obtain ⟨e1, e2, e3⟩ := frame_blockD D σ path F' hs hx hok1 s' s h1 h2 hr
     rw [← convG_of_mem D σ path F' hx] at e1 e2 e3
-    obtain ⟨f1, f2, f3⟩ := frame_progOfC F' hs R
+    obtain ⟨f1, f2, f3⟩ := frame_progOf F' hs R
       (fun y hy => hR y (List.mem_cons_of_mem _ hy)) (nextOcc σ o x.2) hok2 _ _ e1 e2 e3
     rw [progOf_cons]
     erw [STower.frun_append]
@@ -1985,11 +1991,11 @@ theorem frame_progOfC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ pat
 
 /-- **The frame records of the converted circuit** are those of `D` with the explicit faults
 `convG`. -/
-theorem frec_convC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
+theorem frec_conv (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
     (o₀ : P → Option D.Q) (hocc : OccOK σ o₀ D.prog) (l : D.L) :
     STower.Circuit.frec (conv D σ path) F' (mainLab D σ path l) =
       STower.Circuit.frec D (convG D σ path F') l := by
-  obtain ⟨-, -, h3⟩ := frame_progOfC D σ path F' hs D.prog (fun _ h => h) o₀ hocc
+  obtain ⟨-, -, h3⟩ := frame_progOf D σ path F' hs D.prog (fun _ h => h) o₀ hocc
     0 0 (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => ⟨rfl, rfl⟩)
   have hb : (conv D σ path).basis (mainLab D σ path l) = D.basis l := by simp [mainLab]
   obtain ⟨r1, r2⟩ := h3 l
@@ -1999,18 +2005,6 @@ theorem frec_convC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
   split_ifs
   · exact r2
   · exact r1
-
-/-- **The frame records of the converted circuit** are those of `D` with faults `G` confined to
-the locations whose blocks have faults. -/
-theorem exists_frec_conv (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
-    (o₀ : P → Option D.Q) (hocc : OccOK σ o₀ D.prog) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
-      ∀ l, STower.Circuit.frec (conv D σ path) F' (mainLab D σ path l) =
-        STower.Circuit.frec D G l := by
-  refine ⟨convG D σ path F', fun l hl => ?_, frec_convC D σ path F' hs o₀ hocc⟩
-  by_contra h
-  push Not at h
-  exact hl (convG_eq_zero D σ path h)
 
 end FrameGlobal
 
@@ -2068,55 +2062,31 @@ theorem fhat_recDist_conv (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hW
     simp only [Option.map_some, pushW]
     simp only [pushV_eq_zero_iff D σ fun q hq => (hS q hq).1]
 
+/-- **The outcome law of the conversion**: if the records of the converted circuit and of `D` have
+the laws `f` and `g` without faults and the same characters at the flagged locations, then the
+faults `F'` give the outcome law of `D` with the faults `convG F'`. -/
+theorem law_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
+    (hocc : OccOK σ o₀ D.prog) (F' : (conv D σ path).L → Fault)
+    {f : ((conv D σ path).L → Bool) → ℝ} {g : (D.L → Bool) → ℝ}
+    (hfg : ∀ a, fhat f (extA D σ path a) = fhat g a) (x : Out) :
+    (∑ r, if (conv D σ path).readout r = x then
+        f (r + STower.Circuit.frec (conv D σ path) F') else 0) =
+      ∑ r, if D.readout r = x then g (r + STower.Circuit.frec D (convG D σ path F')) else 0 := by
+  refine (sum_readout_eq (T := fun r l => r (mainLab D σ path l))
+    (push_eq_of_fhat (fun a r => (chiR_extA D σ path a r).symm) hfg) (fun r _ => ?_) x).symm
+  exact congrArg (fun φ => D.readout ((fun l => r (mainLab D σ path l)) + φ))
+    (funext (frec_conv D σ path F' hs o₀ hocc))
+
 /-- **The Born rule of the converted circuit**: with the faults `F'`, it is the Born rule of `D`
-with faults `G` confined to the locations whose blocks have faults. -/
+with the faults `convG F'`, each of which reads only the faults of its block. -/
 theorem bornLaw_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (F' : (conv D σ path).L → Fault) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
-      STower.Circuit.bornLaw (conv D σ path) F' = STower.Circuit.bornLaw D G := by
-  classical
-  obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
-  refine ⟨G, hG, ?_⟩
-  set g : (Lab D σ path → Bool) → D.L → Bool := fun r' l => r' (mainLab D σ path l)
-  set f : (Lab D σ path → Bool) → ℝ := STower.Circuit.recDist (conv D σ path) F'
-  let μ : (D.L → Bool) → ℝ := fun r => ∑ r' with g r' = r, f r'
-  have hμ : μ = STower.Circuit.recDist D G := by
-    refine eq_of_fhat_eq fun a => ?_
-    have hfr' : g (STower.Circuit.frec (conv D σ path) F') = STower.Circuit.frec D G :=
-      funext hfr
-    calc fhat μ a = ∑ r', f r' * chiR a (g r') := by
-          unfold fhat
-          simp only [μ, Finset.sum_mul]
-          rw [← Finset.sum_fiberwise Finset.univ g fun r' => f r' * chiR a (g r')]
-          refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun r' hr' => ?_
-          rw [(Finset.mem_filter.mp hr').2]
-      _ = fhat f (extA D σ path a) := by
-          unfold fhat
-          simp only [chiR_extA, g]
-      _ = chiR a (STower.Circuit.frec D G) * fhat (STower.Circuit.recDist D 0) a := by
-          simp only [f]
-          rw [STower.Circuit.recDist_shift (conv D σ path) F', fhat_shift, chiR_extA,
-            fhat_recDist_conv D σ path hs o₀ hWF hocc]
-          exact congrArg (fun r => chiR a r * _) hfr'
-      _ = fhat (STower.Circuit.recDist D G) a := by
-          rw [STower.Circuit.recDist_shift D G, fhat_shift]
+    STower.Circuit.bornLaw (conv D σ path) F' =
+      STower.Circuit.bornLaw D (convG D σ path F') := by
   funext x
-  rw [STower.Circuit.bornLaw_eq, STower.Circuit.bornLaw_eq, ← hμ]
-  rw [← Finset.sum_fiberwise Finset.univ g]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [μ]
-  split_ifs with hx
-  · refine Finset.sum_congr rfl fun r' hr' => ?_
-    have : (conv D σ path).readout r' = x := by
-      change D.readout (g r') = x
-      rw [(Finset.mem_filter.mp hr').2, hx]
-    exact ite_eq_left this
-  · refine Finset.sum_eq_zero fun r' hr' => ?_
-    have : (conv D σ path).readout r' ≠ x := by
-      change D.readout (g r') ≠ x
-      rw [(Finset.mem_filter.mp hr').2]
-      exact hx
-    simp [this]
+  rw [STower.Circuit.bornLaw_eq, STower.Circuit.bornLaw_eq, STower.Circuit.recDist_shift _ F',
+    STower.Circuit.recDist_shift D]
+  exact law_conv D σ path hs o₀ hocc F' (fhat_recDist_conv D σ path hs o₀ hWF hocc) x
 
 variable [Fintype Out] [DecidableEq Out]
 
@@ -2128,14 +2098,8 @@ in a block acts as a fault of its location. Hypotheses: the walks are safe and e
 noncomputable def refinement (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hWF : WF σ o₀)
     (hocc : OccOK σ o₀ D.prog) : LocationRefinement (snoisy (conv D σ path)) (snoisy D) where
   parent y := y.val.1
-  sim {Φ} F := by
-    obtain ⟨G, hG, h⟩ := bornLaw_conv D σ path hs o₀ hWF hocc F.val
-    refine ⟨⟨G, fun l hl => ?_⟩, h.symm⟩
-    by_contra hne
-    obtain ⟨y, hy, hFy⟩ := hG l hne
-    by_cases hΦ : y ∈ Φ
-    · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (F.property y hΦ)
+  sim {_} F := ⟨⟨convG D σ path F.val, fun _ hl => convG_eq_zero_of_image D σ path F.property hl⟩,
+    (bornLaw_conv D σ path hs o₀ hWF hocc F.val).symm⟩
 
 /-- **The conversion keeps the ideal outcome distribution.** -/
 theorem snoisy_conv_ideal (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hWF : WF σ o₀)

@@ -106,10 +106,6 @@ instance : Algebra (ZMod 2) GF4 := ZMod.algebra GF4 2
 
 theorem card : Fintype.card GF4 = 4 := by decide
 
-theorem ω_sq : ω ^ 2 = ω + 1 := by decide
-
-theorem ω_pow_three : ω ^ 3 = 1 := by decide
-
 theorem pow_four (a : GF4) : a ^ 4 = a := by revert a; decide
 
 theorem add_self (a : GF4) : a + a = 0 := by revert a; decide
@@ -136,8 +132,6 @@ theorem conj_apply (a : GF4) : conj a = a ^ 2 := rfl
 
 @[simp] theorem conj_ω : conj ω = ω ^ 2 := rfl
 
-theorem conj_mk (x z : ZMod 2) : conj ⟨x, z⟩ = ⟨x + z, z⟩ := by revert x z; decide
-
 /-- The trace from the field with four elements to the field with two elements,
 `a ↦ a + a ^ 2`: the coefficient of `ω`. -/
 def tr : GF4 →+ ZMod 2 where
@@ -148,8 +142,6 @@ def tr : GF4 →+ ZMod 2 where
 @[simp] theorem tr_mk (x z : ZMod 2) : tr ⟨x, z⟩ = z := rfl
 
 theorem mk_tr_zero (a : GF4) : (⟨tr a, 0⟩ : GF4) = a + conj a := by revert a; decide
-
-theorem tr_conj (a : GF4) : tr (conj a) = tr a := by revert a; decide
 
 theorem finrank_eq_two : Module.finrank (ZMod 2) GF4 = 2 := by
   have h := Module.card_eq_pow_finrank (K := ZMod 2) (V := GF4)
@@ -183,8 +175,6 @@ def traceHerm : LinearMap.BilinForm (ZMod 2) GF4 :=
 theorem traceHerm_mk (x z x' z' : ZMod 2) :
     traceHerm ⟨x, z⟩ ⟨x', z'⟩ = x * z' + x' * z := by
   revert x z x' z'; decide
-
-theorem traceHerm_self (a : GF4) : traceHerm a a = 0 := by revert a; decide
 
 theorem traceHerm_comm (a b : GF4) : traceHerm a b = traceHerm b a := by revert a b; decide
 

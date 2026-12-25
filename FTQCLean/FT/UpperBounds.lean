@@ -919,22 +919,18 @@ end Razborov
 
 section NoFreshQubits
 
-/-- **The purity of a state is at most `1`**: `Tr (ρᴴ ρ) ≤ (Tr ρ) ^ 2` for a positive
-semidefinite `ρ`. Writing `ρ = Bᴴ B`, every entry `ρ x y = ⟨b_x, b_y⟩` is bounded by
-Cauchy-Schwarz. -/
-theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
-    (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) : hsNormSq ρ ≤ 1 := by
+/-- **The purity bound** `Tr (ρᴴ ρ) ≤ (Tr ρ) ^ 2` for a positive semidefinite `ρ`. Writing
+`ρ = Bᴴ B`, every entry `ρ x y = ⟨b_x, b_y⟩` is bounded by Cauchy-Schwarz. -/
+theorem hsNormSq_le_sq_trace {α : Type} [Fintype α] {ρ : Matrix α α ℂ} (hρ : ρ.PosSemidef) :
+    hsNormSq ρ ≤ ρ.trace.re ^ 2 := by
   classical
   obtain ⟨B, rfl⟩ : ∃ B : Matrix α α ℂ, ρ = Bᴴ * B := by
     refine ⟨CFC.sqrt ρ, ?_⟩
     have hs : (CFC.sqrt ρ)ᴴ = CFC.sqrt ρ := (CFC.sqrt_nonneg ρ).posSemidef.isHermitian.eq
     rw [hs, CFC.sqrt_mul_sqrt_self ρ hρ.nonneg]
   set c : α → ℝ := fun x => ∑ z, ‖B z x‖ ^ 2
-  have hc : ∑ x, c x = 1 := by
-    have h := congrArg Complex.re htr
-    simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Complex.re_sum,
-      Complex.one_re] at h
-    rw [← h]
+  have hc : ∑ x, c x = (Bᴴ * B).trace.re := by
+    simp only [c, trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Complex.re_sum]
     refine sum_congr rfl fun x _ => sum_congr rfl fun z _ => ?_
     rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     norm_cast
@@ -950,7 +946,12 @@ theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
   calc hsNormSq (Bᴴ * B) ≤ ∑ x, ∑ y, c x * c y :=
         sum_le_sum fun x _ => sum_le_sum fun y _ => hentry x y
     _ = (∑ x, c x) * ∑ y, c y := by rw [sum_mul_sum]
-    _ = 1 := by rw [hc, one_mul]
+    _ = _ := by rw [hc]; ring
+
+/-- **The purity of a state is at most `1`**. -/
+theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
+    (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) : hsNormSq ρ ≤ 1 := by
+  simpa [htr] using hsNormSq_le_sq_trace hρ
 
 /-- The Hilbert-Schmidt distance of a state to the maximally mixed state is at most `1`. -/
 theorem hsNormSq_sub_maxMixed_le_one {ρ : Op ι} (hρ : ρ.PosSemidef) (htr : ρ.trace = 1) :

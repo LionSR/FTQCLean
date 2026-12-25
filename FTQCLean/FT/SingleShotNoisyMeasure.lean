@@ -3,18 +3,21 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.SingleShotCSS
 
 /-!
 # Transversal measurements with noisy read-out between single-shot rounds
 
-`FTQCLean.FT.SingleShotMeasure` decodes a transversal measurement of a block from a perfect
-read-out of its data. In this file each read-out bit can be flipped. The read-out flips are
-further faults of the spacetime noise, at the locations `Fin (T + 1) × (β × Q)`: block `i` read
-after `s` rounds has its bit `q` flipped when `(s, (i, q))` is faulty. The faults of the rounds and
-of the read-out together are local stochastic.
+Gate teleportation measures some code blocks transversally in the middle of a computation. The
+outcome is decoded classically: the measured bits give a syndrome, which is decoded once by the
+decoder of one block. The measured block is then reset to a fresh code state, which is a
+block-linear gate (`SingleShotBlocks.resetSetMat`) followed by the fresh errors of the next round.
+
+Each read-out bit can be flipped. The read-out flips are further faults of the spacetime noise, at
+the locations `Fin (T + 1) × (β × Q)`: block `i` read after `s` rounds has its bit `q` flipped when
+`(s, (i, q))` is faulty. The faults of the rounds and of the read-out together are local
+stochastic. A perfect read-out is the case of rate `0` at the read-out locations.
 
 The decoder of one block runs on the measured bits, the data plus the read-out flips. The data is
 a good representative plus a local stochastic residual of parameter `ρ`. The read-out flips add to
@@ -129,9 +132,11 @@ noncomputable instance (S : Submodule F2 (Q → F2)) {T : ℕ}
 /-- **Several blocks with transversal gates and transversal measurements with noisy read-out,
 decoded by single-shot decoding.** The spacetime faults of the rounds and the read-out flips are
 local stochastic, with rates `p_Q` (qubits), `p_D` (syndrome bits) and `p_R` (read-out bits).
-Under the hypotheses of `blocks_memory_gates_meas`, with also `√(a σ) + √p_R ≤ q₀^M`, a wrong
-measured outcome or a logical error at the end has probability at most
-`(T + 1) ε_B + |Meas| ε₁`. -/
+Under the hypotheses of `blocks_memory_gates`, with also `√(a σ) + √p_R ≤ q₀^M`, measure block
+`m.2` transversally after `m.1` rounds for every `m ∈ Meas`, decoding the outcome with stopped
+states `decS₁` of one block. A wrong measured outcome or a logical error at the end has probability
+at most `(T + 1) ε_B + |Meas| ε₁`, where `ε_B` and `ε₁` are the failure bounds of one round on all
+blocks and on one block. -/
 theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph HX G).Adj]
     {S : Submodule F2 (Q → F2)} {W t ΔG T : ℕ}
     (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
@@ -275,12 +280,12 @@ theorem blocks_memory_gates_noisy_meas [Finite ι] [DecidableRel (clusterGraph H
           ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅), w Φ) +
           ∑ Φ with ∃ m ∈ Meas, ¬ NoFrac HX G M t
             (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅), w Φ := by
-        have h1 := sum_or_le hw0
+        have h1 := sum_filter_or_le hw0
           (fun Φ => (∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft)) ∨
             ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅))
           (fun Φ => ∃ m ∈ Meas, ¬ NoFrac HX G M t
             (mk (blk (residG rep L m.1 Φ.toLeft) m.2 + readout m Φ) ∅))
-        have h2 := sum_or_le hw0
+        have h2 := sum_filter_or_le hw0
           (fun Φ => ∃ s ∈ range T, ¬ NoFrac (bdiag HX) (bgen G) M t (effG rep L s Φ.toLeft))
           (fun Φ => ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ.toLeft) ∅))
         linarith

@@ -98,9 +98,9 @@ theorem mem_stateHCode_hat (A : LinearCode F2 V) (v : Symp (Qb V S T) F2) :
 
 theorem measHermitian_circH : MeasHermitian (circH S T) :=
   measHermitian_hc _ fun m => by
-    rcases measPauli_cases m with ⟨r, a, -, hP⟩ | ⟨ℓ, rfl⟩
+    rcases TVExtraction.measPauli_cases m with ⟨r, a, -, hP⟩ | ⟨ℓ, rfl⟩
     · rw [hP, Pauli.hdual_X]; exact Pauli.isHermitian_Z _
-    · rw [measPauli_mIdx, Pauli.hdual_Z]; exact Pauli.isHermitian_X _
+    · rw [TVExtraction.measPauli_mIdx, Pauli.hdual_Z]; exact Pauli.isHermitian_X _
 
 /-- **Circuit-level threshold for the Hadamard-dual memory, with ordered hooks.** Under the
 hypotheses of `memory_decoded_tv_le_hook`, the decoded noisy dual circuit started in any

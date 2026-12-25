@@ -213,8 +213,8 @@ variable [DecidableEq J] [Fintype J] [DecidableEq (sites m r (J ⊕ B))]
     {a : Net G (sites m r (J ⊕ B)) (region S r B) (region S r B)}
     {x : Q} {b : Wire A Q}
 
-theorem StrongTests.bank
-    (h : StrongTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r)
+theorem AlignedTests.bank
+    (h : AlignedTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r)
     (ha : (tail P R r (u.thenDo p)).body = some a)
     (y : Wire (region S r start) Q) (f : Wire B Q → O) :
     ∃ (t : Chain m w r (univ : Finset (J ⊕ B))) (U : Finset (J ⊕ B)) (s : Chain m w r U),
@@ -459,7 +459,7 @@ theorem layout_report (hr : RecoveryRange c v)
     (Y : JointBackend (menu G x) H n)
     (q : Y.compiler.Schedule (beforeGates P u p x r a))
     (b : Wire A Q) (f : Wire B Q → O)
-    (h : StrongTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r) :
+    (h : AlignedTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r) :
     (layout P R u p x Y q).Gives b f ((chosenRun u x b p).expected f) Y.threshold
       (2 * amount m w r (Fintype.card (J ⊕ B))) := by
   let _ : Nonempty Q := ⟨x⟩
@@ -554,7 +554,7 @@ structure Installation (W : SetUp Q) (S : Ports) (H : Alphabet Q) where
 
 def Installation.Ready [Nonempty S] (Z : Installation W S H)
     (h : Definition20 (alphabet W) W S q ℓ) :=
-  StrongCompiler Z.code h Z.width ∧
+  Certified Z.code h Z.width ∧
   SignedClock.limit Z.accuracy ≤ tolerance Q (maxPorts W) (strength Z.code.slots Z.width)
 
 theorem installation (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
@@ -562,7 +562,7 @@ theorem installation (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.F
     let _ := h.sites
     ∃ Z : Installation W S (alphabet T), Z.Ready h := by
   let _ := h.sites
-  obtain ⟨Y, w, hy⟩ := strong_compiler h hf hq
+  obtain ⟨Y, w, hy⟩ := certified h hf hq
   obtain ⟨n, hn⟩ := small_limit
     (tolerance_pos Q (maxPorts W) (strength_pos Y.slots w))
   obtain ⟨B⟩ := JointBackend.exists_of_valid hw (menu_bound W.blank

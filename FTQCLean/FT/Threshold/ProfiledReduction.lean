@@ -43,14 +43,6 @@ theorem reduceTower_out {n : ℕ} (ν : AdvNoise (N n) I) :
       change (reduceTower R n ((R n).reduce ν)).out = ν.out
       exact (ih _).trans ((R n).reduce_out ν)
 
-theorem reduceTower_weight {n : ℕ} (ν : AdvNoise (N n) I) :
-    (reduceTower R n ν).w = ν.w := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-      change (reduceTower R n ((R n).reduce ν)).w = ν.w
-      exact ih _
-
 /-- Each layer can have different baselines, weighted orders and witness
 families. The total exponent is still multiplied by `growth ^ n`. -/
 theorem reduceTower_rate_profile

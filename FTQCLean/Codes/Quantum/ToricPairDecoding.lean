@@ -158,17 +158,6 @@ theorem pairCorrection_corrects (hL : 2 ≤ L) (u v : Site L) {e : Edge L → F2
 /-- The minimum chain weight used as the edge cost in the complete graph of defects. -/
 def pairCost (u v : Site L) : ℕ := hammingNorm (pairCorrection u v)
 
-theorem pairCost_eq_zero_iff (hL : 2 ≤ L) (u v : Site L) : pairCost u v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    have hz : pairCorrection u v = 0 := hammingNorm_eq_zero.mp h
-    have hs := congrFun (boundary_pairCorrection u v) u
-    by_contra hne
-    simp [hz, pairSyndrome, hne] at hs
-  · rintro rfl
-    have h := pairCorrection_minimal hL u u (e := 0) (by simp [pairSyndrome, F2.vec_add_self])
-    simpa [pairCost] using h
-
 theorem pairCost_comm (hL : 2 ≤ L) (u v : Site L) : pairCost u v = pairCost v u := by
   apply le_antisymm <;> apply pairCorrection_minimal hL <;>
     rw [boundary_pairCorrection, pairSyndrome, pairSyndrome, add_comm]

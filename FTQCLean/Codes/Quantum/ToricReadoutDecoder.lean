@@ -72,11 +72,6 @@ def FitsReadout (s : Sector) (hL : 2 ≤ L) (rows : List (Site L → F2))
     checkRows s (extractionRecords hL H.rounds 1) = rows ∧
     s.checkBoundary (H.effective s) = terminal
 
-theorem FitsReadout.rounds_length {s : Sector} {hL : 2 ≤ L} {rows : List (Site L → F2)}
-    {terminal : Site L → F2} {H : ReadoutHistory L} (h : FitsReadout s hL rows terminal H) :
-    H.rounds.length = rows.length := by
-  simpa [checkRows] using congrArg List.length h.2.2.1
-
 /-- The projected genuine history is an admissible witness, including the
 observed read flips, for the information available to the decoder. -/
 theorem true_projection_fits (s : Sector) (hL : 2 ≤ L) (H : ReadoutHistory L)

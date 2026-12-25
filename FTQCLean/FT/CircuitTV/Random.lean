@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.Multi
+import FTQCLean.FT.CircuitTV.Threshold
 import FTQCLean.FT.ThresholdRandom
 
 /-!
@@ -90,11 +90,6 @@ theorem DetCond.mem_B {B : LinearCode F2 V} {w : Fin (circT S).numMeas → F2}
     (h : DetCond B.dual w) : dReg w 0 ∈ B := by
   have h2 := h.2.1
   rwa [LinearCode.dual_dual] at h2
-
-theorem detCond_dual_of_mem {B : LinearCode F2 V} {w : Fin (circT S).numMeas → F2}
-    (hw : ZSupp w) (h0 : dReg w 0 ∈ B) (hX : ∀ r a, S.hX r a ⬝ᵥ dReg w r.val = 0) :
-    DetCond B.dual w :=
-  ⟨hw, by rwa [LinearCode.dual_dual], hX⟩
 
 variable {O : Type} [Fintype O]
 

@@ -31,10 +31,6 @@ theorem ec_eq (h : Six) (r : ECRaw) (x : Ket) : nativeEC h r x = (compileEC h).b
   simp only [nativeEC, nativeRound, HalfHistory.run_eq, EC.branch, Round.branch, compileEC,
     LinearMap.comp_apply]
 
-theorem ec_transfer (h : Six) (r : ECRaw) (P : Pauli Wire) {x : Ket} (hx : x ∈ code.codeSpace) :
-    nativeEC h r (act P x) = (compileEC h).amp P r • act ((compileEC h).out P) x := by
-  rw [ec_eq, EC.transfer _ _ _ hx]
-
 theorem ec_mass (h : Six) (P : Pauli Wire) : ∑ r, Complex.normSq ((compileEC h).amp P r) = 1 :=
   (compileEC h).mass P
 

@@ -507,7 +507,7 @@ theorem installed (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Fini
     let _ := h.sites
     ∃ Z : Installation W S H, Z.Ready h := by
   let _ := h.sites
-  obtain ⟨Y, w, hy⟩ := strong_compiler h hf hq
+  obtain ⟨Y, w, hy⟩ := certified h hf hq
   obtain ⟨n, hn⟩ := small_limit
     (tolerance_pos Q (maxPorts W) (strength_pos Y.slots w))
   obtain ⟨B⟩ := JointBackend.exists_of_complete ⟨W.blank⟩ hw

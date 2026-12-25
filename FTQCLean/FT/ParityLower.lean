@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExclusiveTie
+import FTQCLean.FT.ExclusiveDecoderLower
 
 /-!
 # Lower bounds from many disjoint logicals: the parity argument
@@ -378,13 +378,7 @@ theorem le_tvDist_mixedDecodedOutLaw_parity {Q D O : Type} [Fintype Q] [Decidabl
     (1 - ∏ i ∈ 𝓑, (1 - pairMass σ (siteProb σ fun _ => r) (G i))) / 2 ≤
       tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ (exclusiveWeight σ fun _ => r))
         (liftIdeal (delta o₀)) := by
-  rw [liftIdeal_delta]
-  have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
-        (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
-    funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
-  unfold mixedDecodedOutLaw
-  rw [hfun]
+  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
   set y : Finset Λ.Mech → Option (O → F2) := fun E => decodeDetObs (dem c δ Λ) dec d₀
     (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E) with hy
   have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1

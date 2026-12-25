@@ -48,12 +48,6 @@ def forward : List (Gate X) → Finset S → Finset S
   | [], R => R
   | g :: gs, R => forward gs (advance R g.ports)
 
-theorem forward_append (gs hs : List (Gate X)) (R : Finset S) :
-    forward (gs ++ hs) R = forward hs (forward gs R) := by
-  induction gs generalizing R with
-  | nil => rfl
-  | cons g gs ih => exact ih _
-
 /-- A region closed under all gates in a suffix contains the entire
 forward support of any disturbance initially inside the region. -/
 theorem forward_subset_of_closed (gs : List (Gate X)) {R T : Finset S}

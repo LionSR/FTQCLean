@@ -137,9 +137,6 @@ instance instDecidableAvoiding [DecidableEq Ω] (F : BadFamily Ω) (X : Finset �
     Decidable (F.Avoiding X) :=
   inferInstanceAs (Decidable (∀ f ∈ F, ¬ f ⊆ X))
 
-theorem avoiding_empty (X : Finset Ω) : (∅ : BadFamily Ω).Avoiding X :=
-  fun _ hf => (notMem_empty _ hf).elim
-
 theorem Avoiding.mono {F : BadFamily Ω} {X Y : Finset Ω} (h : F.Avoiding X) (hYX : Y ⊆ X) :
     F.Avoiding Y :=
   fun f hf hfY => h f hf (hfY.trans hYX)

@@ -157,6 +157,20 @@ theorem le_tvDist_mixedLaw_delta {Ω Out : Type*} [Fintype Ω] [Fintype Out] [De
 
 open FTQCLean.Semantics
 
+/-- If the clean circuit has the deterministic outcome `(d₀, o₀)`, the decoded output law of a
+distribution of fault paths is a mixture of point masses, one decoded outcome per fault path. -/
+theorem mixedDecodedOutLaw_eq_of_det {Q D O : Type} [Fintype Q] [DecidableEq Q]
+    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
+    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c) (dec : Decoder (dem c δ Λ))
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
+    (w : Finset Λ.Mech → ℝ) :
+    mixedDecodedOutLaw c δ Λ dec d₀ ρ w = mixedLaw w fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
+      (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) := by
+  unfold mixedDecodedOutLaw
+  exact congrArg (mixedLaw w)
+    (funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _)
+
 /-- **The converse of the threshold bound.** If the clean circuit has the deterministic outcome
 `(d₀, o₀)` on `ρ`, the detector error model has distance at least `N` and the decoder is
 minimum-weight, then for every distribution `w` of fault paths and every family `B` of fault
@@ -173,13 +187,7 @@ theorem le_tvDist_mixedDecodedOutLaw_of_half {Q D O : Type} [Fintype Q] [Decidab
     (hB : ∀ E ∈ B, ∃ c' : Λ.Mech → F2,
       (dem c δ Λ).IsLogical (F2.indicator E + c') ∧ 2 * hammingNorm c' < N) :
     ∑ E ∈ B, w E ≤ tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
-  rw [liftIdeal_delta]
-  have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
-        (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
-    funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
-  unfold mixedDecodedOutLaw
-  rw [hfun]
+  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
   refine le_tvDist_mixedLaw_delta hw0 hw1 _ _ B fun E hE => ?_
   obtain ⟨c', hlog, hc'⟩ := hB E hE
   exact decodeDetObs_ne_of_half _ hmin hd d₀ o₀ hlog hc'

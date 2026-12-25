@@ -167,6 +167,39 @@ noncomputable def klConst (ℓ : ℕ) : ℝ :=
   ∑ p ∈ range (N + 2), (if p % 2 = 0 then ((N + 1).choose p : ℝ) *
     ((p * (S + 1)).descFactorial ℓ : ℝ) else 0) / 2 ^ N
 
+/-- Weighted sums of `amp_i · amp_j` reduce to sums over the parity class of `i`. -/
+theorem sum_mul_amp_mul_amp (g : ℕ → ℝ) (i j : Fin 2) :
+    ∑ n ∈ range (dim N S), g n * (amp N S i n * amp N S j n) =
+      if i = j then ∑ p ∈ range (N + 2), (if p % 2 = (i : ℕ) then
+        ((N + 1).choose p : ℝ) * g (p * (S + 1)) else 0) / 2 ^ N else 0 := by
+  have hmul : ∀ n, g n * (amp N S i n * amp N S j n) =
+      if (S + 1) ∣ n ∧ n / (S + 1) ≤ N + 1 then
+        (if (n / (S + 1)) % 2 = (i : ℕ) ∧ (i : ℕ) = j then
+          ((N + 1).choose (n / (S + 1)) : ℝ) * g (n / (S + 1) * (S + 1)) / 2 ^ N else 0)
+        else 0 := by
+    intro n
+    rw [amp_mul_amp N S i j n]
+    by_cases h : (S + 1) ∣ n ∧ n / (S + 1) ≤ N + 1
+    · rw [ite_eq_left h, Nat.div_mul_cancel h.1]
+      by_cases h' : (n / (S + 1)) % 2 = (i : ℕ) ∧ (i : ℕ) = j
+      · rw [ite_eq_left ⟨h.1, h.2, h'.1, h'.2⟩, ite_eq_left h']; ring
+      · rw [ite_eq_right (by tauto), ite_eq_right h', mul_zero]
+    · rw [ite_eq_right (by tauto), ite_eq_right h, mul_zero]
+  simp_rw [hmul]
+  rw [sum_range_dvd N S (fun p => if p % 2 = (i : ℕ) ∧ (i : ℕ) = j then
+    ((N + 1).choose p : ℝ) * g (p * (S + 1)) / 2 ^ N else 0)]
+  by_cases hij : i = j
+  · subst hij
+    rw [ite_eq_left rfl]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    simp only [and_true]
+    split_ifs <;> simp
+  · rw [ite_eq_right hij]
+    refine Finset.sum_eq_zero fun p _ => ?_
+    rw [ite_eq_right]
+    rintro ⟨-, h⟩
+    exact hij (Fin.ext h)
+
 /-- The diagonal matrix elements `⟨W_i| (a†)^ℓ a^ℓ |W_j⟩`. -/
 theorem diag_sum (ℓ : ℕ) (hℓ : ℓ ≤ N) (i j : Fin 2) :
     (∑ m ∈ range (dim N S), Real.sqrt ((m + ℓ).descFactorial ℓ) * amp N S i (m + ℓ) *
@@ -187,42 +220,17 @@ theorem diag_sum (ℓ : ℕ) (hℓ : ℓ ≤ N) (i j : Fin 2) :
       _ = _ := by rw [this]
   simp_rw [hterm]
   rw [hshift]
-  -- reduce to the sum over `p`
-  have hmul : ∀ n, ((n.descFactorial ℓ : ℕ) : ℝ) * (amp N S i n * amp N S j n) =
-      if (S + 1) ∣ n ∧ n / (S + 1) ≤ N + 1 then
-        (if (n / (S + 1)) % 2 = (i : ℕ) ∧ (i : ℕ) = j then
-          ((N + 1).choose (n / (S + 1)) : ℝ) * ((n / (S + 1) * (S + 1)).descFactorial ℓ : ℝ) /
-            2 ^ N else 0) else 0 := by
-    intro n
-    rw [amp_mul_amp N S i j n]
-    by_cases h : (S + 1) ∣ n ∧ n / (S + 1) ≤ N + 1
-    · rw [ite_eq_left h, Nat.div_mul_cancel h.1]
-      by_cases h' : (n / (S + 1)) % 2 = (i : ℕ) ∧ (i : ℕ) = j
-      · rw [ite_eq_left ⟨h.1, h.2, h'.1, h'.2⟩, ite_eq_left h']; ring
-      · rw [ite_eq_right (by tauto), ite_eq_right h', mul_zero]
-    · rw [ite_eq_right (by tauto), ite_eq_right h, mul_zero]
-  simp_rw [hmul]
-  rw [sum_range_dvd N S (fun p => if p % 2 = (i : ℕ) ∧ (i : ℕ) = j then
-    ((N + 1).choose p : ℝ) * ((p * (S + 1)).descFactorial ℓ : ℝ) / 2 ^ N else 0)]
+  rw [sum_mul_amp_mul_amp]
   by_cases hij : i = j
   · subst hij
-    rw [ite_eq_left rfl, klConst]
-    have hid := sum_even_choose_descFactorial_eq_sum_odd N S ℓ hℓ
+    rw [ite_eq_left rfl, ite_eq_left rfl, klConst]
     rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with h0 | h1
     · subst h0
-      refine Finset.sum_congr rfl fun p _ => ?_
-      simp only [Fin.isValue, Fin.val_zero, and_true]
-      split_ifs <;> simp
+      rfl
     · subst h1
-      rw [← Finset.sum_div, hid, Finset.sum_div]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      simp only [Fin.isValue, Fin.val_one, and_true]
-      split_ifs <;> simp
-  · rw [ite_eq_right hij]
-    refine Finset.sum_eq_zero fun p _ => ?_
-    rw [ite_eq_right]
-    rintro ⟨-, h⟩
-    exact hij (Fin.ext h)
+      rw [← Finset.sum_div, ← Finset.sum_div, sum_even_choose_descFactorial_eq_sum_odd N S ℓ hℓ]
+      rfl
+  · rw [ite_eq_right hij, ite_eq_right hij]
 
 /-- `klConst 0 = 1`: half of the `2^{N+1}` subsets have even size. -/
 theorem klConst_zero : klConst N S 0 = 1 := by

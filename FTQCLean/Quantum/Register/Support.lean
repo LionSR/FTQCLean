@@ -387,13 +387,6 @@ theorem supportedOperators_mono {S T : Finset ι} (h : S ⊆ T) :
     supportedOperators X S ≤ supportedOperators X T :=
   fun _ hA ↦ Matrix.IsSupportedOn.mono hA h
 
-theorem supportedOperators_inter (S T : Finset ι) :
-    supportedOperators X (S ∩ T) = supportedOperators X S ⊓ supportedOperators X T :=
-  le_antisymm
-    (le_inf (supportedOperators_mono Finset.inter_subset_left)
-      (supportedOperators_mono Finset.inter_subset_right))
-    fun _ hA ↦ Matrix.IsSupportedOn.inter hA.1 hA.2
-
 @[simp]
 theorem supportedOperators_univ : supportedOperators X (Finset.univ : Finset ι) = ⊤ :=
   eq_top_iff.mpr fun A _ ↦ isSupportedOn_univ A

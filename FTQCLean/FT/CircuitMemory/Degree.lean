@@ -3,15 +3,17 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Locality
+import FTQCLean.FT.CircuitMemory.Faults
 
 /-!
-# The degree of the circuit-level `Z`-memory detector error model
+# Counting the neighbours of a fault mechanism
 
-The locality of `memDem S T zL` (`FT/CircuitMemory/Locality.lean`) bounds the degree of its fault
-adjacency graph by a constant depending only on the schedule width `W` and on how many check
-slots contain a given qubit: at most `cX` slots of `X`-checks and `cZ` slots of `Z`-checks. The
-bound is uniform in the number of rounds `T` and in the size of the code.
+The footprint relation `Rel` of a schedule (`FT/CircuitMemory/Faults.lean`) relates every check to
+boundedly many locations and conversely, with bounds depending only on the schedule width `W` and
+on how many check slots contain a given qubit: at most `cX` slots of `X`-checks and `cZ` slots of
+`Z`-checks. The resulting degree bound `memDelta W cX cZ` of a detector error model with this
+footprint (`degree_memDemTM_le`, `degree_memDem_le`) is uniform in the number of rounds `T` and in
+the size of the code.
 
 The counting goes through an abstract footprint lemma (`DistProblem.degree_le_of_footprint`):
 if every nonzero entry `H c i` relates the check `c` to a label `κ i`, every label carries at
@@ -22,8 +24,7 @@ most `φ` coordinates, every check is related to at most `R` labels and every la
 
 * `DistProblem.degree_le_of_footprint`: the footprint degree bound.
 * `CSSExtraction.card_fiber_mechLoc_le`: at most `16` mechanisms share a round and a location.
-* `CSSExtraction.degree_memDem_le`: the degree of `memDem S T zL` is at most
-  `memDelta S.W cX cZ`.
+* `CSSExtraction.memDelta`: the degree bound.
 -/
 
 open Finset
@@ -356,34 +357,5 @@ def memDelta (W cX cZ : ℕ) : ℕ := (16 * (2 * nbR W cX cZ) - 1) * (2 * nbC W 
 theorem one_le_memDelta (W cX cZ : ℕ) : 1 ≤ memDelta W cX cZ := by
   unfold memDelta nbR nbC
   refine Nat.mul_pos ?_ ?_ <;> omega
-
-/-- **The degree of the circuit-level `Z`-memory detector error model** is at most
-`memDelta W cX cZ`, uniformly in the number of rounds and the size of the code. -/
-theorem degree_memDem_le (zL : V → F2) {cX cZ : ℕ}
-    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (μ : Mech V S.nX S.nZ S.W T) :
-    ((memDem S T zL).adjGraph.neighborFinset μ).card ≤ memDelta S.W cX cZ := by
-  refine DistProblem.degree_le_of_footprint (memDem S T zL) mechLoc Rel
-    (fun l => card_fiber_mechLoc_le l) (fun d => ?_) (fun l => ?_)
-    (fun d μ h => H_support zL h) μ
-  · obtain ⟨t, b⟩ := d
-    calc (univ.filter fun l => Rel (t, b) l).card
-        ≤ ((univ.filter fun r => RoundOK t r) ×ˢ (univ.filter fun g => Nb b g)).card := by
-          refine card_le_card fun l hl => ?_
-          simp only [mem_filter, mem_univ, true_and] at hl
-          exact mem_product.2 ⟨by simpa using hl.1, by simpa using hl.2⟩
-      _ ≤ 2 * nbR S.W cX cZ := by
-          rw [card_product]
-          exact Nat.mul_le_mul (card_roundOK_le t) (card_nb_le hX hZ b)
-  · obtain ⟨r, g⟩ := l
-    calc (univ.filter fun d => Rel d (r, g)).card
-        ≤ ((univ.filter fun t => RoundOK t r) ×ˢ (univ.filter fun b => Nb b g)).card := by
-          refine card_le_card fun d hd => ?_
-          simp only [mem_filter, mem_univ, true_and] at hd
-          exact mem_product.2 ⟨by simpa using hd.1, by simpa using hd.2⟩
-      _ ≤ 2 * nbC S.W cZ := by
-          rw [card_product]
-          exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
 
 end CSSExtraction

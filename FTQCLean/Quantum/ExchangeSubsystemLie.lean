@@ -291,17 +291,11 @@ theorem comm_sub (A K K' : Matrix n n ℤ) : comm A (K - K') = comm A K - comm A
   simp only [comm, mul_sub, sub_mul]
   abel
 
-theorem comm_zsmul (A K : Matrix n n ℤ) (c : ℤ) : comm A (c • K) = c • comm A K := by
-  simp only [comm, Matrix.mul_smul, Matrix.smul_mul, smul_sub]
-
 theorem dc_add (A K K' : Matrix n n ℤ) : dc A (K + K') = dc A K + dc A K' := by
   simp only [dc, comm_add]
 
 theorem dc_sub (A K K' : Matrix n n ℤ) : dc A (K - K') = dc A K - dc A K' := by
   simp only [dc, comm_sub]
-
-theorem dc_zsmul (A K : Matrix n n ℤ) (c : ℤ) : dc A (c • K) = c • dc A K := by
-  simp only [dc, comm_zsmul]
 
 theorem fOp_add (c K K' : Matrix n n ℤ) : fOp c (K + K') = fOp c K + fOp c K' := by
   simp only [fOp, dc_add, smul_add]

@@ -577,10 +577,6 @@ noncomputable def shareEncoder (hα : Function.Injective α) (h0 : ∀ i, α i �
         ← hcol]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
-theorem shareEncoder_toMatrix (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0) {k : ℕ}
-    (hk1 : 1 ≤ k) (hk : k ≤ Fintype.card ι) {r : ι → F} (hr : IsRecombination α k r) :
-    (shareEncoder (p := p) hα h0 hk1 hk hr).toMatrix = shareMat α k r := rfl
-
 /-- The `X` code of the doubled polynomial sharing: every block is a Reed-Solomon word of
 dimension `k`, and so is the vector of the block secrets. -/
 noncomputable abbrev doubledCX (α : ι → F) (k : ℕ) (r : ι → F) : Submodule F ((Σ _ : ι, ι) → F) :=
@@ -612,11 +608,6 @@ shared again with it. -/
 noncomputable abbrev doubledShareMat (α : ι → F) (k : ℕ) (r : ι → F) :
     Matrix ((Σ _ : ι, ι) → F) F ℂ :=
   sigmaKron (fun _ : ι => shareMat α k r) * shareMat α k r
-
-theorem doubled_shareEncoder_toMatrix (hα : Function.Injective α) (h0 : ∀ i, α i ≠ 0) {k : ℕ}
-    (hk1 : 1 ≤ k) (hk : k ≤ Fintype.card ι) {r : ι → F} (hr : IsRecombination α k r) :
-    ((shareEncoder (p := p) hα h0 hk1 hk hr).doubled
-        (shareEncoder (p := p) hα h0 hk1 hk hr)).toMatrix = doubledShareMat α k r := rfl
 
 omit [Fact p.Prime] [Algebra (ZMod p) F] in
 open Classical in

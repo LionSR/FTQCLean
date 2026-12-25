@@ -569,6 +569,61 @@ theorem pruned_arith {e a b r : ℕ} (he : e ≤ r + 180 * (a + b))
     have h3 : (450 : ℕ).choose 2 = 101025 := by norm_num [Nat.choose_two_right]
     omega
 
+open scoped Classical in
+/-- The pairs of sites of one EC gadget, over the links of `K`: `C(180, 2) = 16110` for each. -/
+theorem card_biUnion_ecPairs {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
+    (K : Finset (Lnk P)) :
+    #(K.biUnion fun k => (ecSites k).powersetCard 2) = #K * 16110 := by
+  rw [card_biUnion]
+  · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_ecSites], sum_const,
+      smul_eq_mul]
+    norm_num [Nat.choose_two_right]
+  · intro k _ k' _ hne
+    refine disjoint_left.mpr fun S hS hS' => ?_
+    obtain ⟨hS1, hc⟩ := mem_powersetCard.mp hS
+    obtain ⟨x, hx⟩ : S.Nonempty := card_pos.mp (by omega)
+    obtain ⟨a, -, ha⟩ := mem_map.mp (hS1 hx)
+    obtain ⟨b, -, hb⟩ := mem_map.mp ((mem_powersetCard.mp hS').1 hx)
+    exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
+
+open scoped Classical in
+/-- **The sites of an exRec that are not idle**: the 180 sites of the EC gadget of each of its
+links, and the labels of its gadget that are not idle. -/
+theorem card_exRec_not_idle_le (D : CSSTower.Circuit Out) {j' : D.L} {op : Op D.Q}
+    (hj : (j', op) ∈ D.prog) :
+    #(((wir D.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j' fun _ => false).filter
+        fun s => ¬ IdleSite D.prog s) ≤
+      180 * #(univ.filter fun k : Lnk D.prog =>
+        (wir D.nodup).cons k = j' ∨ (wir D.nodup).prod k = j') +
+      #(univ.filter fun g : HLoc => idleLabK op.kind g = false) := by
+  set W := wir D.nodup
+  set K : Finset (Lnk D.prog) := univ.filter fun k => W.cons k = j' ∨ W.prod k = j'
+  set U₁ : Finset (Site D.prog) := (K ×ˢ (univ : Finset (Bool × HLoc))).map
+    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h => by
+      obtain ⟨h1, h2⟩ := DagExRec.Site.ec_injective2 h
+      exact Prod.ext h1 h2⟩
+  set U₂ : Finset (Site D.prog) := (univ.filter fun g : HLoc => idleLabK op.kind g = false).map
+    ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j',
+      DagExRec.Site.gad_injective j'⟩
+  have hE' : ((W.exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j' fun _ => false).filter
+      fun s => ¬ IdleSite D.prog s) ⊆ U₁ ∪ U₂ := by
+    rintro (⟨k, a⟩ | ⟨j'', a⟩) hx <;> obtain ⟨hx, hi⟩ := mem_filter.mp hx <;>
+      rw [DagExRec.Wiring.mem_exRec] at hx
+    · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
+        DagExRec.Wiring.inExRec_ec] at hx
+      exact mem_union_left _ (mem_map.mpr ⟨(k, a), mem_product.mpr ⟨mem_filter.mpr
+        ⟨mem_univ _, hx.imp_right And.left⟩, mem_univ _⟩, rfl⟩)
+    · rw [show (Sum.inr ⟨j'', a⟩ : Site D.prog) = DagExRec.Site.gad j'' a from rfl,
+        DagExRec.Wiring.inExRec_gad] at hx
+      subst hx
+      have ha : idleLabK op.kind a = false := by
+        simpa using fun h => hi ((idleSite_gad_iff D.nodup hj a).mpr h)
+      exact mem_union_right _ (mem_map.mpr ⟨a, mem_filter.mpr ⟨mem_univ _, ha⟩, rfl⟩)
+  have hU₁ : #U₁ = #K * 180 := by
+    simp [U₁, card_product]
+  refine (card_le_card hE').trans ((card_union_le _ _).trans ?_)
+  rw [hU₁, card_map, mul_comm]
+
 /-- **The pruned count**: a location has at most `231681` pruned malignant pairs, against
 `295425` refined pairs and `C(810, 2) = 327645` pairs of its exRec. The worst case is a `CNOT`
 with two input and two output links: its exRec has `7 + 720` sites that are not idle (the gadget
@@ -603,52 +658,15 @@ theorem card_prunedPairs_le (D : CSSTower.Circuit Out) (j : D.L) :
       hc⟩, fun hR' => ?_⟩
     obtain ⟨k, hk, hS⟩ := mem_biUnion.mp hR'
     exact hS3 k (mem_filter.mp hk).2 (mem_powersetCard.mp hS).1
-  have hRcard : #R = #Kout * 16110 := by
-    rw [card_biUnion]
-    · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_ecSites], sum_const,
-        smul_eq_mul]
-      norm_num [Nat.choose_two_right]
-    · intro k _ k' _ hne
-      refine disjoint_left.mpr fun S hS hS' => ?_
-      obtain ⟨hS1, hc⟩ := mem_powersetCard.mp hS
-      obtain ⟨x, hx⟩ : S.Nonempty := card_pos.mp (by omega)
-      obtain ⟨a, -, ha⟩ := mem_map.mp (hS1 hx)
-      obtain ⟨b, -, hb⟩ := mem_map.mp ((mem_powersetCard.mp hS').1 hx)
-      exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
-  -- the sites of the exRec that are not idle
-  set U₁ : Finset (Site D.prog) := (K ×ˢ (univ : Finset (Bool × HLoc))).map
-    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h => by
-      obtain ⟨h1, h2⟩ := DagExRec.Site.ec_injective2 h
-      exact Prod.ext h1 h2⟩
-  set U₂ : Finset (Site D.prog) := (univ.filter fun g : HLoc => idleLabK op.kind g = false).map
-    ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j',
-      DagExRec.Site.gad_injective j'⟩
-  have hE' : E' ⊆ U₁ ∪ U₂ := by
-    rintro (⟨k, a⟩ | ⟨j'', a⟩) hx <;> obtain ⟨hx, hi⟩ := mem_filter.mp hx <;>
-      rw [DagExRec.Wiring.mem_exRec] at hx
-    · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
-        DagExRec.Wiring.inExRec_ec] at hx
-      exact mem_union_left _ (mem_map.mpr ⟨(k, a), mem_product.mpr ⟨mem_filter.mpr
-        ⟨mem_univ _, hx.imp_right And.left⟩, mem_univ _⟩, rfl⟩)
-    · rw [show (Sum.inr ⟨j'', a⟩ : Site D.prog) = DagExRec.Site.gad j'' a from rfl,
-        DagExRec.Wiring.inExRec_gad] at hx
-      subst hx
-      have ha : idleLabK op.kind a = false := by
-        simpa using fun h => hi ((idleSite_gad_iff D.nodup hj a).mpr h)
-      exact mem_union_right _ (mem_map.mpr ⟨a, mem_filter.mpr ⟨mem_univ _, ha⟩, rfl⟩)
   have hKK : #K ≤ #Kin + #Kout := by
     rw [show K = Kin ∪ Kout by ext k; simp [K, Kin, Kout]]
     exact card_union_le _ _
-  have hU₁ : #U₁ = #K * 180 := by
-    simp [U₁, card_product]
   have hE'c : #E' ≤ #(univ.filter fun g : HLoc => idleLabK op.kind g = false) +
-      180 * (#Kin + #Kout) := by
-    refine (card_le_card hE').trans ((card_union_le _ _).trans ?_)
-    rw [hU₁, card_map]
-    nlinarith
+      180 * (#Kin + #Kout) :=
+    (card_exRec_not_idle_le D hj).trans (by rw [add_comm]; gcongr)
   have hcount : #(prunedPairs D j') ≤ (#E').choose 2 - #Kout * 16110 := by
     refine (card_le_card hsub).trans ?_
-    rw [card_sdiff_of_subset hR, card_powersetCard, hRcard]
+    rw [card_sdiff_of_subset hR, card_powersetCard, card_biUnion_ecPairs Kout]
   have ha : #Kin ≤ op.supp.length := card_in_le_supp D hj
   have hb : #Kout ≤ op.supp.length := card_out_le_supp D hj
   have hr := card_not_idleLabK op.kind

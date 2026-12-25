@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.FT.Transversal
+import FTQCLean.ForMathlib.Matrix.UnitaryPhase
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -1017,7 +1018,7 @@ noncomputable local instance {n : Type*} [Fintype n] [DecidableEq n] :
   NormedAlgebra.restrictScalars ℚ ℂ (Matrix n n ℂ)
 
 /-- The `ℓ²` operator norm of a unitary matrix is at most `1`. -/
-private theorem l2_opNorm_le_one_of_unitary {n : Type*} [Fintype n] [DecidableEq n]
+theorem l2_opNorm_le_one_of_unitary {n : Type*} [Fintype n] [DecidableEq n]
     {U : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) : ‖U‖ ≤ 1 := by
   have hsq : ‖U‖ * ‖U‖ = ‖(1 : Matrix n n ℂ)‖ := by
     rw [← Matrix.l2_opNorm_conjTranspose_mul_self U, unitary_conjTranspose_mul hU]
@@ -1072,7 +1073,7 @@ private theorem norm_pow_sub_pow_le {R : Type*} [NormedRing R] {X Y : R}
         _ = ((k + 2 : ℕ) : ℝ) * ‖X - Y‖ := by push_cast; ring
 
 /-- First-order difference quotient of `s ↦ NormedSpace.exp (s • B)` at `s = 0`. -/
-private theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableEq n]
+theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableEq n]
     (B : Matrix n n ℂ) {ε : ℕ → ℝ} (hε_pos : ∀ k, 0 < ε k)
     (hε_zero : Tendsto ε atTop (𝓝 0)) :
     Tendsto (fun k ↦ (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1)) atTop (𝓝 B) := by
@@ -1092,7 +1093,7 @@ private theorem tendsto_exp_smul_sub_one_div {n : Type*} [Fintype n] [DecidableE
 /-- Exponential limit lemma for unitary matrices: if `u_k = 1 + ε_k • B_k` are unitary with
 `ε_k > 0`, `ε_k → 0`, `B_k → B`, and `Bᴴ = -B`, then for every `t ≥ 0`,
 `(u_k) ^ ⌊t / ε_k⌋₊ → NormedSpace.exp (t • B)`. -/
-private theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
+theorem tendsto_pow_floor_exp {n : Type*} [Fintype n] [DecidableEq n]
     {u Bseq : ℕ → Matrix n n ℂ} {B : Matrix n n ℂ} {ε : ℕ → ℝ} {t : ℝ}
     (hu : ∀ k, u k ∈ Matrix.unitaryGroup n ℂ)
     (hε_pos : ∀ k, 0 < ε k) (hε_zero : Tendsto ε atTop (𝓝 0))
@@ -1460,14 +1461,6 @@ def transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [De
   {W | ∃ u : TransversalGroup Q, ∃ c : ℂ, ‖c‖ = 1 ∧
     (W : Matrix κ κ ℂ) = c • (logicalUnitary V u : Matrix κ κ ℂ)}
 
-/-- Scaling a unitary matrix by a unit-modulus complex scalar preserves unitarity. -/
-private theorem smul_mem_unitaryGroup {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {c : ℂ} (hc : ‖c‖ = 1) {W : Matrix κ κ ℂ} (hW : W ∈ Matrix.unitaryGroup κ ℂ) :
-    c • W ∈ Matrix.unitaryGroup κ ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, unitary_conjTranspose_mul hW,
-    star_mul_self_of_norm_eq_one hc, one_smul]
-
 /-- The phase-saturated transversal logical set is compact. -/
 theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ]
     [DecidableEq κ] (V : Encoder Q κ) :
@@ -1478,7 +1471,7 @@ theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [F
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : ℂ) 1)
   let Φ : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 → Matrix.unitaryGroup κ ℂ :=
     fun p ↦ ⟨p.2.val • (logicalUnitary V p.1 : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup (dist_zero_right p.2.val ▸ Metric.mem_sphere.mp p.2.property)
+      Matrix.smul_mem_unitaryGroup (dist_zero_right p.2.val ▸ Metric.mem_sphere.mp p.2.property)
         (logicalUnitary V p.1).property⟩
   have hΦ_cont : Continuous Φ := by
     refine Continuous.subtype_mk ?_ _
@@ -1632,7 +1625,7 @@ theorem exists_pos_dist_logicalAction {Q : QCode (∀ i, X i)} {κ : Type*} [Fin
   refine ⟨W, ε, hε_pos, fun u c hc ↦ ?_⟩
   let W' : Matrix.unitaryGroup κ ℂ :=
     ⟨c • (logicalUnitary V u : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup hc (logicalUnitary V u).property⟩
+      Matrix.smul_mem_unitaryGroup hc (logicalUnitary V u).property⟩
   have hW'_mem : W' ∈ transversalLogicalSet V := ⟨u, c, hc, rfl⟩
   have hnot_ball : W' ∉ Metric.ball W ε := fun hb ↦ hball hb hW'_mem
   rw [Metric.mem_ball, not_lt] at hnot_ball

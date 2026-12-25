@@ -110,19 +110,20 @@ theorem exists_runE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool)
     (fun _ _ _ hinv => hinv.1) (fun x y _ _ hne s hs => blk_disj x y hne s hs) P [] rfl
     ⟨s, 0⟩ ⟨X, 0⟩ ⟨0, 0⟩ (inv_initE hP β o Φ F hX) (fun _ => rfl)
 
-/-- **Lemma 14.5 and the frame decomposition in one picture, from every encoded initial point**:
-the decoded record of `FT(C)` from `X` (X picture), for the faults `F` confined to `Φ` and every
-tape `ω`, is the record of `C` from `s` with faults `G` at the bad locations and the tape
-`phHom ω + h`, where `G` and `h` depend on the faults only. -/
-theorem sim_picE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ : Finset (Site P)}
-    {F : Site P → PF} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ (G : L → PF) (h : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
-      ∀ (s : Q → Bool) (X : BQ P → Bool), EncP o s X → ∀ (ω : Site P → Bool) (l : L),
-        β l = false →
-        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l =
-          (run β P G (phHom P o ω + h) ⟨s, 0⟩).r l := by
-  obtain ⟨G, τ0, hG, hrun0, -⟩ := exists_run hP β o 0 hF
-  refine ⟨G, τ0, hG, fun s X hX ω l hl => ?_⟩
+omit [Fintype L] in
+/-- **The frame decomposition in one picture**: if the faults `G` with the tape `τ` simulate the X
+picture of `FT(C)` with the faults `F` from the zero point on the zero tape, then from every
+encoded point `X` of `s` and on every tape `ω` the decoded record of `FT(C)` is the record of `C`
+from `s` with the faults `G` and the tape `phHom ω + τ`. -/
+theorem pic_of_run [Finite L] (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool)
+    {F : Site P → PF} {G : L → PF} {τ0 : L → Bool}
+    (hrun0 : ∀ l, β l = false → (run β P G τ0 0).r l =
+      (track P β o (run (ftBasis P β o) (ftProg P) F 0 0).r).reg l)
+    {s : Q → Bool} {X : BQ P → Bool} (hX : EncP o s X) (ω : Site P → Bool) (l : L)
+    (hl : β l = false) :
+    (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l =
+      (run β P G (phHom P o ω + τ0) ⟨s, 0⟩).r l := by
+  have := Fintype.ofFinite L
   obtain ⟨G0, τ1, hG0, hrun1, hid⟩ := exists_runE hP β o (Φ := ∅) (F := 0) ω
     (fun _ _ => rfl) hX
   have hGz : ∀ l, G0 l = 0 := fun l => hG0 l (by rw [badS_empty]; exact Finset.notMem_empty l)
@@ -150,30 +151,46 @@ theorem sim_picE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ 
   rw [add_comm (phHom P o ω), this]
   rfl
 
+/-- **Lemma 14.5 and the frame decomposition in one picture, from every encoded initial point**:
+the decoded record of `FT(C)` from `X` (X picture), for the faults `F` confined to `Φ` and every
+tape `ω`, is the record of `C` from `s` with faults `G` at the bad locations and the tape
+`phHom ω + h`, where `G` and `h` depend on the faults only. -/
+theorem sim_picE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ : Finset (Site P)}
+    {F : Site P → PF} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ (G : L → PF) (h : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
+      ∀ (s : Q → Bool) (X : BQ P → Bool), EncP o s X → ∀ (ω : Site P → Bool) (l : L),
+        β l = false →
+        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l =
+          (run β P G (phHom P o ω + h) ⟨s, 0⟩).r l := by
+  obtain ⟨G, τ0, hG, hrun0, -⟩ := exists_run hP β o 0 hF
+  exact ⟨G, τ0, hG, fun _ _ => pic_of_run hP β o hrun0⟩
+
 end Pic
 
 section Circ
 
 variable {Out : Type}
 
-/-- **Lemma 14.5 for CSS circuits and a distance-5 code from every encoded initial point** (both
-pictures, with the frame decomposition): for every fault path `Φ` of `FT(C)` and Pauli faults `F`
-confined to it, there are Pauli faults `G` of `C` confined to the bad locations and a tape shift
-`h` such that for every point `(x, z)` of `C`, every point `(X, Z)` of `FT(C)` encoding it and
-every tape `ω` of `FT(C)`, the outcome of `FT(C)` run from `(X, Z)` is the outcome of `C` run
-from `(x, z)` with the faults `G` and the tape `piHom ω + h`. -/
-theorem exists_simE (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
-    {F : (ft o C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup Φ → G l = 0) ∧ ∃ h : C.L → Bool,
-      ∀ (x z : C.Q → Bool) (X Z : BQ C.prog → Bool), EncP o x X → EncP (!o) z Z →
-        ∀ ω, (ft o C).readout (grecord (ft o C) X Z F ω) =
-          C.readout (grecord C x z G (piHom C.prog C.basis o ω + h)) := by
-  obtain ⟨Gx, hx, cx, ex⟩ := sim_picE C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
-    fun s hs => by rw [hF s hs]; rfl
-  obtain ⟨Gz, hz, cz, ez⟩ := sim_picE C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
-    (F := fun s => (F s).2) fun s hs => by rw [hF s hs]; rfl
-  refine ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
-    fun l => if C.basis l then hx l else hz l, fun x z X Z hX hZ ω => ?_⟩
+/-- **Lemma 14.5 on the two pictures gives Lemma 14.5 on the outcomes**: if the faults `Gx`, `Gz`
+of `C` with the tape shifts `hx`, `hz` simulate the X and Z pictures of `FT(C)`, the outcome of
+`FT(C)` run from an encoded point is that of `C` run from the point with the faults `(Gx, Gz)`. -/
+theorem readout_of_pictures (o : Bool) (C : Circuit Out) {F : (ft o C).L → Fault}
+    {Gx Gz : C.L → PF} {hx hz : C.L → Bool}
+    (ex : ∀ (s : C.Q → Bool) (X : BQ C.prog → Bool), EncP o s X →
+      ∀ (ω : Site C.prog → Bool) (l : C.L), C.basis l = false →
+        (track C.prog C.basis o (run (ftBasis C.prog C.basis o) (ftProg C.prog)
+          (fun s => (F s).1) ω ⟨X, 0⟩).r).reg l =
+        (run C.basis C.prog Gx (phHom C.prog o ω + hx) ⟨s, 0⟩).r l)
+    (ez : ∀ (s : C.Q → Bool) (X : BQ C.prog → Bool), EncP (!o) s X →
+      ∀ (ω : Site C.prog → Bool) (l : C.L), (!C.basis l) = false →
+        (track C.prog (fun l => !C.basis l) (!o) (run (ftBasis C.prog (fun l => !C.basis l) (!o))
+          (ftProg C.prog) (fun s => (F s).2) ω ⟨X, 0⟩).r).reg l =
+        (run (fun l => !C.basis l) C.prog Gz (phHom C.prog (!o) ω + hz) ⟨s, 0⟩).r l)
+    {x z : C.Q → Bool} {X Z : BQ C.prog → Bool} (hX : EncP o x X) (hZ : EncP (!o) z Z)
+    (ω : (ft o C).L → Bool) :
+    (ft o C).readout (grecord (ft o C) X Z F ω) =
+      C.readout (grecord C x z (fun l => (Gx l, Gz l)) (piHom C.prog C.basis o ω +
+        fun l => if C.basis l then hx l else hz l)) := by
   have hdual : (fun s => !(ft o C).basis s) = ftBasis C.prog (fun l => !C.basis l) (!o) :=
     funext fun s => (ftBasis_dual C.prog C.basis o s).symm
   have tz : track C.prog (fun l => !C.basis l) (!o) (grecord (ft o C) X Z F ω) =
@@ -206,6 +223,26 @@ theorem exists_simE (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
     congr 1
     refine run_congr_w (fun x _ hx' => ?_) _
     simp [piHom, hx']
+
+/-- **Lemma 14.5 for CSS circuits and a distance-5 code from every encoded initial point** (both
+pictures, with the frame decomposition): for every fault path `Φ` of `FT(C)` and Pauli faults `F`
+confined to it, there are Pauli faults `G` of `C` confined to the bad locations and a tape shift
+`h` such that for every point `(x, z)` of `C`, every point `(X, Z)` of `FT(C)` encoding it and
+every tape `ω` of `FT(C)`, the outcome of `FT(C)` run from `(X, Z)` is the outcome of `C` run
+from `(x, z)` with the faults `G` and the tape `piHom ω + h`. -/
+theorem exists_simE (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
+    {F : (ft o C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup Φ → G l = 0) ∧ ∃ h : C.L → Bool,
+      ∀ (x z : C.Q → Bool) (X Z : BQ C.prog → Bool), EncP o x X → EncP (!o) z Z →
+        ∀ ω, (ft o C).readout (grecord (ft o C) X Z F ω) =
+          C.readout (grecord C x z G (piHom C.prog C.basis o ω + h)) := by
+  obtain ⟨Gx, hx, cx, ex⟩ := sim_picE C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
+    fun s hs => by rw [hF s hs]; rfl
+  obtain ⟨Gz, hz, cz, ez⟩ := sim_picE C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
+    (F := fun s => (F s).2) fun s hs => by rw [hF s hs]; rfl
+  exact ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
+    fun l => if C.basis l then hx l else hz l,
+    fun _ _ _ _ hX hZ => readout_of_pictures o C ex ez hX hZ⟩
 
 end Circ
 

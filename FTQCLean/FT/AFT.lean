@@ -1223,6 +1223,56 @@ theorem zhouThreshold_four_four :
   push_cast
   ring
 
+section ZhouModel
+
+variable {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
+    {M_sub B T n k c r d t : ℕ}
+
+/-- The model of SI Theorem 10: adjacency degree `Δ = 48 c r` and volume `M_sub B T (4 n - k)`. -/
+def zhouModel (P : DistProblem Con Obs ι) (hc : 1 ≤ c) (hr : 1 ≤ r) (hd : 0 < d) (ht : 0 < t)
+    (hdeg : ∀ v : ι, (P.adjGraph.neighborFinset v).card ≤ 48 * c * r)
+    (hspread : ∀ f : ι → F2, P.IsLogical f → d ≤ t * hammingNorm f)
+    (hvol : Fintype.card ι ≤ M_sub * B * T * (4 * n - k)) : AFTModel Con Obs ι where
+  problem := P
+  d := d
+  hd_pos := hd
+  t := t
+  ht_pos := ht
+  dist_spread := hspread
+  Δ := 48 * c * r
+  hΔ_pos := by nlinarith [Nat.mul_le_mul hc hr]
+  degree_le := hdeg
+  V := M_sub * B * T * (4 * n - k)
+  card_le := hvol
+
+variable (P : DistProblem Con Obs ι) (hc : 1 ≤ c) (hr : 1 ≤ r) (hd : 0 < d) (ht : 0 < t)
+    (hdeg : ∀ v : ι, (P.adjGraph.neighborFinset v).card ≤ 48 * c * r)
+    (hspread : ∀ f : ι → F2, P.IsLogical f → d ≤ t * hammingNorm f)
+    (hvol : Fintype.card ι ≤ M_sub * B * T * (4 * n - k))
+
+theorem threshold_zhouModel :
+    (zhouModel P hc hr hd ht hdeg hspread hvol).threshold = zhouThreshold c r := by
+  simp only [zhouModel, AFTModel.threshold, zhouThreshold]
+  congr 2
+  push_cast
+  ring
+
+theorem coeff_zhouModel (hkn : k ≤ 4 * n) :
+    ((zhouModel P hc hr hd ht hdeg hspread hvol).V : ℝ) /
+        (Real.exp 1 * ((zhouModel P hc hr hd ht hdeg hspread hvol).Δ : ℝ)) * 12 =
+      ((M_sub : ℝ) * (B : ℝ) * (T : ℝ) * (4 * (n : ℝ) - (k : ℝ))) /
+        (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) := by
+  simp only [zhouModel]
+  rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hkn, Nat.cast_mul, Nat.cast_ofNat,
+    Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat]
+  have hc_ne : (c : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have he_ne : Real.exp 1 ≠ 0 := Real.exp_ne_zero 1
+  field_simp [hc_ne, hr_ne, he_ne]
+  ring
+
+end ZhouModel
+
 /-- **Exact Printed Zhou et al. (`2406.17653v2`) SI Theorem 10**:
 for a spacetime decoding problem `P` on `ι` with bounded adjacency-graph degree `≤ 48 * c * r`,
 spacetime fault volume `|ι| ≤ M_sub * B * T * (4 * n - k)` (with `k ≤ 4 * n`), effective distance
@@ -1244,40 +1294,10 @@ theorem zhou_si_theorem_10 {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fin
       ((M_sub : ℝ) * (B : ℝ) * (T : ℝ) * (4 * (n : ℝ) - (k : ℝ))) /
         (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
         (p / zhouThreshold c r) ^ ((d : ℝ) / (2 * (t : ℝ))) := by
-  have hΔ_pos : 1 ≤ 48 * c * r := by
-    calc 1 ≤ 48 * 1 := by decide
-      _ ≤ 48 * (c * r) := Nat.mul_le_mul_left 48 (Nat.mul_le_mul hc hr)
-      _ = 48 * c * r := by ring
-  let M : AFTModel Con Obs ι :=
-    { problem := P
-      d := d
-      hd_pos := hd
-      t := t
-      ht_pos := ht
-      dist_spread := hspread
-      Δ := 48 * c * r
-      hΔ_pos := hΔ_pos
-      degree_le := hdeg
-      V := M_sub * B * T * (4 * n - k)
-      card_le := hvol }
-  have hp0_eq : M.threshold = zhouThreshold c r := by
-    simp only [M, AFTModel.threshold, zhouThreshold]
-    congr 2
-    push_cast
-    ring
-  have hbound := M.prob_logicalFail_le_twelve hdec hw hp0 (hp0_eq.symm ▸ hp)
-  have hcoef : (M.V : ℝ) / (Real.exp 1 * (M.Δ : ℝ)) * 12 =
-      ((M_sub : ℝ) * (B : ℝ) * (T : ℝ) * (4 * (n : ℝ) - (k : ℝ))) /
-        (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) := by
-    simp only [M]
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hkn, Nat.cast_mul, Nat.cast_ofNat,
-      Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat]
-    have hc_ne : (c : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have he_ne : Real.exp 1 ≠ 0 := Real.exp_ne_zero 1
-    field_simp [hc_ne, hr_ne, he_ne]
-    ring
-  rw [hp0_eq, hcoef] at hbound
+  have hp0_eq := threshold_zhouModel P hc hr hd ht hdeg hspread hvol
+  have hbound := (zhouModel P hc hr hd ht hdeg hspread hvol).prob_logicalFail_le_twelve
+    hdec hw hp0 (hp0_eq.symm ▸ hp)
+  rw [hp0_eq, coeff_zhouModel P hc hr hd ht hdeg hspread hvol hkn] at hbound
   exact hbound
 
 /-- **Zhou et al. SI Theorem 10 (integer floor exponent `(p / p₀) ^ (d_eff / 2)` form)**:
@@ -1296,40 +1316,10 @@ theorem zhou_si_theorem_10_nat {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] 
       ((M_sub : ℝ) * (B : ℝ) * (T : ℝ) * (4 * (n : ℝ) - (k : ℝ))) /
         (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) *
         (p / zhouThreshold c r) ^ (((d + t - 1) / t) / 2) := by
-  have hΔ_pos : 1 ≤ 48 * c * r := by
-    calc 1 ≤ 48 * 1 := by decide
-      _ ≤ 48 * (c * r) := Nat.mul_le_mul_left 48 (Nat.mul_le_mul hc hr)
-      _ = 48 * c * r := by ring
-  let M : AFTModel Con Obs ι :=
-    { problem := P
-      d := d
-      hd_pos := hd
-      t := t
-      ht_pos := ht
-      dist_spread := hspread
-      Δ := 48 * c * r
-      hΔ_pos := hΔ_pos
-      degree_le := hdeg
-      V := M_sub * B * T * (4 * n - k)
-      card_le := hvol }
-  have hp0_eq : M.threshold = zhouThreshold c r := by
-    simp only [M, AFTModel.threshold, zhouThreshold]
-    congr 2
-    push_cast
-    ring
-  have hbound := M.prob_logicalFail_le_twelve_nat hdec hw hp0 (hp0_eq.symm ▸ hp)
-  have hcoef : (M.V : ℝ) / (Real.exp 1 * (M.Δ : ℝ)) * 12 =
-      ((M_sub : ℝ) * (B : ℝ) * (T : ℝ) * (4 * (n : ℝ) - (k : ℝ))) /
-        (4 * Real.exp 1 * (c : ℝ) * (r : ℝ)) := by
-    simp only [M]
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hkn, Nat.cast_mul, Nat.cast_ofNat,
-      Nat.cast_mul, Nat.cast_mul, Nat.cast_ofNat]
-    have hc_ne : (c : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have hr_ne : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have he_ne : Real.exp 1 ≠ 0 := Real.exp_ne_zero 1
-    field_simp [hc_ne, hr_ne, he_ne]
-    ring
-  rw [hp0_eq, hcoef] at hbound
+  have hp0_eq := threshold_zhouModel P hc hr hd ht hdeg hspread hvol
+  have hbound := (zhouModel P hc hr hd ht hdeg hspread hvol).prob_logicalFail_le_twelve_nat
+    hdec hw hp0 (hp0_eq.symm ▸ hp)
+  rw [hp0_eq, coeff_zhouModel P hc hr hd ht hdeg hspread hvol hkn] at hbound
   exact hbound
 
 /-- **Zhou et al. (`2406.17653v2`) SI Theorem 11 (surface-code parameters `c = 4, r = 4, t = 2`)**:
@@ -1389,25 +1379,13 @@ theorem tendsto_zero_of_poly_in_dist {Δ a : ℕ} {A r : ℝ}
       (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right (hV m) hden.le) (pow_nonneg hr0 _))
       h1r.le
 
-/-- **Asymptotic AFT Threshold Limit (`AFT.tendsto_zero`)**: for any code family with fixed bounded
-degree `Δ ≥ 1`, linearly growing effective distance `m / t ≤ d_eff m` (`0 < t`), polynomial
-spacetime volume `0 ≤ V m ≤ A * m ^ a`, and fixed physical fault rate `0 ≤ p < (2 * e * Δ)⁻²`,
-the AFT logical failure bound tends to `0` as `m → ∞`. -/
-theorem tendsto_zero {Δ t a : ℕ} {A p : ℝ}
-    {V : ℕ → ℝ} {d_eff : ℕ → ℕ}
-    (hΔ : 1 ≤ Δ) (ht : 0 < t) (hA : 0 ≤ A)
-    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹)
+private theorem tendsto_bound_of_ratio_lt_one {Δ t a : ℕ} {A r : ℝ} {V : ℕ → ℝ} {d_eff : ℕ → ℕ}
+    (hΔ : 1 ≤ Δ) (ht : 0 < t) (hA : 0 ≤ A) (hr0 : 0 ≤ r) (hr1 : r < 1)
     (hV0 : ∀ m, 0 ≤ V m) (hV : ∀ m, V m ≤ A * (m : ℝ) ^ a)
     (hd : ∀ m, m / t ≤ d_eff m) :
     Filter.Tendsto
-      (fun m : ℕ =>
-        V m / (Real.exp 1 * (Δ : ℝ)) *
-          (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d_eff m /
-          (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p))
+      (fun m : ℕ => V m / (Real.exp 1 * (Δ : ℝ)) * r ^ d_eff m / (1 - r))
       Filter.atTop (nhds 0) := by
-  set r : ℝ := 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p
-  have hr0 : 0 ≤ r := by positivity
-  have hr1 : r < 1 := two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ hp0 hp
   have hΔpos : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
   have hden : 0 < Real.exp 1 * (Δ : ℝ) := by positivity
   have h1r : 0 < 1 - r := sub_pos.2 hr1
@@ -1458,6 +1436,25 @@ theorem tendsto_zero {Δ t a : ℕ} {A p : ℝ}
     refine div_le_div_of_nonneg_right ?_ h1r.le
     exact mul_le_mul (div_le_div_of_nonneg_right hVm hden.le) hpow_r
       (pow_nonneg hr0 _) (div_nonneg (by positivity) hden.le)
+
+/-- **Asymptotic AFT Threshold Limit (`AFT.tendsto_zero`)**: for any code family with fixed bounded
+degree `Δ ≥ 1`, linearly growing effective distance `m / t ≤ d_eff m` (`0 < t`), polynomial
+spacetime volume `0 ≤ V m ≤ A * m ^ a`, and fixed physical fault rate `0 ≤ p < (2 * e * Δ)⁻²`,
+the AFT logical failure bound tends to `0` as `m → ∞`. -/
+theorem tendsto_zero {Δ t a : ℕ} {A p : ℝ}
+    {V : ℕ → ℝ} {d_eff : ℕ → ℕ}
+    (hΔ : 1 ≤ Δ) (ht : 0 < t) (hA : 0 ≤ A)
+    (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹)
+    (hV0 : ∀ m, 0 ≤ V m) (hV : ∀ m, V m ≤ A * (m : ℝ) ^ a)
+    (hd : ∀ m, m / t ≤ d_eff m) :
+    Filter.Tendsto
+      (fun m : ℕ =>
+        V m / (Real.exp 1 * (Δ : ℝ)) *
+          (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d_eff m /
+          (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p))
+      Filter.atTop (nhds 0) := by
+  exact tendsto_bound_of_ratio_lt_one hΔ ht hA (by positivity)
+    (two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq hΔ hp0 hp) hV0 hV hd
 
 end AFTThreshold
 
@@ -1725,11 +1722,6 @@ theorem hammingNorm_surfaceCodeXLog (m : ℕ) :
     exact Finset.sum_eq_zero fun y _ => by simp [hx]
   · intro h; exact absurd (Finset.mem_univ _) h
 
-theorem surfaceCodeXLog_mem_C_Z_dual (m : ℕ) :
-    surfaceCodeXLog m ∈ (surfaceCode m).C_Z.dual := by
-  rw [← ofGenerator_surfaceCodeHZ, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-  exact surfaceCodeHZ_mulVec_xLog m
-
 theorem surfaceCodeZLog_mem_C_X_dual (m : ℕ) :
     surfaceCodeZLog m ∈ (surfaceCode m).C_X.dual := by
   rw [← ofGenerator_surfaceCodeHX, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
@@ -1772,13 +1764,6 @@ def surfaceCodeMemoryPaulis (m T : ℕ) : List (Pauli (SurfaceQubit m)) :=
 `cssRepeatMeasCircuit (surfaceCodeHX m) (surfaceCodeHZ m) (T + 1) ++ [.mpp (Pauli.ofZ zLog)]`). -/
 def surfaceCodeMemoryCircuit (m T : ℕ) : FlatCircuit (SurfaceQubit m) :=
   (surfaceCodeMemoryPaulis m T).map CircuitInstr.mpp
-
-theorem surfaceCodeMemoryCircuit_eq_append (m T : ℕ) :
-    surfaceCodeMemoryCircuit m T =
-      cssRepeatMeasCircuit (surfaceCodeHX m) (surfaceCodeHZ m) (T + 1) ++
-        [.mpp (Pauli.ofZ (surfaceCodeZLog m))] := by
-  simp [surfaceCodeMemoryCircuit, cssRepeatMeasCircuit, repeatMeasCircuit,
-    surfaceCodeMemoryPaulis, surfaceCodeChecks]
 
 @[simp] theorem length_surfaceCodeMemoryCircuit (m T : ℕ) :
     (surfaceCodeMemoryCircuit m T).length = (T + 1) * surfaceNumChecks m + 1 := by
@@ -2613,6 +2598,34 @@ theorem surfaceCode_zhou_theorem_10 (m T : ℕ)
     push_cast; ring
   rwa [hnum, hden, hexp] at h
 
+private theorem tendsto_surfaceCode_aft_bound {C_T : ℝ} {b : ℕ} {T : ℕ → ℕ} {r : ℝ}
+    (hCT : 0 ≤ C_T) (hT : ∀ m, ((T m + 1 : ℕ) : ℝ) ≤ C_T * ((m + 1 : ℕ) : ℝ) ^ b)
+    (hr0 : 0 ≤ r) (hr : r < 1) :
+    Filter.Tendsto
+      (fun m : ℕ =>
+        (((T m + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ) / (52 * Real.exp 1) *
+          r ^ (m + 1) / (1 - r))
+      Filter.atTop (nhds 0) := by
+  have h52 : Real.exp 1 * ((52 : ℕ) : ℝ) = 52 * Real.exp 1 := by push_cast; ring
+  have hmain := tendsto_zero_of_poly_in_dist (Δ := 52) (a := b + 2) (A := 8 * C_T)
+    (r := r)
+    (V := fun m => (((T m + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ))
+    (d_eff := fun m => m + 1) (by decide) hr0 hr
+    (fun m => Nat.cast_nonneg _)
+    (fun m => by
+      have h4n : ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ) ≤ 8 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
+        have hnat : 4 * ((m + 1) ^ 2 + m ^ 2) - 1 ≤ 8 * (m + 1) ^ 2 := by
+          have : m ^ 2 ≤ (m + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ m) 2
+          omega
+        exact_mod_cast hnat
+      rw [Nat.cast_mul]
+      calc ((T m + 1 : ℕ) : ℝ) * ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ)
+          ≤ (C_T * ((m + 1 : ℕ) : ℝ) ^ b) * (8 * ((m + 1 : ℕ) : ℝ) ^ 2) :=
+            mul_le_mul (hT m) h4n (Nat.cast_nonneg _) (by positivity)
+        _ = 8 * C_T * ((m + 1 : ℕ) : ℝ) ^ (b + 2) := by rw [pow_add]; ring)
+    (Filter.tendsto_add_atTop_nat 1)
+  simpa only [h52] using hmain
+
 /-- **Asymptotic AFT exponential suppression on `surfaceCode m`**: for any polynomially growing
 circuit depth `T(m) + 1 ≤ C_T * (m + 1) ^ b` (covering both constant-depth AFT `b = 0` and
 `O(d)`-depth memory `b = 1`) and any fixed physical rate `0 ≤ p < (104 * e)⁻²`, the surface-code
@@ -2631,27 +2644,9 @@ theorem surfaceCode_aft_tendsto_zero {C_T : ℝ} {b : ℕ} {T : ℕ → ℕ} {p 
       have heq : (2 * Real.exp 1 * ((52 : ℕ) : ℝ)) ^ 2 = (104 * Real.exp 1) ^ 2 := by
         push_cast; ring
       rwa [heq])
-  have h104 : 2 * Real.exp 1 * ((52 : ℕ) : ℝ) * Real.sqrt p =
-      104 * Real.exp 1 * Real.sqrt p := by push_cast; ring
-  have h52 : Real.exp 1 * ((52 : ℕ) : ℝ) = 52 * Real.exp 1 := by push_cast; ring
-  have hmain := tendsto_zero_of_poly_in_dist (Δ := 52) (a := b + 2) (A := 8 * C_T)
-    (r := 104 * Real.exp 1 * Real.sqrt p)
-    (V := fun m => (((T m + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ))
-    (d_eff := fun m => m + 1) (by decide) (by positivity) (h104 ▸ hr1)
-    (fun m => Nat.cast_nonneg _)
-    (fun m => by
-      have h4n : ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ) ≤ 8 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
-        have hnat : 4 * ((m + 1) ^ 2 + m ^ 2) - 1 ≤ 8 * (m + 1) ^ 2 := by
-          have : m ^ 2 ≤ (m + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ m) 2
-          omega
-        exact_mod_cast hnat
-      rw [Nat.cast_mul]
-      calc ((T m + 1 : ℕ) : ℝ) * ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ)
-          ≤ (C_T * ((m + 1 : ℕ) : ℝ) ^ b) * (8 * ((m + 1 : ℕ) : ℝ) ^ 2) :=
-            mul_le_mul (hT m) h4n (Nat.cast_nonneg _) (by positivity)
-        _ = 8 * C_T * ((m + 1 : ℕ) : ℝ) ^ (b + 2) := by rw [pow_add]; ring)
-    (Filter.tendsto_add_atTop_nat 1)
-  simpa only [h52] using hmain
+  exact tendsto_surfaceCode_aft_bound hCT hT (by positivity) (by
+    rwa [show 2 * Real.exp 1 * ((52 : ℕ) : ℝ) * Real.sqrt p = 104 * Real.exp 1 * Real.sqrt p by
+      push_cast; ring] at hr1)
 
 end SurfaceCodeInstantiation
 
@@ -2811,55 +2806,7 @@ theorem tendsto_zero_erasure {Δ t a : ℕ} {A pE pP : ℝ}
           (Real.exp 1 * (Δ : ℝ) * (pE + 2 * Real.sqrt pP)) ^ d_eff m /
           (1 - Real.exp 1 * (Δ : ℝ) * (pE + 2 * Real.sqrt pP)))
       Filter.atTop (nhds 0) := by
-  set r : ℝ := Real.exp 1 * (Δ : ℝ) * (pE + 2 * Real.sqrt pP)
-  have hΔpos : (0 : ℝ) < Δ := Nat.cast_pos.2 (by omega)
-  have hden : 0 < Real.exp 1 * (Δ : ℝ) := by positivity
-  have hr0 : 0 ≤ r := by positivity
-  have h1r : 0 < 1 - r := sub_pos.2 hr
-  have hdiv_tendsto : Filter.Tendsto (fun m : ℕ => m / t) Filter.atTop Filter.atTop := by
-    rw [Filter.tendsto_atTop_atTop]
-    intro b
-    refine ⟨b * t, fun m hm => (Nat.le_div_iff_mul_le ht).2 hm⟩
-  have hbase : Filter.Tendsto (fun k : ℕ => (k : ℝ) ^ a * r ^ k) Filter.atTop (nhds 0) :=
-    tendsto_pow_const_mul_const_pow_of_lt_one a hr0 hr
-  have htop : Filter.Tendsto
-      (fun m : ℕ =>
-        (A * (2 * (t : ℝ)) ^ a / (Real.exp 1 * (Δ : ℝ) * (1 - r))) *
-          (((m / t : ℕ) : ℝ) ^ a * r ^ (m / t)))
-      Filter.atTop (nhds 0) := by
-    simpa using (hbase.comp hdiv_tendsto).const_mul
-      (A * (2 * (t : ℝ)) ^ a / (Real.exp 1 * (Δ : ℝ) * (1 - r)))
-  refine squeeze_zero' ?_ ?_ htop
-  · exact Filter.Eventually.of_forall fun m =>
-      div_nonneg (mul_nonneg (div_nonneg (hV0 m) hden.le) (pow_nonneg hr0 _)) h1r.le
-  · refine Filter.eventually_atTop.2 ⟨t, fun m hm => ?_⟩
-    have hk1 : 1 ≤ m / t := Nat.div_pos hm ht
-    have hmlt : m ≤ 2 * t * (m / t) := by
-      have hlt := Nat.lt_mul_div_succ m ht
-      have : m / t + 1 ≤ 2 * (m / t) := by omega
-      calc m ≤ t * (m / t + 1) := hlt.le
-        _ ≤ t * (2 * (m / t)) := Nat.mul_le_mul_left t this
-        _ = 2 * t * (m / t) := by ring
-    have hm_cast : (m : ℝ) ≤ (2 * (t : ℝ)) * ((m / t : ℕ) : ℝ) := by exact_mod_cast hmlt
-    have hpow_m : (m : ℝ) ^ a ≤ (2 * (t : ℝ)) ^ a * ((m / t : ℕ) : ℝ) ^ a := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ (Nat.cast_nonneg m) hm_cast a
-    have hVm : V m ≤ A * (2 * (t : ℝ)) ^ a * ((m / t : ℕ) : ℝ) ^ a := by
-      calc V m ≤ A * (m : ℝ) ^ a := hV m
-        _ ≤ A * ((2 * (t : ℝ)) ^ a * ((m / t : ℕ) : ℝ) ^ a) :=
-            mul_le_mul_of_nonneg_left hpow_m hA
-        _ = A * (2 * (t : ℝ)) ^ a * ((m / t : ℕ) : ℝ) ^ a := by ring
-    have hpow_r : r ^ d_eff m ≤ r ^ (m / t) := pow_le_pow_of_le_one hr0 hr.le (hd m)
-    have hrew :
-        (A * (2 * (t : ℝ)) ^ a / (Real.exp 1 * (Δ : ℝ) * (1 - r))) *
-            (((m / t : ℕ) : ℝ) ^ a * r ^ (m / t)) =
-          (A * (2 * (t : ℝ)) ^ a * ((m / t : ℕ) : ℝ) ^ a) / (Real.exp 1 * (Δ : ℝ)) *
-            r ^ (m / t) / (1 - r) := by
-      field_simp [hden.ne', h1r.ne']
-    rw [hrew]
-    refine div_le_div_of_nonneg_right ?_ h1r.le
-    exact mul_le_mul (div_le_div_of_nonneg_right hVm hden.le) hpow_r
-      (pow_nonneg hr0 _) (div_nonneg (by positivity) hden.le)
+  exact tendsto_bound_of_ratio_lt_one hΔ ht hA (by positivity) hr hV0 hV hd
 
 /-- **Certified heralded-erasure AFT threshold on `surfaceCode m`**: for any `m, T : ℕ`, any
 erasure-cluster-halving (in particular erasure-aware minimum-weight) decoder on
@@ -2896,25 +2843,7 @@ theorem surfaceCode_aft_erasure_tendsto_zero {C_T : ℝ} {b : ℕ} {T : ℕ → 
           (52 * Real.exp 1 * (pE + 2 * Real.sqrt pP)) ^ (m + 1) /
           (1 - 52 * Real.exp 1 * (pE + 2 * Real.sqrt pP)))
       Filter.atTop (nhds 0) := by
-  have h52 : Real.exp 1 * ((52 : ℕ) : ℝ) = 52 * Real.exp 1 := by push_cast; ring
-  have hmain := tendsto_zero_of_poly_in_dist (Δ := 52) (a := b + 2) (A := 8 * C_T)
-    (r := 52 * Real.exp 1 * (pE + 2 * Real.sqrt pP))
-    (V := fun m => (((T m + 1) * (4 * ((m + 1) ^ 2 + m ^ 2) - 1) : ℕ) : ℝ))
-    (d_eff := fun m => m + 1) (by decide) (by positivity) hr
-    (fun m => Nat.cast_nonneg _)
-    (fun m => by
-      have h4n : ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ) ≤ 8 * ((m + 1 : ℕ) : ℝ) ^ 2 := by
-        have hnat : 4 * ((m + 1) ^ 2 + m ^ 2) - 1 ≤ 8 * (m + 1) ^ 2 := by
-          have : m ^ 2 ≤ (m + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ m) 2
-          omega
-        exact_mod_cast hnat
-      rw [Nat.cast_mul]
-      calc ((T m + 1 : ℕ) : ℝ) * ((4 * ((m + 1) ^ 2 + m ^ 2) - 1 : ℕ) : ℝ)
-          ≤ (C_T * ((m + 1 : ℕ) : ℝ) ^ b) * (8 * ((m + 1 : ℕ) : ℝ) ^ 2) :=
-            mul_le_mul (hT m) h4n (Nat.cast_nonneg _) (by positivity)
-        _ = 8 * C_T * ((m + 1 : ℕ) : ℝ) ^ (b + 2) := by rw [pow_add]; ring)
-    (Filter.tendsto_add_atTop_nat 1)
-  simpa only [h52] using hmain
+  exact tendsto_surfaceCode_aft_bound hCT hT (by positivity) hr
 
 end ErasureAFT
 

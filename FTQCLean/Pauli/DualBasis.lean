@@ -133,11 +133,6 @@ omit [DecidableEq κ] in
     coord b x (j, i) = b.repr (x j) i :=
   rfl
 
-omit [DecidableEq κ] in
-theorem coord_symm_apply (b : Basis κ K L) (y : ι × κ → K) (j : ι) :
-    (coord b).symm y j = ∑ i, y (j, i) • b i := by
-  simp [coord, Basis.equivFun_symm_apply]
-
 /-- The trace of a dot product is the dot product of the coordinates, the `Z` exponents taken in
 the dual basis and the `X` exponents in the primal basis. -/
 theorem trace_dotProduct [Fintype ι] (z x : ι → L) :

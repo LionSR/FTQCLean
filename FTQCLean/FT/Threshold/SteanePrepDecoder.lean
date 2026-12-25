@@ -32,51 +32,11 @@ theorem ideal_encoded (a : Axis) : ideal a = BareRead.encode (basisKet a) := by
     rfl
   exact (congrArg (basisMap a) vacuum.symm).trans (BareRead.rotated a _)
 
-theorem normal_encode (N : Normal) (z : F2 → ℂ) :
-    act N.val (BareRead.encode z) = BareRead.encode (Bare.matrix (Bare.project N) *ᵥ z) := by
-  change (Pauli.toMatrix N.val).mulVecLin (BareRead.encode z) = _
-  simp only [BareRead.encode, map_sum, map_smul, mulVecLin_apply,
-    ← show ∀ b, act N.val (bitKet b) = Pauli.toMatrix N.val *ᵥ bitKet b from fun _ => rfl,
-    Bare.normal_column, smul_sum, smul_smul, mulVec, dotProduct, sum_smul]
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by rw [mul_comm]
-
 private theorem ideal_mem (a : Axis) : ideal a ∈ code.codeSpace := by
   have hz := code.codeSpace.smul_mem scale (Gadget.steaneZeroState_mem_codeSpace css)
   cases a
   · exact hz
   · exact hadamard_encoded hz
-
-theorem decoded_frame (a : Axis) (v : Seed) (s : Sector) :
-    decodeAt s (act (frame a v) (ideal a)) = if s = syndromeOf (frame a v)
-      then BareRead.encode (Bare.matrix (label a v) *ᵥ basisKet a) else 0 := by
-  let P := frame a v
-  let y : code.codeSpace := ⟨act (normal P).val (ideal a),
-    StabCode.toMatrix_mulVec_mem_codeSpace (normal P).property (ideal_mem a)⟩
-  have split : act P (ideal a) = act (representative (syndromeOf P)) y.val := by
-    change _ = act _ (act ((representative (syndromeOf P))⁻¹ * P) _)
-    rw [← act_mul, mul_inv_cancel_left]
-  have coords : sectorCoordinates (act P (ideal a)) = Pi.single (syndromeOf P) y := by
-    apply sectorCoordinates.symm.injective
-    change assemble (sectorCoordinates _) = assemble _
-    rw [assemble_coordinates, assemble_single, split]
-  change (sectorCoordinates (act P (ideal a)) s).val = _
-  rw [coords]
-  by_cases same : s = syndromeOf P
-  · subst s
-    rw [Pi.single_eq_same, ite_eq_left rfl]
-    change act (normal P).val (ideal a) = _
-    rw [ideal_encoded, normal_encode]
-    rfl
-  · simp [same, P] at *
-
-theorem decoded_branch (a : Axis) (v : Seed) (p : (instrument a v).Index) (d : JointKet)
-    (s : Sector) :
-    let r := records a v p
-    decodeAt s ((instrument a v).kraus KrausGate.ev p *ᵥ d) =
-      (d r.1 * weight v.history r.2) • if s = syndromeOf (frame a v)
-        then BareRead.encode (Bare.matrix (label a v) *ᵥ basisKet a) else 0 := by
-  rw [instrument_kraus, map_smul, decoded_frame]
 
 private theorem whole_le (v : BareRead.Bank) :
     (BareRead.whole v).weight ≤ (finishSites v).card := by

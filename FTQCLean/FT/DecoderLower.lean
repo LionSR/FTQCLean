@@ -114,13 +114,7 @@ theorem le_tvDist_mixedDecodedOutLaw_pairs {Q D O : Type} [Fintype Q] [Decidable
     (hB : ∀ E ∈ B, (dem c δ Λ).IsLogical (F2.indicator E + F2.indicator (π E))) :
     ∑ E ∈ B, min (w E) (w (π E)) ≤
       tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
-  rw [liftIdeal_delta]
-  have hfun : (fun E : Finset Λ.Mech => decodedOutLaw c δ Λ dec d₀ ρ (F2.indicator E)) =
-      fun E => delta (decodeDetObs (dem c δ Λ) dec d₀
-        (d₀ + (dem c δ Λ).H *ᵥ F2.indicator E, o₀ + (dem c δ Λ).L *ᵥ F2.indicator E)) :=
-    funext fun E => decodedOutLaw_eq_delta_of_det c δ Λ dec ρ d₀ o₀ hdet _
-  unfold mixedDecodedOutLaw
-  rw [hfun]
+  rw [liftIdeal_delta, mixedDecodedOutLaw_eq_of_det c δ Λ dec ρ d₀ o₀ hdet]
   exact le_tvDist_mixedLaw_delta_pairs hw0 hw1 _ _ B π hπ hπB fun E hE =>
     decodeDetObs_ne_or_ne _ dec d₀ o₀ (hB E hE)
 

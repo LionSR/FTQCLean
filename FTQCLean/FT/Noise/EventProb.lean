@@ -33,10 +33,6 @@ theorem sum_filter_eq_eventProb (w : Finset Loc → ℝ) (R : Finset Loc → Pro
   unfold eventProb
   congr!
 
-theorem eventProb_nonneg {w : Finset Loc → ℝ} (hw : ∀ Φ, 0 ≤ w Φ) (R : Finset Loc → Prop) :
-    0 ≤ eventProb w R :=
-  sum_nonneg fun Φ _ => hw Φ
-
 theorem eventProb_mono {w : Finset Loc → ℝ} (hw : ∀ Φ, 0 ≤ w Φ) {R R' : Finset Loc → Prop}
     (h : ∀ Φ, R Φ → R' Φ) : eventProb w R ≤ eventProb w R' := by
   classical

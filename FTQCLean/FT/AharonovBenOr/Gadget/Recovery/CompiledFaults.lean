@@ -115,15 +115,6 @@ theorem dataWeyl_zero (ψ : R × W → ℂ) : dataWeyl 0 0 ψ = ψ := by
   funext y
   simp [dataWeyl]
 
-omit [DecidableEq I] in
-theorem radius_le_minDist (α : W) (hα : Function.Injective α) {k q : ℕ}
-    (hk : 1 ≤ k) (h : 2 * q + k ≤ Fintype.card I) :
-    ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α k : Set W) := by
-  have hm := minDist_reedSolomon hα hk (by omega : k ≤ Fintype.card I)
-  have hc : ((2 * q + 1 : ℕ) : ℕ∞) + (k : ℕ∞) ≤ Fintype.card I + 1 := by
-    exact_mod_cast (show 2 * q + 1 + k ≤ Fintype.card I + 1 by omega)
-  exact (ENat.add_le_add_iff_right (ENat.natCast_ne_top k)).mp (hm ▸ hc)
-
 private theorem radius_mono (q n : ℕ) (h : n ≤ q) :
     ((2 * n + 1 : ℕ) : ℕ∞) ≤ ((2 * q + 1 : ℕ) : ℕ∞) := by
   exact_mod_cast (show 2 * n + 1 ≤ 2 * q + 1 by omega)
@@ -211,8 +202,8 @@ theorem run_weyl (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
   have hC : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C := by
     simpa only [c, v, C, show Fintype.card I - d = 2 * d + 1 by omega] using
       polynomial_rotated_support α hα h₀ (d := d) (by omega) ψ
-  have hBX := radius_le_minDist p α hα (k := d + 1) (q := d) (by omega) (by omega)
-  have hCZ := radius_le_minDist p α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
+  have hBX := radius_le_minDist α hα (k := d + 1) (q := d) (by omega) (by omega)
+  have hCZ := radius_le_minDist α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
   change phaseRun p sZ C (d / 2) c bZ (keepEarlierPorts
     (ditRun p sX B d bX (dataWeyl a z v))) = _
   rw [ditRun_weyl p sX B d a z bX ha hBX v hB, keepEarlierPorts_dataWeyl,
@@ -375,8 +366,8 @@ theorem Fault.recovered (f : Fault p sX sZ α d) (hα : Function.Injective α)
   have hC : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C := by
     simpa only [c, v, C, show Fintype.card I - d = 2 * d + 1 by omega] using
       polynomial_rotated_support α hα h₀ (d := d) (by omega) ψ
-  have hBX := radius_le_minDist p α hα (k := d + 1) (q := d) (by omega) (by omega)
-  have hCZ := radius_le_minDist p α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
+  have hBX := radius_le_minDist α hα (k := d + 1) (q := d) (by omega) (by omega)
+  have hCZ := radius_le_minDist α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
   cases f with
   | inl fX =>
     let ψX : R × B → ℂ := fun y => v (y.1, y.2.val)

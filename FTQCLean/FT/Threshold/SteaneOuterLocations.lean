@@ -34,10 +34,6 @@ def innerWire : OuterSite → Wire
   unfold slot
   split <;> rfl
 
-theorem shared_pair (k : Fin 9) (i : Wire) :
-    slot k (outerPair k).1 i = .inl (k,i) ∧ slot k (outerPair k).2 i = .inl (k,i) := by
-  simp [slot]
-
 def clock : Address → Nat
   | .lower _ _ (.inl k) => Layout.factoryClock k
   | .lower _ _ (.inr _) => 19

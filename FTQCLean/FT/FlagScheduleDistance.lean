@@ -33,6 +33,8 @@ schedule `threeFlagSix` with three flags on six gates satisfies the core for fiv
   distance `2 t + 1`.
 * `PauliFrame.FlagSchedule.Core.of_pred`: the core for `w - 1` faults gives the core for any
   number of faults.
+* `PauliFrame.FlagCircuit.schedErrors_add_of_bound`: the pair bound from any bound on the
+  configurations with trivial flags.
 * `PauliFrame.FlagCircuit.schedErrors_add`: the pair bound for a schedule with the core for
   `w - 1` faults.
 * `PauliFrame.threeFlagSix_core_five`: three flags on six gates satisfy the core for five faults.
@@ -146,11 +148,20 @@ namespace FlagCircuit
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w nf nc : ℕ} (C : FlagCircuit ι w)
   (σ : FlagSchedule w nf nc)
 
-/-- **Two flagged errors with the same flags** of a schedule with the core for `w - 1` faults add
-up, up to the measured Pauli, to an operator of weight at most the number of faults. -/
-theorem schedErrors_add (hσ : σ.Core (w - 1)) {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
-    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') :
-    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ v + v' := by
+/-- **Two flagged errors with the same flags** add up, up to the measured Pauli, to an operator of
+weight at most `B` of the number of faults, if every configuration of `n ≤ N` faulty locations
+with trivial flags has, up to the measured Pauli, its hook pattern and its faulty gates on at most
+`B n` gates. -/
+theorem schedErrors_add_of_bound {N : ℕ} {B : ℕ → ℕ} (hB : Monotone B)
+    (hcore : ∀ (S : Finset (Fin w)) (kx : Fin w → F2), (∀ k, kx k ≠ 0 → k ∈ S) →
+      ∀ (cA cF : Fin nc → F2) (pF fF : Fin nf → F2),
+      S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF ≤ N →
+      σ.flagOf kx cA cF pF fF = 0 →
+      ∃ a : F2, ((univ.filter fun k => σ.hookPatOf kx cA k + a ≠ 0) ∪ S).card ≤
+        B (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF))
+    {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
+    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') (hv : v + v' ≤ N) :
+    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ B (v + v') := by
   obtain ⟨φ, rfl, hfl, rfl⟩ := hh
   obtain ⟨φ', rfl, hfl', rfl⟩ := hh'
   set S₁ := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS₁
@@ -183,9 +194,8 @@ theorem schedErrors_add (hσ : σ.Core (w - 1)) {c : Fin nf → F2} {v v' : ℕ}
     rw [hfl, hfl']
     funext i
     exact CharTwo.add_self_eq_zero (c i)
-  have hcore := FlagSchedule.Core.of_pred hσ (φ.count + φ'.count)
-  obtain ⟨a, ha⟩ := FlagSchedule.Core.apply σ hcore (S₁ ∪ S₂) (by omega) kx hkS cA cF
-    (by omega) (φ.prepF + φ'.prepF) (φ.flipF + φ'.flipF) (by omega) hflag
+  obtain ⟨a, ha⟩ := hcore (S₁ ∪ S₂) kx hkS cA cF (φ.prepF + φ'.prepF) (φ.flipF + φ'.flipF)
+    (by omega) hflag
   refine ⟨a, ?_⟩
   have heq : push C.pos (mask (schedHook σ φ) C.ctrl + φ.gateData) +
       push C.pos (mask (schedHook σ φ') C.ctrl + φ'.gateData) + a • C.pauli =
@@ -203,15 +213,23 @@ theorem schedErrors_add (hσ : σ.Core (w - 1)) {c : Fin nf → F2} {v v' : ℕ}
       (Finset.union_subset_union Finset.subset_union_right Finset.subset_union_right)
   have hsub' : Symp.support (mask (σ.hookPatOf kx cA + fun _ => a) C.ctrl +
       (φ.gateData + φ'.gateData)) ⊆
-      ((univ.filter fun k => σ.hookPatOf kx cA k + a ≠ 0) \ (S₁ ∪ S₂)) ∪ (S₁ ∪ S₂) := by
-    intro k hk
-    rcases Finset.mem_union.1 (hsub hk) with h | h
-    · by_cases hkS : k ∈ S₁ ∪ S₂
-      · exact Finset.mem_union_right _ hkS
-      · exact Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨by simpa using h, hkS⟩)
-    · exact Finset.mem_union_right _ (hgD h)
-  have := (Finset.card_le_card hsub').trans (Finset.card_union_le _ _)
-  unfold Symp.weight
+      (univ.filter fun k => σ.hookPatOf kx cA k + a ≠ 0) ∪ (S₁ ∪ S₂) :=
+    hsub.trans (Finset.union_subset_union (fun k hk => by simpa using hk) hgD)
+  exact (Finset.card_le_card hsub').trans (ha.trans (hB (by omega)))
+
+/-- **Two flagged errors with the same flags** of a schedule with the core for `w - 1` faults add
+up, up to the measured Pauli, to an operator of weight at most the number of faults. -/
+theorem schedErrors_add (hσ : σ.Core (w - 1)) {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
+    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') :
+    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ v + v' := by
+  refine C.schedErrors_add_of_bound σ (B := id) monotone_id
+    (fun S kx hkx cA cF pF fF hn hfl => ?_) hh hh' le_rfl
+  obtain ⟨a, ha⟩ := FlagSchedule.Core.apply σ (FlagSchedule.Core.of_pred hσ (v + v')) S (by omega)
+    kx hkx cA cF (by omega) pF fF hn hfl
+  refine ⟨a, ?_⟩
+  rw [← Finset.sdiff_union_self_eq_union]
+  refine (Finset.card_union_le _ _).trans ?_
+  change _ ≤ S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF
   omega
 
 end FlagCircuit

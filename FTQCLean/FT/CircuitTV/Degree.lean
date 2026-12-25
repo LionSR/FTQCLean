@@ -10,13 +10,13 @@ import FTQCLean.FT.CircuitMemory.Degree
 # The degree of the time-varying detector error model
 
 For a sub-schedule (`TSched.IsSub`) whose kept detectors compare checks of equal support, the
-footprint relation of `memDemT` is the relation `CSSExtraction.Rel` of the layout, so its degree
+footprint relation of `memDemTM` is the relation `CSSExtraction.Rel` of the layout, so its degree
 is bounded by the same constant `memDelta W cX cZ` as for the fixed-schedule memory, where `cX`,
 `cZ` are the slot degrees of the layout.
 
 ## Main results
 
-* `TVExtraction.degree_le_memDelta`, `TVExtraction.degree_memDemT_le`.
+* `TVExtraction.degree_le_memDelta`, `TVExtraction.degree_memDemTM_le`.
 -/
 
 open Finset Matrix FlatCircuit CSSExtraction
@@ -61,14 +61,16 @@ theorem degree_le_memDelta {R : Type*} [Fintype R]
           exact Nat.mul_le_mul (card_roundOK_le' r) (card_nb_right_le hZ g)
 
 /-- **The degree bound** of the time-varying detector error model. -/
-theorem degree_memDemT_le (hsub : S.IsSub) (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (hconst : ∀ d ∉ E, ConstAt S d) (w : Fin (circT S).numMeas → F2) {cX cZ : ℕ}
+theorem degree_memDemTM_le {O : Type} [Fintype O] (hsub : S.IsSub)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hconst : ∀ d ∉ E, ConstAt S d)
+    (W : O → Fin (circT S).numMeas → F2) {cX cZ : ℕ}
     (hX : ∀ q, (univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
       S.sh.sX p.1 p.2 = some q).card ≤ cX)
     (hZ : ∀ q, (univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
     (μ : Mech V S.sh.nX S.sh.nZ S.sh.W T) :
-    ((memDemT S E w).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
-  degree_le_memDelta (memDemT S E w) hX hZ (fun _ _ h => H_support hsub E hconst w h) μ
+    ((memDemTM S E W).adjGraph.neighborFinset μ).card ≤ memDelta S.sh.W cX cZ :=
+  degree_le_memDelta (memDemTM S E W) hX hZ (fun _ _ h => H_support hsub E hconst W h) μ
 
 end TVExtraction

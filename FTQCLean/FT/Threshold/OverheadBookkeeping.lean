@@ -344,7 +344,6 @@ theorem qubitOverhead_le (hG : G.DurationsLE d e) (hm : 0 < m) :
     qubitOverhead (G.ftLayout op d e) (mbLogLayout op) ≤ Fintype.card Q :=
   (G.ftSim op hG).qubitOverhead_le (by rw [mbLogLayout_qubitCount]; exact hm)
 
-
 end MBGadgetLayout
 
 /-- Every *rectangle* of a multi-block protocol has at most `A` locations: a preparation gadget
@@ -473,10 +472,6 @@ theorem prob_noPhaseError_le {p : ℝ} (hp1 : p ≤ 1) (m : ℕ) :
   calc (1 - p) ^ m ≤ Real.exp (-p) ^ m :=
         pow_le_pow_left₀ (by linarith) (by linarith) m
     _ = Real.exp (-(m * p)) := by rw [← Real.exp_natCast_mul]; ring_nf
-
-theorem prob_noPhaseError_le_exp_neg_one {p : ℝ} (hp1 : p ≤ 1) {m : ℕ} (hmp : 1 ≤ m * p) :
-    (1 - p) ^ m ≤ Real.exp (-1) :=
-  (prob_noPhaseError_le hp1 m).trans (Real.exp_le_exp.2 (by linarith))
 
 /-- **The parity measured with a cat state is wrong with probability `(1 - (1 - 2p)^m) / 2`**:
 the measured syndrome bit is flipped by an odd number of phase errors. -/

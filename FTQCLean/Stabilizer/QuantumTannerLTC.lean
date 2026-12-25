@@ -122,16 +122,6 @@ theorem genView_smul (a : F2) (x : Sq A B → F2) (t : Bool × G) :
     genView (a • x) t = a • genView x t := by
   rcases t with ⟨_ | _, h⟩ <;> rfl
 
-omit [Fintype G] [DecidableEq G] in
-theorem genView_neg (x : Sq A B → F2) (t : Bool × G) :
-    genView (-x) t = -genView x t := by
-  rcases t with ⟨_ | _, h⟩ <;> rfl
-
-omit [Fintype G] [DecidableEq G] in
-theorem genView_sub (x y : Sq A B → F2) (t : Bool × G) :
-    genView (x - y) t = genView x t - genView y t := by
-  rcases t with ⟨_ | _, h⟩ <;> rfl
-
 variable (CA : LinearCode F2 A) (CB : LinearCode F2 B)
 
 /-- **The classical Tanner code** `T(G₀^□, C_A ⊗ C_B)`: words whose local view at every vertex of

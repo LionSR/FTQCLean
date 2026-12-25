@@ -375,6 +375,12 @@ theorem anoisyI_level_zero_ideal {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
   rw [hd]
   rfl
 
+/-- The adaptive Born law of a circuit with feed-forward is a probability distribution. -/
+theorem isProbDist_adaptLaw (A : FCircuit Out) {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
+    (hρ : IsDensity ρ) : IsProbDist (A.adaptLaw ρ) := by
+  rw [← anoisyI_level_zero_ideal hρ]
+  exact (anoisyI _ _).isProbDist_ideal
+
 /-! ### The threshold theorem -/
 
 variable {I : Type} [Fintype I]

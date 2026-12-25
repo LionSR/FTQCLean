@@ -105,13 +105,6 @@ def ExactK : ∀ j, CW j → Bool → Prop
   | 0, b, v => (b : Bool) = v
   | j + 1, w, v => ∃ u : W7, Exact u v ∧ ∀ i, ExactK j (sub w i) (u i)
 
-theorem decK_of_exactK : ∀ (j : ℕ) (w : CW j) (v : Bool), ExactK j w v → decK j w = v
-  | 0, _, _, h => h
-  | j + 1, w, v, ⟨u, hu, hw⟩ => by
-    have : (fun i => decK j (sub w i)) = u := funext fun i => decK_of_exactK j _ _ (hw i)
-    simp only [decK, this]
-    exact hu.near
-
 /-- The level-`1` blocks of a level-`j + 1` word (the qubits of the level-`j` word they encode):
 `7 ^ j` of them. -/
 def Leaf : ℕ → Type

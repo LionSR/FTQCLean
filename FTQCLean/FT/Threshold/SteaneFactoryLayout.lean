@@ -97,11 +97,6 @@ theorem clock_partition : ∀ b : Bool, ∀ k : Fin 23, occupied b k.val = (live
 set_option maxRecDepth 100000 in
 theorem location_count : Fintype.card Site = 692 := by decide
 
-set_option maxRecDepth 100000 in
-theorem arity_count : ∀ b : Bool,
-    (univ.filter (fun l : Site => (l.pins b).card = 1)).card = 635 ∧
-    (univ.filter (fun l : Site => (l.pins b).card = 2)).card = 57 := by decide
-
 /-- Undirected hardware edges. Within a factory block only the nine encoder edges are
 needed. The other edges are same-index candidate-verifier and data-candidate pairs. -/
 def adjacent (p q : Pin) : Bool :=
@@ -111,20 +106,6 @@ def adjacent (p q : Pin) : Bool :=
   | .candidate a, .verifier b | .verifier a, .candidate b => a == b && p.2 == q.2
   | .data, .candidate _ | .candidate _, .data => p.2 == q.2
   | _, _ => false
-
-private def illegal (b : Bool) (l : Site) : Finset (Pin × Pin) :=
-  ((l.pins b) ×ˢ (l.pins b)).filter fun e => e.1 ≠ e.2 ∧ adjacent e.1 e.2 = false
-
-set_option maxRecDepth 100000 in
-theorem hardware_edges (b : Bool) (l : Site) : l.clock b < 23 ∧
-    ∀ p ∈ l.pins b, ∀ q ∈ l.pins b, p ≠ q → adjacent p q = true := by
-  have cert : ∀ (s : Bool) (k : Site), k.clock s < 23 ∧ illegal s k = ∅ := by decide
-  refine ⟨(cert b l).1, ?_⟩
-  intro p hp q hq hn
-  cases h : adjacent p q
-  · have hm : (p,q) ∈ illegal b l := mem_filter.mpr ⟨mem_product.mpr ⟨hp,hq⟩, hn, h⟩
-    simp [(cert b l).2] at hm
-  · rfl
 
 /-- The four half-rounds reuse the same 35 physical wires. -/
 theorem gadget_size : Fintype.card Pin = 35 ∧ Fintype.card (Fin 4 × Site) = 2768 ∧

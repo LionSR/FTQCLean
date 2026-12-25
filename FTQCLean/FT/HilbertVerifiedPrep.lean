@@ -166,7 +166,7 @@ theorem projector_mulVec_single (C : CSSCode ι) (a : ι → F2) :
         rw [h1, CSSCode.star_cosetState_dotProduct_self, mul_comm]
       rw [hsum, ← mul_assoc, inv_mul_cancel₀ hcard, one_mul]
       rfl
-    · rw [dotProduct_zero, Pi.star_apply, cssCodeword_eq_zero hχ ha, star_zero]
+    · rw [dotProduct_zero, Pi.star_apply, CSSCode.apply_eq_zero_of_notMem_dual hχ ha, star_zero]
 
 end CSSProjector
 
@@ -187,7 +187,7 @@ theorem bcnotMat_mulVec_plus_zero (C : CSSCode ι) :
     have : 0 < Nat.card C.C_X := Nat.card_pos
     exact_mod_cast this.ne'
   funext u
-  rw [bcnotMat_mulVec, Function.comp_apply, Pi.smul_apply, smul_eq_mul, bellState]
+  rw [bcnotMat_mulVec, Function.comp_apply, Pi.smul_apply, smul_eq_mul, bellState, vecState]
   set a : ι → F2 := fun i => u (0, i)
   set c : ι → F2 := fun i => u (1, i)
   have hP : C.toStabCode.projector c a = (C.toStabCode.projector *ᵥ Pi.single a 1) c := by
@@ -264,10 +264,12 @@ theorem bellCircuit_realizes (C : CSSCode ι) {Φ₁ Φ₂ : Type*} {A₁ : Prep
   obtain ⟨hPf1, hPf2⟩ := hPf
   have hinj : ∀ b : Fin 2, Function.Injective fun i : ι => (b, i) :=
     fun b _ _ h => (Prod.mk.inj h).2
-  obtain ⟨hF1, hr1⟩ := restrict_pauli Pp (hinj 0) (Pf := fun l => Pf (Sum.inl (Sum.inl l)))
+  obtain ⟨hF1, hr1⟩ := restrict_pauli Pp (hinj 0)
+    (Pf := fun l => Pf (Sum.inl (Sum.inl l)))
     (Φ' := Φ.toLeft.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
     (fun l hl => hPf2 _ (by simpa using hl))
-  obtain ⟨hF2, hr2⟩ := restrict_pauli P0 (hinj 1) (Pf := fun l => Pf (Sum.inl (Sum.inr l)))
+  obtain ⟨hF2, hr2⟩ := restrict_pauli P0 (hinj 1)
+    (Pf := fun l => Pf (Sum.inl (Sum.inr l)))
     (Φ' := Φ.toLeft.toRight) (fun l hl => hPf1 _ (by simpa using hl))
     (fun l hl => hPf2 _ (by simpa using hl))
   obtain ⟨φ₁, hφ₁, c₁, h₁⟩ := hPp _ _ hF1
@@ -633,11 +635,7 @@ the readout and the transversal `Z` readout of the copy. -/
 noncomputable def bitGadget (Pc : LocGadget ι Lc ((ι → F2) → ℂ)) (r : ι → F2) :
     LocGadget (ι ⊕ ι) (StepLoc Lc ι) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := stepSupp Pc id
-  eval := mlSumElim (LinearMap.mk₂ ℂ (fun ζ M => contractZ r * M * embedX ζ)
-      (fun ζ ζ' M => by rw [map_add, Matrix.mul_add])
-      (fun c ζ M => by rw [map_smul, Matrix.mul_smul])
-      (fun ζ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-      (fun c ζ M => by rw [Matrix.mul_smul, Matrix.smul_mul]))
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (contractZ r))
     (Pc.eval.compLinearMap fun _ => restrictLin Sum.inr)
     (mlSumElim seqBilQ (layerQ cnotDAMat) (layerQ 1))
 
@@ -646,9 +644,11 @@ theorem bitGadget_pauliBranch (Pc : LocGadget ι Lc ((ι → F2) → ℂ)) (r : 
     (bitGadget Pc r).pauliBranch Pf =
       contractZ r * (Pauli.toMatrix (lprod fun k => Pf (Sum.inr (Sum.inr k))) * 1 *
         (Pauli.toMatrix (lprod fun k => Pf (Sum.inr (Sum.inl k))) * cnotDAMat)) *
-        embedX (Pc.eval fun l => restrictLin Sum.inr (Pauli.toMatrix (Pf (Sum.inl l)))) := by
+        attach (Equiv.refl _)
+          (Pc.eval fun l => restrictLin Sum.inr (Pauli.toMatrix (Pf (Sum.inl l)))) := by
   simp only [LocGadget.pauliBranch, bitGadget, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
-    LinearMap.mul_apply', layerQ_pauli, LinearMap.mk₂_apply, MultilinearMap.compLinearMap_apply]
+    LinearMap.mul_apply', layerQ_pauli, gadgetBil, LinearMap.mk₂_apply,
+    MultilinearMap.compLinearMap_apply]
 
 /-- The faults of a bit-flip comparison read off the layers of Pauli faults: the kept side
 (control) and the copy side (target) of the gate faults and the `X` parts of the readout faults
@@ -656,6 +656,76 @@ of the copy. -/
 def bitFaults (G M : Pauli (ι ⊕ ι)) : CompareFaults ι :=
   ⟨Symp.mk (fun i => G.x (Sum.inl i)) (fun i => G.z (Sum.inl i)),
     Symp.mk (fun i => G.x (Sum.inr i)) (fun i => G.z (Sum.inr i)), fun i => M.x (Sum.inr i)⟩
+
+/-- The Pauli branch of a bit-flip comparison with gate faults `G` on the positions `U` and readout
+faults `M` on the positions `W`, for a copy in a multiple of the frame `a` of the state of `A`. -/
+private theorem bit_branch_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2) → ℂ)}
+    (hX : ∀ χ ∈ X, ∀ d ∉ A, χ d = 0) {G M : Pauli (ι ⊕ ι)} {U W : Finset ι}
+    (hG : ∀ q ∈ G.support, ∃ k ∈ U, q ∈ ({Sum.inl k, Sum.inr k} : Finset (ι ⊕ ι)))
+    (hM : ∀ q ∈ M.support, ∃ k ∈ W, q ∈ ({Sum.inr k} : Finset (ι ⊕ ι)))
+    (r : ι → F2) (a : Symp ι F2) (cα : ℂ) :
+    (bitFaults G M).count ≤ #U + #W ∧ ∀ k, ∃ c : ℂ,
+      (c ≠ 0 → cα ≠ 0 ∧ r + bitRec k a (bitFaults G M) ∈ A) ∧ ∀ χ ∈ X,
+        (contractZ r * (Pauli.toMatrix M * 1 * (Pauli.toMatrix G * cnotDAMat)) *
+          attach (Equiv.refl _) (cα • frameState a (subState A))) *ᵥ frameState k χ =
+            c • frameState (bitOut k a (bitFaults G M)) χ := by
+  have hGk : ∀ k ∉ U, (G.x (Sum.inl k) = 0 ∧ G.z (Sum.inl k) = 0) ∧
+      (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
+    intro k hk
+    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
+      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
+      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
+        reduceCtorEq, or_false, false_or] at hq' <;>
+      exact hk (hq' ▸ hk')
+  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i =>
+    pauli_eq_zero_of_support fun hq => by
+      obtain ⟨k, -, hk⟩ := hM _ hq
+      simp at hk
+  have hMk : ∀ k ∉ W, M.x (Sum.inr k) = 0 := fun k hk =>
+    (pauli_eq_zero_of_support fun hq => by
+      obtain ⟨k', hk', hq'⟩ := hM _ hq
+      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
+      exact hk (hq' ▸ hk')).1
+  have hcount : (bitFaults G M).count ≤ #U + #W := by
+    have h1 : gateCount (bitFaults G M).ctrl (bitFaults G M).tgt ≤ U.card := by
+      refine Finset.card_le_card fun k hk => ?_
+      by_contra hk'
+      have h := hGk k hk'
+      simp only [Finset.mem_union, Symp.mem_support, bitFaults] at hk
+      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
+    have h2 : hammingNorm (bitFaults G M).flip ≤ W.card :=
+      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
+    unfold CompareFaults.count
+    omega
+  refine ⟨hcount, fun k => ?_⟩
+  have hx : (fun i => (bitTotal G M k a).x (Sum.inr i)) + r =
+      r + bitRec k a (bitFaults G M) := by
+    funext i
+    rw [bitRec_eq]
+    simp [bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults]
+    ring
+  have hdata : dataSymp (bitTotal G M k a) = bitOut k a (bitFaults G M) := by
+    apply Symp.ext_xz <;> funext i
+    · rw [x_bitOut]
+      simp [dataSymp, bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults, (hMd i).1]
+      ring
+    · rw [z_bitOut]
+      simp [dataSymp, bitTotal, cnotDAConj, cnotDAAdj, inPauli, glueP, bitFaults, (hMd i).2]
+      ring
+  refine ⟨cα * (Pauli.phaseChar (bitTotal G M k a).phase *
+    sgn ((fun i => (bitTotal G M k a).z (Sum.inr i)) ⬝ᵥ
+      (r + fun i => (bitTotal G M k a).x (Sum.inr i))) *
+    subState A (r + fun i => (bitTotal G M k a).x (Sum.inr i))),
+    fun hc => ⟨left_ne_zero_of_mul hc, ?_⟩, fun χ hχ => ?_⟩
+  · have h0 := right_ne_zero_of_mul (right_ne_zero_of_mul hc)
+    by_contra hA
+    apply h0
+    have hA' : (r + fun i => (bitTotal G M k a).x (Sum.inr i)) ∉ A := by
+      rwa [add_comm, hx]
+    simp [subState, hA']
+  · rw [map_smul, Matrix.mul_smul, Matrix.smul_mulVec, Matrix.mul_one,
+      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+      ← Matrix.mulVec_mulVec, attach_mulVec, bit_chain r G M k _ (hX χ hχ), hdata, smul_smul]
 
 /-- **Figure 13.1, bit-flip comparison, in Hilbert space.** A copy of the state of `A` from a
 preparation circuit whose Pauli branches realize a frame gadget `E`, a transversal `CNOT` from
@@ -688,71 +758,15 @@ theorem bitGadget_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2) 
   have hM : ∀ q ∈ Mf.support, ∃ k ∈ Φ.toRight.toRight, q ∈ ({Sum.inr k} : Finset (ι ⊕ ι)) :=
     fun q hq => mem_support_lprod (supp := fun k => {Sum.inr k})
       (fun k hk => hPf1 _ (by simpa using hk)) (fun k hk => hPf2 _ (by simpa using hk)) hq
-  have hGk : ∀ k ∉ Φ.toRight.toLeft, (G.x (Sum.inl k) = 0 ∧ G.z (Sum.inl k) = 0) ∧
-      (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
-    intro k hk
-    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
-      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
-      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or] at hq' <;>
-      exact hk (hq' ▸ hk')
-  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i =>
-    pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k, -, hk⟩ := hM _ hq
-      simp at hk
-  have hMk : ∀ k ∉ Φ.toRight.toRight, Mf.x (Sum.inr k) = 0 := fun k hk =>
-    (pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k', hk', hq'⟩ := hM _ hq
-      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
-      exact hk (hq' ▸ hk')).1
-  have hcount : Ga.faults φa + (bitFaults G Mf).count ≤ Φ.card := by
-    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card := by
-      refine Finset.card_le_card fun k hk => ?_
-      by_contra hk'
-      have h := hGk k hk'
-      simp only [Finset.mem_union, Symp.mem_support, bitFaults] at hk
-      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
-    have h2 : hammingNorm (bitFaults G Mf).flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
-    have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
-    have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
-      Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
-    unfold CompareFaults.count
-    omega
+  obtain ⟨hcount, hk⟩ := bit_branch_realizes hX hG hM r (Ga.out φa) cα
+  have hcard : #Φ.toLeft + (#Φ.toRight.toLeft + #Φ.toRight.toRight) = #Φ := by
+    rw [Finset.card_toLeft_add_card_toRight, Finset.card_toLeft_add_card_toRight]
   intro k
-  refine ⟨(φa, bitFaults G Mf), hcount, ?_⟩
-  have hx : (fun i => (bitTotal G Mf k (Ga.out φa)).x (Sum.inr i)) + r =
-      r + bitRec k (Ga.out φa) (bitFaults G Mf) := by
-    funext i
-    rw [bitRec_eq]
-    simp [bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults]
-    ring
-  have hdata : dataSymp (bitTotal G Mf k (Ga.out φa)) = bitOut k (Ga.out φa) (bitFaults G Mf) := by
-    apply Symp.ext_xz <;> funext i
-    · rw [x_bitOut]
-      simp [dataSymp, bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults, (hMd i).1]
-      ring
-    · rw [z_bitOut]
-      simp [dataSymp, bitTotal, cnotDAConj, cnotDAAdj, inPauli, glueP, bitFaults, (hMd i).2]
-      ring
-  refine ⟨cα * (Pauli.phaseChar (bitTotal G Mf k (Ga.out φa)).phase *
-    sgn ((fun i => (bitTotal G Mf k (Ga.out φa)).z (Sum.inr i)) ⬝ᵥ
-      (r + fun i => (bitTotal G Mf k (Ga.out φa)).x (Sum.inr i))) *
-    subState A (r + fun i => (bitTotal G Mf k (Ga.out φa)).x (Sum.inr i))), fun hc => ?_,
-    fun χ hχ => ?_⟩
-  · have h0 := right_ne_zero_of_mul (right_ne_zero_of_mul hc)
-    by_contra hA
-    apply h0
-    have hA' : (r + fun i => (bitTotal G Mf k (Ga.out φa)).x (Sum.inr i)) ∉ A := by
-      rwa [add_comm, hx]
-    simp [subState, hA']
-  · have hanc : Pc.eval (fun l => restrictLin Sum.inr (Pauli.toMatrix (Pf (Sum.inl l)))) =
-        cα • frameState (Ga.out φa) (subState A) := by
-      rw [← hα]
-      exact congrArg Pc.eval hr
-    rw [bitGadget_pauliBranch, hanc, map_smul, Matrix.mul_smul, Matrix.smul_mulVec, Matrix.mul_one,
-      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, embedX_mulVec, bit_chain r G Mf k _ (hX χ hχ), hdata, smul_smul]
+  obtain ⟨c, hc, h⟩ := hk k
+  refine ⟨(φa, bitFaults G Mf), by dsimp only; omega, c, fun h => (hc h).2, fun χ hχ => ?_⟩
+  rw [bitGadget_pauliBranch, ← h χ hχ, ← hα]
+  exact congrArg (fun v => (contractZ r * (Pauli.toMatrix Mf * 1 * (Pauli.toMatrix G * cnotDAMat)) *
+    attach (Equiv.refl _) v) *ᵥ frameState k χ) (congrArg Pc.eval hr)
 
 end Bit
 
@@ -795,7 +809,7 @@ theorem subState_mem_codeSpace (A : Submodule F2 (ι → F2)) :
 /-- The codewords of the code of the state of `A` are supported on `A`. -/
 theorem stateCode_support {A : Submodule F2 (ι → F2)} {χ : (ι → F2) → ℂ}
     (hχ : χ ∈ (stateCode A).toStabCode.codeSpace) : ∀ d ∉ A, χ d = 0 := fun d hd =>
-  cssCodeword_eq_zero hχ (by
+  CSSCode.apply_eq_zero_of_notMem_dual hχ (by
     change d ∉ LinearCode.dual (LinearCode.dual A)
     rwa [LinearCode.dual_dual])
 
@@ -1037,11 +1051,7 @@ block `ea (ι)` of the copy, faults, and the transversal `Z` readout of the copy
 noncomputable def bitGadgetQ (Pc : LocGadget Qa Lc ((ι → F2) → ℂ)) (ea : ι → Qa) (r : ι → F2) :
     LocGadget (ι ⊕ Qa) (StepLoc Lc ι) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := bitSuppQ Pc ea
-  eval := mlSumElim (LinearMap.mk₂ ℂ (fun ζ M => contractZ r * M * embedX ζ)
-      (fun ζ ζ' M => by rw [map_add, Matrix.mul_add])
-      (fun c ζ M => by rw [map_smul, Matrix.mul_smul])
-      (fun ζ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-      (fun c ζ M => by rw [Matrix.mul_smul, Matrix.smul_mul]))
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (contractZ r))
     (Pc.eval.compLinearMap fun _ => restrictLin Sum.inr)
     (mlSumElim seqBilQ (layerR ea cnotDAMat) (layerR ea 1))
 
@@ -1119,80 +1129,26 @@ theorem bitGadgetQ_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2)
     have h1 := hPf1 _ (by simpa using hk) (hpull _ (by simpa using hk) j hj)
     simp only [bitGadgetQ, bitSuppQ, Finset.mem_singleton] at h1 ⊢
     rcases j with j | j <;> simp_all [hea.eq_iff]
-  have hGk : ∀ k ∉ Φ.toRight.toLeft, (G.x (Sum.inl k) = 0 ∧ G.z (Sum.inl k) = 0) ∧
-      (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
-    intro k hk
-    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
-      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
-      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or] at hq' <;>
-      exact hk (hq' ▸ hk')
-  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i =>
-    pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k, -, hk⟩ := hM _ hq
-      simp at hk
-  have hMk : ∀ k ∉ Φ.toRight.toRight, Mf.x (Sum.inr k) = 0 := fun k hk =>
-    (pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k', hk', hq'⟩ := hM _ hq
-      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
-      exact hk (hq' ▸ hk')).1
-  have hcount : fA bA + (bitFaults G Mf).count ≤ Φ.card := by
-    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card := by
-      refine Finset.card_le_card fun k hk => ?_
-      by_contra hk'
-      have h := hGk k hk'
-      simp only [Finset.mem_union, Symp.mem_support, bitFaults] at hk
-      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
-    have h2 : hammingNorm (bitFaults G Mf).flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
-    have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
-    have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
-      Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
-    unfold CompareFaults.count
-    omega
   have hval : (bitGadgetQ Pc ea r).pauliBranch Pf =
       contractZ r * (Pauli.toMatrix Mf * 1 * (Pauli.toMatrix G * cnotDAMat)) *
-        embedX (cα • frameState (OutA bA) (subState A)) := by
+        attach (Equiv.refl _) (cα • frameState (OutA bA) (subState A)) := by
     rw [← hα]
     change _ = contractZ r * (Pauli.toMatrix Mf * 1 * (Pauli.toMatrix G * cnotDAMat)) *
-      embedX (Pc.eval fun l => Pauli.toMatrix (pullP Sum.inr (Pf (Sum.inl l))))
+      attach (Equiv.refl _) (Pc.eval fun l => Pauli.toMatrix (pullP Sum.inr (Pf (Sum.inl l))))
     rw [← hr]
     simp only [LocGadget.pauliBranch, bitGadgetQ, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
       LinearMap.mul_apply', layerR, LinearMap.compMultilinearMap_apply,
-      MultilinearMap.compLinearMap_apply, LinearMap.mk₂_apply, LinearMap.mulRight_apply]
+      MultilinearMap.compLinearMap_apply, gadgetBil, LinearMap.mk₂_apply, LinearMap.mulRight_apply]
     rw [funext fun i => hrange _ (hgate i), funext fun i => hrange _ (hmeas i),
       prodML_toMatrix_lprod, prodML_toMatrix_lprod]
+  obtain ⟨hcount, hk⟩ := bit_branch_realizes hX hG hM r (OutA bA) cα
+  have hcard : #Φ.toLeft + (#Φ.toRight.toLeft + #Φ.toRight.toRight) = #Φ := by
+    rw [Finset.card_toLeft_add_card_toRight, Finset.card_toLeft_add_card_toRight]
   intro k
-  refine ⟨(bA, bitFaults G Mf), hcount, ?_⟩
-  have hx : (fun i => (bitTotal G Mf k (OutA bA)).x (Sum.inr i)) + r =
-      r + bitRec k (OutA bA) (bitFaults G Mf) := by
-    funext i
-    rw [bitRec_eq]
-    simp [bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults]
-    ring
-  have hdata : dataSymp (bitTotal G Mf k (OutA bA)) = bitOut k (OutA bA) (bitFaults G Mf) := by
-    apply Symp.ext_xz <;> funext i
-    · rw [x_bitOut]
-      simp [dataSymp, bitTotal, cnotDAConj, cnotDA, inPauli, glueP, bitFaults, (hMd i).1]
-      ring
-    · rw [z_bitOut]
-      simp [dataSymp, bitTotal, cnotDAConj, cnotDAAdj, inPauli, glueP, bitFaults, (hMd i).2]
-      ring
-  refine ⟨cα * (Pauli.phaseChar (bitTotal G Mf k (OutA bA)).phase *
-    sgn ((fun i => (bitTotal G Mf k (OutA bA)).z (Sum.inr i)) ⬝ᵥ
-      (r + fun i => (bitTotal G Mf k (OutA bA)).x (Sum.inr i))) *
-    subState A (r + fun i => (bitTotal G Mf k (OutA bA)).x (Sum.inr i))), fun hc => ⟨?_, ?_⟩,
+  obtain ⟨c, hc, h⟩ := hk k
+  refine ⟨(bA, bitFaults G Mf), by dsimp only; omega, c, fun h => ⟨hokA (hc h).1, (hc h).2⟩,
     fun χ hχ => ?_⟩
-  · exact hokA (left_ne_zero_of_mul hc)
-  · have h0 := right_ne_zero_of_mul (right_ne_zero_of_mul hc)
-    by_contra hA
-    apply h0
-    have hA' : (r + fun i => (bitTotal G Mf k (OutA bA)).x (Sum.inr i)) ∉ A := by
-      rwa [add_comm, hx]
-    simp [subState, hA']
-  · rw [hval, map_smul, Matrix.mul_smul, Matrix.smul_mulVec, Matrix.mul_one,
-      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, embedX_mulVec, bit_chain r G Mf k _ (hX χ hχ), hdata, smul_smul]
+  rw [hval, h χ hχ]
 
 end BitQ
 

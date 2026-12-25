@@ -79,10 +79,6 @@ theorem mem_ofSympAddSubgroup {V : AddSubgroup (Symp ι K)} {P : GenPauli ι φ}
     P ∈ ofSympAddSubgroup V ↔ P.toSymp ∈ V :=
   Iff.rfl
 
-theorem le_ofSympAddSubgroup_toSympAddSubgroup (S : Subgroup (GenPauli ι φ)) :
-    S ≤ ofSympAddSubgroup (toSympAddSubgroup S) :=
-  fun _ hP => toSymp_mem_toSympAddSubgroup hP
-
 /-- Taking all elements above an additive subgroup and then their vectors gives the subgroup
 back. -/
 theorem toSympAddSubgroup_ofSympAddSubgroup (V : AddSubgroup (Symp ι K)) :

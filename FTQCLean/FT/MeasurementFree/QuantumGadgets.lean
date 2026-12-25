@@ -362,9 +362,6 @@ theorem lp_single : ∀ (o : Bool) (p : Pos) (δ : Bool),
     lp o (Pi.single p δ) = Pi.single (lineIdx o p) δ := by
   decide
 
-theorem maj3_single : ∀ (j : Fin 3) (δ : Bool), maj3 (Pi.single j δ) = false := by
-  decide
-
 theorem decLine_lp (o t : Bool) (c : Fin 3) (ω : ELm × Bool → Bool) (s : St EQm ELm) :
     lp o (dwm (run (ecB o) (decLine t c) 0 ω s).v) = lp o (dwm s.v) +
       if t = o then Pi.single c (decW o s.v c) else 0 := by
@@ -671,10 +668,6 @@ theorem ecrp_r0 : ∀ (x : Bool) (e : W3) (a b : Bool), maj3 e = false →
 theorem ecrp_r1 : ∀ (x : Bool) (e : W3) (a b : Bool), maj3 e = false →
     maj3 (cst3 x + e + (fun c => decF c (synW (cst3 x) 0) (synW (cst3 x) 1) a b) + cst3 x) =
       false := by
-  decide
-
-theorem ecrp_acc : ∀ (x a b : Bool),
-    cst3 x + (fun c => decF c a b (synW (cst3 x) 0) (synW (cst3 x) 1)) = cst3 x := by
   decide
 
 theorem ecrp_dec : ∀ (x : Bool) (j : Fin 3) (δ : Bool),

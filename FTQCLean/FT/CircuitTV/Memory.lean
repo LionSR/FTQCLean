@@ -4,26 +4,29 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Extraction
-import FTQCLean.FT.CircuitMemory.Memory
+import FTQCLean.FT.CircuitMemory.Faults
 
 /-!
 # Faults, detectors and readout flips of time-varying extraction circuits
 
 The fault mechanisms `CSSExtraction.Mech` and the measurement labels `CSSExtraction.MLabel` depend
-only on the layout, so they are those of the fixed-schedule memory
-(`FT/CircuitMemory/Memory.lean`); the Paulis of the gate faults act on the data qubits of the
-current round.
+only on the layout (`FT/CircuitMemory/Faults.lean`); the Paulis of the gate faults act on the data
+qubits of the current round.
 
 The detectors compare consecutive outcomes of each `Z`-check, as in the fixed case, except for a
 set `E` of excluded comparisons (`detRowE`): those whose outcomes are random, for instance the
 first outcome of a check that appears in the middle of the circuit, or the last outcome of a check
 that disappears. A check that is idle in two consecutive rounds gives the trivial comparison of
-two fresh ancillas. The observable is an arbitrary measurement mask.
+two fresh ancillas. The observables are arbitrary measurement masks: a logical
+gadget is correct when the *joint* law of its logical outcomes is the ideal one, for lattice
+surgery the outcome of the logical measurement together with the logical readouts of the patches
+afterwards.
 
 ## Main definitions
 
-* `TVExtraction.faultModelT`, `TVExtraction.detRowE`, `TVExtraction.detectorsT`,
-  `TVExtraction.memDemT`.
+* `TVExtraction.faultModelT`, `TVExtraction.detRowE`.
+* `TVExtraction.detectorsTM`, `TVExtraction.memDemTM`: the detectors and the detector error model
+  with a family of observables; `TVExtraction.detectorsT`, `TVExtraction.memDemT`: with one.
 
 ## Main results
 
@@ -161,19 +164,33 @@ noncomputable def obsRow (zL : V → F2) : Fin (circT S).numMeas → F2 :=
   ∑ q, zL q • mF q
 
 variable (S) in
-/-- The detectors (the comparisons outside `E`) and the observable `w`. -/
-noncomputable def detectorsT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (w : Fin (circT S).numMeas → F2) :
-    DetectorData (circT S) (Fin (T + 2) × Fin S.sh.nZ) Unit where
+/-- The detectors (the comparisons outside `E`) and the observables `W`. -/
+noncomputable def detectorsTM {O : Type} [Fintype O] (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) :
+    DetectorData (circT S) (Fin (T + 2) × Fin S.sh.nZ) O where
   det := Matrix.of fun d => detRowE E d
-  obs := Matrix.of fun _ => w
+  obs := Matrix.of W
 
 variable (S) in
-/-- **The detector error model** of the time-varying extraction circuit. -/
-noncomputable def memDemT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+/-- The detector error model with the observables `W`. -/
+noncomputable def memDemTM {O : Type} [Fintype O] (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (W : O → Fin (circT S).numMeas → F2) :
+    DistProblem (Fin (T + 2) × Fin S.sh.nZ) O (Mech V S.sh.nX S.sh.nZ S.sh.W T) :=
+  dem (circT S) (detectorsTM S E W) (faultModelT S)
+
+variable (S) in
+/-- The detectors (the comparisons outside `E`) and the single observable `w`. -/
+noncomputable abbrev detectorsT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (w : Fin (circT S).numMeas → F2) :
+    DetectorData (circT S) (Fin (T + 2) × Fin S.sh.nZ) Unit :=
+  detectorsTM S E fun _ => w
+
+variable (S) in
+/-- **The detector error model** of the time-varying extraction circuit, with one observable. -/
+noncomputable abbrev memDemT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
     (w : Fin (circT S).numMeas → F2) :
     DistProblem (Fin (T + 2) × Fin S.sh.nZ) Unit (Mech V S.sh.nX S.sh.nZ S.sh.W T) :=
-  dem (circT S) (detectorsT S E w) (faultModelT S)
+  memDemTM S E fun _ => w
 
 /-! ### Final readout parities -/
 
@@ -183,15 +200,6 @@ theorem sum_zAt_tX (z : V → F2) (r : Fin (T + 1)) (a : Fin S.sh.nX) :
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ => ?_
   rcases S.tX r a k with _ | q
-  · simp [zAt]
-  · simp [zAt]
-
-theorem sum_zAt_tZ (z : V → F2) (r : Fin (T + 1)) (b : Fin S.sh.nZ) :
-    ∑ k, zAt z (S.tZ r b k) = S.hZ r b ⬝ᵥ z := by
-  simp only [TSched.hZ, dotProduct, Finset.sum_mul, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rcases S.tZ r b k with _ | q
   · simp [zAt]
   · simp [zAt]
 
@@ -314,12 +322,16 @@ theorem readoutFlip_idle (z : V → F2) (r : Fin (T + 1)) (q : V) (τ : SinglePa
   simp only [mechPauli, mechRo, dotProduct_zero, add_zero, toPauli_x_dotProduct]
   rw [readoutRegion_dq z]
 
+/-- The ordered hook flip of a time-varying `X`-check on the readout parity on `z`. -/
+def hookFlipT (S : TSched V T) (r : Fin (T + 1)) (z : V → F2) (a : Fin S.sh.nX) (k : Fin S.sh.W)
+    (u v : F2) : F2 :=
+  u * (∑ k', if k < k' then zAt z (S.tX r a k') else 0) + v * zAt z (S.tX r a k)
+
+/-- The flip of a final readout parity by an `X`-check gate fault is its hook flip. -/
 theorem readoutFlip_xg (z : V → F2) (r : Fin (T + 1)) (a : Fin S.sh.nX) (k : Fin S.sh.W)
     (τa τq : Option SinglePauliType) :
-    readoutFlip (S := S) z (.xg r a k τa τq) =
-      oxBit τa * (∑ k', if k < k' then zAt z (S.tX r a k') else 0) +
-        oxBit τq * zAt z (S.tX r a k) := by
-  rw [readoutFlip_eq]
+    readoutFlip (S := S) z (.xg r a k τa τq) = hookFlipT S r z a k (oxBit τa) (oxBit τq) := by
+  rw [readoutFlip_eq, hookFlipT]
   simp only [mechPauli, mechRo, dotProduct_zero, add_zero, GenPauli.mul_x, add_dotProduct,
     optP_x_dotProduct]
   have hs := mechStep_le (S := S) (.xg r a k τa τq)

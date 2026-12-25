@@ -253,10 +253,6 @@ def append {p : ℕ} (A : Walk E w σ p) (k : ℕ) (nd : ℕ → Finset V) (sa s
     · exact A.alt i h
     · rw [hM _ (by omega), show p + (i - p) = i by omega]
 
-theorem append_node_le {p : ℕ} (A : Walk E w σ p) (k nd sa sb h0 hsa hsb he ht hM hlab) {i : ℕ}
-    (hi : i ≤ p) : (A.append k nd sa sb h0 hsa hsb he ht hM hlab).node i = A.node i := by
-  simp [append, hi]
-
 theorem append_node_gt {p : ℕ} (A : Walk E w σ p) (k nd sa sb h0 hsa hsb he ht hM hlab) {i : ℕ}
     (hi : p < i) : (A.append k nd sa sb h0 hsa hsb he ht hM hlab).node i = nd (i - p) := by
   simp [append, show ¬ i ≤ p by omega]

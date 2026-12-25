@@ -401,15 +401,6 @@ theorem onBlocks_apply (A : Matrix (∀ p, X p) (∀ p, X p) ℂ) (x y : ∀ k, 
     onBlocks A x y = A (fun p ↦ x p.1 p.2) (fun p ↦ y p.1 p.2) :=
   rfl
 
-theorem onBlocks_mul [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
-    [∀ p, Fintype (X p)]
-    (A B : Matrix (∀ p, X p) (∀ p, X p) ℂ) : onBlocks (A * B) = onBlocks A * onBlocks B := by
-  simp only [onBlocks, submatrix_mul_equiv]
-
-theorem onBlocks_conjTranspose (A : Matrix (∀ p, X p) (∀ p, X p) ℂ) :
-    onBlocks Aᴴ = (onBlocks A)ᴴ :=
-  rfl
-
 end Blocks
 
 end Matrix

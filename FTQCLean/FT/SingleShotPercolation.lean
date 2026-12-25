@@ -24,20 +24,14 @@ qubits of its flips. Each connected component `Y` of `X` behaves as if it were a
 `|Y| ≤ M |Y ∩ Φ|` with `M = (1 + 2 K)(1 + Δ)` (`card_le_of_sep`): the components contain a
 constant fraction of faults.
 
-`decodes_of_noFracCluster`: **if no connected set of at least `t` vertices contains a fraction
-`1/M` of faults, and `(1 + 2 K (Δ + 1)) t ≤ W`, then every stopped run leaves a residual within
-`20 K |D|` of the stabilizers**, whatever the total number of faults.
-
-`prob_fails_le`: under local stochastic noise of rate `p ≤ q^M` with `2 e Δ_G q < 1`, where
-`Δ_G` bounds the degree of the cluster graph, the probability that some stopped run fails is at
-most `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`.
+The next file, `FTQCLean.FT.SingleShotResidual`, combines the clusters and bounds the failure
+probability.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
-quantum expander codes*, arXiv:1808.03821, Section 5 (with the residual bounded in weight, not
-shown to be local stochastic).
+quantum expander codes*, arXiv:1808.03821, Section 5.
 -/
 
-open Finset Matrix Relation SingleShot
+open Finset Matrix Relation SingleShot SimpleGraph
 
 namespace SingleShotPerc
 
@@ -83,54 +77,7 @@ theorem adj_inr_inl {q : Q} {k : κ} (h : HX k q ≠ 0) :
 
 section Components
 
-variable {V : Type*} (Γ : SimpleGraph V)
-
-/-- The connected component of `u` in the subgraph induced on `X`. -/
-noncomputable def componentOf (X : Finset V) (u : V) : Finset V :=
-  open Classical in
-  X.filter fun v => ∃ hu : u ∈ X, ∃ hv : v ∈ X, (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩
-
-variable {Γ}
-
-theorem mem_componentOf {X : Finset V} {u v : V} :
-    v ∈ componentOf Γ X u ↔
-      ∃ hu : u ∈ X, ∃ hv : v ∈ X, (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
-  classical
-  simp only [componentOf, mem_filter]
-  exact ⟨fun h => h.2, fun ⟨hu, hv, hr⟩ => ⟨hv, hu, hv, hr⟩⟩
-
-theorem self_mem_componentOf {X : Finset V} {u : V} (hu : u ∈ X) : u ∈ componentOf Γ X u :=
-  mem_componentOf.2 ⟨hu, hu, SimpleGraph.Reachable.refl _⟩
-
-theorem componentOf_subset (X : Finset V) (u : V) : componentOf Γ X u ⊆ X := by
-  classical
-  exact filter_subset _ _
-
-theorem reachable_induce_componentOf {X : Finset V} {u : V} (hu : u ∈ X) {a b : (X : Set V)}
-    (ha : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ a) (W : (Γ.induce (X : Set V)).Walk a b) :
-    (Γ.induce (componentOf Γ X u : Set V)).Reachable
-      ⟨a.val, mem_componentOf.2 ⟨hu, a.property, ha⟩⟩
-      ⟨b.val, mem_componentOf.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
-  induction W with
-  | nil => exact SimpleGraph.Reachable.refl _
-  | @cons x y z hxy W' ih =>
-    have hy : (Γ.induce (X : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
-    have hstep : (Γ.induce (componentOf Γ X u : Set V)).Adj
-        ⟨x.val, mem_componentOf.2 ⟨hu, x.property, ha⟩⟩
-        ⟨y.val, mem_componentOf.2 ⟨hu, y.property, hy⟩⟩ := hxy
-    exact hstep.reachable.trans (ih hy)
-
-theorem isConnectedFinset_componentOf {X : Finset V} {u : V} (hu : u ∈ X) :
-    Γ.IsConnectedFinset (componentOf Γ X u) := by
-  have : Nonempty (componentOf Γ X u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
-  refine SimpleGraph.Connected.mk fun a b => ?_
-  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_componentOf.1 a.property
-  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_componentOf.1 b.property
-  have hra :=
-    reachable_induce_componentOf hu (SimpleGraph.Reachable.refl (⟨u, hu⟩ : (X : Set V))) Wa
-  have hrb :=
-    reachable_induce_componentOf hu (SimpleGraph.Reachable.refl (⟨u, hu⟩ : (X : Set V))) Wb
-  exact hra.symm.trans hrb
+variable {V : Type*} {Γ : SimpleGraph V}
 
 variable (Γ) in
 /-- `Y` is a union of components of `X`: no edge joins `Y` to the rest of `X`. -/
@@ -148,7 +95,7 @@ theorem Sep.mem' {X Y : Finset V} (h : Sep Γ X Y) {u v : V} (hu : u ∈ Y) (hv 
     (hadj : Γ.Adj v u) : v ∈ Y := h.mem hu hv hadj.symm
 
 theorem sep_componentOf (X : Finset V) (u : V) : Sep Γ X (componentOf Γ X u) := by
-  refine ⟨componentOf_subset X u, fun x hx y hyX hy hadj => hy ?_⟩
+  refine ⟨componentOf_subset Γ X u, fun x hx y hyX hy hadj => hy ?_⟩
   obtain ⟨huS, hxS, hux⟩ := mem_componentOf.1 hx
   have hadj' : (Γ.induce (X : Set V)).Adj ⟨x, hxS⟩ ⟨y, hyX⟩ := hadj
   exact mem_componentOf.2 ⟨huS, hyX, hux.trans hadj'.reachable⟩
@@ -409,42 +356,6 @@ theorem card_le_of_sep (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
   rw [hab, hY', hT, key]
   omega
 
-
-/-- **Single-shot decoding of one separated cluster.** If the cluster `Y` is small,
-`(1 + 2 K (Δ + 1)) |Y| < W`, the cluster's part of the residual is within `20 K` times the
-cluster's syndrome error of `S`. -/
-theorem cluster_res [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
-    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
-    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
-    (hY : Sep (clusterGraph HX G) (supp Φ L) Y) (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
-    (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
-    (hsmall : (1 + 2 * K * (Δ + 1)) * #Y < W) :
-    ∃ y ∈ S, hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ≤
-      20 * K * hammingNorm (res Y.toRight (errC Φ)) := by
-  have ha := hammingNorm_res_errQ (Φ := Φ) Y
-  have hb := hammingNorm_res_errC (Φ := Φ) Y
-  have hab : #(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight ≤ #Y :=
-    card_toLeft_add_card_toRight.trans_le (card_le_card inter_subset_left)
-  have hs : hammingNorm (HX *ᵥ res Y.toLeft (errQ Φ) + res (nbhd HX Y) (errC Φ)) ≤
-      Δ * #(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight := by
-    rw [res_nbhd_errC hY]
-    refine (hammingNorm_add_le _ _).trans (Nat.add_le_add ?_ hb.le)
-    exact (FlipDecoder.hammingNorm_mulVec_le hcol _).trans (Nat.mul_le_mul_left Δ ha.le)
-  have hsm : hammingNorm (res Y.toLeft (errQ Φ)) +
-      K * (2 * hammingNorm (HX *ᵥ res Y.toLeft (errQ Φ) + res (nbhd HX Y) (errC Φ))) < W := by
-    refine lt_of_le_of_lt ?_ hsmall
-    have h2 := Nat.mul_le_mul_left K (Nat.mul_le_mul_left 2 hs)
-    have h3 := Nat.mul_le_mul_left (1 + 2 * K * (Δ + 1)) hab
-    have key : (1 + 2 * K * (Δ + 1)) * (#(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight) =
-        #(Y ∩ Φ).toLeft + K * (2 * (Δ * #(Y ∩ Φ).toLeft + #(Y ∩ Φ).toRight)) +
-          (#(Y ∩ Φ).toRight + 2 * K * #(Y ∩ Φ).toLeft + 2 * K * Δ * #(Y ∩ Φ).toRight) := by
-      ring
-    rw [key] at h3
-    omega
-  have := cluster_round hS0 hdist hkey hrun hterm Y.toLeft (nbhd HX Y) (PY Y)
-    (hP hY hrun.small) (hnP hY) heR (heRc hY) hsm
-  rwa [res_nbhd_errC hY] at this
-
 end Cluster
 
 /-! ### Combining the clusters -/
@@ -528,8 +439,8 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
   have hdisj : Disjoint C (Y \ C) := disjoint_sdiff
   have hYeq : Y = C ∪ (Y \ C) := (union_sdiff_of_subset hCY).symm
   have hL : Disjoint C.toLeft (Y \ C).toLeft := by
-    rw [disjoint_left]; intro q h1 h2
-    exact disjoint_left.1 hdisj (mem_toLeft.1 h1) (mem_toLeft.1 h2)
+    rw [Finset.disjoint_left]; intro q h1 h2
+    exact Finset.disjoint_left.1 hdisj (mem_toLeft.1 h1) (mem_toLeft.1 h2)
   have hYL : Y.toLeft = C.toLeft ∪ (Y \ C).toLeft := by rw [← toLeft_union, ← hYeq]
   have hsplit : (L.filter (PY Y)).sum = (L.filter (PY C)).sum + (L.filter (PY (Y \ C))).sum := by
     refine sum_filter_split L _ _ _ (fun F _ => ?_) (fun F hFL => ?_)
@@ -543,7 +454,7 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
         · exact ⟨q, Or.inr hq, hFq⟩
     · rintro ⟨⟨q, hq, hFq⟩, ⟨q', hq', hFq'⟩⟩
       have := mem_of_flip hC hFL (hrun.small F hFL) (mem_toLeft.1 hq) hFq hFq'
-      exact disjoint_left.1 hdisj this (mem_toLeft.1 hq')
+      exact Finset.disjoint_left.1 hdisj this (mem_toLeft.1 hq')
   refine ⟨y₁ + y₂, S.add_mem hy₁ hy₂, ?_⟩
   have heq : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
       (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
@@ -553,116 +464,6 @@ theorem exists_mem_of_components {S : Submodule F2 (Q → F2)} {s : κ → F2}
   rw [heq]
   have := hadd _ _ _ _ hdisj h₁ h₂
   rwa [← hYeq] at this
-
-/-- **Combining the clusters.** If every component of the support of a stopped run is small, every
-union `Y` of components has its part of the residual within `20 K` times its syndrome error of
-`S`. -/
-theorem combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ} (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
-    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
-    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ)
-    (hrun : Run HX G K (HX *ᵥ errQ Φ + errC Φ) L)
-    (hterm : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)))
-    (hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W)
-    (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
-    ∃ y ∈ S, hammingNorm (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) ≤
-      20 * K * hammingNorm (res Y.toRight (errC Φ)) := by
-  refine exists_mem_of_components (R := fun Y x => hammingNorm x ≤
-    20 * K * hammingNorm (res Y.toRight (errC Φ))) hrun (by simp) (fun A B x y hAB hx hy => ?_)
-    (fun v hv => cluster_res hS0 hdist hkey hcol (sep_componentOf _ _) hrun hterm (hcomp v hv)) Y hY
-  have hR : Disjoint A.toRight B.toRight := by
-    rw [disjoint_left]; intro k h1 h2
-    exact disjoint_left.1 hAB (mem_toRight.1 h1) (mem_toRight.1 h2)
-  rw [toRight_union, hammingNorm_res_union hR, mul_add]
-  exact (hammingNorm_add_le _ _).trans (Nat.add_le_add hx hy)
-
-/-- **Single-shot decoding of errors with small clusters.** Let `Δ` bound the column weights and
-`M = (1 + 2 K)(1 + Δ)`. Suppose no connected set `C` of at least `t` vertices of the cluster
-graph contains a fraction `1/M` of faults (`M |C ∩ Φ| < |C|`), and `(1 + 2 K (Δ + 1)) t ≤ W`.
-Then every stopped run of the decoder from the noisy syndrome of the faults leaves a residual
-within `20 K |D|` of `S`, however many faults there are. -/
-theorem decodes_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W t : ℕ}
-    (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
-    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
-    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W)
-    (hΦ : ∀ C : Finset (Q ⊕ κ), t ≤ #C → (clusterGraph HX G).IsConnectedFinset C →
-      (1 + 2 * K) * (1 + Δ) * #(C ∩ Φ) < #C)
-    (s : (κ → F2) × (Q → F2))
-    (hrun : ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s)
-    (hterm : Terminal HX G K s) :
-    ∃ y ∈ S, hammingNorm (errQ Φ + s.2 + y) ≤ 20 * K * hammingNorm (errC Φ) := by
-  obtain ⟨L, hL, rfl⟩ := exists_run_of_reflTransGen hrun
-  have hterm' : Terminal HX G K (HX *ᵥ errQ Φ + errC Φ + HX *ᵥ L.sum, (0 : Q → F2)) :=
-    fun F hF => hterm F hF
-  have hcomp : ∀ v ∈ supp Φ L,
-      (1 + 2 * K * (Δ + 1)) * #(componentOf (clusterGraph HX G) (supp Φ L) v) < W := by
-    intro v hv
-    have hle := card_le_of_sep hcol (sep_componentOf (Γ := clusterGraph HX G) (supp Φ L) v) hL
-    have hlt : #(componentOf (clusterGraph HX G) (supp Φ L) v) < t := by
-      by_contra h
-      push Not at h
-      have := hΦ _ h (isConnectedFinset_componentOf hv)
-      omega
-    exact lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left hlt (by positivity)) ht
-  obtain ⟨y, hy, hle⟩ := combine hS0 hdist hkey hcol hL hterm' hcomp (supp Φ L)
-    (sep_self _)
-  have h1 : res (supp Φ L).toLeft (errQ Φ) = errQ Φ :=
-    res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
-  have h2 : res (supp Φ L).toRight (errC Φ) = errC Φ :=
-    res_eq_self fun k hk => mem_toRight.2 ((subset_supp Φ L) (errC_ne_zero.1 hk))
-  have h3 : L.filter (PY (supp Φ L)) = L := by
-    refine List.filter_eq_self.2 fun F hFL => ?_
-    obtain ⟨q, hq⟩ : ∃ q, F q ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact (hL.small F hFL).1 (funext h)
-    simpa using ⟨q, mem_toLeft.2 (inl_mem_supp.2 (Or.inr ⟨F, hFL, hq⟩)), hq⟩
-  rw [h1, h2, h3] at hle
-  exact ⟨y, hy, by simpa [add_assoc] using hle⟩
-
-variable (HX G K) in
-/-- **Failure of the decoder** on the faults `Φ`: some stopped run from their noisy syndrome
-leaves a residual farther than `20 K |D|` from `S`. -/
-def Fails (S : Submodule F2 (Q → F2)) (Φ : Finset (Q ⊕ κ)) : Prop :=
-  ∃ s, ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s ∧ Terminal HX G K s ∧
-    ∀ y ∈ S, 20 * K * hammingNorm (errC Φ) < hammingNorm (errQ Φ + s.2 + y)
-
-noncomputable instance (S : Submodule F2 (Q → F2)) : DecidablePred (Fails HX G K S) :=
-  Classical.decPred _
-
-/-- **Single-shot decoding of random errors** (Fawzi–Grospellier–Leverrier, Section 5, with the
-residual bounded in weight). Faults `Φ` (qubit errors and syndrome errors) follow a local
-stochastic distribution `w` of rate `p ≤ q^M`, `M = (1 + 2 K)(1 + Δ)`, where `Δ` bounds the
-column weights and `Δ_G ≥ 1` the degrees of the cluster graph, with `2 e Δ_G q < 1`. Let
-`1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Then the probability that the decoder fails, i.e. some
-stopped run leaves a residual farther than `20 K |D|` from `S`, is at most
-`(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
-theorem prob_fails_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
-    (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
-    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
-    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W) (ht1 : 1 ≤ t)
-    [DecidableRel (clusterGraph HX G).Adj]
-    (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG)
-    {w : Finset (Q ⊕ κ) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ ((1 + 2 * K) * (1 + Δ)))
-    (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1) :
-    ∑ Φ with Fails HX G K S Φ, w Φ ≤
-      (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
-        (2 * Real.exp 1 * (ΔG : ℝ) * q) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) := by
-  classical
-  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
-    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
-      (M := (1 + 2 * K) * (1 + Δ))
-      (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 h hp0
-      hq0 hq1 hpq hr)
-  intro Φ hΦ
-  simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-  obtain ⟨s, hrun, hterm, hfar⟩ := hΦ
-  by_contra hno
-  push Not at hno
-  obtain ⟨y, hy, hle⟩ := decodes_of_noFracCluster hS0 hdist hkey hcol ht
-    (fun C hC hconn => hno C hC hconn) s hrun hterm
-  exact absurd (hfar y hy) (not_lt.2 hle)
 
 end Combine
 

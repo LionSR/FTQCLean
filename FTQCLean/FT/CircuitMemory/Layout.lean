@@ -6,11 +6,12 @@ Authors: FTQCLean contributors
 import FTQCLean.Circuit.ZBack
 
 /-!
-# Circuit-level CSS syndrome extraction with `CNOT` gates
+# The layout of circuit-level CSS syndrome extraction
 
-This file builds the flat stabilizer circuit of a `Z`-basis memory experiment for a CSS code whose
-checks are measured with ancilla qubits and `CNOT` gates (Dennis–Kitaev–Landahl–Preskill
-`quant-ph/0110143`, Section 7.3; Fowler–Mariantoni–Martinis–Cleland `1208.0928`, Section IV).
+This file fixes the qubits, the instruction slots and their order for the flat stabilizer circuit of
+a `Z`-basis memory experiment for a CSS code whose checks are measured with ancilla qubits and
+`CNOT` gates (Dennis–Kitaev–Landahl–Preskill `quant-ph/0110143`, Section 7.3;
+Fowler–Mariantoni–Martinis–Cleland `1208.0928`, Section IV).
 
 A *schedule* `S : Sched V` on data qubits `V` gives, for every `X`-check `a` and every `Z`-check
 `b`, `W` time slots `S.sX a k, S.sZ b k : Option V`: in slot `k` the ancilla of the check acts on
@@ -31,14 +32,10 @@ measurements, then the `Z`-ancilla measurements; the final data readouts come la
 * `CSSExtraction.Sched`, `Sched.hX`, `Sched.hZ`: schedules and their check vectors.
 * `CSSExtraction.Qb`: data qubits and the fresh ancillas of every round.
 * `CSSExtraction.Slot`, `CSSExtraction.code`: instruction slots and their step indices.
-* `CSSExtraction.circ`: the flat circuit.
-* `CSSExtraction.mIdx`: the measurement index of a measurement slot.
 
 ## Main results
 
-* `CSSExtraction.getElem_circ_code`: the instruction at step `code σ` is `slotInstr σ`.
-* `CSSExtraction.isZInstr_circ`: every instruction is a `CNOT`, an idle Pauli gate or a
-  measurement, so `Z`-type operators pull back to `Z`-type operators.
+* `CSSExtraction.lt_iff_of_off`: the order of the steps is lexicographic in the round and the slot.
 * `CSSExtraction.sum_range_eq_sum_slot`: sums over steps become sums over slots.
 -/
 
@@ -212,71 +209,11 @@ theorem code_round_lt_code_fin [Fintype V] (r : Fin (T + 1)) (o : RSlot S) (q : 
   rw [Nat.mul_comm (T + 1)]
   omega
 
-/-! ### The circuit -/
-
-variable [DecidableEq V]
-
 /-- The idle instruction (the identity Pauli gate) used in empty slots. -/
 def idleInstr : CircuitInstr (Qb V S T) := .gate (.pauli 1)
 
-/-- The instruction in a slot. -/
-def slotInstr : Slot V S T → CircuitInstr (Qb V S T)
-  | Sum.inl (r, Sum.inl (a, k)) =>
-      match S.sX a k with
-      | some q => .gate (.CNOT (xa r a) (dq q) (xa_ne_dq r a q))
-      | none => idleInstr
-  | Sum.inl (r, Sum.inr (Sum.inl (b, k))) =>
-      match S.sZ b k with
-      | some q => .gate (.CNOT (dq q) (zb r b) (dq_ne_zb q r b))
-      | none => idleInstr
-  | Sum.inl (r, Sum.inr (Sum.inr (Sum.inl a))) => .mpp (Pauli.X (xa r a))
-  | Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))) => .mpp (Pauli.Z (zb r b))
-  | Sum.inr q => .mpp (Pauli.Z (dq q))
-
 variable [Fintype V]
 
-/-- The flat circuit of the `(T + 1)`-round `Z`-basis memory experiment. -/
-noncomputable def circ (S : Sched V) (T : ℕ) : FlatCircuit (Qb V S T) :=
-  List.ofFn fun i : Fin (numSteps S T) => slotInstr (slotEquiv.symm i)
-
-@[simp] theorem length_circ : (circ S T).length = numSteps S T := by
-  simp [circ]
-
-theorem getElem_circ (i : ℕ) (hi : i < (circ S T).length) :
-    (circ S T)[i] = slotInstr (slotEquiv.symm ⟨i, by simpa using hi⟩) := by
-  simp [circ]
-
-/-- The instruction at step `code σ` is `slotInstr σ`. -/
-theorem getElem_circ_code (σ : Slot V S T) (h : code σ < (circ S T).length) :
-    (circ S T)[code σ] = slotInstr σ := by
-  rw [getElem_circ]
-  congr 1
-  rw [Equiv.symm_apply_eq]
-  rfl
-
-/-- Every step of the circuit is the step of a slot. -/
-theorem exists_code_eq (i : ℕ) (hi : i < (circ S T).length) :
-    ∃ σ : Slot V S T, code σ = i ∧ (circ S T)[i] = slotInstr σ :=
-  ⟨slotEquiv.symm ⟨i, by simpa using hi⟩, by simp [code], getElem_circ i hi⟩
-
-omit [Fintype V] in
-theorem isZInstr_slotInstr (σ : Slot V S T) : (slotInstr σ).IsZInstr := by
-  rcases σ with ⟨r, (⟨a, k⟩ | ⟨b, k⟩ | a | b)⟩ | q
-  · simp only [slotInstr]; split <;> trivial
-  · simp only [slotInstr]; split <;> trivial
-  · trivial
-  · trivial
-  · trivial
-
-/-- Every instruction of the circuit is a `Z`-instruction. -/
-theorem isZInstr_circ : ∀ instr ∈ circ S T, instr.IsZInstr := by
-  intro instr h
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
-  obtain ⟨σ, -, hσ⟩ := exists_code_eq i hi
-  rw [hσ]
-  exact isZInstr_slotInstr σ
-
-omit [DecidableEq V] in
 /-- **Sums over steps as sums over slots.** -/
 theorem sum_range_eq_sum_slot {M : Type*} [AddCommMonoid M] (f : ℕ → M)
     (hf : ∀ i, numSteps S T ≤ i → f i = 0) (s n : ℕ) :
@@ -316,105 +253,18 @@ theorem sum_range_eq_sum_slot {M : Type*} [AddCommMonoid M] (f : ℕ → M)
     have hcode : code (slotEquiv.symm ⟨i, hmem.2⟩ : Slot V S T) = i := by simp [code]
     rw [hcode, ite_eq_left (Finset.mem_Ico.1 hmem.1)]
 
-/-! ### Coordinates of pulled-back `Z` vectors -/
-
-omit [DecidableEq V] [Fintype V] in
+omit [Fintype V] in
 /-- Evaluation of `z` at an optional data qubit (`0` at `none`). -/
 def zAt {M : Type*} [Zero M] (z : V → M) : Option V → M
   | none => 0
   | some q => z q
 
-omit [DecidableEq V] [Fintype V] in
+omit [Fintype V] in
 @[simp] theorem zAt_none {M : Type*} [Zero M] (z : V → M) : zAt z none = 0 := rfl
 
-omit [DecidableEq V] [Fintype V] in
+omit [Fintype V] in
 @[simp] theorem zAt_some {M : Type*} [Zero M] (z : V → M) (q : V) : zAt z (some q) = z q := rfl
 
-/-- **Pull-back coordinates as sums over slots.** -/
-theorem zR_circ_apply (s n : ℕ) (v : Qb V S T → F2) (j : Qb V S T) :
-    (circ S T).zR s n v j = v j +
-      ∑ σ : Slot V S T, if s ≤ code σ ∧ code σ < s + n then
-        (slotInstr σ).ctrlVal j ((circ S T).zR (code σ + 1) (s + n - code σ - 1) v) else 0 := by
-  rw [zR_apply, sum_range_eq_sum_slot (S := S) (T := T)]
-  · congr 1
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    split_ifs
-    · have hlt : code σ < (circ S T).length := by rw [length_circ]; exact code_lt σ
-      simp only [ctrlStep, dite_eq_left hlt, getElem_circ_code σ hlt]
-    · rfl
-  · intro i hi
-    simp only [ctrlStep, length_circ]
-    split_ifs with h
-    · omega
-    · rfl
-
-section CtrlVal
-
-omit [Fintype V]
-
-variable (r r' : Fin (T + 1)) (a a' : Fin S.nX) (b b' : Fin S.nZ) (k : Fin S.W) (q : V)
-  (z : Qb V S T → F2)
-
-theorem ctrlVal_xs_dq :
-    (slotInstr (Sum.inl (r, Sum.inl (a, k))) : CircuitInstr (Qb V S T)).ctrlVal (dq q) z = 0 := by
-  simp only [slotInstr]; split <;> simp [CircuitInstr.ctrlVal, idleInstr]
-
-theorem ctrlVal_xs_zb :
-    (slotInstr (Sum.inl (r, Sum.inl (a, k))) : CircuitInstr (Qb V S T)).ctrlVal (zb r' b) z =
-      0 := by
-  simp only [slotInstr]; split <;> simp [CircuitInstr.ctrlVal, idleInstr]
-
-theorem ctrlVal_xs_xa :
-    (slotInstr (Sum.inl (r, Sum.inl (a, k))) : CircuitInstr (Qb V S T)).ctrlVal (xa r' a') z =
-      if r = r' ∧ a = a' then zAt (fun q => z (dq q)) (S.sX a k) else 0 := by
-  simp only [slotInstr]
-  split
-  · next q hq =>
-    by_cases h : r = r' ∧ a = a'
-    · obtain ⟨rfl, rfl⟩ := h
-      simp [CircuitInstr.ctrlVal, hq]
-    · rw [ite_eq_right h]
-      simp only [CircuitInstr.ctrlVal]
-      rw [ite_eq_right]
-      intro heq
-      exact h (by simpa using heq)
-  · next hq => simp [CircuitInstr.ctrlVal, idleInstr, hq]
-
-theorem ctrlVal_zs_xa :
-    (slotInstr (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) : CircuitInstr (Qb V S T)).ctrlVal
-      (xa r' a) z = 0 := by
-  simp only [slotInstr]; split <;> simp [CircuitInstr.ctrlVal, idleInstr]
-
-theorem ctrlVal_zs_zb :
-    (slotInstr (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) : CircuitInstr (Qb V S T)).ctrlVal
-      (zb r' b') z = 0 := by
-  simp only [slotInstr]; split <;> simp [CircuitInstr.ctrlVal, idleInstr]
-
-theorem ctrlVal_zs_dq :
-    (slotInstr (Sum.inl (r, Sum.inr (Sum.inl (b, k)))) : CircuitInstr (Qb V S T)).ctrlVal
-      (dq q) z = if S.sZ b k = some q then z (zb r b) else 0 := by
-  simp only [slotInstr]
-  split
-  · next q' hq =>
-    by_cases h : q' = q
-    · subst h; simp [CircuitInstr.ctrlVal, hq]
-    · simp [CircuitInstr.ctrlVal, hq, h]
-  · next hq => simp [CircuitInstr.ctrlVal, idleInstr, hq]
-
-theorem ctrlVal_xm (j : Qb V S T) :
-    (slotInstr (Sum.inl (r, Sum.inr (Sum.inr (Sum.inl a)))) : CircuitInstr (Qb V S T)).ctrlVal
-      j z = 0 := rfl
-
-theorem ctrlVal_zm (j : Qb V S T) :
-    (slotInstr (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b)))) : CircuitInstr (Qb V S T)).ctrlVal
-      j z = 0 := rfl
-
-theorem ctrlVal_fin (j : Qb V S T) :
-    (slotInstr (Sum.inr q) : CircuitInstr (Qb V S T)).ctrlVal j z = 0 := rfl
-
-end CtrlVal
-
-omit [DecidableEq V] in
 /-- Splitting a sum over slots by slot kind. -/
 theorem sum_slot {M : Type*} [AddCommMonoid M] (f : Slot V S T → M) :
     ∑ σ, f σ =
@@ -425,58 +275,5 @@ theorem sum_slot {M : Type*} [AddCommMonoid M] (f : Slot V S T → M) :
       (∑ r : Fin (T + 1), ∑ b : Fin S.nZ, f (Sum.inl (r, Sum.inr (Sum.inr (Sum.inr b))))) +
       ∑ q : V, f (Sum.inr q) := by
   simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Finset.sum_add_distrib, add_assoc]
-
-/-- No instruction is a `CNOT` controlled by a `Z`-check ancilla. -/
-theorem zR_circ_zb (s n : ℕ) (v : Qb V S T → F2) (r : Fin (T + 1)) (b : Fin S.nZ) :
-    (circ S T).zR s n v (zb r b) = v (zb r b) := by
-  rw [zR_circ_apply, sum_slot]
-  simp only [ctrlVal_xs_zb, ctrlVal_zs_zb, ctrlVal_xm, ctrlVal_zm, ctrlVal_fin, ite_self,
-    Finset.sum_const_zero, add_zero]
-
-/-- **Data coordinate**: pulling back adds `v (zb r b)` for every `CNOT(q → zb r b)` in range. -/
-theorem zR_circ_dq (s n : ℕ) (v : Qb V S T → F2) (q : V) :
-    (circ S T).zR s n v (dq q) = v (dq q) +
-      ∑ r : Fin (T + 1), ∑ b : Fin S.nZ, ∑ k : Fin S.W,
-        if s ≤ code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S T) ∧
-            code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S T) < s + n ∧
-            S.sZ b k = some q then v (zb r b) else 0 := by
-  rw [zR_circ_apply, sum_slot]
-  simp only [ctrlVal_xs_dq, ctrlVal_zs_dq, ctrlVal_xm, ctrlVal_zm, ctrlVal_fin, ite_self,
-    Finset.sum_const_zero, add_zero, zero_add, zR_circ_zb]
-  congr 1
-  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun b _ =>
-    Finset.sum_congr rfl fun k _ => ?_
-  by_cases h1 : s ≤ code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S T) ∧
-      code (Sum.inl (r, Sum.inr (Sum.inl (b, k))) : Slot V S T) < s + n
-  · by_cases h2 : S.sZ b k = some q
-    · simp [h2]
-    · simp [h2]
-  · rw [ite_eq_right h1, ite_eq_right (fun h => h1 ⟨h.1, h.2.1⟩)]
-
-/-- **`X`-ancilla coordinate**: pulling back adds, for every `CNOT(xa r a → q)` in range, the data
-coordinate `q` of the pull-back through the later steps. -/
-theorem zR_circ_xa (s n : ℕ) (v : Qb V S T → F2) (r : Fin (T + 1)) (a : Fin S.nX) :
-    (circ S T).zR s n v (xa r a) = v (xa r a) +
-      ∑ k : Fin S.W,
-        if s ≤ code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) ∧
-            code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) < s + n then
-          zAt (fun q => (circ S T).zR (code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) + 1)
-                (s + n - code (Sum.inl (r, Sum.inl (a, k)) : Slot V S T) - 1) v (dq q)) (S.sX a k)
-        else 0 := by
-  rw [zR_circ_apply, sum_slot]
-  simp only [ctrlVal_xs_xa, ctrlVal_zs_xa, ctrlVal_xm, ctrlVal_zm, ctrlVal_fin, ite_self,
-    Finset.sum_const_zero, add_zero]
-  congr 1
-  rw [Finset.sum_eq_single r, Finset.sum_eq_single a]
-  · refine Finset.sum_congr rfl fun k _ => ?_
-    simp only [and_self, ite_true]
-  · intro a' _ ha'
-    refine Finset.sum_eq_zero fun k _ => ?_
-    simp [ha']
-  · simp
-  · intro r' _ hr'
-    refine Finset.sum_eq_zero fun a' _ => Finset.sum_eq_zero fun k _ => ?_
-    simp [hr']
-  · simp
 
 end CSSExtraction

@@ -220,23 +220,28 @@ private theorem cnot_mul_apply {c t : ι} (h : c ≠ t) (M : Matrix (ι → F2) 
   · intro habs
     exact absurd (Finset.mem_univ _) habs
 
-/-- The controlled-NOT is unitary. -/
-theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
-    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : (cnot c t)ᴴ = cnot c t := by
-    ext t' s
-    rw [Matrix.conjTranspose_apply, cnot_apply, cnot_apply]
-    have hiff : s = cnotMap c t t' ↔ t' = cnotMap c t s :=
-      ⟨fun hs => by rw [hs, cnotMap_invol h], fun ht => by rw [ht, cnotMap_invol h]⟩
-    simp only [hiff]
-    split_ifs <;> simp
-  rw [hH]
+/-- The controlled-NOT is Hermitian. -/
+theorem cnot_conjTranspose {c t : ι} (h : c ≠ t) : (cnot c t)ᴴ = cnot c t := by
+  ext t' s
+  rw [Matrix.conjTranspose_apply, cnot_apply, cnot_apply]
+  have hiff : s = cnotMap c t t' ↔ t' = cnotMap c t s :=
+    ⟨fun hs => by rw [hs, cnotMap_invol h], fun ht => by rw [ht, cnotMap_invol h]⟩
+  simp only [hiff]
+  split_ifs <;> simp
+
+/-- The controlled-NOT is its own inverse. -/
+theorem cnot_mul_self {c t : ι} (h : c ≠ t) : cnot c t * cnot c t = 1 := by
   ext t' s
   rw [cnot_mul_apply h, cnot_apply, Matrix.one_apply]
   have hiff : cnotMap c t t' = cnotMap c t s ↔ t' = s :=
     ⟨fun heq => by rw [← cnotMap_invol h t', heq, cnotMap_invol h], fun heq => heq ▸ rfl⟩
   simp only [hiff]
+
+/-- The controlled-NOT is unitary. -/
+theorem cnot_mem_unitaryGroup {c t : ι} (h : c ≠ t) :
+    cnot c t ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, cnot_conjTranspose h,
+    cnot_mul_self h]
 
 /-- The controlled-`Z` is unitary. -/
 theorem cz_mem_unitaryGroup (a b : ι) : cz a b ∈ Matrix.unitaryGroup (ι → F2) ℂ := by

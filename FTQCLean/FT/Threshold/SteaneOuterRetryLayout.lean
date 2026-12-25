@@ -152,12 +152,6 @@ theorem residual_needs_pair {h : History} {Φ : Finset Site} (ins : Confined h �
   · rw [ite_eq_right hp] at onRoute
     exact onRoute.2.trans ((Nat.le_add_left _ _).trans (ownership Φ).2)
 
-theorem bad_backup_needs_three {h : History} {Φ : Finset Site} (ins : Confined h Φ) {a : Axis}
-    (no : (historyFlags h.first).ok = false) (bad : tooMany h a (selected h)) : 3 ≤ Φ.card := by
-  have both := residual_budget (a := a) ins bad
-  rw [no,ite_eq_right (by decide)] at both
-  exact (Nat.add_le_add (card_pos.mpr both.1) both.2).trans (ownership Φ).2
-
 theorem one_total {h : History} {Φ : Finset Site} (ins : Confined h Φ) (one : Φ.card ≤ 1)
     (a : Axis) : selected h ≠ .exhausted ∧
     (Resident.leafSupport (residual h a (selected h))).card ≤ 1 := by
@@ -195,12 +189,5 @@ theorem delivered_leaves {h : History} {Φ : Finset Site} (ins : Confined h Φ)
       exact Resident.residual_leaves (ins.on_retry (Bool.eq_false_of_ne_true hp)) cap
         (accepted_lower hb) a
     · exact (yes (by simp [selected,decision,hp,hb])).elim
-
-theorem one_record {h : History} {Φ : Finset Site} (ins : Confined h Φ) (one : Φ.card ≤ 1)
-    (a : Axis) (s : OldPair) (d : OldPair → ℂ) (r : Record) (live : run h a s d r ≠ 0) :
-    r.port ≠ .exhausted ∧ (Resident.leafSupport (residual h a r.port)).card ≤ 1 ∧
-    Resident.leafSupport (residual h a r.port) ⊆ Resident.ecLeaves (primary h) Φ.toRight := by
-  rw [live_port h a s d r live]
-  exact ⟨(one_total ins one a).1,(one_total ins one a).2,delivered_leaves ins one a⟩
 
 end Steane713.Ancilla.Preparation.Outer.Retry

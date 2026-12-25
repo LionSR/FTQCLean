@@ -208,9 +208,6 @@ theorem wt_eq_zero_iff {c : ι → F2[G]} : wt c = 0 ↔ c = 0 := by
     Finsupp.support_eq_empty, AddMonoidAlgebra.coeff_eq_zero]
   exact ⟨fun h => funext h, fun h s => by simp [h]⟩
 
-theorem wt_pos_iff {c : ι → F2[G]} : 0 < wt c ↔ c ≠ 0 := by
-  rw [Nat.pos_iff_ne_zero, Ne, wt_eq_zero_iff]
-
 theorem wt_add_le (c c' : ι → F2[G]) : wt (c + c') ≤ wt c + wt c' := by
   classical
   rw [wt, wt, wt, ← Finset.sum_add_distrib]
@@ -608,11 +605,6 @@ theorem terminated_ofCheck (H : Matrix κ ι F2[ℤ]) (a : ℤ) (W : ℕ) :
     rw [← slidingCheck_mulVec_window H (supportedIn_unwindow a W y), window_unwindow, hy]
     simp
 
-theorem terminated_le_ofCheck {C : ConvCode ℤ ι} {H : Matrix κ ι F2[ℤ]} (hC : C ≤ ofCheck H)
-    (a : ℤ) (W : ℕ) : terminated C a W ≤ LinearCode.ofCheck (slidingCheck H a W) := by
-  rw [← terminated_ofCheck]
-  exact Submodule.map_mono (inf_le_inf_right _ hC)
-
 omit [Fintype ι] in
 /-- Finite memory of the encoder: if the entries of the generator matrix are polynomials of
 degree at most `m` and the input is supported in `[a, a + W)`, the codeword is supported in
@@ -658,12 +650,6 @@ def flat : (ι → F2[G]) →ₗ[F2] (G × ι → F2) where
 
 omit [AddCommGroup G] in
 @[simp] theorem flat_apply (c : ι → F2[G]) (p : G × ι) : flat c p = (c p.2).coeff p.1 := rfl
-
-omit [AddCommGroup G] in
-theorem flat_injective : Function.Injective (flat : (ι → F2[G]) → G × ι → F2) := by
-  intro c c' h
-  funext s
-  exact ext_coeff fun g => congrFun h (g, s)
 
 variable [Fintype G]
 
@@ -836,10 +822,6 @@ def foldVec (N : ℕ) : (ι → F2[ℤ]) →ₗ[F2] (ι → F2[ZMod N]) where
 
 @[simp] theorem foldVec_apply (N : ℕ) (c : ι → F2[ℤ]) (s : ι) : foldVec N c s = fold N (c s) :=
   rfl
-
-theorem foldVec_delay_smul (N : ℕ) (c : ι → F2[ℤ]) (k : ℤ) :
-    foldVec N (delay k • c) = delay (k : ZMod N) • foldVec N c := by
-  funext s; simp
 
 theorem foldVec_mulVec [Fintype ι] (N : ℕ) (H : Matrix κ ι F2[ℤ]) (c : ι → F2[ℤ]) :
     foldVec N (H *ᵥ c) = H.map (fold N) *ᵥ foldVec N c := by
@@ -1031,9 +1013,6 @@ def seqDual (C : Submodule F2 (ι → F2[G])) : Submodule F2 (ι → F2[G]) wher
   add_mem' hd hd' c hc := by simp [hd c hc, hd' c hc]
   zero_mem' c _ := seqPairing_zero_right c
   smul_mem' r d hd c hc := by simp [hd c hc]
-
-theorem mem_seqDual {C : Submodule F2 (ι → F2[G])} {d : ι → F2[G]} :
-    d ∈ seqDual C ↔ ∀ c ∈ C, seqPairing c d = 0 := Iff.rfl
 
 /-- For a convolutional code, orthogonality to all codewords is the vanishing of the polynomial
 inner products `c(D) · d(D⁻¹)`. -/

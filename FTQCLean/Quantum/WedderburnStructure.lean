@@ -179,9 +179,6 @@ noncomputable def errorOpHom :
       simp only [errorOp, blockDiagonal'_conjTranspose, conjTranspose_kronecker, conjTranspose_one]
       rfl }
 
-theorem errorOpHom_apply (M : ∀ J, Matrix (a J) (a J) ℂ) : errorOpHom b M = errorOp b M :=
-  rfl
-
 variable (a) in
 /-- `B ↦ ⊕_J (1_{n_J} ⊗ B_J)` is a homomorphism of star algebras. -/
 noncomputable def noiselessOpHom :
@@ -210,10 +207,6 @@ noncomputable def noiselessOpHom :
       simp only [noiselessOp, blockDiagonal'_conjTranspose, conjTranspose_kronecker,
         conjTranspose_one]
       rfl }
-
-theorem noiselessOpHom_apply (B : ∀ J, Matrix (b J) (b J) ℂ) :
-    noiselessOpHom a B = noiselessOp a B :=
-  rfl
 
 end Products
 
@@ -446,11 +439,6 @@ theorem mem_commutant_iff_eq {t : Matrix n n ℂ} :
   simp only [D.mem_commutant_iff,
     conj_eq_iff_eq D.conjTranspose_mul_self D.mul_conjTranspose_self]
 
-theorem mem_commutant_iff_mul_eq {t : Matrix n n ℂ} :
-    t ∈ commutant A ↔ ∃ B : ∀ J, Matrix (D.b J) (D.b J) ℂ, t * D.W = D.W * noiselessOp D.a B := by
-  simp only [D.mem_commutant_iff,
-    conj_eq_iff_mul_eq D.conjTranspose_mul_self D.mul_conjTranspose_self]
-
 /-- The representation `⊕_J M_{n_J}(ℂ) → M_n(ℂ)`, `M ↦ W (⊕_J M_J ⊗ 1) Wᴴ`, whose range is the
 algebra. -/
 noncomputable def errorRep : (∀ J, Matrix (D.a J) (D.a J) ℂ) →⋆ₐ[ℂ] Matrix n n ℂ :=
@@ -532,14 +520,6 @@ noncomputable def noiselessEquiv : (∀ J, Matrix (D.b J) (D.b J) ℂ) ≃⋆ₐ
     ⟨fun B C h ↦ D.noiselessRep_injective (congrArg Subtype.val h), fun t ↦ by
       obtain ⟨B, hB⟩ := D.mem_commutant_iff_eq.mp t.property
       exact ⟨B, Subtype.ext hB.symm⟩⟩
-
-theorem errorEquiv_apply (M : ∀ J, Matrix (D.a J) (D.a J) ℂ) :
-    (D.errorEquiv M : Matrix n n ℂ) = D.W * errorOp D.b M * D.Wᴴ :=
-  rfl
-
-theorem noiselessEquiv_apply (B : ∀ J, Matrix (D.b J) (D.b J) ℂ) :
-    (D.noiselessEquiv B : Matrix n n ℂ) = D.W * noiselessOp D.a B * D.Wᴴ :=
-  rfl
 
 /-! ### Dimensions -/
 
@@ -661,9 +641,6 @@ theorem centralProj_mul_of_ne {J J' : D.ι} (h : J ≠ J') :
       simp [Pi.single_eq_of_ne h]
     · simp [Pi.single_eq_of_ne h₁]
   rw [this, map_zero]
-
-theorem conjTranspose_centralProj (J : D.ι) : (D.centralProj J)ᴴ = D.centralProj J := by
-  rw [← star_eq_conjTranspose, centralProj, ← map_star, ← Pi.single_star, star_one]
 
 /-- The central projections sum to the identity. -/
 theorem sum_centralProj : ∑ J, D.centralProj J = 1 := by

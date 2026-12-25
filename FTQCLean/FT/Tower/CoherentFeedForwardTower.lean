@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.CoherentEntangledInput
 
 /-!
-# Theorem 15.5 for Clifford + `T` circuits (`T` by injection with feed-forward) under coherent noise
+# The feed-forward tower under coherent noise: slices, bad sets and record laws
 
 `FTQCLean.FT.Tower.CoherentInput` proves Gottesman's Theorem 15.5, as a statistical distance,
 for Clifford circuits on noiselessly encoded inputs (magic states included) under coherent
@@ -32,33 +32,15 @@ the slices are glued by causality.
 
 ## Main statements
 
-* `QFF.statDist_ff_le` (**Theorem 15.5 with feed-forward on encoded inputs**): below the
-  threshold `p_th = 1 / 10484640`, the outcome distribution of the level `L` is within
-  `2 ε (1 + ε)` of the adaptive Born law, `ε = (1 + p_th (q₀ / p_th) ^ (2 ^ L)) ^ T - 1`.
-* `QFF.exists_level_statDist_ff_le` (**the threshold**) and `QFF.exists_level_polylog_statDist_ff`
-  (**with the overhead**: accuracy `4 δ` at a level with at most `450 x ^ (log₂ 450) T`
-  locations, `x = O(log (T / δ))`, for random outcomes).
-* `QFF.statDist_ff_le_of_near` (**imperfect encoded inputs**): an initial state of computer and
-  bath within `η` of the ideal encoded input adds at most `η (2 + η) / 2`.
-* `QFF.rotFF`, `QFF.exists_level_rot_ff`: the coherent over-rotations `exp(-i θ Z)` after every
-  location, on every branch, are such noise; every Clifford circuit with feed-forward on every
-  encoded input is simulated to any accuracy for `|θ| < 1 / 10484640`.
-* `QFF.exists_level_tInj_rot` (**the `T` gate by injection under coherent noise**): the circuit
-  `MTower.tInj` on `|0⟩ ⊗ |A⟩` gives `0` with probability `(2 + √2) / 4` to any accuracy under
-  over-rotations of every angle `|θ| < 1 / 10484640`: non-stabilizer statistics that require the
-  feed-forward (without it the outcome is uniform, `MTower.tInj_noFF`).
+* `QFF.slice_eq_towerI` (**the slices are input towers**).
+* `QFF.norm_sum_cbadN_ne_le` (**the level reduction**): the fault paths with a nonempty
+  level-`0` image sum to at most `(1 + p_L) ^ T - 1`.
+* `QFF.recDistI_slice`, `QFF.sum_recDistI_slice`: the ideal adaptive record law from the Born
+  rules of the branches.
 
-## Restrictions, and what remains
-
-* The magic states are an input supplied noiselessly encoded `L` times, as in `MTower`; their
-  fault-tolerant preparation inside the coherent tower (injection by noisy encoders as in
-  `MInj`, then distillation as in `CTower`) is not modelled. `QFF.statDist_ff_le_of_near`
-  reduces it to producing a state within `η` of the ideal encoded input, entangled with the bath
-  or not.
-* The classical controller is noiseless (it decodes and chooses the gates exactly), as in the
-  book; the noise may depend on the classical information it has.
-* The noise is isometric with outcome-independent ideal bath dynamics, as in the Clifford theorem
-  (`QIn.statDist_input_le`); the constant is `10484640` and the code the Steane code.
+`FTQCLean.FT.Tower.CoherentEntangledInput` proves Theorem 15.5 from these facts on encoded inputs
+that may be entangled with the bath, and `FTQCLean.FT.Tower.CoherentFeedForwardThreshold` states
+it for a pure input in a product with the bath.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3 (Theorem 15.5, Lemma 15.7, eqs. (15.34)-(15.38), (15.67), (15.97)-(15.104)),
@@ -303,14 +285,14 @@ theorem exists_level_rot_ff (A : FCircuit Out) {θ : ℝ} (hθ : |θ| < 1 / 1048
       statDist (outDistQ (fun p => A.C.readout ((ilevel A (vecMulVec ψ (star ψ)) L).dec
           (regRec (ilevel A (vecMulVec ψ (star ψ)) L).B.prog p.1)))
           ((rotFF (ilevel A (vecMulVec ψ (star ψ)) L)
-            (igood_level (QIn.isDensity_pure (v := ψ) hψ) L) H θ).evolution
+            (igood_level (MTower.isDensity_pure (v := ψ) hψ) L) H θ).evolution
             (vec 0 (encN A (vecMulVec ψ (star ψ)) L ψ) h₀)))
         (A.adaptLaw (vecMulVec ψ (star ψ))) ≤ δ := by
   obtain ⟨L₀, hL₀⟩ := exists_level_statDist_ff_le (H := H) A
     (Real.sqrt_nonneg (2 - 2 * Real.cos θ)) ((sqrt_two_sub_two_cos_le θ).trans_lt hθ) hδ
   refine ⟨L₀, fun L hL ψ hψ h₀ hn₀ => ?_⟩
   exact hL₀ L hL ψ hψ (rotFF (ilevel A (vecMulVec ψ (star ψ)) L)
-    (igood_level (QIn.isDensity_pure (v := ψ) hψ) L) H θ) (fun _ => rotNoise_isIsometric _ θ)
+    (igood_level (MTower.isDensity_pure (v := ψ) hψ) L) H θ) (fun _ => rotNoise_isIsometric _ θ)
     (fun _ => rotNoise_bathIndep _ θ) h₀ hn₀
 
 end RotAll

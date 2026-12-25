@@ -34,6 +34,7 @@ sufficiency is Skolem's construction together with Bose's (`Bose.exists_steiner`
 -/
 
 open Finset
+open Bose (levels level_ne level_cases)
 
 namespace Skolem
 
@@ -153,12 +154,6 @@ theorem cover_up {x y : ZMod (2 * n)} (hxy : x = y → n ≤ x.val) (i : ZMod 3)
       simp [t2, hyn]
   · refine ⟨t3 n i x w, t3_mem i (Ne.symm hwx), by simp [t3], ?_⟩
     simp [t3, hw]
-
-theorem levels : ∀ i j : ZMod 3, i ≠ j → j = i + 1 ∨ i = j + 1 := by decide
-
-theorem level_ne : ∀ i : ZMod 3, i ≠ i + 1 := by decide
-
-theorem level_cases : ∀ l : ZMod 3, l = 0 ∨ l = 1 ∨ l = 2 := by decide
 
 /-- Any two points lie in a common triple. -/
 theorem cover_pair {x y : ZMod (2 * n)} {i j : ZMod 3} (hne : (x, i) ≠ (y, j)) :

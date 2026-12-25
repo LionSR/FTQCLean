@@ -51,13 +51,6 @@ theorem record_parity (y : Data m → F2) :
 noncomputable def rowProjector (r : Row m) (b : F2) :=
   Pauli.measProj (Pauli.ofZ ((surfaceMergeHZ m).row (.inr r))) b
 
-theorem rowProjector_commute (r t : Row m) (b c : F2) :
-    Commute (rowProjector r b) (rowProjector t c) := by
-  simp only [rowProjector,zproj,commute_iff_eq,diagonal_mul_diagonal]
-  congr 1
-  funext y
-  exact mul_comm _ _
-
 private theorem product_rows (rs : List (Row m)) (s : Row m → F2) :
     (rs.map (fun r => rowProjector r (s r))).prod =
       diagonal (fun y => if ∀ r ∈ rs, syndrome y r = s r then (1 : ℂ) else 0) := by

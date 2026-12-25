@@ -92,7 +92,7 @@ theorem trimmed_recursion (hc : Corrects c q v) (hl : 1 < ℓ) (hk : ℓ ≤ q) 
     have hu := t.reduce hc hl.le hk _
       (flags (confine (u.events.filter p).toFinset t.marks) _) (fun j hj => by
         rw [flags, confine_on (List.mem_toFinset.mpr hj)]) (hi M hm i.2 j.1) i.1
-    exact nested_cut _ _ _ _ _ hu
+    exact reassociate _ _ _ _ _ hu
 
 /-!
 ## Comparison on the full logical operator space
@@ -126,12 +126,15 @@ theorem enclosed_scope (P : Book G S m) (hu : ∀ i ∈ u.events, p i) (r : ℕ)
   | succ r ih =>
     exact ih (u := P.grow u) (p := child p) (fun i hi => hu _ (P.parent_mem u i hi))
 
+/-- Every unital element of the full marked space acts on the encoded input as the ideal circuit.
+A channel is not required, so linear comparison maps after restricting a noisy input to one basis
+word are covered. -/
 def Logical (c : Code Q S) (v : Script H S S) (P : Book G S m)
     (u : Net G J A B) (t : Chain m w r (univ : Finset J)) :=
-  ∀ F, t.project F = ∅ → ∀ K : Device Q (region S r A) (region S r B), K.IsTP →
-    Admitted (P.compile r u) (flatten m r (marks F)) K →
+  ∀ F, t.project F = ∅ → ∀ K : Pull Q (region S r A) (region S r B),
+    K ∈ (P.compile r u).full (G.intact _) (flatten m r (marks F)) → K 1 = 1 →
       ∀ M : Act Q B B, (repeatedEncode c r A).adjoint.map
-        (K.adjoint.map ((repeatedRead c v r B).adjoint.map M)) = u.ideal.adjoint.map M
+        (K ((repeatedRead c v r B).adjoint.map M)) = u.ideal.adjoint.map M
 
 end
 
@@ -147,13 +150,15 @@ theorem Trimmed.logical {y : Net G J A C} {o : B → C}
     (h : Trimmed c v P y p t) (hr : RecoveryRange c v)
     (hy : y.Simple) (hs : Shadow D id o u y) (ha : P.Aligned D)
     (hu : ∀ i ∈ u.events, p i) : Logical c v P u t := by
-  intro F hF K ht hk M
+  intro F hF K hm ht M
   have hh := hs.compile ha r
   rw [regionMap_id] at hh
-  obtain ⟨N, hn, he⟩ := (hk.restrict (enclosed_scope P hu r)).extend hh
-  obtain ⟨z, hz⟩ := h.pure hy hF hn
+  rw [← full_restrict _ (enclosed_scope P hu r)] at hm
+  obtain ⟨N, hn, he⟩ := hh.full (Classical.arbitrary Q) _ hm
+  obtain ⟨z, hz⟩ := h.pure hy hF (Net.full_le _ _ hn)
   have h1 := he 1
-  rw [expose_one, pull_one _ ht] at h1
+  rw [expose_id] at h1
+  rw [expose_one, ht] at h1
   have hi := LinearMap.congr_fun hz 1
   rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (hr.repeatedRead_tp _ _), h1,
     pull_one _ (repeatedEncode_tp _ _ _), LinearMap.smul_apply, pull_one _ y.ideal_tp] at hi
@@ -165,7 +170,7 @@ theorem Trimmed.logical {y : Net G J A C} {o : B → C}
   have hv := LinearMap.congr_fun hz (expose o M)
   have hm : Link id o u.ideal y.ideal := hs.extension.run _ _
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, hr.repeated_link r (visible_injection hs),
-    he, hm, expose_id] at hv
+    he, expose_id, hm, expose_id] at hv
 
 theorem logical_recursion [Nonempty B] (hc : Corrects c q v) (hr : RecoveryRange c v)
     (hl : 1 < ℓ) (hk : ℓ ≤ q) (hp : Holds P c ℓ) (hw : Bounded G w)
@@ -316,7 +321,7 @@ theorem Logical.mass (h : Logical c v P u t) (ht : t.project F = ∅)
       born f (u.ideal.map ρ) := by
   funext z
   rw [born, born, Terminal.Records.mass_at, Terminal.Records.mass_at, K.trace_map_mul,
-    (repeatedEncode c r A).trace_map_mul, h F ht K hk ha]
+    (repeatedEncode c r A).trace_map_mul, h F ht _ ha.full (pull_one _ hk)]
 
 theorem Visible.mass (h : Visible c v P R u o s) (hs : s.project F = ∅)
     (ρ : Act Q (region S r A) (region S r A)) (f : Wire B Q → O)
@@ -534,7 +539,7 @@ def aligned : NativeCompiler W S 1 := by
 def Certified [Nonempty S] (Y : NativeCompiler W S 1) (h : Definition20 (alphabet W) W S q ℓ)
     (w : ℕ) :=
   ∀ (I : Type) [DecidableEq I] [Fintype I] (A B : Ports) [Nonempty B]
-    (u : Net (alphabet W).clocked I A B), u.Numbered → u.Timed → ∀ r,
+    (u : Net (alphabet W).clocked I A B), u.events.Nodup → u.Timed → ∀ r,
       AlignedTests h.code h.recovery Y.book Y.reader (front u) (Release.leaf I B) w r
 
 include hf hq in
@@ -560,7 +565,7 @@ theorem certified :
   intro I _ _ A B _ u hn ht r
   exact charged_tests h.corrects h.range hl hq (prepared_holds h hl hq hf hm)
     (h.cool_install L.count hq) (fun g => (hw g).trans (le_max_left _ _)) (le_max_right _ _)
-    (L.schedule hm h.ports) (L.aligned hm) r (source_completed _) (Release.paid u hn.once ht)
+    (L.schedule hm h.ports) (L.aligned hm) r (source_completed _) (Release.paid u hn ht)
 
 end
 
@@ -623,7 +628,7 @@ theorem Certified.encoded (hy : Certified Y h w)
   let _ := h.universal.alphabet_size
   let r := depth 1 (volume u) (precision ε)
   let ho := expense Y u hn ht ε
-  have ha := hy I A B u hn ht r
+  have ha := hy I A B u hn.once ht r
   have hm := amount_at_depth Y.slots w (volume u) hε
   have hc : 2 * amount Y.slots w r (Fintype.card (I ⊕ B)) ≤ ε / 2 := by
     rw [← volume_eq u hn]

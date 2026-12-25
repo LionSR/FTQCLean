@@ -3,17 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
+import FTQCLean.FT.HGPSingleShotCSSCircuit
+import FTQCLean.FT.SingleShotCircuitGates
 import FTQCLean.FT.SingleShotNoisyMeasure
 
 /-!
 # Transversal measurements with noisy read-out under circuit noise
 
-This file adds read-out faults to the circuit of `FTQCLean.FT.HGPSingleShotCSSCircuitMeas`. The
-physical locations are those of the circuit, `Λ`, and the read-out bits
-`RLoc β Q T = Fin (T + 1) × (β × Q)`: bit `q` of block `i` read after `s` rounds. A faulty
-read-out location may flip its bit (as the adversary chooses). The measured bits of a block are
-its data, corrected by the Pauli frame, plus the read-out flips (`CircNoisyMeasError`).
+This file runs the rounds with gates of `FTQCLean.FT.SingleShotCircuitGates` under composite
+faults (hook errors) and adds transversal measurements of blocks. The physical locations are those
+of the circuit, `Λ`, and the read-out bits `RLoc β Q T = Fin (T + 1) × (β × Q)`: bit `q` of block
+`i` read after `s` rounds. A faulty read-out location may flip its bit (as the adversary chooses).
+The measured bits of a block are its data, corrected by the Pauli frame, plus the read-out flips
+(`CircNoisyMeasError`).
 
 The faults of the circuit and the read-out flips together (`noisyFaults`) are the faults of the
 phenomenological model with noisy read-out of `FTQCLean.FT.SingleShotNoisyMeasure`. Under
@@ -22,6 +24,9 @@ composite circuit noise they are local stochastic with the composite rate
 
 ## Main statements
 
+* `HGPSSF.pcompGate`: the composite threshold `p_comp(r, a, d, S, s, K')` with gates, and
+  `HGPSSF.compRate_le_pthGate`: below it the faults of the rounds have rate at most
+  `p_th(r, a, d)`.
 * `SingleShotCirc.circNoisyMeasError_iff`: a wrong measured outcome of the circuit is
   `NoisyMeasError` of its faults.
 * `SingleShotCirc.isLocalStochastic_noisyFaults`: the faults of the circuit and the read-out
@@ -34,14 +39,55 @@ composite circuit noise they are local stochastic with the composite rate
 open Finset Matrix Relation SingleShot SingleShotPerc ConstantOverheadCircuit SingleShotCirc
   SingleShotBlocks
 
+namespace HGPSSF
+
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition and real powers unfold
+through `npowRec`, so checking a strict inequality involving `q ^ 202` can make Lean unfold the
+power `202` times. Keep `<` on `ℝ` opaque in this namespace. -/
+attribute [local irreducible] Real.instLT
+
+/-- **The composite circuit-level threshold with gates**
+`p_comp(r, a, d, S, s, K') = p_th(r, a, d) ^ (s (r + 1)) / (K' extK (2r) S)`. -/
+noncomputable def pcompGate (r a d S s K' : ℕ) : ℝ :=
+  pthGate r a d ^ (s * (r + 1)) / ((K' * extK (r + r) S : ℕ) : ℝ)
+
+theorem pcompGate_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) (S s : ℕ) {K' : ℕ} (hK' : 1 ≤ K') :
+    0 < pcompGate r a d S s K' := by
+  have := pthGate_pos (d := d) hr ha
+  have hK : 0 < K' * extK (r + r) S := Nat.mul_pos hK' (by unfold extK; positivity)
+  unfold pcompGate
+  positivity
+
+/-- Below the composite threshold with gates the induced rate is below `p_th(r, a, d)`. -/
+theorem compRate_le_pthGate {r a d S s K' : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) (hs : 1 ≤ s)
+    (hK' : 1 ≤ K') {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ pcompGate r a d S s K') :
+    compRate K' (r + r) r S s p ≤ pthGate r a d ∧ ((K' * extK (r + r) S : ℕ) : ℝ) * p ≤ 1 := by
+  have hpth := pthGate_pos (d := d) hr ha
+  have hK : (0 : ℝ) < ((K' * extK (r + r) S : ℕ) : ℝ) := by
+    have : 0 < K' * extK (r + r) S := Nat.mul_pos hK' (by unfold extK; positivity)
+    exact_mod_cast this
+  have hKp : ((K' * extK (r + r) S : ℕ) : ℝ) * p ≤ pthGate r a d ^ (s * (r + 1)) := by
+    unfold pcompGate at hp
+    rwa [le_div_iff₀ hK, mul_comm] at hp
+  refine ⟨?_, hKp.trans (pow_le_one₀ hpth.le (pthGate_le_one hr ha))⟩
+  unfold compRate
+  have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
+  calc (((K' * extK (r + r) S : ℕ) : ℝ) * p) ^ ((1 : ℝ) / (s * (r + 1)))
+      ≤ (pthGate r a d ^ (s * (r + 1))) ^ ((1 : ℝ) / (s * (r + 1))) :=
+        Real.rpow_le_rpow (mul_nonneg hK.le hp0) hKp (by positivity)
+    _ = pthGate r a d := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hpth.le]
+        have : ((s * (r + 1) : ℕ) : ℝ) * ((1 : ℝ) / (s * (r + 1))) = 1 := by
+          push_cast
+          field_simp
+        rw [this, Real.rpow_one]
+
+end HGPSSF
+
 namespace SingleShotCirc
 
 /-- The read-out locations: bit `q` of block `i` read after `s` rounds. -/
 abbrev RLoc (β Q : Type*) (T : ℕ) : Type _ := Fin (T + 1) × (β × Q)
-
-private theorem f2_ite_ne' (a : F2) : (if a ≠ 0 then (1 : F2) else 0) = a := by
-  revert a
-  decide
 
 variable {β κ Q : Type*} [Fintype β] [DecidableEq β] [Fintype κ] [Fintype Q] [DecidableEq κ]
   [DecidableEq Q] {S T : ℕ} (HX : Matrix κ Q F2) (τ : β × κ → β × Q → Fin S)
@@ -83,7 +129,7 @@ theorem readout_noisyFaults (m : Fin (T + 1) × β) (ω : Finset (Λ ⊕ RLoc β
   funext q
   simp only [SingleShotBlocks.readout, readF, noisyFaults, inr_mem_disjSum, mem_filter, mem_univ,
     true_and]
-  exact f2_ite_ne' _
+  exact f2_ite_ne _
 
 /-- **A wrong measured outcome with noisy read-out of the circuit is `NoisyMeasError` of its
 faults.** -/

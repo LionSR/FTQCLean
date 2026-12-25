@@ -151,11 +151,6 @@ theorem F_le_succ (C : LinearCode K ι) {t : ℕ} (ht : t < Fintype.card ι) :
   exact (Submodule.finrank_mono (inf_le_inf_left _ (supported_mono (subset_insert j I)))).trans
     this
 
-theorem F_le_card (C : LinearCode K ι) (t : ℕ) : F C t ≤ t := by
-  refine Finset.sup_le fun I hI => ?_
-  rw [← (mem_powersetCard.1 hI).2, ← finrank_supported (K := K)]
-  exact Submodule.finrank_mono inf_le_right
-
 omit [Fintype ι] in
 /-- Removing one coordinate lowers the dimension of a shortened code by at most one. -/
 theorem finrank_inf_supported_le [Finite ι] [DecidableEq ι] (C : LinearCode K ι) {I : Finset ι}

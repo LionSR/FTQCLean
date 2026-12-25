@@ -136,13 +136,6 @@ theorem gate_budget_data {h : History E n} (conf : h.DataConfined Φ) (i : Fin n
   intro j hj
   exact mem_image.mpr ⟨.inr (i,j),mem_inter.mpr ⟨conf.gate i b j hj,by simp [retained]⟩,rfl⟩
 
-theorem wait_budget {h : History E n} (conf : h.Confined Φ) {i : Fin n} {e : E}
-    (here : (s.wire e).retained (bad s.wire Φ) i) : (h.ec e).columns ⊆ budget s Φ i :=
-  wait_budget_data s Φ conf.data here
-
-theorem gate_budget {h : History E n} (conf : h.Confined Φ) (i : Fin n) (b : Bool) :
-    (pauli (h.gates i b)).support ⊆ budget s Φ i := gate_budget_data s Φ conf.data i b
-
 /-- Column bounds at an unflagged rectangle. An encoder fault may change
 a column different from its physical address. The stochastic flags are
 calculated before any column representative is chosen. -/

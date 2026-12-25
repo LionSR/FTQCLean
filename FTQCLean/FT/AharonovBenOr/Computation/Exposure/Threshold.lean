@@ -48,37 +48,14 @@ def measuredAfter (u : Net G J A B) (d : Hardware G J)
     (f : Wire C T → O) (x : J → Mode) : O → ℝ :=
   born f (D.map ((u.run (enabled x) d).map M))
 
-theorem toggle {N : Type} [AddCommGroup N] (T : (J → Mode) → N)
-    (i : J) (x : J → Mode) (F : Finset J) :
-    inclusive (paths T x) (insert i F) =
-      inclusive (paths T x) F - inclusive (paths T (update x i .ideal)) F := by
-  unfold inclusive
-  rw [← sum_sub_distrib, sum_filter, sum_filter]
-  exact sum_congr rfl fun _ _ => path_insert _ _ _ _ _
-
 theorem included (u : Net G J A B) (hu : u.events.Nodup)
     (d : Hardware G J) (M : Act Q A A) (D : KrausFamily (Wire B Q) (Wire C T))
     (f : Wire C T → O)
     (x : J → Mode) (F : Finset J) (ho : ∀ i ∈ F, i ∈ u.events) (hx : ∀ i ∈ F, x i = .actual) :
     inclusive (paths (measuredAfter u d M D f) x) F =
-      born f (D.map (u.evaluate (changes d x F) M)) := by
-  induction F using Finset.induction_on generalizing x with
-  | empty =>
-    have he : changes d x ∅ = Net.switches (enabled x) d := by
-      funext j g
-      simp [changes]
-    rw [total, he, Net.evaluate_run]
-    rfl
-  | @insert i F hi ih =>
-    have hv := ho i (mem_insert_self _ _)
-    have hf : ∀ j ∈ F, j ∈ u.events := fun j hj => ho j (mem_insert_of_mem hj)
-    have he : ∀ j ∈ F, x j = .actual := fun j hj => hx j (mem_insert_of_mem hj)
-    have ht : ∀ j ∈ F, update x i .ideal j = .actual := by
-      intro j hj
-      rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj)), he j hj]
-    rw [toggle, ih x hf he, ih _ hf ht,
-      Net.changes_insert u d hu _ _ _ hv hi (hx i (mem_insert_self _ _)),
-      LinearMap.sub_apply, map_sub, read_sub]
+      born f (D.map (u.evaluate (changes d x F) M)) :=
+  u.read_inclusive d (fun S => born f (D.map (S M)))
+    (fun S T => by rw [LinearMap.sub_apply, map_sub, read_sub]) hu x F ho hx
 
 end
 
@@ -95,20 +72,8 @@ theorem vacant (u : Net G J A B) (d : Hardware G J)
     (M : Act Q A A) (D : KrausFamily (Wire B Q) (Wire C T))
     (f : Wire C T → O)
     (x : J → Mode) (F : Finset J) {i : J} (hi : i ∈ F)
-    (hv : i ∉ u.events) : inclusive (paths (measuredAfter u d M D f) x) F = 0 := by
-  let T := measuredAfter u d M D f
-  have he : paths T (update x i .ideal) = paths T x := by
-    funext S
-    refine coefficients_congr fun U _ => ?_
-    have hh : u.evaluate (Net.switches (enabled (mask (update x i .ideal) U)) d) =
-        u.evaluate (Net.switches (enabled (mask x U)) d) := by
-      apply Net.evaluate_eq
-      intro j hj
-      have hji : j ≠ i := fun h => hv (h ▸ hj)
-      funext g
-      simp [Net.switches, enabled, mask, hji]
-    simp only [T, measuredAfter, ← Net.evaluate_run, hh]
-  rw [← insert_eq_of_mem hi, toggle, he, sub_self]
+    (hv : i ∉ u.events) : inclusive (paths (measuredAfter u d M D f) x) F = 0 :=
+  u.read_vacant d (fun S => born f (D.map (S M))) x F hi hv
 
 theorem after_bound (u : Net G J A B) (hu : u.events.Nodup)
     (d : Hardware G J) (h : d.Close η) (hq : 0 ≤ η) (M : Act Q A A)

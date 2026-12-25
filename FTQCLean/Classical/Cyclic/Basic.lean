@@ -41,8 +41,6 @@ def shift (c : ZMod n → K) : ZMod n → K := fun i => c (i - 1)
 
 theorem shift_add (c d : ZMod n → K) : shift (c + d) = shift c + shift d := rfl
 
-theorem shift_smul (a : K) (c : ZMod n → K) : shift (a • c) = a • shift c := rfl
-
 theorem shift_single (j : ZMod n) (a : K) : shift (Pi.single j a) = Pi.single (j + 1) a := by
   funext i
   simp only [shift, Pi.single_apply, sub_eq_iff_eq_add]

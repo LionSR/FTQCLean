@@ -30,7 +30,7 @@ namespace FTQCLean.AharonovBenOr.FactoryCouplingRecordClock
 
 open PreparedFactory
 open PrivateRejectionFlags (SpareBank CompilerSite flagSite flags splitFlags)
-open PairedReplacement (packProbe Probe)
+open PairedReplacement (packProbe packProbe_eq Probe)
 open FactoryFrontierClock (CouplingTick)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
@@ -134,15 +134,6 @@ private theorem nonflag_op (j : I) (s : Nonflag) (K : DitOp) (x y : Bank) :
     simp only [he]
     by_cases hu : u = v <;> by_cases hF : F <;> simp [hu, hF]
 
-omit [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R] [Fact p.Prime] in
-private theorem pack_eq (b c b' c' : W) :
-    packProbe p b c = packProbe p b' c' ↔ b = b' ∧ c = c' := by
-  constructor
-  · intro h
-    exact ⟨funext fun i => congrFun h (false, i), funext fun i => congrFun h (true, i)⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
-
 omit [Fintype R] in
 private theorem record_reindex (s : Wire p I) (K : DitOp) :
     couplingHeld (R := R) p (held p s K) =
@@ -159,7 +150,7 @@ private theorem record_reindex (s : Wire p I) (K : DitOp) :
       (e, packProbe p b c) (e', packProbe p b' c') = _
     rw [one_pair]
     congr 1
-    simp only [Matrix.one_apply, pack_eq]
+    simp only [Matrix.one_apply, packProbe_eq]
     by_cases hb : b = b' <;> by_cases hc : c = c' <;> simp [hb, hc]
   cases s with
   | fourth i =>

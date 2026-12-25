@@ -402,23 +402,14 @@ theorem blockDec_exists_scalar {r : B → ℕ} (hr : ∀ a, r a ≤ t)
     {E : Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ} (hE : E ∈ blockErrors X r)
     (k : (D.blockDec B).Index) :
     ∃ c : ℂ, (D.blockDec B).op k * E * blockEnc D.enc B = c • 1 := by
-  induction hE using Submodule.span_induction with
-  | mem M hM =>
-    obtain ⟨E, hE, rfl⟩ := hM
-    choose c hc using fun a => D.exists_scalar_of_le (hr a) (hE a) (k a)
-    refine ⟨∏ a, c a, ?_⟩
-    change Matrix.piKron (fun a => D.dec.op (k a)) * Matrix.piKron E * blockEnc D.enc B = _
-    rw [blockEnc, Matrix.piKron_mul, Matrix.piKron_mul]
-    simp only [hc]
-    exact piKron_smul_one c
-  | zero => exact ⟨0, by simp⟩
-  | add E F _ _ hE hF =>
-    obtain ⟨a, ha⟩ := hE
-    obtain ⟨b, hb⟩ := hF
-    exact ⟨a + b, by rw [Matrix.mul_add, Matrix.add_mul, ha, hb, add_smul]⟩
-  | smul c E _ hE =>
-    obtain ⟨a, ha⟩ := hE
-    exact ⟨c * a, by rw [Matrix.mul_smul, Matrix.smul_mul, ha, smul_smul]⟩
+  refine exists_mul_mul_eq_smul_of_mem_span (fun M hM => ?_) hE
+  obtain ⟨E, hE, rfl⟩ := hM
+  choose c hc using fun a => D.exists_scalar_of_le (hr a) (hE a) (k a)
+  refine ⟨∏ a, c a, ?_⟩
+  change Matrix.piKron (fun a => D.dec.op (k a)) * Matrix.piKron E * blockEnc D.enc B = _
+  rw [blockEnc, Matrix.piKron_mul, Matrix.piKron_mul]
+  simp only [hc]
+  exact piKron_smul_one c
 
 /-- **Ideal-decoder correctness on several blocks** (the picture (10.14)): after the ideal
 decoders on all blocks, `op` acts on the states passing the filter `r a` on every block `a` as
@@ -607,11 +598,6 @@ def transversalOp (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
 
 theorem transversalOp_apply (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) (σ τ : B → ∀ i, X i) :
     transversalOp V σ τ = ∏ i, V i (fun a => σ a i) (fun a => τ a i) :=
-  rfl
-
-theorem transversalOp_conjTranspose (V : ∀ i, Matrix (B → X i) (B → X i) ℂ) :
-    (transversalOp V)ᴴ = transversalOp fun i => (V i)ᴴ := by
-  rw [transversalOp, Matrix.conjTranspose_submatrix, Matrix.piKron_conjTranspose]
   rfl
 
 theorem transversalOp_mul [Fintype B] [DecidableEq B] [DecidableEq ι] [∀ i, Fintype (X i)]

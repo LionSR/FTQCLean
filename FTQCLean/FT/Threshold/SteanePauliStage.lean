@@ -38,17 +38,6 @@ noncomputable def Stage.branch : (u : Stage) → u.Raw → EndPair
   | .cnot v w f g, r => (blocks (ec f r.1) (ec g r.2)).comp
       ((errorOp (pauli v) (pauli w)).comp U.mulVecLin)
 
-theorem hadamard_physical (b : Bool) (v : Label) (f : ECLabel) (r : ECRaw)
-    (k : (hLayer v).Index) : (Stage.hadamard b v f).branch r =
-      bankMap b ((ec f r).comp ((hLayer v).kraus KrausGate.ev k).mulVecLin) := by
-  rw [hLayer_kraus]; rfl
-
-theorem cnot_physical (v w : Label) (f g : ECLabel) (r : ECRaw × ECRaw)
-    (k : (cxLayer v w).Index) : (Stage.cnot v w f g).branch r =
-      (blocks (ec f r.1) (ec g r.2)).comp
-        (CNOT.reindex ((cxLayer v w).kraus KrausGate.ev k)).mulVecLin := by
-  rw [cxLayer_kraus]; rfl
-
 def Stage.logical : Stage → Option Logical
   | .initial .. => none
   | .hadamard b v _ => some (.h b ⟨residual v,residual_code v⟩)

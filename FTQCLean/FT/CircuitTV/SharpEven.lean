@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.SharpChain
-import FTQCLean.FT.ExclusiveTie
+import FTQCLean.FT.ExclusiveDecoderLower
 
 /-!
 # The exact error exponent at even distance

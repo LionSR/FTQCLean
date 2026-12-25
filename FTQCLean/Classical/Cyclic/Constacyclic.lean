@@ -118,9 +118,6 @@ theorem cfold_toPoly (lam : K) (c : ZMod n → K) : cfold n lam (toPoly K c) = c
     (by rw [degree_modulus]; exact degree_toPoly_lt c), coeff_toPoly, ite_pos' (ZMod.val_lt i),
     ZMod.natCast_zmod_val]
 
-theorem cfold_surjective (lam : K) : Function.Surjective (cfold n lam) :=
-  fun c => ⟨toPoly K c, cfold_toPoly lam c⟩
-
 /-- Folding kills exactly the multiples of `X^n - λ`. -/
 theorem cfold_eq_zero_iff (lam : K) (f : K[X]) : cfold n lam f = 0 ↔ modulus n lam ∣ f := by
   rw [← modByMonic_eq_zero_iff_dvd (monic_modulus lam), ← toPoly_cfold]
@@ -180,13 +177,6 @@ theorem cfold_X_mul (lam : K) (f : K[X]) : cfold n lam (X * f) = cshift lam (cfo
       ring
     rw [hi, ZMod.val_cast_of_lt (by have := ZMod.val_lt i; omega)]
     ring
-
-theorem cfold_X_pow_mul (lam : K) (k : ℕ) (f : K[X]) :
-    cfold n lam (X ^ k * f) = (cshift lam)^[k] (cfold n lam f) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_assoc, cfold_X_mul, ih, Function.iterate_succ_apply']
 
 /-! ### Generator polynomials -/
 

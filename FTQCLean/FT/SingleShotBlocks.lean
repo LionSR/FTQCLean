@@ -343,6 +343,14 @@ control is copied onto the target. -/
 def cnotMat [DecidableEq β] (c t : β) : Matrix β β F2 :=
   fun i j => if i = j then 1 else if i = t ∧ j = c then 1 else 0
 
+/-- The transpose of a transversal CNOT is the CNOT with control and target exchanged. -/
+theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
+  ext i j
+  simp only [transpose_apply, cnotMat]
+  by_cases h : j = i
+  · simp [h]
+  · simp [h, Ne.symm h, and_comm]
+
 theorem blin_cnotMat_target [Fintype β] [DecidableEq β] {c t : β} (hct : c ≠ t)
     (u : β × Q → F2) (q : Q) : blin (cnotMat c t) u (t, q) = u (t, q) + u (c, q) := by
   have key : ∀ j, cnotMat c t t j * u (j, q) =

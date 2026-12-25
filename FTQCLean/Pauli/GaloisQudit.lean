@@ -197,11 +197,6 @@ parenthesised term of eq. (8.41) (Gottesman, pp. 128 and 130). -/
 def frobStar (q : ℕ) (α : L) (a b : ι → L) : L :=
   altProd (· ^ q) α a b
 
-theorem frobStar_def (q : ℕ) (α : L) (a b : ι → L) :
-    frobStar q α a b =
-      (a ⬝ᵥ (fun j => b j ^ q) - b ⬝ᵥ (fun j => a j ^ q)) / (α - α ^ q) :=
-  rfl
-
 /-- An element of `L` fixed by the `|F|`-th power map is not outside `F`: the elements of `F`
 are fixed. Hence `α ^ q ≠ α` forces `α ∉ F`. -/
 theorem notMem_range_of_pow_card_ne {α : L} (hα : α ^ Fintype.card F ≠ α) :

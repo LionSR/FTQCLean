@@ -547,7 +547,7 @@ theorem recursion (hc : Corrects c q v) (hl : 1 < ℓ) (hk : ℓ ≤ q) (x : Q)
     have hu := t.reduce hc hl.le hk _
       (flags (confine u.events.toFinset t.marks) _) (fun j hj => by
         rw [flags, confine_on (List.mem_toFinset.mpr hj)]) (hi M hm i.2 j.1) i.1
-    exact nested_cut _ _ _ _ _ hu
+    exact reassociate _ _ _ _ _ hu
 
 end
 

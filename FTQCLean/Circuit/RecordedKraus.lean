@@ -53,11 +53,6 @@ theorem sum_trace_branch [DecidableEq A] (hK : K.IsTP) (ρ : Matrix A A ℂ) :
   rw [KrausFamily.map_apply, Matrix.trace_sum] at ht
   exact ht
 
-theorem sum_re_diagonal_branch [DecidableEq A] (hK : K.IsTP) (ρ : Matrix A A ℂ) :
-    ∑ r, ∑ b, (branch K ρ r b b).re = ρ.trace.re := by
-  simp only [← Complex.re_sum]
-  exact congrArg Complex.re (sum_trace_branch K hK ρ)
-
 omit [Fintype A] in
 /-- Adding an individually complete continuation for each true outcome
 does not change the first schedule's effect, even if it is subnormalized. -/
@@ -98,7 +93,6 @@ theorem bind_sum_trace_given [DecidableEq B] (L : K.Index → KrausFamily B C)
   simp_rw [bind_branch]
   exact sum_trace_branch (L r) (hL r) (branch K ρ r)
 
-
 section MeasuredSelect
 
 variable {X Y Z : Type} [Fintype X] [Fintype Y] [Fintype Z]
@@ -123,17 +117,5 @@ theorem traceRight_branch (ρ : Matrix (X × Y) (X × Y) ℂ) (y : Y) (i j : X) 
     Matrix.mul_basisInclusion_apply, Matrix.conjTranspose_basisInclusion_mul_apply]
   rfl
 
-omit [Fintype Z] in
-theorem measuredSelect_branch (next : Y → KrausFamily X Z)
-    (ρ : Matrix (X × Y) (X × Y) ℂ) (y : Y) (s : (next y).Index) :
-    branch (measuredSelect next) ρ ⟨y, s⟩ =
-      branch (next y) (Matrix.of fun i j => ρ (i, y) (j, y)) s := by
-  unfold measuredSelect
-  rw [bind_branch]
-  congr 1
-  ext i j
-  exact traceRight_branch ρ y i j
-
 end MeasuredSelect
 end FTQCLean.RecordedKraus
-

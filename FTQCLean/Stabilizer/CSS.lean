@@ -821,6 +821,24 @@ theorem toMatrix_ofZ_mulVec_cosetState {C : CSSCode ι} {b : ι → F2} (hb : b 
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
 
+/-- Every codeword of a CSS code is supported on `C_Z^⊥`. -/
+theorem apply_eq_zero_of_notMem_dual {C : CSSCode ι} {χ : (ι → F2) → ℂ}
+    (hχ : χ ∈ C.toStabCode.codeSpace) {y : ι → F2} (hy : y ∉ C.C_Z.dual) : χ y = 0 := by
+  rw [LinearCode.mem_dual] at hy
+  push Not at hy
+  obtain ⟨z, hz, hzy⟩ := hy
+  have hfix := congrFun (hχ (Pauli.ofZ z) (ofZ_mem_toStabCode hz)) y
+  simp only [Matrix.mulVec, dotProduct] at hfix
+  rw [Finset.sum_eq_single y] at hfix
+  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
+      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul,
+      F2.eq_one_of_ne_zero hzy, show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at hfix
+    exact CharZero.neg_eq_self_iff.1 hfix
+  · intro s _ hs
+    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
+  · intro habs
+    exact absurd (Finset.mem_univ _) habs
+
 /-- The coset states `|u + C_X⟩` for `u ∈ C_Z.dual` span the CSS code space
 (Gottesman, eq. (5.4), p. 79). -/
 theorem span_cosetState_eq_codeSpace (C : CSSCode ι) :
@@ -831,22 +849,8 @@ theorem span_cosetState_eq_codeSpace (C : CSSCode ι) :
     rintro _ ⟨u, hu, rfl⟩
     exact cosetState_mem_codeSpace hu
   · intro ψ hψ
-    have hsupp : ∀ y : ι → F2, y ∉ C.C_Z.dual → ψ y = 0 := by
-      intro y hy
-      rw [LinearCode.mem_dual] at hy
-      push Not at hy
-      obtain ⟨z, hz, hzy⟩ := hy
-      have hfix := congrFun (hψ (Pauli.ofZ z) (ofZ_mem_toStabCode hz)) y
-      simp only [Matrix.mulVec, dotProduct] at hfix
-      rw [Finset.sum_eq_single y] at hfix
-      · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-          ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul,
-          F2.eq_one_of_ne_zero hzy, show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at hfix
-        exact CharZero.neg_eq_self_iff.1 hfix
-      · intro s _ hs
-        rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-      · intro hmem
-        exact absurd (Finset.mem_univ _) hmem
+    have hsupp : ∀ y : ι → F2, y ∉ C.C_Z.dual → ψ y = 0 := fun y hy =>
+      apply_eq_zero_of_notMem_dual hψ hy
     have hshift : ∀ (y : ι → F2) {x : ι → F2}, x ∈ C.C_X → ψ (y - x) = ψ y := by
       intro y x hx
       have hfix := congrFun (hψ (Pauli.ofX x) (ofX_mem_toStabCode hx)) y

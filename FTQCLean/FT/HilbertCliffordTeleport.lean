@@ -25,7 +25,7 @@ stabilizer code, every logical Clifford gate, one block or any number of blocks.
 
 * **The ancilla.** For an operator `A` from a block to a block, `vecState A` is the vectorized
   operator `Γ_A(a, c) = A(c, a)` on two blocks: `vecState Π` is the encoded Bell pair
-  `∑_j |j̄⟩^* ⊗ |j̄⟩` (`vecState_projector`), and `vecState (Ū Π)` is `(I ⊗ Ū)|Φ̄⟩`
+  `∑_j |j̄⟩^* ⊗ |j̄⟩` (`bellState`), and `vecState (Ū Π)` is `(I ⊗ Ū)|Φ̄⟩`
   (`cliffordAncState`). The operator `Ū` need not be local: it only describes the target state of
   the ancilla preparation, whose Pauli branches are assumed to realize a frame preparation
   gadget of that state (`RealizesTwoPrep`). The ideal preparation followed by a fault location on
@@ -109,46 +109,6 @@ section Vec
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **The vectorized operator** `Γ_A(a, c) = A(c, a)` on two blocks (block `0` carries the input
-index `a`, block `1` the output index `c`): `∑_a |a⟩ ⊗ A|a⟩`. For the code projector it is the
-encoded Bell pair (`vecState_projector`), and for `Ū Π` it is `(I ⊗ Ū)|Φ̄⟩`. -/
-noncomputable def vecState (A : Matrix (ι → F2) (ι → F2) ℂ) : (Fin 2 × ι → F2) → ℂ :=
-  fun u => A (fun i => u (1, i)) (fun i => u (0, i))
-
-/-- The encoded Bell pair is the vectorized code projector. -/
-theorem vecState_projector (S : StabCode ι) : vecState S.projector = bellState S := rfl
-
-/-- **Teleportation through a vectorized operator.** After the transversal `CNOT` from the data
-(block `0`) to the first block of `Γ_A` (block `1`), the transversal `X` measurement of the data
-with record `mz` and the transversal `Z` measurement of block `1` with record `mx` leave the
-second block (block `2`) in the state `2^{-n/2} A X^{mx} Z^{mz} ψ`. -/
-theorem teleport_contract_ideal (A : Matrix (ι → F2) (ι → F2) ℂ) (mz mx : ι → F2)
-    (ψ : (ι → F2) → ℂ) :
-    contract (knillEquiv ι) mz mx *ᵥ (cnotMat 0 1 *ᵥ tensor (dataAncEquiv ι) ψ (vecState A)) =
-      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) •
-        (A *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz)) *ᵥ ψ)) := by
-  funext c
-  rw [contract_mulVec, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum]
-  conv_rhs => rw [← Equiv.sum_comp (Equiv.addRight mx)]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  rw [cnotMat_mulVec, Function.comp_apply, toMatrix_mulVec_apply]
-  have e1 : (fun i => cnotMap 0 1 (glue (knillEquiv ι) c d mx) (dataAncEquiv ι (Sum.inl i))) =
-      d := by
-    funext i
-    simp [cnotMap, glue, dataAncEquiv]
-  have e2 : (fun i => cnotMap 0 1 (glue (knillEquiv ι) c d mx)
-      (dataAncEquiv ι (Sum.inr (1, i)))) = c := by
-    funext i
-    simp [cnotMap, glue, dataAncEquiv, Fin.succ_one_eq_two]
-  have e3 : (fun i => cnotMap 0 1 (glue (knillEquiv ι) c d mx)
-      (dataAncEquiv ι (Sum.inr (0, i)))) = d + mx := by
-    funext i
-    simp [cnotMap, glue, dataAncEquiv, add_comm]
-  simp only [tensor, vecState, e1, e2, e3, hadRow, Equiv.coe_addRight, GenPauli.ofSymp_phase,
-    GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk, Symp.z_mk, AddChar.map_zero_eq_one, one_mul,
-    add_assoc, f2_add_self, add_zero]
-  ring
-
 /-- **A Pauli branch of the teleportation circuit through `Γ_A`, in Hilbert space.** With the
 ancilla carrying the frames `a₁`, `a₂` and the layers of Pauli faults, the circuit maps `E χ` to
 an amplitude times the output block part of the total Pauli operator applied to
@@ -200,7 +160,8 @@ noncomputable def cliffordAncState (S : StabCode ι) (Ubar : Matrix (ι → F2) 
 
 /-- For the identity, the ancilla of gate teleportation is the encoded Bell pair. -/
 theorem cliffordAncState_one (S : StabCode ι) : cliffordAncState S 1 = bellState S := by
-  rw [cliffordAncState, Matrix.one_mul, vecState_projector]
+  rw [cliffordAncState, Matrix.one_mul]
+  rfl
 
 end Implements
 

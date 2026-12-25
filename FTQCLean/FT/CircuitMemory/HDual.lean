@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Determinism
+import FTQCLean.FT.CircuitMemory.Memory
 
 /-!
 # Hadamard duality of flat stabilizer circuits
@@ -69,9 +69,6 @@ def hswapL : Symp ι F2 →ₗ[F2] Symp ι F2 where
 theorem hswap_sum {α : Type*} (s : Finset α) (f : α → Symp ι F2) :
     hswap (∑ a ∈ s, f a) = ∑ a ∈ s, hswap (f a) :=
   map_sum hswapL f s
-
-theorem hswap_injective : Function.Injective (hswap : Symp ι F2 → Symp ι F2) :=
-  fun v w h => by rw [← hswap_hswap v, h, hswap_hswap]
 
 /-- The Hadamard swap preserves the symplectic form. -/
 theorem form_hswap [Fintype ι] (v w : Symp ι F2) : form (hswap v) (hswap w) = form v w := by

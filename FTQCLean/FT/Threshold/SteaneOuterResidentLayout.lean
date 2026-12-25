@@ -92,21 +92,12 @@ def ecPin (j : Wire) (p : Layout.Pin) : Pin := (j,match p.1 with
   | .candidate b => .ecCandidate b
   | .verifier b => .ecVerifier b,p.2)
 
-theorem ec_pin_unique (j k : Wire) (p s : Layout.Pin) :
-    ecPin j p = ecPin k s ↔ j = k ∧ p = s := by
-  obtain ⟨b,i⟩ := p
-  obtain ⟨c,l⟩ := s
-  cases b <;> cases c <;> simp [ecPin]
-
 theorem seam {n} (t : Readings) (j i : Wire) :
     lastPin false j i = holdPin j i ∧ holdPin j i = ecPin j (.data,i) ∧
     clock t (prep (n := n) (.last false j i)) = 30 ∧
     (∀ k : Fin n, clock t (waitSite k j i) = 31+k.val) ∧
     clock t (ecSite (n := n) j .first .bit (.factoryWait 0 i)) = 31+n := by
   exact ⟨rfl,rfl,rfl,fun _ => rfl,rfl⟩
-
-theorem wait_coverage : (∑ w : Wire × Wire, ({w} : Finset _).val) =
-    (univ : Finset (Wire × Wire)).val := by decide +kernel
 
 structure Confined {n} (h : History n) (Φ : Finset (Site n)) : Prop where
   factory : Outer.Confined h.factory Φ.toLeft

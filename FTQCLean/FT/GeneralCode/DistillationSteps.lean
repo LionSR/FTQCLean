@@ -89,9 +89,6 @@ section Module
 
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
 
-theorem blkLin_apply (M : Matrix J J F2) (y : J → V) (a : J) :
-    blkLin M y a = ∑ b, M a b • y b := rfl
-
 theorem blkLin_add (M : Matrix J J F2) (x y : J → V) :
     blkLin M (x + y) = blkLin M x + blkLin M y := by
   funext a
@@ -464,40 +461,12 @@ theorem distillOp_mul_blockEnc_local [Nonempty L] {O : Type} (S : J → D.TeleSl
     ∃ G ∈ siteErrors X (∑ j, e j + sD),
       distillOp S ΨP Dop * WM * blockEnc D.enc J =
         G * D.enc.toMatrix * distillLogical S xP Mdec := by
-  have hrP : ∀ j, rP j ≤ t := fun j => by
+  refine exists_distillOp_mul_blockEnc S hP (hD _ (fun j => ?_) hsum) hWM fun j => by
     have := hblk j
     omega
-  obtain ⟨WP, hWP, rfl⟩ := hP.exists_eq D hrP
-  obtain ⟨W, hW, hzip⟩ := zipPairs_mul_mem_pairErrors D.enc.toMatrix hWP hWM xP
-  set g : J → ℕ := fun j => rP j + rM j + (S j).sG + (S j).sC
-  obtain ⟨F, hF, hFe⟩ := piKron_mul_pairErrors D.enc.toMatrix (fun j => (S j).op)
-    (fun j => (S j).logical) (g := g) (fun j E hE => by
-      have h := (S j).mul_piKron (w := ![rP j, rM j]) (by
-        have := hblk j
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-        omega) E hE
-      simpa using h) hW
-  have hg : ∀ j, g j + e j ≤ t := fun j => by
-    have := hblk j
-    simp only [g, TeleSlot.faults] at this ⊢
-    omega
-  obtain ⟨G, hG, hGe⟩ := hD g hg hsum F hF
-  refine ⟨G, hG, ?_⟩
-  calc distillOp S ((WP * blockEnc D.enc J) *ᵥ xP) Dop * WM * blockEnc D.enc J
-      = Dop * (Matrix.piKron (fun j => (S j).op) * (zipPairs ((WP * blockEnc D.enc J) *ᵥ xP) *
-          (WM * blockEnc D.enc J))) := by
-        simp only [distillOp, Matrix.mul_assoc]
-    _ = Dop * (Matrix.piKron (fun j => (S j).op) * W *
-          Matrix.piKron (fun _ : J => Matrix.piKron fun _ : Fin 2 => D.enc.toMatrix)) *
-          zipPairs xP := by
-        rw [blockEnc, hzip]
-        simp only [Matrix.mul_assoc]
-    _ = Dop * F * blockEnc D.enc J * (Matrix.piKron (fun j => (S j).logical) * zipPairs xP) := by
-        rw [hFe, blockEnc]
-        simp only [Matrix.mul_assoc]
-    _ = G * D.enc.toMatrix * distillLogical S xP Mdec := by
-        rw [hGe]
-        simp only [distillLogical, Matrix.mul_assoc]
+  have := hblk j
+  simp only [TeleSlot.faults] at this ⊢
+  omega
 
 /-- **Protocol 13.4, steps 2–7, as a fault-tolerant preparation with per-block budgets.** The
 magic blocks are in an arbitrary state `Ψin` (step 1); step 2 is an EC branch `ec j` with
@@ -515,8 +484,8 @@ theorem distillOp_isFTPrep_local [Nonempty L] {O : Type} (S : J → D.TeleSlot O
     (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m)
     (hblk : ∀ j, rP j + e₂ j + (S j).faults + e j ≤ t) (hsum : ∑ j, e j + sD ≤ t) :
     D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin)) (∑ j, e j + sD) := by
-  refine distillOp_isFTPrep_of_mul_blockEnc S hec (fun j => ?_) (fun E hE =>
-    distillOp_mul_blockEnc_local S hP hD (piKron_mem_blockErrors hE) hblk hsum) Ψin hV hm
+  refine isFTPrep_of_mul_blockEnc (e := e₂) (fun j => ?_) hec
+    (fun W hW => distillOp_mul_blockEnc_local S hP hD hW hblk hsum) Ψin hV hm
   have := hblk j
   omega
 

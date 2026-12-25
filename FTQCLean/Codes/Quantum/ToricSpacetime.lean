@@ -107,13 +107,6 @@ def inferReadout (x : Fin T → Edge L → F2) (d : Fin (T + 1) → Site L → F
     (t : Fin T) : Site L → F2 :=
   Fin.partialSum d t.castSucc.succ + boundary (accumulated ⟨x, 0⟩ t.castSucc.succ)
 
-theorem inferReadout_boundary (f : History L T) :
-    inferReadout f.data (chainBoundary f) = f.readout := by
-  funext t
-  simp only [inferReadout, integrate_detectors, record, Fin.cons_succ, Fin.snoc_castSucc]
-  change _ + _ + boundary (accumulated f _) = _
-  rw [add_comm (boundary _), add_assoc, F2.vec_add_self, add_zero]
-
 /-- For a specified data history a detector record is attainable precisely when its
 time sum agrees with the clean final star syndrome. The inferred flips give a witness. -/
 theorem boundary_inferReadout_iff (x : Fin T → Edge L → F2) (d : Fin (T + 1) → Site L → F2) :

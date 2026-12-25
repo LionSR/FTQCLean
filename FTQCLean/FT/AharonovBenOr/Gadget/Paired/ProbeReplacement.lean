@@ -174,6 +174,15 @@ abbrev Probe (I : Type) (p : ℕ) := Bool × I → ZMod p
 /-- Computational basis of the two physical probe registers. -/
 def packProbe (u v : Word I p) : Probe I p := fun s => if s.1 then v s.2 else u s.2
 
+omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
+theorem packProbe_eq (b c b' c' : Word I p) :
+    packProbe p b c = packProbe p b' c' ↔ b = b' ∧ c = c' := by
+  constructor
+  · intro h
+    exact ⟨funext fun i => congrFun h (false, i), funext fun i => congrFun h (true, i)⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
 noncomputable def reject (C D : Set (Word I p)) (w : Probe I p) : ZMod p := by
   classical
   exact if PairedProbe.near C D 1 (fun i => w (false, i)) (fun i => w (true, i)) then 0 else 1

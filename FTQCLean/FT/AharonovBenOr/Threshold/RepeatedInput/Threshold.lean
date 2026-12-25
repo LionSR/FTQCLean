@@ -215,16 +215,18 @@ open scoped ComplexOrder
 variable {P : Book G S m} {L R : Reader G S m} {c : Coding Q S} {D : Companion G}
     [Fintype O] [DecidableEq O]
 
-theorem primed_threshold [DecidableEq J] [Fintype J]
-    (l : P.LocalRule c.cut k) (hc : c.Margin) (hl : L.Writes c k) (hr : R.Correct c k)
-    (ha : P.Aligned D) (hk : 0 < k)
-    (u : Net G J A B) (hu : Completed D (front u)) (hn : u.Numbered)
-    (hp : (physical P L R r u).Numbered) (x : Wire A Q) (f : Wire B Q → O)
-    (j : InputMap.Plan T (grid (region S r A) E)) (y : Wire (grid (region S r A) E) T)
-    (hy : InputMap.value j y = a.load (repetition S r x))
+/-- **The signed estimate on converted inputs** from the comparison of every sparse path. -/
+theorem local_of_sparse [DecidableEq J] [Fintype J] (hk : 0 < k)
+    (u : Net G J A B) (hn : u.Numbered) (hp : (physical P L R r u).Numbered)
+    (f : Wire B Q → O) (j : InputMap.Plan T (grid (region S r A) E))
+    (y : Wire (grid (region S r A) E) T) {ideal : O → ℝ}
+    (hs : ∀ F, coarse (locate P L R r u) k F = ∅ → ∀ M,
+      ((a.expand (physical P L R r u)).primeInputs j).Accounts
+        ((InputMap.alphabet (a.gates G)).intact _) (fun i => decide (i ∈ F)) M →
+      born (f ∘ R.ballot r B ∘ a.read) (M.map (density y)) = ideal)
     (he : 0 < ε) (hd : r = SignedClock.depth k (volume u) ε) :
     ((a.expand (physical P L R r u)).primeInputs j).LocalOutput y
-      (f ∘ R.ballot r B ∘ a.read) (expected u x f) (limit m) ε := by
+      (f ∘ R.ballot r B ∘ a.read) ideal (limit m) ε := by
   intro η _ hη d h
   refine ⟨Net.noisy_dist _ _ (density_psd _) ?_ _, ?_⟩
   · rw [density_trace, Complex.one_re]
@@ -240,28 +242,10 @@ theorem primed_threshold [DecidableEq J] [Fintype J]
       funext i
       by_cases hi : i ∈ F <;> simp [enabled, mask, hi]
     rw [Net.reports, heq]
-    exact sparse_inputs P L R a l hc hl hr ha u hu x f F hF j y hy (Net.run_accounts _ _ _)
+    exact hs F hF _ (Net.run_accounts _ _ _)
   rw [← volume_eq u hn, hd]
   exact (mul_le_mul_of_nonneg_left (rate_at_depth m _ hk he)
     (by norm_num : (0 : ℝ) ≤ 1 / 2)).trans (by linarith)
-
-theorem Simulation.local_inputs {I : Type} [Fintype I] [DecidableEq I] {p : ℕ}
-    {u : Net K J A B} {v : Net G I A B} (h : Simulation P L R u v w d t p r q η ε)
-    (l : P.LocalRule c.cut 1) (hc : c.Margin) (hl : L.Writes c 1) (hr : R.Correct c 1)
-    (ha : P.Aligned D) (hv : Completed D (front v))
-    (x : Wire A Q) (f : Wire B Q → O)
-    (j : InputMap.Plan T (grid (region S r A) E)) (y : Wire (grid (region S r A) E) T)
-    (hy : InputMap.value j y = a.load (repetition S r x)) (he : 0 < ε) :
-    ((a.expand (physical P L R r v)).primeInputs j).LocalOutput y
-      (f ∘ R.ballot r B ∘ a.read) (expected u x f) (limit m) ε := by
-  have hμ : 0 < min ε 1 := lt_min he zero_lt_one
-  have hδ : min ε 1 / 2 / 2 ≤ 1 / 2 := by linarith [min_le_right ε 1]
-  have ht : r = SignedClock.depth 1 (volume v) (min ε 1 / 2) := by
-    rw [SignedClock.depth, min_eq_left hδ, h.depth_eq]
-  have hg := primed_threshold a l hc hl hr ha (by decide) v hv
-    h.translation.numbered h.packed x f j y hy (by positivity) ht
-  exact hg.transfer (source_error u v h.translation.close hμ.le x f)
-    (by linarith [min_le_left ε 1])
 
 end Entrance
 
@@ -276,19 +260,43 @@ channel at the same occurrence as the remainder of that gate.
 
 section
 
-open PhysicalClock
+open PhysicalClock SupportedChannel
 
 namespace Entrance
 
-variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} {V : Alphabet T}
-    {P : Book G S m} {L R : Reader G S m} {c : Coding Q S} {Z : Companion G}
-    [Nonempty S] [Nonempty A] [Nonempty B] [DecidableEq O] [Fintype O]
+variable {I : Type} [Fintype I] [DecidableEq I] {n p : ℕ} {V : Alphabet T}
+    {P : Book G S m} {L R : Reader G S m}
+    [Nonempty S] [Nonempty A] [Nonempty B]
 
-theorem Simulation.joint_inputs {u : Net K J A B} {v : Net G I A B}
-    (h : Simulation P L R u v w d t p r q η ε)
-    (l : P.LocalRule c.cut 1) (hc : c.Margin) (hl : L.Writes c 1) (hr : R.Correct c 1)
-    (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
-    {g : Adapter Q (words F T)} (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
+/-- A translation of `u` and its packed execution, with the resources charged to `u`. -/
+structure SupplyPlan (P : Book G S m) (L R : Reader G S m) (u : Net K J A B)
+    (v : Net G I A B) (w d t p n r : ℕ) (ε : ℝ) : Prop where
+  translation : Translation u v w d (min ε 1)
+  depth_eq : r = depth 1 (volume v) (min ε 1 / 2 / 2)
+  packed : (physical P L R r v).Numbered
+  clock : (physical P L R r v).Timed
+  cost : Resources u (physical P L R r v) n d (Fintype.card S) m
+    (cycleTime L R t) (workspace L R p) (min ε 1)
+
+theorem Simulation.plan {u : Net K J A B} {v : Net G I A B}
+    (h : Simulation P L R u v w d t p r q η ε) : SupplyPlan P L R u v w d t p w r ε :=
+  ⟨h.translation, h.depth_eq, h.packed, h.clock, h.cost⟩
+
+/-- **Every sparse path on converted inputs has the ideal output.** -/
+def SparseInputs (P : Book G S m) (L R : Reader G S m) (v : Net G I A B) (r : ℕ)
+    (g : Adapter Q (words F T)) : Prop :=
+  ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
+    (X : Finset (Occurrence P L R r v)), coarse (locate P L R r v) 1 X = ∅ →
+    ∀ (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T),
+    InputMap.value j y = g.load (repetition S r x) →
+    ∀ M, ((g.expand (physical P L R r v)).primeInputs j).Accounts
+      ((InputMap.alphabet (g.gates G)).intact _) (fun i => decide (i ∈ X)) M →
+    born (f ∘ R.ballot r B ∘ g.read) (M.map (density y)) = expected v x f
+
+theorem SupplyPlan.joint_inputs [DecidableEq O] [Fintype O] {u : Net K J A B} {v : Net G I A B}
+    (h : SupplyPlan P L R u v w d t p n r ε) (he : 0 < ε)
+    {g : Adapter Q (words F T)} (hs : SparseInputs P L R v r g)
+    (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
     (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T)
     (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j))
     (x : Wire A Q) (f : Wire B Q → O)
@@ -306,7 +314,7 @@ theorem Simulation.joint_inputs {u : Net K J A B} {v : Net G I A B}
   have hg := Y.calibration.transfer z hn y
     (f ∘ R.ballot r B ∘ g.read) (expected_dist v x f)
     (locate P L R r v) (once P L R r v) 1
-    (fun F hF _ hM => sparse_inputs P L R g l hc hl hr ha v hv x f F hF j y hy hM)
+    (fun X hX M hM => hs x O f X hX j y hy M hM)
     (by positivity) (by linarith) Y.positive.le (cap_pos m 1).le (cap_le_one m 1) Y.stochastic
   have hμ : 0 < min ε 1 := lt_min he zero_lt_one
   intro Ω _ law hb e
@@ -317,6 +325,22 @@ theorem Simulation.joint_inputs {u : Net K J A B} {v : Net G I A B}
   have hp := bound_at_depth m (volume v) (by decide : 0 < 1)
     (by positivity : 0 < min ε 1 / 2 / 2)
   linarith [min_le_left ε 1]
+
+theorem SupplyPlan.local_inputs [DecidableEq O] [Fintype O] {u : Net K J A B} {v : Net G I A B}
+    (h : SupplyPlan P L R u v w d t p n r ε) (he : 0 < ε)
+    {g : Adapter Q (words F T)} (hs : SparseInputs P L R v r g)
+    (x : Wire A Q) (f : Wire B Q → O)
+    (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T)
+    (hy : InputMap.value j y = g.load (repetition S r x)) :
+    ((g.expand (physical P L R r v)).primeInputs j).LocalOutput y
+      (f ∘ R.ballot r B ∘ g.read) (expected u x f) (SignedClock.limit m) ε := by
+  have hμ : 0 < min ε 1 := lt_min he zero_lt_one
+  have hδ : min ε 1 / 2 / 2 ≤ 1 / 2 := by linarith [min_le_right ε 1]
+  have ht : r = SignedClock.depth 1 (volume v) (min ε 1 / 2) := by
+    rw [SignedClock.depth, min_eq_left hδ, h.depth_eq]
+  exact (local_of_sparse g (by decide) v h.translation.numbered h.packed f j y
+    (fun X hX M hM => hs x O f X hX j y hy M hM) (by positivity) ht).transfer
+    (source_error u v h.translation.close hμ.le x f) (by linarith [min_le_left ε 1])
 
 end Entrance
 
@@ -383,7 +407,7 @@ variable {U : Alphabet X} {V : Alphabet T} {I : Type}
 variable {u : Net U J A B} {z : Net G I C D}
 
 theorem primed_bill (j : InputMap.Plan T (grid C F))
-    (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
+    (Y : JointBackend (InputMap.alphabet (g.gates G)) V k)
     (P : Y.compiler.Schedule ((g.expand z).primeInputs j))
     (hn : z.events.Nodup) (ht : z.Timed)
     (h : Resources (a.expand u) z w d s m t p ε) :
@@ -406,10 +430,31 @@ theorem primed_bill (j : InputMap.Plan T (grid C F))
 end
 
 variable {U : Alphabet T} {V : Alphabet T} {I : Type} [Fintype I] [DecidableEq I]
-    {p : ℕ} {a : Adapter T (words E Q)} {g : Adapter Q (words F T)}
+    {n p : ℕ} {a : Adapter T (words E Q)} {g : Adapter Q (words F T)}
 
 variable {P : Book G S m} {L R : Reader G S m} {c : Coding Q S} {Z : Companion G}
     [Nonempty S] [Nonempty E] [Nonempty A] [Nonempty B]
+
+theorem SupplyPlan.deploy {u : Net U J A B} {v : Net G I (grid A E) (grid B E)}
+    (h : SupplyPlan P L R (a.expand u) v w d t p n r ε) (he : 0 < ε)
+    (hs : SparseInputs P L R v r g)
+    (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
+    (P' : Y.compiler.Schedule
+      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g))) :
+    JointCompiled u P'.rows
+      (copies S E F r)
+      (a.read ∘ R.ballot r (grid B E) ∘ g.read)
+      n d (Fintype.card S) m (cycleTime L R t) (workspace L R p)
+      (Fintype.card E * Fintype.card F) Y.slots Y.ticks
+      (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε := by
+  obtain ⟨hn, ht, hc⟩ := primed_bill _ Y P' h.packed.once h.clock h.cost
+  refine ⟨hn, ht, hc, ?_⟩
+  intro x O _ _ f
+  have hh := selected S r a g x
+  have hg := h.joint_inputs he hs Y _ _ P' (a.load x) (f ∘ a.read) hh
+  have hx := h.local_inputs he hs (a.load x) (f ∘ a.read) _ _ hh
+  rw [a.expected] at hg hx
+  exact ⟨hg, Y.coherent P' hx⟩
 
 theorem Simulation.deploy_copies {u : Net U J A B} {v : Net G I (grid A E) (grid B E)}
     (h : Simulation P L R (a.expand u) v w d t p r q η ε)
@@ -423,15 +468,9 @@ theorem Simulation.deploy_copies {u : Net U J A B} {v : Net G I (grid A E) (grid
       (a.read ∘ R.ballot r (grid B E) ∘ g.read)
       w d (Fintype.card S) m (cycleTime L R t) (workspace L R p)
       (Fintype.card E * Fintype.card F) Y.slots Y.ticks
-      (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε := by
-  obtain ⟨hn, ht, hs⟩ := primed_bill _ Y P' h.packed.once h.clock h.cost
-  refine ⟨hn, ht, hs, ?_⟩
-  intro x O _ _ f
-  have hh := selected S r a g x
-  have hg := h.joint_inputs l hc hl hr ha hv he Y _ _ P' (a.load x) (f ∘ a.read) hh
-  have hx := h.local_inputs g l hc hl hr ha hv (a.load x) (f ∘ a.read) _ _ hh he
-  rw [a.expected] at hg hx
-  exact ⟨hg, Y.coherent P' hx⟩
+      (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε :=
+  h.plan.deploy he (fun x _ _ _ f X hX j y hy _ hM =>
+    sparse_inputs P L R g l hc hl hr ha v hv x f X hX j y hy hM) Y P'
 
 end
 

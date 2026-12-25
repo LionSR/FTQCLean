@@ -1284,6 +1284,19 @@ theorem preserves_noisyCNOT {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ 
       _ ≤ c * 2 ^ V.card * θ ^ (m - 1) * θ := by gcongr
       _ = c * 2 ^ V.card * (θ ^ (m - 1) * θ) := by ring
       _ ≤ c * 2 ^ V.card * θ ^ m := by gcongr; exact pow_pred_mul_le hθ1 m
+  -- the estimate for one qubit `u` of the gate in `V`
+  have harith : ∀ u ∈ V, ∀ {x y z : ℝ}, x ≤ c * 2 ^ (V.card + 1) * θ ^ (m - 1) →
+      y ≤ c * 2 ^ V.card * θ ^ (m - 1) → z ≤ c * 2 ^ (V.erase u).card * θ ^ (m - 1) →
+      μ ^ 2 * x + μ * (1 - μ) * y + (1 - μ) * z ≤
+        c * 2 ^ V.card * θ ^ (m - 1) * ((1 + μ) / 2 + μ ^ 2) := by
+    intro u hu x y z hx hy hz
+    rw [← card_erase_add_one hu] at hx hy ⊢
+    have h1μ : 0 ≤ 1 - μ := by linarith
+    calc μ ^ 2 * x + μ * (1 - μ) * y + (1 - μ) * z
+        ≤ μ ^ 2 * (c * 2 ^ ((V.erase u).card + 1 + 1) * θ ^ (m - 1)) +
+          μ * (1 - μ) * (c * 2 ^ ((V.erase u).card + 1) * θ ^ (m - 1)) +
+          (1 - μ) * (c * 2 ^ (V.erase u).card * θ ^ (m - 1)) := by gcongr
+      _ = _ := by ring
   by_cases haV : a ∈ V <;> by_cases hbV : b ∈ V
   · -- both qubits in `V`
     have hsub : ({a, b} : Finset ι) ⊆ V := by
@@ -1318,23 +1331,7 @@ theorem preserves_noisyCNOT {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ 
     have hS := hX.2 (V.erase a) (m - 1)
       (hdep' _ ((erase_subset a V).trans ((subset_insert b V).trans (subset_insert a _))))
     rw [card_insert_of_notMem hbV] at hP
-    have hcard : V.card = (V.erase a).card + 1 := (card_erase_add_one haV).symm
-    rw [hcard] at hP hR ⊢
-    have hT : 0 ≤ c * 2 ^ (V.erase a).card * θ ^ (m - 1) := by positivity
-    have e1 : c * 2 ^ ((V.erase a).card + 1 + 1) * θ ^ (m - 1) =
-        4 * (c * 2 ^ (V.erase a).card * θ ^ (m - 1)) := by ring
-    have e2 : c * 2 ^ ((V.erase a).card + 1) * θ ^ (m - 1) =
-        2 * (c * 2 ^ (V.erase a).card * θ ^ (m - 1)) := by ring
-    rw [e1] at hP
-    rw [e2] at hR
-    have h1μ : 0 ≤ 1 - μ := by linarith
-    have hμμ : 0 ≤ μ * (1 - μ) := mul_nonneg hμ0 h1μ
-    calc μ ^ 2 * localNormSq (insert b V) X + μ * (1 - μ) * localNormSq V X +
-          (1 - μ) * localNormSq (V.erase a) X
-        ≤ μ ^ 2 * (4 * (c * 2 ^ (V.erase a).card * θ ^ (m - 1))) +
-          μ * (1 - μ) * (2 * (c * 2 ^ (V.erase a).card * θ ^ (m - 1))) +
-          (1 - μ) * (c * 2 ^ (V.erase a).card * θ ^ (m - 1)) := by gcongr
-      _ = _ := by ring
+    exact harith a haV hP hR hS
   · -- the target in `V`, the control outside
     have h := localNormSq_oneIn_le hab.symm (by rw [pair_comm]; exact hC) hCu
       (fun Z hZb hZa => twirl_control_cnot_conj_eq_zero hab hZb hZa) hq0 hq1 hbV haV X
@@ -1347,23 +1344,7 @@ theorem preserves_noisyCNOT {θ : ℝ} (hθ1 : θ ≤ 1) {q : ℝ} (hq0 : 0 ≤ 
     have hS := hX.2 (V.erase b) (m - 1)
       (hdep' _ ((erase_subset b V).trans ((subset_insert b V).trans (subset_insert a _))))
     rw [card_insert_of_notMem haV] at hP
-    have hcard : V.card = (V.erase b).card + 1 := (card_erase_add_one hbV).symm
-    rw [hcard] at hP hR ⊢
-    have hT : 0 ≤ c * 2 ^ (V.erase b).card * θ ^ (m - 1) := by positivity
-    have e1 : c * 2 ^ ((V.erase b).card + 1 + 1) * θ ^ (m - 1) =
-        4 * (c * 2 ^ (V.erase b).card * θ ^ (m - 1)) := by ring
-    have e2 : c * 2 ^ ((V.erase b).card + 1) * θ ^ (m - 1) =
-        2 * (c * 2 ^ (V.erase b).card * θ ^ (m - 1)) := by ring
-    rw [e1] at hP
-    rw [e2] at hR
-    have h1μ : 0 ≤ 1 - μ := by linarith
-    have hμμ : 0 ≤ μ * (1 - μ) := mul_nonneg hμ0 h1μ
-    calc μ ^ 2 * localNormSq (insert a V) X + μ * (1 - μ) * localNormSq V X +
-          (1 - μ) * localNormSq (V.erase b) X
-        ≤ μ ^ 2 * (4 * (c * 2 ^ (V.erase b).card * θ ^ (m - 1))) +
-          μ * (1 - μ) * (2 * (c * 2 ^ (V.erase b).card * θ ^ (m - 1))) +
-          (1 - μ) * (c * 2 ^ (V.erase b).card * θ ^ (m - 1)) := by gcongr
-      _ = _ := by ring
+    exact harith b hbV hP hR hS
   · -- neither qubit in `V`
     have hdisj : Disjoint V {a, b} := by
       rw [disjoint_left]

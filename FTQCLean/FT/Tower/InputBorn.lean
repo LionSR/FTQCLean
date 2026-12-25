@@ -76,6 +76,16 @@ noncomputable def recDistI (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L 
     (r : C.L → Bool) : ℝ :=
   ∑ m, if C.qrecord F m = r then (trace (C.krausOf F m * ρ * (C.krausOf F m)ᴴ)).re else 0
 
+/-- The Born probability is linear in the input density matrix. -/
+theorem recDistI_sum {ι : Type*} (s : Finset ι)
+    (ρ : ι → Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault) (r : C.L → Bool) :
+    recDistI C (∑ k ∈ s, ρ k) F r = ∑ k ∈ s, recDistI C (ρ k) F r := by
+  unfold recDistI
+  simp only [Matrix.mul_sum, Matrix.sum_mul, trace_sum, Complex.re_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun m _ => ?_
+  split_ifs <;> simp
+
 /-- **The Born-rule outcome distribution on the input `ρ`.** -/
 noncomputable def bornLawI [DecidableEq Out] (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (F : C.L → Fault) (x : Out) : ℝ :=
@@ -176,6 +186,19 @@ structure IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop where
   psd : ρ.PosSemidef
   trace_eq : trace ρ = 1
 
+/-- A pure state of norm one is a density matrix. -/
+theorem isDensity_pure {n : Type} [Fintype n] {v : n → ℂ}
+    (h : ∑ τ, ‖v τ‖ ^ 2 = 1) :
+    IsDensity (vecMulVec v (star v)) where
+  psd := Matrix.posSemidef_vecMulVec_self_star v
+  trace_eq := by
+    rw [Matrix.trace_vecMulVec]
+    have : v ⬝ᵥ star v = ((∑ τ, ‖v τ‖ ^ 2 : ℝ) : ℂ) := by
+      simp only [dotProduct, Pi.star_apply, Complex.ofReal_sum, Complex.ofReal_pow]
+      refine Finset.sum_congr rfl fun τ _ => ?_
+      rw [Complex.star_def, Complex.mul_conj']
+    rw [this, h, Complex.ofReal_one]
+
 theorem recDistI_nonneg {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hρ : ρ.PosSemidef)
     (F : C.L → Fault) (r : C.L → Bool) : 0 ≤ recDistI C ρ F r := by
   refine Finset.sum_nonneg fun m _ => ?_
@@ -208,16 +231,8 @@ theorem isProbDist_bornLawI [Fintype Out] {ρ : Matrix (C.Q → F2) (C.Q → F2)
 /-- **The noisy circuit on the input `ρ`**: Pauli faults fixed in advance, confined to the fault
 path, the Born rule on `ρ`. -/
 noncomputable def inoisy [Fintype Out] (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (hρ : IsDensity ρ) :
-    NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := bornLawI C ρ F.val
-  ideal := bornLawI C ρ 0
-  isProbDist_out F := isProbDist_bornLawI C hρ F.val
-  isProbDist_ideal := isProbDist_bornLawI C hρ 0
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
-    change bornLawI C ρ F.val = _
-    rw [this]
+    NoisyCircuit C.L Out :=
+  .ofFaults (bornLawI C ρ) (isProbDist_bornLawI C hρ)
 
 end Born
 

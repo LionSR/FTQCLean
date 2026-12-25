@@ -248,9 +248,6 @@ of the first (Gottesman, Procedure 6.2, p. 94, one step). -/
 theorem tableau_mul_xImg (φ ψ : PauliAut ι) (j : ι) :
     (φ * ψ).tableau.xImg j = φ (ψ.tableau.xImg j) := rfl
 
-theorem tableau_mul_zImg (φ ψ : PauliAut ι) (j : ι) :
-    (φ * ψ).tableau.zImg j = φ (ψ.tableau.zImg j) := rfl
-
 end PauliAut
 
 namespace Tableau

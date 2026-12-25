@@ -75,10 +75,6 @@ variable {a b : ℕ}
 abbrev smoothCode (a b : ℕ) : CSSCode (SmoothQubit a b) :=
   patch a b .smooth .smooth .smooth .smooth
 
-theorem smoothCode_eq (a b : ℕ) :
-    smoothCode a b = CSSCode.ofCheck (smoothHX a b) (smoothHZ a b)
-      (hgpHX_mul_hgpHZ_transpose (openRepCheck a)ᵀ (openRepCheck b)) := rfl
-
 /-- Removing faces does not change the `X` checks. -/
 theorem holeCode_C_X (F : Finset (Fin a × Fin b)) :
     (holeCode a b F).C_X = (smoothCode a b).C_X := rfl

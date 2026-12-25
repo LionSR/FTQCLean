@@ -479,7 +479,7 @@ theorem native_phaseHalf_shift_two {R : Type} (s : Schedule I) (α : W)
       simpa only [C, v, c, show Fintype.card I - d = 2 * d + 1 by omega] using
         polynomial_rotated_support α hα h₀ (d := d) (by omega) ψ
     exact phase_target_inverse_output s C (d / 2) b c j z v hC
-      (CompiledRecoveryAttachment.radius_le_minDist p α hα (by omega) (by omega))
+      (RecoveryFaultSets.radius_le_minDist α hα (by omega) (by omega))
 
 /-- A two-site shift of the encoded zero state has a nonzero
 amplitude at the shifted zero word, where every one-site Weyl term

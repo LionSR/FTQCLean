@@ -465,8 +465,8 @@ theorem surgeryTV_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 ≤ m
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d (m1 - m0 + 1) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) :=
-  tv_decoded_tv_le A surg_isSub (surgE d m0 m1 T) surg_constAt (surg_detCond A hZA) _
-    (surg_detCond_obs hd h01 h1T A hzLA) card_sX_le card_sZ_le (by omega)
+  tvM_decoded_tv_le A surg_isSub (surgE d m0 m1 T) surg_constAt (surg_detCond A hZA) _
+    (fun _ => surg_detCond_obs hd h01 h1T A hzLA) card_sX_le card_sZ_le (by omega)
     (distGE_surg hd h01 h1T) hdec
 
 /-- **Lattice surgery with in-flight readout from the seam input, decoded by minimum weight**:

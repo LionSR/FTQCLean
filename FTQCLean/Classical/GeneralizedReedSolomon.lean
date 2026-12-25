@@ -115,9 +115,6 @@ variable [DecidableEq ι]
 /-- The nodal weights `u_i = ∏_{j ≠ i} (a_i - a_j)⁻¹`. -/
 noncomputable abbrev u (a : ι → F) (i : ι) : F := Lagrange.nodalWeight univ a i
 
-theorem u_ne_zero {a : ι → F} (ha : Injective a) (i : ι) : u a i ≠ 0 :=
-  Lagrange.nodalWeight_ne_zero ha.injOn (mem_univ i)
-
 /-- **The interpolation identity.** For distinct points and `deg P + 2 ≤ n`,
 `∑_i u_i P(a_i) = 0`. -/
 theorem sum_nodalWeight_mul_eval {a : ι → F} (ha : Injective a) {P : F[X]}

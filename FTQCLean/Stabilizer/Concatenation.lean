@@ -518,10 +518,6 @@ theorem form_encodeTop (P Q : Pauli ι₁) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [toSymp_blockSlice_encodeTop, toSymp_blockSlice_encodeTop, L.form_toHom]
 
-theorem commute_encodeTop_iff {P Q : Pauli ι₁} :
-    Commute (L.encodeTop P) (L.encodeTop Q) ↔ Commute P Q := by
-  rw [Pauli.commute_iff, Pauli.commute_iff, form_encodeTop]
-
 theorem isHermitian_encodeTop_iff {P : Pauli ι₁} :
     (L.encodeTop P).IsHermitian ↔ P.IsHermitian := by
   rw [GenPauli.isHermitian_iff, GenPauli.isHermitian_iff, ← map_inv]

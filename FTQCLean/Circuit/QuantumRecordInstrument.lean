@@ -51,12 +51,6 @@ theorem sum_outcome [Fintype F] (report : K.Index → F) (ρ : Matrix A A ℂ) :
   rw [sum_fiberwise_eq_sum_filter]
   simp only [mem_univ, filter_true, KrausFamily.map_apply, branch]
 
-theorem sum_trace_outcome [Fintype F] [DecidableEq A] (report : K.Index → F)
-    (hK : K.IsTP) (ρ : Matrix A A ℂ) :
-    ∑ f, (outcome K report ρ f).trace = ρ.trace := by
-  rw [← Matrix.trace_sum, sum_outcome]
-  exact KrausFamily.trace_map hK ρ
-
 end Outcome
 
 section Discard

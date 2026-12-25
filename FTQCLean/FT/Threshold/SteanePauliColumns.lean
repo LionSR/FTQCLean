@@ -50,38 +50,6 @@ theorem columns_matrix (v : Label) :
     | insert i u hi ih => rw [sum_insert hi, prod_insert hi, AddChar.map_add_eq_mul, ih]
   simp only [h, dotProduct, map_sum, sign]
 
-noncomputable def hLayer (v : Label) : Circuit (Geometry.sites Wire) KrausGate
-    (fun _ => F2) (fun _ => F2) :=
-  Circuit.ofLayer (Layer.ofOnsite fun i =>
-    KrausFamily.single (localMatrix (v.1 i) (v.2 i) * Qubit.hadamard))
-
-theorem hLayer_kraus (v : Label) (k : (hLayer v).Index) :
-    (hLayer v).kraus KrausGate.ev k = Pauli.toMatrix (pauli v) * H := by
-  unfold hLayer at k ⊢
-  rw [Circuit.kraus_ofLayer, Layer.kraus_ofOnsite, ← columns_matrix]
-  exact (piKron_mul _ _).symm
-
-noncomputable def cxLayer (v w : Label) := Circuit.ofLayer
-  (onsite fun i => (localMatrix (v.1 i) (v.2 i) ⊗ₖ localMatrix (w.1 i) (w.2 i)) * checkCX).layer
-
-theorem cxLayer_kraus (v w : Label) (k : (cxLayer v w).Index) :
-    (CNOT.reindex ((cxLayer v w).kraus KrausGate.ev k)).mulVecLin =
-      (CNOT.errorOp (pauli v) (pauli w)).comp CNOT.U.mulVecLin := by
-  unfold cxLayer at k ⊢
-  rw [Circuit.kraus_ofLayer, onsite_kraus, ← piKron_mul]
-  change (CNOT.reindex (_ * _)).mulVecLin = _
-  rw [CNOT.reindex, ← submatrix_mul_equiv _ _ _ CNOT.columns.symm _]
-  change (_ * CNOT.reindex (piKron fun _ : Wire => checkCX)).mulVecLin = _
-  rw [CNOT.ideal_matrix, Matrix.mulVecLin_mul]
-  refine congrArg (fun f : CNOT.EndPair => f.comp CNOT.U.mulVecLin) ?_
-  apply CNOT.product_ext
-  intro x y
-  rw [CNOT.error_product]
-  change (CNOT.reindex (piKron _) *ᵥ GateTeleportation.tensorBlock x y) = _
-  rw [onsite_banks, CNOT.reindex, submatrix_mulVec_equiv]
-  exact (congrArg (fun d : JointKet => d ∘ CNOT.columns.symm)
-    (banks_product _ _ x y)).trans (by rw [columns_matrix, columns_matrix]; rfl)
-
 def residual (v : Label) : Pauli Wire :=
   (representative (syndromeOf (pauli v)))⁻¹ * pauli v
 

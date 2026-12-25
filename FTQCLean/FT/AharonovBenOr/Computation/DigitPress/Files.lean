@@ -124,42 +124,11 @@ def cap (k : Fin 3) : List (Token (stamped (alphabet x)).Symbol) :=
   specify (flag (pad (shrink x) k) false) ((natural_order one).blocks Cell)
     (natural_order one)
 
-def update (t : ℕ) (l : List (Token (stamped (alphabet x)).Symbol)) :=
-  if decide (prior t = 0) then small x (digit t)
-  else growFile (marked (book x)) l ++ cap x (digit t) ++ [CircuitCode.serial]
+def tape := unfoldPlan [] (growStep (marked (book x)) (small x) (cap x))
 
-def tape := unfoldPlan [] (update x)
-
-variable (e : (stamped (alphabet x)).Symbol ≃ Fin n)
-
-theorem update_fast : Fast₂ unary (file (symbol e)) (file (symbol e)) (update x) :=
-  (Fast.isZero.comp (prior_fast.comp Fast.fst)).cond
-    ((fixed_digit _ (small x)).comp Fast.fst)
-    ((serial_fast _).comp ((grow_fast (marked (book x)) e).comp Fast.snd)
-      ((fixed_digit _ (cap x)).comp Fast.fst))
-
-theorem tape_fast : Fast unary (file (symbol e)) (tape x) := by
-  let _ := Fintype.ofEquiv (Fin n) e.symm
-  let a := symbol e
-  let m := multiplier (marked (book x)) a
-  let b := univ.sup fun i => (file a (small x i)).length
-  let c := univ.sup fun i => (file a (cap x i)).length
-  let s := (file a [CircuitCode.serial]).length
-  let k := m + b + c + s
-  apply unfold_fast (k := k) _ (update_fast x e)
-  intro t y
-  have hb : (file a (small x (digit t))).length ≤ b :=
-    le_sup (f := fun i => (file a (small x i)).length) (mem_univ _)
-  have hc : (file a (cap x (digit t))).length ≤ c :=
-    le_sup (f := fun i => (file a (cap x i)).length) (mem_univ _)
-  have hk : m ≤ k := by unfold k; omega
-  unfold update
-  split
-  · exact hb.trans ((show b ≤ k by unfold k; omega).trans (Nat.le_add_left _ _))
-  apply (serial_size a _ _).trans
-  rw [Nat.add_assoc]
-  exact Nat.add_le_add ((grow_size (marked (book x)) a _).trans (Nat.mul_le_mul_right _ hk))
-    ((Nat.add_le_add_right hc s).trans (show c + s ≤ k by unfold k; omega))
+theorem tape_fast (e : (stamped (alphabet x)).Symbol ≃ Fin n) :
+    Fast unary (file (symbol e)) (tape x) :=
+  growTape_fast _ _ _ e
 
 end
 
@@ -168,35 +137,27 @@ end
 -/
 
 theorem relay_script (x : Q) (p : Plan t) :
-    Fintype.card (p.relay x).pins = copies t ∧
     ∃ a : (p.relay x).pins → ℕ,
       Spells (flag (p.relay x).circuit true) a (position one) (tape x t) := by
   induction p with
   | start i =>
     have hp : prior (i.val + 1) = 0 := by unfold prior; omega
     have hd : digit (i.val + 1) = i := by apply Fin.ext; simp only [digit]; omega
-    have hc : copies (i.val + 1) = 1 := by
-      rw [copies, show i.val + 1 = 0 * 3 + (i.val + 1) by omega, frame_eq]
-      simp only [pinch, Nat.zero_mul, Nat.zero_add, hp, decide_true, ite_true]
     have ht : tape x (i.val + 1) = small x i := by
       rw [tape, show i.val + 1 = 0 * 3 + (i.val + 1) by omega, frame_eq]
-      simp only [update, Nat.zero_mul, Nat.zero_add, hp, hd, decide_true, ite_true]
-    rw [hc, ht]
-    exact ⟨Fintype.card_unit, position one, specified _ (natural_order one) (natural_order one)⟩
+      simp only [growStep, Nat.zero_mul, Nat.zero_add, hp, hd, decide_true, ite_true]
+    rw [ht]
+    exact ⟨position one, specified _ (natural_order one) (natural_order one)⟩
   | @more t p i ih =>
-    obtain ⟨hc, a, ha⟩ := ih
+    obtain ⟨a, ha⟩ := ih
     have hp : prior (t * 3 + (i.val + 1)) = t := by unfold prior; omega
     have hd : digit (t * 3 + (i.val + 1)) = i := by
       apply Fin.ext
       simp only [digit]
       omega
     have ht := (plan_positive p).ne'
-    constructor
-    · change Fintype.card ((p.relay x).pins × Fin 5) = _
-      rw [Fintype.card_prod, Fintype.card_fin, hc, copies, frame_eq]
-      simp only [pinch, hp, ht, decide_false, Bool.false_eq_true, ite_false]
     rw [tape, frame_eq]
-    simp only [update, hp, ht, hd, decide_false, Bool.false_eq_true, ite_false]
+    simp only [growStep, hp, ht, hd, decide_false, Bool.false_eq_true, ite_false]
     refine ⟨CircuitCode.blocksOf Cell a, ?_⟩
     change Spells (flag (((book x).grow (p.relay x).circuit).index Sum.inl |>.thenDo
       ((pad (shrink x) i).index Sum.inr)) true) _ _ _
@@ -207,7 +168,6 @@ theorem relay_script (x : Q) (p : Plan t) :
 
 theorem memory_script (x : Q) (ht : 0 < t) :
     let z := Selector.memory x t ht
-    Fintype.card z.pins = copies t ∧
     ∃ a : z.pins → ℕ, Spells (flag z.circuit true) a (position one) (tape x t) :=
   relay_script x (plan_at t ht).some
 
@@ -290,8 +250,8 @@ theorem realize_script (ht : 0 < t) :
         (CircuitCode.blocksOf E a) (CircuitCode.blocksOf E (position one))
         (relayFile G x g f t) := by
   intro z
-  obtain ⟨hc, a, ha⟩ := memory_script x ht
-  refine ⟨hc, a, ha.numbered.1, fun f => ?_⟩
+  obtain ⟨a, ha⟩ := memory_script x ht
+  refine ⟨(Press.memory_script x ht).1, a, ha.numbered.1, fun f => ?_⟩
   rw [← realize]
   apply (enlarge G x g f).spells (gateFile G x g f) _ ha
   intro J j i
@@ -693,7 +653,7 @@ theorem protected_script (hp : Numbering (A := A) p)
   have h₂ := hb.wires (Seam.columns Q S r (grid A X)) (.refl _)
   obtain ⟨b, h, hh⟩ := connect_script x g a S r hp hc hz h₁ h₂ he
   rw [grid_card] at hh
-  have hw : Fintype.card z.pins = copies t := (memory_script x _).1
+  have hw : Fintype.card z.pins = copies t := (Press.memory_script x _).1
   have hi := ((column_order ((hp.blocks X).region S r) h).side
     ((natural_order start).region S r)).blocks E
   refine ⟨_, raw_digits (raw_pins r z hw (CircuitCode.blocksOf X p) h), hi, ?_⟩

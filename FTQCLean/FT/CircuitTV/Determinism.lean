@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Memory
-import FTQCLean.FT.CircuitMemory.Determinism
 
 /-!
 # Detecting regions and determinism for time-varying extraction circuits
@@ -26,7 +25,7 @@ orthogonality of the checks within a round; for the first outcome of a check tha
 
 * `TVExtraction.isCommutingCheck_of_zSupp`, `TVExtraction.measHermitian_circT`.
 * `TVExtraction.deterministicCheck_of_dReg`: **the determinism criterion**.
-* `TVExtraction.detectorsT_isStateDeterministic`, with the criteria `detCond_detRow_zero`,
+* `TVExtraction.detectorsTM_isStateDeterministic`, with the criteria `detCond_detRow_zero`,
   `detCond_detRow_eq`, `detCond_detRow_start`, `detCond_detRow_last`, `detCond_obsRow`.
 -/
 
@@ -394,13 +393,14 @@ theorem dReg_obsRow (zL : V → F2) (r : ℕ) :
 
 /-! ### Determinism of the detectors -/
 
-/-- **The detectors and the observable are deterministic** if every comparison outside `E` and the
-observable satisfy the determinism condition. -/
-theorem detectorsT_isStateDeterministic (A : LinearCode F2 V)
-    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (w : Fin (circT S).numMeas → F2)
-    (hdet : ∀ d ∉ E, DetCond A (detRow d : Fin (circT S).numMeas → F2)) (hw : DetCond A w) :
-    (detectorsT S E w).IsStateDeterministic (stateCode (S := S.sh) (T := T) A) := by
-  refine ⟨fun d => ?_, fun _ => deterministicCheck_of_dReg A hw.1 hw.2.1 hw.2.2⟩
+/-- **The detectors and the observables are deterministic** if every comparison outside `E` and
+every observable satisfy the determinism condition. -/
+theorem detectorsTM_isStateDeterministic {O : Type} [Fintype O] (A : LinearCode F2 V)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hdet : ∀ d ∉ E, DetCond A (detRow d : Fin (circT S).numMeas → F2))
+    (hW : ∀ o, DetCond A (W o)) :
+    (detectorsTM S E W).IsStateDeterministic (stateCode (S := S.sh) (T := T) A) := by
+  refine ⟨fun d => ?_, fun o => deterministicCheck_of_dReg A (hW o).1 (hW o).2.1 (hW o).2.2⟩
   change DeterministicCheck (circT S) _ (detRowE E d)
   unfold detRowE
   split_ifs with hd
@@ -408,16 +408,6 @@ theorem detectorsT_isStateDeterministic (A : LinearCode F2 V)
       (fun r a => by rw [dReg_zero]; exact dotProduct_zero _)
   · obtain ⟨h1, h2, h3⟩ := hdet d hd
     exact deterministicCheck_of_dReg A h1 h2 h3
-
-theorem isCommutingCheck_detT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    (w : Fin (circT S).numMeas → F2) (d : Fin (T + 2) × Fin S.sh.nZ) :
-    IsCommutingCheck (circT S) ((detectorsT S E w).det.row d) :=
-  isCommutingCheck_of_zSupp (zSupp_detRowE E d)
-
-theorem isCommutingCheck_obsT (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
-    {w : Fin (circT S).numMeas → F2} (hw : ZSupp w) (o : Unit) :
-    IsCommutingCheck (circT S) ((detectorsT S E w).obs.row o) :=
-  isCommutingCheck_of_zSupp hw
 
 /-- The first comparison of a check is deterministic if the check lies in `A^⊥` and commutes with
 the `X`-checks of round `0`. -/

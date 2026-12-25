@@ -245,8 +245,9 @@ theorem SixPhaseRealizes.of_smul {M : Matrix Pair Pair ℂ} {d : ℂ} (hd : ‖d
 /-- **Every encoded single-qubit unitary is realized up to a phase.** -/
 theorem sixPhaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : SixPhaseRealizes (blockGate b u) := by
-  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
-  refine ⟨c, hn, ?_⟩
+  obtain ⟨μ, hμn, hv⟩ := Matrix.exists_phase_mem_specialUnitaryGroup ⟨u, hu⟩
+  have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
+  refine ⟨μ⁻¹, hn, ?_⟩
   rw [← blockGate_smul]
   exact sixRealizes_blockGate b ⟨_, hv⟩
 
@@ -464,11 +465,11 @@ theorem sixPhaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ)
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.cnot_conjTranspose (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.cnot_conjTranspose (by decide)]
         exact sixPhaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact sixRealizes_one.phaseRealizes
@@ -588,7 +589,7 @@ theorem ctrlMinusIZ_mul_self :
 theorem neg_one_mem_specialUnitaryGroup :
     (-1 : Matrix (ZMod 2) (ZMod 2) ℂ) ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   have h := I_smul_mem_specialUnitaryGroup (M := Complex.I • (1 : Matrix (ZMod 2) (ZMod 2) ℂ))
-    (smul_mem_unitaryGroup (one_mem _) (by simp)) (by simp [ZMod.card])
+    (Matrix.smul_mem_unitaryGroup (by simp) (one_mem _)) (by simp [ZMod.card])
   rwa [smul_smul, Complex.I_mul_I, neg_one_smul] at h
 
 theorem sixRealizes_neg_one : SixRealizes ((-1 : ℂ) • 1) := by

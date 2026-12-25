@@ -108,11 +108,4 @@ theorem reportEffect_of_gram [DecidableEq F] (K : KrausFamily A B)
     reportEffect (replaceOps K L) report f = reportEffect K report f :=
   sum_congr rfl fun i hi => hL i (mem_filter.mp hi).2
 
-theorem trace_outcome_of_gram [DecidableEq F] (K : KrausFamily A B)
-    (L : K.Index → Matrix C A ℂ) (report : K.Index → F) (ρ : Matrix A A ℂ) (f : F)
-    (hL : ∀ i, report i = f → (L i)ᴴ * L i = (K.op i)ᴴ * K.op i) :
-    (outcome (replaceOps K L) report ρ f).trace = (outcome K report ρ f).trace := by
-  rw [trace_outcome_eq_trace_effect, trace_outcome_eq_trace_effect,
-    reportEffect_of_gram K L report f hL]
-
 end FTQCLean.RecordedKraus

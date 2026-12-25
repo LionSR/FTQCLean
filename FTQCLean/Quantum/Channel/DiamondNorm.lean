@@ -114,11 +114,6 @@ theorem blockExt_smul_map (c : ℂ) (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l 
   ext p q
   simp [blockExt_apply]
 
-theorem blockExt_neg_map (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) (Y : Matrix (k × R) (k × R) ℂ) :
-    blockExt (-Φ) R Y = -blockExt Φ R Y := by
-  ext p q
-  simp [blockExt_apply]
-
 theorem blockExt_sub_map (Φ Ψ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ)
     (Y : Matrix (k × R) (k × R) ℂ) : blockExt (Φ - Ψ) R Y = blockExt Φ R Y - blockExt Ψ R Y := by
   ext p q

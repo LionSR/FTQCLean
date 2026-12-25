@@ -62,12 +62,6 @@ theorem teleChain_append : ∀ (l₁ l₂ : List (ℝ × Bool)) (ψ : Fin 2 → 
   | (θ, s) :: l₁, l₂, ψ => by
     rw [List.cons_append, teleChain, teleChain, teleChain_append l₁ l₂]
 
-theorem chainOp_append : ∀ l₁ l₂ : List (ℝ × Bool),
-    chainOp (l₁ ++ l₂) = chainOp l₂ * chainOp l₁
-  | [], l₂ => by simp [chainOp]
-  | (θ, s) :: l₁, l₂ => by
-    rw [List.cons_append, chainOp, chainOp, chainOp_append l₁ l₂, Matrix.mul_assoc]
-
 theorem idealOp_append : ∀ θs₁ θs₂ : List ℝ,
     idealOp (θs₁ ++ θs₂) = idealOp θs₂ * idealOp θs₁
   | [], θs₂ => by simp [idealOp]
@@ -92,15 +86,6 @@ theorem adaptiveAngles_append : ∀ (θs₁ : List ℝ) (ss₁ : List Bool), θs
   | θ :: θs₁, s :: ss₁, h, θs₂, ss₂, (a, b) => by
     simp only [List.cons_append, adaptiveAngles, byproduct]
     rw [adaptiveAngles_append θs₁ ss₁ (by simpa using h)]
-
-theorem length_adaptiveAngles : ∀ (θs : List ℝ) (ss : List Bool), θs.length = ss.length →
-    ∀ ab, (adaptiveAngles θs ss ab).length = θs.length
-  | [], [], _, _ => rfl
-  | [], _ :: _, h, _ => by simp at h
-  | _ :: _, [], h, _ => by simp at h
-  | θ :: θs, s :: ss, h, (a, b) => by
-    simp only [adaptiveAngles, List.length_cons]
-    rw [length_adaptiveAngles θs ss (by simpa using h)]
 
 /-- **Composition of two patterns on one chain** (Raussendorf–Browne–Briegel; Danos–Kashefi–
 Panangaden). Let the first pattern carry the angles `θs₁` with outcomes `ss₁`, and the second the

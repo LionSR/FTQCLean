@@ -3,13 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Rotated
+import FTQCLean.FT.CircuitMemory.Surface
+import FTQCLean.FT.CircuitMemory.XMemory
 
 /-!
 # The rectangular rotated surface code
 
 The rotated surface code on an `R × C` grid of data qubits `(x, y)` (`x < R`, `y < C`), with the
 checks on the plaquettes `(r, c)` (`r ≤ R`, `c ≤ C`) of the dual lattice as in
+the square case
 `FT/CircuitMemory/Rotated.lean`: `X`-checks on the plaquettes with `r + c` even and `0 < c < C`,
 `Z`-checks on those with `r + c` odd and `0 < r < R`. The `CNOT`s of every `X`-check are ordered row
 by row and those of every `Z`-check column by column. Rectangular patches are the result of
@@ -21,10 +23,19 @@ lattice-surgery merges (`FT/CircuitMemory/Surgery.lean`).
 * `RotRect.horth`, `RotRect.hX_dotProduct_zrow`, `RotRect.sum_row_hZ`, `RotRect.zrow_eq`: the
   code algebra; the rows `zrow` are logical `Z` representatives.
 * `RotRect.hook_row`: every hook of an `X`-check meets only one row oddly.
+* `RotRect.hZ_dotProduct_xcol`, `RotRect.xcol_eq`, `RotRect.hook_col`: the columns are logical `X`
+  representatives, hook-safe for the column-by-column order.
 * `RotRect.card_sX_le`, `RotRect.card_sZ_le`: the slot degrees are at most `4`.
 -/
 
-open Matrix FlatCircuit ComposableFT CSSExtraction SurfaceMemory RotatedMemory
+open Matrix FlatCircuit ComposableFT CSSExtraction SurfaceMemory
+
+theorem RotatedMemory.zAt_ite_none {W : Type} {M : Type*} [Zero M] (v : W → M)
+    (p : Prop) [Decidable p] (o : Option W) :
+    zAt v (if p then o else none) = if p then zAt v o else 0 := by
+  split_ifs <;> rfl
+
+open RotatedMemory
 
 namespace RotRect
 
@@ -276,5 +287,119 @@ theorem card_sZ_le (q : RQ R C) :
   rw [rectSched_sZ] at h h'
   obtain ⟨rfl, rfl⟩ := rotZ_inj h h'
   rfl
+
+/-! ### Columns -/
+
+theorem hZ_dot_eq (r : Fin (R + 1)) (c : Fin (C + 1)) (v : RQ R C → F2) :
+    (rectSched R C).hZ (finProdFinEquiv (r, c)) ⬝ᵥ v = ∑ k : Fin 4, zAt v (rotZ R C r c k) := by
+  refine (Sched.hX_dotProduct (rectSched R C).swap (finProdFinEquiv (r, c)) v).trans ?_
+  change ∑ k : Fin 4, zAt v ((rectSched R C).sZ (finProdFinEquiv (r, c)) k) = _
+  rw [rectSched_sZ]
+
+/-- The column `j` of data qubits, a logical `X`. -/
+def xcol (R C j : ℕ) : RQ R C → F2 := fun q => if q.2.val = j then 1 else 0
+
+/-- Every `Z`-check meets every column evenly. -/
+theorem hZ_dotProduct_xcol (b : Fin (rectSched R C).nZ) (j : ℕ) :
+    (rectSched R C).hZ b ⬝ᵥ xcol R C j = 0 := by
+  obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective b
+  rw [hZ_dot_eq, Fin.sum_univ_four]
+  simp only [rotZ, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod, Order.lt_two_iff, zero_le,
+    ↓reduceIte, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero, Nat.reduceMod,
+    lt_self_iff_false, Nat.mod_self, Nat.not_ofNat_le_one, zAt_ite_none, zAt_qAt, xcol]
+  split_ifs <;> first | rfl | omega
+
+/-- The coordinates `(r, c)` of an `X`-plaquette. -/
+def coordC (a : Fin (rectSched R C).nX) : Fin (R + 1) × Fin (C + 1) := finProdFinEquiv.symm a
+
+@[simp] theorem coordC_apply (r : Fin (R + 1)) (c : Fin (C + 1)) :
+    coordC (finProdFinEquiv (r, c) : Fin (rectSched R C).nX) = (r, c) :=
+  finProdFinEquiv.symm_apply_apply _
+
+/-- Sums over the `X`-plaquettes as double sums over their coordinates. -/
+theorem rsum_nX {M : Type*} [AddCommMonoid M] (f : Fin (rectSched R C).nX → M) :
+    ∑ a, f a = ∑ r : Fin (R + 1), ∑ c : Fin (C + 1), f (finProdFinEquiv (r, c)) := by
+  rw [← Fintype.sum_prod_type']
+  exact (Equiv.sum_comp finProdFinEquiv f).symm
+
+/-- The `X`-plaquettes of column `j + 1` add up to the data columns `j` and `j + 1`. -/
+theorem sum_col_hX (j : ℕ) (hj : j + 1 < C) :
+    ∑ a : Fin (rectSched R C).nX, (if (coordC a).2.val = j + 1 then (1 : F2) else 0) •
+      (rectSched R C).hX a = xcol R C j + xcol R C (j + 1) := by
+  funext q
+  rw [Finset.sum_apply, rsum_nX, Finset.sum_comm]
+  simp only [coordC_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single (⟨j + 1, by omega⟩ : Fin (C + 1))
+    (fun c _ hc => Finset.sum_eq_zero fun r _ => by
+      rw [ite_eq_right fun h => hc (Fin.ext h), zero_mul])
+    (fun h => absurd (Finset.mem_univ _) h)]
+  obtain ⟨x, y⟩ := q
+  simp only [ite_true, one_mul, hX_apply, xcol, Pi.add_apply]
+  rw [Finset.sum_congr rfl fun r _ =>
+    ((f2_ite_add (P := (r.val + (j + 1)) % 2 = 0 ∧ (y.val = j ∨ y.val = j + 1) ∧
+        r.val = x.val + 1)
+      (Q := (r.val + (j + 1)) % 2 = 0 ∧ (y.val = j ∨ y.val = j + 1) ∧ r.val = x.val)
+      (by omega)).trans (if_congr (by omega) rfl rfl)).symm, Finset.sum_add_distrib,
+    Finset.sum_eq_single (⟨x.val + 1, by omega⟩ : Fin (R + 1))
+      (fun r _ hr => ite_eq_right fun h => hr (Fin.ext h.2.2))
+      (fun h => absurd (Finset.mem_univ _) h),
+    Finset.sum_eq_single (⟨x.val, by omega⟩ : Fin (R + 1))
+      (fun r _ hr => ite_eq_right fun h => hr (Fin.ext h.2.2))
+      (fun h => absurd (Finset.mem_univ _) h)]
+  have e1 : ((⟨x.val + 1, by omega⟩ : Fin (R + 1)) : ℕ) = x.val + 1 := rfl
+  have e2 : ((⟨x.val, by omega⟩ : Fin (R + 1)) : ℕ) = x.val := rfl
+  split_ifs <;> first | rfl | omega
+
+/-- The coefficients of the column `j` in terms of column `0` and the `X`-plaquettes: the
+plaquette columns `1, …, j`. -/
+def lamC (R C j : ℕ) (a : Fin (rectSched R C).nX) : F2 :=
+  if 0 < (coordC a).2.val ∧ (coordC a).2.val ≤ j then 1 else 0
+
+/-- **Every column is a representative of the logical `X`.** -/
+theorem xcol_eq (j : ℕ) (hj : j < C) :
+    xcol R C j = xcol R C 0 + ∑ a, lamC R C j a • (rectSched R C).hX a := by
+  induction j with
+  | zero =>
+    have h0 : ∀ a, lamC R C 0 a = 0 := fun a => ite_eq_right (by omega)
+    simp [h0]
+  | succ j ih =>
+    have hlam : ∀ a, lamC R C (j + 1) a =
+        lamC R C j a + if (coordC a).2.val = j + 1 then 1 else 0 := fun a => by
+      simp only [lamC]
+      rw [f2_ite_add (by omega)]
+      exact if_congr (by omega) rfl rfl
+    simp only [hlam, add_smul, Finset.sum_add_distrib]
+    rw [sum_col_hX j hj, ← add_assoc, ← ih (by omega), ← add_assoc, F2.vec_add_self, zero_add]
+
+theorem hookFlip_swap_eq (r : Fin (R + 1)) (c : Fin (C + 1)) (k : Fin 4) (z : RQ R C → F2)
+    (u v : F2) :
+    hookFlip (rectSched R C).swap z (finProdFinEquiv (r, c)) k u v =
+      u * (∑ k' : Fin 4, if k < k' then zAt z (rotZ R C r c k') else 0) +
+        v * zAt z (rotZ R C r c k) := by
+  change u * (∑ k' : Fin 4, if k < k' then zAt z ((rectSched R C).sZ (finProdFinEquiv (r, c)) k')
+      else 0) + v * zAt z ((rectSched R C).sZ (finProdFinEquiv (r, c)) k) = _
+  rw [rectSched_sZ]
+
+/-- **The hook of the column-by-column order flips only one column.** -/
+theorem hook_col (r : Fin (R + 1)) (c : Fin (C + 1)) (k : Fin 4) (u v : F2) (j : ℕ)
+    (h : hookFlip (rectSched R C).swap (xcol R C j) (finProdFinEquiv (r, c)) k u v ≠ 0) :
+    j = if k.val < 2 then c.val - 1 else c.val := by
+  rw [hookFlip_swap_eq] at h
+  by_contra hne
+  apply h
+  fin_cases k <;>
+    simp only [Order.lt_two_iff, zero_le, ↓reduceIte, Fin.zero_eta, Fin.isValue, rotZ, zAt_ite_none,
+      zAt_qAt, xcol, Fin.sum_univ_four, lt_self_iff_false, zero_lt_one, Fin.coe_ofNat_eq_mod,
+      Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero, dite_eq_ite, zero_add, Fin.reduceLT,
+      Nat.reduceMod, Nat.not_ofNat_le_one, Nat.mod_self, Nat.zero_mod, mul_ite, mul_dite, mul_one,
+      mul_zero, Fin.mk_one, not_lt_zero, add_zero, Fin.reduceFinMk, Fin.lt_one_iff, Nat.reduceAdd,
+      Fin.reduceEq] at hne ⊢ <;>
+    split_ifs <;> first | omega | simp only [mul_zero, add_zero, zero_add, F2.add_self]
+
+/-- The column of the hook of slot `k` of a `Z`-check. -/
+theorem exists_hook_col (b : Fin (rectSched R C).swap.nX) (k : Fin (rectSched R C).swap.W) :
+    ∃ ρ : ℕ, ∀ u v j, hookFlip (rectSched R C).swap (xcol R C j) b k u v ≠ 0 → j = ρ := by
+  obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective b
+  exact ⟨_, fun u v j h => hook_col r c k u v j h⟩
 
 end RotRect

@@ -42,7 +42,8 @@ variable {d : ℕ}
 def rotXc (d : ℕ) (r c : Fin (d + 1)) (k : Fin 4) : Option (RQ d) :=
   if (r.val + c.val) % 2 = 0 ∧ 0 < c.val ∧ c.val < d ∧
       (if k.val % 2 = 0 then 0 < r.val else r.val < d) then
-    qAt d (if k.val % 2 = 0 then r.val - 1 else r.val) (if k.val < 2 then c.val - 1 else c.val)
+    RotRect.qAt d d (if k.val % 2 = 0 then r.val - 1 else r.val)
+      (if k.val < 2 then c.val - 1 else c.val)
   else none
 
 /-- **The rotated surface code with column-by-column `X`-checks.** -/
@@ -51,7 +52,7 @@ def badSched (d : ℕ) : Sched (RQ d) where
   nZ := (d + 1) * (d + 1)
   W := 4
   sX a := rotXc d (finProdFinEquiv.symm a).1 (finProdFinEquiv.symm a).2
-  sZ b := rotZ d (finProdFinEquiv.symm b).1 (finProdFinEquiv.symm b).2
+  sZ b := RotRect.rotZ d d (finProdFinEquiv.symm b).1 (finProdFinEquiv.symm b).2
 
 theorem badSched_sX (r c : Fin (d + 1)) :
     (badSched d).sX (finProdFinEquiv (r, c)) = rotXc d r c := by
@@ -152,7 +153,7 @@ theorem sHookVec_hooks (hd : 2 ≤ d) : sHookVec (badSched d) (hooks d hd) = xco
     have := y.isLt
     split_ifs <;> first | rfl | omega
   simp_rw [hterm]
-  simp only [xcol]
+  simp only [xcol, RotRect.xcol]
   by_cases hy : y.val = 1
   · have hx := x.isLt
     obtain ⟨r₀, hr₀⟩ : ∃ r₀ : Fin (d + 1), r₀.val = if x.val % 2 = 1 then x.val else x.val + 1 :=
@@ -181,9 +182,9 @@ theorem hxZ_hooks (hd : 2 ≤ d) (b : Fin (badSched d).nZ) :
 theorem hxo_hooks (hd : 2 ≤ d) :
     zrow d 0 ⬝ᵥ (sHookVec (badSched d) (hooks d hd) + F2.indicator ∅) ≠ 0 := by
   rw [hx_hooks, dotProduct, Finset.sum_eq_single ((⟨0, by omega⟩, ⟨1, by omega⟩) : RQ d)]
-  · simp [zrow, xcol]
+  · simp [zrow, xcol, RotRect.zrow, RotRect.xcol]
   · rintro ⟨x, y⟩ _ hq
-    simp only [zrow, xcol, mul_ite, mul_one, mul_zero]
+    simp only [zrow, xcol, RotRect.zrow, RotRect.xcol, mul_ite, mul_one, mul_zero]
     split_ifs with h1 h2 <;> first | rfl | exact absurd (Prod.ext (Fin.ext h2) (Fin.ext h1)) hq
   · intro h; exact absurd (mem_univ _) h
 
@@ -269,7 +270,7 @@ theorem hD_bad (x : RQ d → F2) (hx : ∀ b, (badSched d).hZ b ⬝ᵥ x = 0)
     (hz : zrow d 0 ⬝ᵥ x ≠ 0) : d ≤ hammingNorm x := by
   refine le_hammingNorm_of_cols (fun q : RQ d => q.1.val) fun c hc => ?_
   have hdot : zrow d c ⬝ᵥ x ≠ 0 := by
-    rw [zrow_eq c hc, add_dotProduct, sum_dotProduct,
+    rw [show zrow d c = _ from zrow_eq c hc, add_dotProduct, sum_dotProduct,
       sum_eq_zero fun b _ => by rw [smul_dotProduct, show (rotSched d).hZ b ⬝ᵥ x = 0 from hx b,
         smul_zero], add_zero]
     exact hz

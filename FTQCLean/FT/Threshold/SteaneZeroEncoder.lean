@@ -136,12 +136,6 @@ theorem pauli_mem {P : Pauli Wire} (h : P.weight ≤ 1) :
 theorem zeroKet_mem : zeroKet ∈ oneError := by
   simpa using pauli_mem (P := 1) (by simp)
 
-theorem oneError_le_filter : oneError ≤ code.errorSpace 1 := by
-  apply Submodule.span_le.mpr
-  rintro _ ⟨P, hP, rfl⟩
-  exact StabCode.toMatrix_mulVec_mem_errorSpace hP
-    (code.codeSpace.smul_mem scale (Gadget.steaneZeroState_mem_codeSpace css))
-
 /-- The physically prepared state has unit squared norm. -/
 theorem zeroKet_norm : star zeroKet ⬝ᵥ zeroKet = 1 := by
   have hcard : Nat.card css.C_X = 8 := by

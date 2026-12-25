@@ -65,8 +65,7 @@ example
 -- A bad first primitive can consume an off-input branch only through
 -- the same charged occurrence in the calibrated program.
 #check Corrects.selected_hardware
-#check Corrects.selected_diamond
-#check SupplyPlan.deploy_copies
+#check Entrance.SupplyPlan.deploy
 #check Definition20.theorem14_hardware
 
 end

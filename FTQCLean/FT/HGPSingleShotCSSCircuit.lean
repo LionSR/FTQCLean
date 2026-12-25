@@ -96,6 +96,31 @@ theorem sum_ite_snd {Ω X Y : Type*} [Fintype X] [Fintype Y] (w : Ω → ℝ)
   refine sum_congr rfl fun y _ => ?_
   split_ifs <;> simp [mul_sum]
 
+/-- **Union bound over the two sectors.** For local weights `w ≥ 0` and a joint kernel `ad` of the
+two sectors, if in each sector the failure probability under every kernel is at most `B`, a failure
+in either sector has probability at most `2 B`. -/
+theorem sum_sectors_le {Ω X Y : Type*} [Fintype Ω] [Fintype X] [Fintype Y] {w : Ω → ℝ}
+    (hw : ∀ ω, 0 ≤ w ω) {ad : Ω → X × Y → ℝ} (had0 : ∀ ω x, 0 ≤ ad ω x)
+    (had1 : ∀ ω, ∑ x, ad ω x = 1) (PX : Ω → X → Prop) (PZ : Ω → Y → Prop)
+    [∀ ω, DecidablePred (PX ω)] [∀ ω, DecidablePred (PZ ω)] {B : ℝ}
+    (hX : ∀ adX : Ω → X → ℝ, (∀ ω x, 0 ≤ adX ω x) → (∀ ω, ∑ x, adX ω x = 1) →
+      ∑ ω, ∑ x, (if PX ω x then w ω * adX ω x else 0) ≤ B)
+    (hZ : ∀ adZ : Ω → Y → ℝ, (∀ ω y, 0 ≤ adZ ω y) → (∀ ω, ∑ y, adZ ω y = 1) →
+      ∑ ω, ∑ y, (if PZ ω y then w ω * adZ ω y else 0) ≤ B) :
+    ∑ ω, ∑ x, (if PX ω x.1 ∨ PZ ω x.2 then w ω * ad ω x else 0) ≤ 2 * B := by
+  have hsplit : ∀ ω, ∑ x, (if PX ω x.1 ∨ PZ ω x.2 then w ω * ad ω x else 0) ≤
+      ∑ x, (if PX ω x then w ω * ∑ y, ad ω (x, y) else 0) +
+        ∑ y, (if PZ ω y then w ω * ∑ x, ad ω (x, y) else 0) := fun ω => by
+    rw [← sum_ite_fst w ad (PX ω) ω, ← sum_ite_snd w ad (PZ ω) ω, ← sum_add_distrib]
+    exact sum_le_sum fun x _ => ite_or_le _ _ (mul_nonneg (hw ω) (had0 ω x))
+  refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
+  rw [sum_add_distrib, two_mul]
+  exact add_le_add
+    (hX _ (fun ω x => sum_nonneg fun y _ => had0 ω (x, y))
+      fun ω => by rw [← had1 ω, Fintype.sum_prod_type])
+    (hZ _ (fun ω y => sum_nonneg fun x _ => had0 ω (x, y))
+      fun ω => by rw [← had1 ω, Fintype.sum_prod_type_right])
+
 /-- The qubits of `hgp H H` for a Gallager code `H`. -/
 abbrev QG (c b r : ℕ) : Type := Qb (Fin c × Fin b) (Fin b × Fin r)
 
@@ -157,39 +182,11 @@ theorem exists_hgp_css_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤
   have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
-  -- The marginal kernels of the two sectors.
-  set adX : Finset Λ → (ExtLoc (QG c b r) (KX c b r) S T → F2) → ℝ :=
-    fun ω x => ∑ y, ad ω (x, y)
-  set adZ : Finset Λ → (ExtLoc (QG c b r) (KZ c b r) S T → F2) → ℝ :=
-    fun ω y => ∑ x, ad ω (x, y)
-  have hX0 : ∀ ω x, 0 ≤ adX ω x := fun ω x => sum_nonneg fun y _ => had0 ω (x, y)
-  have hZ0 : ∀ ω y, 0 ≤ adZ ω y := fun ω y => sum_nonneg fun x _ => had0 ω (x, y)
-  have hX1 : ∀ ω, ∑ x, adX ω x = 1 := fun ω => by
-    rw [← had1 ω, Fintype.sum_prod_type]
-  have hZ1 : ∀ ω, ∑ y, adZ ω y = 1 := fun ω => by
-    rw [← had1 ω, Fintype.sum_prod_type_right]
-  -- The union bound.
-  have hsplit : ∀ ω, ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x.1) ∨
-      CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) x.2) then w ω * ad ω x else 0) ≤
-      ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x) then w ω * adX ω x else 0) +
-      ∑ y, (if CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) y) then w ω * adZ ω y else 0) := by
-    intro ω
-    rw [← sum_ite_fst w ad (fun x => CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x)) ω,
-      ← sum_ite_snd w ad (fun y => CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) y)) ω, ← sum_add_distrib]
-    refine sum_le_sum fun x _ => ?_
-    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
-  refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
-  rw [sum_add_distrib, two_mul]
-  refine add_le_add ?_ ?_
+  refine sum_sectors_le hw.nonneg had0 had1
+    (fun ω x => CircLogicalError (hgpHX H H) τX (stab H) decS (restrictTo (ω.biUnion effX) x))
+    (fun ω y => CircLogicalError (hgpHZ H H) τZ (stabZ H)
+      (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS) (restrictTo (ω.biUnion effZ) y))
+    (fun adX hX0 hX1 => ?_) (fun adZ hZ0 hZ1 => ?_)
   · rw [prob_composite_logicalError_eq]
     exact hmem t T ht1 ht decS hdecS _ _
       (isLocalStochastic_compositeFaults (hgpHX H H) τX effX

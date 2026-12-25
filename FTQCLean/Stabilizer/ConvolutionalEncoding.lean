@@ -148,13 +148,6 @@ theorem blk_place_of_not {o g : ℤ} (w : Symp (Fin (m + 1) × ι) F2)
     (h : ¬(o ≤ g ∧ g ≤ o + m)) : blk (place o w) g = 0 := by
   rw [blk_place, dite_eq_right h]
 
-theorem supportedIn_place (o : ℤ) (w : Symp (Fin (m + 1) × ι) F2) :
-    SupportedIn (place o w) o (m + 1) := fun u k hk => by
-  by_contra h
-  apply hk
-  have := congrFun (blk_place_of_not w (o := o) (g := k) (by push_cast at h ⊢; omega)) u
-  simpa using this
-
 /-- The window `k` blocks later of a window: its blocks `k, …, m` moved to `0, …, m - k`. -/
 def shiftDown (k : ℕ) (w : Symp (Fin (m + 1) × ι) F2) : Symp (Fin (m + 1) × ι) F2 :=
   fun u => Sum.elim (fun q : Fin (m + 1) × ι => if h : q.1 + k ≤ m then
@@ -410,8 +403,6 @@ variable [DecidableEq ι]
 
 theorem form_zAt_zAt (i j : ι) : Symp.form (zAt i) (zAt j) = 0 := by simp [zAt]
 
-theorem form_xAt_xAt (i j : ι) : Symp.form (xAt i) (xAt j) = 0 := by simp [xAt]
-
 theorem form_xAt_zAt (i j : ι) : Symp.form (xAt i) (zAt j) = if i = j then 1 else 0 := by
   simp only [xAt, zAt, Symp.form_mk, zero_dotProduct, zero_sub, single_dotProduct, one_mul,
     Pi.single_apply, F2.neg_eq]
@@ -639,9 +630,6 @@ def code : QConvCode (Fin 5) (Fin 4) := frame.toQConvCode anc fun _ => fixes_zAt
 theorem isLogical_out_xAt : code.IsLogical (frame.out (Frame.xAt 1)) :=
   frame.isLogical_out anc _ fixes_xAt fun a => by revert a; decide +kernel
 
-theorem isLogical_out_zAt : code.IsLogical (frame.out (Frame.zAt 1)) :=
-  frame.isLogical_out anc _ (fixes_zAt 1) fun a => by revert a; decide +kernel
-
 theorem polyForm_out_xAt_zAt :
     polyForm (frame.out (Frame.xAt 1)) (frame.out (Frame.zAt 1)) = 1 := by
   rw [frame.polyForm_out_xAt_zAt fixes_xAt (fixes_zAt 1), ite_eq_left rfl]
@@ -851,10 +839,6 @@ theorem opR_mulVec (E : Matrix R R ℂ) (v : P × M × R × F₁ × F₂ → ℂ
     (opR E *ᵥ v) i = ∑ r', E i.2.2.1 r' * v (i.1, i.2.1, r', i.2.2.2) := by
   simp [opR, mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Matrix.one_apply,
     ite_mul, Finset.sum_ite_eq]
-
-omit [Fintype P] [Fintype M] [Fintype R] [Fintype F₁] [Fintype F₂] in
-theorem opR_one : opR (P := P) (M := M) (F₁ := F₁) (F₂ := F₂) (1 : Matrix R R ℂ) = 1 := by
-  simp [opR]
 
 /-- `U_C` commutes with the operators on `R` and is unitary, so it drops out. -/
 theorem conj_opC {C : Matrix (F₁ × F₂) (F₁ × F₂) ℂ} (hC : Cᴴ * C = 1) (E : Matrix R R ℂ) :

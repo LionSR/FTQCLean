@@ -890,6 +890,84 @@ theorem isLocallyBounded_bad {E : Type*} [SeminormedAddCommGroup E] [NormedSpace
 
 end DagExRec.Wiring
 
+/-! ## The level reduction of a tower of level maps -/
+
+namespace BitTower
+
+open CoherentTower
+
+/-- The tower rates are the iterates of the level map `q ↦ c q ^ (t + 1)`. -/
+theorem towerRate_eq_iterate' (t : ℕ) {c : ℝ} (hc : 0 < c) (ht : 1 ≤ t) (q : ℝ) (m : ℕ) :
+    NonMarkovianLevel.towerRate c t q m = (fun q => c * q ^ (t + 1))^[m] q := by
+  have h := towerRate_eq_iterate (q₀ := q) hc (r := t + 1) (by omega) m
+  simpa using h
+
+/-- Summing over the fibres of a composite map. -/
+theorem sum_filter_comp_eq {E A B C₀ : Type*} [AddCommMonoid E] [Fintype A] [Fintype B]
+    [DecidableEq B] [DecidableEq C₀] (bad : Finset A → Finset B) (cb : Finset B → Finset C₀)
+    (W : Finset A → E) (Ω : Finset C₀) :
+    ∑ Φ with cb (bad Φ) = Ω, W Φ = ∑ Ψ with cb Ψ = Ω, ∑ Φ with bad Φ = Ψ, W Φ := by
+  rw [sum_filter, sum_filter, ← sum_fiberwise univ bad
+    (fun Φ : Finset A => if cb (bad Φ) = Ω then W Φ else 0)]
+  refine sum_congr rfl fun Ψ _ => ?_
+  split_ifs with h
+  · refine sum_congr rfl fun Φ hΦ => ?_
+    exact ite_eq_left ((congrArg cb (mem_filter.mp hΦ).2).trans h)
+  · refine sum_eq_zero fun Φ hΦ => ?_
+    exact ite_eq_right fun h' => h (((congrArg cb (mem_filter.mp hΦ).2).symm.trans h'))
+
+/-- **Lemma 15.7 for every level of a tower, concatenated** (eqs. (15.91)-(15.96)). Let the levels
+have the locations `L m` and the level maps `bad m`, with composites `cb m` to level `0`, and let
+every level map send local bounds of rate `q` with `(1 + 4 q) ^ A ≤ 2` to local bounds of rate
+`truncRate A t q`. If the fault-path operators of level `m` are locally bounded with the uniform
+rate `q ≤ q₀`, `(1 + 4 q₀) ^ A ≤ 2` and `q₀ ≤ p_th = thresholdRate c t`, `c = truncConst A t`, then
+the level-`0` operators are locally bounded with the rate `p_th (q / p_th) ^ ((t + 1) ^ m)`. -/
+theorem isLocallyBounded_push {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {L : ℕ → Type*} [∀ m, Fintype (L m)] [∀ m, DecidableEq (L m)]
+    (bad : ∀ m, Finset (L (m + 1)) → Finset (L m)) (cb : ∀ m, Finset (L m) → Finset (L 0))
+    (h0 : ∀ Φ, cb 0 Φ = Φ) (hs : ∀ m Φ, cb (m + 1) Φ = cb m (bad m Φ)) {A t : ℕ} (ht : 1 ≤ t)
+    (hA : t + 1 ≤ A)
+    (hbad : ∀ (m : ℕ) (Wt : Finset (L (m + 1)) → E) (q : ℝ), 0 ≤ q → (1 + 4 * q) ^ A ≤ 2 →
+      IsLocallyBounded Wt (fun _ => q) →
+        IsLocallyBounded (NonMarkovianLevel.levelWeight (bad m) (AddMonoidHom.id E) Wt)
+          fun _ => truncRate A t q) {q₀ : ℝ}
+    (hsmall : (1 + 4 * q₀) ^ A ≤ 2) (hth : q₀ ≤ thresholdRate (truncConst A t) t) :
+    ∀ (m : ℕ) (Wt : Finset (L m) → E) (q : ℝ), 0 ≤ q → q ≤ q₀ →
+      IsLocallyBounded Wt (fun _ => q) →
+        IsLocallyBounded (fun Ω => ∑ Φ with cb m Φ = Ω, Wt Φ)
+          fun _ => NonMarkovianLevel.towerRate (truncConst A t) t q m := by
+  set c := truncConst A t with hcdef
+  have hc : 0 < c := truncConst_pos hA
+  intro m
+  induction m with
+  | zero =>
+    intro Wt q _ _ hW S
+    simp only [h0, filter_eq', mem_univ, ↓reduceIte, sum_singleton]
+    rw [NonMarkovianLevel.towerRate_zero hc]
+    exact hW S
+  | succ m ih =>
+    intro Wt q hq hle hW
+    have hsq : (1 + 4 * q) ^ A ≤ 2 :=
+      (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hsmall
+    have hstep := NonMarkovianLevel.IsLocallyBounded.mono_const (hbad m Wt q hq hsq hW)
+      (truncRate_nonneg _ _ hq) (truncRate_le (t := t) hq hsq)
+    have hle' : c * q ^ (t + 1) ≤ q₀ := by
+      refine (mul_pow_le_self hc (r := t + 1) (by omega) hq ?_).trans hle
+      rw [Nat.add_sub_cancel]
+      exact hle.trans hth
+    have h := ih _ (c * q ^ (t + 1)) (by positivity) hle' hstep
+    have e : (fun Ω => ∑ Φ with cb (m + 1) Φ = Ω, Wt Φ) = fun Ω => ∑ Ψ with cb m Ψ = Ω,
+        NonMarkovianLevel.levelWeight (bad m) (AddMonoidHom.id E) Wt Ψ := by
+      funext Ω
+      simp only [hs, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
+      exact sum_filter_comp_eq (bad m) (cb m) Wt Ω
+    rw [e]
+    refine fun S => (h S).trans (le_of_eq ?_)
+    congr 1
+    rw [towerRate_eq_iterate' t hc ht, towerRate_eq_iterate' t hc ht, Function.iterate_succ_apply]
+
+end BitTower
+
 /-! ## Part 4: the coherent tower with truncated exRecs -/
 
 namespace BitTower
@@ -937,29 +1015,6 @@ Procedure 14.1 (eq. (15.67) iterated, identity decoder). -/
 def tpushW (C : BitCircuit Out) (m : ℕ) (Wt : Finset (tower t C m).L → E) (Ω : Finset C.L) : E :=
   ∑ Φ with tcbad t C m Φ = Ω, Wt Φ
 
-omit [NormedSpace ℝ E] in
-theorem tpushW_succ (C : BitCircuit Out) (m : ℕ) (Wt : Finset (tower t C (m + 1)).L → E) :
-    tpushW t C (m + 1) Wt = tpushW t C m
-      (NonMarkovianLevel.levelWeight (tbadSet t (tower t C m)) (AddMonoidHom.id E) Wt) := by
-  funext Ω
-  simp only [tpushW, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  rw [sum_filter, sum_filter]
-  refine (sum_fiberwise univ (tbadSet t (tower t C m))
-    (fun Φ : Finset (tower t C (m + 1)).L =>
-      if tcbad t C (m + 1) Φ = Ω then Wt Φ else 0)).symm.trans
-      (sum_congr rfl fun Ψ _ => ?_)
-  split_ifs with h
-  · refine sum_congr rfl fun Φ hΦ => ?_
-    exact ite_eq_left ((congrArg (tcbad t C m) (mem_filter.mp hΦ).2).trans h)
-  · refine sum_eq_zero fun Φ hΦ => ?_
-    exact ite_eq_right fun h' => h (((congrArg (tcbad t C m) (mem_filter.mp hΦ).2).symm.trans h'))
-
-/-- The tower rates are the iterates of the level map `q ↦ c q ^ (t + 1)`. -/
-theorem towerRate_eq_iterate' {c : ℝ} (hc : 0 < c) (ht : 1 ≤ t) (q : ℝ) (m : ℕ) :
-    NonMarkovianLevel.towerRate c t q m = (fun q => c * q ^ (t + 1))^[m] q := by
-  have h := towerRate_eq_iterate (q₀ := q) hc (r := t + 1) (by omega) m
-  simpa using h
-
 /-- **Lemma 15.7 for every level of the tower with truncated exRecs, concatenated**
 (eqs. (15.91)-(15.96)). Let the fault-path operators of the level-`m` simulation be locally
 bounded with the uniform rate `q ≤ q₀`, with `(1 + 4 q₀) ^ A ≤ 2` and `q₀` at most the threshold
@@ -972,39 +1027,12 @@ theorem isLocallyBounded_tpushW (C : BitCircuit Out) (ht : 1 ≤ t) {q₀ : ℝ}
     ∀ (m : ℕ) (Wt : Finset (tower t C m).L → E) (q : ℝ), 0 ≤ q → q ≤ q₀ →
       IsLocallyBounded Wt (fun _ => q) →
         IsLocallyBounded (tpushW t C m Wt)
-          fun _ => NonMarkovianLevel.towerRate (truncConst (exRecBound t) t) t q m := by
-  set c := truncConst (exRecBound t) t with hcdef
-  have hc : 0 < c := truncConst_pos (by simp only [exRecBound]; omega)
-  intro m
-  induction m with
-  | zero =>
-    intro Wt q _ _ hW S
-    have h : tpushW t C 0 Wt = Wt := by
-      funext Ω
-      change ∑ Φ ∈ univ.filter (fun Φ : Finset C.L => Φ = Ω), Wt Φ = Wt Ω
-      rw [filter_eq', ite_eq_left (mem_univ _)]
-      exact sum_singleton _ _
-    rw [h, NonMarkovianLevel.towerRate_zero hc]
-    exact hW S
-  | succ m ih =>
-    intro Wt q hq hle hW
-    have hsq : (1 + 4 * q) ^ exRecBound t ≤ 2 :=
-      (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hsmall
-    have hstep := DagExRec.Wiring.isLocallyBounded_bad
+          fun _ => NonMarkovianLevel.towerRate (truncConst (exRecBound t) t) t q m :=
+  isLocallyBounded_push (L := fun m => (tower t C m).L) (fun m => tbadSet t (tower t C m))
+    (tcbad t C) (fun _ => rfl) (fun _ _ => rfl) ht (by simp only [exRecBound]; omega)
+    (fun m _ _ hq hsq hW => DagExRec.Wiring.isLocallyBounded_bad
       (W := (tower t C m).wiring) (Le := ECLoc t) (Lg := fun _ => Fin (2 * t + 1)) (t := t) hq hW
-      (card_exRec_full_le t (tower t C m)) hsq
-    have hstep' := NonMarkovianLevel.IsLocallyBounded.mono_const hstep
-      (truncRate_nonneg _ _ hq) (truncRate_le (t := t) hq hsq)
-    have hq' : 0 ≤ c * q ^ (t + 1) := by positivity
-    have hle' : c * q ^ (t + 1) ≤ q₀ := by
-      refine (mul_pow_le_self hc (r := t + 1) (by omega) hq ?_).trans hle
-      rw [Nat.add_sub_cancel]
-      exact hle.trans hth
-    have h := ih _ (c * q ^ (t + 1)) hq' hle' hstep'
-    rw [tpushW_succ]
-    refine fun S => (h S).trans (le_of_eq ?_)
-    congr 1
-    rw [towerRate_eq_iterate' t hc ht, towerRate_eq_iterate' t hc ht, Function.iterate_succ_apply]
+      (card_exRec_full_le t (tower t C m)) hsq) hsmall hth
 
 /-- **The bad part of the coherent tower with truncated exRecs** (eqs. (15.97)-(15.102)): the sum
 of the physical fault-path operators over the fault paths with a nonempty level-`0` fault path
@@ -1016,22 +1044,9 @@ theorem norm_sum_tcbad_ne_le (C : BitCircuit Out) (ht : 1 ≤ t) {q₀ : ℝ} (h
     ‖∑ Φ with tcbad t C m Φ ≠ ∅, Wt Φ‖ ≤
       (1 + NonMarkovianLevel.towerRate (truncConst (exRecBound t) t) t q₀ m) ^
         Fintype.card C.L - 1 := by
-  have h := NonMarkovianThreshold.norm_sum_nonempty_le
+  have h := NonMarkovianThreshold.norm_sum_fiber_ne_le
     (isLocallyBounded_tpushW t C ht hsmall hth m Wt q₀ hq₀ le_rfl hW)
-  rw [prod_const, card_univ] at h
-  refine le_trans (le_of_eq ?_) h
-  congr 1
-  unfold tpushW
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ (tcbad t C m)
-    (fun Φ => if tcbad t C m Φ ≠ ∅ then Wt Φ else 0)]
-  refine sum_congr rfl fun Ω _ => ?_
-  by_cases h : Ω.Nonempty
-  · rw [ite_eq_left h]
-    refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
-  · rw [ite_eq_right h]
-    refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
+  rwa [prod_const, card_univ] at h
 
 end BitTower
 

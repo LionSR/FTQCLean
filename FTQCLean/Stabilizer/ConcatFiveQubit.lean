@@ -867,10 +867,6 @@ theorem levelDecode_errorPattern_ne_zero : levelDecode F.blockDecoder 3 errorPat
 def physicalError : Pauli ((Fin 5 × Fin 5) × Fin 5) :=
   Frame.layout3 errorPattern
 
-omit hF in
-theorem weight_physicalError : physicalError.weight = 10 := by
-  decide
-
 /-- **The 125-qubit example on the code itself** (Gottesman, Section 9.1.3, p. 145). For a
 least-weight table of the five-qubit code with the transversal logical operators, physical
 level-by-level decoding of the 125-qubit code (first the 25 blocks of five qubits, then the five

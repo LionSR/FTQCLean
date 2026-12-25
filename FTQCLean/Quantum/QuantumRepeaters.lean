@@ -119,18 +119,10 @@ theorem wernerParam_swapFidelity (F₁ F₂ : ℝ) :
 
 theorem wernerParam_one : wernerParam 1 = 1 := by norm_num [wernerParam]
 
-theorem swapFidelity_one_left (F : ℝ) : swapFidelity 1 F = F := by
-  unfold swapFidelity
-  ring
-
 /-- The success probability `D(F) = F² + 2F(1 - F)/3 + 5((1 - F)/3)²` of one round of the
 recurrence protocol on two Werner pairs of fidelity `F` (`Recurrence.sum_recurrenceOut_werner`). -/
 noncomputable def bbpsswSucc (F : ℝ) : ℝ :=
   F ^ 2 + 2 * F * (1 - F) / 3 + 5 * ((1 - F) / 3) ^ 2
-
-theorem bbpsswSucc_eq_sum (F : ℝ) :
-    bbpsswSucc F = ∑ a, recurrenceOut (werner F) (werner F) a :=
-  (sum_recurrenceOut_werner F).symm
 
 /-- **A recurrence round succeeds with probability at least one half**, for every Werner input:
 `D(F) - 1/2 = (4F - 1)²/18`. -/
@@ -164,9 +156,6 @@ theorem bbpsswMap_mono {a b : ℝ} (ha : 1 / 4 ≤ a) (hab : a ≤ b) (hb : b �
   linarith
 
 theorem bbpsswMap_quarter : bbpsswMap (1 / 4) = 1 / 4 := by
-  norm_num [bbpsswMap]
-
-theorem bbpsswMap_one : bbpsswMap 1 = 1 := by
   norm_num [bbpsswMap]
 
 /-- The BBPSSW map sends `[1/4, 1]` into itself. -/

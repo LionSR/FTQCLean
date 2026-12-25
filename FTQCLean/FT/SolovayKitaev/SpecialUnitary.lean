@@ -43,7 +43,7 @@ the `SU(2)` exponent).
    `c = max 1 (m (4C² + 4C + 2))` (`norm_prod_skCombineM_sub_le`, `norm_prod_skApproxM_sub_le`).
 
 5. **Theorem 15.1 for `SU(D)`** (`solovayKitaev_specialUnitary`). The depth is chosen as in the
-   `SU(2)` case (`exists_skDepth`, now for every branching factor `b`), giving word length
+   `SU(2)` case (`exists_skDepth`, for the branching factor `4m + 1`), giving word length
    `≤ K log^{κ_D} (1/ε)` for every inverse-closed gate set with dense words. No hypothesis on
    commutators remains.
 
@@ -770,104 +770,6 @@ theorem IsNet.sk_iterateM {S : Set SU[n]} (hS : IsInvClosed S) {m : ℕ} {C r : 
     norm_prod_skApproxM_sub_le hbaseε hC hdecomp hε₀ hε₀r hsmall k U⟩
 
 end AlgorithmM
-
-/-! ### Choosing the recursion depth -/
-
-section Depth
-
-/-- `b^m = ((3/2)^m)^{log b / log (3/2)}` for `b > 0`. -/
-theorem pow_eq_rpow_log_div {b : ℝ} (hb : 0 < b) (m : ℕ) :
-    b ^ m = ((3 / 2 : ℝ) ^ m) ^ (Real.log b / Real.log (3 / 2)) := by
-  have hlog : Real.log (3 / 2) ≠ 0 := (Real.log_pos (by norm_num)).ne'
-  rw [Real.rpow_def_of_pos (by positivity), Real.log_pow,
-    show (m : ℝ) * Real.log (3 / 2) * (Real.log b / Real.log (3 / 2)) = (m : ℝ) * Real.log b by
-      field_simp,
-    ← Real.log_pow, Real.exp_log (by positivity)]
-
-/-- **Choice of the recursion depth.** If `c ≥ 1` and `x₀ = c² ε₀ < 1`, then for every
-`0 < ε ≤ 1` there is a depth `k` with `ε_k = skEps c ε₀ k < ε` and, for every branching factor
-`b ≥ 1`, `b^k ≤ 1 + b (log (1/ε) / log (1/x₀))^{log b / log (3/2)}`. -/
-theorem exists_skDepth {c ε₀ ε : ℝ} (hc : 1 ≤ c) (hε₀ : 0 < ε₀) (hsmall : c ^ 2 * ε₀ < 1)
-    (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    ∃ k : ℕ, skEps c ε₀ k < ε ∧ ∀ b : ℝ, 1 ≤ b →
-      b ^ k ≤ 1 + b * (Real.log (1 / ε) / Real.log (1 / (c ^ 2 * ε₀))) ^
-        (Real.log b / Real.log (3 / 2)) := by
-  have hc2 : 1 ≤ c ^ 2 := by nlinarith
-  set x₀ := c ^ 2 * ε₀
-  have hx₀ : 0 < x₀ := by positivity
-  set a := Real.log (1 / x₀)
-  have ha : 0 < a := Real.log_pos (by rw [lt_one_div (by norm_num) hx₀]; simpa using hsmall)
-  set ℓ := Real.log (1 / ε)
-  have hℓ : 0 ≤ ℓ := Real.log_nonneg (by rw [le_one_div (by norm_num) hε]; simpa using hε1)
-  rcases lt_or_ge ε₀ ε with hlt | hle
-  · refine ⟨0, hlt, fun b hb => ?_⟩
-    have : 0 ≤ b * (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) :=
-      mul_nonneg (by linarith) (Real.rpow_nonneg (div_nonneg hℓ ha.le) _)
-    rw [pow_zero]
-    linarith
-  · set y := c ^ 2 * ε
-    have hy : 0 < y := by positivity
-    have hyx : y ≤ x₀ := mul_le_mul_of_nonneg_left hle (by positivity)
-    set R := Real.log (1 / y) / a
-    have hR1 : 1 ≤ R := by
-      rw [le_div_iff₀ ha, one_mul]
-      exact Real.log_le_log (by positivity) (one_div_le_one_div_of_le hy hyx)
-    have hRℓ : R ≤ ℓ / a := by
-      apply div_le_div_of_nonneg_right _ ha.le
-      apply Real.log_le_log (by positivity)
-      apply one_div_le_one_div_of_le hε
-      nlinarith
-    have hex : ∃ k : ℕ, R < (3 / 2 : ℝ) ^ k := pow_unbounded_of_one_lt R (by norm_num)
-    classical
-    set k := Nat.find hex
-    have hk : R < (3 / 2 : ℝ) ^ k := Nat.find_spec hex
-    have hk0 : k ≠ 0 := by
-      intro h0
-      rw [h0, pow_zero] at hk
-      linarith
-    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-    have hmR : (3 / 2 : ℝ) ^ m ≤ R := by
-      have := Nat.find_min hex (show m < k by omega)
-      exact not_lt.mp this
-    refine ⟨k, ?_, fun b hb => ?_⟩
-    · have hcf := skEps_closed_form (by linarith : (0 : ℝ) ≤ c) hε₀.le k
-      have hlt : x₀ ^ ((3 / 2 : ℝ) ^ k) < y := by
-        rw [Real.rpow_def_of_pos hx₀, ← Real.exp_log hy]
-        apply Real.exp_lt_exp.mpr
-        have hlogx : Real.log x₀ = -a := by simp [a, Real.log_inv]
-        have hlogy : Real.log y = -(R * a) := by
-          simp [R, div_mul_cancel₀ _ ha.ne', Real.log_inv]
-        rw [hlogx, hlogy]
-        nlinarith
-      have hc2pos : 0 < c ^ 2 := by positivity
-      have : c ^ 2 * skEps c ε₀ k < c ^ 2 * ε := by rw [hcf]; exact hlt
-      exact lt_of_mul_lt_mul_left this hc2pos.le
-    · have hbm : b ^ m ≤ (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) := by
-        rw [pow_eq_rpow_log_div (by linarith) m]
-        exact Real.rpow_le_rpow (by positivity) (hmR.trans hRℓ)
-          (div_nonneg (Real.log_nonneg hb) (Real.log_pos (by norm_num)).le)
-      rw [hm, pow_succ]
-      have : 0 ≤ (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) :=
-        Real.rpow_nonneg (div_nonneg hℓ ha.le) _
-      nlinarith
-
-/-- `1 + b (ℓ / a)^κ ≤ (1 / (log 2)^κ + b / a^κ) ℓ^κ` whenever `ℓ ≥ log 2`. -/
-theorem one_add_mul_div_rpow_le {a b ℓ κ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hκ : 0 ≤ κ)
-    (hℓ2 : Real.log 2 ≤ ℓ) :
-    1 + b * (ℓ / a) ^ κ ≤ (1 / Real.log 2 ^ κ + b / a ^ κ) * ℓ ^ κ := by
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hℓ : 0 < ℓ := hlog2.trans_le hℓ2
-  have h1 : 1 ≤ ℓ ^ κ / Real.log 2 ^ κ := by
-    rw [← Real.div_rpow hℓ.le hlog2.le]
-    exact Real.one_le_rpow ((one_le_div hlog2).mpr hℓ2) hκ
-  have h2 : (ℓ / a) ^ κ = ℓ ^ κ / a ^ κ := Real.div_rpow hℓ.le ha.le _
-  have hpow : 0 < a ^ κ := Real.rpow_pos_of_pos ha _
-  have hpow2 : 0 < Real.log 2 ^ κ := Real.rpow_pos_of_pos hlog2 _
-  rw [h2]
-  calc 1 + b * (ℓ ^ κ / a ^ κ) ≤ ℓ ^ κ / Real.log 2 ^ κ + b * (ℓ ^ κ / a ^ κ) := by linarith
-    _ = (1 / Real.log 2 ^ κ + b / a ^ κ) * ℓ ^ κ := by field_simp
-
-end Depth
 
 /-! ### Theorem 15.1 for `SU(D)` -/
 

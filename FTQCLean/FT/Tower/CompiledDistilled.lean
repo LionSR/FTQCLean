@@ -73,30 +73,8 @@ For a word of gate symbols `g : Fin k → MagicRealize.RGate ι` (Hadamard, `T`,
 
 ## The nearest-neighbour version
 
-This is now done in `FTQCLean.FT.Tower.DistilledLocal` (`DLocal.local_distill_lt`,
-`DLocal.compiled_local_distilled_level`). The analysis below records why the earlier local tower
-did not compose directly.
-
-The two-line local tower of `FTQCLean.FT.Tower.MagicLocal` (`MLocal.mtower`,
-`MLocal.localize_magic_toleratesRate`) does **not** compose with `DistillTower.comp` and
-`MInj.jlevel` as it stands. Precisely:
-
-1. **Placement of the injection levels.** `MLocal.MPlaced.step` converts `FT` of an `MTower` level
-   (`MLocal.stepM`, an `ILevel` with an encoded input moved to the data sites by
-   `MLocal.transport`). A local version of `MInj.JLevel.next` would convert
-   `preCat (sft (fixT B regT)) (injPre …)`, the 18-location injection encoders (`MInj.epre`,
-   whose `CNOT`s inside a block are not converted anywhere) included, with the raw states on the
-   sites of the encoder inputs, and re-establish `MInj.JGood` (first waits `FirstOn` of the register
-   qubits, `PrepFirstH`, ranks of the owners) for the converted program.
-2. **Causality of the conversion.** `MLocal.exists_convI_law` produces the faults of the
-   converted level slice by slice by `choose` (from `MLocal.bornLawI_conv` and
-   `QLocal.exists_frec_conv`), so they are not known to be causal (`DistillTower.CausalG`), which
-   the distillation at the level `0` needs (see `DistillTower`). An explicit construction of the
-   block frames of the converted circuit as functions of the faults of earlier blocks and of the
-   flags of the slice, proved causal as `CFrame.simG_local` does for Lemma 14.5, is missing.
-3. **The level `0`.** The factories (`DistillCircuit`, `CNOT`s across the 15-qubit code block) and
-   the consumer would have to be placed on the lines, with `DistillTower.level0_good` and the
-   union bound `DistillTower.malSet` carried through the conversion fibers (`MLocal.blockA`).
+See `FTQCLean.FT.Tower.DistilledLocal` (`DLocal.local_distill_lt`,
+`DLocal.compiled_local_distilled_level`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.2–13.4, 14.7 (Theorem 14.7), 15.1.2 and Theorem 10.4.
@@ -110,76 +88,6 @@ namespace CDist
 
 open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize MagicTwirl
   GateTeleportation CompilingMultiQubit CompilingBudget SolovayKitaev CompilingEmbedded
-
-/-! ### A prefix of preparations -/
-
-section Prefix
-
-variable {Out : Type}
-
-/-- **A circuit with feed-forward preceded by a measurement-free prefix** `E`: the locations of
-the prefix have rank `0` and no Hadamard or phase flag, those of the circuit their rank plus one.
-`MInj.withWaits A ι` is `withPre A (MInj.waitPre ι)`. -/
-noncomputable def withPre (A : FCircuit Out) (E : Pre A.C.Q) : FCircuit Out where
-  C := preCat A.C E
-  had κ := Sum.elim (fun _ => false) (A.had (κ ∘ Sum.inr))
-  ph κ := Sum.elim (fun _ => false) (A.ph (κ ∘ Sum.inr))
-  rk := Sum.elim (fun _ => 0) fun l => A.rk l + 1
-  causal :=
-    { sorted := by
-        refine List.pairwise_append.mpr ⟨?_, ?_, ?_⟩
-        · exact List.pairwise_map.mpr (List.pairwise_of_forall_mem_list fun _ _ _ _ => le_rfl)
-        · exact List.pairwise_map.mpr (A.causal.sorted.imp fun h => Nat.add_le_add_right h 1)
-        · intro a ha b _
-          obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha
-          exact Nat.zero_le _
-      flags := fun κ κ' s h => by
-        rcases s with x | l
-        · exact ⟨rfl, rfl⟩
-        · exact A.causal.flags (κ ∘ Sum.inr) (κ' ∘ Sum.inr) l fun j hj =>
-            h (Sum.inr j) (Nat.succ_lt_succ hj) }
-
-/-- **A prefix invisible on the input changes no ideal outcome distribution**: if the Heisenberg
-evolution through the fault-free prefix `E` has the same expectations on `ρ` as the operator
-itself, then `withPre A E` has the outcome distribution of `A` on `ρ`. -/
-theorem adaptLaw_withPre [DecidableEq Out] (A : FCircuit Out) (E : Pre A.C.Q)
-    (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
-    (hE : ∀ W, (trace (ρ * pmatO (E.back 0 W))).re = (trace (ρ * pmatO W)).re) :
-    (withPre A E).adaptLaw ρ = A.adaptLaw ρ := by
-  funext x
-  unfold FCircuit.adaptLaw
-  have hr : ∀ κ : E.Lp ⊕ A.C.L → Bool,
-      recDistI (reflag (withPre A E).C ((withPre A E).had κ) ((withPre A E).ph κ)
-        (withPre A E).C.readout) ρ 0 =
-      liftR (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr)) A.C.readout) E
-        (recDistI (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr)) A.C.readout) ρ 0) :=
-    fun κ => recDistI_preCat (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr))
-      A.C.readout) E ρ 0 ρ 0 fun c => hE _
-  refine (Finset.sum_congr rfl fun κ _ => congrArg
-    (fun z => if (withPre A E).C.readout κ = x then z else (0 : ℝ))
-      (congrFun (hr κ) κ)).trans ?_
-  unfold MInj.liftR
-  change (∑ κ : E.Lp ⊕ A.C.L → Bool, if A.C.readout (κ ∘ Sum.inr) = x then
-    (if κ ∘ Sum.inl = 0 then recDistI (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr))
-      A.C.readout) ρ 0 (κ ∘ Sum.inr) else 0) else 0) = _
-  rw [← (Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm.sum_comp, Fintype.sum_prod_type,
-    Finset.sum_eq_single (0 : E.Lp → Bool)]
-  · refine Finset.sum_congr rfl fun r _ => ?_
-    have e1 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (0, r)) ∘ Sum.inl = 0 := by
-      funext l; rfl
-    have e2 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (0, r)) ∘ Sum.inr = r := by
-      funext l; rfl
-    change (if A.C.readout (_ ∘ Sum.inr) = x then _ else _) = _
-    simp only [e1, e2, ↓reduceIte]
-    rfl
-  · intro b _ hb
-    refine Finset.sum_eq_zero fun r _ => ?_
-    have e1 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (b, r)) ∘ Sum.inl = b := by
-      funext l; rfl
-    simp [e1, hb]
-  · simp
-
-end Prefix
 
 /-! ### Preparations of `|0⟩` on qubits already in `|0⟩` -/
 

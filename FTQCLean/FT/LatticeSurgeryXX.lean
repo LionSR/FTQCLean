@@ -189,8 +189,6 @@ theorem glue_smul (m : ℕ) (κ : F2) (u₁ u₂ : SurfaceQubit m → F2) (s : F
 def xRow (m : ℕ) (r : Fin (m + 1)) : SurfaceQubit m → F2 :=
   Sum.elim (fun p => if p.1 = r then 1 else 0) 0
 
-theorem xRow_zero (m : ℕ) : xRow m 0 = surfaceXLog m := rfl
-
 /-- The coefficients of a combination of `X` checks of the merged patch, assembled from
 coefficients `w₁` on the top patch, `w₂` on the bottom patch, and `κ` on every seam vertex,
 as a function of the row index. -/

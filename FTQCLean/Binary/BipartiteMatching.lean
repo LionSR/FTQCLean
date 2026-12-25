@@ -300,7 +300,6 @@ theorem Outer.grow {side : V → Bool} (hB : IsBipartite E side) {σ : State V}
         exact hbc
     · simp
 
-
 /-! ### Covered vertices after Subroutine 17.1 -/
 
 section Reverse
@@ -439,7 +438,6 @@ theorem exists_aug_of_outer_zero (hinv : Inv E w σ) (hv : Valid σ) {c : V}
 
 end Augment
 
-
 /-! ### Subroutine 17.4 on the tree -/
 
 section Adjust
@@ -527,12 +525,6 @@ theorem delta_nonneg {σ : State V} (hinv : Inv E w σ) : 0 ≤ delta E w σ := 
   · rw [h]; linarith [hinv.feasible e he]
 
 variable {side : V → Bool}
-
-omit [DecidableEq V] in
-theorem disjoint_outer_inner (hB : IsBipartite E side) {σ : State V} (hM : IsMatching E σ.M) :
-    Disjoint (outerSet E w σ) (innerSet E w σ) :=
-  Finset.disjoint_left.mpr fun _ ho hi =>
-    not_outer_and_inner hB hM (mem_outerSet.mp ho) (mem_innerSet.mp hi)
 
 theorem newX_outer {σ : State V} {v : V} (hv : Outer E w σ v) :
     newX E w σ v = σ.x v - delta E w σ := by
@@ -645,7 +637,6 @@ theorem Step.inv (hB : IsBipartite E side) {σ τ : State V} (hinv : Inv E w σ)
         · exact (hmeet v hv).1 (mem_outerSet.mp h)
         · exact (hmeet v hv).2 (mem_innerSet.mp h)
   | reroot hv r' hr' hx => exact ⟨hinv.matching, hinv.nonneg, hinv.feasible, hinv.tight⟩
-
 
 /-! ### Monotonicity of the tree under Subroutine 17.4 -/
 

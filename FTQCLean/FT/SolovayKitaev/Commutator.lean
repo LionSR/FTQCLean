@@ -74,9 +74,6 @@ def groupComm (a b : E) : E :=
   a * b * star a * star b
 
 omit [CStarRing E] in
-theorem groupComm_def (a b : E) : groupComm a b = a * b * star a * star b := rfl
-
-omit [CStarRing E] in
 theorem groupComm_mem_unitary {a b : E} (ha : a ∈ unitary E) (hb : b ∈ unitary E) :
     groupComm a b ∈ unitary E :=
   mul_mem (mul_mem (mul_mem ha hb) (Unitary.star_mem ha)) (Unitary.star_mem hb)
@@ -204,7 +201,6 @@ theorem norm_groupComm_sub_groupComm_le {a a' b b' : E} (ha : a ∈ unitary E)
     _ ≤ 2 * δ * (‖a - 1‖ + ‖b - 1‖ + δ) + 2 * (‖a - 1‖ * ‖b - 1‖) * (2 * δ) := by
         gcongr
     _ = 2 * δ * (‖a - 1‖ + ‖b - 1‖ + δ) + 4 * δ * (‖a - 1‖ * ‖b - 1‖) := by ring
-
 
 omit [CStarRing E] in
 /-- Conjugating both arguments of a group commutator by a unitary conjugates the commutator. -/

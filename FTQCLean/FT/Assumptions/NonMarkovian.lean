@@ -696,12 +696,13 @@ theorem norm_sum_malignant_le_sum_good {W : Finset Loc → E} {p : Loc → ℝ}
     _ = ∑ Υ ∈ C.powerset with Good Υ, 2 ^ #Υ * ∏ l ∈ Υ, p l := (sum_filter _ _).symm
 
 omit [Fintype Loc] in
-/-- Splitting a subset of a disjoint union of blocks into its pieces: a positive weight that is
-multiplicative over the blocks sums to at most the product over the blocks. -/
-theorem sum_pow_le_prod {ι : Type*} (T : Finset ι) (R : ι → Finset Loc)
-    (hR : (T : Set ι).PairwiseDisjoint R) (t : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i), x ^ #Υ ≤
-      ∏ i ∈ T, ∑ Y ∈ (R i).powerset with t + 1 ≤ #Y, x ^ #Y := by
+/-- Splitting a subset of a disjoint union of blocks into its pieces, with a threshold `θ i` on
+the block `i`: a positive weight multiplicative over the blocks sums to at most the product over
+the blocks (the counting of eqs. (15.85)-(15.89)). -/
+theorem sum_pow_le_prod_blocks {ι : Type*} (T : Finset ι) (R : ι → Finset Loc)
+    (hR : (T : Set ι).PairwiseDisjoint R) (θ : ι → ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i), x ^ #Υ ≤
+      ∏ i ∈ T, ∑ Y ∈ (R i).powerset with θ i ≤ #Y, x ^ #Y := by
   classical
   rw [prod_sum]
   let φ : Finset Loc → ∀ i ∈ T, Finset Loc := fun Υ i _ => Υ ∩ R i
@@ -714,22 +715,22 @@ theorem sum_pow_le_prod {ι : Type*} (T : Finset ι) (R : ι → Finset Loc)
     refine card_biUnion fun i hi j hj hij => ?_
     exact Disjoint.mono inter_subset_right inter_subset_right (hR hi hj hij)
   have hinj : Set.InjOn φ ↑((T.biUnion R).powerset.filter
-      fun Υ => ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i)) := by
+      fun Υ => ∀ i ∈ T, θ i ≤ #(Υ ∩ R i)) := by
     intro Υ hΥ Υ' hΥ' h
     rw [hpieces Υ (mem_filter.mp hΥ).1, hpieces Υ' (mem_filter.mp hΥ').1]
     refine biUnion_congr rfl fun i hi => ?_
     exact congrFun (congrFun h i) hi
-  calc ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i), x ^ #Υ
-      = ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i),
+  calc ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i), x ^ #Υ
+      = ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i),
           ∏ i ∈ T.attach, x ^ #(φ Υ i.val i.property) := by
         refine sum_congr rfl fun Υ hΥ => ?_
         rw [hcard Υ (mem_filter.mp hΥ).1, ← prod_pow_eq_pow_sum]
         exact (prod_attach T fun i => x ^ #(Υ ∩ R i)).symm
-    _ = ∑ g ∈ ((T.biUnion R).powerset.filter fun Υ => ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i)).image φ,
+    _ = ∑ g ∈ ((T.biUnion R).powerset.filter fun Υ => ∀ i ∈ T, θ i ≤ #(Υ ∩ R i)).image φ,
           ∏ i ∈ T.attach, x ^ #(g i.val i.property) :=
         (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.val i.property))
           hinj).symm
-    _ ≤ ∑ g ∈ T.pi fun i => (R i).powerset.filter fun Y => t + 1 ≤ #Y,
+    _ ≤ ∑ g ∈ T.pi fun i => (R i).powerset.filter fun Y => θ i ≤ #Y,
           ∏ i ∈ T.attach, x ^ #(g i.val i.property) := by
         refine sum_le_sum_of_subset_of_nonneg ?_ fun g _ _ => prod_nonneg fun i _ =>
           pow_nonneg hx _
@@ -786,7 +787,7 @@ theorem norm_sum_malignant_le {W : Finset Loc → E} {q : ℝ} (hW : IsLocallyBo
         refine sum_congr rfl fun Υ _ => ?_
         rw [prod_const, mul_pow]
     _ ≤ ∏ i ∈ T, ∑ Y ∈ (R i).powerset with t + 1 ≤ #Y, (2 * q) ^ #Y :=
-        sum_pow_le_prod T R hR t h2q
+        sum_pow_le_prod_blocks T R hR (fun _ => t + 1) h2q
     _ ≤ ∏ _i ∈ T, (A.choose (t + 1) : ℝ) * (Real.exp 1 * (2 * q)) ^ (t + 1) :=
         prod_le_prod₀ (fun i _ => sum_nonneg fun Y _ => pow_nonneg h2q _) fun i hi =>
           sum_powerset_card_gt_le (hA i hi) h2q hsmall
@@ -831,6 +832,24 @@ theorem norm_sum_nonempty_le {W : Finset Loc → E} {p : Loc → ℝ} (hW : IsLo
         refine sum_le_sum fun Υ _ => ?_
         rcases neg_one_pow_eq_or ℤ #Υ with h1 | h1 <;> simpa [h1] using hW Υ
     _ = ∏ l, (1 + p l) - 1 := by linarith
+
+/-- **The bad part of a pushed-forward evolution**: if the sums of `W` over the fibres of
+`f : κ → Finset Loc` are locally bounded, the sum over the `Φ` with `f Φ ≠ ∅` has norm at most
+`∏ l, (1 + p l) - 1`. -/
+theorem norm_sum_fiber_ne_le {κ : Type*} [Fintype κ] {f : κ → Finset Loc} {W : κ → E}
+    {p : Loc → ℝ} (hW : IsLocallyBounded (fun Ω => ∑ Φ with f Φ = Ω, W Φ) p) :
+    ‖∑ Φ with f Φ ≠ ∅, W Φ‖ ≤ ∏ l, (1 + p l) - 1 := by
+  refine le_trans (le_of_eq ?_) (norm_sum_nonempty_le hW)
+  congr 1
+  rw [sum_filter, sum_filter, ← sum_fiberwise univ f (fun Φ => if f Φ ≠ ∅ then W Φ else 0)]
+  refine sum_congr rfl fun Ω _ => ?_
+  by_cases h : Ω.Nonempty
+  · rw [ite_eq_left h]
+    refine sum_congr rfl fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
+  · rw [ite_eq_right h]
+    refine sum_eq_zero fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end LevelReduction
 

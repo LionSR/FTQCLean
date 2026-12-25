@@ -164,14 +164,6 @@ theorem cnotMat_mul_self [Fintype β] [DecidableEq β] {c t : β} (hct : c ≠ t
   by_cases h1 : i = j <;> by_cases h2 : i = t <;> by_cases h3 : j = c <;>
     simp_all [Ne.symm hct, eq_comm (a := c), show (1 : F2) + 1 = 0 from rfl]
 
-/-- The transpose of a transversal CNOT is the CNOT with control and target exchanged. -/
-theorem cnotMat_transpose [DecidableEq β] (c t : β) : (cnotMat c t)ᵀ = cnotMat t c := by
-  ext i j
-  simp only [transpose_apply, cnotMat]
-  by_cases h : j = i
-  · simp [h]
-  · simp [h, Ne.symm h, and_comm]
-
 end Algebra
 
 /-! ### The checks commute with block-linear maps -/

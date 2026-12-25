@@ -117,7 +117,7 @@ variable [Nonempty N]
 theorem covered (h : lifts S ⊆ H) :
     (S ∪ ScalarSet N) ⊆ (saturation H : Set Un) := by
   rintro g (hg | ⟨z, he⟩)
-  · obtain ⟨μ, hμ, hu⟩ := exists_phase_mem_specialUnitaryGroup g
+  · obtain ⟨μ, hμ, hu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup g
     have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμ
     refine ⟨μ, hμ, ⟨_, hu⟩, h ⟨g, .inr hg, μ⁻¹, by simp [hμ], rfl⟩, ?_⟩
     change (g : Mat) = μ • μ⁻¹ • (g : Mat)
@@ -179,7 +179,7 @@ theorem Universal.words [Nonempty N] (hs : Universal S) :
         (u.length : ℝ) ≤ K * Real.log (1 / ε) ^ skExponentM (Fintype.card N - 1) := by
   obtain ⟨K, hK⟩ := solovayKitaev_specialUnitary hs.lift_inverse hs.lift_dense
   refine ⟨max 1 K, le_max_left _ _, fun V ε hp hb => ?_⟩
-  obtain ⟨μ, hμ, hV⟩ := exists_phase_mem_specialUnitaryGroup V
+  obtain ⟨μ, hμ, hV⟩ := Matrix.exists_phase_mem_specialUnitaryGroup V
   obtain ⟨l, hl, hdist, hlen⟩ := hK ⟨_, hV⟩ ε hp hb
   obtain ⟨u, z, hu, hz, he, hsize⟩ := unlift hl
   refine ⟨u, μ * z, hu, by rw [norm_mul, hμ, hz, one_mul], ?_, ?_⟩
@@ -213,7 +213,7 @@ all words have the same determinant.
 
 theorem normalize_letter (g : Un) :
     ∃ v : Un, (v : Mat).det = 1 ∧ ∃ z : ℂ, (g : Mat) = z • (v : Mat) := by
-  obtain ⟨z, hz, h⟩ := exists_phase_mem_specialUnitaryGroup g
+  obtain ⟨z, hz, h⟩ := Matrix.exists_phase_mem_specialUnitaryGroup g
   obtain ⟨hu, hd⟩ := Matrix.mem_specialUnitaryGroup_iff.mp h
   have hn : z ≠ 0 := fun hc => by simp [hc] at hz
   refine ⟨⟨_, hu⟩, hd, z, ?_⟩

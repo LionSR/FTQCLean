@@ -103,10 +103,6 @@ def scalarOn (Q : QCode n) : Subalgebra ℂ (Matrix n n ℂ) where
   algebraMap_mem' r := ⟨r, fun ψ _ ↦ by
     rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]⟩
 
-theorem mem_scalarOn_iff {Q : QCode n} {E : Matrix n n ℂ} :
-    E ∈ scalarOn Q ↔ ∃ c : ℂ, ∀ ψ ∈ Q, E *ᵥ ψ = c • ψ :=
-  Iff.rfl
-
 /-- The subspace `Q` is *decoherence-free* for the errors `𝓔` (Zanardi–Rasetti, Lidar–Chuang–
 Whaley): every error acts on `Q` as a scalar. -/
 def IsDecoherenceFree (Q : QCode n) (𝓔 : Set (Matrix n n ℂ)) : Prop :=
@@ -348,10 +344,6 @@ def weightSpace (w : ℕ) : QCode (ι → ZMod 2) where
   add_mem' {ψ φ} hψ hφ x hx := by simp [hψ x hx, hφ x hx]
   zero_mem' _ _ := rfl
   smul_mem' c ψ hψ x hx := by simp [hψ x hx]
-
-theorem mem_weightSpace_iff {w : ℕ} {ψ : (ι → ZMod 2) → ℂ} :
-    ψ ∈ weightSpace ι w ↔ ∀ x, bitWeight x ≠ w → ψ x = 0 :=
-  Iff.rfl
 
 /-- The product `∏_i d(x_i)` depends only on the Hamming weight: `d(0)^{n - w} d(1)^w`. -/
 theorem prod_eq_pow_bitWeight (d : ZMod 2 → ℂ) (x : ι → ZMod 2) :

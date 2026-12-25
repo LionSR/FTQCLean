@@ -115,8 +115,7 @@ workspace amplitudes stay live.
 section
 
 open RecoveryLaneFault RecoveryFaultLocations RecoveryFaultSets
-open CompiledRecoveryAttachment (rotateRun selectBoth selectBoth_stitched
-  radius_le_minDist)
+open CompiledRecoveryAttachment (rotateRun selectBoth selectBoth_stitched)
 open RepeatedExtraction (addressedExtraction)
 
 variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]

@@ -241,12 +241,6 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
 ## Eliminating arbitrarily many levels including interfaces with bad children
 -/
 
-theorem nested_cut {I J K L R T : Type} [Fintype J] [Fintype K] [Fintype L] [Fintype R]
-    (a : Matrix I J ℂ) (b : Matrix J K ℂ) (x : Matrix K L ℂ)
-    (d : Matrix L R ℂ) (e : Matrix R T ℂ) {U : Submodule ℂ (Matrix I T ℂ)}
-    (h : a * (b * x * d) * e ∈ U) : a * b * x * (d * e) ∈ U := by
-  simpa only [Matrix.mul_assoc] using h
-
 theorem Corrects.recursive (hc : Corrects c q v) (hk : ρ ≤ q)
     (hp : P.LocalRule (cut c ρ) k) (x : Q) (r : ℕ)
     (u : Net G J A B) (a : J → Labels m r) :
@@ -271,7 +265,7 @@ theorem Corrects.recursive (hc : Corrects c q v) (hk : ρ ≤ q)
           bank (fun _ : A => outputBlock c.embed) := by
       rw [compare_matrix, group_columns]
     rw [promote_descendants, ← he] at ht
-    exact nested_cut _ _ _ _ _ ht
+    exact reassociate _ _ _ _ _ ht
 
 /-!
 ## Sparse physical responses with untouched reference systems

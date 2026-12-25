@@ -112,9 +112,6 @@ theorem lowerMatrix_mul (X Y : Matrix ι ι F2) :
 omit [Fintype ι] in
 theorem lowerMatrix_zero : lowerMatrix (0 : Matrix ι ι F2) = 1 := fromBlocks_one
 
-omit [Fintype ι] in
-theorem phaseMatrix_eq_lowerMatrix (j : ι) : phaseMatrix j = lowerMatrix (single j j 1) := rfl
-
 /-- Adding one Hadamard gate to a Hadamard layer. -/
 theorem hadamardMatrix_mul_hadamardLayerMatrix {T : Finset ι} {j : ι} (hj : j ∉ T) :
     hadamardMatrix j * hadamardLayerMatrix T = hadamardLayerMatrix (insert j T) := by

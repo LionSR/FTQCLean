@@ -116,60 +116,17 @@ theorem singleShot_pauli_memory_measured_threshold {s D d Δ : ℕ} {lam ε ρ �
       xX T + output CA CB (locSyn CA CB (xX T)) LFX ∈ (code CA CB).C_X ∧
       xZ T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (xZ T)) LFZ ∈ (code CA CB).C_Z := by
-  obtain ⟨hDr, hs0, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
-  have hsr : (0 : ℝ) < s := by exact_mod_cast hs0
-  have hn : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
-  have hc := ssRate_pos hε hε1 hρ hα hD hs0 hΔ0
-  set k := ⌊ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2⌋₊ with hkdef
-  have hk : (Δ : ℝ) ^ 2 * k ≤ ssRate s D Δ ε ρ α * Fintype.card G := by
-    have := Nat.floor_le (by positivity : 0 ≤ ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
-    rw [← hkdef, le_div_iff₀ (by positivity)] at this
-    linarith
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hΔ0 hn hk
-  -- the distances
+  obtain ⟨-, hs0, hΔ0, hδd⟩ := regime_bounds hD hs hΔ hd
+  obtain ⟨hbk, hn1, hn2, hX, hb1, hb2, hbX⟩ :=
+    ssRate_floor_spec hε hε1 hρ hα hD hs0 hΔ0 (Fintype.card G) rfl rfl
   obtain ⟨hdistX, hdistZ⟩ := mem_of_hammingNorm_lt
     (distGE_linear hD hs hΔ hΔ' hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob'
       hpunct hpunct')
-  have hdlt : (s : ℝ) ^ 10 * Fintype.card G / (4 * D * Δ) <
-      ((s ^ 10 * Fintype.card G / (4 * D * Δ) + 1 : ℕ) : ℝ) := by
-    have := div_lt_natDiv_add_one (s ^ 10 * Fintype.card G) (4 * D * Δ) (by positivity)
-    rw [Nat.cast_add, Nat.cast_one]
-    push_cast at this ⊢
-    exact this
-  have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
-  have hcast : ((Δ : ℕ) : ℝ) ^ 2 = (Δ : ℝ) ^ 2 := rfl
-  -- the rate condition
-  have hp : 2 * Real.exp 1 * (5 * Fintype.card G * Δ ^ 2 : ℕ) * p ≤ (k : ℝ) + 1 := by
-    have hfl := Nat.lt_floor_add_one (ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2)
-    rw [← hkdef] at hfl
-    have hpth' := hpth
-    rw [ssThresholdM, le_div_iff₀ (by positivity)] at hpth'
-    have e : 2 * Real.exp 1 * ((5 * Fintype.card G * Δ ^ 2 : ℕ) : ℝ) * p =
-        Fintype.card G * (p * (10 * Real.exp 1 * (Δ : ℝ) ^ 4)) / (Δ : ℝ) ^ 2 := by
-      field_simp
-      push_cast
-      ring
-    rw [e, div_le_iff₀ (by positivity)]
-    have h1' := mul_le_mul_of_nonneg_left hpth' hn
-    have h2' : ssRate s D Δ ε ρ α * Fintype.card G / (Δ : ℝ) ^ 2 * (Δ : ℝ) ^ 2 =
-        ssRate s D Δ ε ρ α * Fintype.card G := by field_simp
-    have h3' := mul_le_mul_of_nonneg_right hfl.le (by positivity : (0 : ℝ) ≤ (Δ : ℝ) ^ 2)
-    rw [h2'] at h3'
-    nlinarith
-  refine singleShot_pauli_memory_measured_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
-    (by positivity) hpe hpe' hΔA hΔB hΔ0 hδd hdA hdB hdA' hdB' (by
-      norm_num) hlam
-    hlam hlamS hlamS hA hB ?_ ?_ ?_ hdistX hdistZ hw hp0 k hp ?_ ?_ ?_ ?_ h4 ?_ ?_
-  · rw [mul_one_div]; linarith
-  · rw [mul_one_div]; exact hαδ
-  · linarith
-  · rw [hK, hcast]; exact le_rfl
-  · rw [hcast]; exact h1
-  · rw [hcast, mul_one_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
-    linarith
-  · rw [hK, hcast]; exact lt_of_le_of_lt h3 hdlt
-  · rw [mul_one_div, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ hDr]
-    linarith
-  · exact lt_of_le_of_lt h6 hdlt
+  exact singleShot_pauli_memory_measured_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
+    (by positivity) hpe hpe' hΔA hΔB hΔ0 hδd hdA hdB hdA' hdB' (by norm_num) hlam hlam hlamS hlamS
+    hA hB (by rw [mul_one_div]; linarith) (by rw [mul_one_div]; exact hαδ) (by linarith) hdistX
+    hdistZ hw hp0 _
+    (two_exp_mul_le_floor_add_one hΔ0 _ (by norm_num) (hpth.trans_eq (by
+      rw [ssThresholdM]; norm_num))) hbk hn1 hn2 hX hb1 hb2 hbX
 
 end QuantumTanner

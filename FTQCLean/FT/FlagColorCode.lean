@@ -64,6 +64,9 @@ def fcode (c : Fin 2 → F2) : ℕ := (c 0).val + 2 * (c 1).val
 
 namespace TwoFlag
 
+/-- The circuit with two interleaved flags on six gates. -/
+local notation "σ₆" => twoFlagSched 6
+
 /-- The hook patterns (as bits of a number indexed by the pattern) of `m ∈ {1, 2}` faults with
 flags `c` on six gates, data faults on the faulty gates included. -/
 def hookMask (c m : ℕ) : ℕ :=
@@ -167,25 +170,26 @@ private theorem fcode_eq_encW (c : Fin 2 → F2) : fcode c = encW c := by
   ring
 
 private theorem flagOf_split (kx : Fin 6 → F2) (cA cF : Fin 4 → F2) (pF fF : Fin 2 → F2) :
-    flagOf 6 kx cA cF pF fF =
-      pF + fF + flagOf 6 kx 0 0 0 0 + flagOf 6 0 cA 0 0 0 + flagOf 6 0 0 cF 0 0 := by
+    (σ₆).flagOf kx cA cF pF fF =
+      pF + fF + (σ₆).flagOf kx 0 0 0 0 + (σ₆).flagOf 0 cA 0 0 0 + (σ₆).flagOf 0 0 cF 0 0 := by
   funext j
-  simp only [flagOf, Pi.add_apply, Pi.zero_apply, ite_self, sum_const_zero, add_zero, zero_add]
+  simp only [FlagSchedule.flagOf, Pi.add_apply, Pi.zero_apply, ite_self, sum_const_zero, add_zero,
+    zero_add]
   abel
 
 private theorem hookPatOf_split (kx : Fin 6 → F2) (cA : Fin 4 → F2) :
-    hookPatOf 6 kx cA = hookPatOf 6 kx 0 + hookPatOf 6 0 cA := by
-  simp only [hookPatOf, Pi.zero_apply, zero_smul, sum_const_zero, add_zero, zero_add]
+    (σ₆).hookPatOf kx cA = (σ₆).hookPatOf kx 0 + (σ₆).hookPatOf 0 cA := by
+  simp only [FlagSchedule.hookPatOf, Pi.zero_apply, zero_smul, sum_const_zero, add_zero, zero_add]
 
 private theorem fcode_flagOf (kx : Fin 6 → F2) (cA cF : Fin 4 → F2) (pF fF : Fin 2 → F2) :
-    fcode (flagOf 6 kx cA cF pF fF) = encW pF ^^^ encW fF ^^^
+    fcode ((σ₆).flagOf kx cA cF pF fF) = encW pF ^^^ encW fF ^^^
       xorBits [0, 1, 3, 3, 2, 0] (encW kx) ^^^ xorBits [1, 3, 2, 0] (encW cA) ^^^
         xorBits [1, 2, 1, 2] (encW cF) := by
-  have hK : ∀ n : Fin 64, fcode (flagOf 6 (dec 6 n) 0 0 0 0) = xorBits [0, 1, 3, 3, 2, 0] n := by
+  have hK : ∀ n : Fin 64, fcode ((σ₆).flagOf (dec 6 n) 0 0 0 0) = xorBits [0, 1, 3, 3, 2, 0] n := by
     decide +kernel
-  have hA : ∀ n : Fin 16, fcode (flagOf 6 0 (dec 4 n) 0 0 0) = xorBits [1, 3, 2, 0] n := by
+  have hA : ∀ n : Fin 16, fcode ((σ₆).flagOf 0 (dec 4 n) 0 0 0) = xorBits [1, 3, 2, 0] n := by
     decide +kernel
-  have hB : ∀ n : Fin 16, fcode (flagOf 6 0 0 (dec 4 n) 0 0) = xorBits [1, 2, 1, 2] n := by
+  have hB : ∀ n : Fin 16, fcode ((σ₆).flagOf 0 0 (dec 4 n) 0 0) = xorBits [1, 2, 1, 2] n := by
     decide +kernel
   have h1 := hK ⟨_, encW_lt_pow kx⟩
   have h2 := hA ⟨_, encW_lt_pow cA⟩
@@ -194,12 +198,13 @@ private theorem fcode_flagOf (kx : Fin 6 → F2) (cA cF : Fin 4 → F2) (pF fF :
   rw [flagOf_split, fcode_eq_encW, encW_add, encW_add, encW_add, encW_add, h1, h2, h3]
 
 private theorem encW_hookPatOf (kx : Fin 6 → F2) (cA : Fin 4 → F2) (D : Finset (Fin 6)) :
-    encW (hookPatOf 6 kx cA + indPat D) =
+    encW ((σ₆).hookPatOf kx cA + indPat D) =
       xorBits [62, 60, 56, 48, 32, 0] (encW kx) ^^^ xorBits [62, 60, 48, 32] (encW cA) ^^^
         encW (indPat D) := by
-  have hK : ∀ n : Fin 64, encW (hookPatOf 6 (dec 6 n) 0) = xorBits [62, 60, 56, 48, 32, 0] n := by
+  have hK : ∀ n : Fin 64, encW ((σ₆).hookPatOf (dec 6 n) 0) =
+      xorBits [62, 60, 56, 48, 32, 0] n := by
     decide +kernel
-  have hA : ∀ n : Fin 16, encW (hookPatOf 6 0 (dec 4 n)) = xorBits [62, 60, 48, 32] n := by
+  have hA : ∀ n : Fin 16, encW ((σ₆).hookPatOf 0 (dec 4 n)) = xorBits [62, 60, 48, 32] n := by
     decide +kernel
   have h1 := hK ⟨_, encW_lt_pow kx⟩
   have h2 := hA ⟨_, encW_lt_pow cA⟩
@@ -249,14 +254,15 @@ the hook pattern with data faults on the faulty gates, and the data faults alone
 tables `hookMask`, `dataMask` of the flags and the number of faults. -/
 theorem core_masks : ∀ S : Finset (Fin 6), S.card ≤ 2 →
     ∀ kx : Fin 6 → F2, (∀ k, kx k ≠ 0 → k ∈ S) →
-    ∀ cA cF : Fin 4 → F2, S.card + nzc cA cF ≤ 2 →
-    ∀ pF fF : Fin 2 → F2, S.card + nzc cA cF + hammingNorm pF + hammingNorm fF ≤ 2 →
-    flagOf 6 kx cA cF pF fF ≠ 0 → ∀ D ∈ S.powerset,
-    (hookMask (fcode (flagOf 6 kx cA cF pF fF))
-      (S.card + nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit
-        (encW (hookPatOf 6 kx cA + indPat D)) = true ∧
-    (dataMask (fcode (flagOf 6 kx cA cF pF fF))
-      (S.card + nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit (encW (indPat D)) = true := by
+    ∀ cA cF : Fin 4 → F2, S.card + FlagSchedule.nzc cA cF ≤ 2 →
+    ∀ pF fF : Fin 2 → F2, S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF ≤ 2 →
+    (σ₆).flagOf kx cA cF pF fF ≠ 0 → ∀ D ∈ S.powerset,
+    (hookMask (fcode ((σ₆).flagOf kx cA cF pF fF))
+      (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit
+        (encW ((σ₆).hookPatOf kx cA + indPat D)) = true ∧
+    (dataMask (fcode ((σ₆).flagOf kx cA cF pF fF))
+      (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF)).testBit
+        (encW (indPat D)) = true := by
   have hC : ∀ i ∈ [0, 1, 2], ∀ s ∈ sm 6 2, pc 6 s = i → ∀ k ∈ sm 6 2, k ||| s = s →
       ∀ a ∈ sm 4 (2 - i), ∀ b ∈ sm 4 (2 - i), pc 4 (a ||| b) ≤ 2 - i →
       ∀ p ∈ sm 2 2, ∀ q ∈ sm 2 2, i + pc 4 (a ||| b) + pc 2 p + pc 2 q ≤ 2 →
@@ -286,12 +292,12 @@ theorem core_masks : ∀ S : Finset (Fin 6), S.card ≤ 2 →
   intro S hS kx hkx cA cF hc pF fF hcount hfl D hD
   rw [mem_powerset] at hD
   have hD' : ∀ k, indPat D k ≠ 0 → k ∈ S := fun k hk => hD (by simpa [indPat] using hk)
-  have hn : nzc cA cF = pc 4 (encW cA ||| encW cF) :=
+  have hn : FlagSchedule.nzc cA cF = pc 4 (encW cA ||| encW cF) :=
     card_filter_eq_pc _ _ fun k => by simp [testBit_encW, k.isLt, Nat.testBit_or]
   have hp : ∀ x : Fin 2 → F2, hammingNorm x = pc 2 (encW x) := fun x => card_ne_zero_eq_pc x
   have hs := card_eq_pc S
-  replace hfl : fcode (flagOf 6 kx cA cF pF fF) ≠ 0 := fun h => hfl <| by
-    rw [← dec_encW (flagOf 6 kx cA cF pF fF), ← fcode_eq_encW, h]
+  replace hfl : fcode ((σ₆).flagOf kx cA cF pF fF) ≠ 0 := fun h => hfl <| by
+    rw [← dec_encW ((σ₆).flagOf kx cA cF pF fF), ← fcode_eq_encW, h]
     funext j
     simp [dec]
   rw [fcode_flagOf] at hfl ⊢
@@ -430,7 +436,7 @@ theorem TwoFlagFaults.patterns (φ : TwoFlagFaults 6) (h2 : φ.count ≤ 2) (hfl
   set S := Symp.support φ.gateA ∪ Symp.support φ.gateData with hS
   have hcount : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
       hammingNorm φ.flipF + S.card + (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
-  have h3 := TwoFlagFaults.nzc_le φ
+  have h3 := SchedFaults.nzc_le φ
   have hkx : ∀ k, Symp.x φ.gateA k ≠ 0 → k ∈ S := fun k hk =>
     Finset.mem_union_left _ (Symp.mem_support.2 (Or.inl hk))
   have hcore := TwoFlag.core_masks S (by omega) (Symp.x φ.gateA) hkx (Symp.x φ.cnotA)
@@ -443,10 +449,10 @@ theorem TwoFlagFaults.patterns (φ : TwoFlagFaults 6) (h2 : φ.count ≤ 2) (hfl
       (Symp.mem_support.2 (Or.inr (Finset.mem_filter.1 hk).2))
   obtain ⟨h1, h2⟩ := hcore _ hDx
   obtain ⟨h3', h4⟩ := hcore _ hDz
-  refine ⟨S.card + TwoFlag.nzc (Symp.x φ.cnotA) (Symp.x φ.cnotF) + hammingNorm φ.prepF +
+  refine ⟨S.card + FlagSchedule.nzc (Symp.x φ.cnotA) (Symp.x φ.cnotF) + hammingNorm φ.prepF +
     hammingNorm φ.flipF, ?_, by omega, ?_, ?_, ?_, ?_⟩
   · by_contra h0
-    rw [show S.card + TwoFlag.nzc (Symp.x φ.cnotA) (Symp.x φ.cnotF) + hammingNorm φ.prepF +
+    rw [show S.card + FlagSchedule.nzc (Symp.x φ.cnotA) (Symp.x φ.cnotF) + hammingNorm φ.prepF +
       hammingNorm φ.flipF = 0 by omega] at h2
     simp [TwoFlag.dataMask] at h2
   · rw [eq_indPat (Symp.x φ.gateData)]
@@ -959,8 +965,10 @@ theorem codes_mem {j : ℕ} {c : Fin 2 → F2} {v : ℕ} {h : Symp (Fin 19) F2}
     have hmv' : m ≤ v := hcount ▸ hmv
     have hm3 : m < 3 := by omega
     have hv3 : v < 3 := by omega
-    have tH := hex_hook_table ⟨j % 9, hhex⟩ ⟨fcode φ.flag, fcode_lt _⟩ ⟨m, hm3⟩ ⟨v, hv3⟩ hm1 hmv'
-    have tD := hex_data_table ⟨j % 9, hhex⟩ ⟨fcode φ.flag, fcode_lt _⟩ ⟨m, hm3⟩ ⟨v, hv3⟩ hm1 hmv'
+    have tH := hex_hook_table ⟨j % 9, hhex⟩ ⟨fcode (TwoFlagFaults.flag φ), fcode_lt _⟩
+      ⟨m, hm3⟩ ⟨v, hv3⟩ hm1 hmv'
+    have tD := hex_data_table ⟨j % 9, hhex⟩ ⟨fcode (TwoFlagFaults.flag φ), fcode_lt _⟩
+      ⟨m, hm3⟩ ⟨v, hv3⟩ hm1 hmv'
     by_cases hjX : j < 9
     · have hX : isX j = true := by simp [isX, hjX]
       simp only [hexCirc, hX, mask_ctrlOf_true, map_add, Symp.x_mk, Symp.z_mk, zero_add, PX, PZ,

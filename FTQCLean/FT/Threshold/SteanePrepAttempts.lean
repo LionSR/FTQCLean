@@ -82,13 +82,4 @@ theorem resident_branch (a : Axis) (v : Attempts)
     rcases off with h | h <;> dsimp only [r,s] at h <;> simp [h]
   · simp
 
-theorem decoded_eigenstate (a : Axis) (v : Seed) (s : Sector) :
-    CNOT.decodeAt s (act (frame a v) (ideal a)) =
-      if s = HadamardRect.syndromeOf (frame a v) then eigenphase a (label a v) •
-        BareRead.encode ((BareRead.basis a).col (wrong a v)) else 0 := by
-  rw [decoded_frame,eigenstate]
-  split_ifs
-  · simp [BareRead.encode,smul_sum,smul_smul,wrong]
-  · rfl
-
 end Steane713.Ancilla.Preparation

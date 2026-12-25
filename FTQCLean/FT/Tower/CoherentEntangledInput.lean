@@ -536,16 +536,6 @@ theorem outDistQ_of_jfactor {D : STower.Circuit Out₁} {S : STower.Circuit Out�
     rfl
   · rfl
 
-/-- The Born probability is linear in the input density matrix. -/
-theorem recDistI_sum (C : STower.Circuit Out₂) {ι : Type*} (s : Finset ι)
-    (ρ : ι → Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault) (r : C.L → Bool) :
-    recDistI C (∑ k ∈ s, ρ k) F r = ∑ k ∈ s, recDistI C (ρ k) F r := by
-  unfold recDistI
-  simp only [Matrix.mul_sum, Matrix.sum_mul, trace_sum, Complex.re_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun m _ => ?_
-  split_ifs <;> simp
-
 /-- **The ideal side**: on the mixed input `∑ₖ |ψₖ⟩⟨ψₖ|`, the reduced state of `∑ₖ ψₖ ⊗ eₖ` for an
 orthonormal family `eₖ`, the probability of the record `r` is `∑_{m ↦ r} ∑_x ‖vₘₓ‖²`. -/
 theorem recDistI_mix (C : STower.Circuit Out₂) {n : ℕ} (ψ : Fin n → (C.Q → F2) → ℂ)
@@ -706,6 +696,28 @@ theorem sum_norm_bv {X : Type} [Fintype X] [DecidableEq X] (y₀ : X) :
   · intro y _ hy
     simp [bv, hy]
   · simp
+
+/-- The tower part of the bound is below any `δ > 0` from some level on. -/
+theorem exists_level_eps_le (T : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {δ : ℝ}
+    (hδ : 0 < δ) : ∃ L₀, ∀ L ≥ L₀,
+      2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1) *
+        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1)) ≤ δ := by
+  have hth : q₀ < thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt
+  set η := min 1 (δ / 4) with hη
+  have hη0 : 0 < η := lt_min one_pos (by positivity)
+  obtain ⟨L₀, hL₀⟩ := NonMarkovianLevel.exists_level_tower_lt cohS_pos one_ne_zero hq₀ hth T hη0
+  refine ⟨L₀, fun L hL => ?_⟩
+  set e := (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1
+  have he : e < η := hL₀ L hL
+  have he0 : 0 ≤ e := by
+    have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq₀ L
+    have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T :=
+      one_le_pow₀ (by linarith)
+    simp only [e]
+    linarith
+  have h1 : η ≤ 1 := min_le_left _ _
+  have h2 : η ≤ δ / 4 := min_le_right _ _
+  nlinarith
 
 variable [Nontrivial H] {Out : Type} [Fintype Out] [DecidableEq Out]
 

@@ -33,14 +33,6 @@ theorem charge_iff (h : History) (l : Location) :
     l ∈ h.charged ↔ ∃ t b j, h.live t b j ∧ site b j t = l := by
   simp [History.charged]
 
-theorem inactive_pin (h : History) (t : Tick) (b : Bool) (j : Wire)
-    (outside : site b j t ∉ h.charged) :
-    Extraction.localPauli (h.value t b) (h.phase t b) j = 1 := by
-  have off : ¬ h.live t b j := fun hit => outside ((charge_iff h _).mpr ⟨t,b,j,hit,rfl⟩)
-  simp only [History.live, not_or, not_not] at off
-  ext x y
-  simp [Extraction.localPauli, localMatrix, off.1, off.2.1, off.2.2, Matrix.one_apply]
-
 /-- All possible input words of a history are already covered by the old
 extraction labels or by one of the two addressed physical factory circuits. -/
 theorem all_sites (s : Layout.Site) :

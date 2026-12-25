@@ -109,9 +109,6 @@ def encode (φ : K ≃ₗ[F2] (Fin m → F2)) (α : ι → K) :
 def block (φ : K ≃ₗ[F2] (Fin m → F2)) (a x : K) : Fin 2 × Fin m → F2 :=
   fun p => φ (if p.1 = 0 then x else a * x) p.2
 
-theorem encode_apply_block (φ : K ≃ₗ[F2] (Fin m → F2)) (α : ι → K) (y : ι → K) (i : ι) :
-    (fun p => encode φ α y (i, p)) = block φ (α i) (y i) := rfl
-
 theorem block_injective (φ : K ≃ₗ[F2] (Fin m → F2)) {a a' x x' : K} (hx : x ≠ 0)
     (h : block φ a x = block φ a' x') : x = x' ∧ a = a' := by
   have h0 : φ x = φ x' := funext fun j => congrFun h (0, j)

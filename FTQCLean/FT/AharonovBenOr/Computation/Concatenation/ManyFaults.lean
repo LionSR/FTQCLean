@@ -174,31 +174,6 @@ theorem Tolerant.parallel (h : Tolerant d p v k N) (hn : n ≤ k) [Nonempty A]
 /-! ### Registers of blocks -/
 
 omit [Nonempty Q] in
-/-- Blocks damaged separately form a register damaged in as many inner blocks. -/
-theorem rows_near {w : A → ℕ} {T : A → Act Q S one} (ht : ∀ i, T i ∈ near p (w i) d.embed) :
-    ∃ Y ∈ near (B := grid A B) (gridBlock A p) (∑ i, w i) (d.columns A),
-      groupOutputs Y = bank fun i => outputBlock (T i) := by
-  refine ⟨rename (Equiv.refl _) (withOne A) (tensorRows T), ?_, rfl⟩
-  · have hr := tensorRows_span fun a => near_banks (ht a)
-    refine Submodule.span_induction (p := fun M _ => rename (Equiv.refl _) (withOne A) M ∈
-      near (B := grid A B) (gridBlock A p) (∑ a, w a) (d.columns A)) ?_ (Submodule.zero_mem _)
-      (fun _ _ _ _ hx hy => Submodule.add_mem _ hx hy)
-      (fun a _ _ hx => Submodule.smul_mem _ a hx) hr
-    rintro _ ⟨R, hR, rfl⟩
-    choose D N hD hN hR using hR
-    obtain rfl : R = fun a => bank (N a) * d.embed := funext hR
-    refine Submodule.subset_span ⟨univ.biUnion fun a =>
-      (D a).map ⟨fun b => (a, b), Prod.mk_right_injective a⟩, ?_, _,
-        hurt_bank (N := fun x : grid A S => N x.1 x.2) ?_, ?_⟩
-    · refine card_biUnion_le.trans (sum_le_sum fun a _ => ?_)
-      rw [card_map]
-      exact hD a
-    · rintro ⟨a, x⟩ hx
-      refine hN a x fun hn => @of_decide_eq_false _ (_) hx ?_
-      exact mem_biUnion.mpr ⟨a, mem_univ a, mem_map_of_mem _ hn⟩
-    rw [mul_rows, ← tensorRows_bank, tensorRows_mul]
-
-omit [Nonempty Q] in
 /-- A register damaged in few inner blocks is written on the boundary. -/
 theorem near_sent {V : Act Q A C} {Y : Space Q A C} (hV : V ∈ Y) {P : Act Q (grid A S) C}
     (hP : P ∈ near (B := grid A B) (gridBlock A p) k (d.columns A * V)) :

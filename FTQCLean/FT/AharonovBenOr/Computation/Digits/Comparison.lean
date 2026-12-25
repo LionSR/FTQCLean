@@ -59,39 +59,13 @@ theorem Loaded.normalized {u' : Companion G} {o : B → C} {p : J → Bool} {y :
     K ((repeatedRead c v r B).adjoint.map M) (repetition S r x) (repetition S r x) =
       u.ideal.adjoint.map M x x := by
   obtain ⟨z, hz⟩ := h.thin hy hF hn x
-  have h1 := he 1
-  rw [expose_one] at h1
-  have h0 := LinearMap.congr_fun hz 1
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (hr.repeatedRead_tp _ _), h1,
-    LinearMap.smul_apply, pull_one _ (y.ideal_tp.comp (prepare_tp _))] at h0
-  have hu : z = 1 := by
-    have hdiag := congrArg (fun T : Act Q start start => T default default) h0
-    simpa only [Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul, mul_one,
-      Point.prepared, ht] using hdiag.symm
-  rw [hu, one_smul] at hz
-  have hv := LinearMap.congr_fun hz (expose o M)
-  have hm : Link id o u.ideal y.ideal := hs.extension.run _ _
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hr.repeated_link r (visible_injection hs),
-    he, pull_comp, hm, expose_id] at hv
-  have hx := congrArg (fun T : Act Q start start => T default default) hv
-  simpa only [Point.prepared] using hx
+  exact hr.normalize_shadow hs he x ht hz M
 
 end
 
 /-!
 ## The comparison observable on a retained digit experiment
 -/
-
-omit [Nonempty Q] [Nonempty S] [Nonempty A] [DecidableEq J] [Fintype J] in
-theorem full_restrict (b : Net G J A B) {p : J → Bool}
-    (hp : ∀ i ∈ b.events, p i) (f : J → Bool) :
-    b.full (G.intact _) (retain p f) = b.full (G.intact _) f := by
-  have h := b.full_index id (retain p f) f
-    (fun j hj => by simp [retain, hp j hj])
-  have hi : b.index id = b := by
-    clear h hp
-    induction b <;> simp_all only [Net.index, id_eq]
-  rwa [hi] at h
 
 theorem Retains.point (h : Retains c v P L u e t) (hr : RecoveryRange c v)
     (a : Adapter Q T) (hF : t.project F = ∅) (x : Wire A Q)

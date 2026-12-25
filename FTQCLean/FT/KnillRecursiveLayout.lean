@@ -46,9 +46,16 @@ of a verified preparation, `FTQCLean.FT.KnillVerifiedBell`).
   per node, at most `d` Bell pairs per node, halves of at most `1 + c` gadgets (one physical
   location set of rate `r` at level `0`), the failure families of every level-`m` gadget weigh at
   most `KnillConcat.kb c d r m`.
-* `KnillConcat.RecLayout.fail_sound` (**soundness**): if every mark that holds is caused by a
-  physical fault, a failed local gadget or a Bell pair with both halves failed, inside the
-  regions, then every failed decoding contains a member of its failure family.
+* `KnillConcat.RecLayout.SoundD` (**dynamic disjointness**): on every fault path there is a
+  choice `κ` of a region for every mark that holds, containing a cause of the mark (a physical
+  fault, a failed local gadget or a Bell pair with both halves failed), with disjoint regions at
+  separated nodes. `KnillConcat.RecLayout.Sound` asks for a fixed region of every node, and is a
+  special case (`Sound.toSoundD`). In the circuit of Knill's scheme fixed regions cannot be
+  disjoint: two consecutive teleportations of one block share the Bell pair between them, and the
+  encoders of a verified Bell pair act on all sub-blocks while their single failures are charged
+  to one sub-block.
+* `KnillConcat.RecLayout.fail_sound` (**soundness**): in a layout with dynamic disjointness every
+  failed decoding contains a member of its failure family.
 * `KnillConcat.RecLayout.prob_fail_le`, `KnillConcat.RecLayout.prob_fail_odd_le` (**the threshold
   of the recursive scheme**): under local stochastic noise the decoding of a level-`n` gadget
   fails with probability at most `(kb c d r n).1`, at level `2 k + 1` at most
@@ -56,32 +63,9 @@ of a verified preparation, `FTQCLean.FT.KnillVerifiedBell`).
 * `KnillConcat.RecLayout.prob_all_fail_le` (**failed gadgets are local stochastic at the next
   level**): gadgets with pairwise disjoint regions all fail with probability at most the product
   of their rates `(kb c d r m).1`.
-* `KnillConcat.RecLayout.hV_of_layout`: the layout gives the hypothesis `hV` of
-  `KnillConcat.prob_decF_ne_le` at every level.
 * `KnillConcat.recordLayout`, `KnillConcat.recordLayout_prob_le` (**a satisfiable instance**):
   independent faults on the qubits of a record of every level; the flagged decoding of a level-`n`
   record fails with probability at most `(eb r n).1`, recovering `KnillConcat.eb`.
-
-## A layout with dynamic disjointness
-
-`KnillConcat.RecLayout.Sound` asks for a **static** region of every node of a block, the regions
-of separated nodes being disjoint. In the circuit of Knill's scheme this cannot hold: two
-consecutive teleportations of one block share the Bell pair between them (its first block is
-measured by the first, its second block is the input of the second), so the gadgets of
-consecutive steps always have overlapping regions; and the encoders of a verified Bell pair act
-on all sub-blocks, while their single failures are charged to one sub-block. What the level
-reduction really needs is weaker: on every fault path, the **causes chosen for the marks that
-hold** have disjoint regions when the marks sit at separated nodes.
-
-* `KnillConcat.RecLayout.CauseIn`, `KnillConcat.RecLayout.SoundD`: this dynamic form. Every
-  explanation lies in the region of its gadget (`greg`), and on every fault path there is a
-  choice `κ` of a region for every mark that holds, containing a cause of the mark, with
-  disjoint regions at separated nodes.
-* `KnillConcat.RecLayout.Sound.toSoundD`: the static layouts are dynamic ones.
-* `KnillConcat.RecLayout.fail_soundD`, `prob_fail_leD`, `prob_fail_odd_leD`,
-  `prob_all_fail_leD` (**the threshold of the recursive scheme with a dynamic layout**): the
-  conclusions of `KnillConcat.RecLayout.fail_sound`, `prob_fail_le`, `prob_fail_odd_le` and
-  `prob_all_fail_le` hold, with the same failure families and the same recursion `kb`.
 
 ## A circuit instance
 
@@ -661,12 +645,6 @@ structure SoundD : Prop where
 
 variable {Λ}
 
-theorem mem_famPick {α : Type*} [DecidableEq α] {b : Bool} {P : Finset α × Finset α} {x : α}
-    (h : x ∈ famPick b P) : x ∈ P.1 ∪ P.2 := by
-  cases b
-  · exact mem_union_left _ h
-  · exact mem_union_right _ h
-
 omit [DecidableEq Loc] in
 /-- **Static layouts are dynamic layouts**, with the region of the node of a mark as its
 region. -/
@@ -688,8 +666,14 @@ theorem Sound.toSoundD (hS : Λ.Sound) : Λ.SoundD where
       exact Or.inr ⟨h0, Or.inr ⟨SS, hSS, ⟨h1, hh1, hf1, hb.1 h1 hh1⟩,
         h2, hh2, hf2, hb.2.1 h2 hh2⟩⟩
 
+theorem mem_famPick {α : Type*} [DecidableEq α] {b : Bool} {P : Finset α × Finset α} {x : α}
+    (h : x ∈ famPick b P) : x ∈ P.1 ∪ P.2 := by
+  cases b
+  · exact mem_union_left _ h
+  · exact mem_union_right _ h
+
 /-- The explanations of a mark lie in the region of its gadget. -/
-theorem markFam_subD (hS : Λ.SoundD) {m : ℕ}
+theorem markFam_sub (hS : Λ.SoundD) {m : ℕ}
     (ih : ∀ k < m, ∀ h : Gd k, ∀ V ∈ (Λ.fam k h).1 ∪ (Λ.fam k h).2, V ⊆ Λ.greg h)
     (g : Gd m) (μ : Mark m) :
     ∀ V ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ, V ⊆ Λ.greg g := by
@@ -715,7 +699,7 @@ theorem markFam_subD (hS : Λ.SoundD) {m : ℕ}
       ((ih _ (bell_lt h0) h2 V₂ (mem_union_left _ hV2)).trans (hb.2.1 h2 hh2))
 
 /-- The failure families of a gadget lie in its region. -/
-theorem fam_subD (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m),
+theorem fam_sub (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m),
     ∀ V ∈ (Λ.fam m g).1 ∪ (Λ.fam m g).2, V ⊆ Λ.greg g := by
   intro m
   induction m using Nat.strong_induction_on with
@@ -731,19 +715,19 @@ theorem fam_subD (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m),
       intro l hl
       simp only [mem_biUnion, mem_attach, true_and] at hl
       obtain ⟨⟨μ, hμ⟩, hl⟩ := hl
-      exact markFam_subD hS ih g μ _ (mem_pi.1 hf μ hμ) hl
+      exact markFam_sub hS ih g μ _ (mem_pi.1 hf μ hμ) hl
     rcases mem_union.1 hV with hV | hV
     · exact key _ V hV
     · exact key _ V hV
 
 /-- **The explanation of a mark from a cause in `K`**, inside `K`. -/
-theorem exists_markFamD (hS : Λ.SoundD) {m : ℕ}
+theorem exists_markFam (hS : Λ.SoundD) {m : ℕ}
     (ih : ∀ k < m, ∀ (h : Gd k) Ψ, (Λ.Fail h Ψ → ∃ V ∈ (Λ.fam k h).1, V ⊆ Ψ) ∧
       (Λ.Wrong h Ψ → ∃ V ∈ (Λ.fam k h).2, V ⊆ Ψ))
     (g : Gd m) (Ψ : Finset Loc) (μ : Mark m) {K : Finset Loc} (hμ : Λ.CauseIn g Ψ μ K) :
     ∃ V ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ, V ⊆ Ψ ∧ V ⊆ K := by
   have hsub : ∀ k < m, ∀ h : Gd k, ∀ V ∈ (Λ.fam k h).1 ∪ (Λ.fam k h).2, V ⊆ Λ.greg h :=
-    fun k _ h => fam_subD hS k h
+    fun k _ h => fam_sub hS k h
   rcases hμ with ⟨h0, l, hl, hlΨ, hlK⟩ |
       ⟨h0, ⟨hr, h, hh, hfail, hK⟩ | ⟨SS, hSS, ⟨h1, hh1, hf1, hK1⟩, h2, hh2, hf2, hK2⟩⟩
   · refine ⟨{l}, ?_, singleton_subset_iff.2 hlΨ, singleton_subset_iff.2 hlK⟩
@@ -775,45 +759,32 @@ theorem exists_markFamD (hS : Λ.SoundD) {m : ℕ}
     exact mem_union_right _ (mem_biUnion.2 ⟨SS, hSS, mem_pairFam (mem_biUnion.2 ⟨h1, hh1, hV₁⟩)
       (mem_biUnion.2 ⟨h2, hh2, hV₂⟩) hd⟩)
 
-/-- **Disjoint explanations**: if the marks of an antichain `W` hold, they have pairwise disjoint
-explanations in the fault path. -/
-theorem exists_disjoint_expl (hS : Λ.SoundD) {m : ℕ}
-    (ih : ∀ k < m, ∀ (h : Gd k) Ψ, (Λ.Fail h Ψ → ∃ V ∈ (Λ.fam k h).1, V ⊆ Ψ) ∧
-      (Λ.Wrong h Ψ → ∃ V ∈ (Λ.fam k h).2, V ⊆ Ψ))
-    (g : Gd m) (Ψ : Finset Loc) {F : Finset (Finset (Mark m))} (hF : Anti F) {W : Finset (Mark m)}
-    (hW : W ∈ F) (hh : ∀ μ ∈ W, Holds (Λ.E g Ψ) (Λ.D g Ψ) μ) :
-    ∃ v : Mark m → Finset Loc,
-      (∀ μ ∈ W, v μ ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ ∧ v μ ⊆ Ψ) ∧
-      ∀ μ ∈ W, ∀ μ' ∈ W, μ ≠ μ' → Disjoint (v μ) (v μ') := by
-  classical
-  obtain ⟨κ, hκ, hdisj⟩ := hS.cause m g Ψ
-  let V : Mark m → Finset Loc := fun μ =>
-    if h : Holds (Λ.E g Ψ) (Λ.D g Ψ) μ then
-      (exists_markFamD hS ih g Ψ μ (hκ μ h)).choose else ∅
-  have hV : ∀ μ ∈ W, V μ ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ ∧ V μ ⊆ Ψ ∧ V μ ⊆ κ μ :=
-    fun μ hμ => by
-      simp only [V, hh μ hμ, ↓reduceDIte]
-      exact (exists_markFamD hS ih g Ψ μ (hκ μ (hh μ hμ))).choose_spec
-  exact ⟨V, fun μ hμ => ⟨(hV μ hμ).1, (hV μ hμ).2.1⟩, fun μ hμ μ' hμ' hne =>
-    (hdisj μ μ' (hh μ hμ) (hh μ' hμ') (hF W hW μ hμ μ' hμ' hne)).mono
-      (hV μ hμ).2.2 (hV μ' hμ').2.2⟩
-
-/-- **Soundness of the failure families with a dynamic layout**: a decoding that is not correct
+/-- **Soundness of the failure families**: a decoding that is not correct
 (wrong) contains a member of the failure family `.1` (`.2`) of its gadget. -/
-theorem fail_soundD (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m) (Ψ : Finset Loc),
+theorem fail_sound (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m) (Ψ : Finset Loc),
     (Λ.Fail g Ψ → ∃ V ∈ (Λ.fam m g).1, V ⊆ Ψ) ∧ (Λ.Wrong g Ψ → ∃ V ∈ (Λ.fam m g).2, V ⊆ Ψ) := by
   intro m
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     intro g Ψ
     have hwit := decF_wit m (Λ.E g Ψ) (Λ.D g Ψ) (Λ.u g Ψ) (hS.cov m g Ψ)
+    obtain ⟨κ, hκ, hdisj⟩ := hS.cause m g Ψ
     have glue : ∀ F : Finset (Finset (Mark m)), Anti F → ∀ W ∈ F,
         (∀ μ ∈ W, Holds (Λ.E g Ψ) (Λ.D g Ψ) μ) →
         ∃ V ∈ glueFam F (Λ.markFam (fun k _ h => Λ.fam k h) g), V ⊆ Ψ := by
       intro F hF W hW hh
-      obtain ⟨V, hV, hdisj⟩ := exists_disjoint_expl hS ih g Ψ hF hW hh
-      exact ⟨W.biUnion V, mem_glueFam hW V (fun μ hμ => (hV μ hμ).1) hdisj,
-        biUnion_subset.2 fun μ hμ => (hV μ hμ).2⟩
+      classical
+      let V : Mark m → Finset Loc := fun μ =>
+        if h : Holds (Λ.E g Ψ) (Λ.D g Ψ) μ then
+          (exists_markFam hS ih g Ψ μ (hκ μ h)).choose else ∅
+      have hV : ∀ μ ∈ W, V μ ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ ∧ V μ ⊆ Ψ ∧
+          V μ ⊆ κ μ := fun μ hμ => by
+        simp only [V, hh μ hμ, ↓reduceDIte]
+        exact (exists_markFam hS ih g Ψ μ (hκ μ (hh μ hμ))).choose_spec
+      refine ⟨W.biUnion V, mem_glueFam hW V (fun μ hμ => (hV μ hμ).1) fun μ hμ μ' hμ' hne =>
+        ?_, biUnion_subset.2 fun μ hμ => (hV μ hμ).2.1⟩
+      exact (hdisj μ μ' (hh μ hμ) (hh μ' hμ') (hF W hW μ hμ μ' hμ' hne)).mono
+        (hV μ hμ).2.2 (hV μ' hμ').2.2
     refine ⟨fun hf => ?_, fun hf => ?_⟩
     · obtain ⟨W, hW, hh⟩ := hwit.1 hf
       rw [fam_eq]
@@ -821,22 +792,6 @@ theorem fail_soundD (hS : Λ.SoundD) : ∀ (m : ℕ) (g : Gd m) (Ψ : Finset Loc
     · obtain ⟨W, hW, hh⟩ := hwit.2 hf.1 hf.2
       rw [fam_eq]
       exact glue _ (witF_sep m).2 W hW hh
-
-/-- **Soundness of the failure families**: a decoding that is not correct (wrong) contains a
-member of the failure family `.1` (`.2`) of its gadget. -/
-theorem fail_sound (hS : Λ.Sound) (m : ℕ) (g : Gd m) (Ψ : Finset Loc) :
-    (Λ.Fail g Ψ → ∃ V ∈ (Λ.fam m g).1, V ⊆ Ψ) ∧ (Λ.Wrong g Ψ → ∃ V ∈ (Λ.fam m g).2, V ⊆ Ψ) :=
-  fail_soundD hS.toSoundD m g Ψ
-
-/-- **The layout gives the hypothesis `hV` of the level reduction** at every gadget, with the
-explanations of the marks as families. -/
-theorem hV_of_layout (hS : Λ.Sound) {n : ℕ} (g : Gd n) :
-    ∀ Ψ, ∀ W ∈ (witF n).1, (∀ μ ∈ W, Holds (Λ.E g Ψ) (Λ.D g Ψ) μ) →
-      ∃ v : Mark n → Finset Loc,
-        (∀ μ ∈ W, v μ ∈ Λ.markFam (fun k _ h => Λ.fam k h) g μ ∧ v μ ⊆ Ψ) ∧
-        ∀ μ ∈ W, ∀ μ' ∈ W, μ ≠ μ' → Disjoint (v μ) (v μ') :=
-  fun Ψ _ hW hh => exists_disjoint_expl hS.toSoundD
-    (fun k _ h => fail_soundD hS.toSoundD k h) g Ψ (witF_sep n).1 hW hh
 
 end Sound
 
@@ -847,72 +802,47 @@ section Threshold
 variable [Fintype Loc] {w : Finset Loc → ℝ} {p : Loc → ℝ} {c d : ℕ} {r : ℝ} {Λ}
 
 open scoped Classical in
-/-- **The decoding of a level-`n` gadget fails rarely** (dynamic layout): with probability at
+/-- **The decoding of a level-`n` gadget fails rarely**: with probability at
 most `(kb c d r n).1`, and it is wrong with probability at most `(kb c d r n).2`. -/
-theorem prob_fail_leD (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
+theorem prob_fail_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
     {n : ℕ} (g : Gd n) :
     ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kb c d r n).1 ∧ ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kb c d r n).2 :=
-  ⟨(hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).1 h).trans
+  ⟨(hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_sound hS n g Ψ).1 h).trans
       (wt_fam_le hC n g).1,
-    (hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).2 h).trans
+    (hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_sound hS n g Ψ).2 h).trans
       (wt_fam_le hC n g).2⟩
-
-open scoped Classical in
-/-- **The threshold of Knill's recursive scheme with a dynamic layout.** With `κ = kκ c d` and
-`κ (4 + d) r ≤ 1`, the decoding of a level-`(2 k + 1)` gadget fails with probability at most
-`(κ (4 + d) r) ^ (2 ^ k) / κ`. -/
-theorem prob_fail_odd_leD (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
-    (hr1 : kκ c d * ((4 + d) * r) ≤ 1) (k : ℕ) (g : Gd (2 * k + 1)) :
-    ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kκ c d * ((4 + d) * r)) ^ (2 ^ k) / kκ c d :=
-  (prob_fail_leD hw hC hS g).1.trans
-    (kb_odd_le (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg hr1 k).1
-
-open scoped Classical in
-/-- **Failed gadgets with disjoint regions are jointly local stochastic** (dynamic layout). -/
-theorem prob_all_fail_leD (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
-    {ι : Type*} (T : Finset ι) (lev : ι → ℕ) (g : (i : ι) → Gd (lev i))
-    (hdisj : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → Disjoint (Λ.greg (g i)) (Λ.greg (g j))) :
-    ∑ Ψ with ∀ i ∈ T, Λ.Fail (g i) Ψ, w Ψ ≤ ∏ i ∈ T, (kb c d r (lev i)).1 := by
-  refine (hw.sum_le_prod_of_disjoint_witness T (fun i => (Λ.fam (lev i) (g i)).1) _
-    fun Ψ hΨ => ?_).trans ?_
-  · let V : ι → Finset Loc := fun i =>
-      if h : i ∈ T then ((fail_soundD hS _ (g i) Ψ).1 (hΨ i h)).choose else ∅
-    have hV : ∀ i ∈ T, V i ∈ (Λ.fam (lev i) (g i)).1 ∧ V i ⊆ Ψ := fun i hi => by
-      simp only [V, hi, ↓reduceDIte]
-      exact ((fail_soundD hS _ (g i) Ψ).1 (hΨ i hi)).choose_spec
-    refine ⟨V, hV, fun i hi j hj hij => (hdisj i hi j hj hij).mono ?_ ?_⟩
-    · exact fam_subD hS _ (g i) _ (mem_union_left _ (hV i hi).1)
-    · exact fam_subD hS _ (g j) _ (mem_union_left _ (hV j hj).1)
-  · exact prod_le_prod₀ (fun i _ => wt_nonneg hC.rate_nonneg _) fun i _ =>
-      (wt_fam_le hC (lev i) (g i)).1
-
-open scoped Classical in
-/-- **The decoding of a level-`n` gadget fails rarely**: with probability at most
-`(kb c d r n).1`, and it is wrong with probability at most `(kb c d r n).2`. -/
-theorem prob_fail_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.Sound)
-    {n : ℕ} (g : Gd n) :
-    ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kb c d r n).1 ∧ ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kb c d r n).2 :=
-  prob_fail_leD hw hC hS.toSoundD g
 
 open scoped Classical in
 /-- **The threshold of Knill's recursive scheme with a layout.** With `κ = kκ c d` and
 `κ (4 + d) r ≤ 1`, the decoding of a level-`(2 k + 1)` gadget fails with probability at most
 `(κ (4 + d) r) ^ (2 ^ k) / κ`. -/
-theorem prob_fail_odd_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.Sound)
+theorem prob_fail_odd_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
     (hr1 : kκ c d * ((4 + d) * r) ≤ 1) (k : ℕ) (g : Gd (2 * k + 1)) :
     ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kκ c d * ((4 + d) * r)) ^ (2 ^ k) / kκ c d :=
-  prob_fail_odd_leD hw hC hS.toSoundD hr1 k g
+  (prob_fail_le hw hC hS g).1.trans
+    (kb_odd_le (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg hr1 k).1
 
 open scoped Classical in
 /-- **Failed gadgets are local stochastic at the next level.** The decodings of gadgets `g i`
 (`i ∈ T`, of levels `lev i`) with pairwise disjoint regions all fail with probability at most
 `∏ i ∈ T, (kb c d r (lev i)).1`: the failures of level-`n` gadgets are jointly local stochastic
 with the rate `(kb c d r n).1`, the input of the next level of the recursion. -/
-theorem prob_all_fail_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.Sound)
+theorem prob_all_fail_le (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
     {ι : Type*} (T : Finset ι) (lev : ι → ℕ) (g : (i : ι) → Gd (lev i))
     (hdisj : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → Disjoint (Λ.greg (g i)) (Λ.greg (g j))) :
-    ∑ Ψ with ∀ i ∈ T, Λ.Fail (g i) Ψ, w Ψ ≤ ∏ i ∈ T, (kb c d r (lev i)).1 :=
-  prob_all_fail_leD hw hC hS.toSoundD T lev g hdisj
+    ∑ Ψ with ∀ i ∈ T, Λ.Fail (g i) Ψ, w Ψ ≤ ∏ i ∈ T, (kb c d r (lev i)).1 := by
+  refine (hw.sum_le_prod_of_disjoint_witness T (fun i => (Λ.fam (lev i) (g i)).1) _
+    fun Ψ hΨ => ?_).trans ?_
+  · let V : ι → Finset Loc := fun i =>
+      if h : i ∈ T then ((fail_sound hS _ (g i) Ψ).1 (hΨ i h)).choose else ∅
+    have hV : ∀ i ∈ T, V i ∈ (Λ.fam (lev i) (g i)).1 ∧ V i ⊆ Ψ := fun i hi => by
+      simp only [V, hi, ↓reduceDIte]
+      exact ((fail_sound hS _ (g i) Ψ).1 (hΨ i hi)).choose_spec
+    refine ⟨V, hV, fun i hi j hj hij => (hdisj i hi j hj hij).mono ?_ ?_⟩
+    · exact fam_sub hS _ (g i) _ (mem_union_left _ (hV i hi).1)
+    · exact fam_sub hS _ (g j) _ (mem_union_left _ (hV j hj).1)
+  · exact prod_le_prod₀ (fun i _ => wt_nonneg hC.rate_nonneg _) fun i _ =>
+      (wt_fam_le hC (lev i) (g i)).1
 
 end Threshold
 
@@ -1045,7 +975,7 @@ theorem recordLayout_prob_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (n : ℕ)
     ∑ Ψ with (recordLayout K).Fail (m := n) () Ψ, faultWeight (fun _ : RLoc K => q) Ψ ≤
       (eb q n).1 := by
   have h := (RecLayout.prob_fail_le (isLocalStochastic_faultWeight (fun _ => hq0) fun _ => hq1)
-    (recordLayout_counts K (fun _ => hq0) fun _ => le_rfl) (recordLayout_sound K)
+    (recordLayout_counts K (fun _ => hq0) fun _ => le_rfl) (recordLayout_sound K).toSoundD
     (n := n) ()).1
   rwa [Nat.cast_zero, kb_zero_eq_eb] at h
 
@@ -1264,7 +1194,7 @@ theorem prob_records_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q
     (hS : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → x.1 ≠ y.1) :
     ∑ Ψ with ∀ x ∈ S, Fail G (real Ψ) x.1 x.2, w Ψ ≤ (eb (9 * q) n).1 ^ #S := by
   have h := RecLayout.prob_all_fail_le hw (compLayout_counts G real hw.rate_nonneg hq hq0)
-    (compLayout_sound G real hreal) S (fun _ => n) id fun x hx y hy hxy => by
+    (compLayout_sound G real hreal).toSoundD S (fun _ => n) id fun x hx y hy hxy => by
       rw [RecLayout.greg, RecLayout.greg, compLayout_reg, compLayout_reg, atLev_self, atLev_self]
       refine disjoint_left.2 fun l hl hl' => hS x hx y hy hxy ?_
       obtain ⟨a, -, ha⟩ := mem_biUnion.1 hl

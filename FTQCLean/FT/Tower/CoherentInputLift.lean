@@ -86,51 +86,17 @@ noncomputable def pushI (C : STower.Circuit Out) (m : ℕ) (Wt : Finset (towerI 
     (Ω : Finset C.L) : E :=
   ∑ Φ with cbadI C m Φ = Ω, Wt Φ
 
-omit [NormedSpace ℝ E] in
-theorem pushI_succ (C : STower.Circuit Out) (m : ℕ) (Wt : Finset (towerI C (m + 1)).L → E) :
-    pushI C (m + 1) Wt = pushI C m
-      (NonMarkovianLevel.levelWeight (badX (towerI C m).nodup) (AddMonoidHom.id E) Wt) := by
-  funext Ω
-  simp only [pushI, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  exact sum_filter_comp_eq (badX (towerI C m).nodup) (cbadI C m) Wt Ω
-
 /-- **Lemma 15.7's level reduction for the input tower** (as `QCoh.isLocallyBounded_pushS`). -/
 theorem isLocallyBounded_pushI (C : STower.Circuit Out) {q₀ : ℝ}
     (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1) :
     ∀ (m : ℕ) (Wt : Finset (towerI C m).L → E) (q : ℝ), 0 ≤ q → q ≤ q₀ →
       IsLocallyBounded Wt (fun _ => q) →
-        IsLocallyBounded (pushI C m Wt) fun _ => NonMarkovianLevel.towerRate cohS 1 q m := by
-  intro m
-  induction m with
-  | zero =>
-    intro Wt q _ _ hW S
-    have h : pushI C 0 Wt = Wt := by
-      funext Ω
-      change ∑ Φ ∈ univ.filter (fun Φ : Finset C.L => Φ = Ω), Wt Φ = Wt Ω
-      rw [filter_eq', ite_eq_left (mem_univ _)]
-      exact sum_singleton _ _
-    rw [h, NonMarkovianLevel.towerRate_zero cohS_pos]
-    exact hW S
-  | succ m ih =>
-    intro Wt q hq hle hW
-    have hsq : (1 + 4 * q) ^ 810 ≤ 2 :=
-      (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hsmall
-    have hstep := DagExRec.Wiring.isLocallyBounded_bad
+        IsLocallyBounded (pushI C m Wt) fun _ => NonMarkovianLevel.towerRate cohS 1 q m :=
+  BitTower.isLocallyBounded_push (L := fun m => (towerI C m).L) (fun m => badX (towerI C m).nodup)
+    (cbadI C) (fun _ => rfl) (fun _ _ => rfl) le_rfl (by norm_num)
+    (fun m _ _ hq hsq hW => DagExRec.Wiring.isLocallyBounded_bad
       (W := wir (towerI C m).nodup) (Le := Bool × HLoc) (Lg := fun _ => HLoc) (t := 1) hq hW
-      (fun j => card_exRec_le (towerI C m).toHCircuit.toCircuit j _) hsq
-    have hstep' := NonMarkovianLevel.IsLocallyBounded.mono_const hstep
-      (truncRate_nonneg _ _ hq) (truncRate_le (t := 1) hq hsq)
-    have hq' : 0 ≤ cohS * q ^ (1 + 1) := by have := cohS_pos; positivity
-    have hle' : cohS * q ^ (1 + 1) ≤ q₀ := by
-      refine (mul_pow_le_self cohS_pos (r := 1 + 1) (by omega) hq ?_).trans hle
-      rw [Nat.add_sub_cancel]
-      exact hle.trans hth
-    have h := ih _ (cohS * q ^ (1 + 1)) hq' hle' hstep'
-    rw [pushI_succ]
-    refine fun S => (h S).trans (le_of_eq ?_)
-    congr 1
-    rw [BitTower.towerRate_eq_iterate' 1 cohS_pos le_rfl,
-      BitTower.towerRate_eq_iterate' 1 cohS_pos le_rfl, Function.iterate_succ_apply]
+      (fun j => card_exRec_le (towerI C m).toHCircuit.toCircuit j _) hsq) hsmall hth
 
 /-- **The bad part of the input tower**: the fault paths with a nonempty level-`0` fault path
 sum to an operator of norm at most `(1 + p_m) ^ T - 1`. -/
@@ -269,7 +235,6 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
         F' ∧ CwFlip D.prog (regRec (sft D).prog F') (regRec D.prog F) := by
   set P := D.prog
   have hnd : (P.map Prod.fst).Nodup := D.nodup
-  have hndF : ((ftProg P).map Prod.fst).Nodup := nodup_ftProg hnd
   obtain ⟨ln, hok⟩ := exists_lineOK hnd Ψ Φ Φ' hΨ
   let cur : D.Q → Fin 7 := fun q => (BitTower.firstUse (skel D.prog) q).elim 0 ln
   have hfix : fixP univ P = P := fixP_of_forall P univ fun q => mem_univ q
@@ -284,44 +249,7 @@ theorem liftI (D : STower.Circuit Out) (Ψ : Finset D.L) (w wf : Fr D.Q) (F : D.
   rw [hfix] at hs
   refine ⟨cur, W', F', hs, ?_⟩
   change CwFlip P (regRec (ftProg P) F') (regRec D.prog F)
-  have hc : ∀ l : D.L, ∃ op, (l, op) ∈ D.prog := fun l => by
-    obtain ⟨⟨l', op⟩, hm, rfl⟩ := List.mem_map.mp (D.complete l)
-    exact ⟨op, hm⟩
-  have hrg : ∀ l g, (isMeas (gadOp (Lk := Lnk P) l ((hc l).choose) g) = true ∨
-      opWait (gadOp (Lk := Lnk P) l ((hc l).choose) g) = true) →
-      regRec (ftProg P) F' (gs P l g) = F' (gs P l g) := fun l g h =>
-    regRec_eq_of_mw hndF hs (mem_ftProg_gad P (hc l).choose_spec g) h
-  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.val.2 k b g) = true ∨
-      opWait (ecOp (L := D.L) k.val.2 k b g) = true) →
-      regRec (ftProg P) F' (es P k b g) = F' (es P k b g) := fun k b g h => by
-    obtain ⟨op, hm⟩ := hc k.val.1
-    exact regRec_eq_of_mw hndF hs (mem_ftProg_ec P hnd hm k rfl b g) h
-  have hkind : ∀ (l : D.L) (op : Op D.Q) (j : Fin 2) (i : Fin 7),
-      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true ∨
-        opWait (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true) ∧
-      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true ∨
-        opWait (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true) := fun l op j i => by
-    cases op <;> simp [gadOp, pOp, hOp, isMeas, opWait]
-  have hpg : ∀ l j, pRec (gs P l) (regRec (ftProg P) F') j = pRec (gs P l) F' j :=
-    fun l j => funext fun i => hrg l _ (hkind l _ j i).1
-  have hhg : ∀ l, hRec (gs P l) (regRec (ftProg P) F') = hRec (gs P l) F' :=
-    fun l => funext fun i => hrg l _ (hkind l _ 0 i).2
-  have hpe : ∀ k b j, pRec (es P k b) (regRec (ftProg P) F') j = pRec (es P k b) F' j :=
-    fun k b j => funext fun i => hre k b _ (Or.inl rfl)
-  have hhe : ∀ k b, hRec (es P k b) (regRec (ftProg P) F') = hRec (es P k b) F' :=
-    fun k b => funext fun i => hre k b _ (Or.inl rfl)
-  have hkl : ∀ k : Lnk P, k.val.1 ∈ D.prog.map Prod.fst := fun k => by
-    have := BitTower.mem_of_mem_outs k.property.1
-    rwa [map_fst_skel] at this
-  refine ⟨fun k b j => ?_, fun k b => ?_, fun l j => ?_, fun l => ?_, fun l => ?_⟩
-  · rw [hpe]; exact (hec k (hkl k) b).1 j
-  · rw [hhe]; exact (hec k (hkl k) b).2
-  · rw [hpg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).1 j
-  · rw [hhg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).2.1
-  · rw [hhg]
-    obtain ⟨op, hm⟩ := hc l
-    rw [(hgad (l, op) hm).2.2]
-    exact (regRec_of_mem D.nodup F hm).symm
+  exact cwFlip_of_lift hnd rfl D.complete hs hgad hec
 
 end LiftC
 

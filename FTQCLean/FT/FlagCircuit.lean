@@ -147,7 +147,6 @@ def hooks : Set (Symp ι F2) :=
     (∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) ∧
       (v ≠ 0 → 1 ≤ n ∧ n + 2 ≤ w) ∧ h = C.tail n + push C.pos v}
 
-
 /-- The circuit as a flagged measurement gadget. -/
 def gadget : FlagStepGadget ι (FlagFaults w) where
   out := C.dataOut
@@ -242,10 +241,6 @@ theorem FlagFaults.eq_zero_of_count {φ : FlagFaults w} (h : φ.count = 0) :
     Symp.support_eq_empty.1 hc.1, Symp.support_eq_empty.1 hc.2⟩
 
 /-! #### The flag-step property -/
-
-theorem dataOut_eq (e : Symp ι F2) (φ : FlagFaults w) :
-    C.dataOut e φ = e + push C.pos (mask (hookPat φ) C.ctrl) + push C.pos φ.gateData := by
-  rw [dataOut, map_add, add_assoc]
 
 /-- Unflagged hook patterns that cover every gate after the first are `M` up to weight one. -/
 theorem out_tailPat_zero (e : Symp ι F2) (g : Symp (Fin w) F2)

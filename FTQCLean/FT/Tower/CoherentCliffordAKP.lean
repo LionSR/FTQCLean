@@ -71,67 +71,9 @@ open Matrix Finset
 
 namespace QCohAKP
 
-open QCoh CSSTower HTower STower CoherentTower PowerLawThreshold
+open QCoh CSSTower HTower STower CoherentTower PowerLawThreshold EventSchedule
 
-/-! ## Part 1: schedules of locations and interaction events -/
-
-section Schedule
-
-variable {L Q J : Type} [DecidableEq Q]
-
-/-- The first location of the schedule `σ` acting on the qubit `b` (the location absorbing a
-change of `b` made before it). -/
-def firstTouch (b : Q) : List ((L × Op Q) ⊕ J) → Option L
-  | [] => none
-  | Sum.inl x :: σ => if b ∈ opSupp x.2 then some x.1 else firstTouch b σ
-  | Sum.inr _ :: σ => firstTouch b σ
-
-/-- The program of locations of a schedule. -/
-def progOf (σ : List ((L × Op Q) ⊕ J)) : List (L × Op Q) :=
-  σ.filterMap Sum.getLeft?
-
-omit [DecidableEq Q] in
-@[simp]
-theorem progOf_nil : progOf ([] : List ((L × Op Q) ⊕ J)) = [] := rfl
-
-omit [DecidableEq Q] in
-@[simp]
-theorem progOf_inl (x : L × Op Q) (σ : List ((L × Op Q) ⊕ J)) :
-    progOf (Sum.inl x :: σ) = x :: progOf σ := rfl
-
-omit [DecidableEq Q] in
-@[simp]
-theorem progOf_inr (j : J) (σ : List ((L × Op Q) ⊕ J)) :
-    progOf (Sum.inr j :: σ) = progOf σ := rfl
-
-/-- The time-ordered product of a schedule, later steps to the left. -/
-def schedProd {A : Type*} [Monoid A] (G : L → A) (y : J → A) (σ : List ((L × Op Q) ⊕ J)) : A :=
-  (σ.map (Sum.elim (fun x => G x.1) y)).reverse.prod
-
-omit [DecidableEq Q] in
-theorem schedProd_cons {A : Type*} [Monoid A] (G : L → A) (y : J → A)
-    (a : (L × Op Q) ⊕ J) (σ : List ((L × Op Q) ⊕ J)) :
-    schedProd G y (a :: σ) = schedProd G y σ * Sum.elim (fun x => G x.1) y a := by
-  rw [schedProd, List.map_cons, List.reverse_cons, List.prod_append, List.prod_singleton]
-  rfl
-
-/-- **The events of the schedule are absorbed by `Φ`**: for every event `j`, the first location
-after `j` acting on a qubit of `E j` belongs to `Φ`. -/
-def EventsIn (E : J → Finset Q) (Φ : Finset L) (σ : List ((L × Op Q) ⊕ J)) : Prop :=
-  ∀ pre j post, σ = pre ++ Sum.inr j :: post → ∀ b ∈ E j, ∀ l, firstTouch b post = some l → l ∈ Φ
-
-theorem EventsIn.tail {E : J → Finset Q} {Φ : Finset L} {a : (L × Op Q) ⊕ J}
-    {σ : List ((L × Op Q) ⊕ J)} (h : EventsIn E Φ (a :: σ)) : EventsIn E Φ σ :=
-  fun pre j post hσ => h (a :: pre) j post (by rw [hσ, List.cons_append])
-
-theorem EventsIn.head {E : J → Finset Q} {Φ : Finset L} {j : J}
-    {σ : List ((L × Op Q) ⊕ J)} (h : EventsIn E Φ (Sum.inr j :: σ)) :
-    ∀ b ∈ E j, ∀ l, firstTouch b σ = some l → l ∈ Φ :=
-  h [] j σ rfl
-
-end Schedule
-
-/-! ## Part 2: Pauli-fault branches with pending errors -/
+/-! ## Part 1: Pauli-fault branches with pending errors -/
 
 section Paths
 
@@ -256,7 +198,7 @@ theorem mem_span_schedProd {J : Type} (Φ : Finset L) (E : J → Finset Q)
       ((P ++ progOf σ).map Prod.fst).Nodup →
       (∀ x ∈ progOf σ, ∃ A : Bool → H →L[ℂ] H,
         G x.1 = slotOp x.1 (fun b => skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 0 b) A) →
-      EventsIn E Φ σ → (∀ b ∈ Pd, ∀ l, firstTouch b σ = some l → l ∈ Φ) →
+      EventsIn opSupp E Φ σ → (∀ b ∈ Pd, ∀ l, firstTouch opSupp b σ = some l → l ∈ Φ) →
       ∀ Ψ ∈ gensP H β had ph dg Φ Pd P,
         schedProd G y σ Ψ ∈ Submodule.span ℂ (gensA H β had ph dg Φ (P ++ progOf σ))
   | [], P, Pd, _, _, _, _, Ψ, hΨ => by
@@ -335,82 +277,7 @@ theorem exists_branch_of_mem_spanA {Φ : Finset L} {P : List (L × Op Q)}
 
 end Paths
 
-/-! ## Part 3: the evolution as a multilinear function of the event factors -/
-
-section Multilinear
-
-variable {L Q J : Type} [DecidableEq L] [DecidableEq J]
-
-omit [DecidableEq L] [DecidableEq J] in
-/-- The label of a step of a schedule: a location or an event. -/
-def lab : (L × Op Q) ⊕ J → L ⊕ J :=
-  Sum.map Prod.fst id
-
-/-- The steps of a schedule, in reverse order of time. -/
-def schedEquiv (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
-    (hc : ∀ i, i ∈ σ.map lab) : Fin (σ.map lab).length ≃ L ⊕ J :=
-  Fin.revPerm.trans (List.Nodup.getEquivOfForallMemList _ hnd hc)
-
-/-- The evolution of a schedule as a multilinear function of the operators of all its steps. -/
-noncomputable def schedMulti (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
-    (hc : ∀ i, i ∈ σ.map lab) (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap (RingHom.id ℂ) (fun _ : L ⊕ J => A) A :=
-  (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr (schedEquiv σ hnd hc)
-
-theorem schedMulti_apply (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
-    (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [Ring A] [Algebra ℂ A] (z : L ⊕ J → A) :
-    schedMulti σ hnd hc A z = ((σ.map lab).map z).reverse.prod := by
-  rw [schedMulti, MultilinearMap.domDomCongr_apply, MultilinearMap.mkPiAlgebraFin_apply]
-  congr 1
-  have h1 : (fun i => z (schedEquiv σ hnd hc i)) =
-      fun i => (fun j : Fin (σ.map lab).length => z (σ.map lab)[(j : ℕ)]) i.rev := by
-    funext i
-    rfl
-  rw [h1]
-  refine (ofFn_rev (fun j : Fin _ => z (σ.map lab)[(j : ℕ)])).trans ?_
-  rw [List.ofFn_getElem_eq_map]
-
-theorem norm_schedMulti_le [Fintype L] [Fintype J] (σ : List ((L × Op Q) ⊕ J))
-    (hnd : (σ.map lab).Nodup) (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [NormedRing A]
-    [NormedAlgebra ℂ A] [NormOneClass A] (z : L ⊕ J → A) :
-    ‖schedMulti σ hnd hc A z‖ ≤ ∏ i, ‖z i‖ := by
-  rw [schedMulti, MultilinearMap.domDomCongr_apply, MultilinearMap.mkPiAlgebraFin_apply]
-  refine (List.norm_prod_le _).trans (le_of_eq ?_)
-  rw [List.map_ofFn, List.prod_ofFn]
-  exact Equiv.prod_comp (schedEquiv σ hnd hc) fun i => ‖z i‖
-
-/-- The evolution as a multilinear function of the event operators, the operators of the
-locations being fixed to `G`. -/
-noncomputable def schedEvol (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
-    (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [Ring A] [Algebra ℂ A] (G : L → A) :
-    MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A :=
-  (schedMulti σ hnd hc A).currySum G
-
-theorem schedEvol_apply (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
-    (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [Ring A] [Algebra ℂ A] (G : L → A) (y : J → A) :
-    schedEvol σ hnd hc G y = schedProd G y σ := by
-  rw [schedEvol, MultilinearMap.currySum_apply', schedMulti_apply, List.map_map, schedProd]
-  congr 3
-  funext a
-  cases a <;> rfl
-
-theorem norm_schedEvol_le [Finite L] [Fintype J] (σ : List ((L × Op Q) ⊕ J))
-    (hnd : (σ.map lab).Nodup) (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [NormedRing A]
-    [NormedAlgebra ℂ A] [NormOneClass A] {G : L → A} (hG : ∀ l, ‖G l‖ ≤ 1) (y : J → A) :
-    ‖schedEvol σ hnd hc G y‖ ≤ ∏ j, ‖y j‖ := by
-  have := Fintype.ofFinite L
-  rw [schedEvol, MultilinearMap.currySum_apply']
-  refine (norm_schedMulti_le σ hnd hc _).trans ?_
-  rw [Fintype.prod_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr]
-  calc (∏ l, ‖G l‖) * ∏ j, ‖y j‖ ≤ 1 * ∏ j, ‖y j‖ :=
-        mul_le_mul_of_nonneg_right (prod_le_one₀ (fun _ _ => norm_nonneg _) fun l _ => hG l)
-          (prod_nonneg fun _ _ => norm_nonneg _)
-    _ = ∏ j, ‖y j‖ := one_mul _
-
-end Multilinear
-
-/-! ## Part 4: interaction schedules of a Clifford circuit and their fault paths -/
+/-! ## Part 2: interaction schedules of a Clifford circuit and their fault paths -/
 
 /-- **A schedule of interaction events on a Clifford circuit**: the locations of `D`, in the
 order of its program, interleaved with interaction events `j : J`, each occurring once. The
@@ -438,17 +305,8 @@ namespace QSchedule
 variable {Out : Type} {D : STower.Circuit Out} {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] {J : Type}
 
-theorem mem_lab (P : QSchedule D H J) (i : D.L ⊕ J) : i ∈ P.sched.map lab := by
-  rcases i with l | j
-  · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete l)
-    rw [← P.prog_eq, progOf, List.mem_filterMap] at hx
-    obtain ⟨a, ha, hax⟩ := hx
-    rcases a with a | a
-    · simp only [Sum.getLeft?_inl, Option.some.injEq] at hax
-      subst hax
-      exact List.mem_map.mpr ⟨Sum.inl a, ha, rfl⟩
-    · simp at hax
-  · exact List.mem_map.mpr ⟨Sum.inr j, P.mem_events j, rfl⟩
+theorem mem_lab (P : QSchedule D H J) (i : D.L ⊕ J) : i ∈ P.sched.map lab :=
+  mem_map_lab (by rw [P.prog_eq]; exact D.complete) P.mem_events i
 
 /-- The evolution of register, qubits and bath as a multilinear function of the event
 operators. -/
@@ -477,7 +335,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
     (supp : J → Finset D.L) (bits : J → Finset D.Q) (X : J → CoherentTower.Op (Cfg D.L D.Q) H)
     (hX : ∀ j, X j - 1 ∈ qloc D.L H (bits j))
     (htouch : ∀ pre j post, P.sched = pre ++ Sum.inr j :: post → ∀ b ∈ bits j, ∀ l,
-      firstTouch b post = some l → l ∈ supp j) (Ω : Finset D.L) (h₀ : H) (p : Cfg D.L D.Q)
+      firstTouch opSupp b post = some l → l ∈ supp j) (Ω : Finset D.L) (h₀ : H) (p : Cfg D.L D.Q)
     (hp : coverWeight P.evolM supp X Ω (initVec D.L D.Q h₀) p ≠ 0) :
     ∃ F : D.L → Fault, (∀ l, l ∉ Ω → F l = 0) ∧
       0 < D.bornLaw F (D.readout (regRec D.prog p.1)) := by
@@ -495,7 +353,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
       exact hX j
     · rw [Finset.piecewise_eq_of_notMem _ _ _ hj, ite_eq_right hj]
       exact Subalgebra.one_mem _
-  have hev : EventsIn (fun j => if j ∈ F then bits j else ∅) Ω P.sched := by
+  have hev : EventsIn opSupp (fun j => if j ∈ F then bits j else ∅) Ω P.sched := by
     intro pre j post hσ b hb l hl
     by_cases hj : j ∈ F
     · simp only [hj, ↓reduceIte] at hb
@@ -518,7 +376,7 @@ theorem bornLaw_pos_of_coverWeight [DecidableEq Out] [Fintype J] [LinearOrder J]
 
 end QSchedule
 
-/-! ## Part 5: power-law correlated noise on the Clifford tower -/
+/-! ## Part 3: power-law correlated noise on the Clifford tower -/
 
 section AKP
 
@@ -553,7 +411,7 @@ structure QAKPNoise {Out : Type} (D : STower.Circuit Out) (H : Type*) [NormedAdd
   /-- The location of a qubit at the time of an event is the first location after the event
   acting on the qubit. -/
   touch : ∀ pre j post, sch.sched = pre ++ Sum.inr j :: post →
-    ∀ b ∈ ({qx j, qy j} : Finset D.Q), ∀ l, firstTouch b post = some l → l = loc b (time j)
+    ∀ b ∈ ({qx j, qy j} : Finset D.Q), ∀ l, firstTouch opSupp b post = some l → l = loc b (time j)
   /-- The number of fine time steps. -/
   T : ℕ
   time_lt : ∀ j, time j < T
@@ -643,7 +501,7 @@ end QAKPNoise
 
 end AKP
 
-/-! ## Part 6: the threshold for power-law correlated noise on the Clifford tower -/
+/-! ## Part 4: the threshold for power-law correlated noise on the Clifford tower -/
 
 section Threshold
 
@@ -674,7 +532,7 @@ theorem QAKPNoise.wrongProbQ_tower_le (C : STower.Circuit Out) (hC : PrepFirstH 
         = √(akpRate N δ η (powerLawSum lam₀ cD α dim)) ^ 2 := (Real.sq_sqrt h0).symm
       _ ≤ (1 / 4) ^ 2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hq 2
       _ ≤ 1 := by norm_num
-  exact wrongProbQ_le_of_cover C hC L (Real.sqrt_nonneg _) hsmall hth Nz.W Nz.evolution
+  exact QCoh.wrongProbQ_le_of_cover C hC L (Real.sqrt_nonneg _) hsmall hth Nz.W Nz.evolution
     Nz.sum_W (Nz.isLocallyBounded_W hδ hD hcD hlam₀ h1) h₀
     fun Φ p hp => Nz.bornLaw_pos_of_W Φ h₀ p hp
 
@@ -730,7 +588,7 @@ theorem exists_level_wrongProbQ_akp_strength (C : STower.Circuit Out)
 
 end Threshold
 
-/-! ## Part 7: couplings and a time schedule -/
+/-! ## Part 5: couplings and a time schedule -/
 
 section Instances
 

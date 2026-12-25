@@ -500,13 +500,7 @@ theorem norm_evolution (N : FFNoise lv H q) (hg : IGood A lv) (hN : ∀ κ, (N.N
       rw [List.map_nil, List.reverse_nil, List.prod_nil, one_apply_eq_self]
     | append_singleton P x ih =>
       intro hnd
-      have hnd' : (P.map Prod.fst).Nodup := by
-        rw [List.map_append] at hnd
-        exact (List.nodup_append.mp hnd).1
-      have hx : x.1 ∉ P.map Prod.fst := by
-        rw [List.map_append] at hnd
-        intro h
-        exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
+      obtain ⟨hnd', hx⟩ := nodup_map_fst_append_singleton hnd
       obtain ⟨hc, hn⟩ := ih hnd'
       have e : ((P ++ [x]).map fun x => N.V x.1).reverse.prod =
           N.V x.1 * (P.map fun x => N.V x.1).reverse.prod := by simp

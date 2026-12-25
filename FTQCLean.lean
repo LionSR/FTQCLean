@@ -655,14 +655,12 @@ import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.FT.Assumptions.NonMarkovian
 import FTQCLean.FT.CircuitMemory.Degree
 import FTQCLean.FT.CircuitMemory.Depolarizing
-import FTQCLean.FT.CircuitMemory.Determinism
 import FTQCLean.FT.CircuitMemory.Distance
-import FTQCLean.FT.CircuitMemory.Extraction
+import FTQCLean.FT.CircuitMemory.Faults
 import FTQCLean.FT.CircuitMemory.HDual
-import FTQCLean.FT.CircuitMemory.Locality
+import FTQCLean.FT.CircuitMemory.Layout
 import FTQCLean.FT.CircuitMemory.Memory
 import FTQCLean.FT.CircuitMemory.RandomStart
-import FTQCLean.FT.CircuitMemory.Region
 import FTQCLean.FT.CircuitMemory.RotRect
 import FTQCLean.FT.CircuitMemory.Rotated
 import FTQCLean.FT.CircuitMemory.RotatedX
@@ -723,7 +721,6 @@ import FTQCLean.FT.CircuitTV.Memory
 import FTQCLean.FT.CircuitTV.MemoryConverse
 import FTQCLean.FT.CircuitTV.MemoryOrder
 import FTQCLean.FT.CircuitTV.MemoryOptimal
-import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Random
 import FTQCLean.FT.CircuitTV.RandomH
 import FTQCLean.FT.CircuitTV.Region
@@ -799,12 +796,7 @@ import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.ExtractionSchedule
 import FTQCLean.FT.CSSExtractionSchedule
-import FTQCLean.FT.SingleShotMeasure
-import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.SingleShotCircuitGates
-import FTQCLean.FT.HGPSingleShotCSSCircuitGates
-import FTQCLean.FT.HGPSingleShotOverheadGates
-import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
@@ -922,6 +914,7 @@ import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.GroupAverage
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
+import FTQCLean.ForMathlib.Matrix.UnitaryPhase
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.ProfiledRecursion
@@ -1546,6 +1539,7 @@ import FTQCLean.FT.Tower.CliffordTowerBookkeeping
 import FTQCLean.FT.GeneralCode.BlockBridge
 import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
 import FTQCLean.FT.GeneralCode.CSSMagicTGadget
+import FTQCLean.FT.GeneralCode.StabGadgets
 import FTQCLean.FT.GeneralCode.StabProtocol
 import FTQCLean.FT.Lemma135General
 import FTQCLean.FT.VerifiedCatChain
@@ -1578,7 +1572,6 @@ import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.DecoderLower
 import FTQCLean.FT.DecodingNoise
 import FTQCLean.FT.ExclusiveDecoderLower
-import FTQCLean.FT.ExclusiveTie
 import FTQCLean.FT.ParityLower
 import FTQCLean.FT.Tower.CoherentAKP
 import FTQCLean.FT.Tower.DecoupledWaits
@@ -1727,6 +1720,7 @@ import FTQCLean.FT.Tower.BaconShor5Causal
 import FTQCLean.FT.Tower.BaconShor5InjectCompile
 import FTQCLean.FT.Tower.CoherentEntangledInput
 import FTQCLean.FT.Tower.CoherentEntangledDistill
+import FTQCLean.FT.Tower.EventSchedule
 import FTQCLean.FT.ExRec.HilbertMemoryRectPath
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas

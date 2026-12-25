@@ -27,15 +27,6 @@ private noncomputable def noisyDetector (v : Label) (i : Wire) : KrausFamily Cel
 noncomputable def readLayer (v : Label) : Layer geometry KrausGate PairSystem (fun _ => F2) :=
   Layer.ofOnsite (noisyDetector v)
 
-private theorem readLayer_matrix (v : Label) (k : (readLayer v).Index) :
-    (readLayer v).kraus KrausGate.ev k =
-      measureLayer.kraus KrausGate.ev k * piKron (detectorOp v) := by
-  rw [show (readLayer v).kraus KrausGate.ev k = _ from
-    Layer.kraus_ofOnsite (Γ := geometry) KrausGate.ev (noisyDetector v) k,
-    show measureLayer.kraus KrausGate.ev k = _ from
-    Layer.kraus_ofOnsite (Γ := geometry) KrausGate.ev (fun _ => detector) k]
-  exact (Matrix.piKronecker_mul (fun i => detector.op (raw k i)) (detectorOp v)).symm
-
 /-- All seven fault factors are fused into the existing destructive readout layer. -/
 noncomputable def detectorCircuit (v : Label) : QuantumCircuit.Circuit geometry KrausGate
     (fun _ => Unit) (fun _ => F2) :=
@@ -75,25 +66,6 @@ noncomputable def detectorEquiv (v : Label) : (detectorCircuit v).Index ≃ Word
     have he : measureIndex (raw r) = r := Prod.ext
       (funext fun b => (Finset.notMem_empty _ b.property).elim) (funext fun _ => rfl)
     exact Sigma.ext he (by cases t; rfl)
-
-theorem detector_kraus (v : Label) (p : (detectorCircuit v).Index) :
-    ((detectorCircuit v).kraus KrausGate.ev p).col (fun _ => ()) = detectorFactory v
-      (detectorRecord v p) := by
-  let body := schedule (clocks .ideal)
-  let last := Circuit.ofLayer (readLayer v)
-  let q := body.compIndexEquiv last p.2
-  have body_run : Runs (clocks .ideal) (product vacuum vacuum) (product zeroKet zeroKet) := by
-    simpa only [clocks, couple_ideal] using prepare_zero.append (checks_run univ _)
-  change (_ * init.kraus KrausGate.ev p.1).col _ = _
-  rw [Matrix.col_mul_eq_mulVec_col, init_ket, Circuit.kraus_comp KrausGate.ev body last,
-    ← Matrix.mulVec_mulVec, Circuit.kraus_ofLayer, readLayer_matrix, ← Matrix.mulVec_mulVec,
-    measure_run q.2.1]
-  change read (raw q.2.1) (piKron (detectorOp v) *ᵥ (body.kraus KrausGate.ev q.1 *ᵥ _)) = _
-  rw [body_run q.1, show piKron (detectorOp v) = _ from
-    onsite_banks (fun _ => 1) (fun i => localMatrix (v.1 i) (v.2 i)), banks_product,
-    columns_matrix, Matrix.piKron_one, one_mulVec, detectorFactory_eq]
-  funext x
-  exact mul_comm ..
 
 theorem half_ideal (a : Axis) (r : HalfRaw) (d : Ket) :
     half 0 a r d = Event.ideal.consume a (halfRecord r) d := by

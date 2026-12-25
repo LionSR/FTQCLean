@@ -691,7 +691,7 @@ def ValidFor (q : Data (Fin m) d) (e : Fin d ≃ E) (g : Fin m → SU)
 theorem valid_for [Nonempty E] (q : Data (Fin m) d) (e : Fin d ≃ E)
     (g : Fin m → SU) (V : Un) (k : ℕ) : ∃ p : Tape m d, p.1 = k ∧ ValidFor q e g V p := by
   let : Nonempty (Fin d) := Nonempty.map e.symm inferInstance
-  obtain ⟨μ, hμ, hV⟩ := exists_phase_mem_specialUnitaryGroup (relabel e V)
+  obtain ⟨μ, hμ, hV⟩ := Matrix.exists_phase_mem_specialUnitaryGroup (relabel e V)
   let U : Matrix.specialUnitaryGroup (Fin d) ℂ := ⟨_, hV⟩
   have hm : μ ≠ 0 := fun h => by simp [h] at hμ
   refine ⟨describe q g U k, rfl, U, μ, hμ, ?_, describe_valid _ _ _ _⟩

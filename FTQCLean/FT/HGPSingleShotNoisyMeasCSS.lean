@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SingleShotNoisyMeasure
-import FTQCLean.FT.HGPSingleShotMeasCSS
+import FTQCLean.FT.HGPSingleShotGatesCSS
 
 /-!
 # Transversal measurements with noisy read-out: both Pauli sectors
@@ -34,13 +34,6 @@ theorem toLeft_finsetCongr_sumCongr {α α' γ γ' : Type*} (f : α ≃ α') (g 
   ext a
   simp only [mem_toLeft, Equiv.finsetCongr_apply, mem_map_equiv, Equiv.sumCongr_symm,
     Equiv.sumCongr_apply, Sum.map_inl]
-
-theorem toRight_finsetCongr_sumCongr {α α' γ γ' : Type*} (f : α ≃ α') (g : γ ≃ γ')
-    (Φ : Finset (α ⊕ γ)) :
-    ((Equiv.sumCongr f g).finsetCongr Φ).toRight = g.finsetCongr Φ.toRight := by
-  ext a
-  simp only [mem_toRight, Equiv.finsetCongr_apply, mem_map_equiv, Equiv.sumCongr_symm,
-    Equiv.sumCongr_apply, Sum.map_inr]
 
 section Reindex
 

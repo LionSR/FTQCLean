@@ -714,17 +714,6 @@ theorem transpose_cnot {c t : ι} (h : c ≠ t) : (Clifford.cnot c t)ᵀ = Cliff
       simp [hi, h, add_assoc, F2.add_self]
   simp only [hiff]
 
-/-- The controlled-NOT is an involution. -/
-theorem cnot_mul_cnot {c t : ι} (h : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
-  have hu := Clifford.cnot_mem_unitaryGroup h
-  rw [Matrix.mem_unitaryGroup_iff] at hu
-  have hstar : star (Clifford.cnot c t) = Clifford.cnot c t := by
-    rw [star_eq_conjTranspose, conjTranspose, transpose_cnot h]
-    ext s' s
-    simp only [map_apply, Clifford.cnot, of_apply]
-    split_ifs <;> simp
-  rwa [hstar] at hu
-
 /-- **The bilateral CNOT on Bell pairs** (Bennett-Brassard-Popescu-Schumacher-Smolin-Wootters
 1996; Deutsch et al. 1996): applying the controlled-NOT from pair `c` to pair `t` on both sides
 maps the Bell state of label `v` to the Bell state of label `cnotSymp c t v` (up to a phase): the
@@ -740,8 +729,9 @@ theorem exists_cnot_kronecker_mulVec_pauliBell {c t : ι} (h : c ≠ t) (v : Sym
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toSymp_cnotFun,
       Pauli.toSymp_herm]
   rw [pauliBell, bellVec, kronecker_mulVec_bellOf, transpose_cnot h, Pauli.hermBasis_op,
-    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc, cnot_mul_cnot h,
-    Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec, Pauli.hermBasis_op]
+    Clifford.cnot_mul_toMatrix c t h, PauliAut.cnot_apply, Matrix.mul_assoc,
+    Clifford.cnot_mul_self h, Matrix.mul_one, hP, bellOf_smul, pauliBell, bellVec,
+    Pauli.hermBasis_op]
 
 /-- The class of `Z` on qubit `t`. -/
 def zClass (t : ι) : Symp ι F2 :=

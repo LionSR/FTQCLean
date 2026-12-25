@@ -242,16 +242,8 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 /-- **The noisy circuit**: a realization confined to the fault path `Φ` is a Pauli fault at
 every location of `Φ`; its outcome distribution is the law of the outcome under the uniform
 tape. -/
-noncomputable def noisyA (C : ACircuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lawOf (C.outcome F.val)
-  ideal := lawOf (C.outcome 0)
-  isProbDist_out _ := isProbDist_lawOf _
-  isProbDist_ideal := isProbDist_lawOf _
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (notMem_empty l)
-    change lawOf (C.outcome F.val) = _
-    rw [this]
+noncomputable def noisyA (C : ACircuit Out) : NoisyCircuit C.L Out :=
+  .ofFaults (fun F => lawOf (C.outcome F)) fun _ => isProbDist_lawOf _
 
 /-- **The noisy circuit whose fault paths record the contexts** of the faulty locations. -/
 noncomputable def noisyCtx (C : ACircuit Out) : NoisyCircuit (C.L × Cx C.L) Out where

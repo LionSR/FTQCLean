@@ -51,7 +51,6 @@ hypothesis `hsingle`. This file closes both gaps.
 * `CompilingEmbedded.embMat`, `CompilingEmbedded.embStarAlgHom`,
   `CompilingEmbedded.norm_embMat_le`, `CompilingEmbedded.embMat_onSite`,
   `CompilingEmbedded.embMat_cnot`, `CompilingEmbedded.exists_embedded_compile`.
-* `CompilingEmbedded.compiled_budget`: the budget from any gate-by-gate compiler.
 * `CompilingEmbedded.embedded_compiled_statDist_lt`,
   `CompilingEmbedded.embedded_compiled_statDist_lt_log`.
 
@@ -102,7 +101,7 @@ theorem exists_single_compile_log_of_normEquationHyp {A B : ℝ}
   have hε : 0 < δ / 2 := by positivity
   have hε2 : δ / 2 ≤ 1 / 2 := by linarith
   obtain ⟨L, hL, hnet⟩ := CliffordTExact.isNet_log_of_normEquationHyp h hε hε2
-  obtain ⟨μ, hμ, hμU⟩ := exists_phase_mem_specialUnitaryGroup u
+  obtain ⟨μ, hμ, hμU⟩ := Matrix.exists_phase_mem_specialUnitaryGroup u
   obtain ⟨l, hl, hlen, hdist⟩ := hnet ⟨_, hμU⟩
   have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμ
   refine ⟨μ, l, hμ, hl, ?_, ?_⟩
@@ -378,74 +377,6 @@ theorem exists_embedded_compile {f : ℝ → ℝ}
     exact (norm_embMat_le he _).trans_lt hd
 
 end Embed
-
-/-! ### The compiling budget -/
-
-section Budget
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
-
-/-- **The compiling budget from any gate-by-gate compiler** (Gottesman, Section 15.1.1): if every
-gate `U i` of a circuit of `T ≥ 1` gates has, up to a phase, a Clifford + `T` register circuit
-within `ε / (2T)` of at most `g` gates, then the compiled circuit (at most `T g` gates) has an
-output distribution within `ε / 2` of the ideal one, and every fault-tolerant simulation of it
-failing with probability `q ≤ p_l ∑ |w_i|`, `p_l T g < ε / 2`, is within `ε`. -/
-theorem compiled_budget {T : ℕ} (hT : 0 < T) (U : Fin T → Matrix.unitaryGroup (ι → F2) ℂ)
-    {ε g : ℝ} (hε : 0 < ε)
-    (hcomp : ∀ i, ∃ (μ : ℂ) (l : List (Matrix (ι → F2) (ι → F2) ℂ)), ‖μ‖ = 1 ∧
-      (∀ M ∈ l, M ∈ cliffordTRegisterGates ι) ∧
-      ‖μ • l.prod - (U i : Matrix (ι → F2) (ι → F2) ℂ)‖ < ε / (2 * T) ∧
-      (l.length : ℝ) ≤ g) :
-    ∃ w : Fin T → List (Matrix (ι → F2) (ι → F2) ℂ),
-      (∀ i, ∀ M ∈ w i, M ∈ cliffordTRegisterGates ι) ∧ (∀ i, ((w i).length : ℝ) ≤ g) ∧
-      (∑ i, ((w i).length : ℝ) ≤ T * g) ∧
-      ∀ ψ : EuclideanSpace ℂ (ι → F2), ‖ψ‖ = 1 →
-        statDist (born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ))
-            (born (circuitOut (List.ofFn fun i =>
-              (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε / 2 ∧
-        ∀ (D' : (ι → F2) → ℝ) (q pl : ℝ), IsProbDist D' → 0 ≤ q → q ≤ 1 →
-          q ≤ pl * ∑ i, ((w i).length : ℝ) → pl * (T * g) < ε / 2 →
-          statDist (fun x => q * D' x +
-              (1 - q) * born (circuitOut (List.ofFn fun i => (w i).prod).prod ψ) x)
-            (born (circuitOut (List.ofFn fun i =>
-              (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
-  choose μ w hμ hw hdist hlen using hcomp
-  have hsum : ∑ i, ((w i).length : ℝ) ≤ T * g := by
-    calc ∑ i, ((w i).length : ℝ) ≤ ∑ _i : Fin T, g := sum_le_sum fun i _ => hlen i
-      _ = T * g := by simp
-  refine ⟨w, hw, hlen, hsum, fun ψ hψ => ?_⟩
-  have hdist' := statDist_born_compiled_lt hT U μ w hμ hw hdist hψ
-  have hTδ : (T : ℝ) * (ε / (2 * T)) = ε / 2 := by
-    have : (T : ℝ) ≠ 0 := by exact_mod_cast hT.ne'
-    field_simp
-  rw [hTδ] at hdist'
-  refine ⟨hdist', fun D' q pl hD' hq0 hq1 hq hpl => ?_⟩
-  have hU : (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ∈
-      unitary (Matrix (ι → F2) (ι → F2) ℂ) :=
-    SolovayKitaev.list_prod_ofFn_mem_unitary fun i => (U i).property
-  have hideal := isProbDist_born (n := ι → F2)
-    (ψ := circuitOut (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)
-    (by rw [norm_circuitOut_of_unitary hU, hψ])
-  have hqlt : q < ε / 2 := by
-    rcases le_or_gt 0 pl with hpl0 | hpl0
-    · calc q ≤ pl * ∑ i, ((w i).length : ℝ) := hq
-        _ ≤ pl * (T * g) := by gcongr
-        _ < ε / 2 := hpl
-    · have h0 : pl * ∑ i, ((w i).length : ℝ) ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg hpl0.le (sum_nonneg fun _ _ => Nat.cast_nonneg _)
-      linarith
-  refine (statDist_mixture_two_le hideal hD' hq0 hq1).trans_lt ?_
-  linarith
-
-theorem div_two_mul_le_half {T : ℕ} (hT : 0 < T) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
-    0 < ε / (2 * T) ∧ ε / (2 * T) ≤ 1 / 2 ∧
-      Real.log (1 / (ε / (2 * T))) = Real.log (2 * T / ε) := by
-  have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
-  refine ⟨by positivity, ?_, by rw [one_div_div]⟩
-  rw [div_le_iff₀ (by positivity)]
-  nlinarith
-
-end Budget
 
 /-! ### Circuits of small gates on any register -/
 
