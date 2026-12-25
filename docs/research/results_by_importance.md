@@ -58,8 +58,9 @@ and none of this has been refereed.
    `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
    combines the two); `t ≥ 3`.
 
-0c. **The quantum Hamming bound holds for every qubit code of distance at most 8, checked in
-   Lean.** `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
+0c. **The quantum Hamming bound holds for every qubit code, of every distance and length, checked
+   in Lean** (`QCode.hamming_bound_qubit`; with Rains's Thm 15 for every `t`, both parities; see
+   the Gottesman §7.3 bullet below). The first step was distance at most 8: `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
    (Quantum/Code/LiXing, HammingFive, HammingSmall, about 1290 lines). For `d = 5`: every qubit code
    `Q` (any subspace, not necessarily stabilizer, degenerate or not) with `dim Q ≥ 2` and distance
    at least 5 on `n` qubits satisfies `dim Q · (1 + 3n + 9 C(n,2)) ≤ 2^n`. This is Zhang–Chen's
@@ -1375,9 +1376,12 @@ and none of this has been refereed.
   by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
   in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9` (`QCode.hamming_bound_of_le_nine` and
   `_even`, Quantum/Code/QHBUpToNine: Zhang–Chen's Theorem 1 in Lean for every distance
-  `3 ≤ d ≤ 20`, no length hypothesis); Rains for every `t` is being formalized (done so far: the
-  change of variables for power series, the binomial substitution, the lift lemma, the kernel and
-  left-side identities, about 780 lines; the combinatorial end remains). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
+  `3 ≤ d ≤ 20`, no length hypothesis). **Now in Lean for every qubit code, every `d` and every
+  `n`, with no citation left** (`QCode.hamming_bound_qubit`, Quantum/Code/QHBEvery: `K ≥ 2` and
+  distance `≥ d` give `K · V_{⌊(d−1)/2⌋}(n) ≤ 2^n`, Zhang–Chen's Theorem 1), from Rains's Thm 15,
+  odd distance, for every `t` in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, Quantum/Code/
+  RainsFinal with RainsLift, RainsKernel, RainsLHS, RainsCert and ForMathlib/PowerSeries/
+  BinomialSubst: one closed-form certificate at `n = 6t − 2` and the lift to shorter lengths). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
@@ -1428,7 +1432,7 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
-* A route to Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
+* An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
   measurement only at the end) iff some measurement-free scheme with fresh qubits has constant
@@ -1443,7 +1447,22 @@ and none of this has been refereed.
   possible to reduce the time cost to a constant ... We conjecture that the answer is negative"),
   so a proof of the sparse schedule would refute a published conjecture; Gottesman (1310.2984
   §8) has constant time overhead with measurements and free classical decoding; no sparse
-  cross-level schedule found in the literature.
+  cross-level schedule found in the literature. **Status: open; the candidate fails as
+  sketched** (`sparse_ec_window_lemma.md`, paper, not refereed). The window level reduction and
+  `L_k ≥ 2L_{k−1} − 2m_k log f − …` hold under explicit gadget hypotheses, but (a) lower-level
+  clocks must restart before each level-`k` correction, which forces `m_k ≥ 2m_{k−1} − r`;
+  (b) the correction depth is not constant: a coherent decoder is nonlinear, so it needs
+  Toffolis, and those need their own lower-level corrections, `E_ℓ ≥ 2E_{ℓ−1}` for distance-3
+  CSS codes; (c) exact criterion: suitable `m_ℓ` exist iff `Σ_ℓ (E_ℓ/2^ℓ)^{1/2} < ∞`, which
+  fails for `E_ℓ ≥ 2^ℓ`. Heuristically this gives `Ω(log log n)` overhead, no better than Anshu
+  et al., consistent with Aharonov–Ben-Or's negative conjecture. What would rescue it: an open
+  "pair-tolerant gadget" lemma (one bad pair corrupts at most `t` sub-blocks and the footprint
+  does not grow through the window; distance-5 codes the candidate). Prior art
+  (`abin_prior_art.md` §5): Lemma C (no linear coherent decoder) is folklore, Lemma F (no
+  Hadamard from permutation-and-phase gates with ancillas) is known in substance (Shi
+  quant-ph/0205115; detection-incoherent operations, Theurer et al. 1806.07332); only their
+  combination into the recursive obstruction `E_ℓ ≥ 2^ℓ` appears new, and it is a limit of this
+  proof strategy, not an impossibility theorem.
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
