@@ -45,28 +45,28 @@ variable {Q : Type}
 /-- The certificate of an exRec is a CSS circuit on its qubits. -/
 theorem isCSS_exSpec (b : Bool) (op : CSSTower.Op Q) : (exSpec b op).IsCSS := by
   cases op
-  · exact isCSS_prepSSpec b
+  · exact isCSS_prepSpec b
   · exact isCSS_cnotASpec
-  · exact isCSS_measSSpec b
-  · exact isCSS_restSSpec
+  · exact isCSS_measSpec b
+  · exact isCSS_restSpec
 
 /-- The certificate of an exRec measures a qubit only after its last use. -/
 theorem isMeasuredLast_exSpec (b : Bool) (op : CSSTower.Op Q) : (exSpec b op).IsMeasuredLast := by
   cases op
-  · exact isMeasuredLast_prepSSpec b
+  · exact isMeasuredLast_prepSpec b
   · exact isMeasuredLast_cnotASpec
-  · exact isMeasuredLast_measSSpec b
-  · exact isMeasuredLast_restSSpec
+  · exact isMeasuredLast_measSpec b
+  · exact isMeasuredLast_restSpec
 
 /-- The verifier fields of the certificate read records only, and the tape does not change its
 features. -/
 theorem readsRecords_exSpec (b : Bool) (op : CSSTower.Op Q) (p : Pic) :
     (exSpec b op).ReadsRecords p := by
   cases op
-  · exact readsRecords_prepSSpec b p
+  · exact readsRecords_prepSpec b p
   · exact readsRecords_cnotASpec p
-  · exact readsRecords_measSSpec b p
-  · exact readsRecords_restSSpec p
+  · exact readsRecords_measSpec b p
+  · exact readsRecords_restSpec p
 
 /-- The data bits of the certificate: the `7` qubits of each block of the location. -/
 theorem w_exSpec (b : Bool) (op : CSSTower.Op Q) : (exSpec b op).w = 7 * arity op := by
@@ -78,7 +78,7 @@ theorem w_le_Q_exSpec (b : Bool) (op : CSSTower.Op Q) : (exSpec b op).w ≤ (exS
 
 /-- The leading EC gadgets of the certificate, one for each block read by the location. -/
 theorem length_pre_exSpec (b : Bool) (op : CSSTower.Op Q) (hp : op.isPrep = false) :
-    (exSpec b op).pre.length = 156 * nIn op := by
+    (exSpec b op).pre.length = 142 * nIn op := by
   cases op <;> cases b <;> simp_all only [exSpec, nIn, arity, CSSTower.Op.isPrep,
     Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false] <;> decide +kernel
 
@@ -99,7 +99,7 @@ theorem input_unmeasured_exSpec (b : Bool) (op : CSSTower.Op Q) :
 /-- The first location of the EC gadget of index `k` of the exRec of a location with the gadget of
 length `g`: the leading EC gadgets first, then the gadget, then the trailing EC gadgets. -/
 def ecStart (op : CSSTower.Op Q) (g k : ℕ) : ℕ :=
-  if k < nIn op then 156 * k else 156 * nIn op + g + 156 * (k - nIn op)
+  if k < nIn op then 142 * k else 142 * nIn op + g + 142 * (k - nIn op)
 
 /-- **The syndrome measurement of an EC gadget of the certificate**: read in the picture `p`, the
 location `synBase p + c` of the EC gadget of index `k` measures the qubit `ancBase p k + c`. -/
@@ -114,7 +114,7 @@ theorem measuredIn_exSpec_ec (b : Bool) (op : CSSTower.Op Q) (p : Pic) :
 /-- **The measurement gadget of the certificate** measures the data block, read in the picture
 that sees its basis. -/
 theorem measuredIn_exSpec_meas (b : Bool) (q : Q) (p : Pic) (hb : p.basis b = false) :
-    ∀ c < 7, ((exSpec b (CSSTower.Op.meas q)).opAt (156 + c)).measuredIn p = some c := by
+    ∀ c < 7, ((exSpec b (CSSTower.Op.meas q)).opAt (142 + c)).measuredIn p = some c := by
   cases b <;> cases p <;> simp only [exSpec] <;>
     first | decide +kernel | exact absurd hb (by decide)
 

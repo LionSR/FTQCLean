@@ -30,7 +30,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
+variable {V : Type} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
 
 /-- The odd cycle closed by the edge `ab` between the outer nodes of `a` and `b`: the ancestors
 of both, from their nearest common ancestor on. -/
@@ -72,12 +72,6 @@ def shrinkMerge (c : Conc V) (cy : Cyc V) (v : V) (X : Finset V) : Option V :=
 def shrink (c : Conc V) (a b : V) : Conc V :=
   addOuter E w c (shrinkBase c (shrinkCyc c vs.length a b)) vs
     (shrinkU vs c (shrinkCyc c vs.length a b)) (shrinkMerge w c (shrinkCyc c vs.length a b))
-
-/-- The operations charged for collapsing a cycle of length `nc` on `n` vertices with `u` new
-outer vertices: the two ancestor lists and their common prefix (`3 n` each), the cycle, its
-vertex set and the marks of its nodes (`2 n`), the new stacks (`2 n`), the merged rows
-(`8 nc` for each vertex) and the update of the slack arrays. -/
-def shrinkCost (n nc u : ℕ) : ℕ := 13 * n + 8 * n * nc + outerCost n u
 
 section Spec
 
@@ -569,6 +563,312 @@ theorem shrink_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {
     (fun _ => hRel.mem_Overt) (shrink_H1 hvs hR hd) (shrink_H2 hR), shrink_card hvs hnd hR hd⟩
 
 end Spec
+
+/-! ### Collapsing with its operation count -/
+
+section Costed
+
+open Costed
+
+/-- An end of the `t`-th edge of the cycle of `cycOf`, read from the arrays of the two walks. -/
+def cycEndC (s1 s2 : ℕ → V) (x : V) (p1 p2 i t : ℕ) : Costed V := do
+  let lt ← op (decide (i + t < p1))
+  if lt then op (s1 (i + t)) else do
+    let eq ← op (decide (i + t = p1))
+    if eq then pure x else op (s2 (p1 + 1 + p2 - 1 - (i + t)))
+
+/-- The `t`-th sub-node of the cycle of `cycOf`, read from the arrays of the two walks. -/
+def cycNodeC (nu nv : ℕ → Finset V) (p1 p2 i t : ℕ) : Costed (Finset V) := do
+  let le ← op (decide (i + t ≤ p1))
+  if le then op (nu (i + t)) else op (nv (p1 + 1 + p2 - (i + t)))
+
+/-- `cycOf` as arrays: its length, then one pass over its positions for the array of its
+sub-nodes and for each of the two arrays of the ends of its edges. -/
+def cycArrC (nu nv : ℕ → Finset V) (su tu sv tv : ℕ → V) (p1 p2 : ℕ) (a0 b0 : V) (i j : ℕ) :
+    Costed (Cyc V) := do
+  let n ← op (j - i)
+  let C ← tab (List.range n) (cycNodeC nu nv p1 p2 i)
+  let A ← tab (List.range n) (cycEndC su tv a0 p1 p2 i)
+  let B ← tab (List.range n) (cycEndC tu sv b0 p1 p2 i)
+  pure ⟨n, C, A, B⟩
+
+omit [DecidableEq V] in
+theorem cycArrC_val (nu nv : ℕ → Finset V) (su tu sv tv : ℕ → V) (p1 p2 : ℕ) (a0 b0 : V)
+    (i j : ℕ) :
+    (cycArrC nu nv su tu sv tv p1 p2 a0 b0 i j).val = cycOf nu nv su tu sv tv p1 p2 a0 b0 i j := by
+  simp only [cycArrC, bind_val, op_val, pure_val, tab_val, cycOf, glue]
+  congr 1
+  · funext t
+    by_cases h : i + t ≤ p1 <;> simp [cycNodeC, h]
+  · funext t
+    by_cases h : i + t < p1 <;> by_cases h' : i + t = p1 <;> simp [cycEndC, h, h']
+  · funext t
+    by_cases h : i + t < p1 <;> by_cases h' : i + t = p1 <;> simp [cycEndC, h, h']
+
+omit [DecidableEq V] in
+theorem cycEndC_cost_le (s1 s2 : ℕ → V) (x : V) (p1 p2 i t : ℕ) :
+    (cycEndC s1 s2 x p1 p2 i t).cost ≤ 3 := by
+  simp only [cycEndC, bind_cost, op_cost]
+  split
+  · simp
+  · simp only [bind_cost, op_cost]
+    split <;> simp
+
+omit [DecidableEq V] in
+theorem cycNodeC_cost_le (nu nv : ℕ → Finset V) (p1 p2 i t : ℕ) :
+    (cycNodeC nu nv p1 p2 i t).cost ≤ 2 := by
+  simp only [cycNodeC, bind_cost, op_cost]
+  split <;> simp
+
+omit [DecidableEq V] in
+theorem cycArrC_cost_le (nu nv : ℕ → Finset V) (su tu sv tv : ℕ → V) (p1 p2 : ℕ) (a0 b0 : V)
+    (i j : ℕ) : (cycArrC nu nv su tu sv tv p1 p2 a0 b0 i j).cost ≤ 11 * (j - i) + 1 := by
+  have h1 := tab_cost_le (List.range (j - i)) (cycNodeC nu nv p1 p2 i) (k := 2)
+    fun t _ => cycNodeC_cost_le nu nv p1 p2 i t
+  have h2 := tab_cost_le (List.range (j - i)) (cycEndC su tv a0 p1 p2 i) (k := 3)
+    fun t _ => cycEndC_cost_le su tv a0 p1 p2 i t
+  have h3 := tab_cost_le (List.range (j - i)) (cycEndC tu sv b0 p1 p2 i) (k := 3)
+    fun t _ => cycEndC_cost_le tu sv b0 p1 p2 i t
+  simp only [List.length_range] at h1 h2 h3
+  simp only [cycArrC, bind_cost, op_cost, op_val, pure_cost]
+  omega
+
+/-- `shrinkCyc` with its operation count: the two ancestor lists, their common prefix, the arrays
+of their nodes and parent edges, and the cycle. -/
+def shrinkCycC (c : Conc V) (f : ℕ) (a b : V) : Costed (Cyc V) := do
+  let ta ← op (c.top a)
+  let tb ← op (c.top b)
+  let La ← c.chainLC f ta
+  let Lb ← c.chainLC f tb
+  let k ← cplC La Lb
+  let nu ← Conc.nodeArrC La
+  let nv ← Conc.nodeArrC Lb
+  let su ← c.srcArrC La
+  let tu ← c.tgtArrC La
+  let sv ← c.srcArrC Lb
+  let tv ← c.tgtArrC Lb
+  let p1 ← op (La.length - 1)
+  let p2 ← op (Lb.length - 1)
+  let i ← op (k - 1)
+  let j ← op (p1 + 1 + p2 - i)
+  cycArrC nu nv su tu sv tv p1 p2 a b i j
+
+theorem shrinkCycC_val (c : Conc V) (f : ℕ) (a b : V) :
+    (shrinkCycC c f a b).val = shrinkCyc c f a b := by
+  simp only [shrinkCycC, bind_val, op_val, Conc.chainLC_val, cplC_val, Conc.nodeArrC_val,
+    Conc.srcArrC_val, Conc.tgtArrC_val, cycArrC_val, shrinkCyc]
+
+theorem shrinkCycC_cost_le (c : Conc V) (f : ℕ) (a b : V) :
+    (shrinkCycC c f a b).cost ≤ 60 * (f + 1) := by
+  simp only [shrinkCycC, bind_cost, op_cost, op_val, Conc.chainLC_val, cplC_val,
+    Conc.nodeArrC_val, Conc.srcArrC_val, Conc.tgtArrC_val, Conc.nodeArrC_cost]
+  set La := c.chainL f (c.top a)
+  set Lb := c.chainL f (c.top b)
+  have hA : La.length ≤ f + 1 := c.length_chainL_le f (c.top a)
+  have hB : Lb.length ≤ f + 1 := c.length_chainL_le f (c.top b)
+  have e1 := c.chainLC_cost_le f (c.top a)
+  have e2 := c.chainLC_cost_le f (c.top b)
+  have e3 := cplC_cost_le La Lb
+  have e4 := c.srcArrC_cost_le La
+  have e5 := c.tgtArrC_cost_le La
+  have e6 := c.srcArrC_cost_le Lb
+  have e7 := c.tgtArrC_cost_le Lb
+  have e8 := cycArrC_cost_le (Conc.nodeFn La) (Conc.nodeFn Lb) (c.srcFn La) (c.tgtFn La)
+    (c.srcFn Lb) (c.tgtFn Lb) (La.length - 1) (Lb.length - 1) a b (cpl La Lb - 1)
+    (La.length - 1 + 1 + (Lb.length - 1) - (cpl La Lb - 1))
+  omega
+
+/-- The vertex set of a cycle: the union of its sub-nodes, one write a vertex. -/
+def cycSetC (cy : Cyc V) : Costed (Finset V) :=
+  foldlC (fun acc t => do
+    let X ← op (cy.C t)
+    union acc X) (List.range cy.n) ∅
+
+theorem cycSetC_val (cy : Cyc V) : (cycSetC cy).val = cycSet cy := by
+  simp only [cycSetC, foldlC_val, bind_val, op_val, Costed.union_val]
+  rw [foldl_union_eq, empty_union, Costed.toFinset_range, cycSet]
+
+theorem cycSetC_cost_le [Fintype V] (cy : Cyc V)
+    (hdisj : ∀ t < cy.n, ∀ t' < cy.n, ∀ v, v ∈ cy.C t → v ∈ cy.C t' → t = t') :
+    (cycSetC cy).cost ≤ Fintype.card V + 2 * cy.n := by
+  have h := foldlC_cost_le_sum (fun acc t => (do
+    let X ← op (cy.C t)
+    union acc X : Costed (Finset V))) (l := List.range cy.n) (g := fun t => (cy.C t).card + 1)
+    (fun _ t _ => by simp only [bind_cost, op_cost, Costed.union_cost, op_val]; omega) ∅
+  rw [sum_map_range] at h
+  have hsum : ∑ t ∈ range cy.n, (cy.C t).card = (cycSet cy).card := by
+    rw [cycSet, card_biUnion]
+    intro t ht t' ht' hne
+    exact disjoint_left.mpr fun v hv hv' => hne (hdisj t (mem_range.mp ht) t' (mem_range.mp ht')
+      v hv hv')
+  have hle := card_le_univ (cycSet cy)
+  simp only [sum_add_distrib, sum_const, card_range, smul_eq_mul, mul_one] at h
+  change (cycSetC cy).cost ≤ _ at h
+  omega
+
+/-- The marks of the nodes of a cycle: one write for each node. -/
+def shrinkMarkC (cy : Cyc V) : Costed (Finset V → Bool) :=
+  patch (cycNodes cy) (fun _ => op true) fun _ => false
+
+theorem shrinkMarkC_val (cy : Cyc V) (X : Finset V) :
+    (shrinkMarkC cy).val X = decide (X ∈ cycNodes cy) := by
+  by_cases h : X ∈ cycNodes cy <;> simp [shrinkMarkC, h]
+
+theorem shrinkMarkC_cost_le (cy : Cyc V) : (shrinkMarkC cy).cost ≤ 2 * cy.n := by
+  have h := patch_cost_le (cycNodes cy) (fun _ => op true) (fun _ => false) (k := 1)
+    fun _ _ => le_refl 1
+  have h2 : (cycNodes cy).card ≤ cy.n := card_image_le.trans (card_range _).le
+  change (shrinkMarkC cy).cost ≤ _ at h
+  omega
+
+/-- The new stack of a vertex: the new blossom pushed if its node is marked. -/
+def shrinkStkC (c : Conc V) (B : Finset V) (mk : Finset V → Bool) (v : V) :
+    Costed (List (Finset V)) := do
+  let t ← op (c.top v)
+  let m ← op (mk t)
+  if m then op (B :: c.stk v) else op (c.stk v)
+
+/-- `shrinkBase` with its operation count, from the vertex set `B` of the cycle and the marks of
+its nodes. -/
+def shrinkBaseC (c : Conc V) (cy : Cyc V) (B : Finset V) (mk : Finset V → Bool) :
+    Costed (Conc V) := do
+  let Ω' ← op (insert B c.Ω)
+  let z' ← op (Function.update c.z B 0)
+  let cyc' ← op (Function.update c.cyc B cy)
+  let S1 ← sdiff c.S (cycNodes cy)
+  let O1 ← sdiff c.O (cycNodes cy)
+  let I' ← sdiff c.I (cycNodes cy)
+  let S' ← op (insert B S1)
+  let O' ← op (insert B O1)
+  let stk' ← tab vs (shrinkStkC c B mk)
+  let C0 ← op (cy.C 0)
+  let p0 ← op (c.par C0)
+  let par' ← op (Function.update c.par B p0)
+  pure { c with
+    Ω := Ω', z := z', cyc := cyc', S := S', O := O', I := I', stk := stk', par := par' }
+
+/-- The test for a new outer vertex: its node is a marked inner node. -/
+def shrinkUTest (c : Conc V) (mk : Finset V → Bool) (v : V) : Costed Bool := do
+  let t ← op (c.top v)
+  let m ← op (mk t)
+  let bI ← op (decide (t ∈ c.I))
+  op (m && bI)
+
+/-- `shrinkMerge` with its operation count: a comparison of nodes, then a pass over the cycle. -/
+def shrinkMergeC (c : Conc V) (cy : Cyc V) (B : Finset V) (v : V) (X : Finset V) :
+    Costed (Option V) := do
+  let e ← op (decide (X = B))
+  if e then
+    foldOptC (List.range cy.n) (fun k => do
+        let Y ← op (cy.C k)
+        op (decide (Y ∈ c.O))) (fun k => do
+        let Y ← op (cy.C k)
+        op (c.row Y v)) (fun _ a => a) (fun a => c.slkC w a v) none
+  else op none
+
+/-- `shrink` with its operation count. -/
+def shrinkC (c : Conc V) (a b : V) : Costed (Conc V) := do
+  let cy ← shrinkCycC c vs.length a b
+  let B ← cycSetC cy
+  let mk ← shrinkMarkC cy
+  let c1 ← shrinkBaseC vs c cy B mk
+  let Ul ← filterC (shrinkUTest c mk) vs
+  addOuterC E w c c1 vs Ul {B} (shrinkMergeC w c cy B)
+
+theorem shrinkBaseC_val (c : Conc V) (cy : Cyc V) :
+    (shrinkBaseC vs c cy (cycSet cy) (shrinkMarkC cy).val).val = shrinkBase c cy := by
+  simp only [shrinkBaseC, bind_val, op_val, Costed.sdiff_val, tab_val, pure_val, shrinkBase]
+  congr 1
+  funext v
+  by_cases h : c.top v ∈ cycNodes cy <;> simp [shrinkStkC, shrinkMarkC_val, h]
+
+theorem shrinkUTest_filter (c : Conc V) (cy : Cyc V) :
+    (filterC (shrinkUTest c (shrinkMarkC cy).val) vs).val = shrinkU vs c cy := by
+  simp only [filterC_val, shrinkU]
+  congr 1
+  funext v
+  by_cases h1 : c.top v ∈ cycNodes cy <;> by_cases h2 : c.top v ∈ c.I <;>
+    simp [shrinkUTest, shrinkMarkC_val, h1, h2]
+
+theorem shrinkMergeC_val (c : Conc V) (cy : Cyc V) (v : V) (X : Finset V) :
+    (shrinkMergeC w c cy (cycSet cy) v X).val = shrinkMerge w c cy v X := by
+  by_cases h : X = cycSet cy
+  · simp only [shrinkMergeC, shrinkMerge, h, bind_val, op_val, decide_true, ↓reduceIte]
+    rw [foldOptC_val (R' := fun k => cy.C k ∈ c.O) _ _ _ _ _ _ fun _ => rfl]
+    simp
+  · simp [shrinkMergeC, shrinkMerge, h]
+
+theorem shrinkC_val {c : Conc V} {a b : V}
+    (hB : cycSet (shrinkCyc c vs.length a b) ∉ c.O) :
+    (shrinkC E w vs c a b).val = shrink E w vs c a b := by
+  simp only [shrinkC, bind_val, shrinkCycC_val, cycSetC_val]
+  rw [shrinkBaseC_val, shrinkUTest_filter]
+  rw [addOuterC_val (base := shrinkMerge w c (shrinkCyc c vs.length a b)) _
+    fun v X => shrinkMergeC_val w c _ v X]
+  · rfl
+  · ext X
+    simp only [mem_singleton, shrinkBase, mem_sdiff, mem_insert]
+    constructor
+    · rintro rfl; exact ⟨Or.inl rfl, hB⟩
+    · rintro ⟨h | h, h'⟩
+      · exact h
+      · exact absurd h.1 h'
+
+theorem shrinkMergeC_cost_le (c : Conc V) (cy : Cyc V) (B : Finset V) (v : V) (X : Finset V) :
+    (shrinkMergeC w c cy B v X).cost ≤ 17 * cy.n + 2 := by
+  have h := foldOptC_cost_le (List.range cy.n) (fun k => (do
+        let Y ← op (cy.C k)
+        op (decide (Y ∈ c.O)) : Costed Bool)) (fun k => (do
+        let Y ← op (cy.C k)
+        op (c.row Y v) : Costed (Option V))) (fun _ a => a) (fun a => c.slkC w a v) none
+    (kr := 2) (kg := 2) (kf := 5) (fun _ _ => by simp) (fun _ _ => by simp) fun _ => by simp
+  simp only [List.length_range] at h
+  simp only [shrinkMergeC, bind_cost, op_cost]
+  split
+  · omega
+  · simp
+
+theorem shrinkBaseC_cost_le (c : Conc V) (cy : Cyc V) (B : Finset V) (mk : Finset V → Bool) :
+    (shrinkBaseC vs c cy B mk).cost ≤ 3 * cy.n + 4 * vs.length + 8 := by
+  have h1 := tab_cost_le vs (shrinkStkC c B mk) (k := 3) fun v _ => by
+    simp only [shrinkStkC, bind_cost, op_cost]
+    split <;> simp
+  have h2 : (cycNodes cy).card ≤ cy.n := card_image_le.trans (card_range _).le
+  simp only [shrinkBaseC, bind_cost, op_cost, sdiff_cost, pure_cost]
+  omega
+
+theorem shrinkC_cost_le [Fintype V] (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
+    {c : Conc V} (hR : Rel E w c) (hr : c.top c.r ∈ c.O) (hxr : 0 < c.x c.r) {a b : V}
+    (hX : c.top a ∈ c.O) (hb3 : c.best3 (c.top a) = some (a, b)) (hsl : c.slk w a b = 0) :
+    (shrinkC E w vs c a b).cost ≤
+      400 * vs.length * ((shrinkU vs c (shrinkCyc c vs.length a b)).length + 1) := by
+  obtain ⟨rk, hT⟩ := hR.tree ⟨_, hr⟩
+  obtain ⟨hd, -, -⟩ := shrink_cycle hE hvs hnd hR hr hxr hT hX hb3 hsl
+  have hnc := shrink_card hvs hnd hR hd
+  have hn1 : 1 ≤ vs.length := List.length_pos_of_mem (hvs c.r)
+  have hV := card_le_length hvs
+  have hO := hR.card_O_le hvs
+  simp only [shrinkC, bind_cost, shrinkCycC_val, cycSetC_val]
+  set cy := shrinkCyc c vs.length a b
+  set u := (shrinkU vs c cy).length
+  have e1 := shrinkCycC_cost_le c vs.length a b
+  have e2 := cycSetC_cost_le cy fun t ht t' ht' v hv hv' => hd.idx hR.inv ht ht' hv hv'
+  have e3 := shrinkMarkC_cost_le cy
+  have e4 := shrinkBaseC_cost_le vs c cy (cycSet cy) (shrinkMarkC cy).val
+  have e5 := filterC_cost_le (shrinkUTest c (shrinkMarkC cy).val) (l := vs) (k := 4)
+    fun _ _ => by simp [shrinkUTest]
+  have e6 := addOuterC_cost_le (E := E) (w := w) (c := c)
+    (c1 := (shrinkBaseC vs c cy (cycSet cy) (shrinkMarkC cy).val).val)
+    (Ul := (filterC (shrinkUTest c (shrinkMarkC cy).val) vs).val) (N := {cycSet cy})
+    (baseC := shrinkMergeC w c cy (cycSet cy)) (u := u) (k := 1) (kb := 17 * cy.n + 2) rfl
+    (le_of_eq (by rw [shrinkUTest_filter])) hO (by simp)
+    fun v X => shrinkMergeC_cost_le w c cy _ v X
+  have f1 : vs.length * (1 * (17 * cy.n + 2 + 20)) ≤ vs.length * (34 * u + 39) :=
+    Nat.mul_le_mul_left _ (by omega)
+  have f2 : u ≤ vs.length * u := Nat.le_mul_of_pos_left u hn1
+  linarith
+
+end Costed
 
 end Impl
 

@@ -47,21 +47,21 @@ theorem map_getD_range {α : Type} (l : List α) (x : α) :
     (List.range l.length).map (fun a => l.getD a x) = l :=
   List.ext_getElem (by simp) fun i _ h2 => by simp [List.getElem?_eq_getElem h2]
 
-/-- The locations `100–155` of the EC gadget, by number. -/
+/-- The locations `100–141` of the EC gadget, by number. -/
 theorem getD_ecSegB (z : Bool) (a : ℕ) :
-    (ecSegB z).getD a (.restG 0) = (ecS 0 0 z).getD (100 + a) (.restG 0) := by
+    (ecSegB z).getD a (.restG 0) = (ec 0 0 z).getD (100 + a) (.restG 0) := by
   simp [ecSegB, List.getD_eq_getElem?_getD, List.getElem?_drop]
 
-theorem length_ecSegB (z : Bool) : (ecSegB z).length = 56 := by
-  simp [ecSegB, AGP.length_ecS]
+theorem length_ecSegB (z : Bool) : (ecSegB z).length = 42 := by
+  simp [ecSegB, AGP.length_ec]
 
 /-- The local qubits of the locations of the EC gadget. -/
-theorem ecU_of_mem_getD (z : Bool) {a : ℕ} (ha : a < 156) {n : ℕ}
-    (hn : n ∈ ((ecS 0 0 z).getD a (.restG 0)).qubits) : ecU n = true := by
-  have hmem : (ecS 0 0 z).getD a (.restG 0) ∈ ecS 0 0 z := by
-    rw [List.getD_eq_getElem _ _ (by rw [AGP.length_ecS]; omega)]
+theorem ecU_of_mem_getD (z : Bool) {a : ℕ} (ha : a < 142) {n : ℕ}
+    (hn : n ∈ ((ec 0 0 z).getD a (.restG 0)).qubits) : ecU n = true := by
+  have hmem : (ec 0 0 z).getD a (.restG 0) ∈ ec 0 0 z := by
+    rw [List.getD_eq_getElem _ _ (by rw [AGP.length_ec]; omega)]
     exact List.getElem_mem _
-  have := qubits_ecS z _ hmem n hn
+  have := qubits_ec z _ hmem n hn
   simp only [ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
   omega
 
@@ -142,13 +142,13 @@ def ecLocB (k : Lnk P) (a : ℕ) : Site P × CSSTower.Op (FQ P) :=
   (ecSiteN P k (100 + a), ((ecSegB (zf k)).getD a (.restG 0)).place (at7 (ecBlk k.val.2 k)))
 
 theorem ecProg_drop (k : Lnk P) :
-    (ecProg P β zf k).drop 100 = (List.range 56).map (ecLocB P zf k) := by
+    (ecProg P β zf k).drop 100 = (List.range 42).map (ecLocB P zf k) := by
   refine List.ext_getElem (by simp [ecProg]) fun i h1 h2 => ?_
-  have hi : i < 56 := by simpa using h2
+  have hi : i < 42 := by simpa using h2
   simp only [List.getElem_drop, ecProg, List.getElem_map, List.getElem_finRange,
     List.getElem_range, siteLoc, siteOp, siteBlk, ecOpAt, DagExRec.Site.ec, ecLocB, ecSiteN]
   congr 2
-  · exact Prod.ext rfl (Fin.ext (by simp [Nat.mod_eq_of_lt (show 100 + i < 156 by omega)]))
+  · exact Prod.ext rfl (Fin.ext (by simp [Nat.mod_eq_of_lt (show 100 + i < 142 by omega)]))
   · rw [getD_ecSegB]
     simp
 
@@ -174,7 +174,7 @@ theorem segOf_ec (k : Lnk P) (h : Bool) :
   ecProg_take P β zf k
 
 /-- The rest of the EC gadget lies outside the ancillas. -/
-theorem instOf_ecLocB (k : Lnk P) {a : ℕ} (ha : a < 56) : instOf P (ecLocB P zf k a).1 = none := by
+theorem instOf_ecLocB (k : Lnk P) {a : ℕ} (ha : a < 42) : instOf P (ecLocB P zf k a).1 = none := by
   have he : ecAncN (100 + a) = none := by
     unfold ecAncN
     split_ifs <;> first | rfl | omega
@@ -199,8 +199,8 @@ theorem instOf_ecLocA (k : Lnk P) {a : ℕ} (ha : a < 100) :
     cases b <;> rfl
 
 theorem chInst_ecLocA (k : Lnk P) {a : ℕ} (ha : a < 99) : chInst (ecLocA P zf k a).1 = [] := by
-  have h : a % 156 ≠ 99 := by
-    rw [Nat.mod_eq_of_lt (show a < 156 by omega)]
+  have h : a % 142 ≠ 99 := by
+    rw [Nat.mod_eq_of_lt (show a < 142 by omega)]
     omega
   simp [ecLocA, ecSiteN, DagExRec.Site.ec, chInst, h]
 
@@ -244,7 +244,7 @@ theorem deadOK_ecLocA (k : Lnk P) {d : FQ P → Bool}
 theorem deadOK_ecLocB (k : Lnk P) {d : FQ P → Bool}
     (hd : ∀ n, ecU n = true →
       d (at7 (ecBlk k.val.2 k) n) = decide (21 ≤ n ∧ n < 28 ∨ 35 ≤ n ∧ n < 42)) :
-    CSSTower.DeadOK ((List.range 56).map (ecLocB P zf k)) d := by
+    CSSTower.DeadOK ((List.range 42).map (ecLocB P zf k)) d := by
   refine deadOK_place _ (injOn_ecι P k) (fun a => ecSiteN P k (100 + a))
     (fun a => (ecSegB (zf k)).getD a (.restG 0)) _ (fun a ha n hn => ?_)
     ((List.range 7).map (21 + ·) ++ (List.range 7).map (35 + ·)) d (fun n hn => ?_) ?_
@@ -289,7 +289,7 @@ theorem deadOK_attProg_ec (k : Lnk P) (h : Bool) :
   · have e' : ((List.range 100).filter fun a => ecAncN a == some h).map
         (fun a => (ecSegA (zf k)).getD a (.restG 0)) =
         ((List.range 100).filter fun a => ecAncN a == some h).map
-          fun a => (ecS 0 0 (zf k)).getD a (.restG 0) :=
+          fun a => (ec 0 0 (zf k)).getD a (.restG 0) :=
       List.map_congr_left fun a ha => getD_ecSegA _ (List.mem_range.mp (List.mem_filter.mp ha).1)
     rw [e']
     exact ecInst_dead (zf k) h

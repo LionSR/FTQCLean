@@ -10,7 +10,7 @@ import FTQCLean.FT.Threshold.AGP.CSSAttemptsAcc
 
 The decoder of the simulation `FT(D)` of Aliferis, Gottesman and Preskill
 (arXiv:quant-ph/0504218, §§6.2, 8.3) reads the syndrome measurements of the EC gadgets (local
-locations `142–155`) and the measurement gadgets; no location of an attempt at an ancilla. So the
+locations `128–141`) and the measurement gadgets; no location of an attempt at an ancilla. So the
 record of `D` decoded from the record of `FT(D)` (`AGP.Compile.decRS`) depends only on the records
 of the sites outside the ancillas (`AGP.Compile.decRS_congr`), and so do the encoded choices
 (`AGP.Compile.acc_ftSel_congr`). The encoded choices move data blocks only
@@ -43,7 +43,7 @@ def AgreeOff (r r' : Site P → Bool) : Prop :=
 variable {P}
 
 /-- The syndrome measurements of the EC gadgets belong to no ancilla. -/
-theorem instOf_ec_of_le (k : Lnk P) (e : Fin 156) (he : 100 ≤ e.val) :
+theorem instOf_ec_of_le (k : Lnk P) (e : Fin 142) (he : 100 ≤ e.val) :
     instOf P (DagExRec.Site.ec k e) = none := by
   have h : ecAncN e.val = none := by
     unfold ecAncN
@@ -201,10 +201,10 @@ theorem lastOK_ecProg (k : Lnk P) :
     LastOK (fun y => instOf P y.1 = none) (ecProg P β zf k) := by
   intro y hy
   rw [List.getLast?_eq_getElem?] at hy
-  have hl : (ecProg P β zf k).length = 156 := by simp [ecProg]
+  have hl : (ecProg P β zf k).length = 142 := by simp [ecProg]
   rw [hl] at hy
-  have h155 : 155 < (ecProg P β zf k).length := by rw [hl]; norm_num
-  rw [List.getElem?_eq_getElem h155, Option.some_inj] at hy
+  have h141 : 141 < (ecProg P β zf k).length := by rw [hl]; norm_num
+  rw [List.getElem?_eq_getElem h141, Option.some_inj] at hy
   subst hy
   simp only [ecProg, List.getElem_map, List.getElem_finRange]
   exact instOf_ec_of_le k _ (by simp)

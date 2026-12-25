@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.BlossomPotential
+import FTQCLean.ForMathlib.Computability.Costed
 
 /-!
 # Edmonds' algorithm with explicit data structures: the state
@@ -24,6 +25,25 @@ node.
 * `Edmonds.Blossom.Impl.Conc`: the state of the implementation; `Conc.abs` is the state of
   Algorithm 17.6 it represents.
 * `Edmonds.Blossom.Impl.Rel`: the invariants relating the arrays to the represented state.
+* `Edmonds.Blossom.Impl.pickC`, `argminLC`, `foldOptC`, `lminC`, `mateOfC`, `Conc.slkC`: the
+  least elements and slacks computed with their operation count (see the cost model below).
+
+## Cost model
+
+The operations of the implementation are written in `Costed`, from elementary operations
+(`Costed.op`, one operation each) and passes over lists, in which each element costs one
+operation besides the computation done on it (`Costed.foldlC`, `Costed.findC`,
+`Costed.filterC`, `Costed.tab`). The elementary operations are: a read or a write of an entry of
+one of the arrays of `Conc` (a vertex-indexed array has a slot for each vertex, a node-indexed
+array one for each node, and the arrays of a cycle one for each position on it); a read of the
+label of a node (whether it is a blossom, a surface, outer or inner node); a read of the
+adjacency or the weight matrix of the graph, or of the `n × n` membership matrix of a matching
+built in a step; an arithmetic operation or a comparison of numbers; and an equality test of
+vertices or of nodes. A node is named by an identifier; here the identifier is its vertex set.
+Updating an array in place at a finite set of entries costs one write for each besides the
+computation of the new entries (`Costed.patch`), and changing the labels of a finite set of nodes
+costs one write for each (`Costed.union`, `Costed.sdiff`). A test whether a vertex lies in a node
+scans the node (`Costed.mem`). The cost of an operation is the count its code produces.
 -/
 
 namespace Edmonds
@@ -358,7 +378,7 @@ end Arg
 
 /-! ### The state of the implementation -/
 
-variable {V : Type*} [DecidableEq V]
+variable {V : Type} [DecidableEq V]
 
 /-- The state of the implementation of Algorithm 17.6: the arrays of the standard cubic
 implementation. The fields `x`, `Ω`, `z`, `cyc`, `S`, `r`, `O`, `I` are those of
@@ -700,6 +720,202 @@ theorem lab_of_mate (h : Rel E w c) {a b : V} (hab : c.mate a = some b)
 end Rel
 
 end Consequences
+
+/-! ### Least elements and slacks with their operation count -/
+
+section Costed
+
+open Costed
+
+variable {α β κ : Type}
+
+/-- `pick` with the values computed: the two values and a comparison. -/
+def pickC (f : α → Costed ℚ) (o : Option α) (a : α) : Costed (Option α) :=
+  match o with
+  | none => op (some a)
+  | some b => do
+    let fa ← f a
+    let fb ← f b
+    let lt ← op (decide (fa < fb))
+    op (if lt then some a else some b)
+
+theorem pickC_val (f : α → Costed ℚ) (o : Option α) (a : α) :
+    (pickC f o a).val = pick (fun a => (f a).val) o a := by
+  cases o <;> simp [pickC, pick]
+
+theorem pickC_cost_le (f : α → Costed ℚ) (o : Option α) (a : α) {k : ℕ}
+    (hf : ∀ a, (f a).cost ≤ k) : (pickC f o a).cost ≤ 2 * k + 2 := by
+  cases o with
+  | none => simp [pickC]
+  | some b =>
+    have h1 := hf a
+    have h2 := hf b
+    simp only [pickC, bind_cost, op_cost]
+    omega
+
+/-- `argminL` with the test and the values computed, in one pass over the list. -/
+def argminLC (l : List α) (Q : α → Costed Bool) (f : α → Costed ℚ) (o : Option α) :
+    Costed (Option α) :=
+  foldlC (fun o a => do
+    let q ← Q a
+    if q then pickC f o a else pure o) l o
+
+theorem argminLC_val (l : List α) (Q : α → Costed Bool) (f : α → Costed ℚ) (o : Option α)
+    (Q' : α → Prop) [DecidablePred Q'] (hQ : ∀ a, (Q a).val = decide (Q' a)) :
+    (argminLC l Q f o).val = argminL l Q' (fun a => (f a).val) o := by
+  simp only [argminLC, foldlC_val, argminL]
+  congr 1
+  funext o a
+  simp only [bind_val, hQ]
+  by_cases h : Q' a <;> simp [h, pickC_val]
+
+theorem argminLC_cost_le (l : List α) (Q : α → Costed Bool) (f : α → Costed ℚ) (o : Option α)
+    {kq kf : ℕ} (hQ : ∀ a ∈ l, (Q a).cost ≤ kq) (hf : ∀ a, (f a).cost ≤ kf) :
+    (argminLC l Q f o).cost ≤ l.length * (kq + 2 * kf + 3) := by
+  refine foldlC_cost_le _ (k := kq + 2 * kf + 2) (fun o a ha => ?_) o
+  simp only [bind_cost]
+  have h1 := hQ a ha
+  have h2 := pickC_cost_le f o a hf
+  rw [Costed.ite_cost]
+  split_ifs
+  · omega
+  · simp only [pure_cost]; omega
+
+/-- `foldOpt` with the test, the least elements and the values computed, in one pass over the
+list. -/
+def foldOptC (l : List κ) (R : κ → Costed Bool) (g : κ → Costed (Option α)) (h : κ → α → β)
+    (f : β → Costed ℚ) (o : Option β) : Costed (Option β) :=
+  foldlC (fun o k => do
+    let r ← R k
+    if r then do
+      let ga ← g k
+      match ga with
+      | none => pure o
+      | some a => pickC f o (h k a)
+    else pure o) l o
+
+theorem foldOptC_val (l : List κ) (R : κ → Costed Bool) (g : κ → Costed (Option α))
+    (h : κ → α → β) (f : β → Costed ℚ) (o : Option β) (R' : κ → Prop) [DecidablePred R']
+    (hR : ∀ k, (R k).val = decide (R' k)) :
+    (foldOptC l R g h f o).val = foldOpt l R' (fun k => (g k).val) h (fun b => (f b).val) o := by
+  simp only [foldOptC, foldlC_val, foldOpt]
+  congr 1
+  funext o k
+  simp only [bind_val, hR]
+  by_cases hk : R' k
+  · simp only [hk, decide_true, ↓reduceIte, bind_val]
+    cases (g k).val <;> simp [pickC_val]
+  · simp [hk]
+
+theorem foldOptC_cost_le (l : List κ) (R : κ → Costed Bool) (g : κ → Costed (Option α))
+    (h : κ → α → β) (f : β → Costed ℚ) (o : Option β) {kr kg kf : ℕ}
+    (hR : ∀ k ∈ l, (R k).cost ≤ kr) (hg : ∀ k ∈ l, (g k).cost ≤ kg) (hf : ∀ b, (f b).cost ≤ kf) :
+    (foldOptC l R g h f o).cost ≤ l.length * (kr + kg + 2 * kf + 3) := by
+  refine foldlC_cost_le _ (k := kr + kg + 2 * kf + 2) (fun o k hk => ?_) o
+  simp only [bind_cost]
+  have h1 := hR k hk
+  have h2 := hg k hk
+  rw [Costed.ite_cost]
+  split_ifs
+  · simp only [bind_cost]
+    cases hgk : (g k).val with
+    | none => simp only [pure_cost]; omega
+    | some a =>
+      have h3 := pickC_cost_le f o (h k a) hf
+      simp only
+      omega
+  · simp only [pure_cost]; omega
+
+/-- `lmin` with the values computed, in one pass over the list: one comparison an element. -/
+def lminC (l : List α) (f : α → Costed (Option ℚ)) (o : Option ℚ) : Costed (Option ℚ) :=
+  foldlC (fun o a => do
+    let q ← f a
+    op (ominStep (fun _ : Unit => q) o ())) l o
+
+theorem lminC_val (l : List α) (f : α → Costed (Option ℚ)) (o : Option ℚ) :
+    (lminC l f o).val = lmin l (fun a => (f a).val) o := by
+  simp only [lminC, foldlC_val, bind_val, op_val]
+  rfl
+
+theorem lminC_cost_le (l : List α) (f : α → Costed (Option ℚ)) (o : Option ℚ) {k : ℕ}
+    (hf : ∀ a ∈ l, (f a).cost ≤ k) : (lminC l f o).cost ≤ l.length * (k + 2) := by
+  refine foldlC_cost_le _ (k := k + 1) (fun o a ha => ?_) o
+  have := hf a ha
+  simp only [bind_cost, op_cost]
+  omega
+
+/-- `mateOf` with one read of the membership matrix of `M` for each vertex scanned. -/
+def mateOfC (vs : List V) (M : Finset (Sym2 V)) (u : V) : Costed (Option V) :=
+  findC (fun v => op (decide (s(u, v) ∈ M))) vs
+
+theorem mateOfC_val (vs : List V) (M : Finset (Sym2 V)) (u : V) :
+    (mateOfC vs M u).val = mateOf vs M u := by
+  simp [mateOfC, mateOf]
+
+theorem mateOfC_cost_le (vs : List V) (M : Finset (Sym2 V)) (u : V) :
+    (mateOfC vs M u).cost ≤ vs.length * 2 :=
+  findC_cost_le _ fun _ _ => le_refl 1
+
+namespace Conc
+
+variable (w : Sym2 V → ℚ) (c : Conc V)
+
+/-- The slack of an edge: three reads and two arithmetic operations. -/
+def slkC (a b : V) : Costed ℚ := do
+  let xa ← op (c.x a)
+  let xb ← op (c.x b)
+  let we ← op (w s(a, b))
+  let t ← op (xa + xb)
+  op (t - we)
+
+omit [DecidableEq V] in
+@[simp] theorem slkC_val (a b : V) : (c.slkC w a b).val = c.slk w a b := rfl
+
+omit [DecidableEq V] in
+@[simp] theorem slkC_cost (a b : V) : (c.slkC w a b).cost = 5 := rfl
+
+end Conc
+
+omit [DecidableEq V] in
+theorem card_le_length [Fintype V] {vs : List V} (hvs : ∀ v, v ∈ vs) :
+    Fintype.card V ≤ vs.length := by
+  classical
+  rw [← card_univ]
+  exact (card_le_card fun v _ => List.mem_toFinset.mpr (hvs v)).trans (List.toFinset_card_le vs)
+
+theorem Rel.card_I_le [Fintype V] {E : Finset (Sym2 V)} {w : Sym2 V → ℚ} {c : Conc V}
+    (hR : Rel E w c) {vs : List V} (hvs : ∀ v, v ∈ vs) : c.I.card ≤ vs.length :=
+  (card_le_card hR.inv.I_sub).trans (hR.inv.card_S_le.trans (card_le_length hvs))
+
+/-- The sub-nodes of a blossom partition its vertices. -/
+theorem sum_card_C {E : Finset (Sym2 V)} {T : Sym2 V → Prop}
+    {Ω : Finset (Finset V)} {cyc : Finset V → Cyc V} (h : WF E T Ω cyc) {B : Finset V}
+    (hB : B ∈ Ω) : ∑ i ∈ range (cyc B).n, ((cyc B).C i).card = B.card := by
+  conv_rhs => rw [h.union B hB]
+  rw [card_biUnion]
+  intro i hi i' hi' hne
+  exact disjoint_left.mpr fun v hv hv' => hne (h.disj B hB i (mem_range.mp hi) i'
+    (mem_range.mp hi') v hv hv')
+
+/-- A blossom has at least as many vertices as sub-nodes. -/
+theorem n_le_card {E : Finset (Sym2 V)} {T : Sym2 V → Prop}
+    {Ω : Finset (Finset V)} {cyc : Finset V → Cyc V} (h : WF E T Ω cyc) {B : Finset V}
+    (hB : B ∈ Ω) : (cyc B).n ≤ B.card := by
+  have := sum_le_sum fun i (hi : i ∈ range (cyc B).n) => Nat.one_le_iff_ne_zero.mpr
+    (card_pos.mpr (h.node_nonempty (h.node B hB i (mem_range.mp hi)))).ne'
+  rw [sum_card_C h hB] at this
+  simpa using this
+
+theorem Rel.exists_top_eq [Fintype V] {E : Finset (Sym2 V)} {w : Sym2 V → ℚ} {c : Conc V}
+    (hR : Rel E w c) {X : Finset V} (hX : X ∈ c.S) : ∃ a, c.top a = X := by
+  obtain ⟨a, ha⟩ := hR.inv.wf.node_nonempty (hR.inv.S_node X hX)
+  exact ⟨a, hR.top_eq hX ha⟩
+
+theorem Rel.card_O_le [Fintype V] {E : Finset (Sym2 V)} {w : Sym2 V → ℚ} {c : Conc V}
+    (hR : Rel E w c) {vs : List V} (hvs : ∀ v, v ∈ vs) : c.O.card ≤ vs.length :=
+  (card_le_card hR.inv.O_sub).trans (hR.inv.card_S_le.trans (card_le_length hvs))
+
+end Costed
 
 end Impl
 

@@ -28,7 +28,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V]
+variable {V : Type} [DecidableEq V]
 
 /-- The base of a blossom is the only sub-node whose two cycle edges are unmatched. -/
 theorem fitsAt_base_unique {M : Finset (Sym2 V)} {B : Finset V} {cy : Cyc V} {j₀ : ℕ}
@@ -130,11 +130,6 @@ def expand (c : Conc V) (B : Finset V) : Conc V :=
 def expandU (c : Conc V) (B : Finset V) : List V :=
   expandUOf vs c B (expandBase c B (expandPath c B).1 (expandPath c B).2.1
     (expandPath c B).2.2.1 (expandPath c B).2.2.2)
-
-/-- The operations charged for expanding a blossom on `n` vertices with `u` new outer vertices:
-the two scans of the cycle (`3 n`), the path and its parent edges (`3 n`), the new stacks and
-the new outer vertices (`4 n`), and the update of the slack arrays. -/
-def expandCost (n u : ℕ) : ℕ := 10 * n + outerCost n u
 
 /-- The ranks of the tree after expanding `B` along the path `π`: the nodes of the path are
 ranked just above the rank of `B`, in their order along the path. -/
@@ -561,6 +556,24 @@ theorem expand_H2 (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) {B : Fin
   rw [((mem_expandUOf hvs).mp hu).1] at h
   exact hR.inv.OI _ h hI
 
+theorem expand_H3 {c : Conc V} (hR : Rel E w c) {B : Finset V} (hBΩ : B ∈ c.Ω)
+    (hI : B ∈ c.I) {m : ℕ} {π : ℕ → ℕ} {ps pt : ℕ → V}
+    (htopC : ∀ i < (c.cyc B).n, ∀ u ∈ (c.cyc B).C i,
+      (expandBase c B m π ps pt).top u = (c.cyc B).C i)
+    (htopB : ∀ u, u ∉ B → (expandBase c B m π ps pt).top u = c.top u) :
+    ∀ X ∈ c.O, X ∈ (expandBase c B m π ps pt).O → ∀ a',
+      (expandBase c B m π ps pt).top a' = X ↔ c.top a' = X := by
+  have hBS : B ∈ c.S := hR.inv.I_sub hI
+  have wf : WF E (Tight w c.abs) c.Ω c.cyc := hR.inv.wf
+  intro X hXO _ a'
+  by_cases ha : a' ∈ B
+  · obtain ⟨i, hi, hai⟩ := wf.exists_idx hBΩ ha
+    rw [htopC i hi a' hai, hR.top_eq hBS ha]
+    constructor
+    · intro h; exact absurd (h ▸ hR.inv.O_sub hXO) (cyc_C_notMem_S hR hBΩ hBS hi)
+    · intro h; exact absurd (h ▸ hXO) fun h' => hR.inv.OI _ h' hI
+  · rw [htopB _ ha]
+
 /-- The slack arrays after expanding a blossom. -/
 theorem expand_slack (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (hO : c.O.Nonempty)
     {B : Finset V} (hBΩ : B ∈ c.Ω) (hI : B ∈ c.I) {m : ℕ} {π : ℕ → ℕ} {ps pt : ℕ → V}
@@ -573,27 +586,19 @@ theorem expand_slack (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (hO :
   have hBS : B ∈ c.S := hR.inv.I_sub hI
   have wf : WF E (Tight w c.abs) c.Ω c.cyc := hR.inv.wf
   refine slackOK_addOuter hvs rfl (expand_H1 hvs hR hBΩ hI hπ htopB) (expand_H2 hvs hR hI _)
-    ?_ ?_ (hR.slack hO)
-  · intro X hXO _ a'
-    by_cases ha : a' ∈ B
-    · obtain ⟨i, hi, hai⟩ := wf.exists_idx hBΩ ha
-      rw [htopC i hi a' hai, hR.top_eq hBS ha]
-      constructor
-      · intro h; exact absurd (h ▸ hR.inv.O_sub hXO) (cyc_C_notMem_S hR hBΩ hBS hi)
-      · intro h; exact absurd (h ▸ hXO) fun h' => hR.inv.OI _ h' hI
-    · rw [htopB _ ha]
-  · rintro X hX hXO v - - - a' ⟨-, ha, haU⟩
-    apply haU
-    rw [mem_expandUOf hvs]
-    refine ⟨?_, ha ▸ hX⟩
-    change X ∈ c.O ∪ _ at hX
-    rcases mem_union.mp hX with h | h
-    · exact absurd h hXO
-    · obtain ⟨t, ht, rfl⟩ := mem_image.mp h
-      have hmem' := hmem a'
-      rw [ha] at hmem'
-      exact hR.top_eq hBS (wf.C_subset hBΩ (hπ t (by
-        have := mem_range.mp (mem_filter.mp ht).1; omega)) hmem')
+    (expand_H3 hR hBΩ hI htopC htopB) ?_ (hR.slack hO)
+  rintro X hX hXO v - - - a' ⟨-, ha, haU⟩
+  apply haU
+  rw [mem_expandUOf hvs]
+  refine ⟨?_, ha ▸ hX⟩
+  change X ∈ c.O ∪ _ at hX
+  rcases mem_union.mp hX with h | h
+  · exact absurd h hXO
+  · obtain ⟨t, ht, rfl⟩ := mem_image.mp h
+    have hmem' := hmem a'
+    rw [ha] at hmem'
+    exact hR.top_eq hBS (wf.C_subset hBΩ (hπ t (by
+      have := mem_range.mp (mem_filter.mp ht).1; omega)) hmem')
 
 set_option linter.longDeclaration false in
 /-- Expanding a blossom along an even path of its cycle that satisfies the conditions of the step
@@ -613,7 +618,9 @@ theorem expand_assemble (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodu
     Rel E w (expandWith E w vs c B m π ps pt) ∧
       Step E w c.abs (expandWith E w vs c B m π ps pt).abs ∧
       outN (expandWith E w vs c B m π ps pt).abs +
-          (expandUOf vs c B (expandBase c B m π ps pt)).length = outN c.abs := by
+          (expandUOf vs c B (expandBase c B m π ps pt)).length = outN c.abs ∧
+      ((expandBase c B m π ps pt).O \ c.O).card ≤
+        (expandUOf vs c B (expandBase c B m π ps pt)).length := by
   have hO : c.O.Nonempty := ⟨_, hr⟩
   obtain ⟨rk, hT⟩ := hR.tree hO
   have hBS : B ∈ c.S := hR.inv.I_sub hI
@@ -656,7 +663,8 @@ theorem expand_assemble (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodu
       fun _ => expand_slack hvs hR hO hBΩ hI hπ htopC htopB hst.mem_top⟩
   exact ⟨hRel, hstep', outN_add (show (expandUOf vs c B _).Nodup from hnd.filter _)
     (fun _ => hR.mem_Overt) (fun _ => hRel.mem_Overt) (expand_H1 hvs hR hBΩ hI hπ htopB)
-    (expand_H2 hvs hR hI _)⟩
+    (expand_H2 hvs hR hI _), card_sdiff_O_le (fun X hX => hRel.exists_top_eq (hRel.inv.O_sub hX))
+    (expand_H1 hvs hR hBΩ hI hπ htopB) (expand_H3 hR hBΩ hI htopC htopB) subset_union_left⟩
 
 /-- **Expanding a blossom.** On a state with the invariants and an admissible tree, an inner
 blossom `B` of weight `0`, the arrays after `expand` represent the step
@@ -666,7 +674,9 @@ theorem expand_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {
     (hR : Rel E w c) (hr : c.top c.r ∈ c.O) (hxr : 0 < c.x c.r) {B : Finset V}
     (hBΩ : B ∈ c.Ω) (hI : B ∈ c.I) (hz : c.z B = 0) :
     Rel E w (expand E w vs c B) ∧ Step E w c.abs (expand E w vs c B).abs ∧
-      outN (expand E w vs c B).abs + (expandU vs c B).length = outN c.abs := by
+      outN (expand E w vs c B).abs + (expandU vs c B).length = outN c.abs ∧
+      ((expandBase c B (expandPath c B).1 (expandPath c B).2.1 (expandPath c B).2.2.1
+        (expandPath c B).2.2.2).O \ c.O).card ≤ (expandU vs c B).length := by
   have hO : c.O.Nonempty := ⟨_, hr⟩
   obtain ⟨rk, hT⟩ := hR.tree hO
   have hv := hR.valid hr hxr
@@ -699,6 +709,347 @@ theorem expand_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {
   exact expand_assemble hE hvs hnd hR hr hBΩ hI hz hπ hπinj hπ0' hps hpt hpe hptT hpalt hend hstep
 
 end Spec
+
+/-! ### Expanding with its operation count -/
+
+section Costed
+
+open Costed
+
+/-- The test of the first scan of `expandIdx`: the membership of a vertex in a sub-node, one
+operation for each of its vertices. -/
+def expandTest1C (cy : Cyc V) (x : V) (i : ℕ) : Costed Bool := do
+  let X ← op (cy.C i)
+  mem x X
+
+/-- The test of the second scan of `expandIdx`: neither cycle edge at a sub-node is matched. -/
+def expandTest2C (c : Conc V) (cy : Cyc V) (i : ℕ) : Costed Bool := do
+  let ip ← op (prv cy.n i)
+  let a1 ← op (cy.a ip)
+  let b1 ← op (cy.b ip)
+  let m1 ← op (c.mate a1)
+  let e1 ← op (decide (m1 ≠ some b1))
+  let a2 ← op (cy.a i)
+  let b2 ← op (cy.b i)
+  let m2 ← op (c.mate a2)
+  let e2 ← op (decide (m2 ≠ some b2))
+  op (e1 && e2)
+
+/-- `expandIdx` with its operation count: two scans of the cycle. -/
+def expandIdxC (c : Conc V) (B : Finset V) : Costed (ℕ × ℕ) := do
+  let cy ← op (c.cyc B)
+  let p ← op (c.par B)
+  let o1 ← findC (expandTest1C cy p.2) (List.range cy.n)
+  let o2 ← findC (expandTest2C c cy) (List.range cy.n)
+  let α ← op (o1.getD 0)
+  let j ← op (o2.getD 0)
+  pure (α, j)
+
+/-- An index of the even path through a blossom, `ev` the parity of the distance. -/
+def cycPathIdxC (n α : ℕ) (ev : Bool) (t : ℕ) : Costed ℕ :=
+  if ev then do
+    let le ← op (decide (t ≤ α))
+    if le then op (α - t) else do
+      let s ← op (α + n)
+      op (s - t)
+  else do
+    let s ← op (α + t)
+    let lt ← op (decide (s < n))
+    if lt then pure s else op (s - n)
+
+/-- An end of an edge of the even path, read from the array `π` of its indices. -/
+def cycPathEndC (π : ℕ → ℕ) (ev : Bool) (f g : ℕ → V) (t : ℕ) : Costed V :=
+  if ev then do
+    let i ← op (π (t + 1))
+    op (f i)
+  else do
+    let i ← op (π t)
+    op (g i)
+
+/-- The half-length of the even path and the parity of the distance from `j` to `α`. -/
+def pathLenC (n j α : ℕ) : Costed (ℕ × Bool) := do
+  let s1 ← op (α + n)
+  let s2 ← op (s1 - j)
+  let d ← op (s2 % n)
+  let ev ← op (decide (Even d))
+  let m ← if ev then op (d / 2) else do
+    let s ← op (n - d)
+    op (s / 2)
+  pure (m, ev)
+
+/-- The arrays of the indices and of the ends of the edges of the even path. -/
+def pathArrC (cy : Cyc V) (α m : ℕ) (ev : Bool) : Costed ((ℕ → ℕ) × (ℕ → V) × (ℕ → V)) := do
+  let π ← tab (List.range (2 * m + 1)) (cycPathIdxC cy.n α ev)
+  let ps ← tab (List.range (2 * m)) (cycPathEndC π ev cy.b cy.a)
+  let pt ← tab (List.range (2 * m)) (cycPathEndC π ev cy.a cy.b)
+  pure (π, ps, pt)
+
+/-- `expandPath` from the two indices. -/
+def expandPathC (cy : Cyc V) (j α : ℕ) : Costed (ℕ × (ℕ → ℕ) × (ℕ → V) × (ℕ → V)) := do
+  let q ← pathLenC cy.n j α
+  let r ← pathArrC cy α q.1 q.2
+  pure (q.1, r)
+
+/-- The parent edges after the expansion: one write at the node of each position of the path,
+from the last position to the first. -/
+def expandParC (c : Conc V) (B : Finset V) (cy : Cyc V) (m : ℕ) (π : ℕ → ℕ) (ps pt : ℕ → V) :
+    Costed (Finset V → V × V) :=
+  foldlC (fun g t => do
+    let i ← op (π t)
+    let X ← op (cy.C i)
+    let z ← op (decide (t = 0))
+    let e ← if z then op (c.par B) else do
+      let a ← op (ps (t - 1))
+      let b ← op (pt (t - 1))
+      pure (a, b)
+    op (Function.update g X e)) (List.range (2 * m + 1)).reverse c.par
+
+/-- The new stack of a vertex: `B` popped if it is on top. -/
+def expandStkC (c : Conc V) (B : Finset V) (v : V) : Costed (List (Finset V)) := do
+  let t ← op (c.top v)
+  let e ← op (decide (t = B))
+  let s ← op (c.stk v)
+  if e then op s.tail else pure s
+
+/-- `expandBase` with its operation count. -/
+def expandBaseC (c : Conc V) (B : Finset V) (cy : Cyc V) (m : ℕ) (π : ℕ → ℕ) (ps pt : ℕ → V) :
+    Costed (Conc V) := do
+  let Ω' ← op (c.Ω.erase B)
+  let S1 ← op (c.S.erase B)
+  let S' ← union S1 (cycNodes cy)
+  let O' ← union c.O (((range (2 * m + 1)).filter Odd).image fun t => cy.C (π t))
+  let I1 ← op (c.I.erase B)
+  let I' ← union I1 (((range (2 * m + 1)).filter Even).image fun t => cy.C (π t))
+  let stk' ← tab vs (expandStkC c B)
+  let par' ← expandParC c B cy m π ps pt
+  pure { c with Ω := Ω', S := S', O := O', I := I', stk := stk', par := par' }
+
+/-- The test for a new outer vertex of an expansion. -/
+def expandUTest (c : Conc V) (B : Finset V) (c1 : Conc V) (v : V) : Costed Bool := do
+  let t ← op (c.top v)
+  let e ← op (decide (t = B))
+  let t1 ← op (c1.top v)
+  let bO ← op (decide (t1 ∈ c1.O))
+  op (e && bO)
+
+/-- `expand` with its operation count. -/
+def expandC (c : Conc V) (B : Finset V) : Costed (Conc V) := do
+  let p ← expandIdxC c B
+  let cy ← op (c.cyc B)
+  let q ← expandPathC cy p.2 p.1
+  let c1 ← expandBaseC vs c B cy q.1 q.2.1 q.2.2.1 q.2.2.2
+  let Ul ← filterC (expandUTest c B c1) vs
+  let N ← sdiff c1.O c.O
+  addOuterC E w c c1 vs Ul N fun _ _ => op none
+
+variable {E w vs}
+
+theorem expandIdxC_val (c : Conc V) (B : Finset V) : (expandIdxC c B).val = expandIdx c B := by
+  simp [expandIdxC, expandIdx, expandTest1C, expandTest2C]
+  rfl
+
+theorem pathLenC_val (n j α : ℕ) :
+    (pathLenC n j α).val = (cycPathLen n j α, decide (Even (off n j α))) := by
+  have hd : (α + n - j) % n = off n j α := rfl
+  by_cases he : Even (off n j α) <;> simp [pathLenC, cycPathLen, hd, he]
+
+theorem pathLenC_cost_le (n j α : ℕ) : (pathLenC n j α).cost ≤ 6 := by
+  simp only [pathLenC, bind_cost, op_cost]
+  split <;> simp
+
+theorem expandPathC_val (c : Conc V) (B : Finset V) :
+    (expandPathC (c.cyc B) (expandIdx c B).2 (expandIdx c B).1).val = expandPath c B := by
+  simp only [expandPathC, pathArrC, bind_val, pure_val, tab_val, pathLenC_val, expandPath]
+  generalize (expandIdx c B).2 = j
+  generalize (expandIdx c B).1 = α
+  generalize (c.cyc B) = cy
+  refine Prod.ext rfl (Prod.ext ?_ (Prod.ext ?_ ?_))
+  · funext t
+    by_cases he : Even (off cy.n j α)
+    · by_cases ht : t ≤ α <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+    · by_cases ht : α + t < cy.n <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+  · funext t
+    by_cases he : Even (off cy.n j α)
+    · simp only [cycPathEndC, cycPathSrc, he, decide_true, ↓reduceIte, bind_val, op_val]
+      congr 1
+      by_cases ht : t + 1 ≤ α <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+    · simp only [cycPathEndC, cycPathSrc, he, decide_false, Bool.false_eq_true, ↓reduceIte,
+        bind_val, op_val]
+      congr 1
+      by_cases ht : α + t < cy.n <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+  · funext t
+    by_cases he : Even (off cy.n j α)
+    · simp only [cycPathEndC, cycPathTgt, he, decide_true, ↓reduceIte, bind_val, op_val]
+      congr 1
+      by_cases ht : t + 1 ≤ α <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+    · simp only [cycPathEndC, cycPathTgt, he, decide_false, Bool.false_eq_true, ↓reduceIte,
+        bind_val, op_val]
+      congr 1
+      by_cases ht : α + t < cy.n <;> simp [cycPathIdxC, cycPathIdx, he, ht]
+
+omit [DecidableEq V] in
+theorem pathArrC_cost_le (cy : Cyc V) (α m : ℕ) (ev : Bool) :
+    (pathArrC cy α m ev).cost ≤ 20 * m + 4 := by
+  have h1 := tab_cost_le (List.range (2 * m + 1)) (cycPathIdxC cy.n α ev) (k := 3) fun t _ => by
+    unfold cycPathIdxC
+    split
+    · simp only [bind_cost, op_cost]
+      split <;> simp
+    · simp only [bind_cost, op_cost]
+      split <;> simp
+  have hE : ∀ (π : ℕ → ℕ) (f g : ℕ → V) t, (cycPathEndC π ev f g t).cost ≤ 2 := by
+    intro π f g t
+    unfold cycPathEndC
+    split <;> simp
+  have h2 := tab_cost_le (List.range (2 * m))
+    (cycPathEndC (tab (List.range (2 * m + 1)) (cycPathIdxC cy.n α ev)).val ev cy.b cy.a)
+    (k := 2) fun t _ => hE _ _ _ t
+  have h3 := tab_cost_le (List.range (2 * m))
+    (cycPathEndC (tab (List.range (2 * m + 1)) (cycPathIdxC cy.n α ev)).val ev cy.a cy.b)
+    (k := 2) fun t _ => hE _ _ _ t
+  simp only [List.length_range] at h1 h2 h3
+  simp only [pathArrC, bind_cost, pure_cost]
+  omega
+
+omit [DecidableEq V] in
+theorem expandPathC_cost_le (cy : Cyc V) (j α : ℕ) :
+    (expandPathC cy j α).cost ≤ 20 * cycPathLen cy.n j α + 10 := by
+  have h1 := pathLenC_cost_le cy.n j α
+  have h2 := pathArrC_cost_le cy α (pathLenC cy.n j α).val.1 (pathLenC cy.n j α).val.2
+  simp only [pathLenC_val] at h2
+  simp only [expandPathC, bind_cost, pure_cost, pathLenC_val] at h1 ⊢
+  omega
+
+theorem foldl_update_reverse {β : Type} [DecidableEq β] {γ : Type} (key : ℕ → β) (val : ℕ → γ)
+    (l : List ℕ) (g0 : β → γ) (X : β) :
+    (l.reverse.foldl (fun g t => Function.update g (key t) (val t)) g0) X =
+      match l.find? (fun t => key t = X) with
+      | some t => val t
+      | none => g0 X := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    by_cases h : key a = X
+    · subst h
+      simp
+    · rw [Function.update_of_ne (Ne.symm h), ih]
+      simp [h]
+
+theorem expandParC_val (c : Conc V) (B : Finset V) (m : ℕ) (π : ℕ → ℕ) (ps pt : ℕ → V) :
+    (expandParC c B (c.cyc B) m π ps pt).val = expandPar c B m π ps pt := by
+  funext X
+  have h := foldl_update_reverse (fun t => (c.cyc B).C (π t))
+    (fun t => if t = 0 then c.par B else (ps (t - 1), pt (t - 1))) (List.range (2 * m + 1))
+    c.par X
+  have e : (expandParC c B (c.cyc B) m π ps pt).val =
+      (List.range (2 * m + 1)).reverse.foldl (fun g t => Function.update g ((c.cyc B).C (π t))
+        (if t = 0 then c.par B else (ps (t - 1), pt (t - 1)))) c.par := by
+    simp only [expandParC, foldlC_val, bind_val, op_val]
+    congr 1
+    funext g t
+    by_cases ht : t = 0 <;> simp [ht]
+  rw [e, h, expandPar, pathPos]
+  rcases hf : (List.range (2 * m + 1)).find? (fun t => decide ((c.cyc B).C (π t) = X)) with
+    _ | t
+  · rfl
+  · rcases t with _ | t <;> simp
+
+theorem expandBaseC_val (c : Conc V) (B : Finset V) (m : ℕ) (π : ℕ → ℕ) (ps pt : ℕ → V) :
+    (expandBaseC vs c B (c.cyc B) m π ps pt).val = expandBase c B m π ps pt := by
+  simp only [expandBaseC, bind_val, op_val, Costed.union_val, tab_val, pure_val, expandParC_val,
+    expandBase]
+  congr 1
+  funext v
+  by_cases h : c.top v = B <;> simp [expandStkC, h]
+
+theorem expandUTest_filter (c : Conc V) (B : Finset V) (c1 : Conc V) :
+    (filterC (expandUTest c B c1) vs).val = expandUOf vs c B c1 := by
+  simp only [filterC_val, expandUOf]
+  congr 1
+
+theorem expandC_val (c : Conc V) (B : Finset V) : (expandC E w vs c B).val = expand E w vs c B := by
+  simp only [expandC, bind_val, op_val, expandIdxC_val, expandPathC_val, Costed.sdiff_val]
+  rw [expandBaseC_val, expandUTest_filter,
+    addOuterC_val (base := fun _ _ => none) rfl fun _ _ => rfl]
+  rfl
+
+theorem cycPathLen_le {n j α : ℕ} (hn : 0 < n) : cycPathLen n j α ≤ n := by
+  have : off n j α < n := Nat.mod_lt _ hn
+  unfold cycPathLen
+  split_ifs <;> omega
+
+theorem expandBaseC_cost_le (c : Conc V) (B : Finset V) (cy : Cyc V) (m : ℕ) (π : ℕ → ℕ)
+    (ps pt : ℕ → V) :
+    (expandBaseC vs c B cy m π ps pt).cost ≤ cy.n + 18 * m + 5 * vs.length + 12 := by
+  have h1 := tab_cost_le vs (expandStkC c B) (k := 4) fun v _ => by
+    simp only [expandStkC, bind_cost, op_cost]
+    split <;> simp
+  have h2 := foldlC_cost_le (fun g t => (do
+    let i ← op (π t)
+    let X ← op (cy.C i)
+    let z ← op (decide (t = 0))
+    let e ← if z then op (c.par B) else do
+      let a ← op (ps (t - 1))
+      let b ← op (pt (t - 1))
+      pure (a, b)
+    op (Function.update g X e) : Costed (Finset V → V × V))) (l := (List.range (2 * m + 1)).reverse)
+    (k := 6) (fun g t _ => by
+      simp only [bind_cost, op_cost]
+      split <;> simp) c.par
+  have h3 : (cycNodes cy).card ≤ cy.n := card_image_le.trans (card_range _).le
+  have h4 : (((range (2 * m + 1)).filter Odd).image fun t => cy.C (π t)).card ≤ 2 * m + 1 :=
+    card_image_le.trans ((card_filter_le _ _).trans (card_range _).le)
+  have h5 : (((range (2 * m + 1)).filter Even).image fun t => cy.C (π t)).card ≤ 2 * m + 1 :=
+    card_image_le.trans ((card_filter_le _ _).trans (card_range _).le)
+  simp only [List.length_reverse, List.length_range] at h2
+  simp only [expandBaseC, expandParC, bind_cost, op_cost, union_cost, pure_cost]
+  omega
+
+theorem expandC_cost_le [Fintype V] (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup)
+    {c : Conc V} (hR : Rel E w c) (hr : c.top c.r ∈ c.O) (hxr : 0 < c.x c.r) {B : Finset V}
+    (hBΩ : B ∈ c.Ω) (hI : B ∈ c.I) (hz : c.z B = 0) :
+    (expandC E w vs c B).cost ≤ 400 * vs.length * ((expandU vs c B).length + 1) := by
+  have wf : WF E (Tight w c.abs) c.Ω c.cyc := hR.inv.wf
+  obtain ⟨-, -, -, hk⟩ := expand_spec hE hvs hnd hR hr hxr hBΩ hI hz
+  have hn1 : 1 ≤ vs.length := List.length_pos_of_mem (hvs c.r)
+  have hV := card_le_length hvs
+  have hO := hR.card_O_le hvs
+  have hsum := sum_card_C wf hBΩ
+  have hncB := n_le_card wf hBΩ
+  have hB : B.card ≤ vs.length := (card_le_univ B).trans hV
+  have hn0 : 0 < (c.cyc B).n := wf.n_pos hBΩ
+  have e1 : (expandIdxC c B).cost ≤ 15 * vs.length + 4 := by
+    have h1 := findC_cost_le_sum (expandTest1C (c.cyc B) (c.par B).2)
+      (l := List.range (c.cyc B).n) (g := fun i => ((c.cyc B).C i).card + 2)
+      fun i _ => by simp only [expandTest1C, bind_cost, op_cost, Costed.mem_cost, op_val]; omega
+    have h2 := findC_cost_le (expandTest2C c (c.cyc B)) (l := List.range (c.cyc B).n) (k := 10)
+      fun i _ => by simp [expandTest2C]
+    rw [sum_map_range] at h1
+    simp only [sum_add_distrib, sum_const, card_range, smul_eq_mul, mul_one, hsum,
+      List.length_range] at h1 h2
+    simp only [expandIdxC, bind_cost, op_cost, op_val, pure_cost]
+    omega
+  have e2 := expandPathC_cost_le (c.cyc B) (expandIdx c B).2 (expandIdx c B).1
+  have hm : cycPathLen (c.cyc B).n (expandIdx c B).2 (expandIdx c B).1 ≤ vs.length :=
+    (cycPathLen_le hn0).trans (hncB.trans hB)
+  simp only [expandC, bind_cost, op_cost, op_val, expandIdxC_val, expandPathC_val,
+    Costed.sdiff_cost, Costed.sdiff_val, expandBaseC_val, expandUTest_filter]
+  set P := expandPath c B with hP
+  set c1 := expandBase c B P.1 P.2.1 P.2.2.1 P.2.2.2
+  set u := (expandU vs c B).length
+  have hP1 : P.1 = cycPathLen (c.cyc B).n (expandIdx c B).2 (expandIdx c B).1 := rfl
+  have e3 := expandBaseC_cost_le (vs := vs) c B (c.cyc B) P.1 P.2.1 P.2.2.1 P.2.2.2
+  have e4 := filterC_cost_le (expandUTest c B c1) (l := vs) (k := 5) fun _ _ => by
+    simp [expandUTest]
+  have hU : (expandUOf vs c B c1).length = u := rfl
+  have e5 := addOuterC_cost_le (E := E) (w := w) (c := c) (c1 := c1) (vs := vs)
+    (Ul := expandUOf vs c B c1) (N := c1.O \ c.O) (baseC := fun _ _ => op none) (u := u)
+    (k := u) (kb := 1) rfl hU.le hO hk fun _ _ => le_refl 1
+  have f : u ≤ vs.length * u := Nat.le_mul_of_pos_left u hn1
+  linarith
+
+end Costed
 
 end Impl
 

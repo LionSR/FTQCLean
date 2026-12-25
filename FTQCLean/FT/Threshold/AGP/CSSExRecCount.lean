@@ -20,7 +20,7 @@ ancillas (Gottesman, eq. (14.33)). This file counts the pieces:
   ancilla of a preparation. A link from a measurement to a preparation carries an EC gadget whose
   ancillas count for both locations, so a measurement has at most `4` ancillas and a preparation
   at most `5`;
-* the rates with these counts are at most `50 720 q²` for `q ≤ 1 / 50720` and `N ≥ 3`
+* the rates with these counts are at most `38 925 q²` for `q ≤ 1 / 38925` and `N ≥ 3`
   (`AGP.Compile.rate_mInst_le`), so the enumerator of every location is
   (`AGP.Compile.enumerator_psft_le`).
 
@@ -32,7 +32,7 @@ ancillas (Gottesman, eq. (14.33)). This file counts the pieces:
 
 * `AGP.Compile.card_att_le`, `AGP.Compile.card_instFull_le`, `AGP.Compile.rate_mInst_le`.
 * `AGP.Compile.enumerator_psft_le`: the enumerator of every location of `C` is at most
-  `50 720 q²`.
+  `38 925 q²`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
 2026), Section 14.5.2 (eq. (14.33)), Theorem 14.6; P. Aliferis, D. Gottesman and J. Preskill,
@@ -58,63 +58,63 @@ def mInst {Q : Type} : CSSTower.Op Q → ℕ
   | .wait _ => 4
 
 open scoped Classical in
-/-- The rate of the measurement exRec with switch locations, with `4` ancillas. -/
-theorem rate_measS_four (x : Bool) {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q)
-    (hq : q ≤ 1 / 50720) :
-    ((((range 163 ×ˢ range 163).filter fun y =>
-      y.1 < y.2 ∧ (measSSpec x).IsMalignant {y.1, y.2}).card : ℝ) * q ^ 2 +
-      (Nat.choose 163 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ 4 + 4 * (50 * q) ^ N ≤
-      50720 * q ^ 2 := by
+/-- The rate of a measurement exRec with `4` ancillas is at most `600 q²`. -/
+theorem rate_meas_four (x : Bool) {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q)
+    (hq : q ≤ 1 / 36600) :
+    ((((range 149 ×ˢ range 149).filter fun y =>
+      y.1 < y.2 ∧ (measSpec x).IsMalignant {y.1, y.2}).card : ℝ) * q ^ 2 +
+      (Nat.choose 149 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ 4 + 4 * (50 * q) ^ N ≤ 600 * q ^ 2 := by
   cases x
-  · rw [card_measSZ, SwitchRates.choose_163_three]
-    have h := SwitchRates.rate_le_of (m := 4) (K := 409) (Cn := 708561) (B := 50720) hN hq0 hq
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · rw [card_measZ, choose_149_three]
+    have h := rate_le (m := 4) (K := 367) (Cn := 540274) (B := 600) hN hq0 hq
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     push_cast at h ⊢
     exact h
-  · rw [card_measSX, SwitchRates.choose_163_three]
-    have h := SwitchRates.rate_le_of (m := 4) (K := 577) (Cn := 708561) (B := 50720) hN hq0 hq
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · rw [card_measX, choose_149_three]
+    have h := rate_le (m := 4) (K := 493) (Cn := 540274) (B := 600) hN hq0 hq
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     push_cast at h ⊢
     exact h
 
 open scoped Classical in
-/-- The rate of the preparation exRec with switch locations, with `5` ancillas. -/
-theorem rate_prepS_five (x : Bool) {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q)
-    (hq : q ≤ 1 / 50720) :
-    ((((range 220 ×ˢ range 220).filter fun y =>
-      y.1 < y.2 ∧ (prepSSpec x).IsMalignant {y.1, y.2}).card : ℝ) * q ^ 2 +
-      (Nat.choose 220 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ 5 + 5 * (50 * q) ^ N ≤
-      50720 * q ^ 2 := by
+/-- The rate of a preparation exRec with `5` ancillas is at most `2 700 q²`. -/
+theorem rate_prep_five (x : Bool) {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q)
+    (hq : q ≤ 1 / 36600) :
+    ((((range 199 ×ˢ range 199).filter fun y =>
+      y.1 < y.2 ∧ (prepSpec x).IsMalignant {y.1, y.2}).card : ℝ) * q ^ 2 +
+      (Nat.choose 199 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ 5 + 5 * (50 * q) ^ N ≤ 2700 * q ^ 2 := by
   cases x
-  · rw [card_prepS0, SwitchRates.choose_220_three]
-    have h := SwitchRates.rate_le_of (m := 5) (K := 4152) (Cn := 1750540) (B := 50720) hN hq0 hq
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · rw [card_prep0, choose_199_three]
+    have h := rate_le (m := 5) (K := 2620) (Cn := 1293699) (B := 2700) hN hq0 hq
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     push_cast at h ⊢
     exact h
-  · rw [card_prepSP, SwitchRates.choose_220_three]
-    have h := SwitchRates.rate_le_of (m := 5) (K := 3648) (Cn := 1750540) (B := 50720) hN hq0 hq
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  · rw [card_prepP, choose_199_three]
+    have h := rate_le (m := 5) (K := 2368) (Cn := 1293699) (B := 2700) hN hq0 hq
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     push_cast at h ⊢
     exact h
 
 open scoped Classical in
 /-- **The rates of the exRecs of `FT(C)` with the ancillas counted on the wiring of `C`** are at
-most `50 720 q²` for `N ≥ 3` and `q ≤ 1 / 50720`. -/
+most `38 925 q²` for `N ≥ 3` and `q ≤ 1 / 38925`. -/
 theorem rate_mInst_le {Q : Type} (b : Bool) (op : CSSTower.Op Q) {N : ℕ} (hN : 3 ≤ N) {q : ℝ}
-    (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) :
+    (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) :
     ((((range (exSpec b op).n ×ˢ range (exSpec b op).n).filter fun x =>
       x.1 < x.2 ∧ (exSpec b op).IsMalignant {x.1, x.2}).card : ℝ) * q ^ 2 +
       (Nat.choose (exSpec b op).n 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ mInst op +
-      mInst op * (50 * q) ^ N ≤ 50720 * q ^ 2 := by
+      mInst op * (50 * q) ^ N ≤ 38925 * q ^ 2 := by
+  have hq' : q ≤ 1 / 36600 := hq.trans (by norm_num)
+  have hq2 : 0 ≤ q ^ 2 := sq_nonneg q
   cases op with
   | prep _ =>
-    have h := rate_prepS_five b hN hq0 hq
-    simp only [exSpec, n_prepSSpec, mInst, Nat.cast_ofNat]
+    have h := rate_prep_five b hN hq0 hq'
+    simp only [exSpec, n_prepSpec, mInst, Nat.cast_ofNat]
     linarith
   | cnot a c hac => exact SwitchRates.rate_exSpec_le b (.cnot a c hac) hN hq0 hq
   | meas _ =>
-    have h := rate_measS_four b hN hq0 hq
-    simp only [exSpec, n_measSSpec, mInst, Nat.cast_ofNat]
+    have h := rate_meas_four b hN hq0 hq'
+    simp only [exSpec, n_measSpec, mInst, Nat.cast_ofNat]
     linarith
   | wait q' => exact SwitchRates.rate_exSpec_le b (.wait q') hN hq0 hq
 
@@ -151,7 +151,7 @@ theorem eq_of_attOf {N : ℕ} {p : Σ _ : AInst C.prog, ℕ}
     rfl
 
 /-- **Every attempt of an ancilla of `FT(C)` has at most `50` locations**: an ancilla of an EC
-gadget has `50` of its `156` locations, the ancilla of a preparation `50` of its `64`. -/
+gadget has `50` of its `142` locations, the ancilla of a preparation `50` of its `57`. -/
 theorem card_att_le (N : ℕ) (p : Σ _ : AInst C.prog, ℕ) :
     #(PSWiring.att ecAnc (gadAnc C.prog) N p) ≤ 50 := by
   have hinj : Set.InjOn (locIdx (C := C))
@@ -161,7 +161,7 @@ theorem card_att_le (N : ℕ) (p : Σ _ : AInst C.prog, ℕ) :
       ((PSWiring.mem_att ecAnc (gadAnc C.prog)).mp (mem_coe.mp hs')) h
   obtain ⟨x, i⟩ := p
   rcases x with ⟨k, b⟩ | ⟨j, u⟩
-  · refine (card_le_card_of_injOn locIdx (t := (range 156).filter fun e => ecAncN e = some b)
+  · refine (card_le_card_of_injOn locIdx (t := (range 142).filter fun e => ecAncN e = some b)
       (fun s hs => ?_) hinj).trans (by cases b <;> decide)
     have hs' := (PSWiring.mem_att ecAnc (gadAnc C.prog)).mp (mem_coe.mp hs)
     rcases s with ⟨k', ⟨⟨e, a⟩, h⟩⟩ | ⟨j', ⟨⟨g, a⟩, h⟩⟩ <;>
@@ -273,12 +273,12 @@ variable (hMD : C.IsMeasDestructive) (W : C.L → Bool)
   (hW : ∀ j, W j = true → C.isMeasAt j = false ∧ ∀ k : C.Link, k.val.1 ≠ j)
 
 /-- **The enumerator of every location of `C`** in the level reduction of the simulation `FT(C)`
-with `M + 1 ≥ 3` attempts per ancilla is at most `50 720 q²` for `q ≤ 1 / 50720` (Gottesman,
+with `M + 1 ≥ 3` attempts per ancilla is at most `38 925 q²` for `q ≤ 1 / 38925` (Gottesman,
 eq. (14.33)), with idle locations `W`: an idle location has no malignant set, and only the term of
 its ancillas that fail every attempt. -/
-theorem enumerator_psftOn_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
+theorem enumerator_psftOn_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925)
     (j : C.L) :
-    ((psftOn hMD W hPI hMF hW).levelReduction (M + 1)).enumerator j q ≤ 50720 * q ^ 2 := by
+    ((psftOn hMD W hPI hMF hW).levelReduction (M + 1)).enumerator j q ≤ 38925 * q ^ 2 := by
   classical
   obtain ⟨op, hx⟩ : ∃ op, (j, op) ∈ C.prog := by
     obtain ⟨⟨j', op⟩, hx, e⟩ := List.mem_map.mp (C.complete j)
@@ -333,14 +333,14 @@ theorem enumerator_psftOn_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) 
           push_cast
           rw [one_div_pow, ← div_eq_mul_one_div]
   calc _ ≤ _ + _ := add_le_add hA hB
-    _ ≤ 50720 * q ^ 2 := hR
+    _ ≤ 38925 * q ^ 2 := hR
 
 /-- **The enumerator of every location of `C`** in the level reduction of the simulation `FT(C)`
-with `M + 1 ≥ 3` attempts per ancilla is at most `50 720 q²` for `q ≤ 1 / 50720` (Gottesman,
+with `M + 1 ≥ 3` attempts per ancilla is at most `38 925 q²` for `q ≤ 1 / 38925` (Gottesman,
 eq. (14.33)). -/
 theorem enumerator_psft_le (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) {M : ℕ} (hM : 2 ≤ M)
-    {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) (j : C.L) :
-    ((psft hMD hPI hMF).levelReduction (M + 1)).enumerator j q ≤ 50720 * q ^ 2 :=
+    {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) (j : C.L) :
+    ((psft hMD hPI hMF).levelReduction (M + 1)).enumerator j q ≤ 38925 * q ^ 2 :=
   enumerator_psftOn_le hMD _ _ _ _ hM hq0 hq j
 
 end Compile

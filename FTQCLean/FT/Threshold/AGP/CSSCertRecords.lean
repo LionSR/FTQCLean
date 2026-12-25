@@ -53,12 +53,12 @@ theorem accepts_exSpec {Q : Type} (b : Bool) (op : CSSTower.Op Q) {p : Pic} {y :
     (hg : op.isPrep = true → p = ownPic b → accW (wd y 7) = true) :
     (exSpec b op).Accepts p y := by
   cases op with
-  | prep q => exact accepts_prepSSpec (hg rfl) (hv 0 (by simp [nIn, nOut, arity]))
+  | prep q => exact accepts_prepSpec (hg rfl) (hv 0 (by simp [nIn, nOut, arity]))
   | cnot a c h =>
     exact accepts_cnotASpec fun k hk => hv k (by simp [nIn, nOut, arity, Op.isPrep]; omega)
-  | meas q => exact accepts_measSSpec (hv 0 (by simp [nIn, nOut, arity, Op.isPrep]))
+  | meas q => exact accepts_measSpec (hv 0 (by simp [nIn, nOut, arity, Op.isPrep]))
   | wait q =>
-    exact accepts_restSSpec (hv 0 (by simp [nIn, nOut, arity, Op.isPrep]))
+    exact accepts_restSpec (hv 0 (by simp [nIn, nOut, arity, Op.isPrep]))
       (hv 1 (by simp [nIn, nOut, arity, Op.isPrep]))
 
 variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
@@ -71,24 +71,24 @@ theorem gadLen_lookup : gadLen (C.prog.lookup j) = (gadOps (C.basis j) op).lengt
 
 /-- The sites of the exRec past its leading EC gadgets are sites of the part replacing `j`. -/
 theorem exLab_mem_blockProg {i : ℕ} (hi : i < C.prog.length) (hji : C.prog[i] = (j, op)) {a : ℕ}
-    (ha : a < (exSpec (C.basis j) op).n) (ha' : 156 * nIn op ≤ a) :
+    (ha : a < (exSpec (C.basis j) op).n) (ha' : 142 * nIn op ≤ a) :
     exLab hPI hMF hj a ∈
       (blockProg C.prog C.basis (fun _ => true) C.prog[i]).map Prod.fst := by
   rw [n_exSpec] at ha
   have hg := gadLen_lookup hj
-  by_cases h2 : a - 156 * nIn op < (gadOps (C.basis j) op).length
-  · rw [show a = 156 * nIn op + (a - 156 * nIn op) by omega,
+  by_cases h2 : a - 142 * nIn op < (gadOps (C.basis j) op).length
+  · rw [show a = 142 * nIn op + (a - 142 * nIn op) by omega,
       exLab_gad hPI hMF hj (hg ▸ h2), hji, blockProg, List.map_append]
     exact List.mem_append_left _ (mem_gadProg_fst C.basis _ j _)
   · set g := (gadOps (C.basis j) op).length
-    have ht : (a - 156 * nIn op - g) / 156 < nOut op := by omega
-    have hc : (a - 156 * nIn op - g) % 156 < 156 := Nat.mod_lt _ (by omega)
-    rw [show a = 156 * nIn op + g + (156 * ((a - 156 * nIn op - g) / 156) +
-      (a - 156 * nIn op - g) % 156) by omega, exLab_ecOut hPI hMF hj hg hc]
-    have hk := exLink_of_le hPI hMF hj (e := nIn op + (a - 156 * nIn op - g) / 156) (by omega)
+    have ht : (a - 142 * nIn op - g) / 142 < nOut op := by omega
+    have hc : (a - 142 * nIn op - g) % 142 < 142 := Nat.mod_lt _ (by omega)
+    rw [show a = 142 * nIn op + g + (142 * ((a - 142 * nIn op - g) / 142) +
+      (a - 142 * nIn op - g) % 142) by omega, exLab_ecOut hPI hMF hj hg hc]
+    have hk := exLink_of_le hPI hMF hj (e := nIn op + (a - 142 * nIn op - g) / 142) (by omega)
       (by omega)
     obtain ⟨y, hy, he⟩ := List.mem_map.mp (mem_ecProg_fst C.basis (fun _ => true)
-      (exLink hPI hMF hj (nIn op + (a - 156 * nIn op - g) / 156)) ⟨_, hc⟩)
+      (exLink hPI hMF hj (nIn op + (a - 142 * nIn op - g) / 142)) ⟨_, hc⟩)
     rw [← he]
     exact List.mem_map_of_mem (ecProg_subset_blockProg C.basis _ C.nodup hi _
       (by rw [hji, hk]) hy)
@@ -103,17 +103,17 @@ theorem run_r_exLab {i : ℕ} (hi : i < C.prog.length) (hji : C.prog[i] = (j, op
         (exLab hPI hMF hj a) =
       (run β' (ftProg C.prog C.basis (fun _ => true)) G ω s).r (exLab hPI hMF hj a) := by
   have hj1 : C.prog[i].1 = j := by rw [hji]
-  by_cases h1 : a < 156 * nIn op
-  · have he : a / 156 < nIn op := by omega
-    have hc : a % 156 < 156 := Nat.mod_lt _ (by omega)
+  by_cases h1 : a < 142 * nIn op
+  · have he : a / 142 < nIn op := by omega
+    have hc : a % 142 < 142 := Nat.mod_lt _ (by omega)
     obtain ⟨hkc, -⟩ := exLink_of_lt hPI hMF hj he
-    rw [show a = 156 * (a / 156) + a % 156 by omega, exLab_ecIn hPI hMF hj he hc]
-    set k := exLink hPI hMF hj (a / 156) with hkdef
+    rw [show a = 142 * (a / 142) + a % 142 by omega, exLab_ecIn hPI hMF hj he hc]
+    set k := exLink hPI hMF hj (a / 142) with hkdef
     obtain ⟨i', hi', hk', hl⟩ := exists_getElem_link C k
     have hcons : BitTower.lpos C.prog k.cons = i := by rw [hkc, ← hj1, lpos_getElem C.nodup hi]
     have hlt := lpos_lt_cons C k
     rw [hl, hcons] at hlt
-    have hnot : DagExRec.Site.ec k ⟨a % 156, hc⟩ ∉
+    have hnot : DagExRec.Site.ec k ⟨a % 142, hc⟩ ∉
         (gadProg C.prog C.basis (fun _ => true) j ++ trailProg hPI hMF hj).map Prod.fst := by
       rw [List.map_append, List.mem_append, not_or]
       refine ⟨ec_notMem_gadProg C.basis _ k _ j, fun hm => ?_⟩
@@ -123,16 +123,16 @@ theorem run_r_exLab {i : ℕ} (hi : i < C.prog.length) (hji : C.prog[i] = (j, op
       obtain ⟨e', -, he'⟩ := List.mem_map.mp hm
       rw [List.mem_range] at ht
       have h2 := injOn_exLink hPI hMF hj (show nIn op + t < nIn op + nOut op by omega)
-        (show a / 156 < nIn op + nOut op by omega) (DagExRec.Site.ec_injective2 he').1
+        (show a / 142 < nIn op + nOut op by omega) (DagExRec.Site.ec_injective2 he').1
       omega
     have e1 := (run_prefixProg_ecQubits C.basis (fun _ => true) C.nodup k hi' hk' (t := i) hlt
-      hcons.ge β' G ω s).2 ⟨a % 156, hc⟩
+      hcons.ge β' G ω s).2 ⟨a % 142, hc⟩
     have e2 := (run_prefixProg_ecQubits C.basis (fun _ => true) C.nodup k hi' hk' (t := i' + 1)
-      (by omega) (by rw [hcons]; omega) β' G ω s).2 ⟨a % 156, hc⟩
-    have hsb : DagExRec.Site.ec k ⟨a % 156, hc⟩ ∈
+      (by omega) (by rw [hcons]; omega) β' G ω s).2 ⟨a % 142, hc⟩
+    have hsb : DagExRec.Site.ec k ⟨a % 142, hc⟩ ∈
         (blockProg C.prog C.basis (fun _ => true) C.prog[i']).map Prod.fst := by
       obtain ⟨y, hy, hye⟩ := List.mem_map.mp
-        (mem_ecProg_fst C.basis (fun _ => true) k ⟨a % 156, hc⟩)
+        (mem_ecProg_fst C.basis (fun _ => true) k ⟨a % 142, hc⟩)
       rw [← hye]
       exact List.mem_map_of_mem (ecProg_subset_blockProg C.basis _ C.nodup hi' k hk' hy)
     rw [CSSTower.run_append, CSSTower.run_r_of_notMem hnot, e1, ← e2]
@@ -147,8 +147,8 @@ theorem run_r_exLab {i : ℕ} (hi : i < C.prog.length) (hji : C.prog[i] = (j, op
       have htr : trailProg hPI hMF hj = [] := by simp [trailProg, hn0]
       have hg := gadLen_lookup hj
       rw [n_exSpec, hn0] at ha
-      have h2 : a - 156 * nIn op < gadLen (C.prog.lookup j) := by rw [hg]; omega
-      rw [show a = 156 * nIn op + (a - 156 * nIn op) by omega, exLab_gad hPI hMF hj h2, htr,
+      have h2 : a - 142 * nIn op < gadLen (C.prog.lookup j) := by rw [hg]; omega
+      rw [show a = 142 * nIn op + (a - 142 * nIn op) by omega, exLab_gad hPI hMF hj h2, htr,
         List.append_nil, prefixProg_succ (P := C.prog) (β := C.basis) (zf := fun _ => true) hi,
         hji, blockProg, ← List.append_assoc, CSSTower.run_append _ (_ ++ _)]
       refine (CSSTower.run_r_of_notMem (fun hm' => ?_) _).symm
@@ -200,7 +200,7 @@ theorem wd_ancBase_eq_ecWord {e : ℕ} (he : e < nIn op + nOut op) :
     wd y (ancBase p e) = ecWord p r (exLink hPI hMF hj e) := by
   funext c
   have hg := gadLen_lookup hj
-  have hsyn : synBase p + c < 156 := by cases p <;> simp only [synBase] <;> omega
+  have hsyn : synBase p + c < 142 := by cases p <;> simp only [synBase] <;> omega
   have hm := measuredIn_exSpec_ec (C.basis j) op p e he c c.isLt
   have ha : ecStart op (gadOps (C.basis j) op).length e + synBase p + c <
       (exSpec (C.basis j) op).n := by
@@ -213,8 +213,8 @@ theorem wd_ancBase_eq_ecWord {e : ℕ} (he : e < nIn op + nOut op) :
   unfold ecStart
   split_ifs with h
   · rw [Nat.add_assoc, exLab_ecIn hPI hMF hj h hsyn]
-  · rw [show 156 * nIn op + (gadOps (C.basis j) op).length + 156 * (e - nIn op) + synBase p + c =
-        156 * nIn op + (gadOps (C.basis j) op).length + (156 * (e - nIn op) + (synBase p + c)) by
+  · rw [show 142 * nIn op + (gadOps (C.basis j) op).length + 142 * (e - nIn op) + synBase p + c =
+        142 * nIn op + (gadOps (C.basis j) op).length + (142 * (e - nIn op) + (synBase p + c)) by
         omega, exLab_ecOut hPI hMF hj hg hsyn, show nIn op + (e - nIn op) = e by omega]
 
 /-- **The word measured by the gadget of a measurement** in the picture that sees its basis is
@@ -229,7 +229,7 @@ theorem wd_zero_eq_measWord {q : C.Q} (hop : op = .meas q) (hb : p.basis (C.basi
     have := c.isLt
     cases C.basis j <;> simp [gadOps, tr]
   have hm := measuredIn_exSpec_meas (C.basis j) q p hb c c.isLt
-  have ha : 156 + c.val < (exSpec (C.basis j) (CSSTower.Op.meas q)).n := by
+  have ha : 142 + c.val < (exSpec (C.basis j) (CSSTower.Op.meas q)).n := by
     rw [n_exSpec]
     have := c.isLt
     cases C.basis j <;> simp [gadOps, tr, nIn, nOut, arity, CSSTower.Op.isPrep] <;> omega
@@ -257,7 +257,7 @@ theorem wd_verBase_eq_verWord {e : ℕ} (he : e < nIn op + nOut op) (h : Bool) (
   subst hp
   funext c
   have hg := gadLen_lookup hj
-  have hv : verLoc h + c < 156 := by
+  have hv : verLoc h + c < 142 := by
     have := c.isLt
     cases h <;> simp only [verLoc, Bool.false_eq_true, ↓reduceIte] <;> omega
   have hm := measuredIn_exSpec_ver (C.basis j) op h e he c c.isLt
@@ -276,8 +276,8 @@ theorem wd_verBase_eq_verWord {e : ℕ} (he : e < nIn op + nOut op) (h : Bool) (
   unfold ecStart
   split_ifs with h'
   · rw [Nat.add_assoc, exLab_ecIn hPI hMF hj h' hv]
-  · rw [show 156 * nIn op + (gadOps (C.basis j) op).length + 156 * (e - nIn op) + verLoc h + c =
-        156 * nIn op + (gadOps (C.basis j) op).length + (156 * (e - nIn op) + (verLoc h + c)) by
+  · rw [show 142 * nIn op + (gadOps (C.basis j) op).length + 142 * (e - nIn op) + verLoc h + c =
+        142 * nIn op + (gadOps (C.basis j) op).length + (142 * (e - nIn op) + (verLoc h + c)) by
         omega, exLab_ecOut hPI hMF hj hg hv, show nIn op + (e - nIn op) = e by omega]
 
 /-- **The verifier word of a preparation certificate** is the verifier word of the ancilla of the

@@ -127,7 +127,7 @@ def pBasis (p : Pic) (s : Site C.prog) : Bool :=
 
 /-- The site of the local location `a` of the EC gadget of `k`. -/
 def ecLab (k : CSSTower.Lnk C.prog) (a : ℕ) : Site C.prog :=
-  DagExRec.Site.ec k (Fin.ofNat 156 a)
+  DagExRec.Site.ec k (Fin.ofNat 142 a)
 
 /-- The local qubits of the EC gadget: its data block and its four ancilla blocks. -/
 def ecU (n : ℕ) : Bool :=
@@ -147,11 +147,11 @@ theorem injOn_ecBlk {Q L Lk : Type} (q : Q) (k : Lk) :
 /-- **The EC gadget of `k` as a placed list of locations.** -/
 theorem ecProg_eq_piece (k : CSSTower.Lnk C.prog) :
     ecProg C.prog C.basis (fun _ => true) k =
-      (List.range (ecS 0 0 true).length).map fun a =>
-        (ecLab C k a, ((ecS 0 0 true).getD a (.restG 0)).place (at7 (ecBlk k.val.2 k))) := by
-  rw [length_ecS]
+      (List.range (ec 0 0 true).length).map fun a =>
+        (ecLab C k a, ((ec 0 0 true).getD a (.restG 0)).place (at7 (ecBlk k.val.2 k))) := by
+  rw [length_ec]
   refine ecProg_eq_map k _ fun i hi => ?_
-  rw [List.getD_eq_getElem _ _ (by rw [length_ecS]; exact hi)]
+  rw [List.getD_eq_getElem _ _ (by rw [length_ec]; exact hi)]
   refine Prod.ext ?_ rfl
   simp only [ecLab]
   congr 1
@@ -170,8 +170,8 @@ theorem ec_words (p : Pic) (k : CSSTower.Lnk C.prog) (ω : Site C.prog → Bool)
   have hum : ∀ q, ecU q = true → q < 42 := fun q hq => by
     simp only [ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hq
     omega
-  have hU : ∀ o ∈ ecS 0 0 true, ∀ q ∈ o.qubits, ecU q = true := fun o ho q hq => by
-    have := qubits_ecS true o ho q hq
+  have hU : ∀ o ∈ ec 0 0 true, ∀ q ∈ o.qubits, ecU q = true := fun o ho q hq => by
+    have := qubits_ec true o ho q hq
     simp only [ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
     omega
   have hι : Set.InjOn (at7 (ecBlk (L := C.L) k.val.2 k)) {q | ecU q = true} :=
@@ -179,14 +179,14 @@ theorem ec_words (p : Pic) (k : CSSTower.Lnk C.prog) (ω : Site C.prog → Bool)
       simp only [Set.mem_ofPred_eq, ecU, Bool.or_eq_true, Bool.and_eq_true,
         decide_eq_true_eq] at hq ⊢
       omega
-  have hlab : Set.InjOn (ecLab C k) {a | a < (ecS 0 0 true).length} := fun a ha a' ha' h => by
-    simp only [Set.mem_ofPred_eq, length_ecS] at ha ha'
+  have hlab : Set.InjOn (ecLab C k) {a | a < (ec 0 0 true).length} := fun a ha a' ha' h => by
+    simp only [Set.mem_ofPred_eq, length_ec] at ha ha'
     simp only [ecLab, DagExRec.Site.ec, Sum.inl.injEq, Prod.mk.injEq, true_and] at h
     have := congrArg Fin.val h
     simpa [Fin.val_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt ha'] using this
-  have hβ : ∀ a < (ecS 0 0 true).length, pBasis C p (ecLab C k a) =
-      p.basis ((ecS 0 0 true).getD a (.restG 0)).basis := fun a ha => by
-    rw [length_ecS] at ha
+  have hβ : ∀ a < (ec 0 0 true).length, pBasis C p (ecLab C k a) =
+      p.basis ((ec 0 0 true).getD a (.restG 0)).basis := fun a ha => by
+    rw [length_ec] at ha
     simp only [pBasis, ecLab, DagExRec.Site.ec, siteOp, ecOpAt, Fin.val_ofNat,
       Nat.mod_eq_of_lt ha]
   have hf : ∀ q, 7 ≤ q → q < 14 →
@@ -203,7 +203,7 @@ theorem ec_words (p : Pic) (k : CSSTower.Lnk C.prog) (ω : Site C.prog → Bool)
     rfl
   rw [ecProg_eq_piece]
   refine ⟨?_, ?_⟩
-  · have h := run_piece_wd 42 _ isCSSOn_ecS ecU hum hU hι hlab p hβ ω s (b := 7 * 0) h0
+  · have h := run_piece_wd 42 _ isCSSOn_ec ecU hum hU hι hlab p hβ ω s (b := 7 * 0) h0
     have e0 : ecBlk (L := C.L) k.val.2 k 0 = Sum.inl k.val.2 := rfl
     simp only [at7_add, e0] at h
     rw [Nat.mul_zero, wd_ec p _ _ hf (Or.inl rfl), hin] at h
@@ -212,16 +212,16 @@ theorem ec_words (p : Pic) (k : CSSTower.Lnk C.prog) (ω : Site C.prog → Bool)
   · have hw : ∀ r : Site C.prog → Bool,
         ecWord p r k = fun i : Fin 7 => r (ecLab C k (synBase p + i)) := fun r => by
       funext i
-      have hi : synBase p + i < 156 := by
+      have hi : synBase p + i < 142 := by
         have := i.isLt
-        have : synBase p ≤ 149 := by cases p <;> decide
+        have : synBase p ≤ 135 := by cases p <;> decide
         omega
       simp only [ecWord, ecRec, hi, ↓reduceDIte, ecLab]
       congr 2
       exact Fin.ext (Nat.mod_eq_of_lt hi).symm
-    have h := run_piece_rec 42 _ isCSSOn_ecS ecU hum hU hι hlab p hβ ω s isMeasuredLast_ecS
-      (a₀ := synBase p) (b := synPos p) (by cases p <;> simp [synBase, length_ecS])
-      (measuredIn_ecS p)
+    have h := run_piece_rec 42 _ isCSSOn_ec ecU hum hU hι hlab p hβ ω s isMeasuredLast_ec
+      (a₀ := synBase p) (b := synPos p) (by cases p <;> simp [synBase, length_ec])
+      (measuredIn_ec p)
     rw [wd_ec p _ _ hf (Or.inr rfl), hin] at h
     rw [hw, ← h]
 

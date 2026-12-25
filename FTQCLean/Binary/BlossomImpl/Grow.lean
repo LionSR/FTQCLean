@@ -24,7 +24,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
+variable {V : Type} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
 
 /-- The tree after growing along `uv` and `c₀d`, before the slack arrays are updated. -/
 def growBase (c : Conc V) (u v c0 d : V) : Conc V :=
@@ -39,10 +39,6 @@ def growU (c : Conc V) (d : V) : List V := vs.filter fun a => c.top a = c.top d
 /-- Growing the tree (Subroutine 17.5, case 2). -/
 def grow (c : Conc V) (u v c0 d : V) : Conc V :=
   addOuter E w c (growBase c u v c0 d) vs (growU vs c d) fun _ _ => none
-
-/-- The operations charged for growing the tree: a pass over the vertices for the new outer
-vertices, two parent writes and two label writes, and the update of the slack arrays. -/
-def growCost (n u : ℕ) : ℕ := 2 * n + 4 + outerCost n u
 
 variable [Fintype V] {E w vs}
 
@@ -178,6 +174,70 @@ theorem grow_spec (hE : Loopless E) (hvs : ∀ v, v ∈ vs) (hnd : vs.Nodup) {c 
     ⟨hinv', hR.mate_symm, ⟨hR.stack.mem, hR.stack.chain⟩, fun _ => ⟨_, htree⟩, fun _ => hslack⟩
   exact ⟨hRel, hstep, outN_add (hnd.filter _) (fun _ => hR.mem_Overt)
     (fun _ => hRel.mem_Overt) H1 H2⟩
+
+/-! ### Growing with its operation count -/
+
+section Costed
+
+open Costed
+
+variable (E w vs)
+
+omit [Fintype V] in
+/-- `grow` with its operation count: two reads, two label writes and two parent writes, a pass
+over the vertices for the new outer vertices, and `addOuterC` with the new outer node `{c.top d}`.
+-/
+def growC (c : Conc V) (u v c0 d : V) : Costed (Conc V) := do
+  let td ← op (c.top d)
+  let tv ← op (c.top v)
+  let O' ← op (insert td c.O)
+  let I' ← op (insert tv c.I)
+  let p1 ← op (Function.update c.par tv (u, v))
+  let p2 ← op (Function.update p1 td (c0, d))
+  let Ul ← filterC (nodeTestC c td) vs
+  addOuterC E w c { c with O := O', I := I', par := p2 } vs Ul {td} fun _ _ => op none
+
+variable {E w vs}
+
+theorem top_notMem_O_of_mate {c : Conc V} (hR : Rel E w c) {v c0 d : V} (hvI : c.top v ∉ c.I)
+    (hc0 : c.top c0 = c.top v) (hd : c.mate c0 = some d) (hdY : c.top d ≠ c.top v) :
+    c.top d ∉ c.O := fun h =>
+  hvI (hc0 ▸ (hR.lab_of_mate (hR.mate_symm _ _ hd) (by rw [hc0]; exact hdY)).1 h)
+
+omit [Fintype V] in
+theorem growC_val {c : Conc V} {u v c0 d : V} (hZO : c.top d ∉ c.O) :
+    (growC E w vs c u v c0 d).val = grow E w vs c u v c0 d := by
+  simp only [growC, bind_val, op_val, filterC_val]
+  rw [addOuterC_val (base := fun _ _ => none) _ fun _ _ => rfl]
+  · rfl
+  · ext X
+    simp only [mem_singleton, mem_sdiff, mem_insert]
+    constructor
+    · rintro rfl; exact ⟨Or.inl rfl, hZO⟩
+    · rintro ⟨h | h, h'⟩
+      · exact h
+      · exact absurd h h'
+
+omit [Fintype V] in
+theorem growC_cost_le {c : Conc V} {u v c0 d : V} {n : ℕ} (hn : vs.length = n) (h1 : 1 ≤ n)
+    (hO : c.O.card ≤ n) :
+    (growC E w vs c u v c0 d).cost ≤ 200 * n * ((growU vs c d).length + 1) := by
+  have hU : (filterC (nodeTestC c (c.top d)) vs).val = growU vs c d := rfl
+  have e1 := filterC_cost_le (nodeTestC c (c.top d)) (l := vs) (k := 2) fun a _ =>
+    (nodeTestC_cost (c := c) (c.top d) a).le
+  have e2 := addOuterC_cost_le (E := E) (w := w) (c := c) (vs := vs)
+    (c1 := { c with
+      O := insert (c.top d) c.O, I := insert (c.top v) c.I,
+      par := Function.update (Function.update c.par (c.top v) (u, v)) (c.top d) (c0, d) })
+    (Ul := (filterC (nodeTestC c (c.top d)) vs).val) (N := {c.top d})
+    (baseC := fun _ _ => op none) (u := (growU vs c d).length) (k := 1) (kb := 1) hn
+    (le_of_eq (by rw [hU])) hO (by simp) fun _ _ => le_refl 1
+  simp only [growC, bind_cost, op_cost, op_val]
+  rw [hn] at e1
+  have f : (growU vs c d).length ≤ n * (growU vs c d).length := Nat.le_mul_of_pos_left _ h1
+  linarith
+
+end Costed
 
 end Impl
 

@@ -140,7 +140,7 @@ theorem exists_wordProgram (gl : List (RGate κ)) {r a : ℕ} (ha : locU r 1 2 �
   classical
   have ha0 : 0 < a := lt_of_lt_of_le (by unfold locU; omega) ha
   have : Nonempty (κ ⊕ Fin a) := ⟨.inr ⟨0, ha0⟩⟩
-  obtain ⟨I, M, _, _, _, _, m0, D, l, 𝒢, hn, hl, h2, hc, hg, hA⟩ := hasBlock_word.{w} ha gl
+  obtain ⟨I, M, _, _, _, _, m0, D, l, 𝒢, hn, hl, h2, hc, hg, -, hA⟩ := hasBlock_word.{w} ha gl
   let D' := D.both (measData (κ := κ) a)
   let l' : List (I ⊕ κ) := l.map .inl ++ (univ : Finset κ).toList.map .inr
   have hn' : l'.Nodup := LocData.nodup_both hn (nodup_toList _)

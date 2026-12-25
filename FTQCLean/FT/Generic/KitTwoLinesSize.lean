@@ -32,6 +32,10 @@ Every qubit is at one position for the whole computation and is used again for a
 circuit begins with the preparation of its qubits by the noisy gadgets, and the statements hold from
 every initial state of the qubits, jointly with the bath. No ancilla is supplied without errors.
 
+Measurements of the ideal circuit between its gates are deferred here, so that a record slot counts
+as a qubit. The theorems without this, for coherent and block-local CP noise, are in
+`FTQCLean.FT.Generic.KitCutsTwoLinesSize`.
+
 ## Main statements
 
 * `StabKit.exists_twoLines_size_cliffordT`: the threshold theorem on two lines with the size bound
@@ -259,29 +263,31 @@ open CoherentTower DistillTower Geometry
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
-/-! ### Clifford + `T` words -/
+/-! ### The rates of a program on two lines -/
 
-omit [DecidableEq ι] in
-/-- **The threshold theorem on two parallel lines with the size bound, Clifford + `T` words**
-(Gottesman, Section 15.2.2, Figure 15.3, Theorems 10.4 and 15.5 with Proposition 15.3). Let `S` be a
-stabilizer code with one logical qubit and distance at least `2 t + 1`, `t ≥ 1`. There are a
-constant `B` and an exponent `a` such that for every rate `0 ≤ p ≤ StabKit.laneThreshold S t`, every
-Clifford + `T` word of `k` gates on `n ≥ 1` qubits and every `0 < ε ≤ 1` there is a circuit on two
-parallel lines of qubits, with locations on one qubit or on two neighbours, that runs in time steps
-with a wait location on every idle qubit and begins with the preparation of its qubits, such that
+/-- **The choice of the parameters for a program on two lines** (Gottesman, Sections 13.4 and 14.7.2
+with Proposition 15.3), for a stabilizer code with one logical qubit. For a program of `k` gates on
+`n` qubits there are a number `r` of rounds of distillation and a level `L + 1`, such that for a
+program with `N` qubits, the ancillas included, and at most `m` locations
 
-* every coherent family of the circuit with the rate `p` gives an outcome distribution within `ε` of
-  the measurement distribution of the word applied to `|0…0⟩`, from every initial state;
-* the circuit has at most `B W log (2 + W / ε) ^ a` locations, `W = n ^ 3 (k + n)`. -/
-theorem exists_twoLines_size_cliffordT (hk1 : S.numLogical = 1) (hd : S.DistGE (2 * t + 1))
-    (ht : 1 ≤ t) : ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ laneThreshold S t →
-      ∀ {κ : Type} [Fintype κ] [DecidableEq κ] [Nonempty κ] (gl : List (RGate κ)) {ε : ℝ},
-      0 < ε → ε ≤ 1 → ∃ (s : KSpec (alph True fun _ => ()) (κ → F2)) (k : ℕ), k ≤ s.n + 2 ∧
-        s.OnTwoLines ∧ s.InTimeStepsCut k ∧ s.circ.CutClose.{w} k p (wordLaw gl) ε ∧
-        ((s.n + 2 : ℕ) : ℝ) ≤
-          polyBound B a (Fintype.card κ ^ 3 * (gl.length + Fintype.card κ)) ε := by
+* on two lines of registers of the level `L + 1` the program has a rate `q` at its ordinary
+  locations and a rate `ω` at the preparations of raw magic states for which the total amplitude `x`
+  of the fault paths that are not good satisfies `x (2 + 3 x) ≤ ε`;
+* the circuit of qubits on two lines has at most `B W log (2 + W / ε) ^ a` locations,
+  `W = n ^ 3 (k + n)`. -/
+theorem exists_size_rates (hk : 0 < S.numLogical) (hk1 : S.numLogical = 1) (ht : 1 ≤ t) :
+    ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ laneThreshold S t → ∀ {n k : ℕ}, 0 < n →
+      ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → ∃ r L : ℕ, ∀ {N m : ℕ}, N = n + locU r 1 2 →
+        m ≤ 2 + k * (2 * locU r 1 2) + n → ∃ q ω x : ℝ, 0 ≤ q ∧ 0 ≤ ω ∧
+          1 ≤ (1 + malCost r ω) ^ k ∧
+          (∀ b, laneRate (stripSize N) (laneSeq (levSize hk t True) t (laneSize ι) p (L + 1)) b ≤
+            if b = true then ω else q) ∧
+          (1 + q) ^ ((3 * N + m) * N + (2 * N + m)) * (1 + malCost r ω) ^ k - 1 = x ∧
+          x * (2 + 3 * x) ≤ ε ∧
+          ((2 * N * ((3 * N + m) * Strip.per N (4 * (N + 1) + 2) *
+            ∏ j ∈ range (L + 1), laneSize ι * levSize hk t True j) : ℕ) : ℝ) ≤
+              polyBound B a (n ^ 3 * (k + n)) ε := by
   classical
-  have hk : 0 < S.numLogical := by omega
   have hE := one_le_laneSize (ι := ι)
   have ha := one_le_size S t
   -- the size of the gadgets does not depend on the level
@@ -290,42 +296,26 @@ theorem exists_twoLines_size_cliffordT (hk1 : S.numLogical = 1) (hd : S.DistGE (
   have hN : ∀ m, (levSize hk t True m : ℝ) ≤ 6 * wL S t := fun m => by exact_mod_cast hlev m
   obtain ⟨B, a, hB, h⟩ := exists_rounds_level_size (c := 336 * 400 * 74 ^ 4) (by norm_num)
     (laneSize ι * (6 * wL S t))
-  refine ⟨B, a, hB, fun {p} hp0 hle κ _ _ _ gl ε hε hε1 => ?_⟩
+  refine ⟨B, a, hB, fun {p} hp0 hle n k hn ε hε hε1 => ?_⟩
   have hω := magicRate_lane_le hk ht hp0 hle
   have hle' : p ≤ seqThreshold (2 * laneSize ι * (6 * wL S t)) 1 t := by
     rwa [laneThreshold, hk1, Nat.cast_one, one_pow] at hle
   set x : ℝ := 2 * laneSize ι * (6 * wL S t) * p with hx
   have hx0 : 0 ≤ x := by positivity
-  have hn : 0 < Fintype.card κ := Fintype.card_pos
-  obtain ⟨r, L, h1, h2, h3⟩ := h (W := Fintype.card κ ^ 3 * (gl.length + Fintype.card κ)) hε hε1
-  obtain ⟨s, hsB, hsn, 𝒢, hs, hA⟩ := exists_wordProgram.{w} gl (le_refl (locU r 1 2))
-  obtain ⟨hN74, hNn, hNm⟩ := program_size hn hsB hsn
+  obtain ⟨r, L, h1, h2, h3⟩ := h (W := n ^ 3 * (k + n)) hε hε1
+  refine ⟨r, L, fun {N m} hNr hm => ?_⟩
+  obtain ⟨hN74, hNn, hNm⟩ := program_size hn hNr hm
   have hvol := program_volume_le (by omega) hNn hNm ((laneSize ι * (6 * wL S t)) ^ (L + 1))
   have hrate := program_rate_le hn (by omega) hNn hNm
-  -- the program on registers, one qubit of the program in each
-  have hl : Nonempty (Lam S.numLogical L) := nonempty_lam hk L
-  let pl : s.B ↪ s.B × Lam S.numLogical L :=
-    ⟨fun b => (b, Classical.arbitrary _), fun b b' h => congrArg Prod.fst h⟩
-  have hpl : Function.Injective fun b => (pl b).1 := fun b b' h => h
-  -- the circuit on two lines
   have hr := laneSeq_nonneg (N := levSize hk t True) (t := t) (E := laneSize ι) hp0 (L + 1)
-  obtain ⟨hf0, hf1⟩ := firstIn_waitPlace_init s pl
-  obtain ⟨s₁, x₁, k₁, hk₁, hadj, hT₁, hf, hf', hs₁⟩ := exists_ladder.{w} hk
-    (waitPlace (initSpec (fun _ => ()) s) pl) (R := Fintype.card s.B)
-    (Fintype.equivFin s.B).toEmbedding (fun i c c' =>
-      (Fin.isLt _).le.trans (Nat.le_add_left _ _))
-    (inStepsCut_waitPlace (initSpec (fun _ => ()) s) pl (2 * Fintype.card s.B)) hr
-  obtain ⟨s', k', hk', hs', hT', hsz, hsim⟩ := exists_twoLines.{w} hk hd ht True hp0 hle (L + 1) s₁
-    x₁ hadj hk₁ hT₁ hf hf'
   -- the rates
-  set E₀ := stripSize (Fintype.card s.B) with hE₀
+  set E₀ := stripSize N with hE₀
   set θ : ℝ := (1 / 2) ^ 2 ^ (L + 1) with hθ
   have hθ0 : 0 ≤ θ := by positivity
-  set X : ℕ := (3 * Fintype.card s.B + (s.n + 2)) * Fintype.card s.B +
-    (2 * Fintype.card s.B + (s.n + 2)) with hX
+  set X : ℕ := (3 * N + m) * N + (2 * N + m) with hX
   have hXq : X * (2 * E₀ * θ) ≤ ε / 32 := by
-    have h4 : ((X * (2 * E₀) : ℕ) : ℝ) ≤ ((336 * 400 * 74 ^ 4 * (15 ^ r) ^ 5 *
-        (Fintype.card κ ^ 3 * (gl.length + Fintype.card κ)) ^ 2 : ℕ) : ℝ) := by
+    have h4 : ((X * (2 * E₀) : ℕ) : ℝ) ≤
+        ((336 * 400 * 74 ^ 4 * (15 ^ r) ^ 5 * (n ^ 3 * (k + n)) ^ 2 : ℕ) : ℝ) := by
       exact_mod_cast hrate
     refine le_trans (le_of_eq_of_le ?_ (mul_le_mul_of_nonneg_right h4 hθ0)) (le_trans ?_ h2)
     · push_cast
@@ -353,41 +343,85 @@ theorem exists_twoLines_size_cliffordT (hk1 : S.numLogical = 1) (hd : S.DistGE (
   have hω1 : 210 * ω ≤ 1 / 2 := by linarith
   have hY := malCost_nonneg r hω0
   -- the total amplitude
-  have hY1 : gl.length * malCost r ω ≤ ε / 32 := by
+  have hY1 : k * malCost r ω ≤ ε / 32 := by
     have h8 : malCost r ω ≤ (1 / 2) ^ 2 ^ r :=
       (malCost_le r hω0 (by linarith)).trans ((div_le_self (by positivity) (by norm_num)).trans
         (pow_le_pow_left₀ (by positivity) hω1 _))
-    have h9 : gl.length ≤ Fintype.card κ ^ 3 * (gl.length + Fintype.card κ) :=
+    have h9 : k ≤ n ^ 3 * (k + n) :=
       (Nat.le_add_right _ _).trans (Nat.le_mul_of_pos_left _ (by positivity))
     exact (mul_le_mul (by exact_mod_cast h9) h8 hY (by positivity)).trans h1
-  have he := one_add_pow_mul_sub_one_le hq0 hY (M := X) (k := gl.length) (δ := ε / 16)
+  have he := one_add_pow_mul_sub_one_le hq0 hY (M := X) (k := k) (δ := ε / 16)
     (by linarith) (by linarith)
-  have hy1 : 1 ≤ (1 + malCost r ω) ^ gl.length := one_le_pow₀ (by linarith)
-  have he0 : 0 ≤ (1 + 2 * E₀ * θ) ^ X * (1 + malCost r ω) ^ gl.length - 1 :=
+  have hy1 : 1 ≤ (1 + malCost r ω) ^ k := one_le_pow₀ (by linarith)
+  have he0 : 0 ≤ (1 + 2 * E₀ * θ) ^ X * (1 + malCost r ω) ^ k - 1 :=
     sub_nonneg.2 (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith)) hy1)
-  refine ⟨s', k', hk', hs', hT', ?_, ?_⟩
-  · have h10 := cutClose_of_performs (sum_norm_wordVec_sq gl) hs hpl ((hsim.trans hs₁).mono
-      (fun j => laneRate_nonneg _ hr _) fun j => ?_) hq0 hω0 hy1 (hA hq0 hω0) rfl (ε := ε) ?_
-    · rwa [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h10
-    · cases towInj S.numLogical True (L + 1)
-        ((waitPlace (initSpec (fun _ => ()) s) pl).circ.prog.sh j) with
-      | false =>
-        refine (laneRate_false_le hr (by linarith)).trans (le_trans ?_ (ite_eq_right
-          Bool.false_ne_true).ge)
-        linarith
-      | true =>
-        refine (laneRate_true_le hr (by linarith) (by linarith)).trans (le_trans ?_
-          (ite_eq_left rfl).ge)
-        linarith
-    · nlinarith
+  refine ⟨2 * E₀ * θ, ω, _, hq0, hω0, hy1, fun b => ?_, rfl, by nlinarith, ?_⟩
+  · cases b with
+    | false =>
+      refine (laneRate_false_le hr (by linarith)).trans (le_trans ?_ (ite_eq_right
+        Bool.false_ne_true).ge)
+      linarith
+    | true =>
+      refine (laneRate_true_le hr (by linarith) (by linarith)).trans (le_trans ?_
+        (ite_eq_left rfl).ge)
+      linarith
   · have h11 : ∏ j ∈ range (L + 1), laneSize ι * levSize hk t True j ≤
         (laneSize ι * (6 * wL S t)) ^ (L + 1) := by
       refine (Finset.prod_le_prod₀ (fun _ _ => Nat.zero_le _) fun j _ =>
         Nat.mul_le_mul_left _ (hlev j)).trans_eq ?_
       rw [prod_const, card_range]
-    have h12 := (hsz.trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h11))).trans hvol
+    have h12 := (Nat.mul_le_mul_left (2 * N) (Nat.mul_le_mul_left
+      ((3 * N + m) * Strip.per N (4 * (N + 1) + 2)) h11)).trans hvol
     refine le_trans ?_ h3
     exact_mod_cast h12
+
+/-! ### Clifford + `T` words -/
+
+omit [DecidableEq ι] in
+/-- **The threshold theorem on two parallel lines with the size bound, Clifford + `T` words**
+(Gottesman, Section 15.2.2, Figure 15.3, Theorems 10.4 and 15.5 with Proposition 15.3). Let `S` be a
+stabilizer code with one logical qubit and distance at least `2 t + 1`, `t ≥ 1`. There are a
+constant `B` and an exponent `a` such that for every rate `0 ≤ p ≤ StabKit.laneThreshold S t`, every
+Clifford + `T` word of `k` gates on `n ≥ 1` qubits and every `0 < ε ≤ 1` there is a circuit on two
+parallel lines of qubits, with locations on one qubit or on two neighbours, that runs in time steps
+with a wait location on every idle qubit and begins with the preparation of its qubits, such that
+
+* every coherent family of the circuit with the rate `p` gives an outcome distribution within `ε` of
+  the measurement distribution of the word applied to `|0…0⟩`, from every initial state;
+* the circuit has at most `B W log (2 + W / ε) ^ a` locations, `W = n ^ 3 (k + n)`. -/
+theorem exists_twoLines_size_cliffordT (hk1 : S.numLogical = 1) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) : ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ laneThreshold S t →
+      ∀ {κ : Type} [Fintype κ] [DecidableEq κ] [Nonempty κ] (gl : List (RGate κ)) {ε : ℝ},
+      0 < ε → ε ≤ 1 → ∃ (s : KSpec (alph True fun _ => ()) (κ → F2)) (k : ℕ), k ≤ s.n + 2 ∧
+        s.OnTwoLines ∧ s.InTimeStepsCut k ∧ s.circ.CutClose.{w} k p (wordLaw gl) ε ∧
+        ((s.n + 2 : ℕ) : ℝ) ≤
+          polyBound B a (Fintype.card κ ^ 3 * (gl.length + Fintype.card κ)) ε := by
+  classical
+  have hk : 0 < S.numLogical := by omega
+  obtain ⟨B, a, hB, h⟩ := exists_size_rates hk hk1 ht
+  refine ⟨B, a, hB, fun {p} hp0 hle κ _ _ _ gl ε hε hε1 => ?_⟩
+  obtain ⟨r, L, h⟩ := h hp0 hle (n := Fintype.card κ) (k := gl.length) Fintype.card_pos hε hε1
+  obtain ⟨s, hsB, hsn, 𝒢, hs, hA⟩ := exists_wordProgram.{w} gl (le_refl (locU r 1 2))
+  obtain ⟨q, ω, x, hq, hω, hy, hrate, hx, hxε, hvol⟩ := h hsB hsn
+  -- the program on registers, one qubit of the program in each
+  have hl : Nonempty (Lam S.numLogical L) := nonempty_lam hk L
+  let pl : s.B ↪ s.B × Lam S.numLogical L :=
+    ⟨fun b => (b, Classical.arbitrary _), fun b b' h => congrArg Prod.fst h⟩
+  have hpl : Function.Injective fun b => (pl b).1 := fun b b' h => h
+  -- the circuit on two lines
+  have hr := laneSeq_nonneg (N := levSize hk t True) (t := t) (E := laneSize ι) hp0 (L + 1)
+  obtain ⟨hf0, hf1⟩ := firstIn_waitPlace_init s pl
+  obtain ⟨s₁, x₁, k₁, hk₁, hadj, hT₁, hf, hf', hs₁⟩ := exists_ladder.{w} hk
+    (waitPlace (initSpec (fun _ => ()) s) pl) (R := Fintype.card s.B)
+    (Fintype.equivFin s.B).toEmbedding (fun i c c' =>
+      (Fin.isLt _).le.trans (Nat.le_add_left _ _))
+    (inStepsCut_waitPlace (initSpec (fun _ => ()) s) pl (2 * Fintype.card s.B)) hr
+  obtain ⟨s', k', hk', hs', hT', hsz, hsim⟩ := exists_twoLines.{w} hk hd ht True hp0 hle (L + 1) s₁
+    x₁ hadj hk₁ hT₁ hf hf'
+  refine ⟨s', k', hk', hs', hT', ?_, le_trans (Nat.cast_le.2 hsz) hvol⟩
+  have h10 := cutClose_of_performs (sum_norm_wordVec_sq gl) hs hpl ((hsim.trans hs₁).mono
+    (fun j => laneRate_nonneg _ hr _) fun j => hrate _) hq hω hy (hA hq hω) hx hxε
+  rwa [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h10
 
 /-! ### Finite gate sets -/
 
@@ -485,7 +519,8 @@ diamond distance `p ^ 2 / d` of the ideal locations, `d` the dimension of the sy
 is prepared by the noisy gadgets.
 
 The measurements of `c` are deferred: a record of `c` is held in a qubit until the final
-measurement, so it counts in `n` as a qubit. -/
+measurement, so it counts in `n` as a qubit. In `StabKit.threshold_twoLines_size_adaptive` they are
+not, and only the qubits of `c` count. -/
 theorem threshold_twoLines_size (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) :
     ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ {G : Type} [Finite G] {κ lam : G → Type} [∀ g, Fintype (κ g)]
       [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] [∀ g, Fintype (lam g)]

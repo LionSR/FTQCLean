@@ -26,7 +26,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
+variable {V : Type} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
 
 /-- A scan for an unmatched vertex of positive weight. -/
 def findRoot (c : Conc V) : Option V := vs.find? fun v => c.mate v = none ∧ 0 < c.x v
@@ -44,12 +44,6 @@ def clearTree (c : Conc V) : Conc V :=
 def reroot (c : Conc V) (v : V) : Conc V :=
   addOuter E w (clearTree c) { clearTree c with r := v, O := {c.top v} } vs
     (vs.filter fun u => c.top u = c.top v) fun _ _ => none
-
-/-- The operations charged for a new tree on `n` vertices: the scan for the root (`3 n`), the
-cleared arrays (`n` entries of each of the two arrays indexed by vertices or nodes, `n²` of the
-array indexed by node and vertex), the scan for the vertices of its node (`2 n`), the labels and
-the root (`2`), and the slack arrays. -/
-def rerootCost (n : ℕ) : ℕ := 7 * n + n * n + 2 + outerCost n n
 
 section Spec
 
@@ -119,6 +113,86 @@ theorem isMaxWeight_of_findRoot (hE : Loopless E) (hvs : ∀ v, v ∈ vs) {c : C
     ⟨hR.inv.tight, hzero, fun _ hB _ => hR.inv.card_inside hE hB⟩
 
 end Spec
+
+/-! ### A new tree with its operation count -/
+
+section Costed
+
+open Costed
+
+/-- The test of `findRoot` at a vertex. -/
+def testRootC (c : Conc V) (v : V) : Costed Bool := do
+  let m ← op (c.mate v)
+  let x ← op (c.x v)
+  let b1 ← op (decide (m = none))
+  let b2 ← op (decide (0 < x))
+  op (b1 && b2)
+
+omit [DecidableEq V] in
+theorem findRoot_eq (c : Conc V) : (findC (testRootC c) vs).val = findRoot vs c := by
+  simp only [findC_val, findRoot]
+  congr 1
+
+omit [DecidableEq V] in
+theorem testRootC_cost (c : Conc V) (v : V) : (testRootC c v).cost = 5 := by
+  simp [testRootC]
+
+/-- `clearTree` with its operation count: the labels of the old tree are erased, and the slack
+arrays are written afresh (the array indexed by node and vertex has a column of `n` entries for
+each vertex). -/
+def clearTreeC (c : Conc V) : Costed (Conc V) := do
+  let O' ← sdiff c.O c.O
+  let I' ← sdiff c.I c.I
+  let b2 ← tab vs fun _ => op (none : Option V)
+  let cols ← tab vs fun _ => tab (vs.map c.top) fun _ => op (none : Option V)
+  let b3 ← tab (vs.map c.top) fun _ => op (none : Option (V × V))
+  pure { c with O := O', I := I', best2 := b2, row := fun X v => cols v X, best3 := b3 }
+
+/-- `reroot` with its operation count. -/
+def rerootC (c : Conc V) (v : V) : Costed (Conc V) := do
+  let c0 ← clearTreeC vs c
+  let t ← op (c.top v)
+  let O' ← op ({t} : Finset (Finset V))
+  let Ul ← filterC (nodeTestC c t) vs
+  addOuterC E w c0 { c0 with r := v, O := O' } vs Ul {t} fun _ _ => op none
+
+theorem clearTreeC_val (c : Conc V) : (clearTreeC vs c).val = clearTree c := by
+  simp [clearTreeC, clearTree]
+
+theorem rerootC_val (c : Conc V) (v : V) : (rerootC E w vs c v).val = reroot E w vs c v := by
+  simp only [rerootC, bind_val, op_val, clearTreeC_val, filterC_val]
+  rw [addOuterC_val (base := fun _ _ => none) _ fun _ _ => rfl]
+  · rfl
+  · simp [clearTree]
+
+theorem rerootC_cost_le [Fintype V] (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (v : V) :
+    (rerootC E w vs c v).cost ≤ 400 * (vs.length * vs.length) := by
+  have hn1 : 1 ≤ vs.length := List.length_pos_of_mem (hvs v)
+  have hO := hR.card_O_le hvs
+  have hI : c.I.card ≤ vs.length :=
+    (card_le_card hR.inv.I_sub).trans (hR.inv.card_S_le.trans (card_le_length hvs))
+  have e1 := tab_cost_le vs (fun _ => op (none : Option V)) (k := 1) fun _ _ => le_refl 1
+  have e2 := tab_cost_le vs (fun _ => tab (vs.map c.top) fun _ => op (none : Option V))
+    (k := vs.length * 2) fun _ _ => by
+      have := tab_cost_le (vs.map c.top) (fun _ => op (none : Option V)) (k := 1)
+        fun _ _ => le_refl 1
+      simpa using this
+  have e3 := tab_cost_le (vs.map c.top) (fun _ => op (none : Option (V × V))) (k := 1)
+    fun _ _ => le_refl 1
+  have e4 := filterC_cost_le (nodeTestC c (c.top v)) (l := vs) (k := 2) fun a _ =>
+    (nodeTestC_cost (c := c) (c.top v) a).le
+  have e5 := addOuterC_cost_le (E := E) (w := w) (c := (clearTreeC vs c).val)
+    (c1 := { (clearTreeC vs c).val with r := v, O := {c.top v} }) (vs := vs)
+    (Ul := (filterC (nodeTestC c (c.top v)) vs).val) (N := {c.top v})
+    (baseC := fun _ _ => op none) (u := vs.length) (k := 1) (kb := 1) rfl
+    (by simpa using List.length_filter_le _ vs) (by simp [clearTreeC_val, clearTree])
+    (by simp) fun _ _ => le_refl 1
+  simp only [List.length_map] at e2 e3
+  simp only [rerootC, clearTreeC, bind_cost, op_cost, sdiff_cost, pure_cost, op_val] at e5 ⊢
+  have f1 : vs.length ≤ vs.length * vs.length := Nat.le_mul_self _
+  linarith
+
+end Costed
 
 end Impl
 

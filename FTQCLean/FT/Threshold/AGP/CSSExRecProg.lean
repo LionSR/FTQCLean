@@ -52,24 +52,19 @@ theorem map_range_mul_eq_flatMap {α : Type*} (c m : ℕ) (G : ℕ → α) :
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     rfl
 
-/-- An EC gadget has `156` locations. -/
-theorem length_ecS (D k : ℕ) : (ecS D k true).length = 156 := by
-  rw [ecS_eq_map, List.length_map]
-  decide +kernel
-
 /-- One more EC gadget in a row. -/
-theorem ecRow_succ (s m : ℕ) : ecRow s (m + 1) = ecRow s m ++ ecS (7 * m) (s + m) true := by
+theorem ecRow_succ (s m : ℕ) : ecRow s (m + 1) = ecRow s m ++ ec (7 * m) (s + m) true := by
   simp [ecRow, List.range_succ, List.flatMap_append]
 
-/-- A row of `m` EC gadgets has `156 m` locations. -/
-theorem length_ecRow (s m : ℕ) : (ecRow s m).length = 156 * m := by
+/-- A row of `m` EC gadgets has `142 m` locations. -/
+theorem length_ecRow (s m : ℕ) : (ecRow s m).length = 142 * m := by
   induction m with
   | zero => rfl
-  | succ m ih => rw [ecRow_succ, List.length_append, ih, length_ecS, Nat.mul_succ]
+  | succ m ih => rw [ecRow_succ, List.length_append, ih, length_ec, Nat.mul_succ]
 
 /-- The location `i` of the EC gadget `e` of a row. -/
-theorem getD_ecRow (s : ℕ) {m e i : ℕ} (he : e < m) (hi : i < 156) (d : Op) :
-    (ecRow s m).getD (156 * e + i) d = (ecS (7 * e) (s + e) true).getD i d := by
+theorem getD_ecRow (s : ℕ) {m e i : ℕ} (he : e < m) (hi : i < 142) (d : Op) :
+    (ecRow s m).getD (142 * e + i) d = (ec (7 * e) (s + e) true).getD i d := by
   induction m with
   | zero => omega
   | succ m ih =>
@@ -82,42 +77,42 @@ theorem getD_ecRow (s : ℕ) {m e i : ℕ} (he : e < m) (hi : i < 156) (d : Op) 
 
 /-- The location `i` of the EC gadget of index `0` on the block `0`, relabelled to the index `e`
 on the data block `t`. -/
-theorem getD_ecS (t e : ℕ) {i : ℕ} (hi : i < 156) (d : Op) :
-    (ecS (7 * t) e true).getD i d =
-      ((ecS 0 0 true)[i]'(by rw [length_ecS]; exact hi)).relabel (ecShift (7 * t) e) := by
-  rw [List.getD_eq_getElem _ _ (by rw [length_ecS]; exact hi)]
-  simp only [ecS_eq_map (7 * t) e true, List.getElem_map]
+theorem getD_ec (t e : ℕ) {i : ℕ} (hi : i < 142) (d : Op) :
+    (ec (7 * t) e true).getD i d =
+      ((ec 0 0 true)[i]'(by rw [length_ec]; exact hi)).relabel (ecShift (7 * t) e) := by
+  rw [List.getD_eq_getElem _ _ (by rw [length_ec]; exact hi)]
+  simp only [ec_eq_map (7 * t) e true, List.getElem_map]
 
 variable {Q : Type} (b : Bool) (op : CSSTower.Op Q)
 
 /-- **The locations of a leading EC gadget of a certificate.** -/
-theorem opAt_exSpec_ecIn {e i : ℕ} (he : e < nIn op) (hi : i < 156) :
-    (exSpec b op).opAt (156 * e + i) =
-      ((ecS 0 0 true)[i]'(by rw [length_ecS]; exact hi)).relabel (ecShift (7 * e) e) := by
+theorem opAt_exSpec_ecIn {e i : ℕ} (he : e < nIn op) (hi : i < 142) :
+    (exSpec b op).opAt (142 * e + i) =
+      ((ec 0 0 true)[i]'(by rw [length_ec]; exact hi)).relabel (ecShift (7 * e) e) := by
   rw [Spec.opAt, exSpec_ops, List.append_assoc,
     List.getD_append _ _ _ _ (by rw [length_ecRow]; omega), getD_ecRow 0 he hi, Nat.zero_add,
-    getD_ecS e e hi]
+    getD_ec e e hi]
 
 /-- **The locations of the gadget of a certificate.** -/
 theorem opAt_exSpec_gad {i : ℕ} (hi : i < (gadOps b op).length) :
-    (exSpec b op).opAt (156 * nIn op + i) = (gadOps b op)[i] := by
+    (exSpec b op).opAt (142 * nIn op + i) = (gadOps b op)[i] := by
   rw [Spec.opAt, exSpec_ops, List.append_assoc,
     List.getD_append_right _ _ _ _ (by rw [length_ecRow]; omega), length_ecRow,
     Nat.add_sub_cancel_left, List.getD_append _ _ _ _ hi, List.getD_eq_getElem _ _ hi]
 
 /-- **The locations of a trailing EC gadget of a certificate.** -/
-theorem opAt_exSpec_ecOut {t i : ℕ} (ht : t < nOut op) (hi : i < 156) :
-    (exSpec b op).opAt (156 * nIn op + (gadOps b op).length + (156 * t + i)) =
-      ((ecS 0 0 true)[i]'(by rw [length_ecS]; exact hi)).relabel
+theorem opAt_exSpec_ecOut {t i : ℕ} (ht : t < nOut op) (hi : i < 142) :
+    (exSpec b op).opAt (142 * nIn op + (gadOps b op).length + (142 * t + i)) =
+      ((ec 0 0 true)[i]'(by rw [length_ec]; exact hi)).relabel
         (ecShift (7 * t) (nIn op + t)) := by
   rw [Spec.opAt, exSpec_ops,
     List.getD_append_right _ _ _ _ (by rw [List.length_append, length_ecRow]; omega),
     List.length_append, length_ecRow, Nat.add_sub_cancel_left, getD_ecRow _ ht hi,
-    getD_ecS t _ hi]
+    getD_ec t _ hi]
 
 /-- The number of locations of a certificate. -/
 theorem n_exSpec : (exSpec b op).n =
-    156 * nIn op + (gadOps b op).length + 156 * nOut op := by
+    142 * nIn op + (gadOps b op).length + 142 * nOut op := by
   rw [← Spec.length_ops, exSpec_ops]
   simp [length_ecRow, Nat.add_assoc]
 
@@ -134,17 +129,17 @@ noncomputable def exI : ℕ → CSSTower.FQ C.prog :=
 certificate: the EC gadgets of the links into `j`, the gadget of `j`, the EC gadgets of the links
 out of `j`. -/
 noncomputable def exLab (a : ℕ) : Site C.prog :=
-  if a < 156 * nIn op then DagExRec.Site.ec (exLink hPI hMF hj (a / 156)) (Fin.ofNat 156 a)
-  else if h : a - 156 * nIn op < gadLen (C.prog.lookup j) then
-    DagExRec.Site.gad j ⟨a - 156 * nIn op, h⟩
+  if a < 142 * nIn op then DagExRec.Site.ec (exLink hPI hMF hj (a / 142)) (Fin.ofNat 142 a)
+  else if h : a - 142 * nIn op < gadLen (C.prog.lookup j) then
+    DagExRec.Site.gad j ⟨a - 142 * nIn op, h⟩
   else DagExRec.Site.ec
-    (exLink hPI hMF hj (nIn op + (a - 156 * nIn op - gadLen (C.prog.lookup j)) / 156))
-    (Fin.ofNat 156 (a - 156 * nIn op - gadLen (C.prog.lookup j)))
+    (exLink hPI hMF hj (nIn op + (a - 142 * nIn op - gadLen (C.prog.lookup j)) / 142))
+    (Fin.ofNat 142 (a - 142 * nIn op - gadLen (C.prog.lookup j)))
 
 /-- The site of a location of a leading EC gadget. -/
-theorem exLab_ecIn {e i : ℕ} (he : e < nIn op) (hi : i < 156) :
-    exLab hPI hMF hj (156 * e + i) = DagExRec.Site.ec (exLink hPI hMF hj e) ⟨i, hi⟩ := by
-  have h0 : 156 * e + i < 156 * nIn op := by omega
+theorem exLab_ecIn {e i : ℕ} (he : e < nIn op) (hi : i < 142) :
+    exLab hPI hMF hj (142 * e + i) = DagExRec.Site.ec (exLink hPI hMF hj e) ⟨i, hi⟩ := by
+  have h0 : 142 * e + i < 142 * nIn op := by omega
   simp only [exLab, h0, ↓reduceIte]
   congr 1
   · congr 1
@@ -155,19 +150,19 @@ theorem exLab_ecIn {e i : ℕ} (he : e < nIn op) (hi : i < 156) :
 
 /-- The site of a location of the gadget. -/
 theorem exLab_gad {i : ℕ} (hi : i < gadLen (C.prog.lookup j)) :
-    exLab hPI hMF hj (156 * nIn op + i) = DagExRec.Site.gad j ⟨i, hi⟩ := by
-  have h1 : ¬ 156 * nIn op + i < 156 * nIn op := by omega
-  have h2 : 156 * nIn op + i - 156 * nIn op = i := by omega
+    exLab hPI hMF hj (142 * nIn op + i) = DagExRec.Site.gad j ⟨i, hi⟩ := by
+  have h1 : ¬ 142 * nIn op + i < 142 * nIn op := by omega
+  have h2 : 142 * nIn op + i - 142 * nIn op = i := by omega
   simp only [exLab, h1, ↓reduceIte, h2, hi, ↓reduceDIte]
 
 /-- The site of a location of a trailing EC gadget. -/
-theorem exLab_ecOut {g t i : ℕ} (hg : gadLen (C.prog.lookup j) = g) (hi : i < 156) :
-    exLab hPI hMF hj (156 * nIn op + g + (156 * t + i)) =
+theorem exLab_ecOut {g t i : ℕ} (hg : gadLen (C.prog.lookup j) = g) (hi : i < 142) :
+    exLab hPI hMF hj (142 * nIn op + g + (142 * t + i)) =
       DagExRec.Site.ec (exLink hPI hMF hj (nIn op + t)) ⟨i, hi⟩ := by
   subst hg
-  have h1 : ¬ 156 * nIn op + gadLen (C.prog.lookup j) + (156 * t + i) < 156 * nIn op := by
+  have h1 : ¬ 142 * nIn op + gadLen (C.prog.lookup j) + (142 * t + i) < 142 * nIn op := by
     omega
-  have h2 : ¬ 156 * nIn op + gadLen (C.prog.lookup j) + (156 * t + i) - 156 * nIn op <
+  have h2 : ¬ 142 * nIn op + gadLen (C.prog.lookup j) + (142 * t + i) - 142 * nIn op <
       gadLen (C.prog.lookup j) := by omega
   simp only [exLab, h1, ↓reduceIte, h2, ↓reduceDIte]
   congr 1
@@ -189,15 +184,15 @@ noncomputable def exProg : List (Site C.prog × CSSTower.Op (CSSTower.FQ C.prog)
 /-- An EC gadget of `FT(C)` as a map over the numbers of its locations. -/
 theorem ecProg_eq_map (k : CSSTower.Lnk C.prog)
     (G : ℕ → Site C.prog × CSSTower.Op (CSSTower.FQ C.prog))
-    (hG : ∀ i (hi : i < 156), G i = (DagExRec.Site.ec k ⟨i, hi⟩,
-      ((ecS 0 0 true)[i]'(by rw [length_ecS]; exact hi)).place (at7 (ecBlk k.val.2 k)))) :
-    ecProg C.prog C.basis (fun _ => true) k = (List.range 156).map G := by
+    (hG : ∀ i (hi : i < 142), G i = (DagExRec.Site.ec k ⟨i, hi⟩,
+      ((ec 0 0 true)[i]'(by rw [length_ec]; exact hi)).place (at7 (ecBlk k.val.2 k)))) :
+    ecProg C.prog C.basis (fun _ => true) k = (List.range 142).map G := by
   refine List.ext_getElem (by simp [ecProg]) fun i h1 h2 => ?_
-  have hi : i < 156 := by simpa using h2
+  have hi : i < 142 := by simpa using h2
   rw [List.getElem_map, List.getElem_range, hG i hi]
   simp only [ecProg, List.getElem_map, List.getElem_finRange, siteLoc, siteOp, siteBlk, ecOpAt,
     DagExRec.Site.ec, Fin.cast_mk]
-  rw [List.getD_eq_getElem _ _ (by rw [length_ecS]; exact hi)]
+  rw [List.getD_eq_getElem _ _ (by rw [length_ec]; exact hi)]
 
 /-- The gadget of `j` in `FT(C)` as a map over the numbers of its locations. -/
 theorem gadProg_eq_map {j : C.L} {op : CSSTower.Op C.Q} (hl : C.prog.lookup j = some op)
@@ -231,7 +226,7 @@ theorem exProg_eq : exProg hPI hMF hj = (List.range (exSpec (C.basis j) op).n).m
     simp only [exLab_ecIn hPI hMF hj he hi, opAt_exSpec_ecIn _ op he hi, exI]
     refine Prod.ext rfl ?_
     dsimp only
-    refine place_ecS_exBlk (d := gadBlkAt C.prog C.basis j)
+    refine place_ec_exBlk (d := gadBlkAt C.prog C.basis j)
       (ec := fun e => ecBlk (exLink hPI hMF hj e).val.2 (exLink hPI hMF hj e)) (t := e) (e := e)
       (by omega) ?_ rfl (List.getElem_mem _)
     rw [hd, gadBlk_eq_inl _ _ _ (by omega), hq]
@@ -249,7 +244,7 @@ theorem exProg_eq : exProg hPI hMF hj = (List.range (exSpec (C.basis j) op).n).m
     simp only [Function.comp, exLab_ecOut hPI hMF hj rfl hi, hop, exI]
     refine Prod.ext rfl ?_
     dsimp only
-    refine place_ecS_exBlk (d := gadBlkAt C.prog C.basis j)
+    refine place_ec_exBlk (d := gadBlkAt C.prog C.basis j)
       (ec := fun e => ecBlk (exLink hPI hMF hj e).val.2 (exLink hPI hMF hj e)) (t := t)
       (e := nIn op + t) (by omega) ?_ rfl (List.getElem_mem _)
     rw [hd, gadBlk_eq_inl _ _ _ (by omega), hv]

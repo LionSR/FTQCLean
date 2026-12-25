@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.AGP.CSSDualEC
-import FTQCLean.FT.Threshold.AGP.SwitchRates
+import FTQCLean.FT.Threshold.AGP.OneBlockReduction
 
 /-!
 # The dual of a one-block exRec
@@ -18,24 +18,21 @@ of the exRec in the other, once the two flips of each `CNOT` fault are exchanged
 (`AGP.OneBlock.Spec.final_dual`), so it has the same malignant sets of locations
 (`AGP.OneBlock.Spec.isMalignant_dual`) and the same count of malignant pairs.
 
-For the rest, measurement and preparation exRecs with switch locations, whose EC gadgets couple the
-data block first to the `|0̄⟩` ancilla, the duals have EC gadgets that couple it first to the
+For AGP's rest, measurement and preparation exRecs, whose EC gadgets couple the data block first to
+the `|0̄⟩` ancilla, the duals have EC gadgets that couple it first to the
 `|+̄⟩` ancilla: up to the names of the ancilla blocks and the order of commuting locations, the EC
-gadget `AGP.ecS` with the other order (`AGP.Compile.ecS_false_eq`, `AGP.Compile.run_ecS_dual`).
-The counts of their malignant pairs are those of the originals (`AGP.OneBlock.card_restSDual` and
+gadget `AGP.ec` with the other order (`AGP.Compile.ec_false_eq`, `AGP.Compile.run_ec_dual`).
+The counts of their malignant pairs are those of the originals (`AGP.OneBlock.card_restDual` and
 its companions); the dual of a measurement exRec measures in the other basis, the dual of a
 preparation exRec prepares the other state.
-
-**Scope restriction (switch location):** the instances are the exRecs of AGP's gadgets with a
-switch location after every verification, not AGP's circuit.
 
 ## Main statements
 
 * `AGP.OneBlock.Spec.final_dual`: the final states of the dual exRec.
 * `AGP.OneBlock.Spec.isMalignant_dual`: **the dual exRec has the same malignant sets**.
 * `AGP.OneBlock.Spec.card_malignantPairs_dual`: and the same count of malignant pairs.
-* `AGP.OneBlock.card_restSDual`, `AGP.OneBlock.card_measSDual`, `AGP.OneBlock.card_prepSDual`:
-  the counts for the duals of the exRecs with switch locations.
+* `AGP.OneBlock.card_restDual`, `AGP.OneBlock.card_measDual`, `AGP.OneBlock.card_prepDual`:
+  the counts for the duals of AGP's one-block exRecs.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§8.1–8.3, Figs. 7,
 11, 12; D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
@@ -191,47 +188,44 @@ theorem card_malignantPairs_dual (n : ℕ) :
 
 end Spec
 
-/-! ### The duals of the exRecs with switch locations -/
+/-! ### The duals of AGP's one-block exRecs -/
 
 open scoped Classical in
-/-- The dual of the rest exRec with switch locations has `14 617` malignant pairs. -/
-theorem card_restSDual :
-    ((range 319 ×ˢ range 319).filter fun q =>
-      q.1 < q.2 ∧ restSSpec.dual.IsMalignant {q.1, q.2}).card = 14617 := by
-  rw [Spec.card_malignantPairs_dual, card_restS]
+/-- The dual of the rest exRec has `11 219` malignant pairs. -/
+theorem card_restDual :
+    ((range 291 ×ˢ range 291).filter fun q =>
+      q.1 < q.2 ∧ restSpec.dual.IsMalignant {q.1, q.2}).card = 11219 := by
+  rw [Spec.card_malignantPairs_dual, card_rest]
 
 open scoped Classical in
-/-- The duals of the measurement exRecs with switch locations have the malignant pairs of the
-originals: `577` for the dual of the `X` measurement, `409` for that of the `Z` measurement. -/
-theorem card_measSDual (x : Bool) :
-    ((range 163 ×ˢ range 163).filter fun q =>
-      q.1 < q.2 ∧ (measSSpec x).dual.IsMalignant {q.1, q.2}).card = if x then 577 else 409 := by
+/-- The duals of the measurement exRecs have the malignant pairs of the originals: `493` for the
+dual of the `X` measurement, `367` for that of the `Z` measurement. -/
+theorem card_measDual (x : Bool) :
+    ((range 149 ×ˢ range 149).filter fun q =>
+      q.1 < q.2 ∧ (measSpec x).dual.IsMalignant {q.1, q.2}).card = if x then 493 else 367 := by
   rw [Spec.card_malignantPairs_dual]
   cases x
-  · exact card_measSZ
-  · exact card_measSX
+  · exact card_measZ
+  · exact card_measX
 
 open scoped Classical in
-/-- The duals of the preparation exRecs with switch locations have the malignant pairs of the
-originals: `3 648` for the dual of the `|+̄⟩` preparation, `4 152` for that of the `|0̄⟩`
-preparation. -/
-theorem card_prepSDual (plus : Bool) :
-    ((range 220 ×ˢ range 220).filter fun q =>
-      q.1 < q.2 ∧ (prepSSpec plus).dual.IsMalignant {q.1, q.2}).card =
-      if plus then 3648 else 4152 := by
+/-- The duals of the preparation exRecs have the malignant pairs of the originals: `2 368` for the
+dual of the `|+̄⟩` preparation, `2 620` for that of the `|0̄⟩` preparation. -/
+theorem card_prepDual (plus : Bool) :
+    ((range 199 ×ˢ range 199).filter fun q =>
+      q.1 < q.2 ∧ (prepSpec plus).dual.IsMalignant {q.1, q.2}).card =
+      if plus then 2368 else 2620 := by
   rw [Spec.card_malignantPairs_dual]
   cases plus
-  · exact card_prepS0
-  · exact card_prepSP
+  · exact card_prep0
+  · exact card_prepP
 
-/-- The dual of a measurement exRec with switch locations measures in the other basis. -/
-theorem measSSpec_dual_post (x : Bool) : (measSSpec x).dual.post = (measSpec (!x)).post := by
+/-- The dual of a measurement exRec measures in the other basis. -/
+theorem measSpec_dual_post (x : Bool) : (measSpec x).dual.post = (measSpec (!x)).post := by
   cases x <;> decide +kernel
 
-/-- The dual of a preparation exRec with switch locations runs the preparation gadget of the
-other state. -/
-theorem prepSSpec_dual_pre (plus : Bool) :
-    (prepSSpec plus).dual.pre = prepGadget (!plus) ++ tr switchOp := by
+/-- The dual of a preparation exRec runs the preparation gadget of the other state. -/
+theorem prepSpec_dual_pre (plus : Bool) : (prepSpec plus).dual.pre = prepGadget (!plus) := by
   cases plus <;> decide +kernel
 
 end OneBlock

@@ -19,10 +19,10 @@ measurement (the circuits of P. Aliferis, D. Gottesman and J. Preskill, §2) is 
 and level `k + 1` is the simulation `FT(D_k)` of level `k` with three attempts per verified
 ancilla. Every level has the shape of the tower and choices that do not depend on the tape
 (`AGP.Compile.isShaped_towerSel`, `AGP.Compile.tapeFree_towerSel`), so that it reduces adversarial
-local stochastic noise of rate `q ≤ 1 / 50720` to such noise of rate `50 720 q²` on the level
-below (`AGP.Compile.levelReduces_towerSel`), with at most `1233` locations per location of the
+local stochastic noise of rate `q ≤ 1 / 38925` to such noise of rate `38 925 q²` on the level
+below (`AGP.Compile.levelReduces_towerSel`), with at most `1128` locations per location of the
 level below (`AGP.Compile.card_ftN_L_le`). The family of these towers therefore has threshold at
-least `1 / 50720` (`AGP.Compile.threshold_ge`), with no hypothesis on the levels.
+least `1 / 38925` (`AGP.Compile.threshold_ge`), with no hypothesis on the levels.
 
 ## Main definitions
 
@@ -35,7 +35,7 @@ least `1 / 50720` (`AGP.Compile.threshold_ge`), with no hypothesis on the levels
   circuit.
 * `AGP.Compile.tower_zero`: level `0` of the tower of `C` is the noisy circuit of `C`.
 * `AGP.Compile.levelReduces_towerSel`: one level of the tower.
-* `AGP.Compile.threshold_ge`: **the threshold is at least `1 / 50720`**.
+* `AGP.Compile.threshold_ge`: **the threshold is at least `1 / 38925`**.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§2, 5, 8.3 and
 Theorem 3; D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -110,12 +110,12 @@ theorem noisy_towerSel_zero :
 
 include hPI hMF hMD in
 /-- **One level of the tower** (Gottesman, Theorem 14.6 with eq. (14.33); P. Aliferis,
-D. Gottesman and J. Preskill, §8.3): adversarial local stochastic noise of rate `q ≤ 1 / 50720`
+D. Gottesman and J. Preskill, §8.3): adversarial local stochastic noise of rate `q ≤ 1 / 38925`
 on level `k + 1` has the outcome distribution of adversarial local stochastic noise of rate
-`50 720 q²` on level `k`, with the same hidden variable. -/
-theorem levelReduces_towerSel (k : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) (I : Type*)
+`38 925 q²` on level `k`, with the same hidden variable. -/
+theorem levelReduces_towerSel (k : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) (I : Type*)
     [Fintype I] :
-    LevelReduces I (towerSel C (k + 1)).noisy (towerSel C k).noisy q (50720 * q ^ 2) :=
+    LevelReduces I (towerSel C (k + 1)).noisy (towerSel C k).noisy q (38925 * q ^ 2) :=
   levelReduces_ftN_sel (isShaped_towerSel C hPI hMF hMD k) (tapeFree_towerSel C hPI hMF hMD k)
     le_rfl hq0 hq I
 
@@ -136,15 +136,18 @@ theorem tower_zero (C : (cssFamily Out).Circ) :
   noisy_towerSel_zero C.val C.property.2.2
 
 /-- **The threshold of the concatenated `[[7, 1, 3]]` simulation with verified ancillas is at
-least `1 / 50720`** (Gottesman, Definition 14.10 and Theorem 14.6 with eq. (14.33);
+least `1 / 38925`** (Gottesman, Definition 14.10 and Theorem 14.6 with eq. (14.33);
 P. Aliferis, D. Gottesman and J. Preskill, §8.3 and Theorem 3), for adversarial local stochastic
-noise and with no hypothesis on the levels of the towers. The value `1 / 50720 ≈ 1.97 × 10⁻⁵`
-improves the book's `3.6 × 10⁻⁶` and stays below the `2.7 × 10⁻⁵` cited from AGP, because of the
-exRecs of the switch locations (`49 477` malignant pairs), which AGP's count does not have. -/
-theorem threshold_ge : 1 / 50720 ≤ (cssFamily Out).threshold := by
-  have h := (cssFamily Out).min_one_inv_le_threshold (c := 50720) (by norm_num)
+noise and with no hypothesis on the levels of the towers. The value `1 / 38925 ≈ 2.57 × 10⁻⁵`
+improves the book's `3.6 × 10⁻⁶` and stays below the `2.7 × 10⁻⁵` cited from AGP: AGP count the
+`35 235` malignant pairs of a `CNOT` exRec whose target block runs its EC gadgets in the mirrored
+order (Fig. 11), which the exRecs of a circuit sharing their EC gadgets cannot all have, while one
+order of the EC gadgets throughout gives the aligned `CNOT` exRec, with `37 689`
+(`AGP.SwitchRates.rate_exSpec_le`). -/
+theorem threshold_ge : 1 / 38925 ≤ (cssFamily Out).threshold := by
+  have h := (cssFamily Out).min_one_inv_le_threshold (c := 38925) (by norm_num)
     (fun I _ C k _ hq hq' => levelReduces_towerSel C.val C.property.1 C.property.2.1
-      C.property.2.2 k hq hq'.le I) (B := 1233) (by norm_num) fun C k => by
+      C.property.2.2 k hq hq'.le I) (B := 1128) (by norm_num) fun C k => by
       have h := card_ftN_L_le (towerSel C.val k) (fun _ => true) 2
       norm_num at h
       exact h

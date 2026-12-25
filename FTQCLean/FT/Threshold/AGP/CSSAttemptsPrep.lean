@@ -41,12 +41,12 @@ theorem prepSegA_touch (b : Bool) :
     ∀ i < 7, ∃ a < 50, i ∈ ((prepSegA b).getD a (.restG 0)).qubits := by
   cases b <;> decide +kernel
 
-/-- The locations `50–63` of the preparation gadget, by number. -/
+/-- The locations `50–56` of the preparation gadget, by number. -/
 theorem getD_prepSegB (b : Bool) (a : ℕ) :
     (prepSegB b).getD a (.restG 0) = (prepOps b).getD (50 + a) (.restG 0) := by
   simp [prepSegB, List.getD_eq_getElem?_getD, List.getElem?_drop]
 
-theorem length_prepSegB (b : Bool) : (prepSegB b).length = 14 := by
+theorem length_prepSegB (b : Bool) : (prepSegB b).length = 7 := by
   cases b <;> decide +kernel
 
 /-- The local qubits of the locations of the preparation gadget. -/
@@ -129,17 +129,17 @@ def prepLocB {j : L} (u : PrepAt P j) (qd : Q) (a : ℕ) : Site P × CSSTower.Op
     ((prepSegB (β j)).getD a (.restG 0)).place (at7 (gadBlk j (β j) (.prep qd))))
 
 theorem gadProg_drop {j : L} (u : PrepAt P j) {qd : Q} (hq : P.lookup j = some (.prep qd)) :
-    (gadProg P β zf j).drop 50 = (List.range 14).map (prepLocB P β u qd) := by
-  have hlen : (gadProg P β zf j).length = 64 := by
+    (gadProg P β zf j).drop 50 = (List.range 7).map (prepLocB P β u qd) := by
+  have hlen : (gadProg P β zf j).length = 57 := by
     simp [gadProg, gadLen_of_isPrepAt P u.property]
   refine List.ext_getElem (by simp [hlen]) fun i h1 h2 => ?_
-  have hi : i < 14 := by simpa using h2
+  have hi : i < 7 := by simpa using h2
   simp only [List.getElem_drop, gadProg, List.getElem_map, List.getElem_finRange,
     List.getElem_range, siteLoc, siteOp, siteBlk, gadOpAt, gadBlkAt, prepLocB, prepSiteN,
     DagExRec.Site.gad, Fin.cast_mk, hq]
   refine Prod.ext ?_ ?_
   · simp only [Sum.inr.injEq, Sigma.mk.injEq, heq_eq_eq, true_and]
-    exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show 50 + i < 64 by omega)])
+    exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show 50 + i < 57 by omega)])
   · rw [getD_prepSegB]
     rfl
 
@@ -163,12 +163,12 @@ theorem gadProg_split {j : L} (u : PrepAt P j) {qd : Q} (hq : P.lookup j = some 
   exact (List.take_append_drop 50 _).symm
 
 /-- The rest of the preparation gadget lies outside the ancillas. -/
-theorem instOf_prepLocB {j : L} (u : PrepAt P j) (qd : Q) {a : ℕ} (ha : a < 14) :
+theorem instOf_prepLocB {j : L} (u : PrepAt P j) (qd : Q) {a : ℕ} (ha : a < 7) :
     instOf P (prepLocB P β u qd a).1 = none := by
-  have hg : gadAnc P j (prepLoc u ((50 + a) % 64) (Nat.mod_lt _ (by norm_num))) = none := by
+  have hg : gadAnc P j (prepLoc u ((50 + a) % 57) (Nat.mod_lt _ (by norm_num))) = none := by
     have hc : ¬ (isPrepAt P j = true ∧
-        (prepLoc u ((50 + a) % 64) (Nat.mod_lt _ (by norm_num))).val < 50) := by
-      simp only [prepLoc, Nat.mod_eq_of_lt (show 50 + a < 64 by omega)]
+        (prepLoc u ((50 + a) % 57) (Nat.mod_lt _ (by norm_num))).val < 50) := by
+      simp only [prepLoc, Nat.mod_eq_of_lt (show 50 + a < 57 by omega)]
       omega
     simp only [gadAnc, hc, dite_false]
   simp only [instOf, prepLocB, prepSiteN, DagExRec.Site.gad, PSWiring.inst1, hg, Option.map_none]
@@ -184,14 +184,14 @@ theorem instOf_prepLocA {j : L} (u : PrepAt P j) (qd : Q) {a : ℕ} (ha : a < 50
 
 theorem chInst_prepLocA {j : L} (u : PrepAt P j) (qd : Q) {a : ℕ} (ha : a < 49) :
     chInst (prepLocA P β u qd a).1 = [] := by
-  have h : a % 64 ≠ 49 := by
+  have h : a % 57 ≠ 49 := by
     rw [Nat.mod_eq_of_lt (by omega)]
     omega
   simp [prepLocA, prepSiteN, DagExRec.Site.gad, chInst, prepLoc, h]
 
 theorem chInst_prepLocA_49 {j : L} (u : PrepAt P j) (qd : Q) :
     chInst (prepLocA P β u qd 49).1 = [Sum.inr ⟨j, u⟩] := by
-  have h : isPrepAt P j = true ∧ (prepLoc u (49 % 64) (Nat.mod_lt _ (by norm_num))).val = 49 :=
+  have h : isPrepAt P j = true ∧ (prepLoc u (49 % 57) (Nat.mod_lt _ (by norm_num))).val = 49 :=
     ⟨u.property, rfl⟩
   simp only [prepLocA, prepSiteN, DagExRec.Site.gad, chInst, h, and_self, dite_true]
 
@@ -228,7 +228,7 @@ theorem deadOK_prepLocA {j : L} (u : PrepAt P j) (qd : Q) {d : FQ P → Bool}
 /-- **The rest of the preparation gadget reads no verifier block.** -/
 theorem deadOK_prepLocB {j : L} (u : PrepAt P j) (qd : Q) {d : FQ P → Bool}
     (hd : ∀ n < 14, d (at7 (gadBlk j (β j) (.prep qd)) n) = decide (7 ≤ n)) :
-    CSSTower.DeadOK ((List.range 14).map (prepLocB P β u qd)) d := by
+    CSSTower.DeadOK ((List.range 7).map (prepLocB P β u qd)) d := by
   refine deadOK_place _ (injOn_prepι P j (β j) qd) (fun a => prepSiteN P u (50 + a))
     (fun a => (prepSegB (β j)).getD a (.restG 0)) _ (fun a ha n hn => ?_)
     ((List.range 7).map (7 + ·)) d (fun n hn => ?_) ?_

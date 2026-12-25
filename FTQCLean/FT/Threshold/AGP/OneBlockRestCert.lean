@@ -17,6 +17,7 @@ and the count of the pairs, each in segments.
 
 * `AGP.OneBlock.card_rest`: **the rest exRec has `11 219` malignant pairs** (AGP §8.3 counts the
   `CNOT` exRec only; this count confirms that it dominates).
+* `AGP.OneBlock.headCount_rest`: `7 950` of them have their first location in the leading EC.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §8.3.
 -/
@@ -600,7 +601,11 @@ theorem pairs_0 : headCount maskTest 78 (masks.drop 0) = 4012 := by
   decide +kernel
 
 /-- The malignant pairs with their first location from `78` (kernel computation). -/
-theorem pairs_78 : headCount maskTest 82 (masks.drop 78) = 4821 := by
+theorem pairs_78 : headCount maskTest 64 (masks.drop 78) = 3938 := by
+  decide +kernel
+
+/-- The malignant pairs with their first location from `142` (kernel computation). -/
+theorem pairs_142 : headCount maskTest 18 (masks.drop 142) = 883 := by
   decide +kernel
 
 /-- The malignant pairs with their first location from `160` (kernel computation). -/
@@ -610,8 +615,14 @@ theorem pairs_160 : pairCount maskTest (masks.drop 160) = 2386 := by
 /-- **The number of malignant pairs**. -/
 theorem pairs_eq : pairCount maskTest masks = 11219 := by
   have h :=
-    pairCount_drop_chain (a := 0) (m := 78) (pairCount_drop_chain (a := 78) (m := 82) (pairs_160)
-      pairs_78) pairs_0
+    pairCount_drop_chain (a := 0) (m := 78) (pairCount_drop_chain (a := 78) (m := 64)
+      (pairCount_drop_chain (a := 142) (m := 18) (pairs_160) pairs_142) pairs_78) pairs_0
+  simp only [List.drop_zero] at h
+  exact h
+
+/-- **The malignant pairs with their first location in the leading EC**. -/
+theorem head_eq : headCount maskTest 142 masks = 7950 := by
+  have h := headCount_drop_chain (a := 0) (m := 78) (n := 64) pairs_78 pairs_0
   simp only [List.drop_zero] at h
   exact h
 
@@ -621,6 +632,12 @@ end Rest
 theorem check_rest : restSpec.check restSigsX restSigsZ 11219 = true :=
   Spec.check_of Rest.rowsX_eq Rest.rowsZ_eq Rest.sweepX_eq Rest.sweepZ_eq Rest.inX Rest.inZ
     Rest.flX Rest.flZ Rest.memX_eq Rest.memZ_eq Rest.masks_eq Rest.singles Rest.pairs_eq
+
+/-- The number of pairs passing the mask test with their first location in the leading EC. -/
+theorem headCount_rest :
+    headCount maskTest 142 (restSpec.maskList restSigsX restSigsZ) = 7950 := by
+  rw [Spec.maskList_eq Rest.rowsX_eq Rest.rowsZ_eq Rest.sweepX_eq Rest.sweepZ_eq Rest.masks_eq]
+  exact Rest.head_eq
 
 open scoped Classical in
 /-- **The rest exRec has `11 219` malignant pairs** of locations among its `291` (AGP §8.3 counts

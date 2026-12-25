@@ -240,7 +240,7 @@ theorem ecWord_record_ft (p : Pic) (ω : Site C.prog → Bool) (k : CSSTower.Lnk
   funext i
   simp only [ecWord, ecRec]
   split_ifs with h
-  · exact record_ft_eq C p ω (Op.basis_of_measuredIn (measuredIn_ecS p i i.isLt))
+  · exact record_ft_eq C p ω (Op.basis_of_measuredIn (measuredIn_ec p i i.isLt))
   · rfl
 
 /-- The word of a measurement gadget of `FT(C)` without faults, read from the run in the
@@ -453,7 +453,7 @@ theorem tapeC_add_flipBit (ω : Site C.prog → Bool) (j : C.L) :
     cases op with
     | prep q =>
       have hp : (C.prog.lookup j).any CSSTower.Op.isPrep = true := by rw [hl]; rfl
-      have hlen : gadLen (C.prog.lookup j) = 64 := by rw [hl]; rfl
+      have hlen : gadLen (C.prog.lookup j) = 57 := by rw [hl]; rfl
       rw [tapeC_prep C _ hl, tapeC_prep C _ hl]
       have hg : gTape (prepOps (C.basis j)) (randPic (C.basis j))
           (fun a => (ω + Pi.single (flipBit C j) true : Site C.prog → Bool)
@@ -461,7 +461,7 @@ theorem tapeC_add_flipBit (ω : Site C.prog → Bool) (j : C.L) :
           gTape (prepOps (C.basis j)) (randPic (C.basis j))
             ((fun a => ω (gadLab C j (gadLen_pos C hl) a)) + fun a => decide (a = 2)) := by
         refine gTape_congr fun a ha => ?_
-        have ha' : a < 64 := by cases C.basis j <;> exact ha
+        have ha' : a < 57 := by cases C.basis j <;> exact ha
         simp only [Pi.add_apply, Pi.single_apply, flipBit, hp, ↓reduceIte, gadLab,
           DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.inj_iff, heq_eq_eq, Fin.mk.injEq, true_and,
           hlen, Nat.mod_eq_of_lt ha']

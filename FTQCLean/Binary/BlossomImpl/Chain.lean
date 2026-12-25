@@ -27,7 +27,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V]
+variable {V : Type} [DecidableEq V]
 
 namespace Conc
 
@@ -290,6 +290,166 @@ theorem chainWalk_simple (h : Rel E w c) (hT : TreeOK E w c rk) (L : List (Finse
   hL.inj hT (show i < L.length by omega) (show j < L.length by omega) heq
 
 end Tree
+
+/-! ### Chains with their operation count -/
+
+section Costed
+
+open Costed
+
+namespace Conc
+
+variable (c : Conc V)
+
+/-- `parent`: a read of the parent edge and of the stack array. -/
+def parentC (X : Finset V) : Costed (Finset V) := do
+  let p ← op (c.par X)
+  op (c.top p.1)
+
+/-- `ancL`: at each node a read of the root's node, a comparison of nodes and `parentC`. -/
+def ancLC : ℕ → Finset V → Costed (List (Finset V))
+  | 0, X => op [X]
+  | f + 1, X => do
+    let tr ← op (c.top c.r)
+    let e ← op (decide (X = tr))
+    if e then op [X] else do
+      let P ← c.parentC X
+      let L ← ancLC f P
+      op (X :: L)
+
+theorem ancLC_val : ∀ f X, (c.ancLC f X).val = c.ancL f X
+  | 0, _ => rfl
+  | f + 1, X => by
+    by_cases h : X = c.top c.r
+    · simp [ancLC, ancL, h]
+    · simp [ancLC, ancL, h, parentC, parent, ancLC_val f (c.top (c.par X).1)]
+
+theorem ancLC_cost_le : ∀ f X, (c.ancLC f X).cost ≤ 5 * f + 1
+  | 0, _ => by simp [ancLC]
+  | f + 1, X => by
+    have ih := ancLC_cost_le f (c.top (c.par X).1)
+    by_cases h : X = c.top c.r
+    · simp only [ancLC, bind_cost, op_cost, op_val, h, decide_true, ↓reduceIte]
+      omega
+    · simp only [ancLC, bind_cost, op_cost, bind_val, op_val, h, decide_false,
+        Bool.false_eq_true, ↓reduceIte, parentC]
+      omega
+
+theorem length_ancL_le : ∀ f X, (c.ancL f X).length ≤ f + 1
+  | 0, _ => by simp [ancL]
+  | f + 1, X => by
+    unfold ancL
+    split_ifs
+    · simp
+    · have := length_ancL_le f (c.parent X)
+      simp only [List.length_cons]
+      omega
+
+/-- `chainL`: `ancLC`, then a reversal in one pass. -/
+def chainLC (f : ℕ) (X : Finset V) : Costed (List (Finset V)) := do
+  let L ← c.ancLC f X
+  foldlC (fun acc A => op (A :: acc)) L []
+
+theorem chainLC_val (f : ℕ) (X : Finset V) : (c.chainLC f X).val = c.chainL f X := by
+  simp [chainLC, chainL, ancLC_val]
+
+theorem chainLC_cost_le (f : ℕ) (X : Finset V) : (c.chainLC f X).cost ≤ 7 * f + 3 := by
+  have h1 := c.ancLC_cost_le f X
+  have h2 := c.length_ancL_le f X
+  have h3 := foldlC_cost_le (fun (acc : List (Finset V)) A => op (A :: acc))
+    (l := c.ancL f X) (k := 1) (fun _ _ _ => le_refl 1) []
+  simp only [chainLC, bind_cost, ancLC_val]
+  omega
+
+theorem length_chainL_le (f : ℕ) (X : Finset V) : (c.chainL f X).length ≤ f + 1 := by
+  rw [chainL, List.length_reverse]; exact c.length_ancL_le f X
+
+/-- The nodes of a list of nodes as an array, filled in one pass over the list. -/
+def nodeArrC (L : List (Finset V)) : Costed (ℕ → Finset V) := ofListC L ∅
+
+omit [DecidableEq V] in
+theorem nodeArrC_val (L : List (Finset V)) : (nodeArrC L).val = nodeFn L := rfl
+
+omit [DecidableEq V] in
+theorem nodeArrC_cost (L : List (Finset V)) : (nodeArrC L).cost = L.length := rfl
+
+/-- The ends in the parent of the parent edges along a list of nodes, as an array: the list after
+its first node in one pass, then a read of the parent edge at each position. -/
+def srcArrC (L : List (Finset V)) : Costed (ℕ → V) := do
+  let g ← ofListC L.tail ∅
+  tab (List.range L.length) fun t => do
+    let p ← op (c.par (g t))
+    pure p.1
+
+/-- The ends in the node of the parent edges along a list of nodes, as an array. -/
+def tgtArrC (L : List (Finset V)) : Costed (ℕ → V) := do
+  let g ← ofListC L.tail ∅
+  tab (List.range L.length) fun t => do
+    let p ← op (c.par (g t))
+    pure p.2
+
+omit [DecidableEq V] in
+theorem srcArrC_val (L : List (Finset V)) : (c.srcArrC L).val = c.srcFn L := by
+  funext t
+  simp [srcArrC, srcFn]
+
+omit [DecidableEq V] in
+theorem tgtArrC_val (L : List (Finset V)) : (c.tgtArrC L).val = c.tgtFn L := by
+  funext t
+  simp [tgtArrC, tgtFn]
+
+omit [DecidableEq V] in
+theorem srcArrC_cost_le (L : List (Finset V)) : (c.srcArrC L).cost ≤ 3 * L.length := by
+  have := tab_cost_le (List.range L.length) (fun t => (do
+    let p ← op (c.par (L.tail.getD t ∅))
+    pure p.1 : Costed V)) (k := 1) fun _ _ => by simp
+  simp only [srcArrC, bind_cost, ofListC_cost, ofListC_val, List.length_range,
+    List.length_tail] at this ⊢
+  omega
+
+omit [DecidableEq V] in
+theorem tgtArrC_cost_le (L : List (Finset V)) : (c.tgtArrC L).cost ≤ 3 * L.length := by
+  have := tab_cost_le (List.range L.length) (fun t => (do
+    let p ← op (c.par (L.tail.getD t ∅))
+    pure p.2 : Costed V)) (k := 1) fun _ _ => by simp
+  simp only [tgtArrC, bind_cost, ofListC_cost, ofListC_val, List.length_range,
+    List.length_tail] at this ⊢
+  omega
+
+end Conc
+
+/-- `cpl`: one comparison of nodes for each position of the common prefix and the next. -/
+def cplC : List (Finset V) → List (Finset V) → Costed ℕ
+  | A :: l, B :: l' => do
+    let e ← op (decide (A = B))
+    if e then do
+      let k ← cplC l l'
+      op (k + 1)
+    else op 0
+  | _, _ => op 0
+
+theorem cplC_val : ∀ L L' : List (Finset V), (cplC L L').val = cpl L L'
+  | A :: l, B :: l' => by
+    by_cases h : A = B
+    · simp [cplC, cpl, h, cplC_val l l']
+    · simp [cplC, cpl, h]
+  | [], _ => rfl
+  | _ :: _, [] => rfl
+
+theorem cplC_cost_le : ∀ L L' : List (Finset V), (cplC L L').cost ≤ 2 * L.length + 1
+  | A :: l, B :: l' => by
+    have ih := cplC_cost_le l l'
+    by_cases h : A = B
+    · simp only [cplC, bind_cost, op_cost, op_val, h, decide_true, ↓reduceIte,
+        List.length_cons]
+      omega
+    · simp only [cplC, bind_cost, op_cost, op_val, h, decide_false,
+        Bool.false_eq_true, ↓reduceIte, List.length_cons]
+      omega
+  | [], _ => by simp [cplC]
+  | _ :: _, [] => by simp [cplC]
+
+end Costed
 
 end Impl
 

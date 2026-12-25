@@ -25,7 +25,7 @@ namespace Impl
 
 open Finset
 
-variable {V : Type*} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
+variable {V : Type} [DecidableEq V] (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (vs : List V)
 
 /-- The least of two optional values (one comparison). -/
 def omin (o q : Option ℚ) : Option ℚ := ominStep (fun _ : Unit => q) o ()
@@ -63,12 +63,6 @@ def adjust (c : Conc V) : Conc V :=
       else if c.top v ∈ c.I then c.x v + adjDelta w vs c else c.x v
     z := fun B => if B ∈ c.O then c.z B + 2 * adjDelta w vs c
       else if B ∈ c.I then c.z B - 2 * adjDelta w vs c else c.z B }
-
-/-- The operations charged for the weight adjustment on `n` vertices: the scan for `Δ` (at most
-`32` operations a vertex: `4`, `9`, `9` and `5` for the four values, `3` to combine them, and
-two for the running minimum), the new vertex weights (at most `6` a vertex) and the new weights
-of the at most `n` labelled blossoms (at most `4` each). -/
-def adjustCost (n : ℕ) : ℕ := 48 * n
 
 /-- A scan for event `Δ₁`: an outer vertex other than the root with weight `0`. -/
 def find1 (c : Conc V) : Option V :=
@@ -356,6 +350,279 @@ theorem no_ev4 (hvs : ∀ v, v ∈ vs) {c : Conc V} (hR : Rel E w c) (h : find4 
   exact List.find?_eq_none.mp h v (hvs v) (decide_eq_true ⟨htv ▸ hBI, htv ▸ hBΩ, htv ▸ hz⟩)
 
 end Spec
+
+/-! ### The scans and the weight adjustment with their operation counts -/
+
+section Costed
+
+open Costed
+
+/-- `dOuter` with its operation count. -/
+def dOuterC (c : Conc V) (v : V) : Costed (Option ℚ) := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  if bO then do
+    let x ← op (c.x v)
+    pure (some x)
+  else pure none
+
+/-- `dFree` with its operation count. -/
+def dFreeC (c : Conc V) (v : V) : Costed (Option ℚ) := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  let bI ← op (decide (t ∈ c.I))
+  if !bO && !bI then do
+    let o ← op (c.best2 v)
+    match o with
+    | none => pure none
+    | some u => do
+      let q ← c.slkC w u v
+      pure (some q)
+  else pure none
+
+/-- `dPair` with its operation count. -/
+def dPairC (c : Conc V) (v : V) : Costed (Option ℚ) := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  if bO then do
+    let o ← op (c.best3 t)
+    match o with
+    | none => pure none
+    | some p => do
+      let q ← c.slkC w p.1 p.2
+      let h ← op (q / 2)
+      pure (some h)
+  else pure none
+
+/-- `dInner` with its operation count. -/
+def dInnerC (c : Conc V) (v : V) : Costed (Option ℚ) := do
+  let t ← op (c.top v)
+  let bI ← op (decide (t ∈ c.I))
+  let bΩ ← op (decide (t ∈ c.Ω))
+  if bI && bΩ then do
+    let z ← op (c.z t)
+    let h ← op (z / 2)
+    pure (some h)
+  else pure none
+
+/-- `dAll` with its operation count: the four values and three comparisons. -/
+def dAllC (c : Conc V) (v : V) : Costed (Option ℚ) := do
+  let d1 ← dOuterC c v
+  let d2 ← dFreeC w c v
+  let d3 ← dPairC w c v
+  let d4 ← dInnerC c v
+  let e1 ← op (omin d1 d2)
+  let e2 ← op (omin d3 d4)
+  op (omin e1 e2)
+
+/-- `adjDelta` with its operation count: one pass over the vertices. -/
+def adjDeltaC (c : Conc V) : Costed ℚ := do
+  let o ← lminC vs (dAllC w c) none
+  op (o.getD 0)
+
+/-- The new weight of a vertex. -/
+def adjXC (c : Conc V) (Δ : ℚ) (v : V) : Costed ℚ := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  let x ← op (c.x v)
+  if bO then op (x - Δ) else do
+    let bI ← op (decide (t ∈ c.I))
+    if bI then op (x + Δ) else pure x
+
+/-- `adjust` with its operation count: `adjDeltaC`, the new vertex weights in one pass, and the
+new weights of the labelled nodes. -/
+def adjustC (c : Conc V) : Costed (Conc V) := do
+  let Δ ← adjDeltaC w vs c
+  let d ← op (2 * Δ)
+  let x' ← tab vs (adjXC c Δ)
+  let z1 ← patch c.I (fun B => op (c.z B - d)) c.z
+  let z' ← patch c.O (fun B => op (c.z B + d)) z1
+  pure { c with x := x', z := z' }
+
+theorem dOuterC_val (c : Conc V) (v : V) : (dOuterC c v).val = dOuter c v := by
+  by_cases h : c.top v ∈ c.O <;> simp [dOuterC, dOuter, h]
+
+theorem dFreeC_val (c : Conc V) (v : V) : (dFreeC w c v).val = dFree w c v := by
+  by_cases h1 : c.top v ∈ c.O <;> by_cases h2 : c.top v ∈ c.I
+  · simp [dFreeC, dFree, h1, h2]
+  · simp [dFreeC, dFree, h1, h2]
+  · simp [dFreeC, dFree, h1, h2]
+  · cases h : c.best2 v <;> simp [dFreeC, dFree, h1, h2, h]
+
+theorem dPairC_val (c : Conc V) (v : V) : (dPairC w c v).val = dPair w c v := by
+  by_cases h1 : c.top v ∈ c.O
+  · cases h : c.best3 (c.top v) <;> simp [dPairC, dPair, h1, h]
+  · simp [dPairC, dPair, h1]
+
+theorem dInnerC_val (c : Conc V) (v : V) : (dInnerC c v).val = dInner c v := by
+  by_cases h1 : c.top v ∈ c.I <;> by_cases h2 : c.top v ∈ c.Ω <;>
+    simp [dInnerC, dInner, h1, h2]
+
+theorem dAllC_val (c : Conc V) (v : V) : (dAllC w c v).val = dAll w c v := by
+  simp [dAllC, dAll, dOuterC_val, dFreeC_val, dPairC_val, dInnerC_val]
+
+theorem adjDeltaC_val (c : Conc V) : (adjDeltaC w vs c).val = adjDelta w vs c := by
+  simp only [adjDeltaC, bind_val, op_val, lminC_val, dAllC_val, adjDelta]
+
+theorem adjustC_val (c : Conc V) : (adjustC w vs c).val = adjust w vs c := by
+  simp only [adjustC, bind_val, op_val, pure_val, tab_val, patch_val, adjDeltaC_val, adjust]
+  congr 1
+  · funext v
+    by_cases h1 : c.top v ∈ c.O
+    · simp [adjXC, h1]
+    · by_cases h2 : c.top v ∈ c.I <;> simp [adjXC, h1, h2]
+
+theorem dAllC_cost_le (c : Conc V) (v : V) : (dAllC w c v).cost ≤ 29 := by
+  have h1 : (dOuterC c v).cost ≤ 3 := by
+    simp only [dOuterC, bind_cost, op_cost]; split <;> simp
+  have h2 : (dFreeC w c v).cost ≤ 9 := by
+    simp only [dFreeC, bind_cost, op_cost]
+    split
+    · simp only [bind_cost, op_cost]
+      split <;> simp
+    · simp
+  have h3 : (dPairC w c v).cost ≤ 9 := by
+    simp only [dPairC, bind_cost, op_cost]
+    split
+    · simp only [bind_cost, op_cost]
+      split <;> simp
+    · simp
+  have h4 : (dInnerC c v).cost ≤ 5 := by
+    simp only [dInnerC, bind_cost, op_cost]; split <;> simp
+  simp only [dAllC, bind_cost, op_cost]
+  omega
+
+theorem adjDeltaC_cost_le (c : Conc V) : (adjDeltaC w vs c).cost ≤ 31 * vs.length + 1 := by
+  have := lminC_cost_le vs (dAllC w c) none (k := 29) fun v _ => dAllC_cost_le w c v
+  simp only [adjDeltaC, bind_cost, op_cost]
+  omega
+
+theorem adjustC_cost_le [Fintype V] {E : Finset (Sym2 V)} (hvs : ∀ v, v ∈ vs) {c : Conc V}
+    (hR : Rel E w c) : (adjustC w vs c).cost ≤ 44 * vs.length + 2 := by
+  have hO := hR.card_O_le hvs
+  have hI : c.I.card ≤ vs.length :=
+    (card_le_card hR.inv.I_sub).trans (hR.inv.card_S_le.trans (card_le_length hvs))
+  have e1 := adjDeltaC_cost_le w vs c
+  have e2 := tab_cost_le vs (adjXC c (adjDeltaC w vs c).val) (k := 5) fun v _ => by
+    simp only [adjXC, bind_cost, op_cost]
+    split
+    · simp
+    · simp only [bind_cost, op_cost]
+      split <;> simp
+  have e3 := patch_cost_le c.I (fun B => op (c.z B - 2 * (adjDeltaC w vs c).val)) c.z (k := 1)
+    fun _ _ => le_refl 1
+  have e4 := patch_cost_le c.O (fun B => op (c.z B + 2 * (adjDeltaC w vs c).val))
+    (patch c.I (fun B => op (c.z B - 2 * (adjDeltaC w vs c).val)) c.z).val (k := 1)
+    fun _ _ => le_refl 1
+  simp only [adjustC, bind_cost, op_cost, op_val, pure_cost]
+  omega
+
+/-- The test of `find1` at a vertex. -/
+def test1C (c : Conc V) (v : V) : Costed Bool := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  let br ← op (decide (v ≠ c.r))
+  let x ← op (c.x v)
+  let b0 ← op (decide (x = 0))
+  op (bO && br && b0)
+
+/-- `tight2` with its operation count. -/
+def tight2C (c : Conc V) (v : V) : Costed Bool := do
+  let t ← op (c.top v)
+  let bO ← op (decide (t ∈ c.O))
+  let bI ← op (decide (t ∈ c.I))
+  if !bO && !bI then do
+    let o ← op (c.best2 v)
+    match o with
+    | none => pure false
+    | some u => do
+      let q ← c.slkC w u v
+      op (decide (q = 0))
+  else pure false
+
+/-- `tight3` with its operation count. -/
+def tight3C (c : Conc V) (a : V) : Costed Bool := do
+  let t ← op (c.top a)
+  let bO ← op (decide (t ∈ c.O))
+  if bO then do
+    let o ← op (c.best3 t)
+    match o with
+    | none => pure false
+    | some p => do
+      let q ← c.slkC w p.1 p.2
+      op (decide (q = 0))
+  else pure false
+
+/-- The test of `find4` at a vertex. -/
+def test4C (c : Conc V) (v : V) : Costed Bool := do
+  let t ← op (c.top v)
+  let bI ← op (decide (t ∈ c.I))
+  let bΩ ← op (decide (t ∈ c.Ω))
+  let z ← op (c.z t)
+  let b0 ← op (decide (z = 0))
+  op (bI && bΩ && b0)
+
+theorem test1C_val (c : Conc V) (v : V) :
+    (test1C c v).val = decide (c.top v ∈ c.O ∧ v ≠ c.r ∧ c.x v = 0) := by
+  by_cases h1 : c.top v ∈ c.O <;> by_cases h2 : v = c.r <;> by_cases h3 : c.x v = 0 <;>
+    simp [test1C, h1, h2, h3]
+
+theorem tight2C_val (c : Conc V) (v : V) : (tight2C w c v).val = tight2 w c v := by
+  by_cases h1 : c.top v ∈ c.O <;> by_cases h2 : c.top v ∈ c.I
+  · simp [tight2C, tight2, h1, h2]
+  · simp [tight2C, tight2, h1, h2]
+  · simp [tight2C, tight2, h1, h2]
+  · cases h : c.best2 v with
+    | none => simp [tight2C, tight2, h1, h2, h]
+    | some u =>
+      by_cases h3 : c.slk w u v = 0 <;> simp [tight2C, tight2, h1, h2, h, h3]
+
+theorem tight3C_val (c : Conc V) (a : V) : (tight3C w c a).val = tight3 w c a := by
+  by_cases h1 : c.top a ∈ c.O
+  · cases h : c.best3 (c.top a) with
+    | none => simp [tight3C, tight3, h1, h]
+    | some p =>
+      by_cases h3 : c.slk w p.1 p.2 = 0 <;> simp [tight3C, tight3, h1, h, h3]
+  · simp [tight3C, tight3, h1]
+
+theorem test4C_val (c : Conc V) (v : V) :
+    (test4C c v).val = decide (c.top v ∈ c.I ∧ c.top v ∈ c.Ω ∧ c.z (c.top v) = 0) := by
+  by_cases h1 : c.top v ∈ c.I <;> by_cases h2 : c.top v ∈ c.Ω <;>
+    by_cases h3 : c.z (c.top v) = 0 <;> simp [test4C, h1, h2, h3]
+
+theorem find1_eq (c : Conc V) : (findC (test1C c) vs).val = find1 vs c := by
+  simp only [findC_val, test1C_val, find1]
+
+theorem find2_eq (c : Conc V) : (findC (tight2C w c) vs).val = find2 w vs c := by
+  simp only [findC_val, tight2C_val, find2]
+
+theorem find3_eq (c : Conc V) : (findC (tight3C w c) vs).val = find3 w vs c := by
+  simp only [findC_val, tight3C_val, find3]
+
+theorem find4_eq (c : Conc V) : (findC (test4C c) vs).val = find4 vs c := by
+  simp only [findC_val, test4C_val, find4]
+
+theorem test1C_cost (c : Conc V) (v : V) : (test1C c v).cost = 6 := by
+  simp [test1C]
+
+theorem tight2C_cost_le (c : Conc V) (v : V) : (tight2C w c v).cost ≤ 10 := by
+  simp only [tight2C, bind_cost, op_cost]
+  split
+  · simp only [bind_cost, op_cost]
+    split <;> simp
+  · simp
+
+theorem tight3C_cost_le (c : Conc V) (a : V) : (tight3C w c a).cost ≤ 9 := by
+  simp only [tight3C, bind_cost, op_cost]
+  split
+  · simp only [bind_cost, op_cost]
+    split <;> simp
+  · simp
+
+theorem test4C_cost (c : Conc V) (v : V) : (test4C c v).cost = 6 := by
+  simp [test4C]
+
+end Costed
 
 end Impl
 

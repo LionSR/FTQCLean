@@ -36,7 +36,7 @@ A CSS fault component `f` at a location splits (`AGP.step_eq_toFrame`) into thre
   incorrect.
 * `AGP.OneBlock.Spec.testBit_final_eq_record`: a measured qubit is not acted on afterwards, and
   the final bit of the frame circuit at that qubit is the record of the measurement.
-* `AGP.OneBlock.isMeasuredLast_cnotSSpec` and its companions: the exRecs of the simulation
+* `AGP.OneBlock.isMeasuredLast_restSpec` and its companions: the exRecs of the simulation
   measure each qubit last.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§8.1–8.3;
@@ -581,28 +581,12 @@ namespace OneBlock
 theorem isMeasuredLast_restSpec : restSpec.IsMeasuredLast :=
   (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
 
-/-- The `CNOT` exRec with switch locations measures each qubit last. -/
-theorem isMeasuredLast_cnotSSpec : cnotSSpec.IsMeasuredLast :=
-  (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
-
 /-- The measurement exRecs measure each qubit last. -/
 theorem isMeasuredLast_measSpec (x : Bool) : (measSpec x).IsMeasuredLast := by
   cases x <;> exact (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
 
 /-- The preparation exRecs measure each qubit last. -/
 theorem isMeasuredLast_prepSpec (plus : Bool) : (prepSpec plus).IsMeasuredLast := by
-  cases plus <;> exact (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
-
-/-- The rest exRec with switch locations measures each qubit last. -/
-theorem isMeasuredLast_restSSpec : restSSpec.IsMeasuredLast :=
-  (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
-
-/-- The measurement exRecs with switch locations measure each qubit last. -/
-theorem isMeasuredLast_measSSpec (x : Bool) : (measSSpec x).IsMeasuredLast := by
-  cases x <;> exact (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
-
-/-- The preparation exRecs with switch locations measure each qubit last. -/
-theorem isMeasuredLast_prepSSpec (plus : Bool) : (prepSSpec plus).IsMeasuredLast := by
   cases plus <;> exact (isMeasuredLast_of_measuredLastFrom (m := 0) (by decide +kernel)).2
 
 end OneBlock

@@ -128,7 +128,7 @@ theorem siteTime_lt_of_block {x : D.L × CSSTower.Op D.Q} (hx : x ∈ D.prog) {s
 
 /-- **The gadget of a location comes before the EC gadgets of its outgoing links.** -/
 theorem siteTime_lt_of_gad_ec {j : D.L} (g : Fin (gadLen (D.prog.lookup j))) {k : Lnk D.prog}
-    (hk : k.val.1 = j) (e : Fin 156) :
+    (hk : k.val.1 = j) (e : Fin 142) :
     siteTime zf (DagExRec.Site.gad j g) < siteTime zf (DagExRec.Site.ec k e) := by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete j)
   refine siteTime_lt_of_block hx (BitTower.precedes_append (mem_gadProg_fst D.basis zf _ g) ?_)
@@ -144,7 +144,7 @@ theorem siteTime_gad_lt {j : D.L} {g g' : Fin (gadLen (D.prog.lookup j))} (h : g
   exact BitTower.precedes_finRange (fun g => (DagExRec.Site.gad x.1 g : Site D.prog)) _ h
 
 /-- The sites of an EC gadget come in the order of the gadget. -/
-theorem siteTime_ec_lt {k : Lnk D.prog} {e e' : Fin 156} (h : e < e') :
+theorem siteTime_ec_lt {k : Lnk D.prog} {e e' : Fin 142} (h : e < e') :
     siteTime zf (DagExRec.Site.ec k e) < siteTime zf (DagExRec.Site.ec k e') := by
   obtain ⟨op, hop, hq⟩ := CSSTower.Circuit.mem_outs_iff.mp k.property.1
   refine siteTime_lt_of_block hop (BitTower.Precedes.append_left ?_ _)
@@ -210,7 +210,7 @@ theorem chSite_lt_of_prep {j : D.L} (u : PrepAt D.prog j) {s : Site D.prog}
     omega
 
 /-- A site outside the ancillas of an EC gadget comes after the choice of its ancillas. -/
-theorem chSite_lt_of_ec {k : Lnk D.prog} (h : Bool) {e : Fin 156} (he : 100 ≤ e.val) :
+theorem chSite_lt_of_ec {k : Lnk D.prog} (h : Bool) {e : Fin 142} (he : 100 ≤ e.val) :
     siteTime zf (chSite (Sum.inl (k, h) : AInst D.prog)) < siteTime zf (DagExRec.Site.ec k e) :=
   siteTime_ec_lt (e := ⟨99, by omega⟩) (by rw [Fin.lt_def]; simp only; omega)
 
@@ -246,14 +246,14 @@ theorem exists_last {x : D.L × CSSTower.Op D.Q} (hx : x ∈ D.prog) : ∃ s : S
     rcases x' with ⟨k, b⟩ | ⟨j, u⟩
     · obtain ⟨e, he, hlt⟩ := exists_ec_of_instOf hi
       rw [he] at hzp hmax
-      have h1 := hmax (DagExRec.Site.ec k ⟨155, by omega⟩) hzp
-      have h2 := siteTime_ec_lt (zf := zf) (k := k) (e := e) (e' := ⟨155, by omega⟩)
+      have h1 := hmax (DagExRec.Site.ec k ⟨141, by omega⟩) hzp
+      have h2 := siteTime_ec_lt (zf := zf) (k := k) (e := e) (e' := ⟨141, by omega⟩)
         (by rw [Fin.lt_def]; simp only; omega)
       omega
     · obtain ⟨g, hg, hlt⟩ := exists_gad_of_instOf hi
       rw [hg] at hzp hmax
-      have h1 := hmax (DagExRec.Site.gad j (prepLoc u 63 (by omega))) hzp
-      have h2 := siteTime_gad_lt (zf := zf) (g := g) (g' := prepLoc u 63 (by omega))
+      have h1 := hmax (DagExRec.Site.gad j (prepLoc u 56 (by omega))) hzp
+      have h2 := siteTime_gad_lt (zf := zf) (g := g) (g' := prepLoc u 56 (by omega))
         (by rw [Fin.lt_def]; simp only [prepLoc]; omega)
       omega
 
@@ -265,9 +265,9 @@ measurement. -/
 theorem plain_supp {s : Site D.prog} (hs : instOf D.prog s = none) {q : FQ D.prog}
     (hq : q ∈ (opAt s).supp) :
     (∃ op, (parent s, op) ∈ D.prog ∧ ∃ a ∈ op.supp, ∃ i, q = (Sum.inl a, i)) ∨
-    ∃ (k : Lnk D.prog) (e : Fin 156) (h : Bool) (i : Fin 7), s = DagExRec.Site.ec k e ∧
-      q = (CSSTower.eb k h 0, i) ∧ swLoc h + i.val ≤ e.val ∧ e.val ≤ swLoc h + 42 + i.val ∧
-      ((opAt s).isMeas = true → e.val = swLoc h + 42 + i.val) := by
+    ∃ (k : Lnk D.prog) (e : Fin 142) (h : Bool) (i : Fin 7), s = DagExRec.Site.ec k e ∧
+      q = (CSSTower.eb k h 0, i) ∧ swLoc h + i.val ≤ e.val ∧ e.val ≤ swLoc h + 28 + i.val ∧
+      ((opAt s).isMeas = true → e.val = swLoc h + 28 + i.val) := by
   rcases s with ⟨k, e⟩ | ⟨j, g⟩
   · rcases supp_ec (instOf_ec_eq_none.mp hs) hq with ⟨⟨i, rfl⟩, -⟩ | ⟨h, i, h1, h2⟩
     · obtain ⟨op, hop, ha⟩ := CSSTower.Circuit.mem_outs_iff.mp k.property.1
@@ -291,8 +291,8 @@ theorem plain_data {s : Site D.prog} (hs : instOf D.prog s = none) {a : D.Q} {i 
 between the switch location and the measurement of the qubit. -/
 theorem plain_anc {s : Site D.prog} (hs : instOf D.prog s = none) {k : Lnk D.prog} {h : Bool}
     {i : Fin 7} (hq : (CSSTower.eb k h 0, i) ∈ (opAt s).supp) :
-    ∃ e : Fin 156, s = DagExRec.Site.ec k e ∧ swLoc h + i.val ≤ e.val ∧
-      e.val ≤ swLoc h + 42 + i.val := by
+    ∃ e : Fin 142, s = DagExRec.Site.ec k e ∧ swLoc h + i.val ≤ e.val ∧
+      e.val ≤ swLoc h + 28 + i.val := by
   rcases plain_supp hs hq with ⟨op, hop, a', ha, i', h'⟩ | ⟨k', e, b, i', rfl, h', h1, h2, -⟩
   · cases (Prod.mk.inj h').1
   · obtain ⟨h3, rfl⟩ := Prod.mk.inj h'
@@ -479,10 +479,10 @@ theorem plain_last (hS : D.IsSwitched) (hD : D.MeasFinalOrPlaceholder) {s : Site
       exact ⟨x, hx, g, hg, a, ha', i, rfl, hxa⟩
   · left
     have h3 := swLoc_add_lt h i
-    have h4 := hmax (DagExRec.Site.ec k ⟨swLoc h + 42 + i.val, h3⟩)
+    have h4 := hmax (DagExRec.Site.ec k ⟨swLoc h + 28 + i.val, h3⟩)
       (instOf_ec_eq_none.mpr (by have := le_swLoc h; simp only; omega))
       (by rw [siteLoc_ec_meas]; simp [CSSTower.Op.supp])
-    have h5 : e = ⟨swLoc h + 42 + i.val, h3⟩ := by
+    have h5 : e = ⟨swLoc h + 28 + i.val, h3⟩ := by
       rcases h2.lt_or_eq with h2 | h2
       · have := siteTime_ec_lt (zf := zf) (k := k) (e := e) (e' := ⟨_, h3⟩) h2
         omega

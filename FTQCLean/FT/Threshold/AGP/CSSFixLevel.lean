@@ -13,7 +13,7 @@ import FTQCLean.FT.Threshold.AGP.CSSFixAcc
 Let `D` be a circuit with selected attempts of the shape of the tower
 (`CSSTower.SelectCircuit.IsShaped`) whose choices do not depend on the tape. Its simulation
 `FT(D)` with `M + 1 ≥ 3` attempts per verified ancilla reduces adversarial local stochastic noise
-of rate `q ≤ 1 / 50720` to adversarial local stochastic noise of rate `50 720 q²` on `D`
+of rate `q ≤ 1 / 38925` to adversarial local stochastic noise of rate `38 925 q²` on `D`
 (`AGP.Compile.levelReduces_ftN_sel`; P. Aliferis, D. Gottesman and J. Preskill, §8.3).
 
 The proof fixes, for every realization, the choices `c` that `D` makes on the record decoded from
@@ -24,7 +24,7 @@ Procedure 14.1 on this wiring therefore marks bad locations independent of `c`
 (`AGP.Compile.levelReductionSel`), a realization of `D^c` with faults on them has the decoded
 records, and `D` with these faults has the outcome distribution of `FT(D)`
 (`AGP.Compile.lawOf_outcome_of_fix`). The enumerator of the malignant sets is at most
-`50 720 q²` (`AGP.Compile.enumerator_malU_le`).
+`38 925 q²` (`AGP.Compile.enumerator_malU_le`).
 
 ## Main definitions
 
@@ -166,11 +166,11 @@ noncomputable def levelReductionSel (M : ℕ) : LevelReduction (ftLawS D M) D.no
 
 include hS hG hU hPO hMP hML hCB hT in
 /-- **One level for `FT(D)` with attempts, on the locations of its attempts**: noise of rate
-`q ≤ 1 / 50720` reduces to noise of rate `50 720 q²` on `D` with at least `3` attempts per
+`q ≤ 1 / 38925` reduces to noise of rate `38 925 q²` on `D` with at least `3` attempts per
 ancilla (Gottesman, Theorem 14.6 and eq. (14.33)). -/
 theorem levelReduces_ftLawS (hCN : D.ChoicesN 2) {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q)
-    (hq : q ≤ 1 / 50720) (I : Type*) [Fintype I] :
-    LevelReduces I (ftLawS D M) D.noisy q (50720 * q ^ 2) :=
+    (hq : q ≤ 1 / 38925) (I : Type*) [Fintype I] :
+    LevelReduces I (ftLawS D M) D.noisy q (38925 * q ^ 2) :=
   (levelReductionSel hS hG hU hPO hMP hML hCB hT M).levelReduces fun j =>
     enumerator_malU_le hS hG hU hPO hMP hML hCN hM hq0 hq j
 
@@ -178,13 +178,13 @@ end Fixed
 
 /-- **One level of the threshold theorem for a circuit with selected attempts** (Gottesman,
 Theorem 14.6 with eq. (14.33); P. Aliferis, D. Gottesman and J. Preskill, §8.3): adversarial
-local stochastic noise of rate `q ≤ 1 / 50720` on `FT(D)` with `M + 1 ≥ 3` attempts per verified
-ancilla has the outcome distribution of adversarial local stochastic noise of rate `50 720 q²` on
+local stochastic noise of rate `q ≤ 1 / 38925` on `FT(D)` with `M + 1 ≥ 3` attempts per verified
+ancilla has the outcome distribution of adversarial local stochastic noise of rate `38 925 q²` on
 `D`, with the same hidden variable, when `D` has the shape of the tower and its choices do not
 depend on the tape. -/
 theorem levelReduces_ftN_sel (hD : D.IsShaped 2) (hT : D.TapeFree) {M : ℕ} (hM : 2 ≤ M)
-    {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) (I : Type*) [Fintype I] :
-    LevelReduces I (ftN D (fun _ => true) M).noisy D.noisy q (50720 * q ^ 2) := by
+    {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) (I : Type*) [Fintype I] :
+    LevelReduces I (ftN D (fun _ => true) M).noisy D.noisy q (38925 * q ^ 2) := by
   obtain ⟨hS, hCB, hG, hU, hPO, hMP, hML, hCN⟩ := hD
   intro ν hν
   let res : ∀ {Φ : Finset (ftN D (fun _ => true) M).L},

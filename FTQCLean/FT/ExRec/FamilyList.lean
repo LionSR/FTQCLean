@@ -21,8 +21,8 @@ shared environment. Locations that act on the environment only change no ideal l
 
 ## Main statements
 
-* `KFam.app_ofList`, `KFam.isTP_ofList`, `KFam.ofList_op_of`: the action of a composition, and the
-  properties that it inherits; `KFam.isBlockLocal_ofList`: action on blocks and their environments.
+* `KFam.isTP_ofList`, `KFam.isEnvTP_ofList`, `KFam.ofList_op_of`: the properties that a composition
+  inherits; `KFam.isBlockLocal_ofList`: action on blocks and their environments.
 * `HilbertMB.isSupportedOn_slice_mul`: the same for products of two operators whose slices between
   states of one environment act on given blocks.
 * `IdealCM.comp_isEnvTP`: an ideal location preceded by a family acting on the environment only is
@@ -44,13 +44,6 @@ variable {X L R : Type} [DecidableEq L] [Fintype R] [DecidableEq R]
 def ofList [Fintype X] [DecidableEq X] : List (KFam X) → KFam X
   | [] => one
   | F :: l => (ofList l).comp F
-
-/-- The action of a composition of a list of families is the composition of their actions. -/
-theorem app_ofList [Fintype X] [DecidableEq X] (l : List (KFam X)) (ρ : Matrix X X ℂ) :
-    (ofList l).app ρ = HilbertStrip.listComp (fun F => F.app) l ρ := by
-  induction l generalizing ρ with
-  | nil => exact app_one ρ
-  | cons F l ih => exact (app_comp _ _ ρ).trans (ih _)
 
 /-- A composition of trace-preserving families is trace preserving. -/
 theorem isTP_ofList [Fintype X] [DecidableEq X] :

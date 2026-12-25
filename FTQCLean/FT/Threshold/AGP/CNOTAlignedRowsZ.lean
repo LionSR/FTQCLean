@@ -12,9 +12,6 @@ The rows of the decision of the `Z` picture of the aligned `CNOT` exRec
 (`AGP.OneBlock.cnotASpec`) on its signature list, a piece of its count certificate, checked in
 segments of `8` rows.
 
-**Scope restriction (switch location):** this is the `CNOT` exRec of AGP's gadgets with a switch
-location after every verification, not AGP's circuit.
-
 ## Main statements
 
 * `AGP.OneBlock.CNOTA.rowsZ_eq`: the rows of the decision of the `Z` picture.

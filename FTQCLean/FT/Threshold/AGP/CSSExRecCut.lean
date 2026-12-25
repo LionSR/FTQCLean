@@ -65,14 +65,14 @@ theorem not_isMalignant_exSpec {Q : Type} (b : Bool) (op : CSSTower.Op Q) {S : F
   cases op with
   | prep q =>
     cases b
-    · exact key (struct_prepS false) check_prepS0 hS
-    · exact key (struct_prepS true) check_prepSP hS
+    · exact key (struct_prep false) check_prep0 hS
+    · exact key (struct_prep true) check_prepP hS
   | cnot a c h => exact key struct_cnotA check_cnotA hS
   | meas q =>
     cases b
-    · exact key (struct_measS false) check_measSZ hS
-    · exact key (struct_measS true) check_measSX hS
-  | wait q => exact key struct_restS check_restS hS
+    · exact key (struct_meas false) check_measZ hS
+    · exact key (struct_meas true) check_measX hS
+  | wait q => exact key struct_rest check_rest hS
 
 variable {Out : Type} {C : CSSTower.Circuit Out}
 
@@ -103,7 +103,7 @@ theorem exists_of_cutSite (zf : C.Link → Bool) {j : C.L} {cut : C.Link → Boo
   · simp [cutSite] at h
 
 /-- The ancilla instance of a site of an EC gadget is an ancilla of that EC gadget. -/
-theorem eq_inl_of_instOf {k : C.Link} {e : Fin 156} {x : AInst C.prog}
+theorem eq_inl_of_instOf {k : C.Link} {e : Fin 142} {x : AInst C.prog}
     (h : instOf C.prog (Sum.inl (k, e)) = some x) : ∃ b, x = Sum.inl (k, b) := by
   simp only [instOf, PSWiring.inst1, Option.map_eq_some_iff] at h
   obtain ⟨b, -, rfl⟩ := h
@@ -215,12 +215,12 @@ theorem inExRec_exLab {a : ℕ} (ha : a < (exSpec (C.basis j) op).n)
   · simp only [DagExRec.Wiring.inExRec_ec, BitTower.wiring_cons]
     exact Or.inl (exLink_of_lt hPI hMF hj (Nat.div_lt_of_lt_mul h1)).1
   · simp
-  · have ht : nIn op + (a - 156 * nIn op - gadLen (C.prog.lookup j)) / 156 <
+  · have ht : nIn op + (a - 142 * nIn op - gadLen (C.prog.lookup j)) / 142 <
         nIn op + nOut op := by
-      have : (a - 156 * nIn op - gadLen (C.prog.lookup j)) / 156 < nOut op :=
+      have : (a - 142 * nIn op - gadLen (C.prog.lookup j)) / 142 < nOut op :=
         Nat.div_lt_of_lt_mul (by omega)
       omega
-    set k := exLink hPI hMF hj (nIn op + (a - 156 * nIn op - gadLen (C.prog.lookup j)) / 156)
+    set k := exLink hPI hMF hj (nIn op + (a - 142 * nIn op - gadLen (C.prog.lookup j)) / 142)
     have h1 : k.val.1 = j := by rw [exLink_of_le hPI hMF hj (Nat.le_add_right _ _) ht]
     have hck : cut k = false := by simpa [cutSite, DagExRec.Site.ec, h1] using hc
     simp only [DagExRec.Wiring.inExRec_ec, BitTower.wiring_prod]

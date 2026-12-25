@@ -175,7 +175,7 @@ theorem ofBits_eq_zero {f : ℕ → Bool} (h : ∀ q, f q = false) (N : ℕ) : o
 
 /-- The site of the local number `a` of the EC gadget of `k`. -/
 def ecSiteN (k : Lnk P) (a : ℕ) : Site P :=
-  DagExRec.Site.ec k (Fin.ofNat 156 a)
+  DagExRec.Site.ec k (Fin.ofNat 142 a)
 
 /-- **The attempts of the EC gadget of `k` as a placed list of locations.** -/
 theorem ecProg_take (k : Lnk P) : (ecProg P β zf k).take 100 =
@@ -186,7 +186,7 @@ theorem ecProg_take (k : Lnk P) : (ecProg P β zf k).take 100 =
   simp only [List.getElem_take, ecProg, List.getElem_map, List.getElem_finRange,
     List.getElem_range, siteLoc, siteOp, siteBlk, ecOpAt, DagExRec.Site.ec, ecSiteN, ecSegA]
   congr 2
-  · exact Prod.ext rfl (Fin.ext (by simp [Nat.mod_eq_of_lt (show i < 156 by omega)]))
+  · exact Prod.ext rfl (Fin.ext (by simp [Nat.mod_eq_of_lt (show i < 142 by omega)]))
   · simp [hi]
 
 /-- **The records of a filtered piece**: dropping the locations of a placed list of locations
@@ -280,7 +280,7 @@ theorem ecAncBlk_at7 (k : Lnk P) (h : Bool) {n : ℕ} (hn : n < 42) :
 
 /-- The attempts of the EC gadget, as locations of the gadget. -/
 theorem getD_ecSegA (z : Bool) {a : ℕ} (ha : a < 100) :
-    (ecSegA z).getD a (.restG 0) = (ecS 0 0 z).getD a (.restG 0) := by
+    (ecSegA z).getD a (.restG 0) = (ec 0 0 z).getD a (.restG 0) := by
   simp [ecSegA, ha]
 
 /-- **Each attempt of the EC gadget lies inside the blocks of its instance or outside them.** -/
@@ -290,19 +290,19 @@ theorem ecAncBlk_op (z : Bool) (k : Lnk P) (h : Bool) {a : ℕ} (ha : a < 100) {
   rw [getD_ecSegA z ha] at hn
   have h1 := List.all_eq_true.mp (ecSegA_inst z a ha) n hn
   have h2 : n < 42 := by
-    have hmem : (ecS 0 0 z).getD a (.restG 0) ∈ ecS 0 0 z := by
-      rw [List.getD_eq_getElem _ _ (by rw [AGP.length_ecS]; omega)]
+    have hmem : (ec 0 0 z).getD a (.restG 0) ∈ ec 0 0 z := by
+      rw [List.getD_eq_getElem _ _ (by rw [AGP.length_ec]; omega)]
       exact List.getElem_mem _
-    have := qubits_ecS z _ hmem n hn
+    have := qubits_ec z _ hmem n hn
     omega
   rw [ecAncBlk_at7 P k h h2, eq_of_beq h1]
 
 /-- The attempts of the EC gadget are its first `100` locations. -/
 theorem length_ecSegA (z : Bool) : (ecSegA z).length = 100 := by
-  simp [ecSegA, AGP.length_ecS]
+  simp [ecSegA, AGP.length_ec]
 
 /-- The instance of a site of the EC gadget. -/
-theorem instOf_ecSiteN (k : Lnk P) {a : ℕ} (ha : a < 156) :
+theorem instOf_ecSiteN (k : Lnk P) {a : ℕ} (ha : a < 142) :
     instOf P (ecSiteN P k a) = (ecAncN a).map fun h => Sum.inl (k, h) := by
   simp [instOf, ecSiteN, DagExRec.Site.ec, PSWiring.inst1, ecAnc, Nat.mod_eq_of_lt ha]
 
@@ -322,18 +322,18 @@ theorem attProg_ec (k : Lnk P) (h : Bool) : attProg P β zf (Sum.inl (k, h)) =
 
 /-- The verifiers of the EC gadget are measured in the basis of their instance. -/
 theorem basis_ecVer (z h : Bool) :
-    ∀ i < 7, ((ecS 0 0 z).getD (verLoc h + i) (.restG 0)).basis = h := by
+    ∀ i < 7, ((ec 0 0 z).getD (verLoc h + i) (.restG 0)).basis = h := by
   cases z <;> cases h <;> decide +kernel
 
 /-- The basis of the sites of the EC gadget. -/
-theorem sBasis_ecSiteN (k : Lnk P) {a : ℕ} (ha : a < 156) :
-    sBasis P β zf (ecSiteN P k a) = ((ecS 0 0 (zf k)).getD a (.restG 0)).basis := by
+theorem sBasis_ecSiteN (k : Lnk P) {a : ℕ} (ha : a < 142) :
+    sBasis P β zf (ecSiteN P k a) = ((ec 0 0 (zf k)).getD a (.restG 0)).basis := by
   simp [sBasis, ecSiteN, siteOp, ecOpAt, DagExRec.Site.ec, Nat.mod_eq_of_lt ha]
 
 /-- The verifier of an instance of the EC gadget, by the local numbers. -/
 theorem verSite_ec (k : Lnk P) (h : Bool) (i : Fin 7) :
     verSite (Sum.inl (k, h)) i = ecSiteN P k (verLoc h + i) := by
-  have hi : verLoc h + i < 156 := by cases h <;> simp [verLoc] <;> omega
+  have hi : verLoc h + i < 142 := by cases h <;> simp [verLoc] <;> omega
   simp only [verSite, ecSiteN, DagExRec.Site.ec, Sum.inl.injEq, Prod.mk.injEq, true_and]
   exact Fin.ext (by simp only [Fin.val_ofNat]; exact (Nat.mod_eq_of_lt hi).symm)
 
@@ -352,7 +352,7 @@ theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
     verWord P β zf (Sum.inl (k, h)) 0 ω =
       wd (pieceRun (ecSegA (zf k)) (ancPic h) (fun a => ω (ecSiteN P k a)) 0) (verBase h) := by
   have hb : ∀ i, sBasis P β zf (verSite (Sum.inl (k, h)) i) = h := fun i => by
-    have hi : verLoc h + i < 156 := by cases h <;> simp [verLoc] <;> omega
+    have hi : verLoc h + i < 142 := by cases h <;> simp [verLoc] <;> omega
     rw [verSite_ec, sBasis_ecSiteN P β zf k hi, basis_ecVer (zf k) h i i.isLt]
   rw [verWord_eq_run P β zf _ h hb]
   have hF : (fun s => if h then ((0 : Site P → CSSTower.Fault) s).2
@@ -362,7 +362,7 @@ theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
     simp only [ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hq
     omega
   have hU : ∀ o ∈ ecSegA (zf k), ∀ q ∈ o.qubits, ecU q = true := fun o ho q hq => by
-    have := qubits_ecS (zf k) o (List.mem_of_mem_take ho) q hq
+    have := qubits_ec (zf k) o (List.mem_of_mem_take ho) q hq
     simp only [ecU, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq]
     omega
   have hι : Set.InjOn (at7 (ecBlk (L := L) k.val.2 k)) {q | ecU q = true} :=
@@ -374,8 +374,8 @@ theorem verWord_zero_ec (k : Lnk P) (h : Bool) (ω : Site P → Bool) :
     simp only [Set.mem_ofPred_eq, length_ecSegA] at ha ha'
     simp only [ecSiteN, DagExRec.Site.ec, Sum.inl.injEq, Prod.mk.injEq, true_and] at e
     have := congrArg Fin.val e
-    simpa [Fin.val_ofNat, Nat.mod_eq_of_lt (show a < 156 by omega),
-      Nat.mod_eq_of_lt (show a' < 156 by omega)] using this
+    simpa [Fin.val_ofNat, Nat.mod_eq_of_lt (show a < 142 by omega),
+      Nat.mod_eq_of_lt (show a' < 142 by omega)] using this
   have hβ : ∀ a < (ecSegA (zf k)).length, (ancPic h).basis (sBasis P β zf (ecSiteN P k a)) =
       (ancPic h).basis ((ecSegA (zf k)).getD a (.restG 0)).basis := fun a ha => by
     rw [length_ecSegA] at ha
@@ -410,9 +410,9 @@ theorem exists_prep {j : L} (u : PrepAt P j) : ∃ q, P.lookup j = some (.prep q
   unfold isPrepAt at h
   rcases hl : P.lookup j with _ | (q | _ | _ | _) <;> simp_all
 
-/-- The site of the local location `a` of the gadget of the preparation `j` (taken modulo `64`). -/
+/-- The site of the local location `a` of the gadget of the preparation `j` (taken modulo `57`). -/
 def prepSiteN {j : L} (u : PrepAt P j) (a : ℕ) : Site P :=
-  DagExRec.Site.gad j (prepLoc u (a % 64) (Nat.mod_lt _ (by norm_num)))
+  DagExRec.Site.gad j (prepLoc u (a % 57) (Nat.mod_lt _ (by norm_num)))
 
 /-- The attempt of the preparation gadget is its first `50` locations. -/
 theorem length_prepSegA (b : Bool) : (prepSegA b).length = 50 := by
@@ -428,7 +428,7 @@ theorem gadProg_take {j : L} (u : PrepAt P j) {q : Q} (hq : P.lookup j = some (.
     (gadProg P β zf j).take 50 = (List.range (prepSegA (β j)).length).map fun a =>
       (prepSiteN P u a,
         ((prepSegA (β j)).getD a (.restG 0)).place (at7 (gadBlk j (β j) (.prep q)))) := by
-  have hlen : (gadProg P β zf j).length = 64 := by
+  have hlen : (gadProg P β zf j).length = 57 := by
     simp [gadProg, gadLen_of_isPrepAt P u.property]
   rw [length_prepSegA]
   refine List.ext_getElem (by simp [hlen]) fun i h1 h2 => ?_
@@ -438,15 +438,15 @@ theorem gadProg_take {j : L} (u : PrepAt P j) {q : Q} (hq : P.lookup j = some (.
     Fin.cast_mk, hq]
   refine Prod.ext ?_ ?_
   · simp only [Sum.inr.injEq, Sigma.mk.injEq, heq_eq_eq, true_and]
-    exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show i < 64 by omega)])
+    exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show i < 57 by omega)])
   · rw [getD_prepSegA _ hi]
     rfl
 
 /-- The instance of a site of the attempt of the preparation gadget. -/
 theorem instOf_prepSiteN {j : L} (u : PrepAt P j) {a : ℕ} (ha : a < 50) :
     instOf P (prepSiteN P u a) = some (Sum.inr ⟨j, u⟩) := by
-  have hg : gadAnc P j (prepLoc u (a % 64) (Nat.mod_lt _ (by norm_num))) = some u := by
-    have h : isPrepAt P j = true ∧ (prepLoc u (a % 64) (Nat.mod_lt _ (by norm_num))).val < 50 :=
+  have hg : gadAnc P j (prepLoc u (a % 57) (Nat.mod_lt _ (by norm_num))) = some u := by
+    have h : isPrepAt P j = true ∧ (prepLoc u (a % 57) (Nat.mod_lt _ (by norm_num))).val < 50 :=
       ⟨u.property, by simp [prepLoc]; omega⟩
     simp only [gadAnc, h, and_self, dite_true]
   simp only [instOf, prepSiteN, DagExRec.Site.gad, PSWiring.inst1, hg, Option.map_some]
@@ -470,7 +470,7 @@ theorem basis_prepVer (b : Bool) : ∀ i < 7, ((prepOps b).getD (43 + i) (.restG
 
 /-- The basis of the sites of the gadget of a preparation. -/
 theorem sBasis_prepSiteN {j : L} (u : PrepAt P j) {q : Q} (hq : P.lookup j = some (.prep q))
-    {a : ℕ} (ha : a < 64) :
+    {a : ℕ} (ha : a < 57) :
     sBasis P β zf (prepSiteN P u a) = ((prepOps (β j)).getD a (.restG 0)).basis := by
   simp only [sBasis, prepSiteN, siteOp, DagExRec.Site.gad, gadOpAt, prepLoc, hq,
     Nat.mod_eq_of_lt ha]
@@ -481,7 +481,7 @@ theorem verSite_prep {j : L} (u : PrepAt P j) (i : Fin 7) :
     verSite (Sum.inr ⟨j, u⟩) i = prepSiteN P u (43 + i) := by
   simp only [verSite, prepSiteN, DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.injEq, heq_eq_eq,
     true_and]
-  exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show 43 + (i : ℕ) < 64 by omega)])
+  exact Fin.ext (by simp [prepLoc, Nat.mod_eq_of_lt (show 43 + (i : ℕ) < 57 by omega)])
 
 /-- **The tape alone on the verifier of the preparation `j`**: the word of the frame run of the
 attempt. -/
@@ -510,8 +510,8 @@ theorem verWord_zero_prep {j : L} (u : PrepAt P j) (ω : Site P → Bool) :
     simp only [prepSiteN, DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.injEq, heq_eq_eq,
       true_and] at e
     have := congrArg Fin.val e
-    simpa [prepLoc, Nat.mod_eq_of_lt (show a < 64 by omega),
-      Nat.mod_eq_of_lt (show a' < 64 by omega)] using this
+    simpa [prepLoc, Nat.mod_eq_of_lt (show a < 57 by omega),
+      Nat.mod_eq_of_lt (show a' < 57 by omega)] using this
   have hβ : ∀ a < (prepSegA (β j)).length,
       (ancPic (β j)).basis (sBasis P β zf (prepSiteN P u a)) =
       (ancPic (β j)).basis ((prepSegA (β j)).getD a (.restG 0)).basis := fun a ha => by

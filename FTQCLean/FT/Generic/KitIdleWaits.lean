@@ -23,8 +23,8 @@ circuit in time steps with a wait location on every idle system.
 
 ## Main statements
 
-* `Kit.KSpec.inStepsCut_withWaits`: **it is a circuit in time steps with a wait location on
-  every idle system.**
+* `Kit.KSpec.isSched_withWaits`, `Kit.KSpec.inStepsCut_withWaits`: **it is a circuit in time steps
+  with a wait location on every idle system.**
 * `Kit.KSpec.card_waits_le`: the number of wait locations.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -212,11 +212,11 @@ theorem card_waits_le [Fintype s.Waits] {T : Finset s.B} (hT : ∀ i, s.circ.blk
   obtain ⟨-, i, -, h⟩ := x.property
   exact mem_coe.2 (mem_product.2 ⟨mem_univ _, hT i h⟩)
 
-/-- **The circuit with the wait locations is a circuit in time steps with a wait location on every
-idle system** (Gottesman, Definition 10.1), and the time step `k` begins at the position
-`wcut k`. -/
-theorem inStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
-    (s.withWaits w).InStepsCut (s.wcut k) (s.n + 2) := by
+/-- **The locations of a time step are independent, and every idle system waits in it** (Gottesman,
+Definition 10.1): the time steps of the circuit with the wait locations. -/
+theorem isSched_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) :
+    (s.withWaits w).circ.prog.IsSched id (fun i => s.wstep (s.word i)) ∧
+      (s.withWaits w).circ.prog.IsFull fun i => s.wstep (s.word i) := by
   classical
   let D := s.circ.prog.data.before fun x : s.Waits => w x.val.2
   have hD : ∀ x : s.Waits, univ.map (D.pos (.inl x)) = {x.val.2} := fun x => hw _
@@ -258,8 +258,7 @@ theorem inStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
       obtain ⟨-, i, hi, h⟩ := x.property
       exact ⟨i, hi.le, hb ▸ h⟩
     · exact ⟨i, le_rfl, hb⟩
-  refine ⟨fun i => s.wstep (s.word i), k, fun i j hij hle => ?_, fun i j b hi hj hij => ?_,
-    s.lt_wcut_iff k, fun _ => wstep_lt _⟩
+  refine ⟨fun i j hij hle => ?_, fun i j b hi hj hij => ?_⟩
   · rw [image_id, image_id]
     exact key _ _ (s.word_lt_iff.1 hij) hle
   · obtain ⟨i₀, h1, h2⟩ := hused _ b hi
@@ -281,6 +280,13 @@ theorem inStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
       · change s.wstep (s.word (s.word.symm _)) + 1 = _
         rw [Equiv.apply_symm_apply]
         exact hu
+
+/-- **The circuit with the wait locations is a circuit in time steps with a wait location on every
+idle system** (Gottesman, Definition 10.1), and the time step `k` begins at the position
+`wcut k`. -/
+theorem inStepsCut_withWaits (hw : ∀ b, univ.map (w b).2.1 = {b}) (k : ℕ) :
+    (s.withWaits w).InStepsCut (s.wcut k) (s.n + 2) :=
+  ⟨_, k, (isSched_withWaits hw).1, (isSched_withWaits hw).2, s.lt_wcut_iff k, fun _ => wstep_lt _⟩
 
 end KSpec
 

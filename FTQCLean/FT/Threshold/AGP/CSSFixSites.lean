@@ -151,7 +151,7 @@ def fixSiteEquiv : Site D.prog ≃ Site (D.fix c).prog :=
   PSDag.siteEquiv (SelectCircuit.fixLink c hS hG) fun j => finCongr (gadLen_lookup_fix c j)
 
 @[simp]
-theorem fixSiteEquiv_ec (k : Lnk D.prog) (e : Fin 156) :
+theorem fixSiteEquiv_ec (k : Lnk D.prog) (e : Fin 142) :
     fixSiteEquiv c hS hG (DagExRec.Site.ec k e) =
       DagExRec.Site.ec (SelectCircuit.fixLink c hS hG k) e :=
   rfl

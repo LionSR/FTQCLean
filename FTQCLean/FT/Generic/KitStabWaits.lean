@@ -56,6 +56,15 @@ theorem map_regWait (l : Lam k L) (v : V) : univ.map (regWait (u := u) l v).2.1 
   rw [map_unary, image_singleton]
   rfl
 
+/-- A location on registers that applies the identity to the systems applies it to the registers. -/
+theorem reg_gate_eq_one {Lb lam : Type} [Fintype Lb] [DecidableEq Lb] [Nonempty Lb] [Fintype lam]
+    [DecidableEq lam] {A : Alphabet Lb} (σ : (A.reg lam).Sh) (p : A.P σ.1) (o : A.O σ.1)
+    (h : A.gate σ.1 p o = 1) : (A.reg lam).gate σ p o = 1 := by
+  refine (congrArg (fun N => (lift σ.2.2.val N).submatrix (Equiv.curry _ lam Lb).symm
+    (Equiv.curry _ lam Lb).symm) h).trans ?_
+  rw [lift_one, submatrix_one_equiv]
+  rfl
+
 /-- A location on registers whose operators are the identity does nothing. -/
 theorem locSp_reg_le_one {Lb lam : Type} [Fintype Lb] [DecidableEq Lb] [Nonempty Lb] [Fintype lam]
     [DecidableEq lam] {A : Alphabet Lb} (σ : (A.reg lam).Sh) (p : A.P σ.1)
@@ -65,15 +74,17 @@ theorem locSp_reg_le_one {Lb lam : Type} [Fintype Lb] [DecidableEq Lb] [Nonempty
   refine Submodule.map_le_iff_le_comap.2 (Submodule.span_le.2 ?_)
   rintro N (h' | ⟨o, -, rfl⟩)
   · exact h'.elim
-  · have h2 : (A.reg lam).gate σ p o = 1 := by
-      refine (congrArg (fun N => (lift σ.2.2.val N).submatrix (Equiv.curry _ lam Lb).symm
-        (Equiv.curry _ lam Lb).symm) (h o)).trans ?_
-      rw [lift_one, submatrix_one_equiv]
-      rfl
+  · have h2 : (A.reg lam).gate σ p o = 1 := reg_gate_eq_one σ p o (h o)
     have h4 : (1 : Matrix (V → lam → Lb) (V → lam → Lb) ℂ) ∈
         (1 : Submodule ℂ (Matrix (V → lam → Lb) (V → lam → Lb) ℂ)) := Submodule.one_le.1 le_rfl
     rw [← (congrArg (liftA (Lb := lam → Lb) pos) h2).trans (map_one _)] at h4
     exact h4
+
+omit [Fintype V] in
+/-- The gate of a wait location is the identity. -/
+theorem gate_regWait (l : Lam k L) (v : V) (o) :
+    (towA k u (L + 1)).gate (regWait (u := u) l v).1 (regWait (u := u) l v).2.2 o = 1 :=
+  reg_gate_eq_one (A := alph u fun _ => ()) (regWait (u := u) l v).1 _ o (gate_pauli_one o)
 
 /-- **A wait location without a fault does nothing.** -/
 theorem locSp_regWait_le_one (l : Lam k L) (v : V) (w) :

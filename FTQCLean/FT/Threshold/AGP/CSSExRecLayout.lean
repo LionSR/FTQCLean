@@ -12,18 +12,18 @@ import FTQCLean.FT.Threshold.CSSCircuitEnds
 
 Every location `j` of a CSS circuit `C` of basis `b` has, in the simulation `FT(C)`
 (`AGP.Compile.ft`), the exRec of AGP's certificates with the same locations
-(`AGP.Compile.exSpec`): the rest exRec `restSSpec`, the measurement exRec `measSSpec b`, the
-preparation exRec `prepSSpec b`, and the aligned `CNOT` exRec `cnotASpec`. All four have one layout
+(`AGP.Compile.exSpec`): the rest exRec `restSpec`, the measurement exRec `measSpec b`, the
+preparation exRec `prepSpec b`, and the aligned `CNOT` exRec `cnotASpec`. All four have one layout
 (`AGP.Compile.exSpec_ops`): the leading EC gadgets of the input blocks, the gadget of `j`
 (`AGP.Compile.gadOps`), and the trailing EC gadgets of the output blocks, the EC gadget of index
-`e` acting on the data block `t` being `ecS (7 t) e true`. A location has no leading EC gadget when
+`e` acting on the data block `t` being `ec (7 t) e true`. A location has no leading EC gadget when
 it prepares, and no trailing one when it measures (`AGP.Compile.nIn`, `AGP.Compile.nOut`).
 
 The qubits of the exRec are blocks of seven: the data blocks `0` and `1` and the four ancilla
 blocks `2 + 4 e, …, 5 + 4 e` of the EC gadget of index `e`. Placing the blocks along a map
 `AGP.Compile.exBlk d ec` (the data blocks along `d`, the ancilla blocks of the EC gadget `e` along
 `ec e`), the EC gadget of index `e` on the data block `t` is the EC gadget of `FT(C)` placed on
-the blocks of its link (`AGP.Compile.ecBlk`, `AGP.Compile.place_ecS_exBlk`), and the gadget is the
+the blocks of its link (`AGP.Compile.ecBlk`, `AGP.Compile.place_ec_exBlk`), and the gadget is the
 gadget of `FT(C)` placed on its own blocks (`AGP.Compile.place_gadOps_exBlk`).
 
 ## Main definitions
@@ -36,7 +36,7 @@ gadget of `FT(C)` placed on its own blocks (`AGP.Compile.place_gadOps_exBlk`).
 * `AGP.Compile.exSpec_ops`: the layout of the four exRecs.
 * `AGP.Compile.at7_exBlk_ecShift`, `AGP.Compile.at7_exBlk_of_lt`: the placement of the EC gadgets
   and of the gadget.
-* `AGP.Compile.place_ecS_exBlk`, `AGP.Compile.place_gadOps_exBlk`: the locations of an exRec,
+* `AGP.Compile.place_ec_exBlk`, `AGP.Compile.place_gadOps_exBlk`: the locations of an exRec,
   placed on its blocks, are the locations of `FT(C)`.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§5, 7.2.2, 8.1–8.3;
@@ -55,10 +55,10 @@ variable {Q : Type}
 /-- **The exRec of a location** of basis `b`: the rest exRec, the measurement exRec of `b`, the
 preparation exRec of `b`, and the aligned `CNOT` exRec. -/
 def exSpec (b : Bool) : CSSTower.Op Q → Spec
-  | .prep _ => prepSSpec b
+  | .prep _ => prepSpec b
   | .cnot _ _ _ => cnotASpec
-  | .meas _ => measSSpec b
-  | .wait _ => restSSpec
+  | .meas _ => measSpec b
+  | .wait _ => restSpec
 
 /-- The number of blocks of a location. -/
 def arity : CSSTower.Op Q → ℕ
@@ -76,7 +76,7 @@ def nOut : CSSTower.Op Q → ℕ
 
 /-- The EC gadgets of indices `s, …, s + m - 1` on the data blocks `0, …, m - 1`. -/
 def ecRow (s m : ℕ) : List Op :=
-  (List.range m).flatMap fun t => ecS (7 * t) (s + t) true
+  (List.range m).flatMap fun t => ec (7 * t) (s + t) true
 
 /-- **The layout of the exRecs**: the leading EC gadgets, the gadget of the location, and the
 trailing EC gadgets. -/
@@ -84,8 +84,8 @@ theorem exSpec_ops (b : Bool) (op : CSSTower.Op Q) :
     (exSpec b op).pre ++ (exSpec b op).post =
       ecRow 0 (nIn op) ++ gadOps b op ++ ecRow (nIn op) (nOut op) := by
   cases op <;> cases b <;>
-    simp [exSpec, nIn, nOut, arity, ecRow, gadOps, prepSSpec, prepSpec, measSSpec, measSpec,
-      restSSpec, restSpec, cnotASpec, CSSTower.Op.isPrep, List.range_succ]
+    simp [exSpec, nIn, nOut, arity, ecRow, gadOps, prepSpec, measSpec, restSpec, cnotASpec,
+      CSSTower.Op.isPrep, List.range_succ]
 
 /-- **The blocks of an exRec**: the data blocks `0, 1` along `d`, and the ancilla block
 `2 + 4 e + r` along `ec e (2 + r)` (`r < 4`), as in `AGP.Compile.ecBlk`. -/
@@ -94,8 +94,8 @@ def exBlk {X : Type} (d : ℕ → X) (ec : ℕ → ℕ → X) (n : ℕ) : X :=
 
 /-- The qubits of the EC gadget of index `0` on the block `0` are the data block and the four
 ancilla blocks `2, …, 5`. -/
-theorem qubits_ecS (z : Bool) :
-    ∀ o ∈ ecS 0 0 z, ∀ n ∈ o.qubits, n < 7 ∨ 14 ≤ n ∧ n < 42 := by
+theorem qubits_ec (z : Bool) :
+    ∀ o ∈ ec 0 0 z, ∀ n ∈ o.qubits, n < 7 ∨ 14 ≤ n ∧ n < 42 := by
   cases z <;> decide +kernel
 
 /-- **The EC gadget of index `e` on the data block `t` in an exRec** is the EC gadget of index
@@ -163,13 +163,13 @@ theorem ecBlk_eq_ite {L Lk : Type} (q : Q) (k : Lk) :
 index `e` on the data block `t`, placed on the blocks of the exRec, is the location of the EC
 gadget of index `0` placed on the blocks `ecBlk q k` of a link `k` on `q`, when the data block
 `t` is the block of `q` and the ancilla blocks of index `e` are those of `k`. -/
-theorem place_ecS_exBlk {L Lk : Type} [DecidableEq Q] [DecidableEq L] [DecidableEq Lk]
+theorem place_ec_exBlk {L Lk : Type} [DecidableEq Q] [DecidableEq L] [DecidableEq Lk]
     {d : ℕ → CSSTower.BN Q L Lk} {ec : ℕ → ℕ → CSSTower.BN Q L Lk} {t : ℕ} (ht : t < 2) {e : ℕ}
     {q : Q} {k : Lk} (hd : d t = Sum.inl q) (hec : ec e = ecBlk q k) {z : Bool} {o : Op}
-    (ho : o ∈ ecS 0 0 z) :
+    (ho : o ∈ AGP.ec 0 0 z) :
     (o.relabel (ecShift (7 * t) e)).place (at7 (exBlk d ec)) = o.place (at7 (ecBlk q k)) := by
   rw [Op.place_relabel, ← ecBlk_eq_ite q k, ← hd, ← hec]
-  exact Op.place_congr _ fun n hn => at7_exBlk_ecShift d ec ht e (qubits_ecS z o ho n hn)
+  exact Op.place_congr _ fun n hn => at7_exBlk_ecShift d ec ht e (qubits_ec z o ho n hn)
 
 /-- **The gadget of an exRec is the gadget of `FT(C)`**: placed on the blocks of the exRec, a
 location of the gadget is placed on the data blocks. -/

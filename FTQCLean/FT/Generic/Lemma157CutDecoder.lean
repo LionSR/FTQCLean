@@ -238,7 +238,8 @@ theorem slice_mem_cutOps {k : ℕ} (hk : k ≤ n + 2) (hQ : C.FirstIn (K.Idle Q)
     ((K.cdata C).memL (toC w) (((List.finRange (n + 2)).take k).flatMap (K.segL C))
       (C.m0, fun _ => K.s0)) k (n + 2 - k) (by omega)
   rw [List.take_of_length_le (by simp), memL_flatMap_segL_fst] at h2
-  have h3 := Maps.mul (maps_cut hD hK hQ U (toC w) _ h2) h1
+  have h3 := Maps.mul (maps_cut hD hK hQ U
+    (fun N hN f hf => (K.cdata C).mul_piKron_mem_ops _ _ _ _ hN hf) h2) h1
   have h4 : ∀ N ∈ (K.compile C).prog.data.cutOps (· ∈ F') w (K.logOp U)
       ((List.finRange (K.nc C + 2)).take (K.cutPos C k))
       ((List.finRange (K.nc C + 2)).drop (K.cutPos C k)) (K.compile C).m0, ∀ x,

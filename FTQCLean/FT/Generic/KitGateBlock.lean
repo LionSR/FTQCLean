@@ -256,7 +256,8 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ]
 /-! ### Blocks -/
 
 /-- **A program that applies `W` to the register**, with `a` ancillas in any state before and after
-it: it has at most `K` locations, and the fault paths that are not good have the total amplitude
+it: it has at most `K` locations, the faults of the good fault paths are at locations that do not
+act on the register, and the fault paths that are not good have the total amplitude
 `(1 + q) ^ N (1 + QHam.malCost r ω) ^ k - 1`, `N` being the number of its locations, `q` the rate of
 the ordinary ones and `ω` that of the preparations of the raw magic states. -/
 def HasBlock (W : Matrix (κ → F2) (κ → F2) ℂ) (a r k K : ℕ) : Prop :=
@@ -265,6 +266,7 @@ def HasBlock (W : Matrix (κ → F2) (κ → F2) ℂ) (a r k K : ℕ) : Prop :=
     l.Nodup ∧ (∀ i, i ∈ l) ∧ 2 ≤ Fintype.card I ∧ Fintype.card I ≤ K ∧
       (∀ Φ ∈ 𝒢, ∀ v ψ, act (D.ops (· ∈ Φ) v l m0) (prodSub Sum.inl ψ) ≤
         prodSub Sum.inl (W *ᵥ ψ)) ∧
+      (∀ Φ ∈ 𝒢, ∀ i ∈ Φ, ∀ c (b : κ), D.pos i c ≠ .inl b) ∧
       ∀ {q ω : ℝ}, 0 ≤ q → 0 ≤ ω →
         AmpLE.{w} 𝒢 (fun i => if isInj (D.sh i) = true then ω else q)
           ((1 + q) ^ Fintype.card I * (1 + QHam.malCost r ω) ^ k - 1)
@@ -282,12 +284,12 @@ theorem rate_nonneg {q ω : ℝ} (hq : 0 ≤ q) (hω : 0 ≤ ω) (b : Bool) :
 theorem HasBlock.mul {W W' : Matrix (κ → F2) (κ → F2) ℂ} {a r k k' K K' : ℕ}
     (h : HasBlock.{w} W a r k K) (h' : HasBlock.{w} W' a r k' K') :
     HasBlock.{w} (W' * W) a r (k + k') (K + K') := by
-  obtain ⟨I, M, _, _, _, _, m0, D, l, 𝒢, hn, hl, h2, hc, hg, hA⟩ := h
-  obtain ⟨I', M', _, _, _, _, m0', D', l', 𝒢', hn', hl', h2', hc', hg', hA'⟩ := h'
+  obtain ⟨I, M, _, _, _, _, m0, D, l, 𝒢, hn, hl, h2, hc, hg, hf, hA⟩ := h
+  obtain ⟨I', M', _, _, _, _, m0', D', l', 𝒢', hn', hl', h2', hc', hg', hf', hA'⟩ := h'
   refine ⟨I ⊕ I', M × M', inferInstance, inferInstance, inferInstance, inferInstance, (m0, m0'),
     D.both D', l.map .inl ++ l'.map .inr, {Φ | Φ.toLeft ∈ 𝒢 ∧ Φ.toRight ∈ 𝒢'},
     LocData.nodup_both hn hn', LocData.mem_both hl hl', ?_, ?_, fun Φ hΦ v ψ => ?_,
-    fun {q ω} hq hω => ?_⟩
+    fun Φ hΦ i hi => ?_, fun {q ω} hq hω => ?_⟩
   · rw [Fintype.card_sum]
     exact h2.trans (Nat.le_add_right _ _)
   · rw [Fintype.card_sum]
@@ -300,6 +302,9 @@ theorem HasBlock.mul {W W' : Matrix (κ → F2) (κ → F2) ℂ} {a r k k' K K' 
     · refine (act_mono (LocData.ops_congr_fault D' _ _ _ fun i _ => ?_).le le_rfl).trans
         (hg' _ hΦ.2 _ _)
       exact mem_toRight.symm
+  · rcases i with i | i
+    · exact hf _ hΦ.1 i (mem_toLeft.2 hi)
+    · exact hf' _ hΦ.2 i (mem_toRight.2 hi)
   · have h3 := (hA hq hω).sum (hA' hq hω) (fun _ => rate_nonneg hq hω _)
       (fun _ => rate_nonneg hq hω _) (sub_nonneg.2 (one_le_blockCost hq hω _ _ _))
     have h4 : (fun x => if isInj ((D.both D').sh x) = true then ω else q) =
@@ -364,11 +369,13 @@ theorem hasBlock_one {a : ℕ} (ha : 0 < a) (r : ℕ) :
     HasBlock.{w} (1 : Matrix (κ → F2) (κ → F2) ℂ) a r 0 2 := by
   refine ⟨Fin 2, Unit, inferInstance, inferInstance, inferInstance, inferInstance, (),
     prepData fun _ => ⟨0, ha⟩, List.finRange 2, {∅}, List.nodup_finRange 2, List.mem_finRange,
-    le_rfl, le_rfl, fun Φ hΦ v ψ => ?_, fun {q ω} _ _ => ?_⟩
+    le_rfl, le_rfl, fun Φ hΦ v ψ => ?_, fun Φ hΦ i hi => ?_, fun {q ω} _ _ => ?_⟩
   · obtain rfl : Φ = ∅ := hΦ
     rw [one_mulVec]
     exact (act_mono (LocData.ops_congr_fault _ _ _ _ fun i _ =>
       iff_of_false (notMem_empty i) not_false).le le_rfl).trans (act_ops_prepData_le _ _ _ _ ψ)
+  · obtain rfl : Φ = ∅ := hΦ
+    exact absurd hi (notMem_empty i)
   · rw [pow_zero, mul_one]
     exact ampLE_prepData _ q ω
 
@@ -436,6 +443,38 @@ theorem mulVec_gateProg {Φ : Finset (Fin ((gateProg g r).n + 2))}
   exact (LocData.ops_withRd (fun _ => ()) (circOf ((wordProg [gateLoc g] r).withRegister
     (gReg_injective [gateLoc g] r) φ hφ) fun _ => injOK_true _).prog.data (· ∈ Φ) v _ _).le hN
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- A wait instead of a preparation is on the same qubit. -/
+theorem supp_unK {Q : Type} [DecidableEq Q] (R : Finset Q) (a : QK Q) :
+    (unK R a).supp = a.supp := by
+  cases a with
+  | prep q =>
+    rw [unK_prep]
+    split_ifs <;> rfl
+  | _ => rfl
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- **The faults of a good fault path** are at preparations of raw magic states, which do not act on
+the register. -/
+theorem pos_gateProg_ne {Φ : Finset (Fin ((gateProg g r).n + 2))}
+    (hΦ : Φ ∈ goodPaths (gcons [gateLoc g].get) (gmag [gateLoc g].get) (Fac.depth r)) {j}
+    (hj : j ∈ Φ) (c) (i) :
+    (gateProg g r).circ.prog.data.pos j c ≠ gReg [gateLoc g] r i := fun h => by
+  have := nonempty_gateQ g r
+  let P := (wordProg [gateLoc g] r).withRegister (gReg_injective [gateLoc g] r) ket0 ket0_norm
+  have h1 : gReg [gateLoc g] r i ∈ (ofQSpec P).circ.layout.blk j :=
+    mem_map.2 ⟨c, mem_univ c, h⟩
+  obtain ⟨q, hq, hjq⟩ := (isInj_kindOfList_progKs_iff _ _ _).1 (hΦ.1 j hj)
+  have h2 : P.layout.blk j = (wordProg [gateLoc g] r).layout.blk j := supp_unK _ _
+  have h3 : P.layout.blk j = {Sum.inl q} := h2.trans (blk_prog_resetLoc _ _ hjq)
+  have h5 := (congrFun (blk_ofQSpec P) j).trans h3
+  obtain ⟨y, -, hy⟩ := mem_image.1 hq
+  have h4 : Sum.inl (Sum.inl i) = q := Sum.inl_injective (mem_singleton.1 (h5.le h1))
+  rw [← h4] at hy
+  by_cases hl : (Fac.depth r).leaf y.2 = (Fac.depth r).out
+  · exact Sum.inr_ne_inl (Sum.inl_injective ((ite_eq_left hl).symm.trans hy))
+  · exact Sum.inr_ne_inl ((ite_eq_right hl).symm.trans hy)
+
 /-- **The block of a gate** (Gottesman, Sections 13.3-13.5): the preparation of its ancillas, the
 distillation of its magic states and the gate. -/
 theorem hasBlock_gate (g : RGate κ) (r : ℕ) {a : ℕ} (ha : locU r 1 2 ≤ a) :
@@ -460,7 +499,7 @@ theorem hasBlock_gate (g : RGate κ) (r : ℕ) {a : ℕ} (ha : locU r 1 2 ≤ a)
       Φ.toRight ∈ goodPaths (gcons [gateLoc g].get) (gmag [gateLoc g].get) (Fac.depth r)},
     LocData.nodup_both (nodup_toList _) (List.nodup_finRange _),
     LocData.mem_both (fun i => mem_toList.2 (mem_univ i)) List.mem_finRange, ?_, ?_,
-    fun Φ hΦ v ψ => ?_, fun {q ω} hq hω => ?_⟩
+    fun Φ hΦ v ψ => ?_, fun Φ hΦ i hi c b h => ?_, fun {q ω} hq hω => ?_⟩
   · rw [Fintype.card_sum, Fintype.card_fin]
     omega
   · rw [Fintype.card_sum, Fintype.card_fin, hn, two_mul]
@@ -490,6 +529,14 @@ theorem hasBlock_gate (g : RGate κ) (r : ℕ) {a : ℕ} (ha : locU r 1 2 ≤ a)
       refine lift_mulVec_mem_prodSub (x := gatePlace y) (gatePos_injective g) (gatePlace_reg y)
         (fun q hq => ⟨_, gatePlace_anc y hq⟩) hw hX.1 fun τ q hq hτ => ?_
       exact hX.2 τ _ ⟨⟨q, hq⟩, (gatePlace_anc y hq).symm⟩ hτ
+  · rcases i with i | i
+    · have h2 : i ∈ Φ.toLeft := mem_toLeft.2 hi
+      rw [show Φ.toLeft = ∅ from hΦ.1] at h2
+      exact notMem_empty _ h2
+    · by_cases hq : ∃ i', gReg [gateLoc g] r i' = (gateProg g r).circ.prog.data.pos i c
+      · obtain ⟨i', hi'⟩ := hq
+        exact pos_gateProg_ne hΦ.2 (mem_toRight.2 hi) c i' hi'.symm
+      · exact Sum.inr_ne_inl ((gatePlace_anc y hq).symm.trans h)
   · have hA := ampLE_wordProg.{w} [gateLoc g] r hq hω
     have hA' : AmpLE.{w} (L := Fin ((gateProg g r).n + 2)) (goodPaths (gcons [gateLoc g].get)
         (gmag [gateLoc g].get) (Fac.depth r)) (fun j => if isInj ((gateProg g r).circ.prog.sh j) =

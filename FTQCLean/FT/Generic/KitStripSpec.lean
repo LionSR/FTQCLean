@@ -92,13 +92,13 @@ omit [Inhabited Lb] in
 theorem cut_zero : S.cut 0 = 0 := by
   rw [cut, Nat.zero_mul, timeCut_zero]
 
-/-- **The circuit on two lines runs in time steps with a wait location on every idle system**
-(Gottesman, Definition 10.1). -/
-theorem inStepsCut (c : ℕ) : S.spec.InStepsCut (S.cut c) S.len := by
-  have := S.nonempty_lines
-  refine KSpec.inStepsCut_timed S.two_le_card _ _
-    (fun x y hne h => S.refines.indep x y hne h.le (.inl h.ge)) (fun x y z hx hy hxy => ?_) _
-    S.time_lt_len
+omit [Inhabited Lb] in
+/-- **There is a wait location on every idle system** (Gottesman, Definition 10.1): a system on
+which a location acts after another one has a location in the time step before. -/
+theorem exists_time_succ {x y : S.WaitI ⊕ Σ i, Fin (S.L i)} {z : Fin N × Bool}
+    (hx : z ∈ univ.map (S.locs.pos x)) (hy : z ∈ univ.map (S.locs.pos y))
+    (hxy : S.time x < S.time y) :
+    ∃ y', z ∈ univ.map (S.locs.pos y') ∧ S.time y' + 1 = S.time y := by
   have hlen := S.time_lt_len y
   have hz : z.2 = true ∨ ∃ i, S.Reg i (S.time y - 1) z := by
     cases hoy : S.own y with
@@ -135,6 +135,14 @@ theorem inStepsCut (c : ℕ) : S.spec.InStepsCut (S.cut c) S.len := by
         · exact .inl rfl
   obtain ⟨y', h1, h2⟩ := exists_loc (S := S) (t := S.time y - 1) (by omega) hz
   exact ⟨y', h2, by omega⟩
+
+/-- **The circuit on two lines runs in time steps with a wait location on every idle system**
+(Gottesman, Definition 10.1). -/
+theorem inStepsCut (c : ℕ) : S.spec.InStepsCut (S.cut c) S.len :=
+  haveI := S.nonempty_lines
+  KSpec.inStepsCut_timed S.two_le_card _ _
+    (fun x y hne h => S.refines.indep x y hne h.le (.inl h.ge))
+    (fun _ _ _ hx hy hxy => S.exists_time_succ hx hy hxy) _ S.time_lt_len
 
 /-- **The first location on a system**, from a time step of the circuit on, is a wait location. -/
 theorem firstIn {Q : A.Sh → Prop} (hQ : ∀ z, Q (S.wait z).1) (c : ℕ) :

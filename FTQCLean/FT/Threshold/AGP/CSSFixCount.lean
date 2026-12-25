@@ -12,7 +12,7 @@ The level reduction of the simulation of a circuit with selected attempts `D` of
 tower, on the wiring of its switches (`CSSTower.SelectCircuit.wiringS`) with the malignant sets
 `AGP.Compile.malU`, has at every location `j` of `D` the enumerator
 `(∑ q^|M|) ∏ (∑_{i < N} (50 q)^i) + m (50 q)^N` over the malignant sets `M` of `j` and its `m`
-ancillas (Gottesman, eq. (14.33)). This file bounds it by `50 720 q²` for `q ≤ 1 / 50720` and
+ancillas (Gottesman, eq. (14.33)). This file bounds it by `38 925 q²` for `q ≤ 1 / 38925` and
 `N ≥ 3` attempts per ancilla (`AGP.Compile.enumerator_malU_le`):
 
 * a placeholder has no malignant set and at most `2` ancillas, those of the EC gadget of the link
@@ -20,12 +20,13 @@ ancillas (Gottesman, eq. (14.33)). This file bounds it by `50 720 q²` for `q �
 * a location into which no attempt is routed has the malignant sets and the ancillas of its exRec
   in `FT(C)` (`AGP.Compile.mInst`);
 * a switch fed by a choice with `3` attempts has the malignant sets of the rest exRec for each of
-  the `3` attempts (`14 617` pairs and `C(319, 3)` triples each), and at most `10` ancillas: two in
+  the `3` attempts (`11 219` pairs and `C(291, 3)` triples each), and at most `10` ancillas: two in
   the EC gadget of each of the `4` links into it in the wiring of the switches (the slot and the
   three attempts) and of the link out of it.
 
-The switch locations make this count larger than the count of P. Aliferis, D. Gottesman and
-J. Preskill, which has no exRec for the choice among the attempts.
+A switch is a rest of `D`, in AGP's gadgets the rest of a verified ancilla after its verification.
+Its rate stays below the bound set by the aligned `CNOT` exRec (`AGP.SwitchRates.rate_exSpec_le`),
+so the choice among the attempts does not lower the threshold.
 
 ## Main definitions
 
@@ -35,7 +36,7 @@ J. Preskill, which has no exRec for the choice among the attempts.
 
 * `AGP.Compile.card_instFull_wiringS_le`: the ancillas of an exRec on the wiring of the switches.
 * `AGP.Compile.enumerator_malU_le`: the enumerator of every location of `D` is at most
-  `50 720 q²`.
+  `38 925 q²`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
 2026), Section 14.5.2 (eq. (14.33)), Theorem 14.6; P. Aliferis, D. Gottesman and J. Preskill,
@@ -64,28 +65,28 @@ theorem specRate_nonneg (S : Spec) {q : ℝ} (hq : 0 ≤ q) : 0 ≤ specRate S q
   positivity
 
 /-- **The rate of a switch with `3` attempts** in the simulation of a circuit with selected
-attempts: three rest exRecs with switch locations and `10` ancillas. -/
-theorem rate_switchAtt_le {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) :
-    3 * specRate restSSpec q / (1 - 50 * q) ^ 10 + ((10 : ℕ) : ℝ) * (50 * q) ^ N ≤
-      50720 * q ^ 2 := by
+attempts: three rest exRecs and `10` ancillas. -/
+theorem rate_switchAtt_le {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) :
+    3 * specRate restSpec q / (1 - 50 * q) ^ 10 + ((10 : ℕ) : ℝ) * (50 * q) ^ N ≤
+      38925 * q ^ 2 := by
   unfold specRate
-  rw [n_restSSpec.1, card_restS, SwitchRates.choose_319_three]
-  have h := SwitchRates.rate_le_of (m := 10) (K := 43851) (Cn := 16078557) (B := 50720) hN hq0
+  rw [n_restSpec, card_rest, choose_291_three]
+  have h := SwitchRates.rate_le_of (m := 10) (K := 33657) (Cn := 12194355) (B := 38925) hN hq0
     hq (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have e : 3 * (((14617 : ℕ) : ℝ) * q ^ 2 + ((5359519 : ℕ) : ℝ) * q ^ 3) =
-      43851 * q ^ 2 + 16078557 * q ^ 3 := by
+  have e : 3 * (((11219 : ℕ) : ℝ) * q ^ 2 + ((4064785 : ℕ) : ℝ) * q ^ 3) =
+      33657 * q ^ 2 + 12194355 * q ^ 3 := by
     push_cast
     ring
   rw [e]
   exact h
 
 /-- **The rate of a placeholder**: no malignant set and `2` ancillas. -/
-theorem rate_idle_le {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) :
-    0 / (1 - 50 * q) ^ 2 + ((2 : ℕ) : ℝ) * (50 * q) ^ N ≤ 50720 * q ^ 2 := by
+theorem rate_idle_le {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 38925) :
+    0 / (1 - 50 * q) ^ 2 + ((2 : ℕ) : ℝ) * (50 * q) ^ N ≤ 38925 * q ^ 2 := by
   have h1 : (50 * q) ^ N ≤ (50 * q) ^ 3 :=
     pow_le_pow_of_le_one (by positivity) (by linarith) hN
-  have h2 : (50 * q) ^ 3 ≤ 3 * q ^ 2 := by
-    have : q ^ 2 * (125000 * q) ≤ q ^ 2 * 3 :=
+  have h2 : (50 * q) ^ 3 ≤ 4 * q ^ 2 := by
+    have : q ^ 2 * (125000 * q) ≤ q ^ 2 * 4 :=
       mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg q)
     nlinarith
   rw [zero_div, zero_add]
@@ -96,7 +97,7 @@ theorem rate_idle_le {N : ℕ} (hN : 3 ≤ N) {q : ℝ} (hq0 : 0 ≤ q) (hq : q 
 sets of weight at most `R` and at most `m` ancillas of `N` attempts, each of at most `50`
 locations. -/
 theorem enumerator_le_of {α : Type*} (A : Finset α) {S R q : ℝ} {m N : ℕ} (hq0 : 0 ≤ q)
-    (hq : q ≤ 1 / 50720) (hS0 : 0 ≤ S) (hSR : S ≤ R) (hm : #A ≤ m) :
+    (hq : q ≤ 1 / 38925) (hS0 : 0 ≤ S) (hSR : S ≤ R) (hm : #A ≤ m) :
     S * ∏ _x ∈ A, ∑ i ∈ range N, (((50 : ℕ) : ℝ) * q) ^ i + #A * (((50 : ℕ) : ℝ) * q) ^ N ≤
       R / (1 - 50 * q) ^ m + (m : ℝ) * (50 * q) ^ N := by
   have hQ : 0 ≤ ((50 : ℕ) : ℝ) * q := mul_nonneg (Nat.cast_nonneg _) hq0
@@ -242,12 +243,12 @@ theorem sum_pullFam_le (c : Choice D.Q D.L) {j : D.L} (hj : D.isPlaceholder j = 
 
 /-- **The enumerator of every location of `D`** in the level reduction of its simulation with
 `M + 1 ≥ 3` attempts per ancilla, on the wiring of its switches with the malignant sets
-`AGP.Compile.malU`, is at most `50 720 q²` for `q ≤ 1 / 50720` (Gottesman, eq. (14.33)), when
+`AGP.Compile.malU`, is at most `38 925 q²` for `q ≤ 1 / 38925` (Gottesman, eq. (14.33)), when
 every choice of `D` has `3` attempts. -/
 theorem enumerator_malU_le (hCN : D.ChoicesN 2) {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q)
-    (hq : q ≤ 1 / 50720) (j : D.L) :
+    (hq : q ≤ 1 / 38925) (j : D.L) :
     ∑ U ∈ PSWiring.liftFam (N := M + 1) ecAnc (gadAnc D.prog) D.wiringS
-      (malU hS hG hU hPO hMP hML) j, q ^ #U ≤ 50720 * q ^ 2 := by
+      (malU hS hG hU hPO hMP hML) j, q ^ #U ≤ 38925 * q ^ 2 := by
   classical
   obtain ⟨op, hx⟩ : ∃ op, (j, op) ∈ D.prog := by
     obtain ⟨⟨j', op⟩, hx, e⟩ := List.mem_map.mp (D.complete j)
@@ -279,13 +280,13 @@ theorem enumerator_malU_le (hCN : D.ChoicesN 2) {M : ℕ} (hM : 2 ≤ M) {q : �
         obtain ⟨c, hc⟩ := (mem_filter.mp hM).2
         rw [pullFam_eq_update c hS hG hU hPO hMP hML c₀ hsplit hg hs hsj] at hc
         exact mem_biUnion.mpr ⟨c g, mem_univ _, hc⟩
-      have hsum : ∑ M ∈ malU hS hG hU hPO hMP hML j, q ^ #M ≤ 3 * specRate restSSpec q := by
+      have hsum : ∑ M ∈ malU hS hG hU hPO hMP hML j, q ^ #M ≤ 3 * specRate restSpec q := by
         refine (sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => pow_nonneg hq0 _).trans
           ((PSWiring.sum_biUnion_le fun _ => pow_nonneg hq0 _).trans ?_)
         refine (sum_le_sum fun i _ => sum_pullFam_le hS hG hU hPO hMP hML _ hj hw hq0).trans
           (le_of_eq ?_)
         rw [sum_const, card_univ, Fintype.card_fin, hN, nsmul_eq_mul]
-        change ((2 + 1 : ℕ) : ℝ) * specRate restSSpec q = 3 * specRate restSSpec q
+        change ((2 + 1 : ℕ) : ℝ) * specRate restSpec q = 3 * specRate restSpec q
         norm_num
       have hC := card_consS_le hS hj hw
       have hR : (D.suppS (j, Op.wait s)).toFinset.card ≤ 4 := by

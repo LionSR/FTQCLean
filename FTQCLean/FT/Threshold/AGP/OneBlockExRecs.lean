@@ -40,6 +40,7 @@ verifier words lie in the simplex code (`AGP.OneBlock.rest_accepts_iff`,
 
 ## Main statements
 
+* `AGP.length_ec`: the EC gadget has `142` locations.
 * `AGP.OneBlock.rest_fails_iff`, `AGP.OneBlock.meas_fails_iff`, `AGP.OneBlock.prep_fails_iff`:
   the decisions are the decoded conditions.
 * `AGP.OneBlock.struct_rest`, `AGP.OneBlock.struct_meas`, `AGP.OneBlock.struct_prep`: the
@@ -53,6 +54,10 @@ Figs. 7, 11, 12; D. Gottesman, *Surviving as a Quantum Computer in a Classical W
 namespace AGP
 
 open Finset FrameCircuit
+
+/-- The EC gadget has `142` locations. -/
+theorem length_ec (D k : ℕ) (zFirst : Bool) : (ec D k zFirst).length = 142 := by
+  cases zFirst <;> simp [ec, encoder, tr]
 
 namespace OneBlock
 
