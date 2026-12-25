@@ -37,7 +37,12 @@ Lean estimate.
    impossible** (quant-ph/9906129, §12). Everything proved here agrees with them. §5a gives my
    reading of their reason and answers the points raised by the referee and local-decoders
    sessions. It also checks that ABIN's fresh-qubit trees work under local stochastic noise.
-6. **Downgrade.** `abin_noisy_qnc1.md` called `NoisyP = QNC¹` "a well-supported conjecture with a
+6. **Second pass (§9).** Lemma P holds in a natural design (Claim P′): one boundary in front of
+   private decoders, with footprint 1 per unit and exponent `t + 1`. But a level-`ℓ` Toffoli
+   still costs `Θ(ρ^ℓ)`, `ρ ≥ 2`. Clifford layers then get constant overhead if `ρ < t + 1`;
+   Toffoli layers get `(log n)^ε`. Proposition N is a no-go for teleportation-type gadgets.
+   Recommendation: close this line.
+7. **Downgrade.** `abin_noisy_qnc1.md` called `NoisyP = QNC¹` "a well-supported conjecture with a
    concrete construction". That should now read: *open; the construction works if and only if
    the criterion of Proposition D holds, and standard gadgets violate it.*
 
@@ -429,3 +434,166 @@ If Lemma P holds:
   - Proposition D's criterion;
   - Lemma F as an obstruction for measurement-free gadgets;
   - the reduction of the question to Lemma P.
+
+## 9. Attack on Lemma P (second pass, about 2 hours)
+
+**Outcome.** Lemma P holds in a natural design, at paper level. One fault unit then leaves at
+most **one** faulty sub-block, so the recursion exponent is `t + 1` for a distance-`(2t+1)` code.
+Inside that design, the only lower-level correction on the path of `EC_ℓ` or of a teleported
+Toffoli is **one** boundary in front of the decoders. The correction after each lower-level
+Toffoli is no longer needed.
+
+The obstruction does not disappear; it moves. The physical depth of a level-`ℓ` Toffoli still
+grows like `ρ^ℓ` with `ρ ≥ 2`, and `E_ℓ` inherits this growth:
+- transversal (Clifford) layers get **constant** overhead as soon as `ρ < t + 1`
+  (Proposition D′);
+- Toffoli layers cost `(log n)^{log ρ / log(t+1)}`: arbitrarily small powers of `log n` for
+  large codes, but never constant, and worse than Anshu et al.'s polyloglog.
+
+The no-go in §9.4 makes "never constant" precise for gadgets of teleportation type.
+
+### 9.1 The design
+
+The code is CSS with distance `2t + 1` at every level. Clifford gates are transversal; for
+example a self-dual code such as a color code.
+
+**`EC_ℓ`, Steane style, measurement-free.** For each error type:
+1. **Copy.** Transversal CNOT from the data `B` into a verified encoded ancilla `Anc` (A4). This
+   is class-preserving. `Anc_j` now holds a codeword bit plus data error plus ancilla error at
+   position `j`.
+2. **Fan-out.** Copy each `Anc_j` into `n` private copies `Anc_{j→i}`, `i ∈ [n]`, by a CNOT tree.
+   This layer is mixing, but it is a *forest*: every copy has exactly one source `j`.
+3. **One boundary.** `EC_{ℓ−1}` on every private copy. This is the only lower-level correction on
+   the path.
+4. **Private decoders.** For each `i`, a reversible circuit `Dec_i` reads `Anc_{1→i}, …, Anc_{n→i}`,
+   all of class `i`. It computes `c_i`, bit `i` of the bounded-distance decoding of the classical
+   word, then applies `CNOT(c_i → B_i)`. Everything here is class `i`.
+
+**Teleported Toffoli, measurement-free.**
+1. Transversal Clifford coupling of the data to an offline encoded Toffoli state.
+2. The three "measured" blocks go through the same steps: fan-out to private copies per target
+   class `k`, one boundary, and a private decoder `Dec'_k` that computes the logical bit `m_k`.
+3. For each `k`, the transversal controlled-Clifford correction on class `k` is controlled by
+   `m_k`. This is one layer of level-`(ℓ−1)` Toffoli-type gates.
+
+### 9.2 Footprints (Lemma P for this design)
+
+A **unit** is one level-`(ℓ−1)` failure: a meeting set of `t + 1` level-`(ℓ−2)` events with
+distinct indices inside one level-`(ℓ−1)` period, or an AGP-bad exRec. Its **footprint** is the
+set of classes of the data blocks that end the level-`ℓ` period with a wrong sub-block.
+
+**Claim P′.** In the design of §9.1, every unit has footprint at most 1. A level-`ℓ` block is bad
+only if its window rectangle contains `t + 1` units with pairwise disjoint witnesses.
+
+*Proof (paper level).* Sort the units by where they meet.
+
+- **In a data stretch, or in the copy step.** Locations there are class-preserving, so the meeting
+  set and everything it reaches stay in one class (Theorem A(a)).
+- **In the fan-out forest of source `j`.** The only common descendants of two locations are in
+  the same tree. So the meeting set corrupts some copies of bit `j`, and the private decoders see
+  views that differ from the true word in bit `j` only, for a subset of `i`.
+  - Let `w` be the number of other units affecting this block. If `w + 1 ≤ t`, the
+    bounded-distance decoder returns the same error pattern on every view, up to position `j`.
+    So at most position `j` gets a wrong correction: footprint 1.
+  - Two different trees have disjoint cones up to the boundary. After the boundary, the copies
+    are restored, because each copy carries at most the single index from its own source.
+- **In a private decoder `Dec_i` or `Dec'_k`.** Everything there is class `i` (or `k`):
+  footprint 1.
+- **In the controlled-correction layer of the Toffoli gadget.** This layer is class-preserving:
+  footprint 1.
+
+Hence `t + 1` units are needed to defeat a distance-`(2t+1)` block. Disjoint witnesses follow as
+in Theorem B: distinct classes, or AGP truncation at the boundary. ∎
+
+The boundary is needed. Without it, events in `t + 1` different fan-out trees meet inside
+*every* private decoder, and one unit corrupts all classes. Theorem A's restart argument (§3)
+applies verbatim to show this.
+
+**Recursion.** `q_ℓ ≤ C N_ℓ^{t+1} q_{ℓ−1}^{t+1}`. With `L_ℓ = log₂(1/q_ℓ)`:
+`L_ℓ ≥ (t+1) L_{ℓ−1} − (t+1) log₂ N_ℓ − log₂ C`.
+
+### 9.3 Which `E_ℓ` this gives (Proposition D applied)
+
+Let `d` be the Toffoli depth of the private decoders, and `τ_ℓ(T)` the physical depth of one
+level-`ℓ` Toffoli. The critical paths of §9.1 give:
+
+`E_ℓ = a + E_{ℓ−1} + d · τ_{ℓ−1}(T)`,
+`τ_ℓ(T) = b + E_{ℓ−1} + (d + 1) · τ_{ℓ−1}(T)`.
+
+The constant `a` covers copying and fan-out, `log₂ n` Clifford steps. The constant `b` covers the
+coupling, fan-out and Clifford parts. So `τ_ℓ(T) = Θ(ρ^ℓ)` and `E_ℓ = Θ(ρ^ℓ)`, with `ρ = d + 1`.
+
+**Proposition D′.** With exponent `t + 1` in place of 2, the same AM–GM argument shows that
+window lengths `m_ℓ` with `Σ E_ℓ/m_ℓ < ∞` and `Σ m_ℓ/(t+1)^ℓ < ∞` exist iff
+`Σ (E_ℓ/(t+1)^ℓ)^{1/2} < ∞`. Here this means `ρ < t + 1`.
+
+Consequences:
+- **Clifford layers.** If `d + 1 < t + 1`, transversal layers have constant depth overhead.
+  Decoders of depth `d = O(log t)` would suffice, for example codes decodable by majority logic,
+  where a majority of `O(t)` bits has `AND`-depth `O(log t)` by Valiant's monotone formulas. I have
+  not checked that a quantum code family with transversal Clifford gates and such decoders
+  exists.
+- **Toffoli layers are not amortized.** Each costs `τ_K(T) = Θ(ρ^K)`. The number of levels is
+  `K = log_{t+1} log₂ n + O(1)`. So a circuit with `Θ(log n)` Toffoli layers has depth overhead
+  `(log n)^{ε}` with `ε = log ρ / log(t + 1)`. Large codes make `ε` small but positive.
+  Anshu et al.'s `polyloglog` is better.
+
+### 9.4 The strongest no-go I can prove for this class
+
+**Lemma G (Clifford online part implies Clifford logical gate).** Take a measurement-free gadget:
+- a Clifford unitary `V` on data and ancilla;
+- arbitrary offline ancilla states, magic states included;
+- partial trace.
+
+If it implements an ideal logical unitary `U` from one stabilizer code to another, then `U` is
+Clifford.
+
+*Proof.*
+- Purify the ancilla. Since the output is pure for every input, the output of `V` is
+  `Enc′(Uψ) ⊗ |j⟩` with `|j⟩` independent of `ψ`.
+- For a logical Pauli `P̄ = P_D`, the operator `V P_D V†` is a Pauli `Q_O ⊗ Q_T`. Comparing the two
+  expressions for `V(P_D Enc ψ ⊗ σ)` gives `Q_T|j⟩ ∝ |j⟩` and `Q_O Enc′(Uψ) ∝ Enc′(UPU†Uψ)`.
+- So `Q_O` is a Pauli that preserves the code. It therefore acts as a logical Pauli, so
+  `UPU† ∝` Pauli for every `P`. ∎
+
+With Lemma F (monomial online part gives no Hadamard), this says two things. A measurement-free
+non-Clifford gadget needs a non-Clifford lower-level gate *online*; a Hadamard-type gadget needs a
+non-monomial one. Magic states prepared offline do not remove the online non-Clifford gate. With
+measurements they do: Pauli-frame injection.
+
+**Lemma H (corrections without decoding have footprint ≥ d).** Suppose the controlled
+correction of class `k` is controlled by an `F₂`-linear function `f_k` of the raw bits of the
+measured block, correct on codewords. Then each `f_k` has support a logical-`Z` representative,
+of size `≥ d`. A controlled transversal Clifford needs all `n` classes, so the supports have total
+size `≥ n d`. So some raw position lies in at least `d` supports. One unit there flips at least
+`d` controls: footprint `≥ d > t` in the accounting of §9.2.
+
+So a teleported Toffoli must *decode*, which is non-linear and therefore non-Clifford (Clifford
+circuits compute only affine functions of basis states), *before* its controlled correction,
+which is non-Clifford by Lemma G. Two non-Clifford lower-level stages in sequence: `ρ ≥ 2`.
+
+**Proposition N (no-go for teleportation-type schemes).** Consider measurement-free concatenated
+schemes, self-similar with a fixed code of distance `2t + 1`, in which every non-Clifford gadget
+has, on its online path, at least two sequential stages each containing a lower-level
+non-Clifford gate. Lemmas G and H show this holds for teleported Toffolis whose corrections are
+controlled by a decoded block. In such schemes:
+- `τ_K(T) ≥ 2^K`;
+- the number of levels satisfies `(t + 1)^K ≥ c log n`;
+
+so a circuit of non-Clifford depth `Θ(log n)` has depth overhead at least
+`(c log n)^{1/log₂(t+1)}`. For a fixed code this is not constant, whatever the error-correction
+schedule.
+
+*What Proposition N does not cover:*
+- codes with a transversal non-Clifford gate. Then by Eastin–Knill and Lemma F, the
+  Hadamard-type gate is the non-transversal one, and I have not shown that its measurement-free
+  gadget needs two non-monomial stages;
+- non-self-similar schemes with code size growing with the level;
+- non-concatenated schemes.
+
+**Stop.** Under Proposition N and §9.3, the sparse schedule cannot give constant depth overhead
+for circuits with `Θ(log n)` non-Clifford depth, which is the case `QNC¹` needs. Its best outcome
+is `(log n)^ε`, worse than the known polyloglog. I recommend closing this line, recording:
+- Lemma P′ (pair tolerance with one boundary);
+- Lemmas C, F, G and H, and Propositions D′ and N as the results;
+- the open cases listed above.
