@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.BoundMagic.Example
 import FTQCLean.Quantum.BoundMagic.Octahedron
+import FTQCLean.Quantum.BoundMagic.Relabel
 
 /-!
 # Bound magic exists on every odd number `n ≥ 3` of qubits
@@ -19,8 +20,9 @@ output lies in the stabilizer octahedron. Yet `ρ_B` itself is not a mixture of 
 operations in the paper's sense (Definition of stabilizer operations): any number of copies of
 the input `ρ₀`, preparation of qubits in `|0⟩`, tensor products of independently produced
 registers, Clifford unitaries, measurement of a register in the computational basis with a
-chosen outcome (postselection), and classical mixing (sums and nonnegative multiples, which
-cover classical randomness, adaptivity and discarding, since `Tr_κ X = ∑_s ⟨s|X|s⟩`).
+chosen outcome (postselection), relabelling of qubits, and classical mixing (sums and
+nonnegative multiples, which cover classical randomness, adaptivity and discarding, since
+`Tr_κ X = ∑_s ⟨s|X|s⟩`).
 
 ## What is not proved here
 
@@ -28,8 +30,6 @@ cover classical randomness, adaptivity and discarding, since `Tr_κ X = ∑_s �
   single-qubit target with Reichardt's result that a pure nonstabilizer state of `n` qubits can
   be reduced to a single-qubit nonstabilizer state (quant-ph/0411036, quant-ph/0608085). That
   reduction is not formalized; the theorem below is the single-qubit statement.
-* `Reach` lets measurements act only on the right summand `μ` of a register `κ ⊕ μ`; relabelling
-  of qubits other than through Clifford unitaries on a fixed register is not included.
 * `B_1` is proved equal to the octahedron `blochSum ρ ≤ 1` (`mem_boundSet_unit_iff`), and
   `STAB_1 ⊆ B_1` (`stabSet_subset_boundSet`); that the octahedron is contained in the convex
   hull of the Clifford orbit of `|0⟩` (`stabSet Unit`) is the standard description of
@@ -60,6 +60,9 @@ inductive Reach {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] (ρ₀ : Op �
   | measure {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]
       {X : Op (κ ⊕ μ)} (s : μ → F2) :
       Reach ρ₀ (κ ⊕ μ) X → Reach ρ₀ κ ((embed κ s)ᴴ * X * embed κ s)
+  | relabel {κ κ' : Type} [Fintype κ] [DecidableEq κ] [Fintype κ'] [DecidableEq κ']
+      {X : Op κ} (e : κ ≃ κ') :
+      Reach ρ₀ κ X → Reach ρ₀ κ' (relabelMat e * X * (relabelMat e)ᴴ)
   | add {κ : Type} [Fintype κ] [DecidableEq κ] {X Y : Op κ} :
       Reach ρ₀ κ X → Reach ρ₀ κ Y → Reach ρ₀ κ (X + Y)
   | smul {κ : Type} [Fintype κ] [DecidableEq κ] {X : Op κ} {c : ℝ} :
@@ -86,6 +89,9 @@ theorem Reach.isInCone {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀] {ρ₀
     obtain ⟨d, hd, σ, hσ, he⟩ := isInCone_measure hρ s
     refine ⟨c * d, mul_nonneg hc hd, σ, hσ, ?_⟩
     rw [Matrix.mul_smul, Matrix.smul_mul, he, smul_smul]; push_cast; rfl
+  | relabel e _ ih =>
+    obtain ⟨c, hc, ρ, hρ, rfl⟩ := ih
+    exact ⟨c, hc, _, relabel_mem_boundSet e hρ, by rw [Matrix.mul_smul, Matrix.smul_mul]⟩
   | add _ _ ihX ihY => exact ihX.add convex_boundSet ihY
   | smul hc _ ih => exact ih.smul hc
 
