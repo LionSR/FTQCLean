@@ -627,7 +627,8 @@ theorem exists_branch_of_runC_ne_zero [DecidableEq Out] (D : STower.Circuit Out)
     {p : Cfg D.L D.Q} (hp : runC D.prog M p ≠ 0) :
     ∃ F : D.L → Fault, (∀ l ∉ Φ, F l = 0) ∧ 0 < D.bornLaw F (readQ D p) := by
   have hmem := mem_span_gens_prod (H := ℂ) (β := D.basis) (had := D.had) (ph := D.ph)
-    (dg := D.dg) Φ (1 : ℂ) D.prog D.nodup
+    (dg := D.dg) (φ₀ := fun u => if u = 0 then 1 else 0)
+    Φ (1 : ℂ) D.prog D.nodup
     (fun l => slotOp l (M l) (fun _ => ContinuousLinearMap.id ℂ ℂ)) fun x hx =>
       ⟨fun h => ⟨fun _ => ContinuousLinearMap.id ℂ ℂ, by
         rw [(hM x hx).1 h]
@@ -642,6 +643,7 @@ theorem exists_branch_of_runC_ne_zero [DecidableEq Out] (D : STower.Circuit Out)
     rw [tensV_apply, smul_eq_mul, mul_one]
     exact hp
   obtain ⟨F, m, hF, hrec, hu⟩ := exists_branch_of_mem_span hmem p hp'
+  rw [kvec_zero] at hu
   refine ⟨F, hF, ?_⟩
   have h := bornLaw_pos_of_kcol_ne_zero D F m hu
   rwa [show D.qrecord F m = regRec D.prog p.1 from hrec] at h
