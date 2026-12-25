@@ -224,8 +224,16 @@ and none of this has been refereed.
    (arXiv:2609.11457) have translation-invariant decoders with far less memory and an unspecified
    exponent; neither statement implies the other. The output function is chosen, not an explicit
    circuit; updates are synchronous.
-   Not proved: `exp(-Ω(L^β))` with polylogarithmic memory and translation invariance; any memory
-   lower bound; the noise is phenomenological.
+   `LocalDecoder.Sweep.polylog_invariant_memory`: for the repetition code with measurement errors
+   (`D = 1`), one explicit translation-invariant machine with at most `(log₂ L)²` bits per site and
+   latency at most `L` has failure `(T+1) L exp(-A L^(1/6)/6)` for every `T`, under local
+   stochastic noise of rate `exp(-A)`, `A ≥ 46`: invariance, polylogarithmic memory and an
+   explicit exponent together, in one dimension (carriers sweep each cluster from its left end,
+   level by level; probability by Bravyi–Haah chunks). Lake (arXiv:2510.08056) and
+   Selub–Bhardwaj–Lake cover the toric code with an unspecified exponent; no search for explicit
+   exponents of one-dimensional invariant decoders was made.
+   Not proved: `exp(-Ω(L^β))` with polylogarithmic memory and translation invariance for `D ≥ 2`;
+   any memory lower bound; the noise is phenomenological.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 

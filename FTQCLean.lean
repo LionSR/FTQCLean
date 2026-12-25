@@ -1810,3 +1810,4 @@ import FTQCLean.FT.Lake.InfHBG
 import FTQCLean.Codes.Quantum.TransversalT.DoublingExact
 import FTQCLean.FT.Lake.FiniteV
 import FTQCLean.FT.VerifiedCat.NNCheck
+import FTQCLean.FT.Sweep.Memory
