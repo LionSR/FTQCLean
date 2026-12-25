@@ -154,6 +154,15 @@ and none of this has been refereed.
    formalized for `d ≤ 16` by exact shadow certificates, degenerate codes included).
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
+   `CultivationCoherent.Stage.stage_bound`: a check stage under coherent noise with an arbitrary
+   bath (each single-site slot an isometry on the bath plus a fault of norm at most `q` on its site
+   and the bath, hook faults included; ideal checks of a transversal involution `M` on a code of
+   distance `t + 1`): acceptance amplitude at least `1 − ((1+q)^L − 1)`, and the normalized accepted
+   output lies within `C(L, t+1)(2eq)^{t+1} / (1 − ((1+q)^L − 1))` of the correct outputs, so
+   infidelity of order `q^{2(t+1)}`, the same exponent as the depolarizing analysis, with crude
+   constants. We found no theorem bounding cultivation under coherent or non-Markovian noise
+   (`docs/research/cultivation_coherent.md`). Scope: the check stage only, ideal check
+   projectors (no misreported outcomes), single-site slots, and informative only for `Lq ≲ ln 2`.
 
 6. **Postselection by the matching gap multiplies the error exponent by exactly `1 + g`.**
    `Toric.postselection_exponents`, `FowlerCircuit.postselection_exponents`,

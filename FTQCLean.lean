@@ -1944,3 +1944,4 @@ import FTQCLean.FT.SweepRule.Size
 import FTQCLean.FT.Sweep.CommutingBathMemory
 import FTQCLean.FT.SweepRule.Threshold
 import FTQCLean.FT.Sweep.DephasingPeriods
+import FTQCLean.FT.CultivationCoherent
