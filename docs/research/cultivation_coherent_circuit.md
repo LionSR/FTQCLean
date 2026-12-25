@@ -538,3 +538,78 @@ Chan et al.).
    enough. Test that first, in a 50-line prototype.
 3. The flagged circuit last, or by hand if its distance-3 argument from Chan et al. can be
    written structurally.
+
+## 10. Plan B: the `d = 3` check as a circuit, one round
+
+This is a plan; nothing in it is proved yet. Option A (§9) is done:
+`CheckSteane.steane_check_bound` gives `O(q^3)` for the ideal check `(1 + H_XY^{⊗7})/2`.
+
+**What B is.** Replace the ideal check by the GSJ `d = 3` double-cat check circuit (§5), with
+the real `T†/T` layers:
+* 7 data qubits and 6 partners;
+* a CNOT network, then `MX`/`RX` on data qubit 5 (the root), then the reversed network;
+* all partners measured in `X`;
+* every outcome postselected.
+Coherent faults of size at most `q` sit at every location:
+* single-qubit Paulis after every layer, the `T` layers included;
+* two-qubit Paulis after every CNOT;
+* single-qubit data faults before and after the check.
+An ideal stabilizer round follows, and the code sector is kept. The question is the exponent
+of the accepted wrong-magic amplitude: `3` for the ideal check (Option A), only `2` for this
+circuit (Chan, Strikis, Sun, Cai, arXiv:2609.17706). Scope: `d = 3` and one round. The input
+is the exact encoded magic state.
+
+**Targets.**
+* (B-up) Wrong-magic component `≤ C q^2 ×` accepted code-sector norm, with explicit `C`.
+* (B-low) For one explicit two-fault pattern of size `q`, the wrong-magic component is
+  `≥ c q^2 ×` accepted norm. So the exponent `2` is exact. This formalizes a known result
+  (Chan et al.); it is not new.
+
+**Numerical status.** `gsj_frame_check.py`, run with the same fault list as §5 (642 single
+Pauli faults in the Clifford part):
+* 444 are rejected by the postselection.
+* 198 survive. Their completion costs `k` (the number of further faults needed for a wrong
+  logical) are: 16 with `k = 1`, 161 with `k = 2`, 21 with `k = 3`.
+* None has `k = 0`. So no single fault alone leaves a wrong logical in the code sector, which
+  is what (B-up) needs. The `k = 1` faults (e.g. `X3` after layer 2) give (B-low).
+
+**Proof route.**
+1. **Circuit semantics** (about 250 lines).
+   * The accepted Kraus operator of the Clifford part is
+     `⟨+_P| R† (|+⟩⟨+|_5) R |+_P⟩`, where `R` is the forward CNOT network and `P` the
+     partners.
+   * Write `|+⟩⟨+|_5 = (1 + X_5)/2`. Then `R† X_5 R` is a Pauli, found by frame propagation:
+     `X^{⊗7}` on the data times `X` on some partners. Since `⟨+|X|+⟩ = 1`, the ideal accepted
+     map is `(1 + X^{⊗7})/2`, and after the `T` layers it is `(1 + H_XY^{⊗7})/2` up to the
+     phase convention.
+   * A Pauli fault `E` inside the network gives `E_end · K_ideal` on the accepted branch.
+     `E_end` is `E` propagated to the end. A `Z` part on a measured qubit gives 0, and an `X`
+     part there gives 1.
+2. **Finite certificate** (about 150 lines). For each of the 642 faults, decide:
+   * either `E_end` is rejected;
+   * or its data part `X^a Z^b` passes the `k ≥ 1` test: no component `X^a Z^{C ⊕ b}`
+     (`C ⊆ a`) of `T X^a Z^b T†` is a nontrivial logical. The test is taken modulo
+     `Z`-stabilizers and `X^{⊗7}`, which fix the pre-layer state `T†|m̄⟩`. The code-sector
+     part is then proportional to `|m̄⟩`.
+3. **Expansion and bound** (about 200 lines).
+   * As in `CheckRound`: configurations over circuit locations, amplitude `≤ q^{nf}`.
+   * `nf = 0` gives the ideal output. `nf = 1` gives no wrong part, by step 2.
+   * `nf ≥ 2` gives a tail `≤ e (Tq)^2`, with `T ≈ 3·150 + 15·24 ≈ 800` fault terms.
+   * The accepted norm is `≥ 1 − e T q`.
+4. **Tightness** (about 150 lines). The explicit pattern of §5: `X3` mid-check, `X7` after
+   the check. `T X T† = (X + Y)/√2` up to phase. The weight-3 components on `{0, 3, 7}` include
+   a logical, which gives the wrong amplitude `1/(2√2)` relative to `q^2`. This is computed
+   with the Steane logical action.
+
+**Estimate.** About 750 lines for (B-up) and (B-low). Step 2 first gets a 50-line prototype
+to time kernel `decide`. The flagged circuit of Chan et al. (distance 3) is not in scope: its
+certificate is over pairs of faults (about `10^5`), too many for kernel `decide`.
+
+**The point most likely to fail.** Step 2. The `k ≥ 1` test must be a sufficient condition
+that the kernel can decide (no `native_decide`).
+* Per surviving frame it expands up to `2^{|a|} ≤ 128` components, times 16 `Z`-stabilizers,
+  times the choice between `a` and its complement.
+* Its soundness rests on the claim that `T†|m̄⟩` is fixed by the `Z`-stabilizers and, up to a
+  phase, by `X^{⊗7}`, with the exact phase convention of `Cultivation.hxyN`.
+If kernel `decide` is too slow, the fallback is a structured proof by fault position, whose
+length is unknown.
