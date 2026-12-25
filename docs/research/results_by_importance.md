@@ -661,8 +661,8 @@ and none of this has been refereed.
    step every face is active with probability `q`, independently of everything else, and an active
    face flips if both its forward edges are marked; errors are local stochastic with rate `p`.
    There are `p₀ > 0`, `Δ`, `b`, `L₀` depending on `d` only such that for `L ≥ L₀`,
-   `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, one explicit decoder of the exact final
-   syndrome fails with probability at most `M L^d 2^(−⌊L/b⌋)`. One sector in Lean; both sectors for
+   `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, a fixed decoder of the exact final syndrome
+   (no measurement errors) fails with probability at most `M L^d 2^(−⌊L/b⌋)`. One sector in Lean; both sectors for
    `d = 4` under way. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
    no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
    face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
