@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SweepRule.Async.Lindblad
+import FTQCLean.FT.SweepRule.Async.CodeSpace
+import FTQCLean.Quantum.Channel.DiamondBounds
 
 /-!
 # The time evolution of `toom_memory` maps code states to states
@@ -11,6 +12,8 @@ import FTQCLean.FT.SweepRule.Async.Lindblad
 * `trace_evolve_toom`: `exp(t 𝓛)` preserves the trace of every matrix.
 * `posSemidef_evolve_toom`: `exp(t 𝓛) ρ` is positive for every positive `ρ` that all checks fix, and
   for all noise rates `γ ≥ 0`. Positivity for other matrices `ρ` is not proved here.
+* `toom_memory_traceDistance`: `toom_memory` in trace distance: for every code state `ρ` of trace
+  `1`, the recovered state is within `2 ⌈t/Δ⌉ L⁴ 2^(-⌊L/b⌋)` of `ρ`.
 -/
 
 open Finset SweepRule.SmallSteps SweepRule.MasterEquation BoundMagic
@@ -56,5 +59,39 @@ theorem posSemidef_evolve_toom (hγ : ∀ f A, 0 ≤ γ f A) (ht : 0 < t) {ρ : 
   rw [evolve_eq_mix γ ht.le hρ.isHermitian.eq hfix]
   refine Matrix.posSemidef_sum _ fun a _ => Matrix.PosSemidef.smul ?_ (by exact_mod_cast h1 a)
   simpa only [err, conjTranspose_pauli] using hρ.mul_mul_conjTranspose_same (pauli a)
+
+/-- **`toom_memory` in trace distance.** With the constants of `toom_memory`, for every density
+matrix `ρ` (positive, trace `1`) that all checks fix, the recovered state after time `t` is within
+`2 ⌈t/Δ⌉ L⁴ 2^(-⌊L/b⌋)` of `ρ`. From `R(e^{t𝓛} ρ) = c ρ + X` with `X ⪰ 0`: both `R`
+(`trace_toomRecovery`) and `e^{t𝓛}` (`trace_evolve_toom`) preserve the trace, so `tr X = 1 - c` and
+the trace distance is at most `1 - c`. -/
+theorem toom_memory_traceDistance : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < Δ ∧ 0 < b ∧
+    ∀ (L : ℕ) [NeZero L], L₀ ≤ L → ∀ γ : Cell 4 L → Bool × Bool → ℝ, (∀ f A, 0 ≤ γ f A) →
+      (∀ f, γ f (true, false) + γ f (true, true) ≤ p₀) →
+      (∀ f, γ f (false, true) + γ f (true, true) ≤ p₀) → ∀ t > (0 : ℝ),
+        ∀ ρ : Op (Face L), ρ.PosSemidef → ρ.trace = 1 → (∀ z, pauli (check z) * ρ = ρ) →
+          Matrix.traceDistance (toomRecovery (evolve (toomLindbladian γ) t ρ)) ρ ≤
+            2 * (⌈t / Δ⌉₊ * L ^ 4 * (1 / 2) ^ (L / b)) := by
+  obtain ⟨p₀, hp₀, Δ, b, L₀, hΔ, hb, h⟩ := toom_memory
+  refine ⟨p₀, hp₀, Δ, b, L₀, hΔ, hb, fun L _ hL γ hγ hZ hX t ht ρ hρ htr hfix => ?_⟩
+  obtain ⟨c, hc, hall⟩ := h L hL γ hγ hZ hX t ht
+  set σ := toomRecovery (evolve (toomLindbladian γ) t ρ)
+  have hpos := hall ρ hρ hfix
+  have hσ : σ.trace = 1 := by rw [trace_toomRecovery, trace_evolve_toom ht.le, htr]
+  have hXtr : (σ - (c : ℂ) • ρ).trace = ((1 - c : ℝ) : ℂ) := by
+    rw [Matrix.trace_sub, Matrix.trace_smul, hσ, htr]; push_cast; ring
+  have h1c : 0 ≤ 1 - c := by
+    have := hpos.trace_nonneg; rw [hXtr] at this; exact_mod_cast this
+  have hρ' : (((1 - c : ℝ) : ℂ) • ρ).PosSemidef := hρ.smul (by exact_mod_cast h1c)
+  have hd : Matrix.traceDistance σ ρ =
+      Matrix.traceDistance (σ - (c : ℂ) • ρ) (((1 - c : ℝ) : ℂ) • ρ) := by
+    unfold Matrix.traceDistance
+    congr 4
+    push_cast
+    module
+  rw [hd]
+  refine (IndependentNoise.traceDistance_le_re_trace hpos hρ' ?_).trans ?_
+  · rw [hXtr, Matrix.trace_smul, htr, smul_eq_mul, mul_one]
+  · rw [hXtr, Complex.ofReal_re]; linarith
 
 end SweepRule.Dim

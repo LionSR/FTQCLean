@@ -301,7 +301,22 @@ theorem physCircuit_eq (Ps : ℕ → Params N) (n : ℕ) (f : (Fin (N + 1) → Z
 /-- **The repetition-code memory bound for the gate-level circuit.** This is
 `RepetitionInstance.repetition_memory_bound` for `M` rounds of `roundCircuit`: data noise
 `(1 + β_i) I + α_i X_i`, fresh ancillas, `CNOT`s, ancilla noise `(1 + c_j) I + m_j X` (the
-misreport), and readout postselected on `0`, with all of `|α|, |β|, |c|, |m|` at most `q`. -/
+misreport), and readout postselected on `0`, with all of `|α|, |β|, |c|, |m|` at most `q`.
+
+**The conclusion.** Let `v` be the unnormalized accepted vector after `M` rounds from `|0…0⟩`.
+If `2 (2N + 1) q ≤ 1/128` and `D = bnd N q M ≤ 1/4`, then the sum over the syndrome sectors `w` of
+the norms of the part of `v` that a minimum-weight decoder decodes as logical `1` is at most
+`4 D` times the norm of the no-syndrome sector `w = 0`. This is a ratio of amplitude norms, not a
+probability or a trace distance; junk with logical bit `0` is not bounded. The gates need not be
+unitary or contractions, and the parameters may vary from round to round.
+
+**No conflict with `docs/research/coherent_postselection.md` (C), result 1** (and (E), its
+extension to local baths): there the postselected repetition memory has no threshold, because the
+CNOT fault `exp(−iθ |0⟩⟨0|_data ⊗ Y_anc)` flips the ancilla only when the data bit is `0`, so
+acceptance weakly measures the logical bit. Here there is no fault on the `CNOT`s, and the ancilla
+fault `(1 + c_j) I + m_j X` does not depend on the data; the model is symmetric under the global
+`X`, so acceptance has no logical bias. The bound `D ≤ 1/4` also limits `M` to `≲ s^{−d}`,
+`s = 128 (2N + 1) q`. -/
 theorem repetition_circuit_bound (Ps : ℕ → Params N) {q : ℝ} (hP : ∀ r, (Ps r).Bounded q)
     (hx : 2 * (2 * N + 1) * q ≤ 1 / 128) (M : ℕ) (hD : bnd N q M ≤ 1 / 4) :
     GradedLeakage.l1 (MemorylessPostselection.qv 0 (sect (physCircuit Ps M zstate))) ≤
