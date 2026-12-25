@@ -529,11 +529,51 @@ exact).
   the Bell state alone; it needs the pair `(A, B)`. The target is therefore the `K = 2` linear
   program itself (§12 (1)–(2)): a family of dual certificates for every `t`.
 
+**(6) A closed-form dual certificate for every `t`** (`qhb/rains_closed_form.py`).
+- *Structure of the exact certificates* (relaxed LP, `t ≤ 9`):
+  - `w_i = 0` exactly for `2t ≤ i ≤ n`, and `w_i > 0` for `i < 2t`;
+  - `wB` is supported on `j ≤ 2t`;
+  - `wS` is supported on `{0} ∪ [2, 2t − 1]`.
+- *The resulting product form.* Put `g_B(i) = ∑_j wB_j K_j(i)` and `h(i) = ∑_j wS_j K_j(i)`.
+  The zeros force `g_B − h` to vanish at the even, and `g_B + h` at the odd, integers of
+  `[2t+1, 6t−2]`. Since both have degree `≤ 2t`,
+
+      g_B(i) − h(i) = (β/2) (2i − 5t)      ∏_{k=t+1}^{3t−1} (i − 2k),
+      g_B(i) + h(i) = (β/2) (2i − 15t + 8) ∏_{k=t}^{3t−2} (i − 2k − 1),     β > 0.
+
+  The constants `−5t/2` and `−(15t−8)/2` were read off the exact LP duals for `t ≤ 9`, and
+  `β` is the same in both lines.
+- *Recovering the weights.* `wB_j = 4^{−n} ∑_i g_B(i) K_i(j)` and
+  `wS_j = 4^{−n} ∑_i h(i) K_i(j)`, using `∑_i K_j(i) K_i(l) = 4ⁿ δ_{jl}`. Then
+  `w_i = g_B(i) − (−1)^i h(i) − 2^{n−1} wB_i`.
+- *Exact check.* For **every `t ≤ 77`** this is a valid library certificate for
+  `QCode.not_distGE_of_shadowLP_le` with `r = n − 1`: `wB_j = 0` for `j > 2t`, `wS ≥ 0`,
+  `w_0 > 0`, `w ≥ 0`. It takes seconds and needs no LP. So **Rains holds for every code, impure
+  included, at `n = 6t − 2`, for `t ≤ 77`.**
+- *Hypergeometric structure.* Checked exactly for `t ≤ 20`, with `n = 6t − 2`:
+  - `wS_0 = wB_0/2`, `wS_1 = 0`, `wS_2 = wB_0 (t−1)/(2(3t−1))`,
+    `wS_3 = wB_0 · 3(t−1)/(2(3t−1)(3t−2))`;
+  - `wS_{j+2}/wS_j = (2t−2−j)/(n−j)` for even `j ≥ 2`;
+  - `wS_{j+2}/wS_j = (2t−1−j)(j+1)/((j−1)(n−1−j))` for odd `j ≥ 3`;
+  - `w_1 = w_0 (n−2)/n`;
+  - `w_{i+2}/w_i = (2t−2−i)/(n−i)` for even `i`;
+  - `w_{i+2}/w_i = (2t−1−i)(n−3−i)/(n−1−i)²` for odd `i`.
+- *Binomial form.* For example, `w_{2k} = w_0 · C(t−1, k)/C(3t−1, k)` and
+  `w_{2k+1} = w_1 ∏_{l<k} (t−1−l)(3t−3−l)/(3t−2−l)²`.
+  - Every ratio is positive on the support, and vanishes exactly where the support ends.
+  - So positivity of the whole certificate follows from these recurrences and the base values,
+    which are positive (`w_0 > 0` is a positive multiple of `wB_0 > 0`).
+- *What remains for every `t`.* A proof that the Krawtchouk transforms of the two product
+  polynomials satisfy these closed forms. These are hypergeometric double-sum identities, and
+  the natural tool is Zeilberger/WZ: define `wB`, `wS` by closed forms and verify the
+  transform identity. I have not done it. Its validity is checked exactly for `t ≤ 77`.
+
 **Status.**
-- Rains for impure codes is proved, by exact certificates, for `t ≤ 9`, at `n = 6t − 2`; this
-  covers all `n` only once the lengthening lemma for `QCode` is proved.
-- For every `t`, the target is a family of dual certificates for the `K = 2` program (§12 (2)).
-  The Bell-form `K = 1` route does not work for impure codes (§12 (5)). This is open.
+- Rains for impure codes is proved, by exact certificates, for `t ≤ 77` (closed form, §12 (6)),
+  at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
+- For every `t`, an explicit certificate family is known (§12 (6)). What is missing is a proof of
+  its hypergeometric closed forms. The Bell-form `K = 1` route does not work for impure codes
+  (§12 (5)).
 
 ## 13. Lean interface: the parity form of Lemma 5 (shared by Stages 2–5)
 
