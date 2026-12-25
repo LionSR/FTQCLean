@@ -379,6 +379,11 @@ and none of this has been refereed.
      powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
      weight-6 bivariate bicycle code with `k > 0` for the eight pairs `(ℓ, m)` listed in
      `docs/research/bbt/README.md`, up to `(5, 6)` (25,832 codes; not in Lean).
+     `BB144.four_mul_eq_zero`: on the gross code `[[144, 12, 12]]` every code-preserving product of
+     single-qubit `T`, `T†`, `S`, `S†`, `Z` has even exponents, so it is a product of `S`-type gates
+     and acts as a logical Clifford (the last step is standard and not restated);
+     `four_mul_eq_zero_of_unit_products` gives the same for every two-block code with two pairs of
+     check rows meeting in one qubit of each block.
      Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
      arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
      Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes

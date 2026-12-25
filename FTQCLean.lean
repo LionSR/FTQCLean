@@ -1869,3 +1869,4 @@ import FTQCLean.Codes.Quantum.TwoBlockDiagonalGates
 import FTQCLean.Stabilizer.AbelianTwoBlockDimension
 import FTQCLean.Codes.Quantum.DiagonalGatesSchur
 import FTQCLean.FT.Sweep.HamiltonianMemory
+import FTQCLean.Codes.Quantum.GrossCodeDiagonalGates
