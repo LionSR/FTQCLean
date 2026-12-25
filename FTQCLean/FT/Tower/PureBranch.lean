@@ -18,6 +18,7 @@ chosen on the record.
 * `MTower.eq_smul_of_sum_eq`: positive matrices whose sum is a multiple of a pure state are
   multiples of it.
 * `MTower.exists_reduced`: the state of some of the qubits.
+* `MTower.recState`: the state of all qubits of a circuit on a record.
 * `MTower.branch_of_sum`: the statement above, for the values on the Pauli operators.
 -/
 
@@ -210,18 +211,25 @@ section Output
 
 variable {Out : Type} (C : STower.Circuit Out) {I : Type} [Fintype I] [DecidableEq I] {o : I → C.Q}
 
-/-- **The state of the outputs on a record.** -/
-theorem exists_output (ho : Function.Injective o) {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ}
-    (hρ : ρ.PosSemidef) (F : C.L → Fault) (r : C.L → Bool) :
-    ∃ A : Matrix (I → F2) (I → F2) ℂ, A.PosSemidef ∧ ∀ a a' : I → Bool,
-      C.outValI ρ F (opI o a a') r = trace (A * pmat (toF a) (toF a')) := by
-  let ρ' := ∑ m, if C.qrecord F m = r then C.krausOf F m * ρ * (C.krausOf F m)ᴴ else 0
-  have h1 : ρ'.PosSemidef := posSemidef_sum _ fun m _ => by
+/-- **The unnormalized state of a circuit on the record `r`**, for the input `ρ` and the Pauli
+faults `F`: the sum of `K_m ρ K_mᴴ` over the branches `m` with this record. Its trace is the
+probability of the record. -/
+noncomputable def recState (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault)
+    (r : C.L → Bool) : Matrix (C.Q → F2) (C.Q → F2) ℂ :=
+  ∑ m, if C.qrecord F m = r then C.krausOf F m * ρ * (C.krausOf F m)ᴴ else 0
+
+theorem recState_posSemidef {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ} (hρ : ρ.PosSemidef)
+    (F : C.L → Fault) (r : C.L → Bool) : (recState C ρ F r).PosSemidef :=
+  posSemidef_sum _ fun m _ => by
     split_ifs
     · exact hρ.mul_mul_conjTranspose_same _
     · exact PosSemidef.zero
-  obtain ⟨A, h2, h3⟩ := exists_reduced ho h1
-  refine ⟨A, h2, fun a a' => ?_⟩
+
+/-- The values on the Pauli operators of the outputs are expectation values in `recState`. -/
+theorem outValI_eq_trace_recState (ho : Function.Injective o)
+    (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault) (r : C.L → Bool) (a a' : I → Bool) :
+    C.outValI ρ F (opI o a a') r =
+      trace (recState C ρ F r * DistillTower.liftM o (pmat (toF a) (toF a'))) := by
   have h4 : ∀ a : I → Bool, toF (Function.extend o a fun _ => false) =
       Function.extend o (toF a) 0 := fun a => funext fun q => by
     by_cases hq : ∃ i, o i = q
@@ -233,12 +241,20 @@ theorem exists_output (ho : Function.Injective o) {ρ : Matrix (C.Q → F2) (C.Q
   have h5 : pmat4 (opI o a a') = DistillTower.liftM o (pmat (toF a) (toF a')) := by
     rw [liftM_pmat ho, ← h4, ← h4]
     simp [pmat4, opI]
-  rw [← h3, ← h5, Matrix.sum_mul, trace_sum]
+  rw [← h5, recState, Matrix.sum_mul, trace_sum]
   refine sum_congr rfl fun m _ => ?_
   split_ifs
   · rw [← Matrix.mul_assoc, Matrix.trace_mul_comm]
     simp only [Matrix.mul_assoc]
   · rw [Matrix.zero_mul, trace_zero]
+
+/-- **The state of the outputs on a record.** -/
+theorem exists_output (ho : Function.Injective o) {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ}
+    (hρ : ρ.PosSemidef) (F : C.L → Fault) (r : C.L → Bool) :
+    ∃ A : Matrix (I → F2) (I → F2) ℂ, A.PosSemidef ∧ ∀ a a' : I → Bool,
+      C.outValI ρ F (opI o a a') r = trace (A * pmat (toF a) (toF a')) := by
+  obtain ⟨A, h1, h2⟩ := exists_reduced ho (recState_posSemidef C hρ F r)
+  exact ⟨A, h1, fun a a' => (outValI_eq_trace_recState C ho ρ F r a a').trans (h2 _)⟩
 
 end Output
 

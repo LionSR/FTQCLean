@@ -1748,4 +1748,5 @@ import FTQCLean.FT.Tower.CausalFaults
 import FTQCLean.FT.Tower.PureBranch
 import FTQCLean.FT.Tower.TimeOrder
 import FTQCLean.FT.Tower.CausalWord
+import FTQCLean.FT.Tower.FactoryState
 import FTQCLean.FT.ConstantOverheadRounds
