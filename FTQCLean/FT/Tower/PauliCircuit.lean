@@ -58,6 +58,14 @@ two-bit sampling model of CSS circuits reproduces their quantum outcome statisti
 fragment has a non-negative phase-space representation); this file takes it as the definition
 of the semantics and does not derive it from the Hilbert-space model.
 
+The model is restricted to CSS circuits because it is wrong once a Hadamard is added. On two
+qubits in `|00⟩`, let ancillas measure `X ⊗ X`, `Z ⊗ Z`, `X ⊗ Z` and `Z ⊗ X` in turn; this uses
+only `CNOT`, `H` and `Z` measurements. Since `(X ⊗ Z)(Z ⊗ X) = Y ⊗ Y = -(X ⊗ X)(Z ⊗ Z)`, the
+exclusive or of the four outcomes is always `1`. In the two-bit model the outcomes are
+`z₁ + z₂`, `x₁ + x₂`, `z₁ + x₂` and `x₁ + z₂`, whose exclusive or is always `0` (the Mermin
+square). The Clifford circuits are treated with the Born rule instead
+(`FTQCLean.FT.Tower.PhaseCircuit`).
+
 ## Faults (the Pauli-frame model)
 
 A faulty location applies, after its ideal action, an arbitrary Pauli operator on its (one or two)
