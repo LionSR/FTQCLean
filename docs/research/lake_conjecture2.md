@@ -199,11 +199,20 @@ The comparison below was checked against the v4 text. The quotes are from arXiv:
 - The Lean theorem refutes the analogue of Conjecture 1 for the instantaneous-message automaton on
   an open chain. It does not refute Conjecture 1 as stated, which is about fixed `v`, independent
   of `L`, on a torus.
-- Closing that gap needs two things: the finite-`v` dynamics (work in progress, planned for
-  `v > 2n − 2 = 10`), and the ring.
+- Closing that gap needs two things: the finite-`v` dynamics (work in progress), and the ring.
 - The ring is expected to be routine: the windows already sit inside `[0, N)` with margins, and the
   decoupling is local. It is not done.
-- The light-cone decoupling needs `v > 2n − 2`: in phase `k` of the pattern, the run length per
-  unit time `(A_k + C_k)/A_k` tends to `2n − 2 = 10` for `n = 6`.
-- For `3 ≤ v ≤ 10`, the effect of stale background messages is open. The numerics at `v = 3` (the
-  experiment above) suggest that it is harmless.
+- **Exact decoupling of pattern and background fails at every finite `v`.** An earlier version of
+  this note planned it for `v > 2n − 2 = 10`. That plan bounded the smaller own message of each
+  pattern anyon by the run lengths at `v = ∞`. At finite `v`, an anyon whose live neighbours are
+  far sees ghost messages, from pattern anyons annihilated early, with value about `v·t`. The
+  measured maximum of the smaller own message per step is `v` at `v = 3` and `0.98 v` at `v = 6`. A
+  stale background message, of value at least `v (t − T_bg)`, can then change a move. In all
+  simulations such pulls occur but do not shorten the decoding time.
+- The planned route at finite `v` is approximate:
+  - Prove that the pattern collapses to one pair of anyons within `w = ε·6^l` of the `v = ∞` pair
+    `{a_l, n^l − c_l}`, for any message history of bounded staleness. This would cover the
+    background too.
+  - `LakeFin.pattern_slow_of_perturb` (`FT/Lake/FiniteVGerry.lean`) turns this into a lower bound
+    on the decoding time.
+  - The collapse lemma is not proved; it is expected to need `v ≥ v₀` for an explicit `v₀`.
