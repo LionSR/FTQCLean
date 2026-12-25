@@ -459,7 +459,7 @@ Lean follows the text.
   * So the code projector `Π_z (1 + pauli(check z))/2 ≠ 0`, of rank `2^6`, satisfies the hypotheses. Any code state
     does.
   * **No lemma states this.** Without it the theorem is still true, but Lean does not exhibit a nonzero `ρ`.
-    Suggested: `codeProjector_ne_zero`, or a nonzero code state, from the existing 4D toric code library.
+    Suggested: `codeProjector_ne_zero`†, or a nonzero code state, from the existing 4D toric code library.
 * **Rates.** Any `γ ≥ 0` with `γ_Z + γ_Y ≤ p₀` and `γ_X + γ_Y ≤ p₀` is allowed, for example depolarizing
   `γ_X = γ_Y = γ_Z = p₀/2`. Here `p₀ > 0` comes from `async_threshold`, so nonzero rates are admissible.
 * **`L₀`.** It is a fixed natural number, and every `L ≥ L₀` is admissible. For `t` beyond about `Δ 2^{L/b}/L⁴` the
@@ -472,7 +472,7 @@ Lean follows the text.
 
 * **`toomRecovery = recovery check C`**, which is `X ↦ Σ_s A_s X A_s†` with
   `A_s = pauli(C s) · proj(checks with outcomes s)`.
-  * The checks commute, so the projectors `proj_s` are orthogonal and sum to `1`. Patterns `s` that cannot occur
+  * The checks commute, so the projectors proj_s are orthogonal and sum to `1`. Patterns `s` that cannot occur
     give `proj_s = 0`, and the identity checks force `s = 0` on their coordinate.
   * Hence `Σ_s A_s† A_s = Σ_s proj_s = 1`: a Kraus form with a trace-preserving sum. `R` is a genuine CPTP recovery:
     measure every check without error, then apply `C(s)`, the decoder's correction in both sectors.

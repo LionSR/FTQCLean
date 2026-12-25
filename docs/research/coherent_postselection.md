@@ -426,7 +426,7 @@ C4) and `F` its support. Let `a` be a physical ancilla that is measured, and pos
     block within `O(k)` rounds: level-1 checks connect qubits inside a level-1 block, and
     transversal gates connect blocks.
   * After those rounds, `B_a` knows whether the fault set is exactly `F`.
-  * A record may arrive twice, by different paths. A copy by `XOR` would then cancel it. The relay
+  * A record may arrive twice, by different paths. A copy by XOR would then cancel it. The relay
     therefore uses a reversible copy that marks what has been received, or keeps a growing log;
     the baths have no size limit, so this is a permutation of bath basis states.
 * **The bias.** Before each check measurement made after the record has arrived, a location on

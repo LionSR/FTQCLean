@@ -80,7 +80,7 @@ The library's parity theorem avoids the barrier because the input is read throug
 
 ## 4. A new lower bound in the block-decoding model: overhead `Ω(log log(1/ε))` for a depth-2 target
 
-**Task `BELL`.** The ideal circuit is `H` on qubit 1, then `CNOT(1→2)`, then measuring both in
+**Task BELL.** The ideal circuit is `H` on qubit 1, then `CNOT(1→2)`, then measuring both in
 `Z`: depth 2, output `(b, b)` with `b` uniform.
 
 **Model `AB_r` (AB08 with block decoding).**
@@ -93,7 +93,7 @@ The library's parity theorem avoids the barrier because the input is read throug
   independently.
 
 **Theorem 4.1** (new; unconditional after the referee's fixes,
-`docs/research/referee_constant_depth.md`). Every circuit in `AB_r` that simulates `BELL` to error `ε`,
+`docs/research/referee_constant_depth.md`). Every circuit in `AB_r` that simulates BELL to error `ε`,
 with block size `r ≤ log^{2−δ}(1/ε)`, has depth `D' ≥ (δ/3)·log₂ log(1/ε) − O(1)`. In particular `D*/D` is unbounded
 as `ε → 0`: constant overhead fails in reading (b).
 
@@ -150,7 +150,7 @@ as `ε → 0`: constant overhead fails in reading (b).
   quantum-output task, or an assumption.
 - **The block-size restriction is necessary for this argument.** With huge blocks
   (`r ≫ log²(1/ε)`), majority-like decoders over many weakly correlated bits evade the two-set
-  step. I do not know whether depth `O(1)` then suffices for `BELL` at error `ε`.
+  step. I do not know whether depth `O(1)` then suffices for BELL at error `ε`.
   - The referee suggests a route: Witsenhausen's maximal-correlation bound for non-interactive
     correlation distillation would keep the agreement of balanced decoders away from 1, for any
     `r`, if the source were a product seen through flips.
@@ -163,5 +163,5 @@ as `ε → 0`: constant overhead fails in reading (b).
 | Prop. 3.1 (barrier) | proved, elementary | not worth formalizing |
 | Thm 4.1 (`Ω(log log 1/ε)` with block decoding, `r ≤ log^{2−δ}(1/ε)`) | new; proof above, refereed (fixes applied), unconditional | 1500–3000 lines (Efron–Stein for faults, the light-cone count; DMRS's Poincaré inequality is the hard part) |
 | Thm 4.1 with *classical* (stochastic) circuits only | same proof with Efron–Stein alone | 600–1000 lines |
-| Reading (a), fixed `ε`, in AB08's model | open; ACLNP's `polyloglog` is the best upper bound | — |
+| Reading (a), fixed `ε`, in AB08's model | open; ACLNP's polyloglog is the best upper bound | — |
 | Refutation in the instantaneous-classical model | in the literature (Bombín; Zhou et al.), with decoder time ignored | — |

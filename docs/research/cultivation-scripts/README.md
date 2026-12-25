@@ -1,6 +1,6 @@
 # Scripts for the numbers in `docs/research/cultivation.md`
 
-Numerical checks, not formalized. Python 3 with `numpy` and `scipy` (`scipy.optimize.milp`). Each
+Numerical checks, not formalized. Python 3 with numpy and scipy (scipy.optimize.milp). Each
 script reads its siblings, so keep them in this folder.
 
 * `harm.py k`: builds the octagon code of `OctagonCode` (`d = 2k + 1`), a pattern `D` of `T` and

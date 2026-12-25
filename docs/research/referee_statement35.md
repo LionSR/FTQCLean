@@ -92,8 +92,8 @@ is the sum mod 2 of the tiles. Say also that the noise flips the faces of the ti
 
 ## 2. The author's lattice against VBK's text
 
-`full.py` (`rdfull`) is reading (A) above: the same box, centres, kept vertices and edges, and faces with both
-centres. The sheet `low` (min x over the four corner points = 1) is the same set as mine. `rd.py` (`rdslab`) is a
+`full.py` (`rdfull()`) is reading (A) above: the same box, centres, kept vertices and edges, and faces with both
+centres. The sheet `low` (min x over the four corner points = 1) is the same set as mine. `rd.py` (`rdslab()`) is a
 different lattice: a slab, periodic in y and z. It is used only for the simulations with independent noise, and the text
 says so.
 

@@ -10,7 +10,7 @@ Paper proofs: `rains_w_family.md` (the `w` and `wS` families) and `qhb_crude_rou
    * `v_{2m} = 2^{2t−1}(2t−m)(3t−1−m)!/(t−m)!` and `v_{2m+1} = 2^{2t−1}(6t−4−m)(3t−2−m)!/(t−1−m)!`;
    * `u_j = 2^{2t−1}(2t−1)! c_{2t−j}`, as in §12 (8).
 
-   Both are defined through `Nat.factorial` or `descFactorial`, and are zero beyond `2t`.
+   Both are defined through Nat.factorial or descFactorial, and are zero beyond `2t`.
 2. **Two transform identities**, for `i ≤ n = 6t − 2` (in fact for every `i`), in `ℤ`:
    * (IB) `Σ_{j ≤ n} v_j K_j(i) = 2^{n−2} (Dp(i) + Dm(i))`;
    * (IS) `Σ_{j ≤ n} u_j K_j(i) = 2^{n−2} (Dp(i) − Dm(i))`.
@@ -41,23 +41,23 @@ Steps 0, 3, 4 and 5 come to **about 450 lines, low risk**. The routes differ onl
 ### (a) Power series and the substitution `z = −s/(4+3s)` — **recommended**
 
 Mathlib has what the paper proof needs:
-* `PowerSeries.subst` with `substAlgHom` (a ring homomorphism, so products and inverses of units
+* `PowerSeries.subst` with substAlgHom (a ring homomorphism, so products and inverses of units
   are transported);
-* `PowerSeries.derivative_subst` (chain rule);
-* `PowerSeries.invOneSubPow` (`(1−X)^{−d}` with binomial coefficients);
+* PowerSeries.derivative_subst (chain rule);
+* PowerSeries.invOneSubPow (`(1−X)^{−d}` with binomial coefficients);
 * `PowerSeries.expand` (`X ↦ X²`).
 
 Pieces:
 1. **Change of variables for coefficients (CoV).** For `φ = X · c` with `c` a unit and every power
    series `G`: `coeff m G = coeff m (G.subst φ · φ' · c^{−(m+1)})`.
-   * *Proof.* `coeff m (G.subst φ)` depends only on `trunc (m+1) G` (`coeff_subst'`). So reduce to
+   * *Proof.* `coeff m (G.subst φ)` depends only on `trunc (m+1) G` (coeff_subst'). So reduce to
      `G = X^k`, `k ≤ m`. Then the coefficient is `coeff (m−k) (c^{j+1} + X·(c^{j+1})'/(j+1))` with
      `j = k − m − 1`. This is `a_N (1 + N/(j+1)) = 0` for `N = m − k > 0`, and `1` for `k = m`.
      Negative powers of `c` are powers of the unit `c⁻¹`.
    * About 200 lines. This is the only genuinely new analytic lemma.
 2. **Left side as a coefficient.** `Σ_j v_j K_j(i) = (2t−1)! coeff (2t) (B · (1+3X)^{n−i}(1−X)^i)`,
    where `B = P(X) · expand 2 (invOneSubPow (2t+1))` and `P` is the cubic. The coefficient
-   formula for `B` uses `invOneSubPow` and the two binomial sums. About 120 lines.
+   formula for `B` uses invOneSubPow and the two binomial sums. About 120 lines.
 3. **Substitution.** Apply CoV with `φ = −X/(4+3X)`. The factors map as:
    * `(1+3z) ↦ 4/(4+3s)`;
    * `(1−z) ↦ 4(1+s)/(4+3s)`;
@@ -82,7 +82,7 @@ Estimate for (IB) and (IS): **about 700 lines**. Total **about 1150 lines**.
 * negative powers, which have to be units;
 * the step from `trunc` to `subst`.
 
-`derivative_subst` and `coeff_subst'` remove the worst part. Mitigation: work over `ℚ` and cast
+derivative_subst and coeff_subst' remove the worst part. Mitigation: work over `ℚ` and cast
 at the end.
 
 ### (b) Recurrence in `i`
@@ -101,7 +101,7 @@ satisfies no short recurrence that follows from Krawtchouk's.
 
 * The sum is double (`v_j` times the inner sum of `K_j(i)`), and `v_j` has two parity regimes.
 * Creative telescoping must handle the sum over `j` in each parity class, with symbolic `t`, `i`
-  and the summation variables. The rational certificates would be large; Maxima's `zeilberger`
+  and the summation variables. The rational certificates would be large; Maxima's zeilberger
   is in the matching-growth container.
 * Lean then needs `field_simp`/`ring` on big rational functions in 3–4 variables, plus
   boundary terms and the `Nat`-subtraction edges of factorials.
@@ -148,7 +148,7 @@ Left, about 280 lines:
 
 * **D1.** The coefficients of `E = ((1−X²)^{2t+1})⁻¹`:
   * `E = expand 2 ((mk 1)^{2t+1})` (`eq_inv_iff_mul_eq_one`, `mk_one_mul_one_sub_eq_one`), so
-    `e_{2l} = C(2t+l, 2t)` and `e_{2l+1} = 0` (`coeff_expand`, `mk_one_pow_eq_mk_choose_add`).
+    `e_{2l} = C(2t+l, 2t)` and `e_{2l+1} = 0` (coeff_expand, `mk_one_pow_eq_mk_choose_add`).
   * Then, for `j ≤ 2t`, `v_j = 2^{2t−1}(2t−1)! coeff_{2t−j}(Pb · E)` with `Pb = t + (5t−3)X + tX² − (3t−3)X³`.
     The same holds for `u_j` with `P_u = 3(t−1)X + 2tX² − 3(3t−1)X³`.
   * Integer weights: `v_{2m} = 2^{2t−1}(2t−m)·desc(3t−1−m, 2t−1)`,
@@ -157,7 +157,7 @@ Left, about 280 lines:
   * The binomial identities needed: with `A = C(2t−1+l, l)` and `B = C(2t−1+l, l−1)`, Pascal
     and `2t B = l A`.
 * **D2.** Chaining:
-  * `Σ_j v_j K_j(i) = 2^{2t−1}(2t−1)! coeff_{2t}(Pb E kgen)` (`coeff_mul`, `krawtchouk_eq_coeff`);
+  * `Σ_j v_j K_j(i) = 2^{2t−1}(2t−1)! coeff_{2t}(Pb E kgen)` (coeff_mul, `krawtchouk_eq_coeff`);
   * then `coeff_lhs_eq` (the cubic `Rr` equals `R₊`, resp. `R₋`, by `ring` after pushing `C`);
   * then `rhs_identity` with `hR_plus` (`ε = 1`), resp. `hR_minus` (`ε = −1`), `κ₁ = 10 − 11t`
     and `κ₂ = 2 − t`;
@@ -166,7 +166,7 @@ Left, about 280 lines:
   This gives `Σ v K = 2^{n−2}(Dp + Dm)` and `Σ u K = 2^{n−2}(Dp − Dm)`.
 * **D3.**
   * `Dm(2m) = 2^{2t−1}(5t−4m)·desc(3t−1−m, 2t−1)` and
-    `Dp(2m+1) = 2^{2t−1}(15t−10−4m)·desc(3t−2−m, 2t−1)`, from `descFactorial_eq_prod_range`.
+    `Dp(2m+1) = 2^{2t−1}(15t−10−4m)·desc(3t−2−m, 2t−1)`, from descFactorial_eq_prod_range.
   * Hence `shadowLPWeight n (n−1) v u i = 2^{n−1}(E_i − v_i) ≥ 0` (closed form
     `3(t−m)·2^{2t−1}·desc`, resp. `(9t−6−3m)·2^{2t−1}·desc`), and it is `> 0` at `i = 0`.
   * Finally `not_distGE_of_lift_le` gives `six_mul_sub_one_le_card` for every `t`.

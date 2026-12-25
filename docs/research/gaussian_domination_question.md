@@ -59,7 +59,7 @@ the ideal gate. By Duhamel's formula,
 
 `‖Bad_l(ξ)‖ ≤ θ_l(ξ) := Σ_{x∈l} Σ_α ∫_{t∈l} |ξ_α(x,t)| dt`.
 
-The terms with at least one insertion in `l` are exactly `Bad_l`. So
+The terms with at least one insertion in `l` are exactly Bad_l. So
 `U_ξ^bad(I_r) = T[Π_{l∈I_r} Bad_l · Π_{l∉I_r} U_l(ξ)]`, and the `U_l(ξ)` are unitary. Hence
 
 `‖U_ξ^bad(I_r)‖ ≤ Π_{l∈I_r} θ_l(ξ)`.  (2)

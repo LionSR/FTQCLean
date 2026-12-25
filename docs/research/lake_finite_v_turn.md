@@ -175,7 +175,7 @@ g_{k-1}/2`, and the far partner is at `≈ s_k ≈ 3 g_k`. With `Q ≈ D / (v - 
 **Not proved:** that the pattern supplies these readings and clear sides. That is cubic-barrier's
 induction.
 
-## Counting wrong steps after the turn (towards `merge_turn_chain`)
+## Counting wrong steps after the turn (towards `merge_turn_chain`†)
 
 The ghost ladder makes `merge_turn`'s single bound `F` too coarse. The ladder is in
 `lake_finite_v_collapse.md`, "Geometry at a merge": `D ≈ 1.5N`, far-side ghosts at
@@ -349,7 +349,7 @@ provided:
   `t = 0`. After that, `minNZ` is defined because both runs keep partners.
 
 **Lean shape (L2).**
-- A theorem `block_decouple`, from `decoupleMin`, by induction over the `n − 2` binary splits
+- A theorem `block_decouple`†, from `decoupleMin`, by induction over the `n − 2` binary splits
   `O_{k+1} = (first copies) ∪ (last copy)`. Each split uses (a)–(c) for that pair of unions.
 - Estimate ≈ 250 lines; ×1.5 ≈ 400. The certificates for (b) come from the L2 per-object analysis.
 

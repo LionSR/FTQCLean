@@ -2,7 +2,7 @@
 
 Date: 2026-12-25. Reviewed: `docs/research/correlated_noise_exponent.md`, commit 2e9b9537 on `claude/tcount-lower-bounds-lean`. I concentrated on §3.1, plus the novelty of the observation.
 
-The sources are AKP, arXiv:quant-ph/0510231v1, and Preskill, arXiv:1207.6131v2. Both were read from the arXiv PDFs with `pdftotext`.
+The sources are AKP, arXiv:quant-ph/0510231v1, and Preskill, arXiv:1207.6131v2. Both were read from the arXiv PDFs with pdftotext.
 
 **Verdict.** The lemma and the proposition of §3.1 are correct. But in AKP's class as they define it, the proposition is close to immediate, and **it needs neither ancillas nor two-body system couplings**. The note should present the ancilla construction as a strengthening: genuine two-qubit couplings among system qubits only, with no bath. That version is correct under explicit hypotheses on the scheme. The novelty claim should be weakened accordingly. I found no paper that states the no-go, but in AKP's own model it follows from the definitions in a few lines.
 

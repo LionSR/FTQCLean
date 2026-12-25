@@ -52,7 +52,7 @@ Growth rules tested:
 | `uniform` | all of them (Algorithm 1) |
 | `weighted` | those of minimal boundary size, counted in not-full incident edges (Sec. 5) |
 | `size` | those of minimal vertex count |
-| `bverts` | those of minimal count of boundary vertices |
+| bverts | those of minimal count of boundary vertices |
 
 Tie rules for the three minimum rules: `all` grows every minimizer; `one` grows a single
 minimizer (smallest root).
@@ -60,7 +60,7 @@ minimizer (smallest root).
 Code families:
 - toric L × L;
 - planar d × d with two rough boundaries;
-- `phenom`: planar d with T = d − 1 noisy rounds plus one perfect round, with space edges in every
+- phenom: planar d with T = d − 1 noisy rounds plus one perfect round, with space edges in every
   layer and time edges for measurement errors.
 
 The logical is the parity of crossings (toric), or of edges at the left boundary summed over

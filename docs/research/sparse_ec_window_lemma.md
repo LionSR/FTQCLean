@@ -270,7 +270,7 @@ for the Hadamard:
 
 **Lemma F (no Hadamard from monomial gates).** Let a channel be built from gates that are monomial
 in the computational basis (permutations times diagonal phases: `X`, `CNOT`, Toffoli, `Z`, `S`,
-`T`, `CZ`, `CCZ`, …), ancillas in *arbitrary* states (magic states allowed), and partial trace,
+`T`, `CZ`, CCZ, …), ancillas in *arbitrary* states (magic states allowed), and partial trace,
 with no measurement. Then it maps two inputs with equal computational-basis distributions to
 outputs with equal computational-basis distributions. In particular it is not the Hadamard.
 
@@ -399,7 +399,7 @@ If Lemma P holds:
 
 - **Arithmetic of Theorem B and Proposition D.** Recursion, convergence for `m_ℓ = ℓ²`, the
   AM–GM criterion, and the depth sum. Standalone: about 300–500 lines. Mathlib has the series
-  tools (`summable_pow_mul_geometric_of_norm_lt_one` and friends). A few hours.
+  tools (summable_pow_mul_geometric_of_norm_lt_one and friends). A few hours.
 - **Lemmas C and F.** Small and self-contained: about 150 lines each. Lemma C is linear algebra
   over `ZMod 2`. Lemma F needs monomial matrices and the partial trace (`QICLean`). These are the
   cheapest Lean targets with content, and both are new as far as I found.
@@ -459,20 +459,20 @@ example a self-dual code such as a color code.
 
 **`EC_ℓ`, Steane style, measurement-free.** For each error type:
 1. **Copy.** Transversal CNOT from the data `B` into a verified encoded ancilla `Anc` (A4). This
-   is class-preserving. `Anc_j` now holds a codeword bit plus data error plus ancilla error at
+   is class-preserving. Anc_j now holds a codeword bit plus data error plus ancilla error at
    position `j`.
-2. **Fan-out.** Copy each `Anc_j` into `n` private copies `Anc_{j→i}`, `i ∈ [n]`, by a CNOT tree.
+2. **Fan-out.** Copy each Anc_j into `n` private copies `Anc_{j→i}`, `i ∈ [n]`, by a CNOT tree.
    This layer is mixing, but it is a *forest*: every copy has exactly one source `j`.
 3. **One boundary.** `EC_{ℓ−1}` on every private copy. This is the only lower-level correction on
    the path.
-4. **Private decoders.** For each `i`, a reversible circuit `Dec_i` reads `Anc_{1→i}, …, Anc_{n→i}`,
+4. **Private decoders.** For each `i`, a reversible circuit Dec_i reads `Anc_{1→i}, …, Anc_{n→i}`,
    all of class `i`. It computes `c_i`, bit `i` of the bounded-distance decoding of the classical
    word, then applies `CNOT(c_i → B_i)`. Everything here is class `i`.
 
 **Teleported Toffoli, measurement-free.**
 1. Transversal Clifford coupling of the data to an offline encoded Toffoli state.
 2. The three "measured" blocks go through the same steps: fan-out to private copies per target
-   class `k`, one boundary, and a private decoder `Dec'_k` that computes the logical bit `m_k`.
+   class `k`, one boundary, and a private decoder Dec'\_k that computes the logical bit `m_k`.
 3. For each `k`, the transversal controlled-Clifford correction on class `k` is controlled by
    `m_k`. This is one layer of level-`(ℓ−1)` Toffoli-type gates.
 
@@ -497,7 +497,7 @@ only if its window rectangle contains `t + 1` units with pairwise disjoint witne
     So at most position `j` gets a wrong correction: footprint 1.
   - Two different trees have disjoint cones up to the boundary. After the boundary, the copies
     are restored, because each copy carries at most the single index from its own source.
-- **In a private decoder `Dec_i` or `Dec'_k`.** Everything there is class `i` (or `k`):
+- **In a private decoder Dec_i or Dec'\_k.** Everything there is class `i` (or `k`):
   footprint 1.
 - **In the controlled-correction layer of the Toffoli gadget.** This layer is class-preserving:
   footprint 1.
@@ -520,7 +520,7 @@ level-`ℓ` Toffoli. The critical paths of §9.1 give:
 `E_ℓ = a + E_{ℓ−1} + d · τ_{ℓ−1}(T)`,
 `τ_ℓ(T) = b + E_{ℓ−1} + (d + 1) · τ_{ℓ−1}(T)`.
 
-The constant `a` covers copying and fan-out, `log₂ n` Clifford steps. The constant `b` covers the
+The constant `a` covers copying and fan-out, log₂ n Clifford steps. The constant `b` covers the
 coupling, fan-out and Clifford parts. So `τ_ℓ(T) = Θ(ρ^ℓ)` and `E_ℓ = Θ(ρ^ℓ)`, with `ρ = d + 1`.
 
 **Proposition D′.** With exponent `t + 1` in place of 2, the same AM–GM argument shows that
@@ -530,13 +530,13 @@ window lengths `m_ℓ` with `Σ E_ℓ/m_ℓ < ∞` and `Σ m_ℓ/(t+1)^ℓ < ∞
 Consequences:
 - **Clifford layers.** If `d + 1 < t + 1`, transversal layers have constant depth overhead.
   Decoders of depth `d = O(log t)` would suffice, for example codes decodable by majority logic,
-  where a majority of `O(t)` bits has `AND`-depth `O(log t)` by Valiant's monotone formulas. I have
+  where a majority of `O(t)` bits has AND-depth `O(log t)` by Valiant's monotone formulas. I have
   not checked that a quantum code family with transversal Clifford gates and such decoders
   exists.
 - **Toffoli layers are not amortized.** Each costs `τ_K(T) = Θ(ρ^K)`. The number of levels is
   `K = log_{t+1} log₂ n + O(1)`. So a circuit with `Θ(log n)` Toffoli layers has depth overhead
   `(log n)^{ε}` with `ε = log ρ / log(t + 1)`. Large codes make `ε` small but positive.
-  Anshu et al.'s `polyloglog` is better.
+  Anshu et al.'s polyloglog is better.
 
 ### 9.4 The strongest no-go I can prove for this class
 
@@ -592,7 +592,7 @@ schedule.
 - non-concatenated schemes.
 
 **Stop.** Under Proposition N and §9.3, the sparse schedule cannot give constant depth overhead
-for circuits with `Θ(log n)` non-Clifford depth, which is the case `QNC¹` needs. Its best outcome
+for circuits with `Θ(log n)` non-Clifford depth, which is the case QNC¹ needs. Its best outcome
 is `(log n)^ε`, worse than the known polyloglog. I recommend closing this line, recording:
 - Lemma P′ (pair tolerance with one boundary);
 - Lemmas C, F, G and H, and Propositions D′ and N as the results;

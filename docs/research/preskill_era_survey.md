@@ -22,7 +22,7 @@ question; Bravyi–Kitaev distillation; the Razborov/KRUW upper bound; AME state
   for local, coherent noise bounds an amplitude, so as a probability it is in effect the square of
   the stochastic one. Their proposal: split the bad fault paths of a 1-exRec into `N` classes with
   different syndromes, which cannot interfere. If each class is a sum of at most `M` terms of norm at
-  most `eη²`, then `‖B⁽¹⁾‖² ≤ N M e η²` and `η₀⁻¹ = √(e M N)`. They write: "Deriving nontrivial
+  most eη², then `‖B⁽¹⁾‖² ≤ N M e η²` and `η₀⁻¹ = √(e M N)`. They write: "Deriving nontrivial
   bounds on M and N, which we have not attempted …". Preskill 1207.6131 (Conclusions) makes the same
   point.
 - **Status: partially open.**

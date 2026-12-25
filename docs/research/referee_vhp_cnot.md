@@ -5,7 +5,7 @@ Date: 2026-12-25. Reviewed:
 - `docs/research/threshold_simulability_survey.md` (§1 and the side result)
 - the scripts in `docs/research/scripts/vhp_cnot/`
 
-All three are on `claude/eager-pasteur-1slsni`. The source is Virmani–Huelga–Plenio (VHP), arXiv:quant-ph/0408076v2. I quote it from the arXiv PDF, read with `pdftotext`.
+All three are on `claude/eager-pasteur-1slsni`. The source is Virmani–Huelga–Plenio (VHP), arXiv:quant-ph/0408076v2. I quote it from the arXiv PDF, read with pdftotext.
 
 The checks were run with my own scripts, written independently of the author's (numpy, scipy, sympy). They are in this session's scratchpad and are not committed. Everything they compute that matters is reproduced below.
 
@@ -111,7 +111,7 @@ Exact checks:
 
 The author reports 12 atoms (8/1/3). The decomposition at `p_B` is not unique, so the two counts do not conflict. Either certificate suffices. The 9-atom one is smaller, which may help the Lean work.
 
-*Each part is a channel of its class, as eq. (2) needs.* The only group element that is the identity on the outputs is `IIII`. So every twirled atom has input marginal `I/4`, the Choi condition of a trace-preserving map. Each part is therefore a TP separable operation, a TP separable-plus-swap operation, or an EB channel, and not merely a CP map. The note does not say this, and it should.
+*Each part is a channel of its class, as eq. (2) needs.* The only group element that is the identity on the outputs is IIII. So every twirled atom has input marginal `I/4`, the Choi condition of a trace-preserving map. Each part is therefore a TP separable operation, a TP separable-plus-swap operation, or an EB channel, and not merely a CP map. The note does not say this, and it should.
 
 ## 4. Monotonicity
 

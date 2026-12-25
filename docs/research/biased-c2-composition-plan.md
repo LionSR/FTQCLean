@@ -37,8 +37,8 @@ The goal is the actual (c2) statement for the memory extended rectangle of the p
   U_l ∘ T_l with U_l the ideal diagonal step and T_l block diagonal (T_l = U_l⁻¹(G_l + D_l)).
 - pathOp over a good Φ (no O site) is then the evolveH run with location faults T_l (G-factor or
   D-factor). Here "good" means IsBad fails.
-- The time order `ord` of pathOp must match the placement (pos, ls) of `exists_rho_of_placement`.
-  Prove this once for the memory rectangle by defining `ord` from `ls`.
+- The time order `ord`† of pathOp must match the placement (pos, ls) of `exists_rho_of_placement`.
+  Prove this once for the memory rectangle by defining `ord`† from `ls`.
 
 **P3. Composing (a) at |+⟩ preparations and X measurements** (about 200 lines).
 - A preparation location acts on a fresh ancilla: V_l ∘ |+⟩ = dephOp(A, B) ∘ |+⟩, by
@@ -74,7 +74,7 @@ Risks, largest first:
 2. **P3, the split at preparations and measurements.** The natural Hamiltonian model gives the
    split only for CZ and waits, which are block diagonal. At preparations and measurements it is
    an assumption.
-3. **P2, matching `ord` with the placement lists.** This is routine but long.
+3. **P2, matching `ord`† with the placement lists.** This is routine but long.
 
 Not covered: the other extended rectangles (the same P2–P5 per rectangle once each is a
 diagonal circuit), and (c3) (the output state and the tower).
@@ -143,7 +143,7 @@ coherent or Hamiltonian noise that is Z-diagonal up to a small off-diagonal part
 absence). Building on `DiagCirc.MXQ.prob_fail_le`, the estimate is:
 
 - **S1.** The remaining extended rectangles as diagonal circuits, each with a
-  `prob_fail_le`-type bound, reusing `AlignGen`, `MeasLast`, `OpLayer` and the coherent
+  `prob_fail_le`-type bound, reusing `FTQCLean/FT/Assumptions/DiagonalCircuitAlignGen.lean`, `MeasLast`, `FTQCLean/FT/Assumptions/DiagonalCircuitOpLayer.lean` and the coherent
   reduction: preparation of |0⟩ about 300 lines, preparation of |+⟩ about 400, Z measurement
   about 300, the measurement-based CNOT (Fig. 15.9 encoded, three blocks of rounds) about 800.
   Total about 1800.

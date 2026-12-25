@@ -14,7 +14,7 @@ Date: 2026-12-25. Paper only. This follows `old_ftqc_open_questions.md`, which c
 
 ## Method
 
-Each paper's arXiv PDF was converted to text (`pdftotext`) and searched for: open, question,
+Each paper's arXiv PDF was converted to text (pdftotext) and searched for: open, question,
 conjecture, unknown, remains, "would be interesting", "not known", "we do not know", unclear and
 problem. Each hit was read in context.
 
