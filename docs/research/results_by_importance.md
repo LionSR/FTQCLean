@@ -232,7 +232,8 @@ and none of this has been refereed.
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
     known result); `BoundMagic.bound_magic` (bound magic on every odd number `n ≥ 3` of qubits, the
-    theorem of Kitzinger–Eisert–Kunjwal, arXiv:2611.34872, formalized for single-qubit targets);
+    theorem of Kitzinger–Eisert–Kunjwal, arXiv:2611.34872, formalized for single-qubit targets, with
+    `BoundMagic.boundSet_unit_eq_stabSet`: `B_1 = STAB_1`);
     `PostselectionCost.attempts_ge` (postselection on bounded checks costs a power of the target
     error, in a simple model); `TCount.cczLayer_numT_ge` (every postselected Clifford+T computation,
     adaptive branches included, preparing `m` CCZ states uses at least `3m` `T` gates: the stabilizer
@@ -246,8 +247,11 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
-* Magic states: bound magic in two qubits and the conjecture on entanglement-breaking Pauli
-  channels of Kitzinger–Eisert–Kunjwal (arXiv:2611.34872); the distillation threshold in the T
+* Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
+  (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
+  (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
+  arithmetic in the final step is in `docs/research/bound_magic_b2_check.py` (the list of vertices
+  comes from floating-point enumeration; not in Lean). The distillation threshold in the T
   direction beyond `0.173`; T-count lower bounds with internal Hadamard gates (arXiv:2610.01024,
   Open Problem 1).
   Numerically only: two-qubit Pauli channels whose single-qubit stabilizer reductions are
