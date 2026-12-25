@@ -76,7 +76,20 @@ needs `N ≥ (1−p)^{−t}·Ω(1)`. Hence a simulation of total depth `D'` cost
 The direction ⟸ is ABIN's gadget. The direction ⟹ is the same statement read backwards, with
 the noisy circuit as the simulation.
 
-## 3. Theorem: `QNC¹ ⊆ Noisy[n^{O(polyloglog n)}]` (new corollary; complete proof below)
+## 3. Theorem: `QNC¹ ⊆ Noisy[n^{O(polyloglog n)}]` (complete proof of the bound ABIN's Thm 4 formula states)
+
+**How this compares with ABIN.** At `d = c log n`, ABIN's *printed* Thm 4 bound
+`2^{O(d·polylog d)}` is already `n^{O(polyloglog n)}`. So Theorem 3.1 below does not improve
+on the printed formula. The printed formula, however, understates what their proof gives.
+- The proof uses Aharonov–Ben-Or's concatenation (quant-ph/9906129, Lemma 11), with
+  `r = O(log log(v/ε))` levels, where `v` is the number of *locations*. This was pointed out by
+  the referee of this note; Lemma 11 was not checked here.
+- So the depth blow-up is `polylog(v) = polylog n`, not `polylog d`. The bound that ABIN's
+  proof supports is `n^{polylog n}`, which is ABIN's own word "quasi-polynomial" in Cor 2.
+
+Theorem 3.1 therefore gives the first complete proof of the bound that ABIN's printed Thm 4
+formula states at `d = O(log n)`. The misprinted formula is recorded as a paper gap (§3.5). It
+should not be called an improvement of ABIN's bound without this qualification.
 
 This section combines Anshu–Chen–Liu–Nguyen–Pattison (ACLNP), arXiv:2612.27326, with ABIN's
 gadgets. No statement of this form appears in either paper. ACLNP do not mention QNC¹; their
@@ -115,6 +128,9 @@ The rest of the model:
   damaged set `S_t`, an arbitrary CPTP map acts on the qubits of `S_t`, possibly correlated
   among them. The map is Markovian: ABIN trace the environment out after each step.
   Non-Markovian adversaries are not covered.
+- **Damage is per qubit in ABIN.** ABIN apply the damage operation to each damaged qubit with
+  its environment. The model here allows a correlated CPTP map on the whole damaged set, which
+  is a superset of ABIN's noise. For a simulation result this only makes the theorem stronger.
 - **Input convention.** The input `x ∈ {0,1}^n` is supplied at time 0 as `r(n)` copies of each
   bit, `|x_1^{r} … x_n^{r} 0 … 0⟩`, and `r(n)` counts toward the size.
 - **Output.** The output is a computational-basis measurement of a designated qubit after the
@@ -149,10 +165,12 @@ not change the result.
 More precisely, a QNC¹ family of width `W` and depth `D = c log n` is simulated in `NoisyQ_p`
 with error at most `1/3 + 1/50`, depth `D·polyloglog n + O(log n)` and size
 `n^{O(c·polyloglog n)}`. The general form, for any depth `D ≤ poly(W)`, is size
-`2^{O(D·polyloglog(WD) + log(WD))}`. ABIN's Thm 4 has `2^{O(D·polylog D)}`.
+`2^{O(D·polyloglog(WD) + log(WD))}`. ABIN's printed Thm 4 has `2^{O(D·polylog D)}`; their proof
+supports `2^{O(D·polylog(WD))}`, see the comparison at the top of this section.
 
-Error at most `0.36` is not worthless. Amplification to `1/3` costs a constant number of parallel
-copies and one fault-tolerant majority (ACLNP Prop. 3.11 with `f = MAJ`, which they call robust).
+Error at most `0.36` is not worthless. Amplification to `1/3` runs a constant number of parallel
+copies up to the repetition-coded outputs of (S4), then ACLNP Prop. 3.11 with `f = MAJ` (robust
+by their Def. 3.10 example), then EJECT (Lemma 3.6).
 
 ### 3.2 Imported results (verbatim) and hypothesis check
 
@@ -318,8 +336,13 @@ classical-input/classical-output Clifford+CCZ circuit.
   `δ = min(δ', the output-block tolerance of Thm 4.9)`.
 - The promise holds on (I1)'s good event. In Thm 4.9 the output-block bad family is "all
   ⌈cn_L/10⌉-subsets of the measurement locations of each output block". So a good event leaves
-  `v` within `cn_L/10` positions of a codeword. Choose ACLNP's constants so that this is
-  `≤ δn_L/2`, which is how their Thm 4.9 proof concludes "decoded output … ϵ_L-close".
+  `v` within `cn_L/10` positions of a codeword. ACLNP fix the constants so that this lies inside
+  the promise radius of Prop. 3.11. In the proof of Prop. 4.8 (p. 40): "The logical readout
+  function f is δL-robust by Lemma 4.1, where recall c = δL/100. E′′ acting on z gives a string
+  v with dH(v, z) ≤ cnL/10 as input to the robust readout procedure Proposition 3.11". Their
+  footnote 11 adds: "dH(v, z) ≤ cnL/10 + k ≤ cnL/5 < δL nL/2, still sufficient for Proposition
+  3.11".
+  - Since `cn_L/10 = δ_L n_L/1000 < δ_L n_L/2`, the promise holds.
 - Then apply EJECT (I4) to the output repetition block. Its single output bit is the
   designated output qubit.
 - Depth `O(log n_L) + O(log n_L) = O(log log n)`.
@@ -350,7 +373,8 @@ classical-input/classical-output Clifford+CCZ circuit.
   - everything in (I1)–(I5) (ACLNP, unrefereed, Dec 2026);
   - the delayed-initialization idea (ABIN §5 / AB [1], as ACLNP Lemma 5.1).
 - **New:**
-  - the statement of Theorem 3.1 and its comparison with ABIN Thm 4;
+  - the statement of Theorem 3.1 and its comparison with ABIN Thm 4 (a complete proof of the
+    bound that ABIN's printed formula states, which their proof does not support);
   - the delayed *bit* gadget (I2′) for ABIN's time-0 input;
   - the in-circuit readout (S4), which assembles ACLNP's own §3 gadgets into ABIN's
     single-output-qubit model;
@@ -360,24 +384,42 @@ classical-input/classical-output Clifford+CCZ circuit.
      at a fixed time (ACLNP say they "include the Pauli X gates preparing it … in C", which
      compiles as a transversal logical Pauli). If it is instead folded into factories, (S2)
      applies to those X gates wherever they sit, and the copy count is unchanged up to `poly`.
-  2. **(S4) constants.** Matching the output-block tolerance of Thm 4.9 with the promise radius
-     of Prop. 3.11 (both are constant fractions of `n_L` chosen in ACLNP).
+  2. **(S4) constants.** Settled by ACLNP's own Prop. 4.8 proof and footnote 11, quoted in (S4).
   3. **Markovian noise.** ABIN's adversary is taken to act afresh each step; ACLNP's faults are
      superoperators per layer.
   4. **o(1) width term.** The `(WD/ϵ_L)^{o(1)}` term of (I1) is `n^{o(1)}`, which is harmless.
+- **Prior claim (Ahn 2004).** ACLNP footnote 3: "A similar result was claimed in [Ahn04] without
+  a complete proof. We have not been able to verify the correctness of their work." The entry is:
+  C. S. Ahn, "Extending quantum error correction: new continuous measurement protocols and
+  improved fault-tolerant overhead", PhD thesis, Caltech 2004 (DOI 10.7907/THD5-A335).
+  - The thesis PDF is only on Caltech hosts, which are blocked here, so it was **not read**.
+  - From search-engine summaries of the Caltech abstract (paraphrase, unverified): with
+    topological codes "the required blowup in depth of a noisy circuit performing a
+    fault-tolerant computation can be reduced to a factor of O(log log L)". The table of
+    contents reportedly includes a "Fault-tolerant fanout" section on fault tolerance without
+    fast classical computation.
+  - ACLNP's related-work paragraph credits Ahn's fanout gadget. It says that Ahn "did not justify
+    what to do when the injection fails" and "did not show how to prepare logical states in low
+    depth".
+  - Nothing found states anything about QNC¹, log-depth circuits or circuits without fresh
+    qubits.
+  - If Ahn's `O(log log L)` blow-up were proved and compatible with ABIN's model, the same
+    argument as Theorem 3.1 would give `n^{O(log log n)}`. Since ACLNP could not verify it, it is
+    not used here.
 - **What remains open:** `QNC¹ ⊆ Noisy[poly]`. That needs `D̃ = O(D + log n)`, i.e. a
   teleported-gate layer of constant depth instead of ACLNP's `τ = polylog n_L` ("We use the
   factories and gate gadgets of Proposition 4.8 at code block length n_L … τ = polylog n_L the
   depth of a gate teleportation layer").
 
-### 3.5 Paper gap (ABIN input convention)
+### 3.5 Paper gaps (ABIN)
 
-Read literally, ABIN Def. 2 (`F(x0…0)`, one wire per input bit) together with wire noise at every
-time step makes Thm 1 / Cor 1 false for parity. Each input bit is damaged with probability `p`
-before it can be copied, so the noisy circuit's output on parity has advantage at most
-`(1−2p)^{Ω(n)}`. ABIN's proof of Thm 1 implicitly supplies `3^d` copies of each input bit
-("replace each bit in R by 3^d bits"). With that convention, Thm 1 and Cor 1 hold, and the same
-convention is used in Theorem 3.1 above.
+1. **Input convention.** See `docs/paper-gaps/abin_input_convention.md`. Read literally (one wire
+   per input bit, wire noise each step), the model cannot compute parity. This breaks Thm 1 /
+   Cor 1, and also the quantum Thm 4 / Cor 2, since parity ∈ QNC¹ and their proof delays only
+   the |0⟩ initializations.
+2. **Thm 4 formula.** The printed `2^{O(d·polylog d)}` is stronger than what the proof gives.
+   Aharonov–Ben-Or's levels scale with the number of locations, so the proof gives
+   `2^{O(d·polylog(sd))}`, which is quasi-polynomial at `d = O(log n)`.
 
 ## 4. Lean outlook (line estimates)
 
