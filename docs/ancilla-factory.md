@@ -133,6 +133,9 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
 | Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
 | Causal faults | The errors at the faulty locations depend on the earlier outcomes of the computation: the outcome law is a probability law, and it is within `ε` of the ideal one | `ConstantOverheadProtocol.IsCausal`, `ConstantOverheadProtocol.AdaptiveRun.sum_law`, `ConstantOverheadProtocol.AdaptiveRun.sum_abs_mean_strategy_le` |
+| Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
+| Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
+| Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -141,12 +144,11 @@ is why every output ends with a wait: the leading error correction of a wait act
 
 * **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
   on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
-* **One circuit for the factories and the computation.** `CDist.wordTower_causal` describes one
-  factory with faults that depend on its earlier outcomes. The main theorem has the errors of the
-  outputs of the factories, chosen by strategies that depend on the earlier outcomes of the
-  computation. The outcomes of the factories enter only as the randomness of these strategies. That
-  one circuit with all locations, whose factories and storage run at the same time, gives such a law
-  is not proved.
+* **The product form of the joint law.** The factories and the main computation run at the same time
+  on disjoint qubits, and the outputs of a factory go to the main computation when it has ended. The
+  probability of a joint record is defined as the product of the probabilities of the parts, each
+  with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
+  derived from the state of one circuit on all qubits.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.

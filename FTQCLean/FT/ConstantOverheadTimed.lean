@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ConstantOverheadJoint
 import FTQCLean.FT.ConstantOverheadWaits
 
 /-!
@@ -35,6 +36,23 @@ section Spread
 
 /-- The number of steps of the computation of `N` gates on `W` qubits, with the distance `u`. -/
 abbrev numSteps (u W N : ℕ) : ℕ := 2 * (u * W + N * (u + 1) + 1)
+
+/-- The number of steps is polynomial in the number of qubits. -/
+theorem numSteps_le {W N u : ℕ} {C₀ A β : ℝ} (hC0 : 0 ≤ C₀) (hA : 0 ≤ A) (hW1 : (1 : ℝ) ≤ W)
+    (hu1 : (u : ℝ) ≤ (C₀ + 1) * W) (hN : (N + 1 : ℝ) ≤ A * (W : ℝ) ^ β) :
+    (numSteps u W N : ℝ) ≤ 2 * ((C₀ + 1) + A * (C₀ + 2)) * (W : ℝ) ^ (max β 1 + 1) := by
+  set w : ℝ := (W : ℝ) ^ max β 1 with hw
+  have h1 : (W : ℝ) ^ β ≤ w := Real.rpow_le_rpow_of_exponent_le hW1 (le_max_left _ _)
+  have h2 : (W : ℝ) ≤ w := by
+    simpa using Real.rpow_le_rpow_of_exponent_le hW1 (le_max_right β 1)
+  have h3 : (N + 1 : ℝ) ≤ A * w := hN.trans (mul_le_mul_of_nonneg_left h1 hA)
+  have h4 : (u + 1 : ℝ) ≤ (C₀ + 2) * W := by linarith
+  have h5 : (N + 1 : ℝ) * (u + 1) ≤ A * w * ((C₀ + 2) * W) :=
+    mul_le_mul h3 h4 (by positivity) (by positivity)
+  have h6 : (u : ℝ) * W ≤ (C₀ + 1) * W * w := mul_le_mul hu1 h2 (by positivity) (by positivity)
+  rw [Real.rpow_add (by positivity), Real.rpow_one]
+  push_cast
+  nlinarith
 
 /-- **The layers with a distance**: first `u W` layers without a gate, in which the blocks are
 prepared. Then every gate of `L`, after `u` layers without a gate. -/
@@ -105,10 +123,6 @@ end Spread
 /-! ### The clock -/
 
 section Clock
-
-/-- The step at whose start the outputs of a factory are used. -/
-def useStep {β : Type} {D a : ℕ} (pt : β → Fin D) : (Fin D × Fin a) ⊕ β → ℕ :=
-  Sum.elim (fun x => x.1.val) fun b => (pt b).val
 
 /-- **A factory runs at the time `τ`** of the clock, on which a step of the computation takes `σ`
 time units. The factory `x` needs `T x` time units, and its last one is just before the step `st x`,
@@ -255,14 +269,18 @@ source, and `u` grows like `W`. So the number of steps is of the order `W ^ 2 + 
 better bound on the time.
 
 **The noise.** All locations have local stochastic noise with a rate `p` below a constant. An
-adversary that sees the set `Φ` of all faulty locations chooses the Pauli errors, and they may
-depend on the earlier outcomes of the computation. So `adv Φ` is a law on strategies (`Strategy`,
-`IsCausal`). Then the law of the outcomes differs from that of `L` by at most `ε` in total variation
-distance.
+adversary that sees the set `Φ` of all faulty locations chooses the Pauli errors. The law of the
+outcomes differs from that of `L` by at most `ε` in total variation distance, in two models:
 
-A factory enters by the errors of its outputs, at the places `Consumer.errPlacesW`. This is
-justified by `CDist.wordTower_causal`: for Pauli faults that depend on earlier outcomes of the
-factory, the output is on every record the ideal ancilla with a Pauli error at such places.
+* **Main computation alone.** The errors sit at the places `Consumer.errPlacesW`, which include the
+  outputs of the factories, and may depend on the earlier outcomes of the main computation. So
+  `adv Φ` is a law on strategies (`Strategy`, `IsCausal`).
+* **All parts together.** The factories and the main computation have a common clock `clk`, for
+  example that of the schedule above (`JointClock.ofSchedule`). The error at a location, also in a
+  factory, may depend on the outcomes of **all** parts at earlier times (`JointStrategy`). The
+  adversary chooses the strategy `s Φ ξ` with the probability `adv Φ ξ`. If no factory fails, the
+  outcomes have a law `P Φ ξ` of the joint computation (`IsJointLaw`), and every strategy has one.
+  If a factory fails, `P Φ ξ` is any probability law.
 
 As in the basic model of the source, the classical computation is free and has no faults. In the
 main computation it also takes no time. Its size is not bounded, so it is not proved that `270 ^ k`
@@ -271,9 +289,10 @@ time units are enough for it in the factories.
 Restrictions:
 
 * The places of the faults do not depend on outcomes, and the faults are Pauli operators.
-* `CDist.wordTower_causal` is for one factory. The factories run at the same time as the rest of the
-  computation, and the outcomes of all of them enter this theorem only through the law `adv Φ` on
-  the strategies. It is not proved that one circuit with all locations gives such a law.
+* The joint law of the factories and the main computation is defined as a product
+  (`JointRun.law`): the probability of the record of every factory, times that of the main
+  computation with the errors of the outputs that it uses. It is not derived from the state of one
+  circuit on all qubits.
 * All qubits of a factory count while it runs, and all blocks count from the start. A factory uses
   every ancilla once. -/
 theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
@@ -334,7 +353,7 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
               (F.Cb m) S (numSteps u W N)), (∀ r, #{x | d x = r} ≤ c) →
           ∀ {μ : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) → ℝ},
             IsLocalStochastic μ (fun _ => p) →
-          ∀ {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
+          (∀ {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
               Strategy (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m)
                 act S (numSteps u W N) → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
@@ -346,14 +365,31 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
               ((run Φ e).steps r t).U = wordMat (G (t, ctrl r t))) →
             (∀ Φ e, (run Φ e).read = fun r y => E.out (y + Symp.x (frame r))) →
             ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law (E.state []) v -
-              ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε := by
+              ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε) ∧
+          ∀ clk : JointClock (facWord V E.blockWord) k pt,
+            (∀ Φ, (∀ x, ¬ Fails (facWord V E.blockWord x).get k k (inPart Φ x)) →
+              ∀ s : JointStrategy clk d Φ, ∃ P, IsJointLaw (F.Pp m) τp (F.Pb m) τb (C m) decP decB
+                (fun x => wordMat (G x)) ctrl (fun r y => E.out (y + Symp.x (frame r)))
+                (E.state []) s P) ∧
+            ∀ {Ξ : Type} [Fintype Ξ]
+              {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
+                Ξ → ℝ}, (∀ Φ ξ, 0 ≤ adv Φ ξ) → (∀ Φ, ∑ ξ, adv Φ ξ = 1) →
+            ∀ (s : ∀ Φ, Ξ → JointStrategy clk d Φ)
+              {P : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
+                Ξ → (Fin W → F2) → ℝ},
+              (∀ Φ ξ v, 0 ≤ P Φ ξ v) → (∀ Φ ξ, ∑ v, P Φ ξ v = 1) →
+              (∀ Φ ξ, (∀ x, ¬ Fails (facWord V E.blockWord x).get k k (inPart Φ x)) →
+                IsJointLaw (F.Pp m) τp (F.Pb m) τb (C m) decP decB (fun x => wordMat (G x)) ctrl
+                  (fun r y => E.out (y + Symp.x (frame r))) (E.state []) (s Φ ξ) (P Φ ξ)) →
+              ∑ v, |∑ Φ, ∑ ξ, μ Φ * adv Φ ξ * P Φ ξ v -
+                ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε := by
   set C₀ : ℝ := κ / F.R + η with hC₀
   have hC0 : 0 < C₀ := by
     have := F.hR_pos
     positivity
-  obtain ⟨W₀, hW₀⟩ := constant_overhead_waits_law F hC S κ c 2 314 one_le_two hα0 hα
-    (β := max β 1 + 1) (A := 2 * ((C₀ + 1) + A * (C₀ + 2))) (by positivity) (by positivity) hε0 hε1
-    hη hp0 hp1 (by push_cast; linarith)
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_waits_output F hC S κ c 2 314 one_le_two hα0 hα
+    (β := max β 1 + 1) (A := 2 * ((C₀ + 1) + A * (C₀ + 2))) (by positivity) (by positivity)
+    (half_pos hε0) ((half_le_self hε0.le).trans hε1) hη hp0 hp1 (by push_cast; linarith)
   refine ⟨max W₀ 1, fun W N hW hN => ?_⟩
   have hWn : 1 ≤ W := (le_max_right W₀ 1).trans hW
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast hWn
@@ -362,23 +398,10 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
   have hu1 : (u : ℝ) ≤ (C₀ + 1) * W := by
     have := (Nat.ceil_lt_add_one (by positivity : 0 ≤ C₀ * W)).le
     linarith
-  have hD : (numSteps u W N : ℝ) ≤
-      2 * ((C₀ + 1) + A * (C₀ + 2)) * (W : ℝ) ^ (max β 1 + 1) := by
-    set w : ℝ := (W : ℝ) ^ max β 1 with hw
-    have h1 : (W : ℝ) ^ β ≤ w := Real.rpow_le_rpow_of_exponent_le hW1 (le_max_left _ _)
-    have h2 : (W : ℝ) ≤ w := by
-      simpa using Real.rpow_le_rpow_of_exponent_le hW1 (le_max_right β 1)
-    have h3 : (N + 1 : ℝ) ≤ A * w := hN.trans (mul_le_mul_of_nonneg_left h1 hA)
-    have h4 : (u + 1 : ℝ) ≤ (C₀ + 2) * W := by linarith
-    have h5 : (N + 1 : ℝ) * (u + 1) ≤ A * w * ((C₀ + 2) * W) :=
-      mul_le_mul h3 h4 (by positivity) (by positivity)
-    have h6 : (u : ℝ) * W ≤ (C₀ + 1) * W * w := mul_le_mul hu1 h2 (by positivity) (by positivity)
-    rw [Real.rpow_add (by positivity), Real.rpow_one]
-    push_cast
-    nlinarith
+  have hD := numSteps_le hC0.le hA hW1 hu1 hN
   obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W (numSteps u W N) ((le_max_left _ _).trans hW) hD
   set q := facQubits (waitConst (2 * (314 + 956))) 4 27 (F.n m)
-    (ancTarget ε (2 * (numSteps u W N + 1) ^ 2)) with hq
+    (ancTarget (ε / 2) (2 * (numSteps u W N + 1) ^ 2)) with hq
   have hb : (F.spacetimeFamily 0).numBlocks m W ≤ W :=
     Nat.ceil_le.2 (div_le_self (Nat.cast_nonneg W) (by exact_mod_cast F.hk_pos m))
   let pt : Fin ((F.spacetimeFamily 0).numBlocks m W) → Fin (numSteps u W N) := fun b =>
@@ -404,12 +427,19 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
   have hact : ∀ t, #(univ.filter (actOf s (spread u L) t)) ≤ 2 := fun t => card_actOf_le s _ t
   have hP : E.blockWord.length ≤ 314 * F.n m ^ 2 := E.length_blockWord.trans
     (Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_left (F.card_Q m) 2))
-  obtain ⟨V, hV, hs, hsP, hT, h⟩ := h τp τb decP decB hτ hdP hdB (actOf s (spread u L)) hact
+  obtain ⟨V, hV, hs, hsP, hT, hfail, h⟩ := h τp τb decP decB hτ hdP hdB (actOf s (spread u L)) hact
     (by change 0 < 2 * (_ + 1); omega)
-    (fun b => not_actOf s _ (by change _ ≤ (2 * (_ + 1) - 1) / 2; omega) b) (fun x => G x.1 x.2)
+    (fun b => not_actOf s _ (by change _ ≤ (2 * (_ + 1) - 1) / 2; omega) b)
+    (fun t => (blockCSS {b // actOf s (spread u L) t b} (C m)).toStabCode) (fun x => G x.1 x.2)
     (fun x => hlen _ _) pt hpt E.blockWord hP
   obtain ⟨ctrl, frame, hc1, hc2⟩ := hrun (Pp := F.Pp m) (τp := τp) (Pb := F.Pb m) (τb := τb)
     decP decB
+  have hlaw : ∀ e (R : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB (actOf s (spread u L)) e
+      (Fin W → F2)), (∀ r (t : Fin (numSteps u W N)),
+        (R.steps r t).U = wordMat (G t (ctrl r t))) →
+      (R.read = fun r y => E.out (y + Symp.x (frame r))) →
+        R.HasIdealLaw (E.state []) fun v => ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2 :=
+    fun e R h1 h2 => cast (congrArg _ (funext (E.law_state L))) (((hc2 e).2 R h1).hasIdealLaw h2)
   have hq0 : 0 ≤ q := (Nat.cast_nonneg _).trans hsP
   have hph : (0 : ℝ) ≤ (F.spacetimeFamily 0).physQubits κ m W := Nat.cast_nonneg _
   -- a factory runs for at most `u` time units
@@ -435,11 +465,8 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
     fun x => hlen _ _, fun x => hG3 _ _, hV,
     fun _ => ⟨tight_wordTower _ _ _, lag_wordTower _ _ _, inTime_wordTower _ _ _⟩,
     fun x hx => (hTu x).trans (hge x hx), fun σ hσ τ => ?_, ctrl, frame, hc1, hc2,
-    fun {X} _ _ d hd μ hw adv ha0 ha1 run hr1 hr2 =>
-      h d hd hw ha0 ha1 run (fun Φ e r t => ⟨_, hr1 Φ e r t⟩) (E.state []) (E.mem [])
-        (E.sqNorm_state []) _ (fun v => sq_nonneg _) (sum_ket0 L) fun Φ e =>
-          cast (congrArg _ (funext (E.law_state L)))
-            (((hc2 _).2 _ (hr1 Φ e)).hasIdealLaw (hr2 Φ e))⟩
+    fun {X} _ _ d hd μ hw => ⟨fun {adv} ha0 ha1 run hr1 hr2 => ?_, fun clk =>
+      ⟨fun Φ hΦ st => ?_, fun {Ξ} _ adv ha0 ha1 st P hP hP1 hJ => ?_⟩⟩⟩
   · obtain ⟨j, hj⟩ := exists_of_actOf_spread hb'
     omega
   · refine (add_le_add le_rfl ?_).trans hspace
@@ -447,6 +474,23 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
       (c := fun x => (#(wordTower (facWord V E.blockWord x).get k k).X.C.used : ℝ))
       (fun _ => Nat.cast_nonneg _) (fun t i hne => hg t i (Nat.cast_ne_zero.1 hne)) hs
       (fun _ => hsP) hq0 τ
+  · refine (AdaptiveRun.sum_abs_mean_strategy_le hτ hw.nonneg hw.sum_eq_one
+      (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1) ha0 ha1 run (fun Φ e r t => by
+        rw [hr1 Φ e r t]
+        exact wordMat_mem _) (E.mem []) (E.sqNorm_state []) (fun v => sq_nonneg _) (sum_ket0 L)
+        fun Φ e => hlaw _ _ (hr1 Φ e) (hr2 Φ e)).trans (by linarith)
+  · obtain ⟨R, hR1, hR2⟩ := (hc2 fun _ => 0).1 (isCausal_const 0)
+    rw [← hR2]
+    exact exists_isJointLaw hΦ hc1 R hR1 _ st
+  · have hbad := (sum_exists_fails_le (facWord V E.blockWord) k k hw hp0 hp1).trans hfail
+    have hbad' := sum_exists_bad_le (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1)
+    refine sum_abs_mean_joint_le hτ (fun x => wordMat_mem _) (E.mem []) (E.sqNorm_state [])
+      (fun v => sq_nonneg _) (sum_ket0 L) hlaw hw.nonneg hw.sum_eq_one ?_ ha0 ha1 st hP hP1 hJ
+    refine le_trans ?_ ((add_le_add hbad hbad').trans (add_halves ε).le)
+    rw [← sum_add_distrib]
+    refine sum_le_sum fun Φ _ => ?_
+    have h0 := hw.nonneg Φ
+    split_ifs <;> first | linarith | tauto
 
 end Timed
 

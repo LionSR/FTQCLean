@@ -120,7 +120,7 @@ by `CDist.wordTower_out`.
 The errors `e` are fixed here. `constant_overhead_waits_law` has errors that depend on earlier
 outcomes. The classical computation has no faults. The active blocks of a step do not depend on the
 outcomes, and the theorem does not sum over the branches. A factory takes at most `facQubits` time
-steps. -/
+steps. The failure weights of all factories together are at most `ε`. -/
 theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 4 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
@@ -153,6 +153,7 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
             facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ∧
           (∀ x, ((wordTower (facWord V P x).get k k).tE + 1 : ℝ) ≤
             facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2))) ∧
+          ∑ x, (wordEnd (facWord V P x).get).failWeight (Fac.depth k) k p ≤ ε ∧
           ∀ {X : Type} [Fintype X] [DecidableEq X]
             (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
               (F.Cb m) S D), (∀ r, #{x | d x = r} ≤ c) →
@@ -211,8 +212,22 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     have h1 := F.card_Q m
     have h3 : F.n m ≤ F.n m ^ 2 := Nat.le_self_pow (by norm_num) _
     nlinarith
+  have hsum : ∑ x, (wordEnd (facWord V P x).get).failWeight (Fac.depth k) k p ≤ 2 * D * ε₀ := by
+    have hfac : ∀ x, (wordEnd (facWord V P x).get).failWeight (Fac.depth k) k p ≤ ε₀ / a
+      | .inl x => (hk' (V x).get (hL x)).1 p hp0 hp1
+      | .inr _ => (hk' P.get hLP).1 p hp0 hp1
+    refine (sum_le_card_nsmul _ _ (ε₀ / a) fun x _ => hfac x).trans ?_
+    have hcD : (Fintype.card (Fin ((F.spacetimeFamily 0).numBlocks m W)) : ℝ) ≤ D := by
+      exact_mod_cast (Fintype.card_le_of_injective pt hpt).trans (Fintype.card_fin D).le
+    have h5 : ε₀ / a ≤ ε₀ := div_le_self hε₀0.le har
+    have h6 : 0 ≤ ε₀ / a := (div_pos hε₀0 ha0).le
+    rw [card_univ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
+      nsmul_eq_mul]
+    push_cast
+    rw [add_mul, mul_assoc, mul_div_cancel₀ _ ha0.ne', two_mul, add_mul]
+    exact add_le_add le_rfl (mul_le_mul hcD h5 h6 (Nat.cast_nonneg D))
   refine ⟨V, fun x => ⟨z x, hz x, (foldl_finRange_get (V x) _).trans (hV x)⟩,
-    fun t => ?_, ?_, ?_, ?_⟩
+    fun t => ?_, ?_, ?_, hsum.trans ?_, ?_⟩
   · refine (sum_le_card_nsmul _ _ (2 * (12096 * (((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 *
       (4 * Real.logb 2 ((((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 / (ε₀ / a))) ^ 27))
         fun i _ => ?_).trans ?_
@@ -234,6 +249,10 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     rintro (x | b)
     · exact ((hk' (V x).get (hL x)).2.2.trans (hle _ hpos)).trans hsize
     · exact ((hk' P.get hLP).2.2.trans (hle _ hpos)).trans hsize
+  · rw [hε₀, ancTarget, mul_div_assoc', div_le_iff₀ (by positivity)]
+    push_cast
+    have h1 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
+    nlinarith [mul_nonneg hε0.le h1, mul_nonneg hε0.le (sq_nonneg (D : ℝ))]
   · intro X _ _ d hd μ hw adv ha0' ha1
     obtain ⟨adv', h0, h1, h2⟩ := exists_adversary
       (Consumer.errPlacesW (fun x => wordEnd (facWord V P x).get) (fun _ => Fac.depth k) k d
@@ -242,20 +261,7 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
       (regRealize ω e)]
     have hNear := Consumer.isNearLS_errPlacesW (fun x => wordEnd (facWord V P x).get)
       (fun _ => Fac.depth k) k hw hp0 hp1 d hd (card_facPlace_le ha act pt)
-    refine h τp τb decP decB hτ hdP hdB act hact hDpos hlast hNear ?_ h0 h1
-    have hfac : ∀ x, (wordEnd (facWord V P x).get).failWeight (Fac.depth k) k p ≤ ε₀ / a
-      | .inl x => (hk' (V x).get (hL x)).1 p hp0 hp1
-      | .inr _ => (hk' P.get hLP).1 p hp0 hp1
-    refine (sum_le_card_nsmul _ _ (ε₀ / a) fun x _ => hfac x).trans ?_
-    have hcD : (Fintype.card (Fin ((F.spacetimeFamily 0).numBlocks m W)) : ℝ) ≤ D := by
-      exact_mod_cast (Fintype.card_le_of_injective pt hpt).trans (Fintype.card_fin D).le
-    have h5 : ε₀ / a ≤ ε₀ := div_le_self hε₀0.le har
-    have h6 : 0 ≤ ε₀ / a := (div_pos hε₀0 ha0).le
-    rw [card_univ, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
-      nsmul_eq_mul]
-    push_cast
-    rw [add_mul, mul_assoc, mul_div_cancel₀ _ ha0.ne', two_mul, add_mul]
-    exact add_le_add le_rfl (mul_le_mul hcD h5 h6 (Nat.cast_nonneg D))
+    exact h τp τb decP decB hτ hdP hdB act hact hDpos hlast hNear hsum h0 h1
 
 open scoped Classical in
 /-- **The outcome law of adaptive Clifford + `T` circuits, with faults at all waits of the
@@ -321,7 +327,7 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
   obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
   refine ⟨m, k, hk, hn1, hn2, hspace,
     fun τp τb decP decB hτ hdP hdB act hact hDpos hlast G hG pt hpt P hP => ?_⟩
-  obtain ⟨V, hV, hs, hsP, hT, h⟩ := h τp τb decP decB hτ hdP hdB act hact hDpos hlast
+  obtain ⟨V, hV, hs, hsP, hT, -, h⟩ := h τp τb decP decB hτ hdP hdB act hact hDpos hlast
     (fun t => (blockCSS {b // act t b} (C m)).toStabCode) G hG pt hpt P hP
   refine ⟨V, hV, hs, hsP, hT, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ _ run hrun Ψ₀ hΨ₀ h1 l hl hl1
     hid => ?_⟩
