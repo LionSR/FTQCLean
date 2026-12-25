@@ -508,6 +508,11 @@ and none of this has been refereed.
    `p, q ≤ 0.0105` (DKLP eqs. (60)–(62) with a proved `μ₃ ≤ 4.8646`, certificate
    `card_SA_le_cert3`), failure at most `1128 (T+1) L² (λ₃u)^L / (1 − λ₃u)`; the library had
    `p(1−p) < 0.00034`, DKLP's estimate gives `.0114`. Not proved: circuit-level noise.
+   Erasures: `Toric.prob_erasedCycle_le_of_le`, every decoder that corrects inside the erasure
+   (maximum likelihood, peeling, union-find) succeeds unless a homologically nontrivial cycle is
+   erased, which has probability at most `4096 L² (λp)^L/(1 − λp)` for `p ≤ 0.36`;
+   `Toric.Spacetime.prob_erasedWitness_le`: erased data and readouts, `p ≤ 0.2055`. The true
+   erasure threshold is `1/2` (bond percolation on `ℤ²`); not proved here.
 
 16. **Matching decoders.** `MatchingGrowth.mean_growthTime_le`: the growth of sparse-blossom-type
    matching takes `O(log n)` time in expectation. `MatchingGrowth.prob_window_inexact_le_of_log_le`:
