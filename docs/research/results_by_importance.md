@@ -360,6 +360,18 @@ and none of this has been refereed.
    * `not_A2BGATransversalCliffordConjecture` (Hopkin et al., arXiv:2605.19298v1): a `[[30, 2, 3]]`
      two-block code with a transversal logical `T†`, and `not_A2BGATransversalCliffordConjecture_sqrtT`,
      a `[[62, 2, 3]]` code with a transversal `√T`, a gate of the fourth level.
+     Converse in part, for odd weights: `TwoBlockDiagonalGates.four_mul_wt_eq_zero` and
+     `bivariateBicycle_diagGate_pm_one`: on a two-block code over a finite abelian group with both
+     polynomials of odd weight, any code-preserving product of single-qubit `T`, `T†`, `S`, `S†`,
+     `Z` gives logical phases in `{±1, ±i}` (no logical `T`); if moreover the weights agree mod 4
+     (every weight-6 bivariate bicycle code), it acts on every coset state by `±1` (no logical `T`,
+     `S` or `CS`; logical `CCZ`-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
+     odd weights are needed. Not proved: non-diagonal gates, levels above 3, `CCZ` (a computer scan
+     of small weight-6 codes finds the logical action Clifford). Fu–Zheng–Li–Liu, arXiv:2507.16797,
+     prove the analogue for hypergraph products; no such statement for these codes was found.
+     `AbelianTwoBlockDimension.numLogical_eq_zero_or_four_le`: such a code with one polynomial of
+     odd weight has `k = 0` or `k ≥ 4` (Postema–Kokkelmans, arXiv:2502.17052, Lemma 3.6, state it for
+     bivariate bicycle trinomials; here for any finite abelian group).
    * `DoublyEven41.css` (Jain et al., arXiv:2408.12752, claim that CSS codes from classically
      optimal doubly-even codes subsume the smallest codes with transversal Clifford group at each
      distance; their smallest at `d ≥ 9` is `[[47,1,11]]`): a self-dual doubly-even `[[41,1,9]]` code

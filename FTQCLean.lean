@@ -1865,3 +1865,5 @@ import FTQCLean.FT.RG.CubicChannel
 import FTQCLean.FT.Sweep.ReferenceMemory
 import FTQCLean.FT.Counting.ErasurePercolation
 import FTQCLean.FT.Sweep.BathMemory
+import FTQCLean.Codes.Quantum.TwoBlockDiagonalGates
+import FTQCLean.Stabilizer.AbelianTwoBlockDimension
