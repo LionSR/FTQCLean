@@ -8,52 +8,14 @@ import FTQCLean.FT.Counting.FractionPeierls
 /-!
 # Bad events in disjoint regions
 
-Local stochastic noise and several bad events, each decided by the faults in a region of its own.
-
-* `prob_forall_family_le`: if the regions `W i` are disjoint and the event `i` says that some member
-  of a family of subsets of `W i` is faulty, then the probability that all events occur is at most
-  the product of the enumerators. For independent noise this is the independence of the events and
-  the union bound; local stochastic noise gives the same bound.
-* `SimpleGraph.prob_forall_dense_le`: the case of connected clusters with a fraction `1/M` of faults
-  in `W i`.
+`SimpleGraph.prob_forall_dense_le`: local stochastic noise and several bad events, each decided by
+the faults in a region of its own. The event `i` says that there is a connected cluster with a
+fraction `1/M` of faults, all counted in the region `W i`. For disjoint regions the probability that
+all events occur is at most the product of the bounds. This combines the counting of
+`FractionPeierls.lean` with `IsLocalStochastic.sum_le_prod_of_disjoint_witness`.
 -/
 
 open Finset
-
-namespace BadFamily
-
-variable {Ω ι : Type*} [DecidableEq Ω]
-
-/-- **Bad events in disjoint regions.** -/
-theorem prob_forall_family_le [Fintype Ω] {w : Finset Ω → ℝ} {p : ℝ}
-    (h : IsLocalStochastic w (fun _ => p)) (A : Finset ι) (W : ι → Finset Ω)
-    (hW : (A : Set ι).PairwiseDisjoint W) (F : ι → BadFamily Ω)
-    (hF : ∀ i ∈ A, ∀ S ∈ F i, S ⊆ W i) :
-    ∑ Φ with ∀ i ∈ A, ∃ S ∈ F i, S ⊆ Φ, w Φ ≤ ∏ i ∈ A, (F i).enumerator (fun _ => p) := by
-  classical
-  -- the union of a choice of members
-  set U : (∀ i ∈ A, Finset Ω) → Finset Ω := fun f =>
-    A.attach.biUnion fun i => f i.val i.property with hU
-  calc ∑ Φ with ∀ i ∈ A, ∃ S ∈ F i, S ⊆ Φ, w Φ
-      ≤ ∑ Φ ∈ (A.pi F).biUnion fun f => univ.filter (U f ⊆ ·), w Φ := by
-        refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ
-        have h1 := (mem_filter.1 hΦ).2
-        choose! S hS hSΦ using h1
-        refine mem_biUnion.2 ⟨fun i _ => S i, mem_pi.2 hS, mem_filter.2 ⟨mem_univ _, ?_⟩⟩
-        exact biUnion_subset.2 fun i _ => hSΦ i.val i.property
-    _ ≤ ∑ f ∈ A.pi F, ∑ Φ with U f ⊆ Φ, w Φ :=
-        sum_biUnion_le_sum_of_nonneg _ _ _ fun Φ => h.nonneg Φ
-    _ ≤ ∑ f ∈ A.pi F, ∏ i ∈ A.attach, ∏ _l ∈ f i.val i.property, p := by
-        refine sum_le_sum fun f hf => (h.sum_superset_le (U f)).trans (le_of_eq ?_)
-        refine prod_biUnion fun i _ j _ hij => ?_
-        have hf' := mem_pi.1 hf
-        exact (hW i.property j.property fun h => hij (Subtype.ext h)).mono
-          (hF _ i.property _ (hf' _ i.property)) (hF _ j.property _ (hf' _ j.property))
-    _ = ∏ i ∈ A, (F i).enumerator (fun _ => p) := by
-        unfold enumerator
-        rw [prod_sum]
-
-end BadFamily
 
 namespace SimpleGraph
 
@@ -135,9 +97,13 @@ theorem prob_forall_dense_le (G : SimpleGraph V) [DecidableRel G.Adj] {M Δ d m 
           mem_powersetCard.2 ⟨hSW, hcard⟩⟩, fun x hx => ?_⟩
         exact (mem_inter.1 (mem_inter.1 (hS hx)).2).1
     _ ≤ ∏ i ∈ A, (F i).enumerator (fun _ => p) := by
-        refine BadFamily.prob_forall_family_le h A W hW F fun i _ S hS => ?_
-        obtain ⟨C, -, hSC⟩ := mem_biUnion.1 hS
-        exact (mem_powersetCard.1 hSC).1.trans inter_subset_right
+        refine h.sum_le_prod_of_disjoint_witness A F _ fun Φ hΦ => ?_
+        choose! g hg hgΦ using hΦ
+        have hgW : ∀ i ∈ A, g i ⊆ W i := fun i hi => by
+          obtain ⟨C, -, hSC⟩ := mem_biUnion.1 (hg i hi)
+          exact (mem_powersetCard.1 hSC).1.trans inter_subset_right
+        exact ⟨g, fun i hi => ⟨hg i hi, hgΦ i hi⟩, fun i hi j hj hij =>
+          (hW hi hj hij).mono (hgW i hi) (hgW j hj)⟩
     _ ≤ ∏ _i ∈ A, _ := prod_le_prod₀ (fun i _ => sum_nonneg fun S _ =>
         prod_nonneg fun _ _ => hp0) henum
     _ = _ := by rw [prod_const]
