@@ -138,6 +138,7 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
 | Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 | Joint computation | An extraction round on two sets of blocks is the product of two rounds. Blocks without errors keep their state | `ConstantOverheadProtocol.extractionRound_blkTensor`, `ConstantOverheadProtocol.extractionRound_idle` |
+| Joint computation | In the main computation all blocks are in the encoded state from the step 0. In a real circuit the block `b` exists only from the round `pt b` on. If the errors on `b` before that round are zero, as in a circuit without locations there, the outcome law is the same | `ConstantOverheadProtocol.bornRun`, `ConstantOverheadProtocol.circRun_eq_bornRun`, `ConstantOverheadProtocol.AdaptiveRun.recLaw_eq_bornRun` |
 | Joint computation | A computation that gets each ancilla just before its step, and one that has all ancillas from the start, have the same state | `AncillaFromStart.runAll_eq` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
@@ -160,14 +161,8 @@ is why every output ends with a wait: the leading error correction of a wait act
   1. The main computation as Kraus operators on one register that has all ancillas from the start.
      For linear maps in general, the state is the same as with ancillas that come one by one
      (`AncillaFromStart.runAll_eq`). It is not yet applied to the main computation.
-  2. The blocks before their preparation, see the next item.
-* **Blocks before their preparation.** In the main computation all blocks are in the encoded state
-  from the step 0, and every step has a noisy extraction round on every block. But the factory of the
-  block `b` delivers only at the round `pt b`. A real circuit has no locations on `b` before. If the
-  errors of the model there are zero, then one such round has the outcome 0 on the block and leaves it
-  unchanged, and the other blocks go through a round of their own, whatever their state is
-  (`ConstantOverheadProtocol.extractionRound_idle`). Not proved is the same for the whole computation,
-  with the teleportations between the rounds.
+  2. The exchange of the operations of a factory with those of the main computation before the
+     delivery. They act on different qubits.
 * **Outcomes inside one round.** All check outcomes of a round become known at one time. If the
   blocks are measured one after the other, an adversary could use the first outcomes in the same
   round. The theorems do not cover this. The source does not ask for it: its adversary chooses the

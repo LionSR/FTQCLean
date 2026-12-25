@@ -1712,6 +1712,7 @@ import FTQCLean.FT.ExRec.HilbertMemoryCompile
 import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.ConstantOverheadCompile
+import FTQCLean.FT.ConstantOverheadDelivery
 import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadProgram
