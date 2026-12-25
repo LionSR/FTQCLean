@@ -457,8 +457,11 @@ and none of this has been refereed.
    stochastic bound for dense `S`; `sum_physicalFails_le_of_spread` runs the memory for any noise
    with such a bound on sparse tree-like `S` only, which may serve for other correlated noise.
    Paper proof checked by an independent referee with numerics (`docs/research/local_decoders.md`,
-   Statement 32). **Not formalized:** that inserting the twirled channel into the operators of the
-   whole circuit gives the error distribution `frameLaw J R` the theorem is about. Not covered:
+   Statement 32). `random_frame_hamiltonian_memory` states the same bound for the circuit itself:
+   at the end of every round the data qubits evolve with `exp(-i Σ J_ab Z_a Z_b)` between fresh
+   uniform bit flips and the same flips (`frameState_eq` identifies its decoded state with the one
+   for the Pauli law `frameLaw J R`). The frames are applied without faults, and there is one
+   waiting period per round. Not covered:
    no frames, ancilla couplings, an environment, `α ≤ 1` (failure there is not proved). The exponent
    condition uses `α − 1` where the paper has `2α − 2`. Novelty: nothing found in three searches.
 
