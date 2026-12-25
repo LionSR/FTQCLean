@@ -23,10 +23,7 @@ private theorem isSupportedOn_onSite (j : Q) (K : Matrix F2 F2 ℂ) :
   have h : Qubit.onSite j K = Matrix.piKron fun i => if i ∈ ({j} : Finset Q) then K else 1 := by
     unfold Qubit.onSite
     congr 1
-    funext i
-    by_cases hi : i = j
-    · subst hi; simp
-    · simp [hi]
+    grind
   exact h ▸ Matrix.isSupportedOn_piKron_ite {j} fun _ => K
 
 /-- Every elementary Clifford gate matrix `g.toMatrix` is supported on `g.support`. -/
@@ -52,12 +49,7 @@ theorem isSupportedOn_toMatrix (g : CliffordGate Q) : g.toMatrix.IsSupportedOn g
   | CZ a b h =>
     refine ⟨fun σ τ ⟨v, _, hne⟩ => Matrix.diagonal_apply_ne _ fun h => hne (congrFun h v),
       fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
-    have hiff : σ = τ ↔ σ' = τ' := by
-      simp only [funext_iff]
-      refine forall_congr' fun i => ?_
-      by_cases hi : i ∈ ({a, b} : Finset Q)
-      · rw [h1 i hi, h2 i hi]
-      · simp [h3 i hi, h4 i hi]
+    have hiff : σ = τ ↔ σ' = τ' := by grind
     simp only [toMatrix, Clifford.cz, Matrix.diagonal_apply, hiff, h1 a (by simp),
       h1 b (by simp)]
   | pauli P => exact Pauli.isSupportedOn_toMatrix P

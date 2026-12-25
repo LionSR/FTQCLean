@@ -268,15 +268,7 @@ theorem corrects_erasure_and_pauli [DecidableEq ι] {S : StabCode ι} {d t : ℕ
       refine (Symp.support_add_subset _ _).trans ?_
       rw [GenPauli.toSymp_inv, Symp.support_neg]
       rfl
-    rcases Finset.mem_union.1 (hmul hi) with hiE | hiF
-    · by_cases hiL : i ∈ L
-      · exact Finset.mem_union_left _ hiL
-      · exact Finset.mem_union_right _
-          (Finset.mem_union_left _ (Finset.mem_sdiff.2 ⟨hiE, hiL⟩))
-    · by_cases hiL : i ∈ L
-      · exact Finset.mem_union_left _ hiL
-      · exact Finset.mem_union_right _
-          (Finset.mem_union_right _ (Finset.mem_sdiff.2 ⟨hiF, hiL⟩))
+    grind
   have hw : (E⁻¹ * F).weight < d := by
     have hc1 : (E⁻¹ * F).support.card ≤ (L ∪ ((E.support \ L) ∪ (F.support \ L))).card :=
       Finset.card_le_card hsub
@@ -284,9 +276,7 @@ theorem corrects_erasure_and_pauli [DecidableEq ι] {S : StabCode ι} {d t : ℕ
         L.card + ((E.support \ L).card + (F.support \ L).card) :=
       (Finset.card_union_le _ _).trans (Nat.add_le_add_left (Finset.card_union_le _ _) _)
     change (E⁻¹ * F).support.card < d
-    have hE' : (E.support \ L).card ≤ t := hE
-    have hF' : (F.support \ L).card ≤ t := hF
-    omega
+    grind
   exact hd (E⁻¹ * F) hN hw
 
 /-- **Bravyi–Terhal Cleaning Lemma**: if a stabilizer code `S` corrects heralded erasures on `L`,
@@ -413,11 +403,7 @@ theorem toStabCode_superchecks (C : CSSCode ι) (L : Finset ι) :
   ext P
   simp only [mem_toStabCode, StabCode.mem_superchecks, mem_C_X_superchecks, mem_C_Z_superchecks,
     Finset.disjoint_right, GenPauli.mem_support, not_or, not_not]
-  constructor
-  · rintro ⟨⟨hx, hxL⟩, ⟨hz, hzL⟩, hph⟩
-    exact ⟨⟨hx, hz, hph⟩, fun i hi => ⟨hxL i hi, hzL i hi⟩⟩
-  · rintro ⟨⟨hx, hz, hph⟩, hL⟩
-    exact ⟨⟨hx, fun i hi => (hL hi).1⟩, ⟨hz, fun i hi => (hL hi).2⟩, hph⟩
+  grind
 
 /-- Removing `|L|` qubits costs at most `|L|` independent `X`-type stabilizer generators. -/
 theorem finrank_C_X_superchecks_ge (C : CSSCode ι) (L : Finset ι) :
@@ -488,12 +474,7 @@ theorem isAbsentAt_eq_true (ℓ : LossPattern Q len) (q : Q) (t : Fin (len + 1))
       ∃ t₀, ℓ.lostFrom q = some t₀ ∧ t₀ ≤ t ∧
         ∀ t₂, ℓ.reloadedAt q = some t₂ → t < t₂ := by
   unfold isAbsentAt
-  cases hloss : ℓ.lostFrom q with
-  | none => simp
-  | some t₀ =>
-    cases hrel : ℓ.reloadedAt q with
-    | none => simp
-    | some t₂ => simp
+  grind
 
 /-- If an atom is never lost, it is never absent. -/
 @[simp] theorem isAbsentAt_of_lostFrom_none {ℓ : LossPattern Q len} {q : Q}
@@ -618,15 +599,7 @@ theorem mem_given {c : CliffordCircuit Q} {ℓ : LossPattern Q c.length} {g : Cl
     g ∈ c.given ℓ ↔
       ∃ i : Fin c.length, c[i.val] = g ∧ c[i.val].isDropped ℓ i.castSucc = false := by
   simp only [given, List.mem_filterMap, List.mem_finRange, true_and]
-  constructor
-  · rintro ⟨i, hi⟩
-    cases hd : c[i.val].isDropped ℓ i.castSucc with
-    | true => simp [hd] at hi
-    | false =>
-      simp only [hd, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at hi
-      exact ⟨i, hi, hd⟩
-  · rintro ⟨i, rfl, hd⟩
-    exact ⟨i, by simp [hd]⟩
+  grind
 
 /-- When no atom is ever lost, gate deletion returns the original circuit unchanged. -/
 theorem given_none (c : CliffordCircuit Q) (ℓ : LossPattern Q c.length)
@@ -635,12 +608,8 @@ theorem given_none (c : CliffordCircuit Q) (ℓ : LossPattern Q c.length)
     simp [CliffordGate.isDropped, hℓ]
   have hmap : c.given ℓ = (List.finRange c.length).map (fun i : Fin c.length => c[i.val]) := by
     unfold given
-    rw [← List.filterMap_eq_map]
-    refine List.filterMap_congr rfl fun i _ => ?_
-    simp [hnodrop i]
-  rw [hmap]
-  refine List.ext_getElem (by simp) fun n hn _ => ?_
-  simp
+    simp_all
+  simp_all
 
 /-- A circuit whose gates are all disjoint from the support of `R` acts trivially on `R`. -/
 theorem toPauliAut_eq_self_of_forall_disjoint (d : CliffordCircuit Q) {R : Pauli Q}
@@ -934,9 +903,7 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
     rw [hcomm, hsum]
     have hiff : (fun i : {i // i ∈ L} => (t + s) i.val) = 0 ↔ ∀ i ∈ L, t i = s i := by
       simp only [funext_iff, Pi.add_apply, Pi.zero_apply, Subtype.forall]
-      refine forall₂_congr fun i _ => ?_
-      generalize t i = a; generalize s i = b
-      revert a b; decide
+      grind
     rw [if_congr hiff rfl rfl]
   rw [hzsum]
   have hcond : (∀ v ∉ Lᶜ, t v = s v) ↔ ∀ i ∈ L, t i = s i := by
@@ -1227,9 +1194,7 @@ theorem map_pauliDepolarizeKraus (L : Finset ι) (ρ : Matrix (ι → F2) (ι �
     (pauliDepolarizeKraus L).map ρ = pauliDepolarize L ρ := by
   rw [pauliDepolarizeKraus, KrausFamily.map_mixture (fun _ => by positivity), pauliDepolarize,
     Finset.smul_sum]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  push_cast
-  rfl
+  simp
 
 /-- If a stabilizer code `S` corrects heralded erasures on `L`, then its Hilbert-space code space
 `S.codeSpace` corrects the complete Pauli depolarization channel `pauliDepolarizeKraus L`. -/
@@ -1281,9 +1246,7 @@ theorem pauliEnvelope_channel_logicalErr_le {Ω α β : Type} [Fintype Ω] [Fint
   have hlin : ((F * ∑ ω, (μ ω : ℂ) • (K ω).map ρ).trace).re =
       ∑ ω, μ ω * ((F * (K ω).map ρ).trace).re := by
     rw [Matrix.mul_sum, Matrix.trace_sum, Complex.re_sum]
-    refine Finset.sum_congr rfl fun ω _ => ?_
-    rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, zero_mul, sub_zero]
+    simp
   rw [hlin]
   exact pauliEnvelope_logicalErr_le μ (fun ω => ((F * (K ω).map ρ).trace).re) P_env hμ hle
 

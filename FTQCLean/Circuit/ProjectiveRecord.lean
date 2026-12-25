@@ -29,9 +29,7 @@ theorem flagRead_isTP (flag : B → F) : (flagRead flag).IsTP := by
   ext b b'
   by_cases h : b = b'
   · subst b'
-    simp only [Matrix.sum_apply, Matrix.diagonal_conjTranspose,
-      Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, Matrix.one_apply_eq]
-    simp [apply_ite]
+    simp
   · simp [Matrix.sum_apply, Matrix.diagonal_conjTranspose,
       Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_ne _ h, Matrix.one_apply_ne h]
 

@@ -203,12 +203,7 @@ theorem TimedOp.Pull.hasRegion {u : ι → F2} {φ φ' : ι → CheckBasis} {r r
     (hout : ∀ q ∉ op.support, φ q = φ' q ∧ r q = r' q) {c : FlatCircuit ι}
     (hc : HasRegion u c φ' r') : HasRegion u (op.instrs ++ c) φ r := by
   have hsame : ∀ q, (φ q = φ' q ∧ r q = r' q) → (∀ i ≠ q, φ i = φ' i ∧ r i = r' i) →
-      φ = φ' ∧ r = r' := fun q hq h => by
-    constructor <;> funext i <;> by_cases hi : i = q
-    · exact hi ▸ hq.1
-    · exact (h i hi).1
-    · exact hi ▸ hq.2
-    · exact (h i hi).2
+      φ = φ' ∧ r = r' := fun q hq h => by grind
   cases op with
   | prep b q | idle q =>
     obtain ⟨rfl, rfl⟩ := hsame q h fun i hi => hout i (by simpa [support] using hi)
@@ -366,10 +361,7 @@ theorem cleanDetObsProb_eq {D O : Type} [Fintype D] [Fintype O] [DecidableEq D] 
     intro s
     funext m
     have hrow : ∀ i, Matrix.fromRows δ.det δ.obs i m =
-        parityMask (Sum.elim ud uo i) C.flat m := by
-      rintro (d | o)
-      · exact congrFun (hd d) m
-      · exact congrFun (ho o) m
+        parityMask (Sum.elim ud uo i) C.flat m := by simp_all
     simp only [vecMul, dotProduct, hrow]
     simp only [parityMask, sum_dotProduct, smul_dotProduct, smul_eq_mul]
   refine cleanDetObsProb_eq_ite C.measHermitian_flat δ (fun s => ?_) (fun s => ?_) x

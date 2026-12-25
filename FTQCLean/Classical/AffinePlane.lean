@@ -98,24 +98,12 @@ theorem isDesign : Designs.IsDesign 2 (Fintype.card F) 1 (lines F) := by
     constructor
     · rintro ⟨⟨⟨m', c'⟩, rfl⟩ | ⟨c, rfl⟩, h1, h2⟩
       · rw [mem_graph] at h1 h2
-        have hm' : m' = m := by
-          rw [hm, eq_div_iff hd]
-          dsimp only at h1 h2
-          rw [h1, h2]
-          ring
-        have hc' : c' = p.2 - m * p.1 := by
-          dsimp only at h1
-          rw [h1, hm']
-          ring
-        dsimp only
-        rw [hm', hc']
+        grind
       · rw [mem_vertical] at h1 h2
         exact absurd (h1.trans h2.symm) hx
     · rintro rfl
       refine ⟨Or.inl ⟨(m, p.2 - m * p.1), rfl⟩, mem_graph.2 (by ring), mem_graph.2 ?_⟩
-      rw [hm]
-      field_simp
-      ring
+      grind
 
 /-- **`AG(2, q)` has `q² + q` lines.** -/
 theorem card_lines (hq : 2 ≤ Fintype.card F) :
@@ -134,9 +122,7 @@ theorem card_lines (hq : 2 ≤ Fintype.card F) :
       have e1 : q * q - 1 = (q - 1) * (q + 1) := by
         zify [hq1, Nat.one_le_iff_ne_zero.2 (by positivity : q * q ≠ 0)]
         ring
-      rw [e1]
-      calc q * q * ((q - 1) * (q + 1)) = (q * (q - 1)) * (q * (q + 1)) := by ring
-        _ = 2 * ((q ^ 2 + q) * t) := by rw [ht]; ring
+      grind
     rw [this, Nat.mul_div_cancel_left _ (by norm_num : 0 < 2)]
   rw [hq2] at h
   exact Nat.eq_of_mul_eq_mul_right h2 h
