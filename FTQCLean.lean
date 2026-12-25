@@ -1734,6 +1734,10 @@ import FTQCLean.Crypto.VerifiableSharingSchedule
 import FTQCLean.FT.ExRec.HilbertMemoryCompile
 import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.CodeGrowthStep
+import FTQCLean.FT.ConstantOverheadCompile
+import FTQCLean.FT.ConstantOverheadCorrection
+import FTQCLean.FT.ConstantOverheadEncoder
+import FTQCLean.FT.ConstantOverheadProgram
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.SurfaceGrowthMerge
