@@ -749,8 +749,9 @@ and none of this has been refereed.
    (Async/CodeSpace, Async/TracePreserving): a code state exists (`exists_codeState`), `R`
    preserves the trace, the generator is a sum over faces (`toomLindbladian_apply`), `e^{tL}`
    preserves the trace and maps code states to density matrices for all rates
-   (`posSemidef_evolve_toom`); not in Lean: the code space has dimension `2^6`, translation
-   invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   (`posSemidef_evolve_toom`), and the trace-distance form
+   `TD(R(e^{tL}ρ), ρ) ≤ 2⌈t/Δ⌉L⁴(1/2)^⌊L/b⌋` for code states (`toom_memory_traceDistance`); not in
+   Lean: the code space has dimension `2^6`, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
    cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
    noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
