@@ -1,6 +1,6 @@
 # Logical gates with Toom's rule: orientation of the Hadamard gate, and Theorem A for CNOT
 
-**Status, 2026-12-25.** Paper only, nothing in Lean. Parts 1 and 2 are refereed: *correct* (`referee_dklp_theorem_a.md`), and the three requested changes are made. Part 3 is a sketch and not refereed. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
+**Status, 2026-12-25.** Paper only, nothing in Lean. Parts 1 and 2 are refereed: *correct* (`referee_dklp_theorem_a.md`), and the three requested changes are made. Part 3 is a sketch and Part 4 a plan for Lean; both are not refereed. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
 
 **Notation.** Faces `c = (v, S)`, `v ∈ (ℤ/L)^4`, `#S = 2`; the centre of `c` is `v + e_S / 2`, `e_S = ∑_{i ∈ S} e_i`. `u = (1, 1, 1, 1)`. `∂` is the boundary (`boundary`). Toom's rule flips `(v, S)` if both edges `(v, {i})`, `i ∈ S`, are marked.
 As in `Unitary/`, a `Z` error on the face `c` is stored at `c`, and an `X` error on the face `c` is stored at `π(c) = (−v, Sᶜ)` (`dualCell`). In both sectors the rule is Toom's rule for the stored chain.
@@ -295,6 +295,91 @@ This is more than the 1150–1750 of the proposal, which did not count B4 proper
 
 *For:* as far as the prior-art note knows, no logical gates with a local rule have been treated under coherent or Hamiltonian noise, and none without measurement in the 4D code. *Against:* 1700–2600 lines, much of it generalization of finished files; the gates are only Clifford; the constants are absurd. **A cheaper version** is CNOT only, a fixed number of blocks, adversarial noise on random
 locations: A, B1, B2, a part of B3 and of B4, about 1300–1900 lines. The Hamiltonian case then costs little more, so I would not stop there. If the effort is too large, Theorem A with `H_π` alone (stochastic, phenomenological) is a natural end, but it is close to what Ponarovsky has.
+
+## Part 4. A plan for Lean: CNOT between two measurement-free memories
+
+**Status, 2026-12-25.** A plan, written in 30 minutes. Nothing in Lean, not refereed. It replaces the estimate of 2.7 and, for two blocks and CNOT only, those of 3.5.
+
+### 4.1 The statement
+
+Theorem A is about a reduced model with syndromes. For the circuit of `Unitary/` the right statement is this one.
+
+*Circuit.* Two blocks, each with the data and ancillas of `Unitary/`, run Toom's circuit in parallel. A schedule `g : ℕ → Option Bool` is given in advance: before the round `t` there is no gate, or a transversal CNOT in one of the two directions. **The CNOT gates are done in step 0 of the round**, in which the data qubits wait while new ancillas are prepared. So there is no
+additional step and no new kind of location.
+
+*Noise.* `Φ : Finset (CLoc T L)` as now. A faulty location `l` means that the location `l` of *both* blocks is faulty, with any joint error. A fault of a CNOT gate is of this form. If the locations of the two blocks fail separately with the rate `p`, local stochastic, the pairs fail with the rate at most `2p`.
+
+> **Target 1 (Pauli frames).** Let `L ≥ 8`, `p ≤ linkedRate ≈ 10^(−212)`, and let `Φ` be local stochastic with the rate `p` on `T` rounds; `L + 1` rounds without faults follow, in which there may be gates. Except with probability at most `linkedBound T L p`, for *all* Pauli errors on `Φ` the frame of each block relative to the ideal circuit is a stabilizer at the end.
+
+> **Target 2 (state vectors).** Under the same conditions, for all Pauli errors on `Φ`, the discarded ancillas are in one sequence of basis states, and then the circuit maps every state `ψ` of two encoded blocks to `± V ψ`, `V` the product of the ideal transversal CNOT gates, with one sign for all `ψ`.
+
+**The threshold and the bound are the same as for one memory.** Target 1 has the kind of statement of `frame_threshold` with the constants of `harmless_threshold`; target 2 is `harmless_threshold` with `V`. Trace distance, adversaries and Hamiltonians are not in this plan (4.6).
+
+### 4.2 A simplification: no labels
+
+Part 2 uses walks on `ℤ⁴ × Λ`. **For a fixed number of blocks the labels are not needed.** Take the unions
+
+    O_t = ⋃_j {marked vertices of ∂E_t(j)} ∪ Z_t,     Z_t = ⋃_j F_t(j)     (all labels j of one sector).
+
+Let `w ∈ O_{t+1}`, `w ∉ Z_{t+1}`. Then `w` is marked for some `∂E_{t+1}(j)`, and it is not a noise point of `j`. `exists_excuses` for the chain `G_t(j) = ∑_k A_t(j, k) E_t(k)` gives `w − e_I` marked for `∂G_t(j)`, so for some `∂E_t(k)`, so `w − e_I ∈ O_t`. **These are exactly the conditions of the old system on `ℤ⁴`**, with `O`, `Z` in place of `occSet`, `noiseSet`. The graph, the
+heights, the walks and all constants stay as they are. `Crowded` is already stated for any family of sets.
+
+The homological step also gets simpler. The invariant is `Trivial O_t s (E_t(j))` for all `j`, **with the same set `O_t` for all labels**. So `G_t(j)` satisfies it by Lemma 8 (sums), and Lemma 7 (coarsening) is not needed. Then `Trivial.step` with `A = O_t`, `A' = O_{t+1}`, `U = O_t ∪ O_{t+1}`.
+
+*The price:* the noise points of all blocks are counted together. For `K` blocks a rate `p` for each block counts as `K p`, so the threshold is divided by `K`. For an unbounded number of blocks one needs Part 2. *A gain:* `A_t` can be any matrix over `F₂`, not only a CNOT layer.
+
+**The causes also stay.** An error that passes through a CNOT gate appears in both blocks *at the same cell and in the same round*. So in the union it is one fault of the reduced model, and `Rel`, `Causes`, `card_effects_le` (7 effects), `near_of_causes`, `dist`, `gap` and `failSize` can be used unchanged.
+
+### 4.3 What is reused
+
+| Module | Use |
+|---|---|
+| `LinkedSets`, `LinkedWalk` | unchanged |
+| `SweepRule/Explanation`, `Paths`; `Dim/Excuses`, `Filling`, `LogicalClass`, `Window` | unchanged. `exists_excuses`, `Trivial.step` and `crowded_of_walk` do not mention the process |
+| `Dim/Lift`, `Dim/Threshold` | **to be generalized in place** from `errors φ N M` to two families of sets `O`, `Z` with excuses; `corners_mem` to any chain before the round. The present statements stay as special cases |
+| `Unitary/Frame` | unchanged: `run_record`, `run_spread`, `run_correct` hold for any frame before the half round |
+| `Unitary/Reduction` | the pattern of `newE`, `measE`, `exists_cause_*`; the statements are tied to `st` and have to be proved again for two blocks |
+| `Unitary/Threshold` | `Causes`, `card_effects_le`; the pattern of `faultSet`, `restored_of_good` |
+| `Unitary/Linked` | `expands_linkedFaults`, `linkedBound`; `linked_of_crowded` to be generalized to any fault set of the reduced model with causes in `Φ` |
+| `Unitary/Hilbert`, `Circuit` | `hrun`, `hout_eq`, `dualize_pauli1`, for one block with the other as a spectator (target 2) |
+| `PeriodEvents` and the files for Hamiltonians | **not used.** They are needed only for the extension in 4.6 |
+
+### 4.4 New pieces and lines
+
+| Part | Lines, new or changed |
+|---|---|
+| 1. `Dim/Lift`, `Dim/Threshold` for sets with excuses | 80–130 |
+| 2. The network: chains `E_t(j)`, sums (Lemma 8), the invariant, "no crowded walk ⇒ every `E(j)` is a boundary" | 130–190 |
+| 3. Frames of two blocks with a schedule; `newE`, `measE`, causes for both sectors | 220–320 |
+| 4. Fault set of the reduced model, linked sets, target 1; the rate `2p` for separate faults | 120–180 |
+| **Target 1** | **550–820** |
+| 5. State vectors of two blocks: half rounds on one block with a spectator, CNOT on Pauli errors and on the code space | 200–300 |
+| 6. One sign for all encoded states, target 2 | 120–180 |
+| **Target 2, in addition** | **320–480** |
+| **Total** | **870–1300** |
+
+My estimates have been too low more often than too high. Suggested limits: 850 for target 1 with a report, 1400 in all.
+
+### 4.5 Risks
+
+1. **Main risk: part 3.** In sector 0 the errors that spread in the second half round pass through the CNOT gate before the next correction; in sector 1 the CNOT gate comes between the two half rounds that matter. In both cases the claim is that `Rel` does not change if the block is forgotten. I checked this by hand on the definitions, not by computer. **An enumeration by a script, as for the
+   memory, should come first** (one fault, both sectors, both directions, gates in every round). If it fails, the constant 7 and the gap change, and with them `failSize` and `linkedRate`.
+2. **Signs (part 6).** `hout_eq` gives a sign for each state. For a spectator it has to be one sign for all slices. `exists_scalar` did this for one block; for two blocks it has to be used for the map `V⁻¹ ∘ circuit`.
+3. **Changes in merged files** (part 1, `linked_of_crowded`). The present theorems must come out unchanged. They are used by the whole `Unitary/` line.
+4. The union argument of 4.2 is new and not refereed. It is short, and Lean will check it.
+
+### 4.6 What it would say, and what not
+
+- *Value.* Fault-tolerant logical CNOT gates with Toom's rule, without measurement, decoder or classical logic, at any time and in any number, with the same proved threshold as the memory. **Not new in substance as a statement on stochastic Pauli noise with measured syndromes:** Ponarovsky, arXiv:2610.38847, claims more there. New, as far as our prior-art note knows, is the circuit
+  without measurement, and the formal proof.
+- *Not covered:* `H_π` (one label moves to the other sector, so positions are reflected, 3.3 item 4), more than two blocks (the same proof with a factor `K`; I would keep the index type general in parts 1 and 2), arbitrary operators and Hamiltonian noise.
+- *Extension to Hamiltonian noise.* `Gadget` to `Correlated` (about 1800 lines) are for the register of one block. With a general register and target state I would expect 500–900 more lines. That would be the statement that is clearly beyond the stochastic literature. It should be decided after target 2.
+- CNOT gates alone are not universal, and the circuits can be simulated classically.
+
+### 4.7 Recommendation
+
+**Go, in steps with stops.** (0) The enumeration script for the causes, about 30 minutes; stop if the claim of 4.2 on causes fails. (1) Target 1, limit 850. (2) Target 2, limit 1400 in all. The union argument removes the most expensive part of the old plan (walks with labels, 2.7) and the change of constants, and this is why I now recommend what I did not recommend in 3.8.
+Target 1 alone is a statement on Pauli frames, where the action of the gates is a definition, so I would not stop there. If fewer than about 900 lines are available, then no-go: Theorem A in the reduced model alone would be cheaper (parts 1 and 2 and about 100 lines), but it is close to what is already in the literature.
 
 ## Checks by computer
 
