@@ -114,7 +114,8 @@ gives `M²` in place of `M`.
   * Its second term has exponent `⌈(d+1)/2⌉ = 2` for `d = 3`: junk of weight about `d/2`
     whose logical label is ambiguous.
   * For `Π_0`, only the `M (16η)^d` term should remain. This needs a refined bootstrap.
-* **(E3) The frame action of `M`.**
+* **(E3) The frame action of `M`.** Done (`CheckFrame`, `CheckSteane`); see the status note at
+  the end of §8.
   * `M` normalizes the self-dual, doubly even stabilizer. It maps the syndrome space `s` to
     `π(s)` and preserves junk weight.
   * `M dec(s) M† = dec(π s) N_s`, with `wt N_s ≤ 2 jw(s)`. So for `2 jw(s) < d` its logical
@@ -422,7 +423,17 @@ This section is now **proved** in Lean: `SlicedRounds.sliced_bound` and
 
 **Not checked numerically.** The repetition-code instance (`RepetitionInstance`) uses rounds
 of the form `S ⊗ 1`, with no erased slice, so it is not an instance of the sliced bounds.
-A cheap numerical check would need a check round. That is the instance work (E3), not done.
+A cheap numerical check would need a check round.
+
+**Status (added later).** E3 and Option A are done: `CheckFrame`, `CheckRound`, `CheckMagic`,
+`CheckInstance.check_rounds_bound`, `CheckSteane.steane_check_bound`. **They are vacuous.** In
+`CheckRound.roundDec` the ideal check `(1 + U)/2` is the last operation on the data. On the code
+sector it is the rank-one projector `W diag(1_{i₀}) Wᴴ`, so the bounded component `qv i₀` of the
+code sector is identically `0`, for every `q` and every number of rounds (vacuity audit round 9,
+`audit_vacuity_2026-12-25.md`). A meaningful instance needs faults after the last check, or
+the check as a circuit. The latter is plan B (§10): `CheckGSJBound.gsj_bound` puts the faults
+inside the check circuit, and there two faults give a wrong component `‖m̄‖/2`
+(`postselection-scripts/gsj_lean_model_check.py`), so that bound is not vacuous.
 
 ## 9. Plan: a rigorous coherent-noise bound for one cultivation stage
 

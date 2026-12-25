@@ -17,10 +17,13 @@ expand as `∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S`.
 
 * `gsj_bound`: the code component orthogonal to `m̄` is `≤ e (606 q)² ‖φ‖ ‖m̄‖`, normalized
   against `‖m̄‖` (not the accepted norm). The exponent 2 is tight (Chan, Strikis, Sun, Cai,
-  arXiv:2609.17706; not proved here). Faults on the `T` gates are
-covered only as faults just after `T†` or just before `T`. Departures from GSJ: the last layer
-is the first reversed gate by gate (the same operator); `MX 5`, `RX 5` are one postselected
-reset `(1 + X₅)/2`.
+  arXiv:2609.17706; not proved here). Not vacuous: numerically, the two faults `X₃` at
+  `(true, 9)` and `Y₇` at `(false, 12)` give a wrong component `‖m̄‖/2`
+  (`docs/research/postselection-scripts/gsj_lean_model_check.py`); not proved in Lean.
+
+Faults on the `T` gates are covered only as faults just after `T†` or just before `T`.
+Departures from GSJ: the last layer is the first reversed gate by gate (the same operator);
+`MX 5`, `RX 5` are one postselected reset `(1 + X₅)/2`.
 -/
 
 open Matrix Finset Pauli Cultivation ColorCode2D GSJCertificate CheckCircuit CheckGSJ
