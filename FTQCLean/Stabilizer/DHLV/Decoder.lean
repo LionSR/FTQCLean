@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.DHLV.Expansion
 import FTQCLean.Classical.RobustTestability
+import FTQCLean.Classical.LDPC.SmallSetFlip
 
 /-!
 # A decoder for the DHLV complex from a co-decoder of the dual complex
@@ -627,5 +628,84 @@ theorem decoder_correct {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (
     generalize wLoc KA KB c0 (false, c, h) (a, b) = w
     generalize wLoc KA KB c0 (true, c, a * h) (a, b) = w'
     revert p q q' w w'; decide
+
+/-! ### With the small-set-flip co-decoder -/
+
+omit [Group G] in
+/-- A cochain weighs at most `max k l` times its number of edges. -/
+theorem hammingNorm_le_mul_edgeSupp {k l : ℕ} (c : Qubit G A B k l → F2) :
+    hammingNorm c ≤ max k l * (edgeSupp c).card := by
+  classical
+  refine card_le_mul_card_image _ _ fun E _ => ?_
+  rcases E with ⟨s, h, b⟩ | ⟨s, h, a⟩
+  · refine (card_le_card (t := univ.image fun i : Fin k => (Sum.inl (s, h, b, i) :
+        Qubit G A B k l)) ?_).trans (card_image_le.trans (by simp))
+    intro p hp
+    simp only [mem_filter] at hp
+    rcases p with ⟨s', h', b', i⟩ | ⟨s', h', a', j⟩
+    · simp only [edgeOf, Sum.inl.injEq, Prod.mk.injEq] at hp
+      obtain ⟨-, rfl, rfl, rfl⟩ := hp
+      exact mem_image.2 ⟨i, mem_univ _, rfl⟩
+    · simp [edgeOf] at hp
+  · refine (card_le_card (t := univ.image fun j : Fin l => (Sum.inr (s, h, a, j) :
+        Qubit G A B k l)) ?_).trans (card_image_le.trans (by simp))
+    intro p hp
+    simp only [mem_filter] at hp
+    rcases p with ⟨s', h', b', i⟩ | ⟨s', h', a', j⟩
+    · simp [edgeOf] at hp
+    · simp only [edgeOf, Sum.inr.injEq, Prod.mk.injEq] at hp
+      obtain ⟨-, rfl, rfl, rfl⟩ := hp
+      exact mem_image.2 ⟨j, mem_univ _, rfl⟩
+
+/-- The co-decoder given by a run of the small-set-flip decoder for the face checks of the dual
+complex: the correction of a stopped state reachable from the syndrome. -/
+noncomputable def ssfCodec {ka kb : ℕ} {ι : Type*} [Finite ι] (KA : Matrix (Fin ka) A F2)
+    (KB : Matrix (Fin kb) B F2) (S : ι → Finset (Qubit G A B ka kb)) (σ : Face G A B → F2) :
+    Qubit G A B ka kb → F2 :=
+  (SmallSetFlip.exists_terminal (faceMat KA KB) S (σ, 0)).choose.2
+
+/-- **Co-Decoder → Decoder with the small-set-flip co-decoder.** If every stopped run of the
+small-set-flip decoder for the face checks of the dual complex corrects every cochain `c` with
+`|c| ≤ T'` up to a coboundary, then the decoder built from it corrects every chain `x` with
+`max k_a k_b (6 + 4Δ / d₂) ‖x‖_E ≤ T'`. The other hypotheses are those of
+`DHLV.decoder_correct`. -/
+theorem decoder_correct_ssf {ka kb : ℕ} {ι : Type*} [Finite ι] {HA : Matrix (Fin ma) A F2}
+    {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
+    (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
+    (hKA : HA * KAᵀ = 0) (hKB : HB * KBᵀ = 0)
+    (hkerA : ∀ y : A → F2, HA *ᵥ y = 0 → ∃ z, z ᵥ* KA = y)
+    (hkerB : ∀ y : B → F2, HB *ᵥ y = 0 → ∃ z, z ᵥ* KB = y)
+    {d₂ Δ : ℝ} (hd₂ : 0 < d₂) (hΔA : (A.card : ℝ) ≤ Δ) (hΔB : (B.card : ℝ) ≤ Δ)
+    (hrob : ∀ t ∈ LinearCode.dualTensor (LinearMap.ker HA.mulVecLin) (LinearMap.ker HB.mulVecLin),
+      ∃ u ∈ LinearCode.productCode (LinearMap.ker HA.mulVecLin) ⊤,
+        ∃ w ∈ LinearCode.productCode ⊤ (LinearMap.ker HB.mulVecLin), t = u + w ∧
+          d₂ * ((LinearCode.colSupp u).card + (LinearCode.rowSupp w).card) ≤ hammingNorm t)
+    {S : ι → Finset (Qubit G A B ka kb)} {T' : ℝ}
+    (hssf : ∀ c : Qubit G A B ka kb → F2, (hammingNorm c : ℝ) ≤ T' →
+      ∀ s, Relation.ReflTransGen (SmallSetFlip.Step (faceMat KA KB) S) (faceMat KA KB *ᵥ c, 0) s →
+        SmallSetFlip.Terminal (faceMat KA KB) S s →
+          c + s.2 ∈ LinearCode.ofGenerator (vertMat KA KB))
+    {x : Qubit G A B ma mb → F2}
+    (hx : (max ka kb : ℝ) * ((6 + 4 * Δ / d₂) * (edgeSupp x).card) ≤ T') :
+    ∃ c2 : Face G A B → F2,
+      decoder HA HB KA KB (ssfCodec KA KB S) (vertMat HA HB *ᵥ x) + x = c2 ᵥ* faceMat HA HB := by
+  refine decoder_correct hA hB hKA hKB hkerA hkerB hd₂ hΔA hΔB hrob (T := (6 + 4 * Δ / d₂) *
+    (edgeSupp x).card) (fun c hc => ?_) le_rfl
+  set t := SmallSetFlip.exists_terminal (faceMat KA KB) S (faceMat KA KB *ᵥ c, 0)
+  have hw : (hammingNorm c : ℝ) ≤ T' := by
+    have h1 : (hammingNorm c : ℝ) ≤ ((max ka kb : ℕ) : ℝ) * (edgeSupp c).card := by
+      exact_mod_cast hammingNorm_le_mul_edgeSupp c
+    have h2 : ((max ka kb : ℕ) : ℝ) * (edgeSupp c).card ≤
+        ((max ka kb : ℕ) : ℝ) * ((6 + 4 * Δ / d₂) * (edgeSupp x).card) :=
+      mul_le_mul_of_nonneg_left hc (by positivity)
+    rw [Nat.cast_max] at h1 h2
+    linarith
+  have hmem := hssf c hw _ t.choose_spec.1 t.choose_spec.2
+  obtain ⟨c0, hc0⟩ := LinearCode.mem_ofGenerator.1 hmem
+  refine ⟨c0, ?_⟩
+  change t.choose.2 = c + c0 ᵥ* vertMat KA KB
+  rw [hc0, ← add_assoc]
+  funext q
+  rw [Pi.add_apply, Pi.add_apply, CharTwo.add_self_eq_zero, zero_add]
 
 end DHLV
