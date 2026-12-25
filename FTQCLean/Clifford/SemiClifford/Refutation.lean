@@ -9,28 +9,41 @@ import FTQCLean.Clifford.SemiClifford.Diagonal
 /-!
 # Not every gate of the third level of the Clifford hierarchy is semi-Clifford
 
-Zeng, Chen and Chuang (arXiv:0712.2084) conjectured that every gate of the third level `C₃` of
-the Clifford hierarchy is semi-Clifford. Beigi and Shor (arXiv:0810.5108, Section 1) print the
-conjecture as
+This file is a formal certificate of a known refutation: it proves nothing new.
 
-> **Conjecture 1.1** All gates in `C₃` are semi-Clifford operations.
+Beigi and Shor (arXiv:0810.5108, Section 1) state the definition and the conjecture of Zeng,
+Chen and Chuang (arXiv:0712.2084, their reference [4]) as follows.
 
-and report a counterexample on seven qubits found by Gottesman and Mochon. This file checks
-that counterexample in Lean.
+> **Definition 1.2** A unitary operator `U` acting on `n` qubits is called semi-Clifford if
+> `U P U†` contains a maximal abelian subgroup of `P`. In other words, `U`, under conjugation,
+> sends a maximal abelian subgroup of `P` to another maximal abelian subgroup of `P`.
 
-The argument is the one of Beigi and Shor, Section 1.1: the Gottesman–Mochon gate `W` is in
-`C₃` (`Clifford.GottesmanMochon.gm_mem_hierarchy_three`) and its inverse is not
-(`Clifford.GottesmanMochon.gm_inv_notMem_hierarchy_three`), while the inverse of a semi-Clifford
-gate of `C₃` is in `C₃` (`Clifford.SemiClifford.inv_mem_hierarchy_three`).
+> **Conjecture 1.1** [4] All gates in `C3` are semi-Clifford operations.
 
-This is a known result (2008): the file certifies it and proves nothing new. The definition of
-semi-Clifford used here (`Clifford.SemiClifford.IsSemiClifford`) asks only that the gate send
-some maximal abelian subgroup of the Pauli group into the Pauli group. Beigi and Shor,
-Definition 1.2, ask also that the image be maximal abelian; their definition implies this one,
-so the statement below refutes the conjecture under theirs as well.
+In Section 1.1 ("Related works") they write: "Gottesman and Mochon (personal communication)
+have disproved Conjecture 1.1, i.e. they have found a gate in `C3` which is not semi-Clifford."
+The gate and the argument checked here are those of Gottesman and Mochon, as given by Beigi and
+Shor in Section 1.1. On seven qubits `A₁, A₂, A₃, B₁, B₂, B₃, R` (here `0, …, 6`), `U` is the
+product of the controlled swaps of `Aᵢ` and `Bᵢ` controlled by `R`, `V` is the product of the
+controlled-controlled-`Z` gates on `(A₁, A₂, A₃)`, `(A₁, B₂, B₃)`, `(B₁, A₂, B₃)` and
+`(B₁, B₂, A₃)`, and the gate is `W = U V`:
 
-The conjecture holds for at most six qubits (Wang and Zhang, arXiv:2610.06402); that is not
-proved here.
+* `W` is in `C₃` (`Clifford.GottesmanMochon.gm_mem_hierarchy_three`);
+* `W⁻¹ = V U` is not in `C₃` (`Clifford.GottesmanMochon.gm_inv_notMem_hierarchy_three`);
+* the inverse of a semi-Clifford gate of `C₃` is in `C₃`
+  (`Clifford.SemiClifford.inv_mem_hierarchy_three`), through Proposition 1 of Zeng, Chen and
+  Chuang (`Clifford.SemiClifford.IsSemiClifford.exists_isDiag`) and complex conjugation.
+
+The definition of semi-Clifford used here (`Clifford.SemiClifford.IsSemiClifford`) asks only
+that the gate send the elements of some maximal abelian subgroup of the Pauli group to Pauli
+matrices. Definition 1.2 implies it: the preimage of a maximal abelian subgroup contained in
+`U P U†` is an abelian subgroup of `P` of the largest possible order, hence maximal abelian
+(this implication is not formalized). So the statement below refutes the conjecture under
+Definition 1.2 as well.
+
+Not proved here: the positive results, that the conjecture holds for at most three qubits
+(Zeng, Chen and Chuang) and for at most six (Wang and Zhang, arXiv:2610.06402), and anything
+about generalized semi-Clifford gates (Beigi and Shor, Definition 1.3 and Theorem 1.1).
 -/
 
 namespace Clifford
@@ -44,10 +57,11 @@ but is not semi-Clifford (Beigi and Shor, arXiv:0810.5108, Section 1.1). -/
 theorem gm_not_isSemiClifford : ¬ IsSemiClifford gmW :=
   fun h => gm_inv_notMem_hierarchy_three (inv_mem_hierarchy_three gm_mem_hierarchy_three h)
 
-/-- **Conjecture 1.1 of Zeng, Chen and Chuang is false**, as printed in Beigi and Shor,
-arXiv:0810.5108, Section 1: "All gates in `C₃` are semi-Clifford operations." There is a gate
-on seven qubits in the third level `C₃` of the Clifford hierarchy that is not semi-Clifford
-(the Gottesman–Mochon gate, Beigi and Shor, Section 1.1). -/
+/-- **Conjecture 1.1 of Zeng, Chen and Chuang is false** (Gottesman and Mochon, as reported by
+Beigi and Shor, arXiv:0810.5108, Section 1.1). The conjecture, as printed in Beigi and Shor,
+Section 1: "All gates in `C3` are semi-Clifford operations." There is a gate on seven qubits in
+the third level `C₃` of the Clifford hierarchy that is not semi-Clifford. This is a formal
+certificate of a known refutation. -/
 theorem not_forall_mem_hierarchy_three_isSemiClifford :
     ¬ ∀ (n : ℕ) (U : Matrix.unitaryGroup (Fin n → F2) ℂ),
       U ∈ hierarchy (Fin n) 3 → IsSemiClifford U :=

@@ -133,3 +133,28 @@ The docstring of the final theorem must list the hypotheses that are not derived
   `location_decomposition`; at |+⟩ and M_X it is the P3 hypothesis.
 - T^G acts on the bath only.
 - The output block and the ancillas of the input are fresh, and the input has logical value x.
+
+## Later phase: a threshold for the Hamiltonian biased noise model (estimate, not started)
+
+Aliferis and Preskill (arXiv:0710.1301) study a stochastic version of biased noise and do not
+prove the Hamiltonian model; their closing paragraph says that "a more realistic Hamiltonian
+biased noise model could also be analyzed". An arXiv search found no rigorous threshold for
+coherent or Hamiltonian noise that is Z-diagonal up to a small off-diagonal part (an unverified
+absence). Building on `DiagCirc.MXQ.prob_fail_le`, the estimate is:
+
+- **S1.** The remaining extended rectangles as diagonal circuits, each with a
+  `prob_fail_le`-type bound, reusing `AlignGen`, `MeasLast`, `OpLayer` and the coherent
+  reduction: preparation of |0⟩ about 300 lines, preparation of |+⟩ about 400, Z measurement
+  about 300, the measurement-based CNOT (Fig. 15.9 encoded, three blocks of rounds) about 800.
+  Total about 1800.
+- **S2.** Correctness (c3), the output state: the good part's output equals the ideal logical
+  operation followed by a phase-error decoder on the output block. This needs a Hilbert-space
+  decoder for the repetition-code blocks and frame tracking through the teleportation in error
+  correction. About 800–1000 lines; the riskiest step (frame and decoder bookkeeping in Hilbert
+  space with a bath).
+- **S3.** Level reduction: either chain the extended rectangles into a one-level simulation
+  theorem (about 600 lines), or put the phase code under an upper coherent tower (QCoh/Steane),
+  which needs CNOT- and H-free logical Cliffords and magic states (about 2000 or more).
+
+Total: at least 3200 lines for a one-level coherent simulation theorem, and over 5000 for a full
+threshold.
