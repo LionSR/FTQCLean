@@ -1789,3 +1789,4 @@ import FTQCLean.FT.AsyncMemory
 import FTQCLean.FT.UniformMachine
 import FTQCLean.FT.Lake.InfSpeed
 import FTQCLean.Codes.Quantum.TransversalT177
+import FTQCLean.Clifford.TCount.TwoPencils

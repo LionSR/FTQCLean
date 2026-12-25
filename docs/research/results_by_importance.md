@@ -290,6 +290,10 @@ and none of this has been refereed.
     outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
     the same bound for every linear pattern containing a Fano plane or `AG(2,3)` (Fano at least 17,
     `AG(2,3)` at least 21), by certificates of lifting equations summing to `0 = 1`;
+    `TCount.Circuit.tCount_ge_of_two_pencils`: if two qubits each pair up a common set of `m`
+    qubits through their blocks, with `m ≡ 2 (mod 4)`, at least `2n + 3` are needed, by one uniform
+    certificate; `TCount.Circuit.steiner_tCount_ge`: so every Steiner triple system on
+    `n ≡ 1 (mod 4)` qubits (`STS(13)`, `STS(21)`, `STS(25)`, ...) needs `2n + 3`;
     `TCount.Circuit.degreeTwo_floor_iff`: Conjecture 40 of the source holds for linear patterns in
     which every qubit lies in at most two blocks: `2n + 1` is reached exactly when the qubit–block
     incidence graph is a forest, and otherwise at least `2n + 3` are needed (the construction for
