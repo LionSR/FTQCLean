@@ -238,10 +238,10 @@ theorem side_replicate (R m : ℕ) : side R (List.replicate m R) = (14 * R + 3) 
 open Classical in
 /-- **A memory with small sites and nearest-neighbour signals.** Let `K = 40 (D+1) 3^(D+1)`. For
 every number `m` of levels, every `R ≥ K` and every `T₀` there are `T ≥ T₀` and, for
-`L = (14R+3)^m R`, a machine with nearest-neighbour signals which has at most `C (m+1) 3^(D m) R^(D+1) + 1` bits on every
-site and latency less than `(14D+11) L`. For all local stochastic noise of rate `exp(-A)`,
-`A ≥ 2040 (D+1)`, on data and measurements, the memory fails within the `T + 1` rounds with
-probability at most `2 (T+1) L^D exp(-A L / (20 (17K)^m))`. -/
+`L = (14R+3)^m R`, a machine with nearest-neighbour signals which has at most
+`C (m+1) 3^(D m) R^(D+1) + 1` bits on every site and latency less than `(14D+11) L`. For all local
+stochastic noise of rate `exp(-A)`, `A ≥ 2040 (D+1)`, on data and measurements, the memory fails
+within the `T + 1` rounds with probability at most `2 (T+1) L^D exp(-A L / (20 (17K)^m))`. -/
 theorem site_memory (hD : 0 < D) (m : ℕ) {R : ℕ} (hR : lossK D ≤ R) (T₀ : ℕ) :
     ∃ (L T : ℕ) (_ : NeZero L), L = (14 * R + 3) ^ m * R ∧ T₀ ≤ T ∧
       ∃ (B : Type) (_ : Fintype B) (M : StreamMachine (Site D L) F2 B SiteAdj)
@@ -296,8 +296,8 @@ open Classical in
 /-- **Failure probability `exp(-Ω(L))` with `O(L^(1/a))` bits on every site.** For every `D` and
 `a ≥ 1` there are `c > 0` and `C` such that for arbitrarily large `L` and `T` there is a machine
 with nearest-neighbour signals, `β` bits on every site, `β^a ≤ C L`, and latency less than
-`(14D+11) L`, such that the memory fails with probability at most `2 (T+1) L^D exp(-c A L)` for all local
-stochastic noise of rate `exp(-A)`, `A ≥ 2040 (D+1)`. -/
+`(14D+11) L`, such that the memory fails with probability at most `2 (T+1) L^D exp(-c A L)` for all
+local stochastic noise of rate `exp(-A)`, `A ≥ 2040 (D+1)`. -/
 theorem site_memory_root (hD : 0 < D) {a : ℕ} (ha : 1 ≤ a) :
     ∃ (c : ℝ) (C : ℕ), 0 < c ∧ ∀ X : ℕ, ∃ (L T : ℕ) (_ : NeZero L), X ≤ L ∧ X ≤ T ∧
       ∃ (B : Type) (_ : Fintype B) (M : StreamMachine (Site D L) F2 B SiteAdj)
