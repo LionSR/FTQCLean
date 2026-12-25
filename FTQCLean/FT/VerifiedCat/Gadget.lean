@@ -553,6 +553,21 @@ theorem gCheck_adj (hloc : t.Local) : ∀ ℓ ∈ (gCheck L t c ht htN U hU T hT
     · exact one _
   · exact one _
 
+omit [Fintype ι] [Fintype B] in
+include ht htN hT in
+/-- The coupling gates act on neighbours if every cat qubit of the template coupled to data is a
+neighbour of its offset. -/
+theorem gCheck_couple_adj (htooth : ∀ k < t.N, ∀ o, t.sl k = some o → GridAdj (t.tpos k) o) :
+    ∀ q ∈ T, GridAdj (gPos L t c R (cat (.inl q))) (gPos L t c R (data (.inl q))) := by
+  intro q hq
+  obtain ⟨k, hk, hl, hs⟩ := Fits.exists L t c hT hq
+  have h1 : gPos L t c R (cat (.inl q)) = c + t.tpos k := by
+    simp only [gPos, ← hl, nodeOf_lab L c ht htN hk]
+  have h2 : gPos L t c R (data (.inl q)) = c + (L.dpos q - c) := by
+    simp only [gPos, add_sub_cancel]
+  rw [h1, h2, gridAdj_add]
+  exact htooth k hk _ hs
+
 end Positions
 
 /-! ### A round of cultivation from checks with the needed properties -/
