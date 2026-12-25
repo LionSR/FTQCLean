@@ -196,22 +196,10 @@ theorem surfX_inj {i i' : Fin m} {c c' : Fin (m + 1)} {k : Fin 4} {q : SQ m}
   suffices i.val = i'.val ∧ c.val = c'.val from ⟨Fin.ext this.1, Fin.ext this.2⟩
   fin_cases k <;>
     simp only [surfX, Fin.zero_eta, Fin.isValue, cons_val_zero, Option.some.injEq, Fin.mk_one,
-      cons_val_one, Fin.reduceFinMk, cons_val, Option.dite_none_right_eq_some] at h h'
-  · subst h
-    simp only [Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc] at h'
-    omega
-  · subst h
-    simp only [Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_succ] at h'
-    omega
-  · obtain ⟨hc, h⟩ := h
-    obtain ⟨hc', h'⟩ := h'
-    subst h
-    simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] at h'
-    omega
-  · obtain ⟨hc, h⟩ := h
-    obtain ⟨hc', h'⟩ := h'
-    subst h
-    simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] at h'
+      cons_val_one, Fin.reduceFinMk, cons_val, Option.dite_none_right_eq_some] at h h' <;>
+    (first | subst h | obtain ⟨⟨_, rfl⟩, _, h'⟩ := And.intro h h') <;>
+    simp only [Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc,
+      Fin.val_succ] at h' <;>
     omega
 
 theorem surfZ_inj {r r' : Fin (m + 1)} {j j' : Fin m} {k : Fin 4} {q : SQ m}
@@ -219,22 +207,10 @@ theorem surfZ_inj {r r' : Fin (m + 1)} {j j' : Fin m} {k : Fin 4} {q : SQ m}
   suffices r.val = r'.val ∧ j.val = j'.val from ⟨Fin.ext this.1, Fin.ext this.2⟩
   fin_cases k <;>
     simp only [surfZ, Fin.zero_eta, Fin.isValue, cons_val_zero, Option.some.injEq, Fin.mk_one,
-      cons_val_one, Fin.reduceFinMk, cons_val, Option.dite_none_right_eq_some] at h h'
-  · subst h
-    simp only [Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc] at h'
-    omega
-  · subst h
-    simp only [Sum.inl.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_succ] at h'
-    omega
-  · obtain ⟨hc, h⟩ := h
-    obtain ⟨hc', h'⟩ := h'
-    subst h
-    simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] at h'
-    omega
-  · obtain ⟨hc, h⟩ := h
-    obtain ⟨hc', h'⟩ := h'
-    subst h
-    simp only [Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff] at h'
+      cons_val_one, Fin.reduceFinMk, cons_val, Option.dite_none_right_eq_some] at h h' <;>
+    (first | subst h | obtain ⟨⟨_, rfl⟩, _, h'⟩ := And.intro h h') <;>
+    simp only [Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq, Fin.ext_iff, Fin.val_castSucc,
+      Fin.val_succ] at h' <;>
     omega
 
 /-- Every qubit lies in at most `4` `X`-check slots. -/

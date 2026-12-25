@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.Dual
 import FTQCLean.Stabilizer.GraphState
 import FTQCLean.Stabilizer.Hilbert.Detection
 import Mathlib.Analysis.Complex.Norm
@@ -204,49 +205,15 @@ theorem star_cwsVec_dotProduct (G : SimpleGraph ι) [DecidableRel G.Adj] (w₁ w
   · subst h
     simp [F2.vec_add_self, StabCode.star_graphState_dotProduct_self]
   · simp only [h, ↓reduceIte]
-    have hne : ∃ v : ι, w₁ v ≠ w₂ v := by
-      by_contra hall
-      push Not at hall
-      exact h (funext hall)
-    obtain ⟨v, hv⟩ := hne
+    obtain ⟨v, hv⟩ := Function.ne_iff.1 h
     have hv1 : w₁ v + w₂ v = 1 := by
-      rcases F2.eq_zero_or_eq_one (w₁ v) with h1 | h1 <;>
-        rcases F2.eq_zero_or_eq_one (w₂ v) with h2 | h2 <;>
-        simp_all
-    have hanti : Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) * Pauli.toMatrix (Pauli.graphGen G v) =
-        -(Pauli.toMatrix (Pauli.graphGen G v) * Pauli.toMatrix (Pauli.ofZ (w₁ + w₂))) := by
-      rw [Pauli.toMatrix_mul_eq_neg_iff, Symp.form_eq_add]
-      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, dotProduct_comm, hv1]
-    have hKv_fix := toMatrix_graphGen_mulVec_graphState G v
-    have hKv_herm : (Pauli.toMatrix (Pauli.graphGen G v))ᴴ =
-        Pauli.toMatrix (Pauli.graphGen G v) :=
-      (Pauli.isHermitian_toMatrix_iff.2 (Pauli.isHermitian_graphGen G v)).eq
-    have hKv_sq : Pauli.toMatrix (Pauli.graphGen G v) * Pauli.toMatrix (Pauli.graphGen G v) = 1 :=
-      Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_graphGen G v)
-    have hneg : star (StabCode.graphState G) ⬝ᵥ
-        (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G) =
-        -(star (StabCode.graphState G) ⬝ᵥ
-          (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)) := by
-      calc star (StabCode.graphState G) ⬝ᵥ
-            (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)
-          = star (Pauli.toMatrix (Pauli.graphGen G v) *ᵥ StabCode.graphState G) ⬝ᵥ
-              (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ
-                (Pauli.toMatrix (Pauli.graphGen G v) *ᵥ StabCode.graphState G)) := by
-            rw [hKv_fix]
-        _ = star (StabCode.graphState G) ⬝ᵥ
-              ((Pauli.toMatrix (Pauli.graphGen G v) *
-                (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *
-                  Pauli.toMatrix (Pauli.graphGen G v))) *ᵥ StabCode.graphState G) := by
-            rw [Matrix.mulVec_mulVec, Matrix.star_mulVec_dotProduct_mulVec, hKv_herm]
-        _ = star (StabCode.graphState G) ⬝ᵥ
-              ((-(Pauli.toMatrix (Pauli.graphGen G v) *
-                (Pauli.toMatrix (Pauli.graphGen G v) *
-                  Pauli.toMatrix (Pauli.ofZ (w₁ + w₂))))) *ᵥ StabCode.graphState G) := by
-            rw [hanti, Matrix.mul_neg]
-        _ = -(star (StabCode.graphState G) ⬝ᵥ
-              (Pauli.toMatrix (Pauli.ofZ (w₁ + w₂)) *ᵥ StabCode.graphState G)) := by
-            rw [← Matrix.mul_assoc, hKv_sq, Matrix.one_mul, Matrix.neg_mulVec, dotProduct_neg]
-    exact CharZero.eq_neg_self_iff.1 hneg
+      generalize w₁ v = a at hv ⊢
+      generalize w₂ v = b at hv ⊢
+      decide +revert
+    refine Pauli.star_dotProduct_toMatrix_mulVec_eq_zero (M := Pauli.graphGen G v) ?_
+      (toMatrix_graphGen_mulVec_graphState G v)
+    rw [Pauli.commute_iff, Symp.form_eq_add]
+    simp [GenPauli.x_toSymp, GenPauli.z_toSymp, dotProduct_comm, hv1]
 
 /-- The full family of CWS basis vectors `|w⟩_G` is linearly independent over `ℂ`. -/
 theorem linearIndependent_cwsVec (G : SimpleGraph ι) [DecidableRel G.Adj] :
@@ -640,6 +607,27 @@ theorem cwsCode_distGE_two_iff_errorGraph (G : SimpleGraph ι) [DecidableRel G.A
 
 /-! ### Additive CWS codes are stabilizer codes -/
 
+/-- If the `X` parts of the elements of a subgroup `S` of the graph state stabilizer are orthogonal
+to `C`, every `Z^w |G⟩`, `w ∈ C`, is in the code space of `S`; by dimension these states span it
+when `|C| = 2^k`. -/
+theorem codeSpace_eq_cwsCode {G : SimpleGraph ι} [DecidableRel G.Adj] {C : Finset (ι → F2)}
+    {S : StabCode ι} (hle : S ≤ StabCode.ofGraph G) (hx : ∀ P ∈ S, ∀ w ∈ C, P.x ⬝ᵥ w = 0)
+    (hcard : C.card = 2 ^ S.numLogical) : S.codeSpace = cwsCode G C := by
+  have hle_code : cwsCode G C ≤ S.codeSpace := by
+    rw [cwsCode, Submodule.span_le]
+    rintro _ ⟨w, hw, rfl⟩ P hP
+    have hcomm : Commute P (Pauli.ofZ w) := by
+      rw [Pauli.commute_iff, Symp.form_eq_add]
+      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, hx P hP w hw]
+    calc Pauli.toMatrix P *ᵥ cwsVec G w
+        = Pauli.toMatrix (P * Pauli.ofZ w) *ᵥ StabCode.graphState G := by
+          rw [cwsVec, Matrix.mulVec_mulVec, ← map_mul]
+      _ = Pauli.toMatrix (Pauli.ofZ w) *ᵥ (Pauli.toMatrix P *ᵥ StabCode.graphState G) := by
+          rw [hcomm.eq, map_mul, Matrix.mulVec_mulVec]
+      _ = cwsVec G w := by rw [StabCode.graphState_mem_codeSpace G P (hle hP)]; rfl
+  exact (Submodule.eq_of_le_of_finrank_eq hle_code
+    (by rw [finrank_cwsCode, S.finrank_codeSpace, hcard])).symm
+
 /-- When the classical binary code `C` is an `F2`-linear subspace (`0 ∈ C` and closed under `+`),
 the CWS code `cwsCode G C` is the code space of a genuine stabilizer code `S : StabCode ι`. -/
 theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj]
@@ -647,7 +635,7 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
     (hadd : ∀ w₁ ∈ C, ∀ w₂ ∈ C, w₁ + w₂ ∈ C) :
     ∃ S : StabCode ι, S.codeSpace = cwsCode G C := by
   classical
-  let W : Submodule F2 (ι → F2) :=
+  let W : LinearCode F2 ι :=
     { carrier := (C : Set (ι → F2))
       zero_mem' := h0
       add_mem' := fun {a b} ha hb => hadd a ha b hb
@@ -655,16 +643,6 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
         rcases F2.eq_zero_or_eq_one c with rfl | rfl
         · simpa using h0
         · simpa using hx }
-  let B : LinearMap.BilinForm F2 (ι → F2) :=
-    LinearMap.mk₂ F2 (fun x y => x ⬝ᵥ y)
-      (fun _ _ _ => add_dotProduct _ _ _)
-      (fun _ _ _ => smul_dotProduct _ _ _)
-      (fun _ _ _ => dotProduct_add _ _ _)
-      (fun _ _ _ => dotProduct_smul _ _ _)
-  have hB : B.Nondegenerate := by
-    have hl : ∀ x : ι → F2, (∀ y, x ⬝ᵥ y = 0) → x = 0 := fun x hx => funext fun i => by
-      simpa [dotProduct_single] using hx (Pi.single i 1)
-    exact ⟨hl, fun y hy => hl y fun x => by rw [dotProduct_comm]; exact hy x⟩
   let H : Subgroup (Pauli ι) :=
     { carrier := {P | P ∈ StabCode.ofGraph G ∧ ∀ w ∈ C, P.x ⬝ᵥ w = 0}
       one_mem' := ⟨one_mem _, fun _ _ => by simp⟩
@@ -675,34 +653,15 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
         ⟨inv_mem hP.1, fun w hw => by rw [Pauli.inv_x]; exact hP.2 w hw⟩ }
   let S : StabCode ι := ⟨H, fun h => (StabCode.ofGraph G).neg_one_notMem h.1⟩
   have hle_graph : S ≤ StabCode.ofGraph G := fun _ hP => hP.1
-  let f : S.hat →ₗ[F2] B.orthogonal W :=
-    { toFun := fun v =>
-        ⟨Symp.x v.val, fun w hw => by
-          obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.property
-          change w ⬝ᵥ Symp.x v.val = 0
-          rw [← hPv, GenPauli.x_toSymp, dotProduct_comm]
-          exact hP.2 w hw⟩
-      map_add' := fun _ _ => by ext; simp
-      map_smul' := fun _ _ => by ext; simp }
-  have hf_inj : Function.Injective f := by
-    intro v₁ v₂ hEq
-    have hx : Symp.x (v₁.val - v₂.val) = 0 := by
-      rw [map_sub, sub_eq_zero]
-      exact congrArg Subtype.val hEq
-    have hmem : v₁.val - v₂.val ∈ (StabCode.ofGraph G).hat :=
-      StabCode.hat_mono hle_graph (sub_mem v₁.property v₂.property)
-    rw [(StabCode.isBasis_graphGen_ofGraph G).isGeneratedBy.hat_eq,
-      Submodule.mem_span_range_iff_exists_fun] at hmem
-    obtain ⟨c, hc⟩ := hmem
-    have hc0 : c = 0 := funext fun j => by
-      have hj := congrFun (congrArg Symp.x hc) j
-      rw [hx] at hj
-      simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        GenPauli.x_toSymp, Pauli.graphGen_x, Pi.single_apply, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at hj
-      exact hj
-    have hv0 : v₁.val - v₂.val = 0 := by rw [← hc, hc0]; simp
-    exact Subtype.ext (sub_eq_zero.1 hv0)
+  -- the `X` part identifies the classes of `S` with the dual code of `C`
+  let f : S.hat →ₗ[F2] W.dual :=
+    (Symp.x.domRestrict S.hat).codRestrict W.dual fun v => LinearCode.mem_dual.2 fun w hw => by
+      obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.property
+      rw [LinearMap.domRestrict_apply, ← hPv, GenPauli.x_toSymp, dotProduct_comm]
+      exact hP.2 w hw
+  have hf_inj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv =>
+    Subtype.ext (StabCode.eq_zero_of_mem_hat_ofGraph G (StabCode.hat_mono hle_graph v.property)
+      (congrArg Subtype.val hv))
   have hf_surj : Function.Surjective f := by
     rintro ⟨x, hx⟩
     have hP_mem : graphProd G x ∈ S := by
@@ -710,36 +669,19 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
       rw [graphProd_x, dotProduct_comm]
       exact hx w hw
     refine ⟨⟨(graphProd G x).toSymp, StabCode.toSymp_mem_hat hP_mem⟩, Subtype.ext ?_⟩
-    simp [f]
-  have hrank : S.rank = Module.finrank F2 (B.orthogonal W) :=
-    (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).finrank_eq
-  have hdim_sum := LinearMap.BilinForm.finrank_add_finrank_orthogonal_of_nondegenerate hB W
-  rw [Module.finrank_fintype_fun_eq_card] at hdim_sum
+    exact graphProd_x G x
   have hnum : S.numLogical = Module.finrank F2 W := by
     have h1 := S.rank_add_numLogical
+    have h2 : S.rank = Module.finrank F2 W.dual :=
+      (LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).finrank_eq
+    have h3 := LinearCode.finrank_dual_add_finrank W
     omega
   have hcard : C.card = 2 ^ Module.finrank F2 W := by
     have hWcard : Fintype.card W = C.card := by
       rw [← Fintype.card_coe C]
       exact Fintype.card_congr (Equiv.refl _)
     rw [← hWcard, Module.card_eq_pow_finrank (K := F2), ZMod.card]
-  have hle_code : cwsCode G C ≤ S.codeSpace := by
-    rw [cwsCode, Submodule.span_le]
-    rintro _ ⟨w, hw, rfl⟩ P hP
-    have hcomm : Commute P (Pauli.ofZ w) := by
-      rw [Pauli.commute_iff, Symp.form_eq_add]
-      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, hP.2 w hw]
-    calc Pauli.toMatrix P *ᵥ cwsVec G w
-        = Pauli.toMatrix (P * Pauli.ofZ w) *ᵥ StabCode.graphState G := by
-          rw [cwsVec, Matrix.mulVec_mulVec, ← map_mul]
-      _ = Pauli.toMatrix (Pauli.ofZ w * P) *ᵥ StabCode.graphState G := by rw [hcomm.eq]
-      _ = Pauli.toMatrix (Pauli.ofZ w) *ᵥ
-            (Pauli.toMatrix P *ᵥ StabCode.graphState G) := by
-          rw [map_mul, Matrix.mulVec_mulVec]
-      _ = cwsVec G w := by rw [StabCode.graphState_mem_codeSpace G P hP.1]; rfl
-  have hfinrank : Module.finrank ℂ (cwsCode G C) = Module.finrank ℂ S.codeSpace := by
-    rw [finrank_cwsCode, S.finrank_codeSpace, hnum, hcard]
-  exact ⟨S, (Submodule.eq_of_le_of_finrank_eq hle_code hfinrank).symm⟩
+  exact ⟨S, codeSpace_eq_cwsCode hle_graph (fun _ hP => hP.2) (hcard.trans (by rw [hnum]))⟩
 
 /-- Additive CWS codes (where `C` is a binary linear subspace) are stabilizer codes. -/
 theorem isStabilizerCode_cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj]

@@ -146,17 +146,12 @@ theorem bonami_sum : ∀ {n d : ℕ} {f : (Fin n → Bool) → ℝ}, IsDeg d f �
     have h9 : (9 : ℝ) ^ (e + 1) = 9 * q := by rw [pow_succ]; ring
     rw [h9] at hP ⊢
     have hXb : 2 ^ n * X ≤ 3 * q * A * B := by
-      have h1 : (2 ^ n * X) ^ 2 ≤ (3 * q * A * B) ^ 2 := by
-        have : (2 ^ n * X) ^ 2 ≤ (2 ^ n * P) * (2 ^ n * Q) := by
-          have := mul_le_mul_of_nonneg_left hCS (sq_nonneg ((2 : ℝ) ^ n))
-          calc (2 ^ n * X) ^ 2 = ((2 : ℝ) ^ n) ^ 2 * X ^ 2 := by ring
-            _ ≤ ((2 : ℝ) ^ n) ^ 2 * (P * Q) := this
-            _ = (2 ^ n * P) * (2 ^ n * Q) := by ring
-        calc (2 ^ n * X) ^ 2 ≤ (2 ^ n * P) * (2 ^ n * Q) := this
-          _ ≤ (9 * q * A ^ 2) * (q * B ^ 2) := by
-            apply mul_le_mul hP hQ (by positivity) (by positivity)
-          _ = (3 * q * A * B) ^ 2 := by ring
-      exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 h1
+      refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
+      calc (2 ^ n * X) ^ 2 = ((2 : ℝ) ^ n) ^ 2 * X ^ 2 := by ring
+        _ ≤ ((2 : ℝ) ^ n) ^ 2 * (P * Q) := by gcongr
+        _ = (2 ^ n * P) * (2 ^ n * Q) := by ring
+        _ ≤ (9 * q * A ^ 2) * (q * B ^ 2) := mul_le_mul hP hQ (by positivity) (by positivity)
+        _ = (3 * q * A * B) ^ 2 := by ring
     nlinarith
 
 /-- The uniform expectation over the cube. -/

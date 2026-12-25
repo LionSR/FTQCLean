@@ -332,62 +332,16 @@ theorem le_card_weights (hζ : IsPrimitiveRoot ζ p)
       have h2 := hammingDist_triangle c z c₀
       rw [hammingDist_comm c z, hammingDist_comm z c₀, hzc₀] at h2
       omega
-  set W := weights ζ C
-  have h0W : 0 ∉ W := by
-    rw [mem_weights]
-    rintro ⟨u, hu, -, h⟩
-    exact hu (hammingNorm_eq_zero.1 h)
-  set M : ℕ → ℂ := fun w =>
-    ∑ u ∈ univ.filter (hammingNorm · = w), fourier ζ C u * ψ ζ (-z ⬝ᵥ u) with hM
-  have hMout : ∀ w ∉ insert 0 W, M w = 0 := by
-    intro w hw
-    refine sum_eq_zero fun u hu => ?_
-    have huw := (mem_filter.1 hu).2
-    by_cases hu0 : u = 0
-    · exfalso
-      rw [hu0, hammingNorm_zero] at huw
-      exact hw (huw ▸ mem_insert_self _ _)
-    · have : fourier ζ C u = 0 := by
-        by_contra hf
-        exact hw (mem_insert_of_mem (mem_weights.2 ⟨u, hu0, hf, huw⟩))
-      rw [this, zero_mul]
-  have hmom : ∀ i < #(insert 0 W), ∑ w ∈ insert 0 W, M w * (w.choose i : ℂ) = 0 := by
-    intro i hi
-    rw [card_insert_of_notMem h0W] at hi
-    have hzi : ∀ c ∈ C, i < hammingDist z c := fun c hc => by
-      have := hz c hc
-      omega
-    have key := sum_fourier_choose hζ hzi
-    have hsub : insert 0 W ⊆ range (Fintype.card ι + 1) := by
-      intro w hw
-      rcases mem_insert.1 hw with rfl | hw
-      · simp
-      · obtain ⟨u, -, -, rfl⟩ := mem_weights.1 hw
-        exact mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)
-    rw [sum_subset hsub fun w _ hw => by rw [hMout w hw, zero_mul]]
-    rw [← sum_fiberwise_of_maps_to (s := univ) (g := hammingNorm)
-      (t := range (Fintype.card ι + 1))
-      fun u _ => mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)] at key
-    rw [← key]
-    refine sum_congr rfl fun w _ => ?_
-    rw [hM, sum_mul]
-    refine sum_congr rfl fun u hu => ?_
-    rw [(mem_filter.1 hu).2]
-    ring
-  have := AssmusMattson.eq_zero_of_sum_choose (insert 0 W) M hmom 0 (mem_insert_self _ _)
-  have h1 : M 0 = (#C : ℂ) := by
-    rw [hM]
-    have : (univ.filter fun u : ι → ZMod p => hammingNorm u = 0) = {0} := by
-      ext u
-      simp
-    simp only
-    rw [this, sum_singleton, dotProduct_zero, ψ_zero, mul_one, fourier]
-    simp
-  rw [h1] at this
-  have hC : (#C : ℂ) ≠ 0 := by
-    rw [Nat.cast_ne_zero]
-    exact card_ne_zero_of_mem hc₀
-  exact hC this
+  have h := AssmusMattson.eq_zero_of_sum_mul_choose (N := hammingNorm) (u₀ := (0 : ι → ZMod p))
+    (fun _ => hammingNorm_eq_zero) (fun u => fourier ζ C u * ψ ζ (-z ⬝ᵥ u)) (W := weights ζ C)
+    (fun h => ?_) (fun u hu h => mem_weights.2 ⟨u, hu, left_ne_zero_of_mul h, rfl⟩) fun i hi => ?_
+  · simp only [fourier, dotProduct_zero, ψ_zero, mul_one, sum_const, nsmul_eq_mul,
+      Nat.cast_eq_zero] at h
+    exact card_ne_zero_of_mem hc₀ h
+  · obtain ⟨u, hu, -, hu0⟩ := mem_weights.1 h
+    exact hu (hammingNorm_eq_zero.1 hu0)
+  · simp only [mul_right_comm _ (ψ ζ _)]
+    exact sum_fourier_choose hζ fun c hc => (hi.trans_lt hlt).trans_le (hz c hc)
 
 omit [DecidableEq ι] in
 /-- **Lloyd's theorem over `𝔽_p`.** A perfect `e`-error-correcting code of length `n ≥ e` over

@@ -549,30 +549,18 @@ theorem traceDistance_cipherState_le [Nonempty K] {V : K → Matrix c m ℂ}
       simp only [χ, mulVec_smul, mulVec_add]
     have hcv' : V κ *ᵥ χ' = (s : ℂ) • (V κ *ᵥ ψ - V κ *ᵥ φ) := by
       simp only [χ', mulVec_smul, mulVec_sub]
-    have hUa : ∀ x : c → ℂ, star x ⬝ᵥ x = 1 →
-        (star x ⬝ᵥ (U *ᵥ x)).re = 1 - 2 * (star x ⬝ᵥ (P *ᵥ x)).re := by
+    have hUa : ∀ x : m → ℂ, star x ⬝ᵥ x = 1 → (star (V κ *ᵥ x) ⬝ᵥ (U *ᵥ (V κ *ᵥ x))).re =
+        1 - 2 * (star (V κ *ᵥ x) ⬝ᵥ (P *ᵥ (V κ *ᵥ x))).re := by
       intro x hx
-      simp only [U, sub_mulVec, one_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul, hx,
-        smul_eq_mul, Complex.sub_re, Complex.one_re]
-      rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, Complex.re_ofReal_mul]
-    have hna := star_mulVec_dotProduct_mulVec_of_isometry (hV κ) ψ ψ
-    have hnb := star_mulVec_dotProduct_mulVec_of_isometry (hV κ) φ φ
-    rw [hψ] at hna
-    rw [hφ] at hnb
-    rw [hUa _ hna, hUa _ hnb, hs2] at hre
-    rw [hcv, hcv']
-    have hle : (star ((s : ℂ) • (V κ *ᵥ ψ - V κ *ᵥ φ)) ⬝ᵥ
-        (U *ᵥ ((s : ℂ) • (V κ *ᵥ ψ + V κ *ᵥ φ)))).re ^ 2 ≤
-        ‖star ((s : ℂ) • (V κ *ᵥ ψ - V κ *ᵥ φ)) ⬝ᵥ
-          (U *ᵥ ((s : ℂ) • (V κ *ᵥ ψ + V κ *ᵥ φ)))‖ ^ 2 := by
-      have := Complex.abs_re_le_norm (star ((s : ℂ) • (V κ *ᵥ ψ - V κ *ᵥ φ)) ⬝ᵥ
-        (U *ᵥ ((s : ℂ) • (V κ *ᵥ ψ + V κ *ᵥ φ))))
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) this 2
-    rw [hre] at hle
-    have : (1 / 2 * (1 - 2 * pa κ - (1 - 2 * pb κ))) ^ 2 = (pa κ - pb κ) ^ 2 := by ring
-    rw [this] at hle
-    exact hle
+      rw [sub_mulVec, one_mulVec, smul_mulVec, dotProduct_sub, dotProduct_smul,
+        star_mulVec_dotProduct_mulVec_of_isometry (hV κ), hx]
+      simp
+    rw [hcv, hcv', ← sq_abs]
+    calc |pa κ - pb κ| ^ 2 = |(star ((s : ℂ) • (V κ *ᵥ ψ - V κ *ᵥ φ)) ⬝ᵥ
+          (U *ᵥ ((s : ℂ) • (V κ *ᵥ ψ + V κ *ᵥ φ)))).re| ^ 2 := by
+          rw [hre, hUa _ hψ, hUa _ hφ, hs2, sq_abs, sq_abs]
+          ring
+      _ ≤ _ := pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_re_le_norm _) 2
   -- average and Jensen
   have hsecU := hsec U (by rw [hUH, hUU]) (by rw [hUH, hUU]) χ hχ1
   have havg : (Fintype.card K : ℝ)⁻¹ * ∑ κ, (pa κ - pb κ) ^ 2 ≤ ε :=

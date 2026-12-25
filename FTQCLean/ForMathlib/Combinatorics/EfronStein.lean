@@ -131,6 +131,13 @@ theorem E_mono {n : ℕ} (hr0 : ∀ c, 0 ≤ r c) {f g : (Fin n → α) → ℝ}
     E r f ≤ E r g :=
   sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (h x) (prod_nonneg fun _ _ => hr0 _)
 
+theorem E_smul {n : ℕ} (a : ℝ) (g : (Fin n → α) → ℝ) : E r (fun x => a * g x) = a * E r g := by
+  simp only [E, mul_sum]; exact sum_congr rfl fun x _ => by ring
+
+theorem E_nonneg {n : ℕ} (hr0 : ∀ c, 0 ≤ r c) {f : (Fin n → α) → ℝ} (h : ∀ x, 0 ≤ f x) :
+    0 ≤ E r f :=
+  sum_nonneg fun x _ => mul_nonneg (prod_nonneg fun _ _ => hr0 _) (h x)
+
 theorem E_sum {n : ℕ} {ι : Type*} (s : Finset ι) (f : ι → (Fin n → α) → ℝ) :
     E r (fun x => ∑ i ∈ s, f i x) = ∑ i ∈ s, E r (f i) := by
   simp only [E, mul_sum]

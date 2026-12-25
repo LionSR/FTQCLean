@@ -192,37 +192,11 @@ theorem exists_subcode (S : StabCode ι) (hk : 1 ≤ S.numLogical) {d : ℕ} (hS
   obtain ⟨L, hL, hLS⟩ := exists_mem_notMem_of_lt hlt
   set V := S.hat ⊔ Submodule.span F2 {L}
   have hVdual : Symp.dual V ≤ Symp.dual S.hat := Symp.dual_le_dual le_sup_left
-  have hV : Symp.IsIsotropic V := by
-    rw [Symp.isIsotropic_iff_le_dual]
-    refine sup_le ?_ ?_
-    · intro w hw
-      have hw' := Symp.mem_dual.1 (Symp.isIsotropic_iff_le_dual.1 S.isIsotropic_hat hw)
-      rw [Symp.mem_dual]
-      intro v hv
-      obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hb
-      rw [map_add, LinearMap.add_apply, hw' a ha, map_smul, LinearMap.smul_apply,
-        Symp.form_eq_zero_comm.1 (Symp.mem_dual.1 hL w hw), smul_zero, add_zero]
-    · rw [Submodule.span_singleton_le_iff_mem, Symp.mem_dual]
-      intro v hv
-      obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hb
-      rw [map_add, LinearMap.add_apply, Symp.mem_dual.1 hL a ha, map_smul,
-        LinearMap.smul_apply, Symp.form_self, smul_zero, add_zero]
+  have hV : Symp.IsIsotropic V :=
+    S.isIsotropic_hat.sup_span_singleton Symp.form_isRefl hL (Symp.form_self L)
   refine ⟨ofHat V hV, ?_, ?_⟩
   · have h1 := numLogical_ofHat V hV
-    have h2 : finrank F2 V = finrank F2 S.hat + 1 := by
-      have := Submodule.finrank_sup_add_finrank_inf_eq S.hat (Submodule.span F2 {L})
-      have hinf : S.hat ⊓ Submodule.span F2 {L} = ⊥ := by
-        rw [eq_bot_iff]
-        rintro x ⟨hx, hxL⟩
-        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hxL
-        by_cases hc : c = 0
-        · simp [hc]
-        · exact absurd ((S.hat.smul_mem_iff hc).1 hx) hLS
-      have hL0 : L ≠ 0 := fun h => hLS (h ▸ S.hat.zero_mem)
-      rw [hinf, finrank_bot, finrank_span_singleton hL0] at this
-      omega
+    have h2 : finrank F2 V = finrank F2 S.hat + 1 := Submodule.finrank_sup_span_singleton hLS
     omega
   · rw [distGE_iff_symp] at *
     rw [hat_ofHat]

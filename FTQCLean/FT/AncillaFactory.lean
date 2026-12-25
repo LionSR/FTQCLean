@@ -235,26 +235,48 @@ theorem expected_attemptsUsed_le (hp : ∀ i, IsFactory (p i) a ε) (ha : 0 < a)
         have : 0 ≤ (1 - a) ^ r := pow_nonneg (by linarith) r
         linarith
 
-/-- The first accepted attempt is unique: the indicator of "the first accepted attempt is `j`
-with outcome `o`" summed over `j` is the indicator of delivering `o`. -/
-theorem deliversBad_iff_unique (ω : Fin r → Outcome) :
-    (if DeliversBad ω then (1 : ℝ) else 0) =
-      ∑ j, if (∀ i < j, ω i = none) ∧ ω j = some false then 1 else 0 := by
-  by_cases h : DeliversBad ω
-  · obtain ⟨j, hj, hjb⟩ := h
-    rw [ite_eq_left ⟨j, hj, hjb⟩, sum_eq_single j]
-    · rw [ite_eq_left ⟨hj, hjb⟩]
-    · intro k _ hkj
-      rw [ite_eq_right]
-      rintro ⟨hk, hkb⟩
-      rcases lt_or_gt_of_ne hkj with hlt | hlt
-      · rw [hj k hlt] at hkb; exact Option.some_ne_none _ hkb.symm
-      · rw [hk j hlt] at hjb; exact Option.some_ne_none _ hjb.symm
-    · intro hj'; exact absurd (mem_univ j) hj'
-  · rw [ite_eq_right h]
-    refine (sum_eq_zero fun j _ => ?_).symm
-    rw [ite_eq_right]
-    exact fun hj => h ⟨j, hj.1, hj.2⟩
+/-- The first accepted attempt is unique: the indicator of "the first accepted attempt has its
+outcome in `X`" is the sum over `j` of the indicators of "the attempts before `j` are rejected and
+the outcome of `j` is in `X`". -/
+theorem ite_exists_first (X : Outcome → Prop) [DecidablePred X] (hX : ¬ X none)
+    (ω : Fin r → Outcome) :
+    (if ∃ j, (∀ i < j, ω i = none) ∧ X (ω j) then (1 : ℝ) else 0) =
+      ∑ j, if (∀ i < j, ω i = none) ∧ X (ω j) then 1 else 0 := by
+  split_ifs with h
+  · obtain ⟨j, hj⟩ := h
+    rw [Fintype.sum_eq_single j fun k hkj => ite_eq_right ?_, ite_eq_left hj]
+    rintro ⟨hk, hkX⟩
+    rcases lt_or_gt_of_ne hkj with hlt | hlt
+    · exact hX (hj.1 k hlt ▸ hkX)
+    · exact hX (hk j hlt ▸ hj.2)
+  · exact (sum_eq_zero fun j _ => ite_eq_right fun hj => h ⟨j, hj⟩).symm
+
+/-- The probability that the first accepted attempt has its outcome in `X`. -/
+theorem prob_first (hp1 : ∀ i, ∑ o, p i o = 1) (X : Outcome → Prop) [DecidablePred X]
+    (hX : ¬ X none) :
+    ∑ ω with ∃ j, (∀ i < j, ω i = none) ∧ X (ω j), runWeight p ω =
+      ∑ j, (∏ i with i < j, p i none) * ∑ o with X o, p j o := by
+  have hj : ∀ j : Fin r, ∑ ω with (∀ i < j, ω i = none) ∧ X (ω j), runWeight p ω =
+      (∏ i with i < j, p i none) * ∑ o with X o, p j o := by
+    intro j
+    rw [sum_runWeight_of_iff p (fun i x => (i < j → x = none) ∧ (i = j → X x)) _ fun ω =>
+      ⟨fun h i => ⟨h.1 i, fun hij => hij ▸ h.2⟩, fun h => ⟨fun i => (h i).1, (h j).2 rfl⟩⟩]
+    have hg : ∀ i, (∑ x with (i < j → x = none) ∧ (i = j → X x), p i x) =
+        (if i < j then p i none else 1) * if i = j then ∑ o with X o, p i o else 1 := by
+      intro i
+      rcases lt_trichotomy i j with h | rfl | h
+      · simp [h, h.ne, sum_filter]
+      · simp
+      · simp [h.not_gt, h.ne', hp1 i]
+    rw [prod_congr rfl fun i _ => hg i, prod_mul_distrib, prod_filter]
+    simp
+  calc _ = ∑ ω, runWeight p ω * ∑ j, if (∀ i < j, ω i = none) ∧ X (ω j) then 1 else 0 := by
+        rw [sum_filter]
+        exact sum_congr rfl fun ω _ => by rw [← ite_exists_first X hX, mul_ite, mul_one, mul_zero]
+    _ = ∑ j, ∑ ω with (∀ i < j, ω i = none) ∧ X (ω j), runWeight p ω := by
+        simp only [mul_sum, mul_ite, mul_one, mul_zero, sum_filter]
+        exact sum_comm
+    _ = _ := sum_congr rfl fun j _ => hj j
 
 /-- **The delivered ancilla is bad with probability at most `ε`.** If, at every attempt, a bad
 ancilla is accepted with probability at most `ε` times the acceptance probability (the output
@@ -264,98 +286,18 @@ protocol is bad with probability at most `ε` times the probability of success, 
 theorem prob_deliversBad_le (hp : ∀ i, IsFactory (p i) a ε) :
     ∑ ω with DeliversBad ω, runWeight p ω ≤ ε * ∑ ω with Succeeds ω, runWeight p ω := by
   have hp1 : ∀ i, ∑ o, p i o = 1 := fun i => (hp i).sum_eq_one
-  -- the probability that the first acceptance is at `j` with outcome `o`
-  have hfirst : ∀ (j : Fin r) (o : Bool),
-      ∑ ω with (∀ i < j, ω i = none) ∧ ω j = some o, runWeight p ω =
-        (∏ i with i < j, p i none) * p j (some o) := by
-    intro j o
-    have h := sum_runWeight_of_iff p (fun i x => (i < j → x = none) ∧ (i = j → x = some o))
-      (fun ω => (∀ i < j, ω i = none) ∧ ω j = some o) fun ω => by
-        constructor
-        · rintro ⟨h1, h2⟩ i; exact ⟨h1 i, fun hij => hij ▸ h2⟩
-        · intro hω; exact ⟨fun i hi => (hω i).1 hi, (hω j).2 rfl⟩
-    have hg : ∀ i, (∑ x with (i < j → x = none) ∧ (i = j → x = some o), p i x) =
-        if i < j then p i none else if i = j then p i (some o) else 1 := by
-      intro i
-      by_cases hi : i < j
-      · rw [ite_eq_left hi, sum_filter, Fintype.sum_eq_single none]
-        · simp [hi, ne_of_lt hi]
-        · intro x hx; rw [ite_eq_right]; exact fun h => hx (h.1 hi)
-      · rw [ite_eq_right hi]
-        by_cases hij : i = j
-        · subst hij
-          rw [ite_eq_left rfl, sum_filter, Fintype.sum_eq_single (some o)]
-          · simp
-          · intro x hx; rw [ite_eq_right]; exact fun h => hx (h.2 rfl)
-        · rw [ite_eq_right hij]
-          simp [hi, hij, hp1 i]
-    rw [h, prod_congr rfl fun i _ => hg i, prod_ite]
-    congr 1
-    rw [prod_eq_single j]
-    · simp
-    · intro i _ hij; rw [ite_eq_right hij]
-    · intro hj; simp at hj
-  -- the probability of success, decomposed by the first acceptance
-  have hsucc : ∑ ω with Succeeds ω, runWeight p ω =
-      ∑ j, (∏ i with i < j, p i none) * (p j (some true) + p j (some false)) := by
-    have hind : ∀ ω : Fin r → Outcome, (if Succeeds ω then (1 : ℝ) else 0) =
-        ∑ j, ∑ o : Bool, if (∀ i < j, ω i = none) ∧ ω j = some o then 1 else 0 := by
-      intro ω
-      by_cases h : Succeeds ω
-      · obtain ⟨j, hj, hmin⟩ : ∃ j, ω j ≠ none ∧ ∀ i < j, ω i = none := by
-          classical
-          let s := univ.filter fun i => ω i ≠ none
-          have hs : s.Nonempty := by
-            obtain ⟨i, hi⟩ := h; exact ⟨i, by simp [s, hi]⟩
-          refine ⟨s.min' hs, (mem_filter.1 (s.min'_mem hs)).2, fun i hi => ?_⟩
-          by_contra hne
-          exact absurd (s.min'_le i (by simp [s, hne])) (not_le.2 hi)
-        obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.1 hj
-        rw [ite_eq_left h, sum_eq_single j, sum_eq_single b]
-        · rw [ite_eq_left ⟨hmin, hb⟩]
-        · intro o _ hob; rw [ite_eq_right]; intro h'
-          rw [hb] at h'; exact hob (Option.some_injective _ h'.2).symm
-        · intro h'; exact absurd (mem_univ b) h'
-        · intro k _ hkj
-          refine sum_eq_zero fun o _ => ?_
-          rw [ite_eq_right]
-          rintro ⟨hk, hko⟩
-          rcases lt_or_gt_of_ne hkj with hlt | hlt
-          · rw [hmin k hlt] at hko; exact Option.some_ne_none _ hko.symm
-          · exact hj (hk j hlt)
-        · intro h'; exact absurd (mem_univ j) h'
-      · rw [ite_eq_right h]
-        simp only [Succeeds, not_exists, not_not] at h
-        refine (sum_eq_zero fun j _ => sum_eq_zero fun o _ => ?_).symm
-        rw [ite_eq_right]
-        exact fun h' => Option.some_ne_none _ (h'.2.symm.trans (h j))
-    calc ∑ ω with Succeeds ω, runWeight p ω
-        = ∑ ω, runWeight p ω * (if Succeeds ω then 1 else 0) := by
-          rw [sum_filter]; simp
-      _ = ∑ j, ∑ o : Bool, ∑ ω with (∀ i < j, ω i = none) ∧ ω j = some o, runWeight p ω := by
-          simp only [hind, mul_sum, sum_filter, mul_ite, mul_one, mul_zero]
-          rw [sum_comm]
-          refine sum_congr rfl fun j _ => ?_
-          rw [sum_comm]
-      _ = ∑ j, (∏ i with i < j, p i none) * (p j (some true) + p j (some false)) := by
-          refine sum_congr rfl fun j _ => ?_
-          rw [Fintype.sum_bool, hfirst, hfirst, mul_add]
-  have hbad : ∑ ω with DeliversBad ω, runWeight p ω =
-      ∑ j, (∏ i with i < j, p i none) * p j (some false) := by
-    calc ∑ ω with DeliversBad ω, runWeight p ω
-        = ∑ ω, runWeight p ω * (if DeliversBad ω then 1 else 0) := by
-          rw [sum_filter]; simp
-      _ = ∑ j, ∑ ω with (∀ i < j, ω i = none) ∧ ω j = some false, runWeight p ω := by
-          simp only [deliversBad_iff_unique, mul_sum, sum_filter, mul_ite, mul_one, mul_zero]
-          rw [sum_comm]
-      _ = _ := sum_congr rfl fun j _ => hfirst j false
-  rw [hbad, hsucc, mul_sum]
+  have hbad := prob_first hp1 (· = some false) (by simp)
+  have hsucc := prob_first hp1 (· ≠ none) (by simp)
+  rw [filter_congr fun ω _ => show (∃ j, (∀ i < j, ω i = none) ∧ ω j ≠ none) ↔ Succeeds ω from
+    ⟨fun ⟨j, _, hj⟩ => ⟨j, hj⟩, fun h => by
+      obtain ⟨j, hj, hmin⟩ := wellFounded_lt.has_min {i | ω i ≠ none} h
+      exact ⟨j, fun i hi => not_not.1 fun hne => hmin i hne hi, hj⟩⟩] at hsucc
+  refine hbad.trans_le ?_
+  rw [hsucc, mul_sum]
   refine sum_le_sum fun j _ => ?_
-  have hprod : 0 ≤ ∏ i with i < j, p i none := prod_nonneg fun i _ => (hp i).nonneg none
-  calc (∏ i with i < j, p i none) * p j (some false)
-      ≤ (∏ i with i < j, p i none) * (ε * (p j (some true) + p j (some false))) :=
-        mul_le_mul_of_nonneg_left (hp j).bad_le hprod
-    _ = ε * ((∏ i with i < j, p i none) * (p j (some true) + p j (some false))) := by ring
+  rw [mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => (hp i).nonneg none)
+  simpa [sum_filter, Fintype.sum_option] using (hp j).bad_le
 
 /-- The delivered ancilla is bad with probability at most `ε`. -/
 theorem prob_deliversBad_le' (hp : ∀ i, IsFactory (p i) a ε) (hε : 0 ≤ ε) :

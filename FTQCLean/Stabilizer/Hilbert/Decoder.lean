@@ -257,13 +257,7 @@ theorem projMatrix_errorSpace (r : ℕ) :
       rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hDv, Matrix.mulVec_mulVec,
         F.embed_mul_conjTranspose z, Matrix.one_mulVec]
     exact fun ψ hψ => hle hψ
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine eq_of_forall_star_dotProduct_eq ((S.errorSpace r).projMatrix_mulVec_mem φ) (hP_mem φ)
-    fun ψ hψ => ?_
-  rw [(S.errorSpace r).star_dotProduct_projMatrix_mulVec hψ, Matrix.star_dotProduct_mulVec,
-    hP_herm.eq, hP_fix ψ hψ]
+  exact (Submodule.eq_projMatrix_of_isHermitian hP_herm hP_mem hP_fix).symm
 
 end Frame
 

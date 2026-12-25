@@ -355,19 +355,11 @@ theorem exists_numLogical_eq_sum_sum_confusable_le {κ : Type} [Fintype κ] {k :
   have hpair : ∀ e f : Symp ι F2, (#(𝒞.filter (P e f)) : ℝ) * 2 ^ n ≤ #𝒞 * 2 ^ k := by
     intro e f
     by_cases hfe : f - e = 0
-    · have : 𝒞.filter (P e f) = ∅ := by
-        refine Finset.filter_eq_empty_iff.2 fun S _ h ↦ h.2 ?_
-        rw [hfe]
-        exact zero_mem _
-      rw [this, card_empty, Nat.cast_zero, zero_mul]
+    · rw [Finset.filter_eq_empty_iff.2 fun S _ h ↦ h.2 (hfe ▸ zero_mem _), card_empty,
+        Nat.cast_zero, zero_mul]
       positivity
-    · have h := card_logical_mul_le hk hfe
-      have hc : #(𝒞.filter (P e f)) = Nat.card {S : StabCode ι //
-          S.numLogical = k ∧ f - e ∈ Symp.dual S.hat ∧ f - e ∉ S.hat} := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, h𝒞def, Finset.filter_filter]
-        rfl
-      rw [hc, h𝒞]
-      exact h
+    · simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype, h𝒞def, hPdef,
+        Finset.filter_filter, Submodule.mem_toAddSubgroup] using card_logical_mul_le hk hfe
   have hsum : ∀ s e, (∑ S ∈ 𝒞, (confusableCount S.hat.toAddSubgroup
       (Symp.dual S.hat).toAddSubgroup (T s) e : ℝ)) ≤ B * #𝒞 * 2 ^ k / 2 ^ n := by
     intro s e

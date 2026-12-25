@@ -646,17 +646,10 @@ variable {σ : State V}
 theorem inv_augment (hinv : Inv E w σ) {M' : Finset (Sym2 V)} (hm : IsMatching E M')
     (ht : ∀ e ∈ M', Tight w σ e) (hf : ∀ B ∈ σ.Ω, Fits M' B (σ.cyc B)) :
     Inv E w { σ with M := M', O := ∅, I := ∅ } where
+  __ := hinv
   matching := hm
-  x_nonneg := hinv.x_nonneg
-  z_nonneg := hinv.z_nonneg
-  feasible := hinv.feasible
   tight := ht
-  wf := hinv.wf
   fits := hf
-  S_cover := hinv.S_cover
-  S_disj := hinv.S_disj
-  S_node := hinv.S_node
-  inS := hinv.inS
   O_sub := empty_subset _
   I_sub := empty_subset _
   OI := by simp
@@ -669,17 +662,7 @@ theorem inv_augment (hinv : Inv E w σ) {M' : Finset (Sym2 V)} (hm : IsMatching 
 theorem inv_reroot (hinv : Inv E w σ) {r' : V} (hr' : r' ∉ cover σ.M)
     {X : Finset V} (hX : X ∈ σ.S) (hrX : r' ∈ X) :
     Inv E w { σ with r := r', O := {X}, I := ∅ } where
-  matching := hinv.matching
-  x_nonneg := hinv.x_nonneg
-  z_nonneg := hinv.z_nonneg
-  feasible := hinv.feasible
-  tight := hinv.tight
-  wf := hinv.wf
-  fits := hinv.fits
-  S_cover := hinv.S_cover
-  S_disj := hinv.S_disj
-  S_node := hinv.S_node
-  inS := hinv.inS
+  __ := hinv
   O_sub := singleton_subset_iff.mpr hX
   I_sub := empty_subset _
   OI := by simp
@@ -729,17 +712,7 @@ theorem inv_grow (hinv : Inv E w σ) {X Y Z : Finset V}
   have hZr : Reach E w τ Z := hYr.step hOI ⟨c, hc, d, hd, hinv.matching.subset hcd,
     hinv.tight _ hcd, Or.inr ⟨mem_insert_self _ _, mem_insert_self _ _, hcd⟩⟩
   refine
-    { matching := hinv.matching
-      x_nonneg := hinv.x_nonneg
-      z_nonneg := hinv.z_nonneg
-      feasible := hinv.feasible
-      tight := hinv.tight
-      wf := hinv.wf
-      fits := hinv.fits
-      S_cover := hinv.S_cover
-      S_disj := hinv.S_disj
-      S_node := hinv.S_node
-      inS := hinv.inS
+    { hinv with
       O_sub := insert_subset hZ hinv.O_sub
       I_sub := insert_subset hY hinv.I_sub
       OI := hOI
@@ -953,23 +926,12 @@ theorem inv_adjusted (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) :
     Reach.mono (σ := σ) (τ := adjusted E w σ) hinv.OI rfl subset_rfl fun _ _ h => h.adjusted hinv
   have wf := hinv.wf
   refine
-    { matching := hinv.matching
+    { hinv with
       x_nonneg := ?_
       z_nonneg := ?_
       feasible := ?_
       tight := fun e he => by unfold Tight; rw [tightM e he]; exact hinv.tight e he
       wf := ?_
-      fits := hinv.fits
-      S_cover := hinv.S_cover
-      S_disj := hinv.S_disj
-      S_node := hinv.S_node
-      inS := hinv.inS
-      O_sub := hinv.O_sub
-      I_sub := hinv.I_sub
-      OI := hinv.OI
-      root := hinv.root
-      medge_inner := hinv.medge_inner
-      inner_cover := hinv.inner_cover
       outer_walk := fun X hX =>
         Reach.outer (σ := adjusted E w σ) hinv.OI (old (hinv.reach_outer hX)) hX
       inner_walk := fun Y hY =>
