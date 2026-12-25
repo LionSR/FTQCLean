@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.Hilbert.Encoder
@@ -2425,25 +2426,7 @@ theorem surfaceMerge_seam_noncommProd_eq_ZZ (m : ℕ)
         hcomm =
       Pauli.ofZ
         (Sum.elim (Sum.elim (surfaceZLogRight m) (surfaceZLogLeft m)) (0 : Fin m → F2)) := by
-  have hprod : ∀ (S : Finset (Fin (m + 1)))
-      (hc : (S : Set (Fin (m + 1))).Pairwise
-        (Function.onFun Commute
-          (fun r => (Pauli.ofZ ((surfaceMergeHZ m).row (Sum.inr r)) :
-            Pauli (SurfaceMergeQubit m))))),
-      S.noncommProd
-          (fun r => (Pauli.ofZ ((surfaceMergeHZ m).row (Sum.inr r)) : Pauli (SurfaceMergeQubit m)))
-          hc =
-        Pauli.ofZ (∑ r ∈ S, (surfaceMergeHZ m).row (Sum.inr r)) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      intro hc
-      rw [Finset.noncommProd_empty, Finset.sum_empty, GenPauli.ofZ_zero]
-    | insert a S ha ih =>
-      intro hc
-      rw [Finset.noncommProd_insert_of_notMem S a _ hc ha,
-        ih (hc.mono (Finset.subset_insert a S)), Finset.sum_insert ha, ← GenPauli.ofZ_add]
-  rw [hprod Finset.univ hcomm, surfaceMerge_seam_prod_eq_ZZ]
+  rw [GenPauli.noncommProd_eq_ofZ _ fun _ _ => rfl, surfaceMerge_seam_prod_eq_ZZ]
 
 /-- Pauli-group membership form of `surfaceMerge_seam_prod_eq_ZZ`: `Z̄₁ ⊗ Z̄₂ ⊗ I_anc` belongs to
 `(surfaceMergeCode m).toStabCode`. -/

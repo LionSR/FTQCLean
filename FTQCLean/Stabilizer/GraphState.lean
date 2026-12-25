@@ -7,6 +7,7 @@ import FTQCLean.Clifford.Encoding
 import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Stabilizer
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.Generators
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
@@ -74,17 +75,9 @@ theorem commute_Z (u v : ι) : Commute (Z u : Pauli ι) (Z v) := by
 theorem noncommProd_Z (s : Finset ι) :
     s.noncommProd (Z : ι → Pauli ι) (setPairwise_commute_of_forall commute_Z _) =
       ofZ (fun u => if u ∈ s then 1 else 0) := by
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext i <;> simp
-  | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih, GenPauli.Z_def, ← GenPauli.ofZ_add]
-    congr 1
-    funext u
-    by_cases hu : u = a
-    · subst hu; simp [ha]
-    · simp [hu]
+  refine (GenPauli.noncommProd_eq_ofZ _ (fun _ _ => rfl) _).trans (congrArg ofZ ?_)
+  ext u
+  simp [Finset.sum_apply, Pi.single_apply]
 
 /-- The graph state stabilizer generator at vertex `v` of a simple graph `G`:
 `K_v = X_v ∏_{u ~ v} Z_u` (Gottesman, Section 5.3). -/

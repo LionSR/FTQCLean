@@ -9,6 +9,7 @@ import FTQCLean.Stabilizer.CSS
 import FTQCLean.Clifford.GateProduct
 import FTQCLean.Clifford.Matrix.BasisMap
 import FTQCLean.FT.Transversal
+import FTQCLean.Pauli.Product
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.Location.Basic
 import FTQCLean.FT.Threshold.StarCorrect
@@ -2193,75 +2194,29 @@ private theorem pair_ofX_eq_noncommProd [DecidableEq ι] (x : ι → F2) :
     blockEmbed 0 (Pauli.ofX x) * blockEmbed 1 (Pauli.ofX x) =
       ((Finset.univ.filter fun i : ι => x i = 1).image (fun i => (false, i))).noncommProd
         bellOp (setPairwise_commute_fun bellOp_commute _) := by
-  have hS : ∀ S : Finset ι,
-      blockEmbed 0 (Pauli.ofX fun i => if i ∈ S then 1 else 0) *
-        blockEmbed 1 (Pauli.ofX fun i => if i ∈ S then 1 else 0) =
-      (S.image (fun i => (false, i))).noncommProd
-        bellOp (setPairwise_commute_fun bellOp_commute _) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      ext ⟨c, i⟩
-      · simp
-      · simp
-      · simp [dotProduct, Fintype.sum_prod_type]
-    | insert a S ha ih =>
-      have ha' : (false, a) ∉ S.image (fun i => (false, i)) := by
-        simp [ha]
-      rw [Finset.image_insert, Finset.noncommProd_insert_of_notMem _ _ _ _ ha', ← ih]
-      ext ⟨c, i⟩
-      · fin_cases c
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · simp [bellOp]
-      · fin_cases c <;> simp [bellOp]
-      · simp [bellOp, dotProduct, Fintype.sum_prod_type]
-  have hx : x = fun i => if i ∈ Finset.univ.filter (fun i : ι => x i = 1) then 1 else 0 := by
-    ext i
-    rcases F2.eq_zero_or_eq_one (x i) with h | h <;> simp [h]
-  conv_lhs => rw [hx]
-  exact hS _
+  rw [GenPauli.noncommProd_eq_ofX (fun p => Pi.single (0, p.2) 1 + Pi.single (1, p.2) 1)]
+  · have hx : ∀ a : F2, (if a = 1 then 1 else 0) = a := by decide
+    ext ⟨c, i⟩
+    · fin_cases c <;> simp [Finset.sum_apply, Pi.single_apply, Finset.sum_image, hx]
+    · fin_cases c <;> simp [Finset.sum_image]
+    · simp [dotProduct, Fintype.sum_prod_type]
+  · intro p hp
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hp
+    exact (GenPauli.ofX_add _ _).symm
 
 private theorem pair_ofZ_eq_noncommProd [DecidableEq ι] (z : ι → F2) :
     blockEmbed 0 (Pauli.ofZ z) * blockEmbed 1 (Pauli.ofZ z) =
       ((Finset.univ.filter fun i : ι => z i = 1).image (fun i => (true, i))).noncommProd
         bellOp (setPairwise_commute_fun bellOp_commute _) := by
-  have hS : ∀ S : Finset ι,
-      blockEmbed 0 (Pauli.ofZ fun i => if i ∈ S then 1 else 0) *
-        blockEmbed 1 (Pauli.ofZ fun i => if i ∈ S then 1 else 0) =
-      (S.image (fun i => (true, i))).noncommProd
-        bellOp (setPairwise_commute_fun bellOp_commute _) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      ext ⟨c, i⟩
-      · simp
-      · simp
-      · simp [dotProduct, Fintype.sum_prod_type]
-    | insert a S ha ih =>
-      have ha' : (true, a) ∉ S.image (fun i => (true, i)) := by
-        simp [ha]
-      rw [Finset.image_insert, Finset.noncommProd_insert_of_notMem _ _ _ _ ha', ← ih]
-      ext ⟨c, i⟩
-      · fin_cases c <;> simp [bellOp]
-      · fin_cases c
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · by_cases hia : i = a
-          · subst hia; simp [bellOp, ha]
-          · simp [bellOp, hia]
-        · simp [bellOp]
-      · simp [bellOp, dotProduct, Fintype.sum_prod_type]
-  have hz : z = fun i => if i ∈ Finset.univ.filter (fun i : ι => z i = 1) then 1 else 0 := by
-    ext i
-    rcases F2.eq_zero_or_eq_one (z i) with h | h <;> simp [h]
-  conv_lhs => rw [hz]
-  exact hS _
+  rw [GenPauli.noncommProd_eq_ofZ (fun p => Pi.single (0, p.2) 1 + Pi.single (1, p.2) 1)]
+  · have hx : ∀ a : F2, (if a = 1 then 1 else 0) = a := by decide
+    ext ⟨c, i⟩
+    · fin_cases c <;> simp [Finset.sum_image]
+    · fin_cases c <;> simp [Finset.sum_apply, Pi.single_apply, Finset.sum_image, hx]
+    · simp [dotProduct, Fintype.sum_prod_type]
+  · intro p hp
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hp
+    exact (GenPauli.ofZ_add _ _).symm
 
 /-- **Key Knill EC algebraic identity**: for every Hermitian Pauli operator `P : Pauli ι`, the
 paired operator `P ⊗ P ⊗ 1` on blocks `(0, 1)` is absorbed by `bellMeasProj m_x m_z` with sign
@@ -3117,60 +3072,18 @@ noncomputable def catZMeasProj (m : Fin w → F2) :
     Matrix (ι ⊕ Fin w → F2) (ι ⊕ Fin w → F2) ℂ :=
   jointMeasProj (fun j : Fin w => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w))) commute_Z_inr m
 
-private theorem noncommProd_X_inr (S : Finset (Fin w)) :
-    S.noncommProd (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
-        (setPairwise_commute_fun (commute_X_inr (ι := ι)) _) =
-      GenPauli.inr (Pauli.ofX fun j => if j ∈ S then 1 else 0) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext q
-    · cases q <;> simp [GenPauli.inr]
-    · cases q <;> simp [GenPauli.inr]
-    · simp [GenPauli.inr]
-  | @insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih]
-    ext q
-    · cases q with
-      | inl i => simp [GenPauli.inr, GenPauli.X_def]
-      | inr j =>
-        by_cases hja : j = a
-        · subst hja; simp [GenPauli.inr, GenPauli.X_def, ha]
-        · simp [GenPauli.inr, GenPauli.X_def, hja]
-    · cases q <;> simp [GenPauli.inr, GenPauli.X_def]
-    · simp [GenPauli.inr, GenPauli.X_def]
-
-private theorem noncommProd_Z_inr (S : Finset (Fin w)) :
-    S.noncommProd (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
-        (setPairwise_commute_fun (commute_Z_inr (ι := ι)) _) =
-      GenPauli.inr (Pauli.ofZ fun j => if j ∈ S then 1 else 0) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    rw [Finset.noncommProd_empty]
-    ext q
-    · cases q <;> simp [GenPauli.inr]
-    · cases q <;> simp [GenPauli.inr]
-    · simp [GenPauli.inr]
-  | @insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, ih]
-    ext q
-    · cases q <;> simp [GenPauli.inr, GenPauli.Z_def]
-    · cases q with
-      | inl i => simp [GenPauli.inr, GenPauli.Z_def]
-      | inr j =>
-        by_cases hja : j = a
-        · subst hja; simp [GenPauli.inr, GenPauli.Z_def, ha]
-        · simp [GenPauli.inr, GenPauli.Z_def, hja]
-    · simp [GenPauli.inr, GenPauli.Z_def]
-
 /-- Absorbing the global ancilla observable `X^{⊗ w}` into `catXMeasProj m` extracts the parity
 `(-1)^(∑ j, m j)` of the individual `X`-basis measurement outcomes. -/
 theorem catXMeasProj_mul_ofX_all (m : Fin w → F2) :
     catXMeasProj m * Pauli.toMatrix (GenPauli.inr (Pauli.ofX (fun _ : Fin w => 1)) :
         Pauli (ι ⊕ Fin w)) =
       ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) • catXMeasProj m := by
-  have hprod := noncommProd_X_inr (ι := ι) (Finset.univ : Finset (Fin w))
-  simp only [Finset.mem_univ, ↓reduceIte] at hprod
+  have hprod : (Finset.univ : Finset (Fin w)).noncommProd
+      (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
+      (setPairwise_commute_fun (commute_X_inr (ι := ι)) _) =
+      GenPauli.inr (Pauli.ofX fun _ => 1) := by
+    refine (GenPauli.noncommProd_eq_ofX _ (fun _ _ => rfl) _).trans ?_
+    ext (i | j) <;> simp [GenPauli.inr, Finset.sum_apply, Pi.single_apply]
   rw [← hprod, catXMeasProj]
   exact jointMeasProj_mul_toMatrix_prod (fun j => (Pauli.X (Sum.inr j) : Pauli (ι ⊕ Fin w)))
     (fun j => Pauli.isHermitian_X (Sum.inr j)) commute_X_inr m Finset.univ
@@ -3181,8 +3094,12 @@ theorem catZMeasProj_mul_ofZ_all (m : Fin w → F2) :
     catZMeasProj m * Pauli.toMatrix (GenPauli.inr (Pauli.ofZ (fun _ : Fin w => 1)) :
         Pauli (ι ⊕ Fin w)) =
       ((-1 : ℂ) ^ (∑ j : Fin w, m j).val) • catZMeasProj m := by
-  have hprod := noncommProd_Z_inr (ι := ι) (Finset.univ : Finset (Fin w))
-  simp only [Finset.mem_univ, ↓reduceIte] at hprod
+  have hprod : (Finset.univ : Finset (Fin w)).noncommProd
+      (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
+      (setPairwise_commute_fun (commute_Z_inr (ι := ι)) _) =
+      GenPauli.inr (Pauli.ofZ fun _ => 1) := by
+    refine (GenPauli.noncommProd_eq_ofZ _ (fun _ _ => rfl) _).trans ?_
+    ext (i | j) <;> simp [GenPauli.inr, Finset.sum_apply, Pi.single_apply]
   rw [← hprod, catZMeasProj]
   exact jointMeasProj_mul_toMatrix_prod (fun j => (Pauli.Z (Sum.inr j) : Pauli (ι ⊕ Fin w)))
     (fun j => Pauli.isHermitian_Z (Sum.inr j)) commute_Z_inr m Finset.univ

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Symplectic.Basis
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.CSS
 import Mathlib.LinearAlgebra.Quotient.Basic
 
@@ -1300,42 +1301,6 @@ theorem baconShorGaugeZ_mem_gauge {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
     rw [h1 i, h1 i', F2.add_self]
   · simp [Prod.mk.injEq, hj]
 
-private theorem ofX_sum_mem_subgroup {α κ : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (s : Finset κ) (f : κ → α → F2) (hf : ∀ k ∈ s, (Pauli.ofX (f k) : Pauli α) ∈ H) :
-    (Pauli.ofX (∑ k ∈ s, f k) : Pauli α) ∈ H := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [H.one_mem]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, GenPauli.ofX_add]
-    exact H.mul_mem (hf a (Finset.mem_insert_self a s))
-      (ih fun k hk => hf k (Finset.mem_insert_of_mem hk))
-
-private theorem ofZ_sum_mem_subgroup {α κ : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (s : Finset κ) (f : κ → α → F2) (hf : ∀ k ∈ s, (Pauli.ofZ (f k) : Pauli α) ∈ H) :
-    (Pauli.ofZ (∑ k ∈ s, f k) : Pauli α) ∈ H := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [H.one_mem]
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, GenPauli.ofZ_add]
-    exact H.mul_mem (hf a (Finset.mem_insert_self a s))
-      (ih fun k hk => hf k (Finset.mem_insert_of_mem hk))
-
-private theorem ofX_smul_mem_subgroup {α : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (c : F2) {v : α → F2} (hv : (Pauli.ofX v : Pauli α) ∈ H) :
-    (Pauli.ofX (c • v) : Pauli α) ∈ H := by
-  rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp [H.one_mem]
-  · simpa using hv
-
-private theorem ofZ_smul_mem_subgroup {α : Type*} [Fintype α] (H : Subgroup (Pauli α))
-    (c : F2) {v : α → F2} (hv : (Pauli.ofZ v : Pauli α) ∈ H) :
-    (Pauli.ofZ (c • v) : Pauli α) ∈ H := by
-  rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp [H.one_mem]
-  · simpa using hv
-
 /-- The set of nearest-neighbor weight-2 gauge checks (and phases) of the `m × n` Bacon–Shor
 code: `X_{(i, j)} X_{(i, j+1)}` and `Z_{(i, j)} Z_{(i+1, j)}` together with phases. -/
 def baconShorAdjGaugeSet (m n : ℕ) : Set (Pauli (Fin m × Fin n)) :=
@@ -1438,11 +1403,9 @@ theorem baconShor_gauge_eq_closure_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n)
           add_zero]
         ext ⟨i', j'⟩
         simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
-      rw [hxeq]
-      refine ofX_sum_mem_subgroup H _ _ fun i _ =>
-        ofX_sum_mem_subgroup H _ _ fun j _ =>
-          ofX_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofX_add]
+      rw [hxeq, ← Pauli.mem_xVectors]
+      refine sum_mem fun i _ => sum_mem fun j _ => (Pauli.xVectors H).smul_mem _ ?_
+      rw [Pauli.mem_xVectors, GenPauli.ofX_add]
       exact baconShorGaugeX_mem_closure_adj i j ⟨0, hn⟩
     · have hzeq : P.z = ∑ j : Fin n, ∑ i : Fin m,
           P.z (i, j) • (Pi.single (i, j) (1 : F2) + Pi.single (⟨0, hm⟩, j) 1) := by
@@ -1450,11 +1413,9 @@ theorem baconShor_gauge_eq_closure_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n)
           add_zero]
         ext ⟨i', j'⟩
         simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
-      rw [hzeq]
-      refine ofZ_sum_mem_subgroup H _ _ fun j _ =>
-        ofZ_sum_mem_subgroup H _ _ fun i _ =>
-          ofZ_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofZ_add]
+      rw [hzeq, ← Pauli.mem_zVectors]
+      refine sum_mem fun j _ => sum_mem fun i _ => (Pauli.zVectors H).smul_mem _ ?_
+      rw [Pauli.mem_zVectors, GenPauli.ofZ_add]
       exact baconShorGaugeZ_mem_closure_adj i ⟨0, hm⟩ j
   · rw [Subgroup.closure_le]
     rintro _ ((⟨a, rfl⟩ | ⟨⟨i, j⟩, rfl⟩) | ⟨⟨i, j⟩, rfl⟩)
@@ -1643,9 +1604,9 @@ theorem baconShor_stab_isGeneratedBy_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ 
           · simp [hj0]
           · intro j _ hjj'; simp [hj0, Ne.symm hjj']
           · intro h; exact absurd (Finset.mem_univ j') h
-      rw [hxeq]
-      refine ofX_sum_mem_subgroup H _ _ fun j _ => ofX_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofX_add]
+      rw [hxeq, ← Pauli.mem_xVectors]
+      refine sum_mem fun j _ => (Pauli.xVectors H).smul_mem _ ?_
+      rw [Pauli.mem_xVectors, GenPauli.ofX_add]
       exact baconShorStabX_mem_closure_adj j ⟨0, hn⟩
     · have hzeq : P.z = ∑ i : Fin m, P.z (i, ⟨0, hn⟩) •
           ((fun p : Fin m × Fin n => if p.1 = i then (1 : F2) else 0) +
@@ -1682,9 +1643,9 @@ theorem baconShor_stab_isGeneratedBy_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ 
           · simp [hi0]
           · intro i _ hii'; simp [hi0, Ne.symm hii']
           · intro h; exact absurd (Finset.mem_univ i') h
-      rw [hzeq]
-      refine ofZ_sum_mem_subgroup H _ _ fun i _ => ofZ_smul_mem_subgroup H _ ?_
-      rw [GenPauli.ofZ_add]
+      rw [hzeq, ← Pauli.mem_zVectors]
+      refine sum_mem fun i _ => (Pauli.zVectors H).smul_mem _ ?_
+      rw [Pauli.mem_zVectors, GenPauli.ofZ_add]
       exact baconShorStabZ_mem_closure_adj i ⟨0, hm⟩
 
 /-- The stabilizer of the `m × n` Bacon–Shor code is generated by all double-column `X` products
