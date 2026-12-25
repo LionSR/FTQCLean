@@ -1631,6 +1631,7 @@ import FTQCLean.Crypto.BB84SiftingPerPosition
 import FTQCLean.Crypto.MultipartyMagicTest
 import FTQCLean.Quantum.ExchangeSubsystemLie
 import FTQCLean.Quantum.PureReducedState
+import FTQCLean.Quantum.AncillaFromStart
 import FTQCLean.FT.Tower.MagicInject
 import FTQCLean.FT.Tower.MagicInjectTower
 import FTQCLean.FT.ExRec.HilbertSteaneECChannel
@@ -1679,6 +1680,7 @@ import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadAdaptive
 import FTQCLean.FT.ConstantOverheadBeforeUse
+import FTQCLean.FT.ConstantOverheadBlocks
 import FTQCLean.FT.ConstantOverheadBranches
 import FTQCLean.FT.ConstantOverheadClifford
 import FTQCLean.FT.ConstantOverheadWord

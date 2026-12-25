@@ -137,6 +137,8 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
 | Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
 | Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Joint computation | An extraction round on two sets of blocks is the product of two rounds. Blocks without errors keep their state | `ConstantOverheadProtocol.extractionRound_blkTensor`, `ConstantOverheadProtocol.extractionRound_idle` |
+| Joint computation | A computation that gets each ancilla just before its step, and one that has all ancillas from the start, have the same state | `AncillaFromStart.runAll_eq` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -156,14 +158,16 @@ is why every output ends with a wait: the leading error correction of a wait act
   record its output is the weight times a pure state (`CDist.Branch.trace_physState`), without
   correlation with the other qubits (`CDist.Branch.trace_physState_mul`). Missing are:
   1. The main computation as Kraus operators on one register that has all ancillas from the start.
-     No operation before the step `t` acts on the ancilla of the step `t`, so the outcome law should
-     be the same as with ancillas that come one by one.
+     For linear maps in general, the state is the same as with ancillas that come one by one
+     (`AncillaFromStart.runAll_eq`). It is not yet applied to the main computation.
   2. The blocks before their preparation, see the next item.
 * **Blocks before their preparation.** In the main computation all blocks are in the encoded state
   from the step 0, and every step has a noisy extraction round on every block. But the factory of the
   block `b` delivers only at the round `pt b`. A real circuit has no locations on `b` before. If the
-  errors of the model there are zero, then these rounds should have the outcome 0 and leave the block
-  unchanged. This is not proved.
+  errors of the model there are zero, then one such round has the outcome 0 on the block and leaves it
+  unchanged, and the other blocks go through a round of their own, whatever their state is
+  (`ConstantOverheadProtocol.extractionRound_idle`). Not proved is the same for the whole computation,
+  with the teleportations between the rounds.
 * **Outcomes inside one round.** All check outcomes of a round become known at one time. If the
   blocks are measured one after the other, an adversary could use the first outcomes in the same
   round. The theorems do not cover this. The source does not ask for it: its adversary chooses the
