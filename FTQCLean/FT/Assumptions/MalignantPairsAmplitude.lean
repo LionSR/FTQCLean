@@ -26,8 +26,9 @@ representations (`AmplitudeRep.HasRep`):
   (`AGPLemma10.abs_coeff_le`). The exact value only reproduces AGP's bound: the rate below uses
   `max(r − 1, C(r − 1, 2))`, as they do;
 * the indicator of a bad Rec has an amplitude representation of cost
-  `B q² + ∑_{r ≥ 3} C(A, r) max(r − 1, C(r − 1, 2)) q^r` (`AGPLemma10.hasRep_malBad`). AGP's last
-  estimate of this sum by `B q² + (C + 1) C(A, 3) q³` is not yet formalized;
+  `B q² + ∑_{r ≥ 3} C(A, r) max(r − 1, C(r − 1, 2)) q^r` (`AGPLemma10.hasRep_malBad`), which is at
+  most `B q² + (K + 1) C(A, 3) q³` for every `K ≥ (1 + q)^(A − 3)` (`AGPLemma10.rate_le`, eq. (79);
+  AGP's `C ≥ e^{(A − 3) η}` implies this);
 * eq. (78) for nonoverlapping Recs (`AGPLemma10.norm_sum_allBad_le`): for every fault-path weight
   that is locally bounded with the rate `q` (`IsLocallyBounded`), the sum over the fault paths for
   which every Rec of a family of pairwise disjoint Recs is bad has norm at most the product of the
@@ -333,5 +334,88 @@ theorem norm_sum_allBad_le {ι : Type*} {E : Type*} [SeminormedAddCommGroup E]
       simp only [forall_mem_insert]
       split_ifs <;> simp_all
   exact norm_sum_smul_le hW key
+
+/-! ### The last estimate of eq. (79) -/
+
+/-- `max(k − 1, C(k − 1, 2)) ≤ C(k, 3) + [k = 3]` for `k ≥ 3`. -/
+theorem cmax_le {k : ℕ} (hk : 3 ≤ k) : cmax (k - 1) ≤ k.choose 3 + if k = 3 then 1 else 0 := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 3 := ⟨k - 3, by omega⟩
+  have hc3 : (m + 3).choose 3 = (m + 2).choose 2 + (m + 2).choose 3 := Nat.choose_succ_succ _ _
+  have hc2 : (m + 2).choose 2 = (m + 1).choose 1 + (m + 1).choose 2 := Nat.choose_succ_succ _ _
+  rw [Nat.choose_one_right] at hc2
+  rw [cmax, show m + 3 - 1 = m + 2 by omega]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · decide
+  · have h : 0 < (m + 1).choose 2 := Nat.choose_pos (by omega)
+    have : m + 3 ≠ 3 := by omega
+    simp only [this, ↓reduceIte, add_zero]
+    refine max_le (by rw [hc3, hc2]; omega) (by rw [hc3]; omega)
+
+/-- **AGP's eq. (79)**: `rate A B q ≤ B q² + (K + 1) C(A, 3) q³` for every `K ≥ (1 + q)^(A − 3)`
+(AGP take `K ≥ e^{(A − 3) q}`, which implies it). -/
+theorem rate_le {A B : ℕ} {q K : ℝ} (hq : 0 ≤ q) (hK : (1 + q) ^ (A - 3) ≤ K) :
+    rate A B q ≤ B * q ^ 2 + (K + 1) * A.choose 3 * q ^ 3 := by
+  suffices hs : ∑ k ∈ range (A + 1), (A.choose k : ℝ) *
+      ((if 3 ≤ k then (cmax (k - 1) : ℝ) else 0) * q ^ k) ≤ (K + 1) * A.choose 3 * q ^ 3 by
+    unfold rate; linarith
+  -- each term is at most `C(A, 3) C(A - 3, k - 3) q^k + [k = 3] C(A, 3) q³`
+  have hterm : ∀ k ∈ range (A + 1), (A.choose k : ℝ) *
+      ((if 3 ≤ k then (cmax (k - 1) : ℝ) else 0) * q ^ k) ≤
+      (if 3 ≤ k then (A.choose 3 : ℝ) * ((A - 3).choose (k - 3) * q ^ (k - 3)) * q ^ 3 else 0) +
+        (if k = 3 then (A.choose 3 : ℝ) * q ^ 3 else 0) := by
+    intro k _
+    by_cases hk : 3 ≤ k
+    · have hc := cmax_le hk
+      have hmul : A.choose k * k.choose 3 = A.choose 3 * (A - 3).choose (k - 3) :=
+        Nat.choose_mul hk
+      have hq3 : q ^ k = q ^ (k - 3) * q ^ 3 := by rw [← pow_add, Nat.sub_add_cancel hk]
+      simp only [hk, ↓reduceIte]
+      rw [hq3]
+      have hc' : (cmax (k - 1) : ℝ) ≤ k.choose 3 + if k = 3 then 1 else 0 := by
+        exact_mod_cast (show cmax (k - 1) ≤ k.choose 3 + (if k = 3 then 1 else 0) from hc)
+      have hmul' : (A.choose k : ℝ) * k.choose 3 = A.choose 3 * (A - 3).choose (k - 3) := by
+        exact_mod_cast hmul
+      by_cases h3 : k = 3
+      · subst h3
+        have e2 : cmax (3 - 1) = 2 := by decide
+        simp only [↓reduceIte, Nat.sub_self, Nat.choose_zero_right, pow_zero, e2] at hc' hmul' ⊢
+        push_cast
+        nlinarith [pow_nonneg hq 3, (Nat.cast_nonneg (A.choose 3) : (0 : ℝ) ≤ _)]
+      · simp only [h3, ↓reduceIte, add_zero] at hc' ⊢
+        have h0 : 0 ≤ q ^ (k - 3) * q ^ 3 := by positivity
+        calc (A.choose k : ℝ) * ((cmax (k - 1) : ℝ) * (q ^ (k - 3) * q ^ 3))
+            ≤ (A.choose k : ℝ) * ((k.choose 3 : ℝ) * (q ^ (k - 3) * q ^ 3)) :=
+              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hc' h0) (by positivity)
+          _ = _ := by rw [← mul_assoc, hmul']; ring
+    · simp [hk, show k ≠ 3 by omega]
+  refine (sum_le_sum hterm).trans ?_
+  rw [sum_add_distrib, sum_ite_eq' (range (A + 1)) 3]
+  -- the binomial sum
+  have hbin : ∑ k ∈ range (A + 1), (if 3 ≤ k then (A.choose 3 : ℝ) *
+      ((A - 3).choose (k - 3) * q ^ (k - 3)) * q ^ 3 else 0) ≤ A.choose 3 * K * q ^ 3 := by
+    rcases lt_or_ge A 3 with hA | hA
+    · rw [sum_eq_zero fun k hk => by
+        have : ¬ 3 ≤ k := by simp at hk; omega
+        simp [this]]
+      have : A.choose 3 = 0 := Nat.choose_eq_zero_of_lt hA
+      simp [this]
+    · rw [← sum_range_add_sum_Ico _ (show 3 ≤ A + 1 by omega),
+        sum_eq_zero fun k hk => by
+          have : ¬ 3 ≤ k := by simp at hk; omega
+          simp [this], zero_add, sum_Ico_eq_sum_range]
+      simp only [show ∀ j, 3 ≤ 3 + j from fun j => by omega, ↓reduceIte,
+        show ∀ j, 3 + j - 3 = j from fun j => by omega]
+      rw [← sum_mul, ← mul_sum, show A + 1 - 3 = A - 3 + 1 by omega]
+      have hadd : ∑ j ∈ range (A - 3 + 1), ((A - 3).choose j : ℝ) * q ^ j = (1 + q) ^ (A - 3) := by
+        rw [show (1 : ℝ) + q = q + 1 by ring, add_pow]
+        exact sum_congr rfl fun j _ => by rw [one_pow, mul_one, mul_comm]
+      rw [hadd]
+      have : (0 : ℝ) ≤ A.choose 3 := Nat.cast_nonneg _
+      nlinarith [pow_nonneg hq 3, mul_le_mul_of_nonneg_left hK this]
+  have h3 : (if 3 ∈ range (A + 1) then (A.choose 3 : ℝ) * q ^ 3 else 0) ≤ A.choose 3 * q ^ 3 := by
+    split_ifs
+    · exact le_rfl
+    · positivity
+  nlinarith [hbin, h3]
 
 end AGPLemma10
