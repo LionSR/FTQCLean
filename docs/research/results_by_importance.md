@@ -721,6 +721,17 @@ and none of this has been refereed.
    `BiasedHam.location_decomposition` connects the two: for Hermitian `H_id + H_D + H_O` on bath ⊗
    location with `H_id`, `H_D` block diagonal, `e^{-iTH} = G + D + O` with `G`, `D` block diagonal,
    `‖D‖ ≤ T‖H_D‖`, `‖O‖ ≤ T‖H_O‖`, which are the hypotheses of the amplitude bound.
+   The good part, for the memory rectangle: `DiagCirc.MemQ.coherent_mem`
+   (FT/Assumptions/DiagonalCircuitCoherentMem): for a `CZ`/`|+⟩`/`M_X` memory exRec of the
+   repetition phase code tolerating `t` phase faults, with a bath, arbitrary input on the data,
+   fresh ancillas and location faults block diagonal on their qubits outside at most `t`
+   locations (acting on the bath only elsewhere), every record with a nonzero branch decodes, by
+   majorities, to the common outcomes of an ideal record of some input; `coherent_mem_sum` for the
+   good part as a sum over good fault paths. The classical record semantics (`mem_decode`,
+   `MXQ.mx_decode` with `dec(X̄) = x + dec(EC₁)`) are proved for general `t`. Not done: the coherent
+   `M_X̄` rectangle, the other exRecs, the output state, and composing with the one-level amplitude
+   bound; faults at `|+⟩` and `M_X` enter as diagonal faults by `exists_mul_plusProj`, cited, not
+   composed.
 
 17f. **AGP Lemma 10 for local non-Markovian noise, nonoverlapping Recs (formalization).**
    `AGPLemma10.norm_sum_allBad_le` (FT/Assumptions/MalignantPairsAmplitude): Aliferis–Gottesman–
