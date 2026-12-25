@@ -176,8 +176,10 @@ and none of this has been refereed.
    operator, with a cruder count than its `4n + 4` and a new parity proof of nontriviality).
    `RGDecoder.Cubic.cubic_barrier_isolated_log`: the source's Theorem 2 for a single defect: making
    one defect with no other defect within `R` costs more than `log₂₀ R − 2` defects on the way
-   (`1000 ≤ R ≤ L`). Not done: Theorem 2 for general charged clusters, Theorem 3; the upper bound
-   when `L` is not a power of 2.
+   (`1000 ≤ R ≤ L`). `RGDecoder.Cubic.logb_lt_pauliBarrier`: the same lower bound for the library's
+   barrier of Z-type logical operators (Zhao's notion). Not done: Theorem 2 for general charged
+   clusters; Theorem 3, whose printed proof (Appendix B) is a sketch; the upper bound when `L` is
+   not a power of 2, and for Zhao's notion.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
