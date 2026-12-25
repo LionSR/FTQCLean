@@ -232,3 +232,94 @@ restrictions:
 2. Mention that a reference system follows by linearity, since `κ` and `s` do not depend on `ψ`.
 
 I did not rebuild this module.
+
+---
+
+# Second addendum (2026-12-25): `cnot_hamiltonian_threshold` (statement level)
+
+Reviewed: `FTQCLean/FT/SweepRule/Unitary/CnotHamiltonian.lean` on `claude/eager-pasteur-1slsni`,
+with `IsCoupled`/`regEvolution` (`Register.lean`) and `ClockedCircuit.threshold`, `ideal` and
+`outVec` (`Correlated.lean`).
+
+**Verdict: faithful.** The theorem says that logical CNOT gates between two measurement-free
+memories work under Hamiltonian noise with one common environment, at the threshold of one
+memory. The definitions model this with no hidden weakening.
+
+## (1) The coupling hypothesis
+
+`IsCoupled qubits2 HB H η` has the fields of `IsNoise`:
+- Hermitian, continuous bath terms `HB i`, with no bound;
+- one Hermitian, continuous coupling `H l` for each place `l`, in
+  `interactionsOn (qubits2 l)`;
+- `‖H l t‖ ≤ η` on `[0, 1]`.
+
+Here `qubits2 l = qubits l ⊎ qubits l` is the qubits of the place in **both** blocks. So `H l` may
+act jointly on the two blocks and the environment, which covers a faulty transversal CNOT.
+
+`regEvolution` is `hamiltonian_threshold`'s `evolution` on the larger register: the time-ordered
+exponential of `1 ⊗ HB i + Σ_{l in step i} H l`. The environment is never renewed, and after
+`22T` steps only `HB` acts.
+
+For one block this is `hamiltonian_threshold`'s hypothesis with `qubits` replaced by `qubits2`.
+`cnot_hamiltonian_threshold_separate` treats single-block couplings `H` and `H'` on the same
+environment, with norm `η` each, as one place coupling of norm `2η` (`IsCoupled.add`), at
+threshold `2η ≤ linkedRate`. Correct.
+
+## (2) `idealOutput` and the figure of merit
+
+- **`idealState g n Ψ e`.** It applies `idealCnot g · n`, the ideal transversal CNOT circuit of
+  `n` rounds, to each slice `Ψ(·, e, r)`. That is `(V ⊗ 1_E ⊗ 1_R) Ψ`.
+- **`idealOutput`** sums `|idealState e⟩⟨idealState e|` over `e`, tracing out the environment. The
+  result is the state of data and reference after the ideal circuit on the **same** `Ψ`, with
+  `n = T + 1 + L`. This is the number of gates of the noisy circuit: one before each of the
+  rounds `0, …, T + L`.
+- The ideal environment does not evolve. Since it is traced out and any evolution of its own would
+  not touch the data, that is harmless.
+- **`noisyOutput`** sums over the discarded ancillas of both blocks and the final environment basis
+  (`outVec` of `twoBlocks`). It is the reduced state of data and reference after the noisy
+  circuit.
+- **The figure of merit.** The trace distance between the two reduced states, with an arbitrary
+  reference system `R` and `Ψ` entangled across the blocks, the environment and `R`, is the right
+  measure: it bounds the distinguishability of the noisy from the ideal logical circuit on every
+  encoded input.
+
+## (3) `twoBlocks.restores` is the refereed two-block result
+
+- **The definitions.**
+  - `in2Mat g h = (inj ⊗ inj) · gateBefore g h`: the gate on the data (only before even half
+    rounds), then new ancillas for both blocks.
+  - `gate2Mat` and `out2Mat` are tensor squares of the single-block steps.
+- **`clockOp_two`.** With Pauli operators, the circuit equals `circ2` of the block frames
+  (`blockPauli`) up to one phase for all states.
+- **`restores2`.** `compat_blocks` turns "supported on `qubits2` of `Φ`'s places" into
+  `Compat (P j) Φ` for both blocks. Then `harmless2_of_not_linked`, which I refereed in the first
+  addendum, gives one `κ` and one sign. `idealMatrix_mulVec` identifies `V` with `idealCnot`.
+- **No other input.** `restores` uses nothing beyond the Pauli result: the frame rule derived from
+  `cnotVec` and the single-block Toom analysis.
+- **The isometry fields.** `in2Mat_isometry`, `gate2Mat_isometry`, `out2Mat_complete` and
+  `idealMatrix_isometry` are the tensor-square versions of the single-block facts.
+- **`exists_code2`.** A product of code states gives a nonzero element of `codeSp2`.
+
+## (4) The limits
+
+The docstring lists:
+- logical CNOT gates between two blocks only, which are not universal;
+- ideal, instantaneous transversal gates coupling the same place in the two lattices;
+- clean removal of the ancillas;
+- dual coordinates for odd half rounds;
+- a finite environment;
+- a perfect encoded start;
+- `L + 1` final rounds without faults;
+- a bound that improves only from `L = 12 931 072` on.
+
+These are the restrictions. Not listed, but harmless or implied:
+- `hT : 0 < T` and `L ≥ 8`;
+- at most one CNOT per round, from the type of `g`;
+- couplings that are local per place. Unlike `long_range_threshold`, no long-range pair terms are
+  allowed here.
+
+## Requested changes (optional)
+1. Mention `0 < T`, and that long-range couplings as in `LongRange.lean` are not covered for two
+   blocks.
+
+I did not rebuild this module.
