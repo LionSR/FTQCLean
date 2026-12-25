@@ -509,7 +509,8 @@ theorem Isum_ratio (c : ℕ) (hc : 1 ≤ c) (t s m : ℕ) (hts : t ≤ s) (hs2 :
           ((K.choose (e + 1) : ℤ) * (e + 1) * hb' + (s.choose K : ℤ) * ((s : ℤ) - t + j) * hcK')
       rw [eR]
       have h1 : ((s : ℤ) - t) ^ 2 ≤ ((s : ℤ) - t + j) ^ 2 := by nlinarith
-      have h2 : (m.choose j : ℤ) * ((s : ℤ) - t) ^ 2 ≤ ((m + 1).choose j : ℤ) * ((s : ℤ) - t + j) ^ 2 :=
+      have h2 : (m.choose j : ℤ) * ((s : ℤ) - t) ^ 2 ≤
+          ((m + 1).choose j : ℤ) * ((s : ℤ) - t + j) ^ 2 :=
         mul_le_mul ha' h1 (sq_nonneg _) (by positivity)
       have := mul_le_mul_of_nonneg_left h2 (mul_nonneg hw P0)
       nlinarith [this]
