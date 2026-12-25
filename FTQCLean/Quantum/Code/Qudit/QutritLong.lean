@@ -386,4 +386,49 @@ theorem step_regionI (t n s : ℕ) (ht : 1 ≤ t) (htT : t ≤ 30) (hn : 373 * t
     nlinarith
   · exact pow_le_pow_left₀ (fac8_nonneg _ _ _ hn0 hs2) (fac8_mono _ _ n _ hn0 hn0n (by omega)) 2
 
+/-! ### Region II: `t > 30`, `s ≥ 2`, 200 intervals of `x = s/t`, 25 cells of `y = r/s` -/
+
+/-- The interval `[x₀, x₁] = [i/100, (i+1)/100]` of `x = s/t`. -/
+def x0 (i : ℕ) : ℚ := i / 100
+def x1 (i : ℕ) : ℚ := (i + 1) / 100
+/-- Lower bounds on the interval: `fac`, `A`, and `μ = (14520 − 21i)/(4270 − 21i)`
+(`= (K − x₀ + 1/30)/(2 − x₀ + 1/30)` with `K = 2·373/84 − 2 = 289/42`). -/
+def fI (i : ℕ) : ℚ := 1 - 378 / (1492 - 462 * x1 i)
+def AI (i : ℕ) : ℚ := (289 / 42 - x0 i) / (2 - x0 i)
+def μIp (i : ℕ) : ℕ := 14520 - 21 * i
+def μIq (i : ℕ) : ℕ := 4270 - 21 * i
+def lo (i : ℕ) : ℕ := max 2 (3 * i / 10 + 1)
+/-- The cell `k` of `y = r/s`, `[k/25, (k+1)/25]`, for `s ≥ 21`: a source `r` in it has
+`(a − j)/(j + 1) ≥ (K − x₁(1 − y_a))/(2 − x₀(1 + y_a) + 1/30)` when that denominator is positive;
+otherwise the cell has no source. -/
+def μC (i k : ℕ) : ℚ :=
+  if 0 < 2 - x0 i * (1 + k / 25) + 1 / 30 then
+    (289 / 42 - x1 i * (1 - k / 25)) / (2 - x0 i * (1 + k / 25) + 1 / 30) else 1000
+def μcell (i k : ℕ) : ℚ := max ((μIp i : ℚ) / μIq i) (μC i k)
+/-- The lower bound on `R₁ + R₂` in the cell. -/
+def Rcell (i k : ℕ) : ℚ :=
+  7 / 2 * (1 - (k + 1) / 25) / ((k + 1) / 25 + 1 / 21) +
+    16 / 7 * μcell i k * ((k / 25) / (1 - k / 25 + 1 / 21))
+def lam (i : ℕ) : ℚ := ((List.range 25).map fun k => 1 / Rcell i k).foldl max 0
+/-- `θ · 10⁴` on the interval. -/
+def PI (i : ℕ) : ℕ :=
+  max (((List.range' (lo i) (21 - lo i)).map fun s => thN 8 (μIp i) (μIq i) s).foldl max 0)
+    ⌈2 * lam i * 10 ^ 4⌉₊
+
+/-- Region II on the interval `i`. -/
+def chkII8 (i : ℕ) : Bool :=
+  decide (0 < 1492 - 462 * x1 i) && decide (0 ≤ fI i) &&
+    (List.range 25).all (fun k => decide (0 < Rcell i k)) &&
+    (List.range' (lo i) (21 - lo i)).all (fun s => thOK 8 (μIp i) (μIq i) s (PI i) (10 ^ 4)) &&
+    goodB8 (fI i ^ 2) (AI i) ((PI i : ℚ) / 10 ^ 4)
+
+theorem chkII8_0 : (List.range' 0 25).all chkII8 = true := by decide +kernel
+theorem chkII8_1 : (List.range' 25 25).all chkII8 = true := by decide +kernel
+theorem chkII8_2 : (List.range' 50 25).all chkII8 = true := by decide +kernel
+theorem chkII8_3 : (List.range' 75 25).all chkII8 = true := by decide +kernel
+theorem chkII8_4 : (List.range' 100 25).all chkII8 = true := by decide +kernel
+theorem chkII8_5 : (List.range' 125 25).all chkII8 = true := by decide +kernel
+theorem chkII8_6 : (List.range' 150 25).all chkII8 = true := by decide +kernel
+theorem chkII8_7 : (List.range' 175 25).all chkII8 = true := by decide +kernel
+
 end QuditLong
