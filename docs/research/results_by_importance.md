@@ -1568,7 +1568,8 @@ and none of this has been refereed.
   cause sets, `κ = 203`, `β = 24`; channel-level antecedent Drechsler–Oreg–Aharonov 2610.05589
   (Toom in 4D under Pauli faults, without gate-level hooks); novelty of the circuit-level proof
   stands. Revised after the referee: late faults charged to the next round and sectors reduced
-  separately give `κ = 55`, `β = 6` on paper. **In Lean for Pauli frames**
+  separately give `κ = 55`, `β = 6` on paper (second referee report: correct; exact values `κ = 49`,
+  `β = 6`, checked by an independent multi-round simulation). **In Lean for Pauli frames**
   (`SweepRule.Unitary.frame_threshold`, FT/SweepRule/Unitary/{Frame,Reduction,Threshold}, 946
   lines, with `β = 7` and a crude cause count): for local stochastic faults of rate `p ≤ r^7` on
   the locations of `T` rounds, except with probability `2(T+1)L⁴(causes·r/θ)^{⌊L/4⌋/c}`, after
