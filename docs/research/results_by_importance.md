@@ -958,7 +958,8 @@ and none of this has been refereed.
 ## In progress, nothing proved yet
 
 * A threshold for the memoryless sweep rule of the 3D toric code with measurement errors in every
-  round (`docs/research/local_decoders.md`, Statement 34; paper only, not yet refereed). Periodic
+  round (`docs/research/local_decoders.md`, Statement 34; paper only, refereed once by an
+  independent session with no error found, `docs/research/referee_statement34.md`). Periodic
   cubic lattice, loop sector, phenomenological local stochastic noise, one sweep per round in a
   fixed direction: failure at most `2(T+L+2)L³(p/p₀)^{⌊L/4⌋/2800}` for `p ≤ p₀ ≈ 10^{-8110}`.
   Vasmer–Browne–Kubica (arXiv:2004.07247) ask for such a threshold and say their technique seems
