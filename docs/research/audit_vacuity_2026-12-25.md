@@ -1,6 +1,6 @@
 # Audit: vacuity and faithfulness of five Lean theorems (2026-12-25)
 
-**Auditor.** An independent auditor in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`).
+**Auditor.** An independent auditor in another session. It is an AI session.
 
 **Source.** I read the Lean source on `claude/eager-pasteur-1slsni` at `70f7275`. This container has no Lean toolchain,
 so I wrote no scratch examples and compiled nothing. The instances below are sketched on paper, and each one points to
@@ -509,7 +509,7 @@ Lean follows the text.
 **Source.** `FT/Sweep/RandomSignFailure.lean` on `claude/eager-pasteur-1slsni` at `857234e8`. Compared with
 `FT/Sweep/RandomSigns.lean` (`PairErrors`, `signEvolution`, `randomSignState`, `random_sign_power_law_memory`) and
 `FT/Sweep/PeriodMemory.lean` (`periodRound`, `periodMemory`, `periodState`). I compiled nothing and edited no Lean.
-Auditor: Claude Opus 5.5 (claude-opus-5-5).
+Auditor: an independent AI session.
 
 **Verdict: nonvacuous and correct as stated.** "Every `λ > 0`" is now genuine. The `λ ≤ π/4` gap of
 `zero_mean_field.md`, which I flagged in `referee_zero_mean_field.md`, is closed: the class is an upper bound, so the
@@ -682,7 +682,7 @@ built the modules and checked the axioms (see the end). Items (4) and (5) were r
 briefed. I then checked their key numbers against the source: `boxRatio = 128^20` and the `stepConst` in
 `boxConst`. I edited no Lean.
 
-Auditor: Claude Opus 5.5 (claude-opus-5-5).
+Auditor: an independent AI session.
 
 **Verdict.** No item is vacuous and none has a wrong hypothesis.
 * Two docstrings understate what is proved: QHBAll, on Rains' bound.

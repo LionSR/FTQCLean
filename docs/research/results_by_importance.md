@@ -1417,7 +1417,9 @@ and none of this has been refereed.
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
   `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
   Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
-  `QCode.not_distGE_of_shadowLPK`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  `QCode.not_distGE_of_shadowLPK`), **on paper for every `t`** (`rains_moreover_every_t.md`, not
+  refereed: the same family has closed-form weights, quadratic in `m` times a falling factorial,
+  and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
@@ -1462,7 +1464,26 @@ and none of this has been refereed.
   Hadamard from permutation-and-phase gates with ancillas) is known in substance (Shi
   quant-ph/0205115; detection-incoherent operations, Theurer et al. 1806.07332); only their
   combination into the recursive obstruction `E_ℓ ≥ 2^ℓ` appears new, and it is a limit of this
-  proof strategy, not an impossibility theorem.
+  proof strategy, not an impossibility theorem. **Line closed** (`sparse_ec_window_lemma.md` §9,
+  sketches, not refereed): the pair-tolerant Lemma P holds in a Steane-style design (fan-out
+  forests, private decoders; one fault corrupts one sub-block position), so Clifford layers can
+  get constant overhead if decoders of depth `O(log t)` exist; but each Toffoli layer still costs
+  `≈ ρ^K` with `ρ = d+1 ≥ 2`, so `Θ(log n)` Toffoli layers give overhead
+  `(log n)^{log ρ/log(t+1)}`, never constant and worse than Anshu et al. No-go in a model
+  (Proposition N): self-similar measurement-free schemes whose teleported Toffoli needs a decode
+  before its non-Clifford correction (forced by Lemma H; Lemma G: a Clifford online part with any
+  offline ancillas, magic states included, gives only logical Cliffords) have overhead
+  `≥ (c log n)^{1/log₂(t+1)}`. Not covered: codes with a transversal non-Clifford gate, codes
+  growing with the level, non-concatenated schemes. Refereed (`referee_sparse_ec_window.md`,
+  §§1–8): Theorem B and Proposition D correct; the verdict "fails as sketched" right, but for the
+  data-gate obstruction (Toffoli gadgets), not the EC cost, which is specific to distance 3: a
+  code family with an `O(log n)`-depth coherent decoder and `t = n^{Ω(1)}` might evade the EC
+  part; the nesting restart is needed only around mixing layers; Lemma C correct and extends to
+  every Clifford decoder, but its corollary "Toffoli depth ≥ 2 for every distance-3 CSS code" is
+  false (Shor's [[9,1,3]]); Lemma F correct and generalizes (exact unitaries from monomial or
+  Clifford gates with ancillas are monomial or Clifford); the step to "a correction at every
+  level" becomes a proof under the gadget hypothesis for codes with monomial or Clifford
+  transversal groups, up to one gap (an Eastin–Knill statement with entangled ancillas).
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
@@ -1484,6 +1505,14 @@ and none of this has been refereed.
   coins (it may depend on the schedule), makes every minimum-weight correction leave a logical
   error (odd parity across every position of the plane) with probability `≥ 1 − ε`. Not in
   Lean: independent noise, other final decoders, the dual (`X`) errors.
+* DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
+  (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
+  extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
+  round) has a threshold under local stochastic Pauli noise on every location, by an exact
+  reduction to the library's `threshold_toomRule`; the CCZ step gives no kickback into the other
+  sector. Crude: the reduced rate is `κ p^{1/β}` (`κ = 338`, `β = 102`). The circuit is the one
+  simulated by Park–Maskara–Kalinowski–Lukin (2408.09524); no proof found. Not covered: non-Pauli
+  noise, DKLP's coin rule.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with

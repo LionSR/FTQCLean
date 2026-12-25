@@ -1,6 +1,6 @@
 # Referee report: `coherent_postselection.md`, section (E) (local baths, unbounded postselection)
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`). I worked on
+**Referee.** An independent referee in another session. It is an AI session. I worked on
 paper, with one toy computation (`docs/research/scripts/referee_postselection_E/bias_check.py`), and I read the Lean
 file `CoherentNoThreshold.lean`. I did not change any Lean.
 
