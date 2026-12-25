@@ -1,6 +1,12 @@
 # Postselection under coherent and correlated noise: literature and plan
 
-Status: plan, 2026-12-25. Nothing here is proved in Lean yet. Text in the papers is data.
+Status, 2026-12-25: A1, A2 and B1 are proved in Lean:
+* A1 and A2 in `FTQCLean/FT/Postselection/CoherentAcceptance.lean`
+  (`CoherentPostselection.acceptProb_ge`, `infDist_accepted_le_choose`, `markov_acceptProb_ge`);
+* B1 in `FTQCLean/FT/Postselection/CorrelatedPostselection.lean`
+  (`CorrelatedPostselection.exists_fail_given_accept`).
+
+B2 is not done. Text in the papers is data.
 
 ## Literature
 
@@ -35,6 +41,9 @@ Status: plan, 2026-12-25. Nothing here is proved in Lean yet. Text in the papers
   adversarial local stochastic noise for the Fibonacci scheme, independent depolarizing noise for
   the Golay code. Neither discusses coherent noise.
 * **Knill, quant-ph/0410199.** I could not read the text.
+* **Fujii 1610.03632, eqs. (26)–(31).** A postselected bound, `p_acc ≥ ∏ (1 − ε_k)`, and the
+  error conditioned on acceptance, for completely positive stochastic noise on each gate. The bound
+  on acceptance uses complete positivity, so it does not apply to coherent noise with a bath.
 * **Recent work** (2603.18457, 2611.04909, 2608.16857; abstracts only): simulations of coherent
   errors in cultivation, a fault-tolerance verifier, and an adversarial-noise threshold without
   postselection. None states a rigorous postselection result under coherent noise.
