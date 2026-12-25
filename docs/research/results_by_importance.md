@@ -458,10 +458,17 @@ and none of this has been refereed.
   background is decoded); `LakeInf.prob_not_decoded`: with the coarsened pattern placed in windows
   with empty zones, the probability that the decoder is not finished at time `t` with
   `4t + 2n^K + 8 ≤ n^l` is at least a second-order Bonferroni sum over the windows, given the
-  background bound. Remaining: the two bounds joined (a marginalization from all edges to the
-  background locations) and the asymptotic choice of parameters, which should give mean decoding
-  time at least `c (log L)^(1/γ - o(1))`, `γ = log_n(n-1)`, for the decoder with infinite message
-  speed.
+  background bound; `LakeInf.prob_slow`: the two joined, unconditionally: on `N` edges with
+  independent noise of small rate, with the parameters in the stated ranges, the decoder still has
+  anyons at time `t` with probability at least `1/4` whenever `4t + 2n^K + 8 ≤ n^l`. Remaining: the
+  explicit sizes of the pattern and its zone and the asymptotic choice of parameters, which should
+  give mean decoding time at least `c (log L)^(1/γ - o(1))`, `γ = log_n(n-1)`.
+  **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
+  the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 2
+  is stated for a fixed finite speed (`v = 3` in his numerics). No formal statement relates the
+  two; the result shows that the mechanism, nearest-anyon attraction, is incompatible with
+  `O(log L)`, and the finite-speed automaton still needs its own recursion with message delays,
+  decoupling and background clearing.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
