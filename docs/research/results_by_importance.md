@@ -679,8 +679,9 @@ and none of this has been refereed.
    `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, a fixed decoder of the exact final syndrome
    (no measurement errors) fails with probability at most `M L^d 2^(−⌊L/b⌋)`. Both sectors of the 4D toric
    code (`async_threshold_both`): every face has one clock per sector, all independent; one joint
-   error law, required to be local stochastic only on each sector separately (so `Y` errors and
-   depolarizing noise are included), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
+   error law, independent of the clocks and required to be local stochastic only on each sector
+   separately (so `Y` errors are included: depolarizing noise of rate `p_dep` needs
+   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
    no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
    face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
    logical qubits for times exponential in `L` in a time-independent local translation-invariant
