@@ -30,9 +30,6 @@ namespace DoobWeak
 
 variable {α : Type*} [Fintype α] {r : α → ℝ} {n : ℕ}
 
-theorem E_smul (a : ℝ) (g : (Fin n → α) → ℝ) : E r (fun x => a * g x) = a * E r g := by
-  simp only [E, mul_sum]; exact sum_congr rfl fun x _ => by ring
-
 theorem E_increment (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (hφ : ∀ i, ∑ c, r c * φ i c = 0)
     (k : ℕ) : E r (fun x => S φ n x - S φ k x) = 0 := by
   have := E_mul_increment hr1 φ hφ (k := k) (fun _ => (1 : ℝ)) fun _ _ _ _ => rfl
@@ -73,8 +70,8 @@ theorem doob_weak (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n �
         σ (Function.update x i c) = A k x * σ x := by
       intro i hi x c
       have : first φ l k (Function.update x i c) ↔ first φ l k x :=
-        first_congr φ l k _ _ fun j hj => by
-          rw [Function.update_of_ne (by intro h; subst h; omega)]
+        firstTime_congr (fun _ s => l ≤ |s|) (fun _ s => |s| < l) φ k fun j hj =>
+          Function.update_of_ne (by intro h; subst h; omega) _ _
       simp only [A, σ, this, S_update φ hi x c]
     have o := E_mul_increment hr1 φ hφ (k := k) (fun x => A k x * σ x) hdep
     have e : E r (fun x => A k x * σ x * S φ n x) = E r (fun x => A k x * σ x * S φ k x) := by
@@ -124,11 +121,10 @@ theorem exp_maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
     have hind := E_mul_of_disjoint hr1 {i | (i : ℕ) < k}
       (fun x => A k x * Real.exp (θ * S φ k x)) (fun x => Real.exp (θ * (S φ n x - S φ k x)))
       (fun x y hxy => by
-        have hS : S φ k x = S φ k y := sum_congr rfl fun i hi => by
-          rw [hxy i (by simp only [mem_filter] at hi; simp only [Set.mem_ofPred_eq]; omega)]
-        have : (t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) ↔ (t ≤ S φ k y ∧ ∀ j < k, S φ j y < t) :=
-          LevyInequality.first_up_congr φ t k x y hxy
-        simp only [A, this]; rw [hS])
+        have h : (t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) ↔ (t ≤ S φ k y ∧ ∀ j < k, S φ j y < t) :=
+          firstTime_congr (fun _ s => t ≤ s) (fun _ s => s < t) φ k hxy
+        simp only [A, h]
+        rw [S_congr φ le_rfl hxy])
       (fun x y hxy => by simp only [sub_congr φ k x y hxy])
     have e : (fun x => A k x * Real.exp (θ * S φ n x)) = fun x =>
         A k x * Real.exp (θ * S φ k x) * Real.exp (θ * (S φ n x - S φ k x)) := by

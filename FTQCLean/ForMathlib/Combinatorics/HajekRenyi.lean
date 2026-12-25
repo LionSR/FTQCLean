@@ -132,13 +132,9 @@ theorem hajek_renyi (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n 
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
     have hAdep : ∀ i : Fin n, k ≤ i → ∀ x c', A k (Function.update x i c') = A k x := by
       intro i hi x c'
-      have hS : ∀ j ≤ k, S φ j (Function.update x i c') = S φ j x := fun j hj =>
-        S_update φ (le_trans hj hi) x c'
-      have : F k (Function.update x i c') ↔ F k x := by
-        simp only [F, hS k le_rfl]
-        constructor
-        · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [← hS j hj.le]; exact h2 j hj⟩
-        · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [hS j hj.le]; exact h2 j hj⟩
+      have : F k (Function.update x i c') ↔ F k x :=
+        firstTime_congr (fun k s => ε ≤ c k * |s|) (fun j s => c j * |s| < ε) φ k fun j hj =>
+          Function.update_of_ne (by intro h; subst h; omega) _ _
       simp only [A, this]
     have h1 : ε ^ 2 * E r (A k) ≤ c k ^ 2 * E r (fun x => A k x * S φ k x ^ 2) := by
       have hpt : ∀ x, ε ^ 2 * A k x ≤ c k ^ 2 * (A k x * S φ k x ^ 2) := by
