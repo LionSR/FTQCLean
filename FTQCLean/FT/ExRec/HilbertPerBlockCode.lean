@@ -468,41 +468,11 @@ theorem listK_op_eqP {Φ : Finset (Site n Lk Le Lg)}
     (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
     (a : (r.listK s).idx) :
     ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
-      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
-      ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = piKron K ∧
-        ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-    intro l
-    induction l with
-    | nil =>
-      intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKron_one]; rfl, fun _ => Or.inl rfl⟩
-    | cons k₀ l ih =>
-      intro hnd hsub a
-      obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
-        (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
-      obtain ⟨N, hN, hEC⟩ := (r.ec_adm k₀).2 a.2
-      have hK0 : K (Λ.lblk k₀) = 1 := by
-        rcases hKc (Λ.lblk k₀) with h | ⟨k, hk, hkb, -⟩
-        · exact h
-        · exfalso
-          have := hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) hkb
-          exact (List.nodup_cons.1 hnd).1 (this ▸ hk)
-      refine ⟨Function.update K (Λ.lblk k₀) N, ?_, fun c => ?_⟩
-      · change (r.ec k₀).op a.2 * (KFam.listComp (l.map r.ec)).op a.1 = _
-        rw [hK, hN, place1_mul_piKron, hK0, Matrix.mul_one]
-      · by_cases hc : c = Λ.lblk k₀
-        · subst hc
-          exact Or.inr ⟨k₀, List.mem_cons_self, rfl, by rw [Function.update_self]; exact hEC⟩
-        · rw [Function.update_of_ne hc]
-          rcases hKc c with h | ⟨k, hk, hkb, hE⟩
-          · exact Or.inl h
-          · exact Or.inr ⟨k, List.mem_cons_of_mem _ hk, hkb, hE⟩
-  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s)
-    (fun k hk => Finset.mem_toList.1 hk) a
-  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
-
+      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card :=
+  exists_listComp_op_eq (MonoidHom.id _)
+    (P := fun k b N => Λ.lblk k = b ∧ Q.IsECb t N (ecFaults Φ k).card)
+    (fun k a => Or.inr <| let ⟨N, hN, h⟩ := (r.ec_adm k).2 a; ⟨_, N, hN, rfl, h⟩)
+    (fun k hk k' hk' _ _ _ h h' => hs k hk k' hk' (h.1.trans h'.1.symm)) a
 
 /-- **Theorem 14.1 with per-block preparation and measurement, for the multi-block simulation by a
 code** (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14), Corollary 14.4, for exRecs of several
@@ -517,9 +487,6 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
     (Q.mbSimP C Λ t pin Le Lg).CorrectF
       (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
   intro Φ r j cut hgood
-  have hle : (Λ.W.faultsIn Φ j cut).card ≤ t := by
-    simp only [DagExRec.Wiring.countBad, not_le] at hgood
-    omega
   set S := Λ.blk j with hS
   set ins := univ.filter fun k => Λ.W.cons k = j with hins
   set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
@@ -527,43 +494,13 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
   set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
   set s := (gadFaults Φ j).card with hs
   -- counting the faults of the exRec
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    have h := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-      (fun k => ecFaults Φ k) (gadFaults Φ j)
-      (fun k hk => by
-        rcases Finset.mem_union.1 hk with hk | hk
-        · exact Or.inl (Finset.mem_filter.1 hk).2
-        · exact Or.inr (Finset.mem_filter.1 hk).2)
-      (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-    rw [Finset.sum_union hdisj] at h
-    change ∑ k ∈ ins, sk k + ∑ k ∈ outs, sk k + s ≤ _ at h
-    omega
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
+  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := Λ.sum_card_faults_le hgood
+  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
   have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
     have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
     omega
   -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
   -- a fresh block has no input link
   have hρfresh : ∀ b, Λ.Fresh j b → ρ b = 0 := by
     intro b hb
@@ -611,30 +548,15 @@ theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian
             filt := fun σ hσ hσi => ?_
             rect := hA }⟩
   · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · -- the leading EC gadget outputs filtered states (ECRP)
     intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · -- the fresh filter is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      (hpinH b).eq, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (by
+      rw [IsHermitian, conjTranspose_kronecker, (hpinH b).eq, (Q.filt_isHermitian _).eq])
   · exact isSupportedOn_place1 _ _
   · -- the fresh filter fixes the initial state
     change place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) *

@@ -620,30 +620,15 @@ theorem mbSimE_correctL (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin)
             filt := fun σ hσ hσi => ?_
             rect := hA }, ?_, ?_⟩
   · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)
   · exact isSupportedOn_place1 _ _
   · -- the leading EC gadget outputs filtered states (ECRP)
     intro a
     obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
+    rw [hN, place1_mul, hEC.filter_mul (hsk_le k (mem_filter.2 ⟨mem_univ _, hk⟩))]
   · -- the fresh filter is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      (hp.herm b).eq, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
+    exact Q.isHermitian_place1_conj _ (by
+      rw [IsHermitian, conjTranspose_kronecker, (hp.herm b).eq, (Q.filt_isHermitian _).eq])
   · exact isSupportedOn_place1 _ _
   · -- the fresh filter fixes the initial state
     change place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) *

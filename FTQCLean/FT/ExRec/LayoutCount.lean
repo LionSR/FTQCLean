@@ -19,6 +19,8 @@ faults of the leading EC gadgets.
   the single term `k`.
 * `HilbertMB.Layout.sum_blk_sum_cons`: the sum over the blocks of `j` is the sum over the links
   entering `j`.
+* `HilbertMB.Layout.sum_card_faults_le_card_faultsIn`: the faults of the parts of an exRec number at
+  most the faults of the exRec.
 * `HilbertMB.Layout.sum_card_faults_le`: a good exRec has at most `t` faults in its leading EC
   gadgets, its gadget and its trailing EC gadgets together.
 
@@ -51,12 +53,13 @@ variable [DecidableEq Lk] {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype 
   [DecidableEq Lg]
 
 omit [DecidableEq B] in
-/-- **The faults of a good exRec**, for the criterion of Definition 14.4. -/
-theorem sum_card_faults_le {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)}
-    {cut : Lk → Bool}
-    (h : ¬DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t j cut (Λ.W.faultsIn Φ j cut)) :
+/-- The faults of the leading EC gadgets, of the gadget and of the trailing EC gadgets of an exRec
+are different faults of the exRec. -/
+theorem sum_card_faults_le_card_faultsIn {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)}
+    {cut : Lk → Bool} :
     ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults Φ k).card + (gadFaults Φ j).card +
-      ∑ k ∈ univ.filter (fun k => Λ.W.prod k = j ∧ cut k = false), (ecFaults Φ k).card ≤ t := by
+      ∑ k ∈ univ.filter (fun k => Λ.W.prod k = j ∧ cut k = false), (ecFaults Φ k).card ≤
+        (Λ.W.faultsIn Φ j cut).card := by
   have hdisj : Disjoint (univ.filter fun k => Λ.W.cons k = j)
       (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false) := by
     refine disjoint_filter.2 fun k _ h1 h2 => ?_
@@ -69,7 +72,17 @@ theorem sum_card_faults_le {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n
     (fun k hk => by simpa using hk)
     (fun k _ a ha => (mem_filter.1 ha).2) fun a ha => (mem_filter.1 ha).2
   rw [sum_union hdisj] at h'
+  omega
+
+omit [DecidableEq B] in
+/-- **The faults of a good exRec**, for the criterion of Definition 14.4. -/
+theorem sum_card_faults_le {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)}
+    {cut : Lk → Bool}
+    (h : ¬DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t j cut (Λ.W.faultsIn Φ j cut)) :
+    ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults Φ k).card + (gadFaults Φ j).card +
+      ∑ k ∈ univ.filter (fun k => Λ.W.prod k = j ∧ cut k = false), (ecFaults Φ k).card ≤ t := by
   simp only [DagExRec.Wiring.countBad, not_le] at h
+  have := Λ.sum_card_faults_le_card_faultsIn (Φ := Φ) (j := j) (cut := cut)
   omega
 
 end Layout
