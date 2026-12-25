@@ -1151,8 +1151,12 @@ and none of this has been refereed.
   Aharonov (arXiv:2610.05589): "Proving memory in the asynchronous setting for this model is an
   open problem". Why Gray's instability of asynchronous eroders does not apply: the coordinate
   functions lose nothing for every subset of simultaneous updates; only the height must gain, and
-  it needs one isolated activation. Not covered: coherent or non-Pauli noise, circuit and
-  measurement noise, gates. Lean planned.
+  it needs one isolated activation. Novelty: classical Toom stability in continuous time is
+  Gray's (1999, reportedly: Toom's rule with small noise is non-ergodic in continuous time); the
+  new part is the quantum code, whose rule is not monotone on syndromes, with both sectors and a
+  bound uniform in `q`. Dünnweber–Styliaris–Trivedi (arXiv:2601.20818) leave the continuous-time
+  proof of their 2D scheme to future work; no paper found proves the 4D case. Not covered:
+  coherent or non-Pauli noise, circuit and measurement noise, gates. Lean under way.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
