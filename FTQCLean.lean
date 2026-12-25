@@ -2033,3 +2033,4 @@ import FTQCLean.Quantum.Code.Qudit.Cert4
 import FTQCLean.FT.Postselection.CheckFlagged
 import FTQCLean.FT.SweepRule.Unitary.LongRange
 import FTQCLean.Quantum.Code.Qudit.QutritShort
+import FTQCLean.FT.SweepRule.Unitary.LongRangeFailure

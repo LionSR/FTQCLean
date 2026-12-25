@@ -1670,7 +1670,12 @@ and none of this has been refereed.
   pairs, `∑_{q'} g_{qq'} ≤ η ≤ p₀²`, bound with `√η`) and `power_law_threshold` (couplings
   `λ(1+d)^{−α}`, `α > 4` on the 4D lattice). AKP's noise model for a measurement-free memory, not a
   new answer to an open question; the hypothesis is AKP's (5) at each time (time unit `t₀ = 1`);
-  `α ≤ 4` not treated; LongRange refereed faithful to
+  **sharp for this scheme**: `power_law_no_threshold` (Unitary/LongRangeFailure, 450 lines): for
+  every `α ≤ 4` and `λ > 0`, for all large `L` there are couplings obeying the same hypotheses and
+  two orthogonal encoded states with the same output (fresh ancillas in `|+⟩` add up to a logical
+  `X` controlled by one environment qubit), so `α > 4` is exactly the condition for this scheme;
+  not a general no-go (no proof that AKP's `z > D` is necessary for every scheme was found);
+  LongRange refereed faithful to
   AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
