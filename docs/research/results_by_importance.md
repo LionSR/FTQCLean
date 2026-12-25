@@ -191,8 +191,14 @@ and none of this has been refereed.
    exponent `β < 1` in `exp(-c L^β)`, with `O(log² L)` bits on every site and `O(log L)` gates per
    site and round; the circuits may depend on the site and the round, with a common clock, gates
    are error-free and `L` has a special form, so this is a space- and time-dependent automaton,
-   not a translation-invariant one; Paletta, arXiv:2603.02328, should be read before any priority
-   claim.
+   not a translation-invariant one. `LocalDecoder.Memory.Async.async_memory`: the same without a
+   clock, with one rule at every site and every event, for every activation order fixed before the
+   faults (marching soldiers of Berman–Simon, as Lake uses; positions and a round counter are still
+   stored, so initial states are not translation invariant). `LocalDecoder.Memory.uniform_fails`:
+   a fully translation-invariant machine on a torus of even side fails on some straight chain of
+   `L/2` errors, so it cannot always end without syndrome; this does not exclude failure
+   `exp(-Ω(L))`. Paletta, arXiv:2603.02328, is numerical (a translation-invariant signal rule with
+   `O(log d)` stacks and a final global matching); neither statement implies the other.
    Not proved: `exp(-Ω(L))` with polylogarithmic memory; any memory lower bound; the noise is
    phenomenological.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical

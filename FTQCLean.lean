@@ -1785,3 +1785,5 @@ import FTQCLean.Codes.Quantum.TransversalCliffordMinimal
 import FTQCLean.FT.PolylogMemory
 import FTQCLean.Clifford.TCount.DegreeTwo
 import FTQCLean.FT.Lake.InfGerry
+import FTQCLean.FT.AsyncMemory
+import FTQCLean.FT.UniformMachine
