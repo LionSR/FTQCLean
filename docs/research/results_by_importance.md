@@ -70,6 +70,22 @@ and none of this has been refereed.
    `n ≤ 10`. Their general argument for `R_{n,t}(s) ≤ 1` is not used. Not our theorem; our part is
    the machine check and the short route at `d = 5`. Not proved: other `d`.
 
+0d. **The noisy CNOT is bi-entangling exactly from depolarizing noise `(8 − 2√6)/5 ≈ 62.0%`.**
+   `Clifford.BiEntanglingCNOT.noisyChoi_mem_biEnt_iff` (Clifford/NoisyGates/BiEntanglingCNOT, 978
+   lines): Virmani–Huelga–Plenio (quant-ph/0408076) call a two-qubit operation bi-entangling if its
+   Jamiołkowski state lies in the convex hull of the three separable cones (their eq. (2)), a
+   sufficient condition for efficient classical simulation of circuits of such gates, and show that
+   the CNOT followed by independent depolarizing noise of strength `p` on each qubit (their
+   eq. (17)) is bi-entangling for `p ≥ 2/3`, leaving the optimal value "to another occasion". Here,
+   for every `p ≤ 1`: bi-entangling iff `p ≥ (8 − 2√6)/5`. Lower bound: a witness
+   `W = ½Π − |ψ⟩⟨ψ|` (Π the projector of a stabilizer element) nonnegative on all three cones by
+   integer certificates `4W = uu† + Γ_c(Σ vv†)`, with `tr(4W J_p) = −2(1−p)² + (3/4)p²`. Upper
+   bound: an explicit mixture of 160 products of stabilizer states with weights in `ℚ(√6)` at the
+   threshold, and monotonicity in `p`. Paper proof refereed with no error
+   (`referee_vhp_cnot.md`); labelling slip in the source: `docs/paper-gaps/vhp04_bientangling_labels.md`.
+   Not claimed: anything about classical simulability below the threshold, which bi-entangling
+   does not characterize.
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
