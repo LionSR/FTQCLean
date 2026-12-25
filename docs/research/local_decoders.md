@@ -1124,7 +1124,8 @@ independent bit flips with fixed random rates and noisy syndromes, see Statement
 ## Statement 30 (fixed random error rates with noisy syndromes, on paper only)
 
 The classical question left open in Statement 29. Every location of the circuit has an error rate that is
-random, but the same in all rounds. Nothing in this section is proved in Lean.
+random, but the same in all rounds. In Lean: Proposition 3 for a given chain of broken checks
+(`FTQCLean/FT/BrokenChecks.lean`). The rest is on paper.
 
 **Answer in short.** It depends on *which* rates are random.
 
@@ -1163,6 +1164,14 @@ most `1/2 + ε` for all `T ≥ C(p, q) log(L/ε)`, `0 < ε < 1/2`. The decoder m
    noncontractible cycle: they need different corrections. The ratio of their probabilities is between
    `((1-δ)/(1+δ))^n` and its inverse. For `δ ≤ 1/2` the better guess is right with probability at most
    `1/2 + nδ`. With `n ≤ L²` this is at most `1/2 + ε` for `T` of order `log(L/ε)/η`. ∎
+
+*Proved in Lean* (`FTQCLean/FT/BrokenChecks.lean`). `successProb_le`: for any code, if `n` sets of at most `K` edges have
+boundaries in the broken checks, and their sum is closed and not trivial, every decoder succeeds with probability at most
+`1/2 + n/2 (1 - r^K)^T`, `r = p/(1-p)`. `toric_successProb_le` and `toric_memory_time`: for the toric code, if every piece of `K` sites
+of one row has a broken vertex, the success probability is at most `(1+ε)/2` for `T ≥ r^(-2K) log(L/ε)`. The proof is simpler than the
+steps 3 and 4 above: every hop may act in every round, no classes modulo 3 are needed. If one path is added in any round, the
+outcomes and the sum of all errors change in the same way, so these changes cancel each other. *Not in Lean:* step 1, the
+chain for broken checks at random places.
 
 *Comments.*
 
