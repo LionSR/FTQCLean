@@ -48,14 +48,19 @@ is the span of the states the circuit reaches: the basis state `(k, f)` has `k` 
 this span invariant and act on it as here. The model has no notion of locality, so that part of
 the description is not checked by Lean.
 
+## The hypotheses of the acceptance bound hold
+
+The fault paths with fewer than `w` faults give correct accepted outputs (`good_devs`): the record
+of `w` faults is reached only through all `w` locations of the logical operator (`below_prodL`).
+So the hypotheses of `CoherentPostselection.infDist_accepted_le_choose` with `t + 1 = w` hold for
+this gadget, while its conclusion fails (`exists_hyps_hold_accepted_fails`). There is no
+contradiction with that theorem: here the number `L` of locations is at least `π / (2 q)`, so
+`(1 + q) ^ L - 1 ≥ π / 2` and its remaining condition `((1 + q) ^ L - 1) ^ 2 < 1` fails.
+
 ## Not proved
 
-* That the fault paths with fewer than `w` faults give correct accepted outputs, that is the
-  hypothesis of `CoherentPostselection.infDist_accepted_le_choose` with `t + 1 = w`. In the
-  construction the record `w` is reached only through all `w` locations of the logical
-  operator, but this is not proved here.
-* The ideal circuit is the identity: the checks of a code are not modelled, and "logical error"
-  means the complete record.
+The ideal circuit is the identity: the checks of a code are not modelled, and "logical error"
+means the complete record.
 
 ## Remark
 
@@ -459,20 +464,19 @@ theorem mkPiAlgebraFin_ops (N : ℕ) (θ : ℝ) :
   exact congrArg _ (congrArg _ (congrArg List.ofFn
     (funext fun i => congrArg _ (Fin.ext (by simp only [Fin.val_rev]; omega)))))
 
-/-- **Unbounded postselection has no threshold under coherent noise with a bath.** For every
-`w ≥ 1` and every rate `q > 0` there is a postselected gadget in the model of
-`CoherentPostselection.markov_acceptProb_ge` (location operations `D l + 1`, ideally the
-identity, contractions with deviations `‖D l‖ ≤ q`, so locally bounded weights with rate `q`;
-the input `e0 w` is accepted and correct, `e0_mem_accK`, `e0_mem_corrS`) whose noisy output is
-accepted with positive probability while its accepted part is orthogonal to the correct subspace:
-every accepted run has the logical error. The gadget has `w + ⌈π / (2 q)⌉ + 1` locations. -/
-theorem exists_accepted_fails {q : ℝ} (hq : 0 < q) :
-    ∃ (n : ℕ) (D : Fin n → Op w), (∀ l, ‖D l + 1‖ ≤ 1) ∧ (∀ l, ‖D l‖ ≤ q) ∧
-      IsLocallyBounded (CoherentPostselection.markovOut (fun _ => 1) D (e0 w)) (fun _ => q) ∧
-      0 < ‖(accK w).starProjection
-        (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))‖ ∧
-      (accK w).starProjection (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))
-        ∈ (corrS w)ᗮ := by
+/-- The deviations of the location operations from the identity. -/
+noncomputable def devs (w N : ℕ) (θ : ℝ) : Fin (N + w) → Op w := fun l => ops w N θ l - 1
+
+/-- The conclusion of `exists_accepted_fails` for given deviations `D`. -/
+def Fails (q : ℝ) {n : ℕ} (D : Fin n → Op w) : Prop :=
+  (∀ l, ‖D l + 1‖ ≤ 1) ∧ (∀ l, ‖D l‖ ≤ q) ∧
+    IsLocallyBounded (CoherentPostselection.markovOut (fun _ => 1) D (e0 w)) (fun _ => q) ∧
+    0 < ‖(accK w).starProjection
+      (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))‖ ∧
+    (accK w).starProjection (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))
+      ∈ (corrS w)ᗮ
+
+theorem fails_devs {q : ℝ} (hq : 0 < q) : ∃ (N : ℕ) (θ : ℝ), Fails q (devs w N θ) := by
   set N := ⌈Real.pi / (2 * q)⌉₊ + 1 with hN
   set θ := Real.pi / (2 * N) with hθ
   have hNpos : (0 : ℝ) < N := by positivity
@@ -508,17 +512,168 @@ theorem exists_accepted_fails {q : ℝ} (hq : 0 < q) :
       rw [← rot_sub_one] at h
       rw [ops, Fin.append_right]
       exact ⟨norm_rot_le (isPairing_lad _) θ, h.trans (by rwa [abs_of_pos hθ0])⟩
-  refine ⟨N + w, fun l => ops w N θ l - 1, fun l => by simpa using (hops l).1,
+  refine ⟨N, θ, fun l => show ‖ops w N θ l - 1 + 1‖ ≤ 1 by rw [sub_add_cancel]; exact (hops l).1,
     fun l => (hops l).2, fun S => ?_, ?_⟩
   · refine (CoherentPostselection.isLocallyBounded_markovOut (fun _ => 1) _
-      (fun l => by simpa using (hops l).1) (by rw [norm_e0]) S).trans ?_
+      (fun l => show ‖ops w N θ l - 1 + 1‖ ≤ 1 by
+        rw [sub_add_cancel]; exact (hops l).1) (by rw [norm_e0]) S).trans ?_
     exact prod_le_prod₀ (fun _ _ => norm_nonneg _) fun l _ => (hops l).2
-  · rw [hD, mkPiAlgebraFin_ops]
+  · rw [show (devs w N θ + fun _ => (1 : Op w)) = ops w N θ from hD, mkPiAlgebraFin_ops]
     obtain ⟨h1, h2⟩ := accepted_of_flag_ladder (w := w) hNθ
     refine ⟨norm_pos_iff.2 fun h0 => ?_, h1⟩
     rw [h0] at h2
     have : (Real.sin θ : ℂ) ^ w ≠ 0 :=
       pow_ne_zero _ (Complex.ofReal_ne_zero.2 (Real.sin_pos_of_pos_of_lt_pi hθ0 hθπ).ne')
     exact this (by simpa using h2.symm)
+
+/-- **Unbounded postselection has no threshold under coherent noise with a bath.** For every
+`w ≥ 1` and every rate `q > 0` there is a postselected gadget in the model of
+`CoherentPostselection.markov_acceptProb_ge` (location operations `D l + 1`, ideally the
+identity, contractions with deviations `‖D l‖ ≤ q`, so locally bounded weights with rate `q`;
+the input `e0 w` is accepted and correct, `e0_mem_accK`, `e0_mem_corrS`) whose noisy output is
+accepted with positive probability while its accepted part is orthogonal to the correct subspace:
+every accepted run has the logical error. The gadget has `w + ⌈π / (2 q)⌉ + 1` locations. -/
+theorem exists_accepted_fails {q : ℝ} (hq : 0 < q) :
+    ∃ (n : ℕ) (D : Fin n → Op w), (∀ l, ‖D l + 1‖ ≤ 1) ∧ (∀ l, ‖D l‖ ≤ q) ∧
+      IsLocallyBounded (CoherentPostselection.markovOut (fun _ => 1) D (e0 w)) (fun _ => q) ∧
+      0 < ‖(accK w).starProjection
+        (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))‖ ∧
+      (accK w).starProjection (MultilinearMap.mkPiAlgebraFin ℂ n (Op w) (D + fun _ => 1) (e0 w))
+        ∈ (corrS w)ᗮ := by
+  obtain ⟨N, θ, h⟩ := fails_devs (w := w) hq
+  exact ⟨N + w, devs w N θ, h⟩
+
+/-! ## Fault paths with fewer than `w` faults are correct -/
+
+/-- No record of more than `j` faults. -/
+def Below (j : ℕ) (v : Hs w) : Prop := ∀ k : Fin (w + 1), j < k.val → ∀ b, v (k, b) = 0
+
+theorem blk_zero_apply {A : Finset (Idx w)} {σ : Idx w → Idx w} {s : Idx w → ℝ} {α β : ℝ}
+    {v : Hs w} {ω : Idx w} (h : ω ∈ A → v ω = 0 ∧ v (σ ω) = 0) : blk A σ s α β 0 v ω = 0 := by
+  rw [blk_apply]
+  split_ifs with hω
+  · rw [(h hω).1, (h hω).2]
+    simp
+  · simp
+
+/-- A factor of the logical fault (the deviation of step `p`, or the identity) keeps the record
+below `j ≠ p`, and raises the bound `p` by one. -/
+theorem below_lad {θ : ℝ} {p : Fin w} {f : Op w}
+    (hf : f = dev (ladA p) (ladσ p) (ladS p) θ ∨ f = 1) {j : ℕ} {v : Hs w} (hv : Below j v) :
+    (j ≠ p.val → Below j (f v)) ∧ (j = p.val → Below (j + 1) (f v)) := by
+  rcases hf with rfl | rfl
+  · refine ⟨fun hj k hk b => blk_zero_apply fun hω => ?_,
+      fun hj k hk b => blk_zero_apply fun hω => ?_⟩ <;>
+      simp only [ladA, mem_filter, mem_univ, true_and, Fin.ext_iff, Fin.val_castSucc,
+        Fin.val_succ] at hω
+    · refine ⟨hv k hk b, ?_⟩
+      rcases hω with h | h
+      · obtain rfl : k = p.castSucc := Fin.ext (by simp [h])
+        rw [show ladσ p (p.castSucc, b) = (p.succ, b) by simp [ladσ]]
+        exact hv _ (by simp; omega) b
+      · obtain rfl : k = p.succ := Fin.ext (by simp [h])
+        rw [show ladσ p (p.succ, b) = (p.castSucc, b) by
+          simp [ladσ, (Fin.castSucc_lt_succ (i := p)).ne']]
+        exact hv _ (by simp; omega) b
+    · omega
+  · exact ⟨fun _ => hv, fun _ k hk => hv k (by omega)⟩
+
+/-- **The record of `w` faults needs all `w` steps.** After the first `m` factors the record is
+at most `m`, and at most `p` if the factor of step `p < m` is the identity. -/
+theorem below_prodL (θ : ℝ) (f : Fin w → Op w)
+    (hf : ∀ p, f p = dev (ladA p) (ladσ p) (ladS p) θ ∨ f p = 1) : ∀ (m : ℕ) (h : m ≤ w),
+    Below m (prodL f m h (e0 w)) ∧
+      ∀ p : Fin w, p.val < m → f p = 1 → Below p.val (prodL f m h (e0 w))
+  | 0, h => ⟨fun k hk b => by
+      rw [show prodL f 0 h (e0 w) = e0 w from rfl, e0_apply, ite_eq_right]
+      simp only [Prod.mk.injEq, Fin.ext_iff, Fin.val_zero]
+      omega, fun p hp => absurd hp (by omega)⟩
+  | m + 1, h => by
+    obtain ⟨h1, h2⟩ := below_prodL θ f hf m (by omega)
+    have hu : prodL f (m + 1) h (e0 w) = f ⟨m, h⟩ (prodL f m (by omega) (e0 w)) := rfl
+    rw [hu]
+    refine ⟨(below_lad (hf _) h1).2 rfl, fun p hp hfp => ?_⟩
+    rcases Nat.lt_or_ge p.val m with hpm | hpm
+    · exact (below_lad (hf _) (h2 p hpm hfp)).1 (by simp; omega)
+    · obtain rfl : p = ⟨m, h⟩ := Fin.ext (by simp; omega)
+      rw [hfp]
+      exact h1
+
+/-- **The good fault paths give correct accepted outputs**: the hypothesis of
+`CoherentPostselection.infDist_accepted_le_choose` with `t + 1 = w`, for this gadget. -/
+theorem good_devs (N : ℕ) (θ : ℝ) :
+    (accK w).starProjection (∑ Φ with ¬ w ≤ #Φ,
+      CoherentPostselection.markovOut (fun _ => 1) (devs w N θ) (e0 w) Φ) ∈ corrS w := by
+  have hP : ∀ v ∈ corrS w, (accK w).starProjection v ∈ corrS w := fun v hv b => by
+    rw [starProjection_accK]
+    simp [show v (Fin.last w, b) = 0 from hv b]
+  refine hP _ (Submodule.sum_mem _ fun Φ hΦ => ?_)
+  have hcard : #Φ < w := by simpa using hΦ
+  obtain ⟨i, hi⟩ : ∃ i : Fin w, Fin.natAdd N i ∉ Φ := by
+    by_contra hcon
+    simp only [not_exists, not_not] at hcon
+    have hsub : univ.image (Fin.natAdd N : Fin w → Fin (N + w)) ⊆ Φ := fun x hx => by
+      obtain ⟨j, -, rfl⟩ := mem_image.1 hx
+      exact hcon j
+    have := card_le_card hsub
+    rw [card_image_of_injective _ (Fin.natAdd_injective w N), card_univ, Fintype.card_fin] at this
+    omega
+  set f : Fin w → Op w := fun p => Φ.piecewise (devs w N θ) (fun _ => 1) ((Fin.rev p).natAdd N)
+  have hf : ∀ p, f p = dev (ladA p) (ladσ p) (ladS p) θ ∨ f p = 1 := fun p => by
+    by_cases hp : (Fin.rev p).natAdd N ∈ Φ
+    · left
+      simp only [f, piecewise_eq_of_mem _ _ _ hp, devs, ops, Fin.append_right, Fin.rev_rev]
+      exact rot_sub_one _ _ _ _
+    · right
+      simp only [f, piecewise_eq_of_notMem _ _ _ hp]
+  have hlad : (List.ofFn fun j : Fin w =>
+      Φ.piecewise (devs w N θ) (fun _ => 1) (j.natAdd N)).prod (e0 w) ∈ corrS w := by
+    rw [show (List.ofFn fun j : Fin w => Φ.piecewise (devs w N θ) (fun _ => 1) (j.natAdd N)) =
+        List.ofFn fun j : Fin w => f ⟨w - 1 - j, by omega⟩ from
+      congrArg List.ofFn (funext fun j => by
+        simp only [f]
+        congr 2
+        exact Fin.ext (by simp [Fin.val_rev]; omega)),
+      ofFn_prod_eq_prodL f w le_rfl]
+    have hb := (below_prodL θ f hf w le_rfl).2 (Fin.rev i) (Fin.rev i).isLt
+      (by simp only [f]; rw [Fin.rev_rev]; exact piecewise_eq_of_notMem _ _ _ hi)
+    exact fun b => hb (Fin.last w) (by simp; omega) b
+  have hflag : ∀ L : List (Op w), (∀ g ∈ L, g = dev (flagA w) flagσ flagS θ ∨ g = 1) →
+      ∀ v ∈ corrS w, L.prod v ∈ corrS w := by
+    intro L
+    induction L with
+    | nil => exact fun _ v hv => hv
+    | cons g L ih =>
+      intro hL v hv
+      rw [List.prod_cons, mul_apply_eq_comp]
+      have hv' := ih (fun g' hg' => hL g' (List.mem_cons_of_mem _ hg')) v hv
+      rcases hL g (List.mem_cons_self) with rfl | rfl
+      · exact fun b => blk_zero_apply fun hω => absurd hω (by simp [flagA])
+      · exact hv'
+  simp only [CoherentPostselection.markovOut, MarkovianNoise.markovWeight,
+    MultilinearMap.mkPiAlgebraFin_apply]
+  rw [List.ofFn_add, List.prod_append, mul_apply_eq_comp]
+  refine hflag _ (fun g hg => ?_) _ hlad
+  obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hg
+  by_cases hj : j.castLE (Nat.le_add_right N w) ∈ Φ
+  · left
+    have : j.castLE (Nat.le_add_right N w) = Fin.castAdd w j := rfl
+    rw [piecewise_eq_of_mem _ _ _ hj, devs, this, ops, Fin.append_left]
+    exact rot_sub_one _ _ _ _
+  · right
+    exact piecewise_eq_of_notMem _ _ _ hj
+
+/-- **The acceptance bound of `CoherentAcceptance` does not extend to unbounded
+postselection.** For every `w ≥ 1` and every rate `q > 0` there is a gadget in the model of
+`CoherentPostselection.markov_acceptProb_ge` for which the hypotheses of
+`CoherentPostselection.infDist_accepted_le_choose` with `t + 1 = w` hold (rate `q`, the input
+accepted, the fault paths with fewer than `w` faults giving correct accepted outputs), but whose
+accepted output is nonzero and orthogonal to the correct subspace. -/
+theorem exists_hyps_hold_accepted_fails (hw : 1 ≤ w) {q : ℝ} (hq : 0 < q) :
+    ∃ (n : ℕ) (D : Fin n → Op w), Fails q D ∧ e0 w ∈ accK w ∧ e0 w ∈ corrS w ∧
+      (accK w).starProjection (∑ Φ with ¬ w ≤ #Φ,
+        CoherentPostselection.markovOut (fun _ => 1) D (e0 w) Φ) ∈ corrS w := by
+  obtain ⟨N, θ, h⟩ := fails_devs (w := w) hq
+  exact ⟨N + w, devs w N θ, h, e0_mem_accK, e0_mem_corrS hw, good_devs N θ⟩
 
 end CoherentNoThreshold
