@@ -301,8 +301,9 @@ With it, `quditHammingBound_of_crude` gives `K V_t(n) ≤ 3ⁿ` on the long rang
   `QuditChain.vol_mul_Bq_one` gives only `γ = 1`, and `crude_of_factors` has no slot for `γ`.
 
 **Condition (*) for `s ≥ 2`**, with the fractional neighbour-sum `θ` of `qhb_qudit_uniform.md` §8,
-**exact** `R₂`, `κ = c(2n − 2t − s − 1)/(2t − s)`, `β = 25/8` in the script, `β = 3` gives about the same: minimum margin
-`ρ − rhs = 0.084, 0.065, 0.065, 0.064` at `t = 10, 20, 40, 60`, `n = n₀(t)`. Not measured:
+**exact** `R₂`, `κ = c(2n − 2t − s − 1)/(2t − s)` and `β = 3`: minimum margin
+`ρ − rhs = 0.085, 0.066, 0.065, 0.064` at `t = 10, 20, 40, 60`, `n = n₀(t)`. With `β = 25/8`
+the values are `0.084, 0.065, 0.065, 0.064`. Not measured:
 - the uniform-`μ` and per-cell versions used in `Cert4.lean` (at `d = 4` these cost
   `0.088 → 0.022 → 0.043`);
 - a `t`-uniform interval survey;
