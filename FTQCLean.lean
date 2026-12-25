@@ -1878,3 +1878,5 @@ import FTQCLean.FT.Sweep.GaussianMemory
 import FTQCLean.FT.Sweep.FieldCorrelation
 import FTQCLean.FT.Tower.AGPSyndromeClasses
 import FTQCLean.Stabilizer.SelfDual24Order23Monomial
+import FTQCLean.FT.Sweep.RandomSigns
+import FTQCLean.Quantum.RepetitionMagic

@@ -416,7 +416,18 @@ and none of this has been refereed.
    et al. (arXiv:2611.26506, random error rates). No earlier proof found in a longer search (which
    cannot exclude one). The multiscale recursion
    (`ScaleEvents`) applies to any noise whose faults have finite-range causes on scales `128^i` of
-   small probability. `traceDistance_corrected_le_of_linked`
+   small probability.
+   `LocalDecoder.Sweep.Circuit.random_sign_memory`, `random_sign_power_law_memory`
+   (FT/SignExpansion, FT/Sweep/RandomSigns): coherent pair couplings `ε g P_s P_s'` with independent
+   uniform signs `ε = ±1`, new for every pair and every period, no environment; for the state
+   averaged over the signs, the same machine works for `|g| ≤ λ (1+d)^(-α)` with every `α > 1`,
+   where `power_law_no_memory` excludes `α ≤ 2` for adversarial couplings (with a one-qubit
+   environment, so not exactly the same class). The averaged noise is stochastic with pair errors
+   of probability `sin² g ≈ λ²(1+d)^(-2α)` (the main step, `average_sign`); `α > D/2` is the
+   summability of probabilities, the expected stochastic analogue of the AKP condition `α > D`
+   for amplitudes. A useful but expected result. Not covered: quasi-static signs (the usual
+   disorder case), typical sign choices (on paper only, through the infidelity), failure for
+   `α < 1` (paper sketch). `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
@@ -650,6 +661,19 @@ and none of this has been refereed.
 17. **The greedy decoder has exponent exactly `log₃ 2`.** `Toric.toric_greedyRadius_bounds`, and
    `FowlerCircuit.exists_threshold_greedy` at circuit level. Wootton (arXiv:1310.2393) found the
    exponent informally.
+
+17b. **Repetition codes cannot distill in the T direction below `r₁ = √3(√2−1) ≈ 0.7174`, and
+   this is sharp.** `RepetitionMagic.no_edge`, `no_gain`, `edge_sharp` (Quantum/RepetitionMagic):
+   one round of the `n`-qubit repetition code, any `n ≥ 1`, any pattern of `H` on the inputs and any
+   syndrome, applied to copies of a state on the `T` axis with Bloch radius `r ≤ r₁`: the output
+   crosses no edge plane of the stabilizer octahedron (so Reichardt's `H`-type distillation never
+   applies) and has no larger `T` projection after any Clifford correction; for every even `n` the
+   all-equal syndrome crosses an edge plane for every `r > r₁`. Part of the Bravyi–Kitaev question
+   whether `T`-direction states with `r < √(3/7)` are distillable; since `r₁ > √(3/7)`, it rules
+   out one family used once and says nothing about the threshold itself. `n = 2` is presumably
+   known (Reichardt). Computer searches (C, not Lean; `docs/research/bk_tdirection.md`): no
+   one-logical-qubit code with `n ≤ 7`, used once, improves `r = 0.654`, nor do two-step protocols
+   with both codes of length `≤ 5`.
 
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
