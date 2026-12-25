@@ -21,8 +21,9 @@ against the journal version.
   the computation".
 * The threshold condition: "The threshold condition ε<ε0, with ε given by eq. (27), now becomes a
   condition on the two-point correlation function of the bath."
-* Temperature: the result holds "at either zero or nonzero temperature" (Sec. I). Also: "a
-  purified thermal state is a special case of such a squeezed state" (Sec. III). The state
+* Temperature: "a purified thermal state is a special case of such a squeezed state" (Sec. III).
+  (A quote "at either zero or nonzero temperature" in an earlier version of this note was not
+  found verbatim by the referee and is withdrawn.) The state
   `|Ψ_B^0⟩` is a Gaussian state, which includes a purified thermal state, so `Δ` is the full
   **thermal** two-point function.
 * Codes: concatenated ("A 2-gadget operates on quantum information protected by 𝒞⊳𝒞, where ⊳
@@ -36,9 +37,8 @@ from the arXiv HTML of v2.
   converges" and "if D+z−δ<0, higher-order terms in the series should be increasingly less
   important". Eq. (7) defines the exponents: "δ is the scaling dimension of f, z is the so-called
   dynamical exponent".
-* The criterion with error correction, eq. (79), "D+z−2δ_α<0" ("Note the factor of 2 in this
-  equation caused by QEC"), I have **not** read verbatim. It came only as a summary from the fetch
-  tool and must be checked.
+* The criterion with error correction, eq. (79), "D+z−2δα<0" (verified verbatim by the referee,
+  `docs/research/referee_noncommuting_bath.md`).
 * Temperature: "|Ψ> is a fixed eigenstate of H0 (which we will usually take to be the ground state
   of the environment)" (Sec. I.1), and the environment is "a free field theory in which thermal
   fluctuations can be effectively suppressed" (Introduction). So the analysis is at zero
@@ -56,9 +56,14 @@ from the arXiv HTML of v2.
 2. At `T > 0` Ng–Preskill need the **full thermal** two-point function summable. Here only the
    vacuum part must be summable. The thermal excess `Re⟨f, (T−1) g⟩` is treated as a classical
    Gaussian field, as in `gaussian_memory`, and may decay as any power `r^{-2δ}`, `δ > 0`, in
-   space-time (in the scale form `CouplesAsScaleField`). Example: a sub-Ohmic bath
-   `J ∝ ω^s`, `0 < s < 1`, at `T > 0`. Its thermal correlation `~ T τ^{-s}` is not summable in
-   time, so Ng–Preskill's condition fails, while (Q) holds. **This regime is the new one.**
+   space-time, provided its covariance has the exact scale form of (T) (more generally, the scale
+   form plus a summable positive semidefinite remainder, Remark 2). Where the thermal excess is
+   not summable, Ng–Preskill's sufficient condition (27) does not apply, while (Q) may hold.
+   **This regime is the new one.** I have **not** shown that any particular physical spectral
+   density lies in it: for a sub-Ohmic bath `J ∝ ω^s`, `0 < s < 1`, at `T > 0` the thermal
+   excess decays like `T τ^{-s}` in time and the vacuum part like `τ^{-1-s}`, but whether the
+   thermal excess (space and time together) equals a scale-form covariance plus a summable PSD
+   remainder is not checked. This is an open item, not an example.
 3. I have not surveyed other results on local memories under quantum (non-Markovian) baths beyond
    these two papers. The novelty claim is relative to Ng–Preskill and NMB only.
 
@@ -85,7 +90,8 @@ from the arXiv HTML of v2.
 
 Notation:
 * `G_{lm} = ⟨f_l, f_m⟩` (vacuum Gram matrix) and `A_{lm} = Im G_{lm} / 2`;
-* `C_{lm} = ¼ (Re⟨f_l,(T−1)f_m⟩ + Re⟨f_m,(T−1)f_l⟩)` (thermal excess);
+* `C_{lm} = ¼ (Re⟨f_l,(T−1)f_m⟩ + Re⟨f_m,(T−1)f_l⟩)`, the symmetrized `½ Re⟨f_l,(T−1)f_m⟩`
+  (thermal excess, in the normalization of `CouplesAsScaleField`);
 * on a ket path `z` and a bra path `z'`: `Δ_l = z_l − z'_l` and `Σ_l = z_l + z'_l`.
 
 ## 2. Statement
@@ -93,10 +99,12 @@ Notation:
 **Theorem (paper).** Let `L ≥ 5000·128^19`, and let `M, ℓ` be the machine of
 `commuting_bath_dephasing_memory`. Assume:
 
-* **(T)** `C` is positive semidefinite, and `2C_{lm} = ∑_v w_{lv} w_{mv}` for scale weights of the
-  form of `CouplesAsScaleField`. In the library's normalization this is
-  `∑_v w_{lv} w_{mv} = Re⟨f_l,(T−1)f_m⟩/2`, symmetrized. That is, the thermal excess has the covariance of the field of
-  `gaussian_memory`, with the constants `lam, δ, θ, …` of that theorem.
+* **(T)** `∑_v w_{lv} w_{mv} = C_{lm}` for scale weights `w = scaleWeight K lam δ`, i.e.
+  `CouplesAsScaleField` with `T − 1` in place of `T`. (`CouplesAsScaleField` asks
+  `∑ w w = Re⟨f_l, T f_m⟩/2`; with the kicks `e^{−iφZ}` of `kickOp`, `WeylClassical.
+  reducedState_eq_mean` uses exactly this normalization.) That is, the thermal excess has the
+  covariance of the field of `gaussian_memory`, with the constants `lam, δ, θ, …` of that
+  theorem. `C ⪰ 0` follows.
 * **(Q)** `sup_l ∑_{m ∈ Λ} 32 |⟨f_l, f_m⟩| ≤ q_v²` with `0 ≤ q_v ≤ 1/2`. The sum runs over all
   locations, including `m = l` (the term `‖f_l‖²`) and locations of the same period.
 * **(J)** the Ising couplings satisfy `∑_s (|J_ls| + |J_sl|) + 2η ≤ q²`, as in
@@ -146,10 +154,11 @@ gives the third factor. `Re⟨Δf, TΔf⟩` is expanded by sesquilinearity with 
 factor on the pair `{l,m}` in Lemma 3. `noncommuting_bath.md` omitted it; the conclusions there
 do not change.
 
-### Lemma 2 (thermal = vacuum ⊙ classical). `Γ_T = Γ_1 · exp(−∑_{l,m} C_{lm} Δ_l Δ_m)`, since
-`¼ ∑ Re⟨f_l,(T−1)f_m⟩ Δ_l Δ_m = ∑ C_{lm} Δ_l Δ_m`. The second factor equals
-`E_ξ[ e^{−i ∑_l ξ_l Δ_l} ]` for a centered Gaussian vector `ξ` with covariance `2C` (this needs
-(T): `C ⪰ 0`). Therefore
+### Lemma 2 (thermal = vacuum ⊙ classical). `Γ_T = Γ_1 · exp(−½ ∑_{l,m} C_{lm} Δ_l Δ_m)`, since
+`¼ ∑ Re⟨f_l,(T−1)f_m⟩ Δ_l Δ_m = ½ ∑ C_{lm} Δ_l Δ_m`. The second factor equals
+`E_ξ[ e^{−i ∑_l ξ_l Δ_l} ]` for a centered Gaussian vector `ξ` with covariance `C`, namely
+`ξ_l = ∑_v w_{lv} x_v` with independent standard Gaussians `x_v` by (T). This is the
+normalization of `reducedState_eq_mean`, where the kick on the ket is `e^{−iφ_l z_l}`. Therefore
 
     ρ_D = E_ξ[ ρ_D^{1,ξ} ],
 
@@ -189,7 +198,18 @@ The Walsh ℓ¹ norm is submultiplicative, so `‖∏_{e∈S} E_e‖_1 ≤ ∏_{
 ### Lemma 4 (two-sided expansion). Let `K_rs = ∑_{Φ ⊆ A_ξ} K_{Φ,rs}` be the ket expansion of the
 system-only circuit with the kicks of `ξ` and the Ising phases, without the bath. It is a
 `ForcedAmplitudes A_ξ F q` family: `forcedAmplitudes_memory` applied to
-`KickPairRound.exists_forcedPeriodNoise` with `E = Unit`. For `a ⊆ Λ`, let `K^{(a)}_{Φ,rs}` be
+`KickPairRound.exists_forcedPeriodNoise` with `E = Unit`.
+
+**Product structure (used in Lemmas 4 and 5).** `forcedAmplitudes_memory` builds `K_Φ` round by
+round and period by period (`forced_round`, `ForcedAmplitudes.mul`). Each component is a product of
+per-period components, and the component of period `k` with faults `Φ_k` lies in
+`faultSpan(listOp …)`. Each generator of that span is `f(basis ω) ⊗ B`, whose system factor
+begins on the left with the period's layer operator `layerOp k`. In it, the Pauli label `ω_s` of
+slot `s` sits at the coupling point of `s`. Inserting `Z` at that coupling point (immediately
+after the period's factor) multiplies the label of `s` by `Z`, which keeps the generator in
+`faultSpan(Φ_k ∪ {s})` up to a phase. This is the property to be checked in Lean in Stage 2;
+it is stated here as an assumption on the form of the period components, which the Lean
+construction of `forcedAmplitudes_memory` must be shown to satisfy. For `a ⊆ Λ`, let `K^{(a)}_{Φ,rs}` be
 the same with `Z` inserted at the coupling points of `a`. Then
 
     ρ_out^{1,ξ} = ∑_{S ⊆ 𝓔} ∑_{Φ,Φ' ⊆ A_ξ} X(S,Φ,Φ'),
@@ -292,6 +312,12 @@ expanded exactly as in `traceDistance_forced_le`, by `Expands` and `restores_of_
 
 **Conclusion.** The rest is `field_kick_memory_scaled` unchanged (forced slots inside declared
 boxes, probability of high causes, average over `ξ`), with `P_eff` as the rate. ∎
+
+**Remark 2 (thermal excess with a remainder).** If `C = C_s + R`, where `C_s` has the scale form of
+(T) and `R ⪰ 0` is real with `sup_l ∑_m 32 |R_{lm}| ≤ q_r²`, move `R` into the quantum part. The
+Gram matrix `G + R` is the Gram matrix of the vectors `f_l ⊕ r_l` in `H ⊕ ℝ^Λ` (`R = r r^T`), so
+Lemmas 3–7 apply with `q_v²` replaced by `q_v² + q_r²`, and the realization of `CoherentRealization`
+applies to these vectors.
 
 ## 4. What a referee should check
 
