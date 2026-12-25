@@ -1832,3 +1832,4 @@ import FTQCLean.FT.VerifiedCat.OctagonLayout
 import FTQCLean.FT.Sweep.HilbertMemory
 import FTQCLean.FT.MergeSplit.SeamSharp
 import FTQCLean.FT.MergeSplit.StripEncoder
+import FTQCLean.Codes.Quantum.TransversalT429

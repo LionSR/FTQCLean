@@ -323,9 +323,17 @@ and none of this has been refereed.
      `TransversalCliffordLength.smallest_length_eleven`: at distance 11 the smallest length of the
      self-dual class is exactly 47 (the quadratic-residue `[[47,1,11]]` code, `QR47.css`);
      `TransversalT271.code271`: doubling it with the 177-qubit code gives `[[271,1,11]]` on which
-     `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II).
+     `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II), and also below
+     the triorthogonal `[[279,1,11]]` of its other table, which needs Clifford corrections.
      `TransversalCliffordLength.sixtyFive_le_card`: `n ≥ 65` at distance 13 for the self-dual
      class (the linear program is feasible at 65, and no code of length 65 or 73 was found).
+     `QR79.css`: the quadratic-residue `[[79,1,15]]` code has distance exactly 15 (a cyclic window
+     argument and a kernel search). `Doubling.isSTE_double`: doubling with signs, so the
+     transversal gate is a pattern of `T` and `T†`; `TransversalT429.code429` (`[[429,1,13]]`) and
+     `TransversalT429.code587` (`[[587,1,15]]`), on which such a pattern acts as logical `T` up to a
+     global phase with no Clifford correction, below the source's `[[441,1,13]]` and `[[599,1,15]]`
+     but above its triorthogonal `[[417,1,13]]` and `[[575,1,15]]`, which need Clifford
+     corrections; minimality and the wider literature were not checked.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
