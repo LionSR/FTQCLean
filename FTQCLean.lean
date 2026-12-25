@@ -1815,6 +1815,7 @@ import FTQCLean.FT.Lake.InfHBG
 import FTQCLean.Codes.Quantum.TransversalT.DoublingExact
 import FTQCLean.FT.Lake.FiniteV
 import FTQCLean.FT.Lake.FiniteVErosion
+import FTQCLean.FT.Lake.FiniteVRetard
 import FTQCLean.FT.VerifiedCat.NNCheck
 import FTQCLean.FT.Sweep.Memory
 import FTQCLean.Codes.Quantum.TransversalT.Diagonal
@@ -1830,3 +1831,5 @@ import FTQCLean.FT.AdditiveMachine
 import FTQCLean.FT.Sweep.CircuitMemory
 import FTQCLean.FT.VerifiedCat.OctagonLayout
 import FTQCLean.FT.Sweep.HilbertMemory
+import FTQCLean.FT.MergeSplit.SeamSharp
+import FTQCLean.FT.MergeSplit.StripEncoder

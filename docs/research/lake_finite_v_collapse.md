@@ -1,0 +1,126 @@
+# Lake's Gerrymandered pattern at finite speed: collapse to one pair
+
+Status: plan and numerics. **Nothing here is proved.** This note covers the last missing
+input to `LakeFin.pattern_slow_of_perturb` (`FTQCLean/FT/Lake/FiniteVGerry.lean`), which turns
+the `v = ∞` analysis of `LakeInf` into a lower bound at finite speed `v`.
+
+Source: E. Lake, arXiv:2506.03266, proposition "Gerrymandering" and Definition 3.1. Lake does the
+computation for infinite message speed only.
+
+## What is needed
+
+`pattern_slow_of_perturb` needs a time `t₀` at which the anyons of
+`LakeFin.run v (pat n l) t₀` are the anyons of the `v = ∞` run at time `a_l`, each moved by at most
+`w`. At `v = ∞` that configuration is a single pair `{a_l, n^l − c_l}` (`LakeInf.iter_A`). So the
+target is:
+
+> **Collapse lemma (target).** For `n = 6` (or `n ≥ 5`), `v ≥ v₀` and every `l ≥ 1`, there are
+> `t₀` and `x < y` with `anyons (run v (pat n l) t₀).E = {x, y}`, `|x − a_l| ≤ w_l` and
+> `|y − (n^l − c_l)| ≤ w_l`, where `2 w_l + 2 < n^l − a_l − c_l` (for example `w_l ≤ ε n^l`).
+
+With `n = 6`, `n^l − a_l − c_l ≈ (3/4) 6^l`. The lower bound then reads: anyons remain up to time
+`t₀ + d` whenever `2 (w_l + d) + 2 ≤ n^l − a_l − c_l`. That is `Ω(6^l)` as soon as `w_l ≤ ε 6^l`
+with `ε < 3/8`.
+
+## Numerics (isolated pattern, `n = 6`, trivial initial messages)
+
+These are the first time the finite-`v` run has exactly two anyons, and its pair. The deficit is
+`(n^l − c_l − a_l) − (y − x)` as a fraction of `6^l`.
+
+| l | `v = ∞`: t, pair | v = 2 | v = 3 | v = 4 | v = 6 | v = 11 |
+|---|---|---|---|---|---|---|
+| 3 | 6, (6, 167) | −0.028 | −0.019 | −0.009 | 0 | 0 |
+| 4 | 34, (34, 1003) | 0.029 | 0.034 | 0.036 | 0.009 | 0.006 |
+| 5 | 198, (198, 6023) | 0.104 | 0.058 | 0.048 | 0.030 | 0.009 |
+| 6 | 1174, (1174, 36151) | 0.162 | 0.063 | — | 0.036 | — |
+
+The two ends move inward symmetrically, by about the delay `t₀ − a_l`. At `v ≥ 3` the relative
+deficit appears to level off, at about 0.06 for `v = 3` and 0.036 for `v = 6`. At `v = 2` it was
+still growing at `l = 6`, though by less each level. Between the two ends nothing else survives.
+In all runs tried (`l ≤ 4`, `v ∈ {2, 3, 4, 6, 11}`), the leftmost and rightmost anyons move by at
+most one site per step and are never annihilated except with each other. So the decoding time is at least
+`(R₀ − L₀)/2`. The kinematic bound `max_t (t + D(t))` (with `D(t)` half the largest anyon-free
+error run) equals the decoding time exactly at `l = 3, 4, 5`.
+
+**What fails.** A move-by-move comparison with `v = ∞` fails, and so does any domination of
+wall positions. After an annihilation, the ends of the merged run follow the stale messages of the
+vanished walls for a while. That moves them towards the vanished walls, which can be towards the
+facing block. Example: `l = 4`, `v = 11`, an inward excursion of 2 sites, then the `v = ∞`
+trajectory 4 steps late. The excursion is bounded, so the lemma has to allow a displacement `w`.
+
+## Plan of proof
+
+**Phase structure at `v = ∞`** (`LakeInf.slo`, `shi`). In phase `k` the runs are
+`[n^k spread m + a_k, n^k spread m + n^k − c_k)`. Inside a group of `n − 1` consecutive runs the
+gaps are `g_k = a_k + c_k`; between groups they are `G_k = n^k + a_k + c_k`. The span is
+`s_k = n^k − a_k − c_k`. For `n = 6`, `g_k ≈ n^k/4`, `s_k ≈ 3n^k/4` and `G_k ≈ 5n^k/4`. The
+`v = ∞` decisions are comparisons with fixed margins: `s_k / g_k → 3` for walls facing an inner
+gap, and `G_k / s_k → 5/3` for walls facing an outer gap.
+
+**Messages are retarded distances** (`LakeFin.msgP_of_hit`, `run_msg`). From trivial messages,
+`m⁺` at `x` is the least `k` such that `x − k` held an anyon `k` substeps earlier. A message never
+passes a live anyon, so a run's interior sees only its own walls. Anyons move at most one site per
+step while messages cover `v` sites per step. So the retarded distance to a world-line now at
+distance `D` lies between `D v/(v+1)` and `D v/(v−1)`, as long as that world-line existed
+throughout the window.
+
+**Error sources at finite `v`.**
+1. *Retardation:* distances are distorted by a factor in `[v/(v+1), v/(v−1)]`. The comparisons
+   above survive if `(v+1)/(v−1)` is below the margin ratio. That holds for `G/s = 5/3` once
+   `v ≥ 5` (at `v = 4` the two are equal), and with room to spare when the perturbation from earlier phases is small.
+2. *Ghosts:* after two facing walls annihilate, the outer ends of the merged run keep receiving
+   their messages for at most `(s_k + g_k)/v` steps. During that time they may move the wrong
+   way. The cost is displacement and delay `O(n^k / v)` per phase.
+3. *Start-up:* before the first messages arrive, anyons do not move. The delay is `O(1)` at
+   phase 1, and `O(g_k / v)` at the start of phase `k` for walls whose facing neighbour is
+   beyond `v`.
+
+4. *Leaks:* when an anyon moves away from a reader, the message stored at its old site, which is
+   its own reading on its far side, travels on towards the reader. If that one-substep slice
+   arrives at a reading substep, the reader sees "distance to the old site + the receding anyon's
+   far reading" instead of the distance to the anyon (`LakeFin.Mp_continue`). An anyon recedes only
+   when its far reading is smaller than its reading of the reader, which bounds the leaked value.
+   But leaks can bounce between two mutually receding anyons. Numerics (pattern alone): leaks occur
+   at every `v` tried. They land on the deciding (near) side only at small `v`: 16 times at
+   `l = 5, v = 6`, and never at `l = 5, v = 20, 30` (all leaks there are on the far side, which is
+   harmless). There are no single-step reversals at `l = 4, 5`, `v = 11, 20`. The proof has to
+   control leaks at phase transitions, where the two facing ends recede from each other before
+   they turn. That is the delicate step.
+
+**The transition, in detail (open).** Take a facing pair of phase `k`: `x`, the right end of group
+`A`, and `y`, the left end of group `B`, at distance `D ≈ g_k`. During phase `k − 1` both moved
+inward in their groups, away from each other. After the merges of phase `k − 1` (time `t_d`), each
+sees the ghosts of its own group's inner walls for a while, then its group's far end at about
+`s_k ≈ 3 D`. It turns once its far reading exceeds its reading of the other. The difficulty is the
+following.
+- While `y` still recedes, `x`'s reading of `y` can leak. The leaked value is the distance plus `y`'s
+  own far reading at emission, which is smaller than `y`'s reading of `x`, since `y` receded.
+- Right after `x` turns, it moves in lockstep with the receding `y`. In lockstep a leak can recur at
+  every step (`LakeFin.Leak.leak_spacing` on the matching-growth branch excludes this only off
+  lockstep).
+- Leaked values add about `D` per bounce, so a leak can turn `x` back only after about two bounces,
+  given the margin `s_k / g_k → 3`. A proof needs either a bound on the number of bounces during a
+  transition, or a better upper bound on the far reading of a receding anyon. The latter is natural,
+  because a receding anyon recedes only while its far reading is small.
+Numerically this never bites at `v ≥ 20`: at `l = 5`, `v = 20, 30` no leak lands on a deciding
+side.
+
+**Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
+structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
+`O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
+`v ≥ c'/ε`. With `ε` small enough, the margins in item 1 keep every decision as at `v = ∞`
+outside the ghost windows. A proof along these lines gives a special case `v ≥ v₀` with an explicit
+but probably large `v₀`. Pushing it down to `v = 3` would need sharper constants than this crude
+accounting gives.
+
+**Background noise.** This note concerns the pattern alone. Robustness to independent background is
+a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research/lake_conjecture2.md`).
+
+## Status
+
+- Interface: `LakeFin.pattern_slow_of_perturb` (matching-growth branch, commit abb6752).
+- Milestone 1, proved (`FTQCLean/FT/Lake/FiniteVRetard.lean`): retarded distance to an
+  approaching track, clear back-cones, ray continuation and leaks, and the independent motion of
+  separated anyons.
+- Collapse lemma: not proved. Next steps: one clean phase (all ends move as at `v = ∞` while the
+  near neighbours approach), then the transitions with leaks.

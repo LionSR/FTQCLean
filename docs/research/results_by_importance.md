@@ -496,7 +496,12 @@ and none of this has been refereed.
     rounds and separate rounds, with noisy preparation and measurement of the seam qubits and
     truncated checks beside the seam, decoded at once (threshold `p < 1/1150`); still one merge per
     circuit, ideal encoding before and ideal checks after, composition only through ideal decoding
-    and re-encoding, an outcome term growing with the rounds before the merge; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    and re-encoding, an outcome term growing with the rounds before the merge;
+    `FowlerCircuit.Strip.stripFail_le`, `FowlerCircuit.Strip.diamondNorm_stripMeasurement_sub_le`:
+    a row of any number of patches with every seam merged in its own window (any order, overlaps
+    allowed), all in one noisy circuit decoded at once, is the ideal measurement of every
+    neighbouring `ZZ` up to an explicitly bounded failure; these products commute and are Clifford,
+    so the circuit alone distils nothing, and each seam is merged once; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded

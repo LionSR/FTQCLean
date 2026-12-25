@@ -312,16 +312,18 @@ theorem windowDist_le (hk : k < m) {j : Fin 3} {x : ℤ × ℤ × ℤ}
       Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at h1 h2 ht1
     omega
 
-/-- **The measured basis in the circuit with separate rounds, merge, and separate rounds**, for
-every local stochastic distribution `w` of the faults with the rates of the circuit. -/
-theorem windowFail_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (ht : t₁ < t₂) {p : ℝ}
+/-- The bound of `windowFail_le` with the distance `D v` of every first vertex `v` of a walk to the
+rest of the boundary. -/
+theorem windowFail_sum_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (ht : t₁ < t₂) {p : ℝ}
     (hp : 0 < p) (hp0 : p < 1 / 980) {w : Finset (seamCircuit b m T k t₁ t₂).Mech → ℝ}
     (hw : IsLocalStochastic w ((seamCircuit b m T k t₁ t₂).faultRate (strength p p)))
-    {dec : Decoder (windowProblem a b m T k t₁ t₂)} (hdec : IsWindowDecoder p dec) (j : Fin 3) :
+    {dec : Decoder (windowProblem a b m T k t₁ t₂)} (hdec : IsWindowDecoder p dec) (j : Fin 3)
+    {D : ℤ × ℤ × ℤ → ℕ} (hD1 : ∀ v ∈ windowVertices m T t₁ k j, 1 ≤ D v)
+    (hD : ∀ x ∈ windowVertices m T t₁ k j, ∀ l : List (ℤ × ℤ × ℤ), (∀ y ∈ l, y ∈ directions a) →
+      x + l.sum ∈ (windowGraph a b m T k t₁ t₂ j).B → D x ≤ l.length) :
     (eventProb w fun Φ => ((windowProblem a b m T k t₁ t₂).L *ᵥ (F2.indicator Φ +
       dec.decode ((windowProblem a b m T k t₁ t₂).H *ᵥ F2.indicator Φ))) j ≠ 0) ≤
-      #(windowVertices m T t₁ k j) *
-        (5 * √(p * 980) ^ windowDist m k t₁ t₂ j / (1 - √(p * 980))) := by
+      ∑ v ∈ windowVertices m T t₁ k j, 5 * √(p * 980) ^ D v / (1 - √(p * 980)) := by
   classical
   set ρ := √(p * 980) with hρ
   have hρ0 : 0 < ρ := Real.sqrt_pos.2 (by positivity)
@@ -347,33 +349,45 @@ theorem windowFail_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (ht : 
     (by positivity) s₁.2 s₂.2 s₃.2 s₄.2 s₅.2 (by norm_num) (by norm_num)
   let dec' : Decoder (windowPart a b m T k t₁ t₂ j) := ⟨dec.decode⟩
   have hdec' : dec'.IsMinCost ((windowGraph a b m T k t₁ t₂ j).linkCost (lineRate a m p p)) := hdec
-  have hD : 1 ≤ windowDist m k t₁ t₂ j := by
-    fin_cases j
-    · exact Nat.succ_le_succ (Nat.zero_le k)
-    · change 1 ≤ m - k; omega
-    · change 1 ≤ min (t₂ - t₁) (min (k + 1) (m - k)); omega
   have hpos : ∀ μ e, seamLab b m T k t₁ t₂ a μ = some e → 0 < lineRate a m p p e := by
     intro μ e he
     obtain ⟨w, -, he⟩ := Option.bind_eq_some_iff.1 he
     exact lt_of_lt_of_le (by positivity) (lineRate_ge hp.le he)
   have key := (windowGraph a b m T k t₁ t₂ j).prob_and_logicalFail_le (ε := lineRate a m p p)
     (steps := directions a) (S := windowVertices m T t₁ k j)
-    (D := fun _ => windowDist m k t₁ t₂ j) (M := 1)
+    (D := D) (M := 1)
     (Acc := fun _ => True) (Bad := fun _ => False)
     (κ := 2) (ρ := ρ) (K := 5 / 4 * ρ) neg_mem_directions
     (fun μ u v h => sub_mem_directions_of_seamLab h) hpos (fun v h1 h2 => h2.2 h1)
     (fun x hx μ e he hxe => mem_windowVertices hx he hxe)
-    (fun x hx l hl hend => windowDist_le (by omega) hx hl hend) le_rfl
+    hD le_rfl
     (fun Φ _ a _ l _ hlt h => absurd h.pos (by omega)) hdec' hw
     one_le_two (window_rate_le hab hk1 hk2 ht j hp.le) hρ0 hρ1 hsum (by positivity)
     (fun u x _ => hK _)
-  rw [eventProb_eq_zero (R := fun _ => False) fun _ => not_false, zero_add, sum_const,
-    nsmul_eq_mul] at key
+  rw [eventProb_eq_zero (R := fun _ => False) fun _ => not_false, zero_add] at key
   refine (eventProb_mono hw.nonneg fun Φ h => ⟨trivial, fun h0 => h (congrFun h0 0)⟩).trans
-    (key.trans_eq ?_)
-  · obtain ⟨n, hn⟩ : ∃ n, windowDist m k t₁ t₂ j = n + 1 := ⟨_, (Nat.sub_add_cancel hD).symm⟩
-    simp only [hn]
-    rw [max_eq_left (by omega), Nat.add_sub_cancel, pow_succ]
-    ring
+    (key.trans_eq (sum_congr rfl fun v hv => ?_))
+  obtain ⟨n, hn⟩ : ∃ n, D v = n + 1 := ⟨_, (Nat.sub_add_cancel (hD1 v hv)).symm⟩
+  rw [hn, max_eq_left (by omega), Nat.add_sub_cancel, pow_succ]
+  ring
+
+/-- **The measured basis in the circuit with separate rounds, merge, and separate rounds**, for
+every local stochastic distribution `w` of the faults with the rates of the circuit. -/
+theorem windowFail_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (ht : t₁ < t₂) {p : ℝ}
+    (hp : 0 < p) (hp0 : p < 1 / 980) {w : Finset (seamCircuit b m T k t₁ t₂).Mech → ℝ}
+    (hw : IsLocalStochastic w ((seamCircuit b m T k t₁ t₂).faultRate (strength p p)))
+    {dec : Decoder (windowProblem a b m T k t₁ t₂)} (hdec : IsWindowDecoder p dec) (j : Fin 3) :
+    (eventProb w fun Φ => ((windowProblem a b m T k t₁ t₂).L *ᵥ (F2.indicator Φ +
+      dec.decode ((windowProblem a b m T k t₁ t₂).H *ᵥ F2.indicator Φ))) j ≠ 0) ≤
+      #(windowVertices m T t₁ k j) *
+        (5 * √(p * 980) ^ windowDist m k t₁ t₂ j / (1 - √(p * 980))) := by
+  have hD : 1 ≤ windowDist m k t₁ t₂ j := by
+    fin_cases j
+    · exact Nat.succ_le_succ (Nat.zero_le k)
+    · change 1 ≤ m - k; omega
+    · change 1 ≤ min (t₂ - t₁) (min (k + 1) (m - k)); omega
+  refine (windowFail_sum_le hab hk1 hk2 ht hp hp0 hw hdec j (fun _ _ => hD)
+    fun x hx l hl hend => windowDist_le (by omega) hx hl hend).trans_eq ?_
+  rw [sum_const, nsmul_eq_mul]
 
 end FowlerCircuit
