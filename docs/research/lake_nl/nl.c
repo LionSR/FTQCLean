@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#define MAXS 130
+#define MAXS 260
 int v,N,S,tmax;
 long cnt[3]; long single; long strictLL, oldold; long exs=-1; int exst,exsx,exsl,exsr,exsdl,exsdr; long exold=-1; int exoldt,exoldx,exoldg; int span[4096]; long ex[3][4]; long exset[3]={-1,-1,-1};
 static unsigned char RS[MAXS]; static int userand=0;
@@ -17,7 +17,7 @@ static int run(unsigned int set, int report){
   int nid=0;
   for(int r=0;r<N;r++) E[r]=userand?RS[r]:((set>>r)&1);
   S=N+1; /* sites 0..N */
-  for(int x=0;x<S;x++){ int a=(x<N?E[x]:0)^(x>0?E[x-1]:0); A[x]=a; id[x]=a?(((unsigned __int128)1)<<(nid++)):0; mp[x]=mm[x]=0; mpi[x]=mmi[x]=0;}
+  for(int x=0;x<S;x++){ int a=(x<N?E[x]:0)^(x>0?E[x-1]:0); A[x]=a; id[x]=a?(((unsigned __int128)1)<<((nid++)%128)):0; mp[x]=mm[x]=0; mpi[x]=mmi[x]=0;}
   int found=0; XratioRun=0; L1ratioRun=0;
   for(int t=0;t<tmax;t++){
     int any=0; int lo=-1,hi=-1; for(int x=0;x<S;x++) if(A[x]){any=1; if(lo<0)lo=x; hi=x;} if(!any) return found;
@@ -46,7 +46,7 @@ static int run(unsigned int set, int report){
             if((long)(t-tau)*(v-1) < span[tau]) continue;
             if(m==0 || m > (t-tau+1)*v){ { double r=span[tau]>0?(double)(t-tau)*(v-1)/span[tau]:0; if(r>L1ratioRun)L1ratioRun=r; if(r>L1ratio)L1ratio=r; } L1viol++; if(exL1<0){exL1=set;exL1t=t;exL1x=x;exL1tau=tau;}
               if((long)(t-tau)*(v-2) >= span[tau]){ L1viol2++; if(exL2<0){exL2=set;exL2t=t;exL2x=x;exL2tau=tau; if(userand){fprintf(stderr,"L1(v-2) set: "); for(int r=0;r<N;r++) fputc('0'+RS[r],stderr); fprintf(stderr," t=%d x=%d tau=%d side=%d m=%d span=%d\n",t,x,tau,side,m,span[tau]);} } }
-              break; }
+              }
           }
         }
         /* X event: extreme anyon moving outward with both readings old for some tau<=t */
@@ -57,7 +57,7 @@ static int run(unsigned int set, int report){
           for(int tau=0; tau<=t; tau++){
             int th=(t-tau+1)*v;
             int oldp = mp[x]==0 || mp[x]>th, oldm = mm[x]==0 || mm[x]>th;
-            if(oldp&&oldm){ double r=span[tau]>0?(double)(t-tau)*(v-1)/span[tau]:0; if(r>XratioRun)XratioRun=r; if(r>Xratio)Xratio=r; Xany++; if((long)(t-tau)*(v-1) >= span[tau]) Xlate++; break; }
+            if(oldp&&oldm){ double r=span[tau]>0?(double)(t-tau)*(v-1)/span[tau]:0; if(r>XratioRun)XratioRun=r; if(r>Xratio)Xratio=r; Xany++; if((long)(t-tau)*(v-1) >= span[tau]){ Xlate++; if(getenv("XPRINT")) fprintf(stderr,"Xlate t=%d tau=%d W=%d excess=%.2f\n",t,tau,span[tau],(t-tau)-(double)span[tau]/(v-1)); } }
           }
         }
       }
@@ -100,6 +100,16 @@ static int run(unsigned int set, int report){
 int main(int c,char**argv){
   v=atoi(argv[1]); N=atoi(argv[2]); tmax=c>3?atoi(argv[3]):4*N+40;
   long noterm=0;
+  if(c>9 && argv[7][0]=='r'){ userand=1; int trials=atoi(argv[4]); srand(atoi(argv[5])); double dens=atof(argv[6]);
+    int W=atoi(argv[8]), D=atoi(argv[9]); double best=0;
+    for(int k=0;k<trials;k++){
+      for(int r=0;r<N;r++) RS[r]=0;
+      for(int r=0;r<D;r++) RS[r]=(rand()/(double)RAND_MAX)<dens;
+      for(int r=D+1;r<D+1+W;r++) RS[r]=1;
+      for(int r=D+2+W;r<N;r++) RS[r]=(rand()/(double)RAND_MAX)<dens;
+      run(k,0); if(XratioRun>best) best=XratioRun; }
+    printf("runmode W=%d D=%d best Xratio=%.3f\n",W,D,best); return 0;
+  }
   if(c>7){ userand=1; int iters=atoi(argv[4]); srand(atoi(argv[5])); double dens=atof(argv[6]);
     unsigned char best[MAXS]; double bs=-1;
     for(int r=0;r<N;r++) RS[r]=(rand()/(double)RAND_MAX)<dens;

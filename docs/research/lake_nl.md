@@ -95,11 +95,11 @@ at `t`, but its right reading is old. Then there is a step `u ∈ [τ, t)` such 
 
 | v | max X-lateness `κ = (u−τ)(v−1)/W` | max Lemma 1′ violation lateness `(t−τ)(v−1)/W` |
 |---|---|---|
-| 3 | 1.17 | 1.30 |
+| 3 | 1.17 | 1.60 |
 | 4 | 1.15 | 1.40 |
 | 6 | 1.05 | 1.43 |
 
-So XB holds numerically with `κ ≈ 1.2`, and late violations stop by `≈ 1.45 W/(v−1)`.
+So XB holds numerically with `κ ≈ 1.2`, and late violations stop by `≈ 1.6 W/(v−1)`.
 
 ## 4. What remains (the real gate)
 
@@ -109,8 +109,14 @@ old, in history-consistent runs.
 * `LakeFin.Leak.chain_length_le` has the right shape: chains are geometrically short unless in the
   exact lock at gap `v+1`.
 * The HC example shows that chains of length ≥ 2 do occur.
-* §5's claimed form "≤ λτ with λ = O(1/v)" does not match the data: the observed locks scale with
-  `W`, not with `τ`.
+* **Chain monotonicity (proof idea).** For an old reading write `m(u) = (u−τ)v + c(u)`, where
+  `c ≥ 1` is the distance the ray travels before step τ. Lemma R gives
+  `inner_R(u) = (u−u')v + m_L(u')` exactly. `MoveRF` needs `m_R(u) < inner_R(u)`, which is
+  `c_R(u) < c_L(u')`. So along a chain, `c` strictly decreases forward in time, alternating sides,
+  and the chain length is at most `max c ≤ (τ+1)v`. This bound depends on τ. Hence a proof may need
+  a `λτ` term, as in §5, even though the data do not show one.
+* **Data.** In random runs on 240 edges with τ up to 19, the excess `(u−τ) − W/(v−1)` of late
+  X-events is at most 2 steps and shows no growth with τ.
 
 For ErosionHC this only changes constants: the hole and fronts arguments can start at `t₀″`
 instead of `t₀′`, provided XB is proved with some explicit `κ`.
