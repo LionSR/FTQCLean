@@ -1905,3 +1905,5 @@ import FTQCLean.FT.Sweep.BoxHierarchyNonAdj
 import FTQCLean.FT.Sweep.DeclaredStep
 import FTQCLean.FT.Assumptions.DiagonalCircuitMem
 import FTQCLean.FT.Sweep.RandomFrameMemory
+import FTQCLean.FT.Postselection.CoherentAcceptance
+import FTQCLean.FT.Postselection.CorrelatedPostselection

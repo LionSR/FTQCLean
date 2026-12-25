@@ -740,6 +740,23 @@ and none of this has been refereed.
    refined form of AGP's Lemma 10 (eq. (79)) up to `K² ≈ 1.04`; it is not a better constant than that
    (AGP compute no number for local noise).
 
+17i. **Postselection under coherent and correlated noise: a rigorous acceptance bound for one gadget,
+   and no guarantee for unbounded postselection without an independence assumption.**
+   `CoherentPostselection.infDist_accepted_le_choose`: under Gottesman's locally bounded noise with
+   an arbitrary bath, rate `q` on `L` locations, if the fault-free path is accepted, then
+   `p_acc ≥ 1 − ((1+q)^L − 1)²` and the normalized accepted vector lies within
+   `C(L,t+1)(2eq)^{t+1} / √p_acc` of the good outputs (`markov_acceptProb_ge`: the Hilbert-space
+   model of Gottesman's Section 16.3). This makes rigorous, for an arbitrary bath, the sketch of
+   Ng–Preskill eq. (73); the CP analogue `p_acc ≥ ∏(1−ε_k)` is in Fujii (1610.03632). Scope: one
+   gadget of fixed size; distances between joint vectors, not reduced states.
+   `CorrelatedPostselection.exists_fail_given_accept`: for any postselected circuit with at least
+   `1/ε` locations where one fault is surely rejected and an undetected failing fault set after
+   the last check, some local stochastic law of rate `ε` gives `P(fail | accept) = 1`. AGP
+   (0703264, §2–3) say informally that their i.i.d. restriction is needed; we did not find this
+   construction written. Paper only (`docs/research/coherent_postselection.md`): a coherent version
+   with a shared bath, so that unbounded postselection has no threshold in Gottesman's model without
+   a further assumption.
+
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
    `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
    (Codes/Quantum/ToricMLThreshold): so the maximum-likelihood threshold of the toric code under
