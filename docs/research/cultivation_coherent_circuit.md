@@ -423,3 +423,118 @@ This section is now **proved** in Lean: `SlicedRounds.sliced_bound` and
 **Not checked numerically.** The repetition-code instance (`RepetitionInstance`) uses rounds
 of the form `S ⊗ 1`, with no erased slice, so it is not an instance of the sliced bounds.
 A cheap numerical check would need a check round. That is the instance work (E3), not done.
+
+## 9. Plan: a rigorous coherent-noise bound for one cultivation stage
+
+This is a plan; nothing in it is proved yet.
+
+**Target.** An instance of `SlicedRounds.sliced_bounds` / `sliced_bound_code` for repeated
+rounds of the `[[7,1,3]]` color code, where one round is
+`(stabilizer round, postselected on trivial syndrome) ∘ (H_XY check, postselected on +1)`.
+The faults are coherent, with norm at most `q` per location. The fault distance is the honest
+one: 2 for the GSJ check circuit, 3 for the flagged circuit of Chan et al.
+
+### 9.1 The logical basis and the slices
+
+* **Code sector.** The ideal round acts in the magic basis `{|m̄⟩, |m̄⊥⟩}`, the eigenbasis of
+  the logical `H_XY`, as `diag(1, 0)`: the check keeps `|m̄⟩` and erases `|m̄⊥⟩`. Junk is
+  removed by the ideal stabilizer round. So the ideal round is slice-diagonal, with
+  `S^{(m)}_{00} = 1`, `S^{(⊥)}_{00} = 0`, and zero junk blocks.
+* **Good parts.** These are the configurations with fewer faults than the bad threshold:
+  their block from `w` to `w'` has fewer than `f − w − w'` fault units. They must be
+  slice-diagonal too.
+  * A good configuration acts on the logical qubit by a phase times the ideal check's
+    logical action in the sector it passes through.
+  * For sectors with `2 jw(s) < d`, that action is `H_XY^L` up to a sector phase, which is
+    diagonal in the magic basis (E3 below).
+  * For `[[7,1,3]]`, every nonzero syndrome has `jw ∈ {1, 2}`. Sectors with `jw = 2` fail
+    `2 jw < 3`. Blocks through them must be shown to be bad, i.e. to cost
+    `≥ f − w − w'` faults, or the check's action there must be computed explicitly (64
+    syndromes; a finite check).
+* **Normalization.** As in `RepetitionInstance`, the good part is normalized by the
+  no-syndrome amplitude `α` of the magic slice. The orthogonal slice is killed exactly at
+  `w₀` in the ideal round, and its good part is `O(η)` from faults, which fits `Killed`
+  (diagonal at most `ρ`).
+
+### 9.2 E3: the frame action of the transversal check
+
+`M = H_XY^{⊗7}` is a Clifford that normalizes the self-dual, doubly even stabilizer.
+* `M X M† = Y` and `M Z M† = −Z` per qubit, so `M S M† = S` and the syndromes are
+  permuted, `s ↦ π(s)`.
+* In `StabilizerSectors` coordinates, `M dec(s) M† = ± dec(π s) N_s` with `N_s` in the
+  normalizer and `wt N_s ≤ 2 jw(s)`. So `M` is weight-preserving on sectors, and for
+  `2 jw(s) < d` its logical part is `H_XY^L` times a sign, by
+  `logicalAction_toSymp_eq_zero_of_lt`.
+* Needed in Lean:
+  * the Clifford action of `M` on Pauli frames (a symplectic map on `Symp ι F2`; the library
+    has `Clifford/` and `PauliAut`);
+  * its commutation with `toMatrix`;
+  * the induced map on decoded coordinates.
+* Estimate: about 250 lines, depending on how much of `Clifford/` applies to
+  `StabCode.Frame`.
+
+### 9.3 Faults and their verification
+
+**Option A: ideal check gadget.** The check is the abstract projector `(1 + M)/2`, as in
+`FT/CultivationCoherent`.
+* **Faults.** Coherent single-qubit faults on the data before and after each check, the
+  stabilizer round with misreports as in `RepetitionCircuit`, and faults on the check's
+  outcome.
+* **No hooks.** The fault distance is the code distance, 3, from `StabilizerSectors` (FD1),
+  (FD2) and E3.
+* **Verification.** By the same scheme as the repetition instance:
+  * the configuration expansion with 4 Pauli terms per data location;
+  * the tail bound with `T = 4`;
+  * blocks via `pmap` and `qmap`.
+* **Finite facts.** The Steane frame (a least-weight table for 64 syndromes) and `π` are
+  checked by `decide` on 6-bit syndromes and 7-qubit Pauli frames. This is cheap.
+* **Coverage.** This is the logical content of a cultivation stage: magic projection,
+  erasure, and error detection under coherent noise. It misses the check circuit, and with
+  it the hook mechanism of §5–§7.
+* **Estimate:** about 1100–1300 lines in total.
+  * E3: 250.
+  * Magic-basis change on the logical factor: 120. It is a fixed `2×2` unitary;
+    `liftT`-style lemmas transport the blocks.
+  * Round expansion and blocks over `StabilizerSectors`: 400. This generalizes
+    `RepetitionRound`, `RepetitionSectors` and `RepetitionBlocks` from `X`-flips to Paulis.
+  * `IsGood`, `Killed` and `BadBound` with explicit constants: 300.
+  * The Steane frame by `decide`: 150.
+
+**Option B: the check at circuit level** (the GSJ circuit, or the flagged circuit of
+Chan et al.).
+* **Extra over A.**
+  * The 13-qubit (or 15-qubit) circuit with ancilla postselection.
+  * Pauli-frame propagation through the CNOT network, with an exact statement that a fault
+    acts as `T^{⊗7} P T†^{⊗7}` on the data after flags pass. This is the frame method of
+    §6, formalized.
+  * The fault distance of the round, by enumeration of fault sets of size below `f`. That is
+    at most about 10³ single faults for `f = 2` (GSJ), and about 10⁶ pairs for `f = 3`
+    (Chan et al.).
+* **Risk.** Kernel `decide` over 10³ frames on 13 qubits is plausible. Over 10⁶ pairs it is
+  likely too slow without `native_decide`, which is not allowed. A structured proof of the
+  flagged circuit's distance by hand is the alternative, of unknown length.
+* **The non-Pauli `T`-layer components.** These are handled by support-based counting
+  (§0), so no extra theory is needed. But `BadBound` must be checked against the
+  `T`-expanded components, which adds a factor `2^{|a|}` to the enumeration.
+* **Estimate:** about 1500 lines on top of A for GSJ (`f = 2`). The flagged circuit is open
+  because of the pair enumeration.
+
+**Smaller cultivation-flavoured alternatives considered.**
+* `[[4,2,2]]`: it has no transversal `H_XY` check of a magic state and is distance 2. Not
+  meaningful for cultivation.
+* `[[15,1,3]]` with a transversal `T` check: the check is not an involution. The magic
+  state is a `T`-eigenstate, so the check would need a multi-outcome projector, and there
+  are `2^{15}` dimensions. Not cheaper than A.
+* **The cheapest meaningful step is Option A restricted to `M` repetitions of
+  check plus stabilizer round, with faults only on the data between gadgets.** This drops
+  the misreports and the check-outcome faults, saving about 200 lines, so about 1000 lines.
+  It still exhibits the erasure, `d = 3`, and coherent faults.
+
+### 9.4 Recommendation
+
+1. Option A in three checkpoints: E3 (≈ 250 lines), then the round expansion over
+   `StabilizerSectors`, then the instance.
+2. Then Option B for the GSJ circuit, if the kernel enumeration of ~10³ frames is fast
+   enough. Test that first, in a 50-line prototype.
+3. The flagged circuit last, or by hand if its distance-3 argument from Chan et al. can be
+   written structurally.
