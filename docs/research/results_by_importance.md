@@ -1276,10 +1276,15 @@ and none of this has been refereed.
   `n ≥ 6t − 1`, `1 ≤ s ≤ 2t` (a log-concavity bound on `B` and a step `E(s+2) ≤ E(s)` certified by
   ball arithmetic for `t ≥ 60`; an exact integer coefficient check for `t ≤ 59`, rerun by the
   referee), so with the Li–Xing reduction (`QCode.hamming_bound_of_lloyd`, in Lean) and Rains's
-  length bound (quant-ph/9611001, Thm 15, which rests on his shadow paper) it gives Zhang–Chen's
+  length bound (quant-ph/9611001, Thm 15: `n ≥ 6t − 1` for every `((n, K > 1, 2t+1))`) it gives Zhang–Chen's
   Theorem 1 without their supplement S2–S8 (the exact intersection count, the length monotonicity,
   the node–edge charging and the certificates P1–P4). Lean for
-  every `t` is not planned yet (estimate several thousand lines; `t ≤ 59` is the bottleneck).
+  every `t` is not planned yet (about 2400–3900 lines in stages; certified ball arithmetic now
+  covers every `t ≥ 4`, so no polynomial checks are needed). **Open dependency, shared with
+  Zhang–Chen:** Rains states Thm 15 without proof ("Also from [6]", a manuscript on shadow bounds for
+  self-dual codes), and v2 extends it to impure codes; we found no written argument for impure
+  codes (the reduction to a pure state on `n + 1` qubits needs purity). The library has Rains for
+  every code only for `t ≤ 3` (shadow certificates); being checked.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
