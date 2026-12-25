@@ -674,3 +674,260 @@ in (4) gives the sizes.
 | Fidelity form of the conclusion (`⟨ψ|RNψ|ψ⟩ ≤ (1 + η)/2` or the same for `φ`) | true, two lines |
 | Full-circuit corollary `randomSignState … g' ψ = R_rest(periodAverage g' ψ)` with `g'` supported on period 6 | true; needs trace preservation of the circuit (already listed) |
 | Docstring: "sharp for this circuit"; mention that `η` is effective only at large `L` near `α = 1` | wording |
+
+# Round 6: the Lean imported on 25 December (2026-12-25)
+
+**Source.** `claude/eager-pasteur-1slsni` at `56f9cdd3`. I read the source of every item. For items (1)–(3) I
+built the modules and checked the axioms (see the end). Items (4) and (5) were read by two helper agents that I
+briefed. I then checked their key numbers against the source: `boxRatio = 128^20` and the `stepConst` in
+`boxConst`. I edited no Lean.
+
+Auditor: Claude Opus 5.5 (claude-opus-5-5).
+
+**Verdict.** No item is vacuous and none has a wrong hypothesis.
+* Two docstrings understate what is proved: QHBAll, on Rains' bound.
+* Three overclaim or leave out the scale of the result:
+  * `results_by_importance.md` on the repetition bound;
+  * the two bath-memory docstrings, which do not say that the noise must be about `exp(−10^127)`.
+
+## (1) `QCode.hamming_bound_of_six_mul_sub_one_le'` (QHBAll and its chain)
+
+**Statement.** Let `Q` be any subspace `Q ⊆ ℂ^{F₂^ι}`, `n = |ι|`. Assume:
+* `K = finrank Q ≥ 2`;
+* `DistGE Q (2t+1)`;
+* `t ≥ 1` and `6t ≤ n + 1` (that is, `n ≥ 6t − 1`).
+
+Then `K · V_t(n) ≤ 2ⁿ`, with `V_t(n) = Σ_{i≤t} 3^i C(n,i)` (`volume`, HammingSmall:399).
+
+**Same as Zhang–Chen Theorem 1?** Yes, except for the length condition.
+* `QCode` is any subspace (Basic:53), so the code may be nonadditive.
+* `DistGE Q d` (Distance:64) says: every operator supported on fewer than `d` sites is detectable. Detectable
+  means `⟨ψ|E|φ⟩ = c(E)⟨ψ|φ⟩` for all code vectors `ψ, φ`.
+  * "Supported on `S`" (Support:75) means exactly `A_S ⊗ 1`.
+  * This is the standard distance for impure and degenerate codes; no purity is assumed.
+* `K` is the dimension. `t = ⌊(d − 1)/2⌋` is handled by taking `d = 2t+1`, plus the `2t+2` corollary.
+* The only extra hypothesis is `n ≥ 6t − 1`, and the module docstring says so.
+
+**The chain.**
+* `t = 1, 2, 3`: `hamming_bound_three/five/seven`. These are applied without `hn`.
+* `4 ≤ t ≤ 59`:
+  * `hamming_bound_of_E_n0` needs `E_t(6t − 1, s) ≤ 1` for `4 ≤ s ≤ 2t`.
+  * That is `Stage5`, discharged by `QHBStage5*`: `EQ_cast` (a rational `EQ` equal to the real `E`) and
+    `check t = true` by `decide +kernel`.
+  * The kernel decision adds no axiom; see the axioms below.
+* `t ≥ 60`: `QHBStage4.E_le_one`.
+* Steps used throughout:
+  * `QHBStep1.E_le_E_n0` (`E` decreases in `n`);
+  * `QHBStage2.volume_mul_B_le` (`R(s) ≤ E(s)`);
+  * `hamming_bound_of_large_s`, with the bases `s = 1, 2, 3`.
+* No intermediate theorem adds a hypothesis beyond `t ≥ 1`, `n ≥ 6t − 1`, `K ≥ 2` and `DistGE`.
+
+**Nonvacuous.** The hypotheses hold for a genuinely impure code in the library:
+* `ImpureCode.code` (ImpureCodeQuditShadow) is an `((8, 2, 3))` qubit code: `finrank_code = 2`, `distGE_three`,
+  `not_isPure`.
+* At `t = 1, n = 8` the conclusion reads `2 · 25 ≤ 256`.
+
+**Docstring: understated, not overclaimed.**
+* QHBAll says Rains' bound "is in the library only for `t ≤ 3`, so for `t ≥ 4` the theorem is stated with the
+  hypothesis `n ≥ 6t − 1`". This is out of date.
+* `RainsGeneralNine.six_mul_sub_one_le_card` proves `n ≥ 6t − 1` for every qubit code with `K ≥ 2` and
+  `1 ≤ t ≤ 9`, impure and nonadditive codes included.
+* So **Zhang–Chen Theorem 1 is already proved in full for `t ≤ 9`**, but no theorem states it. A corollary
+  without `hn` for `t ≤ 9` would take about five lines.
+* Recommend adding that corollary and correcting the sentence.
+
+## (2) `QCode.not_distGE_of_lift_le`, `RainsGeneral.shadowLPWeight_lift` (RainsLift)
+
+**`shadowLPWeight_lift`** (RainsLift:119). For `l ≤ n`, the weight of the transported certificate at length `n`
+is a binomial sum of the original weights at length `n+m`:
+
+`shadowLPWeight n r (liftB m wB) (liftS m wS) l = Σ_{k≤m} C(m,k) · shadowLPWeight (n+m) (r+m) wB wS (l+k)`
+
+This is a pure polynomial identity, with no hypothesis beyond `l ≤ n`.
+
+**`not_distGE_of_lift_le`** (:177).
+* Assume a certificate of the general-code shadow LP at length `N` with `r = N − 1`:
+  * `wB_j ≤ 0` for `d ≤ j ≤ N`;
+  * `wS ≥ 0`;
+  * `W_N(0) > 0`;
+  * `W_N(i) ≥ 0` for `0 < i ≤ N`.
+* Then no qubit code of length `1 ≤ n ≤ N` with `K ≥ 2` has `DistGE Q d`.
+
+**The logic is right.** Each of the four conditions at length `n` follows from the identity:
+* `liftB` is a nonnegative combination of `wB_{j+k}` with `d ≤ j+k ≤ N`;
+* `liftS = 4^m wS_{l+m}`;
+* `W_n(0)` contains the term `k = 0`, which is `W_N(0) > 0`, and every other term is `≥ 0`.
+
+The rest is `not_distGE_of_shadowLP_le` with `r = n − 1`, which gives `K ≥ 2^{n−r} = 2`.
+
+**Hypotheses.**
+* `0 < n` is harmless: a code on zero qubits has dimension 1.
+* The certificate hypotheses are satisfiable. For instance, `wB9, wS9` at `N = 22`: their `m = 0` lifts are
+  checked in `RainsGeneral` by `decide +kernel`, and `liftB 0 = wB`, `liftS 0 = wS`.
+
+**Use.** Nothing in the library uses this theorem yet. It is a tool for `t ≥ 10` and is correctly described as
+one.
+
+**Verdict:** correct and nonvacuous; the docstring is accurate.
+
+## (3) `SweepRule.Dim.trace_evolve_toom`, `posSemidef_evolve_toom` (Async/TracePreserving), `exists_codeState` (Async/CodeSpace)
+
+**The same Lindbladian.** `toom_memory` (Lindblad:452) uses `evolve (toomLindbladian γ) t`. So do both theorems
+here. The objects are:
+* `toomLindbladian γ = generatorHom evPauli evCond (evRate γ)` (Lindblad:412);
+* `generator = Σ_j r_j · dissipator(jump_j)` (MasterEquation:149);
+* `evolve = exp(t · 𝓛)` (Lindblad:385).
+
+**`trace_evolve_toom`**: `tr e^{t𝓛} X = tr X` for every `X` and every `t ≥ 0`, with any real `γ`.
+* Each dissipator is traceless and there is no Hamiltonian term.
+* The proof differentiates `s ↦ tr e^{s𝓛}X`, finds derivative 0, and concludes the function is constant.
+  Correct.
+
+**`posSemidef_evolve_toom`**: if `γ ≥ 0`, `t > 0`, `ρ ⪰ 0` and every check fixes `ρ`, then `e^{t𝓛}ρ ⪰ 0`.
+* The proof uses `evolve_eq_mix`: the evolution is a mixture of Pauli conjugations, with weights shown to be
+  `≥ 0` by `weight_bound`.
+* The docstring is honest: positivity is not proved for matrices that the checks do not fix.
+
+**`exists_codeState`.** There is a density matrix (`⪰ 0`, trace 1) fixed by every check. It is the uniform
+superposition over the group generated by the X-checks. So the code-state hypothesis of `toom_memory` is
+nonempty.
+
+**Effect on round 4.** These close all three lemmas found missing in round 4:
+* the code space is nonzero;
+* `toomRecovery` preserves the trace (`trace_toomRecovery`);
+* `e^{t𝓛}` preserves the trace.
+
+With these, `toom_memory` gives `TD(R(e^{t𝓛}ρ), ρ) ≤ 1 − c` for code states, a two-line corollary not yet
+stated.
+
+**Verdict:** faithful and nonvacuous.
+
+## (4) `LocalDecoder.Sweep.Circuit.finite_bath_memory`, `noncommuting_bath_memory`
+
+**Shape of both theorems.** For every `L ≥ 5000 · 128^19` there is one machine (`|B| ≤ 2^{2 log₂ L²}`, `ℓ ≤ L`).
+Then, for all `T`, all constants satisfying the conditions of `field_kick_memory`, all noise of the stated form
+and every normalized code state, the trace distance to `|ψ⟩⟨ψ|` is at most
+
+`(T · |Slot L| + 18 (T+1) L²) · exp(−(A / 2β^19) · (L / (5000 · 128^20))^{log₁₂₈ β})`.
+
+The noise is quantified after the machine (FiniteBathMemory:152–172; NoncommutingBathMemory:279–300).
+
+**The bath class in `finite_bath_memory`.**
+* Each period applies:
+  * Ising phases `Jc`;
+  * a kick by a classical Gaussian field, scaled by `lam`;
+  * a unitary `ρ(t, k, τ)` on a bath `ℂ^d`, controlled by the Z-signs `τ` of the slots.
+* The idle period is noiseless.
+* `RealizesVacuum f ρ Ω` (:41) requires the bath correlations on the circuit's words to equal the Fock-vacuum
+  Weyl kernel of the couplings `f_l`, with `Ω` normalized.
+* So the bath is a **finite-dimensional unitary realization of zero-temperature Gaussian correlations, with
+  dephasing couplings only**. No bath Hamiltonian is modelled; the bath's own evolution is absorbed into the
+  letters. Temperature enters only through the classical field.
+
+**The bath class in `noncommuting_bath_memory`.**
+* It allows any `WeylSystem` and any `QuasiFree` state. Positivity of the state is not assumed.
+* The thermal excess `T − 1` must have exactly the covariance of the scale field: `ExcessAsScaleField`, :126.
+
+**Scale. Every hypothesis is satisfiable, but only for astronomically weak noise.**
+* `boxRatio = 128^20`, so `N = boxRatio³ = 2^420`.
+* `boxConst τ = max(4 e^{4(1+N)}/τ, 1) · N²` (BathDeclared:48, DeclaredStep:45).
+* The hypothesis `4 · 2^308 · boxConst τ ≤ e^{A/2}` therefore forces `A ≳ 8 · 2^420 ≈ 2^423 ≈ 10^127`.
+* The hypothesis `((1 + qv e^{qv²})(1+q)²)^N − 1 ≤ e^{−A}` then forces `q, qv ≲ e^{−A}/2^420`. The couplings
+  satisfy `‖f_l‖ ≤ qv/√160`, and `lam ≤ η(1 − θ)/R ≲ q²`.
+* An agent built an instance satisfying all the hypotheses. I checked the constants `boxRatio` and `boxConst`
+  against the definitions, not each hypothesis:
+  * `T = 1`, `H = ℂ`, one nonzero coupling `f(l₀) = qv/√160`, `qv = e^{−A}/2^421`;
+  * `q = Jc = lam = 0`;
+  * `β = 2^{1/20}`, `θ² = 1/128`, `τ = 1`, `A` at its minimum, `(ρ, Ω)` from `exists_realizesVacuum`.
+  * The bound is then about `10^89 · exp(−3 · 10^126)`: far below 1.
+* So `finite_bath_memory` has nonzero bath coupling and is **not vacuous**.
+* It proves that a threshold exists; it gives no physical threshold value.
+
+**Gap in `noncommuting_bath_memory`.** It has no instance with nonzero coupling inside the library.
+* Weyl relations with `H ≠ 0` need an infinite-dimensional noncommutative algebra, and the library builds no such
+  Weyl system. The source says so (:270, WeylDephasing:72).
+* So every instance available in Lean has `H = 0`, hence `f = 0`.
+* Mathematically, a Fock-space CCR system would make it nonvacuous, at the same scale as above.
+
+**Docstrings.**
+* Neither theorem docstring states the scale of the conditions. KickMemory.lean:40 does. Add: "`boxConst`
+  contains `exp(4 · 128^60)`, so `A ≳ 2^423` and the noise strengths are `≲ exp(−10^127)`; the theorem asserts
+  that a threshold exists."
+* NoncommutingBathMemory's title "at positive temperature" should read: "with a thermal excess of the scale-field
+  form (T)". The excess is astronomically small.
+* Add to "any Weyl system": "no instance with `H ≠ 0` is constructed in the library".
+* FiniteBathMemory: "arbitrary couplings `f_l`" should read "couplings with `‖f_l‖ ≤ qv/√160`". Also say that
+  the bath is a unitary realization of vacuum correlations, and that no bath Hamiltonian is modelled.
+* No claim of "any bath", "non-Markovian" or "all times" appears.
+* No hypothesis is unused.
+
+## (5) `RepetitionCircuit.repetition_circuit_bound`
+
+**Model.** `d = N + 1` data qubits and checks `Z_j Z_{j+1}`. Each round (`roundCircuit`) applies:
+* a gate `(1 + β_i) I + α_i X_i` on every data qubit;
+* fresh ancillas in `|0⟩`, then `CNOT(j → a_j)` and `CNOT(j+1 → a_j)`;
+* a gate `(1 + c_j) I + m_j X` on every ancilla (the misreport);
+* projection on ancilla outcome 0 (postselection on all checks trivial).
+
+The noise is memoryless and coherent. The gates need not be unitary or contractions. All of `|α|, |β|, |c|, |m|`
+are `≤ q`, and they may vary from round to round. There is no fault on the CNOTs and no Z fault.
+
+**Statement** (:305). Let `v` be the unnormalized accepted vector after `M` rounds from `|0…0⟩`. Assume
+`2(2N + 1) q ≤ 1/128` and `D := bnd N q M ≤ 1/4`. Then
+
+`Σ_w ‖logical-1 part of sector w‖ ≤ 4D · ‖sector-0 part‖`.
+
+Here "logical 1" means what a minimum-weight decoder would decode as 1; for even `d`, `rep` breaks ties by a
+convention. The bound:
+* compares amplitude norms;
+* is not a probability;
+* is not a trace distance.
+
+A bound `P(wrong decode | accepted) ≤ 16 D²` follows but is not stated.
+
+`D = (127/126)(63/61)[M · 2(d+4) s^d + 3(τ+2) s^τ]`, with `s = 128(2N+1)q` and `τ = ⌈d/2⌉`.
+
+**Nonvacuous.**
+* The conclusion is not conditional on acceptance, so acceptance probability 0 cannot make it empty.
+* `exp(−iθX)` is in the class.
+* Example (an agent's, recomputed from the formula for `D`): `N = 4`, `q = 10⁻⁵`, `M = 1000`.
+  * `s = 0.01152`;
+  * `D ≈ 2.8 · 10⁻⁵`, so `4D ≈ 1.1 · 10⁻⁴`.
+* Both hypotheses are used.
+
+**Overclaim, outside the Lean.** `docs/research/results_by_importance.md:285` says "the accepted state … has junk
+at most `4D` times its no-syndrome norm". That is not what is bounded:
+* the left side is the logical-1 part in every sector, which includes `v(1…1)` in sector 0 (not junk);
+* junk with logical bit 0 is not bounded.
+
+Fix: "the part that a minimum-weight decoder decodes as logical 1 (ℓ¹ over sectors) is at most `4D` times the
+no-syndrome norm".
+
+**Theorem docstring** (:300). It describes the circuit but never states the conclusion. Add the sentence above,
+and add "an amplitude ratio, not a probability; gates need not be unitary".
+
+**Scope.** It does not contradict the no-threshold result of `coherent_postselection.md` (:208). That result uses
+the data-dependent CNOT fault `exp(−iθ |0⟩⟨0|_data ⊗ Y_anc)`, which this model excludes: here the ancilla fault
+does not depend on the data, and the model is symmetric under global X. A cross-reference in both places would
+help.
+
+## Axioms
+
+`#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for:
+* `QCode.hamming_bound_of_six_mul_sub_one_le'`;
+* `QCode.not_distGE_of_lift_le`;
+* `QCode.RainsGeneral.shadowLPWeight_lift`;
+* `SweepRule.Dim.trace_evolve_toom`;
+* `SweepRule.Dim.posSemidef_evolve_toom`;
+* `SweepRule.Dim.exists_codeState`.
+
+The `decide +kernel` checks add no axiom. I did not build items (4) and (5).
+
+## Recommended additions
+
+| Item | Kind |
+|---|---|
+| Zhang–Chen Theorem 1 without `n ≥ 6t − 1` for `t ≤ 9` (from `six_mul_sub_one_le_card`); correct the QHBAll docstring | about 5 lines, wording |
+| `toom_memory` in trace-distance form `TD ≤ 1 − c` | about 5 lines |
+| Bath memories: state the scale `A ≳ 2^423`, noise `≲ exp(−10^127)`; no `H ≠ 0` Weyl instance; "positive temperature" | wording |
+| Repetition bound: state the conclusion in the docstring; fix `results_by_importance.md:285`; cross-reference `coherent_postselection.md` | wording |
