@@ -33,9 +33,8 @@ by a constant factor `κ ≥ 1` (`openFactor`), because a path contains at most 
 
 * `sum_exp_freeTime_le`: `E exp (θ T_v / 2) ≤ 1 + 3 κ / (1 - ρ)` for the time `T_v` during which a
   given vertex can stay unmatched. The bound does not depend on the size of the graph.
-* `sum_exp_growthTime_le`: `E exp (θ T / 2) ≤ 1 + 3 κ n / (1 - ρ)` for the whole growth, where
-  `n` is
-  the number of vertices.
+* `sum_exp_growthTime_le`: `E exp (θ T / 2) ≤ 1 + 3 κ n / (1 - ρ)` for the whole growth, where `n`
+  is the number of vertices.
 * `prob_growthTime_ge_le`, `mean_growthTime_le`: so `T` exceeds `t` with probability at most
   `(1 + 3 κ n / (1 - ρ)) exp (-θ t / 2)`, and its mean is at most
   `(2 / θ) log (1 + 3 κ n / (1 - ρ)) = O(log n)`.

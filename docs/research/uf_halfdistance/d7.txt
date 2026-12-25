@@ -1,0 +1,6 @@
+toric d=7 growth=uniform tie=all: checked 156947 errors of weight <= 3; failures 0
+toric d=7 growth=weighted tie=all: checked 156947 errors of weight <= 3; failures 0
+planar d=7 growth=uniform tie=all: checked 102425 errors of weight <= 3; failures 0
+planar d=7 growth=weighted tie=all: checked 102425 errors of weight <= 3; failures 0
+planar d=7 growth=weighted tie=one: checked 102425 errors of weight <= 3; failures 0
+toric d=7 growth=weighted tie=one: checked 156947 errors of weight <= 3; failures 0

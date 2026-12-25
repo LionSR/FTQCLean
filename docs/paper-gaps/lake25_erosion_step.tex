@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\title{The inside message in Lake's linear erosion lemma}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\section{The statement and the printed argument}
+
+E.~Lake, \emph{Fast offline decoding with local message-passing automata}, arXiv:2506.03266v4,
+Section~4.2.2, Lemma~4.4: for a $(W,DW)_1$ cluster with trivial initial messages, the anyons
+never leave the ball $\mathsf B=B^{(1)}(W/2)$ and annihilate by time $W(1+1/v)$. The proof is for
+the synchronous decoder at finite $v>1$ with the \emph{modified} feedback rules of Definition~4.3;
+the paper says the unmodified rules work ``in the limit $v=\infty$''. Eq.~(40) is the inductive
+claim that the convex hull of the anyons at time $t_{move}+\delta$, $t_{move}=W/v$ (eq.~(39)),
+lies in $\mathsf B\cap\{r^1\le W/2-\delta\}$.
+
+The induction rests on the observation that for $t\ge t_{move}$ every anyon must move or
+annihilate, justified by ``$\mathsf B\subset\mathsf{PLF}(\mathbf r,t\ge t_{move})$''. The past
+lightfront (eq.~(20)) is a set of spacetime points; an anyon moves only if the past lightfront
+actually contains an anyon (eq.~(24)) on the appropriate side, which is what has to be shown.
+
+\section{The gap}
+
+That the past lightfront of an anyon covers the region of the cluster does not imply that it
+meets an anyon. In one dimension the points of $\mathsf{PLF}^{+}(r,t)$ at time $t-j$ are
+$r+jv+1,\dots,r+(j+1)v$. An anyon at $r+(j+1)v$ at time $t-j-1$ that moves right lands at
+$r+(j+1)v+1$ at time $t-j$: it crosses the lightfront at a step boundary and is never on it. The
+anyons on the right of $r$ can therefore all avoid $\mathsf{PLF}^{+}(r,t)$, and
+``$\mathsf B\subset\mathsf{PLF}$'' alone does not give the message from inside. The statement is
+true; this is a gap in the exposition, not a false claim.
+
+\section{The fix}
+
+Call a site $r$ between the leftmost and the rightmost anyon at step $t$ a \emph{hole} if its
+left-travelling message is $0$ after the substeps of step $t$. Then no anyon is in $(r,r+v]$, so
+the message at $r$ is the old message at $r+v$, and $r+v$ is a hole at step $t-1$, again between
+two anyons: the anyon on the right of $r$ comes from an anyon on the right of $r+v$, or from an
+anyon at $r+v$ that moved right. In the second case, the crossing above, the anyon at $r+v$ moved
+right because it had a nonzero left-travelling message, so $r+v$ is not a hole. Following holes
+back to time $0$ gives $r+tv<d$ for an island in $[c,d)$; since $r\ge c$, there are no holes once
+$tv\ge d-c$. So every anyon has a message from inside on both sides after $t_0=\lceil W/v\rceil$,
+and the front argument of eq.~(40) goes through.
+
+\section{What the library proves}
+
+For Lake's Definition~3.1 in one dimension (the \emph{unmodified} rules) at every speed $v\ge2$,
+with trivial initial messages and an island in $[c,d)$ with $d-c\le t_0v$:
+\begin{itemize}
+\item \leanid{LakeFin.hole_mm}, \leanid{LakeFin.hole_mp}: holes trace back to the island;
+\item \leanid{LakeFin.has_msg}: after $t_0$ every anyon has a message;
+\item \leanid{LakeFin.erosion}: at every $t\ge t_0$ the anyons lie in $[c+(t-t_0),\,d-(t-t_0)]$;
+\item \leanid{LakeFin.erosion_clear}: no error is left at $t_0+s$ when $d-c<2s$.
+\end{itemize}
+In one dimension the rules of Definition~4.3 coincide with those of Definition~3.1: the extra
+motion in eq.~(38) is switched on by directions $a\ne1$ only, and there are none. The higher-dimensional lemma,
+the $(W,DW)_1$ extension and arbitrary initial messages (Corollary~4.6) are not formalized.
+
+\end{document}

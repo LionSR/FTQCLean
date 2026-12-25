@@ -24,6 +24,21 @@ with checks $\{0,1\},\{1,3\},\{0,1,2,3\}$: $d=4$, $E=2$, $\Delta(A\otimes A)=6<8
 (\texttt{FTQCLean/Classical/EnergyBarrier/}). Lemma 11 itself is proved
 (\texttt{min\_distance\_le\_barrier\_tensor}) with only $d_b\ge2$ assumed.
 
-\textbf{Not settled.} The counterexample has checks of weight $L-2$, so it is not LDPC; the
-conjecture restricted to LDPC codes is treated separately.
+\textbf{LDPC codes.} The conjecture also fails for LDPC codes. Let $A$ be the Ising model (weight-2
+checks, every bit in at most 4 checks) on a path of $\ell=s^3$ vertices joined to an $s\times s$
+grid, $N=\ell+s^2$. Then $d=N$ and $E\ge s$ (restrict a walk to the grid and apply Lemma 11 to the
+grid, the tensor square of a chain). Filling the first $\ell$ rows, then the first $\ell$ columns, then
+the remaining $s^2\times s^2$ block row by row keeps every line an initial segment; a line of length
+$h$ costs at most $1+s\,[\ell<h<N]$, and at most $s^2+1$ columns and $2$ rows have $\ell<h<N$. So
+$\Delta(A\otimes A)\le 2N+s(s^2+3)\le 4N$, while $dE\ge sN=\Omega(N^{4/3})$; the conjecture fails for
+every $s\ge4$ (\texttt{EnergyBarrier.Comb.barrier\_tensor\_lt}).
+
+\textbf{The conditional 3D bound.} After Theorem 16 Zhao states that, if Conjecture 12 holds, the 3D
+hypergraph product of $\delta_a,\delta_b,\delta_c$ has $\Delta(L_Z)\ge\min\{d_\ell E_m:\ell\ne m\}$, and
+that this is tight. This fails: a Z error $e_v\otimes X$ on one slice of the first block has exactly the
+energy of $X$ in $\delta_b\otimes\delta_c$, and it is a nontrivial logical when $v$ lies in a cycle of
+$\delta_a$ (witness $U\otimes e_p\otimes e_q$). For $\delta_a=\delta_b=\delta_c=A$ (the comb code with its empty
+checks removed) this gives $\Delta(L_Z)\le 4N<sN\le dE$
+(\texttt{EnergyBarrier.Comb.zBarrier\_hgp3\_comb\_lt}). The Lean definition of $\Delta(L_Z)$ uses walks of
+Z-type errors only, which can only increase it, so the upper bound holds for Zhao's definition.
 \end{document}

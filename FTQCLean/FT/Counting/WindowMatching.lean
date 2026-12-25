@@ -37,16 +37,15 @@ exponentially in the buffer, so a buffer `O(log n)` suffices for all windows at 
 
 ## Comparison with the sources
 
-Dennis–Kitaev–Landahl–Preskill, quant-ph/0110143, propose the overlapping recovery
-method; Skoric et al., arXiv:2209.08552, and Tan et al., arXiv:2209.09219, run windows in parallel
-with buffers of about `d` rounds and support them by simulation;
-arXiv:2608.27740 compares local with global matching numerically as a function of the buffer.
-arXiv:2609.12262, Theorem 1,
-proves that a parallel sparse blossom on a hierarchy of clusters returns the matching of the
-serial one. The statement here is about the minimization problem, not about one algorithm: any
-minimum-weight decoder may be used in each window. The rate has to be smaller than for the threshold
-of matching, because connected sets with a third of faults are counted in place of paths with a
-half; the constants are not optimized.
+Dennis–Kitaev–Landahl–Preskill, quant-ph/0110143, propose the overlapping recovery method; Skoric et
+al., arXiv:2209.08552, and Tan et al., arXiv:2209.09219, run windows in parallel with buffers of
+about `d` rounds and support them by simulation; arXiv:2608.27740 compares local with global
+matching numerically as a function of the buffer. arXiv:2609.12262, Theorem 1, proves that a
+parallel sparse blossom on a hierarchy of clusters returns the matching of the serial one. The
+statement here is about the minimization problem, not about one algorithm: any minimum-weight
+decoder may be used in each window. The rate has to be smaller than for the threshold of matching,
+because connected sets with a third of faults are counted in place of paths with a half; the
+constants are not optimized.
 -/
 
 open Finset Peeling UnionFind
