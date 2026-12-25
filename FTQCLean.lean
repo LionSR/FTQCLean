@@ -1983,6 +1983,7 @@ import FTQCLean.Quantum.Code.HammingCrudeBases
 import FTQCLean.Quantum.Code.QHBStage2
 import FTQCLean.FT.Postselection.RepetitionCircuit
 import FTQCLean.FT.Sweep.RandomSignFailure
+import FTQCLean.FT.Sweep.RandomSignCircuit
 import FTQCLean.Quantum.Code.QHBStep1
 import FTQCLean.FT.SweepRule.Async.Lindblad
 import FTQCLean.FT.Postselection.StabilizerSectors

@@ -40,11 +40,16 @@ grows faster than `log m`, and `η → 0`. The argument is elementary; it is the
 
 ## What this says and what it does not say
 
-* With `random_sign_power_law_memory` the exponent `D / 2 = 1` is sharp for random signs that are
-  new in every period. `α = 1` is open.
+* With `random_sign_power_law_memory` the exponent `D / 2 = 1` is sharp **for this circuit and
+  this noise class** (random signs that are new in every period). `α = 1` is open. Other
+  fault-tolerance schemes are not covered.
 * The bound is for the state averaged over the signs. The theorem is about one data period applied
-  to a code state, followed by any positive trace-preserving map; it is not stated for the whole
-  circuit of `randomSignState` (syndrome rounds before and after the period).
+  to a code state, followed by any positive trace-preserving map. The whole circuit of
+  `randomSignState` (syndrome rounds before and after the period, the records and the correction)
+  is in `RandomSignCircuit.lean` (`random_sign_no_memory_circuit`), with the couplings restricted
+  to the data period; the fidelity form is `random_sign_no_memory_fidelity` there.
+* `η L → 0` is slow near `α = 1` and for small `lam`: with `lam = 1/2`, `η L ≤ 1/2` needs
+  `L ≥ 17` at `α = 1/2` but `L ≈ 8 · 10⁹` at `α = 0.9`.
 * For `α ≥ 0` and `lam ≤ 1/2`, `g` is the largest coupling of the class; otherwise `g` lies in
   the class.
 * For signs fixed in all periods (quasi-static disorder), and for equal signs, nothing is proved.
@@ -727,10 +732,11 @@ of this noise, averaged over the independent uniform signs (`periodAverage`, the
 * for every positive, trace-preserving linear map `R` (every recovery, also one that knows the
   noise), one of the two inputs has trace distance at least `(1 - eta lam α L) / 2` to the result.
 
-For `α < 1`, `eta lam α L → 0` (`tendsto_eta_zero`). With `random_sign_power_law_memory` (memory
-for `α > 1`) this makes `α = D / 2 = 1` the sharp exponent for random signs that are new in every
-period; the case `α = 1` is open. The argument is elementary (`docs/research/zero_mean_field.md`
-§2). -/
+For `α < 1`, `eta lam α L → 0` (`tendsto_eta_zero`), slowly near `α = 1`. With
+`random_sign_power_law_memory` (memory for `α > 1`) this makes `α = D / 2 = 1` the sharp exponent
+for this circuit and this noise class (random signs that are new in every period); the case
+`α = 1` is open. `random_sign_no_memory_circuit` states it for `randomSignState` itself. The
+argument is elementary (`docs/research/zero_mean_field.md` §2). -/
 theorem random_sign_no_memory [NeZero L] {lam α : ℝ} (hlam : 0 < lam) (hL : 2 ≤ L) :
     (∀ s s' : Slot L, |failCoupling lam α s s'| ≤ lam * (1 + (siteDist s s' : ℝ)) ^ (-α)) ∧
     ∃ ψ φ : (Toric.Edge L → F2) → ℂ,
