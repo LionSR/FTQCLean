@@ -80,9 +80,12 @@ theorem slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l) (hL : 0 < L
     (hdec : LakeInf.anyons (LakeInf.step^[T] G) = ∅) (hs0 : 0 ≤ s)
     (hD1 : (n : ℤ) ^ K + 2 * T + 3 ≤ D) (hD2 : s + 2 * T + 3 ≤ D) (hB : s + 2 * T + 3 ≤ B)
     (hR : 4 * (n : ℤ) ^ l + 2 * T + 3 ≤ R) {a b : ℤ}
-    (hab : ∀ x ∈ shift o (coarse n K l) ∪ G, a ≤ x ∧ x < b) (ha : (n : ℤ) ^ l + 1 ≤ a)
-    (hb : b + (n : ℤ) ^ l + 1 ≤ L) (hW : 3 * (n : ℤ) ^ l + 3 ≤ L - (b - a))
-    (hsW : s + 2 * T + 3 ≤ L - (b - a)) {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) :
+    (hab : ∀ x ∈ shift o (coarse n K l) ∪ G, a ≤ x ∧ x < b) (ha : (T : ℤ) + 1 ≤ a)
+    (hb : b + T + 1 ≤ L) (hC : (n : ℤ) ^ K + 2 * T + 3 ≤ L - (b - a))
+    (hsW : s + 2 * T + 3 ≤ L - (b - a)) {a₂ b₂ : ℤ}
+    (hab₂ : ∀ x ∈ shift o (coarse n K l), a₂ ≤ x ∧ x < b₂) (ha₂ : (n : ℤ) ^ l + 1 ≤ a₂)
+    (hb₂ : b₂ + (n : ℤ) ^ l + 1 ≤ L) (hW : 3 * (n : ℤ) ^ l + 3 ≤ L - (b₂ - a₂))
+    {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) :
     anyons L ((step L)^[t] (shift o (coarse n K l) ∪ G ∪ O)) ≠ ∅ := by
   set P := shift o (coarse n K l) with hPdef
   have hlK : (n : ℤ) ^ K ≤ (n : ℤ) ^ l :=
@@ -100,10 +103,10 @@ theorem slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l) (hL : 0 < L
     rw [hiter, hasPartner_shift]
     have := hasPartner_phase hn hK le_rfl hKl (s := u) (by omega)
     rwa [Nat.sub_self, add_zero] at this
-  have hnearP : ∀ u : ℕ, ∀ e ∈ LakeInf.step^[u] P, a - u ≤ e ∧ e < b + u := by
+  have hnearP : ∀ u : ℕ, ∀ e ∈ LakeInf.step^[u] P, a₂ - u ≤ e ∧ e < b₂ + u := by
     intro u e he
     obtain ⟨g, hg, hge⟩ := near_of_mem_iterate u he
-    have := hab g (mem_union_left _ hg)
+    have := hab₂ g hg
     rw [abs_le] at hge; constructor <;> linarith [hge.1, hge.2]
   have hfarPO : ∀ u : ℕ, ∀ e ∈ LakeInf.step^[u] P, ∀ y, PerNear L O u y → R - 2 * u ≤ |e - y| := by
     intro u e he y ⟨g, hg, hyg⟩
@@ -138,7 +141,7 @@ theorem slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l) (hL : 0 < L
     simp at this
   -- phase 1
   have ph1 := three_parts hL hO hab hPG hPO hGO hρ1 hsl ⟨hD1, hD2⟩ (by linarith) hB
-    ⟨by linarith, hsW⟩ (by linarith) (by linarith) hnK0 hs0
+    ⟨hC, hsW⟩ ha hb hnK0 hs0
   by_cases htT : t ≤ T
   · obtain ⟨O', hE, -, hOn⟩ := ph1 t htT
     rw [hE, union_assoc]
@@ -169,7 +172,8 @@ theorem slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l) (hL : 0 < L
     rw [iterate_step_empty] at hx
     simp [LakeInf.anyons] at hx
   have hT2 : (T2 : ℤ) + T = ((T2 + T : ℕ) : ℤ) := by push_cast; ring
-  obtain ⟨O2, hE2, -, hO2n⟩ := three_parts hL hO1in (P := P') (G := ∅) (a := a - T) (b := b + T)
+  obtain ⟨O2, hE2, -, hO2n⟩ := three_parts hL hO1in (P := P') (G := ∅) (a := a₂ - T)
+    (b := b₂ + T)
     (T := T2) (ρ := (n : ℤ) ^ l) (s := 0) (D := (n : ℤ) ^ l + 2 * T2 + 3) (R := R - 2 * T)
     (B := 2 * T2 + 3)
     (fun x hx => by
