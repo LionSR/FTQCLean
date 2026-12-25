@@ -229,11 +229,14 @@ corrupted site. One needs error rates that decrease with the level. This is what
    information P. Gács, "Reliable cellular automata with self-organization" (2001), has such a rule with a constant number of
    states. (From memory, not checked again.)
 
-*A first theorem that is within reach, but small.* Noisy processors with `R` copies of each site: every copy computes its new state from the
+*Done in Lean:* `noisy_invariant_memory` and `noisy_polylog_memory` (`FTQCLean/FT/Sweep/NoisyProcessors.lean`), the small
+theorem that is described next. The Pauli frame is kept by the noisy copies, too. The final readout of the majorities has no faults.
+
+*The argument.* Noisy processors with `R` copies of each site: every copy computes its new state from the
 majorities of the copies of the neighbours, and is wrong with probability `q`. The machine is exact unless half of the copies of some site
 are wrong at some time, with probability at most `(4q)^(R/2)` for each site and time. So the machine of `physical_invariant_memory`
 with `R = (log L)^c` works for times up to `exp(c' (log L)^c)`, invariant in space and time. This is a standard
-argument, about 200 to 300 lines. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
+argument. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
 A failing copy is a whole processor here, not a gate.
 
 *Also found.* D. Ponarovsky, arXiv:2610.38847, says that it answers the question of A. Kubica and J. Preskill on sweep

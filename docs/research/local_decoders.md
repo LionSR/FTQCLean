@@ -1405,8 +1405,8 @@ parts and the comparison of two runs of the decoder. We make no claim of novelty
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; preparations and readouts of finite duration; unbounded couplings to the environment;
-faulty classical processors; an order of activation that depends on the
-faults; invariant machines with polylogarithmic memory and an explicit
+faulty classical processors, apart from majorities of copies (`noisy_invariant_memory`); an order of
+activation that depends on the faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
