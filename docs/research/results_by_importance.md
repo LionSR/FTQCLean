@@ -87,6 +87,10 @@ and none of this has been refereed.
    the converse part of the paper's Theorem 22 (a code on the `T` states that collapses low-weight
    errors gives a circuit of that fault distance, with one round of cat comparisons on all pairs
    instead of `d - 1`), in the model of arbitrary operators as faults.
+   `FaultCriterion.card_gates_ge_rains`: at least `3d - 4` `T`-type gates for odd `d ≤ 15`, as in
+   the paper's Theorem 3, from Rains' bound `n ≥ 6t - 1` at distance `2t + 1`
+   (`StabCode.rains_odd`, `StabCode.rains_even`; Rains, quant-ph/9611001, Theorem 15, known,
+   formalized for `d ≤ 16` by exact shadow certificates, degenerate codes included).
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
 
