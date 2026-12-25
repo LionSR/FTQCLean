@@ -1732,8 +1732,8 @@ and none of this has been refereed.
   blocks, any Hamiltonian of one common environment; for every unit `Ψ` of data, environment and
   reference with encoded data, the output is within `4·linkedBound T L η` in trace distance of
   that of the ideal CNOT circuit (`2η` for couplings on one block each). Not covered: other
-  gates, noise during a gate, imperfect encoding, noise in the last `L + 1` rounds; the gate
-  theorem is not yet refereed. arXiv:2601.20818 has measurement-free universal computation in 2D
+  gates, noise during a gate, imperfect encoding, noise in the last `L + 1` rounds, long-range
+  couplings for two blocks; refereed faithful (`referee_dklp_cnot.md`). arXiv:2601.20818 has measurement-free universal computation in 2D
   with a concatenated code under a fault-path bound; new here are the topological code without
   hierarchy, the bound derived from a Hamiltonian, and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
