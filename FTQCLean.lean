@@ -2015,6 +2015,7 @@ import FTQCLean.Codes.Quantum.CyclicTransversalClifford
 import FTQCLean.FT.Postselection.CheckInstance
 import FTQCLean.Quantum.Code.RainsMoreoverAll
 import FTQCLean.FT.SweepRule.Isotropic.Schedule
+import FTQCLean.FT.SweepRule.Unitary.Register
 import FTQCLean.FT.SweepRule.Unitary.Threshold
 import FTQCLean.FT.Postselection.CheckSteane
 import FTQCLean.FT.SweepRule.Unitary.Gates

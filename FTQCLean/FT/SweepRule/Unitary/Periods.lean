@@ -45,6 +45,39 @@ theorem fullOp_congr {J : Matrix K D ℂ} {g : ℕ → Matrix K K ℂ} {O : A �
   | zero => rfl
   | succ h ih => rw [fullOp, fullOp, hk h h.lt_succ_self, ih fun j hj => hk j (by omega)]
 
+/-- The product of `h` half rounds, if the operator `J` for the new ancillas depends on the half
+round. -/
+def clockOp (J : ℕ → Matrix K D ℂ) (g : ℕ → Matrix K K ℂ) (O : A → Matrix D K ℂ)
+    (N : ℕ → Matrix K K ℂ) (ks : ℕ → A) : ℕ → Matrix D D ℂ
+  | 0 => 1
+  | h + 1 => O (ks h) * halfOp (J h) g (fun m => N (11 * h + m)) 11 * clockOp J g O N ks h
+
+theorem fullOp_eq_clockOp (J : Matrix K D ℂ) (g : ℕ → Matrix K K ℂ) (O : A → Matrix D K ℂ)
+    (N : ℕ → Matrix K K ℂ) (ks : ℕ → A) (h : ℕ) :
+    fullOp J g O N ks h = clockOp (fun _ => J) g O N ks h := by
+  induction h with
+  | zero => rfl
+  | succ h ih => rw [fullOp, clockOp, ih]
+
+theorem clockOp_congr {J : ℕ → Matrix K D ℂ} {g : ℕ → Matrix K K ℂ} {O : A → Matrix D K ℂ}
+    {N : ℕ → Matrix K K ℂ} {ks ks' : ℕ → A} {h : ℕ} (hk : ∀ j < h, ks j = ks' j) :
+    clockOp J g O N ks h = clockOp J g O N ks' h := by
+  induction h with
+  | zero => rfl
+  | succ h ih => rw [clockOp, clockOp, hk h h.lt_succ_self, ih fun j hj => hk j (by omega)]
+
+/-- A finite sequence of outcomes, continued by `0`. -/
+def extZ {A : Type*} [Zero A] {n : ℕ} (k : Fin n → A) (j : ℕ) : A :=
+  if h : j < n then k ⟨j, h⟩ else 0
+
+theorem clockOp_extZ_succ [Zero A] (J : ℕ → Matrix K D ℂ) (g : ℕ → Matrix K K ℂ)
+    (O : A → Matrix D K ℂ) (N : ℕ → Matrix K K ℂ) {h : ℕ} (k : Fin (h + 1) → A) :
+    clockOp J g O N (extZ k) (h + 1) = O (k (Fin.last h)) *
+      halfOp (J h) g (fun m => N (11 * h + m)) 11 * clockOp J g O N (extZ (Fin.init k)) h := by
+  have h1 : extZ k h = k (Fin.last h) := by simp [extZ, Fin.last]
+  rw [clockOp, h1, clockOp_congr (ks' := extZ (Fin.init k)) fun j hj => by
+    simp [extZ, hj, Nat.lt_succ_of_lt hj, Fin.init]]
+
 /-- The product of the half rounds is the sequence of all steps, if the first step of a half round
 is `J * O k`. -/
 theorem fullOp_mulVec [DecidableEq K] {J : Matrix K D ℂ} {g G : ℕ → Matrix K K ℂ}
@@ -166,14 +199,22 @@ variable {η : ℝ} {W : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L 
 
 open LocalDecoder.Sweep.Circuit (amplitudes_unit_mul amplitudes_mul_unit)
 
-/-- The amplitudes of a part of a half round. -/
-theorem amplitudes_halfOp (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+section Register
+
+variable {M D A : Type} [Fintype M] [DecidableEq M] [Fintype D] [DecidableEq D] [Fintype A] [Zero A]
+  {W : ℕ → Matrix (M × E) (M × E) ℂ} {f : ℕ → (CLoc T L → X → ℂ) → Matrix M M ℂ}
+  {g : ℕ → Matrix M M ℂ}
+
+/-- The amplitudes of a part of a half round, for any register `M` and any data `D`. -/
+theorem amplitudes_halfOp_of {J : Matrix M D ℂ} (hJ : Jᴴ * J = 1)
+    (hg : ∀ m < 11, (g m)ᴴ * g m = 1)
+    (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
       (between T L i (i + 1)) η (fun Φ _ => K Φ) (fun _ => W i) fun _ => f i) (h : ℕ) :
     ∀ m ≤ 11, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
       (between T L (11 * h) (11 * h + m)) η (fun Φ _ => K Φ)
-      (fun _ => halfOp (injLin.toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) (fun m => gateMat m ⊗ₖ 1)
+      (fun _ => halfOp (J ⊗ₖ (1 : Matrix E E ℂ)) (fun m => g m ⊗ₖ 1)
         (fun m => W (11 * h + m)) m)
-      fun _ v => halfOp injLin.toMatrix' gateMat (fun m => f (11 * h + m) v) m := by
+      fun _ v => halfOp J g (fun m => f (11 * h + m) v) m := by
   intro m hm
   induction m with
   | zero =>
@@ -183,13 +224,13 @@ theorem amplitudes_halfOp (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitud
       omega
     rw [h1]
     exact ⟨_, amplitudes_const (S := CLoc T L) (X := X) (E := E) (R := Unit) η
-      (C := fun _ => injLin.toMatrix') (by simpa using inj_isometry)⟩
+      (C := fun _ => J) (by simpa using hJ)⟩
   | succ m ih =>
     obtain ⟨K, hK⟩ := ih (by omega)
     obtain ⟨K', hK'⟩ := hW (11 * h + m)
     have h1 := amplitudes_const (S := CLoc T L) (X := X) (E := E) (R := Unit) η
-      (C := fun _ => gateMat (L := L) m)
-      (by rw [univ_unique, sum_singleton]; exact step_isometry (fun _ => 0) (by omega))
+      (C := fun _ => g m)
+      (by rw [univ_unique, sum_singleton]; exact hg m (by omega))
     have h2 := amplitudes_unit_mul (Finset.disjoint_empty_left _) h1 hK
     rw [empty_union] at h2
     obtain ⟨h3, h4⟩ := between_union (T := T) (L := L) (a := 11 * h) (b := 11 * h + m)
@@ -198,49 +239,62 @@ theorem amplitudes_halfOp (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitud
     rw [h4] at h5
     exact ⟨_, h5⟩
 
-/-- **The amplitudes of the fault sets of the circuit.** The outcomes `k` are the states of the
-discarded ancillas. -/
-theorem exists_amplitudes (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+/-- **The amplitudes of the fault sets of a clocked circuit**, for any register `M`, data `D` and
+outcomes `A` of the discarded ancillas. -/
+theorem exists_amplitudes_of {J : ℕ → Matrix M D ℂ} {O : A → Matrix D M ℂ}
+    (hJ : ∀ h, (J h)ᴴ * J h = 1) (hg : ∀ m < 11, (g m)ᴴ * g m = 1)
+    (hO : ∑ a, (O a)ᴴ * O a = 1)
+    (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
       (between T L i (i + 1)) η (fun Φ _ => K Φ) (fun _ => W i) fun _ => f i) (h : ℕ) :
-    ∃ K : Finset (CLoc T L) → (Fin h → Anc L → F2) → _, Amplitudes (between T L 0 (11 * h)) η K
-      (fun k => envFull W (ext k) h) fun k v => sysFull (fun i => f i v) (ext k) h := by
+    ∃ K : Finset (CLoc T L) → (Fin h → A) → _, Amplitudes (between T L 0 (11 * h)) η K
+      (fun k => clockOp (fun h => J h ⊗ₖ (1 : Matrix E E ℂ)) (fun m => g m ⊗ₖ 1)
+        (fun a => O a ⊗ₖ 1) W (extZ k) h)
+      fun k v => clockOp J g O (fun i => f i v) (extZ k) h := by
   induction h with
   | zero =>
     have h1 : between T L 0 (11 * 0) = ∅ := by
       ext l
       simp [between]
     rw [h1]
-    have h2 := amplitudes_const (S := CLoc T L) (X := X) (E := E) (R := Fin 0 → Anc L → F2) η
-      (C := fun _ => (1 : Matrix (Dat L → F2) (Dat L → F2) ℂ)) (by simp)
+    have h2 := amplitudes_const (S := CLoc T L) (X := X) (E := E) (R := Fin 0 → A) η
+      (C := fun _ => (1 : Matrix D D ℂ)) (by simp)
     simp only [one_kronecker_one] at h2
     exact ⟨_, h2⟩
   | succ h ih =>
     obtain ⟨K, hK⟩ := ih
-    obtain ⟨K', hK'⟩ := amplitudes_halfOp hW h 11 le_rfl
+    obtain ⟨K', hK'⟩ := amplitudes_halfOp_of (hJ h) hg hW h 11 le_rfl
     have h1 := amplitudes_mul_unit (Finset.disjoint_empty_left _)
-      (amplitudes_const (S := CLoc T L) (X := X) (E := E) η (out_complete (L := L))) hK'
+      (amplitudes_const (S := CLoc T L) (X := X) (E := E) η hO) hK'
     rw [empty_union] at h1
     obtain ⟨h2, h3⟩ := between_union (T := T) (L := L) (a := 0) (b := 11 * h) (c := 11 * h + 11)
       (by omega) (by omega)
-    have h4 := (h1.mul h2 hK).reindex (Fin.snocEquiv fun _ => Anc L → F2).symm
+    have h4 := (h1.mul h2 hK).reindex (Fin.snocEquiv fun _ => A).symm
     rw [h3] at h4
-    have h5 : ∀ k : Fin (h + 1) → Anc L → F2, ext k h = k (Fin.last h) ∧
-        ∀ j < h, ext k j = ext (Fin.init k) j := fun k => by
-      refine ⟨by simp [ext, Fin.last], fun j hj => ?_⟩
-      simp [ext, hj, Nat.lt_succ_of_lt hj, Fin.init]
-    have h6 : (fun k : Fin (h + 1) → Anc L → F2 => envFull W (ext k) (h + 1)) = fun k =>
-        (outLin (k (Fin.last h))).toMatrix' ⊗ₖ (1 : Matrix E E ℂ) *
-          halfOp (injLin.toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) (fun m => gateMat m ⊗ₖ 1)
-            (fun m => W (11 * h + m)) 11 * envFull W (ext (Fin.init k)) h := funext fun k => by
-      rw [envFull, fullOp, (h5 k).1, fullOp_congr (h5 k).2]
-      rfl
-    have h7 : (fun (k : Fin (h + 1) → Anc L → F2) v => sysFull (fun i => f i v) (ext k) (h + 1)) =
-        fun k v => (outLin (k (Fin.last h))).toMatrix' *
-          halfOp injLin.toMatrix' gateMat (fun m => f (11 * h + m) v) 11 *
-            sysFull (fun i => f i v) (ext (Fin.init k)) h := funext fun k => funext fun v => by
-      rw [sysFull, fullOp, (h5 k).1, fullOp_congr (h5 k).2]
-      rfl
-    rw [h6, h7]
+    simp only [clockOp_extZ_succ]
     exact ⟨_, h4⟩
+
+end Register
+
+theorem gateMat_isometry (m : ℕ) (hm : m < 11) : (gateMat (L := L) m)ᴴ * gateMat m = 1 :=
+  step_isometry (fun _ => 0) (by omega)
+
+/-- The amplitudes of a part of a half round. -/
+theorem amplitudes_halfOp (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+      (between T L i (i + 1)) η (fun Φ _ => K Φ) (fun _ => W i) fun _ => f i) (h : ℕ) :
+    ∀ m ≤ 11, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+      (between T L (11 * h) (11 * h + m)) η (fun Φ _ => K Φ)
+      (fun _ => halfOp (injLin.toMatrix' ⊗ₖ (1 : Matrix E E ℂ)) (fun m => gateMat m ⊗ₖ 1)
+        (fun m => W (11 * h + m)) m)
+      fun _ v => halfOp injLin.toMatrix' gateMat (fun m => f (11 * h + m) v) m :=
+  amplitudes_halfOp_of inj_isometry gateMat_isometry hW h
+
+/-- **The amplitudes of the fault sets of the circuit.** The outcomes `k` are the states of the
+discarded ancillas. -/
+theorem exists_amplitudes (hW : ∀ i, ∃ K : Finset (CLoc T L) → _, Amplitudes (R := Unit)
+      (between T L i (i + 1)) η (fun Φ _ => K Φ) (fun _ => W i) fun _ => f i) (h : ℕ) :
+    ∃ K : Finset (CLoc T L) → (Fin h → Anc L → F2) → _, Amplitudes (between T L 0 (11 * h)) η K
+      (fun k => envFull W (ext k) h) fun k v => sysFull (fun i => f i v) (ext k) h := by
+  simp only [envFull, sysFull, fullOp_eq_clockOp]
+  exact exists_amplitudes_of (fun _ => inj_isometry) gateMat_isometry out_complete hW h
 
 end SweepRule.Unitary

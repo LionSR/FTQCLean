@@ -216,7 +216,9 @@ def idealCnot (g : ℕ → Option Bool) (ψ : Vec2 L) : ℕ → Vec2 L
   | 0 => ψ
   | n + 1 => cnotVec (g n) (idealCnot g ψ n)
 
-/-- The states of two encoded blocks: every slice is in the code space of its block. -/
+/-- The states of two encoded blocks: every slice is in the code space of its block. This is exactly
+the tensor product `C ⊗ C` of the two code spaces, since the projections on the two conditions
+commute and their product is `Π ⊗ Π`. (This remark is not proved here.) -/
 def IsCode2 (ψ : Vec2 L) : Prop := (∀ yb, IsCode fun ya => ψ ya yb) ∧ ∀ ya, IsCode (ψ ya)
 
 /-- **Transversal CNOT gates preserve the code space.** -/
@@ -486,9 +488,10 @@ locations and **all** encoded states `ψ` of the two blocks, also entangled ones
 ψ`, with the ideal logical circuit `V = idealCnot g · (T + 1 + L)` and one sign for all `ψ`.
 
 *Limits.* Pauli errors only: arbitrary operators and Hamiltonian noise are not treated here. The
-encoded state is perfect at the start. Two blocks. CNOT gates only, so the logical circuit is
-classical in the standard basis. For the comparison with J. Ponarovsky, arXiv:2610.38847, see the
-introduction of this file. -/
+encoded state is perfect at the start. A reference system that is entangled with the data is not
+written out; the statement for it follows by linearity, since `κ` and the sign do not depend on `ψ`.
+Two blocks. CNOT gates only, so the logical circuit is classical in the standard basis. For the
+comparison with J. Ponarovsky, arXiv:2610.38847, see the introduction of this file. -/
 theorem cnot_circuit_threshold (hL : 8 ≤ L) {T : ℕ} (g : ℕ → Option Bool) {p : ℝ} (hp : 0 ≤ p)
     (hpp : p ≤ linkedRate) {w : Finset (CLoc T L) → ℝ} (hw : IsLocalStochastic w fun _ => p) :
     ∑ Φ with ¬ Harmless2 g Φ, w Φ ≤ linkedBound T L p := by
