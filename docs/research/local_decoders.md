@@ -1588,7 +1588,7 @@ This is about a quantum environment that is not reset, treated with field theory
 
 **Recommendation.** Proposition 1 alone is not a memory theorem, so a formalization has little value now. The open part is the comparison of the logical classes.
 
-## Statement 34 (the sweep rule with measurement errors in three dimensions: paper only, not refereed)
+## Statement 34 (the sweep rule with measurement errors in three dimensions: on paper, refereed; the extensions at the end not refereed)
 
 **The question in print.** M. Vasmer, D. E. Browne and A. Kubica, arXiv:2004.07247, end of Section III: "In addition, we would like to prove the existence of a non-zero error threshold when measurements are
 unreliable. From our investigation of this question, it seems that the proof technique in Supplementary Note 1 breaks down for this case." Their Theorem 1 is for perfect measurements.
@@ -1626,7 +1626,7 @@ Let `h(x) = x₁ + x₂ + x₃`, `D = {0, e_i, e_i + e_j : i ≠ j}` (7 vectors)
 * `F_{t+1}`: the vertices `w` such that some `u ∈ w - D` is a corner of a face of `N_t` or an end of an edge of `M_t` (the *noise points*);
 * `A_t`: the vertices at the edges of `∂E_t`, together with `F_t`; `A_0 = ∅`.
 
-**Lemma 1.** Let `w ∈ A_{t+1} \ F_{t+1}`. Then there are `w_0, w_1, w_2, w_3 ∈ A_t ∩ (w - D)` with `(w_i)_i ≥ w_i` (the coordinate `i` of `w_i` is that of `w`) for `i = 1, 2, 3`, and `h(w_0) ≤ h(w) - 1`.
+**Lemma 1.** Let `w ∈ A_{t+1} \ F_{t+1}`. Then there are four excuses `u⁰, u¹, u², u³ ∈ A_t ∩ (w - D)`: for `i = 1, 2, 3` the coordinate `i` of the excuse `u^i` is at least the coordinate `i` of `w`, and `h(u⁰) ≤ h(w) - 1`.
 
 *Proof.* The record at each `u ∈ w - D` is the true syndrome `σ = ∂E_t` at `u`, no new error touches `w`, and a face flipped by the rule that contains `w` belongs to a vertex in `w - D`. So these vertices have exactly two positive edges in `σ` and no
 negative one. (This is where odd vertices are excluded: they are near noise points.)
@@ -1659,7 +1659,7 @@ where the span of an edge is taken for some choice of its poles.
 
 **Proposition.** Let `S ⊆ A_t ∪ A_{t+1}` be finite, not empty and connected by lattice edges (as a set in `Z³`). There is a finite connected graph on points of space-time with
 
-* `n` vertices that are different noise points `(w, s)`, `w ∈ F_s`, `s ≤ t + 1`;
+* at least `n` vertices, `n` of which are different noise points `(w, s)`, `w ∈ F_s`, `s ≤ t + 1`;
 * at most `25 (n - 1)` edges, each with a displacement of at most 2 in every coordinate of space and at most 1 in time;
 * `size(S) ≤ 6 (n - 1)`, and `t - T ≤ 6 (n - 1)`.
 
@@ -1685,7 +1685,7 @@ that contains the `u_i`. If it has `m` clusters, Lemma 2 gives poles with
 
 Replace `K` by these clusters and the forks between them, keep the points `v_i` and add the arrows from `v_i` to `u_i`, at most four. Other edges end at `K` only in poles, so the graph remains connected if every cluster is counted as one point.
 
-*Different clusters stay different.* If a cluster of the time `s - 1` can be reached from `K` and `K'` at the time `s`, then `K = K'`. So all clusters that appear are different, and each is refined at most once. The process ends, and then all clusters are different noise points.
+*Different clusters stay different.* If a cluster of the time `s - 1` can be reached from `K` and `K'` at the time `s`, then `K = K'`. A cluster of a later step is also different from the clusters of the first tree: these are at the time `t`, or noise points at the time `t + 1`, and children of clusters of the time `t` are at the time `t - 1`. So all clusters that appear are different, and each is refined at most once. The process ends, and then all clusters are different noise points.
 
 *Count.* Let `g` be the number of refinements, `k` the number of links and `f` the number of forks. Every refinement adds `m - 1` clusters and `m - 1` forks, so `n - 1 = k + f`. At the end all spans are 0. So `0 ≥ size(S*) - 6 k + g - 2 f`, that is
 
@@ -1695,7 +1695,7 @@ There are at most `4 g + k + f ≤ 25 (n - 1)` edges. There is no noise after th
 
 ### Step 3: probability
 
-Let `m₀ = ⌊L/4⌋` from here on. Let `B` be the event that on the torus there is a walk with `m₀` steps, each with displacement at most 2 in space and 1 in time (375 possible steps), between the times `0` and `T + L + 1`, that visits at least `m₀/100` different noise points.
+Let `m₀ = ⌊L/4⌋` from here on. Let `B` be the event that on the torus there is a walk with `m₀` steps, each with displacement at most 2 in space and 1 in time (375 possible steps, the zero step included, so shorter walks count too), between the times `0` and `T + L + 1`, that visits at least `m₀/100` different noise points.
 
 **Lemma 3.** `P(B) ≤ 2 (T+L+2) L³ (p/p₀)^(m₀/2800)`.
 
@@ -1745,7 +1745,7 @@ methods for connected sets (`ClusterBound`) are the candidates.
 **Numerical checks.** (1) Lemma 1 on random runs with `L = 5, 6, 9`, rates up to `0.3`, and random behaviour at odd vertices: no violation at 158912 points. (2) The identity of Lemma 2 on 3000 random trees, and the bounds 2 and 6 for forks and links by enumeration. (3) The full process with `p = q ≤ 0.006`, `L = 6, 10, 14`,
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
-**Status.** Written by one author without a second reader. The points to check first: Lemma 1, case 3; the claim that every edge of the smallest tree has a `u_i` on both sides, so that its ends are poles; and that clusters reached from different clusters are different. Nothing is in Lean.
+**Status.** An independent referee (another session, by hand) found no error in the theorem and its proof, and asked for four changes of wording, which are made (`docs/research/referee_statement34.md`). The extensions below have not been refereed. Nothing is in Lean yet.
 
 ### Towards the setting of Vasmer, Browne and Kubica (paper only, not refereed)
 
