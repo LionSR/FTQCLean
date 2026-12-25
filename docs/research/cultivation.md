@@ -262,8 +262,15 @@ None of these cut errors is harmful alone (`FTQCLean/FT/VerifiedCat/CutHarmless.
 `VerifiedCat.cut_harmless`): for every set `P`, the projection onto the code of `E_P ψ`,
 `E_P = ∏_{q ∈ P} U X U†`, is a multiple of `ψ`, because `E_P` commutes with `M`, `M` is hermitian
 and preserves the code, and its `+1` eigenvectors in the code form a line
-(`VerifiedCat.proj_comm_line`, general). A harmful attack has to combine a cut with errors that do
-not commute with `M`; no bound on such combinations is proved, and the charges of
+(`VerifiedCat.proj_comm_line`, general). In the circuit model, `VerifiedCat.tree_cut_harmless`: for
+every check of `M` grown along a tree, every cut and its masks (`VerifiedCat.Check.tree_cut_state`)
+leave, for every outcome, a state whose projection onto the code with the bridges in `|0⟩` is a
+multiple of `ψ`. A harmful attack has to combine a cut with errors that do not commute with `M`.
+Numerically (exact state vectors, not formalized), for `k = 2` (`d = 5`) and the cuts of a
+serpentine order of the data inside the row `0`, between rows, and inside the row `4`, no operator
+on at most `3` further qubits makes the cut harmful, so such attacks cost at least `1 + R + 4 > d`;
+for `k = 1` one further qubit can suffice, which costs `1 + R + 1 ≥ d`. The least weight that
+corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming); no bound on such combinations is proved, and the charges of
 `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
 the plane remains open.
 
