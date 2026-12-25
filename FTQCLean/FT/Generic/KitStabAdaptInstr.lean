@@ -216,6 +216,15 @@ theorem HamTimeClose.add_statDist {C : ACircuit A n B Mm Out} {τ₀ : Fin (n + 
   fun H _ _ _ _ b M hM ht hη hm _ ρ =>
     (statDist_triangle _ τ τ').trans (add_le_add (h H b M hM ht hη hm ρ) hτ)
 
+/-- **Closeness to a probability distribution within `ε ≥ 1`** holds for every circuit: the
+outcome under a regular Hamiltonian model is a probability distribution. -/
+theorem HamTimeClose.of_one_le (C : ACircuit A n B Mm Out) (τ₀ : Fin (n + 2) → ℕ) {Out' : Type}
+    [Fintype Out'] [DecidableEq Out'] (f : (C.relist (Tuple.sort τ₀)).Rec × (B → Lb) → Out')
+    (η : ℝ) (m : ℕ) {τ : Out' → ℝ} (hτ : IsProbDist τ) {ε : ℝ} (hε : 1 ≤ ε) :
+    HamTimeClose.{w} C τ₀ f η m τ ε :=
+  fun _ _ _ _ _ b _ hM _ _ _ _ ρ => (statDist_le_one (ρ.isProbDist_law fun h hh =>
+    isProbDist_outDistQ f (by rw [hM.norm_evolution, LinearIsometry.norm_map, hh])) hτ).trans hε
+
 end ACircuit
 
 end Kit
@@ -262,7 +271,7 @@ fix a finite table of instruments `J` (Kraus families of the kinds `k`, with out
 are numbers of ancillas `m`, Clifford + `T` words `w n` of the controlled unitaries of the
 dilation, a threshold `η₀ > 0`, a constant `C` and an exponent `a`, such that for every coupling
 strength `η` and number `m'` of coupling terms per location with `m' η ≤ η₀`, every circuit of
-instruments in time steps `c` on a nonempty register, and every `0 < ε ≤ 1`, there are `n`, a
+instruments in time steps `c` on a nonempty register, and every `ε > 0`, there are `n`, a
 number `r` of rounds of distillation and a number `L + 1` of levels for which the simulation of
 `c` by `L + 1` levels of `S`
 
@@ -283,7 +292,7 @@ theorem threshold_hamiltonian_instrument (hk : 0 < S.numLogical) (hd : S.DistGE 
     ∃ (m : K → ℕ) (w : ℕ → ∀ k, List (RGate ((ξ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))) (η₀ : ℝ),
       0 < η₀ ∧ ∃ (C : ℝ) (a : ℕ), 0 ≤ C ∧ ∀ {η : ℝ}, 0 ≤ η → ∀ {m' : ℕ}, m' * η ≤ η₀ →
         ∀ {κ R : Type} [Fintype κ] [DecidableEq κ] [Nonempty κ] [Fintype R] [DecidableEq R]
-          (c : List (List (ILoc ξ O A κ R))) (hc : IsICircuit c) {ε : ℝ}, 0 < ε → ε ≤ 1 →
+          (c : List (List (ILoc ξ O A κ R))) (hc : IsICircuit c) {ε : ℝ}, 0 < ε →
           ∃ (n r L : ℕ) (j₀ : Lam S.numLogical L)
             (τ₀ : Fin ((instrSeq hk t m c hc (w n) r L j₀).n + 2) → ℕ),
             (instrSeq hk t m c hc (w n) r L j₀).circ.prog.IsSched id τ₀ ∧
@@ -297,13 +306,69 @@ theorem threshold_hamiltonian_instrument (hk : 0 < S.numLogical) (hd : S.DistGE 
   obtain ⟨D, hD, hn⟩ := exists_half_pow_le_log hB
   have hB0 : 0 ≤ B := by linarith
   obtain ⟨C, hC, hcomp⟩ := polyBound_comp_exp a hK₀ (by positivity : 0 ≤ (4 * B + 250) * D ^ 4)
-  refine ⟨m, w, η₀, hη₀, C, a + 4, hC, fun {η} hη {m'} hmη κ R _ _ _ _ _ c hc ε hε hε1 => ?_⟩
+  set F : ℕ := 6 * wL S t with hF
+  set C₂ : ℝ := 30000 * F * B * 2 ^ (a + 4) with hC₂
+  have hC₂0 : 0 ≤ C₂ := by positivity
+  refine ⟨m, w, η₀, hη₀, C + C₂, a + 4, by positivity,
+    fun {η} hη {m'} hmη κ R _ _ _ _ _ c hc ε hε => ?_⟩
   have hT := size_iLoc_pos c
+  have hT0 : (0 : ℝ) ≤ sizeT ILoc.foot c := Nat.cast_nonneg _
+  have hlog : 1 / 2 ≤ Real.log (2 + sizeT ILoc.foot c / ε) := by
+    have := Real.log_le_log two_pos (le_add_of_nonneg_right (by positivity :
+      (0 : ℝ) ≤ sizeT ILoc.foot c / ε))
+    linarith [Real.log_two_gt_d9]
+  rcases le_or_gt ε 1 with hε1 | hε1
+  swap
+  · -- for `ε > 1` the simulation without distillation and with one level will do
+    have hσ := awSched_rankSched (awSched_csched (dilT m c hc) (w 0))
+    obtain ⟨j₀⟩ := nonempty_lam hk 0
+    obtain ⟨τ₀, T₀, hτ₀, hfull, -, -⟩ := exists_sched_levSeq (towK_inTimeSteps hk t True) (0 + 1)
+      (isSched_adaptStretch (fun x ρ => dRd (cRd x ρ)) hσ 0 0 j₀)
+      (isFull_adaptStretch (fun x ρ => dRd (cRd x ρ)) hσ 0 0 j₀)
+    refine ⟨0, 0, 0, j₀, τ₀, hτ₀, hfull,
+      ACircuit.HamTimeClose.of_one_le _ _ _ η m' (isProbDist_iLaw hJ out c hc) hε1.le, ?_⟩
+    have h1' := levSeq_towK_one_n_le (t := t) hk h1 True (0 + 1)
+      (adaptStretch (cword (dilT m c hc) (w 0)).get (fun x ρ => dRd (cRd x ρ))
+        (rankSched (csched (dilT m c hc) (w 0))) 0 0 j₀)
+    have h2' := adaptStretch_n_le (fun x ρ => dRd (cRd x ρ)) hσ 0 0 j₀
+    have hN : (((instrSeq hk t m c hc (w 0) 0 0 j₀).n + 2 : ℕ) : ℝ) ≤
+        30000 * F * (awsize (cword (dilT m c hc) (w 0)).get (csched (dilT m c hc) (w 0)) : ℝ) := by
+      have h3' := awsize_rankSched_le (cword (dilT m c hc) (w 0)).get (csched (dilT m c hc) (w 0))
+      have : (instrSeq hk t m c hc (w 0) 0 0 j₀).n + 2 ≤
+          30000 * F * awsize (cword (dilT m c hc) (w 0)).get (csched (dilT m c hc) (w 0)) := by
+        refine h1'.trans ?_
+        unfold linN at h2'
+        rw [pow_one]
+        rw [pow_zero] at h2'
+        nlinarith
+      exact_mod_cast this
+    have hA := (hw c hc 0).1
+    rw [Nat.cast_zero, zero_add, one_pow, mul_one] at hA
+    have h2a : (1 : ℝ) ≤ 2 ^ (a + 4) * Real.log (2 + sizeT ILoc.foot c / ε) ^ (a + 4) := by
+      rw [← mul_pow]
+      exact one_le_pow₀ (by linarith)
+    calc (((instrSeq hk t m c hc (w 0) 0 0 j₀).n + 2 : ℕ) : ℝ)
+        ≤ 30000 * F * (B * sizeT ILoc.foot c) := hN.trans (by gcongr)
+      _ ≤ 30000 * F * (B * sizeT ILoc.foot c) *
+            (2 ^ (a + 4) * Real.log (2 + sizeT ILoc.foot c / ε) ^ (a + 4)) :=
+          le_mul_of_one_le_right (by positivity) h2a
+      _ = C₂ * sizeT ILoc.foot c * Real.log (2 + sizeT ILoc.foot c / ε) ^ (a + 4) := by
+          rw [hC₂]
+          ring
+      _ ≤ (C + C₂) * sizeT ILoc.foot c * Real.log (2 + sizeT ILoc.foot c / ε) ^ (a + 4) := by
+          gcongr
+          linarith
+      _ = polyBound (C + C₂) (a + 4) (sizeT ILoc.foot c) ε := rfl
+  have hmono : polyBound C (a + 4) (sizeT ILoc.foot c) ε ≤
+      polyBound (C + C₂) (a + 4) (sizeT ILoc.foot c) ε := by
+    unfold polyBound
+    gcongr
+    linarith
   obtain ⟨n, hn1, hn2⟩ := hn _ hT hε hε1
   obtain ⟨r, L, j₀, τ₀, hτ₀, hfull, hclose, hsize⟩ := hth hη hmη (fun x ρ => dRd (cRd x ρ))
     (awSched_rankSched (awSched_csched (dilT m c hc) (w n))) (slotsInj_cword (dilT m c hc) (w n))
     (half_pos hε) (by linarith)
-  refine ⟨n, r, L, j₀, τ₀, hτ₀, hfull, ?_, hsize.trans (hcomp _ _ hT hε ?_)⟩
+  refine ⟨n, r, L, j₀, τ₀, hτ₀, hfull, ?_, (hsize.trans (hcomp _ _ hT hε ?_)).trans hmono⟩
   · have h := hclose.add_statDist ((hw c hc n).2.trans hn1)
     rwa [add_halves] at h
   · have hW : ((awsize (cword (dilT m c hc) (w n)).get (rankSched (csched (dilT m c hc) (w n))) +

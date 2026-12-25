@@ -41,11 +41,14 @@ ordinary locations and multiplies that of an injection by a constant (`TSpec.sha
 * `FProg.threshold_hamiltonian_lin`: **Theorem 15.5 for the ideal circuits of Definition 10.1**,
   with intermediate measurements and classically controlled gates.
 
-**Scope restriction** (the threshold theorems of this module):
+The protocols use the concatenated Steane code with distilled magic states. Theorem 15.5 asserts
+that a fault-tolerant simulation exists (Gottesman L15566–15569), so one code suffices.
 
-* the protocols use the concatenated Steane code with distilled magic states;
-* a record slot of an intermediate measurement counts in `T` as a qubit, from the step that writes
-  it to the last step that reads it.
+**Scope restriction (records counted in `T`):** in the threshold theorems of this module a record
+slot of an intermediate measurement counts in `T` as a qubit, from the step that writes it to the
+last step that reads it; in Definition 10.1 records are classical and cost nothing. The form in
+which records cost nothing, for circuits of instruments and every stabilizer code with one logical
+qubit, is `StabKit.threshold_hamiltonian_instrument` (`FT/Generic/KitStabAdaptInstr.lean`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Theorem 10.4; Sections 13.4 and 14.7.5; Section 15.8.3, Definition 15.2, Lemma 15.7 and
