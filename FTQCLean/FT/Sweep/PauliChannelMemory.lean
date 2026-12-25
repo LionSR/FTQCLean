@@ -101,18 +101,19 @@ def faulty (ω : Fin T × Slot L → Label) : Finset (Fin T × Slot L) := univ.f
 order of the list is not important, because the fault of a gate acts in the step of the gate. -/
 noncomputable def history (ω : Fin T × Slot L → Label) : List (List (Toric.Extraction.Fault L)) :=
   List.ofFn fun t : Fin T =>
-    ((univ.filter fun s => ω (t, s) ≠ 0).toList).map fun s => faultOf s (ω (t, s))
+    ((univ.toList : List (Slot L)).filter fun s => ω (t, s) ≠ 0).map fun s => faultOf s (ω (t, s))
 
 theorem at_history (ω : Fin T × Slot L → Label) : At (faulty ω) (history ω) where
   length_eq := List.length_ofFn
   mem s f hf := by
     have h1 : (history ω).getD s [] =
-        ((univ.filter fun s' => ω (s, s') ≠ 0).toList).map fun s' => faultOf s' (ω (s, s')) := by
+        (univ.toList.filter fun s' : Slot L => ω (s, s') ≠ 0).map
+          fun s' => faultOf s' (ω (s, s')) := by
       simp [history, List.getD]
     rw [h1] at hf
     obtain ⟨s', hs', rfl⟩ := List.mem_map.1 hf
     rw [slot_faultOf]
-    exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 (mem_toList.1 hs')).2⟩
+    exact mem_filter.2 ⟨mem_univ _, of_decide_eq_true (List.mem_filter.1 hs').2⟩
 
 variable [NeZero L]
 

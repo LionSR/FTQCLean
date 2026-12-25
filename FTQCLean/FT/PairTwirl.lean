@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.HierarchyLevels
 import FTQCLean.FT.PairPhases
+import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # Pair phases between random bit flips are a Pauli channel
@@ -116,5 +117,27 @@ theorem twirl_pairUnitary (J : ι × ι → ℝ) (ρ : Matrix (ι → F2) (ι �
             (starRingEnd ℂ) (𝔼 y, f y * (ch E y : ℂ)) := by
           rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]; rfl
         rw [h4]; ring
+
+/-- **The Hamiltonian** `∑ J (a, b) Z_a Z_b`, over all ordered pairs of different qubits. -/
+noncomputable def pairHamiltonian (J : ι × ι → ℝ) : Matrix (ι → F2) (ι → F2) ℂ :=
+  ∑ p with p.1 ≠ p.2, (J p : ℂ) •
+    (Pauli.toMatrix (phaseErrors {p.1}) * Pauli.toMatrix (phaseErrors {p.2}))
+
+/-- `pairUnitary J` is the evolution with `pairHamiltonian J` for the time `1`. -/
+theorem exp_pairHamiltonian (J : ι × ι → ℝ) :
+    NormedSpace.exp ((-Complex.I) • pairHamiltonian J) = pairUnitary J := by
+  have h1 : (-Complex.I) • pairHamiltonian J =
+      diagonal fun z => -(Complex.I * (energy J z : ℂ)) := by
+    ext t s
+    simp only [pairHamiltonian, toMatrix_phaseErrors, diagonal_mul_diagonal, Matrix.smul_apply,
+      Matrix.sum_apply, diagonal_apply, smul_eq_mul, energy]
+    by_cases h : t = s
+    · subst h
+      simp [ch]
+    · simp [h]
+  rw [h1, Matrix.exp_diagonal, pairUnitary]
+  congr 1
+  funext z
+  rw [Pi.coe_exp, Complex.exp_eq_exp_ℂ]
 
 end PairPhases
