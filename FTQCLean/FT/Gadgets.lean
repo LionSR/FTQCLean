@@ -1382,49 +1382,18 @@ def xBasisState (m : ι → F2) : (ι → F2) → ℂ :=
   fun y => (-1 : ℂ) ^ (m ⬝ᵥ y).val
 
 omit [Fintype ι] in
-private theorem measProj_X_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (j : κ) (b : F2) (t s : κ → F2) :
-    Pauli.measProj (Pauli.X j) b t s =
-      if ∀ k ≠ j, t k = s k then (1 / 2 : ℂ) * (-1 : ℂ) ^ (b * (t j + s j)).val else 0 := by
-  rw [Pauli.measProj, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, smul_eq_mul]
-  have hxs : Pauli.toMatrix (Pauli.signed b (Pauli.X j)) t s =
-      if t = s + Pi.single j 1 then (-1 : ℂ) ^ b.val else 0 := by
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · simp [Pauli.toMatrix_X_apply]
-    · simp only [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_apply, Pauli.toMatrix_X_apply,
-        show (1 : F2).val = 1 from rfl, pow_one]
-      split_ifs <;> simp
-  rw [hxs]
-  by_cases hne : ∀ k ≠ j, t k = s k
-  · have h1 : t = s ↔ t j = s j :=
-      ⟨fun h => congrFun h j, fun hj => funext fun k => by by_cases hk : k = j <;> simp_all⟩
-    have h2 : t = s + Pi.single j 1 ↔ t j ≠ s j := by
-      constructor
-      · intro h hj
-        have h' := congrFun h j
-        simp only [Pi.add_apply, Pi.single_eq_same, hj] at h'
-        have : ∀ a : F2, a ≠ a + 1 := by decide
-        exact this _ h'
-      · intro hj
-        ext k
-        by_cases hk : k = j
-        · subst hk
-          simp only [Pi.add_apply, Pi.single_eq_same]
-          generalize t k = a at hj ⊢; generalize s k = c at hj ⊢
-          revert a c hj; decide
-        · simp [hne k hk, hk]
-    rw [ite_eq_left hne]
-    simp only [h1, h2]
-    by_cases hj : t j = s j
-    · simp [hj, F2.add_self]
-    · have hadd : t j + s j = 1 := by
-        generalize t j = a at hj ⊢; generalize s j = c at hj ⊢
-        revert a c hj; decide
-      simp [hj, hadd]
-  · have h1 : t ≠ s := fun h => hne (fun k _ => congrFun h k)
-    have h2 : t ≠ s + Pi.single j 1 := fun h => hne fun k hk => by
-      simpa [Pi.single_eq_of_ne hk] using congrFun h k
-    simp [hne, h1, h2]
+private theorem measProj_X_mul_apply {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (j : κ) (b : F2) (M : Matrix (κ → F2) (κ → F2) ℂ) (t s : κ → F2) :
+    (Pauli.measProj (Pauli.X j) b * M) t s =
+      1 / 2 * (M t s + (-1 : ℂ) ^ b.val * M (t + Pi.single j 1) s) := by
+  have h : (Pauli.toMatrix (Pauli.X j) * M) t s = M (t + Pi.single j 1) s := by
+    have ht : ∀ u : κ → F2, t = u + Pi.single j 1 ↔ u = t + Pi.single j 1 := fun u => by
+      constructor <;> rintro rfl <;> rw [add_assoc, F2.vec_add_self, add_zero]
+    simp [Matrix.mul_apply, Pauli.toMatrix_X_apply, ht]
+  rcases F2.eq_zero_or_eq_one b with rfl | rfl
+  · simp [Pauli.measProj, Matrix.add_mul, h, mul_add]
+  · simp [Pauli.measProj, Matrix.add_mul, Pauli.toMatrix_neg, h, mul_add,
+      show (1 : F2).val = 1 from rfl]
 
 private theorem pairwise_commute_measProj_X [DecidableEq ι] (m : ι → F2) :
     ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
@@ -1465,110 +1434,39 @@ private theorem noncommProd_measProj_X_apply [DecidableEq ι] (m : ι → F2) (S
       else 0 := by
   induction S using Finset.induction generalizing t with
   | empty =>
-    simp only [Finset.noncommProd_empty, Matrix.one_apply, Finset.notMem_empty, not_false_eq_true,
-      forall_const, Finset.card_empty, pow_zero, Finset.sum_empty, ZMod.val_zero, mul_one]
-    have hiff : t = s ↔ (∀ i : ι, t (false, i) = s (false, i)) ∧
-        (∀ i : ι, t (true, i) = s (true, i)) := by
-      constructor
-      · intro h; subst h; exact ⟨fun _ => rfl, fun _ => rfl⟩
-      · rintro ⟨hf, ht⟩
-        ext ⟨b, i⟩
-        cases b with
-        | false => exact hf i
-        | true => exact ht i
-    simp [hiff]
+    simp [Matrix.one_apply, funext_iff, Prod.forall, Bool.forall_bool]
   | insert a S ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem S a _ hcomm ha, Matrix.mul_apply]
-    have hsplit :
-        (∑ u : Bool × ι → F2,
-          Pauli.measProj (Pauli.X (true, a)) (m a) t u *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) u s) =
-        ∑ b : F2,
-          ((1 / 2 : ℂ) * (-1 : ℂ) ^ (m a * (t (true, a) + b)).val) *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) (Function.update t (true, a) b) s := by
-      have hterm : ∀ u : Bool × ι → F2,
-          Pauli.measProj (Pauli.X (true, a)) (m a) t u *
-          S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-            (hcomm.mono (Finset.subset_insert a S)) u s =
-          if u = Function.update t (true, a) (u (true, a)) then
-            ((1 / 2 : ℂ) * (-1 : ℂ) ^ (m a * (t (true, a) + u (true, a))).val) *
-            S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-              (hcomm.mono (Finset.subset_insert a S)) u s
-          else 0 := by
-        intro u
-        rw [measProj_X_apply]
-        have hiff : (∀ k ≠ (true, a), t k = u k) ↔
-            u = Function.update t (true, a) (u (true, a)) := by
-          constructor
-          · intro h; ext k; by_cases hk : k = (true, a)
-            · subst hk; simp
-            · simp [hk, (h k hk).symm]
-          · intro h k hk
-            have := congrFun h k
-            simp [hk] at this
-            exact this.symm
-        simp only [hiff]; split_ifs <;> simp
-      simp_rw [hterm]
-      rw [← Finset.sum_filter]
-      refine Finset.sum_bij (fun u _ => u (true, a)) ?_ ?_ ?_ ?_
-      · intro _ _; exact Finset.mem_univ _
-      · intro u₁ hu₁ u₂ hu₂ hEq
-        rw [Finset.mem_filter] at hu₁ hu₂
-        rw [hu₁.2, hu₂.2, hEq]
-      · intro b _
-        refine ⟨Function.update t (true, a) b, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩,
-          Function.update_self _ _ _⟩
-        simp
-      · intro u hu
-        rw [Finset.mem_filter] at hu
-        conv_lhs => rw [hu.2]
-        simp
-    rw [hsplit]
-    have hih : ∀ b : F2,
-        S.noncommProd (fun i => Pauli.measProj (Pauli.X (true, i)) (m i))
-          (hcomm.mono (Finset.subset_insert a S)) (Function.update t (true, a) b) s =
-        if ((∀ i : ι, t (false, i) = s (false, i)) ∧
-            (∀ i ∉ insert a S, t (true, i) = s (true, i))) ∧ b = s (true, a) then
-          (1 / 2 : ℂ) ^ S.card * (-1 : ℂ) ^ (∑ i ∈ S, m i * (t (true, i) + s (true, i))).val
-        else 0 := by
-      intro b
-      rw [ih]
-      have hcond : ((∀ i : ι, Function.update t (true, a) b (false, i) = s (false, i)) ∧
-            (∀ i ∉ S, Function.update t (true, a) b (true, i) = s (true, i))) ↔
-          ((∀ i : ι, t (false, i) = s (false, i)) ∧
-            (∀ i ∉ insert a S, t (true, i) = s (true, i))) ∧ b = s (true, a) := by
-        constructor
-        · rintro ⟨hf, ht⟩
-          refine ⟨⟨fun i => by simpa using hf i, fun i hi => ?_⟩, by simpa using ht a ha⟩
-          have hia : i ≠ a := fun h => hi (h ▸ Finset.mem_insert_self a S)
-          have hiS : i ∉ S := fun h => hi (Finset.mem_insert_of_mem h)
-          simpa [hia] using ht i hiS
-        · rintro ⟨⟨hf, ht⟩, rfl⟩
-          refine ⟨fun i => by simpa using hf i, fun i hiS => ?_⟩
-          by_cases hia : i = a
-          · subst hia; simp
-          · have hi : i ∉ insert a S := by simp [hia, hiS]
-            simpa [hia] using ht i hi
-      have hsum_eq : ∑ i ∈ S, m i * (Function.update t (true, a) b (true, i) + s (true, i)) =
-          ∑ i ∈ S, m i * (t (true, i) + s (true, i)) := by
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have hne : (true, i) ≠ (true, a) := fun h => ha ((Prod.mk.inj h).2 ▸ hi)
-        simp [Function.update_of_ne hne]
-      simp only [hcond, hsum_eq]
-    simp_rw [hih]
-    rw [Finset.sum_eq_single (s (true, a))]
-    · by_cases hok : (∀ i : ι, t (false, i) = s (false, i)) ∧
-          (∀ i ∉ insert a S, t (true, i) = s (true, i))
-      · rw [ite_eq_left hok, ite_eq_left ⟨hok, rfl⟩, Finset.card_insert_of_notMem ha,
-          Finset.sum_insert ha, pow_succ', ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
-          ← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
-        ring
-      · rw [ite_eq_right fun h => absurd h hok, ite_eq_right fun h => absurd h.1 hok, mul_zero]
-    · intro b _ hb
-      rw [ite_eq_right fun h => absurd h.2 hb, mul_zero]
-    · intro habs; exact absurd (Finset.mem_univ _) habs
+    rw [Finset.noncommProd_insert_of_notMem S a _ hcomm ha, measProj_X_mul_apply, ih, ih]
+    -- the row `t` or the row `t` flipped at `a` agrees with `s` at `a`
+    have hcond : ∀ u : Bool × ι → F2, ((∀ i, u (false, i) = s (false, i)) ∧
+        ∀ i ∉ S, u (true, i) = s (true, i)) ↔ ((∀ i, u (false, i) = s (false, i)) ∧
+        ∀ i ∉ insert a S, u (true, i) = s (true, i)) ∧ u (true, a) = s (true, a) := fun u => by
+      refine ⟨fun h => ⟨⟨h.1, fun i hi => h.2 i fun h' => hi (Finset.mem_insert_of_mem h')⟩,
+        h.2 a ha⟩, fun h => ⟨h.1.1, fun i hi => ?_⟩⟩
+      by_cases hia : i = a
+      · exact hia ▸ h.2
+      · exact h.1.2 i (by simp [hia, hi])
+    set t' : Bool × ι → F2 := t + Pi.single (true, a) 1 with ht'
+    have hf : ∀ i, t' (false, i) = t (false, i) := fun i => by simp [ht']
+    have hne : ∀ i ≠ a, t' (true, i) = t (true, i) := fun i hi => by simp [ht', hi]
+    have ha' : t' (true, a) = t (true, a) + 1 := by simp [ht']
+    have hQ : ((∀ i, t' (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t' (true, i) = s (true, i)) ↔
+        (∀ i, t (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t (true, i) = s (true, i) :=
+      and_congr (by simp only [hf]) (forall₂_congr fun i hi => by
+        rw [hne i fun h => hi (h ▸ Finset.mem_insert_self a S)])
+    have hsum : ∑ i ∈ S, m i * (t' (true, i) + s (true, i)) =
+        ∑ i ∈ S, m i * (t (true, i) + s (true, i)) :=
+      Finset.sum_congr rfl fun i hi => by rw [hne i fun h => ha (h ▸ hi)]
+    rw [if_congr (hcond t) rfl rfl,
+      if_congr ((hcond t').trans (and_congr hQ (by rw [ha']))) rfl rfl, hsum,
+      Finset.card_insert_of_notMem ha, Finset.sum_insert ha]
+    by_cases h : (∀ i, t (false, i) = s (false, i)) ∧ ∀ i ∉ insert a S, t (true, i) = s (true, i)
+    · simp only [← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
+      rcases F2.eq_zero_or_eq_one (t (true, a)) with hx | hx <;>
+        rcases F2.eq_zero_or_eq_one (s (true, a)) with hy | hy <;>
+        simp [h, hx, hy, F2.add_self, pow_succ'] <;> ring
+    · rw [ite_eq_right h, ite_eq_right fun h' => h h'.1, ite_eq_right fun h' => h h'.1, mul_zero,
+        add_zero, mul_zero]
 
 /-- Entrywise formula for the ancilla `X`-basis measurement projector `ancXProj m`. -/
 theorem ancXProj_apply [DecidableEq ι] (m : ι → F2) (t s : Bool × ι → F2) :
