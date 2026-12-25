@@ -131,17 +131,12 @@ theorem coordR_ne_of_not_mem_chainRnd {d k : ℕ} {b : Fin (rectSched (chainR d 
 /-- **The first column of the first patch commutes with the `Z`-checks of the patches.** -/
 theorem xcolLow_mem_dual_patchZ (d k : ℕ) :
     xcolLow (chainR d k) d d 0 ∈ (patchZ d k).dual := by
-  refine LinearCode.mem_dual.2 fun y hy => ?_
-  induction hy using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨b, hb, rfl⟩ := hx
-    obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective b
-    have h := coordR_ne_of_not_mem_chainRnd hb
-    rw [coordR_apply] at h
-    exact hZ_dotProduct_xcolLow r c 0 (Or.inl h)
-  | zero => exact zero_dotProduct _
-  | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
-  | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
+  refine LinearCode.mem_dual_span.2 ?_
+  rintro _ ⟨b, hb, rfl⟩
+  obtain ⟨⟨r, c⟩, rfl⟩ := finProdFinEquiv.surjective b
+  have h := coordR_ne_of_not_mem_chainRnd hb
+  rw [coordR_apply] at h
+  exact hZ_dotProduct_xcolLow r c 0 (Or.inl h)
 
 theorem zrow_dotProduct_xcolLow {R C D : ℕ} (hR : 0 < R) (hD : 0 < D) (hC : 0 < C) :
     zrow R C 0 ⬝ᵥ xcolLow R C D 0 = 1 := by

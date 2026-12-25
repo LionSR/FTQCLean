@@ -45,12 +45,6 @@ open Gallager (supp sum_eq_card_supp)
 
 variable {κ ι : Type*}
 
-/-- Double counting of the edges between a set of checks and a set of bits. -/
-theorem sum_card_filter_comm (H : Matrix κ ι F2) (T : Finset κ) (S : Finset ι) :
-    ∑ j ∈ T, #(S.filter (H j · ≠ 0)) = ∑ q ∈ S, #(T.filter (H · q ≠ 0)) := by
-  simp only [card_filter]
-  exact sum_comm
-
 section Fintypeι
 
 variable [Fintype ι]
@@ -142,7 +136,9 @@ def Expands (H : Matrix κ ι F2) (c A : ℕ) : Prop :=
 
 theorem sum_card_nbr (S : Finset ι) :
     ∑ q ∈ S, #(nbr H q) = ∑ j ∈ nbhd H S, #(S.filter (H j · ≠ 0)) := by
-  rw [sum_card_filter_comm H]
+  have h : ∑ j ∈ nbhd H S, #(S.filter (H j · ≠ 0)) = ∑ q ∈ S, #((nbhd H S).filter (H · q ≠ 0)) := by
+    simp only [card_filter]; exact sum_comm
+  rw [h]
   refine sum_congr rfl fun q hq => congrArg card ?_
   ext j
   simp only [nbr, nbhd, mem_filter, mem_univ, true_and, mem_biUnion]
@@ -227,7 +223,7 @@ theorem exists_flip {c A : ℕ} (hdeg : ∀ q, #(nbr H q) ≤ c) (hexp : Expands
           rw [card_eq_sum_ones]
           exact sum_congr rfl fun j hj => (mem_filter.1 hj).2.symm
       _ = ∑ q ∈ supp x, #((uniq H (supp x)).filter (H · q ≠ 0)) :=
-          sum_card_filter_comm H _ _
+          by simp only [card_filter]; exact sum_comm
       _ ≤ ∑ q ∈ supp x, unsat H (H *ᵥ x) q := by
           refine sum_le_sum fun q _ => card_le_card fun j hj => ?_
           rw [mem_filter] at hj

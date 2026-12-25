@@ -378,39 +378,57 @@ theorem exists_x_ne_zero (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
       exact hxa
   · exact ⟨φ₁, hφ₁, hoff₁, hxk⟩
 
+/-- Clearing the sites of `t` one at a time. Let `Good` be a property of vectors such that, for a
+good vector, each site `j ∉ s ∪ {k}` can be cleared by a gate that fixes `u`, keeps the vector
+good and keeps the sites other than `j`, `k`. Then all sites of `t` other than `k` can be cleared
+by a gate that fixes `u` and keeps the vector good. -/
+theorem exists_clear_sites_of_step (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
+    {u v : Symp ι (ZMod p)} {Good : Symp ι (ZMod p) → Prop}
+    (step : ∀ w, Good w → ∀ j ∉ s, j ≠ k → ∃ ψ, Adm hp s ψ ∧ ψ.sympImage u = u ∧
+      Good (ψ.sympImage w) ∧ Symp.x (ψ.sympImage w) j = 0 ∧ Symp.z (ψ.sympImage w) j = 0 ∧
+      ∀ i, i ≠ j → i ≠ k → Symp.x (ψ.sympImage w) i = Symp.x w i ∧
+        Symp.z (ψ.sympImage w) i = Symp.z w i)
+    (hoff : OffSites s v) (hv : Good v) (t : Finset ι) :
+    ∃ φ, Adm hp s φ ∧ φ.sympImage u = u ∧ OffSites s (φ.sympImage v) ∧ Good (φ.sympImage v) ∧
+      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
+  classical
+  induction t using Finset.induction_on with
+  | empty =>
+    exact ⟨1, adm_one hp s, sympImage_one _, by rwa [sympImage_one], by rwa [sympImage_one],
+      by simp⟩
+  | insert j t hjt ih =>
+    obtain ⟨φ, hφ, hfix, hoff', hgood, hcl⟩ := ih
+    by_cases hj : j ∈ s ∨ j = k
+    · refine ⟨φ, hφ, hfix, hoff', hgood, fun i hi hik => ?_⟩
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      · exact hoff' i (hj.resolve_right hik)
+      · exact hcl i hi hik
+    obtain ⟨hjs, hjk⟩ := not_or.1 hj
+    obtain ⟨ψ, hψ, hψfix, hgood', hx0, hz0, hrest⟩ := step _ hgood j hjs hjk
+    refine ⟨ψ * φ, hψ.mul hφ, by rw [sympImage_mul, hfix, hψfix], fun i hi => ?_,
+      by rwa [sympImage_mul], fun i hi hik => ?_⟩
+    · have h := hrest i (fun h => hjs (h ▸ hi)) (fun h => hk (h ▸ hi))
+      rw [sympImage_mul, h.1, h.2]
+      exact hoff' i hi
+    · rw [sympImage_mul]
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      · exact ⟨hx0, hz0⟩
+      · have h := hrest i (fun h => hjt (h ▸ hi)) hik
+        rw [h.1, h.2]
+        exact hcl i hi hik
+
 /-- Step 2 of the elimination: clear every site other than `k`, keeping the `X` coordinate
 at `k`. -/
 theorem exists_clear_sites (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hxk : Symp.x v k ≠ 0) (t : Finset ι) :
     ∃ φ, Adm hp s φ ∧ OffSites s (φ.sympImage v) ∧ Symp.x (φ.sympImage v) k = Symp.x v k ∧
       ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => exact ⟨1, adm_one hp s, by rwa [sympImage_one], by rw [sympImage_one], by simp⟩
-  | insert j t hjt ih =>
-    obtain ⟨φ, hφ, hoff', hxk', hcl⟩ := ih
-    by_cases hjk : j = k
-    · exact ⟨φ, hφ, hoff', hxk', fun i hi hik => hcl i
-        ((Finset.mem_insert.1 hi).resolve_left fun h => hik (h.trans hjk)) hik⟩
-    by_cases hjs : j ∈ s
-    · refine ⟨φ, hφ, hoff', hxk', fun i hi hik => ?_⟩
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact hoff' i hjs
-      · exact hcl i hi hik
-    obtain ⟨ψ, hψ, hx0, hz0, hx, hz⟩ :=
-      exists_clear_site hp hjs hk hjk (v := φ.sympImage v) (by rw [hxk']; exact hxk)
-    refine ⟨ψ * φ, hψ.mul hφ, fun i hi => ?_, ?_, fun i hi hik => ?_⟩
-    · have hij : i ≠ j := fun h => hjs (h ▸ hi)
-      have hik : i ≠ k := fun h => hk (h ▸ hi)
-      rw [sympImage_mul, hx i hij, hz i hij hik]
-      exact hoff' i hi
-    · rw [sympImage_mul, hx k (Ne.symm hjk), hxk']
-    · rw [sympImage_mul]
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨hx0, hz0⟩
-      · have hij : i ≠ j := fun h => hjt (h ▸ hi)
-        rw [hx i hij, hz i hij hik]
-        exact hcl i hi hik
+  obtain ⟨φ, hφ, -, h⟩ := exists_clear_sites_of_step hp hk (u := 0)
+    (Good := fun w => Symp.x w k = Symp.x v k) (fun w hw j hj hjk => by
+      obtain ⟨ψ, hψ, hx0, hz0, hx, hz⟩ := exists_clear_site hp hj hk hjk (v := w) (hw ▸ hxk)
+      exact ⟨ψ, hψ, map_zero _, (hx k hjk.symm).trans hw, hx0, hz0,
+        fun i hij hik => ⟨hx i hij, hz i hij hik⟩⟩) hoff rfl t
+  exact ⟨φ, hφ, h⟩
 
 /-- Step 3 of the elimination: on a vector supported on the site `k` with nonzero `X`
 coordinate, the gates `B_k` and `Q_k` reach `X_k`. -/
@@ -487,36 +505,11 @@ theorem exists_clear_sites_fixing (hp : Odd p) {s : Finset ι} {k : ι} (hk : k 
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hzk : Symp.z v k = 1) (t : Finset ι) :
     ∃ φ, Adm hp s φ ∧ φ.sympImage (sympX k) = sympX k ∧ OffSites s (φ.sympImage v) ∧
       Symp.z (φ.sympImage v) k = 1 ∧
-      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-    exact ⟨1, adm_one hp s, sympImage_one _, by rwa [sympImage_one], by rw [sympImage_one, hzk],
-      by simp⟩
-  | insert j t hjt ih =>
-    obtain ⟨φ, hφ, hfix, hoff', hzk', hcl⟩ := ih
-    by_cases hjk : j = k
-    · exact ⟨φ, hφ, hfix, hoff', hzk', fun i hi hik => hcl i
-        ((Finset.mem_insert.1 hi).resolve_left fun h => hik (h.trans hjk)) hik⟩
-    by_cases hjs : j ∈ s
-    · refine ⟨φ, hφ, hfix, hoff', hzk', fun i hi hik => ?_⟩
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact hoff' i hjs
-      · exact hcl i hi hik
-    obtain ⟨ψ, hψ, hψfix, hx0, hz0, hzk'', hrest⟩ :=
-      exists_clear_site_fixing hp hjs hk hjk (v := φ.sympImage v) hzk'
-    refine ⟨ψ * φ, hψ.mul hφ, by rw [sympImage_mul, hfix, hψfix], fun i hi => ?_,
-      by rw [sympImage_mul]; exact hzk'', fun i hi hik => ?_⟩
-    · have hij : i ≠ j := fun h => hjs (h ▸ hi)
-      have hik : i ≠ k := fun h => hk (h ▸ hi)
-      rw [sympImage_mul, (hrest i hij hik).1, (hrest i hij hik).2]
-      exact hoff' i hi
-    · rw [sympImage_mul]
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨hx0, hz0⟩
-      · have hij : i ≠ j := fun h => hjt (h ▸ hi)
-        rw [(hrest i hij hik).1, (hrest i hij hik).2]
-        exact hcl i hi hik
+      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 :=
+  exists_clear_sites_of_step hp hk (Good := fun w => Symp.z w k = 1) (fun w hw j hj hjk => by
+    obtain ⟨ψ, hψ, hfix, hx0, hz0, hzk', hrest⟩ :=
+      exists_clear_site_fixing hp hj hk hjk (v := w) hw
+    exact ⟨ψ, hψ, hfix, hzk', hx0, hz0, hrest⟩) hoff hzk t
 
 /-- Second half of a step of the elimination: a vector vanishing on `s` whose `Z` coordinate at
 `k` is `1` is sent to `Z_k` by gates fixing `X_k` and the Pauli operators on `s`. -/
