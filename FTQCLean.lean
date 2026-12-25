@@ -2001,3 +2001,4 @@ import FTQCLean.Quantum.Code.RainsLift
 import FTQCLean.ForMathlib.PowerSeries.BinomialSubst
 import FTQCLean.Quantum.Code.RainsLHS
 import FTQCLean.Quantum.Code.QHBUpToNine
+import FTQCLean.Quantum.Code.RainsCert
