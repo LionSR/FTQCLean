@@ -546,10 +546,10 @@ exact).
 - *Recovering the weights.* `wB_j = 4^{−n} ∑_i g_B(i) K_i(j)` and
   `wS_j = 4^{−n} ∑_i h(i) K_i(j)`, using `∑_i K_j(i) K_i(l) = 4ⁿ δ_{jl}`. Then
   `w_i = g_B(i) − (−1)^i h(i) − 2^{n−1} wB_i`.
-- *Exact check.* For **every `t ≤ 77`** this is a valid library certificate for
+- *Exact check.* For **every `t ≤ 80`** this is a valid library certificate for
   `QCode.not_distGE_of_shadowLP_le` with `r = n − 1`: `wB_j = 0` for `j > 2t`, `wS ≥ 0`,
   `w_0 > 0`, `w ≥ 0`. It takes seconds and needs no LP. So **Rains holds for every code, impure
-  included, at `n = 6t − 2`, for `t ≤ 77`.**
+  included, at `n = 6t − 2`, for `t ≤ 80`.**
 - *Hypergeometric structure.* Checked exactly for `t ≤ 20`, with `n = 6t − 2`:
   - `wS_0 = wB_0/2`, `wS_1 = 0`, `wS_2 = wB_0 (t−1)/(2(3t−1))`,
     `wS_3 = wB_0 · 3(t−1)/(2(3t−1)(3t−2))`;
@@ -566,10 +566,10 @@ exact).
 - *What remains for every `t`.* A proof that the Krawtchouk transforms of the two product
   polynomials satisfy these closed forms. These are hypergeometric double-sum identities, and
   the natural tool is Zeilberger/WZ: define `wB`, `wS` by closed forms and verify the
-  transform identity. I have not done it. Its validity is checked exactly for `t ≤ 77`.
+  transform identity. I have not done it. Its validity is checked exactly for `t ≤ 80`.
 
 **Status.**
-- Rains for impure codes is proved, by exact certificates, for `t ≤ 77` (closed form, §12 (6)),
+- Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
   at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
 - For every `t`, an explicit certificate family is known (§12 (6)). What is missing is a proof of
   its hypergeometric closed forms. The Bell-form `K = 1` route does not work for impure codes
