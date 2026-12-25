@@ -89,3 +89,90 @@ the observation that magic-state injection needs an adaptive correction.
    which needs a measurement, escapes the no-go.
 
 I did not rebuild this module.
+
+---
+
+# Addendum (2026-12-25): `MeasurementFree/CoherentNoise.lean` (statement level)
+
+Reviewed: `MNoise`, `wrongProb`, `wrongProb_tower_le`, `exists_level_wrongProb` and
+`thresholdRate_coherent`, on `claude/eager-pasteur-1slsni`.
+
+**Verdict: correct as stated.** The noise model is genuinely coherent and non-Markovian, the
+outcome probability is taken on the right register, the comparison with the tower with
+measurements is fair as a comparison of proved thresholds, and the limits are complete up to two
+small additions.
+
+## The noise model
+
+`MNoise D H q` assigns an operator `V l` to each location `l`, acting on configurations ⊗ bath
+(`Op (St Q K) H`), with these conditions:
+- `V l` is a contraction (`‖V l‖ ≤ 1`).
+- The ideal part `G l` performs the ideal location on the configurations, with **any** action on
+  the bath.
+- The rest, `V l − G l`, changes only the bits of the location (and the bath), and has norm
+  at most `q`.
+
+The bath `H` is one normed space for all locations and is never renewed. So faults can be
+correlated in space and time through it, and it can be infinite-dimensional. The initial vector
+`ψ₀` has bath component arbitrary and is supported on the all-zero configuration; it need not
+even be normalized, since the bound scales with `‖ψ₀‖`.
+
+A unitary or Hamiltonian evolution of computer and bath per location (a time-ordered exponential)
+is an instance, with `G` its no-fault part. So "any bath state, any bath unitary or Hamiltonian,
+amplitude `q` per location" is right. `MNoise.sum_pathOp` gives the expansion over fault paths
+with `IsLocallyBounded … q`. This is Gottesman's Lemma 15.6 setting.
+
+## The wrong-outcome probability
+
+`wrongProb D o ψ = Σ_{s : readout(s.r) ≠ o} ‖ψ s‖²`. Here `ψ s ∈ H` is the bath vector attached to
+the configuration `s`. For a Hilbert space `H`, this is the probability, with the bath traced out,
+that a reading of the **final readout register** `r` disagrees with the ideal outcome
+`o = C.outcome (no faults)` of the unencoded circuit. The register and the target are the right
+ones.
+
+For a general normed `H` the theorem still holds, but the quantity is only a probability when `H`
+is a Hilbert space. The docstring could say that it is meant for an inner-product bath.
+
+The bound `(((1 + p_m)^T − 1) ‖ψ₀‖)²` is the square of the norm of the bad part:
+- `T = #C.L`, the number of locations of the **unencoded** circuit;
+- `p_m = (532896 q)^{2^m}/532896` (`levelRate_eq`).
+
+`exists_level_wrongProb` turns this into "below `1/532896`, as small as one likes from some level
+on". Both statements match the docstring.
+
+## The constants and the comparison
+
+The threshold has the form `1/(2·C(A,2)·4²)`:
+- `A = 183`: `C(183, 2) = 16 653`, and `2 · 16 653 · 16 = 532 896` (`truncConst_eq`);
+- `A = 27`: `C(27, 2) = 351`, and `2 · 351 · 16 = 11 232`.
+
+The ratio is 47.4, the "about 47 times smaller" of the docstring.
+
+The comparison is fair as stated. It is the same code, the same noise model and the same
+Theorem 15.5 bound, with only the size of the extended rectangle changing, because coherent
+majority votes replace measured syndromes. Both numbers are *proved* lower bounds on the
+threshold from the same counting, not the true thresholds. The docstring could add this, so that
+"47 times smaller" is not read as a statement about actual performance. The stochastic figure
+`1/16653 = 1/C(183, 2)` is consistent with the same counting without the factor `2·4²` of the
+coherent truncation.
+
+## The limits
+
+The docstring lists:
+- ideal gates that map basis states to basis states, on at most three bits;
+- arbitrary noise on the bits of a faulty location;
+- all bits starting at 0;
+- a fault-free final readout;
+- gates that are not local in space;
+- resets that need a bath absorbing the old values, infinite-dimensional for isometries.
+
+These are the restrictions. Two more could be added:
+- The computation is classical (bits and reversible gates). It is not a quantum computation, as
+  the title says.
+- The bound concerns a single readout at the end. It is not a guarantee for intermediate states.
+
+## Requested changes (optional)
+1. `wrongProb`: note that it is a probability for a Hilbert-space bath.
+2. Comparison paragraph: "proved thresholds from the same counting".
+
+I did not rebuild this module.
