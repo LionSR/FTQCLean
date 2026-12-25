@@ -3,15 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.Cyclic.QuantumBCH
+import FTQCLean.Classical.Cyclic.QuantumHamming
 
 /-!
 # Qudit BCH codes
 
-The `q`-ary version of `FTQCLean.Classical.Cyclic.QuantumBCH`, for a prime `q`. Let
-`n = q^m - 1`, `h = ⌈m / 2⌉` and let `α` be a primitive element of `𝔽_{q^m}`. The zeros of the
-narrow-sense BCH generator `lcm_{1 ≤ x < δ} m_{α^x}` over `𝔽_q` are the `α^r` with `r` in the
-union `S` of the cyclotomic cosets `{x q^a}` (`QuditBCH.map_bchGen`): the polynomial
+Let `q` be a prime, `n = q^m - 1`, `h = ⌈m / 2⌉` and let `α` be a primitive element of `𝔽_{q^m}`.
+The zeros of the narrow-sense BCH generator `lcm_{1 ≤ x < δ} m_{α^x}` over `𝔽_q` are the `α^r` with
+`r` in the union `S` of the cyclotomic cosets `{x q^a}` (`QuditBCH.map_bchGen`): the polynomial
 `∏_{r ∈ S} (X - α^r)` is fixed by the Frobenius `x ↦ x^q`, whose fixed points are exactly `𝔽_q`
 (`QuditBCH.exists_algebraMap_eq_of_pow_eq`).
 
