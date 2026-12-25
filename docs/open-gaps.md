@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 14 of the 177 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 15 of the 178 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -85,6 +85,12 @@ Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 *open-gap.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
 
 Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
+
+*false-source.* the T-count formula of Appendix B has the parities of l and j inverted (U = HTHTH); the exact H- and T-counts are not formalized
+
+Proved so far: `CliffordTExact.tCount_sandwich`.
 
 ## [ltz15_lemma8_unequal_degrees](paper-gaps/ltz15_lemma8_unequal_degrees.tex)
 

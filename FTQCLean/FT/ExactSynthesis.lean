@@ -16,7 +16,8 @@ Maslov, Mosca; Ross, Selinger) has two parts: an *exact* synthesis algorithm for
 that Clifford + T circuits realize exactly, and a number-theoretic search that approximates an
 arbitrary target by such a unitary. This file formalizes the first part, with length and `T`-count
 bounds that are optimal up to constant factors. Kliuchnikov, Maslov and Mosca determine the least
-number of `H` and of `T` gates exactly; those exact counts are not proved here.
+number of `H` and of `T` gates exactly (Appendix B); those exact counts are not proved here, and
+their `T`-count formula is wrong as printed (`docs/paper-gaps/kmm13_tcount_formula.tex`).
 
 1. **Gates and words.** The letters are `H = (1/√2) [[1, 1], [1, -1]]`, `S = diag(1, i)`,
    `T = diag(1, ω)` and the global phase `W = ω I`, `ω = e^{iπ/4}` (`Gate.mat`); a word `w` is
