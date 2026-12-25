@@ -1479,6 +1479,101 @@ theorem barrier {Λ α b : ℕ} (hT : C.TQO Λ α) (hb : α + 13 ≤ b) {y : ℕ
   rw [hE0, sub_zero, h0, sub_zero] at hE
   exact hnt hE
 
+/-- **The barrier for an isolated charge** (Bravyi–Haah, arXiv:1105.4159, Theorem 2, in the form
+proved here): if the walk ends at an error whose defects contain a set `K` of diameter `r` that is
+not neutral, with no other defect within distance `R` of `K`, and
+`(2 α + 13) b ^ P + 4 ≤ Λ`, `2 b ^ (P + 1) + r ≤ Λ`, `2 b ^ (P + 1) + 2 < R`, then the walk
+passes through a syndrome with at least `P + 2` defects. -/
+theorem barrier_isolated {Λ α b : ℕ} (hT : C.TQO Λ α) (hb : α + 13 ≤ b) {y : ℕ → ι → F2}
+    {T : ℕ} (h0 : y 0 = 0) (hstep : ∀ t < T, ∃ i, ∀ j, j ≠ i → y (t + 1) j = y t j)
+    {K : Finset κ} {r R P : ℕ} (hK : K ⊆ C.defects (y T)) (hKd : C.CDiam K r)
+    (hiso : ∀ c ∈ C.defects (y T), c ∉ K → ∀ k ∈ K, R < C.d (C.pos c) (C.pos k))
+    (hch : ¬ C.Neutral Λ K) (hΛ : (2 * α + 13) * b ^ P + 4 ≤ Λ)
+    (hr : 2 * b ^ (P + 1) + r ≤ Λ) (hR : 2 * b ^ (P + 1) + 2 < R) :
+    ∃ t ≤ T, P + 2 ≤ (C.defects (y t)).card := by
+  classical
+  by_contra hall
+  push Not at hall
+  have hcons : ∀ t, 0 < t → t < T → ¬ C.Lev b y T (P + 1) t := by
+    rintro t h1 h2 (h | h | h)
+    · omega
+    · omega
+    · have hne : (C.defects (y t)).Nonempty := by
+        rw [← Finset.ne_empty_iff_nonempty]
+        intro he
+        exact h 0 (by omega) (he ▸ C.sparse_empty _ _)
+      have := C.card_of_dense (by omega) hne h
+      have := hall t (by omega)
+      omega
+  have hD0 : C.defects (y 0) = ∅ := by
+    ext c; simp [C.mem_defects, h0]
+  rcases Nat.eq_zero_or_pos T with hT0 | hT0
+  · subst hT0
+    rw [hD0, Finset.subset_empty] at hK
+    subst hK
+    exact hch ⟨0, by rw [map_zero]; funext c; simp [ind_apply], fun i j hi => absurd rfl hi⟩
+  obtain ⟨E, hE, hEn⟩ := C.localize hT hb hstep (P + 1)
+    (fun q hq => le_trans (by
+      have := Nat.pow_le_pow_right (show 1 ≤ b by omega) (show q ≤ P by omega)
+      nlinarith) hΛ) 0 T hT0 le_rfl (Or.inl rfl) (Or.inr (Or.inl rfl)) hcons
+  rw [h0, sub_zero] at hE
+  set ξ := b ^ (P + 1)
+  set D := C.defects (y T)
+  have hEn' : ∀ i, E i ≠ 0 → C.NearC D ξ (C.loc i) := fun i hi => by
+    obtain ⟨c, hc, h⟩ := hEn i hi
+    rw [hD0, empty_union] at hc
+    exact ⟨c, hc, h⟩
+  let Rg : Bool → X → Prop := fun g x => if g then C.NearC K ξ x else C.NearC (D \ K) ξ x
+  have hsep : ∀ g ∈ (univ : Finset Bool), ∀ g' ∈ (univ : Finset Bool), g ≠ g' →
+      ∀ x x', Rg g x → Rg g' x' → 3 ≤ C.d x x' := by
+    have key : ∀ x x', C.NearC K ξ x → C.NearC (D \ K) ξ x' → 3 ≤ C.d x x' := by
+      intro x x' hx hx'
+      refine C.far_of_near hx hx' fun a ha c hc => ?_
+      obtain ⟨hcD, hcK⟩ := mem_sdiff.1 hc
+      have := hiso c hcD hcK a ha
+      rw [C.d_symm]
+      omega
+    intro g _ g' _ hne x x' hx hx'
+    cases g <;> cases g'
+    · exact absurd rfl hne
+    · rw [C.d_symm]; exact key x' x hx' hx
+    · exact key x x' hx hx'
+    · exact absurd rfl hne
+  have hcov0 : ∀ x c, c ∈ D → C.d x (C.pos c) ≤ ξ → ∃ g ∈ (univ : Finset Bool), Rg g x := by
+    intro x c hc hxc
+    by_cases hcK : c ∈ K
+    · exact ⟨true, mem_univ _, by simp only [Rg, ite_true]; exact ⟨c, hcK, hxc⟩⟩
+    · exact ⟨false, mem_univ _, by simp only [Rg]; exact ⟨c, mem_sdiff.2 ⟨hc, hcK⟩, hxc⟩⟩
+  have hHE : C.H E = C.H (y T) := by
+    have := C.H_S _ hE
+    rw [map_sub, sub_eq_zero] at this
+    exact this.symm
+  have hpiece := C.H_piece univ Rg hsep (fun i hi => by
+      obtain ⟨c, hc, h⟩ := hEn' i hi
+      exact hcov0 _ c hc h)
+    (fun c hc => hcov0 _ c (by rw [hHE] at hc; exact C.mem_defects.2 hc)
+      (by rw [C.d_self]; omega)) (g := true) (mem_univ _)
+  apply hch
+  refine C.neutral_of (O := C.restr (Rg true) E) (K' := K) (r := ξ) (δ := r) ?_ ?_ hKd
+    (by omega)
+  · funext c
+    rw [hpiece c, ind_apply]
+    simp only [Rg, ite_true]
+    by_cases hcK : c ∈ K
+    · rw [ite_eq_left (NearC.self C hcK ξ), ite_eq_left hcK, hHE]
+      exact F2.eq_one_of_ne_zero (C.mem_defects.1 (hK hcK))
+    · rw [ite_eq_right hcK]
+      split_ifs with hn
+      · rw [hHE]
+        by_contra hc
+        obtain ⟨k, hk, hck⟩ := hn
+        have := hiso c (C.mem_defects.2 hc) hcK k hk
+        omega
+      · rfl
+  · intro i hi
+    have := (C.restr_ne hi).1
+    simpa [Rg] using this
+
 end Code
 
 end LogBarrier
