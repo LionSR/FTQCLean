@@ -305,4 +305,97 @@ theorem l1_e0_le (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w :
   rw [← add_sum_erase _ _ (mem_univ w₀)]
   linarith
 
+omit [Fintype κ] in
+/-- One good round fewer at the start: `h(i+1, n) ≤ (127/126)(63/61) h(i, n+1)`. -/
+theorem h_shift_le (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
+    (hS : ∀ i, IsGood wt w₀ η ρ (S i)) (i n : ℕ) :
+    ‖run S (i + 1) n (e0v e₀) w₀‖ ≤ 127 / 126 * (63 / 61) * ‖run S i (n + 1) (e0v e₀) w₀‖ := by
+  have h := split_le hs hS i 0 n
+  have hexp : Real.exp (2 / 63) ≤ 63 / 61 := by
+    have := Real.exp_bound_div_one_sub_of_interval (x := 2 / 63) (by norm_num) (by norm_num)
+    linarith [show (1 : ℝ) / (1 - 2 / 63) = 63 / 61 by norm_num]
+  have h0 : ‖run S i 0 (e0v e₀) w₀‖ = 1 := by simp [run, e0v, hs.norm_e₀]
+  rw [h0, mul_one, add_zero, zero_add] at h
+  rw [add_comm n 1]
+  nlinarith [norm_nonneg (run S (i + 1) n (e0v e₀) w₀), norm_nonneg (run S i (1 + n) (e0v e₀) w₀)]
+
+/-- **Lemma 3 of the note, the junk part.** Through `n` good rounds, junk `z` has `ℓ¹` norm at
+most `h (N(z) + 3⁻ⁿ ‖z‖₁)`, where `h` is the growth of `e₀` over the same rounds. -/
+theorem l1_run_junk_le (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
+    (hS : ∀ i, IsGood wt w₀ η ρ (S i)) :
+    ∀ n i (z : ∀ w, PiLp 2 (fun _ : κ => V w)), z w₀ = 0 →
+      l1 (run (fun r => liftR (S r)) i n z) ≤
+        ‖run S i n (e0v e₀) w₀‖ * (leakN wt η z + (1 / 3) ^ n * l1 z)
+  | 0, i, z, _ => by
+    have hN : 0 ≤ leakN wt η z :=
+      sum_nonneg fun w _ => mul_nonneg (pow_nonneg (by linarith [hs.η0]) _) (norm_nonneg _)
+    simp only [run, e0v, Pi.single_eq_same, hs.norm_e₀, pow_zero, one_mul]
+    linarith
+  | n + 1, i, z, hz => by
+    obtain ⟨ha, hN, hL⟩ := junk_step (κ := κ) hs (hS i) hz
+    set Y := act (liftR (S i)) z
+    have hY0 : junk (w₀ := w₀) Y w₀ = 0 := by simp [junk]
+    have IH := l1_run_junk_le hs hS n (i + 1) _ hY0
+    have hrun : run (fun r => liftR (S r)) i (n + 1) z =
+        run (fun r => liftR (S r)) (i + 1) n (single (Y w₀)) +
+          run (fun r => liftR (S r)) (i + 1) n (junk (w₀ := w₀) Y) := by
+      rw [run, ← run_add]; congr 1; exact eq_single_add_junk Y
+    have hsingle : l1 (run (fun r => liftR (S r)) (i + 1) n (single (Y w₀))) ≤
+        ‖Y w₀‖ * (4 / 3 * ‖run S (i + 1) n (e0v e₀) w₀‖) := by
+      rw [l1]
+      simp_rw [norm_run_single hs]
+      rw [← mul_sum]
+      exact mul_le_mul_of_nonneg_left (l1_e0_le hs hS (i + 1) n) (norm_nonneg _)
+    have hsh := h_shift_le hs hS i n
+    set h' := ‖run S (i + 1) n (e0v e₀) w₀‖
+    set h := ‖run S i (n + 1) (e0v e₀) w₀‖
+    set N := leakN wt η z
+    set L := l1 z
+    have hN0 : 0 ≤ N :=
+      sum_nonneg fun w _ => mul_nonneg (pow_nonneg (by linarith [hs.η0]) _) (norm_nonneg _)
+    have hL0 : 0 ≤ L := sum_nonneg fun w _ => norm_nonneg _
+    have hh' : 0 ≤ h' := norm_nonneg _
+    have hρ := hs.ρ1
+    have hN' : leakN wt η (junk (w₀ := w₀) Y) ≤ (1 / 4 + 1 / 3 + 1 / 255) * N :=
+      hN.trans (mul_le_mul_of_nonneg_right (by linarith) hN0)
+    have hL' : l1 (junk (w₀ := w₀) Y) ≤ (1 / 4 + 2 / 31) * L :=
+      hL.trans (mul_le_mul_of_nonneg_right (by linarith) hL0)
+    have h3 : (0 : ℝ) ≤ (1 / 3) ^ n := by positivity
+    have step1 : l1 (run (fun r => liftR (S r)) i (n + 1) z) ≤
+        h' * ((1 / 3 + (1 / 4 + 1 / 3 + 1 / 255)) * N + (1 / 3) ^ n * ((1 / 4 + 2 / 31) * L)) := by
+      rw [hrun]
+      refine (l1_add _ _).trans ?_
+      have e1 : ‖Y w₀‖ * (4 / 3 * h') ≤ N / 4 * (4 / 3 * h') :=
+        mul_le_mul_of_nonneg_right ha (by positivity)
+      have e2 : h' * (leakN wt η (junk (w₀ := w₀) Y) + (1 / 3) ^ n * l1 (junk (w₀ := w₀) Y)) ≤
+          h' * ((1 / 4 + 1 / 3 + 1 / 255) * N + (1 / 3) ^ n * ((1 / 4 + 2 / 31) * L)) :=
+        mul_le_mul_of_nonneg_left (add_le_add hN' (mul_le_mul_of_nonneg_left hL' h3)) hh'
+      nlinarith [hsingle, IH]
+    refine step1.trans ?_
+    have hpos : 0 ≤ (1 / 3 + (1 / 4 + 1 / 3 + 1 / 255)) * N +
+        (1 / 3) ^ n * ((1 / 4 + 2 / 31) * L) := by positivity
+    calc h' * ((1 / 3 + (1 / 4 + 1 / 3 + 1 / 255)) * N + (1 / 3) ^ n * ((1 / 4 + 2 / 31) * L))
+        ≤ (127 / 126 * (63 / 61) * h) *
+            ((1 / 3 + (1 / 4 + 1 / 3 + 1 / 255)) * N + (1 / 3) ^ n * ((1 / 4 + 2 / 31) * L)) :=
+          mul_le_mul_of_nonneg_right hsh hpos
+      _ ≤ h * (N + (1 / 3) ^ (n + 1) * L) := by
+          have hh : 0 ≤ h := norm_nonneg _
+          rw [pow_succ]
+          nlinarith [mul_nonneg hh hN0, mul_nonneg (mul_nonneg hh h3) hL0]
+
+/-- **Lemma 3 of the note.** Through `n` good rounds, any `y` has `ℓ¹` norm at most
+`h ((4/3) ‖y_{w₀}‖ + N(y') + 3⁻ⁿ ‖y'‖₁)`, with `y'` its junk part. -/
+theorem l1_run_le (hs : Setting wt w₀ η ρ e₀ coord) {S : ℕ → ∀ w' w : ι, V w →L[ℂ] V w'}
+    (hS : ∀ i, IsGood wt w₀ η ρ (S i)) (n i : ℕ) (y : ∀ w, PiLp 2 (fun _ : κ => V w)) :
+    l1 (run (fun r => liftR (S r)) i n y) ≤ ‖run S i n (e0v e₀) w₀‖ *
+      (4 / 3 * ‖y w₀‖ + leakN wt η (junk (w₀ := w₀) y) + (1 / 3) ^ n * l1 (junk (w₀ := w₀) y)) := by
+  have hj := l1_run_junk_le hs hS n i (junk (w₀ := w₀) y) (by simp [junk])
+  have hs1 : l1 (run (fun r => liftR (S r)) i n (single (y w₀))) ≤
+      ‖y w₀‖ * (4 / 3 * ‖run S i n (e0v e₀) w₀‖) := by
+    rw [l1]; simp_rw [norm_run_single hs]; rw [← mul_sum]
+    exact mul_le_mul_of_nonneg_left (l1_e0_le hs hS i n) (norm_nonneg _)
+  conv_lhs => rw [eq_single_add_junk (w₀ := w₀) y, run_add]
+  refine (l1_add _ _).trans ?_
+  nlinarith [norm_nonneg (y w₀), norm_nonneg (run S i n (e0v e₀) w₀)]
+
 end GradedLeakage
