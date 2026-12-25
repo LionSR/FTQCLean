@@ -1,7 +1,7 @@
 # Erosion of an isolated island from arbitrary messages (Lake, Cor. 4.6, in 1D)
 
-**Status: paper proof, checked against the library's definitions; not yet in Lean.** It would discharge
-the hypothesis `LakeFin.ErosionV` and make `LakeFin.background_decodedV` unconditional.
+**Status: proof sketch with a gap in Lemma 1 (see "The gap" below); not in Lean.** If completed, it
+would discharge `LakeFin.ErosionV` and make `LakeFin.background_decodedV` unconditional.
 
 ## Setting (library definitions)
 
@@ -53,6 +53,24 @@ Iterating down to time `0` puts `r + (t+1)v` between two anyons of `E ⊆ [c, d)
 The only change from the trivial case is `r ≥ c - t` (from (M)) in place of `r ≥ c`. That is why the
 threshold time is `W/(v-1)` and not `W/v`.
 
+## The gap in Lemma 1
+
+In `hole_mm` the right neighbour `b` of the hole may have come from `b - 1 = r + v`, moving right.
+With trivial messages that needs `Mm t (r+v) ≠ 0`, which contradicts the hole. With stale messages a
+nonzero stale `Mm t (r+v)` allows the move, provided `Mp t (r+v)` is stale as well. Then the anyon
+at `r + v` had **no genuine reading on either side**, the chain loses its right flank, and the trace
+stops at time `t` without a contradiction.
+
+Such anyons exist: their rays leak past a receding neighbour (`LakeFin.Leak`, the ping-pong lock of
+`lake_finite_v_turn.md`). So Lemma 1 as stated is **not proved**. To close the gap one must show that
+anyons with no genuine reading cannot persist past `t₀` near the island's interior. That is
+presumably where the leak machinery of `FiniteVLeak` and `FiniteVTurn` is needed, together with an
+argument that a lock cannot outlast the stale messages that seeded it. The numerics show locks that
+die out, but this is not proved.
+
+What remains valid: (G), (D) and (M), Lemma 2 given Lemma 1, and the theorem given Lemma 1. So
+Lemma 1 is the whole difficulty.
+
 ## Lemma 2 (the fronts)
 
 **Claim.** For `v ≥ 2` let `f(t) = c - t` for `t ≤ t₀` and `f(t) = c - t₀ + (t - t₀)` for `t ≥ t₀`.
@@ -93,7 +111,7 @@ For `v ≥ 2`, `E ⊆ [c, d)` and arbitrary `mp, mm`:
 So the clearing time is `T ≤ W/2 + 2⌈W/(v-1)⌉ + 1`. During the transient the island stays inside
 `[c - t₀, d + t₀]`, a window of width `W (v+1)/(v-1)` up to rounding: **Lake's buffer**.
 
-**Consequence.** `LakeFin.ErosionV v C C₀` holds with `C = 3`, `C₀ = 3` for every `v ≥ 2`, and with
+**Consequence (given Lemma 1).** `LakeFin.ErosionV v C C₀` holds with `C = 3`, `C₀ = 3` for every `v ≥ 2`, and with
 `C = 1`, `C₀ = 3` for `v ≥ 5`. With it, `background_decodedV` becomes unconditional.
 
 ## Numerics
