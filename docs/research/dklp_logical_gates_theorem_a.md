@@ -536,7 +536,7 @@ Suggested limits: 1150 added lines in all, a report after step 2 (limit 570) and
 
 ## Part 7. Toward a universal gate set
 
-**Status, 2026-12-25.** A plan, written in 30 minutes. Not refereed, nothing in Lean. The two propositions have short proofs here; the script `scripts/measurement_free_nogo_check.py` agrees with them on 3000 random cases each.
+**Status, 2026-12-25.** A plan, written in 30 minutes. Not refereed. Propositions 1 and 2 are now proved in Lean, in `FTQCLean/FT/MeasurementFreeNoGo.lean`, as lower bounds on the trace distance for some state (`clifford_ne_tGate`, `mixture_ne_tGate`, `monomial_ne_hadamard`). They also have short proofs here; the script `scripts/measurement_free_nogo_check.py` agrees with them on 3000 random cases each.
 
 **Result in short.** The third candidate, CNOT + H + magic states as input, is **not** universal without measurement (Proposition 1). What is missing is not a gate or a state but a *decision*: a logical operation that depends on the value of a decoded logical qubit. I recommend to prove the two propositions in Lean now (150–250 lines) and to decide after that about the large step.
 
