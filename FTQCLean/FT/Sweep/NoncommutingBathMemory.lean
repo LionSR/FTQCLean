@@ -237,4 +237,116 @@ theorem measurable_kickedVacState {B : Type} (M : InvariantMachine 2 B) (ℓ : �
 
 end Mean
 
+theorem rate_ge {q qv r : ℝ} (hq : 0 ≤ q) (h1 : qv ≤ r) (h2 : 0 ≤ r) :
+    q ≤ (1 + r) * (1 + q) * (1 + q) - 1 ∧ qv ≤ (1 + r) * (1 + q) * (1 + q) - 1 :=
+  ⟨by nlinarith [mul_nonneg h2 hq, mul_nonneg hq hq, mul_nonneg (mul_nonneg h2 hq) hq],
+    by nlinarith [mul_nonneg h2 hq, mul_nonneg hq hq, mul_nonneg (mul_nonneg h2 hq) hq]⟩
+
+open ScaleWeights in
+/-- **The memory with a Gaussian bath whose couplings need not commute, at positive temperature**
+(`docs/research/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
+
+For every `L ≥ 5000 · 128^19` there is one machine (that of `commuting_bath_dephasing_memory`,
+with at most `2 (log₂ L)²` bits for every site and latency at most `L`) such that the following
+holds for every number `T` of rounds. The noise period `k < 6` of the round `t` acts on the basis
+state `b` as `e^{-iθ(b)} W(∑_s z_s(b) f_(t,s))` (`ncPeriod`): Ising phases `θ` with couplings `Jc`
+and the Weyl operators of any Weyl system, with arbitrary couplings `f_l`, so that the Weyl
+operators of different periods need not commute. The bath is in any quasi-free state `Q` with
+operator `T`. Assume
+
+* (T) the thermal excess `T − 1` has the covariance of the field of `gaussian_memory`:
+  `Re⟨f_l, (T − 1) f_m⟩ / 2 = ∑_v w_lv w_mv` (`ExcessAsScaleField`);
+* (Q) `160 ∑_m |⟨f_l, f_m⟩| ≤ q_v²` for every location `l`, the sum over all locations;
+* (J) `∑_s (|Jc_ls| + |Jc_sl|) + 2η ≤ q²`;
+* the conditions of `field_kick_memory` on the constants, with the rate
+  `P = (1 + q_v e^{q_v²}) (1 + q)² − 1` in place of `q`: `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}`.
+
+Then the state of the data qubits with the bath traced out (`ncBathState`) has trace distance
+at most `(#locations + 18 (T + 1) L²) exp(-(A / (2 β^19)) (L / (5000 · 128^20))^κ)`,
+`κ = log₁₂₈ β`, to the encoded state.
+
+Nothing is assumed about `Im⟨f_l, f_m⟩` beyond (Q). The vacuum part of the bath is not a classical
+field: its influence is expanded in pairs of locations, and the decoupled bath is realized by
+unitaries on a finite-dimensional space (`VacuumRealization.lean`), not assumed. Not covered:
+baths violating (Q); a thermal excess not of the scale form of (T); noise in the idle period of
+the data; couplings other than pure dephasing. -/
+theorem noncommuting_bath_memory {L : ℕ} [NeZero L] (hL : 5000 * 128 ^ 19 ≤ L) :
+    ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
+      Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
+      ∀ (T J : ℕ) (K : ScaleWeights L T J) {lam lam₀ δ θ R η A β τ q qv : ℝ},
+        θ ^ 2 = (128 : ℝ) ^ (-δ) → 0 < θ → θ < 1 → 0 ≤ lam → lam ≤ lam₀ → 0 ≤ R →
+        lam₀ * R / (1 - θ) ≤ η → 0 ≤ A → 1 < β → β ^ 20 ≤ 2 → β * θ ^ 2 ≤ 1 →
+        2 * (A + 92 + 42 / (β - 1)) ≤ R ^ 2 → 0 < τ → τ ≤ 1 → 0 ≤ q → 0 ≤ qv →
+        ((1 + qv * Real.exp (qv ^ 2)) * (1 + q) ^ 2) ^ (boxRatio ^ 3) - 1 ≤ Real.exp (-A) →
+        4 * 2 ^ 308 * boxConst τ ≤ Real.exp (A / 2) →
+        ∀ {𝒜 H : Type*} [Ring 𝒜] [Algebra ℂ 𝒜] [StarRing 𝒜] [StarModule ℂ 𝒜]
+          [NormedAddCommGroup H] [InnerProductSpace ℂ H] {S : WeylSystem 𝒜 H} (Q : QuasiFree S)
+          (f : Fin T × Slot L → H),
+        ExcessAsScaleField Q f K lam δ →
+        (∀ l, 160 * ∑ m, ‖⟪f l, f m⟫_ℂ‖ ≤ qv ^ 2) →
+        ∀ (Jc : Fin T → Slot L → Slot L → ℝ),
+        (∀ t l, ∑ s, (|Jc t l s| + |Jc t s l|) + 2 * η ≤ q ^ 2) →
+        ∀ ψ ∈ (toricCode L (le_trans (by norm_num) hL)).toStabCode.codeSpace,
+        star ψ ⬝ᵥ ψ = 1 →
+        traceDistance (vecMulVec ψ (star ψ)) (ncBathState Q f Jc M ℓ ψ) ≤
+          (Fintype.card (Fin T × Slot L) + 18 * ((T + 1) * (L : ℝ) ^ 2)) *
+            Real.exp (-(A / (2 * β ^ 19)) *
+              ((L : ℝ) / (5000 * 128 ^ 20)) ^ Real.logb 128 β) := by
+  obtain ⟨Kt, m, hm, h5000, hK, hX⟩ := exists_scale hL
+  refine ⟨PlaneState m, inferInstance, planeSweeper m, 2000 * 128 ^ m + 30,
+    card_planeState_le h5000, by have := Nat.one_le_pow m 128 (by norm_num); omega,
+    fun T J K lam lam₀ δ θ R η A β τ q qv hθ hθ0 hθ1 hlam hlam₀ hR0 hη hA hβ hβ20 hθβ hR hτ0 hτ1
+      hq hqv0 hqA hC 𝒜 H _ _ _ _ _ _ S Q f hT hf Jc hJ ψ hψ hψ1 => ?_⟩
+  have h2 : 2 ≤ L := le_trans (by norm_num) hL
+  have hr : qv ≤ qv * Real.exp (qv ^ 2) :=
+    le_mul_of_one_le_right hqv0 (Real.one_le_exp (sq_nonneg _))
+  have hr0 : 0 ≤ qv * Real.exp (qv ^ 2) := mul_nonneg hqv0 (Real.exp_pos _).le
+  have hPq := rate_ge hq hr hr0
+  have hP0 : 0 ≤ (1 + qv * Real.exp (qv ^ 2)) * (1 + q) * (1 + q) - 1 := hq.trans hPq.1
+  have hPA : (1 + ((1 + qv * Real.exp (qv ^ 2)) * (1 + q) * (1 + q) - 1)) ^ (boxRatio ^ 3) - 1 ≤
+      Real.exp (-A) := by
+    rw [show 1 + ((1 + qv * Real.exp (qv ^ 2)) * (1 + q) * (1 + q) - 1) =
+      (1 + qv * Real.exp (qv ^ 2)) * (1 + q) ^ 2 by ring]
+    exact hqA
+  have hP1 : (1 + qv * Real.exp (qv ^ 2)) * (1 + q) * (1 + q) - 1 ≤ 1 :=
+    le_one_of_pow_le (pow_ne_zero _ (pow_ne_zero _ (by norm_num))) hP0 hA hPA
+  have hq1 : q ≤ 1 := hPq.1.trans hP1
+  have hqv1 : qv ≤ 1 := hPq.2.trans hP1
+  have hη0 : 0 ≤ η := (div_nonneg (mul_nonneg (hlam.trans hlam₀) hR0) (by linarith)).trans hη
+  have hN : ∀ x t, ∃ N : ForcedPeriodNoise L Unit q (K.forcedSlots lam δ η x t),
+      N.U = (dephasingRound (fun s => K.field lam δ (t, s) x) (Jc t)
+        (K.forcedSlots lam δ η x t)).U ∧
+      N.D = (dephasingRound (fun s => K.field lam δ (t, s) x) (Jc t)
+        (K.forcedSlots lam δ η x t)).D := fun x t =>
+    KickPairRound.exists_forcedPeriodNoise _ (fun s s' => by
+      unfold isingBound; split_ifs <;> simp [abs_nonneg]) hq hq1 fun l =>
+      (sum_isingBound_le hη0 (fun s hs => not_lt.1 fun h => hs (by simp [forcedSlots, h])) l).trans
+        (hJ t l)
+  choose N hNU hND using hN
+  have hU : ∀ x t k, ((N x t).toIns).U k =
+      (dephasingSym (Jc t) t k).map (toField (scaleWeight K lam δ) x) := fun x t k => by
+    change (N x t).U k = _
+    rw [hNU, dephasingU_eq, map_dephasingSym]
+    simp only [field_scaleWeight]
+  have hD : ∀ x t, ((N x t).toIns).D = 1 := fun x t => by
+    change (N x t).D = 1
+    rw [hND, dephasingD_eq]
+  have he : ∀ x, kickedVacState (planeSweeper m) (2000 * 128 ^ m + 30) f Jc K lam δ ψ x =
+      vacState (planeSweeper m) (2000 * 128 ^ m + 30) (fun t => (N x t).toIns) f ψ :=
+    fun x => kickedVacState_eq _ _ f Jc K lam δ ψ x _ (hU x) (hD x)
+  rw [ncBathState_eq_mean Q f Jc (planeSweeper m) (2000 * 128 ^ m + 30) ψ K hT]
+  have hmean := field_state_memory_mean K (Kt := Kt) hθ hθ0 hθ1 hlam hlam₀ hR0 hη hA hβ hβ20
+    hθβ hR hτ0 hτ1 hP0 hPA hC hψ1
+    (kickedVacState (planeSweeper m) (2000 * 128 ^ m + 30) f Jc K lam δ ψ)
+    (fun x => by
+      obtain ⟨d, u, hu, hn⟩ := vacState_pairs (planeSweeper m) (2000 * 128 ^ m + 30)
+        (fun t => (N x t).toIns) f ψ hψ1
+      exact ⟨_, inferInstance, u, (he x).trans hu, hn⟩)
+    (fun x D hF => by
+      rw [he x]
+      exact traceDistance_vacState_le h2 hm h5000 hK hq D hF (N x) f hqv0 hqv1 hf hψ hψ1)
+    (fun i j => (measurable_kickedVacState _ _ f Jc K lam δ ψ i j).aestronglyMeasurable)
+  exact hmean.trans (bound_arith (Nat.cast_nonneg _) (by positivity) hA hβ
+    (pow_scale_ge hβ (by positivity) hX))
+
 end LocalDecoder.Sweep.Circuit
