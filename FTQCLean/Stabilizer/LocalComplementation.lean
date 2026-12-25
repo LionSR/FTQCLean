@@ -45,7 +45,6 @@ draft), Chapter 20 (titled only) and Section 5.3.
 * `SimpleGraph.localComplement_adj_self`, `SimpleGraph.localComplement_adj_of_not_adj`,
   `SimpleGraph.localComplement_localComplement`.
 * `PauliAut.lcGate_mem_localClifford`, `PauliAut.lcGate_x_z`.
-* `StabCode.exists_inner_mapAut_eq_ofGraph`: fixing the signs of a graph state stabilizer.
 * `StabCode.exists_localClifford_ofGraph_localComplement`: local complementation is a local
   Clifford equivalence.
 * `StabCode.LCEquiv.refl`, `StabCode.LCEquiv.symm`, `StabCode.LCEquiv.trans`,
@@ -168,51 +167,6 @@ namespace StabCode
 open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **Fixing the signs.** A stabilizer with the same classes as a graph state stabilizer is
-mapped to it by conjugation with a `Z`-type Pauli operator. -/
-theorem exists_inner_mapAut_eq_ofGraph (S : StabCode ι) (H : SimpleGraph ι) [DecidableRel H.Adj]
-    (hS : S.hat = (ofGraph H).hat) :
-    ∃ b : ι → F2, S.mapAut (PauliAut.inner (ofZ b)) = ofGraph H := by
-  classical
-  let b : ι → F2 := fun u => if graphGen H u ∈ S then 0 else 1
-  refine ⟨b, ?_⟩
-  let φ : PauliAut ι := PauliAut.inner (ofZ b)
-  have hform : ∀ u : ι, Symp.form (ofZ b : Pauli ι).toSymp (graphGen H u).toSymp = b u := by
-    intro u
-    rw [GenPauli.toSymp_ofZ, Symp.form_apply]
-    simp
-  have hgen_mem : ∀ u : ι, graphGen H u ∈ S.mapAut φ := by
-    intro u
-    by_cases hu : graphGen H u ∈ S
-    · have hb : b u = 0 := by simp [b, hu]
-      have hfix : φ (graphGen H u) = graphGen H u :=
-        PauliAut.inner_apply_of_form_eq_zero ((hform u).trans hb)
-      rw [← hfix]
-      exact map_mem_map hu
-    · have hneg : -(graphGen H u) ∈ S := by
-        have hor := S.mem_or_neg_mem_of_isHermitian (isHermitian_graphGen H u)
-          (hS ▸ toSymp_mem_hat ((isBasis_graphGen_ofGraph H).isGeneratedBy.mem u))
-        exact hor.resolve_left hu
-      have hb : b u = 1 := by simp [b, hu]
-      have hflip : φ (-(graphGen H u)) = graphGen H u := by
-        rw [PauliAut.apply_neg, PauliAut.inner_apply_of_form_eq_one ((hform u).trans hb),
-          neg_neg]
-      rw [← hflip]
-      exact map_mem_map hneg
-  have hle : ofGraph H ≤ S.mapAut φ := by
-    change (ofGraph H).toSubgroup ≤ (S.mapAut φ).toSubgroup
-    rw [← (isBasis_graphGen_ofGraph H).isGeneratedBy, Subgroup.closure_le]
-    rintro _ ⟨u, rfl⟩
-    exact hgen_mem u
-  have hhat : (ofGraph H).hat = (S.mapAut φ).hat := by
-    refine Submodule.eq_of_le_of_finrank_eq (hat_mono hle) ?_
-    change (ofGraph H).rank = (S.mapAut φ).rank
-    rw [rank_mapAut]
-    change (ofGraph H).rank = Module.finrank F2 S.hat
-    rw [hS]
-    rfl
-  exact (eq_of_le_of_hat_le hle hhat.ge).symm
 
 /-- The classes of the generators of the locally complemented graph state lie in the image of
 the graph state under `lcGate`. -/

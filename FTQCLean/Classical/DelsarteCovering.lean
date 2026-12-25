@@ -120,58 +120,16 @@ theorem covers (C : LinearCode (ZMod 2) ι) :
   intro z
   by_contra hcon
   push Not at hcon
-  set W := dualWeights C
-  have h0W : 0 ∉ W := by
-    simp only [W, dualWeights, mem_image, mem_filter]
-    rintro ⟨u, ⟨_, hne⟩, hu⟩
-    exact hne (hammingNorm_eq_zero.1 hu)
-  set M : ℕ → ℂ := fun w => ∑ u ∈ (words C.dual).filter (hammingNorm · = w), sgn (u ⬝ᵥ z)
-    with hM
-  have hMout : ∀ w ∉ insert 0 W, M w = 0 := by
-    intro w hw
-    refine sum_eq_zero fun u hu => ?_
-    exfalso
-    obtain ⟨hu, huw⟩ := mem_filter.1 hu
-    apply hw
-    rcases eq_or_ne u 0 with rfl | hne
-    · rw [hammingNorm_zero] at huw
-      exact huw ▸ mem_insert_self _ _
-    · exact mem_insert_of_mem (mem_image.2 ⟨u, mem_filter.2 ⟨hu, hne⟩, huw⟩)
-  have hmom : ∀ i < #(insert 0 W), ∑ w ∈ insert 0 W, M w * (w.choose i : ℂ) = 0 := by
-    intro i hi
-    rw [card_insert_of_notMem h0W] at hi
-    have hz : ∀ c ∈ C, i < hammingDist z c := fun c hc => by
-      have := hcon c hc
-      omega
-    have key := sum_choose_mul_sgn hz
-    have hsub : insert 0 W ⊆ range (Fintype.card ι + 1) := by
-      intro w hw
-      rcases mem_insert.1 hw with rfl | hw
-      · simp
-      · simp only [W, dualWeights, mem_image, mem_filter] at hw
-        obtain ⟨u, _, rfl⟩ := hw
-        exact mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)
-    rw [sum_subset hsub fun w _ hw => by rw [hMout w hw, zero_mul]]
-    rw [← sum_fiberwise_of_maps_to (g := hammingNorm) (t := range (Fintype.card ι + 1))
-      fun u _ => mem_range.2 (Nat.lt_succ_of_le hammingNorm_le_card_fintype)] at key
-    rw [← key]
-    refine sum_congr rfl fun w _ => ?_
-    rw [hM, sum_mul]
-    exact sum_congr rfl fun u hu => by rw [(mem_filter.1 hu).2, mul_comm]
-  have := eq_zero_of_sum_choose (insert 0 W) M hmom 0 (mem_insert_self _ _)
-  have h1 : M 0 = 1 := by
-    rw [hM]
-    have : (words C.dual).filter (hammingNorm · = 0) = {0} := by
-      ext u
-      simp only [mem_filter, mem_words, hammingNorm_eq_zero, mem_singleton]
-      constructor
-      · exact fun h => h.2
-      · rintro rfl
-        exact ⟨C.dual.zero_mem, rfl⟩
-    simp only
-    rw [this, sum_singleton, zero_dotProduct, sgn_zero]
-  rw [h1] at this
-  exact one_ne_zero this
+  have h := eq_zero_of_sum_mul_choose (N := hammingNorm) (u₀ := (0 : ι → ZMod 2))
+    (fun _ => hammingNorm_eq_zero) (fun u => if u ∈ words C.dual then sgn (u ⬝ᵥ z) else 0)
+    (W := dualWeights C) (fun h => ?_) (fun u hu h => ?_) fun i hi => ?_
+  · simp only [mem_words, C.dual.zero_mem, ↓reduceIte, zero_dotProduct, sgn_zero] at h
+    exact one_ne_zero h
+  · obtain ⟨u, hu, hu0⟩ := mem_image.1 h
+    exact (mem_filter.1 hu).2 (hammingNorm_eq_zero.1 hu0)
+  · exact mem_image.2 ⟨u, mem_filter.2 ⟨by_contra fun h' => h (ite_eq_right h'), hu⟩, rfl⟩
+  · simp only [ite_mul, zero_mul, sum_ite_mem, univ_inter, mul_comm (sgn _)]
+    exact sum_choose_mul_sgn fun c hc => hi.trans_lt (hcon c hc)
 
 /-- Delsarte's bound in terms of the covering radius. -/
 theorem coveringRadius_le (C : LinearCode (ZMod 2) ι) :

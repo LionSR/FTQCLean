@@ -180,29 +180,18 @@ theorem normSq_mul_normSq_eq_zero {V ι : Type*} [Fintype V] {A : Finset ι} (hA
   classical
   set p : ι → V → ℝ := fun j v => Complex.normSq (a j v) with hpdef
   have hp0 : ∀ j v, 0 ≤ p j v := fun j v => Complex.normSq_nonneg _
-  -- the defect `D j = ∑_{v ≠ w} p_v p_w ≥ 0` satisfies `∑_v p_v² = 1 - D j`
-  set D : ι → ℝ := fun j => ∑ v, ∑ w, if v = w then 0 else p j v * p j w with hDdef
-  have hD0 : ∀ j, 0 ≤ D j := fun j => sum_nonneg fun v _ => sum_nonneg fun w _ => by
-    split_ifs
-    · exact le_rfl
-    · exact mul_nonneg (hp0 j v) (hp0 j w)
-  have hsq : ∀ j ∈ A, ∑ v, p j v ^ 2 = 1 - D j := by
-    intro j hj
-    have h1 : (∑ v, p j v) ^ 2 = ∑ v, ∑ w, p j v * p j w := by rw [sq, sum_mul_sum]
-    have h2 : ∀ v, ∑ w, p j v * p j w =
-        p j v ^ 2 + ∑ w, (if v = w then 0 else p j v * p j w) := by
-      intro v
-      have : ∀ w, p j v * p j w =
-          (if v = w then p j v * p j w else 0) + (if v = w then 0 else p j v * p j w) := by
-        intro w
-        split_ifs <;> simp
-      rw [sum_congr rfl fun w _ => this w, sum_add_distrib, sum_ite_eq, ite_eq_left (mem_univ _),
-        sq]
-    rw [sum_congr rfl fun v _ => h2 v, sum_add_distrib] at h1
-    have h3 : (∑ v, p j v) = 1 := hn j hj
-    rw [h3] at h1
-    simp only [hDdef]
-    linarith
+  have hle : ∀ j ∈ A, ∀ v w, v ≠ w → p j v + p j w ≤ 1 := fun j hj v w hvw => by
+    rw [← hn j hj, ← sum_pair hvw]
+    exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hp0 j _
+  have hp1 : ∀ j ∈ A, ∀ v, p j v ≤ 1 := fun j hj v =>
+    (single_le_sum (fun v _ => hp0 j v) (mem_univ v)).trans_eq (hn j hj)
+  -- the defect `D j = ∑_v p_v (1 - p_v) ≥ 0` satisfies `∑_v p_v² = 1 - D j`
+  set D : ι → ℝ := fun j => ∑ v, p j v * (1 - p j v) with hDdef
+  have hD0 : ∀ j ∈ A, 0 ≤ D j := fun j hj => sum_nonneg fun v _ =>
+    mul_nonneg (hp0 j v) (sub_nonneg.2 (hp1 j hj v))
+  have hsq : ∀ j ∈ A, ∑ v, p j v ^ 2 = 1 - D j := fun j hj => by
+    rw [← hn j hj, ← sum_sub_distrib]
+    exact sum_congr rfl fun v _ => by simp only [hpdef]; ring
   -- the norm of the sum is `1`
   have hnorm : (1 : ℝ) ≤ ∑ v, ∏ j ∈ A, ‖a j v‖ := by
     have h := norm_sum_le (univ : Finset V) fun v => ∏ j ∈ A, a j v
@@ -230,22 +219,17 @@ theorem normSq_mul_normSq_eq_zero {V ι : Type*} [Fintype V] {A : Finset ι} (hA
   rw [← sum_div, sum_add_distrib, sum_add_distrib, sum_add_distrib, hsq j₁ (by simp),
     hsq j₂ (by simp), hsq j₃ (by simp), hsq j₄ (by simp)] at hamgm
   have hz : ∀ j ∈ (insert j₁ {j₂, j₃, j₄} : Finset ι), D j = 0 := by
-    have := hD0 j₁; have := hD0 j₂; have := hD0 j₃; have := hD0 j₄
+    have := hD0 j₁ (by simp); have := hD0 j₂ (by simp)
+    have := hD0 j₃ (by simp); have := hD0 j₄ (by simp)
     intro j hj
     simp only [mem_insert, mem_singleton] at hj
     rcases hj with rfl | rfl | rfl | rfl <;> linarith
   intro j hj v w hvw
-  have h0 := hz j hj
-  simp only [hDdef] at h0
-  have hv := (sum_eq_zero_iff_of_nonneg fun v _ => sum_nonneg fun w _ => by
-    split_ifs
-    · exact le_rfl
-    · exact mul_nonneg (hp0 j v) (hp0 j w)).1 h0 v (mem_univ v)
-  have hw := (sum_eq_zero_iff_of_nonneg fun w _ => by
-    split_ifs
-    · exact le_rfl
-    · exact mul_nonneg (hp0 j v) (hp0 j w)).1 hv w (mem_univ w)
-  rwa [ite_eq_right hvw] at hw
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun v _ => mul_nonneg (hp0 j v)
+    (sub_nonneg.2 (hp1 j hj v))).1 (hz j hj) v (mem_univ v)) with h | h
+  · rw [show Complex.normSq (a j v) = 0 from h, zero_mul]
+  · have h2 : p j w = 0 := le_antisymm (by linarith [hle j hj v w hvw]) (hp0 j w)
+    rw [show Complex.normSq (a j w) = 0 from h2, mul_zero]
 
 /-! ### The stabilizer of `m` blocks of the 7-qubit code, near a row -/
 

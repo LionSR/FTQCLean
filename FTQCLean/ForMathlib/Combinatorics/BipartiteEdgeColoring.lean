@@ -128,44 +128,22 @@ theorem exists_proper_of_regular [Finite L] [Finite R] (left : E → L) (right :
       obtain ⟨c', -, rfl⟩ := mem_image.1 he
       rw [hmr] at h
       rw [hf h]
-    -- the remaining multigraph is `S`-regular
-    have hl' : ∀ l, #(Es'.filter (left · = l)) = S := by
-      intro l
-      have heq : Es.filter (left · = l) = insert (m l) (Es'.filter (left · = l)) := by
-        ext e
-        simp only [mem_filter, mem_insert, hEs']
-        constructor
-        · rintro ⟨he, hle⟩
-          by_cases heM : e ∈ M
-          · exact Or.inl ((hMl e heM).trans (by rw [hle]))
-          · exact Or.inr ⟨⟨he, heM⟩, hle⟩
-        · rintro (rfl | ⟨⟨he, -⟩, hle⟩)
-          · exact ⟨hmE l, hml l⟩
-          · exact ⟨he, hle⟩
-      have hnot : m l ∉ Es'.filter (left · = l) := fun h =>
-        (mem_filter.1 (mem_filter.1 h).1).2 (hmM l)
-      have := hl l
-      rw [heq, card_insert_of_notMem hnot] at this
-      omega
+    -- each vertex loses exactly one edge, so the remaining multigraph is `S`-regular
+    have hdeg : ∀ (p : E → Prop) [DecidablePred p] (e : E), #(Es.filter p) = S + 1 → e ∈ Es →
+        e ∈ M → p e → (∀ e' ∈ M, p e' → e' = e) → #(Es'.filter p) = S := by
+      intro p _ e hS heE heM hpe huniq
+      have heq : Es'.filter p = (Es.filter p).erase e := by
+        ext e'
+        simp only [mem_filter, mem_erase, hEs']
+        exact ⟨fun h => ⟨fun h' => h.1.2 (h' ▸ heM), h.1.1, h.2⟩,
+          fun h => ⟨⟨h.2.1, fun h' => h.1 (huniq e' h' h.2.2)⟩, h.2.2⟩⟩
+      rw [heq, card_erase_of_mem (mem_filter.2 ⟨heE, hpe⟩), hS, Nat.add_sub_cancel]
+    have hl' : ∀ l, #(Es'.filter (left · = l)) = S := fun l =>
+      hdeg _ (m l) (hl l) (hmE l) (hmM l) (hml l) fun e he h => h ▸ hMl e he
     have hr' : ∀ r, #(Es'.filter (right · = r)) = S := by
       intro r
       obtain ⟨c, rfl⟩ := hfb.2 r
-      have heq : Es.filter (right · = f c) = insert (m c) (Es'.filter (right · = f c)) := by
-        ext e
-        simp only [mem_filter, mem_insert, hEs']
-        constructor
-        · rintro ⟨he, hre⟩
-          by_cases heM : e ∈ M
-          · exact Or.inl (hMr e heM c hre)
-          · exact Or.inr ⟨⟨he, heM⟩, hre⟩
-        · rintro (rfl | ⟨⟨he, -⟩, hre⟩)
-          · exact ⟨hmE c, hmr c⟩
-          · exact ⟨he, hre⟩
-      have hnot : m c ∉ Es'.filter (right · = f c) := fun h =>
-        (mem_filter.1 (mem_filter.1 h).1).2 (hmM c)
-      have := hr (f c)
-      rw [heq, card_insert_of_notMem hnot] at this
-      omega
+      exact hdeg _ (m c) (hr _) (hmE c) (hmM c) (hmr c) fun e he h => hMr e he c h
     obtain ⟨col', hlt, hprop⟩ := ih Es' hl' hr'
     refine ⟨fun e => if e ∈ M then S else col' e, fun e he => ?_, fun e he e' he' hne h => ?_⟩
     · by_cases heM : e ∈ M

@@ -189,11 +189,7 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
     have : (P.filter fun S => S ⊆ supp u) = (supp u).powersetCard j := by
       ext S
       simp only [hP, mem_filter, mem_powersetCard]
-      constructor
-      · rintro ⟨⟨_, hS⟩, hSu⟩
-        exact ⟨hSu, hS⟩
-      · rintro ⟨hSu, hS⟩
-        exact ⟨⟨hSu.trans hsub, hS⟩, hSu⟩
+      exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨h.1.trans hsub, h.2⟩, h.1⟩⟩
     rw [this, card_powersetCard, card_supp]
   have h2 : ∀ S ∈ P, 2 ^ (#T + j) * #((vanishing D T).filter fun u => S ⊆ supp u) =
       #(words D) := by
@@ -206,23 +202,14 @@ theorem two_pow_mul_sum_choose {D : LinearCode (ZMod 2) ι} {T : Finset ι} {j :
       (fun i => if i ∈ S then 1 else 0)]
     congr 2
     ext u
-    simp only [vanishing, mem_filter, mem_union]
-    constructor
-    · rintro ⟨⟨hu, hT⟩, hSu⟩
-      refine ⟨hu, fun i hi => ?_⟩
-      rcases hi with hi | hi
-      · have : i ∉ S := fun h => disjoint_left.1 hS.1.2 h hi
-        simp [this, hT i hi]
-      · have := hSu hi
-        simp only [supp, mem_filter, mem_univ, true_and] at this
-        simp [hi, F2.eq_one_of_ne_zero this]
-    · rintro ⟨hu, h⟩
-      refine ⟨⟨hu, fun i hi => ?_⟩, fun i hi => ?_⟩
-      · have : i ∉ S := fun h => disjoint_left.1 hS.1.2 h hi
-        simpa [this] using h i (Or.inl hi)
-      · have := h i (Or.inr hi)
-        simp only [hi, ite_true] at this
-        simp [supp, this]
+    simp only [vanishing, supp, mem_filter, mem_univ, true_and, mem_union, subset_iff, and_assoc]
+    refine and_congr_right fun _ => ⟨fun ⟨hT, hSu⟩ i hi => ?_,
+      fun h => ⟨fun i hi => ?_, fun i hi => ?_⟩⟩
+    · by_cases hiS : i ∈ S
+      · simp [hiS, F2.eq_one_of_ne_zero (hSu hiS)]
+      · simp [hiS, hT i (hi.resolve_right hiS)]
+    · simpa [disjoint_right.1 hS.1.2 hi] using h i (Or.inl hi)
+    · simp [h i (Or.inr hi), hi]
   rw [sum_congr rfl fun u hu => (h1 u hu).symm, key, mul_sum,
     sum_congr rfl h2, sum_const, hP, card_powersetCard, card_sdiff_of_subset (subset_univ _),
     card_univ, smul_eq_mul]
@@ -283,6 +270,28 @@ theorem eq_zero_of_sum_choose {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
       simpa using h0
     · exact hzW w hw
 
+/-- **Delsarte's moment argument.** Let `c` be a function on a finite set with a weight `N` that
+vanishes only at `u₀`. If `c` is supported on `u₀` and on the points with weight in `W`, and its
+binomial moments of order at most `|W|` vanish, then `c u₀ = 0`. -/
+theorem eq_zero_of_sum_mul_choose {R U : Type*} [CommRing R] [IsDomain R] [CharZero R] [Fintype U]
+    {N : U → ℕ} {u₀ : U} (h₀ : ∀ u, N u = 0 ↔ u = u₀) (c : U → R) {W : Finset ℕ} (hW : 0 ∉ W)
+    (hc : ∀ u, u ≠ u₀ → c u ≠ 0 → N u ∈ W)
+    (h : ∀ i ≤ #W, ∑ u, c u * ((N u).choose i : R) = 0) : c u₀ = 0 := by
+  classical
+  have := eq_zero_of_sum_choose (insert 0 W) (fun w => ∑ u with N u = w, c u) (fun i hi => ?_) 0
+    (mem_insert_self _ _)
+  · rwa [show (univ.filter fun u => N u = 0) = {u₀} by ext; simp [h₀], sum_singleton] at this
+  · rw [card_insert_of_notMem hW] at hi
+    rw [← h i (Nat.lt_succ_iff.1 hi)]
+    simp only [sum_filter, sum_mul, ite_mul, zero_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun u _ => ?_
+    rw [sum_ite_eq]
+    split_ifs with hu
+    · rfl
+    · rw [mem_insert, not_or, h₀] at hu
+      rw [not_not.1 fun h => hu.2 (hc u hu.1 h), zero_mul]
+
 /-! ### The Assmus–Mattson theorem -/
 
 /-- The weight distribution of the words of `D` vanishing on `T`. -/
@@ -340,8 +349,7 @@ theorem N_eq {C : LinearCode (ZMod 2) ι} {d : ℕ} (hd : ∀ x ∈ C, x ≠ 0 �
     intro w hw
     rcases eq_or_ne w 0 with rfl | hw0
     · simp [hz, N_zero]
-    · rw [hz]
-      simp only
+    · simp only [hz]
       rw [N_eq_zero hw0 hw, N_eq_zero hw0 (hTT' ▸ hw), sub_self]
   have hmom : ∀ i < #W, ∑ w ∈ W, z w * (w.choose i : ℤ) = 0 := by
     intro i hi
@@ -365,10 +373,7 @@ theorem N_eq {C : LinearCode (ZMod 2) ι} {d : ℕ} (hd : ∀ x ∈ C, x ≠ 0 �
       linear_combination e1 - e2
     exact (mul_eq_zero.1 h3).resolve_left (pow_ne_zero _ two_ne_zero)
   have := eq_zero_of_sum_choose W z hmom
-  have hzw : z w = 0 := by
-    by_cases hw : w ∈ W
-    · exact this w hw
-    · exact hzout w hw
+  have hzw : z w = 0 := if hw : w ∈ W then this w hw else hzout w hw
   simp only [hz, sub_eq_zero, Nat.cast_inj] at hzw
   exact hzw
 

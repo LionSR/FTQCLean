@@ -162,58 +162,39 @@ theorem iSup_syndromeSpace [Finite κ] {M : κ → Pauli ι} (hH : ∀ i, (M i).
     (hc : ∀ i j, Commute (M i) (M j)) : ⨆ s, syndromeSpace M s = ⊤ := by
   classical
   have : Fintype κ := Fintype.ofFinite κ
-  let p : κ → F2 → Matrix (ι → F2) (ι → F2) ℂ :=
-    fun j b => (2 : ℂ)⁻¹ • (1 + (-1 : ℂ) ^ b.val • toMatrix (M j))
-  have hp_sum : ∀ j, p j 0 + p j 1 = 1 := fun j => by
-    dsimp only [p]
-    rw [ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, one_smul, neg_one_smul,
-      ← smul_add, add_add_add_comm, add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
-  have hMp : ∀ j b, toMatrix (M j) * p j b = (-1 : ℂ) ^ b.val • p j b := fun j b => by
-    dsimp only [p]
-    rw [Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul,
-      toMatrix_mul_self_of_isHermitian (hH j), smul_comm ((-1 : ℂ) ^ b.val)]
-    congr 1
-    have hsq : (-1 : ℂ) ^ b.val * (-1 : ℂ) ^ b.val = 1 := by
-      rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    rw [smul_add, smul_smul, hsq, one_smul, add_comm]
-  have hMp_comm : ∀ i j b, toMatrix (M i) * p j b = p j b * toMatrix (M i) := fun i j b => by
-    dsimp only [p]
-    rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one,
-      Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul,
-      (GenPauli.toMatrix_commute phaseChar (hc i j)).eq]
-  let Q (t : Finset κ) (s : κ → F2) : QCode (ι → F2) :=
-    { carrier := {φ | ∀ i ∈ t, toMatrix (M i) *ᵥ φ = (-1 : ℂ) ^ (s i).val • φ}
-      add_mem' := fun {a b} ha hb i hi => by rw [Matrix.mulVec_add, ha i hi, hb i hi, smul_add]
-      zero_mem' := fun i _ => by rw [Matrix.mulVec_zero, smul_zero]
-      smul_mem' := fun c {a} ha i hi => by rw [Matrix.mulVec_smul, ha i hi, smul_comm] }
-  have hmain : ∀ t : Finset κ, ⨆ s, Q t s = ⊤ := by
+  have hmain : ∀ t : Finset κ,
+      ⨆ s : κ → F2, syndromeSpace (fun i : t => M i) (fun i => s i) = ⊤ := by
     intro t
     induction t using Finset.induction with
     | empty =>
-      refine eq_top_iff.2 fun φ _ => Submodule.mem_iSup_of_mem 0 ?_
-      intro i hi
-      exact absurd hi (Finset.notMem_empty i)
+      exact eq_top_iff.2 fun φ _ => Submodule.mem_iSup_of_mem 0 fun i =>
+        absurd i.property (Finset.notMem_empty _)
     | insert j t hj ih =>
       rw [eq_top_iff, ← ih]
       refine iSup_le fun s φ hφ => ?_
-      have hp_mem : ∀ b : F2, p j b *ᵥ φ ∈ Q (insert j t) (Function.update s j b) := by
-        intro b i hi
+      -- `φ` is the sum of its parts `(φ ± M_j φ) / 2` in the eigenspaces of `M_j`
+      have hsq : toMatrix (M j) *ᵥ (toMatrix (M j) *ᵥ φ) = φ := by
+        rw [Matrix.mulVec_mulVec, toMatrix_mul_self_of_isHermitian (hH j), Matrix.one_mulVec]
+      have hmem : ∀ b : F2, φ + (-1 : ℂ) ^ b.val • toMatrix (M j) *ᵥ φ ∈
+          ⨆ s : κ → F2, syndromeSpace (fun i : ↥(insert j t) => M i) (fun i => s i) := by
+        refine fun b => Submodule.mem_iSup_of_mem (Function.update s j b) ?_
+        rintro ⟨i, hi⟩
+        dsimp only
+        rw [Matrix.mulVec_add, Matrix.mulVec_smul]
         rcases Finset.mem_insert.1 hi with rfl | hit
-        · rw [Function.update_self, Matrix.mulVec_mulVec, hMp _ b, Matrix.smul_mulVec]
+        · rw [Function.update_self, hsq, smul_add, smul_smul, ← mul_pow, neg_one_mul, neg_neg,
+            one_pow, one_smul, add_comm]
         · have hij : i ≠ j := fun h => hj (h ▸ hit)
-          rw [Function.update_of_ne hij, Matrix.mulVec_mulVec, hMp_comm i j b,
-            ← Matrix.mulVec_mulVec, hφ i hit, Matrix.mulVec_smul]
-      have hdecomp : φ = p j 0 *ᵥ φ + p j 1 *ᵥ φ := by
-        rw [← Matrix.add_mulVec, hp_sum j, Matrix.one_mulVec]
-      rw [hdecomp]
-      exact Submodule.add_mem _
-        (Submodule.mem_iSup_of_mem (Function.update s j 0) (hp_mem 0))
-        (Submodule.mem_iSup_of_mem (Function.update s j 1) (hp_mem 1))
-  have hQ_univ : ∀ s, Q Finset.univ s = syndromeSpace M s := fun s => by
-    ext φ
-    simp [Q, mem_syndromeSpace]
-  simpa only [hQ_univ] using hmain Finset.univ
+          rw [Function.update_of_ne hij, Matrix.mulVec_mulVec,
+            (GenPauli.toMatrix_commute phaseChar (hc i j)).eq, ← Matrix.mulVec_mulVec,
+            hφ ⟨i, hit⟩, Matrix.mulVec_smul, smul_add, smul_comm]
+      have h := Submodule.smul_mem _ (2 : ℂ)⁻¹ (add_mem (hmem 0) (hmem 1))
+      rw [ZMod.val_zero, show (1 : F2).val = 1 from rfl, pow_zero, pow_one, one_smul, neg_one_smul,
+        add_add_add_comm, add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul,
+        inv_mul_cancel₀ two_ne_zero, one_smul] at h
+      exact h
+  refine eq_top_iff.2 ((hmain Finset.univ).ge.trans (iSup_mono fun s φ hφ i => ?_))
+  exact hφ ⟨i, Finset.mem_univ i⟩
 
 end Pauli
 

@@ -101,35 +101,16 @@ theorem IsValid.map_inner_measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P :
     (F.measure P i₀ (b + 1)).map (PauliAut.inner (F.gen i₀)) = F.measure P i₀ b := by
   have hcomm : ∀ {Q : Pauli ι}, Commute (F.gen i₀) Q →
       PauliAut.inner (F.gen i₀) Q = Q := fun hQ => PauliAut.inner_apply_of_commute hQ
-  have hgen : ∀ i, ((F.measure P i₀ (b + 1)).map (PauliAut.inner (F.gen i₀))).gen i =
-      (F.measure P i₀ b).gen i := by
-    intro i
-    simp only [map_gen, StabFrame.measure]
-    split_ifs with hi hc
-    · have hPM : ¬ Commute (F.gen i₀) (signed (b + 1) P) := fun hc' =>
-        h ((GenPauli.commute_congr rfl (toSymp_signed (b + 1) P)).1 hc')
-      rw [PauliAut.inner_apply_of_not_commute hPM, signed_add_one, neg_neg]
-    · exact hcomm (hF.commute_gen_gen i₀ i)
-    · exact hcomm ((hF.commute_gen_gen i₀ i).mul_right (hF.commute_gen_gen i₀ i₀))
-  have hX : ∀ j, ((F.measure P i₀ (b + 1)).map (PauliAut.inner (F.gen i₀))).logX j =
-      (F.measure P i₀ b).logX j := by
-    intro j
-    simp only [map_logX, StabFrame.measure]
-    split_ifs
-    · exact hcomm (hF.commute_gen_logX i₀ j)
-    · exact hcomm ((hF.commute_gen_logX i₀ j).mul_right (hF.commute_gen_gen i₀ i₀))
-  have hZ : ∀ j, ((F.measure P i₀ (b + 1)).map (PauliAut.inner (F.gen i₀))).logZ j =
-      (F.measure P i₀ b).logZ j := by
-    intro j
-    simp only [map_logZ, StabFrame.measure]
-    split_ifs
-    · exact hcomm (hF.commute_gen_logZ i₀ j)
-    · exact hcomm ((hF.commute_gen_logZ i₀ j).mul_right (hF.commute_gen_gen i₀ i₀))
-  have key : ∀ F₁ F₂ : StabFrame ι ρ κ, F₁.gen = F₂.gen → F₁.logX = F₂.logX →
-      F₁.logZ = F₂.logZ → F₁ = F₂ := by
-    rintro ⟨_, _, _⟩ ⟨_, _, _⟩ h1 h2 h3
-    cases h1; cases h2; cases h3; rfl
-  exact key _ _ (funext hgen) (funext hX) (funext hZ)
+  have hmul : ∀ {Q : Pauli ι}, Commute (F.gen i₀) Q →
+      PauliAut.inner (F.gen i₀) (Q * F.gen i₀) = Q * F.gen i₀ := fun hQ =>
+    hcomm (hQ.mul_right (hF.commute_gen_gen i₀ i₀))
+  refine StabFrame.ext (funext fun i => ?_) (funext fun j => ?_) (funext fun j => ?_) <;>
+    simp only [map_gen, map_logX, map_logZ, StabFrame.measure] <;> split_ifs
+  · rw [PauliAut.inner_apply_of_not_commute fun hc =>
+      h ((GenPauli.commute_congr rfl (toSymp_signed (b + 1) P)).1 hc), signed_add_one, neg_neg]
+  exacts [hcomm (hF.commute_gen_gen i₀ i), hmul (hF.commute_gen_gen i₀ i),
+    hcomm (hF.commute_gen_logX i₀ j), hmul (hF.commute_gen_logX i₀ j),
+    hcomm (hF.commute_gen_logZ i₀ j), hmul (hF.commute_gen_logZ i₀ j)]
 
 end Control
 
@@ -325,11 +306,8 @@ theorem IsValid.exists_measProj_mul_encoder {F : StabFrame ι ρ κ} (hF : F.IsV
       exact hN
   · -- the projections
     have h1 := hPE E hEX hEZ
-    have hs : ∀ X' : Pauli ι, signed b X' = GenPauli.scalar (F2.toPhase b) * X' :=
-      fun X' => signed_eq_scalar_mul b X'
-    have hs' : signed b Q = GenPauli.scalar (F2.toPhase b) * Q := signed_eq_scalar_mul b Q
-    simp only [measProj, hs, hs', map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.mul_smul,
-      Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, h1]
+    simp only [measProj, signed_eq_scalar_mul, map_mul, toMatrix_scalar, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, h1]
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- **Measuring a logical operator: the code after the measurement** (Gottesman, Procedure 6.4,
@@ -367,11 +345,7 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
   have hg'H : ∀ k, (g' k).IsHermitian := by
     rintro (i | -)
     · exact hF.isHermitian_gen i
-    · rcases F2.eq_zero_or_eq_one b with rfl | rfl
-      · simpa [g'] using hP
-      · simp only [g', Sum.elim_inr, signed_one]
-        rw [GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-        exact GenPauli.isHermitian_iff_mul_self.1 hP
+    · exact isHermitian_signed hP
   have hPs : ∀ i, Commute (F.gen i) (signed b P) := fun i =>
     (GenPauli.commute_congr rfl (toSymp_signed b P).symm).1 (hc i)
   have hg'c : ∀ k k', Commute (g' k) (g' k') := by
@@ -428,8 +402,6 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
   -- the stabilizer
   have hstab : (std.map χ).stabilizer = measureSubgroup F.stabilizer P b := by
     have hgen : (std.map χ).gen = g' := funext hχ
-    have hallc : ∀ N ∈ F.stabilizer, Commute N P := fun N hN =>
-      Subgroup.commute_of_mem_closure (Set.forall_mem_range.2 hc) hN
     refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
     · rintro _ ⟨k, rfl⟩
       rw [hgen]
@@ -437,16 +409,11 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
       · exact Subgroup.subset_closure (Or.inr ⟨F.gen_mem_stabilizer i, hc i⟩)
       · exact Subgroup.subset_closure (Or.inl rfl)
     · rintro N (rfl | ⟨hN, -⟩)
-      · have h1 : χ (Z (e' (.inr ()))) ∈ (std.map χ).stabilizer :=
-          (std.map χ).gen_mem_stabilizer (.inr ())
-        rw [hχ] at h1
-        exact h1
+      · exact Set.mem_of_eq_of_mem (hχ (.inr ())).symm
+          ((std.map χ).gen_mem_stabilizer (.inr ()))
       · refine (Subgroup.closure_le _).2 ?_ hN
         rintro _ ⟨i, rfl⟩
-        have h1 : χ (Z (e' (.inl i))) ∈ (std.map χ).stabilizer :=
-          (std.map χ).gen_mem_stabilizer (.inl i)
-        rw [hχ] at h1
-        exact h1
+        exact Set.mem_of_eq_of_mem (hχ (.inl i)).symm ((std.map χ).gen_mem_stabilizer (.inl i))
   refine ⟨j₀, std.map χ, hstd.map χ, fun i => hχ (.inl i), hχ (.inr ()), hstab, ?_⟩
   intro ψ hψ
   rw [hstab]
