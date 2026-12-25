@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.CheckGSJ
+import Mathlib.Algebra.Order.Chebyshev
 
 /-!
 # The GSJ `d = 3` check circuit with any set of faults
@@ -126,5 +127,77 @@ theorem out_empty : out ∅ = mag := by
 theorem out_single (k : Fin N) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
     (hφm : star φ ⬝ᵥ mag = 0) : star φ ⬝ᵥ out {k} = 0 := by
   rw [out, dotProduct_smul, full_single, single_fault (fault_mem k) hφ hφm, smul_zero]
+
+/-! ### Norms -/
+
+/-- The squared `ℓ²` norm. -/
+noncomputable def sq {n : Type*} [Fintype n] (w : n → ℂ) : ℝ := ∑ i, ‖w i‖ ^ 2
+
+theorem sq_unitary {n : Type*} [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) (w : n → ℂ) : sq (U *ᵥ w) = sq w :=
+  CheckMagic.sum_norm_sq_mulVec_unitary ((mem_unitaryGroup_iff').1 hU) w
+
+theorem run_mem (L : CliffordCircuit (Fin 13)) (ins : ℕ → Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ)
+    (h : ∀ n, ins n ∈ unitaryGroup (Fin 13 → F2) ℂ) : run L ins ∈ unitaryGroup _ ℂ := by
+  induction L generalizing ins with
+  | nil => rw [run]; exact h 0
+  | cons g L ih =>
+    rw [run]
+    have h1 := ih (fun n => ins (n + 1)) fun n => h (n + 1)
+    have h2 := g.toMatrix_mem_unitaryGroup
+    exact Submonoid.mul_mem _ (Submonoid.mul_mem _ h1 h2) (h 0)
+
+theorem ins_mem (S : Finset (Fin N)) (b : Bool) (n : ℕ) : ins S b n ∈ unitaryGroup _ ℂ :=
+  Submonoid.list_prod_mem _ fun _ hM => by
+    obtain ⟨k, -, rfl⟩ := List.mem_map.1 hM; exact toMatrix_mem_unitaryGroup _
+
+theorem sq_full_le (S : Finset (Fin N)) (w : V13) : sq (full S *ᵥ w) ≤ sq w := by
+  have hp : p5 1 * p5 1 = p5 1 ∧ (p5 1)ᴴ = p5 1 := by
+    have hx : (toMatrix x5)ᴴ = toMatrix x5 := by
+      rw [conjTranspose_toMatrix, show x5⁻¹ = x5 from inv_eq_of_mul_eq_one_right
+        (by ext i <;> simp [x5, CharTwo.add_self_eq_zero])]
+    constructor
+    · simp only [p5, one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, one_mul,
+        mul_one, x5_mul_self]
+      rw [show (1 : Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ) + toMatrix x5 + (toMatrix x5 + 1) =
+        (2 : ℂ) • (1 + toMatrix x5) by rw [two_smul]; abel, smul_smul]; norm_num
+    · simp [p5, conjTranspose_smul, hx]
+  rw [full, ← mulVec_mulVec, ← mulVec_mulVec, sq_unitary (run_mem _ _ (ins_mem S false))]
+  exact (CheckRound.sum_norm_sq_mulVec_le hp.1 hp.2 _).trans
+    (sq_unitary (run_mem _ _ (ins_mem S true)) w).le
+
+theorem sum13 (f : (Fin 13 → F2) → ℝ) : ∑ y, f y = ∑ x, ∑ p, f (join x p) := by
+  rw [← Fintype.sum_prod_type', ← split.symm.sum_comp]; rfl
+
+theorem sq_lift (w : (Fin 7 → F2) → ℂ) : sq (lift w) = 64 * sq w := by
+  simp only [sq, sum13, lift, join_dq, sum_const, card_univ, Fintype.card_fun, ZMod.card,
+    Fintype.card_fin, nsmul_eq_mul, mul_sum]; norm_num
+
+theorem sq_readout_le (u : V13) : sq (readout u) ≤ 64 * sq u := by
+  rw [sq, sq, sum13, mul_sum]
+  refine sum_le_sum fun x _ => ?_
+  refine (pow_le_pow_left₀ (norm_nonneg _) (norm_sum_le _ _) 2).trans ?_
+  have := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun p => ‖u (join x p)‖)
+  simpa using this
+
+theorem sq_out_le (S : Finset (Fin N)) : sq (out S) ≤ sq mag := by
+  have hT : tN ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 tN_unitary
+  have hT' : tNᴴ ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 (by
+    rw [star_eq_conjTranspose, conjTranspose_conjTranspose]; exact tN_mul_conjTranspose)
+  have h1 := sq_readout_le (full S *ᵥ lift (tNᴴ *ᵥ mag))
+  have h2 := sq_full_le S (lift (tNᴴ *ᵥ mag))
+  rw [sq_lift, sq_unitary hT'] at h2
+  have : sq (out S) = (1 / 4096) * sq (readout (full S *ᵥ lift (tNᴴ *ᵥ mag))) := by
+    rw [out, ← sq_unitary hT (readout _), sq, sq, mul_sum]
+    refine sum_congr rfl fun x _ => ?_
+    simp [Pi.smul_apply, mul_pow]; norm_num
+  rw [this]; nlinarith
+
+theorem norm_dot_le {n : Type*} [Fintype n] (φ w : n → ℂ) :
+    ‖star φ ⬝ᵥ w‖ ≤ Real.sqrt (sq φ * sq w) := by
+  have h := norm_inner_le_norm (𝕜 := ℂ) (WithLp.toLp 2 φ : EuclideanSpace ℂ n) (WithLp.toLp 2 w)
+  rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm] at h
+  rw [Real.sqrt_mul (show (0 : ℝ) ≤ sq φ from sum_nonneg fun _ _ => by positivity)]
+  convert h using 2 <;> rw [EuclideanSpace.norm_eq] <;> rfl
 
 end CheckGSJBound
