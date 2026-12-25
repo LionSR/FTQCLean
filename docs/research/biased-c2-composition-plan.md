@@ -99,3 +99,37 @@ diagonal circuit), and (c3) (the output state and the tower).
   non-dephasing fault and at most t dephasing faults, which is the hypothesis of `coherent_mx`.
 - **P3 is deferred.** Faults diagonal on the ancilla at the |+⟩ preparations and X measurements
   remain an explicit hypothesis of the final theorem.
+
+## Status at the 1450-line stop
+
+Done, in the modules `DiagonalCircuit{Deferred,Align,ECSteps,MemAlign,AlignGen,MXAlign,OpLayer,MeasLast,MXMeasLast}`:
+
+- Deferral of the measurements: `evolveH_eq_projRec`, with `MeasLast` for the X̄-measurement
+  rectangle (`MXQ.measLast`) for any location faults diagonal on their qubits.
+- Orthogonality of the record branches, and the bound on the wrong records by the bad part:
+  `sum_nsq_projRec`, `sum_nsq_le_of_vanish`.
+- The deferred run of the X̄-measurement rectangle is the time-ordered product of the location
+  operators: `MXQ.evolveD_eq_runL`.
+- The operator layer: `toR`, `locLin`, `prod_map_toR`. The noisy operator is the sum over fault
+  paths (`sum_pathOp`), and a path without a non-dephasing fault is a run of location faults
+  (`pathOp_eq_runL`).
+
+Remaining, about 100 lines:
+
+- **(C)** `ord := (timeOf M.pos (two t) M.steps.length).reverse` is nodup and covers every
+  location. This follows from `lsOf_nodup`, `mem_lsOf`, the groups being disjoint for distinct k,
+  and `M.pos l < M.steps.length`.
+- **(D)** The final theorem, with these steps:
+  1. Write Π V = Σ_Φ pathOp Φ (`sum_pathOp`).
+  2. Split the sum into the paths that are not bad and the bad ones, with Good ρ := count ρ ≤ t.
+  3. For each path that is not bad: no O site, at most t dephasing sites, so `pathOp_eq_runL`,
+     then `MXQ.evolveD_eq_runL`, then `evolveH_eq_projRec` (with `MXQ.measLast`), then
+     `coherent_mx`. Its branch vanishes on W_x.
+  4. Summing (`projRec_add`) and `sum_nsq_le_of_vanish` give P(W_x) ≤ ‖Σ_bad pathOp Φ Ψ₀‖².
+  5. Then `norm_sum_isBad_le` with `isLocallyBounded_pathOp` gives at most κ²‖Ψ₀‖².
+
+The docstring of the final theorem must list the hypotheses that are not derived:
+- T^D diagonal on the qubits of each location: at CZ and waits this is cited from
+  `location_decomposition`; at |+⟩ and M_X it is the P3 hypothesis.
+- T^G acts on the bath only.
+- The output block and the ancillas of the input are fresh, and the input has logical value x.
