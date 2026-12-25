@@ -482,3 +482,30 @@ Consequences, if the numerics are right:
 
 Not done: a closed-form extremal family. It would give a Lean proof that `3λ²/(1+2λ)` is optimal for
 the library's divergence, strengthening `ChiSquareLimit`.
+
+#### Closed-form extremal: not found (bounded search, stopped)
+
+The extremal pairs of the reduced inequality at side dimension 3 are degenerate. `M` has rank 2,
+with `M_R` of rank 2 inside the 3-dimensional side space, and the optimal test `W` blows up outside
+the support of `M`. A lower bound needs `M ≥ 0` and Hermitian `W` with `J_M W` twirl-free and
+`Tr W²M = 3 Tr twirl(W²) M`: then `D = J_M W` gives the ratio
+`λ²a / (λa + (1-λ)b) = 3λ²/(1+2λ)`. The natural candidate `W = Σ σ_j ⊗ s_j` with the singlet
+(`W² = 9 = 3 · twirl(W²)` there) violates the twirl-free condition, and two-block variants put the
+partial traces in different blocks. No exact family was found, so the optimality of
+`3λ²/(1+2λ)` for `ChiBound` is not proved in Lean.
+
+#### Joint noise on the inputs of a gate cannot beat `2η` (paper argument)
+
+The threshold argument propagates bounds on sets of qubits linearly. With joint noise on the two
+inputs `A, B` of a gate, the step reads
+`c'_S ≤ μ₀ a_S + μ_A a_{S∖A} + μ_B a_{S∖B} + μ_{AB} a_{S∖AB}`, and the influence that drives the
+recursion is `2μ₀ + μ_A + μ_B`; for independent steps it is `2η`. Take pairs that agree on `B` and
+carry the same uncorrelated state there. Then `a_S = a_{S∖B}` and `a_{S∖A} = a_{S∖AB}`, the noise on
+`B` acts trivially, and the one-qubit optimum gives `μ₀ + μ_B ≥ η*`. Symmetrically
+`μ₀ + μ_A ≥ η*`, so the influence is at least `2η*`. With `η* = 3λ²/(1+2λ)` (the numerics above),
+joint treatment cannot improve `0.3925` within this framework. A numerical check of the joint
+coefficient of `Dep ⊗ Dep` (`joint_noise.py`) gives values that are consistent with this and no better.
+
+Conclusion for A2: `0.3925` (`1 - 1/√(3k)`) is the limit of the per-gate linear-recursion method with
+any of the monotone `χ²` divergences or the relative entropy. Going beyond it needs a non-linear or
+global argument. Thread closed for now.
