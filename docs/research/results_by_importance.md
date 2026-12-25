@@ -150,6 +150,11 @@ and none of this has been refereed.
    application, so this is its threshold theorem with the larger exponent;
    `RGDecoder.Cubic.cubic_memory_prob_fail_le`: arbitrary Pauli errors, X and Z decoded separately,
    failure at most twice that bound. Not proved there: the number of encoded qubits.
+   `LogBarrier.Code.barrier`: Bravyi–Haah's logarithmic energy barrier (arXiv:1105.4159,
+   Theorem 1) for one CSS half on a finite space, from the topological-order conditions and the
+   no-strings rule with diameters at most `Λ`, with an explicit cluster matching in place of the
+   source's Proposition 1, so the bound does not depend on the maximal number of defects; the
+   no-strings rule for the cubic code, hence its barrier, is in progress.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
