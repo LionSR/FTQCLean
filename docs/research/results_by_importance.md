@@ -1389,8 +1389,15 @@ and none of this has been refereed.
   `X₀X₃`, invisible to the check and the flags; with a later `X` on data 7 the ideal stabilizer
   round accepts a state of conditional infidelity `1/2`, while with `S` the same pair gives no
   logical error. So the fault distance of the `T` circuit would be 2, not 3 as the proxy shows.
-  GSJ's Assumption 3.1 warns that the proxy may fail; their reported numbers are not claimed
-  wrong; the `d = 5` check is not yet analysed.
+  At `d = 5` (§6, Pauli frame plus exact expansion of the final `T` layer, completions checked
+  on the state vector): fault distance 5 with the proxy, 4 with `T` (an `X` fault on data 3 mid
+  check plus three `X` faults after it, accepted with wrong amplitude 0.478 against right 0.148;
+  27 such completions). Mechanism at both distances: the check's tree spreads an invisible `X`
+  fault onto two data qubits, the real `T` layer turns it into `H_XY^{⊗2}`, whose `X`-type part
+  completes to a harmful logical with one fault fewer than the proxy's `Y`-type part (harmless
+  for the proxy's `Ȳ`-eigenstate). No logical check follows the last double check in their
+  end-to-end circuit. GSJ's Assumption 3.1 warns that the proxy may fail; their reported numbers
+  are not claimed wrong (the effect at `p = 10⁻³` is not yet estimated).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
