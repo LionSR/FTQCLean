@@ -59,7 +59,7 @@ Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with prob
 | D1 | "It remains open whether the lower bound can be strengthened or the constructions can be improved" (`U(d_L)`-covariant codes). | Faist et al., 1902.07714 | `ε ≳ 1/n` | medium | medium |
 | D2 | "it is not known, whether the HKS condition, which was shown to be sufficient for the non-existence of perfect covariant QEC codes, is also necessary." | Zhou, Liu, Jiang, 2005.11918, "outlook" | – | medium | medium |
 | D3 | "extend our results to provide constraints on transversal implementations of non-universal gatesets". | 2505.00427, "Outlook" | – | medium | medium |
-| D4 | "challenging open problem to find efficient methods to compute (or approximate) the disjointness for an arbitrary stabilizer code." | Jochym-O'Connor, Kubica, Yoder, 1710.07256 | – | medium | low |
+| D4 | "challenging open problem to find efficient methods to compute (or approximate) the disjointness for an arbitrary stabilizer code." | Jochym-O'Connor, Kubica, Yoder, 1710.07256 | – | medium | low; exact computation is NP-complete (arXiv:2108.04738), approximation open |
 | D5 | "find subsystem codes with growing distance which achieve the bound" on the level of the Clifford hierarchy. | 1408.1720 | – | low | low |
 | D6 | "It would be interesting to extend the unavoidably lossy resource inter-conversion results to the inexact setting" (qubits). | Beverland et al., 1904.01124 | exact conversion | medium | low |
 | D7 | "It would be interesting to further explore both the possible limitations as well as good code constructions for QEC with discrete symmetries". | 2111.06360 | – | low | medium |
