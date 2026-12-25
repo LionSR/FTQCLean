@@ -303,6 +303,158 @@ theorem N_le_theta (c a s y : ℕ) (hc : 2 ≤ c) (hpar : (y + s) % 2 = 1) (lam 
             simp only [f, w, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self a)]; simp
     _ = 2 * lam * N c a s (y + 1) := by ring
 
+/-- The lower bound `R₁ + R₂ ≥ (s−r)(c−1)/(2(r+1)) + 2rcμ/((c−1)(s−r+1))` on the two ratios of a
+source `r`, with `μ ≤ (a − j)/(j + 1)`. -/
+def Rlb (c : ℕ) (μ : ℚ) (s r : ℕ) : ℚ :=
+  ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) + 2 * r * c * μ / (((c : ℚ) - 1) * ((s : ℚ) - r + 1))
+
+/-- The load `1/(R₁ + R₂)` that a source `r < s` puts on each of its targets (`0` for `r ≥ s`). -/
+def ell (c : ℕ) (μ : ℕ → ℚ) (s r : ℕ) : ℚ := if r < s then 1 / Rlb c (μ r) s r else 0
+
+theorem ell_nonneg (c : ℕ) (hc : 2 ≤ c) (μ : ℕ → ℚ) (hμ : ∀ r, 0 ≤ μ r) (s r : ℕ) :
+    0 ≤ ell c μ s r := by
+  unfold ell Rlb
+  split_ifs with h
+  · have hc' : (2 : ℚ) ≤ c := by exact_mod_cast hc
+    have hsr : (r : ℚ) + 1 ≤ s := by exact_mod_cast h
+    have := hμ r
+    have : (0 : ℚ) ≤ (s - r) * (c - 1) / (2 * (r + 1)) := by
+      apply div_nonneg <;> nlinarith
+    have : (0 : ℚ) ≤ 2 * r * c * μ r / ((c - 1) * (s - r + 1)) :=
+      div_nonneg (mul_nonneg (by positivity) (hμ r)) (by nlinarith)
+    positivity
+  · rfl
+
+/-- **The pairing, neighbour-sum form.** Let `μ r (j + 1) ≤ a − j` for every source `(j, r)` of
+`N(y)` (`y = 2j + r`, `r < s`), and let every target `k` of `N(y + 1)` receive at most `θ` from
+its two neighbours: `ℓ(k−1) + ℓ(k+1) ≤ θ`, with `ℓ = ell c μ s`. Then `N(y) ≤ θ N(y+1)`, when
+`y + s` is odd. Each source is split between its targets `(j, r+1)` and `(j+1, r−1)` in
+proportion to the two ratios (`qhb_qudit_uniform.md` §8), so it loads each with `1/(R₁ + R₂)`. -/
+theorem N_le_nb (c a s y : ℕ) (hc : 2 ≤ c) (hpar : (y + s) % 2 = 1) (μ : ℕ → ℚ)
+    (hμ0 : ∀ r, 0 ≤ μ r)
+    (hμ : ∀ j r, y = 2 * j + r → r + 1 ≤ s → μ r * (j + 1) ≤ ((a - j : ℕ) : ℚ)) (θ : ℚ)
+    (hθ : ∀ k, (if k = 0 then 0 else ell c μ s (k - 1)) + ell c μ s (k + 1) ≤ θ) :
+    N c a s y ≤ θ * N c a s (y + 1) := by
+  set f : ℕ → ℕ → ℚ := fun j r => if y + 1 = 2 * j + r then w c a j * bt c s r else 0
+  have hf : ∀ j r, 0 ≤ f j r := fun j r => by
+    simp only [f]; exact ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
+  set l := ell c μ s
+  have hl : ∀ r, 0 ≤ l r := ell_nonneg c hc μ hμ0 s
+  have hc1 : (1 : ℚ) ≤ ((c - 1 : ℕ) : ℚ) := by exact_mod_cast (by omega : 1 ≤ c - 1)
+  have hc1' : ((c - 1 : ℕ) : ℚ) = c - 1 := by rw [Nat.cast_sub (by omega)]; simp
+  have hterm : ∀ j r, r ≤ s → (if y = 2 * j + r then w c a j * bt c s r else 0) ≤
+      l r * f j (r + 1) + (if r = 0 then 0 else l r * f (j + 1) (r - 1)) := by
+    intro j r hrs
+    by_cases hy : y = 2 * j + r
+    swap
+    · rw [ite_eq_right hy]
+      exact add_nonneg (mul_nonneg (hl _) (hf _ _)) (ite_nonneg le_rfl (mul_nonneg (hl _) (hf _ _)))
+    rw [ite_eq_left hy]
+    have hrs' : r + 1 ≤ s := by
+      rcases Nat.lt_or_ge r s with h | h
+      · omega
+      · exfalso; have : r = s := by omega
+        subst this; omega
+    have hf1 : f j (r + 1) = w c a j * bt c s (r + 1) := by
+      simp only [f]; rw [ite_eq_left (by omega)]
+    have hb1 := bt_succ c s r
+    have hT := mul_nonneg (w_nonneg c a j) (bt_nonneg c s r)
+    set T := w c a j * bt c s r
+    have hsr : ((s - r : ℕ) : ℚ) = s - r := by rw [Nat.cast_sub (by omega)]
+    have hsr1 : (r : ℚ) + 1 ≤ s := by exact_mod_cast hrs'
+    have hcq : (2 : ℚ) ≤ c := by exact_mod_cast hc
+    have hlr : l r = 1 / Rlb c (μ r) s r := by simp only [l, ell, show r < s by omega, ↓reduceIte]
+    have hR1pos : (0 : ℚ) < ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) := by
+      apply div_pos <;> nlinarith
+    have hR2nn : (0 : ℚ) ≤ 2 * r * c * μ r / (((c : ℚ) - 1) * ((s : ℚ) - r + 1)) :=
+      div_nonneg (mul_nonneg (by positivity) (hμ0 r)) (by nlinarith)
+    have hRpos : 0 < Rlb c (μ r) s r := by unfold Rlb; linarith
+    -- `f j (r+1) = R₁ T`
+    have hT1 : w c a j * bt c s (r + 1) =
+        ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) * T := by
+      rw [← hsr, ← hc1']; simp only [T]; field_simp; linear_combination w c a j * hb1
+    rcases Nat.eq_zero_or_pos r with rfl | hr
+    · rw [ite_eq_left rfl, add_zero, hf1, hT1, hlr]
+      have e : Rlb c (μ 0) s 0 = ((s : ℚ) - 0) * ((c : ℚ) - 1) / (2 * (0 + 1)) := by
+        unfold Rlb; push_cast; ring
+      rw [e]; push_cast at hR1pos ⊢
+      rw [one_div, ← mul_assoc, inv_mul_cancel₀ hR1pos.ne', one_mul]
+    · rw [ite_eq_right (by omega), hf1, hT1]
+      have hf2 : f (j + 1) (r - 1) = w c a (j + 1) * bt c s (r - 1) := by
+        simp only [f]; rw [ite_eq_left (by omega)]
+      rw [hf2]
+      have hw1 := w_succ c a j
+      have hb2 := bt_succ c s (r - 1)
+      rw [Nat.sub_add_cancel hr, show s - (r - 1) = s - r + 1 by omega] at hb2
+      push_cast at hb2
+      rw [Nat.cast_sub (by omega : 1 ≤ r), Nat.cast_one, sub_add_cancel] at hb2
+      have hj : μ r * (j + 1) ≤ ((a - j : ℕ) : ℚ) := hμ j r hy hrs'
+      have hr1 : (1 : ℚ) ≤ r := by exact_mod_cast hr
+      set R2 : ℚ := 2 * r * c * ((a - j : ℕ) : ℚ) /
+        ((j + 1) * (((s - r : ℕ) : ℚ) + 1) * ((c - 1 : ℕ) : ℚ))
+      have hT2' : w c a (j + 1) * bt c s (r - 1) *
+          ((j + 1) * (((s - r : ℕ) : ℚ) + 1) * ((c - 1 : ℕ) : ℚ)) =
+            2 * r * c * ((a - j : ℕ) : ℚ) * T := by
+        simp only [T]
+        linear_combination (bt c s (r - 1) * (((s - r : ℕ) : ℚ) + 1) * ((c - 1 : ℕ) : ℚ)) * hw1 -
+          (c * ((a - j : ℕ) : ℚ) * w c a j) * hb2
+      have hT2 : w c a (j + 1) * bt c s (r - 1) = R2 * T := by
+        have hpos : (0 : ℚ) < (j + 1) * (((s - r : ℕ) : ℚ) + 1) * ((c - 1 : ℕ) : ℚ) := by
+          positivity
+        simp only [R2]
+        rw [div_mul_eq_mul_div, eq_div_iff hpos.ne', hT2']
+      rw [hT2]
+      -- `R₂ ≥ 2rcμ/((c−1)(s−r+1))`
+      have hR2 : 2 * r * c * μ r / (((c : ℚ) - 1) * ((s : ℚ) - r + 1)) ≤ R2 := by
+        simp only [R2, hsr, hc1']
+        have hc0 : (0 : ℚ) < (c : ℚ) - 1 := by linarith
+        have hs0 : (0 : ℚ) < (s : ℚ) - r + 1 := by linarith
+        rw [div_le_div_iff₀ (by positivity) (by positivity)]
+        have hμr := hμ0 r
+        have : (0 : ℚ) ≤ 2 * r * c * ((c - 1) * (s - r + 1)) := by
+          have : (0 : ℚ) ≤ (c - 1) * (s - r + 1) := by nlinarith
+          positivity
+        nlinarith [mul_le_mul_of_nonneg_left hj this]
+      have hle : Rlb c (μ r) s r ≤ ((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) + R2 := by
+        unfold Rlb; linarith
+      rw [hlr]
+      have : 1 ≤ 1 / Rlb c (μ r) s r * (((s : ℚ) - r) * ((c : ℚ) - 1) / (2 * (r + 1)) + R2) := by
+        rw [one_div, ← div_eq_inv_mul, le_div_iff₀ hRpos, one_mul]; exact hle
+      nlinarith
+  -- the two weighted shifts
+  set F1 : ℕ → ℕ → ℚ := fun j k => (if k = 0 then 0 else l (k - 1)) * f j k
+  set F2 : ℕ → ℕ → ℚ := fun j k => l (k + 1) * f j k
+  have hF1 : ∀ j k, 0 ≤ F1 j k := fun j k =>
+    mul_nonneg (ite_nonneg le_rfl (hl _)) (hf _ _)
+  have hF2 : ∀ j k, 0 ≤ F2 j k := fun j k => mul_nonneg (hl _) (hf _ _)
+  have hfs : ∀ j, f j (s + 1) = 0 := fun j => by
+    simp only [f, bt, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self s)]; simp
+  have hfa : ∀ r, f (a + 1) r = 0 := fun r => by
+    simp only [f, w, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self a)]; simp
+  have s1 := shift_r a s F1 hF1 fun j => by simp only [F1, hfs, mul_zero]
+  have s2 := shift_jr a s F2 hF2 fun r => by simp only [F2, hfa, mul_zero]
+  calc N c a s y
+      ≤ ∑ j ∈ range (a + 1), ∑ r ∈ range (s + 1),
+          (F1 j (r + 1) + (if r = 0 then 0 else F2 (j + 1) (r - 1))) := by
+        refine sum_le_sum fun j _ => sum_le_sum fun r hr => ?_
+        refine (hterm j r (by simp at hr; omega)).trans (le_of_eq ?_)
+        simp only [F1, F2, Nat.add_sub_cancel, Nat.succ_ne_zero, ite_false]
+        split_ifs with h
+        · rfl
+        · rw [Nat.sub_add_cancel (by omega)]
+    _ = ∑ j ∈ range (a + 1), ∑ r ∈ range (s + 1), F1 j (r + 1) +
+          ∑ j ∈ range (a + 1), ∑ r ∈ range (s + 1), (if r = 0 then 0 else F2 (j + 1) (r - 1)) := by
+        simp only [← sum_add_distrib]
+    _ ≤ ∑ j ∈ range (a + 1), ∑ r ∈ range (s + 1), (F1 j r + F2 j r) := by
+        simp only [sum_add_distrib]; linarith
+    _ ≤ ∑ j ∈ range (a + 1), ∑ r ∈ range (s + 1), θ * f j r := by
+        refine sum_le_sum fun j _ => sum_le_sum fun r _ => ?_
+        simp only [F1, F2]
+        nlinarith [hθ r, hf j r]
+    _ = θ * N c a s (y + 1) := by
+        rw [N, mul_sum]
+        exact sum_congr rfl fun j _ => by rw [mul_sum]
+
 /-- **The comparison (κ).** If `κ (j + 1) ≤ c (a − j)` for `2j ≤ x`, then `κ N(x) ≤ N(x + 2)`:
 add one nonzero off-support coordinate. -/
 theorem kappa_step (c a s x : ℕ) (κ : ℚ)
@@ -359,14 +511,12 @@ theorem tail_le (c a s M : ℕ) (hM : 1 ≤ M) (κ : ℚ)
     ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
   linarith
 
-/-- **The step inequality (S).** With `a = n − s − 1`, `M = 2t − s ≥ 1`: if the pairing and tail
-hypotheses hold with constants `θ`, `κ` and
+/-- **The step inequality (S), from any pairing bound.** With `a = n − s − 1`, `M = 2t − s ≥ 1`:
+if `N(M−1) ≤ θ N(M)`, the tail hypothesis holds with `κ`, and
 `(c+1)(1−ρ)(1+θ)/(κ−1) + (2−ρ)θ ≤ ρ` (condition (*)), then `B(s+1) ≤ ρ B(s)`. -/
-theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 ≤ n)
-    (ρ θ κ μ : ℚ) (hρ1 : ρ ≤ 1) (hκ1 : 1 < κ) (hθ : 0 ≤ θ)
-    (h0 : 4 ≤ θ * s * ((c - 1 : ℕ) : ℚ))
-    (hμ : ∀ j, 2 * j ≤ 2 * t - s - 1 → μ * (j + 1) ≤ ((n - s - 1 - j : ℕ) : ℚ))
-    (hg : 2 ≤ s → 1 ≤ θ ^ 2 * c * μ * (((s : ℚ) - 1) / (2 * s)))
+theorem step_core (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 ≤ n)
+    (ρ θ κ : ℚ) (hρ1 : ρ ≤ 1) (hκ1 : 1 < κ)
+    (hθN : N c (n - s - 1) s (2 * t - s - 1) ≤ θ * N c (n - s - 1) s (2 * t - s))
     (hκ : ∀ j, 2 * j + 2 ≤ 2 * t - s → κ * (j + 1) ≤ c * ((n - s - 1 - j : ℕ) : ℚ))
     (hstar : ((c : ℚ) + 1) * (1 - ρ) * (1 + θ) / (κ - 1) + (2 - ρ) * θ ≤ ρ) :
     (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ ρ * QuditCrude.Bq c t n s := by
@@ -384,10 +534,6 @@ theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 �
   have hFM1 : (S (G c a s) (M + 1) : ℚ) = F + N c a s (M - 1) + N c a s M := by
     rw [S_G, sum_range_succ, ← S_G, hFM]
   have hFm : (S (G c a s) (M - 1) : ℚ) = F := S_G c a s (M - 1)
-  have hθN : N c a s (M - 1) ≤ θ * N c a s M := by
-    have := N_le_theta c a s (M - 1) hc (by omega) (θ / 2) μ (by positivity)
-      (by nlinarith) (fun j hj => hμ j (by omega)) (fun h2 => by nlinarith [hg h2])
-    rwa [show M - 1 + 1 = M by omega, show 2 * (θ / 2) = θ by ring] at this
   have htail := tail_le c a s M hM κ fun x hx => kappa_step c a s x κ fun j hj => hκ j (by omega)
   have hNM : 0 ≤ N c a s M := sum_nonneg fun _ _ => sum_nonneg fun _ _ => 
     ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
@@ -408,5 +554,21 @@ theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 �
   nlinarith [mul_le_mul_of_nonneg_left hF (mul_nonneg hc0 (sub_nonneg.2 hρ1)),
     mul_le_mul_of_nonneg_left hθN (by linarith : (0 : ℚ) ≤ 2 - ρ),
     mul_nonneg hNM hk.le, mul_le_mul_of_nonneg_left hst hNM]
+
+/-- **The step inequality (S).** With `a = n − s − 1`, `M = 2t − s ≥ 1`: if the pairing and tail
+hypotheses hold with constants `θ`, `κ` and
+`(c+1)(1−ρ)(1+θ)/(κ−1) + (2−ρ)θ ≤ ρ` (condition (*)), then `B(s+1) ≤ ρ B(s)`. -/
+theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 ≤ n)
+    (ρ θ κ μ : ℚ) (hρ1 : ρ ≤ 1) (hκ1 : 1 < κ) (hθ : 0 ≤ θ)
+    (h0 : 4 ≤ θ * s * ((c - 1 : ℕ) : ℚ))
+    (hμ : ∀ j, 2 * j ≤ 2 * t - s - 1 → μ * (j + 1) ≤ ((n - s - 1 - j : ℕ) : ℚ))
+    (hg : 2 ≤ s → 1 ≤ θ ^ 2 * c * μ * (((s : ℚ) - 1) / (2 * s)))
+    (hκ : ∀ j, 2 * j + 2 ≤ 2 * t - s → κ * (j + 1) ≤ c * ((n - s - 1 - j : ℕ) : ℚ))
+    (hstar : ((c : ℚ) + 1) * (1 - ρ) * (1 + θ) / (κ - 1) + (2 - ρ) * θ ≤ ρ) :
+    (QuditCrude.Bq c t n (s + 1) : ℚ) ≤ ρ * QuditCrude.Bq c t n s := by
+  refine step_core c t n s hc hs hn ρ θ κ hρ1 hκ1 ?_ hκ hstar
+  have := N_le_theta c (n - s - 1) s (2 * t - s - 1) hc (by omega) (θ / 2) μ (by positivity)
+    (by nlinarith) (fun j hj => hμ j (by omega)) (fun h2 => by nlinarith [hg h2])
+  rwa [show 2 * t - s - 1 + 1 = 2 * t - s by omega, show 2 * (θ / 2) = θ by ring] at this
 
 end QuditStep
