@@ -39,6 +39,10 @@ location at a time (`HamNoise.HamModel.IsRegular.W_mem_tensSp`, eq. (15.59)).
   circuit outside its fault path.
 * `HamNoise.HamModel.IsRegular.W_mem_tensSp`: **the form of the fault paths**, for the amplitudes;
   `HamNoise.HamModel.IsRegular.W_mem_tensSp_of_le`: with larger algebras of the locations.
+* `HamNoise.HamModel.IsRegular.exists_stepEvol_eq_of_mem`,
+  `HamNoise.HamModel.IsStepwise.stepEvolution_tprod_mem_tensSp_of_mem`: the evolution of a time
+  step, and the amplitudes after several steps, for coupling terms that may act at several
+  locations at once.
 
 The theorems on the evolution of a model,
 `HamNoise.HamModel.IsRegular.faultPathExpansion`, `HamNoise.HamModel.IsRegular.W_mem_idealOutside`,
@@ -216,6 +220,24 @@ theorem coup_le_badAlg {l : List I.Loc} {i : I.Loc} (hi : i ∈ l) (h : i ∈ Φ
       exact le_sup_left
     · exact (ih hi).trans le_sup_right
 
+/-- More faulty locations allow more operators. -/
+theorem badAlg_mono {Φ Ψ : Finset I.Loc} (h : Φ ⊆ Ψ) (l : List I.Loc) :
+    M.badAlg Φ l ≤ M.badAlg Ψ l := by
+  induction l with
+  | nil => exact le_rfl
+  | cons i l ih =>
+    rw [badAlg, badAlg]
+    refine sup_le_sup ?_ ih
+    split_ifs with h1 h2
+    exacts [le_rfl, absurd (h h1) h2, bot_le, bot_le]
+
+/-- The operators at faulty locations depend only on the schedule. -/
+theorem badAlg_congr {r' : ℕ} {M : HamModel I H r} {M' : HamModel I H r'} (h : M'.time = M.time)
+    (Φ : Finset I.Loc) (l : List I.Loc) : M'.badAlg Φ l = M.badAlg Φ l := by
+  induction l with
+  | nil => rfl
+  | cons i l ih => rw [badAlg, badAlg, ih, h]
+
 variable {M}
 
 /-- The operators at two locations of one time step commute. -/
@@ -390,16 +412,16 @@ theorem apply_mem_tensSp_of_mem_idealOutside (hM : M.IsRegular) (hI : I.IsLocal)
 
 namespace IsRegular
 
-/-- **The evolution of one time step with the coupling switched off outside a subset `Ξ` of `Φ`** is
-the product of the ideal evolutions of the locations of the step outside `Φ` and an operator at
-the locations of the step in `Φ` and on the bath. -/
-theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegular)
-    (hI : I.IsLocal) {Ξ : Finset (Option I.Loc)} (hΞ : ∀ i, some i ∈ Ξ → i ∈ Φ) {j : ℕ}
-    (hj : j < M.steps) :
+/-- **The evolution of one time step with a coupling `K` at the locations of `Φ`** is the product of
+the ideal evolutions of the locations of the step outside `Φ` and an operator at the locations of
+the step in `Φ` and on the bath. The terms of `K` may act at several of these locations at once. -/
+theorem exists_stepEvol_eq_of_mem [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegular)
+    (hI : I.IsLocal) {j : ℕ} (hj : j < M.steps) {K : ℝ → CoherentTower.Op I.X H}
+    (hKi : IntervalIntegrable K volume 0 1)
+    (hK : ∀ s ∈ Set.Ico (0 : ℝ) 1, K s ∈ tensAlg H (M.badAlg Φ (M.layer j))) :
     ∃ Y ∈ tensAlg H (M.badAlg Φ (M.layer j)),
-      dysonExp (fun s => M.HS (j + s) + matB 1 (M.HB (j + s)) +
-        ∑ a, if M.cloc j a ∈ Ξ then M.hSB a (j + s) else 0) 1 =
-          matB (M.goodEv Φ (M.layer j)) 1 * Y := by
+      dysonExp (fun s => M.HS (j + s) + matB 1 (M.HB (j + s)) + K s) 1 =
+        matB (M.goodEv Φ (M.layer j)) 1 * Y := by
   have hmem_layer : ∀ {i}, i ∈ M.layer j ↔ M.time i = j := by simp [layer, hI.complete]
   have hnd : (M.layer j).Nodup := hI.nodup.filter _
   have hterm : ∀ i s, M.term i s ∈ I.coup M.time i := term_mem_coup hI
@@ -409,7 +431,7 @@ theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegul
   let Y₁ : I.Loc → ℝ → CoherentTower.Op I.X H := fun i s => if i ∈ Φ then kt i s else 0
   let G : ℝ → CoherentTower.Op I.X H := fun s => ((M.layer j).map fun i => X₁ i s).sum
   let Y : ℝ → CoherentTower.Op I.X H := fun s => ((M.layer j).map fun i => Y₁ i s).sum +
-    matB 1 (M.HB (j + s)) + ∑ a, if M.cloc j a ∈ Ξ then M.hSB a (j + s) else 0
+    matB 1 (M.HB (j + s)) + K s
   have hD : ∀ {f : ℝ → CoherentTower.Op I.X H}, IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) →
       IntervalIntegrable (fun s => f (j + s)) volume 0 1 := fun hf =>
     intervalIntegrable_comp_natCast_add
@@ -438,33 +460,18 @@ theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegul
     have h := intervalIntegrable_list_sum (Xs := (M.layer j).map Y₁) (a := 0) (b := 1)
       fun _ hm => by obtain ⟨i, _, rfl⟩ := List.mem_map.1 hm; exact hY₁i i
     simp only [List.map_map, Function.comp_def] at h
-    refine (h.add (hD (integrableOn_matB_one hM.HB_integrable))).add
-      (intervalIntegrable_sum fun a => ?_)
-    by_cases h : M.cloc j a ∈ Ξ
-    · simp only [h, ite_true]
-      exact hD (hM.hSB_integrable a)
-    · simp only [h, ite_false]
-      exact intervalIntegrable_const
+    exact (h.add (hD (integrableOn_matB_one hM.HB_integrable))).add hKi
   have hYmem : ∀ s ∈ Set.Ico (0 : ℝ) 1, Y s ∈ 𝒴 := by
     intro s hs
     refine add_mem (add_mem (Subalgebra.list_sum_mem _ ?_) (matB_mem_tensAlg (one_mem _) _))
-      (sum_mem fun a _ => ?_)
-    · rintro _ hm
-      obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hm
-      by_cases h : i ∈ Φ
-      · simp only [Y₁, h, ite_true]
-        exact matB_mem_tensAlg (M.coup_le_badAlg Φ hi h (hterm i s)) 1
-      · simp only [Y₁, h, ite_false]
-        exact zero_mem _
-    · split_ifs with ha
-      · cases hc : M.cloc j a with
-        | none =>
-          rw [M.cloc_none j hj a hc s hs]
-          exact zero_mem _
-        | some i =>
-          obtain ⟨ht, hmem⟩ := M.cloc_some j hj a i hc
-          exact tensAlg_mono (M.coup_le_badAlg Φ (hmem_layer.2 ht) (hΞ i (hc ▸ ha))) (hmem s hs)
-      · exact zero_mem _
+      (hK s hs)
+    rintro _ hm
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hm
+    by_cases h : i ∈ Φ
+    · simp only [Y₁, h, ite_true]
+      exact matB_mem_tensAlg (M.coup_le_badAlg Φ hi h (hterm i s)) 1
+    · simp only [Y₁, h, ite_false]
+      exact zero_mem _
   have hne : ∀ i ∈ M.layer j, ∀ k ∈ M.layer j, M.time i = M.time k := fun i hi k hk =>
     (hmem_layer.1 hi).trans (hmem_layer.1 hk).symm
   have hcomm : ∀ i ∈ M.layer j, i ∉ Φ → ∀ s, ∀ T ∈ 𝒴, Commute (kt i s) T := by
@@ -480,9 +487,8 @@ theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegul
       exact Commute.zero_left _
     · simp only [X₁, h, ite_false]
       exact hcomm i hi h s _ (hYmem s' hs')
-  have hgen : Set.EqOn (fun s => M.HS (j + s) + matB 1 (M.HB (j + s)) +
-      ∑ a, if M.cloc j a ∈ Ξ then M.hSB a (j + s) else 0) (fun s => G s + Y s)
-        (Set.Ico 0 1) := by
+  have hgen : Set.EqOn (fun s => M.HS (j + s) + matB 1 (M.HB (j + s)) + K s)
+      (fun s => G s + Y s) (Set.Ico 0 1) := by
     intro s hs
     have hS : M.HS (j + s) = ((M.layer j).map fun i => kt i s).sum := by
       have hl : (M.layer j).toFinset = univ.filter fun i => M.time i = j := by
@@ -526,6 +532,44 @@ theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegul
     (by simpa using hGY)
   rw [Nat.cast_one] at h
   rw [dysonExp_congr_Ico zero_le_one hgen, h, hG]
+
+omit [CompleteSpace H] in
+/-- A coupling term that belongs to a location of `Φ` acts at the locations of `Φ`. -/
+theorem _root_.HamNoise.HamModel.hSB_mem_badAlg [CompleteSpace H] (M : HamModel I H r)
+    (hI : I.IsLocal) {Ξ : Finset (Option I.Loc)} (hΞ : ∀ i, some i ∈ Ξ → i ∈ Φ) {j : ℕ}
+    (hj : j < M.steps) {a : Fin (r + 1)} (ha : M.cloc j a ∈ Ξ) {s : ℝ}
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) :
+    M.hSB a (j + s) ∈ tensAlg H (M.badAlg Φ (M.layer j)) := by
+  cases hc : M.cloc j a with
+  | none =>
+    rw [M.cloc_none j hj a hc s hs]
+    exact zero_mem _
+  | some i =>
+    obtain ⟨ht, hmem⟩ := M.cloc_some j hj a i hc
+    exact tensAlg_mono (M.coup_le_badAlg Φ (by simp [layer, hI.complete, ht]) (hΞ i (hc ▸ ha)))
+      (hmem s hs)
+
+/-- **The evolution of one time step with the coupling switched off outside a subset `Ξ` of `Φ`** is
+the product of the ideal evolutions of the locations of the step outside `Φ` and an operator at
+the locations of the step in `Φ` and on the bath. -/
+theorem exists_stepEvol_eq [Nontrivial (CoherentTower.Op I.X H)] (hM : M.IsRegular)
+    (hI : I.IsLocal) {Ξ : Finset (Option I.Loc)} (hΞ : ∀ i, some i ∈ Ξ → i ∈ Φ) {j : ℕ}
+    (hj : j < M.steps) :
+    ∃ Y ∈ tensAlg H (M.badAlg Φ (M.layer j)),
+      dysonExp (fun s => M.HS (j + s) + matB 1 (M.HB (j + s)) +
+        ∑ a, if M.cloc j a ∈ Ξ then M.hSB a (j + s) else 0) 1 =
+          matB (M.goodEv Φ (M.layer j)) 1 * Y := by
+  refine hM.exists_stepEvol_eq_of_mem hI hj (intervalIntegrable_sum fun a => ?_)
+    fun s hs => sum_mem fun a _ => ?_
+  · by_cases h : M.cloc j a ∈ Ξ
+    · simp only [h, ite_true]
+      exact intervalIntegrable_comp_natCast_add ((intervalIntegrable_iff_integrableOn_Icc_of_le
+        (Nat.cast_nonneg _)).2 (hM.hSB_integrable a)) hj
+    · simp only [h, ite_false]
+      exact intervalIntegrable_const
+  · split_ifs with ha
+    · exact M.hSB_mem_badAlg hI hΞ hj ha hs
+    · exact zero_mem _
 
 /-- **The evolution with the coupling switched off outside a subset of `Φ`** performs the ideal
 circuit outside `Φ`. -/
@@ -594,6 +638,55 @@ theorem faultPathExpansion (hM : M.IsRegular) (hI : I.IsLocal) {η : ℝ}
 
 end IsRegular
 
+/-- **The form of the evolution over the time steps from `a` to `a + n`** for coupling terms `h`
+with labels `cl`, switched off outside a set `Ξ` of labels whose terms act at locations of `Φ`, for
+terms continuous during each step: it maps the states with amplitudes before the locations from the
+step `a` on to the states with amplitudes before the locations from the step `a + n` on. A term may
+act at several locations. -/
+theorem IsStepwise.stepEvolution_tprod_mem_tensSp_of_mem (hM : M.IsStepwise) (hI : I.IsLocal)
+    {r' : ℕ} {h : Fin (r' + 1) → ℝ → CoherentTower.Op I.X H}
+    (hh : ∀ a, IsStepwiseContinuous (h a) M.steps) {E : Type*} [DecidableEq E]
+    {cl : ℕ → Fin (r' + 1) → E} {Ξ : Finset E}
+    (hΞ : ∀ j < M.steps, ∀ a, cl j a ∈ Ξ → ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      h a (j + s) ∈ tensAlg H (M.badAlg Φ (M.layer j)))
+    {S : List I.Loc → Submodule ℂ (I.X → ℂ)}
+    (hgood : ∀ pre i l, pre ++ i :: l = I.prog → i ∉ Φ → ∀ ξ ∈ S (i :: l),
+      M.idealOp i *ᵥ ξ ∈ S l)
+    (hbad : ∀ pre i l, pre ++ i :: l = I.prog → i ∈ Φ → ∀ A ∈ I.coup M.time i,
+      ∀ ξ ∈ S (i :: l), A *ᵥ ξ ∈ S l) {a n : ℕ} (han : a + n ≤ M.steps) {Ψ : StateSp I.X H}
+    (hΨ : Ψ ∈ tensSp H (S (M.rest a))) :
+    tprod (fun j => timeOrderedExp (fun s => ∑ i,
+      blockTerms M.HS (fun s => matB 1 (M.HB s)) h cl Ξ (a + j) i s) 1) n Ψ ∈
+        tensSp H (S (M.rest (a + n))) := by
+  rcases subsingleton_or_nontrivial (CoherentTower.Op I.X H) with hA | hA
+  · rw [Subsingleton.elim (tprod _ n) 0]
+    exact Submodule.zero_mem _
+  choose! Y hY he using fun j (hj : j < M.steps) => hM.isRegular.exists_stepEvol_eq_of_mem hI hj
+    (K := fun s => ∑ a, if cl j a ∈ Ξ then h a (j + s) else 0)
+    (intervalIntegrable_sum fun a => by
+      by_cases ha : cl j a ∈ Ξ
+      · simp only [ha, ite_true]
+        exact intervalIntegrable_comp_natCast_add ((intervalIntegrable_iff_integrableOn_Icc_of_le
+          (Nat.cast_nonneg _)).2 (hh a).integrableOn) hj
+      · simp only [ha, ite_false]
+        exact intervalIntegrable_const)
+    fun s hs => sum_mem fun a _ => by
+      split_ifs with ha
+      exacts [hΞ j hj a ha s hs, zero_mem _]
+  have hE : ∀ j < n, timeOrderedExp (fun s => ∑ i,
+      blockTerms M.HS (fun s => matB 1 (M.HB s)) h cl Ξ (a + j) i s) 1 =
+        matB (M.goodEv Φ (M.layer (a + j))) 1 * Y (a + j) := fun j hj => by
+    have hj' : a + j < M.steps := by omega
+    obtain ⟨G, hG, hFG⟩ := exists_blockTerms_eqOn (cloc := cl) hM.HS_stepwise
+      hM.matB_HB_stepwise hh Ξ hj'
+    rw [← he _ hj', ← dysonExp_eq_timeOrderedExp_of_eqOn
+      (continuousOn_finsetSum univ fun i _ => hG i)
+      fun s hs => sum_congr rfl fun i _ => hFG i hs]
+    simp only [blockTerms, sum_fullTerms]
+  rw [tprod_congr hE]
+  exact tprod_mem_tensSp Φ hM.isRegular hI hgood hbad (a := a) (n := n) (Y := fun j => Y (a + j))
+    (fun j hj => hY _ (by omega)) hΨ
+
 /-- **The form of the evolution over the time steps from `a` to `a + n`** with the coupling switched
 off outside a subset `Ξ` of `Φ`, for terms continuous during each step: it maps the states with
 amplitudes before the locations from the step `a` on to the states with amplitudes before the
@@ -608,24 +701,9 @@ theorem IsStepwise.stepEvolution_tprod_mem_tensSp (hM : M.IsStepwise) (hI : I.Is
     (hΨ : Ψ ∈ tensSp H (S (M.rest a))) :
     tprod (fun j => timeOrderedExp (fun s => ∑ i,
       blockTerms M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc Ξ (a + j) i s) 1) n Ψ ∈
-        tensSp H (S (M.rest (a + n))) := by
-  rcases subsingleton_or_nontrivial (CoherentTower.Op I.X H) with hA | hA
-  · rw [Subsingleton.elim (tprod _ n) 0]
-    exact Submodule.zero_mem _
-  choose! Y hY he using fun j (hj : j < M.steps) => hM.isRegular.exists_stepEvol_eq hI hΞ hj
-  have hE : ∀ j < n, timeOrderedExp (fun s => ∑ i,
-      blockTerms M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc Ξ (a + j) i s) 1 =
-        matB (M.goodEv Φ (M.layer (a + j))) 1 * Y (a + j) := fun j hj => by
-    have hj' : a + j < M.steps := by omega
-    obtain ⟨G, hG, hFG⟩ := exists_blockTerms_eqOn (cloc := M.cloc) hM.HS_stepwise
-      hM.matB_HB_stepwise hM.hSB_stepwise Ξ hj'
-    rw [← he _ hj', ← dysonExp_eq_timeOrderedExp_of_eqOn
-      (continuousOn_finsetSum univ fun i _ => hG i)
-      fun s hs => sum_congr rfl fun i _ => hFG i hs]
-    simp only [blockTerms, sum_fullTerms]
-  rw [tprod_congr hE]
-  exact tprod_mem_tensSp Φ hM.isRegular hI hgood hbad (a := a) (n := n) (Y := fun j => Y (a + j))
-    (fun j hj => hY _ (by omega)) hΨ
+        tensSp H (S (M.rest (a + n))) :=
+  hM.stepEvolution_tprod_mem_tensSp_of_mem hI hM.hSB_stepwise
+    (fun _ hj _ ha _ hs => M.hSB_mem_badAlg hI hΞ hj ha hs) hgood hbad han hΨ
 
 end Form
 

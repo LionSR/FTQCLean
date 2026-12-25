@@ -20,7 +20,8 @@ allowed.
 
 * `QHam.exists_continuous_cellDyson_eq`: the approximation of a term of the system Hamiltonian.
 * `HamNoise.HamModel.IsRegular.exists_tendsto_evolution_of_isTerm`: **the approximation of a
-  model**.
+  model**; `HamNoise.HamModel.IsRegular.exists_tendsto_dysonExp_of_isTerm`: the same with any
+  coupling terms.
 * `HamNoise.HamModel.IsRegular.evolution_mem_of_isClosed_of_isTerm`: closed conditions on the
   evolution.
 
@@ -99,6 +100,34 @@ namespace HamModel
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
   {I : Interface} {M : HamModel I H r}
 
+/-- **A model with integrable terms is a limit of models with terms continuous during each time
+step**, with the same schedule and the same locations of the coupling terms, for any coupling terms
+`V`: the coupling terms are averaged over short windows (`NonMarkovianLimit.stepAverage`), and the
+evolutions with the averages of `V` converge to the evolution with `V`. The matrices allowed as a
+term of the system Hamiltonian at a location are those of a `*`-subalgebra. -/
+theorem IsRegular.exists_tendsto_dysonExp_of_isTerm (hM : M.IsRegular)
+    (hI : ∀ l, ∃ S : StarSubalgebra ℂ (Matrix (I.O l × I.Y l) (I.O l × I.Y l) ℂ),
+      ∀ N, I.IsTerm l N ↔ N ∈ S) :
+    ∃ M' : ℕ → HamModel I H r,
+      (∀ n, (M' n).IsStepwise ∧ (M' n).steps = M.steps ∧ (M' n).time = M.time ∧
+        (M' n).cloc = M.cloc ∧ ∀ a, (M' n).hSB a = stepAverage (M.hSB a) M.steps n) ∧
+      ∀ {r' : ℕ} {V : Fin r' → ℝ → CoherentTower.Op I.X H},
+        (∀ a, IntegrableOn (V a) (Set.Icc 0 (M.steps : ℝ))) →
+        Tendsto (fun n => dysonExp (fun s => (M' n).HS s + matB 1 ((M' n).HB s) +
+          ∑ a, stepAverage (V a) M.steps n s) M.steps) atTop
+          (𝓝 (dysonExp (fun s => M.HS s + matB 1 (M.HB s) + ∑ a, V a s) M.steps)) := by
+  choose S hS using hI
+  choose kn h1 h2 h3 h4 h5 using fun l p => exists_continuous_cellDyson_eq (S l)
+    (M.k_isHermitian l p) (hM.k_integrable l p) fun s => (hS l _).1 (M.k_isTerm l p s)
+  have hst := fun n => hM.isStepwise_average (h1 := fun l p => h1 l p n)
+    (h3 := fun l p s => (hS l _).2 (h3 l p n s)) (h4 := fun l p => h4 l p n)
+    (fun l p => h2 l p n) n
+  exact ⟨_, fun n => ⟨hst n, rfl, rfl, rfl, fun _ => rfl⟩, fun hV => hM.tendsto_dysonExp
+    (fun n => (hst n).isRegular) (fun _ => rfl) (fun _ => rfl) h5
+    (tendsto_integral_norm_stepAverage_sub hM.HB_integrable) hV
+    (fun n a => (isStepwiseContinuous_stepAverage (hV a) n).integrableOn)
+    fun a => tendsto_integral_norm_stepAverage_sub (hV a)⟩
+
 /-- **The evolution of a model with integrable terms is a limit of evolutions of models with terms
 continuous during each time step**, with the same schedule, the same locations of the coupling terms
 and the same bound `η` on the coupling terms. The matrices allowed as a term of the system
@@ -111,14 +140,13 @@ theorem IsRegular.exists_tendsto_evolution_of_isTerm (hM : M.IsRegular)
       (∀ n, (M' n).IsStepwise ∧ (M' n).steps = M.steps ∧ (M' n).time = M.time ∧
         (M' n).cloc = M.cloc ∧ ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) (M' n).steps, ‖(M' n).hSB a s‖ ≤ η) ∧
       Tendsto (fun n => (M' n).evolution) atTop (𝓝 M.evolution) := by
-  choose S hS using hI
-  choose kn h1 h2 h3 h4 h5 using fun l p => exists_continuous_cellDyson_eq (S l)
-    (M.k_isHermitian l p) (hM.k_integrable l p) fun s => (hS l _).1 (M.k_isTerm l p s)
-  exact ⟨fun n => M.average (fun l p => kn l p n) (fun l p => h1 l p n)
-    (fun l p s => (hS l _).2 (h3 l p n s)) (fun l p => h4 l p n) n,
-    fun n => ⟨hM.isStepwise_average (fun l p => h2 l p n) n, rfl, rfl, rfl,
-      fun a s _ => norm_hSB_average_le hη n a s⟩,
-    hM.tendsto_evolution_average (fun n l p => h2 l p n) h5⟩
+  obtain ⟨M', h1, h2⟩ := hM.exists_tendsto_dysonExp_of_isTerm hI
+  refine ⟨M', fun n => ⟨(h1 n).1, (h1 n).2.1, (h1 n).2.2.1, (h1 n).2.2.2.1, fun a s _ => ?_⟩, ?_⟩
+  · rw [(h1 n).2.2.2.2 a]
+    exact norm_stepAverage_le n ((norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩))
+      (fun s hs => hη a s (Set.Ico_subset_Icc_self hs)) s
+  · refine (h2 hM.hSB_integrable).congr fun n => ?_
+    simp only [evolution, (h1 n).2.1, (h1 n).2.2.2.2]
 
 /-- **A closed condition on the evolution that holds for all models with terms continuous during
 each time step**, with the schedule and the locations of the coupling terms of `M` and coupling

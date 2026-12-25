@@ -30,7 +30,8 @@ Hamiltonian.
   continuous in the terms for the `L¹` norm.
 * `QHam.tendsto_integral_norm_of_entries`: `L¹` convergence of matrices from the entries.
 * `HamNoise.HamModel.IsRegular.tendsto_evolution`: the evolution is continuous in the terms of the
-  model for the `L¹` norm.
+  model for the `L¹` norm; `HamNoise.HamModel.IsRegular.tendsto_dysonExp`: the same with any
+  coupling terms.
 * `HamNoise.HamModel.IsRegular.tendsto_evolution_average`: the limit for a given approximation of
   the terms of the system Hamiltonian.
 
@@ -225,19 +226,26 @@ theorem IsRegular.tendsto_HS (hM : M.IsRegular) {M' : ℕ → HamModel I H r}
     · exact h l _ _ _
     · simp
 
-/-- **Stability of the evolution of a model**: models with the time steps and the schedule of `M`
-whose terms converge to those of `M` in `L¹` have evolutions that converge to that of `M`. -/
-theorem IsRegular.tendsto_evolution (hM : M.IsRegular) {M' : ℕ → HamModel I H r}
+/-- **Stability of the evolution with given coupling terms**: let models with the time steps and the
+schedule of `M` have system Hamiltonians and Hamiltonians of the bath that converge to those of `M`
+in `L¹`, and let the coupling terms `Vn n a` converge to `V a` in `L¹`. Then the evolutions
+converge. The coupling terms are any integrable operators; they need not be those of the models. -/
+theorem IsRegular.tendsto_dysonExp (hM : M.IsRegular) {M' : ℕ → HamModel I H r}
     (hM' : ∀ n, (M' n).IsRegular) (hs : ∀ n, (M' n).steps = M.steps)
     (ht : ∀ n, (M' n).time = M.time)
     (h : ∀ l p a b, Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖(M' n).k l p s a b - M.k l p s a b‖)
       atTop (𝓝 0))
     (hB : Tendsto (fun n => ∫ s in (0 : ℝ)..M.steps, ‖(M' n).HB s - M.HB s‖) atTop (𝓝 0))
-    (hSB : ∀ a, Tendsto (fun n => ∫ s in (0 : ℝ)..M.steps, ‖(M' n).hSB a s - M.hSB a s‖) atTop
-      (𝓝 0)) :
-    Tendsto (fun n => (M' n).evolution) atTop (𝓝 M.evolution) := by
+    {r' : ℕ} {V : Fin r' → ℝ → CoherentTower.Op I.X H}
+    {Vn : ℕ → Fin r' → ℝ → CoherentTower.Op I.X H}
+    (hV : ∀ a, IntegrableOn (V a) (Set.Icc 0 (M.steps : ℝ)))
+    (hVn : ∀ n a, IntegrableOn (Vn n a) (Set.Icc 0 (M.steps : ℝ)))
+    (hVl : ∀ a, Tendsto (fun n => ∫ s in (0 : ℝ)..M.steps, ‖Vn n a s - V a s‖) atTop (𝓝 0)) :
+    Tendsto (fun n => dysonExp (fun s => (M' n).HS s + matB 1 ((M' n).HB s) + ∑ a, Vn n a s)
+      M.steps) atTop (𝓝 (dysonExp (fun s => M.HS s + matB 1 (M.HB s) + ∑ a, V a s) M.steps)) := by
   rcases subsingleton_or_nontrivial (CoherentTower.Op I.X H) with hA | hA
-  · simp only [Subsingleton.elim _ M.evolution]
+  · rw [tendsto_congr fun n => Subsingleton.elim _
+      (dysonExp (fun s => M.HS s + matB 1 (M.HB s) + ∑ a, V a s) M.steps)]
     exact tendsto_const_nhds
   have hII : ∀ {E : Type _} [NormedAddCommGroup E] {f : ℝ → E},
       IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → IntervalIntegrable f volume 0 M.steps :=
@@ -246,10 +254,9 @@ theorem IsRegular.tendsto_evolution (hM : M.IsRegular) {M' : ℕ → HamModel I 
     hs n ▸ (hM' n).HB_integrable
   have hBi := hII (integrableOn_matB_one (X := I.X) hM.HB_integrable)
   have hBn := fun n => hII (integrableOn_matB_one (X := I.X) (hBr n))
-  simp only [evolution, hs]
   refine tendsto_dysonExp_add_sum (Nat.cast_nonneg _) hM.intervalIntegrable_HS hBi
-    (fun a => hII (hM.hSB_integrable a)) (fun n => hs n ▸ (hM' n).intervalIntegrable_HS) hBn
-    (fun n a => hII (hs n ▸ (hM' n).hSB_integrable a)) (hM.tendsto_HS hM' ht h) ?_ hSB
+    (fun a => hII (hV a)) (fun n => hs n ▸ (hM' n).intervalIntegrable_HS) hBn
+    (fun n a => hII (hVn n a)) (hM.tendsto_HS hM' ht h) ?_ hVl
   let ψ : (H →L[ℂ] H) →L[ℂ] CoherentTower.Op I.X H :=
     ⟨⟨⟨matB 1, matB_add_right 1⟩, fun c E => matB_smul_right c 1 E⟩, continuous_matB_right 1⟩
   have h0 := hB.const_mul ‖ψ‖
@@ -263,6 +270,21 @@ theorem IsRegular.tendsto_evolution (hM : M.IsRegular) {M' : ℕ → HamModel I 
     map_sub ψ ((M' n).HB s) (M.HB s)
   rw [← hsub]
   exact ψ.le_opNorm _
+
+/-- **Stability of the evolution of a model**: models with the time steps and the schedule of `M`
+whose terms converge to those of `M` in `L¹` have evolutions that converge to that of `M`. -/
+theorem IsRegular.tendsto_evolution (hM : M.IsRegular) {M' : ℕ → HamModel I H r}
+    (hM' : ∀ n, (M' n).IsRegular) (hs : ∀ n, (M' n).steps = M.steps)
+    (ht : ∀ n, (M' n).time = M.time)
+    (h : ∀ l p a b, Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖(M' n).k l p s a b - M.k l p s a b‖)
+      atTop (𝓝 0))
+    (hB : Tendsto (fun n => ∫ s in (0 : ℝ)..M.steps, ‖(M' n).HB s - M.HB s‖) atTop (𝓝 0))
+    (hSB : ∀ a, Tendsto (fun n => ∫ s in (0 : ℝ)..M.steps, ‖(M' n).hSB a s - M.hSB a s‖) atTop
+      (𝓝 0)) :
+    Tendsto (fun n => (M' n).evolution) atTop (𝓝 M.evolution) := by
+  simp only [evolution, hs]
+  exact hM.tendsto_dysonExp hM' hs ht h hB hM.hSB_integrable
+    (fun n => hs n ▸ (hM' n).hSB_integrable) hSB
 
 /-- **The evolution of a model with integrable terms is the limit of the evolutions of its
 averages**, for terms `kn n` of the system Hamiltonian, continuous during the step, with the

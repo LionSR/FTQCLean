@@ -384,6 +384,25 @@ theorem norm_stepAverage_le {f : ℝ → E} {D : ℕ} (n : ℕ) {η : ℝ} (hη 
           field_simp
   · simpa using hη
 
+omit [CompleteSpace E] in
+/-- **A bound on the norm during a time step is inherited by the averages.** -/
+theorem norm_stepAverage_le_step {f : ℝ → E} {D : ℕ} (n : ℕ) {j : ℕ} {η : ℝ}
+    (hf : ∀ s ∈ Ico (0 : ℝ) 1, ‖f (j + s)‖ ≤ η) {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
+    ‖stepAverage f D n (j + s)‖ ≤ η := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans (hf 0 ⟨le_rfl, one_pos⟩)
+  have hfl : ⌊(j : ℝ) + s⌋₊ = j :=
+    Nat.floor_eq_on_Ico j _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have h1 : stepAverage f D n (j + s) =
+      stepAverage ((Ico (j : ℝ) (j + 1)).indicator f) D n (j + s) := by
+    simp only [stepAverage, hfl, indicator_indicator, inter_self]
+  rw [h1]
+  refine norm_stepAverage_le n hη (fun u _ => ?_) _
+  by_cases hu : u ∈ Ico (j : ℝ) (j + 1)
+  · rw [indicator_of_mem hu]
+    simpa using hf (u - j) ⟨by linarith [hu.1], by linarith [hu.2]⟩
+  · rw [indicator_of_notMem hu, norm_zero]
+    exact hη
+
 /-- **The averages converge to `f` in `L¹`**: `∫₀ᴰ ‖f_n - f‖ → 0`. -/
 theorem tendsto_integral_norm_stepAverage_sub {f : ℝ → E} {D : ℕ}
     (hf : IntegrableOn f (Icc 0 (D : ℝ))) :

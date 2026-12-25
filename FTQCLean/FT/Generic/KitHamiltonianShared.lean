@@ -20,6 +20,8 @@ coupling (`HamNoise.HamModel.IsRegular.evolution_mem_of_isClosed_of_isTerm`).
 
 ## Main statements
 
+* `QCoh.outDistQ_matB_one`: an operator on the bath alone that preserves norms does not change the
+  outcome distribution.
 * `HamNoise.statDist_law_le_of_isRegular`: **a bound on the statistical distance for all stepwise
   continuous models of a circuit holds for all models with integrable terms.**
 * `HamNoise.statDist_law_le_of_isRegular_of_time`: the same for any initial states and a fixed
@@ -36,6 +38,25 @@ Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5, Lemmas 15.6 and 15.7 (pp
 -/
 
 open Finset
+
+namespace QCoh
+
+open QHam CoherentTower
+
+variable {X : Type} [Fintype X] [DecidableEq X] {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H] {Out : Type} [DecidableEq Out]
+
+/-- **An operator on the bath alone that preserves norms does not change the outcome
+distribution** of the computational-basis measurement of the computer. -/
+theorem outDistQ_matB_one (f : X → Out) {E : H →L[ℂ] H} (hE : ∀ v, ‖E v‖ = ‖v‖)
+    (Ψ : StateSp X H) : outDistQ f (matB 1 E Ψ) = outDistQ f Ψ := by
+  funext o
+  unfold outDistQ
+  refine sum_congr rfl fun p _ => ?_
+  rw [matB_apply, sum_eq_single p (fun y _ hy => by rw [Matrix.one_apply_ne' hy, zero_smul])
+    (by simp), Matrix.one_apply_eq, one_smul, hE]
+
+end QCoh
 
 namespace QHam
 

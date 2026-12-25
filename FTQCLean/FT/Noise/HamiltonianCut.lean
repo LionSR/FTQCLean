@@ -26,7 +26,9 @@ the evolution of the model. For a unitary `V` they have the rates of Lemma 15.6.
 * `HamNoise.HamModel.sum_cutW`: they sum to the evolution with the operator inserted.
 * `HamNoise.HamModel.IsStepwise.cutEv_one`: without an operator it is the evolution of the model.
 * `HamNoise.HamModel.IsStepwise.isLocallyBounded_cutW`: **the bound of Lemma 15.6.**
-* `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp`: **the form of the fault paths** (eq. (15.59)).
+* `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp`: **the form of the fault paths** (eq. (15.59));
+  `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp_of_mem`: the same for coupling terms that may act
+  at several locations.
 
 The statements are for terms that are continuous on each time step.
 
@@ -159,6 +161,50 @@ theorem isLocallyBounded_cutW (hM : M.IsStepwise) (hc : c ≤ M.steps) {η : ℝ
   simp only [map_subset_map, Function.Embedding.some_apply] at h
   exact h
 
+/-- **The form of the fault paths with an operator inserted**, for coupling terms `h` with labels
+`cl` that may act at several locations. Let the terms with a label in `Ω` act at locations of `Φ`,
+let `S₁ l` and `S₂ l` be amplitudes before the last locations `l`, such that the ideal evolution of
+a location outside `Φ`, and every operator at a location of `Φ`, map the amplitudes before a
+location to those after it, and let `V` map the amplitudes `S₁` before the time step `c` to the
+amplitudes `S₂`. Then the fault-path operator of `Ω` with `V` inserted maps the states with
+amplitudes `S₁` before all locations to states with amplitudes `S₂` after them. -/
+theorem cutW_mem_tensSp_of_mem (hM : M.IsStepwise) (hI : I.IsLocal) (hc : c ≤ M.steps) {r' : ℕ}
+    {h : Fin (r' + 1) → ℝ → CoherentTower.Op I.X H}
+    (hh : ∀ a, IsStepwiseContinuous (h a) M.steps) {E : Type*} [DecidableEq E]
+    {cl : ℕ → Fin (r' + 1) → E} {Ω : Finset E} {Φ : Finset I.Loc}
+    (hΩ : ∀ j < M.steps, ∀ a, cl j a ∈ Ω → ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      h a (j + s) ∈ tensAlg H (M.badAlg Φ (M.layer j)))
+    {S₁ S₂ : List I.Loc → Submodule ℂ (I.X → ℂ)}
+    (hgood₁ : ∀ pre i l, pre ++ i :: l = I.prog → i ∉ Φ → ∀ ξ ∈ S₁ (i :: l),
+      M.idealOp i *ᵥ ξ ∈ S₁ l)
+    (hbad₁ : ∀ pre i l, pre ++ i :: l = I.prog → i ∈ Φ → ∀ A ∈ I.coup M.time i,
+      ∀ ξ ∈ S₁ (i :: l), A *ᵥ ξ ∈ S₁ l)
+    (hgood₂ : ∀ pre i l, pre ++ i :: l = I.prog → i ∉ Φ → ∀ ξ ∈ S₂ (i :: l),
+      M.idealOp i *ᵥ ξ ∈ S₂ l)
+    (hbad₂ : ∀ pre i l, pre ++ i :: l = I.prog → i ∈ Φ → ∀ A ∈ I.coup M.time i,
+      ∀ ξ ∈ S₂ (i :: l), A *ᵥ ξ ∈ S₂ l) {V : Matrix I.X I.X ℂ}
+    (hV : ∀ ξ ∈ S₁ (M.rest c), V *ᵥ ξ ∈ S₂ (M.rest c)) {Ψ : StateSp I.X H}
+    (hΨ : Ψ ∈ tensSp H (S₁ I.prog)) :
+    NonMarkovianLimit.cutW M.HS (fun s => matB 1 (M.HB s)) h cl M.steps c Ω (matB V 1) Ψ ∈
+      tensSp H (S₂ []) := by
+  rw [cutW_apply, _root_.sum_apply]
+  refine Submodule.sum_mem _ fun Ξ hΞ => ?_
+  have hsub := fun j (hj : j < M.steps) a (ha : cl j a ∈ Ξ) => hΩ j hj a (mem_powerset.1 hΞ ha)
+  have h1 := hM.stepEvolution_tprod_mem_tensSp_of_mem hI hh hsub hgood₁ hbad₁ (a := 0) (n := c)
+    (by omega) (M.rest_zero ▸ hΨ)
+  rw [Nat.zero_add] at h1
+  have h2 := matB_mul_mem_tensSp (𝒴 := ⊥) (G := V) (F' := S₂ (M.rest c)) (fun B hB ξ hξ => by
+    obtain ⟨z, rfl⟩ := Algebra.mem_bot.1 hB
+    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one, smul_mulVec]
+    exact Submodule.smul_mem _ z (hV ξ hξ)) (one_mem _) h1
+  have h3 := hM.stepEvolution_tprod_mem_tensSp_of_mem hI hh hsub hgood₂ hbad₂ (a := c)
+    (n := M.steps - c) (by omega) h2
+  rw [Nat.add_sub_cancel' hc, M.rest_steps] at h3
+  refine zsmul_mem ?_ _
+  rw [cutEvolution_apply]
+  simp only [Nat.zero_add, mul_one] at h3
+  exact h3
+
 /-- **The form of the fault paths with an operator inserted** (eq. (15.59)). Let `S₁ l` and `S₂ l`
 be amplitudes before the last locations `l`, such that the ideal evolution of a location outside
 `Φ`, and every operator at a location of `Φ`, map the amplitudes before a location to those after
@@ -177,24 +223,10 @@ theorem cutW_mem_tensSp (hM : M.IsStepwise) (hI : I.IsLocal) (hc : c ≤ M.steps
       ∀ ξ ∈ S₂ (i :: l), A *ᵥ ξ ∈ S₂ l) {V : Matrix I.X I.X ℂ}
     (hV : ∀ ξ ∈ S₁ (M.rest c), V *ᵥ ξ ∈ S₂ (M.rest c)) {Ψ : StateSp I.X H}
     (hΨ : Ψ ∈ tensSp H (S₁ I.prog)) :
-    M.cutW c Φ (matB V 1) Ψ ∈ tensSp H (S₂ []) := by
-  rw [cutW, cutW_apply, _root_.sum_apply]
-  refine Submodule.sum_mem _ fun Ξ hΞ => ?_
-  have hsub : ∀ i, some i ∈ Ξ → i ∈ Φ := fun i hi => by simpa using mem_powerset.1 hΞ hi
-  have h1 := hM.stepEvolution_tprod_mem_tensSp hI hsub hgood₁ hbad₁ (a := 0) (n := c) (by omega)
-    (M.rest_zero ▸ hΨ)
-  rw [Nat.zero_add] at h1
-  have h2 := matB_mul_mem_tensSp (𝒴 := ⊥) (G := V) (F' := S₂ (M.rest c)) (fun B hB ξ hξ => by
-    obtain ⟨z, rfl⟩ := Algebra.mem_bot.1 hB
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one, smul_mulVec]
-    exact Submodule.smul_mem _ z (hV ξ hξ)) (one_mem _) h1
-  have h3 := hM.stepEvolution_tprod_mem_tensSp hI hsub hgood₂ hbad₂ (a := c) (n := M.steps - c)
-    (by omega) h2
-  rw [Nat.add_sub_cancel' hc, M.rest_steps] at h3
-  refine zsmul_mem ?_ _
-  rw [cutEvolution_apply]
-  simp only [Nat.zero_add, mul_one] at h3
-  exact h3
+    M.cutW c Φ (matB V 1) Ψ ∈ tensSp H (S₂ []) :=
+  hM.cutW_mem_tensSp_of_mem hI hc hM.hSB_stepwise (fun _ hj _ ha _ hs => M.hSB_mem_badAlg hI
+    (Ξ := Φ.map Function.Embedding.some) (fun i hi => by simpa using hi) hj ha hs)
+    hgood₁ hbad₁ hgood₂ hbad₂ hV hΨ
 
 end IsStepwise
 

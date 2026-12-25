@@ -106,15 +106,9 @@ theorem KSpec.HamClose.statDist_bathEvolution_le {s : KSpec A Out} {k m : ℕ} {
   have h' := h H b (M.interactionPicture U) hM
     (fun a x hx => (HamNoise.HamModel.norm_interactionPicture_hSB hU a x).trans_le (hη a x hx))
     hm hT ρ
-  have hE : ∀ v, ‖U M.steps v‖ = ‖v‖ :=
-    ContinuousLinearMap.norm_map_of_mem_unitary (hU _)
   refine le_of_eq_of_le (congrArg (statDist · τ) (congrArg ρ.law (funext fun h₀ => ?_))) h'
   rw [HamNoise.HamModel.bathEvolution, mul_apply_eq_comp]
-  funext o
-  unfold outDistQ
-  refine sum_congr rfl fun p _ => ?_
-  rw [matB_apply, sum_eq_single p (fun y _ hy => by rw [Matrix.one_apply_ne' hy, zero_smul])
-    (by simp), Matrix.one_apply_eq, one_smul, hE]
+  exact outDistQ_matB_one _ (ContinuousLinearMap.norm_map_of_mem_unitary (hU _)) _
 
 end Kit
 
