@@ -12,14 +12,18 @@ import FTQCLean.FT.Sweep.DephasingBathMemory
 
 The noise period `k < 6` of the round `t` acts on the basis state `b` of the qubits as
 `e^{-iθ(b)} W(∑_s z_s(b) f_(t,s))` (`ncPeriod`), with the Weyl operators `W` of a Weyl system and
-the Ising phases `θ` of `dephasingSym`; the couplings `f_l` are arbitrary vectors, so the Weyl
-operators of different periods need not commute. The bath has a quasi-free functional with the
-operator `T ⪰ 1`. The state of the data qubits with the bath traced out (`ncBathState`) is the
-mean over a classical Gaussian field of the states with the vacuum kernel and coherent kicks of
-the field (`ncBathState_eq_mean`), by the split `T = 1 + (T − 1)` (`ThermalSplit.lean`).
+the Ising phases `θ` of `dephasingSym`; the couplings `f_l` are any vectors subject to (Q), so the
+Weyl operators of different periods need not commute. The bath has a quasi-free functional with
+the operator `T ⪰ 1`; the excess `T − 1` must have the covariance of the scale field
+(condition (T)), so the temperature is not arbitrary. The state of the data qubits with the bath
+traced out (`ncBathState`) is the mean over a classical Gaussian field of the states with the
+vacuum kernel and coherent kicks of the field (`ncBathState_eq_mean`), by the split
+`T = 1 + (T − 1)` (`ThermalSplit.lean`).
 
 This is `docs/research/noncommuting_bath_proof.md`, Theorem (paper), with the constant `160` in
-place of `96` in condition (Q).
+place of `96` in condition (Q). The constants force noise strengths of order `exp(−10^127)`
+(see the docstring of `noncommuting_bath_memory`), and no Weyl system with `H ≠ 0` is constructed
+in the library.
 -/
 
 open Finset Matrix MeasureTheory Complex HistoryState WeylDephasing SignedNoise
@@ -244,7 +248,8 @@ theorem rate_ge {q qv r : ℝ} (hq : 0 ≤ q) (h1 : qv ≤ r) (h2 : 0 ≤ r) :
     by nlinarith [mul_nonneg h2 hq, mul_nonneg hq hq, mul_nonneg (mul_nonneg h2 hq) hq]⟩
 
 open ScaleWeights in
-/-- **The memory with a Gaussian bath whose couplings need not commute, at positive temperature**
+/-- **The memory with a Gaussian bath whose couplings need not commute, with a thermal excess of
+the scale-field form (T)**
 (`docs/research/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
 
 For every `L ≥ 5000 · 128^19` there is one machine (`planeSweeper m` for the scale `m` of
@@ -267,15 +272,25 @@ Then the state of the data qubits with the bath traced out (`ncBathState`) has t
 at most `(#locations + 18 (T + 1) L²) exp(-(A / (2 β^19)) (L / (5000 · 128^20))^κ)`,
 `κ = log₁₂₈ β`, to the encoded state.
 
-This form holds for every Weyl system and quasi-free functional; no Weyl system with Weyl
-operators that do not commute is constructed in the library. The same bound for a bath that exists,
-a time-ordered circuit with a finite-dimensional bath, is `finite_bath_memory`.
+This form holds for every Weyl system and quasi-free functional. No Weyl system with `H ≠ 0` (in
+particular none whose Weyl operators do not commute) is constructed in the library, so every
+instance of this theorem available in Lean has `f = 0`; Weyl relations with `H ≠ 0` need an
+infinite-dimensional, noncommutative algebra (a Fock-space CCR system would do). The same bound
+for a bath that exists, a time-ordered circuit with a finite-dimensional bath, is
+`finite_bath_memory`.
 
 Nothing is assumed about `Im⟨f_l, f_m⟩` beyond (Q). The vacuum part of the bath is not a classical
 field: its influence is expanded in pairs of locations, and the decoupled bath is realized by
 unitaries on a finite-dimensional space (`VacuumRealization.lean`), not assumed. Not covered:
 baths violating (Q); a thermal excess not of the scale form of (T); noise in the idle period of
-the data; couplings other than pure dephasing. -/
+the data; couplings other than pure dephasing. By (Q), `‖f_l‖ ≤ q_v / √160`.
+
+**Scale.** `boxRatio = 128^20` and `boxConst τ` contains `exp(4 (1 + boxRatio³))`, with
+`boxRatio³ = 2^420`. So the condition `4 · 2^308 · boxConst τ ≤ e^{A/2}` forces
+`A ≳ 2^423 ≈ 10^127`, and then `(1 + P)^(boxRatio³) − 1 ≤ e^{−A}` forces
+`q, q_v ≲ e^{−A} / 2^420`: the noise strengths are of order `exp(−10^127)`. The theorem asserts
+that a threshold exists; it gives no physical value of it (compare `KickMemory.lean`). The excess
+`T − 1` of (T) is then astronomically small as well. -/
 theorem noncommuting_bath_memory {L : ℕ} [NeZero L] (hL : 5000 * 128 ^ 19 ≤ L) :
     ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
       Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
