@@ -152,10 +152,9 @@ Gottesman and Preskill, arXiv:quant-ph/0504218.
 (Aharonov and Ben-Or, Sections 2.8 and 8), for example small systematic rotations or amplitude
 damping, and the local noise of Aliferis, Gottesman and Preskill, Section 11, where a sum of fault
 paths has a small norm. The discarded ancillas are in basis states `ks`, on which the operators may
-depend, but no operator acts on them coherently after they are discarded. That
-isometric interactions give `∑ Vᴴ V = 1`, summed over `ks`, is not stated. The encoded state at the
-start is perfect. The statement is about operators for a fixed fault set. The trace distance for the
-mixture over `Φ` is not stated. -/
+depend, but no operator acts on them coherently after they are discarded. The encoded state at the
+start is perfect. The statement is about operators for a fixed fault set; for isometries, the
+mixture over `Φ` and the trace distance see `memory_threshold` in `Mixture.lean`. -/
 theorem decouples_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
     (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
     (hw : IsLocalStochastic w fun _ => p) :
