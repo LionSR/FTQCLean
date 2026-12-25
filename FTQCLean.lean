@@ -1919,3 +1919,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitCoherentMX
 import FTQCLean.FT.Sweep.KickMemoryScale
 import FTQCLean.FT.Postselection.CoherentLogicalBias
 import FTQCLean.FT.Assumptions.DiagonalCircuitDeferred
+import FTQCLean.FT.Sweep.KickMemoryHamiltonian
