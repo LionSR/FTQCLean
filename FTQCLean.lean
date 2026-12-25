@@ -1046,6 +1046,7 @@ import FTQCLean.Stabilizer.QuantumTannerAsymptotic
 import FTQCLean.Stabilizer.QuantumTannerChecks
 import FTQCLean.Stabilizer.QuantumTannerMismatch
 import FTQCLean.Stabilizer.QuantumTannerTypes
+import FTQCLean.Stabilizer.DHLV.Decoder
 import FTQCLean.Stabilizer.QuantumTannerDecomp
 import FTQCLean.Stabilizer.QuantumTannerStall
 import FTQCLean.Stabilizer.QuantumTannerStallNoisy
