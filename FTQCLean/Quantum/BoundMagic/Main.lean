@@ -15,7 +15,8 @@ The corollary *Bound magic for every `n ≥ 3`* of Kitzinger–Eisert–Kunjwal 
 in the form of a statement about all stabilizer protocols: starting from any number of copies of
 the state `ρ_B` of `FTQCLean.Quantum.BoundMagic.Example`, every operator that a stabilizer
 protocol produces is a nonnegative multiple of an element of `B`, and on one qubit every such
-output is a stabilizer state (`B_1 = STAB_1`). Yet `ρ_B` itself is not a mixture of stabilizer states.
+output is a stabilizer state (`B_1 = STAB_1`). Yet `ρ_B` itself is not a mixture of stabilizer
+states.
 
 `BoundMagic.Reach ρ₀` is the set of (subnormalized) operators produced by stabilizer
 operations in the paper's sense (Definition of stabilizer operations): any number of copies of
