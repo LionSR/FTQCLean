@@ -641,6 +641,27 @@ theorem cwsCode_distGE_two_iff_errorGraph (G : SimpleGraph ι) [DecidableRel G.A
 
 /-! ### Additive CWS codes are stabilizer codes -/
 
+/-- If the `X` parts of the elements of a subgroup `S` of the graph state stabilizer are orthogonal
+to `C`, every `Z^w |G⟩`, `w ∈ C`, is in the code space of `S`; by dimension these states span it
+when `|C| = 2^k`. -/
+theorem codeSpace_eq_cwsCode {G : SimpleGraph ι} [DecidableRel G.Adj] {C : Finset (ι → F2)}
+    {S : StabCode ι} (hle : S ≤ StabCode.ofGraph G) (hx : ∀ P ∈ S, ∀ w ∈ C, P.x ⬝ᵥ w = 0)
+    (hcard : C.card = 2 ^ S.numLogical) : S.codeSpace = cwsCode G C := by
+  have hle_code : cwsCode G C ≤ S.codeSpace := by
+    rw [cwsCode, Submodule.span_le]
+    rintro _ ⟨w, hw, rfl⟩ P hP
+    have hcomm : Commute P (Pauli.ofZ w) := by
+      rw [Pauli.commute_iff, Symp.form_eq_add]
+      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, hx P hP w hw]
+    calc Pauli.toMatrix P *ᵥ cwsVec G w
+        = Pauli.toMatrix (P * Pauli.ofZ w) *ᵥ StabCode.graphState G := by
+          rw [cwsVec, Matrix.mulVec_mulVec, ← map_mul]
+      _ = Pauli.toMatrix (Pauli.ofZ w) *ᵥ (Pauli.toMatrix P *ᵥ StabCode.graphState G) := by
+          rw [hcomm.eq, map_mul, Matrix.mulVec_mulVec]
+      _ = cwsVec G w := by rw [StabCode.graphState_mem_codeSpace G P (hle hP)]; rfl
+  exact (Submodule.eq_of_le_of_finrank_eq hle_code
+    (by rw [finrank_cwsCode, S.finrank_codeSpace, hcard])).symm
+
 /-- When the classical binary code `C` is an `F2`-linear subspace (`0 ∈ C` and closed under `+`),
 the CWS code `cwsCode G C` is the code space of a genuine stabilizer code `S : StabCode ι`. -/
 theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj]
@@ -694,23 +715,7 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
       rw [← Fintype.card_coe C]
       exact Fintype.card_congr (Equiv.refl _)
     rw [← hWcard, Module.card_eq_pow_finrank (K := F2), ZMod.card]
-  have hle_code : cwsCode G C ≤ S.codeSpace := by
-    rw [cwsCode, Submodule.span_le]
-    rintro _ ⟨w, hw, rfl⟩ P hP
-    have hcomm : Commute P (Pauli.ofZ w) := by
-      rw [Pauli.commute_iff, Symp.form_eq_add]
-      simp [GenPauli.x_toSymp, GenPauli.z_toSymp, hP.2 w hw]
-    calc Pauli.toMatrix P *ᵥ cwsVec G w
-        = Pauli.toMatrix (P * Pauli.ofZ w) *ᵥ StabCode.graphState G := by
-          rw [cwsVec, Matrix.mulVec_mulVec, ← map_mul]
-      _ = Pauli.toMatrix (Pauli.ofZ w * P) *ᵥ StabCode.graphState G := by rw [hcomm.eq]
-      _ = Pauli.toMatrix (Pauli.ofZ w) *ᵥ
-            (Pauli.toMatrix P *ᵥ StabCode.graphState G) := by
-          rw [map_mul, Matrix.mulVec_mulVec]
-      _ = cwsVec G w := by rw [StabCode.graphState_mem_codeSpace G P hP.1]; rfl
-  have hfinrank : Module.finrank ℂ (cwsCode G C) = Module.finrank ℂ S.codeSpace := by
-    rw [finrank_cwsCode, S.finrank_codeSpace, hnum, hcard]
-  exact ⟨S, (Submodule.eq_of_le_of_finrank_eq hle_code hfinrank).symm⟩
+  exact ⟨S, codeSpace_eq_cwsCode hle_graph (fun _ hP => hP.2) (hcard.trans (by rw [hnum]))⟩
 
 /-- Additive CWS codes (where `C` is a binary linear subspace) are stabilizer codes. -/
 theorem isStabilizerCode_cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj]

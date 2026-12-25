@@ -379,103 +379,45 @@ theorem exists_localClifford_cwsCode (S : StabCode ι) :
   classical
   obtain ⟨G, hG, φ, hφ, hle⟩ := exists_localClifford_le_ofGraph S
   set T := S.mapAut φ with hTdef
-  let B : LinearMap.BilinForm F2 (ι → F2) :=
-    LinearMap.mk₂ F2 (fun x y => x ⬝ᵥ y)
-      (fun _ _ _ => add_dotProduct _ _ _)
-      (fun _ _ _ => smul_dotProduct _ _ _)
-      (fun _ _ _ => dotProduct_add _ _ _)
-      (fun _ _ _ => dotProduct_smul _ _ _)
-  have hB : B.Nondegenerate := by
-    have hl : ∀ x : ι → F2, (∀ y, x ⬝ᵥ y = 0) → x = 0 := fun x hx => funext fun i => by
-      simpa [dotProduct_single] using hx (Pi.single i 1)
-    exact ⟨hl, fun y hy => hl y fun x => by rw [dotProduct_comm]; exact hy x⟩
-  let W : Submodule F2 (ι → F2) := T.hat.map Symp.x
-  have hmemW : ∀ u, u ∈ W ↔ ∃ P ∈ T, P.x = u := fun u => by
-    constructor
-    · rintro ⟨_, ⟨P, hP, rfl⟩, rfl⟩
-      exact ⟨P, hP, rfl⟩
-    · rintro ⟨P, hP, rfl⟩
-      exact ⟨P.toSymp, toSymp_mem_hat hP, rfl⟩
-  have hmemO : ∀ w, w ∈ B.orthogonal W ↔ ∀ P ∈ T, P.x ⬝ᵥ w = 0 := fun w => by
-    rw [LinearMap.BilinForm.mem_orthogonal_iff]
-    constructor
-    · intro h P hP
-      exact h P.x ((hmemW _).2 ⟨P, hP, rfl⟩)
-    · intro h u hu
-      obtain ⟨P, hP, rfl⟩ := (hmemW u).1 hu
-      exact h P hP
-  let C : Finset (ι → F2) := Finset.univ.filter (· ∈ B.orthogonal W)
+  -- `C` is the dual of the code `W` of the `X` parts
+  let W : LinearCode F2 ι := T.hat.map Symp.x
+  let C : Finset (ι → F2) := Finset.univ.filter (· ∈ W.dual)
   have hmemC : ∀ w, w ∈ C ↔ ∀ P ∈ T, P.x ⬝ᵥ w = 0 := fun w => by
-    rw [← hmemO]
-    simp [C]
+    rw [Finset.mem_filter, LinearCode.mem_dual]
+    refine ⟨fun h P hP => h.2 _ ⟨_, toSymp_mem_hat hP, rfl⟩, fun h => ⟨Finset.mem_univ _, ?_⟩⟩
+    rintro _ ⟨_, ⟨P, hP, rfl⟩, rfl⟩
+    exact h P hP
   -- dimension of `W`: the `X` projection is injective on the classes of `T`
-  have hinj : Function.Injective (Symp.x.comp T.hat.subtype) := by
-    refine (injective_iff_map_eq_zero _).2 fun v hv => Subtype.ext ?_
-    exact eq_zero_of_mem_hat_ofGraph G (hat_mono hle v.property) hv
-  have hfinW : Module.finrank F2 W = S.rank := by
-    have hW : W = LinearMap.range (Symp.x.comp T.hat.subtype) := by
-      rw [LinearMap.range_comp, Submodule.range_subtype]
-    rw [hW, LinearMap.finrank_range_of_inj hinj]
-    exact rank_mapAut φ S
-  have hdim := LinearMap.BilinForm.finrank_add_finrank_orthogonal_of_nondegenerate hB W
-  rw [Module.finrank_fintype_fun_eq_card] at hdim
-  have hnum := S.rank_add_numLogical
-  have hfinO : Module.finrank F2 (B.orthogonal W) = S.numLogical := by omega
-  have hcard : C.card = 2 ^ S.numLogical := by
-    have : Fintype (B.orthogonal W) := Fintype.ofFinite _
-    rw [← hfinO, ← Fintype.card_of_subtype (p := fun w => w ∈ B.orthogonal W) C
-      (fun w => by simp [C]),
+  have hinj : Function.Injective (Symp.x.domRestrict T.hat) :=
+    (injective_iff_map_eq_zero _).2 fun v hv =>
+      Subtype.ext (eq_zero_of_mem_hat_ofGraph G (hat_mono hle v.property) hv)
+  have hfinW : Module.finrank F2 W = T.rank := by
+    rw [show W = _ from (LinearMap.range_domRestrict _ _).symm]
+    exact LinearMap.finrank_range_of_inj hinj
+  have hcard : C.card = 2 ^ T.numLogical := by
+    have : Fintype W.dual := Fintype.ofFinite _
+    have hdim := LinearCode.finrank_dual_add_finrank W
+    have hnum := T.rank_add_numLogical
+    rw [show T.numLogical = Module.finrank F2 W.dual by omega,
+      ← Fintype.card_of_subtype (p := fun w => w ∈ W.dual) C (fun w => by simp [C]),
       Module.card_eq_pow_finrank (K := F2), ZMod.card]
-  -- the double orthogonal of `W` is `W`
-  have hWW : ∀ u, (∀ w ∈ C, u ⬝ᵥ w = 0) → u ∈ W := by
-    intro u hu
-    have hle' : W ≤ B.orthogonal (B.orthogonal W) := fun u hu w hw => by
-      change w ⬝ᵥ u = 0
-      rw [dotProduct_comm]
-      exact (hmemO w).1 hw |> fun h => by
-        obtain ⟨P, hP, rfl⟩ := (hmemW u).1 hu
-        exact h P hP
-    have hdim' := LinearMap.BilinForm.finrank_add_finrank_orthogonal_of_nondegenerate hB
-      (B.orthogonal W)
-    rw [Module.finrank_fintype_fun_eq_card] at hdim'
-    have heq : W = B.orthogonal (B.orthogonal W) :=
-      Submodule.eq_of_le_of_finrank_eq hle' (by omega)
-    rw [heq, LinearMap.BilinForm.mem_orthogonal_iff]
-    intro w hw
-    change w ⬝ᵥ u = 0
-    rw [dotProduct_comm]
-    exact hu w ((hmemC w).2 ((hmemO w).1 hw))
   refine ⟨G, hG, C, φ, hφ, (hmemC 0).2 fun P _ => dotProduct_zero _, fun w₁ h₁ w₂ h₂ =>
     (hmemC _).2 fun P hP => by
-      rw [dotProduct_add, (hmemC w₁).1 h₁ P hP, (hmemC w₂).1 h₂ P hP, add_zero], hcard, ?_, ?_⟩
-  · intro P
-    constructor
-    · intro hP
-      exact ⟨hle hP, fun w hw => (hmemC w).1 hw P hP⟩
-    · rintro ⟨hPG, hPC⟩
-      obtain ⟨Q, hQ, hQP⟩ := (hmemW P.x).1 (hWW P.x hPC)
-      have hsymp : Q.toSymp = P.toSymp := by
-        have h0 := eq_zero_of_mem_hat_ofGraph G
-          (sub_mem (toSymp_mem_hat (hle hQ)) (toSymp_mem_hat hPG))
-          (by rw [map_sub, GenPauli.x_toSymp, GenPauli.x_toSymp, hQP, sub_self])
-        exact sub_eq_zero.1 h0
-      rw [← (ofGraph G).eq_of_toSymp_eq (hle hQ) hPG hsymp]
-      exact hQ
-  · have hle_code : CWS.cwsCode G C ≤ T.codeSpace := by
-      rw [CWS.cwsCode, Submodule.span_le]
-      rintro _ ⟨w, hw, rfl⟩ P hP
-      have hcomm : Commute P (Pauli.ofZ w) := by
-        rw [Pauli.commute_iff, Symp.form_eq_add]
-        simp [GenPauli.x_toSymp, GenPauli.z_toSymp, (hmemC w).1 hw P hP]
-      calc Pauli.toMatrix P *ᵥ CWS.cwsVec G w
-          = Pauli.toMatrix (P * Pauli.ofZ w) *ᵥ graphState G := by
-            rw [CWS.cwsVec, Matrix.mulVec_mulVec, ← map_mul]
-        _ = Pauli.toMatrix (Pauli.ofZ w * P) *ᵥ graphState G := by rw [hcomm.eq]
-        _ = Pauli.toMatrix (Pauli.ofZ w) *ᵥ (Pauli.toMatrix P *ᵥ graphState G) := by
-            rw [map_mul, Matrix.mulVec_mulVec]
-        _ = CWS.cwsVec G w := by rw [graphState_mem_codeSpace G P (hle hP)]; rfl
-    refine (Submodule.eq_of_le_of_finrank_eq hle_code ?_).symm
-    rw [CWS.finrank_cwsCode, T.finrank_codeSpace, hTdef, numLogical_mapAut, hcard]
+      rw [dotProduct_add, (hmemC w₁).1 h₁ P hP, (hmemC w₂).1 h₂ P hP, add_zero],
+    by rw [hcard, hTdef, numLogical_mapAut], fun P =>
+      ⟨fun hP => ⟨hle hP, fun w hw => (hmemC w).1 hw P hP⟩, fun ⟨hPG, hPC⟩ => ?_⟩,
+    CWS.codeSpace_eq_cwsCode hle (fun P hP w hw => (hmemC w).1 hw P hP) hcard⟩
+  -- the `X` part of `P` is in the double dual of `W`, so it is that of an element of `T`
+  have hPW : P.x ∈ W := by
+    rw [← LinearCode.dual_dual W, LinearCode.mem_dual]
+    exact fun w hw => by
+      rw [dotProduct_comm]
+      exact hPC w (Finset.mem_filter.2 ⟨Finset.mem_univ _, hw⟩)
+  obtain ⟨_, ⟨Q, hQ, rfl⟩, hQP⟩ := hPW
+  have hsymp : Q.toSymp = P.toSymp := sub_eq_zero.1 (eq_zero_of_mem_hat_ofGraph G
+    (sub_mem (toSymp_mem_hat (hle hQ)) (toSymp_mem_hat hPG)) (by rw [map_sub, hQP]; simp))
+  rw [← (ofGraph G).eq_of_toSymp_eq (hle hQ) hPG hsymp]
+  exact hQ
 
 /-- **Every stabilizer code is equivalent to a codeword stabilized graph code under a local
 Clifford unitary**: a Clifford unitary whose conjugation action is a local Clifford operation
