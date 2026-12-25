@@ -255,7 +255,7 @@ these steps are the leak seeds.
   Centring the gaps destroys the slow growth.
 - **Structure** (n = 6, c = 1): at level j ≥ 4 there are exactly 8 recessing anyons per
   sub-pattern. Each recedes in lock step with its partner: the gap grows by 2 per step, for
-  ≈ 0.13·d steps starting from gap d ≈ 0.04·6^j·… (d = 43 at l = 4, 259 at l = 5).
+  ≈ 0.13·d steps starting from gap d ≈ 6^j/30 (d = 43 at l = 4, 259 at l = 5).
 
 Conclusion: pre-turn recession of facing ends is intrinsic to the Gerrymandered mechanism at
 v = ∞. A recession lasts a constant fraction (≈ 0.13) of the gap, so it lies inside one light
