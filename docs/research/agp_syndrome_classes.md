@@ -111,3 +111,38 @@ operator norm of Y0 + Y1          : 0.2     (quadrature bound 0.1414)
 on (|00>+|01>)/sqrt2              : 0.2     (quadrature 0.1414)
 on |00>                           : 0.1414  (quadrature 0.1414)
 ```
+
+## Numbers for a Steane CNOT exRec (`agp_syndrome_classes/steane_classes.py`)
+
+**Model** (simplified, stated in the script).
+- Blocks `A, B`. The exRec is: leading ECs, transversal `CNOT A → B`, trailing ECs.
+- Steane EC once per type, with ideal ancilla preparation and Pauli-frame correction.
+- Faults at every data–ancilla CNOT (15 Paulis), every ancilla measurement (an outcome flip) and
+  every gadget CNOT (15 Paulis). There are no storage faults: 119 locations, 1001 single Pauli
+  faults.
+- Codeword input. No single fault is malignant (checked).
+- The class of a pair is the shift of the 8 recorded 3-bit syndromes.
+
+| quantity | value |
+|---|---|
+| malignant location pairs | 3633 |
+| malignant Pauli pairs `T` | 138747 |
+| `B_lead` (a fault in a leading EC) | 95424 (68.8 %) |
+| remaining pairs | 43323, in 1576 classes |
+| `M₀` (no trailing-syndrome shift) | 2016, the largest class |
+| `(Σ_c M_c²)^{1/2}` over the remaining pairs | 3994 |
+| gain of the valid form, `T / (B_lead + (Σ M_c²)^{1/2})` | **1.40** |
+| gain of the invalid form of (80) (all pairs, all records), `T / (Σ M_c²)^{1/2}` | 29.4 |
+
+**Reading.**
+- The valid form improves the amplitude threshold `η₀` of the Lemma 10 bound by a factor
+  `1.4`, which is `≈ 2` in `ε = η²`.
+- Even the invalid form gains only `29`, capped by the invisible class (`M₀ = 2016`, against
+  `T / M₀ ≈ 69`).
+- Under the same simplifications the stochastic threshold `1/T` and the coherent threshold
+  `≈ 1/(e · 1.4⁻¹ T)²` in `ε` are still separated by a factor of order `T`.
+
+**Not modelled.**
+- Ancilla preparation and verification faults, storage faults, and inputs with errors in the
+  leading EC. All of them make `B_lead` larger.
+- So `1.40` is an upper estimate of the gain in this model.
