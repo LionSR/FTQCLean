@@ -10,7 +10,8 @@ import Mathlib.RingTheory.PowerSeries.Expand
 /-!
 # Rains' certificate for every `t`: the coefficients of `(1 − X²)^{−(2t+1)}`
 
-* `coeff_invOneSubSq`: `[X^{2l}] (1 − X²)^{−(2t+1)} = C(2t + l, 2t)`, and the odd coefficients are `0`.
+* `coeff_invOneSubSq`: `[X^{2l}] (1 − X²)^{−(2t+1)} = C(2t + l, 2t)`, and the odd coefficients
+  are `0`.
 -/
 
 open Finset PowerSeries
