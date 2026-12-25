@@ -169,6 +169,19 @@ them with \leanid{HTower.hback_add}. A direct \texttt{decide} over all words had
 The other choices of attempt differ only in their labels, so placement covers them, as in the first
 probe. The estimate above stands.
 
+\paragraph{Design of the Born semantics.} A step \texttt{sel q c} of \leanid{AGP.AStep} exchanges
+two wires, and a step \texttt{fix q f g} applies a Pauli operator; both are noiseless and are
+chosen by the record. The Born semantics does not need a program that depends on the record.
+Instead, the Kraus product of \leanid{STower.skprod} gets, between its locations, unitaries
+$U_k(\rho)$ that depend on the record $\rho$: the matrix of the exchange of two wires, which
+permutes the computational basis, and the Pauli matrix of the correction. The probability of $\rho$
+is $\sum_u|(K_\rho)_{u,0}|^2$, as in \leanid{ATower.sum_adaptive_recDist}. These unitaries consume
+no record bit. If each $U_k$ depends only on the records of the locations before it, the chain of
+\texttt{ATower.chain\_take} goes through, since $U_k(\rho)^\dagger U_k(\rho)=1$. Then the Born
+probabilities sum to one. The bridge to \leanid{AGP.arun} is the one of the static circuits, with
+two more facts: an exchange of wires conjugates every later location to the location on the
+exchanged wires, and a Pauli matrix moves the phase point by its words.
+
 A second route was considered and dropped: identities $K_g(\rho)V=a(\rho)VG$ for an encoding
 isometry $V$. The library has no induction of this kind. The estimate for it is $1400$ to $2500$
 lines for (b), against $1000$ to $1600$ lines along the Heisenberg picture.
