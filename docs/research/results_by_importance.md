@@ -926,8 +926,9 @@ and none of this has been refereed.
    (kernel `decide` on signed permutations), a semi-Clifford gate is diagonal up to Clifford gates
    (`IsSemiClifford.exists_isDiag`, ZCC Proposition 1), so a semi-Clifford gate of `C₃` has its
    inverse in `C₃` (`inv_mem_hierarchy_three`). Semi-Clifford is taken in its weakest reading (one
-   maximal abelian Pauli subgroup mapped into Paulis), so the refutation covers Beigi–Shor's
-   Definition 1.2. A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
+   maximal abelian Pauli subgroup mapped into Paulis); Beigi–Shor's Definition 1.2 implies it by an
+   order argument (an abelian Pauli subgroup has order at most `4·2ⁿ`) that is not formalized.
+   A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
    generalized semi-Clifford conjecture (open only for `n = 4`, `k ≥ 5`) are not treated.
 
 17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
