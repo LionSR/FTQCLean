@@ -48,7 +48,8 @@ theorem anyons_iterate_eq_empty_of_le {L : ℤ} {E : Finset ℤ} {τ t : ℕ}
 coarsened pattern and empty zones, and `1 - ε` bounds the background event under the forced rates
 (`hBG`). -/
 theorem prob_not_decoded (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
-    {N R B D T m : ℕ} {s : ℤ} (hmN : m * width n l R B ≤ N) (hN2 : 2 * width n l R B ≤ N) (hTK : T ≤ tau n K) (hs0 : 0 ≤ s)
+    {N R B D T m : ℕ} {s : ℤ} (hmN : m * width n l R B ≤ N) (hN2 : 2 * width n l R B ≤ N)
+    (hTK : T ≤ tau n K) (hs0 : 0 ≤ s)
     (hD1 : (n : ℤ) ^ K + 2 * T + 3 ≤ D + 1) (hD2 : s + 2 * T + 3 ≤ D + 1)
     (hB : s + 2 * T + 3 ≤ B + 1) (hR : 4 * (n : ℤ) ^ l + 2 * T + 3 ≤ R + B)
     {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) {p ε : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
@@ -125,7 +126,8 @@ theorem prob_not_decoded (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
 windows holding the pattern lies in `[1/2, 1]` and the background event fails with probability at
 most `1/4`. Here `f = p^{|coarse|} (1-p)^{|zone|}`. -/
 theorem prob_not_decoded_ge (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
-    {N R B D T m : ℕ} {s : ℤ} (hmN : m * width n l R B ≤ N) (hN2 : 2 * width n l R B ≤ N) (hTK : T ≤ tau n K) (hs0 : 0 ≤ s)
+    {N R B D T m : ℕ} {s : ℤ} (hmN : m * width n l R B ≤ N) (hN2 : 2 * width n l R B ≤ N)
+    (hTK : T ≤ tau n K) (hs0 : 0 ≤ s)
     (hD1 : (n : ℤ) ^ K + 2 * T + 3 ≤ D + 1) (hD2 : s + 2 * T + 3 ≤ D + 1)
     (hB : s + 2 * T + 3 ≤ B + 1) (hR : 4 * (n : ℤ) ^ l + 2 * T + 3 ≤ R + B)
     {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) {p ε : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
