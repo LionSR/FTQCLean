@@ -855,18 +855,50 @@ of Pauli frames.
 *Claim.* For every `δ > 0` there is a threshold for `λ`, and the failure probability goes to zero faster
 than any power of `L`.
 
-*Argument.* Choose `0 < ε < δ` and `η_k = c η Q^(-εk)` with `∑ η_k ≤ η`.
+*Proof.* Distances are in the maximum norm on space-time, and `Nr(ρ)` means "within the distance `ρ`".
+Let `g_{i,c}` be independent standard Gaussian variables, for the scales `i = 0, 1, …, J-1` and the
+locations `c`, and `φ_i(l) = λ 128^(-δi) ∑_c w_i(l,c) g_{i,c}` with `∑_c w_i(l,c)² ≤ 1`, and `w_i(l,c) = 0`
+if `l` and `c` have a distance larger than `128^i / 4`. Let `u_l` be independent uniform variables in
+`[0,1]`. The location `l` is faulty if `u_l < sin² φ(l)`, `φ = ∑_i φ_i`. So given `φ`, the faults are
+independent. The Pauli error at a faulty location has any distribution.
 
-1. If `|φ_k| ≤ η_k` for all `k` near `s`, then `|φ_s| ≤ η`, and the error is dominated by an independent
-   one with probability `η²`. Otherwise treat `s` as faulty.
-2. The probability that `|φ_k| > η_k` somewhere near a box of size `Q^k` is at most
-   `b_k = C exp(-c² (η/λ)² Q^(2(δ-ε)k) / 2)`, up to powers of `Q^k` if `φ_k` is not constant on cells.
-3. Let `P_k` be the probability that a box of size `Q^k` has a chunk of level `k`, as in Statement 16,
-   from the independent errors and `φ_0, …, φ_k`. Either `φ_k` is large near the box, or there are two
-   distant chunks of level `k-1` from `φ_0, …, φ_{k-1}`. These two are independent, because the fields
-   have a finite range. So `P_k ≤ b_k + Q^6 P_{k-1}²`.
-4. For large `η/λ` this gives `P_k ≤ exp(-a μ^k)` with `μ > 1`. The decoder of Statement 16 corrects all
-   errors without a chunk of high level, for any reason of the errors. So this part needs no new proof.
+1. *Large fields.* Put `θ = 128^(-δ/2)` and `η_i = η (1-θ) θ^i`, so that `∑ η_i ≤ η`. Let `H_i(l)` be the
+   event `|φ_i(l)| > η_i`, and add `u_l < η²` to `H_0(l)`. If `l` is faulty, some `H_i(l)` holds: otherwise
+   `|φ(l)| ≤ η` and `u_l ≥ η² ≥ sin² φ(l)`.
+2. *Tail bound.* `φ_i(l)` is Gaussian with variance at most `λ² 128^(-2δi)`, so `|φ_i(l)| > η_i` has
+   probability at most `2 exp(-X 128^(δi))`, `X = η² (1-θ)² / (2λ²)`. Let `β = 128^κ`, `κ = min(δ, 1/12)`,
+   so `β ≤ 3/2`. As `i ≤ β^i / (β-1)`, for a small `λ`, depending on `δ` and `A` only, and
+   `η² = 2^(-85) exp(-A)`:
+
+   (H) `P(H_i(l)) ≤ 2^(-42i-84) exp(-A β^i)` for all `i`.
+3. *Bad points.* `B_0(u)`: `H_0(l)` holds for some `l` in `Nr(2)` of `u`. `B_{j+1}(u)`: either `H_{j+1}(l)`
+   holds for some `l` in `Nr(4064 · 128^j)` of `u`, or `B_j(u)` holds, and `B_j(v)` for some `v` in
+   `Nr(4032 · 128^j)` but not in `Nr(64 · 128^j)` of `u`.
+4. *Independence.* `B_j(u)` depends only on the variables `g_{i,c}`, `u_c` with `c` in `Nr(32 · 128^j)` of `u`.
+   For `j = 0` this is clear. For `j+1` the variables are within `4064 · 128^j + 128^(j+1)/4 = 32 · 128^(j+1)`
+   in the first case and within `(4032 + 32) · 128^j` in the second. If `v` is not in
+   `Nr(64 · 128^j)` of `u`, no variable is near both, so `B_j(u)` and `B_j(v)` are independent.
+5. *Recursion.* At most `2^(23+21j)` locations are in `Nr(32 · 128^j)` of a point, and at most
+   `2^(39+21j)` points in `Nr(4032 · 128^j)`. With `P_j = max_u P(B_j(u))`
+
+   `P_{j+1} ≤ 2^(23+21(j+1)) max_l P(H_{j+1}(l)) + 2^(39+21j) P_j²`,
+
+   and (H) gives `P_j ≤ 2^(-21j-60) exp(-A β^j)` for `A ≥ 2` by induction: both terms are at most half
+   of the bound, the second because `2 exp(-2Aβ^j) ≤ exp(-A β^(j+1))` for `β ≤ 3/2`, `Aβ^j ≥ 2`.
+6. *Decoder.* `BoxHierarchy.lean` removes from the set `E` of error points, for `j = 0, 1, …`, every point
+   `u` without another remaining point between the distances `64 · 128^j` and `4032 · 128^j`. If nothing
+   remains after `m+1` levels, the machine of Statement 16 corrects the errors (`hierarchy_rest`,
+   `planeSweeper_corrects`), `5000 · 128^m ≤ L`. By induction, if `u` remains after `j` levels, then
+   `B_j(u)` holds, or `H_i(l)` for some `i > j` and some `l` in `Nr(32 · 128^j)` of `u`. For the step, take the
+   point `v` that keeps `u`. If both `B_j(u)` and `B_j(v)` hold, `B_{j+1}(u)` holds. Otherwise there is a
+   large field of a scale `i > j` in `Nr(4064 · 128^j)` of `u`; for `i = j+1` this is again `B_{j+1}(u)`.
+7. *Result.* The memory fails only if `B_{m+1}(u)` for some point `u`, or `H_i(l)` for some `i > m+1` and
+   some `l`. So the failure probability is at most `(T+1) L² exp(-A β^(m+1))`, and `β^(m+1) ≥ (L/5000)^κ`.
+
+*Which tools of the library are used.* The deterministic part is there: the levels `rest` and the
+sweeping machine. The recursions of the library (`SignedNoise`, `ClusterGrowth`, `css_channel_le`,
+`Counting`) need a weight `p^|Q|` for every set `Q` of faults. Here it is false: a large fluctuation
+gives many faults together. So the recursion of steps 3 to 5 is new, and also the noise.
 
 *Why this does not contradict the no-go of Statement 27 or arXiv:2604.18968.* A classical field commutes
 with itself. A quantum field also has a commutator, which gives interactions of the qubits with each
