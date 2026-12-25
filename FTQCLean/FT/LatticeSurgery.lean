@@ -398,6 +398,31 @@ namespace LatticeSurgery
 
 /-! ### Part 1: General Algebraic Stabilizer Merge & Split -/
 
+section Eigen
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- `P_m v = (v + (-1)^m P v) / 2`. -/
+theorem measProj_mulVec (P : Pauli ι) (m : F2) (v : (ι → F2) → ℂ) :
+    Pauli.measProj P m *ᵥ v =
+      (1 / 2 : ℂ) • (v + (-1 : ℂ) ^ m.val • (Pauli.toMatrix P *ᵥ v)) := by
+  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl
+  · simp [Pauli.signed_zero]
+  · simp [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, show (1 : F2).val = 1 from rfl]
+
+/-- Measuring `P` with outcome `m` on an eigenvector of eigenvalue `(-1)^c` keeps it if
+`c = m` and annihilates it otherwise. -/
+theorem measProj_mulVec_of_eigen {P : Pauli ι} {v : (ι → F2) → ℂ} {c : F2}
+    (h : Pauli.toMatrix P *ᵥ v = ((-1 : ℂ) ^ c.val) • v) (m : F2) :
+    Pauli.measProj P m *ᵥ v = if c = m then v else 0 := by
+  rw [measProj_mulVec, h]
+  ext t
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
+    simp [show (1 : F2).val = 1 from rfl] <;> ring
+
+end Eigen
+
 section TwoBlock
 
 variable {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
@@ -586,6 +611,22 @@ theorem tensorSum_mem_codeSpace_sumBlock [DecidableEq ι₁] [DecidableEq ι₂]
   obtain ⟨P₁, hP₁, P₂, hP₂, rfl⟩ := StabCode.mem_sumBlock.1 hP
   change Pauli.toMatrix (blockPauli P₁ P₂) *ᵥ tensorSum ψ₁ ψ₂ = tensorSum ψ₁ ψ₂
   rw [toMatrix_blockPauli_mulVec_tensorSum, h₁ P₁ hP₁, h₂ P₂ hP₂]
+
+/-- Measuring the first block. -/
+theorem measProj_blockPauli_left_mulVec_tensorSum [DecidableEq ι₁] [DecidableEq ι₂] (P : Pauli ι₁)
+    (m : F2) (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
+    Pauli.measProj (blockPauli P (1 : Pauli ι₂)) m *ᵥ tensorSum ψ₁ ψ₂ =
+      tensorSum (Pauli.measProj P m *ᵥ ψ₁) ψ₂ := by
+  simp only [measProj_mulVec, toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec,
+    tensorSum_smul_left, tensorSum_add_left]
+
+/-- Measuring the second block. -/
+theorem measProj_blockPauli_right_mulVec_tensorSum [DecidableEq ι₁] [DecidableEq ι₂] (P : Pauli ι₂)
+    (m : F2) (ψ₁ : (ι₁ → F2) → ℂ) (ψ₂ : (ι₂ → F2) → ℂ) :
+    Pauli.measProj (blockPauli (1 : Pauli ι₁) P) m *ᵥ tensorSum ψ₁ ψ₂ =
+      tensorSum ψ₁ (Pauli.measProj P m *ᵥ ψ₂) := by
+  simp only [measProj_mulVec, toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec,
+    tensorSum_smul_right, tensorSum_add_right]
 
 end TwoBlock
 
@@ -863,42 +904,15 @@ theorem measProj_logX_mulVec_ket (m a : F2) :
   have h2 : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = (1 / 2 : ℂ) := by
     rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, ketX, smul_smul]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rw [Pauli.signed_zero, B.logX_mulVec_ket 0]
-    simp [h2]
-  · rw [Pauli.signed_zero, B.logX_mulVec_ket 1]
-    simp only [F2.add_self, mul_one, show (0 : F2).val = 0 from rfl, pow_zero, mul_one, one_smul,
-      h2]
-    rw [add_comm]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, B.logX_mulVec_ket 0]
-    simp [show (1 : F2).val = 1 from rfl, h2]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, B.logX_mulVec_ket 1]
-    simp only [F2.add_self, mul_one, show (1 : F2).val = 1 from rfl, pow_one, mul_neg_one, neg_mul,
-      h2, neg_one_smul]
-    ext x
-    simp [Pi.add_apply, Pi.smul_apply]
-    ring
+  rw [measProj_mulVec, B.logX_mulVec_ket, ketX, smul_smul, ← h2]
+  ext t
+  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    simp [show (1 : F2).val = 1 from rfl, F2.add_self] <;> ring
 
 /-- Measurement of `Z̄` on a computational basis state `|ā⟩` projects onto `a = m`. -/
 theorem measProj_logZ_mulVec_ket (m a : F2) :
-    Pauli.measProj B.logZ m *ᵥ B.ket a = if a = m then B.ket a else 0 := by
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rw [Pauli.signed_zero, B.logZ_mulVec_ket 0]
-    simp only [show (0 : F2).val = 0 from rfl, pow_zero, one_smul, ↓reduceIte,
-      ← two_smul ℂ (B.ket 0), smul_smul]
-    norm_num
-  · rw [Pauli.signed_zero, B.logZ_mulVec_ket 1]
-    simp [show (1 : F2).val = 1 from rfl, show (1 : F2) ≠ 0 by decide]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, B.logZ_mulVec_ket 0]
-    simp [show (0 : F2) ≠ 1 by decide]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, B.logZ_mulVec_ket 1]
-    simp only [show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, neg_neg, ↓reduceIte,
-      ← two_smul ℂ (B.ket 1), smul_smul]
-    norm_num
+    Pauli.measProj B.logZ m *ᵥ B.ket a = if a = m then B.ket a else 0 :=
+  measProj_mulVec_of_eigen (B.logZ_mulVec_ket a) m
 
 /-- Action of the logical phase operator `logPhase θ` on computational basis states. -/
 theorem logPhase_mulVec_ket (θ : ℂ) (a : F2) :
@@ -922,45 +936,21 @@ theorem logT_mulVec_superpos (α β : ℂ) :
     B.logPhase_mulVec_ket]
   simp [smul_smul, mul_comm]
 
-private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
-    Pauli.measProj P 0 * Pauli.measProj P 1 = 0 := by
-  have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
-  calc Pauli.measProj P 0 * Pauli.measProj P 1
-      = (1 / 2 : ℂ) • (1 + Pauli.toMatrix P) * ((1 / 2 : ℂ) • (1 + -Pauli.toMatrix P)) := by
-        simp [Pauli.measProj, Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) •
-          ((1 + Pauli.toMatrix P) * (1 + -Pauli.toMatrix P)) := by
-        rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 :=
-        congrArg (fun M => ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • M) (by
-          rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-            Matrix.mul_neg, Matrix.mul_neg, Matrix.one_mul, hsq]
-          abel)
-    _ = 0 := smul_zero _
-
-private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
-    Pauli.measProj P 1 * Pauli.measProj P 0 = 0 := by
-  have hsq : Pauli.toMatrix P * Pauli.toMatrix P = 1 := Pauli.toMatrix_mul_self_of_isHermitian hP
-  calc Pauli.measProj P 1 * Pauli.measProj P 0
-      = (1 / 2 : ℂ) • (1 + -Pauli.toMatrix P) * ((1 / 2 : ℂ) • (1 + Pauli.toMatrix P)) := by
-        simp [Pauli.measProj, Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) •
-          ((1 + -Pauli.toMatrix P) * (1 + Pauli.toMatrix P)) := by
-        rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 :=
-        congrArg (fun M => ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • M) (by
-          rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-            Matrix.neg_mul, Matrix.one_mul, hsq]
-          abel)
-    _ = 0 := smul_zero _
-
 private theorem measProj_zero_add_one (P : Pauli ι) :
     Pauli.measProj P 0 + Pauli.measProj P 1 = 1 := by
   simp only [Pauli.measProj, Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, ← smul_add]
-  have hsum : (1 : Matrix (ι → F2) (ι → F2) ℂ) + Pauli.toMatrix P + (1 + -Pauli.toMatrix P) =
-      (2 : ℂ) • 1 := by rw [two_smul]; abel
-  rw [hsum, smul_smul]
+  rw [add_add_add_comm, add_neg_cancel, add_zero, ← two_smul ℂ, smul_smul]
   norm_num
+
+private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
+    Pauli.measProj P 0 * Pauli.measProj P 1 = 0 := by
+  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), mul_sub, mul_one,
+    Pauli.measProj_mul_self hP, sub_self]
+
+private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
+    Pauli.measProj P 1 * Pauli.measProj P 0 = 0 := by
+  rw [eq_sub_of_add_eq' (measProj_zero_add_one P), sub_mul, one_mul,
+    Pauli.measProj_mul_self hP, sub_self]
 
 /-- For any unit-modulus `θ`, `logPhase θ` is unitary on the full physical Hilbert space. -/
 theorem logPhase_mem_unitaryGroup {θ : ℂ} (hθ : star θ * θ = 1) :
@@ -1156,19 +1146,7 @@ theorem zzMerge_action_on_basis (m a b : F2) :
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  all_goals
-    simp only [Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, hZZ,
-      add_zero, zero_add, F2.add_self, show (0 : F2).val = 0 from rfl,
-      show (1 : F2).val = 1 from rfl, pow_zero, pow_one, one_smul, neg_one_smul, neg_neg,
-      show (0 : F2) ≠ 1 by decide, show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_neg_cancel,
-      smul_zero]
-  all_goals
-    rw [← two_smul ℂ (tensorSum _ _), smul_smul]
-    norm_num
+  exact measProj_mulVec_of_eigen hZZ m
 
 /-- **Logical GHZ / fanout preparation via `ZZ`-merge**: measuring `Z̄₁ ⊗ Z̄₂` with outcome `m` on
 `|ā⟩₁ ⊗ |+̄⟩₂` produces `(1/√2) |ā⟩₁ ⊗ |a + m⟩₂`. -/
@@ -1232,32 +1210,15 @@ theorem xxMerge_action_on_basis (m a b : F2) :
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  all_goals
-    simp only [Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, hXX,
-      add_zero, zero_add, F2.add_self, show (0 : F2).val = 0 from rfl,
-      show (1 : F2).val = 1 from rfl, pow_zero, pow_one, one_smul, neg_one_smul, neg_neg,
-      show (0 : F2) ≠ 1 by decide, show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_neg_cancel,
-      smul_zero]
-  all_goals
-    rw [← two_smul ℂ (tensorSum _ _), smul_smul]
-    norm_num
+  exact measProj_mulVec_of_eigen hXX m
 
 /-- `XX`-merge action on computational basis states `|ā⟩₁ ⊗ |b̄⟩₂`. -/
 theorem xxMerge_on_ket (m a b : F2) :
     Pauli.measProj (xxOp B₁ B₂) m *ᵥ tensorSum (B₁.ket a) (B₂.ket b) =
       (1 / 2 : ℂ) • (tensorSum (B₁.ket a) (B₂.ket b) +
         ((-1 : ℂ) ^ m.val) • tensorSum (B₁.ket (a + 1)) (B₂.ket (b + 1))) := by
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl
-  · simp [Pauli.signed_zero, xxOp, toMatrix_blockPauli_mulVec_tensorSum,
-      B₁.logX_mulVec_ket, B₂.logX_mulVec_ket]
-  · simp [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, xxOp,
-      toMatrix_blockPauli_mulVec_tensorSum, B₁.logX_mulVec_ket, B₂.logX_mulVec_ket,
-      show (1 : F2).val = 1 from rfl]
+  rw [measProj_mulVec, xxOp, toMatrix_blockPauli_mulVec_tensorSum, B₁.logX_mulVec_ket,
+    B₂.logX_mulVec_ket]
 
 /-- **Dual `X`-basis fanout via `XX`-merge**: measuring `X̄₁ ⊗ X̄₂` with outcome `m` on
 `|0̄⟩₁ ⊗ |+̄_b⟩₂` produces `(1/√2) |+̄_{b + m}⟩₁ ⊗ |+̄_b⟩₂`. -/
@@ -1373,19 +1334,7 @@ private theorem measProj_cnotZZ_basis (BC : LogicalBlock ιC) (BA : LogicalBlock
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m₁ with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one x with rfl | rfl
-  all_goals
-    simp only [Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, h1,
-      add_zero, zero_add, F2.add_self, show (0 : F2).val = 0 from rfl,
-      show (1 : F2).val = 1 from rfl, pow_zero, pow_one, one_smul, neg_one_smul, neg_neg,
-      show (0 : F2) ≠ 1 by decide, show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_neg_cancel,
-      smul_zero]
-  all_goals
-    rw [← two_smul ℂ (tensorTri _ _ _), smul_smul]
-    norm_num
+  exact measProj_mulVec_of_eigen h1 m₁
 
 private theorem measProj_cnotZZ_plus (BC : LogicalBlock ιC) (BA : LogicalBlock ιA)
     (BT : LogicalBlock ιT) (m₁ a b : F2) :
@@ -1406,13 +1355,8 @@ private theorem measProj_cnotXX_basis (BC : LogicalBlock ιC) (BA : LogicalBlock
     Pauli.measProj (cnotXX ιC BA BT) m₂ *ᵥ tensorTri (BC.ket a) (BA.ket x) (BT.ket b) =
       (1 / 2 : ℂ) • (tensorTri (BC.ket a) (BA.ket x) (BT.ket b) +
         ((-1 : ℂ) ^ m₂.val) • tensorTri (BC.ket a) (BA.ket (x + 1)) (BT.ket (b + 1))) := by
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m₂ with rfl | rfl
-  · simp [Pauli.signed_zero, cnotXX, toMatrix_triBlockPauli_mulVec_tensorTri,
-      BA.logX_mulVec_ket, BT.logX_mulVec_ket]
-  · simp [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, cnotXX,
-      toMatrix_triBlockPauli_mulVec_tensorTri, BA.logX_mulVec_ket, BT.logX_mulVec_ket,
-      show (1 : F2).val = 1 from rfl]
+  rw [measProj_mulVec, cnotXX, toMatrix_triBlockPauli_mulVec_tensorTri, map_one, Matrix.one_mulVec,
+    BA.logX_mulVec_ket, BT.logX_mulVec_ket]
 
 private theorem measProj_cnotZA_basis (BC : LogicalBlock ιC) (BA : LogicalBlock ιA)
     (BT : LogicalBlock ιT) (m₃ a x b : F2) :
@@ -1424,17 +1368,7 @@ private theorem measProj_cnotZA_basis (BC : LogicalBlock ιC) (BA : LogicalBlock
       tensorSum_smul_right, tensorSum_smul_left]
     simp only [map_one, Matrix.one_mulVec]
     rfl
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m₃ with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one x with rfl | rfl
-  all_goals
-    simp only [Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, h1,
-      show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
-      one_smul, neg_one_smul, neg_neg, show (0 : F2) ≠ 1 by decide,
-      show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_neg_cancel, smul_zero]
-  all_goals
-    rw [← two_smul ℂ (tensorTri _ _ _), smul_smul]
-    norm_num
+  exact measProj_mulVec_of_eigen h1 m₃
 
 private theorem inv_two_mul_inv_sqrt2 :
     (1 / 2 : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = ((2 * Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
@@ -1690,21 +1624,11 @@ noncomputable def sInjectCorr (BD : LogicalBlock ιD) (ιM : Type*) [Fintype ιM
 private theorem measProj_dataZ_tensorSum (BD : LogicalBlock ιD) (m a : F2) (φ : (ιM → F2) → ℂ) :
     Pauli.measProj (blockPauli BD.logZ 1) m *ᵥ tensorSum (BD.ket a) φ =
       if a = m then tensorSum (BD.ket a) φ else 0 := by
-  have hZ : Pauli.toMatrix (blockPauli BD.logZ 1) *ᵥ tensorSum (BD.ket a) φ =
-      ((-1 : ℂ) ^ a.val) • tensorSum (BD.ket a) φ := by
-    rw [toMatrix_blockPauli_mulVec_tensorSum, BD.logZ_mulVec_ket, map_one, Matrix.one_mulVec,
-      tensorSum_smul_left]
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec]
-  rcases F2.eq_zero_or_eq_one m with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  all_goals
-    simp only [Pauli.signed_zero, Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec, hZ,
-      show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
-      one_smul, neg_one_smul, neg_neg, show (0 : F2) ≠ 1 by decide,
-      show (1 : F2) ≠ 0 by decide, ↓reduceIte, add_neg_cancel, smul_zero]
-  all_goals
-    rw [← two_smul ℂ (tensorSum _ _), smul_smul]
-    norm_num
+  rw [measProj_blockPauli_left_mulVec_tensorSum, BD.measProj_logZ_mulVec_ket]
+  split_ifs
+  · rfl
+  · ext s
+    simp [tensorSum]
 
 private theorem blockLogS_mulVec_tensorSum (BD : LogicalBlock ιD) (a : F2) (φ : (ιM → F2) → ℂ) :
     blockLogS BD ιM *ᵥ tensorSum (BD.ket a) φ =
@@ -1716,31 +1640,7 @@ private theorem blockLogS_mulVec_tensorSum (BD : LogicalBlock ιD) (a : F2) (φ 
 private theorem measProj_ancX_tensorSum (BM : LogicalBlock ιM) (m₂ b : F2) (ψ : (ιD → F2) → ℂ) :
     Pauli.measProj (blockPauli 1 BM.logX) m₂ *ᵥ tensorSum ψ (BM.ket b) =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (-1 : ℂ) ^ (m₂ * b).val) • tensorSum ψ (BM.ketX m₂) := by
-  have h2 : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = (1 / 2 : ℂ) := by
-    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-    norm_num
-  rw [Pauli.measProj, Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec,
-    LogicalBlock.ketX, tensorSum_smul_right, tensorSum_add_right, tensorSum_smul_right, smul_smul]
-  rcases F2.eq_zero_or_eq_one m₂ with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [Pauli.signed_zero, toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec,
-      BM.logX_mulVec_ket 0]
-    simp [h2]
-  · rw [Pauli.signed_zero, toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec,
-      BM.logX_mulVec_ket 1]
-    simp only [F2.add_self, mul_one, show (0 : F2).val = 0 from rfl, pow_zero, mul_one, one_smul,
-      h2]
-    rw [add_comm]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec,
-      toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec, BM.logX_mulVec_ket 0]
-    simp [show (1 : F2).val = 1 from rfl, h2]
-  · rw [Pauli.signed_one, Pauli.toMatrix_neg, Matrix.neg_mulVec,
-      toMatrix_blockPauli_mulVec_tensorSum, map_one, Matrix.one_mulVec, BM.logX_mulVec_ket 1]
-    simp only [F2.add_self, mul_one, show (1 : F2).val = 1 from rfl, pow_one, mul_neg_one, neg_mul,
-      h2, neg_one_smul]
-    ext x
-    simp [Pi.add_apply, Pi.smul_apply]
-    ring
+  rw [measProj_blockPauli_right_mulVec_tensorSum, BM.measProj_logX_mulVec_ket, tensorSum_smul_right]
 
 /-- Post-measurement state after `ZZ`-merge (outcome `m₁`) and ancilla `X̄_M`-measurement (outcome
 `m₂`) on `(α |0̄⟩_D + β |1̄⟩_D) ⊗ |θ̄⟩_M` for an arbitrary phase `θ : ℂ`. -/
