@@ -3,91 +3,100 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.Gate
+import FTQCLean.Stabilizer.ColorCode
 
 /-!
-# Prototype: the single-fault certificate of the GSJ `d = 3` check circuit
+# The single-fault certificate of the GSJ `d = 3` check circuit
 
-A scratch module (not imported by `FTQCLean`), to time kernel `decide` on the finite
-certificate of step 2 of plan B (`docs/research/cultivation_coherent_circuit.md`, §10).
+The Clifford part of the double-cat check `make_chunk_d3_double_cat_check` of Gidney, Shutty and
+Jones (arXiv:2409.17595), on 13 qubits:
+* data qubits `dq = ![5, 10, 8, 11, 3, 7, 0]`, labelled so that the faces of `ColorCode2D.tri7`
+  are the plaquettes of the circuit;
+* partners `1, 2, 4, 6, 9, 12`;
+* nine layers: four CNOT layers, the root measurement `MX 5` with reset (`meas`), and the four
+  CNOT layers in reverse.
 
-The Clifford part of the double-cat check `make_chunk_d3_double_cat_check` of Gidney, Shutty,
-Jones (arXiv:2409.17595), on 13 qubits, as Pauli frames `(x, z)` stored as bitmasks. A single
-Pauli fault after a layer is propagated to the end. It is rejected if a postselected `X`
-measurement (the root `5`, the partners) sees a `Z`. Otherwise it leaves the data part
-`X^a Z^b`.
+A single Pauli fault after a layer is propagated through the remaining layers by the action of
+the CNOT on Pauli operators (`Pauli.cnotFun`, the conjugation of `Clifford.cnot`). At `meas` a `Z`
+on the root rejects it, and an `X` on the root is absorbed. At the end a `Z` on a partner
+rejects it, since the partners are measured in `X`.
 
-`passes a b`: no component `X^a Z^{C ⊕ b}` (`C ⊆ a`) of `T X^a Z^b T†` is, modulo the
-`Z`-stabilizers and `X^{⊗7}`, a nontrivial logical, for `a` or for its complement. This is the
-`k ≥ 1` test of `postselection-scripts/gsj_frame_check.py`. Its soundness is not proved here.
+The certificate `cert`: every fault is rejected, or the data part `F` of its frame, or
+`F X^{⊗ 7}`, has a support that carries no nonzero codeword of the Hamming kernel of `tri7`.
+It is checked by kernel `decide` (`cert_eq_true`).
 -/
+
+open Pauli ColorCode2D Matrix
 
 namespace GSJCertificate
 
-/-- A gate of the Clifford part. -/
-inductive Op
-  | cx (c t : Nat)
-  | mx (q : Nat)
-  | rx (q : Nat)
+/-- The data qubits, in the labels of `tri7`. -/
+def dq : Fin 7 → Fin 13 := ![5, 10, 8, 11, 3, 7, 0]
 
-open Op
+/-- The partners. -/
+def partners : List (Fin 13) := [1, 2, 4, 6, 9, 12]
 
-/-- The layers of the double-cat check. -/
-def layers : List (List Op) :=
-  [[cx 1 0, cx 9 8, cx 6 7, cx 4 5, cx 2 3, cx 12 11], [cx 3 1, cx 5 6, cx 9 12],
-   [cx 5 3, cx 9 10], [cx 5 9], [mx 5], [rx 5], [cx 5 9], [cx 5 3, cx 9 10],
-   [cx 3 1, cx 5 6, cx 9 12], [cx 1 0, cx 9 8, cx 6 7, cx 12 11, cx 4 5, cx 2 3]]
+/-- A layer of the Clifford part. -/
+inductive Layer
+  | cx (l : List (Fin 13 × Fin 13))
+  | meas
 
-def mask (qs : List Nat) : Nat := qs.foldl (fun m q => m ||| (1 <<< q)) 0
+open Layer
 
-def dataMask : Nat := mask [0, 3, 5, 7, 8, 10, 11]
-def partnerMask : Nat := mask [12, 9, 4, 2, 6, 1]
+/-- The layers. -/
+def layers : List Layer :=
+  [cx [(1, 0), (9, 8), (6, 7), (4, 5), (2, 3), (12, 11)], cx [(3, 1), (5, 6), (9, 12)],
+   cx [(5, 3), (9, 10)], cx [(5, 9)], meas, cx [(5, 9)], cx [(5, 3), (9, 10)],
+   cx [(3, 1), (5, 6), (9, 12)], cx [(1, 0), (9, 8), (6, 7), (12, 11), (4, 5), (2, 3)]]
 
-/-- The stabilizer supports: the span of the three plaquettes. -/
-def stab : List Nat :=
-  let g := [mask [8, 11, 10, 5], mask [7, 10, 5, 3], mask [3, 5, 8, 0]]
-  g.foldl (fun s h => s ++ s.map (· ^^^ h)) [0]
-
-def clear (m q : Nat) : Nat := m &&& (mask (List.range 13) ^^^ (1 <<< q))
-
-def step : Option (Nat × Nat) → Op → Option (Nat × Nat)
+/-- A frame through a layer, `none` if rejected. -/
+def step : Option (Pauli (Fin 13)) → Layer → Option (Pauli (Fin 13))
   | none, _ => none
-  | some (x, z), cx c t =>
-    some (if x.testBit c then x ^^^ (1 <<< t) else x, if z.testBit t then z ^^^ (1 <<< c) else z)
-  | some (x, z), mx q => if z.testBit q then none else some (clear x q, clear z q)
-  | some (x, z), rx q => some (clear x q, clear z q)
+  | some P, cx l => some (l.foldl (fun P g => cnotFun g.1 g.2 P) P)
+  | some P, meas => if P.z 5 = 1 then none else some ⟨Function.update P.x 5 0, P.z, P.phase⟩
 
-/-- The data part of a frame propagated from after layer `start - 1`, or `none` if rejected. -/
-def propagate (start x z : Nat) : Option (Nat × Nat) :=
-  match ((layers.drop start).flatten).foldl step (some (x, z)) with
-  | none => none
-  | some (x, z) => if z &&& partnerMask = 0 then some (x &&& dataMask, z &&& dataMask) else none
+/-- A frame after layer `k`, propagated to the end. -/
+def prop (k : ℕ) (E : Pauli (Fin 13)) : Option (Pauli (Fin 13)) :=
+  (layers.drop k).foldl step (some E)
 
-/-- Is `X^a Z^b`, with the `Z` part free on `a`, a nontrivial logical up to stabilizers? -/
-def harmful (a b : Nat) : Bool :=
-  [(true, false), (false, true), (true, true)].any fun (lx, lz) =>
-    stab.any (fun s => s ^^^ a ^^^ (if lx then dataMask else 0) = 0) &&
-    stab.any (fun s => (s ^^^ b ^^^ (if lz then dataMask else 0)) &&& (dataMask ^^^ a) = 0)
+/-- The data part of a frame. -/
+def restr (P : Pauli (Fin 13)) : Pauli (Fin 7) := ⟨P.x ∘ dq, P.z ∘ dq, P.phase⟩
 
-def passes (a b : Nat) : Bool := !harmful a b || !harmful (dataMask ^^^ a) b
+/-- `X` on every data qubit. -/
+def xAll : Pauli (Fin 7) := ⟨1, 0, 0⟩
 
-/-- The single Pauli faults: one-qubit Paulis after each layer, two-qubit after each CNOT. -/
-def faults : List (Nat × Nat × Nat) :=
-  let P : List (Nat × Nat) := [(1, 0), (1, 1), (0, 1)]
-  (List.range 11).flatMap fun start =>
-    let prev := if start = 0 then [] else layers.getD (start - 1) []
-    let skip q := prev.any fun | mx r => r == q | _ => false
-    let one := (List.range 13).flatMap fun q =>
-      if skip q then [] else P.map fun (xb, zb) => (start, xb <<< q, zb <<< q)
-    let two := prev.flatMap fun
-      | cx c t => P.flatMap fun (x1, z1) => P.map fun (x2, z2) =>
-          (start, (x1 <<< c) ||| (x2 <<< t), (z1 <<< c) ||| (z2 <<< t))
-      | _ => []
-    one ++ two
+/-- No nonzero Hamming codeword is supported on the support of `F`. -/
+def NoKernel (F : Pauli (Fin 7)) : Prop :=
+  ∀ x : Fin 7 → F2, (∀ i, F.x i = 0 → F.z i = 0 → x i = 0) → tri7.checkMatrix *ᵥ x = 0 → x = 0
 
-/-- **The certificate**: every single fault is rejected or passes. -/
-def cert : Bool := faults.all fun (s, x, z) =>
-  match propagate s x z with
+instance (F : Pauli (Fin 7)) : Decidable (NoKernel F) := by unfold NoKernel; infer_instance
+
+/-- A frame passes: rejected at the end, or its data part is harmless. -/
+def Passes (P : Pauli (Fin 13)) : Prop :=
+  (∃ p ∈ partners, P.z p = 1) ∨ NoKernel (restr P) ∨ NoKernel (restr P * xAll)
+
+instance (P : Pauli (Fin 13)) : Decidable (Passes P) := by unfold Passes; infer_instance
+
+/-- The single Pauli on the qubit `q`. -/
+def single (q : Fin 13) (a b : F2) : Pauli (Fin 13) := ⟨Pi.single q a, Pi.single q b, 0⟩
+
+/-- The single faults: `X`, `Y`, `Z` on every qubit after every layer (`k = 0` is after the
+first `T†` layer), and the nine two-qubit Paulis on the qubits of every CNOT after its layer. -/
+def faults : List (ℕ × Pauli (Fin 13)) :=
+  let P : List (F2 × F2) := [(1, 0), (1, 1), (0, 1)]
+  (List.range 10).flatMap fun k =>
+    (List.finRange 13).flatMap (fun q => P.map fun ab => (k, single q ab.1 ab.2)) ++
+    match layers[k - 1]? with
+    | some (cx l) => if k = 0 then [] else l.flatMap fun g => P.flatMap fun a => P.map fun b =>
+        (k, single g.1 a.1 a.2 * single g.2 b.1 b.2)
+    | _ => []
+
+/-- **The certificate.** -/
+def cert : Bool := faults.all fun f => match prop f.1 f.2 with
   | none => true
-  | some (a, b) => passes a b
+  | some P => decide (Passes P)
+
+theorem cert_eq_true : cert = true := by decide +kernel
 
 end GSJCertificate
