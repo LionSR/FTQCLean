@@ -80,12 +80,14 @@ What has been proved with it:
 
 
 **Update (Lean, `FTQCLean/Quantum/Code/RainsGeneral.lean`).** Theorem 15 is now proved for every
-qubit code, impure and nonadditive included, for `1 ≤ t ≤ 7`: `QCode.six_mul_sub_one_le_card`.
+qubit code, impure and nonadditive included, for `1 ≤ t ≤ 9`: `QCode.six_mul_sub_one_le_card`.
+For `t = 8, 9` the certificates at `6t − 2` are the exact Farkas certificates of
+`qhb/rains_certs` (branch `claude/matching-growth-lean`).
 The certificates at the critical length `6t − 2` are transported to the shorter lengths
 `6t − 7, …, 6t − 3` by the lengthening identities `A' = A (x+y)^m`, `B' = B (x+y)^m`,
 `S' = S (2y)^m`, that is, `wB'_l = 2^m ∑_k C(m,k) wB_{l+k}` and `wS'_l = 4^m wS_{l+m}`
 (checked exactly in `qhb/rains_lift.py`, and by `decide +kernel` in Lean). Lengths below
-`6t − 7` follow from `t − 1`. Build time is about 2 minutes, mostly for `t = 7`.
+`6t − 7` follow from `t − 1`. Build time is about 6 minutes, mostly for `t = 8, 9`.
 
 ## 4. Consequences
 
