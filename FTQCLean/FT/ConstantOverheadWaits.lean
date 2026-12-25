@@ -7,25 +7,23 @@ import FTQCLean.FT.ConstantOverheadUniversal
 import FTQCLean.FT.Tower.WordWaits
 
 /-!
-# Constant overhead for all Clifford + `T` circuits, with all waits in the factories
+# Constant overhead for Clifford + `T` circuits, with all waits in the factories
 
-`FTQCLean.FT.ConstantOverheadUniversal` has Gottesman's theorem for all circuits of Hadamard, `T`,
-`T†` and controlled-NOT gates, but the qubits of its factories wait without faults. Here every qubit
-of a factory has a location in every time step from its first to its last location, and all of them
-can be faulty.
+`FTQCLean.FT.ConstantOverheadWord` has Gottesman's theorem for circuits of Hadamard, `T`, `T†` and
+controlled-NOT gates, but the qubits of its factories wait without faults. Here every qubit of a
+factory has a location in every time step from its first to its last location, and all of them can
+be faulty.
 
 ## Main statements
 
 * `ConstantOverheadProtocol.constant_overhead_waits_output`,
   `ConstantOverheadProtocol.constant_overhead_waits_law`: `constant_overhead_word_output` and
-  `constant_overhead_word_law` with these factories.
-* `ConstantOverheadProtocol.constant_overhead_universal_waits_law` (**Gottesman's Main Theorem, with
-  faults at all waits of the factories**).
+  `constant_overhead_word_law` with these factories, and a bound on their time.
 
 The numbers differ from those without waits. The noise rate has to be below other constants, and the
 blocks have `n ≤ γ W ^ α` qubits with `α < 1/4` instead of `α < 1/2`, because the factories are
-larger. Every `α > 0` is enough for the main theorem. The restrictions are listed at
-`constant_overhead_universal_waits_law`.
+larger. Every `α > 0` is enough for the main theorem, which is
+`ConstantOverheadProtocol.constant_overhead_universal_timed_law`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Main Theorem and Sections 3–7.
@@ -119,8 +117,9 @@ location for every step in which a qubit waits (`CDist.tight_wordTower`), and th
 these locations. The errors of the factories sit at the places `DistillTower.Consumer.errPlacesW`
 by `CDist.wordTower_out`.
 
-The restrictions are those of `constant_overhead_universal_waits_law`. Also, the active blocks of a
-step do not depend on the outcomes, and the theorem does not sum over the branches. -/
+The faults of a factory do not depend on its measurement outcomes, and the classical computation has
+no faults. The active blocks of a step do not depend on the outcomes, and the theorem does not sum
+over the branches. A factory takes at most `facQubits` time steps. -/
 theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 4 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
@@ -151,6 +150,8 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
               (ancTarget ε (2 * (D + 1) ^ 2))) ∧
           (#(wordTower P.get k k).X.C.used : ℝ) ≤
             facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ∧
+          (∀ x, ((wordTower (facWord V P x).get k k).tE + 1 : ℝ) ≤
+            facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2))) ∧
           ∀ {X : Type} [Fintype X] [DecidableEq X]
             (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
               (F.Cb m) S D), (∀ r, #{x | d x = r} ≤ c) →
@@ -209,22 +210,29 @@ theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     have h1 := F.card_Q m
     have h3 : F.n m ≤ F.n m ^ 2 := Nat.le_self_pow (by norm_num) _
     nlinarith
-  refine ⟨V, fun x => ⟨z x, hz x, (foldl_finRange_get (V x) _).trans (hV x)⟩, fun t => ?_, ?_, ?_⟩
+  refine ⟨V, fun x => ⟨z x, hz x, (foldl_finRange_get (V x) _).trans (hV x)⟩,
+    fun t => ?_, ?_, ?_, ?_⟩
   · refine (sum_le_card_nsmul _ _ (2 * (12096 * (((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 *
       (4 * Real.logb 2 ((((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 / (ε₀ / a))) ^ 27))
         fun i _ => ?_).trans ?_
     · have h1 : (#(wordTower (V (t, i)).get k k).X.C.used : ℝ) ≤
           2 * Fintype.card (wordTower (V (t, i)).get k k).X.C.L := by
         exact_mod_cast Circuit.card_used_le _
-      exact h1.trans (mul_le_mul_of_nonneg_left (hk' (V (t, i)).get (hL (t, i))).2 (by norm_num))
+      exact h1.trans (mul_le_mul_of_nonneg_left (hk' (V (t, i)).get (hL (t, i))).2.1 (by norm_num))
     · rw [card_univ, Fintype.card_fin, nsmul_eq_mul]
       exact hsize
   · have h1 : (#(wordTower P.get k k).X.C.used : ℝ) ≤
         2 * Fintype.card (wordTower P.get k k).X.C.L := by
       exact_mod_cast Circuit.card_used_le _
-    refine (h1.trans (mul_le_mul_of_nonneg_left (hk' P.get hLP).2 (by norm_num))).trans
+    refine (h1.trans (mul_le_mul_of_nonneg_left (hk' P.get hLP).2.1 (by norm_num))).trans
       (le_trans ?_ hsize)
     exact le_mul_of_one_le_left (by positivity) har
+  · have hle : ∀ y : ℝ, 0 ≤ y → y ≤ a * (2 * y) := fun y hy => by nlinarith
+    have hpos : 0 ≤ 12096 * (((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 *
+        (4 * Real.logb 2 ((((K + 956) * F.n m ^ 2 : ℕ) : ℝ) ^ 2 / (ε₀ / a))) ^ 27 := by positivity
+    rintro (x | b)
+    · exact ((hk' (V x).get (hL x)).2.2.trans (hle _ hpos)).trans hsize
+    · exact ((hk' P.get hLP).2.2.trans (hle _ hpos)).trans hsize
   · intro X _ _ d hd μ hw adv ha0' ha1
     obtain ⟨adv', h0, h1, h2⟩ := exists_adversary
       (Consumer.errPlacesW (fun x => wordEnd (facWord V P x).get) (fun _ => Fac.depth k) k d
@@ -284,6 +292,8 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
               (ancTarget ε (2 * (D + 1) ^ 2))) ∧
           (#(wordTower P.get k k).X.C.used : ℝ) ≤
             facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ∧
+          (∀ x, ((wordTower (facWord V P x).get k k).tE + 1 : ℝ) ≤
+            facQubits (waitConst (a * (K + 956))) 4 27 (F.n m) (ancTarget ε (2 * (D + 1) ^ 2))) ∧
           ∀ {X : Type} [Fintype X] [DecidableEq X]
             (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
               (F.Cb m) S D), (∀ r, #{x | d x = r} ≤ c) →
@@ -309,154 +319,15 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
   obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
   refine ⟨m, k, hk, hn1, hn2, hspace,
     fun τp τb decP decB hτ hdP hdB act hact hDpos hlast G hG pt hpt P hP => ?_⟩
-  obtain ⟨V, hV, hs, hsP, h⟩ := h τp τb decP decB hτ hdP hdB act hact hDpos hlast
+  obtain ⟨V, hV, hs, hsP, hT, h⟩ := h τp τb decP decB hτ hdP hdB act hact hDpos hlast
     (fun t => (blockCSS {b // act t b} (C m)).toStabCode) G hG pt hpt P hP
-  refine ⟨V, hV, hs, hsP, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ _ run hrun Ψ₀ hΨ₀ h1 l hl hl1
+  refine ⟨V, hV, hs, hsP, hT, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ _ run hrun Ψ₀ hΨ₀ h1 l hl hl1
     hid => ?_⟩
   have h := h d hd hw ha0 ha1
   exact AdaptiveRun.sum_abs_mean_law_le hτ hw.nonneg hw.sum_eq_one ha0 ha1 run (fun Φ e r t => by
     obtain ⟨i, hi⟩ := hrun Φ e r t
     rw [hi]
     exact wordMat_mem _) hΨ₀ h1 hl hl1 hid h
-
-open scoped Classical in
-/-- **Gottesman's constant-overhead theorem for all Clifford + `T` circuits, with faults at all
-waits of the factories** (Gottesman `1310.2984v3`, Main Theorem, Sections 3–7). The statement is
-that of `constant_overhead_universal_law`, where all symbols are explained. The difference is in the
-factories: they are the towers `CDist.wordTower`.
-
-* From its first to its last location, every qubit of a factory has a location in every time step
-  (`STower.TInj.Tight`). The law `μ` covers all of them, so a qubit that waits can have a fault in
-  every step.
-* A gate of a factory with `k` levels that depends on outcomes acts more than `270 ^ k` steps after
-  them (`STower.TInj.Lag`). The classical computer has this time to decode, and the qubits wait
-  meanwhile, with faults.
-
-The bounds on the noise are smaller, and `α < 1/4`.
-
-Restrictions:
-
-* The faults of a factory are Pauli faults that do not depend on its measurement outcomes.
-* The classical computation has no faults. Its size is not bounded, so it is not proved that
-  `270 ^ k` steps are enough for it. In the main computation it takes no time.
-* The time that a factory needs is not compared with the length of a step of the main computation.
-  The bound on the space is for the factories of two steps. If a factory runs for longer than one
-  step, the gates need a larger distance, with steps without gates between them.
-* The outputs of a factory can wait before their use. These waits are not listed in the factory.
-  They can be put in `X`. -/
-theorem constant_overhead_universal_waits_law {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m))
-    (hCk : ∀ m, F.k m ≤ (C m).toStabCode.numLogical) (S κ c : ℕ)
-    {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 4 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
-    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp1 : p ≤ TInj.waitThreshold / 2)
-    (hp : (c + 3554328) * p < histThreshold F S) :
-    ∃ W₀ : ℕ, ∀ W N : ℕ, W₀ ≤ W → (N + 1 : ℝ) ≤ A * (W : ℝ) ^ β →
-      ∃ m k : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
-        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits (waitConst (2 * (314 + 956))) 4 27 (F.n m)
-              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
-        ∃ (pt : Fin ((F.spacetimeFamily 0).numBlocks m W) → Fin (2 * (W + N + 1)))
-          (E : Encoding (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m) W),
-          Function.Injective pt ∧ (∀ b, (pt b).val < W) ∧
-        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
-          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
-          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
-          IsMeasuringCSS (F.Pp m).H (F.Pb m).H τp τb →
-          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
-        ∀ L : List (RGate (Fin W)), L.length ≤ N →
-        ∃ (act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop)
-          (G : ∀ x : Fin (2 * (W + N + 1)) × Fin 2, List (RGate (ActReg act (F.Q m) x.1)))
-          (V : ∀ x : Fin (2 * (W + N + 1)) × Fin 2, List (RGate (Fin 2 × ActReg act (F.Q m) x.1))),
-          (∀ t, #(univ.filter (act t)) ≤ 2) ∧ (∀ t < 2 * W, ∀ b, ¬ act t b) ∧
-          (∀ x, (G x).length ≤ 314 * F.n m ^ 2) ∧
-          (∀ x, liftMat (actE (F.Q m) (act x.1)) (wordMat (G x)) * wordMat E.word =
-            wordMat E.word * wordMat ((core (layers L) x.1 x.2).map (RGate.map E.place))) ∧
-          (∀ x, ∃ z : ℂ, z ≠ 0 ∧ wordState (V x).get =
-            z • vecState (wordMat (G x) *
-              (blockCSS {b // act x.1 b} (C m)).toStabCode.projector)) ∧
-          (∀ t, ∑ i, (#(wordTower (V (t, i)).get k k).X.C.used : ℝ)
-            ≤ facQubits (waitConst (2 * (314 + 956))) 4 27 (F.n m)
-              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2))) ∧
-          (#(wordTower E.blockWord.get k k).X.C.used : ℝ) ≤
-            facQubits (waitConst (2 * (314 + 956))) 4 27 (F.n m)
-              (ancTarget ε (2 * (2 * (W + N + 1) + 1) ^ 2)) ∧
-          (∀ x, (wordTower (facWord V E.blockWord x).get k k).Tight ∧
-            (wordTower (facWord V E.blockWord x).get k k).Lag (270 ^ k + 3)) ∧
-        ∃ (ctrl : Record (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m) act
-              (2 * (W + N + 1)) → ℕ → Fin 2)
-          (frame : Record (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m) act
-              (2 * (W + N + 1)) → Symp (Fin ((F.spacetimeFamily 0).numBlocks m W) × F.Q m) F2),
-          (∀ (t : ℕ) r r', (∀ i : Fin (2 * (W + N + 1)), i.val < t → r i = r' i) →
-            ctrl r t = ctrl r' t) ∧
-          (∀ e, (∃ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
-            (∀ r (t : Fin (2 * (W + N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) ∧
-              run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
-            ∀ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
-              (∀ r (t : Fin (2 * (W + N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) →
-              run.HasIdealState (E.state []) frame (E.state L)) ∧
-          ∀ {X : Type} [Fintype X] [DecidableEq X]
-            (d : X → RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-              (F.Cb m) S (2 * (W + N + 1))), (∀ r, #{x | d x = r} ≤ c) →
-          ∀ {μ : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) → ℝ},
-            IsLocalStochastic μ (fun _ => p) →
-          ∀ {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
-              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S (2 * (W + N + 1)) → Pauli2) → ℝ},
-            (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
-          ∀ run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlacesW (fun x => wordEnd (facWord V E.blockWord x).get)
-                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) (Fin W → F2),
-            (∀ Φ e r (t : Fin (2 * (W + N + 1))),
-              ((run Φ e).steps r t).U = wordMat (G (t, ctrl r t))) →
-            (∀ Φ e, (run Φ e).read = fun r y => E.out (y + Symp.x (frame r))) →
-            ∑ v, |∑ Φ, ∑ e, μ Φ * adv Φ e * (run Φ e).law (E.state []) v -
-              ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε := by
-  obtain ⟨W₀, hW₀⟩ := constant_overhead_waits_law F hC S κ c 2 314 one_le_two hα0 hα
-    (β := max β 1) (A := 2 * (A + 1)) (hβ.trans (le_max_left _ _)) (by positivity) hε0 hε1 hη hp0
-    hp1 (by push_cast; linarith)
-  refine ⟨max W₀ 1, fun W N hW hN => ?_⟩
-  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast (le_max_right W₀ 1).trans hW
-  have hD : ((2 * (W + N + 1) : ℕ) : ℝ) ≤ 2 * (A + 1) * (W : ℝ) ^ max β 1 := by
-    have h1 : (W : ℝ) ^ β ≤ (W : ℝ) ^ max β 1 :=
-      Real.rpow_le_rpow_of_exponent_le hW1 (le_max_left _ _)
-    have h2 : (W : ℝ) ≤ (W : ℝ) ^ max β 1 := by
-      simpa using Real.rpow_le_rpow_of_exponent_le hW1 (le_max_right β 1)
-    have h3 := mul_le_mul_of_nonneg_left h1 hA
-    push_cast
-    linarith
-  obtain ⟨m, k, hk, hn1, hn2, hspace, h⟩ := hW₀ W (2 * (W + N + 1)) ((le_max_left _ _).trans hW) hD
-  have hb : (F.spacetimeFamily 0).numBlocks m W ≤ W :=
-    Nat.ceil_le.2 (div_le_self (Nat.cast_nonneg W) (by exact_mod_cast F.hk_pos m))
-  let pt : Fin ((F.spacetimeFamily 0).numBlocks m W) → Fin (2 * (W + N + 1)) := fun b =>
-    ⟨b.val, by omega⟩
-  have hpt : Function.Injective pt := fun b b' h =>
-    Fin.ext (show (pt b).val = (pt b').val from congrArg Fin.val h)
-  obtain ⟨s⟩ := exists_place F m W
-  obtain ⟨E, hc⟩ := exists_controller (C m) (hCk m) s (W + N)
-  refine ⟨m, k, hk, hn1, hn2, hspace, pt, E, hpt, fun b => b.isLt.trans_le hb,
-    fun τp τb decP decB hτ hdP hdB L hL => ?_⟩
-  have hL' : (layers L).length ≤ W + N := by rw [length_layers]; omega
-  obtain ⟨G, hG1, hG3, hrun⟩ := hc (layers L) hL'
-  rw [reduceOption_layers] at hrun
-  have hn : 1 ≤ F.n m := (F.hk_pos m).trans_le (F.hk_le_n m)
-  have hlen : ∀ t i, (G t i).length ≤ 314 * F.n m ^ 2 := fun t i =>
-    length_le_of (hG1 t i) (F.card_Q m) hn
-  have hact : ∀ t, #(univ.filter (actOf s (layers L) t)) ≤ 2 := fun t => card_actOf_le s _ t
-  have hP : E.blockWord.length ≤ 314 * F.n m ^ 2 := E.length_blockWord.trans
-    (Nat.mul_le_mul (by norm_num) (Nat.pow_le_pow_left (F.card_Q m) 2))
-  obtain ⟨V, hV, hs, hsP, h⟩ := h τp τb decP decB hτ hdP hdB (actOf s (layers L)) hact (by omega)
-    (fun b => not_actOf s _ (by omega) b) (fun x => G x.1 x.2) (fun x => hlen _ _) pt hpt
-    E.blockWord hP
-  obtain ⟨ctrl, frame, hc1, hc2⟩ := hrun (Pp := F.Pp m) (τp := τp) (Pb := F.Pb m) (τb := τb)
-    decP decB
-  exact ⟨actOf s (layers L), fun x => G x.1 x.2, V, hact, fun t ht b => not_actOf_layers s L ht b,
-    fun x => hlen _ _, fun x => hG3 _ _, hV, hs, hsP,
-    fun _ => ⟨tight_wordTower _ _ _, lag_wordTower _ _ _⟩, ctrl, frame, hc1, hc2,
-    fun {X} _ _ d hd μ hw adv ha0 ha1 run hr1 hr2 =>
-      h d hd hw ha0 ha1 run (fun Φ e r t => ⟨_, hr1 Φ e r t⟩) (E.state []) (E.mem [])
-        (E.sqNorm_state []) _ (fun v => sq_nonneg _) (sum_ket0 L) fun Φ e =>
-          cast (congrArg _ (funext (E.law_state L)))
-            (((hc2 _).2 _ (hr1 Φ e)).hasIdealLaw (hr2 Φ e))⟩
 
 end Word
 
