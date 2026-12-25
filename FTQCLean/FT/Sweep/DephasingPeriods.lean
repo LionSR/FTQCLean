@@ -107,4 +107,42 @@ theorem listPauli_single {S X ι : Type} [DecidableEq S] [AddCommGroup X] [Finty
       · rw [Pi.single_eq_of_ne h, hP.zero, one_mul]
       · rw [one_mul]
 
+theorem zop_mem_faultSpan {k : ℕ} {s : Slot L} (hs : stepOf s = k) :
+    zop s ∈ faultSpan Unit (layerOp k) {s} := by
+  have h := mem_faultSpan (E := Unit) (f := layerOp k) (Φ := {s})
+    (ω := (Pi.single s zLabel : Slot L → Label)) (fun s' hs' => Pi.single_eq_of_ne
+      (fun e => hs' (mem_singleton.2 e)) _) 1
+  have e : layerOp k (basis (Pi.single s zLabel)) = Pauli.toMatrix (wirePauli s zLabel) := by
+    change listOp wirePauli (fun s => stepOf s = k) (slots L) _ = _
+    rw [listOp_basis, listPauli_single isLabelling_wirePauli slots_nodup
+      (by rw [← List.mem_toFinset, slots_toFinset]; exact mem_univ _) hs]
+  rw [e] at h
+  rw [← onSystem_zLabel]
+  exact h
+
+theorem zop_mul_mem_faultSpan {k : ℕ} {s s' : Slot L} (hs : stepOf s = k)
+    (hs' : stepOf s' = k) :
+    zop s * zop s' ∈ faultSpan Unit (layerOp k) {s, s'} := by
+  have e : ∀ s'' : Slot L, stepOf s'' = k →
+      layerOp k (basis (Pi.single s'' zLabel)) = Pauli.toMatrix (wirePauli s'' zLabel) := by
+    intro s'' h''
+    change listOp wirePauli (fun s => stepOf s = k) (slots L) _ = _
+    rw [listOp_basis, listPauli_single isLabelling_wirePauli slots_nodup
+      (by rw [← List.mem_toFinset, slots_toFinset]; exact mem_univ _) h'']
+  obtain ⟨c, hc⟩ := listOp_mul (P := wirePauli) (q := fun s => stepOf s = k) (ls := slots L)
+    isLabelling_wirePauli (Pi.single s zLabel) (Pi.single s' zLabel)
+  have h3 : zop s * zop s' = (layerOp k (basis (Pi.single s zLabel)) *
+      layerOp k (basis (Pi.single s' zLabel))) ⊗ₖ (1 : Matrix Unit Unit ℂ) := by
+    rw [← onSystem_zLabel, ← onSystem_zLabel, e s hs, e s' hs', ← mul_kronecker_mul,
+      Matrix.one_mul]
+  rw [h3]
+  change (listOp wirePauli (fun s => stepOf s = k) (slots L) (basis (Pi.single s zLabel)) *
+    listOp wirePauli (fun s => stepOf s = k) (slots L) (basis (Pi.single s' zLabel))) ⊗ₖ
+      (1 : Matrix Unit Unit ℂ) ∈ _
+  rw [hc, smul_kronecker]
+  refine Submodule.smul_mem _ c (mem_faultSpan (fun s'' h'' => ?_) 1)
+  have h1 : s'' ≠ s := fun e => h'' (by simp [e])
+  have h2 : s'' ≠ s' := fun e => h'' (by simp [e])
+  rw [Pi.add_apply, Pi.single_eq_of_ne h1, Pi.single_eq_of_ne h2, add_zero]
+
 end LocalDecoder.Sweep.Circuit
