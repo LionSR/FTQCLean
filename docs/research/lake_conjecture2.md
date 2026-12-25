@@ -86,9 +86,10 @@ Read from the arXiv HTML of v4, 16 Oct 2025. Section 6.3, Section 7 and the appe
 retrieved.
 
 * **Numbering.** In v4 the conjecture is **Conjecture 1** (eq. (104), end of Sec. 5.3): "If ℰ is a
-  p-bounded error model with local correlations, then for p < p_c, T_dec^(ℰ) = O(log L)." This
-  document calls it Conjecture 2, which may follow another version's numbering. No "Conjecture 2"
-  appears in the parts of v4 that were read.
+  p-bounded error model with local correlations, then for p < p_c, T_dec^(ℰ) = O(log L)." Earlier
+  versions of this document called it Conjecture 2, after the order of labels in the source. No
+  "Conjecture 2" appears in the parts of v4 that were read. The file name is kept so that links
+  stay valid.
 * **Decoder.** `p_c` is the threshold of the message-passing decoder of Definition 3.1 / 3.4, at
   finite speed `v`. Its threshold theorem (Thm 5.1) needs `v > 2`, and `v ≥ 3` is used from Sec. 4.2.3
   on. The conjecture names no `v`. The natural reading is "for the decoder of Thm 5.1, any fixed
