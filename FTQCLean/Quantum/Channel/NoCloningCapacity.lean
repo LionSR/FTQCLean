@@ -130,7 +130,7 @@ theorem ptRight_map_prod {γ δ : Type} [Fintype α] [Fintype β] [DecidableEq �
     (D₁ : KrausFamily α γ) {D₂ : KrausFamily β δ} (hD₂ : D₂.IsTP) :
     ptRightLM ∘ₗ (D₁.prod D₂).map = D₁.map ∘ₗ ptRightLM := by
   classical
-  refine linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, ptRightLM_apply, single_prod_eq_kronecker,
     KrausFamily.map_prod, partialTraceRight_kronecker, KrausFamily.trace_map hD₂, map_smul]
 
@@ -140,7 +140,7 @@ theorem ptLeft_map_prod {γ δ : Type} [Fintype α] [DecidableEq α] [Fintype β
     {D₁ : KrausFamily α γ} (hD₁ : D₁.IsTP) (D₂ : KrausFamily β δ) :
     ptLeftLM ∘ₗ (D₁.prod D₂).map = D₂.map ∘ₗ ptLeftLM := by
   classical
-  refine linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun ⟨x, y⟩ ⟨x', y'⟩ ↦ ?_
   simp only [LinearMap.comp_apply, ptLeftLM_apply, single_prod_eq_kronecker,
     KrausFamily.map_prod, partialTraceLeft_kronecker, KrausFamily.trace_map hD₁, map_smul]
 
@@ -340,15 +340,15 @@ theorem IsSymmExt.pow {Γ : KrausFamily α (β × β)} {N : KrausFamily α β} (
     (n : ℕ) : IsSymmExt (symmExtPow Γ n) (N.tensorPow n) := by
   classical
   refine ⟨isTP_symmExtPow h.isTP n, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := linearMap_ext_single (f := ptRightLM ∘ₗ (symmExtPow Γ n).map)
-      (g := (N.tensorPow n).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPow Γ n).map)
+      (L' := (N.tensorPow n).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
           KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
           partialTraceRight_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
         simp only [h.left]
     exact congrArg (· ρ) this
-  · have := linearMap_ext_single (f := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
-      (g := (N.tensorPow n).map) fun x x' ↦ by
+  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
+      (L' := (N.tensorPow n).map) fun x x' ↦ by
         rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
           KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
           partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
