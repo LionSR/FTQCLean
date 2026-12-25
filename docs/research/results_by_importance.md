@@ -580,7 +580,11 @@ and none of this has been refereed.
    (`random_sign_no_memory_circuit`, `random_sign_no_memory_fidelity`, FT/Sweep/RandomSignCircuit,
    496 lines): a coupling in the class acting in the data period of the sixth step only; for
    every machine, every number of rounds `T + 1 ≥ 1` and every recovery, the two outputs are
-   within `η` and one input is lost with probability at least `(1 − η)/2`. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   within `η` and one input is lost with probability at least `(1 − η)/2`. The dichotomy in one
+   statement, `random_sign_no_uniform_memory`: for `α < 1` no error bound `ε_L → 0` holds
+   uniformly over the class and the code states, even with one round and a machine chosen for
+   each `L`; its docstring states memory for `α > 1` (small `λ`), failure for `α < 1`, and
+   `α = 1` on paper. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
    noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
@@ -1353,7 +1357,8 @@ and none of this has been refereed.
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
-  `≈ 4.44t`, a thin asymptotic margin); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
+  `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
+  stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
   the qudit case, unrefereed. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
