@@ -373,10 +373,12 @@ and none of this has been refereed.
    (`CheckCoherentPhys.coherent_phys`, 109 lines): a unitary at every CNOT (15 two-qubit Pauli
    terms), at every other live qubit after every layer (X, Y, Z), and an over-rotation `e^{iεZ}`
    at every data qubit next to each `T` layer, all with Pauli coefficients `≤ q`, `926q ≤ 1`:
-   wrong-magic amplitude `≤ e(926q)³‖φ‖‖m̄‖`; `|a_ℓ| ≤ 1` is proved from unitarity. Limits: each
-   location operator is given by its Pauli expansion (completeness of the Pauli basis not
-   proved), noise after layers only, one round, exact magic input. Not covered: a cultivation
-   stage.
+   wrong-magic amplitude `≤ e(926q)³‖φ‖‖m̄‖`; `|a_ℓ| ≤ 1` is proved from unitarity. **Arbitrary
+   unitaries** (`CheckCoherentUnitary.coherent_unitary`, 277 lines): any unitary `U_ℓ` supported
+   on each location's qubits (every one-qubit unitary at the `T` locations), every Pauli
+   coefficient `tr(σ_v U_ℓ)/2^15`, `v ≠ 0`, of modulus `≤ q`, `954q ≤ 1`: wrong-magic amplitude
+   `≤ e(954q)³‖φ‖‖m̄‖`; the Pauli expansion is derived, not assumed. Limits: noise after layers
+   only, one round, exact magic input, uniform `T` layers. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
