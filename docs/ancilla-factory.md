@@ -149,6 +149,16 @@ is why every output ends with a wait: the leading error correction of a wait act
   probability of a joint record is defined as the product of the probabilities of the parts, each
   with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
   derived from the state of one circuit on all qubits.
+  Proved is the case without a handover: under operations that act on one part each, a product state
+  stays a product, and the probability of a record is the product of those of the parts
+  (`CausalProduct.trace_run_piKron`). For the handover three steps are missing:
+  1. The output state of a factory on a record is the weight in `CDist.Branch` times a pure state.
+     The expectation values of the Pauli operators determine a matrix (`MTower.eq_of_trace_pmat`),
+     but the output state is not yet written as a reduced state of the factory register.
+  2. The other qubits of a factory are not correlated with its output. The general fact is
+     `Matrix.eq_kronecker_of_partialTraceRight`; it is not yet applied to the factories.
+  3. No operation before the step `t` acts on the ancilla of the step `t`. So a computation that has
+     all ancillas from the start has the same outcome law as one that gets them one by one.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.
