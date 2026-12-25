@@ -15,8 +15,8 @@ torus twice. A piece that is shorter than the torus does not have this problem.
 
 * `Crowded`: there are a start on the torus and `m` steps such that at least `m / 100` of the
   positions are different noise points.
-* `crowded_of_walk`: **a closed walk with `m ≤ length ≤ 50 (n - 1)` and `n` different noise points
-  has such a piece.**
+* `crowded_of_walk`: **a closed walk with `n` different noise points, `length ≤ 50 (n - 1)` and
+  `m ≤ 50 (n - 1)` has such a piece.**
 -/
 
 open Finset
@@ -87,7 +87,7 @@ theorem abs_getVert_sub_le {a b : ℕ × (Fin 3 → ℤ)} (w : nearGraph.Walk a 
 /-- **A piece with many noise points.** -/
 theorem crowded_of_walk {S : ℕ → Set (Vertex L)} {m : ℕ} (hm : 0 < m) (hL : 2 * m ≤ L)
     {a : ℕ × (Fin 3 → ℤ)} (w : nearGraph.Walk a a) {F : Finset (ℕ × (Fin 3 → ℤ))}
-    (hF : ∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ S p.1) (hmw : m ≤ w.length)
+    (hF : ∀ p ∈ F, p ∈ w.support ∧ proj L p.2 ∈ S p.1) (hmw : m + 50 ≤ 50 * #F)
     (hw : w.length + 50 ≤ 50 * #F) : Crowded S m := by
   classical
   choose! f hf hfw using fun p (hp : p ∈ F) =>
