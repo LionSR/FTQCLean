@@ -480,6 +480,25 @@ and none of this has been refereed.
    no frames, ancilla couplings, an environment, `α ≤ 1` (failure there is not proved). The exponent
    condition uses `α − 1` where the paper has `2α − 2`. Novelty: nothing found in three searches.
 
+10a. **The memoryless sweep rule of the 3D toric code has a threshold with measurement errors.**
+   `SweepRule.sweep_threshold` (FT/SweepRule, about 2800 lines): 3D toric code on the periodic
+   cubic lattice, `L ≥ 8`, Z errors (loop sector). Every round has new errors, one noisy
+   measurement of every check and one application of the Kubica–Preskill sweep rule in one of the
+   eight directions (the rule is free at records it never sees and may change from round to round
+   within the fixed direction). Faults on data and records jointly local stochastic with rate
+   `p ≤ (126·750^100)^(-28) ≈ 10^(-8110)`. After `T` noisy rounds and `L` clean rounds the errors are
+   a stabilizer except with probability at most `T L³ (p/p₀)^(⌊L/4⌋/2800)`.
+   Vasmer–Browne–Kubica (arXiv:2004.07247) ask for a threshold of the sweep rule with measurement
+   errors and say that their technique seems to break down; Kubica–Preskill (arXiv:1809.10145)
+   prove the rule without measurement errors. This answers the question for the periodic cubic
+   lattice, not for their rhombic dodecahedral lattice with boundaries. `SweepRule.System.reg_cluster`
+   is a lattice-independent form of Gács's proof of Toom's theorem.
+   Not proved: X errors (point-like syndrome, no sweep rule), changing directions and the rhombic
+   dodecahedral lattice (paper only, `docs/research/local_decoders.md`, Statement 34), boundaries
+   (the proof breaks there), circuit noise, `d = 4`. The threshold is an existence result only.
+   Ponarovsky (arXiv:2610.38847, unrefereed) claims a stronger theorem in `d = 4` whose method
+   probably covers this case.
+
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
@@ -996,15 +1015,6 @@ and none of this has been refereed.
   noise (the
   obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
   time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
-
-* A threshold for the memoryless sweep rule of the 3D toric code with measurement errors in every
-  round (`docs/research/local_decoders.md`, Statement 34; paper only, refereed once by an
-  independent session with no error found, `docs/research/referee_statement34.md`). Periodic
-  cubic lattice, loop sector, phenomenological local stochastic noise, one sweep per round in a
-  fixed direction: failure at most `2(T+L+2)L³(p/p₀)^{⌊L/4⌋/2800}` for `p ≤ p₀ ≈ 10^{-8110}`.
-  Vasmer–Browne–Kubica (arXiv:2004.07247) ask for such a threshold and say their technique seems
-  to break down; Kubica–Preskill (arXiv:1809.10145) treat the rule without errors. Not covered:
-  their rhombic dodecahedral lattice, boundaries, changing sweep directions, circuit noise.
 
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
