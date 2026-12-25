@@ -1773,6 +1773,7 @@ import FTQCLean.FT.RG.CubicMemory
 import FTQCLean.FT.RG.LogBarrier
 import FTQCLean.FT.RG.CubicCharge
 import FTQCLean.FT.RG.CubicBarrier
+import FTQCLean.FT.RG.CubicUpper
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
 import FTQCLean.FT.FaultCriterion.TCount
 import FTQCLean.Clifford.TCount.GirthObstruction
