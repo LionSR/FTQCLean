@@ -568,6 +568,45 @@ exact).
   the natural tool is Zeilberger/WZ: define `wB`, `wS` by closed forms and verify the
   transform identity. I have not done it. Its validity is checked exactly for `t ≤ 80`.
 
+**(7) The shadow weights in closed form; what is proved.** Notation as in (6), with
+`(a)_k↓ = a(a−1)⋯(a−k+1)`.
+- **Support and vanishing — proved.**
+  - `deg g_B ≤ 2t`, and `K_j(i)` has degree `j` in `i`, so `wB_j = 0` for `j > 2t`.
+  - `Dp` and `Dm` have the same leading term `2 i^{2t}`, so `deg h ≤ 2t − 1` and `wS_j = 0` for
+    `j ≥ 2t`.
+  - For `i > 2t`: `g_B(i) − (−1)^i h(i)` is `Dm(i)` (even `i`) or `Dp(i)` (odd `i`). Both vanish
+    there, and `wB_i = 0`, so `w_i = 0`.
+- **`w_{2t} = 0`, which also explains the constant `−5t/2` — proved.**
+  - The leading coefficient of `K_j(i)` in `i` is `(−4)^j/j!`. So `wB_{2t} = 2 (2t)!/16^t`.
+  - Then `w_{2t} = Dm(2t) − 2^{n−1} wB_{2t}`.
+  - `Dm(2t) = (4t − c) ∏_{k=t+1}^{3t−1} (2t − 2k) = (c − 4t) 2^{2t−1} (2t−1)!`, where `c` is the
+    constant (here `c = 5t`), while `2^{n−1} wB_{2t} = 2^{2t−2} (2t)!`.
+  - So `w_{2t} = 0` iff `c − 4t = t`, i.e. `c = 5t`.
+- **The constant `−(15t−8)/2`.** By symmetry,
+  `wS_1 = 4^{−n} ∑_i h(i) 3^i C(n,i)(3n − 4i)/(3n)`. So `wS_1 = 0` is
+  `Cov(h(I), I) = 0` for `I ~ Bin(n, 3/4)`. That condition is linear in the constant of `Dp`
+  and fixes it. Its value `15t − 8` is checked exactly for `t ≤ 80` but not derived in closed
+  form.
+- **Closed form of `wS`** (exact for every `t ≤ 25`):
+
+      wS_{2k}   = (wB_0/2) · C(t−1, k) / C(3t−1, k),
+      wS_{2k+1} = (wB_0/2) · 3k · (t−1)_k↓ / ((3t−1) (3t−2)_k↓).
+
+  - This includes `wS_0 = wB_0/2`, `wS_1 = 0`, the values at `j = 2, 3`, the two-step ratios of
+    (6), and `wS_j = 0` for `j ≥ 2t`.
+  - Every term is `≥ 0`, so **`wS ≥ 0` follows once this closed form is proved.**
+  - The `w` family has the same even part, `w_{2k} = w_0 C(t−1, k)/C(3t−1, k)`. I have sent
+    this to the session working on it.
+- **Proof route, not finished.** It remains to show `∑_j wS_j K_j(i) = h(i)` for all `i`.
+  - Write `1/C(3t−1, k) = 3t ∫₀¹ x^k (1−x)^{3t−1−k} dx`, and similarly for the odd part.
+  - The `wS` generating functional becomes an integral of a constant-term extraction:
+    `∑_k C(t−1, k) λ^k K_{2k}(i) = [y^0] (1+3y)^{n−i} (1−y)^i (1 + λ y^{−2})^{t−1}`.
+  - The identity then reduces to evaluating `∫₀¹ (1−x)^{2t} [y^{2t−2}] G_i(y) (x + (1−x) y²)^{t−1} dx`
+    against the product form of `h`.
+  - Alternatively, use a Zeilberger recurrence in `i` for the single sum `∑_k (closed form)·K_{2k}(i)`,
+    with Maxima's `zeilberger` package (now installed here), and compare with the explicit
+    polynomial. I have not completed either.
+
 **Status.**
 - Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
   at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
