@@ -26,6 +26,7 @@ prefix of the program then choose the same faults on that prefix.
 
 * `CFrame.simRun_spec`: the deterministic run satisfies the conclusion of
   `STower.exists_run_inv` (Lemma 14.5 on the Pauli frames).
+* `CFrame.frame_simG_inv`: the invariants of Lemma 14.5 hold at every time for `CFrame.simG`.
 * `CFrame.frame_simG` (**Lemma 14.5, deterministic form**): `CFrame.simG`, a function of the
   program, the flags and the faults, is trivial (`gaugeF`) at the good locations and its Pauli
   frame has the decoded record of `FT(C)`, as in `STower.frame_simS`.
@@ -164,82 +165,83 @@ set_option linter.longDeclaration false in
 /-- **Lemma 14.5 on the Pauli frames, deterministic form**: the conclusion of
 `STower.exists_run_inv` holds for the faults of the deterministic run `CFrame.simRun`. -/
 theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool) :
-    ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sCx sCz : PSt Q L)
-      (sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) (trx trz : TrSt Q L),
-      CSSTower.Inv hP β Φ (fun s => (F s).1) rest sCx sF.1 trx →
-      CSSTower.Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest sCz sF.2 trz →
-      JInv hP Φ rest sF trx trz →
+    ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sC : PSt Q L × PSt Q L)
+      (sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) (tr : TrSt Q L × TrSt Q L),
+      CSSTower.Inv hP β Φ (fun s => (F s).1) rest sC.1 sF.1 tr.1 →
+      CSSTower.Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest sC.2 sF.2 tr.2 →
+      JInv hP Φ rest sF tr.1 tr.2 →
       rX = (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
         (rest.flatMap (blockProg P)) sF).1.r →
       rZ = (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
         (rest.flatMap (blockProg P)) sF).2.r →
       (∀ x ∈ rest, x.1 ∉ badX hP Φ → ∃ b,
-        simRun hP β had ph Φ F rX rZ rest (sCx, sCz) sF (trx, trz) x.1 =
-          gaugeF (β x.1) x.2 b) ∧
-      (∀ l, β l = false → (STower.frun β had ph
-          (simRun hP β had ph Φ F rX rZ rest (sCx, sCz) sF (trx, trz)) rest (sCx, sCz)).1.r l =
-        (trackS P had ph β false rX rZ rest (trx, trz)).1.reg l) ∧
-      (∀ l, β l = true → (STower.frun β had ph
-          (simRun hP β had ph Φ F rX rZ rest (sCx, sCz) sF (trx, trz)) rest (sCx, sCz)).2.r l =
-        (trackS P had ph β false rX rZ rest (trx, trz)).2.reg l)
-  | [], _, _, sCx, sCz, sF, trx, trz, hix, hiz, _, _, _ =>
-    ⟨fun _ h _ => absurd h List.not_mem_nil, fun l hl => hix.1 l hl,
-      fun l hl => hiz.1 l (by simp [hl])⟩
-  | (l, op) :: rest, pre, hpre, sCx, sCz, sF, trx, trz, hix, hiz, hj, hrX, hrZ => by
+        simRun hP β had ph Φ F rX rZ rest sC sF tr x.1 = gaugeF (β x.1) x.2 b) ∧
+      ∀ A B, A ++ B = rest →
+        CSSTower.Inv hP β Φ (fun s => (F s).1) B
+          (STower.frun β had ph (simRun hP β had ph Φ F rX rZ rest sC sF tr) A sC).1
+          (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
+            (A.flatMap (blockProg P)) sF).1 (trackS P had ph β false rX rZ A tr).1 ∧
+        CSSTower.Inv hP (fun l => !β l) Φ (fun s => (F s).2) B
+          (STower.frun β had ph (simRun hP β had ph Φ F rX rZ rest sC sF tr) A sC).2
+          (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
+            (A.flatMap (blockProg P)) sF).2 (trackS P had ph β false rX rZ A tr).2 ∧
+        JInv hP Φ B (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
+            (A.flatMap (blockProg P)) sF) (trackS P had ph β false rX rZ A tr).1
+          (trackS P had ph β false rX rZ A tr).2
+  | [], _, _, sC, sF, tr, hix, hiz, hj, _, _ =>
+    ⟨fun _ h _ => absurd h List.not_mem_nil, fun A B h => by
+      obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.1 h
+      exact ⟨hix, hiz, hj⟩⟩
+  | (l, op) :: rest, pre, hpre, sC, sF, tr, hix, hiz, hj, hrX, hrZ => by
     have hlrest := (link_facts hP hpre).2.2
     have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    obtain ⟨sB, hsB⟩ : ∃ x, x = STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
-        (blockProg P (l, op)) sF := ⟨_, rfl⟩
-    have hsplit : STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
-        (((l, op) :: rest).flatMap (blockProg P)) sF = STower.frun (ftBasis P β false)
-          (ftHad P had) (ftHad P ph) F (rest.flatMap (blockProg P)) sB := by
-      rw [List.flatMap_cons, STower.frun_append, hsB]
-    have hex : ∃ g, StepOK hP β had ph Φ F rX rZ l op rest (sCx, sCz) sB (trx, trz) g :=
-      exists_inv_step hF hpre hix hiz hj hrX hrZ hsB
-    subst hsB
+    have hsplit : ∀ A : List (L × Op Q), STower.frun (ftBasis P β false) (ftHad P had)
+        (ftHad P ph) F (((l, op) :: A).flatMap (blockProg P)) sF = STower.frun
+          (ftBasis P β false) (ftHad P had) (ftHad P ph) F (A.flatMap (blockProg P))
+          (blk β had ph F (l, op) sF) := by
+      intro A
+      rw [List.flatMap_cons, STower.frun_append]
+      rfl
+    have hex : ∃ g, StepOK hP β had ph Φ F rX rZ l op rest sC (blk β had ph F (l, op) sF) tr g :=
+      exists_inv_step hF hpre hix hiz hj hrX hrZ rfl
     obtain ⟨hg0, hix0, hiz0, hj0⟩ := Classical.epsilon_spec hex
-    have e : simRun hP β had ph Φ F rX rZ ((l, op) :: rest) (sCx, sCz) sF (trx, trz) =
+    change (_ → ∃ b, stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr = _) at hg0
+    change CSSTower.Inv hP β Φ _ rest (fstepS (β l) (had l) (ph l) l op
+      (stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr) sC).1 _ _ at hix0
+    change CSSTower.Inv hP _ Φ _ rest (fstepS (β l) (had l) (ph l) l op
+      (stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr) sC).2 _ _ at hiz0
+    have e : simRun hP β had ph Φ F rX rZ ((l, op) :: rest) sC sF tr =
         Function.update (simRun hP β had ph Φ F rX rZ rest
           (fstepS (β l) (had l) (ph l) l op
-            (stepG hP β had ph Φ F rX rZ (l, op) rest (sCx, sCz) sF (trx, trz)) (sCx, sCz))
-          (blk β had ph F (l, op) sF) (trStepS P had ph β false rX rZ (trx, trz) (l, op))) l
-          (stepG hP β had ph Φ F rX rZ (l, op) rest (sCx, sCz) sF (trx, trz)) := rfl
+            (stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr) sC)
+          (blk β had ph F (l, op) sF) (trStepS P had ph β false rX rZ tr (l, op))) l
+          (stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr) := rfl
     rw [e]
-    have hge : stepG hP β had ph Φ F rX rZ (l, op) rest (sCx, sCz) sF (trx, trz) =
-        Classical.epsilon (StepOK hP β had ph Φ F rX rZ l op rest (sCx, sCz)
-          (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
-            (blockProg P (l, op)) sF) (trx, trz)) := rfl
-    rw [hge]
-    generalize Classical.epsilon (StepOK hP β had ph Φ F rX rZ l op rest (sCx, sCz)
-      (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F
-        (blockProg P (l, op)) sF) (trx, trz)) = g0 at hg0 hix0 hiz0 hj0
-    have hblk : blk β had ph F (l, op) sF = STower.frun (ftBasis P β false) (ftHad P had)
-        (ftHad P ph) F (blockProg P (l, op)) sF := rfl
-    rw [hblk]
-    obtain ⟨hG, hrx, hrz⟩ := simRun_spec hF rX rZ rest (pre ++ [(l, op)]) hpre' _ _ _ _ _
-      hix0 hiz0 hj0 (by rw [hrX, hsplit]) (by rw [hrZ, hsplit])
-    simp only [Prod.mk.eta] at hG hrx hrz
-    set G := simRun hP β had ph Φ F rX rZ rest (fstepS (β l) (had l) (ph l) l op g0 (sCx, sCz))
-      (STower.frun (ftBasis P β false) (ftHad P had) (ftHad P ph) F (blockProg P (l, op)) sF)
-      (trStepS P had ph β false rX rZ (trx, trz) (l, op)) with hGdef
-    have hcong : STower.frun β had ph (Function.update G l g0) rest
-        (fstepS (β l) (had l) (ph l) l op g0 (sCx, sCz)) =
-        STower.frun β had ph G rest (fstepS (β l) (had l) (ph l) l op g0 (sCx, sCz)) :=
-      frunS_congr β had ph (fun x hx => by
-        have : x.1 ≠ l := fun he => hlrest (he ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
-        simp [this]) _
-    refine ⟨fun x hx hxb => ?_, fun l' hl' => ?_, fun l' hl' => ?_⟩
+    generalize stepG hP β had ph Φ F rX rZ (l, op) rest sC sF tr = g at hg0 hix0 hiz0
+    obtain ⟨hG, hr⟩ := simRun_spec hF rX rZ rest (pre ++ [(l, op)]) hpre' _ _ _ hix0 hiz0 hj0
+      (by rw [hrX, hsplit]) (by rw [hrZ, hsplit])
+    generalize simRun hP β had ph Φ F rX rZ rest _ _ _ = G at hG hr
+    refine ⟨fun x hx hxb => ?_, fun A B hAB => ?_⟩
     · rcases List.mem_cons.mp hx with rfl | hx
       · simpa using hg0 hxb
       · have : x.1 ≠ l := fun he => hlrest (he ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
         rw [Function.update_of_ne this]
         exact hG x hx hxb
-    · simp only [STower.frun, List.foldl_cons, Function.update_self]
-      rw [← STower.frun, hcong]
-      exact hrx l' hl'
-    · simp only [STower.frun, List.foldl_cons, Function.update_self]
-      rw [← STower.frun, hcong]
-      exact hrz l' hl'
+    · rcases A with _ | ⟨y, A⟩
+      · obtain rfl : B = (l, op) :: rest := hAB
+        exact ⟨hix, hiz, hj⟩
+      · rw [List.cons_append, List.cons.injEq] at hAB
+        obtain ⟨rfl, hAB⟩ := hAB
+        have hcong : STower.frun β had ph (Function.update G l g) ((l, op) :: A) sC =
+            STower.frun β had ph G A (fstepS (β l) (had l) (ph l) l op g sC) := by
+          simp only [STower.frun, List.foldl_cons, Function.update_self]
+          rw [← STower.frun]
+          exact frunS_congr β had ph (fun x hx => by
+            have : x.1 ≠ l := fun he => hlrest (he ▸ List.mem_map.mpr
+              ⟨x, hAB ▸ List.mem_append_left _ hx, rfl⟩)
+            simp [this]) _
+        rw [hcong, hsplit]
+        exact hr A B hAB
 
 /-! ### Two runs agreeing on a prefix -/
 
@@ -392,6 +394,52 @@ theorem simG_local (rk : L → ℕ) (hs : P.Pairwise fun x y => rk x.1 ≤ rk y.
   · unfold simG
     rw [simRun_notMem _ _ P _ _ _ hl, simRun_notMem _ _ P _ _ _ hl]
 
+/-- **Lemma 14.5 for the Pauli frames at every time, deterministic form** (as
+`STower.frame_simS_inv`): the faults `simG` are trivial at the good locations, the record of their
+Pauli frame is the decoded record of the Pauli frame of `FT(C)`, and the invariants of the two
+pictures hold between the two frames at every point of the program. -/
+theorem frame_simG_inv {Out : Type} (C : STower.Circuit Out) {Φ : Finset (sft C).L}
+    {F : (sft C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    (∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
+      ∃ b, simG C.nodup C.basis C.had C.ph Φ F x.1 = gaugeF (C.basis x.1) x.2 b) ∧
+      C.frec (simG C.nodup C.basis C.had C.ph Φ F) =
+        decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) ∧
+      ∀ A B, A ++ B = C.prog →
+        CSSTower.Inv C.nodup C.basis Φ (fun s => (F s).1) B
+          (STower.frun C.basis C.had C.ph (simG C.nodup C.basis C.had C.ph Φ F) A 0).1
+          (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+            (A.flatMap (blockProg C.prog)) 0).1
+          (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+            (⟨0, 0⟩, ⟨0, 0⟩)).1 ∧
+        CSSTower.Inv C.nodup (fun l => !C.basis l) Φ (fun s => (F s).2) B
+          (STower.frun C.basis C.had C.ph (simG C.nodup C.basis C.had C.ph Φ F) A 0).2
+          (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+            (A.flatMap (blockProg C.prog)) 0).2
+          (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+            (⟨0, 0⟩, ⟨0, 0⟩)).2 := by
+  have hfr : (sft C).frec F = crec (ftBasis C.prog C.basis false)
+      (ftFrame (P := C.prog) C.basis C.had C.ph F) := rfl
+  rw [hfr]
+  obtain ⟨hG, hr⟩ := simRun_spec (hP := C.nodup) (β := C.basis) (had := C.had)
+    (ph := C.ph) (Φ := Φ) (F := F) hF (ftFrame (P := C.prog) C.basis C.had C.ph F).1.r
+    (ftFrame (P := C.prog) C.basis C.had C.ph F).2.r C.prog [] rfl (0, 0) 0 (⟨0, 0⟩, ⟨0, 0⟩)
+    (inv_init C.nodup C.basis Φ _) (inv_init C.nodup _ Φ _) (jinv_init C.nodup Φ) rfl rfl
+  change ∀ A B, A ++ B = C.prog → CSSTower.Inv C.nodup C.basis Φ _ B (STower.frun C.basis C.had C.ph
+    (simG C.nodup C.basis C.had C.ph Φ F) A 0).1 _ _ ∧ CSSTower.Inv C.nodup _ Φ _ B (STower.frun
+      C.basis C.had C.ph (simG C.nodup C.basis C.had C.ph Φ F) A 0).2 _ _ ∧ _ at hr
+  set S := ftFrame (P := C.prog) C.basis C.had C.ph F with hS
+  have hc := trackS_congr (P := C.prog) C.had C.ph C.basis (rX := S.1.r) (rZ := S.2.r)
+    (r := crec (ftBasis C.prog C.basis false) S) (fun s hs => by simp [crec, hs])
+    (fun s hs => by simp [crec, hs])
+  simp only [hc] at hr
+  refine ⟨hG, ?_, fun A B hAB => ⟨(hr A B hAB).1, (hr A B hAB).2.1⟩⟩
+  obtain ⟨h1, h2, -⟩ := hr C.prog [] (List.append_nil _)
+  funext l
+  rw [decRecS, STower.Circuit.frec, crec]
+  split_ifs with hb
+  · exact h2.1 l (by simp [hb])
+  · exact h1.1 l (by simpa using hb)
+
 /-- **Lemma 14.5 for the Pauli frames, deterministic form** (as `STower.frame_simS`): the faults
 `simG` are trivial at the good locations, and the record of their Pauli frame is the decoded
 record of the Pauli frame of `FT(C)`. -/
@@ -400,30 +448,9 @@ theorem frame_simG {Out : Type} (C : STower.Circuit Out) {Φ : Finset (sft C).L}
     (∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
       ∃ b, simG C.nodup C.basis C.had C.ph Φ F x.1 = gaugeF (C.basis x.1) x.2 b) ∧
       C.frec (simG C.nodup C.basis C.had C.ph Φ F) =
-        decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) := by
-  have hfr : (sft C).frec F = crec (ftBasis C.prog C.basis false)
-      (ftFrame (P := C.prog) C.basis C.had C.ph F) := rfl
-  rw [hfr]
-  obtain ⟨hG, h1, h2⟩ := simRun_spec (hP := C.nodup) (β := C.basis) (had := C.had)
-    (ph := C.ph) (Φ := Φ) (F := F) hF (ftFrame (P := C.prog) C.basis C.had C.ph F).1.r
-    (ftFrame (P := C.prog) C.basis C.had C.ph F).2.r C.prog [] rfl 0 0 0 ⟨0, 0⟩ ⟨0, 0⟩
-    (inv_init C.nodup C.basis Φ _) (inv_init C.nodup _ Φ _) (jinv_init C.nodup Φ) rfl rfl
-  refine ⟨hG, ?_⟩
-  set S := ftFrame (P := C.prog) C.basis C.had C.ph F with hS
-  have hc := trackS_congr (P := C.prog) C.had C.ph C.basis (rX := S.1.r) (rZ := S.2.r)
-    (r := crec (ftBasis C.prog C.basis false) S) (fun s hs => by simp [crec, hs])
-    (fun s hs => by simp [crec, hs]) C.prog (⟨0, 0⟩, ⟨0, 0⟩)
-  funext l
-  have e : decRecS C.prog C.had C.ph C.basis false (crec (ftBasis C.prog C.basis false) S) l =
-      if C.basis l then (trackS C.prog C.had C.ph C.basis false S.1.r S.2.r C.prog
-        (⟨0, 0⟩, ⟨0, 0⟩)).2.reg l
-      else (trackS C.prog C.had C.ph C.basis false S.1.r S.2.r C.prog
-        (⟨0, 0⟩, ⟨0, 0⟩)).1.reg l := by
-    rw [decRecS, hc]
-  rw [e, STower.Circuit.frec, crec]
-  split_ifs with hb
-  · exact h2 l hb
-  · exact h1 l (by simpa using hb)
+        decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) :=
+  let ⟨h1, h2, _⟩ := frame_simG_inv C hF
+  ⟨h1, h2⟩
 
 end Run
 
