@@ -121,7 +121,7 @@ accepted with a conditional failure probability that does not grow with `k`.
     stochastic noise. This makes AGP's i.i.d. restriction necessary, not a convenience. AGP say
     so informally (§3); I know of no written counterexample, and it is likely folklore.
 * **Claim B2 (coherent version, on paper, not in Lean).** The analogue for Gottesman's local
-  coherent noise with a shared bath. It needs only about `π/q` locations, compared with `1/ε` in
+  coherent noise with a shared bath. It needs only about `π/(2q)` locations, compared with `1/ε` in
   B1.
   * *Circuit.*
     * A code of distance `d` with a logical operator `L = ⊗_{i∈F} L_i` of weight `w = d`, applied
@@ -136,10 +136,10 @@ accepted with a conditional failure probability that does not grow with `k`.
     * It is unitary and `‖V_i − I‖ = |e^{iθ} − 1| = 2 sin(θ/2) =: q`.
     * After `F`, the state is `Σ_{T⊆F} (cos θ)^{w−|T|} (i sin θ)^{|T|} L_T ψ ⊗ |1_T⟩_bath`. The
       bath records which faults occurred.
-  * *Noise at `D`.* `R_y(θ) ⊗ |0…0⟩⟨0…0| + I ⊗ (I − |0…0⟩⟨0…0|)` on flag and bath. It rotates the
+  * *Noise at `D`.* `e^{−iθY} ⊗ |0…0⟩⟨0…0| + I ⊗ (I − |0…0⟩⟨0…0|)` on flag and bath. It rotates the
     flag only in the branch `T = ∅`.
-    * It is unitary with deviation norm `‖R_y(θ) − I‖ = 2 sin(θ/2) = q`.
-  * *Outcome, with `N θ = π`.*
+    * It is unitary with deviation norm `‖e^{−iθY} − I‖ = 2 sin(θ/2) = q`.
+  * *Outcome, with `2 N θ = π`.* Then `e^{−iNθY} = −iY` maps `|0⟩` to `|1⟩`.
     * Branch `T = ∅`: the flag is `|1⟩` before the coupling, and the syndrome of no error is `0`,
       so this branch is rejected with certainty.
     * Branches `∅ ≠ T ⊊ F`: the noise at `D` is the identity there, and `L_T` is detected by the
@@ -150,9 +150,9 @@ accepted with a conditional failure probability that does not grow with `k`.
   * *Local bound.* Every location is a contraction `U_l + D_l` with `‖D_l‖ ≤ q`, so the weights are
     locally bounded with rate `q` (`MarkovianNoise.isLocallyBounded_markovWeight`). The bath
     carries the record `T` from `F` to `D`, which makes the noise non-Markovian.
-  * *Size.* `N = π/θ ≈ π/q` resting locations on one flag; the scheme must contain them. When each
+  * *Size.* `N = π/(2θ) ≈ π/(2q)` resting locations on one flag; the scheme must contain them. When each
     flag has only one location, the branch `T = ∅` is accepted with probability
-    `cos^{2N}(θ/2) ≈ e^{−N q²/4}`. Then `Prob(fail | accept) → 1` once `N ≫ (8w/q²) log(1/q)`,
+    `cos^{2N} θ ≈ e^{−N q²}`. Then `Prob(fail | accept) → 1` once `N ≫ (2w/q²) log(1/q)`,
     as in B1 with `ε ↔ q²`.
   * *Relation to A1.* A1 gives `rejection amplitude ≤ (1 + q)^L − 1`, which is uninformative once
     `L q` is of order `1`. B2 shows that at that size the ideal branch can be rejected with
@@ -162,7 +162,7 @@ accepted with a conditional failure probability that does not grow with `k`.
     assumption: a bath without memory across checks (Markovian), a restriction on correlations as
     in AGP 0703264 §4.2, or a cap on the size of each postselected block. Case (A) is the case with
     a cap.
-  * *Lean.* About 400 lines (qubit registers, `R_y`, the branch computation). Not approved.
+  * *Lean.* About 400 lines (qubit registers, the rotations, the branch computation). Not approved.
 
 ## Proposed Lean steps
 
