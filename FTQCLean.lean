@@ -1858,3 +1858,4 @@ import FTQCLean.FT.Counting.SpacetimeDKLP
 import FTQCLean.FT.Lake.RingMeanCap
 import FTQCLean.FT.VerifiedCat.CutHarmless
 import FTQCLean.FT.Sweep.ClusterMemory
+import FTQCLean.Quantum.BoundMagicQudit.StabPrime

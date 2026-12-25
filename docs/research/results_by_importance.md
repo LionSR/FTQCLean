@@ -19,8 +19,10 @@ and none of this has been refereed.
    operator, there is `ε > 0` with fidelity at most `1 − ε` for every output of every stabilizer
    protocol on any number of copies (Clifford unitaries, ancillas, `Z` measurements with
    postselection, mixing); explicitly the fidelity is at most `(1 + μ)/2` with
-   `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. For one qudit of prime dimension these targets are all the
-   non-stabilizer states. `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
+   `μ = max_{u≠0} |⟨ψ|W_u|ψ⟩| < 1`. `BoundMagicQudit.wigner_negative_not_distillable_prime`: VFGE's
+   question literally, for prime `d ≥ 5` and every non-stabilizer one-qudit target (Weyl
+   eigenvectors are stabilizer states in prime dimension: `proj_mem_pureStab_of_weyl_eigen`).
+   `BoundMagicQudit.wigner_negative_not_distillable`: the exact version.
    The counterexample is Yu Luo's (arXiv:2611.41046, unrefereed); the Lean proof is independent and
    its route differs (no twirl; an explicit fidelity bound instead of compactness). Not proved: `d = 3`
    (Luo's argument there rests on another preprint); targets on several qudits that are Weyl
