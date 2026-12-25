@@ -1431,7 +1431,10 @@ and none of this has been refereed.
   `referee_rains_moreover.md`: correct for every `t`, by independent sympy and exact checks up to
   `t = 90`; **in Lean for every `t`**, `QCode.not_distGE_of_card_eq_six_mul_sub_one`,
   Quantum/Code/RainsMoreoverAll with RainsK3LHS, 744 lines, the `t ≤ 7` kernel certificates
-  removed); reduced by averaging over Haar-random 2-dim subcodes
+  removed; the structural part by complementary slackness, `rains_moreover_structure.md`: a
+  suitable dual forces the enumerators of a `K = 2` code to be pure and even, which for stabilizer
+  codes is equivalent to the even-subcode statement, but such a dual is known only for `t ≤ 4`, so
+  the structural part holds for stabilizer codes with `t ≤ 4` only, on paper); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
