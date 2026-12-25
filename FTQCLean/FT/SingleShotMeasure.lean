@@ -38,14 +38,6 @@ open Finset Matrix Relation SingleShot SingleShotPerc
 
 namespace SingleShotBlocks
 
-theorem sum_or_le {γ : Type*} [Fintype γ] {w : γ → ℝ} (hw : ∀ x, 0 ≤ w x)
-    (P R : γ → Prop) [DecidablePred P] [DecidablePred R] :
-    ∑ x with (P x ∨ R x), w x ≤ ∑ x with P x, w x + ∑ x with R x, w x := by
-  rw [sum_filter, sum_filter, sum_filter, ← sum_add_distrib]
-  refine sum_le_sum fun x _ => ?_
-  have := hw x
-  by_cases hP : P x <;> by_cases hR : R x <;> simp [hP, hR, this]
-
 /-- Resetting block `i` to a fresh code state acts on the errors as the block-linear map that
 zeroes block `i`; the errors of the preparation are the fresh errors of the next round. -/
 def resetMat {β : Type*} [DecidableEq β] (i : β) : Matrix β β F2 :=
@@ -210,8 +202,8 @@ theorem blocks_memory_gates_flips [Finite ι] [DecidableRel (clusterGraph HX G).
   have h0 : ∑ Φ with Err Φ, w Φ ≤ ∑ Φ with (P₁ Φ ∨ P₂ Φ) ∨ P₃ Φ, w Φ :=
     sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
       hsub Φ (mem_filter.1 hΦ).2⟩) fun Φ _ _ => hw0 Φ
-  have h1 := sum_or_le hw0 (fun Φ => P₁ Φ ∨ P₂ Φ) P₃
-  have h2 := sum_or_le hw0 P₁ P₂
+  have h1 := Finset.sum_filter_or_le hw0 (fun Φ => P₁ Φ ∨ P₂ Φ) P₃
+  have h2 := Finset.sum_filter_or_le hw0 P₁ P₂
   have h3 : ∑ Φ with P₁ Φ, w Φ ≤ T * failB :=
     (sum_exists_le hw0 (range T) _).trans ((sum_le_sum hround).trans_eq (by simp))
   have h4 : ∑ Φ with P₃ Φ, w Φ ≤ #Meas * fail1 :=

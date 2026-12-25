@@ -348,14 +348,6 @@ namespace QuadraticExt
 
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra (ZMod p) F]
 
-theorem two_ne_zero (hp : Odd p) : (2 : ZMod p) ≠ 0 := by
-  intro h
-  have h2 : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-  rw [ZMod.natCast_eq_zero_iff] at h2
-  have := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_two).1 h2
-  subst this
-  exact (Nat.not_even_iff_odd.2 hp) even_two
-
 theorem ringChar_ne_two (hp : Odd p) : ringChar (ZMod p) ≠ 2 := by
   rw [ZMod.ringChar_zmod_n]
   rintro rfl
@@ -453,7 +445,7 @@ theorem linearIndependent_dualOneS (hp : Odd p) (hn : ¬ IsSquare n)
   have hn0 : n ≠ 0 := by
     rintro rfl
     exact hn ⟨0, by rw [mul_zero]⟩
-  have h2 := two_ne_zero hp
+  have h2 := ZMod.two_ne_zero_of_odd hp
   rw [LinearIndependent.pair_iff]
   intro a b hab
   have key := linearIndependent_one_s hn hs
@@ -475,7 +467,7 @@ noncomputable def traceDualOneS (hp : Odd p) (hF : finrank (ZMod p) F = 2) (hn :
     have hn0 : n ≠ 0 := by
       rintro rfl
       exact hn ⟨0, by rw [mul_zero]⟩
-    have h2 := two_ne_zero hp
+    have h2 := ZMod.two_ne_zero_of_odd hp
     have htr : ∀ c : ZMod p, Algebra.trace (ZMod p) F (algebraMap (ZMod p) F c * s) = 0 :=
       fun c => by rw [← Algebra.smul_def, map_smul, trace_s hF hn hs, smul_zero]
     rw [basisOneS_apply, coe_basisOfLinearIndependentOfCardEqFinrank]
@@ -537,7 +529,7 @@ theorem not_isSelfDual [Finite F] (hp : Odd p) (hF : finrank (ZMod p) F = 2) {κ
   have key : 2 * (2 * n) = (c₀ * u₁ - c₁ * u₀) ^ 2 := by
     linear_combination (-(u₀ * u₀ + u₁ * u₁)) * E1 - 2 * E3 + (c₀ * u₀ + c₁ * u₁) * E2
   apply hn
-  have h2 := two_ne_zero hp
+  have h2 := ZMod.two_ne_zero_of_odd hp
   refine ⟨(c₀ * u₁ - c₁ * u₀) / 2, ?_⟩
   field_simp
   linear_combination key

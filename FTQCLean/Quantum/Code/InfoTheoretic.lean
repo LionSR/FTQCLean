@@ -289,15 +289,6 @@ theorem IsTP.precomp [DecidableEq n] [DecidableEq k] {N : KrausFamily n m} (hN :
   simp only [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_sum]
   simp only [← Matrix.mul_assoc, ← Matrix.sum_mul, hN', Matrix.mul_one, hU]
 
-omit [Fintype n] [Fintype m] [Fintype k] in
-/-- The projector onto `c ψ` is `|c|²` times the projector onto `ψ`. -/
-theorem vecMulVec_smul_star_smul (c : ℂ) (ψ : k → ℂ) :
-    vecMulVec (c • ψ) (star (c • ψ)) = (c * star c) • vecMulVec ψ (star ψ) := by
-  ext i j
-  simp only [vecMulVec_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_smul,
-    Matrix.smul_apply]
-  ring
-
 variable [DecidableEq m]
 
 /-- **A left inverse on encoded states is a decoder** (Gottesman, Definition 2.1, p. 31): if
@@ -325,7 +316,7 @@ theorem isQECCWith_of_map_map_eq {U : Matrix n k ℂ} {N : KrausFamily n m}
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← vecMulVec_mulVec_star, mulVec_mulVec, mulVec_mulVec]
   exact (congrArg (fun w ↦ vecMulVec w (star w)) (hs (a, j))).trans
-    (vecMulVec_smul_star_smul _ _)
+    (Matrix.vecMulVec_smul_star_smul _ _)
 
 variable [DecidableEq n] [DecidableEq k]
 
@@ -762,7 +753,7 @@ theorem corrects_iff_complementary_eq {Q : QCode n} (N : KrausFamily n m) :
       · simp [hψ0]
       obtain ⟨u, hu, hu1, hψu⟩ := exists_unit_smul_eq hψ hψ0
       obtain ⟨t, rfl, htt⟩ := hψu
-      rw [← htt, vecMulVec_smul_star_smul, map_smul, h u hu u₀ hu₀ hu1 hu₀1]
+      rw [← htt, Matrix.vecMulVec_smul_star_smul, map_smul, h u hu u₀ hu₀ hu1 hu₀1]
     · push Not at hQ
       exact ⟨0, fun ψ hψ ↦ by simp [hQ ψ hψ]⟩
 

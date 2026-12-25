@@ -662,9 +662,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι]
 
-@[simp] theorem mapAut_one (S : StabCode ι) : S.mapAut 1 = S := by
-  ext P; simp
-
 theorem mapAut_mul (φ ψ : PauliAut ι) (S : StabCode ι) :
     (S.mapAut ψ).mapAut φ = S.mapAut (φ * ψ) := by
   ext P

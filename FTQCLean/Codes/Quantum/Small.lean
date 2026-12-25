@@ -300,6 +300,10 @@ def logicalFrame : code.LogicalFrame (Fin 2) where
       apply_z_x_of_ne := by decide }
   card_eq := by rw [Fintype.card_fin, numLogical_code]
 
+theorem mem_classicalCode_dual_iff {v : Fin 4 → F2} :
+    v ∈ classicalCode.dual ↔ checkMatrix *ᵥ v = 0 := by
+  rw [classicalCode, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+
 end Code422
 
 /-! ### The Steane `[[7, 1, 3]]` code -/
@@ -524,6 +528,19 @@ def lightLogicalFrame : code.LogicalFrame (Fin 1) where
       apply_z_x_self := by decide
       apply_z_x_of_ne := by decide }
   card_eq := by rw [Fintype.card_fin, numLogical_code]
+
+/-- The `Z`-error pattern has trivial `X` syndrome exactly when it is a word of the `[7, 4, 3]`
+Hamming code `C_X^⊥`. -/
+theorem mem_dual_C_X_iff (x : Fin 7 → F2) :
+    x ∈ css.C_X.dual ↔ Hamming743.checkMatrix *ᵥ x = 0 := by
+  rw [css, CSSCode.ofWeaklySelfDual_C_X, LinearCode.dual_dual, Hamming743.code,
+    LinearCode.mem_ofCheck]
+
+/-- The `Z` stabilizers of the 7-qubit code are the words of the `[7, 3, 4]` simplex code spanned
+by the rows of the Hamming check matrix. -/
+theorem mem_C_Z_iff (x : Fin 7 → F2) :
+    x ∈ css.C_Z ↔ ∃ c : Fin 3 → F2, c ᵥ* Hamming743.checkMatrix = x := by
+  rw [css, CSSCode.ofWeaklySelfDual_C_Z, Hamming743.dual_code, LinearCode.mem_ofGenerator]
 
 end Steane713
 

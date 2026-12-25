@@ -116,24 +116,12 @@ theorem pull_H_apply_of_not_mem (k : Con) {s : S} (hs : ∀ f, e f ≠ s) :
   change ∑ g, P.H k g * sel e g s = 0
   exact Finset.sum_eq_zero fun g _ => by simp [sel, hs g]
 
-omit [DecidableEq S] in
-theorem hammingNorm_comp_emb_le (x : S → F2) : hammingNorm (x ∘ e) ≤ hammingNorm x := by
-  classical
-  unfold hammingNorm
-  calc #(univ.filter fun f => (x ∘ e) f ≠ 0)
-      = #((univ.filter fun f => (x ∘ e) f ≠ 0).map e) := (card_map _).symm
-    _ ≤ #(univ.filter fun s => x s ≠ 0) := by
-        apply card_le_card
-        intro s hs
-        obtain ⟨f, hf, rfl⟩ := mem_map.mp hs
-        simpa using hf
-
 /-- The pulled-back problem has the distance of the original one. -/
 theorem pull_distGE {d : ℕ} (h : P.DistGE d) : (P.pull e).DistGE d := by
   intro x ⟨hH, hL⟩
   rw [pull_H_mulVec] at hH
   rw [pull_L_mulVec] at hL
-  exact (h _ ⟨hH, hL⟩).trans (hammingNorm_comp_emb_le e x)
+  exact (h _ ⟨hH, hL⟩).trans (hammingNorm_comp_embedding_le e x)
 
 /-- The pulled-back problem has the degree bound of the original one. -/
 theorem pull_degree_le [DecidableEq F] {Δ : ℕ} (hΔ : ∀ v, (P.adjGraph.neighborFinset v).card ≤ Δ)

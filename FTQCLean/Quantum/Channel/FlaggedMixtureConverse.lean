@@ -541,7 +541,7 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
   have hτ : τ.PosSemidef := hρ.submatrix _
   have hτ1 : τ.trace = 1 := by
     rw [← hρ1]
-    exact trace_submatrix_equiv _ _
+    exact Matrix.trace_submatrix_equiv _ _
   rw [blockExt_of_reindex e e hsplit, refCondEntropy_submatrix e
     (IndependentNoise.posSemidef_blockExt _ hτ)]
   refine (neg_refCondEntropy_blockExt_prod_le hK hN hNΓ hτ hτ1).trans (le_of_eq ?_)

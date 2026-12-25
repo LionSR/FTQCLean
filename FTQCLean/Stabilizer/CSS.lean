@@ -773,6 +773,13 @@ theorem cosetState_eq_iff {C : CSSCode ι} {u v : ι → F2} :
   by_contra hnot
   simp [hnot] at h1
 
+omit [DecidableEq ι] in
+/-- The commutation form of `X^a` and `Z^b` is `a · b`. -/
+theorem form_ofX_ofZ (a b : ι → F2) :
+    Symp.form (Pauli.ofX a : Pauli ι).toSymp (Pauli.ofZ b : Pauli ι).toSymp = a ⬝ᵥ b := by
+  rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, zero_sub,
+    CharTwo.neg_eq]
+
 /-- The vectors of the code space are invariant under the translations by `C_X`. -/
 theorem apply_add_of_mem_codeSpace (C : CSSCode ι) {w : (ι → F2) → ℂ}
     (hw : w ∈ C.toStabCode.codeSpace) {x : ι → F2} (hx : x ∈ C.C_X) (y : ι → F2) :

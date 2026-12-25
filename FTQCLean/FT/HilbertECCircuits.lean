@@ -192,6 +192,16 @@ theorem toMatrix_mulVec_apply (P : Pauli Q) (ψ : (Q → F2) → ℂ) (t : Q →
     (Pauli.toMatrix P *ᵥ ψ) t = Pauli.phaseChar P.phase * sgn (P.z ⬝ᵥ (t + P.x)) * ψ (t + P.x) := by
   rw [Pauli.toMatrix_mulVec_apply, sgn, Pauli.phaseChar_toPhase, Pauli.phaseChar_apply]
 
+/-- **Two Pauli matrices commute up to the sign of their symplectic form.** -/
+theorem toMatrix_mul_toMatrix_comm (P R : Pauli Q) :
+    Pauli.toMatrix P * Pauli.toMatrix R =
+      sgn (Symp.form P.toSymp R.toSymp) • (Pauli.toMatrix R * Pauli.toMatrix P) := by
+  rcases F2.eq_zero_or_eq_one (Symp.form P.toSymp R.toSymp) with h | h
+  · rw [h, sgn_zero, one_smul]
+    exact Pauli.toMatrix_mul_eq_iff.2 h
+  · rw [h, sgn_one, neg_one_smul]
+    exact Pauli.toMatrix_mul_eq_neg_iff.2 h
+
 /-- **A Pauli operator acts factorwise on a product state.** -/
 theorem toMatrix_mulVec_tensor (σ : Q₁ ⊕ Q₂ ≃ Q) (P : Pauli Q) (ψ₁ : (Q₁ → F2) → ℂ)
     (ψ₂ : (Q₂ → F2) → ℂ) :

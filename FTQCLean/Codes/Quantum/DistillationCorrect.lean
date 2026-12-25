@@ -735,7 +735,7 @@ theorem sum_faultWeight_one_lt (ε : ℝ) :
     ∑ Φ : Finset Q15 with 1 < Φ.card, faultWeight (fun _ => ε) Φ =
       ∑ j ∈ Icc (1 + 1) 15, (Nat.choose 15 j : ℝ) * ε ^ j * (1 - ε) ^ (15 - j) := by
   have hw : ∀ Φ : Finset Q15, faultWeight (fun _ => ε) Φ = ε ^ Φ.card * (1 - ε) ^ (15 - Φ.card) :=
-    fun Φ => by rw [faultWeight, prod_const, prod_const, card_compl, QRM15.card]
+    fun Φ => by rw [faultWeight_eq_pow, QRM15.card]
   rw [sum_filter, ← powerset_univ]
   simp_rw [hw]
   rw [sum_powerset_apply_card (f := fun j => if 1 < j then ε ^ j * (1 - ε) ^ (15 - j) else 0),

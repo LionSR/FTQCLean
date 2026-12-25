@@ -112,17 +112,13 @@ def logicalXVec : Fin 2 → Fin 4 → F2 := ![xL, xS]
 /-- The `Z` vectors of the encoded operators of the pair `(L, S)`. -/
 def logicalZVec : Fin 2 → Fin 4 → F2 := ![zL, zS]
 
-theorem mem_dual_iff {x : Fin 4 → F2} :
-    x ∈ Code422.classicalCode.dual ↔ Code422.checkMatrix *ᵥ x = 0 := by
-  rw [Code422.classicalCode, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-
 theorem logicalXVec_mem_dual (a : Fin 2) : logicalXVec a ∈ Code422.classicalCode.dual := by
-  rw [mem_dual_iff]
+  rw [Code422.mem_classicalCode_dual_iff]
   revert a
   decide
 
 theorem logicalZVec_mem_dual (a : Fin 2) : logicalZVec a ∈ Code422.classicalCode.dual := by
-  rw [mem_dual_iff]
+  rw [Code422.mem_classicalCode_dual_iff]
   revert a
   decide
 
@@ -165,7 +161,7 @@ theorem logicalZ_add_mem_hat (a : Fin 2) :
 
 theorem eq_zero_of_mem_classicalCode_dual {x : Fin 4 → F2}
     (hx : x ∈ Code422.classicalCode.dual) (hw : hammingNorm x < 2) : x = 0 := by
-  rw [mem_dual_iff] at hx
+  rw [Code422.mem_classicalCode_dual_iff] at hx
   exact (by decide : ∀ y : Fin 4 → F2, Code422.checkMatrix *ᵥ y = 0 → hammingNorm y < 2 → y = 0)
     x hx hw
 

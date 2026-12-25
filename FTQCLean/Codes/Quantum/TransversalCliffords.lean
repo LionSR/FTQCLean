@@ -286,10 +286,6 @@ theorem eq_of_inner_mul_transversal1_eq {P P' : Pauli (Fin 4)} {V V' : PauliAut 
 
 /-! #### The logical action of transversal Hadamard (eqs. (11.10)–(11.17)) -/
 
-theorem mem_classicalCode_dual_iff {v : Fin 4 → F2} :
-    v ∈ classicalCode.dual ↔ checkMatrix *ᵥ v = 0 := by
-  rw [classicalCode, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-
 /-- The book's logical `X` operators `X̄₁ = X ⊗ X ⊗ I ⊗ I`, `X̄₂ = X ⊗ I ⊗ X ⊗ I`
 (Gottesman, eqs. (11.10)–(11.11)). -/
 def bookX : Fin 2 → Pauli (Fin 4)

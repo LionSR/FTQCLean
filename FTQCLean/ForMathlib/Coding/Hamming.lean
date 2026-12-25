@@ -129,6 +129,11 @@ theorem hammingNorm_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι) (x :
   simp only [hammingNorm]
   exact Finset.card_equiv e fun i => by simp
 
+/-- Restricting a word along an injection does not increase its weight. -/
+theorem hammingNorm_comp_embedding_le {ι' : Type*} [Fintype ι'] (e : ι' ↪ ι) (x : ι → α) :
+    hammingNorm (x ∘ e) ≤ hammingNorm x :=
+  card_le_card_of_injOn e (fun i hi => by simpa using hi) e.injective.injOn
+
 /-- The weight of a word on a disjoint union is the sum of the weights of its two parts. -/
 theorem hammingNorm_sum_elim {ι' : Type*} [Fintype ι'] (f : ι → α) (g : ι' → α) :
     hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by

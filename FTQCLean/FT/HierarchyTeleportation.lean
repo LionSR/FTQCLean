@@ -770,12 +770,6 @@ theorem eigSpace_zero_eq_codeSpace {S : StabCode ι} {M : κ → Pauli ι}
   simp only [Pi.zero_apply, show (0 : ZMod 2).val = 0 from rfl, pow_zero, one_smul,
     Set.forall_mem_range]
 
-/-- `(-1)^b P` as a matrix. -/
-theorem toMatrix_signed (b : F2) (P : Pauli ι) :
-    Pauli.toMatrix (Pauli.signed b P) = (-1 : ℂ) ^ b.val • Pauli.toMatrix P := by
-  rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul,
-    Matrix.one_mul, Pauli.phaseChar_toPhase]
-
 /-- The measurement projector of a Hermitian Pauli `P` is an eigenprojector:
 `P Π_b = (-1)^b Π_b`. -/
 theorem toMatrix_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
@@ -784,7 +778,7 @@ theorem toMatrix_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   have hc : (-1 : ℂ) ^ b.val • ((-1 : ℂ) ^ b.val • Pauli.toMatrix P) = Pauli.toMatrix P := by
     rw [smul_smul, hsq, one_smul]
-  rw [Pauli.measProj, toMatrix_signed, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
+  rw [Pauli.measProj, Pauli.toMatrix_signed, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     Matrix.mul_smul, Pauli.toMatrix_mul_self_of_isHermitian hP, smul_comm _ (1 / 2 : ℂ),
     smul_add ((-1 : ℂ) ^ b.val) (1 : Matrix (ι → F2) (ι → F2) ℂ), hc, add_comm]
 
@@ -816,7 +810,7 @@ theorem conjMeasProj_add {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : V ∈ un
     (P : Pauli ι) : conjMeasProj V P 0 + conjMeasProj V P 1 = 1 := by
   have hV'' : V * Vᴴ = 1 := Unitary.mul_star_self_of_mem hV
   rw [conjMeasProj, conjMeasProj, ← Matrix.add_mul, ← Matrix.mul_add, Pauli.measProj,
-    Pauli.measProj, toMatrix_signed, toMatrix_signed, ← smul_add]
+    Pauli.measProj, Pauli.toMatrix_signed, Pauli.toMatrix_signed, ← smul_add]
   have : (1 : Matrix (ι → F2) (ι → F2) ℂ) + (-1 : ℂ) ^ (0 : F2).val • Pauli.toMatrix P +
       (1 + (-1 : ℂ) ^ (1 : F2).val • Pauli.toMatrix P) = (2 : ℂ) • 1 := by
     rw [show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl, pow_zero, pow_one,
@@ -835,7 +829,7 @@ theorem conjMeasProj_mulVec_preserves {V : Matrix (ι → F2) (ι → F2) ℂ}
   have hcomm : Pauli.toMatrix P * Pauli.measProj Q b = Pauli.measProj Q b * Pauli.toMatrix P := by
     have hPQ' : Pauli.toMatrix P * Pauli.toMatrix Q = Pauli.toMatrix Q * Pauli.toMatrix P := by
       rw [← map_mul, hPQ.eq, map_mul]
-    rw [Pauli.measProj, toMatrix_signed, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
+    rw [Pauli.measProj, Pauli.toMatrix_signed, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
       Matrix.add_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_smul, Matrix.smul_mul, hPQ']
   have hop : V * Pauli.toMatrix P * Vᴴ * conjMeasProj V Q b =
       conjMeasProj V Q b * (V * Pauli.toMatrix P * Vᴴ) := by

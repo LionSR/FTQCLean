@@ -292,12 +292,6 @@ theorem posSemidef_idealKey [Fintype κ] [DecidableEq κ] : (idealKey κ).PosSem
     exact Complex.zero_le_real.2 (by positivity)
   · exact le_rfl
 
-/-- The trace of a positive semidefinite matrix is real. -/
-theorem trace_eq_re_of_posSemidef {n : Type} [Fintype n] {A : Matrix n n ℂ}
-    (hA : A.PosSemidef) : A.trace = (A.trace.re : ℂ) := by
-  have h := (Complex.nonneg_iff.1 hA.trace_nonneg).2
-  exact Complex.ext rfl (by simp [← h])
-
 /-- **A unit-trace extension of the key pairs is the reduced state of a pure state of the key
 pairs and the system `E × ((κ × κ) × E)`.** -/
 theorem exists_unit_purification_extension [Fintype κ] [Fintype E]
@@ -383,7 +377,7 @@ theorem traceDistance_keyMeasurement_partialTrace_le [Fintype κ] [DecidableEq �
     rw [KrausFamily.trace_map isTP_keyMeasurement, trace_vecMulVec_star_of_unit hΨ,
       trace_kronecker, trace_idealKey, trace_vecMulVec_star_of_unit he, mul_one]
   refine le_trans (traceDistance_partialTraceRight_le (hX.submatrix J) (hY.submatrix J)
-    (by rw [trace_submatrix_equiv, trace_submatrix_equiv, htrXY])) (le_of_eq ?_)
+    (by rw [Matrix.trace_submatrix_equiv, Matrix.trace_submatrix_equiv, htrXY])) (le_of_eq ?_)
   exact traceDistance_submatrix_equiv J hX hY
 
 end Extensions
@@ -432,7 +426,7 @@ theorem bb84_keyDistance_of_extension
   have htrξ : ∀ ω M, (ξ ω M).trace = (p ω : ℂ) := by
     intro ω M
     rw [← trace_partialTraceRight, hext, finalKeyState, trace_keyPairs, trace_hashingOutput]
-    exact trace_eq_re_of_posSemidef (hpos ω)
+    exact Matrix.trace_eq_re_of_posSemidef (hpos ω)
   choose Ψ hΨ hΨpur hΨrel using fun ω M =>
     exists_purification_of_extension (hξ ω M) (hp0 ω) (htrξ ω M)
   simp only [hext] at hΨpur
@@ -927,7 +921,7 @@ theorem posSemidef_sourceState [Finite E]
 
 theorem trace_sourceState [Fintype E] {Att : KrausFamily (G × Fin 3 → F2) ((G × Fin 3 → F2) × E)}
     (hAtt : Att.IsTP) : (sourceState Att).trace = 1 := by
-  rw [sourceState, trace_submatrix_equiv, KrausFamily.trace_map (isTP_onSecond hAtt),
+  rw [sourceState, Matrix.trace_submatrix_equiv, KrausFamily.trace_map (isTP_onSecond hAtt),
     trace_vecMulVec_star_of_unit star_phiPlus_dotProduct_self]
 
 /-- **Source replacement, entrywise**: the weight of the source state on `|a_β⟩ ⊗ |b_β⟩`, as an

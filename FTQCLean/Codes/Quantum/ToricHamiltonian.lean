@@ -451,7 +451,7 @@ theorem exists_unpaired_defect (hL : 2 ≤ L) (f₀ v₀ : Site L) :
       Sum.elim (Pi.single v₀ 1 + Pi.single v₁ 1) (0 : Site L → F2) := by
     funext i
     rcases i with v | f
-    · rw [Pauli.syndrome_apply, checks_inl, form_ofX_ofZ, starChain_dotProduct hL,
+    · rw [Pauli.syndrome_apply, checks_inl, CSSCode.form_ofX_ofZ, starChain_dotProduct hL,
         single_one_dotProduct, hz]
       rfl
     · simp [checks_inr, GenPauli.toSymp_ofZ]

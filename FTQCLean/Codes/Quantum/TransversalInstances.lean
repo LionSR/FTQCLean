@@ -527,7 +527,7 @@ noncomputable def logicalZErrProb (p : ℝ) : ℝ :=
 `15` qubits of `QRM15` is `p ^ #Φ * (1 - p) ^ (15 - #Φ)`. -/
 theorem faultWeight_const (p : ℝ) (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
     faultWeight (fun _ => p) Φ = p ^ #Φ * (1 - p) ^ (15 - #Φ) := by
-  rw [faultWeight, Finset.prod_const, Finset.prod_const, Finset.card_compl, card]
+  rw [faultWeight_eq_pow, card]
 
 /-- The post-selection acceptance probability on `QRM15` is at least the zero-fault probability
 `(1 - p) ^ 15`. -/

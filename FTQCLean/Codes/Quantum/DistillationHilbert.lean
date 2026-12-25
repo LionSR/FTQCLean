@@ -787,10 +787,6 @@ theorem extractData_tensorBlock (b : ι → F2) (χ : (ι → F2) → ℂ) :
   have h2 : (fun i => blockJoin x b (true, i)) = b := rfl
   rw [tensorBlock, h1, h2, Pi.single_eq_same, mul_one]
 
-theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
-  ext a c
-  simp [xzMat_apply, Matrix.one_apply]
-
 /-- A diagonal unitary has unimodular entries. -/
 theorem exists_diagonal_transversalT (ι : Type*) [Fintype ι] [DecidableEq ι] :
     ∃ u : (ι → F2) → ℂ, Clifford.transversalT ι = Matrix.diagonal u ∧

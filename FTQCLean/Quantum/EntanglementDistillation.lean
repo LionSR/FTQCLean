@@ -382,16 +382,6 @@ theorem symp_sub_eq_add (v w : Symp ι F2) : v - w = v + w := by
   funext i
   simp [sub_eq_add_neg, ZMod.neg_eq_self_mod_two]
 
-omit [DecidableEq ι] in
-/-- Every Pauli operator is a phase times the Hermitian Pauli operator of its class. -/
-theorem eq_scalar_mul_herm (P : Pauli ι) :
-    P = GenPauli.scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) * Pauli.herm P.toSymp := by
-  rw [GenPauli.scalar_mul_eq]
-  refine GenPauli.ext ?_ ?_ ?_
-  · simp [GenPauli.toSymp]
-  · simp [GenPauli.toSymp]
-  · simp
-
 /-- The product of two Hermitian Pauli matrices is a phase `i^k` times the Hermitian Pauli matrix
 of the sum of the classes. -/
 theorem exists_toMatrix_herm_mul_herm (w v : Symp ι F2) : ∃ k : ZMod 4,
@@ -404,7 +394,7 @@ theorem exists_toMatrix_herm_mul_herm (w v : Symp ι F2) : ∃ k : ZMod 4,
   calc Pauli.toMatrix (Pauli.herm w) * Pauli.toMatrix (Pauli.herm v) = Pauli.toMatrix P :=
         (map_mul _ _ _).symm
     _ = Pauli.toMatrix (GenPauli.scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) *
-          Pauli.herm P.toSymp) := congrArg Pauli.toMatrix (eq_scalar_mul_herm P)
+          Pauli.herm P.toSymp) := congrArg Pauli.toMatrix (Pauli.eq_scalar_mul_herm P)
     _ = _ := by
         rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, hP]
 
@@ -725,7 +715,7 @@ theorem exists_cnot_kronecker_mulVec_pauliBell {c t : ι} (h : c ≠ t) (v : Sym
   refine ⟨(P.phase - (Pauli.numY P.toSymp : ZMod 4)).val, ?_⟩
   have hP : Pauli.toMatrix P = Complex.I ^ (P.phase - (Pauli.numY P.toSymp : ZMod 4)).val •
       Pauli.toMatrix (Pauli.herm (cnotSymp c t v)) := by
-    conv_lhs => rw [eq_scalar_mul_herm P]
+    conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
     rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, toSymp_cnotFun,
       Pauli.toSymp_herm]
   rw [pauliBell, bellVec, kronecker_mulVec_bellOf, transpose_cnot h, Pauli.hermBasis_op,

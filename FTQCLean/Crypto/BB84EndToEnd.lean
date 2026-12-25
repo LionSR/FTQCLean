@@ -737,17 +737,11 @@ noncomputable def keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
   partialTraceRight ((σ.submatrix (decodePair M) (decodePair M)).submatrix
     (splitPair (keySplit RX RZ)).symm (splitPair (keySplit RX RZ)).symm)
 
-/-- Reindexing a matrix along an equivalence preserves the trace. -/
-theorem trace_submatrix_equiv {S T : Type} [Fintype S] [Fintype T] (J : S ≃ T)
-    (X : Matrix T T ℂ) : (X.submatrix J J).trace = X.trace := by
-  simp only [Matrix.trace, Matrix.diag, submatrix_apply]
-  exact Equiv.sum_comp J fun t => X t t
-
 /-- The decoding and the discarding of the check pairs preserve the trace. -/
 theorem trace_keyPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
     (σ : Matrix ((G → F2) × (G → F2)) ((G → F2) × (G → F2)) ℂ) :
     (keyPairs M RX RZ σ).trace = σ.trace := by
-  rw [keyPairs, trace_partialTraceRight, trace_submatrix_equiv, trace_submatrix_equiv]
+  rw [keyPairs, trace_partialTraceRight, Matrix.trace_submatrix_equiv, Matrix.trace_submatrix_equiv]
 
 open Classical in
 /-- **The fidelity of the key pairs with `|Φ⁺⟩` is at least the weight of the distilled pairs on

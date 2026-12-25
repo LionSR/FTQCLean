@@ -198,11 +198,6 @@ theorem twirl_eq (v : Symp ι F2) (M : Matrix (ι → F2) (ι → F2) ℂ) :
 
 /-! ### A Pauli direction in the Lie algebra -/
 
-/-- Scalar multiplication by a real number, as a complex scalar or a real one. -/
-theorem ofReal_smul_matrix {m : Type*} (r : ℝ) (M : Matrix m m ℂ) : (r : ℂ) • M = r • M := by
-  ext i j
-  simp only [Matrix.smul_apply, smul_eq_mul, Complex.real_smul]
-
 theorem herm_mem_clifford (w : Symp ι F2) :
     (toUnitary (herm w) : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
   (Clifford.ofPauli (herm w)).property
@@ -228,7 +223,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   -- The twirl of `X` is in the Lie algebra.
   have htw : twirl v X ∈ lieAlgebra G := by
     refine Submodule.sum_mem _ fun w _ ↦ ?_
-    rw [ofReal_smul_matrix]
+    rw [Complex.coe_smul]
     refine Submodule.smul_mem _ _ ?_
     have hmem := conj_mem_lieAlgebra (G.le_topologicalClosure (hCG (herm_mem_clifford w))) hX
     rwa [coe_toUnitary, sig_conjTranspose] at hmem
@@ -247,7 +242,7 @@ theorem exists_pauli_mem_lieAlgebra {G : Subgroup (Matrix.unitaryGroup (ι → F
   rw [twirl_eq, ← hz, hzI] at htw
   have hr : ((2 : ℂ) ^ Fintype.card ι * ((z.im : ℂ) * Complex.I)) • sig v =
       ((2 ^ Fintype.card ι * z.im : ℝ)) • (Complex.I • sig v) := by
-    rw [← ofReal_smul_matrix, smul_smul]
+    rw [← Complex.coe_smul, smul_smul]
     congr 1
     push_cast
     ring
@@ -284,7 +279,7 @@ theorem exp_smul_I_smul {m : Type*} [Fintype m] [DecidableEq m] {A : Matrix m m 
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
     Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im,
     Complex.mul_im, zero_add]
-  rw [← ofReal_smul_matrix, ← ofReal_smul_matrix, smul_smul, mul_comm (Real.sin t : ℂ)]
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, mul_comm (Real.sin t : ℂ)]
 
 /-! ### Theorem 6.9 for groups that are infinite modulo phases -/
 

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.FT.LogicalClifford
@@ -76,10 +77,6 @@ def IsPhasedPauli (M : Matrix F2 F2 ℂ) : Prop :=
 every Pauli matrix `P = X^x Z^z`. -/
 def IsCliffordMat (U : Matrix F2 F2 ℂ) : Prop :=
   ∀ x z : F2, IsPhasedPauli (U * xzMat x z * Uᴴ)
-
-theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
-  ext t s
-  rcases F2_cases t with rfl | rfl <;> rcases F2_cases s with rfl | rfl <;> simp [xzMat_apply]
 
 theorem xzMat_mul (x z x' z' : F2) :
     xzMat x z * xzMat x' z' = phaseChar (2 * (z * x').val) • xzMat (x + x') (z + z') := by
@@ -626,14 +623,6 @@ section Clifford
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {U : ι → Matrix F2 F2 ℂ}
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem phaseChar_sum (s : Finset ι) (k : ι → ZMod 4) :
-    phaseChar (∑ j ∈ s, k j) = ∏ j ∈ s, phaseChar (k j) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, AddChar.map_add_eq_mul, ih]
-
 /-- A product of single-qubit Clifford unitaries is a Clifford unitary. -/
 theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
     (hC : ∀ j, IsCliffordMat (U j)) :
@@ -647,7 +636,7 @@ theorem piKron_mem_clifford (hU : ∀ j, U j ∈ Matrix.unitaryGroup F2 ℂ)
   change piKron U * toMatrix P * (piKron U)ᴴ = _
   rw [piKron_mul_toMatrix_mul, FaceDistillation.toMatrix_eq_smul_piKron]
   simp only [hk]
-  rw [piKron_smul, smul_smul, ← phaseChar_sum, ← AddChar.map_add_eq_mul]
+  rw [piKron_smul, smul_smul, ← AddChar.map_sum_eq_prod phaseChar, ← AddChar.map_add_eq_mul]
 
 end Clifford
 

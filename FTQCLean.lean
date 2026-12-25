@@ -871,6 +871,7 @@ import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
+import FTQCLean.ForMathlib.Analysis.ExpInvolution
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.SpacetimeMatrix
 import FTQCLean.ForMathlib.Coding.RankCertificate
@@ -912,6 +913,7 @@ import FTQCLean.ForMathlib.Computability.PolyTimeLists
 import FTQCLean.ForMathlib.Computability.StackMachine
 import FTQCLean.ForMathlib.Computability.Worklist
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
+import FTQCLean.ForMathlib.GroupTheory.AddCharSum
 import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.Cholesky
@@ -951,6 +953,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
 import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
+import FTQCLean.ForMathlib.Combinatorics.PermMap
 import FTQCLean.ForMathlib.Combinatorics.LevyInequality
 import FTQCLean.ForMathlib.Combinatorics.HoffmannJorgensen
 import FTQCLean.ForMathlib.Combinatorics.HajekRenyi

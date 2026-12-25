@@ -275,7 +275,7 @@ theorem round_piKron_catVec {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
       rw [smul_smul]
       congr 1
       simp only [QuditCat.qAmp, mul_zero, neg_zero, AddChar.map_zero_eq_one, mul_one,
-        Finset.prod_mul_distrib, ← CliffordMeasurement.addChar_sum, Finset.sum_mul,
+        Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod, Finset.sum_mul,
         Finset.sum_neg_distrib]
       ring
   · choose F hF hFR using fun a : ZMod r => hI.faultProp A a (R a)

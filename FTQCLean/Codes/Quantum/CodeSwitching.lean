@@ -115,12 +115,6 @@ theorem mem_codeSpace_iff_le {C : CSSCode ι} {φ : (ι → F2) → ℂ} :
 /-! ### Gauge operators -/
 
 omit [DecidableEq ι] in
-theorem form_ofX_ofZ (a b : ι → F2) :
-    Symp.form (Pauli.ofX a : Pauli ι).toSymp (Pauli.ofZ b : Pauli ι).toSymp = a ⬝ᵥ b := by
-  rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, zero_sub,
-    CharTwo.neg_eq]
-
-omit [DecidableEq ι] in
 theorem form_ofZ_ofX (a b : ι → F2) :
     Symp.form (Pauli.ofZ b : Pauli ι).toSymp (Pauli.ofX a : Pauli ι).toSymp = a ⬝ᵥ b := by
   rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, sub_zero,

@@ -220,6 +220,23 @@ theorem exists_agreed_eq {N t : ℕ} {σ : ℕ → Fin m → F2} (h : (runStarts
     ∃ j ∈ runStarts N t σ, agreed N t σ = σ j :=
   ⟨_, Finset.max'_mem _ h, by rw [agreed, dite_eq_left h]⟩
 
+/-- The syndrome rule only reads the first `N` rounds. -/
+theorem agreed_congr {N t : ℕ} {σ σ' : ℕ → Fin m → F2} (h : ∀ i < N, σ i = σ' i) :
+    agreed N t σ = agreed N t σ' := by
+  have hR : runStarts N t σ = runStarts N t σ' := by
+    ext i
+    simp only [mem_runStarts]
+    constructor <;> rintro ⟨h1, h2, h3⟩ <;> refine ⟨h1, h2, fun k hk => ?_⟩
+    · rw [← h _ (by omega), ← h _ h1]
+      exact h3 k hk
+    · rw [h _ (by omega), h _ h1]
+      exact h3 k hk
+  unfold agreed
+  simp only [hR]
+  split_ifs with hne
+  · exact h _ (mem_runStarts.1 (Finset.max'_mem _ hne)).1
+  · rfl
+
 end Counting
 
 /-! ### Theorem 12.3: Shor error correction -/

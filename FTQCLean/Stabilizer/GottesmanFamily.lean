@@ -50,12 +50,6 @@ namespace StabCode.Gottesman
 
 variable {V : Type*} [AddCommGroup V] [Module F2 V]
 
-theorem add_self_eq_zero (t : V) : t + t = 0 := by
-  rw [← two_smul F2 t, show (2 : F2) = 0 from rfl, zero_smul]
-
-theorem neg_eq_self (t : V) : -t = t := by
-  rw [← neg_one_smul F2 t, show (-1 : F2) = 1 from rfl, one_smul]
-
 section Fintype
 
 variable [Fintype V]
@@ -69,7 +63,7 @@ theorem sum_eq_zero_of_invariant {h : V → F2} {t : V} (ht : t ≠ 0)
     rcases F2.eq_zero_or_eq_one (h a) with h0 | h0 <;> rw [h0] <;> rfl
   · intro hat
     exact ht (by simpa using congrArg (· - a) hat)
-  · rw [add_assoc, add_self_eq_zero, add_zero]
+  · rw [add_assoc, ZModModule.add_self, add_zero]
 
 end Fintype
 
@@ -207,7 +201,7 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
       rw [← hvec, map_add, smul_add, smul_add]
       abel
     have hsum : p + q ≠ 0 := fun h => hpq (by
-      rw [← neg_eq_self q]
+      rw [← ZModModule.neg_eq_self q]
       exact eq_neg_of_add_eq_zero_left h)
     rcases Symp.mem_support.1 hp' with hxp | hzp
     · rcases F2.eq_zero_or_eq_one (v (Sum.inl p)) with h | h

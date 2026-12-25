@@ -569,7 +569,7 @@ theorem succProb_le_fidelity_eaFrameCode [Fintype K'] [DecidableEq K'] [NeZero M
         F.encoderMatrix z).trace := by
     intro s
     rw [eaKraus_op_eaFrameCode, Matrix.trace_smul, smul_eq_mul, Complex.normSq_mul,
-      Complex.normSq_ofReal, trace_submatrix_equiv, Equiv.symm_apply_apply, hc]
+      Complex.normSq_ofReal, Matrix.trace_submatrix_equiv, Equiv.symm_apply_apply, hc]
   refine le_of_le_of_eq ?_ (Finset.sum_congr rfl fun s _ ↦ key s).symm
   rw [← Finset.mul_sum]
   split_ifs with hs

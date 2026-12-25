@@ -421,6 +421,10 @@ noncomputable def sigmaSum : Matrix F2 F2 ℂ := sigmaX + sigmaY + sigmaZ
 theorem xzMat_apply (x z t s : F2) :
     xzMat x z t s = if t = s + x then (-1) ^ (z * s).val else 0 := rfl
 
+theorem xzMat_zero_zero : xzMat 0 0 = 1 := by
+  ext a c
+  simp [xzMat_apply, Matrix.one_apply]
+
 /-- Explicit entries of the single-qubit matrices, for case analysis on `F2`. -/
 theorem F2_cases (a : F2) : a = 0 ∨ a = 1 := F2.eq_zero_or_eq_one a
 

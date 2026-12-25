@@ -645,13 +645,6 @@ namespace FieldStabCode
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra (ZMod p) F] {ι : Type*}
   [Fintype ι]
 
-theorem two_ne_zero_of_odd (hp : Odd p) : (2 : ZMod p) ≠ 0 := by
-  intro h
-  have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 (by simpa using h)
-  have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) Nat.prime_two).1 hdvd
-  subst hp2
-  exact (by decide : ¬ Odd 2) hp
-
 variable (p) in
 /-- The Pauli operator `ω^(tr (z · x) / 2) X^x Z^z` attached to a symplectic vector `(x | z)`,
 the symmetric (Weyl) choice of phase, for odd `p`. -/
@@ -669,7 +662,7 @@ the Weyl operator of the sum. -/
 theorem weyl_mul_weyl (hp : Odd p) {v w : Symp ι F}
     (h : Algebra.trace (ZMod p) F (Symp.form v w) = 0) :
     weyl p v * weyl p w = weyl p (v + w) := by
-  have h2 : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ (two_ne_zero_of_odd hp)
+  have h2 : (2 : ZMod p) * (2 : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ (ZMod.two_ne_zero_of_odd hp)
   rw [Symp.form_apply, map_sub, sub_eq_zero] at h
   ext1
   · rfl

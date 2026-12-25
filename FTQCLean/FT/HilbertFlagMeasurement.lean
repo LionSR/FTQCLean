@@ -750,9 +750,6 @@ section Realize
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem f2_eq_of_add_eq_zero : ∀ a b : F2, a + b = 0 → b = a := by decide
-
 namespace FlagHCircuit
 
 variable (H : FlagHCircuit ι w)
@@ -841,11 +838,11 @@ theorem flagMeasCircuit_realizes (hS : ScheduleOK w) (o r : F2) {X : Set ((ι �
   · constructor
     · by_contra hb
       have hb' : ¬ (o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hb (f2_eq_of_add_eq_zero _ _ h)
+        hb (CharTwo.add_eq_zero.1 h).symm
       exact hne (by simp [hb'])
     · by_contra hf
       have hf' : ¬ (r + H.C.gadget.flag (fun L => H.locFault L (P L)) = 0) := fun h =>
-        hf (f2_eq_of_add_eq_zero _ _ h)
+        hf (CharTwo.add_eq_zero.1 h).symm
       exact hne (by simp [hf'])
 
 end FlagHCircuit
