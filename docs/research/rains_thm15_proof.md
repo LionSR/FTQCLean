@@ -1,25 +1,39 @@
-# Rains' length bound for every qubit code, impure and nonadditive included
+# Rains' length bound for odd distance, for every qubit code, impure and nonadditive included
 
-Status: **a complete proof on paper.** The parts were found and checked across three sessions:
+Status: **a complete proof on paper of the odd-distance part (`d = 2t + 1`); refereed as correct
+with no gap (`referee_rains_thm15.md`).** The parts were found and checked across three sessions:
 - the certificate: `qhb_crude_route.md` §12 (6)–(7);
 - the `w` and `wB` family: tcount session, `rains_w_family.md`, 63973b46;
 - the `wS` family: proved independently in `qhb_crude_route.md` §12 (8) (e555e679) and in
   `rains_w_family.md` (52883609);
 - the padding lift: referee session, `RainsGeneral.lean`.
 
-The `w` family proof has been refereed independently (§7). The note as a whole has not yet been
-refereed.
+The `w` family proof has been refereed independently (§7), and the whole note by an outside
+referee (`referee_rains_thm15.md`, on `claude/eager-pasteur-1slsni`).
 
 ## Theorem
 
 Let `t ≥ 1`. **No qubit code `((n, K, 2t+1))` with `K ≥ 2` and `n ≤ 6t − 2` exists.** This holds
 for impure and nonadditive codes alike. Equivalently, every `((n, K ≥ 2, d))` code with
-`d = 2t + 1` has `n ≥ 6t − 1`. Since distance `2t + 2` implies distance `2t + 1`, every code of
-length `n` with `K ≥ 2` corrects at most `⌊(n+1)/6⌋` errors.
+`d = 2t + 1` has `n ≥ 6t − 1`.
+
+**Consequence.** Every code of length `n` with `K ≥ 2` corrects at most `⌊(n+1)/6⌋` errors.
+Correcting `t` errors means `d ≥ 2t + 1`, and that already forces `n ≥ 6t − 1`.
+
+**Scope (narrowed after an outside referee, `referee_rains_thm15.md`).** This is the
+odd-distance part of Rains' Theorem 15 (`n = 6m − 1 + l`, `l < 5`, i.e. `d ≤ 2m + 1`), together
+with its "at most `⌊(n+1)/6⌋` errors" corollary.
+- *Not proved here: the even-distance part.* For `l = 5`, the claim is `d ≤ 2m + 2`, i.e. no
+  `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`. The odd result gives only `n ≤ 6t − 2` for
+  distance `2t + 2`.
+- *Not proved here: the "Moreover" part.* Any `((6m − 1, K, 2m + 1))` is the even subcode of a
+  `((6m − 1, 1, 2m + 1))`.
+
+These two parts are treated separately (see `qhb_crude_route.md` §12 and later notes).
 
 ### Literature
 
-The statement is Theorem 15 of E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001 v2;
+The statement is the odd-distance part of Theorem 15 of E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001 v2;
 IEEE Trans. Inf. Theory 45 (1999) 2361–2366).
 - The paper gives no proof. Theorem 15 is introduced with "Also from [6], we get the following",
   where [6] is "E. M. Rains, Shadow bounds for self-dual codes, manuscript in preparation".
