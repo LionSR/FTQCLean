@@ -372,3 +372,28 @@ Squashing a `D`-dimensional code with `k = O(1)` would need such codes with `d �
 known constructions take linear-rate inputs; for `k = 1` in 3D the cited best is Michnicki's welded
 code, `d = Θ(L^{4/3}) = n^{4/9}`, below `√n` after squashing. Neither a construction nor a stronger
 lower bound for this window is known to me.
+
+### Status checks: C5, D1, C1 (late 2026)
+
+* **C5** (Delfosse–Beverland–Tremblay 2109.14599, Sec. 3.4: general unitary gates together with
+  unconstrained classical communication). Baspin, Fawzi and Shayeghi (2302.04317, Thm 3 / Thm 24)
+  allow arbitrary local operations and free classical computation (separable operations), but prove
+  a different depth bound, `Ω(k √d / m)`. That bound does not imply the `Ω(n/√N)` form for
+  local-expander codes, so in that form the case stays open. A Lean proof would need a semantics of
+  adaptive circuits with measurements and general gates; not attempted.
+* **D1** (Faist et al. 1902.07714, Sec. VII.1). The `n`-scaling gap for `U(d_L)`/`SU(d)` (bound
+  `1/n`, W-state code `1/√n`) is closed by random symmetric codes (Kong–Liu 2112.01498;
+  Li et al. 2309.16556) and explicit codes for few erasures (2607.07607), according to their
+  abstracts. The dependence on `d_L` of the required local dimension (Eq. 52b vs Eq. 54, unknown
+  constant `C₂`) appears open; it is a representation-theory question, with no short Lean route.
+* **C1** (Baspin–Guruswami–Krishna–Li 2307.03283, Conjecture 4.1). "d-correctable" is purely
+  graph-theoretic (Def. 2.5, 2.6). A code whose connectivity graph has `s_G(r) ≤ β r^c` and
+  `k d^{2(1-c)/c} ≫ n` would refute it. Two candidates fail:
+  * Subdivided expanders with `k ≍ N`, `d ≍ N` would violate the proven Thm 1.1
+    `k d^{(1-c²)/c} = O(n)`, so no such code exists.
+  * Planar hyperbolic discs with holes give `k d² = o(n)`.
+
+  A possible proof route for planar graphs: an `r`-division with `r ≍ ε² d²`. Region interiors are
+  correctable by Lemma 3.5 and pairwise disconnected. The open point is whether the boundary minus
+  `O(n/r)` "corner" vertices splits into pairwise disconnected pieces of size `< d`. This is the
+  step that the grid geometry gives for free in the Bravyi–Poulin–Terhal argument. No result yet.
