@@ -182,51 +182,13 @@ theorem distGE_col (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
       OneCol col D (slotVec S r a (upSlots S.sh.W j) + S.hX r a)) :
     (memDemTM S E W).DistGE D := by
   intro f ⟨hH, hL⟩
-  set x := finPart (mVec f) with hxdef
-  have hx : ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x = 0 := by
-    intro b hb
-    have h0 : ∑ t : Fin (T + 2), (detRow (t, b) : Fin (circT S).numMeas → F2) ⬝ᵥ mVec f = 0 := by
-      refine sum_eq_zero fun t _ => ?_
-      have h := congrFun hH (t, b)
-      rw [H_mulVec_eq] at h
-      simpa [detRowE, hZs b hb t] using h
-    rw [← sum_dotProduct, sum_detRow_all, obsRow_dotProduct] at h0
-    exact h0
-  obtain ⟨o, ho⟩ : ∃ o, W o ⬝ᵥ mVec f ≠ 0 := by
-    by_contra hcon
-    push Not at hcon
-    exact hL (by rw [L_mulVec_eq]; exact funext hcon)
-  obtain ⟨z, hzW, hzX, hz⟩ := hW o
-  rw [hzW, obsRow_dotProduct] at ho
+  choose z hzW hzX hz using hW
   choose s hs c hc using finFlip_col (S := S) col D hhook
-  set x' : V → F2 := x + ∑ μ, f μ • s μ with hx'def
-  have hsZ : ∀ μ, ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ s μ = 0 := by
-    intro μ b hb
-    rcases hs μ with h | ⟨r, a, h⟩
-    · rw [h, dotProduct_zero]
-    · rw [h]; exact hXZ r a b hb
-  have hsz : ∀ μ, z ⬝ᵥ s μ = 0 := by
-    intro μ
-    rcases hs μ with h | ⟨r, a, h⟩
-    · rw [h, dotProduct_zero]
-    · rw [h]; exact hzX r a
-  have hx' : ∀ b ∈ Zs, S.hZ (Fin.last T) b ⬝ᵥ x' = 0 := by
-    intro b hb
-    rw [hx'def, dotProduct_add, dotProduct_sum, hx b hb, zero_add]
-    exact sum_eq_zero fun μ _ => by rw [dotProduct_smul, hsZ μ b hb, smul_zero]
-  have ho' : z ⬝ᵥ x' ≠ 0 := by
-    rw [hx'def, dotProduct_add, dotProduct_sum,
-      sum_eq_zero fun μ _ => by rw [dotProduct_smul, hsz μ, smul_zero], add_zero]
-    exact ho
-  have hx'q : ∀ q, x' q = ∑ μ, f μ * (finFlip μ q + s μ q) := by
-    intro q
-    rw [hx'def, Pi.add_apply, hxdef, finPart_mVec, Finset.sum_apply, ← sum_add_distrib]
-    refine sum_congr rfl fun μ _ => ?_
-    rw [Pi.smul_apply, smul_eq_mul, mul_add]
+  obtain ⟨o, hx', ho'⟩ := exists_obs_of_logical hZs hzW hzX hXZ hs hH hL
+  set x' : V → F2 := fun q => ∑ μ, f μ * (finFlip μ q + s μ q)
   have hcover : range D ⊆ (univ.filter fun μ => f μ ≠ 0).image c := by
     intro i hi
-    obtain ⟨q, hqc, hq⟩ := hz x' hx' ho' i (mem_range.1 hi)
-    rw [hx'q] at hq
+    obtain ⟨q, hqc, hq⟩ := hz o x' hx' ho' i (mem_range.1 hi)
     obtain ⟨μ, _, hμ⟩ := exists_ne_zero_of_sum_ne_zero hq
     refine mem_image.2 ⟨μ, mem_filter.2 ⟨mem_univ _, left_ne_zero_of_mul hμ⟩, ?_⟩
     rw [← hqc]

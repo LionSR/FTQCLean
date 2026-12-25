@@ -463,10 +463,6 @@ theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → B
     intro s hs
     rw [hrZ, hsplit]
     exact (STower.frun_r_notMem _ _ _ _ (hnot s hs) sB).2
-  have hFX : ∀ s, s ∉ Φ → (fun s => (F s).1) s = 0 := fun s hs => by
-    simp only [hF s hs]; rfl
-  have hFZ : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by
-    simp only [hF s hs]; rfl
   by_cases hS : isHAt P ph l = true
   · have hS' := hS
     rw [isHAt_of_mem hP ph hmem] at hS'
@@ -499,6 +495,8 @@ theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → B
     trStepS_of_not P had ph β false rX rZ _ _ hnP
   rw [hHf] at hsB
   simp only [hfS, htS]
+  obtain ⟨g, hg, i1, i2⟩ := HTower.exists_inv_step (had := had) hF hpre hix hiz hsB hrBX hrBZ
+  refine ⟨g, hg, i1, i2, ?_⟩
   by_cases hH : isHAt P had l = true
   · have hH' := hH
     rw [isHAt_of_mem hP had hmem] at hH'
@@ -507,61 +505,17 @@ theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → B
       | wait q => exact ⟨q, rfl⟩
       | _ => simp [opWait] at hH'
     have hh : had l = true := by simpa [opWait] using hH'
-    obtain ⟨g, hg0, i1, i2⟩ := inv_step_had (hP := hP) (rX := rX) (rZ := rZ) hF hpre hh hH
-      hix hiz
+    rw [hsB]
+    exact jinv_had (hP := hP) (rX := rX) (rZ := rZ) β had hF hpre hh hH hj
       (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-    have i3 := jinv_had (hP := hP) (rX := rX) (rZ := rZ) β had hF hpre hh hH hj
-      (fun s hs => by rw [hrBX s hs, hsB]) (fun s hs => by rw [hrBZ s hs, hsB])
-    rw [← hsB] at i1 i2 i3
-    exact ⟨g, fun hl => ⟨false, by rw [hg0 hl]; rfl⟩, i1, i2, i3⟩
   · have hH0 : isHAt P had l = false := by simpa using hH
-    have hcss := frun_css (ftBasis P β false) (ftHad P had) F (blockProg P (l, op))
-      (HTower.ftHad_block hH0) sF
-    have hdual : (fun s => !ftBasis P β false s) = ftBasis P (fun l => !β l) true :=
-      funext fun s => (ftBasis_dual P β false s).symm
-    rw [hdual, ← hsB] at hcss
-    obtain ⟨fx, wx, hfx, -, ix⟩ := inv_step (o := false) (ω := 0) hFX hpre hix
-      (r' := rX) (fun s hs => by rw [hrBX s hs, hcss])
-    obtain ⟨fz, wz, hfz, -, iz⟩ := inv_step (o := true) (ω := 0) hFZ hpre hiz
-      (r' := rZ) (fun s hs => by rw [hrBZ s hs, hcss])
-    have i3 := jinv_css (hP := hP) β hF hpre hj (rX := rX) (rZ := rZ)
-      (fun s hs => by rw [hrBX s hs, hcss]) (fun s hs => by rw [hrBZ s hs, hcss])
+    have hcss := HTower.frun_css_block (β := β) (op := op) F hH0 sF
+    rw [← hsB] at hcss
     have hnH : had l = false ∨ opWait op = false := by
-      rw [isHAt_of_mem hP had hmem] at hH0
-      cases h1 : had l
-      · exact Or.inl rfl
-      · rw [h1] at hH0
-        exact Or.inr (by simpa using hH0)
-    have hfs : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-        (sCx, sCz) = (step (β l) l op fx wx sCx, step (!β l) l op fz wz sCz) := by
-      have : fstep (β l) (had l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz)
-          (sCx, sCz) = pstep (β l) l op (fx + gw (β l) op wx, fz + gw (!β l) op wz) false
-            (sCx, sCz) := by
-        cases op with
-        | wait q =>
-          rcases hnH with h | h
-          · simp only [fstep, h]; rfl
-          · simp [opWait] at h
-        | _ => rfl
-      rw [this]
-      simp only [pstep, step_gauge]
-    have htrs : trStepH P had β false rX rZ (trx, trz) (l, op) =
-        (trStep P β false rX trx (l, op), trStep P (fun l => !β l) true rZ trz (l, op)) := by
-      cases op with
-      | wait q =>
-        rcases hnH with h | h
-        · simp [trStepH, h]
-        · simp [opWait] at h
-      | _ => rfl
-    refine ⟨(fx + gw (β l) op wx, fz + gw (!β l) op wz), fun hl => ?_, ?_, ?_, ?_⟩
-    · rw [hfx hl, hfz hl, zero_add, zero_add]
-      exact gw_gauge _ _ _ _
-    · rw [hfs, htrs, hcss]
-      exact ix
-    · rw [hfs, htrs, hcss]
-      exact iz
-    · rw [htrs, hcss]
-      exact i3
+      rwa [isHAt_of_mem hP had hmem, Bool.and_eq_false_iff] at hH0
+    rw [HTower.trStepH_of_not (P := P) false rX rZ (trx, trz) (x := (l, op)) hnH, hcss]
+    exact jinv_css (hP := hP) β hF hpre hj (rX := rX) (rZ := rZ)
+      (fun s hs => by rw [hrBX s hs, hcss]) (fun s hs => by rw [hrBZ s hs, hcss])
 
 /-- **Lemma 14.5 for Clifford circuits, on the Pauli frames** (both pictures): from states
 satisfying the invariants of the two pictures and the joint invariant before the locations

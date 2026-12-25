@@ -716,6 +716,47 @@ theorem redTo_out : ∀ (n : ℕ) (ν : AdvNoise (jnoisy M n) I), (redTo M n ν)
   | 0, _ => rfl
   | n + 1, ν => (redTo_out n _).trans ((jred M n).reduce_out ν)
 
+/-- **The rates after one level reduction**, from the rates `c` of the ordinary locations and `ω`
+of the first locations on the register. -/
+theorem jred_rate_le (n : ℕ) {ν : (jlevel M (n + 1)).lv.B.L → ℝ} (hν : ∀ l, 0 ≤ ν l) {c ω : ℝ}
+    (hc0 : 0 ≤ c) (hω0 : 0 ≤ ω)
+    (hc : ∀ l, (∀ r ∈ (jlevel M (n + 1)).R, l ≠ (jlevel M (n + 1)).wl r) → ν l ≤ c)
+    (hω : ∀ r ∈ (jlevel M (n + 1)).R, ν ((jlevel M (n + 1)).wl r) ≤ ω) :
+    (∀ l, (∀ r ∈ (jlevel M n).R, l ≠ (jlevel M n).wl r) →
+      (jred M n).rate ν l ≤ kC * c ^ 3) ∧
+    ∀ r ∈ (jlevel M n).R,
+      (jred M n).rate ν ((jlevel M n).wl r) ≤ kC * c ^ 3 + 49 * c + ω := by
+  have hg := jgood_level M n
+  set X := jlevel M n with hX
+  have hwl : ∀ r ∈ (jlevel M (n + 1)).R, ∃ r0 : RQ X.lv.B X.R,
+      (jlevel M (n + 1)).wl r = Sum.inl (r0, Sum.inl (0, 0)) := by
+    intro r hr
+    obtain ⟨r0, hr0, rfl⟩ := (mem_regN (X.lv.slice 0) X.R).mp hr
+    exact ⟨⟨r0, hr0⟩, wlN_inp (X.lv.slice 0) X.R X.wl hr0⟩
+  have hle : ∀ l, (jred M n).rate ν l ≤
+      kC * c ^ 3 + if ∃ r ∈ X.R, X.wl r = l then 49 * c + ω else 0 := by
+    intro l
+    refine sum_malInj_le X.lv.B X.R hg.ok hν hc0 hω0 (fun s => hc _ ?_)
+      (fun r e he => hc _ ?_) (fun r => ?_) l
+    · intro r hr h
+      obtain ⟨r0, h0⟩ := hwl r hr
+      rw [h0] at h
+      exact Sum.inr_ne_inl h
+    · intro r' hr' h
+      obtain ⟨r0, h0⟩ := hwl r' hr'
+      rw [h0] at h
+      exact he (Prod.mk.inj (Sum.inl_injective h)).2
+    · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
+        (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
+      have := hω _ hm
+      have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
+        wlN_inp (X.lv.slice 0) X.R X.wl r.property
+      rwa [e] at this
+  refine ⟨fun l hl => (hle l).trans ?_, fun r hr => (hle _).trans ?_⟩
+  · rw [ite_eq_right fun ⟨r, hr, he⟩ => hl r hr he.symm, add_zero]
+  · rw [ite_eq_left ⟨r, hr, rfl⟩]
+    linarith
+
 /-- **The rates after level reduction to the level `0`**, from the rates `c` of the ordinary
 locations and `ω` of the first locations on the register of the level `n`. -/
 theorem rate_redTo : ∀ (n : ℕ) (ν : AdvNoise (jnoisy M n) I) {c ω : ℝ}, 0 ≤ c → 0 ≤ ω →
@@ -725,41 +766,9 @@ theorem rate_redTo : ∀ (n : ℕ) (ν : AdvNoise (jnoisy M n) I) {c ω : ℝ}, 
       ∀ r ∈ M.R, (redTo M n ν).rate (M.wl r) ≤ ωR n c ω
   | 0, _, _, _, _, _, hc, hω => ⟨hc, hω⟩
   | n + 1, ν, c, ω, hc0, hω0, hc, hω => by
-    have hg := jgood_level M n
-    set X := jlevel M n with hX
-    have hwl : ∀ r ∈ (jlevel M (n + 1)).R, ∃ r0 : RQ X.lv.B X.R,
-        (jlevel M (n + 1)).wl r = Sum.inl (r0, Sum.inl (0, 0)) := by
-      intro r hr
-      obtain ⟨r0, hr0, rfl⟩ := (mem_regN (X.lv.slice 0) X.R).mp hr
-      exact ⟨⟨r0, hr0⟩, wlN_inp (X.lv.slice 0) X.R X.wl hr0⟩
-    have hle : ∀ l, (jred M n).rate ν.rate l ≤
-        kC * c ^ 3 + if ∃ r ∈ X.R, X.wl r = l then 49 * c + ω else 0 := by
-      intro l
-      refine sum_malInj_le X.lv.B X.R hg.ok ν.rate_nonneg hc0 hω0 (fun s => hc _ ?_)
-        (fun r e he => hc _ ?_) (fun r => ?_) l
-      · intro r hr h
-        obtain ⟨r0, h0⟩ := hwl r hr
-        rw [h0] at h
-        exact Sum.inr_ne_inl h
-      · intro r' hr' h
-        obtain ⟨r0, h0⟩ := hwl r' hr'
-        rw [h0] at h
-        exact he (Prod.mk.inj (Sum.inl_injective h)).2
-      · have hm : inp (X.lv.slice 0) r.val ∈ (jlevel M (n + 1)).R :=
-          (mem_regN (X.lv.slice 0) X.R).mpr ⟨r.val, r.property, rfl⟩
-        have := hω _ hm
-        have e : (jlevel M (n + 1)).wl (inp (X.lv.slice 0) r.val) = Sum.inl (r, Sum.inl (0, 0)) :=
-          wlN_inp (X.lv.slice 0) X.R X.wl r.property
-        rwa [e] at this
     have hc' : 0 ≤ kC * c ^ 3 := by have := kC_pos; positivity
-    refine rate_redTo n ((jred M n).reduce ν) hc' (by positivity) (fun l hl => ?_) fun r hr => ?_
-    · rw [LevelReduction.reduce_rate]
-      refine (hle l).trans ?_
-      rw [ite_eq_right fun ⟨r, hr, he⟩ => hl r hr he.symm, add_zero]
-    · rw [LevelReduction.reduce_rate]
-      refine (hle _).trans ?_
-      rw [ite_eq_left ⟨r, hr, rfl⟩]
-      linarith
+    have h := jred_rate_le M n ν.rate_nonneg hc0 hω0 hc hω
+    exact rate_redTo n ((jred M n).reduce ν) hc' (by positivity) h.1 h.2
 
 /-- **The universal single-code threshold theorem with magic states injected inside the tower**
 (`[[25, 1, 5]]` code, `t = 2`, adversarial form). Let `A` be a CSS circuit with causal

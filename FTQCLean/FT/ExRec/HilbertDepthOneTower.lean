@@ -466,30 +466,30 @@ section Span
 
 variable {B : Type} [Fintype B] [DecidableEq B]
 
-/-- **The partial transversal gadgets after the first `m` columns** of the gadget of `g` with
-faulty columns `Fs`: the column gate on the good columns before `m`, anything on the faulty
-columns before `m`, the identity from `m` on. -/
-def partGad (g : DGate B) (Fs : Finset (Fin 7)) (m : ℕ) :
-    Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
-  {M | ∃ W : Fin 7 → Matrix ({c // c ∈ g.blk} → F2) ({c // c ∈ g.blk} → F2) ℂ,
-    (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = g.colGate) ∧
-      M = placeOn (X := fun _ => Fin 7 → F2) g.blk
+/-- The partial transversal gadgets after `m` columns: the column gate `V i` on the good columns
+before `m`, anything on the faulty columns before `m`, the identity from `m` on. -/
+def partG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) (m : ℕ) : Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
+  {M | ∃ W : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
+    (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = V i) ∧
+      M = placeOn (X := fun _ => Fin 7 → F2) S
         (QCode.transversalOp (X := fun _ : Fin 7 => F2) W)}
 
-/-- **The operators of one column `i` of the gadget of `g`**: the column gate if `i` is good,
-anything if `i` is faulty. -/
-def colOps (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
-    Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
-  {M | ∃ K : Matrix ({c // c ∈ g.blk} → F2) ({c // c ∈ g.blk} → F2) ℂ, (i ∈ Fs ∨ K = g.colGate) ∧
-    M = placeOn (X := fun _ => Fin 7 → F2) g.blk
+/-- The operators of the column `i`: the column gate if `i` is good, anything if it is faulty. -/
+def colG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) (i : Fin 7) : Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
+  {M | ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ, (i ∈ Fs ∨ K = V i) ∧
+    M = placeOn (X := fun _ => Fin 7 → F2) S
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
 
-theorem one_mem_partGad (g : DGate B) (Fs : Finset (Fin 7)) : 1 ∈ partGad g Fs 0 :=
+theorem one_mem_partG (S : Finset B) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
   ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
     rw [QCode.transversalOp_one, placeOn_one]⟩
 
-theorem colOps_mul_partGad (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
-    colOps g Fs i * partGad g Fs i.val ⊆ partGad g Fs (i.val + 1) := by
+theorem colG_mul_partG (S : Finset B)
+    (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
+    (i : Fin 7) : colG S V Fs i * partG S V Fs i.val ⊆ partG S V Fs (i.val + 1) := by
   rintro _ ⟨_, ⟨K, hK, rfl⟩, _, ⟨W, hW1, hW2, rfl⟩, rfl⟩
   refine ⟨Function.update W i K, fun l hl => ?_, fun l hl hlF => ?_, ?_⟩
   · have hli : l ≠ i := fun h => by subst h; omega
@@ -509,6 +509,16 @@ theorem colOps_mul_partGad (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
     · subst hli
       rw [Function.update_self, Function.update_self, hW1 l le_rfl, Matrix.mul_one]
     · rw [Function.update_of_ne hli, Function.update_of_ne hli, Matrix.one_mul]
+
+/-- The partial transversal gadgets of `g` after `m` columns, with the faulty columns `Fs`. -/
+noncomputable abbrev partGad (g : DGate B) (Fs : Finset (Fin 7)) (m : ℕ) :
+    Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
+  partG g.blk (fun _ => g.colGate) Fs m
+
+/-- The operators of one column `i` of the gadget of `g`, with the faulty columns `Fs`. -/
+noncomputable abbrev colOps (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
+    Set (Matrix (B → Fin 7 → F2) (B → Fin 7 → F2) ℂ) :=
+  colG g.blk (fun _ => g.colGate) Fs i
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ] {F : Steane713.code.Frame (Fin 1) κ}
   {z : F.toLogicalFrame.ZeroState}
@@ -555,7 +565,7 @@ theorem tsl_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → HilbertSt
   | 0, _, _, e, e' => by
     change tsl e e' 1 ∈ _
     rw [tsl_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs))
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partG _ _ Fs))
   | m + 1, hm, p, e, e' => by
     change tsl e e' ((f (a0 + m)).op p.2 * (HilbertStrip.KFam.chain f a0 m).op p.1) ∈ _
     rw [tsl_mul]
@@ -563,7 +573,7 @@ theorem tsl_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → HilbertSt
     have h := Submodule.mul_mem_mul (hf ⟨m, by omega⟩ p.2 e e'')
       (tsl_chain_mem g Fs f a0 hf m (by omega) p.1 e'' e')
     rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad g Fs ⟨m, by omega⟩) h
+    exact Submodule.span_mono (colG_mul_partG _ _ Fs ⟨m, by omega⟩) h
 
 omit [DecidableEq Eb] in
 /-- **A chain of maps acting on the blocks of `T` and their environments acts on them.** -/

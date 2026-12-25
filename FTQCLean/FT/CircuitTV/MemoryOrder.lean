@@ -96,25 +96,8 @@ theorem le_sum_depolWeight_memCol (d : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 �
         (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
           Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) ≤
       ∑ Y ∈ (memCol d).powerset with 2 * (memCol d \ Y).card < d,
-        depolWeight (rectSched (chainR d 0) d) (3 * d) p (idleSet (memS d) Y) := by
-  have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := 3 * d) hp0 hp1
-  have hsub : (memCol d).powersetCard (d / 2 + 1) ⊆
-      (memCol d).powerset.filter fun Y => 2 * (memCol d \ Y).card < d := by
-    intro Y hY
-    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
-    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
-    rw [card_sdiff_of_subset hYX, card_memCol d hd, hYc]
-    omega
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
-  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) =
-      ∑ Y ∈ (memCol d).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d)) := by
-        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
-          card_powersetCard, card_memCol d hd, nsmul_eq_mul]
-    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := memS d) hp0 hp1 Y
+        depolWeight (rectSched (chainR d 0) d) (3 * d) p (idleSet (memS d) Y) :=
+  choose_mul_le_sum_idleSet (S := memS d) (card_memCol d hd) hd hp0 hp1
 
 /-- **The exact order of the decoded error of surface-code memory.** For odd distance `d`, there
 is one reference syndrome `d₀` for which the minimum-weight decoded `3d`-round memory of the

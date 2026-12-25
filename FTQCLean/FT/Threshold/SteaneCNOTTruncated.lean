@@ -55,48 +55,21 @@ private theorem prepend_clean (r : Boundary) {L : EndPair} (h : L ∈ replacemen
   intro d hd
   simp [hk d hd]
 
-/-! Equations for the components of each kind of path, stated separately so that `simp` does
-not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
-
-private theorem ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
-private theorem ideal_gate : Path.ideal.gate = .ideal := rfl
-private theorem ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
-
-private theorem inl_leading (b : Bool) (a : Address) (F : Site.Error (.inl (b, a)))
-    (r : Boundary) :
-    (Path.fault (.inl (b, a)) F).leading r = r.onSide b (.fault a.1 a.2.1 a.2.2 F) := rfl
-private theorem inl_gate (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) :
-    (Path.fault (.inl (b, a)) F).gate = .ideal := rfl
-private theorem inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
-    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
-
-private theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
-    (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
-private theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
-    (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
-private theorem mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
-    (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
-
-private theorem inr_leading (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a))))
-    (r : Boundary) : (Path.fault (.inr (.inr (b, a))) F).leading r = r.ideal := rfl
-private theorem inr_gate (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a)))) :
-    (Path.fault (.inr (.inr (b, a))) F).gate = .ideal := rfl
-
 theorem replacement (s : Suffix) (r : Boundary) (p : s.AllowedPath) :
     s.branch r p ∈ replacements U.mulVecLin := by
   obtain ⟨p, good⟩ := p
   cases p with
   | ideal =>
-    simp only [branch, ideal_output, ideal_gate, ideal_leading, Gate.matrix_ideal]
+    simp only [branch, Path.ideal_output, Path.ideal_gate, Path.ideal_leading, Gate.matrix_ideal]
     rw [← LinearMap.comp_assoc]
     exact prepend_clean r (replaces_after_CNOT (s.run_clean .ideal .ideal))
   | fault l F =>
     rcases l with ⟨b, a⟩ | i | ⟨b, a⟩
-    · simp only [branch, inl_output, inl_gate, inl_leading, Gate.matrix_ideal]
+    · simp only [branch, Path.inl_output, Path.inl_gate, Path.inl_leading, Gate.matrix_ideal]
       exact s.leading r b (.fault a.1 a.2.1 a.2.2 F)
-    · simp only [branch, mid_output, mid_leading, mid_gate, ← LinearMap.comp_assoc]
+    · simp only [branch, Path.mid_output, Path.mid_leading, Path.mid_gate, ← LinearMap.comp_assoc]
       exact prepend_clean r (s.gate_fault i F)
-    · simp only [branch, inr_gate, inr_leading, Gate.matrix_ideal]
+    · simp only [branch, Path.inr_gate, Path.inr_leading, Gate.matrix_ideal]
       rw [← LinearMap.comp_assoc]
       exact prepend_clean r (replaces_after_CNOT (s.run_clean _ _))
 
@@ -107,7 +80,7 @@ theorem ideal_corrects (s : Suffix) (r : Boundary) {d v : State} (hd : d ∈ Enc
   rw [Submodule.mem_span_singleton] at hr
   obtain ⟨a, ha⟩ := hr
   obtain ⟨k, hk⟩ := s.clean_scalar
-  simp only [branch, ideal_gate, ideal_output, ideal_leading, Gate.matrix_ideal,
+  simp only [branch, Path.ideal_gate, Path.ideal_output, Path.ideal_leading, Gate.matrix_ideal,
     LinearMap.comp_apply, Matrix.mulVecLin_apply]
   rw [← ha, mulVec_smul, map_smul, hk _ (logical_encoded hd), smul_smul]
   exact (ℂ ∙ (U *ᵥ d)).smul_mem _ (Submodule.mem_span_singleton_self _)
@@ -137,7 +110,7 @@ theorem ideal_reference {I : Type*} (s : Suffix) (r : Boundary) {d v : I → Sta
   apply Submodule.mem_span_singleton.mpr
   refine ⟨a * b, funext fun j => ?_⟩
   change (a * b) • (U *ᵥ d j) = s.branch r ⟨.ideal, trivial⟩ (errorOp P Q (d j))
-  simp only [branch, ideal_gate, ideal_output, ideal_leading, Gate.matrix_ideal,
+  simp only [branch, Path.ideal_gate, Path.ideal_output, Path.ideal_leading, Gate.matrix_ideal,
     LinearMap.comp_apply, Matrix.mulVecLin_apply]
   change _ = s.run .ideal .ideal (U *ᵥ r.ideal (errorOp P Q (d j)))
   rw [ha _ (hd j), mulVec_smul, map_smul, hb _ (logical_encoded (hd j)), smul_smul]
