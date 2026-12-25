@@ -531,8 +531,13 @@ and none of this has been refereed.
   `log 6 / log 5 ≈ 1.11`), larger `p`, the ring. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
-  receives some message (Lake's (40) in one dimension, checked by computer up to width 14 and still
-  open in Lean); stale messages from outside are covered. `LakeFin.decouple`: two error sets whose
+  receives some message; stale messages from outside are covered. `LakeFin.erosion`: Lake's (40) in
+  one dimension, for every `v ≥ 2`: an error set in `[c, d)` run alone from trivial messages has,
+  from `t₀ ≥ (d − c)/v` on, all anyons in `[c + (t − t₀), d − (t − t₀)]`, and
+  `LakeFin.erosion_decoded` clears it within `t₀ + ⌈(d − c)/2⌉` steps (an outward wobble before
+  `t₀` does occur, e.g. `v = 3`, anyons `0, 1, 5, 10`; the missing step, that an edge anyon always
+  hears from inside, holds because a zero message between two anyons traces back along a ray of
+  slope `v` to time 0). `LakeFin.decouple`: two error sets whose
   isolated runs stay apart and keep off each other's rays within each anyon's own message range
   evolve together as the union of their isolated runs.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
