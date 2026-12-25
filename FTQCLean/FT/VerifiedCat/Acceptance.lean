@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.VerifiedCat.TreeCheck
+import FTQCLean.FT.VerifiedCat.Gadget
 
 /-!
 # The probability that a check without faults accepts
@@ -237,5 +237,57 @@ theorem tree_accept_eig (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)�
   norm_num
 
 end
+
+/-! ### Checks laid out from a template -/
+
+section Gadget
+
+variable {ι B : Type} [Fintype ι] [DecidableEq ι] [Fintype B] [DecidableEq B]
+  (L : Layout ι B) (t : Tmpl) (c : ℤ × ℤ) (ht : t.Valid) (htN : t.N ≤ L.NB)
+  (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) (T : Finset ι) (hT : Fits L t c T)
+  (R : ℕ)
+
+/-- The check of a template with the readout string `s` (`VerifiedCat.gCheck` is `s = 0`). -/
+noncomputable def gCheckS (s : ι ⊕ B → F2) : Check (ι ⊕ B) (Fin R × Fin t.P) :=
+  Check.tree (Sum.elim U fun _ => 1) (by rintro (q | b) <;> simp [hU]) (gEnds L t c) s
+    (lab L t c 0) (gGrow L t c) (gCat_nodup L t c ht htN) (gSupp T) (gSupp_mem L t c ht hT)
+    (gridRounds R t.P).flatten (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten
+
+omit [Fintype ι] [Fintype B] in
+theorem gCheckS_zero : gCheckS L t c ht htN U hU T hT R 0 = gCheck L t c ht htN U hU T hT R := rfl
+
+/-- **A check laid out from a template, without faults, accepts an eigenvector of what it measures
+with eigenvalue `+1` with certainty**, summed over the accepted strings of outcomes of its
+`t.N` cat qubits. -/
+theorem gCheck_accept {v : (ι → F2) → ℂ}
+    (hv : compress (κ := B) (gCheck L t c ht htN U hU T hT R).measured *ᵥ v = v) :
+    ∑ s ∈ accSigns (lab L t c 0 :: (gGrow L t c).map Prod.snd).toFinset,
+      ∑ m, nsq (slice ((gCheckS L t c ht htN U hU T hT R s).ideal
+        (gCheckS L t c ht htN U hU T hT R s).circuit *ᵥ input (ext (κ := B) v)) m) =
+      nsq (ext (κ := B) v) := by
+  have htree : IsTreeFrom {lab L t c 0} (gGrow L t c) := by
+    have h := isTreeFrom_of_par (lab L t c) (fun k => if k < t.N then t.par k else 0)
+      (fun k hk => by split_ifs with h; exacts [ht.par_lt k h hk, hk]) (t.N - 1) 1 one_pos
+      (by
+        refine (lab_injOn L t c ht htN).mono fun k hk => ?_
+        rw [Set.mem_Iio] at hk ⊢
+        have := ht.pos
+        omega)
+    have h1 : (Finset.range 1).image (lab L t c) = {lab L t c 0} := by simp
+    rw [h1] at h
+    convert h using 1
+    refine List.map_congr_left fun k hk => ?_
+    rw [List.mem_range'_1] at hk
+    simp only [show k < t.N by omega, ↓reduceIte]
+  refine tree_accept_eig _ _ _ _ _ _ _ _ _ _ _
+    (fun e => ⟨mem_gCat L t c ht (ht.pa_lt _ e.2.isLt), mem_gCat L t c ht (ht.pb_lt _ e.2.isLt)⟩)
+    htree ?_
+  have h := gAny_onData L t c ht htN U hU T hT R v
+  change (gCheck L t c ht htN U hU T hT R).measured *ᵥ ext v = ext
+    (compress (gCheck L t c ht htN U hU T hT R).measured *ᵥ v) at h
+  rw [hv] at h
+  exact h
+
+end Gadget
 
 end VerifiedCat
