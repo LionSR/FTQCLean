@@ -123,4 +123,73 @@ def ind (S : Finset ι) (q : ι) : F2 := if q ∈ S then 1 else 0
 def valOn (S T : Finset ι) (β : F2) : ι ⊕ E → F2 :=
   Sum.elim (fun q => if q ∈ T then β + ind S q else 0) 0
 
+/-- **The growth of the cat with the cut.** -/
+theorem Check.faulty_grow (S : Finset ι) (pq₀ : ι × ι) (X : Finset E) (β : F2)
+    (v : (ι → F2) → ℂ) : ∀ (gs : List (ι × ι)) (T : Finset ι), IsTreeFrom T gs →
+      (∀ pq ∈ gs, ind S pq.2 = ind S pq.1 + if pq = pq₀ then 1 else 0) →
+      c.faulty (cutFaults pq₀ X) (gs.map fun pq => .grow pq.1 pq.2) *ᵥ
+          ket (valOn (E := E) S T β) v =
+        ket (valOn (E := E) S (T ∪ (gs.map Prod.snd).toFinset) β) v
+  | [], T, _, _ => by simp [Check.faulty]
+  | pq :: gs, T, ⟨hp, hq, ht⟩, hS => by
+    have hpq : pq.1 ≠ pq.2 := by rintro h; exact hq (h ▸ hp)
+    have hne : (Sum.inl pq.1 : ι ⊕ E) ≠ Sum.inl pq.2 := fun h => hpq (Sum.inl.inj h)
+    have h1 : (cutFaults pq₀ X (.grow pq.1 pq.2)).getD (c.op (.grow pq.1 pq.2)) *ᵥ
+        ket (valOn (E := E) S T β) v = ket (valOn (E := E) S (insert pq.2 T) β) v := by
+      have hval : valOn (E := E) S (insert pq.2 T) β = Function.update (valOn S T β)
+          (Sum.inl pq.2) ((valOn (E := E) S T β) (Sum.inl pq.2) + (valOn (E := E) S T β)
+            (Sum.inl pq.1) +
+            if pq = pq₀ then 1 else 0) := by
+        funext j
+        rcases j with q | e
+        · by_cases hqj : q = pq.2
+          · subst hqj
+            simp only [valOn, Sum.elim_inl, Function.update_self, Finset.mem_insert, true_or,
+              ↓reduceIte, hq, hp, zero_add, hS pq List.mem_cons_self, add_assoc]
+          · simp [valOn, hqj]
+        · simp [valOn]
+      rw [hval]
+      by_cases h0 : pq = pq₀
+      · simp only [cutFaults, h0, ↓reduceIte, Option.getD_some]
+        subst h0
+        rw [← Matrix.mulVec_mulVec]
+        change single (Sum.inr (Sum.inl pq.2)) (xpow 1) *ᵥ (cnot (Sum.inr (Sum.inl pq.1))
+          (Sum.inr (Sum.inl pq.2)) *ᵥ ket (valOn S T β) v) = _
+        rw [cnot_other_ket hne, ket_flip, Function.update_idem, Function.update_self]
+      · simp only [cutFaults, h0, ↓reduceIte, Option.getD_none, add_zero]
+        rw [Check.op, cnot_other_ket hne]
+    rw [List.map_cons, Check.faulty, ← Matrix.mulVec_mulVec, h1,
+      Check.faulty_grow S pq₀ X β v gs _ ht fun pq' h' => hS pq' (List.mem_cons_of_mem _ h')]
+    congr 2
+    ext k
+    simp only [Finset.mem_union, Finset.mem_insert, List.toFinset_cons, List.map_cons]
+    tauto
+
+/-- **The verification with the masked parities** leaves the state alone. -/
+theorem Check.faulty_verify (pq₀ : ι × ι) (X : Finset E) (m₀ : ι ⊕ E → F2)
+    (v : (ι → F2) → ℂ) (h0 : ∀ e, m₀ (Sum.inr e) = 0)
+    (hX : ∀ e, m₀ (Sum.inl (c.ends e).1) + m₀ (Sum.inl (c.ends e).2) = if e ∈ X then 1 else 0) :
+    ∀ es : List E, c.faulty (cutFaults pq₀ X) (es.flatMap verifyLocs) *ᵥ ket m₀ v = ket m₀ v
+  | [] => by simp [Check.faulty]
+  | e :: es => by
+    have hne1 : (Sum.inl (c.endpt e false) : ι ⊕ E) ≠ Sum.inr e := Sum.inl_ne_inr
+    have hne2 : (Sum.inl (c.endpt e true) : ι ⊕ E) ≠ Sum.inr e := Sum.inl_ne_inr
+    have e1 : (Sum.inl (c.ends e).1 : ι ⊕ E) ≠ Sum.inr e := Sum.inl_ne_inr
+    have e2 : (Sum.inl (c.ends e).2 : ι ⊕ E) ≠ Sum.inr e := Sum.inl_ne_inr
+    have h1 : c.faulty (cutFaults pq₀ X) (verifyLocs e) *ᵥ ket m₀ v = ket m₀ v := by
+      simp only [verifyLocs, Check.faulty, cutFaults, Option.getD_none, Matrix.one_mul,
+        ← Matrix.mulVec_mulVec, Check.op, Matrix.one_mulVec, Check.endpt, Bool.false_eq_true,
+        ↓reduceIte]
+      rw [cnot_other_ket e1, cnot_other_ket e2, Function.update_idem, Function.update_self,
+        Function.update_of_ne e2, h0, zero_add, hX e]
+      split_ifs with he
+      · simp only [Option.getD_some]
+        rw [ket_mask _ _ _ (Function.update_self _ _ _), Function.update_idem,
+          Function.update_eq_self_iff.2 (h0 e).symm]
+      · simp only [Option.getD_none]
+        rw [ket_projZero _ _ _ (Function.update_self _ _ _)]
+        exact congrArg (ket · v) (Function.update_eq_self_iff.2 (h0 e).symm)
+    rw [List.flatMap_cons, Check.faulty_append, ← Matrix.mulVec_mulVec, h1,
+      Check.faulty_verify pq₀ X m₀ v h0 hX es]
+
 end VerifiedCat
