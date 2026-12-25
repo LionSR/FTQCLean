@@ -29,7 +29,8 @@ outcome law of the whole computation.
 
 `ConstantOverheadProtocol.AdaptiveRun.HasIdealLaw` is a hypothesis on the choice of the gates: on
 every record they correct the logical Pauli operators of the Bell outcomes, so that the ideal
-readout has the same law. That every circuit has such a choice is not proved here.
+readout has the same law. Every circuit has such a choice, see
+`ConstantOverheadProtocol.Compiled.exists_run` and `MagicRealize.IsEncoder.exists_compiled`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Main Theorem and Sections 3–7.
@@ -383,8 +384,9 @@ noise. -/
 theorem AdaptiveRun.sum_abs_mean_law_le {C : CSSCode Q} {decP : ∀ T, Decoder (spacetime Pp T)}
     {decB : ∀ T, Decoder (spacetime Pb T)} {act : ℕ → β → Prop} [∀ t, DecidablePred (act t)]
     (hτ : IsMeasuringCSS Pp.H Pb.H τp τb) {I E : Type*} [Fintype I] [Fintype E] {O : Type}
-    [Fintype O] {er : I → E → RegLoc β Q Cp Cb S D → Pauli2} {μ : I → ℝ} (hμ : ∀ Φ, 0 ≤ μ Φ)
-    (hμ1 : ∑ Φ, μ Φ = 1) {κ : I → E → ℝ} (hκ : ∀ Φ e, 0 ≤ κ Φ e) (hκ1 : ∀ Φ, ∑ e, κ Φ e = 1)
+    [Fintype O] [DecidableEq O] {er : I → E → RegLoc β Q Cp Cb S D → Pauli2} {μ : I → ℝ}
+    (hμ : ∀ Φ, 0 ≤ μ Φ) (hμ1 : ∑ Φ, μ Φ = 1) {κ : I → E → ℝ} (hκ : ∀ Φ e, 0 ≤ κ Φ e)
+    (hκ1 : ∀ Φ, ∑ e, κ Φ e = 1)
     (run : ∀ Φ e, AdaptiveRun Pp τp Pb τb C decP decB act (er Φ e) O)
     (hU : ∀ Φ e r (t : Fin D), ((run Φ e).steps r t).U ∈ Matrix.unitaryGroup _ ℂ)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace)

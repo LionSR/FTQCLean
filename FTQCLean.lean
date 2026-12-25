@@ -1738,6 +1738,7 @@ import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadProgram
+import FTQCLean.FT.ConstantOverheadUniversal
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.SurfaceGrowthMerge
