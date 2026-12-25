@@ -261,36 +261,26 @@ theorem bellCircuit_realizes (C : CSSCode ι) {Φ₁ Φ₂ : Type*} {A₁ : Prep
     (hPf : (bellCircuit Pp P0).IsPauliFault Φ Pf) :
     RealizesTwoPrep (cssBellPrep A₁ A₂) Φ.card (bellState C.toStabCode)
       ((bellCircuit Pp P0).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   have hinj : ∀ b : Fin 2, Function.Injective fun i : ι => (b, i) :=
     fun b _ _ h => (Prod.mk.inj h).2
   obtain ⟨hF1, hr1⟩ := restrict_pauli Pp (hinj 0) (Pf := fun l => Pf (Sum.inl (Sum.inl l)))
-    (Φ' := Φ.toLeft.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Φ' := Φ.toLeft.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨hF2, hr2⟩ := restrict_pauli P0 (hinj 1) (Pf := fun l => Pf (Sum.inl (Sum.inr l)))
-    (Φ' := Φ.toLeft.toRight) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Φ' := Φ.toLeft.toRight) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φ₁, hφ₁, c₁, h₁⟩ := hPp _ _ hF1
   obtain ⟨φ₂, hφ₂, c₂, h₂⟩ := hP0 _ _ hF2
   set G := lprod fun i => Pf (Sum.inr i)
-  have hG : ∀ q ∈ G.support, ∃ i ∈ Φ.toRight, q ∈ ({(0, i), (1, i)} : Finset (Fin 2 × ι)) :=
-    fun q hq => mem_support_lprod (supp := fun i => {(0, i), (1, i)})
-      (fun i hi => hPf1 _ (by simpa using hi)) (fun i hi => hPf2 _ (by simpa using hi)) hq
-  have hGi : ∀ i ∉ Φ.toRight, ∀ b : Fin 2, G.x (b, i) = 0 ∧ G.z (b, i) = 0 := by
-    intro i hi b
-    refine pauli_eq_zero_of_support (Q := Fin 2 × ι) fun hq => ?_
-    obtain ⟨l, hl, hq'⟩ := hG _ hq
-    simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hq'
-    rcases hq' with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> exact hi hl
+  have hG : IsFaultLayer (fun i => Pf (.inr i)) Φ.toRight fun i => {(0, i), (1, i)} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr i) (by simp)
   set P := G * bcnotConj (glueP (pairEquiv ι) (GenPauli.ofSymp (A₁.out φ₁))
     (GenPauli.ofSymp (A₂.out φ₂)))
   set φ : CSSBellFaults ι Φ₁ Φ₂ := ⟨φ₁, φ₂, blk2 0 G, blk2 1 G⟩
   have hcount : (cssBellPrep A₁ A₂).faults φ ≤ Φ.card := by
-    have h1 : gateCount (blk2 0 G) (blk2 1 G) ≤ Φ.toRight.card := by
-      refine Finset.card_le_card fun i hi => ?_
-      by_contra hi'
-      simp only [Finset.mem_union, Symp.mem_support, blk2] at hi
-      simp [(hGi i hi' 0).1, (hGi i hi' 0).2, (hGi i hi' 1).1, (hGi i hi' 1).2] at hi
+    have h1 : gateCount (blk2 0 G) (blk2 1 G) ≤ Φ.toRight.card :=
+      Finset.card_le_card (Finset.union_subset (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp)))
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     have h4 : #Φ.toLeft.toLeft + #Φ.toLeft.toRight = #Φ.toLeft :=
       Finset.card_toLeft_add_card_toRight (u := Φ.toLeft)
@@ -674,46 +664,24 @@ theorem bitGadget_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2) 
       (fun k b => (r + bitRec k (Ga.out b.1) b.2) ∈ A)
       (fun b => Ga.faults b.1 + b.2.count) Φ.card ((bitGadget Pc r).pauliBranch Pf) := by
   classical
-  obtain ⟨hPf1, hPf2⟩ := hPf
   obtain ⟨hF, hr⟩ := restrict_pauli Pc Sum.inr_injective (Pf := fun l => Pf (Sum.inl l))
-    (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Φ' := Φ.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φa, hφa, cα, hα⟩ := hPc _ _ hF
   set G := lprod fun k => Pf (Sum.inr (Sum.inl k))
   set Mf := lprod fun k => Pf (Sum.inr (Sum.inr k))
-  have hG : ∀ q ∈ G.support, ∃ k ∈ Φ.toRight.toLeft,
-      q ∈ ({Sum.inl k, Sum.inr k} : Finset (ι ⊕ ι)) :=
-    fun q hq => mem_support_lprod (supp := fun k => {Sum.inl k, Sum.inr k})
-      (fun k hk => hPf1 _ (by simpa using hk)) (fun k hk => hPf2 _ (by simpa using hk)) hq
-  have hM : ∀ q ∈ Mf.support, ∃ k ∈ Φ.toRight.toRight, q ∈ ({Sum.inr k} : Finset (ι ⊕ ι)) :=
-    fun q hq => mem_support_lprod (supp := fun k => {Sum.inr k})
-      (fun k hk => hPf1 _ (by simpa using hk)) (fun k hk => hPf2 _ (by simpa using hk)) hq
-  have hGk : ∀ k ∉ Φ.toRight.toLeft, (G.x (Sum.inl k) = 0 ∧ G.z (Sum.inl k) = 0) ∧
-      (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
-    intro k hk
-    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
-      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
-      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or] at hq' <;>
-      exact hk (hq' ▸ hk')
-  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i =>
-    pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k, -, hk⟩ := hM _ hq
-      simp at hk
-  have hMk : ∀ k ∉ Φ.toRight.toRight, Mf.x (Sum.inr k) = 0 := fun k hk =>
-    (pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k', hk', hq'⟩ := hM _ hq
-      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
-      exact hk (hq' ▸ hk')).1
+  have hG : IsFaultLayer (fun k => Pf (.inr (.inl k))) Φ.toRight.toLeft
+      fun k => {.inl k, .inr k} :=
+    IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inl k)) (by simp)
+  have hM : IsFaultLayer (fun k => Pf (.inr (.inr k))) Φ.toRight.toRight fun k => {.inr k} :=
+    IsFaultLayer.of_isPauliFault hPf (fun k => .inr (.inr k)) (by simp)
+  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   have hcount : Ga.faults φa + (bitFaults G Mf).count ≤ Φ.card := by
-    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card := by
-      refine Finset.card_le_card fun k hk => ?_
-      by_contra hk'
-      have h := hGk k hk'
-      simp only [Finset.mem_union, Symp.mem_support, bitFaults] at hk
-      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
+    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card :=
+      Finset.card_le_card (Finset.union_subset (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp)))
     have h2 : hammingNorm (bitFaults G Mf).flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
+      hM.hammingNorm_x_le (by simp)
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
       Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
@@ -1104,47 +1072,25 @@ theorem bitGadgetQ_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2)
   have hpull : ∀ l ∈ Φ, ∀ q ∈ (pullP (Sum.map id ea) (Pf l)).support,
       Sum.map id ea q ∈ (Pf l).support := fun l _ q hq => by
     simpa [GenPauli.mem_support] using hq
-  have hG : ∀ q ∈ G.support, ∃ k ∈ Φ.toRight.toLeft,
-      q ∈ ({Sum.inl k, Sum.inr k} : Finset (ι ⊕ ι)) := by
-    intro q hq
-    refine mem_support_lprod (supp := fun k => {Sum.inl k, Sum.inr k}) (fun k hk j hj => ?_)
-      (fun k hk => by rw [hPf2 _ (by simpa using hk)]; rfl) hq
+  have hG : IsFaultLayer (fun k => pullP (Sum.map id ea) (Pf (.inr (.inl k)))) Φ.toRight.toLeft
+      fun k => {.inl k, .inr k} := by
+    refine ⟨fun k hk j hj => ?_, fun k hk => by dsimp only; rw [hPf2 _ (by simpa using hk)]; rfl⟩
     have h1 := hPf1 _ (by simpa using hk) (hpull _ (by simpa using hk) j hj)
     simp only [bitGadgetQ, bitSuppQ, Finset.mem_insert, Finset.mem_singleton] at h1 ⊢
     rcases j with j | j <;> simp_all [hea.eq_iff]
-  have hM : ∀ q ∈ Mf.support, ∃ k ∈ Φ.toRight.toRight, q ∈ ({Sum.inr k} : Finset (ι ⊕ ι)) := by
-    intro q hq
-    refine mem_support_lprod (supp := fun k => {Sum.inr k}) (fun k hk j hj => ?_)
-      (fun k hk => by rw [hPf2 _ (by simpa using hk)]; rfl) hq
+  have hM : IsFaultLayer (fun k => pullP (Sum.map id ea) (Pf (.inr (.inr k)))) Φ.toRight.toRight
+      fun k => {.inr k} := by
+    refine ⟨fun k hk j hj => ?_, fun k hk => by dsimp only; rw [hPf2 _ (by simpa using hk)]; rfl⟩
     have h1 := hPf1 _ (by simpa using hk) (hpull _ (by simpa using hk) j hj)
     simp only [bitGadgetQ, bitSuppQ, Finset.mem_singleton] at h1 ⊢
     rcases j with j | j <;> simp_all [hea.eq_iff]
-  have hGk : ∀ k ∉ Φ.toRight.toLeft, (G.x (Sum.inl k) = 0 ∧ G.z (Sum.inl k) = 0) ∧
-      (G.x (Sum.inr k) = 0 ∧ G.z (Sum.inr k) = 0) := by
-    intro k hk
-    constructor <;> refine pauli_eq_zero_of_support fun hq => ?_ <;>
-      obtain ⟨k', hk', hq'⟩ := hG _ hq <;>
-      simp only [Finset.mem_insert, Finset.mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or] at hq' <;>
-      exact hk (hq' ▸ hk')
-  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i =>
-    pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k, -, hk⟩ := hM _ hq
-      simp at hk
-  have hMk : ∀ k ∉ Φ.toRight.toRight, Mf.x (Sum.inr k) = 0 := fun k hk =>
-    (pauli_eq_zero_of_support fun hq => by
-      obtain ⟨k', hk', hq'⟩ := hM _ hq
-      simp only [Finset.mem_singleton, Sum.inr.injEq] at hq'
-      exact hk (hq' ▸ hk')).1
+  have hMd : ∀ i, Mf.x (Sum.inl i) = 0 ∧ Mf.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   have hcount : fA bA + (bitFaults G Mf).count ≤ Φ.card := by
-    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card := by
-      refine Finset.card_le_card fun k hk => ?_
-      by_contra hk'
-      have h := hGk k hk'
-      simp only [Finset.mem_union, Symp.mem_support, bitFaults] at hk
-      simp [h.1.1, h.1.2, h.2.1, h.2.2] at hk
+    have h1 : gateCount (bitFaults G Mf).ctrl (bitFaults G Mf).tgt ≤ Φ.toRight.toLeft.card :=
+      Finset.card_le_card (Finset.union_subset (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp)))
     have h2 : hammingNorm (bitFaults G Mf).flip ≤ Φ.toRight.toRight.card :=
-      hammingNorm_le_card_of_forall _ fun k hk => hMk k hk
+      hM.hammingNorm_x_le (by simp)
     have h3 : #Φ.toLeft + #Φ.toRight = #Φ := Finset.card_toLeft_add_card_toRight (u := Φ)
     have h4 : #Φ.toRight.toLeft + #Φ.toRight.toRight = #Φ.toRight :=
       Finset.card_toLeft_add_card_toRight (u := Φ.toRight)

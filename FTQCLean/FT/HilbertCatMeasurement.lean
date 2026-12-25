@@ -950,32 +950,25 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
     exact restrictLin_toMatrix_of_subset hemb hT
   set G := lprod fun k => P' (Sum.inl k)
   set M := lprod fun k => P' (Sum.inr k)
-  have hG1 : ∀ k ∈ Φ.toRight.toLeft, (P' (Sum.inl k)).support ⊆ {Sum.inl (C.pos k), Sum.inr k} :=
-    fun k hk => by
+  have hP'1 : ∀ k, P' k = 1 ∨ Sum.inr k ∈ Φ := fun k => by
+    refine or_iff_not_imp_right.2 fun hk => ?_
+    change pullP _ (Pf _) = 1
+    rw [hPf2 _ hk]
+    rfl
+  have hG : IsFaultLayer (fun k => P' (Sum.inl k)) Φ.toRight.toLeft
+      fun k => {Sum.inl (C.pos k), Sum.inr k} :=
+    ⟨fun k hk => by
       obtain ⟨T, hT, hT'⟩ := hsupp (Sum.inl k)
       have := support_pullP_subset hemb hT
-      rwa [hT' (by simpa using hk)] at this
-  have hG2 : ∀ k ∉ Φ.toRight.toLeft, P' (Sum.inl k) = 1 := fun k hk => by
-    change pullP _ (Pf _) = 1
-    rw [hPf2 _ (by simpa using hk)]
-    rfl
-  have hM1 : ∀ k ∈ Φ.toRight.toRight, (P' (Sum.inr k)).support ⊆ {Sum.inr k} :=
-    fun k hk => by
+      rwa [hT' (by simpa using hk)] at this, fun k hk => (hP'1 _).resolve_right (by simpa using hk)⟩
+  have hM : IsFaultLayer (fun k => P' (Sum.inr k)) Φ.toRight.toRight fun k => {Sum.inr k} :=
+    ⟨fun k hk => by
       obtain ⟨T, hT, hT'⟩ := hsupp (Sum.inr k)
       have := support_pullP_subset hemb hT
-      rwa [hT' (by simpa using hk)] at this
-  have hM2 : ∀ k ∉ Φ.toRight.toRight, P' (Sum.inr k) = 1 := fun k hk => by
-    change pullP _ (Pf _) = 1
-    rw [hPf2 _ (by simpa using hk)]
-    rfl
-  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i =>
-    lprod_eq_zero_of hM1 hM2 (by intro l _ h; simp at h)
+      rwa [hT' (by simpa using hk)] at this, fun k hk => (hP'1 _).resolve_right (by simpa using hk)⟩
+  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   have hGd : ∀ i, (∀ k, C.pos k ≠ i) → G.x (Sum.inl i) = 0 ∧ G.z (Sum.inl i) = 0 :=
-    fun i hi => lprod_eq_zero_of hG1 hG2 (by
-      intro l _ h
-      simp only [Finset.mem_insert, Finset.mem_singleton, reduceCtorEq, or_false,
-        Sum.inl.injEq] at h
-      exact hi l h.symm)
+    fun i hi => hG.eq_zero fun l _ => by simpa using (hi l).symm
   -- the frame branch and its number of faults
   set cf : CatFaults κ := ⟨siteSymp Sum.inr G, siteSymp (fun k => Sum.inl (C.pos k)) G,
     fun k => M.z (Sum.inr k)⟩
@@ -983,24 +976,10 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
     have c1 : (Symp.support (siteSymp Sum.inr G) ∪
         Symp.support (siteSymp (fun k => Sum.inl (C.pos k)) G)).card ≤ Φ.toRight.toLeft.card :=
       Finset.card_le_card (Finset.union_subset
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro k q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all))
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro k q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl
-          · simp only [Sum.inl.injEq] at hj
-            exact C.pos_injective hj.symm
-          · simp at hj)))
+        (hG.support_siteSymp_subset (by simp))
+        (hG.support_siteSymp_subset (by simp [C.pos_injective.eq_iff])))
     have c2 : hammingNorm (fun k => M.z (Sum.inr k)) ≤ Φ.toRight.toRight.card :=
-      (hammingNorm_z_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
-        (support_siteSymp_lprod_subset hM1 hM2 (by
-          intro k q hq j hj
-          rw [Finset.mem_singleton] at hq
-          subst hq
-          simpa using hj.symm)))
+      hM.hammingNorm_z_le (by simp)
     have hc := card_catLoc Φ
     change Gc.faults φc + ((Symp.support (siteSymp Sum.inr G) ∪
       Symp.support (siteSymp (fun k => Sum.inl (C.pos k)) G)).card +

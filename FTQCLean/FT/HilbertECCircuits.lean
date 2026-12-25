@@ -308,6 +308,69 @@ theorem mem_support_lprod {P : L → Pauli Q} {Φ : Finset L} {supp : L → Fins
       simp [GenPauli.mem_support] at hj
   simpa using hsub hq
 
+/-- The Pauli operator `P` read on the sites `e i`, as a symplectic vector. -/
+def siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) : Symp ι F2 :=
+  Symp.mk (fun i => P.x (e i)) (fun i => P.z (e i))
+
+omit [Fintype Q] [DecidableEq Q] in
+@[simp] theorem x_siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) (i : ι) :
+    Symp.x (siteSymp e P) i = P.x (e i) := rfl
+
+omit [Fintype Q] [DecidableEq Q] in
+@[simp] theorem z_siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) (i : ι) :
+    Symp.z (siteSymp e P) i = P.z (e i) := rfl
+
+/-- **A layer of Pauli faults** on the fault path `Φ`: the location `l ∈ Φ` carries a Pauli
+operator on the qubits `supp l`, every other location the identity. -/
+def IsFaultLayer (P : L → Pauli Q) (Φ : Finset L) (supp : L → Finset Q) : Prop :=
+  (∀ l ∈ Φ, (P l).support ⊆ supp l) ∧ ∀ l ∉ Φ, P l = 1
+
+omit [Fintype L] in
+/-- The faults of a circuit at some of its locations are a layer. -/
+theorem IsFaultLayer.of_isPauliFault {Loc V : Type*} [AddCommMonoid V] [Module ℂ V]
+    {G : LocGadget Q Loc V} {Φ : Finset Loc} {Pf : Loc → Pauli Q} (h : G.IsPauliFault Φ Pf)
+    (g : L → Loc) {Φ' : Finset L} (hΦ : ∀ l, l ∈ Φ' ↔ g l ∈ Φ) :
+    IsFaultLayer (fun l => Pf (g l)) Φ' fun l => G.supp (g l) :=
+  ⟨fun l hl => h.1 _ ((hΦ l).1 hl), fun l hl => h.2 _ fun h' => hl ((hΦ l).2 h')⟩
+
+namespace IsFaultLayer
+
+variable {P : L → Pauli Q} {Φ : Finset L} {supp : L → Finset Q} (h : IsFaultLayer P Φ supp)
+include h
+
+omit [DecidableEq Q] in
+/-- A layer vanishes on every qubit outside the qubits of its faulty locations. -/
+theorem eq_zero {q : Q} (hq : ∀ l ∈ Φ, q ∉ supp l) : (lprod P).x q = 0 ∧ (lprod P).z q = 0 := by
+  by_contra hne
+  obtain ⟨l, hl, hql⟩ := mem_support_lprod h.1 h.2
+    (show q ∈ (lprod P).support by rw [GenPauli.mem_support]; tauto)
+  exact hq l hl hql
+
+variable {e : L → Q} (he : ∀ l j, e j ∈ supp l → j = l)
+include he
+
+omit [DecidableEq Q] in
+/-- **The faults of a transversal layer are supported on its faulty locations**: if the location
+`l` acts among the sites `e` only on `e l`, the part of the layer on these sites is supported on
+the fault path. -/
+theorem support_siteSymp_subset : Symp.support (siteSymp e (lprod P)) ⊆ Φ := by
+  intro j hj
+  by_contra hjΦ
+  have h0 := h.eq_zero (q := e j) fun l hl hql => hjΦ (he l j hql ▸ hl)
+  simp [Symp.mem_support, siteSymp, h0.1, h0.2] at hj
+
+omit [DecidableEq Q] in
+theorem hammingNorm_x_le : hammingNorm (fun j => (lprod P).x (e j)) ≤ Φ.card :=
+  (Symp.hammingNorm_x_le_weight (siteSymp e (lprod P))).trans
+    (Finset.card_le_card (h.support_siteSymp_subset he))
+
+omit [DecidableEq Q] in
+theorem hammingNorm_z_le : hammingNorm (fun j => (lprod P).z (e j)) ≤ Φ.card :=
+  (Symp.hammingNorm_z_le_weight (siteSymp e (lprod P))).trans
+    (Finset.card_le_card (h.support_siteSymp_subset he))
+
+end IsFaultLayer
+
 end Layers
 
 /-! ### Three code blocks: transversal `CNOT` layers and transversal measurements -/
