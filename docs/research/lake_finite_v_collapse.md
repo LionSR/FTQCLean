@@ -250,3 +250,23 @@ decision: none land at `v = 11` (`l = 5, 6`); at `v = 20`, `l = 6`, 8 land and c
 `v ≥ 11`, every move opposite to the `v = ∞` rule happens within `0.41 · d / v` steps of a
 neighbourhood change (matching-growth), i.e. pure retardation. So the fixed-`v₀` statement is very
 likely true.
+
+**Time-induction sketch for the `c < 1` candidate** (paper; not checked). Fix a merge of level `k`
+with facing ends `x < y`, gap `D` and lookback `Q = ⌈(D+1)/(v−1)⌉ + 1`. Let `P₁ < P₂` be the first
+two rungs of each end's ghost ladder, so that `P₂ − P₁ = |O_{k−1}|`. Let `t_e` be the first step at
+which `P₁` is invisible to both ends, i.e. `t_e − t_d ≥ P₁ / v + 1`.
+1. *Transient* (`t < t_e`): each end moves by at most one site per step. When it recedes, its far
+   reading is at most `P₁ + Q`: it hits the approaching world-line that annihilates at `P₁`
+   (`Mp/Mm_pos_le_of_track`).
+2. *Induction claim:* for `t ≥ t_e`, neither end recedes at step `t`. Suppose `t` is the first
+   counterexample, say at `x`. Its far reading is at least `P₂ − Q`, by the clear ray up to the
+   second rung (`Mp_eq_zero_or_lt_of_ray`). Its near reading is either genuine, hence at most `D + Q`
+   (`Mm_le_of_lip`), or leaked from a receding step `e` of `y` with `e ≥ t − Q`. By minimality of
+   `t`, that step lies in the transient. So the leaked value is at most `D + Q + (P₁ + Q)`
+   (`Mm_le_of_leak_bound` with `F = P₁ + Q`).
+3. *Conclusion:* if `D + 3Q < P₂ − P₁` (with slack for the retardation `Q` on the far side), both
+   bounds are below the far reading, so `x` approaches, a contradiction. Hence both ends approach
+   from `t_e` on: `LakeFin.Turn.merge_turn` with `t₁ = t_e` and `F = P₁ + Q`, and the claim
+   discharges its hypothesis `hF` on `[t_e, T₁]`.
+4. *Cost per merge:* the transient only, `O(P₁ / v) = O(|O_{k−1}| / v)` steps. Summed over levels
+   this is `O(|O_l| / v)`, so `v₀` is fixed by the margin `|O_{k−1}| − D` relative to `|O_{k−1}| / v`.
