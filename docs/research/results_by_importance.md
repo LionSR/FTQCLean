@@ -369,8 +369,14 @@ and none of this has been refereed.
    lines): for location operators `U_ℓ = a_ℓ·1 + Σ_k b_{ℓk} P_k` over fault terms of the
    certificate, `|a_ℓ| ≤ 1`, `|b_{ℓk}| ≤ q`, multiplied in any order at their positions, the
    wrong-magic amplitude is at most `e(Mq)³‖φ‖‖m̄‖` (`M` the number of terms, `Mq ≤ 1`); the
-   circuit is multilinear in the `U_ℓ`, so no reordering is needed. The concrete instance (every
-   CNOT, idle qubit and over-rotated `T`) is not yet written. Not covered: a cultivation stage.
+   circuit is multilinear in the `U_ℓ`, so no reordering is needed. **Physical instance**
+   (`CheckCoherentPhys.coherent_phys`, 109 lines): a unitary at every CNOT (15 two-qubit Pauli
+   terms), at every other live qubit after every layer (X, Y, Z), and an over-rotation `e^{iεZ}`
+   at every data qubit next to each `T` layer, all with Pauli coefficients `≤ q`, `926q ≤ 1`:
+   wrong-magic amplitude `≤ e(926q)³‖φ‖‖m̄‖`; `|a_ℓ| ≤ 1` is proved from unitarity. Limits: each
+   location operator is given by its Pauli expansion (completeness of the Pauli basis not
+   proved), noise after layers only, one round, exact magic input. Not covered: a cultivation
+   stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
