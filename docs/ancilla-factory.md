@@ -19,8 +19,8 @@ is missing is at the end.
    qubits, for any `b` with `α b < 1`.
 
 The power `b` is needed. The programs of the tower act one location after another on fresh ancillas.
-An encoding circuit of a block of `n` qubits has about `n²` locations, so the size is about
-`n² polylog`, not `n polylog`. The theorem allows every `0 < α < 1`, so the block size
+An encoding circuit of a block of `n` qubits has about `n²` gates, so the size is about
+`n² polylog`, or `n³ polylog` with all waits, not `n polylog`. The theorem allows every `0 < α < 1`, so the block size
 `n ≤ γ W ^ α` can be chosen with `α b < 1`, and the factories are still a vanishing fraction of `W`.
 
 The time to run a factory is not a hypothesis. Steps without an active block are allowed, and such
@@ -36,13 +36,41 @@ stochastic Pauli noise of rate `p` on `T_L`, with `2 A p ≤ 1`:
 
 * on every record, the state of the outputs, after a Pauli correction computed from the record, is
   the ideal output of `B` on the decoded record, with a Pauli error;
-* the law of the qubits with an error is `IsNearLS` with the rate `2 m p = 1644 p` and
-  `δ = |B| (A p) ^ (2 ^ L) / A`. Here `A = 327645` bounds the number of malignant pairs of an
-  extended rectangle, and `m = 822` the number of locations of the last rectangle and decoding
-  circuit of one output. Neither depends on `L`.
+* the law of the qubits with an error is `IsNearLS` with the rate `2 m p` and
+  `δ = |B| (A p) ^ (2 ^ L) / A`. Here `A` bounds the number of malignant pairs of an extended
+  rectangle, and `m` the number of locations of the last rectangle and decoding circuit of one
+  output. Neither depends on `L`.
 
 This is `STower.OutCircuit.tower_out` with `STower.OutCircuit.isNearLS_tower`. It is for Clifford
 gates `U`, and the theorem names say so.
+
+## Waits
+
+Only listed locations have faults, and the gadgets of `FT(C)` do not list the waits of the qubits
+that they do not touch. So waits are added at every level: `T_{k+1}` is `FT(T_k)` with its decoding
+circuits, and then with a wait in every step between two consecutive locations on a qubit, at most
+`w` of them. The waits must be added at every level. If they were added only at the end, their
+number between two locations would grow with `L`.
+
+A fault of an added wait is a fault of the location before it, so the rectangles only become larger
+by the factor `2 w + 1`. The number `w` is constant: if `T_k` has no unlisted waits, the gadgets of
+one time step of `T_k` run at the same time, one gadget with its error correction takes 270 steps,
+and a qubit waits for at most `2 · 270 = 540` steps in `FT(T_k)`.
+
+One theorem covers both noise models, with the flag `idle`:
+
+| | `idle = true` | `idle = false` |
+|---|---|---|
+| Faults in a factory | on every qubit in every step from its first to its last location | only at the locations listed in the preparation circuit and in the gadgets |
+| `w` | 540 | 0 |
+| `A` (`STower.OutCircuit.pairs w`) | 383345998245 | 327645 |
+| `m` (`STower.OutCircuit.nears w`) | 888582 | 822 |
+| Bound on `p` from the factories, `1 / (2 A)` | about `1.3 · 10⁻¹²` | about `1.5 · 10⁻⁶` |
+| Locations of the preparation circuit | at most `1912 n³` | at most `484 n²` |
+| Block sizes `n ≤ γ W ^ α` | `α < 1/3` | `α < 1/2` |
+
+The value of `A` for `idle = true` is not optimized. The locations of one gadget run one after
+another; a parallel schedule of the gadgets would make `w` much smaller.
 
 ## Steps
 
@@ -58,11 +86,15 @@ gates `U`, and the theorem names say so.
 | Decoding | The regions of the outputs on every level | `STower.OutRegions.dft` |
 | Decoding | The recursion `T_k` | `STower.OutCircuit.tower_out` |
 | Decoding | The law of the errors of the outputs of `T_k` | `STower.OutCircuit.isNearLS_tower` |
+| Waits | A fault of an added wait is a fault of the location before it | `STower.Circuit.sum_outVal_pad` |
+| Waits | With the waits added, no wait is unlisted | `STower.gaps_padP` |
+| Waits | `FT(C)` with decoders has gaps of at most 540 steps, if `C` has none | `STower.gaps_dprog` |
+| Waits | The tower has no unlisted waits | `STower.OutCircuit.Tight.tower`, `STower.tight_factory` |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | At most `119 n²` gates prepare `vecState (U Π)`, for a stabilizer code of `n` qubits | `STower.exists_prepare_ancilla` |
 | Preparation | The tower over this circuit delivers `vecState (U Π)` with a Pauli error | `STower.exists_factory_ancilla` |
 | Main theorem | The space bound for factories of polynomial size | `ConstantOverheadTeleport.space_le` |
-| Main theorem | The number of levels, and the size `C n² (log (n / ε₀)) ^ a` | `STower.exists_levels` |
+| Main theorem | The number of levels, and the size `C n ^ b (log (n / ε₀)) ^ a` | `STower.exists_levels` |
 | Main theorem | One noise on the factories and the code blocks gives `IsNearLS` on `RegLoc` | `STower.OutCircuit.isNearLS_errPlaces` |
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 
@@ -76,12 +108,9 @@ is why every output ends with a wait: the leading error correction of a wait act
   (`FTQCLean.FT.Tower.DistillTower` has this for the outcome distribution, not for an output state).
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
-* **Faults of idle qubits inside a factory.** A program is a list of locations. The preparation
-  circuit has a wait on every qubit at the end, but no waits for the qubits that a gate does not
-  touch, and the gadgets of the simulation do not list all their waits either. These waits have no
-  faults in the theorem. With a wait on every other qubit during each gate, the preparation circuit
-  of `n` qubits has about `n³` locations, and the condition becomes `α < 1/3`. A parallel schedule
-  would do better. The gadgets need a schedule with explicit waits and a new count of `A` and `m`.
+* **Outputs that wait.** The outputs of one factory end at the same time and are used at once. A
+  wait between the end of a factory and the use of its outputs is not modelled.
 * **Classical computation.** It has no faults and takes no time.
-* **Block sizes `n ≥ W ^ (1/2)`.** The gates of the preparation circuit act one after another, so a
-  factory has about `n²` qubits.
+* **Large blocks.** The gates of the preparation circuit act one after another. With all waits
+  counted, a factory has about `n³` locations, and the theorem needs `α < 1/3`. Layers of parallel
+  gates would give about `n²`.
