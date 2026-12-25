@@ -416,23 +416,11 @@ theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix 
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
   have hle : T.card ≤ Fintype.card ι := Finset.card_le_univ T
   rcases T.eq_empty_or_nonempty with rfl | hT
-  · have hne : Nonempty {i // i ∉ (∅ : Finset ι)} :=
-      ⟨⟨Classical.arbitrary ι, Finset.notMem_empty _⟩⟩
-    have h' : ∀ c : {i // i ∉ (∅ : Finset ι)} → F2, c ᵥ* M' = 0 ↔ c = 0 ∨ c = 1 := by
-      intro c
-      rw [vecMul_submatrix_val, h]
-      have e0 : extendZero ∅ c = 0 ↔ c = 0 := by
-        constructor
-        · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
-        · rintro rfl; funext i; simp [extendZero]
-      have e1 : extendZero ∅ c = 1 ↔ c = 1 := by
-        constructor
-        · intro hc; funext i; rw [← extendZero_val c i, hc]; rfl
-        · rintro rfl; funext i; simp [extendZero]
-      rw [e0, e1]
-    have := SurfaceCode.rank_eq_card_sub_one M' h'
+  · have h1 : M'.rank = M.rank :=
+      Matrix.rank_submatrix M (Equiv.subtypeUnivEquiv Finset.notMem_empty) (Equiv.refl κ)
+    have := SurfaceCode.rank_eq_card_sub_one M h
     have hpos : 0 < Fintype.card ι := Fintype.card_pos
-    simp only [Finset.card_empty, zero_tsub, add_zero] at hcardT ⊢
+    simp only [Finset.card_empty, zero_tsub, add_zero]
     omega
   · have hker : LinearMap.ker M'ᵀ.mulVecLin = ⊥ := by
       rw [LinearMap.ker_eq_bot']
