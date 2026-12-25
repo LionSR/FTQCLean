@@ -295,15 +295,8 @@ theorem rate_distortion (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hW0 : �
   set θ := n * (info W P + δ) with hθ
   have hθ0 : 0 ≤ θ := by positivity
   have hdmax : 0 ≤ dmax := by
-    obtain ⟨a⟩ : Nonempty α := by
-      by_contra h
-      rw [not_nonempty_iff] at h
-      simp at hP1
-    obtain ⟨b⟩ : Nonempty β := by
-      by_contra h
-      rw [not_nonempty_iff] at h
-      have := hW1 a
-      simp at this
+    obtain ⟨a⟩ : Nonempty α := not_isEmpty_iff.1 fun h => by simp at hP1
+    obtain ⟨b⟩ : Nonempty β := not_isEmpty_iff.1 fun h => by simpa using hW1 a
     exact (hd0 a b).trans (hdm a b)
   have hmean0 : 0 ≤ meanD d W P := sum_nonneg fun z _ =>
     mul_nonneg (mul_nonneg (hP0 _) (hW0 _ _)) (hd0 _ _)

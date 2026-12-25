@@ -258,14 +258,10 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
         _ = 16 * (n₁ : ℝ) ^ 4 := by ring
     rw [div_lt_iff₀ h2n₁] at hn₁
     linarith only [hc, hn, hn₁]
-  set Vg : Finset (Fin n₁ → Bool) := {v | 5 ≤ ones v}
+  set Vg : Finset (Fin n₁ → Bool) := {v | ¬ ones v ≤ 4}
   have hVg : (1 - g / 4) * 2 ^ n₁ ≤ (#Vg : ℝ) := by
-    have hsplit := Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin n₁ → Bool)))
-      (fun v => ones v ≤ 4)
-    have hnot : ({v | ¬ ones v ≤ 4} : Finset (Fin n₁ → Bool)) = Vg := by
-      ext v; simp [Vg]; omega
-    rw [hnot, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hsplit
-    have : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) + #Vg = 2 ^ n₁ := by exact_mod_cast hsplit
+    have : (#{v : Fin n₁ → Bool | ones v ≤ 4} : ℝ) + #Vg = 2 ^ n₁ := by
+      exact_mod_cast (Finset.card_filter_add_card_filter_not _).trans (by simp)
     linarith only [this, hVbad]
   -- stage A: the length `2 m` of the polarization stage
   have hpow : Tendsto (fun m : ℕ => ρ ^ m) atTop (𝓝 0) :=
@@ -294,14 +290,9 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
   have hU : (R + g / 2) * 2 ^ (2 * m) ≤ (#U : ℝ) := by
     have hA := card_lt_Z_le h0 h1 hτ0 hτδ hδh (2 * m)
     rw [hsqτ, hs3, mul_pow, pow_mul ρ 2 m] at hA
-    have hsplit := Finset.card_filter_add_card_filter_not
-      (s := (univ : Finset (Fin (2 * m) → Bool))) (fun u => Z ε (2 * m) u ≤ τ)
-    have hnot : ({u | ¬ Z ε (2 * m) u ≤ τ} : Finset (Fin (2 * m) → Bool)) =
-        ({u | τ < Z ε (2 * m) u} : Finset _) := by
-      ext u; simp
-    rw [hnot, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hsplit
     have hs : (#U : ℝ) + #{u : Fin (2 * m) → Bool | τ < Z ε (2 * m) u} = 2 ^ (2 * m) := by
-      exact_mod_cast hsplit
+      simp only [← not_le]
+      exact_mod_cast (Finset.card_filter_add_card_filter_not _).trans (by simp)
     have h22 : (0 : ℝ) < 2 ^ (2 * m) := by positivity
     have hterm : (2 : ℝ) ^ (2 * m) * (ρ ^ 2) ^ m * √2 / ρ ^ m = 2 ^ (2 * m) * (√2 * ρ ^ m) := by
       rw [← pow_mul, mul_comm 2 m, pow_mul]
@@ -346,7 +337,7 @@ theorem exists_good_set {ε R η : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) (hR : R 
               (pow_le_pow_right₀ (by norm_num) (zeros_le v)) hτ0.le) _
         _ ≤ B ^ 32 := pow_le_pow_of_le_one hB0 (hBρ.trans hρm1)
             (by calc 32 = 2 ^ 5 := by norm_num
-                  _ ≤ 2 ^ ones v := Nat.pow_le_pow_right (by norm_num) hp.1)
+                  _ ≤ 2 ^ ones v := Nat.pow_le_pow_right (by norm_num) (by omega))
         _ ≤ (ρ ^ m) ^ 32 := pow_le_pow_left₀ hB0 hBρ 32
     calc ∑ p ∈ Vg ×ˢ U, Z ε (2 * m + n₁) (combine p.1 p.2)
         ≤ ∑ _p ∈ Vg ×ˢ U, (ρ ^ m) ^ 32 := Finset.sum_le_sum hterm
