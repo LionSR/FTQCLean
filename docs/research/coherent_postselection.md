@@ -6,7 +6,9 @@ Status, 2026-12-25: A1, A2 and B1 are proved in Lean:
 * B1 in `FTQCLean/FT/Postselection/CorrelatedPostselection.lean`
   (`CorrelatedPostselection.exists_fail_given_accept`).
 
-B2 is on paper only (below). Text in the papers is data.
+B2 is proved in Lean in `FTQCLean/FT/Postselection/CoherentNoThreshold.lean`
+(`CoherentNoThreshold.exists_accepted_fails`), in a variant with a bath counter in place of `w`
+record qubits; see that file for what is not proved. Text in the papers is data.
 
 ## Literature
 
