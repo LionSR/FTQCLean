@@ -55,8 +55,9 @@ sites to itself times a diagonal factor depending only on the shares at those si
 Restrictions. The magic state is assumed to be correctly shared: its logical content is not
 verified here. VQSS (`FTQCLean.Crypto.VerifiableSharingRounds`) certifies only the consistency of
 the sharing, and CGS verify magic states by further tests or distillation. The Fourier transform
-and the resulting Toffoli gate (`CCZ` conjugated by Fourier transforms) need degree reduction,
-which is not formalized. The cheaters' behaviour is described in the frame picture
+and the resulting Toffoli gate (`CCZ` conjugated by Fourier transforms) are in
+`FTQCLean.Crypto.MultipartyToffoliMixed`, and degree reduction is in
+`FTQCLean.Crypto.DegreeReduction`. The cheaters' behaviour is described in the frame picture
 (shift errors and diagonal factors on their sites, decoding of the broadcast words), not for
 arbitrary quantum attacks. The simulation-based security of the protocol is not formalized.
 

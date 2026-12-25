@@ -31,7 +31,7 @@ proves the main statements for the fractions of the papers:
 | The matrices `H_X`, `H_Z` define a CSS code with row weight `Δ_A + Δ_B` | proved | `CSSCode.hgp`, `hgpHX_mulVec_hgpHZ` |
 | Parameters `[[n_A² + n_B², ≥ (n_A - n_B)², min(d, dᵀ)]]` | narrower | `CSSCode.numLogical_hgp`, `CSSCode.min_minDist_le_xDistance_hgp`: the lower bound on the distance |
 | Theorem 2: for `δ_A, δ_B < 1/6` the decoder corrects all errors of weight below `min(γ_A n_A, γ_B n_B)/(3(1 + Δ_B))` | #271 | For `X` errors: decodes_of_expansion. In the library: `HGPSSF.decodes`, more than `3/4` unique neighbours, radius `W/(1 + Δ)` |
-| The decoder runs in linear time | missing | |
+| The decoder runs in linear time | missing | The number of tests is linear for the decoder with a noisy syndrome: `SingleShot.search_linear`. It does not apply to the rule of this paper, which takes a flip of largest ratio |
 | It is enough to treat `X` errors | narrower | The relabelling of the two sectors: `SingleShotCSS.stabZ_eq_comap`; it is not applied to `HGPSSF.decodes` |
 | Lemma 3: unique neighbours from expansion | #271 | uniqA23_of_expansion. In the library: `HGPSSF.uniqA_of_expansion`, for more than `(c - 2)\|S\|` neighbours |
 | Proposition 4: the distance of the classical code is at least `γ_A n_A` | proved | `HGPSSF.lt_hammingNorm_of_uniqA` |
@@ -57,7 +57,7 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 | Theorem 7, quoted: Theorem 2 of [LTZ] | #271 | See above |
 | Lemma 11, quoted: ancilla states prepared by concatenated codes | missing | |
 | Theorems 8 and 12, quoted: random errors of linear weight, perfect syndrome, `δ < 1/8` | narrower | `HGPSSF.hgp_prob_fails_le` with no syndrome error, more than `39/40` unique neighbours |
-| Theorem 13: after one round the residual error is local stochastic | narrower | `HGPSSF.hgp_residual_localStochastic`: more than `39/40` unique neighbours, a joint instead of a conditional probability |
+| Theorem 13: after one round the residual error is local stochastic | narrower | `HGPSSF.hgp_residual_localStochastic`: more than `39/40` unique neighbours, a joint instead of a conditional probability, and a weaker rate: `p_synd^{1/(c+1)}` where the paper has `p_synd^{1/c}`, because the witnesses are counted together with their faulty checks |
 | Proposition 14: a valid flip exists if `\|σ(E)\| > c₂ \|D ∩ σ(E)\|` | narrower | `SingleShot.claim` with `HGPSSF.key40`: threshold `β = 1/2`; with the constants of the paper in #271. The bound on the sum over the valid flips is missing in both |
 | Lemma 15 (robustness): `\|σ(E)\| ≥ (β₀ d_A/2) \|E\|` | #271 | lemma15. In the library: `SingleShot.robust`: `4\|x\| ≤ 5K\|σ(x)\|` with `K = 5` |
 | Corollary 16: `\|E ⊕ Ê\| ≤ c₀ \|D ∩ σ(E ⊕ Ê)\|` | #271 | corollary16_of_expansion, algorithm2_of_expansion. In the library: `SingleShotPerc.le_of_terminal`, with `20K` in place of `c₀` |
@@ -71,7 +71,9 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 | Proof of Theorem 13: `n ↦ n h(k/n)` is decreasing | source | It is increasing, and the bound needs this |
 | Proof of Theorem 13: the conditional probability is equal to 2 times the joint one | source | At most 2 times |
 | Lemma 28: colouring of the generators with `χ` colours | missing | |
-| Theorem 30: the parallel decoder with logarithmically many steps | missing | With Lemmas 31 to 34. Proposition 14 is needed in full |
+| Theorem 30: the parallel decoder with logarithmically many steps | missing | With Lemmas 31 to 34. Proposition 14 is needed in full. The draft pull request #275 has parallel rounds, their locality and the decrease of the syndrome for `β = 1/2`, from a hypothesis in place of Proposition 14 |
+| Proof of Lemma 32, equation for `\|G₂\|` | source | The flips in `G` have disjoint syndromes "by the coloring property". This holds for flips in different generators only, and the decoder makes one flip in a generator. Disjoint flips in one generator have total syndrome weight at most `2 d_A d_B`, so the lemma holds with `1 - β c₁ (c - 1 - c₂)/(2 d_A d_B χ c)` in place of `η`. The note of the open pull request #275 found this step independently; its repair keeps the flip of largest syndrome and loses the generator weight as a factor, where the count here loses 2 |
+| Proof of Lemma 33: `f₀(s) = ⌈χ log_{1/η} s⌉` steps are enough | source | They contain `⌊f₀/χ⌋` rounds through all colours, which gives a syndrome weight below `1/η`, not below 1. With `f₀ + χ` steps the argument is complete |
 
 ## What is missing after #271
 
@@ -79,7 +81,10 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 - [FGL], Theorem 13 with the constants of the paper. The percolation argument
   (`SingleShotPercolation.lean`, `SingleShotResidual.lean`) uses `SingleShot.Key`, which asks for a drop
   of `4/5` of the syndrome of the flip, and `SingleShot.Adm`, which has the threshold `β = 1/2`. Both
-  have to become parameters. The theorem also bounds a joint probability, not a conditional one.
+  have to become parameters. The argument uses of `SingleShot.Key` only that a stopped reduced error
+  weighs at most `c |D|`, which is Corollary 16. The theorem also bounds a joint probability, not a
+  conditional one, and has the exponent `1/(c + 1)`; for `1/c` the witnesses have to be counted as
+  sets of qubits.
 - [FGL], Theorems 1, 8 and 12, as in the table.
 - [FGL], Proposition 14: the bound on the sum over all valid flips; and all of Section 4, the parallel
   decoder, which uses this bound.
