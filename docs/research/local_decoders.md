@@ -701,6 +701,29 @@ a topological code and a power law of the Hamiltonian, in a short search.
 *Limits.* Those of Statement 24, without the restriction on distant qubits. Only locations of the same
 period interact directly. The bound for `λ` is not optimized. For `α ≤ 2` nothing is proved.
 
+## Statement 26 (gates of finite duration)
+
+The setting is that of Statement 25, but the four layers of gates are not instantaneous. In the layer
+`d` the gates are made by a Hamiltonian `∑_s G_s(t)`, `0 ≤ t ≤ 1`, where `G_s` acts on the two qubits
+of the gate `s`, and whose evolution is the layer `C_d` of ideal `CNOT` gates. The noise acts at the same
+time: qubits and environment evolve with `∑_s G_s(t) ⊗ 1 + 1 ⊗ H_B(t) + ∑_{s,s'} H_{s,s'}(t)`. The norm
+of `G_s` is not bounded. The claim is the bound of Statement 25 with the same condition for the noise.
+
+*Paper proof.* No interaction picture is necessary. Let `V` be the evolution of the layer.
+
+1. The covering bound of Statement 25 allows any self-adjoint Hamiltonian of the system. So
+   `V = ∑_F W_F`, where `F` runs over the sets of noise terms, and the `W_F` whose terms touch every
+   location in `Q` have a sum of norm at most `ρ^|Q|`. This does not change if all `W_F` are
+   multiplied by the unitary `C_d†` from the right.
+2. `W_F` is a combination of evolutions `V_Ξ` with the noise terms in `Ξ ⊆ F` only. Let `Φ` contain all
+   locations that `F` touches. The gates outside `Φ` commute with the gates in `Φ`, with the noise terms
+   in `Ξ` and with `H_B`. So `V_Ξ = V' R` and `C_d = C' R`, where `R` is the evolution of the gates
+   outside `Φ`, and `V'`, `C'` are in the algebra of `Φ`. Then `V_Ξ C_d† = V' C'†` is in this algebra.
+3. So `V C_d†` has amplitudes on fault paths with the rate `ρ`, and `V = (V C_d†) C_d` is an ideal
+   layer followed by a noise period. `period_memory` applies.
+
+Hamiltonians for the gates exist: `G_s = π (1 - CNOT_s) / 2`, constant in time.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
