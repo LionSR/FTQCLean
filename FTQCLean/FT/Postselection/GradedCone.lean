@@ -140,17 +140,17 @@ no-syndrome component. -/
 def InCone (wt : ι → ℕ) (w₀ : ι) (η : ℝ) (x : ∀ w, E w) : Prop :=
   ∀ w, ‖x w‖ ≤ (8 * η) ^ wt w * ‖x w₀‖
 
-/-- The off-diagonal terms of a row of a round, on a cone vector. -/
-theorem sum_offdiag_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Injective wt) {w₀ : ι} {η : ℝ}
-    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 32) {A : ∀ w' w : ι, E w →L[ℂ] E w'}
-    (hoff : ∀ w' w, w' ≠ w → ‖A w' w‖ ≤ 2 * η ^ Nat.dist (wt w) (wt w')) {x : ∀ w, E w}
-    (hx : InCone wt w₀ η x) (w' : ι) :
+/-- The off-diagonal terms of a row of a round, on a vector with graded bounds
+`‖x w‖ ≤ (8 η) ^ wt w X`, for blocks of norm at most `κ η ^ |wt w - wt w'|`. -/
+theorem sum_offdiag_le' [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Injective wt) {η κ X : ℝ}
+    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 32) (hκ : 0 ≤ κ) (hX : 0 ≤ X) {A : ∀ w' w : ι, E w →L[ℂ] E w'}
+    (hoff : ∀ w' w, w' ≠ w → ‖A w' w‖ ≤ κ * η ^ Nat.dist (wt w) (wt w')) {x : ∀ w, E w}
+    (hx : ∀ w, ‖x w‖ ≤ (8 * η) ^ wt w * X) (w' : ι) :
     ∑ w ∈ univ.erase w', ‖A w' w (x w)‖ ≤
-      2 * (8 * η) ^ wt w' * ‖x w₀‖ *
+      κ * (8 * η) ^ wt w' * X *
         (∑ w ∈ univ.filter (fun w => wt w < wt w'), (1 / 8 : ℝ) ^ (wt w' - wt w) +
           ∑ w ∈ univ.filter (fun w => wt w' < wt w), (1 / 128 : ℝ) ^ (wt w - wt w')) := by
-  have hX := norm_nonneg (x w₀)
-  have hterm : ∀ w ∈ univ.erase w', ‖A w' w (x w)‖ ≤ 2 * (8 * η) ^ wt w' * ‖x w₀‖ *
+  have hterm : ∀ w ∈ univ.erase w', ‖A w' w (x w)‖ ≤ κ * (8 * η) ^ wt w' * X *
       ((if wt w < wt w' then (1 / 8 : ℝ) ^ (wt w' - wt w) else 0) +
         (if wt w' < wt w then (1 / 128 : ℝ) ^ (wt w - wt w') else 0)) := by
     intro w hw
@@ -158,10 +158,10 @@ theorem sum_offdiag_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Inject
     have hwne : wt w ≠ wt w' := fun h => hne (hwt h).symm
     have ht := term_le hη0 hη (wt w) (wt w')
     calc ‖A w' w (x w)‖ ≤ ‖A w' w‖ * ‖x w‖ := (A w' w).le_opNorm _
-      _ ≤ 2 * η ^ Nat.dist (wt w) (wt w') * ((8 * η) ^ wt w * ‖x w₀‖) :=
+      _ ≤ κ * η ^ Nat.dist (wt w) (wt w') * ((8 * η) ^ wt w * X) :=
           mul_le_mul (hoff w' w hne) (hx w) (norm_nonneg _) (by positivity)
-      _ = 2 * ‖x w₀‖ * (η ^ Nat.dist (wt w) (wt w') * (8 * η) ^ wt w) := by ring
-      _ ≤ 2 * ‖x w₀‖ * ((8 * η) ^ wt w' *
+      _ = κ * X * (η ^ Nat.dist (wt w) (wt w') * (8 * η) ^ wt w) := by ring
+      _ ≤ κ * X * ((8 * η) ^ wt w' *
             (if wt w < wt w' then (1 / 8 : ℝ) ^ (wt w' - wt w)
               else (1 / 128 : ℝ) ^ (wt w - wt w'))) :=
           mul_le_mul_of_nonneg_left ht (by positivity)
@@ -176,6 +176,49 @@ theorem sum_offdiag_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Inject
       fun _ _ _ => by positivity
   · exact sum_le_sum_of_subset_of_nonneg (filter_subset_filter _ (erase_subset _ _))
       fun _ _ _ => by positivity
+
+/-- The off-diagonal row sum, with the geometric sums evaluated: at most
+`κ (8 η) ^ wt w' X (1/7 + 1/127)`. -/
+theorem norm_offdiag_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Injective wt) {η κ X : ℝ}
+    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 32) (hκ : 0 ≤ κ) (hX : 0 ≤ X) {A : ∀ w' w : ι, E w →L[ℂ] E w'}
+    (hoff : ∀ w' w, w' ≠ w → ‖A w' w‖ ≤ κ * η ^ Nat.dist (wt w) (wt w')) {x : ∀ w, E w}
+    (hx : ∀ w, ‖x w‖ ≤ (8 * η) ^ wt w * X) (w' : ι) :
+    ‖∑ w ∈ univ.erase w', A w' w (x w)‖ ≤ κ * (8 * η) ^ wt w' * X * (1 / 7 + 1 / 127) := by
+  refine (norm_sum_le _ _).trans ((sum_offdiag_le' hwt hη0 hη hκ hX hoff hx w').trans ?_)
+  have hlo := sum_lt_pow_le hwt (by norm_num : (0 : ℝ) ≤ 1 / 8) (by norm_num) (wt w')
+  have hhi := sum_gt_pow_le hwt (by norm_num : (0 : ℝ) ≤ 1 / 128) (by norm_num) (wt w')
+  have e1 : (1 / 8 : ℝ) / (1 - 1 / 8) = 1 / 7 := by norm_num
+  have e2 : (1 / 128 : ℝ) / (1 - 1 / 128) = 1 / 127 := by norm_num
+  rw [e1] at hlo; rw [e2] at hhi
+  exact mul_le_mul_of_nonneg_left (add_le_add hlo hhi) (by positivity)
+
+/-- The off-diagonal row sum of the weight-`0` row: at most `κ X / 127`. -/
+theorem norm_offdiag_zero_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Injective wt)
+    {w₀ : ι} (hw₀ : wt w₀ = 0) {η κ X : ℝ} (hη0 : 0 ≤ η) (hη : η ≤ 1 / 32) (hκ : 0 ≤ κ)
+    (hX : 0 ≤ X) {A : ∀ w' w : ι, E w →L[ℂ] E w'}
+    (hoff : ∀ w' w, w' ≠ w → ‖A w' w‖ ≤ κ * η ^ Nat.dist (wt w) (wt w')) {x : ∀ w, E w}
+    (hx : ∀ w, ‖x w‖ ≤ (8 * η) ^ wt w * X) :
+    ‖∑ w ∈ univ.erase w₀, A w₀ w (x w)‖ ≤ κ * X / 127 := by
+  refine (norm_sum_le _ _).trans ((sum_offdiag_le' hwt hη0 hη hκ hX hoff hx w₀).trans ?_)
+  have hempty : univ.filter (fun w => wt w < wt w₀) = ∅ := by ext w; simp [hw₀]
+  have hhi := sum_gt_pow_le hwt (by norm_num : (0 : ℝ) ≤ 1 / 128) (by norm_num) 0
+  rw [hempty, sum_empty, zero_add, hw₀, pow_zero]
+  simp only [Nat.sub_zero] at hhi ⊢
+  calc κ * 1 * X * ∑ w ∈ univ.filter (fun w => 0 < wt w), (1 / 128 : ℝ) ^ wt w
+      ≤ κ * 1 * X * ((1 / 128 : ℝ) / (1 - 1 / 128)) :=
+        mul_le_mul_of_nonneg_left hhi (by positivity)
+    _ = κ * X / 127 := by ring
+
+/-- The off-diagonal terms of a row of a round, on a cone vector. -/
+theorem sum_offdiag_le [DecidableEq ι] {wt : ι → ℕ} (hwt : Function.Injective wt) {w₀ : ι} {η : ℝ}
+    (hη0 : 0 ≤ η) (hη : η ≤ 1 / 32) {A : ∀ w' w : ι, E w →L[ℂ] E w'}
+    (hoff : ∀ w' w, w' ≠ w → ‖A w' w‖ ≤ 2 * η ^ Nat.dist (wt w) (wt w')) {x : ∀ w, E w}
+    (hx : InCone wt w₀ η x) (w' : ι) :
+    ∑ w ∈ univ.erase w', ‖A w' w (x w)‖ ≤
+      2 * (8 * η) ^ wt w' * ‖x w₀‖ *
+        (∑ w ∈ univ.filter (fun w => wt w < wt w'), (1 / 8 : ℝ) ^ (wt w' - wt w) +
+          ∑ w ∈ univ.filter (fun w => wt w' < wt w), (1 / 128 : ℝ) ^ (wt w - wt w')) :=
+  sum_offdiag_le' hwt hη0 hη (by norm_num) (norm_nonneg _) hoff hx w'
 
 /-- **Lemma 1 of `memoryless_postselection.md`: the graded cone is invariant under a round.**
 Let `0 ≤ η ≤ 1/32`. Suppose the no-syndrome block is an isometry up to `ε₀ ≤ 1/32`, every
