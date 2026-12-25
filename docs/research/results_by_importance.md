@@ -1470,7 +1470,8 @@ and none of this has been refereed.
   QutritLong, 699 lines): every qutrit code, degenerate included, with `K ≥ 2`, distance
   `≥ 2t + 1` and `84(n − 1) ≥ 373t` has `K·V_t(n) ≤ 3ⁿ` (Zhang–Chen eq. (8) in this range; the
   crude route with Lemma 3 at `c = 8`, a `γ = 3/5` chain and kernel certificates in two regions,
-  not their proof). So for `d = 3` only `72t/17 < n < 1 + 373t/84` is open. For the bridge
+  not their proof; refereed correct, `referee_qhb_qutrit_long.md`, with an independent exact
+  check for `t ≤ 30`). So for `d = 3` only `72t/17 < n < 1 + 373t/84` is open. For the bridge
   between, in Lean (`QutritBridge`, 1141 lines): the exact two-ball count by its generating
   function, Zhang–Chen eq. (12), the termwise ratio bound, the moment identity, `F ≤ 0` beyond
   `2t`, and the reduction `QCode.quditHammingBound_three_of_core` of the bridge bound to an
