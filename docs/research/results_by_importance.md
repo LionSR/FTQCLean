@@ -1570,8 +1570,17 @@ and none of this has been refereed.
   the locations of `T` rounds, except with probability `2(T+1)L⁴(causes·r/θ)^{⌊L/4⌋/c}`, after
   `L + 1` clean rounds the `Z` errors are a boundary and the `X` errors a coboundary, for every
   choice of Pauli errors on the faulty locations. The gate action on frames (CCZ included) is a
-  definition in Lean; that it is the Hilbert-space action is the note's Lemma 1, on paper and
-  refereed (part B, to come).
+  definition in Lean; **part B now proves it on Hilbert space**
+  (`SweepRule.Unitary.circuit_threshold`, FT/SweepRule/Unitary/{Hilbert,Circuit,Gates}, 848
+  lines): with the CNOT and CCZ layers built from the library's `Clifford.cnot`/`Clifford.ccz` and
+  the Hadamard layers from `Qubit.hadamard`, except with the same probability, for every choice
+  of Pauli errors on the faulty locations and every code state `ψ`, the ancilla outcomes are
+  determined and the final data state is `±ψ`. Limits: Pauli noise only (errors given by their
+  action on basis states, not linked to the library's Pauli matrices), perfect encoding, `L + 1`
+  clean rounds, no reference system; the second half round is the first conjugated by
+  Hadamards (same measurement as the note, slightly different gate list). With this, D1 (local
+  stochastic noise) and D3 (Toom's rule, Pauli noise) of `dklp_open_questions.md` are Lean
+  theorems.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
