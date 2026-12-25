@@ -1958,3 +1958,7 @@ import FTQCLean.FT.Postselection.GradedCone
 import FTQCLean.FT.CoherentRealization
 import FTQCLean.FT.SweepRule.Balanced.NoThreshold
 import FTQCLean.Clifford.NoisyGates.WorstCaseNoiseUpper
+import FTQCLean.FT.CoverWeights
+import FTQCLean.FT.Sweep.InsertedNoise
+import FTQCLean.FT.UnionCover
+import FTQCLean.FT.SignMonomials
