@@ -23,7 +23,8 @@ errors on the blocks that do not exist yet.
   round, have the check outcomes zero and keep their state. The other blocks go through a round of
   their own.
 
-Not proved here: the same for the whole computation, with teleportations between the rounds.
+`FTQCLean.FT.ConstantOverheadDelivery` has the same for the whole computation, with teleportations
+between the rounds.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 3–7. The source does not state this separately.
