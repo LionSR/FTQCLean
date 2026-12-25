@@ -11,6 +11,7 @@ Status lines at the end say what is proved in Lean.
 | same, Prop. in the same section | | `Ω((log L)^{1/D})` for i.i.d. noise, any local automaton | "we conjecture that log(L) is the best one can do for i.i.d noise with a local decoder" |
 | Lake, arXiv:2510.08056; Balasubramanian–Davydova–Lake, arXiv:2412.19803; Selub–Bhardwaj–Lake, arXiv:2609.11457 | `(p/p_c)^Ω(L^β)`, `β` unspecified | | noisy measurements, real time |
 | Yoshida–Lake–Yamasaki, arXiv:2602.20238 | `(p/p_th)^Ω(d^{η/log log d})` | | union-find, not local |
+| Paletta, arXiv:2603.02328 | numerical: effective distance close to `(d+1)/2` for `d ≲ 30`, pseudothreshold about `0.68 %` | constant update time, real time | no theorem; one uniform rule on the 2D toric code; see Statement 12 |
 | Chan–Benjamin, arXiv:2305.18534 (Actis) | none proved | `O(d³)` worst case, mean by simulation | strictly local union-find, same parity scheme as below |
 
 ## Statement 1 (lower bound; Lake's conjecture)
@@ -234,12 +235,71 @@ local computation. Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:26
 unspecified `β > 0`, for simpler and uniform machines. Here `C` grows with `a`, the circuits depend
 on the site and the round, there is a common clock, and the threshold is far below practical rates.
 
+## Statement 12 (no common clock, one rule for all sites)
+
+Marching soldiers (Berman–Simon, STOC 1988; used for local decoders in arXiv:2510.08056 and
+arXiv:2609.11457): a site makes its next round only if no neighbour is behind it, and it keeps its
+last two states and its own counter. Then the state of a site after `n` of its own rounds is that
+of the synchronous machine after `n` rounds, for every order of activation. If every site is
+activated at least once in every `P` consecutive events, `N` rounds take at most `N P` events.
+
+*Noise.* Between two events of the ends of an edge, the numbers of rounds of the two ends are
+constant and differ by at most one. This gives stages: for every edge and round one stage with
+equal numbers, one stage for each end that is ahead. The noise is local stochastic of rate
+`exp(-A)` on the errors in these stages and on the wrong outcomes. An error while one end is ahead
+is seen by the two ends in different rounds; it is equivalent to a data error and a measurement
+error of the synchronous run. So one fault causes at most two faults of the synchronous run, and
+each of these has at most `2D+3` causes. The rate becomes `(2D+3) exp(-A/2)`.
+
+*Result.* For every `a ≥ 1` there is `C` such that for arbitrarily large `L` and `T` there is a
+machine with at most `C (log₂ L)²` bits for a state, such that for every order of activation in
+which all sites finish the memory fails with probability at most
+`2 (T+1) L^D exp(-A L^(1-1/a) / 80)`, `A ≥ 8160 (D+1)`. All sites use the same function at all
+events. The local state contains the position, the counter and two states of the machine.
+
+*Limits.* The order of activation is fixed before the faults are drawn. Events are serial. The
+counters grow with `log T`. The gate bound of Statement 11 is not claimed for the function used by
+all sites. The final outcomes are correct, and there is no error on an edge after one of its ends
+has made round `T`. Only the rule is the same at all sites; the initial states contain the
+positions.
+
+## Statement 13 (what invariance under translations excludes)
+
+Let `L = 2m` be even, and let the initial states, the rule and the corrections of a machine be
+invariant under translations; the rule may depend on the round, and memory, computation and latency
+are unbounded. Then the machine fails for the straight chain of `m` errors in the first round with
+correct outcomes. The syndrome of the chain, two defects at distance `m`, is invariant under the
+translation by `m`, so the total correction is invariant, and it crosses two planes at distance `m`
+equally often. If no syndrome were left, the parity of the crossings of errors and corrections
+together would be the same for all planes; but the chain crosses one of two such planes once and
+the other never.
+
+So an invariant deterministic machine on an even torus cannot always reach a state without
+syndrome, as the decoders of Statements 9–12 do. This is not an obstruction to a failure
+probability `exp(-Ω(L))`, because the error has weight `L/2`. For smaller errors, the blocks of
+Statements 9–11 break the invariance through their positions. We have no proof for an invariant
+machine with exponent close to `1`, and no argument that excludes one.
+
+*Comparison with Paletta, arXiv:2603.02328.* That paper has one processor for every check of the 2D
+toric code, a synchronous rule invariant under translations (signals and anti-signals in four
+directions and stacks), phenomenological noise with independent errors and equal rates for data and
+outcomes, and global matching after the last, perfect round. The stacks need `O(log d)` bits, and
+stacks of height at most 3 suffice in the simulations up to `d ≈ 30`. The evidence is numerical:
+pseudothreshold about `0.68 %` and effective distance close to `(d+1)/2`. The paper leaves open
+whether the pseudothreshold is a threshold, and it does not treat asynchronous updates, which it
+expects to work. Statements 11 and 12 are theorems for every local stochastic noise and every
+dimension, with any exponent below `1`, `O((log L)²)` bits (Statement 11) and no global matching.
+But their machines depend on positions and rounds, and their threshold is far below practical
+rates. Neither result implies the other.
+
+*Memory.* We have no lower bound on the memory of a site that grows with `L`.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; circuit-level noise; faulty or
-asynchronous classical processors; decoders invariant under translations; optimized constants;
+memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
+faults; invariant machines (Statement 13); memory lower bounds; optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -287,3 +347,7 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
 * Statement 11: proved. `FTQCLean/FT/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
   `FTQCLean/FT/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/PolylogMemory.lean`
   (`polylog_memory`).
+* Statement 12: proved. `FTQCLean/FT/AsyncMachine.lean` (`asyncRun_eq`, `le_count`, `sum_applied`),
+  `FTQCLean/FT/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
+  `FTQCLean/FT/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
+* Statement 13: proved. `FTQCLean/FT/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
