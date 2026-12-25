@@ -797,3 +797,60 @@ by (v+1)/(v−1) per link, so ℓ(W) = exp(O(W/v)). **Not enough.**
 - On the HC lock example, c₁ ≈ 10 with W = 13 and v = 4, so the data cannot distinguish
   O(v) from O(W). A scaling test of c₁ against W at fixed v would settle which bound to aim for.
 - **XB(κ = O(1))** gives a = 1 and is of course enough.
+
+## 12. Lemma C3 is false; XB holds numerically with κ ≈ 2.2, not growing with W
+
+**Tools.**
+- cubic-barrier's `nl.c` (claude/cubic-barrier-lean, `docs/research/lake_nl/`), which counts
+  `lateX` and `chain3`.
+- `nl_hc2.c`: the same file with a hill-climb mode `hc2` whose score is
+  100·chain3 + lateX + Xratio, so a score ≥ 100 means a length-3 chain.
+- Scripts `c3search.sh`, `c3hill.sh`, `kscale.sh` (here, in `lake_window/`).
+- Independent check with cubic-barrier's `xev.py`.
+
+**Exhaustive:** lateX = chain3 = 0 on 22 edges at v = 3 and v = 4. The 24- and 26-edge runs are
+in progress.
+
+**Adversarial hill-climb, length-3 chains found:**
+
+| v | N | Best score | Length-3 chains |
+|---|---|---|---|
+| 3 | 120 | 206 | 2 |
+| 3 | 200 | 205 | 2 |
+| 3 | 250 | 305 | 3 |
+| 4 | 200 | 104.95 | 1 |
+| 4 | 120 | 3.6 | 0 |
+
+Independent check (`xev.py`):
+- v = 3, the 120-edge set `1111000011100110010010000000010111001111010100010000101110001000010010110010101010101010000101000001000010010000100111`: late X-events at t = 11, 13, 15 with
+  ratio (t−τ)(v−1)/span = 1.40, 1.80, **2.20** (τ = 4, span = 10).
+- v = 4, the 200-edge set above: ratios 1.05 and **1.95** (τ = 3, span = 20).
+
+**So Lemma C3 ("no late X-event has a late partner") is false.** The previously reported
+κ ≈ 1.2 was not the maximum.
+
+**Scaling of κ** (hill-climb on Xratio, `kscale.sh`):
+
+| v | N | κ | span at τ |
+|---|---|---|---|
+| 3 | 60 | 1.50 | 8 |
+| 3 | 120 | 2.14 | 14 |
+| 3 | 200 | 2.17 | 24 |
+| 3 | 250 | 2.08 | — |
+| 4 | 60 | 1.50 | 8 |
+| 4 | 120 | 1.57 | 23 |
+| 4 | 200 | 1.95 | 20 |
+
+No growth of κ with W is visible across spans 8–24 (v = 3). So XB(κ) with κ ≈ 2.2–2.5 remains
+plausible. Linear erosion survives numerically, but a proof cannot go through "no length-3
+chains". The chains are short (≤ 3 links) and the lateness stays O(W/(v−1)).
+
+**Answer to the coordinator's question (2).** Erosion is applied, at level k of the multi-scale
+clearing, to the neighbourhood of each level-k island: width w_k, within a window of radius
+r_k ≥ (v+2)·T(w_k). Then (§11):
+- with **T = O(W²/v)** (ℓ = O(W)), a = 2: the counting gives (C p w₀^k)^{2^k}, which **does not
+  close** at fixed p;
+- with **T = O(W log W)** (ℓ = O(log W)), the widths grow as w_{k+1} ≈ w_k log w_k, which is
+  a = 1 + o(1) < 2: it **closes**, with the usual widths w_k ≈ Q^k·poly(k) and the exponent
+  unchanged;
+- linear T, as XB(κ) with constant κ would give, closes with the standard w_k = 2Q^k.
