@@ -35,11 +35,11 @@ assertion about operators or states is *missing* or *narrower*.
 | **VI.** Displacements by a lattice commute if and only if the form is integral on it | narrower | The lattice condition: `GKP.Code`, `GKP.Code.form_mem_int` |
 | The displacements `U(k)` form a group | source | Up to signs, if the Gram matrix has odd entries; see [CEA], §2 |
 | `A = MωMᵀ` is integral and antisymmetric | proved | `GKP.Lattice.gram_transpose`, `GKP.Code.gramInt_transpose` |
-| A change of basis takes `A` to `R A Rᵀ` | missing | 20 lines |
-| Standard form of an antisymmetric integer matrix | missing | 200 lines: elementary divisors for alternating forms |
+| A change of basis takes `A` to `R A Rᵀ` | narrower | For equal lattices and unimodular `R`: `GKP.Code.sympEquiv_iff`, which has it up to a symplectic map |
+| Standard form of an antisymmetric integer matrix | proved | `Matrix.exists_mul_mul_transpose_eq_altDiagonal`; unique for a divisor chain: `Matrix.altDiagonal_unique` |
 | Dual basis; `M = AM^⊥`; the dual lattice has Gram matrix `(A⁻¹)ᵀ` | narrower | `GKP.Lattice.form_dualGen`, `GKP.Lattice.symplecticDual_eq`, `GKP.Code.gen_eq_sum`. The Gram matrix of the dual is missing (20 lines) |
 | The code has dimension `n = |Pf A|` | narrower | `GKP.Code.relIndex_isSquare`, `GKP.Code.numLevels_sq`, `GKP.Code.numLevels_eq_abs_det`: `n² = |det A| = |L^⊥/L|`, `n = |det M|`. Pfaffian and code space are missing |
-| A self-dual lattice has standard form `ω` | missing | From the standard form |
+| A self-dual lattice has standard form `ω` | proved | `GKP.Code.divisors_of_numLevels_eq_one` |
 | CSS lattices `M_q ⊕ M_p` | missing | 60 lines |
 | The square lattice for one oscillator | proved | `GKP.squareCode`, `GKP.mem_symplecticDual_squareCode` |
 | The hexagonal code for `n` levels and its dual basis | narrower | `GKP.hexCode`, `GKP.hexCode_numLevels` for `n = 2` |
@@ -59,7 +59,7 @@ assertion about operators or states is *missing* or *narrower*.
 | `2x³ + x² - 2x ≡ 0, 1 (mod 8)` for even and odd `x`, (122), and the gate `W` | missing | 30 lines for the congruence |
 | Cubic phase gate from a cubic phase state; accuracy estimates | missing | Checked by hand |
 | `Λ²(Z)` with 5 gates `S`, 4 gates `S⁻¹` and 8 CNOT | missing | Checked by hand |
-| **XII.** All self-dual lattices are related by symplectic maps `M₁⁻¹M₂` | missing | 60 lines |
+| **XII.** All self-dual lattices are related by symplectic maps `M₁⁻¹M₂` | proved | `GKP.Code.sympEquiv_of_numLevels_eq_one` |
 | Encoding by a coupling to an oscillator | missing | |
 | **XIII.** The ground states of `H = 2 - [cos p + cos 2πnq]` are the code | missing | |
 
@@ -82,21 +82,21 @@ of the Clifford group with `S`. They are not counted.
 | Lattices `L₀` with `λ₁ ≥ 2√(n/πe)` exist | source | Buser and Sarnak prove `√(n/πe)`; the factor 2 contradicts the sphere packing bounds for large `n` |
 | Construction A, (43) and (44): symplectically integral, with `d = 2^k` | proved | `StabCode.gkp`, `StabCode.symplecticDual_gkp`, `StabCode.relIndex_gkp`; for odd primes `QuditStabCode.gkp` |
 | **3.** CSS lattices, (45), (46) | missing | 60 lines |
-| Theorem 1: `k ≤ 2n log₂ C` | missing | 40 lines, from Hadamard's inequality in `FTQCLean.ForMathlib.LinearAlgebra.HadamardPSD` |
+| Theorem 1: `k ≤ 2n log₂ C` | proved | `GKP.Code.logb_numLevels_le` |
 | **3.1.** The completion of a basis stops after `2n - r` steps | refuted | `GKP.two_single_not_mem_allButOne`. The lattice it produces is right |
-| **4.** Every `A` has the form `J₂ ⊗ D`, (50) | missing | 200 lines |
-| Theorem 2: equal standard forms give a symplectic map between the lattices | missing | 60 lines |
-| Corollaries 1 and 2: normal forms of `M` | missing | 60 lines each, from Theorem 2 |
-| The number of classes is the number of factorizations of `d` | refuted | `GKP.exists_unimodular_standardForm`: `3·2` and `6·1` are the same class. It is right if each `D_{j+1}` divides `D_j` |
+| **4.** Every `A` has the form `J₂ ⊗ D`, (50) | proved | `Matrix.exists_mul_mul_transpose_eq_altDiagonal` |
+| Theorem 2: bases with the same standard form are related by a symplectic map | proved | `GKP.Code.exists_gen_eq_mul_transpose_iff`, for any equal Gram matrices |
+| Corollaries 1 and 2: normal forms of `M` | proved | `GKP.Code.sympEquiv_boxCode`, `GKP.Code.divisors_of_prime` |
+| The number of classes is the number of factorizations of `d` | refuted | `GKP.exists_unimodular_standardForm`: `3·2` and `6·1` are the same class. Corrected, with divisor chains: `GKP.Code.sympEquiv_iff_divisors_eq`, `GKP.divisors_boxCode`, `GKP.Code.prod_divisors` |
 | **5.** Lemma 1: `Δ ≥ λ₁(L^⊥)` | narrower | `GKP.DistGE` is a lower bound on the logical vectors; there is no `λ₁`. By definition (10 lines) |
 | Scaled codes: `Δ = λ^{-1/2} λ₁(L₀)`, (63) | missing | 40 lines |
 | `Δ_conc ≥ √d Δ_loc`, (65) | proved | `StabCode.distGE_gkp`, `GKP.distGE_concat` |
 | Equality for CSS codes and for the hexagonal code | missing | 80 lines |
 | Surface code [[17,1,3]]: `√(3/2)`, against `1` | missing | An instance of (65) |
-| Theorem 3, lower bounds (68) | missing | Checked by hand (80 lines without Minkowski's theorem) |
+| Theorem 3, lower bounds (68) | proved | `GKP.one_le_mul_pnorm`, `GKP.distGE_of_linearIndependent` |
 | Theorem 3, upper bound (69): `Δ ≤ λ_{2n}(L^⊥)` | refuted | `GKP.exists_minima_lt_distance`. The outer bound `Δ ≤ 2n/λ₁(L)` holds, by hand, from Banaszczyk's bound on the covering radius |
 | Squeezing (71): `Δ_q → η⁻¹Δ_q`, `Δ_p → ηΔ_p` | source | With `M → MSᵀ` and `S` of (70) the two factors are exchanged |
-| Theorem 4: `Δ ≤ sq(S)/√(max D_jj)` | missing | 80 lines |
+| Theorem 4: `Δ ≤ sq(S)/√(max D_jj)` | proved | `GKP.le_div_sqrt_of_distGE`, for the operator norm of `S` |
 | Bound of the distance by a reduced dual basis | source | The minimum is over the nonzero rows |
 | Theta function of the dual; Theorem 5: it determines the distance | missing | Needs the Poisson formula. The dual formula also gives `d` |
 | Expansion `Θ_L = 1 + τ q^{λ₁} + …` | source | The exponent is `λ₁²` |
@@ -107,8 +107,8 @@ of the Clifford group with `S`. They are not counted.
 | **7.1.** Determinant of a glued lattice | missing | 60 lines. The glue group is a finite abelian group, not in general cyclic |
 | **7.2.** Gram matrix `A₁ ⊗ G₂`, dual and `k` of a tensor product code | narrower | `GKP.form_tensor`, `GKP.tensor_mem_symplecticDual` on product vectors. The dual basis and `k` are missing (80 lines) |
 | Theorem 6, upper bound on `Δ_⊗` | missing | Checked by hand; the proof has to add that the pairing lies in `(0, 1)` |
-| Theorem 6, lower bound `Δ₁/λ_n(L₂) ≤ Δ_⊗` | missing | Checked by hand, 60 lines |
-| Theorem 6, lower bound `Δ₂/λ₂(L₁) ≤ Δ_⊗` | refuted | `GKP.TensorExample.tensor_lower_bound_false`. The proof gives `min(Δ₂, λ₁(L₂))/λ₂(L₁)` |
+| Theorem 6, lower bound `Δ₁/λ_n(L₂) ≤ Δ_⊗` | proved | `GKP.distGE_tensorLattice_left`. The printed proof has two gaps |
+| Theorem 6, lower bound `Δ₂/λ₂(L₁) ≤ Δ_⊗` | refuted | `GKP.TensorExample.tensor_lower_bound_false`. Corrected: `GKP.distGE_tensorLattice_right`, `λ₁(L₂*)/λ₂(L₁)` |
 | **A.** Projector, Dirac comb (Lemma 2), Wigner function, Poisson formula (Lemma 3) | missing | Distributions |
 | The regularized Wigner function | source | A factor `π` is missing in `B`, and with the factor `(ε/π)ⁿ` the limit `ε → 0` is not the delta comb |
 | **B.** Codes from degenerate lattices | missing | Checked by hand. `D(s)|A⟩ = |A⟩` holds up to the sign `(-1)^{s₁s₂}` |
