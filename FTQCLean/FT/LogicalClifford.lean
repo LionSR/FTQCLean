@@ -858,13 +858,6 @@ theorem IsSelfDual.exists_mapAut_inner_mul_transversalS {C : CSSCode ι} (h : C.
 
 /-! #### The Hadamard transform of CSS coset states (eqs. (5.8)–(5.13)) -/
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The sign `(-1)^a` of a bit is a character of `F2`. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
 omit [DecidableEq ι] in
 /-- The product of the signs of the coordinates is the sign of the sum. -/
 theorem prod_neg_one_pow_val (f : ι → F2) :
@@ -872,7 +865,7 @@ theorem prod_neg_one_pow_val (f : ι → F2) :
   classical
   induction (Finset.univ : Finset ι) using Finset.induction_on with
   | empty => simp
-  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, neg_one_pow_val_add]
+  | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, F2.neg_one_pow_val_add]
 
 open scoped Classical in
 /-- **The character sum over a linear code** (Gottesman, eq. (5.11)):
@@ -902,7 +895,7 @@ theorem sum_neg_one_pow_dotProduct (D : LinearCode F2 ι) (w : ι → F2) :
           simp only [T, ← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun v _ => ?_
           rw [show (v + v₀ ∈ D ↔ v ∈ D) from ⟨fun h => by simpa using D.sub_mem h hv₀,
-            fun h => D.add_mem h hv₀⟩, add_dotProduct, neg_one_pow_val_add, hd]
+            fun h => D.add_mem h hv₀⟩, add_dotProduct, F2.neg_one_pow_val_add, hd]
           split_ifs <;> simp [show (1 : ZMod 2).val = 1 from rfl]
     have : (2 : ℂ) * T = 0 := by linear_combination hT
     simpa using this
@@ -940,7 +933,7 @@ theorem transversalH_mulVec_cosetState (C : CSSCode ι) (u : ι → F2) :
     (if v ∈ C.C_X then (-1 : ℂ) ^ (v ⬝ᵥ w).val else 0)
   · refine Finset.sum_congr rfl fun v _ => ?_
     simp only [Equiv.coe_addRight, add_sub_cancel_right]
-    rw [dotProduct_add, neg_one_pow_val_add, dotProduct_comm w v, dotProduct_comm w u]
+    rw [dotProduct_add, F2.neg_one_pow_val_add, dotProduct_comm w v, dotProduct_comm w u]
     split_ifs <;> ring
   · rw [← Finset.mul_sum, sum_neg_one_pow_dotProduct]
     split_ifs <;> ring

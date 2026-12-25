@@ -155,9 +155,6 @@ theorem pi_add_self {n : ℕ} (x : (Fin n → Bool) → F2) : x + x = 0 := by
   simp only [Pi.add_apply, Pi.zero_apply]
   generalize x v = a; revert a; decide
 
-theorem F2_eq_one_of_ne_zero {x : F2} (h : x ≠ 0) : x = 1 := by
-  revert x h; decide
-
 /-- `0 ∷ w` is undetermined iff `w` is undetermined in one of the halves. -/
 theorem bad_cons_false {n : ℕ} (E : (Fin (n + 1) → Bool) → Bool) (w : Fin n → Bool) :
     Bad (n + 1) E (Fin.cons false w) ↔ Bad n (half false E) w ∨ Bad n (half true E) w := by
@@ -184,7 +181,7 @@ theorem bad_cons_false {n : ℕ} (E : (Fin (n + 1) → Bool) → Bool) (w : Fin 
     · exact Or.inl ⟨a, fun v hv => (hzero v hv).1, ha, fun p hp => (hencs p).1 hp⟩
     · have hb : b w = 1 := by
         have : a w = 0 := by
-          by_contra h; exact ha (F2_eq_one_of_ne_zero h)
+          by_contra h; exact ha (F2.eq_one_of_ne_zero h)
         rw [this, zero_add] at hab; exact hab
       exact Or.inr ⟨b, fun v hv => (hzero v hv).2, hb, fun p hp => (hencs p).2 hp⟩
   · rintro (⟨a, hlt, hw, henc⟩ | ⟨b, hlt, hw, henc⟩)
@@ -391,7 +388,7 @@ theorem eq_of_not_bad {n : ℕ} {E : (Fin n → Bool) → Bool} {A : Finset (Fin
   have hwA : w ∈ A := by
     by_contra hwA
     exact hw (by simp [d, hu w hwA, hu' w hwA])
-  refine hA w hwA ⟨d, fun v hv => ?_, F2_eq_one_of_ne_zero hw, fun p hp => ?_⟩
+  refine hA w hwA ⟨d, fun v hv => ?_, F2.eq_one_of_ne_zero hw, fun p hp => ?_⟩
   · by_contra hv0
     exact absurd (hmin v hv0) (not_le.2 hv)
   · simp only [d, enc_add, Pi.add_apply, h p hp]

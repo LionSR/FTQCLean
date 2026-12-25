@@ -112,7 +112,7 @@ theorem mem_dual_of_pairing_eq_zero {x : ι → F2} (hx : pairing P x = 0) : x �
 theorem add_lift_pairing_mem_dual (c : ι → F2) : c + lift P (pairing P c) ∈ P.dual := by
   refine mem_dual_of_pairing_eq_zero P ?_
   rw [map_add, pairing_lift]
-  exact add_self_F2 _
+  exact F2.vec_add_self _
 
 /-- Reading the pairings of `c`, with noise `z`, gives `c` plus the word of `z`, modulo `P^⊥`. -/
 theorem lift_pairing_add_sub_mem_dual (c : ι → F2) (z : Fin (Module.finrank F2 P) → F2) :

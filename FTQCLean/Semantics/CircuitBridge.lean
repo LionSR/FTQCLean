@@ -195,12 +195,6 @@ end PauliProjHelpers
 
 section TraceAndOutcomeHelpers
 
-theorem neg_one_pow_add_F2 (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide]
-
 theorem trace_mul_left_unitary {α : Type*} [Fintype α] [DecidableEq α]
     {U : Matrix α α ℂ} (hU : U ∈ Matrix.unitaryGroup α ℂ) (K ρ : Matrix α α ℂ) :
     ((U * K) * ρ * (U * K)ᴴ).trace = (K * ρ * Kᴴ).trace := by
@@ -1406,7 +1400,7 @@ theorem branchOp_mul_toMatrix_backPropPauli (c : FlatCircuit Q) (hc : MeasHermit
               ((-1 : ℂ) ^ (w' ⬝ᵥ r').val • (branchOp c r' * Pauli.measProj P (r z0))) := by
             rw [ih hc.2 hw.2 r', Matrix.smul_mul]
         _ = (-1 : ℂ) ^ (w ⬝ᵥ r).val • branchOp (CircuitInstr.mpp P :: c) r := by
-            rw [smul_smul, ← neg_one_pow_add_F2, ← hdot]
+            rw [smul_smul, ← F2.neg_one_pow_val_add, ← hdot]
             rfl
 
 private theorem exists_signed_backPropPauli_mem (c : FlatCircuit Q) (hc : MeasHermitian c)

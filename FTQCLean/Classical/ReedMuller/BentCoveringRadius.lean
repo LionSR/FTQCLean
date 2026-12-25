@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Classical.ReedMuller.Basic
 import FTQCLean.Classical.CoveringRadius
 import FTQCLean.Classical.PlessMoments
@@ -76,7 +77,7 @@ theorem sum_χ_dotProduct (z : ι → ZMod 2) :
       by_contra h
       push Not at h
       exact hz (funext h)
-    have hi1 := LinearCode.eq_one_of_ne_zero hi
+    have hi1 := F2.eq_one_of_ne_zero hi
     set S := ∑ a : ι → ZMod 2, χ (a ⬝ᵥ z)
     have hS : S = ∑ a : ι → ZMod 2, χ ((a + Pi.single i 1) ⬝ᵥ z) :=
       (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun a => rfl).symm

@@ -60,10 +60,6 @@ variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
 def IsOrthonormal (B : LinearMap.BilinForm (ZMod 2) V) (s : Finset V) : Prop :=
   (∀ x ∈ s, B x x = 1) ∧ ∀ x ∈ s, ∀ y ∈ s, x ≠ y → B x y = 0
 
-theorem eq_one_of_ne_zero {a : ZMod 2} (h : a ≠ 0) : a = 1 := by
-  revert a
-  decide
-
 variable {B : LinearMap.BilinForm (ZMod 2) V}
 
 /-- An orthonormal set is linearly independent. -/
@@ -166,7 +162,7 @@ theorem exists_isOrthonormal_card_eq (hB : ∀ x y, B x y = B y x)
   have hno_unit : ∀ v, (∀ t ∈ s, B v t = 0) → B v v = 0 := by
     intro v hvs
     by_contra hvv
-    obtain ⟨hon, hvs'⟩ := hs.insert hB (eq_one_of_ne_zero hvv) hvs
+    obtain ⟨hon, hvs'⟩ := hs.insert hB (F2.eq_one_of_ne_zero hvv) hvs
     exact hgt (K + 1) (by omega) ⟨insert v s, hon, by rw [Finset.card_insert_of_notMem hvs', hsK]⟩
   set u := proj y
   have hu0 : u ≠ 0 := by
@@ -181,7 +177,7 @@ theorem exists_isOrthonormal_card_eq (hB : ∀ x y, B x y = B y x)
     exact hu0 (hnd u h)
   set w := proj z
   have huw : B u w = 1 := by
-    apply eq_one_of_ne_zero
+    apply F2.eq_one_of_ne_zero
     have : B u w = B u z := by
       change B u (z - ∑ x ∈ s, B z x • x) = B u z
       rw [map_sub, map_sum]

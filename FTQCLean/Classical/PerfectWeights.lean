@@ -135,7 +135,7 @@ theorem hammingNorm_flip (c : ι → ZMod 2) (i : ι) :
       ext j
       by_cases hj : j = i
       · subst hj
-        have h2 : c j + 1 = 0 := by rw [LinearCode.eq_one_of_ne_zero hci]; rfl
+        have h2 : c j + 1 = 0 := by rw [F2.eq_one_of_ne_zero hci]; rfl
         simp [flip_apply_self, h2]
       · simp [flip_apply_ne c hj, hj]
     rw [this, card_erase_of_mem (by simp [hci])]

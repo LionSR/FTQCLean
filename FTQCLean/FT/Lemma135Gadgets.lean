@@ -638,7 +638,7 @@ theorem correction_mulVec {V : Matrix (lam → F2) (lam → F2) ℂ}
   have hzero : ((fun i : Fin k => qmaj t (oA i)) + pauliSyn (fun i : Fin k => M i) Q) = 0 := by
     have : pauliSyn (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
     rw [this]
-    exact fn_add_self _
+    exact F2.vec_add_self _
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM.symm] at hcorr
   exact exists_eq_smul_of_mem_conjFixedSpace hV hS hξ hξ0 ((mem_conjFixedSpace_iff hV).2 hcorr)
 

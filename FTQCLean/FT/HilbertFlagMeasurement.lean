@@ -587,9 +587,6 @@ section Read
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem sum_F2 (f : F2 → ℂ) : ∑ a : F2, f a = f 0 + f 1 := Fin.sum_univ_two f
-
-omit [Fintype ι] [DecidableEq ι] in
 theorem single_vec2 (c : Fin 2 → F2) (a r : F2) :
     (Pi.single c (1 : ℂ) : (Fin 2 → F2) → ℂ) ![a, r] = if a = c 0 ∧ r = c 1 then 1 else 0 := by
   rw [Pi.single_apply]
@@ -620,7 +617,7 @@ theorem read_ideal (b f : F2) {M : Pauli ι} {χ : (ι → F2) → ℂ}
         χ := by
   rw [hχ]
   funext d
-  rw [read_mulVec, sum_F2, Pi.smul_apply, smul_eq_mul]
+  rw [read_mulVec, F2.sum_eq, Pi.smul_apply, smul_eq_mul]
   change hadA b 0 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f] +
       χ d * (Pi.single ![1, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![0, f]) +
     hadA b 1 * (χ d * (Pi.single ![0, 0] (1 : ℂ) : (Fin 2 → F2) → ℂ) ![1, f] +

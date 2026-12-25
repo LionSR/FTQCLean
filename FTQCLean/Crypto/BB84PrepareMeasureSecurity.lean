@@ -498,7 +498,7 @@ theorem bbState_eq_zero_of_ne {β : ι → Bool} {u w : ι → F2} {i : ι} (hβ
 
 theorem siteAmp_true_add_one (u v : F2) :
     siteAmp true u (v + 1) = (-1) ^ u.val * siteAmp true u v := by
-  simp only [siteAmp, ↓reduceIte, mul_add, mul_one, neg_one_pow_val_add]
+  simp only [siteAmp, ↓reduceIte, mul_add, mul_one, F2.neg_one_pow_val_add]
   ring
 
 /-- Flipping the bit `i` of the argument of a BB84 state with a Hadamard basis at `i` multiplies
@@ -724,13 +724,13 @@ theorem bilateralOp_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F
     rw [(toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) a).2,
       (toMatrix_herm_z_mulVec_bbState (testBases_bit ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, neg_one_pow_val_add]
+    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
   · simp only [testVec, localOutcome]
     rw [(toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) a).2,
       (toMatrix_herm_x_mulVec_bbState (testBases_phase ω g) b).1]
     funext w
-    simp only [prodVec, Pi.smul_apply, smul_eq_mul, neg_one_pow_val_add]
+    simp only [prodVec, Pi.smul_apply, smul_eq_mul, F2.neg_one_pow_val_add]
     ring
 
 theorem syndromeProj_testOps_mulVec_bbPair (ω : Roles G) (a b : G × Fin 3 → F2)

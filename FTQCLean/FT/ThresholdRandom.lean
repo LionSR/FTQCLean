@@ -48,9 +48,6 @@ noncomputable def cleanObsLaw (c : FlatCircuit Q) (δ : DetectorData c D O)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) : (O → F2) → ℝ :=
   fun o => FlatCircuit.cleanDetObsProb c δ ρ (d₀, o)
 
-theorem add_add_cancel_F2 {α : Type*} (a b : α → F2) : a + b + b = a := by
-  rw [add_assoc, F2.vec_add_self, add_zero]
-
 /-- **The decoded law for one fault, with deterministic detectors**: the observables keep their
 clean law, shifted by the fault and corrected by the decoder. -/
 theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
@@ -66,14 +63,14 @@ theorem decodedOutLaw_eq_of_detDet (c : FlatCircuit Q) (δ : DetectorData c D O)
   rw [Finset.sum_filter, Fintype.sum_prod_type,
     Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
   · refine Finset.sum_congr rfl fun o _ => ?_
-    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, add_add_cancel_F2]
+    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel]
     unfold cleanObsLaw
     split_ifs <;> simp
   · intro d _ hd
     refine Finset.sum_eq_zero fun o _ => ?_
     rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_]
     · simp
-    · rw [← h, add_add_cancel_F2]
+    · rw [← h, F2.vec_add_add_cancel]
   · intro h
     exact absurd (mem_univ _) h
 

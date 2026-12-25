@@ -92,7 +92,7 @@ theorem tPhase_pow_four : tPhase ^ 4 = Complex.I := by
 
 theorem xzMat_mulVec_apply (x z a : F2) (v : F2 → ℂ) :
     (xzMat x z *ᵥ v) a = (-1 : ℂ) ^ (z * (a + x)).val * v (a + x) := by
-  simp only [Matrix.mulVec, dotProduct, sum_F2, xzMat_apply]
+  simp only [Matrix.mulVec, dotProduct, F2.sum_eq, xzMat_apply]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases a with rfl | rfl <;>
     simp [F2_one_add_one]
 
@@ -102,7 +102,7 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
   have ht : tPhase ≠ 0 := tPhase_ne_zero
   have h4 := tPhase_pow_four
   have hs := invSqrt2_sq
-  simp only [dotProduct, sum_F2, xzMat_mulVec_apply, Pi.star_apply, RCLike.star_def]
+  simp only [dotProduct, F2.sum_eq, xzMat_mulVec_apply, Pi.star_apply, RCLike.star_def]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
     simp only [magicStateT_zero, magicStateT_one, map_mul, map_inv₀, star_tPhase, star_invSqrt2,
       twirlQ, map_add, map_neg, map_one, F2_one_add_one, zero_add, add_zero, mul_zero,
@@ -119,7 +119,7 @@ theorem star_magicStateT_dotProduct_xzMat (x z : F2) :
 
 theorem star_xzMat_mulVec_dotProduct (x z : F2) (v : F2 → ℂ) :
     star (xzMat x z *ᵥ v) ⬝ᵥ (xzMat x z *ᵥ v) = star v ⬝ᵥ v := by
-  simp only [dotProduct, sum_F2, Pi.star_apply, xzMat_mulVec_apply]
+  simp only [dotProduct, F2.sum_eq, Pi.star_apply, xzMat_mulVec_apply]
   rcases F2_cases x with rfl | rfl <;> rcases F2_cases z with rfl | rfl <;>
     simp [F2_one_add_one, F2_val_one] <;> ring
 

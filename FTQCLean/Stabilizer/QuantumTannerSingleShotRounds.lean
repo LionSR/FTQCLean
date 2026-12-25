@@ -41,14 +41,14 @@ theorem exists_equiv_of_rounds {ι : Type*} [Fintype ι] {S : Submodule F2 (ι �
     ∀ t ≤ T, ∃ y, x t + y ∈ S ∧ (hammingNorm y : ℝ) ≤ b := by
   intro t
   induction t with
-  | zero => exact fun _ => ⟨x 0, by rw [add_self_F2]; exact Submodule.zero_mem _, hx0⟩
+  | zero => exact fun _ => ⟨x 0, by rw [F2.vec_add_self]; exact Submodule.zero_mem _, hx0⟩
   | succ t ih =>
     intro ht
     obtain ⟨y, hxy, hy⟩ := ih (by omega)
     obtain ⟨s, hs, hmem⟩ := hround t ht y hxy hy
     refine ⟨s + f t, ?_, ?_⟩
     · rwa [hx t ht, show x t + o t + f t + (s + f t) = x t + o t + s + (f t + f t) by abel,
-        add_self_F2, add_zero]
+        F2.vec_add_self, add_zero]
     · have : (hammingNorm (s + f t) : ℝ) ≤ hammingNorm s + hammingNorm (f t) := by
         exact_mod_cast _root_.hammingNorm_add_le _ _
       linarith [hb t ht]

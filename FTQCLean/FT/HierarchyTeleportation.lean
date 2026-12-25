@@ -245,31 +245,6 @@ section PauliBell
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem fn_add_self (v : ι → F2) : v + v = 0 := by
-  funext i
-  simp only [Pi.add_apply, Pi.zero_apply]
-  exact CharTwo.add_self_eq_zero _
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem f2_add_add_cancel (u v : ι → F2) : u + v + v = u := by
-  rw [add_assoc, fn_add_self, add_zero]
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem fn_add_eq_zero_iff {u v : ι → F2} : u + v = 0 ↔ u = v := by
-  constructor
-  · intro h
-    have := congrArg (· + v) h
-    simpa [f2_add_add_cancel] using this
-  · rintro rfl
-    exact fn_add_self u
-
-/-- The sign `(-1)^a` of a bit. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
 theorem star_neg_one_pow_val (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
   simp
 
@@ -292,7 +267,7 @@ theorem sum_neg_one_pow_dotProduct (v : ι → F2) :
       calc T = ∑ b : ι → F2, (-1 : ℂ) ^ ((b + Pi.single i 1) ⬝ᵥ v).val :=
             (Fintype.sum_equiv (Equiv.addRight (Pi.single i 1)) _ _ fun _ => rfl).symm
         _ = -T := by
-          simp only [add_dotProduct, neg_one_pow_val_add, h1,
+          simp only [add_dotProduct, F2.neg_one_pow_val_add, h1,
             show (1 : ZMod 2).val = 1 from rfl, pow_one, mul_neg_one, Finset.sum_neg_distrib, T]
     have : (2 : ℂ) * T = 0 := by linear_combination hT
     simpa using this
@@ -314,11 +289,11 @@ theorem toMatrix_xz_zero_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) (y : 
     (Pauli.toMatrix (xz a 0) *ᵥ ψ) y = ψ (y + a) := by
   simp only [mulVec, dotProduct, toMatrix_xz_apply, ite_mul, zero_mul]
   rw [Finset.sum_eq_single (y + a)]
-  · simp [f2_add_add_cancel]
+  · simp [F2.vec_add_add_cancel]
   · intro s _ hs
     have : ¬ y = s + a := by
       rintro rfl
-      exact hs (f2_add_add_cancel s a).symm
+      exact hs (F2.vec_add_add_cancel s a).symm
     simp [this]
   · simp
 
@@ -333,8 +308,8 @@ theorem toMatrix_xz_mul_self (a b : ι → F2) (hb : b = 0 ∨ a = 0) :
   refine Pauli.toMatrix_mul_self_of_isHermitian ?_
   rw [GenPauli.isHermitian_iff_mul_self]
   refine GenPauli.ext ?_ ?_ ?_
-  · simp [xz, fn_add_self]
-  · simp [xz, fn_add_self]
+  · simp [xz, F2.vec_add_self]
+  · simp [xz, F2.vec_add_self]
   · rcases hb with rfl | rfl <;> simp [xz]
 
 /-- **The Bell vectors of the Pauli operators are orthogonal**, of squared norm `2^n`. -/
@@ -373,7 +348,7 @@ theorem sum_vecMulVec_bellVec_xz :
       simp only [e1, e2, ite_true, star_neg_one_pow_val]
       rw [← sum_neg_one_pow_dotProduct]
       refine Finset.sum_congr rfl fun b _ => ?_
-      rw [dotProduct_add, neg_one_pow_val_add]
+      rw [dotProduct_add, F2.neg_one_pow_val_add]
     · have e3 : (x = y + a ∧ x' = y' + a) = False := eq_false h
       simp only [e3, ite_false]
       refine Finset.sum_eq_zero fun b _ => ?_
@@ -386,18 +361,18 @@ theorem sum_vecMulVec_bellVec_xz :
     intro a
     constructor
     · rintro rfl
-      rw [add_comm y a, f2_add_add_cancel]
+      rw [add_comm y a, F2.vec_add_add_cancel]
     · rintro rfl
-      rw [add_comm x y, ← add_assoc, fn_add_self, zero_add]
+      rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
   rw [Finset.sum_eq_single (x + y)]
   · by_cases hy : y = y'
     · subst hy
       have e1 : (x = y + (x + y)) = True := eq_true ((hxa (x + y)).2 rfl)
-      have hyx : y + (x + y) = x := by rw [add_comm x y, ← add_assoc, fn_add_self, zero_add]
+      have hyx : y + (x + y) = x := by rw [add_comm x y, ← add_assoc, F2.vec_add_self, zero_add]
       have e2 : (x' = y + (x + y)) = (x = x') := by rw [hyx]; exact propext eq_comm
-      simp only [e1, true_and, e2, fn_add_self, ite_true, and_true]
+      simp only [e1, true_and, e2, F2.vec_add_self, ite_true, and_true]
       split_ifs <;> simp
-    · simp [hy, fn_add_eq_zero_iff]
+    · simp [hy, F2.vec_add_eq_zero_iff]
   · intro a _ ha
     have : ¬ (x = y + a ∧ x' = y' + a) := fun h => ha ((hxa a).1 h.1)
     simp only [this, ↓reduceIte]
@@ -526,11 +501,11 @@ theorem cnotBA_mulVec (v : (ι → F2) × (ι → F2) → ℂ) (p : (ι → F2) 
     (cnotBA *ᵥ v) p = v (p.1 + p.2, p.2) := by
   simp only [mulVec, dotProduct, cnotBA, of_apply, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single (p.1 + p.2, p.2)]
-  · simp [f2_add_add_cancel]
+  · simp [F2.vec_add_add_cancel]
   · rintro ⟨a, b⟩ _ hq
     have : ¬ p = (a + b, b) := by
       rintro rfl
-      exact hq (by simp [f2_add_add_cancel])
+      exact hq (by simp [F2.vec_add_add_cancel])
     simp [this]
   · simp
 
@@ -538,11 +513,11 @@ theorem cnotAB_mulVec (v : (ι → F2) × (ι → F2) → ℂ) (p : (ι → F2) 
     (cnotAB *ᵥ v) p = v (p.1, p.2 + p.1) := by
   simp only [mulVec, dotProduct, cnotAB, of_apply, ite_mul, one_mul, zero_mul]
   rw [Finset.sum_eq_single (p.1, p.2 + p.1)]
-  · simp [f2_add_add_cancel]
+  · simp [F2.vec_add_add_cancel]
   · rintro ⟨a, b⟩ _ hq
     have : ¬ p = (a, b + a) := by
       rintro rfl
-      exact hq (by simp [f2_add_add_cancel])
+      exact hq (by simp [F2.vec_add_add_cancel])
     simp [this]
   · simp
 
@@ -614,10 +589,10 @@ theorem oneBit_teleportation_zero (ψ : (ι → F2) → ℂ) (m : ι → F2) :
       smul_eq_mul, cnotAB_mulVec, prod2, Pi.single_apply]
     simp only [mulVec, dotProduct, hadamardAll, of_apply]
     rw [Finset.sum_eq_single y]
-    · simp only [fn_add_self, ↓reduceIte, mul_one]
+    · simp only [F2.vec_add_self, ↓reduceIte, mul_one]
       ring
     · intro x _ hx
-      have : ¬ y + x = 0 := fun h => hx (fn_add_eq_zero_iff.1 h).symm
+      have : ¬ y + x = 0 := fun h => hx (F2.vec_add_eq_zero_iff.1 h).symm
       simp only [this, ↓reduceIte, mul_zero]
     · simp
   refine ⟨h1, ?_⟩
@@ -794,7 +769,7 @@ theorem toMatrix_mulVec_mem_eigSpace {M : κ → Pauli ι} {s : κ → F2} {φ :
   intro i
   change Pauli.toMatrix (M i) *ᵥ (Pauli.toMatrix Q *ᵥ φ) = _
   rw [mulVec_mulVec, GenPauli.toMatrix_mul_comm, Pauli.phaseChar_toPhase, smul_mulVec,
-    ← mulVec_mulVec, hφ i, mulVec_smul, smul_smul, Pi.add_apply, neg_one_pow_val_add, mul_comm]
+    ← mulVec_mulVec, hφ i, mulVec_smul, smul_smul, Pi.add_apply, F2.neg_one_pow_val_add, mul_comm]
   rfl
 
 /-- The corresponding statement for the conjugated generators and the Clifford `V Q V†`. -/
@@ -955,7 +930,7 @@ theorem magic_preparation_deterministic {V : Matrix (ι → F2) (ι → F2) ℂ}
   have hmeas := measureAll_mem_eigSpace hV (fun i => S.isHermitian (hMS i))
     (fun i j => S.commute (hMS i) (hMS j)) s hl φ
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
-  have hzero : s + pauliSyn M Q = 0 := by rw [hQ]; exact fn_add_self s
+  have hzero : s + pauliSyn M Q = 0 := by rw [hQ]; exact F2.vec_add_self s
   rw [hzero, mem_eigSpace_conjOps_iff hV, eigSpace_zero_eq_codeSpace hM] at hcorr
   have hfix : (V * Pauli.toMatrix Q * Vᴴ) *ᵥ measureAll V M s l φ ∈ conjFixedSpace V S :=
     (mem_conjFixedSpace_iff hV).2 hcorr

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Binary.F2
 import FTQCLean.Classical.ProjectivePlane
 import Mathlib.InformationTheory.Hamming
 
@@ -53,11 +54,6 @@ def code (B : Finset (Finset X)) : Set (X → ZMod 2) := {x | ∀ b ∈ B, ∑ i
 def IsPartialLinear (B : Finset (Finset X)) : Prop :=
   ∀ b ∈ B, ∀ b' ∈ B, ∀ p q : X, p ≠ q → p ∈ b → q ∈ b → p ∈ b' → q ∈ b' → b = b'
 
-theorem eq_one_of_ne_zero {a : ZMod 2} (ha : a ≠ 0) : a = 1 := by
-  fin_cases a
-  · exact absurd rfl ha
-  · rfl
-
 /-- **Orthogonal checks bound the distance:** in a partial linear space where every point is on at
 least `r` blocks, every nonzero word of the code has weight at least `r + 1`. -/
 theorem le_hammingNorm {B : Finset (Finset X)} (hB : IsPartialLinear B) {r : ℕ}
@@ -77,7 +73,7 @@ theorem le_hammingNorm {B : Finset (Finset X)} (hB : IsPartialLinear B) {r : ℕ
     push Not at h
     have hsum := hx b hb.1
     rw [← add_sum_erase _ _ hb.2, sum_eq_zero fun i hi => h i (mem_of_mem_erase hi)
-      (ne_of_mem_erase hi), add_zero, eq_one_of_ne_zero hp] at hsum
+      (ne_of_mem_erase hi), add_zero, F2.eq_one_of_ne_zero hp] at hsum
     exact one_ne_zero hsum
   classical
   let f : Finset X → X := fun b => if h : ∃ q ∈ b, q ≠ p ∧ x q ≠ 0 then h.choose else p
@@ -227,7 +223,7 @@ theorem decode_add {B : Finset (Finset X)} (hB : IsPartialLinear B) {c e : X →
     rw [card_erase_of_mem hpE] at hm
     have hE1 : 1 ≤ #E := card_pos.2 ⟨p, hpE⟩
     have hdec : #(B.filter (p ∈ ·)) < 2 * failed B (c + e) p := by omega
-    simp only [decode, hdec, ite_true, Pi.add_apply, DesignLDPC.eq_one_of_ne_zero hp, add_assoc,
+    simp only [decode, hdec, ite_true, Pi.add_apply, F2.eq_one_of_ne_zero hp, add_assoc,
       show (1 : ZMod 2) + 1 = 0 from rfl, add_zero]
 
 /-- **Finite-geometry LDPC codes are one-step majority-logic decodable:** the `PG(2, q)` code

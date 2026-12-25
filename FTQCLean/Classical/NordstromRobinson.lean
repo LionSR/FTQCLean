@@ -157,7 +157,7 @@ theorem sum_eq_zero_of_octad {c₀ : ι → ZMod 2} (hc₀ : c₀ ∈ C) {c : ι
     simp [hi]]
   refine sum_congr rfl fun i hi => ?_
   simp only [supp, mem_filter, mem_univ, true_and] at hi
-  rw [eq_one_of_ne_zero hi, mul_one]
+  rw [F2.eq_one_of_ne_zero hi, mul_one]
 
 include hk hsd h8 in
 /-- Each pattern is taken by exactly `32` codewords. -/

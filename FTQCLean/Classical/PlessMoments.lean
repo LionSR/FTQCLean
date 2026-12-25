@@ -68,10 +68,6 @@ noncomputable def words (C : LinearCode (ZMod 2) ι) : Finset (ι → ZMod 2) :=
 theorem mem_words {C : LinearCode (ZMod 2) ι} {c : ι → ZMod 2} : c ∈ words C ↔ c ∈ C := by
   simp [words]
 
-theorem eq_one_of_ne_zero {x : ZMod 2} (hx : x ≠ 0) : x = 1 := by
-  revert x
-  decide
-
 theorem zmod2_cases (x : ZMod 2) : x = 0 ∨ x = 1 := by
   revert x
   decide

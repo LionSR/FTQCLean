@@ -101,13 +101,13 @@ theorem trace_ofZ_region (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     · have e : (fun q => u (dq q)) = 0 := by
         funext q
         simp only [hu_def, Pi.add_apply, region_zero_dq, dataZ, Sum.elim_inl, Pi.zero_apply]
-        exact congrFun (add_self_F2 (dReg w 0)) q
+        exact congrFun (F2.vec_add_self (dReg w 0)) q
       rw [e]
       exact B.zero_mem
     · change region w 0 (xa r a) + 0 = 0
       rw [region_zero_xa, hX, add_zero]
   have hsplit : region w 0 = dataZ (dReg w 0) + u := by
-    rw [hu_def, add_comm (region w 0), ← add_assoc, add_self_F2, zero_add]
+    rw [hu_def, add_comm (region w 0), ← add_assoc, F2.vec_add_self, zero_add]
   have hfix : Pauli.toMatrix (Pauli.ofZ u) *ᵥ ψ = ψ := hψ _ (CSSCode.ofZ_mem_toStabCode hu)
   rw [hsplit, GenPauli.ofZ_add, map_mul, Matrix.mul_vecMulVec, Matrix.trace_vecMulVec,
     dotProduct_comm, ← Matrix.mulVec_mulVec, hfix]

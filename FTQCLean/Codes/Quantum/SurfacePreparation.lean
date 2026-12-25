@@ -79,15 +79,8 @@ theorem toMatrix_ofX_mulVec' (a : ι → F2) (ψ : (ι → F2) → ℂ) :
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
 
-theorem neg_one_pow_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  have h11 : (1 + 1 : F2) = 0 := by decide
-  have h1 : (1 : F2).val = 1 := rfl
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [h11, h1]
-
 theorem neg_one_pow_mul_self (a : F2) : (-1 : ℂ) ^ a.val * (-1) ^ a.val = 1 := by
-  rw [← neg_one_pow_add, F2.add_self]
+  rw [← F2.neg_one_pow_val_add, F2.add_self]
   rfl
 
 theorem star_neg_one_pow (a : F2) : star ((-1 : ℂ) ^ a.val) = (-1) ^ a.val := by
@@ -122,7 +115,7 @@ theorem translate_of_mem {H : Matrix ρ ι F2} {s : ρ → F2} {w : (ι → F2) 
     | empty => intro y; simp
     | insert r S hr ih =>
       intro y
-      rw [sum_insert hr, sum_insert hr, neg_one_pow_add,
+      rw [sum_insert hr, sum_insert hr, F2.neg_one_pow_val_add,
         show y + (a r • H r + ∑ x ∈ S, a x • H x) = (y + a r • H r) + ∑ x ∈ S, a x • H x by
           abel, ih]
       rcases F2.eq_zero_or_eq_one (a r) with h | h
@@ -178,7 +171,7 @@ theorem measure_xChecks_zero [Finite ρ] {C : CSSCode ι} (hH : C.C_X = LinearCo
       · intro h
         exact C.C_X.add_mem h hr
     simp only [zeroOutcome_apply, Pi.smul_apply, smul_eq_mul, hiff, dotProduct_add,
-      neg_one_pow_add, Matrix.mulVec, dotProduct_comm z (H r)]
+      F2.neg_one_pow_val_add, Matrix.mulVec, dotProduct_comm z (H r)]
     ring
   · intro w hw
     have hcoset : ∀ y ∈ C.C_X, w y = (-1 : ℂ) ^ (z ⬝ᵥ y).val * w 0 := by
@@ -268,14 +261,6 @@ def plusOutcome (H : Matrix ρ ι F2) (s : ρ → F2) : (ι → F2) → ℂ :=
 /-- The uniform superposition of `ker H`. -/
 def kerState (H : Matrix ρ ι F2) : (ι → F2) → ℂ := plusOutcome H 0
 
-theorem vec_add_eq_zero_iff {κ : Type*} {a b : κ → F2} : a + b = 0 ↔ a = b := by
-  constructor
-  · intro h
-    funext i
-    exact CharTwo.add_eq_zero.mp (congrFun h i)
-  · rintro rfl
-    exact F2.vec_add_self _
-
 theorem neg_one_pow_ne {a b : F2} (h : a ≠ b) : (-1 : ℂ) ^ a.val ≠ (-1) ^ b.val := by
   have h1 : (1 : F2).val = 1 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl
@@ -329,7 +314,7 @@ theorem plusOutcome_eq (x : ι → F2) :
   simp only [kerState, plusOutcome, mulVec_add]
   congr 1
   apply propext
-  exact vec_add_eq_zero_iff.symm
+  exact F2.vec_add_eq_zero_iff.symm
 
 /-- The uniform superposition of `ker H` is fixed by every `X^u` with `u ∈ ker H`: every logical
 `X̄` and every `X` stabilizer. -/

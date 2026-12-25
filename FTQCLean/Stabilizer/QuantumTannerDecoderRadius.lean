@@ -127,7 +127,7 @@ theorem decoderU_correct_of_large_degree (τ₀ : Bool × Bool) {ε ρ α δ L l
     (by positivity) hm (hK_of_large_degree hε hρ hα hδ hΔ hL hlA hlB hαL hbig) y hNw hNm
   obtain ⟨hviews, hwt⟩ := hall Lf hreach hfinal
   have hmem := Submodule.add_mem _ hxy (hdist _ hviews (hwt.trans_lt hX))
-  rwa [add_assoc, ← add_assoc y y, add_self_F2, zero_add] at hmem
+  rwa [add_assoc, ← add_assoc y y, F2.vec_add_self, zero_add] at hmem
 
 /-- **The sequential decoder corrects errors of weight `Θ(Δ |G|)` for large degree.** -/
 theorem decoder_correct_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ d : ℕ} (hε : 0 < ε)
@@ -158,6 +158,6 @@ theorem decoder_correct_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ d : 
     hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
     (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
     (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
-    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
+    (y := e) (by rw [F2.vec_add_self]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
 
 end QuantumTanner

@@ -138,7 +138,7 @@ theorem hxy_mul_self : hxy * hxy = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [hxy, Matrix.mul_apply, MagicTwirl.sum_F2, omega_ne_zero,
+    simp [hxy, Matrix.mul_apply, F2.sum_eq, omega_ne_zero,
       show (1 : F2) + 1 = 0 from rfl]
 
 /-- The magic state `|0⟩ + ω |1⟩` is the `+1` eigenvector of `H_XY`. -/

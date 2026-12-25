@@ -71,7 +71,7 @@ theorem singleShot_round_Z {dZ : ℝ}
     hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig (false, false)
     (fun z hz => (mem_dual_C_X_iff z).1 ((code CA CB).C_Z_le_C_X_dual hz))
     (fun z hz => hdist z ((mem_dual_C_X_iff z).2 hz))
-    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) le_rfl le_rfl hn1 hn2 hX hreach
+    (y := e) (by rw [F2.vec_add_self]; exact Submodule.zero_mem _) le_rfl le_rfl hn1 hn2 hX hreach
     hfinal⟩
 
 /-- **Repeated rounds of single-shot decoding of phase flips.** In round `t` the accumulated

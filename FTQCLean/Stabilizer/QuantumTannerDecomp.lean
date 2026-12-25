@@ -47,11 +47,6 @@ variable {ι : Type*} [Fintype ι]
 /-- The overlap of two binary words: the positions where both are nonzero. -/
 def ov (x y : ι → F2) : ℕ := #{p | x p ≠ 0 ∧ y p ≠ 0}
 
-omit [Fintype ι] in
-theorem add_self_F2 (x : ι → F2) : x + x = 0 := by
-  funext p
-  exact CharTwo.add_self_eq_zero (x p)
-
 /-- `|x + y| + 2 ov(x, y) = |x| + |y|` over `F₂`. -/
 theorem hammingNorm_add_add_ov (x y : ι → F2) :
     hammingNorm (x + y) + 2 * ov x y = hammingNorm x + hammingNorm y := by
@@ -219,7 +214,7 @@ theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B 
   have hsum0 : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = 0 := by
     have : (c' + D.cl (i, j) h) + (r' + D.rl (i, j) h) = (c' + r') + D.own (i, j) h := by
       simp only [own]; abel
-    rw [this, he, add_self_F2]
+    rw [this, he, F2.vec_add_self]
   have hz : plc (i, j) h (c' + D.cl (i, j) h) + plc (i, j) h (r' + D.rl (i, j) h) = 0 := by
     rw [← map_add, hsum0, map_zero]
   obtain ⟨D', hD'C, hD'R⟩ : ∃ D' : Decomp CA CB Z,
@@ -249,7 +244,7 @@ theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B 
     rw [colCnt_eq i j, colCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(colSupp y)) (i, j) h (D.C i) (c' + D.cl (i, j) h)
     have e : vw (i, j) h (D.C i) + (c' + D.cl (i, j) h) = c' := by
-      simp only [cl]; rw [add_comm c', ← add_assoc, add_self_F2, zero_add]
+      simp only [cl]; rw [add_comm c', ← add_assoc, F2.vec_add_self, zero_add]
     rw [e] at this
     exact this
   have hrow : rowCnt j (D.R j + plc (i, j) h (r' + D.rl (i, j) h)) + #(rowSupp (D.rl (i, j) h)) =
@@ -257,7 +252,7 @@ theorem exists_move [DecidableEq G] (τ : Bool × Bool) (h : G) {c' r' : A × B 
     rw [rowCnt_eq i j, rowCnt_eq i j]
     have := sum_vw_add_plc (fun y => #(rowSupp y)) (i, j) h (D.R j) (r' + D.rl (i, j) h)
     have e : vw (i, j) h (D.R j) + (r' + D.rl (i, j) h) = r' := by
-      simp only [rl]; rw [add_comm r', ← add_assoc, add_self_F2, zero_add]
+      simp only [rl]; rw [add_comm r', ← add_assoc, F2.vec_add_self, zero_add]
     rw [e] at this
     exact this
   simp only [norm, lnorm, hD'C, hD'R]

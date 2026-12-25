@@ -151,7 +151,7 @@ theorem hadamardSwitch_mul_encoder :
     ext y a
     rw [mul_encoder_apply]
     simp only [Matrix.mul_apply, encoder, Matrix.of_apply, Matrix.smul_apply, Qubit.hadamard,
-      smul_eq_mul, MagicTwirl.sum_F2]
+      smul_eq_mul, F2.sum_eq]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl
     · rw [← hw_def, hw']
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
