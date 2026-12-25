@@ -160,7 +160,8 @@ threshold, quantum Singleton plus the crude route for `t ≤ 24`.
   - an **all-`t` dual certificate for the qutrit shadow LP** at `n ≈ ⌊4.5t⌋ − 1`, the analogue
     of the closed-form Rains certificate of `rains_thm15_proof.md`;
   - the padding lift for shorter `n`. The qudit analogue needs the enumerator identities of
-    `C ⊗ |0⟩`, presumably `A(x + (q²−1)y)`-free factors as for qubits; to check.
+    `C ⊗ |0⟩`. The single-site factor for `|0⟩` is `x + (q−1)y` for `A` and `B`, and has an
+    analogous factor for the qudit shadow. This is to be checked.
 - Margins: `4.5` against `4.436` is thin asymptotically. The finite-`t` checks have comfortable
   ratios (`≤ 0.46`).
 - Not done: such a certificate, its pattern, or `t > 10`.
