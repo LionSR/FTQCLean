@@ -224,4 +224,36 @@ theorem step_union (hs : Sep X Y) (hn : NearFirst X Y) {e : ℤ} :
       · exact Or.inl h
       · exact Or.inr h
 
+/-- Edges after a step are within distance one of edges before it. -/
+theorem near_of_mem_step {E : Finset ℤ} {e : ℤ} (he : e ∈ step E) : Near E e := by
+  rw [mem_step] at he
+  by_cases h : e ∈ E
+  · exact ⟨e, h, by simp⟩
+  · have hF : e ∈ flips E := by tauto
+    rcases LakeInf.mem_flips.1 hF with ⟨ha, -⟩ | ⟨ha, -⟩
+    · rcases near_of_mem_anyons ha with h1 | h1
+      · exact ⟨e - 1, h1, by simp⟩
+      · exact ⟨e, h1, by simp⟩
+    · rcases near_of_mem_anyons ha with h1 | h1
+      · exact ⟨e, by rwa [add_sub_cancel_right] at h1, by simp⟩
+      · exact ⟨e + 1, h1, by simp⟩
+
+/-- Edges after `t` steps are within distance `t` of the initial edges. -/
+theorem near_of_mem_iterate {E : Finset ℤ} :
+    ∀ (t : ℕ) {e : ℤ}, e ∈ step^[t] E → ∃ g ∈ E, |e - g| ≤ t
+  | 0, e, he => ⟨e, he, by simp⟩
+  | t + 1, e, he => by
+    rw [Function.iterate_succ_apply'] at he
+    obtain ⟨f, hf, hfe⟩ := near_of_mem_step he
+    obtain ⟨g, hg, hgf⟩ := near_of_mem_iterate t hf
+    refine ⟨g, hg, ?_⟩
+    rw [abs_le] at hfe hgf ⊢
+    push_cast
+    constructor <;> linarith [hfe.1, hfe.2, hgf.1, hgf.2]
+
+/-- A finite error set without anyons is empty. -/
+theorem eq_empty_of_anyons_eq_empty {E : Finset ℤ} (h : anyons E = ∅) : E = ∅ := by
+  by_contra hE
+  exact anyons_ne_empty_of_nonempty (Finset.ne_empty_iff_nonempty.1 hE) h
+
 end LakeInf
