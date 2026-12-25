@@ -30,7 +30,8 @@ open Finset
 
 namespace SweepRule.Isotropic
 
-open SweepRule.Dim hiding errors
+-- `SweepRule` has the same names for the three-dimensional lattice
+export SweepRule.Dim (Cell Vertex Loc e boundary IsChain boundary_add IsChain.boundary)
 
 variable {L T : ℕ}
 
@@ -51,8 +52,8 @@ theorem not_disjoint_of_adj {x y : Site L} (h : Adj x y) :
       funext k; fin_cases k <;> simp [face, e]
     have p1 : (face z).1 + e 1 = (face (z.1, z.2 + 1)).1 := by
       funext k; fin_cases k <;> simp [face, e]
-    rw [edges, show (face z).2 = {0, 1} from rfl, biUnion_insert, singleton_biUnion, e1, e2, p0, p1]
-    rfl
+    rw [edges, show (face z).2 = {0, 1} from rfl, biUnion_insert, singleton_biUnion, e1, e2, p0, p1,
+      insert_union, singleton_union]
   rw [m, m, not_disjoint_iff]
   rcases h with rfl | rfl | rfl | rfl
   · exact ⟨((face (x.1 + 1, x.2)).1, {1}), by simp, by simp⟩
@@ -153,8 +154,9 @@ theorem sum_card_box {R : ℕ} (hR : R ≤ L) (A : Finset (Site L)) :
   simp only [h]
   rw [sum_comm]
   have h2 : ∀ a : Site L, ∑ v, (if v + a ∈ A then (1 : ℝ) else 0) = #A := fun a => by
-    rw [Equiv.sum_comp (Equiv.addRight a) fun v => if v ∈ A then (1 : ℝ) else 0]
-    simp
+    have := Equiv.sum_comp (Equiv.addRight a) fun v => if v ∈ A then (1 : ℝ) else 0
+    refine (sum_congr rfl fun v _ => ?_).trans (this.trans (by simp))
+    exact if_congr Iff.rfl rfl rfl
   rw [sum_congr rfl fun i _ => h2 _, sum_const, card_product, card_range, nsmul_eq_mul]
   push_cast
   ring
@@ -177,7 +179,8 @@ theorem mean_missing_le {p l δ : ℝ} {R w K r : ℕ} (hL : 2 ≤ L) (hR : R < 
       ev p fun H => (#(run F Γ H T ∩ box R v) : ℝ) := by
     intro v
     have h2 := le_op_windows hL hp hp1 h0 h1 hl hu (B := box R v) (fun s x _ => hc s x) K r 0 ∅
-    have h3 := ev_foldl p (fun A => (#(A ∩ box R v) : ℝ)) (upds F T T) (nodup_upds F T) ∅
+    have h3 := ev_foldl (pos := pos) p (fun A => (#(A ∩ box R v) : ℝ)) (upds F T T)
+      (nodup_upds F T) ∅
     rw [map_pos_upds F le_rfl] at h3
     rw [← hT, ← h3] at h2
     simp only [run_eq_fold hF _ _ le_rfl]
@@ -239,6 +242,9 @@ theorem mean_missing_le {p l δ : ℝ} {R w K r : ℕ} (hL : 2 ≤ L) (hR : R < 
 
 /-! ### Decoding with minimum weight -/
 
+/-- The parity of the faces with the directions of the plane over the position `x`. -/
+def over (C : Cell 4 L → F2) (x : Site L) : F2 := ∑ z, ∑ w, C (![x.1, x.2, z, w], {0, 1})
+
 open Classical in
 /-- The number of faces of a chain. -/
 noncomputable def weight (E : Cell 4 L → F2) : ℕ := #{c | E c ≠ 0}
@@ -249,14 +255,16 @@ def IsMinCorrection (E C : Cell 4 L → F2) : Prop :=
     ∀ C', IsChain 2 C' ∧ boundary C' = boundary E → weight C ≤ weight C'
 
 /-- **Decoding with minimum weight fails**: more than half as many faces as in a plane have errors,
-and for every correction of minimum weight (there is one) the errors after it are a logical
-operator, that is, a cycle that is not a boundary of 3-cells. -/
+and for every correction `C` of minimum weight (there is one) `E + C` is a **logical error**:
+
+* it has no syndrome, and it is not a stabilizer, that is, not a boundary of 3-cells;
+* it is in a class that contains the plane an odd number of times: for *every* position `x` of the
+  plane it has an odd number of faces with the directions of the plane over `x`. So it anticommutes
+  with the logical operator on the dual sheet at `x`, which consists of these `L ^ 2` faces. The
+  classes for the other five pairs of directions are not determined here. -/
 def Fails (E : Cell 4 L → F2) : Prop :=
   L ^ 2 < 2 * weight E ∧ (∃ C, IsMinCorrection E C) ∧ ∀ C, IsMinCorrection E C →
-    boundary (E + C) = 0 ∧ ¬ ∃ D, IsChain 3 D ∧ boundary D = E + C
-
-/-- The parity over the position `x` of the plane. -/
-def over (C : Cell 4 L → F2) (x : Site L) : F2 := ∑ z, ∑ w, C (![x.1, x.2, z, w], {0, 1})
+    boundary (E + C) = 0 ∧ (¬ ∃ D, IsChain 3 D ∧ boundary D = E + C) ∧ ∀ x, over (E + C) x = 1
 
 theorem over_boundary (D : Cell 4 L → F2) (x : Site L) : over (boundary D) x = 0 := by
   have hc : ({0, 1}ᶜ : Finset (Fin 4)) = {2, 3} := by decide
@@ -265,20 +273,66 @@ theorem over_boundary (D : Cell 4 L → F2) (x : Site L) : over (boundary D) x =
   have m3 : ∀ z w : ZMod L, (![x.1, x.2, z, w] : Vertex 4 L) - e 3 = ![x.1, x.2, z, w - 1] :=
     fun z w => by funext k; fin_cases k <;> simp [e]
   simp only [over, boundary, hc, sum_pair (by decide : (2 : Fin 4) ≠ 3), m2, m3, sum_add_distrib]
-  rw [Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun z =>
-    ∑ w, D (![x.1, x.2, z, w], insert 2 {0, 1})]
+  have h' : ∑ z, ∑ w, D (![x.1, x.2, z - 1, w], insert 2 {0, 1}) =
+      ∑ z, ∑ w, D (![x.1, x.2, z, w], insert 2 {0, 1}) :=
+    Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun z =>
+      ∑ w, D (![x.1, x.2, z, w], insert 2 {0, 1})
   have h : ∀ z, ∑ w, D (![x.1, x.2, z, w - 1], insert 3 {0, 1}) =
       ∑ w, D (![x.1, x.2, z, w], insert 3 {0, 1}) := fun z =>
     Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun w => D (![x.1, x.2, z, w], insert 3 {0, 1})
-  simp only [h, F2.add_self, add_zero]
+  simp only [h, h', Dim.F2.add_self, add_zero]
+
+/-- For a cycle the parity is the same at all positions. -/
+theorem over_const {C : Cell 4 L → F2} (hC : boundary C = 0) (x y : Site L) :
+    over C x = over C y := by
+  have c1 : ({1}ᶜ : Finset (Fin 4)) = {0, 2, 3} := by decide
+  have c0 : ({0}ᶜ : Finset (Fin 4)) = {1, 2, 3} := by decide
+  have h10 : (insert 1 {0} : Finset (Fin 4)) = {0, 1} := by decide
+  have m : ∀ (a b z w : ZMod L), (![a, b, z, w] : Vertex 4 L) - e 0 = ![a - 1, b, z, w] ∧
+      (![a, b, z, w] : Vertex 4 L) - e 1 = ![a, b - 1, z, w] ∧
+      (![a, b, z, w] : Vertex 4 L) - e 2 = ![a, b, z - 1, w] ∧
+      (![a, b, z, w] : Vertex 4 L) - e 3 = ![a, b, z, w - 1] := fun a b z w => by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> funext k <;> fin_cases k <;> simp [e]
+  -- the sum over all positions does not see a shift
+  have s2 : ∀ (a b : ZMod L) S, ∑ z, ∑ w, C (![a, b, z - 1, w], S) =
+      ∑ z, ∑ w, C (![a, b, z, w], S) := fun a b S =>
+    Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun z => ∑ w, C (![a, b, z, w], S)
+  have s3 : ∀ (a b : ZMod L) S, ∑ z, ∑ w, C (![a, b, z, w - 1], S) =
+      ∑ z, ∑ w, C (![a, b, z, w], S) := fun a b S => sum_congr rfl fun z _ =>
+    Equiv.sum_comp (Equiv.subRight (1 : ZMod L)) fun w => C (![a, b, z, w], S)
+  have k0 : ∀ a b, over C (a, b) = over C (a - 1, b) := fun a b => by
+    have h : ∑ z, ∑ w, boundary C (![a, b, z, w], {1}) = 0 := by simp [hC]
+    simp only [boundary, c1, sum_insert (by decide : (0 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
+      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, Dim.F2.add_self,
+      add_zero] at h
+    exact Dim.F2.eq_of_add h
+  have k1 : ∀ a b, over C (a, b) = over C (a, b - 1) := fun a b => by
+    have h : ∑ z, ∑ w, boundary C (![a, b, z, w], {0}) = 0 := by simp [hC]
+    simp only [boundary, c0, sum_insert (by decide : (1 : Fin 4) ∉ ({2, 3} : Finset (Fin 4))),
+      sum_pair (by decide : (2 : Fin 4) ≠ 3), m, sum_add_distrib, s2, s3, Dim.F2.add_self,
+      add_zero, h10] at h
+    exact Dim.F2.eq_of_add h
+  have key : ∀ x : Site L, over C x = over C (0, 0) := by
+    have n0 : ∀ (n : ℕ) b, over C ((n : ZMod L), b) = over C (0, b) := fun n b => by
+      induction n with
+      | zero => simp
+      | succ n ih => rw [k0, Nat.cast_succ, add_sub_cancel_right, ih]
+    have n1 : ∀ (n : ℕ) a, over C (a, (n : ZMod L)) = over C (a, 0) := fun n a => by
+      induction n with
+      | zero => simp
+      | succ n ih => rw [k1, Nat.cast_succ, add_sub_cancel_right, ih]
+    rintro ⟨a, b⟩
+    rw [← ZMod.natCast_zmod_val a, n0, ← ZMod.natCast_zmod_val b, n1]
+  rw [key, key y]
 
 theorem weight_chain (A : Finset (Site L)) : weight (chain A) = #A := by
   classical
   rw [weight, ← card_image_of_injective A face_injective]
   congr 1
-  ext c
+  refine Finset.ext fun c => ?_
   simp [chain]
 
+omit [NeZero L] in
 theorem isChain_chain (A : Finset (Site L)) : IsChain 2 (chain A) := fun c hc => by
   by_contra h
   exact hc (chain_of_dirs A fun h' => h (by rw [h']; rfl))
@@ -289,13 +343,13 @@ theorem boundary_univ : boundary (chain (univ : Finset (Site L))) = 0 := by
     have h1 : ∀ v : Vertex 4 L, chain univ (v, {0, 1}) = if v 2 = 0 ∧ v 3 = 0 then 1 else 0 := by
       intro v
       refine if_congr ⟨fun ⟨x, _, hx⟩ => ?_, fun h => ⟨(v 0, v 1), mem_univ _, ?_⟩⟩ rfl rfl
-      · rw [← congrArg Prod.fst hx]
+      · obtain rfl : (face x).1 = v := congrArg Prod.fst hx
         exact ⟨rfl, rfl⟩
       · exact Prod.ext (funext fun k => by
           fin_cases k
           exacts [rfl, rfl, h.1.symm, h.2.symm]) rfl
     rw [h1, h1]
-    rcases hj with rfl | rfl <;> simp [e, F2.add_self]
+    rcases hj with rfl | rfl <;> simp [e, Dim.F2.add_self]
   funext ⟨v, S⟩
   by_cases hS : ∃ i, S = {i}
   · obtain ⟨i, rfl⟩ := hS
@@ -308,15 +362,15 @@ theorem boundary_univ : boundary (chain (univ : Finset (Site L))) = 0 := by
 /-- **More than half of a plane cannot be corrected with minimum weight.** -/
 theorem fails_chain {A : Finset (Site L)} (hA : L ^ 2 < 2 * #A) : Fails (chain A) := by
   classical
-  refine ⟨by rwa [weight_chain], ?_, fun C hC => ⟨?_, ?_⟩⟩
+  refine ⟨by rwa [weight_chain], ?_, fun C hC => ?_⟩
   · obtain ⟨C, hC, h⟩ := exists_min_image
       (univ.filter fun C : Cell 4 L → F2 => IsChain 2 C ∧ boundary C = boundary (chain A)) weight
       ⟨chain A, mem_filter.2 ⟨mem_univ _, isChain_chain A, rfl⟩⟩
     exact ⟨C, (mem_filter.1 hC).2, fun C' h' => h C' (mem_filter.2 ⟨mem_univ _, h'⟩)⟩
-  · rw [boundary_add, hC.1.2]
-    funext c
-    exact F2.add_self _
-  · rintro ⟨D, -, hD⟩
+  · have hcyc : boundary (chain A + C) = 0 := by
+      rw [boundary_add, hC.1.2]
+      funext c
+      exact Dim.F2.add_self _
     have hcard : #A + #Aᶜ = L ^ 2 := by
       rw [card_add_card_compl, Fintype.card_prod, ZMod.card, sq]
     -- the complement in the plane has the same syndrome
@@ -332,7 +386,7 @@ theorem fails_chain {A : Finset (Site L)} (hA : L ^ 2 < 2 * #A) : Fails (chain A
       have h3 := boundary_add (chain A) (chain Aᶜ)
       rw [h1, boundary_univ] at h3
       funext c
-      exact (F2.eq_of_add (congrFun h3 c).symm).symm
+      exact (Dim.F2.eq_of_add (congrFun h3 c).symm).symm
     have hw := hC.2 _ ⟨isChain_chain _, h2⟩
     rw [weight_chain] at hw
     -- a position with an error and without a face of the correction
@@ -354,11 +408,13 @@ theorem fails_chain {A : Finset (Site L)} (hA : L ^ 2 < 2 * #A) : Fails (chain A
       · exact fun h => absurd (mem_univ _) h
       · exact fun z _ hz => sum_eq_zero fun w _ => chain_of_pos A fun h => hz h.1
       · exact fun h => absurd (mem_univ _) h
+    refine ⟨hcyc, fun ⟨D, _, hD⟩ => ?_, fun y => (over_const hcyc y x).trans h4⟩
     rw [← hD, over_boundary] at h4
     exact absurd h4 (by decide)
 
 /-! ### The theorem -/
 
+open Classical in
 /-- **The isotropic rule of Dennis, Kitaev, Landahl and Preskill has no threshold for local
 stochastic noise.** For all `0 < p < 1`, `ε > 0` and `w` there are `L₀` and `T₀` such that for
 every `L ≥ L₀` and every `T ≥ T₀` there is a noise with the following property.
@@ -369,12 +425,16 @@ every `L ≥ L₀` and every `T ≥ T₀` there is a noise with the following pr
   are the fair and independent set `Γ`.
 * *Schedule:* any sequence `F`, fixed in advance, in which every face occurs in every window of `w`
   steps. This is an assumption of the theorem; the source leaves the schedule open.
+  The window `w` does not depend on `L`. A face has common edges with 20 others, so 21 classes used
+  in turn satisfy both hypotheses for every `L`; this is a remark, not proved here.
 * *Noise:* for all values of the coins the faults have a distribution `P Γ` that is local stochastic
-  with the rate `p`: `P(S ⊆ Φ) ≤ p ^ #S`. A fault flips a qubit after a step. The noise knows the
-  errors; it is `used`, independent hits of which only those are used that create an error in a
-  fixed plane.
+  with the rate `p`: `P(S ⊆ Φ) ≤ p ^ #S`. A fault flips a qubit after a step. **`P` depends on the
+  schedule `F`**, on `L`, `T`, `p` and on the coins: the adversary sees the fixed schedule and the
+  errors, as local stochastic noise allows. It is given by `used`: independent hits, of which only
+  those are used that create an error in a fixed plane.
 * *Conclusion:* after `T` steps, with probability at least `1 - ε`, every correction of minimum
-  weight gives a logical error.
+  weight gives a logical error, in the sense of `Fails`: it contains the plane an odd number of
+  times, up to stabilizers and the other classes.
 
 `L₀` and `T₀` do not depend on `L`, so the memory time does not grow with the lattice.
 
@@ -388,7 +448,6 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
         (∀ Γ, IsLocalStochastic (P Γ) fun _ => p) ∧
         ∑ Γ, faultWeight (fun _ => 1 / 2) Γ *
           ∑ Φ with ¬ Fails (errors F Γ Φ T), P Γ Φ ≤ ε := by
-  classical
   have hq : 0 < 1 - p := by linarith
   have hlog : 0 < Real.log ((1 + p) / (1 - p)) :=
     Real.log_pos ((one_lt_div hq).2 (by linarith))
@@ -413,7 +472,8 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
     have : (0 : ℝ) < L := by exact_mod_cast (by omega : 0 < L)
     positivity
   have hmem : ∀ t (x : Site L), x ∈ cls F t ↔ face x ∈ F t := fun t x => by simp [cls]
-  have hmean := mean_missing_le (r := T - w * K) hL2 (by omega : R < L) (by exact_mod_cast hR0) hp
+  have hmean := mean_missing_le (T := T) (R := R) (w := w) (K := K)
+    (r := T - w * K) hL2 (by omega : R < L) (by exact_mod_cast hR0) hp
     hp1 h0 (by linarith) (by nlinarith) (δ := δ) (by
       rw [div_lt_iff₀ (by positivity)] at hR
       have : 4 * Real.log l⁻¹ / R ≤ δ * a / 2 := by
@@ -428,13 +488,17 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
       obtain ⟨t, h1, h2, h3⟩ := hc s (face x) rfl
       exact ⟨t, h1, h2, (hmem t x).2 h3⟩)
   -- Markov's inequality
-  have hbad : ∀ Γ, ∑ Φ with ¬ Fails (errors F Γ Φ T),
+  have hbad : ∀ Γ : Finset (Loc T 4 L), ∑ Φ with ¬ Fails (errors F Γ Φ T),
       ∑ H with used F Γ H = Φ, faultWeight (fun _ => p) H ≤
         2 / L ^ 2 * ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) := by
     intro Γ
     have h1 := Balanced.sum_fiberwise_filter (faultWeight fun _ : Loc T 4 L => p) (used F Γ)
       fun Φ => ¬ Fails (errors F Γ Φ T)
-    refine le_trans (le_of_eq (by convert h1)) ?_
+    have h2 : ∑ Φ with ¬ Fails (errors F Γ Φ T), ∑ H with used F Γ H = Φ,
+        faultWeight (fun _ => p) H =
+          ∑ H with ¬ Fails (errors F Γ (used F Γ H) T), faultWeight (fun _ => p) H := by
+      convert h1
+    refine h2.trans_le ?_
     rw [ev, mul_sum, sum_filter]
     refine sum_le_sum fun H _ => ?_
     have hw := faultWeight_nonneg (fun _ => hp.le) (fun _ => hp1.le) H
@@ -443,6 +507,8 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
       rw [Fintype.card_prod, ZMod.card, ← sq] at this
       exact_mod_cast this
     split_ifs with h
+    · have := sub_nonneg.2 hcard
+      exact mul_nonneg (by positivity) (mul_nonneg hw this)
     · rw [errors_used hL2] at h
       have h2 : (2 * #(run F Γ H T) : ℝ) ≤ L ^ 2 := by
         exact_mod_cast not_lt.1 fun h3 => h (fails_chain h3)
@@ -450,8 +516,6 @@ theorem no_threshold {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) (w :
         rw [div_mul_eq_mul_div, le_div_iff₀ hLr]
         linarith
       nlinarith
-    · have := sub_nonneg.2 hcard
-      positivity
   calc _ ≤ ev (1 / 2) fun Γ => 2 / (L : ℝ) ^ 2 *
           ev p fun H => (L ^ 2 - #(run F Γ H T) : ℝ) :=
         sum_le_sum fun Γ _ => mul_le_mul_of_nonneg_left (hbad Γ)

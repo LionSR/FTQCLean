@@ -1,7 +1,9 @@
 # The isotropic local rule of Dennis–Kitaev–Landahl–Preskill has no threshold for local stochastic noise
 
 **Status: proof on paper, 2026-12-25; refereed (`referee_dklp_no_threshold.md`: correct, three changes of wording,
-made here). Not in Lean.** Source of the rule: E. Dennis, A. Kitaev,
+made here). In Lean: `SweepRule.Isotropic.no_threshold`
+(`FTQCLean/FT/SweepRule/Isotropic/`), with a weaker hypothesis on the schedule (every face occurs in every window of `w`
+steps), constants that are not explicit, and mean values of increasing functions in place of the coupling.** Source of the rule: E. Dennis, A. Kitaev,
 A. Landahl, J. Preskill, quant-ph/0110143 (DKLP), Section X.B. Background and literature search:
 `dklp_open_questions.md`. Checks by computer: `scripts/dklp_no_threshold_check.py`.
 
