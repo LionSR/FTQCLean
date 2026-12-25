@@ -854,3 +854,65 @@ r_k ≥ (v+2)·T(w_k). Then (§11):
   a = 1 + o(1) < 2: it **closes**, with the usual widths w_k ≈ Q^k·poly(k) and the exponent
   unchanged;
 - linear T, as XB(κ) with constant κ would give, closes with the standard w_k = 2Q^k.
+
+## 13. c₁ against W, v and the history (requested by cubic-barrier); updated chain and κ data
+
+**Tool.** `nl_cmeasure.c`, cubic-barrier's `nl.c` with two additions. It records the pre-τ excess
+c = m_out − (u−τ+1)v of the outer reading at every X-event, for every admissible τ. It tabulates
+the maximum c by W = span(τ) and by τ (env `CTAB=1`; 300 random sets of 200 edges, density 0.4).
+
+**c is not controlled by W:**
+
+| v | W ≤ 10 | 11–20 | 21–40 | 41–80 | 81–160 |
+|---|---|---|---|---|---|
+| 3 | 50 | 48 | 69 | 58 | 38 |
+| 4 | 2 | 24 | 52 | 68 | 37 |
+| 6 | 1 | 14 | 32 | 66 | 40 |
+
+These are max c. At v = 3 an island of span ≤ 10 already has c = 50.
+
+**c grows linearly with τ:**
+
+| v | c ≈ … per step of τ | holds up to τ ≈ | then |
+|---|---|---|---|
+| 3 | 3τ (= vτ) | 27 | saturates near 58 as W shrinks |
+| 4 | 4τ | 19 | saturates |
+| 6 | 5τ | 14 | saturates |
+
+This is the trivial bound c ≤ (τ+1)v, essentially attained. The excess measures how far back in
+the pre-τ history the old reading reaches, not the island.
+
+**Consequence for cubic-barrier's Step 5.** Its bound is
+lateness ≤ W/(v−1) + c₁·S_max/(v−1) with S_max ≈ W + 4c₁W/(v−1), so lateness is O(c₁²W/v²).
+With c₁ ≈ vτ this gives O(τ²W). In the multi-scale argument τ ≈ τ_{k−1} ≈ C·w_{k−1}, which makes
+the lateness super-linear in w_k: a ≥ 2, which **does not close** (§11). So **c₁ is the wrong
+parameter.** The measured lateness is linear: κ ≤ 2.2 in every search. A proof has to bound the
+*chain length* directly, not through c₁. Since chains have ≤ 3 links while c₁ is up to ≈ 70, the
+per-link drop of c is in practice large, not 1.
+
+**Updated searches:**
+- *Exhaustive:* lateX = chain3 = 0 at N = 22 for v = 3, 4, 6, and at N = 24 for v = 3. Larger
+  sizes are running.
+- *Hill-climb on chain3 (100·chain3 + lateX + Xratio):*
+
+| v | N = 120 | N = 200 | N = 250 |
+|---|---|---|---|
+| 3 | 206 | 206 | 306 |
+| 4 | 3.6 | 105 | 206 |
+| 6 | 2.6 | 3.3 | 3.7 |
+
+  So length-3 chains exist at v = 3 and 4 and were not found at v = 6.
+- *Hill-climb on κ:*
+
+| v | N = 60 | N = 120 | N = 200 | N = 250 |
+|---|---|---|---|---|
+| 3 | 1.50 | 2.14 | 2.17 | 2.08 |
+| 4 | 1.50 | 1.57 | 1.76 | 2.08 |
+| 6 | 1.43 | 1.59 | 1.85 | — |
+
+  The values sit around 2.1 at v = 3 from 120 edges on. At v = 4 and 6 they are still rising
+  slowly over 60–250 edges, so a bound for v ≥ 4 is not yet visible at these sizes.
+
+**Suggested target (replacing C3 and the c₁ route): Lemma Lk.** Chains of late X-events have
+length ≤ L₀ for an absolute constant L₀. The data say L₀ = 3. With Step 2 this gives
+#X ≤ 2L₀⌈W/(v−1)⌉ and, by Step 1, linear erosion.
