@@ -441,6 +441,17 @@ and none of this has been refereed.
    acting before the others (a Trotter-type split, exact when they commute) and the others of norm
    at most `q`. Not proved: deriving that split and the field statistics from a microscopic bath;
    measurability in the field is a hypothesis. Constants astronomical.
+   `LocalDecoder.Sweep.Circuit.commuting_bath_dephasing_memory` (FT/Sweep/DephasingBathMemory, with
+   WeylClassical, CommutingBathMemory, DephasingPeriods): the same machine and bound for a quantum
+   Gaussian bath whose couplings commute at all times (`Im⟨f_l, f_m⟩ = 0` for all locations), with
+   the bath traced out: by `reducedState_eq_mean` such a bath acts on the data exactly as a classical
+   Gaussian field with the same covariance, so here the field statistics are derived, not assumed,
+   given the period form `e^{-iθ(z)} W(f_z)` (dephasing kicks and bath-mediated Ising terms `J`
+   with `Σ_s (|J_ls| + |J_sl|) + 2η ≤ q²`), which is cited data (Reina–Quiroga–Johnson 2002,
+   Novais–Baranger 2006). The covariances must be of the multiscale form of `gaussian_memory`
+   (named hypothesis `CouplesAsScaleField`, correlations as slow as `r^{-2δ}`). Not covered: the
+   non-commuting bath (the core of Novais–Mucciolo–Baranger), a general spectral density, deriving
+   the period form from a bath Hamiltonian, noise in the data-idle period (scope restriction).
    `LocalDecoder.Sweep.Circuit.random_sign_memory`, `random_sign_power_law_memory`
    (FT/SignExpansion, FT/Sweep/RandomSigns): coherent pair couplings `ε g P_s P_s'` with independent
    uniform signs `ε = ±1`, new for every pair and every period, no environment; for the state
