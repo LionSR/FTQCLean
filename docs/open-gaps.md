@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 145 of the 250 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 147 of the 255 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -664,6 +664,10 @@ Proved so far: `RecoveryFaultSets.stochasticGoodRecovery_traceEntry`, `TwoBlockS
 
 *scope-restriction.* The Bravyi--Haah subroutine: the noisy $T$ gate is taken in the form of eq.~(TE)
 
+## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
+
+*local-correction.* Local corrections to the paper on binomial codes
+
 ## [bk05_thresholds_assembly](paper-gaps/bk05_thresholds_assembly.tex)
 
 *scope-restriction.* Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers
@@ -711,6 +715,10 @@ Proved so far: `RecoveryFaultSets.stochasticGoodRecovery_traceEntry`, `TwoBlockS
 ## [fgl18_parallel_rounds](paper-gaps/fgl18_parallel_rounds.tex)
 
 *scope-restriction.* The syndrome decrease and the number of rounds of the parallel small-set-flip decoder
+
+## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
+
+*local-correction.* Local corrections to the paper of Gottesman, Kitaev and Preskill
 
 ## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
 

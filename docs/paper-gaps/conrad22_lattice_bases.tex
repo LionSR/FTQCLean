@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Lat}{\mathcal L}
+\title{Standard forms and minimal bases of GKP lattices}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+This note is about two statements of J.~Conrad, J.~Eisert and F.~Arzani, \emph{Gottesman--Kitaev--Preskill codes: A lattice perspective}, arXiv:2109.14645v3, Quantum 6, 648 (2022).
+
+\section{The number of symplectic classes}
+
+Section 4 brings the symplectic Gram matrix of a GKP code to the standard form
+\(J_2\otimes D\), with \(D\) a positive integer diagonal matrix. It states that two codes are
+symplectically equivalent if and only if their standard forms are equal, and that the number of
+classes with logical dimension \(d\) is the number of factorizations of \(d\).
+
+Equal standard forms give equivalent codes (Theorem 2). The converse fails, since the standard form
+is not unique as defined: \(J_2\otimes\operatorname{diag}(3,2)\) and
+\(J_2\otimes\operatorname{diag}(6,1)\) are Gram matrices of the same lattice in two bases, by the
+unimodular matrix of \leanid{GKP.exists_unimodular_standardForm}. So for \(d=6\) on two modes there
+is one class and not two.
+
+Both statements hold if \(D_{j+1,j+1}\) divides \(D_{j,j}\) for all \(j\), as in the theorem on
+elementary divisors of alternating forms: the entries are then determined by
+\(\Lat^\perp/\Lat\cong\prod_j(\mathbb Z/D_{jj})^2\), and the number of classes is the number of such
+chains with product \(d\). The example of the source, \(\operatorname{diag}(4,1)\) and
+\(\operatorname{diag}(2,2)\) for \(d=4\), is right. In the library:
+\leanid{Matrix.exists_mul_mul_transpose_eq_altDiagonal} and \leanid{Matrix.altDiagonal_unique} for
+the matrices, and for the codes \leanid{GKP.Code.sympEquiv_iff_divisors_eq} (codes are equivalent if
+and only if their chains agree), \leanid{GKP.divisors_boxCode} (every chain occurs) and
+\leanid{GKP.Code.prod_divisors} (its product is \(d\)).
+
+\section{The number of steps of the completion}
+
+Section 3.1 completes the \(r\) independent rows \(B_Q\) of a qubit stabilizer code, read as integer
+vectors, to a basis of \(\sqrt2\Lat\): it goes through \(i=1,\dots,2n\) and appends \(2e_i\) if it is
+not yet in the lattice of the rows. The source states that this ends when \(2n-r\) rows are added.
+
+The rows \((0,1,1,1),(1,0,1,1),(1,1,0,1),(1,1,1,0)\) are independent mod \(2\) and commute as
+\(Z\)-type stabilizers. Their determinant is \(-3\) (\leanid{GKP.det_allButOne}), so their lattice
+has index \(3\) in \(\mathbb Z^4\) and does not contain \(2e_0\)
+(\leanid{GKP.two_single_not_mem_allButOne}). A step is needed although the rank is already full, and
+the result has more rows than the rank.
+
+The resulting lattice is right, because every \(2e_i\) is in it at the end. A basis is obtained by
+bringing the binary matrix \(B_Q\) to reduced echelon form first. Then the rows and the \(2e_i\) for
+the columns \(i\) without a pivot are a basis: \(2e_i\) for a pivot column is twice the row of the
+pivot minus a combination of the others.
+
+\end{document}

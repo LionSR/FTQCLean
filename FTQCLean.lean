@@ -293,14 +293,19 @@ import FTQCLean.Codes.Bosonic.BinomialGain
 import FTQCLean.Codes.Bosonic.Fock
 import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
+import FTQCLean.Codes.Bosonic.GKPDualBounds
+import FTQCLean.Codes.Bosonic.GKPEquivalence
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLattice
 import FTQCLean.Codes.Bosonic.GKPLevels
+import FTQCLean.Codes.Bosonic.GKPMinimaBound
 import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPQudit
 import FTQCLean.Codes.Bosonic.GKPSingleMode
 import FTQCLean.Codes.Bosonic.GKPStabilizer
+import FTQCLean.Codes.Bosonic.GKPStandardForm
+import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
 import FTQCLean.Codes.Bosonic.SpacedRotation
@@ -2542,6 +2547,7 @@ import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
+import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic

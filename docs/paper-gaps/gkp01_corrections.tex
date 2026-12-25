@@ -1,0 +1,43 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Lat}{\mathcal L}
+\title{Local corrections to the paper of Gottesman, Kitaev and Preskill}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{open}
+
+\section{Scope}
+
+We compared D.~Gottesman, A.~Kitaev and J.~Preskill, \emph{Encoding a qubit in an oscillator},
+arXiv:quant-ph/0008040v3, with the library; see \texttt{docs/coverage/gkp\_codes.md}. The points
+below were found on the way. None of them affects a conclusion of the paper. They concern operators
+and wave functions, which the library does not have, so no Lean theorem states the corrections; they
+were checked by hand, and the first and third also numerically.
+
+\section{Corrections}
+
+\begin{enumerate}
+\item Equation (39): for the approximate code word with peaks and envelope of the same quality
+  \(\Delta\), the mean photon number is
+  \(\langle a^\dagger a\rangle+\tfrac12\approx\tfrac1{2\Delta^2}\), not \(\Delta^{-2}\). Position and
+  momentum have an envelope \(e^{-\Delta^2q^2}\) in probability, so
+  \(\langle q^2\rangle\approx\langle p^2\rangle\approx1/(2\Delta^2)\). For \(\Delta=1/4\) the sum is
+  \(8.0\). Section XI.A repeats the value.
+\item Equation (83): the two expressions for \(D(\gamma)\) differ by \(\gamma\to-\gamma\).
+\item Equation (87): the prefactor of \(u_\theta(\gamma)\) is
+  \(ie^{-i\theta/2}/(2\sin(\theta/2))\). The limits (88) and (89) are right.
+\item Section VI: for a Gram matrix with odd entries the displacements \(U(k)\) form a group only
+  together with signs, \(U(k)U(k')=\pm U(k+k')\).
+\item Section VII: a trace-preserving map with kernel \(P(\alpha,\beta)\) has \(P\ge0\) if it is
+  \emph{completely} positive; positivity is not the condition.
+\item Section XI.A: in the circuit for \(S\) with the state \(|\psi_{\pi/8}\rangle\) the outcomes
+  \(0\) and \(1\) are exchanged; the outcome \(0\) gives \(S|\psi\rangle\).
+\end{enumerate}
+
+\end{document}
