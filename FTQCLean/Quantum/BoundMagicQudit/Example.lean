@@ -29,11 +29,8 @@ The paper then twirls `σ`; that step is not needed for the negativity, and is n
 * `BoundMagicQudit.exists_wigner_neg_mem_boundSet`: for odd `d ≥ 5`, `B_1` contains a state with
   negative Wigner function.
 
-## Not proved here
-
-That the states of `B_n` are undistillable by stabilizer operations (the closure of `B_n` under
-stabilizer operations and the fact that its pure states are stabilizer states); together with
-this file that would give the counterexample to the converse of Veitch–Ferrie–Gross–Emerson.
+The undistillability of `σ` (closure of `B_n` under stabilizer operations, and the exclusion of
+pure targets) is in `FTQCLean.Quantum.BoundMagicQudit.Reach`, `.Pure` and `.Main`.
 -/
 
 open Matrix
@@ -42,33 +39,6 @@ open scoped ComplexOrder
 namespace BoundMagicQudit
 
 variable {d : ℕ} [NeZero d]
-
-/-- The conjugation of a matrix by a Weyl operator, entrywise. -/
-theorem weyl_conj_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (v : Lab d ι) (M : Op d ι)
-    (t s : ι → ZMod d) :
-    (weyl v * M * (weyl v)ᴴ) t s = chi (v.2 ⬝ᵥ (t - s)) * M (t - v.1) (s - v.1) := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (s - v.1)]
-  · rw [Matrix.mul_apply, Finset.sum_eq_single (t - v.1)]
-    · simp only [weyl_apply, conjTranspose_apply, sub_add_cancel, ite_true, star_chi]
-      rw [mul_comm (chi _) (M _ _), mul_assoc, ← chi_add, mul_comm]
-      congr 2
-      simp only [dotProduct_sub]
-      ring
-    · intro b _ hb
-      rw [weyl_apply, ite_eq_right_of_eq_false _ _
-        (eq_false fun h => hb (by rw [h, add_sub_cancel_right])), zero_mul]
-    · simp
-  · intro b _ hb
-    rw [conjTranspose_apply, weyl_apply,
-      ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])),
-      star_zero, mul_zero]
-  · simp
-
-
-/-- The character sum `∑_b χ(b c) = d [c = 0]`. -/
-theorem sum_chi_mul (c : ZMod d) : ∑ b : ZMod d, chi (b * c) = if c = 0 then (d : ℂ) else 0 := by
-  have := AddChar.sum_mulShift (ψ := ZMod.stdAddChar) c (ZMod.isPrimitive_stdAddChar d)
-  simpa [chi, ZMod.card] using this
 
 /-! ### One qudit -/
 
@@ -385,13 +355,6 @@ theorem wigner_sigma {r : ZMod d} (hr : 2 * r + 1 = 0) (h3 : (3 : ZMod d) ≠ 0)
     Finset.mem_univ, ite_true]
   field_simp
   norm_num
-
-/-- The output of a PPT Weyl channel on a state is a state. -/
-theorem IsState.weylChannel {ι : Type*} [Fintype ι] [DecidableEq ι] {p : Lab d ι → ℝ}
-    (hp : IsPPTWeyl p) {ω : Op d ι} (hω : IsState ω) : IsState (weylChannel p ω) :=
-  ⟨posSemidef_sum _ fun v _ => (hω.1.mul_mul_conjTranspose_same (weyl v)).smul
-      (Complex.zero_le_real.2 (hp.nonneg v)),
-    by rw [trace_weylChannel, hp.sum_eq_one, hω.2]; simp⟩
 
 /-- **A Wigner-negative state in `B_1`** (arXiv:2611.41046, Section 4): for every odd `d ≥ 5`
 there is a single-qudit state in the set `B_1` (the convex hull of the outputs of PPT Weyl

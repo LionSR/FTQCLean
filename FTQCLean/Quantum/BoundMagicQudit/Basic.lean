@@ -102,6 +102,54 @@ theorem transpose_conj_weyl (v : Lab d ι) (X : Op d ι) :
     ext t s; simp [conjTranspose_apply]
   rw [transpose_mul, transpose_mul, h1, h2, map_star_weyl, Matrix.mul_assoc]
 
+/-- The conjugation of a matrix by a Weyl operator, entrywise. -/
+theorem weyl_conj_apply (v : Lab d ι) (M : Op d ι)
+    (t s : ι → ZMod d) :
+    (weyl v * M * (weyl v)ᴴ) t s = chi (v.2 ⬝ᵥ (t - s)) * M (t - v.1) (s - v.1) := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single (s - v.1)]
+  · rw [Matrix.mul_apply, Finset.sum_eq_single (t - v.1)]
+    · simp only [weyl_apply, conjTranspose_apply, sub_add_cancel, ite_true, star_chi]
+      rw [mul_comm (chi _) (M _ _), mul_assoc, ← chi_add, mul_comm]
+      congr 2
+      simp only [dotProduct_sub]
+      ring
+    · intro b _ hb
+      rw [weyl_apply, ite_eq_right_of_eq_false _ _
+        (eq_false fun h => hb (by rw [h, add_sub_cancel_right])), zero_mul]
+    · simp
+  · intro b _ hb
+    rw [conjTranspose_apply, weyl_apply,
+      ite_eq_right_of_eq_false _ _ (eq_false fun h => hb (by rw [h, add_sub_cancel_right])),
+      star_zero, mul_zero]
+  · simp
+
+
+/-- A character of a finite sum is the product of the characters. -/
+theorem chi_sum {α : Type*} (s : Finset α) (f : α → ZMod d) :
+    chi (∑ i ∈ s, f i) = ∏ i ∈ s, chi (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, chi_add, ih]
+
+/-- The character sum `∑_b χ(b c) = d [c = 0]`. -/
+theorem sum_chi_mul (c : ZMod d) : ∑ b : ZMod d, chi (b * c) = if c = 0 then (d : ℂ) else 0 := by
+  have := AddChar.sum_mulShift (ψ := ZMod.stdAddChar) c (ZMod.isPrimitive_stdAddChar d)
+  simpa [chi, ZMod.card] using this
+
+/-- The character sum `∑_b χ(b · c) = d^n [c = 0]`. -/
+theorem sum_chi_dotProduct (c : ι → ZMod d) :
+    ∑ b : ι → ZMod d, chi (b ⬝ᵥ c) = if c = 0 then (d : ℂ) ^ Fintype.card ι else 0 := by
+  have e : ∀ b : ι → ZMod d, chi (b ⬝ᵥ c) = ∏ i, chi (b i * c i) := fun b => chi_sum _ _
+  simp_rw [e]
+  rw [← Fintype.prod_sum (fun i (x : ZMod d) => chi (x * c i))]
+  simp_rw [sum_chi_mul]
+  split_ifs with hc
+  · simp [hc]
+  · obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
+      by_contra h; push Not at h; exact hc (funext h)
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+
 /-! ### Weyl channels -/
 
 /-- The Weyl channel with error rates `p`: `X ↦ ∑ v, p v W_v X W_v†`. -/
@@ -155,6 +203,13 @@ structure IsPPTWeyl (p : Lab d ι → ℝ) : Prop where
 
 /-- A density matrix: positive semidefinite of trace one. -/
 def IsState (ρ : Op d ι) : Prop := ρ.PosSemidef ∧ ρ.trace = 1
+
+/-- The output of a PPT Weyl channel on a state is a state. -/
+theorem IsState.weylChannel {p : Lab d ι → ℝ}
+    (hp : IsPPTWeyl p) {ω : Op d ι} (hω : IsState ω) : IsState (weylChannel p ω) :=
+  ⟨posSemidef_sum _ fun v _ => (hω.1.mul_mul_conjTranspose_same (weyl v)).smul
+      (Complex.zero_le_real.2 (hp.nonneg v)),
+    by rw [trace_weylChannel, hp.sum_eq_one, hω.2]; simp⟩
 
 variable (d ι) in
 /-- The outputs `E(ω)` of PPT Weyl channels `E` on states `ω`. -/
