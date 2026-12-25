@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.ChainBorn
-import FTQCLean.FT.CircuitTV.ChainXRandom
 import FTQCLean.FT.CircuitTV.BornH
 
 /-!
@@ -27,6 +26,12 @@ open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect T
 namespace TVChain
 
 variable {d k T : ℕ} {m0 m1 : ℕ → ℕ}
+
+/-- The dual input code of the patches: the data in any state on which the `X`-checks of the dual
+patches are `+1` (every logical state of the patches, any state of the seams). -/
+def patchHCode (d k T : ℕ) :
+    StabCode (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) T) :=
+  stateHCodeB (S := rectSched (chainR d k) d) (T := T) ⊥ (patchZ d k) (patchZ_le_dual_bot d k)
 
 /-- **The decoded law of the `X`-type chain surgery is the Born law of `X^{chainLog d k}`** up to
 the cluster bound with distance `min(d, M)`, on every input state of `stateHCodeB A B` whose data

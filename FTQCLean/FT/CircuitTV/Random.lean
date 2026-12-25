@@ -9,12 +9,12 @@ import FTQCLean.FT.ThresholdRandom
 /-!
 # Circuit-level thresholds for arbitrary logical inputs
 
-The input `stateCode A` of the time-varying extraction circuits is a single stabilizer state. This
-file replaces it with the stabilizer code `stateCodeB A B` (data with `X`-stabilizers `A` and
-`Z`-stabilizers `B ≤ A^⊥`, `X`-ancillas in `|+⟩`, `Z`-ancillas in `|0⟩`), whose code space holds
-many logical states. Only the detectors have to be deterministic on it: the logical outcomes may
-be random. The threshold bound then compares the decoded noisy law of the logical outcomes with
-their noiseless law (`ComposableFT.qicCircuit_decoded_tv_le_random`).
+The input of the time-varying extraction circuits is any state of the stabilizer code
+`stateCodeB A B` (data with `X`-stabilizers `A` and `Z`-stabilizers `B ≤ A^⊥`, `X`-ancillas in
+`|+⟩`, `Z`-ancillas in `|0⟩`). For `B = A^⊥` this is a single state; for smaller `B` it is a code
+space that holds many logical states. Only the detectors have to be deterministic: the logical
+outcomes may be random. The threshold bound compares the decoded noisy law of the logical outcomes
+with their noiseless law (`ComposableFT.qicCircuit_decoded_tv_le_random`).
 
 ## Main results
 
