@@ -171,11 +171,7 @@ theorem tvR_threshold_depol_logical_tie (B : LinearCode F2 V) (hB : B ≤ (⊥ :
   refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk _ hp0' hp1' =>
     tvR_depol_logical_ge_tie B hB E W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  have hlaw := cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)
   rw [← hlaw]
   exact qicCircuit_decoded_tv_le_random_ceil (circT S) (detectorsTM S E W) (faultModelT S)
     hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
@@ -241,11 +237,7 @@ theorem tvRH_threshold_depol_logical_tie (B : LinearCode F2 V)
   refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk _ hp0' hp1' =>
     tvRH_depol_logical_ge_tie B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  have hlaw := cleanObsLaw_circHT ⊥ B hB hψ E W hWz hWX (hz hψ)
   rw [← hlaw]
   refine qicCircuit_decoded_tv_le_random_ceil (circHT S) (detectorsHTM S E W)
     (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀

@@ -116,6 +116,21 @@ theorem sum_cleanDetObsProb_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     dReg_sum]
   simp only [dReg_smul, dataZ_sum]
 
+/-- **The noiseless law of the observables is their Born law**, when only the detector record `d₀`
+has positive probability. -/
+theorem cleanObsLaw_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+    {ψ : (Qb V S.sh T → F2) → ℂ} (hψ : ψ ∈ (stateHCodeB (S := S.sh) (T := T) A B hAB).codeSpace)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
+    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2}
+    (hz : ∀ d o, d ≠ d₀ → cleanDetObsProb (circHT S) (detectorsHTM S E W)
+      (vecMulVec ψ (star ψ)) (d, o) = 0) :
+    cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+  funext o
+  rw [← sum_cleanDetObsProb_circHT A B hAB hψ E W hWz hWX o, cleanObsLaw,
+    Finset.sum_eq_single d₀ (fun d _ hd => hz d o hd) (fun h => absurd (mem_univ _) h)]
+
 /-- **Below threshold, the decoded noisy law of the observables of the dual circuit is the Born
 law of the logical `X` operators they measure**, up to the cluster bound, on every input state of
 `stateHCodeB A B`. -/
@@ -154,11 +169,7 @@ theorem tvRH_born_tv_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.I
     (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
       (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
   refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (Matrix.vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT A B hAB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  have hlaw := cleanObsLaw_circHT A B hAB hψ E W hWz hWX (hz hψ)
   rw [← hlaw]
   refine qicCircuit_decoded_tv_le_random_of_ldpc (circHT S) (detectorsHTM S E W)
     (faultModelHT S) hdec ?_ (one_le_memDelta _ _ _) ?_ hD1 _ d₀

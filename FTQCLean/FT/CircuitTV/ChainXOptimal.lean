@@ -133,11 +133,7 @@ theorem tvRH_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCo
   refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hXB _ ho _ hk _ _ hw =>
     tvRH_any_ge B hB E hdet W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hXB ho hk hw⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
+  have hlaw := cleanObsLaw_circHT ⊥ B hB hψ E W hWz hWX (hz hψ)
   rw [← hlaw]
   refine qicCircuit_decoded_tv_le_random_of_ldpc (circHT S) (detectorsHTM S E W)
     (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
