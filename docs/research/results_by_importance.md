@@ -733,7 +733,10 @@ and none of this has been refereed.
    random-bond Ising partition functions (`Toric.one_sub_succProb_eq`), `E[Z(e+λ)/Z(e)] = 1`,
    optimality of the Nishimori temperature among all decoders, and Nishimori's 1981 correlation
    inequality (`Toric.abs_nishimori_corr_le`). Not proved: anything below `1/4`, and the phase
-   boundary below the Nishimori point.
+   boundary below the Nishimori point. Going below `1/4` by erasure-type decompositions fails
+   (`docs/research/dklp_below_quarter.md`): the coordinate decomposition is unique and block
+   decompositions give coarse lattices with bond probability at most `2p`; a better bound would need
+   a percolation theorem below bond probability `1/2`.
 
 17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
