@@ -18,8 +18,9 @@ correction, which depends on the outcomes.
 * `ConstantOverheadProtocol.Compiled`: the gates and their corrections.
 * `ConstantOverheadProtocol.Compiled.exists_regIdeal_eq`: on every record, the state is that after
   the gates without teleportations, up to a phase and a known Pauli operator.
-* `ConstantOverheadProtocol.Compiled.exists_run`: for every noise there is an adaptive computation
-  with these gates whose ideal outcome law is the same on every record, that of the gates.
+* `ConstantOverheadProtocol.Compiled.exists_controller`: one controller, which knows only the
+  measurement outcomes, chooses the corrections for every noise. The ideal outcome law is the same
+  on every record that the noise can cause, that of the gates.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 6 and 7.
@@ -198,14 +199,14 @@ theorem gate_congr {o o' : ∀ t, Symp ({b // act t b} × Q) F2} {t : ℕ}
 gates, up to a phase and the known Pauli operator. -/
 theorem exists_regIdeal_eq {C : CSSCode Q} {steps : ℕ → RegStep (blockCSS β C).toStabCode}
     {o : ∀ t, Symp ({b // act t b} × Q) F2}
-    (hs : ∀ t Ψ₀, regIdeal steps Ψ₀ (t + 1) =
+    {N : ℕ} (hs : ∀ t < 2 * N, ∀ Ψ₀, regIdeal steps Ψ₀ (t + 1) =
       blockOp act t (G.gate o t) (pauliOn (extS act t (o t)) (regIdeal steps Ψ₀ t)))
-    (Ψ₀ : (β × Q → F2) → ℂ) (j : ℕ) :
+    (Ψ₀ : (β × Q → F2) → ℂ) {j : ℕ} (hj : j ≤ N) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ regIdeal steps Ψ₀ (2 * j) = c • pauliOn (G.frame o j) (G.target Ψ₀ j) := by
   induction j with
   | zero => exact ⟨1, norm_one, by rw [one_smul, frame, pauliOn_zero]; rfl⟩
   | succ j ih =>
-    obtain ⟨c, hc, h⟩ := ih
+    obtain ⟨c, hc, h⟩ := ih (by omega)
     set f := extS act (2 * j) (o (2 * j)) + G.frame o j with hf
     set g := extS act (2 * j + 1) (o (2 * j + 1)) with hg
     obtain ⟨c₁, hc₁, h₁⟩ := pauliOn_pauliOn (extS act (2 * j) (o (2 * j))) (G.frame o j)
@@ -213,9 +214,9 @@ theorem exists_regIdeal_eq {C : CSSCode Q} {steps : ℕ → RegStep (blockCSS β
     obtain ⟨c₃, hc₃, h₃⟩ := G.corr_spec j f
     obtain ⟨c₄, hc₄, h₄⟩ := pauliOn_pauliOn (G.conj j (G.corr j f) g) (G.push j f)
     refine ⟨c * c₁ * c₂ * c₃ * c₄, by simp only [norm_mul, hc, hc₁, hc₂, hc₃, hc₄, mul_one], ?_⟩
-    rw [show 2 * (j + 1) = 2 * j + 1 + 1 by ring, hs, hs, h, gate_even, gate_odd, pauliOn_smul,
-      h₁, ← hf, smul_smul, blockOp_smul, pauliOn_smul, blockOp_smul, h₂, h₃, pauliOn_smul, h₄,
-      smul_smul, smul_smul, smul_smul]
+    rw [show 2 * (j + 1) = 2 * j + 1 + 1 by ring, hs _ (by omega), hs _ (by omega), h,
+      gate_even, gate_odd, pauliOn_smul, h₁, ← hf, smul_smul, blockOp_smul, pauliOn_smul,
+      blockOp_smul, h₂, h₃, pauliOn_smul, h₄, smul_smul, smul_smul, smul_smul]
     simp only [mul_assoc]
     rfl
 
@@ -224,90 +225,60 @@ theorem exists_regIdeal_eq {C : CSSCode Q} {steps : ℕ → RegStep (blockCSS β
 variable {Pp : DistProblem Cp Op Q} {τp : Cp → Q → Fin S} {Pb : DistProblem Cb Ob Q}
   {τb : Cb → Q → Fin S}
 
-/-- The `Z` outcomes of the Bell record of a step. -/
-def recX (r : Record β Q Cp Cb act D) (t : ℕ) : {b // act t b} × Q → F2 :=
-  if h : t < D then (r ⟨t, h⟩).2.1 else 0
-
-/-- The `X` outcomes of the Bell record of a step. -/
-def recZ (r : Record β Q Cp Cb act D) (t : ℕ) : {b // act t b} × Q → F2 :=
-  if h : t < D then (r ⟨t, h⟩).2.2 else 0
-
-theorem exists_adaptiveRun' (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
-    (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)]
-    (e : RegLoc β Q Cp Cb S D → Pauli2) {V : Type}
-    (U : Record β Q Cp Cb act D → ∀ t,
-      Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
-    (hU : ∀ r t, ∀ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace,
-      U r t *ᵥ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace)
-    (hc : ∀ (t : Fin D) r r', (∀ i < t, r i = r' i) → (r t).1 = (r' t).1 → U r t = U r' t)
-    (read : Record β Q Cp Cb act D → (β × Q → F2) → V)
-    (hread : ∀ r y, ∀ c ∈ (blockCSS β C).C_X, read r (y + c) = read r y) :
-    ∃ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
-      (∀ r t, R.steps r t = noisyStep Pp τp Pb τb decP decB act e t (U r t) (recX r t)
-        (recZ r t)) ∧ R.read = read := by
-  obtain ⟨F, G, hFG⟩ := exists_roundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H)
-    (blockSched β τb) (regErr e)
-  exact ⟨{
-    steps := fun r t => noisyStep Pp τp Pb τb decP decB act e t (U r t) (recX r t) (recZ r t)
-    F := fun _ => F
-    G := fun _ => G
-    read := read
-    follows := fun r => follows_noisyStep decP decB act e (U r) (recX r) (recZ r)
-    code := hU
-    supp := fun _ _ => faultSupports_one
-    round := fun _ => hFG
-    logical := hread
-    bell := fun r t => ⟨dite_eq_left t.isLt, dite_eq_left t.isLt⟩
-    round_causal := fun _ _ _ _ => ⟨rfl, rfl⟩
-    step_causal := fun t r r' h => by
-      have h1 := hc t r r' (fun i hi => h i hi.le) (congrArg _ (h t le_rfl))
-      have h2 : recX r t = recX r' t := by simp only [recX, h t le_rfl]
-      have h3 : recZ r t = recZ r' t := by simp only [recZ, h t le_rfl]
-      rw [h1, h2, h3]
-    gate_causal := fun t r r' h h' => ⟨hc t r r' h h', rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ },
-    fun _ _ => rfl, rfl⟩
-
-/-- **Every compiled circuit runs with the right law.** For every noise there is an adaptive
-computation with the gates `U j` and `W j i`, whose ideal readout has on every record the law of the
-readout `g` on the state after all gates. -/
-theorem exists_run {N : ℕ} (hD : D = 2 * N) {C : CSSCode Q}
+/-- **Every compiled circuit has one controller for all noises.** The correction `ctrl r j` of the
+gate `j` is a function of the outcomes before it, and the readout `read` a function of the outcomes.
+For every noise `e` there are computations with the gates `U j` and `W j (ctrl r j)` and this
+readout, and each of them has the ideal law of the readout `g` on the state after all gates. -/
+theorem exists_controller {N : ℕ} (hD : D = 2 * N) {C : CSSCode Q}
     (hU : ∀ j, ∀ χ ∈ (blockCSS {b // act (2 * j) b} C).toStabCode.codeSpace,
       G.U j *ᵥ χ ∈ (blockCSS {b // act (2 * j) b} C).toStabCode.codeSpace)
     (hW : ∀ j i, ∀ χ ∈ (blockCSS {b // act (2 * j + 1) b} C).toStabCode.codeSpace,
       G.W j i *ᵥ χ ∈ (blockCSS {b // act (2 * j + 1) b} C).toStabCode.codeSpace)
     (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
-    (e : RegLoc β Q Cp Cb S D → Pauli2) {V : Type} [DecidableEq V] (g : (β × Q → F2) → V)
+    {V : Type} [DecidableEq V] (g : (β × Q → F2) → V)
     (hg : ∀ y, ∀ c ∈ (blockCSS β C).C_X, g (y + c) = g y) (Ψ₀ : (β × Q → F2) → ℂ) :
-    ∃ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
-      (∀ r j, (R.steps r (2 * j)).U = G.U j ∧ ∃ i, (R.steps r (2 * j + 1)).U = G.W j i) ∧
-      R.HasIdealLaw Ψ₀ fun v => ∑ y with g y = v, ‖G.target Ψ₀ N y‖ ^ 2 := by
-  let o : Record β Q Cp Cb act D → ∀ t, Symp ({b // act t b} × Q) F2 := fun r t =>
-    (noisyStep Pp τp Pb τb decP decB act e t 0 (recX r t) (recZ r t)).out
-  obtain ⟨R, hR, hread⟩ := exists_adaptiveRun' (τp := τp) (τb := τb) C decP decB act e
-    (fun r t => G.gate (o r) t)
-    (fun r t => by
-      obtain ⟨j, rfl | rfl⟩ : ∃ j, t = 2 * j ∨ t = 2 * j + 1 := ⟨t / 2, by omega⟩
-      · rw [gate_even]
-        exact hU j
-      · rw [gate_odd]
-        exact hW j _)
-    (fun t r r' h _ => G.gate_congr fun i hi => by
-      have h1 := h ⟨i, hi.trans t.isLt⟩ hi
-      have h2 : recX r i = recX r' i := by simp only [recX, h1]
-      have h3 : recZ r i = recZ r' i := by simp only [recZ, h1]
-      simp only [o, h2, h3])
-    (fun r y => g (y + Symp.x (G.frame (o r) N)))
-    (fun r y c hc => by rw [add_right_comm]; exact hg _ c hc)
-  refine ⟨R, fun r j => ?_, fun r _ v => ?_⟩
-  · rw [hR, hR]
-    exact ⟨G.gate_even _ j, _, G.gate_odd _ j⟩
-  · obtain ⟨c, hc, h⟩ := G.exists_regIdeal_eq (o := o r)
-      (steps := regSteps C Pp τp Pb τb act e (R.steps r)) (fun t Ψ => by
-        have h1 : ((regSteps C Pp τp Pb τb act e (R.steps r) t).step) = noisyStep Pp τp Pb τb decP
-          decB act e t (G.gate (o r) t) (recX r t) (recZ r t) := hR r t
-        rw [← onPart_pauli_eq, regIdeal, h1]
-        rfl) Ψ₀ N
+    ∃ (ctrl : Record β Q Cp Cb act D → ℕ → Fin a)
+      (read : Record β Q Cp Cb act D → (β × Q → F2) → V),
+      (∀ (j : ℕ) r r', (∀ i : Fin D, i.val ≤ 2 * j → r i = r' i) → ctrl r j = ctrl r' j) ∧
+      ∀ e : RegLoc β Q Cp Cb S D → Pauli2,
+        (∃ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
+          (∀ r j, (R.steps r (2 * j)).U = G.U j ∧
+            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) ∧ R.read = read) ∧
+        ∀ R : AdaptiveRun Pp τp Pb τb C decP decB act e V,
+          (∀ r, ∀ j < N, (R.steps r (2 * j)).U = G.U j ∧
+            (R.steps r (2 * j + 1)).U = G.W j (ctrl r j)) → R.read = read →
+          R.HasIdealLaw Ψ₀ fun v => ∑ y with g y = v, ‖G.target Ψ₀ N y‖ ^ 2 := by
+  let o := recOut (D := D) Pp Pb decP decB act
+  have ho : ∀ (t : ℕ) r r', (∀ i : Fin D, i.val < t → r i = r' i) → ∀ i < t, o r i = o r' i :=
+    fun t r r' h i hi => recOut_congr Pp Pb decP decB act fun k hk => h k (hk.trans_lt hi)
+  refine ⟨fun r j => G.corr j (extS act (2 * j) (o r (2 * j)) + G.frame (o r) j),
+    fun r y => g (y + Symp.x (G.frame (o r) N)), fun j r r' h => ?_, fun e => ⟨?_, ?_⟩⟩
+  · have h1 := ho (2 * j + 1) r r' fun i hi => h i (by omega)
+    beta_reduce
+    rw [h1 _ (by omega), G.frame_congr fun i hi => h1 i (by omega)]
+  · obtain ⟨R, hR, hread⟩ := exists_adaptiveRun (τp := τp) (τb := τb) C decP decB act e
+      (fun r t => G.gate (o r) t)
+      (fun r t => by
+        obtain ⟨j, rfl | rfl⟩ : ∃ j, t = 2 * j ∨ t = 2 * j + 1 := ⟨t / 2, by omega⟩
+        · rw [gate_even]
+          exact hU j
+        · rw [gate_odd]
+          exact hW j _)
+      (fun t r r' h _ => G.gate_congr (ho t r r' fun i hi => h i hi))
+      (fun r y => g (y + Symp.x (G.frame (o r) N)))
+      (fun r y c hc => by rw [add_right_comm]; exact hg _ c hc)
+    exact ⟨R, fun r j => ⟨(hR _ _).trans (G.gate_even _ j), (hR _ _).trans (G.gate_odd _ j)⟩, hread⟩
+  · intro R hR hread r hr _ v
     subst hD
+    obtain ⟨c, hc, h⟩ := G.exists_regIdeal_eq (o := o r)
+      (steps := regSteps C Pp τp Pb τb act e (R.steps r)) (N := N) (fun t ht Ψ => by
+        have h1 : (R.steps r t).U = G.gate (o r) t := by
+          obtain ⟨j, rfl | rfl⟩ : ∃ j, t = 2 * j ∨ t = 2 * j + 1 := ⟨t / 2, by omega⟩
+          · exact (hR r j (by omega)).1.trans (G.gate_even _ j).symm
+          · exact (hR r j (by omega)).2.trans (G.gate_odd _ j).symm
+        have h2 : o r t = (R.steps r t).out := (R.out_eq_recOut hr ht).symm
+        rw [← onPart_pauli_eq, regIdeal, ← h1, h2]
+        rfl) Ψ₀ le_rfl
     rw [h, hread]
     simp only [sum_filter]
     refine Fintype.sum_equiv (Equiv.addRight (Symp.x (G.frame (o r) N))) _ _ fun y => ?_

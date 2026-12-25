@@ -266,9 +266,9 @@ circuits** (Gottesman `1310.2984v3`, Main Theorem, Sections 3–7). The setting 
 path `Φ` and every choice `e` of the Pauli errors let `run Φ e` be a computation with this noise,
 whose gate in step `t` is one of the `a` words `G (t, i)`. The index `i`, and the readout, may
 depend on the earlier outcomes. If the ideal computation has the outcome law `l` on every record
-(`AdaptiveRun.HasIdealLaw`), then the outcome law of the noisy computation, summed over all records
-and averaged over the noise, differs from `l` by at most `2 ε` in the sum of the absolute values,
-that is by at most `ε` in total variation distance.
+that the noise can cause (`AdaptiveRun.HasIdealLaw`), then the outcome law of the noisy computation,
+summed over all records and averaged over the noise, differs from `l` by at most `2 ε` in the sum of
+the absolute values, that is by at most `ε` in total variation distance.
 
 The restrictions are those of `constant_overhead_word_output`, except the last one. The hypothesis
 `HasIdealLaw` says that the gates correct the logical Pauli operators of the Bell outcomes.

@@ -117,9 +117,9 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 | Main theorem | Clifford + `T` words of length at most `K n²`, with a factory for each of the `a` possible gates of a step: `α < 1/2` and `(c + 1644 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_word_output` |
 | Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
-| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record | `ConstantOverheadProtocol.constant_overhead_word_law` |
+| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record that the noise can cause | `ConstantOverheadProtocol.constant_overhead_word_law` |
 | Section 6 | Every circuit of Hadamard, `T`, `T†` and controlled-NOT gates on encoded qubits compiles into teleported gates with corrections | `MagicRealize.IsEncoder.exists_compiled` |
-| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance | `ConstantOverheadProtocol.constant_overhead_universal_law` |
+| Main theorem | The outcome law of every such circuit with `N + 1 ≤ A W^β` gates on `W` qubits, within `ε` in total variation distance. One controller, which knows only the outcomes, chooses the gates for all noises | `ConstantOverheadProtocol.constant_overhead_universal_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
