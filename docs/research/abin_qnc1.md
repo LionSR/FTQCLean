@@ -388,6 +388,24 @@ classical-input/classical-output Clifford+CCZ circuit.
   3. **Markovian noise.** ABIN's adversary is taken to act afresh each step; ACLNP's faults are
      superoperators per layer.
   4. **o(1) width term.** The `(WD/ϵ_L)^{o(1)}` term of (I1) is `n^{o(1)}`, which is harmless.
+- **Prior claim (Ahn 2004).** ACLNP footnote 3: "A similar result was claimed in [Ahn04] without
+  a complete proof. We have not been able to verify the correctness of their work." The entry is:
+  C. S. Ahn, "Extending quantum error correction: new continuous measurement protocols and
+  improved fault-tolerant overhead", PhD thesis, Caltech 2004 (DOI 10.7907/THD5-A335).
+  - The thesis PDF is only on Caltech hosts, which are blocked here, so it was **not read**.
+  - From search-engine summaries of the Caltech abstract (paraphrase, unverified): with
+    topological codes "the required blowup in depth of a noisy circuit performing a
+    fault-tolerant computation can be reduced to a factor of O(log log L)". The table of
+    contents reportedly includes a "Fault-tolerant fanout" section on fault tolerance without
+    fast classical computation.
+  - ACLNP's related-work paragraph credits Ahn's fanout gadget. It says that Ahn "did not justify
+    what to do when the injection fails" and "did not show how to prepare logical states in low
+    depth".
+  - Nothing found states anything about QNC¹, log-depth circuits or circuits without fresh
+    qubits.
+  - If Ahn's `O(log log L)` blow-up were proved and compatible with ABIN's model, the same
+    argument as Theorem 3.1 would give `n^{O(log log n)}`. Since ACLNP could not verify it, it is
+    not used here.
 - **What remains open:** `QNC¹ ⊆ Noisy[poly]`. That needs `D̃ = O(D + log n)`, i.e. a
   teleported-gate layer of constant depth instead of ACLNP's `τ = polylog n_L` ("We use the
   factories and gate gadgets of Proposition 4.8 at code block length n_L … τ = polylog n_L the
