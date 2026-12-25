@@ -28,6 +28,23 @@ and none of this has been refereed.
    (Luo's argument there rests on another preprint); targets on several qudits that are Weyl
    eigenvectors but not stabilizer states; Luo's reduction of general targets to one qudit.
 
+0a. **The worst-case noise that makes every one-qubit gate a mixture of Clifford gates is exactly
+   `(5 − 2√2)/8 ≈ 27.1%`.** `Clifford.WorstCaseNoise.thetaTilde_eq` (Clifford/NoisyGates/
+   WorstCaseNoise, WorstCaseNoiseUpper): Buhrman–Cleve–Laurent–Linden–Schrijver–Unger
+   (quant-ph/0604141v2, §5 "Worst case noise") define `θ̃ = sup_{U ∈ SU(2)} p_U`, where `p_U` is the
+   least `p` such that `(1−p)UρU† + pE(ρ)` is a mixture of Clifford unitaries for some operation `E`,
+   prove `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ (3/4)θ̂ ≈ 34%`, and leave the precise value open. Lower bound
+   (`le_thetaTilde`, `le_pU_U₀`): attained at the rotation by `2π/3` about `(√2,0,−1)/√3`, for every
+   completely positive `E`, by a Choi functional nonnegative on CP maps, equal to 4 on `U₀` and at most
+   `3/2 + √2` on every Clifford unitary. Upper bound (`pStar_mem_admissible`): for every `U`, with
+   `h = cos²(π/8)`, `h·q` (`q` the unit quaternion of `U`) is a mixture of at most six of the 48
+   binary-octahedral quaternions (the 288-cell has inradius `h`), by a two-cell certificate after
+   sorting the coordinates; Jensen's inequality then gives an explicit `E`, a mixture of six unitaries,
+   at `p = 1 − h²`. Scope: Clifford operations are Clifford unitaries, as in the source; mixtures of
+   non-unitary or adaptive stabilizer operations are not covered. Printed typo (θ̂ for θ̃):
+   `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
+   (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
@@ -998,22 +1015,6 @@ and none of this has been refereed.
    order argument (an abelian Pauli subgroup has order at most `4·2ⁿ`) that is not formalized.
    A certificate of a known refutation; the positive cases (`n ≤ 6`) and the
    generalized semi-Clifford conjecture (open only for `n = 4`, `k ≥ 5`) are not treated.
-
-17m. **Worst-case noise that makes a one-qubit gate classically simulable: at least 27.1%.**
-   `Clifford.WorstCaseNoise.le_thetaTilde` (Clifford/NoisyGates/WorstCaseNoise): Buhrman–Cleve–
-   Laurent–Linden–Schrijver–Unger (quant-ph/0604141v2, §5) define `θ̃ = sup_U p_U`, the least noise
-   `p` such that `(1−p)UρU† + pE(ρ)` is a mixture of Clifford unitaries for some operation `E`, prove
-   `21% ≈ (1−1/√3)/2 ≤ θ̃ ≤ 34%` and leave its value open. Here `θ̃ ≥ (5−2√2)/8 ≈ 27.1%`, attained at
-   the rotation by `2π/3` about `(√2,0,−1)/√3` (`le_pU_U₀`), for every completely positive `E`, by a
-   Choi functional nonnegative on CP maps that equals 4 on `U₀` and at most `3/2 + √2` on every
-   Clifford unitary. The matching upper bound has a complete paper proof
-   (`docs/research/bcllsu06-upper-bound.md`, not yet in Lean; refereed with no error,
-   `referee_bcllsu06_upper.md`), so `θ̃ = (5−2√2)/8`
-   exactly: with `h = cos²(π/8)`, `h·q` lies in the convex hull of the 48 binary-octahedral unit
-   quaternions (the 288-cell, inradius `h`) for every unit quaternion `q`, by an explicit
-   two-cell certificate; Jensen's inequality then gives a CPTP `E` with
-   `(1−p)Ad_q + pE` a mixture of Clifford rotations at `p = 1 − h²`. Lean is under way. Their Clifford operations are unitary; mixtures of
-   non-unitary stabilizer operations are not covered. Printed typo: `docs/paper-gaps/bcllsu06_theta_tilde.md`.
 
 17e. **The cubic code's generalized energy barrier (Temme): logarithmic lower bound, and
    logarithmic walks for a new family of planar logical operators.**
