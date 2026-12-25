@@ -1,0 +1,227 @@
+# The cultivation check at circuit level under memoryless coherent noise
+
+Status: research note, written before formalization. It complements
+`docs/research/cultivation_coherent.md` and `FTQCLean/FT/CultivationCoherent.lean`, which bound
+the check stage with an abstract transversal check and a bath; neither is changed here.
+
+* **(proved)** marks a Lean theorem of this library.
+* **(argued)** marks a short paper argument given here.
+* **(to check)** marks an open point.
+
+## 0. Question and answer
+
+**Question.** In cultivation, the check `M = H_XY^{⊗n}` is measured by a circuit:
+`T†^{⊗n}`, then a measurement of `X^{⊗n}` through an ancilla fan-out, then `T^{⊗n}`. Coherent
+faults between the `T` layers become non-Pauli. Fan-out faults become hooks. Does the
+weight-based fault-distance argument survive?
+
+**Answer.** Yes, if fault distance is counted in the algebra the library already uses:
+`Cultivation.checkSpan M S`, the operators supported on `S` together with those operators
+times `M` **(argued)**. Pauli-specific counting, or the Clifford proxy `T → S`, is not enough.
+Whether the published `d = 3` circuit has distance 3 in this count is a finite check that I
+have not done **(to check)**.
+
+1. **Faults between `T` layers.** A fault `D` on a set `A` of sites, conjugated through
+   layers of single-qubit gates, stays supported on `A` with the same norm. It therefore lies
+   in `checkSpan M A`, as does its expansion in Paulis on `A`. In that expansion there are at
+   most `4^{|A|}` terms, each coefficient at most `‖D‖`.
+2. **Hooks.** In the `X`-frame, a fan-out fault on the ancilla gives `X_B` on the data
+   qubits `B` that follow it. Back in the original frame it is
+
+   `T^{⊗B} X_B T†^{⊗B} = H_XY^{⊗B} = M · H_XY^{⊗Bᶜ}`,
+
+   using `T X T† = (X + Y)/√2 = H_XY` and `H_XY² = 1`. Hence
+   `H_XY^{⊗B} ∈ checkSpan M B ∩ checkSpan M Bᶜ`. **A hook counts as `min(|B|, n − |B|)`
+   sites.** It is not a Pauli: it is the superposition of the `2^{|B|}` Paulis
+   `X_C Y_{B∖C}`. The proxy `S X_B S† ∝ Y_B` keeps only one of them. So the proxy's fault
+   distance does not imply the true circuit's.
+3. **Logical errors before the last check are erased.** In the code space the accepted check
+   is the projector onto the magic state. A logical error that occurs before a check is
+   projected back onto `|m̄⟩`, and only lowers the acceptance. This is the content of the
+   library's `Cultivation.run_postselect` **(proved)**: with faults in `checkSpan M S`,
+   `|S| < d`, the code-space part after a final `+1` check is a multiple of `proj M ψ`.
+
+So for `n = 7` a single fan-out fault can have `min(|B|, 7 − |B|) = 3 = d`. For example, a
+fault after the third or fourth target of a single fan-out chain. Such a fault is outside the
+hypothesis `|S| < d` of `run_postselect`. The construction of Gidney, Shutty and Jones checks
+twice ("double checking") and uses a specific circuit. Whether every single fault lands in
+`checkSpan M S` with `|S| ≤ 2` **(to check)** must be read off their circuit.
+
+## 1. What the library already proves, and what is missing
+
+* **`CultivationCoherent.stage_bound`** **(proved)**.
+  * Its setting: single-site slots, faults in `checkSpan`, hook faults as "operator on the
+    site times `M`", ideal check projectors, and any bath.
+  * Its conclusion: the normalized accepted output is within
+    `C(L, d) (2eq)^d / (1 − ((1 + q)^L − 1))` of a correct output.
+  * It needs `(1 + q)^L − 1 < 1`, that is `L q ≲ ln 2` for the **whole stage**. That is
+    necessary with a bath: `CoherentNoThreshold` shows that long postselected stages can
+    accept only failing runs.
+* **Not covered there:**
+  * the circuit-level check (§0);
+  * misreported outcomes;
+  * size-independence: a bound that stays valid for many rounds, with only a per-round
+    condition.
+* **`MemorylessPostselection.memoryless_bound`** **(proved)**.
+  * Without a bath, it bounds the accepted error **multiplicatively**, with per-round
+    hypotheses `η ≤ 1/32` and `M (16η)^d ≲ 1`, for any number of rounds.
+  * It is instantiated for the repetition code (`RepetitionCircuit`) and has the general
+    stabilizer machinery (`StabilizerSectors`).
+  * But it assumes good rounds of the form `S ⊗ 1`, so it does not yet cover a check.
+
+The combination is new as far as I can tell: a memoryless, multiplicative bound for a
+cultivation stage with the check at circuit level.
+
+## 2. The target theorem
+
+**Stage.** The `[[7,1,3]]` color code with `M` repetitions of:
+
+1. the check circuit of §0, postselected on `+1`;
+2. a stabilizer round, postselected on trivial syndrome.
+
+The input is `|m̄⟩` up to an error of amplitude `ε₀`.
+
+**Noise.** It is memoryless. Each location is `G_ℓ + D_ℓ`, where `D_ℓ` acts on the
+location's support with `‖D_ℓ‖ ≤ q`. Readouts carry misreports as in `RepetitionCircuit`.
+
+**Constants.** `L` is the number of locations per repetition. `T` is the largest number of
+Pauli terms per location: 4 for one site, 16 for two. Then `η = 4 T L q` and `ν = 1`. The
+distance is `d_f`, the fault distance of one repetition counted in `checkSpan` sites with
+fault units (§0). It is `3` if the finite check of §0 succeeds.
+
+**Target (conjecture).** If `η ≤ 1/32`, then the accepted unnormalized output `v` satisfies
+
+`‖(Π_0 − Π_m̄) v‖ ≤ C · (M (16η)^{d_f} + ε₀ · (16η)^{?}) · ‖Π_0 v‖`,
+
+with `C ≈ 4 c₁ (d_f + 4)`. The accepted infidelity is the square:
+`O(M² (TLq)^{2 d_f})`, which is `p^{d_f}` per repetition for `p = q²`. Coherent addition
+gives `M²` in place of `M`.
+
+**Comparison with `stage_bound`.** That bound needs `L_total q ≲ 1`. This one needs only
+`L q ≲ 1/(128 T)` per repetition, and degrades linearly in `M`.
+
+## 3. What is missing, in order
+
+* **(E1) Slice-dependent good parts** (≤ 300 lines; next after this note).
+  * In the magic basis, a check repetition acts on the code sector as `1 ⊕ 0`.
+  * In a junk sector `s` with `2 jw(s) < d`, it acts as `π_s` on syndromes, times a diagonal
+    logical operator (`H_XY` up to a sector phase).
+  * So the good part has a different graded operator `S^{(i)}` on each logical slice `i`.
+    `GradedLeakage.slice_run` and Lemma 3 must allow this; only the `i₀` slice needs
+    `IsGood`.
+* **(E2) The code-sector measure** **(to check)**.
+  * `memoryless_bound` controls `l1 (qv i₀ ·)` over all sectors.
+  * Its second term has exponent `⌈(d+1)/2⌉ = 2` for `d = 3`: junk of weight about `d/2`
+    whose logical label is ambiguous.
+  * For `Π_0`, only the `M (16η)^d` term should remain. This needs a refined bootstrap.
+* **(E3) The frame action of `M`.**
+  * `M` normalizes the self-dual, doubly even stabilizer. It maps the syndrome space `s` to
+    `π(s)` and preserves junk weight.
+  * `M dec(s) M† = dec(π s) N_s`, with `wt N_s ≤ 2 jw(s)`. So for `2 jw(s) < d` its logical
+    part is `H_XY` up to a phase, by the argument of
+    `StabilizerSectors.logicalAction_toSymp_eq_zero_of_lt`.
+  * About 250 lines.
+* **(E4) The hook enumeration** of §0, for the actual circuit.
+  * It needs the circuit written down: fan-out order, double checking.
+  * It is decidable for `n = 7` without `native_decide`, using `checkSpan` membership of
+    `H_XY^{⊗B}`.
+  * This is the step that decides whether `d_f = 3` at circuit level.
+* **(E5) Misreports in the check.** A misreported `+1` keeps a `−1` component. In the
+  configuration expansion this is a fault term `m Π_−`, with `Π_− = (1 − M)/2 ∈ checkSpan M ∅`.
+  So it counts as a fault unit on no site, which seems too cheap. In `checkSpan` terms it
+  should cost one unit with empty support **(to check that the count stays right)**.
+
+## 4. Literature (checked for this note)
+
+* **C. Gidney, N. Shutty, C. Jones,** arXiv:2409.17595. Numerical; depolarizing circuit
+  noise; Clifford proxy for `T`. No coherent-noise analysis. The existing note says the same.
+* **arXiv:2603.18457.** Coherent and non-Pauli circuit noise, numerical. Cultivation on the
+  `d = 3` color code with a double logical-`H` check, using an `S`-state proxy. It finds
+  coherent errors worse than their twirls in early cultivation.
+* **QuasiStim, arXiv:2610.15975.** Numerical; reports that Pauli twirling underestimates the
+  cultivation logical error rate under coherent rotations.
+* **Hardware experiments** (e.g. arXiv:2512.13908, arXiv:2611.00404, and the Google Willow
+  cultivation experiment). They certify the accepted fidelity by kickback tomography. In one
+  case the support is only numerical: the tomography circuit has distance 2.
+* The existing note lists further papers read in full (2610.06828, 2611.04909, 2003.03049,
+  1410.7808, 2410.07327) and finds no theorem bounding the accepted magic-state error under
+  coherent noise.
+
+**Novelty.** Neither search found a rigorous bound on cultivation's accepted error under
+coherent noise, apart from this library's `CultivationCoherent.stage_bound` (abstract check,
+size-limited). A memoryless multiplicative bound with the check at circuit level would be new.
+Its scaling, amplitude `q^{d_f}`, is the expected one; the content is the rigorous,
+size-independent, circuit-level form. The hook observation of §0 is a statement about how to
+count, not a claim about a defect in the published circuit. It becomes a finding only if (E4)
+fails for that circuit.
+
+## 5. The published `d = 3` check: exact single-fault enumeration
+
+**The circuit.** It is `make_chunk_d3_double_cat_check` in
+`src/cultiv/_construction/_cultivation_stage.py` of github.com/Strilanc/magic-state-cultivation,
+read verbatim. The repository version uses `S_DAG … S` (the Clifford proxy). The `T` version is
+the same circuit with `T† … T`, as the caption of Figure 7 of arXiv:2409.17595 prescribes.
+* Data qubits `0,3,5,7,8,10,11`. Partners `1,2,4,6,9,12`, prepared in `|+⟩`. Data `10` has no
+  partner.
+* Forward half: `CX 1 0 9 8 6 7 4 5 2 3 12 11`, `CX 3 1 5 6 9 12`, `CX 5 3 9 10`, `CX 5 9`,
+  `MX 5`.
+* Then `RX 5` and the time-reversed half. The partners are measured in `X`.
+* The double check is the forward half followed by its time reverse. The partners act as
+  flags. Every outcome is postselected on `+1`.
+
+**The computation.** `postselection-scripts/gsj_d3_check.py` and `gsj_d3_twofault.py` do an
+exact state-vector computation on 13 qubits.
+* **Input:** the encoded magic state, the `+1` eigenvector of `(G X G†)^{⊗7}` in the code,
+  for `G = T` or `S`.
+* **Ideal circuit:** it accepts with amplitude 1 and returns the input.
+* **Faults:** every single Pauli fault is injected, 702 in all. These are `X, Y, Z` on every
+  qubit after every layer (which covers idles), and all 15 two-qubit Paulis after every CNOT.
+  Faults on a qubit just measured are skipped.
+* **Analysis:** the accepted output is decomposed by syndrome. Each syndrome component is
+  decoded with the least-weight representative, which has weight at most 1 per Pauli type.
+  The script flags a wrong logical state in a sector of junk weight at most 1.
+
+**Result.**
+* **S proxy:** 0 of 702 single faults leave a wrong logical state in a sector of junk weight
+  `≤ 1`.
+* **`T` circuit:** 32 do. All are `X` faults in the middle of the check on data `3`, data `5`
+  or partner `9`, including on the two-qubit gates (e.g. `X3` after `CX 3 1 5 6 9 12`).
+* **Mechanism:** the fault spreads through a partner. For example, `X3` mid-check propagates
+  as `CX 3→1` then `CX 1→0` to `X_0 X_3` on the data. In the `X`-frame it is invisible to
+  the check and to the flags. The final `T` layer turns it into `H_XY,0 H_XY,3`, a weight-2
+  non-Pauli operator. The proxy instead turns it into `Y_0 Y_3`. With the least-weight
+  correction, `Y_0 Y_3` completes to a `Ȳ`-type logical, which fixes the proxy's state
+  `S|+⟩`. The `T` circuit also produces `X_0 X_3`, which completes to `X̄`, and that does
+  not fix `T|+⟩`.
+* **Explicit two-fault failure** (`gsj_d3_twofault.py`): an `X` on data `3` after the second
+  CNOT layer of the forward half, then an `X` on data `7` after the check. The ideal
+  stabilizer round accepts this with code-space component `0.354 |m̄⟩ + 0.354 |wrong⟩`, so
+  the accepted infidelity is `1/2`. With `S` in place of `T`, no Pauli on any data qubit after
+  the check gives any wrong-logical component.
+
+**What this means.** In `checkSpan` counting each of these single faults costs 2 sites. That
+is allowed **before** a later check, since `run_postselect` needs `|S| < d = 3`, and the next
+check would erase the error. But when this double check is the **last** check, one more fault
+after it completes a logical. So:
+* **A stage that ends with this `d = 3` check has fault distance 2** for the magic state in
+  the `T` circuit. Examples are the `d = 3` cultivation of hardware experiments, followed by
+  stabilizer rounds or escape.
+* **The `S` proxy shows 3.** The proxy's distance depends on the specific Pauli `Y_0 Y_3`,
+  which the `T` gate does not produce.
+* **The mechanism is not specific to coherent noise.** A stochastic `X` fault followed by the
+  real `T` layer gives the same superposition, so the `p²` term exists under depolarizing
+  noise with real `T` gates.
+
+**Caveats.**
+* **The `d = 5` protocol.** There, the last check is `make_chunk_d5_double_cat_check`. Errors
+  before it are erased (§0, point 3). Whether the `d = 5` check has the analogous defect
+  (single faults acting as weight `≥ 2` operators that a further 2 or 3 faults complete to
+  a logical) is not checked. It needs 30+ qubits, so a Pauli-frame computation with the
+  final `T`-layer expansion is needed rather than a state vector.
+* **Consistency with GSJ's numerics.** At `p = 10⁻³` a `p²` term with a small coefficient can
+  coexist with their Figure 13 ratio `T ≈ 2 × S` at `d = 3`. Their Assumption 3.1 warns that
+  the proxy "will clearly break if the noise strength is made substantially lower". The
+  finding is consistent with that warning and gives a concrete mechanism. It is not a claim
+  that their reported numbers are wrong.
+* **What the experiments ran.** I have not checked whether hardware experiments used exactly
+  this circuit with `T` gates.

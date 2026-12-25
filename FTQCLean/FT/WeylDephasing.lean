@@ -67,9 +67,12 @@ structure WeylSystem (𝒜 H : Type*) [Ring 𝒜] [Algebra ℂ 𝒜] [StarRing �
   star_W : ∀ f, star (W f) = W (-f)
   W_zero : W 0 = 1
 
-/-- **A quasi-free state**: `ω(W(f)) = exp(-Re⟨f, T f⟩ / 4)`. -/
+/-- **A quasi-free functional**: a linear functional with `ω(W(f)) = exp(-Re⟨f, T f⟩ / 4)`.
+Positivity of `ω` is not assumed and no theorem here uses it; a quasi-free state is a positive one.
+No Weyl system with `H ≠ 0` is constructed in the library: such a system needs an algebra that is
+neither commutative (for `Im⟨f, g⟩ ≠ 0`) nor finite-dimensional. -/
 structure QuasiFree (S : WeylSystem 𝒜 H) where
-  /-- the state, a linear functional -/
+  /-- the functional, linear and not assumed positive -/
   ω : 𝒜 →ₗ[ℂ] ℂ
   /-- the covariance operator, `coth(β ω / 2)` for a thermal state -/
   T : H →ₗ[ℂ] H

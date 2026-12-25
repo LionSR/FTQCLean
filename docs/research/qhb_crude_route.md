@@ -460,7 +460,7 @@ python-flint `fmpq`, Bland's rule).
 - *Certificates.* The Farkas vector converts exactly into the library's format: `wB_j ≤ 0` for
   `j ≥ d`, `wS ≥ 0`, `w_0 > 0`, `w_i ≥ 0`. `check_certificate` verifies this in integers.
 - *Size.* The certificates are small: at most 9 digits at `t = 6`, compared with 38 digits from
-  the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t6.json`.
+  the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t9.json` (at most 11 digits at `t = 9`).
 - *Lean.* Per `t`, they fit `QCode.not_distGE_of_shadowLP_le` and `decide` as in
   `HammingFive`. The `t = 2` certificate is exactly the library's `n = 10` one.
 
@@ -529,11 +529,150 @@ exact).
   the Bell state alone; it needs the pair `(A, B)`. The target is therefore the `K = 2` linear
   program itself (§12 (1)–(2)): a family of dual certificates for every `t`.
 
+**(6) A closed-form dual certificate for every `t`** (`qhb/rains_closed_form.py`).
+- *Structure of the exact certificates* (relaxed LP, `t ≤ 9`):
+  - `w_i = 0` exactly for `2t ≤ i ≤ n`, and `w_i > 0` for `i < 2t`;
+  - `wB` is supported on `j ≤ 2t`;
+  - `wS` is supported on `{0} ∪ [2, 2t − 1]`.
+- *The resulting product form.* Put `g_B(i) = ∑_j wB_j K_j(i)` and `h(i) = ∑_j wS_j K_j(i)`.
+  The zeros force `g_B − h` to vanish at the even, and `g_B + h` at the odd, integers of
+  `[2t+1, 6t−2]`. Since both have degree `≤ 2t`,
+
+      g_B(i) − h(i) = (β/2) (2i − 5t)      ∏_{k=t+1}^{3t−1} (i − 2k),
+      g_B(i) + h(i) = (β/2) (2i − 15t + 8) ∏_{k=t}^{3t−2} (i − 2k − 1),     β > 0.
+
+  The constants `−5t/2` and `−(15t−8)/2` were read off the exact LP duals for `t ≤ 9`, and
+  `β` is the same in both lines.
+- *Recovering the weights.* `wB_j = 4^{−n} ∑_i g_B(i) K_i(j)` and
+  `wS_j = 4^{−n} ∑_i h(i) K_i(j)`, using `∑_i K_j(i) K_i(l) = 4ⁿ δ_{jl}`. Then
+  `w_i = g_B(i) − (−1)^i h(i) − 2^{n−1} wB_i`.
+- *Exact check.* For **every `t ≤ 80`** this is a valid library certificate for
+  `QCode.not_distGE_of_shadowLP_le` with `r = n − 1`: `wB_j = 0` for `j > 2t`, `wS ≥ 0`,
+  `w_0 > 0`, `w ≥ 0`. It takes seconds and needs no LP. So **Rains holds for every code, impure
+  included, at `n = 6t − 2`, for `t ≤ 80`.**
+- *Hypergeometric structure.* Checked exactly for `t ≤ 20`, with `n = 6t − 2`:
+  - `wS_0 = wB_0/2`, `wS_1 = 0`, `wS_2 = wB_0 (t−1)/(2(3t−1))`,
+    `wS_3 = wB_0 · 3(t−1)/(2(3t−1)(3t−2))`;
+  - `wS_{j+2}/wS_j = (2t−2−j)/(n−j)` for even `j ≥ 2`;
+  - `wS_{j+2}/wS_j = (2t−1−j)(j+1)/((j−1)(n−1−j))` for odd `j ≥ 3`;
+  - `w_1 = w_0 (n−2)/n`;
+  - `w_{i+2}/w_i = (2t−2−i)/(n−i)` for even `i`;
+  - `w_{i+2}/w_i = (2t−1−i)(n−3−i)/(n−1−i)²` for odd `i`.
+- *Binomial form.* For example, `w_{2k} = w_0 · C(t−1, k)/C(3t−1, k)` and
+  `w_{2k+1} = w_1 ∏_{l<k} (t−1−l)(3t−3−l)/(3t−2−l)²`.
+  - Every ratio is positive on the support, and vanishes exactly where the support ends.
+  - So positivity of the whole certificate follows from these recurrences and the base values,
+    which are positive (`w_0 > 0` is a positive multiple of `wB_0 > 0`).
+- *What remains for every `t`.* A proof that the Krawtchouk transforms of the two product
+  polynomials satisfy these closed forms. These are hypergeometric double-sum identities, and
+  the natural tool is Zeilberger/WZ: define `wB`, `wS` by closed forms and verify the
+  transform identity. I have not done it. Its validity is checked exactly for `t ≤ 80`.
+
+**(7) The shadow weights in closed form; what is proved.** Notation as in (6), with
+`(a)_k↓ = a(a−1)⋯(a−k+1)`.
+- **Support and vanishing — proved.**
+  - `deg g_B ≤ 2t`, and `K_j(i)` has degree `j` in `i`, so `wB_j = 0` for `j > 2t`.
+  - `Dp` and `Dm` have the same leading term `2 i^{2t}`, so `deg h ≤ 2t − 1` and `wS_j = 0` for
+    `j ≥ 2t`.
+  - For `i > 2t`: `g_B(i) − (−1)^i h(i)` is `Dm(i)` (even `i`) or `Dp(i)` (odd `i`). Both vanish
+    there, and `wB_i = 0`, so `w_i = 0`.
+- **`w_{2t} = 0`, which also explains the constant `−5t/2` — proved.**
+  - The leading coefficient of `K_j(i)` in `i` is `(−4)^j/j!`. So `wB_{2t} = 2 (2t)!/16^t`.
+  - Then `w_{2t} = Dm(2t) − 2^{n−1} wB_{2t}`.
+  - `Dm(2t) = (4t − c) ∏_{k=t+1}^{3t−1} (2t − 2k) = (c − 4t) 2^{2t−1} (2t−1)!`, where `c` is the
+    constant (here `c = 5t`), while `2^{n−1} wB_{2t} = 2^{2t−2} (2t)!`.
+  - So `w_{2t} = 0` iff `c − 4t = t`, i.e. `c = 5t`.
+- **The constant `−(15t−8)/2`.** By symmetry,
+  `wS_1 = 4^{−n} ∑_i h(i) 3^i C(n,i)(3n − 4i)/(3n)`. So `wS_1 = 0` is
+  `Cov(h(I), I) = 0` for `I ~ Bin(n, 3/4)`. That condition is linear in the constant of `Dp`
+  and fixes it. Its value `15t − 8` is checked exactly for `t ≤ 80` but not derived in closed
+  form.
+- **Closed form of `wS`** (exact for every `t ≤ 25`):
+
+      wS_{2k}   = (wB_0/2) · C(t−1, k) / C(3t−1, k),
+      wS_{2k+1} = (wB_0/2) · 3k · (t−1)_k↓ / ((3t−1) (3t−2)_k↓).
+
+  - This includes `wS_0 = wB_0/2`, `wS_1 = 0`, the values at `j = 2, 3`, the two-step ratios of
+    (6), and `wS_j = 0` for `j ≥ 2t`.
+  - Every term is `≥ 0`, so **`wS ≥ 0` follows once this closed form is proved.**
+  - The `w` family has the same even part, `w_{2k} = w_0 C(t−1, k)/C(3t−1, k)`. I have sent
+    this to the session working on it.
+- **Proof route, not finished.** It remains to show `∑_j wS_j K_j(i) = h(i)` for all `i`.
+  - Write `1/C(3t−1, k) = 3t ∫₀¹ x^k (1−x)^{3t−1−k} dx`, and similarly for the odd part.
+  - The `wS` generating functional becomes an integral of a constant-term extraction:
+    `∑_k C(t−1, k) λ^k K_{2k}(i) = [y^0] (1+3y)^{n−i} (1−y)^i (1 + λ y^{−2})^{t−1}`.
+  - The identity then reduces to evaluating `∫₀¹ (1−x)^{2t} [y^{2t−2}] G_i(y) (x + (1−x) y²)^{t−1} dx`
+    against the product form of `h`.
+  - Alternatively, use a Zeilberger recurrence in `i` for the single sum `∑_k (closed form)·K_{2k}(i)`,
+    with Maxima's `zeilberger` package (now installed here), and compare with the explicit
+    polynomial. I have not completed either.
+
+**(8) Proof of the shadow weights for every `t`** (`qhb/rains_wS_proof_check.py`). This uses
+the residue method of the tcount session's proof of the `w` family (`docs/research/rains_w_family.md`,
+branch `claude/tcount-lower-bounds-lean`, 63973b46), with the same notation.
+- *Claim.* Put `u_j = 2^{n−1} wS_j`. Then
+  - `u_{2k} = 2^{2t−1} (3t−1−k)!/(t−1−k)!` and `u_{2k+1} = 2^{2t−1} · 3k (3t−2−k)!/(t−1−k)!`
+    for `0 ≤ k ≤ t−1`;
+  - `u_j = 0` for `j ≥ 2t`.
+  This is the closed form of (7), using `2^{n−1} wB_0 = v_0 = 2^{2t}·t·(3t−1)!/t!`. By Krawtchouk
+  inversion, it is equivalent to
+
+      (II)  ∑_j u_j K_j(i) = 2^{n−1} h(i) = 2^{n−2} (Dp − Dm)(i)   for 0 ≤ i ≤ n.
+
+- *Left side.* Write `u_j = 2^{2t−1} (2t−1)! c_{2t−j}`. Then
+  `c_{2l} = l C(2t−1+l, l)` and `c_{2l+1} = 3(t−1−l) C(2t−1+l, l)`.
+  - From the series `∑ l C(2t−1+l, l) x^l = 2t x (1−x)^{−2t−1}` and
+    `∑ (t−1−l) C(2t−1+l, l) x^l = ((t−1) − (3t−1) x)(1−x)^{−2t−1}`:
+    `∑_r c_r z^r = P_u(z) (1−z²)^{−2t−1}`, with `P_u(z) = 2t z² + 3(t−1) z − 3(3t−1) z³`.
+  - So `LHS/2^{2t−1} = (2t−1)! [z^{2t}] P_u(z) (1+3z)^{n−i} (1−z)^{i−2t−1} (1+z)^{−2t−1}`.
+  - With `z = −s/(4+3s)` this becomes
+    `(2t−1)! 2^{6t−5} Res_s R_u(s) (1+s)^{i−2t−1} u^{−2t−1}`, where `u = s(2+s)` and
+    `R_u(s) = P_u(z)(4+3s)³`.
+- *Right side, separately for `Dm` and `Dp`.* Put `F = (1+s)^{i−2t−1}` and `η = u^{−2t}`. From
+  the w-family proof's Step 5:
+  - `Dm = 2^{2t}(2t−1)! Res (2i − 5t) F η`;
+  - `Dp = 2^{2t}(2t−1)! Res (2i − 15t + 8)(1+s) F η`.
+  - Use `iF = (1+s)F' + (2t+1)F`, `i(1+s)F = (1+s)((1+s)F)' + 2t(1+s)F`,
+    `((1+s)η)' = u^{−2t−1}(u − 4t(1+s)²)`, and integrate by parts. Then
+    `Dm = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_m` and `Dp = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_p`,
+    where
+
+        Q_m = −2(u − 4t(1+s)²) + (2 − t) u,
+        Q_p = (1+s) (−2(u − 4t(1+s)²) + (8 − 11t) u).
+
+    (`Q_m + Q_p` is the `Q` of the w-family proof.)
+- *Conclusion.* (II) is equivalent to `Res F u^{−2t−1} (R_u − 4(Q_p − Q_m)) = 0`. A direct
+  expansion gives
+
+      R_u(s) = 4(Q_p − Q_m)(s) = (48 − 48t) s + (72 − 64t) s² + (24 − 12t) s³
+
+  identically in `s` and `t` (sympy, symbolic). So (II) holds for every `t` and every `i`. ∎
+- *Consequences.*
+  - Every `u_j ≥ 0`, so **`wS ≥ 0`**.
+  - `wS_1 = 0`, and the constant `−(15t−8)/2` is now derived: it is the value for which (II)
+    holds.
+- *Checks.* The closed form of `u_j` agrees with the definition, exactly, for `t ≤ 20`. The
+  binomial series are checked exactly, and the cubic identity symbolically.
+
+**Theorem (Rains for every qubit code at `d = 2t + 1`, impure included), on paper.** No
+`((n, K, 2t+1))` code with `K ≥ 2` exists for `n ≤ 6t − 2`. The proof assembles four parts:
+- the closed-form certificate of (6), valid by (7) (support and vanishing), (8) (`wS ≥ 0`) and
+  the tcount session's `w`-family proof (`w ≥ 0`, `w_0 > 0`, `2^r wB = v`);
+- `QCode.not_distGE_of_shadowLP_le` with `r = n − 1` applied to a `K = 2` subcode;
+- shorter lengths by the referee session's padding lift. Tensoring with `|0⟩` maps the
+  enumerators to `A(x+y)^m`, `B(x+y)^m` and `S(2y)^m`. A certificate at `N` then becomes one at
+  `N − m`, with weights `ω_l = ∑_k C(m, k) w_{l+k} ≥ 0`, `wS'_l = 4^m wS_{l+m} ≥ 0`, and
+  `wB'_l = 2^m ∑_k C(m, k) wB_{l+k}`, which is `0` for `l ≥ d`.
+
+This settles the impure case of Rains' Theorem 15, the dependency shared with Zhang–Chen, once
+both proofs are refereed.
+
 **Status.**
-- Rains for impure codes is proved, by exact certificates, for `t ≤ 9`, at `n = 6t − 2`; this
-  covers all `n` only once the lengthening lemma for `QCode` is proved.
-- For every `t`, the target is a family of dual certificates for the `K = 2` program (§12 (2)).
-  The Bell-form `K = 1` route does not work for impure codes (§12 (5)). This is open.
+- Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
+  at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
+- For every `t`: proved on paper (§12 (8) and the Theorem after it), with the `w` family from the
+  tcount session. Not yet refereed. The Bell-form `K = 1` route does not work for impure codes
+  (§12 (5)).
 
 ## 13. Lean interface: the parity form of Lemma 5 (shared by Stages 2–5)
 
@@ -589,3 +728,120 @@ So §7 (`t ≥ 60`) applies to `E` unchanged. Numerically `E/E_old ≤ 0.7545` (
   - redo Step 3 for `E` within each parity class (`s → s + 2` keeps the parity). This avoids
     `Γ`, but needs a bound on `Pe(s+2, q')/Pe(s, q)` and `Po(s+2, q')/Po(s, q)`.
   The second is recommended for Lean. It is not yet worked out here.
+
+### 13.1 Exact Lean-facing definitions (agreed interface)
+
+All inputs are naturals; values are in `ℝ` (casts implicit). Assume `1 ≤ t`, `6t − 1 ≤ n` and
+`1 ≤ s ≤ 2t`. Then `R ≥ 9t > 0`, `ρ, ρ₀ ≥ 9`, and every denominator is positive. There is no
+`√`, no `Γ` and no real power. E is a rational function of `(t, n, s)`.
+
+```
+w N k     := 3^k * N.choose k                              -- ℕ
+R t n s   := 3 * (n - s - t + 1)                            -- ℕ, ≥ 9t
+ρ t n s   := (R t n s : ℝ) / t
+ρ₀ t n    := (3 * (n - t + 1) : ℝ) / t
+ubar t n σ := (t : ℝ) / (3 * n - 5 * σ + 2)
+Λ t n s   := ∏ σ ∈ Ico 1 s, (1 - 4 * ubar t n σ)
+-- parity split, s = 2m or s = 2m + 1:
+F t n s   := if Even s then t.descFactorial m / R^m  else t.descFactorial (m+1) / R^(m+1)
+q t n s   := if Even s then (t - m : ℝ) / R           else (t - m - 1 : ℝ) / R
+P t n s   := if Even s then ∑ j ∈ range (m+1), (s+1).choose (2j)   * q^j
+                       else ∑ j ∈ range (m+1), (s+1).choose (2j+1) * q^j
+Bb t n s  := 2^s * w (n-s) t * ρ/(ρ-1) * F * P
+E t n s   := w n t * ρ₀/(ρ₀-1) * Bb t n s / (w (n-1) t * Λ t n s)^2
+```
+
+- *Natural subtraction.* `n − s − t + 1`, `t − m` and `t − m − 1` are all `≥ 0` in this range.
+  So writing them in `ℕ` and casting agrees with the real-valued expression.
+- *Square-root forms.* These are only needed if Stage 4 prefers them:
+  - `Pe(s, q) = ((1+√q)^{s+1} + (1−√q)^{s+1})/2 ≤ (1+√q)^{s+1}`;
+  - `Po(s, q) = ((1+√q)^{s+1} − (1−√q)^{s+1})/(2√q) ≤ (1+√q)^{s+1}/(2√q)` for `q > 0`.
+  The polynomial forms above are exact and tighter, so use them.
+
+**Checks for exactly this `E`, in exact rationals** (`qhb/crude_E_exact.py`, 7 s):
+- (a) `E t n₀ s < 1` for every `4 ≤ t ≤ 59`, `4 ≤ s ≤ 2t`. The maximum is `0.558822`, at
+  `t = 59`; it increases slowly with `t`, toward about `0.56`.
+- (b) Step 1, discrete: `E t (n+1) s ≤ E t n s` for `1 ≤ t ≤ 30`, `4 ≤ s ≤ 2t` and
+  `n₀ ≤ n < n₀ + 40`. There are no violations.
+- (c) `V · B(s) ≤ E t n s · L(s)²`, i.e. `R(s) ≤ E`, for `t ≤ 14`, `n₀ ≤ n < n₀ + 6` and every
+  `1 ≤ s ≤ 2t`. There are no violations.
+
+**Step 1, on paper, for this `E`.** Use the factor pairing of §7 Step 1, now discrete in `n`:
+- `w(n, t)/w(n−1, t) = n/(n−t)`.
+- `w(n−s, t)/w(n−1, t) = ∏_{i=0}^{s−2} (1 − t/(n−1−i))`.
+- The power of `R` in `F` is `m` (even `s`) or `m + 1` (odd `s`), at least `(s−1)/2`. Pair
+  `R^{−1/2}` with each of the `s − 1` factors, as in §7.
+- `q` decreases in `n`, and `P` has nonnegative coefficients in `q`.
+- `ρ/(ρ−1)`, `ρ₀/(ρ₀−1)` and `1/Λ²` decrease in `n`.
+
+In Lean, the half-power pairing is easiest after squaring, or by grouping two factors of the
+product with one factor `R`.
+
+## 14. Stage 4: a log-free Step 3 within each parity class, for `t ≥ 60`
+
+The target is the Lean `E = QHBStage2.E` at `n₀ = 6t − 1` (by Stage 3's `QHBStep1.E_le_E_n0`,
+`n₀` suffices). The plan: show `E(s+2) ≤ E(s)` for `4 ≤ s ≤ 2t − 2` and `t ≥ 60`, together
+with `E(4), E(5) < 1`. The script is `qhb/crude_step3_parity_arb.py` (arb balls, certified).
+
+**Exact data at `n₀`.** Put `x = s/t`, `e = 1/t`, `δ = s mod 2` and `b = (s + δ)/2` (the `F`
+exponent). Then:
+- `N = n₀ − s = t(6 − x − e)`;
+- **`R = 3(N − t + 1) = 3t(5 − x)` exactly**, and `R' = R − 6`;
+- `q = (t − b)/R`.
+
+**Factor bounds for `E(s+2)/E(s)`.** Each has an elementary proof.
+1. `w(N−2, t)/w(N, t) = (N−t)(N−t−1)/(N(N−1)) ≤ (1 − t/N)² ≤ f₁ := (1 − 1/(6−x))²`.
+2. `R'/(R'−t) · (R−t)/R ≤ 1 + 6/(R'(ρ−1)) ≤ f₂ := 1 + e/12`. This uses `R' ≥ 9t`.
+3. The factor `2² = 4`.
+4. `F_{s+2}(b+1)/F_s(b) = (t−b)/R' · (R/R')^b`. Use `(1 + y)^b ≤ 1/(1 − by)` for
+   `y = 6/R'`, `by < 1`. Then
+   `f₄ := (1 − x/2)/(3(5 − x − 2e)) · 1/(1 − (x + e)/(5 − x − 2e))`.
+5. *The `P` ratio.* First, `q' ≤ q` (since `R ≥ 6(t − b)`), and `P` increases in `q`. So
+   `P(s+2, q') ≤ P(s+2, q)`. From `C(s+3, k) = C(s+1, k) + 2C(s+1, k−1) + C(s+1, k−2)`:
+   - even: `Pe(s+2) = (1+q) Pe(s) + 2q Po*(s)` with `Po* = ∑_j C(s+1, 2j+1) q^j`. Also
+     `q Po* ≤ √q Pe`, since `Pe − √q Po* = (1−√q)^{s+1} ≥ 0`;
+   - odd: `Po(s+2) = (1+q) Po(s) + 2 Pe*(s)` with `Pe* = √q Po + (1−√q)^{s+1}`, and
+     `Po ≥ s + 1`.
+   So `f₅ := 1 + q₀ + 2 min(1, √q₀ + [odd] (1 − a_low)^{s+1}/(s+1))`, where
+   `q₀ = (1 − x/2)/(3(5 − x)) ≥ q` and `a_low` is a lower bound of `√q` on the interval.
+   The `min(1, ·)` is justified by `Pe* ≤ Po`.
+6. `Λ(s+2)/Λ(s) = (1 − 4ū_s)(1 − 4ū_{s+1})`, with `ū_{s+1} = t/(18t − 5s − 6)`. This gives
+   `f₆ := (1 − 4/(18 − 5x − 6e))^{−4}`.
+
+**Monotonicity.**
+- `f₂`, `f₄` and `f₆` increase in `e`; `f₁` and `f₅` do not depend on `e`. So `e = 1/60` covers
+  every `t ≥ 60`.
+- In `x`: `f₁`, the first part of `f₄`, and `f₅` decrease; the second part of `f₄` and `f₆`
+  increase.
+- These are elementary from the formulas, and were also checked numerically on a grid. So on
+  `[x_a, x_b]` the product is at most `dec(x_a) · inc(x_b)`.
+- For odd `s ≥ x_a T`, the exponent `s + 1 ≥ max(6, ⌊x_a T⌋ + 1)` is fixed per interval.
+
+**Certified results (arb):**
+- `E(s+2)/E(s) ≤ 0.96808` (4000 intervals per parity), `≤ 0.97572` (400), `≤ 0.98443` (200),
+  for every `t ≥ 60` and `4 ≤ s ≤ 2t − 2`.
+- *Sanity check.* The pointwise bound is `≥` the exact rational ratio for every
+  `60 ≤ t ≤ 90` (step 5) and every `s`.
+- *Bases.* By the same factor-wise bounds, `E(4) ≤ 0.44533` and `E(5) ≤ 0.35702` for every
+  `t ≥ 60`. Exact values at `t = 60`: `0.4393` and `0.3518`. For `s = 4`:
+  - `F(2) = t(t−1)/R²` decreases in `t`;
+  - `Pe(4, q) = 1 + 10q + 5q²` with `q < 1/15`.
+  For `s = 5`:
+  - `F(3) = t(t−2)/(3375(t−1)²) ≤ 1/3375`;
+  - `Po(5, q) = 6 + 20q + 6q²`.
+  The other factors are monotone in `t`, as in §7 Step 2.
+
+**Conclusion for `t ≥ 60`.** `E(s) ≤ max(E(4), E(5)) < 1` for every `4 ≤ s ≤ 2t`. With Stage 5
+(`4 ≤ t ≤ 59` by `decide`), the bases `s ≤ 3` and Steps 1–2, this gives (★) for every `t ≥ 4`
+in a form that Lean can check.
+
+**Lean estimate for Stage 4** (≤ 800 lines if split as follows):
+- The `P` recurrences and the bounds `q Po* ≤ √q Pe`, `Pe* = √q Po + (1−√q)^{s+1}` in Lean's
+  `P` form. This needs Stage 2's parity identity, `P = Pe` or `Po`. About 200 lines.
+- Factor bounds 1–6 at `n₀`, including `(1 + y)^b ≤ 1/(1 − by)` and `q' ≤ q`. About 250 lines.
+- The interval split: 200 intervals per parity. Each step needs rational bounds for `√q₀` and
+  `(1 − a_low)^{s+1}`, then `norm_num`. As a single generated file that is 400 `norm_num`
+  goals. About 200 lines of driver plus generated data; compile time is the risk.
+- Bases `E(4)`, `E(5)` for `t ≥ 60`. About 100 lines.
+
+Total about 750 lines plus generated data.

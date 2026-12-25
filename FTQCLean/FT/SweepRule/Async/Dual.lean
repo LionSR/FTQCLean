@@ -89,6 +89,13 @@ theorem decoded₂_of {Φ Ψ : Finset (Loc₂ T L)} {t : ℕ}
   refine ⟨dual C, fun c hc => (card_dualCell c (k := 3) rfl).1 (hC _ hc), ?_⟩
   rw [← dual_boundary, h, h1, dual_add, dual_dual, boundary_dual]
 
+/-- The expectation for the law of `F x`. -/
+theorem sum_mapLaw_mul {X : Type} [Fintype X] (F : X → Finset (Loc T 4 L)) (Q : X → ℝ)
+    (H : Finset (Loc T 4 L) → ℝ) : ∑ Ψ, mapLaw F Q Ψ * H Ψ = ∑ x, Q x * H (F x) := by
+  simp only [mapLaw, sum_mul, ite_mul, zero_mul]
+  rw [sum_comm]
+  exact sum_congr rfl fun x _ => by rw [sum_ite_eq, ite_eq_left (mem_univ _)]
+
 open Classical in
 /-- One sector of the joint law. -/
 theorem sum_sector_eq {P : Finset (Loc₂ T L) → ℝ} (q : ℝ) (f : Loc T 4 L ↪ Loc₂ T L)
@@ -97,19 +104,13 @@ theorem sum_sector_eq {P : Finset (Loc₂ T L) → ℝ} (q : ℝ) (f : Loc T 4 L
       faultWeight (fun _ => q) ω.1 * P ω.2 =
     ∑ ω : Finset (Act T 4 L) × Finset (Loc T 4 L) with ¬ G ω.1 ω.2,
       faultWeight (fun _ => q) ω.1 * mapLaw (restrict f) P ω.2 := by
-  have key : ∀ (X : Type) [Fintype X] (F : X → Finset (Loc T 4 L)) (Q : X → ℝ)
-      (H : Finset (Loc T 4 L) → ℝ), ∑ Ψ, mapLaw F Q Ψ * H Ψ = ∑ x, Q x * H (F x) := by
-    intro X _ F Q H
-    simp only [mapLaw, sum_mul, ite_mul, zero_mul]
-    rw [sum_comm]
-    exact sum_congr rfl fun x _ => by rw [sum_ite_eq, ite_eq_left (mem_univ _)]
   let H : Finset (Loc T 4 L) → ℝ := fun Ψ =>
     ∑ Φ, faultWeight (fun _ : Act T 4 L => q) Φ * if G Φ Ψ then 0 else 1
   have h1 : ∀ x y : ℝ, ∀ c : Prop, (if ¬ c then x * y else 0) = y * (x * if c then 0 else 1) :=
     fun x y c => by by_cases h : c <;> simp [h, mul_comm]
   rw [sum_filter, sum_filter, Fintype.sum_prod_type_right, Fintype.sum_prod_type_right]
   simp only [h1, ← mul_sum]
-  refine Eq.trans (sum_congr rfl fun Ψ _ => ?_) (key _ (restrict f) P H).symm
+  refine Eq.trans (sum_congr rfl fun Ψ _ => ?_) (sum_mapLaw_mul (restrict f) P H).symm
   exact congrArg (P Ψ * ·)
     (sum_faultWeight_comp f (fun _ => q) fun Φ => if G Φ (restrict f Ψ) then 0 else 1)
 
@@ -133,7 +134,7 @@ theorem async_threshold_both : ∃ p₀ > (0 : ℝ), ∃ Δ b L₀ : ℕ, 0 < b 
         ∑ ω : Finset (Loc₂ T L) × Finset (Loc₂ T L) with
           ¬ (Decoded₁ ω.1 ω.2 T ∧ Decoded₂ ω.1 ω.2 T), faultWeight (fun _ => q) ω.1 * P ω.2 ≤
             2 * (M * L ^ 4 * (1 / 2) ^ (L / b)) := by
-  obtain ⟨p₀, hp₀, Δ, b, L₀, hb, h⟩ := async_threshold (d := 4) (by norm_num)
+  obtain ⟨p₀, hp₀, Δ, b, L₀, -, hb, h⟩ := async_threshold (d := 4) (by norm_num)
   refine ⟨p₀, hp₀, Δ, b, L₀, hb, fun L _ hL q hq hq1 p hp hpq M T hT P hP hP₁ hP₂ => ?_⟩
   have hsec : ∀ f : Loc T 4 L ↪ Loc₂ T L, IsLocalStochastic (mapLaw (restrict f) P) (fun _ => p) →
       ∑ ω : Finset (Loc₂ T L) × Finset (Loc₂ T L) with

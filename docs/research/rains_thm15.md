@@ -78,6 +78,17 @@ What has been proved with it:
 * **Stabilizer codes**: `StabCode.rains_odd` and `rains_even` cover `t ≤ 7`, by exact certificates (`FTQCLean/Stabilizer/RainsSmall.lean`). The certificates `(wB, wS)` are inputs to the same weight function `StabCode.shadowLPWeight` that `QCode.not_distGE_of_shadowLP_le` uses. So they prove the general-code statement for `t ≤ 7` as they stand. The only extra step is the lengthening `((n, K, d)) → ((n+1, K, d))` by adding a qubit in `|0⟩`, which preserves `K` and the distance. Certificates were also found for `t = 8`, but not elaborated.
 * **No formula in `t`** for the certificates is known here. A family valid for all `t` would prove Theorem 15 for all codes, and would be the natural way to settle the gap.
 
+
+**Update (Lean, `FTQCLean/Quantum/Code/RainsGeneral.lean`).** Theorem 15 is now proved for every
+qubit code, impure and nonadditive included, for `1 ≤ t ≤ 9`: `QCode.six_mul_sub_one_le_card`.
+For `t = 8, 9` the certificates at `6t − 2` are the exact Farkas certificates of
+`qhb/rains_certs` (branch `claude/matching-growth-lean`).
+The certificates at the critical length `6t − 2` are transported to the shorter lengths
+`6t − 7, …, 6t − 3` by the lengthening identities `A' = A (x+y)^m`, `B' = B (x+y)^m`,
+`S' = S (2y)^m`, that is, `wB'_l = 2^m ∑_k C(m,k) wB_{l+k}` and `wS'_l = 4^m wS_{l+m}`
+(checked exactly in `qhb/rains_lift.py`, and by `decide +kernel` in Lean). Lengths below
+`6t − 7` follow from `t − 1`. Build times: `RainsGeneral` (t ≤ 7) about 2.4 min, `RainsGeneralEight` 1.5 min, `RainsGeneralNine` 2.3 min.
+
 ## 4. Consequences
 
 * **Zhang–Chen Theorem 1, and our proof** (`qhb_crude_route.md`):
