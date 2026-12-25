@@ -668,7 +668,9 @@ noncomputable def ssfCodec {ka kb : ℕ} {ι : Type*} [Finite ι] (KA : Matrix (
 small-set-flip decoder for the face checks of the dual complex corrects every cochain `c` with
 `|c| ≤ T'` up to a coboundary, then the decoder built from it corrects every chain `x` with
 `max k_a k_b (6 + 4Δ / d₂) ‖x‖_E ≤ T'`. The other hypotheses are those of
-`DHLV.decoder_correct`. -/
+`DHLV.decoder_correct`. The factor `max k_a k_b` converts the radius of `DHLV.decoder_correct`,
+counted in edges, to the weight in bits of the small-set-flip decoder: an edge carries at most
+`max k_a k_b` bits (`DHLV.hammingNorm_le_mul_edgeSupp`). -/
 theorem decoder_correct_ssf {ka kb : ℕ} {ι : Type*} [Finite ι] {HA : Matrix (Fin ma) A F2}
     {HB : Matrix (Fin mb) B F2} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
     (hA : LinearIndependent F2 HA.row) (hB : LinearIndependent F2 HB.row)
