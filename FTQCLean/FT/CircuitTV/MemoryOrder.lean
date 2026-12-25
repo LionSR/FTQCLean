@@ -34,6 +34,38 @@ namespace TVExtraction
 variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 variable {O : Type} [Fintype O] [DecidableEq O]
 
+/-- **The union bound with its reference syndrome**: one record `d₀` is certain on every input
+state of the patch code, and for the minimum-weight decoder with reference `d₀` the decoded law is
+the Born law up to `C(|faults|, ⌈N/2⌉) p^⌈N/2⌉`, for every local stochastic noise of rate `p`. -/
+theorem exists_reference_tvR_le_union (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
+    (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
+    {N : ℕ} (hN1 : 1 ≤ N) (hd : (memDemTM S E W).DistGE N)
+    {dec : Decoder (memDemTM S E W)} (hmin : dec.IsMinWeight) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
+      (∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) ⊥ B hB).codeSpace → ∀ d o, d ≠ d₀ →
+          cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0) ∧
+      ∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+        ψ ∈ (stateCodeB (S := S.sh) (T := T) ⊥ B hB).codeSpace →
+        star ψ ⬝ᵥ ψ = 1 →
+        ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
+          IsLocalStochastic wt (fun _ => p) →
+          0 ≤ p →
+          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (vecMulVec ψ (star ψ)) wt)
+            (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
+            ((Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T)).choose ((N + 1) / 2) : ℝ) *
+              p ^ ((N + 1) / 2) := by
+  obtain ⟨d₀, hz⟩ := exists_reference_circT ⊥ B hB E hdet W
+  refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 => ?_⟩
+  rw [← cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)]
+  exact qicCircuit_decoded_tv_le_minWeight_union (circT S) (detectorsTM S E W) (faultModelT S)
+    hmin hd hN1 _ d₀ (hz hψ)
+    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0
+
 /-- **The two-sided union bound.** For the minimum-weight decoder there is one reference
 syndrome `d₀` for which both of the following hold.
 * Upper bound: on every input of the patch code, for every local stochastic noise of rate `p`,
@@ -69,18 +101,11 @@ theorem tvR_born_union_two_sided (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linear
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 => ?_, fun hXB _ ho _ _ hw =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le_union B hB E hdet W hWz hWX hN1 hd hmin
+  exact ⟨d₀, hup, fun hXB _ ho _ _ hw =>
     tvR_born_ge B hB E hdet W hWz hWX hd hmin d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hXB ho hw⟩
-  have hlaw := cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_minWeight_union (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin hd hN1 _ d₀ (hz hψ)
-    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0
+
 end TVExtraction
 
 namespace TVChain

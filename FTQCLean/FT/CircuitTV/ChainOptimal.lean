@@ -104,19 +104,11 @@ theorem tvR_threshold_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCod
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hXB _ ho _ hk _ _ hw =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hXB _ ho _ hk _ _ hw =>
     tvR_any_ge B hB E hdet W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hXB ho hk hw⟩
-  have hlaw := cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
-    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
-    hw hp0 hp
 
 end TVExtraction
 

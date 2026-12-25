@@ -58,20 +58,7 @@ theorem tvR_any_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dua
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (zeroInput (S := S.sh) (T := T) B hB))) := by
   rw [zBornLaw_zeroInput]
-  have hdet' : ∀ x, cleanDetObsProb (circT S) (detectorsTM S E W)
-      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
-        (star (zeroInput (S := S.sh) (T := T) B hB))) x = if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), zBornLaw_zeroInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_zeroInput B hB E W hWz hWX hz
   refine le_tvDist_mixedDecodedOutLaw_splits _ _ _ dec _ d₀ 0 hdet' hw.nonneg hw.sum_eq_one
     idle_injective hk ?_
   exact isLogical_idleSet B E hdet W hWz hXB ho
@@ -112,18 +99,11 @@ theorem tvR_born_optimal (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 
                   (star (zeroInput (S := S.sh) (T := T) B hB))) w)
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 => ?_, fun dec' _ hXB _ ho _ hk _ _ hw =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le_union B hB E hdet W hWz hWX hN1 hd hmin
+  exact ⟨d₀, hup, fun dec' _ hXB _ ho _ hk _ _ hw =>
     tvR_any_ge B hB E hdet W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hXB ho hk hw⟩
-  have hlaw := cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_minWeight_union (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin hd hN1 _ d₀ (hz hψ)
-    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0
+
 end TVExtraction
 
 namespace TVChain
