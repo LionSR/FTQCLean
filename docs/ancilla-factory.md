@@ -126,16 +126,16 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Waits | The tower with injection and feed-forward has no unlisted waits | `STower.TInj.Tight.tower`, `CDist.tight_wordTower` |
 | Waits | In a tower with `k` levels a gate that depends on outcomes acts more than `270^k` steps after them | `STower.TInj.Lag.tower`, `CDist.lag_wordTower` |
 | Waits | The output, the noise and the size of the factories with distillation and all waits | `CDist.wordTower_out`, `DistillTower.Consumer.isNearLS_timed`, `CDist.exists_level_waits` |
-| Main theorem | The theorems for Clifford + `T` circuits with faults on all waits of the factories: `α < 1/4` and `(c + 1777164 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_waits_output`, `ConstantOverheadProtocol.constant_overhead_waits_law`, `ConstantOverheadProtocol.constant_overhead_universal_waits_law` |
+| Main theorem | The theorems for Clifford + `T` circuits with faults on all waits of the factories: `α < 1/4` and `(c + 1777164 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_waits_output`, `ConstantOverheadProtocol.constant_overhead_waits_law` |
+| Waits | No location of a factory acts after its outputs are finished, and a factory takes no more time steps than the bound on its size | `CDist.inTime_wordTower`, `CDist.exists_level_waits` |
+| Main theorem | At every time only the factories of one gate and its correction run, or that of one block | `ConstantOverheadProtocol.sum_runs_le` |
+| Main theorem | The theorem for all circuits, with faults on all waits of the factories and at most `(κ / R + η) W` qubits at every time. Every gate comes after `2 u` steps without gates, `u = ⌈(κ / R + η) W⌉` | `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
 
 ## Not proved
 
-* **The time of a factory.** The bound on the space is for the factories of two steps, and the time
-  that a factory needs is not compared with the length of a step. If a factory runs for longer than
-  one step, there must be steps without gates between the gates.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
@@ -175,9 +175,10 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
 that do not depend on the measurement outcomes of the factory. This is a further restriction.
 
-What the proved theorem `constant_overhead_universal_waits_law` lacks compared with the goal: a
-comparison of the time of a factory with the length of a step, so that the space bound holds at any
-time.
+The proved theorem `constant_overhead_universal_timed_law` differs from this goal in three points.
+The circuit `L` consists of `H`, `T`, `T†` and `CNOT` gates and is measured at the end only. The
+noise in the factories is as described above. The computation is longer than `L` by a factor of
+about `(κ / R + η) W`, the distance between the gates.
 
 ### What every route needs
 
@@ -213,7 +214,7 @@ with feed-forward.
   (`CDist.card_word_le`), and `k = r` as a function of the target error (`CDist.exists_level`). The
   main theorem with these factories (`ConstantOverheadProtocol.constant_overhead_word_output`).
 * **Waits: done.** A schedule for `InjCircuit` (`STower.TInj`), the waits at every level, and the
-  main theorem (`ConstantOverheadProtocol.constant_overhead_universal_waits_law`). The factories run
+  main theorem (`ConstantOverheadProtocol.constant_overhead_universal_timed_law`). The factories run
   first and the consumer last, one location after another, so the size is about `n⁴`. If each
   distillation ended just before its magic state is used, it would be about `n³`. This is not proved.
 * **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
@@ -222,7 +223,7 @@ with feed-forward.
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** Only the time of the factories remains (see "Not proved").
+* **Total.** Done, up to the restrictions under "Not proved".
 
 ### (b) The adaptive tower of AGP
 

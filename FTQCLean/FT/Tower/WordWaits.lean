@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.DistilledWaits
+import FTQCLean.FT.Tower.TowerTime
 import FTQCLean.FT.Tower.WordSize
 
 /-!
@@ -19,8 +19,9 @@ location for every time step in which a qubit waits.
   than `270 ^ n` steps after them.
 * `CDist.wordTower_out` (**the output of the tower**): the statement of `CDist.word_out`.
 * `CDist.failWeight_wordEnd_le`, `CDist.card_wordTower_le`: the failure weight and the size.
+* `CDist.inTime_wordTower`, `CDist.time_wordTower_le`: the time of the factory.
 * `CDist.exists_level_waits`: for a failure weight `ε` a factory has at most
-  `12096 M² (4 log₂ (M² / ε)) ^ 27` locations.
+  `12096 M² (4 log₂ (M² / ε)) ^ 27` locations, and takes at most so many time steps.
 
 ## Restrictions
 
@@ -198,11 +199,36 @@ theorem failWeight_wordEnd_le (j : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ TI
         linarith
     _ = M ^ 2 / X := mul_one _
 
+/-- No location of the factory of a word acts after the last locations on the outputs. -/
+theorem inTime_wordTower (r n : ℕ) (s : (wordTower g r n).X.C.L) :
+    (wordTower g r n).tm s ≤ (wordTower g r n).tE :=
+  TInj.InTime.tower (InjCircuit.Layers.inTime_timed _) n s
+
+/-- **The time of the factory of a word**, with `r` rounds of distillation and `n` levels. -/
+theorem time_wordTower_le (r n : ℕ) {M : ℕ} (hM1 : 1 ≤ M) (hM : k + Fintype.card ι ≤ M) :
+    (wordTower g r n).tE + 1 ≤ 300 ^ n * (12096 * 225 ^ r * M ^ 2) := by
+  refine (TInj.tE_tower_le _ n).trans (Nat.mul_le_mul_left _ ?_)
+  have h2 : Fintype.card (compW (wordConsumer g).A (wordConsumer g).M (Fac.depth r)).C.L ≤
+      24 * 15 ^ r * M := ((Nat.le_add_right _ _).trans (card_compW_ccirc_le g r)).trans
+    ((locB_le _ _ _).trans (Nat.mul_le_mul_left _ hM))
+  have h3 : ((wordEnd g).layers (Fac.depth r)).Ls.length ≤
+      Fintype.card (compW (wordConsumer g).A (wordConsumer g).M (Fac.depth r)).C.L + 1 :=
+    InjCircuit.Layers.length_ofWaits _ _ _ _
+  change 5 * (((wordEnd g).layers (Fac.depth r)).Ls.length - 1) + 4 + 1 ≤ _
+  have h4 : (15 ^ r) ^ 2 = 225 ^ r := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+  have h5 : 1 ≤ 15 ^ r * M := Nat.mul_pos (Nat.pow_pos (by norm_num)) hM1
+  have h6 : 15 ^ r * M ≤ 225 ^ r * M ^ 2 := by
+    rw [← h4, ← mul_pow]
+    exact Nat.le_self_pow two_ne_zero _
+  rw [mul_assoc] at h2 ⊢
+  omega
+
 /-- **The number of levels, for factories with all their waits.** For a number `M ≥ 1` and a target
 `ε ≤ 1/2` there is a number `n` with the following property. For every Clifford + `T` circuit of `k`
 gates on `m` qubits with `k + m ≤ M`, a factory with `n` levels and `n` rounds of distillation has a
 failure weight of at most `ε` at every rate `p ≤ waitThreshold / 2`, and at most
-`12096 M² (4 log₂ (M² / ε)) ^ 27` locations, waits included. The power is `27` because
+`12096 M² (4 log₂ (M² / ε)) ^ 27` locations, waits included. It takes at most this number of time
+steps. The power is `27` because
 `499422 · 225 < 2 ^ 27`. -/
 theorem exists_level_waits {M : ℕ} (hM1 : 1 ≤ M) {ε : ℝ} (h0 : 0 < ε) (h1 : ε ≤ 1 / 2) :
     ∃ n : ℕ, ∀ {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → RGate ι),
@@ -210,6 +236,8 @@ theorem exists_level_waits {M : ℕ} (hM1 : 1 ≤ M) {ε : ℝ} (h0 : 0 < ε) (h
       (∀ p : ℝ, 0 ≤ p → p ≤ TInj.waitThreshold / 2 →
         (wordEnd g).failWeight (Fac.depth n) n p ≤ ε) ∧
       (Fintype.card (wordTower g n n).X.C.L : ℝ) ≤
+        12096 * (M : ℝ) ^ 2 * (4 * Real.logb 2 ((M : ℝ) ^ 2 / ε)) ^ 27 ∧
+      ((wordTower g n n).tE + 1 : ℝ) ≤
         12096 * (M : ℝ) ^ 2 * (4 * Real.logb 2 ((M : ℝ) ^ 2 / ε)) ^ 27 := by
   have hMr : (1 : ℝ) ≤ (M : ℝ) ^ 2 := one_le_pow₀ (by exact_mod_cast hM1)
   set x : ℝ := Real.logb 2 ((M : ℝ) ^ 2 / ε) with hx
@@ -220,8 +248,18 @@ theorem exists_level_waits {M : ℕ} (hM1 : 1 ≤ M) {ε : ℝ} (h0 : 0 < ε) (h
     rw [hx, Real.le_logb_iff_rpow_le (by norm_num) (by positivity), Real.rpow_one]
     exact hq
   obtain ⟨i, hi1, hi2⟩ := exists_nat_pow_near hx1 (one_lt_two (α := ℝ))
+  have h3 : 499422 ^ (i + 1 + 1) * (12096 * 225 ^ (i + 1 + 1) * M ^ 2) ≤
+      12096 * M ^ 2 * (4 * 2 ^ i) ^ 27 := by
+    calc _ = 12096 * M ^ 2 * (499422 * 225) ^ (i + 1 + 1) := by rw [mul_pow]; ring
+      _ ≤ 12096 * M ^ 2 * (2 ^ 27) ^ (i + 1 + 1) := by gcongr; norm_num
+      _ = _ := by rw [← pow_mul, mul_comm 27, pow_mul, pow_succ, pow_succ]; ring
+  have key : ∀ a : ℕ, a ≤ 499422 ^ (i + 1 + 1) * (12096 * 225 ^ (i + 1 + 1) * M ^ 2) →
+      (a : ℝ) ≤ 12096 * (M : ℝ) ^ 2 * (4 * x) ^ 27 := fun a ha => by
+    calc _ ≤ ((12096 * M ^ 2 * (4 * 2 ^ i) ^ 27 : ℕ) : ℝ) := by exact_mod_cast ha.trans h3
+      _ = 12096 * (M : ℝ) ^ 2 * (4 * 2 ^ i) ^ 27 := by push_cast; ring
+      _ ≤ 12096 * (M : ℝ) ^ 2 * (4 * x) ^ 27 := by gcongr
   refine ⟨i + 1 + 1, fun {ι _ _ k} g hM => ⟨fun p hp0 hp =>
-    (failWeight_wordEnd_le g (i + 1) hp0 hp).trans ?_, ?_⟩⟩
+    (failWeight_wordEnd_le g (i + 1) hp0 hp).trans ?_, key _ ?_, ?_⟩⟩
   · have h2 : (M : ℝ) ^ 2 / ε ≤ 2 ^ 2 ^ (i + 1) := by
       rw [← Real.rpow_natCast 2 (2 ^ (i + 1)),
         ← Real.logb_le_iff_le_rpow (by norm_num) (by positivity)]
@@ -232,15 +270,11 @@ theorem exists_level_waits {M : ℕ} (hM1 : 1 ≤ M) {ε : ℝ} (h0 : 0 < ε) (h
     rw [div_le_iff₀ (by positivity)]
     rw [div_le_iff₀ h0] at h2
     linarith
-  · have h2 := (card_wordTower_le g (i + 1 + 1) (i + 1 + 1)).trans (Nat.mul_le_mul_left _
+  · exact (card_wordTower_le g _ _).trans (Nat.mul_le_mul_left _
       (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hM 2)))
-    have h3 : 499422 ^ (i + 1 + 1) * (12096 * 225 ^ (i + 1 + 1) * M ^ 2) ≤
-        12096 * M ^ 2 * (4 * 2 ^ i) ^ 27 := by
-      calc _ = 12096 * M ^ 2 * (499422 * 225) ^ (i + 1 + 1) := by rw [mul_pow]; ring
-        _ ≤ 12096 * M ^ 2 * (2 ^ 27) ^ (i + 1 + 1) := by gcongr; norm_num
-        _ = _ := by rw [← pow_mul, mul_comm 27, pow_mul, pow_succ, pow_succ]; ring
-    calc _ ≤ ((12096 * M ^ 2 * (4 * 2 ^ i) ^ 27 : ℕ) : ℝ) := by exact_mod_cast h2.trans h3
-      _ = 12096 * (M : ℝ) ^ 2 * (4 * 2 ^ i) ^ 27 := by push_cast; ring
-      _ ≤ 12096 * (M : ℝ) ^ 2 * (4 * x) ^ 27 := by gcongr
+  · have h2 := key _ ((time_wordTower_le g (i + 1 + 1) (i + 1 + 1) hM1 hM).trans
+      (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left (by norm_num) _)))
+    push_cast at h2
+    exact h2
 
 end CDist
