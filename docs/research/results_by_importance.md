@@ -777,7 +777,12 @@ and none of this has been refereed.
    is `4mα`, uniformly in the largest term size, where his Corollary 2 needs `f_k ≤ k!/k^p` with
    `p > 1`. `kbody_threshold`, `kbody_tower`, `kbody_tower_factorial`: the threshold through the
    level-reduction tower, as for `akp_tower` (level reductions a hypothesis). Not found in the
-   sources checked. Not formalized: the continuum limit of the fine-step
+   sources checked. With random Pauli frames around `Z`-type `k`-body terms
+   (`KBodyPhases.sum_errorProbK_superset_le`): if `Σ_{T∋a} |J_T| ε^{−#(T∩S)} ≤ 1` on `S`, then
+   `P(E ⊇ S) ≤ (eε)^{2#S}`: the rate is squared, only the part of a term inside `S` is charged, and
+   no factorials enter (that the probabilities are those of the twirled channel is proved for
+   pairs only, `PairPhases.twirl_pairUnitary`). Open: square-summable strengths for `k ≥ 3`, a
+   hypergraph analogue of `haf² ≤ perm`. Not formalized: the continuum limit of the fine-step
    expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
    corollaries assume the rate is at most `1`.
 
