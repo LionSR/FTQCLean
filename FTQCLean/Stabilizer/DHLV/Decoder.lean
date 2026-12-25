@@ -542,28 +542,14 @@ theorem decoder_correct {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {HB : Matrix (
     u2H_spec ⟨_, mulVec_tH_eq hρA e⟩
   have huV : ∀ e, HB *ᵥ u2V HB s e = t1V s e ∧ (t1V s e = 0 → u2V HB s e = 0) := fun e =>
     u2V_spec ⟨_, mulVec_tV_eq hρB e⟩
-  have exA : ∀ e, ∃ y, y ᵥ* KA = tH ρ e + u2H HA s e ∧ (tH ρ e + u2H HA s e = 0 → y = 0) :=
-    fun e => by
-      by_cases h0 : tH ρ e + u2H HA s e = 0
-      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
-      · obtain ⟨y, hy⟩ := hkerA (tH ρ e + u2H HA s e) (by
-          rw [mulVec_add, mulVec_tH_eq hρA e, (huH e).1]
-          funext i
-          rw [Pi.add_apply, Pi.zero_apply]
-          exact CharTwo.add_self_eq_zero _)
-        exact ⟨y, hy, fun h => absurd h h0⟩
-  have exB : ∀ e, ∃ y, y ᵥ* KB = tV ρ e + u2V HB s e ∧ (tV ρ e + u2V HB s e = 0 → y = 0) :=
-    fun e => by
-      by_cases h0 : tV ρ e + u2V HB s e = 0
-      · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
-      · obtain ⟨y, hy⟩ := hkerB (tV ρ e + u2V HB s e) (by
-          rw [mulVec_add, mulVec_tV_eq hρB e, (huV e).1]
-          funext j
-          rw [Pi.add_apply, Pi.zero_apply]
-          exact CharTwo.add_self_eq_zero _)
-        exact ⟨y, hy, fun h => absurd h h0⟩
-  choose yH hyH hyH0 using exA
-  choose yV hyV hyV0 using exB
+  have exA : ∀ e, HA *ᵥ (tH ρ e + u2H HA s e) = 0 := fun e => by
+    rw [mulVec_add, mulVec_tH_eq hρA e, (huH e).1]
+    exact funext fun i => CharTwo.add_self_eq_zero (t1H s e i)
+  have exB : ∀ e, HB *ᵥ (tV ρ e + u2V HB s e) = 0 := fun e => by
+    rw [mulVec_add, mulVec_tV_eq hρB e, (huV e).1]
+    exact funext fun j => CharTwo.add_self_eq_zero (t1V s e j)
+  choose yH hyH hyH0 using fun e => exists_vecMul_eq hkerA (exA e)
+  choose yV hyV hyV0 using fun e => exists_vecMul_eq hkerB (exB e)
   have hsyn := faceMat_mulVec_dualCochain_syn KA KB ρ hyH hyV
   -- the weight of the cochain of the dual complex
   have hsub := edgeSupp_dualCochain_subset hyH0 hyV0 (fun e => (huH e).2) (fun e => (huV e).2)

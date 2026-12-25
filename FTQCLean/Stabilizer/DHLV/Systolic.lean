@@ -218,6 +218,17 @@ theorem sum_mul_eq_vecMul {ι κ : Type*} [Fintype ι] (K : Matrix ι κ F2) (y 
     ∑ i, K i a * y i = (y ᵥ* K) a := by
   simp only [vecMul, dotProduct, mul_comm]
 
+omit [Group G] [DecidableEq G] [Fintype G] in
+/-- A word of `ker H` is a combination of the rows of `K`; for the word `0` one can take the
+combination `0`. -/
+theorem exists_vecMul_eq {ι κ : Type*} [Fintype κ] {H : Matrix ι A F2} {K : Matrix κ A F2}
+    (hker : ∀ y : A → F2, H *ᵥ y = 0 → ∃ z, z ᵥ* K = y) {y : A → F2} (hy : H *ᵥ y = 0) :
+    ∃ z, z ᵥ* K = y ∧ (y = 0 → z = 0) := by
+  by_cases h0 : y = 0
+  · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
+  · obtain ⟨z, hz⟩ := hker y hy
+    exact ⟨z, hz, fun h => absurd h h0⟩
+
 /-- The face checks of the dual complex sum the differences around the face. -/
 theorem faceMat_mulVec_dualCochain {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
     (KB : Matrix (Fin kb) B F2) (σ : Vx G → A × B → F2)
@@ -532,18 +543,8 @@ theorem exists_dual_of_cycle {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
   have sB : Function.Surjective HB.mulVecLin := fun y => by
     simpa using hB.mulVec_surjective y
   choose σ hσB hσA hσ0 using exists_local sA sB hx
-  have exA : ∀ e', ∃ z, z ᵥ* KA = tH σ e' ∧ (tH σ e' = 0 → z = 0) := fun e' => by
-    by_cases h0 : tH σ e' = 0
-    · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
-    · obtain ⟨z, hz⟩ := hkerA _ (mulVec_tH hσA e')
-      exact ⟨z, hz, fun h => absurd h h0⟩
-  have exB : ∀ e', ∃ z, z ᵥ* KB = tV σ e' ∧ (tV σ e' = 0 → z = 0) := fun e' => by
-    by_cases h0 : tV σ e' = 0
-    · exact ⟨0, by rw [zero_vecMul, h0], fun _ => rfl⟩
-    · obtain ⟨z, hz⟩ := hkerB _ (mulVec_tV hσB e')
-      exact ⟨z, hz, fun h => absurd h h0⟩
-  choose yH hyH hyH0 using exA
-  choose yV hyV hyV0 using exB
+  choose yH hyH hyH0 using fun e' => exists_vecMul_eq hkerA (mulVec_tH hσA e')
+  choose yV hyV hyV0 using fun e' => exists_vecMul_eq hkerB (mulVec_tV hσB e')
   refine ⟨dualCochain yH yV, faceMat_mulVec_dualCochain KA KB σ hyH hyV,
     isNear_dualCochain hσ0 hσ0 hyH0 hyV0, fun hc => ?_⟩
   obtain ⟨c0, hc0⟩ := LinearCode.mem_ofGenerator.1 hc
