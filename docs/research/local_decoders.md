@@ -527,9 +527,14 @@ otherwise a point would have other faults at `19` successive scales, thus `19` b
 the data qubits with ideal syndrome measurement and maximum-likelihood recovery, for codes that
 include the surface code, and name circuit-level coherent errors and practical decoders as future
 work. Kim and McGinley, arXiv:2607.21706, have general local channels on the code state. For
-concatenated codes thresholds for such noise in the circuit are known (arXiv:quant-ph/0504218). We
-found no earlier threshold for a topological code with general channels at all locations of the
-syndrome extraction, but the search was short.
+concatenated codes thresholds for such noise in the circuit are known (arXiv:quant-ph/0504218). 
+A second search (25 December 2026) found more. Han et al., arXiv:2609.20537, Theorems 18 and 19:
+coherent and general local channels with ideal syndromes, minimum-weight decoding, all codes with
+sparse checks, bound exponential in `d`. Zhao, Han and Liu, arXiv:2612.22323, Theorem 1: general
+channels at all locations of the circuit for codes with linear confinement, which the
+two-dimensional toric code does not have. A record of Z. He (Zenodo 24909645, December 2026)
+announces toric memories with noisy syndromes and a global matching decoder; we could read only
+excerpts. We know of no earlier result with a *local* decoder for the toric code.
 
 *Limits.* The size is an amplitude: a rotation by a small angle `θ` counts as about `2 θ`. The
 channels have no common environment. The input is a pure state without a reference system, prepared
