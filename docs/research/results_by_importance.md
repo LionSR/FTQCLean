@@ -772,7 +772,9 @@ and none of this has been refereed.
    (`isLocallyBounded_coverWeight_weighted`). `kbody_rate_two_m_alpha`: for `f_k = 1` the rate is
    `2mα` (his Corollary 1 gives about `4.72 mα`); `kbody_rate_four_m_alpha`: for `f_k = k!` the rate
    is `4mα`, uniformly in the largest term size, where his Corollary 2 needs `f_k ≤ k!/k^p` with
-   `p > 1`. Not found in the sources checked. Not formalized: the continuum limit of the fine-step
+   `p > 1`. `kbody_threshold`, `kbody_tower`, `kbody_tower_factorial`: the threshold through the
+   level-reduction tower, as for `akp_tower` (level reductions a hypothesis). Not found in the
+   sources checked. Not formalized: the continuum limit of the fine-step
    expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
    corollaries assume the rate is at most `1`.
 
