@@ -1428,7 +1428,7 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
-* A route to Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
+* An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
   circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
   Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
   measurement only at the end) iff some measurement-free scheme with fresh qubits has constant
@@ -1443,7 +1443,17 @@ and none of this has been refereed.
   possible to reduce the time cost to a constant ... We conjecture that the answer is negative"),
   so a proof of the sparse schedule would refute a published conjecture; Gottesman (1310.2984
   §8) has constant time overhead with measurements and free classical decoding; no sparse
-  cross-level schedule found in the literature.
+  cross-level schedule found in the literature. **Status: open; the candidate fails as
+  sketched** (`sparse_ec_window_lemma.md`, paper, not refereed). The window level reduction and
+  `L_k ≥ 2L_{k−1} − 2m_k log f − …` hold under explicit gadget hypotheses, but (a) lower-level
+  clocks must restart before each level-`k` correction, which forces `m_k ≥ 2m_{k−1} − r`;
+  (b) the correction depth is not constant: a coherent decoder is nonlinear, so it needs
+  Toffolis, and those need their own lower-level corrections, `E_ℓ ≥ 2E_{ℓ−1}` for distance-3
+  CSS codes; (c) exact criterion: suitable `m_ℓ` exist iff `Σ_ℓ (E_ℓ/2^ℓ)^{1/2} < ∞`, which
+  fails for `E_ℓ ≥ 2^ℓ`. Heuristically this gives `Ω(log log n)` overhead, no better than Anshu
+  et al., consistent with Aharonov–Ben-Or's negative conjecture. What would rescue it: an open
+  "pair-tolerant gadget" lemma (one bad pair corrupts at most `t` sub-blocks and the footprint
+  does not grow through the window; distance-5 codes the candidate).
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
