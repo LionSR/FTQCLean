@@ -146,9 +146,8 @@ is not needed, because the circuit has a clock.
 
 ## 5. What this does not cover
 
-- **Noise that is not Pauli.** Lemma 1 uses that every fault path keeps the ancillas in a basis state. For coherent noise one needs the
-  sum over fault paths in amplitude, as in Statements 20–22 of `local_decoders.md`. Not done. An independent Pauli channel after every
-  location is covered, as a mixture.
+- **Noise that is not Pauli.** The theorem is for Pauli errors. Arbitrary operators on the faulty locations follow by linearity (plan in Section 9, not in Lean).
+  Coherent noise without a probability on fault paths needs a sum over fault paths in amplitude, as in Statements 20–22 of `local_decoders.md`. Not done.
 - **Faulty last rounds.** The `L + 1` last rounds have no faults, similar to `threshold_both`. The encoded state at the start is perfect.
 - **Ancilla refresh.** Fresh ancillas in every round are essential, and their preparation is a location with noise.
 - **DKLP's rule with coins,** which DKLP implement by "a Toffoli gate, where one of the control qubits is a member of a Bell pair".
@@ -211,3 +210,55 @@ The referee ran an independent state-vector test with the Steane code, 13 qubits
 `scripts/dklp_measurement_free_counts.py` counts `κ` and `β` for Section 3 as it is now.
 
 These are tests of small cases and replace no step of the proof.
+
+## 9. Plan: arbitrary operators on the faulty locations
+
+**Status: a plan. Nothing in this section is in Lean, and there was no numerical test.**
+
+**Claim.** Let `Φ` be a good fault set: the conclusion of `circuit_threshold` holds for all `P` with `Compat P Φ`. After every step let an arbitrary operator act on the qubits of the
+faulty locations of that step and on an environment `E` that is never renewed. Then for every sequence `ks` of the discarded ancillas there is an operator `V_ks` on `E` with
+`C_ks (ψ ⊗ e) = ψ ⊗ V_ks e` for all code vectors `ψ` and all `e`.
+
+**Proof.** Fix `ks`. The circuit is multilinear in the operators of the steps, and an operator on `T ⊗ E` is a sum of `P ⊗ V` with `P` a Pauli operator on `T`. So every block of `C_ks` between
+basis states of `E` is a combination of Pauli branches `circ P ks`. By the theorem a branch maps each code vector `ψ` to a multiple of itself, the multiple being `±1` or `0`. A linear map for which
+all vectors of a subspace are eigenvectors is a scalar on it, so the multiple does not depend on `ψ`. The operators that are scalars on the code space form a linear space. ∎
+
+- `s` and `κ` may depend on `P`: for fixed `ks` this only changes the scalar. Two branches with different `κ` contribute to different `ks`.
+- What must not happen is that the scalar depends on `ψ`. The order of the quantifiers in `circuit_threshold` (`ψ` before `κ` and `s`) leaves this open, and the eigenvector lemma settles it
+  without a change of the old proofs.
+- If the interactions are isometries, then `∑ V_ks† V_ks = 1`, and with the ancillas and the environment discarded the data are exactly in the state `ψ`. The same holds with a reference system. For a
+  mixture over `Φ` the trace distance to `ψ` is at most the weight of the bad sets.
+- For fixed `ks` the later interactions may depend on `ks`, so an adversary who *reads* the discarded ancillas is included at no cost. One who acts *coherently* on them needs one more linear
+  combination, over `ks`; this is also true, but is an extra.
+- A faulty gate is the ideal gate followed by an arbitrary operator, since the gates are unitary. A faulty preparation is the ideal one followed by an operator.
+
+**What the library has.** `FT/PersistentEnvironment.lean` (Gottesman, Theorem 10.3) proves the expansion for a circuit given as a list of matrices: `SeqGadget.envBlock_mem_of_forall_pauli`, for a property
+that is a linear space of operators. Its gates may be any matrices, so "discard the ancillas in the state `k`, take new ones in `|+⟩`" is one gate, the matrix `|+⟩⟨k|`. A location of `SeqGadget` is
+taken to be a whole step, with the union of the faulty supports as its qubits; then correlated operators on all faulty locations of a step are included. Also there:
+`LinearMap.exists_eq_smul_id_of_forall_exists_smul` and `LogicalQubits.traceDistance_mixture_le`.
+
+| Part | Lines |
+|---|---|
+| Scalars on the code space: `IsCode` as a subspace, the branch is linear in `ψ`, the eigenvector lemma | 60–90 |
+| `pauli2 (fr S)` and `Pauli.toMatrix` on the register `Dat ⊕ Anc`; a Pauli fault of the gadget gives a `P` with `Compat P Φ` | 100–140 |
+| The circuit for fixed `ks` as a `SeqGadget` with `22 (T + 1 + L)` steps, equal to `circ` | 130–200 |
+| The theorem with the environment, operator form | 50–70 |
+| Trace preserving interactions, discarded ancillas, mixture over `Φ`, trace distance, with a reference system | 150–220 |
+| **Total** | **490–720** |
+
+Earlier estimates here were 25–40 % too low, so 900 is a sensible limit. The first four parts (340–500) already give a complete theorem: decoupling for every fault set outside the bad event.
+
+**Which noise models.**
+
+| Model | Covered by the claim? |
+|---|---|
+| Aharonov, Ben-Or, quant-ph/9906129, Section 2.10: random fault path, then an adversary with "a general operator on the environment and the set of qubits in the fault path at that time step", environment not renewed | Yes, for this circuit. Their bound has a constant `c`: `c η^k` for `k ≥ 1` faults is at most `(c η)^k` if `c ≥ 1`, so the rate is `c η` |
+| Aliferis, Gottesman, Preskill, quant-ph/0504218: "(adversarial) independent stochastic noise", also with a shared bath (their remark in Section 11) | Yes |
+| Channels `(1 − p) id + p N` after every location, for example depolarizing noise and dephasing | Yes |
+| Aharonov, Ben-Or, Sections 2.8 and 8: channels at distance `≤ η` from the identity | **No.** Includes small systematic rotations and amplitude damping, which is not of the form `(1 − p) id + p N` with a channel `N` |
+| Aliferis, Gottesman, Preskill, Section 11, "local noise": the sum of the fault paths with faults at `r` given locations has norm `≤ η^r` (Hamiltonian coupling to a bath) | **No.** Different fault paths interfere, and there is no probability on them |
+
+The missing models need the amplitude of the bad fault paths to be small. The bad sets are closed under supersets (`Compat` is monotone in `Φ`), but the bound on their probability is a union bound over events of the
+cellular automaton, and it would have to be turned into an expansion with signed weights. This is a separate and larger step, not estimated here.
+
+As before: the encoded state at the start is perfect, the last `L + 1` rounds have no faults, and the discarded ancillas do not come back into the circuit.
