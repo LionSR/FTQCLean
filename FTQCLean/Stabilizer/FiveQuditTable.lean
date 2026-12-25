@@ -482,9 +482,10 @@ p. 134-135: "there are multiple inequivalent 5-qudit codes for qudit dimension `
 code of Table 8.1 and the polynomial code of Section 8.3.2 over `GF(5)` are not related, in
 either direction, by a permutation of the registers and invertible `2 × 2` maps on each register.
 
-**Scope restriction (`q = 5`):** proved for qudit dimension five only; with
-`FieldStabCode.exists_polynomial_five_one_three_not_locallyEquivalent` this covers every
-`q ≥ 5`, but not `q = 3` or `q = 4`. -/
+The book claims inequivalent five-qudit codes for every prime `p ≥ 3` (L6908–6912). This theorem is
+`p = 5`; every field with more than five elements is
+`FieldStabCode.exists_polynomial_five_one_three_not_locallyEquivalent`, and for `p = 3` the claim
+fails among stabilizer codes (`QuditStabCode.exists_localMap_hat_eq_of_five_one_three`). -/
 theorem not_locallyEquivalent_hatF_polynomialFive_fiveRegister :
     ¬ Symp.LocallyEquivalent (FiveRegister.subspace (ZMod 5))
         (polynomialFive.hatF isTrue_polynomialFive) ∧

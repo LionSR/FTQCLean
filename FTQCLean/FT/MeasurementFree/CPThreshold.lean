@@ -21,14 +21,14 @@ distillation and of magic-state injection replaced by a unitary writing the outc
 fresh qubit, and every classically controlled correction replaced by a coherently controlled
 gate. The threshold rate and the size are unchanged; the locations are the same.
 
-**Scope restriction (relative to Section 15.3.1):** the classical processing is not made fault
-tolerant. The record qubits carry no wait location and are not disturbed by the gates they
-control, apart from arbitrary phase errors; the decoding of a syndrome and the choice of a
-correction are one coherently controlled gate on arbitrarily many record qubits, whose fault
-acts on its target and sees the gate selected. The book's fault-tolerant classical circuits of
-bounded gates on repetition-encoded bits (Figures 15.4, 15.5), with faults on the classical
-bits at every gate and wait, are not formalized for universal circuits; for Pauli faults the
-reduction to them is the named hypothesis `MFU.FanInReduction`.
+The classical processing is flawless, as in Definition 10.1, item 5 (L8079–8083), and it is done
+coherently on noiseless qubits, as in Definition 15.2 (L15539–15540). The record qubits carry no
+wait location and are not disturbed by the gates they control, apart from arbitrary phase errors;
+the decoding of a syndrome and the choice of a correction are one coherently controlled gate on
+arbitrarily many record qubits, whose fault acts on its target and sees the gate selected. The
+fault-tolerant classical circuits of Section 15.3.1 on repetition-encoded bits (Figures 15.4,
+15.5), with faults at every gate and wait, are in `MFKit.threshold_gateSet` and
+`MFKit.threshold_adaptive`.
 
 ## Main definitions
 
@@ -108,11 +108,14 @@ gives a distribution of the final measurement within `ε` of the outcome law of 
 is in time steps, no qubit other than a record qubit is idle, and it has at most
 `K T ^ 2 log (2 + T / ε) ^ 36` locations, `T = n + 2 m`.
 
-**Scope restriction:** as `threshold_gateSet_wait`, and the classical processing is not fault
-tolerant: record qubits carry no wait location and are not disturbed by the gates they control
-(phase errors aside); a correction is one gate controlled coherently by arbitrarily many record
-qubits, whose fault acts on its target. The fault-tolerant classical circuits of
-Section 15.3.1 (repetition code, Figures 15.4, 15.5) are not part of this statement. -/
+**Scope restriction:** as `threshold_gateSet_wait`.
+
+As in Definitions 10.1, item 5 (L8079–8083), and 15.2 (L15539–15540), the classical processing
+is flawless and done coherently on noiseless qubits: record qubits carry no wait location and are
+not disturbed by the gates they control (phase errors aside); a correction is one gate controlled
+coherently by arbitrarily many record qubits, whose fault acts on its target. The fault-tolerant
+classical circuits of Section 15.3.1 (repetition code, Figures 15.4, 15.5) are in
+`MFKit.threshold_gateSet`. -/
 theorem threshold_gateSet_wait_mf {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
     [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
@@ -162,9 +165,12 @@ every adversarial noise of rate at most `p` at every location with block-local C
 its final measurement the outcomes and records of the circuit within `ε`, and `F_(l₀)(c)` has at
 most `K T log (2 + T / ε) ^ 28` locations.
 
-**Scope restriction:** as `threshold_adaptive` and `FProg.threshold_gateSet_wait_mf`: the record
-qubits are a noiseless classical register in quantum form, and the controller of the adaptive
-circuit is one coherently controlled gate per decision. -/
+**Scope restriction:** as `threshold_adaptive`.
+
+As in Definitions 10.1, item 5 (L8079–8083), and 15.2 (L15539–15540), the record qubits are a
+noiseless classical register in quantum form, and the controller of the adaptive circuit is one
+coherently controlled gate per decision. The fault-tolerant classical processing of
+Section 15.3.1 is in `MFKit.threshold_adaptive`. -/
 theorem threshold_adaptive_mf (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
     ∃ (w : ℕ → ∀ k, List (RGate (κ k ⊕ A k))) (Kc : ℝ), ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]

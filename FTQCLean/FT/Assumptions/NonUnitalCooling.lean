@@ -65,11 +65,10 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 ## Not formalized
 
-The threshold theorems themselves: for amplitude damping and for general non-unital noise they
-need a threshold theorem for noise that is not stochastic (Section 15.8), and the book omits the
-analysis for general non-unital noise; the weakened threshold for dephasing with polynomial
-overhead and its optimality (the book states the optimality without proof). The cooling of
-`3 ^ L` qubits is formalized as the recursion of the bias, not as one circuit on `3 ^ L` qubits.
+The weakened threshold for dephasing with polynomial overhead and its optimality (the book states
+the optimality without proof). The threshold theorem for non-unital noise with waiting and cooling
+is in `FTQCLean.FT.Generic.KitNonUnital`; the cooling of `3 ^ L` qubits is treated here as the
+recursion of the bias and as one circuit in `FTQCLean.FT.Assumptions.NonUnitalQubit`.
 -/
 
 open Matrix Finset FreshAncilla

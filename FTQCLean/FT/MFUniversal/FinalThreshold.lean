@@ -65,7 +65,9 @@ universe u
 the final measurements being noisy** (Gottesman, Section 15.3.1, pp. 286–291, with
 Section 15.1.1 and Theorem 15.1): `MFKit.threshold_gateSet` for the kit `steaneKit`. Every
 qubit of the computation is copied onto a bit at the end, and the outcome is decoded classically
-from the bits. **Scope restriction:** the 7-qubit code, one fault per extended rectangle. -/
+from the bits. The code is the 7-qubit code of Figure 15.5 (L14506), which corrects one fault per
+extended rectangle; every kit is `MFKit.threshold_gateSet`, every stabilizer code
+`StabKit.threshold_gateSet_stabCode`. -/
 theorem threshold_gateSet_steane {G : Type} [Finite G]
     {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
@@ -93,7 +95,9 @@ ideal adaptive circuits, the final measurements being noisy** (Gottesman, Sectio
 pp. 286–291, with Section 15.1.1 and Theorem 15.1): `MFKit.threshold_adaptive` for the kit
 `steaneKit`. The circuit `c` may measure at any time and choose the parameter of a gate by any
 function of the earlier outcomes; the threshold rate does not depend on these functions.
-**Scope restriction:** the 7-qubit code, one fault per extended rectangle. -/
+The code is the 7-qubit code of Figure 15.5 (L14506), which corrects one fault per extended
+rectangle; every kit is `MFKit.threshold_adaptive`, every stabilizer code
+`StabKit.threshold_adaptive_stabCode`. -/
 theorem threshold_adaptive_steane (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
     ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ steaneKit.threshold 3 →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]

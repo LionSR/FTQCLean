@@ -50,11 +50,13 @@ which the circuits with switched-off gates are fault-tolerant too; it holds for 
 (`Staircase.isFTCtrl`), and for stabilizer codes the teleported gadgets of
 `FTQCLean.FT.Magic133Det.Selection` select between two fault-tolerant circuits instead.
 
-**Scope restriction (finite order):** a Clifford operator is measured through a multiple of it
-of finite order, which exists for every Clifford operator
-(`CliffordMeasurement.exists_rephase_pow_eq_one`) and has the same eigenvectors. Gadgets with
-measurements and classical processing, which the book converts to unitary gadgets in
-Section 15.3, are not treated.
+As in the proof of the book (L11716), a Clifford operator is measured through a multiple of it of
+finite order, which exists for every Clifford operator
+(`CliffordMeasurement.exists_rephase_pow_eq_one`) and has the same eigenvectors. The book proves
+the lemma for transversal implementations of the Clifford group and only asserts the general case
+(L11708–11709). For an arbitrary code the gadgets here are unitary and stay fault-tolerant when
+switched off, as transversal ones do; for every stabilizer code no hypothesis on the gadgets is
+made.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 13.5 and its proof, Theorem 13.2, Section 12.1.3, Definitions 10.10–10.12.

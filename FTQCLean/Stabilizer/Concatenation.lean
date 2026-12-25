@@ -751,8 +751,14 @@ theorem numLogical_concat : (S₁.concat S₂ L).numLogical = S₁.numLogical :=
   rw [h2', mul_add, mul_one] at hc
   omega
 
-/-- Concatenating generating families of `S₁` and `S₂` gives a generating family of
-`S₁.concat S₂ L`. -/
+/-- **Procedure 9.1** (Gottesman, p. 143): concatenating generating families of `S₁` and `S₂`
+gives a generating family of `S₁.concat S₂ L`, namely each generator of `S₂` on each block and
+each generator of `S₁` with its single-qubit Paulis replaced by the logical Paulis of `S₂`.
+
+**Book erratum:** Procedure 9.1 takes the inner code to be an `[[n₁, 1, d₁]]` code and the outer
+code an `[[n₂, k, d₂]]` code. Its second step replaces each single-qubit Pauli of a generator of
+the inner code by a logical Pauli of the outer code, so it is the outer code that encodes one
+qubit, and the inner code may encode any number `k`, as in Figure 9.1. -/
 theorem IsGeneratedBy.concat [DecidableEq ι₁] {κ₁ κ₂ : Type*}
     {G₁ : κ₁ → Pauli ι₁} {G₂ : κ₂ → Pauli ι₂}
     (h₁ : S₁.IsGeneratedBy G₁) (h₂ : S₂.IsGeneratedBy G₂) :

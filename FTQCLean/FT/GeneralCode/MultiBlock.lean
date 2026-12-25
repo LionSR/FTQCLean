@@ -868,11 +868,12 @@ theorem transversal_blockDecodeCorrect [Nonempty L] {V F : ∀ i, Matrix (B → 
           blockEnc D.enc B) * U := by rw [hU]; simp only [Matrix.mul_assoc]
     _ = c • U := by rw [hc, Matrix.smul_mul, Matrix.one_mul]
 
-/-- **Proposition 11.1 for `m` blocks of an arbitrary code** (Gottesman, p. 180): a transversal
-gate gadget `⨂ i, V i` (unitary factors, `V i` acting on the `i`-th sites of all blocks) that is a
-gadget for the logical gate `U` (`(⨂ V) (⨂ enc) = (⨂ enc) U`) satisfies the GPP and the GCP: with
-arbitrary operators `F i` after the `V i` on a fault path `Φ` of at most `s` locations, it
-satisfies `IsFTBlockGate` with `s` faults. -/
+/-- **Proposition 11.1 for `m` blocks of an arbitrary code, unitary case** (Gottesman, p. 180): a
+transversal gate gadget `⨂ i, V i` (unitary factors, `V i` acting on the `i`-th sites of all
+blocks) that is a gadget for the logical gate `U` (`(⨂ V) (⨂ enc) = (⨂ enc) U`) satisfies the GPP
+and the GCP: with arbitrary operators `F i` after the `V i` on a fault path `Φ` of at most `s`
+locations, it satisfies `IsFTBlockGate` with `s` faults. The proposition for transversal quantum
+operations is `QCode.IdealDecoder.transversalKraus_isFTBlockGate`. -/
 theorem transversal_isFTBlockGate [Nonempty L] {V F : ∀ i, Matrix (B → X i) (B → X i) ℂ}
     (hV : ∀ i, (V i)ᴴ * V i = 1) {U : Matrix (B → L) (B → L) ℂ}
     (hU : transversalOp V * blockEnc D.enc B = blockEnc D.enc B * U) {Φ : Finset ι} {s : ℕ}
@@ -905,10 +906,10 @@ theorem mul_blockEnc_eq_of_preserves {op : Matrix (B → ∀ i, X i) (B → ∀ 
         rw [← Matrix.mulVec_mulVec, hy]
         simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
 
-/-- **Proposition 11.1 for `m` blocks, as stated in the book** (Gottesman, p. 180): a transversal
-gate gadget, that is, a transversal unitary `⨂ i, V i` mapping codewords of the blocks to
-codewords, satisfies the GPP and the GCP for its logical gate `encᴴ (⨂ V) enc`, with arbitrary
-operators `F i` after the `V i` on a fault path `Φ` of at most `s` locations. -/
+/-- **Proposition 11.1 for `m` blocks, unitary case** (Gottesman, p. 180): a transversal unitary
+`⨂ i, V i` mapping codewords of the blocks to codewords satisfies the GPP and the GCP for its
+logical gate `encᴴ (⨂ V) enc`, with arbitrary operators `F i` after the `V i` on a fault path `Φ`
+of at most `s` locations. -/
 theorem transversal_isFTBlockGate_of_preserves [Nonempty L]
     {V F : ∀ i, Matrix (B → X i) (B → X i) ℂ} (hV : ∀ i, (V i)ᴴ * V i = 1)
     (hcode : ∀ Ψ ∈ tensorCode C B, transversalOp V *ᵥ Ψ ∈ tensorCode C B) {Φ : Finset ι}

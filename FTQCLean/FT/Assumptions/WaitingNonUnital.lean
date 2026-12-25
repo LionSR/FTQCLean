@@ -42,7 +42,8 @@ As in `FTQCLean.FT.Assumptions.WaitingAncillas`, the accuracy `ε` of the circui
 preparations give the fixed state is an input: it is what the threshold theorem provides when the
 distance from `ρ` to `|0⟩` is below the threshold for preparation errors. When the fixed state is
 too mixed the book cools the ancillas first; the cooling circuit is
-`NonUnitalQubit.tendsto_margRoot_outState`, and its composition with the waiting is not stated here.
+`NonUnitalQubit.tendsto_margRoot_outState`, and its composition with the waiting is in
+`FTQCLean.FT.Assumptions.NonUnitalPreparation`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.4.3, pp. 294-295.

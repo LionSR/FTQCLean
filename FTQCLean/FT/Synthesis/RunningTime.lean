@@ -31,6 +31,9 @@ the values `2^k - |u|²`; it is not proved.
 `N` can be chosen from `ε` alone so that for every `U ∈ SU(2)` the run outputs a word over
 `{H', H'†, R_{π/8}, R_{π/8}†}` within `ε` of `U`, of length `O(log 1/ε)`, with
 `O(log^{κ+1} (1/ε))` charged operations.
+
+**Status of the time clause.** No algorithm is known to meet it without a hypothesis of this
+kind; see the erratum on `cliffordT_synthesis_runningTime`.
 -/
 
 open Matrix Universality SolovayKitaev
@@ -390,7 +393,13 @@ Euler angles, and let `cand`, `solve` satisfy `SearchHyp A B C κ`. For all orac
 parameters `kmax`, `N` (depending on `ε` only) for which, for every `U ∈ SU(2)`, the run
 `synthRun euler cand solve cc cs ce kmax N (ε / 4) U` outputs a word over
 `{H', H'†, R_{π/8}, R_{π/8}†}` within `ε` of `U`, of length at most `K log (1/ε)`, with at most
-`K log^{κ+1} (1/ε)` charged operations. -/
+`K log^{κ+1} (1/ε)` charged operations.
+
+**Book erratum:** the time clause of Theorem 15.2 is not known to hold unconditionally. The
+algorithms that run in time `polylog (1/δ)`, by Ross and Selinger (arXiv:1403.2975) and by
+Parzanchevski and Sarnak (arXiv:1704.02106, Section 2), need a factoring oracle or a hypothesis
+on the distribution of primes. The algorithms proved efficient without such hypotheses take time
+polynomial in `1/δ` (Morisaki, Sano and Akibue, arXiv:2510.05816). -/
 theorem cliffordT_synthesis_runningTime {A B C : ℝ} {κ : ℕ}
     {cand : ℝ → ℝ → ℕ → ℕ → Option ZOmega} {solve : ZOmega → Option ZOmega}
     (h : SearchHyp A B C κ cand solve) {euler : SU[F2] → ℝ × ℝ × ℝ}

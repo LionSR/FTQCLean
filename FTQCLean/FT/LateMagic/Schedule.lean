@@ -29,9 +29,9 @@ steps included (Definition 10.1). Two schedules are constructed here.
 * `LateMagic.exists_rounds_level_late`: the rounds and the level in closed form, with the size
   `K V log (2 + V / δ) ^ 29` linear in the number `V` of locations of the word circuit.
 
-**Scope restriction (register waits):** a bound `K (k + 2 m) polylog` is not available when
-`m > 1`: a register qubit that waits while gates act on other qubits is in a location at every
-step, so the scheduled word circuit itself has up to `4 k m` locations.
+A register qubit that waits while gates act on other qubits is in a wait location at every step
+(Definition 10.1, item 3, L8071–8072), so the scheduled word circuit of `k` gates on `m` qubits
+has up to about `4 k m` locations, all counted in its size.
 -/
 
 open Matrix Finset

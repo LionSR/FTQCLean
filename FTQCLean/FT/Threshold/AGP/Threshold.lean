@@ -7,14 +7,14 @@ import FTQCLean.FT.Threshold.AGP.MalignantCount
 import FTQCLean.FT.Threshold.ThresholdValue
 
 /-!
-# The threshold `p_T ≥ 2.7 × 10⁻⁵` from the malignant pairs of the AGP `CNOT` exRec
+# The malignant pairs of the AGP `CNOT` exRec and AGP's bound
 
 Gottesman (§14.7.4) quotes the threshold `p_T ≥ 2.7 × 10⁻⁵` for the `[[7, 1, 3]]` code, obtained
 "by counting malignant sets carefully", and uses `p_T = 2.7 × 10⁻⁵` in Table 14.1. The count is
 that of Aliferis, Gottesman and Preskill (AGP, arXiv:quant-ph/0504218, §8): the largest extended
 rectangle, the `CNOT` exRec with Steane error correction and verified ancillas, has `575`
-locations and `A = 35 235` malignant pairs (`AGP.card_malignantPairs`). This file draws the
-threshold from it.
+locations and `A = 35 235` malignant pairs (`AGP.card_malignantPairs`). This file draws AGP's
+bound and its fixed point from it.
 
 1. **Eq. (14.32) for the AGP exRec.** Under local stochastic noise of rates at most `q` on its
    `575` locations, the probability that the faults contain a malignant set is at most
@@ -25,31 +25,21 @@ threshold from it.
    `AGP.bound q = (35235 q² + C(575, 3) q³) / (1 - 50 q)⁸`. For `q ≤ 1 / 36500` it is below
    `36500 q²` (`AGP.bound_lt`), so its positive fixed point exceeds `1 / 36500 ≈ 2.7397 × 10⁻⁵`
    (`AGP.lt_of_bound_eq`); AGP state `2.73 × 10⁻⁵`.
-3. **The threshold** (Definition 14.10): a family of protocols each of whose levels reduces the
-   rate by this bound, and multiplies the number of locations by a bounded factor, has threshold at
-   least `1 / 36500`, hence above `2.73 × 10⁻⁵` and above the book's `2.7 × 10⁻⁵`
-   (`AGP.threshold_ge`, `AGP.threshold_gt`).
 
-**Scope restriction (level reduction with post-selection):** the reduction of a level by the
-bound, AGP's Theorem 2 together with the Bayes factor of the post-selected ancillas (AGP §§5,
-8.3), is a hypothesis of `AGP.threshold_ge` and `AGP.threshold_gt`; the library's level
-reduction (`FTQCLean.FT.Threshold.LevelReduction`) is stated for gadgets without rejection. The
-count `A = 35 235` and the bound of the first item are proved.
+The threshold of the tower built from these gadgets, which also counts the exRecs of the switch
+locations, is `AGP.Compile.threshold_ge`.
 
 ## Main statements
 
 * `AGP.card_malignantPairs_powersetCard`: `35 235` malignant sets of two locations.
 * `AGP.sum_malignant_le`: eq. (14.32) for the AGP `CNOT` exRec.
 * `AGP.bound_lt`, `AGP.lt_of_bound_eq`: the bound and its fixed point.
-* `AGP.threshold_ge`, `AGP.threshold_gt`: the threshold.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218, §8.3 and Theorem 3; D. Gottesman, *Surviving as a
 Quantum Computer in a Classical World* (draft of 31 March 2026), eq. (14.32), §14.7.4,
 Table 14.1.
 -/
-
-universe u v w x
 
 namespace AGP
 
@@ -188,37 +178,5 @@ theorem lt_of_bound_eq {p : ℝ} (hp0 : 0 < p) (h : bound p = p) : 1 / 36500 < p
 theorem bound_lt_self {p : ℝ} (hp0 : 0 < p) (hp : p ≤ 1 / 36500) : bound p < p := by
   have h := bound_lt hp0 hp
   nlinarith
-
-/-! ### The threshold -/
-
-/-- **`p_T ≥ 1 / 36500` for the AGP protocol** (Definition 14.10; AGP Theorem 3): a family of
-protocols each of whose levels reduces the rate `q` to the bound of the AGP `CNOT` exRec, and
-multiplies the number of locations by a bounded factor, has threshold at least `1 / 36500`.
-
-**Scope restriction (level reduction with post-selection):** the level reduction `hred` is a
-hypothesis (AGP Theorem 2 with the Bayes factor of AGP §8.3); see the module docstring. -/
-theorem threshold_ge (F : ProtocolFamily.{u, v, w, x})
-    (hred : ∀ (I : Type) [Fintype I] (C : F.Circ) k q, 0 ≤ q → q < 1 / 36500 →
-      LevelReduces I (F.tower C (k + 1)) (F.tower C k) q (bound q))
-    {B : ℕ} (hB1 : 1 ≤ B)
-    (hB : ∀ C k, Fintype.card (F.Loc C (k + 1)) ≤ B * Fintype.card (F.Loc C k)) :
-    1 / 36500 ≤ F.threshold := by
-  have h := F.min_one_inv_le_threshold (c := 36500) (by norm_num)
-    (fun I _ C k q hq hq' => (hred I C k q hq hq').mono_right (bound_le hq hq'.le)) hB1 hB
-  rwa [min_eq_right (by norm_num)] at h
-
-/-- **`p_T > 2.73 × 10⁻⁵`** (AGP §8.3, Theorem 3; Gottesman §14.7.4 and Table 14.1:
-`p_T = 2.7 × 10⁻⁵`) for a family of protocols whose levels reduce the rate by the bound of the
-AGP `CNOT` exRec.
-
-**Scope restriction (level reduction with post-selection):** the level reduction `hred` is a
-hypothesis; see the module docstring. -/
-theorem threshold_gt (F : ProtocolFamily.{u, v, w, x})
-    (hred : ∀ (I : Type) [Fintype I] (C : F.Circ) k q, 0 ≤ q → q < 1 / 36500 →
-      LevelReduces I (F.tower C (k + 1)) (F.tower C k) q (bound q))
-    {B : ℕ} (hB1 : 1 ≤ B)
-    (hB : ∀ C k, Fintype.card (F.Loc C (k + 1)) ≤ B * Fintype.card (F.Loc C k)) :
-    273 / 10000000 < F.threshold :=
-  lt_of_lt_of_le (by norm_num) (threshold_ge F hred hB1 hB)
 
 end AGP

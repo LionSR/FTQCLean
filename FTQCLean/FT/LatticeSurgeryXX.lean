@@ -7,6 +7,7 @@ import FTQCLean.FT.LatticeSurgery
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.MagicFactories
 import FTQCLean.Codes.Quantum.Small
+import FTQCLean.FT.LatticeSurgeryRect
 
 /-!
 # Rough lattice merges, growing magic states, and Protocol 17.7
@@ -56,13 +57,15 @@ assembles Protocol 17.7.
   patch by a rough merge with a `|0̄⟩` patch and then teleporting it into the data block with the
   `Z̄ Z̄` and `X̄` measurements of Fig. 13.7 applies the logical `S = R_{π/4}`, for every outcome.
 
-## Left out
+## Elsewhere
 
-Patch rotation as a sequence of merges and splits through non-rectangular patches (Fig. 17.24);
-the boundary types of the intermediate rectangular patches are classified in
-`FTQCLean.Codes.Quantum.PlanarBoundaries`. Faults during merges and splits, the matching of
-defects, and the quantum part of Protocol 13.3 for the 7-qubit code (the transversal `S` of the
-Steane code is `Steane713.transversalS_logicalX`).
+* Patches of unequal rectangular sizes, and the smooth merge and split:
+  `FTQCLean.FT.LatticeSurgeryRect` (the statements on the merged patch here are its case of two
+  equal squares).
+* Patch rotation as a sequence of merges and splits through non-rectangular patches (Fig. 17.24):
+  `PatchRotation.rotation_allL`, `PatchRotation.hadamard_allL`.
+* Protocol 17.7 with faults, all four steps in one theorem:
+  `SurfaceComputation.Protocol17_7.threshold`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.3–§17.3.4 (Figs. 17.20–17.24, Protocol 17.7), §13.5 (Protocol 13.3).
@@ -71,73 +74,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 open Finset Matrix Module
 
 namespace LatticeSurgery
-
-/-! ### Local formulas for the hypergraph product -/
-
-section Local
-
-theorem vecMul_hgpHX_inl {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₂] [DecidableEq r₁]
-    [DecidableEq n₂] (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (w : r₁ × n₂ → F2)
-    (j₁ : n₁) (j₂ : n₂) :
-    (w ᵥ* hgpHX H₁ H₂) (Sum.inl (j₁, j₂)) = ∑ i, w (i, j₂) * H₁ i j₁ := by
-  simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, hgpHX_apply_inl]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_eq_single j₂]
-  · simp
-  · intro c _ hc; simp [hc]
-  · simp
-
-theorem vecMul_hgpHX_inr {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₂] [DecidableEq r₁]
-    [DecidableEq n₂] (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (w : r₁ × n₂ → F2)
-    (i₁ : r₁) (i₂ : r₂) :
-    (w ᵥ* hgpHX H₁ H₂) (Sum.inr (i₁, i₂)) = ∑ c, w (i₁, c) * H₂ i₂ c := by
-  simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, hgpHX_apply_inr]
-  rw [Finset.sum_eq_single i₁]
-  · simp
-  · intro i _ hi; exact Finset.sum_eq_zero fun c _ => by simp [hi]
-  · simp
-
-/-- A function on `Fin n` extended by zero to all of `ℕ`. -/
-def ext0 {n : ℕ} (f : Fin n → F2) (i : ℕ) : F2 := if h : i < n then f ⟨i, h⟩ else 0
-
-@[simp] theorem ext0_val {n : ℕ} (f : Fin n → F2) (i : Fin n) : ext0 f i.val = f i := by
-  simp [ext0]
-
-/-- Column sums of the open repetition check matrix. -/
-theorem sum_mul_openRepCheck (n : ℕ) (g : ℕ → F2) (r : Fin (n + 1)) :
-    ∑ i : Fin n, g i.val * openRepCheck n i r =
-      (if 0 < r.val then g (r.val - 1) else 0) + (if r.val < n then g r.val else 0) := by
-  have key : ∀ i : Fin n, g i.val * openRepCheck n i r =
-      (if i.val + 1 = r.val then g i.val else 0) + (if i.val = r.val then g i.val else 0) := by
-    intro i
-    simp only [openRepCheck, Matrix.of_apply]
-    split_ifs <;> first | (exfalso; omega) | simp
-  simp_rw [key, Finset.sum_add_distrib]
-  congr 1
-  · split_ifs with h
-    · rw [Finset.sum_eq_single ⟨r.val - 1, by omega⟩]
-      · simp [show r.val - 1 + 1 = r.val by omega]
-      · intro i _ hi
-        have : i.val + 1 ≠ r.val := fun e => hi (Fin.ext (by simp; omega))
-        simp [this]
-      · simp
-    · exact Finset.sum_eq_zero fun i _ => by simp [show i.val + 1 ≠ r.val by omega]
-  · split_ifs with h
-    · rw [Finset.sum_eq_single ⟨r.val, h⟩]
-      · simp
-      · intro i _ hi
-        have : i.val ≠ r.val := fun e => hi (Fin.ext e)
-        simp [this]
-      · simp
-    · exact Finset.sum_eq_zero fun i _ => by simp [show i.val ≠ r.val by omega]
-
-/-- Row sums of the open repetition check matrix. -/
-theorem sum_mul_openRepCheck_row (n : ℕ) (g : Fin (n + 1) → F2) (j : Fin n) :
-    ∑ c, g c * openRepCheck n j c = g j.castSucc + g j.succ := by
-  have := openRepCheck_mulVec_apply n g j
-  simpa [Matrix.mulVec, dotProduct, mul_comm] using this
-
-end Local
 
 /-! ### The rough merge of two `surfaceCode m` patches -/
 
@@ -167,6 +103,12 @@ def glue (m : ℕ) (u₁ u₂ : SurfaceQubit m → F2) (s : Fin m → F2) : Roug
     if h : i.val < m then u₁ (.inr (⟨i.val, h⟩, j))
     else if h' : i.val = m then s j
     else u₂ (.inr (⟨i.val - (m + 1), by have := i.isLt; omega⟩, j))
+
+/-- `glue` is the gluing of rectangular patches, for two equal squares. -/
+theorem glue_eq_rect (m : ℕ) (h : 2 * m + 1 = m + m + 1) (u₁ u₂ : SurfaceQubit m → F2)
+    (s : Fin m → F2) : glue m u₁ u₂ s = Rect.glue h u₁ u₂ s := by
+  funext q
+  rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> rfl
 
 /-- The seam qubit `j`. -/
 def seam (m : ℕ) (j : Fin m) : RoughQubit m := .inr (⟨m, by omega⟩, j)
@@ -203,19 +145,6 @@ def combineRow (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ : F2) (c 
 def combine (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ : F2) :
     Fin (2 * m + 1) × Fin (m + 1) → F2 := fun p => combineRow m w₁ w₂ κ p.2 p.1.val
 
-private theorem patch_vecMul_inl (m : ℕ) (w : Fin m × Fin (m + 1) → F2) (r : Fin (m + 1))
-    (c : Fin (m + 1)) :
-    (w ᵥ* hgpHX (openRepCheck m) (openRepCheck m)) (Sum.inl (r, c)) =
-      (if 0 < r.val then ext0 (fun k => w (k, c)) (r.val - 1) else 0) +
-        (if r.val < m then ext0 (fun k => w (k, c)) r.val else 0) := by
-  rw [vecMul_hgpHX_inl, ← sum_mul_openRepCheck m (ext0 fun k => w (k, c))]
-  simp
-
-private theorem patch_vecMul_inr (m : ℕ) (w : Fin m × Fin (m + 1) → F2) (i j : Fin m) :
-    (w ᵥ* hgpHX (openRepCheck m) (openRepCheck m)) (Sum.inr (i, j)) =
-      w (i, j.castSucc) + w (i, j.succ) := by
-  rw [vecMul_hgpHX_inr, sum_mul_openRepCheck_row m (fun c => w (i, c))]
-
 /-- **The key identity of the rough merge.** A combination of `X` checks of the merged patch
 equals the corresponding combinations of `X` checks of the two patches plus `κ` times the
 string `X̄_top X̄_bottom` along the two rows next to the seam. -/
@@ -224,60 +153,8 @@ theorem combine_vecMul (m : ℕ) (w₁ w₂ : Fin m × Fin (m + 1) → F2) (κ :
       glue m (w₁ ᵥ* hgpHX (openRepCheck m) (openRepCheck m))
         (w₂ ᵥ* hgpHX (openRepCheck m) (openRepCheck m)) 0 +
       κ • glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
-  funext q
-  rcases q with ⟨r, c⟩ | ⟨i, j⟩
-  · have hl : (combine m w₁ w₂ κ ᵥ* roughHX m) (Sum.inl (r, c)) =
-        (if 0 < r.val then combineRow m w₁ w₂ κ c (r.val - 1) else 0) +
-          (if r.val < 2 * m + 1 then combineRow m w₁ w₂ κ c r.val else 0) := by
-      rw [roughHX, vecMul_hgpHX_inl, ← sum_mul_openRepCheck]
-      rfl
-    rw [hl]
-    simp only [Pi.add_apply, Pi.smul_apply, glue, xRow, Sum.elim_inl, smul_eq_mul]
-    have hr := r.isLt
-    by_cases hrm : r.val ≤ m
-    · simp only [hrm, dite_true, patch_vecMul_inl, Fin.ext_iff, Fin.val_last]
-      by_cases hlt : r.val < m
-      · have e1 : r.val - 1 < m := by omega
-        simp [combineRow, hlt, e1, show r.val < 2 * m + 1 by omega, show r.val ≠ m by omega]
-      · have e : r.val = m := by omega
-        have e1 : r.val - 1 < m ∨ r.val = 0 := by omega
-        rcases e1 with e1 | e1
-        · simp [combineRow, e, show m - 1 < m by omega, show m < 2 * m + 1 by omega]
-        · simp [combineRow, e1, show m = 0 by omega]
-    · simp only [hrm, dite_false, patch_vecMul_inl, Fin.ext_iff, Fin.val_zero]
-      have hs : r.val - (m + 1) < m + 1 := by omega
-      by_cases h1 : r.val = m + 1
-      · have e2 : r.val - (m + 1) = 0 := by omega
-        have e3 : r.val - 1 = m := by omega
-        by_cases h2 : 0 < m
-        · simp only [show r.val < 2 * m + 1 by omega, show 0 < r.val by omega, ite_true, e2,
-            e3]
-          simp [combineRow, h2, show ¬ r.val < m by omega, show r.val ≠ m by omega, add_comm, e2]
-        · simp [e2, e3, combineRow, show 0 < r.val by omega,
-            show ¬ r.val < 2 * m + 1 by omega, h2]
-      · have e2 : 0 < r.val - (m + 1) := by omega
-        simp only [show r.val - (m + 1) ≠ 0 by omega, ite_false, mul_zero, add_zero, e2,
-          ite_true, combineRow, show 0 < r.val by omega, show ¬ r.val - 1 < m by omega,
-          show r.val - 1 ≠ m by omega]
-        rw [show r.val - 1 - (m + 1) = r.val - (m + 1) - 1 by omega]
-        by_cases h3 : r.val < 2 * m + 1
-        · simp [h3, show r.val - (m + 1) < m by omega, show ¬ r.val < m by omega,
-            show r.val ≠ m by omega]
-        · simp [h3, show ¬ r.val - (m + 1) < m by omega]
-  · have hl : (combine m w₁ w₂ κ ᵥ* roughHX m) (Sum.inr (i, j)) =
-        combineRow m w₁ w₂ κ j.castSucc i.val + combineRow m w₁ w₂ κ j.succ i.val := by
-      rw [roughHX, vecMul_hgpHX_inr, sum_mul_openRepCheck_row m
-        (fun c => combine m w₁ w₂ κ (i, c))]
-      rfl
-    rw [hl]
-    simp only [Pi.add_apply, Pi.smul_apply, glue, xRow, Sum.elim_inr, Pi.zero_apply,
-      smul_eq_mul]
-    by_cases hi : i.val < m
-    · simp [hi, patch_vecMul_inr, combineRow, ext0]
-    · by_cases him : i.val = m
-      · simp [him, combineRow, F2.add_self]
-      · simp [hi, him, patch_vecMul_inr, combineRow, ext0, show i.val - (m + 1) < m by
-          have := i.isLt; omega]
+  rw [glue_eq_rect m (by omega), glue_eq_rect m (by omega)]
+  exact Rect.combine_vecMul (n := 2 * m + 1) (by omega) w₁ w₂ κ
 
 /-- **The seam measures `X̄_top X̄_bottom` (§17.3.3).** The sum of the `m + 1` new vertex checks
 on the seam is the logical `X` string along the bottom row of the top patch plus the one along
@@ -285,23 +162,8 @@ the top row of the bottom patch; the seam qubits cancel. -/
 theorem roughMerge_seam_sum (m : ℕ) :
     ∑ c : Fin (m + 1), (roughHX m).row (⟨m, by omega⟩, c) =
       glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
-  have h := combine_vecMul m 0 0 1
-  have hg : glue m (0 ᵥ* hgpHX (openRepCheck m) (openRepCheck m))
-      (0 ᵥ* hgpHX (openRepCheck m) (openRepCheck m)) 0 = 0 := by
-    funext q
-    rcases q with ⟨r, c⟩ | ⟨i, j⟩ <;> simp only [glue, Matrix.zero_vecMul] <;> split_ifs <;> rfl
-  rw [hg, zero_add, one_smul] at h
-  rw [← h]
-  funext q
-  simp only [Finset.sum_apply, Matrix.row_apply, Matrix.vecMul, dotProduct,
-    Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single (⟨m, by omega⟩ : Fin (2 * m + 1))]
-  · simp [combine, combineRow]
-  · intro i _ hi
-    have hne : i.val ≠ m := fun e => hi (Fin.ext e)
-    refine Finset.sum_eq_zero fun c _ => ?_
-    simp [combine, combineRow, hne, ext0]
-  · simp
+  rw [glue_eq_rect m (by omega)]
+  exact Rect.seam_sum (n := 2 * m + 1) (by omega)
 
 /-- `X̄_top X̄_bottom` is an `X` stabilizer of the merged patch. -/
 theorem roughMerge_XX_mem (m : ℕ) :
@@ -336,54 +198,8 @@ theorem roughSplit_iff (m : ℕ) (v : RoughQubit m → F2) :
     (v ∈ (roughMergeCode m).C_X ∧ ∀ j, v (seam m j) = 0) ↔
       ∃ u₁ ∈ (surfaceCode m).C_X, ∃ u₂ ∈ (surfaceCode m).C_X, ∃ κ : F2,
         v = glue m u₁ u₂ 0 + κ • glue m (xRow m (Fin.last m)) (xRow m 0) 0 := by
-  have hCX : ∀ x, x ∈ (surfaceCode m).C_X ↔
-      ∃ w, w ᵥ* hgpHX (openRepCheck m) (openRepCheck m) = x := fun x => by
-    rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
-  constructor
-  · rintro ⟨hv, hs⟩
-    rw [roughMergeCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator] at hv
-    obtain ⟨w, rfl⟩ := hv
-    -- the seam coefficients are constant
-    have hstep : ∀ j : Fin m, w (⟨m, by omega⟩, j.castSucc) = w (⟨m, by omega⟩, j.succ) := by
-      intro j
-      have h := hs j
-      rw [seam, vecMul_hgpHX_inr, sum_mul_openRepCheck_row m (fun c => w (⟨m, by omega⟩, c))]
-        at h
-      exact CharTwo.add_eq_zero.mp h
-    have hconst : ∀ c : Fin (m + 1), w (⟨m, by omega⟩, c) = w (⟨m, by omega⟩, 0) := by
-      intro c
-      induction c using Fin.induction with
-      | zero => rfl
-      | succ j ih => rw [← hstep j, ← ih]
-    let w₁ : Fin m × Fin (m + 1) → F2 := fun p => w (⟨p.1.val, by omega⟩, p.2)
-    let w₂ : Fin m × Fin (m + 1) → F2 := fun p => w (⟨p.1.val + (m + 1), by omega⟩, p.2)
-    have hw : w = combine m w₁ w₂ (w (⟨m, by omega⟩, 0)) := by
-      funext ⟨i, c⟩
-      have hi := i.isLt
-      simp only [combine, combineRow, ext0]
-      by_cases h1 : i.val < m
-      · simp only [h1, ite_true, dite_true]
-        rfl
-      · by_cases h2 : i.val = m
-        · simp only [h2, lt_irrefl, ite_false, ite_true]
-          rw [← hconst c]
-          have : i = ⟨m, by omega⟩ := Fin.ext h2
-          rw [this]
-        · have h3 : i.val - (m + 1) < m := by omega
-          simp only [h1, h2, h3, ite_false, dite_true, w₂]
-          exact congrArg w (Prod.ext (Fin.ext (by simp; omega)) rfl)
-    refine ⟨_, (hCX _).mpr ⟨w₁, rfl⟩, _, (hCX _).mpr ⟨w₂, rfl⟩, w (⟨m, by omega⟩, 0), ?_⟩
-    have key := combine_vecMul m w₁ w₂ (w (⟨m, by omega⟩, 0))
-    rw [← hw] at key
-    exact key
-  · rintro ⟨u₁, hu₁, u₂, hu₂, κ, rfl⟩
-    obtain ⟨w₁, rfl⟩ := (hCX u₁).mp hu₁
-    obtain ⟨w₂, rfl⟩ := (hCX u₂).mp hu₂
-    refine ⟨?_, fun j => ?_⟩
-    · rw [← combine_vecMul, roughMergeCode, CSSCode.hgp, CSSCode.ofCheck_C_X,
-        LinearCode.mem_ofGenerator]
-      exact ⟨_, rfl⟩
-    · simp [glue_seam, xRow]
+  simp only [glue_eq_rect m (by omega)]
+  exact Rect.split_iff (n := 2 * m + 1) (by omega) v
 
 /-- **The new face operators need not be measured (§17.3.3).** Every `Z` check of the merged
 patch acts on the two patches as a `Z` stabilizer of the top patch times one of the bottom
@@ -392,72 +208,8 @@ qubits in `|0⟩`, these checks already have eigenvalue `+1`. -/
 theorem roughMerge_Z_check (m : ℕ) (r : Fin (2 * m + 2)) (j : Fin m) :
     ∃ z₁ ∈ (surfaceCode m).C_Z, ∃ z₂ ∈ (surfaceCode m).C_Z, ∃ s : Fin m → F2,
       (hgpHZ (openRepCheck (2 * m + 1)) (openRepCheck m)).row (r, j) = glue m z₁ z₂ s := by
-  have hrow : ∀ p, (hgpHZ (openRepCheck m) (openRepCheck m)).row p ∈ (surfaceCode m).C_Z :=
-    fun p => LinearCode.row_mem_ofGenerator _ p
-  have hr := r.isLt
-  by_cases hrm : r.val ≤ m
-  · refine ⟨_, hrow (⟨r.val, by omega⟩, j), 0, zero_mem _,
-      fun j' => if r.val = m ∧ j = j' then 1 else 0, ?_⟩
-    funext q
-    rcases q with ⟨r', c⟩ | ⟨i, j'⟩
-    · have hr' := r'.isLt
-      simp only [Matrix.row_apply, hgpHZ_apply_inl, glue]
-      by_cases h : r'.val ≤ m
-      · simp only [h, dite_true, Fin.ext_iff]
-      · have hne : r ≠ r' := fun e => h (e ▸ hrm)
-        simp only [h, dite_false, hne, ite_false, Pi.zero_apply]
-    · have hi := i.isLt
-      simp only [Matrix.row_apply, hgpHZ_apply_inr, glue, openRepCheck, Matrix.of_apply]
-      by_cases h1 : i.val < m
-      · simp only [h1, dite_true]
-      · by_cases h2 : i.val = m
-        · simp only [h2, dite_true]
-          by_cases hj : j = j'
-          · simp only [hj, ite_true]
-            by_cases h3 : r.val = m
-            · simp [h3]
-            · simp [h3, show r.val ≠ m + 1 by omega]
-          · simp [hj]
-        · simp only [h1, h2, dite_false, Pi.zero_apply]
-          by_cases hj : j = j'
-          · simp [hj, show r.val ≠ i.val by omega, show r.val ≠ i.val + 1 by omega]
-          · simp [hj]
-  · have hlt : r.val - (m + 1) < m + 1 := by omega
-    refine ⟨0, zero_mem _, _, hrow (⟨r.val - (m + 1), hlt⟩, j),
-      fun j' => if r.val = m + 1 ∧ j = j' then 1 else 0, ?_⟩
-    funext q
-    rcases q with ⟨r', c⟩ | ⟨i, j'⟩
-    · have hr' := r'.isLt
-      simp only [Matrix.row_apply, hgpHZ_apply_inl, glue]
-      by_cases h : r'.val ≤ m
-      · have hne : r ≠ r' := fun e => hrm (e ▸ h)
-        simp only [h, dite_true, hne, ite_false, Pi.zero_apply]
-      · simp only [h, dite_false, Fin.ext_iff]
-        by_cases e : r.val = r'.val
-        · simp [e]
-        · simp [e, show r.val - (m + 1) ≠ r'.val - (m + 1) by omega]
-    · have hi := i.isLt
-      simp only [Matrix.row_apply, hgpHZ_apply_inr, glue, openRepCheck, Matrix.of_apply]
-      by_cases h1 : i.val < m
-      · simp only [h1, dite_true, Pi.zero_apply]
-        by_cases hj : j = j'
-        · simp [hj, show r.val ≠ i.val by omega, show r.val ≠ i.val + 1 by omega]
-        · simp [hj]
-      · by_cases h2 : i.val = m
-        · simp only [h2, dite_true]
-          by_cases hj : j = j'
-          · simp only [hj, ite_true]
-            by_cases h3 : r.val = m + 1
-            · simp [h3]
-            · simp [h3, show r.val ≠ m by omega]
-          · simp [hj]
-        · simp only [h1, h2, dite_false]
-          by_cases hj : j = j'
-          · simp only [hj, ite_true]
-            congr 1
-            apply propext
-            omega
-          · simp [hj]
+  simp only [glue_eq_rect m (by omega)]
+  exact Rect.Z_check (n := 2 * m + 1) (by omega) r j
 
 /-- The `X` string along any row of `surfaceCode m` commutes with the `Z` checks and is not an
 `X` stabilizer: it is a logical `X̄`. -/

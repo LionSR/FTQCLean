@@ -17,11 +17,10 @@ consumes it. The number of locations of the simulation is at most `K V log (2 + 
 `V = LateMagic.wordT` the number of locations of the word circuit along its schedule, waiting
 steps included.
 
-**Scope restriction (register waits):** `V` is at most `(4 k + 2) (m + 2) + 4 k + 2 m` for `k`
-gates on `m` qubits (`LateMagic.wordT_le`), of the order of `k m` and not of `k + 2 m`: the
-gates are scheduled one after the other and a register qubit that waits is in a location at
-every step. For a register of bounded size the size is linear in `k` up to the polylogarithmic
-factor. The gate-set forms (`QHam.thm155GateSetDistance_overhead`) are not restated here.
+`V` is the size `T` of the circuit in Theorem 15.5 (L15567–15569): a waiting qubit is in a wait
+location at every step (Definition 10.1, item 3, L8071–8072). For `k` gates on `m` qubits, scheduled
+one after the other, `V` is at most `(4 k + 2) (m + 2) + 4 k + 2 m` (`LateMagic.wordT_le`). The
+gate-set forms (`QHam.thm155GateSetDistance_overhead`) are not restated here.
 -/
 
 open Matrix Finset

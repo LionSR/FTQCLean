@@ -77,9 +77,9 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 The contraction is stated in the Hilbert-Schmidt norm, which on a qubit is equivalent to the
 trace norm; the trace-distance form is not stated. The cooling circuit is analysed for diagonal
 inputs (the fixed point of a non-unital qubit channel in its eigenbasis) and for faults that
-flip the output of a gate; arbitrary gate faults and the reuse of the heated qubits (letting
-them relax again, then cooling again) are not formalized, and neither is the threshold theorem
-for general non-unital gate noise, which the book omits.
+flip the output of a gate. The noise on every qubit after every gate and the waiting before the
+cooling are in `FTQCLean.FT.Assumptions.NonUnitalPreparation`, and the threshold theorem for
+non-unital noise is in `FTQCLean.FT.Generic.KitNonUnital`.
 -/
 
 open Matrix Finset FreshAncilla NonUnital

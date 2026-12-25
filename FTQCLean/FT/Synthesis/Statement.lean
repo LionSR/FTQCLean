@@ -27,8 +27,24 @@ circuit can be found classically in time `O(polylog (1/δ))`. The book gives no 
 
 **Status of the hypothesis.** `PrimeCandidateHyp` is a statement on the distribution of primes
 of `ℤ[√2]` in the regions of the grid problem; it is a hypothesis of the theorems of this
-file, not a theorem. Clause (i) itself is equivalent to `∃ A B, NormEquationHyp A B`; no proof
-of either statement is formalized.
+file, not a theorem. Clause (i) itself is equivalent to `∃ A B, NormEquationHyp A B`, and it is
+a theorem, but its proofs are beyond this library:
+
+* Parzanchevski and Sarnak (*Super-Golden-Gates for PU(2)*, Adv. Math. 327 (2018),
+  arXiv:1704.02106, Section 3) show that the `N` exactly synthesized Clifford + `T` elements of
+  bounded `T`-count meet every ball of `PU(2)` of volume at least `N^{-1/2}`. The proof rests on
+  the Ramanujan conjectures for the quaternion algebra involved, theorems of Deligne by way of the
+  Jacquet–Langlands correspondence.
+* The spectral gap of Bourgain and Gamburd (Invent. Math. 171 (2008)) for finitely generated
+  dense subgroups of `SU(2)` with algebraic entries, with the argument of Harrow, Recht and Chuang
+  (J. Math. Phys. 43 (2002)), also gives words of length `O(log 1/δ)`.
+
+No elementary route is known. Clause (i) asks that the exact unitaries
+`2^{-k/2} [[u, -t†], [t, u†]]` with `|u|² + |t|² = 2^k` meet every ball of `SU(2)` of radius
+`2^{-ck}`, for some `c > 0`. This is strong approximation for the integral points of a pair of
+quadratic forms in eight variables, and the known proofs of such covering bounds use bounds on
+Hecke eigenvalues or on Kloosterman sums. Counting and pigeonhole arguments give only the
+matching lower bound (`FTQCLean.FT.SolovayKitaev.LowerBound`).
 -/
 
 open Matrix Universality SolovayKitaev

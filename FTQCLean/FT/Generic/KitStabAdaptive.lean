@@ -313,10 +313,11 @@ same distance (`StabCode.exists_subcode_one`).
 The locations and their qubits are those of the circuit, as in Definition 10.1; the outcomes control
 the operation done at a location. Classical computation is flawless (Definition 10.1, item 5).
 
-**Scope restriction** (relative to Theorem 10.4 and Definition 10.1): the faults act on the blocks
-of the faulty locations and on an environment; the simulation starts from error-free blocks of the
-code, on which the program begins with a preparation of every qubit; no qubit has a wait location
-before its first location or after its last one. -/
+As in Definition 10.2 (L8096–8105), a fault acts on the qubits of its location; here it may also
+act on an environment. As in Theorem 10.4 (L8777–8778), the circuit starts with preparations and
+ends with measurements: the program begins with a preparation of every qubit, run on error-free
+blocks of the code, and no qubit has a wait location before its first location or after its last
+one. -/
 theorem threshold_stabCode_instrument (hk : S.numLogical = 1) (ht : 1 ≤ t)
     (hd : S.DistGE (2 * t + 1)) (J : ∀ k, A k → KrausFamily (η k → F2) (η k → F2))
     (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :

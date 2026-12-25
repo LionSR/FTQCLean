@@ -89,7 +89,10 @@ every circuit `c` of gates of the family and every `ε > 0` there are a word ove
 tower of the program of the word, under block-local CP noise of rate at most `p`, has an
 outcome distribution within `ε` of the measurement distribution of `c` on `|0…0⟩`.
 
-**Scope restriction:** ideal circuits without intermediate measurements. -/
+The kit has no gadget for a measurement whose outcome controls later locations, so the circuit
+measures only at the end. For a kit with such gadgets, which Definition 10.5 (L8318–8328) asks
+of a protocol, circuits with intermediate measurements and classical control are
+`StabKit.threshold_kit_instrument`, below the threshold `univThreshold t (1 / 105)` of that kit. -/
 theorem threshold_gateSet {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj isInj)
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < K.univThreshold t (1 / 105))
     {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)]
@@ -142,7 +145,8 @@ number `r` of rounds and a level `l₀` such that every level `l ≥ l₀` of th
 compilations of the program of the word, under block-local CP noise of rate at most `p`, has
 an outcome distribution within `ε` of the measurement distribution of `c` on `|0…0⟩`.
 
-**Scope restriction:** ideal circuits without intermediate measurements. -/
+The circuit measures only at the end. With intermediate measurements and classical control, the
+Steane code, as every stabilizer code, is covered by `StabKit.threshold_stabCode_instrument`. -/
 theorem steane_threshold_gateSet {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 525000)
     {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)]
     [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ)

@@ -2151,6 +2151,7 @@ import FTQCLean.FT.Assumptions.Synchronization
 import FTQCLean.Stabilizer.ConvolutionalDecoding
 import FTQCLean.Stabilizer.ConvolutionalEncoding
 import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
+import FTQCLean.Stabilizer.Hilbert.NineQubitRotation
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
@@ -2489,6 +2490,7 @@ import FTQCLean.FT.GeneralCode.DistTree
 import FTQCLean.FT.GeneralCode.DistillProtocol
 import FTQCLean.FT.GeneralCode.DistillProtocolInstances
 import FTQCLean.FT.GeneralCode.GadgetChannels
+import FTQCLean.FT.GeneralCode.TransversalChannel
 import FTQCLean.FT.KnillConcatSemantics
 import FTQCLean.FT.KnillConcatTeleport
 import FTQCLean.FT.KnillHTower
@@ -2633,6 +2635,9 @@ import FTQCLean.FT.Assumptions.CoherentPauliMixture
 import FTQCLean.FT.Assumptions.NonMarkovianStepwise
 import FTQCLean.FT.Assumptions.NonMarkovianCut
 import FTQCLean.FT.Assumptions.WaitingNonUnital
+import FTQCLean.FT.Assumptions.NonUnitalPreparation
+import FTQCLean.FT.Assumptions.NearestNeighborAdaptive
+import FTQCLean.FT.Assumptions.PhaseCodeWaits
 import FTQCLean.FT.EastinKnillBlocks
 import FTQCLean.FT.ExRec.HilbertPrepMeasExRec
 import FTQCLean.FT.ExRec.StarCorrectOfCorrect
@@ -2653,6 +2658,7 @@ import FTQCLean.FT.Tower.SelectCircuit
 import FTQCLean.FT.Tower.CoherentTruncatedFrag
 import FTQCLean.FT.Tower.SelectWiring
 import FTQCLean.FT.Tower.RawPreparation
+import FTQCLean.FT.Tower.PhaseCodeIterated
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -2661,6 +2667,7 @@ import FTQCLean.FT.ExRec.HilbertMemoryReaderColumns
 import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
 import FTQCLean.Quantum.Channel.IndependentNoiseBook
 import FTQCLean.Quantum.Channel.KrausCloseness
+import FTQCLean.Quantum.Channel.IndependentNoiseStrict
 import FTQCLean.Quantum.Code.ErasureFamily
 import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
 import FTQCLean.Codes.Quantum.ToricMatchingConstant
@@ -2829,6 +2836,7 @@ import FTQCLean.FT.SolovayKitaev.ApproxRecursion
 import FTQCLean.FT.SolovayKitaev.HermitianExp
 import FTQCLean.FT.SolovayKitaev.LieCommutator
 import FTQCLean.FT.SolovayKitaev.UniformExponent
+import FTQCLean.FT.SolovayKitaev.TuringTime
 import FTQCLean.FT.SurfaceUniversal.HadAncilla
 import FTQCLean.FT.SurfaceUniversal.HadAncillaGadgets
 import FTQCLean.FT.SurfaceUniversal.HadGadget
@@ -2836,6 +2844,8 @@ import FTQCLean.FT.SurfaceUniversal.HadLogic
 import FTQCLean.FT.SurfaceUniversal.HadThreshold
 import FTQCLean.FT.SurfaceUniversal.PatchCodeSpace
 import FTQCLean.FT.SurfaceUniversal.Wait
+import FTQCLean.FT.SurfaceUniversal.PhaseGadget
+import FTQCLean.FT.SurfaceUniversal.ProgramGadget
 import FTQCLean.FT.Magic133.MagicDistill
 import FTQCLean.FT.Magic133.MagicFrame
 import FTQCLean.FT.Magic133.MagicProtocol
@@ -2956,6 +2966,20 @@ import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeCopies
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeLocal
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeOrder
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeSites
+import FTQCLean.FT.Threshold.AGP.CSSFixIsoDecode
+import FTQCLean.FT.Threshold.AGP.CSSFixIsoMap
+import FTQCLean.FT.Threshold.AGP.CSSFixIsoProg
+import FTQCLean.FT.Threshold.AGP.CSSFixIsoRecord
+import FTQCLean.FT.Threshold.AGP.CSSFixIsoShape
+import FTQCLean.FT.Threshold.AGP.CSSFixSites
+import FTQCLean.FT.Threshold.AGP.CSSFixChoices
+import FTQCLean.FT.Threshold.AGP.CSSFixMal
+import FTQCLean.FT.Threshold.AGP.CSSFixCount
+import FTQCLean.FT.Threshold.AGP.CSSFixOutcome
+import FTQCLean.FT.Threshold.AGP.CSSFixAcc
+import FTQCLean.FT.Threshold.AGP.CSSFixLevel
+import FTQCLean.FT.Threshold.AGP.CSSFixTape
+import FTQCLean.FT.Threshold.AGP.CSSFixTower
 import FTQCLean.FT.Threshold.CSSFreshMeas
 import FTQCLean.FT.Threshold.AGP.CSSCertRun
 import FTQCLean.FT.Threshold.AGP.CSSExRecFacts
@@ -2987,6 +3011,7 @@ import FTQCLean.FT.Threshold.CSSCircuitEnds
 import FTQCLean.FT.Threshold.SelectShape
 import FTQCLean.FT.Threshold.SelectFixedMoves
 import FTQCLean.FT.Threshold.SelectFixedEnds
+import FTQCLean.FT.Threshold.SelectFixedArrive
 import FTQCLean.FT.Threshold.ChargedNoise
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
@@ -3203,6 +3228,7 @@ import FTQCLean.FT.Synthesis.NormEquation
 import FTQCLean.FT.Synthesis.RunningTime
 import FTQCLean.FT.Synthesis.Statement
 import FTQCLean.FT.Synthesis.ZOmegaEuclid
+import FTQCLean.FT.Synthesis.MultiQubit
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3380,8 +3406,17 @@ import FTQCLean.FT.Generic.KitIndependentOps
 import FTQCLean.FT.Generic.KitIndependentLaw
 import FTQCLean.FT.Generic.KitIndependentClose
 import FTQCLean.FT.Generic.KitStabCoherent
+import FTQCLean.FT.Generic.KitIndependentVisible
+import FTQCLean.FT.Generic.KitNonUnital
 import FTQCLean.FT.Generic.KitSchedule
 import FTQCLean.FT.Generic.KitSourceSched
+import FTQCLean.FT.Generic.KitRoute
+import FTQCLean.FT.Generic.KitRouteTable
+import FTQCLean.FT.Generic.KitPlane
+import FTQCLean.FT.Generic.KitPlanePath
+import FTQCLean.FT.Generic.KitPlaneTable
+import FTQCLean.FT.Generic.KitPlaneBase
+import FTQCLean.FT.Generic.KitPlaneThreshold
 import FTQCLean.FT.Generic.KitTableWait
 import FTQCLean.FT.Generic.KitWait
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
@@ -3524,3 +3559,4 @@ import FTQCLean.FT.SafeSwap.GatePlacement
 import FTQCLean.FT.SafeSwap.ParallelTower
 import FTQCLean.FT.SafeSwap.ParallelBook
 import FTQCLean.FT.SafeSwap.Rates
+import FTQCLean.FT.LatticeSurgeryRect

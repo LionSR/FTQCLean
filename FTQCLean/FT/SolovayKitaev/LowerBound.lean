@@ -43,8 +43,8 @@ finite gate set in `SU(D)`.
    being the Solovay–Kitaev theorem (`solovayKitaev_cliffordT`); with the quaternion grid,
    `3 log (1 / (16 ε)) ≤ L log 5` (`cliffordT_three_log_le`).
 
-The upper bound `O(log 1/δ)` of Theorem 15.2 (exact synthesis over `ℤ[1/√2, i]` and the
-number-theoretic search of Kliuchnikov–Maslov–Mosca and Ross–Selinger) is not formalized. For
+The upper bound `O(log 1/δ)` of Theorem 15.2 is formalized only under the norm-equation
+hypothesis (`FTQCLean.FT.Synthesis.Statement`). For
 general `D` the torus gives the exponent `D - 1` rather than the optimal `D² - 1` of a volume
 argument (for `D = 2` the quaternion grid gives the optimal `3`); this suffices for both claims
 of the book.
