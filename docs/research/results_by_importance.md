@@ -422,9 +422,13 @@ and none of this has been refereed.
    by coherent kicks `exp(-iφZ)`, forced (any strength, any noise) where `|φ| > η` and of rate `q`
    elsewhere, with coherent period terms in place of the commutator, and bounds, at a fixed scale
    `K`, the trace distance of each field realization by a function `g` whose mean is at most
-   `#locations·exp(-Aβ^{20K+1}) + 18(T+1)L² exp(-(A/(2β^19))β^{20K})`. Not proved: the trace
-   distance of the field-averaged state, the choice of `K` from `L`, building the period noise from
-   a Hamiltonian round by round, and the commutator from an actual bath. Constants astronomical.
+   `#locations·exp(-Aβ^{20K+1}) + 18(T+1)L² exp(-(A/(2β^19))β^{20K})`;
+   `field_kick_memory_scaled` (FT/Sweep/KickMemoryScale): for `L ≥ 5000·128^19` one local machine
+   keeps the field-averaged state within `(#locations + 18(T+1)L²) exp(-c (L/5000·128^20)^κ)`,
+   `κ = min(δ, 1/140)`, assuming the state's entries are measurable in the field
+   (`Matrix.traceDistance_integral_le`: trace distance to an entrywise average). Not proved:
+   building the period noise from a Hamiltonian round by round, and the commutator from an actual
+   bath. Constants astronomical.
    `LocalDecoder.Sweep.Circuit.random_sign_memory`, `random_sign_power_law_memory`
    (FT/SignExpansion, FT/Sweep/RandomSigns): coherent pair couplings `ε g P_s P_s'` with independent
    uniform signs `ε = ±1`, new for every pair and every period, no environment; for the state
