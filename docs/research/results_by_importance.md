@@ -161,8 +161,8 @@ and none of this has been refereed.
    `ε > 0`, and `exp(-Ω(L/polylog L))` with `O(log log L)` bits per site; here memory is the
    logarithm of the number of states of the whole decoder, averaged over sites, with unbounded
    computation per round and a clock, so this is an information-theoretic statement, not an
-   automaton; `L` has a special form. `LocalDecoder.Memory.SiteDecoder.site_memory_root`,
-   `LocalDecoder.Memory.SiteDecoder.site_memory_subpolynomial`: the same failure `exp(-Ω(L))` with
+   automaton; `L` has a special form. `LocalDecoder.Memory.site_memory_root`,
+   `LocalDecoder.Memory.site_memory_subpolynomial`: the same failure `exp(-Ω(L))` with
    nearest-neighbour machines and `O(L^(1/a))` bits on every single site, for every `a`, or
    `L^{o(1)}` bits with a loss `L^{o(1)}` in the exponent; the update rule is defined by choice,
    with no bound on its cost.
