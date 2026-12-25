@@ -32,6 +32,18 @@ a thermal state: `ω(W(f)) = exp(-⟨f, T f⟩ / 4)`. No representation on a Hil
 
 If the inner products `⟨f_l, f_m⟩` are not real, the effect of the period has an additional factor
 that is neither a classical average nor a unitary; it is excluded by the hypothesis.
+
+## Limits
+
+* This file treats one period. For a circuit, each period is meant to couple to its own modes of
+  the bath (orthogonal vectors, block-diagonal `T`). That excludes temporal correlations of the
+  field and the commutators of the field operators of different periods. Those cross-period terms
+  are the core of the question of E. Novais, E. Mucciolo and H. Baranger (arXiv:0710.1624); they
+  are not treated.
+* The form `e^{-i θ(z)} W(f_z)` of the evolution of a period is taken from the exact solutions
+  cited above, not derived from a time-dependent Hamiltonian; the Ising couplings `J` are data.
+* The reduction itself is classical and is not new; what this file adds is its proof from the
+  Weyl relations, as an input for the memory theorems (`KickMemory.lean`).
 -/
 
 open Finset Matrix MeasureTheory ProbabilityTheory Complex
