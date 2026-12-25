@@ -116,3 +116,39 @@ claim only "not found in the literature checked".
 * The infinite-volume phase boundary below the Nishimori point (vertical or reentrant): no rigorous
   route found. Item 4 is the exact finite-volume input.
 * Any ML-threshold upper bound below `1/4`.
+
+## Status (Lean, done)
+
+Part (1): `FTQCLean/Codes/Quantum/ToricNishimori.lean` (439 lines).
+* `Toric.one_sub_succProb_eq`: failure as domain-wall ratios.
+* `Toric.sum_errorProb_mul_rbimPartition_div`, `Toric.sum_errorProb_mul_log_le`: the domain-wall identity
+  and the nonnegative mean domain-wall free energy.
+* `Toric.isRBIMMax_iff_isMaxLikelihood`, `Toric.succProb_le_of_isRBIMMax`: decoding at the Nishimori
+  temperature.
+* `Toric.nishimori_corr_eq`, `Toric.abs_nishimori_corr_le`: Nishimori's identity and inequality on the
+  finite torus.
+
+Part (2): `FTQCLean/Codes/Quantum/ToricMLThreshold.lean` (about 360 lines).
+* `Toric.succProb_le_three_quarters`, `Toric.one_fourth_le_one_sub_succProb`: for every `L ≥ 2`, every
+  `p ∈ [1/4, 3/4]` and every decoder (which may depend on `p` and `L`), `P_fail ≥ 1/4`.
+* `Toric.one_fourth_le_wrong_class`: the same bound, stated as the wrong-class partition-function ratio
+  of (1)(i).
+* General pieces, in `CosetDecoding`:
+  * `flipProb_quarter`: flip noise as erasure plus random fill.
+  * `two_mul_sum_succ_le`: the erasure genie.
+  * `succProb_quarter_le`.
+  * `succProb_le_of_quarter`: degradation.
+* Toric piece: `Toric.card_supportsLogical`, self-duality counting via cleaning.
+
+## Comparison with the erasure threshold, and why capacity bounds do not apply
+
+* **Erasure route.** The toric code corrects erasures up to the bond-percolation threshold 1/2
+  (Stace–Barrett–Doherty, PRL 102, 200501 (2009)). Flip noise of probability `p` is a degraded erasure
+  of probability `2p`. Together with Kesten's theorem this gives `p_c ≤ 1/4` asymptotically, by the
+  same degradation. The part claimed here, as "not found in the sources checked", is the
+  finite-`L`, every-decoder bound `P_fail ≥ 1/4`. It is proved from exact self-duality, with no
+  percolation limit theorem.
+* **No-cloning / capacity.** These bounds do not apply. The phase-flip channel is degradable, with
+  quantum capacity `1 − h(p) > 0` for `p ≠ 1/2`, so it gives no code-independent obstruction. Indeed a
+  zero-rate code family can tolerate `p` up to 1/2 against flips of one type: the repetition code does.
+  The bound is specific to the toric code, through its 2D self-duality.
