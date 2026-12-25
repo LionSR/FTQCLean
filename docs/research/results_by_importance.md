@@ -288,6 +288,15 @@ and none of this has been refereed.
    two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
    postselection on `0` (`roundCircuit_eq`). Not covered: phase faults (the code does not detect
    them), inputs other than `|0…0⟩`, faults between the CNOTs of a check or on the CNOTs.
+   **Rounds that erase wrong logical states, no limit on `M`:** `SlicedRounds.sliced_bound`
+   (FT/Postselection/SlicedRounds, SlicedBound, 435 lines): when the rounds are diagonal in a
+   fixed logical basis, the ideal slice good and every other slice killed (all its blocks small),
+   the wrong-logical part of the accepted output is at most `(192/35)ν(τ+2)(16η)^τ` times the
+   no-syndrome norm, `τ = ⌈d/2⌉`, for every number of rounds `M`; wrong logical states are erased
+   by later rounds and do not accumulate (a single induction on block norms, no bootstrap). It is
+   meant for cultivation-type checks with fault distance `d` counted over supports (so with the
+   real-`T` fault distances of Chan et al.). Not covered: the exponent `d` for the code-sector
+   quantity (`τ = ⌈d/2⌉` only), any instance (a cultivation check needs a model of its round).
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
