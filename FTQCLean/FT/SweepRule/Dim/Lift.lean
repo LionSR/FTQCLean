@@ -234,15 +234,15 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
   classical
   set Y := sweepSystem N M hφ
   have hβ : (0 : ℤ) ≤ 2 * (d + 1) := by positivity
-  have hα : (2 : ℤ) + 2 * (d + 1) * (2 * d) ≤ rate d := le_of_eq (by
+  have hα : (2 : ℤ) * 1 + 2 * (d + 1) * (2 * d) ≤ rate d := le_of_eq (by
     simp only [rate]; push_cast; ring)
   have hreg := System.reg_cluster (Y := Y) (G := nearGraph d) (ℓ := height) (φ := 2 * d)
-    (α := rate d) (β := 2 * (d + 1)) (fun s => explains hφ s) (by simp) hα t
+    (lam := 1) (α := rate d) (β := 2 * (d + 1)) (fun s => explains hφ s) (by simp) (by simp) hα t
   have hy : y ∈ active φ N M t := by
     rcases Relation.ReflTransGen.cases_tail h with h' | ⟨c, -, hc⟩
     exacts [h' ▸ hx, hc.2.1]
   obtain ⟨X, h1, h2⟩ := System.exists_cover_path (Y := Y) (G := nearGraph d) (ℓ := height)
-    (φ := 2 * d) (α := rate d) (β := 2 * (d + 1)) (s := t) hβ hα
+    (φ := 2 * d) (lam := 1) (α := rate d) (β := 2 * (d + 1)) (s := t) hβ hα
     (fun x => (sum_height x).le) hreg (r := Next (active φ N M t))
     (fun x hx => ⟨hx, hx, fun i => by simp⟩) (fun a b hab => ⟨hab.1, hab.2.1, fun k k' => by
       obtain ⟨I, hI, hI'⟩ := rep_sub (N := N) (M := M) hφ t a k
@@ -288,6 +288,7 @@ theorem exists_walk_of_path (hφ : ∀ t, IsEroding (φ t)) {t : ℕ} {x y : Fin
               split_ifs
               exacts [height_le_rep hφ ha k, height_le_rep hφ hb k]
       have := mul_le_mul_of_nonneg_left h3 hβ
+      rw [one_mul] at e4
       linarith
   rcases le_total (y i) (x i) with h0 | h0
   · have := key x y hx hy h2

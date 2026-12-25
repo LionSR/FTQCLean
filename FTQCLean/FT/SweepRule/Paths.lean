@@ -20,16 +20,16 @@ open Finset
 namespace SweepRule.System
 
 variable {V ι : Type} [Fintype ι] {Y : System V ι} {G : SimpleGraph (ℕ × V)} {ℓ : ι → V → ℤ}
-  {α β φ : ℤ} {s : ℕ}
+  {lam α β φ : ℤ} {s : ℕ}
 
 /-- The points that carry clusters: all points of the time `s`, noise points of the time `s + 1`. -/
 def Item (Y : System V ι) (s : ℕ) (j : ℕ × V) : Prop :=
   j.1 = s ∧ j.2 ∈ Y.occ s ∨ j.1 = s + 1 ∧ j.2 ∈ Y.noise (s + 1)
 
 /-- A union of clusters with explanations. -/
-def CoverP (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (α β : ℤ)
+def CoverP (Y : System V ι) (G : SimpleGraph (ℕ × V)) (ℓ : ι → V → ℤ) (lam α β : ℤ)
     (X : Set (ℕ × V)) : Prop :=
-  Reg G (fun k z => ℓ k z.2) α β (⋃ j ∈ X, Y.cluster j.1 j.2) (⋃ j ∈ X, Y.noiseBelow j.1 j.2)
+  Reg G (fun k z => ℓ k z.2) lam α β (⋃ j ∈ X, Y.cluster j.1 j.2) (⋃ j ∈ X, Y.noiseBelow j.1 j.2)
 
 theorem time_le_of_mem_noiseBelow {t : ℕ} {x : V} {z : ℕ × V} (h : z ∈ Y.noiseBelow t x) :
     z.1 ≤ t := by
@@ -69,11 +69,11 @@ theorem disjoint_items {i j : ℕ × V} (hi : Y.Item s i) (hj : Y.Item s j)
     · exact absurd h3.symm ht
 
 /-- One more item, with a link to the others. -/
-theorem CoverP.insert {X : Set (ℕ × V)} (h : Y.CoverP G ℓ α β X) (hX : ∀ j ∈ X, Y.Item s j)
-    (hβ : 0 ≤ β) (hα : 2 + β * φ ≤ α) {x j : ℕ × V} (hx : x ∈ X) (hj : Y.Item s j)
-    (hreg : Reg G (fun k z => ℓ k z.2) α β (Y.cluster j.1 j.2) (Y.noiseBelow j.1 j.2))
+theorem CoverP.insert {X : Set (ℕ × V)} (h : Y.CoverP G ℓ lam α β X) (hX : ∀ j ∈ X, Y.Item s j)
+    (hβ : 0 ≤ β) (hα : 2 * lam + β * φ ≤ α) {x j : ℕ × V} (hx : x ∈ X) (hj : Y.Item s j)
+    (hreg : Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster j.1 j.2) (Y.noiseBelow j.1 j.2))
     (hxj : x = j ∨ G.Adj x j ∧ LinkCost (fun k z => ℓ k z.2) φ x j) :
-    Y.CoverP G ℓ α β (Insert.insert j X) := by
+    Y.CoverP G ℓ lam α β (Insert.insert j X) := by
   by_cases hc : ∃ i ∈ X, i.1 = j.1 ∧ Y.Conn i.1 i.2 j.2
   · obtain ⟨i, hi, hij, hc⟩ := hc
     refine Reg.mono h ?_ (Set.biUnion_mono (Set.subset_insert _ _) fun _ _ => subset_rfl)
@@ -109,23 +109,23 @@ theorem rep_cases (Y : System V ι) (s : ℕ) (z : V) (k : ι) (hz : z ∈ Y.occ
 
 /-- **The points along a path have a common explanation.** `r x y` is the relation between
 neighbours, and their representatives are linked. -/
-theorem exists_cover_path [Nonempty ι] (hβ : 0 ≤ β) (hα : 2 + β * φ ≤ α)
+theorem exists_cover_path [Nonempty ι] (hβ : 0 ≤ β) (hα : 2 * lam + β * φ ≤ α)
     (hℓ : ∀ x, ∑ i, ℓ i x ≤ 0)
-    (hreg : ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) α β (Y.cluster s x) (Y.noiseBelow s x))
+    (hreg : ∀ x ∈ Y.occ s, Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster s x) (Y.noiseBelow s x))
     {r : V → V → Prop} (hr : ∀ x, x ∈ Y.occ s ∪ Y.occ (s + 1) → r x x)
     (hlink : ∀ x y, r x y → x ∈ Y.occ s ∪ Y.occ (s + 1) ∧ y ∈ Y.occ s ∪ Y.occ (s + 1) ∧
       ∀ k k', Y.rep s x k = Y.rep s y k' ∨ G.Adj (Y.rep s x k) (Y.rep s y k') ∧
         LinkCost (fun k z => ℓ k z.2) φ (Y.rep s x k) (Y.rep s y k'))
     {x y : V} (hx : x ∈ Y.occ s ∪ Y.occ (s + 1)) (h : Relation.ReflTransGen r x y) :
-    ∃ X, Y.CoverP G ℓ α β X ∧ ∀ k, Y.rep s x k ∈ X ∧ Y.rep s y k ∈ X := by
+    ∃ X, Y.CoverP G ℓ lam α β X ∧ ∀ k, Y.rep s x k ∈ X ∧ Y.rep s y k ∈ X := by
   classical
   have hitem : ∀ j, Y.Item s j →
-      Reg G (fun k z => ℓ k z.2) α β (Y.cluster j.1 j.2) (Y.noiseBelow j.1 j.2) := by
+      Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster j.1 j.2) (Y.noiseBelow j.1 j.2) := by
     rintro ⟨t, z⟩ (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> simp only at h1 h2 <;> subst h1
     exacts [hreg z h2, reg_noise hβ hℓ h2]
   -- add all representatives of a neighbour
-  have hadd : ∀ {a b : V}, r a b → ∀ (I : Finset ι) (X : Set (ℕ × V)), Y.CoverP G ℓ α β X →
-      (∀ j ∈ X, Y.Item s j) → (∃ k, Y.rep s a k ∈ X) → ∃ X', X ⊆ X' ∧ Y.CoverP G ℓ α β X' ∧
+  have hadd : ∀ {a b : V}, r a b → ∀ (I : Finset ι) (X : Set (ℕ × V)), Y.CoverP G ℓ lam α β X →
+      (∀ j ∈ X, Y.Item s j) → (∃ k, Y.rep s a k ∈ X) → ∃ X', X ⊆ X' ∧ Y.CoverP G ℓ lam α β X' ∧
         (∀ j ∈ X', Y.Item s j) ∧ ∀ k ∈ I, Y.rep s b k ∈ X' := by
     intro a b hab I X h1 h2 h3
     obtain ⟨k₀, hk₀⟩ := h3
@@ -147,7 +147,7 @@ theorem exists_cover_path [Nonempty ι] (hβ : 0 ≤ β) (hα : 2 + β * φ ≤ 
   obtain ⟨X₀, -, e2, e3, e4⟩ := hadd (hr x hx) univ {Y.rep s x k₀}
     (by unfold CoverP; rw [Set.biUnion_singleton, Set.biUnion_singleton]; exact hitem _ hx0)
     (by rintro j rfl; exact hx0) ⟨k₀, rfl⟩
-  have key : ∃ X, X₀ ⊆ X ∧ Y.CoverP G ℓ α β X ∧ (∀ j ∈ X, Y.Item s j) ∧
+  have key : ∃ X, X₀ ⊆ X ∧ Y.CoverP G ℓ lam α β X ∧ (∀ j ∈ X, Y.Item s j) ∧
       ∀ k, Y.rep s y k ∈ X := by
     induction h with
     | refl => exact ⟨X₀, subset_rfl, e2, e3, fun k => e4 k (mem_univ k)⟩

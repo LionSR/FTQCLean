@@ -93,10 +93,20 @@ theorem card_vertices_le [NeZero L] (ω : Fin 3 → Bool) (l : Loc T L)
   · rw [← vertexOf_locAt ω z (g z), ← vertexOf_locAt ω z' (g z'), (mem_filter.1 hz).2,
       (mem_filter.1 hz').2, h]
 
+/-- The same, with a direction that depends on the time. -/
+theorem card_vertices_le' [NeZero L] (ω : ℕ → Fin 3 → Bool) (l : Loc T L)
+    (R : Finset (Fin T × Vertex L)) (g : Fin T × Vertex L → Place) (hg : ∀ z ∈ R, g z ∈ places) :
+    #{z ∈ R | locAt (ω z.1) z (g z) = l} ≤ 28 := by
+  refine le_trans (card_le_card fun z hz => ?_) (card_vertices_le (ω l.1) l R g hg)
+  obtain ⟨h1, h2⟩ := mem_filter.1 hz
+  refine mem_filter.2 ⟨h1, ?_⟩
+  rw [← h2]
+  exact h2.symm ▸ h2
+
 /-- A noise point has a fault at one of the places. -/
-theorem exists_place {ω : Fin 3 → Bool} {Φ : Finset (Loc T L)} {n : ℕ} {w : Vertex L}
-    (h : w ∈ noiseSet (fun _ => ω) (newErrors Φ) (measurementErrors Φ) n) :
-    ∃ t : Fin T, n = t + 1 ∧ ∃ q ∈ places, locAt ω (t, w) q ∈ Φ := by
+theorem exists_place {ω : ℕ → Fin 3 → Bool} {Φ : Finset (Loc T L)} {n : ℕ} {w : Vertex L}
+    (h : w ∈ noiseSet ω (newErrors Φ) (measurementErrors Φ) n) :
+    ∃ t : Fin T, n = t + 1 ∧ ∃ q ∈ places, locAt (ω t) (t, w) q ∈ Φ := by
   cases n with
   | zero => exact absurd h (Set.notMem_empty _)
   | succ t =>
@@ -122,12 +132,12 @@ variable [NeZero L] {P : Finset (Loc T L) → ℝ} {p : ℝ}
 open Classical in
 /-- **The probability that given points are noise points.** -/
 theorem sum_noisy_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp1 : p ≤ 1)
-    (ω : Fin 3 → Bool) (R : Finset (Fin T × Vertex L)) :
-    ∑ Φ with ∀ z ∈ R, ∃ q ∈ places, locAt ω z q ∈ Φ, P Φ ≤ (126 * p ^ (1 / 28 : ℝ)) ^ #R := by
+    (ω : ℕ → Fin 3 → Bool) (R : Finset (Fin T × Vertex L)) :
+    ∑ Φ with ∀ z ∈ R, ∃ q ∈ places, locAt (ω z.1) z q ∈ Φ, P Φ ≤ (126 * p ^ (1 / 28 : ℝ)) ^ #R := by
   let S : ((z : Fin T × Vertex L) → z ∈ R → Place) → Finset (Loc T L) := fun g =>
-    R.attach.image fun z : {z // z ∈ R} => locAt ω z.val (g z.val z.property)
+    R.attach.image fun z : {z // z ∈ R} => locAt (ω z.val.1.val) z.val (g z.val z.property)
   have h1 := hP.sum_le_sum_of_exists_subset
-    (fun Φ => ∀ z ∈ R, ∃ q ∈ places, locAt ω z q ∈ Φ) ((R.pi fun _ => places).image S)
+    (fun Φ => ∀ z ∈ R, ∃ q ∈ places, locAt (ω z.1) z q ∈ Φ) ((R.pi fun _ => places).image S)
     fun Φ hΦ => by
       choose g hg hg' using hΦ
       refine ⟨S g, mem_image_of_mem _ (mem_pi.2 hg), fun l hl => ?_⟩
@@ -140,7 +150,7 @@ theorem sum_noisy_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp1 : p
     have hg := mem_pi.1 hg
     let g' : Fin T × Vertex L → Place := fun z => if h : z ∈ R then g z h else (∅, .inl (0, true))
     have hg' : ∀ z (h : z ∈ R), g' z = g z h := fun z h => dite_eq_left h
-    have hS : S g = R.image fun z => locAt ω z (g' z) := by
+    have hS : S g = R.image fun z => locAt (ω z.1) z (g' z) := by
       ext l
       simp only [S, mem_image, mem_attach, true_and, Subtype.exists]
       exact ⟨fun ⟨z, hz, h⟩ => ⟨z, hz, by rw [hg' z hz]; exact h⟩,
@@ -148,7 +158,7 @@ theorem sum_noisy_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp1 : p
     have hc : #R ≤ 28 * #(S g) := by
       rw [hS]
       exact card_le_mul_card_image _ _ fun l _ =>
-        card_vertices_le ω l R g' fun z hz => by rw [hg' z hz]; exact hg z hz
+        card_vertices_le' ω l R g' fun z hz => by rw [hg' z hz]; exact hg z hz
     rw [prod_const, ← Real.rpow_natCast p, ← Real.rpow_natCast (p ^ _), ← Real.rpow_mul hp.le]
     refine Real.rpow_le_rpow_of_exponent_ge hp hp1 ?_
     have : (#R : ℝ) ≤ 28 * #(S g) := by exact_mod_cast hc
@@ -165,9 +175,9 @@ theorem sum_noisy_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp1 : p
 open Classical in
 /-- **The probability of a piece of a walk with many noise points.** -/
 theorem sum_crowded_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
-    (hq : 126 * p ^ (1 / 28 : ℝ) ≤ 1) (ω : Fin 3 → Bool) (m : ℕ) :
-    ∑ Φ with Crowded (noiseSet (fun _ => ω) (newErrors Φ) (measurementErrors Φ)) m, P Φ ≤
-      T * L ^ 3 * (750 * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / 100 : ℝ)) ^ m := by
+    (hq : 126 * p ^ (1 / 28 : ℝ) ≤ 1) (ω : ℕ → Fin 3 → Bool) {A : ℕ} (hA : 0 < A) (m : ℕ) :
+    ∑ Φ with Crowded (noiseSet ω (newErrors Φ) (measurementErrors Φ)) A m, P Φ ≤
+      T * L ^ 3 * (750 * (126 * p ^ (1 / 28 : ℝ)) ^ (1 / (2 * A) : ℝ)) ^ m := by
   set q := 126 * p ^ (1 / 28 : ℝ) with hqdef
   have hq0 : 0 < q := by positivity
   have hp1 : p ≤ 1 := by
@@ -177,11 +187,11 @@ theorem sum_crowded_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
   let X := (Fin T × Vertex L) × (Fin m → Stp) × Finset (Fin m)
   let R : X → Finset (Fin T × Vertex L) := fun x =>
     univ.filter fun y => ∃ j ∈ x.2.2, pos ((x.1.1 : ℕ) + 1, x.1.2) x.2.1 j = ((y.1 : ℕ) + 1, y.2)
-  let A : X → Finset (Finset (Loc T L)) := fun x =>
-    univ.filter fun Φ => ∀ z ∈ R x, ∃ q ∈ places, locAt ω z q ∈ Φ
-  let Y : Finset X := univ.filter fun x => m ≤ 100 * #(R x)
-  have hsub : (univ.filter fun Φ => Crowded (noiseSet (fun _ => ω) (newErrors Φ)
-      (measurementErrors Φ)) m) ⊆ Y.biUnion A := by
+  let B : X → Finset (Finset (Loc T L)) := fun x =>
+    univ.filter fun Φ => ∀ z ∈ R x, ∃ q ∈ places, locAt (ω z.1) z q ∈ Φ
+  let Y : Finset X := univ.filter fun x => m ≤ 2 * A * #(R x)
+  have hsub : (univ.filter fun Φ => Crowded (noiseSet ω (newErrors Φ)
+      (measurementErrors Φ)) A m) ⊆ Y.biUnion B := by
     intro Φ hΦ
     obtain ⟨z, d, J, hz, hJ, hinj, hn⟩ := (mem_filter.1 hΦ).2
     obtain ⟨t, ht, -⟩ := exists_place hz
@@ -208,15 +218,17 @@ theorem sum_crowded_le (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
       obtain ⟨t', ht', q', hq', hl⟩ := exists_place h1
       have : (t', y.2) = y := Prod.ext (Fin.ext (Nat.succ_injective ht').symm) rfl
       exact ⟨q', hq', this ▸ hl⟩
-  calc _ ≤ ∑ Φ ∈ Y.biUnion A, P Φ :=
+  calc _ ≤ ∑ Φ ∈ Y.biUnion B, P Φ :=
         sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ => hP.nonneg Φ
-    _ ≤ ∑ x ∈ Y, ∑ Φ ∈ A x, P Φ := sum_biUnion_le_sum_of_nonneg Y _ _ hP.nonneg
-    _ ≤ ∑ _x ∈ Y, (q ^ (1 / 100 : ℝ)) ^ m := by
+    _ ≤ ∑ x ∈ Y, ∑ Φ ∈ B x, P Φ := sum_biUnion_le_sum_of_nonneg Y _ _ hP.nonneg
+    _ ≤ ∑ _x ∈ Y, (q ^ (1 / (2 * A) : ℝ)) ^ m := by
         refine sum_le_sum fun x hx => (sum_noisy_le hP hp hp1 ω (R x)).trans ?_
-        have h1 : (m : ℝ) ≤ 100 * #(R x) := by exact_mod_cast (mem_filter.1 hx).2
+        have h1 : (m : ℝ) ≤ 2 * A * #(R x) := by exact_mod_cast (mem_filter.1 hx).2
         rw [← hqdef, ← Real.rpow_natCast q, ← Real.rpow_natCast (q ^ _), ← Real.rpow_mul hq0.le]
-        exact Real.rpow_le_rpow_of_exponent_ge hq0 hq (by linarith)
-    _ ≤ Fintype.card X * (q ^ (1 / 100 : ℝ)) ^ m := by
+        refine Real.rpow_le_rpow_of_exponent_ge hq0 hq ?_
+        have hA' : (0 : ℝ) < 2 * A := by positivity
+        rwa [one_div_mul_eq_div, div_le_iff₀' hA']
+    _ ≤ Fintype.card X * (q ^ (1 / (2 * A) : ℝ)) ^ m := by
         rw [sum_const, nsmul_eq_mul]
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast card_le_univ Y) (by positivity)
     _ = _ := by

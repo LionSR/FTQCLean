@@ -34,11 +34,10 @@ cover the plane.
   noise.
 * `SweepRule.sweep_threshold` is a threshold theorem for one *fixed* direction and all local
   stochastic noise. So the change of directions matters.
-* Between the two: for a period of at least `C log (L T)` there is a proof of a threshold only on
-  paper (`docs/research/local_decoders.md`, Statement 34, extension 1). The bound here is
-  `p^(-O(τ²)) log L`, so it still allows long life times for periods that grow with `L`, for
-  example a life time polynomial in `L` for `τ` of order `√(log L)`. What happens for periods that
-  grow, but more slowly than `log L`, is open.
+* `SweepRule.slow_threshold`: if every direction is used for at least `τ` rounds, with `τ` of order
+  `log (L T)`, there is a threshold. The bound here is `p^(-O(τ²)) log L`, so it still allows long
+  life times for periods that grow with `L`, for example a life time polynomial in `L` for `τ` of
+  order `√(log L)`. What happens for periods that grow, but more slowly than `log L`, is open.
 * The lattice is periodic. Lattices with boundaries are not treated here.
 -/
 
