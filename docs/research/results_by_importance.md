@@ -1027,9 +1027,10 @@ and none of this has been refereed.
   `a < 2`, and a term `λτ` is absorbed when the hierarchy ratio exceeds `1 + λ`. On paper
   (`lake_window_proof.md` §15–21, refereed once): chain links shrink geometrically (Lemma LS), the
   interleaving lag is non-increasing, and time spent on one pre-restart world-line is `O(τ)`; this
-  gives the erosion bound whenever the number of world-line switches along a chain is bounded. That
-  switch bound (or, equivalently for the argument, a bounded sustained lag) is the one open step;
-  numerically no sustained multi-lock exists. Simpler routes were refuted on the way: "no late
+  and a chain switches world-lines at most `(τ+1)(v+2) + 1` times (each switch passes a death
+  point). The erosion bound follows if either the sustained lag or the number of switches per
+  chain is bounded by a constant; both are open on paper, and numerically the lag is 1 and the
+  switches at most 2. Simpler routes were refuted on the way: "no late
   X-event has a late partner" and "chain length bounded" are false. Nothing is
   proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
