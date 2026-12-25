@@ -60,6 +60,11 @@ theorem faultWeight_nonneg {p : Loc → ℝ} (hp0 : ∀ l, 0 ≤ p l) (hp1 : ∀
     (Φ : Finset Loc) : 0 ≤ faultWeight p Φ :=
   mul_nonneg (prod_nonneg fun l _ => hp0 l) (prod_nonneg fun l _ => sub_nonneg.mpr (hp1 l))
 
+/-- The probability of a fault path under independent faults with one rate `η`. -/
+theorem faultWeight_eq_pow (η : ℝ) (Φ : Finset Loc) :
+    faultWeight (fun _ => η) Φ = η ^ Φ.card * (1 - η) ^ (Fintype.card Loc - Φ.card) := by
+  rw [faultWeight, prod_const, prod_const, card_compl]
+
 /-- Under independent noise the probability that all locations of `S` are faulty is the product
 of their rates. No condition on `p` is needed. -/
 theorem sum_faultWeight_superset (p : Loc → ℝ) (S : Finset Loc) :

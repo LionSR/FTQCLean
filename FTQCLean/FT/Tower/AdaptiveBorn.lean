@@ -197,6 +197,47 @@ variable (C : STower.Circuit Out) (had ph : (C.L → Bool) → C.L → Bool)
 /-- The column of `|0…0⟩` of a matrix: the image of `|0…0⟩`. -/
 def col0 {n : Type} [Zero n] (M : Matrix n n ℂ) : n → ℂ := fun w => M w 0
 
+/-- **Causality along the program**: neither the adaptive Kraus operator of the first `n` locations
+nor the flags of the next one depend on the branch chosen at that location. -/
+theorem Causal.update_getElem {C : STower.Circuit Out} {had ph : (C.L → Bool) → C.L → Bool}
+    {rk : C.L → ℕ} (hc : Causal C had ph rk) (F : C.L → Fault) {n : ℕ} (hlt : n < C.prog.length)
+    {x : C.L × Op C.Q} (hx : x = C.prog[n]) (m : C.L → Bool) (b : Bool) :
+    skprod C.basis (had (C.qrecord F (Function.update m x.1 b)))
+        (ph (C.qrecord F (Function.update m x.1 b))) C.dg F (C.prog.take n)
+        (Function.update m x.1 b) =
+      skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F (C.prog.take n) m ∧
+    had (C.qrecord F (Function.update m x.1 b)) x.1 =
+      had (C.qrecord F m) x.1 ∧
+    ph (C.qrecord F (Function.update m x.1 b)) x.1 =
+      ph (C.qrecord F m) x.1 := by
+  -- the labels of the prefix come before `x`
+  have hpre : ∀ y ∈ C.prog.take n, rk y.1 ≤ rk x.1 ∧ y.1 ≠ x.1 := by
+    intro y hy
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
+    rw [List.length_take] at hi
+    have hi' : i < n := lt_of_lt_of_le hi (min_le_left _ _)
+    rw [List.getElem_take, hx]
+    refine ⟨List.pairwise_iff_getElem.mp hc.sorted i n (by omega) hlt hi', fun he => ?_⟩
+    have := (List.Nodup.getElem_inj_iff (l := C.prog.map Prod.fst) C.nodup
+      (i := i) (j := n) (hi := by simp; omega) (hj := by simp; omega)).mp
+      (by simpa using he)
+    omega
+  constructor
+  · have hnot : x.1 ∉ (C.prog.take n).map Prod.fst := by
+      intro hm
+      obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
+      exact (hpre y hy).2 he
+    rw [skprod_update _ _ _ _ _ hnot]
+    refine skprod_congr_flags _ _ _ _ _ fun y hy => hc.flags _ _ _ fun j hj => ?_
+    refine qrec_congr _ _ _ ?_
+    rw [Function.update_of_ne]
+    rintro rfl
+    exact absurd (hpre y hy).1 (by omega)
+  · refine hc.flags _ _ _ fun j hj => qrec_congr _ _ _ ?_
+    rw [Function.update_of_ne]
+    rintro rfl
+    exact lt_irrefl _ hj
+
 /-- **The chain rule**: summed over all branches, the squared norms of the adaptive Kraus
 operators of the first `n` locations make `2 ^ (|L| - n)`. -/
 theorem chain_take (F : C.L → Fault) (rk : C.L → ℕ) (hc : Causal C had ph rk) :
@@ -222,44 +263,9 @@ theorem chain_take (F : C.L → Fault) (rk : C.L → ℕ) (hc : Causal C had ph 
     set x := C.prog[n] with hx
     have htake : C.prog.take (n + 1) = C.prog.take n ++ [x] := by
       rw [List.take_add_one, List.getElem?_eq_getElem hlt]; rfl
-    -- the labels of the prefix come before `x`
-    have hpre : ∀ y ∈ C.prog.take n, rk y.1 ≤ rk x.1 ∧ y.1 ≠ x.1 := by
-      intro y hy
-      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
-      rw [List.length_take] at hi
-      have hi' : i < n := lt_of_lt_of_le hi (min_le_left _ _)
-      rw [List.getElem_take]
-      refine ⟨List.pairwise_iff_getElem.mp hc.sorted i n (by omega) hlt hi', fun he => ?_⟩
-      have := (List.Nodup.getElem_inj_iff (l := C.prog.map Prod.fst) C.nodup
-        (i := i) (j := n) (hi := by simp; omega) (hj := by simp; omega)).mp
-        (by simpa using he)
-      omega
-    -- the Kraus operator of the prefix does not see the branch at `x`
-    have hK : ∀ (m : C.L → Bool) (b : Bool),
-        skprod C.basis (had (C.qrecord F (Function.update m x.1 b)))
-          (ph (C.qrecord F (Function.update m x.1 b))) C.dg F (C.prog.take n)
-          (Function.update m x.1 b) =
-        skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F (C.prog.take n) m := by
-      intro m b
-      have hnot : x.1 ∉ (C.prog.take n).map Prod.fst := by
-        intro hm
-        obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
-        exact (hpre y hy).2 he
-      rw [skprod_update _ _ _ _ _ hnot]
-      refine skprod_congr_flags _ _ _ _ _ fun y hy => hc.flags _ _ _ fun j hj => ?_
-      refine qrec_congr _ _ _ ?_
-      rw [Function.update_of_ne]
-      rintro rfl
-      exact absurd (hpre y hy).1 (by omega)
-    -- the flags of `x` do not see the branch at `x`
-    have hX : ∀ (m : C.L → Bool) (b : Bool),
-        had (C.qrecord F (Function.update m x.1 b)) x.1 = had (C.qrecord F m) x.1 ∧
-        ph (C.qrecord F (Function.update m x.1 b)) x.1 = ph (C.qrecord F m) x.1 := by
-      intro m b
-      refine hc.flags _ _ _ fun j hj => qrec_congr _ _ _ ?_
-      rw [Function.update_of_ne]
-      rintro rfl
-      exact lt_irrefl _ hj
+    -- neither the Kraus operator of the prefix nor the flags of `x` see the branch at `x`
+    have hK := fun m b => (hc.update_getElem F hlt hx m b).1
+    have hX := fun m b => (hc.update_getElem F hlt hx m b).2
     have hstep : ∀ m : C.L → Bool,
         ∑ b : Bool, ∑ u, Complex.normSq (skprod C.basis
           (had (C.qrecord F (Function.update m x.1 b)))

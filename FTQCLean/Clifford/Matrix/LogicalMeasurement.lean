@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Matrix.Encoder
 
 /-!
@@ -295,14 +296,15 @@ theorem IsValid.exists_measProj_mul_encoder {F : StabFrame ι ρ κ} (hF : F.IsV
       ← Matrix.mul_assoc (toMatrix N), mul_toMatrix_eq_of_mem E hN, map_mul, toMatrix_scalar,
       toMatrix_scalar]
     simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul]
-  refine ⟨Q, ?_, ?_, fun E hEX hEZ b => ?_⟩
-  · -- `Q` is Hermitian: `Q = E₀ᴴ P E₀` for an encoder `E₀`
+  have hQH : Q.IsHermitian := by
+    -- `Q` is Hermitian: `Q = E₀ᴴ P E₀` for an encoder `E₀`
     obtain ⟨-, E₀, -, hE₀X, hE₀Z⟩ := hF.exists_encoder e
     have h1 := hPE E₀ hE₀X hE₀Z
     have hQ : toMatrix Q = E₀.toMatrixᴴ * toMatrix P * E₀.toMatrix := by
       rw [Matrix.mul_assoc, h1, ← Matrix.mul_assoc, E₀.isometry, Matrix.one_mul]
     rw [← isHermitian_toMatrix_iff, hQ]
     exact (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_toMatrix_iff.2 hP))
+  refine ⟨Q, hQH, ?_, fun E hEX hEZ b => ?_⟩
   · -- `Q ≠ ±1`, since `P ∉ ±S`
     intro hQ0
     have hR : R = 1 := by
@@ -310,22 +312,9 @@ theorem IsValid.exists_measProj_mul_encoder {F : StabFrame ι ρ κ} (hF : F.IsV
       rw [h]
       rfl
     rw [hR, map_one, map_one, mul_one] at hPdec
-    have hNsq : N * N = 1 := (Pauli.mul_self_eq_one_or N).resolve_right fun hneg =>
-      hF.neg_one_notMem_stabilizer (hneg ▸ F.stabilizer.mul_mem hN hN)
-    have hPsq : P * P = 1 := GenPauli.isHermitian_iff_mul_self.1 hP
     have ha : A.phase + A.phase = 0 := by
-      rw [hPdec] at hPsq
-      have h2 : GenPauli.scalar A.phase * N * (GenPauli.scalar A.phase * N) =
-          GenPauli.scalar (A.phase + A.phase) * (N * N) := by
-        have hcomm := (GenPauli.scalar_commute A.phase N).eq
-        calc GenPauli.scalar A.phase * N * (GenPauli.scalar A.phase * N)
-            = GenPauli.scalar A.phase * (N * GenPauli.scalar A.phase) * N := by
-              simp only [mul_assoc]
-          _ = GenPauli.scalar A.phase * (GenPauli.scalar A.phase * N) * N := by rw [← hcomm]
-          _ = GenPauli.scalar (A.phase + A.phase) * (N * N) := by
-              rw [GenPauli.scalar_add]; simp only [mul_assoc]
-      rw [h2, hNsq, mul_one, GenPauli.scalar_eq_one] at hPsq
-      exact hPsq
+      have h := GenPauli.isHermitian_iff_mul_self.1 hQH
+      simpa only [Q, hR, mul_one, ← GenPauli.scalar_add, GenPauli.scalar_eq_one] using h
     have ha' : A.phase = 0 ∨ A.phase = 2 := by
       revert ha; generalize A.phase = k; revert k; decide
     apply hnot
@@ -439,12 +428,8 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
   -- the stabilizer
   have hstab : (std.map χ).stabilizer = measureSubgroup F.stabilizer P b := by
     have hgen : (std.map χ).gen = g' := funext hχ
-    have hallc : ∀ N ∈ F.stabilizer, Commute N P := fun N hN => by
-      induction hN using Subgroup.closure_induction with
-      | mem N hN => obtain ⟨i, rfl⟩ := hN; exact hc i
-      | one => exact Commute.one_left _
-      | mul N N' _ _ h h' => exact h.mul_left h'
-      | inv N _ h => exact h.inv_left
+    have hallc : ∀ N ∈ F.stabilizer, Commute N P := fun N hN =>
+      Subgroup.commute_of_mem_closure (Set.forall_mem_range.2 hc) hN
     refine le_antisymm ((Subgroup.closure_le _).2 ?_) ((Subgroup.closure_le _).2 ?_)
     · rintro _ ⟨k, rfl⟩
       rw [hgen]

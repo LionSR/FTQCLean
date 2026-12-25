@@ -238,13 +238,7 @@ theorem xDistance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m
     omega
   have hw' : hammingNorm (reedMullerMonomial S) = 2 ^ (r₂ + 1) :=
     Nat.eq_of_mul_eq_mul_right (pow_pos two_pos #S) (hw.trans hpow)
-  have hle : (quantumReedMuller r₁ r₂ m (by omega)).xDistance ≤
-      (hammingNorm (reedMullerMonomial S) : ℕ∞) :=
-    iInf_le (fun x : {x : (Fin m → ZMod 2) → F2 //
-      x ∈ (quantumReedMuller r₁ r₂ m (by omega)).C_Z.dual ∧
-      x ∉ (quantumReedMuller r₁ r₂ m (by omega)).C_X} => (hammingNorm x.val : ℕ∞))
-      ⟨reedMullerMonomial S, hmem, hnot⟩
-  simpa [hw'] using hle
+  exact hw' ▸ CSSCode.xDistance_le hmem hnot
 
 /-- When `r₁ + r₂ + 1 < m`, the `Z`-distance of `QRM(r₁, r₂, m)` is exactly `2 ^ (r₁ + 1)`. -/
 theorem zDistance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m) :
@@ -771,6 +765,42 @@ Reed-Muller code (Gottesman, Chapter 13; Bravyi–Kitaev 2005). -/
 def QRM15 : CSSCode {x : Fin 4 → ZMod 2 // x ≠ 0} :=
   puncturedQuantumReedMuller 1 2 4 (by omega)
 
+namespace CSSCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {C : CSSCode ι}
+
+/-- If `C_Z^⊥` is the union of `C_X` and `1 + C_X`, the code space is spanned by `|0̄⟩` and
+`|1̄⟩`. -/
+theorem span_cosetState_zero_one
+    (h : ∀ u, u ∈ C.C_Z.dual ↔ u ∈ C.C_X ∨ ∃ x ∈ C.C_X, u = 1 + x) :
+    Submodule.span ℂ ({C.cosetState 0, C.cosetState 1} : Set _) = C.toStabCode.codeSpace := by
+  rw [← span_cosetState_eq_codeSpace]
+  congr 1
+  ext ψ
+  simp only [Set.mem_image, SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff, h]
+  constructor
+  · rintro (rfl | rfl)
+    · exact ⟨0, Or.inl (Submodule.zero_mem _), rfl⟩
+    · exact ⟨1, Or.inr ⟨0, Submodule.zero_mem _, (add_zero 1).symm⟩, rfl⟩
+  · rintro ⟨u, hu | ⟨x, hx, rfl⟩, rfl⟩
+    · exact Or.inl (cosetState_eq_of_sub_mem (by rwa [sub_zero]))
+    · exact Or.inr (cosetState_eq_of_sub_mem (by rwa [add_sub_cancel_left]))
+
+/-- A matrix that fixes `|0̄⟩` and multiplies `|1̄⟩` by a scalar preserves the code space spanned by
+them. -/
+theorem mulVec_mem_codeSpace_of_zero_one
+    (h : Submodule.span ℂ ({C.cosetState 0, C.cosetState 1} : Set _) = C.toStabCode.codeSpace)
+    {U : Matrix (ι → F2) (ι → F2) ℂ} {c : ℂ} (h0 : U *ᵥ C.cosetState 0 = C.cosetState 0)
+    (h1 : U *ᵥ C.cosetState 1 = c • C.cosetState 1) {ψ : (ι → F2) → ℂ}
+    (hψ : ψ ∈ C.toStabCode.codeSpace) : U *ᵥ ψ ∈ C.toStabCode.codeSpace := by
+  rw [← h] at hψ ⊢
+  refine Submodule.span_le (p := (Submodule.span ℂ _).comap U.mulVecLin) |>.2 ?_ hψ
+  rintro _ (rfl | rfl)
+  · simpa [h0] using Submodule.subset_span (Set.mem_insert _ _)
+  · simpa [h1] using Submodule.smul_mem _ c (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
+
+end CSSCode
+
 namespace QRM15
 
 /-- `QRM15` has `15` physical qubits. -/
@@ -939,11 +969,7 @@ theorem xDistance_eq : QRM15.xDistance = 7 := by
       have hsum := hammingNorm_one_add_add_hammingNorm x₀
       rw [card, hw8] at hsum
       omega
-    have hle : QRM15.xDistance ≤ (hammingNorm (1 + x₀) : ℕ∞) :=
-      iInf_le (fun u : {u : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        u ∈ QRM15.C_Z.dual ∧ u ∉ QRM15.C_X} => (hammingNorm u.val : ℕ∞))
-        ⟨1 + x₀, hmem, hnot⟩
-    simpa [hw7] using hle
+    simpa [hw7] using CSSCode.xDistance_le hmem hnot
   · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
     intro u hu hlt
     rw [dual_C_Z_eq_puncturedReedMuller_one,
@@ -973,11 +999,7 @@ theorem zDistance_eq : QRM15.zDistance = 3 := by
       have h2 := two_dvd_hammingNorm_C_Z z hzC
       rw [hzw3] at h2
       omega
-    have hle : QRM15.zDistance ≤ (hammingNorm z : ℕ∞) :=
-      iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ QRM15.C_X.dual ∧ w ∉ QRM15.C_Z} => (hammingNorm w.val : ℕ∞))
-        ⟨z, hz_mem, hz_not⟩
-    simpa [hzw3] using hle
+    simpa [hzw3] using CSSCode.zDistance_le hz_mem hz_not
   · have h1 := QRM15.minDist_dual_le_zDistance
     rw [dual_C_X_eq_binaryHammingCode, hparams.minDist_eq] at h1
     exact h1
@@ -1003,22 +1025,9 @@ theorem one_mem_dual_C_Z : (1 : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2) ∈ QR
 theorem span_cosetState_zero_one_eq_codeSpace :
     Submodule.span ℂ ({QRM15.cosetState 0, QRM15.cosetState 1} : Set _) =
       QRM15.toStabCode.codeSpace := by
-  rw [← CSSCode.span_cosetState_eq_codeSpace]
-  congr 1
-  ext ψ
-  simp only [Set.mem_image, SetLike.mem_coe, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro (rfl | rfl)
-    · exact ⟨0, zero_mem_dual_C_Z, rfl⟩
-    · exact ⟨1, one_mem_dual_C_Z, rfl⟩
-  · rintro ⟨u, hu, rfl⟩
-    rw [dual_C_Z_eq_puncturedReedMuller_one,
-      mem_puncturedReedMuller_iff_mem_even_or_one_add] at hu
-    rcases hu with hu | ⟨x, hx, rfl⟩
-    · left
-      exact QRM15.cosetState_eq_of_sub_mem (by rw [sub_zero]; exact hu)
-    · right
-      exact QRM15.cosetState_eq_of_sub_mem (by rw [add_sub_cancel_left]; exact hx)
+  refine CSSCode.span_cosetState_zero_one fun u => ?_
+  rw [dual_C_Z_eq_puncturedReedMuller_one, mem_puncturedReedMuller_iff_mem_even_or_one_add]
+  rfl
 
 /-- For any 8th root of unity `ζ` (`ζ ^ 8 = 1`), the transversal diagonal gate
 `diag(1, ζ)^{⊗ 15}` fixes the logical `|0̄⟩` coset state of `QRM15`. -/
@@ -1059,22 +1068,8 @@ theorem diagonal_pow_hammingNorm_mem_codeSpace {ζ : ℂ} (hζ : ζ ^ 8 = 1)
     {ψ : ({x : Fin 4 → ZMod 2 // x ≠ 0} → F2) → ℂ} (hψ : ψ ∈ QRM15.toStabCode.codeSpace) :
     Matrix.diagonal (fun y : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 => ζ ^ hammingNorm y) *ᵥ ψ ∈
       QRM15.toStabCode.codeSpace := by
-  rw [← span_cosetState_zero_one_eq_codeSpace] at hψ ⊢
-  induction hψ using Submodule.span_induction with
-  | mem φ hφ =>
-    rcases hφ with rfl | rfl
-    · rw [diagonal_pow_hammingNorm_mulVec_cosetState_zero hζ]
-      exact Submodule.subset_span (Set.mem_insert _ _)
-    · rw [diagonal_pow_hammingNorm_mulVec_cosetState_one hζ]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl))
-  | zero =>
-    rw [Matrix.mulVec_zero]
-    exact Submodule.zero_mem _
-  | add φ₁ φ₂ _ _ h₁ h₂ =>
-    rw [Matrix.mulVec_add]
-    exact Submodule.add_mem _ h₁ h₂
-  | smul c φ _ hφ =>
-    rw [Matrix.mulVec_smul]
-    exact Submodule.smul_mem _ c hφ
+  exact CSSCode.mulVec_mem_codeSpace_of_zero_one span_cosetState_zero_one_eq_codeSpace
+    (diagonal_pow_hammingNorm_mulVec_cosetState_zero hζ)
+    (diagonal_pow_hammingNorm_mulVec_cosetState_one hζ) hψ
 
 end QRM15

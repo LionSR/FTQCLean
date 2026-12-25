@@ -222,7 +222,7 @@ theorem exists_hgp_css_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc121 
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd Meas
     decS hdecS decS₁ hdecS₁ w p h hp1 hp2 => ?_⟩
   classical
-  refine (sum_filter_or_le h.nonneg _ _).trans ?_
+  refine (Finset.sum_filter_or_le h.nonneg _ _).trans ?_
   rw [two_mul]
   refine add_le_add ?_ ?_
   · rw [← sum_push_filter w Finset.toLeft (fun Φ =>

@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Determinism
+import FTQCLean.FT.CircuitMemory.Memory
+import FTQCLean.Semantics.CircuitBridge
 
 /-!
 # Hadamard duality of flat stabilizer circuits
@@ -52,11 +53,7 @@ def hswap (v : Symp ι F2) : Symp ι F2 := fun i => v i.swap
 @[simp] theorem hswap_hswap (v : Symp ι F2) : hswap (hswap v) = v :=
   funext fun i => by simp [hswap]
 
-@[simp] theorem hswap_add (v w : Symp ι F2) : hswap (v + w) = hswap v + hswap w := rfl
-
 @[simp] theorem hswap_smul (a : F2) (v : Symp ι F2) : hswap (a • v) = a • hswap v := rfl
-
-@[simp] theorem hswap_zero : hswap (0 : Symp ι F2) = 0 := rfl
 
 /-- The Hadamard swap as a linear map. -/
 def hswapL : Symp ι F2 →ₗ[F2] Symp ι F2 where
@@ -64,14 +61,9 @@ def hswapL : Symp ι F2 →ₗ[F2] Symp ι F2 where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-@[simp] theorem hswapL_apply (v : Symp ι F2) : hswapL v = hswap v := rfl
-
 theorem hswap_sum {α : Type*} (s : Finset α) (f : α → Symp ι F2) :
     hswap (∑ a ∈ s, f a) = ∑ a ∈ s, hswap (f a) :=
   map_sum hswapL f s
-
-theorem hswap_injective : Function.Injective (hswap : Symp ι F2 → Symp ι F2) :=
-  fun v w h => by rw [← hswap_hswap v, h, hswap_hswap]
 
 /-- The Hadamard swap preserves the symplectic form. -/
 theorem form_hswap [Fintype ι] (v w : Symp ι F2) : form (hswap v) (hswap w) = form v w := by
@@ -94,6 +86,10 @@ def hdual (P : Pauli ι) : Pauli ι := Pauli.ofSymp (hswap P.toSymp)
 @[simp] theorem toSymp_hdual (P : Pauli ι) : (hdual P).toSymp = hswap P.toSymp :=
   GenPauli.toSymp_ofSymp _
 
+theorem hdual_X [DecidableEq ι] (j : ι) : hdual (X j : Pauli ι) = Z j := rfl
+
+theorem hdual_Z [DecidableEq ι] (j : ι) : hdual (Z j : Pauli ι) = X j := rfl
+
 end Pauli
 
 open Pauli
@@ -114,9 +110,6 @@ def hInstr : CircuitInstr ι → CircuitInstr ι
 def hc (c : FlatCircuit ι) : FlatCircuit ι := c.map hInstr
 
 omit [Fintype ι] [DecidableEq ι] in
-@[simp] theorem hc_nil : hc ([] : FlatCircuit ι) = [] := rfl
-
-omit [Fintype ι] [DecidableEq ι] in
 @[simp] theorem hc_cons (i : CircuitInstr ι) (c : FlatCircuit ι) :
     hc (i :: c) = hInstr i :: hc c := rfl
 
@@ -126,12 +119,6 @@ omit [Fintype ι] [DecidableEq ι] in
 /-- `ψ` acts on symplectic classes as the Hadamard dual of `φ`. -/
 def HRel (φ ψ : PauliAut ι) : Prop :=
   ∀ P Q : Pauli ι, Q.toSymp = hswap P.toSymp → (ψ Q).toSymp = hswap (φ P).toSymp
-
-omit [DecidableEq ι] in
-theorem toSymp_congr (φ : PauliAut ι) {R R' : Pauli ι} (h : R.toSymp = R'.toSymp) :
-    (φ R).toSymp = (φ R').toSymp := by
-  classical
-  rw [PauliAut.toSymp_apply, PauliAut.toSymp_apply, h]
 
 omit [DecidableEq ι] in
 theorem HRel.one : HRel (1 : PauliAut ι) 1 := fun _ _ h => h
@@ -145,7 +132,7 @@ theorem HRel.inv {φ ψ : PauliAut ι} (h : HRel φ ψ) : HRel φ⁻¹ ψ⁻¹ :
   intro P Q hQ
   have key := h (φ⁻¹ P) (Pauli.ofSymp (hswap (φ⁻¹ P).toSymp)) (GenPauli.toSymp_ofSymp _)
   rw [PauliAut.apply_inv_apply, ← hQ] at key
-  have := toSymp_congr ψ⁻¹ key
+  have := ψ⁻¹.toSymp_apply_congr key
   rw [PauliAut.inv_apply_apply, GenPauli.toSymp_ofSymp] at this
   exact this.symm
 
@@ -206,10 +193,6 @@ omit [Fintype ι] [DecidableEq ι] in
 
 /-- The measurements of the dual circuit are those of the circuit. -/
 def hMeas (c : FlatCircuit ι) : Fin (numMeas (hc c)) ≃ Fin (numMeas c) := finCongr (numMeas_hc c)
-
-omit [Fintype ι] [DecidableEq ι] in
-@[simp] theorem hMeas_val (c : FlatCircuit ι) (m : Fin (numMeas (hc c))) :
-    (hMeas c m).val = m.val := rfl
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The measured operators of the dual circuit are dual.** -/
@@ -301,17 +284,7 @@ theorem deterministicCheck_hc (c : FlatCircuit ι) (hc' : ∀ i ∈ c, i.IsZInst
   unfold DeterministicCheck
   rw [backPropSymp_hc c hc', hS, hswap_hswap]
 
-/-- **State-deterministic detector data transfer to the dual circuit.** -/
-theorem isStateDeterministic_hc {c : FlatCircuit ι} (hc' : ∀ i ∈ c, i.IsZInstr) {D O : Type*}
-    [Fintype D] [Fintype O] (δ : DetectorData c D O) {S S' : StabCode ι}
-    (hS : ∀ v, v ∈ S'.hat ↔ hswap v ∈ S.hat) (h : δ.IsStateDeterministic S) :
-    (hDet δ).IsStateDeterministic S' :=
-  ⟨fun d => (deterministicCheck_hc c hc' hS (δ.det.row d)).2 (h.1 d),
-    fun o => (deterministicCheck_hc c hc' hS (δ.obs.row o)).2 (h.2 o)⟩
-
-end FlatCircuit
-
-namespace FlatCircuit
+section
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
@@ -336,5 +309,7 @@ omit [DecidableEq ι] in
 theorem measHermitian_hc (c : FlatCircuit ι)
     (h : ∀ m, (hdual (measPauli c m)).IsHermitian) : MeasHermitian (hc c) :=
   (measHermitian_iff _).2 fun m => by rw [measPauli_hc]; exact h _
+
+end
 
 end FlatCircuit

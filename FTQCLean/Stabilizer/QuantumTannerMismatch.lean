@@ -17,18 +17,17 @@ minimum-weight word `ε_v` of this class, and sums the placed words into the **m
 
 Each square lies at exactly one vertex of each check type, so the placed local views of `e` sum to
 zero and `Z = ∑_v (ε_v - e_v)`, a sum of placed dual-tensor codewords. Minimality gives
-`|ε_v - e_v| ≤ 2 |e_v|`, so `|Z| ≤ 4 |e|` (Leverrier–Zémor, decoder paper, Lemma 17).
+`|ε_v - e_v| ≤ 2 |e_v|`, so `|Z| ≤ 4 |e|`, and product expansion gives `Z` a decomposition of
+norm at most `4 |e| / (ρ Δ)`. These are the two bounds of Leverrier–Zémor, decoder paper,
+Lemma 17 (`hammingNorm_mismatch_le` and `exists_decomp_mismatchU`). The
+identity and the bounds are proved in `FTQCLean.Stabilizer.QuantumTannerDecoder`, for check
+vertices of any type.
 
 ## Main results
 
 * `QuantumTanner.placeC`: placement at a check vertex.
-* `QuantumTanner.sum_placeC_chkView`: the placed local views at the check vertices sum to zero.
 * `QuantumTanner.minRep`: a minimum-weight representative of a class modulo the dual tensor code.
 * `QuantumTanner.mismatch`: the mismatch of a family of local syndromes.
-* `QuantumTanner.mismatch_eq_sum`: `Z(e) = ∑_v (ε_v - e_v)` placed, with `ε_v - e_v ∈ C_A ⊞ C_B`.
-* `QuantumTanner.hammingNorm_mismatch_le`: `|Z(e)| ≤ 4 |e|`.
-* `QuantumTanner.locSyn_add_of_mem_dual_C_Z`: the local syndromes do not change when a word of
-  `C_Z^⊥` is added to the error.
 
 ## References
 
@@ -47,26 +46,6 @@ variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 /-- Placing an array at a check vertex: type `10` for `false`, type `01` for `true`. -/
 def placeC (v : Bool × G) : (A × B → F2) →ₗ[F2] (Sq A B → F2) :=
   bif v.1 then place (L01 A B) v.2 else place (L10 A B) v.2
-
-theorem sum_placeC (u : Bool × G → A × B → F2) :
-    ∑ v, placeC v (u v) =
-      ∑ h, place (L10 A B) h (u (false, h)) + ∑ h, place (L01 A B) h (u (true, h)) := by
-  rw [Fintype.sum_prod_type, Fintype.sum_bool]
-  simp only [placeC, Bool.cond_true, Bool.cond_false]
-  abel
-
-/-- The placed local views at the check vertices sum to zero (each square is at one vertex of
-each check type, and `x + x = 0` over `F₂`). -/
-theorem sum_placeC_chkView (x : Sq A B → F2) : ∑ v, placeC v (chkView x v) = 0 := by
-  rw [sum_placeC]
-  simp only [chkView, Bool.cond_true, Bool.cond_false]
-  rw [sum_place_view isChart_10, sum_place_view isChart_01, two_mul_eq_zero]
-
-theorem hammingNorm_placeC (v : Bool × G) (c : A × B → F2) :
-    hammingNorm (placeC v c) = hammingNorm c := by
-  rcases v with ⟨_ | _, h⟩
-  · exact hammingNorm_place isChart_10 h c
-  · exact hammingNorm_place isChart_01 h c
 
 /-! ### Minimum-weight representatives -/
 
@@ -125,52 +104,5 @@ def locSyn (e : Sq A B → F2) (v : Bool × G) : LocSyn CA CB :=
 corrections. -/
 noncomputable def mismatch (σ : Bool × G → LocSyn CA CB) : Sq A B → F2 :=
   ∑ v, placeC v (minRep CA CB (σ v))
-
-/-- The local dual-tensor codewords `x_v = ε_v - e_v` whose placements sum to the mismatch. -/
-noncomputable def mismatchPart (e : Sq A B → F2) (v : Bool × G) : A × B → F2 :=
-  minRep CA CB (locSyn CA CB e v) - chkView e v
-
-omit [Fintype G] [DecidableEq G] in
-theorem mismatchPart_mem (e : Sq A B → F2) (v : Bool × G) :
-    mismatchPart CA CB e v ∈ dualTensor CA CB :=
-  minRep_sub_mem CA CB _
-
-/-- `Z(e) = ∑_v x_v` placed, with `x_v ∈ C_A ⊞ C_B`. -/
-theorem mismatch_eq_sum (e : Sq A B → F2) :
-    mismatch CA CB (locSyn CA CB e) = ∑ v, placeC v (mismatchPart CA CB e v) := by
-  simp only [mismatch, mismatchPart, map_sub, Finset.sum_sub_distrib, sum_placeC_chkView,
-    sub_zero]
-
-omit [DecidableEq G] in
-theorem sum_hammingNorm_mismatchPart_le (e : Sq A B → F2) :
-    ∑ v, hammingNorm (mismatchPart CA CB e v) ≤ 4 * hammingNorm e := by
-  calc ∑ v, hammingNorm (mismatchPart CA CB e v) ≤ ∑ v, 2 * hammingNorm (chkView e v) :=
-        Finset.sum_le_sum fun v _ => hammingNorm_minRep_sub_le CA CB _
-    _ = 2 * ∑ v, hammingNorm (chkView e v) := by rw [Finset.mul_sum]
-    _ = 4 * hammingNorm e := by rw [sum_hammingNorm_chkView]; ring
-
-/-- **The mismatch is small**: `|Z(e)| ≤ 4 |e|` (Leverrier–Zémor, decoder paper, Lemma 17). -/
-theorem hammingNorm_mismatch_le (e : Sq A B → F2) :
-    hammingNorm (mismatch CA CB (locSyn CA CB e)) ≤ 4 * hammingNorm e := by
-  rw [mismatch_eq_sum]
-  calc hammingNorm (∑ v, placeC v (mismatchPart CA CB e v))
-      ≤ ∑ v, hammingNorm (placeC v (mismatchPart CA CB e v)) := hammingNorm_sum_le _ _
-    _ = ∑ v, hammingNorm (mismatchPart CA CB e v) := by
-        simp only [hammingNorm_placeC]
-    _ ≤ 4 * hammingNorm e := sum_hammingNorm_mismatchPart_le CA CB e
-
-/-- The local syndromes depend only on the error modulo `C_Z^⊥`'s local constraints: adding a
-word of `C_Z^⊥` to the error does not change them. -/
-theorem locSyn_add_of_mem_dual_C_Z (e : Sq A B → F2) {z : Sq A B → F2}
-    (hz : z ∈ (code CA CB).C_Z.dual) : locSyn CA CB (e + z) = locSyn CA CB e := by
-  funext v
-  simp only [locSyn]
-  rw [Submodule.Quotient.eq]
-  have : chkView (e + z) v - chkView e v = chkView z v := by
-    rcases v with ⟨_ | _, h⟩ <;> (funext p; simp [chkView, view])
-  rw [this]
-  rcases v with ⟨_ | _, h⟩
-  · exact ((mem_dual_C_Z_iff z).1 hz h).1
-  · exact ((mem_dual_C_Z_iff z).1 hz h).2
 
 end QuantumTanner

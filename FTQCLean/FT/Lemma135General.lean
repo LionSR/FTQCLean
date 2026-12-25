@@ -115,7 +115,7 @@ every corrupted encoder `E enc` (`E` on at most `f₀` sites) to a corrupted enc
 (`G` on at most `f₀ + s` sites) whenever `f₀ + s ≤ t`, and the logical operator `P` has range in
 `ℂ v`, then `K` applied after an EC branch with `f₀` faults to **any** input prepares `v`
 (Definitions 10.13–10.14) with `f₀ + s` faults. -/
-theorem isFTPrep_of_forall_mul_enc [Nonempty L] {K : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+theorem isFTPrep_of_forall_mul_enc {K : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     {P : Matrix L L ℂ} {s f₀ : ℕ}
     (hK : f₀ + s ≤ t → ∀ E ∈ siteErrors X f₀, ∃ G ∈ siteErrors X (f₀ + s),
       K * E * D.enc.toMatrix = G * D.enc.toMatrix * P)

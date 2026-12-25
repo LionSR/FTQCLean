@@ -106,6 +106,18 @@ theorem rep_apply (q : Q) (σ : Matrix F2 F2 ℂ) (S : RM Q) (x y : Q → F2) :
     rep q σ S x y = σ (x q) (y q) * ∑ e : F2, S (Function.update x q e) (Function.update y q e) :=
   rfl
 
+/-- **The qubit `q` set to `e` and replaced by `σ`**: `σ ⊗ ⟨e|_q S |e⟩_q`. -/
+noncomputable def rep1 (q : Q) (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) : RM Q :=
+  Matrix.of fun x y => σ (x q) (y q) * S (Function.update x q e) (Function.update y q e)
+
+theorem rep1_apply (q : Q) (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) (x y : Q → F2) :
+    rep1 q σ e S x y = σ (x q) (y q) * S (Function.update x q e) (Function.update y q e) := rfl
+
+theorem rep_eq_sum_rep1 (q : Q) (σ : Matrix F2 F2 ℂ) (S : RM Q) :
+    rep q σ S = ∑ e, rep1 q σ e S := by
+  ext x y
+  simp [rep_apply, rep1_apply, Matrix.sum_apply, Finset.mul_sum]
+
 theorem rep_add_left (q : Q) (σ τ : Matrix F2 F2 ℂ) (S : RM Q) :
     rep q (σ + τ) S = rep q σ S + rep q τ S := by
   ext x y
@@ -270,18 +282,24 @@ theorem local_conj_apply {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLo
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [loc1_apply_update hA]
 
-/-- **An operator on `q` conjugating a replaced qubit** acts on the one-qubit state only. -/
-theorem local_conj_rep {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLocalMat {q} B)
-    (σ : Matrix F2 F2 ℂ) (S : RM Q) :
-    A * rep q σ S * Bᴴ = rep q (loc1 q A * σ * (loc1 q B)ᴴ) S := by
+/-- An operator on `q` conjugating `rep1` acts on the one-qubit operator only. -/
+theorem local_conj_rep1 {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLocalMat {q} B)
+    (σ : Matrix F2 F2 ℂ) (e : F2) (S : RM Q) :
+    A * rep1 q σ e S * Bᴴ = rep1 q (loc1 q A * σ * (loc1 q B)ᴴ) e S := by
   ext x y
-  rw [local_conj_apply hA hB, rep_apply]
-  simp only [rep_apply, Function.update_self, Function.update_idem, Matrix.mul_apply,
+  rw [local_conj_apply hA hB, rep1_apply]
+  simp only [rep1_apply, Function.update_self, Function.update_idem, Matrix.mul_apply,
     conjTranspose_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ => ?_
   refine Finset.sum_congr rfl fun a _ => ?_
   ring
+
+/-- **An operator on `q` conjugating a replaced qubit** acts on the one-qubit state only. -/
+theorem local_conj_rep {q : Q} {A B : RM Q} (hA : IsLocalMat {q} A) (hB : IsLocalMat {q} B)
+    (σ : Matrix F2 F2 ℂ) (S : RM Q) :
+    A * rep q σ S * Bᴴ = rep q (loc1 q A * σ * (loc1 q B)ᴴ) S := by
+  simp only [rep_eq_sum_rep1, Finset.mul_sum, Finset.sum_mul, local_conj_rep1 hA hB]
 
 /-- **A family of operators on `q` whose one-qubit matrices discard the input**
 (`∑_c K_c(i,a) conj K_c(j,b) = δ_{ab} τ(i,j)`) acts by discarding `q` and preparing `τ`. -/
@@ -360,11 +378,9 @@ open QCoh NonUnital WaitingAncillas
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **A one-qubit map on `q` sends a replaced qubit to its image**: `(Φ ⊗ id)(σ ⊗ tr_q S) =
-Φ(σ) ⊗ tr_q S`, for the map `WaitingAncillas.onSite q Φ` (`Φ` on `q`, the identity on the other
-qubits). -/
-theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
-    (S : RM Q) : WaitingAncillas.onSite q Φ (rep q σ S) = rep q (Φ σ) S := by
+/-- A one-qubit map on `q` acts on `rep1` through the one-qubit operator. -/
+theorem onSite_rep1 (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
+    (e : F2) (S : RM Q) : WaitingAncillas.onSite q Φ (rep1 q σ e S) = rep1 q (Φ σ) e S := by
   ext x' y'
   have hK : ∀ x y : Q → F2, Matrix.piKron (fun i => (Function.update (fun _ => LinearMap.id) q Φ :
       ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i (Matrix.single (x i) (y i) 1)) x' y' =
@@ -389,7 +405,7 @@ theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) 
     have hjq : j ≠ q := by simpa using hj
     rw [Function.update_of_ne hjq, Function.update_of_ne hjq]
     exact Matrix.single_apply_same _ _ _
-  change (∑ x, ∑ y, rep q σ S x y • Matrix.piKron fun i => (Function.update
+  change (∑ x, ∑ y, rep1 q σ e S x y • Matrix.piKron fun i => (Function.update
     (fun _ => LinearMap.id) q Φ : ∀ _ : Q, Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) i
       (Matrix.single (x i) (y i) 1)) x' y' = _
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, hK]
@@ -399,7 +415,7 @@ theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) 
   refine (Finset.sum_congr rfl fun a _ => sum_update_eq y' q _ fun y hy => ?_).trans ?_
   · obtain ⟨j, hj, hne⟩ := hy
     rw [hz _ y ⟨j, hj, Or.inr hne⟩, mul_zero, mul_zero]
-  simp only [h1, mul_one, rep_apply, Function.update_self, Function.update_idem]
+  simp only [h1, mul_one, rep1_apply, Function.update_self, Function.update_idem]
   have hσ : σ = ∑ a : F2, ∑ b : F2, σ a b • Matrix.single a b (1 : ℂ) := by
     conv_lhs => rw [Matrix.matrix_eq_sum_single σ]
     simp only [Matrix.smul_single, smul_eq_mul, mul_one]
@@ -412,6 +428,13 @@ theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) 
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun b _ => ?_
   ring
+
+/-- **A one-qubit map on `q` sends a replaced qubit to its image**: `(Φ ⊗ id)(σ ⊗ tr_q S) =
+Φ(σ) ⊗ tr_q S`, for the map `WaitingAncillas.onSite q Φ` (`Φ` on `q`, the identity on the other
+qubits). -/
+theorem onSite_rep (q : Q) (Φ : Matrix F2 F2 ℂ →ₗ[ℂ] Matrix F2 F2 ℂ) (σ : Matrix F2 F2 ℂ)
+    (S : RM Q) : WaitingAncillas.onSite q Φ (rep q σ S) = rep q (Φ σ) S := by
+  simp only [rep_eq_sum_rep1, map_sum, onSite_rep1]
 
 theorem isLocalMat_hadamard (q : Q) : IsLocalMat {q} (Clifford.hadamard q) :=
   isLocalMat_onSite q _

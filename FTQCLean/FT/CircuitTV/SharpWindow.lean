@@ -74,66 +74,21 @@ theorem chain_window_timelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    set b := seamCheck d k (j.val + 1) (by omega) with hbdef
-    have hzo := zOff_seamCheck (k := k) (m0 := m0) (m1 := m1) hd (j := j.val + 1) (by omega)
-      (by omega)
-    have hE0 : ∀ t : Fin (T + 2), t.val = m0 (j.val + 1) → (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, decide_eq_true (by omega : m0 (j.val + 1) ≤ m0 (j.val + 1) ∧
-          m0 (j.val + 1) ≤ m1 (j.val + 1)),
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m0 (j.val + 1) - 1 ∧
-          m0 (j.val + 1) - 1 ≤ m1 (j.val + 1)))]
-      decide
-    have hE1 : ∀ t : Fin (T + 2), t.val = m1 (j.val + 1) + 1 →
-        (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, Nat.add_sub_cancel,
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m1 (j.val + 1) + 1 ∧
-          m1 (j.val + 1) + 1 ≤ m1 (j.val + 1))),
-        decide_eq_true (by omega : m0 (j.val + 1) ≤ m1 (j.val + 1) ∧
-          m1 (j.val + 1) ≤ m1 (j.val + 1))]
-      decide
-    have ho : ∑ r ∈ window T (m0 (j.val + 1)) (m1 (j.val + 1)),
-        chainW d k T m0 m1 (.inl j) (mIdx (Sum.inl (r, b))) ≠ 0 := by
-      have hbB : b ∈ seamBand d k (j.val + 1) :=
-        seamCheck_mem_seamBand (k := k) hd (j := j.val + 1) (by omega) (by omega)
-      rw [chainW_inl hM, sum_congr rfl fun r _ =>
-        rMask_apply_inl (S := chainSched d k T m0 m1) _ _ r b]
-      simp only [hbB, and_true]
-      rw [sum_ite_eq']
-      simp only [window, mem_filter, mem_univ, le_refl, hwin.1, and_self, ↓reduceIte]
-      exact one_ne_zero
-    have hlog := isLogical_roZSet (S := chainSched d k T m0 m1) (chainE d k T m0 m1)
-      (chainW d k T m0 m1)
-      (fun o => (hW o).1) b hwin.1 hj1 hE0 hE1 ho
-    have hcard : (roZSet (chainSched d k T m0 m1) b
-        (window T (m0 (j.val + 1)) (m1 (j.val + 1)))).card =
-        m1 (j.val + 1) + 1 - m0 (j.val + 1) := by
-      rw [card_roZSet, card_window hj1.le]
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) b _) hlog
+  · have hwin := (hM (j.val + 1) (by omega) (by omega)).1
+    have hlog := isLogical_roZSet_seamCheck hd hM j hj0 hj1
+    have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
+      (seamCheck d k (j.val + 1) (by omega)) hj1.le
+    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _) hlog
       (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
@@ -184,66 +139,21 @@ theorem chainX_window_timelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    set b := seamCheck d k (j.val + 1) (by omega) with hbdef
-    have hzo := zOff_seamCheck (k := k) (m0 := m0) (m1 := m1) hd (j := j.val + 1) (by omega)
-      (by omega)
-    have hE0 : ∀ t : Fin (T + 2), t.val = m0 (j.val + 1) → (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, decide_eq_true (by omega : m0 (j.val + 1) ≤ m0 (j.val + 1) ∧
-          m0 (j.val + 1) ≤ m1 (j.val + 1)),
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m0 (j.val + 1) - 1 ∧
-          m0 (j.val + 1) - 1 ≤ m1 (j.val + 1)))]
-      decide
-    have hE1 : ∀ t : Fin (T + 2), t.val = m1 (j.val + 1) + 1 →
-        (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, Nat.add_sub_cancel,
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m1 (j.val + 1) + 1 ∧
-          m1 (j.val + 1) + 1 ≤ m1 (j.val + 1))),
-        decide_eq_true (by omega : m0 (j.val + 1) ≤ m1 (j.val + 1) ∧
-          m1 (j.val + 1) ≤ m1 (j.val + 1))]
-      decide
-    have ho : ∑ r ∈ window T (m0 (j.val + 1)) (m1 (j.val + 1)),
-        chainW d k T m0 m1 (.inl j) (mIdx (Sum.inl (r, b))) ≠ 0 := by
-      have hbB : b ∈ seamBand d k (j.val + 1) :=
-        seamCheck_mem_seamBand (k := k) hd (j := j.val + 1) (by omega) (by omega)
-      rw [chainW_inl hM, sum_congr rfl fun r _ =>
-        rMask_apply_inl (S := chainSched d k T m0 m1) _ _ r b]
-      simp only [hbB, and_true]
-      rw [sum_ite_eq']
-      simp only [window, mem_filter, mem_univ, le_refl, hwin.1, and_self, ↓reduceIte]
-      exact one_ne_zero
-    have hlog := isLogical_roZSet (S := chainSched d k T m0 m1) (chainE d k T m0 m1)
-      (chainW d k T m0 m1)
-      (fun o => (hW o).1) b hwin.1 hj1 hE0 hE1 ho
-    have hcard : (roZSet (chainSched d k T m0 m1) b
-        (window T (m0 (j.val + 1)) (m1 (j.val + 1)))).card =
-        m1 (j.val + 1) + 1 - m0 (j.val + 1) := by
-      rw [card_roZSet, card_window hj1.le]
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) b _) hlog
+  · have hwin := (hM (j.val + 1) (by omega) (by omega)).1
+    have hlog := isLogical_roZSet_seamCheck hd hM j hj0 hj1
+    have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
+      (seamCheck d k (j.val + 1) (by omega)) hj1.le
+    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _) hlog
       (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h

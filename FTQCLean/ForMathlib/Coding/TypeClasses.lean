@@ -97,26 +97,29 @@ theorem card_typeClass_mul_prod_pow_le (c : α → ℕ) (hc : ∑ a, c a = n) :
   rw [prod_div_distrib, prod_pow_eq_pow_sum, hc, mul_div_assoc', div_le_one (by positivity)] at h
   exact_mod_cast h
 
+omit [DecidableEq α] in
+/-- `∏ (c_a/n)^{c_a} = exp(-n H(c/n))`. -/
+theorem prod_pow_eq_exp {c : α → ℕ} (hc : ∑ a, c a = n) :
+    ∏ a, ((c a : ℝ) / n) ^ c a = exp (-(n * DiscreteEntropy.H fun a => (c a : ℝ) / n)) := by
+  rw [DiscreteEntropy.H, mul_sum, ← sum_neg_distrib, exp_sum]
+  refine prod_congr rfl fun a _ => ?_
+  rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
+  · simp [h0]
+  · have hn : (0 : ℝ) < n := by
+      have : c a ≤ n := hc ▸ single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a)
+      exact_mod_cast hpos.trans_le this
+    have hca : (0 : ℝ) < (c a : ℝ) / n := by
+      have : (0 : ℝ) < c a := by exact_mod_cast hpos
+      positivity
+    rw [← rpow_natCast, rpow_def_of_pos hca, negMulLog]
+    congr 1
+    field_simp
+
 /-- **Type-class size.** `|T_c| ≤ exp(n · H(c/n))` (entropy in nats). -/
 theorem card_typeClass_le_exp (c : α → ℕ) (hc : ∑ a, c a = n) :
     (#(typeClass n c) : ℝ) ≤ exp (n * DiscreteEntropy.H fun a => (c a : ℝ) / n) := by
   have h := card_typeClass_mul_prod_le c hc
-  have hprod : ∏ a, ((c a : ℝ) / n) ^ c a =
-      exp (-(n * DiscreteEntropy.H fun a => (c a : ℝ) / n)) := by
-    rw [DiscreteEntropy.H, mul_sum, ← sum_neg_distrib, exp_sum]
-    refine prod_congr rfl fun a _ => ?_
-    rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
-    · simp [h0]
-    · have hn : (0 : ℝ) < n := by
-        have : c a ≤ n := hc ▸ single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a)
-        exact_mod_cast hpos.trans_le this
-      have hca : (0 : ℝ) < (c a : ℝ) / n := by
-        have : (0 : ℝ) < c a := by exact_mod_cast hpos
-        positivity
-      rw [← rpow_natCast, rpow_def_of_pos hca, negMulLog]
-      congr 1
-      field_simp
-  rw [hprod] at h
+  rw [prod_pow_eq_exp hc] at h
   have := mul_le_mul_of_nonneg_right h (exp_pos (n * DiscreteEntropy.H fun a => (c a : ℝ) / n)).le
   rwa [mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one, one_mul] at this
 

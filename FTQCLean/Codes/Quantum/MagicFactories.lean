@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.TransversalInstances
+import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.ForMathlib.Probability.RateRecursion
 
 /-!
@@ -433,16 +434,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
-    Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- Single-block transversal signed `T / T†` diagonal unitary `⨂ q, R_{±π/8}` applying `T`
 (`R_{π/8}`) where `sgn q = true` and `T†` (`R_{-π/8}`) where `sgn q = false`. -/
 noncomputable def transversalSignedT (sgn : ι → Bool) :
@@ -472,156 +463,31 @@ theorem opWeight_conj_transversalSignedT (sgn : ι → Bool)
   FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
 
 omit [DecidableEq ι] in
-private theorem piKron_rot_eq_diagonal' (θ : ι → ℝ) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) =
-      Matrix.diagonal fun s : ι → F2 =>
-        ∏ i : ι, Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
-  ext t s
-  rw [Matrix.piKron_apply, Matrix.diagonal_apply]
-  by_cases hts : t = s
-  · subst hts; simp [Qubit.rot]
-  · simp only [hts, ↓reduceIte]
-    have hex : ∃ i : ι, t i ≠ s i := by
-      by_contra h
-      push Not at h
-      exact hts (funext h)
-    obtain ⟨i, hi⟩ := hex
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [Qubit.rot, hi])
-
-omit [DecidableEq ι] in
 /-- Explicit diagonal form of `Clifford.transversalSignedT sgn`: on computational basis state
 `|s⟩`, it acts by `e^{i signedTGlobalAngle(sgn)} * phase8(signedWeight sgn s)`. -/
 theorem transversalSignedT_eq_diagonal (sgn : ι → Bool) :
     transversalSignedT sgn = Matrix.diagonal fun s =>
       Complex.exp ((signedTGlobalAngle sgn : ℂ) * Complex.I) *
         phase8 (signedWeight sgn s : ZMod 8) := by
-  rw [transversalSignedT, piKron_rot_eq_diagonal']
-  congr 1
-  funext s
-  rw [← Complex.exp_sum, phase8_intCast, ← Complex.exp_add]
-  congr 1
-  have hfac : ∀ q : ι,
-      (-1 : ℂ) ^ ((s q).val + 1) *
-          ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * Complex.I =
-        -((signOfBool (sgn q) : ℂ) * ((Real.pi : ℂ) / 8) * Complex.I) +
-          (signOfBool (sgn q) : ℂ) * ((s q).val : ℂ) * ((Real.pi : ℂ) / 4) * Complex.I := by
-    intro q
-    rcases F2.eq_zero_or_eq_one (s q) with ht | ht <;>
-      simp only [ht, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl] <;>
-      push_cast <;> ring
-  rw [Finset.sum_congr rfl fun q _ => hfac q, Finset.sum_add_distrib, Finset.sum_neg_distrib]
-  simp only [signedTGlobalAngle, signedWeight, weightedSum]
-  push_cast
-  simp only [neg_mul, Finset.sum_mul]
-
-private theorem piKron_rot_mul_toMatrix_Z' (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.Z j) =
-      Pauli.toMatrix (Pauli.Z j) * Matrix.piKron (fun i => Qubit.rot (θ i)) := by
-  ext t s
-  rw [piKron_rot_eq_diagonal', Matrix.diagonal_mul, Matrix.mul_diagonal, Pauli.toMatrix_Z_apply]
-  split_ifs with hts
-  · subst hts; exact mul_comm _ _
-  · simp
-
-private theorem piKron_rot_mul_toMatrix_X' (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.X j) =
-      (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) *
-        Matrix.piKron (fun i => Qubit.rot (θ i)) := by
-  ext t s
-  rw [piKron_rot_eq_diagonal', Clifford.rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal,
-    Matrix.diagonal_mul, Pauli.toMatrix_X_apply]
-  split_ifs with hts
-  · subst hts
-    simp only [mul_one, Pi.add_apply, Pi.single_eq_same]
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j),
-      ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ← mul_assoc]
-    simp only [Pi.single_eq_same]
-    have hrest :
-        ∏ i ∈ Finset.univ.erase j,
-            Complex.exp ((-1 : ℂ) ^ ((s i + (Pi.single j 1 : ι → F2) i).val + 1) *
-              (θ i : ℂ) * Complex.I) =
-          ∏ i ∈ Finset.univ.erase j,
-            Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
-      refine Finset.prod_congr rfl fun i hi => ?_
-      simp [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi)]
-    rw [hrest]
-    congr 1
-    rw [← Complex.exp_add]
-    congr 1
-    rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;> rw [hs]
-    · simp only [zero_add, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl,
-        pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
-      push_cast; ring
-    · simp only [show (1 : F2) + 1 = 0 by decide, show (0 : F2).val = 0 from rfl,
-        show (1 : F2).val = 1 from rfl, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
-      push_cast; ring
-  · simp
-
-private theorem rot_neg_pi_div_four_mem_clifford' (j : ι) :
-    (⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩ :
-      Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := by
-  let S : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨Clifford.phaseGate j, Clifford.rot_mem_unitaryGroup (Real.pi / 4) j⟩
-  let Sinv : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩
-  have hmul : Sinv * S = 1 := by
-    apply Subtype.ext
-    change Clifford.rot (-(Real.pi / 4)) j * Clifford.phaseGate j = 1
-    rw [Clifford.phaseGate, Clifford.rot_mul_rot, neg_add_cancel, Clifford.rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have heq : Sinv = S⁻¹ := eq_inv_of_mul_eq_one_left hmul
-  change Sinv ∈ Clifford ι
-  rw [heq]
-  exact inv_mem (Clifford.phaseGate_mem_clifford j)
+  have h1 : -(∑ q, (((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
+      (signedTGlobalAngle sgn : ℂ) := by
+    simp only [signedTGlobalAngle]
+    push_cast
+    rw [neg_mul, Finset.sum_mul]
+  have h2 : ∀ s : ι → F2,
+      ∑ q, 2 * ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
+        (signedWeight sgn s : ℂ) * (Real.pi / 4) := fun s => by
+    simp only [signedWeight, weightedSum]
+    push_cast
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun q _ => by ring
+  simp only [transversalSignedT, piKron_rot_eq_diagonal, phase8_intCast, h1, h2]
 
 /-- `Clifford.transversalSignedT sgn` lies in the third level `C_3` of the Clifford hierarchy. -/
 theorem transversalSignedT_mem_hierarchy_three (sgn : ι → Bool) :
     (⟨transversalSignedT sgn, transversalSignedT_mem_unitaryGroup sgn⟩ :
-      Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 := by
-  rw [mem_hierarchy_three_iff_generators]
-  let θ : ι → ℝ := fun q => (signOfBool (sgn q) : ℝ) * (Real.pi / 8)
-  let U : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨transversalSignedT sgn, transversalSignedT_mem_unitaryGroup sgn⟩
-  refine ⟨fun j => ?_, fun j => ?_⟩
-  · let R : Matrix.unitaryGroup (ι → F2) ℂ :=
-      ⟨Clifford.rot (2 * θ j) j, Clifford.rot_mem_unitaryGroup (2 * θ j) j⟩
-    have hX : transversalSignedT sgn * Pauli.toMatrix (Pauli.X j) =
-        (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) * transversalSignedT sgn :=
-      piKron_rot_mul_toMatrix_X' θ j
-    have hconj : U * Pauli.toUnitary (Pauli.X j) * U⁻¹ = R * Pauli.toUnitary (Pauli.X j) := by
-      apply Subtype.ext
-      change transversalSignedT sgn * Pauli.toMatrix (Pauli.X j) * (transversalSignedT sgn)ᴴ =
-        Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)
-      rw [hX, Matrix.mul_assoc, mul_conjTranspose_self U, Matrix.mul_one]
-    change U * Pauli.toUnitary (Pauli.X j) * U⁻¹ ∈ Clifford ι
-    rw [hconj]
-    have hR : R ∈ Clifford ι := by
-      have hθj : 2 * θ j = if sgn j then Real.pi / 4 else -(Real.pi / 4) := by
-        simp only [θ]
-        cases sgn j <;> simp only [signOfBool_false, signOfBool_true, Int.cast_neg,
-          Int.cast_one, Bool.false_eq_true, ↓reduceIte] <;> ring
-      have hR' : R = ⟨Clifford.rot (if sgn j then Real.pi / 4 else -(Real.pi / 4)) j,
-          Clifford.rot_mem_unitaryGroup _ j⟩ := by
-        apply Subtype.ext
-        change Clifford.rot (2 * θ j) j = _
-        rw [hθj]
-      rw [hR']
-      cases sgn j
-      · exact rot_neg_pi_div_four_mem_clifford' j
-      · exact phaseGate_mem_clifford j
-    exact mul_mem hR (ofPauli (Pauli.X j)).property
-  · have hZ : transversalSignedT sgn * Pauli.toMatrix (Pauli.Z j) =
-        Pauli.toMatrix (Pauli.Z j) * transversalSignedT sgn :=
-      piKron_rot_mul_toMatrix_Z' θ j
-    have hconj : U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ = Pauli.toUnitary (Pauli.Z j) := by
-      apply Subtype.ext
-      change transversalSignedT sgn * Pauli.toMatrix (Pauli.Z j) * (transversalSignedT sgn)ᴴ =
-        Pauli.toMatrix (Pauli.Z j)
-      rw [hZ, Matrix.mul_assoc, mul_conjTranspose_self U, Matrix.mul_one]
-    change U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ ∈ Clifford ι
-    rw [hconj]
-    exact (ofPauli (Pauli.Z j)).property
+      Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 :=
+  piKron_rot_mem_hierarchy_three (fun q => by cases sgn q <;> simp) _
 
 end Clifford
 
@@ -1072,6 +938,35 @@ theorem logicalCZ_factor_sq_eq_one (T : TriorthogonalMatrix κ σ ι) (sgn : ι 
     exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).1 this)
   omega
 
+/-- `Clifford.transversalSignedT sgn` multiplies the logical basis state `|a⟩` by the eighth root of
+unity of the signed weight of `a ᵥ* T.G₁`, up to the global phase. -/
+private theorem transversalSignedT_mulVec_logicalBasis_eq_phase8
+    (T : TriorthogonalMatrix κ σ ι) {sgn : ι → Bool} (hbal : T.IsStabilizerBalanced sgn)
+    (a : κ → F2) :
+    Clifford.transversalSignedT sgn *ᵥ T.logicalBasis a =
+      (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
+        phase8 ((∑ j ∈ univ.filter fun j => a j = 1, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
+          2 * ∑ p ∈ (univ.filter fun j => a j = 1).powersetCard 2,
+            (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) •
+        T.logicalBasis a := by
+  classical
+  rw [Clifford.transversalSignedT_eq_diagonal]
+  ext t
+  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
+  simp only [logicalBasis, CSSCode.cosetState]
+  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
+  · simp only [ht, ↓reduceIte, mul_one]
+    rw [show t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) by abel, T.signedWeight_add_zmod8 hbal a ht]
+  · rw [toCSSCode_C_X] at ht
+    simp [ht]
+
+private theorem card_filter_eq_one (a : κ → F2) :
+    #(univ.filter fun j => a j = 1) = hammingNorm a := by
+  rw [hammingNorm]
+  congr 1
+  ext j
+  rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
+
 /-- **General Bravyi–Haah transversal-`T` theorem** (Bravyi–Haah, PRA 86, 052329 (2012),
 Theorem 1; Gottesman, Chapter 13): for ANY triorthogonal matrix `T` and stabilizer-balanced sign
 assignment `sgn`, `Clifford.transversalSignedT sgn` acts diagonally on every logical basis state
@@ -1093,36 +988,21 @@ theorem transversalSignedT_mulVec_logicalBasis
           phase8 (-(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))))) •
         T.logicalBasis a := by
   classical
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  have hcard : #Sa = hammingNorm a := by
-    simp only [Sa, hammingNorm]
-    congr 1
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
-  rw [Clifford.transversalSignedT_eq_diagonal]
-  ext t
-  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
-  simp only [logicalBasis, CSSCode.cosetState]
-  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
-  · simp only [ht, ↓reduceIte, mul_one]
-    have hteq : t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) := by abel
-    rw [hteq, T.signedWeight_add_zmod8 hbal a ht]
-    have hdecomp :
-        (∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
-          2 * (∑ p ∈ Sa.powersetCard 2,
-            (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) =
-        (hammingNorm a : ZMod 8) +
-          (∑ j ∈ Sa, ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1)) +
-          (∑ p ∈ Sa.powersetCard 2,
-            -(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard,
-        Finset.sum_neg_distrib, ← Finset.mul_sum]
-      ring
-    rw [hdecomp, phase8_add, phase8_add, phase8_natCast, phase8_sum, phase8_sum]
+  rw [T.transversalSignedT_mulVec_logicalBasis_eq_phase8 hbal]
+  set Sa : Finset κ := univ.filter fun j => a j = 1
+  have hdecomp :
+      (∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
+        2 * (∑ p ∈ Sa.powersetCard 2,
+          (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) =
+      (hammingNorm a : ZMod 8) +
+        (∑ j ∈ Sa, ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1)) +
+        (∑ p ∈ Sa.powersetCard 2,
+          -(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, card_filter_eq_one,
+      Finset.sum_neg_distrib, ← Finset.mul_sum]
     ring
-  · rw [toCSSCode_C_X] at ht
-    simp [ht]
+  rw [hdecomp, phase8_add, phase8_add, phase8_natCast, phase8_sum, phase8_sum]
+  simp only [mul_assoc]
 
 /-- **Code-space preservation for stabilizer-balanced triorthogonal codes**:
 `Clifford.transversalSignedT sgn` maps `T.toCSSCode.toStabCode.codeSpace` onto itself. -/
@@ -1162,6 +1042,26 @@ theorem map_codeSpace_transversalSignedT
     have hsmul := Submodule.smul_mem _ c⁻¹ hmem
     rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at hsmul
 
+/-- If the logical rows all have signed weight `c` and their overlaps vanish, then the phase on
+`|a⟩` is the eighth root of unity of `c |a|`. -/
+private theorem transversalSignedT_mulVec_logicalBasis_of_pair_zero
+    (T : TriorthogonalMatrix κ σ ι) {sgn : ι → Bool} (hbal : T.IsStabilizerBalanced sgn) (c : ℤ)
+    (hone : ∀ j : κ, (signedWeight sgn (T.G₁.row j) : ZMod 8) = c)
+    (hpair : ∀ j₁ j₂ : κ, j₁ ≠ j₂ →
+      (2 : ZMod 8) * (signedWeight sgn (fun q => T.G₁.row j₁ q * T.G₁.row j₂ q) : ZMod 8) = 0)
+    (a : κ → F2) :
+    Clifford.transversalSignedT sgn *ᵥ T.logicalBasis a =
+      (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
+        Complex.exp ((hammingNorm a * c : ℤ) * (Real.pi / 4) * Complex.I)) • T.logicalBasis a := by
+  classical
+  rw [T.transversalSignedT_mulVec_logicalBasis_eq_phase8 hbal, Finset.mul_sum,
+    Finset.sum_eq_zero (s := Finset.powersetCard 2 _), sub_zero,
+    Finset.sum_congr rfl fun j _ => hone j, Finset.sum_const, nsmul_eq_mul, card_filter_eq_one,
+    ← phase8_intCast, Int.cast_mul, Int.cast_natCast]
+  intro p hp
+  obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
+  simpa only [Finset.prod_pair h12] using hpair j₁ j₂ h12
+
 /-- **Pure transversal logical `T^{⊗ k}` theorem**: under `T.IsPureLogicalT sgn`, the diagonal
 Clifford correction vanishes identically and `Clifford.transversalSignedT sgn` implements exact
 transversal logical `T^{⊗ k}` (`e^{i |a| π / 4}`) on every logical basis state `|a⟩`. -/
@@ -1171,21 +1071,8 @@ theorem transversalT_logical (T : TriorthogonalMatrix κ σ ι)
       (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
         Complex.exp ((hammingNorm a : ℂ) * (Real.pi / 4) * Complex.I)) •
         T.logicalBasis a := by
-  classical
-  rw [T.transversalSignedT_mulVec_logicalBasis hpure.toIsStabilizerBalanced a]
-  have hS : ∏ j ∈ univ.filter fun j => a j = 1,
-      phase8 ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1) = 1 :=
-    Finset.prod_eq_one fun j _ => by rw [hpure.logical_one j, sub_self, phase8_zero]
-  have hCZ : ∏ p ∈ (univ.filter fun j => a j = 1).powersetCard 2,
-      phase8 (-(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) = 1 := by
-    refine Finset.prod_eq_one fun p hp => ?_
-    obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
-    have hprod : (fun q => ∏ j ∈ ({j₁, j₂} : Finset κ), T.G₁.row j q) =
-        fun q => T.G₁.row j₁ q * T.G₁.row j₂ q := by
-      funext q
-      rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-    rw [hprod, hpure.logical_pair_zero j₁ j₂ h12, neg_zero, phase8_zero]
-  rw [hS, hCZ, mul_one, mul_one]
+  simpa using T.transversalSignedT_mulVec_logicalBasis_of_pair_zero hpure.toIsStabilizerBalanced 1
+    (by simpa using hpure.logical_one) hpure.logical_pair_zero a
 
 /-- **Pure transversal logical `(T†)^{⊗ k}` theorem**: under `T.IsPureLogicalTDag sgn`,
 `Clifford.transversalSignedT sgn` implements exact transversal logical `(T†)^{⊗ k}`
@@ -1196,42 +1083,8 @@ theorem transversalTDag_logical (T : TriorthogonalMatrix κ σ ι)
       (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
         Complex.exp (-(hammingNorm a : ℂ) * (Real.pi / 4) * Complex.I)) •
         T.logicalBasis a := by
-  classical
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  have hcard : #Sa = hammingNorm a := by
-    simp only [Sa, hammingNorm]
-    congr 1
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
-  rw [Clifford.transversalSignedT_eq_diagonal]
-  ext t
-  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
-  simp only [logicalBasis, CSSCode.cosetState]
-  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
-  · simp only [ht, ↓reduceIte, mul_one]
-    have hteq : t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) := by abel
-    rw [hteq, T.signedWeight_add_zmod8 hpure.toIsStabilizerBalanced a ht]
-    have hpair0 : (2 : ZMod 8) * (∑ p ∈ Sa.powersetCard 2,
-        (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) = 0 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_eq_zero fun p hp => ?_
-      obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
-      have hprod : (fun q => ∏ j ∈ ({j₁, j₂} : Finset κ), T.G₁.row j q) =
-          fun q => T.G₁.row j₁ q * T.G₁.row j₂ q := by
-        funext q
-        rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-      rw [hprod, hpure.logical_pair_zero j₁ j₂ h12]
-    have hsum7 : ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) =
-        (-(hammingNorm a : ℤ) : ZMod 8) := by
-      rw [Finset.sum_congr rfl fun j _ => hpure.logical_seven j, Finset.sum_const, nsmul_eq_mul,
-        hcard, show (7 : ZMod 8) = -1 by decide]
-      push_cast
-      ring
-    rw [hpair0, sub_zero, hsum7, ← Int.cast_neg, phase8_intCast]
-    congr 2
-  · rw [toCSSCode_C_X] at ht
-    simp [ht]
+  simpa using T.transversalSignedT_mulVec_logicalBasis_of_pair_zero hpure.toIsStabilizerBalanced
+    (-1) (fun j => (hpure.logical_seven j).trans (by decide)) hpure.logical_pair_zero a
 
 end Hilbert
 
@@ -1366,372 +1219,134 @@ private theorem bh_linearIndependent (m : ℕ) :
     · intro habs
       exact absurd (Finset.mem_univ j) habs
 
+/-! The rows and their products are constant along the `2m` triples, or, when they involve one
+row of `G₁`, supported on one triple. The two weight lemmas reduce every overlap to a finite check
+on `Fin 3` and `Fin 8`. -/
+
+/-- The values of the rows of `G₀` on a triple. -/
+private def bhTriple (r t : Fin 3) : F2 :=
+  if r = 2 ∨ (r = 0 ∧ t = 2) ∨ (r = 1 ∧ t = 1) then 0 else 1
+
+/-- The values of the rows of `G₀` on the core qubits. -/
+private def bhCore (r : Fin 3) (d : Fin 8) : F2 :=
+  if r = 2 ∨ (r = 0 ∧ (d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5)) ∨
+    (r = 1 ∧ (d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6)) then 1 else 0
+
+private theorem bhG₀_inl (m : ℕ) (r : Fin 3) (j : Fin (2 * m)) (t : Fin 3) :
+    bhG₀ m r (Sum.inl (j, t)) = bhTriple r t := by
+  fin_cases r <;> simp [bhG₀, bhTriple]
+
+private theorem bhG₀_inr (m : ℕ) (r : Fin 3) (d : Fin 8) :
+    bhG₀ m r (Sum.inr d) = bhCore r d := by
+  fin_cases r <;> simp [bhG₀, bhCore]
+
+/-- The weight of a vector that is `u` on every triple and `w` on the core. -/
+private theorem hammingNorm_bh_const {m : ℕ} {v : BHQubit m → F2} (u : Fin 3 → F2)
+    (w : Fin 8 → F2) (hu : ∀ j t, v (Sum.inl (j, t)) = u t) (hw : ∀ d, v (Sum.inr d) = w d) :
+    hammingNorm v = 2 * m * ∑ t, (u t).val + ∑ d, (w d).val := by
+  simp [hammingNorm_bh, hu, hw]
+
+/-- The weight of a vector that is `u` on triple `i`, zero on the other triples and `w` on the
+core. -/
+private theorem hammingNorm_bh_single {m : ℕ} {v : BHQubit m → F2} (i : Fin (2 * m))
+    (u : Fin 3 → F2) (w : Fin 8 → F2)
+    (hu : ∀ j t, v (Sum.inl (j, t)) = if i = j then u t else 0)
+    (hw : ∀ d, v (Sum.inr d) = w d) :
+    hammingNorm v = ∑ t, (u t).val + ∑ d, (w d).val := by
+  rw [hammingNorm_bh, Finset.sum_eq_single i]
+  · simp [hu, hw]
+  · exact fun j _ hne => by simp [hu, hne.symm]
+  · exact fun h => absurd (Finset.mem_univ i) h
+
 private theorem bh_hammingNorm_G₁ (m : ℕ) (i : Fin (2 * m)) :
-    hammingNorm ((bhG₁ m).row i) = 7 := by
-  rw [hammingNorm_bh]
-  have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3, ((bhG₁ m).row i (Sum.inl (j, t))).val = 3 := by
-    rw [Finset.sum_eq_single i]
-    · simp [bhG₁, show (1 : F2).val = 1 from rfl]
-    · intro j _ hne
-      simp [bhG₁, hne.symm]
-    · intro habs; exact absurd (Finset.mem_univ i) habs
-  have h2 : ∑ d : Fin 8, ((bhG₁ m).row i (Sum.inr d)).val = 4 := by
-    change ∑ d : Fin 8, (if d.val < 4 then (1 : F2) else 0).val = 4
-    decide
-  rw [h1, h2]
+    hammingNorm ((bhG₁ m).row i) = 7 :=
+  (hammingNorm_bh_single i (fun _ => 1) (fun d => if d.val < 4 then 1 else 0)
+    (fun _ _ => rfl) fun _ => rfl).trans (by decide)
 
 private theorem bh_hammingNorm_G₀ (m : ℕ) (r : Fin 3) :
     hammingNorm ((bhG₀ m).row r) = if r = 2 then 8 else 4 * m + 4 := by
-  rw [hammingNorm_bh]
-  rcases fin3_cases r with rfl | rfl | rfl
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3, ((bhG₀ m).row 0 (Sum.inl (j, t))).val = 4 * m := by
-      have hinner : ∀ j : Fin (2 * m),
-          ∑ t : Fin 3, ((bhG₀ m).row 0 (Sum.inl (j, t))).val = 2 := fun _ => by
-        change ∑ t : Fin 3, (if t = 2 then (0 : F2) else 1).val = 2
-        decide
-      rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      ring
-    have h2 : ∑ d : Fin 8, ((bhG₀ m).row 0 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0).val = 4
-      decide
-    rw [h1, h2]
-    simp
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3, ((bhG₀ m).row 1 (Sum.inl (j, t))).val = 4 * m := by
-      have hinner : ∀ j : Fin (2 * m),
-          ∑ t : Fin 3, ((bhG₀ m).row 1 (Sum.inl (j, t))).val = 2 := fun _ => by
-        change ∑ t : Fin 3, (if t = 1 then (0 : F2) else 1).val = 2
-        decide
-      rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      ring
-    have h2 : ∑ d : Fin 8, ((bhG₀ m).row 1 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0).val = 4
-      decide
-    rw [h1, h2]
-    simp
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3, ((bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8, ((bhG₀ m).row 2 (Sum.inr d)).val = 8 := by
-      change ∑ _d : Fin 8, (1 : F2).val = 8
-      decide
-    rw [h1, h2]
-    simp
+  rw [hammingNorm_bh_const (v := (bhG₀ m).row r) (bhTriple r) (bhCore r) (bhG₀_inl m r)
+      (bhG₀_inr m r),
+    show ∑ t, (bhTriple r t).val = if r = 2 then 0 else 2 by revert r; decide,
+    show ∑ d, (bhCore r d).val = if r = 2 then 8 else 4 by revert r; decide]
+  split_ifs <;> ring
 
 private theorem bh_pair_G₁_G₁ (m : ℕ) {i₁ i₂ : Fin (2 * m)} (hne : i₁ ≠ i₂) :
     hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q) = 4 := by
-  rw [hammingNorm_bh]
-  have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-      ((bhG₁ m).row i₁ (Sum.inl (j, t)) * (bhG₁ m).row i₂ (Sum.inl (j, t))).val = 0 := by
-    refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun t _ => ?_
-    simp only [Matrix.row_apply, bhG₁, Matrix.of_apply]
-    by_cases h1 : i₁ = j
-    · subst h1; simp [hne.symm]
-    · simp [h1]
-  have h2 : ∑ d : Fin 8,
-      ((bhG₁ m).row i₁ (Sum.inr d) * (bhG₁ m).row i₂ (Sum.inr d)).val = 4 := by
-    change ∑ d : Fin 8,
-      ((if d.val < 4 then (1 : F2) else 0) * (if d.val < 4 then (1 : F2) else 0)).val = 4
-    decide
-  rw [h1, h2, zero_add]
+  rw [hammingNorm_bh_const (fun _ => 0) (fun d => if d.val < 4 then 1 else 0)
+    (fun j t => by simp only [Matrix.row_apply, bhG₁_inl]; grind)
+    (fun d => by simp [bhG₁_inr])]
+  simp only [ZMod.val_zero, Finset.sum_const_zero, mul_zero, zero_add]
+  decide
 
 private theorem bh_pair_G₁_G₀ (m : ℕ) (i : Fin (2 * m)) (r : Fin 3) :
     hammingNorm (fun q => (bhG₁ m).row i q * (bhG₀ m).row r q) = 4 := by
-  rw [hammingNorm_bh]
-  rcases fin3_cases r with rfl | rfl | rfl
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t))).val = 2 := by
-      rw [Finset.sum_eq_single i]
-      · change ∑ t : Fin 3, ((if i = i then (1 : F2) else 0) * (if t = 2 then 0 else 1)).val = 2
-        simp only [↓reduceIte, one_mul]
-        decide
-      · intro j _ hne; simp [bhG₁, hne.symm]
-      · intro habs; exact absurd (Finset.mem_univ i) habs
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 0 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val = 2 := by
-      rw [Finset.sum_eq_single i]
-      · change ∑ t : Fin 3, ((if i = i then (1 : F2) else 0) * (if t = 1 then 0 else 1)).val = 2
-        simp only [↓reduceIte, one_mul]
-        decide
-      · intro j _ hne; simp [bhG₁, hne.symm]
-      · intro habs; exact absurd (Finset.mem_univ i) habs
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) * 1).val = 4
-      decide
-    rw [h1, h2, zero_add]
+  rw [hammingNorm_bh_single i (bhTriple r) (fun d => (if d.val < 4 then 1 else 0) * bhCore r d)
+    (fun j t => by simp [bhG₁_inl, bhG₀_inl]) (fun d => by simp [bhG₁_inr, bhG₀_inr])]
+  revert r
+  decide
 
-private theorem bh_pair_G₀_G₀ (m : ℕ) {r₁ r₂ : Fin 3} (hne : r₁ ≠ r₂) :
-    2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q) := by
-  rw [hammingNorm_bh]
-  rcases fin3_cases r₁ with rfl | rfl | rfl <;>
-    rcases fin3_cases r₂ with rfl | rfl | rfl <;> try exact absurd rfl hne
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val = 2 * m := by
-      have hinner : ∀ j : Fin (2 * m), ∑ t : Fin 3,
-          ((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val = 1 := fun _ => by
-        change ∑ t : Fin 3, ((if t = 2 then (0 : F2) else 1) * (if t = 1 then 0 else 1)).val = 1
-        decide
-      rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      ring
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]; exact ⟨m + 1, by omega⟩
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, ((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) * 1).val = 4
-      decide
-    rw [h1, h2]; decide
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 1 (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t))).val = 2 * m := by
-      have hinner : ∀ j : Fin (2 * m), ∑ t : Fin 3,
-          ((bhG₀ m).row 1 (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t))).val = 1 := fun _ => by
-        change ∑ t : Fin 3, ((if t = 1 then (0 : F2) else 1) * (if t = 2 then 0 else 1)).val = 1
-        decide
-      rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      ring
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 1 (Sum.inr d) * (bhG₀ m).row 0 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]; exact ⟨m + 1, by omega⟩
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 1 (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 1 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, ((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0) * 1).val = 4
-      decide
-    rw [h1, h2]; decide
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 2 (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 2 (Sum.inr d) * (bhG₀ m).row 0 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, (1 * (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0)).val = 4
-      decide
-    rw [h1, h2]; decide
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₀ m).row 2 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₀ m).row 2 (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, (1 * (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0)).val = 4
-      decide
-    rw [h1, h2]; decide
+private theorem bh_even_const {m : ℕ} {v : BHQubit m → F2} (u : Fin 3 → F2) (w : Fin 8 → F2)
+    (hu : ∀ j t, v (Sum.inl (j, t)) = u t) (hw : ∀ d, v (Sum.inr d) = w d)
+    (h : 2 ∣ ∑ d, (w d).val) : 2 ∣ hammingNorm v := by
+  rw [hammingNorm_bh_const u w hu hw, mul_assoc]
+  exact (dvd_mul_right 2 _).add h
 
 private theorem bh_even_pairwise (m : ℕ) (a b : Fin (2 * m) ⊕ Fin 3) (hab : a ≠ b) :
     2 ∣ hammingNorm (fun q =>
       Sum.elim (bhG₁ m).row (bhG₀ m).row a q * Sum.elim (bhG₁ m).row (bhG₀ m).row b q) := by
-  cases a with
-  | inl i₁ =>
-    cases b with
-    | inl i₂ =>
-      change 2 ∣ hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q)
-      rw [bh_pair_G₁_G₁ m (fun h => hab (congrArg Sum.inl h))]
-      decide
-    | inr r =>
-      change 2 ∣ hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₀ m).row r q)
-      rw [bh_pair_G₁_G₀ m i₁ r]
-      decide
-  | inr r₁ =>
-    cases b with
-    | inl i₂ =>
-      have hcomm : (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q) =
-          fun q => (bhG₁ m).row i₂ q * (bhG₀ m).row r₁ q := by
-        funext q; exact mul_comm _ _
-      change 2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q)
-      rw [hcomm, bh_pair_G₁_G₀ m i₂ r₁]
-      decide
-    | inr r₂ =>
-      exact bh_pair_G₀_G₀ m (fun h => hab (congrArg Sum.inr h))
+  rcases a with i₁ | r₁ <;> rcases b with i₂ | r₂ <;> simp only [Sum.elim_inl, Sum.elim_inr]
+  · rw [bh_pair_G₁_G₁ m fun h => hab (congrArg Sum.inl h)]
+    decide
+  · rw [bh_pair_G₁_G₀ m i₁ r₂]
+    decide
+  · simp_rw [mul_comm ((bhG₀ m).row r₁ _)]
+    rw [bh_pair_G₁_G₀ m i₂ r₁]
+    decide
+  · refine bh_even_const (fun t => bhTriple r₁ t * bhTriple r₂ t)
+      (fun d => bhCore r₁ d * bhCore r₂ d) (fun j t => by simp [bhG₀_inl])
+      (fun d => by simp [bhG₀_inr]) ?_
+    have hr : r₁ ≠ r₂ := fun h => hab (congrArg Sum.inr h)
+    clear hab
+    revert r₁ r₂
+    decide
 
 private theorem bh_triple_G₁_G₀_G₀ (m : ℕ) (i : Fin (2 * m)) {r₁ r₂ : Fin 3} (hne : r₁ ≠ r₂) :
-    hammingNorm (fun q => (bhG₁ m).row i q * (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q) = 2 := by
-  rw [hammingNorm_bh]
-  rcases fin3_cases r₁ with rfl | rfl | rfl <;>
-    rcases fin3_cases r₂ with rfl | rfl | rfl <;> try exact absurd rfl hne
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t)) *
-          (bhG₀ m).row 1 (Sum.inl (j, t))).val = 1 := by
-      rw [Finset.sum_eq_single i]
-      · change ∑ t : Fin 3, ((if i = i then (1 : F2) else 0) * (if t = 2 then 0 else 1) *
-          (if t = 1 then 0 else 1)).val = 1
-        simp only [↓reduceIte, one_mul]
-        decide
-      · intro j _ h; simp [bhG₁, h.symm]
-      · intro habs; exact absurd (Finset.mem_univ i) habs
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 0 (Sum.inr d) *
-          (bhG₀ m).row 1 (Sum.inr d)).val = 1 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0) *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val = 1
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 0 (Sum.inl (j, t)) *
-          (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 0 (Sum.inr d) *
-          (bhG₀ m).row 2 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0) * 1).val = 2
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t)) *
-          (bhG₀ m).row 0 (Sum.inl (j, t))).val = 1 := by
-      rw [Finset.sum_eq_single i]
-      · change ∑ t : Fin 3, ((if i = i then (1 : F2) else 0) * (if t = 1 then 0 else 1) *
-          (if t = 2 then 0 else 1)).val = 1
-        simp only [↓reduceIte, one_mul]
-        decide
-      · intro j _ h; simp [bhG₁, h.symm]
-      · intro habs; exact absurd (Finset.mem_univ i) habs
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d) *
-          (bhG₀ m).row 0 (Sum.inr d)).val = 1 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0) *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0)).val = 1
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t)) *
-          (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d) *
-          (bhG₀ m).row 2 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0) * 1).val = 2
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t)) *
-          (bhG₀ m).row 0 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d) *
-          (bhG₀ m).row 0 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) * 1 *
-        (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]
-  · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-        ((bhG₁ m).row i (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t)) *
-          (bhG₀ m).row 1 (Sum.inl (j, t))).val = 0 := by
-      simp [bhG₀]
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d) *
-          (bhG₀ m).row 1 (Sum.inr d)).val = 2 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) * 1 *
-        (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val = 2
-      decide
-    rw [h1, h2]
+    2 ∣ hammingNorm (fun q => (bhG₁ m).row i q * (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q) := by
+  rw [hammingNorm_bh_single i (fun t => bhTriple r₁ t * bhTriple r₂ t)
+    (fun d => (if d.val < 4 then 1 else 0) * bhCore r₁ d * bhCore r₂ d)
+    (fun j t => by simp [bhG₁_inl, bhG₀_inl]) (fun d => by simp [bhG₁_inr, bhG₀_inr])]
+  revert r₁ r₂
+  decide
 
 private theorem bh_triple_G₁_G₁_any (m : ℕ) {i₁ i₂ : Fin (2 * m)} (h12 : i₁ ≠ i₂)
     (c : Fin (2 * m) ⊕ Fin 3) :
     2 ∣ hammingNorm (fun q =>
       (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q * Sum.elim (bhG₁ m).row (bhG₀ m).row c q) := by
-  rw [hammingNorm_bh]
-  have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-      ((bhG₁ m).row i₁ (Sum.inl (j, t)) * (bhG₁ m).row i₂ (Sum.inl (j, t)) *
-        Sum.elim (bhG₁ m).row (bhG₀ m).row c (Sum.inl (j, t))).val = 0 := by
-    refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun t _ => ?_
-    simp only [Matrix.row_apply, bhG₁, Matrix.of_apply]
-    by_cases h1 : i₁ = j
-    · subst h1; simp [h12.symm]
-    · simp [h1]
-  rw [h1, zero_add]
-  cases c with
-  | inl i₃ =>
-    have h2 : ∑ d : Fin 8,
-        ((bhG₁ m).row i₁ (Sum.inr d) * (bhG₁ m).row i₂ (Sum.inr d) *
-          Sum.elim (bhG₁ m).row (bhG₀ m).row (Sum.inl i₃) (Sum.inr d)).val = 4 := by
-      change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-        (if d.val < 4 then (1 : F2) else 0) * (if d.val < 4 then (1 : F2) else 0)).val = 4
-      decide
-    rw [h2]; decide
-  | inr r =>
-    rcases fin3_cases r with rfl | rfl | rfl
-    · have h2 : ∑ d : Fin 8,
-          ((bhG₁ m).row i₁ (Sum.inr d) * (bhG₁ m).row i₂ (Sum.inr d) *
-            Sum.elim (bhG₁ m).row (bhG₀ m).row (Sum.inr 0) (Sum.inr d)).val = 2 := by
-        change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-          (if d.val < 4 then (1 : F2) else 0) *
-          (if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then 1 else 0)).val = 2
-        decide
-      rw [h2]
-    · have h2 : ∑ d : Fin 8,
-          ((bhG₁ m).row i₁ (Sum.inr d) * (bhG₁ m).row i₂ (Sum.inr d) *
-            Sum.elim (bhG₁ m).row (bhG₀ m).row (Sum.inr 1) (Sum.inr d)).val = 2 := by
-        change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-          (if d.val < 4 then (1 : F2) else 0) *
-          (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val = 2
-        decide
-      rw [h2]
-    · have h2 : ∑ d : Fin 8,
-          ((bhG₁ m).row i₁ (Sum.inr d) * (bhG₁ m).row i₂ (Sum.inr d) *
-            Sum.elim (bhG₁ m).row (bhG₀ m).row (Sum.inr 2) (Sum.inr d)).val = 4 := by
-        change ∑ d : Fin 8, ((if d.val < 4 then (1 : F2) else 0) *
-          (if d.val < 4 then (1 : F2) else 0) * 1).val = 4
-        decide
-      rw [h2]; decide
+  have hz : ∀ j t, (bhG₁ m).row i₁ (Sum.inl (j, t)) * (bhG₁ m).row i₂ (Sum.inl (j, t)) *
+      Sum.elim (bhG₁ m).row (bhG₀ m).row c (Sum.inl (j, t)) = 0 := fun j t => by
+    simp only [Matrix.row_apply, bhG₁_inl]
+    grind
+  rcases c with i₃ | r
+  · exact bh_even_const (fun _ => 0) (fun d => if d.val < 4 then 1 else 0) hz
+      (fun d => by simp only [Matrix.row_apply, Sum.elim_inl, bhG₁_inr]; split_ifs <;> simp)
+      (by decide)
+  · refine bh_even_const (fun _ => 0) (fun d => (if d.val < 4 then 1 else 0) * bhCore r d) hz
+      (fun d => by simp only [Matrix.row_apply, Sum.elim_inr, bhG₁_inr, bhG₀_inr]
+                   split_ifs <;> simp) ?_
+    clear hz
+    revert r
+    decide
 
 private theorem bh_triple_G₀_G₀_G₀ (m : ℕ) {r₁ r₂ r₃ : Fin 3}
     (h12 : r₁ ≠ r₂) (h13 : r₁ ≠ r₃) (h23 : r₂ ≠ r₃) :
-    hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q * (bhG₀ m).row r₃ q) = 2 := by
-  have hperm : ∀ q : BHQubit m,
-      (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q * (bhG₀ m).row r₃ q =
-        (bhG₀ m).row 0 q * (bhG₀ m).row 1 q * (bhG₀ m).row 2 q := by
-    intro q
-    rcases fin3_cases r₁ with rfl | rfl | rfl <;> rcases fin3_cases r₂ with rfl | rfl | rfl <;>
-      rcases fin3_cases r₃ with rfl | rfl | rfl <;>
-      first | exact absurd rfl h12 | exact absurd rfl h13 | exact absurd rfl h23 | ring
-  simp_rw [hperm]
-  rw [hammingNorm_bh]
-  have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-      ((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t)) *
-        (bhG₀ m).row 2 (Sum.inl (j, t))).val = 0 := by
-    simp [bhG₀]
-  have h2 : ∑ d : Fin 8,
-      ((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d) *
-        (bhG₀ m).row 2 (Sum.inr d)).val = 2 := by
-    change ∑ d : Fin 8, ((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) *
-      (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0) * 1).val = 2
-    decide
-  rw [h1, h2, zero_add]
+    2 ∣ hammingNorm
+      (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q * (bhG₀ m).row r₃ q) := by
+  refine bh_even_const (fun t => bhTriple r₁ t * bhTriple r₂ t * bhTriple r₃ t)
+    (fun d => bhCore r₁ d * bhCore r₂ d * bhCore r₃ d) (fun j t => by simp [bhG₀_inl])
+    (fun d => by simp [bhG₀_inr]) ?_
+  revert r₁ r₂ r₃
+  decide
 
 private theorem bh_even_triple (m : ℕ) (a b c : Fin (2 * m) ⊕ Fin 3)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
@@ -1739,57 +1354,25 @@ private theorem bh_even_triple (m : ℕ) (a b c : Fin (2 * m) ⊕ Fin 3)
       Sum.elim (bhG₁ m).row (bhG₀ m).row a q *
       Sum.elim (bhG₁ m).row (bhG₀ m).row b q *
       Sum.elim (bhG₁ m).row (bhG₀ m).row c q) := by
-  cases a with
-  | inl i₁ =>
-    cases b with
-    | inl i₂ => exact bh_triple_G₁_G₁_any m (fun h => hab (congrArg Sum.inl h)) c
-    | inr r₂ =>
-      cases c with
-      | inl i₃ =>
-        have hcomm : (fun q => (bhG₁ m).row i₁ q * (bhG₀ m).row r₂ q * (bhG₁ m).row i₃ q) =
-            fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₃ q * (bhG₀ m).row r₂ q := by
-          funext q; ring
-        change 2 ∣ hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₀ m).row r₂ q *
-          (bhG₁ m).row i₃ q)
-        rw [hcomm]
-        exact bh_triple_G₁_G₁_any m (fun h => hac (congrArg Sum.inl h)) (Sum.inr r₂)
-      | inr r₃ =>
-        change 2 ∣ hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₀ m).row r₂ q *
-          (bhG₀ m).row r₃ q)
-        rw [bh_triple_G₁_G₀_G₀ m i₁ (fun h => hbc (congrArg Sum.inr h))]
-  | inr r₁ =>
-    cases b with
-    | inl i₂ =>
-      cases c with
-      | inl i₃ =>
-        have hcomm : (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q * (bhG₁ m).row i₃ q) =
-            fun q => (bhG₁ m).row i₂ q * (bhG₁ m).row i₃ q * (bhG₀ m).row r₁ q := by
-          funext q; ring
-        change 2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q *
-          (bhG₁ m).row i₃ q)
-        rw [hcomm]
-        exact bh_triple_G₁_G₁_any m (fun h => hbc (congrArg Sum.inl h)) (Sum.inr r₁)
-      | inr r₃ =>
-        have hcomm : (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q * (bhG₀ m).row r₃ q) =
-            fun q => (bhG₁ m).row i₂ q * (bhG₀ m).row r₁ q * (bhG₀ m).row r₃ q := by
-          funext q; ring
-        change 2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₁ m).row i₂ q *
-          (bhG₀ m).row r₃ q)
-        rw [hcomm, bh_triple_G₁_G₀_G₀ m i₂ (fun h => hac (congrArg Sum.inr h))]
-    | inr r₂ =>
-      cases c with
-      | inl i₃ =>
-        have hcomm : (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q * (bhG₁ m).row i₃ q) =
-            fun q => (bhG₁ m).row i₃ q * (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q := by
-          funext q; ring
-        change 2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q *
-          (bhG₁ m).row i₃ q)
-        rw [hcomm, bh_triple_G₁_G₀_G₀ m i₃ (fun h => hab (congrArg Sum.inr h))]
-      | inr r₃ =>
-        change 2 ∣ hammingNorm (fun q => (bhG₀ m).row r₁ q * (bhG₀ m).row r₂ q *
-          (bhG₀ m).row r₃ q)
-        rw [bh_triple_G₀_G₀_G₀ m (fun h => hab (congrArg Sum.inr h))
-          (fun h => hac (congrArg Sum.inr h)) (fun h => hbc (congrArg Sum.inr h))]
+  have hl : ∀ {i j : Fin (2 * m)}, (Sum.inl i : Fin (2 * m) ⊕ Fin 3) ≠ Sum.inl j → i ≠ j :=
+    fun h e => h (congrArg Sum.inl e)
+  have hr : ∀ {i j : Fin 3}, (Sum.inr i : Fin (2 * m) ⊕ Fin 3) ≠ Sum.inr j → i ≠ j :=
+    fun h e => h (congrArg Sum.inr e)
+  rcases a with i₁ | r₁ <;> rcases b with i₂ | r₂
+  · exact bh_triple_G₁_G₁_any m (hl hab) c
+  · rcases c with i₃ | r₃
+    · convert bh_triple_G₁_G₁_any m (hl hac) (Sum.inr r₂) using 3
+      exact mul_right_comm _ _ _
+    · exact bh_triple_G₁_G₀_G₀ m i₁ (hr hbc)
+  · rcases c with i₃ | r₃
+    · convert bh_triple_G₁_G₁_any m (hl hbc) (Sum.inr r₁) using 3
+      exact (mul_assoc _ _ _).trans (mul_comm _ _)
+    · convert bh_triple_G₁_G₀_G₀ m i₂ (hr hac) using 3
+      exact congrArg (· * _) (mul_comm _ _)
+  · rcases c with i₃ | r₃
+    · convert bh_triple_G₁_G₀_G₀ m i₃ (hr hab) using 3
+      exact (mul_comm _ _).trans (mul_assoc _ _ _).symm
+    · exact bh_triple_G₀_G₀_G₀ m (hr hab) (hr hac) (hr hbc)
 
 /-- The explicit Bravyi–Haah triorthogonal matrix for all `m : ℕ` (`k = 2m`, `n = 6m + 8`). -/
 def bravyiHaahTriorthogonal (m : ℕ) :
@@ -1897,10 +1480,7 @@ theorem bravyiHaah_zDistance (m : ℕ) (hm : 1 ≤ m) : (bravyiHaah m).zDistance
         · subst h4; simp [hne.symm]
         · simp [h0, h4]
     rw [hammingNorm, hsupp, Finset.card_pair hne]
-  have hle : (bravyiHaah m).zDistance ≤ (hammingNorm z₀ : ℕ∞) :=
-    iInf_le (fun z : {z : BHQubit m → F2 // z ∈ (bravyiHaah m).C_X.dual ∧ z ∉ (bravyiHaah m).C_Z} =>
-      (hammingNorm z.val : ℕ∞)) ⟨z₀, hz₀_mem, hz₀_not⟩
-  simpa [hw] using hle
+  simpa [hw] using CSSCode.zDistance_le hz₀_mem hz₀_not
 
 private theorem rm13_core_weight_ge_four (cf c0 c1 c2 : F2)
     (hne : cf ≠ 0 ∨ c0 ≠ 0 ∨ c1 ≠ 0 ∨ c2 ≠ 0) :
@@ -2003,303 +1583,65 @@ theorem bravyiHaah_distance (m : ℕ) (hm : 1 ≤ m) :
   have hx := bravyiHaah_xDistance_ge_four m
   exact min_eq_right (le_trans (by norm_num) hx)
 
-set_option linter.longDeclaration false in
+/-- The signed weight modulo `8` of a vector that is `u` on every triple and `w` on the core,
+times a constant `c`, vanishes for every `m` once it vanishes for `m = 0` and `m = 1` and
+`4 c |u| = 0`. -/
+private theorem mul_signedWeight_bh_eq_zero {m : ℕ} {v : BHQubit m → F2} (c : ZMod 8)
+    (u : Fin 3 → F2) (w : Fin 8 → F2) (hu : ∀ j t, v (Sum.inl (j, t)) = u t)
+    (hw : ∀ d, v (Sum.inr d) = w d) (h4 : c * (4 * ∑ t, ((u t).val : ZMod 8)) = 0)
+    (h0 : c * ∑ d, (if 4 ≤ d.val then 1 else -1) * ((w d).val : ZMod 8) = 0)
+    (h1 : c * (2 * ∑ t, ((u t).val : ZMod 8) + ∑ d, ((w d).val : ZMod 8)) = 0) :
+    c * (signedWeight (bhSign m) v : ZMod 8) = 0 := by
+  have hs : (signedWeight (bhSign m) v : ZMod 8) = -(2 * m * ∑ t, ((u t).val : ZMod 8)) +
+      ∑ d : Fin 8, (if m % 2 = 0 ∧ 4 ≤ d.val then 1 else -1) * ((w d).val : ZMod 8) := by
+    rw [signedWeight_bh]
+    push_cast
+    congr 1
+    · simp [hu, bhSign, signOfBool]
+    · refine Finset.sum_congr rfl fun d _ => ?_
+      rw [hw, bhSign]
+      split_ifs <;> simp [signOfBool]
+  rw [hs]
+  rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
+  · simp only [Nat.mul_mod_right, true_and]
+    push_cast
+    linear_combination h0 - (q : ZMod 8) * h4
+  · simp only [Nat.mul_add_mod, Nat.one_mod, one_ne_zero, false_and, ↓reduceIte, neg_one_mul,
+      Finset.sum_neg_distrib]
+    push_cast
+    linear_combination -h1 - (q : ZMod 8) * h4
+
+/-- A vector supported on the triples and the first half of the core carries only `T†` gates. -/
+private theorem signedWeight_bh_eq_neg {m : ℕ} {v : BHQubit m → F2}
+    (h : ∀ d : Fin 8, 4 ≤ d.val → v (Sum.inr d) = 0) :
+    signedWeight (bhSign m) v = -(hammingNorm v : ℤ) := by
+  rw [← signedWeight_false]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rcases q with _ | d
+  · simp [bhSign]
+  · by_cases hd : 4 ≤ d.val
+    · simp [h d hd]
+    · simp [bhSign, hd]
+
 /-- `bhSign m` satisfies `IsPureLogicalT` on `bravyiHaahTriorthogonal m` for EVERY `m : ℕ`
 (both odd and even `m`). -/
 theorem bravyiHaah_isPureLogicalT (m : ℕ) :
     (bravyiHaahTriorthogonal m).IsPureLogicalT (bhSign m) := by
-  have hmod2 : m % 2 = 0 ∨ m % 2 = 1 := Nat.mod_two_eq_zero_or_one m
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩ <;>
+  have hG₁ : ∀ i (d : Fin 8), 4 ≤ d.val → bhG₁ m i (Sum.inr d) = 0 := fun i d hd => by
+    rw [bhG₁_inr, ite_eq_right (not_lt.2 hd)]
+  refine ⟨⟨fun r => ?_, fun r₁ r₂ hne => ?_, fun i r => ?_⟩, fun i => ?_, fun i₁ i₂ hne => ?_⟩ <;>
     simp only [bravyiHaahTriorthogonal_G₀, bravyiHaahTriorthogonal_G₁]
-  · -- stab_zero
-    intro r
-    rw [signedWeight_bh]
-    rcases fin3_cases r with rfl | rfl | rfl
-    · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 0 (Sum.inl (j, t))).val : ℤ) = -(4 * (m : ℤ)) := by
-        have hinner : ∀ j : Fin (2 * m), ∑ t : Fin 3,
-            signOfBool (bhSign m (Sum.inl (j, t))) *
-              (((bhG₀ m).row 0 (Sum.inl (j, t))).val : ℤ) = -2 := fun _ => by
-          change ∑ t : Fin 3, (-1 : ℤ) * ((if t = 2 then (0 : F2) else 1).val : ℤ) = -2
-          decide
-        rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-          Fintype.card_fin, nsmul_eq_mul]
-        push_cast
-        ring
-      rw [h1]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) *
-            ((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0).val : ℤ) = 0
-          decide
-        rw [h2, add_zero]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc -(4 * (2 * (q : ZMod 8))) = -(8 * (q : ZMod 8)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d)).val : ℤ) = -4 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (-1 : ℤ) *
-            ((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0).val : ℤ) = -4
-          decide
-        rw [h2]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q + 1 := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc -(4 * (2 * (q : ZMod 8) + 1)) + (-4) = -(8 * ((q : ZMod 8) + 1)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-    · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 1 (Sum.inl (j, t))).val : ℤ) = -(4 * (m : ℤ)) := by
-        have hinner : ∀ j : Fin (2 * m), ∑ t : Fin 3,
-            signOfBool (bhSign m (Sum.inl (j, t))) *
-              (((bhG₀ m).row 1 (Sum.inl (j, t))).val : ℤ) = -2 := fun _ => by
-          change ∑ t : Fin 3, (-1 : ℤ) * ((if t = 1 then (0 : F2) else 1).val : ℤ) = -2
-          decide
-        rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-          Fintype.card_fin, nsmul_eq_mul]
-        push_cast
-        ring
-      rw [h1]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 1 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) *
-            ((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0).val : ℤ) = 0
-          decide
-        rw [h2, add_zero]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc -(4 * (2 * (q : ZMod 8))) = -(8 * (q : ZMod 8)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 1 (Sum.inr d)).val : ℤ) = -4 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (-1 : ℤ) *
-            ((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0).val : ℤ) = -4
-          decide
-        rw [h2]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q + 1 := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc -(4 * (2 * (q : ZMod 8) + 1)) + (-4) = -(8 * ((q : ZMod 8) + 1)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-    · have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 2 (Sum.inl (j, t))).val : ℤ) = 0 := by
-        simp [bhG₀]
-      rw [h1, zero_add]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) * ((1 : F2).val : ℤ) = 0
-          decide
-        rw [h2]; simp
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = -8 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ _d : Fin 8, (-1 : ℤ) * ((1 : F2).val : ℤ) = -8
-          decide
-        rw [h2]; decide
-  · -- stab_pair_zero
-    intro r₁ r₂ hne
-    have hsym : ∀ (a b : Fin 3),
-        (fun q => (bhG₀ m).row a q * (bhG₀ m).row b q) =
-          fun q => (bhG₀ m).row b q * (bhG₀ m).row a q := fun _ _ => funext fun _ => mul_comm _ _
-    have h01 : (2 : ZMod 8) *
-        (signedWeight (bhSign m) (fun q => (bhG₀ m).row 0 q * (bhG₀ m).row 1 q) : ZMod 8) = 0 := by
-      rw [signedWeight_bh]
-      have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val : ℤ) =
-          -(2 * (m : ℤ)) := by
-        have hinner : ∀ j : Fin (2 * m), ∑ t : Fin 3,
-            signOfBool (bhSign m (Sum.inl (j, t))) *
-              (((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 1 (Sum.inl (j, t))).val : ℤ) =
-            -1 := fun _ => by
-          change ∑ t : Fin 3, (-1 : ℤ) *
-            (((if t = 2 then (0 : F2) else 1) * (if t = 1 then 0 else 1)).val : ℤ) = -1
-          decide
-        rw [Finset.sum_congr rfl fun j _ => hinner j, Finset.sum_const, Finset.card_univ,
-          Fintype.card_fin, nsmul_eq_mul]
-        push_cast
-        ring
-      rw [h1]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) *
-            (((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) *
-              (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val : ℤ) = 0
-          decide
-        rw [h2, add_zero]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc (2 : ZMod 8) * -(2 * (2 * (q : ZMod 8))) = -(8 * (q : ZMod 8)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 1 (Sum.inr d)).val : ℤ) = -2 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (-1 : ℤ) *
-            (((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) *
-              (if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then 1 else 0)).val : ℤ) = -2
-          decide
-        rw [h2]
-        obtain ⟨q, hq⟩ : ∃ q, m = 2 * q + 1 := ⟨m / 2, by omega⟩
-        rw [hq]; push_cast
-        have h8 : (8 : ZMod 8) = 0 := by decide
-        calc (2 : ZMod 8) * (-(2 * (2 * (q : ZMod 8) + 1)) + -2) =
-              -(8 * ((q : ZMod 8) + 1)) := by ring
-          _ = 0 := by rw [h8, zero_mul, neg_zero]
-    have h02 : (2 : ZMod 8) *
-        (signedWeight (bhSign m) (fun q => (bhG₀ m).row 0 q * (bhG₀ m).row 2 q) : ZMod 8) = 0 := by
-      rw [signedWeight_bh]
-      have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 0 (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t))).val : ℤ) = 0 := by
-        simp [bhG₀]
-      rw [h1, zero_add]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) *
-            (((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) * 1).val : ℤ) = 0
-          decide
-        rw [h2]; simp
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 0 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = -4 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (-1 : ℤ) *
-            (((if d = 0 ∨ d = 1 ∨ d = 4 ∨ d = 5 then (1 : F2) else 0) * 1).val : ℤ) = -4
-          decide
-        rw [h2]; decide
-    have h12 : (2 : ZMod 8) *
-        (signedWeight (bhSign m) (fun q => (bhG₀ m).row 1 q * (bhG₀ m).row 2 q) : ZMod 8) = 0 := by
-      rw [signedWeight_bh]
-      have h1 : ∑ j : Fin (2 * m), ∑ t : Fin 3,
-          signOfBool (bhSign m (Sum.inl (j, t))) *
-            (((bhG₀ m).row 1 (Sum.inl (j, t)) * (bhG₀ m).row 2 (Sum.inl (j, t))).val : ℤ) = 0 := by
-        simp [bhG₀]
-      rw [h1, zero_add]
-      rcases hmod2 with hm | hm
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 1 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = 0 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) =
-              if 4 ≤ d.val then (1 : ℤ) else -1 := fun d => by simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (if 4 ≤ d.val then (1 : ℤ) else -1) *
-            (((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0) * 1).val : ℤ) = 0
-          decide
-        rw [h2]; simp
-      · have h2 : ∑ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) *
-            (((bhG₀ m).row 1 (Sum.inr d) * (bhG₀ m).row 2 (Sum.inr d)).val : ℤ) = -4 := by
-          have : ∀ d : Fin 8, signOfBool (bhSign m (Sum.inr d)) = (-1 : ℤ) := fun d => by
-            simp [bhSign, signOfBool, hm]
-          simp_rw [this]
-          change ∑ d : Fin 8, (-1 : ℤ) *
-            (((if d = 0 ∨ d = 2 ∨ d = 4 ∨ d = 6 then (1 : F2) else 0) * 1).val : ℤ) = -4
-          decide
-        rw [h2]; decide
-    rcases fin3_cases r₁ with rfl | rfl | rfl <;>
-      rcases fin3_cases r₂ with rfl | rfl | rfl
-    · exact absurd rfl hne
-    · exact h01
-    · exact h02
-    · rw [hsym]; exact h01
-    · exact absurd rfl hne
-    · exact h12
-    · rw [hsym]; exact h02
-    · rw [hsym]; exact h12
-    · exact absurd rfl hne
-  · -- cross_pair_zero
-    intro i r
-    have hsw : signedWeight (bhSign m) (fun q => (bhG₁ m).row i q * (bhG₀ m).row r q) = -4 := by
-      have hneg : signedWeight (bhSign m) (fun q => (bhG₁ m).row i q * (bhG₀ m).row r q) =
-          -(hammingNorm (fun q => (bhG₁ m).row i q * (bhG₀ m).row r q) : ℤ) := by
-        rw [← signedWeight_false]
-        refine Finset.sum_congr rfl fun q _ => ?_
-        cases q with
-        | inl _ => simp [bhSign]
-        | inr d =>
-          by_cases hd : d.val < 4
-          · have hnot : ¬ 4 ≤ d.val := by omega
-            simp [bhSign, hnot]
-          · simp [bhG₁, hd]
-      rw [hneg, bh_pair_G₁_G₀ m i r]
-      norm_num
-    change (2 : ZMod 8) *
-      (signedWeight (bhSign m) (fun q => (bhG₁ m).row i q * (bhG₀ m).row r q) : ZMod 8) = 0
-    rw [hsw]
+  · rw [← one_mul (Int.cast _)]
+    apply mul_signedWeight_bh_eq_zero 1 (bhTriple r) (bhCore r) (bhG₀_inl m r) (bhG₀_inr m r) <;>
+      revert r <;> decide
+  · apply mul_signedWeight_bh_eq_zero 2 (fun t => bhTriple r₁ t * bhTriple r₂ t)
+      (fun d => bhCore r₁ d * bhCore r₂ d) (fun j t => by simp [bhG₀_inl])
+      (fun d => by simp [bhG₀_inr]) <;> revert r₁ r₂ <;> decide
+  · rw [signedWeight_bh_eq_neg fun d hd => by simp [hG₁ i d hd], bh_pair_G₁_G₀ m i r]
     decide
-  · -- logical_one
-    intro i
-    have hsw : signedWeight (bhSign m) ((bhG₁ m).row i) = -7 := by
-      have hneg : signedWeight (bhSign m) ((bhG₁ m).row i) =
-          -(hammingNorm ((bhG₁ m).row i) : ℤ) := by
-        rw [← signedWeight_false]
-        refine Finset.sum_congr rfl fun q _ => ?_
-        cases q with
-        | inl _ => simp [bhSign]
-        | inr d =>
-          by_cases hd : d.val < 4
-          · have hnot : ¬ 4 ≤ d.val := by omega
-            simp [bhSign, hnot]
-          · simp [bhG₁, hd]
-      rw [hneg, bh_hammingNorm_G₁ m i]
-      norm_num
-    change (signedWeight (bhSign m) ((bhG₁ m).row i) : ZMod 8) = 1
-    rw [hsw]
+  · rw [signedWeight_bh_eq_neg (v := (bhG₁ m).row i) (hG₁ i), bh_hammingNorm_G₁ m i]
     decide
-  · -- logical_pair_zero
-    intro i₁ i₂ hne
-    have hsw : signedWeight (bhSign m) (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q) = -4 := by
-      have hneg : signedWeight (bhSign m) (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q) =
-          -(hammingNorm (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q) : ℤ) := by
-        rw [← signedWeight_false]
-        refine Finset.sum_congr rfl fun q _ => ?_
-        cases q with
-        | inl _ => simp [bhSign]
-        | inr d =>
-          by_cases hd : d.val < 4
-          · have hnot : ¬ 4 ≤ d.val := by omega
-            simp [bhSign, hnot]
-          · simp [bhG₁, hd]
-      rw [hneg, bh_pair_G₁_G₁ m hne]
-      norm_num
-    change (2 : ZMod 8) *
-      (signedWeight (bhSign m) (fun q => (bhG₁ m).row i₁ q * (bhG₁ m).row i₂ q) : ZMod 8) = 0
-    rw [hsw]
+  · rw [signedWeight_bh_eq_neg fun d hd => by simp [hG₁ i₁ d hd], bh_pair_G₁_G₁ m hne]
     decide
 
 /-- **Exact transversal logical `T^{⊗ (2m)}` on `bravyiHaah m`** (for EVERY `m : ℕ`, with ZERO
@@ -2420,18 +1762,6 @@ per-qubit `Z` error rate `p`. -/
 noncomputable def logicalZErrProb (C : CSSCode ι) (p : ℝ) : ℝ :=
   ∑ Φ with faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z, faultWeight (fun _ => p) Φ
 
-private theorem one_sub_mul_le_one_sub_pow' {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-    push_cast
-    nlinarith
-
 /-- For any CSS code on `|ι|` qubits and `0 ≤ p ≤ 1`, the acceptance probability is at least
 `(1 - p) ^ |ι|`. -/
 theorem acceptProb_ge (C : CSSCode ι) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -2452,39 +1782,39 @@ theorem logicalZErrProb_nonneg (C : CSSCode ι) {p : ℝ} (hp0 : 0 ≤ p) (hp1 :
   classical
   exact Finset.sum_nonneg fun Φ _ => faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
 
-/-- **Quadratic error-suppression upper bound for any `d_Z ≥ 2` CSS code**: if `C.ZDistGE 2`, then
-every undetected logical `Z` error has fault weight at least `2`, so under independent noise of
-rate `0 ≤ p ≤ 1`, `C.logicalZErrProb p ≤ (|ι|.choose 2) * p ^ 2` (zero linear term). -/
-theorem logicalZErrProb_le_choose_two_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
-    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 := by
+/-- **Order-`d` error suppression**: if every undetected logical `Z` error has weight at least `d`
+(`C.ZDistGE d`, `1 ≤ d`), then under independent `Z` noise of rate `0 ≤ p ≤ 1` the probability
+of an undetected logical error is at most `(n choose d) p^d`. -/
+theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
+    (hd : C.ZDistGE d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := by
   classical
   have hls := isLocalStochastic_faultWeight (p := fun _ : ι => p) (fun _ => hp0) (fun _ => hp1)
   have hsub : (univ.filter fun Φ : Finset ι => faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z) ⊆
-      univ.filter fun Φ : Finset ι => 1 < #(Φ ∩ univ) := by
+      univ.filter fun Φ : Finset ι => d - 1 < #(Φ ∩ univ) := by
     intro Φ hΦ
     obtain ⟨hmem, hnot⟩ := (Finset.mem_filter.1 hΦ).2
     refine Finset.mem_filter.2 ⟨Finset.mem_univ Φ, ?_⟩
     rw [Finset.inter_univ]
     by_contra hle
-    push Not at hle
-    have hlt : hammingNorm (faultVec Φ) < 2 := by
-      rw [hammingNorm_faultVec]; omega
+    have hlt : hammingNorm (faultVec Φ) < d := by
+      rw [hammingNorm_faultVec]
+      omega
     exact hnot (hd (faultVec Φ) hmem hlt)
   have h1 : C.logicalZErrProb p ≤
-      ∑ Φ with 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
+      ∑ Φ with d - 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
     Finset.sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ =>
       faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
-  have h2 := hls.sum_card_inter_le (univ : Finset ι) 1 (q := p) (fun _ _ => le_rfl)
-  simpa using h1.trans h2
+  have h2 := hls.sum_card_inter_le (univ : Finset ι) (d - 1) (q := p) (fun _ _ => le_rfl)
+  rw [Nat.sub_add_cancel hd1, card_univ] at h2
+  exact h1.trans h2
 
-/-- Post-selected quadratic error bound for any `d_Z ≥ 2` CSS code: for
-`0 ≤ p ≤ 1 / (2 * |ι|)`, `C.logicalZErrProb p / C.acceptProb p ≤ |ι| * (|ι| - 1) * p ^ 2`. -/
-theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+/-- **Post-selected order-`d` error suppression**: for `0 ≤ p ≤ 1 / (2n)`, the output error rate
+of a distillation round on a code with `C.ZDistGE d` is at most `2 (n choose d) p^d`. -/
+theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d) (hd : C.ZDistGE d)
     (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
-    C.logicalZErrProb p / C.acceptProb p ≤
-      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
+    C.logicalZErrProb p / C.acceptProb p ≤ 2 * ((Fintype.card ι).choose d : ℝ) * p ^ d := by
   have hn_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 hne
   have hn_ge1 : (1 : ℝ) ≤ (Fintype.card ι : ℝ) := by exact_mod_cast hne
   have hp1 : p ≤ 1 := by
@@ -2498,19 +1828,35 @@ theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
       _ = 1 / 2 := by field_simp
   have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
     calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
-      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow' hp1 (Fintype.card ι)
+      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
       _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
   have hacc_pos : 0 < C.acceptProb p := by linarith
-  have hnum := C.logicalZErrProb_le_choose_two_of_zDistGE_two hd hp0 hp1
-  have hch : (2 : ℝ) * ((Fintype.card ι).choose 2 : ℝ) =
-      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) := by
-    exact_mod_cast two_mul_choose_two (Fintype.card ι)
+  have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
   rw [div_le_iff₀ hacc_pos]
-  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 := hnum
-    _ = ((Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2) * (1 / 2) := by
-        rw [← hch]; ring
-    _ ≤ ((Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2) * C.acceptProb p :=
+  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := hnum
+    _ = (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * (1 / 2) := by ring
+    _ ≤ (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * C.acceptProb p :=
         mul_le_mul_of_nonneg_left hacc (by positivity)
+
+/-- **Quadratic error-suppression upper bound for any `d_Z ≥ 2` CSS code**: if `C.ZDistGE 2`, then
+every undetected logical `Z` error has fault weight at least `2`, so under independent noise of
+rate `0 ≤ p ≤ 1`, `C.logicalZErrProb p ≤ (|ι|.choose 2) * p ^ 2` (zero linear term). -/
+theorem logicalZErrProb_le_choose_two_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 :=
+  C.logicalZErrProb_le_choose_of_zDistGE one_le_two hd hp0 hp1
+
+/-- Post-selected quadratic error bound for any `d_Z ≥ 2` CSS code: for
+`0 ≤ p ≤ 1 / (2 * |ι|)`, `C.logicalZErrProb p / C.acceptProb p ≤ |ι| * (|ι| - 1) * p ^ 2`. -/
+theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+    (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
+    C.logicalZErrProb p / C.acceptProb p ≤
+      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
+  refine (C.postSelectedErr_le_of_zDistGE one_le_two hd hne hp0 hp).trans_eq ?_
+  rw [← Nat.cast_mul, ← two_mul_choose_two]
+  push_cast
+  ring
 
 end CSSCode
 
@@ -2538,17 +1884,7 @@ private theorem qrm15_acceptProb_ge_17_div_20 {p : ℝ} (hp0 : 0 ≤ p) (hp : p 
     (17 : ℝ) / 20 ≤ QRM15.acceptProb p := by
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    have h : 1 - (15 : ℕ) * p ≤ (1 - p) ^ 15 := by
-      clear hp
-      induction (15 : ℕ) with
-      | zero => simp
-      | succ n ih =>
-        rw [pow_succ]
-        have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-          mul_le_mul_of_nonneg_right ih (by linarith)
-        have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-        push_cast; nlinarith
-    simpa using h
+    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
   calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
     _ ≤ (1 - p) ^ 15 := hbern
     _ ≤ QRM15.acceptProb p := QRM15.acceptProb_ge hp0 hp1
@@ -2796,17 +2132,8 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
             _ = 1 / 2 := by field_simp
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
         have hbern : 1 - (Fintype.card (BHQubit m) : ℝ) * q ≤
-            (1 - q) ^ Fintype.card (BHQubit m) := by
-          have : ∀ n : ℕ, 1 - (n : ℝ) * q ≤ (1 - q) ^ n := fun n => by
-            induction n with
-            | zero => simp
-            | succ n ih =>
-              rw [pow_succ]
-              have hmul : (1 - (n : ℝ) * q) * (1 - q) ≤ (1 - q) ^ n * (1 - q) :=
-                mul_le_mul_of_nonneg_right ih (by linarith)
-              have hsq : 0 ≤ (n : ℝ) * q ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg q)
-              push_cast; linarith only [hmul, hsq]
-          exact this _
+            (1 - q) ^ Fintype.card (BHQubit m) :=
+          CSSCode.one_sub_mul_le_one_sub_pow hq1 _
         have hge := (bravyiHaah m).acceptProb_ge hq0 hq1
         rw [hcard] at hbern hge
         push_cast at hbern

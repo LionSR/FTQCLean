@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.ChainBorn
 import FTQCLean.FT.CircuitTV.Converse
-import FTQCLean.FT.CircuitMemory.SurgeryX
+import FTQCLean.FT.CircuitMemory.RotRect
 import FTQCLean.FT.Noise.ExclusiveLower
 
 /-!
@@ -88,6 +88,14 @@ abbrev memE (d : ℕ) : Finset (Fin (3 * d + 2) × Fin (rectSched (chainR d 0) d
 noncomputable abbrev memW (d : ℕ) : Fin 0 ⊕ Fin 1 → Fin (circT (memS d)).numMeas → F2 :=
   chainW d 0 (3 * d) (fun _ => d) (fun _ => 2 * d)
 
+/-- The first column flips the logical `Z` of the memory. -/
+theorem dReg_memW_dot_memCol {d : ℕ} (hd : 1 ≤ d) :
+    dReg (S := memS d) (memW d (.inr 0)) 0 ⬝ᵥ F2.indicator (memCol d) ≠ 0 := by
+  rw [indicator_memCol, dReg_chainW_zero hd (windows_ghz d 0)]
+  simp only [chainLog, Fin.val_zero, zero_mul]
+  rw [zrow_dotProduct_xcol (by simp [chainR]; omega) (by omega)]
+  exact one_ne_zero
+
 /-- **The two-sided threshold bound for surface-code memory.** For the distance-`d` rotated
 surface-code memory with minimum-weight decoding there is a reference syndrome `d₀` such that:
 * on every input `ψ` of the patch, the decoded law is the Born law of the logical `Z` up to
@@ -130,28 +138,20 @@ theorem memoryR_born_two_sided (d : ℕ) (hd : 1 ≤ d) :
               (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d)
                 (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
   have hM := windows_ghz d 0
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist : (memDemTM (memS d) (memE d) (memW d)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
-      (dReg (S := memS d) (memW d o) 0)) = fun o => dataZ (chainLog d 0 o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_born_two_sided (patchZ d 0) (patchZ_le_dual_bot d 0) cut_isSub
     (memE d) cut_constAt
-    (cut_detCond (patchZ d 0).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {w p} hw hp0 hp => ?_, fun {w q} hw => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := memS d) (memW d (.inr 0)) 0 ⬝ᵥ F2.indicator (memCol d) ≠ 0 := by
-      rw [indicator_memCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcol (by simp [chainR]; omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_memW_dot_memCol hd
     have h := hlow (X := memCol d) (by rw [indicator_memCol]; exact xcol_mem_dual_patchZ d 0 0)
       ho hw
     rwa [e] at h
@@ -181,6 +181,31 @@ theorem le_depolWeight_idleSet {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (Y : Fi
     obtain ⟨b, _, rfl⟩ := mem_image.1 hν
     simp only [mechLoc, Prod.mk.injEq, Sum.inl.injEq, true_and] at h
     rw [h]
+
+/-- **The idle faults on more than half of a set of `d` qubits**, all in one round, have probability
+at least `C(d, ⌊d/2⌋ + 1) (p/16)^(⌊d/2⌋ + 1) (1 - p)^#locations` under depolarizing noise. -/
+theorem choose_mul_le_sum_idleSet {X : Finset V} {d : ℕ} (hX : X.card = d) (hd : 1 ≤ d) {p : ℝ}
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh)) ≤
+      ∑ Y ∈ X.powerset.filter fun Y => 2 * (X \ Y).card < d,
+        depolWeight S.sh T p (idleSet S Y) := by
+  have hsub : X.powersetCard (d / 2 + 1) ⊆ X.powerset.filter fun Y => 2 * (X \ Y).card < d := by
+    intro Y hY
+    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
+    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
+    rw [card_sdiff_of_subset hYX, hX, hYc]
+    omega
+  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh)) =
+      ∑ Y ∈ X.powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
+        (1 - p) ^ Fintype.card (Fin (T + 1) × Loc V S.sh) := by
+        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
+          card_powersetCard, hX, nsmul_eq_mul]
+    _ ≤ ∑ Y ∈ X.powersetCard (d / 2 + 1), depolWeight S.sh T p (idleSet S Y) :=
+        sum_le_sum fun Y _ => le_depolWeight_idleSet hp0 hp1 Y
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ =>
+        (isLocalStochastic_depolWeight hp0 hp1).nonneg _
 
 end TVExtraction
 
@@ -224,23 +249,7 @@ theorem memoryR_two_sided_depol (d : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ 
               (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := 3 * d) hp0 hp1
   obtain ⟨d₀, hup, hlow⟩ := memoryR_born_two_sided d hd
-  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, le_trans ?_ (hlow hw)⟩
-  have hsub : (memCol d).powersetCard (d / 2 + 1) ⊆
-      (memCol d).powerset.filter fun Y => 2 * (memCol d \ Y).card < d := by
-    intro Y hY
-    obtain ⟨hYX, hYc⟩ := mem_powersetCard.1 hY
-    refine mem_filter.2 ⟨mem_powerset.2 hYX, ?_⟩
-    rw [card_sdiff_of_subset hYX, card_memCol d hd, hYc]
-    omega
-  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun Y _ _ => hw.nonneg _)
-  calc ((d.choose (d / 2 + 1) : ℕ) : ℝ) * ((p / 16) ^ (d / 2 + 1) *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d))) =
-      ∑ Y ∈ (memCol d).powersetCard (d / 2 + 1), (p / 16) ^ Y.card *
-        (1 - p) ^ Fintype.card (Fin (3 * d + 1) ×
-          Loc (RQ (chainR d 0) d) (rectSched (chainR d 0) d)) := by
-        rw [sum_congr rfl fun Y hY => by rw [(mem_powersetCard.1 hY).2], sum_const,
-          card_powersetCard, card_memCol d hd, nsmul_eq_mul]
-    _ ≤ _ := sum_le_sum fun Y _ => le_depolWeight_idleSet (S := memS d) hp0 hp1 Y
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    (choose_mul_le_sum_idleSet (S := memS d) (card_memCol d hd) hd hp0 hp1).trans (hlow hw)⟩
 
 end TVChain

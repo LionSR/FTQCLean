@@ -74,6 +74,12 @@ def Path.output (p : Path) (target : Bool) : Circuit :=
     if b = target then .fault a.1 a.2.1 a.2.2 F else .ideal
   | _ => .ideal
 
+theorem Path.ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
+theorem Path.inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
+    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
+theorem Path.mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
+    (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
+
 theorem Path.trailing_eq (p : Path) (s : Boundary) :
     p.trailing s = s.run (p.output false) (p.output true) := by
   cases p with

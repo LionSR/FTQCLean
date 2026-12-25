@@ -37,6 +37,13 @@ open Finset EfronStein
 
 namespace KolmogorovMaximal
 
+theorem filter_val_lt_succ {n j : ℕ} (hj : j < n) :
+    univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
+      insert ⟨j, hj⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
+  ext i
+  simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+  omega
+
 variable {α : Type*} [Fintype α] {r : α → ℝ} {n : ℕ}
 
 /-- **Integrating out one coordinate**: if `F` does not depend on coordinate `i`, then
@@ -116,6 +123,28 @@ theorem E_mul_increment (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ)
   rw [mem_filter] at hi
   rw [E_mul_coord hr1 i G (hG i hi.2) (φ i), hφ i, mul_zero]
 
+/-- The events that `k` is the first time at which `P` holds are disjoint, and for `k ≤ n` they
+cover the event that `P` holds at some time `k ≤ n`. `Q` is the negation of `P`. -/
+theorem sum_firstTime (n : ℕ) (P : ℕ → Prop) {Q : ℕ → Prop}
+    {_ : ∀ k, Decidable (P k ∧ ∀ j < k, Q j)} {_ : Decidable (∃ k ≤ n, P k)}
+    (hQ : ∀ j, ¬P j ↔ Q j) :
+    ∑ k ∈ range (n + 1), (if P k ∧ ∀ j < k, Q j then (1 : ℝ) else 0) =
+      if ∃ k ≤ n, P k then 1 else 0 := by
+  classical
+  split_ifs with h
+  · obtain ⟨hle, hP⟩ := Nat.find_spec h
+    rw [sum_eq_single (Nat.find h)]
+    · exact ite_eq_left ⟨hP, fun j hj => (hQ j).1 fun hp =>
+        Nat.find_min h hj ⟨hj.le.trans hle, hp⟩⟩
+    · intro k hk hne
+      refine ite_eq_right fun ⟨hp, hlt⟩ => ?_
+      rcases lt_or_gt_of_ne hne with h' | h'
+      · exact Nat.find_min h h' ⟨Nat.lt_succ_iff.1 (mem_range.1 hk), hp⟩
+      · exact (hQ _).2 (hlt _ h') hP
+    · exact fun hn => absurd (mem_range.2 (Nat.lt_succ_of_le hle)) hn
+  · exact sum_eq_zero fun k hk =>
+      ite_eq_right fun hp => h ⟨k, Nat.lt_succ_iff.1 (mem_range.1 hk), hp.1⟩
+
 /-- The event that `k` is the first time with `|S_k| ≥ λ`. -/
 def first (φ : Fin n → α → ℝ) (lam : ℝ) (k : ℕ) (x : Fin n → α) : Prop :=
   lam ≤ |S φ k x| ∧ ∀ j < k, |S φ j x| < lam
@@ -127,38 +156,9 @@ theorem maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n → 
     lam ^ 2 * E r (fun x => if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0) ≤
       E r (fun x => S φ n x ^ 2) := by
   set A : ℕ → (Fin n → α) → ℝ := fun k x => if first φ lam k x then 1 else 0
-  -- the indicator of the union is at most the sum of the first-time indicators
-  have hunion : ∀ x, (if ∃ k ≤ n, lam ≤ |S φ k x| then (1 : ℝ) else 0) ≤
-      ∑ k ∈ range (n + 1), A k x := by
-    intro x
-    split_ifs with h
-    · let k := Nat.find h
-      have hk : k ≤ n ∧ lam ≤ |S φ k x| := Nat.find_spec h
-      have hmin : ∀ j < k, |S φ j x| < lam := fun j hj => by
-        have := Nat.find_min h hj
-        push Not at this
-        exact this (by omega)
-      have hf : first φ lam k x := ⟨hk.2, hmin⟩
-      have : A k x = 1 := by simp only [A, hf, ↓reduceIte]
-      calc (1 : ℝ) = A k x := this.symm
-        _ ≤ _ := single_le_sum (f := fun j => A j x)
-          (fun j _ => by simp only [A]; split_ifs <;> norm_num)
-            (mem_range.mpr (Nat.lt_succ_of_le hk.1))
-    · exact sum_nonneg fun j _ => by simp only [A]; split_ifs <;> norm_num
-  -- the first-time events are disjoint
-  have hdisj : ∀ x, ∑ k ∈ range (n + 1), A k x ≤ 1 := by
-    intro x
-    by_contra hgt
-    push Not at hgt
-    have : 1 < #((range (n + 1)).filter fun k => first φ lam k x) := by
-      have e : ∑ k ∈ range (n + 1), A k x = #((range (n + 1)).filter fun k => first φ lam k x) :=
-        by simp only [A]; rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one]
-      rw [e] at hgt; exact_mod_cast hgt
-    obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp this
-    simp only [mem_filter] at ha hb
-    rcases lt_or_gt_of_ne hab with h | h
-    · exact absurd ha.2.1 (not_le.mpr (hb.2.2 a h))
-    · exact absurd hb.2.1 (not_le.mpr (ha.2.2 b h))
+  -- the first-time events partition the union
+  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0 :=
+    fun x => sum_firstTime n (fun k => lam ≤ |S φ k x|) fun _ => not_le
   -- each piece: `λ² Pr[A_k] ≤ 𝔼[1_{A_k} S_n²]`
   have hpiece : ∀ k ∈ range (n + 1), lam ^ 2 * E r (A k) ≤
       E r (fun x => A k x * S φ n x ^ 2) := by
@@ -200,13 +200,13 @@ theorem maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n → 
     linarith
   calc lam ^ 2 * E r (fun x => if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0)
       ≤ lam ^ 2 * E r (fun x => ∑ k ∈ range (n + 1), A k x) :=
-        mul_le_mul_of_nonneg_left (E_mono hr0 hunion) (sq_nonneg _)
+        mul_le_mul_of_nonneg_left (E_mono hr0 fun x => (hsum x).ge) (sq_nonneg _)
     _ = ∑ k ∈ range (n + 1), lam ^ 2 * E r (A k) := by rw [E_sum, mul_sum]
     _ ≤ ∑ k ∈ range (n + 1), E r (fun x => A k x * S φ n x ^ 2) := sum_le_sum hpiece
     _ = E r (fun x => (∑ k ∈ range (n + 1), A k x) * S φ n x ^ 2) := by
         rw [← E_sum]; simp only [sum_mul]
     _ ≤ E r (fun x => S φ n x ^ 2) := E_mono hr0 fun x => by
-        have := hdisj x
+        have : ∑ k ∈ range (n + 1), A k x ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
         have h0 : 0 ≤ ∑ k ∈ range (n + 1), A k x :=
           sum_nonneg fun j _ => by simp only [A]; split_ifs <;> norm_num
         nlinarith [sq_nonneg (S φ n x)]

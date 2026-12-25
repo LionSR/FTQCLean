@@ -78,23 +78,11 @@ theorem tvR_threshold_depol_logical_ceil (B : LinearCode F2 V) (hB : B ≤ (⊥ 
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvR_le_ceil ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
     tvR_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_ceil (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
-    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
-    hw hp0 hp
 
 /-- **The sharp cluster bound and a lower bound for every decoder.** There is one
 reference syndrome `d₀` for which both of the following hold.
@@ -144,28 +132,11 @@ theorem tvRH_threshold_depol_logical_ceil (B : LinearCode F2 V)
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
-  have hdem := dem_circHT (S := S) E W
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circHT S) measHermitian_circHT (detectorsHTM S E W)
-    (stateHCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (fun k => (deterministicCheck_hc _ isZInstr_circT (mem_stateHCodeB_hat ⊥ B hB) _).2
-      (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
-      (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvRH_le_ceil ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
     tvRH_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  refine qicCircuit_decoded_tv_le_random_ceil (circHT S) (detectorsHTM S E W)
-    (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
-  · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
-  · rw [hdem]; exact hd
 
 end TVExtraction
 
@@ -240,85 +211,19 @@ theorem chain_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_ceil (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    set b := seamCheck d k (j.val + 1) (by omega) with hbdef
-    have hzo := zOff_seamCheck (k := k) (m0 := m0) (m1 := m1) hd (j := j.val + 1) (by omega)
-      (by omega)
-    have hE0 : ∀ t : Fin (T + 2), t.val = m0 (j.val + 1) → (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, decide_eq_true (by omega : m0 (j.val + 1) ≤ m0 (j.val + 1) ∧
-          m0 (j.val + 1) ≤ m1 (j.val + 1)),
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m0 (j.val + 1) - 1 ∧
-          m0 (j.val + 1) - 1 ≤ m1 (j.val + 1)))]
-      decide
-    have hE1 : ∀ t : Fin (T + 2), t.val = m1 (j.val + 1) + 1 →
-        (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, Nat.add_sub_cancel,
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m1 (j.val + 1) + 1 ∧
-          m1 (j.val + 1) + 1 ≤ m1 (j.val + 1))),
-        decide_eq_true (by omega : m0 (j.val + 1) ≤ m1 (j.val + 1) ∧
-          m1 (j.val + 1) ≤ m1 (j.val + 1))]
-      decide
-    have ho : ∑ r ∈ window T (m0 (j.val + 1)) (m1 (j.val + 1)),
-        chainW d k T m0 m1 (.inl j) (mIdx (Sum.inl (r, b))) ≠ 0 := by
-      have hbB : b ∈ seamBand d k (j.val + 1) :=
-        seamCheck_mem_seamBand (k := k) hd (j := j.val + 1) (by omega) (by omega)
-      rw [chainW_inl hM, sum_congr rfl fun r _ =>
-        rMask_apply_inl (S := chainSched d k T m0 m1) _ _ r b]
-      simp only [hbB, and_true]
-      rw [sum_ite_eq']
-      simp only [window, mem_filter, mem_univ, le_refl, hwin.1, and_self, ↓reduceIte]
-      exact one_ne_zero
-    have hlog := isLogical_roZSet (S := chainSched d k T m0 m1) (chainE d k T m0 m1)
-      (chainW d k T m0 m1)
-      (fun o => (hW o).1) b hwin.1 hj1 hE0 hE1 ho
-    have hcard : (roZSet (chainSched d k T m0 m1) b
-        (window T (m0 (j.val + 1)) (m1 (j.val + 1)))).card =
-        m1 (j.val + 1) + 1 - m0 (j.val + 1) := by
-      rw [card_roZSet, card_window hj1.le]
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) b _) hlog
-      (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_seamCheck hd hM j hj0 hj1
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **`X`-type lattice surgery with merge windows, with the sharp exponent.** For the `X`-type chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
@@ -386,85 +291,19 @@ theorem chainX_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_ceil (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    set b := seamCheck d k (j.val + 1) (by omega) with hbdef
-    have hzo := zOff_seamCheck (k := k) (m0 := m0) (m1 := m1) hd (j := j.val + 1) (by omega)
-      (by omega)
-    have hE0 : ∀ t : Fin (T + 2), t.val = m0 (j.val + 1) → (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, decide_eq_true (by omega : m0 (j.val + 1) ≤ m0 (j.val + 1) ∧
-          m0 (j.val + 1) ≤ m1 (j.val + 1)),
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m0 (j.val + 1) - 1 ∧
-          m0 (j.val + 1) - 1 ≤ m1 (j.val + 1)))]
-      decide
-    have hE1 : ∀ t : Fin (T + 2), t.val = m1 (j.val + 1) + 1 →
-        (t, b) ∈ chainE d k T m0 m1 := by
-      intro t ht
-      simp only [chainE, chgE, mem_filter, mem_univ, true_and]
-      refine Or.inr ⟨by omega, by omega, ?_⟩
-      rw [hzo, hzo, ht, Nat.add_sub_cancel,
-        decide_eq_false (by omega : ¬ (m0 (j.val + 1) ≤ m1 (j.val + 1) + 1 ∧
-          m1 (j.val + 1) + 1 ≤ m1 (j.val + 1))),
-        decide_eq_true (by omega : m0 (j.val + 1) ≤ m1 (j.val + 1) ∧
-          m1 (j.val + 1) ≤ m1 (j.val + 1))]
-      decide
-    have ho : ∑ r ∈ window T (m0 (j.val + 1)) (m1 (j.val + 1)),
-        chainW d k T m0 m1 (.inl j) (mIdx (Sum.inl (r, b))) ≠ 0 := by
-      have hbB : b ∈ seamBand d k (j.val + 1) :=
-        seamCheck_mem_seamBand (k := k) hd (j := j.val + 1) (by omega) (by omega)
-      rw [chainW_inl hM, sum_congr rfl fun r _ =>
-        rMask_apply_inl (S := chainSched d k T m0 m1) _ _ r b]
-      simp only [hbB, and_true]
-      rw [sum_ite_eq']
-      simp only [window, mem_filter, mem_univ, le_refl, hwin.1, and_self, ↓reduceIte]
-      exact one_ne_zero
-    have hlog := isLogical_roZSet (S := chainSched d k T m0 m1) (chainE d k T m0 m1)
-      (chainW d k T m0 m1)
-      (fun o => (hW o).1) b hwin.1 hj1 hE0 hE1 ho
-    have hcard : (roZSet (chainSched d k T m0 m1) b
-        (window T (m0 (j.val + 1)) (m1 (j.val + 1)))).card =
-        m1 (j.val + 1) + 1 - m0 (j.val + 1) := by
-      rw [card_roZSet, card_window hj1.le]
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) b _) hlog
-      (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_seamCheck hd hM j hj0 hj1
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The sharp spacelike sandwich for chain surgery with arbitrary merge windows.** For the chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least `M ≥ 1`
@@ -508,39 +347,17 @@ theorem chain_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_ceil (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The sharp spacelike sandwich for `X`-type chain surgery with arbitrary merge windows.** For
 the `X`-type chain surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows
@@ -583,39 +400,17 @@ theorem chainX_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_ceil (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The exact spacelike exponent of chain surgery.** For the chain surgery of `k + 1` distance-`d`
 rotated surface-code patches, `d` odd, with merge windows of at least `M ≥ d` rounds, under
@@ -836,6 +631,22 @@ abbrev memEs (d T : ℕ) := chainE d 0 T (fun _ => 0) (fun _ => 0)
 
 /-- The observables of the `T`-round memory of one patch. -/
 noncomputable abbrev memWs (d T : ℕ) := chainW d 0 T (fun _ => 0) (fun _ => 0)
+
+/-- Every `Z`-check of the memory meets the first column evenly. -/
+theorem memSch_hZ_dot_patchCol (d T : ℕ) (r : Fin (T + 1)) (b : Fin (rectSched (chainR d 0) d).nZ) :
+    (memSch d T).hZ r b ⬝ᵥ F2.indicator (patchCol d 0) = 0 := by
+  rw [indicator_patchCol, cut_hZ]
+  split_ifs
+  · exact zero_dotProduct _
+  · obtain ⟨⟨r', c⟩, rfl⟩ := finProdFinEquiv.surjective b
+    exact hZ_dotProduct_xcolLow r' c 0 (Or.inr (by simp [chainR]))
+
+/-- The observable of the memory has the same data region in every round. -/
+theorem dReg_memWs (d T : ℕ) : ∀ o (r : Fin (T + 1)),
+    dReg (S := memSch d T) (memWs d T o) r.val = dReg (memWs d T o) 0 := by
+  rintro (j | j) r
+  · exact j.elim0
+  · simp only [memWs, chainW, dReg_obsRow]
 
 /-- **The exact error exponent of the surface-code `Z`-memory.** For the `T`-round
 `Z`-basis memory of the distance-`d` rotated surface code, `d` odd, under location-wise

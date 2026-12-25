@@ -257,20 +257,24 @@ theorem smul_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix
     Complex.conj_mul', hc]
   simp
 
-/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
-theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
-    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+/-- A one-qubit unitary has determinant `1` after multiplication by a phase. -/
+theorem exists_smul_mem_specialUnitaryGroup {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ c • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
   have hμn : ‖μ‖ = 1 := by
     have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
   have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
   have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
-    rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-  refine ⟨μ⁻¹, hn, ?_⟩
+  refine ⟨μ⁻¹, hn, Matrix.mem_specialUnitaryGroup_iff.2 ⟨smul_mem_unitaryGroup hu hn, ?_⟩⟩
+  rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
+
+/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
+theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
+  refine ⟨c, hn, ?_⟩
   rw [← blockGate_smul]
   exact realizes_blockGate b ⟨_, hv⟩
 
@@ -418,16 +422,6 @@ theorem phaseRealizes_cnot {a b : Fin 2} (h : a ≠ b) :
   rw [cnot_eq_hadamard_cz h, toPair_mul, toPair_mul]
   exact ((phaseRealizes_hadamard b).mul hcz).mul (phaseRealizes_hadamard b)
 
-theorem cnot_conjTranspose {a b : Fin 2} (h : a ≠ b) :
-    (Clifford.cnot a b)ᴴ = Clifford.cnot a b := by
-  have hcz : (Clifford.cz a b)ᴴ = Clifford.cz a b := by
-    rw [Clifford.cz, Matrix.diagonal_conjTranspose]
-    congr 1
-    funext s
-    simp
-  rw [cnot_eq_hadamard_cz h, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
-    Clifford.hadamard_conjTranspose, hcz, Matrix.mul_assoc]
-
 end CNOT
 
 /-! ### Every two-qubit unitary up to a phase -/
@@ -462,11 +456,11 @@ theorem phaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ) :
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change PhaseRealizes (toPair (Clifford.cnot (1 : Fin 2) 0)ᴴ)
-        rw [cnot_conjTranspose (by decide)]
+        rw [Clifford.conjTranspose_cnot (by decide)]
         exact phaseRealizes_cnot (by decide)
   · rw [Matrix.UnitaryGroup.one_val, toPair_one]
     exact realizes_one.phaseRealizes

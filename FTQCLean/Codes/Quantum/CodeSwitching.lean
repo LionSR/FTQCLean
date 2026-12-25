@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.ReedMuller
 import FTQCLean.FT.Transversal
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 
 /-!
@@ -73,41 +74,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Operators fixing a state -/
 
+/-- The Pauli operators that fix the vector `φ`. -/
+private def fixing (φ : (ι → F2) → ℂ) : Subgroup (Pauli ι) where
+  carrier := {P | Pauli.toMatrix P *ᵥ φ = φ}
+  mul_mem' {P Q} hP hQ := by
+    rw [Set.mem_ofPred_eq] at hP hQ ⊢
+    rw [map_mul, ← mulVec_mulVec, hQ, hP]
+  one_mem' := by simp
+  inv_mem' {P} hP := by
+    rw [Set.mem_ofPred_eq] at hP ⊢
+    conv_lhs => rw [← hP, mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, one_mulVec]
+
 /-- The vectors `x` whose `X`-type operator `X^x` fixes `φ`. -/
-def fixX (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) where
-  carrier := {x | Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ}
-  add_mem' {x y} hx hy := by
-    have hx' : Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ := hx
-    have hy' : Pauli.toMatrix (Pauli.ofX y : Pauli ι) *ᵥ φ = φ := hy
-    change Pauli.toMatrix (Pauli.ofX (x + y) : Pauli ι) *ᵥ φ = φ
-    rw [GenPauli.ofX_add, map_mul, ← mulVec_mulVec, hy', hx']
-  zero_mem' := by
-    change Pauli.toMatrix (Pauli.ofX 0 : Pauli ι) *ᵥ φ = φ
-    simp
-  smul_mem' c x hx := by
-    have hx' : Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ := hx
-    change Pauli.toMatrix (Pauli.ofX (c • x) : Pauli ι) *ᵥ φ = φ
-    rcases (by decide : ∀ c : F2, c = 0 ∨ c = 1) c with rfl | rfl
-    · simp
-    · rwa [one_smul]
+def fixX (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) :=
+  Pauli.xVectors (fixing φ)
 
 /-- The vectors `z` whose `Z`-type operator `Z^z` fixes `φ`. -/
-def fixZ (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) where
-  carrier := {z | Pauli.toMatrix (Pauli.ofZ z : Pauli ι) *ᵥ φ = φ}
-  add_mem' {x y} hx hy := by
-    have hx' : Pauli.toMatrix (Pauli.ofZ x : Pauli ι) *ᵥ φ = φ := hx
-    have hy' : Pauli.toMatrix (Pauli.ofZ y : Pauli ι) *ᵥ φ = φ := hy
-    change Pauli.toMatrix (Pauli.ofZ (x + y) : Pauli ι) *ᵥ φ = φ
-    rw [GenPauli.ofZ_add, map_mul, ← mulVec_mulVec, hy', hx']
-  zero_mem' := by
-    change Pauli.toMatrix (Pauli.ofZ 0 : Pauli ι) *ᵥ φ = φ
-    simp
-  smul_mem' c x hx := by
-    have hx' : Pauli.toMatrix (Pauli.ofZ x : Pauli ι) *ᵥ φ = φ := hx
-    change Pauli.toMatrix (Pauli.ofZ (c • x) : Pauli ι) *ᵥ φ = φ
-    rcases (by decide : ∀ c : F2, c = 0 ∨ c = 1) c with rfl | rfl
-    · simp
-    · rwa [one_smul]
+def fixZ (φ : (ι → F2) → ℂ) : Submodule F2 (ι → F2) :=
+  Pauli.zVectors (fixing φ)
 
 theorem mem_fixX {φ : (ι → F2) → ℂ} {x : ι → F2} :
     x ∈ fixX φ ↔ Pauli.toMatrix (Pauli.ofX x : Pauli ι) *ᵥ φ = φ :=
@@ -129,12 +113,6 @@ theorem mem_codeSpace_iff_le {C : CSSCode ι} {φ : (ι → F2) → ℂ} :
     ← mulVec_mulVec, mem_fixZ.1 (hZ hz), mem_fixX.1 (hX hx)]
 
 /-! ### Gauge operators -/
-
-omit [DecidableEq ι] in
-theorem form_ofX_ofZ (a b : ι → F2) :
-    Symp.form (Pauli.ofX a : Pauli ι).toSymp (Pauli.ofZ b : Pauli ι).toSymp = a ⬝ᵥ b := by
-  rw [GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, Symp.form_mk, zero_dotProduct, zero_sub,
-    CharTwo.neg_eq]
 
 omit [DecidableEq ι] in
 theorem form_ofZ_ofX (a b : ι → F2) :
@@ -779,26 +757,18 @@ theorem faceLogical_notMem : faceLogical ∉ faceSpan := by
 
 /-- `faceCode` has `Z`-distance `3`. -/
 theorem zDistance_faceCode : faceCode.zDistance = 3 := by
-  refine le_antisymm ?_ ?_
-  · have hle : faceCode.zDistance ≤ (hammingNorm faceLogical : ℕ∞) :=
-      iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ faceCode.C_X.dual ∧ w ∉ faceCode.C_Z} => (hammingNorm w.val : ℕ∞))
-        ⟨faceLogical, faceLogical_mem_dual, faceLogical_notMem⟩
-    simpa [hammingNorm_faceLogical] using hle
-  · rw [show (3 : ℕ∞) = ((3 : ℕ) : ℕ∞) from rfl, CSSCode.le_zDistance_iff]
-    intro z hz hw
-    by_cases hz0 : z = 0
-    · rw [hz0]
-      exact Submodule.zero_mem _
-    exfalso
-    have hparams : (binaryHammingCode (Fin 4)).HasParams 15 11 3 :=
-      binaryHammingCode_hasParams (κ := Fin 4) (by simp) (by decide) (by simp)
-    have hzH : z ∈ binaryHammingCode (Fin 4) := by
-      rw [← QRM15.dual_C_X_eq_binaryHammingCode]
-      exact LinearCode.dual_anti gaugeFixable_C_X_le hz
-    have h3 := LinearCode.minDist_le_hammingNorm _ hzH hz0
-    rw [hparams.minDist_eq] at h3
-    exact absurd (Nat.cast_le.1 h3) (by omega)
+  refine CSSCode.ZDistGE.zDistance_eq (d := 3) (fun z hz hw => ?_) faceLogical_mem_dual
+    faceLogical_notMem hammingNorm_faceLogical
+  by_contra hzn
+  have hz0 : z ≠ 0 := fun h => hzn (h ▸ Submodule.zero_mem _)
+  have hparams : (binaryHammingCode (Fin 4)).HasParams 15 11 3 :=
+    binaryHammingCode_hasParams (κ := Fin 4) (by simp) (by decide) (by simp)
+  have hzH : z ∈ binaryHammingCode (Fin 4) := by
+    rw [← QRM15.dual_C_X_eq_binaryHammingCode]
+    exact LinearCode.dual_anti gaugeFixable_C_X_le hz
+  have h3 := LinearCode.minDist_le_hammingNorm _ hzH hz0
+  rw [hparams.minDist_eq] at h3
+  exact absurd (Nat.cast_le.1 h3) (by omega)
 
 /-- `faceCode` has `X`-distance `3`. -/
 theorem xDistance_faceCode : faceCode.xDistance = 3 :=

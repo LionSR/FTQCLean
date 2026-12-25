@@ -456,13 +456,6 @@ theorem exists_conj_herm_eq (hW : ∀ j, (W j)ᴴ * W j = 1)
   · exact ⟨herm v₀, by change ρ j = _; rw [hρ, h, one_smul]⟩
   · exact ⟨-herm v₀, by change ρ j = _; rw [hρ, h, toMatrix_neg, neg_one_smul]⟩
 
-omit [DecidableEq β] in
-/-- Every Pauli operator is a phase times the Hermitian operator above its vector. -/
-theorem eq_scalar_mul_herm (P : Pauli β) :
-    P = scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) * herm P.toSymp := by
-  rw [GenPauli.scalar_mul_eq]
-  exact GenPauli.ext rfl rfl (by simp)
-
 /-- **Every column unitary of a code-preserving product is an `m`-qubit Clifford unitary**
 (Gottesman, Section 11.3, p. 185, for `m` blocks). If `W₀, …, W₆` are `m`-qubit unitaries and
 `⨂ⱼ Wⱼ`, with `Wⱼ` acting on the `j`-th qubits of the `m` blocks, maps the code space of `m`
@@ -477,7 +470,7 @@ theorem mem_clifford_of_map_codeSpace (hW : ∀ j, W j ∈ Matrix.unitaryGroup (
     P.toSymp
   refine ⟨scalar (P.phase - (Pauli.numY P.toSymp : ZMod 4)) * Q, ?_⟩
   change W j * toMatrix P * (W j)ᴴ = _
-  conv_lhs => rw [eq_scalar_mul_herm P]
+  conv_lhs => rw [Pauli.eq_scalar_mul_herm P]
   rw [map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_smul,
     Matrix.smul_mul, hQ, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
 

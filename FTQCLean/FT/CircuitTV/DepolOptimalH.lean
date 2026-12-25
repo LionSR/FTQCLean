@@ -57,20 +57,7 @@ theorem tvRH_depol_any_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (plusInput S.sh T))) := by
   rw [xBornLaw_plusInput]
-  have hdet' : ∀ x, cleanDetObsProb (circHT S) (detectorsHTM S E W)
-      (vecMulVec (plusInput S.sh T)
-        (star (plusInput S.sh T))) x = if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circHT ⊥ B hB (plusInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), xBornLaw_plusInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_plusInput B hB E W hWz hWX hz
   have hc : (idleSet S X).card = X.card := card_idleSet X
   have hk' : (idleSet S X).card < 2 * k := by rw [hc]; exact hk
   have hkX' : k ≤ (idleSet S X).card := by rw [hc]; exact hkX
@@ -125,28 +112,11 @@ theorem tvRH_threshold_depol (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
-  have hdem := dem_circHT (S := S) E W
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circHT S) measHermitian_circHT (detectorsHTM S E W)
-    (stateHCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (fun k => (deterministicCheck_hc _ isZInstr_circT (mem_stateHCodeB_hat ⊥ B hB) _).2
-      (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
-      (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hXB _ ho _ hk hkX _ hp0' hp1' =>
+  obtain ⟨d₀, hz, hup⟩ := exists_reference_tvRH_le ⊥ B hB hsub E hconst hdet W hWz
+    hWX hX hZ hN1 hd hmin.isClusterHalving
+  exact ⟨d₀, hup, fun dec' _ hXB _ ho _ hk hkX _ hp0' hp1' =>
     tvRH_depol_any_ge B hB E hdet W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hXB ho hk hkX hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  refine qicCircuit_decoded_tv_le_random_of_ldpc (circHT S) (detectorsHTM S E W)
-    (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
-  · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
-  · rw [hdem]; exact hd
 
 end TVExtraction
 
@@ -193,30 +163,22 @@ theorem chainXR_exponent_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) (3 * d)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := 3 * d) hp0 hp1
   have hM := windows_ghz d k
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist : (memDemTM (chS d k) (chE d k) (chW d k)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
-      (dReg (S := chS d k) (chW d k o) 0)) = fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chE d k) cut_constAt
-    (cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := chS d k) (chW d k (.inr 0)) 0 ⬝ᵥ F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_chainW_dot_patchCol hd hM
     have h := hlow dec (X := patchCol d k)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
+      (indicator_patchCol_mem_dual d k) ho
       (k := d / 2 + 1) (by rw [card_patchCol d k hd]; omega) (by rw [card_patchCol d k hd]; omega)
       hp0 hp1
     rw [e, card_patchCol d k hd] at h

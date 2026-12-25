@@ -55,8 +55,6 @@ written out in the book.
 * `LinearMap.BilinForm.card_isotropic_mul_prod`, `LinearMap.BilinForm.card_isotropic_mul_prod'`:
   the number of isotropic subspaces of each dimension.
 * `LinearMap.BilinForm.card_isLagrangian`: the number of Lagrangian subspaces.
-* `LinearMap.BilinForm.exists_isometry_apply_eq`: the isometries act transitively on nonzero
-  vectors.
 * `LinearMap.BilinForm.card_sub_one_mul_card_orthogonal`: `(q^N - 1) C = I_k (q^(N-k) - q^k)`.
 * `Symp.card_isSelfDual`: the number of self-dual subspaces of `Symp ι K`.
 * `Matrix.card_symplecticGroup`: `|Sp(2n, K)| = q^(n²) ∏ (q^(2j) - 1)`; for instance
@@ -353,48 +351,7 @@ theorem card_isLagrangian (hB : B.Nondegenerate) (hA : B.IsAlt) {n : ℕ}
     rw [isLagrangian_iff_two_mul_finrank hB, hn]
     exact and_congr_right fun _ => by omega)
 
-/-! ### Transitivity on nonzero vectors and the count of `(7.3)` -/
-
-omit [Finite K] in
-/-- The isometries of a nondegenerate alternating form on a finite-dimensional space act
-transitively on the nonzero vectors (Gottesman, proof of Theorem 7.1, p. 110: "for any two
-errors `E, F ≠ I` there exists some Clifford group element `U` with `U(E) = F`"). -/
-theorem exists_isometry_apply_eq (hB : B.Nondegenerate) (hA : B.IsAlt) {v w : V} (hv : v ≠ 0)
-    (hw : w ≠ 0) : ∃ f : V ≃ₗ[K] V, (∀ a b, B (f a) (f b) = B a b) ∧ f v = w := by
-  classical
-  have mkFam : ∀ u : V, u ≠ 0 →
-      ∃ x : V, B.IsSymplecticFamily (fun _ : Unit => x) (fun _ : Unit => u) := by
-    intro u hu
-    obtain ⟨x, hx⟩ := exists_forall_apply_eq hB (fun _ : Unit => u)
-      (linearIndependent_unique_iff.2 hu) (fun _ => (1 : K))
-    exact ⟨x, ⟨fun _ _ => hA x, fun _ _ => hA u, fun _ => hx (), fun _ _ h => absurd rfl h⟩⟩
-  obtain ⟨x, hx⟩ := mkFam v hv
-  obtain ⟨y, hy⟩ := mkFam w hw
-  obtain ⟨m, x', z', hfv, hcard_v⟩ := hx.exists_extend_basis hB hA
-  obtain ⟨m', y', w', hfw, hcard_w⟩ := hy.exists_extend_basis hB hA
-  have hm : m' = m := by omega
-  subst hm
-  have hcard : finrank K V = 2 * Fintype.card (Unit ⊕ Fin m') := by
-    simpa [Fintype.card_sum] using hcard_v
-  let bv := hfv.basis hA hcard
-  let bw := hfw.basis hA hcard
-  let f : V ≃ₗ[K] V := bv.equiv bw (Equiv.refl _)
-  have hbasis : ∀ i j, B (bw i) (bw j) = B (bv i) (bv j) := by
-    rintro (i | i) (j | j)
-    · simp [bv, bw, hfv.apply_x_x, hfw.apply_x_x]
-    · simp [bv, bw, hfv.apply_x_z hA, hfw.apply_x_z hA]
-    · simp [bv, bw, hfv.apply_z_x, hfw.apply_z_x]
-    · simp [bv, bw, hfv.apply_z_z, hfw.apply_z_z]
-  refine ⟨f, fun a b => ?_, ?_⟩
-  · rw [← bv.sum_repr a, ← bv.sum_repr b]
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      f, Module.Basis.equiv_apply, Equiv.refl_apply]
-    refine sum_congr rfl fun i _ => congrArg (_ * ·) (sum_congr rfl fun j _ => ?_)
-    rw [hbasis j i]
-  · have hv' : v = bv (Sum.inr (Sum.inl ())) := by simp [bv]
-    have hw' : w = bw (Sum.inr (Sum.inl ())) := by simp [bw]
-    rw [hv', hw']
-    simp [f]
+/-! ### The count of `(7.3)` -/
 
 omit [Finite K] [FiniteDimensional K V] in
 /-- An isometry maps totally isotropic subspaces to totally isotropic subspaces. -/

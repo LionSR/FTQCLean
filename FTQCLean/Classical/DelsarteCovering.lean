@@ -51,7 +51,7 @@ theorem prod_one_sub_sgn (S : Finset ι) (u : ι → ZMod 2) :
     refine prod_congr rfl fun i hi => ?_
     have := h hi
     simp only [supp, mem_filter, mem_univ, true_and] at this
-    rw [eq_one_of_ne_zero this, sgn_one]
+    rw [F2.eq_one_of_ne_zero this, sgn_one]
     ring
   · simp only [h, ite_false, mul_zero]
     obtain ⟨i, hiS, hi⟩ := not_subset.1 h

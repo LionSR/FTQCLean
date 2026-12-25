@@ -147,12 +147,6 @@ noncomputable def dM (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, exp 
 def ppow (P : Matrix (Fin 2) (Fin 2) ℂ) (k : Fin 2) : Matrix (Fin 2) (Fin 2) ℂ :=
   if k = 0 then 1 else P
 
-theorem qU_eq : qU = pY + pZ := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pZ]
-
-theorem qU_mul_self : qU * qU = 2 • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [qU, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
 /-- `Q Y = Z Q`: `Q` maps `Y` to `Z`. -/
 theorem qU_mul_pY : qU * pY = pZ * qU := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [qU, pY, pZ, Matrix.mul_apply, Fin.sum_univ_two]
@@ -167,9 +161,6 @@ theorem qU_mul_pX : qU * pX = -(pX * qU) := by
 
 theorem pY_mul_self : pY * pY = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [pY, Matrix.mul_apply, Fin.sum_univ_two]
-
-theorem pZ_mul_self : pZ * pZ = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pZ, Matrix.mul_apply, Fin.sum_univ_two]
 
 theorem pX_mul_self : pX * pX = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [pX, Matrix.mul_apply, Fin.sum_univ_two]
@@ -261,9 +252,6 @@ def yAnc : Fin 2 → ℂ := ![1, I]
 `|0⟩ + i|1⟩` for `θ = π/2`, `|0⟩ + e^{iπ/4}|1⟩` for `θ = π/4`. -/
 noncomputable def dAnc (θ : ℝ) : Fin 2 → ℂ := ![1, exp (θ * I)]
 
-theorem dAnc_pi_div_two : dAnc (Real.pi / 2) = yAnc := by
-  funext b; fin_cases b <;> simp [dAnc, yAnc]
-
 /-! #### Moving phase faults through the gadgets -/
 
 theorem neg_one_pow_fin_add (e a b : Fin 2) :
@@ -286,15 +274,6 @@ theorem prod2_zRight (e : Fin 2) (ψ φ : Fin 2 → ℂ) :
 theorem neg_one_pow_add_fin (e f a : Fin 2) :
     ((-1 : ℂ) ^ ((e + f).val * a.val)) = (-1) ^ (e.val * a.val) * (-1) ^ (f.val * a.val) := by
   fin_cases e <;> fin_cases f <;> fin_cases a <;> simp
-
-theorem zOn1_zOn1 (e f : Fin 2) (v : V2) : zOn1 e (zOn1 f v) = zOn1 (e + f) v := by
-  funext a b; simp only [zOn1, neg_one_pow_add_fin]; ring
-
-theorem zOn2_zOn2 (e f : Fin 2) (v : V2) : zOn2 e (zOn2 f v) = zOn2 (e + f) v := by
-  funext a b; simp only [zOn2, neg_one_pow_add_fin]; ring
-
-theorem zOn1_zOn2 (e f : Fin 2) (v : V2) : zOn1 e (zOn2 f v) = zOn2 f (zOn1 e v) := by
-  funext a b; simp only [zOn1, zOn2]; ring
 
 /-- A phase fault on the control commutes with the `CNOT`. -/
 theorem cnot12_zOn1 (e : Fin 2) (v : V2) : cnot12 (zOn1 e v) = zOn1 e (cnot12 v) := rfl
@@ -520,8 +499,6 @@ theorem cnotM_conjTranspose : cnotMᴴ = cnotM := by
 `e^{-iθℋ} = cos θ I - i sin θ ℋ`. -/
 noncomputable def evol (θ : ℝ) : M4 := (Real.cos θ : ℂ) • 1 - (I * Real.sin θ) • cnotM
 
-theorem evol_zero : evol 0 = 1 := by simp [evol]
-
 /-- The evolution is a one-parameter group. -/
 theorem evol_add (s t : ℝ) : evol s * evol t = evol (s + t) := by
   ext ⟨a, b⟩ ⟨c, d⟩
@@ -638,20 +615,6 @@ def czM : M4 := Matrix.diagonal fun x => if x = (1, 1) then -1 else 1
 noncomputable def czPath (t : ℝ) : M4 :=
   Matrix.diagonal fun x => if x = (1, 1) then exp ((Real.pi * t : ℝ) * I) else 1
 
-theorem czPath_zero : czPath 0 = 1 := by
-  rw [czPath, ← Matrix.diagonal_one]
-  congr 1
-  funext x
-  split_ifs <;> simp
-
-theorem czPath_one : czPath 1 = czM := by
-  rw [czPath, czM]
-  congr 1
-  funext x
-  split_ifs
-  · simp [Complex.exp_pi_mul_I]
-  · rfl
-
 theorem czPath_mem (t : ℝ) : czPath t ∈ unitaryGroup (Fin 2 × Fin 2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff, czPath, Matrix.star_eq_conjTranspose,
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
@@ -662,14 +625,6 @@ theorem czPath_mem (t : ℝ) : czPath t ∈ unitaryGroup (Fin 2 × Fin 2) ℂ :=
   · rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
     simp [Complex.conj_ofReal]
   · simp
-
-theorem continuous_czPath : Continuous czPath := by
-  refine Continuous.matrix_diagonal (continuous_pi fun x => ?_)
-  by_cases hx : x = (1, 1)
-  · simp only [hx, ↓reduceIte]
-    fun_prop
-  · simp only [hx, ↓reduceIte]
-    exact continuous_const
 
 /-- **Controlled-`Z` is bias-preserving on qubits**: its diagonal implementation `czPath` is a
 continuous path of unitaries from `I` to `CZ` along which a phase fault on either qubit, at any

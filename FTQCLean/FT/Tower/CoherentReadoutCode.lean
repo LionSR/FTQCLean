@@ -141,11 +141,6 @@ theorem isCw_add : ∀ (k : ℕ) {u v : Wd k}, IsCw k u → IsCw k v → IsCw k 
     ⟨fun p => by rw [inner_add, syn_add, hu.1 p, hv.1 p, add_zero], by
       rw [outer_add]; exact isCw_add k hu.2 hv.2⟩
 
-theorem dstep_zero {k : ℕ} : dstep (0 : Wd (k + 1)) = 0 := by
-  funext p
-  simp only [dstep, inner_zero, Pi.zero_apply]
-  rfl
-
 /-- **The decoder is equivariant along codewords.** -/
 theorem decW_add_of_isCw : ∀ (k : ℕ) {u : Wd k}, IsCw k u → ∀ v : Wd k,
     decW k (u + v) = lg k u + decW k v

@@ -777,7 +777,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r =
   rw [piKron_smul_one, piKron_smul_one, smul_smul]
   congr 1
   simp only [qAmp, mul_zero, neg_zero, AddChar.map_zero_eq_one, mul_one, Finset.prod_mul_distrib,
-    ← CliffordMeasurement.addChar_sum, Finset.sum_mul, Finset.sum_neg_distrib]
+    ← AddChar.map_sum_eq_prod, Finset.sum_mul, Finset.sum_neg_distrib]
   ring
 
 /-- **One round with a qudit cat state passing the `s`-filter of the cat code** (for example a

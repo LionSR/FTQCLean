@@ -393,51 +393,11 @@ theorem witnessed_combine [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ}
     (Y : Finset (Q ⊕ κ)) (hY : Sep (clusterGraph HX G) (supp Φ L) Y) :
     ∃ y ∈ S, Witnessed HX G (20 * K + 1) Φ Y
       (res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + y) := by
-  induction Y using Finset.strongInduction with
-  | H Y ih =>
-  rcases Y.eq_empty_or_nonempty with rfl | ⟨v, hv⟩
-  · refine ⟨0, S.zero_mem, ?_⟩
-    have h1 : res (∅ : Finset (Q ⊕ κ)).toLeft (errQ Φ) = 0 := res_eq_zero (by simp)
-    have h2 : L.filter (PY (∅ : Finset (Q ⊕ κ))) = [] :=
-      List.filter_eq_nil_iff.2 fun F _ => by simp [PY]
-    rw [h1, h2]
-    simpa using witnessed_zero (HX := HX) (G := G) (M := 20 * K + 1) Φ ∅
-  set C := componentOf (clusterGraph HX G) (supp Φ L) v
-  have hCY : C ⊆ Y := hY.componentOf_subset hv
-  have hC : Sep (clusterGraph HX G) (supp Φ L) C := sep_componentOf _ _
-  have hvC : v ∈ C := self_mem_componentOf (hY.1 hv)
-  have hY' := hY.sdiff hC
-  obtain ⟨y₁, hy₁, hred₁, hW₁, hterm₁⟩ := cluster_red hS0 hcol hC hrun hterm (hcomp v (hY.1 hv))
-  have hw₁ := witnessed_of_terminal hdist hkey hred₁ hW₁ hterm₁
-  obtain ⟨y₂, hy₂, hw₂⟩ := ih (Y \ C) (sdiff_ssubset hCY ⟨v, hvC⟩) hY'
-  have hdisj : Disjoint C (Y \ C) := disjoint_sdiff
-  have hYeq : Y = C ∪ (Y \ C) := (union_sdiff_of_subset hCY).symm
-  have hL : Disjoint C.toLeft (Y \ C).toLeft := by
-    rw [disjoint_left]; intro q h1 h2
-    exact disjoint_left.1 hdisj (mem_toLeft.1 h1) (mem_toLeft.1 h2)
-  have hYL : Y.toLeft = C.toLeft ∪ (Y \ C).toLeft := by rw [← toLeft_union, ← hYeq]
-  have hsplit : (L.filter (PY Y)).sum = (L.filter (PY C)).sum + (L.filter (PY (Y \ C))).sum := by
-    refine sum_filter_split L _ _ _ (fun F _ => ?_) (fun F hFL => ?_)
-    · simp only [PY, hYL, mem_union]
-      constructor
-      · rintro ⟨q, hq | hq, hFq⟩
-        · exact Or.inl ⟨q, hq, hFq⟩
-        · exact Or.inr ⟨q, hq, hFq⟩
-      · rintro (⟨q, hq, hFq⟩ | ⟨q, hq, hFq⟩)
-        · exact ⟨q, Or.inl hq, hFq⟩
-        · exact ⟨q, Or.inr hq, hFq⟩
-    · rintro ⟨⟨q, hq, hFq⟩, ⟨q', hq', hFq'⟩⟩
-      have := mem_of_flip hC hFL (hrun.small F hFL) (mem_toLeft.1 hq) hFq hFq'
-      exact disjoint_left.1 hdisj this (mem_toLeft.1 hq')
-  refine ⟨y₁ + y₂, S.add_mem hy₁ hy₂, ?_⟩
-  have heq : res Y.toLeft (errQ Φ) + (L.filter (PY Y)).sum + (y₁ + y₂) =
-      (res C.toLeft (errQ Φ) + (L.filter (PY C)).sum + y₁) +
-        (res (Y \ C).toLeft (errQ Φ) + (L.filter (PY (Y \ C))).sum + y₂) := by
-    rw [hsplit, hYL, res_union hL]
-    abel
-  rw [heq]
-  have := hw₁.add hw₂ hdisj
-  rwa [← hYeq] at this
+  refine exists_mem_of_components (R := fun Y x => Witnessed HX G (20 * K + 1) Φ Y x) hrun
+    (witnessed_zero Φ ∅) (fun A B x y hAB hx hy => hx.add hy hAB) (fun v hv => ?_) Y hY
+  obtain ⟨y, hy, hred, hW, hT⟩ :=
+    cluster_red hS0 hcol (sep_componentOf _ _) hrun hterm (hcomp v hv)
+  exact ⟨y, hy, witnessed_of_terminal hdist hkey hred hW hT⟩
 
 /-- **Witnesses for the residual** (Fawzi–Grospellier–Leverrier, Lemma 26). Let `Δ` bound the
 column weights and `M = (1 + 2 K)(1 + Δ)`. Suppose no connected set of at least `t` vertices of
@@ -619,7 +579,10 @@ set. Then:
   (1 - 2 e Δ_G q)`.
 
 The second bound involves only the syndrome-error rate, so over many rounds the residual stays
-local stochastic with a parameter of order `q`. -/
+local stochastic with a parameter of order `q`.
+
+The paper conditions on the event; here the bound is on the joint probability. The good flips
+are a hypothesis `Key` here, where the paper assumes expansion with `δ < 1/16`. -/
 theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph HX G).Adj]
     {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
     (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
@@ -662,7 +625,7 @@ theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph 
     fun Φ => if NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ then y Φ else 0
   refine ⟨fun Φ => errQ Φ + (dec Φ).2 + y' Φ, fun Φ => ?_, fun T hT => ?_⟩
   · have : errQ Φ + (dec Φ).2 + y' Φ + (errQ Φ + (dec Φ).2) = y' Φ := by
-      rw [add_comm (errQ Φ + (dec Φ).2) (y' Φ), add_assoc, vec_add_self, add_zero]
+      rw [add_comm (errQ Φ + (dec Φ).2) (y' Φ), add_assoc, F2.vec_add_self, add_zero]
     rw [this]
     by_cases hΦ : NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ
     · simpa [y', hΦ] using hyS Φ hΦ

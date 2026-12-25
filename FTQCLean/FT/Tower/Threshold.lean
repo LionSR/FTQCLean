@@ -485,7 +485,7 @@ theorem card_link_le (C : BitCircuit Out) :
     _ = 2 * Fintype.card C.L := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
   refine (card_le_card_of_injOn (fun k : Link C.prog => k.val.2) (t := (outs C.prog l).toFinset)
     (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
-      ((List.toFinset_card_le _).trans (length_outs_le C.prog l))
+      ((List.toFinset_card_le _).trans (length_outs_le_of Instr.length_supp_le C.prog l))
   · have hk := (mem_filter.mp hk).2
     rw [List.coe_toFinset]
     exact hk ▸ k.property.1

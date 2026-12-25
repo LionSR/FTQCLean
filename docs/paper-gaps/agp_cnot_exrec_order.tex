@@ -1,0 +1,195 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\newcommand{\CNOT}{\textsc{cnot}}
+\newcommand{\zero}{|\bar 0\rangle}
+\newcommand{\plus}{|\bar +\rangle}
+\title{The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{open-gap}{open}
+
+\section{The statement}
+
+Aliferis, Gottesman and Preskill, \emph{Quantum accuracy threshold for concatenated distance-3
+codes}, arXiv:quant-ph/0504218v3, prove (Theorem~3) that independent stochastic faults of rate
+$\varepsilon<\varepsilon_0=2.73\times10^{-5}$ can be corrected by concatenating the Steane code. The
+constant comes from a computer count for the \CNOT{} extended rectangle (Section~8.2, Figure~13).
+The rectangle has $575$ locations: four error corrections of $142$ locations and the seven \CNOT{}
+gates. The count finds $A=35{,}235$ malignant pairs, and
+\begin{equation}\label{eq:paper}
+A'=A+\binom{575}{3}\frac1{A'}\approx36{,}108,\qquad
+A''=\Big(1-\frac{50}{A'}\Big)^{-8}A'\approx36{,}511,\qquad
+\varepsilon_0=1/A''\approx2.739\times10^{-5}.
+\end{equation}
+
+\section{The count is right for the rectangle of the figure}
+
+An error correction couples the block to a verified ancilla $\zero$ and to a verified ancilla
+$\plus$, one after the other. In Figure~13 both error corrections of the control block use $\zero$
+first, and both error corrections of the target block use $\plus$ first. For this rectangle the
+count gives $35{,}235$. The kernel of Lean checks this number (\leanid{AGP.cnt_listFig}), and
+\leanid{AGP.support_mem_figPairs} proves that every malignant pair is counted. A separate program
+(not part of the library) also reproduces each entry of the matrix $\alpha$ of the paper.
+
+\section{The gap}
+
+The number of malignant pairs depends on the four orders. Table~\ref{tab} lists the $16$ cases. The
+entries $35{,}235$ and $37{,}689$ (all four orders equal) are checked in Lean; the others are output
+of the separate program.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{c|cccc}
+leading $\backslash$ trailing & $0\,0$ & $0\,{+}$ & ${+}\,0$ & ${+}\,{+}$\\\hline
+$0\,0$ & 37689 & 37029 & 39483 & 38823\\
+$0\,{+}$ & 36651 & 35235 & 38067 & 36651\\
+${+}\,0$ & 39105 & 38067 & 40143 & 39105\\
+${+}\,{+}$ & 38823 & 37029 & 39483 & 37689
+\end{tabular}
+\caption{Malignant pairs of the \CNOT{} extended rectangle. A label such as $0\,{+}$ gives the
+ancilla which is used first on the control and on the target, in this order.}
+\label{tab}
+\end{table}
+
+Consecutive extended rectangles share an error correction. If a block is the control of one \CNOT{}
+and the target of the next one, the error correction between them is a trailing one for the first
+rectangle and a leading one for the second. Figure~13 asks for $\zero$ first in the first role and
+for $\plus$ first in the second. So the two rectangles cannot both be as in the figure, and at least
+one of them has more than $35{,}235$ malignant pairs. This occurs in the recursion itself: an
+error correction couples the block to its two ancillas in two consecutive steps, and the block is
+the control in one of them and the target in the other.
+
+The proof of Theorem~3 uses one bound for all \CNOT{} rectangles at every level. The bound
+$35{,}235$ does not hold for all of them, and therefore $\varepsilon_0=2.73\times10^{-5}$ does not
+follow from the printed count. This does not show that the constant is false for some choice of
+gadgets.
+
+Suppose that the order of each error correction may depend on the roles of the block in the gate
+before and in the gate after it. By Table~\ref{tab}, for each of the $16$ rules of this kind some
+combination of roles gives at least $37{,}689$ malignant pairs. One order for all error corrections
+reaches this value.
+
+\section{What the library proves}
+
+All error corrections use $\zero$ first. The malignant pairs of the \CNOT{} rectangle are at most
+$A=37{,}689$ (\leanid{AGP.card_malPairs_le}). The arithmetic of~\eqref{eq:paper} would give
+$A''\approx38{,}910$. The library proves, for $0\le q\le1/38923$,
+\[
+(1+50q+(50q)^2)^8\Big(37689\,q^2+\binom{575}{3}q^3\Big)+8(50q)^3\le38923\,q^2
+\]
+(\leanid{AGP.enumerator_le}), and the threshold
+\[
+\varepsilon_0\ge\frac1{38923}\approx2.569\times10^{-5}
+\]
+(\leanid{AGP.statDist_le}, \leanid{AGP.toleratesRate}, \leanid{AGP.exists_level_length_le}).
+There are these differences from Theorem~3.
+\begin{itemize}
+\item \emph{Attempts.} In the paper an ancilla is prepared until it passes the verification, and
+Bayes' rule gives the factor $(1-50/A')^{-8}$. In the library an ancilla has three attempts. The
+factor $(1+50q+(50q)^2)^8$ counts the rejected attempts, and $8(50q)^3$ the event that all three
+attempts at one ancilla are rejected.
+\item \emph{Gates.} The circuits consist of preparations of $|0\rangle$ and $|+\rangle$, \CNOT{}
+gates, measurements of $Z$ and $X$, rests, and classical control. The paper also treats the
+Hadamard, phase and $T$ gates. In particular its count of $2{,}330$ malignant pairs for the
+preparation of $|A_{\pi/4}\rangle$ is not checked, and the library has no universal computation with
+the constant above.
+\item \emph{Noise.} The faults are Pauli faults with adversarial local stochastic noise. This
+includes the independent faults of the paper, if they are Pauli faults.
+\item \emph{Ideal circuit.} The bound compares outcome distributions. No qubit of the ideal circuit
+is used between a measurement and its next preparation (\leanid{AGP.Reset}).
+\item \emph{Semantics.} For the simulating circuits, which have classical control, the outcomes are
+those of the propagation of Pauli errors with uniform random bits. The Born rule is proved for the
+ideal circuit (\leanid{AGP.born_statDist_le}), not for the simulating circuits.
+\end{itemize}
+
+\section{Next step: the Born rule for the simulating circuits}
+
+The plan is to carry the level reduction of \leanid{AGP.statDist_le} to the Born semantics of
+\leanid{STower.Circuit.recDist}. As in \leanid{ATower.sum_adaptive_recDist}, the probability of a
+record $\rho$ of the simulating circuit is the Born probability of $\rho$ in the static circuit
+whose choices are those that $\rho$ makes. There are three parts.
+\begin{itemize}
+\item \emph{Point mass.} The verification parities are deterministic in every static circuit
+without faults. For a character $c$ whose Heisenberg image of the identity is the identity,
+\leanid{HTower.dot_eq_false_of_fhat} gives $c\cdot\rho=0$ on the support.
+\item \emph{(a)} The faulty static circuit agrees with the ideal one, up to a Pauli frame, on every
+record (\leanid{STower.Circuit.recDist_shift}, \leanid{STower.Circuit.recDist_gauge}).
+\item \emph{(b)} The decoded records of the simulation have the law of the ideal circuit at the
+lower level.
+\end{itemize}
+
+A probe, not on any branch, checked the point mass for one attempt; it took $101$ lines.
+\begin{itemize}
+\item \texttt{hback\_att}: for $\mathrm{pol}\in\{\zero,\plus\}$ and every word $w$ with
+$\mathrm{syn}\,w=0$, put the character $w$ on the measurements \texttt{.inr (1, i)} of the
+verifier. Then $\mathrm{hback}\,(\mathrm{pol}\oplus\mathrm{attB})\,0\,w\,0\;\mathrm{attP}$ maps the
+identity to the identity. The proof is \texttt{decide +kernel} and takes about $16$\,s. The seven
+words of weight one fail, as they should.
+\item \texttt{sback\_att\_place}: the attempt is placed on wires $\iota$ (injective) and labels
+$\mathrm{lab}$, between two programs without character on their labels. Then \texttt{sback} of
+the whole program maps the identity to the identity. The proof uses
+\leanid{PhaseInput.hback_place'}, \leanid{STower.sback_liftW} and
+\leanid{PhaseInput.place_restr}, and two small lemmas: \texttt{sback} depends on the character only
+on the labels of the program, and a program without character keeps the identity (from
+\leanid{STower.sback_one}).
+\end{itemize}
+
+Estimate after the probe, in lines of Lean:
+\begin{itemize}
+\item the Born semantics of the simulating circuits and the bridge: $1300$ to $2000$;
+\item the point mass for all attempts and all gadgets: $400$ to $700$;
+\item (a): $1500$ to $2200$;
+\item (b), without the point mass: $1000$ to $1600$.
+\end{itemize}
+The total is $4200$ to $6500$ lines. The main risk was the half of the error correction
+(\leanid{AGP.arun_halfS}). Its lift, as in \leanid{PhaseInput.ec_local}, must carry the syndrome,
+and must hold for every choice of attempt. A second probe, of $211$ lines, settles this risk.
+It uses only the block lemmas of \texttt{FT/Tower/HadamardBack.lean}.
+\begin{itemize}
+\item \texttt{AGP.encABack}: the encoder of an attempt on its own block. Its rests are dropped
+(\texttt{AGP.hback\_filter}: rests without Hadamard flags do not change \texttt{hback}). The
+rest of the encoder consists of preparations and \CNOT{}s, so \leanid{HTower.hback_split}
+separates the $X$ and $Z$ parts. Each part is one kernel check on seven qubits.
+\item \texttt{AGP.hback\_halfQ}: consider the half $h$, with the attempt used, the transversal
+\CNOT{} and the transversal measurement. Take an operator with words $U$, $V$ on the data block,
+and the character $w$ on the measurements. The operator is kept if and only if $w$ is in the
+simplex code ($\mathrm{syn}\,w=0$ and $\mathrm{par}\,w=0$) and the word that the measurement does
+not see is in the Hamming code ($V$ for $h=0$, $U$ for $h=1$). Then $w$ is added to the other
+word. The proof rewrites with \leanid{HTower.hback_tmeasX}, \leanid{HTower.hback_tmeasZ},
+\leanid{HTower.hback_tcnot}, \leanid{HTower.hback_waits} and \leanid{HTower.hback_blk}.
+\end{itemize}
+An earlier version of this probe, of $351$ lines, checked generators by the kernel and assembled
+them by additivity. A direct \texttt{decide} over all words had run out of memory.
+The other choices of attempt differ only in their labels, so placement covers them, as in the first
+probe. The estimate above stands.
+
+\paragraph{Design of the Born semantics.} A step \texttt{sel q c} of \leanid{AGP.AStep} exchanges
+two wires, and a step \texttt{fix q f g} applies a Pauli operator; both are noiseless and are
+chosen by the record. The Born semantics does not need a program that depends on the record.
+Instead, the Kraus product of \leanid{STower.skprod} gets, between its locations, unitaries
+$U_k(\rho)$ that depend on the record $\rho$: the matrix of the exchange of two wires, which
+permutes the computational basis, and the Pauli matrix of the correction. The probability of $\rho$
+is $\sum_u|(K_\rho)_{u,0}|^2$, as in \leanid{ATower.sum_adaptive_recDist}. These unitaries consume
+no record bit. If each $U_k$ depends only on the records of the locations before it, the chain of
+\texttt{ATower.chain\_take} goes through, since $U_k(\rho)^\dagger U_k(\rho)=1$. Then the Born
+probabilities sum to one. The bridge to \leanid{AGP.arun} is the one of the static circuits, with
+two more facts: an exchange of wires conjugates every later location to the location on the
+exchanged wires, and a Pauli matrix moves the phase point by its words.
+
+A second route was considered and dropped: identities $K_g(\rho)V=a(\rho)VG$ for an encoding
+isometry $V$. The library has no induction of this kind. The estimate for it is $1400$ to $2500$
+lines for (b), against $1000$ to $1600$ lines along the Heisenberg picture.
+
+\begin{thebibliography}{1}
+\bibitem{agp} P. Aliferis, D. Gottesman and J. Preskill, Quantum accuracy threshold for concatenated
+distance-3 codes, \emph{Quantum Inf. Comput.} \textbf{6}, 97--165 (2006),
+\href{https://arxiv.org/abs/quant-ph/0504218v3}{arXiv:quant-ph/0504218v3}.
+\end{thebibliography}
+
+\end{document}

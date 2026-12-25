@@ -102,21 +102,18 @@ theorem eq_zero_of_reducedOn_eq (S : Finset ι) {φ ψ : (∀ i, X i) → ℂ}
 
 end NoCloning
 
-/-- A code of dimension at least two and distance at least `δ + 1` has more than `2 δ` sites
-(Gottesman, Lemma 7.4, p. 112, which states `n - 1 ≥ 2 (d - 1)` for an `((n, q, d))_q` code).
-The register may have any local dimensions.
-
-**Book ambiguity:** the lemma is stated for codes of dimension `q`; the proof uses only that
-the dimension is at least two, and for dimension one the statement is false. -/
-theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X i)]
-    [∀ i, DecidableEq (X i)] {Q : QCode (∀ i, X i)} {δ : ℕ}
-    (hK : 2 ≤ Module.finrank ℂ Q) (h : DistGE Q (δ + 1)) : 2 * δ + 1 ≤ Fintype.card ι := by
-  by_contra hlt
-  obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
-    (n := Fintype.card ι - δ) (by simp)
-  have hSc : Sᶜ.card = Fintype.card ι - S.card := Finset.card_compl S
-  obtain ⟨ρS, hρS⟩ := exists_reducedOn_vecMulVec_eq (h S (by omega))
-  obtain ⟨ρT, hρT⟩ := exists_reducedOn_vecMulVec_eq (h Sᶜ (by omega))
+/-- **Complementary sets of sites cannot both be erased** (no-cloning; Gottesman, Section 9.3,
+the discussion after Definition 9.5: if the environment knows about the state of a system, the
+information cannot be quantum): if a code detects every operator supported on `S` and every
+operator supported on its complement, then it has dimension at most one. -/
+theorem finrank_le_one_of_detects_compl {X : ι → Type*} [∀ i, Fintype (X i)]
+    [∀ i, DecidableEq (X i)] {Q : QCode (∀ i, X i)} {S : Finset ι}
+    (h₁ : Detects Q (supportedOperators X S)) (h₂ : Detects Q (supportedOperators X Sᶜ)) :
+    Module.finrank ℂ Q ≤ 1 := by
+  by_contra hK
+  push Not at hK
+  obtain ⟨ρS, hρS⟩ := exists_reducedOn_vecMulVec_eq h₁
+  obtain ⟨ρT, hρT⟩ := exists_reducedOn_vecMulVec_eq h₂
   obtain ⟨V, hV, hQV⟩ := Submodule.exists_isometry_range_eq Q
   have hmem : ∀ x, V *ᵥ x ∈ Q := fun x ↦ hQV.le (LinearMap.mem_range_self V.mulVecLin x)
   let j₀ : Fin (Module.finrank ℂ Q) := ⟨0, by omega⟩
@@ -136,6 +133,22 @@ theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X 
   have h1 := hinner j₀ j₀
   rw [h0] at h1
   simp at h1
+
+/-- A code of dimension at least two and distance at least `δ + 1` has more than `2 δ` sites
+(Gottesman, Lemma 7.4, p. 112, which states `n - 1 ≥ 2 (d - 1)` for an `((n, q, d))_q` code).
+The register may have any local dimensions.
+
+**Book ambiguity:** the lemma is stated for codes of dimension `q`; the proof uses only that
+the dimension is at least two, and for dimension one the statement is false. -/
+theorem two_mul_add_one_le_card_of_distGE {X : ι → Type*} [∀ i, Fintype (X i)]
+    [∀ i, DecidableEq (X i)] {Q : QCode (∀ i, X i)} {δ : ℕ}
+    (hK : 2 ≤ Module.finrank ℂ Q) (h : DistGE Q (δ + 1)) : 2 * δ + 1 ≤ Fintype.card ι := by
+  by_contra hlt
+  obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
+    (n := Fintype.card ι - δ) (by simp)
+  have hSc : Sᶜ.card = Fintype.card ι - S.card := Finset.card_compl S
+  have := finrank_le_one_of_detects_compl (h S (by omega)) (h Sᶜ (by omega))
+  omega
 
 section Glue
 

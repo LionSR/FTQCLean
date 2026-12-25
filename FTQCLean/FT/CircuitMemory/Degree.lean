@@ -8,7 +8,7 @@ import FTQCLean.FT.CircuitMemory.Locality
 /-!
 # The degree of the circuit-level `Z`-memory detector error model
 
-The locality of `memDem S T zL` (`FT/CircuitMemory/Locality.lean`) bounds the degree of its fault
+The footprint relation (`FT/CircuitMemory/Locality.lean`) bounds the degree of the fault
 adjacency graph by a constant depending only on the schedule width `W` and on how many check
 slots contain a given qubit: at most `cX` slots of `X`-checks and `cZ` slots of `Z`-checks. The
 bound is uniform in the number of rounds `T` and in the size of the code.
@@ -22,8 +22,10 @@ most `φ` coordinates, every check is related to at most `R` labels and every la
 
 * `DistProblem.degree_le_of_footprint`: the footprint degree bound.
 * `CSSExtraction.card_fiber_mechLoc_le`: at most `16` mechanisms share a round and a location.
-* `CSSExtraction.degree_memDem_le`: the degree of `memDem S T zL` is at most
-  `memDelta S.W cX cZ`.
+* `CSSExtraction.degree_le_memDelta`: the degree of a detector error model with the footprint
+  relation is at most `memDelta S.W cX cZ`.
+* `CSSExtraction.threshold_le_one_memDelta`, `CSSExtraction.one_sub_sqrt_pos_memDelta`: the
+  threshold `(2 e Δ)⁻²`.
 -/
 
 open Finset
@@ -72,7 +74,6 @@ variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]
 instance instDecidableEqLoc : DecidableEq (Loc V S) := inferInstance
 
 instance instDecidableEqRoundLoc : DecidableEq (Fin (T + 1) × Loc V S) := instDecidableEqProd
-
 
 /-- The mechanisms with a given round and location, parametrized by two optional Pauli types. -/
 def fibF : Fin (T + 1) × Loc V S → Option SinglePauliType × Option SinglePauliType →
@@ -190,56 +191,37 @@ instance (d : Fin (T + 2) × Fin S.nZ) (l : Fin (T + 1) × Loc V S) : Decidable 
 /-! ### Schedule degrees -/
 
 omit [Fintype V] in
-theorem card_checks_X_le {cX : ℕ}
-    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (q : V) : (univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q).card ≤ cX := by
-  refine le_trans ?_ (hX q)
-  calc (univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q).card
-      ≤ ((univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).image
-          Prod.fst).card := by
-        refine card_le_card fun a ha => ?_
-        simp only [mem_filter, mem_univ, true_and] at ha
-        obtain ⟨k, hk⟩ := ha
-        exact mem_image.2 ⟨(a, k), by simpa using hk, rfl⟩
-    _ ≤ _ := card_image_le
+/-- If a qubit fills at most `c` slots of a schedule, it occurs in at most `c` checks. -/
+theorem card_checks_le {n W c : ℕ} {s : Fin n → Fin W → Option V}
+    (hs : ∀ q, (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).card ≤ c)
+    (q : V) : (univ.filter fun a => ∃ k, s a k = some q).card ≤ c :=
+  ((card_le_card (t := (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).image Prod.fst)
+    fun a ha => by simpa using ha).trans card_image_le).trans (hs q)
 
 omit [Fintype V] in
-theorem card_checks_Z_le {cZ : ℕ}
-    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (q : V) : (univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q).card ≤ cZ := by
-  refine le_trans ?_ (hZ q)
-  calc (univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q).card
-      ≤ ((univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).image
-          Prod.fst).card := by
-        refine card_le_card fun b hb => ?_
-        simp only [mem_filter, mem_univ, true_and] at hb
-        obtain ⟨k, hk⟩ := hb
-        exact mem_image.2 ⟨(b, k), by simpa using hk, rfl⟩
-    _ ≤ _ := card_image_le
+/-- At most `W * c` checks contain a qubit of a row of `W` slots. -/
+theorem card_meet_le {n W c : ℕ} {s : Fin n → Fin W → Option V}
+    (hs : ∀ q, (univ.filter fun p : Fin n × Fin W => s p.1 p.2 = some q).card ≤ c)
+    (r : Fin W → Option V) :
+    (univ.filter fun a => ∃ k k' q, s a k = some q ∧ r k' = some q).card ≤ W * c := by
+  refine (card_le_card fun a ha => ?_).trans
+    ((card_biUnion_elim_le r (fun q => univ.filter fun a => ∃ k, s a k = some q)
+      (card_checks_le hs)).trans_eq (by rw [Fintype.card_fin]))
+  obtain ⟨k, k', q, h1, h2⟩ := (mem_filter.1 ha).2
+  exact mem_biUnion_elim h2 (by simpa using ⟨k, h1⟩)
 
 omit [Fintype V] in
 theorem card_touchX_left_le {cX : ℕ}
     (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (b : Fin S.nZ) : (univ.filter fun a => TouchX S a b).card ≤ S.W * cX := by
-  refine le_trans (card_le_card fun a ha => ?_)
-    ((card_biUnion_elim_le (S.sZ b)
-      (fun q => univ.filter fun a : Fin S.nX => ∃ k, S.sX a k = some q)
-      (card_checks_X_le hX)).trans_eq (by rw [Fintype.card_fin]))
-  simp only [mem_filter, mem_univ, true_and] at ha
-  obtain ⟨k, k', q, h1, h2⟩ := ha
-  exact mem_biUnion_elim h2 (by simp only [mem_filter, mem_univ, true_and]; exact ⟨k, h1⟩)
+    (b : Fin S.nZ) : (univ.filter fun a => TouchX S a b).card ≤ S.W * cX :=
+  (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans (card_meet_le hX (S.sZ b))
 
 omit [Fintype V] in
 theorem card_touchX_right_le {cZ : ℕ}
     (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
-    (a : Fin S.nX) : (univ.filter fun b => TouchX S a b).card ≤ S.W * cZ := by
-  refine le_trans (card_le_card fun b hb => ?_)
-    ((card_biUnion_elim_le (S.sX a)
-      (fun q => univ.filter fun b : Fin S.nZ => ∃ k, S.sZ b k = some q)
-      (card_checks_Z_le hZ)).trans_eq (by rw [Fintype.card_fin]))
-  simp only [mem_filter, mem_univ, true_and] at hb
-  obtain ⟨k, k', q, h1, h2⟩ := hb
-  exact mem_biUnion_elim h1 (by simp only [mem_filter, mem_univ, true_and]; exact ⟨k', h2⟩)
+    (a : Fin S.nX) : (univ.filter fun b => TouchX S a b).card ≤ S.W * cZ :=
+  (card_le_card (monotone_filter_right _ fun _ _ ⟨k, k', q, h1, h2⟩ => ⟨k', k, q, h2, h1⟩)).trans
+    (card_meet_le hZ (S.sX a))
 
 theorem card_touchZ_left_le {cZ : ℕ}
     (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
@@ -269,7 +251,7 @@ theorem card_touchZ_right_le {cZ : ℕ}
     simp only [B]
     rcases S.sZ b' k with _ | q
     · simp
-    · exact card_checks_Z_le hZ q
+    · exact card_checks_le hZ q
   refine le_trans (card_le_card (t := {b'} ∪ B) fun b hb => ?_)
     ((card_union_le _ _).trans (Nat.add_le_add (by simp) hB))
   simp only [mem_filter, mem_univ, true_and] at hb
@@ -311,14 +293,11 @@ theorem card_nb_le {cX cZ : ℕ}
     · rw [card_product, card_univ, Fintype.card_fin]
       exact Nat.mul_le_mul_right _ (card_touchX_left_le hX b)
   · -- `Z`-check slots
-    refine le_trans (card_le_card fun p hp => ?_) (card_touchZ_left_le hZ b)
-    obtain ⟨b', k⟩ := p
-    simp only [mem_filter, mem_univ, true_and] at hp ⊢
-    exact hp
+    exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      (card_touchZ_left_le hZ b)
   · -- `X`-checks
-    refine le_trans (card_le_card fun a ha => ?_) (card_touchX_left_le hX b)
-    simp only [mem_filter, mem_univ, true_and] at ha ⊢
-    exact ha
+    exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      (card_touchX_left_le hX b)
   · -- the check itself
     refine le_trans (card_le_card (t := {b}) fun b' hb' => ?_) (by simp)
     simp only [mem_filter, mem_univ, true_and] at hb'
@@ -331,18 +310,14 @@ theorem card_nb_right_le {cZ : ℕ}
   have h2 : S.W * cZ ≤ nbC S.W cZ := by unfold nbC; omega
   have h3 : 1 + cZ ≤ nbC S.W cZ := by unfold nbC; omega
   rcases g with q | ⟨a, k⟩ | ⟨b', k⟩ | a | b'
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_checks_Z_le hZ q).trans h1)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchX_right_le hZ a).trans h2)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchZ_right_le hZ b' k).trans h3)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
-  · refine le_trans (card_le_card fun b hb => ?_) ((card_touchX_right_le hZ a).trans h2)
-    simp only [mem_filter, mem_univ, true_and] at hb ⊢
-    exact hb
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_checks_le hZ q).trans h1)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchX_right_le hZ a).trans h2)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchZ_right_le hZ b' k).trans h3)
+  · exact (card_le_card (monotone_filter_right _ fun _ _ h => h)).trans
+      ((card_touchX_right_le hZ a).trans h2)
   · refine le_trans (card_le_card (t := {b'}) fun b hb => ?_) (by simp; omega)
     simp only [mem_filter, mem_univ, true_and] at hb
     exact mem_singleton.2 hb.symm
@@ -357,19 +332,51 @@ theorem one_le_memDelta (W cX cZ : ℕ) : 1 ≤ memDelta W cX cZ := by
   unfold memDelta nbR nbC
   refine Nat.mul_pos ?_ ?_ <;> omega
 
-/-- **The degree of the circuit-level `Z`-memory detector error model** is at most
-`memDelta W cX cZ`, uniformly in the number of rounds and the size of the code. -/
-theorem degree_memDem_le (zL : V → F2) {cX cZ : ℕ}
-    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W => S.sX p.1 p.2 = some q).card ≤ cX)
-    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W => S.sZ p.1 p.2 = some q).card ≤ cZ)
+theorem memDelta_pos (W cX cZ : ℕ) : (0 : ℝ) < memDelta W cX cZ := by
+  exact_mod_cast one_le_memDelta W cX cZ
+
+/-- The circuit threshold `(2 e Δ)⁻²` is at most one. -/
+theorem threshold_le_one_memDelta (W cX cZ : ℕ) :
+    ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹ ≤ 1 := by
+  have hΔ : (1 : ℝ) ≤ memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
+  have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  have h1 : (1 : ℝ) ≤ 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by nlinarith
+  exact inv_le_one_of_one_le₀ (one_le_pow₀ h1)
+
+/-- Below the circuit threshold, `2 e Δ √p < 1`. -/
+theorem one_sub_sqrt_pos_memDelta {W cX cZ : ℕ} {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹) :
+    0 < 1 - 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p := by
+  have hΔ := memDelta_pos W cX cZ
+  have hA : 0 < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) := by positivity
+  have hs : Real.sqrt p < (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ := by
+    have := Real.sqrt_lt_sqrt hp0 hp
+    rwa [Real.sqrt_inv, Real.sqrt_sq hA.le] at this
+  have : 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p < 1 :=
+    calc 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p
+        < 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * (2 * Real.exp 1 * (memDelta W cX cZ : ℝ))⁻¹ :=
+          mul_lt_mul_of_pos_left hs hA
+      _ = 1 := mul_inv_cancel₀ hA.ne'
+  linarith
+
+/-- **The degree bound of a detector error model with the footprint relation of the layout**: every
+detector flipped by a mechanism is related to its location by `Rel`. -/
+theorem degree_le_memDelta {R : Type*} [Fintype R]
+    (P : DistProblem (Fin (T + 2) × Fin S.nZ) R (Mech V S.nX S.nZ S.W T)) {cX cZ : ℕ}
+    (hX : ∀ q, (univ.filter fun p : Fin S.nX × Fin S.W =>
+      S.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (univ.filter fun p : Fin S.nZ × Fin S.W =>
+      S.sZ p.1 p.2 = some q).card ≤ cZ)
+    (hP : ∀ d μ, P.H d μ ≠ 0 → Rel d (mechLoc μ))
     (μ : Mech V S.nX S.nZ S.W T) :
-    ((memDem S T zL).adjGraph.neighborFinset μ).card ≤ memDelta S.W cX cZ := by
-  refine DistProblem.degree_le_of_footprint (memDem S T zL) mechLoc Rel
+    (P.adjGraph.neighborFinset μ).card ≤ memDelta S.W cX cZ := by
+  refine DistProblem.degree_le_of_footprint P mechLoc (Rel )
     (fun l => card_fiber_mechLoc_le l) (fun d => ?_) (fun l => ?_)
-    (fun d μ h => H_support zL h) μ
+    hP μ
   · obtain ⟨t, b⟩ := d
     calc (univ.filter fun l => Rel (t, b) l).card
-        ≤ ((univ.filter fun r => RoundOK t r) ×ˢ (univ.filter fun g => Nb b g)).card := by
+        ≤ ((univ.filter fun r => RoundOK t r) ×ˢ
+            (univ.filter fun g => Nb b g)).card := by
           refine card_le_card fun l hl => ?_
           simp only [mem_filter, mem_univ, true_and] at hl
           exact mem_product.2 ⟨by simpa using hl.1, by simpa using hl.2⟩
@@ -378,7 +385,8 @@ theorem degree_memDem_le (zL : V → F2) {cX cZ : ℕ}
           exact Nat.mul_le_mul (card_roundOK_le t) (card_nb_le hX hZ b)
   · obtain ⟨r, g⟩ := l
     calc (univ.filter fun d => Rel d (r, g)).card
-        ≤ ((univ.filter fun t => RoundOK t r) ×ˢ (univ.filter fun b => Nb b g)).card := by
+        ≤ ((univ.filter fun t => RoundOK t r) ×ˢ
+            (univ.filter fun b => Nb b g)).card := by
           refine card_le_card fun d hd => ?_
           simp only [mem_filter, mem_univ, true_and] at hd
           exact mem_product.2 ⟨by simpa using hd.1, by simpa using hd.2⟩

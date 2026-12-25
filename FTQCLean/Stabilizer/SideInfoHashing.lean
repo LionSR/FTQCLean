@@ -470,64 +470,14 @@ theorem sideInfo_hashing_bound {q : Λ × (F2 × F2) → ℝ} (hq : ∀ x, 0 ≤
         (∀ u v, σ u = σ v ↔ u - v ∈ (Symp.dual S.hat).toAddSubgroup) →
           ∃ D : (Fin n → Λ) → Syn → Symp (Fin n) F2, 1 - ε ≤ sideSuccProb S σ q D := by
   classical
-  set H := condEntropy q with hHdef
-  set c := Real.log 2 - H - R * Real.log 2 with hc
-  have hc0 : 0 < c := by linarith
-  set δ := c / 2 with hδdef
-  have hδ : 0 < δ := by positivity
-  set V := condSurprisalVar q
-  have hV : 0 ≤ V := condSurprisalVar_nonneg hq
-  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hH : 0 ≤ H := condEntropy_nonneg hq
-  have hR1 : R ≤ 1 := by
-    by_contra h
-    push Not at h
-    nlinarith
-  refine ⟨⌈8 / (c * ε) + 2 * V / (ε * δ ^ 2)⌉₊ + 1, fun n hn ↦ ?_⟩
-  have hn1 : 0 < n := by omega
-  have hnR : 8 / (c * ε) + 2 * V / (ε * δ ^ 2) < n :=
-    Nat.lt_of_ceil_lt (by omega)
-  have hnpos : (0 : ℝ) < n := Nat.cast_pos.2 hn1
-  have hRn : 0 ≤ R * n := mul_nonneg hR0 hnpos.le
-  set k := ⌈R * n⌉₊ with hkdef
-  have hkn : k ≤ n := Nat.ceil_le.2 (by nlinarith)
-  obtain ⟨S, hSk, hS⟩ := exists_sideInfo_succProb_ge (ι := Fin n) (k := k)
-    (by simpa using hkn) (by simpa using hn1) hq hq1 hδ
-  refine ⟨S, ?_, fun σ hσ ↦ ⟨sideDecoder σ q δ, le_trans ?_ (hS σ hσ)⟩⟩
-  · rw [hSk]
-    exact Nat.le_ceil _
-  simp only [Fintype.card_fin]
-  have h1 : V / (n * δ ^ 2) ≤ ε / 2 := by
-    have h8 : 0 ≤ 8 / (c * ε) := by positivity
-    have hn' : 2 * V / (ε * δ ^ 2) < n := by linarith
-    rw [div_lt_iff₀ (by positivity)] at hn'
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith
-  have h2 : Real.exp (n * (H + δ)) * 2 ^ k / 2 ^ n ≤ ε / 2 := by
-    have hk1 : (k : ℝ) ≤ R * n + 1 := (Nat.ceil_lt_add_one hRn).le
-    have e1 : Real.exp (n * (H + δ)) * 2 ^ k / 2 ^ n ≤ 2 * Real.exp (-(n * c / 2)) := by
-      rw [two_pow_eq_exp, two_pow_eq_exp, mul_div_assoc, ← Real.exp_sub, ← Real.exp_add]
-      calc Real.exp (n * (H + δ) + (k * Real.log 2 - n * Real.log 2))
-          ≤ Real.exp (n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2)) := by
-            gcongr
-        _ = 2 * Real.exp (-(n * c / 2)) := by
-            rw [show n * (H + δ) + ((R * n + 1) * Real.log 2 - n * Real.log 2) =
-              Real.log 2 + -(n * c / 2) by rw [hδdef, hc]; ring, Real.exp_add,
-              Real.exp_log two_pos]
-    have e2 : 2 * Real.exp (-(n * c / 2)) ≤ 4 / (n * c) := by
-      have hx : 0 < (n : ℝ) * c / 2 := by positivity
-      have hexp : (n : ℝ) * c / 2 + 1 ≤ Real.exp (n * c / 2) := Real.add_one_le_exp _
-      rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
-      nlinarith
-    have e3 : 4 / (n * c) ≤ ε / 2 := by
-      have hn' : 8 / (c * ε) < n := by
-        have : 0 ≤ 2 * V / (ε * δ ^ 2) := by positivity
-        linarith
-      rw [div_lt_iff₀ (by positivity)] at hn'
-      rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-      nlinarith
-    linarith
-  linarith
+  obtain ⟨δ, hδ, N, hN⟩ :=
+    exists_hashing_params (condSurprisalVar q) hR0 (condEntropy_nonneg hq) hR hε
+  refine ⟨N, fun n hn ↦ ?_⟩
+  obtain ⟨hn0, hkn, hb⟩ := hN n hn
+  obtain ⟨S, hSk, hS⟩ := exists_sideInfo_succProb_ge (ι := Fin n) (k := ⌈R * n⌉₊)
+    (by rwa [Fintype.card_fin]) (by rwa [Fintype.card_fin]) hq hq1 hδ
+  simp only [Fintype.card_fin] at hS
+  exact ⟨S, by rw [hSk]; exact Nat.le_ceil _, fun σ hσ ↦ ⟨sideDecoder σ q δ, hb.trans (hS σ hσ)⟩⟩
 
 end Decoding
 

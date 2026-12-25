@@ -149,15 +149,8 @@ theorem triple_swap (u v w : Fin 3 → K) : u ⬝ᵥ v ⨯₃ w = -(w ⬝ᵥ v �
   norm_num
   ring
 
-theorem exists_third [Fintype ι] (h3 : 3 ≤ Fintype.card ι) (a j : ι) : ∃ k, k ≠ a ∧ k ≠ j := by
-  classical
-  have : 0 < #((univ.erase a).erase j) := by
-    have h1 := card_erase_le (s := univ.erase a) (a := j)
-    have h2 := pred_card_le_card_erase (s := univ.erase a) (a := j)
-    rw [card_erase_of_mem (mem_univ a), card_univ] at h2
-    omega
-  obtain ⟨k, hk⟩ := card_pos.1 this
-  exact ⟨k, (mem_erase.1 (mem_erase.1 hk).2).1, (mem_erase.1 hk).1⟩
+theorem exists_third [Fintype ι] (h3 : 3 ≤ Fintype.card ι) (a j : ι) : ∃ k, k ≠ a ∧ k ≠ j :=
+  Cardinal.exists_ne_ne_of_three_le (by rw [Cardinal.mk_fintype]; exact_mod_cast h3) a j
 
 variable {g : ι → Fin 3 → K}
 
@@ -352,26 +345,6 @@ theorem card_le_of_mds_three (C : LinearCode K ι) (hk : finrank K C = 3)
     omega
   have := hd x hxC hx0
   omega
-
-omit [Fintype K] in
-/-- The nonzero words of a linear MDS code have weight at least `n + 1 - k`. -/
-theorem IsMDS.le_hammingNorm {C : LinearCode K ι} (hC : IsMDS C) {x : ι → K} (hx : x ∈ C)
-    (hx0 : x ≠ 0) : Fintype.card ι + 1 - finrank K C ≤ hammingNorm x := by
-  have h1 := minDist_le_hammingNorm C hx hx0
-  have h2 : ClassicalCode.minDist (C : Set (ι → K)) = (Fintype.card ι + 1 - finrank K C : ℕ) := by
-    have := hC
-    rw [IsMDS] at this
-    obtain ⟨d, hd⟩ : ∃ d : ℕ, ClassicalCode.minDist (C : Set (ι → K)) = d := by
-      refine ⟨(ClassicalCode.minDist (C : Set (ι → K))).toNat, (ENat.natCast_toNat ?_).symm⟩
-      intro h
-      rw [h, top_add] at this
-      exact ENat.top_ne_natCast _ (by exact_mod_cast this)
-    rw [hd] at this ⊢
-    have : d + finrank K C = Fintype.card ι + 1 := by exact_mod_cast this
-    congr 1
-    omega
-  rw [h2] at h1
-  exact_mod_cast h1
 
 /-- **Bose's theorem for MDS codes of dimension 3**: `n ≤ q + 1` for `q` odd. -/
 theorem IsMDS.card_le_of_finrank_eq_three {C : LinearCode K ι} (hC : IsMDS C)

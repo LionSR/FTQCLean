@@ -683,16 +683,6 @@ theorem exists_classicalRecovery_mulVec_eq_smul [DecidableEq ι] [Fintype ρX] [
     (toSymp_inv_classicalRecovery_mul_mem_hat h hX hZ)
   exact ⟨a, fun ψ hψ => by rw [Matrix.mulVec_mulVec, ← map_mul, ha ψ hψ]⟩
 
-private theorem hammingNorm_x_le_weight' (P : Pauli ι) : hammingNorm P.x ≤ P.weight := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact GenPauli.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight' (P : Pauli ι) : hammingNorm P.z ≤ P.weight := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact GenPauli.mem_support.2 (Or.inr hi.2)
-
 /-- **CSS codes correct `t` bit flips and `t` phase flips with classical minimum-weight
 decoding** (Gottesman, Section 5.1.4 with Theorem 5.1). If the classical codes `ker HZ` and
 `ker HX` both have distance at least `2 t + 1`, the recovery built from their minimum-weight
@@ -722,6 +712,7 @@ theorem toSymp_classicalRecovery_minWeightDecoder_of_weight_le {HX : Matrix ρX 
     (classicalRecovery (LinearCode.minWeightDecoder HZ) (LinearCode.minWeightDecoder HX)
       (Pauli.syndrome (checkGenerators HX HZ) E)).toSymp = E.toSymp :=
   toSymp_classicalRecovery_minWeightDecoder hdX hdZ
-    ⟨(hammingNorm_x_le_weight' E).trans hE, (hammingNorm_z_le_weight' E).trans hE⟩
+    ⟨(Symp.hammingNorm_x_le_weight E.toSymp).trans hE,
+      (Symp.hammingNorm_z_le_weight E.toSymp).trans hE⟩
 
 end CSSCode
