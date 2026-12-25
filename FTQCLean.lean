@@ -1801,3 +1801,5 @@ import FTQCLean.FT.VerifiedCat.PathRounds
 import FTQCLean.Codes.Quantum.TransversalCliffordLength11
 import FTQCLean.Codes.Quantum.TransversalT271
 import FTQCLean.FT.Lake.BackgroundProb
+import FTQCLean.Codes.Quantum.TransversalCliffordLength13
+import FTQCLean.Codes.Quantum.TransversalT.BH49

@@ -261,6 +261,8 @@ and none of this has been refereed.
      self-dual class is exactly 47 (the quadratic-residue `[[47,1,11]]` code, `QR47.css`);
      `TransversalT271.code271`: doubling it with the 177-qubit code gives `[[271,1,11]]` on which
      `T^{⊗271}` acts as logical `T†`, below the source's `[[283,1,11]]` (Table II).
+     `TransversalCliffordLength.sixtyFive_le_card`: `n ≥ 65` at distance 13 for the self-dual
+     class (the linear program is feasible at 65, and no code of length 65 or 73 was found).
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
@@ -284,8 +286,10 @@ and none of this has been refereed.
     `n ≥ 49` at distance 5 if every nonzero Z stabilizer has weight at least 3 (the projective
     condition of the computer classification of Wills–Jain–Singh, arXiv:2609.30860, whose smallest
     distance-5 entry has `n = 49`; a weight-2 Z stabilizer lets `T ⊗ T` act as `S` on a pair, so the
-    condition is not free); without it the bound stays 33. That a 49-qubit code meets these exact
-    hypotheses was not checked. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
+    condition is not free); without it the bound stays 33. `TransversalT.BH49.smallest`: the
+    49-qubit code of Bravyi–Haah (arXiv:1209.2426, Appendix B) meets all these hypotheses, so 49 is
+    the exact minimum at distance 5 for CSS codes with transversal `T` and no Z stabilizer of weight
+    1 or 2. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
     condition, `n ≥ 77` at distance 7 (certificates for every length 50 to 76); the linear program
     is feasible at 77, so this method stops there. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
