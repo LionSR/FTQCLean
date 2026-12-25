@@ -189,4 +189,54 @@ theorem isPairPeriod_ising (φ : Slot L → ℝ) (J : Slot L → Slot L → ℝ)
     refine norm_diagonal_real_le (by split_ifs <;> simp [abs_nonneg]) fun q => ?_
     split_ifs <;> simp [abs_mul, abs_zsign]
 
+/-- The kicks at the locations of the periods `k < 6`: the coefficient of the label `zLabel`. -/
+noncomputable def kickCoef (φ : Slot L → ℝ) (s : Slot L) (_ : ℝ) (a : Label) :
+    Matrix Unit Unit ℂ :=
+  if a = zLabel ∧ stepOf s < 6 then ((φ s : ℝ) : ℂ) • 1 else 0
+
+theorem term_kickCoef_wire (φ : Slot L → ℝ) (s : Slot L) (t : ℝ) :
+    term wirePauli (kickCoef φ) s t =
+      diagonal fun q => (((if stepOf s < 6 then φ s else 0) * zsign s q.1 : ℝ) : ℂ) := by
+  unfold term kickCoef
+  rw [sum_eq_single zLabel (fun a _ ha => by simp [ha]) (by simp)]
+  by_cases h : stepOf s < 6
+  · simp only [h, and_self, ↓reduceIte, kronecker_smul]
+    rw [show Pauli.toMatrix (wirePauli s zLabel) ⊗ₖ (1 : Matrix Unit Unit ℂ) = zop s from
+      onSystem_zLabel s, zop, ← diagonal_smul]
+    congr 1; funext q; simp only [Pi.smul_apply, smul_eq_mul]; push_cast; ring
+  · simp only [h, and_false, ↓reduceIte, kronecker_zero]
+    ext q q'; simp [diagonal_apply]
+
+theorem term_kickCoef_data (φ : Slot L → ℝ) {s : Slot L} (hs : stepOf s = 6) (t : ℝ) :
+    term slotData (kickCoef φ) s t = 0 := by
+  unfold term kickCoef
+  refine sum_eq_zero fun a _ => ?_
+  simp [hs]
+
+theorem isPeriod_kicks (φ : Slot L → ℝ) (A : Finset (Slot L)) :
+    IsPeriod wirePauli A (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) (∑ s, |φ s|) where
+  nonneg := sum_nonneg fun _ _ => abs_nonneg _
+  isHermitian_bath _ := isHermitian_zero
+  continuous_bath := continuous_const
+  isHermitian_term s _ t := by rw [term_kickCoef_wire]; exact isHermitian_diagonal_real _
+  continuous_term _ _ _ := continuous_const
+  norm_term_le s _ t _ := by
+    rw [term_kickCoef_wire]
+    refine norm_diagonal_real_le (sum_nonneg fun _ _ => abs_nonneg _) fun q => ?_
+    rw [abs_mul, abs_zsign, mul_one]
+    refine le_trans ?_ (single_le_sum (fun s _ => abs_nonneg (φ s)) (mem_univ s))
+    split_ifs <;> simp
+
+theorem isPeriod_kicks_data (φ : Slot L → ℝ) (A : Finset (Slot L))
+    (hA : ∀ s ∈ A, stepOf s = 6) :
+    IsPeriod slotData A (fun _ => (0 : Matrix Unit Unit ℂ)) (kickCoef φ) (∑ s, |φ s|) where
+  nonneg := sum_nonneg fun _ _ => abs_nonneg _
+  isHermitian_bath _ := isHermitian_zero
+  continuous_bath := continuous_const
+  isHermitian_term s hs t := by rw [term_kickCoef_data φ (hA s hs)]; exact isHermitian_zero
+  continuous_term _ _ _ := continuous_const
+  norm_term_le s hs t _ := by
+    rw [term_kickCoef_data φ (hA s hs), norm_zero]
+    exact sum_nonneg fun _ _ => abs_nonneg _
+
 end LocalDecoder.Sweep.Circuit
