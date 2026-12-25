@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ThresholdRandom
 import FTQCLean.FT.CircuitMemory.Distance
-import FTQCLean.FT.ThresholdTheorem
 
 /-!
 # A circuit-level threshold for CSS `Z`-memory with ancilla-based syndrome extraction
@@ -15,7 +15,7 @@ scheduled checks (`Sched`), the `(T + 1)`-round extraction circuit with fresh an
 in the scheduled order and a final transversal readout, under local stochastic circuit noise
 of strength `p` on every location (data idling, both outputs of every `CNOT`, ancilla
 preparation, every readout), decoded by any cluster-halving decoder of its detector error model,
-outputs the ideal logical outcome up to a total-variation error
+outputs the logical outcome of the noiseless circuit up to a total-variation error (`decodingError`)
 
   `|Mech| / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`,
 
@@ -27,6 +27,8 @@ check schedules, with the hook-error condition stated as a hypothesis on the cut
 
 ## Main results
 
+* `CSSExtraction.exists_cleanObsLaw_circ_eq_delta`: the logical outcome without noise is
+  deterministic.
 * `CSSExtraction.memory_decoded_tv_le`: the end-to-end circuit-level threshold bound.
 * `CSSExtraction.memory_decoded_tv_le_hook`, `CSSExtraction.memory_zero_decoded_tv_le_hook`: the
   same with the ordered hook condition, for hook-aware `CNOT` orders.
@@ -40,6 +42,19 @@ namespace CSSExtraction
 
 variable {V : Type} {S : Sched V} {T : ℕ} [DecidableEq V] [Fintype V]
 
+/-- **The noiseless `Z`-memory experiment has a deterministic logical outcome**, the same for all
+states of `stateCode A`. So the bounds on `decodingError` below compare the decoded noisy output
+with one fixed outcome. -/
+theorem exists_cleanObsLaw_circ_eq_delta (A : LinearCode F2 V) (zL : V → F2)
+    (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
+    (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) :
+    ∃ o₀ : Unit → F2, ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateCode A).codeSpace →
+      star ψ ⬝ᵥ ψ = 1 →
+        cleanObsLaw (circ S T) (detectors S T zL) (Matrix.vecMulVec ψ (star ψ)) = delta o₀ :=
+  exists_cleanObsLaw_eq_delta _ measHermitian_circ _ _
+    (detectors_isStateDeterministic A zL horth hZA hzL hzLA) (isCommutingCheck_det zL)
+    (isCommutingCheck_obs zL)
+
 /-- **Circuit-level threshold for CSS `Z`-memory, with ordered hooks.** Let the checks of the
 schedule `S` be orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ` `Z`-check
 slots, and let `zL` be a `Z`-logical commuting with the `X`-checks. Let `z i = zL + Σ_b λ i b · hZ
@@ -47,8 +62,9 @@ b` (`i < d`) be logical representatives with pairwise disjoint supports such tha
 two of them, or more generally (`hookFlip`) such that every hook of an `X`-check meets at most one
 of them oddly. Start from any normalized vector `ψ` of `stateCode A` (data in the stabilizer state
 with `X`-stabilizer space `A`, ancillas in `|+⟩`/`|0⟩`), where `hZ b, zL ∈ A^⊥`. Then the decoded
-noisy `(T + 1)`-round extraction circuit reproduces the ideal logical readout up to the cluster
-bound with degree `Δ = memDelta W cX cZ` and distance `d`, for every `p < (2 e Δ)⁻²`. -/
+noisy `(T + 1)`-round extraction circuit reproduces the logical readout of the noiseless circuit up
+to the cluster bound with degree `Δ = memDelta W cX cZ` and distance `d`, for every `p < (2 e Δ)⁻²`.
+-/
 theorem memory_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2)
     (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
     (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) {cX cZ : ℕ}
@@ -61,32 +77,31 @@ theorem memory_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2)
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateCode A).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          decodingError (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
               (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) :=
-  qicCircuit_decoded_tv_le_of_isStateDeterministic (circ S T) measHermitian_circ
+  qicCircuit_decoded_tv_le_random (circ S T) measHermitian_circ
     (detectors S T zL) (faultModel S T) (stateCode A)
-    (detectors_isStateDeterministic A zL horth hZA hzL hzLA)
-    (isCommutingCheck_det zL) (isCommutingCheck_obs zL) hdec
+    (detectors_isStateDeterministic A zL horth hZA hzL hzLA).1 (isCommutingCheck_det zL) hdec
     (degree_memDem_le zL hX hZ) (one_le_memDelta _ _ _)
     (distGE_memDem_hook_of_orth zL z lam hz hdisj hhook horth hzL) hd1
 
 /-- **Circuit-level threshold for CSS `Z`-memory.** Let the checks of the schedule `S` be
 orthogonal, let every qubit lie in at most `cX` `X`-check slots and `cZ` `Z`-check slots, and let
-`zL` be a `Z`-logical commuting with the `X`-checks. Let `z i = zL + Σ_b λ i b · hZ b` (`i < d`)
-be logical representatives with pairwise disjoint supports such that no `X`-check meets two of
-them. Start from any normalized vector `ψ` of `stateCode A` (data in the stabilizer state with
+`zL` be a `Z`-logical commuting with the `X`-checks. Let `z i = zL + Σ_b λ i b · hZ b` (`i < d`) be
+logical representatives with pairwise disjoint supports such that no `X`-check meets two of them.
+Start from any normalized vector `ψ` of `stateCode A` (data in the stabilizer state with
 `X`-stabilizer space `A`, ancillas in `|+⟩`/`|0⟩`), where `hZ b, zL ∈ A^⊥`. Then the decoded noisy
-`(T + 1)`-round extraction circuit reproduces the ideal logical readout up to the cluster
-bound with degree `Δ = memDelta W cX cZ` and distance `d`, for every `p < (2 e Δ)⁻²`. -/
+`(T + 1)`-round extraction circuit reproduces the logical readout of the noiseless circuit up to the
+cluster bound with degree `Δ = memDelta W cX cZ` and distance `d`, for every `p < (2 e Δ)⁻²`. -/
 theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
     (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
     (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) {cX cZ : ℕ}
@@ -99,13 +114,13 @@ theorem memory_decoded_tv_le (A : LinearCode F2 V) (zL : V → F2)
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
     (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
     {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateCode A).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          decodingError (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
@@ -148,21 +163,20 @@ theorem memory_zero_decoded_tv_le_hook (zL : V → F2) (horth : ∀ a b, S.hX a 
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+        decodingError (circ S T) (detectors S T zL) (faultModel S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := S) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
             (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, h⟩ := memory_decoded_tv_le_hook (S := S) (T := T) ⊥ zL horth
+  obtain ⟨d₀, h⟩ := memory_decoded_tv_le_hook (S := S) (T := T) ⊥ zL horth
     (fun _ => mem_dual_bot _) hzL (mem_dual_bot _) hX hZ hd1 z lam hz hdisj hhook hdec
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-- **Circuit-level threshold for the standard CSS `Z`-memory experiment.** All data qubits start
@@ -182,14 +196,13 @@ theorem memory_zero_decoded_tv_le (zL : V → F2) (horth : ∀ a b, S.hX a ⬝�
     (hdisj : ∀ q i j, z i q ≠ 0 → z j q ≠ 0 → i = j)
     (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
     {dec : Decoder (memDem S T zL)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circ S T) (detectors S T zL) (faultModel S T) dec d₀
+        decodingError (circ S T) (detectors S T zL) (faultModel S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := S) (T := T) ⊥))
-              (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputCSS (S := S) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /

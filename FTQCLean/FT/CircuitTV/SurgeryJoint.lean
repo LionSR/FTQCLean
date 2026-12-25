@@ -147,7 +147,7 @@ theorem surgeryJoint_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 �
     (hzA : zrow (2 * d + 1) d 0 ∈ A.dual) (hzB : zrow (2 * d + 1) d (2 * d) ∈ A.dual)
     {dec : Decoder (memDemTM (surgSched d m0 m1 T) (surgE d m0 m1 T)
       (surgW d m0 m1 T ⟨m0, by omega⟩))} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Fin 3 → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
       ∀ {ψ : (Qb (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d) T → F2) → ℂ},
         ψ ∈ (stateCode (S := rectSched (2 * d + 1) d) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
@@ -155,11 +155,10 @@ theorem surgeryJoint_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 �
             (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (surgSched d m0 m1 T))
+          decodingError (circT (surgSched d m0 m1 T))
               (detectorsTM (surgSched d m0 m1 T) (surgE d m0 m1 T)
-                (surgW d m0 m1 T ⟨m0, by omega⟩))
-              (faultModelT (surgSched d m0 m1 T)) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+                (surgW d m0 m1 T ⟨m0, by omega⟩)) (faultModelT (surgSched d m0 m1 T)) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
                 (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -172,19 +171,17 @@ theorem surgeryJoint_decoded_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 �
 /-- The joint law from the seam input, decoded by minimum weight. -/
 theorem surgeryJoint_seam_minWeight_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 : m0 ≤ m1)
     (h1T : m1 ≤ T) :
-    ∃ (d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Fin 3 → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
       ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
           (rectSched (2 * d + 1) d).nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circT (surgSched d m0 m1 T))
+        decodingError (circT (surgSched d m0 m1 T))
             (detectorsTM (surgSched d m0 m1 T) (surgE d m0 m1 T)
-              (surgW d m0 m1 T ⟨m0, by omega⟩))
-            (faultModelT (surgSched d m0 m1 T))
+              (surgW d m0 m1 T ⟨m0, by omega⟩)) (faultModelT (surgSched d m0 m1 T))
             (memDemTM (surgSched d m0 m1 T) (surgE d m0 m1 T)
               (surgW d m0 m1 T ⟨m0, by omega⟩)).minWeightDecoder d₀
-            (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w)
-            (liftIdeal (delta o₀)) ≤
+            (Matrix.vecMulVec (seamState d T) (star (seamState d T))) w ≤
           (Fintype.card (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
               (rectSched (2 * d + 1) d).nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -192,11 +189,11 @@ theorem surgeryJoint_seam_minWeight_tv_le (d m0 m1 T : ℕ) (hd : 1 ≤ d) (h01 
             (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
   have hrow : ∀ i : ℕ, i ≠ d → zrow (2 * d + 1) d i ∈ (seamCode d).dual := fun i hi =>
     mem_dual_seamCode fun q hq => by simp only [zrow]; exact ite_eq_right fun h => by omega
-  obtain ⟨d₀, o₀, h⟩ := surgeryJoint_decoded_tv_le d m0 m1 T hd h01 h1T (seamCode d)
+  obtain ⟨d₀, h⟩ := surgeryJoint_decoded_tv_le d m0 m1 T hd h01 h1T (seamCode d)
     (fun b hb => mem_dual_seamCode (hZ_seam hb)) (mem_dual_seamCode (zZZ_seam hd))
     (hrow 0 (by omega)) (hrow (2 * d) (by omega))
     (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-- **The threshold theorem for the joint logical law of lattice surgery.** Below threshold, for
@@ -206,24 +203,23 @@ the final `Z_A`, `Z_B` with the ideal joint law up to total-variation error `ε`
 theorem surgeryJoint_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
     ∃ D : ℕ, ∀ d ≥ D,
-      ∃ (d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2) (o₀ : Fin 3 → F2),
+      ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (2 * d + 1) d).nZ → F2,
         ∀ {w : Finset (Mech (RQ (2 * d + 1) d) (rectSched (2 * d + 1) d).nX
             (rectSched (2 * d + 1) d).nZ 4 (3 * d)) → ℝ},
           IsLocalStochastic w (fun _ => p) →
-          tvDist (mixedDecodedOutLaw (circT (surgSched d d (2 * d) (3 * d)))
+          decodingError (circT (surgSched d d (2 * d) (3 * d)))
               (detectorsTM (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
                 (surgW d d (2 * d) (3 * d) ⟨d, by omega⟩))
               (faultModelT (surgSched d d (2 * d) (3 * d)))
               (memDemTM (surgSched d d (2 * d) (3 * d)) (surgE d d (2 * d) (3 * d))
                 (surgW d d (2 * d) (3 * d) ⟨d, by omega⟩)).minWeightDecoder d₀
-              (Matrix.vecMulVec (seamState d (3 * d)) (star (seamState d (3 * d)))) w)
-              (liftIdeal (delta o₀)) ≤ ε := by
+              (Matrix.vecMulVec (seamState d (3 * d)) (star (seamState d (3 * d)))) w ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 840) (by norm_num) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
-  obtain ⟨d₀, o₀, h⟩ := surgeryJoint_seam_minWeight_tv_le d d (2 * d) (3 * d) hd1 (by omega)
+  obtain ⟨d₀, h⟩ := surgeryJoint_seam_minWeight_tv_le d d (2 * d) (3 * d) hd1 (by omega)
     (by omega)
-  refine ⟨d₀, o₀, fun hw => ?_⟩
+  refine ⟨d₀, fun hw => ?_⟩
   have h' := h hw hp0 hp
   rw [show min d (2 * d - d + 1) = d by omega] at h'
   exact h'.trans (hN _ (card_mech_surgTV_le d))

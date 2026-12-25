@@ -103,9 +103,9 @@ theorem measHermitian_circH : MeasHermitian (circH S T) :=
     · rw [TVExtraction.measPauli_mIdx, Pauli.hdual_Z]; exact Pauli.isHermitian_X _
 
 /-- **Circuit-level threshold for the Hadamard-dual memory, with ordered hooks.** Under the
-hypotheses of `memory_decoded_tv_le_hook`, the decoded noisy dual circuit started in any
-normalized vector of `stateHCode A` reproduces the ideal logical readout up to the same cluster
-bound. -/
+hypotheses of `memory_decoded_tv_le_hook`, the decoded noisy dual circuit started in any normalized
+vector of `stateHCode A` reproduces the logical readout of the noiseless circuit up to the same
+cluster bound. -/
 theorem memoryH_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2)
     (horth : ∀ a b, S.hX a ⬝ᵥ S.hZ b = 0) (hZA : ∀ b, S.hZ b ∈ A.dual)
     (hzL : ∀ a, S.hX a ⬝ᵥ zL = 0) (hzLA : zL ∈ A.dual) {cX cZ : ℕ}
@@ -119,24 +119,23 @@ theorem memoryH_decoded_tv_le_hook (A : LinearCode F2 V) (zL : V → F2)
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     {dec : Decoder (dem (circH S T) (detectorsH S T zL) (faultModelH S T))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {ψ : (Qb V S T → F2) → ℂ}, ψ ∈ (stateHCode A).codeSpace → star ψ ⬝ᵥ ψ = 1 →
         ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w) (liftIdeal (delta o₀)) ≤
+          decodingError (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
               (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) := by
   have hdem := dem_circH (S := S) (T := T) zL
-  refine qicCircuit_decoded_tv_le_of_isStateDeterministic (circH S T) measHermitian_circH
+  refine qicCircuit_decoded_tv_le_random (circH S T) measHermitian_circH
     (detectorsH S T zL) (faultModelH S T) (stateHCode A)
     (isStateDeterministic_hc isZInstr_circ _ (mem_stateHCode_hat A)
-      (detectors_isStateDeterministic A zL horth hZA hzL hzLA))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_det zL k))
-    (fun o => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_obs zL o)) hdec
+      (detectors_isStateDeterministic A zL horth hZA hzL hzLA)).1
+    (fun k => (isCommutingCheck_hc _ isZInstr_circ _).2 (isCommutingCheck_det zL k)) hdec
     ?_ (one_le_memDelta _ _ _) ?_ hd1
   · rw [hdem]; exact degree_memDem_le zL hX hZ
   · rw [hdem]; exact distGE_memDem_hook_of_orth zL z lam hz hdisj hhook horth hzL
@@ -157,21 +156,20 @@ theorem memoryH_plus_decoded_tv_le_hook (zL : V → F2) (horth : ∀ a b, S.hX a
     (hhook : ∀ a k u v i j, hookFlip S (z i) a k u v ≠ 0 → hookFlip S (z j) a k u v ≠ 0 → i = j)
     {dec : Decoder (dem (circH S T) (detectorsH S T zL) (faultModelH S T))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
+        decodingError (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := S) (T := T) ⊥))
-              (star (cssZeroState (inputHCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputHCSS (S := S) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
             (1 - 2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, o₀, h⟩ := memoryH_decoded_tv_le_hook (S := S) (T := T) ⊥ zL horth
+  obtain ⟨d₀, h⟩ := memoryH_decoded_tv_le_hook (S := S) (T := T) ⊥ zL horth
     (fun _ => mem_dual_bot _) hzL (mem_dual_bot _) hX hZ hd1 z lam hz hdisj hhook hdec
-  exact ⟨d₀, o₀, fun hw hp hpt =>
+  exact ⟨d₀, fun hw hp hpt =>
     h (cssZeroState_mem_zeroCodeSpace _) (cssZeroState_norm _) hw hp hpt⟩
 
 /-- **Circuit-level threshold for the standard Hadamard-dual memory experiment.** As
@@ -188,14 +186,13 @@ theorem memoryH_plus_decoded_tv_le (zL : V → F2) (horth : ∀ a b, S.hX a ⬝�
     (hhook : ∀ a k k' i j, zAt (z i) (S.sX a k) ≠ 0 → zAt (z j) (S.sX a k') ≠ 0 → i = j)
     {dec : Decoder (dem (circH S T) (detectorsH S T zL) (faultModelH S T))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.nZ → F2,
       ∀ {w : Finset (Mech V S.nX S.nZ S.W T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
+        decodingError (circH S T) (detectorsH S T zL) (faultModelH S T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := S) (T := T) ⊥))
-              (star (cssZeroState (inputHCSS (S := S) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputHCSS (S := S) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech V S.nX S.nZ S.W T) : ℝ) /
               (Real.exp 1 * (memDelta S.W cX cZ : ℝ)) *
             (2 * Real.exp 1 * (memDelta S.W cX cZ : ℝ) * Real.sqrt p) ^ d /
