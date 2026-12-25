@@ -59,7 +59,7 @@ Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with prob
 | D1 | "It remains open whether the lower bound can be strengthened or the constructions can be improved" (`U(d_L)`-covariant codes). | Faist et al., 1902.07714 | `ε ≳ 1/n` | medium | medium |
 | D2 | "it is not known, whether the HKS condition, which was shown to be sufficient for the non-existence of perfect covariant QEC codes, is also necessary." | Zhou, Liu, Jiang, 2005.11918, "outlook" | – | medium | medium |
 | D3 | "extend our results to provide constraints on transversal implementations of non-universal gatesets". | 2505.00427, "Outlook" | – | medium | medium |
-| D4 | "challenging open problem to find efficient methods to compute (or approximate) the disjointness for an arbitrary stabilizer code." | Jochym-O'Connor, Kubica, Yoder, 1710.07256 | – | medium | low |
+| D4 | "challenging open problem to find efficient methods to compute (or approximate) the disjointness for an arbitrary stabilizer code." | Jochym-O'Connor, Kubica, Yoder, 1710.07256 | – | medium | low; exact computation is NP-complete (arXiv:2108.04738), approximation open |
 | D5 | "find subsystem codes with growing distance which achieve the bound" on the level of the Clifford hierarchy. | 1408.1720 | – | low | low |
 | D6 | "It would be interesting to extend the unavoidably lossy resource inter-conversion results to the inexact setting" (qubits). | Beverland et al., 1904.01124 | exact conversion | medium | low |
 | D7 | "It would be interesting to further explore both the possible limitations as well as good code constructions for QEC with discrete symmetries". | 2111.06360 | – | low | medium |
@@ -232,6 +232,38 @@ and two `Z` checks, and `k ≥ 1`: `d² ≤ 128 n + 384`. Four extra hypotheses 
 checks are derived from commutation. Wang et al. prove the stronger `k d² = O(n)` for their whole
 class; this result bounds `d` only, but by an independent argument with an explicit constant, and it
 is the special case of a theorem that also allows `Z` checks of any degree subject to the link condition.
+
+### One-sided vertices: the growth method cannot work
+
+Take a 3-regular graph `G` and the product complex `G × {0,1}`. Its qubits are the edges `e × 0`,
+`e × 1` and `v × I`, its `X` checks the vertex stars (weight 4), and its `Z` checks the squares
+`e × I` (weight 4). At every vertex the vertical edge is linked to three edges and each horizontal
+edge to one, so every vertex is one-sided. The spheres grow exponentially. The code still has small
+distance: `{e × 0, e × 1}` meets every square evenly and is not a cut when `G` has no bridge, so
+`d_X = 2`. Exact computation: `K₄ × I` `[[16,3]]`, `K₃,₃ × I` `[[24,4]]` and Petersen `× I` `[[40,6]]`
+all have `d_X = 2` and `d_Z` equal to the girth of `G`. So one-sided configurations are compatible
+with exponential growth, and a proof of the conjecture there must exhibit small logical operators
+near the branching instead of bounding the growth of spheres. Not attempted further.
+
+### The local lemma fails; weight-4 thread closed
+
+Tested statement: if an edge at a vertex of degree at least 3 has exactly one link partner, some
+`X` operator of weight at most 2 commutes with all `Z` checks (a qubit in no `Z` check, or two qubits
+in exactly the same `Z` checks). Search (`weight4_onesided_search.py`, 4 runs of 55 s): about
+1.74 million random multigraphs with 4–10 vertices, 5–20 edges and degree at most 4. The `Z` checks
+were random subsets of the cycles of length 2–4 that pass each vertex once. About 1.4 million had a
+one-sided edge, and about 17,400 of those had no such weight-2 operator, so the statement is false.
+Every counterexample that encoded a qubit had `d = 2` (`d_X ≤ 3`, `d_Z = 2`); the sizes are too small
+to suggest a replacement.
+
+Summary of the weight-4 thread. Proved in Lean, standard axioms only:
+`StabCode.sq_le_of_level_growth` (growth lemma); `WeightFour.sq_le_of_graph` (codes on a
+multigraph with the link condition at vertices of degree at least 3); `WeightFour.sq_le_of_css_twoX_twoZ`
+(the class of Wang et al. with four stated extra hypotheses), all with `d² ≤ 128 n + 384`. Open:
+one-sided vertices, where `G × I` shows that sphere growth can be exponential (yet `d_X = 2`), so a
+different argument is needed; qubits in three or more `X` checks; non-CSS codes. A Lean
+certificate of `d_X = 2` for `K₄ × I` was not made: it needs a proof that a weight-2 operator lies
+outside the span of the stabilizer generators of a 16-qubit code.
 
 ### Limits of A1
 
