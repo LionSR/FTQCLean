@@ -30,7 +30,7 @@ never renewed, and for interactions between distant qubits. For power laws the c
 ### The converse
 
 `power_law_no_threshold` (`LongRangeFailure`): for every `α ≤ 4` and `λ > 0` there is an `L₀` such that for all `L ≥ L₀` some couplings with `‖H_{q q'}‖ ≤ λ (1 + d)^(−α)` and one environment qubit give the same output for two orthogonal encoded states, for every `T > 0`. One of the two has an error of at least `1/2`. The couplings are the worst case, chosen for the code,
-and act after the first step only. It is a statement on this scheme, not on all schemes.
+and act after the first step only. It is a statement on this scheme, not on all schemes. For the surface code and stochastic errors of pairs with probability `A p / r²`, Fowler and Martinis, arXiv:1401.2466, have a counting argument, "a provable lack of a threshold error rate" in their words.
 
 ### Limits
 
@@ -44,7 +44,7 @@ and act after the first step only. It is a statement on this scheme, not on all 
 ### What is new, and sources
 
 The idea of the circuit is from Dennis, Kitaev, Landahl, Preskill, quant-ph/0110143, Section X, and the kind of circuit from arXiv:2408.09524. The long-range noise model and the bound for its fault paths are from Aharonov, Kitaev, Preskill, who prove a threshold for computation with concatenated codes; `long_range_threshold` is their model for another scheme, not the answer to an open
-question. Measurement-free schemes under noise defined by a bound on fault paths exist in two dimensions with concatenated codes (Dünnweber, Styliaris, Trivedi, arXiv:2601.20818). For details see `dklp_nonmarkovian_prior_art.md` and the reports `referee_dklp_*.md`. At the time of writing the referee has not yet reported on `power_law_no_threshold`.
+question. Measurement-free schemes under noise defined by a bound on fault paths exist in two dimensions with concatenated codes (Dünnweber, Styliaris, Trivedi, arXiv:2601.20818). For details see `dklp_nonmarkovian_prior_art.md` and the reports `referee_dklp_*.md`. The referee's verdict on `power_law_no_threshold` is *correct and sharp* (third addendum in `referee_dklp_hamiltonian.md`).
 
 ---
 
