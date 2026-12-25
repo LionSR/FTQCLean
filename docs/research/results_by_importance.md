@@ -570,10 +570,17 @@ and none of this has been refereed.
    the eight directions in any fixed order, `τ` rounds each: for
    `T ≥ p^(−(8τ+2)²)(2 log L + log(1/ε))` the errors are not a stabilizer with probability
    `≥ 1 − ε`, after any number of clean rounds. So with a constant period the memory time is
-   `O(log L)`, while a fixed direction has a threshold (`sweep_threshold`, item 10a). Periods
-   growing like `log(LT)` have a threshold on paper only (Statement 34, extension (1)); periods
-   between constant and `√(log L)` are covered here; slower than `log L` but faster than
-   `√(log L)` is open. Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
+   `O(log L)`, while a fixed direction has a threshold (`sweep_threshold`, item 10a).
+   **The other half, also in Lean:** `SweepRule.slow_threshold` (FT/SweepRule/Schedule): if every
+   direction is kept for at least `τ` rounds before it changes (any order, blocks of any length),
+   `L ≥ 8` and `p ≤ p₀`, the errors after `T` noisy and `L` clean rounds are not a stabilizer with
+   probability at most `T L³ (p/p₀)^(min(τ, L/4)/56000)`; `slow_threshold_log`: so `τ` and `L/4`
+   of order `log(TL³/ε)` suffice for failure `≤ ε`. So for the same rule a period of order
+   `log(LT)` is enough and a constant period is not. Open: periods between these (the no-threshold
+   bound `p^(−O(τ²)) log L` still allows a polynomial memory time for `τ ~ √(log L)`). Constants
+   are tiny (`p₀ = (126·750²⁰⁰⁰)^(−28)`); data and record noise only, no circuit noise; the proof
+   is shorter than the paper proof of extension (1) and its sketch is not refereed (the theorem
+   does not depend on it). Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
    boundaries and simulate independent noise; this says nothing about independent noise.
    Refereed on paper (`referee_statement37.md`: no error, independent torus simulation).
 
