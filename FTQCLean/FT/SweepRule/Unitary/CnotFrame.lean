@@ -291,8 +291,9 @@ theorem netNoise_subset (hP : ∀ j, Compat (P j) Φ) {s : ℕ} (hs : s ≤ 1) (
 
 /-! ### The theorem -/
 
-/-- **The block `j` is restored** after `n` rounds, relative to the ideal circuit: its `Z` errors
-are a boundary of 3-cells and its `X` errors a coboundary of edges. -/
+/-- **The block `j` is restored** after `n` rounds: its `Z` errors are a boundary of 3-cells and its
+`X` errors a coboundary of edges. The errors `st2 P g` are relative to the ideal circuit with the
+same schedule `g` of CNOT gates, not to the state at the start. -/
 def Restored2 (P : Bool → ℕ → ℕ → Frame L) (g : ℕ → Option Bool) (n : ℕ) (j : Bool) : Prop :=
   (∃ C, IsChain 3 C ∧ boundary C = fun c =>
       if #c.2 = 2 then st2 P g (2 * n) j false c else 0) ∧
