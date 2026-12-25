@@ -433,16 +433,16 @@ theorem card_highRank_rate_le [DecidableEq A] [DecidableEq B] (h₁ : RateRegime
 theorem card_filter_fst_mul_le {α β : Type*} [Fintype α] [Fintype β] (P : α → Prop)
     [DecidablePred P] {c N : ℕ} (h : #{a | P a} * c ≤ N) :
     #{p : α × β | P p.1} * c ≤ N * Fintype.card β := by
-  refine (Nat.mul_le_mul_right c (card_filter_fst_le P fun _ h => h)).trans ?_
-  rw [mul_right_comm]
+  rw [show ({p : α × β | P p.1} : Finset _) = ({a | P a} : Finset α) ×ˢ univ by ext; simp,
+    card_product, card_univ, mul_right_comm]
   exact Nat.mul_le_mul_right _ h
 
 /-- A rare event for the second factor is rare for the pair. -/
 theorem card_filter_snd_mul_le {α β : Type*} [Fintype α] [Fintype β] (P : β → Prop)
     [DecidablePred P] {c N : ℕ} (h : #{b | P b} * c ≤ N) :
     #{p : α × β | P p.2} * c ≤ Fintype.card α * N := by
-  refine (Nat.mul_le_mul_right c (card_filter_snd_le P fun _ h => h)).trans ?_
-  rw [mul_assoc]
+  rw [show ({p : α × β | P p.2} : Finset _) = univ ×ˢ ({b | P b} : Finset β) by ext; simp,
+    card_product, card_univ, mul_assoc]
   exact Nat.mul_le_mul_left _ h
 
 /-- **Linearly robust random pairs**: the matrices have full rank, the four codes are
