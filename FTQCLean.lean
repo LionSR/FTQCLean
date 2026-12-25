@@ -1850,3 +1850,4 @@ import FTQCLean.FT.VerifiedCat.OctagonCut
 import FTQCLean.FT.Counting.ToricDKLP
 import FTQCLean.FT.Lake.TwoDInf
 import FTQCLean.Quantum.BoundMagicQudit.Main
+import FTQCLean.FT.VerifiedCat.OctagonCutDetect

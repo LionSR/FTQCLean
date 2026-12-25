@@ -100,8 +100,10 @@ and none of this has been refereed.
    at every distance (a check touching at most `R` data qubits needs no more than `R` rounds); the
    logical check still uses `2k + 1` rounds. `VerifiedCat.comb_cut`: for the path-grown comb check
    with `R` rounds there are `R + 1` faults leaving `U X U†` on a nonempty proper part of the data,
-   so its fault distance in the operator sense is at most `R + 1`; that this error is harmful after
-   projection onto the code is not proved. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
+   so the check of `M` alone has fault distance at most `R + 1` in the operator sense; but
+   `VerifiedCat.comb_cut_detected`: that error anticommutes with a `Z` check of the code, so it is
+   detected by the next round, and the bound says nothing about the whole protocol. Whether a round
+   with a constant number of repetitions of the check of `M` keeps fault distance `2k + 1` is open. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
    with certainty (summed over all accepted readout strings), and noisy rounds whose branches
    contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
    exact location counts this gives the standard `(1-p)^{O(k³)}` per round, not derived from a
