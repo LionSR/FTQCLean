@@ -266,3 +266,51 @@ no interval certificate has been run.
 
 Total: about 2400–3700 more lines, over several sessions. Plausibility: perhaps 55–65%, with
 the risk in the thin `t` band at the split.
+
+## Handover: what the long range must prove
+
+The long range is assigned to another session. This section lists what it must prove and every
+number measured here. Scripts: `qhb/qutrit_bridge/long.py`, `long2.py`; functions in
+`qhb/qudit_q34.py`.
+
+**Target.** With `c = 8` (`q = 3`), `n₀(t) = ⌈1 + 373t/84⌉`, i.e. `84(n − 1) ≥ 373t`
+(Zhang–Chen eq. (8)): for every `t ≥ 1`, `n ≥ n₀(t)` and `1 ≤ s ≤ 2t`, prove the crude
+inequality `V_t(n) B₈(t, n, s) ≤ L_t(s)²`, the `hpoly` of `QCode.quditHammingBound_of_crude`.
+With it, `quditHammingBound_of_crude` gives `K V_t(n) ≤ 3ⁿ` on the long range. Monotonicity in
+`n` must start from `n₀(t)`, not from `4t + 1`.
+
+**Lemma 3 with `β = 3`** (`B = 6`, `QuditLloyd.kpc_ratioB`). The hypothesis
+`(B − 2) H⁶_{t−1} ≥ 2(t − 1)(2c + B)` at the worst corner `s = 2t` reads
+`4(16n − 60t + 22) ≥ 44(t − 1)`, i.e. `n ≥ (284t − 132)/64 = 4.4375t − 2.06`.
+- It holds for every `n ≥ n₀(t) ≥ 4.4405t + 1`, with slack about `0.003t + 3`: thin, but exact.
+- `H⁶_t > 0` holds with room.
+- As a rate, the `t`-coefficient of the bracket at `ν = 373/84` is `+0.048` (`β = 3`) and `+0.08`
+  (`β = 25/8`, not an integer `B`).
+- Checked exactly, no failure: `P_k > 0`, `u_s ≤ ū_s`, `(c+1)ū_s < 1` for `t ≤ 40`, every `s`, at
+  `n = n₀(t)`.
+- `QuditLloyd.hyps6` is written for `c ≥ 15`, `n ≥ 4t + 1`. A `c = 8`, `n ≥ n₀(t)` version is
+  needed.
+
+**The step (S) `B(s+1) ≤ ρ_s B(s)`, `ρ_s = fac(s)²`, `β = 3`.**
+- It **fails at `s = 1`**, by the ratio `B(2)/(ρ₁B(1)) = 1.012, 1.035, 1.035, 1.041` at
+  `t = 10, 20, 30, 40`, presumably rising slowly with `t`. It holds at `t = 2, 5`.
+- It holds for every `s ≥ 2`, `t ≤ 40`.
+- The first step must be absorbed: `E(1) = V B(1)/L(1)² = 0.366, 0.396, 0.426, 0.443, 0.444,
+  0.448` at `t = 2, 5, 10, 20, 30, 40`. So an `s = 1` bound `V B(1) ≤ γ L(1)²` with, say,
+  `γ = 0.9` suffices, together with a chain variant whose first factor is `fac(1)²/γ`. The present
+  `QuditChain.vol_mul_Bq_one` gives only `γ = 1`, and `crude_of_factors` has no slot for `γ`.
+
+**Condition (*) for `s ≥ 2`**, with the fractional neighbour-sum `θ` of `qhb_qudit_uniform.md` §8,
+**exact** `R₂`, `κ = c(2n − 2t − s − 1)/(2t − s)`, `β = 25/8` in the script, `β = 3` gives about the same: minimum margin
+`ρ − rhs = 0.084, 0.065, 0.065, 0.064` at `t = 10, 20, 40, 60`, `n = n₀(t)`. Not measured:
+- the uniform-`μ` and per-cell versions used in `Cert4.lean` (at `d = 4` these cost
+  `0.088 → 0.022 → 0.043`);
+- a `t`-uniform interval survey;
+- `n > n₀(t)`; monotonicity in `n` is expected, as at `d = 4`.
+
+**The crude inequality itself**, for comparison: `max_s V B/L²` at `n = n₀(t)` is
+`0.37 (t = 2), 0.40 (5), 0.43 (10), 0.47 (40, 60), 0.471 (100), 0.474 (160)`, always at `s = 1`
+or `2`.
+
+**Small `t`.** Zhang–Chen treat `t = 1` separately: `n ≥ 6`,
+`(8n − 17)² − 2(8n + 1) > 0` (SM, after (S159)).
