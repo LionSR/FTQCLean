@@ -1874,6 +1874,7 @@ import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
 import FTQCLean.ForMathlib.Symplectic.SpTwo
 import FTQCLean.ForMathlib.NumberTheory.ZsqrtdTwo
+import FTQCLean.ForMathlib.NumberTheory.HyperbolaSum
 import FTQCLean.ForMathlib.RingTheory.IdealDivisors
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
@@ -2700,6 +2701,7 @@ import FTQCLean.FT.Tower.CoherentReduction
 import FTQCLean.FT.Tower.SelectWiring
 import FTQCLean.FT.Tower.RawPreparation
 import FTQCLean.FT.Tower.PhaseCodeIterated
+import FTQCLean.FT.Tower.DefectPush
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -3020,6 +3022,19 @@ import FTQCLean.FT.Threshold.AGP.CSSExRecCut
 import FTQCLean.FT.Threshold.AGP.CSSExRecPSFT
 import FTQCLean.FT.Threshold.AGP.CSSExRecCount
 import FTQCLean.FT.Threshold.AGP.CSSExRecLevel
+import FTQCLean.FT.Threshold.AGP.GridSweep
+import FTQCLean.FT.Threshold.AGP.GridGadgets
+import FTQCLean.FT.Threshold.AGP.GridDecoder
+import FTQCLean.FT.Threshold.AGP.GridCompile
+import FTQCLean.FT.Threshold.AGP.GridRun
+import FTQCLean.FT.Threshold.AGP.GridTrack
+import FTQCLean.FT.Threshold.AGP.GridLevel
+import FTQCLean.FT.Threshold.AGP.GridCountData
+import FTQCLean.FT.Threshold.AGP.GridCountRows
+import FTQCLean.FT.Threshold.AGP.GridCount
+import FTQCLean.FT.Threshold.AGP.GridPlaces
+import FTQCLean.FT.Threshold.AGP.GridLoads
+import FTQCLean.FT.Threshold.AGP.GridRate
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
@@ -3044,6 +3059,9 @@ import FTQCLean.FT.Threshold.LocallyCorrelatedNoise
 import FTQCLean.FT.Threshold.PostSelC4.ExRec
 import FTQCLean.FT.Threshold.PostSelC4.Count
 import FTQCLean.FT.Threshold.PostSelC4.Recursion
+import FTQCLean.FT.Threshold.PostSelC4.Threshold
+import FTQCLean.FT.Threshold.PairsByPlace
+import FTQCLean.FT.Threshold.PostselectedClusters
 import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
@@ -3252,6 +3270,8 @@ import FTQCLean.FT.Synthesis.ZOmegaEuclid
 import FTQCLean.FT.Synthesis.MultiQubit
 import FTQCLean.FT.Synthesis.Kloosterman.Embedding
 import FTQCLean.FT.Synthesis.Kloosterman.DivisorSum
+import FTQCLean.FT.Synthesis.Kloosterman.SplittingLaw
+import FTQCLean.FT.Synthesis.Kloosterman.LValue
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.Generic.KitBase
@@ -3515,6 +3535,7 @@ import FTQCLean.FT.Generic.KitHamiltonianCollective
 import FTQCLean.FT.Generic.KitStabCollective
 import FTQCLean.FT.Generic.KitStabAdaptCut
 import FTQCLean.FT.Generic.KitStabAdaptPure
+import FTQCLean.FT.Generic.KitStabAdaptSupp
 import FTQCLean.FT.ExRec.BlockOperators
 import FTQCLean.FT.ExRec.LayoutFaults
 import FTQCLean.FT.ExRec.CodeBlocks

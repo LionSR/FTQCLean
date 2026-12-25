@@ -40,9 +40,10 @@ of `FTQCLean.FT.Threshold.PostSelC4.ExRec` give.
 **Scope restriction (arithmetic of the recursion):** this file proves the convergence of the
 recursion. That `ε⁽ᵏ⁾` bounds the failure probability of a level-`k` exRec conditioned on global
 acceptance is AGP-PS's level reduction for locally correlated stochastic noise (AGP-PS §§4–8),
-which is not formalized here. The recursion and the counts are recorded in
-`docs/paper-gaps/postselection_c4_counts.tex`, the noise model in
-`docs/paper-gaps/postselection_noise_model.tex`.
+which the source does not establish for `k ≥ 2`; the repaired argument, started at `ε / (1 - ε)`,
+is `FTQCLean.FT.Threshold.PostSelC4.Threshold`, under the hypotheses recorded there. The recursion,
+the counts and the gap are recorded in `docs/paper-gaps/postselection_c4_counts.tex`, the noise
+model in `docs/paper-gaps/postselection_noise_model.tex`.
 
 ## Main statements
 
@@ -409,8 +410,9 @@ theorem recErr_le {ε : ℝ} (hε0 : 0 ≤ ε) (hε : ε ≤ 47 / 50000) (k : �
 probability of a level-`k` exRec tends to `0`. The counts are the numbers of malignant pairs of
 the full and the contracted `CNOT` exRec (`PostSelC4.malCount`).
 
-**Scope restriction (arithmetic of the recursion):** the level reduction that makes `ε⁽ᵏ⁾` a bound
-on failure probabilities is not formalized; see `docs/paper-gaps/postselection_c4_counts.tex`. -/
+**Scope restriction (arithmetic of the recursion):** this is the arithmetic only; the bound on
+failure probabilities is `PostSelC4.sum_accWeight_le_errBound`, under the hypotheses recorded
+there; see `docs/paper-gaps/postselection_c4_counts.tex`. -/
 theorem tendsto_recErr {ε : ℝ} (hε0 : 0 ≤ ε) (hε : ε ≤ 47 / 50000) :
     Tendsto (fun k => (recErr (malCount false allNotions) (malCount false correctness)
       (malCount true allNotions) (malCount true correctness) ε k).1) atTop (𝓝 0) := by

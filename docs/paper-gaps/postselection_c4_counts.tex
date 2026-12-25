@@ -53,6 +53,17 @@ input errors in mode B) did not give the source's values either. The source list
 pairs nor its program, so the difference could not be located. The formalization uses the counts
 that the gadgets give.
 
+The layout was compared with the source's figures. The error detections agree with Fig.~14 (in a
+zED the block $A_1$ is $|{+}\rangle_L|0\rangle_T$, $A_2$ is $|0\rangle_L|{+}\rangle_T$, the transversal
+CNOT goes from $A_1$ to $A_2$, the data is the control of the Bell measurement and is measured in
+the $X$ basis, $A_1$ in the $Z$ basis; a pED is the same with the blocks exchanged), and so do the
+encoders of Fig.~12, the $16+12$ locations of \S12.1.2 with no rests, the leading zEDs and trailing
+pEDs of Fig.~21, and the point of comparison: correctness is read on the output of the gate, whose
+gauge qubit is in $|{+}\rangle_T$, with the decoder of Fig.~22(a), the trailing error detections
+serving only for postselection, as in the definition of correctness in \S5. Restricting the notions
+does not give the source's values either: without BA the full count is $1376$, without AB or BA the
+count for correctness stays $758$.
+
 \section{The recursion}
 
 Eq.~(55) as printed has the factor $\gamma'^4$ in its cubic term, as eq.~(40) has $\gamma^d$ with
@@ -65,6 +76,85 @@ cubic term lacks the factor $\gamma'^4$; that recursion converges up to about $1
 $1.04\times 10^{-3}$ nor ``at least $10^{-3}$'' follows from the recursion as printed, with either
 set of counts. Dropping the factor would need an argument that the source does not give.
 
+\section{The level reduction in the source}
+
+The recursion is meant to bound, at every level $k$, the probability that a $k$-exRec is bad
+conditioned on acceptance by every error detection. The source proves this at level one (Lemmas
+3--6) and then repeats the argument (\S8, Lemma~7). The repetition is not justified.
+
+Lemma~4 rests on eq.~(10) and eq.~(11). With $K$ the minimal sealed cluster containing the bad
+exRecs, eq.~(10) replaces global acceptance by local acceptance, which needs the faults inside and
+outside $K$ to be independent; eq.~(11) bounds $\Pr(K\text{ very good}\wedge\text{local
+acceptance})\ge(1-\varepsilon)^{|K|}$, which needs ``no fault in $K$'' to have probability
+$(1-\varepsilon)^{|K|}$ and to imply acceptance. Both hold at level one because the bad
+$0$-locations are independent with probability $\varepsilon$, which is the reason \S4.2 builds
+independence into the noise model. Lemma~6 shows only that the bad $1$-exRecs, conditioned on
+acceptance, satisfy $\Pr(I_r\text{ bad}\mid\text{acceptance})\le(\varepsilon^{(1)})^r$, and \S8 says
+as much. Yet \S8 calls the reduced circuit subject to locally correlated stochastic noise of
+strength $\varepsilon^{(1)}$, whose definition requires independent bad locations, and applies
+Lemma~4 to it. At level two neither step is available: the bad $1$-exRecs are not independent given
+level-one acceptance, so eq.~(10) has no justification, and ``no bad $1$-exRec in $K$'' does not
+imply acceptance, because a good $1$-exRec with one fault can be rejected, so eq.~(11) has none
+either. The source gives no other argument. So eq.~(55) is not established for $k\ge2$ by the
+source.
+
+\section{A repaired argument}
+
+The argument below keeps the source's counting and its isolation property, and avoids any
+assumption on the distribution of bad locations above level zero. Acceptance means acceptance by
+every error detection at every level up to $k$. Let $B$ be the set of bad $0$-locations,
+independent with probability $\varepsilon<1$, $a(B)$ the probability of acceptance given $B$, and
+$\rho=\varepsilon/(1-\varepsilon)$.
+
+\paragraph{Peeling.} Let $E$ be an event of $B$, and assign to each $B\in E$ a part $p(B)\subseteq B$
+such that $a(B)\le a(B\setminus p(B))$. Then
+\[
+  \Pr(E\mid\text{acceptance})\le\sum_{p}\rho^{|p|},
+\]
+the sum over the possible parts. Indeed $\Pr(B)=\rho^{|p|}\Pr(B\setminus p)$ for $p\subseteq B$, so
+$\Pr(E\wedge\text{acceptance})=\sum_{B\in E}\Pr(B)\,a(B)\le\sum_p\rho^{|p|}\sum_{B:\,p(B)=p}
+\Pr(B\setminus p)\,a(B\setminus p)\le\sum_p\rho^{|p|}\Pr(\text{acceptance})$, the map
+$B\mapsto B\setminus p$ being injective on $\{B: p(B)=p\}$. Nothing is used about the bad locations of
+higher levels.
+
+\paragraph{The part.} For the event that the $k$-exRecs of a set $I$ are bad, $p(B)$ is the set of
+faults of the cluster hierarchy joined to $I$: the sealed level-$k$ clusters that contain $I$,
+together with the sealed level-$(k-1)$ clusters whose bad $(k-1)$-locations they contain, and so on
+down to level one. The source's reasons for eqs.~(10)--(11), applied at every level, give
+$a(B)=a_p\,a(B\setminus p)$ with $a_p\le1$: the edges of a sealed cluster are error detections
+without bad locations of the level below, which, being of depth at least two, pass neither
+syndrome information nor messages, and a cluster from which all faults are removed is accepted.
+Two points need care. The carving of \S6.2 decides whether a pre-bad exRec is bad from the exRecs
+that follow it, which may lie beyond a very good error detection, in another minimal sealed
+cluster; the carving is therefore done within each minimal sealed cluster, so that badness depends
+only on the faults inside it (across a very good error detection no fault is shared, so a pre-bad
+exRec before it can be declared bad on its own). And a cluster of level $j$ must not cross a sealing
+error detection of level $j+1$; for an error detection of depth at least two this holds, because a
+chain of pre-bad exRecs through it contains a bad one.
+
+\paragraph{The recursion.} Write $S_j(J)$ for the possible parts of a set $J$ of bad $j$-locations,
+each marked as bad or as bad untruncated, and $\Lambda_j(\eta,\tilde\eta)$ for the bound
+$\sum_{p\in S_j(J)}\rho^{|p|}\le\eta^{|J_1|}\tilde\eta^{|J_2|}$, with $J_2$ the untruncated marks.
+$\Lambda_0(\rho,\rho)$ holds with $S_0(J)=\{J\}$. A level-$(j+1)$ hierarchy making the exRecs of $J'$
+bad has bad $j$-locations $C\cup X$, with $C$ a certificate (a malignant pair of untruncated bad
+locations or three bad locations in each exRec of $J'$, one bad location in each error detection by
+which the cluster grows) and $X$ any further bad $j$-locations in the interior $K$ of the cluster;
+its part is the disjoint union of a part in $S_j(C)$ and a part in $S_j(X)$. Hence
+\[
+  \sum_{p\in S_{j+1}(J')}\rho^{|p|}\le\sum_{(K,C)}\eta^{|C_1|}\tilde\eta^{|C_2|}
+  \sum_{X\subseteq K\setminus C}\eta^{|X|}=\sum_{(K,C)}\eta^{|C_1|}\tilde\eta^{|C_2|}
+  (1+\eta)^{|K\setminus C|}.
+\]
+This is the sum of Lemmas~4 and~5 and \S10 with $\varepsilon$ replaced by $\eta$, $\tilde\varepsilon$
+by $\tilde\eta$ and $(1-\varepsilon)^{-1}$ by $1+\eta\le(1-\eta)^{-1}$. So $\Lambda_{j+1}$ holds with
+the values of eq.~(40) at level one and eq.~(55) above, and by peeling
+\[
+  \Pr(I\text{ bad at level }k\mid\text{acceptance})\le\eta_k^{|I|},
+\]
+where $\eta_k$ is the printed recursion started from $\rho=\varepsilon/(1-\varepsilon)$ instead of
+$\varepsilon$. With the counts above it tends to $0$ for $\rho\le 9.4\times10^{-4}$, that is for
+$\varepsilon\le 47/50047\approx 9.39\times10^{-4}$.
+
 \section{The formalization}
 
 \leanid{PostSelC4.tendsto_recErr} proves that the printed recursion, with the counts above, tends
@@ -72,12 +162,32 @@ to $0$ for every $0\le\varepsilon\le 9.4\times 10^{-4}$, with explicit bounds at
 and halving from level $5$ on (\leanid{PostSelC4.recErr_le}). This is the best value these gadgets
 give with the printed recursion, to two digits.
 
-\textbf{Scope restriction.} The level reduction that makes $\varepsilon^{(k)}$ a bound on the
-failure probability of a level-$k$ exRec conditioned on acceptance by every error detection
-(carving of bad clusters, sealed clusters, Lemmas 1--7 and Theorem 1 of the source) is not
-formalized; the noise model it needs is stated as
-\leanid{AdvNoise.IsLocallyCorrelated}. Elimination: formalize the level reduction for that noise on
-\leanid{NoisyCircuit}, and compare the malignant pairs with the source's list if one becomes
-available.
+\leanid{FTQCLean.FT.Threshold.PostselectedClusters} formalizes the two steps of the repaired
+argument on \leanid{NoisyCircuit}, for any noise whose bad locations are independent with
+probability $\varepsilon$, as under locally correlated stochastic noise
+(\leanid{CSSTower.Circuit.IsLocallyCorrelated}, see the note \texttt{postselection\_noise\_model.tex}):
+peeling (\leanid{AdvNoise.sum_accWeight_le}), and the step from $\Lambda_j$ to
+$\Lambda_{j+1}$ (\leanid{PostselectedClusters.IsBounded.of_isCover}), where the splitting of the
+parts along clusters is \leanid{PostselectedClusters.IsCover}. In
+\leanid{FTQCLean.FT.Threshold.PostSelC4.Threshold} they run through the levels with the recursion
+and the counts above, started at $\rho$ (\leanid{PostSelC4.isBounded_errBound}): an event $E$ whose
+fault paths have parts among those of a set $J$ of level-$k$ requirements has
+$\Pr(E\wedge\text{acceptance})\le\eta_k^{|J|}\Pr(\text{acceptance})$
+(\leanid{PostSelC4.sum_accWeight_le_errBound}), and $\eta_{k+5}\le2^{-k}\cdot6.13\times10^{-4}$ for
+$\varepsilon\le47/50047$ (\leanid{PostSelC4.sum_accWeight_le_half_pow},
+\leanid{PostSelC4.tendsto_errBound}).
+
+\textbf{Scope restriction.} The concatenated circuit, its exRecs at each level and the event that
+they are bad are not constructed. The theorems hold for every event and every family of parts and
+of clusters satisfying three hypotheses, the inputs of the repaired argument: the isolation
+inequality $a(B)\le a(B\setminus p(B))$; the decomposition of each level-$(j+1)$ part into a
+certificate part and a remainder in a cluster interior; and the bound of the resulting sum over
+clusters by the terms of the recursion (the counting of Lemmas~4, 5 and \S10, Lemma~5 itself being
+\leanid{SimpleGraph.card_connectedFinset_mem_le}). The first is the content of the noise model and
+of the depth of the error detections, the other two of the gadgets and the carving
+(Lemmas~1--2 and \S6). Elimination: build the cluster hierarchy on \leanid{DagExRec.Wiring} and
+prove the counting from Lemma~5; derive the isolation inequality on the concatenated circuit from
+\leanid{CSSTower.Circuit.IsLocallyCorrelated}; compare the malignant pairs with the source's list
+if one becomes available.
 
 \end{document}
