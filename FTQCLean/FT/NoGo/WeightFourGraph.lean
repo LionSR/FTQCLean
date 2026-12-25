@@ -13,10 +13,10 @@ The main theorem is `WeightFour.sq_le_of_graph`; see its docstring for the hypot
 relation to the conjecture of Wei, Han, He, Li and Liu (arXiv:2601.19848) that every code with
 generators of weight at most `4` has `d = O(√n)`.
 
-The qubits are the edges of a multigraph of degree at most `4`. A breadth-first search from a vertex
-`o` has spheres that grow by at most `4` per step when, at every vertex with at least three edges,
-every edge is linked to two others (`card_sphere_succ_le`); the level lemma `StabCode.exists_level_card_ge` turns this into a
-distance bound.
+The qubits are the edges of a multigraph of degree at most `4`. A breadth-first search from a
+vertex `o` has spheres that grow by at most `4` per step when, at every vertex with at least three
+edges, every edge is linked to two others (`card_sphere_succ_le`); the level lemma
+`StabCode.exists_level_card_ge` turns this into a distance bound.
 -/
 
 open Finset
