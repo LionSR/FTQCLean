@@ -138,3 +138,145 @@ the retarded response `G_ret`.
     exRecs of `FT/Tower/AGP` it is `35235`, but those are a different tower.
 - **Assessment.** Bounded (several hundred lines if the semantic pairs can be reused), but the gain is
   modest.
+
+## The mixed recursion: paper attempt (in progress, not complete)
+
+### Noise and statement aimed at
+- **Field.** A classical Gaussian field `φ` on space-time with the multiscale covariance of
+  `gaussian_memory` (correlations as slow as `r^{-2δ}`, any `δ > 0`). It acts at location `l` by
+  the unitary `exp(-i φ(l) Z)`.
+- **Coherent terms.** Deterministic coherent one- and two-location terms (the commutator part) with
+  a summable sum of norms per location, as in `pair_memory` (`α > D`).
+- **Goal.** The averaged state of the corrected data has trace distance `≤ C T L² exp(-c L^κ)` to the
+  encoded state.
+
+### Observation 1: the twirl is not needed
+- For a fixed realization `ζ` of the field, the field's action is a product of one-location unitaries
+  with `‖U_l - cos φ(l)‖ ≤ |φ(l)|`. That is coherent local noise with location rates `|φ(l)|`, which
+  the amplitude machinery (`traceDistance_le_of_amplitudes`) accepts.
+- The average over `ζ` is taken last, by joint convexity of the trace distance:
+  `d(ψ, E_ζ ρ_ζ) ≤ E_ζ min(1, 3 ε(ζ))`.
+- So the Pauli twirl that `gaussian_memory` assumes (`sin² φ` as a probability) is **not needed**
+  in an amplitude proof. The price: the small-field condition is on `|φ| ≤ η` (amplitude) instead
+  of `φ² ≤ η²`, which only changes `λ`.
+- **What the twirl means physically,** if it is kept: random Pauli frames, i.e. randomized
+  compiling, that turn each rotation into a Pauli mixture. It is an assumption on the control, not a
+  consequence of the bath.
+
+### Observation 2: the deterministic part is available
+- Forced faults are `F(ζ) = {l : |φ(l)| > η} ⊆ ∪_i H_i(l)`, the causes of step 1 of
+  `gaussian_memory`. On the other locations the rate is uniform, `q = η + (pair sum)`.
+- `badAt_of_rest` and `restores_of_no_badAt` (`ScaleEvents.lean`) take **arbitrary** causes `H i l`
+  on any configuration space. Take `x = (ζ, Φ)` and the causes
+  `H_i(l) = field cause H^f_i(l)(ζ) ∨ (l lies in a Kotecký–Preiss cluster of Φ of size in [2^i, 2^{i+1}))`.
+- Every faulty location has a cause. So **failure implies a witness tree** (`badAt_{m+1}` or a high
+  cause) whose leaves are field causes or coherent clusters.
+
+### Observation 3: the obstruction
+- To use `traceDistance_le_of_amplitudes` one needs, for fixed `ζ`, an **expansion** (`Expands`) of
+  the bad event in `Φ` with weight `ε(ζ)`, and then `E_ζ ε(ζ)` small.
+- Signed expansions do not satisfy the union bound (`SignedNoise.lean`). The library's replacement,
+  `expands_cluster`, handles "some **single** cluster belongs to `Y`".
+- A witness tree can contain **several distinct** coherent clusters, linked through field structures
+  of `ζ`.
+- Dropping all but one cluster loses the smallness of the others, and the count of trees is then not
+  compensated.
+- Merging linked clusters into `ζ`-dependent super-polymers keeps a single-cluster form. But the
+  Kotecký–Preiss condition `Σ_{T ≁ S} w(T) ≤ a|S|` then fails near large field structures, which
+  occur with positive density at every scale up to `L`.
+
+**Missing lemma (multiscale signed cluster expansion).** For fixed `ζ`, the event "some tuple of
+pairwise far clusters of `Φ` belongs to `𝒴_ζ`" has an expansion of weight
+`≤ exp(Σ_{𝒮 ∈ 𝒴_ζ} Π_{S ∈ 𝒮} w(S)) - 1`. With it, `E_ζ` of the weight follows the recursion of
+`prob_badAt_le`:
+- field leaves are independent on disjoint regions;
+- coherent leaves of scale `i` weigh at most `(c q)^{2^i} ≤ 2^{-42i-90} exp(-A β^i)` for small `q`.
+
+I have not proved the missing lemma. It is a Kotecký–Preiss expansion for a hard-core gas of
+*tuples*, whose compatibility depends on `ζ`. The single-cluster proof does not extend by a simple
+argument, because products of expansions of overlapping events lose weight.
+
+### Status
+- The architecture is complete except for the missing lemma.
+- I have asked the local-decoders session whether they have a tuple or multiscale version of
+  `expands_cluster`, or a reason it fails.
+- No line estimate is honest before that lemma is settled. Given the lemma, the Lean work would be:
+  - generalizing `traceDistance_le_of_amplitudes` to rates on a subset `V`;
+  - the conditional-on-field amplitude bound for one-location unitaries plus pair terms;
+  - the causes and the witness trees, reusing `ScaleEvents`;
+  - the `E_ζ` recursion;
+  - assembly.
+
+  That is about 1500–2500 lines, plus the lemma itself, unknown.
+
+### Route B: the box hierarchy avoids the tuples
+
+`general_channel_memory` (`ChannelMemory.lean`) proves a memory for coherent noise without
+Kotecký–Preiss. It uses boxes of a fixed grid, with growth `128^20` per level:
+- `IsBad k b Φ`: a box is bad if two distinct children are bad;
+- `expands_isBad`: the bad indicator has an expansion of weight `δ^{2^k}`.
+
+That recursion uses only products over **disjoint** boxes (`Expands.mul`) and the two-of-many
+expansion (`expands_two`), so it mixes with field causes.
+
+**Definitions** (fixed field `ζ`; `F(ζ)` the forced faults, `Φ` the coherent fault path on the
+other locations, rate `q`):
+- `FieldBad_k(b)(ζ)`: the forced faults alone make `b` bad in the modified hierarchy below. This
+  depends on `ζ` only.
+- `Bad_0(b) = (F(ζ) ∪ Φ) ∩ cell b ≠ ∅`.
+- `Bad_{k+1}(b)`: two **non-adjacent** children of `b` are `Bad_k`, or a field cause of a scale in
+  `(20k, 20(k+1)]` lies within one box of `b`.
+
+**Expansion for fixed `ζ`.**
+- If `FieldBad_k(b)(ζ)`, use the constant expansion `1 = ind(∅ ⊆ Φ)`, with weight `1`.
+- Otherwise build the expansion recursively. Level 0 has weight `≤ (1+q)^{n₀} - 1`. Level `k+1`
+  is the two-of-many over non-adjacent children with unequal weights, a small generalization of
+  `expands_two`, which gives weight `w_{k+1}(b) ≤ (Π_c (1 + w_k(c)) - 1)²`.
+- If `b` is not `FieldBad`, no two non-adjacent children are `FieldBad`. So in `Π_c (1 + w_c)` at most a bounded number of factors are `2`, and the others
+  are small.
+
+**Average over the field.**
+- Write `a_k = sup_b E_ζ w_k(b)` and `f_k = sup_b P(FieldBad_k(b))`.
+- Non-adjacent children depend on disjoint field variables: the causes of scale `≤ 20k` have range
+  `≤ 128^{20k}/4`, which is below the child box side. So expectations of products factor, and
+  ```
+  a_{k+1} ≤ p_{k+1} + C n² (a_k² + f_k a_k),     f_{k+1} ≤ p_{k+1} + C n² f_k²,
+  ```
+  where `p_{k+1}` is the probability of a field cause of scale in `(20k, 20(k+1)]` near `b`, and `n`
+  the number of children (`≈ 128^{60}`, as in the channel memory).
+- The Gaussian tails give `p_k ≤ exp(-X ρ^k)` with `ρ = min(128^{20δ}, 3/2)`. So for small `λ`
+  and small `q`, both recursions give `a_k, f_k ≤ exp(-c ρ^k)`, as in `prob_badAt_le`.
+
+**Deterministic part.**
+- If no top-level box is `Bad`, the faults `F(ζ) ∪ Φ` are hierarchical and the machine restores
+  the state. This is `ChannelMemory`'s argument via `BoxHierarchy.lean`, with two changes:
+  - the *non-adjacent* children condition, since two adjacent bad children form a blob of two child
+    boxes, still small against the parent at growth `128^20`;
+  - field causes of large scale treated as box badness at their level.
+- This needs checking against `BoxHierarchy.lean`, which I have not done.
+
+**Result shape.** For fixed `ζ` the trace distance is `≤ 3 Σ_b w_top(b)`, by
+`traceDistance_le_of_amplitudes` with rates on the unforced locations. Averaging gives
+`≤ 3 (T+1) L² · O(exp(-c L^{κ'}))`, with `κ' ≈ min(δ, 1/140)`-type exponents, as in the channel
+memory.
+
+**Still to check on paper.**
+1. The non-adjacent `BoxHierarchy` lemma.
+2. The amplitude local bound for fixed `ζ` with large one-location terms at forced locations, put
+   into the reference evolution. Pair terms touching a forced location: the AKP expansion
+   (`PeriodEvents.lean`) relative to a reference that is not ideal at forced locations.
+3. The constants.
+
+**Lean estimate (route B).**
+
+| part | lines |
+|---|---|
+| amplitude bound for fixed `ζ` with forced set | 400–700 |
+| `traceDistance_le_of_amplitudes` on a subset | ~100 |
+| mixed `IsBad` with non-adjacent children and its expansion | 300–500 |
+| deterministic hierarchy lemma (adapt `BoxHierarchy`) | 300–600 |
+| field and mixed expectation recursions | 400–600 |
+| assembly and averaging over `ζ` | ~300 |
+| **total** | **≈ 1800–2800** |
+
+The checkpoint at 600 lines would fall after parts 1–2, the amplitude bound and its interface.
