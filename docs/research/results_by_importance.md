@@ -1494,6 +1494,14 @@ and none of this has been refereed.
   coins (it may depend on the schedule), makes every minimum-weight correction leave a logical
   error (odd parity across every position of the plane) with probability `≥ 1 − ε`. Not in
   Lean: independent noise, other final decoders, the dual (`X`) errors.
+* DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
+  (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
+  extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
+  round) has a threshold under local stochastic Pauli noise on every location, by an exact
+  reduction to the library's `threshold_toomRule`; the CCZ step gives no kickback into the other
+  sector. Crude: the reduced rate is `κ p^{1/β}` (`κ = 338`, `β = 102`). The circuit is the one
+  simulated by Park–Maskara–Kalinowski–Lukin (2408.09524); no proof found. Not covered: non-Pauli
+  noise, DKLP's coin rule.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
