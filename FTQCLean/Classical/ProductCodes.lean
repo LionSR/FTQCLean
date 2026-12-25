@@ -77,6 +77,13 @@ theorem hammingNorm_eq_sum_rows (x : ι₁ × ι₂ → K) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Finset.card_filter]
 
+/-- `s` rows of weight at least `d` give weight at least `s d`. -/
+theorem card_mul_le_hammingNorm_of_rows {x : ι₁ × ι₂ → K} {s : Finset ι₁} {d : ℕ}
+    (h : ∀ i ∈ s, d ≤ hammingNorm (row x i)) : s.card * d ≤ hammingNorm x := by
+  rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
+  exact (Finset.card_nsmul_le_sum _ _ _ h).trans
+    (Finset.sum_le_sum_of_subset (Finset.subset_univ _))
+
 /-- The weight of `a ⊗ b` is the product of the weights. -/
 theorem hammingNorm_tensor (a : ι₁ → K) (b : ι₂ → K) :
     hammingNorm (tensor a b) = hammingNorm a * hammingNorm b := by
@@ -105,16 +112,8 @@ theorem mul_le_hammingNorm_of_mem_productCode {C₁ : LinearCode K ι₁} {C₂ 
   obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hx0
   have hcol : col x j₀ ≠ 0 := fun h => hij (congrFun h i₀)
   have hR := h₁ _ (hx.2 j₀) hcol
-  rw [hammingNorm_eq_sum_rows]
-  calc d₁ * d₂ ≤ hammingNorm (col x j₀) * d₂ := Nat.mul_le_mul_right _ hR
-    _ = ∑ i ∈ {i | col x j₀ i ≠ 0}, d₂ := by
-        rw [Finset.sum_const, smul_eq_mul]; rfl
-    _ ≤ ∑ i ∈ {i | col x j₀ i ≠ 0}, hammingNorm (row x i) := by
-        refine Finset.sum_le_sum fun i hi => h₂ _ (hx.1 i) ?_
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact fun h => hi (congrFun h j₀)
-    _ ≤ ∑ i, hammingNorm (row x i) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ => Nat.zero_le _
+  exact (Nat.mul_le_mul_right _ hR).trans <| card_mul_le_hammingNorm_of_rows fun i hi =>
+    h₂ _ (hx.1 i) fun h => (Finset.mem_filter.1 hi).2 (congrFun h j₀)
 
 /-- The distance of `C₁ ⊗ C₂` is the product of the distances, for nonzero codes. -/
 theorem minDist_productCode (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) (h₁ : C₁ ≠ ⊥)
