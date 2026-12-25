@@ -1471,7 +1471,7 @@ same spins, so the causes are not independent and `prob_badAt_le` cannot be used
   `X^κ ψ` with a random `κ` that the outcomes determine up to stabilizers and logical operators. Together with the vertex operators this gives all `η`, except for the four logical classes. So for **one** round
   of noise with an ideal syndrome measurement, and random plaquette outcomes, the bound holds with a factor 4 and without active frames. For many rounds `κ` stays the
   same. With an ideal round after every noisy round, the argument of Proposition 1 in Statement 29 gives `2 T √b`, `b` the bound for one round.
-* *All plaquette outcomes `+1` and no frames:* open. Errors that differ by a cycle interfere.
+* *All plaquette outcomes `+1` and no frames:* open, because errors that differ by a cycle interfere. The syndrome is under control (Statement 33).
 
 **Limits.** One idle period in each round, commuting `ZZ` terms, no coupling to ancillas and no environment. The frames are applied without errors that depend on them.
 The average is over the frames; for a Pauli channel this is the actual channel if the frames are forgotten. That the memory fails for `α < 1` is not proved.
@@ -1511,6 +1511,82 @@ referee checked (E) for `n = 12` on 446835 sets (largest root ratio `0.397`) and
 
 **Literature.** Three searches. Pauli twirling and randomized compiling are standard (for example arXiv:2306.13752, 2303.06846). We found no theorem on long-range `ZZ` crosstalk with
 random frames, and no critical `α`. Citation indexes could not be reached.
+
+## Statement 33 (the uniform long-range `ZZ` interaction without frames, on paper only)
+
+**Question.** The interaction of Statement 32 with `1 < α ≤ 2`, all plaquette outcomes `+1` and no random frames. Do the amplitudes add up and destroy the memory, or is `α > D` of
+Aharonov, Kitaev and Preskill all that can be proved?
+
+**Answer.** Neither is shown. For one period of the interaction on an exact code state:
+
+1. The **syndrome** is as good as with random frames, for every `α > 1` (Proposition 1, proved below on paper).
+2. We found **no counterexample**. The mechanism of `power_law_no_memory` needs qubits in a known state, and the data qubits in a code state do not give it.
+3. The **phases between the logical classes** are open. A proof needs a bound for them; a counterexample must be there.
+
+So `α > D` is sharp for the class of all pair Hamiltonians of the circuit, with ancillas (`power_law_no_memory`). For `ZZ` terms between data qubits only, nothing here shows that it is necessary.
+
+**Why the fields do not add up.** In the `Z` basis a code state with fixed plaquette outcomes and a fixed logical class has `z_e = τ_e s_v s_w` for the edge `e = vw`, with fixed signs `τ` and
+**independent uniform** signs `s_v` of the vertices. So the code state is its own random frame, but only for the vertices and not for every edge. The mean of `z_a z_b` is 0 for `a ≠ b`
+(for `L ≥ 3`), also if all couplings have the same sign.
+
+**Proposition 1.** Let `J` be any real couplings, `U = exp(-i ∑_{a<b} J_{ab} Z_a Z_b)`, and `ψ` a normalized code state, or `X^κ ψ`. Let `V` be a set of `n` vertices, no two of them
+adjacent, `δv` the four edges at `v`, `S = ⋃_{v∈V} δv`. Put `C_{aa'} = ∑_b |J_{ab}| |J_{a'b}|` and
+
+`ρ = 2 max_{v∈V} ∑_{v'∈V} max_{a∈δv, a'∈δv'} C_{aa'}`, `κ = max_{v∈V} ∑_{v'∈V, v'≠v} ∑_{a∈δv, a'∈δv'} |J_{aa'}|`, `x² = max(32 e ρ, κ)`.
+
+If `x² ≤ 1`, the probability that all vertex checks in `V` have the outcome `-1` in the state `U ψ` is at most `(e x²)^n`.
+
+*Proof.*
+
+1. The vertex operator `X_v` fixes `ψ` and flips `s_v`. So the projection of `Uψ` to the outcomes `-1` on `V` is `(Δ_V f) ψ`, where `f = exp(-iH(s))` and `Δ_V f` is the part of `f` that is odd in every
+   `s_v`, `v ∈ V`. In each logical class `s` is uniform, so the probability is at most the maximum over the classes of `E_s |Δ_V f|²`.
+2. Two edges at the same `v` have `z_a z_{a'}` without `s_v`. So `H = H₀ + ∑_{v∈V} s_v g_v + ∑_{v<v'∈V} s_v s_{v'} K_{vv'}`, up to pairs inside one star, which are part of `H₀`. Here `g_v` and `K_{vv'}` depend only on the
+   `s_u`, `u ∉ V`, `∑_{v'} |K_{vv'}| ≤ κ`, and `|g_v| ≤ ∑_{a∈δv} |h_a|` with `h_a = ∑_{b∉S} J_{ab} z_b`. For fixed `s_u`, `u ∉ V`, step 2 of Statement 32 gives
+   `|Δ_V f| ≤ ∑_F ∏_{vv'∈F} |K_{vv'}| ∏_{v: deg_F(v) even} |g_v|`.
+3. *Exponential moments.* The edges of the torus are a union of four disjoint sets without cycles: the horizontal edges outside one column, the vertical edges outside one row, and the two rests.
+   For a set without cycles, also without the cycles around the torus, the signs `z_b` are independent and uniform. By Hölder's inequality with the exponents 4,
+   `E exp(∑_b m_b z_b) ≤ exp(2 ∑_b m_b²)` for all real `m`.
+4. Let `A ⊆ V` and choose `a(v) ∈ δv` for `v ∈ A`. Use `y² ≤ 2 cosh y` with `y = h/√ρ`, and 3 with `m_b = ∑_v ± J_{a(v)b}/√ρ`. Here `∑_b m_b² ≤ #A · (ρ/2)/ρ = #A/2`, so
+   `E ∏_{v∈A} h_{a(v)}² ≤ ρ^(#A) 2^(#A) e^(#A) = (2 e ρ)^(#A)`. With `g_v² ≤ 4 ∑_{a∈δv} h_a²` this gives `E ∏_{v∈A} g_v² ≤ (32 e ρ)^(#A)`.
+5. The triangle inequality in `L²` and step 4 of Statement 32 give `x^n e^(n/2)` for the norm. ∎
+
+*Use.* For the sparse sets of the tree argument in Statement 32, `ρ` and `κ` are of order `λ` uniformly in `L` for every `α > 1`. The outcomes of the vertex checks are classical random variables,
+so the union bound over the trees is allowed. With probability `1 - L² exp(-c L^β)` the syndrome consists of small, isolated clusters on all scales. The proof uses only that the qubits are a
+union of a bounded number of sets that contain no `Z` type stabilizer and no `Z` type logical operator, and that every check has a bounded size, so it is not special to the toric code.
+
+**What is missing.** Let `D` be the syndrome and `R(D)` the correction. In the logical class `τ` the amplitude is `c_D^τ = E_s [f(τs) ∏_{e∈R(D)} z_e]`. The memory works if
+`∑_D |c_D^τ - c_D^0|²` is small. The difference is twice the sum of the amplitudes of all `Z` error sets in the wrong homology class.
+
+* With random frames these sets do not interfere, and each of them contains a tree. Without frames their amplitudes are added first. The number of the sets that differ by contractible cycles is
+  exponential in `L²`, and the gain from the trees is only `exp(-c L^β)`. So the Cauchy-Schwarz inequality is not enough.
+* The inclusion and exclusion over fault paths (Aharonov, Kitaev and Preskill; `SignedNoise` here) needs sums of absolute values, that is `∑_b |J_{ab}|`, and this diverges for `α ≤ 2`.
+* The operators that select "`E` contains `S`" act on functions of all `z_e`. In the norm of the code states, which sees only `z_e = τ_e s_v s_w`, products of their complements are not contractions.
+* In perturbation theory the difference needs at least `L/2` couplings around the torus. This is a reason to expect that the memory works, not a proof, because the series does not converge absolutely.
+
+**Many sectors are good.** By Statement 32 the average over all plaquette outcomes has the bound `4 b`, `b` the bound with frames. So at most a fraction `√(4b)` of the outcome patterns `κ` has an infidelity above `√(4b)`. If
+the plaquettes are measured once in a product state, no active frame is needed for one round. A counterexample would be about exceptional patterns, for example all `+1`.
+
+**Exact numbers.** Uniform couplings `J_{ab} = λ (1+d)^(-α)`, one period, exact code state, ideal syndrome and the best correction. The table has the infidelity `1 - F_e` for all plaquettes `+1`; in brackets the mean
+over 12 random patterns.
+
+| `α` | `λ` | `L = 3` | `L = 4` | `L = 5` |
+|---|---|---|---|---|
+| 3 | 0.05 | 2.1e-4 (2.6e-5) | 9.9e-4 (7.0e-4) | 6.9e-6 |
+| 1.5 | 0.02 | 1.7e-4 (2.5e-5) | 1.3e-3 (9.9e-4) | 2.5e-5 |
+| 1.5 | 0.05 | 5.3e-3 (9.0e-4) | 1.6e-2 (8.1e-3) | 2.8e-3 |
+| 1 | 0.02 | 5.9e-4 (8.9e-5) | 3.4e-3 (2.3e-3) | 2.6e-4 |
+| 1 | 0.05 | 1.4e-2 (3.1e-3) | 3.9e-2 (2.1e-2) | 1.3e-2 |
+
+The sector `+1` is worse than the average, by a factor between 1.3 and 9 for these values. From `L = 3` to `L = 5` the infidelity decreases for `α = 1.5`, and for `α = 1`, `λ = 0.05` it hardly changes. These sizes are too small for a conclusion about large `L`. The estimate of
+Proposition 1 was compared with exact probabilities for `L = 4`, equal and random signs, `α ∈ {1.1, 1.5, 2}`: it held for all 13320 pairs of a set and couplings with `x² ≤ 1`. The largest value of `(P / bound)^(1/n)` was 0.13.
+
+**Limits.** One period on an exact code state. After an ideal round the state is again a code state, so Proposition 1 can be used in each round if ideal rounds are between the noisy ones. Noisy syndrome measurements, ancillas, an environment and terms that
+do not commute are not covered. Nothing is formalized, and no second reader has checked the proof.
+
+**Literature.** A short search (two web searches, two arXiv queries) found no theorem for this noise. Novais and Castro Neto, arXiv:2604.18968, abstract: a threshold exists only for short-range environments (`z > 1/(s+1)`).
+This is about a quantum environment that is not reset, treated with field theory, and not about a Hamiltonian between the data qubits.
+
+**Recommendation.** Proposition 1 alone is not a memory theorem, so a formalization has little value now. The open part is the comparison of the logical classes.
 
 ## Not covered
 
