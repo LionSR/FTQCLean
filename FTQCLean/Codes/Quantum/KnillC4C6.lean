@@ -77,10 +77,6 @@ namespace KnillCodes
 
 variable {ι : Type*} [Fintype ι]
 
-theorem weight_ofX (x : ι → F2) : (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 /-- **Nondegenerate detection for CSS codes.** If every nonzero vector of `C_Z^⊥` and of `C_X^⊥`
 has weight at least `d`, then every nonzero element of the normalizer has weight at least `d`:
 every nonzero Pauli error of weight less than `d` has a nontrivial syndrome. -/

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Pauli.Qubit
+import FTQCLean.Pauli.Weight
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Data.Finset.NoncommProd
 
@@ -51,6 +52,16 @@ theorem noncommProd_eq_ofZ {s : Finset κ} {f : κ → GenPauli ι φ} (v : κ �
     (h : ∀ k ∈ s, f k = ofZ (v k)) (hcomm : (s : Set κ).Pairwise (Function.onFun Commute f)) :
     s.noncommProd f hcomm = ofZ (∑ k ∈ s, v k) :=
   noncommProd_eq_hom ofZHom v h hcomm
+
+theorem weight_ofX [DecidableEq K] (a : ι → K) :
+    (ofX a : GenPauli ι φ).weight = hammingNorm a := by
+  rw [weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
+
+theorem weight_ofZ [DecidableEq K] (b : ι → K) :
+    (ofZ b : GenPauli ι φ).weight = hammingNorm b := by
+  rw [weight_eq_card_support, hammingNorm]
+  exact congrArg Finset.card (Finset.ext fun i => by simp)
 
 end GenPauli
 

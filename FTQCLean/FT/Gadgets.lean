@@ -1143,9 +1143,7 @@ theorem steaneEC_X_fault_tolerance (e_x e_z a_z : ι → F2) {s : ℕ}
       (Pauli.ofX e_x * Pauli.ofZ (e_z + a_z) : Pauli ι).weight ≤
         (Pauli.ofX e_x * Pauli.ofZ e_z : Pauli ι).weight + s := by
   classical
-  have hwz : (Pauli.ofZ a_z : Pauli ι).weight = hammingNorm a_z := by
-    rw [GenPauli.weight_def, GenPauli.toSymp_ofZ, Symp.weight, Symp.support_mk, hammingNorm]
-    exact congrArg Finset.card (Finset.ext fun i => by simp)
+  have hwz : (Pauli.ofZ a_z : Pauli ι).weight = hammingNorm a_z := GenPauli.weight_ofZ a_z
   have hfac : (Pauli.ofX e_x * Pauli.ofZ (e_z + a_z) : Pauli ι) =
       (Pauli.ofX e_x * Pauli.ofZ e_z) * Pauli.ofZ a_z := by
     rw [mul_assoc, ← GenPauli.ofZ_add]
@@ -1637,9 +1635,7 @@ theorem steaneEC_Z_fault_tolerance (e_x e_z a_x : ι → F2) {s : ℕ}
       (Pauli.ofX (e_x + a_x) * Pauli.ofZ e_z : Pauli ι).weight ≤
         (Pauli.ofX e_x * Pauli.ofZ e_z : Pauli ι).weight + s := by
   classical
-  have hwx : (Pauli.ofX a_x : Pauli ι).weight = hammingNorm a_x := by
-    rw [GenPauli.weight_def, GenPauli.toSymp_ofX, Symp.weight, Symp.support_mk, hammingNorm]
-    exact congrArg Finset.card (Finset.ext fun i => by simp)
+  have hwx : (Pauli.ofX a_x : Pauli ι).weight = hammingNorm a_x := GenPauli.weight_ofX a_x
   have hfac : (Pauli.ofX (e_x + a_x) * Pauli.ofZ e_z : Pauli ι) =
       Pauli.ofX a_x * (Pauli.ofX e_x * Pauli.ofZ e_z) := by
     rw [← mul_assoc, ← GenPauli.ofX_add, add_comm]
@@ -2877,33 +2873,24 @@ def shorXCheck (loc : Fin w ↪ ι) : Pauli ι :=
 def shorZCheck (loc : Fin w ↪ ι) : Pauli ι :=
   Pauli.ofZ (liftLoc loc (fun _ => 1))
 
+private theorem hammingNorm_liftLoc (loc : Fin w ↪ ι) (v : Fin w → F2) :
+    hammingNorm (liftLoc loc v) = hammingNorm v := by
+  rw [hammingNorm, hammingNorm, ← Finset.card_map loc]
+  congr 1
+  ext i
+  by_cases h : i ∈ Set.range loc
+  · obtain ⟨j, rfl⟩ := h
+    simp
+  · simp only [Finset.mem_filter, liftLoc_apply_of_notMem loc v h, Finset.mem_map]
+    exact iff_of_false (fun h' => h'.2 rfl) fun ⟨j, _, hj⟩ => h ⟨j, hj⟩
+
 theorem weight_shorXCheck (loc : Fin w ↪ ι) : (shorXCheck loc).weight = w := by
-  have hsupp : (shorXCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorXCheck, GenPauli.ofX_x, GenPauli.ofX_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, or_false, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
+  rw [shorXCheck, GenPauli.weight_ofX, hammingNorm_liftLoc]
+  simp [hammingNorm]
 
 theorem weight_shorZCheck (loc : Fin w ↪ ι) : (shorZCheck loc).weight = w := by
-  have hsupp : (shorZCheck loc).support = Finset.univ.image loc := by
-    ext i
-    simp only [GenPauli.mem_support, shorZCheck, GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply,
-      ne_eq, not_true_eq_false, false_or, Finset.mem_image, Finset.mem_univ, true_and]
-    constructor
-    · intro h
-      by_contra hnot
-      exact h (liftLoc_apply_of_notMem loc (fun _ => 1) hnot)
-    · rintro ⟨j, rfl⟩
-      simp
-  rw [GenPauli.weight_eq_card_support, hsupp, Finset.card_image_of_injective _ loc.injective,
-    Finset.card_univ, Fintype.card_fin]
+  rw [shorZCheck, GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  simp [hammingNorm]
 
 theorem form_toSymp_shorXCheck (loc : Fin w ↪ ι) (E_d : Pauli ι) :
     Symp.form E_d.toSymp (shorXCheck loc).toSymp = ∑ j : Fin w, E_d.z (loc j) := by
@@ -2941,60 +2928,18 @@ def pairSupport (loc : Fin w ↪ ι) (F : Finset (Fin w)) : Finset (ι ⊕ Fin w
 
 theorem weight_ofX_liftLoc_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofX (liftLoc loc E.x) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofX (liftLoc loc E.x) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofX_x, GenPauli.ofX_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      or_false] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.x hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inl hi), rfl⟩
-  calc (Pauli.ofX (liftLoc loc E.x) : Pauli ι).weight
-      = (Pauli.ofX (liftLoc loc E.x) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofX, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_x_le_weight E.toSymp
 
 theorem weight_ofZ_liftLoc_x_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      false_or] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.x hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inl hi), rfl⟩
-  calc (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).weight
-      = (Pauli.ofZ (liftLoc loc E.x) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_x_le_weight E.toSymp
 
 theorem weight_ofZ_liftLoc_z_le (loc : Fin w ↪ ι) (E : Pauli (Fin w)) :
     (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).weight ≤ E.weight := by
-  have hsub : (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).support ⊆ E.support.image loc := by
-    intro i hi
-    rw [GenPauli.mem_support] at hi
-    simp only [GenPauli.ofZ_x, GenPauli.ofZ_z, Pi.zero_apply, ne_eq, not_true_eq_false,
-      false_or] at hi
-    have hmem : i ∈ Set.range loc := by
-      by_contra hnot
-      exact hi (liftLoc_apply_of_notMem loc E.z hnot)
-    rcases hmem with ⟨j, rfl⟩
-    rw [liftLoc_apply_loc] at hi
-    exact Finset.mem_image.2 ⟨j, GenPauli.mem_support.2 (Or.inr hi), rfl⟩
-  calc (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).weight
-      = (Pauli.ofZ (liftLoc loc E.z) : Pauli ι).support.card := rfl
-    _ ≤ (E.support.image loc).card := Finset.card_le_card hsub
-    _ ≤ E.support.card := Finset.card_image_le
-    _ = E.weight := rfl
+  rw [GenPauli.weight_ofZ, hammingNorm_liftLoc]
+  exact Symp.hammingNorm_z_le_weight E.toSymp
 
 theorem weight_dataPart_le_of_mem_pairSupport (loc : Fin w ↪ ι) {F : Finset (Fin w)}
     {P : Pauli (ι ⊕ Fin w)}

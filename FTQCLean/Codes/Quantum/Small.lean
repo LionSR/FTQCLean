@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Clifford.Circuit
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
+import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.Equivalence
@@ -72,16 +73,6 @@ Hamming and Singleton bounds, pp. 111–112).
 open Finset Matrix Module
 
 /-! ### Auxiliary lemmas -/
-
-private theorem weight_ofX {ι : Type*} [Fintype ι] (x : ι → F2) :
-    (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-private theorem weight_ofZ {ι : Type*} [Fintype ι] (z : ι → F2) :
-    (Pauli.ofZ z : Pauli ι).weight = hammingNorm z := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
 
 private theorem weight_hadamard {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι) (P : Pauli ι) :
     (PauliAut.hadamard j P).weight = P.weight := by
@@ -465,11 +456,11 @@ theorem logicalZ_notMem_code : logicalZ ∉ code :=
   fun h => logicalZ_toSymp_notMem_hat (StabCode.toSymp_mem_hat h)
 
 theorem weight_logicalX : logicalX.weight = 7 := by
-  rw [logicalX, weight_ofX]
+  rw [logicalX, GenPauli.weight_ofX]
   decide
 
 theorem weight_logicalZ : logicalZ.weight = 7 := by
-  rw [logicalZ, weight_ofZ]
+  rw [logicalZ, GenPauli.weight_ofZ]
   decide
 
 /-- The canonical transversal logical frame `(X^⊗7, Z^⊗7)` of the Steane code. -/
@@ -522,11 +513,11 @@ theorem lightLogicalZ_notMem_code : lightLogicalZ ∉ code :=
   fun h => lightLogicalZ_toSymp_notMem_hat (StabCode.toSymp_mem_hat h)
 
 theorem weight_lightLogicalX : lightLogicalX.weight = 3 := by
-  rw [lightLogicalX, weight_ofX]
+  rw [lightLogicalX, GenPauli.weight_ofX]
   decide
 
 theorem weight_lightLogicalZ : lightLogicalZ.weight = 3 := by
-  rw [lightLogicalZ, weight_ofZ]
+  rw [lightLogicalZ, GenPauli.weight_ofZ]
   decide
 
 /-- A minimum-weight logical frame of weight `3` for the Steane code. -/
@@ -794,7 +785,7 @@ theorem isDegenerateFor_one : code.IsDegenerateFor 1 := by
   refine ⟨Pauli.ofZ (HZ.row (0, 0)), ?_, ?_, ?_⟩
   · exact CSSCode.ofZ_mem_toStabCode (LinearCode.row_mem_ofGenerator HZ (0, 0))
   · decide
-  · rw [weight_ofZ, hammingNorm_HZ_row (0, 0)]
+  · rw [GenPauli.weight_ofZ, hammingNorm_HZ_row (0, 0)]
 
 /-- Shor's code is degenerate: it has a weight-2 stabilizer element while its distance is `3`
 (Gottesman, Section 3.3, Definition 3.9, pp. 51–52). -/
