@@ -1425,7 +1425,8 @@ and none of this has been refereed.
   degenerate and impure codes included) and `QCode.quditHammingBound'` (any distance `δ`,
   `t = ⌊(δ−1)/2⌋`), Quantum/Code/Qudit/{Step,Chain,Cert}, 1068 lines, one kernel certificate at
   `c₀ = 24` (67 s) transferred to every `c ≥ 24` by monotonicity, using a sharper closed-form
-  pairing bound (§10 of the note, margins 0.0087 / 0.0027); not covered: `d = 3, 4`, `K = 1`. Before that, **in Lean
+  pairing bound (§10 of the note, margins 0.0087 / 0.0027; §10 refereed correct, margins and
+  interval coverage recomputed independently); not covered: `d = 3, 4`, `K = 1`. Before that, **in Lean
   conditionally**:
   `QCode.quditHammingBound_of_crude`, Quantum/Code/Qudit/{LiXing,Crude,Lloyd,HammingBound}, 874
   lines, proves the Li–Xing bound and the two-centre identity for qudits, the crude count, Lemma
