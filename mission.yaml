@@ -45,6 +45,21 @@ tasks:
       Done when: Lean proves the theorem for a universal gate set.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
+  - id: ftqc-quantum-hamming
+    title: The quantum Hamming bound for every qubit code
+    kind: formal
+    paper: arxiv/2606.15558
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Quantum/Code/QHBEvery.lean
+    summary: >-
+      Done. Theorem 1 of Zhang–Chen, K V_t(n) ≤ 2ⁿ for every qubit code ((n, K ≥ 2, d)), degenerate or not, for every
+      n and d (QCode.hamming_bound_qubit). It uses Rains' length bound (quant-ph/9611001, Theorem 15), proved for every
+      t from one closed-form shadow certificate per t (QCode.six_mul_sub_one_le_card_of_distGE, and the even distances
+      in QCode.six_mul_add_four_le_card_of_distGE_even). No written proof of Theorem 15 for impure codes was found
+      (docs/paper-gaps/rains99_thm15_impure.md). Open: the "Moreover" part of Theorem 15 beyond t ≤ 7, and the bound
+      for local dimension q ≥ 3 (arXiv:2606.22538).
+      Done when: Lean proves Theorem 1 for every n and d.
+    why: Settles whether degenerate codes can beat the quantum Hamming bound, for qubits.
+    adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.
   - id: ftqc-fowler-circuit
     title: Fowler's surface-code threshold, from the circuit
     kind: formal
