@@ -564,7 +564,10 @@ and none of this has been refereed.
    exponent informally.
 
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
-    `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`);
+    `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
+    numerics with a side system of dimension 3 put the best one-qubit step coefficient at
+    `3λ²/(1+2λ)` for the χ² of the library, the Kubo–Mori metric and the largest monotone metric
+    alike, so no such divergence improves `0.3925`: `docs/research/outlook_nogo.md`);
     `StabCode.exists_level_card_ge` and `StabCode.sq_le_of_level_growth` (standard level-set
     bounds, used for the weight-4 conjecture); `TCount.Circuit.tCount_ge_of_pureCubic` (the
     isotropy floor `2n + 1` of Mazumder, arXiv:2610.01024v3, Corollaries 16 and 18, formalized: a
