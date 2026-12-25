@@ -297,8 +297,13 @@ and none of this has been refereed.
    no-syndrome norm, `τ = ⌈d/2⌉`, for every number of rounds `M`; wrong logical states are erased
    by later rounds and do not accumulate (a single induction on block norms, no bootstrap). It is
    meant for cultivation-type checks with fault distance `d` counted over supports (so with the
-   real-`T` fault distances of Chan et al.). Not covered: the exponent `d` for the code-sector
-   quantity (`τ = ⌈d/2⌉` only), any instance (a cultivation check needs a model of its round).
+   real-`T` fault distances of Chan et al.). The full exponent for the code sector:
+   `sliced_bound_code` (same file, 439 lines in all): after an ideal final syndrome measurement,
+   the accepted wrong-logical amplitude is at most `(256/25)ν(d+2)(16η)^d` times the no-syndrome
+   norm, for every `M`, so the accepted infidelity is `O((16η)^{2d})`; the `ℓ¹` bound loses
+   `⌈d/2⌉` only through junk sectors (AGP's final unprotected step). Not covered: any instance
+   (the repetition instance has no erased slice; a cultivation check needs a model of its round
+   and its frame action).
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
