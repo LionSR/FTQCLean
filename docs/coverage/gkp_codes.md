@@ -16,14 +16,15 @@ on paper or numerically, not in Lean.
 
 **Setting.** The library treats a GKP code as a lattice in phase space. It has no displacement
 operators, code space or channel for these codes. So "proved" below is about the lattice; an
-assertion about operators or states is *missing* or *narrower*.
+assertion about operators or states is *missing* or *narrower*. The codes in a qudit of Section II of
+[GKP] are the exception: they are subspaces of a finite-dimensional space, `ShiftResistant.code`.
 
 ## Gottesman, Kitaev, Preskill
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
-| **II.** The qudit code with stabilizer `X^6`, `Z^6`, `d = 18` corrects shifts of size 1 | missing | A special case of the next row |
-| `X^{r₁n}`, `Z^{r₂n}` with `d = r₁r₂n` stabilize an `n`-dimensional code that corrects `|a| < r₁/2`, `|b| < r₂/2` | missing | 200 lines |
+| **II.** The qudit code with stabilizer `X^6`, `Z^6`, `d = 18` corrects shifts of size 1 | proved | `ShiftResistant.corrects_shifts_eighteen` |
+| `X^{r₁n}`, `Z^{r₂n}` with `d = r₁r₂n` stabilize an `n`-dimensional code that corrects `|a| < r₁/2`, `|b| < r₂/2` | proved | `ShiftResistant.corrects_shifts`, `ShiftResistant.finrank_code`, `ShiftResistant.span_word`, `ShiftResistant.logicalX_word`, `ShiftResistant.logicalZ_word` |
 | The codes for a rotor | missing | Infinite-dimensional |
 | **III.** The code in a Landau level | missing | Infinite-dimensional |
 | **IV.** The code with `n` levels in one oscillator | narrower | The lattice: `GKP.squareCode`, `GKP.squareCode_numLevels`, `GKP.Code.logicalEquiv`. The code space is missing |
@@ -51,7 +52,8 @@ assertion about operators or states is *missing* or *narrower*.
 | Expansion of the rotation `U(θ)`, (87) | source | The factor in front is `i e^{-iθ/2}/(2 sin(θ/2))`, with a minus sign. The limits (88), (89) are right |
 | **VIII.** `p_e = 0.110` at `σ ≈ 0.555`; for the hexagonal lattice `σ ≈ 0.547` | missing | Checked numerically: 0.1103 and 0.1900 (against 0.1905) |
 | For `σ < 0.555` the Gaussian channel has positive capacity | missing | The rate `1 - 2H₂(p)` is in `FTQCLean.Stabilizer.HashingBound` |
-| **IX.** SUM, Fourier and phase gates act on the code as Clifford gates | missing | As maps of the lattice: 100 lines |
+| **IX.** SUM, Fourier and phase gates act on the code as Clifford gates | narrower | As maps of the lattice, for one value of `α`: `GKP.mem_squareCode_iff_mulVec`, `GKP.mem_symplecticDual_squareCode_iff_mulVec`, `GKP.sumGate_mem`, `GKP.fourierGate_mem`, `GKP.phaseGate_mem`. Unitaries and phases are missing |
+| Every encoded Clifford gate of a code in a qudit is a Clifford gate of the qudit | refuted | `ShiftResistant.not_exists_clifford_fourier`, for `d = 4`, `r₁ = 2`, `r₂ = 1`. By hand: true for `r₁ = r₂` |
 | The signs in the action of `F` and SUM on embedded errors | source | They are those of the inverse maps, relative to the convention for the gates |
 | **X.** Recovery with an encoded ancilla | missing | |
 | **XI.** Measuring `H` gives its eigenstate; `|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.HilbertMagicInjection` |
