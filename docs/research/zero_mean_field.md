@@ -179,3 +179,83 @@ the data period satisfies `σ_− = Z̄ σ_+ Z̄`. The entrywise bound works for
 - the mixed-state form of `traceDistance_periodAverage_le`;
 - the channel form of the later rounds (`Preserves`).
 My estimate is 400–600 more lines.
+
+## 4. The critical case `2α = D` (paper)
+
+### 4.1 An exact reduction to a random graph (proved)
+
+Model as in §1, with `π_p = sin² g_p ≤ 1/2` for every pair `p`. With capped couplings, as in the
+Lean, this holds for every `λ`.
+
+**Splitting the coins.** Write `X_p = B_p Y_p`, with `B_p ~ Bernoulli(2π_p)` and
+`Y_p ~ Bernoulli(1/2)`, all independent. Then `X_p ~ Bernoulli(π_p)`, as needed. Let `G_B` be the
+random graph on the qubits whose edges are the pairs `p` with `B_p = 1`. Let
+`W_B = span{e_i + e_j : (i, j) ∈ G_B}`. That is the set of vectors of even weight on every
+connected component of `G_B`. Given `B`, `N = Σ_{B_p = 1} Y_p v_p` is **exactly uniform on
+`W_B`**, because a uniform random combination of generators is uniform on their span.
+
+**Proposition.** Let `ψ_+` be a code state and `ψ_− = Z^z ψ_+`, with `Z^z` a logical `Z`. Let
+`S_Z` be the span of the plaquettes. Then
+
+`‖E[Z^N ψ_+ψ_+† Z^N] − E[Z^N ψ_−ψ_−† Z^N]‖₁ ≤ 2 P_B(z ∉ W_B + S_Z)`.
+
+So for every recovery, `max_± TD ≥ 1/2 − P_B(z ∉ W_B + S_Z)`.
+
+*Proof.* Condition on `B`. If `z = w + s` with `w ∈ W_B` and `s ∈ S_Z`, then
+`Z^N ψ_− = Z^{N + w} Z^s ψ_+ = Z^{N + w} ψ_+` up to a phase. Also `N + w` has the same law as `N`
+(uniform on `W_B`). So the two conditional states are equal. Otherwise their difference has trace
+norm at most 2. ∎
+
+**A sufficient event.** `z ∈ W_B + S_Z` holds if some representative `z'` of the logical class (a
+`(1,1)` loop, of even length) meets every connected component of `G_B` in an even number of qubits.
+For instance, this holds if `z'` lies inside one component of `G_B`.
+
+**Consequences.**
+* `2α < D`. `P(G_B` is not connected`) ≤ Σ_{1 ≤ k ≤ n/2} C(n,k) e^{−2 k (n − k) π_min}`. This tends
+  to 0 as in §2, so the Proposition gives the theorem of §2 again, with `η` replaced by this
+  probability.
+* `2α = D`. The edge probabilities `2π_p ≈ 2λ² d^{−D}` are those of **long-range percolation at the
+  critical exponent `s = D`**. The question becomes: on the `L × L` torus, with high probability,
+  does some `(1,1)` loop meet every cluster evenly? It would be enough for such a loop to lie inside
+  one cluster.
+
+### 4.2 What is known for that random graph
+
+* **Infinite volume, connected for every `λ > 0`.** On `ℤ²` with `p(x) = min(1, β |x|^{−2})` and
+  `β > 0`, `Σ_x p(x) = ∞`. So by the second Borel–Cantelli lemma (independent edges) every vertex
+  has infinite degree almost surely. The infinite cluster is unique (Gandolfi–Keane–Newman 1992, for
+  translation-invariant long-range percolation). A vertex with infinitely many neighbours lies in an
+  infinite cluster, so every vertex lies in the unique infinite cluster, and the graph is connected
+  almost surely. (I did not re-check the reference for the exact hypotheses.)
+* **Finite tori, slow.** On the torus the expected degree is only `≈ 2πβ log L`. The probability
+  that a qubit is isolated is about `L^{−cβ}`. For small `β` there are about `L^{2 − cβ}` isolated
+  qubits, so `G_B` is **not** connected. The Proposition does not need connectivity, only a loop
+  that avoids the small clusters or meets them evenly.
+
+### 4.3 Status of the critical case
+
+* **Proved:** the reduction of §4.1 (Proposition). It holds for every `α`. It turns the question
+  into a statement about long-range percolation at `s = D`.
+* **Not proved:** the torus statement
+  `P(∃ (1,1)` loop `z'` meeting every cluster of `G_B` evenly`) → 1` as `L → ∞`, for `s = D` and
+  every `β > 0`. The infinite-volume connectivity suggests it, with the needed size growing like
+  `L ≳ e^{C/β}`. Turning connectivity on `ℤ²` into a statement uniform in `L` on the torus needs:
+  * a sprinkling argument at all scales that merges the large clusters;
+  * a proof that a winding loop can avoid the remaining small clusters.
+
+  I did not complete it.
+* **Evidence for failure.** Every `X`-type observable `X^u` that reads the logical (`u` in the
+  logical coset) is damped by the factor `|μ̂(u)| = Π_{p cut by u} |cos 2g_p|`. For a thin loop `u`
+  of length `k ≥ L`, every qubit of `u` sees `Σ_{j ∉ u} π_{ij} ≈ c λ² log L`. So
+  `|μ̂(u)| ≤ L^{−c λ² k}`. These loops number at most `L² μ^k`, so their total contribution is
+  `Σ_{k ≥ L} L² μ^k L^{−cλ²k} → 0` once `L^{cλ²} > μ`. The union bound of §2 fails only on fat `u`,
+  sets `x + δV` that are dense over large regions. Those have low entropy, but I have no Peierls
+  bound for them.
+* **No evidence for memory.** The total flip probability of each qubit tends to `1/2`: its bias is
+  `Π_j cos 2g_{ij} ≈ L^{−cλ²}`. The local marginals of `N` tend to uniform. I see no mechanism by
+  which a decoder could keep the logical information, and I did not try to build one.
+
+**Conclusion.** The critical case reduces exactly to a percolation statement for long-range
+percolation at `s = D` on the torus (Proposition, proved). The statement holds in infinite volume
+for every `β > 0`. Its finite-torus form, and so the claim "no memory at `2α = D` for every
+`λ > 0`", remains open.
