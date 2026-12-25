@@ -73,6 +73,59 @@ theorem pairwise_padP {Q L : Type} {n : L → Q → ℕ} (rk : L → ℕ) {P : L
   · rw [h0 x a ha, h0 y b hb]
     exact hxy
 
+/-- Without a Pauli operator on the outputs, `opI` is the identity. -/
+theorem opI_zero {I Q : Type} {o : I → Q} (ho : Function.Injective o) :
+    opI o 0 0 = (0, 0, 0) := by
+  have h : Function.extend o (0 : I → Bool) (fun _ => false) = 0 := by
+    funext q
+    by_cases hq : ∃ i, o i = q
+    · obtain ⟨i, rfl⟩ := hq
+      exact ho.extend_apply _ _ i
+    · exact Function.extend_apply' _ _ _ hq
+  exact Prod.ext rfl (Prod.ext h h)
+
+/-! ### The controller -/
+
+/-- **A causal decoder**: the logical outcome `j` decoded from the record `r`, with the gates chosen
+on the logical record `κ`, depends only on the logical outcomes before `j` and on the outcomes up to
+the time of `j`. -/
+def CausalDec {J L : Type} (rJ : J → ℕ) (rk : L → ℕ) (ro : (J → Bool) → (L → Bool) → J → Bool) :
+    Prop :=
+  ∀ κ κ' r r' j, (∀ i, rJ i < rJ j → κ i = κ' i) → (∀ t, rk t ≤ rJ j → r t = r' t) →
+    ro κ r j = ro κ' r' j
+
+namespace CausalDec
+
+variable {J L : Type} [Finite J] {rJ : J → ℕ} {rk : L → ℕ} {ro : (J → Bool) → (L → Bool) → J → Bool}
+
+/-- **The controller**: for every record there is one logical record that is decoded with the gates
+chosen on itself. -/
+theorem existsUnique (h : CausalDec rJ rk ro) (r : L → Bool) : ∃! κ, ro κ r = κ :=
+  existsUnique_fix rJ (fun κ => ro κ r) fun κ κ' j h' => h κ κ' r r j h' fun _ _ => rfl
+
+/-- The logical record that the controller decodes, in the order of time. -/
+noncomputable def dec (h : CausalDec rJ rk ro) (r : L → Bool) : J → Bool :=
+  (h.existsUnique r).choose
+
+theorem eq_iff (h : CausalDec rJ rk ro) (r : L → Bool) (κ : J → Bool) :
+    ro κ r = κ ↔ κ = h.dec r :=
+  ⟨fun h' => (h.existsUnique r).unique h' (h.existsUnique r).choose_spec.1,
+    fun h' => h' ▸ (h.existsUnique r).choose_spec.1⟩
+
+theorem dec_congr (h : CausalDec rJ rk ro) {r r' : L → Bool} (j : J)
+    (hr : ∀ t, rk t ≤ rJ j → r t = r' t) : h.dec r j = h.dec r' j := by
+  have key : ∀ n, ∀ i, rJ i = n → rJ i ≤ rJ j → h.dec r i = h.dec r' i := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro i hi hij
+      rw [← (h.eq_iff r _).2 rfl, ← (h.eq_iff r' _).2 rfl]
+      exact h _ _ _ _ i (fun i' hi' => ih _ (hi ▸ hi') i' rfl (by omega))
+        fun t ht => hr t (ht.trans hij)
+  exact key _ j rfl le_rfl
+
+end CausalDec
+
 namespace OutCircuit
 
 variable {I J : Type} [Fintype I] [DecidableEq I]
@@ -103,8 +156,7 @@ structure Flags (T : OutCircuit Unit I) (rJ : J → ℕ) where
   plain : ∀ κ i, had κ (T.regs.last i) = false ∧ ph κ (T.regs.last i) = false
   sorted : T.C.prog.Pairwise fun x y => rk x.1 ≤ rk y.1
   flags : ∀ κ κ' s, (∀ j, rJ j < rk s → κ j = κ' j) → had κ s = had κ' s ∧ ph κ s = ph κ' s
-  causal : ∀ κ κ' r r' j, (∀ i, rJ i < rJ j → κ i = κ' i) → (∀ t, rk t ≤ rJ j → r t = r' t) →
-    ro κ r j = ro κ' r' j
+  causal : CausalDec rJ rk ro
 
 namespace Flags
 
@@ -293,17 +345,7 @@ theorem slice_out [Fintype J] (w : ℕ) (X : Flags T rJ) (κ : J → Bool) (k : 
       · rw [sgnI_add, bf_add, sg_add, mul_comm]
       · rw [zero_mul]
 
-/-! ### The controller -/
-
-omit [Fintype I] [DecidableEq I] in
-theorem opI_zero (T : OutCircuit Unit I) : opI T.o 0 0 = (0, 0, 0) := by
-  have h : Function.extend T.o (0 : I → Bool) (fun _ => false) = 0 := by
-    funext q
-    by_cases hq : ∃ i, T.o i = q
-    · obtain ⟨i, rfl⟩ := hq
-      exact T.inj.extend_apply _ _ i
-    · exact Function.extend_apply' _ _ _ hq
-  exact Prod.ext rfl (Prod.ext h h)
+/-! ### The output with the controller -/
 
 omit [DecidableEq I] in
 theorem sgnI_zero_right (e : (I → Bool) × (I → Bool)) : sgnI e 0 0 = false := by
@@ -315,45 +357,22 @@ omit [Fintype I] [DecidableEq I] in
 theorem slice_outVal_zero (X : Flags T rJ) (κ : J → Bool) (F : T.C.L → Fault) (r : T.C.L → Bool) :
     (X.slice κ).C.outVal F (opI T.o 0 0) r = (X.slice κ).C.recDist F r :=
   by
-  have h : opI (X.slice κ).o 0 0 = (0, 0, 0) := opI_zero (X.slice κ)
+  have h : opI (X.slice κ).o 0 0 = (0, 0, 0) := opI_zero (X.slice κ).inj
   exact (congrArg (fun v => (X.slice κ).C.outVal F v r) h).trans ((X.slice κ).C.outVal_one F r)
 
 section Controller
 
 variable [Finite J] (X : Flags T rJ)
 
-omit [Fintype I] [DecidableEq I] in
-/-- **The controller**: for every record there is one logical record that is decoded with the gates
-chosen on itself. -/
-theorem existsUnique_ro (r : T.C.L → Bool) : ∃! κ, X.ro κ r = κ :=
-  existsUnique_fix rJ (fun κ => X.ro κ r) fun κ κ' j h => X.causal κ κ' r r j h fun _ _ => rfl
-
 /-- The logical record that the controller decodes, in the order of time. -/
-noncomputable def dec (r : T.C.L → Bool) : J → Bool := (X.existsUnique_ro r).choose
-
-omit [Fintype I] [DecidableEq I] in
-theorem ro_eq_iff (r : T.C.L → Bool) (κ : J → Bool) : X.ro κ r = κ ↔ κ = X.dec r :=
-  ⟨fun h => (X.existsUnique_ro r).unique h (X.existsUnique_ro r).choose_spec.1,
-    fun h => h ▸ (X.existsUnique_ro r).choose_spec.1⟩
-
-omit [Fintype I] [DecidableEq I] in
-theorem dec_congr {r r' : T.C.L → Bool} (j : J) (h : ∀ t, X.rk t ≤ rJ j → r t = r' t) :
-    X.dec r j = X.dec r' j := by
-  have key : ∀ n, ∀ i, rJ i = n → rJ i ≤ rJ j → X.dec r i = X.dec r' i := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro i hi hij
-      rw [← (X.ro_eq_iff r _).2 rfl, ← (X.ro_eq_iff r' _).2 rfl]
-      exact X.causal _ _ _ _ i (fun i' hi' => ih _ (hi ▸ hi') i' rfl (by omega))
-        fun t ht => h t (ht.trans hij)
-  exact key _ j rfl le_rfl
+noncomputable def dec (r : T.C.L → Bool) : J → Bool := X.causal.dec r
 
 omit [Fintype I] [DecidableEq I] in
 /-- The gates that the controller applies depend only on earlier outcomes. -/
 theorem causal_dec : Causal T.C (fun r => X.had (X.dec r)) (fun r => X.ph (X.dec r)) X.rk where
   sorted := X.sorted
-  flags _ _ s h := X.flags _ _ s fun j hj => X.dec_congr j fun t ht => h t (lt_of_le_of_lt ht hj)
+  flags _ _ s h := X.flags _ _ s fun j hj =>
+    X.causal.dec_congr j fun t ht => h t (lt_of_le_of_lt ht hj)
 
 /-- **The output of the circuit with the controller** on the record `r`, for the faults `F`,
 corrected as the record says, and tested by the Pauli operator with the words `a`, `a'`. -/
@@ -378,7 +397,7 @@ theorem sum_physVal_eq [Fintype J] [DecidableEq J] (F : T.C.L → Fault) (a a' :
         (X.slice κ).C.outVal F (opI T.o a a') r := by
   rw [sum_comm]
   refine sum_congr rfl fun r _ => ?_
-  simp only [X.ro_eq_iff, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
+  simp only [X.causal.eq_iff, ite_mul, zero_mul, sum_ite_eq', mem_univ, ite_true]
   rfl
 
 end Controller
