@@ -43,11 +43,11 @@ def χ (t : ZMod 2) : ℤ := if t = 0 then 1 else -1
 @[simp] theorem χ_one : χ 1 = -1 := rfl
 
 theorem χ_add (s t : ZMod 2) : χ (s + t) = χ s * χ t := by
-  rcases LinearCode.zmod2_cases s with rfl | rfl <;>
-    rcases LinearCode.zmod2_cases t with rfl | rfl <;> rfl
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rfl
 
 theorem abs_χ (t : ZMod 2) : |χ t| = 1 := by
-  rcases LinearCode.zmod2_cases t with rfl | rfl <;> rfl
+  rcases F2.eq_zero_or_eq_one t with rfl | rfl <;> rfl
 
 variable {X : Type*} [Fintype X]
 
@@ -57,8 +57,8 @@ theorem sum_χ_add (f g : X → ZMod 2) :
   classical
   have h : ∀ x, χ (f x + g x) = 1 - 2 * (if f x ≠ g x then 1 else 0) := by
     intro x
-    rcases LinearCode.zmod2_cases (f x) with h1 | h1 <;>
-      rcases LinearCode.zmod2_cases (g x) with h2 | h2 <;>
+    rcases F2.eq_zero_or_eq_one (f x) with h1 | h1 <;>
+      rcases F2.eq_zero_or_eq_one (g x) with h2 | h2 <;>
       simp [h1, h2, show (1 : ZMod 2) + 1 = 0 from rfl]
   simp only [h, sum_sub_distrib, ← mul_sum, sum_const, card_univ]
   rw [hammingDist, card_filter]
@@ -159,12 +159,12 @@ theorem sum_walsh_sq (f : (Fin m → ZMod 2) → ZMod 2) :
       2 ^ m := by
     intro x
     rw [sum_eq_single x]
-    · rw [ite_eq_left (LinearCode.add_add_cancel 0 x ▸ by rw [zero_add]), ← two_mul,
+    · rw [ite_eq_left (F2.vec_add_add_cancel 0 x ▸ by rw [zero_add]), ← two_mul,
         show (2 : ZMod 2) = 0 from rfl, zero_mul, χ_zero, one_mul]
     · intro y _ hyx
       rw [ite_eq_right, mul_zero]
       intro h
-      exact hyx (by rw [← LinearCode.add_add_cancel y x, add_comm y x, h, zero_add])
+      exact hyx (by rw [← F2.vec_add_add_cancel y x, add_comm y x, h, zero_add])
     · simp
   rw [sum_congr rfl fun x _ => this x, sum_const, card_univ, Fintype.card_fun, ZMod.card,
     Fintype.card_fin, nsmul_eq_mul]
@@ -251,11 +251,11 @@ theorem walsh_bent (k : ℕ) (a : Fin (k + k) → ZMod 2) :
     ring
   simp only [hterm, ← mul_sum, sum_χ_dotProduct, Fintype.card_fin]
   rw [sum_eq_single a₂]
-  · rw [ite_eq_left (by rw [← LinearCode.add_add_cancel 0 a₂, zero_add])]
+  · rw [ite_eq_left (by rw [← F2.vec_add_add_cancel 0 a₂, zero_add])]
   · intro u _ hu
     rw [ite_eq_right, mul_zero]
     intro h
-    exact hu (by rw [← LinearCode.add_add_cancel u a₂, h, zero_add])
+    exact hu (by rw [← F2.vec_add_add_cancel u a₂, h, zero_add])
   · simp
 
 theorem abs_walsh_bent (k : ℕ) (a : Fin (k + k) → ZMod 2) : |walsh (bent k) a| = 2 ^ k := by

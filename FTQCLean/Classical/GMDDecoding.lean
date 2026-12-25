@@ -248,18 +248,14 @@ theorem exists_zyablov_gmd {K : Type*} [Field K] [Algebra F2 K] [Fintype K] [Dec
   obtain ⟨E, hE, hEw⟩ := Concatenated.exists_inner C (hCk.trans hKm.symm) hCd
   have hm1 : 2 ^ m = 2 * 2 ^ (m - 1) := by
     rw [← pow_succ']; congr 1; omega
-  have hcard : Fintype.card (K × Fin (2 * m)) = 2 * m * 2 ^ m := by
-    simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
   have hk1 : 1 ≤ 2 ^ (m - 1) := Nat.one_le_two_pow
-  have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
-  refine ⟨E, hE, ?_, fun x hx z hz => ?_⟩
-  · rw [Concatenated.finrank_concat _ hE, hKm, finrank_reedSolomon injective_id hkn, hcard, hm1]
-    ring
-  · refine decode_eq (D := 2 ^ (m - 1) + 1) (fun y hy hy0 => ?_)
-      (fun x hx F u h => rsDecodeEE_eq injective_id hx F u ?_) hEw hx hz
-    · have := card_lt_hammingNorm_add_of_mem_reedSolomon injective_id hy hy0
-      rw [hK] at this
-      omega
-    · rw [hK]; omega
+  refine ⟨E, hE, Concatenated.four_mul_finrank_concat hK hm hKm (Fintype.card_fin _) hE,
+    fun x hx z hz => ?_⟩
+  refine decode_eq (D := 2 ^ (m - 1) + 1) (fun y hy hy0 => ?_)
+    (fun x hx F u h => rsDecodeEE_eq injective_id hx F u ?_) hEw hx hz
+  · have := card_lt_hammingNorm_add_of_mem_reedSolomon injective_id hy hy0
+    rw [hK] at this
+    omega
+  · rw [hK]; omega
 
 end GMD

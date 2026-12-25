@@ -83,8 +83,8 @@ theorem moment {m d : ℕ} (hk : finrank (ZMod 2) C = m) (hsd : C.IsSelfDual)
   exact h
 
 omit [DecidableEq ι] in
-/-- The weights of a doubly-even self-dual code of minimum weight `d`. -/
-theorem weight_cases {d : ℕ} (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x)
+/-- The weights of a binary self-dual code of minimum weight `d`. -/
+theorem weight_cases {d : ℕ} (hsd : C.IsSelfDual)
     (hd : ∀ x ∈ C, x ≠ 0 → d ≤ hammingNorm x) {x : ι → ZMod 2} (hx : x ∈ C) :
     hammingNorm x = 0 ∨ hammingNorm x = Fintype.card ι ∨
       (d ≤ hammingNorm x ∧ hammingNorm x + d ≤ Fintype.card ι) := by
@@ -93,7 +93,7 @@ theorem weight_cases {d : ℕ} (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ ham
   by_cases h0 : x = 0
   · left
     rw [h0, hammingNorm_zero]
-  have hc := C.add_mem hx (one_mem hsd h4)
+  have hc := C.add_mem hx hsd.one_mem
   have hw := hammingNorm_add_one x
   by_cases h1 : x + 1 = 0
   · right; left
@@ -112,13 +112,13 @@ theorem not_exists_32_12 (h32 : Fintype.card ι = 32) (hk : finrank (ZMod 2) C =
   classical
   have hS : ∀ x ∈ C, hammingNorm x ∈ ({0, 12, 16, 20, 32} : Finset ℕ) := by
     intro x hx
-    have h := weight_cases hsd h4 h12 hx
+    have h := weight_cases hsd h12 hx
     obtain ⟨k, hk⟩ := h4 x hx
     rw [h32] at h
     simp only [mem_insert, mem_singleton]
     omega
   have hA0 : A C 0 = 1 := A_zero
-  have hA32 : A C 32 = 1 := h32 ▸ BinaryDesign.A_card hsd h4
+  have hA32 : A C 32 = 1 := h32 ▸ BinaryDesign.A_card hsd
   have e0 := moment hk hsd h12 hS (j := 0) (by norm_num)
   have e1 := moment hk hsd h12 hS (j := 1) (by norm_num)
   have e2 := moment hk hsd h12 hS (j := 2) (by norm_num)
@@ -135,13 +135,13 @@ theorem weights_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
   have hS : ∀ x ∈ C, hammingNorm x ∈
       ({0, 12, 16, 20, 24, 28, 32, 36, 48} : Finset ℕ) := by
     intro x hx
-    have h := weight_cases hsd h4 h12 hx
+    have h := weight_cases hsd h12 hx
     obtain ⟨k, hk⟩ := h4 x hx
     rw [h48] at h
     simp only [mem_insert, mem_singleton]
     omega
   have hA0 : A C 0 = 1 := A_zero
-  have hA48 : A C 48 = 1 := h48 ▸ BinaryDesign.A_card hsd h4
+  have hA48 : A C 48 = 1 := h48 ▸ BinaryDesign.A_card hsd
   have e0 := moment hk hsd h12 hS (j := 0) (by norm_num)
   have e1 := moment hk hsd h12 hS (j := 1) (by norm_num)
   have e2 := moment hk hsd h12 hS (j := 2) (by norm_num)
@@ -164,7 +164,7 @@ theorem design_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
     intro v hv
     simp only [lowWeights, mem_image, mem_filter, mem_words, hdual] at hv
     obtain ⟨u, ⟨hu, hne, hle⟩, rfl⟩ := hv
-    have h := weight_cases hsd h4 h12 hu
+    have h := weight_cases hsd h12 hu
     obtain ⟨k, hk⟩ := h4 u hu
     have h0 : hammingNorm u ≠ 0 := by rwa [Ne, hammingNorm_eq_zero]
     rw [h48] at h hle

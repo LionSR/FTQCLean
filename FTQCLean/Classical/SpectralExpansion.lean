@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.TannerCodes
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Spectral gap implies edge expansion
@@ -116,15 +117,8 @@ theorem card_boundary_ge_half (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0
   have hS' : (2 : ℝ) * #S ≤ Fintype.card V := by exact_mod_cast hS
   have hdl : 0 ≤ (d - lam) * #S := mul_nonneg (by linarith) (Nat.cast_nonneg _)
   -- `|Sᶜ| ≥ n / 2`
-  have : (d - lam) * #S * (Fintype.card V / 2) ≤ Fintype.card V * bil G (ind S) (ind Sᶜ) := by
-    calc (d - lam) * #S * (Fintype.card V / 2) ≤ (d - lam) * #S * #Sᶜ := by
-          apply mul_le_mul_of_nonneg_left _ hdl
-          rw [hc]
-          linarith
-      _ ≤ _ := h
-  have : Fintype.card V * ((d - lam) * #S / 2) ≤ Fintype.card V * bil G (ind S) (ind Sᶜ) := by
-    linarith
-  exact le_of_mul_le_mul_left this hn0
+  rw [hc] at h
+  exact le_of_mul_le_mul_left (by linarith [mul_le_mul_of_nonneg_left hS' hdl]) hn0
 
 /-- **Vertex expansion:** a set with at most half the vertices has at least `(d - λ) |S| / (2 d)`
 neighbours outside it. Each outside neighbour absorbs at most `d` boundary edges. -/
@@ -136,43 +130,20 @@ theorem card_neighbors_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤
   set N := Sᶜ.filter fun w => ∃ u ∈ S, G.Adj u w
   have hup : bil G (ind S) (ind Sᶜ) ≤ d * #N := by
     rw [bil_ind]
-    -- `∑_{u ∈ S} |N(u) ∩ Sᶜ| = ∑_{w ∈ N} |N(w) ∩ S| ≤ d |N|`
-    have hdc : ∑ u ∈ S, (#(G.neighborFinset u ∩ Sᶜ) : ℝ) =
-        ∑ w ∈ N, (#(G.neighborFinset w ∩ S) : ℝ) := by
-      have h1 : ∀ u ∈ S, (#(G.neighborFinset u ∩ Sᶜ) : ℝ) =
-          ∑ w ∈ N, if G.Adj u w then 1 else 0 := by
-        intro u hu
-        rw [sum_boole]
-        congr 1
-        congr 1
-        ext w
-        simp only [mem_inter, SimpleGraph.mem_neighborFinset, mem_filter, N]
-        constructor
-        · rintro ⟨h1, h2⟩
-          exact ⟨⟨h2, u, hu, h1⟩, h1⟩
-        · rintro ⟨⟨h2, -⟩, h1⟩
-          exact ⟨h1, h2⟩
-      have h2 : ∀ w ∈ N, (#(G.neighborFinset w ∩ S) : ℝ) =
-          ∑ u ∈ S, if G.Adj u w then 1 else 0 := by
-        intro w _
-        rw [sum_boole]
-        congr 1
-        congr 1
-        ext u
-        simp only [mem_inter, SimpleGraph.mem_neighborFinset, mem_filter]
-        constructor
-        · rintro ⟨h1, h2⟩
-          exact ⟨h2, G.adj_symm h1⟩
-        · rintro ⟨h2, h1⟩
-          exact ⟨G.adj_symm h1, h2⟩
-      rw [sum_congr rfl h1, sum_congr rfl h2, sum_comm]
-    rw [hdc]
-    calc ∑ w ∈ N, (#(G.neighborFinset w ∩ S) : ℝ) ≤ ∑ _w ∈ N, (d : ℝ) := by
-          refine sum_le_sum fun w _ => ?_
-          have := card_le_card (inter_subset_left (s₁ := G.neighborFinset w) (s₂ := S))
-          rw [SimpleGraph.card_neighborFinset_eq_degree, hd.degree_eq] at this
-          exact_mod_cast this
-      _ = d * #N := by rw [sum_const, nsmul_eq_mul, mul_comm]
+    -- count the edges from `S` to `Sᶜ` at their ends in `N`
+    have hdc : ∑ u ∈ S, #(G.neighborFinset u ∩ Sᶜ) = ∑ w ∈ N, #(G.neighborFinset w ∩ S) := by
+      have h1 : ∀ u ∈ S, G.neighborFinset u ∩ Sᶜ = N.filter fun w => G.Adj u w := fun u hu => by
+        ext w; simp only [N, mem_inter, SimpleGraph.mem_neighborFinset, mem_filter]; tauto
+      have h2 : ∀ w, G.neighborFinset w ∩ S = S.filter fun u => G.Adj u w := fun w => by
+        ext u; simp [and_comm, G.adj_comm]
+      simp only [h2, sum_congr rfl fun u hu => congrArg card (h1 u hu)]
+      exact sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _
+    have hle : ∑ w ∈ N, #(G.neighborFinset w ∩ S) ≤ #N * d := sum_le_card_nsmul _ _ _ fun w _ =>
+      (card_le_card inter_subset_left).trans_eq
+        ((G.card_neighborFinset_eq_degree w).trans (hd.degree_eq w))
+    rw [← hdc] at hle
+    rw [mul_comm]
+    exact_mod_cast hle
   linarith
 
 /-! ### The Hoffman ratio bound -/
