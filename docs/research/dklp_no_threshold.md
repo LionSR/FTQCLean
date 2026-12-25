@@ -1,6 +1,7 @@
 # The isotropic local rule of Dennis–Kitaev–Landahl–Preskill has no threshold for local stochastic noise
 
-**Status: proof on paper, 2026-12-25. Not refereed, not in Lean.** Source of the rule: E. Dennis, A. Kitaev,
+**Status: proof on paper, 2026-12-25; refereed (`referee_dklp_no_threshold.md`: correct, three changes of wording,
+made here). Not in Lean.** Source of the rule: E. Dennis, A. Kitaev,
 A. Landahl, J. Preskill, quant-ph/0110143 (DKLP), Section X.B. Background and literature search:
 `dklp_open_questions.md`. Checks by computer: `scripts/dklp_no_threshold_check.py`.
 
@@ -17,10 +18,14 @@ a sum mod 2 of boundaries of 3-cubes. A cycle that is not a stabilizer is a logi
 
 **Rule.** In one step a class of faces is updated, no two of which share an edge. A face with 3 or 4 marked
 edges is flipped, with 0 or 1 it is not, "and if two links are occupied, we flip the plaquette with
-probability 1/2". DKLP do not fix the classes. We assume:
+probability 1/2". In the next step
+they take "another nonoverlapping set of plaquettes", without fixing a schedule. So the following is an **extra assumption**:
 
 - **(S)** a *round* is a finite sequence of steps that updates every face exactly once. Classes and order are
   fixed in advance and may change from round to round.
+
+It is enough that every face is updated *at least* once per round, if the good rounds of Lemma 5 are defined by the last
+update of each face in the round.
 
 **Noise.** Syndromes are perfect. Fix `0 < p < 1` and a coordinate plane `Π`, say all faces in the directions
 `x, y` with `z = w = 0`. After the update of a face of `Π` it is *hit* with probability `p`, independently of all
@@ -35,7 +40,8 @@ The start is `E = ∅`. Write `E_T` for the errors after `T` rounds.
 
     R  = ⌈ (16 / (p ε)) log(16 / (p ε)) ⌉,        T₀ = p^(-R²) log(4 / ε).
 
-For all `L ≥ R` (then `L ≥ 3`), all schedules (S) and **all `T ≥ T₀`**, with probability at least `1 - ε`:
+For all `L ≥ R` (then `L ≥ 3`), all schedules (S) and **every `T ≥ T₀`**, the following holds with probability at least
+`1 - ε` (for each `T` separately, not for all `T` at once):
 
 - (i) more than half of the faces of `Π` are in error, and `E_T` has no other faces;
 - (ii) for **every** `F` of minimum weight with `∂F = ∂E_T`, the cycle `E_T + F` is a logical error.
@@ -46,9 +52,10 @@ grow with `L`: there is no threshold for local stochastic noise.
 **Contrast with Toom's rule.** On the same code, `SweepRule.Dim.threshold_both` and `threshold_toomRule` (Lean) give
 a failure probability of at most `2 T L⁴ (p/p₀)^(cL)` for *every* local stochastic noise of rate `p < p₀`, also
 with measurement errors. *A difference to keep in mind:* there the final recovery is `L` more rounds of Toom's
-rule without noise, here it is minimum-weight decoding. The noise here is of a
-weaker kind (perfect syndromes, one plane, one sign), so it is covered by the theorem for Toom's rule. Only the final
-decoders differ.
+rule without noise, here it is minimum-weight decoding. The *class of noise* is the same:
+the faults here are a function of the hits, with `P(A ⊆ faults) ≤ p^|A|`, and there are no measurement errors. The structure
+of a round differs: in the Lean model there are new errors at the start of a round and then one application of a
+deterministic rule, here a hit follows the update of each face, between the steps of a round. And the final decoders differ.
 
 ## 2. The errors stay in the plane, and the rule there
 
