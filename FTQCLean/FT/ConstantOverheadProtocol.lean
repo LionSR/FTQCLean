@@ -409,7 +409,8 @@ def Exact (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
 
 variable (Pp τp Pb τb) in
 /-- **The step that follows the noise `e`** with the gate `U` and the Bell record `mx`, `mz`: all
-errors are in the ancilla, and the estimate is that of the decoders. -/
+errors of the record are in the first half of the ancilla, that of the output block is in the
+correction, and the estimate is that of the decoders. -/
 def noisyStep (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
     (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2) (t : ℕ)
     (U : Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
@@ -417,10 +418,10 @@ def noisyStep (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (s
   let est : {b // act t b} × Q → Symp Q F2 := fun x => if h : t < D then
     histEst Pp τp Pb τb decP decB e x.1.val (start act x.1.val t) (t + 1 - start act x.1.val t)
       (start_add_le act x.1.val h) (fun q => mx (x.1, q)) fun q => mz (x.1, q) else 0
-  { U := U, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, c := 0, mx := mx, mz := mz
+  { U := U, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, a₂ := 0, mx := mx, mz := mz
     a₁ := Symp.mk (fun x => measErr e (fun P => P.1.1) x.1.val t x.2)
       fun x => measErr e (fun P => P.1.2) x.1.val t x.2
-    a₂ := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
+    c := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
       fun x => startErr e (fun P => P.1.2) x.1.val (t + 1) x.2
     est := Symp.mk (fun x => Symp.x (est x) x.2) fun x => Symp.z (est x) x.2 }
 

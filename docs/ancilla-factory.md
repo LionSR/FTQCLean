@@ -130,14 +130,35 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Waits | No location of a factory acts after its outputs are finished, and a factory takes no more time steps than the bound on its size | `CDist.inTime_wordTower`, `CDist.exists_level_waits` |
 | Main theorem | At every time only the factories of one gate and its correction run, or that of one block | `ConstantOverheadProtocol.sum_runs_le` |
 | Main theorem | The theorem for all circuits, with faults on all waits of the factories and at most `(κ / R + η) W` qubits at every time. Every gate comes after `2 u` steps without gates, `u = ⌈(κ / R + η) W⌉` | `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
+| Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
+| Causal faults | The errors at the faulty locations depend on the earlier outcomes of the computation: the outcome law is a probability law, and it is within `ε` of the ideal one | `ConstantOverheadProtocol.IsCausal`, `ConstantOverheadProtocol.AdaptiveRun.sum_law`, `ConstantOverheadProtocol.AdaptiveRun.sum_abs_mean_strategy_le` |
+| Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
+| Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
+| Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
 
 ## Not proved
 
-* **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
-  faults that are fixed before the factory runs, and for the state averaged over its records.
+* **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
+  on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
+* **The product form of the joint law.** The factories and the main computation run at the same time
+  on disjoint qubits, and the outputs of a factory go to the main computation when it has ended. The
+  probability of a joint record is defined as the product of the probabilities of the parts, each
+  with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
+  derived from the state of one circuit on all qubits.
+  Proved is the case without a handover: under operations that act on one part each, a product state
+  stays a product, and the probability of a record is the product of those of the parts
+  (`CausalProduct.trace_run_piKron`). For the handover three steps are missing:
+  1. The output state of a factory on a record is the weight in `CDist.Branch` times a pure state.
+     The expectation values of the Pauli operators determine a matrix (`MTower.eq_of_trace_pmat`),
+     but the output state is not yet written as a reduced state of the factory register.
+  2. The other qubits of a factory are not correlated with its output. The general fact is
+     `Matrix.eq_kronecker_of_partialTraceRight`; it is not yet applied to the factories.
+  3. No operation before the step `t` acts on the ancilla of the step `t`. So a computation that has
+     all ancillas from the start has the same outcome law as one that gets them one by one.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.
@@ -172,12 +193,13 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 | Depth of the classical computation: `O(h(2 k^α') + log log (k / ε))` per step | No bound. The classical computation is free, without faults and without delay, as in the basic model of the source |
 | Bound on the total number of locations | Not stated |
 
-The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
-that do not depend on the measurement outcomes of the factory. This is a further restriction.
+The source allows adversarial local stochastic noise. Here the faults are Pauli faults at places that
+do not depend on the measurement outcomes. The Pauli errors can depend on earlier outcomes, with the
+restriction on the factories under "Not proved".
 
 The proved theorem `constant_overhead_universal_timed_law` differs from this goal in three points.
 The circuit `L` consists of `H`, `T`, `T†` and `CNOT` gates and is measured at the end only. The
-noise in the factories is as described above. The computation is longer than `L` by a factor of
+noise is as described above. The computation is longer than `L` by a factor of
 about `(κ / R + η) W`, the distance between the gates.
 
 ### What every route needs
