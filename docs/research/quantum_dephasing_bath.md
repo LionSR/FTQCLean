@@ -280,3 +280,58 @@ memory.
 | **total** | **≈ 1800–2800** |
 
 The checkpoint at 600 lines would fall after parts 1–2, the amplitude bound and its interface.
+
+### Route B: the two open items, closed on paper
+
+**(i) Non-adjacent children.** In `rest_near` (`BoxHierarchy.lean`), a point that remains after
+`20(k+1)` levels gives `19` bad boxes `q_i` of level `k`, `i < 19`, with
+`64·128^i r ≤ d(u, ·) ≤ 4032·128^i r + 128 r`, where `r = 128^{20k}` is the box side. For `i < j`:
+```
+d(q_i, q_j) ≥ 64·128^j r − 4032·128^i r − 256 r ≥ (8192 − 4032)·128^i r − 256 r > 2r.
+```
+So **the 19 boxes are pairwise non-adjacent**, and the two of them that pigeonhole puts in one
+parent are non-adjacent. The version of `IsBad` that requires non-adjacent children satisfies
+`hierarchy_of_no_bad` with the same proof; only the step `hne` is strengthened from `≠` to
+"non-adjacent".
+
+Field causes need no clause in the deterministic part. Forced faults are faults, and level 0 of
+`IsBad` already sees them. The causes enter only the probability bookkeeping:
+- `FieldBad_k(b) ⊆ HighCause_k(b) ∪ G_k(b)`, where `G_k(b) = IsBad_k(b, ∪_{i ≤ 20k} Z_i)`,
+  `Z_i = {l : H_i(l)}`, and `HighCause_k(b)` is a cause of scale `> 20k` within one box of `b`.
+- `IsBad` of `b` depends only on the faults inside `b`.
+- `G_{k-1}` of non-adjacent children depend on disjoint field variables, because
+  `causeRange(20(k-1)) ≤ 128^{20(k-1)}/4 <` the side of a child box.
+
+**(ii) The amplitude bound for fixed `ζ`.**
+- **Model choice**, stated in the theorem: the field acts by instantaneous one-location kicks
+  `exp(-i φ(l) Z)` at every location, and the coherent part (one- and two-location terms from the
+  commutator, and the ancilla mean field) acts in noise periods as in `pair_memory`. Field and
+  commutator act at the same time in the bath; separating them is a Trotter-type idealization,
+  like the instantaneous ideal operations of `HamiltonianMemory`.
+- With this model, for fixed `ζ`:
+  - an unforced kick is `cos φ · 1 + (−i sin φ Z)`, with fault part of norm `≤ η`;
+  - a forced kick is an arbitrary unitary, and its location is faulty in every path.
+- `Bad(Φ) := Fails(Φ ∪ F(ζ))` depends only on `Φ \ F(ζ)`, so its expansion uses sets `S` of
+  unforced locations only.
+- The needed bound `‖Σ_{Φ ⊇ S} W_Φ‖ ≤ q^{|S|}` for such `S` sums over both options at every forced
+  location, which recovers the forced unitary itself (norm `1`). It is the product of:
+  - the kick bound `η^{|S ∩ kicks|}`;
+  - the AKP period bound of `pair_memory` for the remaining locations of `S`.
+  Composition of amplitude families of sequential operations is in `PeriodMemory.lean`
+  (`amplitudes_unit_mul`, `amplitudes_period`).
+- So `q = max(η, pair rate)`, and no interaction picture is needed.
+
+**Remaining**: constants only.
+- The box side grows by `128^20`, so `n ≈ 2^{420}` children, as in `general_channel_memory`.
+- The Gaussian tail must give `p_k ≤ exp(−X ρ^k)` with `X` large against `log(C n²)`, which holds
+  for small `λ`.
+- `q ≤ exp(−A)` with `A` of the order of the channel memory's `2526`.
+
+**Status: the paper proof of route B is complete up to constants.** The statement it gives:
+- **Field:** a Pauli-free classical Gaussian field, with any `δ > 0`, acting as coherent kicks.
+- **Commutator:** coherent one- and two-location terms in noise periods with summable norms,
+  `α > D`.
+- **Machine:** the channel memory's machine, with two copies.
+- **Bound:** trace distance `≤ C (T+1) L² exp(−c L^{κ'})` to the encoded state, for small `λ` and
+  `q`.
+- **Not derived from a bath:** the split into kicks and periods, and the field statistics.
