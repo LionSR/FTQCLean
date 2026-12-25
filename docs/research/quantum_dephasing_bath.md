@@ -208,3 +208,75 @@ argument, because products of expansions of overlapping events lose weight.
   - assembly.
 
   That is about 1500–2500 lines, plus the lemma itself, unknown.
+
+### Route B: the box hierarchy avoids the tuples
+
+`general_channel_memory` (`ChannelMemory.lean`) proves a memory for coherent noise without
+Kotecký–Preiss. It uses boxes of a fixed grid, with growth `128^20` per level:
+- `IsBad k b Φ`: a box is bad if two distinct children are bad;
+- `expands_isBad`: the bad indicator has an expansion of weight `δ^{2^k}`.
+
+That recursion uses only products over **disjoint** boxes (`Expands.mul`) and the two-of-many
+expansion (`expands_two`), so it mixes with field causes.
+
+**Definitions** (fixed field `ζ`; `F(ζ)` the forced faults, `Φ` the coherent fault path on the
+other locations, rate `q`):
+- `FieldBad_k(b)(ζ)`: the forced faults alone make `b` bad in the modified hierarchy below. This
+  depends on `ζ` only.
+- `Bad_0(b) = (F(ζ) ∪ Φ) ∩ cell b ≠ ∅`.
+- `Bad_{k+1}(b)`: two **non-adjacent** children of `b` are `Bad_k`, or a field cause of a scale in
+  `(20k, 20(k+1)]` lies within one box of `b`.
+
+**Expansion for fixed `ζ`.**
+- If `FieldBad_k(b)(ζ)`, use the constant expansion `1 = ind(∅ ⊆ Φ)`, with weight `1`.
+- Otherwise build the expansion recursively. Level 0 has weight `≤ (1+q)^{n₀} - 1`. Level `k+1`
+  is the two-of-many over non-adjacent children with unequal weights, a small generalization of
+  `expands_two`, which gives weight `w_{k+1}(b) ≤ (Π_c (1 + w_k(c)) - 1)²`.
+- If `b` is not `FieldBad`, no two non-adjacent children are `FieldBad`. So in `Π_c (1 + w_c)` at most a bounded number of factors are `2`, and the others
+  are small.
+
+**Average over the field.**
+- Write `a_k = sup_b E_ζ w_k(b)` and `f_k = sup_b P(FieldBad_k(b))`.
+- Non-adjacent children depend on disjoint field variables: the causes of scale `≤ 20k` have range
+  `≤ 128^{20k}/4`, which is below the child box side. So expectations of products factor, and
+  ```
+  a_{k+1} ≤ p_{k+1} + C n² (a_k² + f_k a_k),     f_{k+1} ≤ p_{k+1} + C n² f_k²,
+  ```
+  where `p_{k+1}` is the probability of a field cause of scale in `(20k, 20(k+1)]` near `b`, and `n`
+  the number of children (`≈ 128^{60}`, as in the channel memory).
+- The Gaussian tails give `p_k ≤ exp(-X ρ^k)` with `ρ = min(128^{20δ}, 3/2)`. So for small `λ`
+  and small `q`, both recursions give `a_k, f_k ≤ exp(-c ρ^k)`, as in `prob_badAt_le`.
+
+**Deterministic part.**
+- If no top-level box is `Bad`, the faults `F(ζ) ∪ Φ` are hierarchical and the machine restores
+  the state. This is `ChannelMemory`'s argument via `BoxHierarchy.lean`, with two changes:
+  - the *non-adjacent* children condition, since two adjacent bad children form a blob of two child
+    boxes, still small against the parent at growth `128^20`;
+  - field causes of large scale treated as box badness at their level.
+- This needs checking against `BoxHierarchy.lean`, which I have not done.
+
+**Result shape.** For fixed `ζ` the trace distance is `≤ 3 Σ_b w_top(b)`, by
+`traceDistance_le_of_amplitudes` with rates on the unforced locations. Averaging gives
+`≤ 3 (T+1) L² · O(exp(-c L^{κ'}))`, with `κ' ≈ min(δ, 1/140)`-type exponents, as in the channel
+memory.
+
+**Still to check on paper.**
+1. The non-adjacent `BoxHierarchy` lemma.
+2. The amplitude local bound for fixed `ζ` with large one-location terms at forced locations, put
+   into the reference evolution. Pair terms touching a forced location: the AKP expansion
+   (`PeriodEvents.lean`) relative to a reference that is not ideal at forced locations.
+3. The constants.
+
+**Lean estimate (route B).**
+
+| part | lines |
+|---|---|
+| amplitude bound for fixed `ζ` with forced set | 400–700 |
+| `traceDistance_le_of_amplitudes` on a subset | ~100 |
+| mixed `IsBad` with non-adjacent children and its expansion | 300–500 |
+| deterministic hierarchy lemma (adapt `BoxHierarchy`) | 300–600 |
+| field and mixed expectation recursions | 400–600 |
+| assembly and averaging over `ζ` | ~300 |
+| **total** | **≈ 1800–2800** |
+
+The checkpoint at 600 lines would fall after parts 1–2, the amplitude bound and its interface.
