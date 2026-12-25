@@ -207,7 +207,7 @@ end DistillTower
 namespace CDist
 
 open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize
-  OutCircuit OutCircuit.Flags
+  OutCircuit OutCircuit.Flags DecodingNoise
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → RGate ι)
 
@@ -320,5 +320,34 @@ theorem wordTower_causal (r n : ℕ) {Φ : Finset (wordTower g r n).X.C.L}
   obtain ⟨B⟩ := exists_branch hm'
   exact ⟨fun s => B.weight (E s) s, fun s => B.err (E s) s, fun s => B.nonneg _ s (hF s),
     B.sum_weight hm' hE hF, fun s => B.err_eq _ s (hF s), fun s => B.physVal_eq _ s (hF s)⟩
+
+open scoped Classical in
+/-- **One noise on many factories**: under local stochastic noise of rate `p` some factory fails
+with at most the sum of the failure weights as probability. -/
+theorem sum_exists_fails_le {τ X : Type} [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X]
+    {J : τ → Type} [∀ t, Fintype (J t)] [∀ t, DecidableEq (J t)] (G : ∀ t, List (RGate (J t)))
+    (r n : ℕ) {μ : Finset (X ⊕ Σ t, (wordTower (G t).get r n).X.C.L) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : p ≤ TInj.waitThreshold / 2) :
+    ∑ Φ, (if ∃ t, Fails (G t).get r n (inPart Φ t) then μ Φ else 0) ≤
+      ∑ t, (wordEnd (G t).get).failWeight (Fac.depth r) n p := by
+  let emb : ∀ t, (wordTower (G t).get r n).X.C.L →
+      X ⊕ Σ t, (wordTower (G t).get r n).X.C.L := fun t s => Sum.inr ⟨t, s⟩
+  have hemb : ∀ t, Function.Injective (emb t) := fun t =>
+    Sum.inr_injective.comp (sigma_mk_injective (i := t))
+  let com : Finset (Finset (X ⊕ Σ t, (wordTower (G t).get r n).X.C.L)) :=
+    univ.biUnion fun t => ((wordEnd (G t).get).common (Fac.depth r) n).image
+      fun M => M.image (emb t)
+  have h1 : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, μ Φ ≤
+      ∑ t, (wordEnd (G t).get).failWeight (Fac.depth r) n p := by
+    refine (hw.sum_exists_le com).trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
+      (sum_le_sum fun t _ => ?_))
+    rw [mass_image (hemb t)]
+    exact (wordEnd (G t).get).mass_common_le (Fac.depth r) n hp0 hp
+  rw [← sum_filter]
+  refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans h1
+  obtain ⟨t, M, hM, h⟩ := (mem_filter.1 hΦ).2
+  obtain ⟨N, hN, h2⟩ := (((wordEnd (G t).get).timed (Fac.depth r)).sim n).exists_graft h
+  exact mem_filter.2 ⟨mem_univ _, N.image (emb t), mem_biUnion.2 ⟨t, mem_univ _,
+    mem_image_of_mem _ (mem_biUnion.2 ⟨M, hM, hN⟩)⟩, image_subset_iff_inPart.2 h2⟩
 
 end CDist

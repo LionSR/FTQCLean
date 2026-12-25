@@ -17,6 +17,8 @@ on the outcomes of all factories and of the main computation at earlier times.
 ## Main statements
 
 * `ConstantOverheadProtocol.JointClock`: the times of the outcomes of all parts.
+  `ConstantOverheadProtocol.JointClock.ofSchedule`: those of a schedule in which a step takes `σ`
+  time units.
 * `ConstantOverheadProtocol.JointStrategy`: the errors that the adversary chooses, for all parts.
 * `ConstantOverheadProtocol.jointErr`: the errors in the main computation: its own, and those of the
   outputs of the factories that it uses.
@@ -25,6 +27,7 @@ on the outcomes of all factories and of the main computation at earlier times.
 * `ConstantOverheadProtocol.JointRun.law_eq`: it is the ideal law, if no factory fails and the
   output of the main computation is exact.
 * `ConstantOverheadProtocol.exists_isJointLaw`: every strategy has a joint law.
+* `ConstantOverheadProtocol.sum_abs_mean_joint_le`: the mean law under local stochastic noise.
 
 ## The model
 
@@ -82,7 +85,29 @@ structure JointClock (pt : β → Fin D) where
   bell_lt : ∀ t, bell t < check (t + 1)
   deliver : ∀ x l, fac x l < check (useStep pt x)
 
-variable {G k} {pt : β → Fin D} (clk : JointClock G k pt)
+variable {G k} {pt : β → Fin D}
+
+/-- **The clock of a schedule.** A step of the main computation takes `σ` time units, and its
+outcomes come in the last one. The factory `x` takes `tE + 1` time units and ends just before the
+step in which its outputs are used. The clock is shifted, so that all factories start after the time
+`0`, and a time unit has two times, so that the Bell record comes after the checks. -/
+noncomputable def JointClock.ofSchedule {σ : ℕ} (hσ : 1 ≤ σ) : JointClock G k pt where
+  fac x l := 2 * (∑ x, ((wordTower (G x).get k k).tE + 1) + σ * useStep pt x +
+    (wordTower (G x).get k k).tm l - ((wordTower (G x).get k k).tE + 1))
+  check t := 2 * (∑ x, ((wordTower (G x).get k k).tE + 1) + σ * t + (σ - 1))
+  bell t := 2 * (∑ x, ((wordTower (G x).get k k).tE + 1) + σ * t + (σ - 1)) + 1
+  mono x l l' h := by omega
+  check_lt t := Nat.lt_succ_self _
+  bell_lt t := by
+    rw [Nat.mul_succ]
+    omega
+  deliver x l := by
+    have h1 := inTime_wordTower (G x).get k k l
+    have h2 := single_le_sum (f := fun x => (wordTower (G x).get k k).tE + 1)
+      (fun _ _ => Nat.zero_le _) (mem_univ x)
+    omega
+
+variable (clk : JointClock G k pt)
 
 namespace JointClock
 
@@ -558,6 +583,94 @@ theorem law_eq [Fintype Z] [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.
 end JointRun
 
 end Total
+
+/-! ### The noise -/
+
+section Noise
+
+variable {Z : Type} [Fintype Z] [DecidableEq Z] {d : Z → RegLoc β Q Cp Cb S D}
+  (Pp τp Pb τb C decP decB)
+
+/-- **`P` is an outcome law of the joint computation** for the strategy `E`: that of a main
+computation with the errors `jointErr`, with the gates `U (t, ctrl r t)` and the readout `read`,
+next to the factories. -/
+def IsJointLaw {Φ : Finset (Z ⊕ Σ x, FacLoc G k x)} [DecidableEq V]
+    (U : ∀ x : Fin D × Fin a, Matrix (ActReg act Q x.1 → F2) (ActReg act Q x.1 → F2) ℂ)
+    (ctrl : Record β Q Cp Cb act D → ℕ → Fin a)
+    (read : Record β Q Cp Cb act D → (β × Q → F2) → V) (Ψ₀ : (β × Q → F2) → ℂ)
+    (E : JointStrategy clk d Φ) (P : V → ℝ) : Prop :=
+  ∃ (B : ∀ x, Branch (G x).get k k (inPart Φ x))
+    (J : JointRun Pp τp Pb τb C decP decB act clk (jointErr ctrl E B) V),
+    (∀ s r (t : Fin D), ((J.run s).steps r t).U = U (t, ctrl r t)) ∧
+      (∀ s, (J.run s).read = read) ∧ P = J.law E B Ψ₀
+
+variable {Pp τp Pb τb C decP decB}
+
+/-- **Every strategy has a joint law**, if no factory fails and there is a computation without noise
+that has these gates and this readout. -/
+theorem exists_isJointLaw [DecidableEq V] {Φ : Finset (Z ⊕ Σ x, FacLoc G k x)}
+    (hΦ : ∀ x, ¬ Fails (G x).get k k (inPart Φ x))
+    {U : ∀ x : Fin D × Fin a, Matrix (ActReg act Q x.1 → F2) (ActReg act Q x.1 → F2) ℂ}
+    {ctrl : Record β Q Cp Cb act D → ℕ → Fin a}
+    (hctrl : ∀ (t : ℕ) r r', (∀ i : Fin D, i.val < t → r i = r' i) → ctrl r t = ctrl r' t)
+    (R : AdaptiveRun Pp τp Pb τb C decP decB act (fun _ => 0) V)
+    (hR : ∀ r (t : Fin D), (R.steps r t).U = U (t, ctrl r t)) (Ψ₀ : (β × Q → F2) → ℂ)
+    (E : JointStrategy clk d Φ) :
+    ∃ P, IsJointLaw Pp τp Pb τb C decP decB U ctrl R.read Ψ₀ E P := by
+  let B : ∀ x, Branch (G x).get k k (inPart Φ x) := fun x => (exists_branch (hΦ x)).some
+  obtain ⟨J, h1, h2⟩ : ∃ J : JointRun Pp τp Pb τb C decP decB act clk (jointErr ctrl E B) V,
+      (∀ s r t, ((J.run s).steps r t).U = (R.steps r t).U) ∧ ∀ s, (J.run s).read = R.read :=
+    exists_jointRun (jointCausal_jointErr hctrl E B) (fun r t => (R.steps r t).U) R.code
+      (fun t r r' h h' => (R.gate_causal t r r' h h').1) R.read R.logical
+  exact ⟨_, B, J, fun s r t => (h1 s r t).trans (hR r t), h2, rfl⟩
+
+open scoped Classical in
+/-- **The mean outcome law of the factories and the main computation together.** The faulty
+locations are `Φ` with the probability `μ Φ`, and the adversary has the strategy `E Φ ξ` with the
+probability `adv Φ ξ`. If no factory fails, then `P Φ ξ` is an outcome law of the joint computation.
+If some factory fails, then it can be any probability law. The mean law is within `2 ε` of the ideal
+one, if with probability at least `1 - ε` no factory fails and the output of the main computation is
+exact for all errors at the places `errPlacesW`. -/
+theorem sum_abs_mean_joint_le [Fintype V] [DecidableEq V] (hτ : IsMeasuringCSS Pp.H Pb.H τp τb)
+    {U : ∀ x : Fin D × Fin a, Matrix (ActReg act Q x.1 → F2) (ActReg act Q x.1 → F2) ℂ}
+    (hU : ∀ x, U x ∈ Matrix.unitaryGroup _ ℂ) {ctrl : Record β Q Cp Cb act D → ℕ → Fin a}
+    {read : Record β Q Cp Cb act D → (β × Q → F2) → V} {Ψ₀ : (β × Q → F2) → ℂ}
+    (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) (hn : sqNorm Ψ₀ = 1) {l : V → ℝ}
+    (hl : ∀ v, 0 ≤ l v) (hl1 : ∑ v, l v = 1)
+    (hid : ∀ e (R : AdaptiveRun Pp τp Pb τb C decP decB act e V),
+      (∀ r (t : Fin D), (R.steps r t).U = U (t, ctrl r t)) → R.read = read → R.HasIdealLaw Ψ₀ l)
+    {μ : Finset (Z ⊕ Σ x, FacLoc G k x) → ℝ} (hμ : ∀ Φ, 0 ≤ μ Φ) (hμ1 : ∑ Φ, μ Φ = 1) {ε : ℝ}
+    (hε : ∑ Φ, (if (∃ x, Fails (G x).get k k (inPart Φ x)) ∨
+      ∃ e, ¬ CircuitExactOutput Pp τp Pb τb C decP decB act (regRealize
+        (Consumer.errPlacesW (fun x => wordEnd (G x).get) (fun _ => Fac.depth k) k d
+          (facPlace act pt) Φ) e) then μ Φ else 0) ≤ ε)
+    {Ξ : Type*} [Fintype Ξ] {adv : Finset (Z ⊕ Σ x, FacLoc G k x) → Ξ → ℝ}
+    (h0 : ∀ Φ ξ, 0 ≤ adv Φ ξ) (h1 : ∀ Φ, ∑ ξ, adv Φ ξ = 1) (E : ∀ Φ, Ξ → JointStrategy clk d Φ)
+    {P : Finset (Z ⊕ Σ x, FacLoc G k x) → Ξ → V → ℝ} (hP : ∀ Φ ξ v, 0 ≤ P Φ ξ v)
+    (hP1 : ∀ Φ ξ, ∑ v, P Φ ξ v = 1)
+    (hJ : ∀ Φ ξ, (∀ x, ¬ Fails (G x).get k k (inPart Φ x)) →
+      IsJointLaw Pp τp Pb τb C decP decB U ctrl read Ψ₀ (E Φ ξ) (P Φ ξ)) :
+    ∑ v, |∑ Φ, ∑ ξ, μ Φ * adv Φ ξ * P Φ ξ v - l v| ≤ 2 * ε := by
+  have key := sum_abs_mean_sub_le hμ hμ1 (P := fun Φ v => ∑ ξ, adv Φ ξ * P Φ ξ v)
+    (fun Φ v => sum_nonneg fun ξ _ => mul_nonneg (h0 Φ ξ) (hP Φ ξ v))
+    (fun Φ => by rw [sum_comm]; simp only [← mul_sum, hP1, mul_one, h1]) hl hl1
+    (good := fun Φ => ¬ ((∃ x, Fails (G x).get k k (inPart Φ x)) ∨
+      ∃ e, ¬ CircuitExactOutput Pp τp Pb τb C decP decB act (regRealize
+        (Consumer.errPlacesW (fun x => wordEnd (G x).get) (fun _ => Fac.depth k) k d
+          (facPlace act pt) Φ) e))) (fun Φ hΦ => ?_) (ε := ε) (by simpa only [not_not] using hε)
+  · simpa only [mul_sum, mul_assoc] using key
+  · obtain ⟨h2, h3⟩ := not_or.1 hΦ
+    have h2 := not_exists.1 h2
+    have h4 : ∀ ξ, P Φ ξ = l := fun ξ => by
+      obtain ⟨B, J, hJ1, hJ2, hJ3⟩ := hJ Φ ξ h2
+      rw [hJ3]
+      exact J.law_eq hτ h2 (fun s r t => by rw [hJ1]; exact hU _)
+        (fun e => not_not.1 (not_exists.1 h3 e)) hΨ₀ hn
+        (fun s => hid _ _ (hJ1 s) (hJ2 s)) hl1
+    funext v
+    simp only [h4, ← sum_mul, h1, one_mul]
+
+end Noise
 
 end Joint
 
