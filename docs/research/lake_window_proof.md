@@ -754,40 +754,46 @@ L − L′ − 2a′ = (S − S′) + G_{2k−2} ≈ 0.767L, not 0.712L. With it
 Confirmed by the reviewer: the (B_k) margin 0.06L, ω ≈ 0.34 for the offset recursion as defined,
 the distance S′ + g′ = 0.268L, the (C_k) margin 0.088 with R⁺ = S − S′, and no lag.
 
-## 11. Does the multi-scale argument need XB with κ = O(1)? (answer to the coordinator)
+## 11. Does the multi-scale argument need XB with κ = O(1)? (answer to the coordinator, corrected)
 
-**No. Polynomial lateness of any fixed degree suffices. Exponential lateness does not.**
+**No, but the tolerated lateness is sub-quadratic: ℓ(W) = O(W^a) with a < 2.** An earlier draft
+of this section said "any fixed degree". That is wrong, because the widths in the Gács hierarchy
+grow with the isolation. Exponential lateness fails, and so does a = 2.
 
-Suppose a weak XB: X-events stop by u − τ ≤ ℓ(W) := C·W^a, for some a ≥ 1. Erosion from HC fields
-then holds with clearing time T(W) = O(ℓ(W) + W) (§5, §9: t₀″ = τ + O(ℓ(W)), then the fronts).
-In the multi-scale clearing:
-- **Isolation.** A level-k island of width ≤ 2Q^k needs isolation ≥ (v + 2)·T(2Q^k) =
-  O(Q^{ak}) instead of μQ^k. Use a hierarchy with isolation μ_k = μ·Q^{ak} at level k.
-- **Counting.** A level-k tree has 2^{k−j} nodes of level j, each placed within μ_j of its
-  sibling. The failure bound becomes card·Π_j (c μ_j Q)^{2^{k−j}}·p^{2^k}. Here
-  Π_j Q^{a·j·2^{k−j}} ≤ Q^{2a·2^k}, so the bound is card·(c' μ Q^{2a+1} p)^{2^k}. This is still
-  doubly exponentially small for p < p₀(Q, a, v). This is the standard Gács counting with a
-  polynomially growing isolation; only p₀ changes.
-- **Times.** T_k = Σ_j T(2Q^j) = O(Q^{ak}). The background of level K′ = O(log l) is cleared by
-  T = O(Q^{aK′}) = poly(l), still polynomial in l.
-- **Pattern.** The zone D ≥ S_K + 2T + O(Q) and K = O(log l) stay polynomial in l. The forced
-  region stays 2^l·poly(l), and the mean time stays ≥ c·4.70^{l/2}. **The exponent is unchanged:**
-  any κ < 1.1165, in particular 21/20.
+Suppose a weak XB: X-events stop by u − τ ≤ ℓ(W). Erosion from HC fields then has clearing time
+T(W) = O(ℓ(W) + W) (§5, §9: t₀″ = τ + O(ℓ(W)), then the fronts).
 
-The limit is that the clearing time T at level K′ must stay ≪ 4.70^{l/2}, with W ~ Q^{K′} = poly(l).
-- *Tolerated:* ℓ(W) ≤ exp(W^{ε}) for ε small enough relative to the degree of the polynomial
-  W(l). Practically, take **any polynomial ℓ(W) = C·W^a**.
-- *Not tolerated:* ℓ(W) = exp(cW/v). Then T ≈ exp(c·poly(l)/v), which exceeds the pattern's
-  lifetime.
+**The hierarchy.** A level-k island of width w_k needs isolation r_k ≥ (v + 2)·T(w_k). A
+level-(k+1) island groups level-k islands that lie within r_k of each other, so
+w_{k+1} = Θ(r_k) = Θ(w_k^a) when T(w) = Θ(w^a). Hence w_k ≈ w₀^{a^k}.
 
-**What (E1) alone gives.** Chains have ≤ W + v links. By the link inequality
-(u−τ)(v−1) ≤ W + (u′−τ)(v+1), the lateness can grow by the factor (v+1)/(v−1) per link, so
-ℓ(W) ≤ (W/(v−1))·((v+1)/(v−1))^{W+v} = exp(O(W/v)). **This is not enough.**
+**Counting.** A level-k tree has 2^{k−j} nodes of level j, each placed within r_j of its sibling.
+The failure bound is card·Π_j (c r_j)^{2^{k−j}}·p^{2^k}, whose logarithm is
 
-**What would suffice.** A link-duration bound independent of u′,
+  2^k·[log p + log w₀·Σ_{j≤k} (a/2)^j + O(1)].
 
-  (LD)  u − u′ ≤ C·W/(v − 1) for consecutive links u′ < u of a chain.
+- **a < 2:** the sum converges, and the bound is (C(a, w₀)·p)^{2^k}, doubly exponentially small
+  for p < p₀(a, v).
+- **a = 2:** the sum is k·log w₀, so the bound is (C p w₀^k)^{2^k}. At the needed level
+  K′ = Θ(log l) this requires p ≤ l^{−c}, which is not a fixed rate. **This fails.**
+- **a > 2:** worse still.
 
-With (E1) this gives ℓ(W) ≤ C·W(W + v)/(v−1), i.e. **a = 2**. So the gate can be weakened from
-XB(κ = O(1)) to **(E1) + (LD)**. (LD) is a local statement about one link and avoids the
-compounding in the link inequality.
+**Times for a < 2.** The needed level is K′ = log₂(Θ(l)), where 2^{K′} beats the window size
+4.70^{l/2}·poly. Then w_{K′} = w₀^{a^{K′}} = exp(O(l^{log₂ a})), which is sub-exponential in l
+since log₂ a < 1. So the background clearing time exp(O(l^{log₂ a})) is ≪ 4.70^{l/2} for large l.
+The zone and coarsening adapt, and **the exponent is unchanged:** any κ < 1.1165, e.g. 21/20.
+
+**Exponential lateness** ℓ(W) = exp(cW/v) is not tolerated: the hierarchy collapses already at the
+second level.
+
+**What (E1) alone gives.** Chains have ≤ W + v links. By the link inequality the lateness can grow
+by (v+1)/(v−1) per link, so ℓ(W) = exp(O(W/v)). **Not enough.**
+
+**What would suffice:**
+- **(E1) + (LD)**, where (LD) is "u − u′ ≤ C·W/(v−1) for consecutive links", gives
+  ℓ(W) = O(W²/v): a = 2, **borderline, not enough**.
+- **(E1′) + (LD)**, where (E1′) bounds the first-link excess by c₁ ≤ C·W^{1−ε} (or by O(v)), gives
+  a = 2 − ε (or a = 1). **Enough.**
+- On the HC lock example, c₁ ≈ 10 with W = 13 and v = 4, so the data cannot distinguish
+  O(v) from O(W). A scaling test of c₁ against W at fixed v would settle which bound to aim for.
+- **XB(κ = O(1))** gives a = 1 and is of course enough.
