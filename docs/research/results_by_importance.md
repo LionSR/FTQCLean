@@ -1151,19 +1151,6 @@ and none of this has been refereed.
    operator lies outside their span, though a direct walk is cheap), so no uniform proof method
    is known; the line is stopped there.
 
-17a. **Power-law coupled noise: the condition `z > D` of Aharonov–Kitaev–Preskill cannot be
-    dropped, even for genuinely two-body couplings.** `LongRangeMeanField.exists_meanField_rotation`,
-    `exp_pi_div_two_onSite` (FT/LongRangeMeanField, 404 lines): AKP (quant-ph/0510231, eqs. (4)–(6))
-    prove a threshold when `Σ_j ‖H_ij‖ t₀ < η₀`, which for couplings `δ r^(−z)` on `ℤ^D` needs
-    `z > D`. In their class one-body terms already make this immediate (and Fellous-Asiani et al.,
-    arXiv:2007.01966, §IV B, say so heuristically). Here, without one-body terms or a bath: for
-    `z ≤ D`, couplings `J_ij σ_i ⊗ P_j` between data and a positive density of ancillas in known
-    pure states, each of norm at most `δ r^(−z)`, rotate every data qubit by any angle
-    `θ ≤ t₀ δ ρ log(R + 1)` in one step, exactly, leaving the ancillas unchanged; at `θ = π/2` this
-    is a logical Pauli. A remark, refereed (`referee_correlated_noise.md`), not a no-go in general:
-    noise fixed in advance, noise without coherent mean fields, mixed ancillas and non-idle
-    supports are not covered (`correlated_noise_exponent.md`).
-
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at
