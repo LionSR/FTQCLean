@@ -1158,7 +1158,11 @@ and none of this has been refereed.
   about `L² p^(−100τ²)` rounds for a logical error. So the long period of `SweepRule.sweep_threshold`
   (`≥ C log(LT)`, or a fixed direction) is not an artifact of the proof. Statement 35 (the
   rhombic dodecahedral lattice with smooth boundaries) fails for another reason; its referee
-  report (`referee_statement35.md`) found no fatal error.
+  report (`referee_statement35.md`) found no fatal error, and the corrected text was re-read with
+  no error found. Statement 37 was refereed (`referee_statement37.md`): no error, confirmed on the
+  torus by an independent implementation. Statement 36's referee found the height model and the
+  counting correct; the result holds for the reading of the rule in which a vertex with one marked
+  edge does nothing, which is a choice of rule, not VBK's Definition 1 read literally.
 
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
