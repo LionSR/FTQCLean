@@ -334,3 +334,56 @@ On this evidence, the manuscript's time-independent 4D result (§§3–6, given 
 Neither secondary source states the condition, and the chapter itself (doi 10.1007/978-1-4612-2168-5_18) could not be reached.
 
 The question for §9 therefore stands. The asynchronous Toom (NEC) rule for the classical 2D problem is known to be stable from Gray 1999 at least, as Gács's quote shows. The novelty claim for §9 should be limited to the explicit bound p_c(r) = Θ(r) and to the quantum (toric-code) setting. It should not claim the classical continuous-time stability itself. Whether Gray's sufficient condition gives a linear-in-r bound cannot be decided without the chapter.
+
+## Addendum 3 (25 December 2026): the written §3.2, the local bad square of §9, and two citation checks
+
+*Which text was reviewed.* The branch I was pointed to, `origin/claude/eager-pasteur-1slsni`, still holds the old §3.2 remark (commit 1385cdc4). The rewritten §3.2 is in `async_toom.md` on `origin/claude/local-decoders-lean`, commit da1454b0, and that is the text reviewed below. The citation checks used the arXiv PDFs: 2610.05589 v1 and 1010.2901 v2, both run through `pdftotext`.
+
+### §3.2, step by step
+
+**Verdict: correct.** I found no gap. The defects below are in wording and in the claims around the proof.
+
+1. *Reduction.* For a jump `B h(s)` with `h` a function of the checks, `L (AρA†) L† = |h(s(A))|² (BA)ρ(BA)†`, and `L†L = |h|²(s)` acts on `AρA†` as the scalar `|h(s(A))|²`. So mixtures `∑_A P(A) AρA†` are closed under the generator, and `P_t` is one Markov chain on both sectors together. This needs no locality of `h`. With time dependence, the time-ordered propagator does the same. A Hamiltonian in the algebra of the checks commutes with every `AρA†` (both sides give the scalar `H(s(A))`), so it drops out. This also covers DOA's `H(t) ∈ 𝒜`.
+2. *Rings.* **Checked; one wording fix.** In one step, the probability of a correction of `f` in a sector is `q·1 + (κ-1)q · (|g|²-1)/(κ-1) = q|g|²`, and of noise `A_f` it is `γ₀q · |h|²/γ₀ = q|h|²`. These are the rates of step 1. Two events in one step have probability `O(q²)`, uniformly, since all rates are bounded. So `M_δ = 1 + δG(t) + O(δ²)`, and for piecewise continuous `G` the product of these matrices converges to the propagator on the finite state space. All acceptance probabilities lie in `[0,1]` once `q ≤ 1/κ` and `γ₀ q ≤ 1`.
+   The fix: "A face is active if one of its rings is accepted" lumps the two kinds of ring together. It should say that an accepted *correction* ring (first or second) makes the face active for the Toom flip in its sector, which flips it only if both forward edges are marked. An accepted *noise* ring applies `A_f` unconditionally. As written, an accepted `Z` noise ring would be a conditional Toom flip, which is not the jump `Z_f h`. The proof is not affected, because noise rings near a good cube are excluded anyway.
+3. *Lemma B with "alone" defined by rings.* Checked. If the first ring of `(x;i,j)` rings and no other face at the corner `x` in this sector has a first or second ring, then `(x;i,j)` is the only active face at `x` in that step. Rings of the other sector act with `X` and do not change edge checks. Faces at the corners `x - e_k` that contain an edge at `x` are excluded after `t'` by case (b). Noise rings at the corner are excluded by the bad-cube definition. So both edges `i, j` become unmarked, as Lemma B needs.
+4. *Lemma C.* `(1-q)(1-(κ-1)q) ≥ 1 - κq`, so a face is alone with probability `≥ q(1-κq)^(D-1) ≥ q 2^(-D)` for `κq ≤ 1/2`. The alone events at distinct corners depend on disjoint sets of rings, so the waiting times are independent as before.
+5. *Lemma D on all correction rings.* `P(a ring at a face in a step) ≤ κq`. The faces of a staying trace are distinct, so the product bound holds. With `R = ⌈C₁κΔ⌉` the bound is `(2Deκq N/R)^R ≤ (2De/C₁)^R`. Then `(2g+R)/s`, and so `K₁`, depend on `κ`. That is allowed, since the statement says the constants depend on `κ`.
+6. *Bad cubes from rings only.* **Checked; this is the key step and it holds.** Every place where Sections 4–6 use the dynamics near a good cube was checked:
+   - Lemma A needs no accepted error near: true, since there is no noise ring of this sector (types `Z`, `Y` for the edge sector) near.
+   - Lemma B needs alone ⇒ sole active face: true by step 3.
+   - The slow descending trace lies in the local event of Lemma C, which is now defined through alone, an event of the rings.
+   - The fast staying trace lies in the event of Lemma D on the correction rings.
+   - Section 6 step 3 uses only the staying-trace speed and that errors lie in bad cubes.
+
+   None of these uses how acceptance depends on the state. The rings are independent across faces, steps and types, and independent of the state, so the bad cubes are local stochastic by the argument of Section 5. The noise count: types `Z, Y` give `2γ₀q` per face and step, and `N ≤ Δ/q + 1 ≤ 2Δ/q` gives `N·2γ₀q ≤ 4γ₀Δ`. One wording point: `γ₀` is the bound on `|h|²` and must also be the (κ-dependent) threshold. The Proposition should say "for `γ₀ ≤ γ₀(κ)`".
+7. *Conclusion.* Checked. Section 6 shows that failure in a sector implies a long walk with many bad cubes. With the bad cubes of that sector defined by rings, failure of each sector is contained in an event of the rings, and its probability is bounded as in Section 6. A union bound over the two sectors needs no independence and no Markov property of a single sector. Cross-sector dependence of `g, g', h` enters only through acceptance, which the bound never looks at.
+
+**A claim to correct, in the Remarks.** "This class is larger than the one of arXiv:2610.05589" should read "**not contained in**". The rate condition is DOA Def. 2.22, eq. (33): `Γ_i^(X)(t) ∈ 𝒜_X`, `Γ_i^(Z)(t) ∈ 𝒜_Z`, checked in the PDF. It does forbid the cross-sector rates that §3.2 allows. But DOA's correction Lindbladians (Def. 2.24) need no lower bound `|g|² ≥ 1` on the correction rate, and §3.2 needs one. Neither class contains the other.
+
+### §9, the local bad square
+
+**Verdict: correct.**
+- The local event, "for one of the at most `2^g` courses from `x`, the composition of the last `φ_coop` times reaches the start of the block", contains every slow trace: the trace times are exactly that composition, minus one per move. The event depends only on which maps were chosen, which is independent of the states.
+- Sites on a course are distinct, since `x_1 + x_2` increases, so the waiting times are independent geometric variables with parameter `r`.
+- The excuses check out:
+  - `x` itself, zero at all earlier times by monotonicity, serves `-x_1` and `-x_2`.
+  - The endpoint `y` of `g` moves is zero at the start of the block, again by monotonicity.
+  - `⌊y_1/s⌋ + ⌊y_2/s⌋ > ⌊x_1/s⌋ + ⌊x_2/s⌋ + g/s - 2 ≥ ⌊x_1/s⌋ + ⌊x_2/s⌋ + 2`.
+  - The displacement is at most `g/s + 1 ≤ 6` squares.
+- Bad squares in disjoint space-time neighbourhoods are independent, and `Np ≤ 2Δp/r`.
+- The upper bound `r/(1+r)` by the expected number of backward paths is correct.
+
+### The two citation checks reported by the author
+
+* **DOA Definition 6.2: confirmed.** The PDF reads: "Definition 6.2 (4D Toom predicate). Fix the standard coordinate orientation of Λ. … let e⁺_{i,µ} and e⁺_{i,ν} be its two positively oriented boundary edges. For s ∈ Σ_X, define the X-sector Toom predicate by a_i^(X)(s) = s_{e⁺_{i,µ}} s_{e⁺_{i,ν}}." It adds: "Equivalently, a_i^(X)(s) = 1 if and only if both positively oriented boundary edges of i carry syndrome. The Z-sector predicate a_i^(Z) is defined by the same construction on the dual lattice." So the note's table row is right. My earlier remark (Addendum 2) that Def. 6.2 could not be fetched is withdrawn: the HTML is cut off before Section 6, but the PDF has it. The open-problem sentence is in §1.5.3, as the revised note now says.
+* **PCC inconsistency: confirmed.** In the PDF the rule is §IX.D, "4D Quantum Toom's rule"; the HTML renders it as IX.4.
+  - Eq. (29) and the text before it define "Z type edge stabilizers"; eq. (30) defines X-type cubes.
+  - The prose says to "X 'flip' a qubit if both its neighboring lower side Z edge stabilizers are not satisfied, but also to Z 'flip' a qubit if both its lower side X cube stabilizers are not satisfied".
+  - Eq. (32), on the other hand, is `R^Z = Z P^X ρ P^X Z + …`, with `P^X` "the projector onto the subspace where a Z flip should be performed". Eq. (33) builds it from the edge operators: `P^X = ¼(1 - E_{ê1})(1 - E_{ê2})`.
+  - So eqs. (32)–(33) pair a `Z` flip with `Z`-type edge checks. The flip commutes with those checks, so they cannot detect what it corrects. That contradicts the prose.
+  - The following sentence, "R^X … introduces an X 'flip' depending on the corresponding projectors P^Z in terms of Z type stabilizers", is again consistent with the prose.
+
+  The note's choice to follow the prose is the only reading under which the rule corrects anything.
+
+*A further finding from the same PDF, relevant to §2 of the note.* PCC cite Gray 1999 themselves. Their reference [13] is "Gray, L. F. Toom's Stability Theorem in Continuous Time (Birkhauser Verlag AG, 1999)", cited together with Toom [12] for the 2D classical rule, "which is proven to provide an exponential survival time". So PCC knew of the continuous-time classical result. That does not affect the novelty of the quantum 4D statement, since PCC prove nothing for 4D. But the note's §2 could say that PCC cite Gray.
