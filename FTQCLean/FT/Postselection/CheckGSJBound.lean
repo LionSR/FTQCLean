@@ -15,9 +15,9 @@ expand as `∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S`.
 * `out_empty`: with no fault the output is exactly the magic state.
 * `out_single`: one fault gives no component orthogonal to the magic state.
 
-**Not proved**: the `O(q²)` bound itself, which still needs the contraction bound
-`‖out S‖ ≤ ‖mag‖` and the tail `∑_{#S ≥ 2} q^{#S} ≤ e (606 q)²`. The exponent 2 is tight
-(Chan, Strikis, Sun, Cai, arXiv:2609.17706; not proved here). Faults on the `T` gates are
+* `gsj_bound`: the code component orthogonal to `m̄` is `≤ e (606 q)² ‖φ‖ ‖m̄‖`, normalized
+  against `‖m̄‖` (not the accepted norm). The exponent 2 is tight (Chan, Strikis, Sun, Cai,
+  arXiv:2609.17706; not proved here). Faults on the `T` gates are
 covered only as faults just after `T†` or just before `T`. Departures from GSJ: the last layer
 is the first reversed gate by gate (the same operator); `MX 5`, `RX 5` are one postselected
 reset `(1 + X₅)/2`.
@@ -199,5 +199,51 @@ theorem norm_dot_le {n : Type*} [Fintype n] (φ w : n → ℂ) :
   rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm] at h
   rw [Real.sqrt_mul (show (0 : ℝ) ≤ sq φ from sum_nonneg fun _ _ => by positivity)]
   convert h using 2 <;> rw [EuclideanSpace.norm_eq] <;> rfl
+
+/-- The tail of the fault sets with at least two faults. -/
+theorem tail_sum {q : ℝ} (hq0 : 0 ≤ q) (hq : 606 * q ≤ 1) :
+    ∑ S : Finset (Fin N), (if 2 ≤ S.card then q ^ S.card else 0) ≤
+      Real.exp 1 * (606 * q) ^ 2 := by
+  have hs := Finset.sum_pow_mul_eq_add_pow (1 / 606 : ℝ) 1 (univ : Finset (Fin N))
+  simp only [one_pow, mul_one, powerset_univ, card_univ, Fintype.card_fin] at hs
+  have he : (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp 1 := by
+    calc (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp (1 / 606) ^ 606 :=
+          pow_le_pow_left₀ (by norm_num) (Real.add_one_le_exp _) _
+      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
+  calc _ ≤ ∑ S : Finset (Fin N), (606 * q) ^ 2 * (1 / 606) ^ S.card :=
+        sum_le_sum fun S _ => by
+          split_ifs with h
+          · rw [show q ^ S.card = (606 * q) ^ S.card * (1 / 606) ^ S.card by
+              rw [← mul_pow, show 606 * q * (1 / 606) = q by ring]]
+            exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity) hq h)
+              (by positivity)
+          · positivity
+    _ ≤ _ := by rw [← mul_sum, hs, mul_comm]; gcongr
+
+/-- **The GSJ `d = 3` check circuit with coherent faults: wrong magic is `O(q²)`.** One round,
+`d = 3`, exact magic input, coherent faults of size `≤ q` at every location, expanded as
+`∑ S, c S • out S` with `‖c S‖ ≤ q ^ #S` over the 606 fault terms. For every code vector `φ`
+orthogonal to the magic state `m̄`, the accepted output has `|⟨φ, out⟩| ≤ e (606 q)² ‖φ‖ ‖m̄‖`.
+The normalization is against `‖m̄‖` (the ideal accepted output, `out_empty`), not against the
+accepted norm. -/
+theorem gsj_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q)
+    (hq : 606 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
+    (hφm : star φ ⬝ᵥ mag = 0) :
+    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤ Real.exp 1 * (606 * q) ^ 2 * Real.sqrt (sq φ * sq mag) := by
+  rw [dotProduct_sum]
+  simp only [dotProduct_smul, smul_eq_mul]
+  refine (norm_sum_le _ _).trans ((sum_le_sum fun S _ => ?_).trans
+    (by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right (tail_sum hq0 hq) (Real.sqrt_nonneg _)))
+  rw [norm_mul]
+  split_ifs with h
+  · exact mul_le_mul (hc S) ((norm_dot_le _ _).trans (Real.sqrt_le_sqrt
+      (mul_le_mul_of_nonneg_left (sq_out_le S) (sum_nonneg fun _ _ => by positivity))))
+      (norm_nonneg _) (pow_nonneg hq0 _)
+  · have h0 : star φ ⬝ᵥ out S = 0 := by
+      rcases Nat.lt_or_ge S.card 1 with h1 | h1
+      · rw [card_eq_zero.1 (show S.card = 0 by omega), out_empty, hφm]
+      · obtain ⟨k, rfl⟩ := card_eq_one.1 (show S.card = 1 by omega)
+        exact out_single k hφ hφm
+    simp [h0]
 
 end CheckGSJBound
