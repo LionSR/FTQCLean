@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.AdaptiveBorn
+import FTQCLean.FT.Tower.BornControl
 import FTQCLean.FT.Tower.AGP.Step
 
 /-!
@@ -29,77 +30,7 @@ namespace AGP
 open CSSTower HTower STower ATower
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
-
-/-- The locations of a program. -/
-def opsOf : List (AStep Q L) → List (L × Op Q)
-  | [] => []
-  | .loc l op :: P => (l, op) :: opsOf P
-  | _ :: P => opsOf P
-
-/-- **The matrix of a step**: the Kraus operator of a location with its branch, or the unitary of
-a step of the classical control on the record `ρ`. -/
-noncomputable def akstep (β : L → Bool) (F : L → Fault)
-    (um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ) (ρ m : L → Bool) :
-    AStep Q L → Matrix (Q → F2) (Q → F2) ℂ
-  | .loc l op => skraus (β l) false false false op (F l) (m l)
-  | x => um ρ x
-
-/-- The record `ρ` on the labels `S`, and `0` on the others. -/
-def mask (S : List L) (ρ : L → Bool) (l : L) : Bool :=
-  if l ∈ S then ρ l else false
-
-/-- A step of the product: the labels seen so far, and the product so far. -/
-noncomputable def akfold (β : L → Bool) (F : L → Fault)
-    (um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ) (ρ m : L → Bool)
-    (p : List L × Matrix (Q → F2) (Q → F2) ℂ) (x : AStep Q L) :
-    List L × Matrix (Q → F2) (Q → F2) ℂ :=
-  (p.1 ++ x.lab?.toList, akstep β F um (mask p.1 ρ) m x * p.2)
-
-/-- **The Kraus operator of the branch `m`** with the controls read from the record `ρ`: a step
-of the control reads `ρ` on the labels of the locations before it. -/
-noncomputable def akprod (β : L → Bool) (F : L → Fault)
-    (um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ) (ρ m : L → Bool)
-    (P : List (AStep Q L)) : Matrix (Q → F2) (Q → F2) ℂ :=
-  (P.foldl (akfold β F um ρ m) ([], 1)).2
-
-variable {β : L → Bool} {F : L → Fault} {um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ}
-
-theorem akfold_fst (ρ m : L → Bool) : ∀ (P : List (AStep Q L)) (p : List L × _),
-    (P.foldl (akfold β F um ρ m) p).1 = p.1 ++ labels P
-  | [], _ => by simp [labels]
-  | x :: P, p => by
-    rw [List.foldl_cons, akfold_fst ρ m P]
-    cases x with
-    | loc l op => simp [akfold, labels_loc, AStep.lab?]
-    | sel q c => simp [akfold, labels_sel, AStep.lab?]
-    | fix q f g => simp [akfold, labels_fix, AStep.lab?]
-
-theorem akprod_snoc (ρ m : L → Bool) (P : List (AStep Q L)) (x : AStep Q L) :
-    akprod β F um ρ m (P ++ [x]) = akstep β F um (mask (labels P) ρ) m x * akprod β F um ρ m P := by
-  rw [akprod, List.foldl_append, List.foldl_cons, List.foldl_nil, akfold, akfold_fst,
-    List.nil_append, akprod]
-
-/-- **The Kraus operator depends only on the branch and the record on the labels of the
-program.** -/
-theorem akprod_congr {ρ ρ' m m' : L → Bool} : ∀ {P : List (AStep Q L)},
-    (∀ l ∈ labels P, ρ l = ρ' l) → (∀ l ∈ labels P, m l = m' l) →
-    akprod β F um ρ m P = akprod β F um ρ' m' P := by
-  intro P
-  induction P using List.reverseRecOn with
-  | nil => intros; simp only [akprod, List.foldl_nil]
-  | append_singleton P x ih =>
-    intro hρ hm
-    rw [labels_append] at hρ hm
-    rw [akprod_snoc, akprod_snoc, ih (fun l hl => hρ l (by simp [hl]))
-      (fun l hl => hm l (by simp [hl]))]
-    have e : mask (labels P) ρ = mask (labels P) ρ' := funext fun l => by
-      unfold mask; split_ifs with h
-      · exact hρ l (by simp [h])
-      · rfl
-    cases x with
-    | loc l op => simp only [akstep, hm l (by simp [labels_loc])]
-    | sel => simp only [akstep, e]
-    | fix => simp only [akstep, e]
+  {β : L → Bool} {F : L → Fault} {um : (L → Bool) → AStep Q L → Matrix (Q → F2) (Q → F2) ℂ}
 
 /-- A unitary matrix preserves the norm of a vector. -/
 theorem sum_normSq_unitary (U : Matrix (Q → F2) (Q → F2) ℂ) (hU : Uᴴ * U = 1)
@@ -156,6 +87,9 @@ theorem sum_akprod_mul (R : (L → Bool) → L → Bool)
           ∑ u, Complex.normSq (akprod β F um (R m) m P u 0) := by
         intro m
         simp only [akprod_snoc, akstep, Function.update_self, hA]
+        have hk : ∀ b, kraus (β l) op (F l) b = skraus (β l) false false false op (F l) b :=
+          fun _ => by cases op <;> rfl
+        simp only [hk]
         have := sum_normSq_skraus (β l) false false false op (F l)
           (fun u => akprod β F um (R m) m P u 0)
         simpa only [Matrix.mulVec, dotProduct, Matrix.mul_apply] using this
@@ -179,10 +113,6 @@ theorem sum_akprod_mul (R : (L → Bool) → L → Bool)
       refine Finset.sum_congr rfl fun m _ => ?_
       rw [akprod_snoc]
       exact sum_normSq_mul_col _ _ (hu _ _ rfl)
-
-/-- The record of the branch `m`: the outcome of every measurement plus its record flip. -/
-def arec (β : L → Bool) (F : L → Fault) (P : List (AStep Q L)) (m : L → Bool) : L → Bool :=
-  qrec β F (opsOf P) m
 
 /-- **The Born probability of the record `ρ`**, with the controls read from `ρ`. The branch of a
 label of no location is free; the factor counts it once. -/
@@ -215,40 +145,6 @@ theorem sum_arecDist (P : List (AStep Q L)) (hn : (labels P).Nodup)
   have hs : (∑ m, ∑ u, Complex.normSq (akprod β F um (arec β F P m) m P u 0)) ≠ 0 := by
     intro h0; rw [h0, zero_mul] at h; exact hp.ne' h.symm
   field_simp
-
-/-! ### The controls of the gadgets -/
-
-/-- The exchange of the wires `q` and `q'` in the computational basis. -/
-noncomputable def swapM (q q' : Q) : Matrix (Q → F2) (Q → F2) ℂ :=
-  Matrix.of fun u v => if u = v ∘ Equiv.swap q q' then 1 else 0
-
-theorem swapM_unitary (q q' : Q) : (swapM q q')ᴴ * swapM q q' = 1 := by
-  ext u v
-  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, swapM, Matrix.of_apply]
-  rw [Finset.sum_eq_single (u ∘ Equiv.swap q q')]
-  · have e : (u ∘ Equiv.swap q q' = v ∘ Equiv.swap q q') ↔ u = v := by
-      constructor
-      · intro h; funext i; simpa using congrFun h (Equiv.swap q q' i)
-      · rintro rfl; rfl
-    by_cases h : u = v
-    · subst h; simp
-    · simp [e, h, Matrix.one_apply_ne h]
-  · intro w _ hw; simp [hw]
-  · simp
-
-/-- **The unitaries of the classical control**: the exchange of two wires, and the Pauli
-operator `X ^ f ρ * Z ^ g ρ` on a wire. -/
-noncomputable def ctlM (ρ : L → Bool) : AStep Q L → Matrix (Q → F2) (Q → F2) ℂ
-  | .loc _ _ => 1
-  | .sel q c => swapM q (c ρ)
-  | .fix q f g => pmat (toF (Pi.single q (f ρ))) (toF (Pi.single q (g ρ)))
-
-omit [DecidableEq L] [Fintype L] in
-theorem ctlM_unitary (ρ : L → Bool) (x : AStep Q L) : (ctlM ρ x)ᴴ * ctlM ρ x = 1 := by
-  cases x with
-  | loc => simp [ctlM]
-  | sel q c => exact swapM_unitary q (c ρ)
-  | fix q f g => exact pmat_conjTranspose_mul_self _ _
 
 /-- **The Born rule of the circuits of Aliferis, Gottesman and Preskill is a probability
 distribution**: for a program in which every location has its own label, the Born probabilities
