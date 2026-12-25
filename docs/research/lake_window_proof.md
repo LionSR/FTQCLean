@@ -1015,7 +1015,7 @@ which is **XB(κ = O(v), λ = v)**.
 **This form is enough.** By §5(3), a λτ term is tolerated in the multi-scale recursion
 (τ_k ≤ (1+λ)τ_{k−1} + 2CQ^k + C₀) whenever 1 + λ < Q. Q is free, so take Q > v + 1. The widths
 stay linear (a = 1 in §11), because the λτ term enters the time recursion, not the width
-recursion. So the gate becomes:
+recursion. So the gate becomes **XB(κ, λ)** with constant κ and λ < Q − 1, not XB(κ) alone.
 
 **Remaining open: interleaving.** Lemma LS carries +2n, where n counts the frontier's X-events
 between the chain's own events (other chains, by the order-preserving partner map, Step 4).
