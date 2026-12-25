@@ -355,7 +355,7 @@ end Frobenius
 
 section Choi
 
-variable {k : Type} [Fintype k] [DecidableEq k]
+variable {k l : Type} [Fintype k] [DecidableEq k]
 
 /-- The normalized maximally entangled vector `|Φ⁺⟩ = D^{-1/2} ∑_a |a a⟩` of the system and a
 copy of it. -/
@@ -369,12 +369,12 @@ noncomputable def maxEntProj (k : Type) [Fintype k] [DecidableEq k] :
 
 /-- The Choi state `(Φ ⊗ id)(|Φ⁺⟩⟨Φ⁺|)` of a map `Φ` (Gottesman, proof of Lemma 1.3; the map
 acts here on the first factor). -/
-noncomputable def choiState (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix k k ℂ) : Matrix (k × k) (k × k) ℂ :=
+noncomputable def choiState (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ) : Matrix (l × k) (l × k) ℂ :=
   blockExt Φ k (maxEntProj k)
 
 /-- The Kraus operator `A_v |a⟩ = √D (I ⊗ ⟨a|) |v⟩` of a vector `v` of the Choi state
 (Gottesman, eq. (1.52)). -/
-noncomputable def krausOfVec (v : k × k → ℂ) : Matrix k k ℂ :=
+noncomputable def krausOfVec (v : l × k → ℂ) : Matrix l k ℂ :=
   Matrix.of fun c r => ((√(Fintype.card k : ℝ) : ℝ) : ℂ) * v (c, r)
 
 theorem sum_norm_sq_maxEntVec [Nonempty k] : ∑ p, ‖maxEntVec k p‖ ^ 2 = 1 := by
@@ -408,21 +408,21 @@ theorem blk_maxEntProj (r r' : k) :
   · simp [ha, Ne.symm ha]
 
 /-- The matrix units are recovered from the Choi state: `Φ(E_{rr'})_{cd} = D C_{(c,r),(d,r')}`. -/
-theorem map_single_apply_eq_choiState [Nonempty k] (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix k k ℂ)
-    (r r' c d : k) :
+theorem map_single_apply_eq_choiState [Nonempty k] (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ)
+    (r r' : k) (c d : l) :
     Φ (single r r' 1) c d = (Fintype.card k : ℂ) * choiState Φ (c, r) (d, r') := by
   have hD : (Fintype.card k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   rw [choiState, blockExt_apply, blk_maxEntProj, map_smul, Matrix.smul_apply, smul_eq_mul,
     ← mul_assoc, mul_inv_cancel₀ hD, one_mul]
 
-theorem mul_single_mul_conjTranspose_apply (A B : Matrix k k ℂ) (r r' c d : k) :
+theorem mul_single_mul_conjTranspose_apply (A B : Matrix l k ℂ) (r r' : k) (c d : l) :
     (A * (single r r' 1 : Matrix k k ℂ) * Bᴴ) c d = A c r * star (B d r') := by
   simp [Matrix.mul_apply, single_apply, Finset.sum_ite_eq, ite_and]
 
 /-- **Kraus operators from a decomposition of the Choi state** (Gottesman, eq. (1.52)): if
 `C_Φ = ∑ⱼ |vⱼ⟩⟨vⱼ|`, then `Φ(ρ) = ∑ⱼ Aⱼ ρ Aⱼᴴ` with `Aⱼ = krausOfVec vⱼ`. -/
-theorem map_eq_sum_of_choiState_eq [Nonempty k] (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix k k ℂ)
-    {J : Type*} [Fintype J] (v : J → k × k → ℂ)
+theorem map_eq_sum_of_choiState_eq [Nonempty k] (Φ : Matrix k k ℂ →ₗ[ℂ] Matrix l l ℂ)
+    {J : Type*} [Fintype J] (v : J → l × k → ℂ)
     (h : choiState Φ = ∑ j, vecMulVec (v j) (star (v j))) :
     Φ = ∑ j, sandwich (krausOfVec (v j)) (krausOfVec (v j)) := by
   refine linearMap_ext_single fun r r' => ?_
@@ -556,7 +556,8 @@ theorem trace_maxEntProj_mul (C : Matrix (k × k) (k × k) ℂ) :
     (maxEntProj k * C).trace = star (maxEntVec k) ⬝ᵥ (C *ᵥ maxEntVec k) := by
   rw [maxEntProj, vecMulVec_mul, trace_vecMulVec, dotProduct_comm, ← dotProduct_mulVec]
 
-theorem posSemidef_choiState (E : KrausFamily k k) : (choiState E.map).PosSemidef :=
+theorem posSemidef_choiState {l : Type} [Finite l] (E : KrausFamily k l) :
+    (choiState E.map).PosSemidef :=
   posSemidef_blockExt E posSemidef_maxEntProj
 
 theorem trace_choiState [Nonempty k] {E : KrausFamily k k} (hE : E.IsTP) :
