@@ -95,6 +95,9 @@ vertex–facet pairs.
 ## Ideas that did not work (one line each)
 
 * `B_2 = STAB_2` by a conceptual argument: not found; only the finite check above.
+* Constructive route "every PPT two-qubit Pauli channel is a mixture of the channels whose
+  eigenvalue vector is the Pauli vector of a stabilizer state" (each of those maps every state
+  into `STAB_2`): false, only 48 of the 252 PPT vertices have eigenvalues in `STAB_2`.
 * Two-qubit bound magic (KEK Discussion): no invariant found; not attempted beyond reading.
 * Face-direction threshold (task item 3): numerical search only, negative. Known-distillable
   region used: face-twirl below 0.173 (Bravyi–Kitaev five-qubit code) or edge-twirl outside the
