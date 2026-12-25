@@ -55,10 +55,11 @@ discarded ancillas there is an operator `V` on `E`, such that the circuit acts o
 as `1 ⊗ V`. Here the encoded data may be entangled with the environment and with a reference system
 `R`. The operators may be different for different `ks`. -/
 def Decouples {T : ℕ} (Φ : Finset (CLoc T L)) : Prop :=
-  ∀ (E R : Type) [Fintype E] [DecidableEq E] [Fintype R] [DecidableEq R] (ks : ℕ → Anc L → F2)
+  ∀ (E : Type) [Fintype E] [DecidableEq E] (ks : ℕ → Anc L → F2)
     (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ),
     (∀ i, U i ∈ interactionsOn (faultyAt Φ i)) → ∃ V : Matrix E E ℂ,
-      ∀ Ψ : ((Dat L → F2) × E) × R → ℂ, (∀ e r, IsCode fun y => Ψ ((y, e), r)) →
+      ∀ (R : Type) [Fintype R] [DecidableEq R] (Ψ : ((Dat L → F2) × E) × R → ℂ),
+        (∀ e r, IsCode fun y => Ψ ((y, e), r)) →
         (envCirc Φ ks U ⊗ₖ (1 : Matrix R R ℂ)) *ᵥ Ψ =
           (((1 : Matrix (Dat L → F2) (Dat L → F2) ℂ) ⊗ₖ V) ⊗ₖ (1 : Matrix R R ℂ)) *ᵥ Ψ
 
@@ -95,7 +96,7 @@ theorem pauliBranch_mem {T H : ℕ} (hH : 2 * (T + 1 + L) = H + 1) {Φ : Finset 
 /-- **For a harmless fault set the data decouple from the environment.** -/
 theorem decouples_of_harmless {T : ℕ} {Φ : Finset (CLoc T L)} (hΦ : Harmless Φ) :
     Decouples Φ := by
-  intro E R _ _ _ _ ks U hU
+  intro E _ _ ks U hU
   have h : ∀ e e', envBlock (envCirc Φ ks U) e e' ∈ scalars L := fun e e' =>
     SeqGadget.envBlock_mem_of_forall_pauli _ (Φ := univ)
       (fun P hP => pauliBranch_mem (by ring) hΦ ks hP)
@@ -103,7 +104,7 @@ theorem decouples_of_harmless {T : ℕ} {Φ : Finset (CLoc T L)} (hΦ : Harmless
         rintro _ ⟨A, V, hA, rfl⟩
         exact ⟨A, V, fun _ => hA, fun h => absurd (mem_univ _) h, rfl⟩) (hU i)) e e'
   choose V hV using h
-  refine ⟨Matrix.of V, fun Ψ hΨ => funext fun ⟨⟨y, e⟩, r⟩ => ?_⟩
+  refine ⟨Matrix.of V, fun R _ _ Ψ hΨ => funext fun ⟨⟨y, e⟩, r⟩ => ?_⟩
   have h1 : ∀ e', ∑ x, envCirc Φ ks U (y, e) (x, e') * Ψ ((x, e'), r) = V e e' * Ψ ((y, e'), r) :=
     fun e' => congrFun (hV e e' _ (hΨ e' r)) y
   simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
@@ -120,9 +121,9 @@ theorem decouples_mulVec {T : ℕ} {Φ : Finset (CLoc T L)} (hΦ : Decouples Φ)
     (hU : ∀ i, U i ∈ interactionsOn (faultyAt Φ i)) :
     ∃ V : Matrix E E ℂ, ∀ ψ : Vec (Dat L), IsCode ψ → ∀ e : E → ℂ,
       envCirc Φ ks U *ᵥ (fun p => ψ p.1 * e p.2) = fun p => ψ p.1 * (V *ᵥ e) p.2 := by
-  obtain ⟨V, hV⟩ := hΦ E Unit ks U hU
+  obtain ⟨V, hV⟩ := hΦ E ks U hU
   refine ⟨V, fun ψ hψ e => funext fun ⟨y, a⟩ => ?_⟩
-  have h := congrFun (hV (fun q => ψ q.1.1 * e q.1.2) fun b _ => by
+  have h := congrFun (hV Unit (fun q => ψ q.1.1 * e q.1.2) fun b _ => by
     have h1 : (fun y => ψ y * e b) = e b • ψ := funext fun y => mul_comm _ _
     exact h1 ▸ (codeSp L).smul_mem (e b) hψ) ((y, a), ())
   simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
@@ -151,10 +152,9 @@ Gottesman and Preskill, arXiv:quant-ph/0504218.
 (Aharonov and Ben-Or, Sections 2.8 and 8), for example small systematic rotations or amplitude
 damping, and the local noise of Aliferis, Gottesman and Preskill, Section 11, where a sum of fault
 paths has a small norm. The discarded ancillas are in basis states `ks`, on which the operators may
-depend, but no operator acts on them coherently after they are discarded. That interactions which
-are isometries give `∑ Vᴴ V = 1`, summed over `ks`, is not stated. The encoded state at the
-start is perfect. The statement is about operators for a fixed fault set. The trace distance for the
-mixture over `Φ` is not stated. -/
+depend, but no operator acts on them coherently after they are discarded. The encoded state at the
+start is perfect. The statement is about operators for a fixed fault set; for isometries, the
+mixture over `Φ` and the trace distance see `memory_threshold` in `Mixture.lean`. -/
 theorem decouples_threshold (hL : 8 ≤ L) {T : ℕ} {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
     (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}
     (hw : IsLocalStochastic w fun _ => p) :

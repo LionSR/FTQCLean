@@ -4,7 +4,8 @@
 changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction was refereed again (second report: correct). It and
 Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
 (`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
-Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold` (Section 9).
+Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold`, and as a
+bound on the trace distance `SweepRule.Unitary.memory_threshold` (Section 9).
 
 **The question.** Dennis, Kitaev, Landahl, Preskill (DKLP), quant-ph/0110143, Section X: "Because the procedure is local we
 can dispense with measurement without degrading its performance very much — measurements followed by quantum gates
@@ -218,7 +219,7 @@ These are tests of small cases and replace no step of the proof.
 
 ## 9. Arbitrary operators on the faulty locations
 
-**Status.** The claim is proved in Lean: `decouples_threshold` in `Unitary/Environment.lean`. Not in Lean: `∑ V_ks† V_ks = 1`, the mixture over `Φ` and the trace distance.
+**Status.** The claim is proved in Lean: `decouples_threshold` in `Unitary/Environment.lean`, and with isometries, the mixture over `Φ` and the trace distance: `memory_threshold` in `Unitary/Mixture.lean`.
 
 **Claim.** Let `Φ` be a good fault set: the conclusion of `circuit_threshold` holds for all `P` with `Compat P Φ`. After every step let an arbitrary operator act on the qubits of the
 faulty locations of that step and on an environment `E` that is never renewed. Then for every sequence `ks` of the discarded ancillas there is an operator `V_ks` on `E` with
@@ -249,7 +250,12 @@ taken to be a whole step, with the union of the faulty supports as its qubits; t
 - `Decouples`, `decouples_of_harmless`, `decouples_threshold`: for all environments `E`, reference systems `R`, sequences `ks` and operators `U i` on the faulty qubits of the step `i` and `E`, there is a `V` on `E`
   such that the circuit is `1 ⊗ V ⊗ 1` on all states whose data part is encoded. `decouples_mulVec` is the form `ψ ⊗ e ↦ ψ ⊗ V e`.
 
-Open is the last part of the plan (estimate 150–220 lines): interactions that preserve the trace, the mixture over `Φ`, and the trace distance.
+- `Mixture.lean` (377 lines, estimated 150–220): `IsAdversary`, an isometry after every step on the faulty qubits and `E`, which may depend on the ancillas discarded in earlier half rounds. `sum_envCirc`: the circuit with an
+  adversary is a channel. `output_eq`: if the data decouple, the state of data and reference after the circuit is exactly the state before it. **`memory_threshold`**: for a local stochastic mixture over `Φ`, with an
+  adversary for each `Φ`, the trace distance (half the trace norm) between the state of data and reference after and before the circuit is at most the bound of `circuit_threshold`. The data may be entangled with
+  the environment and the reference at the start.
+
+Not in Lean: coherent action on ancillas after they are discarded, and the constant `c` of Aharonov and Ben-Or.
 
 **Which noise models.**
 
