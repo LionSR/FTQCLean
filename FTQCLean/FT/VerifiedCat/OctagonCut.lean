@@ -138,6 +138,126 @@ theorem mem_cutSet (q : Qubit k) : Sum.inl q ∈ cutSet k ↔ (octPos q).2 ≠ 0
       push_cast
       ring
 
+
+local notation "Lk" => octLayout k
+local notation "Tk" => combTmpl k
+
+/-- **The comb check of `M` has fault distance at most `R + 1`.** For `k ≥ 1` and any number `R` of
+rounds of parities, there is a run of the check of `M` with `R + 1` faulty locations (a flip after
+the CNOT gate that starts the first connector, and in each round a flip before the measurement of
+the parity that crosses the cut) such that, for every outcome, the data `v` are left in a multiple
+of `E₀ v + E₁ v`, where `E₀` applies `U X U†` to the data qubits after the cut, those off the row
+`0`
+(`VerifiedCat.mem_cutSet`), and `E₁` to those on it. The multiple is nonzero for the outcome `0`.
+On an eigenvector of `M` with eigenvalue `+1` this is `2 E₀ v`. -/
+theorem comb_cut (hk : 1 ≤ k) (D : Finset (Qubit k)) (R : ℕ) :
+    ∃ K, (combCheck k D R).Run (combCheck k D R).circuit (R + 1) K ∧
+      ∃ a : ((Qubit k ⊕ Fin (octNB k)) ⊕ (Fin R × Fin (Tk).P) → F2) → ℂ, a 0 ≠ 0 ∧
+        ∀ v m, slice (K *ᵥ input v) m = a m •
+          (prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
+              xpow (ind (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v +
+            prodOn (gSupp Finset.univ) (fun q => Sum.elim (patGate D) (fun _ => 1) q *
+              xpow (1 + ind (cutSet k) q) * (Sum.elim (patGate D) (fun _ => 1) q)ᴴ) *ᵥ v) := by
+  have ht := combTmpl_valid (k := k)
+  have htN := combTmpl_N_le (k := k)
+  have hn₀N : 24 * k + 10 < (Tk).N := combTmpl_N_gt
+  set pq₀ := (lab Lk Tk 0 0, lab Lk Tk 0 (24 * k + 10)) with hpq₀
+  have hpar : ∀ n, 0 < n → n < (Tk).N → (Tk).par n < n := fun n h0 hn => ht.par_lt n hn h0
+  have hmem : pq₀ ∈ gGrow Lk Tk 0 := by
+    refine List.mem_map.2 ⟨24 * k + 10, List.mem_range'_1.2 ⟨by omega, by omega⟩, ?_⟩
+    rw [hpq₀, show (Tk).par (24 * k + 10) = 0 from combTmpl_par_cut]
+  have hS : ∀ pq ∈ gGrow Lk Tk 0, ind (cutSet k) pq.2 =
+      ind (cutSet k) pq.1 + if pq = pq₀ then 1 else 0 := by
+    intro pq hpq
+    obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hpq
+    rw [List.mem_range'_1] at hn
+    have hnN : n < (Tk).N := by omega
+    have hp := hpar n (by omega) hnN
+    rw [ind_cutSet hnN, ind_cutSet (hp.trans hnN)]
+    have heq : ((lab Lk Tk 0 ((Tk).par n), lab Lk Tk 0 n) = pq₀) ↔ n = 24 * k + 10 := by
+      constructor
+      · intro h
+        have := congrArg Prod.snd h
+        exact lab_injOn Lk Tk 0 ht htN (Set.mem_Iio.2 hnN) (Set.mem_Iio.2 hn₀N) this
+      · rintro rfl
+        rw [hpq₀, show (Tk).par (24 * k + 10) = 0 from combTmpl_par_cut]
+    simp only [heq]
+    rcases lt_trichotomy n (24 * k + 10) with h | h | h
+    · simp only [show ¬ 24 * k + 10 ≤ n by omega, show ¬ 24 * k + 10 ≤ (Tk).par n by omega,
+        show n ≠ 24 * k + 10 by omega, ↓reduceIte, add_zero]
+    · subst h
+      rw [show (Tk).par (24 * k + 10) = 0 from combTmpl_par_cut]
+      simp only [le_refl, ↓reduceIte, show ¬ 24 * k + 10 ≤ 0 by omega, zero_add]
+    · have hc : 24 * k + 10 ≤ (Tk).par n := by
+        obtain ⟨j, l, hl, rfl, -⟩ := combN_dec hnN
+        rw [combTmpl_par hl]
+        exact cParB_cut hl h
+      simp only [show 24 * k + 10 ≤ n by omega, hc, show n ≠ 24 * k + 10 by omega,
+        ↓reduceIte, add_zero]
+  have hr : lab Lk Tk 0 0 ∉ cutSet k := by
+    intro h
+    have := ind_cutSet (k := k) (n := 0) (by have := hn₀N; omega)
+    simp only [ind, h, ↓reduceIte, show ¬ 24 * k + 10 ≤ 0 by omega] at this
+    exact absurd this (by decide)
+  have hP : 8 * k + 3 < (Tk).P := by
+    change 8 * k + 3 < (2 * k + 1) * (8 * k + 5) - 3
+    have : 16 * k + 10 ≤ (2 * k + 1) * (8 * k + 5) := by nlinarith
+    omega
+  set X : Finset (Fin R × Fin (Tk).P) := Finset.univ.filter fun e => e.2.val = 8 * k + 3 with hX
+  have hXc : X.card = R := by
+    have : X = (Finset.univ : Finset (Fin R)) ×ˢ {⟨8 * k + 3, hP⟩} := by
+      ext e
+      simp only [hX, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+        Finset.mem_singleton, Fin.ext_iff]
+    rw [this, Finset.card_product, Finset.card_univ, Fintype.card_fin, Finset.card_singleton,
+      mul_one]
+  have hXind : ∀ e : Fin R × Fin (Tk).P, (if e ∈ X then (1 : F2) else 0) =
+      ind (cutSet k) (gEnds Lk Tk 0 e).1 + ind (cutSet k) (gEnds Lk Tk 0 e).2 := by
+    intro e
+    simp only [gEnds]
+    rw [ind_cutSet (ht.pa_lt _ e.2.isLt), ind_cutSet (ht.pb_lt _ e.2.isLt)]
+    obtain ⟨j, i, hi, hp, -, -⟩ := combP_dec e.2.isLt
+    rw [hp, combTmpl_pa hi, combTmpl_pb hi, cut_cross hi]
+    simp only [hX, Finset.mem_filter, Finset.mem_univ, true_and, hp]
+    congr 1
+    apply propext
+    constructor
+    · intro h
+      have : j * cPr k + i < 1 * cPr k := by rw [h, one_mul]; change _ < 8 * k + 5; omega
+      have hj : j = 0 := by
+        by_contra hj
+        have := Nat.le_mul_of_pos_left (cPr k) (Nat.pos_of_ne_zero hj)
+        omega
+      subst hj
+      simp only [zero_mul, zero_add] at h
+      exact ⟨rfl, h⟩
+    · rintro ⟨rfl, rfl⟩
+      simp
+  have hends : ∀ e : Fin R × Fin (Tk).P, (gEnds Lk Tk 0 e).1 ∈ lab Lk Tk 0 0 :: (gGrow Lk Tk 0).map
+      Prod.snd ∧ (gEnds Lk Tk 0 e).2 ∈ lab Lk Tk 0 0 :: (gGrow Lk Tk 0).map Prod.snd :=
+    fun e => ⟨mem_gCat Lk Tk 0 ht (ht.pa_lt _ e.2.isLt), mem_gCat Lk Tk 0 ht (ht.pb_lt _ e.2.isLt)⟩
+  refine ⟨(combCheck k D R).faulty (cutFaults pq₀ X) (combCheck k D R).circuit, ?_, ?_⟩
+  · have h := Check.tree_cut_run (Sum.elim (patGate D) fun _ => 1)
+      (by rintro (q | b) <;> simp [patGate_unitary D]) (gEnds Lk Tk 0) (lab Lk Tk 0 0)
+      (gGrow Lk Tk 0)
+      (gCat_nodup Lk Tk 0 ht htN) (gSupp Finset.univ) (gSupp_mem Lk Tk 0 ht combFits)
+      (gridRounds R (Tk).P).flatten (nodup_gridRounds_flatten _ _) mem_gridRounds_flatten pq₀ hmem X
+    rw [show R + 1 = 1 + X.card by omega]
+    exact h
+  · refine ⟨fun m => if ∀ j, (∀ q ∈ lab Lk Tk 0 0 :: (gGrow Lk Tk 0).map Prod.snd,
+        j ≠ Sum.inl q) → m j = 0 then (√2 : ℂ)⁻¹ * (2⁻¹) ^
+          (lab Lk Tk 0 0 :: (gGrow Lk Tk 0).map Prod.snd).toFinset.card else 0, ?_, fun v m => ?_⟩
+    · simp only [Pi.zero_apply, implies_true, ↓reduceIte, ne_eq, mul_eq_zero, inv_eq_zero,
+        Complex.ofReal_eq_zero, pow_eq_zero_iff', OfNat.ofNat_ne_zero, false_and, or_false]
+      positivity
+    · have h := Check.tree_cut_state (Sum.elim (patGate D) fun _ => 1)
+        (by rintro (q | b) <;> simp [patGate_unitary D]) (gEnds Lk Tk 0) (lab Lk Tk 0 0)
+        (gGrow Lk Tk 0) (gCat_nodup Lk Tk 0 ht htN) (gSupp Finset.univ)
+        (gSupp_mem Lk Tk 0 ht combFits) (gridRounds R (Tk).P).flatten (nodup_gridRounds_flatten _ _)
+        mem_gridRounds_flatten hends (gTree Lk Tk 0 ht htN) (cutSet k) pq₀ hS hr X hXind v m
+      convert h using 3
+      rfl
+
 end Cut
 
 end VerifiedCat
