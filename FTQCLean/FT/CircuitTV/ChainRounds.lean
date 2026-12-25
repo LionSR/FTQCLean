@@ -311,9 +311,9 @@ theorem chain_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
             (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
   obtain ⟨d₀, hup, hlow⟩ := chain_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
   refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
   · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
@@ -368,9 +368,9 @@ theorem chainX_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d
           (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
             (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
           (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := hp.le.trans RotatedMemory.threshold_le_one
+  have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
+  have hΔ : (0 : ℝ) < memDelta 4 4 4 := memDelta_pos _ _ _
   obtain ⟨d₀, hup, hlow⟩ := chainX_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
   refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
   · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=

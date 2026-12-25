@@ -16,7 +16,7 @@ the distance, that is `|faults m| σ^(D m) → 0` for every `σ < 1`, then below
 tends to zero along the family.
 
 The proof takes `N = ⌊(D - 1)/c⌋ + 1` with `c = max(1, ⌊W/2⌋)` in the generic threshold
-(`ofSched_threshold`), bounds `(2 e Δ)^N p^⌈N/2⌉` by `(2 e Δ √p)^N`, and uses `D ≤ c N` to compare
+(`ofSched_rounds`), bounds `(2 e Δ)^N p^⌈N/2⌉` by `(2 e Δ √p)^N`, and uses `D ≤ c N` to compare
 with `σ^D` for `σ = (2 e Δ √p)^(1/c)`.
 
 ## Main results
@@ -60,17 +60,15 @@ theorem pow_le_rpow_pow {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {c N D : 
     _ = (ρ ^ ((c : ℝ)⁻¹)) ^ (c * N) := by rw [pow_mul]
     _ ≤ (ρ ^ ((c : ℝ)⁻¹)) ^ D := pow_le_pow_of_le_one hσ0 hσ1 hD
 
-/-- **The error bound of `ofSched_threshold` along a family.** Let the numbers `M m` of fault
+/-- **The error bound of `ofSched_rounds` along a family.** Let the numbers `M m` of fault
 mechanisms satisfy `M m σ^(D m) → 0` for every `σ ∈ [0, 1)`. Then for `N = ⌊(D - 1)/c⌋ + 1` and
 every `p` below the threshold `(2 e Δ)⁻²` the bound at `N` tends to zero. -/
 theorem eventually_threshold_bound_le {D : ℕ → ℕ} {M : ℕ → ℝ} {W cX cZ c : ℕ} (hc1 : 1 ≤ c)
     (hM : ∀ m, 0 ≤ M m)
     (hgrowth : ∀ σ : ℝ, 0 ≤ σ → σ < 1 → Tendsto (fun m => M m * σ ^ D m) atTop (𝓝 0)) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ 2)⁻¹) :
-    ∀ ε > 0, ∀ᶠ m in atTop, M m / (Real.exp 1 * (memDelta W cX cZ : ℝ)) *
-      (2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) ^ ((D m - 1) / c + 1) *
-        p ^ (((D m - 1) / c + 1 + 1) / 2) * (1 + 2 * Real.exp 1 * (memDelta W cX cZ : ℝ)) /
-        (1 - 2 * Real.exp 1 * (memDelta W cX cZ : ℝ) * Real.sqrt p) ≤ ε := by
+    ∀ ε > 0, ∀ᶠ m in atTop,
+      clusterBound (M m) (memDelta W cX cZ) ((D m - 1) / c + 1) p ≤ ε := by
   intro ε hε
   have hp1 : p ≤ 1 := hp.le.trans (threshold_le_one_memDelta _ _ _)
   have hΔ : (0 : ℝ) < memDelta W cX cZ := by exact_mod_cast one_le_memDelta W cX cZ
@@ -94,8 +92,10 @@ theorem eventually_threshold_bound_le {D : ℕ → ℕ} {M : ℕ → ℝ} {W cX 
           mul_le_mul_of_nonneg_left (pow_ceil_half_le_sqrt_pow hp0 hp1 _) (by positivity)
       _ = ρ ^ N := (mul_pow A _ _).symm
       _ ≤ σ ^ D m := pow_le_rpow_pow hρ0 hρ1.le hc1 (le_mul_div_succ hc1)
-  have heq : M m / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N * p ^ ((N + 1) / 2) *
-      (1 + A) / (1 - ρ) = K * (M m * (A ^ N * p ^ ((N + 1) / 2))) := by
+  have heq : clusterBound (M m) (memDelta W cX cZ) N p =
+      K * (M m * (A ^ N * p ^ ((N + 1) / 2))) := by
+    change M m / (Real.exp 1 * (memDelta W cX cZ : ℝ)) * A ^ N * p ^ ((N + 1) / 2) * (1 + A) /
+      (1 - ρ) = _
     rw [hK]
     field_simp
   rw [heq]
@@ -133,14 +133,8 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
             star ψ ⬝ᵥ ψ = 1 →
             ∀ {wt : Finset (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (sh m) (T m)))
-                  (detectorsTM (TSched.ofSched (sh m) (T m)) ∅ fun _ : Unit => obsRow (zL m))
-                  (faultModelT (TSched.ofSched (sh m) (T m)))
-                  (memDemTM (TSched.ofSched (sh m) (T m)) ∅
-                    fun _ : Unit => obsRow (zL m)).minWeightDecoder (d₀ m)
-                  (vecMulVec ψ (star ψ)) wt)
-                (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh m) (T := T m) (zL m)) ψ)) ≤
-                ε := by
+              memErr (sh m) (T m) (fun _ : Unit => zL m) (DistProblem.minWeightDecoder _) (d₀ m)
+                ψ wt ≤ ε := by
   set c : ℕ := max 1 (W / 2) with hc
   have hc1 : 1 ≤ c := le_max_left _ _
   set N : ℕ → ℕ := fun m => (D m - 1) / c + 1 with hNdef
@@ -148,9 +142,11 @@ theorem ofSched_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] [
     intro m
     rw [hW m]
     exact div_succ_sub_mul_lt (hD1 m)
-  have hthr := fun m => ofSched_threshold (sh m) (T m) (zL m) (horth m) (hzL m) (hD m) (hX m)
-    (hZ m) (N := N m) (Nat.le_add_left 1 _) (hN m)
-  choose d₀ hd₀ using hthr
+  have hthr := fun m => ofSched_rounds (sh m) (T m) (fun _ : Unit => zL m) (horth m)
+    (fun _ => hzL m) (hX m) (hZ m) (Nat.le_add_left 1 _)
+    (distGE_ofSched (sh m) (T m) _ (horth m) (fun _ => hzL m) (fun _ => hD m) (hN m))
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  choose d₀ hd₀ _ using hthr
   refine ⟨d₀, fun {p} hp0 hp ε hε => ?_⟩
   filter_upwards [eventually_threshold_bound_le hc1 (fun _ => Nat.cast_nonneg _) hgrowth hp0 hp ε
     hε] with m hm
@@ -192,15 +188,8 @@ theorem ofSchedX_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] 
             star ψ ⬝ᵥ ψ = 1 →
             ∀ {wt : Finset (Mech (V m) (sh m).nX (sh m).nZ (sh m).W (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circHT (TSched.ofSched (sh m) (T m)))
-                  (detectorsHTM (TSched.ofSched (sh m) (T m)) ∅ fun _ : Unit => obsRow (zL m))
-                  (faultModelHT (TSched.ofSched (sh m) (T m)))
-                  (dem (circHT (TSched.ofSched (sh m) (T m)))
-                    (detectorsHTM (TSched.ofSched (sh m) (T m)) ∅ fun _ : Unit => obsRow (zL m))
-                    (faultModelHT (TSched.ofSched (sh m) (T m)))).minWeightDecoder (d₀ m)
-                  (vecMulVec ψ (star ψ)) wt)
-                (liftIdeal (xBornLaw (fun _ : Unit => dataZ (S := sh m) (T := T m) (zL m)) ψ)) ≤
-                ε := by
+              memErrX (sh m) (T m) (fun _ : Unit => zL m) (DistProblem.minWeightDecoder _) (d₀ m)
+                ψ wt ≤ ε := by
   set c : ℕ := max 1 (W / 2) with hc
   have hc1 : 1 ≤ c := le_max_left _ _
   set N : ℕ → ℕ := fun m => (D m - 1) / c + 1 with hNdef
@@ -208,9 +197,11 @@ theorem ofSchedX_family_threshold {V : ℕ → Type} [∀ m, DecidableEq (V m)] 
     intro m
     rw [hW m]
     exact div_succ_sub_mul_lt (hD1 m)
-  have hthr := fun m => ofSchedX_threshold (sh m) (T m) (zL m) (horth m) (hzL m) (hD m) (hX m)
-    (hZ m) (N := N m) (Nat.le_add_left 1 _) (hN m) (DistProblem.isMinWeight_minWeightDecoder _)
-  choose d₀ hd₀ using hthr
+  have hthr := fun m => ofSchedX_rounds (sh m) (T m) (fun _ : Unit => zL m) (horth m)
+    (fun _ => hzL m) (hX m) (hZ m) (Nat.le_add_left 1 _)
+    (distGE_ofSched (sh m) (T m) _ (horth m) (fun _ => hzL m) (fun _ => hD m) (hN m))
+    (DistProblem.isMinWeight_minWeightDecoder _)
+  choose d₀ hd₀ _ using hthr
   refine ⟨d₀, fun {p} hp0 hp ε hε => ?_⟩
   filter_upwards [eventually_threshold_bound_le hc1 (fun _ => Nat.cast_nonneg _) hgrowth hp0 hp ε
     hε] with m hm
@@ -232,14 +223,7 @@ theorem ofSched_forgets {V : Type} [DecidableEq V] [Fintype V] (sh : Sched V) (z
     ∀ ε > 0, ∀ᶠ T in atTop, ∃ d₀ : Fin (T + 2) × Fin sh.nZ → F2,
       ∀ dec : Decoder (memDemTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL),
         1 / 2 - ε ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched sh T))
-              (detectorsTM (TSched.ofSched sh T) ∅ fun _ : Unit => obsRow zL)
-              (faultModelT (TSched.ofSched sh T)) dec d₀
-              (vecMulVec (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))
-                (star (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh))))
-              (depolWeight sh T p))
-            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := sh) (T := T) zL)
-              (zeroInput (S := sh) (T := T) (zSpan sh) (zSpan_le_dual_bot sh)))) := by
+          memErr sh T (fun _ : Unit => zL) dec d₀ (zeroIn sh T) (depolWeight sh T p) := by
   intro ε hε
   have hX1 : 1 ≤ X.card := by
     rcases Nat.eq_zero_or_pos X.card with h | h
@@ -247,23 +231,21 @@ theorem ofSched_forgets {V : Type} [DecidableEq V] [Fintype V] (sh : Sched V) (z
       have e : F2.indicator (∅ : Finset V) = 0 := funext fun i => by simp
       rw [card_eq_zero.1 h, e, dotProduct_zero]
     · exact h
-  set a : ℝ := (X.card.choose X.card : ℝ) * ((p / 16) ^ X.card * (1 - p) ^ X.card) with ha
+  set a : ℝ := depolTerm X.card X.card p with ha
   have ha0 : 0 < a := by
-    rw [ha, Nat.choose_self, Nat.cast_one, one_mul]
+    rw [ha, depolTerm, Nat.choose_self, Nat.cast_one, one_mul]
     exact mul_pos (pow_pos (by linarith) _) (pow_pos (by linarith) _)
   have ha1 : a ≤ 1 := TVChain.choose_mul_depol_le_one (by omega) hp0.le hp1.le
   have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (r := 1 - a) (by linarith) (by linarith)
   filter_upwards [(tendsto_order.1 hlim).2 (2 * ε) (by linarith)] with T hT
-  have hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → 1 ≤ hammingNorm x := by
-    intro x _ hx
-    refine Nat.one_le_iff_ne_zero.2 fun h0 => hx ?_
-    rw [hammingNorm_eq_zero.1 h0, dotProduct_zero]
-  obtain ⟨d₀, -, hlow⟩ := ofSched_rounds sh T zL horth hzL hD
-    (fun _ => Finset.card_filter_le _ _) (fun _ => Finset.card_filter_le _ _) (N := 1) le_rfl
-    (by simp)
+  obtain ⟨d₀, -, hlow⟩ := ofSched_rounds sh T (fun _ : Unit => zL) horth (fun _ => hzL)
+    (fun _ => Finset.card_filter_le _ _) (fun _ => Finset.card_filter_le _ _) le_rfl
+    (fun f hf => Nat.one_le_iff_ne_zero.2 fun h0 => hf.2 (by
+      rw [hammingNorm_eq_zero.1 h0, Matrix.mulVec_zero]))
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun dec => le_trans ?_ (hlow dec hXZ hXo (k := X.card) (by omega) le_rfl
-    hp0.le hp1.le)⟩
+  refine ⟨d₀, fun dec => le_trans ?_ (hlow dec ∅ X (by simpa [sHookVec_empty] using hXZ) (o₁ := ())
+    (by simpa [sHookVec_empty] using hXo) (k := X.card) (by simp; omega) (by simp) hp0.le hp1.le)⟩
+  rw [card_empty, zero_add]
   have hpow : (1 - a) ^ (T + 1) ≤ (1 - a) ^ T := pow_le_pow_of_le_one (by linarith) (by linarith)
     (Nat.le_succ T)
   rw [← ha]

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.Memory
-import FTQCLean.FT.CircuitMemory.Determinism
+import FTQCLean.Semantics.CircuitBridge
 
 /-!
 # Detecting regions and determinism for time-varying extraction circuits
