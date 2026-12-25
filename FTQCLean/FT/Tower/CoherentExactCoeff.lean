@@ -466,3 +466,106 @@ theorem exactSum_le {t : ℕ} (T : Finset Loc) {A : ℕ}
       _ = K ^ a' * K * P ^ b' := by ring
 
 end DagExRec.Wiring
+
+/-! ### Lemma 15.7 with exact leading coefficients -/
+
+namespace DagExRec.Wiring
+
+open CoherentTower
+
+variable {Loc Lk Le : Type*} {Lg : Loc → Type*} {W : Wiring Loc Lk} [DecidableEq Loc]
+  [Fintype Loc] [Fintype Lk] [Fintype Le] [∀ j, Fintype (Lg j)] [DecidableEq Lk] [DecidableEq Le]
+  [∀ j, DecidableEq (Lg j)]
+
+theorem card_filter_le_goodSub {t : ℕ} {T R : Finset Loc} {Y : Finset (Site Lk Le Lg)}
+    (P : Finset (Site Lk Le Lg) → Prop) [DecidablePred P]
+    (hP : ∀ Ξ ⊆ Y, P Ξ → ∀ j ∈ R, j ∈ T → t + 1 ≤ #(Ξ ∩ W.trR T j)) :
+    #(Y.powerset.filter P) ≤ W.goodSub t T R Y := by
+  unfold goodSub
+  refine card_le_card fun Ξ hΞ => ?_
+  simp only [mem_filter, mem_powerset] at hΞ ⊢
+  exact ⟨hΞ.1, hP Ξ hΞ.1 hΞ.2⟩
+
+/-- **The amplitude representation of "all of `T` is bad" with exact counts**: its Möbius
+coefficients vanish outside the explored fault sets (`hasRep_subset_bad`), and at `Υ` they are
+bounded by the number of `Ξ ⊆ Υ` with `t + 1` faults in every truncated exRec of `T`. -/
+theorem hasRep_subset_bad_exact {q : ℝ} (hq : 0 ≤ q) (t : ℕ) (T : Finset Loc) :
+    AmplitudeRep.HasRep q univ (fun Φ : Finset (Site Lk Le Lg) => if T ⊆ W.bad t Φ then 1 else 0)
+      (W.exactSum (Le := Le) (Lg := Lg) t T T q) := by
+  classical
+  have h := AmplitudeRep.hasRep_of_pivot_card hq
+    (fun Φ : Finset (Site Lk Le Lg) => if T ⊆ W.bad t Φ then (1 : ℝ) else 0)
+    (fun Φ => by split_ifs <;> simp) (fun Υ => Υ ∈ W.explFam (Le := Le) (Lg := Lg) t T T)
+    (fun Υ hΥ => ?_) (fun Υ => (W.goodSub t T T Υ : ℝ)) (fun Υ _ => ?_)
+  · refine h.mono subset_rfl (le_of_eq ?_)
+    rw [exactSum, filter_mem_eq_inter, univ_inter]
+  · rw [mem_explFam] at hΥ
+    by_cases hsub : Υ ⊆ W.tReg T (W.tClo T T Υ)
+    · left
+      have hw : ¬∀ j ∈ T, j ∈ T → t + 1 ≤ #(Υ ∩ W.trR T j) := fun h => hΥ ⟨hsub, h⟩
+      push Not at hw
+      obtain ⟨j, hj, -, hlt⟩ := hw
+      intro Ξ hΞ
+      refine ite_eq_right_iff.mpr fun hT => absurd ?_ (not_le.mpr hlt)
+      exact (card_inter_trR_of_subset_bad hT hj).trans
+        (card_le_card (inter_subset_inter_right hΞ : Ξ ∩ W.trR T j ⊆ Υ ∩ W.trR T j))
+    · right
+      obtain ⟨x, hxΥ, hx⟩ := not_subset.mp hsub
+      refine ⟨x, hxΥ, fun Ξ hΞ => ?_⟩
+      have hΞΥ : Ξ ⊆ Υ := hΞ.trans (erase_subset x Υ)
+      have hxR : x ∉ W.tReg T (W.tClo T T Ξ) := fun h => hx (tReg_mono (tClo_mono hΞΥ) h)
+      have heq : insert x Ξ ∩ W.tReg T (W.tClo T T Ξ) = Ξ ∩ W.tReg T (W.tClo T T Ξ) :=
+        insert_inter_of_notMem hxR
+      simp only [subset_bad_congr heq]
+  · exact_mod_cast card_filter_le_goodSub _ fun Ξ _ hG => by
+      have hT : T ⊆ W.bad t Ξ := by by_contra h; exact hG (by simp [h])
+      exact fun j hj _ => card_inter_trR_of_subset_bad hT hj
+
+end DagExRec.Wiring
+
+namespace CoherentTower
+
+/-- **The level map with exact leading coefficients**:
+`C(A, t + 1) (K q) ^ (t + 1) (1 + K q) ^ (2 A)`. -/
+noncomputable def exactRate (A t : ℕ) (K q : ℝ) : ℝ :=
+  A.choose (t + 1) * (K * q) ^ (t + 1) * (1 + K * q) ^ A * (1 + K * q) ^ A
+
+theorem exactRate_nonneg (A t : ℕ) {K q : ℝ} (hK : 0 ≤ K) (hq : 0 ≤ q) :
+    0 ≤ exactRate A t K q := by
+  unfold exactRate; positivity
+
+end CoherentTower
+
+namespace DagExRec.Wiring
+
+open CoherentTower
+
+variable {Loc Lk Le : Type*} {Lg : Loc → Type*} {W : Wiring Loc Lk} [DecidableEq Loc]
+  [Fintype Loc] [Fintype Lk] [Fintype Le] [∀ j, Fintype (Lg j)] [DecidableEq Lk] [DecidableEq Le]
+  [∀ j, DecidableEq (Lg j)]
+
+/-- **Lemma 15.7 for truncated multi-block exRecs, with exact leading coefficients.** As
+`norm_sum_superset_bad_le_truncRate`, with any `K ≥ 1` such that `(1 + 2 K q) ^ A ≤ K` in place of
+`K = 2`, and the rate `exactRate A t K q = C(A, t + 1) (K q) ^ (t + 1) (1 + K q) ^ (2 A)` in place
+of `C(A, t + 1) (4 q) ^ (t + 1) (1 + 4 q) ^ A`. -/
+theorem norm_sum_superset_bad_le_exactRate {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {Wt : Finset (Site Lk Le Lg) → E} {q : ℝ} (hq : 0 ≤ q)
+    (hW : IsLocallyBounded Wt fun _ => q) {t A : ℕ}
+    (hA : ∀ j, #(W.exRec (Le := Le) (Lg := Lg) j fun _ => false) ≤ A) {K : ℝ} (hK : 1 ≤ K)
+    (hsmall : (1 + 2 * K * q) ^ A ≤ K) (T : Finset Loc) :
+    ‖∑ Φ with T ⊆ W.bad t Φ, Wt Φ‖ ≤ exactRate A t K q ^ #T := by
+  classical
+  have h1 := AmplitudeRep.norm_sum_smul_le hW (hasRep_subset_bad_exact (W := W) hq t T)
+  have hsum : ∑ Φ, (if T ⊆ W.bad t Φ then (1 : ℝ) else 0) • Wt Φ =
+      ∑ Φ with T ⊆ W.bad t Φ, Wt Φ := by
+    rw [sum_filter]
+    refine sum_congr rfl fun Φ _ => ?_
+    split_ifs <;> simp
+  rw [hsum] at h1
+  refine h1.trans ?_
+  have hb := W.exactSum_le (t := t) T hA hq hK hsmall T
+  rw [filter_false_of_mem fun j hj h => h hj, filter_true_of_mem fun j hj => hj, card_empty,
+    pow_zero, one_mul] at hb
+  exact hb
+
+end DagExRec.Wiring
