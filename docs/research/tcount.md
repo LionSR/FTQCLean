@@ -129,8 +129,13 @@ system is unsolvable: with `X y = α^{ay}_{σ_bσ_a y}`, `Y y = α^{by}_y`, the 
 are invariant, anti-invariant (sum 1) and invariant on the pairs of `σ_a`, `σ_b`, `τ`; summing
 gives `0 = |P|/2`. Corollary `Circuit.steiner_tCount_ge`: every Steiner triple system on
 `n ≡ 1 (mod 4)` qubits needs `≥ 2n+3`. Computer check: for `n ≡ 3 (mod 4)` (7, 15, 19) the
-same sum is `0 = 0`; Fano-containing systems are covered by `Steiner.lean`, other `STS(15)`,
-`STS(19)`, ... remain open.
+same sum is `0 = 0`; Fano-containing systems are covered by `Steiner.lean`. The theorem
+only needs `P` closed under `σ_a` and `σ_b`, so any union of cycles of the cycle graph of
+`(a, b)` with total length `≡ 2 (mod 4)` works. Computer search (not formal): in random
+`STS(15)`, `STS(19)`, `STS(27)`, `STS(31)` such a pair `(a, b)` usually exists; in 400 random
+`STS(15)`, every system without one contained a Fano subsystem. So every `STS(15)` sampled is
+covered by the formal theorems. Systems with all cycle lengths `≡ 0 (mod 4)` and no Fano
+subsystem (perhaps some perfect `STS(v)`, `v ≡ 3 (mod 4)`) remain open.
 
 **Forests with qubit degree at most two** (`ForestConstruction.lean`, `DegreeTwo.lean`).
 `Circuit.leafOrder_tCount_eq`: for blocks in a leaf order (each new block brings two new
