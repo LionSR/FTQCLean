@@ -7,7 +7,8 @@ Status: proved in Lean, in `FTQCLean/Quantum/BoundMagicQudit/` (no `sorry`; axio
 
 Veitch, Ferrie, Gross and Emerson (New J. Phys. 14, 113011 (2012), arXiv:1201.1256v4) proved that
 a qudit state with a nonnegative discrete Wigner function cannot be distilled by stabilizer
-operations. They asked whether the converse holds: is every Wigner-negative state distillable?
+operations. In Section V they write that "it is not yet known whether every negatively
+represented state is distillable" and "we conjecture this to be the case."
 Luo (arXiv:2611.41046, unrefereed) claims a counterexample for every odd `d ≥ 5`. Its
 construction follows the qubit bound-magic construction of Kitzinger, Eisert and Kunjwal
 (arXiv:2611.34872). The Lean files verify Luo's claim for odd `d ≥ 5`. The `d = 3` case is out
