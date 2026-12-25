@@ -22,6 +22,27 @@ of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k
 | `Circuit.cczFanout_tCount_ge` | fan-out of `m` CCZ: `≥ 4m+3` | Thm. 38 (lower bound) |
 | `cczList_terms`, `Circuit.realize_implements` | splicing construction, `6m+1` odd terms | Lemma 39 (i) |
 
+## Measurement model: stabilizer nullity (known; `Nullity.lean`)
+
+Model: postselected Clifford+`T` computations on `|0…0⟩`: library Clifford gates, gates
+`T^k = diag(1, ω^k)`, and projections `ψ ↦ (1 + Q) ψ` for Hermitian Pauli `Q` (a Pauli
+measurement with a fixed outcome). Adaptive computations with feedforward are covered branch
+by branch. `stab ψ` is the group of Pauli operators fixing `ψ`.
+
+| Lean name | Statement |
+| --- | --- |
+| `card_stab_ket0` | `|stab |0…0⟩| ≥ 2^n` |
+| `card_stab_clifford` | Clifford gates do not decrease `|stab|` |
+| `card_stab_tPow` | `T^k` halves `|stab|` at most |
+| `card_stab_post` | postselected Pauli measurements do not decrease `|stab|` |
+| `card_stab_runOps` | `|stab ψ| ≤ 2^t · |stab(final)|` (Beverland et al., arXiv:1904.01124, Thm 3.2 for these operations) |
+| `mem_stab_cczState`, `card_stab_cczState` | `CCZ^{⊗m}|+⟩ ⊗ |0⟩^A` is fixed only by `Z`'s on the ancillas (nullity `3m`) |
+| `cczLayer_numT_ge` | a postselected computation preparing `CCZ^{⊗m}|+⟩ ⊗ |0⟩` uses `≥ 3m` gates `T^k` |
+
+So for `m` CCZ gates: `3m` (nullity, measurement + feedforward, formal here), `4m` attained with
+measurement (not formalized), `6m+1` exact without Hadamards (formal), `≈ 3.63m` from stabilizer
+extent (not formalized).
+
 ## New results
 
 **Quartic lifting obstruction** (`QuarticLift.lean`). If a phase polynomial for a pure-cubic
