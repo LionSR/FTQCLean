@@ -306,17 +306,20 @@ theorem surgeryGraph_rate_le (hk : k < m) (j : Fin 3) {p : ℝ} (hp : 0 < p)
   · exact one_le_two
   · exact le_rfl
 
-theorem surgeryFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
+/-- The bound of `surgeryFail_le` for every local stochastic distribution `w` of the faults. -/
+theorem eventProb_surgeryFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
+    {w : Finset (circuit b m T).Mech → ℝ}
+    (hw : IsLocalStochastic w ((circuit b m T).faultRate (strength p p)))
     {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) (j : Fin 3) :
-    surgeryFail p dec j ≤ #(readVertices m T k j) *
-      (5 * √(p * 980) ^ readDist m T k j / (1 - √(p * 980))) := by
+    (eventProb w fun Φ => ((surgeryProblem b m T k).L *ᵥ (F2.indicator Φ +
+      dec.decode ((surgeryProblem b m T k).H *ᵥ F2.indicator Φ))) j ≠ 0) ≤
+      #(readVertices m T k j) *
+        (5 * √(p * 980) ^ readDist m T k j / (1 - √(p * 980))) := by
   classical
   set ρ := √(p * 980) with hρ
   have hρ0 : 0 < ρ := Real.sqrt_pos.2 (by positivity)
   have hρ1 : ρ < 1 := (Real.sqrt_lt_sqrt (by positivity) (by linarith)).trans_eq Real.sqrt_one
   have hρ2 : ρ ^ 2 = 980 * p := by rw [hρ, Real.sq_sqrt (by positivity), mul_comm]
-  have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
-    fun n => by unfold strength; split_ifs <;> linarith
   have s₁ := step_term_le (ε := (52 * p + 20 * p) / 15) hρ0 (by norm_num : (0 : ℝ) ≤ 0.13998)
     (by rw [hρ2]; linarith)
   have s₂ := step_term_le (ε := (28 * p + 20 * p) / 15) hρ0 (by norm_num : (0 : ℝ) ≤ 0.11429)
@@ -361,15 +364,20 @@ theorem surgeryFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
     rw [max_eq_left (by omega), Nat.add_sub_cancel, pow_succ]
     ring
 
+theorem surgeryFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
+    {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) (j : Fin 3) :
+    surgeryFail p dec j ≤ #(readVertices m T k j) *
+      (5 * √(p * 980) ^ readDist m T k j / (1 - √(p * 980))) :=
+  eventProb_surgeryFail_le hp hp0 hk ((circuit b m T).isLocalStochastic_depolWeight
+    (strength_nonneg hp.le hp.le) fun n => by unfold strength; split_ifs <;> linarith) hdec j
+
 /-- The distances of the two patches. -/
 def patchDist (m k : ℕ) (j : Fin 2) : ℕ := ![k + 1, m - k] j
 
-/-- **The logical operators of the two patches after merge and split** (circuit-level noise). With
-one matching decoder and `p < 1/980`, the logical operator of the basis `b` of patch `j` fails with
-probability at most `5 (T + 2) (m + 1) ρ ^ d / (1 - ρ)`, where `d` is the distance of the patch. -/
-theorem patchFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
-    {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) (j : Fin 2) :
-    surgeryFail p dec j.castSucc ≤
+/-- The bound for a logical operator of a patch, in closed form. -/
+theorem readVertices_patch_le {p : ℝ} (hp0 : p < 1 / 980) (hp : 0 < p) (j : Fin 2) :
+    (#(readVertices m T k j.castSucc) : ℝ) *
+      (5 * √(p * 980) ^ readDist m T k j.castSucc / (1 - √(p * 980))) ≤
       5 * (T + 2) * (m + 1) * √(p * 980) ^ patchDist m k j / (1 - √(p * 980)) := by
   have hρ1 : √(p * 980) < 1 :=
     (Real.sqrt_lt_sqrt (by positivity) (by linarith)).trans_eq Real.sqrt_one
@@ -381,22 +389,25 @@ theorem patchFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
     have h2 : #(readVertices m T k j.castSucc) ≤ (T + 2) * (m + 1) := by
       fin_cases j <;> exact h1
     exact_mod_cast h2
-  refine (surgeryFail_le hp hp0 hk hdec _).trans ?_
   rw [hd]
   refine (mul_le_mul_of_nonneg_right hc h0).trans_eq ?_
   ring
 
-/-- **The outcome of the joint measurement by merge and split** (circuit-level noise). Two patches
-of distances `k + 1` and `m - k` are merged for `T + 1` rounds of the printed circuit, where every
-operation fails with probability `p < 1/980`. The decoded outcome of the joint measurement of the
-logical operators of the basis `b` is wrong with probability at most
-`5 (m + 1) ρ ^ (T + 1) / (1 - ρ) + 5 (m + 1) ρ ^ min (k + 1) (m - k) / (1 - ρ)`, `ρ = √(980 p)`: a
-**time-like** term for the chains of errors along the seam from the first to the last round, and a
-**space-like** term for the chains from the seam to a side of a patch. -/
-theorem outcomeFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
-    {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) :
-    surgeryFail p dec 2 ≤ 5 * (m + 1) * √(p * 980) ^ (T + 1) / (1 - √(p * 980)) +
-      5 * (m + 1) * √(p * 980) ^ min (k + 1) (m - k) / (1 - √(p * 980)) := by
+/-- **The logical operators of the two patches after merge and split** (circuit-level noise). With
+one matching decoder and `p < 1/980`, the logical operator of the basis `b` of patch `j` fails with
+probability at most `5 (T + 2) (m + 1) ρ ^ d / (1 - ρ)`, where `d` is the distance of the patch. -/
+theorem patchFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
+    {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) (j : Fin 2) :
+    surgeryFail p dec j.castSucc ≤
+      5 * (T + 2) * (m + 1) * √(p * 980) ^ patchDist m k j / (1 - √(p * 980)) :=
+  (surgeryFail_le hp hp0 hk hdec _).trans (readVertices_patch_le hp0 hp j)
+
+/-- The bound for the outcome, in closed form. -/
+theorem readVertices_outcome_le {p : ℝ} (hp0 : p < 1 / 980) (hp : 0 < p) :
+    (#(readVertices m T k 2) : ℝ) *
+      (5 * √(p * 980) ^ readDist m T k 2 / (1 - √(p * 980))) ≤
+      5 * (m + 1) * √(p * 980) ^ (T + 1) / (1 - √(p * 980)) +
+        5 * (m + 1) * √(p * 980) ^ min (k + 1) (m - k) / (1 - √(p * 980)) := by
   set ρ := √(p * 980) with hρ
   have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
   have hρ1 : ρ < 1 := (Real.sqrt_lt_sqrt (by positivity) (by linarith)).trans_eq Real.sqrt_one
@@ -408,10 +419,22 @@ theorem outcomeFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
     rcases min_choice (T + 1) (min (k + 1) (m - k)) with h | h <;> rw [h]
     · exact le_add_of_nonneg_right (by positivity)
     · exact le_add_of_nonneg_left (by positivity)
-  refine (surgeryFail_le hp hp0 hk hdec 2).trans ?_
   calc _ ≤ ((m : ℝ) + 1) * (5 * (ρ ^ (T + 1) + ρ ^ min (k + 1) (m - k)) / (1 - ρ)) := by
         refine mul_le_mul hc ?_ (div_nonneg (by positivity) h0.le) (by positivity)
         exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hpow (by norm_num)) h0.le
     _ = _ := by ring
+
+/-- **The outcome of the joint measurement by merge and split** (circuit-level noise). Two patches
+of distances `k + 1` and `m - k` are merged for `T + 1` rounds of the printed circuit, where every
+operation fails with probability `p < 1/980`. The decoded outcome of the joint measurement of the
+logical operators of the basis `b` is wrong with probability at most
+`5 (m + 1) ρ ^ (T + 1) / (1 - ρ) + 5 (m + 1) ρ ^ min (k + 1) (m - k) / (1 - ρ)`, `ρ = √(980 p)`: a
+**time-like** term for the chains of errors along the seam from the first to the last round, and a
+**space-like** term for the chains from the seam to a side of a patch. -/
+theorem outcomeFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 980) (hk : k < m)
+    {dec : Decoder (surgeryProblem b m T k)} (hdec : IsSurgeryDecoder p dec) :
+    surgeryFail p dec 2 ≤ 5 * (m + 1) * √(p * 980) ^ (T + 1) / (1 - √(p * 980)) +
+      5 * (m + 1) * √(p * 980) ^ min (k + 1) (m - k) / (1 - √(p * 980)) :=
+  (surgeryFail_le hp hp0 hk hdec 2).trans (readVertices_outcome_le hp0 hp)
 
 end FowlerCircuit
