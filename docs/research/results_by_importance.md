@@ -325,7 +325,14 @@ and none of this has been refereed.
    for a local decoder of a topological code with general channels at all extraction locations was
    found in a short search; arXiv:2412.19803 and Selub–Bhardwaj–Lake (arXiv:2609.11457) say without
    proof that their methods should extend to coherent noise. No reference system, ideal preparation
-   and last measurement, fault-free processors.
+   and last measurement, fault-free processors. `LocalDecoder.Sweep.Circuit.reference_channel_memory`:
+   the same with a reference system of any finite dimension. `traceDistance_corrected_le_of_linked`
+   (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
+   polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
+   to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
+   `RGDecoder.Cubic.cubic_channel_le`, ideal syndromes). For the cubic code a threshold under such
+   channels is known for minimum-weight decoding with a better exponent (Han et al.,
+   arXiv:2609.20537, Theorem 19); the new part is the renormalization-group decoder.
    `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
    corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
    any memory, latency, position or clock dependence; a restriction on the rules, not a memory
