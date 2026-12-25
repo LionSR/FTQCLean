@@ -149,7 +149,7 @@ theorem isExperiment (h : IsMemory sh zL cX cZ) (T : ℕ) :
     IsExperiment (TSched.ofSched sh T) (zSpan sh) ∅ (fun o => obsRow (zL o)) cX cZ where
   isSub := ⟨fun _ _ _ _ h => h, fun _ _ _ _ h => h⟩
   const _ _ _ _ := rfl
-  det d _ := detCond_ofSched sh h.orth d
+  det d _ := detCond_ofSched sh h.orth d fun _ => Submodule.subset_span ⟨d.2, rfl⟩
   obs o := ⟨zSupp_obsRow _, LinearCode.mem_dual.2 fun y hy => by
       rw [(Submodule.mem_bot F2).1 hy, zero_dotProduct],
     fun _ a => by rw [dReg_obsRow]; exact h.logical o a⟩

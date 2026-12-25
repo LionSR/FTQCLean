@@ -692,6 +692,7 @@ import FTQCLean.FT.CircuitTV.Extraction
 import FTQCLean.FT.CircuitTV.HDual
 import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
+import FTQCLean.FT.CircuitTV.Merge
 import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.RowCut
@@ -1009,6 +1010,8 @@ import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.ColorCodeCluster
 import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.Stabilizer.Trellis
+import FTQCLean.Stabilizer.ColorCodeTri31
+import FTQCLean.Stabilizer.ColorCodeTri37
 import FTQCLean.Stabilizer.ColorCodeTri49
 import FTQCLean.Stabilizer.ColorCodeTri61
 import FTQCLean.Stabilizer.ColorCodeTri91
@@ -1148,18 +1151,8 @@ import FTQCLean.FT.FlagStabSched
 import FTQCLean.FT.FlagColorCodeSched
 import FTQCLean.FT.FlagSchedule
 import FTQCLean.FT.FlagScheduleCheck
-import FTQCLean.FT.FlagCodeCertificate
-import FTQCLean.FT.FlagCodeCertificateThree
-import FTQCLean.FT.FlagCodeCertificateFour
-import FTQCLean.FT.FlagColorCode
 import FTQCLean.FT.FlagColorCode17
-import FTQCLean.FT.FlagColorCode31
-import FTQCLean.FT.FlagColorCode31Circuits
 import FTQCLean.FT.FlagGolay
-import FTQCLean.FT.FlagGolayCircuits
-import FTQCLean.FT.CodeDistances
-import FTQCLean.FT.FlagColorCode37
-import FTQCLean.FT.FlagColorCode37Circuits
 import FTQCLean.FT.FlagGrid
 import FTQCLean.FT.FlagSurfaceCircuits
 import FTQCLean.FT.FlagTwoBlock
