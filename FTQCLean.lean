@@ -1971,3 +1971,4 @@ import FTQCLean.Stabilizer.DegenerateHammingTwo
 import FTQCLean.FT.SweepRule.Async.BadBoxes
 import FTQCLean.Quantum.Code.LiXing
 import FTQCLean.FT.SweepRule.Async.Threshold
+import FTQCLean.Quantum.Code.HammingFive
