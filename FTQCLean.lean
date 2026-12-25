@@ -247,6 +247,7 @@ import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPDualBounds
 import FTQCLean.Codes.Bosonic.GKPEquivalence
+import FTQCLean.Codes.Bosonic.GKPClifford
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
@@ -256,6 +257,7 @@ import FTQCLean.Codes.Bosonic.GKPQudit
 import FTQCLean.Codes.Bosonic.GKPSingleMode
 import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Bosonic.GKPStandardForm
+import FTQCLean.Codes.Bosonic.ShiftResistant
 import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock
