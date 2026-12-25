@@ -23,10 +23,10 @@ Steane towers over the preparation circuits of the ancillas.
 ## Restrictions
 
 The gates are Clifford gates; a universal set needs factories of magic states. The block sizes are
-`n ≤ γ W ^ α` with `α < 1/2`. The faults of a factory do not depend on its measurement outcomes, and
-the classical computation has no faults and takes no time. **Idle qubits inside the factories have no
-faults**: only the locations listed in the programs have them, and the preparation circuit and the
-gadgets of the simulation do not list the waits of the qubits that a gate does not touch.
+`n ≤ γ W ^ α` with `α < 1/2`. The faults of a factory do not depend on its measurement outcomes,
+and the classical computation has no faults and takes no time. **Idle qubits inside the factories
+have no faults**: only the locations listed in the programs have them, and the preparation circuit
+and the gadgets of the simulation do not list the waits of the qubits that a gate does not touch.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Main Theorem and Sections 3–7.
@@ -135,13 +135,13 @@ Clifford circuit `G t` on the active blocks and the ancilla is `vecState (U Π)`
 `k` levels over `prepareC (V t)` (`STower.exists_factory_ancilla`), and two factories fit in the
 space bound.
 
-All listed locations, those of the factories and the others `X`, are faulty under one local stochastic law
-of rate `p`, and an adversary that sees all faults chooses the Pauli errors at the places
-`errPlaces` that can have one (all places, if a factory fails). That the errors of the factories sit
-there is `STower.exists_factory_ancilla`. The map `d` charges a location outside the factories to
-the place of the register where its fault acts, at most `c` to one place: an extraction location to
-itself, and the gates and measurements of a teleportation to the qubit they act on. The exponent
-satisfies `α < 1/2`, because a factory has about `n ^ 2` qubits.
+All listed locations, those of the factories and the others `X`, are faulty under one local
+stochastic law of rate `p`, and an adversary that sees all faults chooses the Pauli errors at the
+places `errPlaces` that can have one (all places, if a factory fails). That the errors of the
+factories sit there is `STower.exists_factory_ancilla`. The map `d` charges a location outside the
+factories to the place of the register where its fault acts, at most `c` to one place: an
+extraction location to itself, and the gates and measurements of a teleportation to the qubit they
+act on. The exponent satisfies `α < 1/2`, because a factory has about `n ^ 2` qubits.
 
 Restrictions: the gates are Clifford gates, the block sizes are `n ≤ γ W ^ α` with `α < 1/2`, and
 the classical computation has no faults and takes no time. The faults of a factory do not depend on
