@@ -191,3 +191,132 @@ operators, using `mul_W`, `star_W` and `apply_W`. It agrees with the intermediat
 
 * I compiled no Lean, so the instances are sketches.
 * I checked no proofs beyond their final steps (`le_antisymm`, the union bound, `refine`).
+
+---
+
+# Second round (2026-12-25)
+
+Read from `claude/eager-pasteur-1slsni` at `5d12f12`. As in the first round I compiled no Lean; the instances are
+sketched on paper.
+
+## Summary of the second round
+
+| Item | Verdict |
+|---|---|
+| 1. `QCode.hamming_bound_three` … `_eight`, `QCode.liXing` | **nonvacuous, faithful** for `d = 3, …, 8` (that is, `t ≤ 3`). `DistGE` is the Knill–Laflamme distance of an arbitrary subspace |
+| 2. `StabCode.degenerate_hamming_two_of_card_le_59` | **nonvacuous, faithful** to Nemec–Tansuwannont's notion of degeneracy and to their eq. (18) at `t = 2` |
+| 3. `SweepRule.Dim.async_threshold` | **nonvacuous, faithful**, and the constants do not depend on `q`. Three wording points |
+| 4. `Clifford.BiEntanglingCNOT.noisyChoi_mem_biEnt_iff` | **nonvacuous, faithful** to VHP eqs. (1), (2) and (17) |
+
+## 1. The quantum Hamming bounds and `liXing`
+
+**The class of codes is not narrowed.**
+* `QCode = Submodule ℂ (n → ℂ)` is an arbitrary subspace, and `finrank ℂ Q` is `K`.
+* `detectable Q` is `∃ c, ∀ ψ φ ∈ Q, ⟨ψ, E φ⟩ = c ⟨ψ, φ⟩`. This is Knill–Laflamme for detection, for any subspace.
+* `DistGE Q d` says that every operator supported on fewer than `d` sites is detectable. So it uses the convention
+  "weight `< d` is detectable", as in Gottesman's Definition 2.3; the file states the ambiguity of that definition.
+* No stabilizer or additive structure is assumed anywhere.
+
+**`liXing`.**
+* `macWilliams_dual` holds for every `Q`, with no condition `K·2^r = 2^n`.
+* The conclusion `2ⁿ K ≤ λ` is the same as Zhang–Chen's `K ≤ 2^{−n} max f(x)/f_x`. Here `f` is the coefficient
+  sequence, and `F j = Σ f_i K_i(j)` is the polynomial.
+* `liXing` itself only needs `Q ≠ ⊥`.
+
+**The bounds.**
+* The volumes `1 + 3n + 9 C(n,2) (+ 27 C(n,3))` are `V_t(n)`, so the statements are Zhang–Chen's eq. (1), with `K ≥ 2`,
+  at `d = 3, …, 8`.
+* The cases `d = 4, 6, 8` follow from `d − 1` by `DistGE.mono`, as in the source.
+* Short lengths are excluded without Rains's theorem: by the library's own shadow-LP certificates
+  (`not_distGE_*_of_card_le_*`).
+  * These go to a 2-dimensional subcode (`r = n − 1`), which is legitimate, since `DistGE.anti` keeps the distance.
+  * So `K ≥ 2` is handled in general.
+
+**Degenerate cases.**
+* `n = 0` (empty `ι`): `finrank ≤ 1` contradicts `2 ≤ finrank`, and the lemmas treat this case explicitly
+  (`finrank_le_one_of_card_eq_zero`).
+* `K = 1` is excluded by `hK`. Its distance is `⊤` (`distance_eq_top_of_finrank_le_one`).
+
+**Instances.** The `[[5,1,3]]`, `[[11,1,5]]` and `[[17,1,7]]` codes satisfy the hypotheses at `d = 3, 5, 7`.
+
+**What the Lean statements cover of the source.** Only `t ≤ 3`, not all `d`. The docstrings say "at `d = …`".
+
+## 2. `StabCode.degenerate_hamming_two_of_card_le_59`
+
+**The source** (arXiv:2306.00048, §II): "an `[[n, k, d]]` stabilizer code … is degenerate if and only if its
+stabilizer group `S` contains a non-identity element of weight less than `d`". Corollary 1 is about degenerate
+`[[n, k, 2t+1]]` codes. Its eq. (18) is `k ≤ n − 1 − log₂ Σ_{i≤t} 3^i C(n − 2t, i)`.
+
+**The Lean side.**
+* `StabCode.IsDegenerateFor S 2` is `∃ P ∈ S, P ≠ 1, wt P ≤ 4`, which is "weight `< d`" at `d = 5`.
+* With `DistGE 5` (distance at least 5) this is the source's notion read for `d = 5`. For a code of true distance
+  `d > 5`, the source's "weight `< d`" is weaker than "weight `≤ 4`". But such a code is also an `[[n, k, 5]]` code
+  in the usual "at least" sense, and the source's Lemma 1 uses generators of weight `≤ 2t`, as the Lean statement does.
+* The conclusion `2^{k+1} Σ_{i≤2} 3^i C(n−4, i) ≤ 2^n` is eq. (18) at `t = 2`.
+
+**Instance.** The `[[11,1,5]]` code together with a Bell pair on two extra qubits gives `[[13,1,5]]`. Its stabilizers
+`XX` and `ZZ` have weight 2, so it is degenerate and has distance 5.
+
+**Scope.** `n ≤ 59` only; the source proves `n ≥ 60`. The docstring says so.
+
+## 3. `SweepRule.Dim.async_threshold`
+
+**The quantifiers.** `∃ p₀ > 0, ∃ Δ b L₀, 0 < b ∧ ∀ L ≥ L₀, ∀ q ∈ (0, 1/2], ∀ p ∈ [0, p₀ q], …`. The constants come
+before `q`, so **they do not depend on `q`**. They depend only on `d`, via `hd : 2 ≤ d`, as item 10e says.
+
+**The activations.**
+* `faultWeight (fun _ => q) Φ = ∏_{l∈Φ} q · ∏_{l∉Φ} (1 − q)` over `Act T d L = Fin T × Vertex × Finset (Fin d)`. This
+  is the product measure of independent Bernoulli(`q`) activations.
+* `Act` also contains cells that are not faces (`#S ≠ 2`). `asyncRule` uses only the faces, so these are idle coins
+  and change nothing.
+* The joint weight is `faultWeight(ω.1) · P(ω.2)`, so the activations are independent of the errors. The error
+  distribution `P` is local stochastic, but it does not depend on the activations. That is what item 10e says ("every
+  face is active with probability `q`, independently of everything else").
+
+**The decoder.**
+* `decoder (L/5) (boundary (asyncErrors … T))` is a function of the exact final syndrome only.
+* `decoder s σ` is defined by `Classical.choice`: if some `Closing s σ D` exists, it takes a chosen one; otherwise 0.
+* **Wording point:** item 10e calls it "one explicit decoder". It is a fixed, deterministic function of the syndrome,
+  but it is not given explicitly. Suggested: "a fixed decoder (any choice of closing chains) of the exact final
+  syndrome".
+
+**Failure.**
+* Failure is `¬ ∃ C, IsChain 3 C ∧ boundary C = E_T + decoder(∂E_T)`: after decoding, the residual is not a boundary
+  of 3-cells, that is, not a `Z` stabilizer.
+* This is what the docstring and item 10e say, for one sector.
+
+**Two more points.**
+* **No measurement errors.** `asyncErrors = errors (asyncRule ∘ A) N 0`, so the rule reads the exact syndrome in every
+  step, and the final syndrome is exact too. This fits the Lindbladian limit, which has no measurements. But "errors
+  are local stochastic" in item 10e refers only to qubit errors, and the item should say "with exact syndrome reads".
+* **The order within a step.** In `errors`, the new errors `N t` are added before the rule acts. The module docstring
+  says the rule acts first, "then there are new errors". This is harmless, but the text should match the definition.
+
+**Instance.** i.i.d. errors (`isLocalStochastic_faultWeight`), any `q ∈ (0, 1/2]`, and `T = M⌈Δ/q⌉`. The bound
+`M L^d 2^{−⌊L/b⌋}` is below 1 for `L` large compared with `log M`.
+
+## 4. `Clifford.BiEntanglingCNOT.noisyChoi_mem_biEnt_iff`
+
+Against VHP, quant-ph/0408076, which I read in the arXiv PDF.
+
+* **Eq. (1).** `choiVec t = CNOT(out t, ref t)/2` is `(I ⊗ U)|Φ⁺⟩_{A1B1}|Φ⁺⟩_{A2B2}`, and `choiCNOT` is its projector,
+  with trace 1.
+* **Eq. (17).**
+  * `depol j M` is `I/2 ⊗ tr_j M` on the qubit `j`.
+  * `noisyChoi p` is `(1−p)² J_U + p(1−p)(D_{B1} + D_{B2}) J_U + p² D_{B1} D_{B2} J_U`.
+  * The Choi state of `(D ⊗ I)∘U` is `D_{B1}` applied to `J_U`, so this is eq. (17).
+* **Eq. (2).** `BiEnt` is the convex hull over ℝ of `α ⊗ β`, with `α`, `β` density matrices, across the three splits.
+  * `cutX`/`cutY` give `{A1,B1}|{A2,B2}`, `{A1,B2}|{A2,B1}` and `{A1,A2}|{B1,B2}`.
+  * The convex hull of products across the three splits is the convex hull of the three separable sets, which is
+    eq. (2).
+  * I confirm the label swap noted in `vhp04_bientangling_labels.md`. VHP's list (a)/(c) assigns
+    "separable ↔ (A1A2)-(B1B2)" and "EB ↔ (A1B1)-(A2B2)". Their own computation after eq. (19) uses the opposite: the
+    separable operation `(D⊗I)U` has a state separable across (A1B1)-(A2B2). Eq. (2) does not depend on the labels.
+* **The value.**
+  * `tr(4W J_p) = −2(1−p)² + (3/4)p²` vanishes at `p = 1/(1 + √(3/8)) = (8 − 2√6)/5 ≈ 0.6202`.
+  * That is below VHP's `2/3`, and agrees with the statement.
+  * The hypothesis `p ≤ 1` is needed only for the direction "if"; for `p < p*`, including negative `p`, both sides
+    are false.
+* **Nonvacuous.** Both directions have content.
+* **Scope.** The docstring says correctly that bi-entangling is only a sufficient condition for classical
+  simulation.
