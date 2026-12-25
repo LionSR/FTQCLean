@@ -1,6 +1,10 @@
 # The cultivation check stage under coherent noise with a bath (plan)
 
-Status: plan, 2026-12-25. Nothing here is in Lean.
+Status, 2026-12-25: proved in Lean in `FTQCLean/FT/CultivationCoherent.lean`
+(`CultivationCoherent.Stage.stage_bound`, `CultivationCoherent.proj_mul_mem_corr`).
+* "Correct" is stated through the components along code states, the subspace `corr`, without a
+  final code-space projector.
+* `L` counts the check locations too.
 
 ## Literature
 
