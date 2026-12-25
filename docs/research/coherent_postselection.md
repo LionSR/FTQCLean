@@ -462,3 +462,93 @@ B2 (`CoherentNoThreshold`) already has the abstract mechanism. A local version w
 circuit model with qubit-indexed baths and the relay through a concrete check schedule. The
 library's coherent model has no per-qubit bath locality, so this is a new model. It is large,
 and I do not propose it.
+
+## (F) AGP's architecture (bounded postselection with repeat-until-success) under coherent noise with a bath (paper)
+
+Status: paper, 2026-12-25, corrected the same day after review. The factory lemma (c) is
+proved in Lean (`FTQCLean.FT.Postselection.RepeatUntilSuccess`). The threshold verdict is
+**conditional** on two steps, (i) and (ii) in (4), and (ii) is open.
+
+### (1) The model
+
+* The noise is Gottesman's locally bounded coherent model with one arbitrary bath (`QNoise`), or
+  Terhal–Burkard's, which is a special case.
+* An **ancilla factory** makes at most `N` attempts.
+  * **An attempt** is a postselected circuit of bounded size `L`, for instance a level-`k`
+    `C1`-protected preparation with every detection postselected. Its size depends on `q` and
+    `k`, not on the computation.
+  * The attempt's result is a Kraus pair on system ⊗ bath: `T_acc` (all detections trivial)
+    and `T_rej` (some detection fired). The discarded ancilla qubits and all records go into the
+    bath.
+  * The factory runs attempts until the first acceptance; with no acceptance in `N` attempts it
+    reports a failure.
+  * The circuit is therefore **adaptive**: a Kraus tree branching on the attempt outcomes.
+* Within one factory the records are never read by the rest of the computation. So the whole
+  factory is a single operator into system ⊗ (bath ⊗ record), with the record `j` of the
+  accepting attempt kept coherently in the bath:
+  `V_F = Σ_{j < N} T_acc T_rej^j ⊗ |j⟩ + (failure branch T_rej^N) ⊗ |fail⟩`.
+  `V_F` is a contraction.
+
+### (2) The one-level statement
+
+* **(a) Rejection is bounded in operator norm.** Suppose the rejected branch is a single Kraus
+  operator `T_rej = P_rej V`, with `V = Σ_Φ W_Φ` the attempt's fault-path sum, `‖P_rej‖ ≤ 1`, and
+  the ideal attempt always accepted: `P_rej W_∅ = 0` for every bath state. Then
+  `‖T_rej‖ ≤ ‖Σ_{Φ ≠ ∅} W_Φ‖ ≤ r := (1 + q)^L − 1`.
+  * This needs the outcomes recorded coherently, with one final acceptance test (deferred
+    measurement).
+  * If only `‖T_acc x‖² + ‖T_rej x‖² ≤ ‖x‖²` and the acceptance bound A1 are used, one gets the
+    weaker `‖T_rej‖ ≤ √(1 − (1 − r)²) ≤ √(2r)`. The Lean instance for cultivation uses this
+    weaker form, because `CultivationCoherent.Stage` has mid-circuit ideal projectors.
+* **(b) Accepted part, relative to a target.** Write `T_acc = A + B` with `‖B‖ ≤ β`, where `A`
+  maps into a set of *correct* outputs.
+  * **Correction.** The earlier version asked that fault paths with at most `t` faults give
+    exactly "ideal ancilla ⊗ bath junk". That fails for every real preparation with `t ≥ 1`: a
+    single fault after the last verification step (an idle or the final gate) is never detected
+    and leaves a weight-1 error.
+  * So "correct" must be relative to an **ideal decoder**: `D ∘ A = Ideal ⊗ c`. Equivalently,
+    as in `CultivationCoherent.corr`, the components of the output along the code states are
+    those of the ideal state tensored with one bath vector.
+  * With this target, fault paths with at most `t` faults are correct by the fault-distance
+    property. A2's count gives `β := C(L, t + 1) (2eq)^{t+1}`, as an operator bound without
+    division.
+* **(c) Factory lemma.** Every record `j < N` of `V_F` is within `‖B T_rej^j‖ ≤ β r^j` of a
+  correct output `A T_rej^j`, and the failure branch has norm at most `r^N`. The records are
+  orthogonal, so in operator norm
+  `‖V_F − G_F‖² ≤ β²/(1 − r²) + r^{2N}`, hence `‖V_F − G_F‖ ≤ β / (1 − r) + r^N`, with
+  `G_F := Σ_j A T_rej^j ⊗ |j⟩`.
+  * The factor `1/√p_acc` of A2 appears here as the geometric factor.
+  * `p_acc` per attempt is at least `(1 − r)²`, a constant, for bounded `L`.
+* **(d) What the factory is.** By (b), `G_F` is correct only after the ideal decoder. So the
+  factory is a location **at the level of the decoded block**, with amplitude
+  `q₁ := β/(1 − r) + r^N`. It is not a physical `QNoise` location, and the coherent tower theorem
+  (`exists_level_wrongProbQ_exact`) cannot be applied to it directly. See (4)(ii).
+* **(e) Locality.** The bath may correlate factories with each other and with the rest. That is
+  allowed by the model, because `QNoise` permits an arbitrary bath with memory.
+
+### (3) Where the multiplicative problem of (D) enters: it does not
+
+* In (D) and (E) one postselected unit grows with the computation, so the computation's own
+  output is conditioned on an exponentially unlikely event. Only multiplicative control would do.
+* With repeat-until-success, every postselected unit is bounded, and the factory as a whole is
+  (up to `r^N`) *not* postselected: it always ends with an accepted ancilla.
+* All bounds in (a)–(c) are additive and in operator norm, valid for every bath state. No
+  normalization by a small acceptance probability occurs. The bath's freedom to bias acceptance
+  costs it amplitude in every attempt (`‖T_rej‖ ≤ r < 1`), so repetition does not help it.
+* The (E) construction fails here, as noted there: `M` is bounded per attempt.
+
+### (4) Verdict (corrected)
+
+* **Proved:** the factory lemma (c), in Lean, for an arbitrary target map, and its instance for
+  the cultivation check stage. It is the piece that removes the multiplicative problem of (D).
+* **Conditional:** AGP's architecture has a threshold under coherent noise with a bath **if**
+  * **(i)** the factories are treated as locations at the decoded level, as in (2)(b) and (d);
+    this is a correct restatement, not an extra assumption, and
+  * **(ii)** the `C1` teleportation gadgets (transversal Bell measurements into the ancillas, at
+    every level of `C4`/`C6`) are themselves level-reduced under coherent noise to locations at
+    the decoded level.
+* **(ii) is open.** It is AGP's main argument (their Lemma 6 and §9), not a modelling step. The
+  library has no coherent version of it. The earlier statement that only a modelling step
+  remained was wrong.
+* **No obstruction or counterexample** appears in this architecture.
+* (E) is consistent with this: it needs unbounded postselected units.
