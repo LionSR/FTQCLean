@@ -537,7 +537,8 @@ and none of this has been refereed.
   `LakeFin.erosion_decoded` clears it within `t₀ + ⌈(d − c)/2⌉` steps (an outward wobble before
   `t₀` does occur, e.g. `v = 3`, anyons `0, 1, 5, 10`; the missing step, that an edge anyon always
   hears from inside, holds because a zero message between two anyons traces back along a ray of
-  slope `v` to time 0). `LakeFin.decouple`: two error sets whose
+  slope `v` to time 0; Lake's printed step "`B ⊂ PLF`" omits it, an exposition gap recorded in
+  `docs/paper-gaps/lake25_erosion_step.tex`). `LakeFin.decouple`: two error sets whose
   isolated runs stay apart and keep off each other's rays within each anyon's own message range
   evolve together as the union of their isolated runs.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
