@@ -336,7 +336,9 @@ and none of this has been refereed.
    gates only just after `T†` or before `T`, normalization against the ideal output; the bound
    is not vacuous, **proved in Lean** (`CheckGSJWitness.wrong_pair`, 161 lines): for the two-fault
    set {X₃ mid-check, Y₇ before the `T` layer} the wrong component is `‖m̄‖/2` against an explicit
-   code vector orthogonal to the magic state, so the `q²` term is attained. Not covered: a cultivation stage.
+   code vector orthogonal to the magic state, so the `q²` term is attained. The accepted magic
+   component is at least `(1 − e·606q)‖m̄‖²` (`CheckGSJAccepted.accepted_close`), so the wrong part
+   relative to the accepted one is `≤ e(606q)²/(1 − e·606q)`. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
