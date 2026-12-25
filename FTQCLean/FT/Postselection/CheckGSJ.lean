@@ -205,4 +205,86 @@ theorem p5_mul_toMatrix (E : Pauli (Fin 13)) :
         simp only [p5, one_smul, Matrix.smul_mul, Matrix.add_mul, one_mul, x5_mul_self, add_comm]
       rw [hE, map_mul, ← Matrix.mul_assoc, hp, Matrix.mul_assoc, h5]
 
+/-! ### The ideal check and one fault -/
+
+theorem q0_props : (restr (CliffordCircuit.apply gB x5)).x = 1 ∧
+    (CliffordCircuit.apply gB x5).z = 0 ∧ (CliffordCircuit.apply gB x5).phase = 0 := by
+  decide +kernel
+
+/-- **The ideal check**: `R† (1 + s X₅)/2 R = (1 + s Q)/2`, `Q` being `X` on the data and on
+some partners. -/
+theorem ideal_lift (s : ℂ) :
+    (CliffordCircuit.toMatrix gB * p5 s * CliffordCircuit.toMatrix gA) *ᵥ lift (tNᴴ *ᵥ mag) =
+      ((1 + s) / 2) • lift (tNᴴ *ᵥ mag) := by
+  obtain ⟨h1, h2, h3⟩ := q0_props
+  have hq : CliffordCircuit.toMatrix gB * p5 s * CliffordCircuit.toMatrix gA =
+      (1 / 2 : ℂ) • (1 + s • toMatrix (CliffordCircuit.apply gB x5)) := by
+    rw [p5, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.mul_smul,
+      CliffordCircuit.toMatrix_mul_toMatrix, Matrix.add_mul, Matrix.smul_mul, mul_one,
+      Matrix.mul_assoc, gB_mul_gA, mul_one]
+  have hr : restr (CliffordCircuit.apply gB x5) = CheckCircuit.xAll := by
+    ext i
+    · exact congrFun h1 i
+    · simp [restr, CheckCircuit.xAll, h2]
+    · simp [restr, CheckCircuit.xAll, h3]
+  rw [hq, smul_mulVec, add_mulVec, one_mulVec, smul_mulVec,
+    toMatrix_mulVec_lift _ (by rw [h2]; rfl), hr, xAll_mulVec_v]
+  funext y; simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]; ring
+
+/-- The Clifford part with one Pauli fault at a position of `faults`. -/
+noncomputable def kOp : Bool × ℕ → Pauli (Fin 13) → Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ
+  | (true, i), E => CliffordCircuit.toMatrix gB * p5 1 * CliffordCircuit.toMatrix (gA.drop i) *
+      toMatrix E * CliffordCircuit.toMatrix (gA.take i)
+  | (false, j), E => CliffordCircuit.toMatrix (gB.drop j) * toMatrix E *
+      CliffordCircuit.toMatrix (gB.take j) * p5 1 * CliffordCircuit.toMatrix gA
+
+/-- **One fault moves to the end as its frame.** -/
+theorem kOp_lift (k : Bool × ℕ) (E : Pauli (Fin 13)) :
+    kOp k E *ᵥ lift (tNᴴ *ᵥ mag) = match prop k E with
+      | none => 0
+      | some P => toMatrix P *ᵥ lift (tNᴴ *ᵥ mag) := by
+  have hA : ∀ i, CliffordCircuit.toMatrix gA =
+      CliffordCircuit.toMatrix (gA.drop i) * CliffordCircuit.toMatrix (gA.take i) := fun i => by
+    rw [← toMatrix_append, List.take_append_drop]
+  have hB : ∀ j, CliffordCircuit.toMatrix gB =
+      CliffordCircuit.toMatrix (gB.drop j) * CliffordCircuit.toMatrix (gB.take j) := fun j => by
+    rw [← toMatrix_append, List.take_append_drop]
+  obtain ⟨b, i⟩ := k
+  cases b with
+  | true =>
+    have h1 := p5_mul_toMatrix (CliffordCircuit.apply (gA.drop i) E)
+    simp only [kOp, prop]
+    rw [Matrix.mul_assoc (CliffordCircuit.toMatrix gB * p5 1),
+      CliffordCircuit.toMatrix_mul_toMatrix, ← Matrix.mul_assoc,
+      Matrix.mul_assoc (CliffordCircuit.toMatrix gB), h1]
+    cases meas (CliffordCircuit.apply (gA.drop i) E) with
+    | none =>
+      simp only [Option.map_none]
+      rw [← Matrix.mul_assoc, CliffordCircuit.toMatrix_mul_toMatrix]
+      rw [show ∀ P : Pauli (Fin 13), toMatrix P * CliffordCircuit.toMatrix gB *
+          p5 (-1) * CliffordCircuit.toMatrix (gA.drop i) * CliffordCircuit.toMatrix (gA.take i) =
+          toMatrix P * (CliffordCircuit.toMatrix gB * p5 (-1) * CliffordCircuit.toMatrix gA) from
+          fun P => by rw [hA i]; simp only [Matrix.mul_assoc]]
+      rw [← mulVec_mulVec, ideal_lift]
+      simp
+    | some E2 =>
+      simp only [Option.map_some]
+      rw [← Matrix.mul_assoc, CliffordCircuit.toMatrix_mul_toMatrix]
+      rw [show ∀ P : Pauli (Fin 13), toMatrix P * CliffordCircuit.toMatrix gB *
+          p5 1 * CliffordCircuit.toMatrix (gA.drop i) * CliffordCircuit.toMatrix (gA.take i) =
+          toMatrix P * (CliffordCircuit.toMatrix gB * p5 1 * CliffordCircuit.toMatrix gA) from
+          fun P => by rw [hA i]; simp only [Matrix.mul_assoc]]
+      rw [← mulVec_mulVec, ideal_lift]
+      norm_num
+  | false =>
+    simp only [kOp, prop]
+    rw [CliffordCircuit.toMatrix_mul_toMatrix]
+    rw [show toMatrix (CliffordCircuit.apply (gB.drop i) E) * CliffordCircuit.toMatrix (gB.drop i) *
+        CliffordCircuit.toMatrix (gB.take i) * p5 1 * CliffordCircuit.toMatrix gA =
+        toMatrix (CliffordCircuit.apply (gB.drop i) E) *
+          (CliffordCircuit.toMatrix gB * p5 1 * CliffordCircuit.toMatrix gA) by
+        rw [hB i]; simp only [Matrix.mul_assoc]]
+    rw [← mulVec_mulVec, ideal_lift]
+    norm_num
+
 end CheckGSJ
