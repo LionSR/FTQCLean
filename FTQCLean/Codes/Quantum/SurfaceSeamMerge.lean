@@ -27,25 +27,11 @@ theorem restrict_x (r : SurfaceMergeXCheck m) :
   let H := hgpHX (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofX (H.row i) ∈ (surfaceCode m).toStabCode :=
     CSSCode.ofX_mem_toStabCode (LinearCode.row_mem_ofGenerator H i)
-  cases r with
-  | inl r =>
-    refine StabCode.mem_sumBlock.mpr ⟨_,old r,1,Subgroup.one_mem _,?_⟩
-    ext1
-    · funext q
-      rcases r with ⟨i,c⟩
-      cases q <;> rfl
-    · funext q
-      cases q <;> rfl
-    · rfl
-  | inr r =>
-    refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old r,?_⟩
-    ext1
-    · funext q
-      rcases r with ⟨i,c⟩
-      cases q <;> rfl
-    · funext q
-      cases q <;> rfl
-    · rfl
+  rcases r with ⟨i,c⟩ | ⟨i,c⟩
+  · refine StabCode.mem_sumBlock.mpr ⟨_,old (i,c),1,Subgroup.one_mem _,?_⟩
+    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
+  · refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old (i,c),?_⟩
+    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
 
 abbrev OldZ (m : ℕ) := (Fin (m+1) × Fin m) ⊕ (Fin (m+1) × Fin m)
 
@@ -54,25 +40,11 @@ theorem restrict_z (r : OldZ m) :
   let H := hgpHZ (openRepCheck m) (openRepCheck m)
   have old (i) : Pauli.ofZ (H.row i) ∈ (surfaceCode m).toStabCode :=
     CSSCode.ofZ_mem_toStabCode (LinearCode.row_mem_ofGenerator H i)
-  cases r with
-  | inl r =>
-    refine StabCode.mem_sumBlock.mpr ⟨_,old r,1,Subgroup.one_mem _,?_⟩
-    ext1
-    · funext q
-      cases q <;> rfl
-    · funext q
-      rcases r with ⟨i,c⟩
-      cases q <;> rfl
-    · rfl
-  | inr r =>
-    refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old r,?_⟩
-    ext1
-    · funext q
-      cases q <;> rfl
-    · funext q
-      rcases r with ⟨i,c⟩
-      cases q <;> rfl
-    · rfl
+  rcases r with ⟨i,c⟩ | ⟨i,c⟩
+  · refine StabCode.mem_sumBlock.mpr ⟨_,old (i,c),1,Subgroup.one_mem _,?_⟩
+    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
+  · refine StabCode.mem_sumBlock.mpr ⟨1,Subgroup.one_mem _,_,old (i,c),?_⟩
+    ext1 <;> first | rfl | (funext q; cases q <;> rfl)
 
 /-- Action on an arbitrary incoming patch wavefunction, without collapsing
 the unmeasured patch degrees of freedom or eliminating the bridge. -/

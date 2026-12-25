@@ -82,11 +82,8 @@ theorem faceMat_mulVec_dualCochain' {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
       (σH (false, true, g * b) (a, b) + σV (false, true, g * b) (a, b)) +
       (σH (true, false, a * g) (a, b) + σV (true, false, a * g) (a, b)) +
       (σH (true, true, a * (g * b)) (a, b) + σV (true, true, a * (g * b)) (a, b)) := by
-  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
-    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
-    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
-    mem_univ, ite_true, sum_mul_eq_vecMul, hyH, hyV, Fintype.sum_bool]
-  simp only [tH, tV, vEnd, hEnd, Bool.cond_true, Bool.cond_false, mul_assoc]
+  rw [faceMat_mulVec_dualCochain_apply, hyH, hyH, hyV, hyV]
+  simp only [tH, tV, mul_assoc]
   ring
 
 theorem vecMul_faceMat_inl (HA : Matrix (Fin ma) A F2) (HB : Matrix (Fin mb) B F2)

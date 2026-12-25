@@ -229,6 +229,19 @@ theorem exists_vecMul_eq {ι κ : Type*} [Fintype κ] {H : Matrix ι A F2} {K : 
   · obtain ⟨z, hz⟩ := hker y hy
     exact ⟨z, hz, fun h => absurd h h0⟩
 
+/-- A face check of the dual complex sums the images of the cochain on the four edges. -/
+theorem faceMat_mulVec_dualCochain_apply {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
+    (KB : Matrix (Fin kb) B F2) (yH : Bool × G × B → Fin ka → F2) (yV : Bool × G × A → Fin kb → F2)
+    (g : G) (a : A) (b : B) :
+    (faceMat KA KB *ᵥ dualCochain yH yV) (g, a, b) =
+      (yH (true, a * g, b) ᵥ* KA) a + (yH (false, g, b) ᵥ* KA) a +
+        ((yV (true, g * b, a) ᵥ* KB) b + (yV (false, g, a) ᵥ* KB) b) := by
+  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
+    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    mem_univ, ite_true, sum_mul_eq_vecMul, Fintype.sum_bool]
+  simp only [vEnd, hEnd, Bool.cond_true, Bool.cond_false]
+
 /-- The face checks of the dual complex sum the differences around the face. -/
 theorem faceMat_mulVec_dualCochain {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
     (KB : Matrix (Fin kb) B F2) (σ : Vx G → A × B → F2)
@@ -236,11 +249,8 @@ theorem faceMat_mulVec_dualCochain {ka kb : ℕ} (KA : Matrix (Fin ka) A F2)
     {yV : Bool × G × A → Fin kb → F2} (hyH : ∀ e, yH e ᵥ* KA = tH σ e)
     (hyV : ∀ e, yV e ᵥ* KB = tV σ e) : faceMat KA KB *ᵥ dualCochain yH yV = 0 := by
   funext ⟨g, a, b⟩
-  simp only [mulVec_apply', Fintype.sum_sum_type, Fintype.sum_prod_type, faceMat_inl,
-    faceMat_inr, dualCochain, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, ite_and,
-    Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
-    mem_univ, ite_true, sum_mul_eq_vecMul, hyH, hyV, Fintype.sum_bool, Pi.zero_apply]
-  simp only [tH, tV, vEnd, hEnd, Bool.cond_true, Bool.cond_false, mul_assoc]
+  rw [faceMat_mulVec_dualCochain_apply, hyH, hyH, hyV, hyV, Pi.zero_apply]
+  simp only [tH, tV, mul_assoc]
   generalize σ (false, false, g) (a, b) = p
   generalize σ (false, true, g * b) (a, b) = q
   generalize σ (true, false, a * g) (a, b) = r
