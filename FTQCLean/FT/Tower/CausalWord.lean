@@ -21,6 +21,8 @@ of earlier time steps.
 * `STower.InjCircuit.physVal_of_slice`: if the output is a pure state for every logical record, then
   it is the same state for every record of the measurements.
 * `DistillTower.Consumer.EndWaits.timed_slice_out`: the output of the tower on one logical record.
+* `CDist.Branch`, `CDist.exists_branch`: the output of a factory for every choice of the faults and
+  every record. `CDist.Branch.sum_weight`: the probabilities of the records sum to one.
 * `CDist.wordTower_causal` (**a factory with faults that depend on earlier outcomes**): on every
   record the corrected output is a multiple of a vector `P_e U |0…0⟩`, and the factors sum to one.
 
@@ -205,9 +207,95 @@ end DistillTower
 namespace CDist
 
 open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize
-  OutCircuit OutCircuit.Flags
+  OutCircuit OutCircuit.Flags DecodingNoise
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → RGate ι)
+
+/-- **The branches of a factory.** The Pauli faults `F` are at locations of `Φ`, and `s` is a record
+of the measurements. The corrected output of the factory on this record is `weight F s` times the
+state `P_e U |0…0⟩`, with the Pauli error `e = err F s` and the matrix `U` of the word. (The
+equation is for the expectation values of all Pauli operators `X^a Z^a'`.) The error is zero at the
+output `q` unless there is a fault of `Φ` next to it. -/
+structure Branch (r n : ℕ) (Φ : Finset (wordTower g r n).X.C.L) where
+  /-- The probability of the record. -/
+  weight : ((wordTower g r n).X.C.L → Fault) → ((wordTower g r n).X.C.L → Bool) → ℝ
+  /-- The error of the output: its `X` part and its `Z` part. -/
+  err : ((wordTower g r n).X.C.L → Fault) → ((wordTower g r n).X.C.L → Bool) →
+    (ι → Bool) × (ι → Bool)
+  nonneg : ∀ F s, (∀ l, l ∉ Φ → F l = 0) → 0 ≤ weight F s
+  err_eq : ∀ F s, (∀ l, l ∉ Φ → F l = 0) →
+    ∀ q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
+      (err F s).1 q = false ∧ (err F s).2 q = false
+  physVal_eq : ∀ F s, (∀ l, l ∉ Φ → F l = 0) → ∀ a a' : ι → Bool,
+    (wordTower g r n).X.physVal sigmaT F a a' s = (weight F s : ℂ) * sg (bf (sgnI (err F s) a a')) *
+      (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g))
+
+/-- The factory fails for the faulty locations `Φ`: they contain a set that can spoil the output. -/
+def Fails (r n : ℕ) (Φ : Finset (wordTower g r n).X.C.L) : Prop :=
+  ∃ S ∈ (wordEnd g).malSet (Fac.depth r), S ⊆ (((wordEnd g).timed (Fac.depth r)).sim n).fail Φ
+
+theorem dotProduct_pmat_zero (v : (ι → F2) → ℂ) :
+    star v ⬝ᵥ (pmat (toF (0 : ι → Bool)) (toF 0) *ᵥ v) = star v ⬝ᵥ v := by
+  have h : pmat (toF (0 : ι → Bool)) (toF 0) = 1 := by
+    ext s t
+    simp [pmat_apply, Matrix.one_apply]
+  rw [h, one_mulVec]
+
+variable {g} {r n : ℕ} {Φ : Finset (wordTower g r n).X.C.L}
+
+theorem star_wordState_dotProduct (hm : ¬ Fails g r n Φ) :
+    star (wordState g) ⬝ᵥ wordState g = 1 := by
+  obtain ⟨c, e, -, h2, -, h4⟩ := wordTower_out g r n (E := 0) (Φ := Φ) (fun _ _ => rfl)
+    fun S hS h => hm ⟨S, hS, h⟩
+  have h5 := h4 0 0
+  simp only [sgnI_zero_right, bf_false, sg_zero, mul_one] at h5
+  rw [← Complex.ofReal_sum, h2, Complex.ofReal_one, one_mul, dotProduct_pmat_zero] at h5
+  have h6 := (wordTower g r n).X.re_sum_physVal isDensity_sigmaT 0
+  rw [h5] at h6
+  exact Complex.ext h6 (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (wordState g))).2.symm
+
+/-- **A factory that does not fail has a pure output on every record.** -/
+theorem exists_branch (hm : ¬ Fails g r n Φ) : Nonempty (Branch g r n Φ) := by
+  classical
+  have key : ∀ (F : (wordTower g r n).X.C.L → Fault) (s : (wordTower g r n).X.C.L → Bool),
+      ∃ (w : ℝ) (e : (ι → Bool) × (ι → Bool)), (∀ l, l ∉ Φ → F l = 0) → 0 ≤ w ∧
+        (∀ q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
+          e.1 q = false ∧ e.2 q = false) ∧
+        ∀ a a' : ι → Bool, (wordTower g r n).X.physVal sigmaT F a a' s =
+          w * (sg (bf (sgnI e a a')) *
+            (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g))) := fun F s => by
+    by_cases hF : ∀ l, l ∉ Φ → F l = 0
+    swap
+    · exact ⟨0, 0, fun h => absurd h hF⟩
+    obtain ⟨c, e, -, h2, h3⟩ := (wordEnd g).timed_slice_out (Fac.depth r) n hF
+      (fun S hS h => hm ⟨S, hS, h⟩) ((wordTower g r n).X.dec s)
+    obtain ⟨w, h4, h5⟩ := (wordTower g r n).X.physVal_of_slice isDensity_sigmaT F s e
+      (star_wordState_dotProduct hm) (c := ∑ s, (c s : ℂ) * recWeight g s) fun a a' => by
+        refine (h3 a a').trans ?_
+        rw [mul_left_comm]
+        refine congrArg (_ * ·) ?_
+        rw [sum_mul]
+        refine sum_congr rfl fun s _ => ?_
+        have h6 : sgnI ((wordConsumer g).cor s) a a' = false := sgnI_zero_left a a'
+        rw [h6, bf_false, sg_zero, one_mul, ideal_word, mul_assoc]
+    exact ⟨w, e, fun _ => ⟨h4, h2, h5⟩⟩
+  choose c e h using key
+  exact ⟨⟨c, e, fun F s hF => (h F s hF).1, fun F s hF => (h F s hF).2.1,
+    fun F s hF a a' => ((h F s hF).2.2 a a').trans (mul_assoc _ _ _).symm⟩⟩
+
+/-- **The records of a factory have total probability one**, if the fault at a location depends only
+on the outcomes of earlier time steps. -/
+theorem Branch.sum_weight (B : Branch g r n Φ) (hm : ¬ Fails g r n Φ)
+    {E : ((wordTower g r n).X.C.L → Bool) → (wordTower g r n).X.C.L → Fault}
+    (hE : CausalE (wordTower g r n).tm E) (hF : ∀ s l, l ∉ Φ → E s l = 0) :
+    ∑ s, B.weight (E s) s = 1 := by
+  rw [← (tight_wordTower g r n).re_sum_physVal_timed (lag_wordTower g r n) isDensity_sigmaT hE,
+    Complex.re_sum]
+  refine sum_congr rfl fun s _ => ?_
+  rw [B.physVal_eq _ s (hF s), sgnI_zero_right, bf_false, sg_zero, mul_one, dotProduct_pmat_zero,
+    star_wordState_dotProduct hm, mul_one, Complex.ofReal_re]
+
+variable (g)
 
 /-- **A factory with faults that depend on earlier outcomes.** The faulty locations are in a set
 `Φ`, which does not depend on the outcomes. The Pauli fault at each of them is any function of the
@@ -228,46 +316,38 @@ theorem wordTower_causal (r n : ℕ) {Φ : Finset (wordTower g r n).X.C.L}
       ∀ s (a a' : ι → Bool), (wordTower g r n).X.physVal sigmaT (E s) a a' s =
         (c s : ℂ) * sg (bf (sgnI (e s) a a')) *
           (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g)) := by
-  classical
-  have h0 : ∀ v : (ι → F2) → ℂ,
-      star v ⬝ᵥ (pmat (toF (0 : ι → Bool)) (toF 0) *ᵥ v) = star v ⬝ᵥ v :=
-    fun v => by
-      have h : pmat (toF (0 : ι → Bool)) (toF 0) = 1 := by
-        ext s t
-        simp [pmat_apply, Matrix.one_apply]
-      rw [h, one_mulVec]
-  have hφ : star (wordState g) ⬝ᵥ wordState g = 1 := by
-    obtain ⟨c, e, -, h2, -, h4⟩ := wordTower_out g r n (E := 0) (fun _ _ => rfl) hm
-    have h5 := h4 0 0
-    simp only [sgnI_zero_right, bf_false, sg_zero, mul_one] at h5
-    rw [← Complex.ofReal_sum, h2, Complex.ofReal_one, one_mul, h0] at h5
-    have h6 := (wordTower g r n).X.re_sum_physVal isDensity_sigmaT 0
-    rw [h5] at h6
-    exact Complex.ext h6
-      (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (wordState g))).2.symm
-  have key : ∀ s, ∃ (w : ℝ) (e : (ι → Bool) × (ι → Bool)), 0 ≤ w ∧
-      (∀ q, ¬ (((wordEnd g).timed (Fac.depth r)).sim n).hit q Φ →
-        e.1 q = false ∧ e.2 q = false) ∧
-      ∀ a a' : ι → Bool, (wordTower g r n).X.physVal sigmaT (E s) a a' s =
-        w * (sg (bf (sgnI e a a')) *
-          (star (wordState g) ⬝ᵥ (pmat (toF a) (toF a') *ᵥ wordState g))) := fun s => by
-    obtain ⟨c, e, -, h2, h3⟩ := (wordEnd g).timed_slice_out (Fac.depth r) n (hF s) hm
-      ((wordTower g r n).X.dec s)
-    obtain ⟨w, h4, h5⟩ := (wordTower g r n).X.physVal_of_slice isDensity_sigmaT (E s) s e hφ
-      (c := ∑ s, (c s : ℂ) * recWeight g s) fun a a' => by
-        refine (h3 a a').trans ?_
-        rw [mul_left_comm]
-        refine congrArg (_ * ·) ?_
-        rw [sum_mul]
-        refine sum_congr rfl fun s _ => ?_
-        have h6 : sgnI ((wordConsumer g).cor s) a a' = false := sgnI_zero_left a a'
-        rw [h6, bf_false, sg_zero, one_mul, ideal_word, mul_assoc]
-    exact ⟨w, e, h4, h2, h5⟩
-  choose c e h1 h2 h3 using key
-  refine ⟨c, e, h1, ?_, h2, fun s a a' => (h3 s a a').trans (mul_assoc _ _ _).symm⟩
-  have h4 := (tight_wordTower g r n).re_sum_physVal_timed (lag_wordTower g r n) isDensity_sigmaT hE
-  rw [← h4, Complex.re_sum]
-  refine sum_congr rfl fun s _ => ?_
-  rw [h3, sgnI_zero_right, bf_false, sg_zero, one_mul, h0, hφ, mul_one, Complex.ofReal_re]
+  have hm' : ¬ Fails g r n Φ := fun ⟨S, hS, h⟩ => hm S hS h
+  obtain ⟨B⟩ := exists_branch hm'
+  exact ⟨fun s => B.weight (E s) s, fun s => B.err (E s) s, fun s => B.nonneg _ s (hF s),
+    B.sum_weight hm' hE hF, fun s => B.err_eq _ s (hF s), fun s => B.physVal_eq _ s (hF s)⟩
+
+open scoped Classical in
+/-- **One noise on many factories**: under local stochastic noise of rate `p` some factory fails
+with at most the sum of the failure weights as probability. -/
+theorem sum_exists_fails_le {τ X : Type} [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X]
+    {J : τ → Type} [∀ t, Fintype (J t)] [∀ t, DecidableEq (J t)] (G : ∀ t, List (RGate (J t)))
+    (r n : ℕ) {μ : Finset (X ⊕ Σ t, (wordTower (G t).get r n).X.C.L) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : p ≤ TInj.waitThreshold / 2) :
+    ∑ Φ, (if ∃ t, Fails (G t).get r n (inPart Φ t) then μ Φ else 0) ≤
+      ∑ t, (wordEnd (G t).get).failWeight (Fac.depth r) n p := by
+  let emb : ∀ t, (wordTower (G t).get r n).X.C.L →
+      X ⊕ Σ t, (wordTower (G t).get r n).X.C.L := fun t s => Sum.inr ⟨t, s⟩
+  have hemb : ∀ t, Function.Injective (emb t) := fun t =>
+    Sum.inr_injective.comp (sigma_mk_injective (i := t))
+  let com : Finset (Finset (X ⊕ Σ t, (wordTower (G t).get r n).X.C.L)) :=
+    univ.biUnion fun t => ((wordEnd (G t).get).common (Fac.depth r) n).image
+      fun M => M.image (emb t)
+  have h1 : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, μ Φ ≤
+      ∑ t, (wordEnd (G t).get).failWeight (Fac.depth r) n p := by
+    refine (hw.sum_exists_le com).trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
+      (sum_le_sum fun t _ => ?_))
+    rw [mass_image (hemb t)]
+    exact (wordEnd (G t).get).mass_common_le (Fac.depth r) n hp0 hp
+  rw [← sum_filter]
+  refine (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => hw.nonneg Φ).trans h1
+  obtain ⟨t, M, hM, h⟩ := (mem_filter.1 hΦ).2
+  obtain ⟨N, hN, h2⟩ := (((wordEnd (G t).get).timed (Fac.depth r)).sim n).exists_graft h
+  exact mem_filter.2 ⟨mem_univ _, N.image (emb t), mem_biUnion.2 ⟨t, mem_univ _,
+    mem_image_of_mem _ (mem_biUnion.2 ⟨M, hM, hN⟩)⟩, image_subset_iff_inPart.2 h2⟩
 
 end CDist

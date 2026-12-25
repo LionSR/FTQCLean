@@ -133,6 +133,13 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
 | Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
 | Causal faults | The errors at the faulty locations depend on the earlier outcomes of the computation: the outcome law is a probability law, and it is within `ε` of the ideal one | `ConstantOverheadProtocol.IsCausal`, `ConstantOverheadProtocol.AdaptiveRun.sum_law`, `ConstantOverheadProtocol.AdaptiveRun.sum_abs_mean_strategy_le` |
+| Causal faults | The output state of a factory on a record is the weight times a pure state, and it is not correlated with the other qubits of the factory | `CDist.Branch.trace_physState`, `CDist.Branch.trace_physState_mul` |
+| Joint computation | Components with a common clock, each of which may use the earlier outcomes of all others: if every component has total probability one for all causal answers of the others, then the products of their weights sum to one | `CausalProduct.sum_prod` |
+| Joint computation | All factories and the main computation with one clock and one adversary, whose errors may depend on the earlier outcomes of all parts: the joint outcome law is a probability law, and it is the ideal one if no factory fails and the output is exact | `ConstantOverheadProtocol.JointStrategy`, `ConstantOverheadProtocol.JointRun.sum_law`, `ConstantOverheadProtocol.JointRun.law_eq` |
+| Joint computation | Under local stochastic noise the mean joint law is within `ε` of the ideal one. It is the last part of the main theorem | `ConstantOverheadProtocol.sum_abs_mean_joint_le`, `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Joint computation | An extraction round on two sets of blocks is the product of two rounds. Blocks without errors keep their state | `ConstantOverheadProtocol.extractionRound_blkTensor`, `ConstantOverheadProtocol.extractionRound_idle` |
+| Joint computation | In the main computation all blocks are in the encoded state from the step 0. In a real circuit the block `b` exists only from the round `pt b` on. If the errors on `b` before that round are zero, as in a circuit without locations there, the outcome law is the same | `ConstantOverheadProtocol.bornRun`, `ConstantOverheadProtocol.circRun_eq_bornRun`, `ConstantOverheadProtocol.AdaptiveRun.recLaw_eq_bornRun` |
+| Joint computation | A computation that gets each ancilla just before its step, and one that has all ancillas from the start, have the same state | `AncillaFromStart.runAll_eq` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -141,12 +148,28 @@ is why every output ends with a wait: the leading error correction of a wait act
 
 * **Places that depend on outcomes.** The set of the faulty locations has a law that does not depend
   on the outcomes. Only the Pauli error at each of them can depend on earlier outcomes.
-* **One circuit for the factories and the computation.** `CDist.wordTower_causal` describes one
-  factory with faults that depend on its earlier outcomes. The main theorem has the errors of the
-  outputs of the factories, chosen by strategies that depend on the earlier outcomes of the
-  computation. The outcomes of the factories enter only as the randomness of these strategies. That
-  one circuit with all locations, whose factories and storage run at the same time, gives such a law
-  is not proved.
+* **The product form of the joint law.** The factories and the main computation run at the same time
+  on disjoint qubits, and the outputs of a factory go to the main computation when it has ended. The
+  probability of a joint record is defined as the product of the probabilities of the parts, each
+  with the errors chosen on the joint record (`ConstantOverheadProtocol.JointRun.law`). It is not
+  derived from the state of one circuit on all qubits.
+  Proved is the case without a handover: under operations that act on one part each, a product state
+  stays a product, and the probability of a record is the product of those of the parts
+  (`CausalProduct.trace_run_piKron`). For the handover the state of a factory is known: on every
+  record its output is the weight times a pure state (`CDist.Branch.trace_physState`), without
+  correlation with the other qubits (`CDist.Branch.trace_physState_mul`). Missing are:
+  1. The main computation as Kraus operators on one register that has all ancillas from the start.
+     For linear maps in general, the state is the same as with ancillas that come one by one
+     (`AncillaFromStart.runAll_eq`). It is not yet applied to the main computation.
+  2. The exchange of the operations of a factory with those of the main computation before the
+     delivery. They act on different qubits.
+* **Outcomes inside one round.** All check outcomes of a round become known at one time. If the
+  blocks are measured one after the other, an adversary could use the first outcomes in the same
+  round. The theorems do not cover this. The source does not ask for it: its adversary chooses the
+  places and types of the errors, and outcomes are not mentioned (`arXiv:1310.2984v3`, Section 2). A
+  proof needs the extraction round as a composition of rounds on single blocks, and the sum of the
+  probabilities block by block. The probabilities have a chain form and are not a product, because
+  the blocks can be entangled.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.
