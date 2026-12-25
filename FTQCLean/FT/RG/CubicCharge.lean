@@ -218,6 +218,18 @@ theorem mapDomain_swap (j : Fin 3) (e : Fin 3 →₀ ℕ) :
   have := Finsupp.mapDomain_apply_of_injective (Equiv.swap 2 j).injective e j
   rwa [Equiv.swap_apply_right] at this
 
+theorem phiDir_monomial_ne (j : Fin 3) (e : Fin 3 →₀ ℕ) :
+    phiDir j (MvPolynomial.monomial e 1) ≠ 0 := by
+  rw [phiDir_apply, rename_monomial_swap]
+  exact phi_monomial_ne _
+
+theorem rename_swap_swap (j : Fin 3) (s : B) :
+    MvPolynomial.rename (Equiv.swap 2 j) (MvPolynomial.rename (Equiv.swap 2 j) s) = s := by
+  rw [MvPolynomial.rename_rename]
+  convert MvPolynomial.rename_id_apply s
+  funext i
+  simp
+
 /-- **Charges that cancel lie close in every direction.** -/
 theorem le_of_phiDir_eq (j : Fin 3) {s₁ s₂ : B} {e₁ e₂ : Fin 3 →₀ ℕ} {D : ℕ}
     (h₂ : s₂.totalDegree ≤ D)
