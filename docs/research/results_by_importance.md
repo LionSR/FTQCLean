@@ -1398,12 +1398,14 @@ and none of this has been refereed.
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
   `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
   stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
-  the qudit case, unrefereed. A proof uniform in `q` is under way (`qhb_qudit_uniform.md`,
-  paper, partial): the `s = 1` case and the reduction of every `s` to one step inequality are
-  proved for all `c = q² − 1 ≥ 24`, and the remaining sufficient condition is monotone in `c`
-  and `n`, so for `q ≥ 8` only an explicit two-variable inequality at `c = 63`, `n = 4t+1` is
-  left (checked for `t ≤ 39` and a few larger `t`); `q = 5, 6, 7` need a sharper pairing bound
-  (checked on a grid). **Open dependency, shared with
+  the qudit case, unrefereed. **Our proof for every `q ≥ 5`, uniform in `q`**
+  (`qhb_qudit_uniform.md`, paper, not yet refereed): the crude count `V·B_q(n,s) ≤ L(s)²` for
+  every `q ≥ 5`, `t ≥ 1`, `n ≥ 4t+1` (shorter lengths excluded by Singleton); `s = 1` and the
+  reduction of every `s` to one step inequality hold for all `c = q² − 1 ≥ 24`; the remaining
+  sufficient condition is monotone in `c` and `n`, closed for `q ≥ 8` at `c = 63`, `n = 4t+1` by
+  exact checks for `t ≤ 60` and `t`-uniform interval bounds beyond (worst margin 0.00085), and for
+  `q = 5, 6, 7` by a sharper fractional pairing (margins ≥ 0.10). So the qudit QHB holds for every
+  `((n, K ≥ 2, d))_q` code with `q ≥ 5`, impure codes included; `q = 3, 4` open. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
@@ -1428,7 +1430,8 @@ and none of this has been refereed.
   exactly); checks exact for `t ≤ 40`. **In Lean for every `t`**
   (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/RainsEven{,LHS,Final}, 459
   lines, no added hypothesis, impure and nonadditive codes included). So the whole length bound
-  of Rains's Thm 15 holds for impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  of Rains's Thm 15 holds for impure codes; its first sentence as printed is
+  `QCode.rains_theorem_fifteen`. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
   `(76t+30)/15`), first in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
