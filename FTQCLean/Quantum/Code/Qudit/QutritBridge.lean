@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Code.Qudit.Lloyd
-import FTQCLean.Quantum.Code.Qudit.Crude
+import FTQCLean.Quantum.Code.Qudit.HammingBound
 
 /-!
 # The qutrit bridge: the transform identity and the exact two-ball counts
@@ -110,34 +109,40 @@ theorem tr_mul_id (c n : ℕ) (g : ℕ → ℤ) (z : ℕ) (hz : z ≤ n) :
   have := krawtchouk_dual c n i z hz
   linear_combination g i * this
 
-theorem Top_congr (c n : ℕ) (u v : ℕ → ℤ) (z : ℕ)
-    (h : ∀ w, w + 1 ≤ z + 2 → u w = v w) : Top c n u z = Top c n v z := by
-  simp only [Top, h z (by omega), h (z + 1) (by omega), h (z - 1) (by omega)]
-
 theorem Top_smul (c n : ℕ) (k : ℤ) (u : ℕ → ℤ) (z : ℕ) :
     Top c n (fun w => k * u w) z = k * Top c n u z := by
   simp only [Top]; ring
 
-/-- **The transform of a quadratically weighted function.** For `z + 1 ≤ n`:
+/-- `Top u z` does not see `u (z + 1)` at `z = n`. -/
+theorem Top_congr' (c n : ℕ) (u v : ℕ → ℤ) (z : ℕ) (hz : z ≤ n)
+    (h : ∀ w, w ≤ z → u w = v w) (h1 : z < n → u (z + 1) = v (z + 1)) :
+    Top c n u z = Top c n v z := by
+  simp only [Top, h z le_rfl, h (z - 1) (by omega)]
+  rcases Nat.lt_or_ge z n with hl | hl
+  · rw [h1 hl]
+  · have : (n : ℤ) - z = 0 := by omega
+    simp [this]
+
+/-- **The transform of a quadratically weighted function.** For `z ≤ n`:
 `(c+1)² ∑ (α i² + β i + γ) g(i) K_i(z) = α Top(Top ĝ)(z) + β (c+1) Top ĝ(z) + γ (c+1)² ĝ(z)`. -/
-theorem tr_quadratic (c n : ℕ) (g : ℕ → ℤ) (α β γ : ℤ) (z : ℕ) (hz : z + 1 ≤ n) :
+theorem tr_quadratic (c n : ℕ) (g : ℕ → ℤ) (α β γ : ℤ) (z : ℕ) (hz : z ≤ n) :
     ((c : ℤ) + 1) ^ 2 * tr c n (fun i => (α * i ^ 2 + β * i + γ) * g i) z =
       α * Top c n (Top c n (tr c n g)) z + β * ((c : ℤ) + 1) * Top c n (tr c n g) z +
         γ * ((c : ℤ) + 1) ^ 2 * tr c n g z := by
   have h1 : ∀ w, w ≤ n → ((c : ℤ) + 1) * tr c n (fun i => i * g i) w = Top c n (tr c n g) w :=
     fun w hw => tr_mul_id c n g w hw
   have h2 : ((c : ℤ) + 1) * tr c n (fun i => i * (i * g i)) z =
-      Top c n (tr c n fun i => i * g i) z := tr_mul_id c n _ z (by omega)
+      Top c n (tr c n fun i => i * g i) z := tr_mul_id c n _ z hz
   have h2' : ((c : ℤ) + 1) ^ 2 * tr c n (fun i => i * (i * g i)) z =
       Top c n (Top c n (tr c n g)) z := by
     rw [sq, mul_assoc, h2, ← Top_smul]
-    exact Top_congr c n _ _ z fun w hw => h1 w (by omega)
+    exact Top_congr' c n _ _ z hz (fun w hw => h1 w (by omega)) (fun hl => h1 _ hl)
   have e : tr c n (fun i => (α * i ^ 2 + β * i + γ) * g i) z =
       α * tr c n (fun i => i * (i * g i)) z + β * tr c n (fun i => i * g i) z +
         γ * tr c n g z := by
     simp only [tr, mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun i _ => by ring
-  rw [e, ← h2', ← h1 z (by omega)]
+  rw [e, ← h2', ← h1 z hz]
   ring
 
 /-! ### The exact two-ball intersection, by its generating function -/
@@ -509,7 +514,8 @@ theorem Isum_ratio (c : ℕ) (hc : 1 ≤ c) (t s m : ℕ) (hts : t ≤ s) (hs2 :
           ((K.choose (e + 1) : ℤ) * (e + 1) * hb' + (s.choose K : ℤ) * ((s : ℤ) - t + j) * hcK')
       rw [eR]
       have h1 : ((s : ℤ) - t) ^ 2 ≤ ((s : ℤ) - t + j) ^ 2 := by nlinarith
-      have h2 : (m.choose j : ℤ) * ((s : ℤ) - t) ^ 2 ≤ ((m + 1).choose j : ℤ) * ((s : ℤ) - t + j) ^ 2 :=
+      have h2 : (m.choose j : ℤ) * ((s : ℤ) - t) ^ 2 ≤
+          ((m + 1).choose j : ℤ) * ((s : ℤ) - t + j) ^ 2 :=
         mul_le_mul ha' h1 (sq_nonneg _) (by positivity)
       have := mul_le_mul_of_nonneg_left h2 (mul_nonneg hw P0)
       nlinarith [this]
@@ -530,5 +536,118 @@ theorem Isum_ratio (c : ℕ) (hc : 1 ≤ c) (t s m : ℕ) (hts : t ≤ s) (hs2 :
         linarith
       positivity
     · simp
+
+/-! ### Qutrits: the filtered square and its transform -/
+
+/-- The qutrit Lloyd value `L_t(i)` (`c = 8`). -/
+def Lq (t n i : ℕ) : ℤ := QuditLloyd.lloyd 8 t n i
+
+/-- The exact two-ball count `C_z` for qutrits, from its generating function. -/
+noncomputable def Cq (t n z : ℕ) : ℤ := Cnt 8 t z (n - z)
+
+/-- **The two-centre identity for qutrits** (`QuditPauli.sum_lloyd_sq_mul_krawtchouk` with
+the exact count): `∑_i L(i)² K_i(z) = 9ⁿ C_z` for `z ≤ n`. -/
+theorem tr_Lq_sq (t n z : ℕ) (hz : z ≤ n) :
+    tr 8 n (fun i => Lq t n i ^ 2) z = 9 ^ n * Cq t n z := by
+  obtain ⟨u, hu⟩ := QuditPauli.exists_weight_eq (d := 3) (ι := Fin n) (by norm_num)
+    (l := z) (by simpa using hz)
+  have h := QuditPauli.sum_lloyd_sq_mul_krawtchouk (d := 3) (ι := Fin n) t u
+  have hc := card_twoCentre_eq_Cnt (d := 3) (ι := Fin n) t u
+  simp only [Fintype.card_fin, hu, show (3 : ℕ) ^ 2 - 1 = 8 by norm_num] at h hc
+  rw [tr, Cq]
+  simp only [Lq, QuditLloyd.lloyd]
+  rw [h, hc]
+  norm_num
+
+/-- The quadratic filter `h(i) = (n − i)(9i + n + 7t − 1)`
+(Zhang–Chen, arXiv:2606.22538v2, eq. (9)). -/
+def hf (t n i : ℕ) : ℤ := ((n : ℤ) - i) * (9 * i + n + 7 * t - 1)
+
+theorem hf_eq (t n i : ℕ) :
+    hf t n i = -9 * (i : ℤ) ^ 2 + (8 * n - 7 * t + 1) * i + n * (n + 7 * t - 1) := by
+  simp only [hf]; ring
+
+/-- `Fq(z) = ∑_i h(i) L(i)² K_i(z)`, the transform of the filtered square. -/
+def Fq (t n z : ℕ) : ℤ := tr 8 n (fun i => hf t n i * Lq t n i ^ 2) z
+
+/-- The filtered transform through `Top`: `81 Fq = −9 TT + 9(8n − 7t + 1) T + 81 n(n + 7t − 1) Ĝ`
+with `Ĝ = tr L²`, `T = Top Ĝ`, `TT = Top (Top Ĝ)`, for `z ≤ n`. -/
+theorem Fq_eq (t n z : ℕ) (hz : z ≤ n) :
+    81 * Fq t n z =
+      -9 * Top 8 n (Top 8 n (tr 8 n fun i => Lq t n i ^ 2)) z +
+        (8 * n - 7 * t + 1) * 9 * Top 8 n (tr 8 n fun i => Lq t n i ^ 2) z +
+          n * (n + 7 * t - 1) * 81 * tr 8 n (fun i => Lq t n i ^ 2) z := by
+  have h := tr_quadratic 8 n (fun i => Lq t n i ^ 2) (-9) (8 * n - 7 * t + 1)
+    (n * (n + 7 * t - 1)) z hz
+  have e : (fun i => hf t n i * Lq t n i ^ 2) =
+      fun i : ℕ => (-9 * (i : ℤ) ^ 2 + (8 * n - 7 * t + 1) * i + n * (n + 7 * t - 1)) *
+        Lq t n i ^ 2 := by
+    funext i; rw [hf_eq]
+  rw [Fq, e]
+  push_cast at h
+  linarith
+
+theorem Isum_zero (t m : ℕ) : Isum 8 t 0 m = (m.choose t : ℤ) * 8 ^ t := by
+  rw [Isum, sum_eq_single t]
+  · simp
+  · intro j hj hjt
+    have : j < t := by simp at hj; omega
+    rw [Nat.choose_eq_zero_of_lt (by omega : 0 < t - j)]; simp
+  · intro h; simp at h
+
+theorem Isum_one (t m : ℕ) (ht : 1 ≤ t) :
+    Isum 8 t 1 m = 7 * 8 ^ (t - 1) * (m.choose (t - 1) : ℤ) := by
+  rw [Isum, sum_eq_single (t - 1)]
+  · rw [ite_eq_left (by omega), show t - (t - 1) = 1 by omega,
+      show 2 * t - 2 * (t - 1) - 1 = 1 by omega]
+    simp only [Nat.choose_self, Nat.cast_one, mul_one, pow_one]
+    norm_num; ring
+  · intro j hj hjt
+    simp only [mem_range] at hj
+    by_cases h : 2 * j + 1 ≤ 2 * t
+    · rw [ite_eq_left h, Nat.choose_eq_zero_of_lt (by omega : 1 < t - j)]; simp
+    · rw [ite_eq_right h]
+  · intro h; simp only [mem_range, not_lt] at h; omega
+
+/-- The increments `C_0 − C_1` and `C_1 − C_2`. -/
+theorem Cq_sub_zero (t n : ℕ) (hn : 1 ≤ n) :
+    Cq t n 0 - Cq t n 1 = ((n - 1).choose t : ℤ) * 8 ^ t := by
+  have h := Cnt_sub 8 t 0 (n - 1)
+  rw [coeff_Phi_tt, Isum_zero, show n - 1 + 1 = n by omega] at h
+  simpa [Cq] using h
+
+theorem Cq_sub_one (t n : ℕ) (ht : 1 ≤ t) (hn : 2 ≤ n) :
+    Cq t n 1 - Cq t n 2 = 7 * 8 ^ (t - 1) * ((n - 2).choose (t - 1) : ℤ) := by
+  have h := Cnt_sub 8 t 1 (n - 2)
+  rw [coeff_Phi_tt, Isum_one t _ ht, show n - 2 + 1 = n - 1 by omega] at h
+  simpa [Cq] using h
+
+/-- **The moment identity** (Zhang–Chen, Supplemental Material (S230)–(S232)): the filter does
+not change the value at the origin, `Fq(0) = h(0) ∑_i L(i)² K_i(0)`. -/
+theorem Fq_zero (t n : ℕ) (ht : 1 ≤ t) (hn : 2 ≤ n) :
+    Fq t n 0 = n * (n + 7 * t - 1) * tr 8 n (fun i => Lq t n i ^ 2) 0 := by
+  have h := Fq_eq t n 0 (by omega)
+  have g0 := tr_Lq_sq t n 0 (by omega)
+  have g1 := tr_Lq_sq t n 1 (by omega)
+  have g2 := tr_Lq_sq t n 2 hn
+  have d0 := Cq_sub_zero t n (by omega)
+  have d1 := Cq_sub_one t n ht hn
+  have hb : ((n : ℤ) - 1) * ((n - 2).choose (t - 1) : ℤ) = ((n - 1).choose t : ℤ) * t := by
+    have := Nat.add_one_mul_choose_eq (n - 2) (t - 1)
+    rw [show n - 2 + 1 = n - 1 by omega, show t - 1 + 1 = t by omega] at this
+    have hc : (((n - 1 : ℕ) : ℤ)) = (n : ℤ) - 1 := by omega
+    rw [← hc]; exact_mod_cast this
+  have h8 : (8 : ℤ) ^ t = 8 * 8 ^ (t - 1) := by rw [← pow_succ']; congr 1; omega
+  simp only [Top] at h
+  push_cast at h
+  norm_num at h
+  rw [g0, g1, g2] at h
+  rw [g0]
+  have key : 81 * Fq t n 0 = 81 * ((n : ℤ) * (n + 7 * t - 1) * (9 ^ n * Cq t n 0)) := by
+    rw [h]
+    linear_combination (72 * (n : ℤ) * 9 ^ n) *
+      (8 * ((n : ℤ) - 1) * d1 - 7 * t * d0 + 56 * 8 ^ (t - 1) * hb -
+        7 * t * ((n - 1).choose t : ℤ) * h8)
+  linarith
 
 end QuditBridge
