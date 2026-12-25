@@ -105,20 +105,11 @@ theorem exists_small_cover_of_half {C₁ : LinearCode K ι₁} {C₂ : LinearCod
       rw [hadd, add_sub_cancel_left] at h3
       rw [hadd]
       omega
-  refine ⟨rowSupp r, colSupp c, fun i hi => ?_, fun j hj => ?_, le_trans ?_ hrx, le_trans ?_ hcx,
-    fun i j hi hj => ?_⟩
-  · by_contra hiR
-    exact (Finset.mem_filter.1 hi).2 (funext fun j => hrR i j hiR)
-  · by_contra hjS
-    exact (Finset.mem_filter.1 hj).2 (funext fun i => hcS i j hjS)
-  · rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
-    exact (card_nsmul_le_sum _ _ _ fun i hi => h₂ _ (hr.1 i) (Finset.mem_filter.1 hi).2).trans
-      (sum_le_sum_of_subset (subset_univ _))
-  · rw [hammingNorm_eq_sum_cols, ← smul_eq_mul]
-    exact (card_nsmul_le_sum _ _ _ fun j hj => h₁ _ (hc.2 j) (Finset.mem_filter.1 hj).2).trans
-      (sum_le_sum_of_subset (subset_univ _))
-  · rw [Pi.add_apply, eq_zero_of_not_mem_colSupp hj i, eq_zero_of_not_mem_rowSupp hi j,
-      add_zero]
+  exact ⟨rowSupp r, colSupp c, rowSupp_subset_of_vanish hrR, colSupp_subset_of_vanish hcS,
+    (card_mul_le_hammingNorm_of_rows fun i hi => h₂ _ (hr.1 i) (mem_filter.1 hi).2).trans hrx,
+    (card_mul_le_hammingNorm_of_cols fun j hj => h₁ _ (hc.2 j) (mem_filter.1 hj).2).trans hcx,
+    fun i j hi hj => by rw [Pi.add_apply, eq_zero_of_not_mem_colSupp hj i,
+      eq_zero_of_not_mem_rowSupp hi j, add_zero]⟩
 
 /-- **Small covers**, a variant of Leverrier–Zémor, Lemma 31 (`exists_small_cover_of_half`) for
 larger covers. A word of `C₁ ⊞ C₂` covered by `R` rows and `S` columns, with `|R| < D₁` and
@@ -134,50 +125,21 @@ theorem exists_small_cover {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι�
   classical
   obtain ⟨c, hc, r, hr, rfl, hcS, hrR⟩ := exists_split_of_vanish (inf_supp_eq_bot h₁ hR)
     (inf_supp_eq_bot h₂ hS) hx hvan
-  refine ⟨rowSupp r, colSupp c, fun i hi => ?_, fun j hj => ?_, ?_, ?_, fun i j hi hj => ?_⟩
-  · by_contra hiR
-    refine (Finset.mem_filter.1 hi).2 ?_
-    funext j
-    exact hrR i j hiR
-  · by_contra hjS
-    refine (Finset.mem_filter.1 hj).2 ?_
-    funext i
-    exact hcS i j hjS
-  · -- each nonzero row of `r` is a `C₂`-word, and `c` touches it only on `S`
-    have hrow : ∀ i ∈ rowSupp r, D₂ - S.card ≤ hammingNorm (row (c + r) i) := by
-      intro i hi
-      have hne : row r i ≠ 0 := (Finset.mem_filter.1 hi).2
-      have h1 := h₂ _ (hr.1 i) hne
-      have h2 := RobustComplex.hammingNorm_row_le_of_vanish hcS i
-      have h3 : row r i = row (c + r) i - row c i := by
-        funext j; simp [row]
-      have h4 := hammingNorm_sub_le (row (c + r) i) (row c i)
-      rw [← h3] at h4
-      omega
-    calc (rowSupp r).card * (D₂ - S.card) = ∑ _i ∈ rowSupp r, (D₂ - S.card) := by
-          rw [sum_const, smul_eq_mul]
-      _ ≤ ∑ i ∈ rowSupp r, hammingNorm (row (c + r) i) := sum_le_sum hrow
-      _ ≤ ∑ i, hammingNorm (row (c + r) i) :=
-          sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => Nat.zero_le _
-      _ = hammingNorm (c + r) := (hammingNorm_eq_sum_rows _).symm
-  · have hcol : ∀ j ∈ colSupp c, D₁ - R.card ≤ hammingNorm (col (c + r) j) := by
-      intro j hj
-      have hne : col c j ≠ 0 := (Finset.mem_filter.1 hj).2
-      have h1 := h₁ _ (hc.2 j) hne
-      have h2 := RobustComplex.hammingNorm_col_le_of_vanish hrR j
-      have h3 : col c j = col (c + r) j - col r j := by
-        funext i; simp [col]
-      have h4 := hammingNorm_sub_le (col (c + r) j) (col r j)
-      rw [← h3] at h4
-      omega
-    calc (colSupp c).card * (D₁ - R.card) = ∑ _j ∈ colSupp c, (D₁ - R.card) := by
-          rw [sum_const, smul_eq_mul]
-      _ ≤ ∑ j ∈ colSupp c, hammingNorm (col (c + r) j) := sum_le_sum hcol
-      _ ≤ ∑ j, hammingNorm (col (c + r) j) :=
-          sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => Nat.zero_le _
-      _ = hammingNorm (c + r) := (hammingNorm_eq_sum_cols _).symm
-  · rw [Pi.add_apply, eq_zero_of_not_mem_colSupp hj i, eq_zero_of_not_mem_rowSupp hi j,
-      add_zero]
+  refine ⟨rowSupp r, colSupp c, rowSupp_subset_of_vanish hrR, colSupp_subset_of_vanish hcS,
+    card_mul_le_hammingNorm_of_rows fun i hi => ?_, card_mul_le_hammingNorm_of_cols fun j hj => ?_,
+    fun i j hi hj => by rw [Pi.add_apply, eq_zero_of_not_mem_colSupp hj i,
+      eq_zero_of_not_mem_rowSupp hi j, add_zero]⟩
+  -- each nonzero row of `r` is a `C₂`-word, and `c` touches it only on `S`
+  · have h1 := h₂ _ (hr.1 i) (mem_filter.1 hi).2
+    have h2 := RobustComplex.hammingNorm_row_le_of_vanish hcS i
+    have h3 := hammingNorm_sub_le (row (c + r) i) (row c i)
+    rw [show row (c + r) i - row c i = row r i from add_sub_cancel_left (row c i) _] at h3
+    omega
+  · have h1 := h₁ _ (hc.2 j) (mem_filter.1 hj).2
+    have h2 := RobustComplex.hammingNorm_col_le_of_vanish hrR j
+    have h3 := hammingNorm_sub_le (col (c + r) j) (col r j)
+    rw [show col (c + r) j - col r j = col c j from add_sub_cancel_right (col c j) _] at h3
+    omega
 
 /-- **Robustness from covers.** If every word of `C₁ ⊞ C₂` of weight at most `w` is covered by
 at most `t₁ < D₁` rows and `t₂ < D₂` columns, then `C₁ ⊞ C₂` is `w`-robust with parameters

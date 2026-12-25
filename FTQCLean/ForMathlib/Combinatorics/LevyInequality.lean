@@ -17,9 +17,8 @@ product law `rⁿ` on a finite set: there are involutions `σᵢ` of `α` preser
 * `levy`: **Lévy's inequality** `Pr[max_{k ≤ n} S_k ≥ t] ≤ 2 Pr[S_n ≥ t]`.
 * `levy_abs`: for `t > 0`, `Pr[max_{k ≤ n} |S_k| ≥ t] ≤ 2 Pr[|S_n| ≥ t]`.
 
-**Proof.** Let `A_k` be the first time `S_k ≥ t`. Then `A_k` depends on the coordinates `< k`
-and `S_n - S_k` on those `≥ k`, so `Pr[A_k, S_n ≥ t] ≥ Pr[A_k, S_n - S_k ≥ 0] =
-Pr[A_k] Pr[S_n - S_k ≥ 0] ≥ Pr[A_k] / 2`; sum over the disjoint `A_k`.
+**Proof.** Let `k` be the first time with `S_k ≥ t`. If `S_n < t`, then `S_n - S_k < 0`, which has
+probability at most `1/2`; apply `Etemadi.prob_le_of_firstTime`.
 -/
 
 open Finset EfronStein KolmogorovMaximal Etemadi Ottaviani
@@ -86,19 +85,6 @@ theorem half_le_prob_sub_nonneg (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
   rw [E_add, E_const hr1, hrefl] at this
   linarith
 
-omit [Fintype α] in
-/-- The one-sided first-passage event at time `k` depends only on the coordinates `< k`. -/
-theorem first_up_congr (φ : Fin n → α → ℝ) (t : ℝ) (k : ℕ) (x y : Fin n → α)
-    (hxy : ∀ i : Fin n, (i : ℕ) < k → x i = y i) :
-    (t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) ↔ (t ≤ S φ k y ∧ ∀ j < k, S φ j y < t) := by
-  have hS : ∀ j ≤ k, S φ j x = S φ j y := fun j hj =>
-    sum_congr rfl fun i hi => by
-      rw [hxy i (by simp only [mem_filter] at hi; omega)]
-  rw [hS k le_rfl]
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [← hS j hj.le]; exact h2 j hj⟩
-  · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [hS j hj.le]; exact h2 j hj⟩
-
 open Classical in
 /-- **Lévy's inequality**: `Pr[max_{k ≤ n} S_k ≥ t] ≤ 2 Pr[S_n ≥ t]` for symmetric summands. -/
 theorem levy (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
@@ -106,41 +92,14 @@ theorem levy (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
     (φ : Fin n → α → ℝ) (hφ : ∀ i c, φ i (σ i c) = -φ i c) (t : ℝ) :
     E r (fun x => if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) ≤
       2 * E r (fun x => if t ≤ S φ n x then 1 else 0) := by
-  set A : ℕ → (Fin n → α) → ℝ := fun k x =>
-    if t ≤ S φ k x ∧ ∀ j < k, S φ j x < t then 1 else 0
-  set C : ℕ → (Fin n → α) → ℝ := fun k x => if 0 ≤ S φ n x - S φ k x then 1 else 0
-  have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
-  have hC0 : ∀ k x, 0 ≤ C k x := fun k x => by simp only [C]; split_ifs <;> norm_num
-  have hindep : ∀ k, E r (fun x => A k x * C k x) = E r (A k) * E r (C k) := fun k =>
-    E_mul_of_disjoint hr1 {i | (i : ℕ) < k} _ _
-      (fun x y hxy => by simp only [A, first_up_congr φ t k x y hxy])
-      (fun x y hxy => by simp only [C, sub_congr φ k x y hxy])
-  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, t ≤ S φ k x then 1 else 0 :=
-    fun x => sum_firstTime n (fun k => t ≤ S φ k x) fun _ => not_le
-  -- disjointness, and on `A_k ∩ C_k` we have `S_n ≥ t`
-  have hpt : ∀ x, ∑ k ∈ range (n + 1), A k x * C k x ≤ if t ≤ S φ n x then 1 else 0 := by
-    intro x
-    split_ifs with h
-    · calc ∑ k ∈ range (n + 1), A k x * C k x ≤ ∑ k ∈ range (n + 1), A k x :=
-            sum_le_sum fun k _ => by
-              have : C k x ≤ 1 := by simp only [C]; split_ifs <;> norm_num
-              nlinarith [hA0 k x]
-        _ ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
-    · refine (sum_eq_zero fun k _ => ?_).le
-      simp only [A, C]
-      split_ifs with h1 h2 <;> norm_num
-      exact h (by linarith [h1.1])
-  calc E r (fun x => if ∃ k ≤ n, t ≤ S φ k x then 1 else 0)
-      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; simp only [hsum, le_refl]
-    _ = 2 * ∑ k ∈ range (n + 1), E r (A k) * (1 / 2) := by
-        rw [mul_sum]; exact sum_congr rfl fun k _ => by ring
-    _ ≤ 2 * ∑ k ∈ range (n + 1), E r (A k) * E r (C k) := by
-        gcongr with k hk
-        · exact E_nonneg hr0 (hA0 k)
-        · exact half_le_prob_sub_nonneg hr0 hr1 σ hσ hrσ φ hφ k
-    _ = 2 * E r (fun x => ∑ k ∈ range (n + 1), A k x * C k x) := by
-        rw [E_sum]; congr 1; exact sum_congr rfl fun k _ => (hindep k).symm
-    _ ≤ _ := by gcongr; exact E_mono hr0 hpt
+  have h := prob_le_of_firstTime hr0 hr1 (q := 1 / 2) (P := fun k x => t ≤ S φ k x)
+    (D := fun k x => ¬0 ≤ S φ n x - S φ k x) (X := fun x => t ≤ S φ n x)
+    (fun k x y hxy => by rw [S_congr φ le_rfl hxy]) (fun k x y hxy => by rw [sub_congr φ k x y hxy])
+    (fun k _ => by
+      rw [E_not hr1]
+      linarith [half_le_prob_sub_nonneg hr0 hr1 σ hσ hrσ φ hφ k])
+    (fun _ h => h) fun k _ x _ hk _ => or_iff_not_imp_left.2 fun hn h0 => hn (by linarith)
+  linarith
 
 omit [Fintype α] in
 theorem S_neg (φ : Fin n → α → ℝ) (k : ℕ) (x : Fin n → α) :

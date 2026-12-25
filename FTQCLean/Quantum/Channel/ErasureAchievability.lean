@@ -355,7 +355,7 @@ out, and marks them with the flag:
 theorem map_pi_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (KrausFamily.pi fun _ : ι ↦ erasureChannel α p).map =
       ∑ S : Finset ι, (erasureWeight p S : ℂ) • (flaggedErasure (α := α) S).map := by
-  refine linearMap_ext_single fun x x' ↦ ?_
+  refine IndependentNoise.linearMap_ext_single fun x x' ↦ ?_
   have hL : (KrausFamily.pi fun _ : ι ↦ erasureChannel α p).map (Matrix.single x x' 1) =
       piKron fun i ↦ (erasureChannel α p).map (Matrix.single (x i) (x' i) 1) := by
     rw [Matrix.single_one_eq_piKron, KrausFamily.map_pi_piKron]

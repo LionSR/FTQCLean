@@ -33,22 +33,6 @@ namespace LinearCode
 
 variable {K ι₁ ι₂ : Type*} [Field K] [DecidableEq K] [Fintype ι₁] [Fintype ι₂]
 
-/-- The columns of an array vanishing off `S` lie in `S`. -/
-theorem colSupp_subset_of_vanish {c : ι₁ × ι₂ → K} {S : Finset ι₂}
-    (h : ∀ i j, j ∉ S → c (i, j) = 0) : colSupp c ⊆ S := by
-  intro j hj
-  by_contra hjS
-  simp only [colSupp, mem_filter, mem_univ, true_and] at hj
-  exact hj (funext fun i => h i j hjS)
-
-/-- The rows of an array vanishing off `R` lie in `R`. -/
-theorem rowSupp_subset_of_vanish {r : ι₁ × ι₂ → K} {R : Finset ι₁}
-    (h : ∀ i j, i ∉ R → r (i, j) = 0) : rowSupp r ⊆ R := by
-  intro i hi
-  by_contra hiR
-  simp only [rowSupp, mem_filter, mem_univ, true_and] at hi
-  exact hi (funext fun j => h i j hiR)
-
 omit [DecidableEq K] [Fintype ι₁] [Fintype ι₂] in
 /-- Every word of the dual tensor code has some splitting. -/
 theorem exists_split_dualTensor {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}

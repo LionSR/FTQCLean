@@ -118,23 +118,23 @@ theorem exists_code_rd (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hW0 : �
   -- the probability that a single codeword covers `x`
   set q : α → ℝ := fun x => ∑ b, Q b * (if T x b then 1 else 0) with hq
   set a : α → ℝ := fun x => ∑ b, W x b * (if T x b then 1 else 0) with ha
-  have hmiss : ∀ x, ∑ b, Q b * (if T x b then 0 else 1) = 1 - q x := by
-    intro x
-    have h : ∀ b, Q b * (if T x b then 0 else 1) = Q b - Q b * (if T x b then 1 else 0) :=
-      fun b => by split_ifs <;> ring
-    rw [sum_congr rfl fun b _ => h b, sum_sub_distrib, hQ1]
-  have hamiss : ∀ x, ∑ b, W x b * (if T x b then 0 else 1) = 1 - a x := by
-    intro x
-    have h : ∀ b, W x b * (if T x b then 0 else 1) = W x b - W x b * (if T x b then 1 else 0) :=
-      fun b => by split_ifs <;> ring
-    rw [sum_congr rfl fun b _ => h b, sum_sub_distrib, hW1 x]
+  have hcompl : ∀ f : β → ℝ, (∀ b, 0 ≤ f b) → ∑ b, f b = 1 → ∀ x,
+      ∑ b, f b * (if T x b then 0 else 1) = 1 - ∑ b, f b * (if T x b then 1 else 0) ∧
+        ∑ b, f b * (if T x b then 1 else 0) ≤ 1 := by
+    intro f hf0 hf1 x
+    have h : 0 ≤ ∑ b, f b * (if T x b then (0 : ℝ) else 1) := sum_nonneg fun b _ =>
+      mul_nonneg (hf0 b) (by split_ifs <;> norm_num)
+    have h' : ∑ b, f b * (if T x b then (0 : ℝ) else 1) +
+        ∑ b, f b * (if T x b then 1 else 0) = 1 := by
+      rw [← sum_add_distrib]
+      exact (sum_congr rfl fun b _ => by split_ifs <;> ring).trans hf1
+    constructor <;> linarith
+  have hmiss := fun x => (hcompl Q hQ0 hQ1 x).1
+  have hq1 : ∀ x, q x ≤ 1 := fun x => (hcompl Q hQ0 hQ1 x).2
+  have hamiss := fun x => (hcompl _ (hW0 x) (hW1 x) x).1
+  have ha1 : ∀ x, a x ≤ 1 := fun x => (hcompl _ (hW0 x) (hW1 x) x).2
   have ha0 : ∀ x, 0 ≤ a x := fun x => sum_nonneg fun b _ =>
     mul_nonneg (hW0 x b) (by split_ifs <;> norm_num)
-  have ha1 : ∀ x, a x ≤ 1 := by
-    intro x
-    have : 0 ≤ ∑ b, W x b * (if T x b then 0 else 1) := sum_nonneg fun b _ =>
-      mul_nonneg (hW0 x b) (by split_ifs <;> norm_num)
-    linarith [hamiss x]
   have hqa : ∀ x, exp (-θ) * a x ≤ q x := by
     intro x
     rw [ha, hq, mul_sum]
@@ -146,11 +146,6 @@ theorem exists_code_rd (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hW0 : �
             mul_le_mul_of_nonneg_left this (exp_pos _).le
         _ = Q b := by rw [← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul]
     · simp
-  have hq1 : ∀ x, q x ≤ 1 := by
-    intro x
-    have : 0 ≤ ∑ b, Q b * (if T x b then 0 else 1) := sum_nonneg fun b _ =>
-      mul_nonneg (hQ0 b) (by split_ifs <;> norm_num)
-    linarith [hmiss x]
   have hθ1 : exp (-θ) ≤ 1 := exp_le_one_iff.2 (by linarith)
   -- the expected miss probability
   have hpow : ∀ x, (1 - q x) ^ Fintype.card M ≤ 1 - a x + E := by
@@ -342,42 +337,15 @@ theorem rate_distortion (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hW0 : �
         mul_nonneg (iid_nonneg hP0 x) (blockW_nonneg hW0 x y)
       have hθe : θ = n * info W P + n * δ := by rw [hθ]; ring
       rw [hθe] at hp
-      have hI1 : (if n * (D + δ) < ∑ i, d (x i) (y i) then (1 : ℝ) else 0) ≤
-          (if n * meanD d W P + n * δ ≤ ∑ i, d (x i) (y i) then 1 else 0) := by
-        split_ifs with h1 h2 h2
-        · exact le_rfl
-        · exfalso
-          apply h2
-          have := mul_le_mul_of_nonneg_left hD hn0.le
-          linarith
-        · norm_num
-        · exact le_rfl
       have hsp : (if T x y then (0 : ℝ) else 1) ≤
-          (if n * (D + δ) < ∑ i, d (x i) (y i) then 1 else 0) +
+          (if n * meanD d W P + n * δ ≤ ∑ i, d (x i) (y i) then 1 else 0) +
             (if pass (blockW W) (iid P) (n * info W P + n * δ) x y then 1 else 0) := by
-        by_cases hTxy : T x y
-        · simp only [hTxy, ↓reduceIte]
+        by_cases h : ∑ i, d (x i) (y i) ≤ n * (D + δ)
+        · simp only [hT, h, true_and, hθe, ite_not]
           split_ifs <;> norm_num
-        · simp only [hTxy, ↓reduceIte]
-          simp only [hT, not_and_or, not_le, not_not, hθe] at hTxy
-          rcases hTxy with h | h
-          · simp only [h, ↓reduceIte]
-            split_ifs <;> norm_num
-          · simp only [h, ↓reduceIte]
-            split_ifs <;> norm_num
-      calc iid P x * (blockW W x y * (if T x y then (0 : ℝ) else 1))
-          = iid P x * blockW W x y * (if T x y then (0 : ℝ) else 1) := by ring
-        _ ≤ iid P x * blockW W x y * ((if n * (D + δ) < ∑ i, d (x i) (y i) then 1 else 0) +
-            (if pass (blockW W) (iid P) (n * info W P + n * δ) x y then 1 else 0)) :=
-          mul_le_mul_of_nonneg_left hsp hw0
-        _ = iid P x * blockW W x y * (if n * (D + δ) < ∑ i, d (x i) (y i) then 1 else 0) +
-            iid P x * blockW W x y *
-              (if pass (blockW W) (iid P) (n * info W P + n * δ) x y then 1 else 0) := by ring
-        _ ≤ iid P x * blockW W x y *
-              (if n * meanD d W P + n * δ ≤ ∑ i, d (x i) (y i) then 1 else 0) +
-            iid P x * blockW W x y * (if n * info W P + n * δ ≤ ∑ i, dens W P (x i) (y i)
-              then 1 else 0) := add_le_add (mul_le_mul_of_nonneg_left hI1 hw0) hp
-        _ = _ := by ring
+        · rw [ite_eq_left (show n * meanD d W P + n * δ ≤ ∑ i, d (x i) (y i) by nlinarith)]
+          split_ifs <;> norm_num
+      linarith [mul_le_mul_of_nonneg_left hsp hw0]
     have hA := iid_upper (ι := ι) hr0 hr1 (fun z => d z.1 z.2) hδ hn
     have hB := iid_upper (ι := ι) hr0 hr1 (fun z => dens W P z.1 z.2) hδ hn
     have hmd : ∑ z, r z * d z.1 z.2 = meanD d W P := rfl
