@@ -29,6 +29,11 @@ and Gidney, Shutty, Jones simulate uniform depolarizing Pauli noise; Balada Gagg
 (arXiv:2611.24852, App. B.2) state a harmlessness criterion for coherent Kraus operators but say
 their fault distances do not cover coherent errors. We found no earlier `sin³ ε` bound.
 
+`T` convention: the model uses uniform `T^{⊗7}` layers (see `FlaggedCertificate`). In the
+pattern of Figure 8 (`T` on `{3, 10, 12}`, `T†` elsewhere) an over-rotation is still `e^{±iεZ}`
+next to the layer, and `S` commutes with `Z`, so it gives the same 14 `Z` terms; the bound then
+carries over by the referee's argument for `flagged_bound` (not proved in Lean).
+
 Limits: only the `T` gates are noisy (the CNOTs, the measurements, the resets are ideal); one
 round; exact magic input; the bound is normalized against `‖m̄‖`.
 -/

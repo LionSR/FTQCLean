@@ -22,6 +22,9 @@ output has no component along any code vector orthogonal to the magic state. So 
 wrong-magic amplitude has no term of order `q` (fault distance at least 2). Two faults can
 give one: the exponent 2 is tight, by Chan, Strikis, Sun, Cai (arXiv:2609.17706); not proved.
 
+The `T` layers are uniform (`T^{†⊗7}` before, `T^{⊗7}` after), as in the GSJ circuit, whose
+first layer is `S_DAG` on all data qubits; so here there is no difference of convention.
+
 The `O(q²)` bound for coherent faults at all locations is `CheckGSJBound.gsj_bound`. Faults on
 the `T` gates themselves are covered only as faults just after `T†` or just before `T`, with
 other coefficients.
