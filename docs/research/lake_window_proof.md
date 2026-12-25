@@ -1428,3 +1428,76 @@ cubic-barrier's referee notes on §18–20:
 - The open gate is **the sustained lag is ≤ D_max**, or alternatively O(1) switches per chain.
 - ErosionHC is to be stated with the debris hypothesis "pre-τ death points within distance R of
   the island ≤ 4R/μ + 2^{k+2}", supplied by the hierarchy as isolation is.
+
+## 24. Last attempt at a bounded sustained lag: what the multilock traces show (no potential found)
+
+**Traces of hand-seeded islands** (`multilock.py` fields, v = 3, N = 40):
+- **w = v + 1 (the single lock).** Period 2. At every step one anyon has both readings stale
+  (≈ 83, 84, rising by v per step) and moves outward. The other reads its partner at distance
+  v + 2 (a leak in phase) and follows. The span stays v + 1. This lasts ≈ 2N.
+- **w = 7 and w = 12.** While both frontiers read only stale values, both move outward and the
+  span grows by 2 per step (7 → 11, 12 → 20). As soon as the partner's genuine signal arrives,
+  after ≈ span/(v−1) steps, it beats the stale values (9 or 17 against ≈ 90). Both frontiers
+  then move inward and the island collapses by ≈ w + 2·(expansion) steps. A short local
+  oscillation appears near the end (12 → 10 → 8 → 8 → 6), but no in-phase alternation forms.
+
+**What this indicates.** Keeping the frontier's inner reading non-fresh at a late time requires
+(Lemma R) an exact leak through the opposite frontier, with link length s/v for span s. At
+s = v + 1 a single pair of rays keeps this phase. At s ≈ Dv the phase must be kept by D
+interleaved pairs at once, and in the traces it never forms. Cubic-barrier's lockstep contraction
+δ(v+1) ≤ δ′(v−1) + 4 says that such a state would have to become dense (X every ≤ 2 steps per
+frontier). W1 says that each chain on one world-line then dies in O(τ). So only switches could
+sustain it.
+
+**Candidate potentials tried, none proved monotone:**
+- (i) the span: not monotone, since it grows during stale expansion;
+- (ii) Σ c over the live chains: decreases on single world-lines (W1), but a switch can raise
+  one chain's hit distance;
+- (iii) the outward position of the hit points: monotone (proved, §22) but bounded only by the
+  cone. Combined with c it gives no contraction, because the rate comparison of §20 fails.
+
+**Outcome.** No monotone potential is found within the time box. Bounded sustained lag remains
+open, and so does the alternative, O(1) switches per chain.
+
+## 25. The conditional theorem (end of this phase)
+
+**Theorem (conditional; paper).**
+- **Assumption H.** Either (a) every sustained lag of X-event chains in runs from trivial
+  messages is bounded by an absolute constant D_max, or (b) every chain has O(1) world-line
+  switches.
+- **Conclusion.** For the window family O_l (§1; two copies per level, gap ratios
+  (α₀, α₁) = (0.26, 0.08), weight 3·2^l), Lake's decoder of Definition 3.1 at fixed message
+  speed v ≥ v₀ (crude v₀ ≈ 92–95), under independent noise of rate 0 < p ≤ p₀(v), on a chain of
+  N edges, satisfies
+
+    (log N)^{21/20} ≤ E[min(τ_dec, N)]  for all large N.
+
+  So the decoding time is not O(log N), and **Lake's Conjecture 1 fails** for this decoder at
+  every fixed v ≥ v₀ (the conjecture asserts decoding time O(log L), eq. (104) of
+  arXiv:2506.03266 v4).
+
+**What the proof uses** (all on paper; none in Lean):
+
+| Part | Content | Sections |
+|---|---|---|
+| 1 | The pattern at speed ∞: exact schedule, T = ⌈L_l/2⌉, exponent log √4.70 / log 2 ≈ 1.1165 > 21/20 | §1, Lemma 1.1, Theorem 1 |
+| 2 | The pattern at finite v: the phase induction with criterion (C_k), the dark-window condition (A_k), certified recessors (B_k), the joint induction from τ_k^min − Q, giving v₀ ≈ 92–95 | §3, §6, §10 |
+| 3 | The coarsened pattern P_K with a trivial-message start | §4(i) |
+| 4 | Decoupling from the background via `decoupleMin` and light cones | §4(ii) |
+| 5 | Background clearing via ErosionHC instead of the false ErosionV, applied only to history-consistent states (§5(1), (3)). ErosionHC holds with time C·W + C₀ + λτ by Steps 1′–4, Lemmas R, LS, lag, S1 and W1, the ghost and stall budgets, and the hierarchy's debris bound, **given Assumption H** | §5, §15–23 |
+| 6 | The multi-scale recursion with the λτ term, for Q > λ + 1; the background time is poly(l) | §17, F4, §23 |
+| 7 | Windows, Bonferroni and asymptotics as in InfProb/InfAsymp | §4(iv) |
+
+**Not covered:**
+- v < v₀ (numerically everything works down to v = 3);
+- Assumption H itself;
+- the Lean formalization (estimated ≈ 4000 + 3000 lines plus ErosionHC, §4);
+- correlated (p-bounded but non-i.i.d.) noise.
+
+**Numerical support for Assumption H:**
+- the sustained lag is 1 in every search;
+- at most 2 switches per chain;
+- κ ≤ 2.2;
+- no late X-events in exhaustive searches on ≤ 22–24 edges.
+
+**This line is paused here.**
