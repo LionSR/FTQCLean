@@ -347,7 +347,8 @@ the probability on the right, the encoded state is restored **for all Pauli erro
 of the faulty locations. The bound is `2 (T + 1) L^4 ε^(c L)`, `ε = causes * r / thresholdRate 4`.
 So there is a threshold for `p`, the number `(thresholdRate 4 / causes) ^ 7`, which is tiny.
 
-*Limits.* Pauli errors only. The action of the gates on frames is a definition, see `Frame.lean`.
+*Limits.* Pauli errors only. The action of the gates on frames is a definition, see `Frame.lean`;
+`circuit_threshold` in `Circuit.lean` is the theorem for state vectors.
 The state is perfect at the beginning, and the last `L + 1` rounds have no faults. -/
 theorem frame_threshold (hL : 8 ≤ L) {p r : ℝ} (hp : 0 ≤ p) (hr : 0 < r) (hr1 : r ≤ 1)
     (hpr : p ≤ r ^ 7) (hθ : causes * r ≤ Dim.thresholdRate 4) {w : Finset (CLoc T L) → ℝ}

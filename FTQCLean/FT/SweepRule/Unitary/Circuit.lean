@@ -17,7 +17,10 @@ are found in the basis state `ks j`. So the state of the data is the mixture of 
 and the relabelling of the faces by the dual lattice (`dualize`). Two of them cancel
 (`dualize_dualize`). So the second half round is the first one conjugated by `dualize`: its CNOT
 gates become `CZ` gates between an ancilla and the six faces of a 3-cell, and its `CCZ` gates become
-`CCX` gates with the data qubit as the target.
+`CCX` gates with the data qubit as the target. (These names of the conjugated gates are a remark.)
+
+That the steps are products of the matrices `Clifford.cnot`, `Clifford.ccz` and `Qubit.hadamard` is
+proved in `Gates.lean`.
 
 * `circ_eq`: exactly one value of the discarded ancillas occurs, and then the state is the Pauli
   frame `st P h` of `Frame.lean`, up to a sign, applied to the encoded state.

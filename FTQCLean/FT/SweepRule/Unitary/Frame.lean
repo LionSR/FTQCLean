@@ -27,7 +27,7 @@ errors of type `Z` (`false`) and `X` (`true`) of all qubits, relative to the sta
 which all ancillas are `|0⟩` after step 7. For the Clifford gates this is the usual propagation of
 Pauli operators. For `CCZ` the rule `act` uses that both ancillas are in a basis state, whose value
 is the `X` part of their frame: then the gate is `Z` on the face, controlled by two classical bits.
-Lemma 1 of `docs/research/dklp_measurement_free.md` proves this on paper. It is not in Lean here.
+`Circuit.lean` proves that these rules are the action of the gates on state vectors.
 
 * `act`, `run`, `half`, `st`: the frames, with arbitrary Pauli errors `P` after every step.
 * `supp`, `disjoint_supp`: the qubits of the gates; no qubit is in two gates of one step.
