@@ -3160,6 +3160,8 @@ import FTQCLean.Stabilizer.SyndromeDecodingHardness
 import FTQCLean.Stabilizer.SyndromeDecodingInstance
 import FTQCLean.Stabilizer.SyndromeDecodingNPComplete
 import FTQCLean.Stabilizer.RandomCodesConverse
+import FTQCLean.Stabilizer.ConvolutionalRecursive
+import FTQCLean.Stabilizer.ConvolutionalStateDiagram
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.ExRec.HilbertMalignantF
 import FTQCLean.FT.Coherent.InjectOverhead
