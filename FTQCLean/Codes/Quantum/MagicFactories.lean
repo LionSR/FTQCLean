@@ -2027,19 +2027,19 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   have hθ : C * p ^ 1 ≤ 1 := by
     rw [pow_one]
     exact (mul_le_mul_of_nonneg_left hp hC_pos.le).trans_eq (mul_inv_cancel₀ hC_pos.ne')
+  have hhalf : ∀ {q : ℝ}, q ≤ p → q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := fun hqp => by
+    refine hqp.trans (hp.trans ?_)
+    rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
+    dsimp only [C]
+    nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
+      linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
   have hbound := iterate_le_mul_pow (f := distillBHStep m) (c := C) (t := 1) hC_pos.le r hp0 hθ
     (fun q hq0 hqp => by
-      have hq_half : q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := by
-        refine hqp.trans (hp.trans ?_)
-        rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
-        dsimp only [C]
-        nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
-          linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
-      have hq1 : q ≤ 1 := hq_half.trans (by
+      have hq1 : q ≤ 1 := (hhalf hqp).trans (by
         rw [div_le_one (by positivity)]; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)])
       have hacc : (1 / 2 : ℝ) ≤ (bravyiHaah m).acceptProb q := by
         have hnp : (6 * m + 8 : ℝ) * q ≤ 1 / 2 := by
-          have := mul_le_mul_of_nonneg_left hq_half (by positivity : (0 : ℝ) ≤ 6 * m + 8)
+          have := mul_le_mul_of_nonneg_left (hhalf hqp) (by positivity : (0 : ℝ) ≤ 6 * m + 8)
           calc (6 * m + 8 : ℝ) * q ≤ (6 * m + 8 : ℝ) * (1 / (2 * (6 * m + 8 : ℝ))) := this
             _ = 1 / 2 := by field_simp
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
@@ -2052,13 +2052,7 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
         linarith
       exact div_nonneg ((bravyiHaah m).logicalZErrProb_nonneg hq0 hq1) (by linarith))
     (fun q hq0 hqp => by
-      have hq_half : q ≤ 1 / (2 * (6 * m + 8 : ℝ)) := by
-        refine hqp.trans (hp.trans ?_)
-        rw [inv_eq_one_div, one_div_le_one_div hC_pos (by positivity)]
-        dsimp only [C]
-        nlinarith [show (2 : ℝ) ≤ (6 * m + 7 : ℝ) by
-          linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]]
-      exact bravyiHaah_postSelectedErr_le m hq0 hq_half)
+      exact bravyiHaah_postSelectedErr_le m hq0 (hhalf hqp))
   refine ⟨hbound.1, hbound.2.trans_eq ?_⟩
   have hsum : ∑ j ∈ range r, (1 + 1 : ℕ) ^ j + 1 = 2 ^ r := by
     simpa using mul_sum_range_pow_add_one 1 r
