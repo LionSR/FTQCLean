@@ -1901,3 +1901,5 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitRepeat
 import FTQCLean.FT.Tower.CoherentCliffordExact
 import FTQCLean.FT.Assumptions.DiagonalCircuitEC
 import FTQCLean.FT.PairPhases
+import FTQCLean.FT.Sweep.BoxHierarchyNonAdj
+import FTQCLean.FT.Sweep.DeclaredStep
