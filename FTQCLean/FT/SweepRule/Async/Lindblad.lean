@@ -408,7 +408,7 @@ theorem isSolution_evolve {ι : Type} [Fintype ι] [DecidableEq ι] (𝓛 : Op �
 `D[A] ρ = A ρ A† - ½ (A† A ρ + ρ A† A)`. The projectors `P_f` and `Q_f` are onto the states where
 both checks at the forward edges of the face `f` are violated, on the lattice and on the dual
 lattice. `A = (true, false), (true, true), (false, true)` stands for `Z, Y, X`. The sum also has
-`A = (false, false)` and cells that are not faces: their jump is `1`, `D[1] = 0` (not a lemma). -/
+`A = (false, false)` and cells that are not faces; they give `0`, see `toomLindbladian_apply`. -/
 noncomputable def toomLindbladian (γ : Cell 4 L → Bool × Bool → ℝ) :
     Op (Face L) →ₗ[ℂ] Op (Face L) :=
   generatorHom evPauli evCond (evRate γ)
