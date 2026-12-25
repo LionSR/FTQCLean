@@ -1480,6 +1480,8 @@ import FTQCLean.FT.Tower.InjectedOutput
 import FTQCLean.FT.Tower.DistilledOutput
 import FTQCLean.FT.Tower.InjectedNoise
 import FTQCLean.FT.Tower.DistilledNoise
+import FTQCLean.FT.Tower.WordOutput
+import FTQCLean.FT.Tower.WordAncilla
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla
 import FTQCLean.FT.Tower.FactoryNoise

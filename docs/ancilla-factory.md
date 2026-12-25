@@ -102,6 +102,8 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Input | All levels with an input and feed-forward: a mixture as above, where the faults of the circuit depend only on earlier outcomes | `STower.InjCircuit.tower_out` |
 | Distillation | Factories for the magic states, then a circuit with outputs: a mixture of its outputs on perfect magic states, each with a Pauli error | `DistillTower.Consumer.distilled_out` |
 | Distillation | One noise on many such factories: the errors are near local stochastic of rate `(c + 1644) p` | `DistillTower.Consumer.isNearLS_distilled` |
+| Distillation | A Clifford + `T` circuit `U` with its magic states distilled in the tower: the output is `U \|0…0⟩` with a Pauli error, for every record. The size is at most `462^k (20 · 15^r g + 4 g + 2 n)` for `g` gates on `n` qubits | `CDist.word_out`, `CDist.card_word_le` |
+| Distillation | The ancilla `vecState (U Π)` of any Clifford + `T` circuit `U`, with at most `238 n² + \|U\|` gates | `MagicRealize.exists_factory_word_ancilla` |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |
 | Preparation | At most `119 n²` gates prepare `vecState (U Π)`, for a stabilizer code of `n` qubits | `STower.exists_prepare_ancilla` |
 | Preparation | The tower over this circuit delivers `vecState (U Π)` with a Pauli error | `STower.exists_factory_ancilla` |
@@ -115,11 +117,12 @@ is why every output ends with a wait: the leading error correction of a wait act
 
 ## Not proved
 
-* **Gates outside the Clifford group.** The ancilla `vecState (U Π)` is then not the output of a
-  Clifford circuit. Its factory needs magic states and their distillation inside the tower. The
-  tower with distilled magic states is done for any Clifford circuit with outputs
-  (`DistillTower.Consumer.distilled_out`), without the unlisted waits. The circuit that prepares
-  `vecState (U Π)` from perfect magic states is not done, and neither is the size of such a factory.
+* **Gates outside the Clifford group.** The ancilla `vecState (U Π)` of a Clifford + `T` circuit `U`
+  has a factory whose magic states are distilled inside the tower
+  (`MagicRealize.exists_factory_word_ancilla`). The waits that this tower needs are not listed as
+  locations. The numbers `k` and `r` are not chosen as functions of the target error, so there is no
+  polylogarithmic bound on the size. The main computation that uses these ancillas and chooses its
+  corrections by the outcomes is not done.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
 * **Classical computation.** It has no faults and takes no time.
@@ -188,20 +191,20 @@ with feed-forward.
   (`STower.InjCircuit`). The composite of `Fac.depth r` and a circuit with outputs
   (`DistillTower.Consumer.distilled_out`). The noise of many such factories
   (`DistillTower.Consumer.isNearLS_distilled`), with the failure weight
-  `|L| (A p)^(2^k) / A + |R| 105^(2^r - 1) (37 p)^(2^r)` for each.
-* **To reuse.** `DistillTower.Consumer`, `DistillTower.Fac.depth`, `STower.exists_prepare_vecState`.
-* **To prove.** (1) A `DistillTower.Consumer` whose output on perfect magic states is
-  `vecState (T̄ Π)`. The output must not be on a magic qubit, so two controlled-NOT gates move the
-  state `|A⟩` to another qubit. About 200. (2) The choice of `k` and `r` and the size of the
-  factory, about 200. (3) Waits: `pad` and `Tight` for the injection prefix and the distillation,
-  about 400. This part can come last, with `idle = false` first.
+  `|L| (A p)^(2^k) / A + |R| 105^(2^r - 1) (37 p)^(2^r)` for each. The circuit that prepares the
+  ancilla (`CDist.wordConsumer`, `MagicRealize.exists_word_ancilla`) and its size for given `k` and
+  `r` (`CDist.card_word_le`).
+* **To reuse.** `DistillTower.exists_depth_level`, `STower.exists_levels`.
+* **To prove.** (1) The choice of `k` and `r` for a target error, and the size as a function of it,
+  about 200. (2) Waits: `pad` and `Tight` for the injection prefix and the distillation, about 400.
+  This part can come last, with `idle = false` first.
 * **Main risk, now removed.** The Pauli error of the output and the faults on the raw magic states
   could depend on the whole decoded record `κ` of the factory. A fault on a magic state that depends
   on later outcomes would defeat the distillation. `STower.InjCircuit.tower_out` shows that a fault
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** About 800 lines remain, and 400 for the main computation.
+* **Total.** About 600 lines remain, and 400 for the main computation.
 
 ### (b) The adaptive tower of AGP
 
@@ -245,6 +248,6 @@ for the logical Hadamard gate and for the outputs. It is probably not cheaper th
 Route (a). The interface to the main computation stays the same, the factories are those of the
 source, and the causal level reduction with distillation is proved for the outcome laws.
 
-Order: the tower with feed-forward, with an input, with distillation, and its noise (all done); the
-circuit that prepares the ancilla; the size; the adaptive main computation; the waits, with
-`idle = false` until then.
+Order: the tower with feed-forward, with an input, with distillation, its noise, and the circuit
+that prepares the ancilla (all done); the choice of the levels; the adaptive main computation; the
+waits, with `idle = false` until then.
