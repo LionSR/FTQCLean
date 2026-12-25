@@ -3,12 +3,40 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Code.HammingSmall
+import FTQCLean.Quantum.Code.HammingCrude
 
 /-!
 # Stage 2 of the quantum Hamming bound for every `t`: the crude count and the ratio `E(s)`
 
-Test.
+This is Stage 2 of `docs/research/qhb_crude_route.md` (§§5, 11, 13). The target is Zhang–Chen,
+*Degeneracy Cannot Violate the Quantum Hamming Bound* (arXiv:2606.15558), Theorem 1: every qubit
+code `((n, K, d))` with `K > 1` has `K V_t(n) ≤ 2ⁿ`. `QCode.hamming_bound_of_lloyd` reduces
+this to `V_t(n) B_t(n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`, where `B = QHBGen.B` is the crude count.
+
+**Lemma 5, in integer form** (`B_le`). Put `N = n - s`, `R = 3 (N - t + 1)`,
+`F(k) = t (t-1) ⋯ (t-k+1) / R^k` and `b = ⌈s/2⌉`. If `t ≤ N` and `t < R`, then
+`B_t(n, s) ≤ 2^s w_t(N) · R/(R - t) · F(b) · P(s, (t - b)/R)`, with the parity sum
+`P(s, q) = ∑_{r ≤ s} (s choose r) q^{⌈(s+r)/2⌉ - ⌈s/2⌉}`. No `Γ` or square roots appear.
+The proof has three steps:
+- `w_{t-h}(N) ≤ w_t(N) F(h)` (`w_sub_le`), from `w_{j-1}(N) · 3 (N - j + 1) = w_j(N) · j`;
+- the geometric tail `∑_{j + k ≤ t} w_j(N) ≤ w_t(N) F(k) R/(R - t)` (`tail_le`);
+- `F(k + i) ≤ F(k) ((t - k)/R)^i` (`F_add_le`).
+
+For even `s`, `P(s, q) = ∑_j (s+1 choose 2j) q^j`; for odd `s`,
+`P(s, q) = ∑_j (s+1 choose 2j+1) q^j`.
+These are §13 of the note, where the author checks that this `E` is below the earlier `Γ` form.
+
+**The ratio** (`E`, `volume_mul_B_le`). With `V_t(n) ≤ w_t(n) R₀/(R₀ - t)`, `R₀ = 3 (n - t + 1)`
+(`volume_le`), and Stage 1's `L_t(s) ≥ w_t(n - 1) Λ(s)` (`QHBCrude.lloyd_ge_prod`), we get
+`V_t(n) B_t(n, s) ≤ E(s) L_t(s)²` for `t ≥ 1`, `n ≥ 6t - 1` and `1 ≤ s ≤ 2t`.
+
+**Consequence** (`QCode.hamming_bound_of_E_le_one`): `n ≥ 6t - 1` and `E(s) ≤ 1` for every
+`1 ≤ s ≤ 2t` give the quantum Hamming bound for every qubit code of distance `≥ 2t + 1`.
+
+## Not proved here
+
+`E(s) ≤ 1` itself (Stages 3–5), and Rains' bound `n ≥ 6t - 1` for impure codes and every `t`
+(Stage 6, an open dependency).
 -/
 
 open Finset
@@ -209,4 +237,78 @@ theorem volume_le (t n : ℕ) (htn : t ≤ n) (hρ : (t : ℝ) < 3 * (n - t + 1 
   push_cast
   exact sum_congr rfl fun j _ => by rw [w]
 
+/-- **The ratio bound `E(s)`** of `docs/research/qhb_crude_route.md` §13:
+`E(s) = w_t(n) ρ₀/(ρ₀ - 1) · Bb(s) / (w_t(n-1) Λ(s))²`, with `ρ₀/(ρ₀ - 1) = R₀/(R₀ - t)`,
+`R₀ = 3 (n - t + 1)`, and `Λ` the product of Stage 1 (`QHBCrude.Λ`). -/
+noncomputable def E (t n s : ℕ) : ℝ :=
+  w n t * ((3 * (n - t + 1 : ℕ)) / ((3 * (n - t + 1 : ℕ)) - t)) * Bb t n s /
+    (w (n - 1) t * QHBCrude.Λ t n s) ^ 2
+
+theorem Bb_nonneg (t n s : ℕ) (hρ : (t : ℝ) < 3 * (n - s - t + 1 : ℕ)) : 0 ≤ Bb t n s := by
+  have hR : (0 : ℝ) < 3 * (n - s - t + 1 : ℕ) := by linarith [(Nat.cast_nonneg t : (0:ℝ) ≤ t)]
+  have hRt : (0 : ℝ) < 3 * (n - s - t + 1 : ℕ) - t := by linarith
+  unfold Bb P
+  refine mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by positivity) (w_nonneg _ _))
+    (div_nonneg hR.le hRt.le)) (F_nonneg t hR _)) (sum_nonneg fun r _ => by positivity)
+
+/-- **`R(s) ≤ E(s)`**: `V_t(n) B_t(n, s) ≤ E(s) L_t(s)²` for `t ≥ 1`, `n ≥ 6t - 1` and
+`1 ≤ s ≤ 2t`. -/
+theorem volume_mul_B_le (t n s : ℕ) (ht : 1 ≤ t) (hn : 6 * t ≤ n + 1) (hs : 1 ≤ s)
+    (hst : s ≤ 2 * t) :
+    (QCode.volume t n : ℝ) * QHBGen.B t n s ≤ E t n s * QCode.lloyd t n s ^ 2 := by
+  have htn : t ≤ n := by omega
+  have hρ0 : (t : ℝ) < 3 * (n - t + 1 : ℕ) := by
+    have : t < 3 * (n - t + 1) := by omega
+    exact_mod_cast this
+  have htN : t ≤ n - s := by omega
+  have hρ : (t : ℝ) < 3 * (n - s - t + 1 : ℕ) := by
+    have : t < 3 * (n - s - t + 1) := by omega
+    exact_mod_cast this
+  set Vb : ℝ := w n t * ((3 * (n - t + 1 : ℕ)) / ((3 * (n - t + 1 : ℕ)) - t))
+  have hV := volume_le t n htn hρ0
+  have hB := B_le t n s htN hρ
+  have hVb : 0 ≤ Vb := (Nat.cast_nonneg _).trans hV
+  have hBb : 0 ≤ Bb t n s := Bb_nonneg t n s hρ
+  set D : ℝ := w (n - 1) t * QHBCrude.Λ t n s
+  have hwpos : 0 < w (n - 1) t := by
+    unfold w
+    have : 0 < (n - 1).choose t := Nat.choose_pos (by omega)
+    positivity
+  have hD : 0 < D := mul_pos hwpos (QHBCrude.Λ_pos t n s ht hn hst)
+  have hDL : D ≤ QCode.lloyd t n s := by
+    have := QHBCrude.lloyd_ge_prod t n s ht hn hs hst
+    simpa [D, w, mul_assoc] using this
+  have hsq : D ^ 2 ≤ QCode.lloyd t n s ^ 2 := pow_le_pow_left₀ hD.le hDL 2
+  calc (QCode.volume t n : ℝ) * QHBGen.B t n s ≤ Vb * Bb t n s :=
+        mul_le_mul hV hB (Nat.cast_nonneg _) hVb
+    _ = Vb * Bb t n s / D ^ 2 * D ^ 2 := by field_simp
+    _ ≤ Vb * Bb t n s / D ^ 2 * QCode.lloyd t n s ^ 2 :=
+        mul_le_mul_of_nonneg_left hsq (by positivity)
+    _ = E t n s * QCode.lloyd t n s ^ 2 := by rw [E]
+
+/-- `E(s) ≤ 1` for all `1 ≤ s ≤ 2t` gives the Lloyd inequalities `V B ≤ L²`. -/
+theorem lloyd_ineq_of_E_le_one (t n : ℕ) (ht : 1 ≤ t) (hn : 6 * t ≤ n + 1)
+    (hE : ∀ s, 1 ≤ s → s ≤ 2 * t → E t n s ≤ 1) (s : ℕ) (hs : 1 ≤ s) (hst : s ≤ 2 * t) :
+    (QCode.volume t n : ℝ) * QHBGen.B t n s ≤ QCode.lloyd t n s ^ 2 :=
+  (volume_mul_B_le t n s ht hn hs hst).trans
+    (mul_le_of_le_one_left (sq_nonneg _) (hE s hs hst))
+
 end QHBStage2
+
+namespace QCode
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → F2))
+
+/-- **The quantum Hamming bound from `E(s) ≤ 1`**: if `n ≥ 6t - 1` and `E(s) ≤ 1` for
+`1 ≤ s ≤ 2t`, then every qubit code of distance at least `2t + 1` and positive dimension `K`
+has `K V_t(n) ≤ 2ⁿ`. Stages 3–5 of `docs/research/qhb_crude_route.md` prove `E(s) ≤ 1`, and
+Rains' bound gives `n ≥ 6t - 1`. -/
+theorem hamming_bound_of_E_le_one (t : ℕ) (ht : 1 ≤ t) (hQ : Q ≠ ⊥)
+    (hd : DistGE (X := fun _ : ι => F2) Q (2 * t + 1))
+    (hn : 6 * t ≤ Fintype.card ι + 1)
+    (hE : ∀ s, 1 ≤ s → s ≤ 2 * t → QHBStage2.E t (Fintype.card ι) s ≤ 1) :
+    Module.finrank ℂ Q * volume t (Fintype.card ι) ≤ 2 ^ Fintype.card ι :=
+  hamming_bound_of_lloyd Q t hQ hd fun s hs hst _ =>
+    QHBStage2.lloyd_ineq_of_E_le_one t _ ht hn hE s hs hst
+
+end QCode
