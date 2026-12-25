@@ -29,21 +29,47 @@ strictly between `0` and `1`, does the automaton forget its initial state?
   authors are active, so the continuous case is not a good target. Their results do not state the
   case of discrete time.
 
-*Numerical experiment (not a proof).* Use a dual process with the function `1` at state `0` and `y`
-at state `1`, `-1 ≤ y ≤ 0`, or with the states exchanged. If the absolute values of the four
-coefficients of the update sum to less than `1`, the automaton forgets exponentially fast. This is a
-criterion in the manner of Leontovitch and Vaserstein, not a new method. Together with the criterion
-`y = -1` without the constant term, and monotone rules up to exchanging the states, it leaves
-`486` of `13824` grid points for `p_{01} = p_{10}`. We assumed that Gray's theorem holds for the
-monotone rules after the exchange; this has to be checked. For random parameters without this
-restriction about 6 % are left. The grid points that are left and that we looked at have, up to
-symmetry, `p_{11} ≈ 0`, `p_{01} ≈ 1` and `p_{00}` in between.
+### Progress (2026-12-25)
 
-*Difficulty.* In this slab two copies with the usual coupling do not meet for small `p_{00}`: with
-noise `0.02` and `p_{00} = 0.2` the fraction of different sites stays near `0.43` for `3000` steps on
-a ring of `20000` sites. So a finite check of coupled blocks cannot work with this coupling there,
-and a dual over several steps, or a discrete form of the patch method of arXiv:2611.17861, is needed.
-We do not have such a proof.
+*Proved in Lean* (`FTQCLean/FT/SimpleAutomaton.lean`), with `q = p_{01} = p_{10}` and all four
+probabilities strictly between `0` and `1`:
+
+* `forgets_of_additive`: if `p_{00} ≤ p_{11}`, the automaton forgets its initial state,
+  exponentially fast and uniformly, for every `q` and every noise, however small. This is half of
+  the conjecture for `p_{01} = p_{10}`.
+* `forgets_of_monotone`: the same for `p_{00} ≤ p_{01}, p_{10} ≤ p_{11}` without `p_{01} = p_{10}`.
+  This case is known (Gray 1987, quoted in arXiv:2306.13226 for all monotone two-state
+  nearest-neighbour rules in one dimension); the proof here is short.
+* `forgets_of_dual`: the criterion behind both. If in a basis `1, χ` the coefficients of the update,
+  the constant included, have absolute sum less than `1`, the automaton forgets.
+
+The criterion is that of Leontovitch and Vaserstein. The point is the choice of the basis: for
+`p_{00} ≤ p_{11} ≤ q` take `χ(0) = 1` and `χ(1) = -(q - p_{11})/(q - p_{00})`, so that the linear terms
+vanish. Whether this region was known is open for us: Toom et al. (1990) have results for about
+90 % of the parameters, and we could not read the book.
+
+*What is left.* The case `p_{11} < p_{00}`. The criterion covers a part of it: on a grid of `8000`
+points, `7028` have `p_{00} ≤ p_{11}` or satisfy the criterion for one of `82` bases, and all `972`
+others have `p_{11} < p_{00}`. These are, up to exchanging the states, near `p_{11} = 0`, `q = 1`.
+
+*Correction.* An earlier version of this note counted points with a criterion without the constant
+term. That is not justified; the published criterion includes it.
+
+*Why the rest is hard.* For `p_{11} = 0`, `q = 1` the pattern `011011…` is reproduced without errors,
+in three phases. So no argument over a fixed number of steps can work uniformly for small noise.
+With `p_{00} = 0.2` and noise `0.02` two copies with the usual coupling keep about `0.43` different
+sites. Weights that depend on the number of adjacent sites of the dual did not help.
+
+*Numerical evidence for more.* With the usual coupling, a linear program finds the largest density
+of different sites that is consistent on blocks. It is `0`, up to rounding, with blocks of three or four
+sites at some points that the criterion does not cover, for example `p_{00} = 0.9` with noise
+`0.02`. On a grid of the parameters in `[1/8, 7/8]` with `p_{01} = p_{10}` it is `0` at all points that
+the criterion leaves. This is not a proof, not even at the grid points, since the numbers are
+rounded. For `p_{00}` fixed and noise to `0` the density tends to about `2/3` for blocks of three.
+
+*Sources.* The conjecture is quoted from arXiv:2312.06935. A copy of Toom's articles is on the pages
+of P. Gács at Boston University, which this session could not reach; the exact wording of 1990 has
+still to be checked.
 
 ## 2. Memory of local decoders
 
