@@ -611,12 +611,42 @@ search. That the decoder runs in polynomial time is from the source and not prov
 *Limits.* Ideal syndromes. Statement 21 is not deduced from `expands_linked`: its trees are of the
 same type, but its proof is direct.
 
+## Statement 23 (a common environment with memory)
+
+`bath_memory` (`FTQCLean/FT/Sweep/BathMemory.lean`): the machine, the circuit and the exponent `1/7`
+are those of Statement 21, but all locations interact with one common environment of any finite
+dimension, which connects distant qubits and all rounds. A location acts by an isometry
+`∑ a, P a ⊗ W l a` on its qubits and the environment. If it differs from `1 ⊗ V l`, for some matrix
+`V l`, by at most `exp(-A)` in the operator norm, `A ≥ 578`, the data qubits have trace distance at
+most `192 T L² exp(-A L^(1/7) / 8)` to the encoded state. The bound does not depend on the environment
+or on its initial state.
+
+*Proof.* The output is a vector of data qubits, records and environment, and the sum of the
+amplitudes of all fault paths. The fault paths that contain `Q` have together the differences at `Q`
+and isometries elsewhere, so that their sum has norm at most `exp(-A |Q|)` (`sum_paths`,
+`bounded_bathMemory`). This is the local boundedness of Aliferis, Gottesman and Preskill. The clusters
+of Statement 21 bound the bad fault paths together. A good fault path gives `ψ` times a state of the
+environment (`good_path`). General parts: `FTQCLean/FT/BathAmplitudes.lean`
+(`traceDistance_le_of_amplitudes`), `FTQCLean/FT/BathFamilies.lean`.
+
+*Literature.* For concatenated codes such thresholds are known: Terhal and Burkard,
+arXiv:quant-ph/0402104 (local environments), Aliferis, Gottesman and Preskill, quant-ph/0504218,
+Aharonov, Kitaev and Preskill, quant-ph/0510231 (interactions of distant qubits), Ng and Preskill,
+arXiv:0810.4953 (Gaussian noise). Balasubramanian, Davydova and Lake, arXiv:2412.19803, and Selub,
+Bhardwaj and Lake, arXiv:2609.11457, say without a proof that non-Markovian noise can be treated for
+local decoders. Han et al., arXiv:2609.20537, name it as an open challenge for sparse codes. In one
+search we found no theorem for a topological code.
+
+*Limits.* The locations act one after the other: no Hamiltonian with interactions at the same time, no
+direct interaction of distant qubits. A pure input state without correlation with the environment, a
+perfect last measurement, a decoder without faults, and records that the environment does not change.
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; noise with a common environment or with correlated channels that are not mixtures of Pauli
-operators; faulty classical processors; an order of activation that depends on the
+memory; Hamiltonian noise with interactions at the same time or of distant qubits;
+faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
 exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
 optimized constants;
