@@ -8,15 +8,23 @@ import FTQCLean.FT.Postselection.GSJCertificate
 import FTQCLean.Clifford.Matrix.Gates
 
 /-!
-# The GSJ `d = 3` check circuit on 13 qubits: single faults
+# The GSJ `d = 3` check circuit on 13 qubits: one fault
 
-The Hilbert space of the 13 qubits of `GSJCertificate`, split into the 7 data qubits `dq` and the
-6 partners `pq`.
-* `lift w`: the data state `w` with every partner in `|+⟩` (unnormalized).
-* `readout u`: every partner measured in `X` and postselected on `+` (unnormalized).
-* `toMatrix_mulVec_lift`: a Pauli operator with no `Z` on the partners acts on `lift w` by its
-  data part.
-* `readout_kill`: one with a `Z` on a partner is rejected by the readout.
+The double-cat check of Gidney, Shutty, Jones (arXiv:2409.17595) with real `T` gates, on the
+`[[7,1,3]]` code `tri7`: 7 data qubits (`dq`) and 6 partners (`pq`), in `GSJCertificate`.
+* `lift w`: data `w`, partners in `|+⟩`. `readout`: partners measured in `X`, postselected on `+`.
+* `p5 1`: the root measured in `X`, postselected on `+`, and reset (`(1 + X₅)/2`).
+* `kOp k E`: the Clifford part `gB · p5 1 · gA` with one Pauli fault `E` at position `k`.
+
+**`single_fault`**: start in the encoded magic state, partners in `|+⟩`; apply `T†` on the data,
+`kOp k E` for any of the 606 single faults of `faults`, the readout, and `T` on the data. The
+output has no component along any code vector orthogonal to the magic state. So the accepted
+wrong-magic amplitude has no term of order `q` (fault distance at least 2). Two faults can
+give one: the exponent 2 is tight, by Chan, Strikis, Sun, Cai (arXiv:2609.17706); not proved.
+
+**Not proved**: the `O(q²)` bound with an explicit constant (the expansion of coherent faults
+at all locations into configurations, and the tail); faults on the `T` gates themselves (they
+are faults just after `T†` or just before `T`, with other coefficients).
 -/
 
 open Matrix Finset Pauli Cultivation ColorCode2D GSJCertificate CheckCircuit
@@ -286,5 +294,47 @@ theorem kOp_lift (k : Bool × ℕ) (E : Pauli (Fin 13)) :
         rw [hB i]; simp only [Matrix.mul_assoc]]
     rw [← mulVec_mulVec, ideal_lift]
     norm_num
+
+theorem noKernel_hS {F : Pauli (Fin 7)} (h : NoKernel F) :
+    ∀ x : Fin 7 → F2, (∀ i ∉ F.support, x i = 0) → tri7.checkMatrix *ᵥ x = 0 → x = 0 :=
+  fun x hx => h x fun i h1 h2 => hx i (by
+    rw [GenPauli.support_def, Symp.mem_support]; exact fun h => h.elim (· h1) (· h2))
+
+/-- **One fault in the GSJ `d = 3` check circuit leaves no wrong magic component.** Start in the
+encoded magic state of `tri7` with the partners in `|+⟩`, apply `T†` on the data, the Clifford
+part with one Pauli fault of `faults` (the root postselected on `+` and reset), postselect the
+partners on `+`, and apply `T` on the data. The result has no component along any code vector
+orthogonal to the magic state. -/
+theorem single_fault {f : (Bool × ℕ) × Pauli (Fin 13)} (hf : f ∈ faults)
+    {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
+    star φ ⬝ᵥ (tN *ᵥ readout (kOp f.1 f.2 *ᵥ lift (tNᴴ *ᵥ mag))) = 0 := by
+  have hc := List.all_eq_true.1 cert_eq_true f hf
+  rw [kOp_lift]
+  cases hp : prop f.1 f.2 with
+  | none =>
+    rw [show readout (0 : V13) = 0 from funext fun x => by simp [readout]]; simp
+  | some P =>
+    rw [hp] at hc
+    dsimp only
+    have hP : Passes P := of_decide_eq_true hc
+    by_cases hz : ∃ i, P.z (pq i) = 1
+    · obtain ⟨i, hi⟩ := hz
+      rw [readout_kill P hi]; simp
+    · have hz0 : P.z ∘ pq = 0 := funext fun i => by
+        rcases F2.eq_zero_or_eq_one (P.z (pq i)) with h | h
+        · exact h
+        · exact absurd ⟨i, h⟩ hz
+      rw [toMatrix_mulVec_lift P hz0, readout_lift, mulVec_smul, dotProduct_smul]
+      have hk : NoKernel (restr P) ∨ NoKernel (restr P * GSJCertificate.xAll) := by
+        rcases hP with ⟨p, hp', h1⟩ | h | h
+        · exfalso; apply hz
+          simp only [partners, List.mem_cons, List.not_mem_nil, or_false] at hp'
+          rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl
+          exacts [⟨0, h1⟩, ⟨1, h1⟩, ⟨2, h1⟩, ⟨3, h1⟩, ⟨4, h1⟩, ⟨5, h1⟩]
+        · exact Or.inl h
+        · exact Or.inr h
+      rcases hk with h | h
+      · rw [wrong_eq_zero (restr P) (Or.inl subset_rfl) (noKernel_hS h) hφ hφm, smul_zero]
+      · rw [wrong_eq_zero (restr P) (Or.inr subset_rfl) (noKernel_hS h) hφ hφm, smul_zero]
 
 end CheckGSJ
