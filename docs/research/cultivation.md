@@ -80,6 +80,26 @@ operator must hit, and it has two qubits on each square that it hits. The interv
 matching. The same linear bound fails for the usual triangle: its value is `2.5` instead of `3` at
 `d = 7`.
 
+Literature check (25 December 2026, a short search).
+
+* The codes are known. H. Bombin, *An introduction to topological quantum codes*, arXiv:1311.0277,
+  draws the member `d = 9`, a `[[73, 1, 9]]` triangular color code on the 4-8-8 lattice with a red, a
+  green and a blue side (figure "triangular code"). It has the faces of
+  `OctagonCode.code 4`: squares in rows of 1, 3, 5 and 7, and 20 octagons in rows of 2, 4, 6 and 8,
+  of which 2 are cut to weight four and 12 to weight six, with 9 qubits on the base. The comparison
+  was made by eye on the figure; it is not a Lean statement.
+* Landahl, Anderson and Rice, arXiv:1108.5738, state that the distance of a triangular color code is
+  its side length. Their argument multiplies `X` on all qubits by the checks away from one side, which
+  gives an operator of that weight, an upper bound. No proof of the lower bound was found there or in
+  arXiv:1311.0277.
+* H. Bombin and M. A. Martin-Delgado, arXiv:quant-ph/0605138, say that the distance can be
+  arbitrarily large, because the support of a logical `Z` must connect the three sides. They give no
+  value and no further proof. Their figure shows another cut of the lattice.
+* Other sources quote the distance (arXiv:1402.3037, arXiv:1911.00355). arXiv:1512.04193 proves by
+  induction the distance of triply even codes built from color codes, not of the triangles.
+* So a written proof of the lower bound at every distance was not found. The search was short, the
+  fact is regarded as known, and it should not be called a new result.
+
 ## Folds
 
 `FTQCLean/FT/VerifiedCat/Fold.lean`: a fold contracts `X^{⊗ n}` onto one data qubit by a tree of CNOT
@@ -91,7 +111,7 @@ gates, measures it and undoes the tree. With real `T` gates:
   and least weight `d` odd has a fold that fails with `(d + 1) / 2` faults;
 * `FoldCheck.tri7_fold`: on the `[[7, 1, 3]]` code every fold fails with two faults.
 
-These are Corollary 6 and Proposition 25 of arXiv:2611.24852, for folds without partner qubits. The
+These are Corollary 6 and Proposition 34 of arXiv:2611.24852, for folds without partner qubits. The
 published circuits have partners that act as flags; they are not modelled. That every fold on every
 code has at most half of the distance is not claimed, there or here.
 

@@ -23,11 +23,11 @@ such a fold (`FoldCheck.exists_half_distance`).
 
 The last CNOT of every fold is terminal, so every fold whose last pair lies in such a support loses
 distance. In the `[[7, 1, 3]]` code every pair does, and every fold has fault distance at most two
-(`FoldCheck.tri7_fold`), which is Proposition 25 of arXiv:2611.24852.
+(`FoldCheck.tri7_fold`), which is Proposition 34 of arXiv:2611.24852.
 
 The model has no partner qubits: the fold acts on the data itself. The published circuits pair each
 data qubit, or pairs of them, with partners that serve as flags. Terminal pairs of the tree are not
-seen by these flags according to the proof of Proposition 25 there; that is not formalized here.
+seen by these flags according to the proof of Proposition 34 there; that is not formalized here.
 
 ## Main definitions
 
@@ -36,8 +36,8 @@ seen by these flags according to the proof of Proposition 25 there; that is not 
 
 ## Main statements
 
-* `FoldCheck.ideal_mulVec`: without faults the fold projects onto the `+1` eigenspace of
-  `H_XY^{⊗ n}`.
+* `FoldCheck.fold_measures`: without faults the fold, measurement and unfold project onto the `+1`
+  eigenspace of `X^{⊗ n}`.
 * `FoldCheck.harmful`, `FoldCheck.half_distance`, `FoldCheck.tri7_fold`.
 -/
 
@@ -765,7 +765,7 @@ theorem tri7_pair : ∀ p c : Fin 7, p ≠ c → ∃ L : Finset (Fin 7), p ∈ L
   decide +kernel
 
 /-- **Every fold on the `[[7, 1, 3]]` color code has fault distance at most two** with real `T`
-gates, for every tree, root and order of the CNOT gates (Proposition 25 of arXiv:2611.24852, for
+gates, for every tree, root and order of the CNOT gates (Proposition 34 of arXiv:2611.24852, for
 folds on the data). With one verification of a cat the same code has fault distance three
 (`VerifiedCat.tri7_check`). -/
 theorem tri7_fold {r : Fin 7} {es : List (Fin 7 × Fin 7)} (htree : IsTree {r} es Finset.univ)
