@@ -339,3 +339,19 @@ by the authors' own examples (as reported there; not reproduced here). If it mea
 model of 2403.04163, these examples do not apply; that reading was not pursued, since it would need
 the destabilizer-optimization in Def. 22 pinned down first. Per the coordinator's instruction, work
 moved to E5.
+
+### C3: interaction length for qLDPC codes (Dai–Li 2409.15203, Sec. 1.5 item 5)
+
+Status of the literature: the count `Ω(max(k, d))` of long interactions is known and is optimal for
+qLDPC codes (Dai–Li Thm 1.2, 1.3). Open is whether the length `ℓ* = max(d/√n, (kd²/n)^{1/4})` can be
+increased for qLDPC codes. Their length-optimal code (Thm 1.4) is not LDPC. The D-dimensional
+follow-up (arXiv:2503.22651) uses subsystem wire codes or concatenation, with no LDPC claim for
+stabilizer codes. I found no later work.
+
+Partial answer, `FTQCLean/FT/NoGo/CopiesLocality.lean`: for linear rate the answer is no. `t`
+copies of an `[[m, k₀, d₀]]` code, each in its own `s × s` square (`s² ≥ m`), form an
+`[[t m, t k₀, ≥ d₀]]` code with the same generator weights and degrees and all interactions of
+`ℓ^∞` length `< s` (`StabCode.Copies.exists_copies_placed`, `exists_inSquare`). With good qLDPC
+codes (cited, not formalized), `k d²/n ≥ c³ m²` (`le_kd2_div`), so `ℓ* ≥ c^{3/4} √m`, matching the
+construction up to a constant. Any qLDPC improvement must be for `k = o(n)`. Grid-placed
+hypergraph products cannot settle the sublinear case (their distance is at most `√n`).
