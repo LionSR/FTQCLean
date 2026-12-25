@@ -383,4 +383,188 @@ theorem Separated.iterate_step_union (h : Separated E₁ E₂ c₁ d₁ c₂ d�
 
 end Locality
 
+/-! ### A small set with a wide empty margin evolves alone -/
+
+/-- An error-free stretch `[l, h)` stays error-free on `[l + 1, h - 1)`. -/
+theorem step_notMem_of_empty {E : Finset ℤ} {l h : ℤ} (hE : ∀ e, l ≤ e → e < h → e ∉ E)
+    {e : ℤ} (h1 : l + 1 ≤ e) (h2 : e < h - 1) : e ∉ step E := by
+  have hA : ∀ x, l + 1 ≤ x → x ≤ h - 1 → x ∉ anyons E := fun x hx1 hx2 hx => by
+    rcases mem_or_sub_one_mem_of_mem_anyons hx with h' | h'
+    · exact hE x (by omega) (by omega) h'
+    · exact hE _ (by omega) (by omega) h'
+  rw [mem_step]
+  have he : e ∉ E := hE e (by omega) (by omega)
+  have hf : e ∉ flips E := by
+    rw [mem_flips]
+    rintro (⟨hx, -⟩ | ⟨hx, -⟩)
+    · exact hA e (by omega) (by omega) hx
+    · exact hA (e + 1) (by omega) (by omega) hx
+  tauto
+
+theorem iterate_step_notMem_of_empty {E : Finset ℤ} {l h : ℤ}
+    (hE : ∀ e, l ≤ e → e < h → e ∉ E) (t : ℕ) :
+    ∀ e, l + t ≤ e → e < h - t → e ∉ step^[t] E := by
+  induction t with
+  | zero => simpa using hE
+  | succ t ih =>
+    intro e h1 h2
+    rw [Function.iterate_succ_apply']
+    exact step_notMem_of_empty ih (by push_cast at h1; omega) (by push_cast at h2; omega)
+
+section Zone
+
+variable {E S : Finset ℤ} {c d l h : ℤ}
+
+/-- The hypotheses of the zone lemma: `S ⊆ [c, d)`, `E` agrees with `S` on `[l, h)`, and both
+margins `c - l`, `h - d` are larger than the width `d - c`. -/
+structure Zone (E S : Finset ℤ) (c d l h : ℤ) : Prop where
+  sub : S ⊆ Ico c d
+  le : c ≤ d
+  left : d - c < c - l
+  right : d - c < h - d
+  agree : ∀ e, l ≤ e → e < h → (e ∈ E ↔ e ∈ S)
+
+theorem Zone.anyons_iff (hz : Zone E S c d l h) {x : ℤ} (h1 : l + 1 ≤ x) (h2 : x ≤ h - 1) :
+    x ∈ anyons E ↔ x ∈ anyons S := by
+  have h3 := hz.agree x (by omega) (by omega)
+  have h4 := hz.agree (x - 1) (by omega) (by omega)
+  simp only [mem_anyons, ne_eq, decide_eq_decide, h3, h4]
+
+/-- The anyons of `E` are those of `S` or lie outside `(l, h)`. -/
+theorem Zone.anyons_cases (hz : Zone E S c d l h) {x : ℤ} (hx : x ∈ anyons E) :
+    x ∈ anyons S ∨ x ≤ l ∨ h ≤ x := by
+  by_cases h1 : l + 1 ≤ x
+  · by_cases h2 : x ≤ h - 1
+    · exact Or.inl ((hz.anyons_iff h1 h2).1 hx)
+    · right; right; omega
+  · right; left; omega
+
+theorem Zone.toE (hz : Zone E S c d l h) {y : ℤ} (hy : y ∈ anyons S) : y ∈ anyons E := by
+  have := anyons_subset_Icc hz.sub hy
+  have := hz.left
+  have := hz.right
+  exact (hz.anyons_iff (by omega) (by omega)).2 hy
+
+theorem Zone.moveR (hz : Zone E S c d l h) {x : ℤ} (hx : x ∈ anyons S) :
+    MoveR E x ↔ MoveR S x := by
+  have hx1 := anyons_subset_Icc hz.sub hx
+  have hl := hz.left
+  have hr := hz.right
+  have hS : S.Nonempty := by
+    rcases mem_or_sub_one_mem_of_mem_anyons hx with h' | h'
+    · exact ⟨_, h'⟩
+    · exact ⟨_, h'⟩
+  obtain ⟨a, ha, b, hb, hab, hall⟩ := exists_anyons_lo_hi hS
+  have ha1 := anyons_subset_Icc hz.sub ha
+  have hb1 := anyons_subset_Icc hz.sub hb
+  constructor
+  · rintro ⟨y, hy, hxy, hzz⟩
+    have hz' : ∀ z ∈ anyons S, z < x → y - x < x - z := fun z hz1 hzx =>
+      hzz z (hz.toE hz1) hzx
+    rcases hz.anyons_cases hy with hy | hy | hy
+    · exact ⟨y, hy, hxy, hz'⟩
+    · omega
+    · by_cases hxb : x < b
+      · refine ⟨b, hb, hxb, fun z hz1 hzx => ?_⟩
+        have := hz' z hz1 hzx
+        omega
+      · have hxa : a < x := by have := (hall x hx).2; omega
+        have := hz' a ha hxa
+        omega
+  · rintro ⟨y, hy, hxy, hzz⟩
+    have hy1 := anyons_subset_Icc hz.sub hy
+    refine ⟨y, hz.toE hy, hxy, fun z hz1 hzx => ?_⟩
+    rcases hz.anyons_cases hz1 with hz1 | hz1 | hz1
+    · exact hzz z hz1 hzx
+    · omega
+    · omega
+
+theorem Zone.moveL (hz : Zone E S c d l h) {x : ℤ} (hx : x ∈ anyons S) :
+    MoveL E x ↔ MoveL S x := by
+  have hx1 := anyons_subset_Icc hz.sub hx
+  have hl := hz.left
+  have hr := hz.right
+  have hS : S.Nonempty := by
+    rcases mem_or_sub_one_mem_of_mem_anyons hx with h' | h'
+    · exact ⟨_, h'⟩
+    · exact ⟨_, h'⟩
+  obtain ⟨a, ha, b, hb, hab, hall⟩ := exists_anyons_lo_hi hS
+  have ha1 := anyons_subset_Icc hz.sub ha
+  have hb1 := anyons_subset_Icc hz.sub hb
+  constructor
+  · rintro ⟨z, hzS, hzx, hy⟩
+    have hy' : ∀ y ∈ anyons S, x < y → x - z < y - x := fun y hy1 hxy =>
+      hy y (hz.toE hy1) hxy
+    rcases hz.anyons_cases hzS with hzS | hzS | hzS
+    · exact ⟨z, hzS, hzx, hy'⟩
+    · by_cases hax : a < x
+      · refine ⟨a, ha, hax, fun y hy1 hxy => ?_⟩
+        have := hy' y hy1 hxy
+        omega
+      · have hxb : x < b := by have := (hall x hx).1; omega
+        have := hy' b hb hxb
+        omega
+    · omega
+  · rintro ⟨z, hzS, hzx, hy⟩
+    have hz1 := anyons_subset_Icc hz.sub hzS
+    refine ⟨z, hz.toE hzS, hzx, fun y hy1 hxy => ?_⟩
+    rcases hz.anyons_cases hy1 with hy1 | hy1 | hy1
+    · exact hy y hy1 hxy
+    · omega
+    · omega
+
+/-- On `[l + 1, h - 1)` the flips of `E` are those of `S`. -/
+theorem Zone.flips_iff (hz : Zone E S c d l h) {e : ℤ} (h1 : l + 1 ≤ e) (h2 : e < h - 1) :
+    e ∈ flips E ↔ e ∈ flips S := by
+  rw [mem_flips, mem_flips, hz.anyons_iff h1 (by omega), hz.anyons_iff (x := e + 1) (by omega)
+    (by omega)]
+  constructor
+  · rintro (⟨hx, hm⟩ | ⟨hx, hm⟩)
+    · exact Or.inl ⟨hx, (hz.moveR hx).1 hm⟩
+    · exact Or.inr ⟨hx, (hz.moveL hx).1 hm⟩
+  · rintro (⟨hx, hm⟩ | ⟨hx, hm⟩)
+    · exact Or.inl ⟨hx, (hz.moveR hx).2 hm⟩
+    · exact Or.inr ⟨hx, (hz.moveL hx).2 hm⟩
+
+/-- One step agrees with the isolated step of `S` on `[l + 1, h - 1)`. -/
+theorem Zone.step_iff (hz : Zone E S c d l h) {e : ℤ} (h1 : l + 1 ≤ e) (h2 : e < h - 1) :
+    e ∈ step E ↔ e ∈ step S := by
+  rw [mem_step, mem_step, hz.agree e (by omega) (by omega), hz.flips_iff h1 h2]
+
+theorem Zone.next (hz : Zone E S c d l h) (hw : c + 2 ≤ d) :
+    Zone (step E) (step S) (c + 1) (d - 1) (l + 1) (h - 1) where
+  sub := step_subset_Ico hz.sub
+  le := by omega
+  left := by have := hz.left; omega
+  right := by have := hz.right; omega
+  agree e h1 h2 := hz.step_iff h1 h2
+
+/-- **Zone lemma.** If `E` agrees with `S ⊆ [c, d)` on `[l, h)` and both margins exceed the width
+`d - c`, then `E` keeps agreeing with the isolated evolution of `S` on `[l + t, h - t)`: whatever
+lies outside, `S` erodes as if alone, and the outside intrudes by at most one site per step. -/
+theorem Zone.iterate (hz : Zone E S c d l h) (t : ℕ) :
+    ∀ e, l + t ≤ e → e < h - t → (e ∈ step^[t] E ↔ e ∈ step^[t] S) := by
+  induction t generalizing E S c d l h with
+  | zero => simpa using hz.agree
+  | succ t ih =>
+    intro e h1 h2
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    by_cases hw : c + 2 ≤ d
+    · exact ih (hz.next hw) e (by push_cast at h1 ⊢; omega) (by push_cast at h2 ⊢; omega)
+    · have h0 : step S = ∅ := by
+        rw [eq_empty_iff_forall_notMem]
+        intro e' he'
+        have := mem_Ico.1 (step_subset_Ico hz.sub he')
+        omega
+      have hE : ∀ e', l + 1 ≤ e' → e' < h - 1 → e' ∉ step E := fun e' h1' h2' he' => by
+        have := (hz.step_iff h1' h2').1 he'
+        rw [h0] at this
+        exact absurd this (notMem_empty _)
+      rw [h0, iterate_step_empty]
+      simp only [notMem_empty, iff_false]
+      exact iterate_step_notMem_of_empty hE t e (by push_cast at h1; omega)
+        (by push_cast at h2; omega)
+
+end Zone
+
 end LakeInf
