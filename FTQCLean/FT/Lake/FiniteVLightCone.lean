@@ -73,7 +73,8 @@ theorem Agree.next {v : ℕ} {s s' : St} {l h : ℤ} (hA : Agree s s' l h) :
         ((substepM (anyons s.E))^[v] s.mm) ↔
       e ∈ flipsF (anyons s'.E) ((substepP (anyons s'.E))^[v] s'.mp)
         ((substepM (anyons s'.E))^[v] s'.mm) := by
-    rw [mem_flipsF, mem_flipsF, hAn e (by omega) (by omega), hAn (e + 1) (by omega) (by omega)]
+    rw [mem_flipsF_iff, mem_flipsF_iff, hAn e (by omega) (by omega),
+      hAn (e + 1) (by omega) (by omega)]
     simp only [MoveRF, MoveLF, hP e (by omega) (by omega), hM e (by omega) (by omega),
       hP (e + 1) (by omega) (by omega), hM (e + 1) (by omega) (by omega)]
   rw [hf, hA.E e (by omega) (by omega)]
