@@ -31,12 +31,12 @@ Here a round grows the odd clusters selected by an arbitrary predicate `C` on th
 
 ## What is not proved
 
-The hypothesis `NoDouble` cannot be dropped: on the cycle of length `5` (`d = 5`, no
-stabilizer), with errors on two edges at distance one, there is a schedule that grows some odd
-clusters and leaves others, and the decoder fails (`docs/research/uf_halfdistance.md`,
-`adv_struct.py`). Weighted growth with the tie rule "grow every cluster of smallest key" can grow
-the same half-edge twice in one round; exhaustive searches on small graphs find no failure of
-Theorem 1 for it, but it is not proved here.
+The hypothesis `NoDouble` cannot be dropped: on the cycle of length `5` (`d = 5`), weighted
+growth with adversarial ties (a round grows any nonempty set of odd clusters of smallest boundary
+size) leaves an error of weight `2` uncorrected (`UnionFind.Ring.ring_counterexample`). Weighted
+growth with the tie rule "grow every cluster of smallest key" can grow the same half-edge twice in
+one round; searches on small graphs find no failure of Theorem 1 for it, but it is not proved
+here (`docs/research/uf_halfdistance.md`).
 -/
 
 open Finset Peeling ClusterRadius

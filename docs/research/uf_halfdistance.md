@@ -174,3 +174,54 @@ tested (`rules.py`):
     instances and 4.1M–7.8M errors per key (logs `s_*_all.txt`).
 - A proof would need to control double takes. Charging fails here: on the ring, two double takes
   were enough for the adversary to break it.
+
+## 6. Deficiency criterion and the Lean counterexample
+
+**Weaker invariants.** "At most one double take per vertex" does not suffice: on rings of length
+5 and 7, and on lines with 4 and 6 interior vertices, every failing adversarial schedule has
+exactly 2 double takes, at 2 different vertices (`mindt.py`).
+
+What does suffice:
+- **(a) Distinct representatives.** In every round, the growing clusters can be given distinct new
+  half-edges of the error. This is all that the radius proof uses, and `NoDouble` implies it.
+- **(b) Total deficiency at most 1.** The deficiency of a round is the number of growing clusters
+  left unmatched by a maximum matching to new error half-edges; δ is its sum over the run. Measure
+  radii in quarter-edges, with centres at quarter points. A deficient pair A, B then costs one
+  quarter: the merged radius is ≤ R_A + R_B + 3 quarters, while the charge grows by one half-edge.
+  So the final radius is ≤ 2(t + 2s) + δ quarters, and a fundamental cycle has
+  ≤ 4d − 4 + 2δ + 1 quarters. For δ ≤ 1 this is fewer than d edges. (Paper argument; not in Lean.)
+
+δ ≤ 1 is the exact threshold. All 113 failing adversarial instances on random graphs, with the
+sharp S, have δ ≥ 2, and none has δ ≤ 1 (`mindef.py`). The ring failure has δ = 2.
+
+**Weighted growth, tie "all".** Distinct representatives fail in some rounds, for every key
+(`sdr.py`). Total deficiency per run on random sparse graphs (`deftarget.py`, about 686k runs
+per key):
+
+| Key | Runs with δ = 1 | Runs with δ ≥ 2 |
+|---|---|---|
+| size | 3457 | 0 |
+| bedges | 979 | 0 |
+| frontier | 979 | 0 |
+| nodes | 29797 | 2, both vacuous: no cycle longer than 2s |
+
+**Open lemma:** a run of weighted growth with tie "all", for the keys size, bedges and frontier,
+has total deficiency δ ≤ 1. By (b), this lemma would prove Theorem 1 for these rules.
+
+**Lean counterexample** (`FTQCLean/Binary/UnionFindRingCounterexample.lean`,
+`UnionFind.Ring.ring_counterexample`). Weighted growth with adversarial ties, where a round grows
+any nonempty set of odd clusters of smallest boundary size, fails Theorem 1.
+
+The instance is the cycle of length 5, d = 5, with the error on edges 0 and 2 (t + 2s = 4). In
+every round all odd clusters are singletons and tie. The rounds grow:
+1. the cluster of vertex 0;
+2. the cluster of vertex 3;
+3. the clusters of vertices 0 and 1;
+4. the clusters of vertices 2 and 3.
+
+All half-edges are then grown and no cluster is odd. Peeling on the tree of edges 1, 2, 3, 4
+returns the edges 1, 3, 4, and the residual is the whole cycle.
+
+Each round is proved to equal `growSome` with these choices, and to grow only odd clusters of
+smallest boundary size and smallest vertex count (`WeightedRound`). Reachability is decided by a
+component labelling (`reachable_iff_label`).

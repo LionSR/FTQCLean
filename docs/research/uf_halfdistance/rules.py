@@ -26,7 +26,9 @@ def outcomes(I, H0, syn, key, tie):
         if not odd: finals.add(H); continue
         k = {r: keyfun(I, H, f, r, key) for r in odd}; mn = min(k.values())
         mins = [r for r in odd if k[r] == mn]
-        choices = [mins] if tie == 'all' else [[r] for r in mins]
+        if tie == 'all': choices = [mins]
+        elif tie == 'one': choices = [[r] for r in mins]
+        else: choices = [list(c) for k in range(1, len(mins) + 1) for c in itertools.combinations(mins, k)]
         for c in choices: stack.append(I.grow(H, f, set(c)))
     return finals
 
