@@ -236,6 +236,32 @@ theorem mem_badL {K : ℕ → ℕ} {A : ℕ} {σ : Fin c → Perm (Fin b × Fin 
     mem_powersetCard.2 ⟨subset_univ _, by omega⟩, ?_⟩⟩
   exact mem_filter.2 ⟨mem_univ _, hle⟩
 
+/-- The union bound over the nonempty sets of at most `A` points: if the bad sets of the `w`-sets
+have proportion at most `P w / D w` of `M`, and `2 · 2^w C(n, w) P w ≤ D w`, then the union of the
+bad sets has fewer than `M / 2` elements. -/
+theorem two_mul_card_biUnion_lt {α β : Type*} [Fintype α] [DecidableEq β]
+    {bad : Finset α → Finset β} {A M : ℕ} (hM : 0 < M) (D P : ℕ → ℕ)
+    (h : ∀ w, 1 ≤ w → w ≤ A → 0 < D w ∧ (∀ S : Finset α, #S = w → #(bad S) * D w ≤ P w * M) ∧
+      2 * 2 ^ w * (Fintype.card α).choose w * P w ≤ D w) :
+    2 * #((range A).biUnion fun w => (powersetCard (w + 1) univ).biUnion bad) < M := by
+  calc 2 * #((range A).biUnion fun w => (powersetCard (w + 1) univ).biUnion bad)
+      ≤ 2 * ∑ w ∈ range A, ∑ S ∈ powersetCard (w + 1) univ, #(bad S) :=
+        Nat.mul_le_mul_left _ (card_biUnion_le.trans (sum_le_sum fun _ _ => card_biUnion_le))
+    _ = ∑ w ∈ range A, 2 * ∑ S ∈ powersetCard (w + 1) univ, #(bad S) := mul_sum _ _ _
+    _ < M := by
+      refine sum_lt_of_two_pow_mul_le (X := fun w => 2 * ∑ S ∈ powersetCard w univ, #(bad S)) hM
+        fun w hw1 hwA => ?_
+      obtain ⟨hD, hbad, hw⟩ := h w hw1 hwA
+      refine Nat.le_of_mul_le_mul_right ?_ hD
+      calc 2 ^ w * (2 * ∑ S ∈ powersetCard w univ, #(bad S)) * D w
+          = 2 * 2 ^ w * ∑ S ∈ powersetCard w univ, #(bad S) * D w := by rw [← sum_mul]; ring
+        _ ≤ 2 * 2 ^ w * ∑ _S ∈ powersetCard w (univ : Finset α), P w * M :=
+            Nat.mul_le_mul_left _ (sum_le_sum fun S hS => hbad S (mem_powersetCard.1 hS).2)
+        _ = 2 * 2 ^ w * (Fintype.card α).choose w * P w * M := by
+            rw [sum_const, card_powersetCard, Finset.card_univ, smul_eq_mul]
+            ring
+        _ ≤ M * D w := by rw [mul_comm M]; exact Nat.mul_le_mul_right _ hw
+
 /-- **The union bound for bits, from a per-size estimate**: if for each size `w ≤ A` the
 estimate `2 · 2^w C(n, w) C(c b, K w) C(K w · r, c w) ≤ C(n, w)^c` holds, fewer than half of all
 permutation tuples are bad. -/
@@ -244,44 +270,12 @@ theorem two_mul_card_badL_lt_of {A : ℕ} (K : ℕ → ℕ)
       2 * 2 ^ w * (b * r).choose w * (c * b).choose (K w) * (K w * r).choose (c * w) ≤
         ((b * r).choose w) ^ c) :
     2 * #(badL (b := b) (r := r) (c := c) K A) < ((b * r)!) ^ c := by
-  classical
-  set M := ((b * r)!) ^ c
-  calc 2 * #(badL (b := b) (r := r) (c := c) K A)
-      ≤ 2 * ∑ w ∈ range A, #((powersetCard (w + 1) univ).biUnion fun S =>
-          badExp (c := c) (K #S) S) := Nat.mul_le_mul_left _ card_biUnion_le
-    _ ≤ ∑ w ∈ range A, 2 * ∑ S ∈ powersetCard (w + 1) (univ : Finset (Fin b × Fin r)),
-          #(badExp (c := c) (K #S) S) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_le_sum fun w _ => Nat.mul_le_mul_left _ card_biUnion_le
-    _ < M := by
-      refine sum_lt_of_two_pow_mul_le (X := fun w => 2 * ∑ S ∈ powersetCard w
-        (univ : Finset (Fin b × Fin r)), #(badExp (c := c) (K #S) S)) (by positivity)
-        fun w hw1 hwA => ?_
-      obtain ⟨hwn, hKw, hw⟩ := hest w hw1 hwA
-      have hC : 0 < (b * r).choose w := Nat.choose_pos hwn
-      have hCc : 0 < ((b * r).choose w) ^ c := by positivity
-      refine Nat.le_of_mul_le_mul_right ?_ hCc
-      calc 2 ^ w * (2 * ∑ S ∈ powersetCard w (univ : Finset (Fin b × Fin r)),
-              #(badExp (c := c) (K #S) S)) * ((b * r).choose w) ^ c
-          = ∑ S ∈ powersetCard w (univ : Finset (Fin b × Fin r)),
-              2 * 2 ^ w * (#(badExp (c := c) (K #S) S) * ((b * r).choose #S) ^ c) := by
-            rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun S hS => ?_
-            rw [(mem_powersetCard.1 hS).2]
-            ring
-        _ ≤ ∑ _S ∈ powersetCard w (univ : Finset (Fin b × Fin r)),
-              2 * 2 ^ w * ((c * b).choose (K w) * (K w * r).choose (c * w) * M) := by
-            refine Finset.sum_le_sum fun S hS => Nat.mul_le_mul_left _ ?_
-            have hSw := (mem_powersetCard.1 hS).2
-            have := card_badExp_mul_le (c := c) (K := K #S) (hSw ▸ hKw) S
-            rw [hSw] at this ⊢
-            exact this
-        _ = (2 * 2 ^ w * (b * r).choose w * (c * b).choose (K w) *
-              (K w * r).choose (c * w)) * M := by
-            rw [Finset.sum_const, card_powersetCard, Finset.card_univ, card_points, smul_eq_mul]
-            ring
-        _ ≤ ((b * r).choose w) ^ c * M := Nat.mul_le_mul_right _ hw
-        _ = M * ((b * r).choose w) ^ c := mul_comm _ _
+  refine two_mul_card_biUnion_lt (by positivity) (fun w => ((b * r).choose w) ^ c)
+    (fun w => (c * b).choose (K w) * (K w * r).choose (c * w)) fun w hw1 hwA => ?_
+  obtain ⟨hwn, hKw, hw⟩ := hest w hw1 hwA
+  refine ⟨pow_pos (Nat.choose_pos hwn) c, ?_, by rwa [card_points, ← mul_assoc]⟩
+  rintro S rfl
+  exact card_badExp_mul_le hKw S
 
 /-- **The union bound for bits**: under `K s + 2 s ≤ c s`, `c ≤ r` and `4 (2 c A² r)^c ≤ n`,
 fewer than half of all permutation tuples are bad. -/
@@ -507,43 +501,13 @@ theorem two_mul_card_badR_lt_of {A : ℕ} (L : ℕ → ℕ)
       2 * 2 ^ w * (c * b).choose w * (b * r).choose (L w) * L w ^ (w * r) ≤
         (b * r) ^ (w * r)) :
     2 * #(badR (b := b) (c := c) (r := r) L A) < ((b * r)!) ^ c := by
-  classical
-  set M := ((b * r)!) ^ c
-  calc 2 * #(badR (b := b) (c := c) (r := r) L A)
-      ≤ 2 * ∑ w ∈ range A, #((powersetCard (w + 1) univ).biUnion fun T =>
-          badExpT (r := r) (L #T) T) := Nat.mul_le_mul_left _ card_biUnion_le
-    _ ≤ ∑ w ∈ range A, 2 * ∑ T ∈ powersetCard (w + 1) (univ : Finset (Fin c × Fin b)),
-          #(badExpT (r := r) (L #T) T) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_le_sum fun w _ => Nat.mul_le_mul_left _ card_biUnion_le
-    _ < M := by
-      refine sum_lt_of_two_pow_mul_le (X := fun w => 2 * ∑ T ∈ powersetCard w
-        (univ : Finset (Fin c × Fin b)), #(badExpT (r := r) (L #T) T)) (by positivity)
-        fun w hw1 hwA => ?_
-      obtain ⟨hn, hLn, hw⟩ := hest w hw1 hwA
-      have hpos : 0 < (b * r) ^ (w * r) := by positivity
-      refine Nat.le_of_mul_le_mul_right ?_ hpos
-      calc 2 ^ w * (2 * ∑ T ∈ powersetCard w (univ : Finset (Fin c × Fin b)),
-              #(badExpT (r := r) (L #T) T)) * (b * r) ^ (w * r)
-          = ∑ T ∈ powersetCard w (univ : Finset (Fin c × Fin b)),
-              2 * 2 ^ w * (#(badExpT (r := r) (L #T) T) * (b * r) ^ (#T * r)) := by
-            rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul]
-            refine Finset.sum_congr rfl fun T hT => ?_
-            rw [(mem_powersetCard.1 hT).2]
-            ring
-        _ ≤ ∑ _T ∈ powersetCard w (univ : Finset (Fin c × Fin b)),
-              2 * 2 ^ w * ((b * r).choose (L w) * L w ^ (w * r) * M) := by
-            refine Finset.sum_le_sum fun T hT => Nat.mul_le_mul_left _ ?_
-            have hTw := (mem_powersetCard.1 hT).2
-            have := card_badExpT_mul_le (r := r) (L := L #T) (hTw ▸ hLn) T
-            rw [hTw] at this ⊢
-            exact this
-        _ = (2 * 2 ^ w * (c * b).choose w * (b * r).choose (L w) * L w ^ (w * r)) * M := by
-            rw [Finset.sum_const, card_powersetCard, Finset.card_univ, Fintype.card_prod,
-              Fintype.card_fin, Fintype.card_fin, smul_eq_mul]
-            ring
-        _ ≤ (b * r) ^ (w * r) * M := Nat.mul_le_mul_right _ hw
-        _ = M * (b * r) ^ (w * r) := mul_comm _ _
+  refine two_mul_card_biUnion_lt (by positivity) (fun w => (b * r) ^ (w * r))
+    (fun w => (b * r).choose (L w) * L w ^ (w * r)) fun w hw1 hwA => ?_
+  obtain ⟨hn, hLn, hw⟩ := hest w hw1 hwA
+  refine ⟨pow_pos hn _, ?_, by
+    rwa [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, ← mul_assoc]⟩
+  rintro T rfl
+  exact card_badExpT_mul_le hLn T
 
 /-- **The union bound for checks**: under `L t + 2 t ≤ t r`, `c ≤ r` and `4 (r A)^r ≤ n`, fewer
 than half of all permutation tuples are bad. -/

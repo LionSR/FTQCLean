@@ -90,45 +90,24 @@ theorem card_inter_eq_sum (A X : Finset ι) :
 /-- **Multiplying by a linear form raises the degree by one.** -/
 theorem mul_mem [Fintype ι] {d : ℕ} {g : Finset ι → K} (hg : g ∈ V K ι d) (A : Finset ι) (l : K) :
     (fun X => ((#(A ∩ X) : ℕ) - l) * g X) ∈ V K ι (d + 1) := by
-  induction hg using Submodule.span_induction with
-  | mem g hg =>
-    obtain ⟨S, hS, rfl⟩ := mem_image.1 (mem_coe.1 hg)
-    have hS' : #S ≤ d := (mem_filter.1 hS).2
-    have : (fun X => ((#(A ∩ X) : ℕ) - l) * mono S X) =
-        (∑ i ∈ A, mono (insert i S)) - l • mono S := by
-      funext X
-      simp only [card_inter_eq_sum, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        sub_mul, sum_mul]
-      congr 1
-      refine sum_congr rfl fun i _ => ?_
-      simp only [mono, insert_subset_iff]
-      by_cases hi : i ∈ X <;> by_cases hSX : S ⊆ X <;> simp [hi, hSX]
-    rw [this]
-    refine Submodule.sub_mem _ (Submodule.sum_mem _ fun i _ => mono_mem ?_)
-      (Submodule.smul_mem _ _ (V_mono (Nat.le_succ d) (mono_mem hS')))
-    exact (card_insert_le i S).trans (by omega)
-  | zero =>
-    have : (fun X => (((#(A ∩ X) : ℕ) : K) - l) * (0 : Finset ι → K) X) = 0 := by
-      funext X
-      simp
-    rw [this]
-    exact (V K ι (d + 1)).zero_mem
-  | add g h _ _ hg hh =>
-    have : (fun X => ((#(A ∩ X) : ℕ) - l) * (g + h) X) =
-        (fun X => ((#(A ∩ X) : ℕ) - l) * g X) + fun X => ((#(A ∩ X) : ℕ) - l) * h X := by
-      funext X
-      simp only [Pi.add_apply]
-      ring
-    rw [this]
-    exact Submodule.add_mem _ hg hh
-  | smul a g _ hg =>
-    have : (fun X => ((#(A ∩ X) : ℕ) - l) * (a • g) X) =
-        a • fun X => ((#(A ∩ X) : ℕ) - l) * g X := by
-      funext X
-      simp only [Pi.smul_apply, smul_eq_mul]
-      ring
-    rw [this]
-    exact Submodule.smul_mem _ _ hg
+  let f : Finset ι → K := fun X => ((#(A ∩ X) : ℕ) - l)
+  suffices h : V K ι d ≤ (V K ι (d + 1)).comap (LinearMap.mulLeft K f) from h hg
+  refine Submodule.span_le.2 fun g hg => ?_
+  obtain ⟨S, hS, rfl⟩ := mem_image.1 (mem_coe.1 hg)
+  have hS' : #S ≤ d := (mem_filter.1 hS).2
+  have : f * mono S = (∑ i ∈ A, mono (insert i S)) - l • mono S := by
+    funext X
+    simp only [f, card_inter_eq_sum, Pi.mul_apply, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, sub_mul, sum_mul]
+    congr 1
+    refine sum_congr rfl fun i _ => ?_
+    simp only [mono, insert_subset_iff]
+    by_cases hi : i ∈ X <;> by_cases hSX : S ⊆ X <;> simp [hi, hSX]
+  change f * mono S ∈ V K ι (d + 1)
+  rw [this]
+  exact Submodule.sub_mem _ (Submodule.sum_mem _ fun i _ => mono_mem
+    ((card_insert_le i S).trans (by omega)))
+    (Submodule.smul_mem _ _ (V_mono (Nat.le_succ d) (mono_mem hS')))
 
 /-- **A product of `m` linear forms `|A ∩ X| - c_l` has degree at most `m`.** -/
 theorem prod_mem [Fintype ι] {α : Type*} (A : Finset ι) (M : Finset α)

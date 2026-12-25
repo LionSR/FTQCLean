@@ -436,6 +436,10 @@ end Prob
 /-- The design distance `16 t / 200 + 1` of the `(8, 16)`-regular ensemble on `16 t` bits. -/
 def ldpcDist (t : ℕ) : ℕ := 16 * t / 200 + 1
 
+theorem le_of_lt_ldpcDist {t w : ℕ} (h : w < ldpcDist t) : 25 * w ≤ 2 * t := by
+  have := (Nat.le_div_iff_mul_le (by norm_num)).1 (Nat.lt_succ_iff.1 h)
+  omega
+
 theorem geom_eighth_le (W : ℕ) : ∑ w ∈ Icc 1 W, (1 / 8 : ℝ) ^ w ≤ 1 / 7 := by
   have h := geom_sum_Ico_le_of_lt_one (x := (1 / 8 : ℝ)) (m := 1) (n := W + 1) (by norm_num)
     (by norm_num)
@@ -475,94 +479,62 @@ theorem inner_checks_le {t w : ℕ} (hw : 1 ≤ w) (hwt : 25 * w ≤ 2 * t) :
   norm_num at h1
   nlinarith [pow_pos hw0 7]
 
+/-- The union bound over supports, for bits of degree `2 a`: if the term of each weight `w < D` is
+at most `(1 / 8) ^ w`, then at most `n! / 7` of the `n!` configurations have a nonzero codeword of
+weight below `D`. -/
+theorem card_lowWeight_le_div_seven {N T r a D : ℕ} (hcard : N * (2 * a) = T * r) (hr : 2 ≤ r)
+    (ha : 1 ≤ a) (hT : 0 < T)
+    (h : ∀ w, 1 ≤ w → w < D → a * w ≤ T ∧
+      (3 * (N : ℝ) / w) * (3 * ((a * w : ℕ) : ℝ) / T) ^ a ≤ 1 / 8) :
+    (#{σ : Fin N × Fin (2 * a) ≃ Fin T × Fin r |
+        ∃ x : Fin N → F2, x ≠ 0 ∧ hammingNorm x < D ∧ ldpcCheck σ *ᵥ x = 0} : ℝ) ≤
+      (T * r).factorial / 7 := by
+  set n := (T * r).factorial
+  refine (card_lowWeight_le D (fun w => n * (T.choose (a * w) *
+    (((a * w : ℕ) : ℝ) / T) ^ (2 * (a * w)))) fun S hS hSD => ?_).trans ?_
+  · have := card_evenConfig_le (β := Fin T) (r := r) (by simpa only [Fintype.card_fin] using hcard)
+      hr S (h := a * #S) (by ring) (by simpa only [Fintype.card_fin] using (h _ hS hSD).1)
+      (by simpa only [Fintype.card_fin])
+    simpa only [Fintype.card_fin] using this
+  rw [Fintype.card_fin]
+  calc ∑ w ∈ Icc 1 (D - 1), (N.choose w : ℝ) *
+        (n * (T.choose (a * w) * (((a * w : ℕ) : ℝ) / T) ^ (2 * (a * w))))
+      ≤ ∑ w ∈ Icc 1 (D - 1), n * (1 / 8 : ℝ) ^ w := by
+        refine sum_le_sum fun w hw => ?_
+        obtain ⟨hw1, hwD⟩ := mem_Icc.1 hw
+        have hb := choose_mul_choose_mul_pow_le N T hw1 (Nat.mul_pos ha hw1) hT
+        rw [pow_mul _ a w, ← mul_pow] at hb
+        rw [mul_left_comm, ← mul_assoc (N.choose w : ℝ)]
+        gcongr
+        exact hb.trans (pow_le_pow_left₀ (by positivity) (h w hw1 (by omega)).2 w)
+    _ ≤ n * (1 / 7) := by
+        rw [← mul_sum]
+        gcongr
+        exact geom_eighth_le _
+    _ = n / 7 := by ring
+
 /-- **Most `(8, 16)`-regular configurations give good codes.** The configurations on `16 t` bits
 and `8 t` checks with a nonzero codeword of weight below `16 t / 200 + 1` number at most
 `n! / 7`, where `n = 128 t`. -/
 theorem card_lowWeight_bits_le {t : ℕ} (ht : 1 ≤ t) :
     (#{σ : Fin (16 * t) × Fin 8 ≃ Fin (8 * t) × Fin 16 |
         ∃ x : Fin (16 * t) → F2, x ≠ 0 ∧ hammingNorm x < ldpcDist t ∧
-          ldpcCheck σ *ᵥ x = 0} : ℝ) ≤ (8 * t * 16).factorial / 7 := by
-  have hcard : Fintype.card (Fin (16 * t)) * 8 = Fintype.card (Fin (8 * t)) * 16 := by
-    simp only [Fintype.card_fin]; ring
-  set n := (8 * t * 16).factorial
-  refine (card_lowWeight_le (ldpcDist t) (fun w => n * ((8 * t).choose (4 * w) *
-    (((4 * w : ℕ) : ℝ) / ((8 * t : ℕ) : ℝ)) ^ (2 * (4 * w)))) fun S hS hSD => ?_).trans ?_
-  · have := card_evenConfig_le (c := 8) (r := 16) hcard (by norm_num) S (h := 4 * #S)
-      (by ring) (by unfold ldpcDist at hSD; simp only [Fintype.card_fin]; omega)
-      (by simp only [Fintype.card_fin]; omega)
-    simpa only [Fintype.card_fin] using this
-  · rw [Fintype.card_fin]
-    have hterm : ∀ w ∈ Icc 1 (ldpcDist t - 1), ((16 * t).choose w : ℝ) * (n *
-        ((8 * t).choose (4 * w) * (((4 * w : ℕ) : ℝ) / ((8 * t : ℕ) : ℝ)) ^ (2 * (4 * w)))) ≤
-        n * (1 / 8) ^ w := by
-      intro w hw
-      rw [mem_Icc] at hw
-      have hwt : 25 * w ≤ 2 * t := by
-        have := hw.2; unfold ldpcDist at this
-        have : w * 200 ≤ 16 * t := (Nat.le_div_iff_mul_le (by norm_num)).1 (by omega)
-        omega
-      have hb := choose_mul_choose_mul_pow_le (16 * t) (8 * t) hw.1 (h := 4 * w) (by omega)
-        (by omega)
-      have hin := inner_bits_le hw.1 hwt
-      have hpow : (3 * ((16 * t : ℕ) : ℝ) / w) ^ w * (3 * ((4 * w : ℕ) : ℝ) / ((8 * t : ℕ) : ℝ))
-          ^ (4 * w) ≤ (1 / 8) ^ w := by
-        rw [pow_mul, ← mul_pow]
-        exact pow_le_pow_left₀ (by positivity) (by rw [mul_comm 4 w, pow_mul] at *; exact hin) w
-      have hn : (0 : ℝ) ≤ n := by positivity
-      calc ((16 * t).choose w : ℝ) * (n *
-            ((8 * t).choose (4 * w) * (((4 * w : ℕ) : ℝ) / ((8 * t : ℕ) : ℝ)) ^ (2 * (4 * w))))
-          = n * (((16 * t).choose w : ℝ) * (8 * t).choose (4 * w) *
-            (((4 * w : ℕ) : ℝ) / ((8 * t : ℕ) : ℝ)) ^ (2 * (4 * w))) := by ring
-        _ ≤ n * (1 / 8) ^ w := by gcongr; exact hb.trans hpow
-    refine (sum_le_sum hterm).trans ?_
-    rw [← mul_sum]
-    have := geom_eighth_le (ldpcDist t - 1)
-    have hn : (0 : ℝ) ≤ n := by positivity
-    calc (n : ℝ) * ∑ w ∈ Icc 1 (ldpcDist t - 1), (1 / 8 : ℝ) ^ w ≤ n * (1 / 7) := by gcongr
-      _ = n / 7 := by ring
+          ldpcCheck σ *ᵥ x = 0} : ℝ) ≤ (8 * t * 16).factorial / 7 :=
+  card_lowWeight_le_div_seven (a := 4) (by ring) (by norm_num) (by norm_num) (by omega)
+    fun w hw hwD => by
+      have := le_of_lt_ldpcDist hwD
+      exact ⟨by omega, inner_bits_le hw this⟩
 
 /-- **The transposed ensemble.** The configurations from `8 t` checks to `16 t` bits whose check
 matrix has a nonzero kernel vector of weight below `16 t / 200 + 1` number at most `n! / 7`. -/
 theorem card_lowWeight_checks_le {t : ℕ} (ht : 1 ≤ t) :
     (#{τ : Fin (8 * t) × Fin 16 ≃ Fin (16 * t) × Fin 8 |
         ∃ y : Fin (8 * t) → F2, y ≠ 0 ∧ hammingNorm y < ldpcDist t ∧
-          ldpcCheck τ *ᵥ y = 0} : ℝ) ≤ (16 * t * 8).factorial / 7 := by
-  have hcard : Fintype.card (Fin (8 * t)) * 16 = Fintype.card (Fin (16 * t)) * 8 := by
-    simp only [Fintype.card_fin]; ring
-  set n := (16 * t * 8).factorial
-  refine (card_lowWeight_le (ldpcDist t) (fun w => n * ((16 * t).choose (8 * w) *
-    (((8 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (2 * (8 * w)))) fun S hS hSD => ?_).trans ?_
-  · have := card_evenConfig_le (c := 16) (r := 8) hcard (by norm_num) S (h := 8 * #S)
-      (by ring) (by unfold ldpcDist at hSD; simp only [Fintype.card_fin]; omega)
-      (by simp only [Fintype.card_fin]; omega)
-    simpa only [Fintype.card_fin] using this
-  · rw [Fintype.card_fin]
-    have hterm : ∀ w ∈ Icc 1 (ldpcDist t - 1), ((8 * t).choose w : ℝ) * (n *
-        ((16 * t).choose (8 * w) * (((8 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (2 * (8 * w)))) ≤
-        n * (1 / 8) ^ w := by
-      intro w hw
-      rw [mem_Icc] at hw
-      have hwt : 25 * w ≤ 2 * t := by
-        have := hw.2; unfold ldpcDist at this
-        have : w * 200 ≤ 16 * t := (Nat.le_div_iff_mul_le (by norm_num)).1 (by omega)
-        omega
-      have hb := choose_mul_choose_mul_pow_le (8 * t) (16 * t) hw.1 (h := 8 * w) (by omega)
-        (by omega)
-      have hin := inner_checks_le hw.1 hwt
-      have hpow : (3 * ((8 * t : ℕ) : ℝ) / w) ^ w * (3 * ((8 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ))
-          ^ (8 * w) ≤ (1 / 8) ^ w := by
-        rw [pow_mul, ← mul_pow]
-        exact pow_le_pow_left₀ (by positivity) (by rw [mul_comm 8 w, pow_mul] at *; exact hin) w
-      calc ((8 * t).choose w : ℝ) * (n *
-            ((16 * t).choose (8 * w) * (((8 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (2 * (8 * w))))
-          = n * (((8 * t).choose w : ℝ) * (16 * t).choose (8 * w) *
-            (((8 * w : ℕ) : ℝ) / ((16 * t : ℕ) : ℝ)) ^ (2 * (8 * w))) := by ring
-        _ ≤ n * (1 / 8) ^ w := by gcongr; exact hb.trans hpow
-    refine (sum_le_sum hterm).trans ?_
-    rw [← mul_sum]
-    have := geom_eighth_le (ldpcDist t - 1)
-    calc (n : ℝ) * ∑ w ∈ Icc 1 (ldpcDist t - 1), (1 / 8 : ℝ) ^ w ≤ n * (1 / 7) := by gcongr
-      _ = n / 7 := by ring
+          ldpcCheck τ *ᵥ y = 0} : ℝ) ≤ (16 * t * 8).factorial / 7 :=
+  card_lowWeight_le_div_seven (a := 8) (by ring) (by norm_num) (by norm_num) (by omega)
+    fun w hw hwD => by
+      have := le_of_lt_ldpcDist hwD
+      exact ⟨by omega, inner_checks_le hw this⟩
 
 /-- **Good `(8, 16)`-regular LDPC codes exist** (Gallager). For every `t ≥ 1` there is a
 configuration on `16 t` bits and `8 t` checks whose check matrix `H` has no nonzero codeword of
