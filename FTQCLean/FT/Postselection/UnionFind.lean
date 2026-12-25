@@ -44,7 +44,9 @@ are added to the witness.
 ## Comparison
 
 For matching the exponent of an accepted failure is `(1 + g) d / 2`
-(`FT/Postselection/GapLDPC.lean`). Whether the cluster gap reaches it is not decided here.
+(`FT/Postselection/GapLDPC.lean`). The soft output of
+`FT/Postselection/SoftOutput.lean`, which counts half-edges, reaches it. Whether the cluster gap in
+whole edges does is not decided here.
 
 The cluster gap is a coarse form of the soft output of Meister, Pattison and Preskill,
 arXiv:2405.07433, Definition 9: here an edge that is grown by one half counts as a full edge. They
