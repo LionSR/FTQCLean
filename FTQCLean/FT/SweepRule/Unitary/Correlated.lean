@@ -1,0 +1,344 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.SweepRule.Unitary.Hamiltonian
+
+/-!
+# Hamiltonian noise with an environment that is correlated with the data
+
+`hamiltonian_threshold_correlated`: the theorem of `Hamiltonian.lean` for any pure state of data,
+environment and reference system in which the data are encoded, with `4` in place of `3`.
+
+The good fault sets act as `1 ⊗ W k` on the data and the environment (`exists_parts`). The `W k` are
+nearly a complete family, by the case of product states. So the environment is changed, but the
+state of the data and the reference system is not (`traceDistance_le_of_env`).
+-/
+
+open Finset Matrix SignedNoise LinkedSets BathFamilies BathAmplitudes PeriodAmplitudes PersistentEnv
+  LocationChannels
+open LocalDecoder.Sweep.Circuit (withBath)
+open scoped Kronecker
+
+namespace BathAmplitudes
+
+variable {K N E : Type} [Fintype K] [Fintype N] [Fintype E]
+
+theorem nsq_add_ge {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (u w : K → N → ℂ) :
+    (1 - ε) * nsq u ≤ nsq (fun k => u k + w k) + (1 - ε) / ε * nsq w := by
+  simp only [nsq_eq, mul_sum, ← sum_add_distrib]
+  refine sum_le_sum fun k _ => sum_le_sum fun i _ => ?_
+  have h2 : ‖u k i‖ ≤ ‖u k i + w k i‖ + ‖w k i‖ := by
+    simpa using norm_sub_le (u k i + w k i) (w k i)
+  have h3 := pow_le_pow_left₀ (norm_nonneg _) h2 2
+  have h4 : (1 - ε) * (‖u k i + w k i‖ + ‖w k i‖) ^ 2 ≤
+      ‖u k i + w k i‖ ^ 2 + (1 - ε) / ε * ‖w k i‖ ^ 2 := by
+    rw [div_mul_eq_mul_div, ← sub_le_iff_le_add', le_div_iff₀ h0]
+    nlinarith [sq_nonneg (ε * ‖u k i + w k i‖ - (1 - ε) * ‖w k i‖)]
+  exact (mul_le_mul_of_nonneg_left h3 (by linarith)).trans h4
+
+theorem sum_eq_one_of_nsq {v : K → N → ℂ} (h : nsq v = 1) : ∑ q, star (v q) ⬝ᵥ v q = 1 := by
+  refine Complex.ext (by rw [Complex.re_sum]; exact h) ?_
+  rw [Complex.im_sum, Complex.one_im]
+  refine sum_eq_zero fun q _ => ?_
+  simp [dotProduct, Complex.mul_im, mul_comm]
+
+/-- **The lower bound for the `W k`**, from the output `u` for a product state `ψ ⊗ a`. -/
+theorem lower_of_product {W : K → Matrix E E ℂ} {ψ : N → ℂ} {a : E → ℂ} {u : K × E → N → ℂ}
+    {ε : ℝ} (h0 : 0 < ε) (h1 : ε < 1) (hψ : 0 < nsq fun _ : Unit => ψ)
+    (hu : nsq u = nsq (fun _ : Unit => ψ) * (star a ⬝ᵥ a).re)
+    (hb : nsq (fun q i => u q i - ψ i * (W q.1 *ᵥ a) q.2) ≤
+      ε ^ 2 * (nsq (fun _ : Unit => ψ) * (star a ⬝ᵥ a).re)) :
+    (1 - ε) ^ 2 * (star a ⬝ᵥ a).re ≤ nsq fun k => W k *ᵥ a := by
+  have h2 : nsq (fun (q : K × E) i => ψ i * (W q.1 *ᵥ a) q.2) =
+      nsq (fun _ : Unit => ψ) * nsq fun k => W k *ᵥ a := by
+    simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type, norm_mul, mul_pow,
+      mul_sum, sum_mul]
+  have h3 := nsq_add_ge h0 h1 u fun q i => ψ i * (W q.1 *ᵥ a) q.2 - u q i
+  have h4 : nsq (fun q i => ψ i * (W q.1 *ᵥ a) q.2 - u q i) =
+      nsq (fun q i => u q i - ψ i * (W q.1 *ᵥ a) q.2) := by
+    simp only [nsq_eq, norm_sub_rev]
+  have h5 : (fun q => u q + fun i => ψ i * (W q.1 *ᵥ a) q.2 - u q i) =
+      fun q i => ψ i * (W q.1 *ᵥ a) q.2 := funext fun q => funext fun i => add_sub_cancel _ _
+  rw [h4, h5, h2, hu] at h3
+  have h6 := mul_le_mul_of_nonneg_left hb (div_nonneg (by linarith : 0 ≤ 1 - ε) h0.le)
+  have h7 : (1 - ε) / ε * (ε ^ 2 * (nsq (fun _ : Unit => ψ) * (star a ⬝ᵥ a).re)) =
+      (1 - ε) * ε * (nsq (fun _ : Unit => ψ) * (star a ⬝ᵥ a).re) := by field_simp
+  refine le_of_mul_le_mul_left ?_ hψ
+  linarith
+
+/-- The amplitudes of an event with an expansion are small. -/
+theorem nsq_bad_le {Loc : Type} [Fintype Loc] [DecidableEq Loc] {y : Finset Loc → K → N → ℂ}
+    {p ε c : ℝ} (hc : 0 ≤ c) (hp : 0 ≤ p)
+    (hy : ∀ S, nsq (fun k => ∑ Φ with S ⊆ Φ, y Φ k) ≤ (c * p ^ #S) ^ 2) {Bad : Finset Loc → Prop}
+    (hbad : Expands p Set.univ (fun Φ => ind (Bad Φ)) ε) :
+    nsq (fun k => ∑ Φ, (ind (Bad Φ) : ℂ) • y Φ k) ≤ (c * ε) ^ 2 := by
+  let Y : Finset Loc → EuclideanSpace ℂ (K × N) := fun Φ => WithLp.toLp 2 fun q => y Φ q.1 q.2
+  have hsum : ∀ (s : Finset (Finset Loc)) (f : Finset Loc → ℝ), ‖∑ Φ ∈ s, f Φ • Y Φ‖ ^ 2 =
+      nsq fun k => ∑ Φ ∈ s, (f Φ : ℂ) • y Φ k := fun s f => by
+    rw [EuclideanSpace.norm_sq_eq, nsq_eq, Fintype.sum_prod_type]
+    refine sum_congr rfl fun k _ => sum_congr rfl fun i _ => ?_
+    simp [Y, Finset.sum_apply]
+  have hloc : IsLocalBounded Y c p := fun S => by
+    have h2 := hsum (univ.filter (S ⊆ ·)) fun _ => 1
+    simp only [one_smul, Complex.ofReal_one] at h2
+    exact le_of_sq_le_sq (h2 ▸ hy S) (by positivity)
+  rw [← hsum]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hbad.norm_sum_le hloc hc) 2
+
+open scoped ComplexOrder MatrixOrder in
+/-- **A change of the environment only.** `Ψ` is a state of a system `N` and an environment `E`. The
+output has the vectors `v (k, x)`, which are those of `1 ⊗ W k` up to a part of norm `ε`, and the
+`W k` together shorten no vector by more than the factor `1 - ε`. Then the state of the system
+changes by at most `4 ε`. -/
+theorem traceDistance_le_of_env [DecidableEq N] {Ψ : E → N → ℂ} {W : K → Matrix E E ℂ}
+    {v : K × E → N → ℂ} {ε : ℝ} (hε : 0 < ε) (hΨ : ∑ e, star (Ψ e) ⬝ᵥ Ψ e = 1)
+    (hv : ∑ q, star (v q) ⬝ᵥ v q = 1)
+    (hb : nsq (fun q i => v q i - (W q.1 *ᵥ fun e => Ψ e i) q.2) ≤ ε ^ 2)
+    (hW : ε < 1 → ∀ a : E → ℂ, (1 - ε) ^ 2 * (star a ⬝ᵥ a).re ≤ nsq fun k => W k *ᵥ a) :
+    traceDistance (∑ e, vecMulVec (Ψ e) (star (Ψ e))) (∑ q, vecMulVec (v q) (star (v q))) ≤
+      4 * ε := by
+  have hpos : ∀ {J : Type} [Fintype J] (u : J → N → ℂ),
+      (∑ j, vecMulVec (u j) (star (u j))).PosSemidef := fun u =>
+    posSemidef_sum _ fun _ _ => posSemidef_vecMulVec_self_star _
+  have htr : ∀ {J : Type} [Fintype J] (u : J → N → ℂ), ∑ j, star (u j) ⬝ᵥ u j = 1 →
+      (∑ j, vecMulVec (u j) (star (u j))).trace = 1 := fun u h => by
+    rw [trace_sum, ← h]
+    exact sum_congr rfl fun j _ => by rw [trace_vecMulVec, dotProduct_comm]
+  have ht := (htr Ψ hΨ).trans (htr v hv).symm
+  rcases le_or_gt 1 ε with hbig | hsmall
+  · refine (IndependentNoise.traceDistance_le_re_trace (hpos Ψ) (hpos v) ht).trans ?_
+    rw [htr Ψ hΨ, Complex.one_re]
+    linarith
+  have hY := (hpos Ψ).isHermitian.sub (hpos v).isHermitian
+  set P := hY.posPartSupportProj
+  have hP0 := hY.posPartSupportProj_posSemidef
+  have hPP : P * P = P := hY.posPartSupportProj_mul_posPartSupportProj
+  have hPc := contracts_of_effect (nonneg_iff_posSemidef.2 hP0) hY.posPartSupportProj_le_one
+  have hquad : ∀ u : N → ℂ, star (P *ᵥ u) ⬝ᵥ (P *ᵥ u) = star u ⬝ᵥ P *ᵥ u := fun u => by
+    rw [star_mulVec, hP0.isHermitian.eq, ← dotProduct_mulVec, mulVec_mulVec, hPP]
+  have hform : ∀ {J : Type} [Fintype J] (u : J → N → ℂ),
+      (P * ∑ j, vecMulVec (u j) (star (u j))).trace.re = nsq fun j => P *ᵥ u j := fun u => by
+    rw [Matrix.mul_sum, trace_sum, Complex.re_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [mul_vecMulVec, trace_vecMulVec, dotProduct_comm, hquad]
+  have hcon : ∀ {J : Type} [Fintype J] (u : J → N → ℂ), nsq (fun j => P *ᵥ u j) ≤ nsq u :=
+    fun u => sum_le_sum fun j _ => by
+      rw [hquad]
+      refine (Complex.re_le_norm _).trans ((hPc (u j) (u j)).trans (le_of_eq ?_))
+      ring
+  rw [← (re_trace_posPart_eq_traceDistance (hpos Ψ).isHermitian (hpos v).isHermitian ht).1,
+    ← hY.posPartSupportProj_mul_self, Matrix.mul_sub, trace_sub, Complex.sub_re, hform, hform]
+  set h := nsq fun e => P *ᵥ Ψ e with hh
+  have hh1 : h ≤ 1 := (hcon Ψ).trans (le_of_eq (by rw [nsq, ← Complex.re_sum, hΨ, Complex.one_re]))
+  have hh0 : 0 ≤ h := nsq_nonneg _
+  -- the good part after the projection
+  let u : K × E → N → ℂ := fun q i => (W q.1 *ᵥ fun e => (P *ᵥ Ψ e) i) q.2
+  have h1 : (1 - ε) ^ 2 * h ≤ nsq u := by
+    have h2 : nsq u = ∑ i, nsq fun k => W k *ᵥ fun e => (P *ᵥ Ψ e) i := by
+      simp only [nsq_eq, Fintype.sum_prod_type, u]
+      rw [sum_comm (s := (univ : Finset N))]
+      exact sum_congr rfl fun k _ => sum_comm
+    have h3 : h = ∑ i, (star (fun e => (P *ᵥ Ψ e) i) ⬝ᵥ fun e => (P *ᵥ Ψ e) i).re := by
+      rw [hh, nsq]
+      simp only [dotProduct, Complex.re_sum, Pi.star_apply]
+      exact sum_comm
+    rw [h2, h3, mul_sum]
+    exact sum_le_sum fun i _ => hW hsmall _
+  let b : K × E → N → ℂ := fun q i => v q i - (W q.1 *ᵥ fun e => Ψ e i) q.2
+  have h2 : (fun q => u q + P *ᵥ b q) = fun q => P *ᵥ v q := by
+    funext q i
+    have h3 : u q i = (P *ᵥ fun i => (W q.1 *ᵥ fun e => Ψ e i) q.2) i := by
+      simp only [u, mulVec, dotProduct, mul_sum]
+      rw [sum_comm]
+      exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => mul_left_comm _ _ _
+    rw [Pi.add_apply, h3, ← Pi.add_apply, ← mulVec_add]
+    exact congrArg (fun w => (P *ᵥ w) i) (funext fun i => add_sub_cancel _ _)
+  have h3 := nsq_add_ge hε hsmall u fun q => P *ᵥ b q
+  rw [h2] at h3
+  have h4 : (1 - ε) / ε * nsq (fun q => P *ᵥ b q) ≤ (1 - ε) * ε := by
+    refine (mul_le_mul_of_nonneg_left ((hcon b).trans hb)
+      (div_nonneg (by linarith) hε.le)).trans (le_of_eq ?_)
+    field_simp
+  have h5 := mul_le_mul_of_nonneg_left h1 (by linarith : 0 ≤ 1 - ε)
+  nlinarith [mul_nonneg hε.le hh0, mul_nonneg (mul_nonneg hε.le hε.le) hh0,
+    mul_nonneg hε.le (sub_nonneg.2 hh1), mul_nonneg (mul_nonneg (mul_nonneg hε.le hε.le) hh0)
+      (by linarith : (0 : ℝ) ≤ 3 - ε), sq_nonneg ε]
+
+end BathAmplitudes
+
+namespace SweepRule.Unitary
+
+variable {L T : ℕ} [NeZero L] {E : Type} [Fintype E] [DecidableEq E]
+
+omit [DecidableEq E] in
+/-- An operator that acts on product states as `1 ⊗ V`. -/
+theorem mulVec_of_product {M : Matrix ((Dat L → F2) × E) ((Dat L → F2) × E) ℂ} {V : Matrix E E ℂ}
+    (h : ∀ ψ : Vec (Dat L), IsCode ψ → ∀ e : E → ℂ, M *ᵥ withBath ψ e = withBath ψ (V *ᵥ e))
+    {Ψ : (Dat L → F2) × E → ℂ} (hΨ : ∀ e, IsCode fun y => Ψ (y, e)) :
+    M *ᵥ Ψ = fun s => (V *ᵥ fun e => Ψ (s.1, e)) s.2 := by
+  classical
+  have h1 : Ψ = ∑ e, withBath (fun y => Ψ (y, e)) (Pi.single e 1) := funext fun ⟨y, x⟩ => by
+    simp [Finset.sum_apply, withBath, Pi.single_apply]
+  conv_lhs => rw [h1, mulVec_sum, sum_congr rfl fun e _ => h _ (hΨ e) _]
+  funext s
+  simp only [Finset.sum_apply, withBath, mulVec_single_one, Matrix.col_apply, mulVec, dotProduct]
+  exact sum_congr rfl fun _ _ => mul_comm _ _
+
+/-- The vectors of the output, for the ancillas `q.1` and the final environment `q.2`. -/
+noncomputable def outVec (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ)
+    {n : ℕ} {R : Type} (Ψ : ((Dat L → F2) × E) × R → ℂ) (q : (Fin n → Anc L → F2) × E)
+    (p : (Dat L → F2) × R) : ℂ := (envFull U (ext q.1) n *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
+
+/-- **The circuit is `1 ⊗ W k` up to a small part**, on all states with encoded data. -/
+theorem exists_parts (hL : 8 ≤ L) (hT : 0 < T) [Nonempty E] {η : ℝ} (hη : η ≤ linkedRate)
+    {HB : ℕ → ℝ → Matrix E E ℂ}
+    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hN : IsNoise HB H η) : ∃ W : (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) → Matrix E E ℂ,
+      ∀ (R : Type) [Fintype R] (Ψ : ((Dat L → F2) × E) × R → ℂ),
+        (∀ e r, IsCode fun y => Ψ ((y, e), r)) →
+        nsq (outVec (n := 2 * (T + L) + 1 + 1) (evolution HB H) Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧
+        nsq (fun q p => outVec (evolution HB H) Ψ q p -
+          (W q.1 *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) ≤
+            linkedBound T L η ^ 2 * (star Ψ ⬝ᵥ Ψ).re := by
+  classical
+  obtain ⟨K, hK⟩ := exists_circuit_amplitudes hT hN
+  have hV : ∀ Φ k, ∃ V : Matrix E E ℂ, ¬ LinkedFaults Φ → ∀ ψ : Vec (Dat L), IsCode ψ →
+      ∀ e : E → ℂ, K Φ k *ᵥ withBath ψ e = withBath ψ (V *ᵥ e) := fun Φ k => by
+    by_cases h : LinkedFaults Φ
+    · exact ⟨0, fun h' => absurd h h'⟩
+    · have h5 := hK.mem Φ k
+      rw [inter_univ] at h5
+      obtain ⟨V, hV⟩ := exists_scalar_env (not_not.1 fun h' => h (linked_of_not_harmless hL h')) h5
+      exact ⟨V, fun _ => hV⟩
+  choose V hV using hV
+  refine ⟨fun k => ∑ Φ with ¬ LinkedFaults Φ, V Φ k, fun R _ Ψ hΨ => ?_⟩
+  have hslice : (star Ψ ⬝ᵥ Ψ).re = ∑ r, (star (fun s => Ψ (s, r)) ⬝ᵥ fun s => Ψ (s, r)).re := by
+    simp only [dotProduct, Complex.re_sum, Fintype.sum_prod_type_right, Pi.star_apply]
+  have hpos : 0 ≤ (star Ψ ⬝ᵥ Ψ).re := by simpa [nsq] using nsq_nonneg fun _ : Unit => Ψ
+  refine ⟨?_, ?_⟩
+  · rw [hslice]
+    exact (nsq_ref fun k r => envFull (evolution HB H) (ext k) _ *ᵥ fun s => Ψ (s, r)).trans
+      (sum_congr rfl fun r _ => hK.preserves _)
+  let y : Finset (CLoc T L) → (Fin (2 * (T + L) + 1 + 1) → Anc L → F2) × E →
+    (Dat L → F2) × R → ℂ := fun Φ q p => (K Φ q.1 *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2)
+  have hy : ∀ Q, nsq (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) ≤
+      (√(star Ψ ⬝ᵥ Ψ).re * η ^ #Q) ^ 2 := fun Q => by
+    have h1 : (fun q => ∑ Φ with Q ⊆ Φ, y Φ q) = fun q p =>
+        ((∑ Φ with Q ⊆ Φ, K Φ q.1) *ᵥ fun s => Ψ (s, p.2)) (p.1, q.2) := funext fun q =>
+      funext fun p => by rw [sum_mulVec, Finset.sum_apply, Finset.sum_apply]
+    have hb := (hK.bounded Q (subset_univ Q)).2
+    rw [powerset_univ] at hb
+    rw [h1, nsq_ref fun k r => (∑ Φ with Q ⊆ Φ, K Φ k) *ᵥ fun s => Ψ (s, r), mul_pow,
+      Real.sq_sqrt hpos, hslice, sum_mul]
+    exact sum_le_sum fun r _ => (hb _).trans_eq (mul_comm _ _)
+  obtain ⟨ε, hε, hexp⟩ := expands_linkedFaults (T := T) (L := L) hN.nonneg hη
+  have hε0 : 0 ≤ ε := by
+    obtain ⟨ι, _, a, S, -, -, h⟩ := hexp
+    exact (sum_nonneg fun i _ => mul_nonneg (abs_nonneg _) (pow_nonneg hN.nonneg _)).trans h
+  have h3 : (fun q p => outVec (n := 2 * (T + L) + 1 + 1) (evolution HB H) Ψ q p -
+      ((∑ Φ with ¬ LinkedFaults Φ, V Φ q.1) *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) =
+        fun q => ∑ Φ, (ind (LinkedFaults Φ) : ℂ) • y Φ q := funext fun q => funext fun p => by
+    rw [outVec, ← hK.total, powerset_univ, sum_mulVec, sum_mulVec, Finset.sum_apply,
+      Finset.sum_apply, Finset.sum_apply, sum_filter, ← sum_sub_distrib]
+    refine sum_congr rfl fun Φ _ => ?_
+    by_cases h : LinkedFaults Φ
+    · rw [ite_eq_right (not_not.2 h), sub_zero, ind_true h, Complex.ofReal_one, one_smul]
+    · rw [ite_eq_left h, mulVec_of_product (hV Φ q.1 h) fun e => hΨ e p.2]
+      simp [ind_false h]
+  rw [h3]
+  refine (nsq_bad_le (Real.sqrt_nonneg _) hN.nonneg hy hexp).trans ?_
+  rw [mul_pow, Real.sq_sqrt hpos, mul_comm]
+  gcongr
+
+/-- The output as a sum over the ancillas and the final environment. -/
+theorem output_eq_sum (U : ℕ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ)
+    {R : Type} [Fintype R] [DecidableEq R] (Ψ : ((Dat L → F2) × E) × R → ℂ) :
+    output (∅ : Finset (CLoc T L)) (fun _ => U) Ψ = ∑ q, vecMulVec
+      (outVec (n := 2 * (T + L) + 1 + 1) U Ψ q) (star (outVec U Ψ q)) := by
+  have h4 : ∀ (M : Matrix ((Dat L → F2) × E) ((Dat L → F2) × E) ℂ) s r,
+      ((M ⊗ₖ (1 : Matrix R R ℂ)) *ᵥ Ψ) (s, r) = (M *ᵥ fun s => Ψ (s, r)) s := fun M s r => by
+    simp only [mulVec, dotProduct, Fintype.sum_prod_type (α₂ := R), kroneckerMap_apply,
+      Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, sum_ite_eq, mem_univ,
+      ite_true]
+  rw [Fintype.sum_prod_type]
+  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
+  simp only [envCirc_eq, h4]
+  rfl
+
+omit [NeZero L] in
+theorem linkedBound_nonneg {η : ℝ} (h : 0 ≤ η) : 0 ≤ linkedBound T L η := by
+  have h1 : 0 < linkedRate := linkThreshold_pos (by norm_num)
+  unfold linkedBound
+  exact sub_nonneg.2 (Real.one_le_exp (by positivity))
+
+omit [DecidableEq E] in
+/-- The lower bound for the `W k` of `exists_parts`, from product states. -/
+theorem lower_of_parts {J : Type} [Fintype J] {W : J → Matrix E E ℂ} {ε B : ℝ} (hε0 : 0 < ε)
+    (hε1 : ε < 1) (hB : B ^ 2 ≤ ε ^ 2)
+    {u : (((Dat L → F2) × E) × Unit → ℂ) → J × E → (Dat L → F2) × Unit → ℂ}
+    (hW : ∀ Ψ : ((Dat L → F2) × E) × Unit → ℂ, (∀ e r, IsCode fun y => Ψ ((y, e), r)) →
+      nsq (u Ψ) = (star Ψ ⬝ᵥ Ψ).re ∧ nsq (fun q p => u Ψ q p -
+        (W q.1 *ᵥ fun e => Ψ ((p.1, e), p.2)) q.2) ≤ B ^ 2 * (star Ψ ⬝ᵥ Ψ).re) (a : E → ℂ) :
+    (1 - ε) ^ 2 * (star a ⬝ᵥ a).re ≤ nsq fun k => W k *ᵥ a := by
+  obtain ⟨ψ, hψ, hψ0⟩ := exists_isCode L
+  obtain ⟨h4, h5⟩ := hW (fun q => ψ q.1.1 * a q.1.2) fun e _ => by
+    have h : (fun y => ψ y * a e) = a e • ψ := funext fun y => mul_comm _ _
+    exact h ▸ (codeSp L).smul_mem (a e) hψ
+  have h6 : (star (fun q : ((Dat L → F2) × E) × Unit => ψ q.1.1 * a q.1.2) ⬝ᵥ
+      fun q => ψ q.1.1 * a q.1.2).re =
+        nsq (fun (_ : Unit) (p : (Dat L → F2) × Unit) => ψ p.1) * (star a ⬝ᵥ a).re := by
+    rw [← nsq_unit, ← nsq_unit]
+    simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type, norm_mul, mul_pow,
+      sum_mul_sum]
+  have h8 : ∀ k x (y : Dat L → F2), (W k *ᵥ fun e => ψ y * a e) x = ψ y * (W k *ᵥ a) x :=
+    fun k x y => congrFun (mulVec_smul (W k) (ψ y) a) x
+  rw [h6] at h4 h5
+  simp only [h8] at h5
+  refine lower_of_product hε0 hε1 ((nsq_nonneg _).lt_of_ne' fun h => hψ0 (funext fun y => ?_)) h4
+    (h5.trans (mul_le_mul_of_nonneg_right hB (h4 ▸ nsq_nonneg _)))
+  simp only [nsq_eq, univ_unique, sum_singleton, Fintype.sum_prod_type] at h
+  simpa using (sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _).1 h y (mem_univ y)
+
+/-- **`hamiltonian_threshold` for an environment that is correlated with the data.** The noise, the
+circuit and the limits are those of `hamiltonian_threshold`, except that `Ψ` is any unit vector of
+data, environment and reference system for which the data are encoded: all its components
+`Ψ (·, e, r)` are in the code space. The three may be entangled in any way. The state of data and
+reference system after the circuit has trace distance at most `4 * linkedBound T L η` from the one
+before it. The discarded ancillas are still removed cleanly. -/
+theorem hamiltonian_threshold_correlated (hL : 8 ≤ L) (hT : 0 < T) {η : ℝ} (hη : η ≤ linkedRate)
+    {HB : ℕ → ℝ → Matrix E E ℂ}
+    {H : CLoc T L → ℝ → Matrix ((Anc L ⊕ Dat L → F2) × E) ((Anc L ⊕ Dat L → F2) × E) ℂ}
+    (hN : IsNoise HB H η) {R : Type} [Fintype R] [DecidableEq R]
+    {Ψ : ((Dat L → F2) × E) × R → ℂ} (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r))
+    (h1 : star Ψ ⬝ᵥ Ψ = 1) :
+    traceDistance (reduced Ψ) (output (∅ : Finset (CLoc T L)) (fun _ => evolution HB H) Ψ) ≤
+      4 * linkedBound T L η := by
+  have : Nonempty E := by
+    by_contra hno
+    rw [not_nonempty_iff] at hno
+    simp [dotProduct] at h1
+  obtain ⟨W, hW⟩ := exists_parts hL hT hη hN
+  have hB := linkedBound_nonneg (T := T) (L := L) hN.nonneg
+  refine le_of_forall_pos_le_add fun d hd => ?_
+  set ε := linkedBound T L η + d / 4 with hε
+  have hε0 : 0 < ε := by linarith
+  have hBε : linkedBound T L η ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ hB (by linarith) 2
+  obtain ⟨h2, h3⟩ := hW R Ψ hΨ
+  rw [h1, Complex.one_re] at h2 h3
+  rw [mul_one] at h3
+  have h4 : ∑ e, star (fun p : (Dat L → F2) × R => Ψ ((p.1, e), p.2)) ⬝ᵥ
+      (fun p => Ψ ((p.1, e), p.2)) = 1 := by
+    rw [← h1]
+    simp only [dotProduct, Fintype.sum_prod_type, Pi.star_apply]
+    rw [sum_comm]
+  have h5 := traceDistance_le_of_env (Ψ := fun e (p : (Dat L → F2) × R) => Ψ ((p.1, e), p.2)) hε0
+    h4 (sum_eq_one_of_nsq h2) (h3.trans hBε)
+    fun hε1 a => lower_of_parts hε0 hε1 hBε (fun Ψ hΨ => hW Unit Ψ hΨ) a
+  rw [output_eq_sum]
+  refine le_trans h5 (le_of_eq ?_)
+  rw [hε]
+  ring
+
+end SweepRule.Unitary

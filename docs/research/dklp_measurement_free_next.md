@@ -2,7 +2,7 @@
 
 **Status, 2026-12-25.** A proposal, written in 30 minutes. The section "The lemma in full" was refereed (`referee_dklp_nonmarkovian.md`: correct). **Part A is in Lean:** Lemma 1 and Corollary 2 in
 `FT/LinkedWalk.lean`, and Lemmas 3 and 4, Proposition 5, the expansion and the better stochastic threshold in `SweepRule/Unitary/Linked.lean`. **Part B is in Lean:** `hamiltonian_threshold` in
-`SweepRule/Unitary/Hamiltonian.lean`, with `Periods.lean`. It is the statement of target 1 with the restrictions of Section 6 of that part: the environment does not touch discarded ancillas and starts in a product state. The text below is the plan as it was written before.
+`SweepRule/Unitary/Hamiltonian.lean`, with `Periods.lean`. It is the statement of target 1 with the restrictions of Section 6 of that part: the environment does not touch discarded ancillas and starts in a product state. The second restriction is removed in `hamiltonian_threshold_correlated` (`Correlated.lean`), with `4` in place of `3`. The text below is the plan as it was written before.
 
 ## Ranking
 
