@@ -342,3 +342,92 @@ At finite v use `LakeFin.decoupleMin` (`FiniteVDecoupleMin`) with `DomOKMin`:
 
 Total without `ErosionV` ≈ 3000; with it ≈ 6000. Without (iii), the final theorem would carry
 `ErosionV v C C₀` as a hypothesis, as `background_decodedV` does now.
+
+## 5. Erosion from history-consistent fields (paper analysis; replaces (iii-a))
+
+`LakeFin.ErosionV` is false (`LakeFin.not_erosionV`, coordinator's branch,
+`docs/research/lake_erosion_stale.md`). The counterexample uses stale values ≈ 2N that no history
+from trivial messages can produce. This section restricts erosion to fields that do arise.
+
+**Definition (HC, history-consistent at time τ).** A state s = ⟨E, m⁺, m⁻⟩ is HC of age τ if it is
+`run v E₀ τ` for some finite E₀, i.e. it is reached from trivial messages at time 0.
+
+**(1) Every run from trivial messages is HC at all times.** This holds by definition. The usable
+consequence is `msgPi_of_hit`/`msgPi_of_no_hit` with m₀ = 0 (`FiniteVRetard`):
+- every nonzero m⁺ at site r after step t equals the distance k ≤ (t+1)v along its backward ray to
+  the first site holding an anyon k substeps earlier;
+- in particular 1 ≤ m ≤ (t+1)v.
+
+Nothing new is needed. ∎
+
+**(3) The multi-scale clearing only applies erosion to HC states.** In `Covered.phaseV`
+(`FiniteVBackground`), phase k restarts from `runFrom v s τ_{k−1}`, where s is the global state at
+τ_{k−1}. So it is HC of age τ_{k−1}.
+
+Restate the erosion hypothesis as **ErosionHC v C C₀ λ**: for every finite E₀, every τ, and every
+interval [c, d) such that, at time τ,
+- `run v E₀ τ` has its errors in [c, d) within a window [c − M, d + M], and
+- M ≥ (v+2)·(C(d − c) + C₀ + λτ),
+
+the window has no error at time τ + C(d − c) + C₀ + λτ.
+
+The phase argument goes through with this in place of ErosionV.
+- The light cone (`Agree.iterate`) is applied to the *global* run, not to a restarted one, so no
+  arbitrary state ever appears.
+- The recursion becomes τ_k ≤ (1 + λ)τ_{k−1} + C·2Q^k + C₀. For (1 + λ) < Q it gives
+  τ_k ≤ 2CQ^k/(1 − (1+λ)/Q) + O(1), the same form as now.
+- The isolation μQ^k must absorb (v + 2)·(that time), which changes μV by a constant factor.
+
+So (3) holds with any λ < Q − 1, and λ = 0 is the natural target. This is a restatement of
+`FiniteVBackground`/`FiniteVBackgroundIndep` with a stronger hypothesis on the history, not a new
+argument. ∎ (sketch)
+
+**(2) Erosion for HC fields: reduction to one lemma.** Take the stale note's proof (fronts
+Lemma 2 and the theorem) with "stale" redefined relative to the restart. At time t ≥ τ, call a
+reading **old** if it is 0 or ≥ (t − τ + 1)v. By (1), an old nonzero reading is a hit of a
+world-line *before* τ (debris, or the island's own pre-τ positions). Call it **fresh** otherwise:
+a hit of an anyon since τ, which, inside the isolated window, is an island anyon.
+- (G′) Fresh readings are ≤ W + 2(t − τ) + 1 by (M). For v ≥ 3 and t − τ ≥ W/(v − 2), they are
+  smaller than every old nonzero reading.
+- (D′) An anyon with one fresh reading moves exactly as in a trivial run with the same fresh
+  readings.
+- Lemma 2 (fronts) and the theorem go through verbatim once **Lemma 1′** holds: from
+  t₀′ = τ + ⌈W/(v−2)⌉ on, every island anyon with an island anyon on a side has a fresh reading on
+  that side.
+- In the hole argument for Lemma 1′, the only failure is the stale note's gap: an island anyon
+  y = r + v that moves with **both readings old**. Its rays must have leaked past both its island
+  neighbours (`LakeFin.Leak`), or past one neighbour while y is extreme on the other side.
+
+**Lemma NL (needed, not proved).** In a run from trivial messages, no anyon with neighbours on
+both sides moves while both readings are non-own. Here *own* means a hit of the current
+neighbour's world-line, i.e. within the retardation band d(v+1)/(v−1) + 2. In words: there is no
+double leak.
+- With NL for interior anyons, the hole argument of Lemma 1′ closes as in `hole_mm`, giving
+  ErosionHC with λ = 0, C = 3, C₀ = 3 + O(1).
+- The extreme-anyon case (y extreme, one leaked side, one old side) needs a separate bound. A
+  lock of the stale-note type would need old readings to alternate as in the counterexample. HC
+  old readings are true retarded distances, at least (t−τ)v, to pre-τ world-lines. Such a lock can
+  last at most as long as the rays still reach the history's support. That bounds its length by
+  ≤ λ·τ for some λ = O(1/v), which (3) tolerates. **Not proved.**
+
+**Numerics** (`lake_window/foreign.py`, `foreign_pat.py`, `dleak.py`; proxy for "own": nonzero
+and ≤ d(v+1)/(v−1) + 2):
+
+| Runs, all from trivial messages | Single-side non-own moves | Double (no own reading) moves |
+|---|---|---|
+| i.i.d. noise p ∈ {0.1, 0.3, 0.45}, L = 300–400, v ∈ {3, 6, 11}, 20 trials each | — | **0** |
+| Window pattern, l = 8, v = 3 / 6 / 11 | 460 / 154 / 88 | **0** |
+| Lake n = 6, l = 4, v = 3 / 6 / 11 | 472 / 104 / 32 | **0** |
+| Random structured sets (runs with gaps ≤ 3v + 4, and dense blocks), v ∈ {2, 3, 4, 6}, 1500 each | — | **0** |
+
+Single leaks are common; a double leak was never seen. The numerics support NL. A structural
+reason is not known: both neighbours must recede at step boundaries satisfying the leak identity
+on both sides at once.
+
+**Status.**
+- (1) is free.
+- (3) is a restatement of the existing phase argument with the hypothesis ErosionHC, ≈ 400 lines
+  (×1.5) of changes to new copies of `FiniteVBackground`/`FiniteVBackgroundIndep`.
+- (2) reduces to Lemma NL, plus the extreme-anyon bound. **NL is open.**
+- If NL holds, the fronts argument of `lake_erosion_stale.md` (estimated 700–1000 lines there)
+  gives ErosionHC with explicit constants.
