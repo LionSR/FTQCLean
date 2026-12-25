@@ -334,3 +334,95 @@ identifies the missing ingredient and one narrower lemma that is provable.
 * Whether a B2-type construction works with *local* baths relayed through two-qubit gates, as
   Terhal–Burkard allow, is also open. It would show the local-bath case fails. It would not
   settle the Markovian case.
+
+## (E) Local baths: the no-threshold construction survives spatial locality (paper)
+
+Status: paper only, 2026-12-25. The construction below is a sketch, not in Lean.
+
+### The open problem
+
+AGP quant-ph/0703264, §14 (arXiv HTML v2), lists as open "… the reliability of postselected
+quantum computation in the presence of (sufficiently local) coherent noise". In §4: "It may be
+possible to prove a threshold theorem for postselected quantum computation for non-stochastic
+noise … but we will not attempt an analysis of non-stochastic noise in this paper."
+
+### (1) The target model: local baths in the style of Terhal and Burkard
+
+* Every qubit `i` has its own bath `B_i`. The total bath is `⊗_i B_i`.
+* A location `l` acting on the qubits `x_l` performs `V_l = G_l + E_l`.
+  * `G_l = (ideal location) ⊗ A_l`, where `A_l` is any unitary on `⊗_{i ∈ x_l} B_i`. Baths
+    interact only when their qubits interact, but then without restriction.
+  * `E_l` acts on the qubits `x_l` and the baths `B_i`, `i ∈ x_l`, with `‖E_l‖ ≤ q`.
+* Between locations the baths evolve by their own dynamics, which is arbitrary.
+* Terhal and Burkard (quant-ph/0402104) prove a threshold for error *correction* in such a model.
+* Stricter variant (L′): bath–bath interactions also count as faults, so `A_l = 1` and every
+  cross-bath term is inside `E_l`.
+
+### (2) The construction
+
+Take any postselected scheme, for instance AGP's concatenated error-detecting scheme at level
+`k`. Let `w = d_top` be the weight of a minimal top-level logical operator `X̄` (`w = 2^k` for
+C4) and `F` its support. Let `a` be a physical ancilla that is measured, and postselected on,
+`M` times during the computation, as a check ancilla reused round after round is.
+
+* **The logical fault.** Just after the data block is prepared, the location of each `f ∈ F`
+  applies `exp(iθ X_f ⊗ Y_{r_f})`, where `r_f` is a record bit in `B_f`. Its deviation is at most
+  `θ`.
+  * The branch in which all of `F` faulted has amplitude `sin^w θ` and carries `X̄`.
+  * `X̄` is undetectable at every level: its restriction to a level-`j` block is trivial or a
+    level-`j` logical operator.
+  * Partial branches carry detectable errors and are rejected.
+* **The relay.** At every gate between qubits `i` and `j`, `A_l` copies the record registers
+  between `B_i` and `B_j`. This is a permutation unitary on the baths, free in model (1).
+  * The interaction graph of a fault-tolerant scheme connects any two qubits of a top-level
+    block within `O(k)` rounds: level-1 checks connect qubits inside a level-1 block, and
+    transversal gates connect blocks.
+  * After those rounds, `B_a` knows whether the fault set is exactly `F`.
+* **The bias.** Before each of its `M` measurements, a location on `a` applies a rotation by
+  `θ' ≤ q` of `a`, controlled on "fault set ≠ F" in `B_a`.
+  * Every branch other than "exactly `F`" then gives a nontrivial outcome with probability
+    `sin² θ'` at each measurement, and is rejected.
+  * The branch "exactly `F`" is never rotated.
+* **Result.** `P(fail | acc) ≥ sin^{2w}θ / (sin^{2w}θ + cos^{2M}θ')`, which tends to `1` once
+  `M θ'² ≫ 2w log(1/θ)`.
+  * The scheme reaches accuracy `δ` on circuits of logical depth `D` only at a level
+    `k = O(log log D)`, so `w = 2^k` grows polylogarithmically in `D`.
+  * `M` grows at least like `D`.
+  * So for every fixed `q > 0` and large enough `D`, accepted runs fail with probability close
+    to `1`: **no threshold for unbounded postselection with local baths.**
+* **Model (L′).** Copying a record bit needs a coherent rotation, built up over about `π/(2q)`
+  repeated interactions of the same pair. Data qubits and their check ancillas interact once per
+  round, so each hop costs about `1/q` rounds of time but no amplitude. The construction still
+  works for long computations.
+
+### Answer to the coordinator's question (2)
+
+* Spatial locality does not force the bias down to `q^d`.
+* The bias per check measurement is of order `q`, in probability `q²`, at every level, because
+  the record of the `w` faults is classical information carried by the baths. Locality only
+  delays its arrival at the detector.
+* The suppression `q^d` of section (C) needs the memory to be *absent* (Markovian noise). Then
+  the only record of the faults is in the data, where it is invisible below weight `d`.
+
+### Where the construction stops
+
+* With a finite memory time `τ` (bath correlations forgotten after `τ` rounds), each detector
+  sees only `M ≲ τ` measurements after the record arrives.
+* `M θ'² ≫ 2^{k+1} log(1/θ)` then fails at large `k`.
+* So bounded memory time, not spatial locality, is what would block it.
+
+### Which part of AGP's §14 this settles
+
+If written out rigorously, this settles the reading "spatially local" of AGP's "(sufficiently
+local) coherent noise" negatively. With local non-Markovian baths, even Terhal–Burkard style
+where error correction has a threshold, unbounded postselection has none. Bath memory in *time*
+suffices. Open:
+* Markovian coherent noise (section (D));
+* baths with bounded memory time.
+
+### Lean
+
+B2 (`CoherentNoThreshold`) already has the abstract mechanism. A local version would need a
+circuit model with qubit-indexed baths and the relay through a concrete check schedule. The
+library's coherent model has no per-qubit bath locality, so this is a new model. It is large,
+and I do not propose it.
