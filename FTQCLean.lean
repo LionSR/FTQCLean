@@ -250,6 +250,7 @@ import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPDualBounds
 import FTQCLean.Codes.Bosonic.GKPEquivalence
 import FTQCLean.Codes.Bosonic.GKPClifford
+import FTQCLean.Codes.Bosonic.GKPCodeSpace
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
