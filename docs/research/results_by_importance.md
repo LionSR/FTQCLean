@@ -970,8 +970,12 @@ and none of this has been refereed.
   `v₀ = 43` was withdrawn). The remaining gate is erosion from the fields reached from trivial
   messages: the natural lemma "no double leak" is false (exhaustive counterexamples,
   `docs/research/lake_nl.md`), and the gate reduces to one statement on ping-pong chains between
-  the two frontier anyons of an island, "no late X-event has a late partner" (Lemma C3), open;
-  no counterexample in exhaustive searches on 20 edges or in random runs on 120 edges. Nothing is
+  the two frontier anyons of an island. On paper (`lake_nl.md` §5) the erosion lateness is at most
+  `W/(v−1) + c₁ S_max/(v−1)` with `S_max = O(W + c₁W/v)`, where `c₁` is how far a stale outer
+  reading travelled before the restart; the multi-scale argument tolerates lateness `O(W^a)` with
+  `a < 2`, so `c₁ = O(W^b)` with `b < 1/2` would close the gate. Bounding `c₁` is open (no
+  counterexample to the sharper "no late X-event has a late partner" in exhaustive searches on 20
+  edges or random runs on 120 edges). Nothing is
   proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
