@@ -118,4 +118,13 @@ other, so no `PairPhases` corollary is derived.
   * `ptr_twirl_eq`: on `ρ ⊗ σ`, after the partial trace over the bath, this is the Pauli channel
     with `p(E) = tr(K_E σ K_E*)`.
   * `trace_mul_vecMulVec`: `p(E) = ‖K_E ψ‖²` for a pure bath state.
-* Not in Lean: the many-period version.
+* `FTQCLean/FT/FrameSquaringCircuit.lean`: STower Clifford circuits, noise `N x` after each
+  location on its qubits and a shared bath, in fresh random frames. `physLaw_eq_out`: the
+  physical outcome law is the mixture over Pauli histories, an `AdvNoise` on `snoisy`.
+* `FTQCLean/FT/FrameSquaringThreshold.lean`: the many-period version and the threshold.
+  * `spaceTime`, `coef_spaceTime`: the space-time operator `V` on copies; its coefficient at a
+    history is `K_E`.
+  * `sum_weight_superset_le`: rate `(9/2) ε²` per location (two qubits per location).
+  * `frame_tower_threshold`: `ε < √(2 p_th / 9) ≈ 8.2 · 10⁻⁴` is below threshold, against about
+    `9.5 · 10⁻⁸` for the coherent tower without frames.
+* Not in Lean: noise on qubits outside locations, magic-state towers, software frame tracking.
