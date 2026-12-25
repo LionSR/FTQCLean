@@ -196,7 +196,7 @@ omit [Fintype F] [DecidableEq F] [DecidableEq ι] in
 /-- The transversal Fourier transform is a product of single-site gates. -/
 theorem transversalFourier_apply (χ : AddChar F ℂ) (c : ι → F) (y x : ι → F) :
     transversalFourier χ c y x = ∏ i, χ (c i * x i * y i) := by
-  rw [transversalFourier, of_apply, addChar_sum]
+  rw [transversalFourier, of_apply, GenPauli.addChar_map_sum]
 
 /-- The (unnormalized) **logical Fourier gate** `|s⟩ ↦ ∑_t χ (c s t) |t⟩` on one qudit. -/
 noncomputable def logicalFourier (χ : AddChar F ℂ) (c : F) : Matrix F F ℂ :=

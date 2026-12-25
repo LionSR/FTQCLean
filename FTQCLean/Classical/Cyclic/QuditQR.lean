@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Classical.Cyclic.ConstacyclicFourier
 import FTQCLean.Classical.Cyclic.QuditBCH
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 import Mathlib.Tactic.NormNum.Prime
@@ -172,13 +173,6 @@ theorem mul_mem_Q_of_not {s u : ZMod p} (hs : s ≠ 0) (hns : ¬IsSquare s) (hu 
     quadraticChar_neg_one_iff_not_isSquare.2 hns, quadraticChar_neg_one_iff_not_isSquare.2 hu]
   norm_num
 
-/-- `∑_{i ∈ ℤ/p} β^{val i} = ∑_{k < p} β^k`. -/
-theorem sum_pow_val {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
-    ∑ i : ZMod p, f i.val = ∑ k ∈ range p, f k :=
-  sum_nbij' ZMod.val (fun k => (k : ZMod p)) (fun a _ => mem_range.2 (ZMod.val_lt a))
-    (fun _ _ => mem_univ _) (fun a _ => ZMod.natCast_zmod_val a)
-    (fun _ hk => ZMod.val_cast_of_lt (mem_range.1 hk)) fun _ _ => rfl
-
 variable {L : Type*} [Field L] {α : L}
 
 variable (p) in
@@ -301,7 +295,7 @@ theorem aeval_toPoly_smul_one (hα : IsPrimitiveRoot α p) (κ : ZMod ℓ) {s : 
 where
   sum_pow_val_eq (hα : IsPrimitiveRoot α p) {s : ZMod p} (hs : s ≠ 0) :
       ∑ i : ZMod p, (α ^ s.val) ^ i.val = 0 := by
-    rw [QR.sum_pow_val (p := p) (M := L) fun k => (α ^ s.val) ^ k]
+    rw [ConstacyclicCode.Fourier.sum_val fun k => (α ^ s.val) ^ k]
     have hcop : s.val.Coprime p := ((Fact.out : p.Prime).coprime_iff_not_dvd.2
       (Nat.not_dvd_of_pos_of_lt (ZMod.val_pos.2 hs) (ZMod.val_lt s))).symm
     exact (hα.pow_of_coprime _ hcop).geom_sum_eq_zero (Fact.out : p.Prime).one_lt

@@ -193,14 +193,6 @@ theorem exists_isRecombination (hα : Function.Injective α) (hk : k ≤ Fintype
 
 end Shares
 
-/-- An additive character turns sums into products. -/
-theorem addChar_sum {A κ : Type} [AddCommMonoid A] (χ : AddChar A ℂ) (s : Finset κ)
-    (f : κ → A) : χ (∑ i ∈ s, f i) = ∏ i ∈ s, χ (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, AddChar.map_add_eq_mul, ih]
-
 /-! ### Encoded states -/
 
 section Encoded
@@ -367,9 +359,9 @@ theorem transversalPhase_mul_encoder (hα : Function.Injective α) (hk1 : 1 ≤ 
   ext x s
   rw [transversalPhase, logicalPhase, diagonal_mul, mul_diagonal]
   by_cases h : IsShareVec α k s x
-  · rw [encoder_apply_of_isShareVec hα hk h, one_mul, mul_one, addChar_sum]
+  · rw [encoder_apply_of_isShareVec hα hk h, one_mul, mul_one, GenPauli.addChar_map_sum]
     refine Finset.prod_congr rfl fun b _ ↦ ?_
-    rw [← addChar_sum, ← (h b).sum_mul_eq hr, Finset.mul_sum]
+    rw [← GenPauli.addChar_map_sum, ← (h b).sum_mul_eq hr, Finset.mul_sum]
     simp only [mul_assoc]
   · rw [encoder_apply_of_not_isShareVec hk1 h, mul_zero, zero_mul]
 

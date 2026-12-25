@@ -155,7 +155,7 @@ theorem magicTest_eq (χ : AddChar F ℂ) (γ : F) :
   rw [magicTest, Matrix.smul_apply, Matrix.smul_apply, Matrix.sum_apply]
   congr 1
   simp only [magicStab, of_apply, vecMulVec_apply, Pi.star_apply, cczMagic,
-    VQSS.star_addChar]
+    GenPauli.star_addChar]
   have h : ∀ d : Fin 3 → F, (s' = s + d) ↔ (d = s' - s) := fun d => by
     constructor
     · rintro rfl
@@ -170,7 +170,7 @@ omit [DecidableEq F] in
 /-- The magic state has squared norm `|F|³`. -/
 theorem star_cczMagic_dotProduct (χ : AddChar F ℂ) (γ : F) :
     star (cczMagic χ γ) ⬝ᵥ cczMagic χ γ = (Fintype.card F : ℂ) ^ 3 := by
-  simp only [dotProduct, Pi.star_apply, cczMagic, VQSS.star_addChar, ← AddChar.map_add_eq_mul,
+  simp only [dotProduct, Pi.star_apply, cczMagic, GenPauli.star_addChar, ← AddChar.map_add_eq_mul,
     neg_add_cancel, AddChar.map_zero_eq_one, sum_const, card_univ, card_fin_three_fun,
     nsmul_eq_mul, mul_one]
   push_cast
@@ -400,7 +400,7 @@ theorem prod_siteStab {r : ι → F} (hr1 : ∑ i, r i = 1) (χ : AddChar F ℂ)
       simpa [constShares] using this
   split_ifs with h
   · simp only [siteStab, hiff.1 h, ↓reduceIte]
-    rw [Finset.prod_mul_distrib, ← addChar_sum, ← Finset.sum_mul, hr1, one_mul]
+    rw [Finset.prod_mul_distrib, ← GenPauli.addChar_map_sum, ← Finset.sum_mul, hr1, one_mul]
   · obtain ⟨i, hi⟩ := not_forall.1 (mt hiff.2 h)
     exact Finset.prod_eq_zero (mem_univ i) (by simp [siteStab, hi])
 
@@ -432,7 +432,7 @@ theorem kickOut_eq {r : ι → F} (hr1 : ∑ i, r i = 1) (χ : AddChar F ℂ) (�
   rw [kickOut, sum_catState_mul, Finset.sum_apply]
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [prod_siteStab hr1, Pi.smul_apply, smul_eq_mul]
-  rw [← addChar_sum, Finset.sum_neg_distrib, ← sum_dotProduct]
+  rw [← GenPauli.addChar_map_sum, Finset.sum_neg_distrib, ← sum_dotProduct]
   rfl
 
 /-- **The test accepts on `∑ᵢ uᵢ = 0`**, and then the register is projected by the magic test

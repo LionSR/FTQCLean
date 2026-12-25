@@ -122,7 +122,7 @@ theorem phaseOp_mul_conjTranspose (ψ : AddChar F ℂ) (b : ι → F) :
   rw [phaseOp, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  rw [Pi.star_apply, star_addChar, ← AddChar.map_add_eq_mul, add_neg_cancel,
+  rw [Pi.star_apply, GenPauli.star_addChar, ← AddChar.map_add_eq_mul, add_neg_cancel,
     AddChar.map_zero_eq_one]
 
 theorem conjTranspose_phaseOp_mul (ψ : AddChar F ℂ) (b : ι → F) :
@@ -130,7 +130,7 @@ theorem conjTranspose_phaseOp_mul (ψ : AddChar F ℂ) (b : ι → F) :
   rw [phaseOp, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
   congr 1
   funext x
-  rw [Pi.star_apply, star_addChar, ← AddChar.map_add_eq_mul, neg_add_cancel,
+  rw [Pi.star_apply, GenPauli.star_addChar, ← AddChar.map_add_eq_mul, neg_add_cancel,
     AddChar.map_zero_eq_one]
 
 /-- The Fourier transform turns the Pauli `X` operator into a diagonal operator. -/
@@ -352,7 +352,7 @@ theorem fourierDiag_apply_eq_zero (hψ : ψ ≠ 1) (C : Submodule F (ι → F)) 
     (h : ∃ y ∈ C, y ⬝ᵥ (x' - x) ≠ 0) : fourierDiag ψ (fun y => y ∈ C) x x' = 0 := by
   rw [fourierDiag, Matrix.mul_apply]
   simp only [diagProj, mul_diagonal, conjTranspose_apply, fourierMat, star_mul',
-    BellPair.star_amp, star_addChar]
+    BellPair.star_amp, GenPauli.star_addChar]
   have hterm : ∀ y : ι → F, BellPair.amp (ι → F) * ψ (-(y ⬝ᵥ x)) * (if y ∈ C then 1 else 0) *
       (BellPair.amp (ι → F) * ψ (y ⬝ᵥ x')) = BellPair.amp (ι → F) * BellPair.amp (ι → F) *
         (if y ∈ C then ψ (y ⬝ᵥ (x' - x)) else 0) := fun y => by

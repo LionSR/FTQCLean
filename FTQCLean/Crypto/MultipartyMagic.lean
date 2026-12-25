@@ -220,7 +220,7 @@ theorem prod_siteQuad_of_sum_mul_eq {r r' : ι → F} (χ : AddChar F ℂ) (A : 
     ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
       χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) := by
   simp only [siteQuad]
-  rw [← addChar_sum]
+  rw [← GenPauli.addChar_map_sum]
   congr 1
   rw [Finset.sum_add_distrib]
   congr 1

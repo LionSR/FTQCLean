@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertCorrect
+import FTQCLean.Quantum.Code.WeightEnumerator
 
 /-!
 # Theorem 10.3: fault tolerance with a persistent environment
@@ -61,6 +62,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Finset Matrix
+open Pauli (sigma conjTranspose_sigma sigma_mul_self)
 open scoped Kronecker
 
 namespace PersistentEnv
@@ -290,17 +292,6 @@ section Expansion
 
 variable {Q E : Type*} [Fintype Q] [DecidableEq Q] [Fintype E] [DecidableEq E]
 
-/-- The Hermitian Pauli matrix `σ_v` (a tensor product of `I`, `X`, `Y`, `Z`). -/
-noncomputable abbrev sigma (v : Symp Q F2) : Matrix (Q → F2) (Q → F2) ℂ :=
-  Pauli.toMatrix (Pauli.herm v)
-
-theorem sigma_conjTranspose (v : Symp Q F2) : (sigma v)ᴴ = sigma v :=
-  (Pauli.isHermitian_toMatrix_herm v).eq
-
-theorem sigma_mul_self (v : Symp Q F2) : sigma v * sigma v = 1 := by
-  have h := (Matrix.mem_unitaryGroup_iff').1 (Pauli.toMatrix_mem_unitaryGroup (Pauli.herm v))
-  rwa [Matrix.star_eq_conjTranspose, sigma_conjTranspose] at h
-
 /-- The operator on the environment that multiplies `σ_v` in the Pauli expansion of an
 interaction `W` (eq. (10.25)): `V_v = 2^{-n} tr_Q ((σ_v ⊗ 1) W)`. -/
 noncomputable def envCoeff (W : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) (v : Symp Q F2) :
@@ -351,7 +342,7 @@ theorem trace_sigma_mul_eq_zero {T : Finset Q} {A : Matrix (Q → F2) (Q → F2)
   have hspan := LocGadget.isSupportedOn_mem_span_pauli hA
   refine Submodule.span_induction (p := fun A _ => (sigma v * A).trace = 0) ?_ ?_ ?_ ?_ hspan
   · rintro _ ⟨P, hP, rfl⟩
-    rw [← sigma_conjTranspose, sigma,
+    rw [← conjTranspose_sigma, sigma,
       GenPauli.trace_conjTranspose_mul_toMatrix Pauli.phaseChar Pauli.isPrimitive_phaseChar_toPhase,
       Pauli.toSymp_herm, ite_eq_right_iff]
     intro h
@@ -432,7 +423,7 @@ theorem sum_conjTranspose_mul_eq_one {W : Matrix ((Q → F2) × E) ((Q → F2) �
     refine Finset.sum_congr rfl fun v _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ => ?_
-    rw [conjTranspose_kronecker, sigma_conjTranspose, ← mul_kronecker_mul]
+    rw [conjTranspose_kronecker, conjTranspose_sigma, ← mul_kronecker_mul]
   have hL : partialTraceLeft (Wᴴ * W) = ((2 : ℂ) ^ Fintype.card Q) • ∑ v, (V v)ᴴ * V v := by
     rw [hWW, partialTraceLeft_sum, Finset.smul_sum]
     refine Finset.sum_congr rfl fun v _ => ?_
@@ -492,16 +483,6 @@ theorem xAt_add_zAt_ne_zero (q : Q) : xAt q + zAt q ≠ 0 := by
   have := congrFun h (Sum.inl q)
   simp [xAt, zAt] at this
 
-omit [DecidableEq Q] in
-theorem add_add_cancel_left' (a b : Symp Q F2) : a + (a + b) = b := by
-  ext i
-  simp only [Pi.add_apply]
-  rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
-
-omit [DecidableEq Q] in
-theorem add_add_cancel_right' (a b : Symp Q F2) : b + (a + b) = a := by
-  rw [add_comm a b, add_add_cancel_left']
-
 /-- The real number `1/√2` as a complex number. -/
 noncomputable abbrev invSqrtTwo : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
 
@@ -541,7 +522,7 @@ theorem erratumW_unitary [Fintype Q] (q : Q) : (erratumW q)ᴴ * erratumW q = 1 
     abel
   have hstar : star invSqrtTwo = invSqrtTwo := Complex.conj_ofReal _
   rw [erratumW, conjTranspose_smul, conjTranspose_kronecker, conjTranspose_add,
-    sigma_conjTranspose, sigma_conjTranspose, conjTranspose_one, hstar, Matrix.smul_mul,
+    conjTranspose_sigma, conjTranspose_sigma, conjTranspose_one, hstar, Matrix.smul_mul,
     Matrix.mul_smul, ← mul_kronecker_mul, hsq, Matrix.one_mul, smul_smul, invSqrtTwo_mul_self,
     smul_kronecker, one_kronecker_one, smul_smul]
   norm_num
@@ -577,7 +558,7 @@ theorem eq_10_31_counterexample [Fintype Q] (q : Q) :
     norm_num at this
   · rw [envCoeff_erratumW, Finset.sum_eq_add (xAt q) (zAt q) (xAt_ne_zAt q)
       (fun v _ hv => by simp [erratumV, hv.1, hv.2]) (by simp) (by simp),
-      add_add_cancel_left', add_add_cancel_right']
+      ← add_assoc, F2.vec_add_self, zero_add, add_comm (zAt q) (_ + _), F2.vec_add_add_cancel]
     simp only [erratumV, true_or, or_true, ite_true, hc]
     intro h
     have := congrFun (congrFun h ()) ()
