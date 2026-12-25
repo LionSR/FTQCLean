@@ -96,23 +96,22 @@ theorem tvM_decoded_tv_le [DecidableEq O] (A : LinearCode F2 V) (hsub : S.IsSub)
       S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
     {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
     {dec : Decoder (memDemTM S E W)} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.sh.nZ → F2) (o₀ : O → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
       ∀ {ψ : (Qb V S.sh T → F2) → ℂ}, ψ ∈ (stateCode (S := S.sh) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) wt) (liftIdeal (delta o₀)) ≤
+          decodingError (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) wt ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
               (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) :=
-  qicCircuit_decoded_tv_le_of_isStateDeterministic (circT S) measHermitian_circT
+  qicCircuit_decoded_tv_le_random (circT S) measHermitian_circT
     (detectorsTM S E W) (faultModelT S) (stateCode (S := S.sh) (T := T) A)
-    (detectorsTM_isStateDeterministic A E W hdet hW)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-    (fun o => isCommutingCheck_of_zSupp (hW o).1) hdec
+    (detectorsTM_isStateDeterministic A E W hdet hW).1
+    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d)) hdec
     (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1
 
 /-! ### Final-readout cuts -/

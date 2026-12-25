@@ -61,10 +61,10 @@ theorem exists_reference_tvR_le_union (B : LinearCode F2 V) (hB : B ≤ (⊥ : L
               p ^ ((N + 1) / 2) := by
   obtain ⟨d₀, hz⟩ := exists_reference_circT ⊥ B hB E hdet W
   refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 => ?_⟩
-  rw [← cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX (hz hψ)]
+  rw [← cleanObsLaw_circT ⊥ B hB hψ E W hWz hWX]
   exact qicCircuit_decoded_tv_le_minWeight_union (circT S) (detectorsTM S E W) (faultModelT S)
     hmin hd hN1 _ d₀ (hz hψ)
-    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0
+    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm) hw hp0
 
 /-- **The two-sided union bound.** For the minimum-weight decoder there is one reference
 syndrome `d₀` for which both of the following hold.

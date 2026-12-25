@@ -66,77 +66,74 @@ theorem cube_le_succ_cube (m : ℕ) :
   linarith
 
 /-- **The threshold theorem for the unrotated surface-code memory.** For every physical error rate
-`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a size
-beyond which the `(m + 1)`-round circuit-level `Z`-memory experiment on the unrotated surface code
-of distance `m + 1`, decoded by minimum-weight decoding, outputs the ideal logical outcome up to
-total-variation error `ε`, under every local stochastic circuit noise of strength `p`. -/
+`p` below the threshold `(2 e Δ)⁻²` (`Δ = memDelta 4 4 4`) and every `ε > 0`, there is a size beyond
+which the `(m + 1)`-round circuit-level `Z`-memory experiment on the unrotated surface code of
+distance `m + 1`, decoded by minimum-weight decoding, outputs the logical outcome of the noiseless
+circuit up to total-variation error `ε`, under every local stochastic circuit noise of strength `p`.
+-/
 theorem surface_memory_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
+    ∃ D : ℕ, ∀ m ≥ D, ∃ d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).nX (surfSched m).nZ 4 m) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
+        decodingError (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
             (faultModel (surfSched m) m) (memDem (surfSched m) m (zcol m 0)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))
-              (star (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+              (star (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥)))) w ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le' (K := 143) (by norm_num) hp0 hp hε
   refine ⟨D, fun m hm => ?_⟩
   obtain ⟨-, hN⟩ := hD (m + 1) (by omega)
-  obtain ⟨d₀, o₀, h⟩ := surface_memory_minWeight_tv_le m m
-  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans
+  obtain ⟨d₀, h⟩ := surface_memory_minWeight_tv_le m m
+  exact ⟨d₀, fun hw => (h hw hp0 hp).trans
     (hN _ ((card_mech_surf_le m).trans (cube_le_succ_cube m)))⟩
 
 /-- **The threshold theorem for the unrotated surface-code `X`-memory.** -/
 theorem surface_memoryX_threshold {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
+    ∃ D : ℕ, ∀ m ≥ D, ∃ d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 m) → ℝ},
         IsLocalStochastic w (fun _ => p) →
-        tvDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
-            (detectorsH (surfSched m).swap m (xrow m 0)) (faultModelH (surfSched m).swap m)
+        decodingError (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
+            (faultModelH (surfSched m).swap m)
             (dem (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
               (faultModelH (surfSched m).swap m)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))
-              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤ ε := by
+              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥)))) w ≤ ε := by
   obtain ⟨D, hD⟩ := eventually_cubic_bound_le' (K := 143) (by norm_num) hp0 hp hε
   refine ⟨D, fun m hm => ?_⟩
   obtain ⟨-, hN⟩ := hD (m + 1) (by omega)
-  obtain ⟨d₀, o₀, h⟩ := surface_memoryX_minWeight_tv_le m m
-  exact ⟨d₀, o₀, fun hw => (h hw hp0 hp).trans
+  obtain ⟨d₀, h⟩ := surface_memoryX_minWeight_tv_le m m
+  exact ⟨d₀, fun hw => (h hw hp0 hp).trans
     (hN _ ((card_mech_surfX_le m).trans (cube_le_succ_cube m)))⟩
 
 /-- **The threshold theorem for the unrotated surface-code memory under circuit-level depolarizing
 noise.** -/
 theorem surface_memory_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
+    ∃ D : ℕ, ∀ m ≥ D, ∃ d₀ : Fin (m + 2) × Fin (surfSched m).nZ → F2,
+      decodingError (circ (surfSched m) m) (detectors (surfSched m) m (zcol m 0))
           (faultModel (surfSched m) m) (memDem (surfSched m) m (zcol m 0)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))
             (star (cssZeroState (inputCSS (S := surfSched m) (T := m) ⊥))))
-          (depolWeight (surfSched m) m p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (depolWeight (surfSched m) m p) ≤ ε := by
   obtain ⟨D, hD⟩ := surface_memory_threshold hp0 hp hε
-  exact ⟨D, fun m hm => let ⟨d₀, o₀, h⟩ := hD m hm
-    ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
+  exact ⟨D, fun m hm => let ⟨d₀, h⟩ := hD m hm
+    ⟨d₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
 
 /-- **The threshold theorem for the unrotated surface-code `X`-memory under circuit-level
 depolarizing noise.** -/
 theorem surface_memoryX_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ m ≥ D, ∃ (d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circH (surfSched m).swap m)
-          (detectorsH (surfSched m).swap m (xrow m 0)) (faultModelH (surfSched m).swap m)
+    ∃ D : ℕ, ∀ m ≥ D, ∃ d₀ : Fin (m + 2) × Fin (surfSched m).swap.nZ → F2,
+      decodingError (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
+          (faultModelH (surfSched m).swap m)
           (dem (circH (surfSched m).swap m) (detectorsH (surfSched m).swap m (xrow m 0))
             (faultModelH (surfSched m).swap m)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))
             (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := m) ⊥))))
-          (depolWeight (surfSched m).swap m p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (depolWeight (surfSched m).swap m p) ≤ ε := by
   obtain ⟨D, hD⟩ := surface_memoryX_threshold hp0 hp hε
-  exact ⟨D, fun m hm => let ⟨d₀, o₀, h⟩ := hD m hm
-    ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
+  exact ⟨D, fun m hm => let ⟨d₀, h⟩ := hD m hm
+    ⟨d₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
 
 end SurfaceMemory

@@ -151,25 +151,24 @@ theorem xrow_hook (b : Fin (surfSched m).swap.nX) (k k' : Fin (surfSched m).swap
   rw [surfSched_sZ] at hi hj
   exact Fin.ext ((zAt_xrow_surfZ hi).symm.trans (zAt_xrow_surfZ hj))
 
-/-- **The circuit-level threshold theorem for the surface-code `X`-memory.** For every distance
-`m + 1` and every number `T + 1` of rounds, the standard `X`-memory experiment on the unrotated
-surface code (data in `|+⟩`, `T + 1` rounds of ancilla-based syndrome extraction with four `CNOT`s
-per check, transversal `X`-readout) under local stochastic circuit noise of strength
-`p < (2 e Δ)⁻²`, `Δ = memDelta 4 4 4`, decoded by any cluster-halving decoder of its circuit-level
-detector error model, outputs the ideal logical outcome up to total-variation error
-`|Mech| / (e Δ) · (2 e Δ √p)^(m + 1) / (1 - 2 e Δ √p)`. -/
+/-- **The circuit-level threshold theorem for the surface-code `X`-memory.** For every distance `m +
+1` and every number `T + 1` of rounds, the standard `X`-memory experiment on the unrotated surface
+code (data in `|+⟩`, `T + 1` rounds of ancilla-based syndrome extraction with four `CNOT`s per
+check, transversal `X`-readout) under local stochastic circuit noise of strength `p < (2 e Δ)⁻²`, `Δ
+= memDelta 4 4 4`, decoded by any cluster-halving decoder of its circuit-level detector error model,
+outputs the logical outcome of the noiseless circuit up to total-variation error `|Mech| / (e Δ) ·
+(2 e Δ √p)^(m + 1) / (1 - 2 e Δ √p)`. -/
 theorem surface_memoryX_decoded_tv_le (m T : ℕ)
     {dec : Decoder (dem (circH (surfSched m).swap T) (detectorsH (surfSched m).swap T (xrow m 0))
       (faultModelH (surfSched m).swap T))} (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).swap.nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (surfSched m).swap T)
-            (detectorsH (surfSched m).swap T (xrow m 0)) (faultModelH (surfSched m).swap T) dec d₀
+        decodingError (circH (surfSched m).swap T) (detectorsH (surfSched m).swap T (xrow m 0))
+            (faultModelH (surfSched m).swap T) dec d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥))
-              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /
@@ -182,17 +181,16 @@ theorem surface_memoryX_decoded_tv_le (m T : ℕ)
 /-- **The surface-code `X`-memory threshold with minimum-weight decoding** of the circuit-level
 detector error model. -/
 theorem surface_memoryX_minWeight_tv_le (m T : ℕ) :
-    ∃ (d₀ : Fin (T + 2) × Fin (surfSched m).swap.nZ → F2) (o₀ : Unit → F2),
+    ∃ d₀ : Fin (T + 2) × Fin (surfSched m).swap.nZ → F2,
       ∀ {w : Finset (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 T) → ℝ} {p : ℝ},
         IsLocalStochastic w (fun _ => p) →
         0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-        tvDist (mixedDecodedOutLaw (circH (surfSched m).swap T)
-            (detectorsH (surfSched m).swap T (xrow m 0)) (faultModelH (surfSched m).swap T)
+        decodingError (circH (surfSched m).swap T) (detectorsH (surfSched m).swap T (xrow m 0))
+            (faultModelH (surfSched m).swap T)
             (dem (circH (surfSched m).swap T) (detectorsH (surfSched m).swap T (xrow m 0))
               (faultModelH (surfSched m).swap T)).minWeightDecoder d₀
             (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥))
-              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥)))) w)
-            (liftIdeal (delta o₀)) ≤
+              (star (cssZeroState (inputHCSS (S := (surfSched m).swap) (T := T) ⊥)))) w ≤
           (Fintype.card (Mech (SQ m) (surfSched m).swap.nX (surfSched m).swap.nZ 4 T) : ℝ) /
               (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
             (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ (m + 1) /

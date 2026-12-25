@@ -70,32 +70,30 @@ surface code of distance `d` with minimum-weight decoding fails with probability
 as `d → ∞`, when every location is depolarized with probability `p`. -/
 theorem rotated_memory_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
+    ∃ D : ℕ, ∀ d ≥ D, ∃ d₀ : Fin (d + 2) × Fin (rotSched d).nZ → F2,
+      decodingError (circ (rotSched d) d) (detectors (rotSched d) d (zrow d 0))
           (faultModel (rotSched d) d) (memDem (rotSched d) d (zrow d 0)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))
             (star (cssZeroState (inputCSS (S := rotSched d) (T := d) ⊥))))
-          (depolWeight (rotSched d) d p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (depolWeight (rotSched d) d p) ≤ ε := by
   obtain ⟨D, hD⟩ := rotated_memory_threshold hp0 hp hε
-  exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
-    ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
+  exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
+    ⟨d₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
 
 /-- **The threshold theorem for the rotated surface-code `X`-memory under circuit-level
 depolarizing noise.** -/
 theorem rotated_memoryX_threshold_depol {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹) {ε : ℝ} (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d ≥ D, ∃ (d₀ : Fin (d + 2) × Fin (rotSched d).swap.nZ → F2) (o₀ : Unit → F2),
-      tvDist (mixedDecodedOutLaw (circH (rotSched d).swap d)
-          (detectorsH (rotSched d).swap d (xcol d 0)) (faultModelH (rotSched d).swap d)
+    ∃ D : ℕ, ∀ d ≥ D, ∃ d₀ : Fin (d + 2) × Fin (rotSched d).swap.nZ → F2,
+      decodingError (circH (rotSched d).swap d) (detectorsH (rotSched d).swap d (xcol d 0))
+          (faultModelH (rotSched d).swap d)
           (dem (circH (rotSched d).swap d) (detectorsH (rotSched d).swap d (xcol d 0))
             (faultModelH (rotSched d).swap d)).minWeightDecoder d₀
           (Matrix.vecMulVec (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := d) ⊥))
             (star (cssZeroState (inputHCSS (S := (rotSched d).swap) (T := d) ⊥))))
-          (depolWeight (rotSched d).swap d p))
-          (liftIdeal (delta o₀)) ≤ ε := by
+          (depolWeight (rotSched d).swap d p) ≤ ε := by
   obtain ⟨D, hD⟩ := rotated_memoryX_threshold hp0 hp hε
-  exact ⟨D, fun d hd => let ⟨d₀, o₀, h⟩ := hD d hd
-    ⟨d₀, o₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
+  exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
+    ⟨d₀, h (isLocalStochastic_depolWeight hp0 (hp.le.trans threshold_le_one))⟩⟩
 
 end RotatedMemory
