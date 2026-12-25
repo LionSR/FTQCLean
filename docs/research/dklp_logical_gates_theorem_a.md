@@ -456,6 +456,8 @@ The gate is a part of step 0. So a round still has 22 steps, each an ideal opera
 
 ## Part 6. A plan for Lean: Hamiltonian noise for two blocks with CNOT gates
 
+**Done:** `cnot_hamiltonian_threshold` in `CnotHamiltonian.lean`, with the general register of `Register.lean`.
+
 **Status, 2026-12-25.** A plan, written in 30 minutes. Nothing in Lean, not refereed.
 
 ### 6.1 The statement
