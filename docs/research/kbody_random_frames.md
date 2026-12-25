@@ -132,3 +132,39 @@ coefficient of `z_U` in `∏ h_i`. So the left side is a weighted count of even 
 * The spanning-tree peeling of Wick diagrams gives a bound only with mixed norms: site strengths
   `max_x ∑_{B∋x} c_B`, an absolute-type quantity, at branching factors. So the pure `ρ_d` form
   needs a genuinely new argument, a hypergraph analogue of `haf² ≤ perm`.
+
+### 6.1 The case `d = 2`: partial proof (paper)
+
+**Setting.** Take homogeneous quadratic fields `h_i = ∑_{x<y} c_i(x,y) z_x z_y` with `c ≥ 0`. Let
+`M_i` be the symmetric coefficient matrix, with zero diagonal. Linear parts are handled as in
+`d = 1`.
+
+1. **Gaussian comparison.** `E ∏ h_i² ≤ E ∏ (g^T M_i g / 2)²` for standard Gaussians `g`. This
+   holds because Rademacher monomial moments are `≤` Gaussian ones and all coefficients are
+   `≥ 0`.
+2. **Cumulant expansion.** The joint cumulants of Gaussian quadratic forms are
+   `κ(Q_1, …, Q_k) = 2^{k−1} ∑_{cyclic orders} tr(M_{i_1} ⋯ M_{i_k})`. Hence, writing the `n`
+   squares as `2n` factors (each `i` twice),
+   `E ∏_{j=1}^{2n} Q_j ≤ 2^{2n} ∑_{σ} ∏_{cycles (j_1…j_k) of σ} tr(M_{j_1} ⋯ M_{j_k})`,
+   where `σ` runs over the permutations of the `2n` factors without fixed points. A fixed point
+   would be `tr M = 0`.
+3. **Even cycles.** `tr(M_1 ⋯ M_k) ≤ ∏_t O_{t,t+1}^{1/2}`. Proof:
+   * Hölder gives `tr ≤ ∏ ‖M_{2t−1} M_{2t}‖_{S_{k/2}}` for one pairing and the same for the shifted
+     pairing.
+   * Take the geometric mean of the two bounds.
+   * For nonnegative matrices, `‖A‖_{S_p} ≤ ‖A‖_{S_1} ≤ ∑_{xy} A_{xy}`.
+   * The entry sum of `M_s M_t` is `≤ O_{st}`.
+
+   Odd cycles need an extra Cauchy–Schwarz step; I have not checked a clean form.
+4. **Consequence, if odd cycles obey the same bound.** `E ∏ h_i² ≤ 2^{2n} perm(√O)_{2n×2n}`, where
+   `√O` is taken entrywise. That gives `E ∏ h_i² ≤ (4 ρ̂)^{2n}` with
+   `ρ̂ = max_i ∑_j O_{ij}^{1/2}`.
+
+**Gap.** `ρ̂² ≥ ρ`. The square root of the overlap appears **inside** the row sum, because the
+cycle-cover sum is already permanent-like. For `d = 1` the object is a hafnian, and
+`haf² ≤ perm` supplies the square root outside.
+* So steps 1–4 give the moment lemma with `ρ̂²`, a slightly stronger summability condition:
+  `∑_j √O_{ij}` bounded instead of `∑_j O_{ij}`. With a constant `C_2 = 16`, not growing with `n`.
+* The pure `ρ_2` form still needs a hafnian-type square root at the level of cycle covers. Open.
+* Physically, for power-law couplings `√O_{ij}` decays like the square root of the overlap. The
+  `ρ̂` condition is then intermediate between absolute and square summability.
