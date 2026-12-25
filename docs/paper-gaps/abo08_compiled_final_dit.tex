@@ -1,6 +1,15 @@
-\section{Replacing the extra ideal dit syndrome with a compiled extraction}
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Replacing the extra ideal dit syndrome with a compiled extraction}
+\author{}
+\date{}
+\begin{document}
+\maketitle
 \gapnote{scope-restriction}{open}
 
+\section{Replacing the extra ideal dit syndrome with a compiled extraction}
 The active dit-SUM construction in \texttt{abo08\_dit\_sum\_complete\_instrument}
 uses a terminal ideal dit-syndrome branch. This slice replaces that last map
 with \texttt{CompiledRecoveryAttachment.ditRun}, applied after the
@@ -142,3 +151,5 @@ preparation, a noisy phase half or the recursive good-rectangle
 obligation in Section~7.5. The union margin bounds all labels
 permitted at the wire; it is not asserted to be necessary for every
 specific replacement or bank.
+
+\end{document}

@@ -10,19 +10,19 @@ each note with the library, mostly without the text of the journal version.
 
 ## [abo08_active_forward_fourier](paper-gaps/abo08_active_forward_fourier.tex)
 
-*scope-restriction.* abo08_active_forward_fourier
+*scope-restriction.* Aharonov--Ben-Or: Forward replacement under joint phase headroom
 
 Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `RecoveryFaultLocations.PhaseFault.recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
 
 ## [abo08_active_fourier](paper-gaps/abo08_active_fourier.tex)
 
-*scope-restriction.* abo08_active_fourier
+*scope-restriction.* Aharonov--Ben-Or: A replaced active data Fourier factor in a fresh correction pair
 
 Proved so far: `FactoryFreshFourierFault.forwardReplacement_recovered`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
 
 ## [abo08_active_selection_effect](paper-gaps/abo08_active_selection_effect.tex)
 
-*scope-restriction.* abo08_active_selection_effect
+*scope-restriction.* Aharonov--Ben-Or: Active selection-gate normalization
 
 Proved so far: `FactorySelectionInstrument.selectionPrefix_branch`, `Thirteen.theorem12_polynomial`.
 
@@ -58,31 +58,31 @@ Proved so far: `CSSMachine.DoublyEvenCode.gate_procedure`, `CSSMachine.DoublyEve
 
 ## [abo08_clean_ket_recovery](paper-gaps/abo08_clean_ket_recovery.tex)
 
-*scope-restriction.* abo08_clean_ket_recovery
+*scope-restriction.* Aharonov--Ben-Or: Checked statement
 
 Proved so far: `RecoveryFaultSets.cleanWeylKet_stitchedGoodSpan`, `RecoveryFaultSets.stitchedGoodSpan_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_clean_logical_preservation](paper-gaps/abo08_clean_logical_preservation.tex)
 
-*scope-restriction.* abo08_clean_logical_preservation
+*scope-restriction.* Aharonov--Ben-Or: Logical preservation in clean native correction
 
 Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.repair_procedure`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_clean_native_report_trace](paper-gaps/abo08_clean_native_report_trace.tex)
 
-*scope-restriction.* abo08_clean_native_report_trace
+*scope-restriction.* Aharonov--Ben-Or: Clean physical report workspace and reserve trace
 
 Proved so far: `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_clean_native_reserve](paper-gaps/abo08_clean_native_reserve.tex)
 
-*scope-restriction.* abo08_clean_native_reserve
+*scope-restriction.* Aharonov--Ben-Or: Clean raw reports: the data and reserve ports
 
 Proved so far: `CleanNativeReserve.native_raw_wireAction`, `CleanNativeReportTrace.native_report_trace`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 
 ## [abo08_clean_phase_range](paper-gaps/abo08_clean_phase_range.tex)
 
-*scope-restriction.* abo08_clean_phase_range
+*scope-restriction.* Aharonov--Ben-Or: Arbitrary-input code range of the clean complementary half
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `Network.ComputationCode.PolynomialBase.recovery_range`.
 
@@ -94,13 +94,13 @@ Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlock
 
 ## [abo08_clean_recovery_isometry](paper-gaps/abo08_clean_recovery_isometry.tex)
 
-*scope-restriction.* abo08_clean_recovery_isometry
+*scope-restriction.* Aharonov--Ben-Or: Checked statement
 
 Proved so far: `RecoveryFaultSets.cleanWeylKet_stitched_jointPair`, `RecoveryFaultSets.goodHistory_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_clean_weyl_preservation](paper-gaps/abo08_clean_weyl_preservation.tex)
 
-*scope-restriction.* abo08_clean_weyl_preservation
+*scope-restriction.* Aharonov--Ben-Or: Fixed incoming Weyl errors in the native clean recovery
 
 Proved so far: `CleanWeylPreservation.sum_twoPhysicalHalves_correct_weyl`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
@@ -112,13 +112,13 @@ Proved so far: `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.Polynom
 
 ## [abo08_coherent_marked_transport](paper-gaps/abo08_coherent_marked_transport.tex)
 
-*scope-restriction.* abo08_coherent_marked_transport
+*scope-restriction.* Aharonov--Ben-Or: Coherent one-site target errors through both correction halves
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialFrame.repair_moves`.
 
 ## [abo08_coherent_record_fiber](paper-gaps/abo08_coherent_record_fiber.tex)
 
-*scope-restriction.* abo08_coherent_record_fiber
+*scope-restriction.* Aharonov--Ben-Or: Checked statement
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
 
@@ -130,19 +130,19 @@ Proved so far: `SignedClock.signed_bad_at_depth`, `Network.ComputationCode.Corre
 
 ## [abo08_coherent_two_half_records](paper-gaps/abo08_coherent_two_half_records.tex)
 
-*scope-restriction.* abo08_coherent_two_half_records
+*scope-restriction.* Aharonov--Ben-Or: Checked statement
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`.
 
 ## [abo08_compiled_final_dit](paper-gaps/abo08_compiled_final_dit.tex)
 
-*scope-restriction.* abo08_compiled_final_dit
+*scope-restriction.* Aharonov--Ben-Or: Replacing the extra ideal dit syndrome with a compiled extraction
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
 
 ## [abo08_compiled_initializer_correction](paper-gaps/abo08_compiled_initializer_correction.tex)
 
-*scope-restriction.* abo08_compiled_initializer_correction
+*scope-restriction.* Aharonov--Ben-Or: A clean compiled correction after a replaced factory initializer
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
@@ -202,7 +202,7 @@ Proved so far: `Network.ComputationCode.spread_not_stepwise`, `Network.Computati
 
 ## [abo08_copy_initializer_effect](paper-gaps/abo08_copy_initializer_effect.tex)
 
-*scope-restriction.* abo08_copy_initializer_effect
+*scope-restriction.* Aharonov--Ben-Or: Resident copy initialization before the first SUM
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
@@ -220,7 +220,7 @@ Proved so far: `FTQCLean.OrderedFactoryWitnesses.failure_mass_le_geometric`, `Ne
 
 ## [abo08_dit_sum_complete_instrument](paper-gaps/abo08_dit_sum_complete_instrument.tex)
 
-*scope-restriction.* abo08_dit_sum_complete_instrument
+*scope-restriction.* Aharonov--Ben-Or: Complete instrument at the active dit-extraction SUM
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
@@ -238,7 +238,7 @@ Proved so far: `Register.decode_resetSites_of_retainedMarginal`, `Network.Comput
 
 ## [abo08_exact_marked_target](paper-gaps/abo08_exact_marked_target.tex)
 
-*scope-restriction.* abo08_exact_marked_target
+*scope-restriction.* Aharonov--Ben-Or: Exact raw cosets for a Weyl disturbance of one supplied target
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
@@ -250,7 +250,7 @@ Proved so far: `RecoveryFaultSets.stitched_polynomial_extraction_tails`, `TwoBlo
 
 ## [abo08_extraction_record_coefficients](paper-gaps/abo08_extraction_record_coefficients.tex)
 
-*scope-restriction.* abo08_extraction_record_coefficients
+*scope-restriction.* Aharonov--Ben-Or: Checked statement
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
 
@@ -274,7 +274,7 @@ Proved so far: `FifthAcceptance.accepted_with_prepared_fifth`, `PreparedFactory.
 
 ## [abo08_final_extraction_sum_guard](paper-gaps/abo08_final_extraction_sum_guard.tex)
 
-*scope-restriction.* abo08_final_extraction_sum_guard
+*scope-restriction.* Aharonov--Ben-Or: Final extraction SUM and the off-code decoder guard
 
 Proved so far: `FactoryActivePhaseExtraction.native_phaseReplacement_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
 
@@ -310,13 +310,13 @@ Proved so far: `coarseWeight_localStochastic`, `Thirteen.theorem12_polynomial`, 
 
 ## [abo08_initializer_handoff](paper-gaps/abo08_initializer_handoff.tex)
 
-*scope-restriction.* abo08_initializer_handoff
+*scope-restriction.* Aharonov--Ben-Or: Recorded handoff for a physical initializer replacement
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_internal_tail_wait](paper-gaps/abo08_internal_tail_wait.tex)
 
-*scope-restriction.* abo08_internal_tail_wait
+*scope-restriction.* Aharonov--Ben-Or: Internal quantum idles in private feedback and terminal use
 
 Proved so far: `RecoveryInternalTailWait.recovered`, `RecoveryInternalTailWait.transported_supported`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`.
 
@@ -340,7 +340,7 @@ Proved so far: `PreparedFactory.factoryWithPredicateLocation_accepted`, `Factory
 
 ## [abo08_marked_factory_target](paper-gaps/abo08_marked_factory_target.tex)
 
-*scope-restriction.* abo08_marked_factory_target
+*scope-restriction.* Aharonov--Ben-Or: A recorded factory output as a target of another block
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
@@ -352,91 +352,91 @@ Proved so far: `KrausFamily.leadingCorrection_clean_witness`, `Network.Computati
 
 ## [abo08_multicopy_coherence](paper-gaps/abo08_multicopy_coherence.tex)
 
-*scope-restriction.* abo08_multicopy_coherence
+*scope-restriction.* Aharonov--Ben-Or: Simultaneous target Weyls and interference at fixed raw reports
 
 Proved so far: `RecoveryMultiTargetWeyl.selected_cosets`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_native_decoded_effect](paper-gaps/abo08_native_decoded_effect.tex)
 
-*scope-restriction.* abo08_native_decoded_effect
+*scope-restriction.* Aharonov--Ben-Or: Preserving each report through the ideal decoder
 
 Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`, `ComputationCode.Definition20.theorem12_13_selected`.
 
 ## [abo08_native_pair_budget](paper-gaps/abo08_native_pair_budget.tex)
 
-*scope-restriction.* abo08_native_pair_budget
+*scope-restriction.* Aharonov--Ben-Or: One faulty initializer is not two faulty target words (\S4.10--4.13)
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_native_recovery_ledger](paper-gaps/abo08_native_recovery_ledger.tex)
 
-*scope-restriction.* abo08_native_recovery_ledger
+*scope-restriction.* Aharonov--Ben-Or: Native occurrence ledger for the polynomial-code correction pair
 
 Proved so far: `NativeCleanStack.continuedLiveOperator_decoded_of_subdraw`, `RecoveryFaultSets.nativeHistory_masks_eq`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
 ## [abo08_native_target_pair](paper-gaps/abo08_native_target_pair.tex)
 
-*scope-restriction.* abo08_native_target_pair
+*scope-restriction.* Aharonov--Ben-Or: Distinct native factory outputs at the addressed dit input
 
 Proved so far: `RecoveryPairWeylBank.selected_weyl_sum`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_native_terminal_normalization](paper-gaps/abo08_native_terminal_normalization.tex)
 
-*scope-restriction.* abo08_native_terminal_normalization
+*scope-restriction.* Aharonov--Ben-Or: Normalization of the native terminal fault family
 
 Proved so far: `terminalFault_zero`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_occurrence_mask_probability](paper-gaps/abo08_occurrence_mask_probability.tex)
 
-*scope-restriction.* abo08_occurrence_mask_probability
+*scope-restriction.* Aharonov--Ben-Or: Probability of the independently sampled recovery footprint
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
 
 ## [abo08_owned_recovery_output](paper-gaps/abo08_owned_recovery_output.tex)
 
-*scope-restriction.* abo08_owned_recovery_output
+*scope-restriction.* Aharonov--Ben-Or: Section 7: owned physical recovery and the unconditional output
 
 Proved so far: `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_event`, `RecoveryFaultSets.OwnedRecoveryInstrument.recovered_traceNorm_le_budget`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
 
 ## [abo08_owned_recovery_reduction](paper-gaps/abo08_owned_recovery_reduction.tex)
 
-*scope-restriction.* abo08_owned_recovery_reduction
+*scope-restriction.* Aharonov--Ben-Or: Section 7: owned recovery occurrences and the promoted stochastic law
 
 Proved so far: `RecoveryFaultSets.OwnedRecovery.localStochastic`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
 
 ## [abo08_paired_draw_budget](paper-gaps/abo08_paired_draw_budget.tex)
 
-*scope-restriction.* abo08_paired_draw_budget
+*scope-restriction.* Aharonov--Ben-Or: Draw-dependent handoff into the next recovery
 
 Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_paired_noisy_handoff](paper-gaps/abo08_paired_noisy_handoff.tex)
 
-*scope-restriction.* abo08_paired_noisy_handoff
+*scope-restriction.* Aharonov--Ben-Or: Paired noisy outgoing recovery (section 7)
 
 Proved so far: `TwoBlockSumBoundary.pipeGood_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_paired_occurrence_bound](paper-gaps/abo08_paired_occurrence_bound.tex)
 
-*scope-restriction.* abo08_paired_occurrence_bound
+*scope-restriction.* Aharonov--Ben-Or: Microscopic fault order of the paired handoff
 
 Proved so far: `TwoBlockSumBoundary.pipe_earlyColumns_card_le`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_paired_output](paper-gaps/abo08_paired_output.tex)
 
-*scope-restriction.* abo08_paired_output
+*scope-restriction.* Aharonov--Ben-Or: Section 7: sum the complete physical two-block output
 
 Proved so far: `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`.
 
 ## [abo08_paired_owned_clock](paper-gaps/abo08_paired_owned_clock.tex)
 
-*scope-restriction.* abo08_paired_owned_clock
+*scope-restriction.* Aharonov--Ben-Or: Section 7: one fault clock for two input corrections and SUM
 
 Proved so far: `TwoBlockSumBoundary.pairedBad_iff_witness`, `TwoBlockSumBoundary.nativePairedOutput_traceNorm_le_witness`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_paired_recovery_boundary](paper-gaps/abo08_paired_recovery_boundary.tex)
 
-*scope-restriction.* abo08_paired_recovery_boundary
+*scope-restriction.* Aharonov--Ben-Or: Section 7: two selected input recoveries before a physical SUM
 
 Proved so far: `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
@@ -454,7 +454,7 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 ## [abo08_paired_terminal_recovery](paper-gaps/abo08_paired_terminal_recovery.tex)
 
-*scope-restriction.* abo08_paired_terminal_recovery
+*scope-restriction.* Aharonov--Ben-Or: Section 7: clean terminal recovery of both SUM outputs
 
 Proved so far: `TwoBlockSumBoundary.history_then_cleanTerminals`, `TwoBlockSumBoundary.PolynomialFrame.protectedSUM_channel`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
@@ -466,13 +466,13 @@ Proved so far: `PolynomialMachine.verified_source`, `PolynomialFrame.repair_proc
 
 ## [abo08_phase_sum_complete_instrument](paper-gaps/abo08_phase_sum_complete_instrument.tex)
 
-*scope-restriction.* abo08_phase_sum_complete_instrument
+*scope-restriction.* Aharonov--Ben-Or: Complete instrument at a replaced phase-extraction SUM
 
 Proved so far: `FactoryPhaseSUMCompleteness.nativePhaseSUM_referenceTP`, `FactoryPhaseSUMCompleteness.nativePhaseSUM_logicalEntry`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_physical_outcome_normalization](paper-gaps/abo08_physical_outcome_normalization.tex)
 
-*scope-restriction.* abo08_physical_outcome_normalization
+*scope-restriction.* Aharonov--Ben-Or: The normalization at the two physical recovery halves
 
 Proved so far: `RecoveryFaultSets.twoHalf_report_kraus_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
@@ -502,7 +502,7 @@ Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialFrame.repair_moves
 
 ## [abo08_private_workspace_initializer](paper-gaps/abo08_private_workspace_initializer.tex)
 
-*scope-restriction.* abo08_private_workspace_initializer
+*scope-restriction.* Aharonov--Ben-Or: The private final-predicate register at its actual birth
 
 Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_source`, `Thirteen.theorem12_polynomial`.
 
@@ -520,19 +520,19 @@ Proved so far: `RecoveryCosetReserve.accepted_nonzero_residual_bound`, `TwoBlock
 
 ## [abo08_recorded_continuation](paper-gaps/abo08_recorded_continuation.tex)
 
-*scope-restriction.* abo08_recorded_continuation
+*scope-restriction.* Aharonov--Ben-Or: Coherent continuation of one native recovery-target fault
 
 Proved so far: `FTQCLean.CoherentRecordedTail.output_eq_partialTrace`, `FactorySingleTargetBudget.polynomialPrefix_tail`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
 ## [abo08_recorded_factory_instrument](paper-gaps/abo08_recorded_factory_instrument.tex)
 
-*scope-restriction.* abo08_recorded_factory_instrument
+*scope-restriction.* Aharonov--Ben-Or: Recorded factory instrument at the terminal boundary
 
 Proved so far: `terminalFault_zero`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_recorded_rectangle_reduction](paper-gaps/abo08_recorded_rectangle_reduction.tex)
 
-*scope-restriction.* abo08_recorded_rectangle_reduction
+*scope-restriction.* Aharonov--Ben-Or: Record-dependent contraction of a shared physical fault law
 
 Proved so far: `FTQCLean.FaultRecordLaw.pushJoint_localStochastic_of_owned`, `Network.ComputationCode.Corrects.levelReduces`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12`.
 
@@ -550,7 +550,7 @@ Proved so far: `PolynomialFrame.repair_procedure`, `PolynomialMachine.verified_s
 
 ## [abo08_recovery_output_error](paper-gaps/abo08_recovery_output_error.tex)
 
-*scope-restriction.* abo08_recovery_output_error
+*scope-restriction.* Aharonov--Ben-Or: Section 7: trace error of unconditional physical recovery
 
 Proved so far: `RecoveryFaultSets.stochasticRecovery_traceNorm_le`, `Network.ComputationCode.Corrects.coherent_error`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
@@ -574,19 +574,19 @@ Proved so far: `Code422.ErasureCircuit.leadingRecovery`, `ComputationCode.Correc
 
 ## [abo08_scratch_initializer_effect](paper-gaps/abo08_scratch_initializer_effect.tex)
 
-*scope-restriction.* abo08_scratch_initializer_effect
+*scope-restriction.* Aharonov--Ben-Or: A faulty birth inside the selection implementation
 
 Proved so far: `FactoryScratchInstrument.scratchPrefix_branch`, `PolynomialFrame.repair_procedure`, `Thirteen.theorem12_polynomial`.
 
 ## [abo08_shared_paired_handoff](paper-gaps/abo08_shared_paired_handoff.tex)
 
-*scope-restriction.* abo08_shared_paired_handoff
+*scope-restriction.* Aharonov--Ben-Or: Two consecutive native SUM handoffs with an overlap
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `Network.ComputationCode.Corrects.levelReduces`.
 
 ## [abo08_shifted_extraction_banks](paper-gaps/abo08_shifted_extraction_banks.tex)
 
-*scope-restriction.* abo08_shifted_extraction_banks
+*scope-restriction.* Aharonov--Ben-Or: What is checked
 
 Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_confines`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`.
 
@@ -604,19 +604,19 @@ Proved so far: `published_budget_not_sufficient`, `ComputationCode.Definition20.
 
 ## [abo08_stochastic_pattern_mass](paper-gaps/abo08_stochastic_pattern_mass.tex)
 
-*scope-restriction.* abo08_stochastic_pattern_mass
+*scope-restriction.* Aharonov--Ben-Or: Conditional mass of an actual stochastic location pattern
 
 Proved so far: `RecoveryFaultSets.physicalPattern_event_jointPair`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
 ## [abo08_terminal_data_budget](paper-gaps/abo08_terminal_data_budget.tex)
 
-*scope-restriction.* abo08_terminal_data_budget
+*scope-restriction.* Aharonov--Ben-Or: The asymmetric budget at a final data-only location
 
 Proved so far: `FactoryTerminalWeylBudget.native_terminal_referenceOnly`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`.
 
 ## [abo08_two_block_sum_boundary](paper-gaps/abo08_two_block_sum_boundary.tex)
 
-*scope-restriction.* abo08_two_block_sum_boundary
+*scope-restriction.* Aharonov--Ben-Or: Section 7: two-block SUM handoff before terminal correction
 
 Proved so far: `TwoBlockSumBoundary.History.mem_handoff`, `TwoBlockSumBoundary.history_localResponses_encodedHandoff`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.gate_procedure`.
 
@@ -640,7 +640,7 @@ Proved so far: `PreparedFactory.factoryWithCouplingCell_accepted`, `FactoryNativ
 
 ## [abo08_weighted_good_recovery](paper-gaps/abo08_weighted_good_recovery.tex)
 
-*scope-restriction.* abo08_weighted_good_recovery
+*scope-restriction.* Aharonov--Ben-Or: Physical logical output on the stochastic good event
 
 Proved so far: `RecoveryFaultSets.stochasticGoodRecovery_traceEntry`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 

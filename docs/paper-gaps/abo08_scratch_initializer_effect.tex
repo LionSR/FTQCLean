@@ -1,8 +1,17 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: A faulty birth inside the selection implementation}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
 % Source-map fragment for Aharonov--Ben-Or, SIAM J. Comput.
 % DOI 10.1137/S0097539799359385.
 \section{A faulty birth inside the selection implementation}
-\gapnote{scope-restriction}{open}
-
 The elementary swap implementation of the verifier's selection
 (related to published \S4.10) allocates one zero-valued scratch dit at
 each coordinate.  Faulting its birth is a replacement of a preparation,
@@ -50,3 +59,5 @@ effect for each actual report.  The selected column then satisfies
 the dit-target Reed--Solomon syndrome error-space bound.  This is
 not a claim that the dit syndrome word is decoded by the phase-half
 label adjoint, nor does it permit a second fault at the rotation.
+
+\end{document}

@@ -1,8 +1,17 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\input{command}
+\title{Aharonov--Ben-Or: Section 7: sum the native Kraus outcomes at the two-block SUM}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
 % Source: Aharonov--Ben-Or, SIAM J. Comput., DOI 10.1137/S0097539799359385.
 \subsection{Section 7: sum the native Kraus outcomes at the two-block SUM}
 \label{gap:abo-paired-sum-instrument}
-\gapnote{scope-restriction}{open}
-
 \texttt{nativeSUMHistory} runs the full chronological addressed list for
 every Kraus choice. Its marked footprint is the projection onto physical
 columns, independent of the chosen operators, including zero-probability
@@ -529,3 +538,5 @@ records differ precisely when the control-shift parity inserted
 between the Toffolis is odd. This basis result does not yet analyze
 coherent Z phases, record erasure, acceptance or factory delivery,
 or count faults in the full noisy polynomial circuit.
+
+\end{document}
