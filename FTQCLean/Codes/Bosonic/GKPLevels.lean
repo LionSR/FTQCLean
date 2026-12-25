@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 For a GKP code with stabilizer lattice `L` the index `[L^⊥ : L]` is the order of the group of
 logical Pauli operators, which for a code space of dimension `d` is `d²`
-(arXiv:quant-ph/0008040v3, §V; arXiv:2109.14645v2, eq. (18) and Theorem 1). Here we show,
+(arXiv:quant-ph/0008040v3, §VI; arXiv:2109.14645v3, eq. (33)). Here we show,
 for the lattice alone, that the index is always a perfect square, and define the number of
 logical levels `d` as its square root; `d = |det M|` for the generator matrix `M`.
 
@@ -123,7 +123,7 @@ theorem relIndex_isSquare :
   exact ⟨k.natAbs, by rw [hk, Int.natAbs_mul]⟩
 
 /-- The number `d` of logical levels of a GKP code: the square root of `[L^⊥ : L]`
-(arXiv:2109.14645v2, eq. (18)). -/
+(arXiv:2109.14645v3, eq. (33)). -/
 noncomputable def numLevels : ℕ :=
   Nat.sqrt ((C.carrier.toAddSubgroup).relIndex (symplecticDual C.carrier).toAddSubgroup)
 
@@ -134,7 +134,7 @@ theorem numLevels_sq :
   obtain ⟨k, hk⟩ := C.relIndex_isSquare
   rw [numLevels, hk, Nat.sqrt_eq, sq]
 
-/-- The number of logical levels is `|det M|` (arXiv:2109.14645v2, eq. (18)). -/
+/-- The number of logical levels is `|det M|` (arXiv:2109.14645v3, eq. (33)). -/
 theorem numLevels_eq_abs_det : (C.numLevels : ℝ) = |C.gen.det| := by
   have h : ((C.numLevels : ℝ)) ^ 2 = |C.gen.det| ^ 2 := by
     rw [sq_abs, ← C.relIndex_eq_det_sq, ← numLevels_sq]

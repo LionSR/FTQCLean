@@ -10,14 +10,14 @@ import FTQCLean.Quantum.Code.Conditions
 # Binomial codes correct photon loss
 
 The binomial code with parameters `N, S` (Michael, Silveri, Brierley, Albert, Salmilehto, Jiang,
-Girvin, arXiv:1602.00008v2, eq. (1)) encodes a qubit in one bosonic mode with codewords
+Girvin, arXiv:1602.00008v3, eq. (7)) encodes a qubit in one bosonic mode with codewords
 
 `|W_{0/1}⟩ = ∑_{p even/odd, 0 ≤ p ≤ N+1} √(C(N+1, p) / 2^N) |p (S+1)⟩`.
 
 Its photon numbers are multiples of the spacing `S + 1`, and at most `(N+1)(S+1)`, so the code
 lives in the Fock space with at most `(N+1)(S+1)` photons. We prove that the code corrects the
 loss of up to `L` photons, the error set `{1, a, a², …, a^L}`, whenever `L ≤ S` and `L ≤ N`
-(arXiv:1602.00008v2, §II, the case `G = D = 0`): the Knill–Laflamme conditions
+(arXiv:1602.00008v3, §II, the case `G = D = 0`): the Knill–Laflamme conditions
 `⟨W_i| (a†)^ℓ a^{ℓ'} |W_j⟩ = c_ℓ δ_{ℓ ℓ'} δ_{i j}` hold.
 
 * For `ℓ ≠ ℓ'` the two states `a^ℓ |W_i⟩` and `a^{ℓ'} |W_j⟩` are supported on photon numbers
@@ -28,7 +28,7 @@ loss of up to `L` photons, the error set `{1, a, a², …, a^L}`, whenever `L �
   (here `ℓ ≤ N` is used).
 
 The smallest instance, `N = S = L = 1`, is the code `|W_0⟩ = (|0⟩ + |4⟩)/√2`, `|W_1⟩ = |2⟩`
-(arXiv:1602.00008v2, eq. (3)).
+(arXiv:1602.00008v3, eq. (2)).
 
 ## Main definitions
 
@@ -60,7 +60,7 @@ noncomputable def amp (i : ℕ) (n : ℕ) : ℝ :=
   if (S + 1) ∣ n ∧ n / (S + 1) ≤ N + 1 ∧ (n / (S + 1)) % 2 = i then
     Real.sqrt (((N + 1).choose (n / (S + 1)) : ℝ) / 2 ^ N) else 0
 
-/-- The codeword `|W_i⟩` of the binomial code (arXiv:1602.00008v2, eq. (1)). -/
+/-- The codeword `|W_i⟩` of the binomial code (arXiv:1602.00008v3, eq. (7)). -/
 noncomputable def word (i : Fin 2) : Fin (dim N S) → ℂ := fun m => (amp N S i m : ℂ)
 
 /-- The binomial code: the span of its two codewords. -/
@@ -253,7 +253,7 @@ theorem word_orthonormal (i j : Fin 2) :
   split_ifs <;> simp
 
 /-- **Binomial codes correct photon loss.** For `L ≤ S` and `L ≤ N`, the binomial code corrects
-the loss of up to `L` photons, the error set `{a^ℓ : ℓ ≤ L}` (arXiv:1602.00008v2, §II). -/
+the loss of up to `L` photons, the error set `{a^ℓ : ℓ ≤ L}` (arXiv:1602.00008v3, §II). -/
 theorem corrects_loss (L : ℕ) (hLS : L ≤ S) (hLN : L ≤ N) :
     QCode.Corrects (code N S) {E | ∃ ℓ ≤ L, E = lossOp (dim N S) ℓ} := by
   unfold code
@@ -284,21 +284,21 @@ theorem corrects_annihilation_pow (L : ℕ) (hLS : L ≤ S) (hLN : L ≤ N) :
 
 /-! ### The kitten code `N = S = 1` -/
 
-/-- The kitten code's `|W_0⟩ = (|0⟩ + |4⟩)/√2` (arXiv:1602.00008v2, eq. (3)). -/
+/-- The kitten code's `|W_0⟩ = (|0⟩ + |4⟩)/√2` (arXiv:1602.00008v3, eq. (2)). -/
 theorem kitten_word_zero :
     word 1 1 0 = fun m : Fin (dim 1 1) =>
       if (m : ℕ) = 0 ∨ (m : ℕ) = 4 then ((Real.sqrt 2)⁻¹ : ℂ) else 0 := by
   funext m
   fin_cases m <;> simp [word, amp, Real.sqrt_inv]
 
-/-- The kitten code's `|W_1⟩ = |2⟩` (arXiv:1602.00008v2, eq. (3)). -/
+/-- The kitten code's `|W_1⟩ = |2⟩` (arXiv:1602.00008v3, eq. (2)). -/
 theorem kitten_word_one :
     word 1 1 1 = fun m : Fin (dim 1 1) => if (m : ℕ) = 2 then (1 : ℂ) else 0 := by
   funext m
   fin_cases m <;> simp [word, amp]
 
 /-- The kitten code corrects a single photon loss: the error set `{1, a}`
-(arXiv:1602.00008v2, eq. (3)). -/
+(arXiv:1602.00008v3, eq. (2)). -/
 theorem kitten_corrects :
     QCode.Corrects (code 1 1) {E | E = 1 ∨ E = annihilation (dim 1 1)} := by
   convert corrects_annihilation_pow 1 1 1 le_rfl le_rfl using 2

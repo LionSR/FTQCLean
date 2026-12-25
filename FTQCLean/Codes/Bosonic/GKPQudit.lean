@@ -16,8 +16,9 @@ subspace `V = S.hat ⊆ (ℤ/p)^{2n}` by Construction A:
 
 `Λ_p(V) = { v / √p : v ∈ ℤ^{2n}, v mod p ∈ V }`
 
-(arXiv:quant-ph/0008040v3, §V; Conrad, Eisert, Seifert, arXiv:2109.14645v2, §4.1). The lattice
-contains `√p ℤ^{2n}`, the stabilizer lattice of `n` single-mode square codes with `p` levels.
+(arXiv:quant-ph/0008040v3, §VI; Conrad, Eisert, Arzani, arXiv:2109.14645v3, §2, eq. (43), for
+`p = 2`). The lattice contains `√p ℤ^{2n}`, the stabilizer lattice of `n` single-mode square codes
+with `p` levels.
 
 We prove, for any symplectic subspace `V` over `ZMod p`:
 
@@ -90,7 +91,7 @@ theorem embedSqrt_injective : Function.Injective (embedSqrt (ι := ι) p) := by
 /-! ## Construction A over `ZMod p` -/
 
 /-- Construction A: the lattice `Λ_p(V) = {v/√p : v ∈ ℤ^{2n}, v mod p ∈ V}` of a subspace
-`V ⊆ (ℤ/p)^{2n}` (arXiv:2109.14645v2, §4.1). -/
+`V ⊆ (ℤ/p)^{2n}` (arXiv:2109.14645v3, §2, eq. (43)). -/
 noncomputable def quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     Submodule ℤ (Symp ι ℝ) :=
   ((V.toAddSubgroup.comap (reduceModP p)).map (embedSqrt p)).toIntSubmodule
@@ -196,7 +197,7 @@ theorem quditConstructionA_le_symplecticDual {V : Submodule (ZMod p) (Symp ι (Z
     quditConstructionA p V ≤ symplecticDual (quditConstructionA p V) :=
   fun _ hy _ hx => quditConstructionA_isIntegral hV hx hy
 
-/-- **Duality.** `Λ_p(V)^⊥ = Λ_p(V^⊥)` for every subspace `V` (arXiv:2109.14645v2, §4.1). -/
+/-- **Duality.** `Λ_p(V)^⊥ = Λ_p(V^⊥)` for every subspace `V`. -/
 theorem symplecticDual_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     symplecticDual (quditConstructionA p V) = quditConstructionA p (Symp.dual V) := by
   classical
@@ -330,7 +331,7 @@ namespace QuditStabCode
 variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι]
 
 /-- The stabilizer lattice of the GKP code obtained by concatenating the qudit stabilizer code
-`S` with the square GKP code of dimension `p` on every mode (arXiv:2109.14645v2, §4.1). -/
+`S` with the square GKP code of dimension `p` on every mode (arXiv:2109.14645v3, §2, eq. (43)). -/
 noncomputable def gkp (S : QuditStabCode p ι) : Submodule ℤ (Symp ι ℝ) :=
   GKP.quditConstructionA p S.hat
 
@@ -360,7 +361,7 @@ theorem relIndex_gkp (S : QuditStabCode p ι) :
   omega
 
 /-- **Distance of the concatenated code.** If `S` has distance at least `d`, every nontrivial
-logical vector of `S.gkp` has length at least `√(d/p)` (arXiv:2109.14645v2, §4.1). -/
+logical vector of `S.gkp` has length at least `√(d/p)` (arXiv:2109.14645v3, §5.1, eq. (65)). -/
 theorem distGE_gkp {S : QuditStabCode p ι} {d : ℕ} (hS : S.DistGE d) :
     GKP.DistGE S.gkp (Real.sqrt (d / p)) := by
   intro y hy hyL

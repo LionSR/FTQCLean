@@ -23,7 +23,7 @@ where the logical class of `y_j ∈ L_B^⊥` is built from its syndromes `s₁ =
 code this is exactly Construction A (`GKP.concat_squareCode`, `FTQCLean.Codes.Bosonic.GKPQudit`);
 for the hexagonal base code it is the hexagonal GKP code
 concatenated with `S`. Concatenation of GKP codes with qubit codes is discussed in
-arXiv:quant-ph/0008040v3 and arXiv:2109.14645v2; the general statements below, for any prime
+arXiv:quant-ph/0008040v3 and arXiv:2109.14645v3; the general statements below, for any prime
 number of levels and any symplectic subspace, are this library's.
 
 We prove, for every symplectic subspace `V`:

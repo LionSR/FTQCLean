@@ -1,0 +1,66 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\providecommand{\gapnote}[2]{}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\Lat}{\mathcal L}
+\title{The distance of a tensor product GKP code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\section{The statement and the printed argument}
+
+Section 7.2 of J.~Conrad, J.~Eisert and F.~Arzani, \emph{Gottesman--Kitaev--Preskill codes: A lattice perspective}, arXiv:2109.14645v3, Quantum 6, 648 (2022), takes a symplectically integral lattice \(\Lat_1\subset\mathbb R^2\) and
+an integral lattice \(\Lat_2\subset\mathbb R^n\). Theorem 6 states for the distance of
+\(\Lat_1\otimes\Lat_2\)
+\[
+  \max\Big\{\frac{\Delta_1}{\lambda_n(\Lat_2)},\frac{\Delta_2}{\lambda_2(\Lat_1)}\Big\}
+  \le\Delta_\otimes\le\Delta_1\Delta_2,
+\]
+where \(\Delta_1\) and \(\Delta_2\) are the lengths of the shortest vectors of
+\(\Lat_1^\perp\setminus\Lat_1\) and \(\Lat_2^*\setminus\Lat_2\). For the first lower bound the proof
+chooses \(d\in\Lat_2\) and shows that the contraction of a logical vector \(\psi\) with \(d\) lies in
+\(\Lat_1^\perp\setminus\Lat_1\). The second lower bound is to follow ``the same procedure'' with
+\(c\in\Lat_1\).
+
+\section{The error}
+
+The contraction of \(\psi\) with \(c\in\Lat_1\) lies in \(\Lat_2^*\), but it can lie in
+\(\Lat_2\) for every \(c\). In that case the bound \(\Delta_2\) does not apply to it. The next
+example is of this kind.
+
+Let \(x\in\Lat_1^\perp\setminus\Lat_1\) and let \(w\) be a shortest nonzero vector of \(\Lat_2\).
+Then \(x\otimes w\in\Lat_1^\perp\otimes\Lat_2^*\). There are \(a\in\Lat_1^\perp\) with
+\(a^TJx\notin\mathbb Z\) and \(b\in\Lat_2^*\) with \(b^Tw=1\), so \(x\otimes w\) is not in
+\(\Lat_1\otimes\Lat_2\). Hence
+\[
+  \Delta_\otimes\le\Delta_1\,\lambda_1(\Lat_2).
+\]
+Take \(\Lat_1=\sqrt2\,\mathbb Z^2\), with \(\Delta_1=1/\sqrt2\) and \(\lambda_2(\Lat_1)=\sqrt2\),
+and \(\Lat_2=\mathbb Z\oplus E_7\), with \(\lambda_1(\Lat_2)=1\) and \(\Delta_2=\sqrt{3/2}\). The
+second lower bound would be \(\sqrt{3/2}/\sqrt2\approx0.87\), but
+\(\Delta_\otimes\le1/\sqrt2\approx0.71\).
+
+The library proves this in \leanid{GKP.TensorExample.tensor_lower_bound_false}. There \(\Lat_2\) is
+Construction A of the sum of the codes \(\{00,11\}\) and the \([7,3]\) simplex code, in
+\(\mathbb R^9\). It contains \(\mathbb Z\oplus\mathbb Z\oplus E_7\) up to rotation, and only
+\(\Delta_2^2\ge3/2\) is used (\leanid{GKP.TensorExample.three_halves_le}).
+
+\section{What remains true}
+
+For a logical vector \(\psi\) there is \(c\in\Lat_1\) with \(\|c\|\le\lambda_2(\Lat_1)\) whose
+contraction with \(\psi\) is not zero, since two independent such \(c\) exist. The contraction lies
+in \(\Lat_2^*\). If it is outside \(\Lat_2\), its length is at least \(\Delta_2\), otherwise at
+least \(\lambda_1(\Lat_2)\). So
+\[
+  \Delta_\otimes\ge\frac{\min\{\Delta_2,\lambda_1(\Lat_2)\}}{\lambda_2(\Lat_1)} .
+\]
+The first lower bound and the upper bound are right. For the upper bound, the proof has to add that
+the pairings lie strictly between \(0\) and \(1\) for suitable \(a\) and \(b\), and that the product
+of the two is then not an integer. These statements are checked by hand and are not in the library.
+
+\end{document}

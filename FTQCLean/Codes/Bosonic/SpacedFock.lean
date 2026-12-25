@@ -17,7 +17,7 @@ only remaining conditions are the diagonal ones,
 `⟨W_i| (a†)^ℓ a^ℓ |W_i⟩ = ⟨W_j| (a†)^ℓ a^ℓ |W_j⟩`, equalities of the moments
 `∑_n n (n-1) ⋯ (n-ℓ+1) |⟨n|W_i⟩|²`. For qubits (`q = 2`, `|W_0⟩` on even and `|W_1⟩` on odd
 multiples) this is the reduction from which Michael et al. derive the binomial codes
-(arXiv:1602.00008v2, §II). We prove:
+(arXiv:1602.00008v3, §II). We prove:
 
 * such a code corrects `{a^ℓ : ℓ ≤ L}`, `L ≤ S`, if and only if the moments of order `ℓ ≤ L` of
   all its codewords agree (`Fock.SpacedCode.corrects_loss_iff`);
@@ -153,7 +153,7 @@ theorem word_orthonormal (i j : Fin q) :
 
 /-- **Loss correction is moment matching.** For `L ≤ S`, a spaced code corrects the loss of up
 to `L` photons, `{a^ℓ : ℓ ≤ L}`, if and only if all its codewords have the same moments
-`⟨(a†)^ℓ a^ℓ⟩` for `ℓ ≤ L` (for qubits, arXiv:1602.00008v2, §II). -/
+`⟨(a†)^ℓ a^ℓ⟩` for `ℓ ≤ L` (for qubits, arXiv:1602.00008v3, §II). -/
 theorem corrects_loss_iff {L : ℕ} (hLS : L ≤ S) :
     QCode.Corrects C.code {E | ∃ ℓ ≤ L, E = lossOp D ℓ} ↔
       ∀ ℓ ≤ L, ∀ i j, C.moment i ℓ = C.moment j ℓ := by

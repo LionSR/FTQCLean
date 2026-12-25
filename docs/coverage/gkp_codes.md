@@ -1,0 +1,124 @@
+# Coverage of the GKP codes
+
+**Sources**, read in full from the TeX sources, December 2026. Equation numbers are the printed ones.
+
+- D. Gottesman, A. Kitaev and J. Preskill, *Encoding a qubit in an oscillator*,
+  arXiv:quant-ph/0008040v3, Phys. Rev. A 64, 012310 (2001). [GKP]
+- J. Conrad, J. Eisert and F. Arzani, *Gottesman-Kitaev-Preskill codes: A lattice perspective*,
+  arXiv:2109.14645v3, Quantum 6, 648 (2022). [CEA]
+
+**Statuses.** *proved*: a Lean theorem states the assertion. *narrower*: a Lean theorem states a
+part of it; the part is named. *missing*: a mathematical assertion with no Lean theorem. *source*:
+the assertion is wrong or imprecise as printed; the correction is given. *refuted*: a Lean theorem
+disproves the assertion. Several sentences that make one assertion have one row. Heuristic
+estimates, motivations and definitions have no row. "By hand" means that the assertion was checked
+on paper or numerically, not in Lean.
+
+**Setting.** The library treats a GKP code as a lattice in phase space. It has no displacement
+operators, code space or channel for these codes. So "proved" below is about the lattice; an
+assertion about operators or states is *missing* or *narrower*.
+
+## Gottesman, Kitaev, Preskill
+
+| Assertion | Status | Lean, or what is missing |
+|---|---|---|
+| **II.** The qudit code with stabilizer `X^6`, `Z^6`, `d = 18` corrects shifts of size 1 | missing | A special case of the next row |
+| `X^{r₁n}`, `Z^{r₂n}` with `d = r₁r₂n` stabilize an `n`-dimensional code that corrects `|a| < r₁/2`, `|b| < r₂/2` | missing | 200 lines |
+| The codes for a rotor | missing | Infinite-dimensional |
+| **III.** The code in a Landau level | missing | Infinite-dimensional |
+| **IV.** The code with `n` levels in one oscillator | narrower | The lattice: `GKP.squareCode`, `GKP.squareCode_numLevels`, `GKP.Code.logicalEquiv`. The code space is missing |
+| It corrects shifts `|Δq| < α/2`, `|Δp| < π/nα` | narrower | `GKP.squareCode_distGE`, `GKP.sub_mem_of_distGE`, for `α = √(2π/n)` and the Euclidean norm |
+| Codewords as sums of position or momentum eigenstates; Wigner function; coherent states | missing | Distributions |
+| **V.** The approximate codewords and their wave functions | missing | Checked by hand |
+| Error probability at most `(2Δ/π) e^{-π/4Δ²}`; 1% at `Δ = 0.5`, below `10⁻⁶` at `Δ = 0.25` | missing | Checked numerically |
+| `⟨a†a⟩ + 1/2 ≈ Δ⁻²` | source | It is `1/(2Δ²)`: at `Δ = 0.25` the sum is `8.0`, not `16`. Section XI.A repeats the value |
+| **VI.** Displacements by a lattice commute if and only if the form is integral on it | narrower | The lattice condition: `GKP.Code`, `GKP.Code.form_mem_int` |
+| The displacements `U(k)` form a group | source | Up to signs, if the Gram matrix has odd entries; see [CEA], §2 |
+| `A = MωMᵀ` is integral and antisymmetric | proved | `GKP.Lattice.gram_transpose`, `GKP.Code.gramInt_transpose` |
+| A change of basis takes `A` to `R A Rᵀ` | missing | 20 lines |
+| Standard form of an antisymmetric integer matrix | missing | 200 lines: elementary divisors for alternating forms |
+| Dual basis; `M = AM^⊥`; the dual lattice has Gram matrix `(A⁻¹)ᵀ` | narrower | `GKP.Lattice.form_dualGen`, `GKP.Lattice.symplecticDual_eq`, `GKP.Code.gen_eq_sum`. The Gram matrix of the dual is missing (20 lines) |
+| The code has dimension `n = |Pf A|` | narrower | `GKP.Code.relIndex_isSquare`, `GKP.Code.numLevels_sq`, `GKP.Code.numLevels_eq_abs_det`: `n² = |det A| = |L^⊥/L|`, `n = |det M|`. Pfaffian and code space are missing |
+| A self-dual lattice has standard form `ω` | missing | From the standard form |
+| CSS lattices `M_q ⊕ M_p` | missing | 60 lines |
+| The square lattice for one oscillator | proved | `GKP.squareCode`, `GKP.mem_symplecticDual_squareCode` |
+| The hexagonal code for `n` levels and its dual basis | narrower | `GKP.hexCode`, `GKP.hexCode_numLevels` for `n = 2` |
+| Its shortest logical shift is longer by the factor `(2/√3)^{1/2} = 1.07457` | proved | `GKP.hexCode_distGE`, `GKP.hexCode_isLogical`, `GKP.squareCode_dist_lt_hexCode_dist` |
+| Concatenation with a stabilizer code | narrower | `StabCode.symplecticDual_gkp`, `StabCode.relIndex_gkp`, `StabCode.distGE_gkp`; for the hexagonal and other one-mode codes `GKP.symplecticDual_concat`, `GKP.distGE_concat` |
+| **VII.** Every channel has an expansion in displacements; the diffusion equation gives a Gaussian random walk | missing | Checked by hand |
+| "Positive and trace preserving" implies `P ≥ 0` | source | Complete positivity is needed |
+| Two expressions for `D(γ)`, (83) | source | They differ by `γ → -γ` |
+| Expansion of the rotation `U(θ)`, (87) | source | The factor in front is `i e^{-iθ/2}/(2 sin(θ/2))`, with a minus sign. The limits (88), (89) are right |
+| **VIII.** `p_e = 0.110` at `σ ≈ 0.555`; for the hexagonal lattice `σ ≈ 0.547` | missing | Checked numerically: 0.1103 and 0.1900 (against 0.1905) |
+| For `σ < 0.555` the Gaussian channel has positive capacity | missing | The rate `1 - 2H₂(p)` is in `FTQCLean.Stabilizer.HashingBound` |
+| **IX.** SUM, Fourier and phase gates act on the code as Clifford gates | missing | As maps of the lattice: 100 lines |
+| The signs in the action of `F` and SUM on embedded errors | source | They are those of the inverse maps, relative to the convention for the gates |
+| **X.** Recovery with an encoded ancilla | missing | |
+| **XI.** Measuring `H` gives its eigenstate; `|ψ_{π/8}⟩` by a phase gate | missing | For qubits: `FTQCLean.FT.HilbertMagicInjection` |
+| The circuit for the gate `S` with `|ψ_{π/8}⟩` | source | The outcomes 0 and 1 are exchanged: outcome 0 gives `S|ψ⟩`. The conclusion is right |
+| `2x³ + x² - 2x ≡ 0, 1 (mod 8)` for even and odd `x`, (122), and the gate `W` | missing | 30 lines for the congruence |
+| Cubic phase gate from a cubic phase state; accuracy estimates | missing | Checked by hand |
+| `Λ²(Z)` with 5 gates `S`, 4 gates `S⁻¹` and 8 CNOT | missing | Checked by hand |
+| **XII.** All self-dual lattices are related by symplectic maps `M₁⁻¹M₂` | missing | 60 lines |
+| Encoding by a coupling to an oscillator | missing | |
+| **XIII.** The ground states of `H = 2 - [cos p + cos 2πnq]` are the code | missing | |
+
+Quoted from others: the bounds of Holevo and Werner on the capacity, the rate of CSS codes, the
+threshold 0.1905 for equally likely Pauli errors, the [[5,1,3]] codes, linear optics, universality
+of the Clifford group with `S`. They are not counted.
+
+## Conrad, Eisert, Arzani
+
+| Assertion | Status | Lean, or what is missing |
+|---|---|---|
+| **2.** Displacement algebra (4) to (10), phases (15) to (18), sensor state (19) | missing | The library has only the symplectic form |
+| Gram matrix (14) of a stabilizer lattice is integral | proved | `GKP.Code`, `GKP.Code.form_mem_int` |
+| `|det L| = √|det A|`, (27) | proved | `GKP.Lattice.det_gram`, `GKP.Lattice.abs_det_gram` |
+| Symplectic dual, canonical dual basis, `M = AM^⊥`, (29) to (32) | proved | `GKP.symplecticDual`, `GKP.Lattice.symplecticDual_eq`, `GKP.Code.gen_eq_sum` |
+| `d² = |L^⊥/L| = |det A| = |det M|²`, (33) | proved | `GKP.Code.relIndex_eq`, `GKP.Code.relIndex_eq_det_sq`, `GKP.Code.numLevels_eq_abs_det` |
+| `A^⊥ = A⁻¹`, (36) | source | `A^⊥ = A^{-T} = -A⁻¹` |
+| Scaled codes `√λ M₀`, (39), with `d = λⁿ` | missing | 60 lines; `λ > 0` is needed |
+| Square and hexagonal codes, (41), (42) | proved | `GKP.squareCode`, `GKP.hexCode` |
+| Lattices `L₀` with `λ₁ ≥ 2√(n/πe)` exist | source | Buser and Sarnak prove `√(n/πe)`; the factor 2 contradicts the sphere packing bounds for large `n` |
+| Construction A, (43) and (44): symplectically integral, with `d = 2^k` | proved | `StabCode.gkp`, `StabCode.symplecticDual_gkp`, `StabCode.relIndex_gkp`; for odd primes `QuditStabCode.gkp` |
+| **3.** CSS lattices, (45), (46) | missing | 60 lines |
+| Theorem 1: `k ≤ 2n log₂ C` | missing | 40 lines, from Hadamard's inequality in `FTQCLean.ForMathlib.LinearAlgebra.HadamardPSD` |
+| **3.1.** The completion of a basis stops after `2n - r` steps | refuted | `GKP.two_single_not_mem_allButOne`. The lattice it produces is right |
+| **4.** Every `A` has the form `J₂ ⊗ D`, (50) | missing | 200 lines |
+| Theorem 2: equal standard forms give a symplectic map between the lattices | missing | 60 lines |
+| Corollaries 1 and 2: normal forms of `M` | missing | 60 lines each, from Theorem 2 |
+| The number of classes is the number of factorizations of `d` | refuted | `GKP.exists_unimodular_standardForm`: `3·2` and `6·1` are the same class. It is right if each `D_{j+1}` divides `D_j` |
+| **5.** Lemma 1: `Δ ≥ λ₁(L^⊥)` | narrower | `GKP.DistGE` is a lower bound on the logical vectors; there is no `λ₁`. By definition (10 lines) |
+| Scaled codes: `Δ = λ^{-1/2} λ₁(L₀)`, (63) | missing | 40 lines |
+| `Δ_conc ≥ √d Δ_loc`, (65) | proved | `StabCode.distGE_gkp`, `GKP.distGE_concat` |
+| Equality for CSS codes and for the hexagonal code | missing | 80 lines |
+| Surface code [[17,1,3]]: `√(3/2)`, against `1` | missing | An instance of (65) |
+| Theorem 3, lower bounds (68) | missing | Checked by hand (80 lines without Minkowski's theorem) |
+| Theorem 3, upper bound (69): `Δ ≤ λ_{2n}(L^⊥)` | refuted | `GKP.exists_minima_lt_distance`. The outer bound `Δ ≤ 2n/λ₁(L)` holds, by hand, from Banaszczyk's bound on the covering radius |
+| Squeezing (71): `Δ_q → η⁻¹Δ_q`, `Δ_p → ηΔ_p` | source | With `M → MSᵀ` and `S` of (70) the two factors are exchanged |
+| Theorem 4: `Δ ≤ sq(S)/√(max D_jj)` | missing | 80 lines |
+| Bound of the distance by a reduced dual basis | source | The minimum is over the nonzero rows |
+| Theta function of the dual; Theorem 5: it determines the distance | missing | Needs the Poisson formula. The dual formula also gives `d` |
+| Expansion `Θ_L = 1 + τ q^{λ₁} + …` | source | The exponent is `λ₁²` |
+| Theta function of Construction A; Corollary 3 | missing | 150 lines; the weight enumerators are in `FTQCLean.Stabilizer.MacWilliams` |
+| **6.** Decoding by the nearest dual vector | narrower | `GKP.sub_mem_of_distGE_of_le`: it succeeds below half the distance. The equality of the decoders (minimum energy) is missing (40 lines) |
+| Maximum-likelihood decoding by theta functions | missing | For stabilizer codes: `FTQCLean.Stabilizer.MLDecoding` |
+| Normalization `(2πσ̃^{2n})^{-1/2}`, the exponents of the factorized sum and the phase in the syndrome | source | `(2πσ̃²)^{-n}`; the exponents lack a factor `1/2`; the phase is `e^{-2πi M_iJe}` |
+| **7.1.** Determinant of a glued lattice | missing | 60 lines. The glue group is a finite abelian group, not in general cyclic |
+| **7.2.** Gram matrix `A₁ ⊗ G₂`, dual and `k` of a tensor product code | narrower | `GKP.form_tensor`, `GKP.tensor_mem_symplecticDual` on product vectors. The dual basis and `k` are missing (80 lines) |
+| Theorem 6, upper bound on `Δ_⊗` | missing | Checked by hand; the proof has to add that the pairing lies in `(0, 1)` |
+| Theorem 6, lower bound `Δ₁/λ_n(L₂) ≤ Δ_⊗` | missing | Checked by hand, 60 lines |
+| Theorem 6, lower bound `Δ₂/λ₂(L₁) ≤ Δ_⊗` | refuted | `GKP.TensorExample.tensor_lower_bound_false`. The proof gives `min(Δ₂, λ₁(L₂))/λ₂(L₁)` |
+| **A.** Projector, Dirac comb (Lemma 2), Wigner function, Poisson formula (Lemma 3) | missing | Distributions |
+| The regularized Wigner function | source | A factor `π` is missing in `B`, and with the factor `(ε/π)ⁿ` the limit `ε → 0` is not the delta comb |
+| **B.** Codes from degenerate lattices | missing | Checked by hand. `D(s)|A⟩ = |A⟩` holds up to the sign `(-1)^{s₁s₂}` |
+
+Quoted from others: the transference theorem (66), uniqueness of the Hermite normal form, lattice
+reduction, the functional equation of the theta function, hardness of the closest vector problem,
+the Bloch–Messiah decomposition, achievable rates, the enumerators of Shor, Laflamme and Rains. They
+are not counted.
+
+## Not in the sources
+
+`GKP.Code.le_of_distGE` and `GKP.hexCode_distGE_optimal`: the hexagonal code has the largest
+distance among codes with two levels on one mode.

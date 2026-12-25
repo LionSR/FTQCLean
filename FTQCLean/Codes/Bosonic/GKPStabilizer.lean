@@ -15,8 +15,8 @@ symplectic subspace `V = S.hat ⊆ F₂^{2n}` of the stabilizer by "Construction
 
 `Λ(V) = { v / √2 : v ∈ ℤ^{2n}, v mod 2 ∈ V }`
 
-(arXiv:quant-ph/0008040v3, §V; Harrington, PhD thesis, Caltech 2004, §4.3; Conrad, Eisert,
-Seifert, arXiv:2109.14645v2, §4.1, eq. (52)). The lattice contains `√2 ℤ^{2n}`, the stabilizer
+(arXiv:quant-ph/0008040v3, §VI; Harrington, PhD thesis, Caltech 2004, §4.3; Conrad, Eisert,
+Arzani, arXiv:2109.14645v3, §2, eq. (43)). The lattice contains `√2 ℤ^{2n}`, the stabilizer
 lattice of the `n` single-mode square codes, and lies in `ℤ^{2n} / √2`.
 
 This is the lattice `GKP.quditConstructionA 2 V` of `FTQCLean.Codes.Bosonic.GKPQudit`, which is
@@ -36,7 +36,7 @@ namespace StabCode
 variable {ι : Type*} [Fintype ι]
 
 /-- The stabilizer lattice of the GKP code obtained by concatenating the stabilizer code `S`
-with the square GKP qubit code on every mode (arXiv:2109.14645v2, §4.1). -/
+with the square GKP qubit code on every mode (arXiv:2109.14645v3, §2, eq. (43)). -/
 noncomputable def gkp (S : StabCode ι) : Submodule ℤ (Symp ι ℝ) := GKP.quditConstructionA 2 S.hat
 
 /-- The displacements of `S.gkp` commute. -/
@@ -67,7 +67,7 @@ theorem relIndex_gkp (S : StabCode ι) :
 
 /-- **Distance of the concatenated code.** If `S` has distance at least `d`, every nontrivial
 logical vector of `S.gkp` has length at least `√(d/2)`; in quadrature units, `√(π d)`
-(arXiv:2109.14645v2, §4.1). -/
+(arXiv:2109.14645v3, §5.1, eq. (65)). -/
 theorem distGE_gkp {S : StabCode ι} {d : ℕ} (hS : S.DistGE d) :
     GKP.DistGE S.gkp (Real.sqrt (d / 2)) := by
   intro y hy hyL

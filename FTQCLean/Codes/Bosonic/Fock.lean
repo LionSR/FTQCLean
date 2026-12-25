@@ -18,15 +18,15 @@ itself, and so do its powers: loss of `ℓ` photons, `a^ℓ |n⟩ = √(n (n-1) 
 Photon loss is the dominant error of bosonic codes; the Kraus operators of the amplitude-damping
 channel are `a^ℓ` times a function of the number operator (Michael, Silveri, Brierley, Albert,
 Salmilehto, Jiang, Girvin, *New class of quantum error-correcting codes for a bosonic mode*,
-arXiv:1602.00008v2, §II, eq. (2)).
+arXiv:1602.00008v3, §III, eq. (15)).
 
 We also prove the identity behind the binomial codes: for a polynomial `f` of degree at most `N`,
-`∑_{p even} C(N+1, p) f(p) = ∑_{p odd} C(N+1, p) f(p)` (arXiv:1602.00008v2, Appendix A), in the
+`∑_{p even} C(N+1, p) f(p) = ∑_{p odd} C(N+1, p) f(p)` (arXiv:1602.00008v3, Appendix B), in the
 general form `Fock.sum_even_choose_eval_eq_sum_odd` and in the special case
 `f(p) = (p (S+1))(p (S+1) - 1) ⋯ (p (S+1) - ℓ + 1)` with `ℓ ≤ N`.
 
 The number operator `n̂ |n⟩ = n |n⟩` generates dephasing, the other error of bosonic codes
-(arXiv:1602.00008v2, §II).
+(arXiv:1602.00008v3, §I).
 
 ## Main definitions
 
@@ -119,7 +119,7 @@ theorem sum_neg_one_pow_choose_descFactorial (N S ℓ : ℕ) (hℓ : ℓ ≤ N) 
     sum_neg_one_pow_choose_eval N _ ((natDegree_descPochhammer_comp_le S ℓ).trans hℓ)
 
 /-- **Binomial identity.** For `ℓ ≤ N`, the sums of `C(N+1, p) desc(p (S+1), ℓ)` over even and
-over odd `p` agree (arXiv:1602.00008v2, Appendix A). -/
+over odd `p` agree (arXiv:1602.00008v3, Appendix B). -/
 theorem sum_even_choose_descFactorial_eq_sum_odd (N S ℓ : ℕ) (hℓ : ℓ ≤ N) :
     ∑ p ∈ range (N + 2), (if p % 2 = 0 then ((N + 1).choose p : ℝ) *
       ((p * (S + 1)).descFactorial ℓ : ℝ) else 0) =
