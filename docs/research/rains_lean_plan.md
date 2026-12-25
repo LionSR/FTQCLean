@@ -130,3 +130,43 @@ Route (a), in this order:
 **About 1150 lines in total**, in 4–5 modules. I recommend a report after the CoV lemma: if the
 `subst` API costs more than 300 lines there, I would switch to a polynomial-only CoV, specialised
 to rational kernels of the form `X^a (1+X)^b (1−X)^c (1+3X)^d · poly` (clearing denominators).
+
+## Status (Lean, branch `claude/tcount-lower-bounds-lean`)
+
+Done. Every module below builds with warnings as errors, without `sorry`, and its main theorem
+uses only the standard axioms. 781 lines in total.
+
+| Module | Lines | Content |
+|---|---|---|
+| `ForMathlib/PowerSeries/ChangeOfVariables.lean` | 144 | `coeff_eq_coeff_subst` (change of variables in coefficients) |
+| `Quantum/Code/RainsLift.lean` | 211 | `shadowLPWeight_lift`, `not_distGE_of_lift_le` (transport to every `n ≤ N`) |
+| `ForMathlib/PowerSeries/BinomialSubst.lean` | 94 | `binomialSeries_ode`, `eq_of_ode`, `binomialSeries_subst` (`B_r ∘ X(2+X) = B_{2r}`) |
+| `Quantum/Code/RainsKernel.lean` | 191 | `prod_dm`, `prod_dp`, `coeff_mul_a`, `rhs_identity`, `hR_plus`, `hR_minus` |
+| `Quantum/Code/RainsLHS.lean` | 139 | `coeff_lhs_eq` (left side after `X ↦ −X/(4+3X)`) |
+
+Left, about 280 lines:
+
+* **D1.** The coefficients of `E = ((1−X²)^{2t+1})⁻¹`:
+  * `E = expand 2 ((mk 1)^{2t+1})` (`eq_inv_iff_mul_eq_one`, `mk_one_mul_one_sub_eq_one`), so
+    `e_{2l} = C(2t+l, 2t)` and `e_{2l+1} = 0` (`coeff_expand`, `mk_one_pow_eq_mk_choose_add`).
+  * Then, for `j ≤ 2t`, `v_j = 2^{2t−1}(2t−1)! coeff_{2t−j}(Pb · E)` with `Pb = t + (5t−3)X + tX² − (3t−3)X³`.
+    The same holds for `u_j` with `P_u = 3(t−1)X + 2tX² − 3(3t−1)X³`.
+  * Integer weights: `v_{2m} = 2^{2t−1}(2t−m)·desc(3t−1−m, 2t−1)`,
+    `v_{2m+1} = 2^{2t−1}(6t−4−m)·desc(3t−2−m, 2t−1)`, `u_{2m} = 2^{2t−1}(t−m)·desc(3t−1−m, 2t−1)`,
+    `u_{2m+1} = 2^{2t−1}·3m·desc(3t−2−m, 2t−1)`.
+  * The binomial identities needed: with `A = C(2t−1+l, l)` and `B = C(2t−1+l, l−1)`, Pascal
+    and `2t B = l A`.
+* **D2.** Chaining:
+  * `Σ_j v_j K_j(i) = 2^{2t−1}(2t−1)! coeff_{2t}(Pb E kgen)` (`coeff_mul`, `krawtchouk_eq_coeff`);
+  * then `coeff_lhs_eq` (the cubic `Rr` equals `R₊`, resp. `R₋`, by `ring` after pushing `C`);
+  * then `rhs_identity` with `hR_plus` (`ε = 1`), resp. `hR_minus` (`ε = −1`), `κ₁ = 10 − 11t`
+    and `κ₂ = 2 − t`;
+  * then `prod_dm` and `prod_dp`.
+
+  This gives `Σ v K = 2^{n−2}(Dp + Dm)` and `Σ u K = 2^{n−2}(Dp − Dm)`.
+* **D3.**
+  * `Dm(2m) = 2^{2t−1}(5t−4m)·desc(3t−1−m, 2t−1)` and
+    `Dp(2m+1) = 2^{2t−1}(15t−10−4m)·desc(3t−2−m, 2t−1)`, from `descFactorial_eq_prod_range`.
+  * Hence `shadowLPWeight n (n−1) v u i = 2^{n−1}(E_i − v_i) ≥ 0` (closed form
+    `3(t−m)·2^{2t−1}·desc`, resp. `(9t−6−3m)·2^{2t−1}·desc`), and it is `> 0` at `i = 0`.
+  * Finally `not_distGE_of_lift_le` gives `six_mul_sub_one_le_card` for every `t`.

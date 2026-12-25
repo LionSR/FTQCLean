@@ -157,6 +157,11 @@ fails for that circuit.
 
 ## 5. The published `d = 3` check: exact single-fault enumeration
 
+**Status (added after §7): this is a known result.** T. Chan, A. Strikis, Z. Sun and Z. Cai,
+*Diagnosing and Restoring the Degraded Fault Distance of Magic State Cultivation*,
+arXiv:2609.17706 (September 2026), report it first, with the same mechanism. Sections 5–6
+are an independent re-derivation, not a new finding (see §7).
+
 **The circuit.** It is `make_chunk_d3_double_cat_check` in
 `src/cultiv/_construction/_cultivation_stage.py` of github.com/Strilanc/magic-state-cultivation,
 read verbatim. The repository version uses `S_DAG … S` (the Clifford proxy). The `T` version is
@@ -297,3 +302,80 @@ to harmful logicals with one fault fewer than the proxy's `Y`-type component.
   coefficient. Whether it changes their numbers at `p = 10⁻³` is not computed here.
 * **Independent check.** The circuits were transcribed from the repository source by hand.
   An independent re-derivation is in progress in another session.
+
+## 7. Prior work, quantitative size, and the fix
+
+**Prior work: the defect is known.**
+* **Chan, Strikis, Sun and Cai,** arXiv:2609.17706 (v1 15 Sep 2026, v3 30 Sep 2026).
+  * They find that "distance-3 (-5) T-state cultivation has fault distance 2 (3)", while the
+    `S` proxy keeps 3 (5).
+  * Their mechanism is the one of §5: Pauli `X` hook errors pass through the CNOTs and then
+    the physical `T` gates, becoming non-Pauli products of `H_± = (X ± Y)/√2`. These flip no
+    detector with probability `1/4` and rotate the logical state.
+  * They count 4 malignant 2-fault configurations at `d = 3`, and 3 three-fault and 601
+    four-fault configurations at `d = 5`.
+  * They note that GSJ's Figure 7 measures `H_+^{⊗7}`, which is logically `H_−`.
+  * They report that Wan and Zapirain corroborate the fault distances.
+* **Our results agree with theirs.**
+  * `d = 3`: fault distance 2, with an explicit pair.
+  * `d = 5`: at most 4 from *single* check faults plus later data faults. Their 3 uses
+    configurations with more than one fault in the check, which §6 did not enumerate.
+* **Exact simulations with real `T` gates** confirm a large gap at `d = 5`.
+  * SOFT, arXiv:2512.23037: `4.59·10⁻⁹` at `p = 10⁻³`, against the proxy-based `6·10⁻¹⁰`
+    (factor 7.65); factor 7.85 at `5·10⁻⁴`.
+  * Clifft, arXiv:2604.27058: a T/S ratio near 15 at `d = 5`, about 30 at `p = 5·10⁻⁴`, for
+    injection and cultivation. In the end-to-end protocol, escape-stage failures mask the gap
+    at low gap thresholds.
+  * Wan, Zhong and Zapirain, arXiv:2509.08658 (Quantum 2026): about `10⁻⁶` at `p = 10⁻³` for
+    `d = 3` with real `T` gates, and a ratio of about 2 to the proxy.
+
+So §5–§6 are an independent re-derivation, by exact state vector (`d = 3`) and by Pauli frame
+with an exactly verified `T`-layer expansion (`d = 5`), of a result already published. That
+the Clifford proxy hides it was also already known.
+
+**Size at `d = 3`** (`gsj_d3_rate.py`).
+* **Noise model:** GSJ's uniform depolarizing noise (their Figure 18: `DEP1` after
+  single-qubit gates and idles, `DEP2` after CNOT, `ZERR` after `RX`, `DEP1·MERR` on
+  measurement).
+* **What is counted:** the exact `p²` coefficient of the accepted wrong-logical probability
+  from faults in the final double check, plus the `T` gate error and `W` idle layers on the
+  data after it.
+
+| `p` | `W = 0` | `W = 2` | GSJ `T` estimate (ungrown, = 2 × `S`) | real-`T` simulation |
+|---|---|---|---|---|
+| `10⁻³` | `6.1·10⁻⁸` | `1.8·10⁻⁷` | `6·10⁻⁷` | `≈ 10⁻⁶` (Wan–Zhong–Zapirain) |
+| `5·10⁻⁴` | `1.5·10⁻⁸` | `4.6·10⁻⁸` | not reported | — |
+
+* **The coefficient.** All of it comes from a check hook followed by a later data fault;
+  pairs inside the check contribute nothing. The coefficient is `0.06–0.18 p²`.
+* **At `p = 10⁻³`.** The term is 10–30 % of the total `d = 3` `T` error. That is consistent
+  with GSJ's observation that `T ≈ 2 × S` at `d = 3`, with the ratio growing as `p` falls.
+* **At `p = 5·10⁻⁴`.** The `p²` term dominates the `p³` terms once `p` is a few times
+  smaller.
+* **Acceptance.** These fault pairs flip no detector, so the effect on the acceptance rate is
+  of order `p²` and negligible against the stage's `O(Lp)` discard.
+* **`d = 5`.** I have not computed the leading coefficient. The published exact simulations
+  (SOFT, Clifft) already measure the total effect, a factor of about 8–15 at `10⁻³`–`5·10⁻⁴`.
+
+**The fix** (from arXiv:2609.17706; not re-derived here).
+* **Design.** Chan et al. add `Z` flags inside the CNOT tree of the double check:
+  * `d = 3`: 2 flag qubits and 4 CNOT layers;
+  * `d = 5`: 13 flag qubits and 2 layers, one flag between consecutive pairs of the GHZ
+    tree.
+* **Effect.** The pre-escape logical error rate goes from `Θ(p³)` to `Θ(p⁵)` at `d = 5`. At
+  `p = 10⁻³` that is a factor 4.9, for 1.36 times more attempts per kept shot. At
+  `5·10⁻⁴`, for their three-round variant, it is 10.9 times better for 1.17 times more
+  attempts.
+* **Connectivity.** The flags are next-nearest-neighbour; the authors do not intend them to be
+  implemented verbatim.
+* **Alternatives.** Single checks (Itogawa et al.; Sahay et al.) also avoid the degradation,
+  at higher spacetime cost and with non-local connectivity.
+
+**Consequence for this research line.** What remains open is the part on our side:
+* a *rigorous* bound for a cultivation stage under coherent noise, in the slice-dependent
+  extension E1 of `memoryless_bound`;
+* with the fault distance counted by supports in `checkSpan`, which handles the `H_±` hooks
+  automatically (§0).
+
+The target theorem of §2 should use the corrected fault distance: 2 at `d = 3`, 3 at `d = 5`
+for the GSJ circuit, or 3 and 5 for the flagged circuits of Chan et al.

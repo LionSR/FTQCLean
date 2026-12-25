@@ -170,3 +170,27 @@ If the qutrit certificate has a closed form like the qubit one, the qudit QHB fo
 would follow by our route. That would be an independent proof of what Zhang–Chen and
 Grishin–Zabokritskiy claim. Recommendation: continue only with a faster exact LP (to get `t` up to
 about 20) and a search for the certificate pattern. Otherwise stop here.
+
+## 6. Qutrit certificates: structure (first look)
+
+Exact duals at the largest infeasible lengths (`qhb/qutrit_duals.py`; `n = ⌊9t/2⌋ − 1`):
+- **The relaxed program is no longer enough.** At `t = 2, 3` it is infeasible: `n = 8, 12`,
+  which is quantum Singleton, using only `wS_0`. At `t = 4, 5` (`n = 17, 21`) it is feasible.
+  So, unlike qubits, the qutrit certificates need `A_i ≥ 0` or `B_j ≥ A_j` above `d`.
+- **The full-LP duals.** At `t = 4` the dual uses one row `B_j ≥ A_j` (`j = 10`) and no shadow
+  row at all. At `t = 5` it uses one such row (`j = 12`) and a single shadow row (`j = 3`). In
+  both, `w_i > 0` for `i ≤ 2t − 1` or so, and `0` beyond.
+- **The ordinary impure LP (no shadow) gives the same thresholds** at `t = 4, 5, 6` (infeasible
+  at `n = 17, 21, 26`, feasible at `n + 1`). At `t = 7` it is feasible at `n = 31`, where the
+  shadow LP is infeasible. So for qutrits, most of the length bound up to `4.5t` comes from the
+  Shor–Laflamme/Rains LP itself.
+- **No clean pattern yet.** The dual vertices change support from `t` to `t` (a single extra row
+  `j = 2t + 2`, and a shadow row that appears or not). The qubit trick, where `w = 0` beyond
+  `2t` forces a product form, does not apply directly. A canonical dual, e.g. one minimising
+  support, and data for `t` up to about 15 would be needed. That needs a faster exact LP than
+  the pure-Python simplex used here, which takes minutes at `n ≈ 40`.
+
+**Assessment.** A closed-form all-`t` qutrit certificate is not in sight from these data. The
+qutrit line is therefore paused at "numerically within reach" (§5), with the obstacle being an
+all-`t` certificate whose structure is not yet visible. Recommendation: stop here unless a
+faster exact LP becomes available.

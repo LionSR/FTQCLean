@@ -1,25 +1,40 @@
-# Rains' length bound for every qubit code, impure and nonadditive included
+# Rains' length bound (Theorem 15, odd and even distance) for every qubit code, impure and nonadditive included
 
-Status: **a complete proof on paper.** The parts were found and checked across three sessions:
+Status: **a complete proof on paper of the odd-distance part (`d = 2t + 1`); refereed as correct
+with no gap (`referee_rains_thm15.md`).** The parts were found and checked across three sessions:
 - the certificate: `qhb_crude_route.md` §12 (6)–(7);
 - the `w` and `wB` family: tcount session, `rains_w_family.md`, 63973b46;
 - the `wS` family: proved independently in `qhb_crude_route.md` §12 (8) (e555e679) and in
   `rains_w_family.md` (52883609);
 - the padding lift: referee session, `RainsGeneral.lean`.
 
-The `w` family proof has been refereed independently (§7). The note as a whole has not yet been
-refereed.
+The `w` family proof has been refereed independently (§7), and the whole note by an outside
+referee (`referee_rains_thm15.md`, on `claude/eager-pasteur-1slsni`).
 
 ## Theorem
 
 Let `t ≥ 1`. **No qubit code `((n, K, 2t+1))` with `K ≥ 2` and `n ≤ 6t − 2` exists.** This holds
 for impure and nonadditive codes alike. Equivalently, every `((n, K ≥ 2, d))` code with
-`d = 2t + 1` has `n ≥ 6t − 1`. Since distance `2t + 2` implies distance `2t + 1`, every code of
-length `n` with `K ≥ 2` corrects at most `⌊(n+1)/6⌋` errors.
+`d = 2t + 1` has `n ≥ 6t − 1`.
+
+**Consequence.** Every code of length `n` with `K ≥ 2` corrects at most `⌊(n+1)/6⌋` errors.
+Correcting `t` errors means `d ≥ 2t + 1`, and that already forces `n ≥ 6t − 1`.
+
+**Scope (narrowed after an outside referee, `referee_rains_thm15.md`).** This is the
+odd-distance part of Rains' Theorem 15 (`n = 6m − 1 + l`, `l < 5`, i.e. `d ≤ 2m + 1`), together
+with its "at most `⌊(n+1)/6⌋` errors" corollary.
+- *The even-distance part is proved separately, in §9.* For `l = 5` the claim is `d ≤ 2m + 2`,
+  i.e. no `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`. The odd result alone gives only
+  `n ≤ 6t − 2` for distance `2t + 2`. §9 was added after the referee report and is not yet
+  refereed.
+- *Not proved here: the "Moreover" part.* Any `((6m − 1, K, 2m + 1))` is the even subcode of a
+  `((6m − 1, 1, 2m + 1))`.
+
+The "Moreover" part is not treated.
 
 ### Literature
 
-The statement is Theorem 15 of E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001 v2;
+The statement is the odd-distance part of Theorem 15 of E. M. Rains, *Quantum shadow enumerators* (quant-ph/9611001 v2;
 IEEE Trans. Inf. Theory 45 (1999) 2361–2366).
 - The paper gives no proof. Theorem 15 is introduced with "Also from [6], we get the following",
   where [6] is "E. M. Rains, Shadow bounds for self-dual codes, manuscript in preparation".
@@ -242,3 +257,190 @@ elementary by hand.
 - For every `t`, Lemmas B and C can be done with `PowerSeries`: composition with
   `z = −s/(4+3s)`, and residues as coefficient extraction. The cubic identities are then
   `ring`. Not started.
+
+## 9. The even-distance part: no `((n, K ≥ 2, 2t + 2))` for `n ≤ 6t + 3`
+
+This is the `l = 5` case of Rains' Theorem 15: `d ≤ 2m + 2` at `n = 6m + 4`, i.e. distance
+`2t + 2` needs `n ≥ 6t + 4`. Exact LPs show infeasibility at `n = 6t + 3` and feasibility at
+`6t + 4` for `t ≤ 4` (`qhb/rains_exact_lp.py`). As in the odd case, the exact duals of the relaxed
+program (for `t ≤ 6`) have:
+- `w_i = 0` exactly for `i ≥ d`;
+- `wB_{2k} = wB_{2k+1}`;
+- `wS` supported on even indices.
+
+This forces a product form, here with no free constants.
+
+**Theorem (even distance).** Let `t ≥ 0`. No qubit code `((n, K, 2t + 2))` with `K ≥ 2` and
+`n ≤ 6t + 3` exists, impure and nonadditive codes included. (`t = 0` is "no `((3, 2, 2))`".)
+
+**The certificate** (`n = 6t + 3`, `d = 2t + 2`, `r = n − 1`). Put
+
+    Dm(i) = ∏_{k=t+1}^{3t+1} (i − 2k),     Dp(i) = ∏_{k=t+1}^{3t+1} (i − 2k − 1) = Dm(i − 1),
+    g = −(Dp + Dm)/2,    h = (Dm − Dp)/2,
+
+and take `wB = 4^{−n} K g` and `wS = 4^{−n} K h`, i.e. `g = ∑ wB_j K_j` and `h = ∑ wS_j K_j`.
+
+**Lemma D.** Write `X_m = 2^{2t} (3t+1−m)!/(t−m)!` for `0 ≤ m ≤ t`. Then:
+- `2^r wB_{2m} = 2^r wB_{2m+1} = X_m`;
+- `2^r wS_{2m} = 2 X_m` and `wS_{2m+1} = 0`;
+- all entries with index `> 2t + 1` vanish;
+- `w_{2m} = w_{2m+1} = X_m > 0`, and `w_i = 0` for `i ≥ 2t + 2`.
+
+*Proof.*
+1. **Vanishing of `w`, and its values.** For `i ≥ d`, `g − (−1)^i h` equals `−Dm(i)` (even `i`) or
+   `−Dp(i)` (odd `i`). Both vanish on `[2t+2, 6t+3]` with the matching parity. For `i = 2m ≤ 2t`,
+   `−Dm(2m) = 2^{2t+1}(3t+1−m)!/(t−m)! = 2X_m`. Likewise `−Dp(2m+1) = −Dm(2m) = 2X_m`. So
+   `w_i = 2X_m − 2^r wB_i = X_m` once the values of `wB` are established.
+2. **`wB` and `wS`.** By inversion it suffices to show
+   `∑_j 2^r wB_j K_j(i) = 2^r g(i)` and `∑_j 2^r wS_j K_j(i) = 2^r h(i)`.
+   - Write `X_m = 2^{2t}(2t+1)!·C(2t+1+l, l)` with `l = t − m`. Indexing from the top,
+     `r' = 2t + 1 − j`, the generating functions are:
+     - for `wB`: `(1+z) ∑_l C(2t+1+l, l) z^{2l} = (1−z)^{−2t−2}(1+z)^{−2t−1}`;
+     - for `wS`: `2z ∑_l C(2t+1+l, l) z^{2l} = 2z (1−z²)^{−2t−2}`.
+   - Hence the left sides, divided by `2^{2t}(2t+1)!`, are
+     - `[z^{2t+1}] (1+3z)^{n−i} (1−z)^{i−2t−2} (1+z)^{−2t−1}`, and
+     - `2[z^{2t+1}] z (1+3z)^{n−i} (1−z)^{i−2t−2} (1+z)^{−2t−2}`.
+   - Substitute `z = −s/(4+3s)`, as in Lemma B. Because `n = 6t + 3`, every power of `4 + 3s`
+     cancels exactly. With `u = s(2+s)`, the left sides become:
+     - `−2^{6t+3} Res_s (1+s)^{i−2t−2} s^{−2t−2} (2+s)^{−2t−1}`, and
+     - `+2^{6t+3} Res_s (1+s)^{i−2t−2} s^{−2t−1} (2+s)^{−2t−2}`.
+3. **Right sides.** `Dm(i) = 2^{2t+1}(2t+1)! C(i/2 − t − 1, 2t + 1)`. With `1 + y = (1+s)²`,
+   `C(α, m) = 2 Res (1+s)^{2α+1} u^{−m−1}`, which gives:
+   - `Dm = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−1} u^{−2t−2}`;
+   - `Dp = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} u^{−2t−2}`.
+
+   So:
+   - `Dp + Dm = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} (2+s) u^{−2t−2}`
+     `= 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s^{−2t−2}(2+s)^{−2t−1}`;
+   - `Dm − Dp = 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s u^{−2t−2}`
+     `= 2^{2t+2}(2t+1)! Res (1+s)^{i−2t−2} s^{−2t−1}(2+s)^{−2t−2}`.
+
+   These are the same integrands as on the left. The constants agree:
+   `2^r·(1/2)·2^{2t+2}(2t+1)! = 2^{2t}(2t+1)!·2^{6t+3}`, since `2^r = 2^{6t+2}`.
+   No cubic identity is needed. ∎
+
+**Proof of the theorem.**
+- The certificate satisfies (L1)–(L4) at `n = 6t + 3`:
+  - (L1): `wB_j = 0` for `j ≥ 2t + 2 = d`;
+  - (L2): `wS ≥ 0`;
+  - (L3): `w_0 = X_0 > 0`;
+  - (L4): `w ≥ 0`.
+- So no `((6t + 3, 2, 2t + 2))` code exists.
+- The padding lift of §6 excludes every shorter length.
+- `K > 2` reduces to `K = 2` by a subcode. ∎
+
+**Checks** (`qhb/rains_even_closed_form.py`): (L1)–(L4) and the support pattern hold exactly for
+`t ≤ 40`, including `t = 0`. All closed forms of Lemma D hold exactly for `t = 0..30`.
+
+**Status of Rains' Theorem 15.** The odd part (§§1–6) and the even part (§9) together give the
+full length bound: `d ≤ 2m + 1` for `n = 6m − 1 + l`, `l < 5`, and `d ≤ 2m + 2` for `l = 5`.
+Both hold for every qubit code with `K ≥ 2`. The "Moreover" statement (codes at `n = 6m − 1`,
+`d = 2m + 1`, are even subcodes of self-dual codes, so `K = 2`) is not treated.
+
+## 10. The "Moreover" part
+
+**Statement**, verbatim from the arXiv PDF of quant-ph/9611001 (v2; the identifier
+quant-ph/9703002 in an earlier request appears to be a slip): *"Moreover, any
+((6m − 1, K, 2m + 1)) is the even subcode of a ((6m − 1, 1, 2m + 1)) (in particular, K = 2)."*
+
+It has two parts:
+- (a) the dimension statement: `K ≤ 2` at `n = 6t − 1`, `d = 2t + 1`, i.e. no
+  `((6t − 1, 3, 2t + 1))` code. A 3-dimensional subcode exists whenever `K ≥ 3`.
+- (b) the structural statement: the code is the even subcode of a self-dual code.
+
+Only (a) is treated here.
+
+**The `K`-general certificate lemma** (needed in Lean; the library version requires
+`K ≥ 2^{n−r}`). Let `C` be a code of dimension `K ≥ 1` and distance `≥ d` on `n` qubits. In the
+normalisation of §1, with `K` in place of `2^{n−r}`:
+- `2ⁿ B_j = K ∑_i A_i K_j(i)`, `2ⁿ S_j = K ∑_i A_i (−1)^i K_j(i)`;
+- `S_j ≥ 0`;
+- `B_j = A_j` for `j < d`, and `B_j ≥ A_j`.
+
+Let `wB, wS` satisfy:
+- (L1) `wB_j ≤ 0` for `j ≥ d`;
+- (L2) `wS ≥ 0`;
+- (L3)–(L4) `w_0 > 0` and `w_i ≥ 0`, where
+  `w_i = ∑_j wB_j (K K_j(i) − 2ⁿ [i = j]) − K ∑_j wS_j (−1)^i K_j(i)`.
+
+Then no such code exists. The proof is the same pairing:
+`∑_i A_i w_i = 2ⁿ ∑_j wB_j (B_j − A_j) − 2ⁿ ∑_j wS_j S_j`.
+Since a `K`-dimensional code has subcodes of every dimension `≤ K`, the lemma for `K = 3`
+excludes all `K ≥ 3`. The script uses `wS` scaled by `K`, which does not change signs.
+
+**A certificate family for (a)** (`qhb/rains_K3_scan.py`). With `n = 6t − 1`, `d = 2t + 1`,
+`K = 3`, take the odd-case ansatz
+
+    g − h = (2i − a) ∏_{k=t+1}^{3t−1} (i − 2k),     g + h = (2i − b) ∏_{k=t+1}^{3t−1} (i − 2k − 1),
+
+with `K wB = 4^{−n} K·g` (Krawtchouk transform), `wS = 4^{−n} K·h`, and
+`w_i = g(i) − (−1)^i h(i) − 2ⁿ wB_i`.
+- **`a` is forced.** `w_{2t} = 0` gives `a − 4t = 2^{n+2−6t}·2t/K`, i.e. `a = 4t(1 + 1/K)`. This
+  is `a = 5t` for `K = 2`, `n = 6t − 2` (the odd case), and `a = 16t/3` here. Proof: the leading
+  coefficient of `K_j` is `(−4)^j/j!`, as in §7 of `qhb_crude_route.md`.
+- **`b` ranges over an interval.** For each `t` there is an interval `[b_lo, b_hi)` of valid
+  `b`. At `b_lo = (76t + 30)/15`, `wS_{2t−2} = 0`; at `b_hi`, `w_0 = 0`.
+- **With `b = (76t + 30)/15`, (L1)–(L4) hold exactly for every `t ≤ 25`.** So no
+  `((6t−1, K ≥ 3, 2t+1))` code exists for `t ≤ 25`, impure included. This is checked exactly,
+  not proved for every `t`.
+- The exact LP (§10 data, `qhb/qudit_shadow_lp.py` at `q = 2`) independently gives `K = 3`
+  infeasible for `t ≤ 4`.
+
+**Not done.**
+- *Every `t`.* Unlike `K = 2`, the weights of this family are not two-step hypergeometric with
+  simple ratios. For example, at `t = 6` the even `w`-ratios are `33/85, 41/132, 49/205, …`,
+  with numerators in arithmetic progression. A different canonical `b`, or a higher-degree
+  factor, might give clean closed forms. The residue proof would then follow as in §4–5. Not
+  attempted further.
+- *The structural part (b).*
+- *Necessity of the extra rows.* The certificate needs `A_{2t+1} ≥ 0`: `w_{2t+1} > 0`, and the
+  choice making `w_{2t+1} = 0` (`b = 4t + 2`) is outside the valid interval.
+
+### 10.1 Toward every `t`: what was tried
+
+1. **Other choices of `b`**, i.e. another weight vanishing inside the valid interval. Among all
+   roots of `wS_j` and `w_i` that lie inside `[b_lo, b_hi)` for `t = 3, …, 6`, only
+   `wS_{2t−2} = 0` (`b_lo`) is linear in `t`. The choice `w_{2t+1} = 0` (`b = 4t + 2`) lies
+   outside. No cleaner choice exists in this family.
+2. **Other zero structures** (`/tmp` scans, summarised):
+   - `g − h = ∏_{k=t}^{3t−1}(i − 2k)` (putting `w_{2t} = 0` into the product) with
+     `g + h = −(i − b)·∏_odd`;
+   - the mirror variant with `g + h` vanishing at `2t + 1`.
+
+   Neither has any valid `b` for `t ≤ 4`.
+3. **Averaging over 2-dimensional subcodes: a clean reduction** (`qhb/rains_moreover_avg.py`).
+   - *The averaging identity.* For a 3-dimensional code `C` with projector `P`, a Haar-random
+     2-dimensional subcode `P'` has `E[P' ⊗ P'] = (5/12) P ⊗ P + (1/12)(P ⊗ P)·SWAP`. This is the
+     Weingarten formula for a rank-2 projector inside dimension 3:
+     - `k² = 9a + 3b` and `k = 3a + 9b` with `k = 2`, so `a = 5/12` and `b = 1/12`.
+
+     Hence, per weight, the unnormalised enumerators satisfy
+     `E[A'_u] = (5A_u + B_u)/12` and `E[B'_u] = (5B_u + A_u)/12`. Inverting,
+     `A_u(C) = (5 E[A'_u] − E[B'_u])/2`.
+   - *Consequence.* In the normalisation of §1 (`A'_u = 4A'`, `B'_u = 2B'`), `A_u(C)_j ≥ 0`
+     forces some 2-dimensional subcode, itself an `((6t−1, 2, ≥ 2t+1))` code, to satisfy
+     `10 A'_j ≥ B'_j`.
+   - *So (a) follows from:*
+
+         (★★)  the K = 2 shadow LP at n = 6t−1, d = 2t+1, plus the row 10 A_d ≥ B_d, is infeasible.
+
+   - Exact check: (★★) holds for `t = 1, …, 4`, with dual multipliers of the extra row `1/32`,
+     `1/400`, `1/2048`, `3/44000`.
+   - Numerically (floating LP), the `K = 2` feasible set at `n = 6t − 1` is a **single point** for
+     `t ≤ 3`: the extremal enumerator, supported on even weights for `A`, while `B_{2t+1} > 0`
+     (`30, 198, 1224`). This is the numerical content of "even subcode of a self-dual code". In
+     particular `10 A_d − B_d = −B_d < 0` there.
+   - *Dual form.* (★★) is a `K = 2` certificate at `n = 6t − 1` that uses `wB_d < 0` (allowed by
+     (L1)) and the relaxed condition `w_d ≥ 9·2^{n−1}·wB_d` in place of `w_d ≥ 0`.
+   - A product ansatz `g − h = (i − 2t)(i + p)∏_even`, `g + h = (i² + qi + r)∏_odd`, which is linear
+     in `(p, q, r)` (`qhb/rains_moreover_ansatz.py`), has no feasible point for `t ≤ 4`.
+4. **Not tried:**
+   - convex combinations with the lifted `K = 2` certificate at `6t − 2`;
+   - a proof that the `K = 2` feasible set at `6t − 1` is a single point for every `t` (with
+     `A_odd = 0`). That would give (★★) directly, and also part (b) at the level of enumerators.
+
+**Status of (a).**
+- Certified for `t ≤ 25`, by the direct `K = 3` family.
+- Reduced, by the averaging identity, to the `K = 2` statement (★★), which is checked exactly for
+  `t ≤ 4`.
+- Not proved for every `t`.

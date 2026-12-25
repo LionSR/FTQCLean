@@ -288,6 +288,15 @@ and none of this has been refereed.
    two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
    postselection on `0` (`roundCircuit_eq`). Not covered: phase faults (the code does not detect
    them), inputs other than `|0…0⟩`, faults between the CNOTs of a check or on the CNOTs.
+   **Rounds that erase wrong logical states, no limit on `M`:** `SlicedRounds.sliced_bound`
+   (FT/Postselection/SlicedRounds, SlicedBound, 435 lines): when the rounds are diagonal in a
+   fixed logical basis, the ideal slice good and every other slice killed (all its blocks small),
+   the wrong-logical part of the accepted output is at most `(192/35)ν(τ+2)(16η)^τ` times the
+   no-syndrome norm, `τ = ⌈d/2⌉`, for every number of rounds `M`; wrong logical states are erased
+   by later rounds and do not accumulate (a single induction on block norms, no bootstrap). It is
+   meant for cultivation-type checks with fault distance `d` counted over supports (so with the
+   real-`T` fault distances of Chan et al.). Not covered: the exponent `d` for the code-sector
+   quantity (`τ = ⌈d/2⌉` only), any instance (a cultivation check needs a model of its round).
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -576,8 +585,15 @@ and none of this has been refereed.
    from `ψ` and from `Z̄ψ` (orthogonal code states, `L ≥ 2`) differ by at most `η_L → 0` in trace
    distance, so every positive trace-preserving recovery fails for one of them with probability
    at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
-   open. Elementary; stated for one data period applied to a code state, not for the full circuit
-   with extraction rounds and records. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   open. Elementary. The full circuit and fidelity form are in Lean too
+   (`random_sign_no_memory_circuit`, `random_sign_no_memory_fidelity`, FT/Sweep/RandomSignCircuit,
+   496 lines): a coupling in the class acting in the data period of the sixth step only; for
+   every machine, every number of rounds `T + 1 ≥ 1` and every recovery, the two outputs are
+   within `η` and one input is lost with probability at least `(1 − η)/2`. The dichotomy in one
+   statement, `random_sign_no_uniform_memory`: for `α < 1` no error bound `ε_L → 0` holds
+   uniformly over the class and the code states, even with one round and a machine chosen for
+   each `L`; its docstring states memory for `α > 1` (small `λ`), failure for `α < 1`, and
+   `α = 1` on paper. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
    noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
@@ -1345,12 +1361,16 @@ and none of this has been refereed.
   Quantum/Code/QHBAll, about 2300 lines: QHBStage2, QHBStep1, the bases, QHBParity and QHBStage4
   for `t ≥ 60` by a purely rational route with the step `E(s+2) ≤ κE(s)` checked on 40 intervals
   by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
-  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9`; Rains for every `t` is being formalized (the change of variables for power series, `PowerSeries.coeff_eq_coeff_subst`,
-  ForMathlib/PowerSeries, is done). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
+  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9` (`QCode.hamming_bound_of_le_nine` and
+  `_even`, Quantum/Code/QHBUpToNine: Zhang–Chen's Theorem 1 in Lean for every distance
+  `3 ≤ d ≤ 20`, no length hypothesis); Rains for every `t` is being formalized (done so far: the
+  change of variables for power series, the binomial substitution, the lift lemma, the kernel and
+  left-side identities, about 780 lines; the combinatorial end remains). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
-  `≈ 4.44t`, a thin asymptotic margin); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
+  `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
+  stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
   the qudit case, unrefereed. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
@@ -1365,8 +1385,20 @@ and none of this has been refereed.
   certificate).
   **New, on paper for every `t`, refereed** (`referee_rains_thm15.md`: correct, no gap)**:** the
   odd-distance part of Rains's Thm 15 for every qubit code, impure and nonadditive included (no
-  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the even-distance part, `d = 2m+2` excluded for
-  `n ≤ 6m+3`, and the "Moreover" part are not covered; the Hamming bound needs only the odd part). An explicit dual certificate of the general-code shadow LP at
+  `((n, K ≥ 2, 2t+1))` code with `n ≤ 6t − 2`; the Hamming bound needs only the odd part).
+  **The even-distance part too, on paper for every `t`, not yet refereed**
+  (`rains_thm15_proof.md` §9, matching-growth session): no `((n, K ≥ 2, 2t+2))` code with
+  `n ≤ 6t+3`, by a closed-form certificate at `n = 6t+3` simpler than the odd one (product
+  `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
+  free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
+  exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
+  impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
+  certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
+  `(76t+30)/15`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
+  the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
+  enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution
@@ -1392,22 +1424,24 @@ and none of this has been refereed.
   steps (the claim "for any `H_S`" is false), and the corollary holds only for parameters
   continuous and small at `p = 0` (the operator norm on the support is continuous here, `3π/4`).
   Low priority.
-* A possible defect of the Clifford proxy in magic-state cultivation (Gidney–Shutty–Jones,
-  arXiv:2409.17595; `cultivation_coherent_circuit.md` §5, exact state-vector scripts, **under
-  independent verification**): in the `d = 3` double-cat check of their repository's circuit
-  with `T` in place of the `S` proxy, a single `X` fault on data 3 mid-check propagates to
-  `X₀X₃`, invisible to the check and the flags; with a later `X` on data 7 the ideal stabilizer
-  round accepts a state of conditional infidelity `1/2`, while with `S` the same pair gives no
-  logical error. So the fault distance of the `T` circuit would be 2, not 3 as the proxy shows.
-  At `d = 5` (§6, Pauli frame plus exact expansion of the final `T` layer, completions checked
-  on the state vector): fault distance 5 with the proxy, 4 with `T` (an `X` fault on data 3 mid
-  check plus three `X` faults after it, accepted with wrong amplitude 0.478 against right 0.148;
-  27 such completions). Mechanism at both distances: the check's tree spreads an invisible `X`
-  fault onto two data qubits, the real `T` layer turns it into `H_XY^{⊗2}`, whose `X`-type part
-  completes to a harmful logical with one fault fewer than the proxy's `Y`-type part (harmless
-  for the proxy's `Ȳ`-eigenstate). No logical check follows the last double check in their
-  end-to-end circuit. GSJ's Assumption 3.1 warns that the proxy may fail; their reported numbers
-  are not claimed wrong (the effect at `p = 10⁻³` is not yet estimated).
+  The positive side (`gaussian_dominated_bath.md`, paper, no novelty claimed): domination of all
+  correlators by a Gaussian hafnian does not suffice for Ng–Preskill's proof, which also uses an
+  exact Gaussian resummation (their eq. (48)); proved only the threshold for mixtures of Gaussian
+  baths with a uniform NP parameter (elementary convexity; the sup is needed, as the malicious
+  bath shows). Then (`gaussian_domination_question.md`, paper, elementary): for commuting
+  (classical) baths, absolute-moment domination by a hafnian does give NP's local noise condition,
+  with `ε² = 2E` (better than NP's `2eE`), by a per-realization Duhamel bound and
+  `haf(A)² ≤ perm(A) ≤ ∏ row sums`; non-commuting baths under domination remain undecided (no
+  counterexample mechanism besides the malicious one, which violates domination).
+* Not new: the degraded fault distance of magic-state cultivation with real `T` gates
+  (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
+  arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
+  3 (5), by the same mechanism (`X` hook errors through the physical `T` gates become `H_±`
+  errors), with a flagged-check fix; corroborated by Wan–Zapirain; real-`T` simulations
+  (2512.23037, 2604.27058) measure the effect. Our `cultivation_coherent_circuit.md` §§5–7 is an
+  independent re-derivation (exact `d = 3` pair, `d = 5` fault distance at most 4 from single
+  check faults, consistent with their 3; the `p²` coefficient at `d = 3` is 10–30% of the
+  logical error at `p = 10⁻³`), not a finding.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
