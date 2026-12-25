@@ -365,7 +365,12 @@ and none of this has been refereed.
    numerically 28 of the 364 triples are harmful and no pair). Closest prior work: Balada
    Gaggioli–Mareček 2611.24852 (a harmlessness criterion for coherent Kraus operators, with
    fault distances for stochastic noise only); no bound in `sin ε` tied to the fault distance was
-   found. Not covered: a cultivation stage.
+   found. **Arbitrary coherent noise at given locations** (`CheckCoherent.coherent_bound`, 405
+   lines): for location operators `U_ℓ = a_ℓ·1 + Σ_k b_{ℓk} P_k` over fault terms of the
+   certificate, `|a_ℓ| ≤ 1`, `|b_{ℓk}| ≤ q`, multiplied in any order at their positions, the
+   wrong-magic amplitude is at most `e(Mq)³‖φ‖‖m̄‖` (`M` the number of terms, `Mq ≤ 1`); the
+   circuit is multilinear in the `U_ℓ`, so no reordering is needed. The concrete instance (every
+   CNOT, idle qubit and over-rotated `T`) is not yet written. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
