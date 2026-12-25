@@ -314,10 +314,11 @@ expanded exactly as in `traceDistance_forced_le`, by `Expands` and `restores_of_
 boxes, probability of high causes, average over `ξ`), with `P_eff` as the rate. ∎
 
 **Remark 2 (thermal excess with a remainder).** If `C = C_s + R`, where `C_s` has the scale form of
-(T) and `R ⪰ 0` is real with `sup_l ∑_m 32 |R_{lm}| ≤ q_r²`, move `R` into the quantum part. The
-Gram matrix `G + R` is the Gram matrix of the vectors `f_l ⊕ r_l` in `H ⊕ ℝ^Λ` (`R = r r^T`), so
-Lemmas 3–7 apply with `q_v²` replaced by `q_v² + q_r²`, and the realization of `CoherentRealization`
-applies to these vectors.
+(T) and `R ⪰ 0` is real with `sup_l ∑_m 64 |R_{lm}| ≤ q_r²`, move `R` into the quantum part. The
+factor `exp(−½ ∑ R_{lm} Δ_l Δ_m)` equals the vacuum factor `exp(−¼ ∑ Re G'_{lm} Δ_l Δ_m)` of the
+Gram matrix `G' = 2R`. So the vectors `f_l ⊕ r_l` in `H ⊕ ℝ^Λ`, with `r r^T = 2R`, have the vacuum
+Gram matrix `G + 2R` and the same phases. Lemmas 3–7 then apply with `q_v²` replaced by
+`q_v² + q_r²`, and the realization of `CoherentRealization` applies to these vectors.
 
 ## 4. What a referee should check
 
