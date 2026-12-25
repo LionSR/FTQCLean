@@ -49,7 +49,7 @@ construction with magic states (`FTQCLean.FT.Tower.DistillTower`).
 | Noise | A common failure of small probability gives `IsNearLS`, with no assumption on the conditional law | `DecodingNoise.isNearLS_of_region` |
 | Output state | Faults act on the output state as a Pauli error that does not depend on the outcomes | `STower.Circuit.outVal_shift` |
 | Output state | The ideal output of `FT(C)` decodes to the output of `C` | `STower.sum_chiR_outVal_sft` |
-| Output state | If the last wait of an output is good and its rectangle has no fault, the error of its block, corrected by the tracked frame, is the codeword of the error of `C` | open |
+| Output state | If the last wait of an output is good and its rectangle has no fault, the error of its block, corrected by the tracked frame, is the codeword of the error of `C` | `STower.frame_simS_out` |
 | Decoding | The Steane decoding circuit of one block, ideal and with faults | open |
 | Decoding | The recursion `T_k`, and the hypotheses of the noise theorem on witnesses and regions | open |
 | Preparation | Information sets: `KX` in `\|0⟩`, `KZ` in `\|+⟩`, the logical state on the other qubits | `CSSCode.exists_infoSets` |

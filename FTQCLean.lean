@@ -1469,6 +1469,7 @@ import FTQCLean.FT.Tower.PhaseJoint
 import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.OutputState
+import FTQCLean.FT.Tower.OutputFrame
 import FTQCLean.Quantum.Channel.MutualInfoAdditivity
 import FTQCLean.Quantum.Channel.PauliEACapacity
 import FTQCLean.FT.ConstantOverheadCSS

@@ -292,6 +292,49 @@ section Main
 
 variable {Out : Type}
 
+/-- **Lemma 14.5 for the Pauli frames, at every time**: for the faults `F` of `FT(C)` confined to
+`Φ` there are faults `G` of `C`, trivial (`gaugeF`) at the good locations, whose frame has the
+decoded record of the frame of `FT(C)`, and the invariants of the two pictures hold between the two
+frames at every point of the program. The decoder reads the record of the frame of `FT(C)`. -/
+theorem frame_simS_inv (C : Circuit Out) {Φ : Finset (sft C).L} {F : (sft C).L → Fault}
+    (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ G : C.L → Fault, (∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
+      ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) ∧
+      C.frec G = decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) ∧
+      ∀ A B, A ++ B = C.prog →
+        Inv C.nodup C.basis Φ (fun s => (F s).1) B (STower.frun C.basis C.had C.ph G A 0).1
+          (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+            (A.flatMap (blockProg C.prog)) 0).1
+          (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+            (⟨0, 0⟩, ⟨0, 0⟩)).1 ∧
+        Inv C.nodup (fun l => !C.basis l) Φ (fun s => (F s).2) B
+          (STower.frun C.basis C.had C.ph G A 0).2
+          (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+            (A.flatMap (blockProg C.prog)) 0).2
+          (trackS C.prog C.had C.ph C.basis false ((sft C).frec F) ((sft C).frec F) A
+            (⟨0, 0⟩, ⟨0, 0⟩)).2 := by
+  have hfr : (sft C).frec F = crec (ftBasis C.prog C.basis false)
+      (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
+        (C.prog.flatMap (blockProg C.prog)) 0) := rfl
+  rw [hfr]
+  generalize hS : STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had)
+    (ftHad C.prog C.ph) F (C.prog.flatMap (blockProg C.prog)) 0 = S
+  obtain ⟨G, hG, hr⟩ := exists_run_inv (hP := C.nodup) (β := C.basis) (had := C.had)
+    (ph := C.ph) (Φ := Φ) (F := F) hF S.1.r S.2.r C.prog [] rfl 0 0 (⟨0, 0⟩, ⟨0, 0⟩)
+    (inv_init C.nodup C.basis Φ _) (inv_init C.nodup _ Φ _) (jinv_init C.nodup Φ)
+    (by rw [← hS]) (by rw [← hS])
+  have hc := trackS_congr (P := C.prog) C.had C.ph C.basis (rX := S.1.r) (rZ := S.2.r)
+    (r := crec (ftBasis C.prog C.basis false) S) (fun s hs => by simp [crec, hs])
+    (fun s hs => by simp [crec, hs])
+  simp only [hc] at hr
+  refine ⟨G, hG, ?_, fun A B hAB => ⟨(hr A B hAB).1, (hr A B hAB).2.1⟩⟩
+  obtain ⟨h1, h2, -⟩ := hr C.prog [] (List.append_nil _)
+  funext l
+  rw [decRecS, Circuit.frec, crec]
+  split_ifs with hb
+  · exact h2.1 l (by simp [hb])
+  · exact h1.1 l (by simpa using hb)
+
 /-- **The frame of `FT(C)` decodes to a frame of `C`** (Lemma 14.5 for the Pauli frames): the
 decoded record of the Pauli frame of `FT(C)` with the faults `F` confined to `Φ` is the record of
 the Pauli frame of `C` with faults `G` that are trivial (`gaugeF`) at the good locations. -/
@@ -299,32 +342,9 @@ theorem frame_simS (C : Circuit Out) {Φ : Finset (sft C).L} {F : (sft C).L → 
     (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : C.L → Fault, (∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
       ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) ∧
-      C.frec G = decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) := by
-  have hfr : (sft C).frec F = crec (ftBasis C.prog C.basis false)
-      (STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) (ftHad C.prog C.ph) F
-        (C.prog.flatMap (blockProg C.prog)) 0) := rfl
-  rw [hfr]
-  generalize hS : STower.frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had)
-    (ftHad C.prog C.ph) F (C.prog.flatMap (blockProg C.prog)) 0 = S
-  obtain ⟨G, hG, h1, h2⟩ := exists_run_s (hP := C.nodup) (β := C.basis) (had := C.had)
-    (ph := C.ph) (Φ := Φ) (F := F) hF S.1.r S.2.r C.prog [] rfl 0 0 0 ⟨0, 0⟩ ⟨0, 0⟩
-    (inv_init C.nodup C.basis Φ _) (inv_init C.nodup _ Φ _) (jinv_init C.nodup Φ)
-    (by rw [← hS]) (by rw [← hS])
-  refine ⟨G, hG, ?_⟩
-  have hc := trackS_congr (P := C.prog) C.had C.ph C.basis (rX := S.1.r) (rZ := S.2.r)
-    (r := crec (ftBasis C.prog C.basis false) S) (fun s hs => by simp [crec, hs])
-    (fun s hs => by simp [crec, hs]) C.prog (⟨0, 0⟩, ⟨0, 0⟩)
-  funext l
-  have e : decRecS C.prog C.had C.ph C.basis false (crec (ftBasis C.prog C.basis false) S) l =
-      if C.basis l then (trackS C.prog C.had C.ph C.basis false S.1.r S.2.r C.prog
-        (⟨0, 0⟩, ⟨0, 0⟩)).2.reg l
-      else (trackS C.prog C.had C.ph C.basis false S.1.r S.2.r C.prog
-        (⟨0, 0⟩, ⟨0, 0⟩)).1.reg l := by
-    rw [decRecS, hc]
-  rw [e, Circuit.frec, crec]
-  split_ifs with hb
-  · exact h2 l hb
-  · exact h1 l (by simpa using hb)
+      C.frec G = decRecS C.prog C.had C.ph C.basis false ((sft C).frec F) :=
+  let ⟨G, h1, h2, _⟩ := frame_simS_inv C hF
+  ⟨G, h1, h2⟩
 
 /-- **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`.** -/
 theorem push_sft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) :

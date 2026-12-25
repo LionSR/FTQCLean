@@ -46,7 +46,7 @@ magic state. Physical faults are fixed in advance, and the faults the level redu
 are, physically, determined by the faults and gates of the extended rectangle of each location,
 whose gates depend only on earlier records: they are **causal** (`DistillTower.CausalG`: the
 fault of a location depends only on the records of locations of smaller rank than its owner). The
-existing level reduction (`MInj.jReduction`, through `STower.exists_run_s`) produces its faults
+existing level reduction (`MInj.jReduction`, through `STower.exists_run_inv`) produces its faults
 by choice, record by record, and does not record this causality.
 
 * `DistillTower.cnoisy`: the noisy level with causal realizations.
