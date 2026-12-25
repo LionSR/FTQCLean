@@ -44,8 +44,9 @@ amplitude of the representative of that syndrome, flipped by a logical `X`.
 * `Z`-type coherent faults are excluded (see `RepetitionRound`).
 * Only the logical basis input `|0…0⟩` is treated; `memoryless_bound` needs `ψ` supported on one
   logical index. By symmetry, `|1…1⟩` is the same.
-* The physical round is taken as its configuration expansion `RepetitionRound.round`. Its
-  equality with a gate-level product of unitaries and projectors is not proved here.
+* The round is taken here as its configuration expansion `RepetitionRound.round`. Its equality
+  with the gate-level circuit is `RepetitionCircuit.roundCircuit_eq`, and the bound for the
+  circuit is `RepetitionCircuit.repetition_circuit_bound`.
 -/
 
 open Finset GradedCone GradedContraction GradedLeakage MemorylessPostselection
