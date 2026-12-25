@@ -24,7 +24,21 @@ stabilizers have sign `+1`; this holds for CSS codes in the usual convention).
 * `four_mul_le_card_of_stab`: distance `d ≥ 2` gives `n + 1 ≥ 4 (d + 1)`.
 
 These extend `Level.two_pow_succ_le` and `Level.two_pow_mul_le` from CSS codes to all stabilizer
-codes with positive Z-type stabilizers. Not covered: Z-type stabilizers with sign `-1` on
+codes with positive Z-type stabilizers. `fifteen_le_card_of_stab` recovers, under the sign
+hypothesis, the theorem of Koutsioumpas, Banfield and Kay (arXiv:2210.14066) that the smallest
+distance-3 code with a transversal non-Clifford gate has 15 qubits; their result needs no sign
+hypothesis.
+
+## Signed Z stabilizers (not formalised)
+
+Without `ZFixed S 0` the `Z`-fixed strings form a coset `v + zParts^⊥`. Conjugating by `X(v)`
+gives a code with `|0…0⟩` fixed, on which `T^{⊗n}` becomes `T` off `v` and `T†` on `v`; the
+weights become the signed weights `σ(a) = |a \ v| - |a ∩ v|`, and the criterion gives
+`σ(a) ≡ 0 (mod 8)` for the X-parts. The first step of `Level.two_pow_succ_le` still holds with
+signed weights (the correction term `Σ_y (-1)^{y_i} |y ∧ v| = -(|D|/2) #{j ∈ v : col j = col i}`
+keeps the classes even), so the X-parts have dimension at least 4. The Plotkin step, the residual
+bound and the linear programs fail: `σ(a) ≡ 0 (mod 8)` allows nonzero X-parts of weight 2. So `v`
+enters exactly through the weights of the X-parts. Not covered: Z-type stabilizers with sign `-1` on
 `|0…0⟩` (then the condition becomes a pattern of `T` and `T†`), and the linear-programming bounds
 (33, 49, ...), which use the X distance of a CSS code; the X-parts of a non-CSS code need not
 carry it.
