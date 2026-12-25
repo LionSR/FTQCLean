@@ -84,7 +84,7 @@ Reichardt's region in one step. Not excluded: multi-round schemes whose intermed
 off the `T` axis, codes with more logical qubits, `n ≥ 9`.
 * `n = 8`, at `r = 0.654` only. Data graphs are all `12 346` graphs on `8` vertices up to
   isomorphism (`gen8.py`, from the `7`-vertex atlas). Every reference neighbourhood and every `H`
-  pattern gives `805 946 880` codes, about `4` hours on `3` cores. No code is a candidate.
+  pattern gives `805 946 880` codes. No code is a candidate.
   * `T` route: the largest `r' − r` is `1.0 · 10⁻¹⁴`, which is rounding at a stabilizer-like
     fixed point.
   * `H` route: the largest `max(|v_a| + |v_b|) − 1` is `−0.00245`.
