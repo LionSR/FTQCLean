@@ -21,7 +21,7 @@ Left out, because the library covers them: Lake's conjecture, thresholds of rule
 **F. Pastawski, L. Clemente, J. I. Cirac, arXiv:1010.2901.** The model: "We derive a local master equation for protecting information encoded into the 4D toric code based on a Toom like rule introduced by Ahn". The evidence: "The numerical results (Fig. 2) strongly support the existence of a critical error rate Γ* ≈ 0.004 × Γ (where Γ is the correction rate to be specified) below which, the lifetime of the encoded information increases exponentially with the lattice size."
 The conclusions: "Numerical simulations with depolarizing noise strongly suggest dissipative protection may be made spatially local in 4D."
 
-**N. Drechsler, Y. Oreg, D. Aharonov, arXiv:2610.05589 (October 2026),** on the 4D Toom rule, Section 1.4.1: "Proving memory in the asynchronous setting for this model is an open problem". Section 1.8: "to the best of our knowledge, no fully autonomous quantum memory, i.e., one that uses a time-independent local TI Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)."
+**N. Drechsler, Y. Oreg, D. Aharonov, arXiv:2610.05589 (October 2026),** on the 4D Toom rule, Section 1.5.3: "Proving memory in the asynchronous setting for this model is an open problem". Section 1.8: "to the best of our knowledge, no fully autonomous quantum memory, i.e., one that uses a time-independent local TI Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)."
 
 **What is known.**
 
