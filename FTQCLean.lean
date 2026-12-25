@@ -1742,3 +1742,5 @@ import FTQCLean.FT.ReactionTimeTheta
 import FTQCLean.FT.VerifiedCat.NoisyInput
 import FTQCLean.FT.VerifiedCat.Unverified
 import FTQCLean.Quantum.BoundMagic.Main
+import FTQCLean.FT.Counting.DoublingPath
+import FTQCLean.FT.Postselection.PatchGrowth
