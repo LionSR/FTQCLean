@@ -1353,6 +1353,7 @@ import FTQCLean.Crypto.AuthenticationProtocol
 import FTQCLean.Crypto.BB84Classical
 import FTQCLean.Crypto.BB84Security
 import FTQCLean.FT.Assumptions.PowerLawThreshold
+import FTQCLean.FT.Assumptions.KBodyThreshold
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.MeasurementFree.LevelReduction
 import FTQCLean.Stabilizer.GraphMeasurement
