@@ -25,8 +25,9 @@ the qubits, needs `2 k + 1` rounds.
 That the check of `M` can do with fewer than `2 k + 1` rounds of its nearest-neighbour parities.
 Its parities join the cat qubits along one path through all the qubits, so a fault in the growth of
 the cat that flips all its qubits beyond one point is seen by one parity a round; one fault on that
-parity's ancilla in each of the `R` rounds hides it, and `R + 1` faults leave an operator on half
-the qubits. This is an argument, not a theorem here.
+parity's ancilla in each of the `R` rounds hides it: `VerifiedCat.comb_cut`
+(`FTQCLean/FT/VerifiedCat/OctagonCut.lean`) gives `R + 1` faults that leave `U X U†` on the data
+off the row `0`.
 -/
 
 open Matrix OctagonCode Cultivation
