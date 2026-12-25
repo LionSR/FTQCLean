@@ -1907,3 +1907,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitMem
 import FTQCLean.FT.Sweep.RandomFrameMemory
 import FTQCLean.FT.Postselection.CoherentAcceptance
 import FTQCLean.FT.Postselection.CorrelatedPostselection
+import FTQCLean.FT.Assumptions.DiagonalCircuitMeasX
