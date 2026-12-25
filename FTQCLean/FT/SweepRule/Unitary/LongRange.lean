@@ -251,10 +251,10 @@ directly with one environment that is never renewed. If for every qubit `q` and 
 of `‖H i S t‖` over the sets with `q ∈ S` is at most `ρ ^ m`, `ρ ≤ linkedRate`, then the state of
 data and reference system changes by at most `4 * linkedBound T L ρ` in trace distance.
 
-This is the noise of Aharonov, Kitaev and Preskill, arXiv:quant-ph/0510231, who treat `m = 2` and
-mention `m = 3`, where the rate is the cube root of the strength (here `ρ = η ^ (1 / m)`); see
-also Preskill, arXiv:1207.6131, Theorem 1.
-It is their noise model for another scheme, not an answer to an open question. -/
+This is the noise of Aharonov, Kitaev and Preskill, arXiv:quant-ph/0510231, who treat `m = 2`
+and remark that for `m = 3` the rate is of the order of the cube root of the strength; see also
+Preskill, arXiv:1207.6131, Theorem 1. It is their noise model for another scheme,
+not an answer to an open question. -/
 theorem many_body_threshold (hL : 8 ≤ L) (hm : 0 < m) (hN : IsCoupling HB H)
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ linkedRate)
     (hs : ∀ i q, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∑ S with q ∈ S ∧ #S ≤ m, ‖H i S t‖ ≤ ρ ^ m)
@@ -323,10 +323,10 @@ theorem long_range_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H)
 
 /-! ### Power laws -/
 
-/-- The distance of the cells of two qubits on the torus, in the maximum norm. In odd half rounds
-the positions are those on the dual lattice, `-x` for `x`, which has the same distances. Distances
-are between the base vertices of the cells, so a power law in the physical distance of the qubits
-gives one in `qdist` up to a constant factor of order `2 ^ α`. -/
+/-- The distance of the base vertices of the cells of two qubits on the torus, in the maximum norm.
+In odd half rounds these are the cells of the dual lattice, `(-v, Sᶜ)` for `(v, S)`. The distance of
+the centres of the cells differs by at most `1`. So a power law in a physical distance of this kind
+is one in `qdist` only up to a constant factor of the order `2 ^ α`. -/
 def qdist (q q' : Anc L ⊕ Dat L) : ℕ := circ' ((cellOf q').1 - (cellOf q).1)
 
 /-- At the distance `r` there are at most `1024 (r + 1) ^ 3` qubits. -/
@@ -406,7 +406,8 @@ theorem sum_powerLaw_le {α lam : ℝ} (hα : 4 < α) (hlam : 0 ≤ lam) (q : An
 open scoped Matrix.Norms.L2Operator in
 /-- **Interactions that decay as a power `α > 4` of the distance.** The coupling of the qubits `q`
 and `q'` has norm at most `lam (1 + d(q, q')) ^ (-α)`, with the distance `d` on the four-dimensional
-torus. The condition for `lam` does not depend on `L`. This is equation (6) of Aharonov, Kitaev and
+torus (`qdist`; for the distance of the centres `lam` changes by a factor of the order `2 ^ α`). The
+condition for `lam` does not depend on `L`. This is equation (6) of Aharonov, Kitaev and
 Preskill, arXiv:quant-ph/0510231, with their condition that the exponent is larger than the
 dimension. It is a sufficient condition; nothing is proved here about `α ≤ 4`. -/
 theorem power_law_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H) {α lam : ℝ} (hα : 4 < α)

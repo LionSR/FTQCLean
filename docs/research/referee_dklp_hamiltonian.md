@@ -232,3 +232,41 @@ a code state). The constant 4 in place of 3 goes with that generality.
 1. `many_body_threshold` docstring: write "AKP note three-body terms with `ε = O(η^{1/3})`".
 2. `power_law_threshold` docstring: note that `qdist` is measured between the base vertices of the
    cells, so a physical power law transfers with a constant factor.
+
+---
+
+# Second addendum (2026-12-25): condition (5) at each time
+
+Reviewed: commits `4642af1c` and `b62f7520`, which change `LongRange.lean` and `PeriodEvents.lean`
+(compared with `7d525eea`).
+
+**Verdict: the new hypotheses are AKP's (5) exactly. The 2D theorems keep their statements.**
+
+**`long_range_threshold`.** The hypothesis is now
+`∀ i q, ∀ t ∈ [0,1], Σ_{q′} ‖H i {q,q′} t‖ ≤ η`. With `t₀ = 1` this is AKP (5), "for each qubit
+`i` and at each time `Σ_j ‖H_ij‖ t₀ < η₀`", with `≤` in place of `<`. The difference I noted
+before, a bound on the coupling over the whole step, is gone. Two inclusions remain:
+- the term `q′ = q`, a single-qubit term, which AKP do not list but which is harmless;
+- the pure-environment term `S = ∅`.
+
+**`many_body_threshold`.** The hypothesis is
+`∀ i q, ∀ t ∈ [0,1], Σ_{S ∋ q, #S ≤ m} ‖H i S t‖ ≤ ρ^m`. For `m = 2` it is (5) with `ρ² = η`,
+and for `m = 3` it is AKP (25) at each time.
+
+**`power_law_threshold`** keeps its pointwise power-law hypothesis and now derives (5) at each
+time (`sum_le_sum` with `sum_powerLaw_le`). Its statement is unchanged.
+
+**`PeriodEvents.lean`.**
+- `IsEventPeriod` lost `g` and `norm_term_le`. Its `sum_le` is now
+  `∀ l, ∀ t ∈ [0,1], Σ_{a ∋ l} ‖H a t‖ ≤ ρ^m`.
+- The old pair (`‖H a t‖ ≤ g a` and `Σ_{a ∋ l} g a ≤ ρ^m`) implies the new condition, so the
+  change only weakens the hypothesis.
+- Only `amplitudes_events` changes its statement, by dropping `g`. Its only other user is
+  `LongRange.lean`.
+- `IsPairPeriod` and `IsGatePeriod` are untouched: the diff has no line on them.
+- I compared the statements of the four 2D theorems at `7d525eea` and at the new head, line by
+  line. `amplitudes_pairs` and `amplitudes_pairs_gates` (in `PeriodEvents.lean`), and
+  `pair_memory` and `power_law_memory` (in `Sweep/PowerLawMemory.lean`), are **identical**.
+  Their proofs now build `IsEventPeriod` from `norm_term_le` and `hsum` at each time.
+
+I did not rebuild these modules.
