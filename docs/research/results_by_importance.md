@@ -582,7 +582,12 @@ and none of this has been refereed.
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
    extraction is ideal and the rest is a sign-independent channel); "sharp" means sharp for this
-   circuit and noise class, not for every scheme.
+   circuit and noise class, not for every scheme. The critical case `α = 1` (paper only, not
+   refereed, `critical_random_sign.md`): it fails too, for every `λ > 0`, so the random-sign
+   threshold of the toric code is exactly `α = 1`; the activated-pair graph is reduced to
+   long-range percolation at `s = D` and a winding open circuit of both classes is built by
+   block clusters (citing Bollobás–Janson–Riordan, math/0504589, Thm 3.1, for a truncated
+   kernel), sprinkling over dyadic scales and planar duality; no rate.
    `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
@@ -716,9 +721,11 @@ and none of this has been refereed.
    dynamics. Audited (`audit_vacuity_2026-12-25.md`, round 4): not vacuous (the code space has
    rank `2^6`, depolarizing rates `p₀/2` qualify), faithful to PCC up to `X ↔ Z` and
    lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`. Since proved in Lean
-   (Async/CodeSpace): a code state exists (`exists_codeState`), `R` preserves the trace, the
-   generator is a sum over faces (`toomLindbladian_apply`); not in Lean: the code space has
-   dimension `2^6`, `e^{tL}` preserves the trace, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   (Async/CodeSpace, Async/TracePreserving): a code state exists (`exists_codeState`), `R`
+   preserves the trace, the generator is a sum over faces (`toomLindbladian_apply`), `e^{tL}`
+   preserves the trace and maps code states to density matrices for all rates
+   (`posSemidef_evolve_toom`); not in Lean: the code space has dimension `2^6`, translation
+   invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
    cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
    noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing

@@ -1995,3 +1995,5 @@ import FTQCLean.ForMathlib.PowerSeries.ChangeOfVariables
 import FTQCLean.Quantum.Code.QHBLarge
 import FTQCLean.Quantum.Code.QHBStage5Final
 import FTQCLean.Quantum.Code.QHBAll
+import FTQCLean.FT.SweepRule.Async.TracePreserving
+import FTQCLean.Quantum.Code.RainsLift
