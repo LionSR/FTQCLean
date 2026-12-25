@@ -86,6 +86,27 @@ theorem onSite_conjTranspose (j : ι) (K : Matrix F2 F2 ℂ) : (onSite j K)ᴴ =
   · subst h; simp
   · simp [Function.update_of_ne h]
 
+/-- The entries of `onSite j K`: `K` on the bit `j`, the identity on the other bits. -/
+theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
+    onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
+  unfold onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
+/-- Gates on different qubits commute. -/
+theorem onSite_mul_comm {i j : ι} (hij : i ≠ j) (K L : Matrix F2 F2 ℂ) :
+    onSite i K * onSite j L = onSite j L * onSite i K := by
+  unfold onSite
+  rw [Matrix.piKron_mul, Matrix.piKron_mul]
+  congr 1
+  funext k
+  by_cases hki : k = i
+  · subst hki; simp [hij]
+  · by_cases hkj : k = j
+    · subst hkj; simp [hij.symm]
+    · simp [hki, hkj]
+
 end Qubit
 
 namespace Clifford
@@ -258,25 +279,6 @@ private theorem mul_toMatrix_of_generators {U : Matrix (ι → F2) (ι → F2) �
     _ = (U * toMatrix P * Uᴴ) * U := by simp only [Matrix.mul_assoc]
     _ = toMatrix (φ P) * U := by rw [hP]
 
-private theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
-private theorem onSite_mul_comm {i j : ι} (hij : i ≠ j) (K L : Matrix F2 F2 ℂ) :
-    Qubit.onSite i K * Qubit.onSite j L = Qubit.onSite j L * Qubit.onSite i K := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
-
 private def qubitX : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then 1 else 0
 
@@ -287,7 +289,8 @@ private def qubitY : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
 
 omit [Fintype ι] in
-private theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
+/-- Flipping the bit `j`: `t = s + e_j` exactly when `t` and `s` differ at `j` and nowhere else. -/
+theorem _root_.Qubit.eq_add_single_iff (j : ι) (t s : ι → F2) :
     t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
   constructor
   · intro ht
@@ -303,14 +306,14 @@ private theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
 private theorem toMatrix_X_eq_onSite (j : ι) :
     toMatrix (X j) = Qubit.onSite j qubitX := by
   ext t s
-  rw [toMatrix_X_apply, onSite_apply]
-  simp only [eq_add_single_iff j, qubitX, Matrix.of_apply]
+  rw [toMatrix_X_apply, Qubit.onSite_apply]
+  simp only [Qubit.eq_add_single_iff j, qubitX, Matrix.of_apply]
   split_ifs <;> simp_all
 
 private theorem toMatrix_Z_eq_onSite (j : ι) :
     toMatrix (Z j) = Qubit.onSite j qubitZ := by
   ext t s
-  rw [toMatrix_Z_apply, onSite_apply]
+  rw [toMatrix_Z_apply, Qubit.onSite_apply]
   have h : t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
     constructor
     · intro ht; exact ⟨fun i _ => congrFun ht i, congrFun ht j⟩
@@ -321,8 +324,8 @@ private theorem toMatrix_Z_eq_onSite (j : ι) :
 private theorem toMatrix_Y_eq_onSite (j : ι) :
     toMatrix (Y j) = Qubit.onSite j qubitY := by
   ext t s
-  rw [toMatrix_Y_apply, onSite_apply]
-  simp only [eq_add_single_iff j, qubitY, Matrix.of_apply]
+  rw [toMatrix_Y_apply, Qubit.onSite_apply]
+  simp only [Qubit.eq_add_single_iff j, qubitY, Matrix.of_apply]
   split_ifs <;> simp_all
 
 /-- The Hadamard gate conjugates the matrix of a Pauli operator `P` to the matrix of
@@ -344,7 +347,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
         simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp [hij]) (by simp), hadamard,
-        toMatrix_X_eq_onSite, onSite_mul_comm (Ne.symm hij)]
+        toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
   · by_cases hij : i = j
     · subst hij
       rw [PauliAut.hadamard_Z, hadamard, toMatrix_Z_eq_onSite, toMatrix_X_eq_onSite,
@@ -357,7 +360,7 @@ theorem hadamard_mul_toMatrix (j : ι) (P : Pauli ι) :
         simp [Qubit.hadamard, qubitX, qubitZ, show (1 : F2).val = 1 from rfl,
           show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.hadamard_apply_of_eq_zero j (by simp) (by simp [hij]), hadamard,
-        toMatrix_Z_eq_onSite, onSite_mul_comm (Ne.symm hij)]
+        toMatrix_Z_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
 
 /-- The phase gate conjugates the matrix of a Pauli operator `P` to the matrix of
 `PauliAut.phaseGate j P`: `R X R† = Y`, `R Y R† = -X`, `R Z R† = Z` for `R = R_{π/4}`
@@ -400,7 +403,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
                 rw [Complex.exp_add, ← hI]
       · simp [Qubit.rot, qubitX, qubitY, show (1 : F2) + 1 = 0 by decide]
     · rw [PauliAut.phaseGate_apply_of_eq_zero j (by simp [hij]), rot,
-        toMatrix_X_eq_onSite, onSite_mul_comm (Ne.symm hij)]
+        toMatrix_X_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
   · by_cases hij : i = j
     · subst hij
       rw [PauliAut.phaseGate_Z, rot, toMatrix_Z_eq_onSite,
@@ -411,7 +414,7 @@ theorem phaseGate_mul_toMatrix (j : ι) (P : Pauli ι) :
       funext a
       exact mul_comm _ _
     · rw [PauliAut.phaseGate_apply_of_eq_zero j (by simp), rot,
-        toMatrix_Z_eq_onSite, onSite_mul_comm (Ne.symm hij)]
+        toMatrix_Z_eq_onSite, Qubit.onSite_mul_comm (Ne.symm hij)]
 
 /-- The controlled-NOT conjugates the matrix of a Pauli operator `P` to the matrix of
 `PauliAut.cnot c t h P`: `X ⊗ I ↦ X ⊗ X`, `I ⊗ X ↦ I ⊗ X`, `Z ⊗ I ↦ Z ⊗ I`, `I ⊗ Z ↦ Z ⊗ Z`
@@ -491,7 +494,7 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
       simp at this
     · rintro u _ ⟨h0, h1⟩
       suffices hadamard b u s = 0 by rw [this, mul_zero]
-      rw [hadamard, onSite_apply]
+      rw [hadamard, Qubit.onSite_apply]
       have hnot : ¬ ∀ i ≠ b, u i = s i := by
         intro hu
         have hup : u = Function.update s b (u b) := by
@@ -512,13 +515,13 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
   rw [hcnot 0, hcnot 1]
   have hH_upd : ∀ x : F2,
       hadamard b (Function.update s b x) s = Qubit.hadamard x (s b) := fun x => by
-    rw [hadamard, onSite_apply, Function.update_self]
+    rw [hadamard, Qubit.onSite_apply, Function.update_self]
     exact ite_eq_left fun i hi => by simp [hi]
   rw [hH_upd 0, hH_upd 1]
   by_cases hne : ∀ i ≠ b, t i = s i
   · have hH_t : ∀ x : F2,
         hadamard b t (Function.update s b x) = Qubit.hadamard (t b) x := fun x => by
-      rw [hadamard, onSite_apply, Function.update_self]
+      rw [hadamard, Qubit.onSite_apply, Function.update_self]
       exact ite_eq_left fun i hi => by simp [hi, hne i hi]
     have hts : t = s ↔ t b = s b := by
       constructor
@@ -545,7 +548,7 @@ theorem cz_eq (a b : ι) (h : a ≠ b) : cz a b = hadamard b * cnot a b * hadama
       simp [show (1 : F2).val = 1 from rfl, show (1 : F2) + 1 = 0 by decide] <;>
       norm_num
   · have hH_t : ∀ x : F2, hadamard b t (Function.update s b x) = 0 := fun x => by
-      rw [hadamard, onSite_apply]
+      rw [hadamard, Qubit.onSite_apply]
       exact ite_eq_right fun h' => hne fun i hi => by simpa [hi] using h' i hi
     have hts : t ≠ s := fun heq => hne fun i _ => congrFun heq i
     rw [hH_t, hH_t]

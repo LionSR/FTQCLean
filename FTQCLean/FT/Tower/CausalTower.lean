@@ -190,14 +190,6 @@ noncomputable def injG (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L
     simG C.nodup C.basis C.had C.ph (phiS C wl Φ) (injF2 C ι wl F) l
   else 0
 
-theorem injG_of_notMem (C : STower.Circuit Out) (ι : R → C.Q) (wl : R → C.L)
-    (Φ : Finset ((R × Fin 18) ⊕ (sft C).L)) (F : (preCat (sft C) (injPre C ι)).L → Fault)
-    {l : C.L} (hl : l ∉ badX C.nodup (phiS C wl Φ)) : injG C ι wl Φ F l = 0 := by
-  unfold injG
-  split_ifs with h
-  · exact absurd h hl
-  · rfl
-
 /-- **Level reduction of a slice with an injection prefix, with explicit faults**
 (`MInj.bornLawI_inj`): `FT(C)` preceded by the encoders, with Pauli faults `F` confined to `Φ`,
 has the Born law of `C` on the register with the faults `injG C ι wl Φ F`, which vanish outside

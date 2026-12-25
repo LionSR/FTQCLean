@@ -177,8 +177,6 @@ def bw (s : PSt (PQ P) (PSite P)) (q : Q) : W3 :=
 
 theorem bw_add (s s' : PSt (PQ P) (PSite P)) (q : Q) : bw (s + s') q = bw s q + bw s' q := rfl
 
-theorem bw_zero (q : Q) : bw (0 : PSt (PQ P) (PSite P)) q = 0 := rfl
-
 /-- **The EC gadget of `k` in the Z picture.** -/
 theorem ec_z (k : Lnk P) (hβ : ∀ e, βf (pe P k e) = !ecBasisL e) (s : PSt (PQ P) (PSite P)) :
     bw (run βf (ecProg P k) F ω s) k.val.2 = bw s k.val.2 + datZ (F ∘ pe P k) ∧

@@ -621,8 +621,6 @@ every EC gadget. -/
 def Adm (P : List (L × Op Q)) (c : PSite P → Bool) : Prop :=
   ∀ k : Lnk P, par3 (ecRec P k c) = false
 
-theorem liftO_none : LiftO (P := P) none none := trivial
-
 theorem update_par3_add {u : Q → Bool} {q : Q} {U e : W3} (hU : par3 U = u q)
     (he : par3 e = false) : Function.update u q (par3 (U + e)) = u := by
   rw [par3_add, hU, he]
@@ -634,11 +632,6 @@ section GlobalF
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableEq L]
   {P : List (L × Op Q)} (β : L → Bool)
-
-theorem progL_mem {X : Type} {n : ℕ} {f : Fin n → Op X} {y : Fin n × Op X}
-    (hy : y ∈ progL f) : y = (y.1, f y.1) := by
-  obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-  rfl
 
 /-- **The EC gadget of a link in the Heisenberg picture, with an admissible character**: it keeps
 the lift of the same operator of `D`. -/

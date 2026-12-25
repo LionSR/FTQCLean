@@ -519,14 +519,8 @@ theorem dressedDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
 
 /-- `d ≤ C.dressedDistance` if and only if `C.DressedDistGE d`. -/
 theorem le_dressedDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d := by
-  rw [dressedDistance, le_iInf_iff, dressedDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans dressedDistGE_iff_symp.symm
 
 theorem DressedDistGE.anti {C : SubsystemCode ι} {d e : ℕ} (h : C.DressedDistGE e) (hde : d ≤ e) :
     C.DressedDistGE d :=
@@ -629,14 +623,8 @@ theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
 
 /-- `d ≤ C.bareDistance` if and only if `C.BareDistGE d`. -/
 theorem le_bareDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d := by
-  rw [bareDistance, le_iInf_iff, bareDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans bareDistGE_iff_symp.symm
 
 /-- The bare distance is `⊤` if and only if `k = 0`. -/
 theorem bareDistance_eq_top_iff {C : SubsystemCode ι} :
@@ -860,18 +848,6 @@ theorem ofCSS_mem_dressedNormalizer {G_X G_Z : LinearCode F2 ι} {P : Pauli ι} 
       P.x ∈ (G_Z ⊓ G_X.dual).dual ∧ P.z ∈ (G_X ⊓ G_Z.dual).dual :=
   CSSCode.mem_normalizer_toStabCode
 
-private theorem hammingNorm_x_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
 /-- The dressed distance condition of a CSS subsystem code decouples into `X` and `Z` parts. -/
 theorem ofCSS_dressedDistGE_iff {G_X G_Z : LinearCode F2 ι} {d : ℕ} :
     (ofCSS G_X G_Z).DressedDistGE d ↔
@@ -900,8 +876,8 @@ theorem ofCSS_dressedDistGE_iff {G_X G_Z : LinearCode F2 ι} {d : ℕ} :
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := CSSCode.mem_dual_hat_toStabCode.1 hv
     exact ofCSS_mem_gaugeHat.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-! ### The Bacon–Shor subsystem code family -/
 

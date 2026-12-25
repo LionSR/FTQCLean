@@ -534,11 +534,6 @@ theorem bornLawI_convC [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → 
       exact hx
     simp [this]
 
-omit [Fintype P] in
-theorem blockD_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
-    (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
-    blockD (reflag D had ph ro) σ path x hx = blockD D σ path x hx := rfl
-
 theorem blkG_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
     (F' : (conv D σ path).L → Fault) :
     ∀ (x : D.L × Op D.Q) (hx : x ∈ (reflag D had ph ro).prog) (hx' : x ∈ D.prog),

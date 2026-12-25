@@ -39,7 +39,8 @@ This file makes precise what "the threshold" is and computes with it.
    (`Steane7Threshold.threshold_gt`). That a family of 7-qubit circuits has levels reducing by
    this bound is a hypothesis; the library constructs no such family. Its concatenated 7-qubit
    towers have other constants (`1 / 206985` for CSS circuits,
-   `CSSTower.SemMal.towerQ_born_toleratesRate_sem`).
+   `CSSTower.SemMal.towerQ_born_toleratesRate_sem`; `1 / 38923` with the gadgets of Aliferis,
+   Gottesman and Preskill, `AGP.statDist_le`).
 5. **Table 14.1.** The maximum length and the overhead of `l` levels of the 7-qubit code for
    `l = 0, …, 5`, with `p_T = 2.7 × 10⁻⁵`, `p = 0.1 p_T`, `ε = 0.01`, `B = 492`
    (`Steane7Threshold.table_14_1_maxLength`, `Steane7Threshold.table_14_1_overhead`; the corrected

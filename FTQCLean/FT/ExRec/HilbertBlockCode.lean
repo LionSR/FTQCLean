@@ -412,10 +412,6 @@ theorem gFilt_mul_self (S : Finset B) (r : B → ℕ) :
     Q.gFilt S r * Q.gFilt S r = Q.gFilt S r :=
   Q.gFilt_mono fun _ _ => le_rfl
 
-theorem one_kronecker_gFilt_isHermitian (S : Finset B) (r : B → ℕ) :
-    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r).IsHermitian := by
-  rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, (Q.gFilt_isHermitian S r).eq]
-
 theorem one_kronecker_gFilt_mul_self (S : Finset B) (r : B → ℕ) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S r) =

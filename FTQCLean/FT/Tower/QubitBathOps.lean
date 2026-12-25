@@ -323,9 +323,6 @@ def locW (S : Finset Q) : Subalgebra ℂ (Matrix (Q → F2) (Q → F2) (H →L[�
       exact hxy rfl
     · simp only [Matrix.algebraMap_matrix_apply, add_right_eq_iff]
 
-theorem mem_locW {S : Finset Q} {W : Matrix (Q → F2) (Q → F2) (H →L[ℂ] H)} :
-    W ∈ locW H S ↔ IsLocalW S W := Iff.rfl
-
 theorem locW_mono {S T : Finset Q} (hST : S ⊆ T) : locW H S ≤ locW H T :=
   fun _ hW => ⟨fun x y ⟨q, hq, hxy⟩ => hW.1 x y ⟨q, fun h => hq (hST h), hxy⟩,
     fun x y z hz => hW.2 x y z fun q hq => hz q (hST hq)⟩
@@ -457,14 +454,6 @@ theorem qbOp_smul (c : ℂ) (M : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[�
   congr 1
   ext x y : 1
   simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, mul_smul]
-
-theorem qbOp_smul_right (c : ℂ) (M : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[ℂ] H) :
-    qbOp L M (c • E) = c • qbOp L M E := by
-  rw [qbOp, qbOp, ← qbW_smul]
-  congr 1
-  ext x y : 1
-  simp only [Matrix.of_apply, Matrix.smul_apply]
-  exact smul_comm _ _ _
 
 theorem qbOp_one_one : qbOp L (1 : Matrix (Q → F2) (Q → F2) ℂ) (1 : H →L[ℂ] H) = 1 := by
   rw [qbOp, ← qbW_one]

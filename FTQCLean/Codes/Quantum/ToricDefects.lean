@@ -154,7 +154,7 @@ noncomputable def hamiltonian (hL : 2 ≤ L) : Matrix (Edge L → F2) (Edge L �
   ∑ f : Site L, (1 / 2 : ℂ) • (1 - Pauli.toMatrix (Pauli.ofZ (faceBoundary (Pi.single f 1)))) +
     ∑ v : Site L, (1 / 2 : ℂ) • (1 - Pauli.toMatrix (Pauli.ofX (starChain hL (Pi.single v 1))))
 
-private theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
+theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
     (1 / 2 : ℂ) • (φ - ((-1 : ℂ) ^ c.val) • φ) = (c.val : ℂ) • φ := by
   rcases F2.eq_zero_or_eq_one c with rfl | rfl
   · simp
@@ -162,7 +162,7 @@ private theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
     simp [show (1 : F2).val = 1 from rfl]
     ring
 
-private theorem sum_val_eq_hammingNorm {α : Type*} [Fintype α] (p : α → F2) :
+theorem sum_val_eq_hammingNorm {α : Type*} [Fintype α] (p : α → F2) :
     ∑ i, ((p i).val : ℂ) = (hammingNorm p : ℂ) := by
   rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -203,28 +203,6 @@ theorem hamiltonian_mulVec (hL : 2 ≤ L) (x z : Edge L → F2) {ψ : (Edge L �
     sum_val_eq_hammingNorm, Nat.cast_add]
 
 /-! ### Creating, moving and annihilating defects -/
-
-private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
-private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have h := congrArg Fin.val heq
-  rw [rotate_val] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
-private theorem rotate_symm_ne (hL : 2 ≤ L) (i : Fin L) : (finRotate L).symm i ≠ i := by
-  intro h
-  apply rotate_ne hL i
-  conv_lhs => rw [← h]
-  exact (finRotate L).apply_symm_apply i
 
 theorem edgeEnds_ne (hL : 2 ≤ L) (q : Edge L) : (edgeEnds q).1 ≠ (edgeEnds q).2 := by
   rcases q with ⟨i, j⟩ | ⟨i, j⟩

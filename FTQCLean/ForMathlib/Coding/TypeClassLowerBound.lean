@@ -170,24 +170,6 @@ theorem prob_typeClass_le {c c' : α → ℕ} (hc : ∑ a, c a = n) (hc' : ∑ a
         ((∏ a, ((c a).factorial : ℝ)) * ∏ a, ((c' a).factorial : ℝ)) := by
         rw [← hT_r]; ring
 
-omit [DecidableEq α] in
-/-- `∏ (c_a/n)^{c_a} = exp(-n H(c/n))`. -/
-theorem prod_pow_eq_exp {c : α → ℕ} (hc : ∑ a, c a = n) :
-    ∏ a, ((c a : ℝ) / n) ^ c a = exp (-(n * DiscreteEntropy.H fun a => (c a : ℝ) / n)) := by
-  rw [DiscreteEntropy.H, mul_sum, ← sum_neg_distrib, exp_sum]
-  refine prod_congr rfl fun a _ => ?_
-  rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
-  · simp [h0]
-  · have hn : (0 : ℝ) < n := by
-      have : c a ≤ n := hc ▸ single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a)
-      exact_mod_cast hpos.trans_le this
-    have hca : (0 : ℝ) < (c a : ℝ) / n := by
-      have : (0 : ℝ) < c a := by exact_mod_cast hpos
-      positivity
-    rw [← rpow_natCast, rpow_def_of_pos hca, negMulLog]
-    congr 1
-    field_simp
-
 /-- **Lower bound of the method of types**: `exp(n H(c/n)) ≤ (n+1)^{|α|} |T_c|`. -/
 theorem exp_le_card_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n) :
     exp (n * DiscreteEntropy.H fun a => (c a : ℝ) / n) ≤

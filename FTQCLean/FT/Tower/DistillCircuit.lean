@@ -195,14 +195,6 @@ theorem onSite_mulVec_apply (q : Q) (K : Matrix F2 F2 ℂ) (v : (Q → F2) → �
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
-theorem actsBy_onSite (q : Q) (K : Matrix F2 F2 ℂ) :
-    ActsBy (Qubit.onSite q K) q fun x a => K x a :=
-  onSite_mulVec_apply q K
-
-theorem actsBy_zero (q : Q) : ActsBy (0 : Matrix (Q → F2) (Q → F2) ℂ) q fun _ _ => 0 := by
-  intro v s
-  simp
-
 theorem actsBy_one (q : Q) :
     ActsBy (1 : Matrix (Q → F2) (Q → F2) ℂ) q fun x a => if a = x then 1 else 0 := by
   intro v s
@@ -288,13 +280,6 @@ theorem actsBy_sgate (d : Bool) (q : Q) :
 theorem actsBy_hadamard (q : Q) :
     ActsBy (Clifford.hadamard q) q fun x a => Qubit.hadamard x a :=
   onSite_mulVec_apply q _
-
-theorem actsBy_ite {K : Matrix (Q → F2) (Q → F2) ℂ} {q : Q} {k : F2 → F2 → ℂ} (h : ActsBy K q k)
-    (m : Bool) :
-    ActsBy (if m then 0 else K) q fun x a => if m then 0 else k x a := by
-  cases m
-  · simpa using h
-  · simpa using actsBy_zero q
 
 variable {β h p d : Bool} {f : Fault}
 
@@ -696,12 +681,6 @@ def rk : DL → ℕ
   | .hadT _ => 9
   | .ms _ => 10
   | .zc _ => 11
-
-theorem rk_of_mem_stage (i : Fin 12) : ∀ x ∈ (stage i : List (DL × Op (DQ R))), rk x.1 = i := by
-  fin_cases i <;>
-    simp [stage, st0, st1, st2, st3, st4, st5, st6, st7, st8, st9, st10, st11, rk, fanL, layerL,
-      List.mem_flatMap]
-  aesop
 
 /-! ### The registers -/
 

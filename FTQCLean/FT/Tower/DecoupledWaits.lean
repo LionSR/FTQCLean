@@ -352,10 +352,6 @@ total norm `f`. -/
 noncomputable def ddStrength (τ w h f : ℝ) : ℝ :=
   4 * (2 * (|τ| * h) + |w| * f)
 
-theorem ddRes_nonneg (S : ℝ) : 0 ≤ ddRes S := by
-  unfold ddRes
-  linarith [Real.add_one_le_exp S]
-
 /-- **The residual is of second order**: `ddRes S ≤ 2 S ^ 2` for `|S| ≤ 1`. -/
 theorem ddRes_le_sq {S : ℝ} (hS : |S| ≤ 1) : ddRes S ≤ 2 * S ^ 2 := by
   unfold ddRes
@@ -655,12 +651,6 @@ section Instances
 
 variable {Q K : Type} [Fintype Q] [DecidableEq Q] [Fintype K] [DecidableEq K]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-theorem isSelfAdjoint_bitX (q : Q) : IsSelfAdjoint (bitX K H q : Op (St Q K) H) :=
-  star_bitX q
-
-theorem isSelfAdjoint_bitZ (q : Q) : IsSelfAdjoint (bitZ K H q : Op (St Q K) H) :=
-  star_bitZ q
 
 /-- A bit-flip coupling `X_q ⊗ B` with a self-adjoint bath operator `B` (here `B = 1`) and a
 dephasing coupling `Z_q` meet the hypotheses of `DDNoise` (self-adjoint, acting on `q` and the

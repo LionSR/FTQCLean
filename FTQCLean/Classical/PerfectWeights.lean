@@ -284,7 +284,7 @@ theorem six_mul_card_weight_three (hC : IsPerfect C) (h0 : (0 : ι → ZMod 2) �
   obtain ⟨h1, h2⟩ := A_one_two hC h0
   have e := choose_succ hC 1
   rw [h1, h2, mul_zero, zero_add, zero_add] at e
-  have h := LinearCode.Lloyd.two_mul_choose_two (Fintype.card ι)
+  have h := LinearCode.QaryLloyd.two_mul_choose_two (Fintype.card ι)
   rw [show (1 + 1 : ℕ) = 2 from rfl, show (1 + 2 : ℕ) = 3 from rfl] at e
   rw [e] at h
   push_cast at h

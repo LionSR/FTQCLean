@@ -204,25 +204,6 @@ section Hadamard
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-private theorem onSite_apply' (j : κ) (K : Matrix F2 F2 ℂ) (t s : κ → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
-omit [Fintype κ] in
-private theorem eq_add_single_iff' (j : κ) (t s : κ → F2) :
-    t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
-  constructor
-  · rintro rfl
-    exact ⟨fun i hi => by simp [Pi.single_eq_of_ne hi], by simp⟩
-  · rintro ⟨hne, hj⟩
-    ext i
-    by_cases hi : i = j
-    · subst hi; simpa using hj
-    · simp [Pi.single_eq_of_ne hi, hne i hi]
-
 omit [Fintype κ] [DecidableEq κ] in
 private theorem eq_iff' (j : κ) (t s : κ → F2) :
     t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
@@ -239,9 +220,9 @@ private theorem eq_iff' (j : κ) (t s : κ → F2) :
 theorem hadamard_eq_smul (j : κ) :
     Clifford.hadamard j = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (toMatrix (X j) + toMatrix (Z j)) := by
   ext t s
-  rw [Clifford.hadamard, onSite_apply', Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
+  rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
     toMatrix_Z_apply]
-  simp only [eq_add_single_iff' j t s, eq_iff' j t s]
+  simp only [Qubit.eq_add_single_iff j t s, eq_iff' j t s]
   by_cases h : ∀ i ≠ j, t i = s i
   · rcases F2.eq_zero_or_eq_one (t j) with ht | ht <;>
       rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;>
@@ -458,24 +439,7 @@ theorem measProj_zero_add_measProj_one (P : Pauli ι) : measProj P 0 + measProj 
 projectors. -/
 theorem conjTranspose_measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b)ᴴ * measProj P b = measProj P b := by
-  have hH : (toMatrix P)ᴴ = toMatrix P := (isHermitian_toMatrix_iff.2 hP).eq
-  have hsq : toMatrix P * toMatrix P = 1 := toMatrix_mul_self_of_isHermitian hP
-  have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [measProj_zero_eq, Matrix.conjTranspose_smul, Matrix.conjTranspose_add, hH,
-      Matrix.conjTranspose_one, hhalf, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hsq, Matrix.one_mul, Matrix.mul_one,
-      Matrix.one_mul]
-    rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix P + (toMatrix P + 1) =
-      (2 : ℂ) • (1 + toMatrix P) by rw [two_smul]; abel, smul_smul]
-    norm_num
-  · rw [measProj_one_eq, Matrix.conjTranspose_smul, Matrix.conjTranspose_sub, hH,
-      Matrix.conjTranspose_one, hhalf, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hsq, Matrix.one_mul, Matrix.mul_one,
-      Matrix.one_mul]
-    rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) - toMatrix P - (toMatrix P - 1) =
-      (2 : ℂ) • (1 - toMatrix P) by rw [two_smul]; abel, smul_smul]
-    norm_num
+  rw [(measProj_isHermitian hP b).eq, measProj_mul_self hP b]
 
 /-- **Born rule for the one-ancilla circuit.** For a Hermitian Pauli operator the probabilities
 `‖(1 ± P) ψ / 2‖²` of the two ancilla outcomes add up to `‖ψ‖²`. -/
@@ -920,7 +884,7 @@ theorem rot_eq_cos_smul_sub_sin_smul (θ : ℝ) (i : ι) :
         ← Complex.ofReal_sin]
       simp [show (1 : F2).val = 1 from rfl]
       ring
-  rw [Clifford.rot, onSite_apply', Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
+  rw [Clifford.rot, Qubit.onSite_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
     toMatrix_Z_apply, Matrix.one_apply]
   by_cases hts : t = s
   · subst hts

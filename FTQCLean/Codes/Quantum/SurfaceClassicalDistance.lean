@@ -59,27 +59,6 @@ theorem boundary_apply (e : Edge L → F2) (i j : Fin L) :
     boundary e (i, j) = e (.inl (i, j)) + e (.inl (finRotate L i, j)) +
       (e (.inr (i, j)) + e (.inr (i, (finRotate L).symm j))) := rfl
 
-theorem rotate_val' (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
-theorem rotate_ne' (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have h := congrArg Fin.val heq
-  rw [rotate_val'] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
-theorem finRotate_symm_ne (hL : 2 ≤ L) (j : Fin L) : (finRotate L).symm j ≠ j := by
-  intro h
-  apply rotate_ne' hL ((finRotate L).symm j)
-  rw [Equiv.apply_symm_apply, h]
-
 /-- The parity of the horizontal edges in column `i`. -/
 def colPar (e : Edge L → F2) (i : Fin L) : F2 := ∑ j, e (.inl (i, j))
 
@@ -112,7 +91,7 @@ theorem const_of_rotate {f : Fin L → F2} (hf : ∀ i, f (finRotate L i) = f i)
   | succ k ih =>
     have hk' : k < L := by omega
     have hrot : finRotate L ⟨k, hk'⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (by rw [rotate_val']; exact Nat.mod_eq_of_lt hk)
+      Fin.ext (by rw [rotate_val]; exact Nat.mod_eq_of_lt hk)
     rw [← hrot, hf]
     exact ih hk'
 
@@ -196,7 +175,7 @@ theorem four_le_hammingNorm_of_boundary_eq_zero (hL : 4 ≤ L) {e : Edge L → F
     obtain ⟨j₂, hj₂, h₂⟩ := exists_other_of_sum_eq_zero (hc i) h₁
     have hb := hbd i j₁
     rw [boundary_apply] at hb
-    have hri := rotate_ne' hL2 i
+    have hri := rotate_ne hL2 i
     by_cases X1 : e (.inl (finRotate L i, j₁)) ≠ 0
     · obtain ⟨j₃, hj₃, h₃⟩ := exists_other_of_sum_eq_zero (hc (finRotate L i)) X1
       exact four_le_hammingNorm (a := .inl (i, j₁)) (b := .inl (i, j₂))
@@ -232,7 +211,7 @@ theorem four_le_hammingNorm_of_boundary_eq_zero (hL : 4 ≤ L) {e : Edge L → F
     have X : e (.inr (i, (finRotate L).symm j)) ≠ 0 := by
       rw [← CharTwo.add_eq_zero.mp hb]; exact hq
     obtain ⟨i'', hi'', h₃⟩ := exists_other_of_sum_eq_zero (hr ((finRotate L).symm j)) X
-    have hrj := finRotate_symm_ne hL2 j
+    have hrj := rotate_symm_ne hL2 j
     exact four_le_hammingNorm (a := .inr (i, j)) (b := .inr (i', j))
       (c := .inr (i, (finRotate L).symm j)) (d := .inr (i'', (finRotate L).symm j))
       (inr_ne_of_fst hi'.symm) (inr_ne_of_snd hrj.symm) (inr_ne_of_snd hrj.symm)
@@ -249,7 +228,7 @@ theorem faceLoop_ne_zero (hL : 2 ≤ L) (p : Site L) : faceLoop p ≠ 0 := by
   obtain ⟨i, j⟩ := p
   have h1 := congrFun h (.inl (i, j))
   have hne : (i, (finRotate L).symm j) ≠ (i, j) := fun heq =>
-    finRotate_symm_ne hL j (congrArg Prod.snd heq)
+    rotate_symm_ne hL j (congrArg Prod.snd heq)
   change (Pi.single (i, j) 1 : Site L → F2) (i, j) +
     (Pi.single (i, j) 1 : Site L → F2) (i, (finRotate L).symm j) = 0 at h1
   rw [Pi.single_eq_same, Pi.single_eq_of_ne hne, add_zero] at h1

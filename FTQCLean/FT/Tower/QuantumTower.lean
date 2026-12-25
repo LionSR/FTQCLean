@@ -573,9 +573,6 @@ noncomputable def towerQ (C : Circuit Out) : ℕ → Circuit Out
 @[simp]
 theorem towerQ_zero (C : Circuit Out) : towerQ C 0 = C := rfl
 
-theorem towerQ_succ (C : Circuit Out) (k : ℕ) : towerQ C (k + 1) = ft false (fixC (towerQ C k)) :=
-  rfl
-
 /-- **Every level of the quantum tower acts on prepared qubits only**, if `C` does. -/
 theorem prepFirst_towerQ (C : Circuit Out) (hC : PrepFirst ∅ C.prog) :
     ∀ k, PrepFirst ∅ (towerQ C k).prog

@@ -21,8 +21,8 @@ high degree. This is the weak form of the level-`d` inequality (the sharp form g
 **Proof.** Let `g = f^{≤d}`. Then `W = 𝔼[f g]`, and `f² = f`. Cauchy–Schwarz twice gives
 `𝔼[f g]⁴ ≤ 𝔼[f]² 𝔼[f g²]² ≤ 𝔼[f]³ 𝔼[g⁴]`. Bonami's lemma gives
 `𝔼[g⁴] ≤ 9^d 𝔼[g²]² = 9^d W²`.
-The general statement (`Level.weight_sq_le`) allows any `f` with values in `{0, ±1}`. Then
-`𝔼[f²]` replaces `α`; this is the form behind the KKL theorem.
+The general statement (`Level.weight_sq_le`, proved in `KKL.lean`) allows any `f` with values in
+`{0, ±1}`. Then `𝔼[f²]` replaces `α`; this is the form behind the KKL theorem.
 
 ## References
 
@@ -35,90 +35,6 @@ open Finset Real Bonami KKL
 namespace Level
 
 variable {n : ℕ}
-
-/-- The Fourier weight up to degree `d`. -/
-noncomputable def weight (d : ℕ) (f : (Fin n → Bool) → ℝ) : ℝ :=
-  ∑ y, if wt y ≤ d then fhat f y ^ 2 else 0
-
-theorem weight_nonneg (d : ℕ) (f : (Fin n → Bool) → ℝ) : 0 ≤ weight d f :=
-  sum_nonneg fun y _ => by split_ifs <;> simp [sq_nonneg]
-
-/-- **Low-degree weight of a `{0, ±1}`-valued function**: `W^{≤d}[f]² ≤ 9^d 𝔼[f²]³`. -/
-theorem weight_sq_le {f : (Fin n → Bool) → ℝ} (hf : ∀ x, f x = 0 ∨ f x = 1 ∨ f x = -1)
-    (d : ℕ) : weight d f ^ 2 ≤ 9 ^ d * expect (fun x => f x ^ 2) ^ 3 := by
-  set L := f
-  set g := trunc d L
-  set N : ℝ := 2 ^ n
-  have hN : 0 < N := by positivity
-  set W := weight d f
-  set I := expect (fun x => f x ^ 2)
-  have hfg : ∀ y, fhat g y = if wt y ≤ d then fhat f y else 0 := fun y => by
-    simp only [g, fhat_trunc, L]
-  have hS : ∑ x, g x ^ 2 = N * W := by
-    rw [sum_sq_eq]
-    congr 1
-    exact sum_congr rfl fun y _ => by rw [hfg]; split_ifs <;> simp
-  have hgL : ∑ x, g x * L x = N * W := by
-    rw [parseval]
-    congr 1
-    refine sum_congr rfl fun y _ => ?_
-    rw [hfg]
-    by_cases h2 : wt y ≤ d <;> simp [h2, sq, L]
-  have hV : ∑ x, L x ^ 2 = N * I := by
-    simp only [I, Bonami.expect, L]
-    rw [mul_div_cancel₀ _ hN.ne']
-  have hL4 : ∀ x, L x ^ 4 = L x ^ 2 := fun x => by
-    rcases hf x with h | h | h <;> simp only [L, h] <;> norm_num
-  have hLabs : ∀ x, |L x| = L x ^ 2 := fun x => by
-    rcases hf x with h | h | h <;> simp [L, h]
-  have h1 : N * W ≤ ∑ x, |g x| * L x ^ 2 := by
-    rw [← hgL]
-    refine sum_le_sum fun x _ => ?_
-    rw [← hLabs, ← abs_mul]
-    exact le_abs_self _
-  have h2 : (∑ x, |g x| * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 2 * L x ^ 2) * ∑ x, L x ^ 2 := by
-    have := sum_mul_sq_le_sq_mul_sq univ (fun x => |g x| * L x) L
-    simp only [mul_pow, sq_abs] at this
-    calc (∑ x, |g x| * L x ^ 2) ^ 2 = (∑ x, |g x| * L x * L x) ^ 2 := by
-          congr 1; exact sum_congr rfl fun x _ => by ring
-      _ ≤ _ := this
-  have h3 : (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 2 := by
-    have := sum_mul_sq_le_sq_mul_sq univ (fun x => g x ^ 2) (fun x => L x ^ 2)
-    simp only [← pow_mul, Nat.reduceMul] at this
-    calc (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 4 := this
-      _ = _ := by simp only [hL4]
-  have h4 := bonami_sum (isDeg_trunc d L)
-  rw [hS] at h4
-  change N * ∑ x, g x ^ 4 ≤ 9 ^ d * (N * W) ^ 2 at h4
-  rw [hV] at h2 h3
-  have hW0 : 0 ≤ W := weight_nonneg d f
-  have hI0 : 0 ≤ I := div_nonneg (sum_nonneg fun x _ => sq_nonneg _) hN.le
-  have hU0 : 0 ≤ ∑ x, g x ^ 2 * L x ^ 2 := sum_nonneg fun x _ => by positivity
-  have h5 : (N * W) ^ 4 ≤ (∑ x, g x ^ 4) * (N * I) ^ 3 := by
-    have hS2 : (N * W) ^ 2 ≤ (∑ x, g x ^ 2 * L x ^ 2) * (N * I) :=
-      (pow_le_pow_left₀ (by positivity) h1 2).trans h2
-    calc (N * W) ^ 4 = ((N * W) ^ 2) ^ 2 := by ring
-      _ ≤ ((∑ x, g x ^ 2 * L x ^ 2) * (N * I)) ^ 2 :=
-          pow_le_pow_left₀ (by positivity) hS2 2
-      _ = (∑ x, g x ^ 2 * L x ^ 2) ^ 2 * (N * I) ^ 2 := by ring
-      _ ≤ ((∑ x, g x ^ 4) * (N * I)) * (N * I) ^ 2 :=
-          mul_le_mul_of_nonneg_right h3 (by positivity)
-      _ = _ := by ring
-  have h6 : N * (N * W) ^ 4 ≤ 9 ^ d * (N * W) ^ 2 * (N * I) ^ 3 := by
-    calc N * (N * W) ^ 4 ≤ N * ((∑ x, g x ^ 4) * (N * I) ^ 3) :=
-          mul_le_mul_of_nonneg_left h5 hN.le
-      _ = (N * ∑ x, g x ^ 4) * (N * I) ^ 3 := by ring
-      _ ≤ (9 ^ d * (N * W) ^ 2) * (N * I) ^ 3 :=
-          mul_le_mul_of_nonneg_right h4 (by positivity)
-      _ = _ := by ring
-  rcases hW0.eq_or_lt with hW | hW
-  · rw [← hW, sq, zero_mul]; positivity
-  · have hpos : 0 < N ^ 5 * W ^ 2 := by positivity
-    have : N ^ 5 * W ^ 2 * W ^ 2 ≤ N ^ 5 * W ^ 2 * (9 ^ d * I ^ 3) := by
-      have := h6
-      ring_nf at this ⊢
-      linarith
-    exact le_of_mul_le_mul_left this hpos
 
 /-- **The level-`d` inequality** (weak form): for the indicator `f` of a set of density `α`,
 `W^{≤d}[f]² ≤ 9^d α³`. -/
