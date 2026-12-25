@@ -70,31 +70,39 @@ theorem coeff_binomialSeries_eq (x : ℚ) (m : ℕ) :
   rw [hd, hB, ← coeff_C_mul, show (C 2 : ℚ⟦X⟧) = 2 from map_ofNat C 2]
   congr 1; ring
 
+/-- `∏_{k=s}^{s+L−1} (i − 2k) = 2^{L+1} L! [X^L] (1+X)^{i−2s+1} (2+X)^{−L−1}`. -/
+theorem prod_Ico_sub_two (s L : ℕ) (i : ℚ) :
+    ∏ k ∈ Ico s (s + L), (i - 2 * k) = 2 ^ (L + 1) * L.factorial *
+      coeff L (binomialSeries ℚ (i - 2 * s + 1) * w2 ^ (L + 1)) := by
+  rw [prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
+  have h1 : ∀ j ∈ range L, (i - 2 * ((s + j : ℕ) : ℚ)) = 2 * ((i / 2 - s) - j) :=
+    fun j _ => by push_cast; ring
+  rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range,
+    ← coeff_binomialSeries_mul_factorial, coeff_binomialSeries_eq,
+    show 2 * (i / 2 - s) + 1 = i - 2 * s + 1 by ring, pow_succ]
+  ring
+
+/-- `∏_{k=s}^{s+L−1} (i − 2k − 1) = 2^{L+1} L! [X^L] (1+X)^{i−2s} (2+X)^{−L−1}`. -/
+theorem prod_Ico_sub_two_sub_one (s L : ℕ) (i : ℚ) :
+    ∏ k ∈ Ico s (s + L), (i - 2 * k - 1) = 2 ^ (L + 1) * L.factorial *
+      coeff L (binomialSeries ℚ (i - 2 * s) * w2 ^ (L + 1)) := by
+  rw [prod_congr rfl fun (k : ℕ) _ => show i - 2 * (k : ℚ) - 1 = (i - 1) - 2 * k by ring,
+    prod_Ico_sub_two, show i - 1 - 2 * s + 1 = i - 2 * s by ring]
+
 /-- `∏_{k=t+1}^{3t−1} (i − 2k) = 2^{2t} (2t−1)! [X^{2t−1}] (1+X)^{i−2t−1} (2+X)^{−2t}`. -/
 theorem prod_dm (t : ℕ) (ht : 1 ≤ t) (i : ℚ) :
     ∏ k ∈ Ico (t + 1) (3 * t), (i - 2 * k) = 2 ^ (2 * t) * (2 * t - 1).factorial *
       coeff (2 * t - 1) (binomialSeries ℚ (i - 2 * t - 1) * w2 ^ (2 * t)) := by
-  rw [prod_Ico_eq_prod_range, show 3 * t - (t + 1) = 2 * t - 1 by omega]
-  have h1 : ∀ j ∈ range (2 * t - 1), (i - 2 * ((t + 1 + j : ℕ) : ℚ)) =
-      2 * ((i / 2 - t - 1) - j) := fun j _ => by push_cast; ring
-  rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range,
-    ← coeff_binomialSeries_mul_factorial, coeff_binomialSeries_eq,
-    show 2 * t - 1 + 1 = 2 * t by omega, show 2 * (i / 2 - t - 1) + 1 = i - 2 * t - 1 by ring]
-  rw [show 2 ^ (2 * t) = (2 : ℚ) ^ (2 * t - 1) * 2 by rw [← pow_succ]; congr 1; omega]
-  ring
+  rw [show 3 * t = t + 1 + (2 * t - 1) by omega, prod_Ico_sub_two,
+    show 2 * t - 1 + 1 = 2 * t by omega]
+  push_cast; ring_nf
 
 /-- `∏_{k=t}^{3t−2} (i − 2k − 1) = 2^{2t} (2t−1)! [X^{2t−1}] (1+X)^{i−2t} (2+X)^{−2t}`. -/
 theorem prod_dp (t : ℕ) (ht : 1 ≤ t) (i : ℚ) :
     ∏ k ∈ Ico t (3 * t - 1), (i - 2 * k - 1) = 2 ^ (2 * t) * (2 * t - 1).factorial *
       coeff (2 * t - 1) (binomialSeries ℚ (i - 2 * t) * w2 ^ (2 * t)) := by
-  rw [prod_Ico_eq_prod_range, show 3 * t - 1 - t = 2 * t - 1 by omega]
-  have h1 : ∀ j ∈ range (2 * t - 1), (i - 2 * ((t + j : ℕ) : ℚ) - 1) =
-      2 * (((i - 1) / 2 - t) - j) := fun j _ => by push_cast; ring
-  rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range,
-    ← coeff_binomialSeries_mul_factorial, coeff_binomialSeries_eq,
-    show 2 * t - 1 + 1 = 2 * t by omega, show 2 * ((i - 1) / 2 - t) + 1 = i - 2 * t by ring]
-  rw [show 2 ^ (2 * t) = (2 : ℚ) ^ (2 * t - 1) * 2 by rw [← pow_succ]; congr 1; omega]
-  ring
+  rw [show 3 * t - 1 = t + (2 * t - 1) by omega, prod_Ico_sub_two_sub_one,
+    show 2 * t - 1 + 1 = 2 * t by omega]
 
 /-- **Integration by parts against `(1+X)^a`:**
 `a [X^{2t}] (1+X)^a X V = [X^{2t}] (1+X)^a ((2t+1)(1+X) V − (X (1+X) V)')`. -/
