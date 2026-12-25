@@ -149,20 +149,23 @@ Estimate after the probe, in lines of Lean:
 \end{itemize}
 The total is $4200$ to $6500$ lines. The main risk was the half of the error correction
 (\leanid{AGP.arun_halfS}). Its lift, as in \leanid{PhaseInput.ec_local}, must carry the syndrome,
-and must hold for every choice of attempt. A second probe, of $351$ lines, settles this risk.
+and must hold for every choice of attempt. A second probe, of $211$ lines, settles this risk.
+It uses only the block lemmas of \texttt{FT/Tower/HadamardBack.lean}.
 \begin{itemize}
-\item \texttt{HTower.hback\_add}: without faults and without Hadamard gates, \texttt{hback} is
-additive in the operator and in the character, by induction over the program.
-\item \texttt{AGP.hback\_half}: consider the half $h$, with the attempt used, the transversal
+\item \texttt{AGP.encABack}: the encoder of an attempt on its own block. Its rests are dropped
+(\texttt{AGP.hback\_filter}: rests without Hadamard flags do not change \texttt{hback}). The
+rest of the encoder consists of preparations and \CNOT{}s, so \leanid{HTower.hback_split}
+separates the $X$ and $Z$ parts. Each part is one kernel check on seven qubits.
+\item \texttt{AGP.hback\_halfQ}: consider the half $h$, with the attempt used, the transversal
 \CNOT{} and the transversal measurement. Take an operator with words $U$, $V$ on the data block,
-and the character $w$ on the measurements. The operator is kept if and only if
-$\mathrm{syn}\,w=0$, $\mathrm{par}\,w=0$ (that is, $w$ is in the simplex code: a combination of the
-syndrome bits) and the word that the measurement does not see is in the Hamming code ($V$ for
-$h=0$, $U$ for $h=1$). Then $w$ is added to the other word.
-\item The kernel checks only generators: the unit vectors, a basis of the Hamming code, a basis of
-the simplex code, the sign, and the $256$ elements of a complement. The general case follows by
-additivity. A direct \texttt{decide} over all words ran out of memory.
+and the character $w$ on the measurements. The operator is kept if and only if $w$ is in the
+simplex code ($\mathrm{syn}\,w=0$ and $\mathrm{par}\,w=0$) and the word that the measurement does
+not see is in the Hamming code ($V$ for $h=0$, $U$ for $h=1$). Then $w$ is added to the other
+word. The proof rewrites with \leanid{HTower.hback_tmeasX}, \leanid{HTower.hback_tmeasZ},
+\leanid{HTower.hback_tcnot}, \leanid{HTower.hback_waits} and \leanid{HTower.hback_blk}.
 \end{itemize}
+An earlier version of this probe, of $351$ lines, checked generators by the kernel and assembled
+them with \leanid{HTower.hback_add}. A direct \texttt{decide} over all words had run out of memory.
 The other choices of attempt differ only in their labels, so placement covers them, as in the first
 probe. The estimate above stands.
 
