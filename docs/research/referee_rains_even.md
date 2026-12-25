@@ -46,7 +46,7 @@ for `t ≤ 30`.
 
 Rerun of `rains_even_closed_form.py 12`: (L1)–(L4), the support pattern and the closed forms are
 `True` for `t = 1..12`, and the closed forms for `t = 0..30`. That script's main loop starts at
-`t = 1`. `t = 0` is covered by its `check_values` and by my check.
+`t = 1`. `t = 0` is covered by its `check_values()` and by my check.
 
 ## 3. The residue proof, by hand and step by step
 
@@ -120,6 +120,6 @@ certificate. Length 0 has `K ≤ 1`.
 
 1. The docstring of `rains_even_closed_form.py` defines `g = (Dp + Dm)/2` and
    `h = (Dp − Dm)/2`, while §9 uses the opposite sign. The script then flips the orientation, and
-   `check_values` uses §9's sign. It would be cleaner to state §9's sign in the docstring.
+   `check_values()` uses §9's sign. It would be cleaner to state §9's sign in the docstring.
 2. §9's "Checks" line says "including `t = 0`" for (L1)–(L4). In the script, that is only via
-   `check_values`. My check covers it directly.
+   `check_values()`. My check covers it directly.

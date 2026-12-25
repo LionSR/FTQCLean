@@ -315,8 +315,16 @@ and none of this has been refereed.
    code (the GSJ-type `H_XY` check), coherent single-qubit data faults of any form, misreports and
    faulty syndrome rounds, all coefficients `≤ q`, after any `M` rounds the accepted component of
    the code sector orthogonal to the target magic state is at most `(256/5)(64Tq)³` times its
-   norm, `T = 4n + r`, no factor `M`. Not yet: the `[[7,1,3]]` instance (`H_XY^{⊗7}`), the check as
-   a circuit (hook errors). Not covered: a cultivation stage.
+   norm, `T = 4n + r`, no factor `M`. **The `[[7,1,3]]` instance** (`CheckSteane.steane_check_bound`,
+   250 lines; Steane code, `U = H_XY^{⊗7}`): for coefficients `≤ q ≤ 1/4352` and any `M`, the
+   accepted component orthogonal to the target magic state is at most `(256/5)(2176q)³` times the
+   code-sector norm (frame and basis existential). **Audit round 9: both bounds are trivially
+   true.** In this model the ideal check `(1+U)/2` is the last operation on the data, and on the
+   code sector it is the rank-one block at the target state, so the bounded component is
+   identically 0 for every `q` and `M`; the theorems are correct but say nothing (docstrings now
+   say so). A nontrivial statement needs faults after the check or the check as a circuit: the
+   GSJ check circuit with faults inside it (`CheckGSJ.single_fault`, fault distance ≥ 2) is under
+   way. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -797,7 +805,7 @@ and none of this has been refereed.
      polynomials of odd weight, any code-preserving product of single-qubit `T`, `T†`, `S`, `S†`,
      `Z` gives logical phases in `{±1, ±i}` (no logical `T`); if moreover the weights agree mod 4
      (every weight-6 bivariate bicycle code), it acts on every coset state by `±1` (no logical `T`,
-     `S` or `CS`; logical `CCZ`-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
+     `S` or `CS`; logical CCZ-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
      odd weights are needed. `TwoBlockDiagonalGates.four_mul_eq_zero`: for any CSS code whose X
      checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
      powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
@@ -808,7 +816,7 @@ and none of this has been refereed.
      and acts as a logical Clifford (the last step is standard and not restated);
      `four_mul_eq_zero_of_unit_products` gives the same for every two-block code with two pairs of
      check rows meeting in one qubit of each block.
-     Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
+     Not proved: non-diagonal gates, levels above 3, CCZ for general odd weights. Fu–Zheng–Li–Liu,
      arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
      Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes
      was found.
@@ -903,18 +911,18 @@ and none of this has been refereed.
     weaker there than the linear programs). Not proved: non-CSS codes, other transversal gates, several logical qubits for
     the distance-5 and -7 bounds; the smallest known code at distance 5 has 49 qubits.
 
-14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**
+14. **The `T`-count of CCZ patterns: one direction of a conjecture of Mazumder.**
     `TCount.Circuit.tCount_ge_of_not_liftable`: a test by linear algebra over `𝔽₂` (the quartic
     lifting system); if it fails, every Hadamard-free circuit needs at least `2n + 3` `T` gates, two
     above the floor. `TCount.Circuit.cycle_tCount_ge`, `TCount.Circuit.square_tCount_ge`,
-    `TCount.Circuit.triangle_tCount_ge`: `CCZ` gates on blocks that form a cycle fail the test, so the
+    `TCount.Circuit.triangle_tCount_ge`: CCZ gates on blocks that form a cycle fail the test, so the
     sharing floor `2n + 1` is not attained (arXiv:2610.01024v3, Conjecture 40, "only if" direction,
     for these patterns). `TCount.Circuit.triangle_tCount_eq_fifteen`: the triangle of Remark 41 has
     `T`-count exactly 15, which the source reports from exact Reed–Muller decoding only.
-    `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` `CCZ` gates on
+    `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` CCZ gates on
     `n = 2k` qubits has Hadamard-free `T`-count exactly `2n + 3`, with an explicit circuit (one clean
     ancilla) and a matching lower bound; the source has only `k = 3`.
-    `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of `CCZ` gates covering the
+    `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of CCZ gates covering the
     qubits whose qubit–block incidence graph has a cycle needs at least `2n + 3`, unless all its
     triangles of blocks are fully crossed: the "only if" direction of Conjecture 40 of the source
     outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
@@ -931,12 +939,12 @@ and none of this has been refereed.
     which every qubit lies in at most two blocks: `2n + 1` is reached exactly when the qubit–block
     incidence graph is a forest, and otherwise at least `2n + 3` are needed (the construction for
     forests is the source's Proposition 39).
-    `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
+    `TCount.Circuit.chainLayer_tCount_eq` (the chain of CCZ gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
     `2k + (k mod 2)`) are known results, formalized.
     `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
-    `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
+    CCZ gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
     fully crossed (Steiner triple systems, by computer only); the reduction of the general case to a
     shortest cycle; the "if" direction; circuits with internal Hadamard gates, measurement or
     catalysts.
@@ -1395,7 +1403,20 @@ and none of this has been refereed.
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
   `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
   stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
-  the qudit case, unrefereed. **Open dependency, shared with
+  the qudit case, unrefereed. **Our proof for every `q ≥ 5`, uniform in `q`**
+  (`qhb_qudit_uniform.md`, paper; **refereed: correct**, `referee_qhb_qudit_uniform.md`, margins
+  recomputed independently in 50-digit arithmetic; the Li–Xing LP and two-centre identity for
+  `q`-ary codes are standard steps not re-proved; **in Lean conditionally**:
+  `QCode.quditHammingBound_of_crude`, Quantum/Code/Qudit/{LiXing,Crude,Lloyd,HammingBound}, 874
+  lines, proves the Li–Xing bound and the two-centre identity for qudits, the crude count, Lemma
+  3_c, and that the crude inequality implies `K·V_t(n) ≤ dⁿ` for every qudit code; the crude
+  inequality itself for `d ≥ 5` is not yet in Lean): the crude count `V·B_q(n,s) ≤ L(s)²` for
+  every `q ≥ 5`, `t ≥ 1`, `n ≥ 4t+1` (shorter lengths excluded by Singleton); `s = 1` and the
+  reduction of every `s` to one step inequality hold for all `c = q² − 1 ≥ 24`; the remaining
+  sufficient condition is monotone in `c` and `n`, closed for `q ≥ 8` at `c = 63`, `n = 4t+1` by
+  exact checks for `t ≤ 60` and `t`-uniform interval bounds beyond (worst margin 0.00085), and for
+  `q = 5, 6, 7` by a sharper fractional pairing (margins ≥ 0.10). So the qudit QHB holds for every
+  `((n, K ≥ 2, d))_q` code with `q ≥ 5`, impure codes included; `q = 3, 4` open. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
@@ -1420,16 +1441,22 @@ and none of this has been refereed.
   exactly); checks exact for `t ≤ 40`. **In Lean for every `t`**
   (`QCode.six_mul_add_four_le_card_of_distGE_even`, Quantum/Code/RainsEven{,LHS,Final}, 459
   lines, no added hypothesis, impure and nonadditive codes included). So the whole length bound
-  of Rains's Thm 15 holds for impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  of Rains's Thm 15 holds for impure codes; its first sentence as printed is
+  `QCode.rains_theorem_fifteen`. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
-  `(76t+30)/15`), in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
+  `(76t+30)/15`), first in Lean for `t ≤ 7` (`QCode.not_distGE_of_card_eq_six_mul_sub_one`,
   Quantum/Code/RainsMoreover, with the shadow LP for codes of any dimension `K`,
   `QCode.not_distGE_of_shadowLPK`), **on paper for every `t`** (`rains_moreover_every_t.md`, not
   refereed: the same family has closed-form weights, quadratic in `m` times a falling factorial,
   and a residue proof with `z = −s/(4+3s)`; exact checks for `t ≤ 60`; refereed,
   `referee_rains_moreover.md`: correct for every `t`, by independent sympy and exact checks up to
-  `t = 90`; Lean in progress); reduced by averaging over Haar-random 2-dim subcodes
+  `t = 90`; **in Lean for every `t`**, `QCode.not_distGE_of_card_eq_six_mul_sub_one`,
+  Quantum/Code/RainsMoreoverAll with RainsK3LHS, 744 lines, the `t ≤ 7` kernel certificates
+  removed; the structural part by complementary slackness, `rains_moreover_structure.md`: a
+  suitable dual forces the enumerators of a `K = 2` code to be pure and even, which for stabilizer
+  codes is equivalent to the even-subcode statement, but such a dual is known only for `t ≤ 4`, so
+  the structural part holds for stabilizer codes with `t ≤ 4` only, on paper); reduced by averaging over Haar-random 2-dim subcodes
   (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
   the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
   enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
@@ -1449,7 +1476,7 @@ and none of this has been refereed.
   code of length 2^m −1 is doubly even whenever the code contains its dual", checked there for
   `n ≤ 127` and used for transversal gates of `[[255,143,15]]`). Stronger, five-line proof: every
   self-orthogonal binary cyclic code of odd length is doubly even (the overlaps `c_k` of a word
-  with its cyclic shifts sum to `wt²`, are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
+  with its cyclic shifts sum to wt², are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
   `n` is odd, so `wt² ≡ wt mod 4`). Probably folklore (it also follows from McEliece's 1972
   divisibility theorem); no source found that makes the connection. **In Lean**
   (`CyclicCode.steane_conjecture`, `CyclicCode.four_dvd_hammingNorm`,
@@ -1532,7 +1559,8 @@ and none of this has been refereed.
   Lean: independent noise, other final decoders, the dual (`X`) errors. Audited (round 8 of
   `audit_vacuity_2026-12-25.md`): nonvacuous; the noise is genuinely local stochastic at rate `p`,
   `Fails` is satisfiable and not automatic; Lean does not yet prove that an admissible schedule
-  exists (a lemma for `w = 21` is recommended).
+  exists (a lemma for `w = 21` is recommended); now proved, `SweepRule.Isotropic.exists_schedule`
+  (every `L`, edge-disjoint classes, every face in every window of 21 steps).
 * DKLP's "we can dispense with measurement" (§X.A) for Toom's rule, both sectors
   (`dklp_measurement_free.md`, paper, not refereed): a local measurement-free circuit (CNOT
   extraction into fresh ancillas, CCZ/CCX updates, ancillas discarded and refreshed; 21 steps per
@@ -1544,7 +1572,38 @@ and none of this has been refereed.
   (state-vector test, 255/255 runs equal the frame prediction); sharper constants from the same
   cause sets, `κ = 203`, `β = 24`; channel-level antecedent Drechsler–Oreg–Aharonov 2610.05589
   (Toom in 4D under Pauli faults, without gate-level hooks); novelty of the circuit-level proof
-  stands.
+  stands. Revised after the referee: late faults charged to the next round and sectors reduced
+  separately give `κ = 55`, `β = 6` on paper (second referee report: correct; exact values `κ = 49`,
+  `β = 6`, checked by an independent multi-round simulation). **In Lean for Pauli frames**
+  (`SweepRule.Unitary.frame_threshold`, FT/SweepRule/Unitary/{Frame,Reduction,Threshold}, 946
+  lines, with `β = 7` and a crude cause count): for local stochastic faults of rate `p ≤ r^7` on
+  the locations of `T` rounds, except with probability `2(T+1)L⁴(causes·r/θ)^{⌊L/4⌋/c}`, after
+  `L + 1` clean rounds the `Z` errors are a boundary and the `X` errors a coboundary, for every
+  choice of Pauli errors on the faulty locations. The gate action on frames (CCZ included) is a
+  definition in Lean; **part B now proves it on Hilbert space**
+  (`SweepRule.Unitary.circuit_threshold`, FT/SweepRule/Unitary/{Hilbert,Circuit,Gates}, 848
+  lines): with the CNOT and CCZ layers built from the library's `Clifford.cnot`/`Clifford.ccz` and
+  the Hadamard layers from `Qubit.hadamard`, except with the same probability, for every choice
+  of Pauli errors on the faulty locations and every code state `ψ`, the ancilla outcomes are
+  determined and the final data state is `±ψ`. Limits: Pauli noise only (errors given by their
+  action on basis states, not linked to the library's Pauli matrices), perfect encoding, `L + 1`
+  clean rounds, no reference system; the second half round is the first conjugated by
+  Hadamards (same measurement as the note, slightly different gate list). With this, D1 (local
+  stochastic noise) and D3 (Toom's rule, Pauli noise) of `dklp_open_questions.md` are Lean
+  theorems. The sign is now uniform in `ψ`. **General local noise, as operators**
+  (`SweepRule.Unitary.decouples_threshold`, Unitary/{Gadget,Environment}, 492 lines): with the same
+  failure bound, outside the bad event, for every finite environment and reference system and
+  every choice of operators on the environment plus the faulty qubits of each step, the circuit
+  acts as `1 ⊗ V ⊗ 1` on every state whose data part is encoded: the data decouple. Matches
+  Aharonov–Ben-Or §2.10 and AGP's adversarial stochastic noise; not covered: their small-rotation
+  and Hamiltonian-bath "local noise", coherent action on discarded ancillas. **Channel form**
+  (`SweepRule.Unitary.memory_threshold`, Unitary/Mixture, 377 lines): with an isometric adversary
+  after each step on the faulty qubits and an environment (it may read the ancillas discarded
+  earlier), mixed over fault sets with local stochastic weights, for every unit vector on
+  data ⊗ environment ⊗ reference with encoded data, the trace distance between the final state of
+  data ⊗ reference and the initial one is at most the failure bound. So the measurement-free 4D
+  memory protects entanglement with a reference under this noise; limits: perfect encoded start,
+  `L + 1` clean final rounds, a tiny threshold, one fixed finite environment.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with

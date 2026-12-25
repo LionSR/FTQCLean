@@ -186,7 +186,7 @@ So `P(z ∉ W_G + S_Z) → 0`. ∎
   duality. The size of `K` is `exp(O(1/(βρ)))`. A quantitative Lemma B would give a rate.
 * **Why the isolated qubits do not matter.** About `L^{2 − cβ}` qubits are isolated. They are among
   the closed qubits of §3.6, whose density is at most `ε = 1/4`, and closed qubits at density
-  below `1/3` do not block winding circuits. Only a fixed number of scales is used, `log₂ K`. The
+  below `1/3` do not block winding circuits. Only a fixed number of scales is used, log₂ K. The
   divergence of `Σ d^{−2}` at small scales enters only through Lemma B, inside a block.
 * **What the cited theorem does.** Lemma B is the one place where `s = D` is used beyond a finite
   number of scales: `∫∫ |x−y|^{−2}` diverges, so every truncation `M` large enough is supercritical.

@@ -476,8 +476,9 @@ Theorem 15 reads: "If a ((6m − 1 + l, K, d)) exists for K > 1, with 0 ≤ l �
 for l < 5, and d ≤ 2m + 2 for l = 5. Moreover, any ((6m − 1, K, 2m + 1)) is the even subcode of a
 ((6m − 1, 1, 2m + 1)) (in particular, K = 2). In particular, any quantum code of length n can
 correct at most ⌊(n+1)/6⌋ errors." This theorem is the last sentence for `K > 1`, equivalently
-`d ≤ 2m + 2` for every `l`. Not proved here: `d ≤ 2m + 1` for `l < 5` (the even distances
-`2m + 2`), and the "Moreover" part.
+`d ≤ 2m + 2` for every `l`. The clause `d ≤ 2m + 1` for `l < 5` (the even distances `2m + 2`)
+is `QCode.six_mul_add_four_le_card_of_distGE_even`, and the whole first sentence is
+`QCode.rains_theorem_fifteen`. The "Moreover" part is not proved here.
 
 The proof is one certificate of the shadow linear program at length `6t − 2` for every `t`, with
 closed-form weights (`RainsFinal.rv`, `RainsFinal.ru`), transported to every shorter length by

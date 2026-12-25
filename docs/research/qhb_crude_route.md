@@ -286,7 +286,7 @@ The total is `≤ 7.367/t`.
 on `[a, b]`, `Φ_∞ ≤ dec(a) + inc(b)`. With 4000 intervals, this gives
 `max_{[0,2]} Φ_∞ ≤ −0.1445604843`, and `ε(60) ∈ [0.1227762840 ± 4.0·10⁻¹¹]`, so
 `max Φ_∞ + ε(60) < 0`. The certified check is `crude_closing_arb.py` (python-flint
-`arb` balls at 200 bits; each printed `True` holds for every point of the balls). The 60-digit
+arb balls at 200 bits; each printed `True` holds for every point of the balls). The 60-digit
 decimal version is `crude_closing.py`. Since
 `7.367/60 = 0.12278`, `Φ < 0` for every `t ≥ 60`.
 
@@ -342,7 +342,7 @@ argument down to small `t` and certificates below that, or a cleaner bound.
 ## 10. Rains' bound, as used
 
 Source: Rains, *Quantum shadow enumerators*, quant-ph/9611001 v2 (journal reference IEEE Trans.
-Inf. Theory 45 (1999) 2361–2366). Quoted from the arXiv PDF, extracted with `pdftotext`.
+Inf. Theory 45 (1999) 2361–2366). Quoted from the arXiv PDF, extracted with pdftotext.
 
 **Theorem 15**, verbatim: "Also from [6], we get the following: **Theorem 15.** If a
 ((6m − 1 + l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1 if l < 5, and
@@ -455,13 +455,13 @@ closed form. I would not plan on it.
   or else replaced by certificates at every `n`.
 
 **(1) Exact infeasibility** (`qhb/rains_exact_lp.py`: phase-1 simplex in exact rationals with
-python-flint `fmpq`, Bland's rule).
+python-flint fmpq, Bland's rule).
 - *Validation.* For `t = 1, 2, 3` the program is infeasible at `n = 6t − 2` and feasible at
   `n = 6t − 1`. This matches the known thresholds.
 - *Results.* The LP is infeasible at `n = 6t − 2` for every `t ≤ 9`. Runs for `t = 10, 11, 12` did not
   finish within about 10 minutes and were stopped. For example, `t = 9` (`n = 52`) has phase-1 optimum `3.6 · 10¹⁵`.
 - *Certificates.* The Farkas vector converts exactly into the library's format: `wB_j ≤ 0` for
-  `j ≥ d`, `wS ≥ 0`, `w_0 > 0`, `w_i ≥ 0`. `check_certificate` verifies this in integers.
+  `j ≥ d`, `wS ≥ 0`, `w_0 > 0`, `w_i ≥ 0`. `check_certificate()` verifies this in integers.
 - *Size.* The certificates are small: at most 9 digits at `t = 6`, compared with 38 digits from
   the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t9.json` (at most 11 digits at `t = 9`).
 - *Lean.* Per `t`, they fit `QCode.not_distGE_of_shadowLP_le` and `decide` as in
@@ -505,7 +505,7 @@ loses the distance condition.
   - The free top coefficients govern the lowest shadow coefficients.
   - Rains' Theorem 12 gives `S'_{N−2k−1} = 0` for self-dual `K = 1`.
 - *The argument.* Bürmann–Lagrange inversion writes a particular shadow coefficient as a linear
-  form in `A'_0 = 1` and `A'_1, …, A'_{2t+1}`, and shows it negative when all `A'_j` (`j ≥ 1`)
+  form in `A'_0 = 1` and `A'_1, …, A'_{2t+1}`, and shows it negative when all `A_j'` (`j ≥ 1`)
   vanish.
 - *The impure case.* The hoped-for sign condition (the coefficients of `A'_1, …, A'_{2t+1}`
   being `≤ 0`) cannot hold. By (5), the `K = 1` program with `A'_j ≥ 0` is feasible, so no
@@ -607,7 +607,7 @@ exact).
   - The identity then reduces to evaluating `∫₀¹ (1−x)^{2t} [y^{2t−2}] G_i(y) (x + (1−x) y²)^{t−1} dx`
     against the product form of `h`.
   - Alternatively, use a Zeilberger recurrence in `i` for the single sum `∑_k (closed form)·K_{2k}(i)`,
-    with Maxima's `zeilberger` package (now installed here), and compare with the explicit
+    with Maxima's zeilberger package (now installed here), and compare with the explicit
     polynomial. I have not completed either.
 
 **(8) Proof of the shadow weights for every `t`** (`qhb/rains_wS_proof_check.py`). This uses
@@ -712,7 +712,7 @@ too.
     E t n s := w(n, t) · ρ₀/(ρ₀ − 1) · Bb(s) / (w(n − 1, t) · Λ t n s)²
 
 Stage 2 proves `V · B(s) ≤ E t n s · L(s)²`. With `E ≤ 1` for all `1 ≤ s ≤ 2t`, this gives the
-hypothesis `hpoly` of `QCode.hamming_bound_of_lloyd`.
+hypothesis hpoly of `QCode.hamming_bound_of_lloyd`.
 
 **Relation to §5.** Write `E_old` for the `E(s)` of §5. Then `E ≤ E_old` termwise. On paper:
 - *Even `s`.* `q ≤ q̃` and `⌈r/2⌉ ≥ r/2`.

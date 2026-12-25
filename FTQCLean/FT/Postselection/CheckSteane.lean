@@ -15,6 +15,16 @@ range of the code block: the decoded magic state (`Cultivation.proj_mulVec_eq_sm
 identification is not restated here). The check is the ideal `(1 + U)/2`: hook errors of a
 check circuit are not modelled, and with real `T` gates they lower the fault distance of the
 Gidney–Shutty–Jones check (arXiv:2409.17595; Chan, Strikis, Sun, Cai, arXiv:2609.17706).
+
+**The bounded quantity is identically zero.** In each round the ideal check is the last
+operation on the data before the syndrome factor, which is a scalar. On the code sector the check
+acts as the code block (`CheckMagic.csec_zero`), and the statement makes the code block the
+projector `W diag(1_{i₀}) Wᴴ` onto the column `i₀`. So after every round the code sector lies in
+the slice `i₀`, and the left side of `steane_check_bound` is `0`, whatever `q`. The bound carries
+no information about logical errors, which cannot occur in the accepted code sector of this
+model; the error weight sits in the junk sectors, which are not bounded. A nontrivial statement
+needs faults after, or inside, the check. The killed slices are exactly `0`, as in
+`RepetitionCheck`.
 -/
 
 open Matrix Finset Pauli Cultivation StabilizerSectors
@@ -220,7 +230,11 @@ theorem codeBlock_ne_smul_one [Finite κ] (c : ℂ) : codeBlock F z (hxyN (Fin 7
 unitary eigenbasis `W` of the code block, with every round-dependent choice of coherent
 single-qubit data faults and misreports of modulus `≤ q ≤ 1/4352`, after any number `M` of
 accepted rounds the code-sector part orthogonal to column `i₀` is at most `(256/5) (2176 q)^3`
-times the code-sector norm. -/
+times the code-sector norm.
+
+This holds trivially: the left side is `0` for every `q` and `M`, because the ideal check, applied
+after the data faults, projects the code sector onto the column `i₀` (module docstring). It says
+nothing about logical errors in this model. -/
 theorem steane_check_bound :
     ∃ (F : tri7.toStabCode.Frame (Fin tri7.toStabCode.numLogical) (Fin tri7.toStabCode.rank))
       (z : F.toLogicalFrame.ZeroState) (W : Matrix _ _ ℂ) (i₀ : _), F.IsMinWeight ∧

@@ -337,7 +337,7 @@ The question for §9 therefore stands. The asynchronous Toom (NEC) rule for the 
 
 ## Addendum 3 (25 December 2026): the written §3.2, the local bad square of §9, and two citation checks
 
-*Which text was reviewed.* The branch I was pointed to, `origin/claude/eager-pasteur-1slsni`, still holds the old §3.2 remark (commit 1385cdc4). The rewritten §3.2 is in `async_toom.md` on `origin/claude/local-decoders-lean`, commit da1454b0, and that is the text reviewed below. The citation checks used the arXiv PDFs: 2610.05589 v1 and 1010.2901 v2, both run through `pdftotext`.
+*Which text was reviewed.* The branch I was pointed to, `origin/claude/eager-pasteur-1slsni`, still holds the old §3.2 remark (commit 1385cdc4). The rewritten §3.2 is in `async_toom.md` on `origin/claude/local-decoders-lean`, commit da1454b0, and that is the text reviewed below. The citation checks used the arXiv PDFs: 2610.05589 v1 and 1010.2901 v2, both run through pdftotext.
 
 ### §3.2, step by step
 

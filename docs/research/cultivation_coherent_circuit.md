@@ -162,7 +162,7 @@ fails for that circuit.
 arXiv:2609.17706 (September 2026), report it first, with the same mechanism. Sections 5–6
 are an independent re-derivation, not a new finding (see §7).
 
-**The circuit.** It is `make_chunk_d3_double_cat_check` in
+**The circuit.** It is `make_chunk_d3_double_cat_check()` in
 `src/cultiv/_construction/_cultivation_stage.py` of github.com/Strilanc/magic-state-cultivation,
 read verbatim. The repository version uses `S_DAG … S` (the Clifford proxy). The `T` version is
 the same circuit with `T† … T`, as the caption of Figure 7 of arXiv:2409.17595 prescribes.
@@ -218,7 +218,7 @@ after it completes a logical. So:
   noise with real `T` gates.
 
 **Caveats.**
-* **The `d = 5` protocol.** There, the last check is `make_chunk_d5_double_cat_check`. Errors
+* **The `d = 5` protocol.** There, the last check is `make_chunk_d5_double_cat_check()`. Errors
   before it are erased (§0, point 3). Whether the `d = 5` check has the analogous defect
   (single faults acting as weight `≥ 2` operators that a further 2 or 3 faults complete to
   a logical) is not checked. It needs 30+ qubits, so a Pauli-frame computation with the
@@ -234,10 +234,10 @@ after it completes a logical. So:
 ## 6. The `d = 5` double check, and what follows the last check
 
 **What follows the last check.** The source is `_integration.py`, function
-`make_end2end_cultivation_circuit`. For both `dcolor = 3` and `dcolor = 5` the chunk list is
+`make_end2end_cultivation_circuit()`. For both `dcolor = 3` and `dcolor = 5` the chunk list is
 `[*inject_chunks, *make_color_code_to_big_matchable_code_escape_chunks(...)]`.
-* The injection chunks end with `make_chunk_d3_double_cat_check` for `d = 3`, and with
-  `make_chunk_d5_double_cat_check` for `d = 5`.
+* The injection chunks end with `make_chunk_d3_double_cat_check()` for `d = 3`, and with
+  `make_chunk_d5_double_cat_check()` for `d = 5`.
 * The escape chunks are, in order:
   * a reflow;
   * growth of the color code into a hybrid color/surface code;
@@ -246,7 +246,7 @@ after it completes a logical. So:
 * No further logical check follows, so the last double check is the last projection onto the
   magic state.
 * The escape stage carries no postselection flags; `_integration.py` asserts that no flow
-  is flagged `postselect`. How shots are discarded after the cultivation detectors (gap
+  is flagged postselect. How shots are discarded after the cultivation detectors (gap
   postselection) is in decoding code I did not read.
 * An error that is an undetectable logical of the color code just after the last check
   cannot be detected by any later stabilizer round.
@@ -334,8 +334,8 @@ with an exactly verified `T`-layer expansion (`d = 5`), of a result already publ
 the Clifford proxy hides it was also already known.
 
 **Size at `d = 3`** (`gsj_d3_rate.py`).
-* **Noise model:** GSJ's uniform depolarizing noise (their Figure 18: `DEP1` after
-  single-qubit gates and idles, `DEP2` after CNOT, `ZERR` after `RX`, `DEP1·MERR` on
+* **Noise model:** GSJ's uniform depolarizing noise (their Figure 18: DEP1 after
+  single-qubit gates and idles, DEP2 after CNOT, ZERR after `RX`, `DEP1·MERR` on
   measurement).
 * **What is counted:** the exact `p²` coefficient of the accepted wrong-logical probability
   from faults in the final double check, plus the `T` gate error and `W` idle layers on the

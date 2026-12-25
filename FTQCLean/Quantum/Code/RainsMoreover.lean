@@ -6,28 +6,15 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Code.LinearProgramming
 
 /-!
-# The shadow linear program for codes of any dimension, and Rains' "Moreover" for `t ≤ 7`
-
-Rains, *Quantum shadow enumerators* (quant-ph/9611001, v2), Theorem 15, verbatim:
-
-> If a ((6m − 1 + l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1 if l < 5, and
-> d ≤ 2m + 2 if l = 5. Moreover, any ((6m − 1, K, 2m + 1)) is the even subcode of a
-> ((6m − 1, 1, 2m + 1)) (in particular, K = 2).
-
-Only the count in the "Moreover" sentence is proved here, and only for `t = m ≤ 7`:
-`QCode.not_distGE_of_card_eq_six_mul_sub_one` shows that no `((6t − 1, K, 2t + 1))` code with
-`K ≥ 3` exists, impure and nonadditive codes included. The structural statement (the code is the
-even subcode of a self-dual code) is not proved.
+# The shadow linear program for codes of any dimension
 
 * `QCode.not_distGE_of_shadowLPK`: the shadow linear program for a code of any dimension `K ≥ 1`,
   with weights `QCode.shadowLPWeightK n K wB wS`. The library's `QCode.not_distGE_of_shadowLP_le`
-  needs `K ≥ 2^{n−r}`; here `K` need not be a power of `2` (`K = 3` below). A code of dimension
-  at least `K` contains one of dimension exactly `K` with the same distance.
-* The certificates for `K = 3`, `n = 6t − 1`, `d = 2t + 1` are the family of
-  `docs/research/rains_thm15_proof.md` §10 (`a = 16t/3`, `b = (76t + 30)/15`), scaled to integers.
-  They are checked by `decide +kernel`, one declaration per `t` (`k3_cert_1`, …, `k3_cert_7`).
-  The same family is valid for `t ≤ 25` in exact arithmetic, but the kernel check of `t ≥ 8` needs
-  more than 5 GB.
+  needs `K ≥ 2^{n−r}`; here `K` need not be a power of `2`. A code of dimension at least `K`
+  contains one of dimension exactly `K` with the same distance.
+
+It is used with `K = 3` for Rains' "Moreover" (quant-ph/9611001, Theorem 15) in
+`FTQCLean.Quantum.Code.RainsMoreoverAll`.
 -/
 
 open Finset Module
@@ -141,109 +128,5 @@ theorem not_distGE_of_shadowLPK {K d : ℕ} (hK1 : 1 ≤ K) (hK : K ≤ finrank 
     have h0' : (0 : ℝ) < shadowLPWeightK n K wB wS 0 := by exact_mod_cast h0
     linarith
   linarith
-
-/-! ### Rains' "Moreover": no `((6t − 1, K ≥ 3, 2t + 1))` code -/
-
-def k3BList : ℕ → List ℤ
-  | 1 => [80, 18, 15, 0, 0, 0]
-  | 2 => [464, 154, 110, 18, 15, 0, 0, 0, 0, 0, 0, 0]
-  | 3 => [2752, 1016, 729, 190, 140, 18, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 4 => [16720, 6490, 4690, 1450, 1054, 226, 170, 18, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-      0]
-  | 5 => [103376, 41314, 30017, 10140, 7368, 1956, 1439, 262, 200, 18, 15, 0, 0, 0, 0, 0, 0, 0, 0,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 6 => [647360, 263704, 192360, 68600, 49945, 14910, 10906, 2534, 1884, 298, 230, 18, 15, 0, 0, 0,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 7 => [4093056, 1689936, 1236444, 457368, 333744, 107304, 78404, 20944, 15424, 3184, 2389, 334,
-      260, 18, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | _ => []
-
-def k3SList : ℕ → List ℤ
-  | 1 => [0, 28, 0, 0, 0, 0]
-  | 2 => [64, 204, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 3 => [512, 1296, 64, 260, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 4 => [3520, 8140, 640, 1900, 64, 316, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 5 => [23296, 51324, 4992, 13000, 768, 2616, 64, 372, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-      0, 0, 0, 0, 0, 0, 0, 0]
-  | 6 => [152320, 325584, 35840, 86800, 6720, 19460, 896, 3444, 64, 428, 0, 28, 0, 0, 0, 0, 0, 0, 0,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 7 => [992256, 2077536, 248064, 573648, 52224, 137904, 8704, 27744, 1024, 4384, 64, 484, 0, 28,
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | _ => []
-
-
-/-- The certificate `wB` for `K = 3`, `n = 6t − 1`, `d = 2t + 1`. -/
-def k3B (t j : ℕ) : ℤ := (k3BList t).getD j 0
-
-/-- The certificate `wS` for `K = 3`, `n = 6t − 1`, `d = 2t + 1`. -/
-def k3S (t j : ℕ) : ℤ := (k3SList t).getD j 0
-
-/-- Conditions (L1)–(L4) of the certificate for `K = 3`, `n = 6t − 1`, `d = 2t + 1`. -/
-def K3Cert (t : ℕ) : Prop :=
-  (∀ j ∈ range (6 * t - 1 + 1), 2 * t + 1 ≤ j → k3B t j ≤ 0) ∧
-    (∀ j ∈ range (6 * t - 1 + 1), 0 ≤ k3S t j) ∧
-    0 < shadowLPWeightK (6 * t - 1) 3 (k3B t) (k3S t) 0 ∧
-    ∀ i ∈ range (6 * t - 1 + 1), 0 < i → 0 ≤ shadowLPWeightK (6 * t - 1) 3 (k3B t) (k3S t) i
-
--- One kernel check per `t`, to keep the memory of each check small.
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_1 : K3Cert 1 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_2 : K3Cert 2 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_3 : K3Cert 3 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_4 : K3Cert 4 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_5 : K3Cert 5 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_6 : K3Cert 6 := by unfold K3Cert; decide +kernel
-
-set_option maxHeartbeats 4000000 in
--- `decide +kernel` evaluates the Krawtchouk sums of the certificate at length `6t − 1`
-set_option maxRecDepth 100000 in
-theorem k3_cert_7 : K3Cert 7 := by unfold K3Cert; decide +kernel
-
-
-
-
-
-
-/-- The certificates satisfy (L1)–(L4) for `1 ≤ t ≤ 7`, checked by the kernel. -/
-theorem k3_cert (t : ℕ) (ht : 1 ≤ t) (ht' : t ≤ 7) : K3Cert t := by
-  interval_cases t
-  · exact k3_cert_1
-  · exact k3_cert_2
-  · exact k3_cert_3
-  · exact k3_cert_4
-  · exact k3_cert_5
-  · exact k3_cert_6
-  · exact k3_cert_7
-
-/-- **Rains' "Moreover", dimension part, for `t ≤ 7`**: there is no `((6t − 1, K, 2t + 1))` code
-with `K ≥ 3`. -/
-theorem not_distGE_of_card_eq_six_mul_sub_one (t : ℕ) (ht : 1 ≤ t) (ht' : t ≤ 7)
-    (hn : Fintype.card ι = 6 * t - 1) (hK : 3 ≤ finrank ℂ Q) :
-    ¬ DistGE (X := fun _ : ι => F2) Q (2 * t + 1) := by
-  obtain ⟨h1, h2, h3, h4⟩ := k3_cert t ht ht'
-  rw [← hn] at h1 h2 h3 h4
-  exact Q.not_distGE_of_shadowLPK (by norm_num) hK _ _ h1 h2 h3 h4
 
 end QCode

@@ -7,10 +7,10 @@ below produce the witness table and use the same bit-mask conventions as `SelfDu
 
 - `lean_tab.py` (run first): builds, for each of the 2048 elements λ of the field
   `e₁R ≅ GF(2^11)`, the 11 generators of the graph part `{(a | aλ)}` and the 11 generators of
-  its annihilator in the image of `e₂`. It writes `rows.pkl`.
-- `dump.py`: writes those generators to `in.txt`.
+  its annihilator in the image of `e₂`. It writes rows.pkl.
+- `dump.py`: writes those generators to in.txt.
 - `wit.c`: Gray-code search of the 2^22 words of each `E(λ) = graph ⊕ annihilator` for a word of
-  weight ≤ 8. It writes `wit.txt` with `c p wx wz minweight`.
+  weight ≤ 8. It writes wit.txt with `c p wx wz minweight`.
 - `mkdata.py`: adds the inverse column `q` and writes
   `FTQCLean/Stabilizer/SelfDual24Order23Data.lean`.
 - `chk.py`: an independent Python check of every row.

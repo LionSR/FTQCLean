@@ -11,9 +11,14 @@ import FTQCLean.FT.SweepRule.Isotropic.Seeds
 
 E. Dennis, A. Kitaev, A. Landahl and J. Preskill, arXiv:quant-ph/0110143, Section X.B, propose an
 isotropic local rule with coins for the four-dimensional toric code and argue for a threshold by a
-comparison with a heat bath. `no_threshold`: for every rate `p > 0` there is a local stochastic
-noise of the rate `p`, with correct syndromes, that destroys the memory in a time that does not
-depend on the size of the lattice.
+comparison with a heat bath. `no_threshold`: for every rate `0 < p < 1`, every `ε > 0` and every
+window `w` there is a time `T₀`, independent of the size of the lattice, such that for all large
+lattices and every `T ≥ T₀` some local stochastic noise of the rate `p`, with correct syndromes, has
+destroyed the memory after `T` steps with probability at least `1 - ε`.
+
+*Hypothesis on the schedule.* The classes of faces are fixed in advance, faces of one class have no
+common edge, and every face occurs in every window of `w` steps. The source leaves the schedule
+open. `exists_schedule` in `Schedule.lean`: such schedules exist for `w = 21` and every `L`.
 
 `SweepRule.Dim.threshold_toomRule` is a threshold theorem for Toom's rule in the same code and every
 local stochastic noise. So the anisotropy of Toom's rule matters. The two models differ in the order
@@ -425,8 +430,7 @@ every `L ≥ L₀` and every `T ≥ T₀` there is a noise with the following pr
   are the fair and independent set `Γ`.
 * *Schedule:* any sequence `F`, fixed in advance, in which every face occurs in every window of `w`
   steps. This is an assumption of the theorem; the source leaves the schedule open.
-  The window `w` does not depend on `L`. A face has common edges with 20 others, so 21 classes used
-  in turn satisfy both hypotheses for every `L`; this is a remark, not proved here.
+  The window `w` does not depend on `L`; `exists_schedule` gives such an `F` for `w = 21`.
 * *Noise:* for all values of the coins the faults have a distribution `P Γ` that is local stochastic
   with the rate `p`: `P(S ⊆ Φ) ≤ p ^ #S`. A fault flips a qubit after a step. **`P` depends on the
   schedule `F`**, on `L`, `T`, `p` and on the coins: the adversary sees the fixed schedule and the

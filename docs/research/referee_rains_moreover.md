@@ -36,7 +36,7 @@ lemma's. With `v = 2ⁿ wB` and `u = 2ⁿ (K · wS_lemma)`, both read `w_i = 2^{
 The conditions are homogeneous, so the rational certificate may be multiplied by a positive integer to get the
 integer weights the lemma takes. ✓
 
-**Scaling, against the Lean certificates.** I parsed `k3BList` and `k3SList` for `t ≤ 7`. In each case
+**Scaling, against the Lean certificates.** I parsed k3BList (since removed) and k3SList (since removed) for `t ≤ 7`. In each case
 `k3B = λ_t v` and `k3S = λ_t u/K` for a single `λ_t > 0`, and the zero patterns agree. So the family, the weights
 and the `K`-scaling are the same as in the Lean proofs for `t ≤ 7`. ✓
 
@@ -68,7 +68,7 @@ Both polynomial identities of §3 check. ✓
 
 ## 3. Generating series and residue identities
 
-I redid these myself, with `sympy` and `t` symbolic.
+I redid these myself, with sympy and `t` symbolic.
 
 - **Step 1.** I wrote `Σ_l C(2t−1+l, l) l^k x^l` for `k = 0, 1, 2` as `(1−x)², 2tx(1−x), 2tx(1+2tx)` times
   `(1−x)^{−2t−2}`, each obtained from the previous by `x d/dx`. Both claimed series, for `b` and for `e`, follow
@@ -83,7 +83,7 @@ I redid these myself, with `sympy` and `t` symbolic.
 
   So the exponent of `4 + 3s` is `4t + 4 − n + 2t + 1 − 2 = 4`. The power of `2` is
   `8^{−2t−2} 4^n 4 = 2^{6t−6}`, and the sign is `(−)(−) = +`. Small `z` corresponds to small `s`, so the residue at `0`
-  maps to the residue at `0`. `R_v` and `R_u` come out exactly as stated (`sympy` `factor`). ✓
+  maps to the residue at `0`. `R_v` and `R_u` come out exactly as stated (sympy `factor`). ✓
 - **Steps 3–4.** These use `RainsKernel.prod_dm` and `RainsKernel.coeff_mul_a`, which are proved in Lean for every
   rational exponent.
   - `prod_dm` at `i` gives `[s^{2t−1}](1+s)^{i−2t−1}W = [s^{2t}](1+s)^α s(1+s)W`.
@@ -92,7 +92,7 @@ I redid these myself, with `sympy` and `t` symbolic.
 - **Step 5, constants.** For (I), the left side is `2^{2t−1}(2t−1)! · 4/(45(2t+1)) · 2^{6t−6}` and the right side is
   `2^{6t−1}/6 · 2^{2t}(2t−1)!`. The ratio is `120(2t+1)`. For (II) the ratio is `4 · 15(2t+1) = 60(2t+1)`. ✓
 - **Step 5, identities.** With `W′ = −2tW/(2+s)`, `(Y_m + Y_p)(2+s)² = R_v/(120(2t+1))` and
-  `(Y_p − Y_m)(2+s)² = R_u/(60(2t+1))` hold as rational identities in `s` and `t` (`sympy` `simplify` gives 0). ✓
+  `(Y_p − Y_m)(2+s)² = R_u/(60(2t+1))` hold as rational identities in `s` and `t` (sympy `simplify()` gives 0). ✓
 
 So (I) and (II) hold for every `t ≥ 1` and every `0 ≤ i ≤ n`. The Krawtchouk transform is invertible, so the table
 of §1 *is* the transform of the §10 family. No separate check of the closed forms is needed.
@@ -110,7 +110,7 @@ All pass, in about 16 s in total.
 
 | Claim | Verdict |
 |---|---|
-| (1) Same LP, weights, conditions, `K`-scaling as `not_distGE_of_shadowLPK` | ✓ (and matches `k3BList`/`k3SList` for `t ≤ 7`) |
+| (1) Same LP, weights, conditions, `K`-scaling as `not_distGE_of_shadowLPK` | ✓ (and matches k3BList (since removed)/k3SList (since removed) for `t ≤ 7`) |
 | (2) Closed forms of `v, u, w`; positivity (concave quadratic, endpoints) | ✓ |
 | (3) Series, substitution constants, `R_v`, `R_u`, step-5 identities | ✓, by independent symbolic computation |
 | (4) Exact numeric checks, `t = 61, 64, 75, 90` | ✓ |

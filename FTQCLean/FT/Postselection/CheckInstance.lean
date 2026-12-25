@@ -24,13 +24,20 @@ any number `M` of rounds, the part of the code sector orthogonal to `i₀` has n
 **The proof.** Good configurations end in the code sector within the budget `Eb`; by FD1 and
 FD2 they are slice-diagonal in the basis `W` (`cblk_good`). Bad blocks into junk need a
 misreport (`cblk_eq_zero_of_nm`). Then `SlicedRounds.sliced_bound_code` applies, `η = 4 T q`.
+The killed slices are exactly `0`.
+
+**The bound is trivial in this model.** The ideal check is the last operation on the data in a
+round, and on the code sector it acts as the code block (`CheckMagic.csec_zero`), the projector
+onto the column `i₀`. So the component of the code sector orthogonal to `i₀` is `0` after every
+round, and the left side of `check_rounds_bound` vanishes identically. A nontrivial statement
+needs faults after, or inside, the check.
 
 **What is not proved.**
 * The check is ideal, not a circuit: hook errors are not modelled. They matter: with real `T`
   gates the check of Gidney–Shutty–Jones (arXiv:2409.17595) has fault distance below the code
   distance (Chan, Strikis, Sun, Cai, arXiv:2609.17706).
-* The `[[7,1,3]]` instance with `U = H_XY^{⊗7}` (frame, distance, `CliffordCheck`, rank-one
-  code block) is not discharged.
+* The `[[7,1,3]]` instance with `U = H_XY^{⊗7}` is `CheckSteane.steane_check_bound`; it is
+  subject to the same triviality.
 -/
 
 open Finset Matrix GradedCone
@@ -588,7 +595,10 @@ include hF hd hW hP in
 /-- **Repeated check rounds of a distance-3 code.** Start in the eigenvector `i₀` of the code
 block, with no syndrome, and keep the accepted branch through `M` rounds. The component of the
 code sector orthogonal to `i₀`, in the eigenbasis `W`, is at most
-`(256/5) (64 T q)^3` times the norm of the code sector, with `T = 4 n + r`, for any `M`. -/
+`(256/5) (64 T q)^3` times the norm of the code sector, with `T = 4 n + r`, for any `M`.
+
+The left side is in fact `0`: the ideal check projects the code sector onto `i₀` in every round
+(module docstring), so the bound holds trivially and says nothing about logical errors. -/
 theorem check_rounds_bound (h : CliffordCheck S U) (hW' : W * Wᴴ = 1) (Ps : ℕ → Params ι κ)
     {q : ℝ} (hPs : ∀ r, (Ps r).Bounded q) (hq0 : 0 ≤ q) (hx : locs ι κ * q ≤ 1 / 128) (M : ℕ) :
     ‖qv i₀ (msect (F := F) W (rounds z U Ps M (magic W i₀))) 0‖ ≤
