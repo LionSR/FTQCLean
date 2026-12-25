@@ -24,6 +24,10 @@ bound is exact there, with equality at `n = 5`), and `t = 2`, `s = 3` (the close
 about `1.26` at `n = 11`). The quantum Hamming bound itself for `t = 1, 2` is
 `QCode.hamming_bound_three` and `QCode.hamming_bound_five`.
 
+`QCode.hamming_bound_of_large_s` assembles the bound: for `t ≥ 3` and `n ≥ 6t − 1`, if
+`V_t(n) B_t(n, s) ≤ L_t(s)²` for every `4 ≤ s ≤ 2t` (an explicit hypothesis, the remaining part of
+(★)), then every qubit code `((n, K ≥ 2, 2t + 1))` satisfies `K V_t(n) ≤ 2ⁿ`.
+
 The ingredients, with `w_i(N) = 3^i (N choose i)` (`QHBCrude.w`) and `A = 3(N + 1 − t)`:
 * `ratio_w`: `A w_i(N) ≤ t w_{i+1}(N)` for `i + 1 ≤ t`;
 * `ratio_volume`: `(A − t) V_k(N) ≤ A w_k(N)` for `k ≤ t`, the geometric bound
@@ -335,3 +339,42 @@ theorem base_three (t n : ℕ) (ht : 3 ≤ t) (hn : 6 * t ≤ n + 1) :
   · nlinarith
 
 end QHBCrude
+
+/-! ### Assembly -/
+
+namespace QCode
+
+open QHBCrude Module
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → F2))
+
+/-- **The quantum Hamming bound, assembled, with the inequalities for `s ≥ 4` as a hypothesis.**
+Let `t ≥ 3` and `n ≥ 6t − 1`. If `V_t(n) B_t(n, s) ≤ L_t(s)²` for every `4 ≤ s ≤ 2t`, then every
+qubit code `((n, K, d))` with `K ≥ 2` and `d ≥ 2t + 1` satisfies `K V_t(n) ≤ 2ⁿ` (Zhang–Chen,
+arXiv:2606.15558, Theorem 1, for this `t` and `n`). The cases `s = 1, 2, 3` are
+`QHBCrude.base_one`, `base_two` and `base_three`; the hypothesis `hR` is the part of (★) that
+Stages 2–5 of `docs/research/qhb_crude_route.md` prove. The restriction `n ≥ 6t − 1` is Rains'
+bound, which is not proved here for general `t`. -/
+theorem hamming_bound_of_large_s (t : ℕ) (ht : 3 ≤ t) (hn : 6 * t ≤ Fintype.card ι + 1)
+    (hK : 2 ≤ finrank ℂ Q) (hd : DistGE (X := fun _ : ι => F2) Q (2 * t + 1))
+    (hR : ∀ s, 4 ≤ s → s ≤ 2 * t →
+      (volume t (Fintype.card ι) : ℝ) * QHBGen.B t (Fintype.card ι) s ≤
+        lloyd t (Fintype.card ι) s ^ 2) :
+    finrank ℂ Q * volume t (Fintype.card ι) ≤ 2 ^ Fintype.card ι := by
+  refine Q.hamming_bound_of_lloyd t (Q.ne_bot_of_two_le hK) hd fun s hs1 hs _ => ?_
+  rcases (show s = 1 ∨ s = 2 ∨ s = 3 ∨ 4 ≤ s by omega) with rfl | rfl | rfl | h4
+  · exact base_one t _ (by omega) hn
+  · exact base_two t _ (by omega) hn
+  · exact base_three t _ ht hn
+  · exact hR s h4 hs
+
+/-- The even distance `2t + 2` follows from `2t + 1`, as in the source. -/
+theorem hamming_bound_of_large_s_even (t : ℕ) (ht : 3 ≤ t) (hn : 6 * t ≤ Fintype.card ι + 1)
+    (hK : 2 ≤ finrank ℂ Q) (hd : DistGE (X := fun _ : ι => F2) Q (2 * t + 2))
+    (hR : ∀ s, 4 ≤ s → s ≤ 2 * t →
+      (volume t (Fintype.card ι) : ℝ) * QHBGen.B t (Fintype.card ι) s ≤
+        lloyd t (Fintype.card ι) s ^ 2) :
+    finrank ℂ Q * volume t (Fintype.card ι) ≤ 2 ^ Fintype.card ι :=
+  Q.hamming_bound_of_large_s t ht hn hK (hd.mono (by omega)) hR
+
+end QCode
