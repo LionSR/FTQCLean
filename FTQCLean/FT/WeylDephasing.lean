@@ -65,6 +65,7 @@ structure WeylSystem (𝒜 H : Type*) [Ring 𝒜] [Algebra ℂ 𝒜] [StarRing �
   W : H → 𝒜
   mul_W : ∀ f g, W f * W g = cexp (-(((⟪f, g⟫_ℂ).im : ℝ) : ℂ) * I / 2) • W (f + g)
   star_W : ∀ f, star (W f) = W (-f)
+  W_zero : W 0 = 1
 
 /-- **A quasi-free state**: `ω(W(f)) = exp(-Re⟨f, T f⟩ / 4)`. -/
 structure QuasiFree (S : WeylSystem 𝒜 H) where
