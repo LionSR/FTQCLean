@@ -56,3 +56,17 @@ next to `p = (9/2)ε²`.
 
   Either is a new tower theorem. My estimate is well over 300 lines, so it is not proposed as the
   next step.
+
+## 4. Candidate: the Markovian case under the Aharonov–Ben-Or theorem (not done)
+
+Without a bath, the framed location is `T_x ∘ gate`, with
+`‖T_x − id‖_⋄ ≤ 2 (1 − p₀) + 2δ`. Here `1 − p₀ = ∑_{e ≠ 0} |c_e|² ≤ 4^{-n} ‖N_x − 1‖_F² ≤ ‖N_x − 1‖²`.
+So framed Markovian noise satisfies the hypothesis of the library's general-local-noise thresholds
+(`theorem14_onWires` and the location-specific diamond variant in
+`AharonovBenOr/Threshold/Backend`), with distance `2 ‖N_x − 1‖² + 2δ` in place of `2 ‖N_x − 1‖`.
+
+* That twirling turns a diamond distance `2η` into about `2η²` is known from randomized compiling
+  (Wallman–Emerson, arXiv:1512.01098; Kueng et al., arXiv:1510.05653).
+* Those thresholds cover only the Aharonov–Ben-Or construction, not the Steane/STower tower.
+* The bridge, casting the framed location as an Aharonov–Ben-Or replacement channel through the
+  channel types of `QICLean` and `NearIdentity`, is estimated at 250–400 lines.
