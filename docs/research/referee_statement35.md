@@ -220,3 +220,87 @@ The rest of (2) is fine:
 * I did not read VBK's main-text Theorem 1 proof in full. I read Supplementary Note 1 through a fetch, and only the main
   text and appendices A–D.2 of Kubica–Preskill. The end of D.3 was only summarized.
 * For extension (2) I checked Lemma 1' numerically and its table by hand. I did not redo the constants of the Proposition.
+
+## 5. Statement 36 (cubic lattice with rough boundaries)
+
+Read from commit `0c18909` on `claude/eager-pasteur-1slsni` (the text is the same as in `833bac1b`). I did not read
+`cubic_wall.py`. My own 3D code is `cubic_height.py`, which builds the lattice and the rule and checks the height model,
+and `cubic_noise.py`, which runs the noise of step 2 and then noiseless sweeps.
+
+| Part | Verdict |
+|---|---|
+| (a) reading of the rule at rough boundaries | **fixable error (wording and consistency)**: the reading is defensible, but it is not what Definition 1 says literally, and Statement 35 uses the opposite reading |
+| (b) step 1, height model | **no error found** |
+| (c) steps 3–4, deficit recursion and path count | **no error found** |
+| step 5 and the theorem as stated (for this reading) | **no error found** |
+| the simulation remark for small periods | **minor**: not reproduced |
+
+### (a) The reading of the paper
+
+These quotes are from VBK, Section II.1, read through a fetch. I could not read Supplementary Note 2 word for word: the
+fetch returned only a summary of it, so I cannot check what that note says about the rough boundaries of the cubic
+lattice.
+
+* Condition 5 for a causal code: "if σ|v is nonempty and σ|v⊂↑(v), then there exists a subset of qubits
+  φ(v)⊆𝒬|v∩↑(v) satisfying [∂φ(v)]|v=σ|v and ◊(φ(v))=◊(σ|v)."
+* Definition 1: "If v is trailing, then find a subset of qubits φ(v)⊆𝒬|v∩↑(v) with a boundary that locally matches σ
+  … Return φ(v)." **Definition 1 has no condition on the causal diamond.**
+* Section II.3: "some vertices on the boundaries of ℒ will not satisfy the trailing location condition … some syndromes
+  near the boundary are immobile".
+
+At a vertex v in a rough plane with one marked forward edge e = (v, v+e_i), a face {i, j} that is forward of v exists,
+and its j-edge at v is missing. Its restriction at v is exactly {e}. So Definition 1, taken literally, **has** a
+solution and flips that face. Condition 5 fails there, because ◊(face) ≠ ◊(e), as the statement says. So the reading
+"does nothing" is supported by the word "immobile" and by condition 5, but not by the literal Definition 1.
+
+* **The inconsistency with Statement 35.** Statement 35 (its section "Checks and simulations") takes the literal reading
+  for the rhombic dodecahedral lattice ("a vertex must be allowed to move a syndrome with one edge if the other edge of
+  the face is missing; otherwise the rough boundaries never work"). Statement 36 takes the opposite reading for the cubic
+  lattice.
+* **What the reading changes.** For the cubic lattice the "do nothing" reading is not absurd. A single error next to a
+  rough boundary is still removed by some direction, because the vertex at x = 1 has two marked forward edges. My code
+  confirms this. With the literal reading, a straight wall **moves in all eight directions** (`cubic_height.py`), so the
+  height model and the theorem do not apply. The statement says this under "Not covered".
+* **Fix.** Say that Definition 1, taken literally, flips a face at such vertices, and that Statement 36 is about the
+  other rule. Say the same thing in Statements 35 and 36. Do not claim that the theorem is about VBK's decoder unless it
+  is known which rule their code uses.
+
+### (b) Step 1, height model: no error found
+
+My own 3D implementation of the lattice and of the rule ("do nothing" at single edges) gives these results:
+
+* I applied one round in a random direction to random height profiles, with L = 5, 7, 9 and random planes z₀, 10800
+  rounds in all. The column form was kept every time, and the new heights equal the predicted up and down updates
+  exactly: 0 mismatches.
+* Straight walls 1 ≤ n ≤ L−1 have a syndrome of L edges and do not move in any of the eight directions. n = L is S, with
+  no syndrome. S is not in the span of the cube stabilizers (GF(2) check), so it is a nontrivial logical.
+* By hand: at a step, a vertex has two forward marked edges only on the lower side when x' = x − ω_x is the higher
+  column (up phase), or the higher side when x' is lower (down phase). The ends at x = 0 and x = L have one marked edge,
+  so nothing happens there. ω_z plays no role.
+
+### (c) Steps 3–4: no error found
+
+* **8τ.** Between the noisy up phases of two consecutive cycles there are at most 4 + 4 down phases, even if the order
+  changes from cycle to cycle. In s down rounds a height falls at most to the minimum within distance s. So the window
+  8τ is right; with a fixed order 4τ would do.
+* **The recursion.** Up rounds and noise never lower a height. In the noisy phase every round with a candidate raises
+  n(x) by one while n(x) < j, and the rule only helps. So `n ≥ min(j, n_start + K)`. K_j(x) is dominated by Bin(τ, p).
+  It is independent over (x, j), because each round's candidate is a fresh bit at a face chosen from the past.
+* **The chain.** Follow the argmax back while d > 0. Then `Σ(1 − K) ≥ r` over m terms, so m ≥ r.
+* **The probability.** `P(Bin(mτ, p) ≤ m − r) ≤ 2^{m−r}(1 − p/2)^{mτ}` is the exponential Markov bound with λ = 1/2.
+  There are at most (16τ+1)^m ≤ (17τ)^m chains, and `Σ_{m≥r} δ^m ≤ 2δ^r` for δ ≤ 1/2.
+* **Step 5.** `E Σ d ≤ L Σ_r 2δ^r ≤ 4δL`, and `P(some n(x) = 0) ≤ 2Lδ^L` are right. An all-positive profile stays
+  all-positive under noiseless sweeps, because a fall stops at a neighbour's height. It has a syndrome unless n ≡ L. So
+  the theorem holds as stated, for the "do nothing" rule.
+
+### The simulation remark: minor
+
+With my code and the order `itertools.product((1,-1), repeat=3)`:
+
+* (8, 0.05, 100) and (16, 0.1, 60): the full sheet S, a logical error, in 5 of 5 runs.
+* (12, 0.02, 60), 8 runs: 5 corrected, 2 left a straight wall with a syndrome, 1 gave S.
+* (16, 0.05, 30), 4 runs: 2 corrected, 1 straight wall, 1 gave S.
+
+So "the wall does not form, and the state is corrected" is not what happens in general. The outcome depends on the run,
+and perhaps on the order of the directions. This does not affect the theorem. Reword the remark or give the order and the
+number of runs.
