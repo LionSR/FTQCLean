@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadBorn
-import FTQCLean.ForMathlib.Combinatorics.ListReorder
+import FTQCLean.FT.CausalInstrument
 
 /-!
 # The order of the events does not matter
@@ -185,64 +185,50 @@ theorem endState_eq (hact : ∀ t b, act t b → (pt b).val < t + 1)
     endState Pp τp Pb τb ctrl E w y m = endState Pp τp Pb τb ctrl E w' y m := by
   classical
   let K := eventOp Pp τp Pb τb ctrl E y m
-  have hf : ∀ (w : List (Event G k)) (ρ : Matrix (Phy G k → F2) (Phy G k → F2) ℂ),
-      w.foldl (fun ρ v => K v * ρ * (K v)ᴴ) ρ =
-        (w.reverse.map K).prod * ρ * ((w.reverse.map K).prod)ᴴ := by
-    intro w
-    induction w with
-    | nil => intro ρ; simp
-    | cons v w ih =>
-      intro ρ
-      rw [List.foldl_cons, ih, List.reverse_cons, List.map_append, List.prod_append]
-      simp only [List.map_cons, List.map_nil, List.prod_singleton, conjTranspose_mul,
-        Matrix.mul_assoc]
-  have hp : (w.reverse.map K).prod = (w'.reverse.map K).prod := by
-    refine List.prod_map_eq_of_perm_of_commute K (List.nodup_reverse.2 hw.nodup)
-      ((List.perm_ext_iff_of_nodup (List.nodup_reverse.2 hw.nodup)
-        (List.nodup_reverse.2 hw'.nodup)).2 fun v => by simp [hw.complete v, hw'.complete v]) ?_
-    refine List.pairwise_reverse.2 (List.pairwise_iff_forall_sublist.2 fun {v v'} h => ?_)
-    have hr : [v, v'].Sublist w' → [v', v].Sublist w'.reverse := fun h => by
-      simpa using List.reverse_sublist.2 h
-    have hne : ¬ [v', v].Sublist w := hw.nodup.not_pair_sublist_swap h
-    rcases v' with ⟨x', l'⟩ | c'
-    · rcases v with ⟨x, l⟩ | c
-      · by_cases hx : x = x'
-        · subst hx
-          by_cases hl : Disjoint (opSupp ((facC G k x).C.opAt l)) (opSupp ((facC G k x).C.opAt l'))
-          · refine Or.inl ((isLocalMat_facOp _ _ _ ⟨x, l'⟩).commute
-              (isLocalMat_facOp _ _ _ ⟨x, l⟩) ?_)
-            refine disjoint_left.2 fun q hq hq' => ?_
-            obtain ⟨b, hb, rfl⟩ := mem_image.1 hq
-            obtain ⟨b', hb', h1⟩ := mem_image.1 hq'
-            obtain rfl : b' = b := by simpa using h1
-            exact disjoint_left.1 hl hb' hb
-          · refine Or.inr (hr ?_)
-            have hll : (l, (facC G k x).C.opAt l) ≠ (l', (facC G k x).C.opAt l') := fun e => by
-              obtain rfl : l = l' := congrArg Prod.fst e
-              exact hne h
-            rcases List.pair_sublist_or ((facC G k x).C.opAt_mem l) ((facC G k x).C.opAt_mem l') hll
-              with h1 | h1
-            · exact (List.pairwise_iff_forall_sublist.1 (hw'.prog x) h1).resolve_left hl
-            · exact absurd ((List.pairwise_iff_forall_sublist.1 (hw.prog x) h1).resolve_left
-                fun h => hl h.symm) hne
-        · refine Or.inl ((isLocalMat_facOp _ _ _ ⟨x', l'⟩).commute (isLocalMat_facOp _ _ _ ⟨x, l⟩)
-            (disjoint_left.2 fun q hq hq' => hx ?_))
-          obtain ⟨a, -, rfl⟩ := mem_image.1 hq
-          obtain ⟨a', -, h1⟩ := mem_image.1 hq'
-          exact congrArg Sigma.fst h1
-      · by_cases ht : Event.time clk (.inl ⟨x', l'⟩) < Event.time clk (.inr c)
-        · exact absurd (hw.main _ _ ht) hne
-        · exact Or.inl (commute_main Pp τp Pb τb hact ctrl E y m _ _ ht)
-    · by_cases ht : Event.time clk v < Event.time clk (.inr c')
-      · exact Or.inr (hr (hw'.main _ _ ht))
-      · rcases v with l | c
-        · exact Or.inl (commute_main Pp τp Pb τb hact ctrl E y m _ _ ht).symm
-        · rcases (not_lt.1 ht).lt_or_eq with h1 | h1
-          · exact absurd (hw.main _ _ h1) hne
-          · have h2 := time_main_injective clk h1
-            have h3 := hw.nodup.sublist h
-            simp [h2] at h3
-  exact (hf w _).trans (hp ▸ (hf w' _).symm)
+  refine CausalProduct.foldl_conj_congr K hw.nodup
+    ((List.perm_ext_iff_of_nodup hw.nodup hw'.nodup).2 fun v => by
+      simp [hw.complete v, hw'.complete v])
+    (List.pairwise_iff_forall_sublist.2 fun {v v'} h => ?_) _
+  suffices Commute (K v') (K v) ∨ [v, v'].Sublist w' from this.imp_left fun h => h.symm
+  have hne : ¬ [v', v].Sublist w := hw.nodup.not_pair_sublist_swap h
+  rcases v' with ⟨x', l'⟩ | c'
+  · rcases v with ⟨x, l⟩ | c
+    · by_cases hx : x = x'
+      · subst hx
+        by_cases hl : Disjoint (opSupp ((facC G k x).C.opAt l)) (opSupp ((facC G k x).C.opAt l'))
+        · refine Or.inl ((isLocalMat_facOp _ _ _ ⟨x, l'⟩).commute
+            (isLocalMat_facOp _ _ _ ⟨x, l⟩) ?_)
+          refine disjoint_left.2 fun q hq hq' => ?_
+          obtain ⟨b, hb, rfl⟩ := mem_image.1 hq
+          obtain ⟨b', hb', h1⟩ := mem_image.1 hq'
+          obtain rfl : b' = b := by simpa using h1
+          exact disjoint_left.1 hl hb' hb
+        · refine Or.inr ?_
+          have hll : (l, (facC G k x).C.opAt l) ≠ (l', (facC G k x).C.opAt l') := fun e => by
+            obtain rfl : l = l' := congrArg Prod.fst e
+            exact hne h
+          rcases List.pair_sublist_or ((facC G k x).C.opAt_mem l) ((facC G k x).C.opAt_mem l') hll
+            with h1 | h1
+          · exact (List.pairwise_iff_forall_sublist.1 (hw'.prog x) h1).resolve_left hl
+          · exact absurd ((List.pairwise_iff_forall_sublist.1 (hw.prog x) h1).resolve_left
+              fun h => hl h.symm) hne
+      · refine Or.inl ((isLocalMat_facOp _ _ _ ⟨x', l'⟩).commute (isLocalMat_facOp _ _ _ ⟨x, l⟩)
+          (disjoint_left.2 fun q hq hq' => hx ?_))
+        obtain ⟨a, -, rfl⟩ := mem_image.1 hq
+        obtain ⟨a', -, h1⟩ := mem_image.1 hq'
+        exact congrArg Sigma.fst h1
+    · by_cases ht : Event.time clk (.inl ⟨x', l'⟩) < Event.time clk (.inr c)
+      · exact absurd (hw.main _ _ ht) hne
+      · exact Or.inl (commute_main Pp τp Pb τb hact ctrl E y m _ _ ht)
+  · by_cases ht : Event.time clk v < Event.time clk (.inr c')
+    · exact Or.inr (hw'.main _ _ ht)
+    · rcases v with l | c
+      · exact Or.inl (commute_main Pp τp Pb τb hact ctrl E y m _ _ ht).symm
+      · rcases (not_lt.1 ht).lt_or_eq with h1 | h1
+        · exact absurd (hw.main _ _ h1) hne
+        · have h2 := time_main_injective clk h1
+          have h3 := hw.nodup.sublist h
+          simp [h2] at h3
 
 omit [DecidableEq Z] in
 /-- **The probabilities do not depend on the order of the events.** -/

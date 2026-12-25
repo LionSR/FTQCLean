@@ -36,7 +36,8 @@ same register.
   halves of its ancilla, as in `RegLoc`.
 
 `circuitProb_eq_mul` (`FT/ConstantOverheadBornLaw.lean`) proves that these probabilities are those
-of `JointRun.law`, if no factory fails.
+of `JointRun.law`, if no factory fails. `sum_circuitProb_eq_one` (`FT/ConstantOverheadTotal.lean`)
+proves that they always sum to one.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 2–7. The source describes the protocol in words. The register, the
@@ -122,7 +123,12 @@ noncomputable def roundOp (pt : β → Fin D) (ctrl : ℕ → Fin a) (e : RegLoc
 halves (`1`, `2`) of the chosen ancilla: the known correction of the ancilla, the error at the half
 `1`, transversal `CNOT` gates, the measurement of the blocks `0` and `1` with the outcomes of the
 record, and the error at the output, which may depend on these outcomes. The measured qubits are
-left in the basis state of their outcomes. -/
+left in the basis state of their outcomes.
+
+The error at the output may also depend on outcomes of factories after the Bell record and before
+the next round (`JointClock.sees`). It commutes with everything that acts in between. So it can act
+just before the next round, when these outcomes are known (`foldl_ext`,
+`FT/ConstantOverheadTotal.lean`). -/
 noncomputable def teleOp (ctrl : ℕ → Fin a) (e : RegLoc β Q Cp Cb S D → Pauli2)
     (y : JointRecord G k Cp Cb) (t : Fin D) : Matrix (Phy G k → F2) (Phy G k → F2) ℂ :=
   let x : (Fin D × Fin a) ⊕ β := .inl (t, ctrl t)

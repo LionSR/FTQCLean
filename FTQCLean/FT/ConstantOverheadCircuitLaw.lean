@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ConstantOverheadBornLaw
 import FTQCLean.FT.ConstantOverheadTimed
+import FTQCLean.FT.ConstantOverheadTotal
 
 /-!
 # Constant overhead with the outcome law of one circuit
@@ -93,12 +94,12 @@ explained there.
 the output. The circuit acts on the qubits of all factories: the locations of the factories with
 their faults, the extraction rounds and the teleportations act on one state, in any order `w` that
 follows the common clock (`IsOrder`). An adversary that sees all faulty locations `Φ` chooses the
-Pauli errors, which may depend on all outcomes at earlier times (`JointStrategy`).
+Pauli errors, which may depend on all outcomes at earlier times (`JointStrategy`). The error at the
+output of a teleportation may depend on all outcomes before the next round. `foldl_ext` proves that
+it can act at that time.
 
-* If no factory fails, the sums of `circuitProb` over all records are a probability law on the
-  outputs. The theorem proves this. It is not a hypothesis.
-* **If a factory fails, the theorem says nothing about the circuit.** On these `Φ` the law `P Φ ξ`
-  is any probability law. Their total probability is part of the error `2 ε`.
+* For every `Φ` and every strategy, the sums of `circuitProb` over all records are a probability law
+  on the outputs, also if a factory fails. The theorem proves this. It is not a hypothesis.
 * The mean law of the outputs differs from that of `L` by at most `2 ε` in the sum of the absolute
   differences, so by at most `ε` in total variation distance.
 
@@ -176,22 +177,17 @@ theorem constant_overhead_universal_circuit_law {C : ∀ m, CSSCode (F.Q m)}
           -- no fault is on a block before the block is there
           (∀ z b l, d z = .inl (b, l) → (pt b).val ≤ roundOf l) →
           ∀ {w : List (Event (facWord V E.blockWord) k)}, IsOrder clk w →
-            (∀ Φ, (∀ x, ¬ Fails (facWord V E.blockWord x).get k k (inPart Φ x)) →
-              ∀ s : JointStrategy clk d Φ, ∃ P : (Fin W → F2) → ℝ,
-                (∀ v, 0 ≤ P v) ∧ ∑ v, P v = 1 ∧
-                ∀ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
-                  (fun r y => E.out (y + Symp.x (frame r))) s w y v = P v) ∧
+            (∀ Φ (s : JointStrategy clk d Φ),
+              (∀ v, 0 ≤ ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
+                (fun r y => E.out (y + Symp.x (frame r))) s w y v) ∧
+              ∑ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
+                (fun r y => E.out (y + Symp.x (frame r))) s w y v = 1) ∧
             ∀ {Ξ : Type} [Fintype Ξ]
               {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
                 Ξ → ℝ}, (∀ Φ ξ, 0 ≤ adv Φ ξ) → (∀ Φ, ∑ ξ, adv Φ ξ = 1) →
-            ∀ (s : ∀ Φ, Ξ → JointStrategy clk d Φ)
-              {P : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
-                Ξ → (Fin W → F2) → ℝ},
-              (∀ Φ ξ v, 0 ≤ P Φ ξ v) → (∀ Φ ξ, ∑ v, P Φ ξ v = 1) →
-              (∀ Φ ξ, (∀ x, ¬ Fails (facWord V E.blockWord x).get k k (inPart Φ x)) →
-                ∀ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
-                  (fun r y => E.out (y + Symp.x (frame r))) (s Φ ξ) w y v = P Φ ξ v) →
-              ∑ v, |∑ Φ, ∑ ξ, μ Φ * adv Φ ξ * P Φ ξ v -
+            ∀ s : ∀ Φ, Ξ → JointStrategy clk d Φ,
+              ∑ v, |∑ Φ, ∑ ξ, μ Φ * adv Φ ξ * (∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
+                  (fun r y => E.out (y + Symp.x (frame r))) (s Φ ξ) w y v).re -
                 ‖(wordMat L *ᵥ Pi.single 0 1) v‖ ^ 2| ≤ 2 * ε := by
   obtain ⟨W₀, hW₀⟩ := constant_overhead_universal_timed_law F hC hCk S κ c hα0 hα hA hε0 hε1 hη hp0
     hp1 hp
@@ -220,36 +216,22 @@ theorem constant_overhead_universal_circuit_law {C : ∀ m, CSSCode (F.Q m)}
     have h14 := E.sqNorm_state []
     rw [hΨ, h] at h14
     simp [sqNorm] at h14
-  -- the law of the circuit is a joint law
-  have key : ∀ Φ, (∀ x, ¬ Fails (facWord V E.blockWord x).get k k (inPart Φ x)) →
-      ∀ s : JointStrategy clk d Φ, ∃ P, IsJointLaw (F.Pp m) τp (F.Pb m) τb (C m) decP decB
-        (fun x => wordMat (G x)) ctrl (fun r y => E.out (y + Symp.x (frame r))) (E.state []) s P ∧
-        (∀ v, 0 ≤ P v) ∧ ∑ v, P v = 1 ∧
-        ∀ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
-          (fun r y => E.out (y + Symp.x (frame r))) s w y v = P v := by
-    intro Φ hΦ s
-    obtain ⟨P, hP⟩ := h12 Φ hΦ s
+  have hnn : ∀ Φ (s : JointStrategy clk d Φ) v, 0 ≤ ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB
+      ctrl (fun r y => E.out (y + Symp.x (frame r))) s w y v := fun Φ s v =>
+    sum_nonneg fun y _ => circuitProb_nonneg _ _ _ _ _ _ _ _ _ _ _
+  have hone : ∀ Φ (s : JointStrategy clk d Φ), ∑ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB
+      ctrl (fun r y => E.out (y + Symp.x (frame r))) s w y v = 1 := fun Φ s =>
+    sum_circuitProb_eq_one (F.Pp m) τp (F.Pb m) τb h9 hτ hact decB _ s hw.isCausalOrder
+  refine ⟨fun Φ s => ⟨hnn Φ s, hone Φ s⟩, fun {Ξ} _ {adv} ha0 ha1 s => h13 ha0 ha1 s
+    (fun Φ ξ v => (Complex.le_def.1 (hnn Φ (s Φ ξ) v)).1) (fun Φ ξ => ?_) fun Φ ξ hΦ => ?_⟩
+  · rw [← Complex.re_sum, hone, Complex.one_re]
+  · obtain ⟨P, hP⟩ := h12 Φ hΦ (s Φ ξ)
     obtain ⟨B, J, hJ1, hJ2, hJ3⟩ := id hP
-    have h14 : ∀ v, ∑ y, circuitProb (F.Pp m) τp (F.Pb m) τb decB ctrl
-        (fun r y => E.out (y + Symp.x (frame r))) s w y v = P v := fun v => by
-      rw [hJ3, hΨ]
-      exact sum_circuitProb (F.Pp m) τp (F.Pb m) τb (hC m) hτ hact hd s B hΦ
-        (fun x => (h5 x).imp fun _ h => h.2) hχ J hJ1 hJ2 hw.isCausalOrder v
-    refine ⟨P, hP, fun v => ?_, ?_, h14⟩
-    · refine Complex.zero_le_real.1 ?_
-      rw [← h14]
-      exact sum_nonneg fun y _ => circuitProb_nonneg _ _ _ _ _ _ _ _ _ _ _
-    · refine Complex.ofReal_injective ?_
-      rw [Complex.ofReal_sum, Complex.ofReal_one, ← sum_congr rfl fun v _ => h14 v]
-      exact sum_sum_circuitProb (F.Pp m) τp (F.Pb m) τb (hC m) hτ hact hd s B hΦ
-        (fun x => (h5 x).imp fun _ h => h.2) hχ J hJ1 hJ2 hw.isCausalOrder
-  refine ⟨fun Φ hΦ s => ?_, fun {Ξ} _ {adv} ha0 ha1 s {P} hP hP1 hJ =>
-    h13 ha0 ha1 s hP hP1 fun Φ ξ hΦ => ?_⟩
-  · obtain ⟨P, -, h⟩ := key Φ hΦ s
-    exact ⟨P, h⟩
-  · obtain ⟨P', h, -, -, h'⟩ := key Φ hΦ (s Φ ξ)
-    have h14 : P Φ ξ = P' := funext fun v =>
-      Complex.ofReal_injective ((hJ Φ ξ hΦ v).symm.trans (h' v))
-    rwa [h14]
+    convert hP using 1
+    funext v
+    rw [sum_circuitProb (F.Pp m) τp (F.Pb m) τb (hC m) hτ hact hd (s Φ ξ) B hΦ
+      (fun x => (h5 x).imp fun _ h => h.2) hχ J hJ1 hJ2 hw.isCausalOrder v, Complex.ofReal_re, hJ3,
+      hΨ]
+    rfl
 
 end ConstantOverheadProtocol

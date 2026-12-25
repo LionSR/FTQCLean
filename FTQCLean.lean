@@ -1201,6 +1201,7 @@ import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.CausalInstrument
 import FTQCLean.FT.CausalProduct
 import FTQCLean.FT.ProductState
 import FTQCLean.FT.EncodedDistillation
@@ -1717,6 +1718,9 @@ import FTQCLean.FT.ConstantOverheadDelivery
 import FTQCLean.FT.ConstantOverheadBorn
 import FTQCLean.FT.ConstantOverheadBornFactory
 import FTQCLean.FT.ConstantOverheadBornLaw
+import FTQCLean.FT.ConstantOverheadComplete
+import FTQCLean.FT.ConstantOverheadEvents
+import FTQCLean.FT.ConstantOverheadTotal
 import FTQCLean.FT.ConstantOverheadBornOperators
 import FTQCLean.FT.ConstantOverheadBornOrder
 import FTQCLean.FT.ConstantOverheadBornStep

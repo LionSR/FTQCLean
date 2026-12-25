@@ -17,7 +17,6 @@ they agree.
 
 * `ConstantOverheadProtocol.circuitProb_eq_mul`: `circuitProb` is the product form.
 * `ConstantOverheadProtocol.sum_circuitProb`: its sum over all records is `JointRun.law`.
-* `ConstantOverheadProtocol.sum_sum_circuitProb`: it is a probability law.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Sections 2–7. The source describes one
@@ -203,32 +202,6 @@ theorem sum_circuitProb (hC : IsCodeOf C Pp Pb) (hτ : IsMeasuringCSS Pp.H Pb.H 
   rw [JointRun.law, Complex.ofReal_sum]
   exact sum_congr rfl fun y _ => hread y.1 ▸
     circuitProb_eq_mul Pp τp Pb τb hC hτ hact hd E B hΦ hG hχ J hU hw y v
-
-/-- **The probabilities of one circuit have the sum one.** -/
-theorem sum_sum_circuitProb [Fintype V] (hC : IsCodeOf C Pp Pb)
-    (hτ : IsMeasuringCSS Pp.H Pb.H τp τb) (hact : ∀ t b, act t b → (pt b).val < t + 1)
-    (hd : ∀ z b l, d z = .inl (b, l) → (pt b).val ≤ roundOf l)
-    {ctrl : Record β Q Cp Cb act D → ℕ → Fin a} (E : JointStrategy clk d Φ)
-    (B : ∀ x, Branch (G x).get k k (inPart Φ x))
-    (hΦ : ∀ x, ¬ Fails (G x).get k k (inPart Φ x))
-    {U : ∀ x : Fin D × Fin a, Matrix (ActReg act Q x.1 → F2) (ActReg act Q x.1 → F2) ℂ}
-    (hG : ∀ x, ∃ z : ℂ, wordState (G (.inl x)).get = z • vecState (U x *
-      (blockCSS {b // act x.1 b} C).toStabCode.projector))
-    (hχ : ∀ b, wordState (G (.inr b)).get ∈ C.toStabCode.codeSpace)
-    (J : JointRun Pp τp Pb τb C decP decB act clk (jointErr ctrl E B) V)
-    (hU : ∀ s r (t : Fin D), ((J.run s).steps r t).U = U (t, ctrl r t))
-    {read : Record β Q Cp Cb act D → (β × Q → F2) → V} (hread : ∀ s, (J.run s).read = read)
-    {w : List (Event G k)} (hw : IsCausalOrder clk w) :
-    ∑ v, ∑ y, circuitProb Pp τp Pb τb decB ctrl read E w y v = 1 := by
-  rw [sum_congr rfl fun v _ => sum_circuitProb Pp τp Pb τb hC hτ hact hd E B hΦ hG hχ J hU hread
-    hw v, ← Complex.ofReal_sum]
-  refine (congrArg _ (J.sum_law hτ E B hΦ (fun s r t h => ?_)
-    (sqNorm_prodBlk fun b => sqNorm_wordState (hΦ (.inr b))))).trans Complex.ofReal_one
-  obtain ⟨z, hz⟩ := hG (t, ctrl r t)
-  have h1 := sqNorm_wordState (hΦ (.inl (t, ctrl r t)))
-  rw [hz, ← hU s, h, smul_zero] at h1
-  have h2 : sqNorm (0 : (Fin 2 × ActReg act Q t → F2) → ℂ) = 0 := by simp [sqNorm]
-  exact zero_ne_one (h2.symm.trans h1)
 
 end Main
 
