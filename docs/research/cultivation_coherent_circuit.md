@@ -379,3 +379,47 @@ the Clifford proxy hides it was also already known.
 
 The target theorem of §2 should use the corrected fault distance: 2 at `d = 3`, 3 at `d = 5`
 for the GSJ circuit, or 3 and 5 for the flagged circuits of Chan et al.
+
+## 8. The exponent: `⌈d/2⌉` over all sectors, `d` in the code sector (E2)
+
+This section is now **proved** in Lean: `SlicedRounds.sliced_bound` and
+`SlicedRounds.sliced_bound_code`.
+
+**Where `⌈d/2⌉` comes from.**
+* `l1` sums the wrong-logical part over *all* syndrome sectors. In a junk sector of weight
+  `w`, the label "wrong logical" is relative to the least-weight representative of the
+  syndrome.
+* Faults of weight about `d/2` in the last round can produce a junk state of weight about
+  `d/2` whose label is wrong. The error plus its least-weight correction is then a logical.
+  The bad-part bound of Lemma 4 (`norm_bad_le`) gives such a component amplitude
+  `(16η)^max(d − w, w)`, which is smallest, `(16η)^⌈d/2⌉`, at `w ≈ d/2`.
+* This is the "final unprotected step" of threshold proofs (AGP): the last round is
+  decoded, not checked. It is an honest bound for a protocol that ends by decoding the
+  final syndrome.
+
+**Why the code sector has the full exponent `d`.**
+* After an ideal final syndrome measurement, only the no-syndrome sector is accepted.
+* A wrong component made at junk weight `w` costs `η^{d − w}`. Returning it to the code
+  sector without being detected costs at least `η^w`, because the off-diagonal blocks are at
+  most `η^{|w − w'|}` and any path from `w` to `0` crosses every intermediate weight.
+* In fault language: an undetected error of weight `< d` acts on the code space as a
+  stabilizer, so a wrong logical state on the accepted branch needs at least `d` fault units.
+* In the proof, the erased slices are tracked in the leakage norm
+  `N(z) = Σ_w (4η)^{wt w} ‖z_w‖`. Its value bounds the code-sector component.
+  * A killed round contracts `N` by `ρ + 1/3 + 1/255`, by the column sums of
+    `GradedLeakage`.
+  * One round's bad injection has `N ≤ 2νX(d + 2)(16η)^d`, since
+    `(4η)^w (16η)^max(d − w, w) ≤ (16η)^max(d, 2w)`.
+* With the magic slice's no-syndrome norm decaying at most by `23/25` per round, the
+  induction closes at `N(q_n) ≤ (16/5) β₂ Y_n`, with `β₂ = (16/5) ν (d + 2) (16η)^d`.
+
+**Result.** For any number of rounds, the accepted wrong logical amplitude is at most
+`(256/25) ν (d + 2) (16η)^d` times the accepted norm. The accepted infidelity is its square,
+`O((16η)^{2d})`, and there is no factor `M`.
+* For the GSJ circuits, with fault distance counted in supports (§0), `d = 2` at `d = 3` and
+  `d = 3` at `d = 5`.
+* For the flagged circuits of Chan et al., `d = 3` and `d = 5`.
+
+**Not checked numerically.** The repetition-code instance (`RepetitionInstance`) uses rounds
+of the form `S ⊗ 1`, with no erased slice, so it is not an instance of the sliced bounds.
+A cheap numerical check would need a check round. That is the instance work (E3), not done.
