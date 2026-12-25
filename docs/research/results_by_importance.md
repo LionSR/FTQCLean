@@ -987,7 +987,8 @@ and none of this has been refereed.
    the rotation by `2π/3` about `(√2,0,−1)/√3` (`le_pU_U₀`), for every completely positive `E`, by a
    Choi functional nonnegative on CP maps that equals 4 on `U₀` and at most `3/2 + √2` on every
    Clifford unitary. The matching upper bound has a complete paper proof
-   (`docs/research/bcllsu06-upper-bound.md`, not yet in Lean, not refereed), so `θ̃ = (5−2√2)/8`
+   (`docs/research/bcllsu06-upper-bound.md`, not yet in Lean; refereed with no error,
+   `referee_bcllsu06_upper.md`), so `θ̃ = (5−2√2)/8`
    exactly: with `h = cos²(π/8)`, `h·q` lies in the convex hull of the 48 binary-octahedral unit
    quaternions (the 288-cell, inradius `h`) for every unit quaternion `q`, by an explicit
    two-cell certificate; Jensen's inequality then gives a CPTP `E` with
