@@ -366,9 +366,14 @@ and none of this has been refereed.
      `Z` gives logical phases in `{±1, ±i}` (no logical `T`); if moreover the weights agree mod 4
      (every weight-6 bivariate bicycle code), it acts on every coset state by `±1` (no logical `T`,
      `S` or `CS`; logical `CCZ`-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
-     odd weights are needed. Not proved: non-diagonal gates, levels above 3, `CCZ` (a computer scan
-     of small weight-6 codes finds the logical action Clifford). Fu–Zheng–Li–Liu, arXiv:2507.16797,
-     prove the analogue for hypergraph products; no such statement for these codes was found.
+     odd weights are needed. `TwoBlockDiagonalGates.four_mul_eq_zero`: for any CSS code whose X
+     checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
+     powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
+     weight-6 bivariate bicycle code with `k > 0` and `ℓm ≤ 30` (about 25,000 codes; not in Lean).
+     Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
+     arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
+     Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes
+     was found.
      `AbelianTwoBlockDimension.numLogical_eq_zero_or_four_le`: such a code with one polynomial of
      odd weight has `k = 0` or `k ≥ 4` (Postema–Kokkelmans, arXiv:2502.17052, Lemma 3.6, state it for
      bivariate bicycle trinomials; here for any finite abelian group).
