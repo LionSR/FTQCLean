@@ -26,7 +26,8 @@ linear in `n`.
 
 `exists_flipDecodable_linear`: for `8 ≤ c ≤ r`, some Gallager code has distance greater than `A`
 and its Sipser–Spielman flip decoder corrects every error of weight at most `A / 2`, with `A`
-linear in `n`. These are good classical LDPC codes with a linear-time decoder.
+linear in `n`. Each flip lowers the syndrome weight (`FlipDecoder.hammingNorm_step_lt`), so the
+number of flips is linear in `n`; the running time of the decoder is not formalized.
 
 Sources: R. G. Gallager, *Low-Density Parity-Check Codes* (1963), Chapter 2; M. Sipser and
 D. A. Spielman, *Expander codes*, IEEE Trans. Inf. Theory 42 (1996), Section 3; A. Leverrier,

@@ -6,15 +6,17 @@ Authors: FTQCLean contributors
 import FTQCLean.Stabilizer.QuantumTannerDecoder
 
 /-!
-# The quantum Tanner decoder runs in linear time
+# The quantum Tanner decoder takes a linear number of steps
 
 Every step of the decoder of Leverrier–Zémor (`QuantumTanner.Step`) lowers the weight of the
 running mismatch `Z + L.sum` by at least one (`QuantumTanner.Step.lt`). So a run of `n` steps from
 a state `L₀` has `n ≤ |Z + L₀.sum|` (`QuantumTanner.run_length_le`). From the empty state the
 number of steps is at most the weight of the mismatch, hence at most the block length `|G| Δ²`
 (`QuantumTanner.run_length_le_blockLength`). On a noiseless syndrome it is at most `4 |e|`
-(`QuantumTanner.run_length_le_four_mul`). Each step acts on one local view, of size `Δ²`, so the
-decoder uses a number of local operations linear in the block length.
+(`QuantumTanner.run_length_le_four_mul`). Each step changes one local view, of size `Δ²`.
+
+These theorems count flips only. The cost of finding the next flip, and so the linear running time
+of the decoder, is not formalized.
 
 The statements hold for any `Z`, so they apply to both sectors (the phase-flip decoder runs `Step`
 on the dual local codes) and to noisy syndromes.
