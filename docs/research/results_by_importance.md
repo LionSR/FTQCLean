@@ -92,11 +92,15 @@ and none of this has been refereed.
    from any input, tolerates `2k` gate-level faults at distance `2k + 1`, for every `k`; the data
    sit in a row and every check uses a cat along all `n` columns, so the gates are local but the
    layout is not (`O(n)` qubits and `O(nd)` parities per face check); no acceptance probability.
-   `VerifiedCat.octagon_plane_cultivation`: with the data at fixed positions of the 4.8.8 lattice,
-   every face check uses only qubits within distance 4 of its face (28 cat qubits and 11 parities
-   for an octagon, 13 and 7 for a square) and nearest-neighbour gates, and the same fault tolerance
-   holds; the logical check is the only non-local piece (its cat couples to the data locally, but
-   is grown between consecutively numbered data qubits). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   `VerifiedCat.octagon_local_cultivation`: with the data at fixed positions of the 4.8.8 lattice,
+   every face check uses only qubits within distance 6 of its face and nearest-neighbour gates, the
+   logical check is a comb along the data rows with nearest-neighbour gates only, and the same
+   fault tolerance holds; the comb has `O(n)` qubits and grows in linear depth, faces are checked
+   one after another. `VerifiedCat.octagon_round_accept`: fault-free rounds accept the magic state
+   with certainty (summed over all accepted readout strings), and noisy rounds whose branches
+   contain the fault-free ones scaled by `√cᵢ` accept with probability at least `∏ cᵢ`; with the
+   exact location counts this gives the standard `(1-p)^{O(k³)}` per round, not derived from a
+   channel. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
@@ -277,7 +281,16 @@ and none of this has been refereed.
    every encoded state is restored up to a phase for every Pauli error (and superposition of Pauli
    errors) at the faulty locations and every record. Noise is a distribution over sets of faulty
    locations, not a channel; encoding, the last measurement and the correction are ideal;
-   processors are fault-free.
+   processors are fault-free. `LocalDecoder.Sweep.Circuit.pauli_channel_memory`: with independent
+   Pauli channels at every location, the decoded state is within trace distance
+   `2(T+1) L² exp(-A L^(1/7)/63)` of the encoded one. `LocalDecoder.Sweep.Circuit.general_channel_memory`:
+   for arbitrary independent channels at every location, coherent ones included, whose Pauli-basis
+   matrix is within `exp(-A)` of the identity (`A ≥ 2526`, `L ≥ 5000·128^20`), the trace distance is
+   at most `2(T+1) L² exp(-A L^(1/140)/8)` (bad boxes of a fixed grid replace chunks, since signed
+   contributions forbid the union bound). Tamiya–Koashi (arXiv:2609.20708) treat coherent Z rotations
+   with ideal syndromes; no earlier threshold for a topological code with general channels at all
+   extraction locations was found in a short search. No reference system, ideal preparation and
+   last measurement, fault-free processors.
    `LocalDecoder.Memory.additive_fails`: every additive machine (linear states, rule and
    corrections) fails with probability at least `p` for independent faults of rate `p ≤ 1/2`, with
    any memory, latency, position or clock dependence; a restriction on the rules, not a memory
@@ -509,7 +522,12 @@ and none of this has been refereed.
     a row of any number of patches with every seam merged in its own window (any order, overlaps
     allowed), all in one noisy circuit decoded at once, is the ideal measurement of every
     neighbouring `ZZ` up to an explicitly bounded failure; these products commute and are Clifford,
-    so the circuit alone distils nothing, and each seam is merged once; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    so the circuit alone distils nothing, and each seam is merged once;
+    `FowlerCircuit.Layout.fail_sum_le`: for any layout of used qubits and checks per round (any
+    sequence of merges and splits, any patch shapes), each logical observable fails with
+    probability at most a sum over its boundary vertices, `p < 1/2450`; this covers one merge of
+    any number of patches but not products on shared patches in sequence, where an error loop
+    through several merges can flip an outcome (a counting theorem with loops is missing); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
@@ -564,7 +582,15 @@ and none of this has been refereed.
   `log 6 / log 5 ≈ 1.11`), larger `p`, the ring. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
-  receives some message; stale messages from outside are covered. `LakeFin.erosion`: Lake's (40) in
+  receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
+  isolated island of width `W` inside any configuration clears within `⌈W/v⌉ + ⌊W/2⌋ + 1` steps,
+  unconditionally; `LakeFin.background_decodedV`: the finite-speed analogue of
+  `LakeInf.background_decoded`, conditional on erosion from arbitrary messages (Lake's
+  Corollary 4.6), which is not proved; `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
+  speed still has anyons for `d` more steps once its anyons are within `w` of the two ends of the
+  infinite-speed run, with `2(w + d) + 2 ≤ n^l − A_l − C_l`; that the finite-speed run comes that
+  close (numerically `w ≈ 0.06·6^l` at `v = 3`) is not proved, and exact decoupling of pattern and
+  background fails at every finite speed, so no restriction `v ≥ 11` is claimed. `LakeFin.erosion`: Lake's (40) in
   one dimension, for every `v ≥ 2`: an error set in `[c, d)` run alone from trivial messages has,
   from `t₀ ≥ (d − c)/v` on, all anyons in `[c + (t − t₀), d − (t − t₀)]`, and
   `LakeFin.erosion_decoded` clears it within `t₀ + ⌈(d − c)/2⌉` steps (an outward wobble before
