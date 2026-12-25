@@ -113,8 +113,17 @@ by computer, but no local certificate on the 9 qubits of a fully crossed triangl
 * `n = 7` linear patterns (all, by SAT): every pattern with a cycle (including the Fano plane)
   misses the floor `2n+1`.
 * Fano plane (row-based SAT): Hadamard-free `T`-count `19 = 2n+5`; the lifting obstruction gives
-  only `≥ 17`. A next level of the obstruction (`t = 2n+3`: an extra hyperbolic plane in
-  `L^⊥/L`, making the system quadratic) would be needed; not developed.
+  only `≥ 17`.
+* **A lifting hierarchy (paper argument, not formalized).** For `t = 2n+1+s`, write
+  `L^⊥ = L ⊕ W` with `𝟙 ∈ W`, `dim W = s+1`, `W` nondegenerate. With `D` dual to `L`, isotropic
+  and orthogonal to `W`, `c_a c_b = M α^{ab} + ω_{ab} + ∑ T(a,b,h) d_h` with `ω_{ab} ∈ W ∩ 𝟙^⊥`,
+  and the quartic moments are `F(a,b,c,g) + B(ω_{ab}, ω_{cg})`. Removing the radical part of
+  `𝟙`, `ω` lives in a nondegenerate space of dimension `2⌊s/2⌋` (`B` the identity or a sum of
+  hyperbolic planes), and `ω_{aa} = 0`. Level 0 (`s ∈ {0,1}`) is the formal linear system;
+  level 2 (`s ∈ {2,3}`) is a quadratic system. By SAT: level 2 is unsolvable for the Fano plane
+  (so `δ ≥ 19`, matching the exact value) and solvable for the triangle; on random `n = 7`
+  cubics the predicted bound `2n+1 / 2n+3 / 2n+5` agrees with the exact value whenever the
+  exact search finished.
 * Row-based SAT (unknowns: the `t × n` parity matrix, XOR moment constraints) is far faster than
   the `2^n`-variable coset formulation; the source's 9-block pattern (`n = 19`, `t = 39`) did not
   finish in 13 CPU-minutes.
