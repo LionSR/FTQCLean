@@ -23,12 +23,14 @@ The input is a state of the code and of a reference system on which nothing acts
 * `traceDistance_corrected_le`: **the corrected state is close to the input.** The number of encoded
   qubits is arbitrary.
 
-Compare Theorem 1 of S. Tamiya and M. Koashi, arXiv:2609.20708, which is about CSS codes with
-sparse checks and a bounded number of encoded qubits, coherent `Z` rotations and maximum-likelihood
-decoding. Here the code is any stabilizer code with any number of encoded qubits, the channels are
-arbitrary, and the decoder has minimum weight. On the other hand the checks must be local for a
-distance of polynomial growth, which excludes codes on expanding graphs, and the bound is
-exponential in `d / log² d` instead of `d`.
+**This is not new, and weaker than what is known.** Z. Han, Y. Zhao, Y. Xu, Y. Wang and Z.-W. Liu,
+arXiv:2609.20537, prove a threshold for minimum-weight decoding of coherent noise (Theorem 18) and
+of general local channels (Theorem 19), for all stabilizer codes with sparse checks, with a bound
+that is exponential in the distance `d`. Here the checks must be local for a distance of polynomial
+growth, and the bound is exponential in `d / log² d`. The proofs differ: they sum over the connected
+components of errors and correction together, here the clusters depend on the errors alone. See also
+Theorem 1 of S. Tamiya and M. Koashi, arXiv:2609.20708, for maximum-likelihood decoding of coherent
+`Z` rotations and a bounded number of encoded qubits.
 -/
 
 open Finset Matrix SignedNoise LocationChannels ClusterBound ClusterCount ClusterDensity

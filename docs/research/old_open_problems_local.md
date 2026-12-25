@@ -113,7 +113,7 @@ Brown et al., arXiv:1411.6643, beyond a search for the word "open".
 
 | Theorem | What we could add | Tractability | Impact |
 |---|---|---|---|
-| A. Tamiya and Koashi, arXiv:2609.20708: coherent threshold | see below | done for local checks | very high |
+| A. Tamiya and Koashi, arXiv:2609.20708: coherent threshold | see below | done for local checks, but **known** (Han et al., arXiv:2609.20537) | low |
 | B. Selub, Bhardwaj and Lake, arXiv:2609.11457: invariant toric decoders | explicit exponent and threshold, faulty gates, general channels | done (Statements 16, 17, 19 and 20 of `local_decoders.md`) | high |
 | C. Kim and McGinley, arXiv:2607.21706: general local channels on the code state | noise in the syndrome extraction | done for the toric code (Statement 20) | high |
 | D. Marcovici, Sablik and Taati, arXiv:1712.05500: noisy additive automata | finite systems without translation invariance | partly done (`additive_fails`) | low |
@@ -151,10 +151,30 @@ reference system. For the toric code: `ClusterToric.toric_corrected_le`, `toric_
 (`p₀ = exp(-145)/64`), and `ClusterRotation.toric_rotation_threshold` for coherent `Z` rotations with
 angles below `exp(-145)/256`.
 
-*Compared with Theorem 1 of Tamiya and Koashi.* Stronger: arbitrary channels, all stabilizer codes
-instead of CSS codes, any number of logical qubits, minimum-weight decoding. Weaker: the checks must
-be local in a space of polynomial growth; the exponent is `d / log² d`; the constant is tiny. Their
-theorem is therefore not contained in ours.
+*Correction: this result is not new.* A literature search made after the proof found Z. Han, Y. Zhao,
+Y. Xu, Y. Wang and Z.-W. Liu, arXiv:2609.20537 (17 September 2026). Their Theorems 18 and 19 give a
+threshold for minimum-weight decoding of coherent noise and of general local channels, for all codes
+with sparse checks and distance at least of order `log n`, in diamond distance, with a bound
+exponential in `d`. Apart from constants, this contains our result. What remains is a formal proof
+and a different argument. The comparison with Theorem 1 of Tamiya and Koashi (arbitrary channels,
+all stabilizer codes, any number of logical qubits, minimum-weight decoding, but polynomial growth
+and `d / log² d`) is correct, but it does not measure novelty.
+
+*Why the exponent is `d / log² d`, and how to get `d`.* Our clusters depend on the errors alone.
+Then small clusters of all sizes, each at a distance proportional to its size from the others, can
+together cover half of a connected set with `d` qubits although no cluster is large; the factor
+`log²` excludes this. Counting connected sets of the check graph instead of trees does not help.
+Han et al. use the components of errors *and correction* and sum over the syndromes outside a
+component before they take norms. Then half of every component is faulty, and the exponent is `d`.
+
+*Noisy syndrome extraction.* Y. Zhao, Z. Han and Z.-W. Liu, arXiv:2612.22323 (14 December 2026),
+Theorem 1: general channels at all locations of the circuit, for codes with linear confinement
+(single-shot decoding); the two-dimensional toric code does not have this property. Han et al. name
+repeated measurements with decoding of the space-time history as a next step. A record of Z. He
+(Zenodo 24909645, December 2026) announces this for toric memories with `T = d` rounds and
+matching; only search excerpts were available to us, the site is blocked here. So a global decoder
+for the noisy toric circuit is probably not new either. We found no result about *local* decoders
+under coherent noise at the level of the circuit (Statement 20, `general_channel_memory`).
 
 *Not proved.* Errors in the syndrome measurement (the next step), codes on expanding graphs, an
 efficient decoder for general codes. Whether an exponent `d` holds for minimum-weight decoding is

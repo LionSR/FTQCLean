@@ -13,8 +13,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 * `distToId_rotation_le`: its distance to the identity is at most `4 |θ|`.
 * `toric_rotation_threshold`: **coherent `Z` rotations of the toric code with angles below
   `exp (-145) / 256` are corrected by minimum-weight decoding**, with an error that tends to zero.
-  Compare Theorem 1 of S. Tamiya and M. Koashi, arXiv:2609.20708, for maximum-likelihood decoding;
-  their bound is exponential in `L`.
+  This is not new: Theorem 18 of Z. Han et al., arXiv:2609.20537, has a bound exponential in `L`;
+  see also Theorem 1 of S. Tamiya and M. Koashi, arXiv:2609.20708.
 -/
 
 open Finset Matrix LocationChannels ClusterChannels ClusterToric Toric

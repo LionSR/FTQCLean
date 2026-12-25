@@ -12,7 +12,8 @@ import FTQCLean.FT.ClusterChannels
   counted, with explicit constants.
 * `threshold c D`: the explicit threshold `exp (-(36 D + 73)) / (8 c)`.
 * `traceDistance_corrected_le_of_ball`: **independent general channels below the threshold are
-  corrected by a minimum-weight decoder**, for every stabilizer code with local checks.
+  corrected by a minimum-weight decoder**, for every stabilizer code with local checks. Theorem 19
+  of Z. Han et al., arXiv:2609.20537, is stronger; see `ClusterChannels.lean`.
 -/
 
 open Finset Matrix ClusterBound ClusterCount ClusterDensity ClusterDecoding ClusterChannels

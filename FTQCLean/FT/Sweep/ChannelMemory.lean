@@ -39,8 +39,11 @@ Tamiya and Koashi, arXiv:2609.20708, prove a threshold for coherent `Z` rotation
 qubits, with maximum-likelihood recovery and correct syndromes, for a class of codes that includes
 the surface code; they name errors at the level of the circuit and practical decoders as open
 problems. Kim and McGinley, arXiv:2607.21706, treat general local channels on the code state
-of two-dimensional codes. Here the noise acts at every location of repeated rounds, and the decoder
-is local, but the threshold is far smaller.
+of two-dimensional codes. Z. Han et al., arXiv:2609.20537, prove a threshold for general local
+channels, correct syndromes and minimum-weight decoding, for all codes with sparse checks. Y. Zhao,
+Z. Han and Z.-W. Liu, arXiv:2612.22323, have general channels at all locations of the circuit, for
+codes with linear confinement, which the toric code does not have. Here the noise acts at every
+location of repeated rounds, and the decoder is local, but the threshold is far smaller.
 
 ## Limits
 
