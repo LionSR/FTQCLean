@@ -460,7 +460,7 @@ python-flint `fmpq`, Bland's rule).
 - *Certificates.* The Farkas vector converts exactly into the library's format: `wB_j ≤ 0` for
   `j ≥ d`, `wS ≥ 0`, `w_0 > 0`, `w_i ≥ 0`. `check_certificate` verifies this in integers.
 - *Size.* The certificates are small: at most 9 digits at `t = 6`, compared with 38 digits from
-  the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t6.json`.
+  the floating-point search at `t = 4`. Files: `qhb/rains_certs/t1.json` … `t9.json` (at most 11 digits at `t = 9`).
 - *Lean.* Per `t`, they fit `QCode.not_distGE_of_shadowLP_le` and `decide` as in
   `HammingFive`. The `t = 2` certificate is exactly the library's `n = 10` one.
 
