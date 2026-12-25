@@ -267,15 +267,12 @@ theorem stab_mem (T : SimTableau n) (i : Fin n) : T.stab i ∈ T.stabilizer :=
 /-- Every element of the stabilizer of a valid tableau commutes with every generator. -/
 theorem IsValid.commute_stab (hT : T.IsValid) {A : Pauli (Fin n)} (hA : A ∈ T.stabilizer)
     (i : Fin n) : Commute A (T.stab i) :=
-  Subgroup.commute_of_mem_closure
-    (Set.forall_mem_range.2 fun j => Pauli.commute_iff.2 (hT.form_stab_stab j i)) hA
+  hT.frame.stabCode.commute hA (T.stab_mem i)
 
 /-- Every element of the stabilizer of a valid tableau is Hermitian. -/
 theorem IsValid.isHermitian_of_mem (hT : T.IsValid) {A : Pauli (Fin n)}
-    (hA : A ∈ T.stabilizer) : A.IsHermitian := by
-  rw [GenPauli.isHermitian_iff_mul_self]
-  exact (Pauli.mul_self_eq_one_or A).resolve_right fun h =>
-    hT.neg_one_notMem (h ▸ T.stabilizer.mul_mem hA hA)
+    (hA : A ∈ T.stabilizer) : A.IsHermitian :=
+  hT.frame.stabCode.isHermitian hA
 
 end Valid
 
