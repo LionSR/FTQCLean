@@ -211,12 +211,12 @@ noncomputable def transversalQuad (χ : AddChar F ℂ) (r r' : ι → F) (A : B 
   diagonal fun x => ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i)
 
 omit [Fintype F] [DecidableEq F] in
-/-- On share vectors of `s` the transversal phase is the logical phase at `s`: the products of
-shares are shares of the products for the doubled degree (`PolynomialSharing.IsShare.mul`),
-which the recombination vector `r'` reconstructs. -/
-theorem prod_siteQuad_of_isShareVec {r r' : ι → F} (hr : IsRecombination α k r)
-    (hr' : IsRecombination α (k + k - 1) r') (χ : AddChar F ℂ) (A : B → B → F) (β : B → F)
-    {s : B → F} {x : B → ι → F} (h : IsShareVec α k s x) :
+/-- **Transversal quadratic phases.** If `r` reconstructs the secrets from the shares, and `r'`
+reconstructs every product that the gate uses (`A b b' ≠ 0`) from the products of the shares, the
+single-site phases multiply to the logical phase at the secrets. -/
+theorem prod_siteQuad_of_sum_mul_eq {r r' : ι → F} (χ : AddChar F ℂ) (A : B → B → F) (β : B → F)
+    {s : B → F} {x : B → ι → F} (hr : ∀ b, ∑ i, r i * x b i = s b)
+    (hr' : ∀ b b', A b b' ≠ 0 → ∑ i, r' i * (x b * x b') i = s b * s b') :
     ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
       χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) := by
   simp only [siteQuad]
@@ -228,15 +228,29 @@ theorem prod_siteQuad_of_isShareVec {r r' : ι → F} (hr : IsRecombination α k
     refine Finset.sum_congr rfl fun b _ => ?_
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b' _ => ?_
-    rw [mul_assoc (A b b'), ← ((h b).mul (h b')).sum_mul_eq hr', Finset.mul_sum]
+    by_cases hA : A b b' = 0
+    · simp [hA]
+    rw [mul_assoc (A b b'), ← hr' b b' hA, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     simp only [Pi.mul_apply]
     ring
   · rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← (h b).sum_mul_eq hr, Finset.mul_sum]
+    rw [← hr b, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     ring
+
+omit [Fintype F] [DecidableEq F] in
+/-- On share vectors of `s` the transversal phase is the logical phase at `s`: the products of
+shares are shares of the products for the doubled degree (`PolynomialSharing.IsShare.mul`),
+which the recombination vector `r'` reconstructs. -/
+theorem prod_siteQuad_of_isShareVec {r r' : ι → F} (hr : IsRecombination α k r)
+    (hr' : IsRecombination α (k + k - 1) r') (χ : AddChar F ℂ) (A : B → B → F) (β : B → F)
+    {s : B → F} {x : B → ι → F} (h : IsShareVec α k s x) :
+    ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
+      χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) :=
+  prod_siteQuad_of_sum_mul_eq χ A β (fun b => (h b).sum_mul_eq hr)
+    fun b b' _ => ((h b).mul (h b')).sum_mul_eq hr'
 
 /-- **Transversal diagonal Clifford gates on polynomial sharings.** With a recombination vector
 `r` for degree `k` and a recombination vector `r'` for degree `2k - 1` (which exist when

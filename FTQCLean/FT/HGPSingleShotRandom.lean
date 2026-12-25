@@ -120,14 +120,14 @@ theorem card_neighborFinset_hgp_le [DecidableRel (clusterGraph (hgpHX H H) (gen 
 
 /-! ### Random errors -/
 
-/-- **Single-shot decoding of random errors on `hgp H H`** (Fawzi–Grospellier–Leverrier,
-Theorem 1, one round, residual bounded in weight). Let the bits and checks of `H` have
-`39/40`-unique-neighbour expansion below `W` and degrees at most `D ≥ 1`, and let the
-`Z`-distance of `hgp H H` be at least `W`. Let qubit and syndrome errors `Φ` follow a local
-stochastic distribution of rate `p ≤ q^{11 (1 + D)}`, with `2 e Δ_G q < 1` for
-`Δ_G = 4 D² + 3 D`. For `1 ≤ t` with `(11 + 10 D) t ≤ W`, the probability that some stopped run
-of the noisy-syndrome decoder leaves a residual farther than `100 |D_Φ|` from the stabilizers is
-at most `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
+/-- **Single-shot decoding of random errors on `hgp H H`** (a step toward
+Fawzi–Grospellier–Leverrier, Theorem 1, one round, residual bounded in weight). Let the bits and
+checks of `H` have `39/40`-unique-neighbour expansion below `W` and degrees at most `D ≥ 1`, and
+let the `Z`-distance of `hgp H H` be at least `W`. Let qubit and syndrome errors `Φ` follow a local
+stochastic distribution of rate `p ≤ q^{11 (1 + D)}`, with `2 e Δ_G q < 1` for `Δ_G = 4 D² + 3 D`.
+For `1 ≤ t` with `(11 + 10 D) t ≤ W`, the probability that some stopped run of the noisy-syndrome
+decoder leaves a residual farther than `100 |D_Φ|` from the stabilizers is at most
+`(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
 theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
@@ -159,7 +159,11 @@ faults have rates at most `q₀^{11 (1 + D)}` and syndrome-error rates at most `
 runs, the event `NoFrac` fails with probability at most
 `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and some representative `rep` of the
 residual (up to stabilizers) has `P[NoFrac and T ⊆ supp rep] ≤ e^{|T| - 1} (2 q)^{|T|} /
-(1 - 2 e Δ_G q)` for every nonempty set `T` of qubits. -/
+(1 - 2 e Δ_G q)` for every nonempty set `T` of qubits.
+
+The paper assumes expansion with `δ < 1/16`. This theorem assumes `39/40`-unique-neighbour
+expansion, which is stronger, and the `Z`-distance, and it bounds the joint probability instead of
+the conditional one. -/
 theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
@@ -195,15 +199,15 @@ theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : Uniq
     dec hdec
   rwa [hM] at this
 
-/-- **Single-shot decoding of `hgp H H` over many rounds** (Fawzi–Grospellier–Leverrier,
-Theorem 1). Under the hypotheses of `hgp_prob_fails_le`, let the spacetime faults of `T` rounds
-be local stochastic with qubit rates at most `p_Q` and syndrome-error rates at most `p_D`, and
-put `ρ = 2 e q / (1 - 2 e Δ_G q)` for `Δ_G = 4 D² + 3 D`. If `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`,
-`√ρ + √p_Q ≤ q₀^{11 (1 + D)}`, `√p_D ≤ q₀^{11 (1 + D)}` and `√p_D ≤ q^{101}`, then for any
-choice `decS` of stopped decoder states there are representatives `resid t Φ` of the residuals
-that track the physical residual while no round fails, each round fails with probability at most
-`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and every `resid s` (`s ≤ T`) is local
-stochastic with parameter `ρ`. -/
+/-- **Single-shot decoding of `hgp H H` over many rounds** (a step toward
+Fawzi–Grospellier–Leverrier, Theorem 1). Under the hypotheses of `hgp_prob_fails_le`, let the
+spacetime faults of `T` rounds be local stochastic with qubit rates at most `p_Q` and
+syndrome-error rates at most `p_D`, and put `ρ = 2 e q / (1 - 2 e Δ_G q)` for `Δ_G = 4 D² + 3 D`.
+If `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`, `√ρ + √p_Q ≤ q₀^{11 (1 + D)}`, `√p_D ≤ q₀^{11 (1 + D)}` and
+`√p_D ≤ q^{101}`, then for any choice `decS` of stopped decoder states there are representatives
+`resid t Φ` of the residuals that track the physical residual while no round fails, each round
+fails with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and every
+`resid s` (`s ≤ T`) is local stochastic with parameter `ρ`. -/
 theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
@@ -247,10 +251,10 @@ theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 
     hr₀ hq0 hq1 hr (hM ▸ hρQ) (hM ▸ hρD) hqD
   rwa [hM] at this
 
-/-- **A quantum memory on `hgp H H` with single-shot decoding** (Fawzi–Grospellier–Leverrier,
-Theorem 1). Under the hypotheses of `hgp_single_shot_rounds`, after `T` noisy rounds and a final
-round with a perfect syndrome, a logical error occurs with probability at most
-`(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
+/-- **A quantum memory on `hgp H H` with single-shot decoding** (a step toward
+Fawzi–Grospellier–Leverrier, Theorem 1). Under the hypotheses of `hgp_single_shot_rounds`, after
+`T` noisy rounds and a final round with a perfect syndrome, a logical error occurs with probability
+at most `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
 theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
@@ -289,7 +293,7 @@ theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 
 -- equality instance exceeds the default instance size.
 set_option synthInstance.maxSize 1024 in
 /-- **Single-shot decoding of random errors on hypergraph products of random Gallager codes**
-(Fawzi–Grospellier–Leverrier, Theorem 1, one round, residual bounded in weight). For
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1, one round, residual bounded in weight). For
 `121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check
 degree `r`) has the following properties. Its hypergraph product has at least `(n - c b)²`
 logical qubits and both distances greater than `A`. For every `t ≥ 1` with
@@ -322,15 +326,15 @@ theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
     (fun i => (hrn i).le) (by omega) ht ht1 h hp0 hq0 hq1 hpq hr
 
 set_option synthInstance.maxSize 1024 in
-/-- **A constant-rate quantum memory with single-shot decoding** (Fawzi–Grospellier–Leverrier,
-Theorem 1, for hypergraph products of random Gallager codes). For `121 ≤ c ≤ r` and
-`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has the
-following properties. Its hypergraph product has at least `(n - c b)²` logical qubits and both
-distances greater than `A`. For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of
-rounds, every choice `decS` of stopped decoder states, and every local stochastic distribution
-of spacetime faults with qubit rates at most `p_Q` and syndrome-error rates at most `p_D` that
-satisfies the conditions of `hgp_single_shot_memory` (with `D = r`), a logical error after `T`
-noisy rounds and a final perfect round has probability at most
+/-- **A constant-rate quantum memory with single-shot decoding** (a step toward
+Fawzi–Grospellier–Leverrier, Theorem 1, for hypergraph products of random Gallager codes). For
+`121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check
+degree `r`) has the following properties. Its hypergraph product has at least `(n - c b)²` logical
+qubits and both distances greater than `A`. For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every
+number `T` of rounds, every choice `decS` of stopped decoder states, and every local stochastic
+distribution of spacetime faults with qubit rates at most `p_Q` and syndrome-error rates at most
+`p_D` that satisfies the conditions of `hgp_single_shot_memory` (with `D = r`), a logical error
+after `T` noisy rounds and a final perfect round has probability at most
 `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, `Δ_G = 4 r² + 3 r`. -/
 theorem exists_hgp_single_shot_memory {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
     (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :

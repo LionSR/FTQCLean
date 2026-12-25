@@ -285,41 +285,8 @@ theorem chain_takeI (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fau
     set x := C.prog[n] with hx
     have htake : C.prog.take (n + 1) = C.prog.take n ++ [x] := by
       rw [List.take_add_one, List.getElem?_eq_getElem hlt]; rfl
-    have hpre : ∀ y ∈ C.prog.take n, rk y.1 ≤ rk x.1 ∧ y.1 ≠ x.1 := by
-      intro y hy
-      obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hy
-      rw [List.length_take] at hi
-      have hi' : i < n := lt_of_lt_of_le hi (min_le_left _ _)
-      rw [List.getElem_take]
-      refine ⟨List.pairwise_iff_getElem.mp hc.sorted i n (by omega) hlt hi', fun he => ?_⟩
-      have := (List.Nodup.getElem_inj_iff (l := C.prog.map Prod.fst) C.nodup
-        (i := i) (j := n) (hi := by simp; omega) (hj := by simp; omega)).mp
-        (by simpa using he)
-      omega
-    have hK : ∀ (m : C.L → Bool) (b : Bool),
-        skprod C.basis (had (C.qrecord F (Function.update m x.1 b)))
-          (ph (C.qrecord F (Function.update m x.1 b))) C.dg F (C.prog.take n)
-          (Function.update m x.1 b) =
-        skprod C.basis (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F (C.prog.take n) m := by
-      intro m b
-      have hnot : x.1 ∉ (C.prog.take n).map Prod.fst := by
-        intro hm
-        obtain ⟨y, hy, he⟩ := List.mem_map.mp hm
-        exact (hpre y hy).2 he
-      rw [skprod_update _ _ _ _ _ hnot]
-      refine skprod_congr_flags _ _ _ _ _ fun y hy => hc.flags _ _ _ fun j hj => ?_
-      refine qrec_congr _ _ _ ?_
-      rw [Function.update_of_ne]
-      rintro rfl
-      exact absurd (hpre y hy).1 (by omega)
-    have hX : ∀ (m : C.L → Bool) (b : Bool),
-        had (C.qrecord F (Function.update m x.1 b)) x.1 = had (C.qrecord F m) x.1 ∧
-        ph (C.qrecord F (Function.update m x.1 b)) x.1 = ph (C.qrecord F m) x.1 := by
-      intro m b
-      refine hc.flags _ _ _ fun j hj => qrec_congr _ _ _ ?_
-      rw [Function.update_of_ne]
-      rintro rfl
-      exact lt_irrefl _ hj
+    have hK := fun m b => (hc.update_getElem F hlt hx m b).1
+    have hX := fun m b => (hc.update_getElem F hlt hx m b).2
     set G : (C.L → Bool) → ℂ := fun m => trace (skprod C.basis (had (C.qrecord F m))
       (ph (C.qrecord F m)) C.dg F (C.prog.take (n + 1)) m * ρ * (skprod C.basis
         (had (C.qrecord F m)) (ph (C.qrecord F m)) C.dg F (C.prog.take (n + 1)) m)ᴴ) with hG

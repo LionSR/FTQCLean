@@ -78,13 +78,6 @@ def dsl (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
   Matrix.of fun y y' => M (datM Q Eb (y, u)) (datM Q Eb (y', u'))
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem dsl_eq (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
-    ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) :
-    dsl u u' M = esl u u' ((M.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix
-      (eP Q (Fin 7 → F2) (EM Eb)).symm (eP Q (Fin 7 → F2) (EM Eb)).symm) :=
-  rfl
-
-omit [Fintype Q] [DecidableEq Q] in
 theorem datM_fst_dq (y : Q → Fin 7 → F2) (u : Q → EM Eb) (q : Q) (i : Fin 7) :
     (datM Q Eb (y, u)).1 (q, dq i) = y q i :=
   rfl
@@ -931,10 +924,6 @@ theorem segOp_cx_col (q q' : Q) (i : Fin 7) :
     segOp (QK.cx q q') i.val = QK.cx (q, dq i) (q', dq i) := by
   have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
   rw [segOp_cx, segCx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem colιM_apply (S : Finset Q) (i : Fin 7) (c : {c // c ∈ S}) : colιM S i c = (c.val, dq i) :=
-  rfl
 
 set_option synthInstance.maxSize 256 in
 /-- **The good `CNOT` rectangles are correct**: every Kraus operator of the decoded rectangle of a

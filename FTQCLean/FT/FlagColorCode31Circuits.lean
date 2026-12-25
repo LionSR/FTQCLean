@@ -24,6 +24,7 @@ The gates of every face follow the boundary of the face.
 -/
 
 open Finset
+open BitCheck
 
 namespace PauliFrame
 
@@ -340,17 +341,6 @@ def dataTab2 : ℕ → ℕ → List ℕ
 
 /-! ### Fast checks of the tables -/
 
-/-- A list of numbers as the set bits of one number, for fast membership tests. -/
-private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
-
-private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
-  induction l with
-  | nil => simp [bitsOf]
-  | cons a l ih =>
-    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
-    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
-      decide_eq_true_iff, eq_comm]
-
 /-- The members of `L` are members of `M`, tested on bits. -/
 private def subCheck (L M : List ℕ) : Bool := Nat.beq (Nat.lor (bitsOf L) (bitsOf M)) (bitsOf M)
 
@@ -359,28 +349,6 @@ private theorem mem_of_subCheck {L M : List ℕ} (h : subCheck L M = true) {x : 
   rw [← testBit_bitsOf, ← Nat.eq_of_beq_eq_true h]
   change Nat.testBit (_ ||| _) _ = true
   rw [Nat.testBit_lor, (testBit_bitsOf L x).2 hx, Bool.true_or]
-
-/-- `List.all` by the recursor, which the kernel evaluates faster. -/
-private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
-  List.rec true (fun a _ r => p a && r) l
-
-private theorem of_allR {α : Type} {l : List α} {p : α → Bool} (h : allR l p = true) :
-    ∀ a ∈ l, p a = true := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    change (p a && allR l p) = true at h
-    rw [Bool.and_eq_true] at h
-    intro x hx
-    rcases List.mem_cons.1 hx with rfl | hx
-    exacts [h.1, ih h.2 x hx]
-
-/-- The bit `x` of `C` is not set, written with operations the kernel evaluates directly. -/
-private def bitOff (C x : ℕ) : Bool := Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0
-
-private theorem bitOff_eq (C x : ℕ) : bitOff C x = !C.testBit x := by
-  change Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0 = !(Nat.land 1 (Nat.shiftRight C x) != 0)
-  cases Nat.land 1 (Nat.shiftRight C x) <;> rfl
 
 /-- The set bits of `m` below `w`, by the recursor. -/
 private def setBits (m w : ℕ) : List ℕ :=

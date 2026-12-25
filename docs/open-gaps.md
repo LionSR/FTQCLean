@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 15 of the 178 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 17 of the 180 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -86,6 +86,10 @@ Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 
 Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
+## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
+
+*open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 
 *false-source.* the T-count formula of Appendix B has the parities of l and j inverted (U = HTHTH); the exact H- and T-counts are not formalized
@@ -97,6 +101,10 @@ Proved so far: `CliffordTExact.tCount_sandwich`.
 *open-gap.* part (ii) of LTZ Lemma 8 is unjustified in case 4 when the two degrees differ; only Corollary 9 depends on it, and no declaration states it
 
 Proved so far: `HGPSSF.exists_good_flip23`.
+
+## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
+
+*scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
 
 # Resolved with a remark
 

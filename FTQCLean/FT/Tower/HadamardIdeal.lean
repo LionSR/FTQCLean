@@ -135,8 +135,6 @@ theorem ft_prog (C : Circuit Out) : (ft C).prog = ftProg C.prog := rfl
 
 theorem ft_basis (C : Circuit Out) : (ft C).basis = ftBasis C.prog C.basis false := rfl
 
-theorem ft_had (C : Circuit Out) : (ft C).had = ftHad C.prog C.had := rfl
-
 theorem ft_readout (C : Circuit Out) (r : (ft C).L → Bool) :
     (ft C).readout r = C.readout (decRec C.prog C.had C.basis false r) := rfl
 
@@ -171,8 +169,6 @@ measurements, Hamming codewords on the comparisons of the ancillas. -/
 def AdmEC (c : Site P → Bool) (k : Lnk P) : Prop :=
   Exact (hRec (es P k false) c) 0 ∧ Exact (hRec (es P k true) c) 0 ∧
     ∀ h j, syn (pRec (es P k h) c j) = 0
-
-theorem exact_syn {x : W7} (h : Exact x 0) : syn x = 0 := h.1
 
 theorem lift_ec (β had : L → Bool) (c : Site P → Bool) (k : Lnk P) (hc : AdmEC P c k)
     (w : HV Q) (x : HV (FQ P)) (hx : LiftS w x) :

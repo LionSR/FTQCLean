@@ -245,17 +245,8 @@ theorem SixPhaseRealizes.of_smul {M : Matrix Pair Pair ℂ} {d : ℂ} (hd : ‖d
 /-- **Every encoded single-qubit unitary is realized up to a phase.** -/
 theorem sixPhaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : SixPhaseRealizes (blockGate b u) := by
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
-  have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
-  have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
-    rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-  refine ⟨μ⁻¹, hn, ?_⟩
+  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
+  refine ⟨c, hn, ?_⟩
   rw [← blockGate_smul]
   exact sixRealizes_blockGate b ⟨_, hv⟩
 

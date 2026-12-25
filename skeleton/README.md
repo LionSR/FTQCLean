@@ -1,8 +1,8 @@
 # Interface skeleton
 
-This directory holds target statements whose proofs are still `sorry`. There are none at present:
+This directory holds target statements whose proofs are still `sorry`. At present there are none:
 the last one, Gottesman's Theorem 6.9, is proved in `FTQCLean/Clifford/Matrix/Universality.lean`.
-While there is none, `lake build FTQCSkel` reports a missing directory; `lake build` is not
+While there are none, `lake build FTQCSkel` reports a missing directory; `lake build` is not
 affected.
 
 - It is a separate Lake library, `FTQCSkel` (`skeleton/FTQCSkel/A/B.lean` is the module

@@ -212,10 +212,6 @@ def swp (w : Fr Q) : Fr Q := (w.2, w.1)
 omit [DecidableEq Q] in
 @[simp] theorem swp_swp (w : Fr Q) : swp (swp w) = w := rfl
 
-theorem swp_cxz (c t : Q) (w : Fr Q) : swp (cxz c t w) = cxz t c (swp w) := rfl
-
-theorem swp_hxz (q : Q) (w : Fr Q) : swp (hxz q w) = hxz q (swp w) := rfl
-
 /-- **Duality of a step without phase gate**: exchanging the bits `x`, `z` and the basis. -/
 theorem sstep_swp {β h : Bool} {op : Op Q} {w v : Fr Q} {a : Bool}
     (hs : SStep β h false op w v a) : SStep (!β) h false op (swp w) (swp v) a := by
@@ -297,20 +293,12 @@ theorem setB_self (w : Fr (B × Fin 7)) (b : B) :
 def BZero (w : Fr (B × Fin 7)) (b : B) : Prop :=
   ∀ i, w.1 (b, i) = 0 ∧ w.2 (b, i) = 0
 
-theorem setB_of_bzero {w : Fr (B × Fin 7)} {b : B} (h : BZero w b) : setB w b 0 0 = w := by
-  conv_rhs => rw [← setB_self w b]
-  congr 1 <;> funext i
-  · exact (h i).1.symm
-  · exact (h i).2.symm
-
 end Blocks
 
 /-! ### The encoder of `|0̄⟩` -/
 
 /-- The sources `0`, `1`, `3` of the encoder, prepared in `|+⟩`. -/
 def srcs (i : Fin 7) : Bool := decide (i = 0 ∨ i = 1 ∨ i = 3)
-
-theorem encBasis_inl (i : Fin 7) : encBasis (Sum.inl i) = srcs i := rfl
 
 /-- The `x` bits after the nine `CNOT`s of the encoder. -/
 def encX (x : V7) : V7 :=

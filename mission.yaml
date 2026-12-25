@@ -35,9 +35,12 @@ tasks:
     url: https://github.com/LionSR/FTQCLean/issues/166
     summary: >-
       Prove Theorem 3, a threshold of at least 2.73 × 10⁻⁵ for the seven-qubit code. It rests on a computer count of the
-      harmful pairs of faults. The library leaves out some harmless pairs and gets 1/206985, about 4.8 × 10⁻⁶,
-      for circuits of CSS gates.
-      Done when: Lean checks the count and the theorem.
+      harmful pairs of faults. Lean checks the printed count, 35,235, but it holds for one order of the syndrome
+      measurements, which cannot be used for every gate (docs/paper-gaps/agp_cnot_exrec_order.tex). With one order for
+      all gates the library proves 1/38923 ≈ 2.569 × 10⁻⁵ for circuits of preparations, CNOTs and measurements.
+      A simpler count, which leaves out some harmless pairs, gives 1/206985, about 4.8 × 10⁻⁶, for the same circuits.
+      Open: the H, S and T gates at this constant, and a choice of gadgets which gives 2.73 × 10⁻⁵.
+      Done when: Lean proves the theorem for a universal gate set.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
   - id: ftqc-fowler-circuit
@@ -58,8 +61,11 @@ tasks:
     paper: arxiv/2202.13641
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerRandomLocal.lean
     summary: >-
-      The library proves constant overhead for these codes if the expander graphs exist. Construct the Cayley graphs of
-      Lubotzky, Phillips and Sarnak, or others that are good enough, and prove their expansion.
+      The library proves constant overhead for these codes if the expander graphs exist: left-right Cayley complexes
+      with generator sets of a fixed size Δ, s⁸ ≤ Δ ≤ 2s⁸, and λ² ≤ 4Δ. The random local codes are constructed. The
+      complexes of Dinur, Evra, Livne, Lubotzky and Mozes over PSL₂(q^i), with Ramanujan Cayley graphs of degree q + 1,
+      satisfy this on paper. Their spectral bound rests on the Ramanujan conjecture (Deligne), which Mathlib lacks.
+      Construct such complexes and prove their expansion, or follow another route (docs/paper-gaps/lz22_expander_hypothesis.tex).
       Done when: the theorem on constant overhead has no assumption about graphs.
     why: Codes with constant rate and linear distance, and a simpler proof than the first one.
     adds: Explicit expander graphs, which many other codes use.

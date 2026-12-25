@@ -1056,14 +1056,8 @@ noncomputable def distance (C : EAQECC ι) : ℕ∞ :=
   ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.V ∧ v ∉ Symp.radical C.V}, (Symp.weight v.val : ℕ∞)
 
 /-- `d ≤ C.distance` if and only if `C.DistGE d`. -/
-theorem le_distance_iff {C : EAQECC ι} {d : ℕ} : (d : ℕ∞) ≤ C.distance ↔ C.DistGE d := by
-  rw [distance, le_iInf_iff, DistGE]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+theorem le_distance_iff {C : EAQECC ι} {d : ℕ} : (d : ℕ∞) ≤ C.distance ↔ C.DistGE d :=
+  ENat.natCast_le_iInf_and_not_iff
 
 theorem DistGE.anti {C : EAQECC ι} {d e : ℕ} (h : C.DistGE e) (hde : d ≤ e) : C.DistGE d :=
   fun v hv hw => h v hv (lt_of_lt_of_le hw hde)

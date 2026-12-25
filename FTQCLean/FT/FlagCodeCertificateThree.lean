@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Cert.BitCheck
 import FTQCLean.FT.FlagCodeCertificate
 
 /-!
@@ -36,6 +37,7 @@ stated as `LowW ε m c`: no part of weight at most `m` has code `c`.
 -/
 
 open Finset
+open BitCheck
 
 namespace PauliFrame
 
@@ -411,6 +413,33 @@ theorem mem_false_of_crossCheck {t : NatTree} {T : ℕ} {A B : List ℕ}
   simp only [crossCheck, List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
   rw [← NatTree.memR_eq]
   exact h a ha b hb
+
+theorem mem_false_of_notMem {t : NatTree} {L : List ℕ} (hL : t.toList = L) {x : ℕ}
+    (h : x ∉ L) : t.mem x = false := by
+  cases hx : t.mem x
+  · rfl
+  · exact absurd (NatTree.mem_of_toList_eq hL hx) h
+
+theorem mem_false_of_bitCheck {t : NatTree} {T : ℕ} {A B L : List ℕ}
+    (hL : t.toList = L) (h : bitCheck T A B (bitsOf L) = true) :
+    ∀ a ∈ A, ∀ b ∈ B, t.mem (a ^^^ b ^^^ T) = false :=
+  fun a ha b hb => mem_false_of_notMem hL (notMem_of_bitCheck h a ha b hb)
+
+theorem mem_false_of_xorCheck {t : NatTree} {W T : ℕ} {A D L : List ℕ}
+    (hL : t.toList = L) (h : xorCheck W T A D L = true) :
+    ∀ a ∈ A, ∀ d ∈ D, t.mem (a ^^^ d ^^^ T) = false :=
+  fun a ha d hd => mem_false_of_notMem hL (notMem_of_xorCheck h a ha d hd)
+
+theorem mem_false_of_xorCheck_swap {t : NatTree} {W T : ℕ} {A D L : List ℕ}
+    (hL : t.toList = L) (h : xorCheck W T A D L = true) :
+    ∀ d ∈ D, ∀ a ∈ A, t.mem (d ^^^ a ^^^ T) = false := fun d hd a ha => by
+  rw [Nat.xor_comm d a]
+  exact mem_false_of_xorCheck hL h a ha d hd
+
+theorem crossCheck_of_bitCheck {t : NatTree} {T : ℕ} {A B L : List ℕ}
+    (hL : t.toList = L) (h : bitCheck T A B (bitsOf L) = true) : crossCheck t T A B = true := by
+  simp only [crossCheck, List.all_eq_true, Bool.not_eq_true', NatTree.memR_eq]
+  exact mem_false_of_bitCheck hL h
 
 /-- The cross checks of chunks of a list with themselves and the later chunks. -/
 def PairChunks (t : NatTree) (T : ℕ) : List (List ℕ) → Prop

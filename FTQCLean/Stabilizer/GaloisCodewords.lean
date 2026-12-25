@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Generated
 import FTQCLean.Stabilizer.EvenField
 
 /-!
@@ -353,14 +354,11 @@ theorem finrank_traceDual_hat (S : FieldStabCode p F ι) :
 Proposition 3.9, p. 51; the phases `ω^a` contribute the factor `p`). -/
 theorem card_normalizer (S : FieldStabCode p F ι) :
     Nat.card S.normalizer = p * p ^ (2 * finrank (ZMod p) F * Fintype.card ι - S.rank) := by
-  let e : S.normalizer ≃ Symp.traceDual p S.hat × ZMod p :=
-    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
-      right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
-  rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod p),
-    finrank_traceDual_hat, Nat.card_zmod, mul_comm]
+  rw [GenPauli.card_of_mem_iff_toSymp (V := Symp.traceDual p S.hat) fun _ =>
+    mem_normalizer_iff_toSymp, Nat.card_zmod, mul_comm]
+  exact congrArg _ (by
+    rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := ZMod p), finrank_traceDual_hat,
+      Nat.card_zmod])
 
 /-- **The size of the normalizer of a true `GF(q)` stabilizer** encoding `k` registers:
 `|N(S)| = p · q ^ (n + k)` (the `GF(q)` analogue of Gottesman, Proposition 3.9, p. 51). -/
@@ -395,14 +393,11 @@ on `n` registers: `|N(S)| = 4 · 2 ^ (2 m n - r)` (the analogue of Gottesman, Pr
 p. 51; the phases `i^a` contribute the factor `4`). -/
 theorem card_normalizer (S : EvenFieldStabCode F ι) :
     Nat.card S.normalizer = 4 * 2 ^ (2 * finrank (ZMod 2) F * Fintype.card ι - S.rank) := by
-  let e : S.normalizer ≃ Symp.traceDual 2 S.hat × ZMod 4 :=
-    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
-      right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
-  rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod 2),
-    finrank_traceDual_hat, Nat.card_zmod, Nat.card_zmod, mul_comm]
+  rw [GenPauli.card_of_mem_iff_toSymp (V := Symp.traceDual 2 S.hat) fun _ =>
+    mem_normalizer_iff_toSymp, Nat.card_zmod, mul_comm]
+  exact congrArg _ (by
+    rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := ZMod 2), finrank_traceDual_hat,
+      Nat.card_zmod])
 
 /-- **The size of the normalizer of a true `GF(2 ^ m)` stabilizer** encoding `k` registers:
 `|N(S)| = 4 · q ^ (n + k)` (the analogue of Gottesman, Proposition 3.9, p. 51). -/
@@ -451,21 +446,8 @@ def IsGeneratedBy (S : FieldStabCode p F ι) (M : κ → FieldPauli p F ι) : Pr
 theorem IsGeneratedBy.hat_eq {S : FieldStabCode p F ι} {M : κ → FieldPauli p F ι}
     (h : S.IsGeneratedBy M) :
     S.hat = Submodule.span (ZMod p) (Set.range fun i => (M i).toSymp) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨P, hP, rfl⟩
-    rw [← h] at hP
-    induction hP using Subgroup.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact Submodule.subset_span ⟨i, rfl⟩
-    | one => rw [GenPauli.toSymp_one]; exact zero_mem _
-    | mul _ _ _ _ hP hQ => rw [GenPauli.toSymp_mul]; exact add_mem hP hQ
-    | inv _ _ hP => rw [GenPauli.toSymp_inv]; exact neg_mem hP
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    refine toSymp_mem_hat (?_ : M i ∈ S.toSubgroup)
-    rw [← h]
-    exact Subgroup.subset_closure ⟨i, rfl⟩
+  rw [hat, ← h]
+  exact GenPauli.toZModSubmodule_closure_range p M
 
 /-- **Same syndrome iff same coset of the normalizer** (the `GF(q)` analogue of Gottesman,
 Proposition 3.8, p. 51): two Pauli operators have the same syndrome with respect to a
@@ -473,24 +455,9 @@ generating family of `S` iff `E⁻¹ F ∈ N(S)`. -/
 theorem IsGeneratedBy.traceSyndrome_eq_iff {S : FieldStabCode p F ι} {M : κ → FieldPauli p F ι}
     (hM : S.IsGeneratedBy M) (E F' : FieldPauli p F ι) :
     FieldPauli.traceSyndrome M E = FieldPauli.traceSyndrome M F' ↔ E⁻¹ * F' ∈ S.normalizer := by
-  rw [mem_normalizer_iff_toSymp, hM.hat_eq, funext_iff]
-  constructor
-  · intro h v hv
-    induction hv using Submodule.span_induction with
-    | mem _ hmem =>
-      obtain ⟨i, rfl⟩ := hmem
-      have hi := h i
-      simp only [FieldPauli.traceSyndrome_apply] at hi
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, map_add, map_neg, hi,
-        neg_add_cancel]
-    | zero => simp
-    | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, map_add, h1, h2, add_zero]
-    | smul a _ _ h1 =>
-      rw [LinearMap.map_smul_of_tower, LinearMap.smul_apply, map_smul, h1, smul_zero]
-  · intro h i
-    have hi := h (M i).toSymp (Submodule.subset_span ⟨i, rfl⟩)
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, map_add, map_neg] at hi
-    exact neg_add_eq_zero.1 hi
+  rw [normalizer, show (S : Set (FieldPauli p F ι)) = S.toSubgroup from rfl, ← hM,
+    GenPauli.inv_mul_mem_centralizer_closure_iff, funext_iff]
+  rfl
 
 /-- A `GF(q)` stabilizer is degenerate for errors of weight at most `t` when it contains a
 nonidentity element of weight at most `2 t` (Gottesman, Definition 3.9 for `GF(q)`). -/
@@ -503,27 +470,8 @@ variable [DecidableEq F]
 of `S` up to phase (Gottesman, Proposition 3.6 for `GF(q)`). -/
 theorem isDegenerateFor_iff {S : FieldStabCode p F ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F' : FieldPauli p F ι, E.weight ≤ t ∧ F'.weight ≤ t ∧
-      E.toSymp ≠ F'.toSymp ∧ (E⁻¹ * F').toSymp ∈ S.hat := by
-  constructor
-  · rintro ⟨P, hP, h1, hw⟩
-    obtain ⟨a, b, ha, hb, hab⟩ :=
-      Symp.exists_neg_add_eq_of_weight_le (GenPauli.weight_def P ▸ hw)
-    have hEF : ((GenPauli.ofSymp a : FieldPauli p F ι)⁻¹ * GenPauli.ofSymp b).toSymp =
-        P.toSymp := by
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp,
-        GenPauli.toSymp_ofSymp, hab]
-    refine ⟨GenPauli.ofSymp a, GenPauli.ofSymp b, by rwa [GenPauli.weight_def,
-      GenPauli.toSymp_ofSymp], by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp],
-      fun he => h1 (S.eq_one_of_toSymp_eq_zero hP ?_), hEF ▸ toSymp_mem_hat hP⟩
-    rw [← hEF, GenPauli.toSymp_mul, GenPauli.toSymp_inv, he, neg_add_cancel]
-  · rintro ⟨E, F', hE, hF, hne, hm⟩
-    obtain ⟨P, hP, hPEF⟩ := mem_hat.1 hm
-    refine ⟨P, hP, fun h1 => hne ?_, ?_⟩
-    · rw [h1, GenPauli.toSymp_one, GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hPEF
-      exact neg_add_eq_zero.1 hPEF.symm
-    · rw [GenPauli.weight_congr hPEF]
-      exact (by simpa using GenPauli.weight_mul_le E⁻¹ F' :
-        (E⁻¹ * F').weight ≤ E.weight + F'.weight).trans (by omega)
+      E.toSymp ≠ F'.toSymp ∧ (E⁻¹ * F').toSymp ∈ S.hat :=
+  GenPauli.PhaseFree.exists_weight_le_iff S.trivial_scalar
 
 /-- **Correction of `t` errors** (Gottesman, Theorem 3.5 for `GF(q)`, combinatorial form): for
 distance at least `2 t + 1`, two errors of weight at most `t` whose quotient lies in `N(S)`
@@ -531,8 +479,7 @@ differ by an element of `S` up to phase. -/
 theorem DistGE.toSymp_mem_hat {S : FieldStabCode p F ι} {t : ℕ} (hd : S.DistGE (2 * t + 1))
     {E F' : FieldPauli p F ι} (hE : E.weight ≤ t) (hF : F'.weight ≤ t)
     (hN : E⁻¹ * F' ∈ S.normalizer) : (E⁻¹ * F').toSymp ∈ S.hat :=
-  hd _ hN (Nat.lt_succ_of_le ((by simpa using GenPauli.weight_mul_le E⁻¹ F' :
-    (E⁻¹ * F').weight ≤ E.weight + F'.weight).trans (by omega)))
+  hd _ hN (Nat.lt_succ_of_le ((GenPauli.weight_inv_mul_le E F').trans (by omega)))
 
 /-- **Nondegenerate codes have distinct syndromes** (the `GF(q)` analogue of Gottesman,
 Theorem 3.12, p. 53): for a nondegenerate `GF(q)` stabilizer of distance at least `2 t + 1`,
@@ -577,21 +524,8 @@ def IsGeneratedBy (S : EvenFieldStabCode F ι) (M : κ → EvenFieldPauli F ι) 
 theorem IsGeneratedBy.hat_eq {S : EvenFieldStabCode F ι} {M : κ → EvenFieldPauli F ι}
     (h : S.IsGeneratedBy M) :
     S.hat = Submodule.span (ZMod 2) (Set.range fun i => (M i).toSymp) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨P, hP, rfl⟩
-    rw [← h] at hP
-    induction hP using Subgroup.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact Submodule.subset_span ⟨i, rfl⟩
-    | one => rw [GenPauli.toSymp_one]; exact zero_mem _
-    | mul _ _ _ _ hP hQ => rw [GenPauli.toSymp_mul]; exact add_mem hP hQ
-    | inv _ _ hP => rw [GenPauli.toSymp_inv]; exact neg_mem hP
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    refine toSymp_mem_hat (?_ : M i ∈ S.toSubgroup)
-    rw [← h]
-    exact Subgroup.subset_closure ⟨i, rfl⟩
+  rw [hat, ← h]
+  exact GenPauli.toZModSubmodule_closure_range 2 M
 
 /-- **Same syndrome iff same coset of the normalizer** over `GF(2 ^ m)` (the analogue of
 Gottesman, Proposition 3.8, p. 51). -/
@@ -599,24 +533,9 @@ theorem IsGeneratedBy.traceSyndrome_eq_iff {S : EvenFieldStabCode F ι}
     {M : κ → EvenFieldPauli F ι} (hM : S.IsGeneratedBy M) (E F' : EvenFieldPauli F ι) :
     EvenFieldPauli.traceSyndrome M E = EvenFieldPauli.traceSyndrome M F' ↔
       E⁻¹ * F' ∈ S.normalizer := by
-  rw [mem_normalizer_iff_toSymp, hM.hat_eq, funext_iff]
-  constructor
-  · intro h v hv
-    induction hv using Submodule.span_induction with
-    | mem _ hmem =>
-      obtain ⟨i, rfl⟩ := hmem
-      have hi := h i
-      simp only [EvenFieldPauli.traceSyndrome_apply] at hi
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, map_add, map_neg, hi,
-        neg_add_cancel]
-    | zero => simp
-    | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, map_add, h1, h2, add_zero]
-    | smul a _ _ h1 =>
-      rw [LinearMap.map_smul_of_tower, LinearMap.smul_apply, map_smul, h1, smul_zero]
-  · intro h i
-    have hi := h (M i).toSymp (Submodule.subset_span ⟨i, rfl⟩)
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, map_add, map_neg] at hi
-    exact neg_add_eq_zero.1 hi
+  rw [normalizer, show (S : Set (EvenFieldPauli F ι)) = S.toSubgroup from rfl, ← hM,
+    GenPauli.inv_mul_mem_centralizer_closure_iff, funext_iff]
+  exact forall_congr' fun _ => F2.toPhase_injective.eq_iff.symm
 
 variable [DecidableEq F]
 
@@ -629,35 +548,15 @@ def IsDegenerateFor (S : EvenFieldStabCode F ι) (t : ℕ) : Prop :=
 of `S` up to phase (Gottesman, Proposition 3.6 for `GF(2 ^ m)`). -/
 theorem isDegenerateFor_iff {S : EvenFieldStabCode F ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F' : EvenFieldPauli F ι, E.weight ≤ t ∧ F'.weight ≤ t ∧
-      E.toSymp ≠ F'.toSymp ∧ (E⁻¹ * F').toSymp ∈ S.hat := by
-  constructor
-  · rintro ⟨P, hP, h1, hw⟩
-    obtain ⟨a, b, ha, hb, hab⟩ :=
-      Symp.exists_neg_add_eq_of_weight_le (GenPauli.weight_def P ▸ hw)
-    have hEF : ((GenPauli.ofSymp a : EvenFieldPauli F ι)⁻¹ * GenPauli.ofSymp b).toSymp =
-        P.toSymp := by
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp,
-        GenPauli.toSymp_ofSymp, hab]
-    refine ⟨GenPauli.ofSymp a, GenPauli.ofSymp b, by rwa [GenPauli.weight_def,
-      GenPauli.toSymp_ofSymp], by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp],
-      fun he => h1 (S.eq_one_of_toSymp_eq_zero hP ?_), hEF ▸ toSymp_mem_hat hP⟩
-    rw [← hEF, GenPauli.toSymp_mul, GenPauli.toSymp_inv, he, neg_add_cancel]
-  · rintro ⟨E, F', hE, hF, hne, hm⟩
-    obtain ⟨P, hP, hPEF⟩ := mem_hat.1 hm
-    refine ⟨P, hP, fun h1 => hne ?_, ?_⟩
-    · rw [h1, GenPauli.toSymp_one, GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hPEF
-      exact neg_add_eq_zero.1 hPEF.symm
-    · rw [GenPauli.weight_congr hPEF]
-      exact (by simpa using GenPauli.weight_mul_le E⁻¹ F' :
-        (E⁻¹ * F').weight ≤ E.weight + F'.weight).trans (by omega)
+      E.toSymp ≠ F'.toSymp ∧ (E⁻¹ * F').toSymp ∈ S.hat :=
+  GenPauli.PhaseFree.exists_weight_le_iff S.trivial_scalar
 
 /-- **Correction of `t` errors** over `GF(2 ^ m)` (Gottesman, Theorem 3.5, combinatorial
 form). -/
 theorem DistGE.toSymp_mem_hat {S : EvenFieldStabCode F ι} {t : ℕ} (hd : S.DistGE (2 * t + 1))
     {E F' : EvenFieldPauli F ι} (hE : E.weight ≤ t) (hF : F'.weight ≤ t)
     (hN : E⁻¹ * F' ∈ S.normalizer) : (E⁻¹ * F').toSymp ∈ S.hat :=
-  hd _ hN (Nat.lt_succ_of_le ((by simpa using GenPauli.weight_mul_le E⁻¹ F' :
-    (E⁻¹ * F').weight ≤ E.weight + F'.weight).trans (by omega)))
+  hd _ hN (Nat.lt_succ_of_le ((GenPauli.weight_inv_mul_le E F').trans (by omega)))
 
 /-- **Nondegenerate codes have distinct syndromes** over `GF(2 ^ m)` (the analogue of
 Gottesman, Theorem 3.12, p. 53). -/

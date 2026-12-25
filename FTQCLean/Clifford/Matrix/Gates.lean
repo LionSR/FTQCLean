@@ -289,7 +289,8 @@ private def qubitY : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => if a = b + 1 then Complex.I * (-1 : ℂ) ^ b.val else 0
 
 omit [Fintype ι] in
-private theorem eq_add_single_iff (j : ι) (t s : ι → F2) :
+/-- Flipping the bit `j`: `t = s + e_j` exactly when `t` and `s` differ at `j` and nowhere else. -/
+theorem _root_.Qubit.eq_add_single_iff (j : ι) (t s : ι → F2) :
     t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
   constructor
   · intro ht
@@ -306,7 +307,7 @@ private theorem toMatrix_X_eq_onSite (j : ι) :
     toMatrix (X j) = Qubit.onSite j qubitX := by
   ext t s
   rw [toMatrix_X_apply, Qubit.onSite_apply]
-  simp only [eq_add_single_iff j, qubitX, Matrix.of_apply]
+  simp only [Qubit.eq_add_single_iff j, qubitX, Matrix.of_apply]
   split_ifs <;> simp_all
 
 private theorem toMatrix_Z_eq_onSite (j : ι) :
@@ -324,7 +325,7 @@ private theorem toMatrix_Y_eq_onSite (j : ι) :
     toMatrix (Y j) = Qubit.onSite j qubitY := by
   ext t s
   rw [toMatrix_Y_apply, Qubit.onSite_apply]
-  simp only [eq_add_single_iff j, qubitY, Matrix.of_apply]
+  simp only [Qubit.eq_add_single_iff j, qubitY, Matrix.of_apply]
   split_ifs <;> simp_all
 
 /-- The Hadamard gate conjugates the matrix of a Pauli operator `P` to the matrix of

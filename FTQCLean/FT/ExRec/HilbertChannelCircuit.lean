@@ -578,9 +578,6 @@ def Realization.toCh (r : C.Realization R F) : C.toCh.Realization R F where
   loc_tp := r.loc_tp
   loc_ideal _ hj := idealOn_of_kronecker r hj
 
-theorem Realization.toCh_out [DecidableEq Out] (r : C.Realization R F) : r.toCh.out = r.out :=
-  rfl
-
 end StripCircuit
 
 namespace ChCircuit
@@ -599,10 +596,6 @@ def Realization.ofToCh (r : C.toCh.Realization R F) : C.Realization R F where
   loc_ideal j hj k := by
     obtain ⟨lab, A, hK, -⟩ := r.loc_ideal j hj
     exact ⟨A k, hK k⟩
-
-theorem Realization.ofToCh_out [DecidableEq Out] (r : C.toCh.Realization R F) :
-    r.ofToCh.out = r.out :=
-  rfl
 
 variable {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   {C : StripCircuit n (B → Lb) Out} {blk : Fin (n + 2) → Finset B}

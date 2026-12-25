@@ -13,18 +13,16 @@ import FTQCLean.Classical.RobustComplex
 This file isolates the deterministic part of the Leverrier–Zémor proof that random local codes
 give robust dual tensor codes (Appendix A of arXiv:2202.13641).
 
-**Covers.** Let `C₁, C₂` have distances at least `D₁, D₂`. If a word `x ∈ C₁ ⊞ C₂` vanishes off
-`(R × ι₂) ∪ (ι₁ × S)` with `|R| < D₁` and `|S| < D₂`, it vanishes off `(R' × ι₂) ∪ (ι₁ × S')`
-with `|R'| (D₂ - |S|) ≤ |x|` and `|S'| (D₁ - |R|) ≤ |x|` (`LinearCode.exists_small_cover`).
-
-*Correction to the source.* Lemma 31 of Leverrier–Zémor claims the sharper `|R'| D₂ ≤ |x|`. This
-fails: take a weight-`d` word `u ∈ C₁` and a weight-`d` word `v ∈ C₂`, a position `i₀` in the
-support of `u` and a position `j₀` in the support of `v`, and
-`x = u ⊗ e_{j₀} + 1_{supp u \ {i₀}} ⊗ v`. It lies in `C₁ ⊞ C₂`, is covered by the `d - 1` rows
-`supp u \ {i₀}` and the column `j₀`, has weight `(d - 1)² + 1`, but no cover by `a` rows and `b`
-columns has `a d, b d ≤ |x|` once `d ≥ 3`. The loss `D - |S|` is harmless: applying the cover
-lemma twice gives robustness with parameters `D - o(D)` in the regime of interest
-(`LinearCode.IsRobust.improve`).
+**Covers.** Let `C₁, C₂` have distances at least `D₁, D₂`, and let a word `x ∈ C₁ ⊞ C₂` vanish
+off `(R × ι₂) ∪ (ι₁ × S)`. If `|R| ≤ D₁ / 2` and `|S| ≤ D₂ / 2`, then `x` vanishes off
+`(R' × ι₂) ∪ (ι₁ × S')` with `|R'| D₂ ≤ |x|` and `|S'| D₁ ≤ |x|`
+(`LinearCode.exists_small_cover_of_half`; Leverrier–Zémor, Lemma 31). If only `|R| < D₁` and
+`|S| < D₂`, the same holds with `D₂ - |S|` and `D₁ - |R|` in place of `D₂` and `D₁`
+(`LinearCode.exists_small_cover`). This variant covers words that Lemma 31 does not, and some loss
+is needed there: for a weight-`d` word `u ∈ C₁` and a weight-`d` word `v ∈ C₂`, a position `i₀` in
+the support of `u` and a position `j₀` in the support of `v`, the word
+`u ⊗ e_{j₀} + 1_{supp u \ {i₀}} ⊗ v` is covered by `d - 1` rows and one column and has weight
+`(d - 1)² + 1`, but no cover by `a` rows and `b` columns has `a d, b d ≤ |x|` once `d ≥ 3`.
 
 **Rank of row combinations.** For an array `x`, write `x^T u = ∑ᵢ uᵢ xᵢ` for the combination of
 its rows with coefficients `u`. If `x ∈ C₁ ⊞ C₂` then `x^T u ∈ C₂` for every `u ∈ C₁^⊥`
@@ -35,9 +33,11 @@ This is what makes a fixed light word unlikely to lie in `C₁ ⊞ C₂` when `C
 
 ## Main results
 
-* `LinearCode.exists_small_cover`, `LinearCode.isRobust_of_cover`,
+* `LinearCode.exists_small_cover_of_half`, `LinearCode.exists_small_cover`,
+  `LinearCode.isRobust_of_cover`,
   `LinearCode.IsRobust.improve`, `LinearCode.IsRobust.symm`.
-* `LinearCode.rowComb`, `LinearCode.map_rowComb_dual_le`,
+* `LinearCode.rowComb`, `LinearCode.colSpace`, `LinearCode.map_rowComb_dual_le`,
+  `LinearCode.finrank_map_rowComb_dual`: `dim (uᵀ x : u ∈ C₁^⊥) + dim (C₁ ∩ X) = dim X`,
   `LinearCode.le_finrank_map_rowComb_dual`.
 
 ## References
@@ -59,9 +59,71 @@ section Cover
 
 variable [DecidableEq K] [Fintype ι₁] [Fintype ι₂]
 
-/-- **Small covers** (corrected form of Leverrier–Zémor, Lemma 31). A word of `C₁ ⊞ C₂`
-covered by `R` rows and `S` columns, with `|R| < D₁` and `|S| < D₂`, is covered by `R' ⊆ R` rows
-and `S' ⊆ S` columns with `|R'| (D₂ - |S|) ≤ |x|` and `|S'| (D₁ - |R|) ≤ |x|`. -/
+/-- **Small covers** (Leverrier–Zémor, Lemma 31). A word of `C₁ ⊞ C₂` covered by `R` rows and `S`
+columns, with `|R| ≤ D₁ / 2` and `|S| ≤ D₂ / 2`, is covered by `R' ⊆ R` rows and `S' ⊆ S` columns
+with `|R'| D₂ ≤ |x|` and `|S'| D₁ ≤ |x|`. -/
+theorem exists_small_cover_of_half {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂} {D₁ D₂ : ℕ}
+    (h₁ : ∀ a ∈ C₁, a ≠ 0 → D₁ ≤ hammingNorm a) (h₂ : ∀ b ∈ C₂, b ≠ 0 → D₂ ≤ hammingNorm b)
+    {x : ι₁ × ι₂ → K} (hx : x ∈ dualTensor C₁ C₂) {R : Finset ι₁} {S : Finset ι₂}
+    (hR : 2 * R.card ≤ D₁) (hS : 2 * S.card ≤ D₂)
+    (hvan : ∀ i j, i ∉ R → j ∉ S → x (i, j) = 0) :
+    ∃ R' : Finset ι₁, ∃ S' : Finset ι₂, R' ⊆ R ∧ S' ⊆ S ∧
+      R'.card * D₂ ≤ hammingNorm x ∧ S'.card * D₁ ≤ hammingNorm x ∧
+      ∀ i j, i ∉ R' → j ∉ S' → x (i, j) = 0 := by
+  classical
+  rcases D₁.eq_zero_or_pos with rfl | hD₁
+  · obtain rfl : R = ∅ := card_eq_zero.1 (by omega)
+    exact ⟨∅, S, subset_rfl, subset_rfl, by simp, by simp, hvan⟩
+  rcases D₂.eq_zero_or_pos with rfl | hD₂
+  · obtain rfl : S = ∅ := card_eq_zero.1 (by omega)
+    exact ⟨R, ∅, subset_rfl, subset_rfl, by simp, by simp, hvan⟩
+  obtain ⟨c, hc, r, hr, rfl, hcS, hrR⟩ := exists_split_of_vanish
+    (inf_supp_eq_bot h₁ (by omega : R.card < D₁)) (inf_supp_eq_bot h₂ (by omega : S.card < D₂))
+    hx hvan
+  -- a nonzero column of `c` weighs at least `D₁`, twice the weight of that column of `r`
+  have hrx : hammingNorm r ≤ hammingNorm (c + r) := by
+    rw [hammingNorm_eq_sum_cols, hammingNorm_eq_sum_cols]
+    refine sum_le_sum fun j _ => ?_
+    have hadd : col (c + r) j = col c j + col r j := rfl
+    by_cases hne : col c j = 0
+    · rw [hadd, hne, zero_add]
+    · have h1 := h₁ _ (hc.2 j) hne
+      have h2 := RobustComplex.hammingNorm_col_le_of_vanish hrR j
+      have h3 := hammingNorm_sub_le (col (c + r) j) (col r j)
+      rw [hadd, add_sub_cancel_right] at h3
+      rw [hadd]
+      omega
+  have hcx : hammingNorm c ≤ hammingNorm (c + r) := by
+    rw [hammingNorm_eq_sum_rows, hammingNorm_eq_sum_rows]
+    refine sum_le_sum fun i _ => ?_
+    have hadd : row (c + r) i = row c i + row r i := rfl
+    by_cases hne : row r i = 0
+    · rw [hadd, hne, add_zero]
+    · have h1 := h₂ _ (hr.1 i) hne
+      have h2 := RobustComplex.hammingNorm_row_le_of_vanish hcS i
+      have h3 := hammingNorm_sub_le (row (c + r) i) (row c i)
+      rw [hadd, add_sub_cancel_left] at h3
+      rw [hadd]
+      omega
+  refine ⟨rowSupp r, colSupp c, fun i hi => ?_, fun j hj => ?_, le_trans ?_ hrx, le_trans ?_ hcx,
+    fun i j hi hj => ?_⟩
+  · by_contra hiR
+    exact (Finset.mem_filter.1 hi).2 (funext fun j => hrR i j hiR)
+  · by_contra hjS
+    exact (Finset.mem_filter.1 hj).2 (funext fun i => hcS i j hjS)
+  · rw [hammingNorm_eq_sum_rows, ← smul_eq_mul]
+    exact (card_nsmul_le_sum _ _ _ fun i hi => h₂ _ (hr.1 i) (Finset.mem_filter.1 hi).2).trans
+      (sum_le_sum_of_subset (subset_univ _))
+  · rw [hammingNorm_eq_sum_cols, ← smul_eq_mul]
+    exact (card_nsmul_le_sum _ _ _ fun j hj => h₁ _ (hc.2 j) (Finset.mem_filter.1 hj).2).trans
+      (sum_le_sum_of_subset (subset_univ _))
+  · rw [Pi.add_apply, eq_zero_of_not_mem_colSupp hj i, eq_zero_of_not_mem_rowSupp hi j,
+      add_zero]
+
+/-- **Small covers**, a variant of Leverrier–Zémor, Lemma 31 (`exists_small_cover_of_half`) for
+larger covers. A word of `C₁ ⊞ C₂` covered by `R` rows and `S` columns, with `|R| < D₁` and
+`|S| < D₂`, is covered by `R' ⊆ R` rows and `S' ⊆ S` columns with `|R'| (D₂ - |S|) ≤ |x|` and
+`|S'| (D₁ - |R|) ≤ |x|`. -/
 theorem exists_small_cover {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂} {D₁ D₂ : ℕ}
     (h₁ : ∀ a ∈ C₁, a ≠ 0 → D₁ ≤ hammingNorm a) (h₂ : ∀ b ∈ C₂, b ≠ 0 → D₂ ≤ hammingNorm b)
     {x : ι₁ × ι₂ → K} (hx : x ∈ dualTensor C₁ C₂) {R : Finset ι₁} {S : Finset ι₂}
@@ -191,6 +253,65 @@ theorem map_rowComb_dual_le {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι�
   rw [hsplit, ha0, zero_add]
   exact C₂.sum_mem fun i _ => C₂.smul_mem _ (hb.1 i)
 
+section ColSpace
+
+variable [Fintype ι₂]
+
+/-- The span of the columns of an array. -/
+def colSpace (x : ι₁ × ι₂ → K) : LinearCode K ι₁ :=
+  LinearMap.range (Matrix.mulVecLin (Matrix.of fun i j => x (i, j)))
+
+omit [Fintype ι₁] in
+theorem colSpace_eq_span (x : ι₁ × ι₂ → K) :
+    colSpace x = Submodule.span K (Set.range (col x)) := by
+  rw [colSpace, Matrix.range_mulVecLin]
+  rfl
+
+omit [Fintype ι₁] in
+theorem col_mem_colSpace (x : ι₁ × ι₂ → K) (j : ι₂) : col x j ∈ colSpace x := by
+  rw [colSpace_eq_span]
+  exact Submodule.subset_span ⟨j, rfl⟩
+
+/-- The kernel of `u ↦ uᵀ x` is the dual of the column space. -/
+theorem ker_rowComb (x : ι₁ × ι₂ → K) : LinearMap.ker (rowComb x) = (colSpace x).dual := by
+  classical
+  set M : Matrix ι₁ ι₂ K := Matrix.of fun i j => x (i, j)
+  ext u
+  rw [LinearMap.mem_ker, mem_dual]
+  constructor
+  · rintro hu _ ⟨y, rfl⟩
+    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec]
+    have : u ᵥ* M = rowComb x u := rfl
+    rw [this, hu, zero_dotProduct]
+  · intro hu
+    funext j
+    have := hu _ ⟨Pi.single j 1, rfl⟩
+    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
+      dotProduct_single, mul_one] at this
+    exact this
+
+/-- **Rank of `C₁^⊥`-combinations of rows.** -/
+theorem finrank_map_rowComb_dual (C₁ : LinearCode K ι₁) (x : ι₁ × ι₂ → K) :
+    finrank K (C₁.dual.map (rowComb x)) + finrank K (C₁ ⊓ colSpace x : LinearCode K ι₁) =
+      finrank K (colSpace x) := by
+  set P := colSpace x
+  have hrn := LinearMap.finrank_range_add_finrank_ker ((rowComb x).domRestrict C₁.dual)
+  rw [LinearMap.range_domRestrict] at hrn
+  have hk : finrank K (LinearMap.ker ((rowComb x).domRestrict C₁.dual)) =
+      finrank K (C₁.dual ⊓ P.dual : LinearCode K ι₁) := by
+    rw [LinearMap.ker_domRestrict, ker_rowComb, ← Submodule.map_comap_subtype]
+    exact (Submodule.equivMapOfInjective _ C₁.dual.injective_subtype _).finrank_eq
+  rw [hk] at hrn
+  have hdual : (C₁.dual ⊓ P.dual : LinearCode K ι₁) = (C₁ ⊔ P).dual := by
+    rw [← dual_dual (C₁.dual ⊓ P.dual), dual_inf, dual_dual, dual_dual]
+  rw [hdual] at hrn
+  have e1 := finrank_dual_add_finrank C₁
+  have e2 := finrank_dual_add_finrank (C₁ ⊔ P)
+  have e3 := Submodule.finrank_sup_add_finrank_inf_eq C₁ P
+  omega
+
+end ColSpace
+
 variable [DecidableEq K]
 
 /-- **Greedy independent columns** (Leverrier–Zémor, Lemma 25). If the columns in `L` have
@@ -250,49 +371,18 @@ theorem le_finrank_map_rowComb_dual [Finite ι₂] {C₁ : LinearCode K ι₁} {
   obtain ⟨J, -, U, hU, hspan, hrank⟩ := exists_span_cols x L hL q fun q' hq' =>
     lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega)) hq
   set V := Submodule.span K (col x '' (J : Set ι₂))
-  set M : Matrix ι₁ ι₂ K := Matrix.of fun i j => x (i, j)
-  set P : LinearCode K ι₁ := LinearMap.range (Matrix.mulVecLin M)
   -- `V` lies in the column space and meets `C₁` trivially
-  have hVP : V ≤ P := by
-    refine Submodule.span_le.2 fun y hy => ?_
+  have hVP : V ≤ colSpace x := Submodule.span_le.2 fun y hy => by
     obtain ⟨j, -, rfl⟩ := hy
-    refine ⟨Pi.single j 1, ?_⟩
-    funext i
-    simp [M, col]
+    exact col_mem_colSpace x j
   have hVC : C₁ ⊓ V = ⊥ :=
     eq_bot_iff.2 ((inf_le_inf_left _ hspan).trans (inf_supp_eq_bot h₁ (hU.trans_lt hqD)).le)
-  -- the kernel of `rowComb x` is the dual of the column space
-  have hker : LinearMap.ker (rowComb x) = P.dual := by
-    ext u
-    rw [LinearMap.mem_ker, mem_dual]
-    constructor
-    · rintro hu _ ⟨y, rfl⟩
-      rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec]
-      have : u ᵥ* M = rowComb x u := rfl
-      rw [this, hu, zero_dotProduct]
-    · intro hu
-      funext j
-      have := hu _ ⟨Pi.single j 1, rfl⟩
-      rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
-        dotProduct_single, mul_one] at this
-      exact this
-  -- rank–nullity on `C₁^⊥`
-  have hrn := LinearMap.finrank_range_add_finrank_ker ((rowComb x).domRestrict C₁.dual)
-  rw [LinearMap.range_domRestrict] at hrn
-  have hk : finrank K (LinearMap.ker ((rowComb x).domRestrict C₁.dual)) =
-      finrank K (C₁.dual ⊓ P.dual : LinearCode K ι₁) := by
-    rw [LinearMap.ker_domRestrict, hker, ← Submodule.map_comap_subtype]
-    exact (Submodule.equivMapOfInjective _ C₁.dual.injective_subtype _).finrank_eq
-  rw [hk] at hrn
-  have hdual : (C₁.dual ⊓ P.dual : LinearCode K ι₁) = (C₁ ⊔ P).dual := by
-    rw [← dual_dual (C₁.dual ⊓ P.dual), dual_inf, dual_dual, dual_dual]
-  rw [hdual] at hrn
-  have e1 := finrank_dual_add_finrank C₁
-  have e2 := finrank_dual_add_finrank (C₁ ⊔ P)
-  have e3 := Submodule.finrank_sup_add_finrank_inf_eq C₁ V
-  rw [hVC, finrank_bot] at e3
-  have e4 : finrank K (C₁ ⊔ V : LinearCode K ι₁) ≤ finrank K (C₁ ⊔ P : LinearCode K ι₁) :=
-    Submodule.finrank_mono (sup_le_sup_left hVP _)
+  have hdisj : V ⊓ (C₁ ⊓ colSpace x : LinearCode K ι₁) = ⊥ :=
+    eq_bot_iff.2 fun y hy => hVC.le ⟨hy.2.1, hy.1⟩
+  have h1 := finrank_map_rowComb_dual C₁ x
+  have h2 := Submodule.finrank_sup_add_finrank_inf_eq V (C₁ ⊓ colSpace x : LinearCode K ι₁)
+  have h3 := Submodule.finrank_mono (sup_le hVP (inf_le_right : C₁ ⊓ colSpace x ≤ colSpace x))
+  rw [hdisj, finrank_bot] at h2
   omega
 
 end Rank

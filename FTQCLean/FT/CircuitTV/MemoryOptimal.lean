@@ -239,29 +239,21 @@ theorem memoryR_optimal_depol (d : ℕ) (hd : 1 ≤ d) (hodd : d % 2 = 1) :
               (chainLog d 0 o)) (zeroInput (S := rectSched (chainR d 0) d) (T := 3 * d)
                 (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
   have hM := windows_ghz d 0
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist : (memDemTM (memS d) (memE d) (memW d)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := 3 * d)
-      (dReg (S := memS d) (memW d o) 0)) = fun o => dataZ (chainLog d 0 o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_born_optimal (S := memS d) (patchZ d 0)
     (patchZ_le_dual_bot d 0)
     (memE d)
-    (cut_detCond (patchZ d 0).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {w p} hw hp0 => ?_, fun dec {p} hp0 hp1 => ?_⟩
   · have h := hup hψ hnorm hw hp0
     rwa [e] at h
-  · have ho : dReg (S := memS d) (memW d (.inr 0)) 0 ⬝ᵥ F2.indicator (memCol d) ≠ 0 := by
-      rw [indicator_memCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcol (by simp [chainR]; omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_memW_dot_memCol hd
     have h := hlow dec (X := memCol d)
       (by rw [indicator_memCol]; exact xcol_mem_dual_patchZ d 0 0) ho
       (k := d / 2 + 1) (by rw [card_memCol d hd]; omega)

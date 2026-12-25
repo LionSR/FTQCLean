@@ -510,9 +510,6 @@ noncomputable def towerS (C : Circuit Out) : ℕ → Circuit Out
 @[simp]
 theorem towerS_zero (C : Circuit Out) : towerS C 0 = C := rfl
 
-theorem towerS_succ (C : Circuit Out) (k : ℕ) : towerS C (k + 1) = sft ((towerS C k).fixC) :=
-  rfl
-
 /-- **Every level of the tower acts on prepared qubits**, Hadamard and phase gates included, if
 `C` does. -/
 theorem prepFirstH_towerS (C : Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog) :

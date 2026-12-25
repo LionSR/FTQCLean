@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertBlockCode
+import FTQCLean.FT.ExRec.LayoutCount
 
 /-!
 # Benign and malignant exRecs in Hilbert space: Theorem 14.2 in its benign form
@@ -477,25 +478,13 @@ theorem mbSim_correct_outBad (hfed : Λ.Fed) :
   set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
   set s := (gadFaults Φ j).card with hs
   have hout_le : ∀ k ∈ outs, sk k ≤ outs.sup sk := fun k hk => le_sup (f := sk) hk
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
+  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
   have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
     have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
     change ∑ k ∈ ins, sk k + s + outs.sup sk ≤ t at hgood'
     omega
   -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
   -- the filters of the leading EC gadgets
   refine ⟨Q.gFilt S ρ, fun k => place1 (Λ.lblk k)
       (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D),

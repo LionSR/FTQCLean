@@ -188,11 +188,6 @@ theorem apply_eq_psl (M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o)
   conv_lhs => rw [← ofPair_toPair M]
   rfl
 
-theorem psl_ext {M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ}
-    (h : ∀ e e', psl e e' M = psl e e' M') : M = M' := by
-  rw [← ofPair_toPair M, ← ofPair_toPair M']
-  exact congrArg ofPair (esl_ext h)
-
 section Mul
 
 variable [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y]
@@ -204,12 +199,6 @@ theorem ofPair_mul (N N' : Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
 theorem toPair_mul (M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ) :
     toPair (M * M') = toPair M * toPair M' :=
   (submatrix_mul_equiv _ _ _ _ _).symm
-
-omit [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y] in
-theorem ofPair_sum {ι : Type} (s : Finset ι) (N : ι → Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
-    ofPair (∑ i ∈ s, N i) = ∑ i ∈ s, ofPair (N i) := by
-  ext x y
-  simp [ofPair, Matrix.sum_apply]
 
 variable [DecidableEq E] [DecidableEq Y]
 
@@ -264,13 +253,6 @@ theorem envOp_sum {ι : Type} (s : Finset ι) (W : ι → Matrix E E ℂ) :
     envOp (B := B) (Y := Y) (∑ i ∈ s, W i) = ∑ i ∈ s, envOp (W i) := by
   ext x y
   simp [envOp, ofPair, Matrix.sum_apply, kroneckerMap_apply, Finset.mul_sum]
-
-omit [DecidableEq Y] in
-theorem psl_liftE_mul (e e' : E) (N : Matrix (B → Y) (B → Y) ℂ)
-    (M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ) :
-    psl e e' (liftE N * M) = N * psl e e' M := by
-  rw [psl, toPair_mul, liftE, toPair_ofPair]
-  exact esl_kron_one_mul e e' N _
 
 theorem psl_liftE_mul_envOp (e e' : E) (N : Matrix (B → Y) (B → Y) ℂ) (W : Matrix E E ℂ) :
     psl e e' (liftE N * envOp W) = W e e' • N := by

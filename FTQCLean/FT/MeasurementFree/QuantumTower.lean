@@ -706,7 +706,7 @@ theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s 
     obtain ⟨⟨l'', op'⟩, hmem'', he'⟩ := List.mem_map.mp hmem'
     simp only [Prod.mk.injEq] at he'
     obtain ⟨rfl, rfl⟩ := he'
-    rw [Op.supp_toBit, MOp.supp_skelOp] at hq
+    rw [Op.hasSupp_toBit, MOp.supp_skelOp] at hq
     refine ⟨(k.val.1, op'), hmem'', ?_⟩
     rw [blockM_fst, List.mem_append]
     exact Or.inr (mem_ecsOfM_of rfl hq e)

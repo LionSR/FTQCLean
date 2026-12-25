@@ -908,6 +908,29 @@ private theorem exists_orth_pair_f2 (a₁ b₁ a₂ b₂ : F2) (h : a₁ * b₂ 
   revert a₁ b₁ a₂ b₂ h
   decide
 
+/-- If two vectors have commuting restrictions to the site `i`, some Pauli operator on the site `i`
+alone commutes with both. -/
+theorem exists_weight_one_mem_dual_span_pair (g₁ g₂ : Symp ι F2) (i : ι)
+    (h : Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 0) :
+    ∃ v ∈ Symp.dual (Submodule.span F2 {g₁, g₂}), Symp.weight v = 1 := by
+  classical
+  obtain ⟨p, q, hpq, h1, h2⟩ := exists_orth_pair_f2 _ _ _ _ h
+  refine ⟨Symp.mk (Pi.single i p) (Pi.single i q), Symp.mem_dual.2 fun u hu => ?_, ?_⟩
+  · induction hu using Submodule.span_induction with
+    | mem x hx =>
+      rcases hx with rfl | rfl
+      · rw [Symp.form_eq_add]; simpa using h1
+      · rw [Symp.form_eq_add]; simpa using h2
+    | zero => simp
+    | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
+    | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
+  · rw [Symp.weight, Finset.card_eq_one]
+    refine ⟨i, ?_⟩
+    ext j
+    by_cases hj : j = i
+    · subst hj; simp [hpq]
+    · simp [hj]
+
 /-- No stabilizer code on an odd number `n ≥ 3` of qubits with distance at least `2` can have
 stabilizer rank `≤ 2`. Equivalently, no `[[n, n - 2, 2]]` (or higher-rate) stabilizer code
 exists for odd `n ≥ 3`. -/
@@ -923,98 +946,36 @@ theorem three_le_rank_of_distGE_two_of_odd
     distGE_iff_symp.1 hd
   have hno1 : ∀ v ∈ S.hat, Symp.weight v ≠ 1 := fun v hv hw =>
     no_weight_one_in_hat_of_rank_le_two hcard hdim hdist hv hw
-  have hnonempty : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
-  have hcase0 : Module.finrank F2 S.hat ≠ 0 := by
-    intro h0
-    have hbot : S.hat = ⊥ := Submodule.finrank_eq_zero.1 h0
-    obtain ⟨i⟩ := hnonempty
-    let v : Symp ι F2 := Symp.mk (Pi.single i 1) 0
-    have hv_dual : v ∈ Symp.dual S.hat := by
-      rw [hbot, Symp.mem_dual]
-      intro u hu
-      rw [(Submodule.mem_bot F2).1 hu, map_zero, LinearMap.zero_apply]
-    have hv_wt : Symp.weight v = 1 := by
-      have hsupp : Symp.support v = {i} := by
-        ext j; by_cases hj : j = i <;> simp [v, hj]
-      rw [Symp.weight, hsupp, Finset.card_singleton]
-    exact hno1 v (hdist v hv_dual (by omega)) hv_wt
-  have hcase1 : Module.finrank F2 S.hat ≠ 1 := by
-    intro h1
-    let b := Module.finBasisOfFinrankEq F2 S.hat h1
-    let g : Symp ι F2 := (b 0).val
-    have hVeq : S.hat = Submodule.span F2 ({g} : Set (Symp ι F2)) := by
-      have h1' : Submodule.span F2 ({g} : Set (Symp ι F2)) ≤ S.hat :=
-        Submodule.span_singleton_le_iff_mem g S.hat |>.2 (b 0).property
-      have hne : g ≠ 0 := fun h0 => b.ne_zero 0 (Subtype.ext h0)
-      exact (Submodule.eq_of_le_of_finrank_eq h1'
-        (by rw [finrank_span_singleton hne, h1])).symm
-    obtain ⟨i⟩ := hnonempty
-    obtain ⟨p, q, hpq, h1', _⟩ := exists_orth_pair_f2 (Symp.x g i) (Symp.z g i) 0 0 (by simp)
-    let v : Symp ι F2 := Symp.mk (Pi.single i p) (Pi.single i q)
-    have hv_dual : v ∈ Symp.dual S.hat := by
-      rw [hVeq, Symp.mem_dual]
-      intro u hu
-      induction hu using Submodule.span_induction with
-      | mem x hx =>
-        rcases hx with rfl
-        rw [Symp.form_eq_add]
-        simpa [v] using h1'
-      | zero => simp
-      | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
-      | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
-    have hv_wt : Symp.weight v = 1 := by
-      have hsupp : Symp.support v = {i} := by
-        ext j
-        by_cases hj : j = i
-        · subst hj; simp [v, hpq]
-        · simp [v, hj]
-      rw [Symp.weight, hsupp, Finset.card_singleton]
-    exact hno1 v (hdist v hv_dual (by omega)) hv_wt
-  have h2 : Module.finrank F2 S.hat = 2 := by omega
-  let b := Module.finBasisOfFinrankEq F2 S.hat h2
-  let g₁ : Symp ι F2 := (b 0).val
-  let g₂ : Symp ι F2 := (b 1).val
-  have hVeq : S.hat = Submodule.span F2 ({g₁, g₂} : Set (Symp ι F2)) := by
-    refine le_antisymm ?_ ?_
-    · intro u hu
-      have hrep : (b.repr ⟨u, hu⟩ 0) • g₁ + (b.repr ⟨u, hu⟩ 1) • g₂ = u := by
-        have h := congrArg Subtype.val (b.sum_repr ⟨u, hu⟩)
-        rw [Fin.sum_univ_two, Submodule.coe_add, SetLike.val_smul, SetLike.val_smul] at h
-        exact h
-      exact Submodule.mem_span_pair.2 ⟨b.repr ⟨u, hu⟩ 0, b.repr ⟨u, hu⟩ 1, hrep⟩
-    · rw [Submodule.span_le]
+  -- `S.hat` is spanned by two vectors, possibly equal or zero
+  obtain ⟨g₁, g₂, hspan⟩ : ∃ g₁ g₂, S.hat = Submodule.span F2 {g₁, g₂} := by
+    obtain ⟨b⟩ : Nonempty (Module.Basis (Fin (Module.finrank F2 S.hat)) F2 S.hat) :=
+      ⟨Module.finBasis F2 S.hat⟩
+    let g : Fin 2 → Symp ι F2 := fun j =>
+      if h : (j : ℕ) < Module.finrank F2 S.hat then b ⟨j, h⟩ else 0
+    refine ⟨g 0, g 1, le_antisymm (fun u hu => ?_) (Submodule.span_le.2 ?_)⟩
+    · rw [← Submodule.coe_mk u hu, ← b.sum_repr ⟨u, hu⟩, Submodule.coe_sum]
+      refine Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+      have hj : g ⟨j, by omega⟩ = b j := dite_eq_left j.isLt
+      rw [← hj]
+      obtain ⟨⟨_ | _ | j, hj'⟩, hj2⟩ : ∃ k : Fin 2, k = ⟨j, by omega⟩ := ⟨_, rfl⟩
+      · exact Or.inl (congrArg g hj2.symm)
+      · exact Or.inr (congrArg g hj2.symm)
+      · omega
+    · have hg : ∀ j, g j ∈ S.hat := fun j => by
+        dsimp only [g]
+        split_ifs
+        exacts [(b _).property, zero_mem _]
       rintro x (rfl | rfl)
-      · exact (b 0).property
-      · exact (b 1).property
+      exacts [hg 0, hg 1]
   have hloc : ∀ i : ι, Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 1 := by
     intro i
-    by_contra hne1
-    have h0 : Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 0 :=
-      (F2.eq_zero_or_eq_one _).resolve_right hne1
-    obtain ⟨p, q, hpq, h1', h2'⟩ :=
-      exists_orth_pair_f2 (Symp.x g₁ i) (Symp.z g₁ i) (Symp.x g₂ i) (Symp.z g₂ i) h0
-    let v : Symp ι F2 := Symp.mk (Pi.single i p) (Pi.single i q)
-    have hv_dual : v ∈ Symp.dual S.hat := by
-      rw [hVeq, Symp.mem_dual]
-      intro u hu
-      induction hu using Submodule.span_induction with
-      | mem x hx =>
-        rcases hx with rfl | rfl
-        · rw [Symp.form_eq_add]; simpa [v] using h1'
-        · rw [Symp.form_eq_add]; simpa [v] using h2'
-      | zero => simp
-      | add x y _ _ ih1 ih2 => rw [map_add, LinearMap.add_apply, ih1, ih2, add_zero]
-      | smul c x _ ih => rw [map_smul, LinearMap.smul_apply, ih, smul_zero]
-    have hv_wt : Symp.weight v = 1 := by
-      have hsupp : Symp.support v = {i} := by
-        ext j
-        by_cases hj : j = i
-        · subst hj; simp [v, hpq]
-        · simp [v, hj]
-      rw [Symp.weight, hsupp, Finset.card_singleton]
-    exact hno1 v (hdist v hv_dual (by omega)) hv_wt
-  have hform0 : Symp.form g₁ g₂ = 0 :=
-    Symp.isIsotropic_iff.1 S.isIsotropic_hat g₁ (b 0).property g₂ (b 1).property
+    refine (F2.eq_zero_or_eq_one _).resolve_left fun h0 => ?_
+    obtain ⟨v, hv, hw⟩ := exists_weight_one_mem_dual_span_pair g₁ g₂ i h0
+    rw [← hspan] at hv
+    exact hno1 v (hdist v hv (by omega)) hw
+  have hform0 : Symp.form g₁ g₂ = 0 := by
+    refine Symp.isIsotropic_iff.1 S.isIsotropic_hat g₁ ?_ g₂ ?_ <;> rw [hspan] <;>
+      exact Submodule.subset_span (by simp)
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← Finset.sum_add_distrib] at hform0
   have hsum : (∑ i : ι, (Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i)) =
       (Fintype.card ι : F2) := by

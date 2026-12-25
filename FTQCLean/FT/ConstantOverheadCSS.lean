@@ -84,9 +84,10 @@ components (`bitSecVec`); a `Y` error counts in both.
   decoding problem for both sectors, whose bits are those of both, so the exponent doubles; the
   block-level bounds `prob_phaseFail_le`, `prob_bitFail_le` keep `secM r c`.
 * The schedules are arbitrary maps `τp`, `τb`; the propagation is that of the Pauli frame and
-  holds for any order of the gates. That the noiseless circuit measures the stabilizers (a valid
-  interleaving of `X`- and `Z`-type gates, e.g. all `X`-type gates first) is not formalized; it
-  concerns the noiseless outcomes, not the error propagation.
+  holds for any order of the gates. The noiseless circuit measures the stabilizers only for some
+  orders of the `X`- and `Z`-type gates (`ExtractionSchedule.IsMeasuringCSS`, e.g. all `X`-type
+  gates first). For these, `FTQCLean.FT.ConstantOverheadExtractionCircuit` derives this propagation
+  and the outcomes from the circuit.
 * The final readout is read in the `X` basis for the phase sector and in the `Z` basis for the
   bit sector: the joint failure event is that of the Pauli error left on the block.
 * Not formalized: the factories and the teleported gates (as in `ConstantOverheadCircuit`), and

@@ -167,10 +167,6 @@ theorem cssFrame_toLogicalFrame (F : Steane713.code.Frame (Fin 1) κ) :
     (cssFrame F).toLogicalFrame = F.toLogicalFrame :=
   rfl
 
-theorem cssFrame_dec (F : Steane713.code.Frame (Fin 1) κ) (s : κ → F2) :
-    (cssFrame F).dec s = cssDec F s :=
-  rfl
-
 /-- The `X` part of every correction of the CSS table has weight at most one. -/
 theorem hammingNorm_cssFrame_dec_x (F : Steane713.code.Frame (Fin 1) κ) (s : κ → F2) :
     hammingNorm ((cssFrame F).dec s).x ≤ 1 :=

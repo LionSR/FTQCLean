@@ -18,10 +18,10 @@ probabilistic statement that is a hypothesis here, as are the other fields of th
 For such a family, the circuit-level Pauli memory of
 `FTQCLean.FT.QuantumTannerPauliCircuitThreshold` holds at every size `m` below one threshold
 `p₀ = ssThresholdPauliCircuit s D ε ρ α S`, independent of `m`. The per-round budget of flipped
-spacetime bits is `k_m = ⌊c |G_m| / s¹⁶⌋`. This budget tends to infinity, so for a fixed number of
+spacetime bits is `k_m = ⌊c |G_m| / Δ²⌋`. This budget tends to infinity, so for a fixed number of
 rounds, and even for a number of rounds polynomial in `|G_m|`, the failure bound
 `2 (T + 1) · 2^{-(k_m+1)}` tends to `0`. All the qubits of the circuit
-(data qubits and the ancillas of both types of checks) number at most `5 s¹⁶` per logical
+(data qubits and the ancillas of both types of checks) number at most `5 Δ²` per logical
 qubit: **constant space overhead**.
 
 ## Main results
@@ -55,21 +55,22 @@ structure SingleShotTannerFamily extends QuantumTannerFamily where
   hpe' : ∀ m, IsProductExpanding (CA m).dual (CB m).dual ρ
   hαL : 2048 * α ≤ (ε / D) ^ 2
   hαδ : 8 * α ≤ ε / D
-  hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ)
+  hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (Δ : ℕ)
 
 namespace SingleShotTannerFamily
 
 variable (Fam : SingleShotTannerFamily)
 
-/-- The per-round budget of flipped spacetime bits at size `m`: `k_m = ⌊c |G_m| / s¹⁶⌋`. -/
+/-- The per-round budget of flipped spacetime bits at size `m`: `k_m = ⌊c |G_m| / Δ²⌋`. -/
 noncomputable def budget (m : ℕ) : ℕ :=
-  ⌊ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * Fintype.card (Fam.G m) / (Fam.s : ℝ) ^ 16⌋₊
+  ⌊ssRate Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α * Fintype.card (Fam.G m) / (Fam.Δ : ℝ) ^ 2⌋₊
 
 /-- The threshold of the family, for schedules of depth `S`. -/
-noncomputable def threshold (S : ℕ) : ℝ := ssThresholdPauliCircuit Fam.s Fam.D Fam.ε Fam.ρ Fam.α S
+noncomputable def threshold (S : ℕ) : ℝ :=
+  ssThresholdPauliCircuit Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α S
 
 theorem threshold_pos (S : ℕ) : 0 < Fam.threshold S :=
-  ssThresholdPauliCircuit_pos S Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos
+  ssThresholdPauliCircuit_pos S Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos Fam.Δ_pos
 
 set_option maxHeartbeats 1000000 in
 -- unifying the long two-sector conclusion with the instantiated threshold theorem is slow
@@ -161,7 +162,7 @@ theorem singleShot_memory (m : ℕ) {S T : ℕ}
       readout z + F T + outputU (Fam.CA m).dual (Fam.CB m).dual (false, false)
         (measSynX (Fam.CA m) (Fam.CB m) (hX (Fam.CA m) (Fam.CB m) *ᵥ (readout z + F T))) LF ∈ (code
           (Fam.CA m) (Fam.CB m)).C_Z) :=
-  singleShot_pauli_memory_circuit_threshold Fam.hD Fam.hs Fam.hd (Fam.cardA m)
+  singleShot_pauli_memory_circuit_threshold Fam.hD Fam.hs Fam.hΔ Fam.hΔ' Fam.hd (Fam.cardA m)
     (Fam.cardB m) Fam.hlam Fam.hlamS
     (Fam.spectralA m) (Fam.spectralB m) (Fam.hdA m) (Fam.hdB m) (Fam.hdA' m) (Fam.hdB' m)
       (Fam.hrob m)
@@ -171,12 +172,12 @@ theorem singleShot_memory (m : ℕ) {S T : ℕ}
 
 /-- **The budget grows without bound** with the group order. -/
 theorem tendsto_budget : Filter.Tendsto Fam.budget Filter.atTop Filter.atTop := by
-  have hc := ssRate_pos Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos
-  have hs : (0 : ℝ) < (Fam.s : ℝ) ^ 16 := by have := Fam.s_pos; positivity
+  have hc := ssRate_pos Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos Fam.Δ_pos
+  have hs : (0 : ℝ) < (Fam.Δ : ℝ) ^ 2 := by have := Fam.Δ_pos; positivity
   have h1 : Filter.Tendsto (fun m => (Fintype.card (Fam.G m) : ℝ)) Filter.atTop Filter.atTop :=
     tendsto_natCast_atTop_atTop.comp Fam.card_tendsto
-  have h2 : Filter.Tendsto (fun m => ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * Fintype.card (Fam.G m) /
-      (Fam.s : ℝ) ^ 16) Filter.atTop Filter.atTop :=
+  have h2 : Filter.Tendsto (fun m => ssRate Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α *
+      Fintype.card (Fam.G m) / (Fam.Δ : ℝ) ^ 2) Filter.atTop Filter.atTop :=
     (h1.const_mul_atTop hc).atTop_div_const hs
   exact tendsto_nat_floor_atTop.comp h2
 
@@ -201,9 +202,9 @@ theorem tendsto_failBound_poly (β : ℕ) {a : ℝ} (T : ℕ → ℕ)
     (hT : ∀ m, (T m : ℝ) + 1 ≤ a * (Fintype.card (Fam.G m) : ℝ) ^ β) :
     Filter.Tendsto (fun m => 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (Fam.budget m + 1))) Filter.atTop
       (nhds 0) := by
-  have hc := ssRate_pos Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos
-  have hs : (0 : ℝ) < (Fam.s : ℝ) ^ 16 := by have := Fam.s_pos; positivity
-  set c : ℝ := ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α / (Fam.s : ℝ) ^ 16 * Real.log 2 with hcdef
+  have hc := ssRate_pos Fam.hε Fam.hε1 Fam.hρ Fam.hα Fam.hD Fam.s_pos Fam.Δ_pos
+  have hs : (0 : ℝ) < (Fam.Δ : ℝ) ^ 2 := by have := Fam.Δ_pos; positivity
+  set c : ℝ := ssRate Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α / (Fam.Δ : ℝ) ^ 2 * Real.log 2 with hcdef
   have hc0 : 0 < c := by
     have := Real.log_pos one_lt_two
     positivity
@@ -214,13 +215,13 @@ theorem tendsto_failBound_poly (β : ℕ) {a : ℝ} (T : ℕ → ℕ)
   have hbound : ∀ m, 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (Fam.budget m + 1)) ≤
       2 * a * (n m ^ β * Real.exp (-(c * n m))) := by
     intro m
-    have hk : ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * n m / (Fam.s : ℝ) ^ 16 ≤
+    have hk : ssRate Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α * n m / (Fam.Δ : ℝ) ^ 2 ≤
         (Fam.budget m : ℝ) + 1 := (Nat.lt_floor_add_one _).le
     have he : (1 / 2 : ℝ) ^ (Fam.budget m + 1) ≤ Real.exp (-(c * n m)) := by
       rw [half_pow_eq_exp, Real.exp_le_exp, neg_le_neg_iff]
       have hl := Real.log_pos one_lt_two
-      have : c * n m = Real.log 2 * (ssRate Fam.s Fam.D Fam.ε Fam.ρ Fam.α * n m /
-          (Fam.s : ℝ) ^ 16) := by rw [hcdef]; ring
+      have : c * n m = Real.log 2 * (ssRate Fam.s Fam.D Fam.Δ Fam.ε Fam.ρ Fam.α * n m /
+          (Fam.Δ : ℝ) ^ 2) := by rw [hcdef]; ring
       rw [this]
       push_cast
       exact mul_le_mul_of_nonneg_left hk hl.le
@@ -250,19 +251,25 @@ theorem tendsto_failBound_poly (β : ℕ) {a : ℝ} (T : ℕ → ℕ)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun m => ?_) hbound
   positivity
 
+/-- The data qubits and the ancillas of both types of checks number at most `5 n`. -/
+theorem card_circuitQubits_le_blockLen (m : ℕ) :
+    Fintype.card (Sq (Fam.A m) (Fam.B m)) + Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
+      Fintype.card (XRow (Fam.CA m) (Fam.CB m)) ≤ 5 * Fam.blockLen m := by
+  have h := card_roundLocP_le (CA := Fam.CA m) (CB := Fam.CB m) (Fam.cardA m) (Fam.cardB m)
+  simp only [RoundLocP, Fintype.card_sum] at h
+  rw [QuantumTannerFamily.blockLen, ← mul_assoc]
+  omega
+
 /-- **Constant space overhead**: the data qubits and the ancillas of both types of checks number
-at most `5 s¹⁶` per logical qubit. -/
+at most `5 Δ²` per logical qubit. For a rate of at least `1 / 4` they number at most `20`
+(`QuantumTannerExpanders.card_circuitQubits_le_mul`). -/
 theorem card_circuitQubits_le (m : ℕ) :
     Fintype.card (Sq (Fam.A m) (Fam.B m)) + Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
       Fintype.card (XRow (Fam.CA m) (Fam.CB m)) ≤
-      5 * Fam.s ^ 16 * (Fam.qcode m).toStabCode.numLogical := by
-  have h := card_roundLocP_le (CA := Fam.CA m) (CB := Fam.CB m) (Fam.cardA m) (Fam.cardB m)
-  simp only [RoundLocP, Fintype.card_sum] at h
-  have h2 := Fam.card_le_numLogical m
-  calc _ = Fintype.card (Sq (Fam.A m) (Fam.B m)) + (Fintype.card (ZRow (Fam.CA m) (Fam.CB m)) +
-        Fintype.card (XRow (Fam.CA m) (Fam.CB m))) := by ring
-    _ ≤ 5 * Fintype.card (Fam.G m) * (Fam.s ^ 8) ^ 2 := h
-    _ = 5 * Fam.s ^ 16 * Fintype.card (Fam.G m) := by ring
-    _ ≤ 5 * Fam.s ^ 16 * (Fam.qcode m).toStabCode.numLogical := Nat.mul_le_mul_left _ h2
+      5 * Fam.Δ ^ 2 * (Fam.qcode m).toStabCode.numLogical := by
+  refine (Fam.card_circuitQubits_le_blockLen m).trans ?_
+  rw [QuantumTannerFamily.blockLen, mul_assoc, mul_comm (Fintype.card _)]
+  gcongr
+  exact Fam.card_le_numLogical m
 
 end SingleShotTannerFamily

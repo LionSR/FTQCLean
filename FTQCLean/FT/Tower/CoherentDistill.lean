@@ -207,10 +207,6 @@ theorem sum_split {M : Type*} [AddCommMonoid M] (f : (Q → F2) → M) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hτ
     rw [extend_extend hℓ, ← hτ, extend_self hℓ]
 
-omit [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y] in
-theorem extend_comp_eq (x : Y → F2) (σ : Q → F2) : Function.extend ℓ x σ ∘ ℓ = x :=
-  Function.extend_comp hℓ _ _
-
 end Basis
 
 section Orth
