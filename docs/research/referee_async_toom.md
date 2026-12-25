@@ -1,0 +1,183 @@
+# Referee report: `async_toom.md` (branch `claude/eager-pasteur-1slsni`)
+
+This refereeing session (`claude/cubic-barrier-lean`) checked the claim that the asynchronous
+Toom-type rule for the `d`-dimensional toric code (`d ≥ 3`, qubits on 2-faces) keeps the code
+state:
+* with activity `q ≤ 1/2` and local stochastic noise of rate `p ≤ p₀ q`, `p₀` independent of
+  `q`, the failure probability is at most `C T L^d e^{−cL}` after `T/q` steps;
+* in the limit `q → 0`, this holds for a time- and place-independent Lindblad generator in `d = 4`.
+
+I checked the paper in the requested order, and tested Lemmas A–D with my own implementation in
+`d = 3`. I did not use `async_trace.py`. The scripts are in the scratchpad and not committed.
+
+## Verdicts
+
+| part | verdict |
+|---|---|
+| §4 Lemma A | **no error found** (also numerically) |
+| §4 staying trace (coordinates never worse, any order or subset) | **no error found** (also numerically) |
+| §4 descending trace, Lemma B | **no error found** (also numerically) |
+| §4 Lemma C (gain `cΔ` except with probability `e^{−c'Δ}`, uniform in `q`) | **no error found**; one constant to fix (below) |
+| §4 Lemma D, excuses | **no error found** |
+| §5 vertices to cubes: excuses and gains | **no error found** |
+| §5 probability of bad cubes | **gap (fixable)**: the "bad" events must be defined through local activity events |
+| §6 step 3 (faces flipped inside a block) | **no error found**, given Statement 34's closing argument |
+| `q → 0` limit, and the 4D two-sector corollary | **no error found**; one gap of exposition (jump operators) |
+| (i) no use of monotone-system results | **confirmed** |
+| (ii) why Gray's warning does not apply | **answered below**; the rule escapes it |
+| (iii) independence and union bounds | **confirmed**, with the §5 gap |
+
+No fatal error found. The main gap is the locality of the bad events in §5, and it is fixable.
+
+## §4
+
+* **Lemma A.** A vertex `y` that becomes marked at `t` has an edge changed by a flipped face
+  `(v; i, j)`. Its corners `v`, `v+e_i` and `v+e_j` were marked at `t−1`: `v` and the two ends of
+  the forward edges. So `y = v + e_i + e_j`. This is correct and holds for any set of
+  simultaneously active faces.
+* **Staying trace.** Of `v+e_i` and `v+e_j`, at least one has the same `k`-th coordinate as `y`,
+  since `i ≠ j`. Each move lowers `h` by 1 and occurs at a strictly earlier step. Correct for any
+  activity pattern.
+* **Descending trace and Lemma B.**
+  * The faces with a vertex at `x` have corner `x`, `x−e_k` or `x−e_k−e_l`.
+  * After `t'`, no backward edge at `x` is marked, and condition (b) excludes the faces with
+    corner `x−e_k` or `x−e_k−e_l`. So only faces with corner `x` change edges at `x`, and they
+    toggle only marked forward edges. The marked set at `x` is therefore non-increasing on
+    `(t', t]`.
+  * At `t` this set is nonempty, even and forward, so it contains a pair `i, j` that is marked
+    throughout.
+  * An alone `(x; i, j)` would toggle `(x,i)` and `(x,j)` exactly once: the other faces
+    containing them have corner `x`, excluded by "alone", or corner `x−e_l`, excluded by (b).
+    Correct.
+* **Lemma C.**
+  * Write `τ_m(s)` for the last step `≤ s` at which the face `f_m` is alone. It depends only on
+    the activities of the faces with corner `x_m`.
+  * The corners have strictly decreasing heights, so they are distinct, and the `τ_m` are
+    independent.
+  * Since `t'_m ≥ τ_m(t_m)` and `τ_m` is monotone, the trace times dominate the composition
+    `σ_{m+1} = τ_m(σ_m) − 1`. The gaps of that composition are independent geometric variables
+    with parameter `≥ q(1−q)^{D−1} ≥ q 2^{−D}`.
+  * The monotone-composition step is the right way to handle the after-the-fact stretches. It
+    answers the author's weak point 2.
+  * `E e^{θG} ≤ 2` for `θ = q'/4` is correct.
+  * **Fix:** the `−1` per stretch adds a factor `e^{θg} ≤ e^{g/8}`. It is absorbed by replacing
+    `2K` with `2Ke^{1/8}`. The text's "up to a constant factor" should say this.
+  * The rate is `q'N = 2^{−D} Δ`, **independent of `q`**, as claimed.
+* **Lemma D.** There are `(2D)^R` move sequences, `C(N,R)` choices of distinct steps, and each
+  choice has probability `q^R`. This gives `(2D eΔ/R)^R`, independent of `q`. Correct.
+* **Excuses.** For `c₁` small and `C₁` large the exceptional probability is `e^{−c₂Δ}`. The
+  union over the at most `(d+D)^g` second-phase starting vertices is included.
+  * Minor: a descending move can have `ℓ¹` length 2, so the distance bound is `2g + R`, not
+    `g + R`. This changes only `K₁`.
+
+**Numerics (my own `d = 3` implementation, torus `L = 8–10`, initial errors of density 0.25–0.3,
+`q ∈ {1, 0.7, 0.5, 0.2, 0.05}`).**
+* Lemma A: 12,817 newly marked vertices checked, 0 violations. This includes `q = 1`, the fully
+  synchronous rule.
+* Lemma B, on 851 nontrivial `(x,t)` with `t' < t`:
+  * 0 violations of the non-increasing marked set;
+  * 0 violations of the existence of a never-alone marked pair;
+  * every vertex moved to was marked.
+* Staying trace, for every coordinate `k` of every marked `(x,N)`: always reached a marked vertex
+  at time 0 with `y_k = x_k`. The largest number of moves was 4–7.
+* Lemma C. The table shows the probability that a vertex is marked at `N` and its descending trace
+  has fewer than `g` moves, for `g = 1, 2, 3, 4`:
+
+  | `Δ` | `q = 0.5` | `q = 0.2` | `q = 0.05` |
+  |---|---|---|---|
+  | 2 | .003 .020 .066 .134 | .007 .036 .088 .150 | .005 .029 .070 .116 |
+  | 4 | .0002 .001 .007 .027 | .0002 .002 .011 .028 | .001 .006 .017 .035 |
+  | 6 | 0 .0002 .0015 .006 | 0 .0007 .003 .009 | 0 .0005 .003 .009 |
+
+  The decay in `Δ` is exponential and **the same for `q` from 0.5 to 0.05**, as Lemma C's
+  `q`-independent rate predicts. Vertices in one run are correlated, so this is an illustration.
+
+## §5
+
+* **Excuses in cube coordinates.**
+  * `⌊y_k/s⌋ ≥ ⌊x_k/s⌋` holds.
+  * `Σ⌊y_k/s⌋ ≤ (h(x) − g)/s < Σ⌊x_k/s⌋ + d − 2d`, using `g/s ≥ 2d`. So the cube height improves
+    by at least `d`.
+  * The displacements are at most `2d(2 + C₁/c₁) + O(1)` cubes, a constant of `d`.
+  * The gain and the displacements in cube units are independent of `Δ`. This is the key point,
+    and it is right.
+* **Gap: locality of "bad".**
+  * A cube is called bad when a nearby vertex "has a slow or a fast trace". That is an event of the
+    *dynamics*. The trace follows marks, and marks depend on activities and errors everywhere. So
+    "neighbourhoods disjoint ⇒ independent" does not apply to it as written.
+  * **Fix:** define bad through the **dominating local events** that Lemmas C and D actually bound:
+    * slow: "some fixed sequence of `< g` corners and pairs within distance `2g` has a composed
+      alone-time reaching the block start";
+    * fast: "some fixed path of `R` moves within distance `R` has its faces active at `R`
+      distinct steps".
+  * These depend only on the activities in a bounded neighbourhood within the block. They contain
+    the dynamic events, so good cubes still have their excuses. The independence and the rate
+    `η₁ ≤ C₃ Δ^d e^{−c₂Δ}` then follow as written.
+  * The error part is correct: each error serves at most `C₂` cubes, `Np ≤ Δp₀`, and errors are
+    independent of the clocks.
+* **Minor gap:** cube sides between `s` and `2s` when `s ∤ L` are not written out.
+
+## §6 step 3
+
+* A face flipped at step `t` has its corner marked at `t−1`. Its staying trace reaches a marked
+  vertex at the block start within distance `R`, unless that trace is fast, in which case the cube
+  is bad. So it lies within `K₁` cubes of `occ n`, or in a bad cube.
+* Error faces are in bad cubes.
+* Faces with a common edge are at most 2 cubes apart. Their components lie within `2K₁ + 2`
+  cubes of each other, so they are merged at linking distance `4K₁ + 4`.
+* So `∂X_Q = (σ_n + σ_{n+1})|_Q`. The rest is Statement 34's closing argument; I did not re-check
+  Statement 34. No error found. This answers the author's weak point 4.
+
+## The limit `q → 0` and the 4D corollary
+
+* **The limit.** On the finite state space, `P_δ = I + δQ + O(δ²)`. Two activations in one step
+  have probability `O(δ²)`, the flip rate is 1, and the error rate is `γ`. So `P_δ^{T/δ} → e^{TQ}`,
+  and the failure event depends on the state at `T`. The condition `p = γδ ≤ p₀δ` is
+  `γ ≤ p₀`. Correct.
+* **4D, two sectors.**
+  * The `Z`-sector rule is the same rule on the dual lattice: 2-faces are dual to 2-faces, edges
+    to 3-cells.
+  * **Gap of exposition:** write the jump operators `L_f = X_f Π_f`, with `Π_f` the projector on
+    "both forward checks violated". Then check that the no-jump part
+    `−½{Σ L†L, ·} = −½{ΣΠ_f, ·}` is diagonal on Pauli-error mixtures of code states. It is, since
+    those are syndrome eigenstates. So the evolution is the classical chain on `E`.
+  * The marginal of each sector is the classical model even when `Y` errors correlate the sectors,
+    and the union bound over the two sectors gives the corollary. Correct.
+
+## (i), (ii), (iii)
+
+* **(i) Monotone systems.** The proof never uses a monotone-system theorem. Swart–Szabó–Toninelli
+  Theorem 9 and Gray are only discussed. The abstract `System` of Statement 34 needs only linear
+  functions with sum 0, excuses with a gain, and bounded links. It was already used for the
+  non-monotone sweep rule.
+* **(ii) Why Gray's warning does not apply.**
+  * Adding the identity map can destabilize an eroder when its erosion needs *coordinated*
+    updates: a partial update produces configurations, never reached synchronously, from which an
+    island can grow.
+  * Here Lemma A and the staying trace are **pathwise statements for every subset of simultaneous
+    updates**. A new mark always has a marked predecessor with the same `k`-th coordinate, so the
+    `d` coordinate functions have zero loss deterministically, whatever the clocks do.
+  * The only function that must improve is the height. By Lemma B, it improves whenever a single
+    face at the corner acts **alone**. That is an event of probability `≥ q 2^{−D}` per step,
+    independent across corners, which partial updates cannot undo: the marked set at `x` only
+    shrinks in a stretch.
+  * So the rule is an eroder for every asynchronous schedule with zero loss, and the identity map
+    costs only time. The time is rescaled out by blocks of `Δ/q` steps. This is a genuine
+    structural reason.
+  * Caveat: Gray (1999) itself was not read, by the author or by me, so the comparison is with
+    Gray's examples as reported by Swart–Szabó–Toninelli.
+* **(iii) Independence.**
+  * Activity is independent of noise by assumption. Noise that depends on activity is excluded and
+    stated as such.
+  * The union bounds over paths are over **deterministic** move sequences. The random clocks enter
+    only through events local to fixed faces: in Lemma C through the monotone composition, and in
+    Lemma D through `C(N,R) q^R`. Both are correct.
+  * The remaining issue is the §5 locality gap above.
+
+## Not checked
+
+* §9, the by-product `p_c(r) ≥ cr` for the Swart–Szabó–Toninelli automaton. Its structure is the
+  same: a zero is never created without a zero predecessor, and the map acting gives a height
+  gain. It is plausible, but it is a sketch, and possibly known from Gray. Not refereed.
+* The quotes from Drechsler–Oreg–Aharonov (2610.05589) and Pastawski–Clemente–Cirac (1010.2901)
+  were not re-fetched.
