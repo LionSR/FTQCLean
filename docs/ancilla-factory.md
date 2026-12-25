@@ -116,6 +116,8 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Main theorem | One noise on the factories and the code blocks gives `IsNearLS` on `RegLoc` | `STower.OutCircuit.isNearLS_errPlaces` |
 | Main theorem | Substitution | `ConstantOverheadProtocol.constant_overhead_clifford_output` |
 | Main theorem | Clifford + `T` words of length at most `K n²`, with a factory for each of the `a` possible gates of a step: `α < 1/2` and `(c + 1644 a) p < histThreshold F S` | `ConstantOverheadProtocol.constant_overhead_word_output` |
+| Main theorem | The probabilities of all branches of a noisy round and teleportation add up to one | `ConstantOverheadProtocol.sum_sqNorm_extractionRound`, `ConstantOverheadProtocol.sum_sqNorm_teleBranch` |
+| Main theorem | The outcome law of a circuit whose gates depend on outcomes, within `ε` in total variation distance, if the ideal computation has the same law on every record | `ConstantOverheadProtocol.constant_overhead_word_law` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
@@ -125,10 +127,11 @@ is why every output ends with a wait: the leading error correction of a wait act
 * **Waits in the factories with distillation.** `constant_overhead_word_output` is for the case
   `idle = false`: the waits that these towers need are not listed as locations, so they have no
   faults.
-* **The outcome law of an adaptive circuit.** `constant_overhead_word_output` bounds the probability
-  that the output is not exact, for every sequence of gates on every branch. There is no sum over
-  the branches, so the outcome law of a whole circuit whose gates depend on outcomes is not stated
-  in total variation distance.
+* **The choice of the corrections.** `constant_overhead_word_law` gives the outcome law of a circuit
+  whose gates depend on outcomes, if the gates correct the logical Pauli operators of the Bell
+  outcomes on every record (`AdaptiveRun.HasIdealLaw`). That every logical circuit of Clifford and
+  `T` gates has such a program, with a bounded number `a` of possible gates in each step, is not
+  proved.
 * **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
   faults that are fixed before the factory runs, and for the state averaged over its records.
 * **Classical computation.** It has no faults and takes no time.
@@ -165,9 +168,9 @@ The source is the Main Theorem of `arXiv:1310.2984v3`. The two compare as follow
 The source allows adversarial local stochastic noise. In the factories the faults are Pauli faults
 that do not depend on the measurement outcomes of the factory. This is a further restriction.
 
-What the proved theorem `constant_overhead_word_output` lacks compared with the goal: faults on the
-waits inside the factories, and the outcome law of the whole circuit in total variation distance (it
-bounds the probability that the output is not exact, on every branch).
+What the proved theorem `constant_overhead_word_law` lacks compared with the goal: faults on the
+waits inside the factories, and a program with corrections for every logical circuit (its existence
+is the hypothesis `AdaptiveRun.HasIdealLaw`).
 
 ### What every route needs
 
@@ -181,8 +184,9 @@ bounds the probability that the output is not exact, on every branch).
   `CircuitExactOutput` hold for every sequence of steps on each branch, so they already allow this.
   For the noise, each of the `a` possible gates of a step gets a factory and one output is used. This
   multiplies the share of the factories in the rate and in the space by `a`
-  (`ConstantOverheadProtocol.constant_overhead_word_output`). A sum over the branches that gives the
-  outcome law of an adaptive circuit is missing: about 300 lines, the same for all routes.
+  (`ConstantOverheadProtocol.constant_overhead_word_output`). The sum over the
+  branches gives the outcome law (`ConstantOverheadProtocol.AdaptiveRun.law_eq`). The program with
+  the corrections for a given logical circuit is missing: about 400 lines, the same for all routes.
 * **An input.** `STower.OutCircuit.Flags.tower_out` starts from `|0…0⟩`. The version with raw magic
   states that are injected at every level is `STower.InjCircuit.tower_out`. It is needed by (a) and
   (c).
@@ -207,7 +211,7 @@ with feed-forward.
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** About 400 lines remain, and 300 for the outcome law of the main computation.
+* **Total.** About 400 lines remain, and 400 for the program of the main computation.
 
 ### (b) The adaptive tower of AGP
 
@@ -253,5 +257,5 @@ source, and the causal level reduction with distillation is proved for the outco
 
 Order: the tower with feed-forward, with an input, with distillation, its noise, and the circuit
 that prepares the ancilla, the choice of the levels, and the noise and the size in the main
-computation (all done); the outcome law of the adaptive main computation; the waits, with
+computation, and its outcome law (all done); the program with the corrections; the waits, with
 `idle = false` until then.
