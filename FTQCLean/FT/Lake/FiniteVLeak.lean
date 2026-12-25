@@ -22,6 +22,9 @@ and a world-line `Y` that moves by at most one site per step (`LakeFin.Leak.Lip`
   (away from `x`) between steps `t - q - 1` and `t - q`, exactly when the ray passed. Then
   `LakeFin.Mm_continue` makes `x` read the leaked value.
 * `LakeFin.Leak.leak_unique`: for `v ≥ 2`, a reading has at most one leak block.
+* `LakeFin.Leak.chain_length_le`, **leak chains are short**: if the delays `δ_k = u_k + 1` of a
+  ping-pong chain satisfy `u_{k+1} (v + 1) = u_k (v - 1)`, then either `u₀ = 0` (the lock at
+  gap `v + 1`) or `((v + 1) / 2)^m ≤ u₀` after `m` links.
 * `LakeFin.Leak.leak_spacing`, **leaks are rare unless the reader moves in lockstep**: suppose two
   readings, at steps `t₁ ≤ t₂`, leak through points `s₁, s₂` of a world-line receding at unit speed
   between them. Then either the reader moved right at every step from `t₁` to `t₂`, or
@@ -285,5 +288,67 @@ theorem leak_of_misses_left (hv : 1 ≤ v) {y : ℤ} {X : ℕ → ℤ} {Q : ℕ}
     (by linarith) (by linarith)
     (fun i h1 h2 h => hmiss i h1 h2 (by linarith))
   exact ⟨q, hq, by linarith, by linarith⟩
+
+
+/-! ### Leak chains are short -/
+
+theorem chain_mul {v : ℕ} {u : ℕ → ℕ} :
+    ∀ {m : ℕ}, (∀ k < m, u (k + 1) * (v + 1) = u k * (v - 1)) →
+      u m * (v + 1) ^ m = u 0 * (v - 1) ^ m
+  | 0, _ => by simp
+  | m + 1, h => by
+    have ih := chain_mul (m := m) fun k hk => h k (by omega)
+    have hm := h m (by omega)
+    calc u (m + 1) * (v + 1) ^ (m + 1) = (u (m + 1) * (v + 1)) * (v + 1) ^ m := by ring
+      _ = (u m * (v - 1)) * (v + 1) ^ m := by rw [hm]
+      _ = (u m * (v + 1) ^ m) * (v - 1) := by ring
+      _ = u 0 * (v - 1) ^ (m + 1) := by rw [ih]; ring
+
+/-- **A leak chain is short.** Suppose consecutive delays `δ_k = u_k + 1` of a ping-pong leak
+chain satisfy `u_{k+1} (v + 1) = u_k (v - 1)` for `m` links (from the two leak equations of each
+link). Then either `u₀ = 0`, the lock at gap `v + 1`, or `u₀` is divisible by `d^m` with
+`d = (v + 1) / gcd(v + 1, v - 1) ≥ (v + 1) / 2`. So the chain has at most
+`log u₀ / log ((v + 1) / 2)` links. -/
+theorem chain_dvd {v : ℕ} {u : ℕ → ℕ} {m : ℕ}
+    (h : ∀ k < m, u (k + 1) * (v + 1) = u k * (v - 1)) :
+    ((v + 1) / Nat.gcd (v + 1) (v - 1)) ^ m ∣ u 0 := by
+  obtain ⟨g, hgdef⟩ : ∃ g, g = Nat.gcd (v + 1) (v - 1) := ⟨_, rfl⟩
+  rw [← hgdef]
+  have hg : 0 < g := hgdef ▸ Nat.gcd_pos_of_pos_left _ (by omega)
+  obtain ⟨d, hd⟩ : g ∣ v + 1 := hgdef ▸ Nat.gcd_dvd_left (v + 1) (v - 1)
+  obtain ⟨e, he⟩ : g ∣ v - 1 := hgdef ▸ Nat.gcd_dvd_right (v + 1) (v - 1)
+  have hdiv : (v + 1) / g = d := by rw [hd, Nat.mul_div_cancel_left _ hg]
+  have hcop : Nat.Coprime d e := by
+    have := Nat.coprime_div_gcd_div_gcd (m := v + 1) (n := v - 1) (hgdef ▸ hg)
+    rwa [← hgdef, hdiv, show (v - 1) / g = e by rw [he, Nat.mul_div_cancel_left _ hg]] at this
+  rw [hdiv]
+  have key := chain_mul h
+  rw [hd, he, mul_pow, mul_pow] at key
+  have hgm : 0 < g ^ m := pow_pos hg m
+  have key' : u m * d ^ m = u 0 * e ^ m := by
+    have : (u m * d ^ m) * g ^ m = (u 0 * e ^ m) * g ^ m := by
+      calc (u m * d ^ m) * g ^ m = u m * (g ^ m * d ^ m) := by ring
+        _ = u 0 * (g ^ m * e ^ m) := key
+        _ = (u 0 * e ^ m) * g ^ m := by ring
+    exact Nat.eq_of_mul_eq_mul_right hgm this
+  have : d ^ m ∣ u 0 * e ^ m := ⟨u m, by rw [← key', mul_comm]⟩
+  exact (Nat.Coprime.pow m m hcop).dvd_of_dvd_mul_right this
+
+/-- The number of links: if `u₀ > 0`, then `((v + 1) / 2) ^ m ≤ u₀`. -/
+theorem chain_length_le {v : ℕ} {u : ℕ → ℕ} {m : ℕ}
+    (h : ∀ k < m, u (k + 1) * (v + 1) = u k * (v - 1)) (hu : 0 < u 0) :
+    ((v + 1) / 2) ^ m ≤ u 0 := by
+  have hd := Nat.le_of_dvd hu (chain_dvd h)
+  refine le_trans (Nat.pow_le_pow_left ?_ m) hd
+  -- `gcd (v + 1) (v - 1) ≤ 2`
+  apply Nat.div_le_div_left _ (Nat.gcd_pos_of_pos_left _ (by omega))
+  by_cases hv : 2 ≤ v
+  · have : Nat.gcd (v + 1) (v - 1) ∣ 2 := by
+      have h1 := Nat.gcd_dvd_left (v + 1) (v - 1)
+      have h2 := Nat.gcd_dvd_right (v + 1) (v - 1)
+      have := Nat.dvd_sub h1 h2
+      rwa [show v + 1 - (v - 1) = 2 by omega] at this
+    exact Nat.le_of_dvd (by norm_num) this
+  · interval_cases v <;> simp
 
 end LakeFin.Leak
