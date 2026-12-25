@@ -344,30 +344,6 @@ end PauliOnFinset
 
 section HexArithmetic
 
-private theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
-  have : NeZero k := ⟨by omega⟩
-  intro h
-  have hv := congrArg ZMod.val h
-  rw [ZMod.val_one_eq_one_mod, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
-  omega
-
-private theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 :=
-  fun h => zmod_one_ne_zero hk (neg_eq_zero.1 h)
-
-private theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
-  intro h
-  have h0 : (-1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [sub_eq_add_neg, add_comm] using h1
-  exact zmod_neg_one_ne_zero hk h0
-
-private theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
-  intro h
-  have h0 : (1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [add_comm] using h1
-  exact zmod_one_ne_zero hk h0
-
 private theorem hexColor_sub_left (m n : ℕ) (a : ZMod (3 * m)) (b : ZMod (3 * n)) :
     hexColor m n (a - 1, b) = hexColor m n (a, b) - 1 := by
   change (hexMod3 m (a - 1) - hexMod3 n b : ZMod 3) =
@@ -1171,10 +1147,6 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
     let a1 : F2 := g (Sum.inl f1) + if c₀ + 1 = r then g (Sum.inr e0) else 0
     let a2 : F2 := g (Sum.inl f2) + if c₀ + 2 = r then g (Sum.inr e0) else 0
     a0 = a1 ∧ a1 = a2 := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have ha : x + 1 ≠ x := zmod_add_one_ne_self hm3 x
-  have hb : y + 1 ≠ y := zmod_add_one_ne_self hn3 y
   let v : HexVert m n := (x, y, t)
   let c₀ : Fin 3 := hexColor m n (x, y)
   let f0 : HexFace m n := if t then (x + 1, y + 1) else (x, y)
@@ -1216,11 +1188,8 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
       toSymp_pauliOn, hφ, colorIndicator, hv_edge, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h0
     rw [← h0, ← Finset.sum_filter]
-    change _ = ∑ p ∈ Finset.univ.filter (fun p : HexFace m n => v ∈ (hex666 m n).face p), _ + _
-    rw [hex666_faces_containing m n v, ← hcol1, ← hcol2, ← hcol0]
-    cases t
-    · simp [v, f0, f1, f2, ha, ha.symm, hb.symm]
-    · simp [v, f0, f1, f2, ha, hb, hb.symm]
+    refine congrArg (· + _) (Eq.trans ?_ (hex666_sum_faces_containing m n _ x y t).symm)
+    rw [← hcol1, ← hcol2, ← hcol0]
   -- the `X` and `Z` components of this identity determine the claim, by enumeration
   have key : ∀ (kX kZ : Fin 3 → F2), kX = ![1, 1, 0] → kZ = ![0, 1, 1] →
       ∀ (c r : Fin 3) (a₀ a₁ a₂ d : F2),

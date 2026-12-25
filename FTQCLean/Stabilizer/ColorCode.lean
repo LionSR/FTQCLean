@@ -1112,46 +1112,13 @@ def hexFace (m n : ℕ) (p : HexFace m n) : Finset (HexVert m n) :=
 
 section HexArithmetic
 
-private theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
-  have : NeZero k := ⟨by omega⟩
-  intro h
-  have hv := congrArg ZMod.val h
-  rw [ZMod.val_one_eq_one_mod, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
-  omega
+theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
+  have : Fact (1 < k) := ⟨by omega⟩
+  simp
 
-private theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 := by
-  intro h
-  exact zmod_one_ne_zero hk (neg_eq_zero.1 h)
-
-private theorem zmod_two_ne_zero {k : ℕ} (hk : 3 ≤ k) : (2 : ZMod k) ≠ 0 := by
-  have : NeZero k := ⟨by omega⟩
-  intro h
-  have hv := congrArg ZMod.val h
-  rw [show (2 : ZMod k) = ((2 : ℕ) : ZMod k) from rfl, ZMod.val_natCast, ZMod.val_zero,
-    Nat.mod_eq_of_lt (by omega)] at hv
-  omega
-
-private theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
-  intro h
-  have : (-1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [sub_eq_add_neg, add_comm] using h1
-  exact zmod_neg_one_ne_zero hk this
-
-private theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
-  intro h
-  have : (1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [add_comm] using h1
-  exact zmod_one_ne_zero hk this
-
-private theorem zmod_one_ne_neg_one {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ -1 := by
-  intro h
-  have h2 : (2 : ZMod k) = 0 := by
-    calc (2 : ZMod k) = 1 + 1 := by ring
-      _ = 1 + (-1) := by rw [← h]
-      _ = 0 := by ring
-  exact zmod_two_ne_zero hk h2
+theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
+  have : Fact (1 < k) := ⟨by omega⟩
+  simp
 
 private theorem hexFace_card_six {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (p : HexFace m n) :
     (hexFace m n p).card = 6 := by
@@ -1199,226 +1166,56 @@ private theorem mem_hexFace_true_iff {m n : ℕ} (a : ZMod (3 * m)) (b : ZMod (3
     · exact Or.inr (Or.inl ⟨by ring, rfl⟩)
     · exact Or.inr (Or.inr ⟨rfl, by ring⟩)
 
-/-- Translation bijection on `HexVert m n`. -/
-private def hexShift (m n : ℕ) (da : ZMod (3 * m)) (db : ZMod (3 * n)) :
-    HexVert m n ≃ HexVert m n where
-  toFun v := (v.1 + da, v.2.1 + db, v.2.2)
-  invFun v := (v.1 - da, v.2.1 - db, v.2.2)
-  left_inv v := by ext <;> simp
-  right_inv v := by ext <;> simp
+/-- The point reflection `v ↦ p + q - 1 - v`, which exchanges the two sublattices, maps the
+hexagon `p` to the hexagon `q`. -/
+private theorem reflect_mem_hexFace {m n : ℕ} {p q : HexFace m n} {v : HexVert m n}
+    (h : v ∈ hexFace m n p) :
+    (p.1 + q.1 - 1 - v.1, p.2 + q.2 - 1 - v.2.1, !v.2.2) ∈ hexFace m n q := by
+  obtain ⟨x, y, b⟩ := v
+  obtain ⟨p₁, p₂⟩ := p
+  obtain ⟨q₁, q₂⟩ := q
+  cases b
+  · rw [mem_hexFace_false_iff] at h
+    refine (mem_hexFace_true_iff _ _ _ _).2 (h.imp ?_ fun h => h.symm.imp ?_ ?_) <;>
+      rintro ⟨rfl, rfl⟩ <;> constructor <;> ring
+  · rw [mem_hexFace_true_iff] at h
+    refine (mem_hexFace_false_iff _ _ _ _).2 (h.imp ?_ fun h => h.symm.imp ?_ ?_) <;>
+      rintro ⟨rfl, rfl⟩ <;> constructor <;> ring
 
-private theorem hexFace_eq_map_shift (m n : ℕ) (p : HexFace m n) :
-    hexFace m n p = (hexFace m n (0, 0)).map (hexShift m n p.1 p.2).toEmbedding := by
-  rcases p with ⟨a, b⟩
-  ext ⟨x, y, t⟩
-  simp only [Finset.mem_map, Equiv.coe_toEmbedding, hexShift, Equiv.coe_fn_mk]
-  cases t
-  · rw [mem_hexFace_false_iff]
-    constructor
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact ⟨(0, 0, false), by simp [hexFace], by simp [h1, h2]⟩
-      · exact ⟨(-1, 0, false), by simp [hexFace], by simp [h1, h2]⟩
-      · exact ⟨(0, -1, false), by simp [hexFace], by simp [h1, h2]⟩
-    · rintro ⟨⟨x', y', t'⟩, hmem, heq⟩
-      simp only [Prod.mk.injEq] at heq
-      obtain ⟨hx, hy, rfl⟩ := heq
-      rw [mem_hexFace_false_iff] at hmem
-      rcases hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · left; exact ⟨by rw [← hx, ← h1, zero_add], by rw [← hy, ← h2, zero_add]⟩
-      · right; left
-        have hx' : x' = -1 := by have := congrArg (· - 1) h1; simpa using this.symm
-        exact ⟨by rw [← hx, hx']; ring, by rw [← hy, ← h2, zero_add]⟩
-      · right; right
-        have hy' : y' = -1 := by have := congrArg (· - 1) h2; simpa using this.symm
-        exact ⟨by rw [← hx, ← h1, zero_add], by rw [← hy, hy']; ring⟩
-  · rw [mem_hexFace_true_iff]
-    constructor
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact ⟨(-1, -1, true), by simp [hexFace], by simp [h1, h2]⟩
-      · exact ⟨(-1, 0, true), by simp [hexFace], by simp [h1, h2]⟩
-      · exact ⟨(0, -1, true), by simp [hexFace], by simp [h1, h2]⟩
-    · rintro ⟨⟨x', y', t'⟩, hmem, heq⟩
-      simp only [Prod.mk.injEq] at heq
-      obtain ⟨hx, hy, rfl⟩ := heq
-      rw [mem_hexFace_true_iff] at hmem
-      rcases hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · left
-        have hx' : x' = -1 := by have := congrArg (· - 1) h1; simpa using this.symm
-        have hy' : y' = -1 := by have := congrArg (· - 1) h2; simpa using this.symm
-        exact ⟨by rw [← hx, hx']; ring, by rw [← hy, hy']; ring⟩
-      · right; left
-        have hx' : x' = -1 := by have := congrArg (· - 1) h1; simpa using this.symm
-        exact ⟨by rw [← hx, hx']; ring, by rw [← hy, ← h2, zero_add]⟩
-      · right; right
-        have hy' : y' = -1 := by have := congrArg (· - 1) h2; simpa using this.symm
-        exact ⟨by rw [← hx, ← h1, zero_add], by rw [← hy, hy']; ring⟩
+/-- Two hexagons, equal or not, have an even number of common vertices: the reflection that
+exchanges them is an involution of the intersection without fixed points. -/
+private theorem two_dvd_card_hexFace_inter {m n : ℕ} (p q : HexFace m n) :
+    2 ∣ (hexFace m n p ∩ hexFace m n q).card := by
+  rw [← ZMod.natCast_eq_zero_iff, Finset.cast_card]
+  refine Finset.sum_involution
+    (fun v _ => (p.1 + q.1 - 1 - v.1, p.2 + q.2 - 1 - v.2.1, !v.2.2))
+    (fun _ _ => by decide) (fun v _ _ h => ?_) (fun v hv => ?_) (fun v _ => ?_)
+  · simpa using congrArg (fun w => w.2.2) h
+  · obtain ⟨hp, hq⟩ := Finset.mem_inter.1 hv
+    exact Finset.mem_inter.2 ⟨by simpa only [add_comm] using reflect_mem_hexFace (q := p) hq,
+      reflect_mem_hexFace hp⟩
+  · simp
 
-private theorem hexFace_inter_card_shift {m n : ℕ} (p₁ p₂ : HexFace m n) :
-    (hexFace m n p₁ ∩ hexFace m n p₂).card =
-      (hexFace m n (0, 0) ∩ hexFace m n (p₂.1 - p₁.1, p₂.2 - p₁.2)).card := by
-  have hmap : hexFace m n p₁ ∩ hexFace m n p₂ =
-      (hexFace m n (0, 0) ∩ hexFace m n (p₂.1 - p₁.1, p₂.2 - p₁.2)).map
-        (hexShift m n p₁.1 p₁.2).toEmbedding := by
-    rw [Finset.map_inter, ← hexFace_eq_map_shift,
-      hexFace_eq_map_shift m n (p₂.1 - p₁.1, p₂.2 - p₁.2),
-      hexFace_eq_map_shift m n p₂, Finset.map_map]
-    congr 2
-    ext v <;> simp [hexShift, add_assoc]
-  rw [hmap, Finset.card_map]
-
-/-- Exact classification of the intersection of the origin hexagon `(0, 0)` with hexagon
-`(da, db)` on the `3m × 3n` torus: size `6` if `(0, 0)`, size `2` on the 6 neighboring lattice
-shifts, and empty otherwise. -/
-private theorem hexFace_origin_inter_cases {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
-    (da : ZMod (3 * m)) (db : ZMod (3 * n)) :
-    (da = 0 ∧ db = 0) ∨
-    ((da = 1 ∧ db = 0) ∨ (da = -1 ∧ db = 0) ∨ (da = 0 ∧ db = 1) ∨
-      (da = 0 ∧ db = -1) ∨ (da = 1 ∧ db = -1) ∨ (da = -1 ∧ db = 1)) ∧
-        (hexFace m n (0, 0) ∩ hexFace m n (da, db)).card = 2 ∨
-    hexFace m n (0, 0) ∩ hexFace m n (da, db) = ∅ := by
-  have hm3 : 3 ≤ 3 * m := by omega
-  have hn3 : 3 ≤ 3 * n := by omega
-  have ha1 : (1 : ZMod (3 * m)) ≠ 0 := zmod_one_ne_zero hm3
-  have ham1 : (-1 : ZMod (3 * m)) ≠ 0 := zmod_neg_one_ne_zero hm3
-  have ha1m1 : (1 : ZMod (3 * m)) ≠ -1 := zmod_one_ne_neg_one hm3
-  have hb1 : (1 : ZMod (3 * n)) ≠ 0 := zmod_one_ne_zero hn3
-  have hbm1 : (-1 : ZMod (3 * n)) ≠ 0 := zmod_neg_one_ne_zero hn3
-  have hb1m1 : (1 : ZMod (3 * n)) ≠ -1 := zmod_one_ne_neg_one hn3
-  have h00f : (0, 0, false) ∈ hexFace m n (da, db) ↔
-      (da = 0 ∧ db = 0) ∨ (da = 1 ∧ db = 0) ∨ (da = 0 ∧ db = 1) := by
-    simpa using mem_hexFace_false_iff da db 0 0
-  have hm0f : (-1, 0, false) ∈ hexFace m n (da, db) ↔
-      (da = -1 ∧ db = 0) ∨ (da = 0 ∧ db = 0) ∨ (da = -1 ∧ db = 1) := by
-    simpa [neg_add_cancel] using mem_hexFace_false_iff da db (-1) 0
-  have h0mf : (0, -1, false) ∈ hexFace m n (da, db) ↔
-      (da = 0 ∧ db = -1) ∨ (da = 1 ∧ db = -1) ∨ (da = 0 ∧ db = 0) := by
-    simpa [neg_add_cancel] using mem_hexFace_false_iff da db 0 (-1)
-  have hmmt : (-1, -1, true) ∈ hexFace m n (da, db) ↔
-      (da = 0 ∧ db = 0) ∨ (da = 0 ∧ db = -1) ∨ (da = -1 ∧ db = 0) := by
-    simpa [neg_add_cancel] using mem_hexFace_true_iff da db (-1) (-1)
-  have hm0t : (-1, 0, true) ∈ hexFace m n (da, db) ↔
-      (da = 0 ∧ db = 1) ∨ (da = 0 ∧ db = 0) ∨ (da = -1 ∧ db = 1) := by
-    simpa [neg_add_cancel] using mem_hexFace_true_iff da db (-1) 0
-  have h0mt : (0, -1, true) ∈ hexFace m n (da, db) ↔
-      (da = 1 ∧ db = 0) ∨ (da = 1 ∧ db = -1) ∨ (da = 0 ∧ db = 0) := by
-    simpa [neg_add_cancel] using mem_hexFace_true_iff da db 0 (-1)
-  have hmem0 : ∀ v : HexVert m n, v ∈ hexFace m n (0, 0) ↔
-      v = (0, 0, false) ∨ v = (-1, 0, false) ∨ v = (0, -1, false) ∨
-      v = (-1, -1, true) ∨ v = (-1, 0, true) ∨ v = (0, -1, true) := by
-    intro v
-    simp [hexFace]
-  by_cases h00 : da = 0 ∧ db = 0
-  · exact Or.inl h00
-  · by_cases h10 : da = 1 ∧ db = 0
-    · obtain ⟨rfl, rfl⟩ := h10
-      refine Or.inr (Or.inl ⟨Or.inl ⟨rfl, rfl⟩, ?_⟩)
-      have heq : hexFace m n (0, 0) ∩ hexFace m n (1, 0) =
-          ({(0, 0, false), (0, -1, true)} : Finset (HexVert m n)) := by
-        ext v
-        rw [Finset.mem_inter, hmem0]
-        constructor
-        · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-            simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ha1, ha1m1, hbm1, hb1.symm, hbm1.symm]
-              at hv ⊢
-        · simp only [Finset.mem_insert, Finset.mem_singleton]
-          rintro (rfl | rfl)
-          · exact ⟨Or.inl rfl, h00f.2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
-          · exact ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))), h0mt.2 (Or.inl ⟨rfl, rfl⟩)⟩
-      rw [heq, Finset.card_pair (by simp)]
-    · by_cases hm10 : da = -1 ∧ db = 0
-      · obtain ⟨rfl, rfl⟩ := hm10
-        refine Or.inr (Or.inl ⟨Or.inr (Or.inl ⟨rfl, rfl⟩), ?_⟩)
-        have heq : hexFace m n (0, 0) ∩ hexFace m n (-1, 0) =
-            ({(-1, 0, false), (-1, -1, true)} : Finset (HexVert m n)) := by
-          ext v
-          rw [Finset.mem_inter, hmem0]
-          constructor
-          · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-              simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ham1, ha1m1.symm, hbm1, hb1.symm, hbm1.symm]
-                at hv ⊢
-          · simp only [Finset.mem_insert, Finset.mem_singleton]
-            rintro (rfl | rfl)
-            · exact ⟨Or.inr (Or.inl rfl), hm0f.2 (Or.inl ⟨rfl, rfl⟩)⟩
-            · exact ⟨Or.inr (Or.inr (Or.inr (Or.inl rfl))),
-                hmmt.2 (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
-        rw [heq, Finset.card_pair (by simp)]
-      · by_cases h01 : da = 0 ∧ db = 1
-        · obtain ⟨rfl, rfl⟩ := h01
-          refine Or.inr (Or.inl ⟨Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)), ?_⟩)
-          have heq : hexFace m n (0, 0) ∩ hexFace m n (0, 1) =
-              ({(0, 0, false), (-1, 0, true)} : Finset (HexVert m n)) := by
-            ext v
-            rw [Finset.mem_inter, hmem0]
-            constructor
-            · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-                simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ham1, ha1.symm, ham1.symm, hb1, hb1m1]
-                  at hv ⊢
-            · simp only [Finset.mem_insert, Finset.mem_singleton]
-              rintro (rfl | rfl)
-              · exact ⟨Or.inl rfl, h00f.2 (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
-              · exact ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), hm0t.2 (Or.inl ⟨rfl, rfl⟩)⟩
-          rw [heq, Finset.card_pair (by simp)]
-        · by_cases h0m1 : da = 0 ∧ db = -1
-          · obtain ⟨rfl, rfl⟩ := h0m1
-            refine Or.inr (Or.inl ⟨Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))), ?_⟩)
-            have heq : hexFace m n (0, 0) ∩ hexFace m n (0, -1) =
-                ({(0, -1, false), (-1, -1, true)} : Finset (HexVert m n)) := by
-              ext v
-              rw [Finset.mem_inter, hmem0]
-              constructor
-              · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-                  simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ham1, ha1.symm, ham1.symm,
-                    hbm1, hb1m1.symm] at hv ⊢
-              · simp only [Finset.mem_insert, Finset.mem_singleton]
-                rintro (rfl | rfl)
-                · exact ⟨Or.inr (Or.inr (Or.inl rfl)), h0mf.2 (Or.inl ⟨rfl, rfl⟩)⟩
-                · exact ⟨Or.inr (Or.inr (Or.inr (Or.inl rfl))),
-                    hmmt.2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
-            rw [heq, Finset.card_pair (by simp)]
-          · by_cases h1m1 : da = 1 ∧ db = -1
-            · obtain ⟨rfl, rfl⟩ := h1m1
-              refine Or.inr (Or.inl ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))), ?_⟩)
-              have heq : hexFace m n (0, 0) ∩ hexFace m n (1, -1) =
-                  ({(0, -1, false), (0, -1, true)} : Finset (HexVert m n)) := by
-                ext v
-                rw [Finset.mem_inter, hmem0]
-                constructor
-                · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-                    simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ha1, ha1m1, hbm1, hb1m1.symm] at hv ⊢
-                · simp only [Finset.mem_insert, Finset.mem_singleton]
-                  rintro (rfl | rfl)
-                  · exact ⟨Or.inr (Or.inr (Or.inl rfl)), h0mf.2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
-                  · exact ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))),
-                      h0mt.2 (Or.inr (Or.inl ⟨rfl, rfl⟩))⟩
-              rw [heq, Finset.card_pair (by simp)]
-            · by_cases hm11 : da = -1 ∧ db = 1
-              · obtain ⟨rfl, rfl⟩ := hm11
-                refine Or.inr (Or.inl ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))), ?_⟩)
-                have heq : hexFace m n (0, 0) ∩ hexFace m n (-1, 1) =
-                    ({(-1, 0, false), (-1, 0, true)} : Finset (HexVert m n)) := by
-                  ext v
-                  rw [Finset.mem_inter, hmem0]
-                  constructor
-                  · rintro ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩ <;>
-                      simp [h00f, hm0f, h0mf, hmmt, hm0t, h0mt, ham1, ha1m1.symm, hb1, hb1m1]
-                        at hv ⊢
-                  · simp only [Finset.mem_insert, Finset.mem_singleton]
-                    rintro (rfl | rfl)
-                    · exact ⟨Or.inr (Or.inl rfl), hm0f.2 (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
-                    · exact ⟨Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))),
-                        hm0t.2 (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
-                rw [heq, Finset.card_pair (by simp)]
-              · refine Or.inr (Or.inr ?_)
-                rw [Finset.eq_empty_iff_forall_notMem]
-                intro v hv
-                rw [Finset.mem_inter, hmem0] at hv
-                rcases hv with ⟨rfl | rfl | rfl | rfl | rfl | rfl, hv⟩
-                · exact (h00f.1 hv).elim h00 fun h => h.elim h10 h01
-                · exact (hm0f.1 hv).elim hm10 fun h => h.elim h00 hm11
-                · exact (h0mf.1 hv).elim h0m1 fun h => h.elim h1m1 h00
-                · exact (hmmt.1 hv).elim h00 fun h => h.elim h0m1 hm10
-                · exact (hm0t.1 hv).elim h01 fun h => h.elim h00 hm11
-                · exact (h0mt.1 hv).elim h10 fun h => h.elim h1m1 h00
+/-- The three hexagons at a vertex have different colors. -/
+private theorem hexFace_eq_of_mem {m n : ℕ} {p q : HexFace m n} {v : HexVert m n}
+    (hp : v ∈ hexFace m n p) (hq : v ∈ hexFace m n q) (h : hexColor m n p = hexColor m n q) :
+    p = q := by
+  obtain ⟨x, y, b⟩ := v
+  obtain ⟨p₁, p₂⟩ := p
+  obtain ⟨q₁, q₂⟩ := q
+  change (hexMod3 m p₁ - hexMod3 n p₂ : ZMod 3) = hexMod3 m q₁ - hexMod3 n q₂ at h
+  have key : ∀ a b : ZMod 3, a - b ≠ a + 1 - b ∧ a - b ≠ a - (b + 1) ∧ a + 1 - b ≠ a - (b + 1) ∧
+      a + 1 - (b + 1) ≠ a + 1 - b ∧ a + 1 - (b + 1) ≠ a - (b + 1) := by decide
+  obtain ⟨h1, h2, h3, h4, h5⟩ := key (hexMod3 m x) (hexMod3 n y)
+  cases b
+  · rw [mem_hexFace_false_iff] at hp hq
+    rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases hq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      simp_all [eq_comm]
+  · rw [mem_hexFace_true_iff] at hp hq
+    rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases hq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      simp_all [eq_comm]
 
 end HexArithmetic
 
@@ -1429,44 +1226,11 @@ def hex666 (m n : ℕ) [NeZero m] [NeZero n] :
     ColorComplex2D (HexVert m n) (HexFace m n) where
   face := hexFace m n
   color := hexColor m n
-  disjoint_same_color p₁ p₂ hne hcol := by
-    have hm : 1 ≤ m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hn : 1 ≤ n := Nat.pos_of_ne_zero (NeZero.ne n)
-    rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero, hexFace_inter_card_shift]
-    have hdiff : hexMod3 m (p₂.1 - p₁.1) - hexMod3 n (p₂.2 - p₁.2) = 0 := by
-      have hc : (hexMod3 m p₁.1 - hexMod3 n p₁.2 : ZMod 3) =
-          hexMod3 m p₂.1 - hexMod3 n p₂.2 := hcol
-      rw [map_sub, map_sub]
-      linear_combination -hc
-    rcases hexFace_origin_inter_cases hm hn (p₂.1 - p₁.1) (p₂.2 - p₁.2) with
-      ⟨h1, h2⟩ | ⟨hadj, _⟩ | hemp
-    · exfalso
-      apply hne
-      ext
-      · exact (sub_eq_zero.1 h1).symm
-      · exact (sub_eq_zero.1 h2).symm
-    · exfalso
-      rcases hadj with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-        rw [h1, h2] at hdiff <;>
-        simp only [map_zero, map_one, map_neg] at hdiff <;>
-        exact absurd hdiff (by decide)
-    · rw [hemp, Finset.card_empty]
+  disjoint_same_color p₁ p₂ hne hcol :=
+    Finset.disjoint_left.2 fun _ h₁ h₂ => hne (hexFace_eq_of_mem h₁ h₂ hcol)
   even_face p := by
-    have hm : 1 ≤ m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hn : 1 ≤ n := Nat.pos_of_ne_zero (NeZero.ne n)
-    rw [hexFace_card_six hm hn p]
-    exact ⟨3, rfl⟩
-  even_inter p₁ p₂ := by
-    have hm : 1 ≤ m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hn : 1 ≤ n := Nat.pos_of_ne_zero (NeZero.ne n)
-    rw [hexFace_inter_card_shift]
-    rcases hexFace_origin_inter_cases hm hn (p₂.1 - p₁.1) (p₂.2 - p₁.2) with
-      ⟨h1, h2⟩ | ⟨_, hcard⟩ | hemp
-    · rw [h1, h2, Finset.inter_self, hexFace_card_six hm hn]
-      exact ⟨3, rfl⟩
-    · rw [hcard]
-    · rw [hemp, Finset.card_empty]
-      exact dvd_zero 2
+    simpa only [Finset.inter_self, even_iff_two_dvd] using two_dvd_card_hexFace_inter p p
+  even_inter := two_dvd_card_hexFace_inter
 
 /-- `hex666 m n` has exactly `18 * m * n` physical qubits. -/
 theorem hex666_card_qubits (m n : ℕ) [NeZero m] [NeZero n] :
@@ -1511,23 +1275,23 @@ theorem hex666_faces_containing (m n : ℕ) [NeZero m] [NeZero n] (v : HexVert m
       Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq, hex666]
     exact mem_hexFace_true_iff a b x y
 
+/-- A sum over the three hexagons at a vertex. -/
+theorem hex666_sum_faces_containing {M : Type*} [AddCommMonoid M] (m n : ℕ) [NeZero m] [NeZero n]
+    (f : HexFace m n → M) (x : ZMod (3 * m)) (y : ZMod (3 * n)) (t : Bool) :
+    ∑ p ∈ Finset.univ.filter fun p : HexFace m n => (x, y, t) ∈ (hex666 m n).face p, f p =
+      f (if t then (x + 1, y + 1) else (x, y)) + (f (x + 1, y) + f (x, y + 1)) := by
+  have ha : x + 1 ≠ x := zmod_add_one_ne_self (by have := NeZero.pos m; omega) x
+  have hb : y + 1 ≠ y := zmod_add_one_ne_self (by have := NeZero.pos n; omega) y
+  rw [hex666_faces_containing]
+  cases t
+  · simp [ha, ha.symm, hb.symm]
+  · simp [ha, hb, hb.symm]
+
 /-- Every qubit in `hex666 m n` participates in exact `3` checks (qubit degree `3`). -/
 theorem hex666_hammingNorm_col (m n : ℕ) [NeZero m] [NeZero n] (v : HexVert m n) :
     hammingNorm ((hex666 m n).checkMatrix.col v) = 3 := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have ha : v.1 + 1 ≠ v.1 := zmod_add_one_ne_self hm3 v.1
-  have hb : v.2.1 + 1 ≠ v.2.1 := zmod_add_one_ne_self hn3 v.2.1
-  rw [ColorComplex2D.hammingNorm_checkMatrix_col, hex666_faces_containing]
-  cases v.2.2
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [Finset.card_insert_of_notMem (by simp [ha.symm, hb.symm]),
-      Finset.card_insert_of_notMem (by simp [ha, hb.symm]),
-      Finset.card_singleton]
-  · simp only [↓reduceIte]
-    rw [Finset.card_insert_of_notMem (by simp [ha, hb]),
-      Finset.card_insert_of_notMem (by simp [ha, hb.symm]),
-      Finset.card_singleton]
+  rw [ColorComplex2D.hammingNorm_checkMatrix_col, Finset.card_eq_sum_ones]
+  exact hex666_sum_faces_containing m n (fun _ => 1) v.1 v.2.1 v.2.2
 
 /-- LDPC qubit-degree bound: every qubit of `hex666 m n` participates in at most `3` checks, making
 `hex666 m n` a self-dual `(6, 3)`-LDPC CSS code family. -/
@@ -1544,57 +1308,14 @@ yields the all-ones vector `1` on all `18 * m * n` qubits (because every qubit t
 face of each color). -/
 theorem hex666_colorVec_vecMul (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3) :
     hexColorVec m n c ᵥ* (hex666 m n).checkMatrix = 1 := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
   funext ⟨x, y, t⟩
   simp only [Matrix.vecMul, dotProduct, Pi.one_apply, ColorComplex2D.checkMatrix_apply,
-    mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-  have hfilt := hex666_faces_containing m n (x, y, t)
-  dsimp only at hfilt
-  have hsum_eq : (∑ p ∈ Finset.univ.filter fun p : HexFace m n => (x, y, t) ∈ (hex666 m n).face p,
-      hexColorVec m n c p) =
-      hexColorVec m n c (if t then (x + 1, y + 1) else (x, y)) +
-      hexColorVec m n c (x + 1, y) +
-      hexColorVec m n c (x, y + 1) := by
-    have ha : x + 1 ≠ x := zmod_add_one_ne_self hm3 x
-    have hb : y + 1 ≠ y := zmod_add_one_ne_self hn3 y
-    rw [hfilt]
-    cases t
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [Finset.sum_insert (by simp [ha.symm, hb.symm]),
-        Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton, add_assoc]
-    · simp only [↓reduceIte]
-      rw [Finset.sum_insert (by simp [ha, hb]),
-        Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton, add_assoc]
-  rw [hsum_eq]
-  set c₀ : ZMod 3 := hexMod3 m x - hexMod3 n y
-  have hc0 : (hexMod3 m (if t then x + 1 else x) - hexMod3 n (if t then y + 1 else y) : ZMod 3) =
-      c₀ := by
-    cases t
-    · rfl
-    · simp only [↓reduceIte, map_add, map_one, c₀]
-      ring
-  have hc1 : hexMod3 m (x + 1) - hexMod3 n y = c₀ + 1 := by
-    simp only [map_add, map_one, c₀]
-    ring
-  have hc2 : hexMod3 m x - hexMod3 n (y + 1) = c₀ - 1 := by
-    simp only [map_add, map_one, c₀]
-    ring
-  let d : ZMod 3 := c
-  have hvec : ∀ (p : HexFace m n) (z : ZMod 3),
-      hexMod3 m p.1 - hexMod3 n p.2 = z →
-      hexColorVec m n c p = if z = d then 1 else 0 := by
-    intro p z hz
-    unfold hexColorVec hexColor
-    rw [hz]
-    rfl
-  rw [hvec (if t then (x + 1, y + 1) else (x, y)) c₀ (by cases t <;> simpa using hc0),
-    hvec (x + 1, y) (c₀ + 1) hc1,
-    hvec (x, y + 1) (c₀ - 1) hc2]
-  exact (by decide : ∀ a b : ZMod 3,
-    (if a = b then (1 : F2) else 0) +
-    (if a + 1 = b then 1 else 0) +
-    (if a - 1 = b then 1 else 0) = 1) c₀ d
+    mul_ite, mul_one, mul_zero, ← Finset.sum_filter, hex666_sum_faces_containing]
+  have key : ∀ a b d : ZMod 3, (if a - b = d then (1 : F2) else 0) +
+      ((if a + 1 - b = d then 1 else 0) + if a - (b + 1) = d then 1 else 0) = 1 := by decide
+  have h := key (hexMod3 m x) (hexMod3 n y) c
+  cases t <;> simp only [hexColorVec, hexColor, map_add, map_one, add_sub_add_right_eq_sub,
+    Bool.false_eq_true, ↓reduceIte] <;> exact h
 
 /-- Exact kernel characterization of `(hex666 m n).checkMatrixᵀ`: every linear dependency among the
 `9 * m * n` hexagonal checks is a linear combination of the two independent color-sum dependencies
@@ -1603,164 +1324,56 @@ theorem hex666_ker_transpose_eq_span (m n : ℕ) [NeZero m] [NeZero n] :
     LinearMap.ker (hex666 m n).checkMatrixᵀ.mulVecLin =
       Submodule.span F2
         {hexColorVec m n 0 + hexColorVec m n 1, hexColorVec m n 0 + hexColorVec m n 2} := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have hmem01 : hexColorVec m n 0 + hexColorVec m n 1 ∈
-      LinearMap.ker (hex666 m n).checkMatrixᵀ.mulVecLin := by
+  have hmem : ∀ c, hexColorVec m n 0 + hexColorVec m n c ∈
+      LinearMap.ker (hex666 m n).checkMatrixᵀ.mulVecLin := fun c => by
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose, Matrix.add_vecMul,
       hex666_colorVec_vecMul, hex666_colorVec_vecMul, F2.vec_add_self]
-  have hmem02 : hexColorVec m n 0 + hexColorVec m n 2 ∈
-      LinearMap.ker (hex666 m n).checkMatrixᵀ.mulVecLin := by
-    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose, Matrix.add_vecMul,
-      hex666_colorVec_vecMul, hex666_colorVec_vecMul, F2.vec_add_self]
-  refine le_antisymm ?_ (Submodule.span_le.2 (by rintro _ (rfl | rfl) <;> assumption))
-  intro c hc
-  rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose] at hc
-  have heval : ∀ (x : ZMod (3 * m)) (y : ZMod (3 * n)) (t : Bool),
-      c (if t then (x + 1, y + 1) else (x, y)) + c (x + 1, y) + c (x, y + 1) = 0 := by
+  refine le_antisymm (fun c hc => ?_) (Submodule.span_le.2 (by
+    rintro _ (rfl | rfl); exacts [hmem 1, hmem 2]))
+  -- add dependencies to `c` until it vanishes on the two faces `(1, 0)` and `(0, 1)`
+  let v₁ := hexColorVec m n 0 + hexColorVec m n 1
+  let v₂ := hexColorVec m n 0 + hexColorVec m n 2
+  let h := c + c (1, 0) • v₁ + c (0, 1) • v₂
+  have hh : h ∈ LinearMap.ker (hex666 m n).checkMatrixᵀ.mulVecLin :=
+    add_mem (add_mem hc (Submodule.smul_mem _ _ (hmem 1))) (Submodule.smul_mem _ _ (hmem 2))
+  suffices h0 : h = 0 by
+    refine (Submodule.add_mem_iff_left _ (Submodule.smul_mem _ (c (1, 0)) (Submodule.subset_span
+      (Set.mem_insert _ _)))).1 ((Submodule.add_mem_iff_left _ (Submodule.smul_mem _ (c (0, 1))
+      (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))).1 ?_)
+    change h ∈ _
+    rw [h0]
+    exact Submodule.zero_mem _
+  -- a vertex shows that `h` vanishes on its third face if it vanishes on the other two
+  have hv : ∀ (x : ZMod (3 * m)) (y : ZMod (3 * n)) (t : Bool),
+      h (if t then (x + 1, y + 1) else (x, y)) + (h (x + 1, y) + h (x, y + 1)) = 0 := by
     intro x y t
-    have hxy := congrFun hc (x, y, t)
-    simp only [Matrix.vecMul, dotProduct, Pi.zero_apply, ColorComplex2D.checkMatrix_apply,
-      mul_ite, mul_one, mul_zero, ← Finset.sum_filter] at hxy
-    have hfilt := hex666_faces_containing m n (x, y, t)
-    dsimp only at hfilt
-    rw [hfilt] at hxy
-    have ha : x + 1 ≠ x := zmod_add_one_ne_self hm3 x
-    have hb : y + 1 ≠ y := zmod_add_one_ne_self hn3 y
-    cases t
-    · simp only [Bool.false_eq_true, ↓reduceIte] at hxy ⊢
-      rw [Finset.sum_insert (by simp [ha.symm, hb.symm]),
-        Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton] at hxy
-      simpa [add_assoc] using hxy
-    · simp only [↓reduceIte] at hxy ⊢
-      rw [Finset.sum_insert (by simp [ha, hb]),
-        Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton] at hxy
-      simpa [add_assoc] using hxy
-  have hdiag : ∀ x y, c (x + 1, y + 1) = c (x, y) := by
-    intro x y
-    have hF := heval x y false
-    have hT := heval x y true
-    simp only [Bool.false_eq_true, ↓reduceIte] at hF hT
-    have hsum : c (x + 1, y + 1) + c (x, y) = 0 := by
-      calc c (x + 1, y + 1) + c (x, y)
-          = (c (x + 1, y + 1) + c (x + 1, y) + c (x, y + 1)) +
-              (c (x, y) + c (x + 1, y) + c (x, y + 1)) := by
-            have h2 : ∀ a : F2, a + a = 0 := CharTwo.add_self_eq_zero
-            calc c (x + 1, y + 1) + c (x, y)
-                = c (x + 1, y + 1) + c (x, y) + (c (x + 1, y) + c (x + 1, y)) +
-                    (c (x, y + 1) + c (x, y + 1)) := by rw [h2, h2, add_zero, add_zero]
-              _ = _ := by abel
-        _ = 0 + 0 := by rw [hT, hF]
-        _ = 0 := add_zero 0
-    exact CharTwo.add_eq_zero.1 hsum
-  have hstep : ∀ x y, c (x, y + 1) = c (x - 1, y) := by
-    intro x y
-    have h := hdiag (x - 1) y
-    simpa [sub_add_cancel] using h
-  have hrow : ∀ x y, c (x - 1, y) + c (x, y) + c (x + 1, y) = 0 := by
-    intro x y
-    have hF := heval x y false
-    simp only [Bool.false_eq_true, ↓reduceIte] at hF
-    rw [hstep x y] at hF
-    simpa [add_comm, add_left_comm, add_assoc] using hF
-  have hper3 : ∀ x, c (x + 3, 0) = c (x, 0) := by
-    intro x
-    have h1 := hrow (x + 1) 0
-    have h2 := hrow (x + 2) 0
-    have hadd : c (x, 0) + c (x + 3, 0) = 0 := by
-      have ha1 : x + 1 - 1 = x := by ring
-      have ha2 : x + 1 + 1 = x + 2 := by ring
-      have ha3 : x + 2 - 1 = x + 1 := by ring
-      have ha4 : x + 2 + 1 = x + 3 := by ring
-      rw [ha1, ha2] at h1
-      rw [ha3, ha4] at h2
-      have hself : ∀ a : F2, a + a = 0 := CharTwo.add_self_eq_zero
-      calc c (x, 0) + c (x + 3, 0)
-          = (c (x, 0) + c (x + 1, 0) + c (x + 2, 0)) +
-              (c (x + 1, 0) + c (x + 2, 0) + c (x + 3, 0)) := by
-            calc c (x, 0) + c (x + 3, 0)
-                = c (x, 0) + c (x + 3, 0) + (c (x + 1, 0) + c (x + 1, 0)) +
-                    (c (x + 2, 0) + c (x + 2, 0)) := by rw [hself, hself, add_zero, add_zero]
-              _ = _ := by abel
-        _ = 0 + 0 := by rw [h1, h2]
-        _ = 0 := add_zero 0
-    exact (CharTwo.add_eq_zero.1 hadd).symm
-  have hshift_y : ∀ (k : ℕ) (x : ZMod (3 * m)), c (x, (k : ZMod (3 * n))) = c (x - k, 0) := by
-    intro k
-    induction k with
-    | zero => intro x; simp
-    | succ k ih =>
-      intro x
-      push_cast
-      rw [hstep, ih]
-      congr 2
-      ring
-  have hmul3 : ∀ (q : ℕ) (x : ZMod (3 * m)), c (x + (3 * q : ℕ), 0) = c (x, 0) := by
-    intro q
-    induction q with
-    | zero => intro x; simp
-    | succ q ih =>
-      intro x
-      have heq : x + ((3 * (q + 1) : ℕ) : ZMod (3 * m)) = (x + (3 * q : ℕ)) + 3 := by
-        push_cast; ring
-      rw [heq, hper3, ih]
-  have hcol_val : ∀ (k : ℕ),
-      c ((k : ZMod (3 * m)), 0) =
-        c (1, 0) * (if (k : ZMod 3) = 0 ∨ (k : ZMod 3) = 1 then 1 else 0) +
-        c (2, 0) * (if (k : ZMod 3) = 0 ∨ (k : ZMod 3) = 2 then 1 else 0) := by
-    intro k
-    have hdiv : ((k : ℕ) : ZMod (3 * m)) =
-        ((k % 3 : ℕ) : ZMod (3 * m)) + ((3 * (k / 3) : ℕ) : ZMod (3 * m)) := by
-      rw [← Nat.cast_add]
-      exact congrArg Nat.cast (by omega)
-    have hmod3 : (k : ZMod 3) = ((k % 3 : ℕ) : ZMod 3) := by
-      conv_lhs => rw [← Nat.div_add_mod k 3]
-      push_cast
-      rw [show (3 : ZMod 3) = 0 by decide, zero_mul, zero_add]
-    rw [hdiv, hmul3, hmod3]
-    have h012 : c (0, 0) = c (1, 0) + c (2, 0) := by
-      have hr := hrow 1 0
-      rw [show (1 : ZMod (3 * m)) - 1 = 0 by ring, show (1 : ZMod (3 * m)) + 1 = 2 by ring] at hr
-      have hself : c (0, 0) + c (1, 0) + c (2, 0) = 0 := hr
-      exact CharTwo.add_eq_zero.1 (by rwa [add_assoc] at hself)
-    have hlt : k % 3 < 3 := Nat.mod_lt k (by omega)
-    interval_cases (k % 3)
-    · simp [h012]
-    · simp [show (1 : ZMod 3) ≠ 0 by decide, show (1 : ZMod 3) ≠ 2 by decide]
-    · simp [show (2 : ZMod 3) ≠ 0 by decide, show (2 : ZMod 3) ≠ 1 by decide]
-  have hc_eq : c =
-      c (1, 0) • (hexColorVec m n 0 + hexColorVec m n 1) +
-      c (2, 0) • (hexColorVec m n 0 + hexColorVec m n 2) := by
-    funext ⟨a, b⟩
-    have hb : b = (b.val : ZMod (3 * n)) := (ZMod.natCast_zmod_val b).symm
-    conv_lhs => rw [hb]
-    rw [hshift_y b.val a]
-    set u : ZMod (3 * m) := a - (b.val : ZMod (3 * m))
-    have hu : u = (u.val : ZMod (3 * m)) := (ZMod.natCast_zmod_val u).symm
-    conv_lhs => rw [hu]
-    rw [hcol_val u.val]
-    have hcol_u : (u.val : ZMod 3) = hexMod3 m a - hexMod3 n b := by
-      calc (u.val : ZMod 3) = hexMod3 m (u.val : ZMod (3 * m)) := (map_natCast (hexMod3 m) _).symm
-        _ = hexMod3 m u := by rw [← hu]
-        _ = hexMod3 m a - hexMod3 m (b.val : ZMod (3 * m)) := map_sub _ _ _
-        _ = hexMod3 m a - (b.val : ZMod 3) := by rw [map_natCast]
-        _ = hexMod3 m a - hexMod3 n (b.val : ZMod (3 * n)) := by rw [map_natCast]
-        _ = hexMod3 m a - hexMod3 n b := by rw [← hb]
-    rw [hcol_u]
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hexColorVec, hexColor]
-    have hcases : (hexMod3 m a - hexMod3 n b : ZMod 3) = 0 ∨
-        (hexMod3 m a - hexMod3 n b : ZMod 3) = 1 ∨
-        (hexMod3 m a - hexMod3 n b : ZMod 3) = 2 := by
-      generalize (hexMod3 m a - hexMod3 n b : ZMod 3) = z
-      revert z; decide
-    rcases hcases with h0 | h1 | h2
-    · simp [h0]
-    · simp [h1, show (1 : ZMod 3) ≠ 0 by decide, show (1 : ZMod 3) ≠ 2 by decide]
-    · simp [h2, show (2 : ZMod 3) ≠ 0 by decide, show (2 : ZMod 3) ≠ 1 by decide]
-  rw [hc_eq]
-  exact Submodule.add_mem _
-    (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert _ _)))
-    (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))
+    rw [← hex666_sum_faces_containing]
+    rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose] at hh
+    simpa only [Matrix.vecMul, dotProduct, Pi.zero_apply, ColorComplex2D.checkMatrix_apply,
+      mul_ite, mul_one, mul_zero, ← Finset.sum_filter] using congrFun hh (x, y, t)
+  let F : ZMod (3 * m) → ZMod (3 * n) → Prop := fun x y => h (x + 1, y) = 0 ∧ h (x, y + 1) = 0
+  have step : ∀ x y, F x y → h (x, y) = 0 ∧ h (x + 1, y + 1) = 0 := fun x y ⟨h1, h2⟩ =>
+    ⟨by simpa [h1, h2] using hv x y false, by simpa [h1, h2] using hv x y true⟩
+  have right : ∀ x y, F x y → F (x + 1) y := fun x y hF =>
+    have h3 := (step x y hF).2
+    ⟨by simpa [hF.1, h3] using hv (x + 1) y false, h3⟩
+  have up : ∀ x y, F x y → F x (y + 1) := fun x y hF =>
+    have h3 := (step x y hF).2
+    ⟨h3, by simpa [hF.2, h3] using hv x (y + 1) false⟩
+  have all : ∀ i j : ℕ, F i j := by
+    intro i j
+    induction i with
+    | zero =>
+      induction j with
+      | zero =>
+        have hc1 : hexColor m n (1, 0) = 1 := by simp [hexColor]
+        have hc2 : hexColor m n (0, 1) = 2 := by
+          simp only [hexColor, map_one, map_zero, zero_sub]; decide
+        constructor <;> simp [h, v₁, v₂, hexColorVec, hc1, hc2, CharTwo.add_self_eq_zero]
+      | succ j ih => simpa using up _ _ ih
+    | succ i ih => simpa using right _ _ ih
+  funext ⟨x, y⟩
+  simpa using (step _ _ (all x.val y.val)).1
 
 /-- The two color-sum dependencies `colorVec 0 + colorVec 1` and `colorVec 0 + colorVec 2` are
 linearly independent over `F2`, so `dim (ker Hᵀ) = 2`. -/
