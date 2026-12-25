@@ -171,14 +171,11 @@ theorem linkedRate_le_one : linkedRate ≤ 1 := by
 open scoped Matrix.Norms.L2Operator in
 /-- **Noise with terms on at most `m` qubits is locally bounded** with the rate `ρ`. -/
 theorem isLocallyBounded_manyBody [Nonempty E] (hm : 0 < m) (hN : IsCoupling HB H)
-    {g : ℕ → Finset (Anc L ⊕ Dat L) → ℝ} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1)
-    (hn : ∀ i S, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H i S t‖ ≤ g i S)
-    (hs : ∀ i q, ∑ S with q ∈ S ∧ #S ≤ m, g i S ≤ ρ ^ m) :
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1)
+    (hs : ∀ i q, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∑ S with q ∈ S ∧ #S ≤ m, ‖H i S t‖ ≤ ρ ^ m) :
     IsLocallyBounded T (manyBodyEvolution T m HB H) ρ := fun i => by
   classical
   let on (S : Finset (Anc L ⊕ Dat L)) : Prop := i < 22 * T ∧ #S ≤ m
-  have hg : ∀ S, 0 ≤ g i S := fun S =>
-    (norm_nonneg _).trans (hn i S 0 ⟨le_rfl, zero_le_one⟩)
   have hA : ((univ : Finset (CLoc T L)).toList.toFinset.filter
       fun l => i ≤ idx l ∧ idx l < i + 1) = between T L i (i + 1) := by
     rw [toList_toFinset]
@@ -186,7 +183,7 @@ theorem isLocallyBounded_manyBody [Nonempty E] (hm : 0 < m) (hN : IsCoupling HB 
   have hP : IsEventPeriod (listOp label (fun l : CLoc T L => i ≤ idx l ∧ idx l < i + 1)
       univ.toList) ((univ : Finset (CLoc T L)).toList.toFinset.filter
         fun l => i ≤ idx l ∧ idx l < i + 1) (HB i) (fun S t => if on S then H i S t else 0)
-      (fun S => if on S then locs T i S else ∅) (fun S => if on S then g i S else 0) m ρ :=
+      (fun S => if on S then locs T i S else ∅) m ρ :=
     { nonneg := hρ0
       le_one := hρ
       pos := hm
@@ -211,13 +208,10 @@ theorem isLocallyBounded_manyBody [Nonempty E] (hm : 0 < m) (hN : IsCoupling HB 
       card_supp := fun S => by
         split_ifs with h
         exacts [(card_locs_le i S).trans h.2, Nat.zero_le _]
-      norm_term_le := fun S t ht => by
-        split_ifs
-        exacts [hn i S t ht, norm_zero.le]
-      sum_le := fun l => by
+      sum_le := fun l t ht => by
         by_cases h : ∃ q, cellOf q = l.2
         · obtain ⟨q, hq⟩ := h
-          refine le_trans ?_ (hs i q)
+          refine le_trans ?_ (hs i q t ht)
           rw [sum_filter, sum_filter]
           refine sum_le_sum fun S _ => ?_
           by_cases hS : on S
@@ -228,10 +222,10 @@ theorem isLocallyBounded_manyBody [Nonempty E] (hm : 0 < m) (hN : IsCoupling HB 
               rw [ite_eq_left hl, ite_eq_left ⟨hq', hS.2⟩]
             · rw [ite_eq_right hl]
               split_ifs
-              exacts [hg S, le_rfl]
-          · simp only [ite_eq_right hS, ite_self]
+              exacts [norm_nonneg _, le_rfl]
+          · simp only [ite_eq_right hS, norm_zero, ite_self]
             split_ifs
-            exacts [hg S, le_rfl]
+            exacts [norm_nonneg _, le_rfl]
         · rw [sum_eq_zero fun S hS => ?_]
           · exact pow_nonneg hρ0 m
           · by_cases hS' : on S
@@ -239,7 +233,7 @@ theorem isLocallyBounded_manyBody [Nonempty E] (hm : 0 < m) (hN : IsCoupling HB 
               rw [ite_eq_left hS'] at hS
               obtain ⟨q, -, hq⟩ := (mem_filter.1 hS).2.2
               exact absurd ⟨q, hq⟩ h
-            · rw [ite_eq_right hS'] }
+            · rw [ite_eq_right hS', norm_zero] }
   obtain ⟨K, hK⟩ := amplitudes_events isLabelling_label (nodup_toList _) hP
   have h1 : eventHamiltonian (Anc L ⊕ Dat L) (HB i) (fun S t => if on S then H i S t else 0) =
       fun t => (1 : Matrix (Anc L ⊕ Dat L → F2) (Anc L ⊕ Dat L → F2) ℂ) ⊗ₖ HB i t +
@@ -253,17 +247,16 @@ variable {R : Type} [Fintype R] [DecidableEq R] {Ψ : ((Dat L → F2) × E) × R
 open scoped Matrix.Norms.L2Operator in
 /-- **The measurement-free 4D memory with interactions of up to `m` qubits.** The circuit is that of
 `hamiltonian_threshold`. After every step of `T` rounds, all sets `S` of at most `m` qubits interact
-directly with one environment that is never renewed; `‖H i S t‖ ≤ g i S`. If for every qubit `q` the
-sum of `g i S` over the sets with `q ∈ S` is at most `ρ ^ m`, `ρ ≤ linkedRate`, then the state of
+directly with one environment that is never renewed. If for every qubit `q` and at each time the sum
+of `‖H i S t‖` over the sets with `q ∈ S` is at most `ρ ^ m`, `ρ ≤ linkedRate`, then the state of
 data and reference system changes by at most `4 * linkedBound T L ρ` in trace distance.
 
 This is the noise of Aharonov, Kitaev and Preskill, arXiv:quant-ph/0510231, who treat `m = 2` and
 mention `m = 3` with the same root of the strength; see also Preskill, arXiv:1207.6131, Theorem 1.
 It is their noise model for another scheme, not an answer to an open question. -/
 theorem many_body_threshold (hL : 8 ≤ L) (hm : 0 < m) (hN : IsCoupling HB H)
-    {g : ℕ → Finset (Anc L ⊕ Dat L) → ℝ} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ linkedRate)
-    (hn : ∀ i S, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H i S t‖ ≤ g i S)
-    (hs : ∀ i q, ∑ S with q ∈ S ∧ #S ≤ m, g i S ≤ ρ ^ m)
+    {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ linkedRate)
+    (hs : ∀ i q, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∑ S with q ∈ S ∧ #S ≤ m, ‖H i S t‖ ≤ ρ ^ m)
     (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r)) (h1 : star Ψ ⬝ᵥ Ψ = 1) :
     traceDistance (reduced Ψ)
       (output (∅ : Finset (CLoc T L)) (fun _ => manyBodyEvolution T m HB H) Ψ) ≤
@@ -273,7 +266,7 @@ theorem many_body_threshold (hL : 8 ≤ L) (hm : 0 < m) (hN : IsCoupling HB H)
     rw [not_nonempty_iff] at hno
     simp [dotProduct] at h1
   exact threshold_of_locallyBounded hL hρ hρ0
-    (isLocallyBounded_manyBody hm hN hρ0 (hρ.trans linkedRate_le_one) hn hs) hΨ h1
+    (isLocallyBounded_manyBody hm hN hρ0 (hρ.trans linkedRate_le_one) hs) hΨ h1
 
 /-! ### Pairs of qubits -/
 
@@ -300,40 +293,32 @@ theorem sum_pairs {Q : Type*} [Fintype Q] [DecidableEq Q] (q : Q) (f : Finset Q 
 open scoped Matrix.Norms.L2Operator in
 /-- **The long-range noise of Aharonov, Kitaev and Preskill**, arXiv:quant-ph/0510231. After every
 step of `T` rounds, every pair of qubits `q`, `q'` interacts directly, through a coupling to one
-common environment with the norm `g i q q'` or less (`q' = q` is a term of one qubit). The condition
-is their equation (5): `∑ q', g i q q' ≤ η` for each qubit `q` and each step `i`, where a step has
-the length `t₀ = 1`. If `η ≤ linkedRate ^ 2`, about `10 ^ (-424)`, the state of data and reference
-system changes by at most `4 * linkedBound T L √η` in trace distance. The square root is in their
-theorem as well: one term can cause two faults.
+common environment (`q' = q` is a term of one qubit). The condition is their equation (5): for each
+qubit `q` and at each time, `∑ q', ‖H i {q, q'} t‖ ≤ η`, where a step has the length `t₀ = 1`.
+If `η ≤ linkedRate ^ 2`, about `10 ^ (-424)`, the state of data and reference system changes by at
+most `4 * linkedBound T L √η` in trace distance. The square root is in their theorem as well: one
+term can cause two faults.
 
 **This is their noise model for a measurement-free memory, not an answer to an open question.** They
 prove a threshold for universal computation, with concatenated codes. Here the circuit is a memory
 only, but has no measurement, no classical computation and no hierarchy, only Toom's rule in four
 dimensions. The library has this noise in two dimensions (`power_law_memory`, with a decoder).
 
-*A difference to (5).* `g i q q'` bounds the coupling during the whole step, while (5) is a
-condition at each time. For couplings that are constant during a step it is the same.
-
 *Limits*: those of `hamiltonian_threshold`, but the environment can be correlated with the data. In
 particular the steps are instantaneous, and discarded ancillas do not interact. -/
 theorem long_range_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H)
-    {g : ℕ → Anc L ⊕ Dat L → Anc L ⊕ Dat L → ℝ} {η : ℝ} (hη : η ≤ linkedRate ^ 2)
-    (hn : ∀ i q q', ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H i {q, q'} t‖ ≤ g i q q')
-    (hs : ∀ i q, ∑ q', g i q q' ≤ η)
+    {η : ℝ} (hη : η ≤ linkedRate ^ 2)
+    (hs : ∀ i q, ∀ t ∈ Set.Icc (0 : ℝ) 1, ∑ q', ‖H i {q, q'} t‖ ≤ η)
     (hΨ : ∀ e r, IsCode fun y => Ψ ((y, e), r)) (h1 : star Ψ ⬝ᵥ Ψ = 1) :
     traceDistance (reduced Ψ)
       (output (∅ : Finset (CLoc T L)) (fun _ => manyBodyEvolution T 2 HB H) Ψ) ≤
         4 * linkedBound T L √η := by
-  refine many_body_threshold hL two_pos hN
-    (g := fun i S => sSup ((fun t => ‖H i S t‖) '' Set.Icc 0 1)) (Real.sqrt_nonneg _)
+  refine many_body_threshold hL two_pos hN (Real.sqrt_nonneg _)
     ((Real.sqrt_le_sqrt hη).trans (Real.sqrt_sq (linkThreshold_pos (by norm_num)).le).le)
-    (fun i S t ht => le_csSup (isCompact_Icc.image (hN.continuous i S).norm).bddAbove
-      ⟨t, ht, rfl⟩) (fun i q => ?_) hΨ h1
-  have h0 : 0 ≤ η := (sum_nonneg fun q' _ => (norm_nonneg _).trans
-    (hn i q q' 0 ⟨le_rfl, zero_le_one⟩)).trans (hs i q)
-  rw [Real.sq_sqrt h0, sum_pairs]
-  refine (sum_le_sum fun q' _ => ?_).trans (hs i q)
-  exact csSup_le ⟨_, 0, ⟨le_rfl, zero_le_one⟩, rfl⟩ fun _ ⟨t, ht, h⟩ => h ▸ hn i q q' t ht
+    (fun i q t ht => ?_) hΨ h1
+  have h0 : 0 ≤ η := le_trans (sum_nonneg fun q' _ => norm_nonneg (H i {q, q'} t)) (hs i q t ht)
+  rw [Real.sq_sqrt h0, sum_pairs q fun S => ‖H i S t‖]
+  exact hs i q t ht
 
 /-! ### Power laws -/
 
@@ -429,6 +414,7 @@ theorem power_law_threshold (hL : 8 ≤ L) (hN : IsCoupling HB H) {α lam : ℝ}
     traceDistance (reduced Ψ)
       (output (∅ : Finset (CLoc T L)) (fun _ => manyBodyEvolution T 2 HB H) Ψ) ≤
         4 * linkedBound T L √(1024 * lam * shellSum α) :=
-  long_range_threshold hL hN hs hn (fun _ q => sum_powerLaw_le hα hlam q) hΨ h1
+  long_range_threshold hL hN hs (fun i q t ht =>
+    (sum_le_sum fun q' _ => hn i q q' t ht).trans (sum_powerLaw_le hα hlam q)) hΨ h1
 
 end SweepRule.Unitary

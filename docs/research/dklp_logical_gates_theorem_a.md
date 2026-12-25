@@ -1,6 +1,6 @@
 # Logical gates with Toom's rule: orientation of the Hadamard gate, and Theorem A for CNOT
 
-**Status, 2026-12-25.** Paper only, not refereed, nothing in Lean. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
+**Status, 2026-12-25.** Paper only, nothing in Lean. Parts 1 and 2 are refereed: *correct* (`referee_dklp_theorem_a.md`), and the three requested changes are made. Part 3 is a sketch and not refereed. It follows `dklp_logical_gates_proposal.md` and `dklp_logical_gates_prior_art.md`. `CZ` is dropped. Names in `code` are in `FTQCLean/FT/SweepRule/`.
 
 **Notation.** Faces `c = (v, S)`, `v ∈ (ℤ/L)^4`, `#S = 2`; the centre of `c` is `v + e_S / 2`, `e_S = ∑_{i ∈ S} e_i`. `u = (1, 1, 1, 1)`. `∂` is the boundary (`boundary`). Toom's rule flips `(v, S)` if both edges `(v, {i})`, `i ∈ S`, are marked.
 As in `Unitary/`, a `Z` error on the face `c` is stored at `c`, and an `X` error on the face `c` is stored at `π(c) = (−v, Sᶜ)` (`dualCell`). In both sectors the rule is Toom's rule for the stored chain.
@@ -25,19 +25,22 @@ one into the other.
 
 *Proof.* The new `X` error is on `φ(v, S) = (v + e_S, Sᶜ)` and is stored at `π(φ(v, S)) = (−v − e_S, S)`. ∎
 
-So with the rules of `Unitary/` the direction of the rule, seen from the errors, is reversed by every `H_φ`. **This breaks the proof, and it breaks the rule itself.** In a plane Toom's rule is the majority of a site and two neighbours. If the direction alternates, the composed
+So with the rules of `Unitary/` the direction of the rule, seen from the errors, is reversed by every `H_φ`. **What is proved for the 4D rule is that the proof breaks:** with the reversed direction the excuses are at `w + e_I`, so the progress condition of Lemma 4 fails. That the rule itself fails is shown only for its planar analogue.
+
+*The planar majority automaton* replaces a site by the majority of the site and two neighbours. It is a different system from Toom's rule on 2-chains of the 4D code, so the following is an analogy and not a proof for the 4D rule. If the direction alternates, the composed
 rule is not an eroder. Let `N`, `W` be the two neighbours of the first rule and `−N`, `−W` those of the second. Any two zeros among the site and its two neighbours force a zero. So the sets of zeros that force a zero for the composed rule are the sets
 `(z₁ + A₁) ∪ (z₂ + A₂)`, with `{z₁, z₂}` one of `{0, −N}`, `{0, −W}`, `{−N, −W}` and each of `A₁`, `A₂` one of `{0, N}`, `{0, W}`, `{N, W}`. In all 27 cases the origin is in the convex hull. Either it is in the set, or the set contains two opposite points: `N` and `−N`, `W` and `−W`, or
 `N − W` and `W − N`. So the intersection of the convex hulls contains the origin and is not empty, and by Toom's criterion (as quoted in arXiv:2202.10999) the rule does not erase
-islands. The simulation shows it: with a fixed direction a square, a diamond and two hexagons of radius 4, 8 and 16 disappear in 13 to 65 rounds, with alternating directions none of them does.
+islands. The simulation, also of the planar automaton, shows it: with a fixed direction a square, a diamond and two hexagons of radius 4, 8 and 16 disappear in 13 to 65 rounds, with alternating directions none of them does.
 
 *Remedies with `φ`.*
 1. Both sectors sweep in the direction `+` of the primal lattice, as Ponarovsky does. Then `H_φ` keeps the direction and moves the errors by `u/2`. For one block this is harmless. But blocks with different numbers of `H_φ` are moved by different amounts, and a proof with CNOT
    gates between them has excuses at different displacements, which can cost more height than a round gains. I do not see a proof for arbitrary circuits.
 2. Use `π`.
 
-**Conclusion.** `H` by duality is fine in the form `H_π`, and it is then the simplest gate of all: it exchanges two labels. **The price is geometry:** `π` is a point reflection, so the gate is not local on the torus. It is local if every block is stored folded, with the face `c` next to
-`π(c)`. A point reflection preserves distances, so the checks and Toom's rule stay local in the folded block, and so does a transversal CNOT between two folded blocks. In `Unitary/` the relabelling `dualize` is a change of coordinates and needs no operation. As a gate it does.
+**Conclusion.** `H` by duality is fine in the form `H_π`, and it is then the simplest gate of all: it exchanges two labels. As a map of the torus `π` is a point reflection and moves a face by a distance up to about `L`. **But the standard folded layout of a torus already makes it local.** On centres `π` is `y ↦ 1/2 − y` in every coordinate. Fold each coordinate circle at the two fixed points `1/4` and
+`L/2 + 1/4` of this map. Then `c` and `π(c)` are on the same site, and `H_π` is a Hadamard gate on every qubit and a swap of qubits within each site. The fold does not increase distances, so the checks, Toom's rule and a transversal CNOT between two folded blocks stay local. A torus that is laid out locally in `ℝ^4` needs such a fold anyway, so **`H_π` costs no
+extra geometry**, only the swaps. In `Unitary/` the relabelling `dualize` is a change of coordinates and needs no operation. As a gate it does.
 
 *Logical action.* `H_π` maps `X` checks to `Z` checks and `X` logical operators to `Z` logical operators. On homology the reflection is trivial over `F₂`, so on the 6 logical qubits it is a Hadamard gate on each, with the permutation `S ↔ Sᶜ`. (Not needed below.)
 
@@ -157,7 +160,7 @@ The point is to go to a common set *before* the sum. For the two different sets 
 2. `G_t(j)` is a sum of `E_t(k)` with `k ~_t j`. By Lemma 8, `Trivial U s (G_t(j))`.
 3. Let `X = N_t(j) + correction(…)`, so `E_{t+1}(j) = G_t(j) + X`. Apply `Trivial.step` with `A = U` and `A' = S_{t+1}(j) ⊆ U`. The ends of `∂G_t(j)` are in `⋃_k S_t(k) ⊆ U`. The ends of `∂E_{t+1}(j)` are in `S_{t+1}(j)`.
    *The faces of `X`.* Let `(v, S)` be a face of `X`. If `v` is touched by a fault of the label `j` (`Touched`), then `v` and `v + e_i`, `i ∈ S`, are noise points, so in `F_{t+1}(j) ⊆ U`. If not, `N_t(j)` is 0 at the face, so the rule flips it, and the record at the forward edges of `v` is `∂G_t(j)`. Both edges `(v, {i})`, `i ∈ S`, are marked, so `v` and
-   `v + e_i` are marked for `∂G_t(j)`, and in `⋃_k S_t(k) ⊆ U`. (This is `corners_mem` with `G_t(j)` for the chain before the round.)
+   `v + e_i` are marked for `∂G_t(j)`, and in `⋃_k S_t(k) ⊆ U`. (This is the proof of `corners_mem` with `G_t(j)` for the chain before the round. The Lean statement is only for the chain `errors φ N M t`. For Theorem A it must be restated for an arbitrary chain before the round; its proof allows this.)
    So `Trivial (S_{t+1}(j)) s (E_{t+1}(j))`. ∎
 
 **End of the proof of Theorem A.** At the time `t = T + R`, `R ≥ m`: if some `S_t(j)` had a point, Lemma 6 for the path of one point would give a noise point at a time `> T + R − m ≥ T`. Noise points have times at most `T`. So all `S_{T+R}(j)` are empty, and `∂E_{T+R}(j) = 0`. By Proposition 9 and
@@ -166,7 +169,7 @@ The point is to go to a common set *before* the sum. For the two different sets 
 ### 2.5 Remarks
 
 - **Other gates.** Nothing used that `A_t` comes from CNOT gates, except the classes with at most 2 labels. For `H_π` the label map is a permutation, `A_t(j, k) = 1` for `k = τ(j)`, `τ` an involution. With `j ~_t τ(j)` all lemmas hold as they stand. So **Theorem A holds for layers of CNOT and `H_π`**, on disjoint blocks. For classes with at most `w`
-  labels, replace `14` by a constant that grows with `w`. With `H_φ` Lemma 4 fails in the progress condition, as Part 1 explains.
+  labels, replace `14` by a constant that grows with `w`. With `H_φ` Lemma 4 fails in the progress condition (Part 1).
 - **What the statement means.** `E_t(j)` is the deviation from the ideal circuit. That a transversal CNOT is a logical CNOT on each of the 6 pairs of logical qubits is standard and not part of the theorem.
 - **Constants.** `p₀` is about `10^(−228 000)`, against `10^(−207 000)` for one label. The method of linked sets (`Unitary/Linked.lean`) would give a better one, for blocks on a lattice with gates between neighbours.
 
@@ -187,7 +190,7 @@ I read his Sections 4.5, 4.6 and 5.1, and 5.2 to Definition 5.25. I did not chec
 
 ### 2.7 Lean
 
-`System`, `Explains`, `reg_cluster` and `exists_cover_path` are stated for any type of points and any graph, so `ℤ^4 × Λ` can be used. `Trivial.step` and `exists_excuses` are for arbitrary chains. To be done again with labels: `Lift.lean` (299 lines), `Window.lean` (198), `Probability.lean` (231), `Threshold.lean` (284). `Lift` and `Window` are written for the graph
+`System`, `Explains`, `reg_cluster` and `exists_cover_path` are stated for any type of points and any graph, so `ℤ^4 × Λ` can be used. `Trivial.step` and `exists_excuses` are for arbitrary chains; `corners_mem` must be restated for an arbitrary chain before the round. To be done again with labels: `Lift.lean` (299 lines), `Window.lean` (198), `Probability.lean` (231), `Threshold.lean` (284). `Lift` and `Window` are written for the graph
 `nearGraph d` on `ℤ^d`, not for a general one.
 
 | Part | Lines |
@@ -203,6 +206,8 @@ My estimates have been too low before; a limit of 1000 is realistic. An alternat
 
 ### 2.8 Points for the referee
 
+All four were checked and found right; for point 4 see the restriction to the planar automaton in Part 1.
+
 1. Lemma 5, the links at the time `t + 1`, and the count of neighbours.
 2. Lemma 6: that a piece of the walk on the torus, with labels, still has different noise points.
 3. Lemma 8 and step 3 of Proposition 9.
@@ -210,7 +215,7 @@ My estimates have been too low before; a limit of 1000 is realistic. An alternat
 
 ## Part 3. Sketch of Theorem B
 
-**A sketch, not a proof.** Written before the referee's verdict on Part 2. No check by computer.
+**A sketch, not a proof.** Written before the referee's verdict on Part 2, and not refereed. No check by computer.
 
 ### 3.1 The circuit
 
