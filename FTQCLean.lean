@@ -725,11 +725,13 @@ import FTQCLean.FT.Counting.ToricReadoutThreshold
 import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerCircuit.Circuit
+import FTQCLean.FT.FowlerCircuit.ErrorProjection
 import FTQCLean.FT.FowlerCircuit.LinkRates
 import FTQCLean.FT.FowlerCircuit.Links
 import FTQCLean.FT.FowlerCircuit.OutputLaw
 import FTQCLean.FT.FowlerCircuit.Rates
 import FTQCLean.FT.FowlerCircuit.Threshold
+import FTQCLean.FT.FowlerCircuit.UnitWeight
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateDensity.Criterion
@@ -1126,6 +1128,7 @@ import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Crypto.Authentication
 import FTQCLean.Crypto.QKD
 import FTQCLean.Crypto.SecretSharing
+import FTQCLean.Crypto.MixedSharing
 import FTQCLean.FT.DynamicalDecoupling
 import FTQCLean.FT.ErrorMitigation
 import FTQCLean.FT.FrameGadgets
@@ -1566,6 +1569,7 @@ import FTQCLean.Quantum.Channel.NearIdentity
 import FTQCLean.Quantum.Channel.StabilizerCapacity
 import FTQCLean.Crypto.BB84Transcript
 import FTQCLean.Crypto.MultipartyFourier
+import FTQCLean.Crypto.DegreeReduction
 import FTQCLean.Crypto.VerifiableSharingDecoding
 import FTQCLean.FT.CompilingEmbedded
 import FTQCLean.FT.Tower.AdaptiveLocal

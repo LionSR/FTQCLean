@@ -32,7 +32,8 @@ any logical state to the encoding of the output state (`circuit_mul_encoder`,
 `circuit_mulVec_encoder`): the sharing is preserved.
 
 The Fourier transform maps the polynomial code of degree less than `k` to the code of the dual
-degree; Crépeau-Gottesman-Smith handle it by a degree-reduction step, which is not formalized here.
+degree; Crépeau-Gottesman-Smith handle it by a degree-reduction step, which is in
+`FTQCLean.Crypto.DegreeReduction`.
 The quadratic phase gate needs no degree reduction: it is transversal once `n ≥ 2k - 1`
 (`transversalQuad_mul_encoder` in `FTQCLean.Crypto.MultipartyMagic`), which module also treats
 non-Clifford gates by magic-state injection on the shares.
