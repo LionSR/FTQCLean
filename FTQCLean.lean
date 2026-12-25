@@ -1227,6 +1227,7 @@ import FTQCLean.FT.LatticeSurgeryXX
 import FTQCLean.FT.MalignantCounts
 import FTQCLean.FT.VerifiedCSSPrep
 import FTQCLean.Codes.Quantum.ToricHamiltonian
+import FTQCLean.Codes.Quantum.ToricMLThreshold
 import FTQCLean.Codes.Quantum.ToricNishimori
 import FTQCLean.Classical.Viterbi
 import FTQCLean.Clifford.Matrix.LogicalMeasurement
