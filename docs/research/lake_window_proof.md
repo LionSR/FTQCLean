@@ -636,7 +636,7 @@ step and positions of period 2.
 | 3 | none | ≤ 14 | 16384 | 0 | 0 | 11 (the full run) |
 | 2 | s = 6, R = 4 | 12 | 4096 | 37 | 0 | 16 (the full run) |
 | 2 | s = 10, R = 8 | 12 | 4096 | 0 | 0 | 24 (the full run) |
-| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | see below |
+| 3 | s = 8, R = 6 | 12 | 4096 | 0 | 0 | 16 (101111111110) |
 | 3 | s = 16, R = 12 | 12 | 4096 | 0 | 0 | 9 (the far runs alone; no centre set is slower) |
 
 **The 37 P2 events are ghost transients, not lock seeds.** Example 111001111010 (v = 2, s = 6,
@@ -660,3 +660,51 @@ A candidate invariant, **not proved**:
   age is < its value / v, and the next one would need a ghost at least v + 1 farther, which does
   not exist once the ghost has expired".
 - This is the target for a proof of S.
+
+## 9. Reconciliation with `lake_nl.md` (cubic-barrier) and the single remaining gate
+
+`lake_nl.md` (claude/cubic-barrier-lean, merged by the coordinator) supersedes parts of §5 and §7:
+- **Lemma NL (§5) is false.** There are explicit strict double leaks (v = 4: `1110000111100110`,
+  t = 1, x = 7) and exhaustive counts on 22 edges, all early (t ≤ 4). My `dleak.py` missed them
+  because of its t·v ≥ max(d) filter and its distance proxy for "own".
+- **Lemma 1′ (§5) with t₀′ = τ + W/(v−2) is false** (v = 6, W = 29, τ = 3, t = 11).
+- **Lemma R** reduces every late missing fresh reading to an *X-event*: the frontier anyon moving
+  outward with both readings old. X-events alternate sides along ping-pong chains.
+
+**Notation map:**
+
+| This file | `lake_nl.md` |
+|---|---|
+| old / fresh | old = 0 or > (t−τ+1)v |
+| extreme-anyon lock, Lemma S, period-2 away-moves | X-events and ping-pong chains |
+| the needed bound | **XB(κ)**: X-events only at u − τ < κW/(v−1) |
+| "entering" invariant | a bound on the first link of a chain |
+
+The single gate is **XB**. Given XB, Lemma 1″ holds from t₀″ = τ + (1 + κ(v+1)/(v−1))W/(v−1),
+and erosion from history-consistent fields follows with explicit constants. λτ: along a chain the
+pre-τ excess c of the old readings strictly decreases. Since c ≤ (τ+1)v, the naive bound depends
+on τ. The data show no τ-dependence.
+
+**My measurements on the same quantity** (`reach2.py`, κ as in `xev.py`, validated: κ = 1.154 on
+the HC lock example, equal to `xev.py`):
+
+| Width w | Result |
+|---|---|
+| ≤ 16 (exhaustive, v ∈ {3, 4, 6}) | κ = 0 (no X-event with ratio > 0 occurs); LOCK = 0, P2 = 0 |
+| 18, 20 | running |
+
+cubic-barrier's maxima κ ≈ 1.05–1.17 come from 22 edges and hill-climbing.
+
+**Chain excess on the HC lock example** (`chain_c.py`, v = 4, τ = 2, W = 13):
+
+| X-event | t = 2 | t = 2 | t = 4 | t = 5 | t = 7 |
+|---|---|---|---|---|---|
+| Side | L | R | R | L | L |
+| (c_out, c_in) | (5, 10) | (10, 11) | (9, 10) | (9, 10) | (5, 9) |
+
+The excess is of order W and decreases by as little as 1 per link, so "c strictly decreases" alone
+bounds a chain only by ≈ W links.
+
+**Window family: does a chain delay the decoder?** No. At finite v ∈ {3, 6, 11, 12, 20} and
+levels l ≤ 12, the decoding time equals the speed-∞ time exactly (§1 numerics: 17302 at l = 12).
+Hence no ping-pong chain in the window family delays decoding at all at these sizes.
