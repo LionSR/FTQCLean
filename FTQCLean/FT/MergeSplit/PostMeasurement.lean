@@ -29,6 +29,8 @@ other basis.
 `Joint.lean` bounds output laws of experiments that end with a measurement of all data qubits. The
 bound here is for the state, so it holds for every later measurement of the logical qubits,
 also of `Y`-type operators. No independence of the errors of the two sectors is assumed.
+`LogicalExpectation.lean` shows that the state of the two logical qubits has the expectations of all
+logical Pauli operators that commute with `Z₁ Z₂`, and `Input.lean` constructs an input.
 
 ## What is not proved
 
