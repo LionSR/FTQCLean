@@ -1435,7 +1435,13 @@ and none of this has been refereed.
   measurement-free error correction at level `k` only every `m_k = k²` steps; depth overhead
   `∏(1 + r/k²) < ∞`, and `L_k ≥ 2L_{k−1} − 2k² − O(log k)` still gives doubly exponential
   suppression. Closest known: Anshu et al. 2612.27326 (QNC⁰ only). Open: the full ExRec analysis
-  for long windows (five points listed).
+  for long windows (five points listed). Independent prior-art check (`abin_prior_art.md`): the
+  reduction is ABIN's own remark (§§1, 7 ask verbatim for "a constant blow-up in depth"), so not
+  new; Aharonov–Ben-Or (quant-ph/9906129) **conjecture the answer is negative** ("whether it is
+  possible to reduce the time cost to a constant ... We conjecture that the answer is negative"),
+  so a proof of the sparse schedule would refute a published conjecture; Gottesman (1310.2984
+  §8) has constant time overhead with measurements and free classical decoding; no sparse
+  cross-level schedule found in the literature.
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:
