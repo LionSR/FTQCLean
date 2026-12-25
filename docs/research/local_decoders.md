@@ -11,6 +11,7 @@ Status lines at the end say what is proved in Lean.
 | same, Prop. in the same section | | `Ω((log L)^{1/D})` for i.i.d. noise, any local automaton | "we conjecture that log(L) is the best one can do for i.i.d noise with a local decoder" |
 | Lake, arXiv:2510.08056; Balasubramanian–Davydova–Lake, arXiv:2412.19803; Selub–Bhardwaj–Lake, arXiv:2609.11457 | `(p/p_c)^Ω(L^β)`, `β` unspecified | | noisy measurements, real time |
 | Yoshida–Lake–Yamasaki, arXiv:2602.20238 | `(p/p_th)^Ω(d^{η/log log d})` | | union-find, not local |
+| Paletta, arXiv:2603.02328 | numerical: effective distance close to `(d+1)/2` for `d ≲ 30`, pseudothreshold about `0.68 %` | constant update time, real time | no theorem; one uniform rule on the 2D toric code; see Statement 12 |
 | Chan–Benjamin, arXiv:2305.18534 (Actis) | none proved | `O(d³)` worst case, mean by simulation | strictly local union-find, same parity scheme as below |
 
 ## Statement 1 (lower bound; Lake's conjecture)
@@ -72,10 +73,270 @@ window of radius `6R` with `3R` rounds of union-find growth, `R = 3D (log₂ L +
 * So the windows suffice except with probability `L^D r^R`. The naive bound for the radius,
   rounds times cluster size, would give only `log² L`.
 
+## Statement 4 (a memory in real time, with measurement errors)
+
+Phenomenological local stochastic noise on `(ℤ/L)^D` for `T + 1` rounds; `N = (T+1) L^D`.
+
+* *Pipelining.* On the space-time graph the vertex `(x, s)` carries out step `n` of the automaton in the
+  round `s + 2n`. Then its neighbours, also the one in the later layer `s + 1`, have finished step
+  `n - 1`. So a site needs three registers per step, receives one outcome per round and makes one
+  update of each step per round. The output is exactly that of the automaton on the whole space-time
+  graph, with latency `2A`, `A = (3R+5)(3R+1)`. No windows have to be glued.
+* Failure is at most `N (r^L + r^(R+1))` for every local stochastic noise of rate `p ≤ q^6`,
+  `r = 8 e (D+1) q ≤ 1/2`, with `3 (A+1) (8D + 13 + 2 log₂ N) + 1` bits per site.
+* `R = ⌈log₂ N⌉ + k` gives `N 2^(-L) + 2^(-k)`; `R = L` gives `N exp(-Ω(L))` with latency `O(L²)`.
+* In the window model latency `6R` and radius `6R` suffice (rate `p ≤ q^10`).
+
+A parameter `R = O(log N)` does **not** give `exp(-Ω(L))` here: the bound has the term `N r^(R+1)`.
+Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `exp(-c L^β)`, `β > 0`
+unspecified, with polylogarithmic and smaller memory. Whether exactly `exp(-Ω(L))` is possible
+with polylogarithmic memory is open; Statement 11 has every exponent `β < 1`.
+
+## Statement 5 (reaction time of logical measurements)
+
+A block is read out qubit by qubit: `b = c + z`, `c` a uniformly random cycle, the logical outcome is
+the winding number of `c`, and `z` are independent errors of rate `p`; `D ≥ 2`.
+
+* *Communication.* If the announcement depends on a ball of radius `t`, `2t + 2 ≤ L`, it is wrong with
+  probability exactly `1/2`, also without noise: a straight loop avoids the ball.
+* *Decoding.* Let parities be free: the announcement is any sum modulo 2 of functions of balls of
+  radius `t`. For `t ≤ c log L` it is wrong with probability at least `(1 - exp(-√L))/2`. Proof: take
+  `K ~ L/t` parallel rings and average over their logical bits. On one ring a sum `F` of local
+  functions that is right for `y` and for `y + 1` changes under the flip of all bits, so (by
+  inclusion–exclusion) under the flip of one or two neighbouring blocks. Hence the error on one ring
+  is at least `η = (λ/2)^(8w)/4`, `w = 2t+1`, *independently of the length of the ring*. Rings are
+  independent given the other bits, so the correlation is at most `(1-η)^K`.
+* *Upper bound.* For `n` adaptive logical measurements windows of radius `6R` give all outcomes right
+  except with probability `n (T+1) L^D (r^L + r^(R+1))`. This is a union bound over Statement 4.
+
+So with free parities the reaction time is `Θ(log L)`, also for `n` polynomial in `L` and error
+`1/poly(L)`, set by decoding (`reaction_time_theta` states both sides in one theorem); with nearest-neighbour signals it is at least `(L-2)/2`, set by communication.
+
+## Statement 6 (latency and failure probability)
+
+For every machine with nearest-neighbour signals, whatever its memory, whose corrections are complete
+`ℓ` rounds after the last measurement: failure at least `λ^(2ℓ+3)/2`. With Statement 4 the failure
+probability for latency `ℓ` is `exp(-Θ(min(ℓ, L)))` up to the factor `N`, for small `p`. So
+`exp(-Ω(L))` with polylogarithmic latency is impossible. For the memory see Statement 8.
+
+## Statement 7 (mean time `O(log L · log log L)` with `O(log L)` bits)
+
+The automaton of Statement 2 finds the parities of all clusters after every round of growth. With
+*doubling growth* the parities are found only at the beginning of the stages `j = 0, 1, …`, and the
+stage `j` has `2^j` rounds of growth, in which a cluster grows as long as it contains a cluster that
+was odd at the beginning of the stage.
+
+* Clusters may be even and still grow, up to the end of the stage. Accounting: let `k_j` be the
+  number of odd clusters (inside a connected set) at the start of the stage `j`, and `u_j` the number
+  of them that take part in no merger. Then `3 k_{j+1} ≤ k_j + 2 u_j` and `Σ 2^j u_j ≤ 2 #faults`, so
+  `Σ 2^j k_j ≤ 14 #faults`. The growth paths have total length at most a constant times `#faults`.
+* So failure is still `exp(-Ω(d))` for every local stochastic noise, and a cluster that is odd at
+  the stage `j` needs at least `2^j / 14` faults. For parameter `R` there are `log₂ R + O(1)` stages.
+* All rounds of a stage are done by a single wave of `R` steps, with a counter at every site: an edge
+  is grown if its end has distance less than `2^j` from an odd cluster, where grown edges have length
+  `0`. So a stage takes `4R + 6` steps, and the first epoch `O(R log R)`.
+* Rate `p ≤ q^58` (a crude count), no open vertices, a common clock.
+
+A related result: Yoshida–Lake–Yamasaki, arXiv:2602.20238, bound the mean *parallel* time of
+union-find with nonlocal communication. Here signals travel one site per step.
+
+Simulation (ring, `L = 4, …, 24`, all errors): the least weight of an uncorrectable error grows
+linearly, `L / weight` between 2 and 3.
+
+## Statement 8 (small memory in real time)
+
+Phenomenological local stochastic noise of rate `p = exp(-A)`, `A ≥ 2040 (D+1)`, on `(ℤ/L)^D` with
+`T + 1` rounds. `K = 40 (D+1) 3^(D+1)`.
+
+* *One level.* A local decoder with parameter `R` reads the syndrome within distance `6R`. Call a
+  vertex bad if a connected set of more than `R` edges has one tenth of its edges among the faults
+  within distance `7R + 1` of the vertex. The residual error is a sum of cycles of radius `R` and of a
+  vector on edges between bad vertices. Badness is decided locally, so on blocks of side
+  `b = 14R + 3` the residual is again local stochastic, with rate `exp(-A R / K)`.
+* So the product of the exponent of the rate and the side of the torus loses only the factor `17 K`
+  per level. With `m` levels, for every `R_j ≥ K`, the failure probability is at most
+  `2 (T+1) L^D exp(-A L / (20 (17K)^m))`.
+* *Memory.* The level on blocks of side `B` stores `O(R_j)` bits per block, that is `O(R_j / B^D)` per
+  site. With `R_j = R B^D` every level costs `31 R` bits per site, and the sides grow doubly
+  exponentially. So `m` levels need `31 (m+1) R` bits per site, `R ≤ L^(1/(D+1)^m)`, with latency
+  less than `7L`.
+* Hence `exp(-Ω(L))` with `O(L^ε)` bits per site for every `ε > 0`, and `exp(-A L / (20 (log₂ L)^a))`
+  with `O(log log L)` bits per site.
+
+What is counted: the logarithm of the number of states of the whole decoder. The memory of a block is
+shared by its sites; computation and communication in one round are not bounded, and there is a clock.
+So this is a statement about the information that has to be kept, not a cellular automaton. The sides
+`L` are of a special form.
+
+Known hierarchical decoders (Harrington; Duclos-Cianci and Poulin, arXiv:1006.1362, arXiv:1304.6100;
+Bravyi and Haah, arXiv:1112.3252) lose a constant factor at each of `~log L` levels, which gives
+`exp(-L^β)`, `β < 1`. The difference here is that the ratio of the sides grows from level to level, so
+that `O(log log L)` levels suffice.
+
+## Statement 9 (Statement 8 with nearest-neighbour signals and memory counted at every site)
+
+A machine with a processor on every site of `(ℤ/L)^D`: in every round it receives one outcome and reads
+the states of the adjacent sites. The decoder is that of Statement 8, so the bound for the failure
+probability is the same.
+
+* *Flooding.* Every site keeps the syndrome bits of the sites `x + k`, `|k i| ≤ 2b`, for the last
+  `O(D b)` rounds, each with the delay `Σ |k i|`. The new content follows from the contents of the
+  neighbours. So everything a level needs from the level below is computed at one site.
+* *Simulation of the blocks.* The state of a block after `k` steps is computed at its corner and
+  passed on from site to site; every site holds the states of the `3^D` nearest blocks, each with a
+  delay equal to the distance of the corner. A step for blocks takes `b` rounds, exactly the time a
+  signal needs from one corner to the next.
+* *Result.* For `L = (14R+3)^m R`, `R ≥ K`: at most `C_D (m+1) 3^(D m) R^(D+1) + 1` bits on every
+  site, latency less than `(14D+11) L`, failure at most `2 (T+1) L^D exp(-A L / (20 (17K)^m))`.
+* So `exp(-Ω(L))` with `O(L^(1/a))` bits on every site, for every `a`; and with `s ~ √(log L)`,
+  `exp(-A L / 2^(C s))` with `2^(C s)` bits, both `L^(1 - o(1))` and `L^(o(1))`.
+
+The memory of a block is not shared by its sites here, so the bound is weaker than the average `O(log log
+L)` of Statement 8. For the cost of the update see Statement 10.
+
+No lower bound for the memory that grows with `L` is known to us. Statement 8 excludes one that grows faster
+than `log log L` for the average memory if the exponent may lose a polylogarithmic factor.
+
+## Statement 10 (few gates for every site and round)
+
+The machine of Statement 9 with an explicit update rule. The state of a site is given by `β` bits, and a
+Boolean circuit of fan-in two computes the new bits of the site and its corrections from the
+outcome, its bits and the bits of the adjacent sites.
+
+* Flooding and relaying need no gates. Gates are needed at the corner of a block, once in `b` rounds:
+  the local decoder in a window, the parity of the block, and the step of the machine for blocks.
+* *Union-find in a window* with `N` vertices: path tables of length up to `N` for the grown edges give
+  the clusters and their parities in every round, and at the end the roots, the distances to them,
+  the forest and the subtree parities. The growth stays within distance `t` of the defects after `t`
+  rounds. So the size is a polynomial in `R`.
+* *Result.* At most `C(D, m) R^c` gates for every site and round, with an exponent `c` that depends on
+  `D` only. So for every `a ≥ 1`: failure `2 (T+1) L^D exp(-c' A L)` with `O(L^(1/a))` bits and
+  `O(L^(1/a))` gates for every site and round.
+
+The circuits depend on the site and on the round, and no uniformity is claimed. The gates have no
+errors. The exponent `c` is large.
+
+## Statement 11 (polylogarithmic memory and gates at every site)
+
+In the machines of Statements 9 and 10 every site relays the whole states of the nearest blocks, which
+costs a factor `3^D` per level. It is enough to relay, for every direction, the message that a block
+sends to its neighbour in this direction, and the corrections of the nearest blocks (`D` bits each).
+The message of a site in turn contains only one of the relayed messages. So the length of a message
+grows linearly with the number `m` of levels, the memory of a site quadratically, and the number of
+gates linearly.
+
+Take all parameters equal to `R = (17K)^a`, a constant, and `m ~ log L`. The loss `(17K)^m` in the
+exponent is then at most `L^(1/a)`. *Result.* For every `a ≥ 1` there is `C`: at most `C (log₂ L)²` bits
+on every site, at most `C log₂ L` gates for every site and round, latency less than `(14D+11) L`, and
+failure at most `2 (T+1) L^D exp(-A L^(1-1/a) / 20)`.
+
+So the exponent `β` in `exp(-c L^β)` can be any number below `1` with polylogarithmic local memory and
+local computation. Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have an
+unspecified `β > 0`, for simpler and uniform machines. Here `C` grows with `a`, the circuits depend
+on the site and the round, there is a common clock, and the threshold is far below practical rates.
+
+## Statement 12 (no common clock, one rule for all sites)
+
+Marching soldiers (Berman–Simon, STOC 1988; used for local decoders in arXiv:2510.08056 and
+arXiv:2609.11457): a site makes its next round only if no neighbour is behind it, and it keeps its
+last two states and its own counter. Then the state of a site after `n` of its own rounds is that
+of the synchronous machine after `n` rounds, for every order of activation. If every site is
+activated at least once in every `P` consecutive events, `N` rounds take at most `N P` events.
+
+*Noise.* Between two events of the ends of an edge, the numbers of rounds of the two ends are
+constant and differ by at most one. This gives stages: for every edge and round one stage with
+equal numbers, one stage for each end that is ahead. The noise is local stochastic of rate
+`exp(-A)` on the errors in these stages and on the wrong outcomes. An error while one end is ahead
+is seen by the two ends in different rounds; it is equivalent to a data error and a measurement
+error of the synchronous run. So one fault causes at most two faults of the synchronous run, and
+each of these has at most `2D+3` causes. The rate becomes `(2D+3) exp(-A/2)`.
+
+*Result.* For every `a ≥ 1` there is `C` such that for arbitrarily large `L` and `T` there is a
+machine with at most `C (log₂ L)²` bits for a state, such that for every order of activation in
+which all sites finish the memory fails with probability at most
+`2 (T+1) L^D exp(-A L^(1-1/a) / 80)`, `A ≥ 8160 (D+1)`. All sites use the same function at all
+events. The local state contains the position, the counter and two states of the machine.
+
+*Limits.* The order of activation is fixed before the faults are drawn. Events are serial. The
+counters grow with `log T`. The gate bound of Statement 11 is not claimed for the function used by
+all sites. The final outcomes are correct, and there is no error on an edge after one of its ends
+has made round `T`. Only the rule is the same at all sites; the initial states contain the
+positions.
+
+## Statement 13 (what invariance under translations excludes)
+
+Let `L = 2m` be even, and let the initial states, the rule and the corrections of a machine be
+invariant under translations; the rule may depend on the round, and memory, computation and latency
+are unbounded. Then the machine fails for the straight chain of `m` errors in the first round with
+correct outcomes. The syndrome of the chain, two defects at distance `m`, is invariant under the
+translation by `m`, so the total correction is invariant, and it crosses two planes at distance `m`
+equally often. If no syndrome were left, the parity of the crossings of errors and corrections
+together would be the same for all planes; but the chain crosses one of two such planes once and
+the other never.
+
+So an invariant deterministic machine on an even torus cannot always reach a state without
+syndrome, as the decoders of Statements 9–12 do. This is not an obstruction to a failure
+probability `exp(-Ω(L))`, because the error has weight `L/2`. For smaller errors, the blocks of
+Statements 9–11 break the invariance through their positions. Statement 14 has an invariant machine
+with exponent `1`, but with a memory polynomial in `L`.
+
+*Comparison with Paletta, arXiv:2603.02328.* That paper has one processor for every check of the 2D
+toric code, a synchronous rule invariant under translations (signals and anti-signals in four
+directions and stacks), phenomenological noise with independent errors and equal rates for data and
+outcomes, and global matching after the last, perfect round. The stacks need `O(log d)` bits, and
+stacks of height at most 3 suffice in the simulations up to `d ≈ 30`. The evidence is numerical:
+pseudothreshold about `0.68 %` and effective distance close to `(d+1)/2`. The paper leaves open
+whether the pseudothreshold is a threshold, and it does not treat asynchronous updates, which it
+expects to work. Statements 11 and 12 are theorems for every local stochastic noise and every
+dimension, with any exponent below `1`, `O((log L)²)` bits (Statement 11) and no global matching.
+But their machines depend on positions and rounds, and their threshold is far below practical
+rates. Neither result implies the other.
+
+*Memory.* We have no lower bound on the memory of a site that grows with `L`.
+
+## Statement 14 (a translation-invariant memory with exponent 1)
+
+*Machine.* One initial state, one rule and one output function for all sites and all rounds. The
+rule sees the outcome of the site, its state and the states of its `2D` neighbours; it does not see
+a position or the number of the round (`InvariantMachine`).
+
+*Decoder.* The growth of the union-find decoder commutes with translations; only the choice of a
+correction in a grown cluster does not. Choose it once for every orbit of clusters with their
+syndromes. This is consistent if no translation fixes the cluster. A cluster fixed by `g ≠ 0`
+contains `v + k g` for all `k`, so it has diameter at least `L/3`, and then there is a dense
+connected set of faults of that size. The correction at an edge depends on the syndrome within
+distance `6R`, as in Statement 3. Every site keeps the recent changes of the outcomes around it by
+relative position and age, and applies the decoder to its own window.
+
+*Result.* Let `1 ≤ R`, `3R < L`. There is one machine such that for every number `T` of rounds and
+all local stochastic noise of rate `exp(-A)`, `A ≥ 960 (D+1)`, on errors and outcomes the memory
+fails with probability at most `(T+1) L^D exp(-A (R+1) / 20)`. It has `(12R+1)^D (6(D+2)R+1) + 1`
+bits for every site and latency `6(D+2)R`. With `R = ⌊(L-1)/3⌋` the failure probability is at most
+`(T+1) L^D exp(-A L / 60)`: exponent `β = 1`, with `O(L^(D+1))` bits.
+
+*Comparison.* Selub–Bhardwaj–Lake (arXiv:2609.11457) have translation-invariant decoders with
+`exp(-c L^β)`, `β > 0` unspecified, and much smaller memory. Here `β` is explicit and as large as
+possible, but `exp(-Ω(L^b))` costs `O(L^(b(D+1)))` bits. So neither result implies the other. With
+`R` of order `(log L)²` the memory is polylogarithmic and the failure probability is smaller than
+every power of `1/L`, but not of the form `exp(-c L^β)`.
+
+*Limits.* The computation in one round is not bounded, and the output function is obtained by a
+choice, not by an explicit circuit. All sites update together, although no site knows the time; the
+simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
+of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
+full invariance is not proved. A window that stores only a list of the defects left by a first
+decoder of radius `polylog L` is not enough: one cluster of `polylog L` faults can leave more defects
+than the list holds. The blocks of Statements 9–11 solve this by coarse-graining, and an invariant
+substitute for the blocks is missing.
+
 ## Not covered
 
-Noisy measurements in real time; an automaton with `O(log L)` bits and mean time `o(log² L)`;
-optimized constants; Lake's conjecture `η = 1` for his own message-passing decoder.
+An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
+circuits; exactly `exp(-Ω(L))` with polylogarithmic
+memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
+faults; invariant machines with polylogarithmic memory and an explicit
+exponent (Statement 14); memory lower bounds; optimized constants;
+Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
 
@@ -90,3 +351,44 @@ optimized constants; Lake's conjecture `η = 1` for his own message-passing deco
 * Statement 3: proved. `FTQCLean/Binary/UnionFindWitnessMulti.lean`,
   `FTQCLean/FT/Counting/UnionFindLocality.lean`, `FTQCLean/FT/LocalDecoderTorusOptimal.lean`
   (`windowed_isLocal`, `windowed_bounds`, `theta_log`).
+* Statement 4: proved. `FTQCLean/FT/Pipeline.lean` (`pipeline_read`),
+  `FTQCLean/Binary/UnionFindAutomatonRule.lean`, `FTQCLean/FT/LocalMemory.lean`
+  (`prob_memory_fail_le`, `correction_congr`, `card_site_le`), `FTQCLean/FT/LocalMemoryWindow.lean`
+  (`prob_memory_fail_log_le`, `prob_window_memory_fail_le`).
+* Statement 5: proved. `FTQCLean/FT/RingParity.lean`, `FTQCLean/FT/ParityReadout.lean`,
+  `FTQCLean/FT/ReactionTime.lean` (`errorProb_eq_half_of_ball`, `errorProb_ge`,
+  `exists_errorProb_ge_of_le_log`), `FTQCLean/FT/ReactionTimeUpper.lean` (`prob_transcript_ne_le`,
+  `prob_transcript_ne_log_le`).
+* Statement 6: proved. `FTQCLean/FT/LocalMemoryLower.lean` (`prob_stream_valid_le`,
+  `prob_stream_not_valid_ge`).
+* Statement 5 in one theorem: proved. `FTQCLean/FT/ReactionTimeTheta.lean` (`reaction_time_theta`).
+* Statement 7: proved. `FTQCLean/Binary/DoublingGrowth.lean` (`sum_stage_le`),
+  `FTQCLean/FT/Counting/DoublingWitness.lean`, `FTQCLean/FT/Counting/DoublingPath.lean`,
+  `FTQCLean/FT/Counting/DoublingAutomaton.lean` (`run_out_early`, `run_out_final`, `run_same`),
+  `FTQCLean/FT/Counting/DoublingTail.lean`, `FTQCLean/FT/LocalDecoderTorusDoubling.lean`
+  (`doublingDecoder_isLocal`, `doublingDecoder_memory`, `doublingDecoder_bounds`).
+* Statement 8: proved. `FTQCLean/FT/Counting/LocalResidual.lean` (`exists_residual`),
+  `FTQCLean/FT/Counting/SeparatedBad.lean`, `FTQCLean/Binary/CoarseGraph.lean`,
+  `FTQCLean/FT/SpaceTimeCoarse.lean`, `FTQCLean/FT/CoarseNoise.lean` (`isLocalStochastic_coarse`),
+  `FTQCLean/FT/HierarchicalDecoder.lean`, `FTQCLean/FT/HierarchicalTail.lean` (`suppresses_hier`),
+  `FTQCLean/FT/StreamingDecoder.lean` (`composeStream_computes`), `FTQCLean/FT/SmallMemory.lean`
+  (`small_memory`, `loglog_memory`).
+* Statement 9: proved. `FTQCLean/FT/FloodRegister.lean` (`flood_succ`), `FTQCLean/FT/SiteDecoder.lean`
+  (`composeState_succ`, `composeSite_computes`), `FTQCLean/FT/SiteMemory.lean` (`site_memory`,
+  `site_memory_root`, `site_memory_subpolynomial`).
+* Statement 10: proved. `FTQCLean/Binary/GateCost.lean` (`Cost`),
+  `FTQCLean/Binary/UnionFindGates.lean` (`cost_corrAt`), `FTQCLean/FT/LocalGates.lean`,
+  `FTQCLean/FT/GateDecoder.lean` (`gateCompose`), `FTQCLean/FT/GateMemory.lean` (`gate_memory`,
+  `gate_memory_root`).
+* Statement 11: proved. `FTQCLean/FT/MessageDecoder.lean` (`msgState_step`, `msgOut_computes`),
+  `FTQCLean/FT/MessageCost.lean` (`msgCompose`), `FTQCLean/FT/PolylogMemory.lean`
+  (`polylog_memory`).
+* Statement 12: proved. `FTQCLean/FT/AsyncMachine.lean` (`asyncRun_eq`, `le_count`, `sum_applied`),
+  `FTQCLean/FT/AsyncNoise.lean` (`outcome_of_events`, `outcome_toFault`, `isLocalStochastic_toFault`),
+  `FTQCLean/FT/AsyncMemory.lean` (`asyncFails_iff`, `count_eq_of_fair`, `async_memory`).
+* Statement 13: proved. `FTQCLean/FT/UniformMachine.lean` (`uniform_fails`, `card_halfChain_le`).
+* Statement 14: proved. `FTQCLean/Binary/EquivariantUnionFind.lean` (`eqCorr_shift`, `eqCorr_congr`,
+  `relBd_eqCorr`), `FTQCLean/FT/InvariantDecoder.lean` (`free_of_near`, `timeSum_mem_of_sparse`),
+  `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
+  `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
+  `invariant_memory_linear`).

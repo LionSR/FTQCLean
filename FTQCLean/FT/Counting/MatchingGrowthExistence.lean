@@ -16,10 +16,9 @@ exists, for every syndrome, so the theorems about growth states are not vacuous.
 The state at time `τ` is a maximum-weight matching in disguise. Let `t u` be the smaller of `τ` and
 the distance of the defect `u` to the open vertices. Give the pair `u, v` of defects the weight
 `t u + t v - dist(u, v)`, and take an optimal matching and optimal dual variables `x, z` with odd
-sets (`Edmonds.exists_optimal_dual`). A defect then has radius `t u - x u`, and the dual variable
-of a
-blossom is half its weight. An uncovered defect has `x u = 0`, hence radius `t u`: it is matched to
-the boundary if this is its distance to the boundary, and is unmatched at radius `τ` otherwise.
+sets (`Edmonds.exists_optimal_dual`). A defect then has radius `t u - x u`, and the dual variable of
+a blossom is half its weight. An uncovered defect has `x u = 0`, hence radius `t u`: it is matched
+to the boundary if this is its distance to the boundary, and is unmatched at radius `τ` otherwise.
 
 ## Main result
 
