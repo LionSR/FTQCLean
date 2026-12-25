@@ -1201,6 +1201,7 @@ import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.CausalInstrument
 import FTQCLean.FT.CausalProduct
 import FTQCLean.FT.ProductState
 import FTQCLean.FT.EncodedDistillation
@@ -1257,6 +1258,7 @@ import FTQCLean.Binary.BlossomDuality
 import FTQCLean.Codes.Quantum.SurfaceClassicalDistance
 import FTQCLean.Codes.Quantum.SurfacePreparation
 import FTQCLean.FT.LatticeSurgeryXXFaults
+import FTQCLean.FT.Tower.LiftTensor
 import FTQCLean.FT.Tower.Links
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Repetition
@@ -1713,6 +1715,19 @@ import FTQCLean.FT.ExRec.HilbertMemoryViewNoise
 import FTQCLean.FT.CodeGrowthStep
 import FTQCLean.FT.ConstantOverheadCompile
 import FTQCLean.FT.ConstantOverheadDelivery
+import FTQCLean.FT.ConstantOverheadBorn
+import FTQCLean.FT.ConstantOverheadBornFactory
+import FTQCLean.FT.ConstantOverheadBornLaw
+import FTQCLean.FT.ConstantOverheadComplete
+import FTQCLean.FT.ConstantOverheadEvents
+import FTQCLean.FT.ConstantOverheadTotal
+import FTQCLean.FT.ConstantOverheadBornOperators
+import FTQCLean.FT.ConstantOverheadBornOrder
+import FTQCLean.FT.ConstantOverheadBornStep
+import FTQCLean.FT.ConstantOverheadCircuitLaw
+import FTQCLean.FT.ConstantOverheadPlaced
+import FTQCLean.FT.ConstantOverheadPlacedRound
+import FTQCLean.ForMathlib.Combinatorics.ListReorder
 import FTQCLean.FT.ConstantOverheadCorrection
 import FTQCLean.FT.ConstantOverheadEncoder
 import FTQCLean.FT.ConstantOverheadProgram
