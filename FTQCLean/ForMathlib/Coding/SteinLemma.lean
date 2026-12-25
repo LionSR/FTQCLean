@@ -132,54 +132,6 @@ theorem pr_typical_ge [DecidableEq ι] (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P 
   rw [sum_iid hP1, filter_mem_eq_inter, univ_inter] at hsplit
   linarith
 
-/-- **Fixed-length source coding converse.** A set of at most `e^{n(H - 2δ)}` sequences has
-probability at most `V / (n δ²) + e^{-n δ}`. -/
-theorem pr_le_of_card_le (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) {δ : ℝ} (hδ : 0 < δ)
-    (hn : 0 < Fintype.card ι) (S : Finset (ι → α))
-    (hS : (S.card : ℝ) ≤ exp (Fintype.card ι * (H P - 2 * δ))) :
-    ∑ x ∈ S, iid P x ≤ varLog P / (Fintype.card ι * δ ^ 2) + exp (-(Fintype.card ι * δ)) := by
-  classical
-  set n : ℝ := (Fintype.card ι : ℝ)
-  set τ := exp (-(n * (H P - δ)))
-  have htail := iid_tail (ι := ι) hP0 hP1 (fun a => -log (P a)) hδ hn
-  rw [sum_mul_neg_log] at htail
-  have hvar : ∑ a, P a * (-log (P a) - H P) ^ 2 = varLog P := rfl
-  rw [hvar] at htail
-  -- split `S` by whether `Pⁿ(x) ≤ τ`
-  have h1 : ∑ x ∈ S, iid P x ≤ ∑ x ∈ S, τ +
-      ∑ c : ι → α, iid P c * (if ∑ j, -log (P (c j)) ≤ n * H P - n * δ then 1 else 0) := by
-    calc ∑ x ∈ S, iid P x
-        ≤ ∑ x ∈ S, (τ + iid P x * (if ∑ j, -log (P (x j)) ≤ n * H P - n * δ then 1 else 0)) := by
-          refine sum_le_sum fun x _ => ?_
-          by_cases hx : iid P x ≤ τ
-          · have : 0 ≤ iid P x * (if ∑ j, -log (P (x j)) ≤ n * H P - n * δ then 1 else 0) :=
-              mul_nonneg (iid_nonneg hP0 x) (by split_ifs <;> norm_num)
-            linarith
-          · push Not at hx
-            have h0 : 0 < iid P x := (exp_pos _).trans hx
-            obtain ⟨-, hlog⟩ := log_iid hP0 h0
-            have := log_lt_log (exp_pos _) hx
-            rw [log_exp, hlog] at this
-            have hle : ∑ j, -log (P (x j)) ≤ n * H P - n * δ := by
-              rw [sum_neg_distrib]
-              linarith
-            simp only [hle, ↓reduceIte, mul_one]
-            linarith [(exp_pos (-(n * (H P - δ)))).le]
-      _ ≤ ∑ x ∈ S, τ + ∑ c : ι → α, iid P c *
-            (if ∑ j, -log (P (c j)) ≤ n * H P - n * δ then 1 else 0) := by
-          rw [sum_add_distrib]
-          refine add_le_add le_rfl (sum_le_sum_of_subset_of_nonneg (subset_univ _) ?_)
-          exact fun x _ _ => mul_nonneg (iid_nonneg hP0 x) (by split_ifs <;> norm_num)
-  have h2 : ∑ _x ∈ S, τ ≤ exp (-(n * δ)) := by
-    rw [sum_const, nsmul_eq_mul]
-    calc (S.card : ℝ) * τ ≤ exp (n * (H P - 2 * δ)) * τ :=
-          mul_le_mul_of_nonneg_right hS (exp_pos _).le
-      _ = exp (-(n * δ)) := by
-          rw [← exp_add]
-          congr 1
-          ring
-  linarith
-
 end SourceCoding
 
 section Stein
@@ -298,6 +250,25 @@ theorem stein_converse (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) (hQ : ∀
       ≤ exp (-(n * (relEnt P Q + δ))) * (κ * ∑ x ∈ A, iid Q x) :=
         mul_le_mul_of_nonneg_left hle (exp_pos _).le
     _ = ∑ x ∈ A, iid Q x := by rw [← mul_assoc, hκ, one_mul]
+
+/-- **Fixed-length source coding converse**, the case `Q = 1` of Stein's converse. A set of at
+most `e^{n(H - 2δ)}` sequences has
+probability at most `V / (n δ²) + e^{-n δ}`. -/
+theorem pr_le_of_card_le (hP0 : ∀ a, 0 ≤ P a) (hP1 : ∑ a, P a = 1) {δ : ℝ} (hδ : 0 < δ)
+    (hn : 0 < Fintype.card ι) (S : Finset (ι → α))
+    (hS : (S.card : ℝ) ≤ exp (Fintype.card ι * (H P - 2 * δ))) :
+    ∑ x ∈ S, iid P x ≤ varLog P / (Fintype.card ι * δ ^ 2) + exp (-(Fintype.card ι * δ)) := by
+  have h := stein_converse (Q := fun _ => 1) hP0 hP1 (fun _ => one_pos) hδ hn S
+  have hD : relEnt P (fun _ => 1) = -H P := by simp [relEnt, H, Real.negMulLog]
+  have hV : varLLR P (fun _ => 1) = varLog P := by
+    rw [varLLR, hD, varLog]
+    exact sum_congr rfl fun a _ => by rw [log_one]; ring
+  rw [hD, hV] at h
+  simp only [iid, prod_const_one, sum_const, nsmul_eq_mul, mul_one] at h ⊢
+  have h' := h.trans hS
+  rw [← le_div_iff₀' (exp_pos _), ← exp_sub] at h'
+  rw [← sub_le_iff_le_add']
+  exact h'.trans_eq (by ring_nf)
 
 end Stein
 
