@@ -2576,12 +2576,7 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
       F.toSymp_toHom_mem_hat_iff.2 hact
     rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hS
     rw [← htr]
-    have heq : (F.transition (E_0 * E_1) 0 : Pauli ι).toSymp =
-        (F.toHom (F.logicalAction (E_0 * E_1) 0)).toSymp +
-          (-(F.toHom (F.logicalAction (E_0 * E_1) 0)).toSymp +
-            (F.transition (E_0 * E_1) 0 : Pauli ι).toSymp) := by abel
-    rw [heq]
-    exact add_mem hL hS
+    exact (S.hat.add_mem_iff_right (neg_mem hL)).1 hS
   have hform_eq : ∀ Q ∈ S.normalizer,
       Symp.form Q.toSymp (E_0 * E_1).toSymp = Symp.form Q.toSymp (F.dec s_m).toSymp := by
     intro Q hQ
@@ -2590,7 +2585,28 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
       exact StabCode.mem_normalizer_iff_toSymp.1 hQ _ hdec_hat
     rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, F2.neg_eq] at h0
     exact (CharTwo.add_eq_zero.1 h0).symm
-  refine ⟨hsyn, fun M hM => ?_, fun j => ?_, fun j => ?_⟩
+  -- a logical operator `L` that meets the frame operator with the sign read from the outcomes
+  have key : ∀ L : Pauli ι, L.IsHermitian → L ∈ S.normalizer →
+      twoBlockPauli (L, L) ∈ knillBellStab S F.toLogicalFrame →
+      Symp.form L.toSymp frameOp.toSymp =
+        bellOutcomeBit m_x m_z L + Symp.form L.toSymp (F.dec s_m).toSymp →
+      Pauli.toMatrix (blockEmbed 2 L) *ᵥ (Pauli.toMatrix (blockEmbed 2 frameOp) *ᵥ χ) =
+        Pauli.toMatrix (blockEmbed 2 frameOp) *ᵥ
+          (bellMeasProj m_x m_z *ᵥ
+            (Pauli.toMatrix (blockEmbed 0 E_0 * blockEmbed 1 E_1 * blockEmbed 2 1) *ᵥ
+              tensorDataBell (Pauli.toMatrix L *ᵥ ψ) φ)) := by
+    intro L hL hLn hpair hform
+    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z hL hpair
+    rw [mul_one, hform_eq L hLn, ← hform] at htele
+    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 L)),
+      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, Pauli.phaseChar_toPhase,
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
+      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
+      ← AddChar.map_add_eq_mul, ← map_add, F2.add_self, map_zero, AddChar.map_zero_eq_one,
+      one_smul]
+  refine ⟨hsyn, fun M hM => ?_, fun j => key _ (F.isHermitian_xbar j) (F.xbar_mem j)
+    (xbar_pair_mem_knillBellStab F.toLogicalFrame j) ?_, fun j => key _ (F.isHermitian_zbar j)
+    (F.zbar_mem j) (zbar_pair_mem_knillBellStab F.toLogicalFrame j) ?_⟩
   · have hcomm : Commute (blockEmbed 2 M) (blockEmbed 2 frameOp) := by
       rw [Pauli.commute_iff, form_blockEmbed_same]
       exact Pauli.commute_iff.1 (F.toHom_mem_normalizer _ M hM)
@@ -2599,40 +2615,14 @@ theorem knillEC_frame_update_correct [DecidableEq lam] [Finite κ] {S : StabCode
     rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 M)),
       (GenPauli.toMatrix_commute Pauli.phaseChar hcomm).eq,
       ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)), hMχ]
-  · have hformX : Symp.form (F.xbar j).toSymp frameOp.toSymp = zFrame j := by
-      rw [← F.toHom_X j]
-      change Symp.form (F.toHom (Pauli.X j)).toSymp
-        (F.toHom (Pauli.ofX xFrame * Pauli.ofZ zFrame)).toSymp = zFrame j
-      rw [F.form_toHom, GenPauli.X_def, GenPauli.toSymp_ofX, GenPauli.toSymp_mul,
-        GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk]
-      simp [single_dotProduct]
-    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z
-      (F.isHermitian_xbar j) (xbar_pair_mem_knillBellStab F.toLogicalFrame j)
-    rw [mul_one, hform_eq (F.xbar j) (F.xbar_mem j)] at htele
-    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 (F.xbar j))),
-      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, hformX, Pauli.phaseChar_toPhase,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
-      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
-      ← AddChar.map_add_eq_mul, ← map_add]
-    change Pauli.phaseChar (F2.toPhase (zFrame j + zFrame j)) • _ = _
-    rw [F2.add_self, map_zero, AddChar.map_zero_eq_one, one_smul]
-  · have hformZ : Symp.form (F.zbar j).toSymp frameOp.toSymp = xFrame j := by
-      rw [← F.toHom_Z j]
-      change Symp.form (F.toHom (Pauli.Z j)).toSymp
-        (F.toHom (Pauli.ofX xFrame * Pauli.ofZ zFrame)).toSymp = xFrame j
-      rw [F.form_toHom, GenPauli.Z_def, GenPauli.toSymp_ofZ, GenPauli.toSymp_mul,
-        GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk]
-      simp [single_dotProduct]
-    have htele := knillEC_logical_teleportation (ψ := ψ) hφ E_0 E_1 1 m_x m_z
-      (F.isHermitian_zbar j) (zbar_pair_mem_knillBellStab F.toLogicalFrame j)
-    rw [mul_one, hform_eq (F.zbar j) (F.zbar_mem j)] at htele
-    rw [Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 (F.zbar j))),
-      GenPauli.toMatrix_mul_comm, form_blockEmbed_same, hformZ, Pauli.phaseChar_toPhase,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec _ (Pauli.toMatrix (blockEmbed 2 frameOp)),
-      htele, Matrix.mulVec_smul, smul_smul, ← Pauli.phaseChar_toPhase,
-      ← AddChar.map_add_eq_mul, ← map_add]
-    change Pauli.phaseChar (F2.toPhase (xFrame j + xFrame j)) • _ = _
-    rw [F2.add_self, map_zero, AddChar.map_zero_eq_one, one_smul]
+  · have h := F.form_toHom (Pauli.X j) (Pauli.ofX xFrame * Pauli.ofZ zFrame)
+    rw [F.toHom_X j, GenPauli.X_def, GenPauli.toSymp_ofX, GenPauli.toSymp_mul,
+      GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk] at h
+    exact h.trans (show _ = zFrame j by simp [single_dotProduct])
+  · have h := F.form_toHom (Pauli.Z j) (Pauli.ofX xFrame * Pauli.ofZ zFrame)
+    rw [F.toHom_Z j, GenPauli.Z_def, GenPauli.toSymp_ofZ, GenPauli.toSymp_mul,
+      GenPauli.toSymp_ofX, GenPauli.toSymp_ofZ, map_add, Symp.form_mk, Symp.form_mk] at h
+    exact h.trans (show _ = xFrame j by simp [single_dotProduct])
 
 end KnillMain
 
