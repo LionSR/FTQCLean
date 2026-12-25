@@ -808,7 +808,7 @@ states), `power_law_no_memory` (any recovery that maps Hermitian matrices to Her
 `power_law_no_machine` (the machines of Statement 25). The proof is for the toric code in two dimensions
 and this circuit; the remark on `D` dimensions and other codes is on paper only.
 
-## Statement 28 (beyond the criterion `D + z < 2δ`; plan, no Lean proof yet)
+## Statement 28 (beyond the criterion `D + z < 2δ`)
 
 **The old question.** Let every qubit couple to a field with the scaling dimension `δ`, so that its
 correlations decay as `r^(-2δ)`, in `D` dimensions with the dynamical exponent `z`.
@@ -823,7 +823,7 @@ correlations decay as `r^(-2δ)`, in `D` dimensions with the dynamical exponent 
 * Novais and Castro Neto, arXiv:2604.18968, argue with a renormalization group, not a proof, that the
   surface code with a quantum bosonic bath has a threshold only for short-range environments.
 
-Three examples are possible with proofs. All are below the criterion.
+Three examples are below the criterion. C is proved in Lean (`gaussian_memory`), A and B are on paper only.
 
 **A. A bounded field with constant correlations** (`δ = 0`). Couple all qubits in all periods to the same
 operator of the environment: `H_s = λ X_s ⊗ σ_z`, with the environment in `(|0⟩ + |1⟩)/√2`. The
@@ -895,6 +895,14 @@ independent. The Pauli error at a faulty location has any distribution.
 7. *Result.* The memory fails only if `B_{m+1}(u)` for some point `u`, or `H_i(l)` for some `i > m+1` and
    some `l`. So the failure probability is at most `(T+1) L² exp(-A β^(m+1))`, and `β^(m+1) ≥ (L/5000)^κ`.
 
+*Lean.* `FTQCLean/FT/Sweep/ScaleEvents.lean`: steps 3 to 6 (`prob_badAt_le`, `badAt_of_rest`,
+`restores_of_no_badAt`), for all noise with causes on many scales. `FTQCLean/FT/Sweep/GaussianMemory.lean`:
+the field, steps 1, 2 and 7 (`gaussian_memory`), for every choice of the weights, and an explicit
+threshold `fieldThreshold δ A`. `FTQCLean/FT/Sweep/FieldCorrelation.lean`: for averages over balls the
+correlation of two locations at the distance `d` is at least
+`λ² (1024 (d+1))^(-2δ) / 2048` (`ball_covariance_ge`), for `d` up to the size of the system. So for
+`2δ ≤ 3` the field violates the criterion, with `D = 2`, `z = 1`. The error is averaged over the field.
+
 *Which tools of the library are used.* The deterministic part is there: the levels `rest` and the
 sweeping machine. The recursions of the library (`SignedNoise`, `ClusterGrowth`, `css_channel_le`,
 `Counting`) need a weight `p^|Q|` for every set `Q` of faults. Here it is false: a large fluctuation
@@ -916,7 +924,7 @@ regions and find, with arguments from statistical mechanics, that rare planar re
 destroy the threshold of the toric code. In example C large regions with a high rate are too rare for
 this. We found no earlier proof of B or C; the search was short.
 
-**Cost in Lean**, with the factor `1.5`: A 200 lines, B 750 lines without the converse, C 900 lines.
+**Cost in Lean**, estimated: A 200 lines, B 750 lines without the converse.
 
 ## Not covered
 
