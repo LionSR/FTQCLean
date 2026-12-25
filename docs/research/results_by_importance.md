@@ -408,7 +408,14 @@ and none of this has been refereed.
     and the two logical qubits is within the same space-like, time-like and conjugate terms of the
     ideal measurement of `L1 L2`, in trace distance, Y-type logical operators included; the input is
     error-free (seam qubits included), the split checks are ideal, and the output is a decoded
-    logical state, so it does not yet compose with a next noisy operation; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    logical state; `FowlerCircuit.diamondNorm_logicalMeasurement_sub_le`: encode, noisy merged
+    rounds and decode form, for every fault set, the ideal `Z1 Z2` measurement followed by logical
+    flips independent of the state, so the logical channel is within twice that bound of the ideal
+    measurement in diamond norm; `FowlerCircuit.distilled_injection_surgery`: the distilled
+    injection theorem with one joint measurement done by this noisy circuit; composition is at the
+    logical level (ideal decoding and re-encoding between operations), the other blocks still use
+    the `IsNoisyClifford` model, the factorization of the protocol through this measurement is a
+    hypothesis, and the separate rounds before and after the merge are not modelled; `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded

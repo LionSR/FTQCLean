@@ -1805,3 +1805,4 @@ import FTQCLean.Codes.Quantum.TransversalCliffordLength13
 import FTQCLean.Codes.Quantum.TransversalT.BH49
 import FTQCLean.FT.Lake.BackgroundIndep
 import FTQCLean.FT.Lake.InfProb
+import FTQCLean.FT.MergeSplit.SurgeryDistillation
