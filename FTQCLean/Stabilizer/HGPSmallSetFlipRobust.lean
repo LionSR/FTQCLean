@@ -33,7 +33,9 @@ every generator has weight `2`.
   `max(d_A, d_B) m ≤ d_B W_B` for the expansion radii `W_A` of the bits and `W_B` of the checks,
   it has one of weight at most `3 |σ_X(x)|`. For a biregular `H` with `n_A` bits and `n_B` checks,
   `n_A d_A = n_B d_B`, and `W_A = γ n_A`, `W_B = γ n_B` (up to rounding), this is the radius
-  `m = γ min(n_A, n_B)` of the paper.
+  `m = γ min(n_A, n_B)` of the paper. For radii `γ_A n_A` and `γ_B n_B` with `n_B ≤ n_A`, the
+  conditions give `m = min(γ_A, γ_B) n_B`: the paper's `min(γ_A n_A, γ_B n_B)` when
+  `γ_B ≤ γ_A`, and less, `γ_A n_B`, when `γ_A < γ_B`.
 * `robust_of_uniq23`, `robust_of_expansion`: the case of equal degrees and one radius `W`.
 -/
 
@@ -519,7 +521,9 @@ have degree `cA > 0` and every check degree `cB > 0`, let the bits be `(γ, δ)`
 `max(cA, cB) m ≤ cB WB`. Then every `x` of reduced weight `w_R(x) < m` has
 `|σ_X(x)| ≥ w_R(x) / 3`. For a biregular `H` with `n_A` bits and `n_B` checks,
 `n_A cA = n_B cB`, and `WA = γ n_A`, `WB = γ n_B` (up to rounding), the radius
-`m = γ min(n_A, n_B)` satisfies both conditions: this is the radius of the paper. -/
+`m = γ min(n_A, n_B)` satisfies both conditions: this is the radius of the paper. With
+`WA = γ_A n_A`, `WB = γ_B n_B` and `n_B ≤ n_A`, the conditions allow `m = min(γ_A, γ_B) n_B`,
+the paper's radius when `γ_B ≤ γ_A` and `γ_A n_B` when `γ_A < γ_B`. -/
 theorem robust_of_expansion_w {WA WB cA cB m : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
     (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hδA : δA < 1 / 6)
     (hδB : δB < 1 / 6)

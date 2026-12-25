@@ -98,7 +98,10 @@ only the sizes of the two parts of $e$, which $N$ bounds: with
 $\max(\Delta_A,\Delta_B)\,m\le\Delta_A W_A$ and $\le\Delta_B W_B$ for the
 expansion radii $W_A$, $W_B$ of the bits and of the checks, every error of
 reduced Hamming weight below $m$ stays within them. For a biregular graph and a
-common $\gamma$, $m=\gamma\min(n_A,n_B)$, the radius of the paper.
+common $\gamma$, $m=\gamma\min(n_A,n_B)$, the radius of the paper. For radii
+$\gamma_An_A$ and $\gamma_Bn_B$ with $n_B\le n_A$ the conditions give
+$m=\min(\gamma_A,\gamma_B)\,n_B$: the paper's radius $\min(\gamma_An_A,\gamma_Bn_B)=\gamma_Bn_B$
+when $\gamma_B\le\gamma_A$, and the smaller $\gamma_An_B$ when $\gamma_A<\gamma_B$.
 
 In the library, \leanid{HGPSSF.ltz_local_arith_w} is the case analysis,
 \leanid{HGPSSF.exists_good_flip_of_nred} is Lemma~8 with $N$, and
