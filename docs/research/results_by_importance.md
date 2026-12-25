@@ -528,7 +528,11 @@ and none of this has been refereed.
   stopping time at which the rule has cleared every fault pattern has mean at least
   `(log N)^(21/20)`, the form of `LocalDecoder.Torus.exists_log_le_mean_time`; so Lake's rule at
   infinite speed is not `O(log N)`. Not proved: an exponent above `21/20` (the heuristic one is
-  `log 6 / log 5 ≈ 1.11`), larger `p`, the ring.
+  `log 6 / log 5 ≈ 1.11`), larger `p`, the ring. At finite speed `v` (Lake's Definition 3.1 exactly,
+  namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
+  `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
+  receives some message (Lake's (40) in one dimension, checked by computer up to width 14 and still
+  open in Lean); stale messages from outside are covered.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
   the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 1
   is about the decoder at a fixed finite speed (`v = 3` in his numerics, `v > 2` in Theorem 5.1). No formal statement relates the
