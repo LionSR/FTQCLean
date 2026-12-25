@@ -113,3 +113,26 @@ is floating-point, and exact rational dual certificates are the next step.
      `R_{n,t}(s) ≤ 1`, then the estimates.
 3. **(Base, known.) Gottesman, thesis §7.3, `t = 1`** for stabilizer codes (≤ 600 lines). This is
    library work only, since Yu–Lai–Oh already cover general codes at `d = 3`.
+
+## 5. Result: Nemec–Tansuwannont, Corollary 1, at `t = 2`, for `n ≤ 59` (Lean)
+
+`StabCode.degenerate_hamming_two_of_card_le_59` (`FTQCLean/Stabilizer/DegenerateHammingTwo.lean`):
+every stabilizer code on `n ≤ 59` qubits with distance at least 5 and a nonidentity stabilizer
+element of weight at most 4 satisfies `2^(k+1) ∑_{i ≤ 2} 3^i C(n − 4, i) ≤ 2^n`. This is their
+eq. (18) at `t = 2`. With their paper proof for `n ≥ 60`, Corollary 1 holds at `t = 2` for every
+`n`. The part `n ≥ 60` is not in Lean.
+
+- **`n ≤ 10`.** Vacuous for `k ≥ 1`: Rains (`StabCode.rains_odd`) gives `n ≥ 11` at distance 5.
+  For `k = 0` it is arithmetic, with `n ≥ 1` because the code is degenerate.
+- **`11 ≤ n ≤ 59`.** Let `k₀(n)` be the least `k` violating eq. (18). A degenerate code with
+  `k ≥ k₀` gives one with `k = k₀` (logical operators moved into the stabilizer; distance and
+  degeneracy kept). That code is excluded by an exact integer certificate of the shadow linear
+  program with the degeneracy constraint `A₁ + ⋯ + A₄ ≥ 1`.
+- **Certificates.** Each has 6–7 nonzero entries of at most 13 digits. They were found by
+  `qhb/certs2.py` (a floating-point LP maximizing a uniform margin, rounded and checked exactly
+  in Python) and are checked in Lean by `rfl`. The Krawtchouk values use binomials through
+  descending factorials; the file checks in about 33 s.
+- **Degeneracy is needed at `n = 26, 27, 35–39, 47–58`.** At these lengths the plain shadow LP
+  is (numerically) feasible at `k₀`.
+- **Files.** `qhb/certs_all.json` holds the certificates. `qhb/genlean.py` and
+  `qhb/DegenerateHammingTwo.template.lean` regenerate the Lean file.
