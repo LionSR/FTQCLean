@@ -817,6 +817,21 @@ and none of this has been refereed.
    no-threshold example, code checks are not modelled (the ideal circuit is the identity); locality is described in the
    docstring, not checked.
 
+17k. **A rigorous explicit threshold for coherent non-Markovian leakage (Aliferis–Terhal,
+   quant-ph/0511065).** `QCoh.exists_level_wrongProbQ_leaky` (FT/Tower/CoherentLeakage): if every
+   location is an LRU-0-Rec of at most `α` fine operations, each within amplitude `ε` of its ideal
+   part, with ideal LRUs that return leaked qubits and gates ideal on non-leaked inputs, then
+   `(1+ε)^α − 1 < 1/cohX` gives the coherent tower threshold; `ε < 1/(α(cohX+1))` suffices, about
+   `2.2·10⁻⁷` in amplitude for `α = 13`. Aliferis and Terhal prove that a threshold exists, give
+   numbers only for probabilistic leakage, and state (footnote 3) that for a coherent
+   non-Markovian model their lower bound "has not been rigorously established". No AGP-style
+   decoder wave is needed: a fault-free LRU-0-Rec is the ideal location for every input. Leakage
+   spaces are modelled in the bath; the embedding of their direct-sum model and a concrete LRU
+   circuit are not formalized, and the constant is for the library's Steane–Clifford tower, not
+   their `[[7,1,3]]` gadgets. Supporting: the tower theorem for any locally bounded fault weights
+   (`QCoh.exists_level_wrongProbQ_exact_weights`) and coarse-graining of blocks
+   (`IsLocallyBounded.coarse`).
+
 17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
    `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
    (Codes/Quantum/ToricMLThreshold): so the maximum-likelihood threshold of the toric code under

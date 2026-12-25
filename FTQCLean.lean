@@ -1928,3 +1928,4 @@ import FTQCLean.FT.Noise.CoarseGrain
 import FTQCLean.FT.Assumptions.DiagonalCircuitOpLayer
 import FTQCLean.FT.ForcedSplit
 import FTQCLean.FT.WeylDephasing
+import FTQCLean.FT.Tower.CoherentLeakage
