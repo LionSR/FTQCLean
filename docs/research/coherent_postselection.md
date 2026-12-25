@@ -257,3 +257,80 @@ are in `docs/research/postselection-scripts/`.
   * This is the coherent counterpart of the Bayes step in AGP's Lemma 4.
   * A full postselected threshold for Markovian coherent noise, carried through the
     concatenation, stays open and large.
+
+## (D) Multi-level postselection under Markovian coherent noise: step 1 (paper)
+
+Status: paper only, 2026-12-25. This step finds neither a proof nor a counterexample. It
+identifies the missing ingredient and one narrower lemma that is provable.
+
+### Model
+
+* Postselected concatenated scheme as in AGP 0703264: error-detecting codes (for instance C4,
+  distance 2), exRecs with leading and trailing error detection, postselection on every
+  detection.
+* Every level-0 location applies a fixed unitary `G_l + D_l` with `‖D_l‖ ≤ q`. There is no bath:
+  the noise is Markovian.
+* A threshold statement must hold with `q` fixed, for every circuit, at a level chosen for the
+  circuit's size. Following the coordinator's note, coherent drift is counted in amplitude:
+  `M` gadgets add `M q²`, not `√M q²`.
+
+### 1. The coherent drift is the usual pair counting, not a counterexample
+
+* One level-1 gadget can push the level-1 logical state at amplitude order `q^{d_eff}`, with
+  `d_eff = 2` for C4 or single-ancilla extraction. Section (C) shows this numerically.
+* Between two level-2 detections, the `M₂` level-1 gadgets of one level-2 exRec add this
+  coherently, to `M₂ q^{d_eff}`.
+* Level-2 detection then rejects, or passes as a level-2 fault, the level-1 logical component.
+  This is the amplitude recursion `q_{k+1} ≈ C(A,2) q_k²` of the coherent tower, with `M₂`
+  inside the pair count `A`.
+* For a drift to survive the level-(k+1) checks it must be a level-(k+1) logical operator, of
+  weight at least `2^{k+1}` in level-0 faults. Its amplitude per gadget is then `q^{2^{k+1}}`.
+  Over a circuit of `N_k ~ T s^k` locations the accumulated drift is `N_k q^{2^{k+1}} → 0`.
+* So no family with fixed `q` and growing level comes from drift alone.
+
+### 2. The missing ingredient: a multiplicative bound on acceptance
+
+* Write the accepted output as `v = Π_acc U ψ`, with the measurements deferred.
+* The failing part is bounded *additively* by the tower argument: by the support form of
+  Lemma 14.5, only fault paths that are bad at the top level contribute. So
+  `‖Π_fail v‖ ≲ (1 + p_L)^T − 1`.
+* The correct part is not bounded from below. Accepted fault paths that do no harm (phases,
+  stabilizers) interfere with the ideal path, and detected faults are removed. In general
+  `‖v‖ ~ e^{−c N q²}`, exponentially small in the size `N` of the postselected circuit.
+* So `P(fail | acc) ≤ ‖Π_fail v‖² / ‖v‖²` needs `p_L` smaller than `e^{−c T s^L q²}`, which fails
+  for large `L` because `s > 2`. An additive coherent bound cannot work.
+* AGP avoid this with a *multiplicative* step, Lemma 4 with sealed clusters. Acceptance outside a
+  sealed cluster is independent of what happens inside, so the exponentially small factors
+  cancel in Bayes' rule.
+* The coherent counterpart needs, for the postselected evolution `O` outside a cluster and two
+  code states `x, y`, a ratio bound `‖Π O x‖² ≤ (1 + δ) ‖Π O y‖²` with `δ` small. Every coherent
+  bound we have, including `CoherentLogicalBias` and `CoherentAcceptance`, is additive. For a long
+  `O` the additive error (`(1 + q)^{2N}` factors) is far larger than `‖Π O y‖²`.
+
+### 3. A provable special case: ideal checks between gadgets
+
+* Suppose the state between gadgets is projected onto the code space: noiseless detection with
+  postselection at gadget boundaries.
+* Then each gadget acts on the logical space as a `K × K` matrix `M_i = P_C O_i P_C`.
+* Condition numbers are submultiplicative, so
+  `max_x ‖M x‖² / min_y ‖M y‖² ≤ ∏_i (1 + β_i)/(1 − β_i)` for `M = ∏ M_i`.
+* Here `β_i` is the logical bias of gadget `i`, bounded relatively by `CoherentLogicalBias`
+  divided by `CoherentAcceptance`'s `p_acc ≥ 1 − ((1 + q)^{L_i} − 1)²`.
+* This is a multiplicative transfer lemma, a rigorous coherent counterpart of AGP's
+  independence step, under ideal boundary checks.
+* Lean cost: about 250–350 lines (singular values of products of matrices, plus the two existing
+  bounds).
+
+### 4. Why the general case is open
+
+* Without ideal boundaries, undetected errors stay in the blocks between gadgets: syndrome junk.
+  They act as a *local bath with memory*.
+* B2 shows that a bath with memory defeats unbounded postselection. In B2 the bath is
+  adversarial and global.
+* Here the junk is produced by the fixed level-0 unitaries, and detection limits its lifetime.
+  Long-lived memory needs undetectable patterns, of weight `≥ 2^k` at level `k`.
+* This suggests a positive answer for Markovian noise. A proof needs a coherent sealing argument
+  that controls this junk multiplicatively. I do not have one.
+* Whether a B2-type construction works with *local* baths relayed through two-qubit gates, as
+  Terhal–Burkard allow, is also open. It would show the local-bath case fails. It would not
+  settle the Markovian case.
