@@ -81,7 +81,14 @@ grid above). Since beating `√(3/7)` on the `T` route needs an improving step a
 `√(3/7)`, in particular at `0.654`, no iteration of such single-round protocols with `n ≤ 7` beats
 `√(3/7)`; on the `H` route, starting from `0.654` (or a grid point for `n ≤ 6`) does not reach
 Reichardt's region in one step. Not excluded: multi-round schemes whose intermediate states are
-off the `T` axis, codes with more logical qubits, `n ≥ 8`.
+off the `T` axis, codes with more logical qubits, `n ≥ 9`.
+* `n = 8`, at `r = 0.654` only. Data graphs are all `12 346` graphs on `8` vertices up to
+  isomorphism (`gen8.py`, from the `7`-vertex atlas). Every reference neighbourhood and every `H`
+  pattern gives `805 946 880` codes, about `4` hours on `3` cores. No code is a candidate.
+  * `T` route: the largest `r' − r` is `1.0 · 10⁻¹⁴`, which is rounding at a stabilizer-like
+    fixed point.
+  * `H` route: the largest `max(|v_a| + |v_b|) − 1` is `−0.00245`.
+  * So the null statement above holds for `n ≤ 8` at `r = 0.654`.
 * The nearest misses on the `H` route are the star graphs (repetition codes, Reichardt's `ZZ` code
   for `n = 2`): with the best syndrome, `max(|v_a| + |v_b|)` tends to `1` from below as `n` grows,
   at every `r` (`0.9886, 0.9942` at `r = 0.6, 0.654` for `n = 7`; `0.9999` for `n = 14`), but
