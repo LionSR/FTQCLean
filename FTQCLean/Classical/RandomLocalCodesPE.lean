@@ -362,79 +362,28 @@ theorem card_not_pePair_le [DecidableEq A] [DecidableEq B] (h : QtRegime s D)
     #{p : Matrix (Fin (qtRows n)) A F2 × Matrix (Fin (qtRows n)) B F2 | ¬ PEPair s n p.1 p.2} *
       32 ≤ 6 * (Fintype.card (Matrix (Fin (qtRows n)) A F2) *
         Fintype.card (Matrix (Fin (qtRows n)) B F2)) := by
-  set k := qtRows n
-  set MA := Matrix (Fin k) A F2
-  set MB := Matrix (Fin k) B F2
-  have hMA : Fintype.card MA = 2 ^ (n * k) := by
-    rw [card_matrix, ZMod.card, hA, Fintype.card_fin]
-  have hMB : Fintype.card MB = 2 ^ (n * k) := by
-    rw [card_matrix, ZMod.card, hB, Fintype.card_fin]
-  set E1 : Finset (MA × MB) := {p | ¬ IsSparseGeneric (ofGenerator p.1) (peSparse s) (peRank n)}
-  set E2 : Finset (MA × MB) := {p | ¬ IsSparseGeneric (ofCheck p.2) (peSparse s) (peRank n)}
-  set E3 : Finset (MA × MB) := {p | ¬ IsSparseGeneric (ofCheck p.1) (peSparse s) (peRank n)}
-  set E4 : Finset (MA × MB) := {p | ¬ IsSparseGeneric (ofGenerator p.2) (peSparse s) (peRank n)}
-  set E5 : Finset (MA × MB) := {p | ∃ x ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
-    hammingNorm x ≤ peWeight s ∧ peRank n < finrank F2 (colSpace x)}
-  set E6 : Finset (MA × MB) := {p | ∃ y ∈ dualTensor (ofGenerator p.2) (ofCheck p.1),
-    hammingNorm y ≤ peWeight s ∧ peRank n < finrank F2 (colSpace y)}
-  have hsub : ({p : MA × MB | ¬ PEPair s n p.1 p.2} : Finset _) ⊆
-      E1 ∪ E2 ∪ E3 ∪ E4 ∪ (E5 ∪ E6) := by
-    intro p hp
-    simp only [E1, E2, E3, E4, E5, E6, mem_union, mem_filter, mem_univ, true_and] at hp ⊢
-    by_contra hall
-    simp only [not_or, not_not, not_exists, not_and, not_lt] at hall
-    exact hp ⟨hall.1.1.1.1, hall.1.1.1.2, hall.1.1.2, hall.1.2, hall.2.1, hall.2.2⟩
-  have hM : 2 ^ (2 * (n * k)) = Fintype.card MA * Fintype.card MB := by
-    rw [hMA, hMB, ← pow_add, two_mul]
-  have b1 : #E1 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    have h1 : #E1 ≤ #{G : MA | ¬ IsSparseGeneric (ofGenerator G) (peSparse s) (peRank n)} *
-        Fintype.card MB := card_filter_fst_le _ fun _ h => h
-    have h2 := card_not_sparseGeneric_ofGenerator_regime_le (A := A) h hn hn' hA
-    rw [← hMA] at h2
-    refine le_trans (Nat.mul_le_mul_right 32 h1) ?_
-    rw [mul_right_comm]
-    exact Nat.mul_le_mul_right _ h2
-  have b3 : #E3 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    have h1 : #E3 ≤ #{G : MA | ¬ IsSparseGeneric (ofCheck G) (peSparse s) (peRank n)} *
-        Fintype.card MB := card_filter_fst_le _ fun _ h => h
-    have h2 := card_not_sparseGeneric_ofCheck_regime_le (A := A) h hn hn' hA
-    rw [← hMA] at h2
-    refine le_trans (Nat.mul_le_mul_right 32 h1) ?_
-    rw [mul_right_comm]
-    exact Nat.mul_le_mul_right _ h2
-  have b2 : #E2 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    have h1 : #E2 ≤ Fintype.card MA *
-        #{H : MB | ¬ IsSparseGeneric (ofCheck H) (peSparse s) (peRank n)} :=
-      card_filter_snd_le _ fun _ h => h
-    have h2 := card_not_sparseGeneric_ofCheck_regime_le (A := B) h hn hn' hB
-    rw [← hMB] at h2
-    refine le_trans (Nat.mul_le_mul_right 32 h1) ?_
-    rw [mul_assoc]
-    exact Nat.mul_le_mul_left _ h2
-  have b4 : #E4 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    have h1 : #E4 ≤ Fintype.card MA *
-        #{H : MB | ¬ IsSparseGeneric (ofGenerator H) (peSparse s) (peRank n)} :=
-      card_filter_snd_le _ fun _ h => h
-    have h2 := card_not_sparseGeneric_ofGenerator_regime_le (A := B) h hn hn' hB
-    rw [← hMB] at h2
-    refine le_trans (Nat.mul_le_mul_right 32 h1) ?_
-    rw [mul_assoc]
-    exact Nat.mul_le_mul_left _ h2
-  have b5 : #E5 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    rw [← hM]; exact card_highRank_regime_le h hn hn' hA hB
-  have b6 : #E6 * 32 ≤ Fintype.card MA * Fintype.card MB := by
-    have he : #E6 = #{p : MB × MA | ∃ y ∈ dualTensor (ofGenerator p.1) (ofCheck p.2),
-        hammingNorm y ≤ peWeight s ∧ peRank n < finrank F2 (colSpace y)} :=
-      card_equiv (Equiv.prodComm MA MB) fun p => by
-        simp only [E6, mem_filter, mem_univ, true_and, Equiv.prodComm_apply, Prod.fst_swap,
-          Prod.snd_swap]
-    rw [he, ← hM]; exact card_highRank_regime_le h hn hn' hB hA
-  calc #{p : MA × MB | ¬ PEPair s n p.1 p.2} * 32
-      ≤ #(E1 ∪ E2 ∪ E3 ∪ E4 ∪ (E5 ∪ E6)) * 32 :=
-        Nat.mul_le_mul_right _ (card_le_card hsub)
-    _ ≤ (#E1 + #E2 + #E3 + #E4 + (#E5 + #E6)) * 32 :=
-        Nat.mul_le_mul_right _ (card_union6_le _ _ _ _ _ _)
-    _ ≤ _ := by nlinarith
+  have hM : ∀ (ι : Type _) [Fintype ι] [DecidableEq ι], Fintype.card ι = n →
+      Fintype.card (Matrix (Fin (qtRows n)) ι F2) = 2 ^ (n * qtRows n) := fun ι _ _ hι => by
+    rw [card_matrix, ZMod.card, hι, Fintype.card_fin]
+  have hdiv : ∀ {a N : ℕ}, a * 32 ≤ N → (a : ℝ) ≤ N * (1 / 32) := fun {a N} h => by
+    have : (a : ℝ) * 32 ≤ N := by exact_mod_cast h
+    linarith
+  have hgen := fun (ι : Type _) [Fintype ι] [DecidableEq ι] (hι : Fintype.card ι = n) =>
+    card_filter_or_le
+      (hdiv ((card_not_sparseGeneric_ofGenerator_regime_le h hn hn' hι).trans_eq (hM ι hι).symm))
+      (hdiv ((card_not_sparseGeneric_ofCheck_regime_le h hn hn' hι).trans_eq (hM ι hι).symm))
+  have hcast : ∀ {a M N : ℕ}, (a : ℝ) ≤ M * N * (2 * (1 / 32 + 1 / 32 + 1 / 32)) →
+      a * 32 ≤ 6 * (M * N) := fun {a M N} h => by
+    have : (a : ℝ) * 32 ≤ 6 * (M * N) := by linarith
+    exact_mod_cast this
+  refine hcast (card_bad_pairs_le (fun G H hGH => ?_) (hgen A hA) (hgen B hB)
+    ((hdiv (card_highRank_regime_le h hn hn' hA hB)).trans_eq ?_)
+    ((hdiv (card_highRank_regime_le h hn hn' hB hA)).trans_eq ?_))
+  · by_contra hc
+    simp only [not_or, not_not, not_exists, not_and, not_lt] at hc
+    obtain ⟨⟨c1, c3⟩, ⟨c4, c2⟩, c5, c6⟩ := hc
+    exact hGH ⟨c1, c2, c3, c4, c5, c6⟩
+  all_goals rw [hM A hA, hM B hB, two_mul, pow_add]; push_cast; rfl
 
 /-- **Good, product-expanding local codes**: `GoodLocalCodes`, and the codes and their duals are
 `1 / (2 s²)`-product-expanding. -/
