@@ -97,6 +97,18 @@ theorem right_right_of_comp {H : (B → K) →ₗ[K] (N → K)} {S : (N → K) �
   simp only [right_apply]
   exact congrFun (LinearMap.congr_fun hS fun n' => d (a, n')) n
 
+/-- `H` applied to every column is onto when `H` is. -/
+theorem left_surjective {H : (A → K) →ₗ[K] (M → K)} (hH : Function.Surjective H) :
+    Function.Surjective (left (B := B) H) := fun y => by
+  choose c hc using fun b => hH fun m => y (m, b)
+  exact ⟨fun p => c p.2 p.1, funext fun p => congrFun (hc p.2) p.1⟩
+
+/-- `H` applied to every row is onto when `H` is. -/
+theorem right_surjective {H : (B → K) →ₗ[K] (N → K)} (hH : Function.Surjective H) :
+    Function.Surjective (right (A := A) H) := fun y => by
+  choose c hc using fun a => hH fun n => y (a, n)
+  exact ⟨fun p => c p.1 p.2, funext fun p => congrFun (hc p.1) p.2⟩
+
 /-- **The tensor complex is exact in the middle** (Dinur, Hsieh, Lin and Vidick,
 arXiv:2206.07750, the exactness of `Y(H_A, H_B)` in equation `lem:exact`). If `H_A` and `H_B`
 are surjective and `H_A c_a = H_B c_b`, then there is an array `c` with `H_B c = c_a` along the

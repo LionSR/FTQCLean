@@ -15,7 +15,7 @@ matrices `K_A`, `K_B` whose rows span `C_A`, `C_B`. The first statement of Theor
 `thm:co-expansion-implies-expansion` says that the co-systolic distance of `X^⊥` gives the
 systolic distance of `X`, that is the `X`-distance of the code of `X`
 (`DHLV.xDistGE_code_of_zDistGE_dual`; `DHLV.mem_ofGenerator_of_edgeSupp` counts edges). We prove
-it with a weaker constant; the small-set expansion in the second statement is not proved.
+it with a weaker constant; the second statement is in `FTQCLean.Stabilizer.DHLV.Expansion`.
 
 The proof follows the source. Let `x` be a cycle of `X`.
 
@@ -248,6 +248,44 @@ omit [Group G] [DecidableEq G] [Fintype G] in
 theorem vecMul_apply' {ι κ : Type*} [Fintype ι] (M : Matrix ι κ F2) (v : ι → F2) (k : κ) :
     (v ᵥ* M) k = ∑ i, v i * M i k := rfl
 
+/-- On a horizontal edge, a coboundary of the dual complex is the sum of the tensor codewords
+at the two ends. -/
+theorem vecMul_coboundary_inl {ka kb : ℕ} (KA : Matrix (Fin ka) A F2) (KB : Matrix (Fin kb) B F2)
+    (c0 : VCheck G ka kb → F2) (s : Bool) (h : G) (b : B) (a : A) :
+    ((fun i => (c0 ᵥ* vertMat KA KB) (Sum.inl (s, h, b, i))) ᵥ* KA) a =
+      wLoc KA KB c0 (s, false, h) (a, b) + wLoc KA KB c0 (s, true, h * b) (a, b) := by
+  have hy : ∀ i, (c0 ᵥ* vertMat KA KB) (Sum.inl (s, h, b, i)) =
+      ∑ c : Bool, ∑ j, c0 ((s, c, hEnd c h b), i, j) * KB j b := by
+    intro i
+    rw [vecMul_apply']
+    simp only [Fintype.sum_prod_type, vertMat_inl, mul_ite, mul_zero, ite_and,
+      Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
+      mem_univ, ite_true]
+  rw [vecMul_apply']
+  simp only [hy, wLoc, Fintype.sum_bool, hEnd, Bool.cond_true, Bool.cond_false, Finset.sum_mul,
+    Finset.sum_add_distrib, add_mul]
+  rw [add_comm]
+  congr 1 <;> refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_ <;> ring
+
+/-- On a vertical edge, a coboundary of the dual complex is the sum of the tensor codewords at
+the two ends. -/
+theorem vecMul_coboundary_inr {ka kb : ℕ} (KA : Matrix (Fin ka) A F2) (KB : Matrix (Fin kb) B F2)
+    (c0 : VCheck G ka kb → F2) (s : Bool) (h : G) (a : A) (b : B) :
+    ((fun j => (c0 ᵥ* vertMat KA KB) (Sum.inr (s, h, a, j))) ᵥ* KB) b =
+      wLoc KA KB c0 (false, s, h) (a, b) + wLoc KA KB c0 (true, s, a * h) (a, b) := by
+  have hy : ∀ j, (c0 ᵥ* vertMat KA KB) (Sum.inr (s, h, a, j)) =
+      ∑ r : Bool, ∑ i, c0 ((r, s, vEnd r h a), i, j) * KA i a := by
+    intro j
+    rw [vecMul_apply']
+    simp only [Fintype.sum_prod_type, vertMat_inr, mul_ite, mul_zero, ite_and,
+      Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
+      mem_univ, ite_true]
+  rw [vecMul_apply']
+  simp only [hy, wLoc, Fintype.sum_bool, vEnd, Bool.cond_true, Bool.cond_false, Finset.sum_mul,
+    Finset.sum_add_distrib, add_mul]
+  rw [add_comm, Finset.sum_comm, Finset.sum_comm (f := fun x i => c0 ((true, s, ↑a * h), i, x) *
+    KA i a * KB x b)]
+
 /-- On a horizontal edge, the difference is the sum of the corrections at the two ends. -/
 theorem tH_eq_wLoc {ka kb : ℕ} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
     {σ : Vx G → A × B → F2} {yH : Bool × G × B → Fin ka → F2}
@@ -256,20 +294,8 @@ theorem tH_eq_wLoc {ka kb : ℕ} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin k
     (h : G) (b : B) (a : A) :
     tH σ (s, h, b) a =
       wLoc KA KB c0 (s, false, h) (a, b) + wLoc KA KB c0 (s, true, h * b) (a, b) := by
-  have hy : ∀ i, yH (s, h, b) i =
-      ∑ c : Bool, ∑ j, c0 ((s, c, hEnd c h b), i, j) * KB j b := by
-    intro i
-    have := congrFun hc0 (Sum.inl (s, h, b, i))
-    simp only [dualCochain, Sum.elim_inl] at this
-    rw [← this, vecMul_apply']
-    simp only [Fintype.sum_prod_type, vertMat_inl, mul_ite, mul_zero, ite_and,
-      Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
-      mem_univ, ite_true]
-  rw [← hyH, vecMul_apply']
-  simp only [hy, wLoc, Fintype.sum_bool, hEnd, Bool.cond_true, Bool.cond_false, Finset.sum_mul,
-    Finset.sum_add_distrib, add_mul]
-  rw [add_comm]
-  congr 1 <;> refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_ <;> ring
+  rw [← vecMul_coboundary_inl, hc0, ← hyH]
+  rfl
 
 /-- On a vertical edge, the difference is the sum of the corrections at the two ends. -/
 theorem tV_eq_wLoc {ka kb : ℕ} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin kb) B F2}
@@ -279,20 +305,8 @@ theorem tV_eq_wLoc {ka kb : ℕ} {KA : Matrix (Fin ka) A F2} {KB : Matrix (Fin k
     (h : G) (a : A) (b : B) :
     tV σ (s, h, a) b =
       wLoc KA KB c0 (false, s, h) (a, b) + wLoc KA KB c0 (true, s, a * h) (a, b) := by
-  have hy : ∀ j, yV (s, h, a) j =
-      ∑ r : Bool, ∑ i, c0 ((r, s, vEnd r h a), i, j) * KA i a := by
-    intro j
-    have := congrFun hc0 (Sum.inr (s, h, a, j))
-    simp only [dualCochain, Sum.elim_inr] at this
-    rw [← this, vecMul_apply']
-    simp only [Fintype.sum_prod_type, vertMat_inr, mul_ite, mul_zero, ite_and,
-      Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
-      mem_univ, ite_true]
-  rw [← hyV, vecMul_apply']
-  simp only [hy, wLoc, Fintype.sum_bool, vEnd, Bool.cond_true, Bool.cond_false, Finset.sum_mul,
-    Finset.sum_add_distrib, add_mul]
-  rw [add_comm, Finset.sum_comm, Finset.sum_comm (f := fun x i => c0 ((true, s, ↑a * h), i, x) *
-    KA i a * KB x b)]
+  rw [← vecMul_coboundary_inr, hc0, ← hyV]
+  rfl
 
 omit [Group G] [DecidableEq G] [Fintype G] in
 theorem sum_HA_wLoc {ka kb : ℕ} {HA : Matrix (Fin ma) A F2} {KA : Matrix (Fin ka) A F2}
@@ -428,46 +442,47 @@ def IsNear {k l : ℕ} (x : Qubit G A B ma mb → F2) (c : Qubit G A B k l → F
 omit [Fintype G] in
 /-- **The dual cochain is supported near `x`.** -/
 theorem isNear_dualCochain {ka kb : ℕ} {x : Qubit G A B ma mb → F2}
-    {σ : Vx G → A × B → F2} (hσ0 : ∀ v, vert x v = 0 → horiz x v = 0 → σ v = 0)
+    {σH σV : Vx G → A × B → F2} (hσH0 : ∀ v, vert x v = 0 → horiz x v = 0 → σH v = 0)
+    (hσV0 : ∀ v, vert x v = 0 → horiz x v = 0 → σV v = 0)
     {yH : Bool × G × B → Fin ka → F2} {yV : Bool × G × A → Fin kb → F2}
-    (hyH0 : ∀ e, tH σ e = 0 → yH e = 0) (hyV0 : ∀ e, tV σ e = 0 → yV e = 0) :
+    (hyH0 : ∀ e, tH σH e = 0 → yH e = 0) (hyV0 : ∀ e, tV σV e = 0 → yV e = 0) :
     IsNear x (dualCochain yH yV) := by
   classical
   intro p hp
   rcases p with ⟨s, h, b, i⟩ | ⟨s, h, a, j⟩
   · have hy : yH (s, h, b) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
-    have ht : tH σ (s, h, b) ≠ 0 := fun h0 => hy (hyH0 _ h0)
+    have ht : tH σH (s, h, b) ≠ 0 := fun h0 => hy (hyH0 _ h0)
     obtain ⟨a, ha⟩ := Function.ne_iff.1 ht
-    have hv : σ (s, false, h) ≠ 0 ∨ σ (s, true, h * b) ≠ 0 := by
+    have hv : σH (s, false, h) ≠ 0 ∨ σH (s, true, h * b) ≠ 0 := by
       by_contra hc
       simp only [not_or, not_not] at hc
       exact ha (by
-        rw [show tH σ (s, h, b) a = σ (s, false, h) (a, b) + σ (s, true, h * b) (a, b) from
+        rw [show tH σH (s, h, b) a = σH (s, false, h) (a, b) + σH (s, true, h * b) (a, b) from
           rfl,
           hc.1, hc.2]
         simp)
     rcases hv with hv | hv
-    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσH0 hv
       exact ⟨q, hq, _, hvq,
         mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp [hInv]⟩)⟩
-    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσH0 hv
       exact ⟨q, hq, _, hvq, mem_union_left _ (mem_image.2 ⟨(b, i), mem_univ _, by simp⟩)⟩
   · have hy : yV (s, h, a) ≠ 0 := fun h0 => hp (by simp [dualCochain, h0])
-    have ht : tV σ (s, h, a) ≠ 0 := fun h0 => hy (hyV0 _ h0)
+    have ht : tV σV (s, h, a) ≠ 0 := fun h0 => hy (hyV0 _ h0)
     obtain ⟨b, hb⟩ := Function.ne_iff.1 ht
-    have hv : σ (false, s, h) ≠ 0 ∨ σ (true, s, a * h) ≠ 0 := by
+    have hv : σV (false, s, h) ≠ 0 ∨ σV (true, s, a * h) ≠ 0 := by
       by_contra hc
       simp only [not_or, not_not] at hc
       exact hb (by
-        rw [show tV σ (s, h, a) b = σ (false, s, h) (a, b) + σ (true, s, a * h) (a, b) from
+        rw [show tV σV (s, h, a) b = σV (false, s, h) (a, b) + σV (true, s, a * h) (a, b) from
           rfl,
           hc.1, hc.2]
         simp)
     rcases hv with hv | hv
-    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσV0 hv
       exact ⟨q, hq, _, hvq,
         mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp [vInv]⟩)⟩
-    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσ0 hv
+    · obtain ⟨q, hq, hvq⟩ := exists_bit_of_ne hσV0 hv
       exact ⟨q, hq, _, hvq, mem_union_right _ (mem_image.2 ⟨(a, j), mem_univ _, by simp⟩)⟩
 
 omit [Fintype G] in
@@ -530,7 +545,7 @@ theorem exists_dual_of_cycle {ka kb : ℕ} {HA : Matrix (Fin ma) A F2}
   choose yH hyH hyH0 using exA
   choose yV hyV hyV0 using exB
   refine ⟨dualCochain yH yV, faceMat_mulVec_dualCochain KA KB σ hyH hyV,
-    isNear_dualCochain hσ0 hyH0 hyV0, fun hc => ?_⟩
+    isNear_dualCochain hσ0 hσ0 hyH0 hyV0, fun hc => ?_⟩
   obtain ⟨c0, hc0⟩ := LinearCode.mem_ofGenerator.1 hc
   exact mem_ofGenerator_of_dual hKA hKB hσA hσB hyH hyV hc0
 

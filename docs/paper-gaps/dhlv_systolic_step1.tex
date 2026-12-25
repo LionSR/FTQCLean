@@ -8,7 +8,7 @@
 \date{}
 \begin{document}
 \maketitle
-\gapnote{false-source}{open}
+\gapnote{false-source}{resolved}
 
 \noindent
 This note concerns the first statement of Theorem
@@ -82,7 +82,7 @@ Counting bits instead, each vertex has \(|B|k_a+|A|k_b\) bits of the
 dual complex on its edges, and \(|c^1|\le 2(|B|k_a+|A|k_b)\,|c_1|\).
 Steps~3 and~4 are as in the source.
 
-Two forms are proved, both for the first statement only.
+For the first statement two forms are proved.
 \begin{itemize}
 \item \texttt{mem\_ofGenerator\_of\_edgeSupp} counts edges: if every
   cocycle of \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) on fewer than \(D\)
@@ -97,7 +97,44 @@ Two forms are proved, both for the first statement only.
 In both, \(H_A,H_B\) have independent rows, the rows of \(K_A,K_B\)
 span \(C_A,C_B\), and \(k_a,k_b\) are their numbers of rows.
 
-The second statement of the theorem, small-set boundary expansion, is
-not formalized. The note stays open until it is.
+\section{The second statement}
+
+The second statement says: if \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\)
+is an \((\alpha,\beta,\gamma)\)-small-set co-boundary expander, then
+\(X(\mathcal G_2,C_A,C_B)\) is a small-set boundary expander with
+\[
+  \beta'=\frac{1}{\Delta^2+\Delta+\Delta^3/\beta},\qquad
+  \gamma'=\Delta+\Delta^2\gamma .
+\]
+Its proof uses the same Step~1. It needs \(\|c^1\|_E\le\|c_1\|_E\) for
+the small-set hypothesis, and
+\(\|s_2(V_{00},E_{*0})\|_F\le\Delta\|c_1(E_{*0})\|_E\) in the paragraph
+``Show \(c_2\) is small'', which cites (\texttt{approx1-1}). The bound
+on \(\|c_1'\|_E\) uses only that the two views agree where \(c_0\)
+vanishes, and is not affected.
+
+With the weaker first property, the proof gives
+\texttt{smallSetBoundary\_of\_dual}. Suppose that every cochain \(c^1\)
+of the dual complex on fewer than \(D\) edges has \(c^0\) with
+\(\beta\|c^1+\delta^0c^0\|_E\le\|\delta^1c^1\|_F\) and
+\(\|c^0\|_V\le\gamma\|c^1\|_E\). Then every chain \(c_1\) with
+\(2(|A|+|B|)\|c_1\|_E<D\) has \(c_2\) with
+\[
+  \|c_1+\partial_2c_2\|_E\le
+    \Big(|A||B|+M+\frac{M|A||B|}{\beta}\Big)\|\partial_1c_1\|_V,
+  \qquad
+  \|c_2\|_F\le |A||B|\,\big(1+2(|A|+|B|)\gamma_+\big)\|c_1\|_E,
+\]
+where \(M=\max(|A|,|B|)\) and \(\gamma_+=\max(\gamma,0)\). For
+\(|A|=|B|=\Delta\) the first constant is the source's
+\(\Delta^2+\Delta+\Delta^3/\beta\). The second is
+\(\Delta^2+4\Delta^3\gamma\) instead of \(\Delta+\Delta^2\gamma\). Counted
+in edges, the source's proof keeps the small-set bound, by
+\(\|c^1\|_E\le\|c_1\|_E\); here it is divided by \(2(|A|+|B|)=4\Delta\). Here \(c_2\) is read
+from the corrected horizontal views at the vertices \(V_{00}\). Each
+edge has at most one end in \(V_{00}\), and each vertex has
+\(|A||B|\) faces, which gives the factor \(|A||B|\) in place of
+\(\Delta\). The statement assumes \(\beta>0\), since the source divides
+by \(\beta\).
 
 \end{document}
