@@ -335,72 +335,94 @@ argument down to small `t` and certificates below that, or a cleaner bound.
 
 ## 10. Rains' bound, as used
 
-Rains, *Quantum shadow enumerators*, quant-ph/9611001 v2. The journal reference is IEEE Trans.
-Inf. Theory 45 (1999) 2361–2366. The quotes below are from the arXiv HTML rendering, read through
-a fetch tool; the PDF text was not readable. Please check them against the PDF.
+Source: Rains, *Quantum shadow enumerators*, quant-ph/9611001 v2 (journal reference IEEE Trans.
+Inf. Theory 45 (1999) 2361–2366). Quoted from the arXiv PDF, extracted with `pdftotext`.
 
-- **Theorem 15.** "If a ((6m−1+l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1
-  for l < 5, and d ≤ 2m + 2 for l = 5." The theorem adds: "Moreover, any ((6m−1, K, 2m+1)) is
-  the even subcode of a ((6m−1, 1, 2m+1)) (in particular, K = 2)."
-- The text then says: "In particular, any quantum code of length n can correct at most
-  ⌊(n+1)/6⌋ errors."
-- The abstract says the same for every code.
-- v2 strengthened the `n/6` bound "to impure codes". So it covers general codes, degenerate
-  ones included, with `K > 1`.
+**Theorem 15**, verbatim: "Also from [6], we get the following: **Theorem 15.** If a
+((6m − 1 + l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1 if l < 5, and
+d ≤ 2m + 2 if l = 5. Moreover, any ((6m − 1, K, 2m + 1)) is the even subcode of a
+((6m − 1, 1, 2m + 1)) (in particular, K = 2). In particular, any quantum code of length n can
+correct at most ⌊(n+1)/6⌋ errors."
 
 **What it gives.** Let `d = 2t + 1` and write `n = 6m − 1 + l`.
-- If `l < 5`, then `2t + 1 ≤ 2m + 1`, so `t ≤ m` and `n ≥ 6m − 1 ≥ 6t − 1`.
-- If `l = 5`, then `2t + 1 ≤ 2m + 2`, so `t ≤ m` and `n = 6m + 4 ≥ 6t + 4`.
+- If `l < 5`, then `t ≤ m`, so `n ≥ 6t − 1`.
+- If `l = 5`, then again `t ≤ m`, so `n ≥ 6t + 4`.
 
-So every `((n, K, 2t+1))` with `K > 1` has `n ≥ 6t − 1`, exactly as used. Equivalently,
-`t ≤ ⌊(n + 1)/6⌋`.
+So every `((n, K, 2t+1))` with `K > 1` has `n ≥ 6t − 1`, which is what the proof uses.
 
-**Caveat.** According to the fetched text, Theorem 15 is proved by reference to Rains, *Shadow
-bounds for self-dual codes*, and the proof is not in this paper. I have not checked that proof.
-The new proof of Zhang–Chen depends on it, as Zhang–Chen's does. In Lean the library has Rains
-only through per-`t` certificates: `t ≤ 3` for every code here, and `t ≤ 7` for stabilizer
-codes (`StabCode.rains_odd`).
+**Where the proof lives.**
+- Theorem 15 has no proof in the paper. Its only justification is "Also from [6]".
+- Theorem 14, the pure self-dual case `((6m + l, 1, d))`, has the proof note: "The proof is
+  outside the scope of this paper; see [6] for more details. (It should be noted that the version
+  in [6] is stated in terms of additive codes; however, the proof makes no assumptions of
+  integrality, so carries over directly.)"
+- Reference [6] is "E. M. Rains, Shadow bounds for self-dual codes, manuscript in preparation."
+  A paper with this title appeared in IEEE Trans. Inf. Theory 44 (1998) 134–139.
+- I did not find an open copy, so I cannot say whether the published version contains the
+  `GF(4)`-additive, or quantum, case.
+- The arXiv abstract of v1 said "any pure code". The comments of v2 say the bound was
+  strengthened "to impure codes".
+
+**How Theorem 15 follows from Theorem 14 (reconstruction, not from the source).** The numbers
+match a shift by one: Theorem 14 at length `n + 1 = 6m + l` and distance `d + 1` gives exactly
+Theorem 15 at `(n, d)`.
+- The natural map takes a `K = 2` subcode with basis `|0_L⟩, |1_L⟩` to the state
+  `(|0_L⟩|0⟩ + |1_L⟩|1⟩)/√2` on `n + 1` qubits.
+- Detectability makes every `E ⊗ F` with `F ≠ I` and `wt E ≤ d − 1` have zero expectation.
+- But `E ⊗ I` with `1 ≤ wt E ≤ d` has expectation `c(E)`. This is zero only if the code is
+  **pure** up to weight `d`.
+- So this gives Theorem 15 for pure codes from Theorem 14. For impure codes, the source has no
+  written argument that I can find. Presumably it is done at the level of the enumerators
+  `A`, `B`, `S`, since the source says the proof of Theorem 14 "makes no assumptions of integrality".
+
+**Conclusion.** Both proofs depend on Rains' bound for impure general codes with `K > 1`: this
+one, and Zhang–Chen's, which cites it for the same reduction. Its published proof is not
+available to me, and the paper's derivation is only a reference. This is an **open dependency**.
+It should be resolved by:
+- locating the 1998 paper and the impure argument; or
+- proving it here. One route: the library's shadow LP for general impure codes
+  (`QCode.shadowCoeff_nonneg`, `QCode.shadow_macWilliams` in `WeightEnumerator.lean`, and
+  `QCode.not_distGE_of_shadowLP_le` in `LinearProgramming.lean`) together with a parametric
+  certificate for every `n`. No such certificate is known to me.
+
+**In the library now:**
+- shadow positivity and the shadow MacWilliams identity for every qubit code, impure included;
+- the shadow-LP non-existence theorem for every `K ≥ 2^{n−r}`;
+- Rains by per-`t` certificates: `t ≤ 3` for every code (`HammingFive`, `HammingSmall`), and
+  `t ≤ 7` for stabilizer codes (`StabCode.rains_odd`).
+
+`ImpureCodeQuditShadow.lean` has the qudit analogue: `quditShadowCoeff_nonneg` and
+`quditShadow_lp`.
 
 ## 11. Toward Lean for every `t`
 
-**Where the analytic argument starts.** The table is at `n₀ = 6t − 1`, from `crude_closing.py`;
-`Φ` is from Step 3, before the `7.367/t` relaxation.
+**Lower threshold, certified** (`qhb/crude_small_t_arb.py`, arb balls). At `n₀`:
+- (a) `E(s) < 1` for `4 ≤ t ≤ 12` and every `4 ≤ s ≤ 2t`. The largest value is `≤ 0.99303`, at
+  `t = 4`.
+- (b) `E(4), E(5) < 1`, and the exact `Φ(t, s) < 0`, for `13 ≤ t ≤ 59` and `4 ≤ s ≤ 2t − 2`. The
+  largest `Φ` is `≤ −0.00902`, at `t = 13`.
 
-| `t` | `max_{s≥4} log E(s)` | `max_s Φ(t, s)` |
+With Step 1 and §7 (`t ≥ 60`), **(★) holds for every `t ≥ 4` with no polynomial-coefficient
+checks**. The cases `t ≤ 3` are in Lean already (`hamming_bound_three`, `five`, `seven`).
+
+The margins at `t = 4` and `t = 13` are thin but certified. A Lean version must reproduce the
+same bounds exactly, or use the polynomial route for those few `t`.
+
+**Lean stages** (each ≤ 800 lines; estimates):
+
+| Stage | Content | Lines |
 |---|---|---|
-| 3 | +0.29 | +0.63 |
-| 4 | −0.007 | +0.45 |
-| 5 | −0.135 | +0.29 |
-| 10 | −0.300 | +0.039 |
-| 12 | −0.325 | +0.004 |
-| 13 | −0.334 | −0.009 |
-| 20 | −0.374 | −0.060 |
+| 1 | Generic lemmas: closed form (1.1) from `krawtchouk`; Lemma 2; the three-term recurrence; Lemma 3 by induction; Corollary 3 | 500–800 |
+| 2 | Lemma 5 in integer form, split by the parity of `s` (falling factorials; for odd `s` the bound `∑ C(s, r) q^{⌊r/2⌋} ≤ (1+√q)^{s+1}/(2√q)`); `R(s) ≤ E(s)` | 500–800 |
+| 3 | Step 1 (monotonicity in `n`, by a discrete comparison of `n` and `n + 1`); bases `s = 1, 2, 3` | 400–700 |
+| 4 | Step 3 for `t ≥ 60`: the `Φ` bound and an interval check of `Φ_∞` with rational bounds on `log` and `√`. Needs coarser intervals than 4000 | 600–800 |
+| 5 | The finite checks for `4 ≤ t ≤ 59` (about 3500 inequalities) in rational form; compile time is the risk | 400–800 |
+| 6 | Rains for impure codes and every `t`: blocked on paper (§10) | ? |
 
-So:
-- **The exact `Φ` is negative from `t = 13` on.** With a two-variable interval check on
-  `(1/t, x)` instead of the `7.367/t` relaxation, Step 3 works for `t ≥ 13`. The relaxation
-  forces `t ≥ 51`.
-- **`E(s) ≤ 1` itself holds for every `s ≥ 4` from `t = 4` on.** For `4 ≤ t ≤ 12`, a finite check
-  of `E(t, s) ≤ 1` at `n₀` (at most 24 values of `s` each) replaces Step 3. Step 1 then extends
-  it to every `n`.
-- `t ≤ 3` is already in Lean (`hamming_bound_three`, `five`, `seven`).
+Total for (★): about 2400–3900 lines. Stage 6 is the real obstacle.
 
-**A route with no polynomial checks.**
-1. Lemmas 2–3 and Corollary 3.
-2. Lemma 5, split by the parity of `s` to avoid `Γ` at half-integers. For even `s`, `F(s/2)` is a
-   falling factorial. For odd `s`, use `k_r ≥ (s+1)/2` and
-   `∑_r C(s, r) q^{⌊r/2⌋} ≤ (1+√q)^{s+1}/(2√q)`.
-3. Step 1 (monotonicity in real `n`).
-4. Turn the inequalities into algebraic ones: exponentiate, and bound `log` and `exp` by
-   rational functions (`Real.add_one_le_exp`, `Real.log_le_sub_one_of_pos`). Then check by
-   `norm_num` on:
-   - rational intervals of `x` for `t ≥ T₁`;
-   - finitely many `(t, s)` for `4 ≤ t < T₁`.
-   The number of checks is in the hundreds to thousands.
-5. Rains for every `t`. This is the expensive part, and it is not in the library.
-
-Estimate: 2500–5000 lines for (★) for every `t`, plus Rains (1500–3000 lines, low confidence;
-its proof is in a second Rains paper).
+The odd-`s` form of Lemma 5 changes `E` slightly, so the checks in stages 4–5 would need to be
+recomputed for the Lean form.
 
 **A uniform symbolic proof that the coefficients of `L² − V B` in `n − (6t − 1)` are
 nonnegative:** I see no structure that would give it. The coefficients have no evident
