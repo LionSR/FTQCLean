@@ -1475,7 +1475,15 @@ and none of this has been refereed.
   bound on the density. Toom's rule in the same code has a threshold (`threshold_both`), so the
   anisotropy is essential. A short corollary of known facts in infinite volume (Kozlov–Vasiliev,
   Lebowitz–Maes–Speer, cited through Gács 2306.13226); new only for DKLP's rule in the 4D code,
-  uniform in `L`. Not covered: independent symmetric noise.
+  uniform in `L`. Not covered: independent symmetric noise. **In Lean**
+  (`SweepRule.Isotropic.no_threshold`, FT/SweepRule/Isotropic/{Plane,Compare,Gibbs,Seeds,
+  NoThreshold}, 1693 lines): for `0 < p < 1`, `ε > 0` and a window `w` there are `L₀, T₀`
+  depending only on `p, ε, w` such that for every `L ≥ L₀`, every schedule of edge-disjoint
+  classes in which each face is updated in every window of `w` steps (weaker than the note's
+  schedule), and every `T ≥ T₀`, some noise, local stochastic of rate `p` for every value of the
+  coins (it may depend on the schedule), makes every minimum-weight correction leave a logical
+  error (odd parity across every position of the plane) with probability `≥ 1 − ε`. Not in
+  Lean: independent noise, other final decoders, the dual (`X`) errors.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
