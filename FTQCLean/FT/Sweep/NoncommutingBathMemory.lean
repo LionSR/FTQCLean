@@ -185,6 +185,56 @@ theorem kickedVacState_eq {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) (f :
       rw [hD, Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _)]
   simp only [kickedVacState, h, vacState]
 
+theorem pairHist_twist {α : Type*} {K' N' M' : Type*} [Fintype K'] [Fintype M']
+    (Γ : FreeMonoid α → FreeMonoid α → ℂ) (χ : FreeMonoid α →* ℂ)
+    (A A' : K' → Matrix N' M' (Hist α)) (v : M' → ℂ) :
+    pairHist Γ (fun k => (A k).map (twist χ)) (fun k => (A' k).map (twist χ)) v =
+      pairHist (fun w w' => star (χ w') * χ w * Γ w w') A A' v := by
+  unfold pairHist
+  refine sum_congr rfl fun k _ => ?_
+  ext y y'
+  simp only [of_apply, map_apply, gammaForm_twist]
+
+theorem measurable_gammaForm {α X : Type*} [MeasurableSpace X]
+    (F : X → FreeMonoid α → FreeMonoid α → ℂ) (hF : ∀ w w', Measurable fun x => F x w w')
+    (a' a : Hist α) : Measurable fun x => gammaForm (F x) a' a := by
+  unfold gammaForm Finsupp.sum
+  exact Finset.measurable_sum _ fun w' _ => Finset.measurable_sum _ fun w _ =>
+    (hF w w').const_mul _
+
+theorem continuous_fieldChar {κ Loc : Type*} [Fintype κ] [Fintype Loc] (wt : Loc → κ → ℝ)
+    (a : Multiplicative (Loc → ℝ)) : Continuous fun x : κ → ℝ => fieldChar wt x a := by
+  change Continuous fun x => cexp (-((∑ l, Multiplicative.toAdd a l * field wt x l : ℝ) : ℂ) * I)
+  unfold field
+  fun_prop
+
+theorem measurable_pairHist {α X : Type*} [MeasurableSpace X] {K' N' M' : Type*} [Fintype K']
+    [Fintype M'] (F : X → FreeMonoid α → FreeMonoid α → ℂ)
+    (hF : ∀ w w', Measurable fun x => F x w w') (A A' : K' → Matrix N' M' (Hist α)) (v : M' → ℂ)
+    (y y' : N') : Measurable fun x => pairHist (F x) A A' v y y' := by
+  simp only [pairHist, Matrix.sum_apply, of_apply]
+  exact Finset.measurable_sum _ fun k _ => Finset.measurable_sum _ fun z _ =>
+    Finset.measurable_sum _ fun z' _ => (measurable_gammaForm F hF _ _).const_mul _
+
+/-- **The entries of the states at the field `x` are measurable in `x`.** -/
+theorem measurable_kickedVacState {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
+    (f : Fin T × Slot L → H) (Jc : Fin T → Slot L → Slot L → ℝ) (K : ScaleWeights L T J)
+    (lam δ : ℝ) (ψ : (Toric.Edge L → F2) → ℂ) (i j : Toric.Edge L → F2) :
+    Measurable fun x => kickedVacState M ℓ f Jc K lam δ ψ x i j := by
+  set A := fun rs => symKraus M ℓ (histU (isingU Jc)) (fun _ => 1) rs
+  have e : ∀ x, kickedVacState M ℓ f Jc K lam δ ψ x i j = pairHist
+      (fun w w' => star ((fieldChar (scaleWeight K lam δ) x).comp signs w') *
+        (fieldChar (scaleWeight K lam δ) x).comp signs w * vacKernel (letterCoupling f) w w')
+      A A (withBath ψ fun _ => 1) (i, ()) (j, ()) := fun x => by
+    rw [← pairHist_twist]
+    rfl
+  simp only [e]
+  refine measurable_pairHist _ (fun w w' => Continuous.measurable ?_) A A _ _ _
+  have h1 := continuous_fieldChar (scaleWeight K lam δ) (signs w)
+  have h2 := continuous_fieldChar (scaleWeight K lam δ) (signs w')
+  simp only [MonoidHom.coe_comp, Function.comp_apply]
+  exact ((continuous_star.comp h2).mul h1).mul continuous_const
+
 end Mean
 
 end LocalDecoder.Sweep.Circuit
