@@ -1,20 +1,22 @@
 # Toom's rule for the four-dimensional toric code in continuous time
 
-Date: 2026-12-25. A proof on paper, **not in Lean yet**. Sections 4 to 6 and the limit were refereed by another session (`referee_async_toom.md`): no fatal error; the definition of a bad cube, one constant and one distance were corrected after the report. Sections 3.2 and 9 were not refereed. The trace rules of Section 4 were tested by simulation.
+Date: 2026-12-25. A proof on paper. **The theorem is not in Lean yet**; Lemmas A to D and the excuses of the cubes are, in `FTQCLean/FT/SweepRule/Async/`. Another session refereed the note (`referee_async_toom.md`) and found no fatal error. After its reports the definition of a bad cube, one constant, one distance and several citations were corrected. Section 3.2 was only a sketch then; the version below was written after the reports and is **not refereed**. The trace rules of Section 4 were tested by simulation.
 
 ## 1. The question
 
-F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local master equation for the 4D toric code, with "a Toom like rule introduced by Ahn", and found numerically a critical rate of the noise. N. Drechsler, Y. Oreg and D. Aharonov, arXiv:2610.05589, Section 1.4.1: "Proving memory in the asynchronous setting for this model is an open problem".
+F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local master equation for the 4D toric code, with "a Toom like rule introduced by Ahn", and found numerically a critical rate of the noise. N. Drechsler, Y. Oreg and D. Aharonov, arXiv:2610.05589, Section 1.5.3: "Proving memory in the asynchronous setting for this model is an open problem".
 
 *What is claimed, in one line:* Section 3.1 for the generator, Section 3.3 for the comparison, Section 8 for the limits.
 
 ## 2. Earlier work, and why it does not settle the question
 
 * **L. Gray (1999), "Toom's stability theorem in continuous time".** *Not read; no copy is accessible from here.* According to Swart, Szabó and Toninelli (arXiv:2202.10999, Section 1), Gray "proved a stability theorem for monotone interacting particle systems", and "has given convincing arguments that show that the addition of the identity map can make eroders unstable and conversely, make non-eroders stable" (Examples 18.3.5 and 18.3.6). According to P. Gács (arXiv:2306.13226, Section 5) he "gave a sufficient condition, and proved […] that transition rates corresponding to the Toom rule with a small noise in continuous time are non-ergodic".
-  We do not know the exact form of the condition. The theorem is for monotone systems; the rule here acts on closed loops of edges and flips faces. It is not monotone as a system of syndromes, since two loops can cancel.
+  **So the stability of Toom's classical rule in continuous time is not new, and we do not claim it.** We do not know the exact form of the condition. The theorem is for monotone systems; the rule here acts on closed loops of edges and flips faces. It is not monotone as a system of syndromes, since two loops can cancel.
 * **Swart, Szabó, Toninelli, arXiv:2202.10999.** Theorem 9: a monotone automaton with random local maps `φ_1, …, φ_m` is stable if there are linear functions `L_s` with sum 0 such that `∑_s inf_k ε_{φ_k}(L_s) > 0`, with the edge speeds `ε`. The authors say that this "excludes many interesting cases such as cellular automata that apply the identity map with a positive probability". So it does not give continuous time. For the identity all speeds are 0.
 * **The same authors, arXiv:2501.09660,** treat random contours, among them cooperative branching with the identity map. They work with monotone maps, and say that in continuous time stability of this example is due to Gray. No loops, no codes. We read only the introduction. See Section 9 for a conjecture there.
-* **arXiv:2601.20818** (two dimensions) has a concatenated code; the continuous-time part is by its own words "an outline". The 4D toric code is mentioned only as a known thermal memory. **arXiv:2610.38847** (sweep rule) "still relies on a synchronous constant-depth correction cycle". Neither treats the question.
+* **Dünnweber, Styliaris, Trivedi, arXiv:2601.20818** (two dimensions): a time-independent, translation-invariant local Lindbladian for a concatenated scheme of Toom type. The threshold theorem is in discrete time. On continuous time: "We leave a formal proof of the resulting extension of the threshold theorem to continuous time for future work"; the supplement gives, in its own words, "an outline". **arXiv:2610.38847** (sweep rule) "still relies on a synchronous constant-depth correction cycle". Neither treats the question.
+
+*What is claimed as new.* The quantum setting: the rule of the toric code, which is not monotone on syndromes, for both sectors, with a bound uniform in `q` and so for a generator independent of time; and in Section 9 the explicit bound `p_c(r) = Θ(r)`. **Not** claimed: the stability of classical rules of Toom type in continuous time. The search for earlier work (25 December 2026, in the referee report) was not complete: no full list of citing papers was available, and Gray's chapter was not read.
 
 *What is special here.* The examples of Gray show that erosion in discrete time is not enough. In the condition of Theorem 9 the danger is a function `L_s` that gets worse when only some sites act. Here four of the five functions, the coordinates, **never get worse, for any order and any subset of the updates**. Only the fifth, the height, has to improve, and it does so with a positive speed for random clocks.
 
@@ -52,40 +54,62 @@ with constant rates `γ_(f,A) ≥ 0`. (Edge checks see `Z` errors in this conven
    The errors have the rate `p ≤ γ δ = γ q`, so the theorem of Section 3 applies for `γ ≤ p₀`, with a bound that does not contain `δ`. The set of failures does not depend on `δ` either, since the decoder is fixed. So the bound holds in the limit. (`L` is fixed while `δ → 0`; no uniformity in `L` is used.)
 3. *Both sectors.* The second sector is the first one on the dual lattice. The state is recovered exactly if neither sector fails, with probability at least 1 minus the sum of the two failure probabilities. This needs no independence. ∎
 
-### 3.2 A larger class: small jumps that depend on the state, and unequal rates
+### 3.2 A larger class: rates and jumps that depend on the syndrome
 
-The proof uses the clocks only in two ways: a face that is *alone* acts for certain, and the number of actions is not too large. So the following is covered, with constants that depend also on `κ`:
+Let `s` be the syndrome of all checks, of both sectors. Fix `κ ≥ 1`. Replace the generator by
 
-* **Rates of the correction** `κ_f(t)` between `1` and `κ`, which may depend on place, time and state. Realize them by a clock of rate 1 that always acts, and a second clock of rate `κ - 1` that acts with a probability depending on the state. In Lemma B "alone" means: the first clock rings, and no other clock at the corner.
-* **Additional jumps** `A_f f_(f,A)` with a Pauli operator `A_f` and any function `f_(f,A)` of the syndrome, at a rate of at most `γ₀`, in any state and at any time. *Proof.* Take a Poisson clock of rate `γ₀` that is independent of all others, and accept a ring with a probability that depends on the present state. The errors are a subset of the rings, and only "no ring near" is used for good cubes.
-  This includes **wrong readings of the syndrome** inside a jump, if they lead to a wrong flip at a small rate; missed corrections are covered by the first item if every correction still acts at a rate of at least a constant.
+`∑_f D[Z_f P_f g_f(s)] + ∑_f D[X_f Q_f g'_f(s)] + ∑_f ∑_A D[A_f h_(f,A)(s)]`,
 
-The classical chains are then not closed for each sector, but the joint chain is dominated in the same way. This subsection is newer than the rest and is a remark; it has to be checked with the same care.
+where `g_f, g'_f, h_(f,A)` are functions of the syndrome, not necessarily local, with
+
+`1 ≤ |g_f(s)|², |g'_f(s)|² ≤ κ` and `|h_(f,A)(s)|² ≤ γ₀` for every `s`.
+
+They may depend on time, piecewise continuously.
+
+**Proposition.** The theorem of 3.1 holds for this generator, with constants that depend also on `κ`.
+
+*Remarks.* If the rates of the correction are only at least `κ_min > 0`, divide the time by `κ_min`: then `κ_max/κ_min` and `γ₀/κ_min` count. This covers missed corrections with a probability bounded away from 1. A face whose correction never acts is excluded. Wrong readings of the syndrome that lead to a wrong flip at a small rate are jumps `A_f h(s)`. Since `h` may depend on both sectors, this class is larger than the one of arXiv:2610.05589: their rate condition (Definition 2.22) forbids this, and the errors of one sector alone are then not a Markov chain.
+
+*Proof.*
+
+1. *Reduction.* As in 3.1, on `A ρ A†` the syndrome has the value `s(A)`. So a jump `B h(s)` gives `|h(s(A))|² ((B A) ρ (B A)† - A ρ A†)`. The state stays a mixture `∑_A P_t(A) A ρ A†`, and `P_t` is the law of one Markov chain on the Pauli errors, **of both sectors together**.
+2. *Rings.* In every small step let these events, the *rings*, be independent of each other and of the past:
+   * for each sector and face a *first* ring with probability `q` and a *second* ring with probability `(κ - 1) q`;
+   * for each face `f` and each `A = X, Y, Z` a *noise* ring with probability `γ₀ q`.
+
+   For `κ = 1` there are no second rings. A first ring is always accepted. A second ring is accepted with probability `(|g_f(s)|² - 1)/(κ - 1)`, and a noise ring with probability `|h_(f,A)(s)|²/γ₀`, where `s` is the syndrome before the step. A face is active if one of its rings is accepted. For `q = δ → 0` the transition matrix is `1 + δ G + O(δ²)` with the generator `G` of step 1. (For rates that depend on time use the product of these matrices.)
+3. *Lemmas A and B* hold for every choice of the active faces. In Lemma B call a face *alone* if its first ring occurs and no first or second ring of another face with the same corner in the same sector does. Then exactly this face is active at the corner, whatever is accepted.
+4. *Lemma C.* A face is alone with probability at least `q ((1 - q)(1 - (κ - 1) q))^(D-1) ≥ q (1 - κq)^(D-1)`. This is at least `q 2^(-D)` for `q ≤ 1/(2κ)`. The rest is unchanged.
+5. *Lemma D* is applied to all rings instead of the active faces. A face has a ring with probability at most `κq`, so the bound is `(2D)^R (e κ q N / R)^R`, and `R = ⌈C₁ κ Δ⌉` is enough.
+6. *Bad cubes, for one sector.* A cube is bad if near it, in this block, a slow path of Lemma C or a fast path of Lemma D occurs, defined by the rings of this sector, or a noise ring that can change this sector. This event depends **only on the rings**, not on what is accepted. A cube that is not bad has its excuses for every pattern of acceptance: no accepted error is near it, and 3 to 5 apply. The rings are independent, so the bad cubes are local stochastic, as in Section 5, with `N · 2γ₀q ≤ 4γ₀Δ` for `Δ ≥ 1`.
+7. *Conclusion.* So for each sector the failure is contained in an event of the rings, with the bound of Section 3. It is not used that the errors of a sector are a Markov chain, or that the sectors are independent. The state and the other sector enter only through the acceptance. The union bound over the two sectors gives the claim. ∎
 
 ### 3.3 Comparison with the two papers
 
-**Pastawski, Clemente, Cirac, arXiv:1010.2901.** The equations (1), (2), (36)–(38):
+**Pastawski, Clemente, Cirac, arXiv:1010.2901.** The equations (1), (2), (36)–(38); the rule is in the appendix IX, in the part "4D Quantum Toom's rule":
 
 | Their text | Here |
 |---|---|
 | (36): `ρ̇ = 𝓛ρ = Γ 𝓛_4DToom ρ + Γ 𝓛_dep ρ` (two different rates; the typesetting in our copy does not separate the symbols) | correction rate 1, noise `γ` |
 | (37), (38): jumps `L^Z = Z_(v,p) P^X_(v,p)`, `L^X = X_(v,p) P^Z_(v,p)`, one for each qubit and sector, all with the same rate | the same |
 | (33): `P^X_(v,p) = ¼ (1 - E_(v,e₁)) (1 - E_(v,e₂))` for `p = e₁ + e₂` | the same `P_f` |
+| (29), (30): the edge stabilizers are products of `Z`, the cube stabilizers of `X` | here the edge checks see `Z` errors, so they are products of `X`: **`X` and `Z` are exchanged**, which is only a relabelling. Their text for the rule: "X 'flip' a qubit if both its neighboring lower side Z edge stabilizers are not satisfied". Their (32), (33) write `Z` for the flip next to these stabilizers; we follow the text |
 | the second sector "analogously", with "both its lower side X cube stabilizers" | `Q_f`; the paper does not write the two cubes out, and we take them by duality. Both orientations are covered by a reflection of this sector |
 | (2): `Γ 𝓛_dep = Γ ∑_n (½ 1_n ⊗ tr_n ρ - ρ)` | `γ_X = γ_Y = γ_Z = Γ_noise/4`, so `γ = Γ_noise/2` |
 | logical observables "error corrected" with one sweep of the same rule in a fixed order | **different decoder** |
 | claim: "strongly support the existence of a critical error rate Γ* ≈ 0.004 × Γ […] below which, the lifetime of the encoded information increases exponentially with the lattice size" | proved, if the proof is right, for some rate, with our decoder. The value `0.004` and the behaviour above it are not touched |
 
-**Drechsler, Oreg, Aharonov, arXiv:2610.05589.** Their question in Section 1.8: "whether autonomous quantum memories in the time-independent asynchronous setting, namely, without any periodicity, exist"; "no fully autonomous quantum memory, i.e., one that uses a time-independent local TI Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)". In Section 1.4.1, on the 4D Toom rule: "Proving memory in the asynchronous setting for this model is an open problem".
+**Drechsler, Oreg, Aharonov, arXiv:2610.05589.** Their question in Section 1.8: "whether autonomous quantum memories in the time-independent asynchronous setting, namely, without any periodicity, exist"; "no fully autonomous quantum memory, i.e., one that uses a time-independent local TI Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)". In Section 1.5.3, on the 4D Toom rule: "Proving memory in the asynchronous setting for this model is an open problem".
 
 | Their definition | Here |
 |---|---|
 | Definition 2.24, correction Lindbladian: jumps `Z_i f`, `X_i f` with syndrome functions `f` in the algebra of the same sector | `Z_f P_f`, `X_f Q_f`; yes |
-| Definition 2.23, local; time-independent; translation-invariant | yes; every jump acts on one face and two checks of 6 qubits |
+| Definition 2.23, `R`-local (this alone) | yes; every jump acts on one face and two checks of 6 qubits |
+| "fully autonomous", Sections 1.3.1 and 1.8: independent of time and translation-invariant. This is not a part of the Definitions 2.22 to 2.25 | yes, if the rates of the noise do not depend on the place |
 | Definition 2.25, Pauli noise with constant rates, `η = max γ_(P,i)` | yes, `γ ≤ 2η` |
 | Definition 2.20, `ε`-memory on `[0, t]`: the worst-case fidelity after decoding is at least `1 - ε` at every readout time | yes, `ε = C T L^4 e^(-cL)` |
 | their Theorem 1 deduces this from the two classical chains | not needed; step 1 above is the special case |
-| the 4D Toom predicate, Definition 6.2: both "positively oriented boundary edges" | the same rule, up to the orientation |
+| the 4D Toom predicate, Definition 6.2: both "positively oriented boundary edges" of a face carry syndrome (checked in the PDF) | the same rule, up to the orientation |
 
 *Conclusion.* The theorem answers the question as it is posed for this model: Pauli noise, a generator that is local, independent of time and place, and not in thermal equilibrium. It does not answer their two other questions: a general converter from discrete to continuous time, and stability under arbitrary local perturbations of the generator (coherent terms). The decoder at the end is global, as in both papers.
 
@@ -229,10 +253,10 @@ and `ρ(p, r) → 1` as `p/r → 0`, uniformly in `r`. So `p_c(r)` is of the ord
 * At the last step before `t` where `φ_coop` was applied at `x`, one of `x + (1,0)`, `x + (0,1)` was zero. Go there; `x_1 + x_2` grows by 1.
 
 A block has `N = ⌈Δ/r⌉` steps. The second trace has at most `2^g` courses with `g` moves. Its sites are different, so the waiting times are independent and geometric with the parameter `r`. As in Lemma C, it reaches the start of the block with less than `g = ⌊c₁ Δ⌋` moves with probability at most `C e^(-c₂ Δ)`. After `g` moves it stays where it is.
-Now take squares of side `s = ⌊g/4⌋`. A square is bad in a block if a slow trace starts in it, or if there is noise at a distance of at most `2g`. A square that has a zero at the end of a block and is not bad has excuses: for `-⌊x_1/s⌋` and `-⌊x_2/s⌋` itself, and for `⌊x_1/s⌋ + ⌊x_2/s⌋` a square with a zero where this sum is larger by more than `g/s - 2 ≥ 2`. The displacement is at most 6 squares. The three functions have the sum 0.
+Now take squares of side `s = ⌊g/4⌋`. A square is bad in a block if there is noise at a distance of at most `2g`, or if for a site `x` in it this **local event** happens: for one of the at most `2^g` fixed courses from `x`, the composition of the last times at which `φ_coop` is applied at its sites reaches the start of the block. The event depends only on the choice of the maps near the square, and it contains all slow traces. A square that has a zero at the end of a block and is not bad has excuses: for `-⌊x_1/s⌋` and `-⌊x_2/s⌋` itself, and for `⌊x_1/s⌋ + ⌊x_2/s⌋` a square with a zero where this sum is larger by more than `g/s - 2 ≥ 2`. The displacement is at most 6 squares. The three functions have the sum 0.
 Bad squares are local stochastic (Section 5) with a rate `η ≤ C (Δ² e^(-c₂Δ))^(1/C') + C (Δ² N p)^(1/C')`, and `N p ≤ 2Δ p/r` for `Δ ≥ 1`. By `System.reg_cluster` a zero gives a closed walk through its square with `ν ≥ 1` different bad squares and a length of at most `α (ν - 1)`. So its probability at the end of a block is at most `∑_ν (C'' η)^ν`, which is small if first `Δ` is large and then `p/r` small. Every time is the end of a block if the first block is shorter; the start has no zeros. All constants are independent of `r`. ∎
 
-*Status.* Not refereed; it repeats the steps of Sections 4 and 5, which were. **Novelty is open**: the authors write that one "may try to apply the (highly nontrivial) methods of [Gra99]", and Gray proved stability in the continuous-time limit. We have not read Gray, and did not search for later work beyond one query. `p_c` is used as in the paper: below it `ρ > 0`.
+*Status.* Refereed, no error found; the definition of a bad square was made local after the report. **Only the explicit bound is claimed**, not stability in continuous time, which is due to Gray (Section 2). Whether his condition gives a bound linear in `r` is open for us: the authors write that one "may try to apply the (highly nontrivial) methods of [Gra99]", and Gray proved stability in the continuous-time limit. We have not read Gray, and did not search for later work beyond one query. `p_c` is used as in the paper: below it `ρ > 0`.
 
 ## 10. Weak points for a referee
 
