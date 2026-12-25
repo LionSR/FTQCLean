@@ -30,20 +30,23 @@ open Matrix Finset Pauli Cultivation ColorCode2D GSJCertificate CheckCircuit Che
 
 namespace CheckGSJBound
 
+section General
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
 /-- A gate list with an insertion before the first gate and after every gate. -/
 noncomputable def run :
-    CliffordCircuit (Fin 13) → (ℕ → Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ) →
-      Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ
+    CliffordCircuit ι → (ℕ → Matrix (ι → F2) (ι → F2) ℂ) → Matrix (ι → F2) (ι → F2) ℂ
   | [], ins => ins 0
   | g :: L, ins => run L (fun n => ins (n + 1)) * g.toMatrix * ins 0
 
-theorem run_one (L : CliffordCircuit (Fin 13)) :
+theorem run_one (L : CliffordCircuit ι) :
     run L (fun _ => 1) = CliffordCircuit.toMatrix L := by
   induction L with
   | nil => rfl
   | cons g L ih => simp [run, ih, CliffordCircuit.toMatrix]
 
-theorem run_single (L : CliffordCircuit (Fin 13)) (E : Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ) :
+theorem run_single (L : CliffordCircuit ι) (E : Matrix (ι → F2) (ι → F2) ℂ) :
     ∀ i ≤ L.length, run L (fun n => if n = i then E else 1) =
       CliffordCircuit.toMatrix (L.drop i) * E * CliffordCircuit.toMatrix (L.take i) := by
   induction L with
@@ -55,6 +58,18 @@ theorem run_single (L : CliffordCircuit (Fin 13)) (E : Matrix (Fin 13 → F2) (F
     · simp only [run, Nat.add_right_cancel_iff, ih i (by simpa using hi), List.drop_succ_cons,
         List.take_succ_cons, CliffordCircuit.toMatrix]
       simp [Matrix.mul_assoc]
+
+theorem run_mem (L : CliffordCircuit ι) (ins : ℕ → Matrix (ι → F2) (ι → F2) ℂ)
+    (h : ∀ n, ins n ∈ unitaryGroup (ι → F2) ℂ) : run L ins ∈ unitaryGroup _ ℂ := by
+  induction L generalizing ins with
+  | nil => rw [run]; exact h 0
+  | cons g L ih =>
+    rw [run]
+    have h1 := ih (fun n => ins (n + 1)) fun n => h (n + 1)
+    have h2 := g.toMatrix_mem_unitaryGroup
+    exact Submonoid.mul_mem _ (Submonoid.mul_mem _ h1 h2) (h 0)
+
+end General
 
 theorem faults_length : faults.length = 606 := by decide +kernel
 
@@ -140,34 +155,32 @@ theorem sq_unitary {n : Type*} [Fintype n] [DecidableEq n] {U : Matrix n n ℂ}
     (hU : U ∈ unitaryGroup n ℂ) (w : n → ℂ) : sq (U *ᵥ w) = sq w :=
   CheckMagic.sum_norm_sq_mulVec_unitary ((mem_unitaryGroup_iff').1 hU) w
 
-theorem run_mem (L : CliffordCircuit (Fin 13)) (ins : ℕ → Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ)
-    (h : ∀ n, ins n ∈ unitaryGroup (Fin 13 → F2) ℂ) : run L ins ∈ unitaryGroup _ ℂ := by
-  induction L generalizing ins with
-  | nil => rw [run]; exact h 0
-  | cons g L ih =>
-    rw [run]
-    have h1 := ih (fun n => ins (n + 1)) fun n => h (n + 1)
-    have h2 := g.toMatrix_mem_unitaryGroup
-    exact Submonoid.mul_mem _ (Submonoid.mul_mem _ h1 h2) (h 0)
+/-- **A postselected `+1` outcome of a Pauli measurement, between two unitaries, does not
+increase the norm.** -/
+theorem sq_proj_le {ι : Type*} [Fintype ι] [DecidableEq ι] {U W : Matrix (ι → F2) (ι → F2) ℂ}
+    (hU : U ∈ unitaryGroup _ ℂ) (hW : W ∈ unitaryGroup _ ℂ) {x : Pauli ι} (hx : x * x = 1)
+    (w : (ι → F2) → ℂ) :
+    sq ((U * ((1 / 2 : ℂ) • (1 + (1 : ℂ) • toMatrix x)) * W) *ᵥ w) ≤ sq w := by
+  have hxx : toMatrix x * toMatrix x = 1 := by rw [← map_mul, hx, map_one]
+  have hh : (toMatrix x)ᴴ = toMatrix x := by
+    rw [conjTranspose_toMatrix, inv_eq_of_mul_eq_one_right hx]
+  set p := (1 / 2 : ℂ) • (1 + (1 : ℂ) • toMatrix x)
+  have hp : p * p = p := by
+    simp only [p, one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, one_mul,
+      mul_one, hxx]
+    rw [show (1 : Matrix (ι → F2) (ι → F2) ℂ) + toMatrix x + (toMatrix x + 1) =
+      (2 : ℂ) • (1 + toMatrix x) by rw [two_smul]; abel, smul_smul]; norm_num
+  rw [← mulVec_mulVec, ← mulVec_mulVec, sq_unitary hU]
+  exact (CheckRound.sum_norm_sq_mulVec_le hp (by simp [p, conjTranspose_smul, hh]) _).trans
+    (sq_unitary hW w).le
 
 theorem ins_mem (S : Finset (Fin N)) (b : Bool) (n : ℕ) : ins S b n ∈ unitaryGroup _ ℂ :=
   Submonoid.list_prod_mem _ fun _ hM => by
     obtain ⟨k, -, rfl⟩ := List.mem_map.1 hM; exact toMatrix_mem_unitaryGroup _
 
-theorem sq_full_le (S : Finset (Fin N)) (w : V13) : sq (full S *ᵥ w) ≤ sq w := by
-  have hp : p5 1 * p5 1 = p5 1 ∧ (p5 1)ᴴ = p5 1 := by
-    have hx : (toMatrix x5)ᴴ = toMatrix x5 := by
-      rw [conjTranspose_toMatrix, show x5⁻¹ = x5 from inv_eq_of_mul_eq_one_right
-        (by ext i <;> simp [x5, CharTwo.add_self_eq_zero])]
-    constructor
-    · simp only [p5, one_smul, smul_mul_smul_comm, Matrix.add_mul, Matrix.mul_add, one_mul,
-        mul_one, x5_mul_self]
-      rw [show (1 : Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ) + toMatrix x5 + (toMatrix x5 + 1) =
-        (2 : ℂ) • (1 + toMatrix x5) by rw [two_smul]; abel, smul_smul]; norm_num
-    · simp [p5, conjTranspose_smul, hx]
-  rw [full, ← mulVec_mulVec, ← mulVec_mulVec, sq_unitary (run_mem _ _ (ins_mem S false))]
-  exact (CheckRound.sum_norm_sq_mulVec_le hp.1 hp.2 _).trans
-    (sq_unitary (run_mem _ _ (ins_mem S true)) w).le
+theorem sq_full_le (S : Finset (Fin N)) (w : V13) : sq (full S *ᵥ w) ≤ sq w :=
+  sq_proj_le (run_mem _ _ (ins_mem S false)) (run_mem _ _ (ins_mem S true))
+    (by ext i <;> simp [x5, CharTwo.add_self_eq_zero]) w
 
 theorem sum13 (f : (Fin 13 → F2) → ℝ) : ∑ y, f y = ∑ x, ∑ p, f (join x p) := by
   rw [← Fintype.sum_prod_type', ← split.symm.sum_comp]; rfl
@@ -203,21 +216,22 @@ theorem norm_dot_le {n : Type*} [Fintype n] (φ w : n → ℂ) :
   rw [Real.sqrt_mul (show (0 : ℝ) ≤ sq φ from sum_nonneg fun _ _ => by positivity)]
   convert h using 2 <;> rw [EuclideanSpace.norm_eq] <;> rfl
 
-/-- The tail of the fault sets with at least two faults. -/
-theorem tail_sum {q : ℝ} (hq0 : 0 ≤ q) (hq : 606 * q ≤ 1) :
-    ∑ S : Finset (Fin N), (if 2 ≤ S.card then q ^ S.card else 0) ≤
-      Real.exp 1 * (606 * q) ^ 2 := by
-  have hs := Finset.sum_pow_mul_eq_add_pow (1 / 606 : ℝ) 1 (univ : Finset (Fin N))
+/-- **The tail of the fault sets with at least `k` faults**, out of `M` fault terms. -/
+theorem tail_sum {M : ℕ} (k : ℕ) (hM : 0 < M) {q : ℝ} (hq0 : 0 ≤ q) (hq : M * q ≤ 1) :
+    ∑ S : Finset (Fin M), (if k ≤ S.card then q ^ S.card else 0) ≤
+      Real.exp 1 * (M * q) ^ k := by
+  have hM' : (M : ℝ) ≠ 0 := by positivity
+  have hs := Finset.sum_pow_mul_eq_add_pow (1 / M : ℝ) 1 (univ : Finset (Fin M))
   simp only [one_pow, mul_one, powerset_univ, card_univ, Fintype.card_fin] at hs
-  have he : (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp 1 := by
-    calc (1 / 606 + 1 : ℝ) ^ 606 ≤ Real.exp (1 / 606) ^ 606 :=
-          pow_le_pow_left₀ (by norm_num) (Real.add_one_le_exp _) _
-      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
-  calc _ ≤ ∑ S : Finset (Fin N), (606 * q) ^ 2 * (1 / 606) ^ S.card :=
+  have he : (1 / M + 1 : ℝ) ^ M ≤ Real.exp 1 := by
+    calc (1 / M + 1 : ℝ) ^ M ≤ Real.exp (1 / M) ^ M :=
+          pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _
+      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; field_simp
+  calc _ ≤ ∑ S : Finset (Fin M), (M * q) ^ k * (1 / M) ^ S.card :=
         sum_le_sum fun S _ => by
           split_ifs with h
-          · rw [show q ^ S.card = (606 * q) ^ S.card * (1 / 606) ^ S.card by
-              rw [← mul_pow, show 606 * q * (1 / 606) = q by ring]]
+          · rw [show q ^ S.card = (M * q) ^ S.card * (1 / M) ^ S.card by
+              rw [← mul_pow, show M * q * (1 / M) = q by field_simp]]
             exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity) hq h)
               (by positivity)
           · positivity
@@ -233,10 +247,12 @@ theorem gsj_bound (c : Finset (Fin N) → ℂ) {q : ℝ} (hc : ∀ S, ‖c S‖ 
     (hq : 606 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ} (hφ : φ ∈ tri7.toStabCode.codeSpace)
     (hφm : star φ ⬝ᵥ mag = 0) :
     ‖star φ ⬝ᵥ ∑ S, c S • out S‖ ≤ Real.exp 1 * (606 * q) ^ 2 * Real.sqrt (sq φ * sq mag) := by
+  have ht := tail_sum (M := N) 2 (by norm_num) hq0 (by simpa [N] using hq)
+  simp only [N, Nat.cast_ofNat] at ht
   rw [dotProduct_sum]
   simp only [dotProduct_smul, smul_eq_mul]
   refine (norm_sum_le _ _).trans ((sum_le_sum fun S _ => ?_).trans
-    (by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right (tail_sum hq0 hq) (Real.sqrt_nonneg _)))
+    (by rw [← sum_mul]; exact mul_le_mul_of_nonneg_right ht (Real.sqrt_nonneg _)))
   rw [norm_mul]
   split_ifs with h
   · exact mul_le_mul (hc S) ((norm_dot_le _ _).trans (Real.sqrt_le_sqrt
