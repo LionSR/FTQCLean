@@ -74,7 +74,7 @@ and none of this has been refereed.
    threshold.
 
 7. **The renormalization group decoder of Bravyi and Haah has exponent `log₆ 3`, not `log₁₀ 2`.**
-   `RGDecoder.RGCode.prob_fail_le` and `RGDecoder.RGCode.torus_prob_fail_le`: failure
+   `RGDecoder.RGCode.prob_fail_le` and `RGDecoder.torus_prob_fail_le`: failure
    `|X| (K p)^(((Lt - 2)/6)^(log₆ 3))` for codes with topological order at scale `Lt`, under local
    stochastic noise; the source's exponent is `log₁₀ 2 ≈ 0.30` (arXiv:1112.3252, appendix), here
    `log₆ 3 ≈ 0.61`. Not proved: the source assumes `Lt ≤ L/2`, here `3 Lt ≤ L`.
