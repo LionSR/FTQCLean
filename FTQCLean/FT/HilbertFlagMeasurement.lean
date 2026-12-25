@@ -190,33 +190,8 @@ theorem gateMat_pushes (g : FGate w) : Pushes (H.gateMat g) (H.gateH g) := by
 theorem gateOp_eq (k : Fin w) :
     H.C.gateOp k = Symp.mk (Pi.single (H.C.pos k) (Symp.x H.C.ctrl k))
       (Pi.single (H.C.pos k) (Symp.z H.C.ctrl k)) := by
-  apply Symp.ext_xz <;> funext i
-  · rw [LocationFlagCircuit.gateOp, x_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [mask]
-      · simp [mask, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
-  · rw [LocationFlagCircuit.gateOp, z_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [mask]
-      · simp [mask, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
+  rw [← push_single1, LocationFlagCircuit.gateOp, mask, single1, ← Pi.single_mul_left,
+    ← Pi.single_mul_left, one_mul, one_mul]
 
 /-- **The gates act on the register frame as in the frame model.** -/
 theorem emb_act (g : FGate w) (F : FFrame ι) :
@@ -709,36 +684,6 @@ def locFault : FLoc w → Pauli (ι ⊕ Fin 2) → LocFault
 theorem locFault_one (L : FLoc w) : H.locFault L 1 = 0 := by
   funext j
   cases L <;> fin_cases j <;> rfl
-
-theorem push_single1 (k : Fin w) (u v : F2) :
-    push H.C.pos (single1 k u v) = Symp.mk (Pi.single (H.C.pos k) u) (Pi.single (H.C.pos k) v) := by
-  apply Symp.ext_xz <;> funext i
-  · rw [x_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [single1]
-      · simp [single1, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
-  · rw [z_push]
-    by_cases hi : ∃ k', H.C.pos k' = i
-    · obtain ⟨k', rfl⟩ := hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
-        ext k''; simp [H.C.pos_injective.eq_iff], sum_singleton]
-      by_cases hk : k' = k
-      · subst hk
-        simp [single1]
-      · simp [single1, hk, H.C.pos_injective.ne hk]
-    · simp only [not_exists] at hi
-      rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
-        ext k''; simp [hi k''], sum_empty]
-      rw [Symp.z_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
 
 /-- **The frame of the local fault read off a Pauli operator on the qubits of a location is the
 vector of the operator.** -/

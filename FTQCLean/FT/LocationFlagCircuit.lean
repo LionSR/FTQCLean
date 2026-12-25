@@ -94,6 +94,12 @@ def sufN (n : ℕ) : Fin w → F2 := fun k => if n < k.val then 1 else 0
 /-- The single-qubit Pauli `X^u Z^v` on gate qubit `j`. -/
 def single1 (j : Fin w) (u v : F2) : Symp (Fin w) F2 := Symp.mk (Pi.single j u) (Pi.single j v)
 
+/-- A Pauli on one gate lands on the data qubit of that gate. -/
+theorem push_single1 {ι : Type*} [DecidableEq ι] (pos : Fin w → ι) (k : Fin w) (u v : F2) :
+    push pos (single1 k u v) = Symp.mk (Pi.single (pos k) u) (Pi.single (pos k) v) := by
+  apply Symp.ext_xz <;> funext i <;> simp only [x_push, z_push] <;>
+    simp [single1, Pi.single_apply, eq_comm]
+
 /-- The flag flip of a single location fault. -/
 def flagEff : FLoc w → LocFault → F2
   | .prepF, v => v 2
