@@ -310,3 +310,27 @@ actions are dominated by independent rings. It is not yet written:
   * Displacements are at most `(2g + R)/s + 1 ≤ K₁`. `s = ⌊g/(2d)⌋` gives `2ds ≤ g`. The periodic
     lift satisfies `c(z + L) = c(z) + ⌊L/s⌋`, a torus of cubes. ✓
 * **The other fixes.** `e^{1/8}`, the distance `2g + R` and the no-jump part are as requested.
+
+## Novelty (search of 25 December 2026)
+
+The search ran for about 30 minutes. It used web search, arXiv abstract and HTML pages, and the Delphi.science citation index. Semantic Scholar and link.springer.com are blocked by this session's network, so no complete citation graph was available. Read the negative findings below with that in mind.
+
+**Work citing DOA (arXiv:2610.05589).** Delphi lists one citing record, hexagon/2612.01022, dated 2026-12-10. It is about dimension witnesses for classical memory and has nothing to do with continuous-time Toom dynamics. Web search found no other citing paper.
+
+**Work citing PCC (arXiv:1010.2901).** Delphi does not index PCC, because it is a 2010 paper. The one relevant recent citer found is Dünnweber–Styliaris–Trivedi, arXiv:2601.20818 (v3, 25 Sep 2026), "Quantum Memory and Autonomous Computation in Two Dimensions". Per a summary of its references, it cites PCC as [43]. In its section "Continuous-Time Implementation" it describes a translation-invariant, time-independent local Lindbladian for a 2D Toom-based scheme. It does not prove a continuous-time result, and says so itself: "We leave a formal proof of the resulting extension of the threshold theorem to continuous time for future work." The paper also says its Supplement outlines such a proof, but that part of the HTML could not be read. Its proved threshold theorem (SI Thm 1) is in discrete time. The paper does not treat the 4D toric code under Toom's rule; it mentions the 4D toric code only for thermal noise. It does not cite DOA.
+
+**Time-independent local memory for the 4D toric code in continuous time.** No paper found proves one.
+- DOA proves the synchronous (PCA) and Floquet-Lindbladian versions, and states the time-independent case as open (§1.5.3).
+- Ponarovsky, arXiv:2610.38847 (v3, 3 Dec 2026), proves a circuit-level threshold for a constant-depth sweep cycle on the (d,d′)-toric codes, including 4D, under local stochastic Pauli noise. That is discrete time, not a Lindbladian. Its abstract does not support the claim, reported by one web-search summary, that it discusses gaps in Ahn's 4D Toom proof. The HTML body returned 404, so that claim is unchecked.
+- A GitHub release ("toom-eroders-correlated-writes") reportedly mentions an autonomous 4D memory from a time-independent Toom Lindbladian. That description came from a search-engine summary and has not been checked. No paper or proof was found behind it.
+
+On this evidence, the manuscript's time-independent 4D result (§§3–6, given §3.2 is closed) appears to be new. That conclusion rests on an incomplete citation search.
+
+**Gray (1999), "Toom's stability theorem in continuous time".** The condition is still not found in a precise form.
+- Swart–Szabó–Toninelli (arXiv:2202.10999, §1.5) say only that Gray "proved a stability theorem for monotone interacting particle systems (i.e., in continuous time)". They cite [Gra99, Thm 18.2.1], which is Gray's eroder characterization for monotone maps, a discrete-time notion. Their §1.2 cites [Gra99, Examples 18.3.5–18.3.6], which show that adding the identity map can make an eroder unstable and a non-eroder stable.
+- Gács (arXiv:2306.13226, §5) says: "In continuous time, a simple characterization of eroders similar to Theorem 1 is not available. But Gray gave a sufficient condition, and proved … that transition rates corresponding to the Toom rule with a small noise in continuous time are non-ergodic." He adds (§6) that the proof uses the Bramson–Gray decoding hierarchy.
+- The Springer abstract says the obstacle is that discrete-time systems can shift space at each step while continuous-time systems cannot, and that "once those shifts are neutralized" the two have the same stability properties.
+
+Neither secondary source states the condition, and the chapter itself (doi 10.1007/978-1-4612-2168-5_18) could not be reached.
+
+The question for §9 therefore stands. The asynchronous Toom (NEC) rule for the classical 2D problem is known to be stable from Gray 1999 at least, as Gács's quote shows. The novelty claim for §9 should be limited to the explicit bound p_c(r) = Θ(r) and to the quantum (toric-code) setting. It should not claim the classical continuous-time stability itself. Whether Gray's sufficient condition gives a linear-in-r bound cannot be decided without the chapter.
