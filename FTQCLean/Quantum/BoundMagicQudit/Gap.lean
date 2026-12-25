@@ -11,13 +11,14 @@ import Mathlib.Analysis.InnerProductSpace.Positive
 # A fidelity gap: Wigner-negative states that cannot be distilled
 
 The converse of Veitch–Ferrie–Gross–Emerson (New J. Phys. 14, 113011 (2012), arXiv:1201.1256)
-asks whether every qudit state with a negative discrete Wigner function is distillable by
-stabilizer operations. This file proves that the Wigner-negative state `σ` of
+conjectures (Section V) that every qudit state with a negative discrete Wigner function is
+distillable by stabilizer operations. Luo (arXiv:2611.41046, unrefereed) claims a
+counterexample for odd `d ≥ 5`. This file verifies that claim in Lean: it proves that the Wigner-negative state `σ` of
 `FTQCLean.Quantum.BoundMagicQudit.Example` is not: for every target `ψ` that is not an
 eigenvector of a nontrivial Weyl operator there is `ε > 0` such that every operator `X`
 produced from copies of `σ` by stabilizer operations has `Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X`
-(`wigner_negative_fidelity_gap`). This is the counterexample of arXiv:2611.41046 (Section 4),
-for one-qudit targets, with distillation in the usual asymptotic sense.
+(`wigner_negative_fidelity_gap`), with distillation in the asymptotic sense of VFGE. The `d = 3`
+case is out of scope.
 
 The proof gives an explicit bound and needs no compactness. With `μ = max_{u ≠ 0} |⟨ψ|W_u|ψ⟩|`:
 
@@ -340,9 +341,15 @@ theorem exists_overlap_lt_one {ψ : (ι → ZMod d) → ℂ} (hψ : star ψ ⬝�
   · refine ⟨0, zero_lt_one, fun u hu => absurd ⟨u, ?_⟩ hS⟩
     exact Finset.mem_filter.2 ⟨Finset.mem_univ u, hu⟩
 
-/-- **A Wigner-negative state that cannot be distilled** (the converse of
-Veitch–Ferrie–Gross–Emerson fails; arXiv:2611.41046, Section 4, for one-qudit targets that are
-not Weyl eigenvectors): for every odd `d ≥ 5` there is a single-qudit state `σ` with
+/-- **A Wigner-negative state that cannot be distilled**: a Lean verification of Luo's claim
+(arXiv:2611.41046, Section 4), for one-qudit targets that are not Weyl eigenvectors.
+
+Veitch–Ferrie–Gross–Emerson (New J. Phys. 14, 113011 (2012), arXiv:1201.1256v4, Section V)
+write: "it is not yet known whether every negatively represented state is distillable", and
+"we conjecture this to be the case." Here "distillable" is their Section I.2 notion: some
+stabilizer protocol reaches arbitrarily high fidelity with a non-stabilizer pure state.
+
+Statement: for every odd `d ≥ 5` there is a single-qudit state `σ` with
 `W_σ(0) = -1/(4d)` such that for every nonempty register `κ` and every unit vector `ψ` on it
 that is not an eigenvector of a nontrivial Weyl operator, there is `ε > 0` with
 `Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X` for every operator `X` that stabilizer operations produce from any
