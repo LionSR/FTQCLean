@@ -462,4 +462,41 @@ theorem erosion_decoded (hv : 2 ≤ v) {c d : ℤ} (hE : E ⊆ Ico c d) {t₀ : 
   rw [Nat.add_sub_cancel_left] at this
   omega
 
+/-- **After `t₀`, every anyon has a message** (the hypothesis `hni` of the zone lemma, for
+`t ≥ t₀`): if `d - c ≤ t v`, every anyon at time `t` has a nonzero `m⁺` or `m⁻` after the substeps
+of step `t`, that is, in `run v E (t + 1)`. -/
+theorem has_msg (hv : 1 ≤ v) {c d : ℤ} (hE : E ⊆ Ico c d) {t : ℕ}
+    (ht : d - c ≤ ((t * v : ℕ) : ℤ)) {x : ℤ} (hx : x ∈ anyons (run v E t).E) :
+    (run v E (t + 1)).mp x ≠ 0 ∨ (run v E (t + 1)).mm x ≠ 0 := by
+  rw [run_succ_mp, run_succ_mm]
+  by_cases hr : ∃ b ∈ An v E t, x < b
+  · obtain ⟨b, hb, hxb⟩ := hr
+    exact Or.inr (mm_ne_zero hv hE ht hx le_rfl hb hxb)
+  · push Not at hr
+    obtain ⟨a, ha, hax⟩ := exists_left hx hr
+    exact Or.inl (mp_ne_zero hv hE ht ha hax hx le_rfl)
+
+/-- A finite error set without anyons is empty. -/
+theorem eq_empty_of_anyons_eq_empty {F : Finset ℤ} (h : anyons F = ∅) : F = ∅ := by
+  by_contra hne
+  have hne' : F.Nonempty := Finset.ne_empty_iff_nonempty.1 hne
+  have hm : F.min' hne' ∈ anyons F := by
+    rw [mem_anyons]
+    have h1 : F.min' hne' ∈ F := F.min'_mem hne'
+    have h2 : F.min' hne' - 1 ∉ F := fun h2 => by
+      have := F.min'_le _ h2; omega
+    simp [h1, h2]
+  rw [h] at hm
+  exact notMem_empty _ hm
+
+/-- **Clearing**: if `d - c ≤ t₀ v` and `d - c < 2 s`, the error set is empty at every time
+`t ≥ t₀ + s`. -/
+theorem erosion_clear (hv : 2 ≤ v) {c d : ℤ} (hE : E ⊆ Ico c d) {t₀ : ℕ}
+    (ht₀ : d - c ≤ ((t₀ * v : ℕ) : ℤ)) {s : ℕ} (hs : d - c < 2 * (s : ℤ)) {t : ℕ}
+    (ht : t₀ + s ≤ t) : (run v E t).E = ∅ := by
+  refine eq_empty_of_anyons_eq_empty (Finset.eq_empty_of_forall_notMem fun x hx => ?_)
+  have := erosion hv hE ht₀ (show t₀ ≤ t by omega) hx
+  have h2 : (s : ℤ) ≤ ((t - t₀ : ℕ) : ℤ) := by exact_mod_cast (by omega : s ≤ t - t₀)
+  omega
+
 end LakeFin
