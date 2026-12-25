@@ -708,3 +708,86 @@ bounds a chain only by ≈ W links.
 **Window family: does a chain delay the decoder?** No. At finite v ∈ {3, 6, 11, 12, 20} and
 levels l ≤ 12, the decoding time equals the speed-∞ time exactly (§1 numerics: 17302 at l = 12).
 Hence no ping-pong chain in the window family delays decoding at all at these sizes.
+
+## 10. Second review pass on §6 (cubic-barrier): fixes P1–P5
+
+Verdict of the second pass: the joint induction closes item C, up to P2 and P3. The dark case
+enters only through (A), and the constant for (A) was pessimistic. The fixes:
+
+**P1. (A_k) uses the offsets of phase k−1, so v₀ is lower.** τ′ and τ_h are merges inside one
+copy of O_{2k} during phase k−1. Their asynchrony comes from the offsets of A′, B′, C′ at τ_{k−1},
+i.e. from w_{k−1} = (ω/Λ)·L/(v−1), not from w_k. Add the phase-(k−1) transients of the g′- and
+h′-gaps, δ′ ≈ (S″ + Q′)/(v−1) ≈ 0.04·L/(v−1) each. Then:
+- (A_k) losses × (v−1) ≈ S′ + g′ + 2ω/Λ + 2·0.04 ≈ 0.268 + 0.145 + 0.08 ≈ 0.49, against the
+  margin 0.0084. So (A) needs **v ≳ 60**.
+- (B_k) correctly uses w_k, because recessor and partner lie in different copies of O_{2k}.
+  It needs v ≳ 92 and is now the **binding** condition.
+- (C_k) uses w_k: v ≳ 47, or less with P5.
+
+**v₀ ≈ 92–95** with the crude ω = 0.34. This replaces the ≈ 115 of §6.
+
+**P2. Start of the joint induction.** Near readings at t ∈ [τ_k, τ_k + Q) can be leaks from
+receding steps e ∈ [t − Q, τ_k) of the partner. With asynchronous coalescence, the partner's far
+ray may already have passed its z-merge before τ_k. **Fix:** run J from τ_k^min − Q, where
+τ_k^min is the earlier of the two coalescence times. On [τ_k^min − Q, τ_k), (a) is proved by the
+same two cases: case 1 is the unpassed ray; case 2 uses (C_k) with D measured at τ_k^min − Q,
+which is larger by ≤ 2Q. That is absorbed into the 4Q term of (C_k) by doubling it to 6Q, so v₀
+is not changed at this precision.
+
+**P3. F_max needs z's near reading to be genuine at the ray time** (my weak point 1). The
+relevant far rays of x leave at e ≥ τ_k^min − Q and pass z at ray time ≈ e − S′/v. That is late in
+phase k−1, after z's own transient at τ_{k−1} + δ_{k−1}, provided
+
+  (P3)  (g′/2)(v − 1) ≥ S′ + S″ + 2Q,
+
+which holds for v ≳ 8. Then z's near reading is ≤ g′ + Q, with no leak from B′'s left end, so
+F_max = S′ + g′ + 2Q + 2w stands.
+
+**P4. "Approach" is strict.** (C_k) is strict, so the far reading exceeds the near reading. The
+near reading is nonzero: the partner is within D < (t+1)v, and a leak through y hits y's far run.
+So MoveLF/MoveRF holds, not a tie.
+
+**P5. Optional sharpening.** The true distance to C′'s right end at the end of phase k−1 is
+L − L′ − 2a′ = (S − S′) + G_{2k−2} ≈ 0.767L, not 0.712L. With it the (C_k) margin rises from
+0.088 to ≈ 0.143, and (C) no longer binds.
+
+Confirmed by the reviewer: the (B_k) margin 0.06L, ω ≈ 0.34 for the offset recursion as defined,
+the distance S′ + g′ = 0.268L, the (C_k) margin 0.088 with R⁺ = S − S′, and no lag.
+
+## 11. Does the multi-scale argument need XB with κ = O(1)? (answer to the coordinator)
+
+**No. Polynomial lateness of any fixed degree suffices. Exponential lateness does not.**
+
+Suppose a weak XB: X-events stop by u − τ ≤ ℓ(W) := C·W^a, for some a ≥ 1. Erosion from HC fields
+then holds with clearing time T(W) = O(ℓ(W) + W) (§5, §9: t₀″ = τ + O(ℓ(W)), then the fronts).
+In the multi-scale clearing:
+- **Isolation.** A level-k island of width ≤ 2Q^k needs isolation ≥ (v + 2)·T(2Q^k) =
+  O(Q^{ak}) instead of μQ^k. Use a hierarchy with isolation μ_k = μ·Q^{ak} at level k.
+- **Counting.** A level-k tree has 2^{k−j} nodes of level j, each placed within μ_j of its
+  sibling. The failure bound becomes card·Π_j (c μ_j Q)^{2^{k−j}}·p^{2^k}. Here
+  Π_j Q^{a·j·2^{k−j}} ≤ Q^{2a·2^k}, so the bound is card·(c' μ Q^{2a+1} p)^{2^k}. This is still
+  doubly exponentially small for p < p₀(Q, a, v). This is the standard Gács counting with a
+  polynomially growing isolation; only p₀ changes.
+- **Times.** T_k = Σ_j T(2Q^j) = O(Q^{ak}). The background of level K′ = O(log l) is cleared by
+  T = O(Q^{aK′}) = poly(l), still polynomial in l.
+- **Pattern.** The zone D ≥ S_K + 2T + O(Q) and K = O(log l) stay polynomial in l. The forced
+  region stays 2^l·poly(l), and the mean time stays ≥ c·4.70^{l/2}. **The exponent is unchanged:**
+  any κ < 1.1165, in particular 21/20.
+
+The limit is that the clearing time T at level K′ must stay ≪ 4.70^{l/2}, with W ~ Q^{K′} = poly(l).
+- *Tolerated:* ℓ(W) ≤ exp(W^{ε}) for ε small enough relative to the degree of the polynomial
+  W(l). Practically, take **any polynomial ℓ(W) = C·W^a**.
+- *Not tolerated:* ℓ(W) = exp(cW/v). Then T ≈ exp(c·poly(l)/v), which exceeds the pattern's
+  lifetime.
+
+**What (E1) alone gives.** Chains have ≤ W + v links. By the link inequality
+(u−τ)(v−1) ≤ W + (u′−τ)(v+1), the lateness can grow by the factor (v+1)/(v−1) per link, so
+ℓ(W) ≤ (W/(v−1))·((v+1)/(v−1))^{W+v} = exp(O(W/v)). **This is not enough.**
+
+**What would suffice.** A link-duration bound independent of u′,
+
+  (LD)  u − u′ ≤ C·W/(v − 1) for consecutive links u′ < u of a chain.
+
+With (E1) this gives ℓ(W) ≤ C·W(W + v)/(v−1), i.e. **a = 2**. So the gate can be weakened from
+XB(κ = O(1)) to **(E1) + (LD)**. (LD) is a local statement about one link and avoids the
+compounding in the link inequality.
