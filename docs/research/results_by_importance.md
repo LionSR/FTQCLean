@@ -981,6 +981,18 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* Postselected computation under spatially local non-Markovian coherent noise has no threshold
+  (`docs/research/coherent_postselection.md`, section (E); paper only, not refereed). In the
+  Terhal–Burkard model (a bath per qubit, baths interacting only when their qubits do), for every
+  fixed fault amplitude, a bath that records a minimal top-level logical fault and relays the
+  record along the gates can bias the repeated postselected checks so that the accepted output is
+  wrong with probability tending to 1 as the depth grows; acceptance is then exponentially small
+  (unbounded postselection). This answers negatively the spatially local reading of the question of
+  Aliferis–Gottesman–Preskill (quant-ph/0703264, §14) on "(sufficiently local) coherent noise",
+  where error correction itself has a threshold (Terhal–Burkard). Open: Markovian noise (the
+  obstruction is a multiplicative control of acceptance, section (D)) and baths of bounded memory
+  time. The global-bath version is in Lean (`CoherentNoThreshold.exists_accepted_fails`, 17i).
+
 * A threshold for the memoryless sweep rule of the 3D toric code with measurement errors in every
   round (`docs/research/local_decoders.md`, Statement 34; paper only, refereed once by an
   independent session with no error found, `docs/research/referee_statement34.md`). Periodic
