@@ -12,7 +12,7 @@ A GKP code on one mode with `d ≥ 2` logical levels always has a nontrivial log
 squared length at most `2 / (√3 d)`, so its distance is at most `√(2 / (√3 d))`. For `d = 2` the
 bound is `3^{-1/4}`, the distance of the hexagonal code (`GKP.hexCode_distGE`): among single-mode
 qubit GKP codes, the hexagonal code has the largest distance. The hexagonal code is from
-arXiv:quant-ph/0008040v3, §III; the bound and its proof are the library's statement.
+arXiv:quant-ph/0008040v3, §VI; the bound and its proof are the library's statement.
 
 The proof is the Lagrange–Gauss reduction behind Hermite's constant `γ₂ = 2/√3`. Write `Δ` for
 the symplectic area `ω(g₁, g₂)` of the generators, so `|Δ| = d`. Among all integer bases `u, v`

@@ -88,29 +88,8 @@ theorem card_pow_mul_card_bad_le (k r : ℕ) (e : P → K) :
     Fintype.card K ^ Fintype.card P * #(bad k r e) ≤
       Fintype.card K ^ k * hammingBallCard (Fintype.card K) (Fintype.card P) r *
         Fintype.card (Matrix (Fin k) P K) := by
-  have hsub : bad k r e ⊆ (univ.filter fun c : Fin k → K => c ≠ 0).biUnion fun c =>
-      ({G : Matrix (Fin k) P K | hammingDist e (c ᵥ* G) ≤ r} : Finset _) := by
-    intro G hG
-    simp only [bad, mem_filter, mem_univ, true_and] at hG
-    obtain ⟨c, hc, h⟩ := hG
-    simp only [mem_biUnion, mem_filter, mem_univ, true_and]
-    exact ⟨c, hc, h⟩
-  calc Fintype.card K ^ Fintype.card P * #(bad k r e)
-      ≤ Fintype.card K ^ Fintype.card P *
-          ∑ c ∈ univ.filter fun c : Fin k → K => c ≠ 0,
-            #({G : Matrix (Fin k) P K | hammingDist e (c ᵥ* G) ≤ r} : Finset _) :=
-        Nat.mul_le_mul_left _ ((card_le_card hsub).trans card_biUnion_le)
-    _ = ∑ c ∈ univ.filter fun c : Fin k → K => c ≠ 0,
-          hammingBallCard (Fintype.card K) (Fintype.card P) r *
-            Fintype.card (Matrix (Fin k) P K) := by
-        rw [mul_sum]
-        refine sum_congr rfl fun c hc => ?_
-        exact card_pow_mul_card_filter_dist_le (mem_filter.1 hc).2 e r
-    _ ≤ ∑ _c : Fin k → K, hammingBallCard (Fintype.card K) (Fintype.card P) r *
-          Fintype.card (Matrix (Fin k) P K) :=
-        sum_le_sum_of_subset (filter_subset _ _)
-    _ = _ := by
-        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, smul_eq_mul, mul_assoc]
+  rw [mul_assoc]
+  exact BEC.mul_card_exists_le _ fun _ hc => card_pow_mul_card_filter_dist_le hc e r
 
 /-- **Unique decoding.** If at most `r` flips occur and no nonzero codeword lies within distance
 `r` of the error word, the transmitted codeword is the only codeword within distance `r` of the

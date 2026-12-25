@@ -93,7 +93,10 @@ theorem hammingNorm_lift_le [DecidableEq K] {L : (ι → K) →ₗ[K] (ι → K)
 theorem lift_apply_eq_sum {L : (ι → K) →ₗ[K] (ι → K)} {T : Finset ι}
     (hL : ∀ y, L (mask T y) = L y) (y : ι → K) (i : ι) :
     L y i = ∑ i', (if i' ∈ T then y i' else 0) * L (Pi.single i' 1) i := by
-  rw [← hL y, linearMap_apply_eq_sum]
+  rw [← hL y, LinearMap.pi_apply_eq_sum_univ, Finset.sum_apply]
+  refine sum_congr rfl fun i' _ => ?_
+  rw [show (Pi.single i' 1 : ι → K) = fun k => if i' = k then 1 else 0 from
+    funext fun k => by simp [Pi.single_apply, eq_comm]]
   rfl
 
 end Lift
@@ -121,40 +124,19 @@ theorem extend_add (L₁ : (ι₁ → K) →ₗ[K] (ι₁ → K)) (L₂ : (ι₂
 theorem extend_mem_productCode_left [Finite ι₂] {C₁ : LinearCode K ι₁}
     {L₁ : (ι₁ → K) →ₗ[K] (ι₁ → K)} (hL₁ : ∀ c ∈ C₁, L₁ c = c) (L₂ : (ι₂ → K) →ₗ[K] (ι₂ → K))
     {c : ι₁ × ι₂ → K} (hc : c ∈ productCode C₁ ⊤) : extend L₁ L₂ c ∈ productCode C₁ ⊤ := by
-  classical
-  cases nonempty_fintype ι₂
   refine ⟨fun _ => Submodule.mem_top, fun j => ?_⟩
-  have hz : (fun i => L₂ (row c i) j) = ∑ j', L₂ (Pi.single j' 1) j • col c j' := by
-    funext i
-    rw [linearMap_apply_eq_sum, Finset.sum_apply]
-    refine sum_congr rfl fun j' _ => ?_
-    simp only [Pi.smul_apply, smul_eq_mul, row, col, mul_comm]
-  have hmem : (fun i => L₂ (row c i) j) ∈ C₁ := by
-    rw [hz]
-    exact C₁.sum_mem fun j' _ => C₁.smul_mem _ (hc.2 j')
+  have hmem : (fun i => L₂ (row c i) j) ∈ C₁ :=
+    C₁.functional_rows_mem (LinearMap.proj j ∘ₗ L₂) hc.2
   have : col (extend L₁ L₂ c) j = L₁ (fun i => L₂ (row c i) j) := rfl
-  rw [this, hL₁ _ hmem]
-  exact hmem
+  rwa [this, hL₁ _ hmem]
 
 /-- The rows of the extension of a `C₂`-row word lie in `C₂`. -/
 theorem extend_mem_productCode_right [Finite ι₁] {C₂ : LinearCode K ι₂}
     (L₁ : (ι₁ → K) →ₗ[K] (ι₁ → K)) {L₂ : (ι₂ → K) →ₗ[K] (ι₂ → K)} (hL₂ : ∀ c ∈ C₂, L₂ c = c)
     {r : ι₁ × ι₂ → K} (hr : r ∈ productCode ⊤ C₂) : extend L₁ L₂ r ∈ productCode ⊤ C₂ := by
-  classical
-  cases nonempty_fintype ι₁
   refine ⟨fun i => ?_, fun _ => Submodule.mem_top⟩
-  have hrow : row (extend L₁ L₂ r) i = ∑ i', L₁ (Pi.single i' 1) i • row r i' := by
-    funext j
-    have h1 : (fun i' => L₂ (row r i') j) = col r j := by
-      funext i'
-      rw [hL₂ _ (hr.1 i')]
-      rfl
-    have : row (extend L₁ L₂ r) i j = L₁ (fun i' => L₂ (row r i') j) i := rfl
-    rw [this, h1, linearMap_apply_eq_sum, Finset.sum_apply]
-    refine sum_congr rfl fun i' _ => ?_
-    simp only [Pi.smul_apply, smul_eq_mul, row, col, mul_comm]
-  rw [hrow]
-  exact C₂.sum_mem fun i' _ => C₂.smul_mem _ (hr.1 i')
+  exact C₂.functional_rows_mem (y := fun j i' => L₂ (row r i') j) (LinearMap.proj i ∘ₗ L₁)
+    fun i' => (hL₂ _ (hr.1 i')).symm ▸ hr.1 i'
 
 /-- **The extension stays in the dual tensor code** (Kalachev–Panteleev, Lemma 9). -/
 theorem extend_mem_dualTensor [Finite ι₁] [Finite ι₂] {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}

@@ -169,8 +169,18 @@ theorem detects_gen {g : K[X]} (hg : g ∣ X ^ n - 1) {c : ZMod n → K} (hc : c
     intro j hj
     rw [hrot] at hj
     simpa using hi _ hj
-  -- the rotated word is a polynomial of degree less than `b`
-  have hcoeff : ∀ k, b ≤ k → (toPoly K c').coeff k = 0 := by
+  have hdvd : g ∣ toPoly K c' := by
+    rw [← fold_mem_gen_iff hg, fold_toPoly]
+    exact hc'
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    have h := congrArg natDegree (zero_dvd_iff.1 hg)
+    rw [natDegree_X_pow_sub_one, natDegree_zero] at h
+    exact NeZero.ne n h
+  -- the rotated word is a polynomial of degree less than `deg g`
+  have hp0 : toPoly K c' = 0 := by
+    refine eq_zero_of_dvd_of_degree_lt hdvd ?_
+    rw [degree_eq_natDegree hg0, degree_lt_iff_coeff_zero]
     intro k hk
     rw [coeff_toPoly]
     split_ifs with hkn
@@ -179,24 +189,6 @@ theorem detects_gen {g : K[X]} (hg : g ∣ X ^ n - 1) {c : ZMod n → K} (hc : c
       rw [ZMod.val_cast_of_lt hkn] at this
       omega
     · rfl
-  have hdvd : g ∣ toPoly K c' := by
-    rw [← fold_mem_gen_iff hg, fold_toPoly]
-    exact hc'
-  have hg0 : g ≠ 0 := by
-    rintro rfl
-    have := zero_dvd_iff.1 hg
-    have h2 := congrArg natDegree this
-    rw [natDegree_X_pow_sub_one, natDegree_zero] at h2
-    exact NeZero.ne n h2
-  have hp0 : toPoly K c' = 0 := by
-    by_contra hp
-    have h1 := natDegree_le_of_dvd hdvd hp
-    have h2 : (toPoly K c').natDegree < b := by
-      rcases Nat.eq_zero_or_pos b with hb0 | hb0
-      · exact absurd (by ext k; simpa using hcoeff k (by omega)) hp
-      · rw [natDegree_lt_iff_degree_lt hp]
-        exact (degree_lt_iff_coeff_zero _ _).2 fun k hk => hcoeff k (by exact_mod_cast hk)
-    omega
   have hc'0 : c' = 0 := by rw [← fold_toPoly c', hp0, map_zero]
   funext j
   have := hrot (j - i)

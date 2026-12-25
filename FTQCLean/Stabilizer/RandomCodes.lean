@@ -400,26 +400,17 @@ theorem card_not_distGE_div_le {k d : ℕ} (hk : k ≤ Fintype.card ι) :
       exact S.hat.zero_mem
     rw [Nat.card_of_isEmpty, Nat.cast_zero, zero_div]
     positivity
-  have hNpos : 0 < Nat.card {S : StabCode ι // S.numLogical = k} := by
-    have hcard := card_numLogical_eq_mul_prod (ι := ι) hk
-    refine Nat.pos_of_ne_zero fun h => ?_
-    rw [h, zero_mul] at hcard
-    refine (Nat.mul_pos (Nat.two_pow_pos _) (prod_pos fun i hi => ?_)).ne' hcard.symm
-    rw [mem_range] at hi
-    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) (by norm_num))
-  have h4 : 0 < 4 ^ Fintype.card ι - 1 :=
-    Nat.sub_pos_of_lt (Nat.one_lt_pow hn.ne' (by norm_num))
-  have hN : (0 : ℝ) < Nat.card {S : StabCode ι // S.numLogical = k} := by exact_mod_cast hNpos
-  have h4R : (0 : ℝ) < ((4 ^ Fintype.card ι - 1 : ℕ) : ℝ) := by exact_mod_cast h4
-  rw [div_le_div_iff₀ hN h4R]
-  have h := card_sub_one_mul_card_not_distGE_le (d := d) hk
-  have h' : (((4 ^ Fintype.card ι - 1) *
+  have h4R : (0 : ℝ) < ((4 ^ Fintype.card ι - 1 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.sub_pos_of_lt (Nat.one_lt_pow hn.ne' (by norm_num))
+  refine div_le_of_le_mul₀ (Nat.cast_nonneg _) (by positivity) ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ h4R]
+  have h : (((4 ^ Fintype.card ι - 1) *
       Nat.card {S : StabCode ι // S.numLogical = k ∧ ¬ S.DistGE d} : ℕ) : ℝ) ≤
       ((Nat.card {S : StabCode ι // S.numLogical = k} * (2 ^ (Fintype.card ι - k) *
-        (∑ j ∈ range d, (Fintype.card ι).choose j * 3 ^ j - 1) * (4 ^ k - 1)) : ℕ) : ℝ) := by
-    exact_mod_cast h
-  push_cast [Nat.cast_mul] at h'
-  nlinarith [h']
+        (∑ j ∈ range d, (Fintype.card ι).choose j * 3 ^ j - 1) * (4 ^ k - 1)) : ℕ) : ℝ) :=
+    Nat.cast_le.2 (card_sub_one_mul_card_not_distGE_le (d := d) hk)
+  push_cast at h
+  linarith
 
 /-- The fraction of `[[n, k]]` stabilizer codes with distance less than `d` is at most
 `2^k B / 2^n` with `B = ∑_{j < d} (n choose j) 3^j`; this is less than `1` under the condition

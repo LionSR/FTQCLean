@@ -174,10 +174,10 @@ theorem threeFlag_flagShorEC_isFTEC :
     (flagShorEC (fun j => (TwoBlockFlag.circ a_injective b_injective j).schedGadget threeFlagSix)
       144 (fun j => (TwoBlockFlag.circ a_injective b_injective j).pauli)
       (fun j => (TwoBlockFlag.circ a_injective b_injective j).schedErrors threeFlagSix) 5
-      36 6).IsFTEC BB144.css.toStabCode.hat 5 :=
+      36 6).IsFTEC GrossCode.css.toStabCode.hat 5 :=
   TwoBlockFlag.bivariateBicycle_sched_flagShorEC_isFTEC (t := 5) a_injective b_injective
-    (by decide) (by decide) (by rw [← BB144.css, BB144.xDistance]; norm_num)
-    (by rw [← BB144.css, BB144.zDistance]; norm_num)
+    (by decide) (by decide) (by rw [← GrossCode.css, BB144.xDistance]; norm_num)
+    (by rw [← GrossCode.css, BB144.zDistance]; norm_num)
 
 end BB144Flag
 

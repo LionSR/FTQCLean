@@ -131,6 +131,20 @@ theorem exists_of_law_pos {F : Ω → T} [DecidableEq T] {t : T}
   have : law r F t ≤ 0 := sum_nonpos fun ω hω => hne ω (mem_filter.1 hω).2
   linarith
 
+/-- **Gibbs' inequality for a random variable**: for a subnormalised `q` that is positive at the
+values of `F`, `H(F) ≤ -E[log q(F)]`. -/
+theorem ent_le_of_log_eq [Fintype T] [DecidableEq T] (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1)
+    (F : Ω → T) {q : T → ℝ} (hq0 : ∀ t, 0 ≤ q t) (hq1 : ∑ t, q t ≤ 1) {l : Ω → ℝ}
+    (hl : ∀ ω, 0 < r ω → 0 < q (F ω) ∧ log (q (F ω)) = l ω) : ent r F ≤ -∑ ω, r ω * l ω := by
+  have key := gibbs (law_nonneg hr F) (by rw [sum_law, hr1]) hq0 hq1 fun t ht => by
+    obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos ht
+    exact (hl ω hω).1
+  rw [sum_law_mul r F (fun t => log (q t))] at key
+  refine key.trans_eq (congrArg _ (sum_congr rfl fun ω _ => ?_))
+  rcases (hr ω).eq_or_lt with h | h
+  · simp [← h]
+  · rw [(hl ω h).2]
+
 /-- **Submodularity of entropy**: `H(K, F, G) + H(K) ≤ H(K, F) + H(K, G)`. -/
 theorem ent_submod (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (K : Ω → Z) (F : Ω → X)
     (G : Ω → Y) :
@@ -155,33 +169,18 @@ theorem ent_submod (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (K : Ω �
     rcases eq_or_ne (law r K z) 0 with h | h
     · simp [h]
     · rw [mul_div_assoc, div_self h, mul_one]
-  have hpos : ∀ ω, 0 < r ω → 0 < law r KF (KF ω) ∧ 0 < law r KG (KG ω) ∧ 0 < law r K (K ω) :=
-    fun ω h => ⟨h.trans_le (le_law hr _ ω), h.trans_le (le_law hr _ ω),
-      h.trans_le (le_law hr _ ω)⟩
-  have hpq : ∀ t, 0 < law r W t → 0 < q t := by
-    intro t ht
-    obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos ht
-    obtain ⟨h1, h2, h3⟩ := hpos ω hω
-    exact div_pos (mul_pos h1 h2) h3
-  have key := gibbs (law_nonneg hr W) (by rw [sum_law, hr1]) hq0 hq1 hpq
-  rw [sum_law_mul r W (fun t => log (q t))] at key
-  have hsplit : ∑ ω, r ω * log (q (W ω)) = ∑ ω, r ω * log (law r KF (KF ω)) +
-      ∑ ω, r ω * log (law r KG (KG ω)) - ∑ ω, r ω * log (law r K (K ω)) := by
-    rw [← sum_add_distrib, ← sum_sub_distrib]
-    refine sum_congr rfl fun ω _ => ?_
-    rcases (hr ω).eq_or_lt with h | h
-    · rw [← h]
-      simp
-    · obtain ⟨h1, h2, h3⟩ := hpos ω h
-      simp only [q, W, KF, KG]
-      rw [log_div (mul_pos h1 h2).ne' h3.ne', log_mul h1.ne' h2.ne']
-      ring
-  rw [hsplit] at key
-  change H (law r W) ≤ _ at key
-  rw [← ent, ent_eq r W] at key
-  rw [ent_eq r W, ent_eq r K, ent_eq r KF, ent_eq r KG]
-  simp only [mul_neg, sum_neg_distrib] at key ⊢
+  have key := ent_le_of_log_eq hr hr1 W hq0 hq1 (l := fun ω => log (law r KF (KF ω)) +
+      log (law r KG (KG ω)) - log (law r K (K ω))) fun ω h => by
+    have h1 := h.trans_le (le_law hr KF ω)
+    have h2 := h.trans_le (le_law hr KG ω)
+    have h3 := h.trans_le (le_law hr K ω)
+    exact ⟨div_pos (mul_pos h1 h2) h3, by
+      rw [← log_mul h1.ne' h2.ne', ← log_div (mul_pos h1 h2).ne' h3.ne']⟩
+  rw [ent_eq r K, ent_eq r KF, ent_eq r KG]
+  simp only [mul_sub, mul_add, sum_sub_distrib, sum_add_distrib, mul_neg, sum_neg_distrib]
+    at key ⊢
   linarith
+
 
 end Submod
 

@@ -40,33 +40,57 @@ def IsSimpleCycle [DecidableEq ι] (ends : ι → V × V) (C : Finset ι) : Prop
     ∃ p : (⊤ : SimpleGraph V).Walk (ends r).1 (ends r).2, p.IsPath ∧
     ∃ ls : List ι, ls.map (footprint ends) = p.edges ∧ (r :: ls).Nodup ∧ (r :: ls).toFinset = C
 
-private theorem reachable [Finite V] (ends : ι → V × V) (S : Finset ι)
-    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2)
-    {u v : V} (odd : ∑ i ∈ S, edgeMark ends i = EndpointPairing.mark u v) :
-    (graph ends S).Reachable u v := by
+/-- An edge set of odd degree at `u` joins `u` to another vertex of odd degree. -/
+theorem reachable_of_odd [Finite V] (ends : ι → V × V) (S : Finset ι)
+    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (u : V)
+    (hu : (∑ i ∈ S, edgeMark ends i) u ≠ 0) :
+    ∃ v ≠ u, (∑ i ∈ S, edgeMark ends i) v ≠ 0 ∧
+      (graph ends S).Reachable u v := by
   classical
   let := Fintype.ofFinite V
   let G := graph ends S
   let K := univ.filter (G.Reachable u)
+  set s := ∑ i ∈ S, edgeMark ends i with hs
   have mass (a b : V) : ∑ k ∈ K, EndpointPairing.mark a b k =
       (if a ∈ K then 1 else 0) + (if b ∈ K then 1 else 0) := by
-    simp [EndpointPairing.mark,Pi.single_apply,sum_add_distrib]
+    simp [EndpointPairing.mark, Pi.single_apply, sum_add_distrib]
   have zero (i) (hi : i ∈ S) : ∑ k ∈ K, edgeMark ends i k = 0 := by
-    have adj : G.Adj (ends i).1 (ends i).2 := ⟨good i hi,i,hi,rfl⟩
+    have adj : G.Adj (ends i).1 (ends i).2 := ⟨good i hi, i, hi, rfl⟩
     have iff : (ends i).1 ∈ K ↔ (ends i).2 ∈ K := by
-      simp only [K,mem_filter,mem_univ,true_and]
-      exact ⟨fun h => h.trans adj.reachable,fun h => h.trans adj.symm.reachable⟩
-    simp only [edgeMark,mass,iff,F2.add_self]
-  have parity : ∑ k ∈ K, EndpointPairing.mark u v k = 0 := by
-    simp only [← odd,Finset.sum_apply]
+      simp only [K, mem_filter, mem_univ, true_and]
+      exact ⟨fun h => h.trans adj.reachable, fun h => h.trans adj.symm.reachable⟩
+    simp only [edgeMark, mass, iff, F2.add_self]
+  have parity : ∑ k ∈ K, s k = 0 := by
+    simp only [hs, Finset.sum_apply]
     rw [sum_comm]
     exact sum_eq_zero zero
-  by_contra no
-  have hu : u ∈ K := mem_filter.mpr ⟨mem_univ _,SimpleGraph.Reachable.rfl⟩
-  have hv : v ∉ K := fun h => no (mem_filter.mp h).2
-  simp [mass,hu,hv] at parity
+  have huK : u ∈ K := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.rfl⟩
+  by_contra hno
+  push Not at hno
+  have hrest : ∀ k ∈ K.erase u, s k = 0 := by
+    intro k hk
+    obtain ⟨hku, hkK⟩ := mem_erase.1 hk
+    by_contra hk0
+    exact hno k hku hk0 (mem_filter.1 hkK).2 |>.elim
+  rw [← Finset.add_sum_erase K s huK, Finset.sum_eq_zero hrest, add_zero] at parity
+  exact hu parity
 
-private theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
+private theorem reachable [Finite V] (ends : ι → V × V) (S : Finset ι)
+    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2)
+    {u v : V} (odd : ∑ i ∈ S, edgeMark ends i = EndpointPairing.mark u v) :
+    (graph ends S).Reachable u v := by
+  by_cases huv : u = v
+  · exact huv ▸ .rfl
+  obtain ⟨w, hwu, hw, h⟩ := reachable_of_odd ends S good u (by
+    rw [odd]; simp [EndpointPairing.mark, huv])
+  obtain rfl : w = v := by
+    by_contra hwv
+    rw [odd] at hw
+    simp [EndpointPairing.mark, hwu, hwv] at hw
+  exact h
+
+/-- A walk in the graph of `S` is a list of labels in `S`. -/
+theorem lift_walk (ends : ι → V × V) (S : Finset ι) {u v : V}
     (p : (graph ends S).Walk u v) :
     ∃ ls : List ι, (∀ i ∈ ls, i ∈ S) ∧ ls.map (footprint ends) = p.edges ∧
       (ls.map (edgeMark ends)).sum = EndpointPairing.mark u v := by
