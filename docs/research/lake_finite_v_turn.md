@@ -150,3 +150,27 @@ structure, which is cubic-barrier's induction.
   recessions are the ones before the turn.
 - This is the remaining step. It bounds how long the pre-turn recessions stay visible as leaks. It
   is where the ping-pong analysis of the first section applies, and where `v ≥ v₀` enters.
+
+**Bounded leaks** (`Mm_le_of_leak_bound`, `moveRF_of_leak_bound`). A leaked reading equals the
+distance to the emitter's position at the emission step plus the emitter's far reading there.
+
+Suppose:
+- in the window, the far readings that `y` emitted at its receding steps are nonzero and at most
+  `F`;
+- nothing lies between the two ends;
+- `x`'s far side is clear beyond `D + Q + F`.
+
+Then `x` approaches at every step of the window, leak or no leak. No arithmetic on the leak
+equations is needed.
+
+**Applied to the merge.** Before the turn, `y` recedes towards its ghost, so its far reading is the
+retarded distance to its ghost, about `d_g + Q`. After the turn `y` does not recede, so it emits no
+leaks. The post-turn leaks therefore carry `F ≈ d_g + Q`. The condition becomes
+`x`'s far side clear beyond `D + 2Q + d_g`, where `d_g` is the ghost distance.
+
+**Margins in the pattern.** From cubic-barrier's configuration, `D ≈ g_k`, `d_g ≈ s_{k-1} +
+g_{k-1}/2`, and the far partner is at `≈ s_k ≈ 3 g_k`. With `Q ≈ D / (v - 1)`, the condition
+`g_k (1 + 2/(v - 1)) + d_g < s_k` holds with room to spare for `v ≥ 3`, if `d_g < g_k`.
+
+**Not proved:** that the pattern supplies these readings and clear sides. That is cubic-barrier's
+induction.

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Lake.FiniteVRetard
 import FTQCLean.FT.Lake.FiniteVLeak
+import FTQCLean.FT.Lake.InfGerry
 
 /-!
 # Two facing ends approach each other after a quiet window
@@ -21,6 +22,10 @@ its near reading is the retarded distance `≤ D + R`, smaller than its far read
   near track and a clear far back-cone, for arbitrary tracks.
 * `LakeFin.Turn.Mm_le_of_lip`, `LakeFin.Turn.moveRF_of_noLeak`: whatever the near neighbour does
   (one site per step at most), an end with a clear far side moves towards it unless the ray leaks.
+* `LakeFin.Turn.Mm_le_of_leak_bound`, `LakeFin.Turn.moveRF_of_leak_bound`: a leaked reading is
+  the distance to the emitter's position at emission plus the emitter's far reading there. So if
+  the far readings emitted while receding are at most `F` and the reader's far side is clear
+  beyond `D + Q + F`, the reader approaches even when its ray leaks.
 * `LakeFin.Turn.dvd_of_leak_receding`, `LakeFin.Turn.not_dvd_both`: while the near neighbour
   recedes at unit speed, a leak needs `v + 1 ∣ D`. Under mutual recession `D` grows by `2` per step,
   so for `v ≥ 2` no two consecutive steps leak.
@@ -297,5 +302,78 @@ theorem not_dvd_both (hv : 2 ≤ v) {D : ℤ} (h1 : ((v : ℤ) + 1) ∣ D) (h2 :
   have := Int.le_of_dvd hpos h
   have : (2 : ℤ) ≤ v := by exact_mod_cast hv
   omega
+
+
+/-! ### Leaks carry bounded values -/
+
+/-- **A leaked reading is bounded by the emitter's far reading.** The right neighbour `Y` of the
+reader `X` moves at most one site per step over the last `Q` steps; the reader moves at most one
+site per step; nothing lies strictly between them. At every step at which `Y` moved away from `X`
+in this window, `Y`'s far reading (its `m⁻`) was nonzero and at most `F`. Then `X` reads
+`0 < m⁻ ≤ (Y t - X t) + Q + F`. If the ray does not leak, the bound is the retarded distance
+(`Mm_le_of_lip`). If it leaks at block `q`, `X` reads the distance to `Y`'s position at the
+emission step plus `Y`'s far reading there (`LakeFin.Mm_continue`). -/
+theorem Mm_le_of_leak_bound (hv : 1 ≤ v) {t Q : ℕ} (hQt : Q + 1 ≤ t) {X Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q Y)
+    (hXL : ∀ i ≤ Q, |X (t - i) - X t| ≤ i)
+    (hgap : ∀ i ≤ Q, ∀ z ∈ An v E (t - i), ¬ (X (t - i) < z ∧ z < Y (t - i)))
+    (hlt : X t < Y t) (hreach : Y (t - Q) ≤ X t + (Q + 1) * v) {F : ℕ}
+    (hF : ∀ q < Q, Y (t - (q + 1)) = Y (t - q) - 1 →
+      0 < Mm v E (t - (q + 1)) (Y (t - (q + 1))) ∧ Mm v E (t - (q + 1)) (Y (t - (q + 1))) ≤ F) :
+    0 < Mm v E t (X t) ∧ (Mm v E t (X t) : ℤ) ≤ Y t - X t + Q + F := by
+  by_cases hno : ∃ q < Q, Y (t - q) = X t + (q + 1) * v + 1 ∧ Y (t - (q + 1)) = Y (t - q) - 1
+  · obtain ⟨q, hq, h1, h2⟩ := hno
+    have hLq : Leak.Lip t q Y := fun b hb => hL b (by omega)
+    have hshort := Leak.lt_of_far hv hLq (le_of_eq h1.symm)
+    have hcont := Mm_continue (E := E) hv (t := t) (q := q) (by omega) (x := X t)
+      (fun i hi1 hi2 hmem => by
+      have hb := (div_ray_le hv hi2)
+      have hlt' := hshort i hi1 hi2
+      obtain ⟨hb1, -⟩ := Leak.block_bounds hv hi1
+      have hX := hXL ((i - 1) / v) (by omega)
+      rw [abs_le] at hX
+      have hbv : (((i - 1) / v : ℕ) : ℤ) * 1 ≤ (((i - 1) / v : ℕ) : ℤ) * v := by
+        apply mul_le_mul_of_nonneg_left (by exact_mod_cast hv) (by positivity)
+      have hb1' : (((i - 1) / v : ℕ) : ℤ) * v + 1 ≤ i := by exact_mod_cast hb1
+      exact hgap _ (by omega) _ hmem ⟨by linarith [hX.2], hlt'⟩)
+    have hsite : X t + (((q + 1) * v : ℕ) : ℤ) = Y (t - (q + 1)) := by
+      push_cast; rw [h2, h1]; ring
+    rw [hsite] at hcont
+    obtain ⟨hF0, hF1⟩ := hF q hq h2
+    rw [hcont, LakeInf.iteF (by omega)]
+    refine ⟨by omega, ?_⟩
+    have hb := hL.bound (b := 0) (q + 1) (Nat.zero_le _) (by omega)
+    rw [Nat.sub_zero, abs_le] at hb
+    have : ((q + 1 : ℕ) : ℤ) ≤ Q := by exact_mod_cast (show q + 1 ≤ Q by omega)
+    have hsite' : (((q + 1) * v : ℕ) : ℤ) = Y (t - (q + 1)) - X t := by linarith
+    push_cast at hsite' ⊢
+    have hF1' : (Mm v E (t - (q + 1)) (Y (t - (q + 1))) : ℤ) ≤ F := by exact_mod_cast hF1
+    push_cast at this hb
+    linarith [hb.2]
+  · obtain ⟨h0, h1⟩ := Mm_le_of_lip (E := E) hv (by omega) hY hL hlt hreach hno
+    exact ⟨h0, by linarith [show (0 : ℤ) ≤ F by positivity]⟩
+
+
+/-- **Bounded leaks cannot turn an end around.** Under the hypotheses of `Mm_le_of_leak_bound`,
+suppose no anyon lay within `K` on the far side of `X t` during the last `j'` steps, with
+`(Y t - X t) + Q + F < K ≤ (j' + 1) v`. Then `X t` moves towards `Y`, even if its ray leaks. So in a
+transition the ends turn for good once each end's far side is clear beyond the gap plus the far
+readings that the other end emitted while it receded. -/
+theorem moveRF_of_leak_bound (hv : 1 ≤ v) {t Q j' K : ℕ} (hQt : Q + 1 ≤ t) {X Y : ℕ → ℤ}
+    (hY : ∀ i ≤ Q, Y (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q Y)
+    (hXL : ∀ i ≤ Q, |X (t - i) - X t| ≤ i)
+    (hgap : ∀ i ≤ Q, ∀ z ∈ An v E (t - i), ¬ (X (t - i) < z ∧ z < Y (t - i)))
+    (hlt : X t < Y t) (hreach : Y (t - Q) ≤ X t + (Q + 1) * v) {F : ℕ}
+    (hF : ∀ q < Q, Y (t - (q + 1)) = Y (t - q) - 1 →
+      0 < Mm v E (t - (q + 1)) (Y (t - (q + 1))) ∧ Mm v E (t - (q + 1)) (Y (t - (q + 1))) ≤ F)
+    (hK : Y t - X t + Q + F < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (X t - K ≤ z ∧ z < X t)) :
+    MoveRF (Mp v E t) (Mm v E t) (X t) := by
+  obtain ⟨hpos, hle⟩ := Mm_le_of_leak_bound hv hQt hY hL hXL hgap hlt hreach hF
+  have hfar := Mp_eq_zero_or_lt (E := E) hv hKv hclear
+  refine moveRF_of_lt (B := (Y t - X t + Q + F).toNat) hpos (by omega) ?_
+  rcases hfar with h | h
+  · exact Or.inl h
+  · right; omega
 
 end LakeFin.Turn
