@@ -31,7 +31,17 @@ operator, this changes the probability of the fault set by a factor of at least 
 at least `j` faults lie on the logical operator with probability at least `p ^ j`.
 
 `Decoding.sum_le_rejected_add` is the abstract form, for a map of a sample space that keeps the
-syndrome. We do not know a source for these bounds.
+syndrome.
+
+## Comparison
+
+Exchanging the logical classes at a fixed syndrome is also the origin of the symmetry
+`P(ΔF) = P(-ΔF) exp ΔF` for the optimal decoder and independent errors, which Chen et al.,
+arXiv:2510.05222, use to relate the exponents of rejection and failure. For a given probability of
+acceptance the best rule is known: accept the syndromes with the largest posterior probability of
+the best class (Chow 1970; English et al., arXiv:2410.07598). The bounds here are explicit, hold for
+every decoder and every rule, and need no large-deviation principle. We found no such explicit bound
+in the literature.
 -/
 
 open Finset Matrix
