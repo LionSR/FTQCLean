@@ -87,9 +87,59 @@ every integer `i`. ∎
 
 ## Remarks
 
-* The same method should give the `wS` family: `h` is again a combination of
-  `(2i − c) · (binomial in i/2)`, and the same substitution applies. I did not do it.
+* The `wS` family is proved by the same method; see the next section.
 * What the proof uses: the generating function of Krawtchouk polynomials, Krawtchouk inversion,
   residues of meromorphic functions, and two binomial series. It is a candidate for Lean through
   formal power series (`PowerSeries`). The substitution `z = −s/(4+3s)` would be a composition of
   power series, and the residue a coefficient extraction.
+
+## The `wS` family
+
+Closed form found by the matching-growth session (`qhb_crude_route.md` §12 (7), exact for `t ≤ 25`):
+`wS_{2k} = (wB_0/2) C(t−1,k)/C(3t−1,k)` and
+`wS_{2k+1} = (wB_0/2) · 3k (t−1)_k↓ / ((3t−1)(3t−2)_k↓)` for `0 ≤ k ≤ t−1`, and `wS_j = 0` for
+`j ≥ 2t`. Here `wB_0 = v_0/2^r = 2^{−4t+3} (3t−1)!/(t−1)!`. In particular `wS ≥ 0`.
+
+**Theorem.** For every `t ≥ 1` these values are the Krawtchouk transform of `h`:
+`Σ_j wS_j K_j(i) = h(i) = (Dp(i) − Dm(i))/2` for `0 ≤ i ≤ n`. Hence
+`wS_j = 4^{−n} Σ_i h(i) K_i(j)`, by inversion.
+
+**Proof.**
+* *Reindexing.* With `r = 2t − 1 − j`, write
+  `wS_j = (wB_0/2) (t−1)!/(3t−1)! · c_{2t−1−j}`, where
+  `c_{2l} = 3(t−1−l) (2t−1)! C(2t−1+l, l)` and `c_{2l+1} = (2t+l)(2t−1)! C(2t−1+l, l)`. These hold
+  for `l ≤ t − 1`, and terms with `r > 2t − 1` do not matter.
+* *Generating function.* From the binomial series,
+  `Σ_r c_r z^r ≡ (2t−1)! P_S(z) (1−z²)^{−2t−1}` up to degree `2t − 1`, where
+  `P_S(z) = 3(t−1) + 2t z − 3(3t−1) z²`. Then, with `κ = (wB_0/2)(t−1)!(2t−1)!/(3t−1)!`:
+
+  `Σ_j wS_j K_j(i) = κ [z^{2t−1}] P_S(z) (1+3z)^{n−i} (1−z)^{i−2t−1} (1+z)^{−2t−1}`.
+
+  (The factor `(2t−1)!` is absorbed into `κ`, so `κ = 2^{−4t+2}(2t−1)!`.)
+* *Substitution.* Put `z = −s/(4+3s)` as before. Now `z^{−2t} = (4+3s)^{2t} s^{−2t}`, and the
+  powers of `4+3s` add up to `2`. With the quadratic `R_S(s) = P_S(z)(4+3s)²`,
+
+  `Σ_j wS_j K_j(i) = −2^{2t−3} (2t−1)! Res_s F(s) u^{−2t−1} · s R_S(s) ds`.
+
+  Here `F = (1+s)^{i−2t−1}` and `u = s(2+s)`.
+* *The right side.* From Step 5 of the `w` proof,
+  `h(i) = 2^{2t−1} (2t−1)! Res_s F u^{−2t−1} (Q_p − Q_m) ds`, where
+  `Q_m = −2(u − 4t(1+s)²) + (2−t)u` and `Q_p = (1+s)(−2(u − 4t(1+s)²) + (8−11t)u)`.
+* *Matching.* A direct expansion gives
+  `−s R_S(s) = 4 (Q_p − Q_m) = (48 − 48t) s + (72 − 64t) s² + (24 − 12t) s³` identically. ∎
+
+`qhb/rains_ws_proof_check.py` checks each step exactly for `t ≤ 4`: the coefficient form, the
+substituted form, the identity, and the agreement with the direct transform of `h`.
+
+**Consequence.** Together with the `w` family and the support and vanishing statements of §12 (7),
+the dual certificate is valid for every `t`:
+* `wB_j = 0` for `j > 2t`;
+* `wS ≥ 0`;
+* `w ≥ 0` and `w_0 > 0`.
+
+With `QCode.not_distGE_of_shadowLP_le`, this excludes every `((6t−2, 2, 2t+1))` code. Two steps
+are still needed for Rains' Theorem 15 at every `n ≤ 6t − 2`:
+* lengthening for general codes, or certificates at every `n`;
+* `K ≥ 2 → K = 2`, which the library already has.
+
+The step to Lean, for every `t`, would need the generating-function argument in `PowerSeries`.
