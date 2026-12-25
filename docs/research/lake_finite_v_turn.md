@@ -62,3 +62,27 @@ near-side leaks occur at `v = 20, 30`.
 - Show that the pattern's transitions provide a quiet window, or that the resonance is never
   seeded from a trivial start.
 - Neither is proved.
+
+## Is a lock reachable from trivial messages?
+
+**Line, finite error sets, trivial start** (scripts `exh.py`, `rnd.py`):
+- *Exhaustive search*: all error sets of width `w ≤ 12` at `v = 2, 3, 4, 6, 11`. Every set
+  decodes within `w` steps. The slowest is the full run.
+- *Random search*: 4000 sets per `v`, at `v = 2, 3, 6, 11`. The sets are i.i.d. of width
+  16–64; runs separated by gaps `v, v + 1, v + 2, 2v + 1`; and two runs with debris in a gap. The
+  largest ratio `T / w` was `1.0, 0.82, 0.65, 0.59`. No set failed to terminate.
+- *Conclusion*: no lock or cycle is reachable from trivial messages in this search.
+
+**Ring `ℤ_N`, all error sets, trivial start, `m_max = N`** (`ring.py`, `ringcls.py`, exact cycle
+detection). At `N = 14` there are cycles. Every one of them is a symmetric tie:
+- two anyons at cyclic distance `N / 2` that never move (994 sets at `v = 3`);
+- two anyons at cyclic distance `N / 2` rotating together, with period 7 at `v = 3` (84 sets);
+- the alternating set, in which every site is an anyon (2 sets).
+
+The same happens at `v = ∞` (`ringinf.py`, `LakeRing.step`): never-decoded sets exist at
+`N = 12, 14` (636 and 1976 sets) and none at `N = 11, 13, 15`. The cause is the no-move rule on a
+tie, combined with a ring of even length. These events have probability exponentially small in
+`N`. Still, they make `T_dec` infinite on an event of positive probability for every even `N`.
+They also make any statement that quantifies over stopping times decoding every error set
+vacuous. `LakeRing.exists_log_rpow_le_mean_time_cap` (`FT/Lake/RingMeanCap.lean`) states the ring
+bound for decoding times capped at `N`, so it holds non-vacuously for every `N`.
