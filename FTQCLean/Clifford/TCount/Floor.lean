@@ -42,27 +42,26 @@ def Nondegenerate (T : D → D → D → ZMod 2) : Prop :=
 
 lemma zmod2_mul_self (z : ZMod 2) : z * z = z := by revert z; decide
 
-/-- **Isotropy floor for phase polynomials** (arXiv:2610.01024v3, Corollary 16 with `d = 0`).
-If `∑ⱼ kⱼ [ℓⱼ(x)] = φ x + c` for every `x`, where `φ` is pure-cubic with a non-degenerate
-cubic form on a nonempty set of qubits `D`, then at least `2 |D| + 1` of the coefficients
-`kⱼ` are odd. -/
-theorem oddCount_ge_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) → ZMod 8}
+/-- The odd rows of a phase polynomial for a pure-cubic gate: their columns are
+self-orthogonal and their triple products are the cubic form (arXiv:2610.01024v3, Section 2.1
+and Fact 9). -/
+theorem exists_oddRows_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) → ZMod 8}
     {T : D → D → D → ZMod 2} {c : ZMod 8} (hL : ∀ x, evalTerms L x = φ x + c)
-    (hφ : IsPureCubic φ T) (hT : Nondegenerate T) [Nonempty D] :
-    2 * Fintype.card D + 1 ≤ oddCount L := by
+    (hφ : IsPureCubic φ T) :
+    ∃ Y : Fin (oddCount L) → D → ZMod 2, (∀ a b, ∑ j, Y j a * Y j b = 0) ∧
+      ∀ a b c, ∑ j, Y j a * Y j b * Y j c = cubicForm T a b c := by
   have hfun : evalTerms L = fun x => φ x + c := funext hL
   set O := L.filter fun τ => odd8 τ.coeff = 1 with hO
+  have hlen : oddCount L = O.length := oddCount_eq_length L
   let Y : Fin O.length → D → ZMod 2 := fun j a => (O[j.val]).form.lin a
   have hsum : ∀ g : Term D → ZMod 2, ∑ j : Fin O.length, g O[j.val] =
       (L.map fun τ => odd8 τ.coeff * g τ).sum := by
     intro g; rw [Fin.sum_univ_fun_getElem, sum_odd8_mul]
-  -- order-one moments
   have h1 : ∀ a, ∑ j, Y j a = 0 := by
     intro a
     apply four_injective
     rw [hsum (fun τ => τ.form.lin a), ← four_Δ1_evalTerms, hfun, Δ1_add_const,
       hφ.first, four_zero]
-  -- order-two moments
   have hA : ∀ a b, ∑ j, Y j a * Y j b = 0 := by
     intro a b
     by_cases hab : a = b
@@ -70,7 +69,6 @@ theorem oddCount_ge_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) → ZM
     · apply four_injective
       rw [hsum (fun τ => τ.form.lin a * τ.form.lin b), ← two_Δ2_evalTerms L hab, hfun,
         Δ2_add_const, hφ.second a b hab, four_zero]
-  -- order-three moments
   have hT3 : ∀ a b c, ∑ j, Y j a * Y j b * Y j c = cubicForm T a b c := by
     intro a b c
     by_cases hd : a ≠ b ∧ a ≠ c ∧ b ≠ c
@@ -87,8 +85,18 @@ theorem oddCount_ge_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) → ZM
           intro j; rw [mul_comm, ← mul_assoc, zmod2_mul_self]
         simp only [this]; exact hA a b
       · simp only [mul_assoc, zmod2_mul_self]; exact hA a b
-  have := isotropy_floor Y (cubicForm T) hA hT3 hT inferInstance
-  rw [oddCount_eq_length]
-  simpa using this
+  rw [hlen]
+  exact ⟨Y, hA, hT3⟩
+
+/-- **Isotropy floor for phase polynomials** (arXiv:2610.01024v3, Corollary 16 with `d = 0`).
+If `∑ⱼ kⱼ [ℓⱼ(x)] = φ x + c` for every `x`, where `φ` is pure-cubic with a non-degenerate
+cubic form on a nonempty set of qubits `D`, then at least `2 |D| + 1` of the coefficients
+`kⱼ` are odd. -/
+theorem oddCount_ge_of_pureCubic {L : List (Term D)} {φ : (D → ZMod 2) → ZMod 8}
+    {T : D → D → D → ZMod 2} {c : ZMod 8} (hL : ∀ x, evalTerms L x = φ x + c)
+    (hφ : IsPureCubic φ T) (hT : Nondegenerate T) [Nonempty D] :
+    2 * Fintype.card D + 1 ≤ oddCount L := by
+  obtain ⟨Y, hA, hT3⟩ := exists_oddRows_of_pureCubic hL hφ
+  simpa using isotropy_floor Y (cubicForm T) hA hT3 hT inferInstance
 
 end TCount

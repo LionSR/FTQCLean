@@ -1,0 +1,90 @@
+# T-count lower bounds: notes
+
+Lean sources: `FTQCLean/Clifford/TCount/`. Everything stated as a theorem below is proved
+there with no `sorry` and only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+
+## Circuit model
+
+Hadamard-free circuits: lists of `CNOT`, `X` and `T^k = diag(1, ω^k)` (`k ∈ ℤ/8`) on data
+qubits `D` and clean ancillas `A`. No Hadamard, no measurement, no feedforward, no catalyst;
+exact up to a global phase (`Circuit.Implements`). The `T`-count counts `T^k` with `k` odd.
+`MatrixSemantics.lean` shows that `Implements` is equivalent to the statement about the product
+of the gate matrices (the library's `Clifford.cnot`, the bit flip, `diag(1, ω^k)`).
+
+## Formalized known results (Mazumder, arXiv:2610.01024v3)
+
+| Lean name | Statement | Source |
+| --- | --- | --- |
+| `isotropy_floor` | self-orthogonal columns + zero cubic radical ⇒ `t ≥ 2n+1` | Cor. 16, `d = 0` |
+| `Circuit.tCount_ge_of_pureCubic` | the same for circuits with clean ancillas | Cor. 16, 18 |
+| `Circuit.sharing_floor` | linear CCZ patterns: `t ≥ 2n+1` | Lemma 37 |
+| `Circuit.cczLayer_tCount_eq` | `m ≥ 1` disjoint CCZ: some circuit has `6m+1`, all have `≥ 6m+1` | Thm. 1 |
+| `Circuit.cczFanout_tCount_ge` | fan-out of `m` CCZ: `≥ 4m+3` | Thm. 38 (lower bound) |
+| `cczList_terms`, `Circuit.realize_implements` | splicing construction, `6m+1` odd terms | Lemma 39 (i) |
+
+## New results
+
+**Quartic lifting obstruction** (`QuarticLift.lean`). If a phase polynomial for a pure-cubic
+gate with zero cubic radical has exactly `2n+1` odd terms, then the linear system over `𝔽₂`
+
+* unknowns `αᵃᵇ ∈ 𝔽₂ⁿ`, `αᵃᵃ = e_a`, `αᵃᵇ = αᵇᵃ`,
+* `F(a,b,c,g) = ∑ₑ αᵃᵇₑ T(e,c,g) + ∑_f T(a,b,f) α^{cg}_f` invariant under `b ↔ c`
+
+has a solution (`quarticLiftable_of_tight`). Proof: at `t = 2n+1` the column space `L`
+satisfies `L^⊥ = L ⊕ ⟨𝟙⟩`; choose a totally isotropic complement dual to the columns, expand
+each product of two columns in it, and pair two such products: the quartic moments
+`∑ⱼ c_a c_b c_c c_g` equal `F(a,b,c,g)` and are symmetric. Consequence
+(`Circuit.tCount_ge_of_not_liftable`): if the system is unsolvable, every Hadamard-free circuit
+needs `≥ 2n+2` `T` gates. The test is Gaussian elimination in `n·C(n,2)` unknowns.
+
+**Cycles do not attain the sharing floor** (`CycleObstruction.lean`): explicit certificates
+(sums of 6, 9 and `≈ 2k` equations) show the system is unsolvable for
+
+* `not_liftable_of_cycle`: a chordless cycle of `k ≥ 5` blocks (hypotheses: the leaf `p` of one
+  block is adjacent to no interior cycle vertex; two specific pairs non-adjacent). These hold
+  for a shortest Berge cycle of length `≥ 5` in a linear pattern;
+* `not_liftable_of_square`: a cycle of 4 blocks (six non-adjacencies, all implied by being a
+  shortest cycle; the diagonals `w₀w₂`, `w₁w₃` may be adjacent);
+* `not_liftable_of_triangle`: three blocks `{a,b,c},{a,d,e},{b,d,f}` with `a` not adjacent to
+  `f`; all other pairs may be adjacent through further blocks.
+
+Circuit corollaries: `Circuit.cycle_tCount_ge`, `Circuit.square_tCount_ge`,
+`Circuit.triangle_tCount_ge`, and `Circuit.triangle_tCount_ge_fourteen` (the triangle of
+Remark 41 needs `≥ 14`; the source reports `15` by exact decoding, not proved here).
+
+This proves the "only if" direction of Conjecture 40 (dichotomy for the sharing floor) for
+every linear pattern whose cyclic component has a shortest cycle of length `≥ 4`, or contains
+a triangle with an uncrossed vertex–opposite-leaf pair. The reduction from `η_C ≥ m_C` to a
+shortest Berge cycle (incidence graph not a forest; a shortest cycle of length `≥ 5` has no
+chords, and one of length 4 has chords only between opposite leaves) is a paper argument and
+is **not** formalized.
+
+**Not proved.** (i) Patterns in which every triangle is fully crossed (e.g. Steiner triple
+systems with trees attached). The system is unsolvable for STS(7), STS(9), STS(13), STS(15)
+by computer, but no local certificate on the 9 qubits of a fully crossed triangle exists
+(checked with free "chord" variables). (ii) The "if" direction. (iii) The value 15 for the
+triangle.
+
+## Computational evidence (not formal)
+
+* Random linear patterns (240 000, `n ≤ 11`): the lifting system is solvable iff the pattern is
+  tree-like (`η_C = m_C − 1` for all components). No mismatch.
+* The 9-block pattern of the source (one qubit in three blocks, every other qubit of those blocks
+  in one further block), where the splicing routing fails: the system is solvable, so the
+  obstruction says nothing; the "if" direction stays open there.
+* Random non-degenerate pure-cubic forms, exact floor attainment by SAT: `n = 5`: 4732/4732
+  agree (all attain); `n = 6`: 368/368 agree (128 attain, 240 do not). So at `n ≤ 6` the
+  obstruction appears to decide floor attainment exactly (sampled, not exhaustive).
+* `n = 7` linear patterns (all, by SAT): every pattern with a cycle (including the Fano plane)
+  misses the floor `2n+1`.
+
+## Dead ends (one line each)
+
+* Plain SAT/CP-SAT coset decoding stalls already at `n = 8`, `w = 17` (4-cycle).
+* Counting rows per block projection: every block needs its 7 nonzero projections, but the
+  counts do not add up to a contradiction for cycles.
+* Restricting to the variety `{x : x_b x_c = ℓ_bc(x)}` for non-adjacent pairs: its size (up to
+  19 points for the triangle) does not by itself exclude 13 points.
+* Internal Hadamards (Open Problem "internal Hadamards"): compute–uncompute of ANDs costs `8m`;
+  the AND state needs `≥ 4` by stabilizer extent, so single-ancilla AND strategies cannot beat
+  `7` for one CCZ. No counterexample to the floor found; no proof.
