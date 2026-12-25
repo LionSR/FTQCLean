@@ -73,4 +73,13 @@ Equivalently `tr(Π_4 (α ⊗ γ ⊗ ρ ⊗ W)) ≥ 0` for every stabilizer witn
 
 * `B_2 = STAB_2` by a conceptual argument: not found in this session.
 * Two-qubit bound magic (KEK Discussion): no invariant found; not attempted beyond reading.
-* Item 3 of the task (face-direction threshold above 0.173): not attempted.
+* Face-direction threshold (task item 3): numerical search only, negative. Known-distillable
+  region used: face-twirl below 0.173 (Bravyi–Kitaev five-qubit code) or edge-twirl outside the
+  octahedron edge, `|r_a| + |r_b| > 1` for some pair (Reichardt's tight edge-direction result,
+  quant-ph/0608085, taken from the literature, not checked here). Random Clifford circuits
+  followed by postselection of `n - 1` qubits (stabilizer reductions in Campbell–Browne normal
+  form) on face states at `ε = 0.18, 0.19, 0.20`: `n = 2, 3, 4` (300 circuits each), `n = 5`
+  (3000), `n = 6` (800): no output in that region. At `ε = 0.18` no output for `n ≤ 4` has
+  larger octahedron norm `∑|r_a|` than the input (1.1085); the largest pair sum found (0.9546,
+  `n = 4`) is attained near a stabilizer vertex, inside the octahedron. Random circuits rarely
+  hit good codes, so this says little about structured protocols.
