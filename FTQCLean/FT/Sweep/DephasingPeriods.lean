@@ -24,9 +24,9 @@ diagonal, the period is the diagonal matrix of the phases (`dephasingU_eq`).
 * `timeOrderedExp_diagonal`: the evolution of a constant diagonal Hamiltonian is the diagonal of
   the phases.
 
-Not yet done: the identification of the operators `(dephasingRound φ J F).U k` with the diagonal
-matrix of the phases (from `timeOrderedExp_diagonal` and `sum_diagonal`), and the use of
-`dephasingRound` in place of the hypothesis on `N` in `commuting_bath_memory`.
+* `dephasingU_eq`, `dephasingD_eq`: the operators of `dephasingRound` are the diagonal matrices of
+  the phases `e^{-i dephasingPhase}` and `1`. They are used in `DephasingBathMemory.lean` in place
+  of the hypothesis on `N` in `commuting_bath_memory`.
 -/
 
 open Finset Matrix LocalFamilies BathAmplitudes BathFamilies PeriodAmplitudes NonMarkovianModel
