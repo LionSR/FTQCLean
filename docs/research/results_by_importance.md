@@ -1236,6 +1236,16 @@ and none of this has been refereed.
   dimension. Paper and exact certificates (`hn_gate_robustness.md`; refereed,
   `referee_hn_robustness.md`: correct; exact rational dual certificate for `R_g ≥ 1`). For a
   qubit-controlled `V` the gap closes exactly when `tr V = 0`. Lean under way.
+* **Noisy quantum circuits without fresh qubits (Aharonov–Ben-Or–Impagliazzo–Nisan, 1996): a
+  complete proof that QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]** (`abin_qnc1.md` §3, paper only;
+  refereed, `referee_abin_qnc1.md`: correct modulo the unrefereed arXiv:2612.27326 of
+  Anshu–Chen–Liu–Nguyen–Pattison, whose mid-circuit initialization, input layer and classical
+  decoding are replaced by in-circuit gadgets). ABIN's printed Theorem 4 formula claims this size
+  at depth `O(log n)`, but their proof supports only `n^{polylog n}`; two ABIN paper gaps
+  (`docs/paper-gaps/abin_input_convention.md`: one wire per input bit cannot compute parity, which
+  also affects their quantum Theorem 4; the misprinted formula). ABIN's question whether the
+  class is exactly QNC¹ (polynomial size) stays open. Ahn's 2004 thesis (unread, host blocked)
+  claims a related depth blow-up. No Lean planned.
 * **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
