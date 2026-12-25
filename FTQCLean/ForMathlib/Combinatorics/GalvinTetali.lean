@@ -23,7 +23,6 @@ the image of `b` ranges over their common neighbourhood in `H`.
 
 ## Main results
 
-* `DiscreteEntropy.ent_add_mul_le_log'`: weighted Gibbs with weights positive almost surely.
 * `GalvinTetali.card_homs_pow_le`: **the Galvin–Tetali theorem**.
 
 ## References
@@ -32,44 +31,6 @@ the image of `b` ranges over their common neighbourhood in `H`.
 -/
 
 open Finset Real
-
-namespace DiscreteEntropy
-
-variable {Ω U : Type*} [Fintype Ω] [Fintype U] [DecidableEq U] {r : Ω → ℝ}
-
-/-- Weighted Gibbs bound with `c ≥ 0` and `c(Z) > 0` almost surely:
-`H(Z) + d · E[log c(Z)] ≤ log ∑_u c(u)^d`. -/
-theorem ent_add_mul_le_log' (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (Z : Ω → U)
-    (c : U → ℝ) (hc0 : ∀ u, 0 ≤ c u) (hc : ∀ ω, 0 < r ω → 0 < c (Z ω)) (d : ℕ) :
-    ent r Z + d * ∑ ω, r ω * log (c (Z ω)) ≤ log (∑ u, c u ^ d) := by
-  obtain ⟨ω₀, hω₀⟩ : ∃ ω, 0 < r ω := by
-    by_contra h
-    push Not at h
-    have : ∑ ω, r ω ≤ 0 := sum_nonpos fun ω _ => h ω
-    linarith
-  set M := ∑ u, c u ^ d with hMdef
-  have hM : 0 < M := lt_of_lt_of_le (pow_pos (hc ω₀ hω₀) d)
-    (single_le_sum (fun u _ => pow_nonneg (hc0 u) d) (mem_univ (Z ω₀)))
-  have key := gibbs (law_nonneg hr Z) (by rw [sum_law, hr1]) (q := fun u => c u ^ d / M)
-    (fun u => div_nonneg (pow_nonneg (hc0 u) d) hM.le)
-    (le_of_eq (by rw [← sum_div, div_self hM.ne']))
-    (fun u hu => by
-      obtain ⟨ω, rfl, hω⟩ := exists_of_law_pos hu
-      exact div_pos (pow_pos (hc ω hω) d) hM)
-  rw [sum_law_mul r Z (fun u => log (c u ^ d / M))] at key
-  have : ∀ ω, r ω * log (c (Z ω) ^ d / M) = d * (r ω * log (c (Z ω))) - r ω * log M := by
-    intro ω
-    rcases (hr ω).eq_or_lt with h | h
-    · rw [← h]
-      ring
-    · rw [log_div (pow_pos (hc ω h) d).ne' hM.ne', log_pow]
-      ring
-  simp_rw [this] at key
-  rw [sum_sub_distrib, ← mul_sum, ← sum_mul, hr1] at key
-  change H (law r Z) + _ ≤ _
-  linarith
-
-end DiscreteEntropy
 
 namespace GalvinTetali
 
@@ -137,7 +98,7 @@ theorem card_homs_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d)
       exact mem_filter.2 ⟨mem_univ _, fun a => hhom b a a.property⟩
     have hL1 := ent_pair_le_of_mem hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.2 b)
       (common adj) hT
-    have hL2 := ent_add_mul_le_log' hr hr1 (fun ω => res (N b) ω.1)
+    have hL2 := ent_add_mul_le_log hr hr1 (fun ω => res (N b) ω.1)
       (fun z => (#(common adj z) : ℝ)) (fun z => by positivity)
       (fun ω hω => by exact_mod_cast card_pos.2 ⟨_, hT ω hω⟩) d
     have hsum : ∑ z : ↥(N b) → W, ((#(common adj z) : ℕ) : ℝ) ^ d = M := by
