@@ -245,3 +245,100 @@ has at some time t* a single run containing an error edge at distance
 3. Free ends: the claim that their slack enters the criterion only at scale 0.016 needs a careful
    index check.
 4. The tail bound C(0.43^k + 1/L) in Lemma 1.1 is not written out.
+
+## 4. Plan: the probabilistic layer at finite v (paper plan, nothing proved)
+
+Model: `LakeInf.exists_log_rpow_le_mean_time` (`InfAsymp`, `InfProb`, `InfHBG`, `InfWindow`,
+`InfSlow`).
+- **At v = ∞:** a window holds the *coarsened* pattern, i.e. the state at phase K, with an
+  error-free zone of width D around every pattern edge. The background of level K′ is cleared by
+  T = 2·16^{K′}, and the decoder is not finished before ≈ 6^l/4.
+- **What changes at finite v:**
+  - the pattern (§1–3, restarted at phase K);
+  - the decoupling (light cones and domination instead of `FarApart` locality);
+  - the background clearing;
+  - the parameters.
+
+**(i) Coarsened window pattern.**
+- **Definition.** P_K = ⋃ over the copies p of O_{2K} in O_l of [p + a_K, p + L_{2K} − a_K): the
+  speed-∞ state at t_K by Theorem 1.
+- **Size.** It has 2^{l−2K} runs of span S_K, and its gaps are G_j + 2a_K (j ≥ 2K).
+- **Zone.** With D ≥ S_K + 2T + O(Q), the zone around P_K contains every g- and h-gap of phase K.
+  The forced region (runs plus zone) has size ≤ 2^{l−2K}·(S_K + 2D) = 2^l·(4.70/4)^K·O(1).
+  With K = O(log l) this is 2^l·poly(l).
+- **Start-up becomes simpler.** Started from P_K with trivial messages, nothing has merged yet,
+  so there are no ghosts and no transients at phase K:
+  - an end facing g/h reads its gap before its own span (g, h < S_K, distances read in order of
+    arrival), so it approaches;
+  - an end facing G_j (j ≥ 2K+2) reads its span first, so it recedes;
+  - the only effect is a start-up delay ≤ S_K/v.
+
+  So §2 (the O₄ computation and v ≥ 71) is replaced by a three-line argument. §3 runs from
+  phase K with w_K ≤ S_K/v.
+- **Slowness.** It persists until ≥ 0.40·L_l (Theorem of §3).
+
+**(ii) Decoupling from the background.** At v = ∞ this is `slow_with_background` (`InfSlow`,
+`InfThreeParts`: pattern P, near background G at distance ≥ D, outer background O at distance ≥ R).
+At finite v use `LakeFin.decoupleMin` (`FiniteVDecoupleMin`) with `DomOKMin`:
+- A pattern anyon's smaller nonzero reading is ≤ S_K + Q (its own run or its facing gap), at every
+  phase, since spans only grow.
+- The background lies at distance ≥ D − T − (light-cone drift).
+- A background message, live or stale, therefore arrives with value ≥ D − T > own reading and never
+  changes a move.
+- "Some message": the own neighbour is nearer than any background, so its signal arrives first.
+- The conditions become distance and timing inequalities, as in `FiniteVZone`/`FiniteVIsland`.
+- The pattern's outer ends face the zone D > S_K, so they recede inward as at v = ∞.
+- After T the background is empty. Its stale signals cross the zone with values ≥ D, so they are
+  dominated.
+
+**(iii) Background clearing at finite v: the real gap.**
+- **What the library has:**
+  - `LakeFin.background_decodedV` (`FiniteVBackgroundIndep`): every Gács island of level ≤ K′ is
+    cleared by T = 2·B·Q^{K′}, with the same failure bound card·((2μ+3)Q p)^{2^{K′+1}}.
+  - It takes `LakeFin.ErosionV v C C₀` as a hypothesis: erosion from **arbitrary** messages, the
+    1D form of Lake's Cor. 4.6. That is not proved in the library.
+  - What is proved unconditionally is `LakeFin.island_clear` (`FiniteVIsland`): one isolated
+    island clears from **trivial** messages.
+- **Why the multi-scale argument needs arbitrary messages.** It restarts each level from the
+  messages the lower levels left behind.
+- **Two ways to close it:**
+  - (a) **Prove `ErosionV`.** Lake proves it for v > 2 with C ≈ (3v+5)/(2(v−1)). From arbitrary
+    messages, stale signals arriving after k steps carry values ≥ kv, so they lose every comparison
+    after width/v steps. The lock of `lake_finite_v_turn.md` (gap v+1, sustained by stale
+    messages) died in every trial, which is consistent.
+  - (b) **Avoid it.** Do a trivial-message multi-scale argument: decouple each level-k island from
+    the lower-level debris by `decoupleMin`, as in (ii). The debris is at distance ≥ μQ^{k−1} and
+    its signals are dominated. Then clear the island by `island_clear`. This is new: debris inside
+    the island's own range is the hard case.
+- **Recommendation:** (a). It is a statement of Lake's paper, it is needed by every finite-v
+  background argument, and the docstring of `FiniteVBackground` says its formalization is "in progress elsewhere":
+  check that first.
+
+**(iv) Probability and asymptotics.**
+- **v-independent pieces.** `InfProb` (windows, forced rates, second-order Bonferroni) and
+  `InfHBG` (marginalization) do not use the dynamics beyond one implication, "event ⇒ not
+  decoded at t". They carry over with the window width |O_l| + 2(R + B) and the deterministic
+  input (i)+(ii)+(iii).
+- **Parameters.** K′ = O(log l) and T = 2B·Q^{K′} = poly(l) (Q depends on v through μV).
+  K = smallest with S_K ≥ c·(v+2)·T, so K = O(log l). D = S_K + O((v+2)T). R = O(L_l).
+- **Exponent.** The forced region has 2^l·poly(l) edges, so log G(l+1) ≤ 2^{l+1}·poly(l)·log(1/p),
+  while the mean time is ≥ 0.40·L_l/2 ≥ c·4.70^{l/2}.
+  - Any exponent κ < log √4.70 / log 2 = 1.1165 is reachable: for κ = 21/20, 2^{21/20} = 2.07 <
+    √4.69 = 2.166, i.e. 2^{21} < 4.69^{10}, and the poly(l) factors are absorbed for large l.
+  - Take **κ = 21/20 as in `InfAsymp`**: (log N)^{21/20} ≤ E[min(τ, N)] for large N, at every
+    fixed v ≥ v₀ = 43, and 0 < p ≤ p₀(v).
+  - **The final exponent stays > 1.**
+
+**Lean estimate for this layer** (×1.5 included; on top of the ≈ 4000 lines of §1–3; §2's
+500-line base case becomes ≈ 150):
+
+| Item | Content | Lines |
+|---|---|---|
+| (i) | Coarsened window pattern, start-up from P_K | 300 |
+| (ii) | Finite-v three-part decoupling (pattern, near background, outer background) via decoupleMin and light cones | 900 |
+| (iv) | Windows and Bonferroni: InfProb/InfHBG/InfWindow analogues (≈ 720 lines at v = ∞, mostly reusable) | 900 |
+| (iv) | Asymptotics: InfAsymp analogue with the new parameters | 900 |
+| (iii-a) | `ErosionV` (Lake Cor. 4.6, 1D, arbitrary messages) | ≈ 2500–3500, uncertain; not counted if done elsewhere |
+
+Total without `ErosionV` ≈ 3000; with it ≈ 6000. Without (iii), the final theorem would carry
+`ErosionV v C C₀` as a hypothesis, as `background_decodedV` does now.
