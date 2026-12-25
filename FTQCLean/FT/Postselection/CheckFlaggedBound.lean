@@ -217,20 +217,27 @@ theorem sq_readout_le (u : V) : CheckGSJBound.sq (readout u) ≤ 64 * CheckGSJBo
   exact sum_le_sum fun p _ => single_le_sum (f := fun g => ‖u (join x p g)‖ ^ 2)
     (fun _ _ => by positivity) (mem_univ 0)
 
-theorem sq_out_le (S : Finset (Fin N)) : CheckGSJBound.sq (out S) ≤ CheckGSJBound.sq mag := by
+/-- The accepted output of an operator that does not increase the norm. -/
+theorem sq_outM_le (M : CheckFlagged.Op)
+    (hM : ∀ w, CheckGSJBound.sq (M *ᵥ w) ≤ CheckGSJBound.sq w) :
+    CheckGSJBound.sq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) ≤
+      CheckGSJBound.sq mag := by
   have hT : tN ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 tN_unitary
   have hT' : tNᴴ ∈ unitaryGroup _ ℂ := (mem_unitaryGroup_iff').2 (by
     rw [star_eq_conjTranspose, conjTranspose_conjTranspose]
     exact CheckGSJBound.tN_mul_conjTranspose)
-  have h1 := sq_readout_le (full S *ᵥ lift (tNᴴ *ᵥ mag))
-  have h2 := sq_full_le S (lift (tNᴴ *ᵥ mag))
+  have h1 := sq_readout_le (M *ᵥ lift (tNᴴ *ᵥ mag))
+  have h2 := hM (lift (tNᴴ *ᵥ mag))
   rw [sq_lift, sq_unitary hT'] at h2
-  have : CheckGSJBound.sq (out S) =
-      (1 / 4096) * CheckGSJBound.sq (readout (full S *ᵥ lift (tNᴴ *ᵥ mag))) := by
-    rw [out, ← sq_unitary hT (readout _), CheckGSJBound.sq, CheckGSJBound.sq, mul_sum]
+  have : CheckGSJBound.sq ((1 / 64 : ℂ) • (tN *ᵥ readout (M *ᵥ lift (tNᴴ *ᵥ mag)))) =
+      (1 / 4096) * CheckGSJBound.sq (readout (M *ᵥ lift (tNᴴ *ᵥ mag))) := by
+    rw [← sq_unitary hT (readout _), CheckGSJBound.sq, CheckGSJBound.sq, mul_sum]
     refine sum_congr rfl fun x _ => ?_
     simp [Pi.smul_apply, mul_pow]; norm_num
   rw [this]; nlinarith
+
+theorem sq_out_le (S : Finset (Fin N)) : CheckGSJBound.sq (out S) ≤ CheckGSJBound.sq mag :=
+  sq_outM_le _ (sq_full_le S)
 
 /-- **The `Z`-flagged `d = 3` check with coherent faults: wrong magic is `O(q³)`.**
 
