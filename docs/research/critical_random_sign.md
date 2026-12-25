@@ -1,13 +1,18 @@
 # The critical case `2α = D` of the random-sign dichotomy (D = 2)
 
-Status: paper only, nothing in Lean. This note continues `zero_mean_field.md` §4 and proves the
-statement left open in §4.3, for the toric code (`D = 2`) and every coupling strength `λ > 0`.
+Status: paper only, nothing in Lean. **Refereed:** the proof is correct, see
+`referee_critical_random_sign.md`; the four corrections of wording and constants asked for there are
+made below. This note continues `zero_mean_field.md` §4 and proves the
+statement left open in §4.3, for the toric code (`D = 2`) and the capped couplings of §1 with every
+`λ > 0`.
 
 ## 1. What is needed
 
 Take the model of `zero_mean_field.md` §1 on the `L × L` torus. The qubits are the `n = 2L²` edges
 of the lattice, at the midpoints of the edges. Use the capped couplings of the Lean,
-`g_p = min(λ, 1/2) (1 + d_p)^{−α}` with `α = 1`; here `d_p` is the torus distance of the pair `p`.
+`g_p = min(λ, 1/2) (1 + δ_p)^{−α}` with `α = 1`; here `δ_p` is `siteDist` of the Lean, the distance on
+the torus of the two anchor sites in the maximum norm. It is `0` for the two edges at one site. Below,
+`d_p` is the Euclidean torus distance of the two midpoints.
 By §4.1, `G_B` is the random graph on the qubits with independent edges, edge `p` open with
 probability `2π_p = 2 sin² g_p ≤ 1`. The Proposition of §4.1 gives, for every recovery,
 
@@ -16,13 +21,22 @@ probability `2π_p = 2 sin² g_p ≤ 1`. The Proposition of §4.1 gives, for eve
 Here `Z^z` is a `Z`-logical along a loop of both windings, `W_B` is the set of vectors of even
 weight on every cluster of `G_B`, and `S_Z` is the span of the plaquettes.
 
-**Edge probabilities.** `sin x ≥ 2x/π` on `[0, π/2]` gives `2π_p ≥ 8 g_p²/π²`. Distinct qubits
-have `d_p ≥ 1/√2`, so `1 + d_p ≤ (1 + √2) d_p`. Hence
+**Edge probabilities.** `sin x ≥ 2x/π` on `[0, π/2]` gives `2π_p ≥ 8 g_p²/π²`. A midpoint differs
+from its anchor by `1/2` in one coordinate, so `δ_p ≤ d_p + 1/2`. Distinct qubits have
+`d_p ≥ 1/√2`, so `1 + δ_p ≤ 3/2 + d_p ≤ (1 + 3/√2) d_p`. Hence
 
-`P(p ∈ G_B) ≥ β d_p^{−2}`, with `β = 8 min(λ, 1/2)² / (π² (1 + √2)²) > 0`.  (1)
+`P(p ∈ G_B) ≥ β d_p^{−2}`, with `β = 8 min(λ, 1/2)² / (π² (1 + 3/√2)²) > 0`.  (1)
+
+The Lean has a coupling for both orders of a pair, with independent signs. This only adds edges.
 
 Only (1) is used below; every event used is increasing in `G_B`. So the result holds for any
-couplings at least this strong, in particular for `α < 1` as well.
+couplings with `sin² g_p ≤ 1/2` that are at least this strong, in particular for `α < 1` as well.
+
+**What "every `λ`" means.** These capped couplings are members of the class `|g| ≤ λ (1 + δ)^{−α}`, for
+every `λ > 0`. For the literal couplings `λ (1 + δ)^{−1}` with large `λ`, near pairs can have
+`sin² g_p > 1/2`, and the splitting of §4.1 fails for them. These pairs have only finitely many
+distances, so one can condition on them: they give the same shift for both code states. The proof then
+uses the pairs at distance `≥ d₀(λ)` only. This variant is not written out here.
 
 ## 2. Theorem (paper)
 
@@ -30,11 +44,15 @@ couplings at least this strong, in particular for `α < 1` as well.
 satisfying (1) for some `β > 0`. Let `z` be a lattice cycle of homology class `(1,1)`. Then
 `P(z ∉ W_G + S_Z) → 0` as `L → ∞`.
 
-**Corollary (no memory at `2α = D`).** In the random-sign model with fresh signs and `α = 1`, for
-every `λ > 0` and every recovery, one of the two code states `ψ_±` ends at trace distance at least
-`1/2 − o(1)` after one averaged data period, as `L → ∞`. With `zero_mean_field.md` §2 (`α < 1`) and
-`random_sign_power_law_memory` (`α > 1`), the threshold of the random-sign model for the toric code
-is exactly `α = 1 = D/2`, and the critical point belongs to the failing side.
+**Corollary (no memory at `2α = D`).** In the random-sign model with fresh signs, `α = 1` and the capped
+couplings of §1, for every `λ > 0` and every recovery, one of the two code states `ψ_±` ends at trace
+distance at least `1/2 − o(1)` after one averaged data period, as `L → ∞`.
+
+**The dichotomy, for small `λ`.** For `α ≤ 1` there is no memory, for every `λ > 0`
+(`zero_mean_field.md` §2 for `α < 1`, and the Corollary). For `α > 1` there is a memory **if `λ` is
+small enough**: `random_sign_power_law_memory` needs `512 λ² Z(2α) ≤ e^{−2A}` with `A ≥ 828`. So for
+small `λ` the threshold in `α` is exactly `1 = D/2`, and the critical point belongs to the failing
+side. Nothing is claimed for `α > 1` and large `λ`.
 
 ## 3. Proof
 
@@ -92,15 +110,16 @@ arXiv:math/0504589, Theorem 3.1.
 * **Conclusion.** By BJR Theorem 3.1, the largest component of `G^V(N, κ_M)` has size
   `ρ(κ_M) N (1 + o_p(1))`, with `ρ(κ_M) > 0`. Take `ρ = ρ(κ_M)/2`. ∎
 
-(I checked the statement of BJR Theorem 3.1 through its use in Turova, arXiv:0812.3007:
-`ρ_κ > 0` iff `‖T_κ‖ > 1`, and the largest component is `ρ_κ n + o_p(n)` for irreducible graphical
-`κ`. I did not reread the hypotheses in the original. The kernel here is bounded and continuous,
-the simplest case.)
+(The referee read the hypotheses in the original. A bounded, a.e. continuous kernel on a vertex space
+is graphical, Definition 2.7, by Lemma 8.1; a positive one is irreducible; the types may be
+deterministic; `ρ(κ) > 0` iff `‖T_κ‖ > 1`.)
 
 ### 3.4 One cluster dense at the top scale
 
 Fix `ε = 1/4` and an integer `K` (chosen in §3.5, depending on `β` only). Cut the torus into `K²`
-blocks `Q` of side `ℓ = L/K`. If `K ∤ L`, use blocks of sides `⌊L/K⌋` and `⌈L/K⌉`; nothing changes.
+blocks `Q` of side `ℓ = L/K`. If `K ∤ L`, the
+blocks are rectangles with sides `⌊L/K⌋` or `⌈L/K⌉`. Lemma B is for squares, so apply it to a square of
+side `⌊L/K⌋` inside each block, and write `ρ` for half of the `ρ` of Lemma B; the rest is unchanged.
 
 * **Inside the blocks.** Use the edges of `G^a` inside each block. The blocks have disjoint edge
   sets, and `K` is fixed. So by Lemma B, with probability → 1 every block has a cluster `C_Q` of
@@ -145,7 +164,8 @@ Call a qubit (a lattice edge) *open* if it lies in `Γ`.
   top. This is the standard annulus duality for bond percolation. Such a path has at least `L − 1`
   dual edges, and the dual edges correspond to the closed qubits.
 * **Counting.** There are at most `L · 4 · 3^{k−1}` dual paths of length `k` from the bottom
-  boundary.
+  boundary. Take the closed path self-avoiding, so that its edges are distinct and its probability is
+  at most `ε^k`.
 * **The bound.** Under the dominating Bernoulli(`ε`) measure, with `3ε = 3/4`, the probability of
   such a path is at most `Σ_{k ≥ L−1} 4L (3/4)^{k−1} = 16L (3/4)^{L−2} → 0`. The event "no open
   winding circuit" is decreasing, so the same bound holds for `Γ`.
@@ -179,8 +199,9 @@ So `P(z ∉ W_G + S_Z) → 0`. ∎
 
 ## 5. What is proved and what is not
 
-* **Proved (paper):** the Theorem and the Corollary of §2, for the toric code, every `λ > 0`, fresh
-  signs, one averaged data period followed by any recovery. With `zero_mean_field.md` §4.1 this
+* **Proved (paper, refereed):** the Theorem and the Corollary of §2, for the toric code, the capped
+  couplings with every `λ > 0`, fresh signs, one averaged data period followed by any recovery.
+  With `zero_mean_field.md` §4.1 this
   closes the critical case `2α = D`, `D = 2`: no memory.
 * **Cited, not re-proved:** BJR Theorem 3.1 (Lemma B), and the annulus duality of planar
   percolation.
