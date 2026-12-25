@@ -30,7 +30,7 @@ open scoped Kronecker
 namespace LocalDecoder.Sweep.Circuit
 
 open Torus Memory Memory.Invariant
-open Toric.Extraction (Anc Bits Slot prepK readK matchK)
+open Toric.Extraction (Anc Bits Slot prepK readK matchK dataOperator recordEquiv)
 
 variable {L T : ℕ} {E : Type} [Fintype E] [DecidableEq E]
 
@@ -254,5 +254,81 @@ theorem insAmplitudes_memory {p : ℝ} {F G : Fin T → Finset (Slot L)}
       rfl
     rw [hf]
     exact ⟨_, h⟩
+
+/-- **The components of the fault paths of the circuit with inserted Paulis**: the circuit of the
+components of the periods, for the slices of `Φ` in every round. -/
+noncomputable def insPaths : ∀ {T : ℕ} {p : ℝ} {F G : Fin T → Finset (Slot L)},
+    ((t : Fin T) → InsPeriodNoise L E p (F t) (G t)) → Finset (Fin T × Slot L) →
+    (Fin (T + 1) → Anc L → F2) → Matrix ((Toric.Edge L → F2) × E) ((Toric.Edge L → F2) × E) ℂ
+  | 0, _, _, _, _, _, rs => onSystem E (dataOperator ((recordEquiv L).symm (rs 0)))
+  | _ + 1, _, _, _, N, Φ, rs =>
+    insPaths (fun t => N t.succ) (univ.filter fun l => (l.1.succ, l.2) ∈ Φ) (fun t => rs t.succ) *
+      periodRound (fun k => (N 0).pathU k (univ.filter fun s => (0, s) ∈ Φ))
+        ((N 0).pathD (univ.filter fun s => (0, s) ∈ Φ)) (rs 0)
+
+/-- **The amplitudes of the circuit with inserted Paulis, explicitly**: the component of the fault
+path `Φ` is the circuit of the components of the periods for the slices of `Φ` (`insPaths`). -/
+theorem insPaths_amplitudes {p : ℝ} {F G : Fin T → Finset (Slot L)}
+    (N : (t : Fin T) → InsPeriodNoise L E p (F t) (G t)) :
+      ForcedAmplitudes (univ \ forcedLocs F) (forcedLocs G) p (insPaths N)
+        (periodMemory (fun t => (N t).U) fun t => (N t).D)
+        fun rs v => noisyMemory (List.ofFn fun t s => v (t, s)) (List.ofFn rs) := by
+  classical
+  induction T with
+  | zero =>
+    have h := ((amplitudes_const (S := Fin 0 × Slot L) (X := Label) (E := E) p
+      (complete_dataOperator (L := L))).toForced).reindex (Equiv.funUnique (Fin 1) (Anc L → F2))
+    have hu : (univ : Finset (Fin 0 × Slot L)) = ∅ := by ext ⟨t, _⟩; exact t.elim0
+    have hF : forcedLocs G = ∅ := by rw [forcedLocs, hu, filter_empty]
+    rw [hF, hu, empty_sdiff]
+    exact h
+  | succ T ih =>
+    have hK := ih fun t => N t.succ
+    let i₁ : Fin T × Slot L → Fin (T + 1) × Slot L := fun l => (l.1.succ, l.2)
+    let i₀ : Slot L → Fin (T + 1) × Slot L := fun s => (0, s)
+    have hi₁ : Function.Injective i₁ := fun a b h => by
+      obtain ⟨h4, h5⟩ := Prod.mk.inj h
+      exact Prod.ext (Fin.succ_injective _ h4) h5
+    have hi₀ : Function.Injective i₀ := fun a b h => (Prod.mk.inj h).2
+    have hd : Disjoint ((univ \ forcedLocs fun t => F t.succ).image i₁ ∪
+        (forcedLocs fun t => G t.succ).image i₁) ((univ \ F 0).image i₀ ∪ (G 0).image i₀) := by
+      refine Finset.disjoint_left.2 fun x h h' => ?_
+      have h1 : ∃ l : Fin T × Slot L, i₁ l = x := by
+        rcases mem_union.1 h with h | h <;> obtain ⟨l, -, e⟩ := mem_image.1 h <;> exact ⟨l, e⟩
+      have h2 : ∃ s, i₀ s = x := by
+        rcases mem_union.1 h' with h | h <;> obtain ⟨s, -, e⟩ := mem_image.1 h <;> exact ⟨s, e⟩
+      obtain ⟨l, rfl⟩ := h1
+      obtain ⟨s, e⟩ := h2
+      exact Fin.succ_ne_zero _ (Prod.mk.inj e).1.symm
+    have hA : (univ \ forcedLocs fun t => F t.succ).image i₁ ∪ (univ \ F 0).image i₀ =
+        univ \ forcedLocs F := by
+      ext ⟨t, s⟩
+      simp only [mem_union, mem_image, mem_sdiff, mem_univ, true_and, forcedLocs, mem_filter,
+        i₁, i₀, Prod.mk.injEq]
+      refine Fin.cases ?_ (fun t => ?_) t
+      · simp [Fin.succ_ne_zero]
+      · simp only [Fin.succ_inj, (Fin.succ_ne_zero t).symm, false_and]
+        simp
+    have hF : (forcedLocs fun t => G t.succ).image i₁ ∪ (G 0).image i₀ = forcedLocs G := by
+      ext ⟨t, s⟩
+      simp only [mem_union, mem_image, mem_univ, true_and, forcedLocs, mem_filter, i₁, i₀,
+        Prod.mk.injEq]
+      refine Fin.cases ?_ (fun t => ?_) t
+      · simp [Fin.succ_ne_zero]
+      · simp only [Fin.succ_inj, (Fin.succ_ne_zero t).symm, false_and]
+        simp
+    have h := ((hK.map hi₁).mul hd ((ins_round (N 0)).map hi₀)).reindex
+      ((Fin.consEquiv fun _ => Anc L → F2).symm.trans (Equiv.prodComm _ _))
+    rw [hA, hF] at h
+    have hf : (fun (rs : Fin (T + 2) → Anc L → F2) (v : Fin (T + 1) × Slot L → Coef) =>
+        noisyMemory (List.ofFn fun t s => v (t, s)) (List.ofFn rs)) = fun rs v =>
+          noisyMemory (List.ofFn fun t s => v (i₁ (t, s))) (List.ofFn fun t => rs t.succ) *
+            noisyRound (fun s => v (i₀ s)) (rs 0) := by
+      funext rs v
+      rw [List.ofFn_succ, show List.ofFn rs = rs 0 :: List.ofFn fun t => rs t.succ from
+        List.ofFn_succ]
+      rfl
+    rw [hf]
+    exact h
 
 end LocalDecoder.Sweep.Circuit
