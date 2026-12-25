@@ -117,9 +117,9 @@ open Classical in
 /-- **The four-dimensional toric code with Toom's rule and asynchronous updates is a quantum
 memory, uniformly in the rate `q` of the updates.**
 
-Every face has two clocks, one for each sector, and all clocks ring independently with probability
-`q ≤ 1/2` in every small step. If a clock rings, Toom's rule of its sector is applied to the face.
-Then there are new errors `Ψ` with any joint distribution `P`, independent of the clocks, such that
+In every small step there are first new errors. Then Toom's rule of a sector is applied to every
+face whose clock for this sector rings. All clocks ring independently with probability `q ≤ 1/2`.
+The set `Ψ` of all errors has any joint distribution `P`, independent of the clocks, such that
 **each sector alone** is local stochastic with the rate `p ≤ p₀ q`. The two sectors may be
 correlated in any way. So `Y` errors with the rate `p` are included, and not only with `p²`.
 After `T = M ⌈Δ / q⌉` small steps one fixed decoder for each sector removes all errors up to

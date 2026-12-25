@@ -25,7 +25,7 @@ F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local m
 
 Let `d ≥ 3`, `(ℤ/L)^d`, qubits on 2-faces, checks on edges. The face `(v; i, j)` has the corner `v` with the smallest coordinates; its *forward* edges are `(v, i)` and `(v, j)`. An edge is marked if it is in the boundary of the errors.
 
-*Small steps.* Let `0 < q ≤ 1/2`. In every step every face is active independently with probability `q`. All active faces with both forward edges marked are flipped at once. Then there are new errors, independent of the activity and local stochastic with the rate `p`. (Errors that depend on the activity are not covered.)
+*Small steps.* Let `0 < q ≤ 1/2`. In every step every face is active independently with probability `q`. All active faces with both forward edges marked are flipped at once. Then there are new errors, independent of the activity and local stochastic with the rate `p`. (Errors that depend on the activity are not covered.) In the Lean theorem the new errors of a step come before the flips. This is the same process, except for the start and the end.
 
 *Failure at a time.* A decoder gets the exact syndrome at this time. It fails if the errors plus its correction are not a boundary of 3-cells.
 
