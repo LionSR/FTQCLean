@@ -745,7 +745,9 @@ and none of this has been refereed.
   is false as stated (`LakeFin.not_erosionV`: for every `v ≥ 2` an island of width `v + 1` with
   stale messages survives as many steps as the messages are large), so that theorem is vacuous;
   Lake's Corollary 4.6 is not contradicted, since it caps messages at `⌈log₂ L⌉` and uses modified
-  feedback rules (`docs/research/lake_erosion_stale.md`); `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
+  feedback rules (`docs/research/lake_erosion_stale.md`); numerically, with the cap the lock lives
+  about `m_max/(v + 1)` steps, so the stated clearing time `c_v W` needs an additive `O(m_max/v)`
+  for small islands (not proved); `LakeFin.pattern_slow_of_perturb`: Lake's pattern at any
   speed still has anyons for `d` more steps once its anyons are within `w` of the two ends of the
   infinite-speed run, with `2(w + d) + 2 ≤ n^l − A_l − C_l`; that the finite-speed run comes that
   close (numerically `w ≈ 0.06·6^l` at `v = 3`) is not proved, and exact decoupling of pattern and
