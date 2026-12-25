@@ -422,6 +422,28 @@ theorem supportedOperators_eq_span_piKron (S : Finset ι) :
   · rintro _ ⟨B, rfl⟩
     exact Matrix.isSupportedOn_piKron_ite S B
 
+omit [∀ i, DecidableEq (X i)] in
+/-- Operators supported on disjoint sets of sites commute: this is clear for product operators,
+which span. -/
+theorem Matrix.IsSupportedOn.commute_of_disjoint {A B : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    {S T : Finset ι} (hA : A.IsSupportedOn S) (hB : B.IsSupportedOn T) (hST : Disjoint S T) :
+    A * B = B * A := by
+  classical
+  have hA' : A ∈ Subalgebra.toSubmodule (supportedOperators X S).toSubalgebra := hA
+  have hB' : B ∈ Subalgebra.toSubmodule (supportedOperators X T).toSubalgebra := hB
+  rw [supportedOperators_eq_span_piKron] at hA' hB'
+  refine Submodule.span_induction₂ (p := fun A B _ _ => A * B = B * A) ?_ (by simp) (by simp)
+    (fun _ _ _ _ _ _ h h' => by rw [add_mul, mul_add, h, h'])
+    (fun _ _ _ _ _ _ h h' => by rw [add_mul, mul_add, h, h'])
+    (fun _ _ _ _ _ h => by rw [smul_mul_assoc, mul_smul_comm, h])
+    (fun _ _ _ _ _ h => by rw [smul_mul_assoc, mul_smul_comm, h]) hA' hB'
+  rintro _ _ ⟨K, rfl⟩ ⟨L, rfl⟩
+  rw [piKron_mul, piKron_mul]
+  refine congrArg piKron (funext fun i => ?_)
+  by_cases hi : i ∈ S
+  · simp [hi, Finset.disjoint_left.1 hST hi]
+  · simp [hi]
+
 end Subalgebra
 
 namespace Matrix

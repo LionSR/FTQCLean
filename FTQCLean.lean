@@ -31,6 +31,7 @@ import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.KrausMarginals
+import FTQCLean.Circuit.GateSupport
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
 import FTQCLean.Circuit.AddressedFaultSupport
