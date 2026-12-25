@@ -1400,9 +1400,9 @@ and long times is not new in any case. What seems specific here is that the corr
 percolation process: the parity of a cluster must be estimated from noisy data, with the product of the biases over the
 parts and the comparison of two runs of the decoder. We make no claim of novelty before the paper of Klein has been read.
 
-## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames, on paper)
+## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames)
 
-The theorem is not proved in Lean; the estimate (E) is, see below. It was also compared with exact numbers for 12 qubits.
+The theorem is proved in Lean with a slightly smaller exponent, see below. The estimate (E) was also compared with exact numbers for 12 qubits.
 
 **The noise.** `H = ∑_{a<b} J_{ab} Z_a Z_b` between the data qubits, with fixed and known or unknown signs,
 `|J_{ab}| ≤ λ (1 + d(a,b))^(-α)`. The physical case has all signs equal. The noise of a round is `U = exp(-iH)` in one idle
@@ -1499,7 +1499,10 @@ more than this. The frames also remove the case of adversarial signs, but only f
 **Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
 proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Steps 5 and 6 without the connection to the errors are in `FTQCLean/FT/Sweep/SparseMemory.lean`:
 `sum_physicalFails_le_of_spread` (a memory for all noise that is controlled on sparse sets), `IsSpread.sum_powerLaw_le` and `sum_powerLaw_mul_le`. In Lean the square of the power law has the exponent `α - 1` instead of
-`2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Not in Lean yet: that the channel with random frames has these probabilities (step 1), and the connection to the memory.
+`2α - 2`. This is shorter to prove, and it needs `128^(q(α-1)) ≥ 4`, so a larger `q`. Step 1 is `twirl_pairUnitary` in
+`FTQCLean/FT/PairTwirl.lean`. **The theorem is `random_frame_memory` in `FTQCLean/FT/Sweep/RandomFrameMemory.lean`**: for `2^(54+21q) (e R + p) ≤ exp(-A)`, `R = (1 + 2^α)(λ + 512 · 2^α Z(α+1) λ²) ≤ 1`, the trace
+distance is at most `(T+1) L² exp(-A (L/5000)^(1/(7q)) / 2)`. It is a theorem about the distribution of the Pauli errors in the circuit. That the channel of one period can be put into the operators of the whole
+circuit in this way is clear, but not formalized. The part on random plaquette outcomes is also not in Lean.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
 `(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. An independent referee (another session, with the text only) found every step correct and asked for changes in the text, which are made here. The
