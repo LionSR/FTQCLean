@@ -45,12 +45,15 @@ in place of \(\mu\): the threshold condition becomes
 \section{Rigorous values}
 
 With perfect syndromes, the condition \(p(1-p)<(4\lambda^2)^{-1}\)
-gives the following thresholds for independent noise. The column
-``local stochastic'' gives \(p<(4\lambda^2)^{-1}\), the form proved in
-Lean, where the factor \(1-p\) is not available.
+gives the thresholds of the column ``with \(1-p\)''. An exponential
+moment with base \(\sqrt{(1-p)/p}\) shows that a fixed set of \(n\)
+edges is half faulty with probability at most
+\((2\sqrt{p(1-p)})^n\) for local stochastic noise too, so this column
+holds without independence. The column ``without'' is the cruder
+condition \(p<(4\lambda^2)^{-1}\).
 \begin{center}
 \begin{tabular}{lccc}
-  source of \(\lambda\) & \(\lambda\) & independent & local stochastic\\\hline
+  source of \(\lambda\) & \(\lambda\) & with \(1-p\) & without\\\hline
   non-reversing walks, DKLP eq.~(56) & \(3\) & \(.0286\) & \(.0278\)\\
   Lean certificate (this library) & \(2.7757\) & \(.0336\) & \(.0324\)\\
   P\"onitz--Tittmann~\cite{pt} & \(2.679192495\) & \(.0361\) & \(.0348\)\\
@@ -75,7 +78,11 @@ toric code, the logical failure probability is at most
   4096\,L^2\,\frac{(2\lambda\sqrt p)^L}{1-2\lambda\sqrt p}.
 \]
 \texttt{Toric.prob\_fail\_le\_dklp\_of\_le} states it for
-\(p\le .0324\). The constant \(\lambda\) is certified by a positive
+\(p\le .0324\). With the factor \(1-p\),
+\texttt{Toric.prob\_fail\_le\_dklp\_odds} gives the same bound with
+\(2\lambda\sqrt{p(1-p)}\) in place of \(2\lambda\sqrt p\), and
+\texttt{Toric.prob\_fail\_le\_dklp\_odds\_of\_le} states it for
+\(p\le .0335\). The constant \(\lambda\) is certified by a positive
 vector for the transfer matrix of walks whose windows of six steps are
 self-avoiding (\(284\) states, spectral radius \(2.77559\ldots\)),
 checked by the kernel (\texttt{SqWalk.card\_SA\_le\_cert6}).
@@ -95,9 +102,8 @@ for local stochastic noise, which is DKLP's condition (60) with
 \texttt{prob\_logicalFailure\_le\_dklp\_of\_le} states it for
 \(p,q\le .0105\).
 
-Not proved in Lean: the independent-noise form with the factor
-\(1-p\) for perfect syndromes; the larger bounds of the table, which
-need bigger automata.
+Not proved in Lean: the larger bounds of the table, which need bigger
+automata.
 
 \begin{thebibliography}{9}
 \bibitem{dklp} E.~Dennis, A.~Kitaev, A.~Landahl, J.~Preskill,
