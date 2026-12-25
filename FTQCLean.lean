@@ -1986,3 +1986,5 @@ import FTQCLean.FT.Sweep.RandomSignFailure
 import FTQCLean.Quantum.Code.QHBStep1
 import FTQCLean.FT.SweepRule.Async.Lindblad
 import FTQCLean.FT.Postselection.StabilizerSectors
+import FTQCLean.FT.SweepRule.Async.CodeSpace
+import FTQCLean.FT.Postselection.SlicedRounds

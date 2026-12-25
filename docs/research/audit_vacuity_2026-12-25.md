@@ -503,3 +503,174 @@ Lean follows the text.
 * `isLocalStochastic_noi` gives each sector's noise rate `p ≤ p₀ q` from `γ_Z + γ_Y ≤ p₀` or `γ_X + γ_Y ≤ p₀`.
 * `ite_and_le` is the union bound, which gives the factor 2.
 * `weight_bound` passes to `q → 0`. That is consistent with the docstring.
+
+# Round 5: `LocalDecoder.Sweep.Circuit.random_sign_no_memory` and `tendsto_eta_zero` (2026-12-25)
+
+**Source.** `FT/Sweep/RandomSignFailure.lean` on `claude/eager-pasteur-1slsni` at `857234e8`. Compared with
+`FT/Sweep/RandomSigns.lean` (`PairErrors`, `signEvolution`, `randomSignState`, `random_sign_power_law_memory`) and
+`FT/Sweep/PeriodMemory.lean` (`periodRound`, `periodMemory`, `periodState`). I compiled nothing and edited no Lean.
+Auditor: Claude Opus 5.5 (claude-opus-5-5).
+
+**Verdict: nonvacuous and correct as stated.** "Every `λ > 0`" is now genuine. The `λ ≤ π/4` gap of
+`zero_mean_field.md`, which I flagged in `referee_zero_mean_field.md`, is closed: the class is an upper bound, so the
+witness may use the smaller coupling `min λ ½`.
+
+One real gap remains for the dichotomy. The converse is for one data period, not for `randomSignState`. A short
+corollary closes it, and I give it in (5); it needs the trace-preservation lemma that is already on the list. The
+dichotomy is asymptotic in `L`, and the converse becomes effective only at very large `L` when `α` is near 1. The table
+in (4) gives the sizes.
+
+## (1) The same class of noise
+
+* **Terms.**
+  * `zErrors` is a `PairErrors L`: `O s s' = Z_s Z_{s'}` at every pair of every period.
+  * Hermiticity and commutation are proved for periods `k < 6` on the wires and for period 6 on the data.
+    `random_sign_power_law_memory` quantifies over every `O : PairErrors L`, so `zErrors` is admissible.
+* **Couplings.**
+  * `abs_failCoupling_le` proves `|g s s'| ≤ λ(1 + d)^{−α}` for all slots, including `s = s'` and slots of every
+    period. This is exactly the hypothesis of the memory theorem.
+  * The metric `siteDist` is the same in both theorems.
+* **Signs.**
+  * `periodAverage` is the period-6 factor of `randomSignState`. It uses the same `signEvolution slotData O.label g 6 ε`,
+    bath `Unit`, start `fun _ => 1`, and averages over `ε : Slot × Slot → Bool` with weight `2^{−#(Slot×Slot)}`.
+  * The ordered pairs `(s, s')` and `(s', s)` carry independent signs in both theorems. So the effective coupling of a
+    pair is `g(ε + ε')`, which takes the values `{−2g, 0, 0, 2g}`, in both.
+  * The diagonal pairs `(s, s)` give `Z_s² = 1`, a global phase.
+* **Quantifiers.** The memory theorem reads: `∃ (M, ℓ) ∀ T, A, α > 1, λ small, ∀ O, g, ∀ code ψ`. The converse
+  reads: `∀ λ > 0, α, L ≥ 2`, there exists a `g` in the class, and the conclusion holds `∀ R`. These are the right
+  shapes for a dichotomy:
+  * memory for every noise of the class when `α > 1` and `λ` is small;
+  * for `α < 1`, a noise of the class (at every `λ`) defeats every recovery.
+* **The two `λ` ranges.** The memory theorem needs `512 λ² shellSum(2α) ≤ e^{−2A}` with `A ≥ 828`, so `λ` is
+  astronomically small. The converse holds for every `λ > 0`, so the two meet: for every admissible small `λ`, `α > 1`
+  gives memory and `α < 1` gives none.
+* **Conclusion.** The exponent `2α = D = 2` is the boundary in the sense claimed, with `α = 1` open as the docstring
+  says.
+
+## (2) The states `ψ` and `φ = Z̄ψ` (`exists_logical_phase`)
+
+* **Nonzero.** `ψ` is built from a nonzero vector of the code space by `codeSpace_ne_bot`. This is the lemma that
+  round 4 found missing for the Toom code; here the toric-code version exists.
+* **Code states.** `ψ` is an eigenvector of `X̄ = X^{dualLoops o (1,0)}`: either `v` itself, or `v + X̄v ≠ 0`.
+  Both `X̄` and `Z̄ = Z^{loops o (1,1)}` have zero syndrome (`hX`, `hZ`), so `ψ` and `Z̄ψ` lie in the code space for
+  every `L ≥ 2`.
+* **Orthogonal.** `x·z = 1` (`dualLoops_dotProduct_loops`), so `Z̄ψ` is in the other `X̄`-eigenspace, and the two
+  states are orthogonal. This also shows that `Z̄` is not a stabilizer, so it is a genuine logical operator.
+* **Normalization.** Both states are normalized: `ψ` explicitly, `Z̄ψ` by unitarity.
+* **Even weight.**
+  * `Z̄` is the union of a horizontal and a vertical loop through `o`, of weight `2L`, and `hz : Σ z = 0` is proved.
+  * This is the point found in `referee_zero_mean_field.md`: an odd-weight `Z̄` commutes with `Z^𝟙`, which no cut
+    factor dephases. Here it is handled for every `L`, odd included.
+* **The statement.** It only says `∃ ψ φ` orthonormal code states. That `φ = Z̄ψ` is in the docstring and the proof,
+  not in the statement. This weakens nothing: two orthogonal code states are all that "no memory" needs.
+
+## (3) What "fails" means
+
+* **What the conclusion says.** For every linear `R` that is positive and trace preserving, one of
+  `TD(ψψ†, R N(ψψ†))` and `TD(φφ†, R N(φφ†))` is at least `(1 − η)/2`. Here `N = periodAverage`.
+* **The proof** is the triangle inequality
+  `1 = TD(ψ, φ) ≤ TD(ψ, RNψ) + TD(RNψ, RNφ) + TD(RNφ, φ)`,
+  with `TD(RNψ, RNφ) ≤ η` from contractivity for positive TP maps (Wolf Thm 8.16, through
+  `traceNorm_map_le_of_positive_of_tracePreserving`, Hermitian inputs). Correct.
+* **The class of recoveries** is wider than needed:
+  * positive rather than completely positive;
+  * any CPTP map with an ancilla that is traced out is included.
+  * `R` cannot depend on the signs. That is the model: with known signs the period is a known unitary and can be
+    undone. The memory theorem's decoder does not see the signs either, so the two theorems treat this the same way.
+* **Trace distance or fidelity.**
+  * The trace-distance form is the weaker of the natural readings.
+  * The fidelity form holds with the same constant and is a two-line addition. Let `P_ψ`, `P_φ` be the two orthogonal
+    projectors. Then `P_ψ + P_φ ≤ 1`, so
+    `⟨ψ|RNψ|ψ⟩ + ⟨φ|RNφ|φ⟩ ≤ ⟨ψ|RNψ|ψ⟩ − ⟨ψ|RNφ|ψ⟩ + 1 ≤ 1 + η`.
+  * Hence one of the two fidelities is at most `(1 + η)/2`. In words: the test "is the output the input?" fails with
+    probability at least `(1 − η)/2` for one of the two inputs. That is the reading of the parent's phrasing.
+  * Since `TD(ψψ†, σ) ≥ 1 − ⟨ψ|σ|ψ⟩`, this implies the Lean statement. It is worth adding.
+* **Why `1/2` is the right scale.** The constant map `R ≡ (ψψ† + φφ†)/2` reaches `TD = 1/2` for both inputs. So the
+  theorem says that no recovery beats discarding the logical bit, up to `η`.
+
+## (4) `η → 0` for every `λ > 0` and `α < 1`: nothing hidden
+
+* **Definition.** `η = 2((1 + q)^m − 1)`, with `m = 2L²`, `q = e^{−m c₀}`, `c₀ = sin²(a(1 + L)^{−β})`,
+  `a = min λ ½` and `β = max α 0`.
+* **`min λ ½`.**
+  * It makes every coupling at most `1/2 < π/4`. Then `cos 2g ≥ 0` and `|cos 2g| = 1 − 2 sin²g ≤ e^{−2 sin²g}`
+    (`cutFactor_le`).
+  * A smaller coupling stays in the class, because `|g| ≤ λ(…)` is only an upper bound.
+  * The witness is existential, so this costs nothing. "For every `λ > 0`" is literal.
+* **`max α 0`.** For `α < 0` the class allows couplings that grow with distance. The witness uses the constant
+  `a ≤ λ ≤ λ(1 + d)^{−α}`, which is smaller and still in the class. For `0 ≤ α < 1` it is the true power law.
+* **The limit (`tendsto_eta_zero`).**
+  * `sin x ≥ 2x/π` on `[0, π/2]` and `1 + L ≤ 2L` give `m c₀ ≥ κ L^{2−2β}`, with `κ = (8/π²) a² 2^{−2β} > 0`.
+  * Then `η ≤ 2(e^{2L² e^{−κL^γ}} − 1) → 0`, where `γ = 2 − 2β > 0`.
+  * The proof is complete. Positivity `η ≥ 0` is also shown.
+* **Where it bites.** The limit is honest but very slow near `α = 1` or at small `λ`.
+  * The script `scripts/audit_round5/eta_threshold.py` gives the least `L` with `η ≤ 1/2` (with `η ≤ 0.1` almost
+    the same):
+
+    | `λ` | `α ≤ 0` | `α = 0.5` | `α = 0.8` | `α = 0.9` | `α = 0.95` |
+    |---|---|---|---|---|---|
+    | 0.5 | 4 | 17 | 1.1·10⁴ | 8·10⁹ | 3·10²³ |
+    | 0.1 | 21 | 777 | 1.8·10⁸ | 1.5·10¹⁸ | 4.5·10³⁹ |
+    | 0.01 | 258 | 1.3·10⁵ | 6·10¹³ | 1.5·10²⁹ | > 10⁶⁰ |
+
+  * At the `λ` of the memory theorem (`λ ≲ e^{−830}`) the threshold is `L ~ e^{830}` already at `α = 0`.
+  * This is a fact about the regime, not an error. The dichotomy is a statement about `L → ∞`. The table shows how
+    the `η` bound, and hence the theorem, depends on `L`; it says nothing about how fast a real system fails.
+  * Part of the slowness may come from the `ℓ¹`-entry bound and the ordered-pair count `k(m − k)`, not from the
+    physics. I did not try to sharpen it.
+
+## (5) One data period, not the whole circuit: a real gap, closed by a short corollary
+
+* **The circuit** (`periodRound`). In each round: prepare the ancillas; run periods `U 0…U 5` with the CNOT layers;
+  read out the ancillas (`readK r`, projective; period 5 is the operator just before the readout); then the data-only
+  period `D` (period 6: `stepOf (readIdle _) = stepOf (finalIdle _) = 6`).
+  * After `T` rounds come a perfect syndrome measurement and a Pauli correction `correction M ℓ T rs`, computed from
+    all the records. There is no mid-circuit feedback: the correction is one Pauli frame at the end.
+* **Why it matters.**
+  * `random_sign_power_law_memory` is about `randomSignState`. `random_sign_no_memory` is about
+    `R ∘ periodAverage`.
+  * The witness `failCoupling` also puts `Z Z` noise in the extraction periods `k < 6`, because it is defined on all
+    slots. So `randomSignState M ℓ T zErrors failCoupling ψ` is not literally of the form `R(periodAverage … ψ)`.
+  * As stated, the Lean does not exclude that the extraction rounds of the specific circuit beat the converse. The
+    docstring says so honestly.
+* **Can extraction plus feedback beat it? No, for this circuit.**
+  * **Simplest route.** Take the witness `g' = failCoupling` on pairs inside `stepPairs L 6` and `0` elsewhere.
+    * It is still in the class, and `periodAverage g' = periodAverage failCoupling`, since only period-6 pairs enter.
+      So `η` is unchanged.
+    * With `g' = 0` in periods `k < 6`, every `U k` is `exp 0 = 1`, so extraction is ideal.
+    * Round 0 on a code state gives the zero syndrome with certainty and leaves `ψ` unchanged. Then comes exactly
+      `periodAverage g' ψ`.
+    * Everything after it is a sign-independent channel `R_rest` on the data: the averages over the later rounds' fresh
+      signs, the later ideal extractions, the final measurement and the Pauli correction. Round 0's record is
+      deterministic.
+    * Hence `randomSignState M ℓ T zErrors g' ψ = R_rest(periodAverage g' ψ)` for every `T ≥ 1`, every `M` and every
+      `ℓ`. `random_sign_no_memory` then applies to `R_rest`.
+  * **What is needed in Lean.** `R_rest` must be positive and trace preserving. Positivity is clear from the Kraus
+    form. Trace preservation is the missing lemma already on the list: `Σ_r readK_r† readK_r = 1`, unitary `U` and
+    `D`, and `Σ dataOperator† dataOperator = 1`.
+  * **With the full witness** (noise in the extraction periods too), the converse still holds, by covariance.
+    * `Z̄` on the data commutes with every `Z Z` term.
+    * Through the CNOT layers `Z̄` picks up `Z` on the ancillas, still diagonal. Each X-check ancilla meets `Z̄` an even
+      number of times, so these factors cancel before the readout.
+    * So round 0 maps `Z̄ρZ̄` to `Z̄ρ'Z̄`, with the same record law. Conditioned on the record, the data state `ρ'_r` is
+      in general mixed and not a code state.
+    * `traceDistance_periodAverage_le` needs only normalization of `ψ`, not a code state. With joint convexity, it
+      gives `TD(N ρ'_r, N Z̄ρ'_rZ̄) ≤ η` for each record `r`.
+    * This argument is longer to formalize than the support restriction and gains nothing.
+* **The limit of the claim.**
+  * The corollary concerns the library's circuit: syndrome extraction, Pauli frame, any decoder `M`, any `ℓ`, any
+    `T ≥ 1`. For that circuit the dichotomy at `2α = D` is then a theorem.
+  * It does not say that no fault-tolerant scheme can beat `α < 1` noise. A scheme that rotates the logical basis
+    between periods is not covered.
+    * The `Z̄`-eigenstates `|0̄⟩, |1̄⟩` are supported on different `x`-cosets, and diagonal noise keeps them perfectly
+      distinguishable. So the converse must choose the noise type adapted to the logical frame at the data period.
+    * For the toric-code circuit here the frame is fixed, so this does not arise.
+  * The docstring's "the exponent `D/2 = 1` is sharp" should read: sharp for this circuit and this noise class.
+
+## Recommended additions (none is an error in the present statement)
+
+| Item | Status |
+|---|---|
+| Fidelity form of the conclusion (`⟨ψ|RNψ|ψ⟩ ≤ (1 + η)/2` or the same for `φ`) | true, two lines |
+| Full-circuit corollary `randomSignState … g' ψ = R_rest(periodAverage g' ψ)` with `g'` supported on period 6 | true; needs trace preservation of the circuit (already listed) |
+| Docstring: "sharp for this circuit"; mention that `η` is effective only at large `L` near `α = 1` | wording |
