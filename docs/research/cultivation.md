@@ -166,8 +166,13 @@ Formalized in `FTQCLean/FT/FaultCriterion/`. The results are those of the paper;
   `D F ≠ 0` the run is discarded. `Z` faults after gates have `D = 0` and `E = Z`. The code `C`
   encodes as many qubits as the output code. `one_code_decides_t` is the case of `T` and `T†`.
 * Hypotheses: the run without faults is kept and gives `τ`, and every Pauli operator that fixes `τ`
-  is a stabilizer of the decoder. They are those of the paper. They are not checked here for a
-  published circuit.
+  is a stabilizer of the decoder. They are those of the paper.
+* Instance (`Cultivation.lean`): `round_one_code_decides` proves the hypotheses for one round on every
+  self-dual CSS code with one logical qubit, an odd number of qubits and a pattern of `T` and `T†`:
+  from `|0⟩`, the `X` checks of the faces, `U†`, the measurement of `X^{⊗ n}`, `U`, and the ideal
+  decoder. `octagon_one_code_decides` is the case of the octagon codes at every distance, with a
+  `[[7, 1, 3]]` code first. Each measurement is one operation, so this is not a circuit of two-qubit
+  gates, and its fault distance is not computed.
 * Faults: at every operation an arbitrary Pauli error on any qubits after it, and a wrong outcome of
   a measurement. The decoder has no faults.
 * Proof. No normal form of stabilizer states and no injection of gates is used. A gate is
@@ -186,9 +191,31 @@ The number of gates (`TCount.lean`), from `Z` faults after gates only:
 For the `T` gate these are weaker than Theorem 3 of the paper, `max (2 d) (d + 7)` and `3 d - 4` for
 odd `d`, which uses results on distillation and the bound of Rains. Neither is formalized here.
 
+Theorem 22, the fault distance of a circuit and of its code on the gates:
+
+* `FaultCriterion.harmless_of_weight_lt` (`TCount.lean`): if `Z` faults on fewer than `d` gates are
+  harmless, a fault configuration is harmless when its error on the gates is equivalent to one on
+  fewer than `d` gates. This is the lower bound `min(d_C, d_sp)` of the first part.
+* `FaultCriterion.exists_distillation_circuit` (`Converse.lean`), the second part: for a code `C`
+  on `t` qubits that collapses the errors of weight below `d` on `|T⟩^{⊗ t}`, preparing the `T`
+  states, measuring once each of the generators of a basis of `C` and the ideal decoder tolerate
+  `d - 1` faults. The circuit outputs a state of `C` without faults, so the decoder does no work then.
+  Only the preparation has `T` gates. This part is in the circuit model of `FT/VerifiedCat`, with
+  arbitrary operators as faults, and not in the model of `one_code_decides`.
+* `FaultCriterion.fifteen_gates`: `15` gates `T` and fault distance `3`, from the `[[15, 1, 3]]` code.
+  The paper has the same count, also with one round of comparison.
+
+In its general construction the paper compares the qubits of each cat in `d - 1` rounds, each with the parities of a connected
+graph. Here one round with all pairs is enough. For a generator of weight `w` that is `w (w - 1) / 2`
+parities at once, against `(d - 1) (w - 1)` or more, so it is fewer rounds and not always fewer gates.
+The proof splits the input into eigenvectors of the measured operator and uses the invariant of the
+verified cats for each part.
+
 Not formalized: gates that are not diagonal or act on several qubits (Proposition 16), feedforward
-(Proposition 14), uniqueness of `E`, the converse constructions (Theorem 22), and that the least
-number of gates equals that of distillation.
+(Proposition 14), uniqueness of `E`, and that the least number of gates equals that of distillation.
+The bound `d + 7` of Theorem 3 rests on an exhaustive search over about `10^11` codes with eight
+inputs (arXiv:2610.31115), which is out of reach here. The bound `2 d` has a written proof there, and
+`3 d - 4` follows from the bound of Rains on the distance of codes; neither is formalized.
 
 ## Distance of the triangular `6.6.6` family: a partial argument, not formalized
 

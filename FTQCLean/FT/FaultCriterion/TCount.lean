@@ -24,6 +24,8 @@ all diagonal one-qubit gates without a zero entry.
 ## Main statements
 
 * `FaultCriterion.exists_code_of_harmless`: the code with distance at least `d`.
+* `FaultCriterion.harmless_of_weight_lt`: a configuration whose error on the gates is equivalent to
+  one on fewer than `d` gates is harmless (first part of Theorem 22 there).
 * `FaultCriterion.card_gates_ge`: at least `k + 2 (d - 1)` gates.
 * `FaultCriterion.card_gates_ge_five`: at least `11` gates for `d = 5`.
 -/
@@ -180,6 +182,38 @@ theorem exists_code_of_harmless (g : κ → F2 → ℂ) (hg : ∀ j b, g j b ≠
   obtain ⟨hD, hE⟩ := hZ a
   obtain ⟨c, hc⟩ := ((hF _).1 (hd a ha)).resolve_left (not_not.2 hD)
   obtain ⟨b, hb⟩ := projector_mul_W_of_add_mem C hE
+  exact ⟨b * c, by
+    rw [Matrix.mulVec_mulVec, hb, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hc, smul_smul]⟩
+
+/-- **Faults that do not spread are harmless** (the lower bound of Theorem 22 of arXiv:2611.24852).
+Let `Z` faults right after fewer than `d` gates be harmless. Then a configuration is harmless if it
+is detected or if its error on the gates is, up to a stabilizer, an error on fewer than `d` gates.
+So a harmful configuration of fewer than `d` faults has an error on more gates than it has
+faults. -/
+theorem harmless_of_weight_lt (g : κ → F2 → ℂ) (hg : ∀ j b, g j b ≠ 0) (cs : List (Op β κ))
+    (hnd : (labels cs).Nodup) (hall : ∀ j, j ∈ labels cs) (Q : StabCode β) (τ : (β → F2) → ℂ)
+    (hgood : Harmless g cs Q τ 0) (hkept : output g cs Q 0 ≠ 0)
+    (hτ : ∀ P : Pauli β, Pauli.toMatrix P *ᵥ τ = τ → P ∈ Q) :
+    ∃ (C : StabCode κ) (m : ℕ) (D : (Fin cs.length → Fault β) →ₗ[F2] (Fin m → F2))
+      (E : (Fin cs.length → Fault β) →ₗ[F2] Symp κ F2),
+      (∀ F, Harmless g cs Q τ F ↔ D F ≠ 0 ∨
+        ∃ c : ℂ, C.projector *ᵥ (Pauli.toMatrix (herm (E F)) *ᵥ resource g) =
+          c • (C.projector *ᵥ resource g)) ∧
+      ∀ d : ℕ, (∀ a : κ → F2, hammingNorm a < d → Harmless g cs Q τ (zFaults cs a)) →
+        ∀ F, (D F ≠ 0 ∨ ∃ q, E F + q ∈ C.hat ∧ Symp.weight q < d) → Harmless g cs Q τ F := by
+  obtain ⟨C, m, D, E, -, -, hZ, -, -, hF⟩ := one_code_decides g cs hnd hall Q τ hgood hkept hτ
+  refine ⟨C, m, D, E, hF, fun d hd F h => (hF F).2 ?_⟩
+  rcases h with h | ⟨q, hq, hw⟩
+  · exact Or.inl h
+  refine Or.inr ?_
+  obtain ⟨c, hc⟩ := collapse_of_z hg C (fun a ha => by
+    obtain ⟨hD, hE⟩ := hZ a
+    obtain ⟨c, hc⟩ := ((hF _).1 (hd a ha)).resolve_left (not_not.2 hD)
+    obtain ⟨b, hb⟩ := projector_mul_W_of_add_mem C hE
+    exact ⟨b * c, by
+      rw [Matrix.mulVec_mulVec, hb, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hc,
+        smul_smul]⟩) hw
+  obtain ⟨b, hb⟩ := projector_mul_W_of_add_mem C (q := q) (q' := E F) (by rwa [add_comm])
   exact ⟨b * c, by
     rw [Matrix.mulVec_mulVec, hb, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hc, smul_smul]⟩
 
