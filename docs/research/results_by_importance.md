@@ -1680,6 +1680,14 @@ and none of this has been refereed.
   `X` controlled by one environment qubit), so `α > 4` is exactly the condition for this scheme;
   not a general no-go (no proof that AKP's `z > D` is necessary for every scheme was found);
   refereed correct and sharp (third addendum of `referee_dklp_hamiltonian.md`);
+  **logical CNOT between two such memories** (`cnot_frame_threshold`, Unitary/CnotFrame and
+  Dim/Network, about 740 lines): transversal CNOTs in either direction on any fixed schedule,
+  local stochastic Pauli faults of rate `p ≤ linkedRate`; except with probability
+  `≤ linkedBound T L p` every joint Pauli error on the faulty locations is corrected in both
+  blocks; same threshold and bound as one memory (rate `2p` if the blocks fail separately).
+  Pauli frames only (state vectors next), perfect encoded start, two blocks; Ponarovsky
+  2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
+  the formal proof; not yet refereed;
   LongRange refereed faithful to
   AKP (addendum in `referee_dklp_hamiltonian.md`). Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
