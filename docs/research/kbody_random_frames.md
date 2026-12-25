@@ -168,3 +168,16 @@ cycle-cover sum is already permanent-like. For `d = 1` the object is a hafnian, 
 * The pure `ρ_2` form still needs a hafnian-type square root at the level of cycle covers. Open.
 * Physically, for power-law couplings `√O_{ij}` decays like the square root of the overlap. The
   `ρ̂` condition is then intermediate between absolute and square summability.
+
+**Odd cycles (status).**
+* **Numerics:** for 3-cycles the conjectured bound `tr(M_1 M_2 M_3) ≤ (O_{12} O_{23} O_{31})^{1/2}`
+  holds in 3000 random trials (`kbody_random_frames/odd.py`, `m ≤ 7`). Equality holds on a single
+  triangle.
+* **Proof attempts.** Writing `P_{st}` for the 2-path weights, so that `∑ P_{st} ≤ O_{st}`, the
+  trace is `∑_{xyz} (P_{12} P_{23} P_{31})^{1/2}`.
+  * Plain Hölder or Cauchy–Schwarz gives only mixed bounds, such as `O_{12} σ_3` or
+    `‖M_1‖_F ‖M_2‖_F ‖M_3‖_F`, the Loomis–Whitney type.
+  * A clean proof of the geometric-mean form is not found.
+* **Odd `k ≥ 5`:** not tested.
+* **Conclusion:** §6.1's conditional bound `E ∏ h_i² ≤ (4ρ̂)^{2n}` stays conditional on the odd-cycle
+  inequality.
