@@ -42,6 +42,9 @@ The statements here differ in four ways.
   `D ∩ σ_X(E ⊕ Ê)` and a constant independent of the degrees.
 * Weight: Hamming weight and Hamming-reduced vectors in place of FGL's normalised weight `‖·‖`.
 
+`HGPSingleShotFGL` proves Lemmas 15 and 18 and Corollary 16 with the paper's constants, for
+Algorithm 2 with `𝓕` and `β`.
+
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Lemma 18 (with unique-neighbour expansion in place of
 the critical-generator lemma), Proposition 14 and Corollary 16.

@@ -1089,6 +1089,7 @@ import FTQCLean.Stabilizer.HGPGallager
 import FTQCLean.Stabilizer.HGPGallagerSSF
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
 import FTQCLean.Stabilizer.HGPSingleShot
+import FTQCLean.Stabilizer.HGPSingleShotFGL
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
