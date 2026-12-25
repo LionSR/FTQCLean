@@ -48,13 +48,9 @@ theorem chainR_decoded_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd :
             (rectSched (chainR d k) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          decodingError (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
-              (faultModelT (chainSched d k T m0 m1)) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) w)
-            (liftIdeal (cleanObsLaw (circT (chainSched d k T m0 m1))
-              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
-              (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤
+              (faultModelT (chainSched d k T m0 m1)) dec d₀ (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
                 (rectSched (chainR d k) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -92,15 +88,11 @@ theorem chainR_minWeight_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd
             (rectSched (chainR d k) d).nZ 4 T) → ℝ} {p : ℝ},
           IsLocalStochastic w (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circT (chainSched d k T m0 m1))
+          decodingError (circT (chainSched d k T m0 m1))
               (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
               (faultModelT (chainSched d k T m0 m1))
               (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1)
-                (chainW d k T m0 m1)).minWeightDecoder d₀
-              (Matrix.vecMulVec ψ (star ψ)) w)
-            (liftIdeal (cleanObsLaw (circT (chainSched d k T m0 m1))
-              (detectorsTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1))
-              (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤
+                (chainW d k T m0 m1)).minWeightDecoder d₀ (Matrix.vecMulVec ψ (star ψ)) w ≤
             (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
                 (rectSched (chainR d k) d).nZ 4 T) : ℝ) /
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
@@ -129,8 +121,7 @@ theorem chainR_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
           ∀ {w : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
               (rectSched (chainR d k) d).nZ 4 (3 * d)) → ℝ},
             IsLocalStochastic w (fun _ => p) →
-            tvDist (mixedDecodedOutLaw
-                (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
+            decodingError (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
                 (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
@@ -138,13 +129,7 @@ theorem chainR_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
                 (memDemTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d))).minWeightDecoder d₀
-                (Matrix.vecMulVec ψ (star ψ)) w)
-              (liftIdeal (cleanObsLaw
-                (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
-                (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
-                  (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
-                  (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
-                (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤ ε := by
+                (Matrix.vecMulVec ψ (star ψ)) w ≤ ε := by
   obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 420 * ((k : ℝ) + 1))
     (by positivity) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
@@ -164,8 +149,7 @@ theorem chainR_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
       ∃ d₀ : Fin (3 * d + 2) × Fin (rectSched (chainR d k) d).nZ → F2,
         ∀ {ψ : (Qb (RQ (chainR d k) d) (rectSched (chainR d k) d) (3 * d) → F2) → ℂ},
           ψ ∈ (patchCode d k (3 * d)).codeSpace → star ψ ⬝ᵥ ψ = 1 →
-            tvDist (mixedDecodedOutLaw
-                (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
+            decodingError (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
                 (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
@@ -174,13 +158,7 @@ theorem chainR_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
                   (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
                   (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d))).minWeightDecoder d₀
                 (Matrix.vecMulVec ψ (star ψ))
-                (depolWeight (rectSched (chainR d k) d) (3 * d) p))
-              (liftIdeal (cleanObsLaw
-                (circT (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
-                (detectorsTM (chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d))
-                  (chainE d k (3 * d) (fun _ => d) (fun _ => 2 * d))
-                  (chainW d k (3 * d) (fun _ => d) (fun _ => 2 * d)))
-                (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤ ε := by
+                (depolWeight (rectSched (chainR d k) d) (3 * d) p) ≤ ε := by
   obtain ⟨D, hD⟩ := chainR_threshold k hp0 hp hε
   exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
     ⟨d₀, fun hψ hnorm => h hψ hnorm (isLocalStochastic_depolWeight hp0

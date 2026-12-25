@@ -76,10 +76,8 @@ theorem tvRH_decoded_tv_le [DecidableEq O] (A B : LinearCode F2 V) (hAB : B ≤ 
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) wt)
-            (liftIdeal (cleanObsLaw (circHT S) (detectorsHTM S E W)
-              (Matrix.vecMulVec ψ (star ψ)) d₀)) ≤
+          decodingError (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) wt ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /

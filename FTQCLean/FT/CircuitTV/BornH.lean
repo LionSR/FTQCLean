@@ -13,7 +13,7 @@ The Hadamard dual of `FT/CircuitTV/Born.lean`: in the dual circuit `circHT S`, a
 mask of the original circuit back-propagates to the `X`-type operator on its region
 (`backPropPauli_circHT`). So the noiseless law of the observables of the dual circuit is the Born
 law of the commuting data operators `X^{dReg (W o) 0}` on every input state of `stateHCodeB A B`
-(`sum_cleanDetObsProb_circHT`), and below threshold the decoded noisy law matches it up to the
+(`cleanObsLaw_circHT`), and below threshold the decoded noisy law matches it up to the
 cluster bound (`tvRH_born_tv_le`).
 -/
 
@@ -93,19 +93,20 @@ theorem vecMul_obs_detectorsHTM (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
 
 /-- **The noiseless law of the observables of the dual circuit is the Born law** of the
 commuting data operators `X^{dReg (W o) 0}` on the input. -/
-theorem sum_cleanDetObsProb_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+theorem cleanObsLaw_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     {ψ : (Qb V S.sh T → F2) → ℂ} (hψ : ψ ∈ (stateHCodeB (S := S.sh) (T := T) A B hAB).codeSpace)
     (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
-    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) (o : O → F2) :
-    ∑ d, cleanDetObsProb (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) (d, o) =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ o := by
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) :
+    cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) =
+      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
   have hz : ∀ s : O → F2, ZSupp (∑ i, s i • W i) := fun s =>
     ZSupp.sum _ fun i _ => (hWz i).smul (s i)
   have hX : ∀ (s : O → F2) r a, S.hX r a ⬝ᵥ dReg (∑ i, s i • W i) r.val = 0 := by
     intro s r a
     simp only [dReg_sum, dReg_smul, dotProduct_sum, dotProduct_smul, hWX, smul_zero,
       Finset.sum_const_zero]
-  rw [sum_cleanDetObsProb_eq (circHT S) measHermitian_circHT _
+  funext o
+  rw [cleanObsLaw, sum_cleanDetObsProb_eq (circHT S) measHermitian_circHT _
     (fun s => by
       rw [vecMul_obs_detectorsHTM]
       exact (isCommutingCheck_hc _ isZInstr_circT _).2 (isCommutingCheck_of_zSupp (hz s)))]
@@ -115,21 +116,6 @@ theorem sum_cleanDetObsProb_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
   rw [vecMul_obs_detectorsHTM, backPropPauli_circHT (hz s), trace_ofX_region A B hAB hψ (hX s),
     dReg_sum]
   simp only [dReg_smul, dataZ_sum]
-
-/-- **The noiseless law of the observables is their Born law**, when only the detector record `d₀`
-has positive probability. -/
-theorem cleanObsLaw_circHT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
-    {ψ : (Qb V S.sh T → F2) → ℂ} (hψ : ψ ∈ (stateHCodeB (S := S.sh) (T := T) A B hAB).codeSpace)
-    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
-    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
-    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2}
-    (hz : ∀ d o, d ≠ d₀ → cleanDetObsProb (circHT S) (detectorsHTM S E W)
-      (vecMulVec ψ (star ψ)) (d, o) = 0) :
-    cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-  funext o
-  rw [← sum_cleanDetObsProb_circHT A B hAB hψ E W hWz hWX o, cleanObsLaw,
-    Finset.sum_eq_single d₀ (fun d _ hd => hz d o hd) (fun h => absurd (mem_univ _) h)]
 
 /-- **The reference syndrome**: with the detectors outside `E` deterministic on the input code,
 there is one detector record `d₀` that is certain on every input state of `stateHCodeB A B`. -/
@@ -184,10 +170,10 @@ theorem exists_reference_tvRH_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (h
   have hdem := dem_circHT (S := S) E W
   obtain ⟨d₀, hz⟩ := exists_reference_circHT A B hAB E hdet W
   refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
-  rw [← cleanObsLaw_circHT A B hAB hψ E W hWz hWX (hz hψ)]
+  rw [← cleanObsLaw_circHT A B hAB hψ E W hWz hWX]
   refine qicCircuit_decoded_tv_le_random_of_ldpc (circHT S) (detectorsHTM S E W)
     (faultModelHT S) hdec ?_ (one_le_memDelta _ _ _) ?_ hD1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
+    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm) hw hp0 hp
   · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
   · rw [hdem]; exact hdist
 
@@ -226,10 +212,10 @@ theorem exists_reference_tvRH_le_ceil (A B : LinearCode F2 V) (hAB : B ≤ A.dua
   have hdem := dem_circHT (S := S) E W
   obtain ⟨d₀, hz⟩ := exists_reference_circHT A B hAB E hdet W
   refine ⟨d₀, hz, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
-  rw [← cleanObsLaw_circHT A B hAB hψ E W hWz hWX (hz hψ)]
+  rw [← cleanObsLaw_circHT A B hAB hψ E W hWz hWX]
   refine qicCircuit_decoded_tv_le_random_ceil (circHT S) (detectorsHTM S E W)
     (faultModelHT S) hdec ?_ (one_le_memDelta _ _ _) ?_ hD1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
+    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm) hw hp0 hp
   · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
   · rw [hdem]; exact hdist
 

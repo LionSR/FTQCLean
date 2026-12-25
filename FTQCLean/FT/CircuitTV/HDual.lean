@@ -71,26 +71,25 @@ theorem tvMH_decoded_tv_le [DecidableEq O] (A : LinearCode F2 V) (hsub : S.IsSub
     {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
     {dec : Decoder (dem (circHT S) (detectorsHTM S E W) (faultModelHT S))}
     (hdec : dec.IsClusterHalving) :
-    ∃ (d₀ : Fin (T + 2) × Fin S.sh.nZ → F2) (o₀ : O → F2),
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2,
       ∀ {ψ : (Qb V S.sh T → F2) → ℂ}, ψ ∈ (stateHCode (S := S.sh) (T := T) A).codeSpace →
         star ψ ⬝ᵥ ψ = 1 →
         ∀ {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ},
           IsLocalStochastic wt (fun _ => p) →
           0 ≤ p → p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹ →
-          tvDist (mixedDecodedOutLaw (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
-              (Matrix.vecMulVec ψ (star ψ)) wt) (liftIdeal (delta o₀)) ≤
+          decodingError (circHT S) (detectorsHTM S E W) (faultModelHT S) dec d₀
+              (Matrix.vecMulVec ψ (star ψ)) wt ≤
             (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
               (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
   have hdem := dem_circHT (S := S) E W
-  refine qicCircuit_decoded_tv_le_of_isStateDeterministic (circHT S) measHermitian_circHT
+  refine qicCircuit_decoded_tv_le_random (circHT S) measHermitian_circHT
     (detectorsHTM S E W) (faultModelHT S) (stateHCode (S := S.sh) (T := T) A)
     (isStateDeterministic_hc isZInstr_circT _ (mem_stateHCode_hat A)
-      (detectorsTM_isStateDeterministic A E W hdet hW))
+      (detectorsTM_isStateDeterministic A E W hdet hW)).1
     (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
       (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-    (fun o => (isCommutingCheck_hc _ isZInstr_circT _).2 (isCommutingCheck_of_zSupp (hW o).1))
     hdec ?_ (one_le_memDelta _ _ _) ?_ hD1
   · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
   · rw [hdem]; exact hdist

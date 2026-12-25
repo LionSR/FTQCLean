@@ -174,11 +174,11 @@ theorem qicCircuit_decoded_tv_le_random_ceil (c : FlatCircuit Q) (δ : DetectorD
     (hΔ1 : 1 ≤ Δ) (hd : (dem c δ Λ).DistGE d) (hd1 : 1 ≤ d)
     (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2)
     (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
-    (hπ : IsProbDist (cleanObsLaw c δ ρ d₀))
+    (hπ : IsProbDist (cleanObsLaw c δ ρ))
     {w : Finset Λ.Mech → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w (fun _ => p))
     (hp0 : 0 ≤ p) (hp : p < ((2 * Real.exp 1 * (Δ : ℝ)) ^ 2)⁻¹) :
-    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ d₀)) ≤
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (cleanObsLaw c δ ρ)) ≤
       (Fintype.card Λ.Mech : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ)) ^ d *
         p ^ ((d + 1) / 2) * (1 + 2 * Real.exp 1 * (Δ : ℝ)) /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by

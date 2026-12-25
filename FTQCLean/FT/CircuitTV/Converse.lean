@@ -175,6 +175,16 @@ theorem isLogical_idleSet (B : LinearCode F2 V) (E : Finset (Fin (T + 2) × Fin 
 
 variable [DecidableEq O]
 
+/-- **On the logical `|0⟩` input every `Z`-type observable of the noiseless circuit is `0`.** -/
+theorem cleanObsLaw_zeroInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) :
+    cleanObsLaw (circT S) (detectorsTM S E W)
+      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
+        (star (zeroInput (S := S.sh) (T := T) B hB))) = delta 0 :=
+  (cleanObsLaw_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E W hWz hWX).trans
+    (zBornLaw_zeroInput B hB _)
+
 /-- **The noiseless run on the logical `|0⟩` input is deterministic**: if `d₀` is its only
 detector record, then the outcome is `(d₀, 0)` with certainty. -/
 theorem cleanDetObsProb_zeroInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F2 V).dual)
@@ -191,9 +201,8 @@ theorem cleanDetObsProb_zeroInput (B : LinearCode F2 V) (hB : B ≤ (⊥ : Linea
   obtain ⟨d, o⟩ := x
   by_cases hdd : d = d₀
   · subst hdd
-    have h := congrFun (cleanObsLaw_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E W hWz
-      hWX hz) o
-    rw [zBornLaw_zeroInput] at h
+    have h := congrFun (cleanObsLaw_zeroInput B hB E W hWz hWX) o
+    rw [cleanObsLaw_apply hz] at h
     exact h.trans (by simp [delta, Prod.ext_iff])
   · rw [hz d o hdd]
     simp [Prod.ext_iff, hdd]
