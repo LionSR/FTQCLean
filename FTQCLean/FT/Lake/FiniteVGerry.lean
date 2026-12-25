@@ -24,9 +24,11 @@ from every anyon is still an error `d` steps later, so the decoder has not finis
   `w` of those of a reference configuration, and the reference has an error edge at distance more
   than `w + d` from its anyons. Then anyons remain for `d` more steps.
 * `LakeFin.far_edge_pattern`: at `v = ∞`, at time `a_l` the pattern is the single run
-  `[a_l, n^l - c_l)`, which has edges at distance about `(n^l - a_l - c_l)/2 ≥ n^l/4` from both ends.
-* `LakeFin.pattern_slow_of_perturb`: so if at some time `t₀` the anyons at speed `v` are within `w` of
-  the two ends of that run, anyons remain up to `t₀ + d` for `2(w + d) + 2 ≤ n^l - a_l - c_l`.
+  `[a_l, n^l - c_l)`. It has edges at distance about `(n^l - a_l - c_l)/2 ≥ n^l/4` from both
+  ends.
+* `LakeFin.pattern_slow_of_perturb`: so suppose that at some time `t₀` the anyons at speed `v` are
+  within `w` of the two ends of that run. Then anyons remain up to `t₀ + d` whenever
+  `2(w + d) + 2 ≤ n^l - a_l - c_l`.
 
 Not proved here: that such a time `t₀` exists at finite `v`, with `w = o(n^l)`.
 
