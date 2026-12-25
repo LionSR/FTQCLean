@@ -117,7 +117,7 @@ theorem traceDistance_corrected_le_of_ball {ι κ J A : Type} [Fintype ι] [Deci
     {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsGeneratedBy M) {δ : ι → ι → ℕ}
     (hδ : IsLocal δ M) {c D : ℕ} (hc : 0 < c) (hball : ∀ x r, #{y | δ x y ≤ r} ≤ c * (r + 1) ^ D)
     {m : ℕ} (hd : S.DistGE (radius m)) {C : (κ → F2) → Symp ι F2} (hC : IsMinWeight M C)
-    {p : ℝ} (hpp : p ≤ threshold c D) {K : ι → J → Matrix F2 F2 ℂ} (hK : ∀ i, IsChannel (K i))
+    {p : ℝ} (hpp : p ≤ threshold c D) {K : ι → J → Matrix F2 F2 ℂ} (hK : ∀ i, IsKrausFamily (K i))
     (hKp : ∀ i, distToId (K i) ≤ p) (hp : 0 ≤ p) {ψ : (ι → F2) × A → ℂ} (hψ1 : star ψ ⬝ᵥ ψ = 1)
     (hψ : ∀ a, (fun x => ψ (x, a)) ∈ S.codeSpace) :
     traceDistance (vecMulVec ψ (star ψ)) (corrected M C K ψ) ≤

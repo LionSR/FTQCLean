@@ -84,7 +84,7 @@ theorem conjTranspose_pauli_mul (q : F2 × F2) : (pauli q)ᴴ * pauli q = 1 := b
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [h10, h01, h11, v0, v1]
 
 /-- The Kraus operators of a channel of one qubit. -/
-def IsChannel (K : J → Matrix F2 F2 ℂ) : Prop := ∑ j, (K j)ᴴ * K j = 1
+def IsKrausFamily (K : J → Matrix F2 F2 ℂ) : Prop := ∑ j, (K j)ᴴ * K j = 1
 
 /-- The distance of a channel to the identity: the sum of the absolute values of the entries of the
 difference of the matrices of the channels in the basis of the Pauli operators. -/
@@ -246,7 +246,7 @@ theorem out_vec (M : κ → Pauli ι) (C : (κ → F2) → Symp ι F2) (ψ : (ι
 theorem normalized_vec {M : κ → Pauli ι} (hH : ∀ k, (M k).IsHermitian)
     (hc : ∀ i j, Commute (M i) (M j)) (C : (κ → F2) → Symp ι F2) {ψ : (ι → F2) × A → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) {a : ι → J → F2 × F2 → ℂ}
-    (ha : ∀ i, IsChannel fun j => op (a i j)) : Normalized (vec M C ψ) a := by
+    (ha : ∀ i, IsKrausFamily fun j => op (a i j)) : Normalized (vec M C ψ) a := by
   have h0 : ∀ (j : ι → J) s, (correct M C s * piKron fun i => op (a i (j i)))ᴴ *
       (correct M C s * piKron fun i => op (a i (j i))) = (piKron fun i => op (a i (j i)))ᴴ *
         ((correct M C s)ᴴ * correct M C s) * piKron fun i => op (a i (j i)) := by
@@ -266,13 +266,13 @@ theorem normalized_vec {M : κ → Pauli ι} (hH : ∀ k, (M k).IsHermitian)
   simp only [one_smul] at h2
   rw [h2, act, one_kronecker_one, one_mulVec, hψ]
 
-theorem isChannel_pauliFamily [DecidableEq J] (j₀ : J) (q : F2 × F2) :
-    IsChannel fun j => op (pauliFamily j₀ q j) := by
+theorem isKrausFamily_pauliFamily [DecidableEq J] (j₀ : J) (q : F2 × F2) :
+    IsKrausFamily fun j => op (pauliFamily j₀ q j) := by
   have h1 : op (Pi.single q 1) = pauli q := by
     unfold op
     rw [sum_eq_single_of_mem q (mem_univ _) fun x _ hx => by simp [hx]]
     simp
-  unfold IsChannel pauliFamily
+  unfold IsKrausFamily pauliFamily
   rw [sum_eq_single_of_mem j₀ (mem_univ _) fun j _ hj => by simp [hj, op]]
   simp only [ite_true, h1, conjTranspose_pauli_mul]
 
@@ -338,7 +338,7 @@ theorem traceDistance_corrected_le [Nonempty J] {S : StabCode ι} {M : κ → Pa
     {C : (κ → F2) → Symp ι F2} (hC : IsMinWeight M C) {w : ι → ι → ℝ} {B R : ℝ}
     (hg : Growth δ gap w B R) (hB : 1 ≤ B) {p p₀ : ℝ} (hp0 : 0 < p₀) (hpp : p ≤ p₀)
     (hpB : 4 * B * (p₀ * Real.exp (1 + 2 * R)) ≤ 1) {m : ℕ} (hm : radius m ≤ d)
-    {K : ι → J → Matrix F2 F2 ℂ} (hK : ∀ i, IsChannel (K i)) (hKp : ∀ i, distToId (K i) ≤ p)
+    {K : ι → J → Matrix F2 F2 ℂ} (hK : ∀ i, IsKrausFamily (K i)) (hKp : ∀ i, distToId (K i) ≤ p)
     {ψ : (ι → F2) × A → ℂ} (hψ1 : star ψ ⬝ᵥ ψ = 1)
     (hψ : ∀ a, (fun x => ψ (x, a)) ∈ S.codeSpace) (hp : 0 ≤ p) :
     traceDistance (vecMulVec ψ (star ψ)) (corrected M C K ψ) ≤
@@ -364,7 +364,7 @@ theorem traceDistance_corrected_le [Nonempty J] {S : StabCode ι} {M : κ → Pa
   refine (traceDistance_le_of_expands j₀ hψ1 (fun T y => ?_) hKp hexp ?_).trans (by gcongr)
   · refine normalized_vec hH hc C hψ1 fun i => ?_
     by_cases hi : i ∈ T
-    · simp only [hi, ite_true]; exact isChannel_pauliFamily j₀ _
+    · simp only [hi, ite_true]; exact isKrausFamily_pauliFamily j₀ _
     · simp only [hi, ite_false, op_coef]; exact hK i
   · intro Φ hΦ ω hω s
     obtain ⟨D, hD, hi⟩ := exists_decomp hfar Φ
