@@ -717,6 +717,22 @@ and none of this has been refereed.
    `K = 51/50`) in place of the bound `2^{|Υ|}`; no malignant-pair certificate is used. This improves
    the library's own constant; no comparison with a printed constant is claimed.
 
+17h. **Every decoder of the 2D toric code fails with probability at least 1/4 at phase-flip rate
+   `p ∈ [1/4, 3/4]`, at every size `L ≥ 2`.** `Toric.one_fourth_le_one_sub_succProb`
+   (Codes/Quantum/ToricMLThreshold): so the maximum-likelihood threshold of the toric code under
+   independent phase flips is at most `1/4`. Proof: flips at rate `1/4` are an erasure at rate `1/2`
+   with a random fill; by cleaning and the self-duality of the torus at least half of the erasure
+   sets support a nontrivial logical, on which any decoder is right at most half the time; larger
+   `p` by degradation. Asymptotically `p_c ≤ 1/4` also follows from the erasure threshold `1/2`
+   (Stace–Barrett–Doherty 2009, Kesten); the finite-`L`, every-decoder bound was not found in the
+   sources checked, and may be folklore. The bound is code-specific: phase-flip noise is degradable
+   with positive capacity. With it, DKLP's Nishimori-line facts on the finite torus
+   (Codes/Quantum/ToricNishimori, formalization): failure as the expected wrong-class ratio of
+   random-bond Ising partition functions (`Toric.one_sub_succProb_eq`), `E[Z(e+λ)/Z(e)] = 1`,
+   optimality of the Nishimori temperature among all decoders, and Nishimori's 1981 correlation
+   inequality (`Toric.abs_nishimori_corr_le`). Not proved: anything below `1/4`, and the phase
+   boundary below the Nishimori point.
+
 17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
    product of control fluxes, their inverses and fixed ancilla fluxes conjugates the target as
