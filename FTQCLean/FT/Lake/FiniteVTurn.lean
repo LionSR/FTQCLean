@@ -376,4 +376,92 @@ theorem moveRF_of_leak_bound (hv : 1 ≤ v) {t Q j' K : ℕ} (hQt : Q + 1 ≤ t)
   · exact Or.inl h
   · right; omega
 
+
+/-! ### The left neighbour (mirrors) -/
+
+/-- The mirror of `Mm_le_of_lip`: the left neighbour `X` of the reader `y`. -/
+theorem Mp_le_of_lip (hv : 1 ≤ v) {t Q : ℕ} (hQ : Q ≤ t) {y : ℤ} {X : ℕ → ℤ}
+    (hX : ∀ i ≤ Q, X (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q X)
+    (hlt : X t < y) (hreach : y - (Q + 1) * v ≤ X (t - Q))
+    (hno : ¬ ∃ q < Q, X (t - q) = y - (q + 1) * v - 1 ∧ X (t - (q + 1)) = X (t - q) + 1) :
+    0 < Mp v E t y ∧ (Mp v E t y : ℤ) ≤ y - X t + Q := by
+  have hhit : ∃ i : ℕ, 1 ≤ i ∧ i ≤ (Q + 1) * v ∧ y - i = X (t - (i - 1) / v) := by
+    by_contra hc
+    push Not at hc
+    exact hno (Leak.leak_of_misses_left hv hL hlt hreach fun i h1 h2 => hc i h1 h2)
+  obtain ⟨i, hi1, hi2, hix⟩ := hhit
+  have hτ : i ≤ (t + 1) * v := hi2.trans (Nat.mul_le_mul_right _ (by omega))
+  have hq : (i - 1) / v ≤ Q := div_ray_le hv hi2
+  have hmem : y - i ∈ hist v E ((t + 1) * v - i) := by
+    unfold hist
+    rw [(div_ray hv hi1 hτ).1, hix]
+    exact hX _ hq
+  have h := msgP_pos_le hi1 hτ hmem
+  rw [← Mp_eq_msgP] at h
+  refine ⟨h.1, ?_⟩
+  have hb := hL.bound (b := 0) _ (Nat.zero_le _) hq
+  rw [Nat.sub_zero, abs_le] at hb
+  have h2 : (Mp v E t y : ℤ) ≤ i := by exact_mod_cast h.2
+  have h3 : (((i - 1) / v : ℕ) : ℤ) ≤ Q := by exact_mod_cast hq
+  linarith [hb.1]
+
+/-- The mirror of `Mm_le_of_leak_bound`: leaked readings from the left neighbour. -/
+theorem Mp_le_of_leak_bound (hv : 1 ≤ v) {t Q : ℕ} (hQt : Q + 1 ≤ t) {X Y : ℕ → ℤ}
+    (hX : ∀ i ≤ Q, X (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q X)
+    (hYL : ∀ i ≤ Q, |Y (t - i) - Y t| ≤ i)
+    (hgap : ∀ i ≤ Q, ∀ z ∈ An v E (t - i), ¬ (X (t - i) < z ∧ z < Y (t - i)))
+    (hlt : X t < Y t) (hreach : Y t - (Q + 1) * v ≤ X (t - Q)) {F : ℕ}
+    (hF : ∀ q < Q, X (t - (q + 1)) = X (t - q) + 1 →
+      0 < Mp v E (t - (q + 1)) (X (t - (q + 1))) ∧ Mp v E (t - (q + 1)) (X (t - (q + 1))) ≤ F) :
+    0 < Mp v E t (Y t) ∧ (Mp v E t (Y t) : ℤ) ≤ Y t - X t + Q + F := by
+  by_cases hno : ∃ q < Q, X (t - q) = Y t - (q + 1) * v - 1 ∧ X (t - (q + 1)) = X (t - q) + 1
+  · obtain ⟨q, hq, h1, h2⟩ := hno
+    have hLq : Leak.Lip t q X := fun b hb => hL b (by omega)
+    have hshort := Leak.gt_of_far_left (y := Y t) hv hLq (le_of_eq (by linarith))
+    have hcont := Mp_continue (E := E) hv (t := t) (q := q) (by omega) (x := Y t)
+      (fun i hi1 hi2 hmem => by
+      have hb := (div_ray_le hv hi2)
+      have hlt' := hshort i hi1 hi2
+      obtain ⟨hb1, -⟩ := Leak.block_bounds hv hi1
+      have hY := hYL ((i - 1) / v) (by omega)
+      rw [abs_le] at hY
+      have hbv : (((i - 1) / v : ℕ) : ℤ) * 1 ≤ (((i - 1) / v : ℕ) : ℤ) * v := by
+        apply mul_le_mul_of_nonneg_left (by exact_mod_cast hv) (by positivity)
+      have hb1' : (((i - 1) / v : ℕ) : ℤ) * v + 1 ≤ i := by exact_mod_cast hb1
+      exact hgap _ (by omega) _ hmem ⟨hlt', by linarith [hY.1]⟩)
+    have hsite : Y t - (((q + 1) * v : ℕ) : ℤ) = X (t - (q + 1)) := by
+      push_cast; rw [h2, h1]; ring
+    rw [hsite] at hcont
+    obtain ⟨hF0, hF1⟩ := hF q hq h2
+    rw [hcont, LakeInf.iteF (by omega)]
+    refine ⟨by omega, ?_⟩
+    have hb := hL.bound (b := 0) (q + 1) (Nat.zero_le _) (by omega)
+    rw [Nat.sub_zero, abs_le] at hb
+    have : ((q + 1 : ℕ) : ℤ) ≤ Q := by exact_mod_cast (show q + 1 ≤ Q by omega)
+    have hsite' : (((q + 1) * v : ℕ) : ℤ) = Y t - X (t - (q + 1)) := by linarith
+    push_cast at hsite' ⊢
+    have hF1' : (Mp v E (t - (q + 1)) (X (t - (q + 1))) : ℤ) ≤ F := by exact_mod_cast hF1
+    push_cast at this hb
+    linarith [hb.1]
+  · obtain ⟨h0, h1⟩ := Mp_le_of_lip (E := E) hv (by omega) hX hL hlt hreach hno
+    exact ⟨h0, by linarith [show (0 : ℤ) ≤ F by positivity]⟩
+
+/-- The mirror of `moveRF_of_leak_bound`: the right end moves left. -/
+theorem moveLF_of_leak_bound (hv : 1 ≤ v) {t Q j' K : ℕ} (hQt : Q + 1 ≤ t) {X Y : ℕ → ℤ}
+    (hX : ∀ i ≤ Q, X (t - i) ∈ An v E (t - i)) (hL : Leak.Lip t Q X)
+    (hYL : ∀ i ≤ Q, |Y (t - i) - Y t| ≤ i)
+    (hgap : ∀ i ≤ Q, ∀ z ∈ An v E (t - i), ¬ (X (t - i) < z ∧ z < Y (t - i)))
+    (hlt : X t < Y t) (hreach : Y t - (Q + 1) * v ≤ X (t - Q)) {F : ℕ}
+    (hF : ∀ q < Q, X (t - (q + 1)) = X (t - q) + 1 →
+      0 < Mp v E (t - (q + 1)) (X (t - (q + 1))) ∧ Mp v E (t - (q + 1)) (X (t - (q + 1))) ≤ F)
+    (hK : Y t - X t + Q + F < K) (hKv : K ≤ (j' + 1) * v)
+    (hclear : ∀ i ≤ j', ∀ z ∈ An v E (t - i), ¬ (Y t < z ∧ z ≤ Y t + K)) :
+    MoveLF (Mp v E t) (Mm v E t) (Y t) := by
+  obtain ⟨hpos, hle⟩ := Mp_le_of_leak_bound hv hQt hX hL hYL hgap hlt hreach hF
+  have hfar := Mm_eq_zero_or_lt (E := E) hv hKv hclear
+  refine moveLF_of_lt (B := (Y t - X t + Q + F).toNat) hpos (by omega) ?_
+  rcases hfar with h | h
+  · exact Or.inl h
+  · right; omega
+
 end LakeFin.Turn

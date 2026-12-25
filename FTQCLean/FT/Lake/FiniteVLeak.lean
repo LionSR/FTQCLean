@@ -260,4 +260,30 @@ theorem leak_spacing {X : ℕ → ℤ} {t₁ t₂ q₁ q₂ : ℕ} (hq₁ : q₁
       mul_le_mul_of_nonneg_left (by linarith) (by positivity)
     linarith [hX.1]
 
+
+/-! ### The left side, by reflection -/
+
+theorem Lip.neg {Q : ℕ} (h : Lip t Q Y) : Lip t Q (fun s => -Y s) := fun b hb => by
+  have := h b hb
+  rw [show -Y (t - (b + 1)) - -Y (t - b) = -(Y (t - (b + 1)) - Y (t - b)) by ring, abs_neg]
+  exact this
+
+/-- `lt_of_far` for a world-line on the left of the reader `y`. -/
+theorem gt_of_far_left (hv : 1 ≤ v) {y : ℤ} {X : ℕ → ℤ} {q : ℕ} (hL : Lip t q X)
+    (hfar : X (t - q) + (q + 1) * v + 1 ≤ y) :
+    ∀ i : ℕ, 1 ≤ i → i ≤ (q + 1) * v → X (t - (i - 1) / v) < y - i := by
+  intro i h1 h2
+  have := lt_of_far (x := -y) (Y := fun s => -X s) hv hL.neg (by linarith) i h1 h2
+  linarith
+
+/-- `leak_of_misses` for a world-line on the left of the reader `y`. -/
+theorem leak_of_misses_left (hv : 1 ≤ v) {y : ℤ} {X : ℕ → ℤ} {Q : ℕ} (hL : Lip t Q X)
+    (h0 : X t < y) (hend : y - (Q + 1) * v ≤ X (t - Q))
+    (hmiss : ∀ i : ℕ, 1 ≤ i → i ≤ (Q + 1) * v → y - i ≠ X (t - (i - 1) / v)) :
+    ∃ q < Q, X (t - q) = y - (q + 1) * v - 1 ∧ X (t - (q + 1)) = X (t - q) + 1 := by
+  obtain ⟨q, hq, h1, h2⟩ := leak_of_misses (x := -y) (Y := fun s => -X s) hv hL.neg
+    (by linarith) (by linarith)
+    (fun i h1 h2 h => hmiss i h1 h2 (by linarith))
+  exact ⟨q, hq, by linarith, by linarith⟩
+
 end LakeFin.Leak
