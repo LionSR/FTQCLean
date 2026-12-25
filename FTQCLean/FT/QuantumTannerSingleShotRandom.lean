@@ -99,11 +99,22 @@ noncomputable def toSingleShot : SingleShotTannerFamily where
 theorem singleShot_threshold_pos (S : ℕ) : 0 < E.toSingleShot.threshold S :=
   E.toSingleShot.threshold_pos S
 
+/-- **Constant space overhead**: the data qubits and the ancillas of both types of checks number
+at most `20` per logical qubit, because the rate is at least `1 / 4`. -/
+theorem card_circuitQubits_le_mul (m : ℕ) :
+    Fintype.card (QuantumTanner.Sq (E.A m) (E.B m)) +
+        Fintype.card (QuantumTanner.ZRow (E.CA m) (E.CB m)) +
+        Fintype.card (QuantumTanner.XRow (E.CA m) (E.CB m)) ≤
+      20 * (E.toFamily.qcode m).toStabCode.numLogical := by
+  have h := E.toSingleShot.card_circuitQubits_le_blockLen m
+  have h2 := E.blockLen_le_four_mul_numLogical m
+  exact h.trans (by change 5 * (Fintype.card (E.G m) * E.Δ ^ 2) ≤ _; omega)
+
 /-- **Single-shot memory from expanders alone: the three headline facts.** For quantum Tanner
 codes built from expander data with random local codes:
 * the circuit-level threshold is positive for every schedule depth `S`, and does not depend on the
   code size (the memory statement itself is `SingleShotTannerFamily.singleShot_memory`);
-* data qubits and ancillas number at most `5 Δ²` per logical qubit;
+* data qubits and ancillas number at most `20` per logical qubit;
 * for `T m ≤ a |G_m|^β` rounds, the failure bound `2 (T m + 1) 2^{-(k_m + 1)}` tends to `0`. -/
 theorem singleShot_headline (S β : ℕ) {a : ℝ} (T : ℕ → ℕ)
     (hT : ∀ m, (T m : ℝ) + 1 ≤ a * (Fintype.card (E.G m) : ℝ) ^ β) :
@@ -111,10 +122,10 @@ theorem singleShot_headline (S β : ℕ) {a : ℝ} (T : ℕ → ℕ)
     (∀ m, Fintype.card (QuantumTanner.Sq (E.A m) (E.B m)) +
         Fintype.card (QuantumTanner.ZRow (E.CA m) (E.CB m)) +
         Fintype.card (QuantumTanner.XRow (E.CA m) (E.CB m)) ≤
-      5 * E.Δ ^ 2 * (E.toFamily.qcode m).toStabCode.numLogical) ∧
+      20 * (E.toFamily.qcode m).toStabCode.numLogical) ∧
     Filter.Tendsto (fun m => 2 * ((T m + 1) * (1 / 2 : ℝ) ^ (E.toSingleShot.budget m + 1)))
       Filter.atTop (nhds 0) :=
-  ⟨E.toSingleShot.threshold_pos S, E.toSingleShot.card_circuitQubits_le,
+  ⟨E.toSingleShot.threshold_pos S, fun m => E.card_circuitQubits_le_mul m,
     E.toSingleShot.tendsto_failBound_poly β T hT⟩
 
 end QuantumTannerExpanders

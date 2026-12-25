@@ -619,7 +619,10 @@ set. Then:
   (1 - 2 e Δ_G q)`.
 
 The second bound involves only the syndrome-error rate, so over many rounds the residual stays
-local stochastic with a parameter of order `q`. -/
+local stochastic with a parameter of order `q`.
+
+The paper conditions on the event; here the bound is on the joint probability. The good flips
+are a hypothesis `Key` here, where the paper assumes expansion with `δ < 1/16`. -/
 theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph HX G).Adj]
     {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
     (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
