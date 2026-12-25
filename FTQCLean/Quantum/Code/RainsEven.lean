@@ -33,32 +33,6 @@ open Finset PowerSeries
 
 namespace RainsEven
 
-/-! ### The products as binomial coefficients -/
-
-/-- `∏_{k=t+1}^{3t+1} (i − 2k) = 2^{2t+2} (2t+1)! [X^{2t+1}] (1+X)^{i−2t−1} (2+X)^{−2t−2}`. -/
-theorem prod_dm (t : ℕ) (i : ℚ) :
-    ∏ k ∈ Ico (t + 1) (3 * t + 2), (i - 2 * k) = 2 ^ (2 * t + 2) * (2 * t + 1).factorial *
-      coeff (2 * t + 1) (binomialSeries ℚ (i - 2 * t - 1) * w2 ^ (2 * t + 2)) := by
-  rw [prod_Ico_eq_prod_range, show 3 * t + 2 - (t + 1) = 2 * t + 1 by omega]
-  have h1 : ∀ j ∈ range (2 * t + 1), (i - 2 * ((t + 1 + j : ℕ) : ℚ)) =
-      2 * ((i / 2 - t - 1) - j) := fun j _ => by push_cast; ring
-  rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range,
-    ← coeff_binomialSeries_mul_factorial, coeff_binomialSeries_eq,
-    show 2 * (i / 2 - t - 1) + 1 = i - 2 * t - 1 by ring, pow_succ]
-  ring
-
-/-- `∏_{k=t+1}^{3t+1} (i − 2k − 1) = 2^{2t+2} (2t+1)! [X^{2t+1}] (1+X)^{i−2t−2} (2+X)^{−2t−2}`. -/
-theorem prod_dp (t : ℕ) (i : ℚ) :
-    ∏ k ∈ Ico (t + 1) (3 * t + 2), (i - 2 * k - 1) = 2 ^ (2 * t + 2) * (2 * t + 1).factorial *
-      coeff (2 * t + 1) (binomialSeries ℚ (i - 2 * t - 2) * w2 ^ (2 * t + 2)) := by
-  rw [prod_Ico_eq_prod_range, show 3 * t + 2 - (t + 1) = 2 * t + 1 by omega]
-  have h1 : ∀ j ∈ range (2 * t + 1), (i - 2 * ((t + 1 + j : ℕ) : ℚ) - 1) =
-      2 * (((i - 1) / 2 - t - 1) - j) := fun j _ => by push_cast; ring
-  rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range,
-    ← coeff_binomialSeries_mul_factorial, coeff_binomialSeries_eq,
-    show 2 * ((i - 1) / 2 - t - 1) + 1 = i - 2 * t - 2 by ring, pow_succ]
-  ring
-
 /-! ### The generating series of the weights -/
 
 /-- `b_r = C(2t+1+⌊r/2⌋, 2t+1)`, the coefficients of `(1+X)(1−X²)^{−2t−2}`. -/

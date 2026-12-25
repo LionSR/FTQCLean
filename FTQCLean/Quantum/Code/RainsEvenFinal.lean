@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.Code.RainsEven
+import FTQCLean.Quantum.Code.RainsFinal
 import FTQCLean.Quantum.Code.HammingSmall
 import FTQCLean.Quantum.Code.RainsFinal
 
@@ -61,8 +62,11 @@ theorem pair_kgen (t i : ℕ) (w : ℕ → ℤ) (p₀ p₁ : ℚ) (hw0 : ∀ j, 
 theorem pair_wB (t i : ℕ) (hi : i ≤ 6 * t + 3) :
     (pair (6 * t + 3) (wB t) (kgen (6 * t + 3) i) : ℚ) = -2 ^ (6 * t + 1) * (Dp t i + Dm t i) := by
   rw [pair_kgen t i (wB t) 1 1 (fun j hj => by simp [wB, Nat.not_le.2 hj]) (wB_coeff t),
-    coeff_lhs_even_eq t i hi, Dp, Dm, prod_dp, prod_dm,
-    show (i : ℚ) - 2 * t - 1 = ((i : ℚ) - 2 * t - 2) + 1 by ring, binomialSeries_succ]
+    coeff_lhs_even_eq t i hi, Dp, Dm, show 3 * t + 2 = t + 1 + (2 * t + 1) by ring,
+    prod_Ico_sub_two_sub_one, prod_Ico_sub_two,
+    show (i : ℚ) - 2 * ((t + 1 : ℕ) : ℚ) + 1 = ((i : ℚ) - 2 * t - 2) + 1 by push_cast; ring,
+    show (i : ℚ) - 2 * ((t + 1 : ℕ) : ℚ) = (i : ℚ) - 2 * t - 2 by push_cast; ring,
+    binomialSeries_succ, show 2 * t + 1 + 1 = 2 * t + 2 from rfl]
   set B := binomialSeries ℚ ((i : ℚ) - 2 * t - 2)
   have hL : (C (1 : ℚ) * d4 - C 1 * X) * B * w2 ^ (2 * t + 2) =
       C 2 * (B * w2 ^ (2 * t + 2) + B * (1 + X) * w2 ^ (2 * t + 2)) := by
@@ -75,8 +79,11 @@ theorem pair_wB (t i : ℕ) (hi : i ≤ 6 * t + 3) :
 theorem pair_wS (t i : ℕ) (hi : i ≤ 6 * t + 3) :
     (pair (6 * t + 3) (wS t) (kgen (6 * t + 3) i) : ℚ) = 2 ^ (6 * t + 1) * (Dm t i - Dp t i) := by
   rw [pair_kgen t i (wS t) 0 2 (fun j hj => by simp [wS, Nat.not_le.2 hj]) (wS_coeff t),
-    coeff_lhs_even_eq t i hi, Dp, Dm, prod_dp, prod_dm,
-    show (i : ℚ) - 2 * t - 1 = ((i : ℚ) - 2 * t - 2) + 1 by ring, binomialSeries_succ]
+    coeff_lhs_even_eq t i hi, Dp, Dm, show 3 * t + 2 = t + 1 + (2 * t + 1) by ring,
+    prod_Ico_sub_two_sub_one, prod_Ico_sub_two,
+    show (i : ℚ) - 2 * ((t + 1 : ℕ) : ℚ) + 1 = ((i : ℚ) - 2 * t - 2) + 1 by push_cast; ring,
+    show (i : ℚ) - 2 * ((t + 1 : ℕ) : ℚ) = (i : ℚ) - 2 * t - 2 by push_cast; ring,
+    binomialSeries_succ, show 2 * t + 1 + 1 = 2 * t + 2 from rfl]
   set B := binomialSeries ℚ ((i : ℚ) - 2 * t - 2)
   have hL : (C (0 : ℚ) * d4 - C 2 * X) * B * w2 ^ (2 * t + 2) =
       C (-2) * (B * (1 + X) * w2 ^ (2 * t + 2) - B * w2 ^ (2 * t + 2)) := by
@@ -93,16 +100,13 @@ def cf (t m : ℕ) : ℕ := 2 ^ (2 * t) * (2 * t + 1).factorial * (3 * t + 1 - m
 theorem Dm_even (t m : ℕ) (hm : m ≤ 3 * t + 1) :
     Dm t (2 * m) = if m ≤ t then -2 * (cf t m : ℚ) else 0 := by
   split_ifs with h
-  · rw [Dm, prod_Ico_eq_prod_range, show 3 * t + 2 - (t + 1) = 2 * t + 1 by omega]
-    have h1 : ∀ j ∈ range (2 * t + 1), ((2 * m : ℕ) : ℚ) - 2 * ((t + 1 + j : ℕ) : ℚ) =
-        (-2) * (((t - m + 1 + j : ℕ) : ℚ)) := fun j _ => by
-      push_cast [Nat.cast_sub h]; ring
-    rw [prod_congr rfl h1, prod_mul_distrib, prod_const, card_range, Odd.neg_pow ⟨t, rfl⟩,
-      ← Nat.cast_prod,
-      ← Nat.ascFactorial_eq_prod_range, Nat.ascFactorial_eq_factorial_mul_choose,
-      show t - m + (2 * t + 1) = 3 * t + 1 - m by omega, cf]
-    push_cast
-    ring
+  · have h2 := congrArg (Int.cast : ℤ → ℚ) (RainsFinal.prod_two_sub (t + 1) (2 * t + 1) m
+      (by omega))
+    rw [Nat.descFactorial_eq_factorial_mul_choose, Odd.neg_pow ⟨t, rfl⟩,
+      show t + 1 + (2 * t + 1) - 1 - m = 3 * t + 1 - m by omega,
+      show t + 1 + (2 * t + 1) = 3 * t + 2 by ring] at h2
+    push_cast at h2
+    rw [Dm, cf]; push_cast; rw [h2]; ring
   · exact prod_eq_zero (mem_Ico.2 ⟨by omega, by omega⟩ : m ∈ Ico (t + 1) (3 * t + 2))
       (by push_cast; ring)
 
