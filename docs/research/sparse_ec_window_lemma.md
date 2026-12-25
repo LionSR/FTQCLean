@@ -33,7 +33,11 @@ Lean estimate.
 4. **What remains (§6)** is one precise statement, Lemma P ("pair-tolerant gadgets"). If it holds
    for a code family, Theorems A and B give constant depth overhead and `NoisyP = QNC¹`. I do not
    know whether it holds. §6 explains why distance ≥ 5 codes are the natural candidates.
-5. **Downgrade.** `abin_noisy_qnc1.md` called `NoisyP = QNC¹` "a well-supported conjecture with a
+5. **Aharonov–Ben-Or conjecture, in exactly this model, that constant time overhead is
+   impossible** (quant-ph/9906129, §12). Everything proved here agrees with them. §5a gives my
+   reading of their reason and answers the points raised by the referee and local-decoders
+   sessions. It also checks that ABIN's fresh-qubit trees work under local stochastic noise.
+6. **Downgrade.** `abin_noisy_qnc1.md` called `NoisyP = QNC¹` "a well-supported conjecture with a
    concrete construction". That should now read: *open; the construction works if and only if
    the criterion of Proposition D holds, and standard gadgets violate it.*
 
@@ -41,9 +45,10 @@ Lean estimate.
 
 | Item | What it does | Relation to §4 |
 |---|---|---|
-| Aharonov–Ben-Or, quant-ph/9906129 (HTML read in part) | Measurement-free; "at the end of each working period an error correction is applied on each block"; "the lower the level, the more often error corrections of this level are applied"; polylog cost | Correction after every step at its own level; no sparse schedule. Sections 7–8 were not read. |
+| Aharonov–Ben-Or, quant-ph/9906129 (PDF, §12 read verbatim) | Measurement-free with fresh qubits, exactly this model; polylog cost. §12: "An open question is whether it is possible to reduce the time cost to a constant, as in the classical case. We conjecture that the answer is negative." | A positive §4 would refute this conjecture. What this note proves agrees with it (§5a). |
 | Liang–Yang, arXiv:1006.4941 | "The optimal error-correction period depends on the value of k"; optimum `r ≈ (α+β)k/(δ(2^k−1))` single-qubit operations between corrections | Level-dependent period, but shrinking with `k`, measurement-based, and no depth-overhead claim. Opposite direction. |
-| Gottesman, arXiv:1310.2984 | Time overhead of concatenation "can be brought down to a constant factor" | Uses measurement, classical decoding and Pauli frames, which ABIN's model lacks. |
+| Gottesman, arXiv:1310.2984, §8 | Constant factor 4 in time, obtained by giving up the "strictly self-similar" schedule. One Steane or Knill measurement gives "the error syndrome for all levels simultaneously". Classical decoding is "O(log log f(k)/ε) at each logical time step" and is assumed free (§2, item 7). | The nearest relative of §4: a non-self-similar schedule. Done coherently, its decoding costs `O(log log)` depth per step, which §4 tries to amortize. Lemma C and §5 show that amortization fails with standard gadgets. |
+| ABIN, quant-ph/9611028, §§1, 7 | "Can noisy quantum circuits be made noise resistance with only a constant blow-up in depth?" | The reduction of `abin_noisy_qnc1.md` §3 is ABIN's own remark, made explicit. See `abin_prior_art.md`, an independent check by a referee session (branch `claude/eager-pasteur-1slsni`). |
 | Yamasaki–Koashi 2207.08826; Tamiya–Koashi–Yamasaki 2411.03683; Nguyen–Pattison 2411.03632; 2609.28461 | Constant space; quasi-polylog, polylog or log time | All use classical decoding; none is constant-time. |
 | Bharti–Haug–Tanggara, arXiv:2608.26272 | Spacetime overhead `Θ(1 + log(S/ε)/K)` for memory under erasure | Bounds cumulative storage locations, not depth. Does not rule out constant depth with polylog width. |
 | Heußen et al. 2307.13296; Veroni–Paler 2412.15187; Perlin et al. | Measurement-free error correction gadgets (one level) | No depth-overhead analysis across levels. |
@@ -286,6 +291,62 @@ Gottesman's constant-time remark needs measurement and classical control.
 This is not a theorem that constant overhead is impossible. It uses (A3), which is the
 *conservative* way to handle mixing layers. It does show that the §4 construction does not prove
 `NoisyP = QNC¹` with any standard gadget library.
+
+## 5a. Relation to Aharonov–Ben-Or's conjecture, and the points raised by other sessions
+
+**The conjecture.** Aharonov–Ben-Or give no reason for "negative" in the surrounding text. It sits
+in §12, after the remark that multilinear codes might bring the factor down to `O(log log n)`.
+The comparison "as in the classical case" suggests the following reading; it is mine, not
+theirs.
+
+Classically, constant depth overhead comes from the repetition code (von Neumann, Pippenger), on
+which *every* gate is transversal, the majority decoder included. Two facts break this
+quantumly:
+- Eastin–Knill forces a non-transversal gate in every code;
+- without measurement, the corrections of gadgets are quantum-controlled.
+
+Lemmas C and F make the second fact precise:
+- the decoder must contain non-linear gates;
+- a Hadamard cannot be assembled from monomial gates, even with magic states.
+
+The results here **agree with the conjecture**. They do not prove it: Lemma P is the remaining
+loophole, and Proposition D's criterion is a limit of a worst-case light-cone count, not of every
+scheme.
+
+**Point of the local-decoders session.** "The depth `D_k` of one level-`k` correction grows like
+`c^k`, which needs `m_k ≳ c^k`, and the light-cone factor `2^{m_k}` then destroys the recursion."
+This is correct, and it is Lemma C with Proposition D. Proposition D sharpens it to an *if and
+only if*: the schedule works exactly when `Σ (E_k/2^k)^{1/2} < ∞`. So the threshold is `c = 2`,
+not merely "some `c > 1`": correction depth growing like `c^k` with `c < 2` is still enough. The
+suggested ways out are:
+- **Gadgets needing no immediate lower-level correction.** This is Lemma P.
+- **A decoder with Clifford gates only.** Impossible, by Lemma C.
+
+**Point of the referee session: teleported Toffolis in the decoder.** Their corrections must not
+reintroduce a `k`-dependent cost. Measurement-free, they do. The correction of a teleported
+Toffoli is a controlled Clifford, hence a Toffoli-type gate, and it must be fed by a coherent
+decoding of the "measured" block. So the gadget's online path contains at least two levels of
+lower-level Toffolis, and `E_k ≥ 3 E_{k−1}` for Aharonov–Ben-Or's gadget. That is the `δ ≥ 3` of
+§5.
+
+**ABIN's fresh-qubit trees under local stochastic noise.** `abin_noisy_qnc1.md` §3 uses ABIN's
+majority tree `A_t` to turn qubits initialized at time 0 into a fresh qubit at time `t`. ABIN
+assume independent noise. The construction also holds for local stochastic noise of strength `p`
+(probability of a superset of any fixed fault set `S` at most `p^{|S|}`):
+- **The output is right on a sparse fault set.** Call a node bad if its gate is faulty or at
+  least two of its three subtrees are bad. If the root is not bad, the output is `|0⟩` exactly,
+  in every branch. A majority of `(0, 0, c)`, computed reversibly, is `0` for every
+  computational-basis `c`, hence for any state of `c`, and the output factorizes. Arbitrary
+  quantum faults on the bad subtree do not change this.
+- **The witness sums obey the same recursion.** Let `Q_t` be the sum of `p^{|W|}` over minimal
+  witnesses `W` of "root bad", wait locations included. Then `Q_t ≤ c·p + 3 Q_{t−1}²`, because
+  the witnesses of distinct subtrees are disjoint. So `Q_t = O(p)` below a threshold.
+- **Different trees are independent enough.** Their witnesses are disjoint. So the fresh qubits
+  fail as a local stochastic family of strength `O(p)`, which is what the scheme needs.
+
+So the reduction of `abin_noisy_qnc1.md` §3 holds for local stochastic noise, not only for
+independent noise. (Phase errors on the tree are harmless, since only computational-basis values
+are used.)
 
 ## 6. What remains: one lemma
 
