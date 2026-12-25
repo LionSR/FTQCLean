@@ -515,37 +515,10 @@ theorem distillOp_isFTPrep_local [Nonempty L] {O : Type} (S : J → D.TeleSlot O
     (hm : ∀ y ∈ V, ∃ c : ℂ, distillLogical S xP Mdec *ᵥ y = c • m)
     (hblk : ∀ j, rP j + e₂ j + (S j).faults + e j ≤ t) (hsum : ∑ j, e j + sD ≤ t) :
     D.IsFTPrep m (distillOp S ΨP Dop *ᵥ (Matrix.piKron ec *ᵥ Ψin)) (∑ j, e j + sD) := by
-  have he : ∀ j, e₂ j ≤ t := fun j => by
-    have := hblk j
-    omega
-  have hmem := piKron_mulVec_mem_blockFilterSpace ec (C := C) (e := e₂)
-    (fun j ψ => (hec j).ecrp (he j) ψ) Ψin
-  obtain ⟨Y, hY, hrec⟩ := D.exists_block_reconstruct he
-  choose E hE hEY using hY
-  set Ψ' := Matrix.piKron ec *ᵥ Ψin
-  have hterm : ∀ k : J → D.dec.Index, ∃ G ∈ siteErrors X (∑ j, e j + sD), ∃ c : ℂ,
-      distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
-        ((D.blockDec J).op k *ᵥ Ψ')) = (G * D.enc.toMatrix) *ᵥ (c • m) := by
-    intro k
-    obtain ⟨G, hG, hGe⟩ := distillOp_mul_blockEnc_local S hP hD
-      (piKron_mem_blockErrors (r := e₂) fun a => hE a (k a)) hblk hsum
-    obtain ⟨c, hc⟩ := hm _ (hV k)
-    refine ⟨G, hG, c, ?_⟩
-    calc distillOp S ΨP Dop *ᵥ (Matrix.piKron (fun a => Y a (k a)) *ᵥ
-          ((D.blockDec J).op k *ᵥ Ψ'))
-        = (distillOp S ΨP Dop * Matrix.piKron (fun a => E a (k a)) * blockEnc D.enc J) *ᵥ
-            ((D.blockDec J).op k *ᵥ Ψ') := by
-          rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, blockEnc, Matrix.piKron_mul,
-            show (fun a => E a (k a) * D.enc.toMatrix) = fun a => Y a (k a) from
-              funext fun a => (hEY a (k a)).symm]
-      _ = (G * D.enc.toMatrix) *ᵥ (distillLogical S xP Mdec *ᵥ ((D.blockDec J).op k *ᵥ Ψ')) := by
-          rw [hGe]
-          simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
-      _ = (G * D.enc.toMatrix) *ᵥ (c • m) := by rw [hc]
-  choose G hG c hc using hterm
-  refine D.isFTPrep_of_eq_sum hG c ?_
-  conv_lhs => rw [hrec Ψ' hmem, Matrix.mulVec_sum]
-  exact Finset.sum_congr rfl fun k _ => hc k
+  refine distillOp_isFTPrep_of_mul_blockEnc S hec (fun j => ?_) (fun E hE =>
+    distillOp_mul_blockEnc_local S hP hD (piKron_mem_blockErrors hE) hblk hsum) Ψin hV hm
+  have := hblk j
+  omega
 
 end IdealDecoder
 
