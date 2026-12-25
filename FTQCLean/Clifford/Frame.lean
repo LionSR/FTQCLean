@@ -333,14 +333,8 @@ theorem IsValid.map {F : StabFrame ι ρ κ} (hF : F.IsValid) (φ : PauliAut ι)
   commute_gen_logX i j := φ.commute_apply.2 (hF.commute_gen_logX i j)
   commute_gen_logZ i j := φ.commute_apply.2 (hF.commute_gen_logZ i j)
   isSymplecticFamily_log :=
-    { apply_x_x := fun i j =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_x_x i j)
-      apply_z_z := fun i j =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_z i j)
-      apply_z_x_self := fun i =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_x_self i)
-      apply_z_x_of_ne := fun i j h =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_x_of_ne i j h) }
+    hF.isSymplecticFamily_log.of_apply_eq (fun _ _ => φ.form_toSymp_apply _ _)
+      (fun _ _ => φ.form_toSymp_apply _ _) fun _ _ => φ.form_toSymp_apply _ _
   linearIndependent_gen := by
     classical
     have hinj : Function.Injective (Matrix.mulVecLin φ.symplecticMatrix) := by
@@ -479,15 +473,10 @@ theorem IsValid.measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P : Pauli ι}
       commute_gen_logZ := fun i j =>
         hgen_comm i (hF.commute_gen_logZ i₀ j) (hF.commute_gen_logZ i j)
       isSymplecticFamily_log :=
-        { apply_x_x := fun i j => (hadj_form (hF.commute_gen_logX i₀ i)
-            (hF.commute_gen_logX i₀ j)).trans (hF.isSymplecticFamily_log.apply_x_x i j)
-          apply_z_z := fun i j => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logZ i₀ j)).trans (hF.isSymplecticFamily_log.apply_z_z i j)
-          apply_z_x_self := fun i => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logX i₀ i)).trans (hF.isSymplecticFamily_log.apply_z_x_self i)
-          apply_z_x_of_ne := fun i j hij => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logX i₀ j)).trans
-              (hF.isSymplecticFamily_log.apply_z_x_of_ne i j hij) }
+        hF.isSymplecticFamily_log.of_apply_eq
+          (fun i j => hadj_form (hF.commute_gen_logX i₀ i) (hF.commute_gen_logX i₀ j))
+          (fun i j => hadj_form (hF.commute_gen_logZ i₀ i) (hF.commute_gen_logZ i₀ j))
+          fun i j => hadj_form (hF.commute_gen_logZ i₀ i) (hF.commute_gen_logX i₀ j)
       linearIndependent_gen := ?_ }
   · rcases eq_or_ne i i₀ with rfl | hi
     · rw [measure_gen_self]
