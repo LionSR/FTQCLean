@@ -1422,6 +1422,17 @@ and none of this has been refereed.
   `∏(1 + r/k²) < ∞`, and `L_k ≥ 2L_{k−1} − 2k² − O(log k)` still gives doubly exponential
   suppression. Closest known: Anshu et al. 2612.27326 (QNC⁰ only). Open: the full ExRec analysis
   for long windows (five points listed).
+* Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
+  there with a heat bath only through an "effective temperature") has no threshold for local
+  stochastic noise (`dklp_no_threshold.md`, paper, not refereed; survey of the DKLP, Preskill 1997
+  and Kitaev 1997 open points in `dklp_open_questions.md`): for every `p > 0` and `ε > 0`, a noise
+  of rate `p` that only creates errors in one plane makes every minimum-weight correction fail
+  with probability `≥ 1 − ε` after `T₀(p, ε)` rounds, independent of `L`; by domination of an
+  Ising heat bath with positive field, invariance of its box Gibbs measure, and a convexity
+  bound on the density. Toom's rule in the same code has a threshold (`threshold_both`), so the
+  anisotropy is essential. A short corollary of known facts in infinite volume (Kozlov–Vasiliev,
+  Lebowitz–Maes–Speer, cited through Gács 2306.13226); new only for DKLP's rule in the 4D code,
+  uniform in `L`. Not covered: independent symmetric noise.
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
