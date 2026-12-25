@@ -45,6 +45,20 @@ and none of this has been refereed.
    `docs/paper-gaps/bcllsu06_theta_tilde.md`. Paper proof refereed with no error
    (`referee_bcllsu06_upper.md`). A literature search found no earlier determination.
 
+0b. **Nemec–Tansuwannont's strengthened Hamming bound for degenerate codes holds at `t = 2` for
+   every `n`, the case they asked for.** `StabCode.degenerate_hamming_two_of_card_le_59`
+   (Stabilizer/DegenerateHammingTwo, 530 lines with data): every degenerate `[[n, k, 5]]` stabilizer
+   code on `n ≤ 59` qubits (a nonidentity stabilizer element of weight at most 4) satisfies
+   `2^(k+1) Σ_{i≤2} 3^i C(n−4, i) ≤ 2^n`, their eq. (18) at `t = 2` (arXiv:2306.00048,
+   Corollary 1). They prove it for `n ≥ N(2) = 60` and ask to "prove Corollary 1 holds for all n for
+   values of t > 1". Proof: `n ≤ 10` is vacuous by Rains's bound at distance 5; for
+   `11 ≤ n ≤ 59`, a least violating `k` is reduced to by moving logical operators into the
+   stabilizer, and the shadow linear program with a degeneracy constraint is refuted by an exact
+   integer certificate for each `n`, checked by the kernel. The degeneracy constraint is needed at
+   `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
+   combines the two); `t ≥ 3`. The ordinary quantum Hamming bound for all qubit codes is claimed by
+   Zhang–Chen (In progress, below).
+
 1. **The time overhead of noisy quantum circuits is logarithmic, and this is tight.**
    `NoisyReads.time_overhead`: computing the parity of `W D` bits with noisy circuits on `O(W)`
    qudits needs depth `Ω(log (W D))` times the noiseless depth `D`.
@@ -205,7 +219,8 @@ and none of this has been refereed.
    `B_r` with fault exponents) from `e₀ ⊗ ψ`, `ψ` the ideal logical state; with `s = 16η`,
    `τ = ⌈d/2⌉`, `a = 2ν(d+4)s^d`, `b = 2ν(τ+2)s^τ`, `D = (127/126)(63/61)(Ma + (3/2)b) ≤ 1/4`, the
    accepted output's component orthogonal to the ideal logical state is at most `4D` times its
-   no-syndrome norm, for every `M`. Coherent errors can concentrate on the accepted branch, so the
+   no-syndrome norm, for every `M` with `D ≤ 1/4` (so `M` up to about `1/(8c₁a)`, which is large
+   since `a ∝ (16η)^d`). Coherent errors can concentrate on the accepted branch, so the
    usual bound `ε/P(accept)` blows up as acceptance decays; this bound does not. The second term is
    AGP's unprotected final decoding step and counts once. Scope (assumptions (A1)–(A3) of the
    note): every round measures a generating set; the round's logical circuit preserves the
@@ -573,7 +588,8 @@ and none of this has been refereed.
    and is out of reach of the method. Ponarovsky (arXiv:2610.38847v3, Theorem 6.3) claims a 4D
    memory for another sweep rule with fault-free cycles (no separate measurement errors). Not
    proved: circuit noise in syndrome extraction, gates, other wall directions (by reflection, not
-   formalized); `Y` errors count as two faults; tiny constants.
+   formalized); `Y` errors count as two faults, so depolarizing noise of strength `p` needs the
+   theorem at rate about `√p`; tiny constants.
 
 10d. **Sweep rules with changing directions: a period of order `log L` is necessary and sufficient
    for a threshold, on the 3D torus.**
@@ -599,7 +615,8 @@ and none of this has been refereed.
    `log(LT)` is enough. `Balanced.no_threshold_sublog`: if `(32τ + 8) log(1/p) ≤ a log L`, the
    memory is lost after `L^a (2 log L + log(1/ε))` rounds, so for `τ = o(log L)` the memory time is
    below every power of `L` at every fixed `p`. So a period of order `log L` is necessary and
-   sufficient, up to constants (which are far apart). Constants
+   sufficient, up to constants (which are far apart); necessity is shown for periodic and balanced
+   schedules, not for unbalanced schedules with short blocks. Constants
    are tiny (`p₀ = (126·750²⁰⁰⁰)^(−28)`); data and record noise only, no circuit noise; the proof
    is shorter than the paper proof of extension (1) and its sketch is not refereed (the theorem
    does not depend on it). Vasmer–Browne–Kubica (arXiv:2004.07247) change directions to handle
