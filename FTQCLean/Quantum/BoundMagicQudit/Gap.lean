@@ -15,10 +15,10 @@ conjectures (Section V) that every qudit state with a negative discrete Wigner f
 distillable by stabilizer operations. Luo (arXiv:2611.41046, unrefereed) claims a
 counterexample for odd `d ≥ 5`. This file verifies that claim in Lean. The Wigner-negative
 state `σ` of `FTQCLean.Quantum.BoundMagicQudit.Example` is not distillable: for every
-target `ψ` that is not an eigenvector of a nontrivial Weyl operator there is `ε > 0` such that every operator `X`
-produced from copies of `σ` by stabilizer operations has `Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X`
-(`wigner_negative_fidelity_gap`), with distillation in the asymptotic sense of VFGE. The `d = 3`
-case is out of scope.
+target `ψ` that is not an eigenvector of a nontrivial Weyl operator there is `ε > 0` such
+that every operator `X` produced from copies of `σ` by stabilizer operations has
+`Re ⟨ψ|X|ψ⟩ ≤ (1 - ε) Tr X` (`wigner_negative_fidelity_gap`), with distillation in the
+asymptotic sense of VFGE. The `d = 3` case is out of scope.
 
 The proof gives an explicit bound and needs no compactness. With `μ = max_{u ≠ 0} |⟨ψ|W_u|ψ⟩|`:
 
