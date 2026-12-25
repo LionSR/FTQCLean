@@ -30,12 +30,12 @@ variable {d L : ℕ} {Λ : Type} [Fintype Λ]
   (N M : ℕ → Λ → Cell d L → F2)
 
 /-- The chain of the label `j` after the gates `a`. -/
-def mix (a : Λ → Λ → F2) (E : Λ → Cell d L → F2) (j : Λ) : Cell d L → F2 := ∑ k, a j k • E k
+def gateMix (a : Λ → Λ → F2) (E : Λ → Cell d L → F2) (j : Λ) : Cell d L → F2 := ∑ k, a j k • E k
 
 /-- **The chains of all labels** after `t` rounds. -/
 def network : ℕ → Λ → Cell d L → F2
   | 0 => 0
-  | t + 1 => fun j => next (φ t) (mix (A t) (network t) j) (N t j) (M t j)
+  | t + 1 => fun j => next (φ t) (gateMix (A t) (network t) j) (N t j) (M t j)
 
 /-- The noise points of all labels. -/
 def netNoise : ℕ → Set (Vertex d L)
@@ -49,24 +49,24 @@ def netOcc (t : ℕ) : Set (Vertex d L) :=
 variable {φ A N M}
 
 theorem boundary_mix (a : Λ → Λ → F2) (E : Λ → Cell d L → F2) (j : Λ) :
-    boundary (mix a E j) = ∑ k, a j k • boundary (E k) := by
+    boundary (gateMix a E j) = ∑ k, a j k • boundary (E k) := by
   have h : ∀ (b : F2) (C : Cell d L → F2), boundary (b • C) = b • boundary C := fun b C => by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · rw [zero_smul, zero_smul, boundary_zero]
     · rw [one_smul, one_smul]
-  rw [mix, ← sum_congr rfl fun k _ => h _ _]
+  rw [gateMix, ← sum_congr rfl fun k _ => h _ _]
   exact map_sum boundaryHom _ _
 
 /-- An edge of the syndrome of a sum is one of a summand. -/
 theorem exists_edge_mix {a : Λ → Λ → F2} {E : Λ → Cell d L → F2} {j : Λ} {c : Cell d L}
-    (h : boundary (mix a E j) c ≠ 0) : ∃ k, boundary (E k) c ≠ 0 := by
+    (h : boundary (gateMix a E j) c ≠ 0) : ∃ k, boundary (E k) c ≠ 0 := by
   by_contra! h0
   refine h ?_
   rw [boundary_mix, Finset.sum_apply]
   exact sum_eq_zero fun k _ => by rw [Pi.smul_apply, h0 k, smul_zero]
 
 theorem exists_marked_mix {a : Λ → Λ → F2} {E : Λ → Cell d L → F2} {j : Λ} {w : Vertex d L}
-    (h : Marked (boundary (mix a E j)) w) : ∃ k, Marked (boundary (E k)) w := by
+    (h : Marked (boundary (gateMix a E j)) w) : ∃ k, Marked (boundary (E k)) w := by
   obtain ⟨i, h | h⟩ := h
   · exact (exists_edge_mix h).imp fun _ h => ⟨i, .inl h⟩
   · exact (exists_edge_mix h).imp fun _ h => ⟨i, .inr h⟩
@@ -86,10 +86,10 @@ theorem excused_network (hφ : ∀ t, IsEroding (φ t)) :
       I, h2, .inl (exists_marked_mix h3)⟩
 
 theorem isChain_mix {a : Λ → Λ → F2} {E : Λ → Cell d L → F2} {n : ℕ} (h : ∀ k, IsChain n (E k))
-    (j : Λ) : IsChain n (mix a E j) := fun c hc => by
+    (j : Λ) : IsChain n (gateMix a E j) := fun c hc => by
   by_contra h0
   refine hc ?_
-  rw [mix, Finset.sum_apply]
+  rw [gateMix, Finset.sum_apply]
   exact sum_eq_zero fun k _ => by
     rw [Pi.smul_apply, not_imp_comm.1 (h k c) h0, smul_zero]
 
@@ -116,8 +116,8 @@ theorem Trivial.add {S : Set (Vertex d L)} {s : ℕ} {E E' : Cell d L → F2} (h
   · have h5 := add_mem h4 h4'
     rwa [add_add_add_comm, ← sum_add_distrib] at h5
 
-theorem Trivial.mix {S : Set (Vertex d L)} {s : ℕ} {E : Λ → Cell d L → F2}
-    (h : ∀ k, Trivial S s (E k)) (a : Λ → Λ → F2) (j : Λ) : Trivial S s (mix a E j) := by
+theorem Trivial.gateMix {S : Set (Vertex d L)} {s : ℕ} {E : Λ → Cell d L → F2}
+    (h : ∀ k, Trivial S s (E k)) (a : Λ → Λ → F2) (j : Λ) : Trivial S s (gateMix a E j) := by
   classical
   refine sum_induction _ (Trivial S s) (fun _ _ => Trivial.add) (trivial_zero _ _) fun k _ => ?_
   rcases F2.eq_zero_or_eq_one (a j k) with h0 | h0
@@ -148,12 +148,12 @@ theorem mem_boundaries_network (hφ : ∀ t, IsEroding (φ t)) (hN : ∀ t j, Is
     | zero => exact fun _ => trivial_zero _ _
     | succ t ih =>
       intro j
-      set G := mix (A t) (network φ A N M t) j with hG
+      set G := gateMix (A t) (network φ A N M t) j with hG
       have hX : network φ A N M (t + 1) j = G +
           (N t j + correction (φ t) (boundary (G + N t j) + M t j)) := add_assoc _ _ _
       have h1 := hends (t + 1) j
       rw [hX] at h1 ⊢
-      refine (Trivial.mix ih (A t) j).step (by omega) (isChain_mix (isChain_network hN t) j)
+      refine (Trivial.gateMix ih (A t) j).step (by omega) (isChain_mix (isChain_network hN t) j)
         ((hN t j).add (isChain_correction _ _)) (hE.spread hm (by omega) hB t)
         Set.subset_union_left Set.subset_union_right (fun v i h => ?_) h1 fun v S hv => ?_
       · obtain ⟨k, hk⟩ := exists_edge_mix h

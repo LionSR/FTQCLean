@@ -129,7 +129,7 @@ def gateMat2 (s t : ℕ) : Bool → Bool → F2 := cnotMat (g t) (s = 1)
 def newE2 (s : ℕ) : ℕ → Bool → Cell 4 L → F2
   | 0 => obs2 P g s
   | t + 1 => fun j => obs2 P g (2 * t + s + 2) j +
-      Dim.mix (gateMat2 g s (t + 1)) (corrected P g (2 * t + s)) j
+      Dim.gateMix (gateMat2 g s (t + 1)) (corrected P g (2 * t + s)) j
 
 /-- The measurement errors of the sector `s`. -/
 def measE2 (s t : ℕ) (j : Bool) (c : Cell 4 L) : F2 :=
@@ -142,7 +142,7 @@ theorem network_eq (s n : ℕ) (j : Bool) :
     Dim.network (fun _ => toomRule) (gateMat2 g s) (newE2 P g s) (measE2 P g s) (n + 1) j =
       corrected P g (2 * n + s) j := by
   have h2 : ∀ a b : F2, a + (b + a) = b := by decide
-  have key : ∀ n j, Dim.mix (gateMat2 g s n) (Dim.network (fun _ => toomRule) (gateMat2 g s)
+  have key : ∀ n j, Dim.gateMix (gateMat2 g s n) (Dim.network (fun _ => toomRule) (gateMat2 g s)
       (newE2 P g s) (measE2 P g s) n) j + newE2 P g s n j = obs2 P g (2 * n + s) j →
       Dim.network (fun _ => toomRule) (gateMat2 g s) (newE2 P g s) (measE2 P g s) (n + 1) j =
         corrected P g (2 * n + s) j := fun n j h => by
@@ -154,7 +154,7 @@ theorem network_eq (s n : ℕ) (j : Bool) :
   induction n generalizing j with
   | zero =>
     refine key 0 j ?_
-    have h0 : Dim.mix (gateMat2 g s 0) (0 : Bool → Cell 4 L → F2) j = 0 :=
+    have h0 : Dim.gateMix (gateMat2 g s 0) (0 : Bool → Cell 4 L → F2) j = 0 :=
       sum_eq_zero fun k _ => smul_zero _
     rw [Dim.network, h0, zero_add, newE2, mul_zero, zero_add]
   | succ n ih =>
@@ -186,7 +186,7 @@ theorem newE2_eq_zero {s : ℕ} (hs : s ≤ 1) {t : ℕ} {d : Cell 4 L} (h : NoC
   have hF : ∀ a : F2, a + a = 0 := by decide
   by_cases hd : #d.2 = 2
   swap
-  · cases t <;> simp [newE2, obs2, corrected, correction, Dim.mix, hd]
+  · cases t <;> simp [newE2, obs2, corrected, correction, Dim.gateMix, hd]
   have hdd := card_dual hd
   cases t with
   | zero =>
@@ -201,10 +201,10 @@ theorem newE2_eq_zero {s : ℕ} (hs : s ≤ 1) {t : ℕ} {d : Cell 4 L} (h : NoC
     have h2 : ∀ k S, half (P k (2 * t + s + 1)) S true (dualCell d) = S true (dualCell d) :=
       fun k S => spread_of_no_cause hdd fun m hm k' q h1 h2 =>
         h k _ m hm k' q h1 (.inr (.inr ⟨by ring, h2⟩))
-    change obs2 P g _ j d + Dim.mix _ _ j d = 0
+    change obs2 P g _ j d + Dim.gateMix _ _ j d = 0
     rw [obs2, ite_eq_left hd]
     refine Eq.trans (congrArg (· + _) (?_ : _ = _)) (hF _)
-    rw [Dim.mix, Finset.sum_apply]
+    rw [Dim.gateMix, Finset.sum_apply]
     obtain rfl | rfl : s = 0 ∨ s = 1 := by omega
     · -- the gate comes after both half rounds
       rw [pre, ite_eq_left (by omega), cnotFrame, ite_eq_left hd,
@@ -271,7 +271,7 @@ theorem netNoise_subset (hP : ∀ j, Compat (P j) Φ) {s : ℕ} (hs : s ≤ 1) (
       obtain ⟨ht, -⟩ := exists_causes_of_not_noCause hP hs h2
       have h3 : #d.2 = 2 := by
         by_contra hd
-        cases t <;> simp [newE2, obs2, corrected, correction, Dim.mix, hd] at h
+        cases t <;> simp [newE2, obs2, corrected, correction, Dim.gateMix, hd] at h
       rw [Dim.newErrors, ite_eq_left ⟨h3, ht, mem_faultSet2.2 h2⟩]
       exact one_ne_zero
   have h2 : ∀ t j d, measE2 P g s t j d ≠ 0 → Dim.measurementErrors (faultSet2 P T s) t d ≠ 0 :=
@@ -315,7 +315,7 @@ theorem restored2_of_not_linked (hL : 8 ≤ L) (hΦ : ¬ LinkedFaults Φ) (hP : 
         (fun t ht j => ⟨funext fun d => newE2_eq_zero hs (hlate s hs t ht d) j,
           funext fun d => measE2_eq_zero (hlate s hs t ht d) j⟩) (fun hB => hΦ ?_) j
       · by_contra hd
-        cases t <;> simp [newE2, obs2, corrected, correction, Dim.mix, hd] at h
+        cases t <;> simp [newE2, obs2, corrected, correction, Dim.gateMix, hd] at h
       · obtain ⟨z, δ, J, h0, hJ, hinj, hn⟩ := hB
         exact linked_of_crowded_of hL hs (fun z hz =>
           (exists_causes_of_not_noCause hP hs (mem_faultSet2.1 hz)).2) (α := 82) (by norm_num)
