@@ -29,13 +29,13 @@ open Finset Peeling UnionFind
 /-! ### A local change of the locations -/
 
 /-- Let every new fault have a cause among at most `κ` old locations, where every old location is a
-possible cause of at most two new faults. If the old faults are local stochastic with rate `p ≤ q²`,
-`q ≤ 1`, the new faults are local stochastic with rate `κ q`. -/
+possible cause of at most `β` new faults. If the old faults are local stochastic with rate
+`p ≤ q ^ β`, `q ≤ 1`, the new faults are local stochastic with rate `κ q`. -/
 theorem IsLocalStochastic.of_causes {Loc Loc' : Type*} [Fintype Loc] [DecidableEq Loc]
     [Fintype Loc'] [DecidableEq Loc'] {w : Finset Loc → ℝ} {p q : ℝ}
     (h : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hpq : p ≤ q ^ 2) (g : Finset Loc → Finset Loc') (cause : Loc' → Finset Loc) {κ : ℕ}
-    (hκ : ∀ l', #(cause l') ≤ κ) (h2 : ∀ l, #(univ.filter fun l' => l ∈ cause l') ≤ 2)
+    {β : ℕ} (hpq : p ≤ q ^ β) (g : Finset Loc → Finset Loc') (cause : Loc' → Finset Loc) {κ : ℕ}
+    (hκ : ∀ l', #(cause l') ≤ κ) (h2 : ∀ l, #(univ.filter fun l' => l ∈ cause l') ≤ β)
     (hg : ∀ Φ, ∀ l' ∈ g Φ, ∃ l ∈ cause l', l ∈ Φ) :
     IsLocalStochastic (pathPushWeight g w) fun _ => κ * q where
   nonneg Φ' := sum_nonneg fun Φ _ => by split_ifs; exacts [h.nonneg Φ, le_rfl]
@@ -48,11 +48,11 @@ theorem IsLocalStochastic.of_causes {Loc Loc' : Type*} [Fintype Loc] [DecidableE
     rw [sum_pathPushWeight]
     -- a choice of the causes
     let U : (∀ l' ∈ S, Loc) → Finset Loc := fun f => S.attach.image fun l => f l.val l.property
-    have hU : ∀ f ∈ S.pi cause, #S ≤ 2 * #(U f) := by
+    have hU : ∀ f ∈ S.pi cause, #S ≤ β * #(U f) := by
       intro f hf
       have hf' := mem_pi.1 hf
-      have h3 : #S.attach ≤ 2 * #(U f) := by
-        refine card_le_mul_card_image S.attach 2 fun l _ => ?_
+      have h3 : #S.attach ≤ β * #(U f) := by
+        refine card_le_mul_card_image S.attach β fun l _ => ?_
         refine le_trans ?_ (h2 l)
         refine card_le_card_of_injOn (fun x => x.val) (fun x hx => ?_)
           fun x _ y _ hxy => Subtype.ext hxy
@@ -72,8 +72,8 @@ theorem IsLocalStochastic.of_causes {Loc Loc' : Type*} [Fintype Loc] [DecidableE
         intro A hA
         obtain ⟨f, hf, rfl⟩ := mem_image.1 hA
         rw [prod_const]
-        calc p ^ #(U f) ≤ (q ^ 2) ^ #(U f) := pow_le_pow_left₀ hp0 hpq _
-          _ = q ^ (2 * #(U f)) := (pow_mul _ _ _).symm
+        calc p ^ #(U f) ≤ (q ^ β) ^ #(U f) := pow_le_pow_left₀ hp0 hpq _
+          _ = q ^ (β * #(U f)) := (pow_mul _ _ _).symm
           _ ≤ q ^ #S := pow_le_pow_of_le_one hq0 hq1 (hU f hf)
       calc _ ≤ ∑ _A ∈ (S.pi cause).image U, q ^ #S := sum_le_sum h3
         _ = #((S.pi cause).image U) * q ^ #S := by rw [sum_const, nsmul_eq_mul]
