@@ -308,7 +308,14 @@ and none of this has been refereed.
     error at most `35 δ³ + M`, jointly with acceptance, with `M` the logical failure of the Clifford
     part (the inputs are independent copies of a state with the proved expectations, the Clifford
     part is modelled as memory blocks whose failure the library bounds, and the distillation step
-    is ideal; `QRM15.logicalZErrProb_le_cube`: `35 ε³` for all `ε ∈ [0, 1]`, known); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    is ideal; `QRM15.logicalZErrProb_le_cube`: `35 ε³` for all `ε ∈ [0, 1]`, known);
+    `FowlerCircuit.tvDist_surgeryLaw_le`, `FowlerCircuit.tvDist_preservedLaw_le` (a joint `Z⊗Z` or
+    `X⊗X` measurement by merging two patches of the printed circuit: the joint law of the outcome
+    and the two measured logical operators is within a time-like term `ρ^(T+1)` and a space-like
+    term `ρ^min(k+1, m-k)` of the ideal one, and the conjugate product keeps its law up to
+    `ρ'^(m+1)`; explicit thresholds and constants by path counting; the library already had
+    circuit-level surgery for the rotated code by cluster bounds; no split rounds, and the two
+    sectors are two experiments, so this is not a statement about the output state); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
