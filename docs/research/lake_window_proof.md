@@ -649,10 +649,14 @@ R = 4):
 Every such event dies with the ghost's visibility, about s/v steps.
 
 **Conclusion.** For v ∈ {2, 3}, from trivial messages, no lock is reachable at these sizes, and
-no set decodes slower than the full run. This is evidence for Lemma S and suggests the invariant:
-a period-2 away-move needs a reading on the far side, either stale (impossible from trivial
-messages) or a ghost. A ghost expires after its distance divided by v. So in a trivial-message
-history the far-side support of an alternation is consumed at speed v, and it cannot be renewed
-without a live anyon. A live anyon gives a genuine reading, which beats the leak, as in the
-counterexample analysis. **Not proved**, but a concrete candidate: "every reading that drives a
-period-2 away-move is a ghost of age < its value / v".
+no set decodes slower than the full run. This is evidence for Lemma S.
+
+A candidate invariant, **not proved**:
+- Every P2 away-move seen from trivial messages is driven by a ghost, i.e. a reading of a
+  vanished anyon, and ghosts expire after their distance divided by v.
+- Once a lock is in phase, live far anyons can sustain it (§7: about 2s steps). So the invariant
+  must be about *entering* the phase.
+- Candidate: "the first period-2 away-move of a pair needs a ghost reading on the outer side whose
+  age is < its value / v, and the next one would need a ghost at least v + 1 farther, which does
+  not exist once the ghost has expired".
+- This is the target for a proof of S.
