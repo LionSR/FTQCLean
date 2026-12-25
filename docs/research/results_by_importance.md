@@ -159,20 +159,6 @@ and none of this has been refereed.
 
 ## B. Large improvements or new regimes
 
-6b. **A threshold for arbitrary (coherent) single-qubit noise and minimum-weight decoding of
-   stabilizer codes with local checks.** `ClusterGrowth.traceDistance_corrected_le_of_ball`: any
-   stabilizer code, any number of logical qubits, checks local for a metric with polynomial ball
-   growth; every qubit suffers an arbitrary channel, coherent allowed, at distance `p ≤ p₀` from the
-   identity; after ideal syndrome measurement and any minimum-weight correction the state, possibly
-   entangled with a reference, is within `2(exp(n (p/p₀)^(m+1)) − 1)` in trace distance of the
-   encoded state when the distance is at least `5m (log₂ m + 1)²`. `ClusterToric.toric_threshold`,
-   `ClusterRotation.toric_rotation_threshold`: the toric code, and coherent `Z` rotations with
-   angles below `exp(−145)/256`. Compared with Tamiya–Koashi (arXiv:2609.20708, Theorem 1:
-   coherent `Z` rotations, CSS LDPC codes, bounded `k`, maximum-likelihood recovery): arbitrary
-   channels, stabilizer codes, any `k` and a minimum-weight decoder, but only local checks, an
-   exponent `d / log² d` and a tiny constant; neither theorem contains the other. Not proved:
-   faulty syndrome measurement.
-
 7. **Cluster decoders cannot correct more than `O(log d)` errors on quantum LDPC codes, and need
    a topological hypothesis to do better.**
    `ClusterGrowth.QuantumLimit.limit`: CSS codes with checks of weight at most 5, qubits in at most
@@ -488,6 +474,15 @@ and none of this has been refereed.
 
 ## C. Supporting results
 
+15c. **Coherent and general single-qubit noise with minimum-weight decoding**, a formal proof of a
+   known type of result by a different argument. `ClusterGrowth.traceDistance_corrected_le_of_ball`:
+   stabilizer codes with checks local for a metric of polynomial growth, arbitrary channels near the
+   identity, ideal syndromes, any minimum-weight correction, error exponent `d / log² d`;
+   `ClusterToric.toric_threshold`, `ClusterRotation.toric_rotation_threshold` for the toric code.
+   Han–Zhao–Xu–Wang–Liu (arXiv:2609.20537, Theorems 18–19) prove more: all sparse stabilizer codes
+   with `d = Ω(log n)`, exponent `d`. Tamiya–Koashi (arXiv:2609.20708, Theorem 1) treat coherent
+   `Z` rotations with maximum-likelihood recovery.
+
 15b. **A fully rigorous DKLP threshold for minimum-weight decoding of the toric code.**
    `Toric.prob_fail_le_dklp_of_le`: with perfect syndromes and local stochastic noise of rate
    `p ≤ 0.0324`, every minimum-weight decoder fails with probability at most
@@ -497,7 +492,8 @@ and none of this has been refereed.
    uses a series estimate of the connective constant, not a proved bound
    (`docs/paper-gaps/dklp02_connective_constants.tex`); rigorous constants give `.0361`
    (Pönitz–Tittmann) and `.0366` (Couronné, arXiv:2211.16146) for independent noise. Not a
-   strengthening of DKLP. Faulty syndromes: `Toric.Spacetime.prob_logicalFailure_le_dklp_of_le`,
+   strengthening of DKLP. `Toric.prob_fail_le_dklp_odds_of_le`: DKLP's form with `p(1−p)`, for
+   local stochastic noise, `p ≤ 0.0335`. Faulty syndromes: `Toric.Spacetime.prob_logicalFailure_le_dklp_of_le`,
    the library's spacetime decoder with log-odds costs, data and readout faults of rates
    `p, q ≤ 0.0105` (DKLP eqs. (60)–(62) with a proved `μ₃ ≤ 4.8646`, certificate
    `card_SA_le_cert3`), failure at most `1128 (T+1) L² (λ₃u)^L / (1 − λ₃u)`; the library had
