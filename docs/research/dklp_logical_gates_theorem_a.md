@@ -573,7 +573,7 @@ That the 6D code has exactly these gates is an expectation and is not worked out
 ### 7.4 What (b) needs
 
 1. **A decision (the real gap).** The logical value of a block has to control physical gates on another block. The value is a parity over a membrane of about `L²` qubits. Computed by a bare circuit it is wrong with a probability that tends to `1/2`, since one fault is enough to flip it. A way that should work: copy every data qubit in the `Z` basis into a repetition code that is kept by Toom's rule; run a classical decoder and the parity as a circuit on these protected bits, with transversal gates; then use the protected result, one copy for each qubit, as the control of the logical correction. This is the classical computer of the usual scheme, made a part of the noisy circuit. The idea is standard. Estimate 2000–3500 lines: the classical memory with gates 600–1000 (Toom's rule in the plane is simpler than here), a decoder as a circuit with its proof 800–1500, the coupling to the blocks under Hamiltonian noise 600–1000.
-   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. A new estimate is in Part 8.
+   **Correction.** The estimate for item 1 overlooked what is already in the library: `FT/MeasurementFree/ClassicalRepetition.lean` and `ClassicalThreshold.lean` have classical computation on the repetition code without measurement, with a threshold for local stochastic noise, and `QuantumTowerThreshold.lean` has a measurement-free threshold for a concatenated code. So the classical memory with gates exists for stochastic noise, with majority votes instead of Toom's rule. Not there, as far as I have read (only the introductions of these files): Hamiltonian noise for it, a decoder for the 4D code, and the coupling to its blocks. A new estimate is in 8.6. (Hamiltonian noise is there too, for a related tower: `FT/Tower/CoherentTruncated.lean`.)
 2. **Injection.** A physical state is grown to a block. A fault in a region of fixed size near the start is not corrected, so the logical state has an error of amplitude `C η`. 600–1000 lines.
 3. **Distillation with such errors.** The errors of different inputs are not independent, since the environment is common. `QRM15.protocol132Kraus_mulVec_of_local` covers it for one round: any two bad inputs, even entangled, do no harm. So one needs a bound on fault paths with three bad injections, which the expansion in fault sets gives in the form `(C η)³`. The recursion over many rounds is new work. 800–1500 lines.
 4. **Assembly**, with the universality theorem of `Universality.lean`. 600–1000 lines.
@@ -595,6 +595,8 @@ That the 6D code has exactly these gates is an expectation and is not worked out
 ## Part 8. A decoded logical value as a control, without measurement
 
 **Status, 2026-12-25: UNREFEREED SKETCH, not a proof.** Nothing in Lean, no check of the whole by computer. It treats item 1 of 7.4. Steps that are not proved here are marked **[open]**.
+
+**Read 8.6 first:** it replaces the planes of 8.2 by a tower that is already in the library, and the estimate of 8.5.
 
 **Result in short.** No new decoder is needed. The proved theorems already say that `L + 1` rounds without faults restore an encoded state. So the decoder can be these rounds, run as a classical circuit on protected bits. What remains is to protect the bits, to get a physical bit into the protected form, and a theorem on fault paths in which the ideal action depends on the discarded values.
 
@@ -664,11 +666,41 @@ This agrees with Proposition 1: AND gates and controlled swaps are not Clifford 
 | The gadget in Hilbert space, `restores` | 400–700 | Medium |
 | **Total** | **2300–4300** | |
 
-This replaces the 2000–3500 of 7.4, item 1. It is not smaller: no 4D decoder has to be proved, but a classical memory with a constant threshold under Hamiltonian noise is not in the library.
+This table is for the planes and is **superseded by 8.6**. An earlier version of this paragraph said that a classical memory with a constant threshold under Hamiltonian noise is not in the library. **That was wrong**, see 8.6.
 
 *Not new:* classical processing inside the noisy circuit (Gottesman's book, Section 15.3.1; `FT/MeasurementFree/`). *Perhaps new, not searched:* that the decoder is the code's own rule on protected bits, and the statement for Hamiltonian noise.
 
-**Recommendation.** No Lean yet. If this line goes on: first a proof of the growth lemma on paper with a referee, since the constant threshold depends on it, then 8.3.
+### 8.6 Revision: the 3-bit tower instead of the planes
+
+**Unrefereed, like the rest of Part 8.** Written after reading the statements, not the proofs, of `ClassicalThreshold.lean`, `CoherentTower.lean`, `QuantumTowerThreshold.lean` (`FT/MeasurementFree/`) and of `Coherent.lean`, `CoherentTruncated.lean` (`FT/Tower/`).
+
+| File | What it states | Use here |
+|---|---|---|
+| `ClassicalThreshold` | `prob_fail_le`: one level, majority of `n` copies, local stochastic noise | No constant threshold for `L⁴` bits (8.2) |
+| `CoherentTower` | `MFTower.tower_statDist_le`: concatenated 3-bit code, coherent majority votes, no measurement before the final readout, all gates on up to three bits; adversarial local stochastic noise, threshold `1/16653` | **The circuit that is needed** |
+| `QuantumTowerThreshold` | `towerM_statDist_le`: concatenated Bacon–Shor code without measurement, threshold `1/330078`, stochastic Pauli noise, at most `429^l` times the locations | **Not usable:** it requires `DetIn`, that the inputs of classical gates do not depend on the random outcomes. A correction that depends on the logical value of `M` violates this |
+| `CoherentTruncated` | `DagExRec.Wiring.isLocallyBounded_bad`: one level reduction for *any* wiring, any `t ≥ 1` and any locally bounded weights in a normed space; `exists_level_wrongProb_three`: the 3-bit code tolerates every coherent amplitude below `1/11232`, with any bath | **The noise that is needed**, for the tower `BitTower`, whose error correction uses measurements into a register |
+
+`MFTower` has a `DagExRec.Wiring` with extended rectangles of at most 183 locations, and its bad sets are those of Procedure 14.1 with `t = 1`. So `isLocallyBounded_bad` should apply level by level and give `MFTower` under coherent noise **[open, but it looks like a routine step]**.
+
+*What this changes in 8.2 and 8.3.*
+- **The growth step loses its main difficulty.** Encode level by level: a block of level `j` is copied to three blocks with gates that are protected at level `j`. The errors left after a stage are those that the next error correction is made for. So a wrong `y(v)` should have an amplitude of at most `∑_j C (η/η_c)^(2^j) ≤ C' η`. The same for the single bits that are taken out in step 4 of the gadget. **[open: circuits whose parts are protected at different levels are not in the library]**
+- **Derived faults.** `isLocallyBounded_bad` returns *locally bounded weights* on the bad locations, and `expands_linked` can be applied to any locally bounded weights. So one replaces the fault path by the set of the places that are faulty in `M` or have a wrong `y(v)`, shows that this new weight is locally bounded with a rate `C η`, and uses `expands_linkedFaults` as it is. This would settle the open point at the end of 8.3 in the same way.
+- **Geometry.** The bad events of the tower are not linked sets, so no layout of the classical part is needed in the proof. In exchange its gates have a long range and it is a hierarchy. **So "no hierarchy" would be true only for the quantum memory**, and the comparison with arXiv:2601.20818 gets weaker by that.
+
+| | Lines | Risk |
+|---|---|---|
+| `MFTower` with coherent noise, from `isLocallyBounded_bad` | 150–300 | Low |
+| Encoding a bit level by level, and taking single bits out | 400–700 | Medium, **now the first thing to write out** |
+| Rounds of the 4D rule, parity and distribution as a circuit of `MFTower` | 300–500 | Low |
+| Derived places are locally bounded, bad event | 200–400 | Medium |
+| `ClockedCircuit` with an ideal action that depends on `k`, trace distance | 300–500 | Medium |
+| The gadget in Hilbert space, `restores` | 400–700 | Medium |
+| **Total** | **1750–3100** | |
+
+This replaces 8.5 and item 1 of 7.4. Injection, distillation and assembly (7.4, items 2 to 4) come on top, 2000–3500 lines by the numbers there. I have not checked whether the library's results on distillation under coherent noise (`FT/Tower/CoherentEntangledDistill.lean`) make them smaller.
+
+**Recommendation.** No Lean for the gadget yet. The first line of the table is useful by itself: a threshold for measurement-free classical computation under coherent non-Markovian noise. Then the level-by-level encoding on paper, with a referee.
 
 ## Checks by computer
 
