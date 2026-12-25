@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.CheckMagic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import FTQCLean.FT.Postselection.SlicedBound
 
 /-!
@@ -384,5 +385,65 @@ theorem norm_amp_cblk_le (h : CliffordCheck S U) (hW' : W * Wᴴ = 1) (P : Param
   rw [one_mul]
   calc _ ≤ q ^ nm σ * 1 := mul_le_mul h3 h2 (norm_nonneg _) (pow_nonneg hq0 _)
     _ = _ := mul_one _
+
+/-! ### The no-fault amplitude -/
+
+/-- The configuration with no fault. -/
+def cfg0 : Cfg ι κ := (fun _ => none, fun _ => 0)
+
+omit [DecidableEq ι] [DecidableEq κ] in
+theorem eq_cfg0 {σ : Cfg ι κ} (h : nf σ = 0) : σ = cfg0 := by
+  rw [nf_eq] at h
+  have h1 : nd σ = 0 := by omega
+  have h2 : nm σ = 0 := by omega
+  refine Prod.ext (funext fun i => ?_) (funext fun j => ?_)
+  · simpa [cfg0] using filter_eq_empty_iff.1 (card_eq_zero.1 h1) (mem_univ i)
+  · simpa [cfg0] using filter_eq_empty_iff.1 (card_eq_zero.1 h2) (mem_univ j)
+
+omit [DecidableEq ι] in
+theorem norm_term0 (P : Params ι κ) :
+    ‖((amp P cfg0 • gmap (F := F) P cfg0 0 0) (EuclideanSpace.single (s0 F) 1)) (s0 F)‖ = 1 := by
+  have he : epauli (cfg0 : Cfg ι κ) = 1 := rfl
+  have hj : jw F ((s0 F).val + F.syndrome (epauli (cfg0 : Cfg ι κ))) = (0 : Wt ι).val := by
+    rw [he]; simp [s0, jw_zero]
+  simp only [FunLike.coe_smul, Pi.smul_apply, gmap, qmap, LinearMap.coe_toContinuousLinearMap',
+    LinearMap.coe_mk, AddHom.coe_mk, PiLp.smul_apply]
+  split_ifs
+  rw [sec_zero_eq F ⟨(s0 F).val + F.syndrome (epauli (cfg0 : Cfg ι κ)), hj⟩]
+  simp only [amp, chi, cfg0, s0]
+  simp only [prod_const_one, ↓reduceIte, Pi.zero_apply, one_mul, Fin.coe_ofNat_eq_mod,
+    Nat.zero_mod, smul_eq_mul, Complex.norm_mul, norm_lph_eq_one]
+  erw [PiLp.ofLp_single, Pi.single_eq_same, norm_one]
+
+/-- **The no-fault amplitude is close to `1`.** -/
+theorem norm_alpha_ge (P : Params ι κ) {q : ℝ} (hP : P.Bounded q) (hq0 : 0 ≤ q)
+    (hx : locs ι κ * q ≤ 1 / 128) : 3 / 4 ≤ ‖alpha F P‖ := by
+  set e := EuclideanSpace.single (s0 F) (1 : ℂ)
+  have hg0 : (cfg0 : Cfg ι κ) ∈ univ.filter (IsGd (κ := κ) 0 0) :=
+    mem_filter.2 ⟨mem_univ _, rfl, by simp [Eb, nf, cfg0]⟩
+  have ha : alpha F P = ((amp P cfg0 • gmap (F := F) P cfg0 0 0) e) (s0 F) +
+      ∑ σ ∈ (univ.filter (IsGd 0 0)).erase cfg0, ((amp P σ • gmap (F := F) P σ 0 0) e) (s0 F) := by
+    rw [add_sum_erase _ (fun σ => ((amp P σ • gmap (F := F) P σ 0 0) e) (s0 F)) hg0]
+    simp [alpha, gsum, e]
+  have hr := norm_sum_le_tail hq0 (by linarith) ((univ.filter (IsGd (κ := κ) 0 0)).erase cfg0)
+    (fun σ => ((amp P σ • gmap (F := F) P σ 0 0) e) (s0 F)) 1 fun σ hσ _ => ⟨?_, ?_⟩
+  · have h1 := norm_term0 (F := F) P
+    have h2 := norm_sub_le (alpha F P)
+      (alpha F P - ((amp P cfg0 • gmap (F := F) P cfg0 0 0) e) (s0 F))
+    rw [sub_sub_cancel, h1] at h2
+    have h3 : alpha F P - ((amp P cfg0 • gmap (F := F) P cfg0 0 0) e) (s0 F) =
+        ∑ σ ∈ (univ.filter (IsGd 0 0)).erase cfg0,
+          ((amp P σ • gmap (F := F) P σ 0 0) e) (s0 F) := by
+      rw [ha, add_sub_cancel_left]
+    rw [h3] at h2
+    have h4 : Real.exp 1 * (locs ι κ * q) ≤ 3 * (1 / 128) :=
+      mul_le_mul Real.exp_one_lt_three.le hx (mul_nonneg (by positivity) hq0) (by norm_num)
+    rw [pow_one] at hr
+    linarith
+  · by_contra hlt
+    exact (mem_erase.1 hσ).1 (eq_cfg0 (by omega))
+  · refine (PiLp.norm_apply_le _ _).trans (((amp P σ • gmap (F := F) P σ 0 0).le_opNorm e).trans ?_)
+    rw [PiLp.norm_single, norm_one, mul_one]
+    exact norm_amp_gmap_le P hP hq0 σ 0 0
 
 end CheckInstance
