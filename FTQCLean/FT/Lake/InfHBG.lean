@@ -151,3 +151,97 @@ theorem prob_slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
     (i := i) (K' := K') hQ hp0 hp1
 
 end LakeInf
+
+namespace LakeInf
+
+variable {n : ℕ}
+
+/-- **Mean decoding time, explicit parameters**, in the form of
+`LocalDecoderTorus.exists_log_le_mean_time`: for every stopping time `τ` at which the decoder has
+removed all anyons, the mean of `τ` under independent noise is at least `t / 4`. -/
+theorem mean_time_ge (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
+    {N R B D m Q K' : ℕ} (hQ : 16 ≤ Q) (hmN : m * width n l R B ≤ N)
+    (hTK : 2 * Q ^ K' ≤ tau n K)
+    (hD1 : (n : ℤ) ^ K + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ D + 1)
+    (hD2 : ((2 * (2 * Q ^ K' : ℕ) + 1 : ℕ) : ℤ) + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ D + 1)
+    (hB : ((2 * (2 * Q ^ K' : ℕ) + 1 : ℕ) : ℤ) + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ B + 1)
+    (hR : 4 * (n : ℤ) ^ l + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ R + B)
+    {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hε : (width n l R B : ℝ) * (13 * Q * p) ^ (2 ^ (K' + 1)) ≤ 1 / 4)
+    (hmf : 1 / 2 ≤ m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ∧
+      m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ≤ 1)
+    (τ : Finset (Fin N) → ℕ) (hτ : ∀ Φ, anyons (step^[τ Φ] (emb Φ)) = ∅) :
+    (t : ℝ) / 4 ≤ ∑ Φ, faultWeight (fun _ : Fin N => p) Φ * τ Φ := by
+  classical
+  have hw : ∀ Φ, 0 ≤ faultWeight (fun _ : Fin N => p) Φ :=
+    faultWeight_nonneg (fun _ => hp0) (fun _ => hp1)
+  have hP := prob_slow hn hK hKl hQ hmN hTK hD1 hD2 hB hR ht hp0 hp1 hε hmf
+  calc (t : ℝ) / 4 ≤ t * ∑ Φ with anyons (step^[t] (emb Φ)) ≠ ∅,
+        faultWeight (fun _ : Fin N => p) Φ := by
+        have : (0 : ℝ) ≤ t := by positivity
+        nlinarith
+    _ = ∑ Φ with anyons (step^[t] (emb Φ)) ≠ ∅, faultWeight (fun _ : Fin N => p) Φ * t := by
+        rw [mul_sum]; exact sum_congr rfl fun _ _ => mul_comm _ _
+    _ ≤ ∑ Φ with anyons (step^[t] (emb Φ)) ≠ ∅, faultWeight (fun _ : Fin N => p) Φ * τ Φ := by
+        refine sum_le_sum fun Φ hΦ => mul_le_mul_of_nonneg_left ?_ (hw Φ)
+        simp only [mem_filter, mem_univ, true_and] at hΦ
+        by_contra hlt
+        push Not at hlt
+        have hle : τ Φ ≤ t := by exact_mod_cast hlt.le
+        exact hΦ (by rw [iterate_eq_empty_of_le (hτ Φ) hle]; simp [anyons])
+    _ ≤ ∑ Φ, faultWeight (fun _ : Fin N => p) Φ * τ Φ :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun Φ _ _ =>
+          mul_nonneg (hw Φ) (Nat.cast_nonneg _)
+
+end LakeInf
+
+namespace LakeInf
+
+variable {n : ℕ}
+
+theorem card_runsSet_le {N : ℕ} {lo hi : ℕ → ℤ} {b : ℕ} (hb : ∀ m < N, hi m - lo m ≤ b) :
+    (runsSet N lo hi).card ≤ N * b := by
+  unfold runsSet
+  calc _ ≤ ∑ m ∈ range N, (Ico (lo m) (hi m)).card := card_biUnion_le
+    _ ≤ ∑ _m ∈ range N, b := sum_le_sum fun m hm => by
+        rw [Int.card_Ico]; have := hb m (mem_range.1 hm); omega
+    _ = N * b := by rw [sum_const, card_range, smul_eq_mul]
+
+/-- The weight of the coarsened pattern is at most `(n-1)^(l-K) n^K`. -/
+theorem card_coarse_le (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) :
+    (coarse n K l).card ≤ (n - 1) ^ (l - K) * n ^ K := by
+  have htau : 0 < tau n K := by
+    have := one_le_AC (n := n) K hK; unfold tau; omega
+  refine card_runsSet_le fun m _ => ?_
+  have := len_le_phase hn hK htau m
+  push_cast; exact this
+
+/-- The zone of a window has at most `|coarse| (2D + 1) + 2B` edges. -/
+theorem card_zone_le {K l R B D : ℕ} :
+    (zone n K l R B D 0).card ≤ (coarse n K l).card * (2 * D + 1) + 2 * B := by
+  classical
+  have hsub : zone n K l R B D 0 ⊆ ((patt n K l R B 0).biUnion fun g => Icc (g - D) (g + D)) ∪
+      (Ico (wl n l R B 0) (wl n l R B 0 + B) ∪ Ico (wr n l R B 0 - B) (wr n l R B 0)) := by
+    intro e he
+    simp only [zone, mem_filter, mem_Ico] at he
+    obtain ⟨⟨h1, h2⟩, -, h4⟩ := he
+    simp only [mem_union, mem_biUnion, mem_Icc, mem_Ico]
+    rcases h4 with ⟨g, hg, hge⟩ | h4 | h4
+    · left; rw [abs_le] at hge; exact ⟨g, hg, by omega, by omega⟩
+    · right; left; omega
+    · right; right; omega
+  calc (zone n K l R B D 0).card
+      ≤ _ := card_le_card hsub
+    _ ≤ ((patt n K l R B 0).biUnion fun g => Icc (g - D) (g + D)).card +
+        ((Ico (wl n l R B 0) (wl n l R B 0 + B)).card +
+          (Ico (wr n l R B 0 - B) (wr n l R B 0)).card) :=
+        (card_union_le _ _).trans (Nat.add_le_add_left (card_union_le _ _) _)
+    _ ≤ (patt n K l R B 0).card * (2 * D + 1) + (B + B) := by
+        refine Nat.add_le_add ?_ (by simp [Int.card_Ico])
+        refine card_biUnion_le.trans ?_
+        rw [← smul_eq_mul, ← sum_const]
+        refine sum_le_sum fun g _ => ?_
+        rw [Int.card_Icc]; omega
+    _ = (coarse n K l).card * (2 * D + 1) + 2 * B := by rw [patt, card_shift]; ring
+
+end LakeInf
