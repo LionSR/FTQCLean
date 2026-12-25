@@ -117,7 +117,8 @@ theorem exists_cover_path [Nonempty ι] (hβ : 0 ≤ β) (hα : 2 * lam + β * �
       ∀ k k', Y.rep s x k = Y.rep s y k' ∨ G.Adj (Y.rep s x k) (Y.rep s y k') ∧
         LinkCost (fun k z => ℓ k z.2) φ (Y.rep s x k) (Y.rep s y k'))
     {x y : V} (hx : x ∈ Y.occ s ∪ Y.occ (s + 1)) (h : Relation.ReflTransGen r x y) :
-    ∃ X, Y.CoverP G ℓ lam α β X ∧ ∀ k, Y.rep s x k ∈ X ∧ Y.rep s y k ∈ X := by
+    ∃ X, Y.CoverP G ℓ lam α β X ∧ (∀ k, Y.rep s x k ∈ X ∧ Y.rep s y k ∈ X) ∧
+      ∀ j ∈ X, Y.Item s j := by
   classical
   have hitem : ∀ j, Y.Item s j →
       Reg G (fun k z => ℓ k z.2) lam α β (Y.cluster j.1 j.2) (Y.noiseBelow j.1 j.2) := by
@@ -155,7 +156,7 @@ theorem exists_cover_path [Nonempty ι] (hβ : 0 ≤ β) (hα : 2 * lam + β * �
       obtain ⟨X, f1, f2, f3, f4⟩ := ih
       obtain ⟨X', g1, g2, g3, g4⟩ := hadd hbc univ X f2 f3 ⟨k₀, f4 k₀⟩
       exact ⟨X', f1.trans g1, g2, g3, fun k => g4 k (mem_univ k)⟩
-  obtain ⟨X, f1, f2, -, f4⟩ := key
-  exact ⟨X, f2, fun k => ⟨f1 (e4 k (mem_univ k)), f4 k⟩⟩
+  obtain ⟨X, f1, f2, f3, f4⟩ := key
+  exact ⟨X, f2, fun k => ⟨f1 (e4 k (mem_univ k)), f4 k⟩, f3⟩
 
 end SweepRule.System
