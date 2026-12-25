@@ -1733,7 +1733,14 @@ and none of this has been refereed.
   reference with encoded data, the output is within `4·linkedBound T L η` in trace distance of
   that of the ideal CNOT circuit (`2η` for couplings on one block each). Not covered: other
   gates, noise during a gate, imperfect encoding, noise in the last `L + 1` rounds, long-range
-  couplings for two blocks; refereed faithful (`referee_dklp_cnot.md`). arXiv:2601.20818 has measurement-free universal computation in 2D
+  couplings for two blocks; refereed faithful (`referee_dklp_cnot.md`). **Limit of the gate
+  set** (`MeasurementFree.clifford_ne_tGate`, `mixture_ne_tGate`, `monomial_ne_hadamard`,
+  FT/MeasurementFreeNoGo.lean, 427 lines; folklore after Jozsa–Van den Nest 1305.6190, not
+  claimed new): without measurement, no Clifford unitary with any ancilla state, nor a random
+  mixture of them, comes within `(1/√2)/2` (resp. `(1 − 1/√2)/2`) of a `T` gate on some input, and
+  no monomial unitary within `1/2` of a Hadamard. So magic-state injection needs a decoded value
+  to control gates; the unrefereed sketch (Part 8 of `dklp_logical_gates_theorem_a.md`) uses the
+  4D rule itself as the decoder, estimated at 2300–4300 lines. arXiv:2601.20818 has measurement-free universal computation in 2D
   with a concatenated code under a fault-path bound; new here are the topological code without
   hierarchy, the bound derived from a Hamiltonian, and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
