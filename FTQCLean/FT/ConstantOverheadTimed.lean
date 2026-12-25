@@ -269,14 +269,18 @@ source, and `u` grows like `W`. So the number of steps is of the order `W ^ 2 + 
 better bound on the time.
 
 **The noise.** All locations have local stochastic noise with a rate `p` below a constant. An
-adversary that sees the set `Φ` of all faulty locations chooses the Pauli errors, and they may
-depend on the earlier outcomes of the computation. So `adv Φ` is a law on strategies (`Strategy`,
-`IsCausal`). Then the law of the outcomes differs from that of `L` by at most `ε` in total variation
-distance.
+adversary that sees the set `Φ` of all faulty locations chooses the Pauli errors. The law of the
+outcomes differs from that of `L` by at most `ε` in total variation distance, in two models:
 
-A factory enters by the errors of its outputs, at the places `Consumer.errPlacesW`. This is
-justified by `CDist.wordTower_causal`: for Pauli faults that depend on earlier outcomes of the
-factory, the output is on every record the ideal ancilla with a Pauli error at such places.
+* **Main computation alone.** The errors sit at the places `Consumer.errPlacesW`, which include the
+  outputs of the factories, and may depend on the earlier outcomes of the main computation. So
+  `adv Φ` is a law on strategies (`Strategy`, `IsCausal`).
+* **All parts together.** The factories and the main computation have a common clock `clk`, for
+  example that of the schedule above (`JointClock.ofSchedule`). The error at a location, also in a
+  factory, may depend on the outcomes of **all** parts at earlier times (`JointStrategy`). The
+  adversary chooses the strategy `s Φ ξ` with the probability `adv Φ ξ`. If no factory fails, the
+  outcomes have a law `P Φ ξ` of the joint computation (`IsJointLaw`), and every strategy has one.
+  If a factory fails, `P Φ ξ` is any probability law.
 
 As in the basic model of the source, the classical computation is free and has no faults. In the
 main computation it also takes no time. Its size is not bounded, so it is not proved that `270 ^ k`
@@ -285,9 +289,10 @@ time units are enough for it in the factories.
 Restrictions:
 
 * The places of the faults do not depend on outcomes, and the faults are Pauli operators.
-* `CDist.wordTower_causal` is for one factory. The factories run at the same time as the rest of the
-  computation, and the outcomes of all of them enter this theorem only through the law `adv Φ` on
-  the strategies. It is not proved that one circuit with all locations gives such a law.
+* The joint law of the factories and the main computation is defined as a product
+  (`JointRun.law`): the probability of the record of every factory, times that of the main
+  computation with the errors of the outputs that it uses. It is not derived from the state of one
+  circuit on all qubits.
 * All qubits of a factory count while it runs, and all blocks count from the start. A factory uses
   every ancilla once. -/
 theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}

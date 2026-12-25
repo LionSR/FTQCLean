@@ -1201,6 +1201,7 @@ import FTQCLean.Binary.BipartiteMatching
 import FTQCLean.Codes.Quantum.PlanarBoundaries
 import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.FT.CatPreparation
+import FTQCLean.FT.CausalProduct
 import FTQCLean.FT.EncodedDistillation
 import FTQCLean.FT.ExRec.Located
 import FTQCLean.FT.ExRec.Magic
@@ -1682,6 +1683,7 @@ import FTQCLean.FT.ConstantOverheadWord
 import FTQCLean.FT.ConstantOverheadExtraction
 import FTQCLean.FT.ConstantOverheadExtractionCircuit
 import FTQCLean.FT.ConstantOverheadExtractionRegister
+import FTQCLean.FT.ConstantOverheadJoint
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadProtocol
 import FTQCLean.FT.ConstantOverheadReadout
