@@ -22,8 +22,8 @@ a hypothesis and treats single-qubit locations. This file supplies both missing 
 ## Stinespring continuity
 
 * **Powers-Størmer** (`sum_norm_sq_sub_le`): `‖a - b‖₂² ≤ ‖a² - b²‖₁` for positive semidefinite
-  `a`, `b`, i.e. `‖√A - √B‖₂² ≤ ‖A - B‖₁`, by the sign of `a - b` in its eigenbasis and the
-  trace-norm duality `|tr (Y S)| ≤ ‖S‖ ‖Y‖₁`.
+  `a`, `b`, i.e. `‖√A - √B‖₂² ≤ ‖A - B‖₁`, by the sign of `a - b` and the trace-norm
+  duality `|tr (Y S)| ≤ ‖S‖ ‖Y‖₁`.
 * **Choi-Stinespring isometries** (`choi`, `stinespring`): from the normalized Choi matrix
   `J = (Φ ⊗ id)(|ω⟩⟨ω|)` of a channel with Kraus operators, `V (o, e) a = √d (√J) (o, a) e` is an
   isometry for a trace-preserving channel (`stinespring_isometry`) and dilates it,
@@ -201,139 +201,53 @@ section PowersStormer
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-theorem trace_diagonal_mul_mul_diagonal (d σ : n → ℂ) (Y : Matrix n n ℂ) :
-    (diagonal d * Y * diagonal σ).trace = ∑ i, d i * Y i i * σ i := by
-  simp [trace, diagonal_mul, mul_diagonal]
-
-theorem trace_mul_diagonal_mul_diagonal (d σ : n → ℂ) (Y : Matrix n n ℂ) :
-    (Y * diagonal d * diagonal σ).trace = ∑ i, Y i i * d i * σ i := by
-  simp [trace, mul_diagonal]
-
 /-- **The Powers-Størmer inequality** in the form `‖a - b‖₂² ≤ ‖a² - b²‖₁` for positive
-semidefinite `a`, `b` (with `a = √A`, `b = √B`: `‖√A - √B‖₂² ≤ ‖A - B‖₁`). In the eigenbasis of
-`X = a - b`, with `S` the sign of `X`, `tr ((a² - b²) S) = ∑ |d_i| (a'_ii + b'_ii) ≥ ∑ d_i²`,
-since `a'_ii - b'_ii = d_i` with `a'_ii, b'_ii ≥ 0`; and `|tr ((a² - b²) S)| ≤ ‖a² - b²‖₁` since
-`S` is unitary. -/
+semidefinite `a`, `b` (with `a = √A`, `b = √B`: `‖√A - √B‖₂² ≤ ‖A - B‖₁`). Let
+`X = a - b = X₊ - X₋` and `S = 2 P - 1` with `P` the projection on the support of `X₊`. As
+`a² - b² = X a + b X` and `P X = X P = X₊`, `tr ((a² - b²) S) = tr ((a + b) (X₊ + X₋))`, which
+exceeds `tr X² = tr ((a - b) (X₊ - X₋))` by `2 tr (a X₋) + 2 tr (b X₊) ≥ 0`; and
+`|tr ((a² - b²) S)| ≤ ‖a² - b²‖₁` since `S` is unitary. -/
 theorem sum_norm_sq_sub_le {a b : Matrix n n ℂ} (ha : a.PosSemidef) (hb : b.PosSemidef) :
     ∑ i, ∑ j, ‖(a - b) i j‖ ^ 2 ≤ rectangularTraceNorm (a * a - b * b) := by
+  have hX : (a - b).IsHermitian := ha.isHermitian.sub hb.isHermitian
   set X := a - b with hXdef
-  have hX : X.IsHermitian := ha.isHermitian.sub hb.isHermitian
-  set Um : Matrix n n ℂ := (hX.eigenvectorUnitary : Matrix n n ℂ) with hUm
-  set d : n → ℝ := hX.eigenvalues with hd
-  have hU : Um ∈ Matrix.unitaryGroup n ℂ := hX.eigenvectorUnitary.property
-  have hUU : star Um * Um = 1 := Unitary.star_mul_self_of_mem hU
-  have hUU' : Um * star Um = 1 := Unitary.mul_star_self_of_mem hU
-  have hspec : X = Um * diagonal (RCLike.ofReal ∘ d) * star Um := by
-    have h := hX.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply] at h
-    exact h
-  set D : Matrix n n ℂ := diagonal (RCLike.ofReal ∘ d) with hDdef
-  set a' := star Um * a * Um with ha'def
-  set b' := star Um * b * Um with hb'def
-  have ha' : a'.PosSemidef := by
-    rw [ha'def, star_eq_conjTranspose]
-    exact ha.conjTranspose_mul_mul_same Um
-  have hb' : b'.PosSemidef := by
-    rw [hb'def, star_eq_conjTranspose]
-    exact hb.conjTranspose_mul_mul_same Um
-  have hD : a' - b' = D := by
-    rw [ha'def, hb'def, ← Matrix.sub_mul, ← Matrix.mul_sub, ← hXdef, hspec]
-    rw [show star Um * (Um * D * star Um) * Um = (star Um * Um) * D * (star Um * Um) by
-      simp only [Matrix.mul_assoc]]
-    rw [hUU, Matrix.one_mul, Matrix.mul_one]
-  have hdiag : ∀ i, (a' i i).re - (b' i i).re = d i := by
-    intro i
-    have h := congrFun (congrFun hD i) i
-    rw [Matrix.sub_apply, hDdef, diagonal_apply_eq] at h
-    have h2 := congrArg Complex.re h
-    simpa using h2
-  -- the sign of `X`
-  set σ : n → ℂ := fun i => if 0 ≤ d i then 1 else -1 with hσ
-  set Sg := Um * diagonal σ * star Um with hSg
-  have hσU : diagonal σ ∈ Matrix.unitaryGroup n ℂ := by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, diagonal_conjTranspose,
-      diagonal_mul_diagonal]
-    rw [← diagonal_one]
-    congr 1
-    funext i
-    simp only [hσ, Pi.star_apply]
-    split_ifs <;> simp
-  have hSgU : Sg ∈ Matrix.unitaryGroup n ℂ :=
-    mul_mem (mul_mem hU hσU) (Unitary.star_mem hU)
-  have hSg1 : ‖Sg‖ ≤ 1 := l2_opNorm_unitary_le_one hSgU
-  -- the key trace identity
-  have hkey : ((a * a - b * b) * Sg).trace = ∑ i, ((|d i| : ℝ) : ℂ) * (a' i i + b' i i) := by
-    have e1 : a' * a' = star Um * (a * a) * Um := by
-      rw [ha'def, show star Um * a * Um * (star Um * a * Um) =
-        star Um * a * (Um * star Um) * a * Um by simp only [Matrix.mul_assoc], hUU',
-        Matrix.mul_one, Matrix.mul_assoc (star Um) a a]
-    have e2 : b' * b' = star Um * (b * b) * Um := by
-      rw [hb'def, show star Um * b * Um * (star Um * b * Um) =
-        star Um * b * (Um * star Um) * b * Um by simp only [Matrix.mul_assoc], hUU',
-        Matrix.mul_one, Matrix.mul_assoc (star Um) b b]
-    have hconj : star Um * (a * a - b * b) * Um = a' * a' - b' * b' := by
-      rw [e1, e2, Matrix.mul_sub, Matrix.sub_mul]
-    have h1 : ((a * a - b * b) * Sg).trace = ((a' * a' - b' * b') * diagonal σ).trace := by
-      rw [← hconj, hSg]
-      calc ((a * a - b * b) * (Um * diagonal σ * star Um)).trace
-          = ((a * a - b * b) * Um * diagonal σ * star Um).trace := by
-            simp only [Matrix.mul_assoc]
-        _ = (star Um * ((a * a - b * b) * Um * diagonal σ)).trace := trace_mul_comm _ _
-        _ = (star Um * (a * a - b * b) * Um * diagonal σ).trace := by
-            simp only [Matrix.mul_assoc]
-    have h2 : (a' * a' - b' * b') + (a' * a' - b' * b') = D * (a' + b') + (a' + b') * D := by
-      rw [← hD]
-      noncomm_ring
-    have h3 : (2 : ℂ) * ((a' * a' - b' * b') * diagonal σ).trace =
-        2 * ∑ i, ((|d i| : ℝ) : ℂ) * (a' i i + b' i i) := by
-      have h2' : (2 : ℂ) * ((a' * a' - b' * b') * diagonal σ).trace =
-          (((a' * a' - b' * b') + (a' * a' - b' * b')) * diagonal σ).trace := by
-        rw [Matrix.add_mul, trace_add]
-        ring
-      rw [h2', h2, Matrix.add_mul, trace_add, hDdef, trace_diagonal_mul_mul_diagonal,
-        trace_mul_diagonal_mul_diagonal, ← sum_add_distrib, mul_sum]
-      refine sum_congr rfl fun i _ => ?_
-      have hs : ((d i : ℂ)) * σ i = ((|d i| : ℝ) : ℂ) := by
-        simp only [hσ]
-        split_ifs with h
-        · rw [mul_one, abs_of_nonneg h]
-        · rw [mul_neg_one, abs_of_neg (lt_of_not_ge h)]
-          push_cast
-          ring
-      simp only [Function.comp_apply, Matrix.add_apply]
-      rw [show (RCLike.ofReal (d i) : ℂ) = (d i : ℂ) from rfl]
-      linear_combination (2 * (a' i i + b' i i)) * hs
-    rw [h1]
-    exact mul_left_cancel₀ two_ne_zero h3
-  -- the lower bound
+  set P := hX.posPartSupportProj
+  have hPH : Pᴴ = P := hX.posPartSupportProj_posSemidef.isHermitian.eq
+  have hPP : P * P = P := hX.posPartSupportProj_mul_posPartSupportProj
+  have hp : (P * X).PosSemidef := by
+    rw [hX.posPartSupportProj_mul_self]
+    exact nonneg_iff_posSemidef.1 (CFC.posPart_nonneg X)
+  have hm : (P * X - X).PosSemidef := by
+    rw [hX.posPartSupportProj_mul_self, ← nonneg_iff_posSemidef, sub_nonneg]
+    exact CFC.le_posPart hX
+  have hXP : X * P = P * X := by
+    simpa only [conjTranspose_mul, hPH, hX.eq] using hp.isHermitian.eq
+  set Sg : Matrix n n ℂ := (2 : ℂ) • P - 1
+  have hSg1 : ‖Sg‖ ≤ 1 := l2_opNorm_unitary_le_one <| by
+    rw [mem_unitaryGroup_iff, star_eq_conjTranspose]
+    simp only [Sg, conjTranspose_sub, conjTranspose_one, conjTranspose_smul, hPH, sub_mul, mul_sub,
+      Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, hPP, Complex.star_def,
+      map_ofNat]
+    module
   have hlow : ∑ i, ∑ j, ‖X i j‖ ^ 2 ≤ (((a * a - b * b) * Sg).trace).re := by
-    rw [hkey, Complex.re_sum]
-    have hfro : ∑ i, ∑ j, ‖X i j‖ ^ 2 = ∑ i, d i ^ 2 := by
-      have h1 := IndependentNoise.sum_norm_sq_eq_re_trace X
-      rw [Fintype.sum_prod_type] at h1
-      have h1' : ∑ i, ∑ j, ‖X i j‖ ^ 2 = (Xᴴ * X).trace.re := by
-        rw [← h1, sum_comm]
-      rw [h1', hX.eq, hspec]
-      rw [show Um * D * star Um * (Um * D * star Um) = Um * (D * D) * star Um by
-        rw [show Um * D * star Um * (Um * D * star Um) = Um * D * (star Um * Um) * D * star Um by
-          simp only [Matrix.mul_assoc], hUU, Matrix.mul_one]
-        simp only [Matrix.mul_assoc]]
-      rw [trace_mul_comm, ← Matrix.mul_assoc, hUU, Matrix.one_mul, hDdef, diagonal_mul_diagonal,
-        trace_diagonal, Complex.re_sum]
-      refine sum_congr rfl fun i _ => ?_
-      simp [sq]
-    rw [hfro]
-    refine sum_le_sum fun i _ => ?_
-    have ha0 : 0 ≤ (a' i i).re := (Complex.nonneg_iff.mp ha'.diag_nonneg).1
-    have hb0 : 0 ≤ (b' i i).re := (Complex.nonneg_iff.mp hb'.diag_nonneg).1
-    have hdi := hdiag i
-    have habs : |d i| ≤ (a' i i).re + (b' i i).re := by
-      rw [← hdi]
-      exact (abs_sub _ _).trans (by rw [abs_of_nonneg ha0, abs_of_nonneg hb0])
-    rw [Complex.re_ofReal_mul, Complex.add_re]
-    calc d i ^ 2 = |d i| * |d i| := by rw [← sq, sq_abs]
-      _ ≤ |d i| * ((a' i i).re + (b' i i).re) :=
-          mul_le_mul_of_nonneg_left habs (abs_nonneg _)
+    have hfro := IndependentNoise.sum_norm_sq_eq_re_trace X
+    rw [Fintype.sum_prod_type, sum_comm, hX.eq] at hfro
+    have hkey : ((a * a - b * b) * Sg).trace =
+        (X * X).trace + 2 * (a * (P * X - X)).trace + 2 * (b * (P * X)).trace := by
+      have e1 : (X * a * P).trace = (a * (P * X)).trace := by
+        rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
+      have e2 : (X * a).trace = (a * X).trace := trace_mul_comm _ _
+      rw [show a * a - b * b = X * a + b * X by rw [hXdef]; noncomm_ring,
+        show X * X = a * X - b * X by rw [← Matrix.sub_mul]]
+      simp only [Sg, Matrix.mul_sub, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_one, trace_sub,
+        trace_add, trace_smul, smul_eq_mul, Matrix.mul_assoc b, hXP, e1, e2]
+      ring
+    have h1 := ha.re_trace_mul_nonneg hm
+    have h2 := hb.re_trace_mul_nonneg hp
+    rw [hfro, hkey]
+    simp only [Complex.add_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
+      sub_zero]
+    linarith
   calc ∑ i, ∑ j, ‖X i j‖ ^ 2 ≤ (((a * a - b * b) * Sg).trace).re := hlow
     _ ≤ ‖((a * a - b * b) * Sg).trace‖ := Complex.re_le_norm _
     _ ≤ ‖Sg‖ * rectangularTraceNorm (a * a - b * b) :=
