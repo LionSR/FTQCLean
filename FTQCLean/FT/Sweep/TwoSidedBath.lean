@@ -346,4 +346,85 @@ theorem traceNorm_charPairs_le {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ)
   rw [← sum_mul]
   exact mul_le_mul_of_nonneg_right ht h0
 
+/-- The components of the fault paths of the circuit of histories, after the correction. -/
+noncomputable def paths {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (Φ : Finset (Fin T × Slot L)) (rs : Fin (T + 1) → Anc L → F2) :
+    Matrix ((Toric.Edge L → F2) × Unit) ((Toric.Edge L → F2) × Unit) (Hist (Letter L T)) :=
+  ideal (R := Hist (Letter L T)) (Pauli.toMatrix (correction M ℓ T (List.ofFn rs))) *
+    histPaths N Φ rs
+
+/-- **The terms of the two-sided expansion**: a set `S` of edges, the fault paths `Φ` of the ket
+and `Φ'` of the bra (`docs/research/noncommuting_bath_proof.md`, Lemma 4). -/
+noncomputable def Yterm {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ)
+    (i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) × Finset (Fin T × Slot L)) :
+    Matrix (Toric.Edge L → F2) (Toric.Edge L → F2) ℂ :=
+  if i.1 ⊆ edges L T ∧ i.2.1 ⊆ univ \ forcedLocs F ∧ i.2.2 ⊆ univ \ forcedLocs F then
+    red (pairHist (fun w w' => ∏ e ∈ i.1, edgeK f e w w') (paths M ℓ N i.2.1) (paths M ℓ N i.2.2)
+      (withBath ψ fun _ => 1))
+  else 0
+
+theorem red_sum {N ι : Type} (s : Finset ι) (X : ι → Matrix (N × Unit) (N × Unit) ℂ) :
+    red (∑ i ∈ s, X i) = ∑ i ∈ s, red (X i) := by
+  ext y y'
+  simp [red, Matrix.sum_apply]
+
+theorem sum_triple {α β γ V : Type*} [Fintype α] [Fintype β] [Fintype γ] [DecidableEq α]
+    [DecidableEq β] [DecidableEq γ] [AddCommMonoid V] (sA : Finset α) (sB : Finset β)
+    (sC : Finset γ) (g : α × β × γ → V) :
+    ∑ i ∈ univ.filter (fun i : α × β × γ => i.1 ∈ sA ∧ i.2.1 ∈ sB ∧ i.2.2 ∈ sC), g i =
+      ∑ a ∈ sA, ∑ b ∈ sB, ∑ c ∈ sC, g (a, b, c) := by
+  have e : univ.filter (fun i : α × β × γ => i.1 ∈ sA ∧ i.2.1 ∈ sB ∧ i.2.2 ∈ sC) =
+      sA ×ˢ sB ×ˢ sC := by
+    ext i
+    simp
+  rw [e, sum_product]
+  exact sum_congr rfl fun a _ => sum_product _ _ _
+
+/-- **The sums of the terms over the sets of edges covering `Q₁` and the paths containing `Q₂`
+and `Q₃`.** -/
+theorem sum_Yterm {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {p : ℝ}
+    {F G : Fin T → Finset (Slot L)} (N : (t : Fin T) → InsPeriodNoise L Unit p (F t) (G t))
+    (f : Fin T × Slot L → H) (ψ : (Toric.Edge L → F2) → ℂ) (Q₁ Q₂ Q₃ : Finset (Fin T × Slot L)) :
+    ∑ i ∈ univ.filter (fun i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) ×
+        Finset (Fin T × Slot L) => Q₁ ⊆ i.1.biUnion id ∧ Q₂ ⊆ i.2.1 ∧ Q₃ ⊆ i.2.2),
+      Yterm M ℓ N f ψ i =
+    red (pairHist (fun w w' => coverKernel f Q₁ w w' *
+      vacKernel (letterCoupling (restrictTo f Q₁)) w w') (corrPaths M ℓ N Q₂)
+        (corrPaths M ℓ N Q₃) (withBath ψ fun _ => 1)) := by
+  classical
+  set A := univ \ forcedLocs F
+  have hY : ∑ i ∈ univ.filter (fun i : Finset (Finset (Fin T × Slot L)) ×
+      Finset (Fin T × Slot L) × Finset (Fin T × Slot L) =>
+        Q₁ ⊆ i.1.biUnion id ∧ Q₂ ⊆ i.2.1 ∧ Q₃ ⊆ i.2.2), Yterm M ℓ N f ψ i =
+      ∑ i ∈ univ.filter (fun i : Finset (Finset (Fin T × Slot L)) × Finset (Fin T × Slot L) ×
+        Finset (Fin T × Slot L) => i.1 ∈ (edges L T).powerset.filter (Q₁ ⊆ ·.biUnion id) ∧
+          i.2.1 ∈ A.powerset.filter (Q₂ ⊆ ·) ∧ i.2.2 ∈ A.powerset.filter (Q₃ ⊆ ·)),
+        red (pairHist (fun w w' => ∏ e ∈ i.1, edgeK f e w w') (paths M ℓ N i.2.1)
+          (paths M ℓ N i.2.2) (withBath ψ fun _ => 1)) := by
+    rw [sum_filter, sum_filter]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [Yterm, mem_filter, mem_powerset]
+    by_cases h1 : i.1 ⊆ edges L T <;> by_cases h2 : i.2.1 ⊆ A <;> by_cases h3 : i.2.2 ⊆ A <;>
+      by_cases h4 : Q₁ ⊆ i.1.biUnion id <;> by_cases h5 : Q₂ ⊆ i.2.1 <;>
+      by_cases h6 : Q₃ ⊆ i.2.2 <;> simp [h1, h2, h3, h4, h5, h6, A]
+  rw [hY, sum_triple]
+  have hc : ∀ (Q : Finset (Fin T × Slot L)), corrPaths M ℓ N Q =
+      fun rs => ∑ Φ ∈ A.powerset.filter (Q ⊆ ·), paths M ℓ N Φ rs := fun Q => by
+    funext rs
+    rw [corrPaths, Matrix.mul_sum]
+    rfl
+  have hk : ∀ w w' : FreeMonoid (Letter L T),
+      w.toList.map letterPer = canon (fun t : Fin T => t) →
+      w'.toList.map letterPer = canon (fun t : Fin T => t) →
+      coverKernel f Q₁ w w' * vacKernel (letterCoupling (restrictTo f Q₁)) w w' =
+        ∑ S ∈ (edges L T).powerset.filter (Q₁ ⊆ ·.biUnion id), ∏ e ∈ S, edgeK f e w w' :=
+    fun w w' hw hw' => (sum_cover_eq f Q₁ hw hw').symm
+  rw [pairHist_congr (fun rs => msupp_corrPaths M ℓ N Q₂ rs)
+    (fun rs => msupp_corrPaths M ℓ N Q₃ rs) hk, pairHist_kernel_sum, hc, hc]
+  simp only [pairHist_sum_left, pairHist_sum_right, red_sum]
+  exact sum_congr rfl fun S _ => sum_comm
+
 end LocalDecoder.Sweep.Circuit
