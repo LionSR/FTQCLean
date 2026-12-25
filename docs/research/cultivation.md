@@ -350,12 +350,36 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 * No statement of a bounded number of verifications at every distance was found in a search of
   arXiv on 24 December 2026. This is not a proof of novelty.
 
+## The planar check of `M`: proved and open
+
+Proved (Lean, no axiom beyond the standard three):
+
+* `VerifiedCat.octagon_local_cultivation`, `VerifiedCat.octagon_local_cultivation_few`: every gate
+  between neighbours of the square grid, fault distance `2 k + 1` with `8` rounds in each face
+  check and `2 k + 1` rounds in the check of `M`.
+* `VerifiedCat.octagon_round_accept`: acceptance with certainty without faults, at least `∏ c_i`
+  with noise.
+* `VerifiedCat.comb_cut`: in the charge sense, the comb check of `M` alone has fault distance at
+  most `R + 1`.
+* `VerifiedCat.comb_cut_detected`: that error flips the `Z` check of the square `(1, 0)`.
+* `VerifiedCat.cut_harmless`, `VerifiedCat.tree_cut_harmless`: every cut of a check of `M` grown
+  along a tree, with its masks, is harmless alone, at the level of the projection onto the code.
+* `VerifiedCat.cut_data_harmless`: a cut `P` with operators on `W` is harmless if `|W ∪ P| < d` or
+  `|W ∪ Pᶜ| < d`.
+
+Numerical only (`docs/research/cultivation-scripts/`): in an effective model of one check of `M` on
+the path comb, the least number of faults for a harmful run is `d` for `k = 1, 2` and
+`R = 1, 2, 3`; a cat on a grid does not escape the charge-sense bound (`O(R √d)`).
+
+Open: whether the path comb, or any planar check of `M`, keeps fault distance `2 k + 1` with a
+number of rounds independent of `k`. A proof needs charges of the form "few data qubits times
+factors of `M`" and a bound on the cost of undoing the syndrome of a cut.
+
 ## Not proved
 
 * Fewer than `d` rounds on the final code after a gradual growth.
 * The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
-* No layout on a square grid. The parities are between qubits of a common generator, so they are
-  local when the code is.
+* With constant rounds in the check of `M`, the planar layout (see the previous section).
 * With two or more logical qubits the argument fails: two separate blocks have a piece each.
 
 ## Theorem 1 of arXiv:2611.24852

@@ -18,6 +18,11 @@ the flip. With these `R + 1` faults the check applies `U X U†` to the data qub
 (`VerifiedCat.comb_cut`): on an eigenvector of `M` it leaves `U X U†` on the data qubits off the
 row `0`, a nonempty proper set.
 
+The bound concerns the check of `M` alone, in the sense of the charges. At the level of the
+projection onto the code this error is harmless: it flips the `Z` check of the square `(1, 0)`
+(`VerifiedCat.comb_cut_detected`), and every cut of a tree with its masks leaves a multiple of the
+magic state (`VerifiedCat.tree_cut_harmless`).
+
 ## Main statements
 
 * `VerifiedCat.comb_cut`.
