@@ -1429,8 +1429,12 @@ and none of this has been refereed.
   `t = ⌊(δ−1)/2⌋`), Quantum/Code/Qudit/{Step,Chain,Cert}, 1068 lines, one kernel certificate at
   `c₀ = 24` (67 s) transferred to every `c ≥ 24` by monotonicity, using a sharper closed-form
   pairing bound (§10 of the note, margins 0.0087 / 0.0027; §10 refereed correct, margins and
-  interval coverage recomputed independently); not covered: `d = 3, 4`, `K = 1` (`qhb_qudit_q34.md`: `d = 4` looks feasible with a
-  per-target neighbour-sum pairing, margin 0.022 numerically; `d = 3` is blocked by the length
+  interval coverage recomputed independently). **Extended to `d = 4`**:
+  `QCode.quditHammingBound_four` (and `_four'` for any distance), every `d ≥ 4`, via Lemma 3 with
+  `β = 3`, a per-target neighbour-sum pairing (`QuditStep.N_le_nb`) and a certificate at `c = 15`
+  with per-cell bounds (Qudit/Cert4, 622 lines; 7 kernel chunks, 31 s; float margins 0.020 and
+  0.043; about 900 lines with the generalized Lloyd, chain and step lemmas; not yet refereed).
+  Not covered: `d = 3`, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
   conditionally**:

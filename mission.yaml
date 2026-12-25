@@ -61,7 +61,7 @@ tasks:
       t from one closed-form shadow certificate per t (QCode.six_mul_sub_one_le_card_of_distGE, and the even distances
       in QCode.six_mul_add_four_le_card_of_distGE_even). No written proof of Theorem 15 for impure codes was found
       (docs/paper-gaps/rains99_thm15_impure.md). Open: the structural (even-subcode) part of the "Moreover" of Theorem 15, and the bound
-      for local dimension q = 3, 4 (arXiv:2606.22538); q ≥ 5 is proved (QCode.quditHammingBound).
+      for local dimension q = 3 (arXiv:2606.22538); q ≥ 4 is proved (QCode.quditHammingBound_four).
       Done when: Lean proves Theorem 1 for every n and d.
     why: Settles whether degenerate codes can beat the quantum Hamming bound, for qubits.
     adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.
