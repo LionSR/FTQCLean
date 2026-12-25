@@ -6,6 +6,8 @@ Date: 2026-12-25. A proof on paper, one author, **no second reader, not in Lean*
 
 F. Pastawski, L. Clemente and J. I. Cirac, arXiv:1010.2901, wrote down a local master equation for the 4D toric code, with "a Toom like rule introduced by Ahn", and found numerically a critical rate of the noise. N. Drechsler, Y. Oreg and D. Aharonov, arXiv:2610.05589, Section 1.4.1: "Proving memory in the asynchronous setting for this model is an open problem".
 
+*What is claimed, in one line:* Section 3.1 for the generator, Section 3.3 for the comparison, Section 8 for the limits.
+
 ## 2. Earlier work, and why it does not settle the question
 
 * **L. Gray (1999), "Toom's stability theorem in continuous time".** *Not read; no copy is accessible from here.* According to Swart, Szabó and Toninelli (arXiv:2202.10999, Section 1), Gray "proved a stability theorem for monotone interacting particle systems", and "has given convincing arguments that show that the addition of the identity map can make eroders unstable and conversely, make non-eroders stable" (Examples 18.3.5 and 18.3.6). According to P. Gács (arXiv:2306.13226, Section 5) he "gave a sufficient condition, and proved […] that transition rates corresponding to the Toom rule with a small noise in continuous time are non-ergodic".
@@ -26,10 +28,66 @@ Let `d ≥ 3`, `(ℤ/L)^d`, qubits on 2-faces, checks on edges. The face `(v; i,
 
 **Theorem.** There are constants `p₀, c, C > 0` and `L₀` that depend only on `d`, **not on `q`**, such that for `p ≤ p₀ q`, `L ≥ L₀` and every `T ≥ 1` some decoder fails after `T/q` steps with probability at most `C T L^d e^(-cL)`.
 
-**Corollary (master equation).** Let every face have a Poisson clock of rate 1 for the correction, and let errors occur on each qubit at the rate `γ ≤ p₀`. The same bound holds at the time `T`. *Proof.* For fixed `L` this is a Markov chain on a finite set, and the chain of small steps with `q = δ`, `p = γ δ` converges to it as `δ → 0`. The bound does not depend on `δ`. ∎
+### 3.1 The generator
 
-**Corollary (4D toric code).** For `d = 4` let the generator have the jumps `X_f` or `Z_f` at a small rate on every face, and for every face and each sector the jump "flip `f` if both forward checks are violated", on the dual lattice for the second sector. It is local and depends neither on time nor on the place. The logical state is recovered after a time `T` up to an error of `C T L^4 e^(-cL)`.
-*Proof.* Start with a code state. The syndrome is a function of the Pauli error, so the state is a mixture `∑ P(E) E ρ E†`, where `E` follows the two classical chains. Each sector fails with at most this probability, also if the errors of the two sectors are correlated. ∎
+Write `D[A](ρ) = A ρ A† - ½ {A† A, ρ}`. Let `d = 4`, qubits on the faces `f = (v; i, j)` of `(ℤ/L)^4`. Let `E_e` be the edge checks and `C_c` the cube checks, with values `±1`, and
+
+`P_f = ¼ (1 - E_(v,i)) (1 - E_(v,j))`, `Q_f = ¼ (1 - C) (1 - C')`,
+
+where `C, C'` are the two cube checks that correspond to the forward edges of `f` on the dual lattice. The generator is
+
+`𝓛(ρ) = ∑_f D[Z_f P_f](ρ) + ∑_f D[X_f Q_f](ρ) + ∑_f ∑_{A = X,Y,Z} γ_(f,A) D[A_f](ρ)`,
+
+with constant rates `γ_(f,A) ≥ 0`. (Edge checks see `Z` errors in this convention.) The correction rate 1 is the unit of time. Put `γ = max_f max(γ_(f,Z) + γ_(f,Y), γ_(f,X) + γ_(f,Y))`. A stabilizer Hamiltonian may be added; it does not act on the states below.
+
+**Theorem (master equation).** There are `γ₀, c, C > 0` and `L₀` that are absolute constants, such that for `γ ≤ γ₀`, `L ≥ L₀`, `T ≥ 1`, every code state `ρ` of all six logical qubits, also entangled with a reference, and one fixed decoder `𝓡` that measures all checks and applies a Pauli correction:
+
+`𝓡(e^(t𝓛) ρ)` has fidelity at least `1 - C T L^4 e^(-cL)` with `ρ`, for every `t ≤ T`.
+
+*Proof.*
+
+1. *Reduction to classical chains.* A Pauli error `A` maps a code state to an eigenvector of all checks. So `Z_f P_f` maps `A ρ A†` either to 0 or to `(Z_f A) ρ (Z_f A)†`, according to the syndrome of `A`. Hence `e^(t𝓛) ρ = ∑_A P_t(A) A ρ A†`, where `P_t` is the law at the time `t` of a Markov chain on Pauli errors modulo phases. Its `Z` part jumps as in Section 3 with rate 1 for each face with two marked forward edges, and by noise at the rate `γ_(f,Z) + γ_(f,Y)`.
+   The rates of the `Z` part do not depend on the `X` part, and conversely. So each part is itself a Markov chain. The two parts may be correlated, by the `Y` errors.
+2. *Small steps.* Fix `L`. The chain of the `Z` part has a finite state space and a generator `G`. For `δ ≤ ½` let `M_δ` be the transition matrix of the small steps of Section 3 with `q = δ` and independent errors, on the face `f` with probability `δ (γ_(f,Z) + γ_(f,Y))`. A step with exactly one event has the probability `δ · (rate) + O(δ²)`, and two events have the probability `O(δ²)`. So `M_δ = 1 + δ G + O(δ²)`, and `M_δ^⌊t/δ⌋ → e^(tG)` as `δ → 0`.
+   The errors have the rate `p ≤ γ δ = γ q`, so the theorem of Section 3 applies for `γ ≤ p₀`, with a bound that does not contain `δ`. The set of failures does not depend on `δ` either, since the decoder is fixed. So the bound holds in the limit. (`L` is fixed while `δ → 0`; no uniformity in `L` is used.)
+3. *Both sectors.* The second sector is the first one on the dual lattice. The state is recovered exactly if neither sector fails, with probability at least 1 minus the sum of the two failure probabilities. This needs no independence. ∎
+
+### 3.2 A larger class: small jumps that depend on the state, and unequal rates
+
+The proof uses the clocks only in two ways: a face that is *alone* acts for certain, and the number of actions is not too large. So the following is covered, with constants that depend also on `κ`:
+
+* **Rates of the correction** `κ_f(t)` between `1` and `κ`, which may depend on place, time and state. Realize them by a clock of rate 1 that always acts, and a second clock of rate `κ - 1` that acts with a probability depending on the state. In Lemma B "alone" means: the first clock rings, and no other clock at the corner.
+* **Additional jumps** `A_f f_(f,A)` with a Pauli operator `A_f` and any function `f_(f,A)` of the syndrome, at a rate of at most `γ₀`, in any state and at any time. *Proof.* Take a Poisson clock of rate `γ₀` that is independent of all others, and accept a ring with a probability that depends on the present state. The errors are a subset of the rings, and only "no ring near" is used for good cubes.
+  This includes **wrong readings of the syndrome** inside a jump, if they lead to a wrong flip at a small rate; missed corrections are covered by the first item if every correction still acts at a rate of at least a constant.
+
+The classical chains are then not closed for each sector, but the joint chain is dominated in the same way. This subsection is newer than the rest and is a remark; it has to be checked with the same care.
+
+### 3.3 Comparison with the two papers
+
+**Pastawski, Clemente, Cirac, arXiv:1010.2901.** The equations (1), (2), (36)–(38):
+
+| Their text | Here |
+|---|---|
+| (36): `ρ̇ = 𝓛ρ = Γ 𝓛_4DToom ρ + Γ 𝓛_dep ρ` (two different rates; the typesetting in our copy does not separate the symbols) | correction rate 1, noise `γ` |
+| (37), (38): jumps `L^Z = Z_(v,p) P^X_(v,p)`, `L^X = X_(v,p) P^Z_(v,p)`, one for each qubit and sector, all with the same rate | the same |
+| (33): `P^X_(v,p) = ¼ (1 - E_(v,e₁)) (1 - E_(v,e₂))` for `p = e₁ + e₂` | the same `P_f` |
+| the second sector "analogously", with "both its lower side X cube stabilizers" | `Q_f`; the paper does not write the two cubes out, and we take them by duality. Both orientations are covered by a reflection of this sector |
+| (2): `Γ 𝓛_dep = Γ ∑_n (½ 1_n ⊗ tr_n ρ - ρ)` | `γ_X = γ_Y = γ_Z = Γ_noise/4`, so `γ = Γ_noise/2` |
+| logical observables "error corrected" with one sweep of the same rule in a fixed order | **different decoder** |
+| claim: "strongly support the existence of a critical error rate Γ* ≈ 0.004 × Γ […] below which, the lifetime of the encoded information increases exponentially with the lattice size" | proved, if the proof is right, for some rate, with our decoder. The value `0.004` and the behaviour above it are not touched |
+
+**Drechsler, Oreg, Aharonov, arXiv:2610.05589.** Their question in Section 1.8: "whether autonomous quantum memories in the time-independent asynchronous setting, namely, without any periodicity, exist"; "no fully autonomous quantum memory, i.e., one that uses a time-independent local TI Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)". In Section 1.4.1, on the 4D Toom rule: "Proving memory in the asynchronous setting for this model is an open problem".
+
+| Their definition | Here |
+|---|---|
+| Definition 2.24, correction Lindbladian: jumps `Z_i f`, `X_i f` with syndrome functions `f` in the algebra of the same sector | `Z_f P_f`, `X_f Q_f`; yes |
+| Definition 2.23, local; time-independent; translation-invariant | yes; every jump acts on one face and two checks of 6 qubits |
+| Definition 2.25, Pauli noise with constant rates, `η = max γ_(P,i)` | yes, `γ ≤ 2η` |
+| Definition 2.20, `ε`-memory on `[0, t]`: the worst-case fidelity after decoding is at least `1 - ε` at every readout time | yes, `ε = C T L^4 e^(-cL)` |
+| their Theorem 1 deduces this from the two classical chains | not needed; step 1 above is the special case |
+| the 4D Toom predicate, Definition 6.2: both "positively oriented boundary edges" | the same rule, up to the orientation |
+
+*Conclusion.* The theorem answers the question as it is posed for this model: Pauli noise, a generator that is local, independent of time and place, and not in thermal equilibrium. It does not answer their two other questions: a general converter from discrete to continuous time, and stability under arbitrary local perturbations of the generator (coherent terms). The decoder at the end is global, as in both papers.
 
 ## 4. Going back in time
 
@@ -115,18 +173,61 @@ The script has no noise and does not test Sections 5 and 6.
 
 ## 8. What is not proved
 
-* The isotropic rule of Dennis, Kitaev, Landahl and Preskill.
-* Noise that depends on the clocks, coherent noise, and small changes of the correction rates or jumps. Faulty syndrome readings in the jumps are not covered; a jump at a wrong place at a small rate is an error on one face, so if it is independent of the clocks it is inside the theorem.
-* Preparation of the code state and a local readout.
-* Reasonable constants. They will be extremely small, against `0.004` in the simulation of arXiv:1010.2901.
-* The decoder of arXiv:1010.2901. The jumps are the same: their Appendix D flips a qubit "if both its neighboring lower side Z edge stabilizers are not satisfied", and in the other sector if both lower cube stabilizers are not satisfied, each face on its own. (For the cubes the orientation has to be compared; both orientations are covered by a reflection.) But they read the memory with one sweep of the same rule through the lattice, in a fixed order, and we use the decoder of Section 6.
+*Noise.*
 
-## 9. A classical by-product (sketch)
+* **Coherent errors and non-Pauli noise**, for example amplitude damping or small unitary terms. The noise has to consist of Pauli jumps, possibly with rates that depend on the syndrome (3.2).
+* **Noise with memory.** In the theorem for small steps the errors may be correlated in space and time as long as they are local stochastic, but they must be **independent of the clocks** (or accepted from independent candidates, 3.2). Local stochastic errors chosen with knowledge of the clocks are not covered. In the master equation the noise is Markovian.
+* **Errors on many qubits at once**, with one jump. Jumps on a bounded number of neighbouring qubits should be fine, with other constants; not written out.
+* **Loss, leakage, and permanently broken qubits or checks.** A face whose correction never acts violates the condition on the rates.
 
-J. M. Swart, R. Szabó and C. Toninelli, arXiv:2501.09660, Section 1.5: the automaton on `ℤ²` that applies `x(0) ∨ (x(0,1) ∧ x(1,0))` with probability `r` and the identity otherwise, with noise of rate `p`. "It is natural to conjecture that [it] is stable for all r > 0 and that p_c(r) ∼ c r as r → 0 for some c > 0. Our methods allow us to confirm the first conjecture, but we stop short of proving the second one"; their Theorem 5 needs `p ≤ c r²`.
+*Implementation.*
 
-The argument of Sections 4 and 5 should give **`p_c(r) ≥ c r`**, so the lower half of the second conjecture. Follow the zeros back in time. Without noise a zero was always there before, so the functions `-x_1` and `-x_2` have no loss, and a trace that stays never moves. Whenever the first map acts at `x`, one of `x + (1,0)`, `x + (0,1)` was zero, and `x_1 + x_2` improves by 1.
-The waiting times are geometric with the parameter `r`. So blocks of `Δ/r` steps and cubes of side `c Δ` give constants without `r`. We have not written this out, and we do not know if it is new, since Gray's paper was not read.
+* **Circuit noise.** A jump is one elementary event. How it is made with ancillas, how long this takes and which errors it causes on several qubits is not considered.
+* **Measurement errors** occur only in the form of 3.2, as wrong or missed jumps. The final syndrome is exact.
+* The code is four-dimensional. An arrangement in three dimensions has long connections.
+
+*The task.*
+
+* **A memory only**: no preparation of the code state, no logical gates.
+* **The readout** needs a global classical decoder. That a long time without noise, or the sweep of arXiv:1010.2901, works as a decoder is not proved.
+* The bound is for fixed `t ≤ T`. It does not say that the decoded class is constant during the whole interval if one looks at every moment.
+* No statement for `γ > γ₀`, and no phase transition.
+
+*Rules.*
+
+* The isotropic rule of Dennis, Kitaev, Landahl and Preskill, and rules with changing directions.
+* Clocks at vertices instead of faces, and the sweep rule: probably the same proof, not written out.
+* Dimension `d` with qubits on cells of other dimensions.
+
+*Constants.* They will be extremely small, against `0.004` in the simulation of arXiv:1010.2901.
+
+## 9. A classical by-product: cooperative branching with the identity map
+
+**The statement in print.** J. M. Swart, R. Szabó, C. Toninelli, arXiv:2501.09660, Section 1.5. On `ℤ²` in discrete time, with states 0 and 1, every site at every step independently
+
+* becomes 0 with probability `p` (noise);
+* otherwise applies `φ_coop(x) = x(0) ∨ (x(0,1) ∧ x(1,0))` with probability `r`, and keeps its state with probability `1 - r`.
+
+`ρ(p, r)` is the density of ones in the maximal trajectory, `p_c(r)` the critical noise parameter. "In view of this, it is natural to conjecture that the cellular automaton defined by φ_coop and φ_id is stable for all r > 0 and that p_c(r) ∼ c r as r → 0 for some c > 0. Our methods allow us to confirm the first conjecture, but we stop short of proving the second one." Their Theorem 5(ii): `ρ(p, r) → 1` if `p → 0`, `r → 0` with `p ≤ c r²`. They call this "suboptimal".
+
+**Proposition.** There is a constant `c > 0` such that for all `0 < r ≤ 1`
+
+`c r ≤ p_c(r) ≤ r/(1 + r)`,
+
+and `ρ(p, r) → 1` as `p/r → 0`, uniformly in `r`. So `p_c(r)` is of the order `r`. **This is weaker than `p_c(r) ∼ c r`**, which says that `p_c(r)/r` converges; that is not proved here.
+
+*Upper bound.* Suppose the site `x` has a one at the time `t`. Then there was no noise at `(x, t)`. If the site kept its state, `x` had a one at `t - 1`. If `φ_coop` was applied, `x` or `x + (1,0)` had a one at `t - 1`. So there is a path of ones back to the start. The expected number of such paths of length `n` is `((1-p)(1-r) + 2(1-p) r)^n = ((1-p)(1+r))^n`, which tends to 0 if `p > r/(1+r)`. Then `ρ(p, r) = 0`.
+
+*Lower bound.* Start with ones everywhere at the time 0; it suffices to bound the probability of a zero at one site and time, uniformly in the time. Follow a zero at `(x, t)` back in a region without noise.
+
+* `x` was zero at all earlier times, since without noise a one stays. So the functions `-x_1` and `-x_2` have an excuse without loss and without displacement.
+* At the last step before `t` where `φ_coop` was applied at `x`, one of `x + (1,0)`, `x + (0,1)` was zero. Go there; `x_1 + x_2` grows by 1.
+
+A block has `N = ⌈Δ/r⌉` steps. The second trace has at most `2^g` courses with `g` moves. Its sites are different, so the waiting times are independent and geometric with the parameter `r`. As in Lemma C, it reaches the start of the block with less than `g = ⌊c₁ Δ⌋` moves with probability at most `C e^(-c₂ Δ)`. After `g` moves it stays where it is.
+Now take squares of side `s = ⌊g/4⌋`. A square is bad in a block if a slow trace starts in it, or if there is noise at a distance of at most `2g`. A square that has a zero at the end of a block and is not bad has excuses: for `-⌊x_1/s⌋` and `-⌊x_2/s⌋` itself, and for `⌊x_1/s⌋ + ⌊x_2/s⌋` a square with a zero where this sum is larger by more than `g/s - 2 ≥ 2`. The displacement is at most 6 squares. The three functions have the sum 0.
+Bad squares are local stochastic (Section 5) with a rate `η ≤ C (Δ² e^(-c₂Δ))^(1/C') + C (Δ² N p)^(1/C')`, and `N p ≤ 2Δ p/r` for `Δ ≥ 1`. By `System.reg_cluster` a zero gives a closed walk through its square with `ν ≥ 1` different bad squares and a length of at most `α (ν - 1)`. So its probability at the end of a block is at most `∑_ν (C'' η)^ν`, which is small if first `Δ` is large and then `p/r` small. Every time is the end of a block if the first block is shorter; the start has no zeros. All constants are independent of `r`. ∎
+
+*Status.* Two steps are only as good as Sections 4 and 5, which are with a referee. **Novelty is open**: the authors write that one "may try to apply the (highly nontrivial) methods of [Gra99]", and Gray proved stability in the continuous-time limit. We have not read Gray, and did not search for later work beyond one query. `p_c` is used as in the paper: below it `ρ > 0`.
 
 ## 10. Weak points for a referee
 
