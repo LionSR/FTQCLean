@@ -165,6 +165,16 @@ theorem unitClass_eq_zero_of_syndromeQ (hZ : C.ZDistGE 3) {i : ι}
   simp only [unitClass, syndromeQ_mk, Submodule.Quotient.mk_eq_zero] at h ⊢
   exact hZ _ h (lt_of_le_of_lt (hammingNorm_single_le i _) (by norm_num))
 
+/-- The nonzero classes of single-qubit `Z` errors have distinct nonzero syndromes. -/
+theorem syndromeQ_unitClasses (hZ : C.ZDistGE 3) :
+    Set.InjOn C.syndromeQ (C.unitClasses : Set _) ∧ ∀ u ∈ C.unitClasses, C.syndromeQ u ≠ 0 := by
+  refine ⟨(C.syndromeQ_injOn hZ).mono fun u hu => ?_, fun u hu => ?_⟩
+  · simp only [unitClasses, coe_erase, coe_image, coe_univ, Set.image_univ] at hu
+    exact hu.1
+  · simp only [unitClasses, mem_erase, mem_image, mem_univ, true_and] at hu
+    obtain ⟨hu0, i, rfl⟩ := hu
+    exact fun h => hu0 (C.unitClass_eq_zero_of_syndromeQ hZ h)
+
 theorem card_unitClasses_le (hZ : C.ZDistGE 3) :
     #C.unitClasses + 1 ≤ 2 ^ finrank F2 C.C_X := by
   classical
@@ -172,16 +182,9 @@ theorem card_unitClasses_le (hZ : C.ZDistGE 3) :
   let _ : Fintype P := Fintype.ofFinite P
   have hcard : Fintype.card P = 2 ^ finrank F2 C.C_X := by
     rw [Module.card_eq_pow_finrank (K := F2), ZMod.card, finrank_quotient_C_X_dual]
-  have hmaps : ∀ u ∈ C.unitClasses, C.syndromeQ u ∈ (univ : Finset P).erase 0 := by
-    intro u hu
-    simp only [unitClasses, mem_erase, mem_image, mem_univ, true_and] at hu
-    obtain ⟨hu0, i, rfl⟩ := hu
-    exact mem_erase.2 ⟨fun h => hu0 (C.unitClass_eq_zero_of_syndromeQ hZ h), mem_univ _⟩
-  have hinj : Set.InjOn C.syndromeQ (C.unitClasses : Set _) := by
-    refine (C.syndromeQ_injOn hZ).mono fun u hu => ?_
-    simp only [unitClasses, coe_erase, coe_image, coe_univ, Set.image_univ] at hu
-    exact hu.1
-  have h := card_le_card_of_injOn _ hmaps hinj
+  have h := card_le_card_of_injOn (t := (univ : Finset P).erase 0) C.syndromeQ
+    (fun u hu => mem_erase.2 ⟨(C.syndromeQ_unitClasses hZ).2 u hu, mem_univ _⟩)
+    (C.syndromeQ_unitClasses hZ).1
   rw [card_erase_of_mem (mem_univ _), card_univ, hcard] at h
   have : 1 ≤ 2 ^ finrank F2 C.C_X := Nat.one_le_two_pow
   omega
@@ -262,16 +265,11 @@ theorem nine_le_card_of_finrank_C_X_eq_two (hX : C.XDistGE 3) (hZ : C.ZDistGE 3)
   have hPdim : finrank F2 P = 2 := by rw [finrank_quotient_C_X_dual, ha]
   have hcardP : Fintype.card P = 4 := by
     rw [Module.card_eq_pow_finrank (K := F2), ZMod.card, hPdim]; norm_num
-  have hinj : Set.InjOn C.syndromeQ (C.unitClasses : Set _) := by
-    refine (C.syndromeQ_injOn hZ).mono fun u hu => ?_
-    simp only [unitClasses, coe_erase, coe_image, coe_univ, Set.image_univ] at hu
-    exact hu.1
+  obtain ⟨hinj, hne⟩ := C.syndromeQ_unitClasses hZ
   have himg : C.unitClasses.image C.syndromeQ = (univ : Finset P).erase 0 := by
     refine eq_of_subset_of_card_le (fun w hw => ?_) ?_
     · obtain ⟨u, hu, rfl⟩ := mem_image.1 hw
-      simp only [unitClasses, mem_erase, mem_image, mem_univ, true_and] at hu
-      obtain ⟨hu0, i, rfl⟩ := hu
-      exact mem_erase.2 ⟨fun h => hu0 (C.unitClass_eq_zero_of_syndromeQ hZ h), mem_univ _⟩
+      exact mem_erase.2 ⟨hne u hu, mem_univ _⟩
     · rw [card_image_of_injOn hinj, card_erase_of_mem (mem_univ _), card_univ, hcardP, hT]
   -- the sum of the three classes is a logical class
   set w := ∑ u ∈ C.unitClasses, u with hw
