@@ -959,8 +959,14 @@ and none of this has been refereed.
   family `O_{j+1} = O_j 0^{G_j} O_j` with alternating gap ratios `(0.26, 0.08)` has growth exponent
   `1.116` at infinite speed, its turning gaps sit inside the window that the finite-`v` time
   induction needs (margin `0.42` at every level `5..11`), and at `v ∈ {3,…,20}` and levels `7..10`
-  its decoding time equals the infinite-speed time exactly; a paper proof is being written, nothing
-  is proved yet. At finite speed `v` (Lake's Definition 3.1 exactly,
+  its decoding time equals the infinite-speed time exactly. Paper proof
+  (`docs/research/lake_window_proof.md`, reviewed twice by a second session): the speed-`∞` growth
+  and the finite-`v` phase induction for this family look sound for `v ≥ v₀ ≈ 95` (an earlier
+  `v₀ = 43` was withdrawn). The remaining gate is erosion from the fields reached from trivial
+  messages: the natural lemma "no double leak" is false (exhaustive counterexamples,
+  `docs/research/lake_nl.md`), and the gate reduces to a bound `XB` on ping-pong chains between
+  the two frontier anyons of an island, open (numerically lateness `≤ 1.2 W/(v−1)`). Nothing is
+  proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
   receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
