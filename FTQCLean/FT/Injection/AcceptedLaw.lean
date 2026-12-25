@@ -14,7 +14,7 @@ The output laws of the experiment of `Postselected.lean`, by the Born rule for t
   that the run is accepted, is `1 - 2 q` times the expectation of the Pauli operator on the corner
   qubit, where `q` is the probability of a logical flip given acceptance.
   `injectedExpectation_eq` is the case without postselection.
-* `acceptedFailRate_le`: `q ≤ (22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`.
+* `acceptedFailRate_le`: `q ≤ (6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)`.
 * `tvDist_postselectedInjectedLaw_le`: the law of the decoded logical operator, given acceptance, is
   within this bound of the noiseless law in total variation.
 
@@ -145,7 +145,7 @@ theorem acceptedFailRate_nonneg {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hm : 1 �
 
 /-- **The law of an accepted output** (circuit-level noise). For every input state of the injection
 experiment the law of the decoded logical operator, given that no check near the corner fires in the
-first two rounds, is within `(22 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)` of
+first two rounds, is within `(6.8 p + 2.1 · 10⁹ p² + 6 (T + 2) d ρ ^ d) / (1 - 231 r (r + 1) p)` of
 the law of the Pauli operator on the corner qubit, in total variation. -/
 theorem tvDist_postselectedInjectedLaw_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 3 ≤ m)
     {r : ℕ} (hr : 3 ≤ r) (hrp : 231 * (r * (r + 1)) * p < 1) {dec : Decoder (injProblem b m T)}
