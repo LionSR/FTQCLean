@@ -246,8 +246,9 @@ open ScaleWeights in
 /-- **The memory with a Gaussian bath whose couplings need not commute, at positive temperature**
 (`docs/research/noncommuting_bath_proof.md`, Theorem (paper), with `160` in place of `96`).
 
-For every `L ≥ 5000 · 128^19` there is one machine (that of `commuting_bath_dephasing_memory`,
-with at most `2 (log₂ L)²` bits for every site and latency at most `L`) such that the following
+For every `L ≥ 5000 · 128^19` there is one machine (`planeSweeper m` for the scale `m` of
+`exists_scale`, as in `field_kick_memory_scaled`, with at most `2 (log₂ L)²` bits for every site
+and latency at most `L`) such that the following
 holds for every number `T` of rounds. The noise period `k < 6` of the round `t` acts on the basis
 state `b` as `e^{-iθ(b)} W(∑_s z_s(b) f_(t,s))` (`ncPeriod`): Ising phases `θ` with couplings `Jc`
 and the Weyl operators of any Weyl system, with arbitrary couplings `f_l`, so that the Weyl
