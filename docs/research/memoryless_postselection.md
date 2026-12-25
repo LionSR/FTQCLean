@@ -322,3 +322,30 @@ This derivation is standard but not written out formally here.
 Sources: Aliferis, Gottesman and Preskill, quant-ph/0703264v2, §§3, 7, 8 (the role of
 multiplicative control, Lemma 6; the unprotected final decoding step); Knill and Laflamme,
 quant-ph/9604034 (the conditions used in (FD2)).
+
+## 8. Response to the preliminary referee notes on the sketch (G)
+
+* **(1) Junk weight and `β_r`.** This is the reason for the graded cone (§7). No uniform
+  `‖B_r‖ ≲ q^d` is claimed.
+  * Hypothesis (B) charges a bad block `η^{max(d−w−w', |w−w'|, 1)}`.
+  * The cone gives junk of weight `w` the amplitude `(8η)^w` (Lemma 1).
+  * The leakage norm `N` charges `(4η)^{w'}` for junk of weight `w'` to return (Lemma 3).
+  * Hence the exponents of Lemma 4: `d` for bad paths that end without junk or return to no
+    junk (the bulk term `M(8η)^d`). For junk that carries a logical error and survives to the
+    end of the unit, the exponent is `max(d − w', w') ≥ ⌈d/2⌉`, which is the end term
+    `(8η)^{⌈d/2⌉}`.
+  * Both terms are in the statement. The exponent `⌈d/2⌉` enters once, not `M` times.
+* **(2) Complete generating sets.** (S2) with `ρ < 1` needs the ideal "round" to reject every
+  nonzero syndrome, as §5 assumes ("measures a generating set of the stabilizer").
+  * For alternating `X`/`Z` rounds or partial schedules, a "round" in this proof is a *block* of
+    physical rounds in which every generator is measured.
+  * `n_r` is then the number of locations of the block, and the condition is
+    `n_block q ≤ 1/(132e)`.
+* **(3) Weights of propagated faults.** Hypothesis (FD) is stated with weights `w(s)` and a
+  distance `d` counted in faults: (FD1) says that `k` faults change the junk weight by at most
+  `k`, and (FD2) that fewer than `d − w − w'` faults act as a Knill–Laflamme scalar.
+  * With hook errors, define `w(s)` as the least number of faults that produce syndrome `s`, and
+    `d` as the fault distance of the round. Then (FD1) and (FD2) are the fault-distance
+    property, including hooks.
+  * The sentence in §5 deriving (FD) from the code distance applies only to rounds without hook
+    errors.
