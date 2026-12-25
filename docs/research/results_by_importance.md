@@ -145,6 +145,20 @@ and none of this has been refereed.
 
 ## B. Large improvements or new regimes
 
+6b. **A threshold for arbitrary (coherent) single-qubit noise and minimum-weight decoding of
+   stabilizer codes with local checks.** `ClusterGrowth.traceDistance_corrected_le_of_ball`: any
+   stabilizer code, any number of logical qubits, checks local for a metric with polynomial ball
+   growth; every qubit suffers an arbitrary channel, coherent allowed, at distance `p ≤ p₀` from the
+   identity; after ideal syndrome measurement and any minimum-weight correction the state, possibly
+   entangled with a reference, is within `2(exp(n (p/p₀)^(m+1)) − 1)` in trace distance of the
+   encoded state when the distance is at least `5m (log₂ m + 1)²`. `ClusterToric.toric_threshold`,
+   `ClusterRotation.toric_rotation_threshold`: the toric code, and coherent `Z` rotations with
+   angles below `exp(−145)/256`. Compared with Tamiya–Koashi (arXiv:2609.20708, Theorem 1:
+   coherent `Z` rotations, CSS LDPC codes, bounded `k`, maximum-likelihood recovery): arbitrary
+   channels, stabilizer codes, any `k` and a minimum-weight decoder, but only local checks, an
+   exponent `d / log² d` and a tiny constant; neither theorem contains the other. Not proved:
+   faulty syndrome measurement.
+
 7. **Cluster decoders cannot correct more than `O(log d)` errors on quantum LDPC codes, and need
    a topological hypothesis to do better.**
    `ClusterGrowth.QuantumLimit.limit`: CSS codes with checks of weight at most 5, qubits in at most

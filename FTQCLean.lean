@@ -1852,3 +1852,4 @@ import FTQCLean.FT.Lake.TwoDInf
 import FTQCLean.Quantum.BoundMagicQudit.Main
 import FTQCLean.FT.VerifiedCat.OctagonCutDetect
 import FTQCLean.FT.Lake.FiniteVTurn
+import FTQCLean.FT.ClusterRotation
