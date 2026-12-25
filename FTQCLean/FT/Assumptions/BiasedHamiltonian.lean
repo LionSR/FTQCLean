@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.Analysis.CStarAlgebra.Matrix
 
 /-!
 # Hamiltonian biased noise at a single location
@@ -110,6 +111,20 @@ theorem norm_exp_sub_exp_le {H K : 𝔸} (hH : IsSelfAdjoint H) (hK : IsSelfAdjo
   rw [norm_smul, norm_neg, Complex.norm_I, one_mul]
 
 end Duhamel
+
+section MatrixDuhamel
+
+open scoped Matrix.Norms.L2Operator
+
+/-- **Duhamel bound for Hamiltonians on a finite-dimensional space**, in the operator norm: for
+Hermitian matrices `H`, `K` and `T ≥ 0`, `‖exp(-i T (H + K)) - exp(-i T H)‖ ≤ T ‖K‖`. -/
+theorem norm_matrix_exp_sub_exp_le {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    {H K : Matrix ι ι ℂ} (hH : H.IsHermitian) (hK : K.IsHermitian) {T : ℝ} (hT : 0 ≤ T) :
+    ‖exp (T • ((-Complex.I) • (H + K))) - exp (T • ((-Complex.I) • H))‖ ≤ T * ‖K‖ := by
+  let : NormedAlgebra ℚ (Matrix ι ι ℂ) := .restrictScalars ℚ ℂ _
+  exact norm_exp_sub_exp_le hH hK hT
+
+end MatrixDuhamel
 
 section Block
 
