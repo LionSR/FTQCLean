@@ -75,7 +75,14 @@ single-qubit Pauli errors to a nontrivial logical operator violates at least $P+
 some time; \leanid{RGDecoder.Cubic.cubic_barrier_log}: more than $\log_{20}L-1$ for $L\ge 100$.
 \end{itemize}
 
-Theorems~2 and~3 of the source (the barrier and the weight bound for an isolated charge) are not
-formalized.
+Theorem~2 of the source follows from the same Lemma~2: if $(2\alpha+13)b^P+4\le\Lambda$,
+$2b^{P+1}+r\le\Lambda$ and $2b^{P+1}+2<R$, creating a non-neutral cluster of diameter $r$ with no
+other defect within $R$ passes through $P+2$ defects (\leanid{LogBarrier.Code.barrier_isolated};
+the source's ``minor modifications'' are this choice of scales). For the cubic code every single
+defect is charged (\leanid{RGDecoder.Cubic.not_neutral_single}), and isolating one at distance
+$R$ with $1000\le R\le L$ costs more than $\log_{20}R-2$ defects
+(\leanid{RGDecoder.Cubic.cubic_barrier_isolated_log}). The matching upper bound of the source's
+optimality section is \leanid{RGDecoder.Cubic.cubic_upper}, with $12n+4$ defects for $L=2^n$.
+Theorem~3 (the weight bound) is not formalized.
 
 \end{document}
