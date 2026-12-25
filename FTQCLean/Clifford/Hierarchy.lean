@@ -438,37 +438,30 @@ theorem mem_hierarchy_succ_iff_commutator {k : ℕ} {U : Matrix.unitaryGroup (ι
   cases k with
   | zero =>
     rw [mem_hierarchy_one_iff_conj_eq_or_neg]
+    -- the commutator is the scalar `c` exactly when conjugation multiplies `P` by `c`
+    have hcomm : ∀ (P : Pauli ι) (c : ℂ), ((U * Pauli.toUnitary P * U⁻¹ * (Pauli.toUnitary P)⁻¹ :
+        Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) = c • 1 ↔
+        (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P *
+          (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = c • Pauli.toMatrix P := by
+      intro P c
+      change ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
+          Matrix (ι → F2) (ι → F2) ℂ) *
+          (((Pauli.toUnitary P)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
+            Matrix (ι → F2) (ι → F2) ℂ) = c • 1 ↔ _
+      rw [coe_conj_toUnitary, coe_inv_unitary, Pauli.coe_toUnitary, conjTranspose_toMatrix]
+      refine ⟨fun h => ?_, fun h => ?_⟩
+      · have := congrArg (· * Pauli.toMatrix P) h
+        simpa only [Matrix.mul_assoc _ (Pauli.toMatrix P⁻¹), ← map_mul, inv_mul_cancel, map_one,
+          Matrix.mul_one, Matrix.smul_mul, Matrix.one_mul] using this
+      · rw [h, Matrix.smul_mul, ← map_mul, mul_inv_cancel, map_one]
     constructor
     · intro h P
       rcases h P with hP | hP
-      · refine ⟨1, ?_⟩
-        change ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-            Matrix (ι → F2) (ι → F2) ℂ) *
-            (((Pauli.toUnitary P)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-              Matrix (ι → F2) (ι → F2) ℂ) = 1 • 1
-        rw [coe_conj_toUnitary, hP, coe_inv_unitary, Pauli.coe_toUnitary, conjTranspose_toMatrix,
-          ← map_mul, mul_inv_cancel, map_one, one_smul]
-      · refine ⟨-1, ?_⟩
-        change ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-            Matrix (ι → F2) (ι → F2) ℂ) *
-            (((Pauli.toUnitary P)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-              Matrix (ι → F2) (ι → F2) ℂ) = (-1 : ℂ) • 1
-        rw [coe_conj_toUnitary, hP, coe_inv_unitary, Pauli.coe_toUnitary, Matrix.neg_mul,
-          conjTranspose_toMatrix, ← map_mul, mul_inv_cancel, map_one, neg_one_smul]
+      · exact ⟨1, (hcomm P 1).2 (by rw [hP, one_smul])⟩
+      · exact ⟨-1, (hcomm P (-1)).2 (by rw [hP, neg_one_smul])⟩
     · intro h P
       obtain ⟨c, hc⟩ := h P
-      have hconj : (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P *
-          (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = c • Pauli.toMatrix P := by
-        have hmul := congrArg (· * Pauli.toMatrix P) hc
-        change ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-            Matrix (ι → F2) (ι → F2) ℂ) *
-            (((Pauli.toUnitary P)⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-              Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P =
-            (c • (1 : Matrix (ι → F2) (ι → F2) ℂ)) * Pauli.toMatrix P at hmul
-        rw [coe_conj_toUnitary, coe_inv_unitary, Pauli.coe_toUnitary, Matrix.mul_assoc,
-          conjTranspose_toMatrix, ← map_mul, inv_mul_cancel, map_one, Matrix.mul_one,
-          Matrix.smul_mul, Matrix.one_mul] at hmul
-        exact hmul
+      have hconj := (hcomm P c).1 hc
       have hsq : (U : Matrix (ι → F2) (ι → F2) ℂ) * (Pauli.toMatrix P * Pauli.toMatrix P) *
           (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
           (c * c) • (Pauli.toMatrix P * Pauli.toMatrix P) := by
