@@ -26,6 +26,9 @@ the (A1B1)-(A2B2) splitting". That holds for the references-versus-gate split, n
 Our reading is that the text uses `1, 2` for reference/gate and `A, B` for the two qubits,
 while the formula uses the opposite convention.
 
+In short: eq. (1) makes `A_i` the reference of qubit `i`, while (a)–(c) and eq. (22) need `A1`,
+`B1` to be the two inputs.
+
 **Effect.** None on the definition of bi-entangling operations. Eq. (2) is the convex hull over
 all three pairings of the four parties, so the set does not depend on the labels.
 `FTQCLean/Clifford/NoisyGates/BiEntanglingCNOT.lean` uses the formula's labels and all three
