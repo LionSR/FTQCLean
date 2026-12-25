@@ -534,8 +534,66 @@ Suggested limits: 1150 added lines in all, a report after step 2 (limit 570) and
 
 **Go**, with (c) and the stop after step 2. The general register is useful beyond this theorem: `K` blocks would then need only frames and state vectors for `K` blocks. If step 2 shows that the instances do not elaborate well, (b) gives the same theorem with up to 1000 lines and without changes in the present files. If less than about 900 lines are available: no-go, and the line can stop at `cnot_circuit_threshold`.
 
+## Part 7. Toward a universal gate set
+
+**Status, 2026-12-25.** A plan, written in 30 minutes. Not refereed, nothing in Lean. The two propositions have short proofs here; the script `scripts/measurement_free_nogo_check.py` agrees with them on 3000 random cases each.
+
+**Result in short.** The third candidate, CNOT + H + magic states as input, is **not** universal without measurement (Proposition 1). What is missing is not a gate or a state but a *decision*: a logical operation that depends on the value of a decoded logical qubit. I recommend to prove the two propositions in Lean now (150–250 lines) and to decide after that about the large step.
+
+### 7.1 Clifford gates and magic states are not enough
+
+Here an operation without measurement is: add ancillas in any state `σ` (entangled or not, magic or not), apply a unitary `U`, discard all but the output, `E(ρ) = tr_anc U (ρ ⊗ σ) U†`.
+
+> **Proposition 1.** Let `U` be a Clifford unitary. For every Pauli operator `Q` of the output there are a Pauli operator `R` of the input and `λ` with `|λ| ≤ 1` such that `E*(Q) = λ R`. So for a `T` gate on one qubit `‖E* − T*‖ ≥ 1/√2`. For a random choice among such operations, independent of the state, still `‖E* − T*‖ ≥ 1 − 1/√2`.
+
+*Proof.* `U† (Q ⊗ 1) U = ± R ⊗ S` is a Pauli operator, and `E*(Q) = ± tr(S σ) R`. For `T` the image of `X` is `(X ± Y)/√2`. The norm of `aX + bY + cZ` with real coefficients is `√(a² + b² + c²)`, and a multiple of one Pauli operator misses at least one of the two coefficients `1/√2`. A mixture gives coefficients with `|a| + |b| + |c| ≤ 1`, and `(X ± Y)/√2` has the sum `√2`, so the distance is at least `(√2 − 1)/√2`. ∎
+
+- The norm is that of the maps on operators, for the Heisenberg picture. It is at most the diamond norm of `E − T` (without the factor `1/2`).
+- So 15-to-1 distillation and injection do not help by themselves: in the usual protocols the correction `S` depends on a measured logical value. Without measurement this is a controlled `S`, which is not a Clifford gate.
+- *Prior art.* The mechanism is known: R. Jozsa and M. Van den Nest, arXiv:1305.6190, on Clifford circuits without adaptive measurements. I have read only the abstract and search results, and I did not find Proposition 1 stated as a no-go for gates. I would call it folklore, not a new result.
+
+### 7.2 Going to six dimensions does not help by itself
+
+Three toric codes with qubits on 2-cells in 6D should have a `CCZ` of constant depth, `(−1)^(∫ a ∪ b ∪ c)`. The Hadamard gate then maps the code to another one, with qubits on 4-cells. In the coordinates in which this is a relabelling, all gates in sight (CNOT, `CZ`, `CCZ`) are a permutation of basis states with phases.
+
+> **Proposition 2.** Let `U` be a permutation of the basis states times a diagonal unitary. Then `E*(Z)` is diagonal, for every `σ`. So for a Hadamard gate `‖E* − H*‖ ≥ 1`.
+
+*Proof.* `U† (Z ⊗ 1) U` is diagonal, so its partial expectation in `σ` is diagonal. `H* Z = X` has no diagonal part, and the entry of `D − X` at `(0, 1)` is `−1`. ∎
+
+That the 6D code has exactly these gates is an expectation and is not worked out. Bombin, Chhajlany, Horodecki and Martin-Delgado, arXiv:0907.5228, claim a universal set of local operations with 6D colour codes in 7 dimensions; I have not checked which measurements they use.
+
+### 7.3 The three candidates
+
+| | Lines | Universal afterwards? |
+|---|---|---|
+| (a) `H_π` by duality, for two blocks. `ClockedCircuit` is there now, so only frames, causes, state vectors and the folded distance (3.3, 4) remain | 400–650 | No, still Clifford. **It is also not needed for universality:** with (b) a Hadamard gate can be teleported through an input state |
+| (b) `S` and `T` by injection, distillation and a *decision without measurement* | 4000–7000 | Yes |
+| (c) CNOT + `H` + magic states as input | 150–250 for the no-go | **No, false** by Proposition 1 |
+
+### 7.4 What (b) needs
+
+1. **A decision (the real gap).** The logical value of a block has to control physical gates on another block. The value is a parity over a membrane of about `L²` qubits. Computed by a bare circuit it is wrong with a probability that tends to `1/2`, since one fault is enough to flip it. A way that should work: copy every data qubit in the `Z` basis into a repetition code that is kept by Toom's rule; run a classical decoder and the parity as a circuit on these protected bits, with transversal gates; then use the protected result, one copy for each qubit, as the control of the logical correction. This is the classical computer of the usual scheme, made a part of the noisy circuit. The idea is standard. Estimate 2000–3500 lines: the classical memory with gates 600–1000 (Toom's rule in the plane is simpler than here), a decoder as a circuit with its proof 800–1500, the coupling to the blocks under Hamiltonian noise 600–1000.
+2. **Injection.** A physical state is grown to a block. A fault in a region of fixed size near the start is not corrected, so the logical state has an error of amplitude `C η`. 600–1000 lines.
+3. **Distillation with such errors.** The errors of different inputs are not independent, since the environment is common. `QRM15.protocol132Kraus_mulVec_of_local` covers it for one round: any two bad inputs, even entangled, do no harm. So one needs a bound on fault paths with three bad injections, which the expansion in fault sets gives in the form `(C η)³`. The recursion over many rounds is new work. 800–1500 lines.
+4. **Assembly**, with the universality theorem of `Universality.lean`. 600–1000 lines.
+
+*Risks.* Item 1 has the largest. A local layout of the decoder adds more. Item 3 brings a hierarchy back, of distillation rounds, though not in the storage. The estimates are guesses, and earlier ones of this kind were too low.
+
+### 7.5 What would be new relative to arXiv:2601.20818
+
+- **Propositions 1 and 2:** nothing about their scheme, which is universal and so must contain a decision of this kind. They say why the present scheme is not universal and what any extension has to contain. New is the formal proof, as far as the search shows.
+- **(a):** a transversal Hadamard gate without measurement in the topological code under Hamiltonian noise. Clifford only.
+- **(b):** *not* that universal computation without measurement is possible. They have it, in two dimensions, and there are other schemes without measurement: Butt et al., arXiv:2410.13568 (code switching); Veroni, Paler and Giudice, arXiv:2412.15187 (Bacon–Shor codes); Heußen, arXiv:2504.17509 (distillation); for these I read only search results. New would be what is new now: topological storage, a bound from a Hamiltonian, and the formal proof. So (b) is 4000–7000 lines for a universal version of a statement whose novelty is already there.
+
+### 7.6 Recommendation
+
+1. **Go: Propositions 1 and 2 in Lean, 150–250 lines, limit 300.** General statements, for any number of qubits and any ancilla state, with the two lower bounds. Low risk. They correct a natural expectation, and they are of use outside this line.
+2. **Then (a) only if a complete set of transversal gates is wanted for its own sake**, limit 700.
+3. **No go for (b) now.** If it is wanted, item 1 of 7.4 should first be written as a proof on paper and refereed. It is a result of its own: a decoded logical value as a control, without measurement, under Hamiltonian noise.
+
 ## Checks by computer
 
 - `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
 - `scripts/cnot_causes_check.py`: the causes of the faults of the reduced model with CNOT gates (5.2).
 - `scripts/toom_network_check.py`: Toom's rule with random additions between labels in every round (table in the proposal). It works at `p = 0.001`.
+- `scripts/measurement_free_nogo_check.py`: Propositions 1 and 2 on random circuits and random ancilla states (3000 each, 2 ancilla qubits, no mixtures).
