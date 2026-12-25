@@ -108,6 +108,21 @@ theorem card_pow_mul_card_filter_restrict {k : ℕ} {c : Fin k → K} (hc : c �
   rw [← card_filter_restrict_eq hc E y]
   congr 1
 
+/-- **Union bound over the messages**: if for every `c ≠ 0` the generator matrices with `R c G` are
+a fraction `B / A` of a number `N`, those with `R c G` for some `c ≠ 0` are at most `q^k B / A`. -/
+theorem mul_card_exists_le {k A B : ℕ} (R : (Fin k → K) → Matrix (Fin k) P K → Prop)
+    [∀ c, DecidablePred (R c)] (h : ∀ c ≠ 0, A * #{G | R c G} = B) :
+    A * #{G : Matrix (Fin k) P K | ∃ c, c ≠ 0 ∧ R c G} ≤ Fintype.card K ^ k * B := by
+  have hsub : ({G | ∃ c, c ≠ 0 ∧ R c G} : Finset (Matrix (Fin k) P K)) ⊆
+      (univ.erase 0).biUnion fun c => {G | R c G} := fun G hG => by
+    simpa using hG
+  calc A * #{G : Matrix (Fin k) P K | ∃ c, c ≠ 0 ∧ R c G}
+      ≤ A * ∑ c ∈ univ.erase (0 : Fin k → K), #{G : Matrix (Fin k) P K | R c G} :=
+        Nat.mul_le_mul_left _ ((card_le_card hsub).trans card_biUnion_le)
+    _ = #(univ.erase (0 : Fin k → K)) * B := by
+        rw [mul_sum, sum_congr rfl fun c hc => h c (ne_of_mem_erase hc), sum_const, smul_eq_mul]
+    _ ≤ Fintype.card K ^ k * B := Nat.mul_le_mul_right _ (card_erase_le.trans (by simp))
+
 /-- The generator matrices with a nonzero message vanishing on the unerased positions. -/
 def bad (k : ℕ) (E : P → Bool) : Finset (Matrix (Fin k) P K) :=
   {G | ∃ c : Fin k → K, c ≠ 0 ∧ ∀ p : {p // E p = false}, (c ᵥ* G) p = 0}
@@ -115,28 +130,8 @@ def bad (k : ℕ) (E : P → Bool) : Finset (Matrix (Fin k) P K) :=
 /-- **Union bound**: a fraction at most `q^{k - |S|}` of all generator matrices is bad. -/
 theorem card_pow_mul_card_bad_le (k : ℕ) (E : P → Bool) :
     Fintype.card K ^ Fintype.card {p // E p = false} * #(bad (K := K) k E) ≤
-      Fintype.card K ^ k * Fintype.card (Matrix (Fin k) P K) := by
-  have hsub : bad (K := K) k E ⊆ (univ.filter fun c : Fin k → K => c ≠ 0).biUnion fun c =>
-      ({G : Matrix (Fin k) P K | ∀ p : {p // E p = false}, (c ᵥ* G) p = 0} : Finset _) := by
-    intro G hG
-    simp only [bad, mem_filter, mem_univ, true_and] at hG
-    obtain ⟨c, hc, h⟩ := hG
-    simp only [mem_biUnion, mem_filter, mem_univ, true_and]
-    exact ⟨c, hc, h⟩
-  calc Fintype.card K ^ Fintype.card {p // E p = false} * #(bad (K := K) k E)
-      ≤ Fintype.card K ^ Fintype.card {p // E p = false} *
-          ∑ c ∈ univ.filter fun c : Fin k → K => c ≠ 0,
-            #({G : Matrix (Fin k) P K | ∀ p : {p // E p = false}, (c ᵥ* G) p = 0} :
-              Finset _) :=
-        Nat.mul_le_mul_left _ ((card_le_card hsub).trans card_biUnion_le)
-    _ = ∑ c ∈ univ.filter fun c : Fin k → K => c ≠ 0, Fintype.card (Matrix (Fin k) P K) := by
-        rw [mul_sum]
-        refine sum_congr rfl fun c hc => ?_
-        exact card_pow_mul_card_filter_restrict (mem_filter.1 hc).2 E
-    _ ≤ ∑ _c : Fin k → K, Fintype.card (Matrix (Fin k) P K) :=
-        sum_le_sum_of_subset (filter_subset _ _)
-    _ = Fintype.card K ^ k * Fintype.card (Matrix (Fin k) P K) := by
-        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, smul_eq_mul]
+      Fintype.card K ^ k * Fintype.card (Matrix (Fin k) P K) :=
+  mul_card_exists_le _ fun _ hc => card_pow_mul_card_filter_restrict hc E
 
 /-- A generator matrix that is not bad recovers every message from its unerased symbols. -/
 theorem injective_of_not_bad {k : ℕ} {E : P → Bool} {G : Matrix (Fin k) P K}

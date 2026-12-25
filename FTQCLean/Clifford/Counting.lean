@@ -427,6 +427,31 @@ theorem card_orthogonal_diff (hB : B.Nondegenerate) {W : Submodule K V}
   rw [h1, h2] at h
   omega
 
+omit [Field K] [Finite K] [AddCommGroup V] [Module K V] [FiniteDimensional K V] in
+/-- Double counting of the pairs `(W, u)` with `P W`, `Q W u` and `u ≠ 0`: every such `W` has `r`
+partners, every `u ≠ 0` has `C`. -/
+theorem card_sub_one_mul_eq {X : Type*} [Finite X] [Finite V] [Zero V] {P : X → Prop}
+    {Q : X → V → Prop} {C r : ℕ} (h0 : ∀ W, ¬Q W 0) (hr : ∀ W, P W → Nat.card {u // Q W u} = r)
+    (hC : ∀ u ≠ 0, Nat.card {W // P W ∧ Q W u} = C) :
+    (Nat.card V - 1) * C = Nat.card {W // P W} * r := by
+  classical
+  let _ := Fintype.ofFinite V
+  let _ := Fintype.ofFinite X
+  have h := card_mul_eq_card_mul (s := univ.filter P) (t := univ.erase (0 : V)) Q (m := r) (n := C)
+    (fun W hW => by
+      rw [← hr W (mem_filter.1 hW).2, Nat.card_eq_fintype_card, Fintype.card_subtype]
+      congr 1
+      ext u
+      simp only [mem_bipartiteAbove, mem_erase, mem_filter, mem_univ, true_and, and_true,
+        and_iff_right_iff_imp]
+      rintro hu rfl
+      exact h0 W hu)
+    (fun u hu => by
+      rw [← hC u (ne_of_mem_erase hu), Nat.card_eq_fintype_card, Fintype.card_subtype,
+        bipartiteBelow, filter_filter])
+  rw [card_erase_of_mem (mem_univ _), card_univ] at h
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype, h]
+
 /-- Double counting of the pairs `(W, u)` of an isotropic subspace `W` of dimension `k` and a
 vector `u` of `W^⊥` outside `W`: with `C` the number of such `W` for a fixed nonzero `u`,
 `(q^N - 1) C = I_k (q^(N - k) - q^k)` (Gottesman, eq. (7.3), p. 110, for `q = 2`,
@@ -437,41 +462,13 @@ theorem card_sub_one_mul_card_orthogonal (hB : B.Nondegenerate) (hA : B.IsAlt) {
         B.IsTotallyIsotropic W ∧ finrank K W = k ∧ v ∈ B.orthogonal W ∧ v ∉ W} =
       Nat.card {W : Submodule K V // B.IsTotallyIsotropic W ∧ finrank K W = k} *
         (Nat.card K ^ (finrank K V - k) - Nat.card K ^ k) := by
-  classical
   have : Finite V := Module.finite_of_finite K
   have : Finite (Submodule K V) := Finite.of_injective _ SetLike.coe_injective
-  let _ : Fintype V := Fintype.ofFinite V
-  let _ : Fintype (Submodule K V) := Fintype.ofFinite _
-  let R : Submodule K V → V → Prop := fun W u =>
-    (B.IsTotallyIsotropic W ∧ finrank K W = k) ∧ (u ∈ B.orthogonal W ∧ u ∉ W)
-  have hsum := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-    (s := (univ : Finset (Submodule K V))) (t := (univ : Finset V)) (r := R)
-  have hleft : ∀ W : Submodule K V, #((univ : Finset V).bipartiteAbove R W) =
-      if B.IsTotallyIsotropic W ∧ finrank K W = k then
-        Nat.card K ^ (finrank K V - k) - Nat.card K ^ k else 0 := by
-    intro W
-    split_ifs with hW
-    · simp only [bipartiteAbove, R, hW, true_and]
-      rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, card_orthogonal_diff hB hW.1,
-        hW.2]
-    · simp [bipartiteAbove, R, hW]
-  have hright : ∀ u : V, #((univ : Finset (Submodule K V)).bipartiteBelow R u) =
-      if u = 0 then 0 else Nat.card {W : Submodule K V //
-        B.IsTotallyIsotropic W ∧ finrank K W = k ∧ v ∈ B.orthogonal W ∧ v ∉ W} := by
-    intro u
-    split_ifs with hu
-    · subst hu
-      simp [bipartiteBelow, R]
-    · rw [← card_orthogonal_not_mem_eq hB hA hu hv k, Nat.card_eq_fintype_card,
-        Fintype.card_subtype, bipartiteBelow]
-      congr 1
-      ext W
-      simp [R, and_assoc]
-  rw [sum_congr rfl fun W _ => hleft W, sum_congr rfl fun u _ => hright u, sum_ite, sum_ite,
-    sum_const_zero, sum_const_zero, add_zero, zero_add, sum_const, sum_const, smul_eq_mul,
-    smul_eq_mul, filter_ne', card_erase_of_mem (mem_univ _), card_univ,
-    ← Nat.card_eq_fintype_card, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card] at hsum
-  rw [← Module.natCard_eq_pow_finrank (K := K) (V := V), ← hsum]
+  have h := card_sub_one_mul_eq (P := fun W => B.IsTotallyIsotropic W ∧ finrank K W = k)
+    (Q := fun W u => u ∈ B.orthogonal W ∧ u ∉ W) (fun W h => h.2 W.zero_mem)
+    (fun W hW => by rw [card_orthogonal_diff hB hW.1, hW.2])
+    fun u hu => by simpa only [and_assoc] using card_orthogonal_not_mem_eq hB hA hu hv k
+  simpa only [and_assoc, ← Module.natCard_eq_pow_finrank (K := K) (V := V)] using h
 
 /-! ### Symplectic families -/
 

@@ -1153,28 +1153,19 @@ theorem checkDistLower_sound {m l n d : ℕ} {H : PMat m n} {L : PMat l n}
       have hj_eq : cols[j]'hj = cols.getD j (0, 0) := (List.getD_eq_getElem _ _ hj).symm
       rw [hj_eq, hcol_getD ⟨j, hj⟩]
       exact H.transpose_row_lt (e ⟨j, hj⟩)
+    have hmul : ∀ {a : ℕ} (M : PMat a n) (i : Fin a),
+        ∑ j, bitAt (M.transpose.row (e j)) i.val * f (e j) = (M.toMatrix *ᵥ f) i := fun M i => by
+      refine Fintype.sum_equiv e _ (fun j => M.toMatrix i j * f j) fun j => ?_
+      rw [← Matrix.transpose_apply M.toMatrix, ← M.transpose_sound]
+      rfl
     have hfst_vec : vecOfMask m (xorCols cols (f ∘ e)).1 = H.toMatrix *ᵥ f := by
       funext i
-      rw [vecOfMask, bitAt_xorCols_fst]
+      rw [vecOfMask, bitAt_xorCols_fst, ← hmul]
       simp only [hcol_getD, Function.comp_apply]
-      have htr : ∀ j : Fin cols.length,
-          bitAt (H.transpose.row (e j)) i.val = H.toMatrix i (e j) := fun j => by
-        have ht := congrFun (congrFun H.transpose_sound (e j)) i
-        simpa [PMat.toMatrix_apply] using ht
-      simp_rw [htr]
-      exact Fintype.sum_equiv e (fun j => H.toMatrix i (e j) * f (e j))
-        (fun j => H.toMatrix i j * f j) (fun _ => rfl)
     have hsnd_vec : vecOfMask l (xorCols cols (f ∘ e)).2 = L.toMatrix *ᵥ f := by
       funext o
-      rw [vecOfMask, bitAt_xorCols_snd]
+      rw [vecOfMask, bitAt_xorCols_snd, ← hmul]
       simp only [hcol_getD, Function.comp_apply]
-      have htr : ∀ j : Fin cols.length,
-          bitAt (L.transpose.row (e j)) o.val = L.toMatrix o (e j) := fun j => by
-        have ht := congrFun (congrFun L.transpose_sound (e j)) o
-        simpa [PMat.toMatrix_apply] using ht
-      simp_rw [htr]
-      exact Fintype.sum_equiv e (fun j => L.toMatrix o (e j) * f (e j))
-        (fun j => L.toMatrix o j * f j) (fun _ => rfl)
     have hsh0 : (xorCols cols (f ∘ e)).1 = 0 :=
       (vecOfMask_eq_zero_iff (xorCols_fst_lt m cols (f ∘ e) hlt_fst)).1 (hfst_vec.trans hH)
     rcases hok with hne | hsl0

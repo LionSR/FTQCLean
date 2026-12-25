@@ -44,6 +44,19 @@ def row (x : ι₁ × ι₂ → K) (i : ι₁) : ι₂ → K := fun j => x (i, j
 /-- The column `j` of an array. -/
 def col (x : ι₁ × ι₂ → K) (j : ι₂) : ι₁ → K := fun i => x (i, j)
 
+/-- If the columns of an array lie in `C`, so does the word of the values of one linear functional
+on its rows: it is a combination of the columns. -/
+theorem functional_rows_mem {ι κ : Type*} [Finite κ] (C : LinearCode K ι)
+    (φ : (κ → K) →ₗ[K] K) {y : ι → κ → K} (hy : ∀ j, (fun i => y i j) ∈ C) :
+    (fun i => φ (y i)) ∈ C := by
+  classical
+  cases nonempty_fintype κ
+  convert C.sum_mem fun j (_ : j ∈ Finset.univ) =>
+    C.smul_mem (φ fun j' => if j = j' then 1 else 0) (hy j) using 1
+  funext i
+  rw [φ.pi_apply_eq_sum_univ]
+  simp [mul_comm]
+
 /-- The tensor product code: arrays whose rows lie in `C₂` and whose columns lie in `C₁`. -/
 def productCode (C₁ : LinearCode K ι₁) (C₂ : LinearCode K ι₂) : LinearCode K (ι₁ × ι₂) where
   carrier := {x | (∀ i, row x i ∈ C₂) ∧ ∀ j, col x j ∈ C₁}
@@ -180,13 +193,7 @@ theorem finrank_productCode [Finite ι₁] [Finite ι₂] (C₁ : LinearCode K �
     · intro x hx
       -- the coordinates of the rows are combinations of the columns
       choose φ hφ using fun q => LinearMap.exists_extend (b.coord q)
-      have hmem : ∀ q, (fun i => φ q (row x i)) ∈ C₁ := fun q => by
-        have : (fun i => φ q (row x i)) =
-            ∑ j, φ q (fun j' => if j = j' then 1 else 0) • col x j := by
-          funext i
-          rw [LinearMap.pi_apply_eq_sum_univ (φ q)]
-          simp [row, col, Finset.sum_apply, mul_comm]
-        exact this ▸ C₁.sum_mem fun j _ => C₁.smul_mem _ (hx.2 j)
+      have hmem : ∀ q, (fun i => φ q (row x i)) ∈ C₁ := fun q => C₁.functional_rows_mem (φ q) hx.2
       refine ⟨fun q => ⟨_, hmem q⟩, funext fun ⟨i, j⟩ => ?_⟩
       have h := congrFun (congrArg C₂.subtype (b.sum_repr ⟨_, hx.1 i⟩)) j
       rw [map_sum] at h

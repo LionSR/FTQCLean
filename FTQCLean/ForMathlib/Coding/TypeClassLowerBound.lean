@@ -132,20 +132,7 @@ theorem prob_typeClass_le {c c' : α → ℕ} (hc : ∑ a, c a = n) (hc' : ∑ a
   simp_rw [div_pow]
   rw [prod_div_distrib, prod_div_distrib, prod_pow_eq_pow_sum, prod_pow_eq_pow_sum, hc, hc']
   rw [mul_div_assoc', mul_div_assoc']
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · subst hn
-    have h0 : ∀ a, c a = 0 := fun a => by
-      have := single_le_sum (fun a _ => Nat.zero_le (c a)) (mem_univ a); omega
-    have h0' : ∀ a, c' a = 0 := fun a => by
-      have := single_le_sum (fun a _ => Nat.zero_le (c' a)) (mem_univ a); omega
-    simp only [h0, h0', pow_zero, prod_const_one, mul_one, div_one]
-    exact_mod_cast (by
-      have : #(typeClass 0 c') = #(typeClass 0 c) := by
-        have e : c' = c := funext fun a => by rw [h0, h0']
-        rw [e]
-      rw [this] : (#(typeClass 0 c') : ℝ) ≤ #(typeClass 0 c))
-  have hnn : (0 : ℝ) < (n : ℝ) ^ n := by positivity
-  rw [div_le_div_iff_of_pos_right hnn]
+  refine div_le_div_of_nonneg_right ?_ (by positivity)
   -- clear the factorials
   have hF : (0 : ℝ) < (∏ a, ((c a).factorial : ℝ)) * ∏ a, ((c' a).factorial : ℝ) := by
     positivity
