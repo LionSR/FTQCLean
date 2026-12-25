@@ -20,11 +20,12 @@ Chebyshev's inequality bounds only `Pr[|S_n| ≥ λ]` by the same quantity; the 
 controls the whole path at no extra cost. It is the key step in Kolmogorov's proof of the strong
 law of large numbers and the prototype of Doob's martingale inequalities.
 
-**Proof.** Let `A_k` be the event that `k` is the first time with `|S_k| ≥ λ`. The events are
-disjoint, `1_{A_k} S_k` depends only on `x₀, …, x_{k-1}`, and `S_n - S_k` is a sum of
-mean-zero functions of the later coordinates, so `𝔼[1_{A_k} S_k (S_n - S_k)] = 0`
-(`KolmogorovMaximal.E_mul_coord`). Hence
-`𝔼 S_n² ≥ ∑_k 𝔼[1_{A_k} (S_k² + 2 S_k (S_n - S_k))] = ∑_k 𝔼[1_{A_k} S_k²] ≥ λ² ∑_k Pr[A_k]`.
+**Proof** (`maximal_of_slope`, for any convex `g` in place of the square). Let `A_k` be the event
+that `k` is the first time with `|S_k| ≥ λ`. The events are disjoint, and for a slope `m` of `g`,
+`g(S_n) ≥ g(S_k) + m(S_k) (S_n - S_k)`. As `1_{A_k} m(S_k)` depends only on `x₀, …, x_{k-1}` and
+`S_n - S_k` is a sum of mean-zero functions of the later coordinates,
+`𝔼[1_{A_k} m(S_k) (S_n - S_k)] = 0` (`E_mul_increment`). Hence
+`𝔼 g(S_n) ≥ ∑_k 𝔼[1_{A_k} g(S_k)] ≥ λ² ∑_k Pr[A_k]` for `g(s) = s²`.
 
 ## References
 
@@ -101,6 +102,20 @@ theorem S_update (φ : Fin n → α → ℝ) {k : ℕ} {i : Fin n} (hik : k ≤ 
   rw [Function.update_of_ne this]
 
 omit [Fintype α] in
+/-- For `j ≤ k`, `S_j` depends only on the coordinates `< k`. -/
+theorem S_congr (φ : Fin n → α → ℝ) {j k : ℕ} (hjk : j ≤ k) {x y : Fin n → α}
+    (hxy : ∀ i : Fin n, (i : ℕ) < k → x i = y i) : S φ j x = S φ j y :=
+  sum_congr rfl fun i hi => by rw [hxy i ((mem_filter.1 hi).2.trans_le hjk)]
+
+omit [Fintype α] in
+/-- A first-passage event of the partial sums at time `k` depends only on the coordinates `< k`. -/
+theorem firstTime_congr (p q : ℕ → ℝ → Prop) (φ : Fin n → α → ℝ) (k : ℕ) {x y : Fin n → α}
+    (hxy : ∀ i : Fin n, (i : ℕ) < k → x i = y i) :
+    (p k (S φ k x) ∧ ∀ j < k, q j (S φ j x)) ↔ (p k (S φ k y) ∧ ∀ j < k, q j (S φ j y)) := by
+  rw [S_congr φ le_rfl hxy]
+  exact and_congr_right fun _ => forall₂_congr fun j hj => by rw [S_congr φ hj.le hxy]
+
+omit [Fintype α] in
 theorem S_sub (φ : Fin n → α → ℝ) {k : ℕ} (x : Fin n → α) :
     S φ n x - S φ k x = ∑ i ∈ univ.filter (fun i : Fin n => k ≤ (i : ℕ)), φ i (x i) := by
   have hn : S φ n x = ∑ i, φ i (x i) := by
@@ -150,65 +165,44 @@ def first (φ : Fin n → α → ℝ) (lam : ℝ) (k : ℕ) (x : Fin n → α) :
   lam ≤ |S φ k x| ∧ ∀ j < k, |S φ j x| < lam
 
 open Classical in
+/-- **The maximal inequality for a convex function of the partial sums**, `m s` being the slope of
+a supporting line of `g` at `s`: if `c ≤ g` on the set `P`, then
+`c Pr[∃ k ≤ n, S_k ∈ P] ≤ 𝔼[g(S_n) ; ∃ k ≤ n, S_k ∈ P]`. If `k` is the first time in `P`, then
+`g(S_n) ≥ c + m(S_k) (S_n - S_k)`, and the increment is orthogonal to the past. -/
+theorem maximal_of_slope (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ)
+    (hφ : ∀ i, ∑ c, r c * φ i c = 0) {g m : ℝ → ℝ} (hg : ∀ s t, g s + m s * (t - s) ≤ g t)
+    {P : ℝ → Prop} {c : ℝ} (hP : ∀ s, P s → c ≤ g s) :
+    c * E r (fun x => if ∃ k ≤ n, P (S φ k x) then 1 else 0) ≤
+      E r (fun x => (if ∃ k ≤ n, P (S φ k x) then 1 else 0) * g (S φ n x)) := by
+  set A : ℕ → (Fin n → α) → ℝ := fun k x => if P (S φ k x) ∧ ∀ j < k, ¬P (S φ j x) then 1 else 0
+  have hsum : ∀ x, (if ∃ k ≤ n, P (S φ k x) then (1 : ℝ) else 0) = ∑ k ∈ range (n + 1), A k x :=
+    fun x => (sum_firstTime n (fun k => P (S φ k x)) fun _ => Iff.rfl).symm
+  have horth : ∀ k, E r (fun x => A k x * m (S φ k x) * (S φ n x - S φ k x)) = 0 := fun k =>
+    E_mul_increment hr1 φ hφ _ fun i hi x c => by
+      have h : ∀ j : Fin n, (j : ℕ) < k → Function.update x i c j = x j := fun j hj =>
+        Function.update_of_ne (by rintro rfl; omega) _ _
+      have h' := firstTime_congr (fun _ => P) (fun _ s => ¬P s) φ k h
+      rw [S_congr φ le_rfl h] at h'
+      simp only [A, S_congr φ le_rfl h, h']
+  simp only [hsum, sum_mul]
+  rw [E_sum, E_sum, mul_sum]
+  refine sum_le_sum fun k _ => ?_
+  rw [← add_zero (c * _), ← horth k, ← E_smul, ← E_add]
+  refine E_mono hr0 fun x => ?_
+  simp only [A]
+  split_ifs with h
+  · linarith [hP _ h.1, hg (S φ k x) (S φ n x)]
+  · simp
+
+open Classical in
 /-- **Kolmogorov's maximal inequality**: `λ² Pr[max_{k ≤ n} |S_k| ≥ λ] ≤ 𝔼 S_n²`. -/
 theorem maximal (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ)
     (hφ : ∀ i, ∑ c, r c * φ i c = 0) {lam : ℝ} (hlam : 0 < lam) :
     lam ^ 2 * E r (fun x => if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0) ≤
-      E r (fun x => S φ n x ^ 2) := by
-  set A : ℕ → (Fin n → α) → ℝ := fun k x => if first φ lam k x then 1 else 0
-  -- the first-time events partition the union
-  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0 :=
-    fun x => sum_firstTime n (fun k => lam ≤ |S φ k x|) fun _ => not_le
-  -- each piece: `λ² Pr[A_k] ≤ 𝔼[1_{A_k} S_n²]`
-  have hpiece : ∀ k ∈ range (n + 1), lam ^ 2 * E r (A k) ≤
-      E r (fun x => A k x * S φ n x ^ 2) := by
-    intro k hk
-    have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-    -- `1_{A_k} S_k` depends only on coordinates `< k`
-    have hdep : ∀ i : Fin n, k ≤ i → ∀ x c,
-        A k (Function.update x i c) * S φ k (Function.update x i c) = A k x * S φ k x := by
-      intro i hi x c
-      have hSj : ∀ j ≤ k, S φ j (Function.update x i c) = S φ j x := fun j hj =>
-        S_update φ (le_trans hj hi) x c
-      have : first φ lam k (Function.update x i c) ↔ first φ lam k x := by
-        simp only [first, hSj k le_rfl]
-        constructor
-        · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [← hSj j hj.le]; exact h2 j hj⟩
-        · rintro ⟨h1, h2⟩; exact ⟨h1, fun j hj => by rw [hSj j hj.le]; exact h2 j hj⟩
-      simp only [A, this, hSj k le_rfl]
-    have horth := E_mul_increment hr1 φ hφ (k := k) (fun x => A k x * S φ k x) hdep
-    -- pointwise: `1_A (S_k² + 2 S_k (S_n - S_k)) ≤ 1_A S_n²` and `λ² 1_A ≤ 1_A S_k²`
-    have h1 : ∀ x, lam ^ 2 * A k x + 2 * (A k x * S φ k x * (S φ n x - S φ k x)) ≤
-        A k x * S φ n x ^ 2 := by
-      intro x
-      simp only [A]
-      split_ifs with h
-      · have := h.1
-        have hsq : lam ^ 2 ≤ S φ k x ^ 2 := by
-          rw [← sq_abs (S φ k x)]; exact pow_le_pow_left₀ hlam.le this 2
-        nlinarith [sq_nonneg (S φ n x - S φ k x)]
-      · simp
-    have := E_mono hr0 h1
-    rw [E_add] at this
-    simp only [E] at this horth ⊢
-    have e : ∑ x, (∏ i, r (x i)) * (2 * (A k x * S φ k x * (S φ n x - S φ k x))) =
-        2 * ∑ x, (∏ i, r (x i)) * (A k x * S φ k x * (S φ n x - S φ k x)) := by
-      rw [mul_sum]; exact sum_congr rfl fun x _ => by ring
-    rw [e, horth] at this
-    have e2 : ∑ x, (∏ i, r (x i)) * (lam ^ 2 * A k x) = lam ^ 2 * ∑ x, (∏ i, r (x i)) * A k x := by
-      rw [mul_sum]; exact sum_congr rfl fun x _ => by ring
-    linarith
-  calc lam ^ 2 * E r (fun x => if ∃ k ≤ n, lam ≤ |S φ k x| then 1 else 0)
-      ≤ lam ^ 2 * E r (fun x => ∑ k ∈ range (n + 1), A k x) :=
-        mul_le_mul_of_nonneg_left (E_mono hr0 fun x => (hsum x).ge) (sq_nonneg _)
-    _ = ∑ k ∈ range (n + 1), lam ^ 2 * E r (A k) := by rw [E_sum, mul_sum]
-    _ ≤ ∑ k ∈ range (n + 1), E r (fun x => A k x * S φ n x ^ 2) := sum_le_sum hpiece
-    _ = E r (fun x => (∑ k ∈ range (n + 1), A k x) * S φ n x ^ 2) := by
-        rw [← E_sum]; simp only [sum_mul]
-    _ ≤ E r (fun x => S φ n x ^ 2) := E_mono hr0 fun x => by
-        have : ∑ k ∈ range (n + 1), A k x ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
-        have h0 : 0 ≤ ∑ k ∈ range (n + 1), A k x :=
-          sum_nonneg fun j _ => by simp only [A]; split_ifs <;> norm_num
-        nlinarith [sq_nonneg (S φ n x)]
+      E r (fun x => S φ n x ^ 2) :=
+  (maximal_of_slope hr0 hr1 φ hφ (g := (· ^ 2)) (m := (2 * ·)) (P := (lam ≤ |·|))
+    (fun s t => by nlinarith [sq_nonneg (t - s)])
+    fun s hs => (pow_le_pow_left₀ hlam.le hs 2).trans_eq (sq_abs s)).trans <|
+  E_mono hr0 fun x => by split_ifs <;> simp [sq_nonneg]
 
 end KolmogorovMaximal

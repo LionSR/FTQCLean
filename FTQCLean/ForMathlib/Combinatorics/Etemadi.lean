@@ -93,27 +93,6 @@ theorem E_mul_of_disjoint (hr1 : ∑ c, r c = 1) {n : ℕ} (T : Set (Fin n))
 
 variable {n : ℕ}
 
-theorem E_smul (a : ℝ) (g : (Fin n → α) → ℝ) : E r (fun x => a * g x) = a * E r g := by
-  simp only [E, mul_sum]; exact sum_congr rfl fun x _ => by ring
-
-theorem E_nonneg (hr0 : ∀ c, 0 ≤ r c) {f : (Fin n → α) → ℝ} (h : ∀ x, 0 ≤ f x) :
-    0 ≤ E r f :=
-  sum_nonneg fun x _ => mul_nonneg (prod_nonneg fun _ _ => hr0 _) (h x)
-
-omit [Fintype α] in
-/-- For `j ≤ k`, `S_j` depends only on the coordinates `< k`. -/
-theorem S_congr (φ : Fin n → α → ℝ) {j k : ℕ} (hjk : j ≤ k) {x y : Fin n → α}
-    (hxy : ∀ i : Fin n, (i : ℕ) < k → x i = y i) : S φ j x = S φ j y :=
-  sum_congr rfl fun i hi => by rw [hxy i ((mem_filter.1 hi).2.trans_le hjk)]
-
-omit [Fintype α] in
-/-- A first-passage event of the partial sums at time `k` depends only on the coordinates `< k`. -/
-theorem firstTime_congr (p q : ℕ → ℝ → Prop) (φ : Fin n → α → ℝ) (k : ℕ) {x y : Fin n → α}
-    (hxy : ∀ i : Fin n, (i : ℕ) < k → x i = y i) :
-    (p k (S φ k x) ∧ ∀ j < k, q j (S φ j x)) ↔ (p k (S φ k y) ∧ ∀ j < k, q j (S φ j y)) := by
-  rw [S_congr φ le_rfl hxy]
-  exact and_congr_right fun _ => forall₂_congr fun j hj => by rw [S_congr φ hj.le hxy]
-
 omit [Fintype α] in
 /-- The increment `S_n - S_k` depends only on the coordinates `≥ k`. -/
 theorem sub_congr (φ : Fin n → α → ℝ) (k : ℕ) (x y : Fin n → α)
