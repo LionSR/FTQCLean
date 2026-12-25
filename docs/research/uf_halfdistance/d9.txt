@@ -1,0 +1,2 @@
+toric d=9 uniform all: checked 1378483 errors (weight <= 4, up to translation); failures 0 []
+toric d=9 weighted all: checked 1378483 errors (weight <= 4, up to translation); failures 0 []
