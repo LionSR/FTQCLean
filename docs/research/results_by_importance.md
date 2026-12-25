@@ -1395,7 +1395,10 @@ and none of this has been refereed.
   impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
   `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
   certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
-  `(76t+30)/15`), not yet for every `t`; the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
+  `(76t+30)/15`), not yet for every `t`; reduced by averaging over Haar-random 2-dim subcodes
+  (Weingarten) to the `K = 2` LP at `6t−1` with one extra row `10A_d ≥ B_d` (exact for `t ≤ 4`;
+  the `K = 2` feasible set there is the single extremal enumerator for `t ≤ 3`, the
+  enumerator-level form of the structural part); the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution
