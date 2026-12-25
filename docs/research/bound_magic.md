@@ -124,3 +124,27 @@ postselected, any decoding Clifford (face norm `∑|r_a|` of the output). Output
 signed stabilizer sums by a Walsh–Hadamard transform over syndromes; calibrated on the
 five-qubit code. No code and syndrome improves a face state with `ε ≥ 0.175`. Nothing to
 certify in Lean.
+
+### Structured codes at the lengths of Kalra–Prakash's hypothetical enumerators
+
+Threshold computed from the unsigned stabilizer enumerator by Kalra–Prakash's formula
+(eqs. 2.26, 3.1, 3.6–3.11, type 5 for `n ≡ 5 mod 6`, type 1 for `n ≡ 1 mod 6`); the formula
+reproduces `(7 − √21)/14 = 0.172673` for the five-qubit code and `0.17534` for their n = 23
+enumerator B.2. Only the sign sector `λ(P) = i^{wt P}` (their M3-invariant projector) is used.
+
+* All Hermitian self-orthogonal cyclic GF(4) codes of dimension `(n − 1)/2` (exact, via the
+  cyclotomic cosets of 4): n = 23 (two, the GF(4) span of the even Golay subcode type, `d = 8`):
+  threshold 0.1611; n = 25 (four, enumerator of the concatenated five-qubit code): threshold
+  exactly 0.172673, the five-qubit value; n = 29 (two, quadratic-residue type, `d = 12`): 0.1209;
+  n = 31 (eight, one enumerator, `d = 8`): no distillation. n = 35 not done (2^34 words).
+* Shortened double-circulant Hermitian self-dual codes `[I | A]`, `A` a random unitary circulant,
+  lengths 24, 26, 30, 32 (n = 23, 25, 29, 31; 40000 samples each; 35, 9, 4, 0 unitary circulants
+  found): best thresholds 0.055, 0, 0.050, none.
+* No candidate matches any Kalra–Prakash enumerator or beats 0.1727.
+
+Nonexistence tests on their enumerators B.2–B.10: integrality and nonnegativity of the dual and
+logical enumerators, divisibility by 3, success probability `A(1, i r̄(ε)) ≥ 0` on `[0, 1]`
+(fine grid), `ε_out ≥ ε_max` on `[ε_max, 1 − ε_max]` (grid), and the self-dual extension of
+length `n + 1` (`D_w = A_w + B_{w−1} − A_{w−1}`, which must lie in the Gleason ring
+`ℂ[x² + 3y², y²(x² − y²)²]`): all nine pass all tests. The shadow gives nothing new for these
+even codes. So none is excluded by these constraints; existence remains open.
