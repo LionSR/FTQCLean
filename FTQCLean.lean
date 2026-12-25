@@ -1482,6 +1482,7 @@ import FTQCLean.FT.Tower.InjectedNoise
 import FTQCLean.FT.Tower.DistilledNoise
 import FTQCLean.FT.Tower.WordOutput
 import FTQCLean.FT.Tower.WordAncilla
+import FTQCLean.FT.Tower.WordSize
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla
 import FTQCLean.FT.Tower.FactoryNoise
@@ -1703,6 +1704,7 @@ import FTQCLean.FT.Tower.PhaseCodeAdaptive
 import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadClifford
+import FTQCLean.FT.ConstantOverheadWord
 import FTQCLean.FT.ConstantOverheadExtraction
 import FTQCLean.FT.ConstantOverheadExtractionCircuit
 import FTQCLean.FT.ConstantOverheadExtractionRegister

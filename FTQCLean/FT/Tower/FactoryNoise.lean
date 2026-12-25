@@ -52,12 +52,12 @@ open Classical in
 /-- **One noise on several parts of a protocol**, for example factories, **and on the rest `X`**.
 The noise `μ` is one local stochastic law of rate `p`. The errors of the protocol sit at places `R`.
 A place `r` has an error only if one of the at most `c` locations `x` with `d x = r` is faulty, or
-if it holds the output `j` of a part (`f j = r`) and the faults of that part contain a set of
+if one of the at most `a` outputs `j` with `f j = r` is in a part whose faults contain a set of
 `wit j`, unless some part fails (`com`). The sets of `wit t j` are in the region `reg t j`, and the
 regions of different outputs are disjoint. Then the places with an error are local stochastic of
-rate `c p + ρ`, up to the sum of the masses `ε t` of the failures. The parts need not be
+rate `c p + a ρ`, up to the sum of the masses `ε t` of the failures. The parts need not be
 independent. -/
-theorem isNearLS_parts [∀ t, Finite (J t)]
+theorem isNearLS_parts [∀ t, Fintype (J t)]
     (com : ∀ t, Finset (Finset (L t))) (wit : ∀ t, J t → Finset (Finset (L t)))
     (reg : ∀ t, J t → Set (L t)) (hdis : ∀ t j j', j ≠ j' → Disjoint (reg t j) (reg t j'))
     (hsub : ∀ t j, ∀ M ∈ wit t j, ∀ s ∈ M, s ∈ reg t j)
@@ -65,12 +65,11 @@ theorem isNearLS_parts [∀ t, Finite (J t)]
     (hp0 : 0 ≤ p) (hρ : 0 ≤ ρ) (hcom : ∀ t, mass (fun _ => p) (com t) ≤ ε t)
     (hwit : ∀ t j, mass (fun _ => p) (wit t j) ≤ ρ)
     (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → R}
-    (hf : Function.Injective f) (out : Finset (X ⊕ Σ t, L t) → Finset R)
+    {a : ℕ} (hf : ∀ r, #{j | f j = r} ≤ a) (out : Finset (X ⊕ Σ t, L t) → Finset R)
     (hout : ∀ Φ, (∀ t, ∀ M ∈ com t, ¬ M ⊆ inPart Φ t) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
         ∃ j, f j = r ∧ ∃ M ∈ wit j.1 j.2, M ⊆ inPart Φ j.1) :
-    IsNearLS (mapLaw out μ) (fun _ => c * p + ρ) (∑ t, ε t) := by
-  have := fun t => Fintype.ofFinite (J t)
+    IsNearLS (mapLaw out μ) (fun _ => c * p + a * ρ) (∑ t, ε t) := by
   let emb : ∀ t, L t → X ⊕ Σ t, L t := fun t s => Sum.inr ⟨t, s⟩
   have hemb : ∀ t, Function.Injective (emb t) := fun t =>
     Sum.inr_injective.comp (sigma_mk_injective (i := t))
@@ -125,9 +124,7 @@ theorem isNearLS_parts [∀ t, Finite (J t)]
       · rw [mass_image (hemb j.1)]
         exact hwit j.1 j.2
       · rw [nsmul_eq_mul]
-        refine mul_le_of_le_one_left hρ ?_
-        exact_mod_cast card_le_one.2 fun j hj j' hj' =>
-          hf (Eq.trans (mem_filter.1 hj).2 (mem_filter.1 hj').2.symm)
+        exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hf r)) hρ
 
 end Families
 
@@ -166,8 +163,10 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
   exact (isNearLS_parts (fun t => (T t).common w k) (fun t j => (T t).wit w j k)
     (fun t j => ((T t).tower w k).regs.reg j) (fun t => ((T t).tower w k).regs.disjoint)
     (fun t j => (T t).wit_subset w j k) (ρ := 2 * nears w * p) hw hp0 (by positivity)
-    (fun t => (T t).mass_common_le w k hp0) (fun t j => (T t).mass_wit_le w j k hp0 hp) d hd hf out
-    hout).mono (fun _ => (add_mul _ _ _).ge) le_rfl
+    (fun t => (T t).mass_common_le w k hp0) (fun t j => (T t).mass_wit_le w j k hp0 hp) d hd
+    (a := 1) (fun r => card_le_one.2 fun j hj j' hj' =>
+      hf ((mem_filter.1 hj).2.trans (mem_filter.1 hj').2.symm)) out
+    hout).mono (fun _ => by rw [Nat.cast_one, one_mul, add_mul]) le_rfl
 
 open Classical in
 /-- **The places that can have an error**, for the faults `Φ`: those charged with a faulty location
