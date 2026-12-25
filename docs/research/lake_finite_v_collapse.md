@@ -75,6 +75,18 @@ throughout the window.
    phase 1, and `O(g_k / v)` at the start of phase `k` for walls whose facing neighbour is
    beyond `v`.
 
+4. *Leaks:* when an anyon moves away from a reader, the message stored at its old site, which is
+   its own reading on its far side, travels on towards the reader. If that one-substep slice
+   arrives at a reading substep, the reader sees "distance to the old site + the receding anyon's
+   far reading" instead of the distance to the anyon (`LakeFin.Mp_continue`). An anyon recedes only
+   when its far reading is smaller than its reading of the reader, which bounds the leaked value.
+   But leaks can bounce between two mutually receding anyons. Numerics (pattern alone): leaks occur
+   at every `v` tried. They land on the deciding (near) side only at small `v`: 16 times at
+   `l = 5, v = 6`, and never at `l = 5, v = 20, 30` (all leaks there are on the far side, which is
+   harmless). There are no single-step reversals at `l = 4, 5`, `v = 11, 20`. The proof has to
+   control leaks at phase transitions, where the two facing ends recede from each other before
+   they turn. That is the delicate step.
+
 **Induction.** Phase `k` at finite `v` is described by `ε_k`-perturbed runs: the same combinatorial
 structure, ends displaced by at most `w_k`, and a per-group delay of at most `δ_k`. Each phase adds
 `O(n^k / v)` to both. So `w_k ≤ Σ_{j<k} c n^j / v ≤ c' n^k / v`, which is `≤ ε n^k` for
@@ -89,5 +101,8 @@ a separate step (see `LakeFin.ErosionV`, `FiniteVDecoupleMin` and `docs/research
 ## Status
 
 - Interface: `LakeFin.pattern_slow_of_perturb` (matching-growth branch, commit abb6752).
-- Collapse lemma: not proved. Next formal step is a lemma on retarded distance to a world-line of
-  speed ≤ 1, on top of `msgP_of_hit` and `msgP_of_no_hit`.
+- Milestone 1, proved (`FTQCLean/FT/Lake/FiniteVRetard.lean`): retarded distance to an
+  approaching track, clear back-cones, ray continuation and leaks, and the independent motion of
+  separated anyons.
+- Collapse lemma: not proved. Next steps: one clean phase (all ends move as at `v = ∞` while the
+  near neighbours approach), then the transitions with leaks.

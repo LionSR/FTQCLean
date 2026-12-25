@@ -15,13 +15,17 @@ anyon reads, in terms of anyon world-lines.
 
 ## Main results
 
-* `LakeFin.msgP_pos_le`, `LakeFin.msgP_eq_zero_or_lt` (and the `msgM` versions): a hit at `k`
-  bounds the message by `k`; no hit up to `K` makes it `0` or larger than `K`.
+* `LakeFin.msgP_pos_le`, `LakeFin.msgP_eq_zero_or_lt`, `LakeFin.msgP_continue` (and the `msgM`
+  versions): a hit at `k` bounds the message by `k`; no hit up to `K` makes it `0` or larger than
+  `K`; without a hit in the first `j` points the ray continues from `(r - j, τ - j)`.
 * `LakeFin.Mp_pos_le_of_track`, `LakeFin.Mm_pos_le_of_track`, **retarded distance to a
   world-line**: if a track of anyons on the left of `x` never moves left (away from `x`) and moves
   at most one site per step, and `x - (j + 1) v` is at or left of it `j` steps back, then `x` reads
-  a nonzero `m⁺ ≤ (j + 1) v` at step `t`. A track moving away from `x` can be jumped over by a
-  message at a step boundary, so the hypothesis cannot be dropped.
+  a nonzero `m⁺` with `m⁺ ≤ (j + 1) v` and `m⁺ ≤ (x - Y t) + j` at step `t`.
+* `LakeFin.Mp_continue`, `LakeFin.Mm_continue`, **leaks**: a track moving away from `x` can be
+  jumped over by the ray at a step boundary. Then `x` reads the distance to the jumped site plus
+  what that site read one step earlier; for a receding anyon this is its own reading on the far
+  side. So the hypothesis "never moves away" in the track bounds cannot be dropped.
 * `LakeFin.Mp_eq_zero_or_lt`, `LakeFin.Mm_eq_zero_or_lt`, **clear back-cone**: if no anyon lies in
   `[x - K, x)` at the steps `t - j, …, t`, with `K ≤ (j + 1) v`, then `m⁺` at `x` is `0` or more
   than `K`.
@@ -95,6 +99,48 @@ theorem msgM_eq_zero_or_lt {τ K : ℕ} {r : ℤ}
     exact hno _ hj.1 (by omega) hj.2.1 hj.2.2
   · left
     exact msgM_of_no_hit (fun k h1 h2 hmem => hex ⟨k, h1, h2, hmem⟩)
+
+/-- **Ray continuation.** If the backward ray from `(r, τ)` hits nothing in its first `j` points,
+the message is that at `(r - j, τ - j)` advanced by `j` (or `0`). -/
+theorem msgP_continue {τ : ℕ} {r : ℤ} (j : ℕ) (hj : j ≤ τ)
+    (hno : ∀ i : ℕ, 1 ≤ i → i ≤ j → r - i ∉ A (τ - i)) :
+    msgP A τ r = if msgP A (τ - j) (r - j) = 0 then 0 else msgP A (τ - j) (r - j) + j := by
+  induction j generalizing τ r with
+  | zero => simp
+  | succ j ih =>
+    obtain ⟨τ', rfl⟩ : ∃ τ', τ = τ' + 1 := ⟨τ - 1, by omega⟩
+    simp only [msgP]
+    rw [substepP_apply]
+    have h1 : r - 1 ∉ A τ' := by simpa using hno 1 le_rfl (by omega)
+    simp only [h1, ↓reduceIte]
+    rw [ih (τ := τ') (r := r - 1) (by omega) (fun i hi1 hi2 => by
+      have := hno (i + 1) (by omega) (by omega)
+      rw [show r - 1 - (i : ℤ) = r - ((i + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ' - i = τ' + 1 - (i + 1) by omega]
+      exact this)]
+    rw [show τ' - j = τ' + 1 - (j + 1) by omega,
+      show r - 1 - (j : ℤ) = r - ((j + 1 : ℕ) : ℤ) by push_cast; ring]
+    split_ifs <;> omega
+
+theorem msgM_continue {τ : ℕ} {r : ℤ} (j : ℕ) (hj : j ≤ τ)
+    (hno : ∀ i : ℕ, 1 ≤ i → i ≤ j → r + i ∉ A (τ - i)) :
+    msgM A τ r = if msgM A (τ - j) (r + j) = 0 then 0 else msgM A (τ - j) (r + j) + j := by
+  induction j generalizing τ r with
+  | zero => simp
+  | succ j ih =>
+    obtain ⟨τ', rfl⟩ : ∃ τ', τ = τ' + 1 := ⟨τ - 1, by omega⟩
+    simp only [msgM]
+    rw [substepM_apply]
+    have h1 : r + 1 ∉ A τ' := by simpa using hno 1 le_rfl (by omega)
+    simp only [h1, ↓reduceIte]
+    rw [ih (τ := τ') (r := r + 1) (by omega) (fun i hi1 hi2 => by
+      have := hno (i + 1) (by omega) (by omega)
+      rw [show r + 1 + (i : ℤ) = r + ((i + 1 : ℕ) : ℤ) by push_cast; ring,
+        show τ' - i = τ' + 1 - (i + 1) by omega]
+      exact this)]
+    rw [show τ' - j = τ' + 1 - (j + 1) by omega,
+      show r + 1 + (j : ℤ) = r + ((j + 1 : ℕ) : ℤ) by push_cast; ring]
+    split_ifs <;> omega
 
 end Rays
 
@@ -176,12 +222,21 @@ theorem Mm_eq_zero_or_lt (hv : 1 ≤ v) {t j K : ℕ} {x : ℤ} (hK : K ≤ (j +
 
 /-- **Retarded distance to an approaching world-line, from the left.** Let `Y (t - i)` be an
 anyon at step `t - i` for `i ≤ j`, moving right by `0` or `1` per step (never away from `x`), with
-`Y t < x`, and `x - (j + 1) v ≤ Y (t - j)`. Then `x` reads `0 < m⁺ ≤ (j + 1) v` at step `t`. -/
+`Y t < x`, and `x - (j + 1) v ≤ Y (t - j)`. Then `x` reads `0 < m⁺ ≤ (j + 1) v` at step `t`,
+and `m⁺ ≤ (x - Y t) + j`: the distance now plus the retardation. -/
 theorem Mp_pos_le_of_track (hv : 1 ≤ v) {t j : ℕ} (hj : j ≤ t) {x : ℤ} {Y : ℕ → ℤ}
     (hY : ∀ i ≤ j, Y (t - i) ∈ An v E (t - i))
     (hmono : ∀ i < j, Y (t - (i + 1)) ≤ Y (t - i) ∧ Y (t - i) ≤ Y (t - (i + 1)) + 1)
     (hlt : Y t < x) (hreach : x - ((j + 1) * v : ℕ) ≤ Y (t - j)) :
-    0 < Mp v E t x ∧ Mp v E t x ≤ (j + 1) * v := by
+    0 < Mp v E t x ∧ Mp v E t x ≤ (j + 1) * v ∧ (Mp v E t x : ℤ) ≤ x - Y t + j := by
+  have hback : ∀ i ≤ j, Y t - i ≤ Y (t - i) := by
+    intro i hi
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      have := (hmono i (by omega)).2
+      have := ih (by omega)
+      push_cast; linarith
   have hvpos : 0 < v := hv
   rw [Mp_eq_msgP]
   set K := (j + 1) * v with hKdef
@@ -217,7 +272,13 @@ theorem Mp_pos_le_of_track (hv : 1 ≤ v) {t j : ℕ} (hj : j ≤ t) {x : ℤ} {
     simp only [hd] at hk0
     rwa [show x - (k : ℤ) = Y (t - (k - 1) / v) by linarith]
   have := msgP_pos_le hk1 (hkK.trans hKτ) hmem
-  exact ⟨this.1, this.2.trans hkK⟩
+  refine ⟨this.1, this.2.trans hkK, ?_⟩
+  have hq := div_ray_le hv hkK
+  have hb := hback _ hq
+  simp only [hd] at hk0
+  have h2 : (msgP (hist v E) ((t + 1) * v) x : ℤ) ≤ k := by exact_mod_cast this.2
+  have h3 : (((k - 1) / v : ℕ) : ℤ) ≤ j := by exact_mod_cast hq
+  linarith
 
 /-- **Retarded distance to an approaching world-line, from the right.** The mirror of
 `Mp_pos_le_of_track`: the track `Y` is right of `x` and moves left by `0` or `1` per step. -/
@@ -225,7 +286,15 @@ theorem Mm_pos_le_of_track (hv : 1 ≤ v) {t j : ℕ} (hj : j ≤ t) {x : ℤ} {
     (hY : ∀ i ≤ j, Y (t - i) ∈ An v E (t - i))
     (hmono : ∀ i < j, Y (t - i) ≤ Y (t - (i + 1)) ∧ Y (t - (i + 1)) ≤ Y (t - i) + 1)
     (hlt : x < Y t) (hreach : Y (t - j) ≤ x + ((j + 1) * v : ℕ)) :
-    0 < Mm v E t x ∧ Mm v E t x ≤ (j + 1) * v := by
+    0 < Mm v E t x ∧ Mm v E t x ≤ (j + 1) * v ∧ (Mm v E t x : ℤ) ≤ Y t - x + j := by
+  have hback : ∀ i ≤ j, Y (t - i) ≤ Y t + i := by
+    intro i hi
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      have := (hmono i (by omega)).2
+      have := ih (by omega)
+      push_cast; linarith
   have hvpos : 0 < v := hv
   rw [Mm_eq_msgM]
   set K := (j + 1) * v with hKdef
@@ -261,7 +330,41 @@ theorem Mm_pos_le_of_track (hv : 1 ≤ v) {t j : ℕ} (hj : j ≤ t) {x : ℤ} {
     simp only [hd] at hk0
     rwa [show x + (k : ℤ) = Y (t - (k - 1) / v) by linarith]
   have := msgM_pos_le hk1 (hkK.trans hKτ) hmem
-  exact ⟨this.1, this.2.trans hkK⟩
+  refine ⟨this.1, this.2.trans hkK, ?_⟩
+  have hq := div_ray_le hv hkK
+  have hb := hback _ hq
+  simp only [hd] at hk0
+  have h2 : (msgM (hist v E) ((t + 1) * v) x : ℤ) ≤ k := by exact_mod_cast this.2
+  have h3 : (((k - 1) / v : ℕ) : ℤ) ≤ j := by exact_mod_cast hq
+  linarith
+
+/-- **A leaked reading.** If the backward ray from `x` at step `t` hits nothing during the steps
+`t, …, t - q`, then `x` reads `0` or `(q + 1) v` plus what the site `x - (q + 1) v` read at step
+`t - q - 1`. When a world-line on the left of `x` recedes and the ray jumps over it at that step
+boundary, this is `(q + 1) v` plus that anyon's own left reading. -/
+theorem Mp_continue (hv : 1 ≤ v) {t q : ℕ} (hq : q + 1 ≤ t) {x : ℤ}
+    (hno : ∀ i : ℕ, 1 ≤ i → i ≤ (q + 1) * v → x - i ∉ An v E (t - (i - 1) / v)) :
+    Mp v E t x = if Mp v E (t - (q + 1)) (x - ((q + 1) * v : ℕ)) = 0 then 0 else
+      Mp v E (t - (q + 1)) (x - ((q + 1) * v : ℕ)) + (q + 1) * v := by
+  have hτ : (q + 1) * v ≤ (t + 1) * v := Nat.mul_le_mul_right _ (by omega)
+  rw [Mp_eq_msgP, Mp_eq_msgP, msgP_continue ((q + 1) * v) hτ (fun i h1 h2 hmem => by
+    unfold hist at hmem
+    rw [(div_ray hv h1 (h2.trans hτ)).1] at hmem
+    exact hno i h1 h2 hmem)]
+  rw [show (t + 1) * v - (q + 1) * v = (t - (q + 1) + 1) * v by
+    rw [← Nat.sub_mul]; congr 1; omega]
+
+theorem Mm_continue (hv : 1 ≤ v) {t q : ℕ} (hq : q + 1 ≤ t) {x : ℤ}
+    (hno : ∀ i : ℕ, 1 ≤ i → i ≤ (q + 1) * v → x + i ∉ An v E (t - (i - 1) / v)) :
+    Mm v E t x = if Mm v E (t - (q + 1)) (x + ((q + 1) * v : ℕ)) = 0 then 0 else
+      Mm v E (t - (q + 1)) (x + ((q + 1) * v : ℕ)) + (q + 1) * v := by
+  have hτ : (q + 1) * v ≤ (t + 1) * v := Nat.mul_le_mul_right _ (by omega)
+  rw [Mm_eq_msgM, Mm_eq_msgM, msgM_continue ((q + 1) * v) hτ (fun i h1 h2 hmem => by
+    unfold hist at hmem
+    rw [(div_ray hv h1 (h2.trans hτ)).1] at hmem
+    exact hno i h1 h2 hmem)]
+  rw [show (t + 1) * v - (q + 1) * v = (t - (q + 1) + 1) * v by
+    rw [← Nat.sub_mul]; congr 1; omega]
 
 /-! ### Decisions -/
 
