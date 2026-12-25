@@ -1131,7 +1131,7 @@ random, but the same in all rounds. Nothing in this section is proved in Lean.
 * **Checks:** if a positive density of checks has outcomes without information (rate `1/2` in all rounds), the
   memory time is at most of order `log L`, for every decoder, also one that knows all rates
   (Proposition 3). So no threshold theorem holds for arbitrary fixed random rates.
-* **Data qubits only:** if all checks are good, we expect a memory, but the proof is not complete.
+* **Data qubits only:** if all checks are good, we expect a memory. Statement 31 has a proof outline.
 
 **Proposition 3 (broken checks destroy the memory).** Take the toric code on the `L × L` torus. Let every vertex
 be broken with probability `q > 0`, independently, for all time. In each of `T` rounds every edge has a bit
@@ -1209,6 +1209,97 @@ arXiv:2311.14644, percolation with removed columns; P. Grassberger et al., arXiv
 phase. We found no proof for fixed random rates with an unchanged circuit, and no earlier form of Proposition 3. That
 missing checks must be replaced is common knowledge in this field, so the content of Proposition 3 is expected.
 Citation indexes could not be reached.
+
+## Statement 31 (fixed bad data qubits: a multiscale proof outline)
+
+**Status: a detailed outline of a proof on paper, not a checked proof.** The points that still need to be written
+out are listed at the end. Nothing is in Lean. It replaces the attempt at the end of Statement 30.
+
+*Model.* The toric code on the `L × L` torus for `T` rounds, one type of errors. Every edge is bad with probability `r`,
+independently, for all time. Bad edges have any errors in any round, chosen without knowledge of the
+measurement errors. A good edge has an error with probability `p` in every round, and every check outcome is
+wrong with probability `p`, all independent. One ideal measurement at the end. The decoder knows the bad
+edges.
+
+*Claim.* There are `p₀, r₀ > 0` such that for `p < p₀`, `r < r₀`, with probability at least `1 - C/L` over the bad edges, a
+decoder fails with probability at most `C T L² exp(-L / (log L)^C)`.
+
+**Scales.** `λ_{j+1} = λ_j^(3/2)`. Bad edges are grouped into clusters: a cluster of level `j` has a diameter of order `λ_j`
+and is a pair of clusters of level `j-1` closer than about `λ_j`; clusters without such a partner stay at their level.
+So a cluster of level `j` has a distance of about `λ_{j+1}` to all others of level `≥ j`. If a box of side `λ_j`
+meets a cluster of level `j` with probability `P_j ≤ λ_j^(-14)`, then `P_{j+1} ≤ C λ_{j+1}^4 P_j² ≤ λ_{j+1}^(-14)`. So up to
+probability `C/L` the highest level has `λ_J ≤ L^(1/3)`. The main point is that a cluster of level `j` has only
+about `2^j` elementary clusters, a power of `log λ_j`, although its diameter is `λ_j`.
+
+**Stages.** At the stage `j` all clusters of level `≥ j` are *free*: their check outcomes are not used, and a cluster is
+one point where chains may end at any time. The decoder has an estimate `E_j` of the errors `E`. The difference
+`Z_j = E + E_j` consists of cycles and of chains between free columns. Two statements are proved together.
+
+* **(C_j)** For any `n` different hops in `Z_j` between free columns, with lengths `R_i` and given starting times, the
+  probability is at most `∏ exp(-m_j R_i)`, `m_j ≥ m_0 4^(-j)`.
+* **(B_j)** For a cluster `K` of level `j` let `c` be the parity of the hops of `Z_j` that have ended at `K`. It is constant
+  between hops. For every time `s` there is an estimator `Y_s` of `c`, whose error depends only on the noise in
+  a box around `K` of side of order `λ_{j+1}` and duration `w_j` around `s`, and
+  `P(Y_s ≠ c) ≤ 1/2 - β_j/2`, with `β_j ≥ exp(-C 2^j)`.
+
+**From B_j and C_j to C_{j+1}.** Divide the time into blocks of length `θ_j = w_j β_j^(-2) λ_j^2`. In each block take the majority of the
+`Y_s` at times with distance `2w_j`. These are independent, so it is wrong with probability at most
+`exp(-λ_j)`. Now `K` is a check with a very small error rate. A minimum-weight decoder on the coarse graph, with the
+clusters of level `j` as vertices and the hops as edges, gives `E_{j+1}`. In a chain of `Z_{j+1}` at least half of the
+weight consists of hops of `Z_j` and wrong majorities. The paths stop at free columns, so there is no
+sum over the time spent there. The sums over the next cluster converge because `θ_j λ^C exp(-m_j λ_j / 2)`
+is small: `log θ_j` is of order `2^j + log λ_j`, a power of `log λ_j`. The hops and the majorities are not
+independent of each other; the Cauchy-Schwarz inequality separates them. Both losses give `m_{j+1} ≥ m_j / 4`.
+
+**B_0.** `K` has at most `v_0` vertices with `v_0 √p` small. The parity of the outcomes of `K` is wrong with probability at most
+`v_0 p`. The other error is an excursion: a chain of `Z_0` that leaves `K` and returns to `K`, and is outside at the
+time `s`. Its probability is at most `C v_0 √p`. So `β_0 ≥ 1/2`.
+
+**From B_{j-1} and C_j to B_j.** This is the step that failed in Statement 30, because for large clusters some
+excursion is present at almost all times. Let `K` be the pair `K₁, K₂`.
+
+1. Run the decoder of the stage `j-1` in two disjoint boxes around `K₁` and `K₂`, with free boundary. They
+   give estimators `Y¹_s`, `Y²_s` relative to the local estimates `E^i`.
+2. The decoder knows `E_j` and `E^i`, so it knows the difference `W^i = E_j + E^i`. If no chain connects `K_i` to the boundary of its
+   box, the parity relative to `E_j` is the sum of the parity relative to `E^i` and a parity that is read off
+   from `W^i`. So `Y_s = Y¹_s + Y²_s +` (known) is an estimator for `K`.
+3. This fails only if there is a long chain, with probability at most `η_j ≤ w_j λ_j^C exp(-c m_{j-1} λ_{j-1})`. For this the
+   side of the boxes is a fixed fraction of the distance of `K₁` and `K₂`, which is at least of order `λ_{j-1}`.
+4. The errors of `Y¹` and `Y²` depend on disjoint sets of the noise, so they are independent and the biases
+   multiply: `β_j ≥ β_{j-1}² - 2η_j`.
+
+So `β_j` is of order `exp(-C 2^j)`, while `η_j` is at most `exp(-λ_{j-1}^(1-o(1)))`, with `λ_j` doubly exponential in `j`. The additive error
+of each scale is compared with the bias of the same scale, and is much smaller. This is why the product of the biases
+does not have to survive a large number of errors from small scales.
+
+**End.** At the last stage there are no free columns, so `Z_J` consists of cycles. A noncontractible cycle has length at least `L`
+and probability at most `T L² exp(-m_J L)`, with `m_J ≥ (log L)^(-C)`, since `J` is of order `log log L`.
+
+**What must still be checked.**
+
+1. The bound C_j for hops together with the majorities through all stages, with the entropy of the coarse paths,
+   and the same for the decoders in boxes with free boundary.
+2. Step 2 of B_j: the parity from `W^i` is well defined only if no chain of the *union* of `Z_j`, `E + E^i` connects `K_i` to the
+   boundary. The chains of the two sets can be mixed, and the bound for mixed chains is only sketched.
+3. Clusters of more than two parts. The probabilities are small enough to move them to a higher level, but
+   the decomposition is not written out.
+4. Distances between the pieces of a cluster can be of the order of the previous scale. The boxes in B_j must fit there.
+5. The adversary in the bad edges: it may know the errors on good edges. Then the excursions must be bounded for the
+   worst case.
+
+*Limits.* The decoder knows the bad edges and `p`. It is not local, and it is not efficient as described. A decoder without this
+knowledge is open. Learning the bad edges from the record is a possible way, not studied. Checks with rates near `1/2`
+are not covered, and for rates equal to `1/2` the memory fails (Proposition 3). The noise is not at the circuit level:
+a bad ancilla or gate is not covered.
+
+*Comparison.* Sriram et al., arXiv:2409.03325, expect a decodable phase with stretched exponential decay for linear rare
+regions in time, from expansions. The logical errors that they discuss there are chains in the time direction,
+for stability experiments. The claim here is for chains in space, where the bound has only a power of `log L` in the exponent. So the
+two do not contradict each other, and neither implies the other. Klein, Ann. Probab. 22, 1227 (1994), treats extinction
+in a random environment by a multiscale method; from the abstract we know the condition on moments of logarithms, but we
+could not read the proof and cannot say how close it is. The new problem here is that the
+correction of a decoder is not a percolation process: the parity of a cluster must be estimated from noisy
+data. The step with the multiplied biases is for this.
 
 ## Not covered
 
