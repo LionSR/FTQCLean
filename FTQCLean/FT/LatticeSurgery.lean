@@ -1617,107 +1617,47 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
       Pauli.toMatrix (triBlockPauli BC.logZ 1 1) *ᵥ (U *ᵥ ψ_in)) ∧
     (U *ᵥ (Pauli.toMatrix (triBlockPauli 1 1 BT.logZ) *ᵥ ψ_in) =
       Pauli.toMatrix (triBlockPauli BC.logZ 1 BT.logZ) *ᵥ (U *ᵥ ψ_in)) := by
-  dsimp only
-  have hU_sum : ∀ d : F2 → F2 → ℂ,
-      cnotBranchOp BC BA BT m₁ m₂ m₃ *ᵥ
-        (∑ a : F2, ∑ b : F2, d a b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b)) =
+  -- by linearity it is enough to compare the two sides on the encoded basis states
+  let e (a b : F2) := tensorTri (BC.ket a) BA.ketPlus (BT.ket b)
+  have hlin : ∀ M N : Matrix ((ιC ⊕ ιA) ⊕ ιT → F2) ((ιC ⊕ ιA) ⊕ ιT → F2) ℂ,
+      (∀ a b, M *ᵥ e a b = N *ᵥ e a b) →
+      M *ᵥ (∑ a, ∑ b, c a b • e a b) = N *ᵥ (∑ a, ∑ b, c a b • e a b) := fun M N h => by
+    simp only [Matrix.mulVec_sum, Matrix.mulVec_smul, h]
+  have hU : ∀ a b, cnotBranchOp BC BA BT m₁ m₂ m₃ *ᵥ e a b =
       (((2 * Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (-1 : ℂ) ^ (m₂ * (m₁ + m₃)).val) •
-        (∑ a : F2, ∑ b : F2, d a b • tensorTri (BC.ket a) (BA.ket m₃) (BT.ket (b + a))) := by
-    intro d
-    simpa only [cnotBranchOp, Matrix.mulVec_mulVec, Matrix.mul_assoc] using
-      latticeSurgeryCNOT_exact BC BA BT m₁ m₂ m₃ d
-  have hswap : ∀ f : F2 → ((ιC ⊕ ιA) ⊕ ιT → F2) → ℂ,
-      ∑ x : F2, f (x + 1) = ∑ x : F2, f x := fun f =>
-    Fintype.sum_equiv (Equiv.addRight (1 : F2)) _ _ fun _ => rfl
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · -- X̄_C ↦ X̄_C X̄_T
-    have hL : Pauli.toMatrix (triBlockPauli BC.logX 1 1) *ᵥ
-        (∑ a : F2, ∑ b : F2, c a b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b)) =
-        ∑ a : F2, ∑ b : F2, c (a + 1) b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b) := by
-      rw [Matrix.mulVec_sum, ← hswap (fun a => ∑ b : F2, c (a + 1) b •
-        tensorTri (BC.ket a) BA.ketPlus (BT.ket b))]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logX_mulVec_ket,
-        add_assoc, F2.add_self, add_zero]
-      simp only [map_one, Matrix.one_mulVec]
-    rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    with_reducible congr 1
-    rw [Matrix.mulVec_sum, ← hswap (fun a => ∑ b : F2, c (a + 1) b •
-      tensorTri (BC.ket a) (BA.ket m₃) (BT.ket (b + a)))]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logX_mulVec_ket,
-      BT.logX_mulVec_ket, add_assoc, F2.add_self, add_zero, add_assoc]
-    simp only [map_one, Matrix.one_mulVec]
-  · -- X̄_T ↦ X̄_T
-    have hL : Pauli.toMatrix (triBlockPauli 1 1 BT.logX) *ᵥ
-        (∑ a : F2, ∑ b : F2, c a b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b)) =
-        ∑ a : F2, ∑ b : F2, c a (b + 1) • tensorTri (BC.ket a) BA.ketPlus (BT.ket b) := by
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Matrix.mulVec_sum, ← hswap (fun b => c a (b + 1) •
-        tensorTri (BC.ket a) BA.ketPlus (BT.ket b))]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri,
-        BT.logX_mulVec_ket, add_assoc, F2.add_self, add_zero]
-      simp only [map_one, Matrix.one_mulVec]
-    rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    with_reducible congr 1
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Matrix.mulVec_sum, ← hswap (fun b => c a (b + 1) •
-      tensorTri (BC.ket a) (BA.ket m₃) (BT.ket (b + a)))]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri,
-      BT.logX_mulVec_ket, add_assoc, F2.add_self, add_zero, add_right_comm]
-    simp only [map_one, Matrix.one_mulVec]
-  · -- Z̄_C ↦ Z̄_C
-    have hL : Pauli.toMatrix (triBlockPauli BC.logZ 1 1) *ᵥ
-        (∑ a : F2, ∑ b : F2, c a b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b)) =
-        ∑ a : F2, ∑ b : F2, (((-1 : ℂ) ^ a.val) * c a b) •
-          tensorTri (BC.ket a) BA.ketPlus (BT.ket b) := by
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logZ_mulVec_ket]
-      simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_left, smul_smul, mul_comm]
-    rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    with_reducible congr 1
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logZ_mulVec_ket]
-    simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_left, smul_smul, mul_comm]
-  · -- Z̄_T ↦ Z̄_C Z̄_T
-    have hL : Pauli.toMatrix (triBlockPauli 1 1 BT.logZ) *ᵥ
-        (∑ a : F2, ∑ b : F2, c a b • tensorTri (BC.ket a) BA.ketPlus (BT.ket b)) =
-        ∑ a : F2, ∑ b : F2, (((-1 : ℂ) ^ b.val) * c a b) •
-          tensorTri (BC.ket a) BA.ketPlus (BT.ket b) := by
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BT.logZ_mulVec_ket]
-      simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_right, smul_smul, mul_comm]
-    rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    with_reducible congr 1
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Matrix.mulVec_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logZ_mulVec_ket,
-      BT.logZ_mulVec_ket]
-    simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_left, tensorSum_smul_right,
-      smul_smul]
-    with_reducible congr 1
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [show (1 : F2).val = 1 from rfl, F2.add_self]
+        tensorTri (BC.ket a) (BA.ket m₃) (BT.ket (b + a)) := fun a b => by
+    have h := latticeSurgeryCNOT_exact BC BA BT m₁ m₂ m₃
+      fun a' b' => if a' = a ∧ b' = b then 1 else 0
+    simpa [cnotBranchOp, Matrix.mulVec_mulVec, Matrix.mul_assoc, ite_and, ite_smul,
+      Finset.sum_ite_eq'] using h
+  have hP : ∀ (P_C : Pauli ιC) (P_A : Pauli ιA) (P_T : Pauli ιT) (a b : F2),
+      Pauli.toMatrix (triBlockPauli P_C P_A P_T) *ᵥ e a b = tensorTri
+        (Pauli.toMatrix P_C *ᵥ BC.ket a) (Pauli.toMatrix P_A *ᵥ BA.ketPlus)
+        (Pauli.toMatrix P_T *ᵥ BT.ket b) := fun _ _ _ _ _ =>
+    toMatrix_triBlockPauli_mulVec_tensorTri _ _ _ _ _ _
+  dsimp only
+  simp only [Matrix.mulVec_mulVec]
+  have key : ∀ P Q : Pauli ((ιC ⊕ ιA) ⊕ ιT), (∀ a b, cnotBranchOp BC BA BT m₁ m₂ m₃ *ᵥ
+        (Pauli.toMatrix P *ᵥ e a b) = Pauli.toMatrix Q *ᵥ
+          (cnotBranchOp BC BA BT m₁ m₂ m₃ *ᵥ e a b)) → _ := fun P Q h =>
+    hlin (cnotBranchOp BC BA BT m₁ m₂ m₃ * Pauli.toMatrix P)
+      (Pauli.toMatrix Q * cnotBranchOp BC BA BT m₁ m₂ m₃) fun a b => by
+        simpa only [Matrix.mulVec_mulVec] using h a b
+  refine ⟨key _ _ fun a b => ?_, key _ _ fun a b => ?_, key _ _ fun a b => ?_,
+    key _ _ fun a b => ?_⟩ <;>
+    rw [hP, hU, Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri] <;>
+    simp only [map_one, Matrix.one_mulVec, BC.logX_mulVec_ket, BT.logX_mulVec_ket,
+      BC.logZ_mulVec_ket, BT.logZ_mulVec_ket]
+  · exact (hU (a + 1) b).trans (by rw [add_assoc])
+  · exact (hU a (b + 1)).trans (by rw [add_right_comm])
+  · simp only [tensorTri, tensorSum_smul_left, Matrix.mulVec_smul]
+    exact (congrArg _ (hU a b)).trans (smul_comm _ _ _)
+  · simp only [tensorTri, tensorSum_smul_left, tensorSum_smul_right, Matrix.mulVec_smul]
+    refine (congrArg _ (hU a b)).trans ((smul_comm _ _ _).trans (congrArg _ ?_))
+    rw [smul_smul, ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
+      ← Pauli.phaseChar_toPhase, ← AddChar.map_add_eq_mul, ← map_add, add_assoc, F2.add_self,
+      add_zero]
+    rfl
 
 end TriBlockCNOT
 
@@ -2335,29 +2275,11 @@ def surfaceMergeQubitEquiv (m : ℕ) :
     | Sum.inr i => by simp
   right_inv
     | Sum.inl (r, c) => by
-      rcases h : (colEquiv m).symm c with c₁ | c₂
-      · dsimp only
-        rw [h]
-        dsimp only
-        rw [← h, Equiv.apply_symm_apply]
-      · dsimp only
-        rw [h]
-        dsimp only
-        rw [← h, Equiv.apply_symm_apply]
+      rcases h : (colEquiv m).symm c with c₁ | c₂ <;>
+        (dsimp only; rw [h]; dsimp only; rw [← h, Equiv.apply_symm_apply])
     | Sum.inr (i, j) => by
-      rcases h : (dualColEquiv m).symm j with (j₁ | j₂) | ⟨⟩
-      · dsimp only
-        rw [h]
-        dsimp only
-        rw [← h, Equiv.apply_symm_apply]
-      · dsimp only
-        rw [h]
-        dsimp only
-        rw [← h, Equiv.apply_symm_apply]
-      · dsimp only
-        rw [h]
-        dsimp only
-        rw [← h, Equiv.apply_symm_apply]
+      rcases h : (dualColEquiv m).symm j with (j₁ | j₂) | ⟨⟩ <;>
+        (dsimp only; rw [h]; dsimp only; rw [← h, Equiv.apply_symm_apply])
 
 /-- Equivalence matching `SurfaceMergeXCheck m` to the `X`-check rows of
 `hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))`. -/
@@ -2374,15 +2296,8 @@ def surfaceMergeXCheckEquiv (m : ℕ) :
     | Sum.inl (i, c) => by simp
     | Sum.inr (i, c) => by simp
   right_inv p := by
-    rcases h : (colEquiv m).symm p.2 with c | c
-    · dsimp only
-      rw [h]
-      dsimp only
-      rw [← h, Equiv.apply_symm_apply]
-    · dsimp only
-      rw [h]
-      dsimp only
-      rw [← h, Equiv.apply_symm_apply]
+    rcases h : (colEquiv m).symm p.2 with c | c <;>
+      (dsimp only; rw [h]; dsimp only; rw [← h, Equiv.apply_symm_apply])
 
 /-- Equivalence matching `SurfaceMergeZCheck m` to the `Z`-check rows of
 `hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))`. -/
@@ -2402,19 +2317,8 @@ def surfaceMergeZCheckEquiv (m : ℕ) :
     | Sum.inl (Sum.inr (r, j)) => by simp
     | Sum.inr r => by simp
   right_inv p := by
-    rcases h : (dualColEquiv m).symm p.2 with (j | j) | ⟨⟩
-    · dsimp only
-      rw [h]
-      dsimp only
-      rw [← h, Equiv.apply_symm_apply]
-    · dsimp only
-      rw [h]
-      dsimp only
-      rw [← h, Equiv.apply_symm_apply]
-    · dsimp only
-      rw [h]
-      dsimp only
-      rw [← h, Equiv.apply_symm_apply]
+    rcases h : (dualColEquiv m).symm p.2 with (j | j) | ⟨⟩ <;>
+      (dsimp only; rw [h]; dsimp only; rw [← h, Equiv.apply_symm_apply])
 
 /-- `surfaceMergeHX m` coincides with `hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))` up to
 the explicit coordinate equivalences `surfaceMergeXCheckEquiv m` and `surfaceMergeQubitEquiv m`. -/
@@ -2424,72 +2328,11 @@ theorem surfaceMergeHX_eq_submatrix_hgpHX (m : ℕ) :
         (surfaceMergeXCheckEquiv m) (surfaceMergeQubitEquiv m) := by
   ext row q
   rcases row with ⟨i, c⟩ | ⟨i, c⟩ <;>
-    rcases q with (((⟨r', c'⟩ | ⟨i', j'⟩) | (⟨r', c'⟩ | ⟨i', j'⟩)) | i')
-  · -- inl (i, c) on Copy1 primal (r', c')
+    rcases q with (((⟨r', c'⟩ | ⟨i', j'⟩) | (⟨r', c'⟩ | ⟨i', j'⟩)) | i') <;>
     simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inl]
-    have hiff : (colEquiv m (Sum.inl c) = colEquiv m (Sum.inl c')) ↔ c = c' := by
-      simp
-    simp [hiff]
-  · -- inl (i, c) on Copy1 dual (i', j')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-  · -- inl (i, c) on Copy2 primal (r', c')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inl]
-    have hne : colEquiv m (Sum.inl c) ≠ colEquiv m (Sum.inr c') := fun h =>
-      Sum.inl_ne_inr ((colEquiv m).injective h)
-    simp [hne]
-  · -- inl (i, c) on Copy2 dual (i', j')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : c.val ≠ m + 1 + j'.val := by omega
-    have h2 : c.val ≠ m + 1 + j'.val + 1 := by omega
-    simp [h1, h2]
-  · -- inl (i, c) on seam ancilla i'
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-    have hiff : (c.val = m ∨ c.val = m + 1) ↔ c = Fin.last m := by
-      constructor
-      · rintro (h | h)
-        · exact Fin.ext h
-        · omega
-      · rintro rfl; left; rfl
-    by_cases hi : i = i' <;> simp [hi, hiff]
-  · -- inr (i, c) on Copy1 primal (r', c')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inl]
-    have hne : colEquiv m (Sum.inr c) ≠ colEquiv m (Sum.inl c') := fun h =>
-      Sum.inr_ne_inl ((colEquiv m).injective h)
-    simp [hne]
-  · -- inr (i, c) on Copy1 dual (i', j')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : m + 1 + c.val ≠ j'.val := by omega
-    have h2 : m + 1 + c.val ≠ j'.val + 1 := by omega
-    simp [h1, h2]
-  · -- inr (i, c) on Copy2 primal (r', c')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inl]
-    have hiff : (colEquiv m (Sum.inr c) = colEquiv m (Sum.inr c')) ↔ c = c' := by
-      simp
-    simp [hiff]
-  · -- inr (i, c) on Copy2 dual (i', j')
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-    have hiff : m + 1 + c.val = m + 1 + j'.val + 1 ↔ c.val = j'.val + 1 := by omega
-    simp [hiff]
-  · -- inr (i, c) on seam ancilla i'
-    simp only [surfaceMergeHX, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeXCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inr, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : m + 1 + c.val ≠ m := by omega
-    by_cases hi : i = i' <;> simp [hi, h1]
+      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHX_apply_inl, hgpHX_apply_inr, openRepCheck,
+      colEquiv, dualColEquiv, Fin.ext_iff, Fin.val_last, Fin.val_zero] <;>
+    split_ifs <;> first | rfl | (exfalso; omega)
 
 /-- `surfaceMergeHZ m` coincides with `hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))` up to
 the explicit coordinate equivalences `surfaceMergeZCheckEquiv m` and `surfaceMergeQubitEquiv m`. -/
@@ -2499,99 +2342,11 @@ theorem surfaceMergeHZ_eq_submatrix_hgpHZ (m : ℕ) :
         (surfaceMergeZCheckEquiv m) (surfaceMergeQubitEquiv m) := by
   ext row q
   rcases row with ((⟨r, j⟩ | ⟨r, j⟩) | r) <;>
-    rcases q with (((⟨r', c'⟩ | ⟨i', j'⟩) | (⟨r', c'⟩ | ⟨i', j'⟩)) | i')
-  · -- Copy1 Z-check (r, j) on Copy1 primal (r', c')
+    rcases q with (((⟨r', c'⟩ | ⟨i', j'⟩) | (⟨r', c'⟩ | ⟨i', j'⟩)) | i') <;>
     simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-  · -- Copy1 Z-check (r, j) on Copy1 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hiff : dualColEquiv m (Sum.inl (Sum.inl j)) = dualColEquiv m (Sum.inl (Sum.inl j')) ↔
-        j = j' := by simp
-    simp [hiff]
-  · -- Copy1 Z-check (r, j) on Copy2 primal (r', c')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : m + 1 + c'.val ≠ j.val := by omega
-    have h2 : m + 1 + c'.val ≠ j.val + 1 := by omega
-    simp [h1, h2]
-  · -- Copy1 Z-check (r, j) on Copy2 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inl (Sum.inl j)) ≠ dualColEquiv m (Sum.inl (Sum.inr j')) :=
-      fun h => Sum.inl_ne_inr (Sum.inl.inj ((dualColEquiv m).injective h))
-    simp [hne]
-  · -- Copy1 Z-check (r, j) on seam ancilla i'
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inl (Sum.inl j)) ≠ dualColEquiv m (Sum.inr ()) :=
-      fun h => Sum.inl_ne_inr ((dualColEquiv m).injective h)
-    simp [hne]
-  · -- Copy2 Z-check (r, j) on Copy1 primal (r', c')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : c'.val ≠ m + 1 + j.val := by omega
-    have h2 : c'.val ≠ m + 1 + j.val + 1 := by omega
-    simp [h1, h2]
-  · -- Copy2 Z-check (r, j) on Copy1 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inl (Sum.inr j)) ≠ dualColEquiv m (Sum.inl (Sum.inl j')) :=
-      fun h => Sum.inr_ne_inl (Sum.inl.inj ((dualColEquiv m).injective h))
-    simp [hne]
-  · -- Copy2 Z-check (r, j) on Copy2 primal (r', c')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-    have hiff : m + 1 + c'.val = m + 1 + j.val + 1 ↔ c'.val = j.val + 1 := by omega
-    simp [hiff]
-  · -- Copy2 Z-check (r, j) on Copy2 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hiff : dualColEquiv m (Sum.inl (Sum.inr j)) = dualColEquiv m (Sum.inl (Sum.inr j')) ↔
-        j = j' := by simp
-    simp [hiff]
-  · -- Copy2 Z-check (r, j) on seam ancilla i'
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inl (Sum.inr j)) ≠ dualColEquiv m (Sum.inr ()) :=
-      fun h => Sum.inl_ne_inr ((dualColEquiv m).injective h)
-    simp [hne]
-  · -- Seam Z-check r on Copy1 primal (r', c')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-    have hiff : (c'.val = m ∨ c'.val = m + 1) ↔ c' = Fin.last m := by
-      constructor
-      · rintro (h | h)
-        · exact Fin.ext h
-        · omega
-      · rintro rfl; left; rfl
-    by_cases hr : r = r' <;> simp [hr, hiff]
-  · -- Seam Z-check r on Copy1 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inr ()) ≠ dualColEquiv m (Sum.inl (Sum.inl j')) :=
-      fun h => Sum.inr_ne_inl ((dualColEquiv m).injective h)
-    simp [hne]
-  · -- Seam Z-check r on Copy2 primal (r', c')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, openRepCheck, colEquiv,
-      dualColEquiv]
-    have h1 : m + 1 + c'.val ≠ m := by omega
-    by_cases hr : r = r' <;> simp [hr, h1]
-  · -- Seam Z-check r on Copy2 dual (i', j')
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr]
-    have hne : dualColEquiv m (Sum.inr ()) ≠ dualColEquiv m (Sum.inl (Sum.inr j')) :=
-      fun h => Sum.inr_ne_inl ((dualColEquiv m).injective h)
-    simp [hne]
-  · -- Seam Z-check r on seam ancilla i'
-    simp only [surfaceMergeHZ, Matrix.of_apply, Matrix.submatrix_apply, surfaceMergeZCheckEquiv,
-      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inr, ↓reduceIte]
+      surfaceMergeQubitEquiv, Equiv.coe_fn_mk, hgpHZ_apply_inl, hgpHZ_apply_inr, openRepCheck,
+      colEquiv, dualColEquiv, Fin.ext_iff, Fin.val_last, Fin.val_zero] <;>
+    split_ifs <;> first | rfl | (exfalso; omega)
 
 /-- **CSS orthogonality of the surface-code seam merge**:
 `surfaceMergeHX m * (surfaceMergeHZ m)ᵀ = 0`. -/
