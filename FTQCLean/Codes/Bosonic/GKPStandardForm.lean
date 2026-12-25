@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Symplectic.IntegralStandardForm
 import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Two counterexamples on the bases of GKP lattices
@@ -16,7 +16,8 @@ the standard form `J₂ ⊗ D`, with `D` a positive integer diagonal matrix with
   of `d`. The standard form of the source is not unique: `J₂ ⊗ diag(3, 2)` and `J₂ ⊗ diag(6, 1)`
   are Gram matrices of the same lattices, in different bases
   (`GKP.exists_unimodular_standardForm`). The form is unique if each entry of `D` divides the one
-  before it.
+  before it (`Matrix.altDiagonal_unique`); `GKP.Code.sympEquiv_iff_divisors_eq` is the corrected
+  classification.
 * §3.1 completes `r` independent generators of a qubit stabilizer group, read as integer vectors,
   to a lattice basis by appending vectors `2 e_i` that are not yet in the lattice, and states that
   this stops after `2n - r` steps. For the four rows of `GKP.allButOne`, which are independent mod
@@ -30,16 +31,12 @@ namespace GKP
 
 open Matrix
 
-/-- The standard form `J₂ ⊗ D` of a symplectic Gram matrix on two modes. -/
-def standardForm (D : Fin 2 → ℤ) : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℤ :=
-  fromBlocks 0 (diagonal D) (-diagonal D) 0
-
 /-- **The standard form is not unique**: a unimodular change of basis takes `J₂ ⊗ diag(3, 2)` to
 `J₂ ⊗ diag(6, 1)`. So the two factorizations `3 · 2` and `6 · 1` of `d = 6` give the same class of
 codes, against the count in arXiv:2109.14645v3, §4. -/
 theorem exists_unimodular_standardForm :
     ∃ U : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℤ,
-      U.det = 1 ∧ U * standardForm ![3, 2] * Uᵀ = standardForm ![6, 1] := by
+      U.det = 1 ∧ U * altDiagonal ![3, 2] * Uᵀ = altDiagonal ![6, 1] := by
   refine ⟨fromBlocks !![-2, -3; -1, -2] 0 0 !![-4, 3; 1, -1], ?_, by decide +kernel⟩
   rw [det_fromBlocks_zero₂₁, det_fin_two_of, det_fin_two_of]
   norm_num
