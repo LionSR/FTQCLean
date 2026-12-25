@@ -79,7 +79,6 @@ D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft
 
 * `margFirst`, `margSecond`: the two marginals `Y₁X`, `Y₂X` of a matrix on `(Y₁ × Y₂) × X`.
 * `prodRefEquiv`: moving the first output factor into the reference.
-* `symmExtPi Γ`: the product of channels `Γᵢ : α → β × β`, regrouped.
 * `patternChannel K L S`: `K` on `S`, `L` elsewhere.
 
 ## Main statements
@@ -87,7 +86,7 @@ D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft
 * `weak_monotonicity`: `S(Y₁) + S(Y₂) ≤ S(Y₁X) + S(Y₂X)`.
 * `refCondEntropy_blockExt_nonneg`: channels with a symmetric extension have `I(X⟩B) ≤ 0`.
 * `neg_refCondEntropy_blockExt_prod_le`: `I(R⟩B₁B₂) ≤ log |B₁|` for `id ⊗ N`, `N` antidegradable.
-* `map_pi_split`, `IsSymmExt.pi`: splitting products of channels; products of extensions.
+* `map_pi_split`: splitting products of channels.
 * `neg_refCondEntropy_blockExt_pattern_le`: one pattern.
 * `map_pi_mix2`: the tensor power of a mixture as a mixture of patterns.
 * `sum_mul_refCondEntropy_le`: concavity of `S(R | B)`.
@@ -301,70 +300,6 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
   exact congrArg (· ρ) h
 
 end PiSplit
-
-/-! ### Symmetric extensions of products -/
-
-section SymmExtPi
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {α β : Type} [Fintype α] [DecidableEq α]
-  [Fintype β] [DecidableEq β]
-
-/-- A product of channels `Γᵢ : α → β × β` over the sites, with the outputs regrouped into the
-first copies and the second copies. -/
-def symmExtPi (Γ : ι → KrausFamily α (β × β)) : KrausFamily (ι → α) ((ι → β) × (ι → β)) :=
-  ⟨(KrausFamily.pi Γ).Index, fun j ↦ ((KrausFamily.pi Γ).op j).submatrix
-    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id⟩
-
-omit [DecidableEq α] [Fintype β] [DecidableEq β] in
-theorem map_symmExtPi (Γ : ι → KrausFamily α (β × β)) (ρ : Matrix (ι → α) (ι → α) ℂ) :
-    (symmExtPi Γ).map ρ = ((KrausFamily.pi Γ).map ρ).submatrix
-      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm
-      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm := by
-  ext y y'
-  simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, Matrix.mul_apply,
-    conjTranspose_apply, symmExtPi, id]
-
-omit [Fintype α] [DecidableEq β] in
-theorem isTP_symmExtPi {Γ : ι → KrausFamily α (β × β)} (hΓ : ∀ i, (Γ i).IsTP) :
-    (symmExtPi Γ).IsTP := by
-  have h := KrausFamily.isTP_iff_effect_eq_one.mp (KrausFamily.isTP_pi hΓ)
-  rw [KrausFamily.isTP_iff_effect_eq_one, ← h, KrausFamily.effect, KrausFamily.effect]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change (((KrausFamily.pi Γ).op j).submatrix
-      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id)ᴴ *
-    ((KrausFamily.pi Γ).op j).submatrix
-      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id = _
-  rw [conjTranspose_submatrix, ← Matrix.submatrix_mul _ _ _ _ _
-    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm.bijective]
-  rfl
-
-omit [DecidableEq β] in
-/-- **Symmetric extensions of products**: the product of symmetric extensions of `Nᵢ` is a
-symmetric extension of `⨂ᵢ Nᵢ`. -/
-theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFamily α β}
-    (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (KrausFamily.pi N) := by
-  classical
-  refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPi Γ).map)
-      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
-          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
-        ext b b'
-        simp only [partialTraceRight_apply, submatrix_apply, piKron_apply, ← (h _).left]
-        exact (Fintype.prod_sum fun i (c : β) ↦
-          (Γ i).map (Matrix.single (x i) (x' i) 1) (b i, c) (b' i, c)).symm
-    exact congrArg (· ρ) this
-  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPi Γ).map)
-      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
-          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
-        ext b b'
-        simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply, ← (h _).right]
-        exact (Fintype.prod_sum fun i (c : β) ↦
-          (Γ i).map (Matrix.single (x i) (x' i) 1) (c, b i) (c, b' i)).symm
-    exact congrArg (· ρ) this
-
-end SymmExtPi
 
 /-! ### The bound for one pattern -/
 

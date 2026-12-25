@@ -63,7 +63,7 @@ Theory*, 2nd ed., Section 24.6 (antidegradable channels have zero capacity).
 
 * `Capacity.ptRightLM`, `Capacity.ptLeftLM`: the partial traces as linear maps.
 * `Capacity.IsSymmExtOf Γ Φ`, `Capacity.IsSymmExt Γ N`: symmetric extensions.
-* `Capacity.symmExtPow Γ n`: `n` uses of a symmetric extension, regrouped.
+* `Capacity.symmExtPi Γ`: a product of channels `Γᵢ : α → β × β`, regrouped.
 * `Capacity.mix2 t K L`: the convex combination of two Kraus families.
 * `Capacity.erasureExt α p`, `Capacity.clonerExt`, `Capacity.pauliFlipExt`,
   `Capacity.depolarizingExt p`: explicit symmetric extensions.
@@ -72,7 +72,7 @@ Theory*, 2nd ed., Section 24.6 (antidegradable channels have zero capacity).
 
 * `Capacity.entFidelity_ptRight_add_ptLeft_le`, `Capacity.entFidelity_add_entFidelity_le`:
   **quantitative no-cloning**, `F₁ + F₂ ≤ 1 + 1/M`.
-* `Capacity.IsSymmExt.pow`: symmetric extensions of `N` give symmetric extensions of `N^{⊗n}`;
+* `Capacity.IsSymmExt.pi`: products of symmetric extensions extend the products of the channels;
   `Capacity.IsSymmExtOf.mix2`: symmetric extensions are convex.
 * `Capacity.CapacityCode.fidelity_le_of_isSymmExt`: codes for such channels have
   `F_e ≤ (1 + 1/M)/2`.
@@ -287,73 +287,66 @@ structure IsSymmExtOf (Γ : KrausFamily α (β × β)) (Φ : Matrix α α ℂ �
 def IsSymmExt (Γ : KrausFamily α (β × β)) (N : KrausFamily α β) : Prop :=
   IsSymmExtOf Γ N.map
 
-/-- The regrouping `(β × β)^n ≃ β^n × β^n` of the outputs of `n` uses of an extension. -/
-def pairsEquiv (β : Type) (n : ℕ) : (Fin n → β × β) ≃ (Fin n → β) × (Fin n → β) :=
-  Equiv.arrowProdEquivProdArrow (Fin n) (fun _ ↦ β) (fun _ ↦ β)
+section Pi
 
-/-- `n` uses of a channel `Γ : α → β × β`, with the outputs regrouped into the first copies
-and the second copies. -/
-def symmExtPow (Γ : KrausFamily α (β × β)) (n : ℕ) :
-    KrausFamily (Fin n → α) ((Fin n → β) × (Fin n → β)) :=
-  ⟨(Γ.tensorPow n).Index, fun j ↦ ((Γ.tensorPow n).op j).submatrix (pairsEquiv β n).symm id⟩
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- A product of channels `Γᵢ : α → β × β` over the sites, with the outputs regrouped into the
+first copies and the second copies. -/
+def symmExtPi (Γ : ι → KrausFamily α (β × β)) : KrausFamily (ι → α) ((ι → β) × (ι → β)) :=
+  ⟨(KrausFamily.pi Γ).Index, fun j ↦ ((KrausFamily.pi Γ).op j).submatrix
+    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id⟩
 
 omit [DecidableEq α] [Fintype β] [DecidableEq β] in
-theorem map_symmExtPow (Γ : KrausFamily α (β × β)) (n : ℕ) (ρ : Matrix (Fin n → α) (Fin n → α) ℂ) :
-    (symmExtPow Γ n).map ρ =
-      ((Γ.tensorPow n).map ρ).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm := by
+theorem map_symmExtPi (Γ : ι → KrausFamily α (β × β)) (ρ : Matrix (ι → α) (ι → α) ℂ) :
+    (symmExtPi Γ).map ρ = ((KrausFamily.pi Γ).map ρ).submatrix
+      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm
+      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm := by
   ext y y'
   simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, Matrix.mul_apply,
-    conjTranspose_apply, symmExtPow, id]
+    conjTranspose_apply, symmExtPi, id]
 
 omit [Fintype α] [DecidableEq β] in
-theorem isTP_symmExtPow {Γ : KrausFamily α (β × β)} (hΓ : Γ.IsTP) (n : ℕ) :
-    (symmExtPow Γ n).IsTP := by
-  have h := KrausFamily.isTP_iff_effect_eq_one.mp (KrausFamily.isTP_tensorPow hΓ n)
+theorem isTP_symmExtPi {Γ : ι → KrausFamily α (β × β)} (hΓ : ∀ i, (Γ i).IsTP) :
+    (symmExtPi Γ).IsTP := by
+  have h := KrausFamily.isTP_iff_effect_eq_one.mp (KrausFamily.isTP_pi hΓ)
   rw [KrausFamily.isTP_iff_effect_eq_one, ← h, KrausFamily.effect, KrausFamily.effect]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  change (((Γ.tensorPow n).op j).submatrix (pairsEquiv β n).symm id)ᴴ *
-    ((Γ.tensorPow n).op j).submatrix (pairsEquiv β n).symm id = _
-  rw [conjTranspose_submatrix, ← Matrix.submatrix_mul _ _ _ _ _ (pairsEquiv β n).symm.bijective]
+  change (((KrausFamily.pi Γ).op j).submatrix
+      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id)ᴴ *
+    ((KrausFamily.pi Γ).op j).submatrix
+      (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm id = _
+  rw [conjTranspose_submatrix, ← Matrix.submatrix_mul _ _ _ _ _
+    (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm.bijective]
   rfl
 
-omit [Fintype α] [DecidableEq α] [DecidableEq β] in
-/-- The partial trace of a regrouped product operator is the product of the partial traces. -/
-theorem partialTraceRight_submatrix_piKron {n : ℕ} (A : Fin n → Matrix (β × β) (β × β) ℂ) :
-    partialTraceRight ((piKron A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
-      piKron fun i ↦ partialTraceRight (A i) := by
-  ext b b'
-  simp only [partialTraceRight_apply, submatrix_apply, piKron_apply]
-  exact (Fintype.prod_sum fun i c ↦ A i (b i, c) (b' i, c)).symm
-
-omit [Fintype α] [DecidableEq α] [DecidableEq β] in
-theorem partialTraceLeft_submatrix_piKron {n : ℕ} (A : Fin n → Matrix (β × β) (β × β) ℂ) :
-    partialTraceLeft ((piKron A).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm) =
-      piKron fun i ↦ partialTraceLeft (A i) := by
-  ext b b'
-  simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply]
-  exact (Fintype.prod_sum fun i c ↦ A i (c, b i) (c, b' i)).symm
-
 omit [DecidableEq β] in
-/-- **Symmetric extensions tensorize**: `n` uses of a symmetric extension of `N`, regrouped,
-are a symmetric extension of `N^{⊗n}`. -/
-theorem IsSymmExt.pow {Γ : KrausFamily α (β × β)} {N : KrausFamily α β} (h : IsSymmExt Γ N)
-    (n : ℕ) : IsSymmExt (symmExtPow Γ n) (N.tensorPow n) := by
+/-- **Symmetric extensions of products**: the product of symmetric extensions of `Nᵢ` is a
+symmetric extension of `⨂ᵢ Nᵢ`. -/
+theorem IsSymmExt.pi {Γ : ι → KrausFamily α (β × β)} {N : ι → KrausFamily α β}
+    (h : ∀ i, IsSymmExt (Γ i) (N i)) : IsSymmExt (symmExtPi Γ) (KrausFamily.pi N) := by
   classical
-  refine ⟨isTP_symmExtPow h.isTP n, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
-  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPow Γ n).map)
-      (L' := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
-          KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
-          partialTraceRight_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
-        simp only [h.left]
+  refine ⟨isTP_symmExtPi fun i ↦ (h i).isTP, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
+  · have := IndependentNoise.linearMap_ext_single (L := ptRightLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
+        rw [LinearMap.comp_apply, ptRightLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
+          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+        ext b b'
+        simp only [partialTraceRight_apply, submatrix_apply, piKron_apply, ← (h _).left]
+        exact (Fintype.prod_sum fun i (c : β) ↦
+          (Γ i).map (Matrix.single (x i) (x' i) 1) (b i, c) (b' i, c)).symm
     exact congrArg (· ρ) this
-  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPow Γ n).map)
-      (L' := (N.tensorPow n).map) fun x x' ↦ by
-        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPow, Matrix.single_one_eq_piKron,
-          KrausFamily.tensorPow, KrausFamily.map_pi_piKron,
-          partialTraceLeft_submatrix_piKron, KrausFamily.tensorPow, KrausFamily.map_pi_piKron]
-        simp only [h.right]
+  · have := IndependentNoise.linearMap_ext_single (L := ptLeftLM ∘ₗ (symmExtPi Γ).map)
+      (L' := (KrausFamily.pi N).map) fun x x' ↦ by
+        rw [LinearMap.comp_apply, ptLeftLM_apply, map_symmExtPi, Matrix.single_one_eq_piKron,
+          KrausFamily.map_pi_piKron, KrausFamily.map_pi_piKron]
+        ext b b'
+        simp only [partialTraceLeft_apply, submatrix_apply, piKron_apply, ← (h _).right]
+        exact (Fintype.prod_sum fun i (c : β) ↦
+          (Γ i).map (Matrix.single (x i) (x' i) 1) (c, b i) (c, b' i)).symm
     exact congrArg (· ρ) this
+
+end Pi
 
 /-- **Codes for channels with a symmetric extension are poor**: every code of dimension `M`
 for `n` uses of a channel with a symmetric extension has `F_e ≤ (1 + 1/M)/2`. Both receivers
@@ -361,14 +354,14 @@ of the extension could run the decoder, and they cannot both succeed. -/
 theorem CapacityCode.fidelity_le_of_isSymmExt {N : KrausFamily α β} {Γ : KrausFamily α (β × β)}
     (hΓ : IsSymmExt Γ N) {n M : ℕ} (C : CapacityCode N n M) :
     C.fidelity ≤ (1 + 1 / (M : ℝ)) / 2 := by
-  have hpow := hΓ.pow n
-  have hΩ : ((symmExtPow Γ n).comp C.enc).IsTP := hpow.isTP.comp C.isTP_enc
+  have hpow : IsSymmExt (symmExtPi fun _ : Fin n ↦ Γ) (N.tensorPow n) := .pi fun _ ↦ hΓ
+  have hΩ : ((symmExtPi fun _ : Fin n ↦ Γ).comp C.enc).IsTP := hpow.isTP.comp C.isTP_enc
   have h := entFidelity_add_entFidelity_le hΩ C.isTP_dec C.isTP_dec
-  have e1 : C.dec.map ∘ₗ ptRightLM ∘ₗ ((symmExtPow Γ n).comp C.enc).map = C.channel :=
+  have e1 : C.dec.map ∘ₗ ptRightLM ∘ₗ ((symmExtPi fun _ : Fin n ↦ Γ).comp C.enc).map = C.channel :=
     LinearMap.ext fun ρ ↦ by
       simp only [LinearMap.comp_apply, KrausFamily.map_comp, ptRightLM_apply, hpow.left]
       rfl
-  have e2 : C.dec.map ∘ₗ ptLeftLM ∘ₗ ((symmExtPow Γ n).comp C.enc).map = C.channel :=
+  have e2 : C.dec.map ∘ₗ ptLeftLM ∘ₗ ((symmExtPi fun _ : Fin n ↦ Γ).comp C.enc).map = C.channel :=
     LinearMap.ext fun ρ ↦ by
       simp only [LinearMap.comp_apply, KrausFamily.map_comp, ptLeftLM_apply, hpow.right]
       rfl
