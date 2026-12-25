@@ -91,13 +91,7 @@ variable {K ι : Type*} [Field K] [Fintype ι]
 /-- The dual of the code spanned by `b` is the set of words orthogonal to `b`. -/
 theorem mem_dual_span_singleton {b y : ι → K} :
     y ∈ LinearCode.dual (Submodule.span K {b} : LinearCode K ι) ↔ b ⬝ᵥ y = 0 := by
-  rw [mem_dual]
-  constructor
-  · intro h
-    exact h b (Submodule.mem_span_singleton_self b)
-  · intro h x hx
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [smul_dotProduct, h, smul_zero]
+  rw [mem_dual_span, Set.forall_mem_singleton]
 
 variable [DecidableEq K]
 

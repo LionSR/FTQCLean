@@ -50,25 +50,6 @@ def Good (U : LinearCode (ZMod 2) ι) {j : ℕ} (s : Fin j → ι → ZMod 2) : 
   LinearIndependent (ZMod 2) (Fin.cons 1 s : Fin (j + 1) → ι → ZMod 2) ∧ span1 s ≤ U ∧
     span1 s ≤ (span1 s).dual
 
-theorem mem_dual_span {S : Set (ι → ZMod 2)} {y : ι → ZMod 2} :
-    y ∈ dual (Submodule.span (ZMod 2) S) ↔ ∀ x ∈ S, x ⬝ᵥ y = 0 := by
-  constructor
-  · intro h x hx
-    exact mem_dual.1 h x (Submodule.subset_span hx)
-  · intro h
-    rw [mem_dual]
-    intro x hx
-    exact Submodule.span_induction (p := fun x _ => x ⬝ᵥ y = 0) (fun w hw => h w hw) (by simp)
-      (fun a b _ _ ha hb => by rw [add_dotProduct, ha, hb, add_zero])
-      (fun a b _ hb => by rw [smul_dotProduct, hb, smul_zero]) hx
-
-theorem span_le_dual_iff {S : Set (ι → ZMod 2)} :
-    Submodule.span (ZMod 2) S ≤ dual (Submodule.span (ZMod 2) S) ↔
-      ∀ x ∈ S, ∀ y ∈ S, x ⬝ᵥ y = 0 := by
-  rw [Submodule.span_le]
-  exact ⟨fun h x hx y hy => mem_dual_span.1 (h hy) x hx,
-    fun h y hy => mem_dual_span.2 fun x hx => h x hx y hy⟩
-
 /-- Over `𝔽₂`, `v · v = v · 𝟙`. -/
 theorem dotProduct_self (v : ι → ZMod 2) : v ⬝ᵥ v = v ⬝ᵥ 1 := by
   simp only [dotProduct, Pi.one_apply, mul_one]

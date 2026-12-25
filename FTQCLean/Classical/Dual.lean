@@ -176,6 +176,17 @@ def dual (C : LinearCode K ι) : LinearCode K ι :=
 theorem mem_dual {C : LinearCode K ι} {y : ι → K} : y ∈ C.dual ↔ ∀ x ∈ C, x ⬝ᵥ y = 0 :=
   Iff.rfl
 
+/-- A word is in the dual of a span if it is orthogonal to the spanning words. -/
+theorem mem_dual_span {S : Set (ι → K)} {y : ι → K} :
+    y ∈ dual (Submodule.span K S) ↔ ∀ x ∈ S, x ⬝ᵥ y = 0 :=
+  Submodule.mem_orthogonalBilin_span
+
+theorem span_le_dual_iff {S : Set (ι → K)} :
+    Submodule.span K S ≤ dual (Submodule.span K S) ↔ ∀ x ∈ S, ∀ y ∈ S, x ⬝ᵥ y = 0 := by
+  rw [Submodule.span_le]
+  exact ⟨fun h x hx y hy => mem_dual_span.1 (h hy) x hx,
+    fun h y hy => mem_dual_span.2 fun x hx => h x hx y hy⟩
+
 theorem dual_anti {C D : LinearCode K ι} (h : C ≤ D) : D.dual ≤ C.dual :=
   dualWith_anti _ h
 
@@ -212,19 +223,8 @@ theorem dual_dual (C : LinearCode K ι) : C.dual.dual = C :=
 (Gottesman, text after Definition 4.11, p. 68). -/
 theorem dual_ofGenerator (G : Matrix κ ι K) : (ofGenerator G).dual = ofCheck G := by
   ext y
-  rw [mem_dual, mem_ofCheck]
-  constructor
-  · intro h
-    ext i
-    exact h _ (row_mem_ofGenerator G i)
-  · intro h x hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact congrFun h i
-    | zero => simp
-    | add x x' _ _ hx hx' => rw [add_dotProduct, hx, hx', add_zero]
-    | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
+  rw [ofGenerator, mem_dual_span, mem_ofCheck, Set.forall_mem_range, funext_iff]
+  rfl
 
 /-- A parity-check matrix of a code is a generator matrix of its dual
 (Gottesman, text after Definition 4.11, p. 68). -/

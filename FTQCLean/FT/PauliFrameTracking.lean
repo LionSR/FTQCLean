@@ -230,16 +230,9 @@ def frameIYYIX : Pauli (Fin 5) := Pauli.Y 1 * Pauli.Y 2 * Pauli.X 4
 
 /-- `IYYIX` is a logical operator of the five-qubit code. -/
 theorem frameIYYIX_mem_normalizer : frameIYYIX ∈ cyclic.normalizer := by
-  rw [StabCode.mem_normalizer_iff_toSymp, cyclic_isBasis.isGeneratedBy.hat_eq, Symp.mem_dual]
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨i, rfl⟩ := h
-    revert i
-    decide
-  | zero => simp
-  | add _ _ _ _ h1 h2 => simp [h1, h2]
-  | smul _ _ _ h => simp [h]
+  rw [StabCode.mem_normalizer_iff_toSymp, cyclic_isBasis.isGeneratedBy.hat_eq,
+    Symp.mem_dual_span, Set.forall_mem_range]
+  decide
 
 /-- **The frame `IYYIX` is a logical bit flip**: it is the logical `X̄ = ZIIZX` times the
 stabilizer `XZZXI · XIXZZ · ZXIXZ`. -/

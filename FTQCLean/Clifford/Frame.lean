@@ -512,15 +512,8 @@ theorem IsValid.mem_span_of_commute [Fintype ρ] {F : StabFrame ι ρ κ} (hF : 
     rw [finrank_span_eq_card hF.linearIndependent_gen, hcard]
   have hW_dual : Symp.dual W = W :=
     Symp.isSelfDual_iff.1 (Symp.isSelfDual_iff_finrank.2 ⟨hW_iso, hW_dim⟩)
-  rw [← hW_dual, Symp.mem_dual]
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    exact Pauli.commute_iff.1 (h i)
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul a x _ hx => simp [hx]
+  rw [← hW_dual, Symp.mem_dual_span, Set.forall_mem_range]
+  exact fun i => Pauli.commute_iff.1 (h i)
 
 section Measure
 

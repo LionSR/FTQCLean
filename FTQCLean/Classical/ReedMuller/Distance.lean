@@ -309,17 +309,11 @@ theorem dual_reedMuller (r s : ℕ) :
   refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
   · refine Submodule.span_le.2 ?_
     rintro _ ⟨T, hT, rfl⟩
-    rw [SetLike.mem_coe, LinearCode.mem_dual]
-    intro x hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨S, hS, rfl⟩ := hx
-      refine dotProduct_reedMullerMonomial ((card_union_le S T).trans_lt ?_)
-      simp only [Set.mem_ofPred_eq] at hS hT
-      omega
-    | zero => exact zero_dotProduct _
-    | add x x' _ _ hx hx' => rw [add_dotProduct, hx, hx', add_zero]
-    | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
+    refine LinearCode.mem_dual_span.2 ?_
+    rintro _ ⟨S, hS, rfl⟩
+    refine dotProduct_reedMullerMonomial ((card_union_le S T).trans_lt ?_)
+    simp only [Set.mem_ofPred_eq] at hS hT
+    omega
   · have h := LinearCode.finrank_dual_add_finrank (reedMuller r (r + s + 1))
     have h' := sum_choose_add_sum_choose r s
     rw [finrank_reedMuller] at h ⊢

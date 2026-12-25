@@ -117,7 +117,7 @@ theorem flagRepCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircui
     (flagRepCircuitsEC circ r N).IsFTEC (circSpan circ r) 1 := by
   have : Nonempty ι := ⟨(circ 0).pos ⟨0, by omega⟩⟩
   refine flagRepLookup_isFTEC (G := fun j => (circ j).gadget) (M := fun j => (circ j).pauli)
-    (H := fun j => (circ j).hookSet) (span_le_dual_of_form hcomm)
+    (H := fun j => (circ j).hookSet) (Symp.span_range_le_dual hcomm)
     (fun j hj => Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
     (fun _ h => mem_dual_of_syn_eq_zero rfl h) (fun j => (circ j).isFlagStep hw) ?_ ?_ hN
   · intro g g' hg hg' hs
