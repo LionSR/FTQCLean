@@ -28,14 +28,15 @@ amplitude of the faulty part of each location is bounded.
 correction by measurements into a register that controls later gates. The threshold here is about 47
 times smaller. It is `1 / (2 C(A, 2) 4 ^ 2)` in both cases, but coherent majority votes make the
 extended rectangles larger: `A = 183` locations instead of `27`. For local stochastic noise the
-present tower has `1 / 16653`.
+present tower has `1 / 16653`. These numbers are proved lower bounds, not the true thresholds.
 
 ## Limits
 
-The ideal gates map basis states to basis states (preparations, `X`, CNOT, Toffoli and others on at
-most three bits); the noise is arbitrary on the bits of a faulty location. All bits start as `0`.
-The final register is read without faults. The gates are not local in space. Resets need a bath that
-takes up the old values, for isometries an infinite-dimensional one, as in `CoherentTower`.
+The computation is classical: the ideal gates map basis states to basis states (preparations, `X`,
+CNOT, Toffoli and others on at most three bits). The noise is arbitrary on the bits of a faulty
+location. All bits start as `0`. The guarantee is for the final readout only, which has no faults.
+The gates are not local in space. Resets need a bath that takes up the old values, for isometries
+an infinite-dimensional one, as in `CoherentTower`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.3.1 and Section 15.8.3 (Theorem 15.5, Lemmas 15.6 and 15.7).
