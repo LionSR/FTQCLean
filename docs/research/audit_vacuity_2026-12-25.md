@@ -320,3 +320,80 @@ Against VHP, quant-ph/0408076, which I read in the arXiv PDF.
 * **Nonvacuous.** Both directions have content.
 * **Scope.** The docstring says correctly that bi-entangling is only a sufficient condition for classical
   simulation.
+
+---
+
+# Third round: `SweepRule.Dim.async_threshold_both` (2026-12-25)
+
+**Source.** `FTQCLean/FT/SweepRule/Async/Dual.lean` on `claude/eager-pasteur-1slsni`. I read it, with
+`FT/Noise/FaultWeightMarginal.lean`, `Dim/Model.lean` (`errors`), `Dim/Dual.lean` (`coerrors`) and item 10e. I compiled
+nothing.
+
+**Verdict: nonvacuous and faithful.** All four points check out, and nothing needs fixing.
+
+## (1) Nonvacuous, and what the conclusion bounds
+
+**The statement.**
+* Clocks and errors are subsets of `Loc₂ T L = Fin T × Bool × Cell 4 L`. The `Bool` is the sector, so every face has
+  two clocks.
+* The weight is `faultWeight (fun _ => q) ω.1 · P ω.2`: a product of independent Bernoulli(`q`) clocks with an error
+  law `P` that does not depend on the clocks.
+* The hypotheses on `P` are `P ≥ 0` and `IsLocalStochastic (mapLaw (restrict first) P) p`, and the same for `second`.
+  Each marginal sums to 1, so `P` does too.
+
+**Instance (depolarizing noise).**
+* Per face and step, independently, apply `X`, `Y` or `Z` with probability `p_dep/3` each.
+* The first (`Z`-type) sector has an error at a face when the Pauli is `Z` or `Y`, with probability `2p_dep/3`,
+  independently over faces and steps. So its marginal is i.i.d. at rate `2p_dep/3`, which is local stochastic
+  (`isLocalStochastic_faultWeight`). The second sector is the same, with `X` or `Y`.
+* The joint law correlates the two sectors through `Y`. The hypotheses hold whenever `2p_dep/3 ≤ p₀ q`.
+* So `Y` errors count at rate `p` and not `p²`, as the docstring says. This removes the `√p` cost I noted for the
+  synchronous `threshold_both` in the first round.
+
+**The conclusion** is
+`Σ_{¬(Decoded₁ ∧ Decoded₂)} faultWeight · P ≤ 2 · (M L^4 (1/2)^{L/b})`. It bounds the probability that **either**
+sector fails after decoding, with the factor 2 from the union. `Decoded₂` uses the decoder of the first sector on the
+dual lattice, which is a fixed function of the exact final syndrome.
+
+## (2) The proof needs only the marginals
+
+* For `f ∈ {first, second}`, the failure event of sector `f` depends only on `restrict f ω.1` and `restrict f ω.2`
+  (`decoded₁_of`, `decoded₂_of`).
+* `sum_sector_eq` then rewrites the joint sum as the sum over
+  `Finset (Act T 4 L) × Finset (Loc T 4 L)` of `faultWeight q ω.1 · mapLaw (restrict f) P ω.2`. It uses
+  `sum_faultWeight_comp`: the marginal of the product clock measure under an embedding is again the product measure
+  at rate `q`.
+* `async_threshold` is applied to that marginal law, which is local stochastic by hypothesis.
+* The two sector bounds are added (`sum_not_and_le`-style).
+
+So no independence between the sectors' errors is used. The independence of the clocks from the errors is built into
+the product weight and stated in the docstring ("independent of the clocks"; Limits: "The errors are independent of
+the clocks"). The independence of the clocks of the two sectors is built into `faultWeight` on `Loc₂`. The proof does
+not even need it, since only the marginals enter.
+
+## (3) The order within a step
+
+* `errors (t+1) = errors t + N t + correction (φ t) (boundary (errors t + N t) + M t)`, in `Dim/Model.lean`.
+* `coerrors (t+1) = coerrors t + N t + dual (correction (φ t) (dual (coboundary (coerrors t + N t) + M t)))`.
+* `asyncErrors = errors (asyncRule ∘ A) N 0`, with no measurement errors.
+
+So in both sectors the new errors come first, and then the rule acts on the syndrome that includes them. This
+matches the docstring ("In every small step there are first new errors. Then Toom's rule …"). The module docstring of
+`Async/Threshold.lean` now also says "first new errors … Then …", so the point from my second round is fixed.
+
+## (4) Item 10e
+
+The item is accurate:
+* "every face has one clock per sector, all independent";
+* "one joint error law, required to be local stochastic only on each sector separately (so `Y` errors and
+  depolarizing noise are included)";
+* the bound `2 M L^4 2^{−⌊L/b⌋}`, which is the Lean `(1/2)^(L/b)` with natural division;
+* "a fixed decoder of the exact final syndrome (no measurement errors)";
+* "depending on `d` only" (`async_threshold` has `2 ≤ d`; `_both` is `d = 4`);
+* the limit `q → 0` and "six logical qubits" are marked as on paper. The 4D toric code with qubits on 2-faces has
+  `C(4,2) = 6` logical qubits.
+
+Two optional additions:
+* with depolarizing noise of total rate `p_dep`, each sector's rate is `2p_dep/3`, so the condition is
+  `p_dep ≤ (3/2) p₀ q`;
+* "independent of the clocks" could be repeated in the sentence on the joint law.

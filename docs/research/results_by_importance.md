@@ -277,6 +277,15 @@ and none of this has been refereed.
    stated in the interaction picture; constants are coarser than the paper's (`16η` for `8η`).
    Paper proof refereed (`referee_postselection_G.md`: no fatal error). Contrast: with a bath of
    unbounded memory, postselection has no threshold (In progress, section (E)).
+   **An instance, so the hypotheses can be met:** `RepetitionInstance.repetition_memory_bound`
+   (FT/Postselection/Repetition*, 1115 lines): the repetition memory of `d = N + 1` qubits under
+   coherent bit-flip noise `I + β_i I + α_i X_i` per qubit and round, each check `Z_jZ_{j+1}`
+   measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
+   amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
+   accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
+   `ν = 1`). Junk survives in this model, so the bound is not vacuous. Not covered: phase faults
+   (the code does not detect them), inputs other than `|0…0⟩`, and the step from gates to the
+   configuration expansion of a round.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -679,8 +688,9 @@ and none of this has been refereed.
    `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, a fixed decoder of the exact final syndrome
    (no measurement errors) fails with probability at most `M L^d 2^(−⌊L/b⌋)`. Both sectors of the 4D toric
    code (`async_threshold_both`): every face has one clock per sector, all independent; one joint
-   error law, required to be local stochastic only on each sector separately (so `Y` errors and
-   depolarizing noise are included), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
+   error law, independent of the clocks and required to be local stochastic only on each sector
+   separately (so `Y` errors are included: depolarizing noise of rate `p_dep` needs
+   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
    no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
    face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
    logical qubits for times exponential in `L` in a time-independent local translation-invariant
@@ -1250,8 +1260,11 @@ and none of this has been refereed.
   (`constant_depth_overhead.md`, paper only, not refereed). In their model (no mid-circuit
   measurement, fresh qubits, block-wise decoding of each output from `r ≤ log^(2−δ)(1/ε)` qubits),
   simulating a depth-2 Bell-sampling circuit to error `ε` needs depth `≥ c δ log log(1/ε)`, so
-  constant overhead uniform in `ε` fails there; one imported concentration step for shallow
-  quantum circuits (arXiv:2204.03455) is still to be checked. The same holds for classical
+  constant overhead uniform in `ε` fails there. Refereed (`referee_constant_depth.md`): three
+  fixable errors (Le Cam instead of the Hellinger step; the Poincaré inequality of
+  arXiv:2204.03455, Prop. III.2 and eq. (12), instead of a sub-Gaussian bound they do not prove;
+  Efron–Stein instead of McDiarmid), after which the bound is unconditional; it covers
+  `Θ(log)`-size blocks but not AB's own recursive scheme (blocks of about `(log 1/ε)^2.8`). The same holds for classical
   circuits, so this does not address the fixed-`ε` reading ABO meant; that stays open. Also: with
   noiseless polynomial-time post-processing, any depth lower bound for a no-input task implies a
   classical sampling lower bound (a barrier).
@@ -1293,10 +1306,15 @@ and none of this has been refereed.
   the node–edge charging and the certificates P1–P4). Lean for
   every `t` is not planned yet (about 2400–3900 lines in stages; certified ball arithmetic now
   covers every `t ≥ 4`, so no polynomial checks are needed). **Open dependency, shared with
-  Zhang–Chen:** Rains states Thm 15 without proof ("Also from [6]", a manuscript on shadow bounds for
-  self-dual codes), and v2 extends it to impure codes; we found no written argument for impure
-  codes (the reduction to a pure state on `n + 1` qubits needs purity). The library has Rains for
-  every code only for `t ≤ 3` (shadow certificates); being checked.
+  Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
+  manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
+  that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
+  written argument (`rains_thm15.md`, `docs/paper-gaps/rains99_thm15_impure.md`). The reduction to
+  Thm 14 via `(|0⟩|c₀⟩ + |1⟩|c₁⟩)/√2` works exactly for pure codes (`A_Ψ = x A_C + y (B_C − A_C)`).
+  Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
+  quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
+  `n` when `t ≤ 7` (shadow certificates valid for general codes; in Lean for `t ≤ 3`); impure codes
+  with `t ≥ 8` and `n < 6t − 1` rest on the citation.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
