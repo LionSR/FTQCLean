@@ -21,20 +21,16 @@ accepted output has, along any code vector `φ ⊥ m̄`, a component at most
 (`MultilinearMap.map_sum`); a choice of at most two fault terms leaves no wrong component by the
 certificates of `FlaggedCertificate` (frames are linear).
 
-Instances (not formalized here): at every position, one location per CNOT of the layer before
-it with its 15 two-qubit Pauli terms, and one per other live qubit with `X`, `Y`, `Z`, give an
-arbitrary coherent one- and two-qubit operator at every location, written in the Pauli basis
-(`a ℓ` the identity coefficient). The over-rotations `e^{iεZ} = cos ε + i sin ε Z` of the `T`
-gates are one more location per data qubit at `(true, 0)` and at `(false, 16)` with the single
-term `Z` (as in `CheckOverRotation`), so with `q` replaced by `max(q, |sin ε|)` they are covered
-by the same theorem. The `T` layers are uniform; see `FlaggedCertificate`, "The `T` convention",
-for the pattern of Figure 8.
+The instance is `CheckCoherentPhys`: one location per CNOT of each layer with its 15 two-qubit
+Pauli terms, one per other live qubit with `X`, `Y`, `Z`, and one per data qubit at `(true, 0)`
+and at `(false, 16)` with the term `Z` (the over-rotations `e^{iεZ}` of the `T` gates);
+`M = 926`. There `‖a ℓ‖ ≤ 1` is proved from unitarity (`CheckCoherentPhys.norm_a_le`).
+The `T` layers are uniform; see `FlaggedCertificate`, "The `T` convention".
 
-Limits: the noise sits at the fault positions of `faults` (after each layer); a unitary on a
-location is assumed written with its identity coefficient bounded by 1, which holds for unitaries
-by orthogonality of the Pauli basis but is not proved here; the location data are a
-parameter (`coherent_bound` holds for any); one round; exact magic input;
-normalized against `‖m̄‖`.
+Limits: the noise sits at the fault positions of `faults` (after each layer); each location
+operator is taken in the span of the identity and its Pauli terms (completeness of the Pauli
+basis on its qubits is not proved here); the location data are a parameter (`coherent_bound`
+holds for any); one round; exact magic input; normalized against `‖m̄‖`.
 -/
 
 open Matrix hiding vec
