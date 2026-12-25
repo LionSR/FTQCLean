@@ -1745,3 +1745,4 @@ import FTQCLean.Quantum.BoundMagic.Main
 import FTQCLean.FT.Counting.DoublingPath
 import FTQCLean.FT.Postselection.PatchGrowth
 import FTQCLean.FT.RG.ToricCantor
+import FTQCLean.FT.LocalDecoderTorusDoubling

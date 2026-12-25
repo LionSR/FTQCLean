@@ -26,9 +26,13 @@ and none of this has been refereed.
    source proves `Ω((log L)^(1/D))` and conjectures `Ω(log L)` (arXiv:2506.03266).
    `LocalDecoder.Torus.theta_log`: mean time `Θ(log L)`.
    `LocalDecoder.Torus.decoder_bounds`: an explicit automaton with mean time `O(log² L)` and failure
-   `exp(-Ω(L))`.
-   Not proved: the matching upper bound uses unbounded memory per site; the automaton uses a common
-   clock and labels of `O(log L)` bits.
+   `exp(-Ω(L))`. `LocalDecoder.Torus.doublingDecoder_bounds`, `doublingDecoder_isLocal`,
+   `doublingDecoder_memory`: an automaton with `O(log L)` bits per site, mean time
+   `O(log L · log log L)` and failure `exp(-Ω(L))`; so with logarithmic memory the mean time is known
+   up to a factor `log log L`.
+   Not proved: `Θ(log L)` with `O(log L)` bits; the automata use a common clock, so they are not local
+   in Lake's strict sense; their thresholds are tiny; the bit count is stated through bounds on the
+   labels, not as one theorem.
 
 3. **Union-find decoding: the same exponent as matching, for every detector graph.**
    `UnionFind.prob_uf_fail_errors_le`: logical failure with exponent `d/2` for every graph of
