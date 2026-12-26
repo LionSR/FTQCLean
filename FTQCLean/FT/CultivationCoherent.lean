@@ -289,8 +289,12 @@ theorem G_of_some (N : Stage H M q n) {l : Fin (n + 1)} {s : ι} (h : N.kind l =
 /-- The actual operation of a location. -/
 noncomputable def V (N : Stage H M q n) (l : Fin (n + 1)) : Sp X H →L[ℂ] Sp X H := N.D l + N.G l
 
-theorem proj_mem_checkSpan (S : Finset ι) : GaugeFixing.proj M ∈ checkSpan M S :=
-  Submodule.smul_mem _ _ (Submodule.add_mem _ one_mem_checkSpan self_mem_checkSpan)
+theorem proj_mem_checkSpan (S : Finset ι) : GaugeFixing.proj M ∈ checkSpan M S := by
+  have hM : M ∈ checkSpan M S := by
+    classical
+    have h := mul_mem_checkSpan_of_isSupportedOn (M := M) (Matrix.isSupportedOn_one S)
+    rwa [Matrix.one_mul] at h
+  exact Submodule.smul_mem _ _ (Submodule.add_mem _ one_mem_checkSpan hM)
 
 /-- Every factor of a fault path lies in `algS` of the sites of its faults. -/
 theorem piecewise_mem (N : Stage H M q n) (Φ : Finset (Fin (n + 1))) (i : Fin (n + 1)) :

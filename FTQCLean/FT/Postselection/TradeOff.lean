@@ -182,8 +182,9 @@ theorem pow_le_rejected_add (hℓ : P.IsLogical (F2.indicator ℓ)) (hj : 2 * j 
     rw [prod_const, hk, sum_filter_eq_eventProb] at h3
     rw [← h3]
     exact eventProb_mono hw0 fun Φ hΦ => hk ▸ card_le_card (subset_inter hΦ hE)
-  have hF := eventProb_nonneg hw0 fun Φ => ¬ rej (P.H *ᵥ F2.indicator Φ) ∧
-    P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0
+  have hF : 0 ≤ eventProb (faultWeight fun _ => p) (fun Φ => ¬ rej (P.H *ᵥ F2.indicator Φ) ∧
+    P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :=
+    Finset.sum_nonneg fun Φ _ => hw0 Φ
   have h4 : 1 + 1 / p ^ (#ℓ - 2 * j) ≤ 2 / p ^ (#ℓ - 2 * j) := by
     have h5 : 1 ≤ 1 / p ^ (#ℓ - 2 * j) :=
       one_le_one_div hr (pow_le_one₀ hp0.le (by linarith))
@@ -444,9 +445,10 @@ theorem exclusive_pow_le_rejected_add (hq0 : ∀ l, 0 ≤ q l)
     refine h3.trans (sum_le_sum_of_subset_of_nonneg (fun c hc => ?_) fun c _ _ => hW0 c)
     exact mem_filter.2 ⟨mem_univ _,
       hk ▸ card_le_card (subset_inter (mem_filter.1 hc).2 hE)⟩
-  have hF := eventProb_nonneg (isLocalStochastic_exclusiveWeight hq0 hq1).nonneg fun Φ =>
+  have hF : 0 ≤ eventProb (exclusiveWeight σ q) (fun Φ =>
     ¬ rej (P.H *ᵥ F2.indicator Φ) ∧
-      P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0
+      P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :=
+    Finset.sum_nonneg fun Φ _ => (isLocalStochastic_exclusiveWeight hq0 hq1).nonneg Φ
   have h4 : 1 + 1 / p ^ (#ℓ - 2 * j) ≤ 2 / p ^ (#ℓ - 2 * j) := by
     have h5 : 1 ≤ 1 / p ^ (#ℓ - 2 * j) :=
       one_le_one_div hr (pow_le_one₀ hp0.le (by linarith))

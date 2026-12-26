@@ -242,7 +242,7 @@ theorem tendsto_acceptedFailRate_div (hm : 3 ≤ m) {r : ℕ} (hr : 3 ≤ r)
     · filter_upwards [hev] with p hp
       have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.1.le hp.1.le)
         fun n => (strength_self p n).le.trans hp.2
-      exact eventProb_nonneg hw.nonneg _
+      exact Finset.sum_nonneg fun Φ _ => hw.nonneg Φ
     · filter_upwards [hev] with p hp using rejectedInjection_le hp.1 hp.2 (by omega) r
   have h := (tendsto_postselectedFail_div hm hr hdec).div
     (tendsto_const_nhds.sub hrej : Tendsto (fun p => 1 - rejectedInjection b m T p r) _ (𝓝 (1 - 0)))

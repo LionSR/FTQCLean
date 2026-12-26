@@ -237,7 +237,7 @@ a code state). The constant 4 in place of 3 goes with that generality.
 
 # Second addendum (2026-12-25): condition (5) at each time
 
-Reviewed: commits `4642af1c` and `b62f7520`, which change `LongRange.lean` and `PeriodEvents.lean`
+Reviewed: commits `4642af1c` and b62f7520, which change `LongRange.lean` and `PeriodEvents.lean`
 (compared with `7d525eea`).
 
 **Verdict: the new hypotheses are AKP's (5) exactly. The 2D theorems keep their statements.**
@@ -276,7 +276,7 @@ I did not rebuild these modules.
 # Third addendum (2026-12-25): `power_law_no_threshold` (statement level)
 
 Reviewed: `FTQCLean/FT/SweepRule/Unitary/LongRangeFailure.lean` (on `claude/eager-pasteur-1slsni`),
-and the changes made by `f5d0c3c7` to `Sweep/OrderedAncillas.lean` and `Sweep/LongRangeFailure.lean`.
+and the changes made by f5d0c3c7 to `Sweep/OrderedAncillas.lean` and `Sweep/LongRangeFailure.lean`.
 I checked the sources from their PDFs: AKP quant-ph/0510231, Preskill 1207.6131 and
 Fowler–Martinis 1401.2466.
 
@@ -357,7 +357,7 @@ Neither is a hidden strengthening.
   that there is no threshold". Their model is stochastic two-qubit errors, not Hamiltonian
   couplings.
 
-## The two 2D files (`f5d0c3c7`)
+## The two 2D files (f5d0c3c7)
 
 - `OrderedAncillas.lean`: `flipSet`, `controlledFlip` and their lemmas are generalized from
   `Toric.Edge L` to any finite type `D`. At `D = Toric.Edge L` they are the same definitions.
@@ -379,7 +379,7 @@ I did not rebuild these modules.
 
 # Fourth addendum (2026-12-25): the clocked-register refactor
 
-Reviewed: the change since `fa2be96c` on `claude/eager-pasteur-1slsni`. It adds
+Reviewed: the change since fa2be96c on `claude/eager-pasteur-1slsni`. It adds
 `Unitary/Register.lean` (`ClockedCircuit`), `ClockedCircuit.threshold` and `oneBlock` in
 `Correlated.lean`, and `clockOp`/`extZ` in `Periods.lean`, and it replaces proofs in
 `Periods.lean`, `Hamiltonian.lean`, `Correlated.lean` and `CnotCircuit.lean`.
@@ -389,7 +389,7 @@ Reviewed: the change since `fa2be96c` on `claude/eager-pasteur-1slsni`. It adds
 ## (1) Declarations unchanged
 
 I compared every theorem header up to `:=` and every `def`/`structure`/`abbrev` in full, at
-`fa2be96c` and at the head. I also checked `LongRange.lean`.
+fa2be96c and at the head. I also checked `LongRange.lean`.
 
 | File | Declarations then / now | Changed | New |
 |---|---|---|---|

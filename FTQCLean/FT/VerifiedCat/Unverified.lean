@@ -639,7 +639,13 @@ theorem unverified_harmful (C : CSSCode ι) (hSD : C.IsSelfDual) (hDE : C.IsDoub
     rw [h]
     split_ifs
     · rfl
-    · rw [← Matrix.mulVec_mulVec, hxyN_mulVec_magic C hDE]
+    · rw [← Matrix.mulVec_mulVec]
+      have hmag : hxyN ι *ᵥ magic C = magic C := by
+        rw [magic, Matrix.mulVec_add, Matrix.mulVec_smul,
+          hxyN_mulVec_cosetState_zero C hDE,
+          hxyN_mulVec_cosetState_one C hDE, smul_smul, inv_pow,
+          mul_inv_cancel₀ (pow_ne_zero _ omega_ne_zero), one_smul, add_comm]
+      rw [hmag]
   have hfin : ∀ β w, slice (seqOp (attack c q₀ B) c.readout *ᵥ ket (Sum.elim (x β) 0) w) 0 =
       ((2 : ℂ)⁻¹ ^ Fintype.card ι) • w := by
     intro β w

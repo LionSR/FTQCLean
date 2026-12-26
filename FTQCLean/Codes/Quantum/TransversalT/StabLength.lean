@@ -140,7 +140,7 @@ theorem isLevelCode_xParts {S : StabCode ι}
     rw [ZMod.val_zero, pow_zero, mul_one] at e0
     rw [e0, one_mul, dotProduct_comm] at e1
     apply hxu
-    rcases LinearCode.zmod2_cases (x ⬝ᵥ u) with h | h
+    rcases F2.eq_zero_or_eq_one (x ⬝ᵥ u) with h | h
     · exact h
     · rw [h, show ZMod.val (1 : ZMod 2) = 1 from rfl] at e1
       norm_num at e1

@@ -290,7 +290,11 @@ theorem colorCode_check (K : ColorComplex2D (Fin n) Φ) (hDE : K.toCSSCode.IsDou
     (fun f hf => by
       obtain ⟨f', -, rfl⟩ := Finset.mem_image.1 hf
       exact hw f') hΔ (fun _ => tGate) (fun _ => tGate_unitary) hψ
-    (by rw [hmeas]; exact hxyN_mulVec_magic K.toCSSCode hDE)
+    (by
+      rw [hmeas, magic, Matrix.mulVec_add, Matrix.mulVec_smul,
+        hxyN_mulVec_cosetState_zero K.toCSSCode hDE,
+        hxyN_mulVec_cosetState_one K.toCSSCode hDE, smul_smul, inv_pow,
+        mul_inv_cancel₀ (pow_ne_zero _ omega_ne_zero), one_smul, add_comm])
   exact ⟨c, hcU, hc.trans hmeas, h1, by simpa using h2, h3⟩
 
 /-- The conclusion of `VerifiedCat.colorCode_check` for a code of distance `d` with faces `K` on

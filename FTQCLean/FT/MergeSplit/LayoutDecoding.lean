@@ -332,7 +332,11 @@ theorem vertexFun_eq (A : Set (ℤ × ℤ × ℤ)) (v : ℤ × ℤ × ℤ) :
       intro d'
       have h2 : v ∈ ({detPos d'.val} : Set (ℤ × ℤ × ℤ)) ↔ d' = d := by
         rw [Set.mem_singleton_iff, ← hd]
-        exact ⟨fun h => Subtype.ext (detPos_injective h.symm), fun h => by rw [h]⟩
+        exact ⟨fun h => Subtype.ext (by
+          rcases d with ⟨⟨t₁, i₁, Y₁⟩, _⟩; rcases d' with ⟨⟨t₂, i₂, Y₂⟩, _⟩
+          simp only [detPos, Prod.mk.injEq] at h
+          simp only [Prod.mk.injEq, Fin.ext_iff]
+          omega), fun h => by rw [h]⟩
       by_cases h3 : d' = d
       · rw [ite_eq_left h3]
         exact ite_eq_left (h2.2 h3)
@@ -439,7 +443,7 @@ theorem fail_sum_le [Fintype R] (hm : 1 ≤ m)
     intro e
     have h1 : √(lineRate a m (5 / 2 * p) (5 / 2 * p) e) ≤
         √((52 * (5 / 2 * p) + 20 * (5 / 2 * p)) / 15) :=
-      Real.sqrt_le_sqrt ((lineRate_le (by positivity) e).trans (by linarith))
+      Real.sqrt_le_sqrt ((injLineRate_le (by positivity) e).trans (by linarith))
     linarith [s₁.1]
   have hsum := sum_lineRate_le (b := a) (m := m) (p := 5 / 2 * p) (h := 5 / 2 * p) (ρ := 1)
     (g := fun ε => 2 * √ε / (ρ + 2 * √ε)) (by simp) (by positivity) (by positivity) (by positivity)

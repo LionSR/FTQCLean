@@ -92,7 +92,7 @@ unrefereed, as `qhb_qudit.md` notes. This note is an independent, shorter route 
 
 ## (4) The region split for `q ≥ 8`: correct, and the margins are real
 
-My own implementation (`star.py`, 50-digit `mpmath`, independent of the author's exact-rational
+My own implementation (`star.py`, 50-digit mpmath, independent of the author's exact-rational
 script) gives:
 - **Region I** (`c = 63`, `n = 4t+1`, `t ≤ 60`, every `s ≤ 2t−1`): minimum margin
   **0.0043023** at `(t, s) = (60, 3)`. This equals the note's 0.0043.
@@ -125,8 +125,8 @@ about 0.004. So the thin margin is structural, not an artefact.
   - `c = 48`: 0.221 / 0.170.
 
   These equal the note's table.
-- **Validity of the two exact pairing bounds** (`thetacheck.py`): `theta_semi`, which uses the
-  better ratio, and `theta_split`, the fractional split, both with the exact per-source
+- **Validity of the two exact pairing bounds** (`thetacheck.py`): theta_semi, which uses the
+  better ratio, and theta_split, the fractional split, both with the exact per-source
   `(m−j)/(j+1)`. Both are always `≥` the true `θ`, for `c ∈ {24,35,48}`, `t ≤ 25`,
   `n ∈ {4t+1, 4t+3, 5t}`. The minimum ratio of bound to truth is 1.0, so the bounds are tight
   at some points.
@@ -141,7 +141,7 @@ about 0.004. So the thin margin is structural, not an artefact.
   Correct.
 - **A documentation mismatch.** The script's docstring describes the "larger ratio" assignment,
   and, for `s > S2`, a threshold bound `2/min(R₁(r_a), R₂(r_a))`. §8 describes the fractional
-  split. The script contains both (`theta_semi`, `theta_split`, `theta_big`, `theta_big_split`)
+  split. The script contains both (theta_semi, theta_split, theta_big, theta_big_split)
   and uses the smaller. Both are valid, but the docstring should list both.
 
 ## (6) The reduction to the QHB for `q`-ary codes: holds as stated, but not re-proved here

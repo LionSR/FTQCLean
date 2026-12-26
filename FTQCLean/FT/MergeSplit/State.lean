@@ -362,7 +362,11 @@ theorem sum_startParity (hk : k < m) :
         rw [sum_eq_single d]
         · exact ite_eq_left rfl
         · intro d' _ hne
-          exact ite_eq_right fun h' => hne (detPos_injective h').symm
+          refine ite_eq_right fun h' => hne ?_
+          rcases d with ⟨t₁, i₁, Y₁⟩; rcases d' with ⟨t₂, i₂, Y₂⟩
+          simp only [Set.mem_singleton_iff, detPos, Prod.mk.injEq] at h'
+          simp only [Prod.mk.injEq, Fin.ext_iff]
+          omega
         · intro hd
           refine absurd (mem_filter.2 ⟨mem_univ _, fun h' => h.2.2 ?_⟩) hd
           simp only [detPos, seamStart, Set.mem_ofPred_eq]

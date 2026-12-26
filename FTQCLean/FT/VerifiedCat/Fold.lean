@@ -402,8 +402,13 @@ theorem attack_mulVec (C : CSSCode ι) (hDE : C.IsDoublyEven) {r : ι} {es : Lis
     have hU : tGateᴴ * tGate = 1 := mul_eq_one_comm.1 tGate_unitary
     rw [← tGate_conj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hU, Matrix.one_mul]
     simp
+  have hmag : hxyN ι *ᵥ magic C = magic C := by
+    rw [magic, Matrix.mulVec_add, Matrix.mulVec_smul,
+      hxyN_mulVec_cosetState_zero C hDE,
+      hxyN_mulVec_cosetState_one C hDE, smul_smul, inv_pow,
+      mul_inv_cancel₀ (pow_ne_zero _ omega_ne_zero), one_smul, add_comm]
   rw [hK, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, hone, htwo,
-    Matrix.smul_mulVec, Matrix.add_mulVec, ← Matrix.mulVec_mulVec, hxyN_mulVec_magic C hDE,
+    Matrix.smul_mulVec, Matrix.add_mulVec, ← Matrix.mulVec_mulVec, hmag,
     ← two_smul ℂ, smul_smul]
   norm_num
 

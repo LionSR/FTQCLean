@@ -32,8 +32,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ### Characters -/
 
 theorem sgn_cast (a b : ZMod 2) : ((Delsarte.sgn a b : ℤ) : ℂ) = LinearCode.sgn (a * b) := by
-  rcases LinearCode.zmod2_cases a with rfl | rfl <;>
-    rcases LinearCode.zmod2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [Delsarte.sgn, LinearCode.sgn, ZMod.val_one]
 
 /-- `K_k(wt z) = ∑_{wt u = k} (-1)^{z · u}`. -/
@@ -148,8 +148,8 @@ theorem hammingNorm_add_add_two_mul (a b : ι → ZMod 2) :
       hammingNorm a + hammingNorm b := by
   simp only [hammingNorm, card_filter, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun i _ => ?_
-  rcases LinearCode.zmod2_cases (a i) with h | h <;>
-    rcases LinearCode.zmod2_cases (b i) with h' | h' <;> simp [h, h']
+  rcases F2.eq_zero_or_eq_one (a i) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (b i) with h' | h' <;> simp [h, h']
   rfl
 
 omit [DecidableEq ι] in
@@ -157,8 +157,8 @@ theorem dotProduct_eq_card (a b : ι → ZMod 2) :
     a ⬝ᵥ b = (#(univ.filter fun i => a i = 1 ∧ b i = 1) : ZMod 2) := by
   rw [dotProduct, card_filter, Nat.cast_sum]
   refine sum_congr rfl fun i _ => ?_
-  rcases LinearCode.zmod2_cases (a i) with h | h <;>
-    rcases LinearCode.zmod2_cases (b i) with h' | h' <;> simp [h, h']
+  rcases F2.eq_zero_or_eq_one (a i) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (b i) with h' | h' <;> simp [h, h']
 
 omit [DecidableEq ι] in
 /-- If `wt a ≡ s`, `wt b ≡ 0` and `wt (a + b) ≡ s` modulo 8, then `a · b = 0`. -/

@@ -110,7 +110,7 @@ Neither weakens the statement as written.
 
   The first two each trigger the root alone; together the syndrome bits cancel. `frame_eq`
   guarantees that these masks are the frames of the listed faults: by the docstring, `Y₈` before
-  the first layer, `Y₁₁` after the fourth layer, `Y₁₁` after the root reset. The positions
+  the first layer, Y₁₁ after the fourth layer, Y₁₁ after the root reset. The positions
   follow from the term indices in `faults`, and I did not decode them independently.
 - They are three distinct fault terms of the same model, so they form a set `S` with `c S` of
   order `q³`.

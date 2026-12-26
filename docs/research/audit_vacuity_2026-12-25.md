@@ -1164,7 +1164,7 @@ bound."
 
 # Round 9: Unitary Toom thresholds, qudit Hamming/LP, Rains "Moreover", Steane check, isotropic schedules (2026-12-25)
 
-**Source.** `claude/eager-pasteur-1slsni` at `ffc2640e`.
+**Source.** `claude/eager-pasteur-1slsni` at ffc2640e.
 * I read and checked myself: items (3), (4) and (6), and the key step of (5).
 * Helper agents of this audit session read the definitions behind (1), (2) and (5). I re-derived their central
   claims, as noted per item.
@@ -1227,17 +1227,17 @@ combinatorics are those audited in rounds 3 and 4.
 
 **`quditHammingBound_of_crude`.**
 * It sets `f = L_t²` and `λ = d^{2n}/V_t(n)`, and discharges the hypotheses on `f` and `F` itself.
-* Its only external hypothesis is `hpoly`: `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`.
+* Its only external hypothesis is hpoly: `V_t(n) B_{d²−1}(t, n, s) ≤ L_t(s)²` for `1 ≤ s ≤ 2t`.
 * **Nonvacuous**, checked by hand and in Python. For `d = 3`, `t = 1`, `n = 4`:
   * `V = 33` and `L_1(s) = 33 − 9s`;
   * at `s = 1`: `33 · 9 = 297 ≤ 576`;
   * at `s = 2`: `33 · 4 = 132 ≤ 225`;
   * the bound gives `33K ≤ 81`, so `K ≤ 2`.
-* The agent's scan finds that `hpoly` holds from `n ≥ 4, 8, 12` for `d = 3` and `t = 1, 2, 3`, and fails below.
+* The agent's scan finds that hpoly holds from `n ≥ 4, 8, 12` for `d = 3` and `t = 1, 2, 3`, and fails below.
 * Nothing in the library applies either theorem yet.
 
 **Docstrings.** Accurate. I added that:
-* `hpoly` is not proved in Lean for any family `(d, t, n)`, together with the `d = 3` example;
+* hpoly is not proved in Lean for any family `(d, t, n)`, together with the `d = 3` example;
 * `f` is any certificate;
 * the source states the theorem for qubits only.
 
@@ -1331,4 +1331,4 @@ These are exactly the schedule hypotheses of `no_threshold` (round 8), with `w =
 | Lemma `qv i₀ (msect W (rounds …)) 0 = 0` for `CheckInstance`, and a model with faults after the check | short lemma; new model |
 | `cultivation_coherent_circuit.md` §8: E3 is now formally discharged, but in a degenerate form | doc wording |
 | `no_threshold` with `w = 21`, combined with `exists_schedule` | one-line corollary |
-| A Lean instance of `hpoly`, e.g. `d = 3`, `t = 1`, `n = 4` | short, by `norm_num` |
+| A Lean instance of hpoly, e.g. `d = 3`, `t = 1`, `n = 4` | short, by `norm_num` |

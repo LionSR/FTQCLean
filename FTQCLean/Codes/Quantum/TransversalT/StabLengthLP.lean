@@ -77,7 +77,7 @@ theorem zFixed_iff {S : StabCode ι} (h0 : ZFixed S 0) {s : ι → F2} :
     simp only [hx, add_zero, ↓reduceIte, dotProduct_zero] at e0 e1
     rw [ZMod.val_zero, pow_zero, mul_one] at e0
     rw [e0, one_mul] at e1
-    rcases LinearCode.zmod2_cases (Q.z ⬝ᵥ s) with h | h
+    rcases F2.eq_zero_or_eq_one (Q.z ⬝ᵥ s) with h | h
     · exact h
     · rw [h, show ZMod.val (1 : ZMod 2) = 1 from rfl] at e1
       norm_num at e1
@@ -94,9 +94,9 @@ theorem triple_count (a w y : ι → ZMod 2) [Fintype ι] :
       #{i | a i = 1 ∧ w i = 1} + #{i | a i = 1 ∧ y i = 1} := by
   simp only [card_filter, mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun i _ => ?_
-  rcases LinearCode.zmod2_cases (a i) with h | h <;>
-    rcases LinearCode.zmod2_cases (w i) with h' | h' <;>
-      rcases LinearCode.zmod2_cases (y i) with h'' | h'' <;> simp [h, h', h'']
+  rcases F2.eq_zero_or_eq_one (a i) with h | h <;>
+    rcases F2.eq_zero_or_eq_one (w i) with h' | h' <;>
+      rcases F2.eq_zero_or_eq_one (y i) with h'' | h'' <;> simp [h, h', h'']
 
 section
 
@@ -134,8 +134,8 @@ theorem mul_mem_zParts {a w : ι → F2} (ha : a ∈ xParts S) (hw : w ∈ (zPar
     congr 1
     ext i
     simp only [mem_filter, mem_univ, true_and]
-    rcases LinearCode.zmod2_cases (a i) with h | h <;>
-      rcases LinearCode.zmod2_cases (w i) with h' | h' <;> simp [h, h']
+    rcases F2.eq_zero_or_eq_one (a i) with h | h <;>
+      rcases F2.eq_zero_or_eq_one (w i) with h' | h' <;> simp [h, h']
   rw [this, Nat.even_iff]
   omega
 

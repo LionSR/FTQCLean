@@ -141,7 +141,7 @@ theorem acceptedFailRate_nonneg {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hm : 1 �
   have hw := (circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp.le hp.le)
     fun n => by unfold strength; split_ifs <;> linarith
   have h1 := rejectedInjection_le (b := b) (T := T) hp hp1 hm r
-  exact div_nonneg (eventProb_nonneg hw.nonneg _) (by linarith)
+  exact div_nonneg (Finset.sum_nonneg fun Φ _ => hw.nonneg Φ) (by linarith)
 
 /-- **The law of an accepted output** (circuit-level noise). For every input state of the injection
 experiment the law of the decoded logical operator, given that no check near the corner fires in the

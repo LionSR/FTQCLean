@@ -6,7 +6,7 @@ Date: 2026-12-25. Reviewed, on `claude/eager-pasteur-1slsni`:
 - `FTQCLean/FT/SweepRule/Unitary/CnotFrame.lean` (`cnot_frame_threshold`,
   `cnot_frame_threshold_separate`);
 - the refactor of `Dim/Lift.lean`, `Dim/Threshold.lean` and `Unitary/Linked.lean`, against the
-  first parent of merge `afb6fe60`.
+  first parent of merge afb6fe60.
 
 **Verdict: correct.**
 - The union argument of Part 5 is right. It is simpler than the labelled walks of Parts 2–4,

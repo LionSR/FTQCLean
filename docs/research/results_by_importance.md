@@ -361,7 +361,7 @@ and none of this has been refereed.
    every data qubit in both `T` layers (ideal CNOTs, measurements and resets), the accepted output
    is an exact expansion over the 14 rotation terms, so the flagged certificates apply, and the
    wrong-magic amplitude is at most `e(14s)³‖φ‖‖m̄‖` for `|sin ε_j| ≤ s`, `14s ≤ 1`
-   (`rot_bound`); the order `sin³ε` is attained (`wrong_Z`: two early and one late rotation;
+   (`rot_bound`); the order sin³ε is attained (`wrong_Z`: two early and one late rotation;
    numerically 28 of the 364 triples are harmful and no pair). Closest prior work: Balada
    Gaggioli–Mareček 2611.24852 (a harmlessness criterion for coherent Kraus operators, with
    fault distances for stochastic noise only); no bound in `sin ε` tied to the fault distance was

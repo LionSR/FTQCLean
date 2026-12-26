@@ -9,7 +9,7 @@ Modules in `FTQCLean/Quantum/BoundMagic/`:
 
 | KEK statement | Lean | File |
 |---|---|---|
-| Definition of `PPT_n`, `B_n` | `IsPPTPauli`, `boundSet` | `Basic.lean` |
+| Definition of PPT_n, `B_n` | `IsPPTPauli`, `boundSet` | `Basic.lean` |
 | `P_a^T = θ_a P_a` | `transpose_pauli` | `Basic.lean` |
 | Thm 1 (ii) Clifford closure | `conj_mem_boundSet` | `Clifford.lean` |
 | Thm 1 (vi) `STAB_n ⊆ B_n` | `stabSet_subset_boundSet` | `Clifford.lean` |
@@ -41,12 +41,12 @@ single-qubit target to any pure target.
    sums) works for every `n ≥ 2`. Minor.
 2. **The odd-`n` restriction is real for this family, at least at `n = 4`.** KEK say odd `n` is
    needed only for their irrationality argument. Numerically (LP over the 36720 pure
-   stabilizer states of 4 qubits) the flag state `ρ_B` for `n = 4` lies in `STAB_4` (largest
-   scaling towards the maximally mixed state that stays in `STAB_4`: 1.0000), whereas for
-   `n = 3` the same LP gives 0.9115 (outside). For `n = 2` it is in `STAB_2`, as it must be.
-   Numerical only; scripts were throwaway (seesaw + `scipy.optimize.linprog`).
+   stabilizer states of 4 qubits) the flag state `ρ_B` for `n = 4` lies in STAB_4 (largest
+   scaling towards the maximally mixed state that stays in STAB_4: 1.0000), whereas for
+   `n = 3` the same LP gives 0.9115 (outside). For `n = 2` it is in STAB_2, as it must be.
+   Numerical only; scripts were throwaway (seesaw + scipy.optimize.linprog).
 
-## Conjecture `EB_conjecture` (entanglement-breaking Pauli outputs = `STAB_n`)
+## Conjecture `EB_conjecture` (entanglement-breaking Pauli outputs = STAB_n)
 
 Reformulation (paper proof, not in Lean). The Choi state of a Pauli channel is Bell diagonal
 and invariant under the twirl by `P ⊗ P̄`; a separable Bell-diagonal state is the twirl of a
@@ -55,7 +55,7 @@ channels `Λ_{α,γ}` with Pauli eigenvalues `λ_P = tr(αP) tr(γP)` (`α`, `γ
 conjecture is equivalent to:
 
 > for all `n`-qubit states `α, γ, ρ`, the operator `τ` with Pauli coefficients
-> `tr(τP) = tr(αP) tr(γP) tr(ρP)` lies in `STAB_n`.
+> `tr(τP) = tr(αP) tr(γP) tr(ρP)` lies in STAB_n.
 
 Equivalently `tr(Π_4 (α ⊗ γ ⊗ ρ ⊗ W)) ≥ 0` for every stabilizer witness `W`, with
 `Π_4 = 4^{-n} ∑_P P^{⊗4}` (the projector of Gross–Nezami–Walter's Clifford commutant).
@@ -68,18 +68,18 @@ Equivalently `tr(Π_4 (α ⊗ γ ⊗ ρ ⊗ W)) ≥ 0` for every stabilizer witn
 * `n = 2`: settled, because entanglement-breaking Pauli channels are PPT and `B_2 = STAB_2`
   (finite check below); no separate computation needed.
 * The one-factor case extends by trilinearity from a pure stabilizer state to any element of
-  `STAB_n` (in particular any state diagonal in a stabilizer basis).
-* Numerics: seesaw over pure `α, γ, ρ` against the LP witness of `STAB_n`: `n = 3`, 120 runs
+  STAB_n (in particular any state diagonal in a stabilizer basis).
+* Numerics: seesaw over pure `α, γ, ρ` against the LP witness of STAB_n: `n = 3`, 120 runs
   from random starts and 25 from perturbed `T^{⊗3}`, `H^{⊗3}`, `CCZ`, `φ_+` starts;
   `n = 4`, 20 runs; plus all triples from `{T^{⊗n}, H^{⊗n}, CCZ, W, φ_+}` for `n = 3, 4`. No
   violation found. Consistent with KEK's numerical evidence; no proof and no counterexample.
 
 ## `B_2 = STAB_2`: a finite, mostly exact check
 
-`docs/research/bound_magic_b2_check.py` (about 30 s). A facet `b + a·r ≥ 0` of `STAB_2` holds on
+`docs/research/bound_magic_b2_check.py` (about 30 s). A facet `b + a·r ≥ 0` of STAB_2 holds on
 `B_2` iff `b 1 + ∑_P a_P λ_P P ⪰ 0` for every PPT Pauli channel (eigenvalues `λ`); the operator
 is affine in the channel, so the vertices of the PPT polytope suffice, and the Clifford group
-reduces the facets to orbit representatives. Results: 22320 facets of `STAB_2` in 8 Clifford
+reduces the facets to orbit representatives. Results: 22320 facets of STAB_2 in 8 Clifford
 orbits; the PPT polytope (`p ≥ 0`, `∑p = 1`, `q ≥ 0` from Proposition 1) has 252 vertices,
 with denominators 1, 4, 6; all 8 × 252 operators are positive semidefinite, checked exactly
 (every principal minor computed in `ℚ(i)`). Hence `B_2 = STAB_2`.
@@ -97,9 +97,9 @@ vertex–facet pairs.
 * `B_2 = STAB_2` by a conceptual argument: not found; only the finite check above.
 * Constructive route "every PPT two-qubit Pauli channel is a mixture of the channels whose
   eigenvalue vector is the Pauli vector of a stabilizer state" (each of those maps every state
-  into `STAB_2`): false, only 48 of the 252 PPT vertices have eigenvalues in `STAB_2`.
+  into STAB_2): false, only 48 of the 252 PPT vertices have eigenvalues in STAB_2.
 * A Lean proof of `B_2 = STAB_2` (not started) needs one completeness fact: either the 22320
-  facets cut out `STAB_2`, or the PPT polytope is the convex hull of its 252 vertices. The
+  facets cut out STAB_2, or the PPT polytope is the convex hull of its 252 vertices. The
   cheaper is probably the latter, by Balinski's theorem: check exactly that every edge-neighbour
   of every listed vertex (through degenerate pivots) is in the list. The vertex and facet data
   are regenerated by `docs/research/bound_magic_b2_check.py`.
@@ -166,7 +166,7 @@ even codes. So none is excluded by these constraints; existence remains open.
   `conj_mem_boundSet`, an orbit certificate for the 22320 facets). About 800–1200 lines, if
   rational SDP certificates exist (unchecked; many vertex–facet pairs are tight). Checking the
   ℚ(i) principal minors directly would cost an estimated 3–8 h of `norm_num`.
-* Completeness is the obstacle: either the facets cut out `STAB_2` (a certified triangulation in
+* Completeness is the obstacle: either the facets cut out STAB_2 (a certified triangulation in
   dimension 15), or the PPT polytope is the hull of its 252 vertices (Krein–Milman is in Mathlib,
   but "every extreme point is listed" needs `C(32,15)` cases or a Balinski-type argument not in
   Mathlib). Estimated 1500–3000 further lines. Total above 2000 lines; not started.

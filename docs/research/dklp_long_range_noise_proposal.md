@@ -100,7 +100,7 @@ note). With AKP's bound their 2D scheme should then also tolerate long-range cou
 ## 6. Plan and estimate
 
 1. *Refactoring.* The proofs of `hamiltonian_threshold` and `hamiltonian_threshold_correlated` use the noise only to get amplitudes for each step. State both for any steps with amplitudes. The present theorems stay as they are, as corollaries.
-2. *Pairs of qubits.* `IsPairNoise`: `H_ij(t)` acts on the qubits `i`, `j` and `E` (`interactionsOn {i, j}`), self-adjoint, continuous, norm at most `g(i, j)`; `∑_j (g(i, j) + g(j, i)) ≤ ρ²`, `ρ ≤ linkedRate`. Amplitudes from `amplitudes_events`. The work is to write an operator on `{i, j}` in terms of the labels of two locations.
+2. *Pairs of qubits.* `IsPairNoise`†: `H_ij(t)` acts on the qubits `i`, `j` and `E` (`interactionsOn {i, j}`), self-adjoint, continuous, norm at most `g(i, j)`; `∑_j (g(i, j) + g(j, i)) ≤ ρ²`, `ρ ≤ linkedRate`. Amplitudes from `amplitudes_events`. The work is to write an operator on `{i, j}` in terms of the labels of two locations.
 3. *Terms on at most `m` qubits.* The same with `ρ^m`. I would prove this one directly, with pairs as the case `m = 2`.
 4. *Power law.* The number of qubits at distance `r`, the sum `∑ (r + 1)^(3 − α)`.
 5. *Sharpness.*

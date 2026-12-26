@@ -15,10 +15,11 @@ DECL = re.compile(r"\b(?:theorem|lemma|def|structure|abbrev|class|inductive|inst
                   r"([^\s({\[:]+)")
 MEMBER = re.compile(r"^\s+(?:\|\s*)?([\w']+)\b[^\n]*?(?::|$)", re.M)
 NAME = re.compile(r"`([A-Za-z][\w']*(?:\.[\w']+)*)(?: [ιKn])?`(†?)")
-FILES = re.compile(r"\.(?:lean|md|tex|py|sh|tsv|toml|json|yaml)$")
+FILES = re.compile(r"\.(?:lean|md|tex|py|sh|tsv|toml|json|yaml|c|log)$")
 OTHER = {"sorry", "admit", "propext", "Classical.choice", "Quot.sound", "native_decide",
          "bv_decide", "build", "lean", "none", "some", "Sum.inl", "Sum.inr", "main", "LICENSE",
-         "Prod.swap", "quantikz", "quantikz2", "DETECTOR", "OBSERVABLE_INCLUDE",
+         "Prod.swap", "quantikz", "quantikz2", "DETECTOR", "OBSERVABLE_INCLUDE", "TICK", "CCZ", "CCX",
+         "tsum", "InjOn", "toNat", "valMinAbs", "ZMod.valMinAbs",
          # planned in the old design documents, named in docs/architecture.md as not built
          "fteval", "spec.lock", "FTQCLeanCert", "FTQC",
          # the library in skeleton/, which has no files when nothing is left to prove

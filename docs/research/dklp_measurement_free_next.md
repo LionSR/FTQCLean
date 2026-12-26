@@ -87,7 +87,7 @@ With `g` linear there would be a factor `log n₀`; the square removes it, and `
 
 **By-product for stochastic noise.** The step from circuit faults to the model takes a seventh root and the count of noise points a 352nd root. The lemma works with circuit faults directly, without roots:
 
-| | `log₁₀` of the proved threshold |
+| | log₁₀ of the proved threshold |
 |---|---|
 | now, `(thresholdRate 4 / causes)^7` | about `-1 450 000` |
 | with the lemma, `linkThreshold 5632 5 17` (last section) | about `-212` |

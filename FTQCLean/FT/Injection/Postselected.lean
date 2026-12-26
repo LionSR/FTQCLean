@@ -65,7 +65,7 @@ theorem sum_rate_at_vertex_le {p : ℝ} (hp : 0 < p) (hm : 1 ≤ m) (u : ℤ × 
   have h1 : ∀ x ∈ D, ∑ μ with (matchingGraph b m T).lab μ = some s(u, u + x),
       (circuit b m T).faultRate (strength p p) μ ≤ 2 * (72 / 15 * p) := fun x _ =>
     (injGraph_rate_le (T := T) hp hm s(u, u + x)).trans
-      (mul_le_mul (injGraph_boundaryFactor_mem _).2 (lineRate_le hp _)
+      (mul_le_mul (injGraph_boundaryFactor_mem _).2 (injLineRate_le hp _)
         (lineRate_nonneg hp.le hp.le _) zero_le_two)
   have h2 : ∑ μ with ∃ e, (matchingGraph b m T).lab μ = some e ∧ u ∈ e,
       (circuit b m T).faultRate (strength p p) μ ≤
@@ -150,7 +150,7 @@ theorem prob_twoFaultsOnTriple_le {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hm : 1
       refine (prod_le_prod₀ (fun e _ => linkRate_nonneg hw.rate_nonneg e)
         (g := fun _ => 48 / 5 * p) fun e _ => ?_).trans_eq ?_
       · refine (injGraph_rate_le (T := T) hp hm e).trans ?_
-        refine (mul_le_mul (injGraph_boundaryFactor_mem _).2 (lineRate_le hp _)
+        refine (mul_le_mul (injGraph_boundaryFactor_mem _).2 (injLineRate_le hp _)
           (lineRate_nonneg hp.le hp.le _) zero_le_two).trans_eq ?_
         ring
       · rw [prod_const, (mem_powersetCard.1 hC).2]
@@ -213,7 +213,7 @@ attribute [local irreducible] cornerLinks directions
 theorem log_lineRate_neg {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720)
     {μ : (circuit b m T).Mech} {e : Sym2 (ℤ × ℤ × ℤ)} (he : (matchingGraph b m T).lab μ = some e) :
     Real.log (lineRate b m p p e) < 0 :=
-  Real.log_neg (lineRate_pos_of_lab hp he) ((lineRate_le hp e).trans_lt (by linarith))
+  Real.log_neg (lineRate_pos_of_lab hp he) ((injLineRate_le hp e).trans_lt (by linarith))
 
 /-- The rates of two lines differ by a factor nine at most. -/
 theorem le_lineRate_of_lab {p : ℝ} (hp : 0 < p) {μ : (circuit b m T).Mech}
@@ -371,7 +371,7 @@ theorem twoFaultsOnTriple_of_isFailingWalk {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1
         Real.log (lineRate b m p p e) ≤ Real.log (72 / 15 * p) := fun e he => by
     obtain ⟨μ, hμ⟩ := h.link e (List.mem_toFinset.1 he)
     exact ⟨Real.log_le_log (by positivity) (le_lineRate_of_lab hp hμ),
-      Real.log_le_log (lineRate_pos_of_lab hp hμ) (lineRate_le hp e)⟩
+      Real.log_le_log (lineRate_pos_of_lab hp hμ) (injLineRate_le hp e)⟩
   have hgap : 2 * Real.log (72 / 15 * p) < Real.log (8 / 15 * p) := by
     have h6 : 2 * Real.log (72 / 15 * p) = Real.log ((72 / 15 * p) ^ 2) := by
       rw [Real.log_pow]
@@ -492,7 +492,7 @@ theorem prob_and_injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720)
   have hK : ∀ e, ρ + 2 * √(lineRate b m p p e) ≤ 5 / 4 * ρ := by
     intro e
     have h1 : √(lineRate b m p p e) ≤ √((52 * p + 20 * p) / 15) :=
-      Real.sqrt_le_sqrt ((lineRate_le hp e).trans (by linarith))
+      Real.sqrt_le_sqrt ((injLineRate_le hp e).trans (by linarith))
     linarith [s₁.1]
   have hsum := sum_lineRate_le (b := b) (m := m) (p := p) (h := p) (ρ := 1)
     (g := fun ε => 2 * √ε / (ρ + 2 * √ε)) (by simp) (by positivity) (by positivity) (by positivity)

@@ -381,7 +381,7 @@ theorem eventProb_preservedFail_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (
       · exact le_rfl
       · rw [pairRate, ite_eq_right h]
         have h1 : √(lineRate b m p p e) ≤ 1 / 2 := Real.sqrt_le_iff.2
-          ⟨by norm_num, (lineRate_le hp e).trans (by norm_num; linarith)⟩
+          ⟨by norm_num, (injLineRate_le hp e).trans (by norm_num; linarith)⟩
         linarith)
     (by positivity) (by linarith)
   refine (eventProb_mono hw.nonneg fun Φ h => freeBiased_of_fail hk hdec h).trans (key.trans ?_)

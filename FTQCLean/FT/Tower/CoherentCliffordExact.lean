@@ -132,6 +132,14 @@ section Tower
 
 variable {Out : Type} {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
+omit [NormedSpace ℝ E] in
+private theorem pushS_succ (C : STower.Circuit Out) (m : ℕ) (Wt : Finset (towerS C (m + 1)).L → E) :
+    pushS C (m + 1) Wt = pushS C m
+      (NonMarkovianLevel.levelWeight (badX (towerS C m).fixC.nodup) (AddMonoidHom.id E) Wt) := by
+  funext Ω
+  simp only [pushS, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
+  exact BitTower.sum_filter_comp_eq (badX (towerS C m).fixC.nodup) (cbadS C m) Wt Ω
+
 /-- **Lemma 15.7 for every level of the Clifford tower, with exact leading coefficients**: as
 `isLocallyBounded_pushS`, with the constant `cohX` and no separate smallness hypothesis. -/
 theorem isLocallyBounded_pushS_exact (C : STower.Circuit Out) {q₀ : ℝ}

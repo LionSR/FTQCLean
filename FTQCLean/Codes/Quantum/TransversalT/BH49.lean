@@ -330,7 +330,7 @@ theorem mem_dual_C_Z {v : Fin 49 → ZMod 2} (hv : v ∈ code.C_Z.dual) :
   have hmem : Matrix.vecMul (fun r => b (Sum.inr r)) G₀ ∈ D :=
     LinearCode.mem_ofGenerator.2 ⟨_, rfl⟩
   rw [hsplit]
-  rcases LinearCode.zmod2_cases (b (Sum.inl ())) with h | h <;> rw [h]
+  rcases F2.eq_zero_or_eq_one (b (Sum.inl ())) with h | h <;> rw [h]
   · left; simpa using hmem
   · right; exact ⟨_, hmem, by simp⟩
 

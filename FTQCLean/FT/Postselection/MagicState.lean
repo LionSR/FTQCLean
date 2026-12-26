@@ -564,7 +564,8 @@ theorem eightStep_tvDist_accepted_le {p g : ℝ} (hg : 0 ≤ g) (hp : 0 < p) (hp
     · refine (sum_outcomeProb_eq_trace StabGate.ev _ (FlatCircuit.toNoisyQICCircuit_forall_isTP _
         (circuit b m T).measHermitian_flat _ _) _ ρ).trans ?_
       rw [h2, Complex.one_re]
-  have hfail : 0 ≤ acceptedFail p p (gapThreshold 980 m p g) dec := eventProb_nonneg hw.nonneg _
+  have hfail : 0 ≤ acceptedFail p p (gapThreshold 980 m p g) dec :=
+    Finset.sum_nonneg fun Φ _ => hw.nonneg Φ
   have hF' := (eightStep_acceptedFail_le g hp hp0 hm hdec).trans hF
   refine (tvDist_acceptedLaw_le_add hπ (hdist _ hρ hρ1) (hdist _ hσ hσ1) hfail
     ((tvDist_mixedPostselectedLaw_le_traceDistance _ (circuit b m T).measHermitian_flat _ _ dec rej

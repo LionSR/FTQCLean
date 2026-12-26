@@ -1633,8 +1633,6 @@ import FTQCLean.FT.KnillTower
 import FTQCLean.FT.KRUWQubitChannels
 import FTQCLean.FT.MitigationLowerBounds
 import FTQCLean.FT.MeasurementFreeNoGo
-import FTQCLean.FT.MinWeightConverse
-import FTQCLean.FT.MinWeightUnion
 import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.DecoderFailure
 import FTQCLean.FT.DecodingNoise

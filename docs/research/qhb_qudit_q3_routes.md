@@ -275,7 +275,7 @@ number measured here. Scripts: `qhb/qutrit_bridge/long.py`, `long2.py`; function
 
 **Target.** With `c = 8` (`q = 3`), `n₀(t) = ⌈1 + 373t/84⌉`, i.e. `84(n − 1) ≥ 373t`
 (Zhang–Chen eq. (8)): for every `t ≥ 1`, `n ≥ n₀(t)` and `1 ≤ s ≤ 2t`, prove the crude
-inequality `V_t(n) B₈(t, n, s) ≤ L_t(s)²`, the `hpoly` of `QCode.quditHammingBound_of_crude`.
+inequality `V_t(n) B₈(t, n, s) ≤ L_t(s)²`, the hpoly of `QCode.quditHammingBound_of_crude`.
 With it, `quditHammingBound_of_crude` gives `K V_t(n) ≤ 3ⁿ` on the long range. Monotonicity in
 `n` must start from `n₀(t)`, not from `4t + 1`.
 

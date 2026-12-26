@@ -1,7 +1,7 @@
 # Referee report: the crowded-walk lemma for the measurement-free 4D memory (`dklp_measurement_free_next.md`)
 
 Date: 2026-12-25. Reviewed: the section "The lemma in full" of `dklp_measurement_free_next.md` and
-`scripts/crowded_walk_check.py`, both on `claude/eager-pasteur-1slsni` (at `ebfd0df5`), together
+`scripts/crowded_walk_check.py`, both on `claude/eager-pasteur-1slsni` (at ebfd0df5), together
 with the Lean definitions they use. My scripts are `scripts/referee_dklp/crowded_adversarial.py`
 and `crowded_interleave.py`.
 
@@ -122,7 +122,7 @@ and both are empty after.
   11 steps × 16 direction sets. That is `≤ 32 (r+1)^5 · 176 = 5632 (r+1)^5`.
 - `g(s) + 1 ≤ e^(17√s)`: `G + 1 = 12 931 073 < e^17 ≈ 2.415·10^7`, and
   `u⁴ ≤ e^(4(u−1)) ≤ e^(17(u−1))` for `u ≥ 1`.
-- The threshold: `linkThreshold 5632 5 17 = e^(−477)/45056`, whose `log₁₀` is
+- The threshold: `linkThreshold 5632 5 17 = e^(−477)/45056`, whose log₁₀ is
   `−207.16 − 4.65 = −211.8`.
 - The hypotheses `hδ` and `hg` hold.
 - The conclusion of `expands_linked` is `∃ ε ≤ exp(#V (p/p₀)^n₀) − 1, Expands p univ (ind …) ε`,

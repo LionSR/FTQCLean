@@ -17,7 +17,7 @@ This answers §(3) of `qhb_qudit_plan.md`.
   - its weights `w_i = −∑_k y_k M_{k,i}` satisfy `w_i ≥ 0` for `i ≥ 1` and `w_0 > 0`.
 - Solver: `qhb/qutrit_exact.py`.
   - Exact phase-1 simplex with fraction-free (Bareiss) integer pivoting on numpy object arrays,
-    100–1000× faster than the old `Fraction` simplex: `n = 35` takes about 80 s.
+    100–1000× faster than the old Fraction simplex: `n = 35` takes about 80 s.
   - It reproduces the `t = 4, 5` results of `qhb_qudit.md` §6.
 - Ansatz test: impose `w_i = 0` for `i > I`. To do this, make `A_i` sign-free for `i > I` in
   the primal; the Farkas vector of that program then has `w_i = 0` there.

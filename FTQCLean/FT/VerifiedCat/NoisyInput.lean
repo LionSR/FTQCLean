@@ -498,8 +498,10 @@ theorem colorCode_cultivation (hDE : K.toCSSCode.IsDoublyEven) (hodd : Odd n)
       refine ⟨Or.inl fun g hg u hu v hv huv => ?_, 1, ?_⟩
       · obtain ⟨f, hf, hgf⟩ := support_faceGens K hg
         exact stdCheck_paired hf (hgf hu) (hgf hv) huv
-      · rw [hT, one_smul]
-        exact hxyN_mulVec_magic K.toCSSCode hDE
+      · rw [hT, one_smul, magic, Matrix.mulVec_add, Matrix.mulVec_smul,
+          hxyN_mulVec_cosetState_zero K.toCSSCode hDE,
+          hxyN_mulVec_cosetState_one K.toCSSCode hDE, smul_smul, inv_pow,
+          mul_inv_cancel₀ (pow_ne_zero _ omega_ne_zero), one_smul, add_comm]
   exact noisy_full_distance hk hd (hat_eq_span_faceGens K) (fun c hc => (hall c hc).1) hψ
     (fun c hc => (hall c hc).2) hproj hr hs hrun
 

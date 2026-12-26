@@ -289,7 +289,7 @@ theorem sum_cornerDist_le {ρ : ℝ} (hρ0 : 0 < ρ) (hρ : ρ ≤ 1 / 8) :
           (sum_nonneg fun _ _ => by positivity) (by norm_num)) (by positivity)) le_rfl
     _ = _ := by ring
 
-theorem lineRate_le {p : ℝ} (hp : 0 < p) (e : Sym2 (ℤ × ℤ × ℤ)) :
+theorem injLineRate_le {p : ℝ} (hp : 0 < p) (e : Sym2 (ℤ × ℤ × ℤ)) :
     lineRate b m p p e ≤ 72 / 15 * p := by
   induction e with
   | _ u v =>
@@ -330,7 +330,7 @@ theorem sum_cornerLinks_le {p : ℝ} (hp : 0 < p) (hm : 1 ≤ m) :
   have h1 : ∀ e ∈ cornerLinks b, linkRate (injGraph b m T).lab
       ((circuit b m T).faultRate (strength p p)) e ≤ 2 * (72 / 15 * p) := fun e _ =>
     (injGraph_rate_le hp hm e).trans (mul_le_mul (injGraph_boundaryFactor_mem e).2
-      (lineRate_le hp e) (lineRate_nonneg hp.le hp.le e) zero_le_two)
+      (injLineRate_le hp e) (lineRate_nonneg hp.le hp.le e) zero_le_two)
   refine (sum_le_card_nsmul _ _ _ h1).trans ?_
   rw [nsmul_eq_mul]
   have h2 : (#(cornerLinks b) : ℝ) ≤ 44 := by exact_mod_cast card_cornerLinks
@@ -384,7 +384,7 @@ theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 
   have hK : ∀ e, ρ + 2 * √(lineRate b m p p e) ≤ 5 / 4 * ρ := by
     intro e
     have h1 : √(lineRate b m p p e) ≤ √((52 * p + 20 * p) / 15) :=
-      Real.sqrt_le_sqrt ((lineRate_le hp e).trans (by linarith))
+      Real.sqrt_le_sqrt ((injLineRate_le hp e).trans (by linarith))
     linarith [s₁.1]
   have hsum := sum_lineRate_le (b := b) (m := m) (p := p) (h := p) (ρ := 1)
     (g := fun ε => 2 * √ε / (ρ + 2 * √ε)) (by simp) (by positivity) (by positivity) (by positivity)
@@ -393,7 +393,7 @@ theorem injectionFail_le {p : ℝ} (hp : 0 < p) (hp0 : p ≤ 1 / 62720) (hm : 2 
     (steps := directions b) (S := startVertices m T) (D := cornerDist m) (N := cornerLinks b)
     (κ := 2) (ρ := ρ) (K := 5 / 4 * ρ) neg_mem_directions (fun μ u v h => sub_mem_directions h)
     (fun μ e h => lineRate_pos_of_lab hp h)
-    (fun μ e _ => (lineRate_le hp e).trans_lt (by linarith)) (injGraph_disjoint hm)
+    (fun μ e _ => (injLineRate_le hp e).trans_lt (by linarith)) (injGraph_disjoint hm)
     (fun a ha μ e he hae => mem_startVertices_of_lab ha he hae)
     (fun a ha l hl hend => cornerDist_le ha hl hend)
     (fun a ha _ l hl hend hlk h2 => mem_cornerLinks hm ha hl hend hlk h2) hdec hw

@@ -74,7 +74,10 @@ noncomputable abbrev mag : (Fin 7 → F2) → ℂ := magic tri7.toCSSCode
 /-- **The state between the `T` layers is fixed by `X^{⊗ 7}`.** -/
 theorem xAll_mulVec_v : toMatrix xAll *ᵥ (tNᴴ *ᵥ mag) = tNᴴ *ᵥ mag := by
   have h : (tN * toMatrix xAll * tNᴴ) *ᵥ mag = mag := by
-    rw [← hxyN_eq]; exact hxyN_mulVec_magic tri7.toCSSCode tri7_isDoublyEven
+    rw [← hxyN_eq, mag, magic, Matrix.mulVec_add, Matrix.mulVec_smul,
+      hxyN_mulVec_cosetState_zero tri7.toCSSCode tri7_isDoublyEven,
+      hxyN_mulVec_cosetState_one tri7.toCSSCode tri7_isDoublyEven, smul_smul, inv_pow,
+      mul_inv_cancel₀ (pow_ne_zero _ omega_ne_zero), one_smul, add_comm]
   have key : tNᴴ *ᵥ ((tN * toMatrix xAll * tNᴴ) *ᵥ mag) = toMatrix xAll *ᵥ (tNᴴ *ᵥ mag) := by
     rw [mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc, tN_unitary, Matrix.one_mul,
       ← mulVec_mulVec]

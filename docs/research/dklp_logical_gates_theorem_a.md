@@ -145,7 +145,7 @@ bound. This is in the proof of `Trivial.step`.
 
 **Lemma 8 (sums, for one and the same set).** If `Trivial U s E` and `Trivial U s E'`, then `Trivial U s (E + E')`.
 
-*Proof.* Let `D_r`, `D'_r` be the closing chains. Take `D_r + D'_r`. It is a 2-chain, supported within distance `s` from `r`. Since `part U · r` is additive in the chain, for a fixed `U`,
+*Proof.* Let `D_r`, D'_r be the closing chains. Take `D_r + D'_r`. It is a 2-chain, supported within distance `s` from `r`. Since `part U · r` is additive in the chain, for a fixed `U`,
 
     ∂(D_r + D'_r) = part U (∂E) r + part U (∂E') r = part U (∂(E + E')) r.
 
@@ -251,7 +251,7 @@ environment part (`V_ks` on `E`, amplitudes, isometries, the correlated case) do
 
 With `β' = 4 · 7 · 352 = 9856`: `G = 64 · 82 · 9856 = 51 724 288 < e^18 ≈ 6.6 · 10^7`, so `a = 18`; `n₀ = ⌊⌊L/4⌋ / 12 931 072⌋ + 1`. With folded balls and 23 steps `c = 2 · 32 · 23 · 16 = 23 552` for one block.
 
-| | `log₁₀` of the threshold, about |
+| | log₁₀ of the threshold, about |
 |---|---|
 | (a) `K` blocks, any gates | `−225 − log₁₀ K` |
 | (b) blocks on a line, neighbours | `−256` |
@@ -438,7 +438,7 @@ noise point at a time `s > t − m`.
 **Lemma 15.** If `N^s_t(j)` or `M^s_t(j)` is not 0 at the cell `d`, there are a block `k`, a half round `h'`, a step `m` and a cell `q` with a nonzero Pauli error of the block `k` at `(h', m, q)`, and `Rel s h' m q t d`. The relation is the one for a single memory.
 
 *Proof.* `M`: only the half round `h` of the block `j` is involved, for the frame `st'_j(h)`. `run_record` holds for any frame before the half round.
-`N` for `t + 1`. Write `corrected_j` for the `Z` part of `half(st'_j(h))` on faces. By `run_correct` it is `E^s_{t+1}(j)`, unless there is a cause of the second kind in `Rel` (`nearW`) in the block `j`. Then comes the half round `h + 1` of the other sector. By `run_spread` it does not change these errors, unless there is a cause of the third kind (`nearU`) in the block `j`, at the dual cell of `d`.
+`N` for `t + 1`. Write corrected_j for the `Z` part of `half(st'_j(h))` on faces. By `run_correct` it is `E^s_{t+1}(j)`, unless there is a cause of the second kind in `Rel` (`nearW`) in the block `j`. Then comes the half round `h + 1` of the other sector. By `run_spread` it does not change these errors, unless there is a cause of the third kind (`nearU`) in the block `j`, at the dual cell of `d`.
 - *Sector 0:* the gate of the round `t + 1` comes after both half rounds. So `obs_j(h + 2) = ∑_k A^0(j, k) (what the block k has at d)`. If no block `k` has a cause for `d`, this is `∑_k A^0(j, k) E^0_{t+1}(k)`, and `N = 0`.
 - *Sector 1:* the gate comes between the half rounds `h = 2t + 1` and `h + 1 = 2t + 2`. So first the sum over `k`, then the half round `h + 1` of the block `j`. Again `N = 0` if no block has a cause for `d`.
 

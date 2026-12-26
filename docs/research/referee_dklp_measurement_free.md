@@ -154,7 +154,7 @@ channel-level antecedent.
 # Second report (2026-12-25): the revised Sections 3, 4 and 7
 
 Reviewed: Sections 3, 4 and 7 of `dklp_measurement_free.md` and `scripts/dklp_measurement_free_counts.py`
-on `claude/eager-pasteur-1slsni` (at `ebfd0df5`), and `FTQCLean/FT/SweepRule/Unitary/`.
+on `claude/eager-pasteur-1slsni` (at ebfd0df5), and `FTQCLean/FT/SweepRule/Unitary/`.
 My new check is `scripts/referee_dklp/causes_next_round.py`. It reuses only the layer lists
 (part (a)) of the author's check script, and implements the frame simulation, the definitions of
 `N` and `M` and the cause sets of Lemma 2 itself.
@@ -248,7 +248,7 @@ products of checks. That is right. "Up to a phase" is in fact a sign (`±1`).
 
 ## (4) Section 7 (Lean): accurate
 
-I built `Unitary.Circuit` and `Unitary.Gates` from `ebfd0df5`. `#print axioms` (in a scratch file)
+I built `Unitary.Circuit` and `Unitary.Gates` from ebfd0df5. `#print axioms` (in a scratch file)
 gives only `propext`, `Classical.choice` and `Quot.sound` for `circuit_threshold`,
 `frame_threshold`, `exists_isCode`, `gate_ccz` and `card_effects_le`.
 

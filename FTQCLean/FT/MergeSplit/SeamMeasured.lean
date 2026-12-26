@@ -342,7 +342,7 @@ theorem windowFail_sum_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (h
   have hK : ∀ e, ρ + 2 * √(lineRate a m p p e) ≤ 5 / 4 * ρ := by
     intro e
     have h1 : √(lineRate a m p p e) ≤ √((52 * p + 20 * p) / 15) :=
-      Real.sqrt_le_sqrt ((lineRate_le hp e).trans (by linarith))
+      Real.sqrt_le_sqrt ((injLineRate_le hp e).trans (by linarith))
     linarith [s₁.1]
   have hsum := sum_lineRate_le (b := a) (m := m) (p := p) (h := p) (ρ := 1)
     (g := fun ε => 2 * √ε / (ρ + 2 * √ε)) (by simp) (by positivity) (by positivity) (by positivity)
