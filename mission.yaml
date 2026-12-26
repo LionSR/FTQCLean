@@ -67,13 +67,15 @@ tasks:
     title: Fowler's surface-code threshold, from the circuit
     kind: formal
     paper: arxiv/1206.0800
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/Threshold.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/RefinedThreshold.lean
     summary: >-
       Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
       for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
-      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex).
+      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex). Using boundary-aware time-edge
+      rates, FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side proves 1/960 > 1.04 × 10⁻³ for the printed eight-step
+      circuit (improving 1/980 in OutputLaw.lean).
       Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
-    why: A proof that matching works at an error rate of 1.02 × 10⁻³.
+    why: A proof that matching works above 1.04 × 10⁻³ directly from the printed circuit.
     adds: The matching graph of a circuit, with its edge rates.
   - id: ftqc-expanders
     title: Quantum Tanner codes without assumptions
@@ -122,6 +124,10 @@ tasks:
     summary: >-
       Transversal gates with a constant number of check rounds work for whole algorithms (arXiv:2406.17653). Prove it with
       gadgets that can be combined with other schemes. The authors of the framework name this as a future direction.
+      Proved so far (non-composable): transversal CSS circuits with one extraction round per step under circuit-level
+      depolarizing noise (TimedCircuit.tvDist_withExtraction_depolarizing_le) and adaptive surface-code mid-circuit Born
+      laws (AFT.SurfaceMidProgram.tvDist_born_le_adaptive). Open: composable gadgets combining AFT with other codes and
+      distillation.
       Done when: there is a gadget and a threshold theorem that uses it.
     why: It would let one proof combine this fast scheme with other codes and with distillation.
   - id: ftqc-realistic-threshold
@@ -129,8 +135,14 @@ tasks:
     kind: open problem
     uses: [ftqc-fowler-circuit]
     summary: >-
-      Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Close part of the gap with a finite computation that
-      Lean can check. Proved so far: 1/980 for Fowler's circuit and 1/760 for its version with six steps in a round, by a
-      count of weighted paths. Next: a larger value, for example with a better count or with correlated errors.
+      Done (for the target > 1/760). Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Using
+      boundary-aware rates and weighted matching, Lean proves 1/960 > 1.04 × 10⁻³ for Fowler's printed eight-step
+      circuit (FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side) and 1/740 > 1.35 × 10⁻³ for the six-step version
+      (FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side). For the repeated-measurement circuit without ancilla reset
+      (arXiv:1009.3686, Fig. 1; FTQCLean/FT/FowlerCircuit/RepeatedThreshold.lean), FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_le
+      proves an explicit threshold region covering 1.5 × 10⁻³ (standard model), 1.7 × 10⁻³ (balanced model), and
+      2.16 × 10⁻³ (ion-trap model), plus 1.1 × 10⁻³ under arbitrary divisions between wrong projections and wrong
+      reports (FowlerCircuit.tvDist_repeatedLaw_le_of_misreport). Remaining gap: closing more of the distance toward
+      simulated ~10⁻² thresholds.
       Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
     why: Present experiments work above the error rates that proofs cover.

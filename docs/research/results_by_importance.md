@@ -2022,3 +2022,74 @@ and none of this has been refereed.
   growth, yet `d_X = 2`), and a natural local lemma fails in a search (`docs/research/outlook_nogo.md`).
 * The exact exponent of the renormalization group
   decoder; the bivariate bicycle cover conjecture for checks of weight 6 (no violation among the 2- and 3-covers of the four smallest codes of Bravyi et al., by information-set decoding; see `docs/research/conjectures.md`).
+
+---
+
+## Consolidated formalization milestones and enhancements (merged onto `main`)
+
+The items above cover the dedicated open-problem push. The major formalization results and
+strengthenings merged from the textbook, constant-overhead, code-zoo, and adaptive surface-code
+branches (now all built on `main` across 5,807 modules; see also `docs/strengthenings.md` and
+`docs/new-results/README.md`) are summarized below:
+
+* **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
+  Boundary-aware time-edge rates raise the proved threshold directly from Fowler's printed
+  eight-step circuit (`1206.0800v2`, Fig. 2) from `1/980` to `1/960 > 1.04 × 10⁻³`
+  (`FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side`) and the six-step circuit from `1/760` to
+  `1/740 > 1.35 × 10⁻³` (`FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side`). For the
+  repeated-measurement circuit without ancilla reset (`1009.3686`, Fig. 1),
+  `FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_le` proves an explicit threshold region
+  containing `1.5 × 10⁻³` (`FowlerCircuit.OpRates.inRegion_standard`), `1.7 × 10⁻³`
+  (`FowlerCircuit.OpRates.inRegion_balanced`), and `2.16 × 10⁻³`
+  (`FowlerCircuit.OpRates.inRegion_ionTrap`), while `FowlerCircuit.tvDist_repeatedLaw_le_of_misreport`
+  proves `1.1 × 10⁻³` under arbitrary divisions between wrong projections and wrong reports.
+* **Adaptive single-pass surface-code threshold and logarithmic decision-window separations
+  (`FTQCLean/FT/SurfaceCodeTrellisThreshold.lean`, `SurfaceTrellis*.lean`, `SurfaceLoad*.lean`,
+  `SurfaceRoll*.lean`).** `LatticeSurgery.Seam.Parallel.Register.Factory.Prepared.Streaming.compiled_threshold`
+  and `LatticeSurgery.Seam.Parallel.Register.Factory.Prepared.Streaming.iid_threshold` prove a
+  uniform single-pass adaptive Clifford+T threshold with readout, reset, live T factories, and a
+  shared physical calendar (alongside the unconditional `{H, T, T†, CNOT}` lattice-surgery
+  threshold `SurfaceComputation.Src.surface_threshold_words_had`). Matching logarithmic window
+  orders and sharp fixed-deadline / private-input converses are proved for `ZZ` merges
+  (`LatticeSurgery.Seam.Parallel.Merged.Deadline.Mixed.Circuit.separation`,
+  `LatticeSurgery.Seam.Parallel.Merged.Deadline.Mixed.Source.sharp`) and rolling preparations
+  (`LatticeSurgery.Seam.Parallel.Initialization.Rolling.Certified.logarithmic`,
+  `LatticeSurgery.Seam.Parallel.Initialization.Rolling.Loader.Execution.logarithmic_at_distance`,
+  `LatticeSurgery.Seam.Parallel.Initialization.Rolling.Lanes.Message.sharp`). Classical memory
+  between transitions is exponential in patch area, and the rolling-preparation converse uses
+  location-dependent Pauli marks rather than homogeneous depolarizing noise.
+* **Constant-overhead fault tolerance on a physical clock register (`FTQCLean/FT/HGPSingleShot*.lean`,
+  `FTQCLean/FT/ThresholdUniversal.lean`).** `SingleShotCSSFamily.constant_overhead_main` proves
+  constant-overhead fault tolerance for quantum expander codes;
+  `SingleShotCSSFamily.staggered_overhead_tower_noise` bounds width by `η / R · W` with Steane
+  ancilla-tower noise under one joint local stochastic law;
+  `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved` expresses the composite law as
+  the Born rule of time-ordered products on the physical clock register; and
+  `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` gives an unconditional Clifford+T
+  threshold on Gallager hypergraph-product codes (scope restrictions in
+  `docs/paper-gaps/gottesman_unencoding.tex` and `docs/paper-gaps/gottesman_threshold_universal.tex`).
+* **Biased-noise, Fibonacci, Hamiltonian, and concatenated tower thresholds.**
+  `BiasedRep.thresholdOn_ge` proves `2.53 × 10⁻³` at bias `10⁴` for CSS circuits under adversarial
+  local stochastic noise (beating the published `2.50 × 10⁻³`), built on
+  `FibonacciScheme.threshold_ge` (`6.7 × 10⁻⁴`);
+  `HilbertMB.Kit.ACircuit.StabKit.threshold_hamiltonian_instrument` proves Gottesman's Theorem 15.5
+  for adaptive circuits of instruments under regular Hamiltonian noise with arbitrary bath dynamics
+  and any stabilizer code; `Distill134.Stab.Branch.isFTPrep` proves Protocol 13.4 for every
+  stabilizer code with one logical qubit; and `FTQCLean.Tower.D5.toleratesRate_selLevel` (`[[17, 1, 5]]`)
+  and `FTQCLean.Tower.Hamming.Q15.regLevelCompile_toleratesRate` (`[[15, 7, 3]]`) verify explicit
+  multi-level concatenated towers.
+* **Algorithmic fault tolerance, DKLP circuit audit, complexity, braiding, and the Error Correction Zoo.**
+  `TimedCircuit.tvDist_withExtraction_depolarizing_le` proves transversal CSS AFT with one
+  syndrome-extraction round per logical step, and `AFT.SurfaceMidProgram.tvDist_born_le_adaptive`
+  proves adaptive surface-code mid-circuit Born laws. `DKLPRates.propagate_printedPair` exposes the
+  broken NWSE CNOT schedule in DKLP §7, while `HookPairs.isLocalStochastic_patternLaw_of_attribution`
+  removes "`+ h.o.`" from local-stochastic attribution and
+  `Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear` proves an explicit
+  typed-degree threshold on the corrected ENSW toric extraction circuit. Further milestones include
+  Cook–Levin and NP-completeness of classical and Pauli syndrome decoding
+  (`SyndromeDecoding.isNPComplete_lightError`, `SyndromeDecoding.isNPComplete_lightPauli`),
+  universal quantum computation by braiding Fibonacci anyons (`Fibonacci.exists_braid_circuit`),
+  catastrophicity of recursive quantum convolutional encoders
+  (`Convolutional.Frame.not_recursive_and_not_catastrophic`), the `q`-ary Griesmer bound
+  (`LinearCode.griesmer_bound`), and the Error Correction Zoo catalog (`docs/eczoo.md`, 176 links to
+  141 Zoo entries).

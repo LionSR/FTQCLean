@@ -21,3 +21,7 @@ The main theorems of the BGH storage bound, the twirled Hamiltonian noise and th
 threshold are also stated as comparator challenges in
 [`comparator/`](../../comparator/README.md): `lake comparator` checks that each library theorem
 proves a statement written against definitions only, with the three standard axioms.
+
+For library theorems that strengthen their cited source statements (and counterexamples to
+published conjectures), see [`docs/strengthenings.md`](../strengthenings.md) and
+[`docs/research/results_by_importance.md`](../research/results_by_importance.md).
