@@ -1,0 +1,103 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\newcommand{\CNOT}{\textsc{cnot}}
+\newcommand{\A}{|\bar A_{\pi/4}\rangle}
+\title{The count of malignant pairs for the preparation of $|\bar A_{\pi/4}\rangle$ in the threshold of
+Aliferis, Gottesman and Preskill}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{open-gap}{open}
+
+\section{The statement}
+
+Aliferis, Gottesman and Preskill, \emph{Quantum accuracy threshold for concatenated distance-3
+codes}, arXiv:quant-ph/0504218v3, Section~8.3, check that the \CNOT{} extended rectangle determines
+the threshold of Theorem~3. Its strongest competitor is the extended rectangle of the preparation
+of $\A$ (Figure~13, with the cat state of Figure~14 and the encoder of Figure~12). The paper counts
+its malignant pairs by computer and finds the matrix $\beta$ of equation~(39), whose entries add up
+to $A_{\A}=2{,}330$; then $A''_{\A}\approx 6{,}713<A''_{\CNOT}$ (equations~(37)--(41)).
+
+The library has no theorem about this count. This note records what was checked, and what a theorem
+would need.
+
+\section{The model of the count}
+
+The script \texttt{tools/agp_counts/tcount.py} builds the rectangle from the signatures of the
+library's error correction and $|\bar0\rangle$ encoder, which \texttt{tools/agp_counts/Export.lean}
+prints. The rectangle consists of:
+\begin{itemize}
+\item a $|\bar0\rangle$ encoder (18 locations);
+\item twice: a cat state with its verification (36), the transversal $T$ (7), the \CNOT{}s from the
+  cat state (7), the transversal $T^\dagger$ (7), the $X$ measurements of the cat state (7), and an
+  error correction (142), the dual of the library's, since the figure measures the $X$ syndrome
+  first;
+\item a rest of 7 locations at the end.
+\end{itemize}
+These are $437$ locations. The paper counts $521$: at level $k-1$ a $T$ gate is the circuit of
+Figure~9, four locations (the preparation of $\A$, the \CNOT{}, the measurement and the $S$ gate),
+so each transversal $T$ or $T^\dagger$ is $28$ locations. The $84$ further locations are those of
+the $T$ gates, which the paper shows to lie in no malignant pair; they change only the number
+$\binom{521}{3}$ of triples, equation~(38).
+
+Every location has a list of effects. An effect is a vector of Pauli errors at the stages of the
+circuit, and the effect of two faults is the sum of their effects. The rectangle fails if all
+verifications pass (both cat verifications, the verifications of both error corrections, trivial
+syndromes, and the same eigenvalue twice) and the output has a logical error relative to the
+eigenstate found. A $T$ or $T^\dagger$ gate follows the pessimistic rule of the paper: an $X$ error
+propagated through it is an $X$ error together with a $Z$ error that an adversary turns on or off.
+An $X$ error before a $T$ layer is reduced modulo the stabilizers of the ideal state, a code state
+there; an $X$ error of the cat state is reduced modulo $X^{\otimes 7}$.
+
+\section{What the count gives}
+
+The script \texttt{tools/agp_counts/betacnt.py} runs the enumeration of \texttt{tcount.py} and
+applies the three rules of the paper (Section~8.3) by which a pair is benign:
+\begin{enumerate}
+\item both locations are in the first half (the first measurement of $\bar T\bar X\bar T^\dagger$ and
+  the first error correction; the script counts the $|\bar0\rangle$ encoder in the first half);
+\item exactly one location is in the second error correction, and the other precedes it;
+\item one location is a $T$ or $T^\dagger$ gate.
+\end{enumerate}
+\begin{verbatim}
+tools/lake.sh env lean tools/agp_counts/Export.lean > /tmp/agp/export.txt
+python3 -I tools/agp_counts/betacnt.py /tmp/agp A
+\end{verbatim}
+The output is:
+\begin{itemize}
+\item no single fault makes the rectangle fail;
+\item the enumeration alone finds $2{,}403$ malignant pairs;
+\item rule~1 removes $73$ of them; rule~3 removes $12$, all of which have both locations in the
+  first half and so are among the $73$; rule~2 removes none;
+\item $2{,}403-73=2{,}330$ pairs remain, and the matrix by types of location agrees in every entry
+  with $\beta$ of equation~(39).
+\end{itemize}
+So the paper's count is reproduced, and of its three rules only the first removes pairs that the
+enumeration keeps. The pessimistic rule for $T$ is too pessimistic for those $73$ pairs; the paper
+removes them by an argument in Hilbert space: when the second half has no fault, the state is a
+codeword if the second error correction detects no error, and the second measurement of
+$\bar T\bar X\bar T^\dagger$ is correct.
+
+\section{What a theorem would need}
+
+\begin{enumerate}
+\item \textbf{A semantics of the pessimistic rule.} The library models CSS circuits by the two-bit
+  model of Pauli frames (\leanid{CSSTower}), which has no $T$ gate (see the note on the Mermin
+  square in \texttt{FTQCLean/FT/Tower/PauliCircuit.lean}). The rule ``an $X$ error through $T$ is
+  $X$ with an adversarial $Z$'' has no meaning in the library.
+\item \textbf{Soundness of the model.} For the \CNOT{} rectangle, \leanid{AGP.support_mem_malPairs}
+  proves that a pair that fails the test is benign in the circuit. Here no such statement exists:
+  the effect vectors are written by hand in the script, from the figures.
+\item \textbf{The argument for the 73 pairs of the first half}, in Hilbert space.
+\end{enumerate}
+A count in the kernel without these would only compute the script again. Even with them, a
+threshold for circuits with $T$ gates would need a tower with the injection of $\A$, which the
+library does not have: the threshold of \texttt{FTQCLean/FT/Tower/AGP/Threshold.lean} is for CSS
+circuits with classical control.
+
+\end{document}

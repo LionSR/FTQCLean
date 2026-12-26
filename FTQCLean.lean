@@ -1358,6 +1358,11 @@ import FTQCLean.FT.Tower.BlockProgram
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.SteaneGadgets
 import FTQCLean.FT.Tower.AGP.Adaptive
+import FTQCLean.FT.Tower.AGP.Born
+import FTQCLean.FT.Tower.AGP.BornPrep
+import FTQCLean.FT.Tower.AGP.BornRun
+import FTQCLean.FT.Tower.AGP.BornThreshold
+import FTQCLean.FT.Tower.AGP.Circuit
 import FTQCLean.FT.Tower.AGP.Correct
 import FTQCLean.FT.Tower.AGP.Effect
 import FTQCLean.FT.Tower.AGP.FigureCount
@@ -1409,6 +1414,8 @@ import FTQCLean.Stabilizer.DegenerateHashing
 import FTQCLean.Classical.CatastrophicEncoder
 import FTQCLean.FT.Assumptions.NonUnitalQubit
 import FTQCLean.FT.Tower.BornBridge
+import FTQCLean.FT.Tower.BornControl
+import FTQCLean.FT.Tower.BornLocal
 import FTQCLean.FT.Tower.DelayedMeasurement
 import FTQCLean.FT.Tower.HadamardNoGo
 import FTQCLean.FT.Tower.PhasePoint

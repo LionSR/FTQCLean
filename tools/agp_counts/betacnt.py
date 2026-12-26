@@ -1,5 +1,5 @@
 """The count of tcount.py split by the types of locations of the paper (its matrix beta), after
-the three rules of the paper's Section "Counting of malignant pairs: Procedure".
+the three rules of the paper (Section 8.3), with the number of pairs that each rule removes.
 Usage: python3 -I betacnt.py DIR A."""
 import sys
 exec(open(__file__.rsplit('/', 1)[0] + '/tcount.py').read().split('import time')[0])
@@ -30,23 +30,29 @@ def typ(n):
     if k.startswith('ec'): return ec_type(i)
     return 2
 FIRST = {'enc', 'cat1', 'T1', 'cn1', 'cm1', 'Td1', 'ec1'}
-def excluded(a, b):
+def rules(a, b):
+    """The rules of the paper that make the pair of locations benign."""
     ka, kb = a[0], b[0]
-    if ka in FIRST and kb in FIRST: return True
-    if ka[0] == 'T' or kb[0] == 'T': return True
-    if (ka == 'ec2') != (kb == 'ec2') and 'rest' not in (ka, kb): return True
-    return False
+    r = set()
+    if ka in FIRST and kb in FIRST: r.add('first half')
+    if ka[0] == 'T' or kb[0] == 'T': r.add('T or T-dagger')
+    if (ka == 'ec2') != (kb == 'ec2') and 'rest' not in (ka, kb): r.add('one in the second EC')
+    return r
 crit = sys.argv[2]
-beta = {}; tot = 0; full = 0
+beta = {}; tot = 0; full = 0; removed = {}
 for i in range(len(locs)):
     for j in range(i + 1, len(locs)):
         A, B = locs[i][1], locs[j][1]
         if any(bad(xorv(a, b), crit) for a in A for b in B):
             full += 1
-            if excluded(locs[i][0], locs[j][0]): continue
+            r = rules(locs[i][0], locs[j][0])
+            for k in r: removed[k] = removed.get(k, 0) + 1
+            if r: continue
             tot += 1
             t = tuple(sorted((typ(locs[i][0]), typ(locs[j][0])), reverse=True))
             beta[t] = beta.get(t, 0) + 1
+for k in ('first half', 'one in the second EC', 'T or T-dagger'):
+    print('malignant pairs removed by the rule', repr(k), removed.get(k, 0))
 print('all', full, 'after the rules of the paper', tot)
 for i in range(1, 9):
     print(i, [beta.get((i, j), 0) for j in range(1, i + 1)])
