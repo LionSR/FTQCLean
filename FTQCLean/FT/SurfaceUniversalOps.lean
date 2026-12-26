@@ -602,4 +602,8 @@ theorem readProblem_minWeight_consistent (m : ℕ) :
     (readProblem m).minWeightDecoder.IsConsistent :=
   (DistProblem.isMinWeight_minWeightDecoder _).1
 
+/-- The number of physical qubits of a distance-`(m + 1)` surface patch. -/
+theorem card_surfaceQubit (m : ℕ) : Fintype.card (SurfaceQubit m) = (m + 1) ^ 2 + m ^ 2 := by
+  simp [SurfaceQubit, Fintype.card_sum, Fintype.card_prod, sq]
+
 end SurfaceComputation

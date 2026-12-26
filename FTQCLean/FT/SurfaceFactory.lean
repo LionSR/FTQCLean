@@ -39,7 +39,13 @@ open Finset Distillation
 
 namespace SurfaceComputation
 
-/-! ### Factories -/
+/-! ### Slot bounds and factories -/
+
+/-- A magic-state slot with output `out` has *slot bound* `b` in the region `R` if both its
+bad-output event and its not-good (bad or rejected) event are witnessed in `R` with weight `b`. -/
+def SlotBound {Loc : Type*} [DecidableEq Loc] {Ω : Type*} (path : Ω → Finset Loc) (ρ : Loc → ℝ)
+    (R : Finset Loc) (out : Ω → Outcome) (b : ℝ) : Prop :=
+  Witnessed path ρ R (fun ω => out ω = .bad) b ∧ Witnessed path ρ R (fun ω => out ω ≠ .good) b
 
 /-- The factory recursion `u₀ = ε₀`, `u_{k+1} = K (δ + n.choose t · u_k^t) + (δ + n u_k)^K`. -/
 noncomputable def factoryBound (n t K : ℕ) (ε₀ δ : ℝ) : ℕ → ℝ
@@ -64,6 +70,46 @@ theorem three_pow_half_succ (k : ℕ) : (3 ^ (k + 1) - 1) / 2 = 3 * ((3 ^ k - 1)
   obtain ⟨j, hj⟩ : Odd (3 ^ k) := Odd.pow (by decide)
   rw [pow_succ, hj]
   omega
+
+/-- **Closed form of the factory bound** for `QRM15` (`n = 15`, `t = 3`) with `K = 3` candidates:
+with `A = 14865` and `D = 3 δ + 4 δ³`, if `32 A D² ≤ 1` then
+`u_k ≤ ε₀ (4 A ε₀²)^((3^k - 1) / 2) + 2 D`. -/
+theorem factoryBound_le {ε₀ δ : ℝ} (hε : 0 ≤ ε₀) (hδ : 0 ≤ δ)
+    (hD : 32 * 14865 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1) :
+    ∀ k, factoryBound 15 3 3 ε₀ δ k ≤
+      ε₀ * (4 * 14865 * ε₀ ^ 2) ^ ((3 ^ k - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3)
+  | 0 => by
+    simp only [factoryBound, pow_zero, Nat.sub_self, Nat.zero_div, mul_one]
+    have : 0 ≤ 3 * δ + 4 * δ ^ 3 := by positivity
+    linarith
+  | k + 1 => by
+    set D := 3 * δ + 4 * δ ^ 3 with hDdef
+    set u := factoryBound 15 3 3 ε₀ δ k with hu
+    set x := ε₀ * (4 * 14865 * ε₀ ^ 2) ^ ((3 ^ k - 1) / 2) with hx
+    have hD0 : 0 ≤ D := by positivity
+    have hu0 : 0 ≤ u := factoryBound_nonneg hε hδ k
+    have hx0 : 0 ≤ x := by positivity
+    have ih : u ≤ x + 2 * D := factoryBound_le hε hδ hD k
+    have hstep : factoryBound 15 3 3 ε₀ δ (k + 1) ≤ D + 14865 * u ^ 3 := by
+      simp only [factoryBound]
+      rw [← hu]
+      have h1 := add_pow_three_le hδ (by positivity : (0 : ℝ) ≤ 15 * u)
+      have hc : ((15 : ℕ).choose 3 : ℝ) = 455 := by norm_num [Nat.choose]
+      push_cast at h1 ⊢
+      rw [hc]
+      nlinarith
+    have hcube : u ^ 3 ≤ 4 * (x ^ 3 + (2 * D) ^ 3) :=
+      (pow_le_pow_left₀ hu0 ih 3).trans (add_pow_three_le hx0 (by positivity))
+    have hsmall : 32 * 14865 * D ^ 3 ≤ D := by
+      have := mul_le_mul_of_nonneg_right hD hD0
+      nlinarith
+    have hx3 : 4 * 14865 * x ^ 3 =
+        ε₀ * (4 * 14865 * ε₀ ^ 2) ^ ((3 ^ (k + 1) - 1) / 2) := by
+      rw [three_pow_half_succ, pow_succ (4 * 14865 * ε₀ ^ 2) (3 * ((3 ^ k - 1) / 2)), pow_mul',
+        hx]
+      ring
+    rw [← hx3]
+    nlinarith
 
 /-! ### Choosing `d` and `r` -/
 

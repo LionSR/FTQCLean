@@ -47,7 +47,7 @@ private theorem timing : ∀ c : Clock, tailAt c clocks = some (ticks.drop (offs
 noncomputable def fly (ds : List Tick) (v : Bits m) : Bits m :=
   Sum.elim (v ∘ Sum.inl + delta ds (v ∘ Sum.inr)) (v ∘ Sum.inr)
 
-private theorem fly_add (ds : List Tick) (v w : Bits m) : fly ds (v+w) = fly ds v + fly ds w := by
+theorem fly_add (ds : List Tick) (v w : Bits m) : fly ds (v+w) = fly ds v + fly ds w := by
   funext u
   cases u with
   | inr => rfl
@@ -64,7 +64,7 @@ private theorem fly_zero (ds : List Tick) : fly ds (0 : Bits m) = 0 := by
   exact (add_left_cancel (show fly ds (0 : Bits m) + fly ds 0 = fly ds 0 + 0 by
     rw [← h,add_zero]))
 
-private theorem fly_append (as bs : List Tick) (v : Bits m) :
+theorem fly_append (as bs : List Tick) (v : Bits m) :
     fly bs (fly as v) = fly (as ++ bs) v := by
   funext w
   cases w with
@@ -90,7 +90,7 @@ def curSum (fs : List (Mark m)) : Word m := (fs.map (fun f => current f.1 f.2)).
 noncomputable def measured (fs : List (Mark m)) (s : Word m) : Matrix (DataBits m) (DataBits m) ℂ :=
   capped (s + flips fs) (run fs clocks)
 
-private theorem gate_entry (ds : List Tick) (v w : Bits m) :
+theorem gate_entry (ds : List Tick) (v w : Bits m) :
     gatesK (m := m) ds w v = if w = fly ds v then 1 else 0 := by
   have eq : Sum.elim (v ∘ Sum.inl) (v ∘ Sum.inr) = v := by funext j; cases j <;> rfl
   have h := gates_apply ds w (v ∘ Sum.inl) (v ∘ Sum.inr)
@@ -137,7 +137,7 @@ private theorem missing {k : Clock} {ks : List Clock} (h : k ∉ ks) : tailAt k 
     simp only [List.mem_cons,not_or] at h
     simp [tailAt,Ne.symm h.1,ih h.2]
 
-private theorem kicks_cons (k : Clock) (ks : List Clock) (fresh : k ∉ ks) (fs : List (Mark m)) :
+theorem kicks_cons (k : Clock) (ks : List Clock) (fresh : k ∉ ks) (fs : List (Mark m)) :
     fly (ks.flatMap enabled) (atClock k fs).x + (fs.map (kick ks)).sum =
       (fs.map (kick (k::ks))).sum := by
   induction fs with
@@ -203,31 +203,32 @@ private theorem follows (ks : List Clock) (unique : ks.Nodup) (fs : List (Mark m
     rw [ih (List.nodup_cons.mp unique).2 _ hu,flip,basis,fly_add,fly_append,
       List.flatMap_cons,add_assoc,kicks_cons k ks (List.nodup_cons.mp unique).1]
 
+theorem kicks_clocks (fs : List (Mark m)) :
+    (fs.map (kick clocks)).sum =
+      Sum.elim (curSum fs + flips fs) (dataSum fs) := by
+  induction fs with
+  | nil => funext w; cases w <;> rfl
+  | cons f fs ih =>
+    rw [List.map_cons,List.sum_cons,ih]
+    simp only [kick,timing,offset_clock,Option.map_some,Option.getD_some]
+    funext w
+    cases w with
+    | inr => rfl
+    | inl j =>
+      change ((inserted f.1 f.2).x (.inl j) + delta _ (dataX f.1 f.2) j) +
+        (curSum fs j + flips fs j) = (current f.1 f.2 j + curSum fs j) +
+          (reportFlip f.1 f.2 j + flips fs j)
+      simp only [current,Pi.add_apply,Function.comp_apply]
+      abel_nf
+      simp [two_smul,F2.add_self]
+
 theorem measured_support (fs : List (Mark m)) (s : Word m) (y x : DataBits m)
     (hit : measured fs s y x ≠ 0) :
     y = x + dataSum fs ∧ s = surfaceMergeHZ m *ᵥ x + curSum fs := by
   rw [measured,capped_eq,Matrix.submatrix_apply] at hit
   have act := follows clocks (by decide) fs _ _ hit
   have all : clocks.flatMap enabled = ticks := by decide
-  have total (fs : List (Mark m)) :
-      (fs.map (kick clocks)).sum =
-        Sum.elim (curSum fs + flips fs) (dataSum fs) := by
-    induction fs with
-    | nil => funext w; cases w <;> rfl
-    | cons f fs ih =>
-      rw [List.map_cons,List.sum_cons,ih]
-      simp only [kick,timing,offset_clock,Option.map_some,Option.getD_some]
-      funext w
-      cases w with
-      | inr => rfl
-      | inl j =>
-        change ((inserted f.1 f.2).x (.inl j) + delta _ (dataX f.1 f.2) j) +
-          (curSum fs j + flips fs j) = (current f.1 f.2 j + curSum fs j) +
-            (reportFlip f.1 f.2 j + flips fs j)
-        simp only [current,Pi.add_apply,Function.comp_apply]
-        abel_nf
-        simp [two_smul,F2.add_self]
-  rw [all,total] at act
+  rw [all,kicks_clocks] at act
   have a := congrArg (fun v : Bits m => v ∘ Sum.inl) act
   have b := congrArg (fun v : Bits m => v ∘ Sum.inr) act
   refine ⟨b,?_⟩

@@ -57,6 +57,11 @@ theorem x_off (l : Slot m) (e : Label l) (w : Site m) (off : w ∉ touch l) :
   rcases l with v|(⟨d,b|v⟩|v|r) <;>
     simp_all [touch,footprint,inserted,twoSites,Bulk.site]
 
+theorem z_off (l : Slot m) (e : Label l) (w : Site m) (off : w ∉ touch l) :
+    (inserted l e).z w = 0 := by
+  rcases l with v|(⟨d,b|v⟩|v|r) <;>
+    simp_all [touch,footprint,inserted,twoSites,Bulk.site]
+
 theorem report_off (l : Slot m) (e : Label l) (j : Check m) (off : Sum.inl j ∉ touch l) :
     reportFlip l e j = 0 := by
   rcases l with v|(⟨d,b|v⟩|v|r) <;> try rfl

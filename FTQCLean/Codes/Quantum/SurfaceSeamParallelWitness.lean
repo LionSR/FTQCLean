@@ -153,7 +153,8 @@ noncomputable def sources (fs : History m T) : Finset (Place m T) := by
   exact univ.biUnion fun i =>
     (((fs i).filter (fun f => decide (pulse f ≠ 0))).map (fun f => (i,f.1))).toFinset
 
-private theorem cover (fs : History m T) (v : EffectiveSlot m T)
+/-- Every nonzero effective increment comes from a physical source in that round. -/
+theorem exists_source_of_mem_support (fs : History m T) (v : EffectiveSlot m T)
     (hit : v ∈ F2.support (Time.Detector.pack (effective fs))) :
     ∃ p ∈ sources fs, v ∈ reaches p := by
   classical
@@ -211,7 +212,7 @@ theorem physical_witness (fs : History m T) (o : Time.Tape m T) (h : SplitFaults
   let actual := (sources fs).filter (touching C)
   have sub : C ∩ F2.support (Time.Detector.pack (effective fs)) ⊆ actual.biUnion reaches := by
     intro v hv
-    obtain ⟨p,hp,hit⟩ := cover fs v (mem_inter.mp hv).2
+    obtain ⟨p,hp,hit⟩ := exists_source_of_mem_support fs v (mem_inter.mp hv).2
     exact mem_biUnion.mpr ⟨p,mem_filter.mpr ⟨hp,v,(mem_inter.mp hv).1,hit⟩,hit⟩
   have size := (card_le_card sub).trans (card_biUnion_le_card_mul actual reaches 4
     (fun p _ => reaches_card p))
