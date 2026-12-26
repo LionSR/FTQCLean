@@ -1,0 +1,119 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{The connective constants in the threshold bounds of Dennis, Kitaev, Landahl and Preskill}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Dennis, Kitaev, Landahl and Preskill~\cite{dklp}, Sec.~V.C, bound the
+accuracy threshold of minimum-weight decoding of the toric code by
+counting self-avoiding polygons. If decoding fails, the error plus the
+correction contains a homologically nontrivial self-avoiding polygon of
+length at least \(L\), and at least half of its links carry errors
+(their eq.~(49)). They use the bounds
+\[
+  n^{(2)}_{\mathrm{SAP}}(\ell)\le P_2(\ell)\,\mu_2^{\ell},\quad
+  \mu_2\approx 2.638,
+  \qquad
+  n^{(3)}_{\mathrm{SAP}}(\ell)\le P_3(\ell)\,\mu_3^{\ell},\quad
+  \mu_3\approx 4.684,
+\]
+(their eqs.~(57), (58), with polynomials \(P_2,P_3\)), and obtain
+\(p<.0373\) with perfect syndromes (eqs.~(66), (67)) and
+\(p,q<.0114\) with faulty syndromes (eqs.~(63), (64)).
+
+\section{The gap}
+
+The numbers \(2.638\) and \(4.684\) are estimates of the connective
+constants of the square and cubic lattices from series analysis, not
+proved upper bounds. Two things are missing. First, the bound
+\(n(\ell)\le P(\ell)\mu^\ell\) with a polynomial \(P\) and the true
+connective constant \(\mu\) is a conjecture; Hammersley and Welsh prove
+it with \(e^{\kappa\sqrt\ell}\) in place of \(P(\ell)\), which would
+not change the threshold. Second, \(\mu_2\le 2.638\) is not proved:
+the best proved upper bounds on \(\mu_2\) are near \(2.66\). So
+eqs.~(64) and (67) are not proved as stated. The argument is correct
+with any proved \(\lambda\) such that \(n(\ell)\le C\lambda^\ell\)
+in place of \(\mu\): the threshold condition becomes
+\(p(1-p)<(4\lambda^2)^{-1}\).
+
+\section{Rigorous values}
+
+With perfect syndromes, the condition \(p(1-p)<(4\lambda^2)^{-1}\)
+gives the thresholds of the column ``with \(1-p\)''. An exponential
+moment with base \(\sqrt{(1-p)/p}\) shows that a fixed set of \(n\)
+edges is half faulty with probability at most
+\((2\sqrt{p(1-p)})^n\) for local stochastic noise too, so this column
+holds without independence. The column ``without'' is the cruder
+condition \(p<(4\lambda^2)^{-1}\).
+\begin{center}
+\begin{tabular}{lccc}
+  source of \(\lambda\) & \(\lambda\) & with \(1-p\) & without\\\hline
+  non-reversing walks, DKLP eq.~(56) & \(3\) & \(.0286\) & \(.0278\)\\
+  Lean certificate (this library) & \(2.7757\) & \(.0336\) & \(.0324\)\\
+  P\"onitz--Tittmann~\cite{pt} & \(2.679192495\) & \(.0361\) & \(.0348\)\\
+  Couronn\'e~\cite{couronne} & \(2.662343\) & \(.0366\) & \(.0353\)\\
+  DKLP's estimate (not a bound) & \(2.638\) & \(.0373\) & \(.0359\)
+\end{tabular}
+\end{center}
+With faulty syndromes and \(p=q\), the crude count \(6\cdot5^{\ell-1}\)
+of eq.~(56) gives \(p(1-p)<1/100\), that is \(p<.0101\), against
+DKLP's \(.0114\). The Lean certificate for the cubic lattice,
+\(\lambda_3=4.8646\) (walks without squares), gives
+\(p(1-p)<(4\lambda_3^2)^{-1}=.01056\), that is \(p<.0106\).
+
+\section{What is proved in Lean}
+
+\texttt{Toric.prob\_fail\_le\_dklp} (module
+\texttt{FTQCLean.FT.Counting.ToricDKLP}): for local stochastic \(Z\)
+errors of rate \(p\) with \(2\lambda\sqrt p<1\), \(\lambda=2.7757\),
+perfect syndromes and any minimum-weight decoder of the \(L\times L\)
+toric code, the logical failure probability is at most
+\[
+  4096\,L^2\,\frac{(2\lambda\sqrt p)^L}{1-2\lambda\sqrt p}.
+\]
+\texttt{Toric.prob\_fail\_le\_dklp\_of\_le} states it for
+\(p\le .0324\). With the factor \(1-p\),
+\texttt{Toric.prob\_fail\_le\_dklp\_odds} gives the same bound with
+\(2\lambda\sqrt{p(1-p)}\) in place of \(2\lambda\sqrt p\), and
+\texttt{Toric.prob\_fail\_le\_dklp\_odds\_of\_le} states it for
+\(p\le .0335\). The constant \(\lambda\) is certified by a positive
+vector for the transfer matrix of walks whose windows of six steps are
+self-avoiding (\(284\) states, spectral radius \(2.77559\ldots\)),
+checked by the kernel (\texttt{SqWalk.card\_SA\_le\_cert6}).
+
+With faulty syndromes,
+\texttt{Toric.Spacetime.prob\_logicalFailure\_le\_dklp} (module
+\texttt{FTQCLean.FT.Counting.SpacetimeDKLP}) bounds the failure
+probability of the library's spacetime decoder, with integer costs
+matched to the log-odds of data faults (rate \(p\)) and readout faults
+(rate \(q\)), by
+\[
+  1128\,(T+1)\,L^2\,\frac{(\lambda_3 u)^L}{1-\lambda_3 u},\qquad
+  u=\max\bigl(2\sqrt{p(1-p)},\,2\sqrt{q(1-q)}\bigr),
+\]
+for local stochastic noise, which is DKLP's condition (60) with
+\(\mu_3\) replaced by \(\lambda_3\);
+\texttt{prob\_logicalFailure\_le\_dklp\_of\_le} states it for
+\(p,q\le .0105\).
+
+Not proved in Lean: the larger bounds of the table, which need bigger
+automata.
+
+\begin{thebibliography}{9}
+\bibitem{dklp} E.~Dennis, A.~Kitaev, A.~Landahl, J.~Preskill,
+  \emph{Topological quantum memory}, J.~Math.\ Phys.\ 43 (2002) 4452,
+  arXiv:quant-ph/0110143.
+\bibitem{pt} A.~P\"onitz, P.~Tittmann, \emph{Improved upper bounds for
+  self-avoiding walks in \(\mathbb Z^d\)}, Electron.\ J.\ Combin.\ 7
+  (2000) R21.
+\bibitem{couronne} O.~Couronn\'e, \emph{New upper bound for the
+  connective constant for square-lattice self-avoiding walks},
+  arXiv:2211.16146.
+\end{thebibliography}
+\end{document}

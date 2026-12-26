@@ -83,6 +83,24 @@ theorem isProbDist_cleanObsLaw (c : FlatCircuit Q) (hc : FlatCircuit.MeasHermiti
 variable (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c)
   (dec : Decoder (dem c δ Λ)) {ρ : Matrix (Q → F2) (Q → F2) ℂ} {d₀ : D → F2}
 
+/-- The decoded law for one fault, outcome by outcome: the noiseless law of the observables shifted
+by the fault, pushed through the decoder. -/
+theorem decodedOutLaw_apply (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
+    (f : Λ.Mech → F2) (y : Option (O → F2)) :
+    decodedOutLaw c δ Λ dec d₀ ρ f y =
+      ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
+        (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
+  rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward, pushforward,
+    Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
+  · refine Finset.sum_congr rfl fun o _ => ?_
+    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]
+    split_ifs <;> simp
+  · intro d _ hd
+    refine Finset.sum_eq_zero fun o _ => ?_
+    rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_, ite_self]
+    rw [← h, F2.vec_add_add_cancel]
+  · exact fun h => absurd (mem_univ _) h
+
 /-- **The decoded law for one fault**: the noiseless law of the observables shifted by the flips of
 the residual, or an abort if the residual has a syndrome. -/
 theorem decodedOutLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsProb c δ ρ (d, o) = 0)
@@ -93,20 +111,7 @@ theorem decodedOutLaw_eq (hz : ∀ d o, d ≠ d₀ → FlatCircuit.cleanDetObsPr
       else delta none := by
   have hs : d₀ + (dem c δ Λ).H *ᵥ f + d₀ = (dem c δ Λ).H *ᵥ f := by
     rw [add_comm, ← add_assoc, F2.vec_add_self, zero_add]
-  have hsum : ∀ y, decodedOutLaw c δ Λ dec d₀ ρ f y =
-      ∑ o, cleanObsLaw c δ ρ (o + (dem c δ Λ).L *ᵥ f) *
-        (if decodeDetObs (dem c δ Λ) dec d₀ (d₀ + (dem c δ Λ).H *ᵥ f, o) = y then 1 else 0) := by
-    intro y
-    rw [decodedOutLaw, noisyDecodedReadout, outcomeProb_comp_eq_pushforward, pushforward,
-      Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_eq_single (d₀ + (dem c δ Λ).H *ᵥ f)]
-    · refine Finset.sum_congr rfl fun o _ => ?_
-      rw [FlatCircuit.noisyDetObs_outcomeProb_eq, F2.vec_add_add_cancel, cleanObsLaw_apply hz]
-      split_ifs <;> simp
-    · intro d _ hd
-      refine Finset.sum_eq_zero fun o _ => ?_
-      rw [FlatCircuit.noisyDetObs_outcomeProb_eq, hz _ _ fun h => hd ?_, ite_self]
-      rw [← h, F2.vec_add_add_cancel]
-    · exact fun h => absurd (mem_univ _) h
+  have hsum := decodedOutLaw_apply c δ Λ dec hz f
   have hshift := fun g : (O → F2) → ℝ =>
     Fintype.sum_equiv (Equiv.addRight ((dem c δ Λ).L *ᵥ f)) (fun o => g (o + (dem c δ Λ).L *ᵥ f)) g
       fun _ => rfl
