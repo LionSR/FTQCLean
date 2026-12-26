@@ -28,7 +28,7 @@ SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?(?:\.[12])?$")  # mathematics such a
 
 def main():
     parts, members = set(), set()
-    roots = [ROOT / "FTQCLean", ROOT / "skeleton",
+    roots = [ROOT / "FTQCLean", ROOT / "skeleton", ROOT / "comparator",
              ROOT / ".lake" / "packages" / "QICLean" / "QICLean"]
     for root in roots:
         for path in root.rglob("*.lean"):
@@ -39,6 +39,7 @@ def main():
             parts.update(path.relative_to(root.parent).with_suffix("").parts)
     bad = 0
     for path in [ROOT / "README.md", ROOT / "mission.yaml", ROOT / "skeleton" / "README.md",
+                 ROOT / "comparator" / "README.md",
                  *sorted((ROOT / "docs").rglob("*.md"))]:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for name, planned in NAME.findall(line):

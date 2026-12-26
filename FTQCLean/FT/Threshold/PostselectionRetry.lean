@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
+import FTQCLean.FT.Threshold.PostselectionRetryDefs
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -18,7 +19,7 @@ stochastic noise: conditioning on the acceptance of many gadgets can make every 
 bad. This file proves the positive counterpart for *local* postselection, in which each slot
 retries on its own until its own check accepts.
 
-## The model (`RetrySlots`)
+## The model (`RetrySlots`, in `FTQCLean.FT.Threshold.PostselectionRetryDefs`)
 
 There are slots `i : K`; slot `i` makes `m + 1` attempts `j : Fin (m + 1)` in pairwise disjoint
 physical regions `region i j`. A virtual location `v : X` belongs to the slot `slot v` and sits at
@@ -126,35 +127,10 @@ theorem pairMass_le_sum {κ : Type*} [Fintype κ] (E : Finset Loc → Ω → Pro
 
 end FaultRecordLaw
 
-/-- Slots that retry on their own: `m + 1` attempts per slot in pairwise disjoint regions,
-virtual locations embedded in every attempt, and rejections read off a shared record. -/
-structure RetrySlots (Loc Ω X K : Type*) (m : ℕ) where
-  /-- The slot of a virtual location. -/
-  slot : X → K
-  /-- The physical region of attempt `j` of slot `i`. -/
-  region : K → Fin (m + 1) → Finset Loc
-  /-- Regions of different attempts, in the same or in different slots, are disjoint. -/
-  separate : ∀ i j i' j', (i, j) ≠ (i', j') → Disjoint (region i j) (region i' j')
-  /-- The physical location of a virtual location in attempt `j`. -/
-  emb : X → Fin (m + 1) → Loc
-  emb_mem : ∀ v j, emb v j ∈ region (slot v) j
-  /-- Distinct virtual locations of a slot sit at distinct physical locations. -/
-  emb_inj : ∀ v v' j, slot v = slot v' → emb v j = emb v' j → v = v'
-  /-- The record rejects attempt `j` of slot `i`. -/
-  reject : K → Fin (m + 1) → Ω → Prop
-  /-- The physical witnesses of a rejection. -/
-  rejectWitness : K → Fin (m + 1) → Finset (Finset Loc)
-  rejectFits : ∀ i j S, S ∈ rejectWitness i j → S ⊆ region i j
-
 namespace RetrySlots
 
 variable {Loc Ω X K : Type*} {m : ℕ}
 variable (c : RetrySlots Loc Ω X K m)
-
-/-- Slot `i` delivers attempt `j`: all earlier attempts are rejected, and `j` is accepted or is
-the last attempt. -/
-def Delivers (i : K) (j : Fin (m + 1)) (o : Ω) : Prop :=
-  (∀ j' < j, c.reject i j' o) ∧ (¬ c.reject i j o ∨ j = Fin.last m)
 
 /-- The delivered attempt is unique. -/
 theorem delivers_unique {i : K} {j j' : Fin (m + 1)} {o : Ω} (h : c.Delivers i j o)
@@ -184,16 +160,7 @@ theorem exists_delivers (i : K) (o : Ω) : ∃ j, c.Delivers i j o := by
   · push Not at h
     exact ⟨Fin.last m, fun j' _ => h j', Or.inr rfl⟩
 
-/-- Every positive branch has a physical witness for every rejection. -/
-def Certifies [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (a : FaultRecordLaw Loc Ω) : Prop :=
-  ∀ F o i j, 0 < a.joint F o → c.reject i j o → ∃ S ∈ c.rejectWitness i j, S ⊆ F
-
 variable [Fintype X]
-
-/-- The delivered fault set: the virtual locations faulty in the delivered attempt. -/
-noncomputable def delivered (F : Finset Loc) (o : Ω) : Finset X := by
-  classical
-  exact univ.filter fun v => ∃ j, c.Delivers (c.slot v) j o ∧ c.emb v j ∈ F
 
 theorem mem_delivered {F : Finset Loc} {o : Ω} {v : X} :
     v ∈ c.delivered F o ↔ ∃ j, c.Delivers (c.slot v) j o ∧ c.emb v j ∈ F := by
@@ -313,11 +280,6 @@ theorem pairMass_subset_delivered_le (a : FaultRecordLaw Loc Ω) (hc : c.Certifi
         rw [← prod_coe_sort I]
         refine prod_congr rfl fun i _ => ?_
         rw [sum_mul]
-
-/-- The joint law of the delivered faults and the record. -/
-noncomputable def deliveredJoint (a : FaultRecordLaw Loc Ω) (D : Finset X) (o : Ω) : ℝ := by
-  classical
-  exact ∑ F with c.delivered F o = D, a.joint F o
 
 omit [DecidableEq K] in
 theorem sum_filter_deliveredJoint (a : FaultRecordLaw Loc Ω) (P : Finset X → Prop)

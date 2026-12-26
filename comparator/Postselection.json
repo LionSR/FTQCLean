@@ -1,0 +1,6 @@
+{
+  "challenge_module": "FTQCComparator.Postselection.Challenge",
+  "solution_module": "FTQCComparator.Postselection.Solution",
+  "theorem_names": ["FTQCComparator.global_postselection_nogo_of_card", "FTQCComparator.global_postselection_upper", "FTQCComparator.local_retry_delivered_isLocalStochastic", "FTQCComparator.gap_postselection_accepted_failure_le", "FTQCComparator.gap_postselection_rejection_le"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

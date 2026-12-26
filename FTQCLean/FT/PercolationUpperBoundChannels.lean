@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.UpperBounds
+import FTQCLean.FT.PercolationUpperBoundChannelsDefs
 
 /-!
 # Entanglement-breaking weight of Pauli noise
@@ -41,9 +41,12 @@ time step cuts the wire.
 
 ## Main definitions
 
-* `PercolationUpperBound.pauliChannel`, `dephaseAxis`, `dephasing`, `depolarizing`.
-* `PercolationUpperBound.IsMeasurePrepare`, `entFid`.
+* `PercolationUpperBound.depolarizing`.
 * `PercolationUpperBound.cnot`, `dephaseCtrl`, `dephaseTarget`.
+
+The definitions that the statements of the comparator challenge use (`pauliChannel`,
+`dephaseAxis`, `nonId`, `ebPart`, `dephasing`, `IsMeasurePrepare`, `entFid`) are in
+`PercolationUpperBoundChannelsDefs.lean`.
 -/
 
 open Matrix Finset
@@ -54,13 +57,6 @@ namespace PercolationUpperBound
 open UpperBounds.TwoQubit
 
 /-! ### Pauli channels -/
-
-/-- The Pauli channel with probabilities `p a` of the Pauli matrices `σ_a` (`σ_0 = I`). -/
-noncomputable def pauliChannel (p : Fin 4 → ℝ) (ρ : M2) : M2 :=
-  ∑ a, (p a : ℂ) • (pauli a * ρ * pauli a)
-
-/-- Complete dephasing along the Pauli axis `a`: `Δₐ ρ = (ρ + σₐ ρ σₐ) / 2`. -/
-noncomputable def dephaseAxis (a : Fin 4) (ρ : M2) : M2 := (1 / 2 : ℂ) • (ρ + pauli a * ρ * pauli a)
 
 /-- The sign `±1` of the outcome `s` of a Pauli measurement. -/
 def sgn (s : Fin 2) : ℝ := if s = 0 then 1 else -1
@@ -91,12 +87,6 @@ theorem dephaseAxis_eq_measurePrepare (a : Fin 4) (ha : a ≠ 0) (ρ : M2) :
   simp only [neg_smul, one_smul]
   module
 
-/-- A qubit channel is *measure-and-prepare* (entanglement breaking): it measures a POVM
-`F` and prepares the state `σ j` on outcome `j`. -/
-def IsMeasurePrepare (E : M2 → M2) : Prop :=
-  ∃ (κ : Type) (_ : Fintype κ) (F σ : κ → M2), (∀ j, (F j).PosSemidef) ∧ ∑ j, F j = 1 ∧
-    (∀ j, IsState (σ j)) ∧ ∀ ρ, E ρ = ∑ j, (F j * ρ).trace • σ j
-
 theorem sum_proj (a : Fin 4) : ∑ s : Fin 2, proj a (sgn s) = 1 := by
   rw [Fin.sum_univ_two]
   simp only [proj, sgn, Fin.isValue, ↓reduceIte, one_ne_zero]
@@ -109,15 +99,9 @@ theorem isMeasurePrepare_dephaseAxis (a : Fin 4) (ha : a ≠ 0) :
     fun s => (isState_proj ha (sgn_mul_self s)).1, sum_proj a,
     fun s => isState_proj ha (sgn_mul_self s), dephaseAxis_eq_measurePrepare a ha⟩
 
-/-- The non-identity Pauli indices `1, 2, 3`. -/
-def nonId : Finset (Fin 4) := univ.erase 0
-
 theorem sum_nonId {M : Type*} [AddCommGroup M] (f : Fin 4 → M) :
     ∑ a ∈ nonId, f a = ∑ x : Fin 3, f x.succ := by
   rw [nonId, Finset.sum_erase_eq_sub (mem_univ _), Fin.sum_univ_succ, add_sub_cancel_left]
-
-/-- The entanglement-breaking part `∑_{a ≠ 0} cₐ Δₐ` of a Pauli channel. -/
-noncomputable def ebPart (c : Fin 4 → ℝ) (ρ : M2) : M2 := ∑ a ∈ nonId, (c a : ℂ) • dephaseAxis a ρ
 
 /-- **The EB part is measure-and-prepare**: for weights `cₐ ≥ 0` with `c₁ + c₂ + c₃ = 1`, the
 mixture `∑_{a ≠ 0} cₐ Δₐ` measures a random Pauli axis and prepares an eigenstate. -/
@@ -154,10 +138,6 @@ theorem pauliChannel_eq {p : Fin 4 → ℝ} (hp : ∑ a, p a = 1) (ρ : M2) :
   rw [h3]
   push_cast
   module
-
-/-- The dephasing channel `(1 - p) ρ + p Z ρ Z`. -/
-noncomputable def dephasing (p : ℝ) (ρ : M2) : M2 :=
-  ((1 - p : ℝ) : ℂ) • ρ + (p : ℂ) • (pauli 3 * ρ * pauli 3)
 
 /-- **Dephasing has EB weight `2 p`**: `(1 - p) ρ + p Z ρ Z = (1 - 2 p) ρ + 2 p Δ_Z ρ`. -/
 theorem dephasing_eq (p : ℝ) (ρ : M2) :
@@ -196,10 +176,6 @@ theorem depolarizing_eq (q : ℝ) (ρ : M2) :
   module
 
 /-! ### Entanglement fidelity -/
-
-/-- The entanglement fidelity `⟨Φ| (id ⊗ E)(Φ) |Φ⟩` of a qubit map with the maximally
-entangled state `Φ`: `(1 / 4) ∑_{i j} ⟨i| E(|i⟩⟨j|) |j⟩`. -/
-noncomputable def entFid (E : M2 → M2) : ℂ := (1 / 4 : ℂ) * ∑ i, ∑ j, E (single i j 1) i j
 
 /-- The entanglement fidelity of a measure-and-prepare map is `(1 / 4) ∑ⱼ Tr (Fⱼ σⱼ)`. -/
 theorem entFid_measurePrepare {κ : Type} [Fintype κ] (F σ : κ → M2) :

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Assumptions.EntropyFresh
+import FTQCLean.FT.Assumptions.DephasingStorageDefs
 
 /-!
 # Storage time under dephasing without fresh qubits is `O(n / p)`
@@ -85,12 +85,6 @@ section Schur
 
 variable {κ : Type*}
 
-/-- The Schur (entrywise) multiplier by the weight matrix `w`. -/
-noncomputable def schur (w : κ → κ → ℂ) : Matrix κ κ ℂ →ₗ[ℂ] Matrix κ κ ℂ where
-  toFun X := Matrix.of fun i j => w i j * X i j
-  map_add' X Y := by ext i j; simp [mul_add]
-  map_smul' c X := by ext i j; simp; ring
-
 @[simp] theorem schur_apply (w : κ → κ → ℂ) (X : Matrix κ κ ℂ) (i j : κ) :
     schur w X i j = w i j * X i j := rfl
 
@@ -126,18 +120,6 @@ end Schur
 
 section Dephasing
 
-/-- The Schur weight of single-qubit dephasing with contraction factor `c`: the diagonal entries
-are kept, the off-diagonal entries are multiplied by `c`. -/
-noncomputable def coef (c : ℝ) (a b : Fin 2) : ℂ := if a = b then 1 else (c : ℂ)
-
-/-- **Single-qubit dephasing** with contraction factor `c`: `X ↦ (1 - p) X + p Z X Z` for
-`c = 1 - 2 p` (`qdeph_eq`). For `c = 0` it is the complete dephasing `X ↦ diag X`. -/
-noncomputable def qdeph (c : ℝ) : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
-  schur (coef c)
-
-/-- The Pauli `Z`. -/
-noncomputable def pauliZ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, -1]
-
 /-- `qdeph (1 - 2 p)` is the dephasing channel `ρ ↦ (1 - p) ρ + p Z ρ Z` of Gottesman's
 Section 15.4.3 and of Ben-Or, Gottesman and Hassidim, eq. (6). -/
 theorem qdeph_eq (p : ℝ) (X : Matrix (Fin 2) (Fin 2) ℂ) :
@@ -169,21 +151,6 @@ theorem isKrausCPTP_qdeph {c : ℝ} (hc0 : -1 ≤ c) (hc1 : c ≤ 1) : IsKrausCP
       simp [pauliZ, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_two,
         Matrix.smul_apply, conjTranspose_apply, ha', hb'] <;>
       ring_nf <;> simp only [ha, hb] <;> ring
-
-/-- The Schur weight of dephasing with contraction factor `c` on each of the `n` qubits of the
-register `Fin (2 ^ n)` (sites peeled off by `EntropyFresh.regEquiv`): the entry `(x, y)` is
-multiplied by `c ^ (number of sites where x and y differ)`. -/
-noncomputable def wt (c : ℝ) : (n : ℕ) → Fin (2 ^ n) → Fin (2 ^ n) → ℂ
-  | 0 => fun _ _ => 1
-  | n + 1 => fun i j => coef c ((regEquiv 2 n).symm i).1 ((regEquiv 2 n).symm j).1 *
-      wt c n ((regEquiv 2 n).symm i).2 ((regEquiv 2 n).symm j).2
-
-/-- **Dephasing on every qubit of an `n`-qubit register**, with contraction factor `c`; for
-`c = 1 - 2 p` it is `ρ ↦ (1 - p) ρ + p Z ρ Z` on each qubit, for `c = 0` the complete dephasing
-in the computational basis. -/
-noncomputable def dephN (c : ℝ) (n : ℕ) :
-    Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ] Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ :=
-  schur (wt c n)
 
 theorem wt_succ_regEquiv (c : ℝ) (n : ℕ) (a b : Fin 2) (x y : Fin (2 ^ n)) :
     wt c (n + 1) (regEquiv 2 n (a, x)) (regEquiv 2 n (b, y)) = coef c a b * wt c n x y := by
@@ -774,18 +741,6 @@ theorem coherentInfo_idTensorMap_le {r dL dQ : ℕ}
     coherentInfo (idTensorMap T ρ) ≤ coherentInfo ρ := by
   rw [← channelCoherentInfo_eq_coherentInfo]
   exact channelCoherentInfo_le_coherentInfo hT hρ hρ1
-
-/-- The state after `t` steps of the storage protocol of Ben-Or, Gottesman and Hassidim
-(Section 2): at step `t` an arbitrary unitary `U t` acts on the `n` qubits, then every qubit is
-dephased with contraction factor `c t` (`c t = 1 - 2 p` for dephasing probability `p`). The
-reference `Fin r` is never touched. -/
-noncomputable def storageState {r n : ℕ} (c : ℕ → ℝ)
-    (U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ)
-    (ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ) :
-    ℕ → Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ
-  | 0 => ρ₀
-  | t + 1 =>
-    idTensorMap (dephN (c t) n) (idTensorMap (singleKrausMap (U t)) (storageState c U ρ₀ t))
 
 variable {r n : ℕ} {c : ℕ → ℝ} {U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ}
   {ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ}

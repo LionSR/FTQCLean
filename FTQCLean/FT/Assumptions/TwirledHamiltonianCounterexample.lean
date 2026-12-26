@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
+import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs
 
 /-!
 # Pauli-dependent noise on the twirl gates undoes the twirl
@@ -27,31 +26,15 @@ error of the adjacent step; see `docs/new-results/twirled-hamiltonian.tex`).
 This is the known mechanism by which gate-dependent errors spoil randomized compiling (Winick et
 al., `arXiv:2212.07500`, Section C); here it is an exact identity.
 
-Only the matrix identities are formalized; the probability argument (a fault-free run outputs
-`|0⟩`, and a union bound over the `2 N` twirl gates) is on paper.
+The definitions `rotX`, `pauli` and `sgn` are in
+`FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs`. Only the matrix identities are
+formalized; the probability argument (a fault-free run outputs `|0⟩`, and a union bound over the
+`2 N` twirl gates) is on paper.
 -/
 
 open Matrix Complex
 
 namespace TwirledHamiltonian.Counterexample
-
-/-- The rotation `R(θ) = exp(-i θ X) = cos θ · 1 - i sin θ · X`. -/
-noncomputable def rotX (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![(Real.cos θ : ℂ), -I * Real.sin θ; -I * Real.sin θ, Real.cos θ]
-
-/-- The single-qubit Pauli operators `1, X, Y, Z`, indexed by `Fin 4`. -/
-def pauli : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ
-  | 0 => !![1, 0; 0, 1]
-  | 1 => !![0, 1; 1, 0]
-  | 2 => !![0, -I; I, 0]
-  | 3 => !![1, 0; 0, -1]
-
-/-- The sign `s_u` of `σ_u` against `X`: `1` if they commute, `-1` if they anticommute. -/
-def sgn : Fin 4 → ℝ
-  | 0 => 1
-  | 1 => 1
-  | 2 => -1
-  | 3 => -1
 
 theorem rotX_mul_rotX (a b : ℝ) : rotX a * rotX b = rotX (a + b) := by
   ext i j

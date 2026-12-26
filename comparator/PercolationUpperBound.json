@@ -1,0 +1,6 @@
+{
+  "challenge_module": "FTQCComparator.PercolationUpperBound.Challenge",
+  "solution_module": "FTQCComparator.PercolationUpperBound.Solution",
+  "theorem_names": ["FTQCComparator.percolation_prob_reach_le_pow", "FTQCComparator.percolation_gateGraph_pauli_reach_le", "FTQCComparator.percolation_dephasing_eq", "FTQCComparator.percolation_pauliChannel_eq", "FTQCComparator.percolation_re_entFid_le_of_coupling"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

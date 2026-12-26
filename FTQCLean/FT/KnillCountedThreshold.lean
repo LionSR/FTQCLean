@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.KnillUniversal
 import FTQCLean.FT.KnillCountedRecursion
+import FTQCLean.FT.KnillCountedThresholdDefs
 
 /-!
 # Knill's `C4/C6` scheme: a threshold of `10 ^ (-13)` from the counts of the layout
@@ -389,14 +390,6 @@ end Threshold
 section Scheme
 
 variable {w : Finset (TL σ n T k) → ℝ} {p : TL σ n T k → ℝ} {q : ℝ}
-
-/-- **The threshold parameter of counts `c`, `d`, `r`**:
-`θ = (1 + 3 A) (3 A ^ 2 + d) (4 r + d r ^ 2)`, `A = 1 + c`. -/
-noncomputable def θK (c d r : ℝ) : ℝ :=
-  (1 + 3 * (1 + c)) * (3 * (1 + c) ^ 2 + d) * (4 * r + d * r ^ 2)
-
-/-- **The scale of the failure bound**: `D = (1 + 3 A) (3 A ^ 2 + d)`. -/
-noncomputable def DK (c d : ℝ) : ℝ := (1 + 3 * (1 + c)) * (3 * (1 + c) ^ 2 + d)
 
 open scoped Classical in
 /-- **The threshold theorem of Knill's scheme as a function of the counted numbers.** Let the

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.PercolationUpperBoundPathsDefs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -39,10 +39,12 @@ most `D (D - 1) ^ (t - 1)` (`card_nbWalks_none_le`), each open with probability 
 
 ## Main definitions
 
-* `PercolationUpperBound.MultiGraph`: a finite multigraph, by the ends of its edges.
-* `MultiGraph.Valid`, `MultiGraph.endpoint`, `MultiGraph.verts`: walks as lists of edges.
-* `MultiGraph.incSet`: the edges at a vertex.
+* `MultiGraph.verts`: the vertices visited by a walk.
 * `MultiGraph.nbWalks`: the non-backtracking walks of a given length.
+
+The definitions that the statements use (`MultiGraph`, `MultiGraph.Valid`,
+`MultiGraph.endpoint`, `MultiGraph.TimeLipschitz`, `MultiGraph.incSet`,
+`MultiGraph.ReachesTime`) are in `PercolationUpperBoundPathsDefs.lean`.
 
 ## Main statements
 
@@ -57,32 +59,9 @@ open Finset
 
 namespace PercolationUpperBound
 
-/-- A finite multigraph on the vertices `V` with edges `Loc`: every edge has two ends, `src`
-and `dst` (equal for a loop). Parallel edges are allowed. -/
-structure MultiGraph (V Loc : Type*) where
-  /-- The first end of an edge (for a wire segment, the earlier location). -/
-  src : Loc → V
-  /-- The second end of an edge (for a wire segment, the later location). -/
-  dst : Loc → V
-
 namespace MultiGraph
 
 variable {V Loc : Type*} [DecidableEq V] (G : MultiGraph V Loc)
-
-/-- The edge `e` has `u` as an end. -/
-def Inc (e : Loc) (u : V) : Prop := G.src e = u ∨ G.dst e = u
-
-/-- The end of `e` other than `u` (the second end if `u` is the first one). -/
-def other (u : V) (e : Loc) : V := if G.src e = u then G.dst e else G.src e
-
-/-- The vertex reached from `u` along the edges of `l`. -/
-def endpoint (u : V) (l : List Loc) : V := l.foldl G.other u
-
-/-- The list of edges `l` is a walk starting at `u`: every edge has the current vertex as an
-end. -/
-def Valid : V → List Loc → Prop
-  | _, [] => True
-  | u, e :: l => G.Inc e u ∧ Valid (G.other u e) l
 
 /-- The vertices visited by the walk `l` from `u`, in order, `u` included. -/
 def verts : V → List Loc → List V
@@ -224,10 +203,6 @@ theorem exists_verts_nodup {u : V} {l : List Loc} (hl : G.Valid u l) :
 
 /-! ### Time -/
 
-/-- Along an edge the time changes by at most one. -/
-def TimeLipschitz (τ : V → ℤ) : Prop :=
-  ∀ e, τ (G.dst e) ≤ τ (G.src e) + 1 ∧ τ (G.src e) ≤ τ (G.dst e) + 1
-
 theorem time_other_le {τ : V → ℤ} (hτ : G.TimeLipschitz τ) {u : V} {e : Loc} (he : G.Inc e u) :
     τ (G.other u e) ≤ τ u + 1 := by
   have h := hτ e
@@ -252,9 +227,6 @@ theorem time_endpoint_le {τ : V → ℤ} (hτ : G.TimeLipschitz τ) {u : V} {l 
 /-! ### Counting non-backtracking walks -/
 
 variable [Fintype Loc] [DecidableEq Loc]
-
-/-- The edges having `u` as an end. -/
-def incSet (u : V) : Finset Loc := univ.filter fun e => G.src e = u ∨ G.dst e = u
 
 omit [DecidableEq Loc] in
 theorem mem_incSet {u : V} {e : Loc} : e ∈ G.incSet u ↔ G.Inc e u := by
@@ -323,11 +295,6 @@ theorem card_nbWalks_none_le {D : ℕ} (hdeg : ∀ u, (G.incSet u).card ≤ D) (
     _ ≤ D * (D - 1) ^ n := Nat.mul_le_mul_right _ ((card_filter_le _ _).trans (hdeg u))
 
 /-! ### The percolation bound -/
-
-/-- The open cluster of `u` *reaches time `T`* in the configuration `Φ` of open edges: some walk
-from `u` along open edges ends at a vertex of time at least `T`. -/
-def ReachesTime (τ : V → ℤ) (u : V) (T : ℤ) (Φ : Finset Loc) : Prop :=
-  ∃ l, G.Valid u l ∧ (∀ e ∈ l, e ∈ Φ) ∧ T ≤ τ (G.endpoint u l)
 
 /-- A cluster reaching time `τ u + t` contains a non-backtracking walk of `t` distinct open
 edges from `u`. -/

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Threshold.PostselectionGapDefs
 
 /-!
 # Complementary-gap postselection: a Peierls threshold under local stochastic noise
@@ -15,7 +15,8 @@ arXiv:2212.00813; the partial gap of Staples, Fu, Thompson, arXiv:2603.08697; Gi
 cultivation). These works are numerical. This file proves two combinatorial lemmas and the
 resulting threshold bounds under local stochastic noise, for every binary distance problem
 (`DistProblem`: a detector error model with checks `H` and observables `L`, faults as
-coordinates, possibly hyperedges).
+coordinates, possibly hyperedges). The gap test `DistProblem.GapAccepts` and the anchor
+`DistProblem.anchor` are defined in `FTQCLean.FT.Threshold.PostselectionGapDefs`.
 
 ## The lemmas
 
@@ -62,13 +63,6 @@ private theorem eq_of_add_eq_zero_vec {κ : Type*} {a b : κ → F2} (h : a + b 
   calc a = a + (b + b) := by rw [F2.vec_add_self, add_zero]
     _ = (a + b) + b := (add_assoc _ _ _).symm
     _ = b := by rw [h, zero_add]
-
-/-- The faults that flip some observable. A logical cluster meets it, so the clusters of the
-Peierls count can be rooted there: for the observable of one region (a partial gap), the bounds
-do not depend on the size of the whole system. -/
-noncomputable def anchor : Finset ι := by
-  classical
-  exact univ.filter fun i => ∃ o, P.L o i ≠ 0
 
 /-- Swapping a correction on a cluster `C` of the residual changes its weight by exactly
 `2 |C ∩ supp f| - |C|`. -/
@@ -147,11 +141,6 @@ theorem exists_swap {f x : ι → F2} (hx : P.H *ᵥ x = P.H *ᵥ f) (hL : P.L *
   · rw [Matrix.mulVec_add]
     intro h
     exact hClog.2 (by simpa using h)
-
-/-- The decoder output `c` passes the complementary-gap test with margin `g`: every correction
-with the same syndrome in another logical class is heavier by at least `g`. -/
-def GapAccepts (g : ℕ) (c : ι → F2) : Prop :=
-  ∀ c' : ι → F2, P.H *ᵥ c' = P.H *ᵥ c → P.L *ᵥ c' ≠ P.L *ᵥ c → hammingNorm c + g ≤ hammingNorm c'
 
 variable {P}
 

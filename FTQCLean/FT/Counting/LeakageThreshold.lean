@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Counting.ToricCircuitThreshold
+import FTQCLean.FT.Counting.LeakageThresholdDefs
 
 /-!
 # A memory threshold for the toric extraction circuit with leakage
@@ -38,6 +38,9 @@ exponential.
 The labels are Pauli labels. The theorem covers a leaked qubit that acts on its neighbours as an
 arbitrary, adversarially chosen mixture of Pauli faults (for example after Pauli twirling). It does
 not cover coherent non-Pauli action.
+
+The definitions of the model (`Mechanism.Explains`, `Mechanism.estimate`,
+`Mechanism.failureMass`, `Leakage.footprint`, ...) are in `LeakageThresholdDefs.lean`.
 
 ## Main statements
 
@@ -120,12 +123,6 @@ private theorem leak_exists_sector (hL : 2 ≤ L) (A B : FaultAssignment L T) (u
 namespace Mechanism
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-- A set `M` of mechanisms *explains* the labelled history `A` when every occupied location of
-`A` lies in the footprint of a mechanism of `M`. The labels themselves are arbitrary. -/
-def Explains (fp : X → Finset (ChargedLocation L T)) (A : FaultAssignment L T)
-    (M : Finset X) : Prop :=
-  occupiedSites A ⊆ M.biUnion fp
 
 /-- The overlap graph of footprints: two distinct mechanisms are adjacent when their footprints
 share a location or contain two locations adjacent in `G`. -/
@@ -329,36 +326,6 @@ theorem graph_degree_le (G : SimpleGraph (ChargedLocation L T)) [DecidableRel G.
 /-! ### The minimum-mechanism decoder -/
 
 omit [Fintype X] [DecidableEq X] in
-/-- Among the explained histories with a given attainable record, one has the fewest
-mechanisms. -/
-theorem exists_minimum (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
-    {rs : List (Anc L → F2)}
-    (h : ∃ (F : FaultAssignment L T) (M : Finset X), Explains fp F M ∧
-      records hL (assignedRounds F) 1 = rs) :
-    ∃ (B : FaultAssignment L T) (MB : Finset X), Explains fp B MB ∧
-      records hL (assignedRounds B) 1 = rs ∧
-      ∀ (F : FaultAssignment L T) (M : Finset X), Explains fp F M →
-        records hL (assignedRounds F) 1 = rs → MB.card ≤ M.card := by
-  classical
-  let P (n : ℕ) := ∃ (F : FaultAssignment L T) (M : Finset X), Explains fp F M ∧
-    records hL (assignedRounds F) 1 = rs ∧ M.card = n
-  have hex : ∃ n, P n := by
-    obtain ⟨F, M, hF, hr⟩ := h
-    exact ⟨_, F, M, hF, hr, rfl⟩
-  obtain ⟨B, MB, hB, hr, hc⟩ := Nat.find_spec hex
-  exact ⟨B, MB, hB, hr, fun F M hF hrF => hc ▸ Nat.find_min' hex ⟨F, M, hF, hrF, rfl⟩⟩
-
-/-- A record-only estimate that knows the footprints: an explained history with the fewest
-mechanisms on attainable records, and the empty assignment on all other inputs. It is defined by
-exhaustive search; no efficient algorithm is claimed. -/
-noncomputable def estimate (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
-    (rs : List (Anc L → F2)) : FaultAssignment L T := by
-  classical
-  exact if h : ∃ (F : FaultAssignment L T) (M : Finset X), Explains fp F M ∧
-      records hL (assignedRounds F) 1 = rs then
-    (exists_minimum hL fp h).choose else emptyAssignment L T
-
-omit [Fintype X] [DecidableEq X] in
 /-- The estimate is explained, reproduces the record and has the fewest mechanisms. -/
 theorem estimate_spec (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     (A : FaultAssignment L T) (MA : Finset X) (hA : Explains fp A MA) :
@@ -374,19 +341,6 @@ theorem estimate_spec (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
   exact (exists_minimum hL fp h).choose_spec
 
 /-! ### The failure probability -/
-
-/-- Probability of each set of mechanisms under a finite ensemble of histories. -/
-noncomputable def mechanismLaw {Ω : Type*} [Fintype Ω] (M : Ω → Finset X) (w : Ω → ℝ)
-    (S : Finset X) : ℝ :=
-  ∑ ω with M ω = S, w ω
-
-/-- Failure of the minimum-mechanism estimate: the final data differs from the estimate by more
-than a stabilizer and a global phase. -/
-noncomputable def failureMass (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
-    {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (w : Ω → ℝ) : ℝ := by
-  classical
-  exact ∑ ω with CircuitLogicalFailure hL (A ω)
-    (estimate hL fp (records hL (assignedRounds (A ω)) 1)), w ω
 
 /-- **Finite-size memory bound for mechanisms with footprints.** Let every history `A ω` be
 explained by the mechanisms `M ω`, let the law of `M` be local stochastic with rate `q`, let every
@@ -545,15 +499,6 @@ end Mechanism
 
 namespace Leakage
 
-/-- The wires on which a hardware location acts. A CNOT acts on its ancilla and on its data
-partner. -/
-def touched : Slot L → Finset (Wire L)
-  | .prep w => {w}
-  | .cnot d a => {.inl a, .inr (partner d a)}
-  | .read a => {.inl a}
-  | .readIdle e => {.inr e}
-  | .finalIdle e => {.inr e}
-
 theorem card_touched_le (s : Slot L) : (touched s).card ≤ 2 := by
   cases s <;> simp only [touched, card_singleton] <;> first | omega | exact card_le_two
 
@@ -588,21 +533,6 @@ theorem mem_touching {s : Slot L} {w : Wire L} (h : w ∈ touched s) : s ∈ tou
   | finalIdle e =>
     obtain rfl : w = .inr e := by simpa [touched] using h
     simp [touching]
-
-/-- Mechanisms: an ordinary fault at one location, or a leakage event `(w, t)` of wire `w` in
-round `t`. -/
-abbrev Mech (L T : ℕ) := ChargedLocation L T ⊕ (Wire L × Fin T)
-
-instance : DecidableEq (Mech L T) := instDecidableEqSum
-
-/-- Footprints for leakage of lifetime `ℓ`. An ordinary fault charges its location. A leakage
-event `(w, t)` charges every location that acts on `w` in the rounds `t, …, t + ℓ - 1`: the
-leaked qubit may corrupt every gate, idle, preparation and readout that touches it until the
-leakage-reduction unit at the end of round `t + ℓ - 1`. -/
-def footprint (ℓ : ℕ) : Mech L T → Finset (ChargedLocation L T)
-  | .inl i => {i}
-  | .inr (w, t) => univ.filter fun i =>
-      t.val ≤ i.val.1.val ∧ i.val.1.val < t.val + ℓ ∧ w ∈ touched i.val.2
 
 theorem card_footprint_le {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (x : Mech L T) :
     (footprint ℓ x).card ≤ 7 * ℓ := by
@@ -661,10 +591,6 @@ theorem card_footprint_mem_le (ℓ : ℕ) (i : ChargedLocation L T) :
     _ ≤ 2 * ℓ + 1 := Nat.add_le_add_right
       (Nat.mul_le_mul (card_touched_le _) htimes) _
 
-/-- The degree bound `Δℓ = 7 ℓ * 115201 * (2 ℓ + 1)` of the overlap graph of leakage
-footprints. -/
-def degreeBound (ℓ : ℕ) : ℕ := 7 * ℓ * (115200 + 1) * (2 * ℓ + 1)
-
 theorem graph_degree_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (x : Mech L T) :
     ((Mechanism.graph (detectorOverlap hL T) (footprint ℓ)).neighborFinset x).card ≤
       degreeBound ℓ :=
@@ -677,11 +603,6 @@ theorem one_le_degreeBound {ℓ : ℕ} (hℓ : 1 ≤ ℓ) : 1 ≤ degreeBound �
   have h2 : 1 ≤ 2 * ℓ + 1 := by omega
   calc 1 = 1 * 1 * 1 := by norm_num
     _ ≤ 7 * ℓ * (115200 + 1) * (2 * ℓ + 1) := by gcongr; omega
-
-/-- Rate `p` for ordinary faults and `pL` for leakage events. -/
-def rate (p pL : ℝ) : Mech L T → ℝ
-  | .inl _ => p
-  | .inr _ => pL
 
 theorem card_mech_le : Fintype.card (Mech L T) ≤ 22 * T * L ^ 2 := by
   have hw : Fintype.card (Wire L) = 4 * L ^ 2 := by

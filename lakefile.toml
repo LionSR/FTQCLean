@@ -35,3 +35,12 @@ moreLeanArgs = ["-DwarningAsError=true"]
 name = "FTQCSkel"
 srcDir = "skeleton"
 globs = ["FTQCSkel.+"]
+
+# Comparator challenges: the statements of the main new results, written against definitions
+# only, with `sorry` proofs, and solutions that prove them by the theorems of the library. Check
+# one with `lake comparator --config comparator/<Name>.json`; see `comparator/README.md`. It is not
+# built by `lake build`.
+[[lean_lib]]
+name = "FTQCComparator"
+srcDir = "comparator"
+globs = ["FTQCComparator.+"]

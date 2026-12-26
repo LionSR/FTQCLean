@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Quantum.Channel.Twirling
+import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Threshold.NoisyCircuit
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -27,6 +27,8 @@ correlated Pauli fault process whose fault sets are local stochastic with the **
 `P(S ⊆ F) ≤ ∏_{l ∈ S} ε_l ^ 2`. The constant is `1`.
 
 ## The model
+
+The definitions are in `FTQCLean.FT.Assumptions.TwirledHamiltonianDefs`.
 
 * The computer is `ℂ^n` with a Hermitian error basis `σ_v`, `v : V` (the Pauli operators,
   `Pauli.hermBasis`), the bath `ℂ^B`; operators on both are matrices indexed by `n × B`.
@@ -90,9 +92,6 @@ section SumSq
 
 variable {ι κ : Type} [Fintype ι] [Fintype κ]
 
-/-- The squared Euclidean norm `∑_i |f i|²` of a vector. -/
-noncomputable def sumSq (f : ι → ℂ) : ℝ := ∑ i, ‖f i‖ ^ 2
-
 theorem sumSq_nonneg (f : ι → ℂ) : 0 ≤ sumSq f :=
   sum_nonneg fun _ _ => sq_nonneg _
 
@@ -116,16 +115,6 @@ section BathCoeff
 
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Fintype B]
   [DecidableEq B] (F : HermitianErrorBasis V n)
-
-/-- The block `⟨b| E |b'⟩` of a joint operator on computer and bath: an operator on the
-computer. -/
-def block (E : Matrix (n × B) (n × B) ℂ) (b b' : B) : Matrix n n ℂ :=
-  fun x y => E (x, b) (y, b')
-
-/-- **The bath coefficient** `A_v` of a joint operator `E = ∑_v σ_v ⊗ A_v`: the bath operator
-with entries `tr(σ_v ⟨b| E |b'⟩) / |n|`. -/
-noncomputable def bathCoeff (E : Matrix (n × B) (n × B) ℂ) (v : V) : Matrix B B ℂ :=
-  fun b b' => F.coeff (block E b b') v
 
 /-- The bath coefficient as a linear map. -/
 noncomputable def bathCoeffL (v : V) : Matrix (n × B) (n × B) ℂ →ₗ[ℂ] Matrix B B ℂ where
@@ -364,22 +353,9 @@ end Parseval
 
 section Step
 
-open scoped Classical in
-/-- The location `κ`, tested by the operators `T κ`, is **faulty** in the Pauli fault `σ_v`: some
-test operator does not commute with `σ_v`. For a location acting on the qubits `Q`, with `T κ`
-the Pauli operators supported on `Q`, this says that `σ_v` is not the identity on `Q`. -/
-def Nontriv {V n : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n]
-    (F : HermitianErrorBasis V n) {K : Type} (T : K → Finset V) (κ : K) (v : V) : Prop :=
-  ∃ u ∈ T κ, F.sign u v ≠ 1
-
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Fintype B]
   [DecidableEq B] (F : HermitianErrorBasis V n) {K : Type} [Fintype K] [DecidableEq K]
   (T : K → Finset V)
-
-/-- The fault-path operator `W Ω` **acts trivially at the location `κ`**: it commutes with the
-test operators of `κ` (tensored with the identity of the bath). -/
-def ActsTriviallyAt (W : Matrix (n × B) (n × B) ℂ) (κ : K) : Prop :=
-  ∀ u ∈ T κ, (F.op u ⊗ₖ (1 : Matrix B B ℂ)) * W = W * (F.op u ⊗ₖ (1 : Matrix B B ℂ))
 
 /-- For a fault `σ_v` faulty at every location of `S`, only the fault paths containing `S`
 contribute to the bath coefficient: `A_v (∑_Ω W_Ω) = A_v (∑_{Ω ⊇ S} W_Ω)`, if every `W_Ω` acts
@@ -431,13 +407,6 @@ end Step
 section Path
 
 variable {V B : Type} [Fintype V] [DecidableEq V] [Fintype B] [DecidableEq B]
-
-/-- The bath vector after the Pauli fault path `σ`: `A_{D-1, σ_{D-1}} ⋯ A_{0, σ_0} ψ`, the step
-`0` acting first. -/
-noncomputable def pathVec : (D : ℕ) → (Fin D → V → Matrix B B ℂ) → (Fin D → V) → (B → ℂ) →
-    B → ℂ
-  | 0, _, _, ψ => ψ
-  | D + 1, A, σ, ψ => pathVec D (fun i => A i.succ) (fun i => σ i.succ) (A 0 (σ 0) *ᵥ ψ)
 
 omit [Fintype V] [DecidableEq V] [DecidableEq B] in
 theorem pathVec_cons (D : ℕ) (A : Fin (D + 1) → V → Matrix B B ℂ) (v : V) (τ : Fin D → V)
@@ -513,25 +482,6 @@ variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] 
   (T : K → Finset V) {D : ℕ} (step : K → Fin D)
   (W : Fin D → Finset K → Matrix (n × B) (n × B) ℂ) (ψ : B → ℂ)
 
-/-- **The weight of the Pauli fault path `σ` in the twirled run**:
-`‖A_{D-1, σ_{D-1}} ⋯ A_{0, σ_0} ψ‖²`, with `A_{i, v}` the bath coefficients of the error operator
-`E_i = ∑_Ω W i Ω` of the step `i` and `ψ` the initial bath state. By `sum_twirl_sandwich`, applied
-at every step with independent twirls, the twirled run is the mixture of the circuits with the
-Pauli faults `σ_i` inserted, with these weights. -/
-noncomputable def pathWeight (σ : Fin D → V) : ℝ :=
-  sumSq (pathVec D (fun i v => bathCoeff F (∑ Ω, W i Ω) v) σ ψ)
-
-open scoped Classical in
-/-- The fault set of the path `σ`: the locations faulty at their step. -/
-noncomputable def faultSet (σ : Fin D → V) : Finset K :=
-  univ.filter fun κ => Nontriv F T κ (σ (step κ))
-
-/-- The fault-path expansions are **local** (Gottesman, Lemma 15.6: "`W_Ω` performs the correct
-ideal operation at locations `L ∉ Ω`", here in the frame of the ideal step): the operator of a
-fault path of the step of `κ` acts trivially at `κ` if `κ` is not in the path. -/
-def IsLocalExpansion : Prop :=
-  ∀ κ Ω, κ ∉ Ω → ActsTriviallyAt F T (W (step κ) Ω) κ
-
 omit [DecidableEq B] [DecidableEq K] in
 theorem pathWeight_nonneg (σ : Fin D → V) : 0 ≤ pathWeight F W ψ σ :=
   sumSq_nonneg _
@@ -571,10 +521,6 @@ omit [DecidableEq K] in
 theorem sum_pathWeight [Nonempty n] (hU : ∀ i, (∑ Ω, W i Ω)ᴴ * (∑ Ω, W i Ω) = 1) :
     ∑ σ, pathWeight F W ψ σ = sumSq ψ :=
   sum_pathVec_eq D _ (fun i φ => sum_sumSq_bathCoeff_of_isometry F (hU i) φ) ψ
-
-/-- The law of the fault set of the twirled run. -/
-noncomputable def faultLaw (Φ : Finset K) : ℝ :=
-  ∑ σ with faultSet F T step σ = Φ, pathWeight F W ψ σ
 
 open scoped Classical in
 /-- **The fault sets of the twirled run are local stochastic with the squared rates**

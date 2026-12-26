@@ -14,3 +14,7 @@ agents working for the owner of the repository; the Lean files they cite build w
 | [leakage-surface.tex](leakage-surface.tex) | Aliferis–Terhal (quant-ph/0511065), Fowler: no threshold theorem for topological codes with leakage; DKLP: the region `p ≠ q` | `FT/Counting/LeakageThreshold.lean` | A memory threshold for the toric extraction circuit with leakage of bounded lifetime `ℓ`, for Pauli-mixture leakage, degrading as `ℓ⁻⁴`. The anisotropic region is on paper. |
 | [postselection-local-stochastic.tex](postselection-local-stochastic.tex) | Aliferis–Gottesman–Preskill (quant-ph/0703264): postselection under correlated noise; Knill: are postselected thresholds higher? | `FT/Threshold/Postselection*.lean` | Global postselection fails under local stochastic noise; witnessed retries stay local stochastic at rate `p/(1-q)`; a threshold for gap postselection. |
 | [knill-c4c6-threshold.tex](knill-c4c6-threshold.tex) | Knill (quant-ph/0410199): can the thresholds of the C4/C6 scheme be proven? | `FT/KnillCounted*.lean` | The library's adversarial threshold for the scheme improves from `10⁻⁴²` to `10⁻¹³`; this counting method cannot exceed `1.29 × 10⁻⁴`. |
+
+The main theorems of each note are also stated as comparator challenges in
+[`comparator/`](../../comparator/README.md): `lake comparator` checks that each library theorem
+proves a statement written against definitions only, with the three standard axioms.

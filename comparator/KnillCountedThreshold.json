@@ -1,0 +1,6 @@
+{
+  "challenge_module": "FTQCComparator.KnillCountedThreshold.Challenge",
+  "solution_module": "FTQCComparator.KnillCountedThreshold.Solution",
+  "theorem_names": ["FTQCComparator.knill_counted_threshold", "FTQCComparator.knill_counted_ceiling"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

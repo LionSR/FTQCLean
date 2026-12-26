@@ -95,6 +95,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |
 | `skeleton/` | `FTQCSkel`: target statements with `sorry` proofs, not built by `lake build`; see [`skeleton/README.md`](skeleton/README.md). |
+| `comparator/` | `FTQCComparator`: the statements of the main new results against definitions only, for `lake comparator`; see [`comparator/README.md`](comparator/README.md). |
 | `docs/` | Documents, coverage tables, and paper-gap notes. |
 
 ## Building
@@ -122,7 +123,7 @@ The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` a
 
 ## Proof standards
 
-- Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/`.
+- Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/` and in the comparator challenges under [`comparator/`](comparator/README.md), whose solutions prove the same statements by the theorems of the library.
 - No hypothesis is added that the cited statement does not have; inequalities are transcribed as printed; restricted versions are stated separately; cases the source does not cover are recorded in `docs/paper-gaps/`.
 - Every note in `docs/paper-gaps/` has a kind and a status. `tools/gaps.py` lists the open ones, and `tools/gaps.py --check` tests the table and [`docs/open-gaps.md`](docs/open-gaps.md). `tools/check_doc_names.py` tests that the Lean names in the documents exist.
 - `lake build` checks only the modules that `FTQCLean.lean` imports, directly or not. `tools/check_modules.py` tests that these are all modules and that every one is committed.

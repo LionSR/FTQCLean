@@ -715,6 +715,7 @@ import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
+import FTQCLean.FT.Counting.LeakageThresholdDefs
 import FTQCLean.FT.Counting.LeakageThreshold
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
@@ -800,7 +801,9 @@ import FTQCLean.FT.Threshold.ProfiledReduction
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.CorrelatedFactory
 import FTQCLean.FT.Threshold.PostselectionLimits
+import FTQCLean.FT.Threshold.PostselectionRetryDefs
 import FTQCLean.FT.Threshold.PostselectionRetry
+import FTQCLean.FT.Threshold.PostselectionGapDefs
 import FTQCLean.FT.Threshold.PostselectionGap
 import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
 import FTQCLean.FT.Threshold.RecordedRectangleReduction
@@ -1197,7 +1200,9 @@ import FTQCLean.FT.AncillaFactoryNoise
 import FTQCLean.FT.HilbertGadgets
 import FTQCLean.FT.HilbertLift
 import FTQCLean.FT.UpperBounds
+import FTQCLean.FT.PercolationUpperBoundPathsDefs
 import FTQCLean.FT.PercolationUpperBoundPaths
+import FTQCLean.FT.PercolationUpperBoundChannelsDefs
 import FTQCLean.FT.PercolationUpperBoundChannels
 import FTQCLean.FT.PercolationUpperBound
 import FTQCLean.Quantum.Code.QuditEnumerator
@@ -1240,9 +1245,12 @@ import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
+import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
+import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
+import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexample
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.LogicalHierarchy
@@ -1753,7 +1761,9 @@ import FTQCLean.FT.ConstantOverheadWaits
 import FTQCLean.FT.ConstantOverheadTimed
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
+import FTQCLean.FT.KnillCountedRecursionDefs
 import FTQCLean.FT.KnillCountedRecursion
+import FTQCLean.FT.KnillCountedThresholdDefs
 import FTQCLean.FT.KnillCountedThreshold
 import FTQCLean.FT.SurfaceGrowthMerge
 import FTQCLean.FT.SurfaceGrowthNoisy

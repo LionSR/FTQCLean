@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.KnillRecursiveLayout
+import FTQCLean.FT.KnillCountedRecursionDefs
 
 /-!
 # Knill's `C4/C6` scheme: the threshold of the recursion as a function of the counts
@@ -53,7 +54,8 @@ halves the cost is `d X ^ 2` and `B = 3 A ^ 2 + d` instead of `A ^ 2 (3 + d)`.
 * `KnillConcat.kb_odd_le_sharp`, `KnillConcat.kb_even_le_sharp`, `KnillConcat.kb_unbounded`:
   this applies to the library's `kb` with `B = (1 + c) ^ 2 (3 + d)`; the condition `θ ≤ 1`
   replaces `κ (4 + d) r ≤ 1`.
-* `KnillConcat.kbS`: the recursion with singleton Bell halves; `KnillConcat.kbS_odd_le`,
+* `KnillConcat.kbS` (defined in `FTQCLean.FT.KnillCountedRecursionDefs`): the recursion with
+  singleton Bell halves; `KnillConcat.kbS_odd_le`,
   `KnillConcat.kbS_even_le`, `KnillConcat.kbS_unbounded`: its threshold,
   `B = 3 (1 + c) ^ 2 + d`.
 * `KnillConcat.kbS_ceiling` (**a ceiling of the argument**): with at least `c ≥ 5` local gadgets
@@ -390,18 +392,6 @@ end Library
 /-! ### The recursion with singleton Bell halves -/
 
 section Singleton
-
-/-- **The rates of the recursive scheme with singleton Bell halves**: as `KnillConcat.kb`, but a
-whole Bell pair of level `m + 1` is damaged at the rate `d X_m ^ 2` with `X_m = (kbS m).1` the
-failure rate of **one** level-`m` gadget (two failed gadgets, one in each singleton half), not
-`d ((1 + c) X_m) ^ 2`. -/
-def kbS (c d r : ℝ) : ℕ → ℝ × ℝ
-  | 0 => (r, r)
-  | m + 1 =>
-    ((topE m (if m = 0 then r else (1 + c) * (kbS c d r m).1)
-        (if m = 0 then r else (1 + c) * (kbS c d r m).2)).1 + d * (kbS c d r m).1 ^ 2,
-      (topE m (if m = 0 then r else (1 + c) * (kbS c d r m).1)
-        (if m = 0 then r else (1 + c) * (kbS c d r m).2)).2 + d * (kbS c d r m).1 ^ 2)
 
 /-- The not-correct rate of a level-`m` sub-block (its own record and `c` gadgets). -/
 def kXS (c d r : ℝ) (m : ℕ) : ℝ := if m = 0 then r else (1 + c) * (kbS c d r m).1

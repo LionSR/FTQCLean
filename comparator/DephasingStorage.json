@@ -1,0 +1,6 @@
+{
+  "challenge_module": "FTQCComparator.DephasingStorage.Challenge",
+  "solution_module": "FTQCComparator.DephasingStorage.Solution",
+  "theorem_names": ["FTQCComparator.bgh_storage_bound", "FTQCComparator.bgh_storage_time_bound"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
