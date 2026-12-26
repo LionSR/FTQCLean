@@ -1,9 +1,14 @@
 {
   "challenge_module": "FTQCComparator.TwirledHamiltonian.Challenge",
   "solution_module": "FTQCComparator.TwirledHamiltonian.Solution",
-  "theorem_names": ["FTQCComparator.twirled_sum_pathWeight_le",
+  "theorem_names": [
+    "FTQCComparator.twirled_sum_pathWeight_le",
     "FTQCComparator.twirled_isLocalStochastic_faultLaw",
-    "FTQCComparator.twirled_steane_statDist_le_of_amp",
-    "FTQCComparator.twirl_gate_counterexample_flip_prob"],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+    "FTQCComparator.twirled_steane_statDist_le_of_amp"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }

@@ -1,6 +1,13 @@
 {
   "challenge_module": "FTQCComparator.LeakageThreshold.Challenge",
   "solution_module": "FTQCComparator.LeakageThreshold.Solution",
-  "theorem_names": ["FTQCComparator.leakage_failureMass_le", "FTQCComparator.leakage_failureMass_tendsto_zero", "FTQCComparator.leakage_le_mul_card_of_logical"],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+  "theorem_names": [
+    "FTQCComparator.leakage_failureMass_le",
+    "FTQCComparator.leakage_failureMass_tendsto_zero"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }

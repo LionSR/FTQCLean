@@ -88,14 +88,4 @@ theorem leakage_failureMass_tendsto_zero {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {T : ℕ
       (A n) (w n)) atTop (nhds 0) :=
   Leakage.failureMass_tendsto_zero hℓ A M w hw hexp hp noise small time
 
-/-- **Effective distance with leakage.** A history explained by ordinary faults and leakage
-events of lifetime `ℓ ≥ 1`, with the syndrome record of the empty history and differing from it
-by a logical operator, uses at least `L / (7 ℓ)` mechanisms: `L ≤ 7 ℓ |M|`. -/
-theorem leakage_le_mul_card_of_logical {L T : ℕ} (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ)
-    (F : FaultAssignment L T) (M : Finset (Leakage.Mech L T))
-    (hF : Mechanism.Explains (Leakage.footprint ℓ) F M)
-    (silent : records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1)
-    (fail : CircuitLogicalFailure hL F (emptyAssignment L T)) : L ≤ 7 * ℓ * M.card :=
-  Leakage.le_mul_card_of_logical hL hℓ F M hF silent fail
-
 end FTQCComparator

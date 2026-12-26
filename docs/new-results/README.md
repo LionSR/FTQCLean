@@ -17,6 +17,7 @@ agents working for the owner of the repository; the Lean files they cite build w
 | [bgh-log-clifford.tex](bgh-log-clifford.tex) | Can the `log(n/ε)` gap between the storage bound `O(n / p)` and the construction be closed, for Clifford protocols? | `FT/Assumptions/DephasingStorageClifford.lean` | Not closed. The product rules for the frame law (`δ(P∗Q) ≤ δ(P)δ(Q)`, `β(P∗Q) ≤ β(P)β(Q)`, one column exactly) and the telescoping `T log(cpT/8ε) ≤ CE/p` from a per-step entropy–damage inequality, which is a hypothesis. On paper: the frame reduction, a counterexample to the Λ form of that inequality, and the conditional `Θ(n / (p log(n/ε)))`. |
 | [bgh-log-general.tex](bgh-log-general.tex) | The same gap for general quantum protocols | `FT/Assumptions/DephasingStorageGeneral.lean` | Not closed. The Pauli–Helstrom functional (monotone under channels, exact under logical mixing, `Λ_X + Λ_Y + Λ_Z ≤ 2(1 - F)`) and `T log(cpT/2ε) ≤ C((n+1) log 2 - S(ρ₀))/p` from a windowed entropy–damage inequality, which is a hypothesis. On paper: a computer-assisted counterexample to the per-step form as `p → 0`, the spin-coherent erasure formula, and the conditional `Θ(n / (p log(n/ε)))`. |
 
-The main theorems of each note are also stated as comparator challenges in
+The main theorems of the BGH storage bound, the twirled Hamiltonian noise and the leakage
+threshold are also stated as comparator challenges in
 [`comparator/`](../../comparator/README.md): `lake comparator` checks that each library theorem
 proves a statement written against definitions only, with the three standard axioms.

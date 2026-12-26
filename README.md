@@ -95,7 +95,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |
 | `skeleton/` | `FTQCSkel`: target statements with `sorry` proofs, not built by `lake build`; see [`skeleton/README.md`](skeleton/README.md). |
-| `comparator/` | `FTQCComparator`: the statements of the main new results against definitions only, for `lake comparator`; see [`comparator/README.md`](comparator/README.md). |
+| `comparator/` | `FTQCComparator`: the statements of the most important new results against definitions only, for `lake comparator`; see [`comparator/README.md`](comparator/README.md). |
 | `docs/` | Documents, coverage tables, and paper-gap notes. |
 
 ## Building

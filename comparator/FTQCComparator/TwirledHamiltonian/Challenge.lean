@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
-import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Tower.PhaseThreshold
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -19,7 +18,7 @@ not on a probability. Ng and Preskill (`arXiv:0810.4953`, Section 2.C) name putt
 "phase-randomization hypothesis on a rigorous footing" an important open problem. The statements
 below show that ideal Pauli twirls at the boundaries of the time steps turn such noise, with any
 bath and any bath memory, into Pauli faults that are local stochastic with the squared rates
-`ε_κ ^ 2`, and that the assumption of ideal twirl gates cannot be dropped.
+`ε_κ ^ 2`.
 
 The model (in `FTQCLean.FT.Assumptions.TwirledHamiltonianDefs`): a computer `ℂ^n` with a Hermitian
 error basis `F` (the Pauli operators `σ_v`, `v : V`) and a bath `ℂ^B`; `D` steps, the step `i`
@@ -39,12 +38,10 @@ Computer in a Classical World*, Lemma 15.6). It is not derived here from a Hamil
 `FTQCLean.FT.Noise.LocalStochastic`. The Steane tower `STower.towerS` and its threshold
 `CSSTower.towerThreshold = 1 / 327645` come from `FTQCLean.FT.Tower.PhaseThreshold`, which also
 holds the proof of the threshold theorem of the tower (Gottesman, Theorem 14.7); `Amplitude` also
-holds two lemmas on locally bounded weights. The counterexample uses only the definitions of
-`FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs` and Mathlib.
+holds two lemmas on locally bounded weights.
 
-The proofs are in `FTQCLean.FT.Assumptions.TwirledHamiltonian`,
-`FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold` and
-`FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexample`; `Solution.lean` points to them.
+The proofs are in `FTQCLean.FT.Assumptions.TwirledHamiltonian` and
+`FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold`; `Solution.lean` points to them.
 -/
 
 open Matrix Finset
@@ -111,21 +108,6 @@ theorem twirled_steane_statDist_le_of_amp {V n B : Type} [Fintype V] [DecidableE
         (C.bornLaw 0) ≤
       Fintype.card C.L *
         (CSSTower.towerThreshold * (η ^ 2 / CSSTower.towerThreshold) ^ (2 ^ l)) := by
-  sorry
-
-/-- **Pauli-dependent noise on the twirl gates undoes the twirl.** On one qubit let each step have
-the coherent error `R(θ) = exp(-i θ X)`, let the twirl draw `σ_u ∈ {1, X, Y, Z}`, and let the
-closing twirl gate be `R((1 - s_u) θ) σ_u`, an error of size at most `2 |θ|` depending on `u`
-(`s_u = ±1` is the sign of `σ_u` against `X`). Whatever Pauli operators `u_0, …, u_{N-1}` the
-twirl draws, the qubit prepared in `|0⟩` is flipped with probability `sin² (N θ)`, which is `1`
-for `N θ = π / 2`. So the hypothesis of ideal twirl gates in the statements above cannot be
-dropped: this is the boundary of the answer to the phase-randomization question of Ng and
-Preskill, arXiv:0810.4953, Section 2.C. -/
-theorem twirl_gate_counterexample_flip_prob (θ : ℝ) (N : ℕ) (u : Fin N → Fin 4) :
-    Complex.normSq ((List.ofFn fun k =>
-      Counterexample.rotX ((1 - Counterexample.sgn (u k)) * θ) * Counterexample.pauli (u k) *
-        Counterexample.rotX θ * Counterexample.pauli (u k)).prod 1 0) =
-      Real.sin (N * θ) ^ 2 := by
   sorry
 
 end FTQCComparator
