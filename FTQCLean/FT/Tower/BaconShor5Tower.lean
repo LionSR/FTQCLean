@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BaconShorThreshold
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # A distance-5 code for the CSS tower: the `[[25, 1, 5]]` Bacon–Shor code

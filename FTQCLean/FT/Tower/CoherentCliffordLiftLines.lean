@@ -196,12 +196,6 @@ def spos : Site P → Fin 7
   | Sum.inl (_, (_, Sum.inr (_, i))) => i
   | Sum.inl (_, (_, Sum.inl _)) => 0
 
-omit [Fintype L] in
-theorem ne_cons (hP : (P.map Prod.fst).Nodup) (k : Lnk P) : k.val.1 ≠ k.cons := fun e => by
-  have := BitTower.lpos_lt_of_nextUse (P := skel P) (by rwa [map_fst_skel]) k.nextUse_eq
-  rw [e] at this
-  exact lt_irrefl _ this
-
 open Classical in
 /-- **A good exRec has at most two faulty sites of `Φ ∪ Φ'`** among those counted. -/
 theorem card_X_le (hP : (P.map Prod.fst).Nodup) {Ψ : Finset L} {Φ Φ' : Finset (Site P)}
@@ -209,12 +203,13 @@ theorem card_X_le (hP : (P.map Prod.fst).Nodup) {Ψ : Finset L} {Φ Φ' : Finset
     ((Φ ∪ Φ').filter (InY Ψ l)).card ≤ 2 := by
   have hb : l ∉ badX hP Φ := fun h => hl (hΨ (mem_union_left _ h))
   have hb' : l ∉ badX hP Φ' := fun h => hl (hΨ (mem_union_right _ h))
-  have hin : ∀ {Φ₀ : Finset (Site P)}, badX hP Φ₀ ⊆ Ψ → ∀ s, InY Ψ l s → InX hP Φ₀ l s :=
+  have hin : ∀ {Φ₀ : Finset (Site P)}, badX hP Φ₀ ⊆ Ψ → ∀ s, InY Ψ l s →
+      BitTower.InTrunc (nodup_skel' hP) (badX hP Φ₀) l s :=
     fun {Φ₀} h0 s hs => by
       rcases s with ⟨k, a⟩ | ⟨l', g⟩
       · rcases hs with hs | ⟨h1, h2⟩
-        · exact inX_lead hs a
-        · exact inX_trail h1 (fun h => h2 (h0 h)) a
+        · exact BitTower.inTrunc_lead hs a
+        · exact BitTower.inTrunc_trail h1 (fun h => h2 (h0 h)) a
       · change l' = l at hs
         subst hs
         exact inX_gad l' g
@@ -222,9 +217,9 @@ theorem card_X_le (hP : (P.map Prod.fst).Nodup) {Ψ : Finset L} {Φ Φ' : Finset
       (wir hP).faultsIn Φ' l ((wir hP).cutOf 1 Φ' l) := fun s hs => by
     obtain ⟨hs1, hs2⟩ := mem_filter.mp hs
     rcases mem_union.mp hs1 with h | h
-    · exact mem_union_left _ (mem_filter.mpr ⟨h,
+    · exact mem_union_left _ (BitTower.mem_faultsIn_iff.mpr ⟨h,
         hin (fun x hx => hΨ (mem_union_left _ hx)) s hs2⟩)
-    · exact mem_union_right _ (mem_filter.mpr ⟨h,
+    · exact mem_union_right _ (BitTower.mem_faultsIn_iff.mpr ⟨h,
         hin (fun x hx => hΨ (mem_union_right _ hx)) s hs2⟩)
   have h1 := (wir hP).card_faultsIn_le_of_notMem_bad hb
   have h2 := (wir hP).card_faultsIn_le_of_notMem_bad hb'
@@ -314,7 +309,8 @@ theorem exists_lineOK (hP : (P.map Prod.fst).Nodup) (Ψ : Finset L) (Φ Φ' : Fi
     have e2 := hln k.cons h2 (es P k b (Sum.inr (b', i)))
       (mem_filter.mpr ⟨hA, Or.inr ⟨rfl, h1⟩⟩)
     exact ⟨e1, e2⟩
-  · exact hadj _ _ ⟨ne_cons hP k, _, k, b, q, rfl, hA, Or.inl ⟨rfl, rfl⟩, h1, h2⟩
+  · exact hadj _ _ ⟨BitTower.prod_ne_cons (nodup_skel' hP) k,
+      _, k, b, q, rfl, hA, Or.inl ⟨rfl, rfl⟩, h1, h2⟩
 
 end Choice
 

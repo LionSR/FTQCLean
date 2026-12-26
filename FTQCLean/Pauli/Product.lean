@@ -53,16 +53,6 @@ theorem noncommProd_eq_ofZ {s : Finset κ} {f : κ → GenPauli ι φ} (v : κ �
     s.noncommProd f hcomm = ofZ (∑ k ∈ s, v k) :=
   noncommProd_eq_hom ofZHom v h hcomm
 
-theorem weight_ofX [DecidableEq K] (a : ι → K) :
-    (ofX a : GenPauli ι φ).weight = hammingNorm a := by
-  rw [weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-theorem weight_ofZ [DecidableEq K] (b : ι → K) :
-    (ofZ b : GenPauli ι φ).weight = hammingNorm b := by
-  rw [weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 end GenPauli
 
 namespace Pauli

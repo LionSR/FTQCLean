@@ -60,10 +60,6 @@ section Good
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-/-- The site lies in the exRec of `l`, truncated as Procedure 14.1 decides (`t = 2`). -/
-def InS (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) (l : L) (s : Site P) : Prop :=
-  (wir hP).inExRec l ((wir hP).cutOf 2 Φ l) s = true
-
 /-- The faulty sites satisfying `S`. -/
 noncomputable def cntSet (Φ : Finset (Site P)) (F : Site P → PF) (S : Site P → Prop) :
     Finset (Site P) :=
@@ -185,12 +181,6 @@ theorem sum_nL (l : L) : ∀ qs : List Q, qs.Nodup →
       subst this
       exact hnd.1 (hq ▸ hq'' ▸ hq')
 
-theorem inS_gad (l : L) (p : Pos) : InS hP Φ l (gs P l p) :=
-  ((wir hP).inExRec_gad (Le := ELab) (Lg := fun _ => Pos) l _ l p).mpr rfl
-
-theorem inS_lead {l : L} {k : Lnk P} (hk : k.cons = l) (e : ELab) : InS hP Φ l (es P k e) :=
-  ((wir hP).inExRec_ec (Lg := fun _ => Pos) l _ k e).mpr (Or.inl (by simpa using hk))
-
 variable [Fintype L]
 
 /-- **The bad locations** of Procedure 14.1 with the criterion of Definition 14.4, `t = 2`. -/
@@ -200,28 +190,21 @@ abbrev badS (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) : Finset L :=
 theorem badS_empty (hP : (P.map Prod.fst).Nodup) : badS hP (∅ : Finset (Site P)) = ∅ :=
   (wir hP).bad_empty 2
 
-theorem inS_trail {l : L} {k : Lnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) (e : ELab) :
-    InS hP Φ l (es P k e) := by
-  refine ((wir hP).inExRec_ec (Lg := fun _ => Pos) l _ k e).mpr (Or.inr ⟨by simpa using hk, ?_⟩)
-  cases h : (wir hP).cutOf 2 Φ l k with
-  | false => rfl
-  | true =>
-    exact absurd (by simpa using ((wir hP).cutBy_eq_true_iff.mp h).2) hc
-
 /-- **A good exRec has at most two faulty locations.** -/
 theorem cnt_le_two {l : L} (hl : l ∉ badS hP Φ) {S : Site P → Prop}
-    (hS : ∀ s, F s ≠ 0 → S s → InS hP Φ l s) : cnt Φ F S ≤ 2 := by
+    (hS : ∀ s, F s ≠ 0 → S s →
+      BitTower.InTrunc (nodup_skel' hP) (badS hP Φ) l s) : cnt Φ F S ≤ 2 := by
   refine le_trans ?_ ((wir hP).card_faultsIn_le_of_notMem_bad hl)
   unfold cnt
   refine card_le_card fun s hs => ?_
   rw [mem_cntSet] at hs
-  exact mem_filter.mpr ⟨hs.1, hS s hs.2.1 hs.2.2⟩
+  exact BitTower.mem_faultsIn_iff.mpr ⟨hs.1, hS s hs.2.1 hs.2.2⟩
 
 /-- An EC gadget leading into a good location has at most two faults. -/
 theorem nE_le_two (hF : ∀ s, s ∉ Φ → F s = 0) {k : Lnk P} (hc : k.cons ∉ badS hP Φ) :
     nE F k ≤ 2 := by
   rw [← cnt_ec hF k]
-  exact cnt_le_two hc fun s _ ⟨e, hs⟩ => hs ▸ inS_lead rfl e
+  exact cnt_le_two hc fun s _ ⟨e, hs⟩ => hs ▸ BitTower.inTrunc_lead rfl e
 
 /-- **The budget of a good exRec**: the faults of the leading EC gadgets, of the gadget and of a
 trailing EC gadget into a good location are at most two. -/
@@ -231,13 +214,13 @@ theorem budget (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ
   rw [sum_nL l qs hqs, ← cnt_gad hF l, ← cnt_ec hF k, cnt_add, cnt_add]
   · refine cnt_le_two hl fun s _ hs => ?_
     rcases hs with (⟨q, -, k', e, hk', -, rfl⟩ | ⟨p, rfl⟩) | ⟨e, rfl⟩
-    · exact inS_lead hk' e
-    · exact inS_gad l p
-    · exact inS_trail hk hc e
+    · exact BitTower.inTrunc_lead hk' e
+    · exact BitTower.inTrunc_gad _ _
+    · exact BitTower.inTrunc_trail hk hc e
   · rintro s - (⟨q, -, k', e, hk', -, rfl⟩ | ⟨p, rfl⟩) ⟨e', he⟩
     · have := (DagExRec.Site.ec_injective2 he).1
       subst this
-      exact prod_ne_cons hP k' (hk.trans hk'.symm)
+      exact BitTower.prod_ne_cons (nodup_skel' hP) k' (hk.trans hk'.symm)
     · exact DagExRec.Site.ec_ne_gad _ _ _ _ he.symm
   · rintro s - ⟨q, -, k', e, -, -, rfl⟩ ⟨p, he⟩
     exact DagExRec.Site.ec_ne_gad _ _ _ _ he
@@ -248,92 +231,12 @@ theorem budget0 (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP �
   rw [sum_nL l qs hqs, ← cnt_gad hF l, cnt_add]
   · refine cnt_le_two hl fun s _ hs => ?_
     rcases hs with ⟨q, -, k', e, hk', -, rfl⟩ | ⟨p, rfl⟩
-    · exact inS_lead hk' e
-    · exact inS_gad l p
+    · exact BitTower.inTrunc_lead hk' e
+    · exact BitTower.inTrunc_gad _ _
   · rintro s - ⟨q, -, k', e, -, -, rfl⟩ ⟨p, he⟩
     exact DagExRec.Site.ec_ne_gad _ _ _ _ he
 
 end Good
-
-/-! ### The simulation along the circuit, with a validity depending on the decoder -/
-
-section Gen
-
-variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
-
-/-- The validity `V` holds at every step of the fold of `trS` along `xs` from `t`. -/
-def AllV {T X : Type} (V : T → X → Prop) (trS : T → X → T) : List X → T → Prop
-  | [], _ => True
-  | x :: xs, t => V t x ∧ AllV V trS xs (trS t x)
-
-/-- **Lemma 14.5 along the circuit, abstractly**: a step lemma for a simulation invariant gives a
-run of `C` with faults at the locations of `B` only, whose final state is related to the final
-decoder state; in the ideal case the tape is `pT` and the validity `V` (which may depend on the
-decoder state) holds along the run. -/
-theorem exists_run_gen {Qf Lf T : Type} [DecidableEq Qf] [DecidableEq Lf]
-    {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) (β : L → Bool)
-    (blk : L × Op Q → List (Lf × Op Qf)) (βf : Lf → Bool) (Ff : Lf → PF) (ωf : Lf → Bool)
-    (r' : Lf → Bool)
-    (Inv : List (L × Op Q) → PSt Q L → PSt Qf Lf → T → Prop) (trS : T → L × Op Q → T)
-    (B : Finset L) (pT : L → Bool) (V : T → L × Op Q → Prop) (I : Prop)
-    (Rel : PSt Q L → T → Prop)
-    (hstep : ∀ {pre rest : List (L × Op Q)} {l : L} {op : Op Q} {sC : PSt Q L}
-      {sF : PSt Qf Lf} {tr : T}, pre ++ (l, op) :: rest = P → Inv ((l, op) :: rest) sC sF tr →
-      (∀ s ∈ (blk (l, op)).map Prod.fst, r' s = (run βf (blk (l, op)) Ff ωf sF).r s) →
-      ∃ (f : PF) (w : Bool), (l ∉ B → f = 0) ∧ (I → w = pT l ∧ V tr (l, op)) ∧
-        Inv rest (step (β l) l op f w sC) (run βf (blk (l, op)) Ff ωf sF) (trS tr (l, op)))
-    (hend : ∀ sC sF tr, Inv [] sC sF tr → Rel sC tr)
-    (hblk : ∀ x y, x ∈ P → y ∈ P → x.1 ≠ y.1 → ∀ s ∈ (blk x).map Prod.fst,
-      s ∉ (blk y).map Prod.fst) :
-    ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sC : PSt Q L) (sF : PSt Qf Lf) (tr : T),
-      Inv rest sC sF tr → (∀ s, r' s = (run βf (rest.flatMap blk) Ff ωf sF).r s) →
-      ∃ (G : L → PF) (τ : L → Bool), (∀ l, l ∉ B → G l = 0) ∧
-        Rel (run β rest G τ sC) (rest.foldl trS tr) ∧
-        (I → (∀ x ∈ rest, τ x.1 = pT x.1) ∧ AllV V trS rest tr) := by
-  intro rest
-  induction rest with
-  | nil =>
-    intro _ _ sC sF tr hinv _
-    exact ⟨0, 0, fun _ _ => rfl, hend _ _ _ hinv, fun _ => ⟨by simp, trivial⟩⟩
-  | cons x rest ih =>
-    intro pre hpre sC sF tr hinv hr'
-    obtain ⟨l, op⟩ := x
-    have hlrest := (link_facts hP hpre).2.2
-    have hmemP : ∀ y ∈ rest, y ∈ P := fun y hy =>
-      hpre ▸ List.mem_append_right _ (List.mem_cons_of_mem _ hy)
-    have hlP : (l, op) ∈ P := hpre ▸ List.mem_append_right _ List.mem_cons_self
-    have hrB : ∀ s ∈ (blk (l, op)).map Prod.fst,
-        r' s = (run βf (blk (l, op)) Ff ωf sF).r s := by
-      intro s hs
-      rw [hr' s, List.flatMap_cons, run_append, run_r_of_notMem]
-      intro hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      exact hblk (l, op) y hlP (hmemP y hy)
-        (fun he => hlrest (List.mem_map.mpr ⟨y, hy, he.symm⟩)) s hs hsy
-    obtain ⟨f, w, hf, hw, hinv'⟩ := hstep hpre hinv hrB
-    obtain ⟨G, τ, hG, hrun, hid⟩ := ih (pre ++ [(l, op)]) (by simpa using hpre) _ _ _ hinv'
-      (fun s => by rw [hr' s, List.flatMap_cons, run_append])
-    have hne : ∀ y ∈ rest, y.1 ≠ l := fun y hy he =>
-      hlrest (he ▸ List.mem_map.mpr ⟨y, hy, rfl⟩)
-    refine ⟨Function.update G l f, Function.update τ l w, fun l' hl' => ?_, ?_,
-      fun hI => ⟨fun y hy => ?_, ⟨(hw hI).2, (hid hI).2⟩⟩⟩
-    · by_cases h : l' = l
-      · subst h
-        simp [hf hl']
-      · simp [h, hG l' hl']
-    · rw [run_cons, List.foldl_cons]
-      simp only [Function.update_self]
-      rw [run_congr (β' := β) (F' := G) (ω' := τ) fun y hy => ⟨rfl, ?_, ?_⟩]
-      · exact hrun
-      · simp [hne y hy]
-      · simp [hne y hy]
-    · rcases List.mem_cons.mp hy with rfl | hy
-      · simp [(hw hI).1]
-      · simp only [Function.update_of_ne (hne y hy)]
-        exact (hid hI).1 y hy
-
-end Gen
 
 /-! ### Lemma 14.5 for `t = 2` in the X picture -/
 
@@ -343,18 +246,21 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L �
   {hP : (P.map Prod.fst).Nodup} {β : L → Bool} {o : Bool} {Φ : Finset (Site P)}
   {F : Site P → PF} {ω : Site P → Bool}
 
+variable (o Φ F) in
+/-- The data block of `q` before the location `j` has the bit `x`: its line parities corrected by
+the frame are within `nL` errors of the codeword of `x`, `nL` being the number of faults of the
+leading EC gadget of `j` on that qubit. -/
+def BlockOK (sF : PSt (BQ P) (Site P)) (tr : Tr5 Q L) (j : L) (q : Q) (x : Bool) : Prop :=
+  wt (cw o sF tr q + cst5 x) ≤ nL Φ F j q
+
 variable (hP β o Φ F) in
 /-- **The invariant of Lemma 14.5 for `t = 2`** (X picture, orientation `o`), between the run of
 `C` (state `sC`), the run of `FT(C)` (state `sF`) and the decoder (`tr`), before the locations
 `rest`: the decoded record is the record of `C`; on every qubit whose next location `j` is good,
-the line parities of the data block corrected by the frame are within `nL` errors of the codeword
-of the bit of `C`, `nL` being the number of faults of the leading EC gadget of `j` on that
-qubit. -/
+the data block has the bit of `C` (`BS5Tower.BlockOK`). -/
 def Inv (rest : List (L × Op Q)) (sC : PSt Q L) (sF : PSt (BQ P) (Site P)) (tr : Tr5 Q L) :
     Prop :=
-  (∀ l, β l = false → sC.r l = tr.reg l) ∧
-  ∀ q j, BitTower.firstUse (skel rest) q = some j → j ∉ badS hP Φ →
-    wt (cw o sF tr q + cst5 (sC.v q)) ≤ nL Φ F j q
+  WireInv β (badS hP Φ) (BlockOK o Φ F sF tr) tr.reg rest sC
 
 omit [Fintype L] in
 variable (Φ F) in
@@ -410,102 +316,78 @@ theorem gad_le_Nin {l : L} {op : Op Q} : nG F l ≤ Nin Φ F l op :=
 theorem wt_add3_le (x y z : W5) : wt (x + y + z) ≤ wt x + wt y + wt z :=
   (wt_add_le _ _).trans (Nat.add_le_add_right (wt_add_le _ _) _)
 
-/-- **The end of one step at a good location**: from what the gadget does to the data blocks
-(`hword`), the EC gadgets of the outgoing links (anchored if `anch`) restore the invariant; without
-faults their records are valid. -/
-theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)} {l : L}
-    {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) (hl : l ∉ badS hP Φ) (anch : Bool)
-    {sC sC' : PSt Q L} {sF sG : PSt (BQ P) (Site P)} {tr trG : Tr5 Q L} {r' : Site P → Bool}
-    (hinv : Inv hP β o Φ F ((l, op) :: rest) sC sF tr)
-    (hloc : ∀ q, q ∉ op.supp → bw sG q = bw sF q ∧ trG.est q = tr.est q ∧ sC'.v q = sC.v q)
-    (hreg : ∀ l', β l' = false → sC'.r l' = trG.reg l')
-    (hword : ∀ q ∈ op.supp,
-      (anch = false → wt (cw o sG trG q + cst5 (sC'.v q)) ≤ Nin Φ F l op) ∧
-      (anch = true → BitTower.IsLink (skel P) (l, q) →
-        sC'.v q = maj5 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-          (trEcs P anch o l r' trG op.supp) q)))
+omit [Fintype L] in
+variable (β o F ω) in
+/-- The decoded word on the qubit `q` after the EC gadgets of the outgoing links of `l`. -/
+def outW (anch : Bool) (l : L) (op : Op Q) (sG : PSt (BQ P) (Site P)) (trG : Tr5 Q L)
+    (r' : Site P → Bool) (q : Q) : W5 :=
+  cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG) (trEcs P anch o l r' trG op.supp) q
+
+variable (β o Φ F ω) in
+/-- **What the gadget of a good location does** to the data blocks: without an anchored EC gadget
+after it, they are within `Nin` errors of the new bits of `C`; before an anchored EC gadget, `C`
+is given the decoded output. -/
+def GadOK (anch : Bool) (l : L) (op : Op Q) (sC' : PSt Q L) (sG : PSt (BQ P) (Site P))
+    (trG : Tr5 Q L) (r' : Site P → Bool) : Prop :=
+  ∀ q ∈ op.supp,
+    (anch = false → wt (cw o sG trG q + cst5 (sC'.v q)) ≤ Nin Φ F l op) ∧
+    (anch = true → BitTower.IsLink (skel P) (l, q) →
+      sC'.v q = maj5 (outW β o F ω anch l op sG trG r' q))
+
+/-- **The EC gadgets restore the invariant with the decoded output** (ECRP), at a good or a bad
+location. -/
+theorem blockOK_decoded (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} {op : Op Q} (anch : Bool)
+    {sG : PSt (BQ P) (Site P)} {trG : Tr5 Q L} {r' : Site P → Bool}
     (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
-      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
-    Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-        (trEcs P anch o l r' trG op.supp) ∧
-      (Φ = ∅ → ∀ q ∈ op.supp, ∀ hk, ValidEC o anch ⟨(l, q), hk⟩ r' (trG.est q)) := by
-  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) anch l op.supp
+      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) {q : Q} (hq : q ∈ op.supp)
+    (hk : BitTower.IsLink (skel P) (l, q))
+    (hc : BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) ∉ badS hP Φ) :
+    BlockOK o Φ F (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
+      (trEcs P anch o l r' trG op.supp) (BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P)) q
+      (maj5 (outW β o F ω anch l op sG trG r' q)) := by
+  obtain ⟨-, -, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) anch l op.supp
     op.supp_nodup sG trG r' hr
-  refine ⟨⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_⟩, fun hΦ q hq hk => ?_⟩
-  · by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      have hn : nL Φ F j q = nE F ⟨(l, q), hk⟩ := by
-        rw [← hkc]
-        exact nL_eq hP hF _
-      have hb := budget hF hl op.supp_nodup (k := ⟨(l, q), hk⟩) rfl (hkc ▸ hjg)
-      obtain ⟨S1, S2, -⟩ := E4 q hq hk
-      rw [hn]
-      cases anch
-      · have h1 := (hword q hq).1 rfl
-        unfold Nin at h1
-        exact S2 rfl _ (by omega)
-      · rw [(hword q hq).2 rfl hk]
-        exact S1 (by omega)
-    · obtain ⟨g1, g2, g3⟩ := hloc q hq
-      obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-      have hc : cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-          (trEcs P anch o l r' trG op.supp) q = cw o sF tr q := by
-        unfold cw
-        rw [e1, e2, g1, g2]
-      rw [hc, g3]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2 q j hfu hjg
+  unfold BlockOK
+  rw [show nL Φ F _ q = nE F ⟨(l, q), hk⟩ from nL_eq hP hF ⟨(l, q), hk⟩]
+  exact (E4 q hq hk).1 (nE_le_two hF hc)
+
+/-- **The EC gadgets after a good gadget** (ECRP and ECCP), anchored if `anch`: the outgoing
+blocks have the new bits of `C`; without faults the records are valid. -/
+theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} {op : Op Q} (hl : l ∉ badS hP Φ)
+    (anch : Bool) {sC' : PSt Q L} {sG : PSt (BQ P) (Site P)} {trG : Tr5 Q L}
+    {r' : Site P → Bool} (hg : GadOK β o Φ F ω anch l op sC' sG trG r')
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
+      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) {q : Q} (hq : q ∈ op.supp)
+    (hk : BitTower.IsLink (skel P) (l, q)) :
+    (BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) ∉ badS hP Φ →
+      BlockOK o Φ F (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
+        (trEcs P anch o l r' trG op.supp) (BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P)) q
+        (sC'.v q)) ∧
+    (Φ = ∅ → ValidEC o anch ⟨(l, q), hk⟩ r' (trG.est q)) := by
+  obtain ⟨-, -, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) anch l op.supp
+    op.supp_nodup sG trG r' hr
+  refine ⟨fun hc => ?_, fun hΦ => ?_⟩
+  · cases anch
+    · unfold BlockOK
+      rw [show nL Φ F _ q = nE F ⟨(l, q), hk⟩ from nL_eq hP hF ⟨(l, q), hk⟩]
+      have hb := budget hF hl op.supp_nodup (k := ⟨(l, q), hk⟩) rfl hc
+      have h1 := (hg q hq).1 rfl
+      unfold Nin at h1
+      exact (E4 q hq hk).2.1 rfl _ (by omega)
+    · rw [(hg q hq).2 rfl hk]
+      exact blockOK_decoded hF true hr hq hk hc
   · have hF0 : F = 0 := funext fun s => hF s (by simp [hΦ])
     have h0 : nE F ⟨(l, q), hk⟩ = 0 := by
       rw [hF0]
       exact nE_zero _
-    obtain ⟨-, -, S3⟩ := E4 q hq hk
-    obtain ⟨hσ0, -⟩ := S3 h0
     have hσ : ∀ i < 9, eSyn P o ⟨(l, q), hk⟩ i r' + synW5 (trG.est q) =
-        synW5 (cw o sG trG q) := hσ0
+        synW5 (cw o sG trG q) := ((E4 q hq hk).2.2 h0).1
     refine ⟨fun i hi => by rw [hσ i hi, hσ 0 (by norm_num)], fun ha => ?_⟩
     rw [hσ 0 (by norm_num)]
-    have h1 := (hword q hq).1 ha
+    have h1 := (hg q hq).1 ha
     rw [nin_zero hΦ hF] at h1
     have hz := eq_zero_of_wt (cw o sG trG q + cst5 (sC'.v q)) (by omega)
     rw [eq_of_add_eq_zero5 hz, synW5_cst5]
-
-/-- **The end of one step at a bad location**: `C` is given the decoded output (`hval`), and the
-EC gadgets of the outgoing links restore the invariant (ECRP). -/
-theorem finish_bad (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)} {l : L}
-    {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) (anch : Bool) {sC sC' : PSt Q L}
-    {sF sG : PSt (BQ P) (Site P)} {tr trG : Tr5 Q L} {r' : Site P → Bool}
-    (hinv : Inv hP β o Φ F ((l, op) :: rest) sC sF tr)
-    (hloc : ∀ q, q ∉ op.supp → bw sG q = bw sF q ∧ trG.est q = tr.est q ∧ sC'.v q = sC.v q)
-    (hreg : ∀ l', β l' = false → sC'.r l' = trG.reg l')
-    (hval : ∀ q ∈ op.supp, BitTower.IsLink (skel P) (l, q) →
-      sC'.v q = maj5 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-        (trEcs P anch o l r' trG op.supp) q))
-    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
-      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
-    Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-      (trEcs P anch o l r' trG op.supp) := by
-  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) anch l op.supp
-    op.supp_nodup sG trG r' hr
-  refine ⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_⟩
-  by_cases hq : q ∈ op.supp
-  · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-    have hn : nL Φ F j q = nE F ⟨(l, q), hk⟩ := by
-      rw [← hkc]
-      exact nL_eq hP hF _
-    rw [hval q hq hk, hn]
-    exact (E4 q hq hk).1 (nE_le_two hF (hkc ▸ hjg))
-  · obtain ⟨g1, g2, g3⟩ := hloc q hq
-    obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-    have hc : cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-        (trEcs P anch o l r' trG op.supp) q = cw o sF tr q := by
-      unfold cw
-      rw [e1, e2, g1, g2]
-    rw [hc, g3]
-    have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-      simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-    exact hinv.2 q j hfu hjg
 
 omit [Fintype L] in
 /-- Without faults, the EC gadgets output the decoded word: anchored, the first line. -/
@@ -565,13 +447,6 @@ theorem trGad_reg_self (b o : Bool) (l : L) (r : Site P → Bool) (tr : Tr5 Q L)
 
 omit [Fintype L] in
 variable (β o F ω) in
-/-- The decoded word on the qubit `q` after the EC gadgets of the outgoing links of `l`. -/
-def outW (anch : Bool) (l : L) (op : Op Q) (sG : PSt (BQ P) (Site P)) (trG : Tr5 Q L)
-    (r' : Site P → Bool) (q : Q) : W5 :=
-  cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG) (trEcs P anch o l r' trG op.supp) q
-
-omit [Fintype L] in
-variable (β o F ω) in
 /-- **The logical bit given to `C` on a fresh block**: the decoded bit after the (anchored) EC
 gadget, the first line without one. -/
 def fbit (anch : Bool) (l : L) (op : Op Q) (sG : PSt (BQ P) (Site P)) (trG : Tr5 Q L)
@@ -579,30 +454,10 @@ def fbit (anch : Bool) (l : L) (op : Op Q) (sG : PSt (BQ P) (Site P)) (trG : Tr5
   if BitTower.IsLink (skel P) (l, q) then maj5 (outW β o F ω anch l op sG trG r' q)
   else cw o sG trG q 0
 
-variable (β o Φ F ω) in
-/-- What the gadget of a good location does (the hypotheses of `finish_good`). -/
-def GadOK (anch : Bool) (l : L) (op : Op Q) (sC sC' : PSt Q L) (sF sG : PSt (BQ P) (Site P))
-    (tr trG : Tr5 Q L) (r' : Site P → Bool) : Prop :=
-  (∀ q, q ∉ op.supp → bw sG q = bw sF q ∧ trG.est q = tr.est q ∧ sC'.v q = sC.v q) ∧
-  (∀ l', β l' = false → sC'.r l' = trG.reg l') ∧
-  (∀ q ∈ op.supp,
-    (anch = false → wt (cw o sG trG q + cst5 (sC'.v q)) ≤ Nin Φ F l op) ∧
-    (anch = true → BitTower.IsLink (skel P) (l, q) →
-      sC'.v q = maj5 (outW β o F ω anch l op sG trG r' q)))
-
 omit [Fintype L] in
-variable (o) in
-/-- The input of a location: what the invariant says about its qubits. -/
-def Input (Φ : Finset (Site P)) (F : Site P → PF) (l : L) (op : Op Q) (sC : PSt Q L)
-    (sF : PSt (BQ P) (Site P)) (tr : Tr5 Q L) : Prop :=
-  ∀ q ∈ op.supp, wt (cw o sF tr q + cst5 (sC.v q)) ≤ nL Φ F l q
-
-omit [Fintype L] in
-theorem input_zero (hΦ : Φ = ∅) {l : L} {op : Op Q} {sC : PSt Q L}
-    {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L} (hin : Input o Φ F l op sC sF tr) {q : Q}
-    (hq : q ∈ op.supp) : cw o sF tr q = cst5 (sC.v q) := by
-  have h := hin q hq
-  rw [hΦ, nL, cnt_empty] at h
+theorem blockOK_empty (hΦ : Φ = ∅) {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L} {l : L} {q : Q}
+    {x : Bool} (h : BlockOK o Φ F sF tr l q x) : cw o sF tr q = cst5 x := by
+  rw [BlockOK, hΦ, nL, cnt_empty] at h
   exact eq_of_add_eq_zero5 (eq_zero_of_wt _ (by omega))
 
 omit [Fintype L] in
@@ -618,9 +473,8 @@ theorem fresh_meas_step (a x : Bool) : a + (x + a) + (0 : PF).1.1 = x := by
   cases a <;> cases x <;> rfl
 
 omit [Fintype L] in
-theorem good_prep (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L}
-    {r' : Site P → Bool} (hreg0 : ∀ l', β l' = false → sC.r l' = tr.reg l')
-    (hF : ∀ s, s ∉ Φ → F s = 0) {l : L}
+theorem good_prep (q : Q) (sC : PSt Q L) {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L}
+    {r' : Site P → Bool} (hF : ∀ s, s ∉ Φ → F s = 0) {l : L}
     (hid : Φ = ∅ → BitTower.IsLink (skel P) (l, q) →
       maj5 (outW β o F ω (fresh (β l) (Op.prep q)) l (.prep q)
         (run (ftBasis P β o) (gadProg P l (.prep q)) F ω sF)
@@ -630,8 +484,8 @@ theorem good_prep (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q 
           (trGad P (β l) o l r' tr (.prep q)) q 0
       else maj5 (cw o (run (ftBasis P β o) (gadProg P l (.prep q)) F ω sF)
           (trGad P (β l) o l r' tr (.prep q)) q)) :
-    ∃ w, GadOK β o Φ F ω (fresh (β l) (.prep q)) l (.prep q) sC (step (β l) l (.prep q) 0 w sC)
-      sF (run (ftBasis P β o) (gadProg P l (.prep q)) F ω sF) tr
+    ∃ w, GadOK β o Φ F ω (fresh (β l) (.prep q)) l (.prep q) (step (β l) l (.prep q) 0 w sC)
+      (run (ftBasis P β o) (gadProg P l (.prep q)) F ω sF)
       (trGad P (β l) o l r' tr (.prep q)) r' ∧ (Φ = ∅ → w = phT P o ω l) := by
   obtain ⟨b, hb⟩ : ∃ b, β l = b := ⟨_, rfl⟩
   rw [hb] at hid ⊢
@@ -642,14 +496,9 @@ theorem good_prep (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q 
     unfold cw
     rw [hw]
     simp [trG, trGad]
-  have hloc : ∀ w, ∀ q', q' ∉ (Op.prep q).supp → bw sG q' = bw sF q' ∧ trG.est q' = tr.est q' ∧
-      (step b l (.prep q) 0 w sC).v q' = sC.v q' := fun w q' hq' =>
-    ⟨gad_bw_of_notMem l _ hq' sF, trGad_est_of_notMem _ _ _ _ _ hq', step_v_of_notMem hq'⟩
-  have hreg : ∀ w, ∀ l', β l' = false → (step b l (.prep q) 0 w sC).r l' = trG.reg l' :=
-    fun w l' hl' => hreg0 l' hl'
   cases b
-  · refine ⟨phT P o ω l, ⟨hloc _, hreg _, fun q' hq' => ⟨fun _ => ?_, fun h => absurd h
-      (by simp [fresh])⟩⟩, fun _ => rfl⟩
+  · refine ⟨phT P o ω l, fun q' hq' => ⟨fun _ => ?_, fun h => absurd h
+      (by simp [fresh])⟩, fun _ => rfl⟩
     simp only [Op.supp, List.mem_singleton] at hq'
     subst hq'
     have hv : (step false l (.prep q') 0 (phT P o ω l) sC).v q' = false := by
@@ -658,8 +507,8 @@ theorem good_prep (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q 
     rw [hv, hcw, show cst5 false = 0 from rfl, add_zero]
     simp only [Bool.false_eq_true, ↓reduceIte, zero_add]
     exact (wt_fX1 o l).trans gad_le_Nin
-  · refine ⟨fbit β o F ω true l (.prep q) sG trG r' q, ⟨hloc _, hreg _, fun q' hq' =>
-      ⟨fun h => absurd h (by simp [fresh]), fun _ hk => ?_⟩⟩, fun hΦ => ?_⟩
+  · refine ⟨fbit β o F ω true l (.prep q) sG trG r' q, fun q' hq' =>
+      ⟨fun h => absurd h (by simp [fresh]), fun _ hk => ?_⟩, fun hΦ => ?_⟩
     · simp only [Op.supp, List.mem_singleton] at hq'
       subst hq'
       simp [step, fbit, hk, fresh]
@@ -678,11 +527,11 @@ theorem cnot_Nin {l : L} {a c : Q} (h : a ≠ c) :
 
 omit [Fintype L] in
 theorem good_cnot {l : L} (a c : Q) (h : a ≠ c) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)}
-    {tr : Tr5 Q L} {r' : Site P → Bool} (hreg0 : ∀ l', β l' = false → sC.r l' = tr.reg l')
-    (hin : Input o Φ F l (.cnot a c h) sC sF tr) :
-    GadOK β o Φ F ω (fresh (β l) (.cnot a c h)) l (.cnot a c h) sC
-      (step (β l) l (.cnot a c h) 0 (phT P o ω l) sC) sF
-      (run (ftBasis P β o) (gadProg P l (.cnot a c h)) F ω sF) tr
+    {tr : Tr5 Q L} {r' : Site P → Bool}
+    (hin : ∀ q ∈ (Op.cnot a c h).supp, BlockOK o Φ F sF tr l q (sC.v q)) :
+    GadOK β o Φ F ω (fresh (β l) (.cnot a c h)) l (.cnot a c h)
+      (step (β l) l (.cnot a c h) 0 (phT P o ω l) sC)
+      (run (ftBasis P β o) (gadProg P l (.cnot a c h)) F ω sF)
       (trGad P (β l) o l r' tr (.cnot a c h)) r' := by
   obtain ⟨b, hb⟩ : ∃ b, β l = b := ⟨_, rfl⟩
   rw [hb]
@@ -691,6 +540,7 @@ theorem good_cnot {l : L} (a c : Q) (h : a ≠ c) {sC : PSt Q L} {sF : PSt (BQ P
   set sG := run (ftBasis P β o) (gadProg P l (.cnot a c h)) F ω sF
   have ina := hin a (by simp [Op.supp])
   have inc := hin c (by simp [Op.supp])
+  unfold BlockOK at ina inc
   set Da := cw o sF tr a + cst5 (sC.v a)
   set Dc := cw o sF tr c + cst5 (sC.v c)
   have hca : cw o sG (trGad P b o l r' tr (.cnot a c h)) a +
@@ -706,9 +556,7 @@ theorem good_cnot {l : L} (a c : Q) (h : a ≠ c) {sC : PSt Q L} {sF : PSt (BQ P
     rw [wc]
     cases b <;> simp [trGad, step, Ne.symm h, lp_add, cst5_add] <;> abel
   have hN := cnot_Nin (Φ := Φ) (F := F) (l := l) h
-  refine ⟨fun q hq => ⟨gad_bw_of_notMem l _ hq sF, trGad_est_of_notMem _ _ _ _ _ hq,
-    step_v_of_notMem hq⟩, fun l' hl' => by cases b <;> exact hreg0 l' hl', fun q hq =>
-    ⟨fun _ => ?_, fun hf => absurd hf (by simp [fresh])⟩⟩
+  refine fun q hq => ⟨fun _ => ?_, fun hf => absurd hf (by simp [fresh])⟩
   have g1 := wt_fX1 (F := F) o l
   have g2 := wt_fX2 (F := F) o l
   simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -722,19 +570,16 @@ theorem good_cnot {l : L} (a c : Q) (h : a ≠ c) {sC : PSt Q L} {sF : PSt (BQ P
 
 omit [Fintype L] in
 theorem good_wait {l : L} (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L}
-    {r' : Site P → Bool} (hreg0 : ∀ l', β l' = false → sC.r l' = tr.reg l')
-    (hin : Input o Φ F l (.wait q) sC sF tr) :
-    GadOK β o Φ F ω (fresh (β l) (.wait q)) l (.wait q) sC
-      (step (β l) l (.wait q) 0 (phT P o ω l) sC) sF
-      (run (ftBasis P β o) (gadProg P l (.wait q)) F ω sF) tr
+    {r' : Site P → Bool} (hin : ∀ q' ∈ (Op.wait q).supp, BlockOK o Φ F sF tr l q' (sC.v q')) :
+    GadOK β o Φ F ω (fresh (β l) (.wait q)) l (.wait q)
+      (step (β l) l (.wait q) 0 (phT P o ω l) sC)
+      (run (ftBasis P β o) (gadProg P l (.wait q)) F ω sF)
       (trGad P (β l) o l r' tr (.wait q)) r' := by
   obtain ⟨b, hb⟩ : ∃ b, β l = b := ⟨_, rfl⟩
   rw [hb]
   have hw := gad_wait (βf := ftBasis P β o) (F := F) (ω := ω) (l := l) (b := b) (fun _ => hb)
     q sF
-  refine ⟨fun q' hq' => ⟨gad_bw_of_notMem l _ hq' sF, trGad_est_of_notMem _ _ _ _ _ hq',
-    step_v_of_notMem hq'⟩, fun l' hl' => hreg0 l' hl', fun q' hq' =>
-    ⟨fun _ => ?_, fun hf => absurd hf (by simp [fresh])⟩⟩
+  refine fun q' hq' => ⟨fun _ => ?_, fun hf => absurd hf (by simp [fresh])⟩
   simp only [Op.supp, List.mem_singleton] at hq'
   subst hq'
   have e : cw o (run (ftBasis P β o) (gadProg P l (.wait q')) F ω sF)
@@ -746,6 +591,7 @@ theorem good_wait {l : L} (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr 
     abel
   rw [e]
   have h1 := hin q' (by simp [Op.supp])
+  unfold BlockOK at h1
   have h2 := lead_le_Nin (Φ := Φ) (F := F) (l := l) (op := .wait q') (q := q') (by simp [Op.supp])
   have h3 := wt_fX1 (F := F) o l
   have h4 := gad_le_Nin (Φ := Φ) (F := F) (l := l) (op := .wait q')
@@ -755,7 +601,7 @@ theorem good_wait {l : L} (q : Q) {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr 
 
 theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ) (q : Q)
     {sC : PSt Q L} {sF : PSt (BQ P) (Site P)} {tr : Tr5 Q L} {r' : Site P → Bool}
-    (hreg0 : ∀ l', β l' = false → sC.r l' = tr.reg l') (hin : Input o Φ F l (.meas q) sC sF tr)
+    (hin : ∀ q' ∈ (Op.meas q).supp, BlockOK o Φ F sF tr l q' (sC.v q'))
     (hrG : ∀ p, r' (gs P l p) =
       (run (ftBasis P β o) (gadProg P l (.meas q)) F ω sF).r (gs P l p))
     (hid : Φ = ∅ → BitTower.IsLink (skel P) (l, q) →
@@ -767,9 +613,10 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
           (trGad P (β l) o l r' tr (.meas q)) q 0
       else maj5 (cw o (run (ftBasis P β o) (gadProg P l (.meas q)) F ω sF)
           (trGad P (β l) o l r' tr (.meas q)) q)) :
-    ∃ w, GadOK β o Φ F ω (fresh (β l) (.meas q)) l (.meas q) sC (step (β l) l (.meas q) 0 w sC)
-      sF (run (ftBasis P β o) (gadProg P l (.meas q)) F ω sF) tr
+    ∃ w, GadOK β o Φ F ω (fresh (β l) (.meas q)) l (.meas q) (step (β l) l (.meas q) 0 w sC)
+      (run (ftBasis P β o) (gadProg P l (.meas q)) F ω sF)
       (trGad P (β l) o l r' tr (.meas q)) r' ∧
+      (β l = false → (trGad P (β l) o l r' tr (.meas q)).reg l = sC.v q) ∧
       (Φ = ∅ → w = phT P o ω l ∧ ValidGad o (β l) l r' tr (.meas q)) := by
   obtain ⟨b, hb⟩ : ∃ b, β l = b := ⟨_, rfl⟩
   rw [hb] at hid ⊢
@@ -777,11 +624,8 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
     (fun _ => hb) q sF
   set sG := run (ftBasis P β o) (gadProg P l (.meas q)) F ω sF
   have inq := hin q (by simp [Op.supp])
+  unfold BlockOK at inq
   have hNq : nL Φ F l q + nG F l = Nin Φ F l (.meas q) := by simp [Nin, Op.supp]
-  have hloc : ∀ w, ∀ q', q' ∉ (Op.meas q).supp → bw sG q' = bw sF q' ∧
-      (trGad P b o l r' tr (.meas q)).est q' = tr.est q' ∧
-      (step b l (.meas q) 0 w sC).v q' = sC.v q' := fun w q' hq' =>
-    ⟨gad_bw_of_notMem l _ hq' sF, trGad_est_of_notMem _ _ _ _ _ hq', step_v_of_notMem hq'⟩
   have g1 := wt_fX1 (F := F) o l
   cases b
   · -- a `Z` measurement: the decoded record is the bit of the data
@@ -800,14 +644,8 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
         abel
       rw [e]
       exact (wt_add_le _ _).trans (by have := wt_fR (F := F) o l; omega)
-    refine ⟨phT P o ω l, ⟨hloc _, fun l' hl' => ?_, fun q' hq' => ⟨fun _ => ?_,
-      fun hf => absurd hf (by simp [fresh])⟩⟩, fun hΦ => ⟨rfl, fun q' hq' _ => ?_⟩⟩
-    · by_cases hll : l' = l
-      · subst hll
-        rw [hreg]
-        simp [step]
-      · rw [trGad_reg_ne _ _ _ _ _ _ hll, ← hreg0 l' hl']
-        simp [step, hll]
+    refine ⟨phT P o ω l, fun q' hq' => ⟨fun _ => ?_, fun hf => absurd hf (by simp [fresh])⟩,
+      fun _ => hreg, fun hΦ => ⟨rfl, fun q' hq' _ => ?_⟩⟩
     · simp only [Op.supp, List.mem_singleton] at hq'
       subst hq'
       have e : cw o sG (trGad P false o l r' tr (.meas q')) q' +
@@ -823,15 +661,13 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
       have hF0 : ∀ s, F s = 0 := fun s => hF s (by simp [hΦ])
       refine ⟨sC.v q, ?_⟩
       rw [hmr, fR_eq_zero hF0, lp_zero, add_zero]
-      exact input_zero hΦ hin (by simp [Op.supp])
+      exact blockOK_empty hΦ (hin q (by simp [Op.supp]))
   · -- an `X` measurement: the data receives a fresh logical bit
     set trG := trGad P true o l r' tr (.meas q)
     have htr : trG = tr := rfl
-    refine ⟨fbit β o F ω true l (.meas q) sG trG r' q + sC.v q, ⟨hloc _, fun l' hl' => ?_,
-      fun q' hq' => ⟨fun h => absurd h (by simp [fresh]), fun _ hk => ?_⟩⟩,
-      fun hΦ => ⟨?_, fun _ _ h => absurd h (by simp)⟩⟩
-    · rw [htr, ← hreg0 l' hl']
-      rfl
+    refine ⟨fbit β o F ω true l (.meas q) sG trG r' q + sC.v q,
+      fun q' hq' => ⟨fun h => absurd h (by simp [fresh]), fun _ hk => ?_⟩,
+      fun h => absurd h (by simp), fun hΦ => ⟨?_, fun _ _ h => absurd h (by simp)⟩⟩
     · simp only [Op.supp, List.mem_singleton] at hq'
       subst hq'
       simp only [step, ↓reduceIte, Function.update_self]
@@ -839,7 +675,7 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
       simp [fbit, hk, fresh]
     · have hF0 : ∀ s, F s = 0 := fun s => hF s (by simp [hΦ])
       have hcw : cw o sG trG q 0 = sC.v q + phT P o ω l := by
-        have hx := input_zero (q := q) hΦ hin (by simp [Op.supp])
+        have hx := blockOK_empty hΦ (hin q (by simp [Op.supp]))
         unfold cw at hx ⊢
         rw [hd, htr]
         simp only [↓reduceIte, fX1_eq_zero hF0, add_zero, lp_add]
@@ -903,63 +739,53 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
     refine hrB _ ?_
     rw [blockProg_fst, List.mem_append]
     exact Or.inr (mem_ecsOf_of hk hq e)
-  obtain ⟨-, -, E3, -⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) (fresh (β l) op) l op.supp
+  obtain ⟨E1, E2, E3, -⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) (fresh (β l) op) l op.supp
     op.supp_nodup sG trG r' hr
   have hrG : ∀ p, r' (gs P l p) = sG.r (gs P l p) := by
     intro p
     rw [hrB _ (mem_block_gs (l, op) p)]
     exact E3 _ fun k e _ _ => (DagExRec.Site.ec_ne_gad _ _ _ _).symm
-  have hreg0 := hinv.1
-  by_cases hl : l ∈ badS hP Φ
-  · -- a bad location: `C` gets the decoded outputs as its fault
-    obtain ⟨f, hf1, hf2⟩ := exists_fault (β l) l op (phT P o ω l) sC
-      (fun q => maj5 (outW β o F ω (fresh (β l) op) l op sG trG r' q)) (trG.reg l)
-    refine ⟨f, phT P o ω l, fun h => absurd hl h, fun hΦ => ?_, ?_⟩
-    · subst hΦ
-      rw [badS_empty] at hl
-      exact absurd hl (Finset.notMem_empty l)
-    refine finish_bad hF hpre (fresh (β l) op) hinv (fun q hq => ⟨gad_bw_of_notMem l op hq sF,
-      trGad_est_of_notMem _ _ _ _ _ hq, step_v_of_notMem hq⟩) (fun l' hl' => ?_)
-      (fun q hq _ => hf1 q hq) hr
-    by_cases hll : l' = l
-    · subst hll
-      by_cases hm : ∃ q, op = .meas q ∧ β l' = false
-      · obtain ⟨q, hq, hb⟩ := hm
-        exact hf2 q hq hb
-      · have hm' : ∀ q, op = .meas q → β l' = true := fun q hq => by
-          by_contra hb
-          exact hm ⟨q, hq, by simpa using hb⟩
-        rw [step_r_self _ _ _ _ _ _ hm', trGad_reg_self _ _ _ _ _ _ hm', hreg0 l' hl']
-    · rw [step_r_of_ne hll, trGad_reg_ne _ _ _ _ _ _ hll, hreg0 l' hl']
+  refine WireInv.step hinv hP hpre
+    (X := fun w => Φ = ∅ → w = phT P o ω l ∧ ValidBlock β o (l, op) r' tr)
+    (fun q hq j x h => ?_) (fun l' h => by rw [E2, trGad_reg_ne _ _ _ _ _ _ h])
+    (fun h => by rw [E2, trGad_reg_self _ _ _ _ _ _ h]) (fun hl => ?_) fun hl hin => ?_
+  · unfold BlockOK cw at h ⊢
+    rwa [(E1 q (Or.inl hq)).1, (E1 q (Or.inl hq)).2, gad_bw_of_notMem l op hq sF,
+      trGad_est_of_notMem _ _ _ _ _ hq]
+  · -- a bad location: the EC gadgets give the outgoing blocks some bits
+    refine ⟨⟨phT P o ω l, fun hΦ => ?_⟩, fun q => maj5 (outW β o F ω (fresh (β l) op) l op sG trG
+      r' q), fun q hq hk hc => blockOK_decoded hF _ hr hq hk hc⟩
+    subst hΦ
+    rw [badS_empty] at hl
+    exact absurd hl (Finset.notMem_empty l)
   · -- a good location: `C` is ideal
-    have hin : Input o Φ F l op sC sF tr := fun q hq => by
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
-      exact hinv.2 q l hfu hl
     have hid : Φ = ∅ → ∀ q ∈ op.supp, BitTower.IsLink (skel P) (l, q) →
         maj5 (outW β o F ω (fresh (β l) op) l op sG trG r' q) =
           if fresh (β l) op then cw o sG trG q 0 else maj5 (cw o sG trG q) :=
       fun hΦ q hq hk => ideal_out hF hΦ (fresh (β l) op) l op hr hq hk
-    have fin := fun {sC' : PSt Q L}
-        (hg : GadOK β o Φ F ω (fresh (β l) op) l op sC sC' sF sG tr trG r') =>
-      finish_good (ω := ω) hF hpre hl (fresh (β l) op) hinv hg.1 hg.2.1 hg.2.2 hr
+    suffices h : ∃ w, GadOK β o Φ F ω (fresh (β l) op) l op (step (β l) l op 0 w sC) sG trG r' ∧
+        (∀ q, op = .meas q → β l = false → trG.reg l = sC.v q) ∧
+        (Φ = ∅ → w = phT P o ω l ∧ ValidGad o (β l) l r' tr op) by
+      obtain ⟨w, hg, hm, hv⟩ := h
+      exact ⟨w, fun hΦ => ⟨(hv hΦ).1, (hv hΦ).2, fun q hq hk =>
+          (finish_good (ω := ω) hF hl _ hg hr hq hk).2 hΦ⟩,
+        fun q hq hb => by rw [E2, hm q hq hb],
+        fun q hq hk hc => (finish_good (ω := ω) hF hl _ hg hr hq hk).1 hc⟩
     cases op with
     | prep q =>
-      obtain ⟨w, hg, hw⟩ := good_prep (o := o) (Φ := Φ) (ω := ω) (r' := r') q hreg0 hF
+      obtain ⟨w, hg, hw⟩ := good_prep (o := o) (Φ := Φ) (ω := ω) (r' := r') q sC hF
         fun hΦ hk => hid hΦ q (by simp [Op.supp]) hk
-      obtain ⟨h1, h2⟩ := fin hg
-      exact ⟨0, w, fun _ => rfl, fun hΦ => ⟨hw hΦ, fun _ h => (by cases h), h2 hΦ⟩, h1⟩
+      exact ⟨w, hg, fun _ h => (by cases h), fun hΦ => ⟨hw hΦ, fun _ h => by cases h⟩⟩
     | cnot a c h =>
-      obtain ⟨h1, h2⟩ := fin (good_cnot (o := o) (ω := ω) (r' := r') a c h hreg0 hin)
-      exact ⟨0, phT P o ω l, fun _ => rfl, fun hΦ => ⟨rfl, fun _ h => (by cases h), h2 hΦ⟩, h1⟩
+      exact ⟨_, good_cnot (ω := ω) (r' := r') a c h hin, fun _ h => (by cases h),
+        fun _ => ⟨rfl, fun _ h => by cases h⟩⟩
     | meas q =>
-      obtain ⟨w, hg, hw⟩ := good_meas (o := o) hF hl q hreg0 hin hrG
+      obtain ⟨w, hg, hm, hw⟩ := good_meas (o := o) hF hl q hin hrG
         fun hΦ hk => hid hΦ q (by simp [Op.supp]) hk
-      obtain ⟨h1, h2⟩ := fin hg
-      exact ⟨0, w, fun _ => rfl, fun hΦ => ⟨(hw hΦ).1, (hw hΦ).2, h2 hΦ⟩, h1⟩
+      exact ⟨w, hg, fun _ h => (by cases h; exact hm), hw⟩
     | wait q =>
-      obtain ⟨h1, h2⟩ := fin (good_wait (o := o) (ω := ω) (r' := r') q hreg0 hin)
-      exact ⟨0, phT P o ω l, fun _ => rfl, fun hΦ => ⟨rfl, fun _ h => (by cases h), h2 hΦ⟩, h1⟩
+      exact ⟨_, good_wait (ω := ω) (r' := r') q hin, fun _ h => (by cases h),
+        fun _ => ⟨rfl, fun _ h => by cases h⟩⟩
 
 end Step
 
@@ -1090,20 +916,9 @@ although the anchored EC gadgets move the frames of the ideal run. -/
 theorem track_add (φ ρ : Site P → Bool)
     (hv : AllV (fun C x => ValidBlock β o x ρ C) (trStep P β o ρ) P ⟨0, 0⟩) :
     (track P β o (φ + ρ)).reg = (track P β o φ).reg + (track P β o ρ).reg := by
-  have key : ∀ (xs : List (L × Op Q)) {A B C : Tr5 Q L}, TrRel A B C →
-      AllV (fun C x => ValidBlock β o x ρ C) (trStep P β o ρ) xs C →
-      TrRel (xs.foldl (trStep P β o (φ + ρ)) A) (xs.foldl (trStep P β o φ) B)
-        (xs.foldl (trStep P β o ρ) C) := by
-    intro xs
-    induction xs with
-    | nil => exact fun h _ => h
-    | cons x xs ih =>
-      intro A B C hr hx
-      simp only [List.foldl_cons]
-      obtain ⟨⟨hg, he⟩, hrest⟩ := hx
-      exact ih (trEcs_rel _ x.1 φ ρ x.2.supp x.2.supp_nodup he (trGad_rel _ _ _ φ ρ hg hr))
-        hrest
-  exact (key P ⟨by funext q; simp, by funext l; simp⟩ hv).2
+  exact (AllV.foldl_rel (R := TrRel) (fun x _ _ _ hr hx => trEcs_rel _ x.1 φ ρ x.2.supp
+    x.2.supp_nodup hx.2 (trGad_rel _ _ _ φ ρ hx.1 hr))
+    ⟨by funext q; simp, by funext l; simp⟩ hv).2
 
 /-- The decoder of the X picture reads only the records of the `Z` measurements of `FT(C)`. -/
 theorem track_congr {r r' : Site P → Bool} (h : ∀ s, ftBasis P β o s = false → r s = r' s) :
@@ -1139,20 +954,60 @@ section Pic
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L × Op Q)}
 
-theorem inv_init (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) (Φ : Finset (Site P))
-    (F : Site P → PF) : Inv hP β o Φ F P 0 0 ⟨0, 0⟩ := by
+/-- The data block `q` of a word of the qubits of `FT(C)`. -/
+def blkW {D : Type} (X : (Q × Pos) ⊕ D → Bool) (q : Q) : Pos → Bool := fun p => X (.inl (q, p))
+
+/-- **An encoded initial point in one picture** (orientation `o`): the line parities of every
+data block `q` are all `s q`. -/
+def EncP {D : Type} (o : Bool) (s : Q → Bool) (X : (Q × Pos) ⊕ D → Bool) : Prop :=
+  ∀ q, lp o (blkW X q) = cst5 (s q)
+
+theorem inv_initE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) (Φ : Finset (Site P))
+    (F : Site P → PF) {s : Q → Bool} {X : BQ P → Bool} (hX : EncP o s X) :
+    Inv hP β o Φ F P ⟨s, 0⟩ ⟨X, 0⟩ ⟨0, 0⟩ := by
   refine ⟨fun _ _ => rfl, fun q j _ _ => ?_⟩
-  have h0 : cw o (0 : PSt (BQ P) (Site P)) (⟨0, 0⟩ : Tr5 Q L) q + cst5 ((0 : PSt Q L).v q) = 0 := by
+  have h0 : cw o (⟨X, 0⟩ : PSt (BQ P) (Site P)) (⟨0, 0⟩ : Tr5 Q L) q +
+      cst5 ((⟨s, 0⟩ : PSt Q L).v q) = 0 := by
     unfold cw
-    rw [show bw (0 : PSt (BQ P) (Site P)) q = 0 from rfl, lp_zero]
-    rfl
-  rw [h0, wt_zero]
+    have : lp o (bw (⟨X, 0⟩ : PSt (BQ P) (Site P)) q) = cst5 (s q) := hX q
+    rw [this]
+    funext k
+    simp only [Pi.add_apply, Pi.zero_apply, add_zero]
+    cases cst5 (s q) k <;> rfl
+  rw [BlockOK, h0, wt_zero]
   exact Nat.zero_le _
+
+omit [DecidableEq Q] in
+theorem encP_zero {D : Type} (o : Bool) : EncP (D := D) o (0 : Q → Bool) 0 :=
+  fun _ => lp_zero o
+
+theorem inv_init (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) (Φ : Finset (Site P))
+    (F : Site P → PF) : Inv hP β o Φ F P 0 0 ⟨0, 0⟩ :=
+  inv_initE hP β o Φ F (encP_zero o)
 
 omit [Fintype L] in
 theorem blk_disj (x y : L × Op Q) (hne : x.1 ≠ y.1) (s : Site P)
     (hs : s ∈ (blockProg P x).map Prod.fst) : s ∉ (blockProg P y).map Prod.fst :=
   fun hs' => hne ((owner_of_mem_block hs).symm.trans (owner_of_mem_block hs'))
+
+/-- **Lemma 14.5 along the circuit from an encoded initial point** (X picture, `t = 2`). -/
+theorem exists_runE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool)
+    {Φ : Finset (Site P)} {F : Site P → PF} (ω : Site P → Bool) (hF : ∀ s, s ∉ Φ → F s = 0)
+    {s : Q → Bool} {X : BQ P → Bool} (hX : EncP o s X) :
+    ∃ (G : L → PF) (τ : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
+      (∀ l, β l = false → (run β P G τ ⟨s, 0⟩).r l =
+        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l) ∧
+      (Φ = ∅ → (∀ x ∈ P, τ x.1 = phT P o ω x.1) ∧
+        AllV (fun C x => ValidBlock β o x (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r C)
+          (trStep P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r) P ⟨0, 0⟩) := by
+  set r' := (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r
+  exact exists_run_gen hP β (blockProg P) (ftBasis P β o) F ω
+    (fun _ => True) r' (Inv hP β o Φ F)
+    (trStep P β o r') (badS hP Φ) (phT P o ω) (fun C x => ValidBlock β o x r' C) (Φ = ∅)
+    (fun sC tr => ∀ l, β l = false → sC.r l = tr.reg l)
+    (fun hpre hinv hrB => inv_step hF hpre hinv fun s hs => hrB s hs trivial)
+    (fun _ _ _ hinv => hinv.1) (fun x y _ _ hne s hs => blk_disj x y hne s hs) P [] rfl
+    ⟨s, 0⟩ ⟨X, 0⟩ ⟨0, 0⟩ (inv_initE hP β o Φ F hX) (fun _ _ => rfl)
 
 /-- **Lemma 14.5 along the circuit** (X picture, `t = 2`): the run of `C` with faults at bad
 locations only (and the tape `τ`) has the decoded record of `FT(C)` as its record; without faults
@@ -1164,14 +1019,8 @@ theorem exists_run (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool)
         (track P β o (run (ftBasis P β o) (ftProg P) F ω 0).r).reg l) ∧
       (Φ = ∅ → (∀ x ∈ P, τ x.1 = phT P o ω x.1) ∧
         AllV (fun C x => ValidBlock β o x (run (ftBasis P β o) (ftProg P) F ω 0).r C)
-          (trStep P β o (run (ftBasis P β o) (ftProg P) F ω 0).r) P ⟨0, 0⟩) := by
-  set r' := (run (ftBasis P β o) (ftProg P) F ω 0).r
-  exact exists_run_gen hP β (blockProg P) (ftBasis P β o) F ω r' (Inv hP β o Φ F)
-    (trStep P β o r') (badS hP Φ) (phT P o ω) (fun C x => ValidBlock β o x r' C) (Φ = ∅)
-    (fun sC tr => ∀ l, β l = false → sC.r l = tr.reg l)
-    (fun hpre hinv hrB => inv_step hF hpre hinv hrB)
-    (fun _ _ _ hinv => hinv.1) (fun x y _ _ hne s hs => blk_disj x y hne s hs) P [] rfl 0 0
-    ⟨0, 0⟩ (inv_init hP β o Φ F) (fun _ => rfl)
+          (trStep P β o (run (ftBasis P β o) (ftProg P) F ω 0).r) P ⟨0, 0⟩) :=
+  exists_runE hP β o ω hF (encP_zero o)
 
 omit [Fintype L] in
 variable (P) in
@@ -1189,6 +1038,25 @@ def phHom (o : Bool) : (Site P → Bool) →+ (L → Bool) where
     rw [show ωG (a + b) l = ωG a l + ωG b l from rfl, lp_add]
     rfl
 
+/-- **Lemma 14.5 and the frame decomposition in one picture, from every encoded initial point**:
+the decoded record of `FT(C)` from `X` (X picture), for the faults `F` confined to `Φ` and every
+tape `ω`, is the record of `C` from `s` with faults `G` at the bad locations and the tape
+`phHom ω + h`, where `G` and `h` depend on the faults only. -/
+theorem sim_picE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ : Finset (Site P)}
+    {F : Site P → PF} (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ (G : L → PF) (h : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
+      ∀ (s : Q → Bool) (X : BQ P → Bool), EncP o s X → ∀ (ω : Site P → Bool) (l : L),
+        β l = false →
+        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l =
+          (run β P G (phHom P o ω + h) ⟨s, 0⟩).r l := by
+  obtain ⟨G, τ0, hG, hrun0, -⟩ := exists_run hP β o 0 hF
+  refine ⟨G, τ0, hG, fun s X hX ω l hl => ?_⟩
+  obtain ⟨G0, τ1, hG0, hrun1, hid⟩ := exists_runE hP β o (Φ := ∅) (F := 0) ω
+    (fun _ _ => rfl) hX
+  exact decoded_r_eq (fun r => (track P β o r).reg) (hrun0 l hl) (hrun1 l hl)
+    (fun l => hG0 l (by rw [badS_empty]; exact Finset.notMem_empty l)) (hid rfl).1
+    (track_add _ _ (hid rfl).2)
+
 /-- **Lemma 14.5 and the frame decomposition in one picture**: the decoded record of `FT(C)` (X
 picture), for the faults `F` confined to `Φ` and every tape `ω`, is the record of `C` with faults
 `G` at the bad locations and the tape `phHom ω + h`, where `G` and `h` depend on the faults
@@ -1199,30 +1067,8 @@ theorem sim_pic (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ :
       ∀ (ω : Site P → Bool) (l : L), β l = false →
         (track P β o (run (ftBasis P β o) (ftProg P) F ω 0).r).reg l =
           (run β P G (phHom P o ω + h) 0).r l := by
-  obtain ⟨G, τ0, hG, hrun0, -⟩ := exists_run hP β o 0 hF
-  refine ⟨G, τ0, hG, fun ω l hl => ?_⟩
-  obtain ⟨G0, τ1, hG0, hrun1, hid⟩ := exists_run hP β o (Φ := ∅) (F := 0) ω fun _ _ => rfl
-  have hGz : ∀ l, G0 l = 0 := fun l => hG0 l (by rw [badS_empty]; exact Finset.notMem_empty l)
-  obtain ⟨hτ, hval⟩ := hid rfl
-  have hsplit : (run (ftBasis P β o) (ftProg P) F ω 0).r =
-      (run (ftBasis P β o) (ftProg P) F 0 0).r + (run (ftBasis P β o) (ftProg P) 0 ω 0).r := by
-    have := run_add (ftBasis P β o) (ftProg P) F 0 0 ω (0 : PSt (BQ P) (Site P)) 0
-    simp only [add_zero, zero_add, pst_zero_add_zero] at this
-    rw [this]
-    rfl
-  rw [hsplit, track_add _ _ hval, Pi.add_apply]
-  have e0 : (track P β o (run (ftBasis P β o) (ftProg P) F 0 0).r).reg l =
-      (run β P G τ0 0).r l := (hrun0 l hl).symm
-  have e1 : (track P β o (run (ftBasis P β o) (ftProg P) 0 ω 0).r).reg l =
-      (run β P 0 (phHom P o ω) 0).r l :=
-    (hrun1 l hl).symm.trans (congrArg (fun s : PSt Q L => s.r l)
-      (run_congr (β := β) (β' := β) (P := P) (F := G0) (F' := 0) (ω := τ1) (ω' := phHom P o ω)
-        (fun x hx => ⟨rfl, hGz x.1, hτ x hx⟩) 0))
-  rw [e0, e1]
-  have := run_add β P G 0 τ0 (phHom P o ω) (0 : PSt Q L) 0
-  simp only [add_zero, pst_zero_add_zero] at this
-  rw [add_comm (phHom P o ω), this]
-  rfl
+  obtain ⟨G, h, hG, e⟩ := sim_picE hP β o hF
+  exact ⟨G, h, hG, e 0 0 (encP_zero o)⟩
 
 omit [Fintype L] in
 variable (P) in
@@ -1294,21 +1140,11 @@ theorem ft_outcome (o : Bool) (C : Circuit Out) (F : (ft o C).L → Fault)
     rfl
   have hx : (ft o C).xRun F ω = run (ftBasis C.prog C.basis o) (ftProg C.prog)
       (fun s => (F s).1) ω 0 := rfl
-  have tz : track C.prog (fun l => !C.basis l) (!o) ((ft o C).record F ω) =
-      track C.prog (fun l => !C.basis l) (!o) (run (ftBasis C.prog (fun l => !C.basis l) (!o))
-        (ftProg C.prog) (fun s => (F s).2) ω 0).r := by
-    refine track_congr fun s hs => ?_
-    have hb : (ft o C).basis s = true := by
-      rw [ftBasis_dual] at hs
-      have h2 : ftBasis C.prog C.basis o s = true := by simpa using hs
-      exact h2
-    simp only [Circuit.record, hb, ↓reduceIte, hz]
-  have tx : track C.prog C.basis o ((ft o C).record F ω) = track C.prog C.basis o
-      (run (ftBasis C.prog C.basis o) (ftProg C.prog) (fun s => (F s).1) ω 0).r := by
-    refine track_congr fun s hs => ?_
-    have hb : (ft o C).basis s = false := hs
-    simp only [Circuit.record, hb, Bool.false_eq_true, ↓reduceIte, hx]
-  rw [Circuit.outcome, ft_readout, tz, tx]
+  rw [Circuit.outcome, ft_readout, ← hx, ← hz]
+  exact C.readout_pictures (dX := fun r => (track C.prog C.basis o r).reg)
+    (dZ := fun r => (track C.prog (fun l => !C.basis l) (!o) r).reg)
+    (fun _ _ h => congrArg _ (track_congr h))
+    (fun _ _ h => congrArg _ (track_congr fun s hs => h s (by rwa [← hdual] at hs))) _ _
 
 /-- **Lemma 14.5 for CSS circuits and a distance-5 code** (both pictures, with the frame
 decomposition): for every fault path `Φ` of `FT(C)` and Pauli faults `F` confined to it, there
@@ -1319,27 +1155,13 @@ theorem exists_sim (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
     {F : (ft o C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : C.L → Fault, (∀ l, l ∉ badS C.nodup Φ → G l = 0) ∧ ∃ h : C.L → Bool,
       ∀ ω, (ft o C).outcome F ω = C.outcome G (piHom C.prog C.basis o ω + h) := by
-  obtain ⟨Gx, hx, cx, ex⟩ := sim_pic C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
-    fun s hs => by rw [hF s hs]; rfl
-  obtain ⟨Gz, hz, cz, ez⟩ := sim_pic C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
-    (F := fun s => (F s).2) fun s hs => by rw [hF s hs]; rfl
-  refine ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
-    fun l => if C.basis l then hx l else hz l, fun ω => ?_⟩
-  rw [ft_outcome]
-  unfold Circuit.outcome
-  congr 1
-  funext l
-  simp only [Circuit.record, Circuit.xRun, Circuit.zRun]
-  split_ifs with hb
-  · rw [ez ω l (by simp [hb])]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) 0
-    have : C.basis x.1 = false := by simpa using hx'
-    simp [piHom, this]
-  · rw [ex ω l (by simpa using hb)]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) 0
-    simp [piHom, hx']
+  simp only [ft_outcome]
+  exact Circuit.exists_sim_of_pictures C (πx := phHom C.prog o) (πz := phHom C.prog (!o))
+    (π := fun ω => piHom C.prog C.basis o ω) (fun ω l hl => by simp [piHom, hl])
+    (fun ω l hl => by simp [piHom, hl]) (sim_pic C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
+    fun s hs => by rw [hF s hs]; rfl)
+    (sim_pic C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
+    (F := fun s => (F s).2) fun s hs => by rw [hF s hs]; rfl)
 
 variable [Fintype Out] [DecidableEq Out]
 
@@ -1352,27 +1174,13 @@ noncomputable def levelReduction (o : Bool) (C : Circuit Out) :
   bad Φ := badS C.nodup Φ
   malignant j :=
     ((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j fun _ => false).powersetCard 3
-  sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.property
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.val)
-    have e : (ft o C).outcome F.val = fun ω : Site C.prog → Bool =>
-        C.outcome G (piHom C.prog C.basis o ω + h) := funext hout
-    rw [e]
-    exact (lawOf_comp_add (piHom C.prog C.basis o) (piHom_surjective C.basis o) h
-      (C.outcome G)).symm
+  sim {Φ} F := Circuit.exists_real_of_sim (π := piHom C.prog C.basis o) (piHom_surjective C.basis o)
+    (exists_sim o C (Φ := Φ) F.property)
   exists_disjoint_witness Φ := (wir C.nodup).exists_disjoint_witness_full (t := 2) Φ
 
 /-- Without faults, `FT(C)` has the ideal outcome distribution of `C`. -/
-theorem ideal_ft (o : Bool) (C : Circuit Out) : (noisy (ft o C)).ideal = (noisy C).ideal := by
-  obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := ∅) (F := 0) fun _ _ => rfl
-  have hbad : badS C.nodup (∅ : Finset (ft o C).L) = ∅ := badS_empty C.nodup
-  have hG0 : G = 0 := funext fun l => hG l (by rw [hbad]; exact Finset.notMem_empty l)
-  change lawOf ((ft o C).outcome 0) = lawOf (C.outcome 0)
-  have e : (ft o C).outcome 0 = fun ω : Site C.prog → Bool =>
-      C.outcome G (piHom C.prog C.basis o ω + h) := funext hout
-  rw [e, ← hG0]
-  exact lawOf_comp_add (piHom C.prog C.basis o) (piHom_surjective C.basis o) h (C.outcome G)
+theorem ideal_ft (o : Bool) (C : Circuit Out) : (noisy (ft o C)).ideal = (noisy C).ideal :=
+  (levelReduction o C).ideal_eq (badS_empty C.nodup) ⟨0, fun _ _ => rfl⟩
 
 end Circ
 

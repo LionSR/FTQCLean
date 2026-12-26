@@ -218,29 +218,29 @@ theorem ev_inr (h h' : Bool) (x : Bool × Fin 7) (a : Fault) :
   rw [ev, fun_single_inr, clean_zero, vw_zero]
 
 theorem ec_inl (h h' p c : Bool) (x : AL) (a : Fault) :
-    ec (Pi.single (h', .inl x) a) h p c = 0 := by
+    ecCpl (Pi.single (h', .inl x) a) h p c = 0 := by
   funext i
-  simp [ec, fpic_zero]
+  simp [ecCpl, fpic_zero]
 
 theorem em_inl (h h' p : Bool) (x : AL) (a : Fault) : em (Pi.single (h', .inl x) a) h p = 0 := by
   funext i
   simp [em, fpic_zero]
 
 theorem ec_inr (h h' p c m : Bool) (i : Fin 7) (a : Fault) :
-    ec (Pi.single (h', .inr (m, i)) a) h p c = if h' = h ∧ m = false then
+    ecCpl (Pi.single (h', .inr (m, i)) a) h p c = if h' = h ∧ m = false then
       sing i (if c then (fpic p a).1.2 else (fpic p a).1.1) else 0 := by
   funext j
   by_cases hh : h' = h ∧ m = false
   · obtain ⟨rfl, rfl⟩ := hh
     by_cases hj : j = i
     · subst hj
-      simp [ec, sing]
-    · simp [ec, sing, hj, fpic_zero]
+      simp [ecCpl, sing]
+    · simp [ecCpl, sing, hj, fpic_zero]
   · have : ((h, .inr (false, j)) : UE) ≠ (h', .inr (m, i)) := by
       rintro he
       simp only [Prod.mk.injEq, Sum.inr.injEq] at he
       exact hh ⟨he.1.symm, he.2.1.symm⟩
-    rw [ite_eq_right hh, ec, Pi.single_eq_of_ne this]
+    rw [ite_eq_right hh, ecCpl, Pi.single_eq_of_ne this]
     simp [fpic_zero]
 
 theorem em_inr (h h' p m : Bool) (i : Fin 7) (a : Fault) :

@@ -46,11 +46,13 @@ def faceBoundary (a : Site L → F2) : Edge L → F2
   | .inl (i, j) => a (i, j) + a (i, (finRotate L).symm j)
   | .inr (i, j) => a (i, j) + a (finRotate L i, j)
 
+/-- The coordinate of the next site of a cycle of length `L`. -/
 theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
   have := i.neZero
   rw [finRotate_apply]
   simp [Fin.val_add, Nat.add_mod_mod]
 
+/-- On a cycle of length at least two the next site is a different one. -/
 theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
   intro heq
   have h := congrArg Fin.val heq

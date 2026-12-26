@@ -33,13 +33,10 @@ composed into the magic-state gadgets of §17.3.4.
 
 With the logical `CNOT` of `LatticeSurgery.surfaceCode_latticeSurgeryCNOT`, built from
 `Z̄ Z̄`, `X̄ X̄` and single-patch `Z̄` measurements (all ideals of register operations,
-on code states) and `Universality.cliffordT_dense_specialUnitaryGroup`, the ideals of the
-operations of `universal_surgery_threshold` generate a universal gate set up to Pauli frames.
-
-## Scope
-
-Two-patch statements: the composition of the three-patch `CNOT` on a register, and the
-compilation of an arbitrary Clifford+T circuit into one register program, are not formalized.
+on code states) and `Universality.cliffordT_dense_specialUnitaryGroup`, these operations generate a
+universal gate set up to Pauli frames. The statements here are about two patches; circuits on a
+register of patches, with their threshold, are in `FTQCLean.FT.SurfaceUniversal.HadThreshold`
+(`SurfaceComputation.Src.surface_threshold_words_had`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.4 ("Hadamard and Lattice Surgery", "Magic State Injection", Protocol 17.7).

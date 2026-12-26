@@ -171,12 +171,10 @@ theorem le_distance_iff {Q : QCode (∀ i, X i)} {d : ℕ} :
     exact absurd (Nat.cast_le.mp (h ⟨E, hmem⟩)) (not_le.mpr hE)
   · exact fun h E ↦ Nat.cast_le.mpr (not_lt.mp fun hlt ↦ E.property (h E.val hlt))
 
-omit [∀ i, DecidableEq (X i)] in
 /-- On a code of dimension at most one every operator is detectable: every sesquilinear form
 on a line is a multiple of the inner product. -/
-theorem mem_detectable_of_finrank_le_one {Q : QCode (∀ i, X i)}
-    (hQ : Module.finrank ℂ Q ≤ 1) (E : Matrix (∀ i, X i) (∀ i, X i) ℂ) :
-    E ∈ detectable Q := by
+theorem mem_detectable_of_finrank_le_one {n : Type*} [Fintype n] {Q : QCode n}
+    (hQ : Module.finrank ℂ Q ≤ 1) (E : Matrix n n ℂ) : E ∈ detectable Q := by
   obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hQ
   refine mem_detectable_iff_diag.mpr
     ⟨(star v.val ⬝ᵥ (E *ᵥ v.val)) / (star v.val ⬝ᵥ v.val), fun ψ hψ ↦ ?_⟩

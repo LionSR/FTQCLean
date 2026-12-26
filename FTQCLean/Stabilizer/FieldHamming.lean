@@ -37,7 +37,7 @@ variable {K : Type*} [Field K] [Fintype K] [DecidableEq K] {ι : Type*} [Fintype
 `2t` lies in `V` and no nonzero vector of `V` has weight at most `2t`, then the vectors of weight
 at most `t` number at most `q ^ dim V`. -/
 theorem hamming_bound (V : Submodule K (Symp ι K)) {t : ℕ}
-    (hd : ∀ v ∈ dual V, weight v < 2 * t + 1 → v ∈ V)
+    (hd : DistGE V (2 * t + 1))
     (hnd : ∀ v ∈ V, weight v ≤ 2 * t → v = 0) :
     ∑ j ∈ range (t + 1), (Fintype.card ι).choose j * (Fintype.card K ^ 2 - 1) ^ j ≤
       Fintype.card K ^ finrank K V := by
@@ -96,7 +96,7 @@ theorem hamming_bound (S : FieldStabCode p F ι) (hS : S.IsTrue) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) (hnd : ∀ v ∈ S.hat, v ≠ 0 → 2 * t < Symp.weight v) :
     (∑ j ∈ range (t + 1), (Fintype.card ι).choose j * (Fintype.card F ^ 2 - 1) ^ j) *
       Fintype.card F ^ S.numLogicalF hS ≤ Fintype.card F ^ Fintype.card ι := by
-  have h := Symp.hamming_bound (S.hatF hS) ((distGE_iff_good S hS).1 hd) fun v hv hw => by
+  have h := Symp.hamming_bound (S.hatF hS) ((distGE_iff_hatF S hS).1 hd) fun v hv hw => by
     by_contra h0
     have := hnd v hv h0
     omega
@@ -118,7 +118,7 @@ theorem hamming_bound (S : EvenFieldStabCode F ι) (hS : S.IsTrue) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) (hnd : ∀ v ∈ S.hat, v ≠ 0 → 2 * t < Symp.weight v) :
     (∑ j ∈ range (t + 1), (Fintype.card ι).choose j * (Fintype.card F ^ 2 - 1) ^ j) *
       Fintype.card F ^ S.numLogicalF hS ≤ Fintype.card F ^ Fintype.card ι := by
-  have h := Symp.hamming_bound (S.hatF hS) ((distGE_iff_good S hS).1 hd) fun v hv hw => by
+  have h := Symp.hamming_bound (S.hatF hS) ((distGE_iff_hatF S hS).1 hd) fun v hv hw => by
     by_contra h0
     have := hnd v hv h0
     omega

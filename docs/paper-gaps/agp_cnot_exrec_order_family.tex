@@ -1,0 +1,75 @@
+\subsection{The order of the EC gadgets in the CNOT exRec of the 7-qubit threshold}
+\label{gap:agp-cnot-exrec-order}
+
+The book cites the threshold $2.7\times 10^{-5}$ of the concatenated
+7-qubit code from P. Aliferis, D. Gottesman and J. Preskill
+(arXiv:quant-ph/0504218, \S8.3, Theorem 3). That value comes from the
+$35\,235$ malignant pairs of their CNOT exRec, in which the target block
+runs its two EC gadgets in the order mirrored from the control block
+(their Fig.~11). Their Theorem 2 needs the largest count over the exRecs
+that occur in the simulated circuit.
+
+\paragraph{The sixteen configurations.}
+Each EC gadget couples its data block to the ancilla prepared in
+$|\bar 0\rangle$, the data being the target, and to the ancilla prepared
+in $|\bar +\rangle$, the data being the control, in one of two orders.
+The CNOT exRec has four EC gadgets, hence sixteen configurations. Their
+exact counts of malignant pairs are $35\,235$ for the mirrored one (the
+gadgets of the control block couple to $|\bar 0\rangle$ first, those of
+the target block to $|\bar +\rangle$ first), $36\,651$ when one trailing
+gadget is changed, $37\,029$ when one leading gadget is changed,
+$37\,689$ for the aligned one (every gadget couples to $|\bar 0\rangle$
+first), and up to $40\,143$ for the others. Only the mirrored
+configuration has fewer than $36\,651$.
+
+\paragraph{What $2.7\times 10^{-5}$ needs.}
+With eq.~(14.33) as used here (three attempts for each of the eight
+verified ancillas, all triples of the $575$ locations), an exRec with $K$
+malignant pairs reduces $q\mapsto cq^2$ for $q\le 1/c$ when
+$K+\binom{575}{3}/c+10^6/c\le c-400$. For $c=1/(2.7\times 10^{-5})
+\approx 37\,037$ this needs $K\le 35\,759$, and $K\le 36\,637$ even
+without the cubic and rejection terms. So every CNOT exRec at every level
+of the tower would have to be the mirrored one; with $K=35\,235$ the same
+computation gives $1/36\,526\approx 2.74\times 10^{-5}$.
+
+\paragraph{Why no tower has it.}
+The trailing EC gadget of one location is the leading EC gadget of the
+next location on the same block, so its order is one choice. In the
+mirrored configuration a block's EC gadgets couple to $|\bar 0\rangle$
+first next to a CNOT of which it is the control, and to $|\bar +\rangle$
+first next to one of which it is the target. A qubit between two CNOT
+locations must therefore have the same role in both. Every EC gadget
+breaks this: each data qubit is the target of its coupling to
+$|\bar 0\rangle$ and, at its next location, the control of its coupling
+to $|\bar +\rangle$, or the same in the other order. CNOTs alone cannot
+avoid it, since the $Z$ syndrome needs the data as target and the $X$
+syndrome needs it as control. Every level of the tower above level $0$
+contains EC gadgets, so in its simulation one of the two coupling exRecs
+of each data qubit is not mirrored.
+
+\paragraph{The ways around it fail.}
+(a) A rest on the data qubit between its two couplings separates them,
+but the rest is a location of the EC gadget and so of every exRec one
+level down. With seven such rests in each of its four EC gadgets the
+mirrored CNOT exRec has $603$ locations and $38\,905$ malignant pairs,
+more than the aligned $37\,689$; more rests are needed elsewhere (between
+the gadget of a CNOT and its trailing EC gadget, and between the encoder
+and the verification of an ancilla), and a rest only adds pairs.
+(b) A second EC round in the other order on the same link separates them
+as well, but the two EC gadgets then form an exRec of the identity, with
+$10\,192$ malignant pairs, that has no location one level down; its
+failures must be charged to a neighbouring location, whose count then
+exceeds $45\,000$.
+(c) Orders depending on the position of the gadget leave on each such
+link a coupling exRec that is not mirrored, with at least $36\,651$
+pairs, which gives at most $1/37\,909\approx 2.64\times 10^{-5}$.
+
+\paragraph{The formalization.}
+The formalization runs every EC gadget in one order. Every CNOT exRec is
+then the aligned one, and the rate formula gives the threshold
+$1/38\,925\approx 2.57\times 10^{-5}$ for the whole family of CSS
+circuits. The value $2.7\times 10^{-5}$ is the value of the same
+computation for a single mirrored exRec, which no tower of simulations
+by AGP's gadgets has at every CNOT; it is not formalized. Orders
+depending on the position, which would give at most
+$2.64\times 10^{-5}$, are not formalized either.

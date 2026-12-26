@@ -494,7 +494,6 @@ theorem ancBranch_faultyPauliMeasCircuit {L R : Pauli ι} (hR : R.IsHermitian)
   · ext x
     simp [show (1 : F2).val = 1 from rfl]
 
-
 /-- **Figures 3.1 and 12.1b for `X^{⊗6}`.** Measuring `X^{⊗6}` with one ancilla, a bit flip of
 the ancilla right after the first controlled-`X` leaves the error `X` on the other five data
 qubits: a single fault produces a weight-five data error. -/
@@ -512,7 +511,6 @@ theorem faultyPauliMeasCircuit_ofX_six (ψ : (Fin 6 → F2) → ℂ) :
   exact faultyPauliMeasCircuit_mulVec (by decide) ψ
 
 end OneAncilla
-
 
 /-! ### Parity measurement by CNOTs into ancillas (Figures 2.1 and 5.1) -/
 
@@ -694,7 +692,6 @@ theorem synFilter_unit (l : List (ι × Unit)) (b : F2) (ψ : (ι → F2) → �
 
 end CNOT
 
-
 /-! ### The three-qubit bit-flip code: encoder and syndrome circuit (Figure 2.1) -/
 
 section BitFlip
@@ -816,7 +813,6 @@ theorem bitFlip_syndrome_table :
   decide
 
 end BitFlip
-
 
 /-! ### Syndrome measurement discretizes a coherent rotation (eqs. (2.21)–(2.24)) -/
 

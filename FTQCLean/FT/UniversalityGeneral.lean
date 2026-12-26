@@ -350,7 +350,6 @@ theorem memQ_pair_imJ_imK {s t : ℝ} (hs : s = 1 ∨ s = -1) (ht : t = 1 ∨ t 
   · exact (memQ_negOne.mul (memQ_qX.starQ.mul memQ_j)).congr (by simp only [qX]; quat_rt)
   · exact (memQ_negOne.mul (memQ_qX.mul memQ_j)).congr (by simp only [qX]; quat_rt)
 
-
 end Octahedral2
 
 /-! ### The covering radius of the binary octahedral group -/
@@ -538,7 +537,6 @@ theorem exists_memQ_cover (q : ℍ[ℝ]) (hq : normSq q = 1) :
       (by rw [div_pow]; linarith)
 
 end Covering
-
 
 /-! ### Descent: elements of `⟨Ĉ₁, g⟩` arbitrarily close to `±1` -/
 
@@ -1251,7 +1249,6 @@ theorem dense_of_clifford_le_of_onSite
     closure_mono (show (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ))
       ⊆ K from fun x hx => hCTK hx) hU
   rwa [hKc.closure_eq] at hsub
-
 
 /-- **Gottesman, Theorem 6.9, single-qubit extra gate, determinant-one form**, with the
 non-Clifford hypothesis stated in the multi-qubit Clifford group: if `G ≤ SU(2^n)` contains

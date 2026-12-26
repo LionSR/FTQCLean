@@ -102,6 +102,10 @@ noncomputable def sft (C : Circuit Out) : Circuit Out where
   ph := ftHad C.prog C.ph
   dg := ftDg C.prog C.dg
 
+theorem sft_prog (C : Circuit Out) : (sft C).prog = ftProg C.prog := rfl
+
+theorem sft_basis (C : Circuit Out) : (sft C).basis = ftBasis C.prog C.basis false := rfl
+
 theorem sft_readout (C : Circuit Out) (r : (sft C).L → Bool) :
     (sft C).readout r = C.readout (decRecS C.prog C.had C.ph C.basis false r) := rfl
 

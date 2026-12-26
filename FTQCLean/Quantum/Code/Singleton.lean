@@ -24,6 +24,9 @@ Source: Gottesman, Section 7.2, Theorem 7.3 and Lemma 7.4 (p. 112).
 * `QCode.singleton_bound`: Theorem 7.3, proved with ranks of flattenings of an isometry onto
   the code (`Matrix.card_le_card_of_partialTrace_eq_ite`) in place of entropies.
 * `QCode.singleton_bound_pow`: the same for `K = q^k`: `k + 2 δ ≤ n`.
+
+A second proof for qubit codes, from the weight enumerators (Gottesman L6256–6260), is
+`QCode.singleton_bound_of_macWilliams` in `FTQCLean/Quantum/Code/SingletonEnumerator.lean`.
 -/
 
 open Matrix

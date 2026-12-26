@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Circuit
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # The fault-tolerant simulation by the repetition code, as a bit circuit
@@ -497,142 +498,55 @@ def owner : Site t P → L
   | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
+/-- The locations of an EC gadget: the measurements, then the corrections. -/
+def ecLabels (t : ℕ) : List (ECLoc t) :=
+  (List.finRange (2 * t + 1)).map Sum.inl ++ (List.finRange (2 * t + 1)).map Sum.inr
+
+theorem nodup_ecLabels (t : ℕ) : (ecLabels t).Nodup := by
+  simp [ecLabels, List.nodup_append, List.nodup_map_iff, Sum.inl_injective, Sum.inr_injective,
+    List.nodup_finRange]
+
+theorem mem_ecLabels (a : ECLoc t) : a ∈ ecLabels t := by
+  cases a <;> simp [ecLabels]
+
 omit [DecidableEq K] in
 theorem ecList_fst (k : Link P) : (ecList t P k).map Prod.fst =
-    (List.finRange (2 * t + 1)).map (fun i => (DagExRec.Site.ec k (Sum.inl i) : Site t P)) ++
-      (List.finRange (2 * t + 1)).map fun i => (DagExRec.Site.ec k (Sum.inr i) : Site t P) := by
-  simp [ecList, measPhase, corrPhase, Function.comp_def]
+    (ecLabels t).map (DagExRec.Site.ec k : ECLoc t → Site t P) := by
+  simp [ecList, ecLabels, measPhase, corrPhase, Function.comp_def]
 
 omit [DecidableEq K] in
-theorem nodup_ecList (k : Link P) : ((ecList t P k).map Prod.fst).Nodup := by
-  rw [ecList_fst, List.nodup_append]
-  refine ⟨(List.nodup_finRange _).map fun i i' h => ?_, (List.nodup_finRange _).map
-    fun i i' h => ?_, fun a ha b hb => ?_⟩
-  · simpa [DagExRec.Site.ec] using h
-  · simpa [DagExRec.Site.ec] using h
-  · simp only [List.mem_map, List.mem_finRange, true_and] at ha hb
-    obtain ⟨i, rfl⟩ := ha
-    obtain ⟨i', rfl⟩ := hb
-    simp [DagExRec.Site.ec]
-
-omit [DecidableEq K] in
-theorem mem_ecList {k : Link P} {s : Site t P} (h : s ∈ (ecList t P k).map Prod.fst) :
-    ∃ a, s = DagExRec.Site.ec k a := by
-  rw [ecList_fst, List.mem_append] at h
-  simp only [List.mem_map, List.mem_finRange, true_and] at h
-  rcases h with ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · exact ⟨_, rfl⟩
-  · exact ⟨_, rfl⟩
+theorem gadList_fst (l : L) (ins : Instr Q K) : (gadList t P l ins).map Prod.fst =
+    (List.finRange (2 * t + 1)).map fun i => (DagExRec.Site.gad l i : Site t P) := by
+  rw [gadList, List.map_map]
+  rfl
 
 omit [DecidableEq K] in
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site t P}
     (h : s ∈ (ecsOf t P l qs).map Prod.fst) :
     ∃ (k : Link P) (a : ECLoc t), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-  obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at hy
-    obtain ⟨a, ha⟩ := mem_ecList (List.mem_map.mpr ⟨y, hy, rfl⟩)
-    exact ⟨⟨(l, q), hl⟩, a, rfl, hq, ha⟩
-  · rw [dite_eq_right hl] at hy
-    simp at hy
-
-omit [DecidableEq K] in
-theorem mem_dite_ecList {l : L} {q : Q} {s : Site t P}
-    (h : s ∈ (if h : IsLink P (l, q) then ecList t P ⟨(l, q), h⟩ else []).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc t), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at h
-    obtain ⟨a, ha⟩ := mem_ecList h
-    exact ⟨_, a, rfl, ha⟩
-  · rw [dite_eq_right hl] at h
-    simp at h
-
-omit [DecidableEq K] in
-theorem nodup_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
-    ((ecsOf t P l qs).map Prod.fst).Nodup := by
-  rw [ecsOf, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun q _ => ?_, (List.Nodup.pairwise_of_forall_ne hqs fun q _ q' _ hne => ?_)⟩
-  · by_cases hl : IsLink P (l, q)
-    · rw [dite_eq_left hl]
-      exact nodup_ecList _
-    · rw [dite_eq_right hl]
-      simp
-  · intro s hs hs'
-    obtain ⟨k, c, hk, rfl⟩ := mem_dite_ecList hs
-    obtain ⟨k', c', hk', he⟩ := mem_dite_ecList hs'
-    have := (DagExRec.Site.ec_injective2 he).1
-    subst this
-    exact hne ((congrArg Prod.snd hk).symm.trans (congrArg Prod.snd hk'))
-
-omit [DecidableEq K] in
-theorem nodup_block (x : L × Instr Q K) :
-    ((gadList t P x.1 x.2 ++ ecsOf t P x.1 x.2.supp).map Prod.fst).Nodup := by
-  rw [List.map_append, List.nodup_append]
-  refine ⟨?_, nodup_ecsOf x.1 x.2.supp_nodup, fun a ha b hb => ?_⟩
-  · rw [gadList, List.map_map]
-    exact (List.nodup_finRange _).map fun i i' h => DagExRec.Site.gad_injective x.1 h
-  · obtain ⟨k, c, -, -, rfl⟩ := mem_ecsOf hb
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at ha
-    obtain ⟨i, rfl⟩ := ha
-    exact (DagExRec.Site.ec_ne_gad (Lg := fun _ : L => Fin (2 * t + 1)) k c x.1 i).symm
+  obtain ⟨k, a, -, h⟩ := (DagExRec.mem_trailingECs ecList_fst).mp h
+  exact ⟨k, a, h⟩
 
 omit [DecidableEq K] in
 theorem owner_of_mem_block {x : L × Instr Q K} {s : Site t P}
     (h : s ∈ (gadList t P x.1 x.2 ++ ecsOf t P x.1 x.2.supp).map Prod.fst) :
     owner t P s = x.1 := by
-  rw [List.map_append, List.mem_append] at h
-  rcases h with h | h
-  · simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at h
-    obtain ⟨i, rfl⟩ := h
-    rfl
-  · obtain ⟨k, a, hk, -, rfl⟩ := mem_ecsOf h
-    exact hk
+  rw [← DagExRec.owner_of_mem_block ecList_fst (gadList_fst x.1 x.2) h]
+  rcases s with s | s <;> rfl
 
 omit [DecidableEq K] in
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
-theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg t P).map Prod.fst).Nodup := by
-  rw [ftProg, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun x _ => nodup_block x, ?_⟩
-  have hpw : P.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp hP
-  refine hpw.imp fun {x y} hne s hs hs' => hne ?_
-  rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
+theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg t P).map Prod.fst).Nodup :=
+  DagExRec.nodup_compiled ecList_fst (fun x => gadList_fst x.1 x.2) (nodup_ecLabels t)
+    (fun _ => List.nodup_finRange _) Instr.supp_nodup hP
 
 omit [DecidableEq K] in
 /-- **Every site is a location of `FT(C)`**: the gadget of every location of `C` and the EC
 gadget of every link occur in `FT(C)`. -/
 theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site t P) :
-    s ∈ (ftProg t P).map Prod.fst := by
-  rw [ftProg, List.map_flatMap, List.mem_flatMap]
-  rcases s with ⟨k, a⟩ | ⟨j, i⟩
-  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.property.1
-    refine ⟨(k.val.1, ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inr (List.mem_map.mpr ?_)
-    have hk : IsLink P (k.val.1, k.val.2) := k.property
-    have hmem' : (ecList t P k).map Prod.fst ⊆ (ecsOf t P k.val.1 ins.supp).map Prod.fst := by
-      intro s hs
-      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hs
-      refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, rfl⟩
-      rw [dite_eq_left hk]
-      exact hy
-    have hs : (Sum.inl (k, a) : Site t P) ∈ (ecList t P k).map Prod.fst := by
-      rw [ecList_fst, List.mem_append]
-      rcases a with i | i
-      · exact Or.inl (List.mem_map.mpr ⟨i, List.mem_finRange _, rfl⟩)
-      · exact Or.inr (List.mem_map.mpr ⟨i, List.mem_finRange _, rfl⟩)
-    exact List.mem_map.mp (hmem' hs)
-  · obtain ⟨⟨j', ins⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
-    simp only at hj
-    subst hj
-    refine ⟨(j', ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inl ?_
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply]
-    exact ⟨i, rfl⟩
+    s ∈ (ftProg t P).map Prod.fst :=
+  DagExRec.mem_compiled ecList_fst (fun x => gadList_fst x.1 x.2) mem_ecLabels
+    (fun _ => List.mem_finRange) (fun _ => IsLink.exists_mem) hc s
 
 end FT
 

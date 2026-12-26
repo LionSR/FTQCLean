@@ -359,7 +359,8 @@ theorem run_r_effF (hP : (P.map Prod.fst).Nodup) (βp : Site P → Bool) (F : Si
   have e1 := run_add βp (ftProg P) (effF P βp F + Dt) Di ω 0 0 0
   have e2 := run_add βp (ftProg P) (effF P βp F) Dt ω 0 0 0
   have e4 := run_add βp (ftProg P) (effF P βp F) 0 ω (tapeShift P βp F) 0 0
-  simp only [add_zero, pst_zero_add_zero] at e1 e2 e4
+  rw [show (0 : PSt (FQ P) (Site P)) + 0 = 0 by ext <;> simp] at e1 e2 e4
+  simp only [add_zero] at e1 e2 e4
   have e3 : run βp (ftProg P) Dt 0 0 = run βp (ftProg P) 0 (tapeShift P βp F) 0 := by
     rw [run_tape_shift βp (ftProg P) Dt (fun x hx h0 => tape_entry hP βp hx (by
       by_contra ht
@@ -469,28 +470,14 @@ theorem exists_sim_sem (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
     {F : (ft o C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : C.L → Fault, (∀ l, l ∉ semBad C.nodup C.basis o Φ → G l = 0) ∧ ∃ h : C.L → Bool,
       ∀ ω, (ft o C).outcome F ω = C.outcome G (piHom C.prog ω + h) := by
-  obtain ⟨Gx, hx, cx, ex⟩ := sim_pic_eff C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
-    (fun s hs => by rw [hF s hs]; rfl) (bad_phantom_x C.nodup C.basis o Φ)
-  obtain ⟨Gz, hz, cz, ez⟩ := sim_pic_eff C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
+  simp only [ft_outcome]
+  exact Circuit.exists_sim_of_pictures C (πx := piT C.prog) (πz := piT C.prog)
+    (π := fun ω => piHom C.prog ω) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
+    (sim_pic_eff C.nodup C.basis o (Φ := Φ) (F := fun s => (F s).1)
+    (fun s hs => by rw [hF s hs]; rfl) (bad_phantom_x C.nodup C.basis o Φ))
+    (sim_pic_eff C.nodup (fun l => !C.basis l) (!o) (Φ := Φ)
     (F := fun s => (F s).2) (fun s hs => by rw [hF s hs]; rfl)
-    (bad_phantom_z C.nodup C.basis o Φ)
-  refine ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
-    fun l => if C.basis l then hx l else hz l, fun ω => ?_⟩
-  rw [ft_outcome]
-  unfold Circuit.outcome
-  congr 1
-  funext l
-  simp only [Circuit.record, Circuit.xRun, Circuit.zRun]
-  split_ifs with hb
-  · rw [ez ω l (by simp [hb])]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) 0
-    have : C.basis x.1 = false := by simpa using hx'
-    simp [piHom, this]
-  · rw [ex ω l (by simpa using hb)]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) 0
-    simp [piHom, hx']
+    (bad_phantom_z C.nodup C.basis o Φ))
 
 open Classical in
 /-- **The semantic malignant pairs of a location `j`**: the pairs of locations of its exRec that
@@ -593,14 +580,8 @@ noncomputable def levelReductionSem (o : Bool) (C : Circuit Out) :
     LevelReduction (noisy (ft o C)) (noisy C) where
   bad Φ := semBad C.nodup C.basis o Φ
   malignant := semPairs o C
-  sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim_sem o C (Φ := Φ) F.property
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.val)
-    have e : (ft o C).outcome F.val = fun ω : Site C.prog → Bool =>
-        C.outcome G (piHom C.prog ω + h) := funext hout
-    rw [e]
-    exact (lawOf_comp_add (piHom C.prog) piHom_surjective h (C.outcome G)).symm
+  sim {Φ} F := Circuit.exists_real_of_sim (π := piHom C.prog) piHom_surjective
+    (exists_sim_sem o C (Φ := Φ) F.property)
   exists_disjoint_witness Φ := exists_disjoint_witness_sem o C Φ
 
 /-- **The semantic level reduction for the quantum tower**: `FT(D')` and `D` (`D'` the circuit with

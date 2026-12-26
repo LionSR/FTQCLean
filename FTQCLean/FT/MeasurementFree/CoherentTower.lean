@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # A measurement-free concatenated threshold theorem: coherent majority-vote error correction
@@ -89,7 +90,9 @@ open Finset
 
 namespace MFTower
 
-open BitTower (St)
+open BitTower (St Link IsLink wiring firstUse nextUse outs lpos firstUse_cons exists_of_mem_outs
+  nextUse_append outs_append lpos_lt_of_nextUse link_eq_of_cons_eq length_outs_le_of
+  deg_wiring_le_of)
 
 /-! ### Measurement-free locations and their semantics -/
 
@@ -363,6 +366,10 @@ instance : BitTower.HasSupp (MInstr Q K) Q := ⟨MInstr.supp⟩
 @[simp]
 theorem hasSupp_supp (ins : MInstr Q K) : BitTower.HasSupp.supp ins = ins.supp := rfl
 
+theorem length_outs_le [DecidableEq L] (P : List (L × MInstr Q K)) (l : L) :
+    (outs P l).length ≤ 3 :=
+  BitTower.length_outs_le_of MInstr.length_supp_le P l
+
 /-- **Every location has at most six links**: at most three incoming (one per bit) and three
 outgoing. -/
 theorem deg_wiring_le [DecidableEq Q] [DecidableEq L] [Fintype Q] [Fintype L]
@@ -596,7 +603,7 @@ theorem card_L (C : MCircuit Out) : Fintype.card C.L = C.prog.length := by
 
 /-- The wiring of a circuit. -/
 abbrev wiring (C : MCircuit Out) : DagExRec.Wiring C.L (Link C.prog) :=
-  MFTower.wiring C.prog C.nodup
+  BitTower.wiring C.prog C.nodup
 
 /-- The final state of a run with the faults `F`, from all bits `0`. -/
 def final (C : MCircuit Out) (F : C.L → Option MFault) : St C.Q C.K :=
@@ -753,22 +760,10 @@ theorem ecList_fst (k : Link P) :
   rfl
 
 omit [DecidableEq K] in
-theorem nodup_ecList (k : Link P) : ((ecList P k).map Prod.fst).Nodup := by
-  rw [ecList_fst]
-  exact ecl_nodup.map fun a a' h => (DagExRec.Site.ec_injective2 h).2
-
-omit [DecidableEq K] in
-theorem mem_ecList {k : Link P} {s : Site P} (h : s ∈ (ecList P k).map Prod.fst) :
-    ∃ a, s = DagExRec.Site.ec k a := by
-  rw [ecList_fst] at h
-  obtain ⟨a, -, rfl⟩ := List.mem_map.mp h
-  exact ⟨a, rfl⟩
-
-omit [DecidableEq K] in
-theorem ec_mem_ecList (k : Link P) (a : ECLoc) :
-    (DagExRec.Site.ec k a : Site P) ∈ (ecList P k).map Prod.fst := by
-  rw [ecList_fst]
-  exact List.mem_map.mpr ⟨a, mem_ecl a, rfl⟩
+theorem gadList_fst (l : L) (ins : MInstr Q K) : (gadList P l ins).map Prod.fst =
+    (List.finRange 3).map fun i => (DagExRec.Site.gad l i : Site P) := by
+  rw [gadList, List.map_map]
+  rfl
 
 omit [DecidableEq K] in
 theorem ecsOf_cons (l : L) (q₀ : Q) (qs : List Q) :
@@ -777,111 +772,17 @@ theorem ecsOf_cons (l : L) (q₀ : Q) (qs : List Q) :
   rfl
 
 omit [DecidableEq K] in
-theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P}
-    (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-  obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at hy
-    obtain ⟨a, ha⟩ := mem_ecList (List.mem_map.mpr ⟨y, hy, rfl⟩)
-    exact ⟨⟨(l, q), hl⟩, a, rfl, hq, ha⟩
-  · rw [dite_eq_right hl] at hy
-    simp at hy
-
-omit [DecidableEq K] in
-theorem mem_dite_ecList {l : L} {q : Q} {s : Site P}
-    (h : s ∈ (if h : IsLink P (l, q) then ecList P ⟨(l, q), h⟩ else []).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at h
-    obtain ⟨a, ha⟩ := mem_ecList h
-    exact ⟨_, a, rfl, ha⟩
-  · rw [dite_eq_right hl] at h
-    simp at h
-
-omit [DecidableEq K] in
-theorem nodup_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
-    ((ecsOf P l qs).map Prod.fst).Nodup := by
-  rw [ecsOf, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun q _ => ?_, (List.Nodup.pairwise_of_forall_ne hqs fun q _ q' _ hne => ?_)⟩
-  · by_cases hl : IsLink P (l, q)
-    · rw [dite_eq_left hl]
-      exact nodup_ecList _
-    · rw [dite_eq_right hl]
-      simp
-  · intro s hs hs'
-    obtain ⟨k, c, hk, rfl⟩ := mem_dite_ecList hs
-    obtain ⟨k', c', hk', he⟩ := mem_dite_ecList hs'
-    have := (DagExRec.Site.ec_injective2 he).1
-    subst this
-    exact hne ((congrArg Prod.snd hk).symm.trans (congrArg Prod.snd hk'))
-
-omit [DecidableEq K] in
-theorem nodup_block (x : L × MInstr Q K) :
-    ((gadList P x.1 x.2 ++ ecsOf P x.1 x.2.supp).map Prod.fst).Nodup := by
-  rw [List.map_append, List.nodup_append]
-  refine ⟨?_, nodup_ecsOf x.1 x.2.supp_nodup, fun a ha b hb => ?_⟩
-  · rw [gadList, List.map_map]
-    exact (List.nodup_finRange _).map fun i i' h => DagExRec.Site.gad_injective x.1 h
-  · obtain ⟨k, c, -, -, rfl⟩ := mem_ecsOf hb
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at ha
-    obtain ⟨i, rfl⟩ := ha
-    exact (DagExRec.Site.ec_ne_gad (Lg := fun _ : L => Fin 3) k c x.1 i).symm
-
-variable (P) in
-/-- The location of `C` whose part of `FT(C)` a site belongs to. -/
-def owner : Site P → L
-  | Sum.inl (k, _) => k.val.1
-  | Sum.inr ⟨j, _⟩ => j
-
-omit [DecidableEq K] in
-theorem owner_of_mem_block {x : L × MInstr Q K} {s : Site P}
-    (h : s ∈ (gadList P x.1 x.2 ++ ecsOf P x.1 x.2.supp).map Prod.fst) :
-    owner P s = x.1 := by
-  rw [List.map_append, List.mem_append] at h
-  rcases h with h | h
-  · simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at h
-    obtain ⟨i, rfl⟩ := h
-    rfl
-  · obtain ⟨k, a, hk, -, rfl⟩ := mem_ecsOf h
-    exact hk
-
-omit [DecidableEq K] in
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
-theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg P).map Prod.fst).Nodup := by
-  rw [ftProg, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun x _ => nodup_block x, ?_⟩
-  have hpw : P.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp hP
-  refine hpw.imp fun {x y} hne s hs hs' => hne ?_
-  rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
+theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg P).map Prod.fst).Nodup :=
+  DagExRec.nodup_compiled ecList_fst (fun x => gadList_fst x.1 x.2) ecl_nodup
+    (fun _ => List.nodup_finRange 3) MInstr.supp_nodup hP
 
 omit [DecidableEq K] in
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
-    s ∈ (ftProg P).map Prod.fst := by
-  rw [ftProg, List.map_flatMap, List.mem_flatMap]
-  rcases s with ⟨k, a⟩ | ⟨j, i⟩
-  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.property.1
-    refine ⟨(k.val.1, ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inr ?_
-    have hk : IsLink P (k.val.1, k.val.2) := k.property
-    obtain ⟨y, hy, hy'⟩ := List.mem_map.mp (ec_mem_ecList k a)
-    refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, hy'⟩
-    rw [dite_eq_left hk]
-    exact hy
-  · obtain ⟨⟨j', ins⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
-    simp only at hj
-    subst hj
-    refine ⟨(j', ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inl ?_
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply]
-    exact ⟨i, rfl⟩
+    s ∈ (ftProg P).map Prod.fst :=
+  DagExRec.mem_compiled ecList_fst (fun x => gadList_fst x.1 x.2) mem_ecl
+    (fun _ => List.mem_finRange) (fun _ => BitTower.IsLink.exists_mem) hc s
 
 end FT
 
@@ -1247,7 +1148,8 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
     fun c i => congrArg (fun s => s.r c) (hgs i)
   obtain ⟨he1, he2, he3⟩ := run_ecsOf l F' ins.supp ins.supp_nodup sg
   rw [← hsf₁'] at he1 he2 he3
-  have hin : ∀ q ∈ ins.supp, firstUse ((l, ins) :: rest) q = some l := fun q hq => by simp [hq]
+  have hin : ∀ q ∈ ins.supp, firstUse ((l, ins) :: rest) q = some l := fun q hq => by
+    simp [hasSupp_supp, hq]
   -- the slices of a good gadget with a fault or a wrong input
   set Bs : Finset (Fin 3) := univ.filter fun i =>
     F' (DagExRec.Site.gad l i) ≠ none ∨ ∃ q ∈ ins.supp, sf.x (.inl (q, i)) ≠ sk.x q with hBs_def
@@ -1363,7 +1265,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
         have hw := hgood hl q hq
         refine (wrongs_ecOut_le ?_ a).trans hnf
         omega
-    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hq, hj]
+    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hasSupp_supp, hq, hj]
       have h1 : blk sf₁ q = blk sf q := by
         rw [he2 q (Or.inl hq)]
         funext i

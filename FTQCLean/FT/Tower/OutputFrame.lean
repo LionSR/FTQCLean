@@ -272,7 +272,7 @@ theorem exact_of_inv (C : Circuit Out) {Φ : Finset (sft C).L} {F : (sft C).L �
         (outEst C ((sft C).frec F)).2 q) ((C.endFrame G).2 q) := by
   obtain ⟨h1, h2⟩ := hr A _ hAB
   have hfu : BitTower.firstUse (skel ((l, .wait q) :: B)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+    simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, Op.supp]
   have x1 := (h1.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.fst (hk k h1 h2 a)
   have x2 := (h2.2.1 q l hfu hl).2 fun k h1 h2 a => congrArg Prod.snd (hk k h1 h2 a)
   obtain ⟨b, hb⟩ := hG (l, .wait q) (by rw [← hAB]; simp) hl

@@ -91,10 +91,10 @@ Section 15.8, whose circuit form is not in the library; the assembled statement 
 the accuracy `ε` of the fresh-ancilla circuit as its input. Waiting ancillas are modelled at the
 time of their use (`k` damping steps on the reused qubit just before the preparation): their
 waiting runs in parallel with the rest of the computation, on qubits that the other steps do not
-touch, and the commutation of these steps is not formalized. Algorithmic cooling for general
-non-unital channels (the book omits the analysis; the three-bit step is in `NonUnitalCooling`),
-and the optimality of polynomial overhead for dephasing (stated in the book without proof), are
-not formalized.
+touch, and the commutation of these steps is not formalized here. The threshold theorem for general
+non-unital channels with algorithmic cooling, in which waiting and computation run in parallel, is
+in `FTQCLean.FT.MFGeneral.NonUnitalThreshold`, and the necessity of a polynomial overhead for
+dephasing in `FTQCLean.FT.Assumptions.DephasingStorage`.
 -/
 
 open Matrix Finset IndependentNoise NonUnital

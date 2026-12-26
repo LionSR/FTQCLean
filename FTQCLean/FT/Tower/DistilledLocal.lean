@@ -816,25 +816,11 @@ theorem local_distill_statDist_le (n : ℕ)
         ((dlev A M F pos hpos n).lv.toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (dX A M F pos hpos).lv.B.L * lc n p +
-        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (50017 * p) ^ (2 ^ F.dep)) := by
-  have hσ := isDensity_sigmaL F (Rm := Rm)
-  have hg := (dlev A M F pos hpos n).good.igood hσ
-  let ν' : AdvNoise (cnoisy (dlev A M F pos hpos n).lv (dlev A M F pos hpos n).good hσ) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property,
-        fun _ _ _ _ => rfl, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
-        exact ILevel.lawG_const hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := local_distill_statDist_le_adv A M F pos hpos n ν' hp0 hp hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).val) x).symm
+        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (50017 * p) ^ (2 ^ F.dep)) :=
+  ν.statDist_law_le (fun _ G => ((dlev A M F pos hpos n).lv.toI sigmaT).physLaw G.val)
+    (fun _ G => exists_cnoisy_out_eq _ (dlev A M F pos hpos n).good
+      (isDensity_sigmaL F (Rm := Rm)) G.val G.property)
+    (fun ν' hν' => local_distill_statDist_le_adv A M F pos hpos n ν' hp0 hp hν') hν
 
 /-- `lc n p = p_loc (p / p_loc) ^ (2 ^ n)` with `p_loc = 1 / 708971684445`. -/
 theorem lc_eq_ploc (n : ℕ) (p : ℝ) :

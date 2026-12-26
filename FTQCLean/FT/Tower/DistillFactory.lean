@@ -8,11 +8,13 @@ import FTQCLean.FT.Tower.DistillLift
 /-!
 # Magic-state factories: rounds of 15-to-1 distillation as circuits with feed-forward
 
-The 15-to-1 distillation-by-correction gadget of `FTQCLean.FT.Tower.DistillCircuit` outputs
-exactly `|T⟩` when one of its fifteen input magic states is arbitrarily bad
-(`DistillCircuit.gadget_output_T`). This file iterates it into a factory of `r` rounds (Gottesman,
-Section 13.4: "we can repeat the procedure … the error rate decreases doubly exponentially") and
-feeds the factories into any Clifford circuit with feed-forward that consumes magic states.
+The 15-to-1 distillation-by-correction gadget of `FTQCLean.FT.Tower.DistillCircuit` is
+Protocol 13.2 with correction, `Distillation.protocol132Correct`
+(`DistillTower.gadget_eq_protocol132Correct`), so it outputs exactly `|T⟩` when one of its fifteen
+input magic states is arbitrarily bad (`Distillation.Protocol.sound`). This file iterates it into a
+factory of `r` rounds (Gottesman, Section 13.4: "we can repeat the procedure … the error rate
+decreases doubly exponentially") and feeds the factories into any Clifford circuit with
+feed-forward that consumes magic states.
 
 ## Factories
 
@@ -35,7 +37,7 @@ everything.
   at most `ε`, the output is bad with probability at most `(105 ε) ^ (2 ^ r) / 105`.
 
 The correctness of `Fac.step` (`DistillTower.Fac.step_output`) is proved from that of `F` and
-`DistillCircuit.gadget_output_T`: the copies act on disjoint qubits, each good copy puts `|T⟩` on
+`Distillation.protocol132Correct`: the copies act on disjoint qubits, each good copy puts `|T⟩` on
 its output slice by slice (`DistillTower.seq_facT`), at most one copy is bad, and the gadget
 tolerates one arbitrary bad input.
 
@@ -112,77 +114,37 @@ theorem kr_eq_zero_of_not_valid (r m : DL → Bool) (hm : ¬ Valid m) :
   rw [this]
   exact skraus_true_gate _ _ _ _ (op_of_not_recL x hx hl)
 
-/-- The magic qubits other than `j`. -/
-noncomputable def magS (j : Q15) : Finset (DQ R) := (Finset.univ.erase j).image DQ.mag
+/-- **The round of a factory is Protocol 13.2 with correction** (Gottesman, Section 13.5): on every
+branch `m` that can occur, with the corrections chosen on the true record, the Kraus operator of the
+gadget is that of `Distillation.protocol132Correct` for the outcomes `m` of the teleportation and
+of the generators, from the magic qubits to the output qubit, up to a phase. The measured qubits are
+on the record and the code block is reset to `0`. -/
+theorem gadget_eq_protocol132Correct (v : (DQ R → F2) → ℂ) (r m : DL → Bool) (hm : Valid m)
+    (hr : ∀ p, r (.mz p) = m (.mz p)) (hs : synR r = synR m) (σ : DQ R → F2) :
+    (kr 0 r m DistillCircuit.prog *ᵥ v) σ =
+      if (∀ p, σ (.mag p) = telR m p) ∧ (∀ p, σ (.code p) = 0) ∧
+          ∀ k, σ (.info k.succ) = synR m k then
+        corrPhase (synR m) * (Distillation.protocol132Correct.kraus (telR m, synR m) *ᵥ
+          fun z => v (inputOf m σ z)) (σ (.info 0))
+      else 0 := by
+  rw [kr_prog_mulVec 0 r m v (fun _ => noPauli_zero) hm (by rw [hs]), corrInput_of_rec r m v hr]
+  rfl
 
 omit [Fintype R] in
-theorem mem_magS {j p : Q15} : (DQ.mag p : DQ R) ∈ magS j ↔ p ≠ j := by
-  simp [magS, mag_injective.eq_iff]
-
-theorem gT_ne_zero (a : F2) : gT a ≠ 0 := by
-  rw [gT_eq]
-  exact pow_ne_zero _ w8_ne_zero
-
-omit [Fintype R] in
-theorem reset_magShift (j : Q15) (y : Q15 → F2) (hy : y j = 0) (τ : DQ R → F2) :
-    reset (magS j) (τ + magShift y) = reset (magS j) τ := by
-  funext q
-  cases q with
-  | mag p =>
-    by_cases hp : p = j
-    · subst hp
-      have : (DQ.mag p : DQ R) ∉ magS p := fun h => (mem_magS.mp h) rfl
-      simp [reset, this, magShift, hy]
-    · simp [reset, mem_magS.mpr hp]
-  | _ => simp [reset, magShift, magS]
-
-omit [Fintype R] in
-/-- **Inputs in `|T⟩` on every magic qubit but `j` are of the form of
-`DistillCircuit.gadget_output_T`.** -/
-theorem gadget_input (v : (DQ R → F2) → ℂ) (j : Q15) (h : ∀ p, p ≠ j → FacT v (.mag p)) :
-    (∀ τ, v τ = (∏ p, gT (τ (.mag p))) * (v τ / ∏ p, gT (τ (.mag p)))) ∧
-    ∀ τ (y : Q15 → F2), y j = 0 → v (τ + magShift y) / (∏ p, gT ((τ + magShift y) (.mag p))) =
-      v τ / ∏ p, gT (τ (.mag p)) := by
-  have hN : ∀ τ : DQ R → F2, (∏ p, gT (τ (.mag p))) ≠ 0 := fun τ =>
-    Finset.prod_ne_zero_iff.mpr fun p _ => gT_ne_zero _
-  refine ⟨fun τ => (mul_div_cancel₀ _ (hN τ)).symm, fun τ y hy => ?_⟩
-  set c0 : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹
-  have hc0 : c0 ≠ 0 := by simp [c0]
-  have hK : (∏ _q ∈ magS (R := R) j, magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
-  -- the closed form of the quotient
-  have key : ∀ τ : DQ R → F2, v τ / (∏ p, gT (τ (.mag p))) *
-      ((∏ _q ∈ magS (R := R) j, magicStateT 0) * gT (τ (.mag j))) =
-        c0 ^ (Finset.univ.erase j).card * v (reset (magS j) τ) := by
-    intro τ
-    have hp := facT_prod (magS j) (fun q hq => by
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
-      exact h p (Finset.ne_of_mem_erase hp)) τ
-    have e1 : ∏ q ∈ magS (R := R) j, magicStateT (τ q) =
-        (∏ p ∈ Finset.univ.erase j, gT (τ (.mag p))) * c0 ^ (Finset.univ.erase j).card := by
-      rw [magS, Finset.prod_image fun a _ b _ e => mag_injective e, ← Finset.prod_const,
-        ← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl fun p _ => magicStateT_apply _
-    have e2 : ∏ p, gT (τ (.mag p)) =
-        gT (τ (.mag j)) * ∏ p ∈ Finset.univ.erase j, gT (τ (.mag p)) :=
-      (Finset.mul_prod_erase _ _ (Finset.mem_univ j)).symm
-    rw [e1] at hp
-    have hE : (∏ p ∈ Finset.univ.erase j, gT (τ (.mag p))) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun p _ => gT_ne_zero _
-    rw [e2]
-    calc v τ / (gT (τ (.mag j)) * ∏ p ∈ Finset.univ.erase j, gT (τ (.mag p))) *
-          ((∏ _q ∈ magS (R := R) j, magicStateT 0) * gT (τ (.mag j)))
-        = (v τ * ∏ _q ∈ magS (R := R) j, magicStateT 0) /
-            ∏ p ∈ Finset.univ.erase j, gT (τ (.mag p)) := by
-          field_simp [gT_ne_zero (τ (.mag j))]
-      _ = _ := by rw [hp]; field_simp
-  have hτ : (τ + magShift y : DQ R → F2) (.mag j) = τ (.mag j) := by
-    rw [Pi.add_apply]
-    change τ (.mag j) + y j = _
-    rw [hy, add_zero]
-  have h1 := key (τ + magShift y)
-  rw [reset_magShift j y hy, hτ, ← key τ] at h1
-  exact mul_right_cancel₀ (mul_ne_zero hK (gT_ne_zero _)) h1
+/-- **Magic qubits in `|T⟩` outside `E` are inputs of the protocol that are perfect off `E`**, for
+every state of the other qubits. -/
+theorem inputOf_mem_perfectOff (v : (DQ R → F2) → ℂ) {E : Finset Q15}
+    (h : ∀ p, p ∉ E → FacT v (.mag p)) (m : DL → Bool) (σ : DQ R → F2) :
+    (fun z => v (inputOf m σ z)) ∈ Distillation.perfectOff magicStateT E := by
+  refine forall_facT_iff_mem_perfectOff.1 fun p hp z => ?_
+  have hu : ∀ a, inputOf m σ (Function.update z p a) =
+      Function.update (inputOf m σ z) (.mag p) a := fun a => by
+    funext q
+    cases q with
+    | mag p' => by_cases hp' : p' = p <;> simp [inputOf, hp']
+    | _ => simp [inputOf]
+  rw [hu, hu]
+  exact h p hp _
 
 /-- **The gadget outputs `|T⟩` on inputs in `|T⟩` on every magic qubit but one**, on every
 branch, with the corrections chosen on the true records. -/
@@ -190,9 +152,11 @@ theorem gadget_facT (v : (DQ R → F2) → ℂ) (j : Q15) (h : ∀ p, p ≠ j �
     (r m : DL → Bool) (hr : ∀ p, r (.mz p) = m (.mz p)) (hs : synR r = synR m) :
     FacT (kr 0 r m DistillCircuit.prog *ᵥ v) (.info 0) := by
   by_cases hm : Valid m
-  · obtain ⟨hψ, hχ⟩ := gadget_input v j h
-    exact gadget_output_T 0 r m v (fun _ => noPauli_zero) hm j _ hψ hχ (fun p _ => hr p)
-      (by rw [hs])
+  · intro σ
+    refine kr_prog_output 0 r m v (fun _ => noPauli_zero) hm (by rw [hs]) σ ?_
+    rw [corrInput_of_rec r m v hr]
+    exact Distillation.protocol132Correct.sound (telR m, synR m) (Finset.card_singleton j).le _
+      (inputOf_mem_perfectOff v (by simpa using h) m σ)
   · rw [kr_eq_zero_of_not_valid r m hm, zero_mulVec]
     exact facT_zero _
 
@@ -830,7 +794,8 @@ end Step
 
 namespace Fac
 
-/-- **One more round of distillation**: fifteen copies of `F` feeding the gadget. -/
+/-- **One more round of distillation**: fifteen copies of `F` feeding the gadget, which is
+Protocol 13.2 with correction (`gadget_eq_protocol132Correct`). -/
 noncomputable def step (F : Fac) : Fac where
   Q := DQ (Q15 × F.Q)
   L := Q15 × F.L ⊕ DL

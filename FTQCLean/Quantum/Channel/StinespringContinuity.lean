@@ -287,6 +287,21 @@ theorem sqrt_choiState_mul_self (K : KrausFamily k l) :
   classical
   exact CFC.sqrt_mul_sqrt_self _ (Matrix.nonneg_iff_posSemidef.mpr (posSemidef_choiState K))
 
+omit [Fintype l] in
+/-- The entries of the Choi state of a Kraus map:
+`J (o, a) (o', b) = (1 / d) ∑ᵢ Kᵢ o a · conj (Kᵢ o' b)`. -/
+theorem choiState_map_apply (K : KrausFamily k l) (p q : l × k) :
+    choiState K.map p q =
+      ((Fintype.card k : ℂ))⁻¹ * ∑ i, K.op i p.1 p.2 * star (K.op i q.1 q.2) := by
+  obtain ⟨c, r⟩ := p
+  obtain ⟨d, r'⟩ := q
+  have : Nonempty k := ⟨r⟩
+  have hD : (Fintype.card k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  rw [eq_inv_mul_iff_mul_eq₀ hD, ← map_single_apply_eq_choiState]
+  simp only [KrausFamily.map_apply, Matrix.sum_apply]
+  refine sum_congr rfl fun i _ => ?_
+  simp [Matrix.mul_apply, single_apply, conjTranspose_apply, ite_and, Finset.sum_ite_eq, ite_mul]
+
 open scoped Classical in
 /-- The Kraus operators in the Choi-Stinespring map: `stinespring K (o, e) a` is the entry `(o, a)`
 of the operator of the `e`-th column of `√J`. They represent the channel, as `J = √J √J`. -/

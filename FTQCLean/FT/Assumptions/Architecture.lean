@@ -28,7 +28,7 @@ circuit whose faults they act as. It is a level reduction with singleton maligna
 composes with the level reductions of a concatenated code (`LevelReduction.refine`). When each
 location is refined into at most `A`, the threshold of the concatenated tower drops from
 `p_th = 1 / A₀.choose 2` to at least `p_th / A ^ 2` (`toleratesRate_of_refine_of_lt`); refining
-only the physical level gives `p_th / A` (`accuracy_of_refinement_of_lt`).
+only the physical level gives `p_th / A` (`accuracy_of_refinement`).
 
 **Parallelism (Section 15.5).** If at most `c` qubits can be acted on per time step, some qubit of
 an `n`-qubit computer waits at least `⌈n / c⌉ - 1` time steps; with storage errors of rate
@@ -59,7 +59,7 @@ Section 14.3 for the level reductions.
 * `LocationRefinement.levelReduces`, `LocationRefinement.enumerator_refine_le`: rates of
   refinements.
 * `toleratesRate_of_refine`, `toleratesRate_of_refine_of_lt`: the threshold of a refined tower.
-* `accuracy_of_refinement`, `accuracy_of_refinement_of_lt`: the threshold `p_th / A`.
+* `accuracy_of_refinement`: the threshold `p_th / A`.
 * `reduced_rates_of_less_parallelism`: the effective rates with a fraction `1 / k` of
   parallelism.
 * `NearestNeighbor.circuitMatrix_compile`, `NearestNeighbor.isNN_of_mem_compile`,
@@ -342,23 +342,6 @@ theorem accuracy_of_refinement {LocP : ℕ → Type*} [∀ k, Fintype (LocP k)]
   rw [← hout]
   exact hl₀ l hl ν' hrate
 
-/-- The threshold `p_th / A` in closed form for `t = 1`: if every level of `N` reduces the rate
-`q ≤ A * p` to `c * q ^ 2` and `A * p < 1 / c`, the refinements of the levels of `N` with at most
-`A` locations per location reach every accuracy at the rate `p`. -/
-theorem accuracy_of_refinement_of_lt [Finite (Loc 0)] {LocP : ℕ → Type*}
-    [∀ k, Fintype (LocP k)] [∀ k, DecidableEq (LocP k)] (N : ∀ k, NoisyCircuit (Loc k) Out)
-    (P : ∀ k, NoisyCircuit (LocP k) Out) (F : ∀ k, LocationRefinement (P k) (N k)) {A : ℕ}
-    (hA0 : 0 < A) (hA : ∀ k L, #((F k).fiber L) ≤ A) {c p : ℝ} (hc : 0 < c) (hp : 0 ≤ p)
-    (hred : ∀ k q, 0 ≤ q → q ≤ A * p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
-    (hlt : p < 1 / c / A) :
-    ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (P l) I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (N 0).ideal ≤ ε := by
-  have hA' : (0 : ℝ) < A := by exact_mod_cast hA0
-  refine accuracy_of_refinement N P F hA hp
-    (toleratesRate_of_levelReduces N (t := 1) hc.le (by positivity) ?_ (by simpa using hred))
-  rw [lt_div_iff₀ hA', lt_div_iff₀ hc] at hlt
-  linarith
-
 /-- **Less parallelism** (Gottesman, Section 15.5.1). Suppose gates can only be performed on a
 fraction `1 / k` of the qubits at a time, so that every location of a circuit `N` with maximal
 parallelism becomes, in the circuit `P` that is actually run, the same location preceded by up to
@@ -496,42 +479,43 @@ end TwoSite
 
 /-! ### Circuits of two-qubit gates on a line -/
 
-/-- A two-qubit gate on the line of `n` qubits: the matrix `G` acting on the qubits `a` and `b`.
--/
-structure Gate2 (n : ℕ) where
+/-- A two-qubit gate on the qubits `ι`: the matrix `G` acting on the qubits `a` and `b`. A line of
+`n` qubits is `ι = Fin n`. -/
+structure Gate2 (ι : Type*) where
   /-- The first qubit. -/
-  a : Fin n
+  a : ι
   /-- The second qubit. -/
-  b : Fin n
+  b : ι
   /-- The two-qubit matrix. -/
   G : Matrix (F2 × F2) (F2 × F2) ℂ
-
-variable {n : ℕ}
 
 namespace Gate2
 
 /-- The matrix of a gate on the register. -/
-def toMatrix (g : Gate2 n) : Matrix (Fin n → F2) (Fin n → F2) ℂ := twoSite g.a g.b g.G
+def toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (g : Gate2 ι) :
+    Matrix (ι → F2) (ι → F2) ℂ := twoSite g.a g.b g.G
 
 /-- A gate is nearest-neighbour when its two qubits are adjacent on the line. -/
-def IsNN (g : Gate2 n) : Prop := g.a.val + 1 = g.b.val ∨ g.b.val + 1 = g.a.val
+def IsNN {n : ℕ} (g : Gate2 (Fin n)) : Prop := g.a.val + 1 = g.b.val ∨ g.b.val + 1 = g.a.val
 
 /-- The SWAP of two qubits, as a gate. -/
-def swapGate (u v : Fin n) : Gate2 n := ⟨u, v, swap4⟩
+def swapGate {ι : Type*} (u v : ι) : Gate2 ι := ⟨u, v, swap4⟩
 
 end Gate2
 
+variable {n : ℕ}
+
 /-- The matrix of a circuit, the first gate first. -/
-def circuitMatrix : List (Gate2 n) → Matrix (Fin n → F2) (Fin n → F2) ℂ
+def circuitMatrix : List (Gate2 (Fin n)) → Matrix (Fin n → F2) (Fin n → F2) ℂ
   | [] => 1
   | g :: C => circuitMatrix C * g.toMatrix
 
-@[simp] theorem circuitMatrix_nil : circuitMatrix ([] : List (Gate2 n)) = 1 := rfl
+@[simp] theorem circuitMatrix_nil : circuitMatrix ([] : List (Gate2 (Fin n))) = 1 := rfl
 
-@[simp] theorem circuitMatrix_cons (g : Gate2 n) (C : List (Gate2 n)) :
+@[simp] theorem circuitMatrix_cons (g : Gate2 (Fin n)) (C : List (Gate2 (Fin n))) :
     circuitMatrix (g :: C) = circuitMatrix C * g.toMatrix := rfl
 
-theorem circuitMatrix_append (C D : List (Gate2 n)) :
+theorem circuitMatrix_append (C D : List (Gate2 (Fin n))) :
     circuitMatrix (C ++ D) = circuitMatrix D * circuitMatrix C := by
   induction C with
   | nil => simp
@@ -541,7 +525,8 @@ theorem circuitMatrix_append (C D : List (Gate2 n)) :
 the SWAPs `(b, b - 1), (b - 1, b - 2), …, (a + 2, a + 1)` bring the qubit `b` next to `a`, the
 gate is applied to `a, a + 1`, and the SWAPs are undone (Gottesman, proof of Proposition 15.3).
 -/
-def downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) : (b : ℕ) → b < n → List (Gate2 n)
+def downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) :
+    (b : ℕ) → b < n → List (Gate2 (Fin n))
   | b, hb =>
     if h : b ≤ a.val + 1 then [⟨a, ⟨b, hb⟩, G⟩]
     else Gate2.swapGate ⟨b, hb⟩ ⟨b - 1, by omega⟩ ::
@@ -591,15 +576,15 @@ theorem length_downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) :
       omega
 
 /-- The nearest-neighbour block for one gate of a circuit. -/
-def compileGate (g : Gate2 n) : List (Gate2 n) :=
+def compileGate (g : Gate2 (Fin n)) : List (Gate2 (Fin n)) :=
   if g.a.val < g.b.val then downBlock g.a g.G g.b.val g.b.isLt
   else if g.b.val < g.a.val then downBlock g.b (flipQubits g.G) g.a.val g.a.isLt
   else [g]
 
 /-- The nearest-neighbour version of a circuit (Gottesman, Proposition 15.3). -/
-def compile (C : List (Gate2 n)) : List (Gate2 n) := C.flatMap compileGate
+def compile (C : List (Gate2 (Fin n))) : List (Gate2 (Fin n)) := C.flatMap compileGate
 
-theorem compileGate_matrix (g : Gate2 n) : circuitMatrix (compileGate g) = g.toMatrix := by
+theorem compileGate_matrix (g : Gate2 (Fin n)) : circuitMatrix (compileGate g) = g.toMatrix := by
   unfold compileGate
   split_ifs with h h'
   · rw [downBlock_matrix _ _ _ _ h]; rfl
@@ -608,7 +593,7 @@ theorem compileGate_matrix (g : Gate2 n) : circuitMatrix (compileGate g) = g.toM
 
 /-- **Proposition 15.3 (correctness)**: the nearest-neighbour version of a circuit has the same
 matrix as the circuit, hence the same output on every input. -/
-theorem circuitMatrix_compile (C : List (Gate2 n)) :
+theorem circuitMatrix_compile (C : List (Gate2 (Fin n))) :
     circuitMatrix (compile C) = circuitMatrix C := by
   induction C with
   | nil => rfl
@@ -618,7 +603,7 @@ theorem circuitMatrix_compile (C : List (Gate2 n)) :
 
 /-- **Proposition 15.3 (locality)**: every gate of the nearest-neighbour version of a circuit of
 two-qubit gates (on distinct qubits) acts on adjacent qubits of the line. -/
-theorem isNN_of_mem_compile {C : List (Gate2 n)} (hC : ∀ g ∈ C, g.a ≠ g.b) :
+theorem isNN_of_mem_compile {C : List (Gate2 (Fin n))} (hC : ∀ g ∈ C, g.a ≠ g.b) :
     ∀ g ∈ compile C, g.IsNN := by
   intro g hg
   obtain ⟨g₀, hg₀, hg⟩ := List.mem_flatMap.mp hg
@@ -628,7 +613,8 @@ theorem isNN_of_mem_compile {C : List (Gate2 n)} (hC : ∀ g ∈ C, g.a ≠ g.b)
   · exact downBlock_isNN _ _ _ _ h' g hg
   · exact absurd (Fin.ext (by omega)) (hC g₀ hg₀)
 
-theorem length_compileGate_le (g : Gate2 n) : (compileGate g).length ≤ 2 * n - 3 ∨ n ≤ 1 := by
+theorem length_compileGate_le (g : Gate2 (Fin n)) :
+    (compileGate g).length ≤ 2 * n - 3 ∨ n ≤ 1 := by
   unfold compileGate
   split_ifs with h h'
   · rw [length_downBlock _ _ _ _ h]; have := g.b.isLt; omega
@@ -640,7 +626,7 @@ of a circuit of `T` gates has at most `(2 n - 3) T` gates: each gate needs at mo
 to bring its qubits together and as many to undo them. Counting each SWAP as three CNOTs
 (`Clifford.swap_eq`), the overhead factor is at most `6 n - 11`; the book's factor `n - 1`
 does not undo the SWAPs and keeps track of the moved qubits instead. -/
-theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
+theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 (Fin n))) :
     (compile C).length ≤ (2 * n - 3) * C.length := by
   induction C with
   | nil => simp [compile]
@@ -654,7 +640,7 @@ theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
 the nearest-neighbour version of a circuit of `T` gates on `n ≥ 2` qubits has at most
 `n (2 n - 3) T ≤ 2 n ^ 2 T` locations (gates and waits), within the book's bound `O(n ^ 3 T)`
 (the book bounds the possibly lost parallelism more crudely). -/
-theorem locations_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
+theorem locations_compile_le (hn : 2 ≤ n) (C : List (Gate2 (Fin n))) :
     n * (compile C).length ≤ 2 * n ^ 2 * C.length := by
   calc n * (compile C).length ≤ n * ((2 * n - 3) * C.length) :=
         Nat.mul_le_mul_left n (length_compile_le hn C)
@@ -689,11 +675,6 @@ omit [DecidableEq ι] in
 theorem mem_support_reindex (e : Equiv.Perm ι) (P : Pauli ι) (x : ι) :
     x ∈ (GenPauli.reindex e P).support ↔ e.symm x ∈ P.support := by
   simp [GenPauli.mem_support]
-
-omit [DecidableEq ι] in
-theorem reindex_reindex (e f : Equiv.Perm ι) (P : Pauli ι) :
-    GenPauli.reindex f (GenPauli.reindex e P) = GenPauli.reindex (e.trans f) P := by
-  ext1 <;> rfl
 
 omit [DecidableEq ι] in
 /-- **SWAP gates move errors without spreading them** (Gottesman, eq. (15.4)): conjugation by an
@@ -753,13 +734,6 @@ theorem safeSwap_single_fault {i j A : ι} (hij : i ≠ j) (hiA : i ≠ A) (hjA 
     rcases this with h | h
     · exact hij h
     · exact hiA h
-
-/-- A fault at a SWAP location followed only by ideal SWAPs leaves an error of weight at most two:
-the weight of the fault itself. -/
-theorem weight_perm_le_two (e : Equiv.Perm ι) {E : Pauli ι} {u v : ι}
-    (hE : E.support ⊆ {u, v}) : (PauliAut.perm e E).weight ≤ 2 := by
-  rw [weight_perm, GenPauli.weight_eq_card_support]
-  exact (card_le_card hE).trans (card_insert_le _ _)
 
 end SafeSwap
 

@@ -469,6 +469,22 @@ theorem ecProg_fst (k : Lnk P) : (ecProg P k).map Prod.fst =
     hLabels.map (es P k false) ++ hLabels.map (es P k true) := by
   rw [ecProg, List.map_append, map_fst_gProg, map_fst_gProg]
 
+/-- The locations of an EC gadget: those of its first half, then those of its second half. -/
+def ecLabels : List (Bool × HLoc) :=
+  hLabels.map (Prod.mk false) ++ hLabels.map (Prod.mk true)
+
+theorem nodup_ecLabels : ecLabels.Nodup :=
+  List.nodup_append.mpr ⟨nodup_hLabels.map fun _ _ h => (Prod.mk.inj h).2,
+    nodup_hLabels.map fun _ _ h => (Prod.mk.inj h).2, by simp⟩
+
+theorem mem_ecLabels (a : Bool × HLoc) : a ∈ ecLabels := by
+  obtain ⟨h, g⟩ := a
+  cases h <;> simp [ecLabels, mem_hLabels g]
+
+theorem ecProg_labels (k : Lnk P) :
+    (ecProg P k).map Prod.fst = ecLabels.map (DagExRec.Site.ec k) := by
+  rw [ecProg_fst, ecLabels, List.map_append, List.map_map, List.map_map]
+  rfl
 /-- The labels of the gadgets of `FT(C)`. -/
 def blocks (P : List (L × Op Q)) : Blocks P (Bool × HLoc) HLoc (Op (FQ P)) where
   ec := ecProg P
@@ -505,6 +521,10 @@ theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : 
 theorem blockProg_fst (x : L × Op Q) : (blockProg P x).map Prod.fst =
     hLabels.map (gs P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
   rw [blockProg, List.map_append, map_fst_gProg]
+
+theorem nodup_blockProg (x : L × Op Q) : ((blockProg P x).map Prod.fst).Nodup :=
+  DagExRec.nodup_block ecProg_labels (map_fst_gProg (gs P x.1) (gadOp x.1 x.2)) nodup_ecLabels
+    nodup_hLabels x.2.supp_nodup
 
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
@@ -607,7 +627,6 @@ end Track
 /-! ### `FT(C)` as a CSS circuit -/
 
 variable {Out : Type}
-
 
 /-- **The fault-tolerant simulation `FT(C)` by the Steane code, as a CSS circuit** (Gottesman,
 Definition 10.6): the sites of the wiring of `C` as locations, the readout of `C` applied to the

@@ -79,7 +79,8 @@ code. In it every extended rectangle of the protocol is bad with probability bel
 
 So the protocol helps only when phase errors dominate (Gottesman, p. 304).
 
-*Simplifications.* Wait locations are not included (they would add to `A_t`), the counts are
+*Simplifications.* Wait locations are not included here; `FTQCLean.FT.Assumptions.PhaseCodeWaits`
+schedules the gadgets in time steps and adds them (the region has the same shape). The counts are
 the crude union bounds (the book's `2.5 × 10⁻³` and `3.5 × 10⁻³` come from a finer analysis
 with Knill's post-selected outer code), and the outer code is abstract: its threshold `p_T` is a
 parameter.

@@ -1,0 +1,500 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.FT.Noise.HamiltonianClifford
+import FTQCLean.FT.Tower.CoherentCliffordLiftStep
+
+/-!
+# The ideal locations have Hermitian generators
+
+The Hamiltonian model `HamNoise.HamModel` of Definition 15.2 asks for a system Hamiltonian that
+performs the ideal circuit, measurements included, by a unitary evolution of the qubits and the
+cells of the record. This file shows that every ideal location of the tower is the evolution over
+one time step of a constant Hermitian matrix on its cell and its qubits. The models built from these
+terms are in `FTQCLean.FT.Hamiltonian.WaitModel`.
+
+## Main statements
+
+* `QHam.cellDyson_const_of_mul_self_eq_one`: the generator `(π / 2) (1 - V)` of an involution `V`.
+* `QHam.cellDyson_const_smul_of_mul_self_eq_one`: the evolution of a multiple of an involution.
+* `QHam.exists_ideal_generator`: every ideal location has a Hermitian generator.
+* `QHam.exists_ideal_terms`: the generators of all locations of a circuit.
+* `QHam.seqTime`: the schedule with one location per time step.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.8.3, Definition 15.2 (p. 308).
+-/
+
+open Matrix Finset
+
+namespace QHam
+
+open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
+
+section Banach
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
+
+/-- The exponential of a multiple of an idempotent: `exp (z P) = 1 + (e ^ z - 1) P`. -/
+theorem exp_smul_of_isIdempotentElem {P : A} (hP : IsIdempotentElem P) (z : ℂ) :
+    NormedSpace.exp (z • P) = 1 + (Complex.exp z - 1) • P := by
+  have h1 := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (z • P)
+  have h2 : HasSum (fun n : ℕ => ((n.factorial⁻¹ : ℂ) * z ^ n) • P +
+      (if n = 0 then 1 - P else 0)) (Complex.exp z • P + (1 - P)) := by
+    refine HasSum.add ?_ (hasSum_ite_eq 0 (1 - P))
+    have h := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) z
+    simp only [smul_eq_mul] at h
+    rw [Complex.exp_eq_exp_ℂ]
+    exact h.smul_const P
+  have heq : (fun n : ℕ => (n.factorial⁻¹ : ℂ) • (z • P) ^ n) = fun n : ℕ =>
+      ((n.factorial⁻¹ : ℂ) * z ^ n) • P + (if n = 0 then 1 - P else 0) := by
+    funext n
+    rcases n with _ | n
+    · simp
+    · simp [smul_pow, hP.pow_succ_eq, smul_smul]
+  rw [heq] at h1
+  rw [h1.unique h2, sub_smul, one_smul]
+  abel
+
+/-- The evolution over one time step of the generator `(π / 2) (1 - V)` of an involution `V` is
+`V`. -/
+theorem stepExp_halfPi_of_mul_self_eq_one {V : A} (hV : V * V = 1) :
+    stepExp (((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) 1 = V := by
+  have hP : IsIdempotentElem ((1 / 2 : ℂ) • (1 - V)) := by
+    simp only [IsIdempotentElem, smul_mul_smul_comm, sub_mul, mul_sub, hV, one_mul, mul_one]
+    module
+  rw [stepExp, smul_smul, show -((1 : ℝ) : ℂ) * Complex.I * ((Real.pi / 2 : ℝ) : ℂ) =
+      (-(Real.pi * Complex.I)) * (1 / 2 : ℂ) by push_cast; ring, ← smul_smul,
+    exp_smul_of_isIdempotentElem hP, Complex.exp_neg, Complex.exp_pi_mul_I, smul_smul]
+  norm_num
+
+/-- The evolution over one time step of `θ Z` for an involution `Z`:
+`e ^ (-i θ) (1 + Z) / 2 + e ^ (i θ) (1 - Z) / 2`. -/
+theorem stepExp_smul_of_mul_self_eq_one {Z : A} (hZ : Z * Z = 1) (θ : ℝ) :
+    stepExp ((θ : ℂ) • Z) 1 = Complex.exp (-(θ * Complex.I)) • ((1 / 2 : ℂ) • (1 + Z)) +
+      Complex.exp (θ * Complex.I) • ((1 / 2 : ℂ) • (1 - Z)) := by
+  set P := (1 / 2 : ℂ) • (1 + Z)
+  set R := (1 / 2 : ℂ) • (1 - Z)
+  have hPR : P * R = 0 := by
+    simp only [P, R, smul_mul_smul_comm, add_mul, mul_sub, one_mul, mul_one, hZ]
+    module
+  have hRP : R * P = 0 := by
+    simp only [P, R, smul_mul_smul_comm, sub_mul, mul_add, one_mul, mul_one, hZ]
+    module
+  have hP : IsIdempotentElem P := by
+    rw [IsIdempotentElem]
+    simp only [P, smul_mul_smul_comm, add_mul, mul_add, one_mul, mul_one, hZ]
+    module
+  have hR : IsIdempotentElem R := by
+    rw [IsIdempotentElem]
+    simp only [R, smul_mul_smul_comm, sub_mul, mul_sub, one_mul, mul_one, hZ]
+    module
+  have hZPR : (-((1 : ℝ) : ℂ) * Complex.I) • ((θ : ℂ) • Z) =
+      (-(θ * Complex.I)) • P + (θ * Complex.I) • R := by
+    simp only [P, R]
+    push_cast
+    module
+  have hc : Commute P R := by rw [Commute, SemiconjBy, hPR, hRP]
+  have h1 : (1 : A) = P + R := by simp only [P, R]; module
+  let _ : NormedAlgebra ℚ A := NormedAlgebra.restrictScalars ℚ ℂ A
+  clear_value P R
+  rw [stepExp, hZPR, NormedSpace.exp_add_of_commute ((hc.smul_right _).smul_left _),
+    exp_smul_of_isIdempotentElem hP, exp_smul_of_isIdempotentElem hR]
+  simp only [mul_add, add_mul, one_mul, mul_one, smul_mul_smul_comm, hPR, smul_zero, add_zero]
+  rw [h1]
+  module
+
+end Banach
+
+section CellDyson
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y]
+
+/-- The evolution of a constant matrix over one time step is its exponential. -/
+theorem cellDyson_const (k : Matrix Y Y ℂ) : cellDyson (fun _ => k) =
+    (toEuclideanCLM (n := Y) (𝕜 := ℂ)).symm (stepExp (toEuclideanCLM (n := Y) (𝕜 := ℂ) k) 1) := by
+  rw [cellDyson, dysonExp_const _ zero_le_one]
+
+/-- **An involution is the evolution over one time step of the generator** `(π / 2) (1 - V)`. -/
+theorem cellDyson_const_of_mul_self_eq_one {V : Matrix Y Y ℂ} (hV : V * V = 1) :
+    cellDyson (fun _ => ((Real.pi / 2 : ℝ) : ℂ) • (1 - V)) = V := by
+  rw [cellDyson_const, map_smul, map_sub, map_one, stepExp_halfPi_of_mul_self_eq_one
+    (by rw [← map_mul, hV, map_one]), StarAlgEquiv.symm_apply_apply]
+
+/-- The evolution over one time step of `θ Z` for an involution `Z`. -/
+theorem cellDyson_const_smul_of_mul_self_eq_one {Z : Matrix Y Y ℂ} (hZ : Z * Z = 1) (θ : ℝ) :
+    cellDyson (fun _ => (θ : ℂ) • Z) =
+      Complex.exp (-(θ * Complex.I)) • ((1 / 2 : ℂ) • (1 + Z)) +
+        Complex.exp (θ * Complex.I) • ((1 / 2 : ℂ) • (1 - Z)) := by
+  rw [cellDyson_const, map_smul, stepExp_smul_of_mul_self_eq_one
+    (by rw [← map_mul, hZ, map_one]), StarAlgEquiv.symm_apply_eq]
+  simp only [map_add, map_sub, map_smul, map_one]
+
+end CellDyson
+
+section Blocks
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+
+/-- The matrix on a cell and the qubits with the blocks `B b b'` between the cell values. -/
+def cellOf (B : Bool → Bool → Matrix n n ℂ) : Matrix (Bool × n) (Bool × n) ℂ :=
+  Matrix.of fun c c' => B c.1 c'.1 c.2 c'.2
+
+omit [DecidableEq n] in
+/-- The product of two matrices given by blocks. -/
+theorem cellOf_mul (B C : Bool → Bool → Matrix n n ℂ) :
+    cellOf B * cellOf C = cellOf fun b b'' => B b false * C false b'' + B b true * C true b'' := by
+  ext ⟨b, x⟩ ⟨b'', z⟩
+  simp [cellOf, Matrix.mul_apply, Fintype.sum_prod_type, add_comm]
+
+omit [Fintype n] in
+/-- The identity matrix by blocks. -/
+theorem cellOf_one : cellOf (fun b b' => if b = b' then (1 : Matrix n n ℂ) else 0) = 1 := by
+  ext ⟨b, x⟩ ⟨b', y⟩
+  simp only [cellOf, Matrix.of_apply, Matrix.one_apply, Prod.mk.injEq]
+  split_ifs with h1 h2 h2
+  · rw [h2.2, Matrix.one_apply_eq]
+  · rw [Matrix.one_apply_ne fun h => h2 ⟨h1, h⟩]
+  · exact absurd h2.1 h1
+  · rfl
+
+omit [Fintype n] [DecidableEq n] in
+/-- The adjoint of a matrix given by blocks. -/
+theorem cellOf_conjTranspose (B : Bool → Bool → Matrix n n ℂ) :
+    (cellOf B)ᴴ = cellOf fun b b' => (B b' b)ᴴ := by
+  ext ⟨b, x⟩ ⟨b', y⟩
+  simp [cellOf, conjTranspose_apply]
+
+end Blocks
+
+section Cell
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- **A generator from a block involution**: if the blocks `B` form a Hermitian involution on
+a cell and the qubits, local on `S`, whose column at the clear cell is `K`, then `(π / 2) (1 - V)`
+is a Hermitian generator of the location operator of `K`. -/
+theorem exists_generator_of_cellOf (S : Finset Q)
+    (B : Bool → Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    (hB2 : ∀ b b'', B b false * B false b'' + B b true * B true b'' = if b = b'' then 1 else 0)
+    (hBH : ∀ b b', (B b' b)ᴴ = B b b') (hloc : ∀ b b', IsLocalMat S (B b b'))
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, B b false = K b) :
+    ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
+      ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
+  have hV : cellOf B * cellOf B = 1 := by
+    rw [cellOf_mul, ← cellOf_one]
+    exact congrArg cellOf (funext fun b => funext fun b'' => hB2 b b'')
+  refine ⟨((Real.pi / 2 : ℝ) : ℂ) • (1 - cellOf B), ?_, fun b b' => ?_, fun b x y => by
+    rw [cellDyson_const_of_mul_self_eq_one hV, ← hK]; rfl⟩
+  · rw [IsHermitian, conjTranspose_smul, conjTranspose_sub, conjTranspose_one,
+      cellOf_conjTranspose, Complex.star_def, Complex.conj_ofReal]
+    exact congrArg _ (congrArg _ (congrArg cellOf (funext fun b => funext fun b' => hBH b b')))
+  · have h : cellBlock (((Real.pi / 2 : ℝ) : ℂ) • (1 - cellOf B)) b b' =
+        ((Real.pi / 2 : ℝ) : ℂ) • ((if b = b' then 1 else 0) - B b b') := by
+      ext x y
+      by_cases hb : b = b'
+      · subst hb
+        simp [cellBlock, cellOf, Matrix.one_apply]
+      · simp [cellBlock, cellOf, hb]
+    rw [h]
+    refine (IsLocalMat.sub ?_ (hloc b b')).smul _
+    split_ifs
+    · exact isLocalMat_one S
+    · exact isLocalMat_zero S
+
+
+/-- A generator of a unitary location: `V` is the Hermitian involution `U` at both cell values. -/
+theorem exists_generator_unitary (S : Finset Q) {U : Matrix (Q → F2) (Q → F2) ℂ}
+    (hU : U * U = 1) (hUH : Uᴴ = U) (hloc : IsLocalMat S U)
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, K b = if b then 0 else U) :
+    ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
+      ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
+  refine exists_generator_of_cellOf S (fun b b' => if b = b' then U else 0) (fun b b'' => ?_)
+    (fun b b' => ?_) (fun b b' => ?_) K (fun b => ?_)
+  · cases b <;> cases b'' <;> simp [hU]
+  · cases b <;> cases b' <;> simp [hUH]
+  · split_ifs
+    · exact hloc
+    · exact isLocalMat_zero S
+  · cases b <;> simp [hK]
+
+section Proj
+
+omit [DecidableEq Q] in
+/-- The measurement projections of a Hermitian operator are Hermitian. -/
+theorem prj_conjTranspose {G : Matrix (Q → F2) (Q → F2) ℂ} (hGH : Gᴴ = G) (c : F2) :
+    (prj G c)ᴴ = prj G c := by
+  rw [prj, conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul, hGH,
+    star_sg]
+  norm_num
+
+/-- The two measurement projections of an involution are orthogonal. -/
+theorem prj_zero_mul_prj_one {G : Matrix (Q → F2) (Q → F2) ℂ} (hG : G * G = 1) :
+    prj G 0 * prj G 1 = 0 :=
+  prj_mul_prj_add_one hG 1
+
+/-- The two measurement projections of an involution are orthogonal. -/
+theorem prj_one_mul_prj_zero {G : Matrix (Q → F2) (Q → F2) ℂ} (hG : G * G = 1) :
+    prj G 1 * prj G 0 = 0 := by
+  simpa using prj_mul_prj_add_one hG 0
+
+omit [DecidableEq Q] in
+/-- The measurement projections of a local operator are local. -/
+theorem isLocalMat_prj {S : Finset Q} {G : Matrix (Q → F2) (Q → F2) ℂ} (hloc : IsLocalMat S G)
+    (c : F2) : IsLocalMat S (prj G c) :=
+  ((isLocalMat_one S).add (hloc.smul _)).smul _
+
+end Proj
+
+/-- A generator of a measurement of the Hermitian involution `G`: `V` writes the outcome into the
+cell, `V = [[P₀, P₁], [P₁, P₀]]`. -/
+theorem exists_generator_meas (S : Finset Q) {G : Matrix (Q → F2) (Q → F2) ℂ}
+    (hG : G * G = 1) (hGH : Gᴴ = G) (hloc : IsLocalMat S G)
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, K b = prj G (bf b)) :
+    ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
+      ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
+  have h00 := prj_mul_prj_self hG 0
+  have h11 := prj_mul_prj_self hG 1
+  have h01 := prj_zero_mul_prj_one hG
+  have h10 := prj_one_mul_prj_zero hG
+  have hs := prj_add_prj G
+  refine exists_generator_of_cellOf S (fun b b' => prj G (bf (b ^^ b'))) (fun b b'' => ?_)
+    (fun b b' => ?_) (fun b b' => isLocalMat_prj hloc _) K (fun b => ?_)
+  · cases b <;> cases b'' <;> simp [h00, h11, h01, h10, hs, add_comm]
+  · rw [prj_conjTranspose hGH, Bool.xor_comm]
+  · rw [hK, Bool.xor_false]
+
+/-- A generator of a preparation: `V = [[P₀, P₁ F], [F P₁, P₁]]` exchanges the cell and the
+measured qubit, for a Hermitian involution `F` anticommuting with the measured `G`. -/
+theorem exists_generator_prep (S : Finset Q) {F G : Matrix (Q → F2) (Q → F2) ℂ}
+    (hF : F * F = 1) (hFH : Fᴴ = F) (hG : G * G = 1) (hGH : Gᴴ = G) (hFG : F * G = -(G * F))
+    (hFl : IsLocalMat S F) (hGl : IsLocalMat S G)
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (hK : ∀ b, K b = if b then F * prj G 1 else prj G 0) :
+    ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
+      ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
+  set P₀ := prj G 0
+  set P₁ := prj G 1
+  have h00 : P₀ * P₀ = P₀ := prj_mul_prj_self hG 0
+  have h11 : P₁ * P₁ = P₁ := prj_mul_prj_self hG 1
+  have h01 : P₀ * P₁ = 0 := prj_zero_mul_prj_one hG
+  have h10 : P₁ * P₀ = 0 := prj_one_mul_prj_zero hG
+  have hs : P₀ + P₁ = 1 := prj_add_prj G
+  have hF0 : P₀ * F = F * P₁ := prj_mul_anti hFG 0
+  have hF1 : P₁ * F = F * P₀ := prj_mul_anti hFG 1
+  let B : Bool → Bool → Matrix (Q → F2) (Q → F2) ℂ := fun b b' =>
+    match b, b' with
+    | false, false => P₀
+    | false, true => P₁ * F
+    | true, false => F * P₁
+    | true, true => P₁
+  refine exists_generator_of_cellOf S B (fun b b'' => ?_) (fun b b' => ?_) (fun b b' => ?_) K
+    (fun b => ?_)
+  · cases b <;> cases b'' <;> simp only [B, Bool.false_eq_true, ↓reduceIte, Bool.true_eq_false]
+    · rw [h00, Matrix.mul_assoc, ← Matrix.mul_assoc F, hF, Matrix.one_mul, h11, hs]
+    · rw [← Matrix.mul_assoc, h01, Matrix.zero_mul, Matrix.mul_assoc, ← hF0, ← Matrix.mul_assoc,
+        h10, Matrix.zero_mul, add_zero]
+    · rw [Matrix.mul_assoc, h10, Matrix.mul_zero, ← Matrix.mul_assoc, hF1, Matrix.mul_assoc, h01,
+        Matrix.mul_zero, add_zero]
+    · rw [Matrix.mul_assoc, ← Matrix.mul_assoc P₁, h11, hF1, ← Matrix.mul_assoc, hF,
+        Matrix.one_mul, hs]
+  · have hP0 : P₀ᴴ = P₀ := prj_conjTranspose hGH 0
+    have hP1 : P₁ᴴ = P₁ := prj_conjTranspose hGH 1
+    cases b <;> cases b' <;> simp only [B, conjTranspose_mul, hP0, hP1, hFH]
+  · have hP0 : IsLocalMat S P₀ := isLocalMat_prj hGl 0
+    have hP1 : IsLocalMat S P₁ := isLocalMat_prj hGl 1
+    cases b <;> cases b'
+    · exact hP0
+    · exact hP1.mul hFl
+    · exact hFl.mul hP1
+    · exact hP1
+  · cases b <;> simp [B, hK]
+
+/-- A generator of a diagonal phase: `k = θ Z` at both cell values for a Hermitian involution `Z`
+performs `e ^ (-i θ) (1 + Z) / 2 + e ^ (i θ) (1 - Z) / 2`. -/
+theorem exists_generator_phase (S : Finset Q) {G : Matrix (Q → F2) (Q → F2) ℂ}
+    (hG : G * G = 1) (hGH : Gᴴ = G) (hloc : IsLocalMat S G) (θ : ℝ)
+    (K : Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    (hK : ∀ b, K b = if b then 0 else Complex.exp (-(θ * Complex.I)) • ((1 / 2 : ℂ) • (1 + G)) +
+      Complex.exp (θ * Complex.I) • ((1 / 2 : ℂ) • (1 - G))) :
+    ∃ k : Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat S (cellBlock k b b')) ∧
+      ∀ b x y, cellDyson (fun _ => k) (b, x) (false, y) = K b x y := by
+  set Z := cellOf fun b b' => if b = b' then G else 0
+  have hZ : Z * Z = 1 := by
+    rw [cellOf_mul, ← cellOf_one]
+    exact congrArg cellOf (funext fun b => funext fun b'' => by
+      cases b <;> cases b'' <;> simp [hG])
+  have hZH : Zᴴ = Z := by
+    rw [cellOf_conjTranspose]
+    exact congrArg cellOf (funext fun b => funext fun b' => by cases b <;> cases b' <;> simp [hGH])
+  refine ⟨(θ : ℂ) • Z, ?_, fun b b' => ?_, fun b x y => ?_⟩
+  · rw [IsHermitian, conjTranspose_smul, hZH, Complex.star_def, Complex.conj_ofReal]
+  · have h : cellBlock ((θ : ℂ) • Z) b b' = (θ : ℂ) • (if b = b' then G else 0) := by
+      ext x y
+      by_cases hb : b = b'
+      · subst hb
+        simp [Z, cellBlock, cellOf]
+      · simp [Z, cellBlock, cellOf, hb]
+    rw [h]
+    refine IsLocalMat.smul ?_ _
+    split_ifs
+    · exact hloc
+    · exact isLocalMat_zero S
+  · rw [cellDyson_const_smul_of_mul_self_eq_one hZ, hK]
+    cases b <;> simp [Z, cellOf, Matrix.one_apply]
+
+/-- The rotation `R_θ = diag (e ^ (-i θ), e ^ (i θ))` of a qubit in terms of its `Z` operator. -/
+theorem rot_eq_exp_smul (θ : ℝ) (q : Q) :
+    Clifford.rot θ q = Complex.exp (-(θ * Complex.I)) • ((1 / 2 : ℂ) • (1 + zq q)) +
+      Complex.exp (θ * Complex.I) • ((1 / 2 : ℂ) • (1 - zq q)) := by
+  ext x y
+  rw [Clifford.rot_eq_diagonal, Matrix.diagonal_apply]
+  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, pmat_apply, Matrix.one_apply,
+    add_zero, smul_eq_mul]
+  by_cases hxy : x = y
+  · subst hxy
+    rcases F2.eq_zero_or_eq_one (x q) with h | h <;>
+      simp [h, sg, single_dotProduct, show (1 : F2).val = 1 from rfl] <;> ring_nf
+  · simp [hxy]
+
+/-- The controlled-NOT is Hermitian. -/
+theorem cnot_conjTranspose_of_ne {a c : Q} (h : a ≠ c) :
+    (Clifford.cnot a c)ᴴ = Clifford.cnot a c := by
+  set f : (Q → F2) → Q → F2 := fun s => Function.update s c (s c + s a) with hfdef
+  have hf : ∀ s, f (f s) = s := by
+    intro s
+    funext i
+    by_cases hi : i = c
+    · subst hi
+      simp [f, Function.update_of_ne h, add_assoc, F2.add_self]
+    · simp [f, hi]
+  ext x y
+  simp only [conjTranspose_apply, Clifford.cnot, Matrix.of_apply]
+  have hiff : y = f x ↔ x = f y := ⟨fun e => by rw [e, hf], fun e => by rw [e, hf]⟩
+  change star (if y = f x then (1 : ℂ) else 0) = if x = f y then 1 else 0
+  simp only [hiff]
+  split_ifs <;> simp
+
+/-- The controlled-NOT is an involution. -/
+theorem cnot_mul_self_of_ne {a c : Q} (h : a ≠ c) :
+    Clifford.cnot a c * Clifford.cnot a c = 1 := by
+  have hu := Matrix.mem_unitaryGroup_iff'.mp (Clifford.cnot_mem_unitaryGroup h)
+  rwa [Matrix.star_eq_conjTranspose, cnot_conjTranspose_of_ne h] at hu
+
+end Cell
+
+variable {Out : Type}
+
+/-- **Every ideal location has a Hermitian generator**: a constant Hermitian matrix on the cell
+and the qubits, acting on the qubits of the location only, whose evolution over one time step has,
+from the clear cell, the entries of the Kraus operators: it applies the ideal location and writes
+the outcome coherently into the cell. -/
+theorem exists_ideal_generator (D : STower.Circuit Out) (x : D.L × CSSTower.Op D.Q) :
+    ∃ k : Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat (opSupp x.2) (cellBlock k b b')) ∧
+      ∀ a u v, cellDyson (fun _ => k) (a, u) (false, v) = idealK D x a u v := by
+  obtain ⟨l, op⟩ := x
+  have hX : ∀ q : D.Q, IsLocalMat {q} (xq q) := fun q =>
+    isLocalMat_pmat (single_mem_supF q 1 (mem_singleton_self q)) (zero_mem_supF _)
+  have hZ : ∀ q : D.Q, IsLocalMat {q} (zq q) := fun q =>
+    isLocalMat_pmat (zero_mem_supF _) (single_mem_supF q 1 (mem_singleton_self q))
+  cases op with
+  | prep q =>
+    cases hβ : D.basis l
+    · refine exists_generator_prep _ (pmatX_mul_self q) (pmat_single_conjTranspose q)
+        (pmatZ_mul_self q) (pmat_single_conjTranspose' q) (xq_mul_zq q) (hX q) (hZ q) _
+        fun b => ?_
+      cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ, measProj_Z_eq_prj, toF_single]
+    · refine exists_generator_prep _ (pmatZ_mul_self q) (pmat_single_conjTranspose' q)
+        (pmatX_mul_self q) (pmat_single_conjTranspose q) (zq_mul_xq q) (hZ q) (hX q) _
+        fun b => ?_
+      cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ, measProj_X_eq_prj, toF_single]
+  | cnot a c hac =>
+    cases hβ : D.basis l
+    · refine exists_generator_unitary _ (cnot_mul_self_of_ne hac) (cnot_conjTranspose_of_ne hac)
+        (isLocalMat_cnot a c) _ fun b => ?_
+      cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ]
+    · refine exists_generator_unitary _ (cnot_mul_self_of_ne hac.symm)
+        (cnot_conjTranspose_of_ne hac.symm) (by
+          rw [show opSupp (CSSTower.Op.cnot a c hac) = {c, a} from pair_comm a c]
+          exact isLocalMat_cnot c a) _ fun b => ?_
+      cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ]
+  | meas q =>
+    cases hβ : D.basis l
+    · refine exists_generator_meas _ (pmatZ_mul_self q) (pmat_single_conjTranspose' q) (hZ q) _
+        fun b => ?_
+      simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ, measProj_Z_eq_prj]
+    · refine exists_generator_meas _ (pmatX_mul_self q) (pmat_single_conjTranspose q) (hX q) _
+        fun b => ?_
+      simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+        STower.faultZ_zero, pmat_zero_zero, hβ, measProj_X_eq_prj]
+  | wait q =>
+    cases hp : D.ph l
+    · cases hh : D.had l
+      · refine exists_generator_unitary _ (Matrix.one_mul 1) conjTranspose_one
+          (isLocalMat_one _) _ fun b => ?_
+        cases b <;> simp [idealK, skraus, hkraus, baseH, baseKraus, STower.faultX_zero,
+          STower.faultZ_zero, pmat_zero_zero, hp, hh]
+      · refine exists_generator_unitary _ (Clifford.hadamard_mul_self q)
+          (Clifford.hadamard_conjTranspose q) (isLocalMat_onSite q _) _ fun b => ?_
+        cases b <;> simp [idealK, skraus, hkraus, baseH, STower.faultX_zero,
+          STower.faultZ_zero, pmat_zero_zero, hp, hh]
+    · refine exists_generator_phase _ (pmatZ_mul_self q) (pmat_single_conjTranspose' q) (hZ q)
+        (if D.dg l then -(Real.pi / 4) else Real.pi / 4) _ fun b => ?_
+      have hs : sgate (D.dg l) q =
+          Clifford.rot (if D.dg l then -(Real.pi / 4) else Real.pi / 4) q := by
+        cases D.dg l
+        · rfl
+        · exact Clifford.rot_conjTranspose _ q
+      cases b <;> simp [idealK, skraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero,
+        hp, hs, rot_eq_exp_smul]
+
+/-- **The ideal locations of a circuit have constant Hermitian generators**
+(`QHam.exists_ideal_generator`). -/
+theorem exists_ideal_terms (D : STower.Circuit Out) :
+    ∃ k : D.L → Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ, (∀ l, (k l).IsHermitian) ∧
+      (∀ l b b', IsLocalMat (opSupp (opOf D l)) (cellBlock (k l) b b')) ∧
+      ∀ l a x y, cellDyson (fun _ => k l) (a, x) (false, y) =
+        idealK D (l, opOf D l) a x y := by
+  choose k hkH hkloc hkid using fun l => exists_ideal_generator D (l, opOf D l)
+  exact ⟨k, hkH, hkloc, hkid⟩
+
+section Schedule
+
+variable (D : STower.Circuit Out)
+
+/-- **The sequential schedule**: the time step of a location is its index in the program. -/
+def seqTime (l : D.L) : ℕ :=
+  (D.prog.map Prod.fst).idxOf l
+
+/-- Every location is performed during the computation. -/
+theorem seqTime_lt (l : D.L) : seqTime D l < D.prog.length := by
+  rw [seqTime, ← List.length_map (f := Prod.fst)]
+  exact List.idxOf_lt_length_iff.2 (D.complete l)
+
+/-- The location at the index `i` of the program is performed at the time step `i`. -/
+theorem seqTime_getElem (i : ℕ) (hi : i < D.prog.length) : seqTime D (D.prog[i]).1 = i := by
+  rw [seqTime, ← List.getElem_map Prod.fst]
+  exact D.nodup.idxOf_getElem i (by simpa using hi)
+
+/-- The location of the program performed at the time step of `x` is `x`. -/
+theorem getElem_seqTime {x : D.L × CSSTower.Op D.Q} (hx : x ∈ D.prog) :
+    D.prog[seqTime D x.1]'(seqTime_lt D x.1) = x := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
+  simp only [seqTime_getElem]
+
+end Schedule
+
+end QHam

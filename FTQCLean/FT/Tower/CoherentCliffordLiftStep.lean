@@ -664,6 +664,8 @@ theorem sq_z (t : Bool) (q : Q) : (sq t q).z = if t then Pi.single q 1 else 0 :=
 
 theorem boolOf_zero : boolOf (0 : F2) = false := rfl
 
+theorem boolOf_one : boolOf (1 : F2) = true := rfl
+
 variable {L : Type} [DecidableEq L]
 
 /-- **The symplectic shadow of a frame step** (uniqueness). -/

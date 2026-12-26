@@ -85,7 +85,7 @@ theorem mem_outs_skel {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) {x : 
   | cons y P ih =>
     rw [List.map_cons, List.nodup_cons] at hP
     rcases List.mem_cons.1 hx with rfl | hx
-    · simpa [skel_cons, BitTower.outs, Op.supp_toBit] using hq
+    · simpa [skel_cons, BitTower.outs, Op.toBit_supp] using hq
     · have hne : y.1 ≠ x.1 := fun he => hP.1 (he ▸ List.mem_map_of_mem hx)
       simpa [skel_cons, BitTower.outs, hne] using ih hP.2 hx
 
@@ -94,7 +94,7 @@ theorem exists_of_mem_outs_skel {P : List (L × Op Q)} {l : L} {q : Q}
   obtain ⟨ins, h1, h2⟩ := BitTower.exists_of_mem_outs h
   obtain ⟨x, hx, he⟩ := List.mem_map.1 h1
   cases he
-  exact ⟨x.2, hx, by rw [← Op.supp_toBit]; exact h2⟩
+  exact ⟨x.2, hx, by rw [← Op.toBit_supp]; exact h2⟩
 
 variable [DecidableEq Q]
 

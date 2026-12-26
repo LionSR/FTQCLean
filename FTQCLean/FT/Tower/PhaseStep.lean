@@ -90,8 +90,8 @@ theorem jinv_step (β : L → Bool) (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest
   by_cases hq : q ∈ op.supp
   · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hjq
     have hG : ∀ s, s ∉ Φ → indF F s = 0 := fun s hs => by simp [indF, hF s hs]
-    obtain ⟨a₀, ha₀⟩ := part_single (hP := hP) hG hjg
-      (fun a => (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P)) (inX_lead hkc)
+    obtain ⟨a₀, ha₀⟩ := (goodX (hP := hP) hG).part_single hjg
+      (fun a => (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P)) (BitTower.inTrunc_lead hkc)
       fun _ _ he => (DagExRec.Site.ec_injective2 he).2
     exact ecs_joint β F l op.supp op.supp_nodup sG.1 sG.2 trGx trGz rX rZ hrx hrz q hq hk
       ⟨a₀, fun a ha => indF_zero (ha₀ a ha)⟩
@@ -105,7 +105,7 @@ theorem jinv_step (β : L → Bool) (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest
     simp only
     rw [x1, x2, z1, z2, g1, g2, g3, g4]
     have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-      simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hjq]
+      simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, hq, hjq]
     exact hj q j hfu hjg
 
 end JStep
@@ -227,7 +227,7 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
   have hjs := jinv_step β hF hpre hj hloc' hrx hrz
   rw [hblock, htr, hp]
   have hfu : BitTower.firstUse (skel ((l, Op.wait q) :: rest)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+    simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, Op.supp]
   have hfs : ∀ g : Fault, fstepS (β l) (had l) true l (.wait q) g (sCx, sCz) =
       (⟨Function.update sCx.v q (sCx.v q + g.1.1.1), sCx.r⟩,
         ⟨Function.update sCz.v q (sCz.v q + sCx.v q + g.2.1.1), sCz.r⟩) := fun g => rfl
@@ -265,8 +265,8 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
         cases sCx.v q₀ <;> cases sCz.v q₀ <;> cases Dz <;> rfl
   · refine ⟨0, fun _ => rfl, ?_, ?_, hjs⟩
     · rw [hfs]
-      refine finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix (fun q' hq' => ?_) hix.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx
+      refine And.left (finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix
+        (fun q' hq' => ?_) hix.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).1, rfl, by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀
@@ -280,8 +280,8 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
         subst hq₀
         exact hix.2.2 hΦ q₀
     · rw [hfs]
-      refine finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz (fun q' hq' => ?_) hiz.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz
+      refine And.left (finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz
+        (fun q' hq' => ?_) hiz.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).2, by simp [trGz, hne], by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀

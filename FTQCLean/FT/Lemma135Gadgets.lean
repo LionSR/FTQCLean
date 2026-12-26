@@ -55,10 +55,8 @@ syndrome `s` of the reported values, choose a Pauli `Q(s)` of syndrome `s`, and 
 * `Lemma135Derived.measBlocksQ_derived_isFTPrep`: **Lemma 13.5, deterministic, with derived
   correction**: no `U_c`, no `hv`; the measured operators only need fault-tolerant gate gadgets
   (any `IsLogicalOrder`, for example non-transversal ones through `of_isFTGate`).
-* `Lemma135Derived.lemma135_deterministic`: the full statement. For `V ∈ C₃`, a basis `P_a` of
-  the stabilizer of `|ξ⟩` and a code with fault-tolerant gadgets for every Clifford gate, there is
-  a Pauli `Q` of the observed syndrome, `V Q V†` is Clifford, and the gadget with its correction
-  prepares `V |ξ⟩` fault-tolerantly.
+* The statements of Lemma 13.5 with the measurement rounds constructed from gadgets are in
+  `FTQCLean.FT.Lemma135.Statement`.
 * `SteaneDerived.tPlus_derived_isFTPrep`: the deterministic Steane `T|+⟩` of
   `SteaneMagicDet.tPlus_isFTPrep`, now with `V = T̄`, `P = X̄`, `ξ = |+⟩` and the correction
   derived (`Q = Z` for the outcome `1`).
@@ -70,8 +68,9 @@ syndrome `s` of the reported values, choose a Pauli `Q(s)` of syndrome `s`, and 
   inside one block does not satisfy it with weight `#A`; Gottesman's gadgets with ancilla blocks
   and the conversion of measurements and classical processing to unitary gates (Section 15.3)
   are not formalized.
-* Qudit cat states are assumed to pass the filter of the qudit cat code (the verification circuit
-  is formalized only for qubit cats, `FTQCLean.FT.VerifiedCatChain`).
+* Qudit cat states are assumed to pass the filter of the qudit cat code; the verification
+  circuits are in `FTQCLean.FT.VerifiedCatChain` (`r = 2`) and
+  `FTQCLean.FT.Lemma135.QuditVerifiedCat`.
 
 ## References
 
@@ -109,6 +108,62 @@ theorem IsCliffRound.isQuditRound {U K : Matrix (∀ i, X i) (∀ i, X i) ℂ} {
       · rw [show -(1 : ZMod 2) = 1 from rfl, ω_two_one, PauliFrame.ECCircuit.sgn_one]
 
 end QCode
+
+namespace CliffordCat
+
+open QCode
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The readout amplitudes `⟨μ|H|c⟩` of a cat qubit are those of a cat qudit for `r = 2`. -/
+theorem hAmp_eq_qAmp (μ c : F2) : hAmp μ c = QuditCat.qAmp (r := 2) μ c := by
+  rw [hAmp, QuditCat.qAmp]
+  rcases F2.eq_zero_or_eq_one μ with rfl | rfl <;> rcases F2.eq_zero_or_eq_one c with rfl | rfl
+  · simp
+  · simp
+  · simp
+  · rw [show -((1 : F2) * 1) = 1 from rfl, ω_two_one, mul_one, PauliFrame.ECCircuit.sgn_one]
+    simp
+
+/-- **A qubit cat round is the qudit cat round for `r = 2`.** -/
+theorem round_eq_quditRound (W : ι → Matrix F2 F2 ℂ) (γ : (ι → F2) → ℂ)
+    (G : ι → Matrix (F2 × F2) (F2 × F2) ℂ) (M : ι → Matrix F2 F2 ℂ) (m : ι → F2) :
+    round W γ G M m = QuditCat.round (r := 2) W γ G M m := by
+  have h1 : ∀ μ : F2, catOut μ = QuditCat.catOut (r := 2) μ := fun μ => by
+    ext y p
+    simp only [catOut, QuditCat.catOut, Matrix.of_apply, hAmp_eq_qAmp]
+  have h2 : ∀ w : Matrix F2 F2 ℂ, ctrlW w = QuditCat.ctrlW 2 w := fun w => by
+    ext p q
+    simp only [ctrlW, QuditCat.ctrlW, Matrix.of_apply]
+    split_ifs with h
+    · rw [h]
+      rcases F2.eq_zero_or_eq_one q.2 with h' | h' <;> rw [h']
+      · simp [wpow]
+      · simp [wpow, zpowMod, show (1 : ZMod 2).val = 1 from rfl]
+    · rfl
+  simp only [round, QuditCat.round, h1, h2]
+  rfl
+
+/-- The code of the qubit cat state is that of the qudit cat state for `r = 2`. -/
+theorem catCode_eq : catCode ι = QuditCat.catCode 2 ι := by
+  rw [catCode, QuditCat.catCode, QuditCat.catVec, F2.sum_eq]
+  rfl
+
+/-- **One round with a qubit cat state passing the `s`-filter of the cat code**, for invertible
+factors `W i` of any order: with gate faults on the sites `T` and readout faults on the sites
+`T'` it is a round of the measurement of `⨂ W i` with `s + #T + #T'` faults reporting `∑ m`. -/
+theorem round_isQuditRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i)) (m : ι → F2)
+    {s : ℕ} {γ : (ι → F2) → ℂ} (hγ : γ ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) s)
+    {T : Finset ι} {G : ι → Matrix (F2 × F2) (F2 × F2) ℂ} (hG : ∀ i ∉ T, G i = 1)
+    {T' : Finset ι} {M : ι → Matrix F2 F2 ℂ} (hM : ∀ i ∉ T', M i = 1) :
+    IsQuditRound (r := 2) (Matrix.piKron W) (s + T.card + T'.card) (∑ i, m i)
+      (round W γ G M m) := by
+  rw [round_eq_quditRound]
+  rw [catCode_eq] at hγ
+  exact QuditCat.round_isQuditRound hW m hγ hG hM
+
+end CliffordCat
 
 /-! ### Controlled gadgets with one cat qudit per gate -/
 
@@ -455,11 +510,12 @@ theorem prod_site {W : ι → Matrix F2 F2 ℂ} {site : Fin n → ι} {θ : Fin 
     · simp [h1]
   rw [h, prod_ofFn_ite, hcount]
 
+omit [NeZero r] in
 /-- **The staircase is a controlled implementation of `⨂ W_i`.** Position `p` carries the
 one-qubit gate `W_{site p}` with threshold `θ p`; on every qubit exactly `a` positions are
 active at the cat value `a` (`hcount`). Faults at a set `A` of positions give an error on the
 qubits `site '' A`. -/
-theorem isCtrlImpl {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (site : Fin n → ι)
+theorem isCtrlImpl {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i)) (site : Fin n → ι)
     (θ : Fin n → ℕ)
     (hcount : ∀ i (a : ZMod r), (univ.filter fun p => i = site p ∧ θ p < a.val).card = a.val) :
     IsCtrlImpl (r := r) (Matrix.piKron W) (fun p => embed (site p) (W (site p))) θ
@@ -491,13 +547,13 @@ theorem isCtrlImpl {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (site
       · have hp : p ∉ A := fun hp => hi (Finset.mem_image.2 ⟨p, hp, h1.symm⟩)
         simp only [h1, ↓reduceIte, B, hp, ↓reduceDIte]
       · simp only [h1, ↓reduceIte]
-    refine ⟨Matrix.piKron fun i => if i ∈ A.image site then P i * zpowMod (W i) (-a) else 1,
+    refine ⟨Matrix.piKron fun i => if i ∈ A.image site then P i * (zpowMod (W i) a)⁻¹ else 1,
       (Matrix.isSupportedOn_piKron_ite _ _).mem_siteErrors Finset.card_image_le, ?_⟩
     rw [hR, prod_ofFn_embed, zpowMod, ← CliffordMeasurement.piKron_pow, Matrix.piKron_mul]
     congr 1
     funext i
     split_ifs with hi
-    · rw [Matrix.mul_assoc, ← zpowMod, QuditCat.zpowMod_neg_mul (hW i), Matrix.mul_one]
+    · rw [Matrix.mul_assoc, ← zpowMod, QuditCat.inv_zpowMod_mul (hW i), Matrix.mul_one]
     · rw [Matrix.one_mul]
       exact hP i hi
 
@@ -526,13 +582,14 @@ section Stabilizer
 variable {lam κ : Type} [Fintype lam] [DecidableEq lam] [Fintype κ] [DecidableEq κ]
 
 /-- **Lemma 13.5 with the staircase gadget, for every stabilizer code**: a transversal
-`⨂ W_i` (`W_i^r = 1`) implementing `Ū` is measured with one cat qudit per gate of the
-staircase (arbitrary faults at the locations `T i`, cat states passing the `sc i`-filter), with
-`2 t + 1` rounds and `2 t` EC branches; the result satisfies the MCP. -/
+`⨂ W_i` (`W_i` invertible) implementing `Ū` with `Ū^r = 1` is measured with one cat
+qudit per gate of the staircase (arbitrary faults at the locations `T i`, cat states passing the
+`sc i`-filter), with `2 t + 1` rounds and `2 t` EC branches; the result satisfies the MCP. -/
 theorem rounds_isFTMeas {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ}
-    (hW : ∀ i, W i ^ r = 1) {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (site : Fin n → ι)
+    (hW : ∀ i, IsUnit (W i)) {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
+    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (hr : Ubar ^ r = 1)
+    (site : Fin n → ι)
     (θ : Fin n → ℕ)
     (hcount : ∀ i (a : ZMod r), (univ.filter fun p => i = site p ∧ θ p < a.val).card = a.val)
     {γ : ℕ → (Fin n → ZMod r) → ℂ} {sc : ℕ → ℕ}
@@ -547,7 +604,7 @@ theorem rounds_isFTMeas {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalF
       (repProd (fun i => CtrlGadget.round (Λ i) (γ i) (m i)) B (2 * t))
       (∑ i ∈ range (2 * t + 1), (sc i + (T i).card) + ∑ j ∈ range (2 * t), sB j) :=
   CtrlGadget.rounds_isFTMeas
-    (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU)
+    (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU hr)
     (isCtrlImpl hW site θ hcount) hγ hΛ (fun i p hp x y => hΛT i p hp x y) m hB
 
 end Stabilizer
@@ -668,38 +725,6 @@ theorem measBlocksQ_derived_isFTPrep {V : Matrix (lam → F2) (lam → F2) ℂ}
       (f₀ + (IdealDecoder.blockFaults sA sB t k + sC)) :=
   IdealDecoder.measBlocksQ_correct_isFTPrep hU hA hB hC hB₀
     (fun y => correction_mulVec hV hM hS hξ hξ0 oA hQ y) ψ
-
-/-- **Lemma 13.5 (Gottesman), deterministic form, in full.** Let `V ∈ C₃`, let
-`P_0, …, P_{k-1}` be a basis of the stabilizer of a stabilizer state `|ξ⟩`, and let the code have
-a fault-tolerant gate branch `gad W` (with `sC` faults) for **every** logical Clifford gate `W`.
-Measure the Clifford operators `U_a = V P_a V†` as in `measBlocksQ_derived_isFTPrep`. Then for the
-reported values there is a Pauli `Q` with that syndrome, the correction `V Q V†` is a Clifford gate
-(as are the `U_a`), and applying its gadget prepares `V |ξ⟩` fault-tolerantly. -/
-theorem lemma135_deterministic {V : Matrix.unitaryGroup (lam → F2) ℂ}
-    (hV3 : V ∈ Clifford.hierarchy lam 3) {S : StabCode lam} {k : ℕ} {M : ℕ → Pauli lam}
-    (hM : S.IsBasis fun i : Fin k => M i) (hS : S.numLogical = 0) {ξ : (lam → F2) → ℂ}
-    (hξ : ξ ∈ S.codeSpace) (hξ0 : ξ ≠ 0)
-    (gad : Matrix.unitaryGroup (lam → F2) ℂ → Matrix (∀ i, X i) (∀ i, X i) ℂ) {sC : ℕ}
-    (hgad : ∀ W ∈ Clifford lam, D.IsFTGate (W : Matrix (lam → F2) (lam → F2) ℂ) (gad W) sC)
-    {U : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hU : ∀ a < k, D.IsLogicalOrder 2 (U a) (conjOps (V : Matrix (lam → F2) (lam → F2) ℂ) M a))
-    {A B : ℕ → ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ → ℕ} {oA : ℕ → ℕ → ZMod 2}
-    (hA : ∀ a < k, ∀ i ≤ 2 * t, IsQuditRound (U a) (sA a i) (oA a i) (A a i))
-    (hB : ∀ a < k, ∀ j < 2 * t, D.IsFTEC (B a j) (sB a j)) {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    {f₀ : ℕ} (hB₀ : D.IsFTEC B₀ f₀) (ψ : (∀ i, X i) → ℂ) :
-    (∀ a, teleportCorr V (M a) ∈ Clifford lam) ∧
-      ∃ Q : Pauli lam, Pauli.syndrome (fun i : Fin k => M i) Q = (fun i : Fin k => qmaj t (oA i)) ∧
-        teleportCorr V Q ∈ Clifford lam ∧
-        D.IsFTPrep ((V : Matrix (lam → F2) (lam → F2) ℂ) *ᵥ ξ)
-          (gad (teleportCorr V Q) *ᵥ (IdealDecoder.measBlocks A B t k *ᵥ (B₀ *ᵥ ψ)))
-          (f₀ + (IdealDecoder.blockFaults sA sB t k + sC)) := by
-  refine ⟨fun a => teleportCorr_mem_clifford hV3 (M a), ?_⟩
-  obtain ⟨Q, hQ⟩ := hM.exists_syndrome_eq fun i : Fin k => qmaj t (oA i)
-  have hcl := teleportCorr_mem_clifford hV3 Q
-  refine ⟨Q, hQ, hcl, ?_⟩
-  have hC := hgad _ hcl
-  rw [coe_teleportCorr] at hC
-  exact measBlocksQ_derived_isFTPrep V.property hM.isGeneratedBy hS hξ hξ0 hU hA hB hQ hC hB₀ ψ
 
 end Lemma135Derived
 
@@ -878,8 +903,10 @@ theorem tPlus_derived_isFTPrep {γ : ℕ → (Fin 7 → F2) → ℂ} {sc : ℕ �
       (Matrix.piKron fun _ : Fin 7 => wOne) (conjOps (phL omega8) (fun _ => xP) a) := by
     intro a _
     rw [conjOps_tL_xP]
-    exact IdealDecoder.isLogicalOrder_piKron (fun _ => by rw [pow_two, wOne_mul_self])
-      (hU_wOne hZ hX)
+    exact IdealDecoder.isLogicalOrder_piKron (fun _ => IsUnit.of_mul_eq_one _ wOne_mul_self)
+      (hU_wOne hZ hX) (IdealDecoder.pow_eq_one_of_piKron
+        (D := F.toIdealDecoder z hMin steane_distGE) (r := 2)
+        (fun _ => by rw [pow_two, wOne_mul_self]) (hU_wOne hZ hX))
   have h := measBlocksQ_derived_isFTPrep (D := F.toIdealDecoder z hMin steane_distGE)
     (t := 1) (k := 1) (M := fun _ => xP) tL_mem_unitaryGroup plusCode_isBasis.isGeneratedBy
     numLogical_plusCode plusVec_mem plusVec_ne_zero hU

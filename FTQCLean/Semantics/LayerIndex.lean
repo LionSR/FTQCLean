@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import QICLean.Circuit.Core.Parallel
+import FTQCLean.Semantics.SupportedGate
 
 /-!
 # Outcomes of layers with one gate and of onsite layers
@@ -31,18 +31,6 @@ namespace QuantumCircuit.Layer
 
 variable {S : Type} [Fintype S] [DecidableEq S] {Γ : Geometry S}
   {G : Finset S → (S → Type) → (S → Type) → Type 1} [GateFamily G] {X Y : S → Type}
-
-/-- The branches of a layer with one gate are the outcomes of the gate. -/
-def singleIndexEquiv [∀ s, DecidableEq (X s)] (b : Γ.Cell) (g : G (Γ.cell b) X X) :
-    (single b g).Index ≃ GateFamily.Outcome g where
-  toFun i := i.1 ⟨b, Finset.mem_singleton_self b⟩
-  invFun o := (fun ⟨c, hc⟩ => by
-    obtain rfl : c = b := Finset.mem_singleton.1 hc
-    exact o, fun _ => ())
-  left_inv i := Prod.ext (funext fun ⟨c, hc⟩ => by
-    obtain rfl : c = b := Finset.mem_singleton.1 hc
-    rfl) rfl
-  right_inv _ := rfl
 
 omit [Fintype S] in
 /-- A layer with one trace-preserving gate is trace-preserving. -/

@@ -11,7 +11,8 @@ import FTQCLean.FT.Lemma135General
 # The good transversal rectangles of the compiler are correct
 
 This file proves `QSpec.RectsOK` (Gottesman, Theorem 14.1 in decoded coordinates) at every
-Hadamard, `CNOT` and classically controlled Pauli location of a circuit of the family `QSpec`, for
+Hadamard, `CNOT`, classically controlled Pauli and classically controlled phase location of a
+circuit of the family `QSpec`, for
 every realization of its Steane compilation with block-local CP faults seeing the selected gate
 (environments of any type, faults depending on the selected gate), in the decoded coordinates of
 all the blocks with their workspaces and environments (`Wd`, the code `cB`).
@@ -39,13 +40,17 @@ kept trailing EC gadgets.
   unchanged along the column Paulis): every Kraus operator of the decoded rectangle of a good
   location acts on the inputs passing the leading-EC filters as the ideal gate times a syndrome
   operator.
+* `QSpec.rect_phase`, `QSpec.rectsOKAt_phase` (**Theorem 14.1 for the classically controlled
+  phase gate `diag(1, i^c)`**, transversal by §11.3: `S^{⊗7}` is the logical `S†`, so the column
+  gates carry the exponent `-c`).
 * `QSpec.rectsOKAt_of_unitary`: `RectsOKAt` at every such location.
 * The logical gates: `cxL_submatrix`, `hadamard_submatrix_eF`, `pauliL_submatrix_eF`, `hU_hadM`,
-  `hU_pauliM` (the transversal `H`, `X^x Z^z` and `CNOT` of the Steane code on the encoder).
+  `hU_pauliM`, `hU_phaseM` (the transversal `H`, `X^x Z^z`, `diag(1, i^c)` and `CNOT` of the
+  Steane code on the encoder).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Proposition 11.1, Theorem 10.1, Definitions 10.10, 10.11 (eqs. (10.12),
-(10.14)), Section 12.3.1, Theorem 14.1 (eqs. (14.9)–(14.14)).
+(10.14)), Section 11.3, Section 12.3.1, Theorem 14.1 (eqs. (14.9)–(14.14)).
 -/
 
 open Finset Matrix
@@ -56,7 +61,6 @@ namespace HilbertMB
 namespace MemTower
 
 open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneCh
-open DepthOne (partG colG one_mem_partG colG_mul_partG)
 
 /-! ### Data slices of operators of the compiled circuit -/
 
@@ -77,6 +81,13 @@ of the workspaces and environments of the blocks. -/
 def dsl (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
     ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) : Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ :=
   Matrix.of fun y y' => M (datM Q Eb (y, u)) (datM Q Eb (y', u'))
+
+omit [Fintype Q] [DecidableEq Q] in
+theorem dsl_eq (u u' : Q → EM Eb) (M : Matrix ((Q × MQ → F2) × (Q × MQ → Eb))
+    ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) :
+    dsl u u' M = esl u u' ((M.submatrix (blkM Q Eb) (blkM Q Eb)).submatrix
+      (eP Q (Fin 7 → F2) (EM Eb)).symm (eP Q (Fin 7 → F2) (EM Eb)).symm) :=
+  rfl
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem datM_fst_dq (y : Q → Fin 7 → F2) (u : Q → EM Eb) (q : Q) (i : Fin 7) :
@@ -310,6 +321,31 @@ end Column
 section Gadgets
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- The partial transversal gadgets after `m` columns: the column gate `V i` on the good columns
+before `m`, anything on the faulty columns before `m`, the identity from `m` on. -/
+def partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) (m : ℕ) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
+  {M | ∃ W : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ,
+    (∀ i : Fin 7, m ≤ i.val → W i = 1) ∧ (∀ i : Fin 7, i.val < m → i ∉ Fs → W i = V i) ∧
+      M = placeOn (X := fun _ => Fin 7 → F2) S
+        (QCode.transversalOp (X := fun _ : Fin 7 => F2) W)}
+
+/-- The operators of the column `i`: the column gate if `i` is good, anything if it is faulty. -/
+def colG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) (i : Fin 7) : Set (Matrix (Q → Fin 7 → F2) (Q → Fin 7 → F2) ℂ) :=
+  {M | ∃ K : Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ, (i ∈ Fs ∨ K = V i) ∧
+    M = placeOn (X := fun _ => Fin 7 → F2) S
+      (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
+
+theorem one_mem_partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
+    (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
+  one_mem_partCols (placeOn_transversalOp_one S) (fun i K => K = V i) Fs
+
+theorem colG_mul_partG (S : Finset Q)
+    (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
+    (i : Fin 7) : colG S V Fs i * partG S V Fs i.val ⊆ partG S V Fs (i.val + 1) :=
+  oneCol_mul_partCols (placeOn_transversalOp_mul S) (fun i K => K = V i) Fs i
 
 /-- **Data slices of the locations of a column**: anything if faulty, the column gate if ideal. -/
 theorem dsl_mem_colG {Eb : Type} (S : Finset Q)
@@ -613,6 +649,35 @@ theorem pauliL_submatrix_eF (x z : F2) : (pauliL x z).submatrix eF eF = pauliM x
     · exact hzL
     · exact submatrix_one_equiv eF
 
+/-- The logical phase gate `diag(1, i ^ c)` of the Steane code. -/
+noncomputable def phaseL (c : ZMod 4) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ :=
+  SteaneMagicT.phL (Complex.I ^ c.val)
+
+omit [DecidableEq Q] in
+/-- `(i ^ (-c)) ^ 3 = i ^ c` for an exponent `c` modulo `4`. -/
+theorem I_pow_neg_val_cube (c : ZMod 4) : (Complex.I ^ (-c).val) ^ 3 = Complex.I ^ c.val := by
+  have h : ∀ c : ZMod 4, ((-c).val * 3) % 4 = c.val := by decide
+  rw [← pow_mul, Complex.I_pow_eq_pow_mod, h]
+
+/-- **The transversal phase gates of the Steane code** (Gottesman, §11.3: `S^{⊗7}` is the
+logical `S†`): `diag(1, i ^ (-c))` on the seven qubits is the logical `diag(1, i ^ c)`. -/
+theorem hU_phaseM (c : ZMod 4) :
+    piKron (fun _ : Fin 7 => phaseM (-c)) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+      DepthOne.sFrame.encoderMatrix DepthOne.sZero * phaseL c := by
+  have h := SteaneMagicT.transversal1_phOne_mul_encoderMatrix (z := DepthOne.sZero)
+    DepthOne.sFrame_zbar DepthOne.sFrame_xbar (c := Complex.I ^ (-c).val)
+    (by rw [← pow_mul, mul_comm, pow_mul, Complex.I_pow_four, one_pow])
+  rw [I_pow_neg_val_cube] at h
+  exact h
+
+omit [DecidableEq Q] in
+/-- The logical phase gate, read on one qubit, is the phase gate. -/
+theorem phaseL_submatrix_eF (c : ZMod 4) : (phaseL c).submatrix eF eF = phaseM c := by
+  ext a b
+  simp only [submatrix_apply, phaseL, SteaneMagicT.phL, diagonal_apply, phaseM]
+  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
+    simp [eF, funext_iff]
+
 theorem hU_hadM : piKron (fun _ : Fin 7 => hadM) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
     DepthOne.sFrame.encoderMatrix DepthOne.sZero * Clifford.hadamard (0 : Fin 1) :=
   SteaneFTProtocol.hU_hadOne DepthOne.sFrame_zbar DepthOne.sFrame_xbar
@@ -882,6 +947,10 @@ theorem segOp_cx_col (q q' : Q) (i : Fin 7) :
   have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
   rw [segOp_cx, segCx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
 
+omit [Fintype Q] [DecidableEq Q] in
+theorem colιM_apply (S : Finset Q) (i : Fin 7) (c : {c // c ∈ S}) : colιM S i c = (c.val, dq i) :=
+  rfl
+
 set_option synthInstance.maxSize 256 in
 /-- **The good `CNOT` rectangles are correct**: every Kraus operator of the decoded rectangle of a
 good `CNOT` location acts on the inputs passing the leading-EC filters as the logical `CNOT`
@@ -1009,6 +1078,69 @@ theorem rect_pauli (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q 
     change place1 (q, dq i) (pauliM (f (memDecQ m)).1 (f (memDecQ m)).2) = _
     rw [hm, liftI_place1 (colιM_injective _ i)]
     rfl
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The column locations of the segment of a classically controlled phase gate. -/
+theorem segOp_phase_col (q : Q) (f : (Q → F2) → ZMod 4) (i : Fin 7) :
+    segOp (QK.phase q f) i.val = QK.phase (q, dq i) (fun m => -f (memDecQ m)) := by
+  have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
+  rw [segOp_phase, seg1, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A classically controlled phase gate does not write the memory. -/
+theorem upd_eq_of_phase [DecidableEq Q] {x : Q} {g : (Q → F2) → ZMod 4}
+    (m : Q → F2) : ∀ (b : QK Q), b = QK.phase x g → ∀ o : b.op.O, b.op.upd m o = m := by
+  rintro b rfl o
+  rfl
+
+set_option synthInstance.maxSize 256 in
+/-- **The good rectangles of the classically controlled phase gates are correct** (Gottesman,
+Theorem 14.1 with §11.3, `t = 1`): the seven
+column gates `diag(1, i ^ (-f))` implement the logical `diag(1, i ^ f)`, and the controls read
+the decoded memory, unchanged along the columns. -/
+theorem rect_phase (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : Q}
+    {f : (Q → F2) → ZMod 4} (hk : A.kind j = .phase q f) (d : Q → F2)
+    (p : (A.decRect e₀ r (A.procCut F')).P j) :
+    ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        place1 q (phaseM (f d)) ⊗ₖ A' := by
+  set c0 : {c // c ∈ ({q} : Finset Q)} := ⟨q, Finset.mem_singleton_self q⟩
+  have hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) =
+      QK.phase (q, dq i) (fun m => -f (memDecQ m)) := fun i => by
+    have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
+    rw [kind_segLoc A hlen, hk, segOp_phase_col]
+  refine A.rect_of_colGad r e₀ hj {q} (by rw [blk, hk]; rfl) (by rw [hk]; rfl)
+    (fun d' _ => place1 c0 (phaseM (-f d')))
+    (fun _ _ => unitary_place1 c0 (phaseM_unitary _))
+    (fun d' => place1 c0 (phaseL (f d')))
+    (fun d' => hU_single q _ _ (hU_phaseM _)) (fun d' => place1 q (phaseM (f d')))
+    (fun _ => by rw [placeOn_single, place1_submatrix_eFQ, phaseL_submatrix_eF])
+    (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
+    (fun d' i m hm => ?_) d p
+  · have ht : y.val - A.off j < 7 := by omega
+    have hy : y = A.segLoc j (y.val - A.off j) :=
+      Fin.ext (by rw [segLoc_val A (by rw [hk]; simp only [QK.len]; omega)]; omega)
+    have hk' := hkind ⟨y.val - A.off j, ht⟩
+    rw [← hy] at hk'
+    exact (congrArg memDecQ (upd_eq_of_phase m _ hk' _)).trans hm
+  · refine ⟨supp_col_single q i (by rw [hkind i]; rfl),
+      gate_eq_of_kind' (a := QK.phase (q, dq i) (fun m => -f (memDecQ m))) m (fun o => ?_) _
+        (hkind i)⟩
+    change place1 (q, dq i) (phaseM (-f (memDecQ m))) = _
+    rw [hm, liftI_place1 (colιM_injective _ i)]
+    rfl
+
+/-- **Theorem 14.1 for the classically controlled phase locations of the compiler.** -/
+theorem rectsOKAt_phase (j : Fin (n + 2)) (hk : ∃ q f, A.kind j = .phase q f) :
+    A.RectsOKAt j := by
+  refine A.rectsOKAt_of j fun Eb _ _ e₀ F' r hj => ⟨(A.decRect e₀ r (A.procCut F')).lab j,
+    fun _ _ => rfl, fun d p => ?_⟩
+  obtain ⟨q, f, hq⟩ := hk
+  obtain ⟨A', hA'⟩ := A.rect_phase r e₀ hj hq d p
+  refine ⟨A', hA'.trans ?_⟩
+  exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.phase q f)
+    (G := place1 q (phaseM (f d))) d (fun _ => rfl) _ hq _).symm
 
 /-- **Theorem 14.1 for the transversal locations of the compiler**: the good rectangles of every
 Hadamard, `CNOT` and classically controlled Pauli location are correct, for every realization

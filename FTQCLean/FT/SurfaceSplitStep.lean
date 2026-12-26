@@ -875,9 +875,9 @@ variable {m T : ℕ}
 theorem mergePatchHX_rowWeightLe (m : ℕ) : (mergePatchHX m).RowWeightLe 4 := by
   intro k
   rcases k with k | k
-  · rw [mergePatchHX_row_inl, hammingNorm_sumElim, hammingNorm_zero, add_zero]
+  · rw [mergePatchHX_row_inl, hammingNorm_sum_elim, hammingNorm_zero, add_zero]
     exact rowWeightLe_hgpHX_openRepCheck m k
-  · rw [mergePatchHX_row_inr, hammingNorm_sumElim, hammingNorm_zero, zero_add]
+  · rw [mergePatchHX_row_inr, hammingNorm_sum_elim, hammingNorm_zero, zero_add]
     exact rowWeightLe_hgpHX_openRepCheck m k
 
 /-- Every qubit of the two patches lies in at most `2` of their `X` checks. -/
@@ -890,7 +890,7 @@ theorem mergePatchHX_colWeightLe (m : ℕ) : (mergePatchHX m).ColWeightLe 2 := b
       rcases k with k | k
       · exact congrFun (mergePatchHX_row_inl k) (.inl q)
       · exact congrFun (mergePatchHX_row_inr k) (.inl q)
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, add_zero]
+    rw [this, hammingNorm_sum_elim, hammingNorm_zero, add_zero]
     exact colWeightLe_hgpHX_openRepCheck m q
   · have : (mergePatchHX m).col (.inr q) =
         Sum.elim (0 : Fin m × Fin (m + 1) → F2)
@@ -899,7 +899,7 @@ theorem mergePatchHX_colWeightLe (m : ℕ) : (mergePatchHX m).ColWeightLe 2 := b
       rcases k with k | k
       · exact congrFun (mergePatchHX_row_inl k) (.inr q)
       · exact congrFun (mergePatchHX_row_inr k) (.inr q)
-    rw [this, hammingNorm_sumElim, hammingNorm_zero, zero_add]
+    rw [this, hammingNorm_sum_elim, hammingNorm_zero, zero_add]
     exact colWeightLe_hgpHX_openRepCheck m q
 
 /-- The `Z`-type observables of the two patches: their product vanishes exactly on `Z`

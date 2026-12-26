@@ -68,8 +68,8 @@ def ecL (e : L × Bool) : List (FL L) :=
   [false, true].flatMap fun h => ancL (.inr (e, h)) ++ (List.finRange 7).map (ecl e h false) ++
     (List.finRange 7).map (ecl e h true)
 
-theorem labels_ecS (e : L × Bool) (q : Q) : labels (ecS e q) = ecL e := by
-  simp only [ecS, halfS, labels_append, labels_ancS, labels_sel_map, labels_fix_map,
+theorem labels_ecS (e : L × Bool) (q : Q) : labels (ecStep e q) = ecL e := by
+  simp only [ecStep, halfS, labels_append, labels_ancS, labels_sel_map, labels_fix_map,
     labels_map_loc, ecL, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 theorem mem_ancL {σ : Slot L} {x : FL L} : x ∈ ancL σ ↔ ∃ t y, x = att σ t y := by
@@ -297,9 +297,9 @@ theorem o_eq_of_home {P : List (AStep (FQ Q L) (FL L))} {x : FL L} (h : x ∉ la
 
 theorem ecOK_ecS {e : L × Bool} {u : Q} (hf : ∀ x, home x = .inr e → fresh s x)
     (hl : ∀ i, s.last (.inl u, i) = some (gad e.1 i, e.2)) :
-    EcOK β F ω (frun β F ω (ecS e u) s) e u (fun p => bl s p u) ∧
-      (∀ x, home x ≠ .inr e → (frun β F ω (ecS e u) s).o x = s.o x) ∧
-      ∀ v i, v ≠ u → (frun β F ω (ecS e u) s).w (.inl v, i) = s.w (.inl v, i) := by
+    EcOK β F ω (frun β F ω (ecStep e u) s) e u (fun p => bl s p u) ∧
+      (∀ x, home x ≠ .inr e → (frun β F ω (ecStep e u) s).o x = s.o x) ∧
+      ∀ v i, v ≠ u → (frun β F ω (ecStep e u) s).w (.inl v, i) = s.w (.inl v, i) := by
   obtain ⟨h1, h2, h3, -, h5, h6⟩ := arun_ecS (β := β) (F := F) (ω := ω) e u s
     fun h t x => hf _ rfl
   refine ⟨⟨⟨h2, fun h m i => ?_⟩, h5, h1⟩, fun x hx => arun_o_of_notMem ?_ s, fun v i hv =>
@@ -398,7 +398,7 @@ theorem stepOK_wait {l : L} {q : Q} (hf : ∀ x, homeL x = l → fresh s x) :
       simp only [Op.supp, List.mem_singleton] at hu
       rw [hu]) s
   set s₁ := frun β F ω (tloc (gad l) fun i => .wait ((.inl q, i) : FQ Q L)) s with hs₁
-  have hrun : frun β F ω (ftStep (.loc l (.wait q))) s = frun β F ω (ecS (l, false) q) s₁ := by
+  have hrun : frun β F ω (ftStep (.loc l (.wait q))) s = frun β F ω (ecStep (l, false) q) s₁ := by
     rw [ftStep, frun, arun_append]
   obtain ⟨b1, b2, b3⟩ := ecOK_ecS (β := β) (F := F) (ω := ω) (s := s₁) (e := (l, false)) (u := q)
     (fun x hx => (o_eq_of_home (home_not_mem_tloc (by simp [hx]))).trans
@@ -457,13 +457,13 @@ theorem stepOK_cnot {l : L} {a c : Q} {h : a ≠ c} (hf : ∀ x, homeL x = l →
     (o_eq_of_home (home_not_mem_tloc (by simp [hx]))).trans (hf x (by rw [homeL, hx]; rfl))
   obtain ⟨b1, b2, b3⟩ := ecOK_ecS (β := β) (F := F) (ω := ω) (s := s₁) (e := (l, false)) (u := a)
     (fun x hx => hf₁ x _ hx) hla
-  set s₂ := frun β F ω (ecS (l, false) a) s₁ with hs₂
+  set s₂ := frun β F ω (ecStep (l, false) a) s₁ with hs₂
   have hcw : ∀ i, s₂.w (.inl c, i) = s₁.w (.inl c, i) := fun i => b3 c i h.symm
   obtain ⟨c1, c2, c3⟩ := ecOK_ecS (β := β) (F := F) (ω := ω) (s := s₂) (e := (l, true)) (u := c)
     (fun x hx => (b2 x (by simp [hx])).trans (hf₁ x _ hx))
     (fun i => ((w_eq_iff.mp (hcw i)).2.2).trans (hlc i))
   have hrun : frun β F ω (ftStep (.loc l (.cnot a c h))) s =
-      frun β F ω (ecS (l, true) c) s₂ := by
+      frun β F ω (ecStep (l, true) c) s₂ := by
     rw [ftStep, frun, arun_append, arun_append]
   have hbc : ∀ p, bl s₂ p c = bl s₁ p c := fun p => funext fun i => w_pic (hcw i) p
   rw [hrun]
@@ -501,7 +501,7 @@ theorem stepOK_prep {l : L} {q : Q} (hf : ∀ x, homeL x = l → fresh s x) :
       simp only [Op.supp, List.mem_singleton] at hu
       rw [hu]) s₃
   set s₁ := frun β F ω (tloc (gad l) fun i => .wait ((.inl q, i) : FQ Q L)) s₃ with hs₁
-  have hrun : frun β F ω (ftStep (.loc l (.prep q))) s = frun β F ω (ecS (l, false) q) s₁ := by
+  have hrun : frun β F ω (ftStep (.loc l (.prep q))) s = frun β F ω (ecStep (l, false) q) s₁ := by
     rw [ftStep, frun, arun_append, arun_append, arun_append]
   have ho₁ : ∀ x, home x ≠ .inl l → s₁.o x = s.o x := fun x hx =>
     (o_eq_of_home (home_not_mem_tloc hx)).trans ((o_eq_iff.mpr ⟨congrFun g2 x, congrFun g3 x⟩).trans
@@ -510,14 +510,14 @@ theorem stepOK_prep {l : L} {q : Q} (hf : ∀ x, homeL x = l → fresh s x) :
     (fun x hx => (ho₁ x (by simp [hx])).trans (hf x (by rw [homeL, hx]; rfl)))
     (fun i => by rw [(w_eq_iff.mp (a1 _)).2.2]; simp [exec, after])
   rw [hrun]
-  have hsl : ∀ t x, (frun β F ω (ecS (l, false) q) s₁).o (att σ t x) = s₀.o (att σ t x) :=
+  have hsl : ∀ t x, (frun β F ω (ecStep (l, false) q) s₁).o (att σ t x) = s₀.o (att σ t x) :=
     fun t x => (b2 _ (by simp [home, hσ])).trans ((o_eq_of_home (by
       rw [labels_map_loc]
       simp)).trans (o_eq_iff.mpr ⟨congrFun g2 _, congrFun g3 _⟩))
-  have hp : pick s₀.r σ = pick (frun β F ω (ecS (l, false) q) s₁).r σ :=
+  have hp : pick s₀.r σ = pick (frun β F ω (ecStep (l, false) q) s₁).r σ :=
     pick_congr fun t x => (o_eq_iff.mp (hsl t x)).1.symm
   have hw : ∀ i, s₃.w (.inl q, i) =
-      (attE β F ω σ (pick (frun β F ω (ecS (l, false) q) s₁).r σ)).w (false, i) := fun i => by
+      (attE β F ω σ (pick (frun β F ω (ecStep (l, false) q) s₁).r σ)).w (false, i) := fun i => by
     rw [g1, Equiv.swap_apply_left, hp]
     exact d1 _ i
   refine ⟨fun _ p => bl s₁ p q, fun u hu i => ?_, by simp, fun k u hk => ?_, fun p => ?_,

@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertPerBlockProtocol
-import FTQCLean.FT.ExRec.LayoutCount
 
 /-!
 # Block-local CP noise is closed under Hilbert-space level reduction
@@ -27,6 +26,10 @@ noise on `FT(C)` (in the multi-block Hilbert-space model of `HilbertMB`) to bloc
   persistent environment `Eb` per block (initially in any, possibly correlated, state) in which
   every location `j` acts on its blocks `blk j` and their environments; `C.noisyLocal blk Eb` and
   `C.noisyLocalAny blk` (environments of any type) are the corresponding `NoisyCircuit`s.
+* `HilbertMB.MBSim.CorrectFL`: correctness of the good exRecs with filters acting on the blocks
+  of the location.
+* `HilbertMB.BlockCode.mbSimE`: the per-block simulation by a code with any initial syndrome and
+  environment state `σ0` passing the `0`-filters (`mbSimP` is `σ0 = synZeroG`, by `rfl`).
 
 ## Main results
 
@@ -39,6 +42,8 @@ noise on `FT(C)` (in the multi-block Hilbert-space model of `HilbertMB`) to bloc
   locations are the ideal gate times syndrome operators, local because `(G Pi) ⊗ (A Pf)` is.
 * `HilbertMB.MBSim.levelReductionLocal`, `levelReduces_countLocal`: Lemma 14.5 and Theorem 14.6
   into block-local noise, `q ↦ A.choose (t + 1) * q ^ (t + 1)`.
+* `HilbertMB.BlockCode.mbSimE_correctL`: Theorem 14.1 with local filters for simulations by any
+  block code with per-block preparation (a refinement of `mbSimP_correct`).
 * `HilbertMB.Stab.steaneMBP_universal_local`: one level for the Steane code and Clifford+`T`
   circuits on at most two blocks per location, into block-local noise, rate `C(224, 2) q²`;
   `htCnot_levelReducesLocal` is a concrete instance.
@@ -147,6 +152,21 @@ theorem IsBlockLocal.of_kronecker {X : Matrix (B → Lb) (B → Lb) ℂ}
     rw [key, key] at h0
     exact mul_left_cancel₀ hll h0
 
+/-- **An operator on the blocks of `S`, in decoded coordinates of blocks with different codes,
+acts on the logical blocks of `S` and their syndromes only.** -/
+theorem BlockCode.isBlockLocal_fDec_conj [Fintype B] [DecidableEq B] {Y Rb : Type} [Fintype Y]
+    [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
+    (Q : B → BlockCode Y Lb Rb)
+    {M : Matrix (B → Y) (B → Y) ℂ} {S : Finset B}
+    (hM : Matrix.IsSupportedOn (X := fun _ : B => Y) M S) :
+    IsBlockLocal (fDec Q * M * (fDec Q)ᴴ) S := by
+  unfold IsBlockLocal regroupOp
+  rw [fDec_conj, submatrix_submatrix]
+  simp only [Equiv.symm_comp_self, submatrix_id_id]
+  obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.1 hM
+  rw [piKron_placeOn_conj fun c => (Q c).D_unitary]
+  exact Matrix.isSupportedOn_placeOn S _
+
 /-- **An operator on the blocks of `S`, in decoded coordinates of a product decoder, acts on the
 logical blocks of `S` and their syndromes only.** -/
 theorem isBlockLocal_gDec_conj [Fintype B] [DecidableEq B] {Y Rb : Type} [Fintype Y]
@@ -154,13 +174,8 @@ theorem isBlockLocal_gDec_conj [Fintype B] [DecidableEq B] {Y Rb : Type} [Fintyp
     (Q : BlockCode Y Lb Rb)
     {M : Matrix (B → Y) (B → Y) ℂ} {S : Finset B}
     (hM : Matrix.IsSupportedOn (X := fun _ : B => Y) M S) :
-    IsBlockLocal (Q.gDec B * M * (Q.gDec B)ᴴ) S := by
-  unfold IsBlockLocal regroupOp
-  rw [BlockCode.gDec_conj, submatrix_submatrix]
-  simp only [Equiv.symm_comp_self, submatrix_id_id]
-  obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.1 hM
-  rw [BlockCode.piKron_placeOn_conj Q.D_unitary]
-  exact Matrix.isSupportedOn_placeOn S _
+    IsBlockLocal (Q.gDec B * M * (Q.gDec B)ᴴ) S :=
+  BlockCode.isBlockLocal_fDec_conj (fun _ => Q) hM
 
 end BlockLocal
 
@@ -255,6 +270,20 @@ variable {n : ℕ} {B Lb Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [D
   [Fintype Y] [DecidableEq Y] [Fintype Rb] [DecidableEq Rb]
   [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
   {P : MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg}
+
+variable (P) in
+/-- **Correctness of good exRecs with local filters**: `MBSim.CorrectF`, with a logical input
+filter and a syndrome filter acting on the blocks of the location only (as for every simulation by
+a code, `BlockCode.mbSimE_correctL`). -/
+def CorrectFL (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop) : Prop :=
+  ∀ (Φ : Finset (Site n Lk Le Lg)) (r : P.Realization Φ) (j : Fin (n + 2)) (cut : Lk → Bool),
+    ¬ Bad j cut (Λ.W.faultsIn Φ j cut) → ∃ d : GoodData P r j cut,
+      Matrix.IsSupportedOn (X := fun _ : B => Lb) d.Pi (Λ.blk j) ∧
+        Matrix.IsSupportedOn (X := fun _ : B => Rb) d.Pf (Λ.blk j)
+
+theorem CorrectFL.correctF {Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop}
+    (h : P.CorrectFL Bad) : P.CorrectF Bad :=
+  fun Φ r j cut hb => ⟨(h Φ r j cut hb).choose⟩
 
 section Simulation
 
@@ -467,6 +496,68 @@ theorem levelReduces_countLocal (Q : BlockCode Y Lb Rb) (hdec : P.dec = Q.gDec B
 end LevelReduction
 
 end MBSim
+
+/-! ### Simulations by a code with an arbitrary initial environment, and local filters -/
+
+namespace BlockCode
+
+variable {Y Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb]
+  [DecidableEq Rb] (Q : BlockCode Y Lb Rb)
+
+section SimE
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+/-- **The per-block simulation `FT(C)` by a code with the initial syndrome state `σ0`**: as
+`mbSimP`, the physical initial state being the encoded input of `C` with the decoded syndrome and
+environment registers in the state `σ0` (`mbSimP` is the case `σ0 = synZeroG`, `mbSimE_synZeroG`).
+For a code whose syndrome register holds the environments of its qubits, `σ0` holds their initial
+state, which may be correlated between blocks. -/
+noncomputable def mbSimE {n : ℕ} {Out : Type} (C : StripCircuit n (B → Lb) Out) {Lk : Type}
+    (Λ : Layout n B Lk) (t : ℕ) (pin : B → Matrix Lb Lb ℂ) (Le Lg : Type)
+    (σ0 : Matrix (B → Rb) (B → Rb) ℂ) (hσ0 : σ0.PosSemidef) (hσ1 : σ0.trace = 1) :
+    MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg :=
+  { Q.mbSimP C Λ t pin Le Lg with
+    initState := (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B
+    initEnv := σ0
+    initEnv_psd := hσ0
+    initEnv_trace := hσ1
+    dec_initState := by
+      change Q.gDec B * ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B) *
+        (Q.gDec B)ᴴ = _
+      simp only [← Matrix.mul_assoc, Q.gDec_unitary, Matrix.one_mul]
+      rw [Matrix.mul_assoc, Q.gDec_unitary, Matrix.mul_one] }
+
+theorem mbSimE_synZeroG {n : ℕ} {Out : Type} (C : StripCircuit n (B → Lb) Out) {Lk : Type}
+    (Λ : Layout n B Lk) (t : ℕ) (pin : B → Matrix Lb Lb ℂ) (Le Lg : Type) :
+    Q.mbSimE C Λ t pin Le Lg (Q.synZeroG B) (posSemidef_vecMulVec_self_star _)
+      Q.synZeroG_trace = Q.mbSimP C Λ t pin Le Lg :=
+  rfl
+
+end SimE
+
+section CorrectL
+
+variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
+  {C : StripCircuit n (B → Lb) Out} {Lk : Type} [Fintype Lk] [DecidableEq Lk] {Λ : Layout n B Lk}
+  {t : ℕ} {pin : B → Matrix Lb Lb ℂ} {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg] {σ0 : Matrix (B → Rb) (B → Rb) ℂ} {hσ0 : σ0.PosSemidef} {hσ1 : σ0.trace = 1}
+
+/-- **Theorem 14.1 with per-block preparation and local filters, for the simulation by a code with
+any initial syndrome state passing the `0`-filters** (Gottesman, Theorem 14.1, eqs.
+(14.9)–(14.14), for exRecs of several blocks): as `BlockCode.mbSimP_correct`, every exRec with at
+most `t` faults is correct with fresh blocks, and the logical input filter `freshProj Λ pin j`
+and the syndrome filter `⨂_{b ∈ blk j} filt (ρ b)` act on the blocks of the location only. -/
+theorem mbSimE_correctL (hff : Λ.FedOrFresh) (hp : IsPrepSpec C pin)
+    (hσf : ∀ b, place1 b (Q.filt 0) * σ0 = σ0) :
+    (Q.mbSimE C Λ t pin Le Lg σ0 hσ0 hσ1).CorrectFL
+      (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) :=
+  fun _ r _ _ hgood => Q.exists_goodData_of_fewFaults rfl rfl hσf hff hp.herm hp.idem hp.input r
+    (Layout.fewFaults_of_not_countBad hgood) (fun k => (r.ec_adm k).2) (r.gad_adm _).2
+
+end CorrectL
+
+end BlockCode
 
 /-! ### The Steane code: one level into block-local noise -/
 

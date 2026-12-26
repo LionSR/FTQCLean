@@ -44,24 +44,18 @@ of `FTQCLean.FT.Tower.Repetition` is again a circuit of the class.
 
 ## The wiring
 
-The *links* of a circuit (`BitTower.Link`) are the pieces of wire of a bit between a location and
-the next location acting on that bit (`BitTower.nextUse`); a bit that is not used again has no
-outgoing link. `BitTower.wiring` is the circuit graph as a `DagExRec.Wiring`, so that the
-extended rectangles, Procedure 14.1 and the disjoint witnesses of `FTQCLean.FT.ExRec.MultiBlock`
-apply verbatim. Every location has at most two incoming and two outgoing links
-(`BitTower.deg_wiring_le`).
+The links of a circuit and its circuit graph (`BitTower.Link`, `BitTower.wiring`) depend only on
+the supports of the locations and are those of `FTQCLean.FT.Tower.Links`. Every location has at
+most two incoming and two outgoing links (`BitTower.deg_wiring_le`).
 
 ## Main definitions
 
 * `BitTower.Instr`, `BitTower.Instr.apply`, `BitTower.run`: locations and their semantics.
-* `BitTower.firstUse`, `BitTower.nextUse`, `BitTower.outs`, `BitTower.Link`, `BitTower.wiring`.
 * `BitTower.BitCircuit`: a circuit of the class, with its readout.
 * `BitTower.noisy`: the circuit as a `NoisyCircuit`.
 
 ## Main statements
 
-* `BitTower.lpos_lt_of_nextUse`: links go forward in time.
-* `BitTower.link_eq_of_cons_eq`: a location has at most one incoming link per bit.
 * `BitTower.deg_wiring_le`: every location has at most four links.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of

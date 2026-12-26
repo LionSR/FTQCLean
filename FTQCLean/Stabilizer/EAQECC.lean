@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Dual
 import FTQCLean.ForMathlib.Coding.RankCertificate
+import FTQCLean.ForMathlib.Order.ENatInfimum
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS

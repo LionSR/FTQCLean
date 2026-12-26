@@ -495,7 +495,6 @@ theorem finrank_codeSpace (S : FieldStabCode p F ι) :
   rw [← Nat.sub_add_cancel hle, pow_add] at h
   exact Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos _) h
 
-
 /-- **Gottesman Proposition 8.5, second part** (p. 133): the `GF(q)` stabilizer of the code
 space of a `GF(q)` stabilizer is the stabilizer itself, `S(T(S)) = S`. -/
 theorem fieldPauliStabilizer_codeSpace (S : FieldStabCode p F ι) :

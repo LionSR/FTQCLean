@@ -434,7 +434,7 @@ theorem catDetect_decodes {t : ℕ} {Φe : Type*} {Ψ : ℕ → Type*} {E : Prep
       rw [← h1, ← h2]
       f2_abel
     rw [hx]
-    exact (hammingNorm_x_le_weight g).trans (hg.trans ((hIco j).trans (Nat.le_add_left _ _)))
+    exact (Symp.hammingNorm_x_le_weight g).trans (hg.trans ((hIco j).trans (Nat.le_add_left _ _)))
 
 end Verify
 
@@ -730,7 +730,7 @@ theorem chainEnc_single_fault_not_decodes {m : ℕ} (hm : 1 ≤ m) (hn : n + 1 =
         ext i; simp
       rw [hfilt, Fin.card_filter_val_lt]
       omega
-  have := (hammingNorm_x_le_weight f).trans hf
+  have := (Symp.hammingNorm_x_le_weight f).trans hf
   omega
 
 end Chain

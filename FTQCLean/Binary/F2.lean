@@ -27,6 +27,8 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 ## Main statements
 
 * `F2.toPhase_injective`: the sign `(-1) ^ a` determines the bit `a`.
+* `F2.sum_eq`: a sum over a bit has two terms.
+* `F2.neg_one_pow_val_add`: `(-1) ^ (a + b) = (-1) ^ a (-1) ^ b` for bits.
 -/
 
 /-- The field with two elements, as `ZMod 2`. -/
@@ -70,11 +72,12 @@ theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
 theorem sum_eq {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
   Fin.sum_univ_two f
 
-/-- The sign `(-1) ^ a` is multiplicative. -/
-theorem neg_one_pow_val_add {R : Type*} [Ring R] (a b : F2) :
+/-- The sign `(-1) ^ a` of a bit `a` takes sums to products. -/
+theorem neg_one_pow_val_add {R : Type*} [Monoid R] [HasDistribNeg R] (a b : F2) :
     (-1 : R) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases eq_zero_or_eq_one a with rfl | rfl <;> rcases eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
+  rw [← pow_add, ZMod.val_add]
+  conv_rhs => rw [← Nat.mod_add_div (a.val + b.val) 2, pow_add, pow_mul, neg_one_sq, one_pow,
+    mul_one]
 
 /-- The additive map `F2 → ZMod 4` sending `1` to `2`. A phase `i ^ k` is stored as
 `k : ZMod 4`, so this map turns the bit `a` into the sign `(-1) ^ a = i ^ (2a)`. -/

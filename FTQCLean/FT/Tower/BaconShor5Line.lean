@@ -429,26 +429,12 @@ noncomputable def levelReduction' (o : Bool) (C : Circuit Out) :
     ((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j fun _ => false).powersetCard 3
   sim {Φ} F := by
     obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.property
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ftC o C).outcome F.val)
-    have e : (ftC o C).outcome F.val = fun ω : Site C.prog → Bool =>
-        C.outcome G (piHom C.prog C.basis o ω + h) := funext fun ω =>
-      (ftC_outcome o C _ ω).trans (hout ω)
-    rw [e]
-    exact (lawOf_comp_add (piHom C.prog C.basis o) (piHom_surjective C.basis o) h
-      (C.outcome G)).symm
+    exact Circuit.exists_real_of_sim (piHom_surjective C.basis o)
+      ⟨G, hG, h, fun ω => (ftC_outcome o C _ ω).trans (hout ω)⟩
   exists_disjoint_witness Φ := (wir C.nodup).exists_disjoint_witness_full (t := 2) Φ
 
-theorem ideal_ftC (o : Bool) (C : Circuit Out) : (noisy (ftC o C)).ideal = (noisy C).ideal := by
-  obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := ∅) (F := 0) fun _ _ => rfl
-  have hbad : badS C.nodup (∅ : Finset (ft o C).L) = ∅ := badS_empty C.nodup
-  have hG0 : G = 0 := funext fun l => hG l (by rw [hbad]; exact Finset.notMem_empty l)
-  change lawOf ((ftC o C).outcome 0) = lawOf (C.outcome 0)
-  have e : (ftC o C).outcome 0 = fun ω : Site C.prog → Bool =>
-      C.outcome G (piHom C.prog C.basis o ω + h) := funext fun ω =>
-    (ftC_outcome o C _ ω).trans (hout ω)
-  rw [e, ← hG0]
-  exact lawOf_comp_add (piHom C.prog C.basis o) (piHom_surjective C.basis o) h (C.outcome G)
+theorem ideal_ftC (o : Bool) (C : Circuit Out) : (noisy (ftC o C)).ideal = (noisy C).ideal :=
+  (levelReduction' o C).ideal_eq (badS_empty C.nodup) ⟨0, fun _ _ => rfl⟩
 
 end Compact
 

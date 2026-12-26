@@ -48,8 +48,7 @@ theorem sum_sq_gram_eq (A : Matrix m n ℝ) :
     refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
     rw [sq]
     congr 1
-    simp only [transpose_apply]
-    exact sum_congr rfl fun i _ => by ring
+    exact sum_congr rfl fun i _ => by simp only [transpose_apply]; ring
   have h2 : ∑ i, ∑ i', ((A * Aᵀ) i i') ^ 2 = trace ((A * Aᵀ) * (A * Aᵀ)) := by
     simp only [trace, Matrix.diag]
     refine sum_congr rfl fun i _ => ?_

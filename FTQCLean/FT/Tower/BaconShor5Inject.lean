@@ -134,24 +134,6 @@ theorem firstPrep_append_of_first {A B : List (L × Op Q)} {q : Q} (hA : FirstPr
       · exact absurd hqy hq
       · exact ih hA ⟨y, hy, hqy⟩
 
-/-- A location changes the bits of its qubits only. -/
-theorem step_v_of_notMem (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) (s : PSt Q L)
-    {q : Q} (hq : q ∉ op.supp) : (step b l op f w s).v q = s.v q := by
-  cases op with
-  | prep a =>
-    have : q ≠ a := by simpa [Op.supp] using hq
-    simp [step, this]
-  | cnot a c h =>
-    have h1 : q ≠ a := fun e => hq (by simp [Op.supp, e])
-    have h2 : q ≠ c := fun e => hq (by simp [Op.supp, e])
-    cases b <;> simp [step, h1, h2]
-  | meas a =>
-    have : q ≠ a := by simpa [Op.supp] using hq
-    cases b <;> simp [step, this]
-  | wait a =>
-    have : q ≠ a := by simpa [Op.supp] using hq
-    simp [step, this]
-
 /-- **One step from two states agreeing on the qubits of the location** (or differing only on the
 qubit it prepares): the bits of its qubits and the records agree after it. -/
 theorem step_agree (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) {s s' : PSt Q L}
@@ -208,7 +190,7 @@ theorem run_fresh (β : L → Bool) (P : List (L × Op Q)) (F : L → PF) (ω : 
     refine ih _ _ h1 fun q hne => ?_
     by_cases hq : q ∈ x.2.supp
     · exact absurd (h2 q hq) hne
-    · rw [step_v_of_notMem _ _ _ _ _ _ hq, step_v_of_notMem _ _ _ _ _ _ hq] at hne
+    · rw [step_v_of_notMem hq, step_v_of_notMem hq] at hne
       exact (firstPrep_cons_of_notMem hq).mp (hv q hne)
 
 theorem bz0 : (0 : Bool) = false := rfl
@@ -524,15 +506,6 @@ theorem supp_map_eq {A B : Type} (ι : A → B) (hι : Function.Injective ι) (o
     (op.map ι hι).supp = op.supp.map ι := by
   cases op <;> rfl
 
-/-- A program not acting on `q` keeps its bit. -/
-theorem run_v_of_notMem (β : L → Bool) (P : List (L × Op Q)) (F : L → PF) (ω : L → Bool)
-    {q : Q} (h : ∀ x ∈ P, q ∉ x.2.supp) (s : PSt Q L) : (run β P F ω s).v q = s.v q := by
-  induction P generalizing s with
-  | nil => rfl
-  | cons x P ih =>
-    rw [run_cons, ih (fun y hy => h y (List.mem_cons_of_mem _ hy)),
-      step_v_of_notMem _ _ _ _ _ _ (h x List.mem_cons_self)]
-
 /-- **The block of a location acts on the blocks of its qubits and on ancillas only.** -/
 theorem blockProg_supp (P : List (L × Op Q)) (x : L × Op Q) :
     ∀ y ∈ BS5Tower.blockProg P x, ∀ b ∈ y.2.supp,
@@ -839,7 +812,7 @@ theorem run_encPr (β : IL C R → Bool) (F : IL C R → PF) (ω : IL C R → Bo
     (∀ b, (∀ p, b ≠ .inl (r.val, p)) → (run β (encPr C R r) F ω s).v b = s.v b) ∧
     ∀ p, (run β (encPr C R r) F ω s).v (.inl (r.val, p)) = locRun C R β F ω r s.v p := by
   refine ⟨run_r_of_noMeas β _ F ω (encPr_noMeas C R r) s, fun b hb => ?_, fun p => ?_⟩
-  · refine run_v_of_notMem β _ F ω (fun x hx hm => ?_) s
+  · refine run_v_of_notMem (fun x hx hm => ?_) s
     obtain ⟨p, rfl⟩ := encPr_supp C R r x hx b hm
     exact hb p rfl
   · have hlab : Function.Injective fun e : EL => (Sum.inl (r, e) : IL C R) :=

@@ -116,10 +116,6 @@ namespace Universality
 
 section SU2Basics
 
-private theorem sum_F2 {α : Type*} [AddCommMonoid α] (f : F2 → α) :
-    ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem det_F2 (M : Matrix F2 F2 ℂ) :
     M.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
   Matrix.det_fin_two M
@@ -208,7 +204,7 @@ theorem su2OfAxis_mul (c₁ x₁ y₁ z₁ c₂ x₂ y₂ z₂ : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, sum_F2]; apply Complex.ext <;> simp <;> ring)
+    (rw [Matrix.mul_apply, F2.sum_eq]; apply Complex.ext <;> simp <;> ring)
 
 theorem su2OfAxis_det (c x y z : ℝ) :
     (su2OfAxis c x y z).det = ((c ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 : ℝ) : ℂ) := by
@@ -262,16 +258,16 @@ theorem exists_su2OfAxis_of_mem_specialUnitaryGroup {U : Matrix F2 F2 ℂ}
     ext a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, zero_ne_one, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_eq]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
   have hadj : Uᴴ = A := by
@@ -1677,14 +1673,14 @@ private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, sum_F2]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
+    (rw [Matrix.mul_apply, F2.sum_eq]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
 
 private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
     pauliX * rotAxis ez t * pauliX = rotAxis ez (-t) := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_F2, pauliX, rotAxis, ez, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, pauliX, rotAxis, ez, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1695,7 +1691,7 @@ private theorem pauliX_mul_rotAxis_ey_mul_pauliX (t : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_F2, pauliX, rotAxis, ey, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_eq, pauliX, rotAxis, ey, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -2084,7 +2080,8 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
       ext a b
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        (rw [Matrix.mul_apply, sum_F2, Matrix.mul_apply, Matrix.mul_apply, sum_F2, sum_F2];
+        (rw [Matrix.mul_apply, F2.sum_eq, Matrix.mul_apply, Matrix.mul_apply, F2.sum_eq,
+          F2.sum_eq];
          simp only [su2X_eq_su2OfAxis, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
            su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11,
            ↓reduceIte, zero_ne_one, one_ne_zero];

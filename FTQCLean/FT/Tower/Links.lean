@@ -278,6 +278,12 @@ def IsLink (P : List (L × I)) (p : L × Q) : Prop :=
 instance (P : List (L × I)) : DecidablePred (IsLink P) :=
   fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
+/-- A link leaves a location of the circuit acting on its bit. -/
+theorem IsLink.exists_mem {P : List (L × I)} {p : L × Q} (h : IsLink P p) :
+    ∃ x ∈ P, x.1 = p.1 ∧ p.2 ∈ HasSupp.supp x.2 := by
+  obtain ⟨ins, hm, hq⟩ := exists_of_mem_outs h.1
+  exact ⟨_, hm, rfl, hq⟩
+
 /-- **The links of a circuit**: the wire of the bit `q` from the location `l` to the next
 location acting on `q`. In the fault-tolerant simulation an EC gadget sits on every link. -/
 abbrev Link (P : List (L × I)) : Type :=

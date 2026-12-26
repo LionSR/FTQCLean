@@ -221,7 +221,7 @@ def halfS (e : L × Bool) (q : Q) (h : Bool) : List (AStep (FQ Q L) (FL L)) :=
       fun r => (if h then 0 else corr (syn (mrec r e h))) i
 
 /-- **The error correction** `e` on the block `q`. -/
-def ecS (e : L × Bool) (q : Q) : List (AStep (FQ Q L) (FL L)) :=
+def ecStep (e : L × Bool) (q : Q) : List (AStep (FQ Q L) (FL L)) :=
   halfS e q false ++ halfS e q true
 
 /-- The decoded record. -/
@@ -235,12 +235,12 @@ def ftStep : AStep Q L → List (AStep (FQ Q L) (FL L))
   | .loc l (.prep q) =>
     ancS Q (.inl l) ++ ((List.finRange 7).map fun i => .sel (.inl q, i)
       fun r => (.inr (.inl l, pick r (.inl l), false), i)) ++
-      tloc (gad l) (fun i => .wait (.inl q, i)) ++ ecS (l, false) q
+      tloc (gad l) (fun i => .wait (.inl q, i)) ++ ecStep (l, false) q
   | .loc l (.cnot a c h) =>
     tloc (gad l) (fun i => .cnot (.inl a, i) (.inl c, i) (by simpa using h)) ++
-      ecS (l, false) a ++ ecS (l, true) c
+      ecStep (l, false) a ++ ecStep (l, true) c
   | .loc l (.meas q) => tloc (gad l) fun i => .meas (.inl q, i)
-  | .loc l (.wait q) => tloc (gad l) (fun i => .wait (.inl q, i)) ++ ecS (l, false) q
+  | .loc l (.wait q) => tloc (gad l) (fun i => .wait (.inl q, i)) ++ ecStep (l, false) q
   | .sel q c => (List.finRange 7).map fun i => .sel (.inl q, i) fun r => (.inl (c (drec r)), i)
   | .fix q f g => (List.finRange 7).map fun i =>
       .fix (.inl q, i) (fun r => f (drec r)) fun r => g (drec r)

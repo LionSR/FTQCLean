@@ -81,45 +81,6 @@ namespace HilbertMB
 
 open HilbertStrip
 
-/-! ### Fresh blocks -/
-
-namespace Layout
-
-variable {n : ℕ} {B Lk : Type} (Λ : Layout n B Lk)
-
-/-- **The block `b` is fresh at the location `j`**: no location before `j` acts on it, so the
-location `j` receives it in its input state (lazy preparation). -/
-def Fresh (j : Fin (n + 2)) (b : B) : Prop :=
-  ∀ u : Fin (n + 2), u.val < j.val → b ∉ Λ.blk u
-
-instance [DecidableEq B] (j : Fin (n + 2)) (b : B) : Decidable (Λ.Fresh j b) := by
-  unfold Fresh
-  infer_instance
-
-/-- **Every block of every location is fed by a link or fresh.** -/
-def FedOrFresh : Prop :=
-  ∀ j : Fin (n + 2), ∀ b ∈ Λ.blk j, (∃ k, Λ.W.cons k = j ∧ Λ.lblk k = b) ∨ Λ.Fresh j b
-
-/-- The block of a link entering `j` is not fresh at `j`. -/
-theorem not_fresh_lblk {k : Lk} {j : Fin (n + 2)} (hk : Λ.W.cons k = j) :
-    ¬ Λ.Fresh j (Λ.lblk k) :=
-  fun h => h (Λ.W.prod k) (hk ▸ Λ.prod_lt_cons k) (Λ.lblk_prod k)
-
-/-- Every block is fresh at the location `0`. -/
-theorem fresh_zero (b : B) : Λ.Fresh 0 b :=
-  fun _ hu => absurd hu (Nat.not_lt_zero _)
-
-/-- **The layouts with an all-block preparation are covered**: a fed layout is fed or fresh. -/
-theorem Fed.fedOrFresh {Λ : Layout n B Lk} (h : Λ.Fed) : Λ.FedOrFresh := by
-  intro j b hb
-  by_cases hj : j.val = 0
-  · right
-    intro _ hu
-    omega
-  · exact Or.inl (h j hj b hb)
-
-end Layout
-
 /-! ### Correctness of good exRecs with fresh blocks -/
 
 namespace MBSim
@@ -230,26 +191,42 @@ theorem Realization.simLocF_of_not_bad (hP : P.CorrectF Bad) {j : Fin (n + 2)}
     r.simLocF Bad hP j = goodFam (C.gate j) (r.goodData hP hj).Pf (r.goodData hP hj).A := by
   rw [Realization.simLocF, dite_eq_right hj]
 
-/-- **The decoded state before a good location is filtered**, by the leading EC gadgets of its fed
-blocks and the fresh filters of its fresh blocks. -/
-theorem Realization.dstate_filterF {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Bad Φ)
-    (d : GoodData P r j (Λ.W.cutBy Bad Φ j)) :
-    (d.Pi ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val = r.dstate (Bad := Bad) j.val ∧
-      r.dstate (Bad := Bad) j.val * (d.Pi ⊗ₖ d.Pf) = r.dstate (Bad := Bad) j.val := by
-  have hQP : (d.Pi ⊗ₖ d.Pf).IsHermitian := by
-    rw [IsHermitian, conjTranspose_kronecker, d.Pi_herm.eq, d.Pf_herm.eq]
+/-- **The decoded state before a good location is filtered**: an operator `X` fixing the decoded
+states that pass the filters `Q` of the leading EC gadgets and the filters `Qi` of the fresh blocks
+fixes the decoded state of the simulation before the location. -/
+theorem Realization.dstate_filter_of {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Bad Φ)
+    {X : Matrix (L × R) (L × R) ℂ} (hX : X.IsHermitian)
+    {Q : Lk → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ} {Qi : B → Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ}
+    (lead : ∀ k, Λ.W.cons k = j → (Q k).IsHermitian ∧ (Q k).IsSupportedOn {Λ.lblk k} ∧
+      ∀ a, Q k * (r.ec k).op a = (r.ec k).op a)
+    (fresh : ∀ b ∈ Λ.blk j, Λ.Fresh j b → (Qi b).IsHermitian ∧ (Qi b).IsSupportedOn {b} ∧
+      Qi b * P.initState = P.initState)
+    (filt : ∀ σ : Matrix (∀ b, Xb b) (∀ b, Xb b) ℂ, (∀ k, Λ.W.cons k = j → Q k * σ = σ) →
+      (∀ b ∈ Λ.blk j, Λ.Fresh j b → Qi b * σ = σ) →
+        X * (P.dec * σ * P.decᴴ) = P.dec * σ * P.decᴴ) :
+    X * r.dstate (Bad := Bad) j.val = r.dstate (Bad := Bad) j.val ∧
+      r.dstate (Bad := Bad) j.val * X = r.dstate (Bad := Bad) j.val := by
   have hherm : (r.dstate (Bad := Bad) j.val).IsHermitian := by
     have hpsd := (r.posSemidef_simState (Λ.W.badBy Bad Φ) j.val).conjTranspose_mul_mul_same
       P.decᴴ
     rw [conjTranspose_conjTranspose] at hpsd
     exact hpsd.isHermitian
-  have hleft : (d.Pi ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val = r.dstate (Bad := Bad) j.val :=
-    d.filt _ (fun k hk => (r.simState_filter _ hj hk (d.lead k hk).1 (d.lead k hk).2.1
-      (d.lead k hk).2.2).1) fun b hb hfr => (r.simState_fresh _ hfr (d.fresh b hb hfr).1
-        (d.fresh b hb hfr).2.1 (d.fresh b hb hfr).2.2 j.val le_rfl).1
+  have hleft : X * r.dstate (Bad := Bad) j.val = r.dstate (Bad := Bad) j.val :=
+    filt _ (fun k hk => (r.simState_filter _ hj hk (lead k hk).1 (lead k hk).2.1
+      (lead k hk).2.2).1) fun b hb hfr => (r.simState_fresh _ hfr (fresh b hb hfr).1
+        (fresh b hb hfr).2.1 (fresh b hb hfr).2.2 j.val le_rfl).1
   refine ⟨hleft, ?_⟩
   have := congrArg conjTranspose hleft
-  rwa [conjTranspose_mul, hQP.eq, hherm.eq] at this
+  rwa [conjTranspose_mul, hX.eq, hherm.eq] at this
+
+/-- **The decoded state before a good location is filtered**, by the leading EC gadgets of its fed
+blocks and the fresh filters of its fresh blocks. -/
+theorem Realization.dstate_filterF {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Bad Φ)
+    (d : GoodData P r j (Λ.W.cutBy Bad Φ j)) :
+    (d.Pi ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val = r.dstate (Bad := Bad) j.val ∧
+      r.dstate (Bad := Bad) j.val * (d.Pi ⊗ₖ d.Pf) = r.dstate (Bad := Bad) j.val :=
+  r.dstate_filter_of hj (by rw [IsHermitian, conjTranspose_kronecker, d.Pi_herm.eq, d.Pf_herm.eq])
+    d.lead d.fresh d.filt
 
 /-- The simulated location is trace preserving and acts on the decoded state of the simulation as
 the piece of `FT(C)` assigned to it. -/

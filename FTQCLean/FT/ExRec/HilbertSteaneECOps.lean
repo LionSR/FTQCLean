@@ -426,6 +426,10 @@ theorem toMatrix_blockPauli_zero (x z : Fin 7 → F2) :
   · rw [ite_eq_right h]
     exact ite_eq_right (fun h' => h ((toMatrix_blockPauli_zero_x x z w v).1 h').1)
 
+theorem lift0_mul_lift0_toMatrix (P P' : Pauli (Fin 7)) :
+    lift0 (Pauli.toMatrix P) * lift0 (Pauli.toMatrix P') = lift0 (Pauli.toMatrix (P * P')) := by
+  rw [lift0_mul, map_mul]
+
 /-! ### The measurements of the ancilla qubits -/
 
 /-- The amplitude `⟨m| H |a⟩ = 2^{-1/2} (-1)^{m a}`. -/
@@ -442,8 +446,7 @@ theorem hadRow_eq_prod (m a : Fin 7 → F2) : hadRow m a = ∏ i, hb (m i) (a i)
   simp only [hadRow, hb, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     dotProduct, sgn_sum]
 
-theorem sum_F2 (g : F2 → ℂ) : ∑ v, g v = g 0 + g 1 := by
-  rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)]
+theorem sum_F2 (g : F2 → ℂ) : ∑ v, g v = g 0 + g 1 := F2.sum_eq g
 
 theorem sqrt2_inv_mul_self : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
@@ -457,7 +460,7 @@ theorem f2_zero_ne_one : (0 : F2) ≠ 1 := by decide
 
 theorem sum_hb_mul_hb (y y' : F2) : ∑ v, hb v y * hb v y' = if y = y' then 1 else 0 := by
   have h2 := sqrt2_inv_mul_self
-  rw [sum_F2]
+  rw [F2.sum_eq]
   simp only [hb, zero_mul, sgn_zero, one_mul, mul_one]
   rcases f2_cases y with rfl | rfl <;> rcases f2_cases y' with rfl | rfl
   · simp only [sgn_zero, mul_one, ite_true]

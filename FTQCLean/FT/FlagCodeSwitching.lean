@@ -251,13 +251,14 @@ theorem flagSwitch_decodes
         (Symp.weight_add_le e g).trans (by have := hgw hall; omega)
       have hw1' : Symp.weight (e' + g') ≤ 1 :=
         (Symp.weight_add_le e' g').trans (by have := hgw' hall'; omega)
-      refine ⟨⟨(hammingNorm_z_le_weight _).trans hw1, (hammingNorm_z_le_weight _).trans hw1'⟩,
+      refine ⟨⟨(Symp.hammingNorm_z_le_weight _).trans hw1,
+        (Symp.hammingNorm_z_le_weight _).trans hw1'⟩,
         hB _ ?_ ?_⟩
       · refine LinearCode.mem_dual.2 fun y hy => ?_
         rw [dotProduct_add, hsx y hy, CharTwo.add_self_eq_zero]
       · have := hammingNorm_add_le (Symp.x (e + g)) (Symp.x (e' + g'))
-        have := (hammingNorm_x_le_weight (e + g)).trans hw1
-        have := (hammingNorm_x_le_weight (e' + g')).trans hw1'
+        have := (Symp.hammingNorm_x_le_weight (e + g)).trans hw1
+        have := (Symp.hammingNorm_x_le_weight (e' + g')).trans hw1'
         omega
     · push Not at hall
       obtain ⟨j, hj, hfj⟩ := hall
@@ -338,7 +339,7 @@ theorem hammingNorm_z_le_one_of_mem_hookSet (hC : C.ctrl = Symp.mk 1 0) {g : Sym
   · rw [hC, z_push_mask_ctrlX]
     simp
   · rw [map_add, hC, z_push_mask_ctrlX, zero_add]
-    exact (hammingNorm_z_le_weight _).trans (C.weight_push_le_one k (single1_supp k u v))
+    exact (Symp.hammingNorm_z_le_weight _).trans (C.weight_push_le_one k (single1_supp k u v))
 
 omit [Fintype ι] in
 theorem pauli_eq_mk_of_ctrlX (hC : C.ctrl = Symp.mk 1 0) :

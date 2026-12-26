@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.GroupTheory.Centralizer
 import FTQCLean.Clifford.Circuit
+import FTQCLean.ForMathlib.Computability.Costed
 import FTQCLean.Clifford.Matrix.Stabilizer
 
 /-!
@@ -49,7 +50,7 @@ the running time `O(n^3 m)`, reducible to `O(n^2 m)` (p. 100).
 
 ## Main definitions
 
-* `Costed α`: a value with an operation count.
+* `Costed α` (`FTQCLean.ForMathlib.Computability.Costed`): a value with an operation count.
 * `SimTableau n`, `SimTableau.IsValid`, `SimTableau.stabilizer`.
 * `SimTableau.gateStep`, `SimTableau.measStep`, `SimTableau.tabSim`: the simulator.
 * `SimTableau.runCircuit`: Procedure 6.2 on a tableau.
@@ -64,51 +65,6 @@ the running time `O(n^3 m)`, reducible to `O(n^2 m)` (p. 100).
 
 open Matrix Pauli
 
-universe u
-
-/-- A value together with the number of elementary operations spent computing it. Composition
-adds the counts. -/
-structure Costed (α : Type u) where
-  /-- The value computed. -/
-  val : α
-  /-- The number of elementary operations performed. -/
-  cost : ℕ
-
-namespace Costed
-
-instance : Monad Costed where
-  pure a := ⟨a, 0⟩
-  bind m f := ⟨(f m.val).val, m.cost + (f m.val).cost⟩
-
-variable {α β : Type u}
-
-@[simp] theorem pure_val (a : α) : (pure a : Costed α).val = a := rfl
-
-@[simp] theorem pure_cost (a : α) : (pure a : Costed α).cost = 0 := rfl
-
-@[simp] theorem bind_val (m : Costed α) (f : α → Costed β) : (m >>= f).val = (f m.val).val :=
-  rfl
-
-@[simp] theorem bind_cost (m : Costed α) (f : α → Costed β) :
-    (m >>= f).cost = m.cost + (f m.val).cost := rfl
-
-/-- A family of computations indexed by `Fin n`, performed one after the other: the values are
-collected and the costs add. -/
-def pi {n : ℕ} (f : Fin n → Costed α) : Costed (Fin n → α) :=
-  ⟨fun i => (f i).val, ∑ i, (f i).cost⟩
-
-@[simp] theorem pi_val {n : ℕ} (f : Fin n → Costed α) (i : Fin n) : (pi f).val i = (f i).val :=
-  rfl
-
-@[simp] theorem pi_cost {n : ℕ} (f : Fin n → Costed α) : (pi f).cost = ∑ i, (f i).cost := rfl
-
-theorem pi_cost_le {n : ℕ} (f : Fin n → Costed α) {k : ℕ} (h : ∀ i, (f i).cost ≤ k) :
-    (pi f).cost ≤ n * k := by
-  rw [pi_cost]
-  calc ∑ i, (f i).cost ≤ ∑ _i : Fin n, k := Finset.sum_le_sum fun i _ => h i
-    _ = n * k := by simp
-
-end Costed
 
 namespace CliffordGate
 

@@ -30,6 +30,20 @@ open Finset Matrix FTQCLean.Semantics QuantumCircuit
 
 namespace ComposableFT
 
+/-- The probability, for the distribution `w` of the fault path, that the fault path and the
+correction of the decoder together flip an observable. -/
+noncomputable def failProb {D O ι : Type*} [Fintype ι] [DecidableEq ι] [Fintype D]
+    [Fintype O] [DecidableEq O] {P : DistProblem D O ι} (dec : Decoder P) (w : Finset ι → ℝ) : ℝ :=
+  ∑ E with P.L *ᵥ (F2.indicator E + dec.decode (P.H *ᵥ F2.indicator E)) ≠ 0, w E
+
+/-- For a consistent decoder the failure probability `Decoder.failProb` is the probability that
+the residual error flips an observable. -/
+theorem _root_.Decoder.IsConsistent.failProb_eq_failProb {D O ι : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype D] [Fintype O] [DecidableEq O] {P : DistProblem D O ι}
+    {dec : Decoder P} (h : dec.IsConsistent) (w : Finset ι → ℝ) :
+    dec.failProb w = failProb dec w :=
+  h.failProb_eq
+
 /-- The distance of a distribution from a point mass is the weight of the other points. -/
 theorem tvDist_delta {α : Type*} [Fintype α] [DecidableEq α] {μ : α → ℝ} (hμ : IsProbDist μ)
     (a : α) : tvDist μ (delta a) = 1 - μ a := by
@@ -189,5 +203,19 @@ theorem cleanObsLaw_eq_delta {o₀ : O → F2}
   rw [cleanObsLaw_apply (d₀ := d₀) fun d o hd => by
     rw [hdet, ite_eq_right fun h => hd (congrArg Prod.fst h)], hdet]
   simp [delta]
+
+
+/-- The output law of a decoded circuit whose detectors and observables are all deterministic: up to
+the probability that the residual flips an observable, the output is `o₀` with certainty. -/
+theorem tvDist_mixedDecodedOutLaw_le_of_det (c : FlatCircuit Q) (δ : DetectorData c D O)
+    (Λ : FaultModel c) {dec : Decoder (dem c δ Λ)} (hdec : dec.IsConsistent)
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
+    {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) :
+    tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (delta (some o₀)) ≤ failProb dec w := by
+  rw [← hdec.failProb_eq_failProb]
+  exact (tvDist_mixedDecodedOutLaw_eq c δ Λ dec
+    (fun d o hd => by rw [hdet, ite_eq_right fun h => hd (congrArg Prod.fst h)])
+    (cleanObsLaw_eq_delta c δ hdet) hw0 hw1).le
 
 end ComposableFT

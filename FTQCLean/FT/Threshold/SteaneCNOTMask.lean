@@ -75,8 +75,10 @@ def Path.output (p : Path) (target : Bool) : Circuit :=
   | _ => .ideal
 
 theorem Path.ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
+
 theorem Path.inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
     (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
+
 theorem Path.mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
     (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
 

@@ -341,31 +341,24 @@ slices of the maps (the analogue of `DepthOne.tsl_chain_mem` for arbitrary locat
 theorem esl_chain_mem (f : ℕ → KFam (L × R)) (a0 : ℕ) (S : ℕ → Set (Matrix L L ℂ)) (M : ℕ)
     (hf : ∀ l < M, ∀ k (e e' : R), esl e e' ((f (a0 + l)).op k) ∈ Submodule.span ℂ (S l)) :
     ∀ m ≤ M, ∀ p (e e' : R),
-      esl e e' ((KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (prodSet S m)
-  | 0, _, p, e, e' => by
-    change esl e e' 1 ∈ _
-    rw [esl_one]
-    have h1 : (1 : Matrix L L ℂ) ∈ prodSet S 0 :=
-      ⟨fun _ => 1, fun l hl => absurd hl (Nat.not_lt_zero _), rfl⟩
-    exact Submodule.smul_mem (Submodule.span ℂ (prodSet S 0)) _ (Submodule.subset_span h1)
-  | m + 1, hm, p, e, e' => by
-    change esl e e' ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1) ∈ _
-    rw [esl_mul]
-    refine Submodule.sum_mem _ fun e'' _ => ?_
-    have h := Submodule.mul_mem_mul (hf m (by omega) p.2 e e'')
-      (esl_chain_mem f a0 S M hf m (by omega) p.1 e'' e')
-    rw [Submodule.span_mul_span] at h
-    refine Submodule.span_mono ?_ h
-    rintro _ ⟨X, hX, _, ⟨Y, hY, rfl⟩, rfl⟩
-    refine ⟨Function.update Y m X, fun l hl => ?_, ?_⟩
-    · by_cases h : l = m
-      · subst h
-        simpa using hX
-      · rw [Function.update_of_ne h]
-        exact hY l (by omega)
-    · rw [prodUpTo_succ, Function.update_self]
-      congr 1
-      exact prodUpTo_congr fun t ht => (Function.update_of_ne (Nat.ne_of_lt ht) _ _).symm
+      esl e e' ((KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (prodSet S m) :=
+  KFam.chain_slices_mem esl esl_mul f a0 (Col := fun l : Fin M => S l) (Part := prodSet S)
+    (fun e e' => by
+      rw [esl_one]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span
+        ⟨fun _ => 1, fun l hl => absurd hl (Nat.not_lt_zero _), rfl⟩))
+    (fun m => by
+      rintro _ ⟨X, hX, _, ⟨Y, hY, rfl⟩, rfl⟩
+      refine ⟨Function.update Y m X, fun l hl => ?_, ?_⟩
+      · by_cases h : l = m
+        · subst h
+          simpa using hX
+        · rw [Function.update_of_ne h]
+          exact hY l (by omega)
+      · rw [prodUpTo_succ, Function.update_self]
+        congr 1
+        exact prodUpTo_congr fun t ht => (Function.update_of_ne (Nat.ne_of_lt ht) _ _).symm)
+    fun l => hf l l.isLt
 
 end Chain
 
@@ -739,6 +732,17 @@ theorem prodUpTo_37 (Y : ℕ → Matrix Reg Reg ℂ) :
   rw [show prodUpTo Y 2 = Y 1 * (Y 0 * 1) from rfl, Matrix.mul_one]
 
 /-! ### Consistent records -/
+
+theorem wr_consistent {lab : ℕ → F2 × (Fin 7 → F2)} {r r' : Rg} {t0 : ℕ}
+    {FB : RIdx → Matrix F2 F2 ℂ}
+    (h : (piKron fun q => if idxR q = t0 then FB q else wrF (lab (idxR q)).1
+      ((lab (idxR q)).2 q.2.2)) r r' ≠ 0) : ∀ q, idxR q ≠ t0 → r q = (lab (idxR q)).1 := by
+  intro q hq
+  rw [piKron_apply] at h
+  have h1 := (Finset.prod_ne_zero_iff.1 h) q (mem_univ q)
+  rw [ite_eq_right hq] at h1
+  by_contra hne
+  exact h1 (by simp [wrF, hne])
 
 /-- **The corrections read from consistent copies of the records `m`, `m'`** are the correction
 of `steaneEC`. -/

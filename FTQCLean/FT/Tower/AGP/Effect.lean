@@ -524,7 +524,7 @@ def ea (f : UE → Fault) (h p : Bool) : W7 :=
   aw h p (clean h fun x => f (h, .inl x)) 0
 
 /-- The faults of the couplings on the data (`false`) and the ancilla (`true`). -/
-def ec (f : UE → Fault) (h p c : Bool) : W7 :=
+def ecCpl (f : UE → Fault) (h p c : Bool) : W7 :=
   fun i => if c then (fpic p (f (h, .inr (false, i)))).1.2 else
     (fpic p (f (h, .inr (false, i)))).1.1
 
@@ -534,18 +534,18 @@ def em (f : UE → Fault) (h p : Bool) : W7 :=
 
 /-- The error of the syndrome in the picture `p`, which is measured in the half `!p`. -/
 def ez (p : Bool) (f : UE → Fault) : W7 :=
-  ea f (!p) p + ec f (!p) p true + em f (!p) p
+  ea f (!p) p + ecCpl f (!p) p true + em f (!p) p
 
 /-- **The error of the input as the syndrome sees it.** In the `X` picture the ancilla of the
 first half acts on the data before the syndrome is measured. -/
 def einn (p : Bool) (f : UE → Fault) : W7 :=
-  if p then ez p f else ea f p p + ec f p p false + ez p f
+  if p then ez p f else ea f p p + ecCpl f p p false + ez p f
 
 /-- **The residual error** of the error correction. In the `Z` picture the ancilla of the second
 half acts on the data after the syndrome is measured. -/
 def eres (p : Bool) (f : UE → Fault) : W7 :=
-  if p then ez p f + ec f (!p) p false + (ea f p p + ec f p p false) else
-    ez p f + ec f (!p) p false
+  if p then ez p f + ecCpl f (!p) p false + (ea f p p + ecCpl f p p false) else
+    ez p f + ecCpl f (!p) p false
 
 /-- The outcome of the verification of the half `h`. -/
 def ev (h : Bool) (f : UE → Fault) : W7 :=
@@ -621,7 +621,7 @@ theorem attE_vrec (σ : Slot L) (t : Fin 3) (i : Fin 7) : (attE β F ω σ t).r 
 /-- **The error correction** `e` on the block `q`. -/
 theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
     (hf : ∀ h t x, fresh s (att (.inr (e, h)) t x)) :
-    let s' := frun β F ω (ecS e q) s
+    let s' := frun β F ω (ecStep e q) s
     let τ : Bool → Fin 3 := fun h => pick s'.r (.inr (e, h))
     (∀ p, ∃ κ, syn κ = 0 ∧ par κ = dec (bl s p q + einn p fun u => F (labE e τ u)) ∧
         bl s' p q = κ + eres p fun u => F (labE e τ u)) ∧
@@ -641,7 +641,7 @@ theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
   obtain ⟨b1, b2, b3, b4, b5, b6, b7, -⟩ :=
     arun_halfS (β := β) (F := F) (ω := ω) e q true s₁ hf1
   have hrun : s' = frun β F ω (halfS e q true) s₁ := by
-    simp only [s', ecS, frun, arun_append]
+    simp only [s', ecStep, frun, arun_append]
     rfl
   rw [← hrun] at b1 b2 b3 b4 b5 b6 b7
   have hτ : pick s₁.r (.inr (e, false)) = τ false :=
@@ -659,7 +659,7 @@ theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
     have ha : ∀ h p, awE β F ω (.inr (e, h)) (τ h) p =
         ea f h p + aw h p 0 (ω' h) := fun h p =>
       aw_clean h p _ _
-    have hc : ∀ h p c, fcp F e h p c = ec f h p c := fun _ _ _ => rfl
+    have hc : ∀ h p c, fcp F e h p c = ecCpl f h p c := fun _ _ _ => rfl
     have hm : ∀ h p, fms F e h p = em f h p := fun _ _ => rfl
     simp only [ha, hc, hm, Bool.not_false, Bool.not_true] at a5 a6 b5 b6
     cases p

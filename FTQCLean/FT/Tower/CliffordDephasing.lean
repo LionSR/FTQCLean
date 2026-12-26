@@ -45,8 +45,11 @@ Clifford circuits with classical feed-forward.
 * Dephasing is applied after every location, on the qubits of the location (the Kraus operators
   `√(1 - p_z) I`, `√p_z Z` on each of them, `WaitReset.zCoin`), as a Pauli fault of the Born-rule
   semantics; idle qubits between their locations are not modelled (the circuits are sequential).
-* The relabelling of qubits that gives every preparation its own stored qubit (`O(n T)` qubits
-  prepared at the start) and the optimality of polynomial overhead are not formalized here.
+* The qubits that are prepared are not counted here. The threshold theorem with all `O(n T)`
+  ancillas, up to logarithms, prepared at the start, and with dephasing on every qubit in every time
+  step, idle qubits included, is `StabKit.threshold_dephasing_stabCode` of
+  `FTQCLean.FT.MFGeneral.DephasingThreshold`. That a polynomial overhead is needed is proved in
+  `FTQCLean.FT.Assumptions.DephasingStorage`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.4.3, p. 295; Theorems 10.4 and 14.7.

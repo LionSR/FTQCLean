@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertLocalNoise
+import FTQCLean.FT.ExRec.SimLevel
 
 /-!
 # The multi-level threshold under arbitrary CP faults, from one-level compilation data
@@ -25,7 +26,7 @@ block-local faults, *is* a compiled `FT(C)` of the circuit of this level.
 
 ## Main results
 
-* `HilbertMB.HilbertLevel.levelReduction`, `HilbertLevel.levelReduces`: a level reduction from
+* `HilbertMB.HilbertLevel.toSimLevel`, `HilbertLevel.levelReduces`: a level reduction from
   the noisy `C'` with block-local faults to the noisy `C` with block-local faults, with malignant
   sets the sets of `t + 1` locations of `C'` in an exRec of `FT(C)`.
 * `HilbertMB.toleratesRate_hilbertTower` (**Theorem 10.4 under arbitrary CP faults,
@@ -132,11 +133,11 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **A simulation of a realization of the next level by `FT(C)`**: a block code `Q` (whose
 syndrome register `Rb` may hold the environments of the physical qubits), a simulation `P` of `C`
-by `Q` with the product \*-decoder whose good exRecs (at most `t` faults) are correct with local
-filters, and a realization of the noisy `FT(C)` confined to `Φ` with the outcome distribution
-`out`. -/
-structure LevelWitness (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ)
-    (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+by `Q` with the product \*-decoder whose good exRecs (those without the criterion `Bad`) are correct
+with local filters, and a realization of the noisy `FT(C)` confined to `Φ` with the outcome
+distribution `out`. -/
+structure LevelWitness (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk)
+    (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop)
     (Φ : Finset (Site n Lk Le Lg)) (out : Out → ℝ) : Type 1 where
   /-- The physical system of a block. -/
   Y : Type
@@ -153,7 +154,7 @@ structure LevelWitness (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) 
   /-- Its \*-decoder is the product of the decoders of the blocks. -/
   dec_eq : P.dec = Q.gDec B
   /-- Theorem 14.1 with local filters. -/
-  correct : P.CorrectFL (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+  correct : P.CorrectFL Bad
   /-- The realization of the noisy `FT(C)`. -/
   real : P.Realization Φ
   /-- It has the outcome distribution `out`. -/
@@ -162,42 +163,64 @@ structure LevelWitness (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) 
 attribute [instance] LevelWitness.instFintypeY LevelWitness.instDecEqY
   LevelWitness.instFintypeRb LevelWitness.instDecEqRb
 
-/-- **One level of a Hilbert-space tower** (Gottesman, Section 14.3 and Definition 10.5): the
-circuit `C'` with block-local faults is a compiled `FT(C)`. Its locations are locations of the
-noisy `FT(C)` (`e`, injective), the gates of `C` act on their blocks, and every realization of
-`C'` with block-local faults confined to `F'`, with environments of any type, is a realization of
-the noisy `FT(C)` confined to the image of `F'`, for a simulation of `C` by a block code with
-correct good exRecs (`LevelWitness`), with the same outcome distribution. -/
-structure HilbertLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+/-- **One level of a Hilbert-space tower, for a criterion of bad exRecs** (Gottesman, Section 14.3
+and Definition 10.5): the circuit `C'` with block-local faults is a compiled `FT(C)`. Its locations
+are locations of the noisy `FT(C)` (`e`, injective), the gates of `C` act on their blocks, and every
+realization of `C'` with block-local faults confined to `F'`, with environments of any type, is a
+realization of the noisy `FT(C)` confined to the image of `F'`, for a simulation of `C` by a block
+code whose exRecs without the criterion `Bad` are correct (`LevelWitness`), with the same outcome
+distribution. -/
+structure HilbertLevelBy {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
     [DecidableEq Lb'] (C' : StripCircuit n' (B' → Lb') Out) (blk' : Fin (n' + 2) → Finset B')
-    (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ) (Le Lg : Type) [Fintype Le]
-    [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] where
+    (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk)
+    (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop) where
   /-- The location of `FT(C)` of each location of `C'`. -/
   e : Fin (n' + 2) ↪ Site n Lk Le Lg
   /-- The gates of `C` act on their blocks. -/
   gate_local : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j)
   /-- Every realization of `C'` with block-local faults is a realization of `FT(C)`. -/
   sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyLocalRealization blk' F'),
-    Nonempty (LevelWitness C Λ t Le Lg (F'.map e) r.real.toRealization.out)
+    Nonempty (LevelWitness C Λ Bad (F'.map e) r.real.toRealization.out)
 
-namespace HilbertLevel
+/-- **One level of a Hilbert-space tower** (Gottesman, Section 14.3 and Definition 10.5): the
+exRecs with at most `t` faults are correct. -/
+abbrev HilbertLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+    [DecidableEq Lb'] (C' : StripCircuit n' (B' → Lb') Out) (blk' : Fin (n' + 2) → Finset B')
+    (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ) (Le Lg : Type) [Fintype Le]
+    [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] :=
+  HilbertLevelBy C' blk' C Λ (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+
+section
 
 variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
   {C' : StripCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
-  {C : StripCircuit n (B → Lb) Out} {Λ : Layout n B Lk} {t : ℕ}
+  {C : StripCircuit n (B → Lb) Out} {Λ : Layout n B Lk}
 
-/-- **The level reduction of one level of a Hilbert-space tower** (Gottesman, Lemma 14.5,
-Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults reduces to the noisy `C`
-with block-local faults. The bad locations of a fault path of `C'` are the bad locations of its
-image in `FT(C)`; the malignant sets of a location of `C` are the sets of `t + 1` locations of
-`C'` in its exRec. The simulated faults are again block-local (`MBSim.levelReductionLocal`): the
-noise class is closed under the level reduction. -/
-noncomputable def levelReduction (H : HilbertLevel C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) :=
-  Λ.levelReductionOfEmb H.e t fun {F'} r => by
+/-- **One level of a Hilbert-space tower as a level of simulations** (Gottesman, Lemma 14.5): the
+noisy `C'` with block-local faults is simulated by the noisy `C` with block-local faults at the bad
+locations of Procedure 14.1 with the criterion `Bad`. The simulated faults are again block-local
+(`MBSim.levelReductionLocal`): the noise class is closed under the level reduction. -/
+noncomputable def HilbertLevelBy.toSimLevel
+    {Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop}
+    [∀ j cut S, Decidable (Bad j cut S)] (H : HilbertLevelBy C' blk' C Λ Bad)
+    {R : BadRule Λ.W Le Lg} (hR : R.bad = Λ.W.badBy Bad) :
+    SimLevel (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) R where
+  e := H.e
+  sim {F'} (r : C'.AnyLocalRealization blk' F') := by
     obtain ⟨w⟩ := H.sim r
+    rw [hR]
     exact ⟨(w.real.simRealLocal _ w.Q w.dec_eq H.gate_local w.correct).toAny,
       (w.real.simRealLocal_out w.Q w.dec_eq H.gate_local w.correct).trans w.out_eq⟩
+
+namespace HilbertLevel
+
+variable {t : ℕ}
+
+/-- One level of a Hilbert-space tower is a level of simulations for Procedure 14.1 with at most `t`
+faults per exRec. -/
+noncomputable def toSimLevel (H : HilbertLevel C' blk' C Λ t Le Lg) :
+    SimLevel (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) (BadRule.count Λ.W t Le Lg) :=
+  HilbertLevelBy.toSimLevel H rfl
 
 /-- **One level of the threshold theorem under arbitrary CP faults** (Gottesman, Theorem 14.6,
 eq. (14.49)): adversarial local stochastic noise of rate at most `q` with block-local faults on
@@ -208,10 +231,11 @@ theorem levelReduces (H : HilbertLevel C' blk' C Λ t Le Lg) {A : ℕ}
     (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) q
       (A.choose (t + 1) * q ^ (t + 1)) :=
-  H.levelReduction.levelReduces_choose (Λ.exRecPre H.e) (fun _ => subset_rfl)
-    (fun j => (Λ.card_exRecPre_le H.e j).trans (hA j)) hq
+  H.toSimLevel.levelReduces hA I hq
 
 end HilbertLevel
+
+end
 
 end Level
 
@@ -240,9 +264,7 @@ theorem toleratesRate_hilbertTower (C : ∀ k, StripCircuit (n k) (B k → Lb k)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate (A.choose (t + 1)) t) :
     ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p :=
-  toleratesRate_of_lt_thresholdRate _ (fun k => (H k).levelReduction) ht hAt
-    (fun k => (Λ k).exRecPre (H k).e) (fun _ _ => subset_rfl)
-    (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j)) hp0 hp
+  SimLevel.toleratesRate (fun k => (H k).toSimLevel) ht hAt hA I hp0 hp
 
 /-- **The accuracy of the level `l`** of a Hilbert-space tower under arbitrary block-local CP
 faults below the threshold (Gottesman, Theorem 14.7, eq. (14.57)): the outcome distribution of
@@ -258,13 +280,9 @@ theorem statDist_le_hilbertTower (C : ∀ k, StripCircuit (n k) (B k → Lb k) O
     (ν : AdvNoise ((C l).noisyLocalAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
-        ((t + 1) ^ l)) := by
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
-    (fun k => (H k).levelReduction) ht hAt (fun k => (Λ k).exRecPre (H k).e)
-    (fun _ _ => subset_rfl) (fun k j => ((Λ k).card_exRecPre_le (H k).e j).trans (hA k j))
-    hp0 hp l ν hν
-  rw [Fintype.card_fin] at h
-  exact h
+        ((t + 1) ^ l)) :=
+  SimLevel.statDist_le (N := fun k => (C k).noisyLocalAny (Λ k).blk) (W := fun k => (Λ k).W)
+    (fun k => (H k).toSimLevel) ht hAt hA hp0 hp l ν hν
 
 end Tower
 

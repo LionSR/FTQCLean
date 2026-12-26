@@ -3,9 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Order.ENatInfimum
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.Pauli.Product
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Stabilizer.GenDistance
 import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -508,15 +510,8 @@ theorem dressedDistGE_iff_gauge {C : SubsystemCode ι} {d : ℕ} :
 
 /-- The dressed distance condition in the symplectic space. -/
 theorem dressedDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
-    C.DressedDistGE d ↔ ∀ v ∈ Symp.dual C.stab.hat, Symp.weight v < d → v ∈ C.gaugeHat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (Pauli.ofSymp v)
-      (StabCode.mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (StabCode.mem_normalizer_iff_toSymp.1 hP) hw
+    C.DressedDistGE d ↔ ∀ v ∈ Symp.dual C.stab.hat, Symp.weight v < d → v ∈ C.gaugeHat :=
+  GenPauli.forall_weight_lt_iff_of_mem StabCode.mem_normalizer_iff_toSymp
 
 /-- `d ≤ C.dressedDistance` if and only if `C.DressedDistGE d`. -/
 theorem le_dressedDistance_iff {C : SubsystemCode ι} {d : ℕ} :
@@ -612,15 +607,8 @@ noncomputable def bareDistance (C : SubsystemCode ι) : ℕ∞ :=
 
 /-- The bare distance condition in the symplectic space. -/
 theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
-    C.BareDistGE d ↔ ∀ v ∈ Symp.dual C.gaugeHat, Symp.weight v < d → v ∈ C.stab.hat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (Pauli.ofSymp v)
-      (mem_bareNormalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (mem_bareNormalizer_iff_toSymp.1 hP) hw
+    C.BareDistGE d ↔ ∀ v ∈ Symp.dual C.gaugeHat, Symp.weight v < d → v ∈ C.stab.hat :=
+  GenPauli.forall_weight_lt_iff_of_mem mem_bareNormalizer_iff_toSymp
 
 /-- `d ≤ C.bareDistance` if and only if `C.BareDistGE d`. -/
 theorem le_bareDistance_iff {C : SubsystemCode ι} {d : ℕ} :

@@ -737,16 +737,6 @@ theorem quditDualWeightEnumerator_one_left (x : ℝ) :
       ∑ j ∈ range (Fintype.card ι + 1), Q.quditDualWeightCoeff j * x ^ j := by
   simp [quditDualWeightEnumerator]
 
-/-- Homogeneity of a degree-`n` enumerator. -/
-private theorem enumerator_smul (a : ℕ → ℝ) (n : ℕ) (c x y : ℝ) :
-    ∑ j ∈ range (n + 1), a j * (c * x) ^ (n - j) * (c * y) ^ j =
-      c ^ n * ∑ j ∈ range (n + 1), a j * x ^ (n - j) * y ^ j := by
-  rw [mul_sum]
-  refine sum_congr rfl fun j hj => ?_
-  have hjn : n - j + j = n := Nat.sub_add_cancel (Nat.lt_succ_iff.1 (mem_range.1 hj))
-  rw [mul_pow, mul_pow, ← hjn, pow_add, hjn]
-  ring
-
 /-- `A(c x, c y) = cⁿ A(x, y)`. -/
 theorem quditWeightEnumerator_smul (c x y : ℝ) :
     Q.quditWeightEnumerator (c * x) (c * y) =
@@ -758,12 +748,6 @@ theorem quditDualWeightEnumerator_smul (c x y : ℝ) :
     Q.quditDualWeightEnumerator (c * x) (c * y) =
       c ^ Fintype.card ι * Q.quditDualWeightEnumerator x y :=
   enumerator_smul _ _ c x y
-
-/-- The value at `(1, 0)` of an enumerator is its constant coefficient. -/
-private theorem enumerator_one_zero (a : ℕ → ℝ) (n : ℕ) :
-    ∑ j ∈ range (n + 1), a j * (1 : ℝ) ^ (n - j) * (0 : ℝ) ^ j = a 0 := by
-  rw [sum_eq_single 0 (fun j _ hj => by simp [zero_pow hj]) (by simp)]
-  simp
 
 /-- `A(1, 0) = A_0 = 1`. -/
 theorem quditWeightEnumerator_one_zero (hQ : Q ≠ ⊥) : Q.quditWeightEnumerator 1 0 = 1 := by

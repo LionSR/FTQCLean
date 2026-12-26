@@ -89,9 +89,9 @@ theorem fpic_add (p : Bool) (a a' : Fault) : fpic p (a + a') = fpic p a + fpic p
   cases p <;> rfl
 
 theorem ec_add (f f' : UE → Fault) (h p c : Bool) :
-    ec (f + f') h p c = ec f h p c + ec f' h p c := by
+    ecCpl (f + f') h p c = ecCpl f h p c + ecCpl f' h p c := by
   funext i
-  cases c <;> simp [ec, fpic_add]
+  cases c <;> simp [ecCpl, fpic_add]
 
 theorem em_add (f f' : UE → Fault) (h p : Bool) : em (f + f') h p = em f h p + em f' h p := by
   funext i

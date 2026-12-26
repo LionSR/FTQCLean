@@ -165,10 +165,10 @@ theorem agree_halfS {e : L × Bool} {q : Q} {h : Bool}
 
 theorem agree_ecS {e : L × Bool} {q : Q} (hf : ∀ x, home x = .inr e → fresh s x)
     (hf' : ∀ x, home x = .inr e → fresh s' x) (hs : ∀ p, syn (bl s p q) = syn (bl s' p q)) :
-    Agree Prod.mk (ftB β) F ω ω' (ecS e q) s s' := by
+    Agree Prod.mk (ftB β) F ω ω' (ecStep e q) s s' := by
   obtain ⟨h1, h2⟩ := agree_halfS (β := β) (F := F) (ω := ω) (ω' := ω') (h := false)
     (fun t x => hf _ rfl) (fun t x => hf' _ rfl) hs
-  rw [ecS, agree_append]
+  rw [ecStep, agree_append]
   have a3 := (arun_halfS (β := β) (F := F) (ω := ω) e q false s fun t x => hf _ rfl).2.2.1
   have b3 := (arun_halfS (β := β) (F := F) (ω := ω') e q false s' fun t x => hf' _ rfl).2.2.1
   exact ⟨h1, (agree_halfS (fun t x => (a3 _ (by simp) (by simp)).trans (hf _ rfl))
@@ -260,9 +260,9 @@ theorem agree_ftStep {l : L} {op : Op Q} (hf : ∀ x, homeL x = l → fresh s x)
       split_ifs <;> simp only [syn_add, hs]
     · rw [arun_append, arun_append]
       have key : ∀ {ω} {s : St (FQ Q L) (FL L) (FL L × Bool)}, (∀ x, homeL x = l → fresh s x) →
-          (∀ x, home x = .inr (l, true) → fresh (frun β F ω (ecS (l, false) a) (frun β F ω
+          (∀ x, home x = .inr (l, true) → fresh (frun β F ω (ecStep (l, false) a) (frun β F ω
             (tloc (gad l) fun i => .cnot ((.inl a, i) : FQ Q L) (.inl c, i) (by simpa using h))
-              s)) x) ∧ ∀ p, bl (frun β F ω (ecS (l, false) a) (frun β F ω
+              s)) x) ∧ ∀ p, bl (frun β F ω (ecStep (l, false) a) (frun β F ω
             (tloc (gad l) fun i => .cnot ((.inl a, i) : FQ Q L) (.inl c, i) (by simpa using h))
               s)) p c = bl (frun β F ω (tloc (gad l) fun i =>
                 .cnot ((.inl a, i) : FQ Q L) (.inl c, i) (by simpa using h)) s) p c := by

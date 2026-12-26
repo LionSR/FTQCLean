@@ -29,18 +29,6 @@ vectors has dimension `|n| / |S|`. Applied to the Pauli groups over `F₂`, `ℤ
 
 open Matrix
 
-/-- A Hermitian matrix that maps every vector into `Q` and fixes the vectors of `Q` is the
-orthogonal projection onto `Q`. -/
-theorem Submodule.eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 namespace Matrix
 
 variable {G n : Type*} [Group G] [Fintype G] [Fintype n] [DecidableEq n]

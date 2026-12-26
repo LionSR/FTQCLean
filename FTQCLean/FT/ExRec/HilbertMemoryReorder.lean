@@ -261,6 +261,8 @@ def wv : (a : QK Q) → a.op.O → F2
   | measZ _, o => o
   | measX _, o => o
   | pauli _ _, _ => 0
+  | phase _ _, _ => 0
+  | inj _, _ => 0
 
 theorem wr_subset_supp : ∀ a : QK Q, a.wr ⊆ a.supp
   | prep _ => empty_subset _
@@ -269,6 +271,8 @@ theorem wr_subset_supp : ∀ a : QK Q, a.wr ⊆ a.supp
   | measZ _ => subset_rfl
   | measX _ => subset_rfl
   | pauli _ _ => empty_subset _
+  | phase _ _ => empty_subset _
+  | inj _ => empty_subset _
 
 /-- **The memory update of a location overwrites its slots only.** -/
 theorem upd_eq : ∀ (a : QK Q) (m : Q → F2) (o : a.op.O),
@@ -285,6 +289,8 @@ theorem upd_eq : ∀ (a : QK Q) (m : Q → F2) (o : a.op.O),
     simp only [wr, mem_singleton, wv]
     exact Function.update_apply m q o x
   | pauli _ _, _, _ => by simp [wr]; rfl
+  | phase _ _, _, _ => by simp [wr]; rfl
+  | inj _, _, _ => by simp [wr]; rfl
 
 theorem upd_apply_of_notMem (a : QK Q) (m : Q → F2) (o : a.op.O) {x : Q} (hx : x ∉ a.wr) :
     a.op.upd m o x = m x := by
@@ -328,6 +334,18 @@ theorem readsOn_pauli (q : Q) {f : (Q → F2) → F2 × F2} {S : Set Q}
     funext o
     change place1 q (pauliM (f m).1 (f m).2) = place1 q (pauliM (f m').1 (f m').2)
     rw [hf m m' hm]
+
+/-- A classically controlled phase gate whose control depends only on the memory slots of `S`
+reads the memory only on `S`. -/
+theorem readsOn_phase (q : Q) {f : (Q → F2) → ZMod 4} {S : Set Q}
+    (hf : ∀ m m' : Q → F2, (∀ x ∈ S, m x = m' x) → f m = f m') : (phase q f).ReadsOn S :=
+  fun m m' hm => by
+    funext o
+    change place1 q (phaseM (f m)) = place1 q (phaseM (f m'))
+    rw [hf m m' hm]
+
+/-- An injection reads no memory. -/
+theorem readsOn_inj (q : Q) (S : Set Q) : (inj q).ReadsOn S := fun _ _ _ => rfl
 
 end QK
 
@@ -392,6 +410,8 @@ theorem conv_wr (ι : α → Q') (rd : (Q' → F2) → R) :
   | .had _, _, hx => by simp [conv, QK.wr] at hx
   | .cx _ _, _, hx => by simp [conv, QK.wr] at hx
   | .pauli _ _, _, hx => by simp [conv, QK.wr] at hx
+  | .phase _ _, _, hx => by simp [conv, QK.wr] at hx
+  | .inj _, _, hx => by simp [conv, QK.wr] at hx
 
 theorem conv_reads [Fintype Q'] [DecidableEq Q'] (ι : α → Q') {rd : (Q' → F2) → R} {S : Set Q'}
     (hrd : ∀ m m' : Q' → F2, (∀ x ∈ S, m x = m' x) → rd m = rd m') :
@@ -404,6 +424,10 @@ theorem conv_reads [Fintype Q'] [DecidableEq Q'] (ι : α → Q') {rd : (Q' → 
   | .pauli _ f => QK.readsOn_pauli _ fun m m' h => by
       change f (rd m) = f (rd m')
       rw [hrd m m' h]
+  | .phase _ f => QK.readsOn_phase _ fun m m' h => by
+      change f (rd m) = f (rd m')
+      rw [hrd m m' h]
+  | .inj _ => QK.readsOn_inj _ _
 
 variable {Q : Type}
 
@@ -447,6 +471,18 @@ theorem vK_reads [Fintype Q] [DecidableEq Q] (q : Q) (l : ℕ) : (vK q l).ReadsO
   conv_reads (ιP q) (fun m m' h => by
     funext p
     exact h (q, .inl (p.1.succ, p.2)) rfl) (vOp l)
+
+/-- The encoder of an injected state acts on the block `q` only. -/
+theorem iK_supp [DecidableEq Q] (q : Q) (l : ℕ) : ∀ x ∈ (iK q l).supp, x.1 = q := by
+  intro x hx
+  rw [iK, conv_supp (fun _ => ()) (ιD_injective q)] at hx
+  obtain ⟨y, -, rfl⟩ := mem_map.1 hx
+  rfl
+
+/-- The encoder of an injected state reads no memory. -/
+theorem iK_reads [Fintype Q] [DecidableEq Q] (q : Q) (l : ℕ) (S : Set (Q × MQ)) :
+    (iK q l).ReadsOn S :=
+  conv_reads (ιD q) (fun _ _ _ => rfl) (injOp l)
 
 /-- **The locations of the segment of `a` act on the blocks of `a`.** -/
 theorem segOp_supp [DecidableEq Q] (a : QK Q) (t : ℕ) : ∀ x ∈ (segOp a t).supp, x.1 ∈ a.supp := by
@@ -504,6 +540,19 @@ theorem segOp_supp [DecidableEq Q] (a : QK Q) (t : ℕ) : ∀ x ∈ (segOp a t).
     · simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hx
       rw [hx]
     · exact ecK_supp q _ x hx
+  | phase q f =>
+    simp only [segOp, seg1] at hx
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton]
+    split_ifs at hx
+    · simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hx
+      rw [hx]
+    · exact ecK_supp q _ x hx
+  | inj q =>
+    simp only [segOp, segInj] at hx
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton]
+    split_ifs at hx
+    · exact iK_supp q t x hx
+    · exact ecK_supp q _ x hx
 
 /-- **The locations of the segment of `a` read the data slots of all blocks (through the decoded
 memory) and the slots of the blocks of `a` only.** -/
@@ -556,6 +605,17 @@ theorem segOp_reads [Fintype Q] [DecidableEq Q] (a : QK Q) (t : ℕ) :
         change f (memDecQ m) = f (memDecQ m')
         rw [hdec m m' h]
     · exact hec q (hq1 q rfl) _
+  | phase q f =>
+    simp only [segOp, seg1]
+    split_ifs
+    · exact QK.readsOn_phase _ fun m m' h => by
+        rw [hdec m m' h]
+    · exact hec q (hq1 q rfl) _
+  | inj q =>
+    simp only [segOp, segInj]
+    split_ifs
+    · exact iK_reads q t _
+    · exact hec q (hq1 q rfl) _
 
 /-- **The EC position of a segment is an EC location.** -/
 theorem segOp_of_ecPos {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
@@ -599,6 +659,18 @@ theorem segOp_of_ecPos {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = 
     split_ifs at h with hh
     cases h
     simp only [segOp, seg1]
+    rw [ite_eq_right (by omega)]
+  | phase q f =>
+    simp only [ecPos] at h
+    split_ifs at h with hh
+    cases h
+    simp only [segOp, seg1]
+    rw [ite_eq_right (by omega)]
+  | inj q =>
+    simp only [ecPos] at h
+    split_ifs at h with hh
+    cases h
+    simp only [segOp, segInj]
     rw [ite_eq_right (by omega)]
 
 /-- **The EC gadgets end the segments**: every position of a segment after an EC position is an

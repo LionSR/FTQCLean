@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.MacWilliams
+import FTQCLean.ForMathlib.Combinatorics.KrawtchoukHomogeneous
 import FTQCLean.Stabilizer.Distance
 
 /-!
@@ -529,18 +530,20 @@ noncomputable def dualWeightEnumerator {R : Type*} [Semiring R] (S : StabCode ι
 `2 ^ r * B(x, y) = A(x + 3 y, x - y)` (Gottesman, Theorem 7.8, eq. (7.66), p. 118, for stabilizer
 codes). -/
 theorem macWilliams_enumerator {R : Type*} [CommRing R] (S : StabCode ι) (x y : R) :
-    (2 ^ S.rank : R) * S.dualWeightEnumerator x y = S.weightEnumerator (x + 3 * y) (x - y) :=
-  enumerator_eq_of_krawtchouk (2 ^ S.rank : R) (fun i => (S.weightCount i : R))
-    (fun j => (S.dualWeightCount j : R)) (fun j => S.macWilliams j) x y
+    (2 ^ S.rank : R) * S.dualWeightEnumerator x y = S.weightEnumerator (x + 3 * y) (x - y) := by
+  simpa only [weightEnumerator, dualWeightEnumerator, Nat.cast_ofNat] using
+    enumerator_eq_of_krawtchouk (c := 3) (2 ^ S.rank : R) (fun i => (S.weightCount i : R))
+      (fun j => (S.dualWeightCount j : R)) (fun j => S.macWilliams j) x y
 
 /-- The inverse quantum MacWilliams identity in homogeneous bivariate form over any commutative
 ring `R`: `2 ^ (n + k) * A(x, y) = B(x + 3 y, x - y)` (Gottesman, Theorem 7.8, p. 118). -/
 theorem macWilliams_dual_enumerator {R : Type*} [CommRing R] (S : StabCode ι) (x y : R) :
     (2 ^ (Fintype.card ι + S.numLogical) : R) * S.weightEnumerator x y =
-      S.dualWeightEnumerator (x + 3 * y) (x - y) :=
-  enumerator_eq_of_krawtchouk (2 ^ (Fintype.card ι + S.numLogical) : R)
-    (fun i => (S.dualWeightCount i : R)) (fun j => (S.weightCount j : R))
-    (fun j => S.macWilliams_dual j) x y
+      S.dualWeightEnumerator (x + 3 * y) (x - y) := by
+  simpa only [weightEnumerator, dualWeightEnumerator, Nat.cast_ofNat] using
+    enumerator_eq_of_krawtchouk (c := 3) (2 ^ (Fintype.card ι + S.numLogical) : R)
+      (fun i => (S.dualWeightCount i : R)) (fun j => (S.weightCount j : R))
+      (fun j => S.macWilliams_dual j) x y
 
 /-- The homogeneous quantum MacWilliams identity over `ℚ`:
 `B(x, y) = (2 ^ r)⁻¹ * A(x + 3 y, x - y)` (Gottesman, Theorem 7.8, eq. (7.66), p. 118). -/

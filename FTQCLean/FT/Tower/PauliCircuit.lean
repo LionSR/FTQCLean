@@ -116,6 +116,9 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
     exact iff_of_true rfl trivial
   · simp [h]⟩
 
+/-- The zero of `Bool` is `false`. -/
+theorem bool_zero_eq : (0 : Bool) = false := rfl
+
 /-! ### Locations -/
 
 /-- **The shape of a location**: a preparation, a `CNOT` on two distinct qubits, a measurement,
@@ -156,11 +159,15 @@ def toBit : Op Q → BitTower.Instr Q Unit
   | wait q => .gate q fun _ b => b
 
 @[simp]
-theorem supp_toBit (op : Op Q) : op.toBit.supp = op.supp := by
+theorem supp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp := by
   cases op <;> rfl
 
 /-- `supp_toBit` for the wiring of `BitTower`, which takes the bits from `BitTower.HasSupp`. -/
 theorem hasSupp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp :=
+  op.supp_toBit
+
+/-- `supp_toBit` for the support of a bit instruction. -/
+theorem toBit_supp (op : Op Q) : op.toBit.supp = op.supp :=
   op.supp_toBit
 
 end Op
@@ -183,6 +190,13 @@ theorem skel_append {Q L : Type} (P P' : List (L × Op Q)) : skel (P ++ P') = sk
 @[simp]
 theorem map_fst_skel {Q L : Type} (P : List (L × Op Q)) : (skel P).map Prod.fst = P.map Prod.fst :=
   by simp [skel, Function.comp_def]
+
+/-- A link of the skeleton leaves a location of the program acting on its qubit. -/
+theorem exists_mem_of_isLink {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
+    {p : L × Q} (h : BitTower.IsLink (skel P) p) : ∃ x ∈ P, x.1 = p.1 ∧ p.2 ∈ x.2.supp := by
+  obtain ⟨y, hy, h1, h2⟩ := h.exists_mem
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+  exact ⟨x, hx, h1, by rw [← Op.hasSupp_toBit]; exact h2⟩
 
 section Split
 

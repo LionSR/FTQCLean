@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Gadgets
+import FTQCLean.Symplectic.Distance
 
 /-!
 # Fault-tolerance properties of gadgets in the Pauli-frame model
@@ -44,8 +45,8 @@ equal to the target logical state on every syndrome branch.
 
 ## Main definitions
 
-* `PauliFrame.DistGE`, `PauliFrame.Decodes`, `PauliFrame.PassesFilter`: distance, decoding and
-  filters in the Pauli-frame model.
+* `PauliFrame.Decodes`, `PauliFrame.PassesFilter`: decoding and filters in the Pauli-frame
+  model; the distance of the stabilizer space is `Symp.DistGE`.
 * `Gadget.IsPrep`: the Hilbert-space preparation properties PPP and PCP (Definitions 10.13 and
   10.14) for one branch of a preparation gadget, in the style of `Gadget.IsEC`.
 * `PauliFrame.PrepGadget` with `IsPPP` and `IsPCP` (Definitions 10.12–10.14).
@@ -154,10 +155,8 @@ section Filters
 
 variable (V : Submodule F2 (Symp ι F2))
 
-/-- The stabilizer space `V` has distance at least `d`: every element of its dual (the
-normalizer) of weight less than `d` lies in `V` (Gottesman, Theorem 3.4, in symplectic form). -/
-def DistGE (d : ℕ) : Prop :=
-  ∀ v ∈ Symp.dual V, Symp.weight v < d → v ∈ V
+-- The distance of the stabilizer space `V` is `Symp.DistGE V`.
+export Symp (DistGE)
 
 /-- The frame `e` is at most `r` errors away from the logical frame `l`: `e = f + l` modulo the
 stabilizer space `V`, with `wt f ≤ r`. When `l` lies in the normalizer and `r` is within the
@@ -176,9 +175,6 @@ variable {V}
 theorem _root_.StabCode.distGE_iff_frame {S : StabCode ι} {d : ℕ} :
     S.DistGE d ↔ DistGE S.hat d :=
   StabCode.distGE_iff_symp
-
-theorem DistGE.anti {d d' : ℕ} (h : DistGE V d) (hd : d' ≤ d) : DistGE V d' :=
-  fun v hv hw => h v hv (lt_of_lt_of_le hw hd)
 
 theorem Decodes.mono {r r' : ℕ} {e l : Symp ι F2} (h : Decodes V r e l) (hr : r ≤ r') :
     Decodes V r' e l := by

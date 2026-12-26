@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Tower.AdaptiveDecoder
 
 /-!
@@ -337,11 +338,13 @@ noncomputable def anoisy (lv : Level A) (hg : Good A lv) : NoisyCircuit lv.B.L O
     change lv.lawG G.val = _
     rw [this]
 
-theorem anoisy_out_const (lv : Level A) (hg : Good A lv) {Φ : Finset lv.B.L}
-    (G : (anoisy lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.val = fun _ => F) :
-    (anoisy lv hg).out G = lv.physLaw F := by
-  change lv.lawG G.val = _
-  rw [hG, Level.lawG_const hg]
+/-- **A fault pattern fixed in advance is a realization of the noisy level**, and its outcome
+distribution there is the physical one. -/
+theorem exists_anoisy_out_eq (lv : Level A) (hg : Good A lv) {Φ : Finset lv.B.L}
+    (F : lv.B.L → Fault) (hF : ∀ l, l ∉ Φ → F l = 0) :
+    ∃ G : (anoisy lv hg).Real Φ, (anoisy lv hg).out G = lv.physLaw F :=
+  ⟨⟨fun _ => F, fun _ => hF, by rw [Level.lawG_const hg]; exact Level.isProbDist_physLaw hg _⟩,
+    Level.lawG_const hg F⟩
 
 /-- **Level reduction with feed-forward** (Lemma 14.5 and Theorem 14.6 for the Born rule): the
 next level and a level form a `LevelReduction`, with the bad locations and the malignant sets of
@@ -417,22 +420,10 @@ levels. -/
 theorem adaptive_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (level A l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).val x) A.bornLaw ≤
-      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
-  have hg := good_level (A := A) l
-  let ν' : AdvNoise (anoisy (level A l) hg) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [Level.lawG_const hg]; exact Level.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := adaptive_statDist_le_of_advNoise hp0 hp l ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisy_out_const (level A l) hg (ν'.real i) (ν.real i).val rfl]
+      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
+  ν.statDist_law_le (fun _ F => (level A l).physLaw F.val)
+    (fun _ F => exists_anoisy_out_eq _ (good_level l) F.val F.property)
+    (adaptive_statDist_le_of_advNoise hp0 hp l) hν
 
 /-- **Theorem 10.4 for Clifford circuits with classical feed-forward**: every rate below
 `p_th = 1 / 327645` is tolerated by the tower. -/

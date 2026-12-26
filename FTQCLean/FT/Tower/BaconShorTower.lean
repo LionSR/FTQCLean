@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhaseCodeSim
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # The `[[9, 1, 3]]` Bacon–Shor code as a whole-circuit simulation of CSS circuits

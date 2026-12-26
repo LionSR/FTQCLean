@@ -937,16 +937,6 @@ theorem shadowEnumerator_one_left (x : ℝ) :
     Q.shadowEnumerator 1 x = ∑ j ∈ range (Fintype.card ι + 1), Q.shadowCoeff j * x ^ j := by
   simp [shadowEnumerator]
 
-/-- Homogeneity of a degree-`n` enumerator. -/
-private theorem enumerator_smul (a : ℕ → ℝ) (n : ℕ) (c x y : ℝ) :
-    ∑ j ∈ range (n + 1), a j * (c * x) ^ (n - j) * (c * y) ^ j =
-      c ^ n * ∑ j ∈ range (n + 1), a j * x ^ (n - j) * y ^ j := by
-  rw [mul_sum]
-  refine sum_congr rfl fun j hj => ?_
-  have hjn : n - j + j = n := Nat.sub_add_cancel (Nat.lt_succ_iff.1 (mem_range.1 hj))
-  rw [mul_pow, mul_pow, ← hjn, pow_add, hjn]
-  ring
-
 /-- `A(c x, c y) = cⁿ A(x, y)`. -/
 theorem weightEnumerator_smul (c x y : ℝ) :
     Q.weightEnumerator (c * x) (c * y) = c ^ Fintype.card ι * Q.weightEnumerator x y :=
@@ -962,12 +952,6 @@ theorem shadowEnumerator_smul (c x y : ℝ) :
     Q.shadowEnumerator (c * x) (c * y) = c ^ Fintype.card ι * Q.shadowEnumerator x y :=
   enumerator_smul _ _ c x y
 
-/-- The value at `(1, 0)` of an enumerator is its constant coefficient. -/
-private theorem enumerator_one_zero (a : ℕ → ℝ) (n : ℕ) :
-    ∑ j ∈ range (n + 1), a j * (1 : ℝ) ^ (n - j) * (0 : ℝ) ^ j = a 0 := by
-  rw [sum_eq_single 0 (fun j _ hj => by simp [zero_pow hj]) (by simp)]
-  simp
-
 /-- `A(1, 0) = A_0 = 1`. -/
 theorem weightEnumerator_one_zero (hQ : Q ≠ ⊥) : Q.weightEnumerator 1 0 = 1 := by
   rw [weightEnumerator, enumerator_one_zero, weightCoeff_zero Q hQ]
@@ -981,7 +965,7 @@ theorem dualWeightEnumerator_one_zero (hQ : Q ≠ ⊥) : Q.dualWeightEnumerator 
 theorem macWilliams_enumerator (x y : ℝ) :
     (2 : ℝ) ^ Fintype.card ι * Q.dualWeightEnumerator x y =
       (finrank ℂ Q : ℝ) * Q.weightEnumerator (x + 3 * y) (x - y) := by
-  have h := enumerator_eq_of_krawtchouk (n := Fintype.card ι)
+  have h := enumerator_eq_of_krawtchouk (c := 3) (n := Fintype.card ι)
     ((2 : ℝ) ^ Fintype.card ι) (fun i => (finrank ℂ Q : ℝ) * Q.weightCoeff i)
     (fun j => Q.dualWeightCoeff j)
     (fun j => by rw [macWilliams, mul_sum]; exact sum_congr rfl fun _ _ => by ring) x y
@@ -1018,7 +1002,7 @@ theorem dualWeightEnumerator_eq_mul_weightEnumerator_half (x y : ℝ) :
 theorem shadow_macWilliams_enumerator (x y : ℝ) :
     (2 : ℝ) ^ Fintype.card ι * Q.shadowEnumerator x y =
       (finrank ℂ Q : ℝ) * Q.weightEnumerator (x + 3 * y) (y - x) := by
-  have h := enumerator_eq_of_krawtchouk (n := Fintype.card ι)
+  have h := enumerator_eq_of_krawtchouk (c := 3) (n := Fintype.card ι)
     ((2 : ℝ) ^ Fintype.card ι) (fun i => (finrank ℂ Q : ℝ) * ((-1) ^ i * Q.weightCoeff i))
     (fun j => Q.shadowCoeff j)
     (fun j => by rw [shadow_macWilliams, mul_sum]; exact sum_congr rfl fun _ _ => by ring) x y
@@ -1107,7 +1091,7 @@ theorem sum_f2Sign_form_univ (u : Symp ι F2) :
     ∑ w : Symp ι F2, f2Sign (Symp.form w u) = if u = 0 then 4 ^ Fintype.card ι else 0 := by
   rw [sum_eq_sum_range_sum_weight]
   simp_rw [sum_f2Sign_form]
-  rw [sum_krawtchouk _ _ _ (Symp.weight_le_card u)]
+  rw [sum_krawtchouk 3 _ _ (Symp.weight_le_card u)]
   norm_num [Symp.weight_eq_zero]
 
 omit [DecidableEq ι] in
@@ -1233,7 +1217,7 @@ theorem macWilliams_dual (j : ℕ) :
 theorem macWilliams_dual_enumerator (x y : ℝ) :
     (2 : ℝ) ^ Fintype.card ι * (finrank ℂ Q : ℝ) * Q.weightEnumerator x y =
       Q.dualWeightEnumerator (x + 3 * y) (x - y) :=
-  enumerator_eq_of_krawtchouk (n := Fintype.card ι)
+  enumerator_eq_of_krawtchouk (c := 3) (n := Fintype.card ι)
     ((2 : ℝ) ^ Fintype.card ι * (finrank ℂ Q : ℝ)) (fun i => Q.dualWeightCoeff i)
     (fun j => Q.weightCoeff j) (fun j => Q.macWilliams_dual j) x y
 

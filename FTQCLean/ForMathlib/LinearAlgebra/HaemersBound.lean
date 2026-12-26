@@ -72,7 +72,7 @@ variable [DecidableRel G.Adj]
 omit [Fintype V] in
 theorem adj_add_one_fits : Fits G (G.adjMatrix K + 1) := by
   refine ⟨fun i => by simp, fun i j hij hadj => ?_⟩
-  simp [SimpleGraph.adjMatrix_apply, hadj, one_apply_ne hij]
+  simp [SimpleGraph.adjMatrix_apply, hadj, Matrix.one_apply_ne hij]
 
 omit [Fintype V] in
 /-- `α(G) ≤ rank_K (A + I)` over every field `K`. -/

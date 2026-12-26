@@ -26,7 +26,9 @@ code switch is an optional field.
   logical state carried over).
 * `QCode.CodeSwitch D`: a code-switching gadget out of the code of `D`, to another code.
 * `QCode.IsUniversal`: a universal set of logical gates on one and several blocks.
-* `QCode.FTProtocol C t L`: **Definition 10.5**.
+* `QCode.IsUniversalFrom`: a set of gates that is universal on every number `N ≥ N₀` of blocks.
+* `QCode.FTProtocol C t L`: **Definition 10.5**, with a set of gates that is universal on every
+  number of blocks; `QCode.FTProtocol C t L N₀` with one that is universal on `N₀` or more blocks.
 * `QCode.FTProtocol.ideal`: the protocol of ideal gadgets.
 
 ## Main statements
@@ -183,17 +185,36 @@ def applyOnBlock {N : ℕ} (c : Fin N) (U : Matrix L L ℂ) : Matrix (Fin N → 
 variable [Fintype L]
 
 open scoped Matrix.Norms.L2Operator in
+/-- **A set of logical gates that is universal on `N₀` or more blocks** (Definition 10.5, Theorem
+6.9): single-block logical gates `U₁ g` and gates `U g` on `arity g` blocks such that, for every
+number `N ≥ N₀` of logical blocks, every unitary of determinant one on the `N` blocks is
+approximated to any accuracy by products of the gates applied to blocks.
+
+The number `N₀` is needed for a gate on several blocks: the Clifford gates with one gate on `r`
+qubits, such as the Toffoli gate, are dense in `SU(2ⁿ)` only for `n ≥ r`, since the gate cannot be
+applied to fewer qubits. With idle blocks such a set approximates the unitaries on any number of
+blocks (`IsUniversalFrom.exists_idle_blocks` in `FTQCLean.FT.GeneralCode.UniversalFrom`). -/
+def IsUniversalFrom (N₀ : ℕ) {G₁ G : Type*} (U₁ : G₁ → Matrix L L ℂ) (arity : G → ℕ)
+    (U : ∀ g, Matrix (Fin (arity g) → L) (Fin (arity g) → L) ℂ) : Prop :=
+  ∀ N : ℕ, N₀ ≤ N → ∀ (W : Matrix.specialUnitaryGroup (Fin N → L) ℂ) (ε : ℝ), 0 < ε →
+    ∃ V ∈ Submonoid.closure
+        ({M | ∃ (c : Fin N) (g : G₁), M = applyOnBlock c (U₁ g)} ∪
+          {M | ∃ (g : G) (f : Fin (arity g) ↪ Fin N), M = applyOnBlocks f (U g)}),
+      ‖V - W.val‖ < ε
+
 /-- **A universal set of logical gates** (Definition 10.5): single-block logical gates `U₁ g` and
 gates `U g` on `arity g` blocks such that, for every number `N` of logical blocks, every unitary
 of determinant one on the `N` blocks is approximated to any accuracy by products of the gates
 applied to blocks. -/
 def IsUniversal {G₁ G : Type*} (U₁ : G₁ → Matrix L L ℂ) (arity : G → ℕ)
     (U : ∀ g, Matrix (Fin (arity g) → L) (Fin (arity g) → L) ℂ) : Prop :=
-  ∀ (N : ℕ) (W : Matrix.specialUnitaryGroup (Fin N → L) ℂ) (ε : ℝ), 0 < ε →
-    ∃ V ∈ Submonoid.closure
-        ({M | ∃ (c : Fin N) (g : G₁), M = applyOnBlock c (U₁ g)} ∪
-          {M | ∃ (g : G) (f : Fin (arity g) ↪ Fin N), M = applyOnBlocks f (U g)}),
-      ‖V - W.val‖ < ε
+  IsUniversalFrom 0 U₁ arity U
+
+/-- Universality on `N₀` or more blocks implies universality on `N₁ ≥ N₀` or more blocks. -/
+theorem IsUniversalFrom.mono {N₀ N₁ : ℕ} (hN : N₀ ≤ N₁) {G₁ G : Type*} {U₁ : G₁ → Matrix L L ℂ}
+    {arity : G → ℕ} {U : ∀ g, Matrix (Fin (arity g) → L) (Fin (arity g) → L) ℂ}
+    (h : IsUniversalFrom N₀ U₁ arity U) : IsUniversalFrom N₁ U₁ arity U :=
+  fun N hN' => h N (hN.trans hN')
 
 end Universality
 
@@ -212,12 +233,15 @@ for an arbitrary code. It consists of
   stated;
 * a preparation gadget for a nonzero logical state `prepState` (PPP and PCP);
 * a measurement gadget for a projective logical measurement `measProj` (MCP);
-* gate gadgets for a universal set of gates (`IsUniversal`): single-block gates (GPP and GCP)
-  and gates on several blocks (the multi-block GPP and GCP, eqs. (10.12) and (10.14));
+* gate gadgets for a universal set of gates: single-block gates (GPP and GCP) and gates on several
+  blocks (the multi-block GPP and GCP, eqs. (10.12) and (10.14)). The set is universal on every
+  number of blocks (`IsUniversal`), or, with the parameter `N₀`, on every number `N ≥ N₀` of blocks
+  (`IsUniversalFrom`), as for the Clifford gates with one gate on several blocks (Theorem 6.9);
 * a storage gadget (GPP and GCP for the logical identity);
 * an error-correction gadget (ECRP and ECCP);
 * optionally, a code-switching gadget to another code (`CodeSwitch`). -/
-structure FTProtocol (C : QCode (∀ i, X i)) (t : ℕ) (L : Type) [Fintype L] [DecidableEq L] where
+structure FTProtocol (C : QCode (∀ i, X i)) (t : ℕ) (L : Type) [Fintype L] [DecidableEq L]
+    (N₀ : ℕ := 0) where
   /-- The ideal decoder. -/
   dec : IdealDecoder C t L
   /-- The prepared logical state. -/
@@ -256,7 +280,7 @@ structure FTProtocol (C : QCode (∀ i, X i)) (t : ℕ) (L : Type) [Fintype L] [
   gate : ∀ g, BranchGadget (Matrix (Fin (arity g) → ∀ i, X i) (Fin (arity g) → ∀ i, X i) ℂ)
   gate_ft : ∀ g b, dec.IsFTBlockGate (gateLogical g) ((gate g).op b) ((gate g).faults b)
   /-- The logical gates form a universal set. -/
-  universal : IsUniversal gate₁Logical arity gateLogical
+  universal : IsUniversalFrom N₀ gate₁Logical arity gateLogical
   /-- The storage gadget. -/
   storage : BranchGadget (Matrix (∀ i, X i) (∀ i, X i) ℂ)
   storage_ft : ∀ b, dec.IsFTGate 1 (storage.op b) (storage.faults b)
@@ -267,6 +291,12 @@ structure FTProtocol (C : QCode (∀ i, X i)) (t : ℕ) (L : Type) [Fintype L] [
   switch : Option (CodeSwitch dec)
 
 attribute [instance] FTProtocol.fintypeOutcome
+
+/-- A protocol whose gates are universal on `N₀` or more blocks is one whose gates are universal on
+`N₁ ≥ N₀` or more blocks, with the same gadgets. -/
+def FTProtocol.mono {C : QCode (∀ i, X i)} {t : ℕ} {L : Type} [Fintype L] [DecidableEq L]
+    {N₀ N₁ : ℕ} (hN : N₀ ≤ N₁) (P : FTProtocol C t L N₀) : FTProtocol C t L N₁ :=
+  { P with universal := P.universal.mono hN }
 
 /-! ### The protocol of ideal gadgets -/
 
@@ -329,7 +359,7 @@ noncomputable def FTProtocol.ideal (D : IdealDecoder C t L) (sw : Option (CodeSw
   gate g := ⟨Unit, fun _ => blockEnc D.enc (Fin g.1) * g.2 * (blockEnc D.enc (Fin g.1))ᴴ,
     fun _ => 0⟩
   gate_ft g _ := D.isFTBlockGate_encode g.2
-  universal N W ε hε := ⟨W.val, Submonoid.subset_closure
+  universal N _ W ε hε := ⟨W.val, Submonoid.subset_closure
     (Or.inr ⟨⟨N, W.val⟩, Function.Embedding.refl _, (applyOnBlocks_refl _).symm⟩),
     by rw [sub_self, norm_zero]; exact hε⟩
   storage := ⟨Unit, fun _ => 1, fun _ => 0⟩
@@ -346,7 +376,7 @@ theorem FTProtocol.nonempty_of_distGE (U : Encoder C L) (hd : DistGE C (2 * t + 
   ⟨FTProtocol.ideal D none⟩
 
 /-- A protocol forces the code to have distance at least `2 t + 1`. -/
-theorem FTProtocol.distGE (P : FTProtocol C t L) : DistGE C (2 * t + 1) :=
+theorem FTProtocol.distGE {N₀ : ℕ} (P : FTProtocol C t L N₀) : DistGE C (2 * t + 1) :=
   P.dec.distGE
 
 end Ideal

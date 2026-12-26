@@ -188,6 +188,11 @@ theorem apply_eq_psl (M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o)
   conv_lhs => rw [← ofPair_toPair M]
   rfl
 
+theorem psl_ext {M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ}
+    (h : ∀ e e', psl e e' M = psl e e' M') : M = M' := by
+  rw [← ofPair_toPair M, ← ofPair_toPair M']
+  exact congrArg ofPair (esl_ext h)
+
 section Mul
 
 variable [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y]
@@ -199,6 +204,12 @@ theorem ofPair_mul (N N' : Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
 theorem toPair_mul (M M' : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ) :
     toPair (M * M') = toPair M * toPair M' :=
   (submatrix_mul_equiv _ _ _ _ _).symm
+
+omit [Fintype B] [DecidableEq B] [Fintype E] [Fintype Y] in
+theorem ofPair_sum {ι : Type} (s : Finset ι) (N : ι → Matrix ((B → Y) × E) ((B → Y) × E) ℂ) :
+    ofPair (∑ i ∈ s, N i) = ∑ i ∈ s, ofPair (N i) := by
+  ext x y
+  simp [ofPair, Matrix.sum_apply]
 
 variable [DecidableEq E] [DecidableEq Y]
 
@@ -253,6 +264,13 @@ theorem envOp_sum {ι : Type} (s : Finset ι) (W : ι → Matrix E E ℂ) :
     envOp (B := B) (Y := Y) (∑ i ∈ s, W i) = ∑ i ∈ s, envOp (W i) := by
   ext x y
   simp [envOp, ofPair, Matrix.sum_apply, kroneckerMap_apply, Finset.mul_sum]
+
+omit [DecidableEq Y] in
+theorem psl_liftE_mul (e e' : E) (N : Matrix (B → Y) (B → Y) ℂ)
+    (M : Matrix (∀ o, EnvReg B E Y o) (∀ o, EnvReg B E Y o) ℂ) :
+    psl e e' (liftE N * M) = N * psl e e' M := by
+  rw [psl, toPair_mul, liftE, toPair_ofPair]
+  exact esl_kron_one_mul e e' N _
 
 theorem psl_liftE_mul_envOp (e e' : E) (N : Matrix (B → Y) (B → Y) ℂ) (W : Matrix E E ℂ) :
     psl e e' (liftE N * envOp W) = W e e' • N := by
@@ -562,30 +580,6 @@ variable {n : ℕ} {Out : Type} (C : StripCircuit n (B → Lb) Out) {Lk : Type} 
   [DecidableEq Lk] (Λ : Layout n B Lk) {t : ℕ} {Le Lg : Type} [Fintype Le] [DecidableEq Le]
   [Fintype Lg] [DecidableEq Lg] {ρE : Matrix E E ℂ} {hρE : ρE.PosSemidef} {hρE1 : ρE.trace = 1}
 
-variable {Q C Λ} in
-omit [Fintype Lk] in
-/-- **The EC gadgets of links on distinct blocks compose to a product operator on the blocks**,
-the identity on the shared environment. -/
-theorem mbSimEnv_listK_op_eq {Φ : Finset (Site n (Lk ⊕ Fin (n + 1)) Le Lg)}
-    (r : (Q.mbSimEnv C Λ t Le Lg ρE hρE hρE1).Realization Φ) (s : Finset (Lk ⊕ Fin (n + 1)))
-    (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.withEnv.lblk k = Λ.withEnv.lblk k' → k = k')
-    (a : (r.listK s).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = liftE (piKron K) ∧
-      ∀ c, K c = 1 ∨ ∃ k, Sum.inl k ∈ s ∧ Λ.lblk k = c ∧
-        Q.IsECb t (K c) (ecFaults Φ (Sum.inl k)).card := by
-  obtain ⟨K, hK, hKc⟩ := exists_listComp_op_eq
-    { toFun := liftE (E := E), map_one' := liftE_one, map_mul' := fun _ _ => (liftE_mul _ _).symm }
-    (P := fun k b N => ∃ k₀, k = Sum.inl k₀ ∧ Λ.lblk k₀ = b ∧ Q.IsECb t N (ecFaults Φ k).card)
-    (fun k a => match k with
-      | .inl k => Or.inr <| let ⟨N, hN, h⟩ := (r.ec_adm (.inl k)).2 a; ⟨_, N, hN, k, rfl, rfl, h⟩
-      | .inr i => Or.inl ((r.ec_adm (.inr i)).2 a))
-    (s := s) (fun k hk k' hk' b _ _ => by
-      rintro ⟨k₀, rfl, h, -⟩ ⟨k₁, rfl, h', -⟩
-      exact hs _ hk _ hk' (by simp [h, h'])) a
-  refine ⟨K, hK, fun c => (hKc c).imp_right ?_⟩
-  rintro ⟨_, hk, k₀, rfl, h⟩
-  exact ⟨k₀, hk, h⟩
-
 /-- **Theorem 14.1 for the multi-block simulation by a code with a shared persistent
 environment**: if every block of a location after the preparation is fed by a link, every exRec
 with at most `t` faults (counting the locations of the EC gadgets of the environment links) is
@@ -596,90 +590,81 @@ theorem mbSimEnv_correct (hfed : Λ.Fed) :
     (Q.mbSimEnv C Λ t Le Lg ρE hρE hρE1).Correct
       (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
   intro Φ r j cut hgood
-  set S := Λ.blk j with hS
-  set ins := univ.filter fun k : Lk => Λ.W.cons k = j with hins
-  set outs := univ.filter fun k : Lk => Λ.W.prod k = j ∧ cut (Sum.inl k) = false with houts
-  set sk : Lk → ℕ := fun k => (ecFaults Φ (Sum.inl k)).card with hsk
-  set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
-  set s := (gadFaults Φ j).card with hs
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    refine le_trans ?_ (Λ.withEnv.sum_card_faults_le hgood)
-    simp only [Finset.sum_filter, Fintype.sum_sum_type, hins, houts]
-    gcongr <;> exact Nat.le_add_right _ _
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k := Λ.sum_blk_sum_cons sk j
-  have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
-    have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-    omega
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := fun _ hk => Λ.sum_cons_lblk_eq sk hk
-  refine ⟨Q.gFilt S ρ ⊗ₖ (1 : Matrix E E ℂ), Sum.elim (fun k => liftE (place1 (Λ.lblk k)
-      (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D))) fun _ => 1, ?_, ?_, fun _ => ?_,
-    fun k hk => ?_, fun hj0 σ hσ => ?_, fun a => ?_⟩
-  · rw [IsHermitian, conjTranspose_kronecker, (Q.gFilt_isHermitian S ρ).eq, conjTranspose_one]
+  have hc : Λ.withEnv.FewFaults Φ t j cut := Layout.fewFaults_of_not_countBad hgood
+  -- the faults of the leading EC gadgets of the blocks
+  set ρ : B → ℕ := fun b => Λ.withEnv.leadFaults Φ j (some b)
+  have hρ : ∑ b ∈ Λ.blk j, ρ b ≤ ∑ o ∈ Λ.withEnv.blk j, Λ.withEnv.leadFaults Φ j o := by
+    rw [Λ.withEnv_blk, Finset.sum_insert (by simp), Finset.sum_map]
+    exact Nat.le_add_left _ _
+  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = (ecFaults Φ (Sum.inl k)).card := fun k hk =>
+    Λ.withEnv.leadFaults_lblk Φ (k := Sum.inl k) hk
+  refine ⟨Q.gFilt (Λ.blk j) ρ ⊗ₖ (1 : Matrix E E ℂ), Sum.elim (fun k => liftE
+      (physFilt (fun _ => Q) (Λ.lblk k) 1 (ecFaults Φ (Sum.inl k)).card)) fun _ => 1, ?_, ?_,
+    fun _ => ?_, fun k hk => ?_, fun hj0 σ hσ => ?_, fun a => ?_⟩
+  · rw [IsHermitian, conjTranspose_kronecker, (Q.gFilt_isHermitian _ ρ).eq, conjTranspose_one]
   · rw [← mul_kronecker_mul, Q.gFilt_mul_self, Matrix.one_mul]
-  · change (Q.gFilt S ρ ⊗ₖ (1 : Matrix E E ℂ)) * (Q.synZeroG B ⊗ₖ ρE) = Q.synZeroG B ⊗ₖ ρE
+  · change (Q.gFilt _ ρ ⊗ₖ (1 : Matrix E E ℂ)) * (Q.synZeroG B ⊗ₖ ρE) = Q.synZeroG B ⊗ₖ ρE
     rw [← mul_kronecker_mul, Matrix.one_mul, synZeroG, Matrix.mul_vecMulVec, gFilt_mulVec_single]
-  · rcases k with k | i
-    · have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-      simp only [Sum.elim_inl]
-      refine ⟨?_, ?_, fun a => ?_⟩
-      · rw [IsHermitian, liftE_conjTranspose,
-          (Q.isHermitian_place1_conj _ (Q.isHermitian_one_kronecker_filt _)).eq]
-      · simpa using isSupportedOn_liftE (E := E) (isSupportedOn_place1 (Λ.lblk k) _)
+  · -- the leading EC gadgets output filtered states (ECRP)
+    rcases k with k | i
+    · have hS : Matrix.IsSupportedOn (X := fun _ : B => Y)
+          (physFilt (fun _ => Q) (Λ.lblk k) 1 (ecFaults Φ (Sum.inl k)).card) {Λ.lblk k} :=
+        isSupportedOn_place1 _ _
+      refine ⟨?_, by simpa using isSupportedOn_liftE (E := E) hS, fun a => ?_⟩
+      · rw [IsHermitian, Sum.elim_inl, liftE_conjTranspose,
+          (physFilt_isHermitian _ _ isHermitian_one _).eq]
       · obtain ⟨N, hN, hEC⟩ := (r.ec_adm (Sum.inl k)).2 a
-        rw [hN, liftE_mul, place1_mul, hEC.filter_mul (hsk_le k hk')]
-    · simp only [Sum.elim_inr]
-      exact ⟨isHermitian_one, Matrix.isSupportedOn_one _, fun a => Matrix.one_mul _⟩
-  · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
-    change (StripSim.inProj C j ⊗ₖ (Q.gFilt S ρ ⊗ₖ (1 : Matrix E E ℂ))) *
+        rw [hN, Sum.elim_inl, liftE_mul,
+          physFilt_mul_place1 (fun _ => Q) (hEC.ecrp (hc.card_ecFaults_le hk))]
+    · exact ⟨isHermitian_one, Matrix.isSupportedOn_one _, fun a => Matrix.one_mul _⟩
+  · -- the inputs passing the leading filters decode into the filter of the exRec
+    have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
+    change (StripSim.inProj C j ⊗ₖ (Q.gFilt _ ρ ⊗ₖ (1 : Matrix E E ℂ))) *
       (Q.gDecE B E * σ * (Q.gDecE B E)ᴴ) = Q.gDecE B E * σ * (Q.gDecE B E)ᴴ
     rw [hQ, kron_kron_one, Q.gDecE_conj σ, envAssoc_mul]
     congr 1
     refine esl_ext fun e e' => ?_
     rw [esl_kron_one_mul, Q.esl_gDecE_conj]
-    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>
-      if b ∈ S then Q.filt (ρ b) else 1) * _ = _
-    refine one_kronecker_gFilt_mul_eq (fun b => Q.filt (ρ b)) fun b hb => ?_
-    obtain ⟨k, hk, hkb⟩ := hfed j hj0 b hb
-    have h1 := congrArg (fun Z => Q.gDecE B E * Z * (Q.gDecE B E)ᴴ) (hσ (Sum.inl k) hk)
-    simp only [Sum.elim_inl] at h1
-    rw [gDecE_conj_mul, gDecE_conj_liftE, Q.gDecE_conj σ, envAssoc_mul] at h1
-    have h2 := congrArg (esl e e') (envAssoc_inj h1)
-    rw [esl_kron_one_mul, Q.esl_gDecE_conj, gDec_conj_place1_filter] at h2
-    rw [← hkb, hρk k hk]
-    exact h2
-  · rcases a with ⟨a₁, a₂⟩
-    obtain ⟨K, hK, hKc⟩ := mbSimEnv_listK_op_eq r
-      (univ.filter fun k => Λ.withEnv.W.prod k = j ∧ cut k = false)
+    have h := kronecker_fFilt_mul_eq (fun _ : B => Q) (S := Λ.blk j) (φ := fun _ => 1) (r := ρ)
+      (σ := psl e e' σ) fun b hb => by
+        obtain ⟨k, hk, rfl⟩ := hfed j hj0 b hb
+        rw [hρk k hk, ← psl_liftE_mul]
+        exact congrArg (psl e e') (hσ (Sum.inl k) hk)
+    simp only [ite_self, piKron_one] at h
+    exact h
+  · -- the rectangle is correct, environment slice by environment slice
+    obtain ⟨K, hK, hKc⟩ := listComp_op_eq_piKron
+      (f := ⟨⟨liftE (E := E), liftE_one⟩, fun N N' => (liftE_mul N N').symm⟩) (K := r.ec)
+      (lb := Λ.withEnv.lblk) (p := fun k N => Q.IsECb t N (ecFaults Φ k).card)
+      (fun k a => by
+        rcases k with k | i
+        · obtain ⟨N, hN, hEC⟩ := (r.ec_adm (Sum.inl k)).2 a
+          exact Or.inr ⟨_, N, rfl, hN, hEC⟩
+        · exact Or.inl ⟨rfl, (r.ec_adm (Sum.inr i)).2 a⟩)
+      (s := univ.filter fun k => Λ.withEnv.W.prod k = j ∧ cut k = false)
       (fun k hk k' hk' hkk' => Λ.withEnv.lblk_inj k k'
-        ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm) hkk') a₂
-    have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by
-      have : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
-      omega
-    have hK' : ∀ c, K c = 1 ∨ (c ∈ Λ.blk j ∧ ∃ s', ∑ b ∈ Λ.blk j, ρ b + s + s' ≤ t ∧
-        Q.IsECb t (K c) s') := fun c => by
-      rcases hKc c with h | ⟨k, hk, hkc, hE⟩
-      · exact Or.inl h
-      · have hk2 := (Finset.mem_filter.1 hk).2
-        have hp : Λ.W.prod k = j := hk2.1
-        have hko : k ∈ outs := Finset.mem_filter.2 ⟨Finset.mem_univ _, hp, hk2.2⟩
-        refine Or.inr ⟨?_, sk k, ?_, hE⟩
-        · rw [← hkc]
-          have := Λ.lblk_prod k
-          rwa [hp] at this
-        · have := Finset.single_le_sum (f := sk) (fun _ _ => Nat.zero_le _) hko
-          have : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
-          omega
+        ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm) hkk') a.2
+    have hK' : ∀ c, K c = 1 ∨ (c ∈ Λ.blk j ∧ ∃ s', ∑ b ∈ Λ.blk j, ρ b + (gadFaults Φ j).card +
+        s' ≤ t ∧ Q.IsECb t (K c) s') := fun c => (hKc c).imp_right fun ⟨k, hk, hkc, hE⟩ => by
+      obtain ⟨-, hkj, hkcut⟩ := Finset.mem_filter.1 hk
+      refine ⟨some_mem_envBlk.1 (?_ : some c ∈ Λ.withEnv.blk j), _, ?_, hE⟩
+      · rw [← hkc, ← hkj]
+        exact Λ.withEnv.lblk_prod k
+      · have := hc.2 k hkj hkcut
+        omega
     have hA : ∀ e e', ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-        Q.gDec B * (piKron K * psl e e' ((r.gad j).op a₁)) * (Q.gDec B)ᴴ *
+        Q.gDec B * (piKron K * psl e e' ((r.gad j).op a.1)) * (Q.gDec B)ᴴ *
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (Λ.blk j) ρ) = C.gate j ⊗ₖ A :=
-      fun e e' => Q.rect_correct ((r.gad_adm j).2 a₁ e e') hr K hK'
+      fun e e' => Q.rect_correct ((r.gad_adm j).2 a.1 e e') (by have := hc.1; omega) K hK'
     choose A hA using hA
     let Abig : Matrix ((B → Rb) × E) ((B → Rb) × E) ℂ := fun p q => A p.2 q.2 p.1 q.1
     refine ⟨Abig, ?_⟩
     change Q.gDecE B E * ((r.listK (univ.filter fun k => Λ.withEnv.W.prod k = j ∧
-        cut k = false)).op a₂ * (r.gad j).op a₁) * (Q.gDecE B E)ᴴ *
+        cut k = false)).op a.2 * (r.gad j).op a.1) * (Q.gDecE B E)ᴴ *
       (StripSim.inProj C j ⊗ₖ (Q.gFilt (Λ.blk j) ρ ⊗ₖ (1 : Matrix E E ℂ))) = _
-    rw [hK, gDecE_conj_mul, gDecE_conj_liftE, Q.gDecE_conj, kron_kron_one, envAssoc_mul,
+    have hK2 : (r.listK (univ.filter fun k => Λ.withEnv.W.prod k = j ∧ cut k = false)).op a.2 =
+      liftE (piKron K) := hK
+    rw [hK2, gDecE_conj_mul, gDecE_conj_liftE, Q.gDecE_conj, kron_kron_one, envAssoc_mul,
       envAssoc_mul, kron_eq_envAssoc (C.gate j * StripSim.inProj C j) Abig]
     congr 1
     refine esl_ext fun e e' => ?_

@@ -606,7 +606,6 @@ theorem encZ_mem_C_Z {y : Fin 3 × Fin 2 → F2} (hy : y ∈ KnillC6.css.C_Z) : 
   revert c
   decide
 
-
 /-! #### Knill's level-2 rule: correcting an error on a flagged block -/
 
 /-- A word supported on block `p`, given by its restriction to the block. -/

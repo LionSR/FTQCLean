@@ -467,7 +467,6 @@ theorem isTP_twirl [Nonempty n] {K : KrausFamily n n} (h : K.IsTP) : (F.twirl K)
 
 end Twirl
 
-
 section Twirl2
 
 variable [Nonempty n]

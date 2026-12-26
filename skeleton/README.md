@@ -5,6 +5,9 @@ the last one, Gottesman's Theorem 6.9, is proved in `FTQCLean/Clifford/Matrix/Un
 While there are none, `lake build FTQCSkel` reports a missing directory; `lake build` is not
 affected.
 
+At present the skeleton holds no open statement: every target it contained is proved in
+`FTQCLean/`.
+
 - It is a separate Lake library, `FTQCSkel` (`skeleton/FTQCSkel/A/B.lean` is the module
   `FTQCSkel.A.B`). It is not part of `FTQCLean` and is not built by `lake build`. A skeleton file
   may import modules of `FTQCLean`; the library never imports the skeleton. Build one module with

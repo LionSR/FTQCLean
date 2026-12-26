@@ -256,65 +256,6 @@ theorem movesAt_block (r : List (ℕ × ℕ)) (L : Op ℕ G) {i : ℕ} (hi : i <
 
 end Block
 
-/-! ### Unit steps on a line -/
-
-section Steps
-
-theorem mem_stepsUp {u n x : ℕ} (h : x ∈ stepsUp u n) : u < x ∧ x ≤ u + n := by
-  induction n generalizing u with
-  | zero => simp [stepsUp] at h
-  | succ n ih =>
-    rw [stepsUp, List.mem_cons] at h
-    rcases h with rfl | h
-    · omega
-    · have := ih h; omega
-
-theorem mem_stepsDown {u n x : ℕ} (hn : n ≤ u) (h : x ∈ stepsDown u n) : u - n ≤ x ∧ x < u := by
-  induction n generalizing u with
-  | zero => simp [stepsDown] at h
-  | succ n ih =>
-    rw [stepsDown, List.mem_cons] at h
-    rcases h with rfl | h
-    · omega
-    · have := ih (by omega) h; omega
-
-theorem nodup_stepsUp (u n : ℕ) : (u :: stepsUp u n).Nodup := by
-  induction n generalizing u with
-  | zero => simp [stepsUp]
-  | succ n ih =>
-    rw [stepsUp, List.nodup_cons]
-    refine ⟨fun h => ?_, ih (u + 1)⟩
-    rw [List.mem_cons] at h
-    rcases h with h | h
-    · omega
-    · have := mem_stepsUp h; omega
-
-theorem nodup_stepsDown (u n : ℕ) (hn : n ≤ u) : (u :: stepsDown u n).Nodup := by
-  induction n generalizing u with
-  | zero => simp [stepsDown]
-  | succ n ih =>
-    rw [stepsDown, List.nodup_cons]
-    refine ⟨fun h => ?_, ih (u - 1) (by omega)⟩
-    rw [List.mem_cons] at h
-    rcases h with h | h
-    · omega
-    · have := mem_stepsDown (by omega) h; omega
-
-/-- The points of the unit steps from `u` to `v` lie between them, `u` excluded. -/
-theorem mem_steps {u v x : ℕ} (h : x ∈ steps u v) : (u < x ∧ x ≤ v) ∨ (v ≤ x ∧ x < u) := by
-  unfold steps at h
-  split_ifs at h with huv
-  · have := mem_stepsUp h; omega
-  · have := mem_stepsDown (by omega) h; omega
-
-theorem nodup_steps (u v : ℕ) : (u :: steps u v).Nodup := by
-  unfold steps
-  split_ifs with huv
-  · exact nodup_stepsUp u _
-  · exact nodup_stepsDown u _ (by omega)
-
-end Steps
-
 /-! ### Spectators of a walk -/
 
 /-- **The spectator of the `j`-th SWAP of a walk** acts on the moving qubit `p` and on the `j`-th
@@ -511,7 +452,7 @@ theorem lineAdj_of_mem_lineRoute {a b : ℕ} {x : ℕ × ℕ} (hx : x ∈ lineRo
 /-- The points passed by the moving qubit lie strictly between `a` and `b`, or at the target. -/
 theorem mem_steps_tgt {a b x : ℕ} (hab : a ≠ b) (hx : x ∈ steps b (tgt a b)) :
     min a b < x ∧ x < max a b := by
-  have := mem_steps hx
+  have := mem_steps_iff.1 hx
   unfold tgt at this
   split_ifs at this with h <;> omega
 
