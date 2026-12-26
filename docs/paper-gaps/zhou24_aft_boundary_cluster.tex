@@ -1,0 +1,89 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Clusters at the initialization boundary in transversal circuits}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Zhou et al.~\cite{Z25}, Supplementary Information, Lemma
+\emph{trivial\_action}, Case~2: a fault cluster of weight below $d/t$ that
+is connected to an initialization boundary has logical action in the span
+of the frame-logical images $P(g_l)$. The argument is given for general
+CSS LDPC codes and transversal Clifford gates. It holds when each code
+block's initialization fixes a full logical basis and the circuit is
+Clifford, but no argument is given that the boundary-truncated action of a
+cluster on a general CSS code is a frame logical.
+
+\section{The statement formalized}
+For one Pauli sector of a non-adaptive circuit of transversal layers that
+act on the blocks by arbitrary $\mathbb{F}_2$ matrices (transversal CNOT
+layers among them), on any CSS code of distance $d$ for the measured
+logical representatives (assumed linearly independent), every fault
+configuration $f$ that flips no detector but flips a reliable output parity
+satisfies
+\[
+  d \le |f|
+\]
+(\leanid{AFT.SectorCircuit.dist_spread}); this is the property with
+$t = 1$ and covers both cases of the lemma. The proof sums the final errors
+of the measured blocks with the coefficients of the flipped reliable
+parity. The detectors force the syndrome of this sum to be the initial
+syndrome discrepancy carried by the layers. On blocks initialized in the
+basis of the sector this discrepancy vanishes. On the other blocks (the
+initialization boundary of Case~2) its coefficient vanishes, because the
+parity is reliable and the logical representatives are independent. The
+sum is therefore an undetected logical operator of the code, supported on
+the qubits that carry a data fault.
+
+Not covered: transversal $H$ and $S$ and fold-transversal gates, which
+mix the two Pauli sectors; circuit-level syndrome extraction (the
+extraction is ideal, the noise phenomenological: data errors between
+rounds and outcome flips); a fault acting in both sectors is counted once
+in each sector's decoding problem.
+
+For circuits of transversal CNOT layers (\leanid{AFT.CNOTCircuit}) the
+block matrices of the two sectors are derived from the layers: they are
+the action of the layers on the $X$ and $Z$ parts of Pauli operators
+(\leanid{AFT.blockX_toPauliAutList}, \leanid{AFT.blockZ_toPauliAutList},
+\leanid{AFT.CNOTCircuit.prop_xSector}), with row and column weight at most
+$2$. On the surface code this gives $p_0 = (1728e)^{-2}$ and the bound for
+$p \le 3.8\cdot 10^{-8}$
+(\leanid{AFT.CNOTCircuit.surface_tvDist_le_numeric}).
+
+The fold-transversal $H$ and $S$ of the surface code are formalized at the
+level of Pauli operators modulo phases (\leanid{AFT.foldH},
+\leanid{AFT.foldS}): they preserve the stabilizer, its normalizer and the
+symplectic form, act as logical $H$ and $S$, and have spread $1$ and $2$
+(\leanid{AFT.surface_foldH_logical}, \leanid{AFT.surface_foldS_logical},
+\leanid{AFT.card_pairSupport_foldS_le}). The distance property for circuits
+containing them is not proved.
+
+The deviation is a scope restriction. The declarations concerned are
+\leanid{AFT.SectorCircuit.dist_spread}, \leanid{AFT.SectorCircuit.aftModel},
+\leanid{AFT.SectorCircuit.tvDist_le_zhou},
+\leanid{AFT.surfaceSector_tvDist_le},
+\leanid{AFT.CNOTCircuit.xSector_tvDist_le},
+\leanid{AFT.CNOTCircuit.zSector_tvDist_le} and the fold declarations
+above.
+
+\section{Elimination}
+Extend the sector model to layers that exchange the sectors ($H$) or
+couple them ($S$), with the detectors of the source for these gates, and
+prove the distance property for the two sectors jointly.
+
+\begin{thebibliography}{1}
+\bibitem{Z25}
+H. Zhou, C. Zhao, M. Cain, D. Bluvstein, N. Maskara, C. Duckering,
+H.-Y. Hu, S.-T. Wang, A. Kubica, M. D. Lukin.
+\emph{Low-overhead transversal fault tolerance for universal quantum
+computation}. arXiv:2406.17653v2 (2025).
+\end{thebibliography}
+\end{document}

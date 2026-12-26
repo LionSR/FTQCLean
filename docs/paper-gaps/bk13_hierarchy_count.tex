@@ -1,0 +1,54 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The number of gates in a level of the Clifford hierarchy}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\section{The printed statement}
+Bravyi and K\"onig~\cite{BK13}, \S1, footnote to ``Ignoring overall phase
+factors, $\mathcal P_j$ is a finite set'': ``Any operator $U\in\mathcal P_D$ is
+specified (up to an overall phase) by a list of $2k$ operators
+$\{UX_jU^\dagger, UZ_jU^\dagger\in\mathcal P_{D-1}\}$, where $j=1,\dots,k$. This
+shows that $|\mathcal P_D|\le|\mathcal P_{D-1}|^{2k}\le 2^{(2k)^D}$.''
+
+\section{Why it fails}
+The list of conjugates determines $U$ up to phase, but the count treats each
+conjugate as an element of $\mathcal P_{D-1}$ \emph{modulo phases}, while the
+conjugate itself carries a phase that matters. For $k=1$, $D=2$ the printed
+bound gives $|\mathcal P_1|^2 = 4^2 = 16$, whereas the one-qubit Clifford group
+has $4\cdot|\mathrm{Sp}(2,\mathbb F_2)| = 24$ elements modulo phases.
+
+\section{The statement formalized}
+Since $X_j^2=Z_j^2=1$, each conjugate $W=UX_jU^\dagger$ satisfies $W^2=1$, so
+within its phase class $\{cW\}$ only $\pm W$ square to one: $W$ is fixed by its
+class in $\mathcal P_{D-1}/U(1)$ and a sign. Hence, for $D\ge2$,
+\[
+  |\mathcal P_D/U(1)| \le \bigl(2\,|\mathcal P_{D-1}/U(1)|\bigr)^{2k},
+  \qquad\text{in particular}\qquad
+  |\mathcal P_2/U(1)| \le (2\cdot 4^k)^{2k}.
+\]
+The finiteness claim of the footnote is unaffected.
+
+Classification: false source, resolved by a corrected statement. Lean:
+\leanid{Clifford.ncard_phaseClasses_hierarchy_add_two_le},
+\leanid{Clifford.ncard_phaseClasses_hierarchy_one_le},
+\leanid{Clifford.ncard_phaseClasses_hierarchy_two_le}; the counterexample is
+\leanid{Clifford.ncard_phaseClasses_hierarchy_two_fin_one} together with
+\leanid{Clifford.not_ncard_le_printed_bound}, all in
+\texttt{FTQCLean/Clifford/HierarchyCount.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{BK13}
+S. Bravyi and R. K\"onig.
+\emph{Classification of topologically protected gates for local stabilizer
+codes}. Phys. Rev. Lett. 110, 170503 (2013), arXiv:1206.1609v1.
+\end{thebibliography}
+\end{document}

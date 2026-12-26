@@ -1,0 +1,44 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Number of levels and overhead of concatenation}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~3, \S1.3 chooses the level $L$ of concatenation by
+$(t+1)^L \ge \log T / \log(p/p_{\mathrm{th}})$ and states $n^{(t+1)^L}$ qubits.
+Below the threshold the denominator $\log(p/p_{\mathrm{th}})$ is negative,
+the target accuracy $\varepsilon$ is missing, and a code of length $n$
+concatenated $L$ times has $n^L$ qubits per logical qubit.
+
+\section{The statement formalized}
+With $p < p_{\mathrm{th}} = c^{-1/t}$ and level reductions of rate
+$c\,q^{t+1}$, the accuracy $\varepsilon$ is reached once
+\[ (t+1)^L \ge \frac{\log(T p_{\mathrm{th}}/\varepsilon)}{\log(p_{\mathrm{th}}/p)} . \]
+The least such $L$ uses
+$n^L = \bigl((t+1)^L\bigr)^{\log_{t+1} n}$ locations per location, a polynomial
+in $\log(T/\varepsilon)$. The circuit-level statement that the levels reduce
+is the tower theorem; the arithmetic is stated for any family of reducing
+levels.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{tvDist_le_of_pow_ge},
+\leanid{exists_level_tvDist_le_and_card_le},
+\leanid{tvDist_le_thresholdRate_pow}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

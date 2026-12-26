@@ -1,0 +1,126 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The boundary graph of the matching decoder}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\section{The printed construction}
+Gottesman~\cite{G26}, \S17.2.1 (pdftotext lines 16870--16912 of the local
+\texttt{References/Gottesman/QECCbook-2026.pdf}, with Figure~17.14), reduces
+minimum-weight decoding of a surface code to a maximum-weight matching problem.
+Without boundaries, the graph is the complete graph on the primal defects, the
+edge between defects $v$ and $w$ having weight $C-d(v,w)$, where $C$ is ``some
+constant greater than the largest distance between any pair of defects''. With
+rough boundaries the text continues:
+\begin{quote}
+If the measured error syndrome has $m$ primal defects, give the graph $2m$
+nodes. Of these, $m$ nodes correspond to the primal defects, and each defect has
+an additional node associated to it, which represents a ``virtual defect'' which
+could pair with the actual defect by sliding the defect to the closest rough
+boundary. All of the nodes corresponding to defects are connected to each other,
+again with a weight equal to $C$ minus the distance between the nodes. Each node
+for a real defect is connected to the corresponding boundary node, and each
+boundary node is connected to only one defect node. The weight of an edge between
+a defect node and a boundary node is $C$ minus the minimum distance between the
+defect and a rough boundary. Again, finding an optimal maximum matching on this
+graph corresponds to finding the lowest-weight product of $Z$ errors that is
+consistent with the primal defect locations.
+\end{quote}
+A maximum-weight matching is defined in Definition~17.3 (line 16922 onward) as a
+set of pairwise disjoint edges of largest total weight.
+
+\section{Corrected (false-source): the printed graph fails}
+Let defects $a\neq b$ be at distance $d$ from each other and at distances $d_a$,
+$d_b$ from the boundary. In the printed graph, pairing $a$ with $b$ is the single
+edge of weight $C-d$; the virtual nodes of $a$ and $b$ are then unmatched, since
+each is joined to its own defect only. Sending both to the boundary is two edges
+of weight $2C-d_a-d_b$. The second is heavier as soon as
+\begin{align}
+  C > d_a+d_b-d,
+  \label{eq:gottesman_boundary_matching_threshold}
+\end{align}
+whatever the cost comparison $d$ versus $d_a+d_b$. A constant $C$ larger than all
+distances, as the weights $C-d$ require to be meaningful, satisfies
+\eqref{eq:gottesman_boundary_matching_threshold} whenever $d_a+d_b-d$ is below the
+largest distance.
+
+\paragraph{Counterexample.} Take the path with vertices $0,1,2,3$ and edges
+$\{0,1\},\{1,2\},\{2,3\}$, the two ends $0$ and $3$ lying on a rough boundary
+(open, no check). The error on the middle edge has defects at $1$ and $2$, with
+$d=d_a=d_b=1$. The printed requirement on $C$ is $C>1$, and then
+\eqref{eq:gottesman_boundary_matching_threshold} holds. Every maximum-weight
+matching of the printed graph sends both defects to the boundary, at total cost
+$2$, whereas the middle edge alone, of weight $1$, has the same syndrome. The
+decoder therefore does not return the lowest-weight error. The same happens in a
+planar code for two adjacent defects at distances $d_a, d_b$ from a rough boundary
+whenever $C>d_a+d_b-1$, in particular for every admissible $C$ when both are
+next to the boundary.
+
+The other reading of ``maximum matching'', a perfect matching (``partitioning the
+graph into pairs'', line 16872), fails as well: each virtual node can only be
+matched to its own defect, so the unique perfect matching sends every defect to
+the boundary.
+
+The counterexample is \leanid{MatchingDecoder.printedBoundaryGraph_fails} in
+\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}, for every $C>1$.
+
+\section{The corrected statement}
+Join the virtual nodes pairwise, with weight $C$ (cost $0$). A matching of this
+graph that pairs defects $a$ and $b$ can then also pair their virtual nodes, so a
+perfect matching corresponds to a pairing of some defects with each other and of
+the rest with the boundary, and its weight is $mC$ minus the cost of the pairing.
+Distances are graph distances, an unreachable pair or an unreachable boundary
+counting $|E|+1$, more than any chain weighs. With $m$ defects and
+$C>m(|E|+1)$, every maximum-weight matching is perfect and of least cost; routing
+its pairs along shortest paths gives a chain with the measured syndrome and of
+minimum weight among all chains with that syndrome.
+
+The formal statements, on an arbitrary finite graph whose open vertices are the
+rough boundaries, are in \texttt{FTQCLean/Binary/MatchingDecoder.lean} and
+\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}:
+\begin{itemize}
+\item chains to pairings, \leanid{MatchingDecoder.exists_matching_le}: every chain
+  gives a pairing of its defects, each matched to another defect or to the
+  boundary, of cost at most its weight;
+\item pairings to chains, \leanid{MatchingDecoder.relBd_chainOf} and
+  \leanid{MatchingDecoder.hammingNorm_chainOf_le};
+\item the corrected reduction, \leanid{MatchingDecoder.chainOf_pullPairing_minimum},
+  and through Edmonds' algorithm, \leanid{MatchingDecoder.chainOf_blossom_minimum};
+\item without open vertices the virtual nodes are dropped and $C$ larger than every
+  distance between defects suffices,
+  \leanid{MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete}; on the torus the
+  distance is the toric distance, \leanid{Toric.pairCost_eq_pairDist}, and $C>2L^2$
+  suffices, \leanid{Toric.decode_via_maxWeight}.
+\end{itemize}
+For the surface code with boundaries of \S17.1.4, the decoder corrects every $Z$
+error $z$ with $2|z|<d\le d_Z$ and every $X$ error $x$ with $2|x|<d\le d_X$
+(\leanid{BoundedSurface.Cellulation.matching_corrects},
+\leanid{BoundedSurface.Cellulation.matching_corrects_X} in
+\texttt{FTQCLean/Codes/Quantum/BoundedSurfaceMatching.lean}).
+
+Dennis, Kitaev, Landahl and Preskill~\cite{DKLP02}, \S5.1, state only that the
+minimum-weight chain with given boundary is found ``using standard algorithms'',
+citing Edmonds; they give no boundary graph, and the counterexample does not
+concern their text. The corrected reduction supplies the algorithm their
+statement refers to.
+
+\begin{thebibliography}{2}
+\bibitem{G26}
+D. Gottesman.
+\emph{Surviving as a Quantum Computer in a Classical World}.
+Book draft, 2026; local copy \texttt{References/Gottesman/QECCbook-2026.pdf}.
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl, J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452--4505; arXiv:quant-ph/0110143; local copy
+\texttt{References/arXiv/quant-ph-0110143/toric.tex}, lines 746--780.
+\end{thebibliography}
+\end{document}

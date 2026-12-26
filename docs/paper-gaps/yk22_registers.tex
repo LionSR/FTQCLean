@@ -1,0 +1,411 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Registers of several logical qubits in the concatenation tower}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed construction}
+In~\cite{YK} the level-$l$ code is the quantum Hamming code
+$Q_{r_l}$, an $[[N_{r_l}, K_{r_l}, 3]]$ code with $N_r = 2^r - 1$ and
+$K_r = 2^r - 1 - 2r$, and $r_l = l + 2$. A level-$L$ register carries
+$K^{(L)} = \prod_{l \le L} K_{r_l}$ logical qubits, interleaved: the
+$K_{r_L}$ logical qubits of one level-$L$ block, each of whose $N_{r_L}$
+physical positions is a level-$(L-1)$ register (eq.~\texttt{k\_Q\_l}).
+Gates on the logical qubits of a register are transversal gates acting on
+all of them at once, or gate teleportation with prepared logical states,
+which addresses individual logical qubits and uses classical feed-forward.
+The threshold argument (eqs.~\texttt{bound}, \texttt{p\_th}, \texttt{p\_L})
+is the same as for one logical qubit per block, with $A(l)$ the number of
+malignant pairs of the level-$l$ extended rectangles.
+
+\section{The statement formalized}
+A register circuit has its locations acting on registers whose lanes
+$\kappa$ are a finite type; a level-$L$ register has the lanes
+$\mu_L \times \cdots \times \mu_1$, and its data qubits are the
+$\prod_{l \le L} N_l$ qubits of its blocks of blocks. Given, for every
+level $l \ge 1$, gadgets whose blocks carry the lanes $\mu_l$ and satisfy the
+lane form of the fault-tolerance hypotheses for $t = 1$, with
+$\binom{|\mathrm{exRec}_l|}{2} \le 2^{\alpha l}$, adversarial local stochastic
+Pauli noise of rate $p$ gives an output within
+$|C_0|\,(2^{2\alpha} p)^{2^L} / 2^{\alpha(L+2)}$ of the ideal one, with
+threshold $2^{-2\alpha}$. Exrecs of size $a\, 2^{b(l+2)}$ give
+$\alpha = 6(\log_2 a + b)$. For the Hamming sizes $N_{l+2}$, $K_{l+2}$, the
+data qubits per logical qubit are bounded uniformly in $L$ by the inverse of
+$\prod_{l \ge 1} K_{l+2}/N_{l+2} > 0$.
+
+For the fixed code $Q_4$ at every level ($r_l = 4$) the statement holds with no
+hypothesis: the one-level reduction with the constant
+$A = \binom{2145}{2} = 2299440$ composes along the register tower, so
+adversarial local stochastic Pauli noise of rate $p$ gives an output within
+$|C_0|\,(A p)^{2^L} / A$ of the ideal one, with threshold $1/A$, uniformly in
+the logical circuits of bounded size. A level-$L$ register then carries $7^L$
+logical qubits on $15^L$ data qubits; one level of encoding uses
+$15\,|Q| + 210\,|\mathrm{Loc}|$ qubits ($30$ ancillas per rectangle and $90$
+per error correction, fresh for every rectangle), the largest rectangle has
+$891 = 15 + 2 \cdot 438$ locations, and $L$ levels use at most
+$15^L |Q| + 210\, L\, 891^L |\mathrm{Loc}|$ qubits. For a fixed code the data
+qubits per logical qubit, $(15/7)^L$, are unbounded in $L$; constant overhead
+needs the growing family.
+
+\section{The restrictions}
+\begin{enumerate}
+\item \emph{Product lane semantics.} The output of a register circuit is the
+  product over lanes of the laws of one fragment, with the fault configuration
+  indexed by the register locations, so that faults may be correlated across
+  lanes. It is not proved equal to the output of the quantum circuit on
+  qubits $Q \times \kappa$.
+\item \emph{Uniform lanes.} Every location acts in the same way on all lanes
+  of its registers. Gates on one logical qubit of a block, and gate
+  teleportation, are not expressible: the gadget framework is non-adaptive.
+\item \emph{Noiseless simulation of a register assumed.} The lane hypotheses
+  split into a frame half and a noiseless half. The frame half (lane-wise
+  frame covariance) is derived for every number of logical qubits per block:
+  the gadgets read on one logical qubit $a$ are gadgets with one readout, the
+  core frame reduction applies to each of them, and the faults it returns are
+  assembled lane by lane. The inputs are, for every logical qubit, the frame
+  checks of a certificate (fault tolerance for $t$ errors, distance
+  $2t+1$, the logical action read through the logical operators
+  $\bar X_a$, $\bar Z_a$, and frame tracking), and the fault-free records of
+  the encoded circuit lying in the records of additivity. The noiseless half
+  (the noiseless decoded record law of a block is the product of the logical
+  laws of its $\mu$ logical qubits) is derived from data on the gadgets alone:
+  an isometric encoder $\Lambda^{\mu} \to (\mathbb{C}^2)^{\otimes B}$ of the
+  $\mu$ logical qubits, and, for every gadget, its fault-free action equal to
+  the logical operation on every lane (the Kronecker product over the lanes of
+  the one-qubit operation, with the readout of the measurement gadgets equal to
+  the per-lane outcome), up to junk on the ancillas of total squared norm one.
+  The noiseless simulation of the library is generalized to this encoder: the
+  encoded state of a register circuit stays the encoding of a product vector
+  over the lanes, and the decoded record law is the product of the lane laws.
+  The records condition is derived from the support of the junk on the
+  records of additivity. These per-gadget statements are derived from
+  stabilizer tableaus for every $\mu$: an isometric encoder fixed by the
+  stabilizers, and for every gadget a tableau of its fault-free fragment in
+  frame $0$ whose reference qubits carry, for every lane, the logical Paulis of
+  the inputs, together with the frame laws, which follow from frame tracking on
+  every lane. For the gadgets of a self-dual CSS code with $\mu$ logical
+  qubits, every frame field of the certificate is proved once, lane by lane,
+  from the one-qubit CSS statements and code-specific checks (logical vectors
+  $L_a$ with $\bar X_a = X^{L_a}$, $\bar Z_a = Z^{L_a}$, decoders of every lane
+  read through one shared syndrome, preparation and error-correction fragments
+  with their single-fault checks). The exrec size of these gadgets is at most
+  $|B| \max(m,1) + |\mathrm{prep}_0| + |\mathrm{prep}_+| + 4|\mathrm{EC}|$,
+  hence at most $(4 + 6c)\,2^{b r}$ for blocks of at most $2^r$ qubits,
+  $m \le 3$ and fragments of at most $c\,2^{b r}$ locations. The fault-free
+  tableau certificate is reduced, for every self-dual CSS code with $\mu$
+  logical qubits and orthonormal logical vectors $L_a$ in the dual of $C_X$,
+  to finite checks on numbered fragments: the encoder is the register encoder
+  of the $L_a$, the readout of a measurement on lane $a$ is the projection onto
+  the codewords whose $a$-th logical bit is the outcome, and the tableau of every
+  fault-free fragment (gates acting on all lanes, the preparations, error
+  correction) follows from Boolean checks of a stabilizer simulation on reference
+  qubits, one per lane, together with the decoders reading $\bar x_a$ on
+  $C_X^\perp$ and the rules vanishing when the listed parities of the
+  fault-free records vanish. In the Hamming tower the code-specific checks, the
+  tableau certificate of the fault-free fragments on the $K_r$ logical qubits,
+  the rules of the preparations and of error correction, and the decoders are
+  hypotheses for every level. For $Q_4$ alone they are constructed, for one
+  level, with one hypothesis left (see the next paragraph). What exists for
+  $Q_4$ on $15$ qubits: the
+  code, a logical basis of weight $1 \pmod 4$, the register encoder (an isometry,
+  with its stabilizer cosets cut out by the Hamming checks and the logical
+  parities, from a dual basis of the code), and the decoders of the seven
+  logical qubits through the shared Hamming syndrome with all their decoder
+  checks; for every $r$, the instruction lists of the verified preparations of
+  $|\bar 0\rangle^{\otimes K_r}$, $|\bar +\rangle^{\otimes K_r}$ (three encoded
+  blocks, at most $(3r+7)(2^r-1) \le 10 \cdot 4^r$ instructions) and of Steane
+  error correction with verified ancillas (at most $(6r+18)(2^r-1) \le 24 \cdot
+  4^r$ instructions). These lists are assembled, uniformly in $r$, into the
+  gadget data of $Q_r$ (the block of $2^r - 1$ qubits, two check blocks of
+  ancillas for a preparation and six ancilla blocks for error correction),
+  with the rules and decoders as parameters; the fragments have exactly as many
+  locations as the lists have instructions ($189$, $189$ and $438$ for $r = 4$),
+  so the size hypotheses of the Hamming tower are discharged with $b = 2$,
+  $c = 24$, and the threshold is $2^{-2\alpha}$ with
+  $\alpha = 6(\log_2 148 + 2)$. Their single-fault behaviour is proved for
+  $r = 4$ (below), not uniformly in $r$.
+
+  \emph{The instance for $Q_4$.} For $r = 4$ the rules and decoders are
+  constructed: the transversal phase gate is $S$ ($m = 1$, the logical masks
+  having weight $1 \pmod 4$); the rule of a preparation compares the classes
+  (Hamming syndrome and the seven logical parities) of its two check blocks and,
+  when they agree, corrects the data block by a word of that class; the rule of
+  error correction reads the syndromes of its two syndrome blocks and the
+  classes of its four verification blocks, as in the design script; the
+  decoders of the lane $a$ read $\bar x_a$ after the Hamming correction. The
+  fragments of all kinds are numbered, and the Boolean checks of the fault-free
+  tableau certificate on the seven logical qubits are evaluated by the kernel:
+  one decision per gate kind (about $190$ seconds in total, about $9.5$ GB), and
+  for error correction the mirrored stabilizer run cut at six intermediate
+  tableaus written as literals (about $155$ seconds), the check of the encoded
+  input against a literal reduced echelon form of its checks (about $65$
+  seconds), and the detectors and the factorization (about $90$ seconds). Hence the fault-free tableau certificate, the code-specific
+  checks with their logical operators, decoders, rules, distance and syndrome
+  representatives, the register certificate for one error, the lane hypotheses
+  of fault tolerance, the exrec bound $2145 = 15 + 189 + 189 + 4 \cdot 438$,
+  and the one-level reduction of a rate $q$ per location to
+  $\binom{2145}{2} q^2 = 2299440\, q^2$ per register location. The single-fault
+  checks of the preparation and error-correction fragments (the filter and
+  decoding properties of the preparations under one fault, ECRP and ECCP of
+  error correction, its fault-free action on the frame and on the normalizer)
+  are proved (\leanid{Hamming.Q15.singleFault}). Every single fault is a
+  Pauli at one location; by linearity of the propagated flips it suffices to
+  check the signature (syndromes, classes and output) of each single-qubit
+  Pauli at each location, a sweep evaluated by the kernel in segments cut at
+  literal intermediate operator lists (six for error correction, three for each
+  preparation, each below $5$ GB), and the fault-free action on the inputs is
+  checked on a basis of the input Paulis (five pieces, about $6.3$ GB each).
+  The well-formedness of these fragments is checked by the kernel. Hence the
+  one-level reduction \leanid{Hamming.Q15.levelReduces} holds with no
+  hypothesis.
+\item \emph{The phase gate on all lanes.} The transversal $S^m$ applied to a
+  code word $\bar x = \sum_a x_a L_a$ (plus a stabilizer) gives the phase
+  $i^{m\,\mathrm{wt}}$ with $\mathrm{wt} \equiv \sum_a x_a \mathrm{wt}(L_a)
+  \pmod 4$, since the $L_a$ are mutually orthogonal and orthogonal to $C_r^\perp$.
+  It acts as $S^{\pm m}$ on every lane, uniformly, only when all $\mathrm{wt}(L_a)$
+  agree modulo $4$. Since the all-ones word has weight $2^r - 1$ and lies in
+  $C_r$, the common residue is forced ($1$ for $r$ even, $3$ for $r$ odd, when it
+  exists). The orthonormal basis of $C_r / C_r^\perp$ in the library is
+  chosen by existence only and need not have this property. For $r = 4$ a
+  computer search found an orthonormal basis of seven words of
+  weight $\equiv 1 \pmod 4$ (the masks $428, 689, 794, 2198, 2339, 2573, 3008$);
+  that it is orthonormal, in the normalizer, independent of the stabilizers and
+  of weights $\equiv 1 \pmod 4$ is checked formally. For general $r$ such a
+  basis exists only if $r \equiv 0, 3 \pmod 4$
+  (\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq}; Section on uniformity in
+  $r$). This condition lives
+  inside the tableau certificate of the fault-free fragments, which is a
+  hypothesis of the tower; for $Q_4$ it is checked by the kernel with the other
+  fault-free checks. Gates on single logical qubits of a block (gate teleportation in
+  the source) are not expressible.
+\item \emph{Space.} Only data qubits are counted. Every rectangle uses fresh
+  ancillas, and the width of a circuit (the number of qubits in use at one
+  time) is not formalized.
+\item $t = 1$, as in~\cite{YK}; see the note
+  \texttt{yk22\_general\_threshold.tex}.
+\end{enumerate}
+The declarations concerned are
+\leanid{RCirc},
+\leanid{RCirc.levelReduces_of_frame},
+\leanid{RGadgets.compile},
+\leanid{RGadgets.IsLaneFT},
+\leanid{RGadgets.IsLaneFT.levelReduces},
+\leanid{regLevelCompile},
+\leanid{totalVariationDistance_out_ideal_le_reg_of_le_two_rpow},
+\leanid{exists_level_reg_of_le_two_rpow},
+\leanid{card_data_le_mul_card_lanes_hamming},
+\leanid{RGadgets.frame_of_lanes},
+\leanid{RGadgets.frame_of_lanes_of_recordsIdeal},
+\leanid{RGadgets.RCertificateT},
+\leanid{RGadgets.RCertificateT.isLaneFT},
+\leanid{RGadgets.isLaneFT_of_certificateT},
+\leanid{RGadgets.RCertificateT.totalVariationDistance_out_ideal_le},
+\leanid{Hamming.totalVariationDistance_out_ideal_le},
+\leanid{Hamming.exists_level},
+\leanid{Hamming.exists_card_data_le},
+\leanid{RGadgets.IsLogical},
+\leanid{RGadgets.IsLogical.law},
+\leanid{RGadgets.IsLogical.SupportedIn},
+\leanid{RGadgets.IsLogical.SupportedIn.recordsIdeal},
+\leanid{RGadgets.RLogicalCertT},
+\leanid{RGadgets.RLogicalCertT.toRCertificateT},
+\leanid{RGadgets.RLogicalCertT.isLaneFT},
+\leanid{RGadgets.RLogicalCertT.exists_level},
+\leanid{Hamming.totalVariationDistance_out_ideal_le_of_logical},
+\leanid{Hamming.exists_level_of_logical},
+\leanid{RGadgets.FrameLaws},
+\leanid{RGadgets.frameLaws_of_tracked},
+\leanid{RGadgets.RTableauCert0},
+\leanid{RGadgets.RTableauCert0.isLogical},
+\leanid{RGadgets.RTableauCert0.supportedIn_of},
+\leanid{RGadgets.RTableauCertT},
+\leanid{RGadgets.RTableauCertT.toRLogicalCertT},
+\leanid{RGadgets.RTableauCertT.exists_level},
+\leanid{Hamming.exists_level_of_tableau},
+\leanid{CSS.rgadgets},
+\leanid{CSS.RChecks},
+\leanid{CSS.rcertificate},
+\leanid{CSS.exists_level_reg},
+\leanid{CSS.exRecBound_le},
+\leanid{CSS.exRecBound_le_mul_two_pow},
+\leanid{Hamming.exRecBound_le_of_css},
+\leanid{Hamming.exists_level_of_css},
+\leanid{Hamming.Q15.hammingNorm_lvec},
+\leanid{Hamming.Gadgets.length_prepZero_le_four_pow},
+\leanid{Hamming.Gadgets.length_ecList_le_four_pow},
+\leanid{CSS.WNumbering.tableauCert0R},
+\leanid{CSS.WNumbering.tableauCert0R_R},
+\leanid{CSS.WNumbering.tableauCert0R_Rec},
+\leanid{Hamming.cssData},
+\leanid{Hamming.card_prepZero_loc_le},
+\leanid{Hamming.card_prepPlus_loc_le},
+\leanid{Hamming.card_ec_loc_le},
+\leanid{Hamming.exists_level_of_cssData},
+\leanid{Hamming.Q15.rules},
+\leanid{Hamming.Q15.wnum},
+\leanid{Hamming.Q15.kindOKR_q15},
+\leanid{Hamming.Q15.ecOKR_q15},
+\leanid{Hamming.Q15.SingleFault},
+\leanid{Hamming.Q15.singleFault},
+\leanid{Hamming.Q15.prepWF_zero},
+\leanid{Hamming.Q15.prepWF_plus},
+\leanid{Hamming.Q15.ecWF},
+\leanid{Hamming.Q15.cert0},
+\leanid{Hamming.Q15.rchecks},
+\leanid{Hamming.Q15.rcert},
+\leanid{Hamming.Q15.isLaneFT},
+\leanid{Hamming.Q15.exRecBound_le},
+\leanid{Hamming.Q15.levelReduces},
+\leanid{totalVariationDistance_out_ideal_le_reg_of_le_const},
+\leanid{exists_level_reg_of_le_const},
+\leanid{toleratesRate_regLevelCompile_of_le_const},
+\leanid{CSS.rectBound_le},
+\leanid{Hamming.Q15.levelReduces_regLevelCompile},
+\leanid{Hamming.Q15.regLevelCompile_totalVariationDistance_out_ideal_le},
+\leanid{Hamming.Q15.exists_level_regLevelCompile},
+\leanid{Hamming.Q15.regLevelCompile_toleratesRate},
+\leanid{Hamming.Q15.card_lanes_eq_rate_mul},
+\leanid{Hamming.Q15.card_compile_q},
+\leanid{Hamming.Q15.card_regLevelCompile_q_le},
+\leanid{BinaryHamming.I_pow_hammingNorm_add},
+\leanid{BinaryHamming.sum_I_pow_hammingNorm},
+\leanid{BinaryHamming.I_pow_hammingNorm_add_sum},
+\leanid{BinaryHamming.prod_one_add_I_pow_hammingNorm},
+\leanid{BinaryHamming.card_filter_hammingNorm_mod_four_eq_three_add},
+\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq},
+\leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
+\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq},
+\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}.
+
+The precise statement that would remove restriction~1 is the following. Run the
+fragment of a register circuit on the qubits $Q \times \kappa$, lane after lane,
+each operation $o$ at location $(L, i)$ being $o$ moved to the copy $Q \times \{i\}$;
+place the fault $F_i(L)$ of lane $i$ on that copy. Then the output law of this
+quantum circuit, with outcome map $s \mapsto \mathrm{post}(i \mapsto s(\cdot, i))$, equals
+the product lane law. Two facts give it: the propagated flip at $(L, i)$ equals
+the flip of $F_i$ at $L$ in the fragment (operations on other lanes act on
+disjoint qubits and the faults of other lanes are supported there), and the
+record law of the lifted fragment factors as $\prod_i$ of the record laws of the
+lanes (a product vector stays a product vector under operators supported on one
+copy, and its squared norm is the product of the squared norms).
+
+\section{Uniformity in $r$}
+The varying family $Q_{r_l}$, $r_l = l + 2$, needs the code-specific checks,
+the fault-free tableau certificate and the rules for every $r$. What is
+already uniform in $r$: the code $Q_r$ (self-dual, distance $3$), an
+orthonormal logical basis of $C_r / C_r^\perp$ (by existence), the instruction
+lists of the preparations and of error correction and their assembly into
+gadget data with the rules and decoders as parameters, the fragment sizes and
+the exrec bound, the frame fields of the register certificate from the
+code-specific checks, the reduction of the fault-free certificate to Boolean
+checks of a stabilizer simulation on numbered fragments, and the threshold
+argument itself. The syndrome representatives (weight-one errors of a given
+Hamming syndrome) and the decoders (Hamming correction, then the logical
+parity) are uniform mathematically, but are constructed only on $15$ qubits.
+What is a finite check for $r = 4$ only: the logical masks (found by search),
+the rules of the preparations and of error correction, the Boolean checks of
+the fault-free fragments (one kernel decision per gate kind, and the cut
+stabilizer run of error correction), the single-fault checks (a kernel sweep
+of every single-qubit Pauli at every location), and the well-formedness of the
+fragments. A proof uniform in $r$ would replace the sweeps by a symbolic
+analysis of the instruction lists: an invariant of the stabilizer run of the
+encoding circuits (built from the pivots $2^i - 1$) for the fault-free
+tableaus, and for one fault the propagation of a single-qubit Pauli through
+the fan-out of a pivot, followed by the comparison of the classes of the two
+check blocks. Kernel evaluation does not extend: for $r = 5$ the fragments
+have $682$ and $1488$ locations on $93$ and $217$ qubits, several times the
+$r = 4$ sizes whose checks already need up to $10$ GB.
+
+There is moreover an obstruction to the gadget set as it stands, independent
+of the method of proof. The library's gadgets include the transversal phase
+gate $S^m$, $m$ odd, the same power of $S$ on every physical qubit, required to
+act in the same way on every lane. The weight modulo $4$ is a quadratic
+refinement of the dot product, $\mathrm{wt}(x + y) \equiv \mathrm{wt}\,x +
+\mathrm{wt}\,y + 2\, x \cdot y \pmod 4$
+(\leanid{BinaryHamming.I_pow_hammingNorm_add}), invariant under adding
+$C_r^\perp$, whose words have weight divisible by $4$. For words $L_a \in C_r$
+with $L_a \cdot L_b = \delta_{ab}$, $s \in C_r^\perp$ and $t \in
+\mathbb{F}_2^{K_r}$ it follows that $i^{\mathrm{wt}(s + \sum_a t_a L_a)} =
+\prod_a i^{t_a \mathrm{wt}\,L_a}$
+(\leanid{BinaryHamming.I_pow_hammingNorm_add_sum}): $S^{\otimes N_r}$ acts as
+$S^{\mathrm{wt}\,L_a}$ on the lane $a$, so as $S$ or $S^\dagger$ lane by lane.
+The Gauss sum of the Hamming code is $\sum_{x \in C_r} i^{\mathrm{wt}\,x} =
+(1 + i)^{N_r}$ for $r \ge 3$ (\leanid{BinaryHamming.sum_I_pow_hammingNorm}; by
+orthogonality of the characters of $\mathbb{F}_2^r$, the simplex word $cH$ being
+$0$ for $c = 0$ and of weight $2^{r-1}$ otherwise). The words
+$s + \sum_a t_a L_a$ are distinct and $2^r 2^{K_r} = |C_r|$ in number, so the
+same sum equals $2^r \prod_a (1 + i^{\mathrm{wt}\,L_a})$, and
+$\prod_a (1 + i^{\mathrm{wt}\,L_a}) = i^r (1 + i)^{K_r}$
+(\leanid{BinaryHamming.prod_one_add_I_pow_hammingNorm}). Every weight
+$\mathrm{wt}\,L_a$ is odd, $1 + i^3 = -i (1 + i)$, and hence the number $n_3$ of
+words of weight $\equiv 3 \pmod 4$ satisfies
+\[
+  n_3 \equiv -r \pmod 4
+\]
+for every such basis
+(\leanid{BinaryHamming.card_filter_hammingNorm_mod_four_eq_three_add}).
+A common residue $c$ therefore needs $n_3 = 0$, $c = 1$, $r \equiv 0 \pmod 4$
+(as found for $r = 4$), or $n_3 = K_r$, $c = 3$, and, since
+$K_r = 2^r - 1 - 2r$, $r \equiv 3 \pmod 4$ (as for the Steane code)
+(\leanid{BinaryHamming.hammingNorm_mod_four_of_forall_eq}). For
+$r \equiv 1, 2 \pmod 4$ (so $r = 5, 6$ in the family $r_l = l + 2$) no orthonormal
+basis makes $S^{m \otimes N_r}$, $m$ odd, act as the same phase gate on every
+lane (\leanid{BinaryHamming.not_forall_hammingNorm_mod_four_eq},
+\leanid{BinaryHamming.not_forall_I_pow_mul_hammingNorm_eq}). Only necessity is
+proved; that a basis of common residue exists for every $r \equiv 0, 3 \pmod 4$
+is not.
+
+The obstruction is to the uniform physical gate, not to transversal logical
+phase gates. With $M = \sum_{a : \mathrm{wt}\,L_a \equiv 3} L_a \in C_r$, the
+product $\bigotimes_j S^{1 + 2 M_j}$ ($S$ off $M$, $S^\dagger$ on $M$)
+multiplies $|x\rangle$ by $i^{\mathrm{wt}\,x} (-1)^{x \cdot M}$, which on the
+words $s + \sum_a t_a L_a$ is $\prod_a i^{t_a}$: it acts as $S$ on every lane,
+for every $r \ge 3$
+(\leanid{BinaryHamming.exists_I_pow_hammingNorm_mul_neg_one_pow_eq}).
+
+\emph{Effect on the source.} The source does not use a transversal phase gate on
+the Hamming levels. Its level-$l$ gadgets apply transversally only $H$,
+\textsc{CNOT}, $CZ$ and Pauli gates (\texttt{main\_file.tex}, lines 378--383 and
+1491--1500, Fig.~\texttt{transversal\_gate}); logical $CZ$ is transversal for
+any dot-orthonormal basis, since $(-1)^{x \cdot y} = \prod_a (-1)^{t_a u_a}$ on
+the words $x = s + \sum_a t_a L_a$, $y = s' + \sum_a u_a L_a$. The phase gate
+$S$ appears only in the original circuit and on physical qubits (lines 180, 457,
+579, 2320); at the levels $l \ge 1$ the rounds of $S$ gates of a Clifford unitary
+are performed by two-register Clifford abbreviations, that is, by gate
+teleportation (lines 354--356 and 1789--1792). The obstruction therefore does not
+affect the construction of~\cite{YK}. It affects only the library's register
+gadget set, whose phase kind is the same power $S^m$ on every physical qubit:
+for $r \equiv 1, 2 \pmod 4$ no choice of logical basis and of $m$ gives it a
+fault-free tableau certificate. A gadget set for those $r$ must drop the
+phase kind, as the source does, or replace it by the column pattern
+$S^{1 + 2 M_j}$ above. A uniform proof in $r$ is not within reach of the present
+library; the elimination plan below lists the pieces.
+
+\section{Elimination plan}
+Prove the product law equal to the quantum output on $Q \times \kappa$ (the
+statement above); prove the single-fault checks and rules of the preparation and
+error-correction fragments of $Q_r$ generically in $r$ (done for $Q_4$ by
+kernel evaluation of the single-fault sweeps), construct the rules and evaluate the Boolean
+checks of the fault-free tableau certificate for $r \neq 4$ (done for $Q_4$), an orthonormal basis
+of $C_r/C_r^\perp$ of common weight modulo $4$ for $r \equiv 0, 3 \pmod 4$ and, for
+$r \equiv 1, 2 \pmod 4$, a gadget set without the uniform phase gate (none is possible, as
+shown above) or with the column pattern $S^{1 + 2 M_j}$, and the tableau certificate of
+the fault-free fragments on $K_r$ logical qubits (the frame fields and the
+derivation of the per-gadget logical data from tableaus are done); add
+adaptive gadgets for addressing single logical qubits.
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,316 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage{mathtools}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Phantom codes: what is formalized}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The source}
+Reference~\cite{P26}, Definition \texttt{def:phantom\_code}, calls an
+$[[n,k,d]]$ CSS code \emph{phantom} if every logical $\mathrm{CNOT}_{ab}$,
+$a\neq b$, is implemented by a qubit permutation for some choice of logical
+basis. Appendix \texttt{app:basics/phantom\_css} restricts to CSS logical bases
+and states, for such bases, that a permutation implements a gate set iff the
+binary conditions of Proposition
+\texttt{prop:phantom\_gateset\_symplectic\_css} hold; Proposition
+\texttt{prop:phantomness\_css\_logical\_basis\_independence} shows that
+phantomness does not depend on the CSS logical basis, and Proposition
+\texttt{prop:phantom\_equivalence\_invariance} that it is invariant under qubit
+permutations and the global Hadamard.
+
+\section{The logical action: binary and on the Hilbert space}
+In the library ``$\sigma$ implements $\mathrm{CNOT}_{ab}$ in the basis
+$(x_i, z_i)$'' means: $\sigma$ preserves $C_X$ and $C_Z$, and its matrix
+$A_{ij} = z_j\cdot(x_i\circ\sigma)$ on the $X$ logicals equals
+$1 + E_{ab}$. The $Z$ action is then $A^{-T} = 1 + E_{ba}$
+(\leanid{CSSCode.permZMatrix_eq}). This is exactly the content of the
+conditions of Proposition \texttt{prop:phantom\_gateset\_symplectic\_css}
+(the commutation conditions say that $\sigma$ preserves the stabilizer codes,
+and $Q_x P Q_z^{T} = F_{xx}(U)$ is the condition on $A$).
+
+The binary condition is equivalent to implementation on the code space, for
+every CSS code, with no logical Pauli correction: with the encoder $E$ whose
+column $a$ is the coset state of $\sum_j a_j x_j$, the qubit permutation
+$P_\sigma$ satisfies $P_\sigma E = E\,L(A)$, where $L(A)$ is the logical
+permutation $|a\rangle\mapsto|aA\rangle$
+(\leanid{CSSCode.LogicalBasis.permQubits_mul_encoder}); for $A = 1 + E_{ab}$,
+$L(A)$ is the matrix of $\mathrm{CNOT}_{ab}$
+(\leanid{CSSCode.LogicalBasis.permQubits_mul_encoder_eq_cnot}). Hence in a
+phantom code every logical $\mathrm{CNOT}_{ab}$ is a qubit permutation on the
+Hilbert space
+(\leanid{CSSCode.LogicalBasis.PhantomIn.exists_permQubits_mul_encoder}). The
+earlier $[[8,3,2]]$ statement \leanid{Cube832.exists_qubitPerm_mul_encoder} is
+recovered as a corollary (\leanid{Cube832.exists_qubitPerm_mul_encoder'}).
+Module: \texttt{FTQCLean/Codes/PhantomHilbert.lean}.
+
+The definition \leanid{CSSCode.IsPhantom} uses CSS logical bases only, as the
+source does in its appendix; Remark
+\texttt{remark:not\_only\_cnot\_swap\_non\_css\_logical\_basis} (non-CSS bases)
+is not formalized.
+
+\section{Local fix: sector nondegeneracy in the Hamming bound}
+The proof of Theorem \texttt{thm:phantom\_css\_hamming\_bound} packs the
+$\eta(2^k-1)$ weight-$d$ representatives of the nontrivial $X$ classes into the
+Hamming space, using that any two of them differ in at least $d$ positions
+``because the code has distance $d$''. Two distinct representatives of the
+\emph{same} class differ by a nonzero $X$ stabilizer, whose weight the distance
+does not bound when the code is degenerate. The library proves
+\begin{itemize}
+\item the printed bound $\eta(2^k-1)\le B(n,d)$ under the hypothesis that every
+  nonzero word of $C_Z^\perp$, stabilizers included, has weight at least $d$
+  (\leanid{CSSCode.IsPhantom.mul_le_packingNumber});
+\item without that hypothesis, $\eta(2^k-1)\le\binom nd$
+  (\leanid{CSSCode.IsPhantom.mul_le_choose}) and, with one representative per
+  class, $2^k-1\le B(n,d)$ whenever every nontrivial class has a weight-$d$
+  representative and $d\le d_X$
+  (\leanid{CSSCode.IsPhantom.two_pow_sub_one_le_packingNumber}).
+\end{itemize}
+Here $B(n,d)$ is the packing number \leanid{CSSCode.packingNumber}: the largest
+number of weight-$d$ words with pairwise distances at least $d$. The uniform
+weight distribution (Lemma \texttt{prop:uniform\_weight\_distribution}, $X$
+sector) is proved without restriction
+(\leanid{CSSCode.IsPhantom.card_xClassWeight_eq}); the $Z$ sector follows by
+\leanid{CSSCode.IsPhantom.dual}. Module:
+\texttt{FTQCLean/Codes/PhantomHammingBound.lean}.
+
+\section{Interblock depth: the cited matrix facts are proved}
+The proof of Lemma
+\texttt{lemma:phantom\_css\_interblock\_cnot\_circuits\_two\_codeblocks} uses two
+facts about binary matrices that are not proved in the source:
+[Malcolm et al., Lemma IX.7] (every binary square matrix is invertible or a sum
+of two invertible matrices), and, in the footnote to eq.~\texttt{PLDU}, a row
+permutation making the top-left $k\times k$ block of an invertible
+$2k\times 2k$ matrix invertible. In
+\texttt{FTQCLean/Codes/PhantomInterblockCNOT.lean} they are the hypotheses
+\texttt{hsum} and \texttt{hP} of
+\leanid{CSSCode.Interblock.exists_submatrix_eq_eval}; from them the library
+proves the depth bounds: unidirectional circuits need at most two transversal
+layers (\leanid{CSSCode.Interblock.exists_upper},
+\leanid{CSSCode.Interblock.exists_lower}, via eq.~\texttt{cb\_from\_ib},
+\leanid{CSSCode.Interblock.upper_eq_eval}); a circuit with invertible top-left
+block needs at most four
+(\leanid{CSSCode.Interblock.exists_of_det_toBlocks₁₁_ne_zero}, block LDU
+decomposition); and the in-block layers are qubit permutations in a phantom
+code (\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}).
+
+Both facts are now proved over $\mathbb F_2$ in
+\texttt{FTQCLean/Codes/PhantomMatrixSum.lean}.
+A singular matrix is $U = P D Q$ with $P,Q$ invertible and $D$ diagonal with a
+zero entry; with the cyclic shift $S$, both $S$ and $D+S$ are invertible and
+$D = S + (D+S)$ (\leanid{CSSCode.Interblock.sumTwoUnits_of_det_eq_zero},
+\leanid{CSSCode.Interblock.det_ne_zero_or_sumTwoUnits}). The disjunction is
+necessary: the $1\times1$ matrix $(1)$ is invertible but not a sum of two
+invertible matrices (\leanid{CSSCode.Interblock.not_sumTwoUnits_one_fin_one});
+the source uses only the singular case. The row permutation is
+\leanid{CSSCode.Interblock.exists_perm_det_toBlocks₁₁_ne_zero}. The two-block
+lemma therefore holds for every invertible $X$ with no further hypothesis
+(\leanid{CSSCode.Interblock.exists_submatrix_eq_eval_of_det_ne_zero}, depth
+at most four up to a permutation of the logical qubits; also
+\leanid{CSSCode.Interblock.exists_upper'},
+\leanid{CSSCode.Interblock.exists_lower'}).
+
+\section{Interblock depth for $2^a$ blocks: the unidirectional case}
+
+Theorem \texttt{thm:phantom\_css\_interblock\_cnot\_circuits} has two parts:
+depth at most $4(2^a-1)$ up to a residual permutation of the logical qubits for
+every logical $\mathrm{CNOT}$ circuit on $2^a$ codeblocks, and depth at most
+$2(2^a-1)$ with no permutation when the gates are unidirectional. The module
+\texttt{FTQCLean/Codes/PhantomInterblockMulti.lean} proves the second part in the
+following matrix model. A circuit on blocks $\beta$, each with logical qubits
+$\lambda$, is a $\beta\times\beta$ matrix of $\lambda\times\lambda$ binary blocks.
+An in-block layer is $\mathrm{diag}(C_b)$ with every $C_b$ invertible (realized by
+qubit permutations of a phantom code,
+\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}, at no depth); a
+transversal layer is $1+N$ with every block of $N$ equal to $0$ or $1$, at most
+one nonzero block in each block row and column, and $N^2=0$. The predicate
+\leanid{CSSCode.MultiBlock.Achievable} $d$ $X$ says that $X$ is a product of
+in-block layers and exactly $d$ transversal layers.
+
+\begin{itemize}
+\item One round of the cyclic schedule (a matching $b\mapsto\sigma(b)$ between
+  two halves with arbitrary blocks $A_b$) has depth two, by Malcolm et al.,
+  Lemma IX.7 (\leanid{CSSCode.MultiBlock.achievable_round}).
+\item $\begin{psmallmatrix}1&W\\0&1\end{psmallmatrix}$ and
+  $\begin{psmallmatrix}1&0\\W&1\end{psmallmatrix}$ on two halves of $m$ blocks
+  have depth $2m$: $W$ is the sum of its $m$ cyclic diagonals
+  $b\mapsto b+j \bmod m$ (\leanid{CSSCode.MultiBlock.achievable_upper},
+  \leanid{CSSCode.MultiBlock.achievable_lower}).
+\item A block upper triangular $X$ on $2^a$ blocks (gates only from a later block
+  into an earlier one, or inside a block) with invertible diagonal blocks has
+  depth at most $2(2^a-1)$, by the recursion
+  $X = \mathrm{diag}(A, D)\begin{psmallmatrix}1&A^{-1}B\\0&1\end{psmallmatrix}$
+  (\leanid{CSSCode.MultiBlock.achievable_of_isBlockUpper}). For an invertible
+  block triangular matrix the diagonal blocks are automatically invertible, so
+  this hypothesis only names the invertibility of the circuit. A
+  unidirectional circuit in another order of the blocks is covered by
+  \leanid{CSSCode.MultiBlock.Achievable.reindex}.
+\end{itemize}
+
+\textbf{Scope restriction (the depth model).} The depth is counted in the matrix
+model above: a transversal layer has physical depth one and an in-block layer
+zero. The step from an in-block layer on many blocks to one physical layer of
+qubit permutations is the single-block statement
+\leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock} applied to each block; the
+library does not assemble the physical circuit on all blocks.
+
+\section{Interblock depth for $2^a$ blocks: the general case}
+The general part is proved in the same matrix model (module
+\texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}). A logical permutation
+is a block matrix $P$ whose flattening to a $(\beta\times\lambda)$-square
+binary matrix is a permutation matrix (\leanid{CSSCode.MultiBlock.IsLogicalPerm});
+it may move logical qubits between blocks. For every invertible $X$ on $2^a$
+blocks there are a logical permutation $P$ and $Y$ with
+$\mathrm{Achievable}\ (4(2^a-1))\ Y$ and $X = PY$
+(\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable}); flattened,
+$X$ is $Y$ with its rows permuted
+(\leanid{CSSCode.MultiBlock.exists_comp_submatrix_eq_comp_achievable}). The
+proof is the source's recursion. Split the $2^{a+1}$ blocks into two halves; a
+logical permutation $P_0$ makes the upper left block of $P_0X$ invertible
+(by row reduction of the flattened matrix); the block $LU$ decomposition
+\[ P_0X = \begin{pmatrix}1&0\\CA^{-1}&1\end{pmatrix}
+  \begin{pmatrix}A&0\\0&S\end{pmatrix}
+  \begin{pmatrix}1&A^{-1}B\\0&1\end{pmatrix},\qquad S = D - CA^{-1}B, \]
+writes it with two outer factors of depth $2\cdot 2^a$ each and a
+block-diagonal middle factor, to which the induction applies on each half;
+the residual permutations of the halves are moved to the left through the
+lower triangular factor, which stays lower triangular with identity diagonal
+after conjugation by a block-diagonal permutation
+(\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable_sum}). The
+depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$. The scope
+restriction on the depth model above applies.
+
+Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits}, which
+realizes the residual logical permutation by a further circuit of depth
+$8k+8$, is not formalized.
+
+\section{Local fix: the orbit lists of the balanced code}
+Definition \texttt{def:balanced\_64-4-8} splits the $20$ degree-$3$ monomials
+in $x_1,\dots,x_6$ into four orbits of the action of
+$\mathrm{GL}(4,\mathbb F_2)$ on $x_3,\dots,x_6$ (up to monomials of degree at
+most $2$). The printed orbits 2--4 list $5+5+4$ monomials: they omit
+$x_1x_4x_5$, $x_2x_4x_5$ and $x_4x_5x_6$, and list $x_3x_4x_5$ twice. The actual
+orbits are $x_1x_2\cdot\{x_j\}$ (four), $x_1\cdot\{x_ix_j\}$ (six),
+$x_2\cdot\{x_ix_j\}$ (six) and $\{x_ix_jx_k\}$ (four), $3\le i<j<k\le 6$; only
+with these does the code have the printed $32$ $X$-type and $28$ $Z$-type
+stabilizers ($22 + 6 + 4$ and $22 + 6$). The library uses the actual orbits:
+$C_X$ is spanned by the monomials $x_S$ with $|S|\le 2$, or $|S| = 3$ and
+$x_1\notin S$, and $C_Z = (C_X + \langle x_1x_2x_j\rangle)^\perp$. Both
+counts, $k = 4$ and $d_X = d_Z = 8$ are proved
+(\leanid{CSSCode.balancedQRM64}, \leanid{CSSCode.finrank_C_X_balancedQRM64},
+\leanid{CSSCode.finrank_C_Z_balancedQRM64},
+\leanid{CSSCode.numLogical_balancedQRM64},
+\leanid{CSSCode.xDistance_balancedQRM64},
+\leanid{CSSCode.zDistance_balancedQRM64},
+\leanid{CSSCode.distance_balancedQRM64}; module
+\texttt{FTQCLean/Codes/PhantomBalanced64.lean}). The distance bounds come from
+$C_Z^\perp \subseteq \mathrm{RM}(3,6)$ and $C_X^\perp\subseteq
+\mathrm{RM}(2,6)^\perp = \mathrm{RM}(3,6)$, of minimum weight $8$; the one
+finite check (no monomial of $C_X$ pairs with $(1+x_4)(1+x_5)(1+x_6)$) is a
+kernel \texttt{decide}.
+
+The balanced code is phantom (\leanid{CSSCode.balancedQRM64_isPhantom}, module
+\texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}), with the logical basis
+of the code \leanid{CSSCode.phantomQRM64} of Theorem
+\texttt{thm:phantom\_qRM} for $a = 2$, $c = 4$ (the same $X$ and
+$Z$ logicals, \leanid{CSSCode.balancedBasis}). The key identity is
+$C_X = \mathrm{RM}(2,6) + R_3$, where $R_3$ is spanned by the monomials of
+degree at most $3$ not containing $x_1$
+(\leanid{CSSCode.balancedCX_eq_sup_avoid}); both summands, and the span of
+the $x_1x_2x_j$ modulo $\mathrm{RM}(2,6)$, are invariant under every
+invertible linear change of $x_3,\dots,x_6$, so every
+$M\in\mathrm{GL}(4,\mathbb F_2)$ is a permutation automorphism
+(\leanid{CSSCode.isPermAut_balancedQRM64}) with logical action $M$, as for
+that code.
+
+\section{Formalized}
+\begin{itemize}
+\item The logical action is a homomorphism on permutation automorphisms
+  (\leanid{CSSCode.LogicalBasis.permXMatrix_mul}); phantom in a basis iff every
+  invertible binary matrix is the action of a permutation automorphism
+  (\leanid{CSSCode.LogicalBasis.phantomIn_iff}).
+\item Change of CSS logical basis conjugates the action
+  (\leanid{CSSCode.LogicalBasis.permXMatrix_basis_change}); basis independence
+  (\leanid{CSSCode.isPhantom_iff}).
+\item Invariance under the global Hadamard and qubit relabelling
+  (\leanid{CSSCode.IsPhantom.dual}, \leanid{CSSCode.IsPhantom.reindex}).
+\item Hypercube codes $\mathrm{QRM}(0, D-2, D)$, $D\ge 2$, are phantom
+  (\leanid{CSSCode.hypercube_isPhantom}), via the invariance of Reed--Muller
+  codes under linear changes of coordinates
+  (\leanid{CSSCode.comp_mulVec_mem_reedMuller}); the $[[8,3,2]]$ case
+  \leanid{CSSCode.quantumReedMuller_0_1_3_isPhantom}. Module:
+  \texttt{FTQCLean/Codes/PhantomCodes.lean}.
+\item The Hilbert-space form, for every CSS code (Section~2).
+\item Punctured hypercube codes $[[2^D-1, D]]$ are phantom
+  (\leanid{CSSCode.puncturedHypercube_isPhantom}, with
+  \leanid{CSSCode.numLogical_puncturedHypercubeCode},
+  \leanid{CSSCode.card_add_one_puncturedHypercube}, Hilbert-space form
+  \leanid{CSSCode.puncturedHypercube_exists_permQubits_mul_encoder}); the
+  $[[7,3]]$ instance \leanid{CSSCode.puncturedHypercube_7_3_isPhantom}. Module:
+  \texttt{FTQCLean/Codes/PhantomPuncturedHypercube.lean}.
+\item Uniform weight distribution and the Hamming-type bound (Section~3).
+\item Interblock $\mathrm{CNOT}$ depth for two blocks, unconditionally
+  (Section~4).
+\item Interblock $\mathrm{CNOT}$ depth $2(2^a-1)$ for unidirectional circuits on
+  $2^a$ blocks (Section~5). Module:
+  \texttt{FTQCLean/Codes/PhantomInterblockMulti.lean}.
+\item Interblock $\mathrm{CNOT}$ depth $4(2^a-1)$ up to a logical permutation
+  for every circuit on $2^a$ blocks (Section~6). Module:
+  \texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}.
+\item Phantomness of the balanced $[[64,4,8]]$ code (Section~7). Module:
+  \texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}.
+\item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
+  the gauge-fixed code \leanid{CSSCode.phantomQRMCode} has
+  $C_X = \mathrm{RM}(a, m)$ and $C_Z^\perp = \mathrm{RM}(a,m) +
+  \langle x_P x_j : j \rangle$, where $x_P$ is the product of the first $a$
+  variables and $j$ runs over the last $c$ variables (the retained degree-$\ell$
+  monomials). It has $c = m-\ell+1$ logical qubits
+  (\leanid{CSSCode.numLogical_phantomQRMCode}) with the CSS logical basis
+  \leanid{CSSCode.phantomQRMBasis} ($X$ logicals the retained monomials, $Z$
+  logicals $\prod_{i\notin Q}(x_i+1)$ for the complementary index sets $Q$).
+  Every $M\in\mathrm{GL}(c,\mathbb F_2)$, acting on the last $c$ variables, is a
+  permutation automorphism (\leanid{CSSCode.isPermAut_phantomQRM}) with logical
+  action $M$ (\leanid{CSSCode.permXMatrix_phantomQRMBasis}); hence the code is
+  phantom (\leanid{CSSCode.phantomQRM_isPhantom}). Distances, for $c = s+1$:
+  $d_X = 2^s$, $d_Z = 2^{a+1}$, $d = \min(2^s, 2^{a+1})$
+  (\leanid{CSSCode.xDistance_phantomQRMCode},
+  \leanid{CSSCode.zDistance_phantomQRMCode},
+  \leanid{CSSCode.distance_phantomQRMCode}). The $[[64,4,8]]$ instance
+  $a = 2$, $c = 4$: \leanid{CSSCode.phantomQRM64},
+  \leanid{CSSCode.card_phantomQRM64}, \leanid{CSSCode.numLogical_phantomQRM64},
+  \leanid{CSSCode.distance_phantomQRM64}, \leanid{CSSCode.phantomQRM64_isPhantom}.
+  Module: \texttt{FTQCLean/Codes/PhantomQRM.lean}.
+\item Distances of the punctured hypercube codes $[[2^D-1, D]]$, $D\ge2$:
+  $d_X = 2^{D-1}-1$ (an $X$ logical is a punctured nonconstant affine function, of weight
+  $2^{D-1}$ before puncturing and at least $2^{D-1}-1$ after) and
+  $d_Z = 2$ (the sum of two unit vectors)
+  (\leanid{CSSCode.xDistance_puncturedHypercubeCode},
+  \leanid{CSSCode.zDistance_puncturedHypercubeCode}); the distance is
+  $\min(2^{D-1}-1, 2)$ (\leanid{CSSCode.distance_puncturedHypercubeCode}),
+  which is $2$ for $D\ge3$ and $1$ for $D = 2$
+  (\leanid{CSSCode.distance_puncturedHypercubeCode_succ}). Module:
+  \texttt{FTQCLean/Codes/PhantomPuncturedDistance.lean}.
+\end{itemize}
+
+\section{Not formalized}
+\begin{itemize}
+\item Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} (depth
+  $8k+8$ of the residual permutation); both parts of the theorem are formalized
+  in the matrix depth model (Sections~5 and~6).
+\item The minimal gate set remark, and the enumeration and SAT results
+  (numerical).
+\end{itemize}
+
+\begin{thebibliography}{1}
+\bibitem{P26}
+Entangling logical qubits without physical operations (phantom codes).
+arXiv:2601.20927v1.
+\end{thebibliography}
+\end{document}

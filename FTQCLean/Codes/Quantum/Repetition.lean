@@ -391,4 +391,59 @@ theorem isQECCWith_majorityDecoder :
   simp only [← vecMulVec_mulVec_star, majorityOp_mulVec_bitFlipError]
   rw [Finset.sum_eq_single l (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp), ite_eq_left rfl]
 
+
+/-- The single bit flips together with the two-qubit flip `X₁ X₂` are not correctable
+(Trivedi, NAT3045 (2026), Part 1, Section 1.1, the remark on two-qubit errors): the errors `X₃`
+and `X₁ X₂` do not satisfy the Knill–Laflamme conditions, because `X₃ X₁ X₂` exchanges `|000⟩`
+and `|111⟩`. In the notes' words, majority vote turns `X₁ X₂ |ψ_L⟩` into the logical bit flip of
+`|ψ_L⟩`. -/
+theorem not_corrects_X_mul_X :
+    ¬ QCode.Corrects codewordSpan (toMatrix '' {Pauli.X 2, Pauli.X 0 * Pauli.X 1}) := by
+  rintro h
+  obtain ⟨c, hc⟩ := h _ ⟨Pauli.X 2, by simp, rfl⟩ _ ⟨Pauli.X 0 * Pauli.X 1, by simp, rfl⟩
+  have hX : (Pauli.X 2 : Pauli (Fin 3))⁻¹ * (Pauli.X 0 * Pauli.X 1) = ofX (fun _ ↦ 1) := by
+    decide
+  have := hc _ (codeword_mem 0) _ (codeword_mem 1)
+  have h0 : ((fun _ : Fin 3 ↦ (1 : F2)) + fun _ ↦ 1) = fun _ ↦ 0 := by decide
+  rw [conjTranspose_toMatrix, ← map_mul, hX, toMatrix_ofX_mulVec_codeword, h0, ← codeword,
+    star_codeword_dotProduct, star_codeword_dotProduct] at this
+  norm_num at this
+
+/-- The single bit flips together with the two-qubit flip `X₁ X₂` are not correctable
+(Trivedi, NAT3045 (2026), Part 1, Section 1.1). -/
+theorem not_corrects_insert_X_mul_X :
+    ¬ QCode.Corrects codewordSpan
+      (toMatrix '' insert (Pauli.X 0 * Pauli.X 1) (Set.range bitFlipError)) := by
+  refine fun h ↦ not_corrects_X_mul_X (h.mono (Set.image_mono ?_))
+  rintro _ (rfl | rfl)
+  · exact Or.inr ⟨some 2, rfl⟩
+  · exact Or.inl rfl
+
+/-! ### Nondegeneracy -/
+
+/-- **The repetition code is not degenerate for single bit flips** (Trivedi, NAT3045 (2026),
+Part 1, the example after Definition 2.4): no nonzero combination of `1, X₁, X₂, X₃`
+annihilates the code. -/
+theorem not_isDegenerate_bitFlipErrors :
+    ¬ QCode.IsDegenerate codewordSpan (Set.range fun k ↦ toMatrix (bitFlipError k)) := by
+  rintro ⟨E, hE, hE0, hEQ⟩
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hE
+  have h := hEQ _ (codeword_mem 0)
+  simp only [sum_mulVec, smul_mulVec, toMatrix_bitFlipError_mulVec_codeword] at h
+  have hli : LinearIndependent ℂ fun k ↦
+      (Pi.single ((fun _ ↦ (0 : F2)) + flipVec k) 1 : (Fin 3 → F2) → ℂ) :=
+    (Pi.linearIndependent_single_one (Fin 3 → F2) ℂ).comp _ fun k l hkl ↦
+      ((const_add_flipVec_eq_iff k l 0 0).1 hkl).2
+  have hc := Fintype.linearIndependent_iff.1 hli c h
+  exact hE0 (by simp [hc])
+
+/-- The repetition code with error space `span {X₁, X₂, X₃}` is not degenerate (Trivedi,
+NAT3045 (2026), Part 1, the example after Definition 2.4). -/
+theorem not_isDegenerate_X :
+    ¬ QCode.IsDegenerate codewordSpan (Set.range fun j : Fin 3 ↦ toMatrix (Pauli.X j)) := by
+  rintro ⟨E, hE, hE0, hEQ⟩
+  refine not_isDegenerate_bitFlipErrors ⟨E, Submodule.span_mono ?_ hE, hE0, hEQ⟩
+  rintro _ ⟨j, rfl⟩
+  exact ⟨some j, rfl⟩
+
 end BitFlip3

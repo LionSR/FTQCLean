@@ -1,0 +1,121 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold theorem with polylogarithmic overhead for the Hilbert-space Steane tower}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Theorem~10.4 of~\cite{Gbook} (line 8775 of the text extracted by
+\texttt{pdftotext -layout}) states: suppose a system satisfies a basic model for
+fault tolerance with $p_P = p_G = p_S = p_M = p$. Then there exist a family of
+fault-tolerant protocols $\mathcal F_l$ and a threshold $p_T$ such that, if
+$p < p_T$, then for every ideal circuit $C$ which starts with preparation
+locations and ends with measurement locations and every $\epsilon > 0$ there is
+an $l$ such that the output distribution of the noisy simulation of $C$ by
+$\mathcal F_l$ has statistical distance at most $\epsilon$ from the output of
+$C$; when $C$ has $T$ locations, the simulation has
+$O(T \operatorname{polylog}(T/\epsilon))$ locations. In the basic model
+(Definitions~10.2 and~10.3, lines 8096--8145) a faulty location performs an
+arbitrary channel; the circuits are arbitrary quantum circuits, so the gate set
+is universal, and qubits that wait are storage locations ($p_S$).
+
+\section{The statement formalized}
+Let $A$ be a circuit of the family $\mathcal Q$ of the library: a sequence of
+$n + 2$ locations, one per time step, each a preparation of $\ket 0$, a Hadamard
+gate, a controlled-NOT, a measurement in the $Z$ or the $X$ basis, a Pauli
+operator chosen by a function of a noiseless classical memory that records the
+measurement outcomes, a one-qubit gate chosen by a function of the memory among
+the gates $u$ whose logical version on the Steane code is implemented by the
+transversal $\bar u^{\otimes 7}$ of the entrywise conjugate (and conversely), such
+as $H$, the Paulis, $S$ and $S^\dagger$ (Section~11.3, lines 9264--9312), or a
+controlled-NOT applied or not according to a function of the memory (classically
+controlled locations, Definition~10.1, item~5, lines 8054--8082); the input state
+is arbitrary and the output is a classical
+function of the final memory and of a final read-out. Let $A_l$ be the circuit
+compiled $l$ times into the Steane code, with verified preparations and
+error-correction gadgets on every link ($t = 1$, extended rectangles of at most
+$1363$ locations), and let $p_T = 1/\binom{1363}{2}$. The formal theorem states:
+for every $0 < p < p_T$ and every $\epsilon > 0$ there is a level $l$ such that,
+for every adversarial local stochastic noise of rate at most $p$ whose faults
+are block-local completely positive maps that may depend on the gate selected
+by the classical controller,
+\[
+  \bigl\| \text{output law of } A_l - \text{ideal output law of } A
+  \bigr\|_{TV} \le \epsilon ,
+\]
+and, with $x = \max\bigl(1, \log((n + 2) p_T / \epsilon) / \log(p_T / p)\bigr)$,
+$A_l$ has at most $459\, x^{\log_2 459} (n + 2)$ locations and
+$49^l\,|Q| \le 49\, x^{\log_2 49}\, |Q|$ qubits, where $Q$ is the set of qubits
+of $A$. The declaration is
+\leanid{HilbertMB.MemTower.exists_level_towerSpec_overhead} in
+\texttt{FTQCLean/FT/ExRec/HilbertMemoryOverhead.lean}; it instantiates the
+generic \leanid{HilbertMB.exists_level_cmTowerV_overhead} of the same file,
+whose abstract part is \leanid{exists_level_tvDist_le_and_card_le} of
+\texttt{FTQCLean/FT/GenericThreshold.lean}.
+
+\section{Scope restriction}
+The formal statement is a special case of the printed one in the following
+respects; the module carries the marker \textbf{Scope restriction (\ldots)}
+citing this note.
+\begin{enumerate}
+  \item \emph{Gate set.} The family $\mathcal Q$ is not universal: its gates are
+  Clifford gates (the classically controlled one-qubit gates are restricted to
+  gates with a transversal implementation, which on the Steane code are
+  Clifford), and it has no $\pi/8$ gate. The family has a raw preparation of an
+  arbitrary normalised one-qubit state $\ket\psi$, compiled as in Section~13.5.1
+  (Protocol~13.4, step~1) by a circuit that is not fault tolerant: the encoder
+  of $\ket{\bar 0}$ with one qubit prepared in $\ket\psi$ and two
+  controlled-NOTs spreading it along a weight-three logical $\bar X$, followed
+  by an EC gadget. This exRec tolerates no fault: a location of the compiled
+  circuit is bad when its exRec holds more faults than its gadgets tolerate
+  (one for the fault-tolerant gadgets, none for the injection gadget). The
+  single-rate threshold theorems of the module carry the hypothesis that the
+  specification has no raw preparation; they are false without it, since a
+  raw preparation fails at a rate linear in $p$ at every level. No statement
+  of the module claims universality, and the family with raw preparations
+  is not reduced at a single rate.
+  \item \emph{Time order.} One location per time step. Idle qubits have no wait
+  locations, so storage faults ($p_S$) are not charged, and the depth of the
+  simulation is its number of locations.
+  \item \emph{Code.} One code, the Steane code, with $t = 1$; the threshold
+  $1/\binom{1363}{2} \approx 1.08 \times 10^{-6}$ is that of exRecs of at most
+  $1363$ locations.
+  \item \emph{Input.} The input state of $A$ is encoded exactly, with zero
+  syndromes, at every level; the printed circuits start with preparation
+  locations.
+  \item \emph{Faults.} The noise is adversarial local stochastic with faults that
+  are block-local CP maps seeing the selected gate. This class contains the
+  memory-independent faults of Definition~10.3 (the docstring of
+  \texttt{FTQCLean/FT/ExRec/HilbertMemoryViewNoise.lean}), so it is no
+  restriction of the noise.
+\end{enumerate}
+The overhead clause holds in the printed form: for fixed $p$,
+$459\, x^{\log_2 459}$ is $O(\operatorname{polylog}((n + 2)/\epsilon))$.
+
+\section{Elimination}
+A universal version needs, besides the classically controlled one-qubit
+Clifford gates, controlled-NOTs and raw preparations already in the family, a
+level reduction with two rates (protected locations reduced to $c q^{2}$, raw
+preparations kept at rate $r + c' p$; Section~15.3 encodes the injected states
+one level at a time so that the total logical error rate of a raw preparation
+stays constant), and a circuit purifying the magic states inside the tower
+(Protocol~13.4). Charging storage faults needs a layout with wait
+locations for idle qubits. Neither is attempted in the module.
+
+\begin{thebibliography}{1}
+\bibitem{Gbook}
+D. Gottesman.
+\emph{Surviving as a Quantum Computer in a Classical World}. Draft of 31 March
+2026, Theorem~10.4, Protocol~13.4, Section~13.5.1, Theorem~14.7,
+Section~14.7.5, Section~15.3; local copy
+\texttt{References/Gottesman/QECCbook-2026.pdf}.
+\end{thebibliography}
+\end{document}

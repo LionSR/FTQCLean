@@ -1,0 +1,36 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The rate form of the Gilbert--Varshamov bound}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Recap notes, Lemma~3.2, equation~(3.2) states the bound as
+$k/n > 1 - (\log_2 \mathrm{Vol} - 1)/n$. The construction (adding columns of
+the parity-check matrix one at a time) gives $q^{m-1}\le \mathrm{Vol}_q(n-1,d-2)$
+for the least admissible number $m$ of checks. Read literally, the printed bound fails: for $n = d = 3$ it would give a binary $[3,3,3]$ code.
+
+\section{The statement formalized}
+The bound is stated as $k \ge n - 1 - \log_q \mathrm{Vol}_q(n-1,d-2)$, with
+$m = \lceil \log_q(\mathrm{Vol}_q(n-1,d-2)+1)\rceil$ checks.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{LinearCode.varshamov},
+\leanid{LinearCode.varshamov_clog}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

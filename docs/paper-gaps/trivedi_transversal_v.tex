@@ -1,0 +1,41 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Transversal V on codes of length 7 mod 8}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~3, \S2.3 claims that on a code with transversal $S$ the transversal
+gate $V^{\otimes n}$, with $V = e^{-i\pi/4}SX$, is the logical $V_L$. On a doubly
+even CSS code this holds for $n\equiv 1 \pmod 8$. For $n\equiv 7\pmod 8$, as for
+the Steane code, where the notes themselves find that transversal $S$ is the
+logical $S^\dagger$, $V^{\otimes n}$ is
+$\bar V_L = X_L V_L X_L = e^{i\pi/4}S_L^\dagger X_L$, whose $+1$ eigenvector is
+$|0_L\rangle + e^{-i\pi/4}|1_L\rangle$.
+
+\section{The statement formalized}
+For $n\equiv 7\pmod 8$ the logical $V_L$ is implemented by the transversal
+conjugate gate $\bar V^{\otimes n}$. Since $V$ is Hermitian, $(V^\dagger)^{\otimes n}$
+does not help.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{FT.Magic.transversal_vGate_encodeOne_of_mod_eight_eq_seven},
+\leanid{FT.Magic.steane_transversal_vGate},
+\leanid{FT.Magic.steane_transversal_vBarGate}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

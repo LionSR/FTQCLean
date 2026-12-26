@@ -1,0 +1,256 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Seam gadgets of lattice surgery: merges, splits and the surgery CNOT}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The sources}
+Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Sections~5.2--5.3 and~6.1) bound
+the failure of minimum-weight decoding by counting relative polygons of the spacetime decoding
+graph. Horsman, Fowler, Devitt and Van Meter (arXiv:1111.4022, Sections~3--4) build a logical
+CNOT from a smooth merge, a split, a rough merge and a split of planar patches with an ancilla
+patch. The source states the merges and splits as exact code deformations and argues their fault
+tolerance by the distance of the deformed code and repeated syndrome rounds; it gives no fault
+model of a split.
+
+\section{The statements formalized}
+\begin{itemize}
+\item \textbf{Splits by time reversal}
+  (\texttt{FTQCLean/FT/Counting/SeamSplitGadget.lean}). The merged patch is measured for $T+1$
+  noisy rounds; then the seam is cut and the inherited checks are read once more. The split
+  must learn the parity of the seam checks at the cut. The record of a split history is the
+  record of the time-reversed merge history read backwards
+  (\leanid{LatticeSurgery.SeamReadout.splitTape_eq_tape_rev},
+  \leanid{LatticeSurgery.SeamReadout.splitTape_eq_iff}), so the split has distance
+  $\min(d,T+1)$ (\leanid{LatticeSurgery.SeamReadout.split_pair_bound},
+  \leanid{LatticeSurgery.SeamReadout.decodeSplit_correct}) and the failure of the minimum-cost
+  split decoder is witnessed with the merge's path weight
+  (\leanid{LatticeSurgery.SeamReadout.Graph.witnessedSplit}).
+\item \textbf{The smooth merge by transposition}
+  (\texttt{FTQCLean/FT/Counting/SmoothSeamGadget.lean}). The $Z$ checks of a hypergraph product
+  are the $X$ checks of the transposed product (\leanid{hgpHZ_mulVec}); the smooth merge is the
+  rough seam model relabelled along this transposition
+  (\leanid{LatticeSurgery.SmoothSeam.model}, \leanid{LatticeSurgery.SmoothSeam.word_checkEquiv},
+  \leanid{LatticeSurgery.SmoothSeam.mask_eq}), with distance $m+1$ and at most $6(m+1)^3$
+  links.
+\item \textbf{Gadgets and threshold.} \leanid{SurfaceComputation.IsSurgeryGadget} (rough or
+  smooth merge or split) and \leanid{SurfaceComputation.IsSurgeryCNOT} (four seam gadgets) are
+  witnessed with weight $\mathrm{uniformBound}(c,\Delta,p,d)$, resp.\ four times that, for
+  $\Delta\ge2$, $c\ge12$, $2e\Delta\sqrt p<1$.
+  \leanid{SurfaceComputation.surface_threshold_surgery_split} admits these gadgets in the
+  surface-code threshold theorem; \leanid{SurfaceComputation.surface_threshold_clifford} drops
+  every magic-state factory hypothesis for computations with no magic state.
+\item \textbf{Soundness for the Pauli-frame class}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameSoundness.lean}). A circuit of the class
+  \leanid{SurfaceComputation.SurgeryFrame.Circuit} is a sequence of gadgets, each performing a
+  logical operation (idle, preparation of $|\bar0\rangle$ or $|\bar+\rangle$, destructive
+  $\bar Z$ or $\bar X$ readout, surgery CNOT) and carrying, in each run, discrepancy bits (decoded
+  minus true logical bits). A gadget acts as its ideal operation on the logical Pauli frame and
+  then adds an image of its discrepancy bits that vanishes at zero; it fails when a bit is
+  nonzero; a run is wrong when a readout record is flipped or the final frame is nonzero. The
+  field \texttt{sound} is proved for this class
+  (\leanid{SurfaceComputation.SurgeryFrame.Circuit.sound},
+  \leanid{SurfaceComputation.SurgeryFrame.Circuit.toComputation}), and
+  \leanid{SurfaceComputation.SurgeryFrame.surface_threshold_surgery_circuit} is the threshold
+  theorem for the class with no soundness and no factory hypothesis. The frame injection of the
+  CNOT's merge and readout bits is derived from the exact identity: with announced outcomes
+  $m_i+\delta_i$ the output is the exact CNOT output followed by
+  $\bar Z_C^{\delta_2}\otimes 1\otimes \bar X_T^{\delta_1+\delta_3}$
+  (\leanid{SurfaceComputation.SurgeryFrame.surfaceCode_latticeSurgeryCNOT_decoded}).
+\item \textbf{The full surgery CNOT}
+  (\texttt{FTQCLean/FT/Counting/SurgeryCNOTGadget.lean}).
+  \leanid{SurfaceComputation.IsFullSurgeryCNOT}: the four seam gadgets, the preparation and
+  readout of the ancilla as planar memories (DKLP Section~8.1--8.2), and the logical errors of the
+  two merged patches; witnessed with eight times the uniform bound;
+  \leanid{SurfaceComputation.surface_threshold_surgery_full}.
+\item \textbf{The merged-patch memory}
+  (\texttt{FTQCLean/FT/Counting/MergedPatchMemory.lean}). The merged patch is the planar code on
+  a rectangle with $L$ columns between its rough sides and $W$ rows (DKLP Section~3.2). On its
+  spacetime graph (\leanid{RectSpacetime.ends}; $T$ noisy rounds and a perfect one; degree at
+  most six; at most $3TLW$ links) a relatively closed set crossing the first column an odd number
+  of times has at least $L$ links (\leanid{RectSpacetime.card_le_of_crossing}). For $d\le L$,
+  $LW\le 2d^2$, $T\le d$ (the $d\times 2d$ patch in either orientation; at most $6d^3$ links) the
+  failure of minimum-weight decoding is witnessed with $\mathrm{uniformBound}(c,\Delta,p,d)$ for
+  $\Delta\ge2$, $c\ge12$ (\leanid{SurfaceComputation.IsMergedPatchMemory.witnessed}). The link
+  budget of a decoding-graph gadget is now a parameter:
+  \leanid{SurfaceComputation.ScaledDecodingGadget} with $B d^3$ links is witnessed for $c\ge 3B$,
+  the old statement ($B=3$, $c\ge9$) is a corollary
+  (\leanid{SurfaceComputation.DecodingGadget.witnessed_of_scaled}), and the merged patch is a
+  scaled gadget with $B=6$. \leanid{SurfaceComputation.IsMergedSurgeryCNOT} replaces the two
+  memory hypotheses of \leanid{SurfaceComputation.IsFullSurgeryCNOT} by structural data and
+  implies it; \leanid{SurfaceComputation.surface_threshold_surgery_merged} is the threshold
+  theorem with no merged-patch memory hypothesis.
+\item \textbf{The merged patch from the seam model}
+  (\texttt{FTQCLean/FT/Counting/SeamRectangle.lean}). The rectangle with time-like boundaries
+  at given vertices of its first and last layer (\leanid{RectSpacetime.bdT}); if these lie at
+  column at least $k\le L$, a relatively closed set crossing the first column an odd number of
+  times has at least $k$ links (\leanid{RectSpacetime.card_le_of_crossing_bdT}; the old distance
+  statement is the case of no time-like boundary). With the whole last layer a boundary there is
+  a relatively closed set of two links with odd crossing
+  (\leanid{RectSpacetime.exists_short_crossing_last}). The spacetime graph of the rough merge is
+  the rectangle with $2m+2$ columns, $m+1$ rows and $T+1$ noisy rounds, with the seam row of the
+  first layer and the whole last layer as time-like boundaries
+  (\leanid{LatticeSurgery.RoughSeam.isRelClosed_iff_rect}, from a bijection of links and a vertex
+  map, \leanid{LabelledCycles.isRelClosed_map_iff}); the library's minimum-cost seam decoder is a
+  minimum-weight decoder of that rectangle
+  (\leanid{LatticeSurgery.RoughSeam.exists_decode_rect}). The merged patch of the merge followed
+  by its split (seam row time-like at the first round and at the cut, inherited checks read
+  perfectly after the cut) is a merged-patch memory of distance $m+1$
+  (\leanid{LatticeSurgery.RoughSeam.isSeamPatchMemory},
+  \leanid{SurfaceComputation.IsSeamPatchMemory.witnessed}); the threshold theorem for standard
+  circuits admits the CNOT with these memories
+  (\leanid{SurfaceComputation.SurgeryFrame.surface_threshold_standard_seam}).
+\item \textbf{Pauli-frame form of memory, preparation and readout}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameGadgets.lean}). On any logical block, a residual
+  $\bar X^{a}\bar Z^{b}S$ with $S$ in the stabilizer acts on the code space as
+  $\bar X^{a}\bar Z^{b}$ (\leanid{SurfaceComputation.SurgeryFrame.idle_decoded}); a prepared
+  $|\bar0\rangle$ becomes $\bar X^{a}|\bar0\rangle$, a prepared $|\bar+\rangle$ becomes
+  $\pm\bar Z^{b}|\bar+\rangle$ (\leanid{SurfaceComputation.SurgeryFrame.prepZ_decoded},
+  \leanid{SurfaceComputation.SurgeryFrame.prepX_decoded}); a $\bar Z$ (resp.\ $\bar X$) readout of
+  a state carrying the frame $(x,z)$ gives the ideal outcome plus $x$ (resp.\ $z$)
+  (\leanid{SurfaceComputation.SurgeryFrame.readZ_decoded},
+  \leanid{SurfaceComputation.SurgeryFrame.readX_decoded}).
+\item \textbf{The two smooth-merge models compared}
+  (\texttt{FTQCLean/FT/Counting/MergeZZRelation.lean}). The links of the seam readout graph embed
+  into the detector slots (\leanid{LatticeSurgery.SmoothSeam.slotEmb}); histories are transported
+  both ways with the same records and costs (\leanid{LatticeSurgery.SmoothSeam.tape_toDetector},
+  \leanid{LatticeSurgery.SmoothSeam.cost_toDetector}). The event both Peierls arguments bound,
+  ``the record has an explanation of no larger cost with the other parity'', is the same in the
+  two models (\leanid{LatticeSurgery.SmoothSeam.detAmbiguous_toDetector_iff}); a failure of
+  \leanid{SurfaceComputation.IsMergeZZPath} implies it in the detector model
+  (\leanid{SurfaceComputation.IsMergeZZPath.exists_detAmbiguous}), and a failure of
+  \leanid{SurfaceComputation.IsMergeZZ} with the selector \texttt{raw} and no terminal flip
+  implies it in the seam readout model
+  (\leanid{SurfaceComputation.seamAmbiguous_of_mergeZZFails}).
+\item \textbf{Growth from distance $L$ to $L+1$ (DKLP Section~8.3)}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthMoves.lean}). On the planar code with $X$-distance
+  $m+1$ and $Z$-distance $n+1$, a column step $m\to m+1$ prepares the new horizontal qubits
+  $(m,b)$ in $X=+1$ and the new vertical qubits $(m+1,i)$ in $Z=+1$ and applies CNOTs
+  $(m,i)\to(m+1,i)$, then $(m,b)\to(m+1,b),(m+1,b+1)$ (site and plaquette moves); a row step is
+  the same with rows and columns exchanged. The CNOTs act on Paulis by explicit binary symplectic
+  maps (\leanid{PlanarGrowth.colCnots_pauli}, \leanid{PlanarGrowth.rowCnots_pauli}); the old checks
+  together with the new one-qubit checks are carried exactly onto the check spaces of the larger
+  code (\leanid{PlanarGrowth.map_span_colInitX}, \leanid{PlanarGrowth.map_span_colInitZ},
+  \leanid{PlanarGrowth.map_span_rowInitX}, \leanid{PlanarGrowth.map_span_rowInitZ}), so every new
+  check has a deterministic first value; the logical operators are carried to the logical
+  operators; a column and a row step take distance $m+1$ to $m+2$
+  (\leanid{PlanarGrowth.grow_planarCode}).
+\item \textbf{The growth spacetime graph}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthGadget.lean}). The links of the rectangle's spacetime
+  graph active at time $t$ for a time-dependent rectangle $L_t\times W_t$
+  (\leanid{GrowSpacetime.ends}, rough boundary at columns $0$ and $L_t$); degree at most six; a
+  relatively closed set crossing the first column an odd number of times has at least
+  $\min_t L_t$ links (\leanid{GrowSpacetime.card_le_of_crossing}); constant $L_t$, $W_t$ give the
+  rectangle (\leanid{GrowSpacetime.constEquiv}). A growth step (two sectors, $L_t\ge d$, at most
+  $12d^3$ links each) is witnessed with twice the uniform bound for $c\ge24$
+  (\leanid{SurfaceComputation.IsPlanarGrowth.witnessed});
+  \leanid{SurfaceComputation.surface_threshold_surgery_growth} admits growth steps as gadgets.
+\item \textbf{The growth graph read on the checks of each round}
+  (\texttt{FTQCLean/FT/Counting/RectSpacetimeCode.lean}). The rectangle with $a+1$ columns and
+  $b+1$ rows is identified with \leanid{Planar.planarCode}~$a\,b$: the detector marks of a link set,
+  summed over the time slices, give the $Z$-check syndrome of its projection
+  (\leanid{RectSpacetime.sum_marks_eq_syndrome}), and a relatively closed set whose projection is
+  not an $X$-stabilizer has at least $a+1$ links (\leanid{RectSpacetime.card_le_of_notMem_C_X}).
+  For the growing rectangle, at every round $t$ the mark at an interior check is the syndrome in
+  \leanid{Planar.planarCode}~$(A_t)\,(B_t)$ of the data of layer~$t$ plus the measurement flips
+  (\leanid{GrowSpacetime.marks_eq_layer}).
+\item \textbf{Faults in the growth CNOT layers as extra sources}
+  (\texttt{FTQCLean/FT/Counting/PlanarGrowthFaults.lean}).
+  \leanid{SurfaceComputation.IsNoisyGrowthSector}~$k$: every link of a growth sector has a set of
+  at most $k$ fault locations as sources, every location is a source of at most two links, and a
+  flipped link has a faulty source; failure is witnessed with
+  $\mathrm{walkBound}(12d^3,5,d,k\,p^{1/2})$ when $10\sqrt{k\,p^{1/2}}<1$
+  (\leanid{SurfaceComputation.IsNoisyGrowthSector.witnessed}); a growth sector is the case $k=1$.
+\item \textbf{Standard circuits}
+  (\texttt{FTQCLean/FT/Counting/SurgeryFrameStandard.lean}). A circuit given by gadget kinds
+  (memory, preparation, readout, CNOT), regions and discrepancy bits only
+  (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit}); its injection and record flip are those
+  of the kind (\leanid{SurfaceComputation.SurgeryFrame.StdCircuit.toCircuit_inject}), the memory,
+  preparation and readout injections being the derived ones of the previous item;
+  \leanid{SurfaceComputation.SurgeryFrame.surface_threshold_standard} is the threshold theorem
+  with no injection data.
+\end{itemize}
+
+\section{The deviation}
+A scope restriction, not an error of the source.
+\begin{enumerate}
+\item The reference layers of the seam models are perfect: the inherited checks before the first
+  round of a merge and after the cut of a split belong to the neighbouring gadget.
+\item A seam gadget fails only through a wrong seam parity (merge: the announced eigenvalue;
+  split: the frame bit of the outgoing patches). The preparation and readout of the CNOT ancilla
+  are planar memory gadgets (the preparation's last round taken perfect, by the convention of
+  item~1). The logical errors of a merged patch during its rounds are structural
+  (\leanid{SurfaceComputation.IsMergedPatchMemory}). The merged patch's decoding graph is now
+  derived from the seam readout model of the rough merge (the rectangle with time-like seam
+  boundaries). On the merge's own graph, whose last round is noisy, the crossing observable of the
+  merged patch has no distance; the merged-patch memory is therefore decoded on the graph of the
+  merge followed by its split, with the inherited checks after the cut read perfectly (item~1),
+  by a minimum-weight decoder of that graph, not by a seam readout model of the library (none
+  combines a merge with its split).
+\item Soundness is derived only for the Pauli-frame class. In that class the form ``ideal
+  operation followed by a logical Pauli determined by the discrepancy bits'' is derived for the
+  merges and the ancilla readout of the CNOT, and for memory rounds, preparations and readouts
+  on any logical block; it is part of the definition only for the split frame bits (the
+  injection chosen for a split bit is the logical string named above). The library's physical
+  $\bar Z\bar Z$ split shows that a wrong split decoding is a data error with syndrome rather
+  than a logical Pauli (last item); the class does not yet use this. Soundness holds for
+  every injection vanishing at zero. For computations with magic states the field
+  \texttt{sound} and the factory hypothesis \texttt{IsFactorySlot} remain.
+\item The library's earlier smooth merge \leanid{SurfaceComputation.IsMergeZZ} (detector model,
+  slots \texttt{Slot m T}, failure ``some attainable seam word is decoded with the wrong
+  parity'', a cluster bound with $\Delta\ge10$) and \leanid{SurfaceComputation.IsMergeZZPath}
+  (seam readout model, links, failure of the minimum-cost decoder on the actual history, a path
+  bound with $\Delta\ge2$) are related through the common ambiguity event (item above), but
+  neither failure event implies the other. Example
+  (\leanid{LatticeSurgery.SeamReadout.exists_tie}): with two rounds, flipping one seam report in
+  round~$0$ with seam word $s$, or in round~$1$ with seam word $s+e_r$, gives the same record,
+  cost one each, and opposite parities. A minimum-cost decoder fails on exactly one of the two
+  histories, and which one is its choice among equal-cost explanations; the two models make that
+  choice independently (\texttt{Classical.choose} and \texttt{argminOn}), so on such a record the
+  failure of one decoder is not determined by the other's. The comparison uses the selector
+  \texttt{raw}; the selector \texttt{detector} is not compared, and the detector model's
+  terminal flips (after the split) have no counterpart in the seam readout model.
+\item Growth (local fix, parallel rows): DKLP grow the code by single plaquette and site
+  moves; the formalization applies the moves of one column (or row) in two parallel CNOT layers.
+  The Clifford and the resulting code are the same. Scope restriction: the boundary moves only
+  between syndrome rounds. The detector marks of each round are identified with the checks of
+  the code of that round (\texttt{RectSpacetimeCode.lean}), but data errors are not transported
+  across the growth CNOT layers (only the exact span statements of \texttt{PlanarGrowthMoves}),
+  so the decoder of a growth sector is still stated on the time-dependent graph. Faults inside
+  the CNOT layers enter only as a hypothesis: the sources of each link and their bounded degree
+  (\leanid{SurfaceComputation.IsNoisyGrowthSector}) are assumed, not derived from the CNOT
+  schedule.
+\item In standard circuits the CNOT kind uses the CNOT injection, whose split bits are still
+  defined (item~3). For the library's physical $\bar Z\bar Z$ split (bridge readout with word $t$
+  and Pauli frame $\mathrm{frame}(t)$) the decoded outcome is derived
+  (\texttt{SplitDecodedOutcome.lean}): correcting with a decoded word $t+\delta$ gives the actual
+  corrected branch followed by the physical Pauli $\mathrm{frame}(\delta)$
+  (\leanid{LatticeSurgery.Seam.Split.decoded_branch}), whose $X$-check signs on the incoming code
+  space are $\mathrm{xSign}(\delta)$, nonzero for $\delta\ne0$
+  (\leanid{LatticeSurgery.Seam.Split.decoded_X},
+  \leanid{LatticeSurgery.Seam.Split.exists_xSign_eq_one}). A split decoding error is therefore a
+  $Z$-type data error with syndrome on the outgoing patches, not a logical Pauli; this identity is
+  not fed into the Pauli-frame class, which still charges a split bit as a logical injection, and
+  no physical $\bar X\bar X$ split was found in the library.
+\end{enumerate}
+
+\section{Elimination plan}
+State a seam readout model of a merge followed by its split (the graph is derived:
+\texttt{SeamRectangle.lean}) and identify its minimum-cost decoder with the decoder of
+\leanid{SurfaceComputation.IsSeamPatchMemory}; derive the frame injection of the split bits from a decoded-outcome
+form of the split (done for the physical $\bar Z\bar Z$ split: a wrong bridge word leaves the
+data error $\mathrm{frame}(\delta)$, which belongs to the next memory gadget of the outgoing
+patches, so the class should charge it there rather than as a logical bit); compare the selector \texttt{detector} of the detector model; transport data errors
+across the growth CNOT layers by the symplectic maps \texttt{colX}, \texttt{colZ},
+\texttt{rowX}, \texttt{rowZ}, and derive the fault sources of
+\leanid{SurfaceComputation.IsNoisyGrowthSector} from the CNOT schedule.
+
+\end{document}

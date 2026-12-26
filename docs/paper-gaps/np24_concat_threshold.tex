@@ -1,0 +1,50 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{A threshold for level-dependent concatenation}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Lemma \texttt{concat-threshold} of~\cite{NP} (\texttt{magic-states.tex},
+lines 463--493) reads: ``Fix two functions $f, g \colon \mathbb{N} \to
+\mathbb{R}$ such that and consider the family of functions defined as
+$W_i(x) = (f(i) W_{i-1}(x))^{g(i)}$, $W_0(x) = x$; if
+$\log f(i) / \prod_{j=1}^{i-1} g(j) = O(i^{-2})$, then there exists a constant
+$\beta > 0$ such that $W_i(x) \le (\beta x)^{\prod_{j=1}^{i} g(j)}$ for
+$x \in [0, 1)$.''
+
+\section{The deviation}
+The list of hypotheses after ``such that'' is empty. The statement needs
+$f(i) > 0$, for $\log f(i)$ to be defined, and $g(i) > 0$, for the real powers
+$(f(i) W_{i-1}(x))^{g(i)}$ and the quotients by $\prod_{j<i} g(j)$. In the
+application $g(i)$ is the number of faults that defeat the level-$i$ code and
+$f(i)$ a combinatorial factor, both positive. The restriction $x < 1$ is not
+used by the proof.
+
+\section{The statement formalized}
+For $f, g > 0$ with $\log f(i) / \prod_{j=1}^{i-1} g(j) = O(i^{-2})$ there is
+$\beta > 0$ such that $W_i(x) \le (\beta x)^{\prod_{j=1}^{i} g(j)}$ for every
+$i$ and every $x \ge 0$. The proof is that of the source: $W_i(x) =
+(x E_i)^{H_i}$ with $H_i = \prod_{j \le i} g(j)$ and $E_i = \exp \sum_{k \le i}
+\log f(k) / H_{k-1}$, and $\beta = \exp \sum_k |\log f(k)| / H_{k-1}$, a
+convergent series. The deviation is a local fix. The declarations concerned
+are
+\leanid{NPConcat.W},
+\leanid{NPConcat.W_eq},
+\leanid{NPConcat.exists_W_le}.
+
+\begin{thebibliography}{1}
+\bibitem{NP}
+Q. T. Nguyen, C. A. Pattison.
+\emph{Quantum fault tolerance with constant-space and logarithmic-time overheads}.
+arXiv:2411.03632v2 (2025).
+\end{thebibliography}
+\end{document}

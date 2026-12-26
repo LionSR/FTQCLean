@@ -1,0 +1,217 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ket}[1]{|#1\rangle}
+
+\title{The rough merge and split of lattice surgery at the level of logical blocks}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statements}
+Horsman, Fowler, Devitt and Van Meter~\cite{HFDV12}, \S3, describe the rough
+merge of two planar patches as a measurement of $X_LX_L$ with outcome $M$,
+followed by the identification of the merged patch with one logical qubit
+($\ket{0}_L\mapsto(\ket{00}_L+(-1)^M\ket{11}_L)/\sqrt2$,
+$\ket{1}_L\mapsto(\ket{01}_L+(-1)^M\ket{10}_L)/\sqrt2$, eq.~mnb), and state the
+merge product $\ket\psi\,M\,\ket\phi=\alpha'\ket\psi+(-1)^M\beta'\ket{\bar\psi}$
+(eq.~stabrep). In \S5.2 (Experiment~1) they split a patch prepared in
+$\ket{+}_L$ into two and three patches, producing Bell and GHZ states, and say
+that rough splits give the same states in the Hadamard basis.
+
+\section{What is formalized}
+The statements are proved for two arbitrary encoded qubits (logical blocks):
+stabilizer codes with logical operators $\bar X,\bar Z$ and an encoded
+$\ket{\bar 0}$. The merged code is the stabilizer code obtained by adding
+$\bar X_1\bar X_2$ (with sign $(-1)^M$) to the two codes, with logical
+operators $\bar X'=\bar X_1$, $\bar Z'=\bar Z_1\bar Z_2$; the merge is the
+projection onto the $(-1)^M$ eigenspace followed by the isometry
+$c\mapsto c_0\ket{\bar0'}+c_1\ket{\bar1'}$. The Lean statements are
+\leanid{LatticeSurgery.xxMerge_eq_encode},
+\leanid{LatticeSurgery.xxMerge_stabrep},
+\leanid{LatticeSurgery.xxMerge_prob},
+\leanid{LatticeSurgery.grownBlock_ket_zero_eq_ketX} and
+\leanid{LatticeSurgery.grownBlock_grownBlock_ket_zero} in
+\texttt{FTQCLean/FT/LatticeSurgeryMergeIsometry.lean}.
+
+The frame differs from eq.~mnb: the paper's identification uses $\bar X_2$ as
+the logical $X$, which multiplies $\ket{\bar 1'}$ by $(-1)^M$ and exchanges the
+two forms of eq.~stabrep (\leanid{LatticeSurgery.grow_wrong_frame}). This is a
+choice of Pauli frame, not a change of the statement.
+
+\section{Smooth splits and chains of patches}
+In \texttt{FTQCLean/FT/LatticeSurgerySmoothSplit.lean} the dual block
+(\leanid{LatticeSurgery.LogicalBlock.dual}, $\bar X$ and $\bar Z$ exchanged)
+turns the rough statements into smooth ones:
+\leanid{LatticeSurgery.smoothGrownBlock} is the code with
+$\bar Z_1\bar Z_2$ added, \leanid{LatticeSurgery.zzMerge_eq_encode} and
+\leanid{LatticeSurgery.zzMerge_prob} are the $ZZ$ merge, and
+\leanid{LatticeSurgery.smoothGrownBlock_ketX_zero} is the Bell state
+$(\ket{0,m}+\ket{1,1+m})/\sqrt2$. Iterating the growth gives the chain of
+$r+1$ blocks (\leanid{LatticeSurgery.chainBlock}) with
+\leanid{LatticeSurgery.chainBlock_ket_zero} ($\mathrm{GHZ}_{r+1}$ in the
+Hadamard basis, with the frame of the $r$ outcomes) and
+\leanid{LatticeSurgery.smoothChain_ket_zero} (in the computational basis);
+\leanid{LatticeSurgery.surfaceChain_ket_zero} and
+\leanid{LatticeSurgery.surfaceSmoothChain_ket_zero} are the instances for the
+planar surface-code block.
+
+\section{The seam readout on the physical qubits}
+In \texttt{FTQCLean/FT/LatticeSurgerySeam.lean}, let $P_s$ be the projector
+onto the computational basis states whose seam qubits carry the values $s$
+(\leanid{CSSCode.seamProj}). For any CSS code, if $w$ represents the coset
+$u+C_X$ and $w$ has seam values $s$, then $P_s\ket{u+C_X}$ is the indicator
+of the coset of $w$ modulo the $X$ vectors vanishing on the seam, and
+$P_s\ket{u+C_X}=0$ when no representative has seam values $s$
+(\leanid{CSSCode.seamProj_mulVec_cosetState},
+\leanid{CSSCode.seamProj_mulVec_cosetState_eq_zero}). For the rough merge,
+with the two patches embedded in the merged patch
+(\leanid{LatticeSurgery.embTop}, \leanid{LatticeSurgery.embBot},
+\leanid{LatticeSurgery.glue_parts}),
+\[
+  P_{w|_{\mathrm{seam}}}\ket{u+C_X^{\mathrm{merged}}}
+  = \Bigl(\sum_{\kappa\in\mathbb F_2}
+     \ket{w_{\mathrm{top}}+\kappa\bar x_{\mathrm{last}}+C_X}
+     \otimes\ket{w_{\mathrm{bot}}+\kappa\bar x_0+C_X}\Bigr)
+     \otimes\ket{w|_{\mathrm{seam}}}
+\]
+for every representative $w$ of $u+C_X^{\mathrm{merged}}$
+(\leanid{LatticeSurgery.seamProj_mulVec_roughMerge_cosetState}; the seam
+tensor factor is \leanid{LatticeSurgery.seamGlue}). Here $\bar
+x_{\mathrm{last}}$ is the bottom row of the top patch and $\bar x_0$ the top
+row of the bottom patch, so the patch state is the $\bar X\bar X$-symmetrized
+product, the coset form of \leanid{LatticeSurgery.grownKet0_eq}. The proof
+uses \leanid{LatticeSurgery.roughSplit_iff} through
+\leanid{LatticeSurgery.roughSplit_sub_iff}. The coset states span the code
+space, so the identity determines the post-readout state of every code state
+of the merged patch.
+
+\section{The frame, the grown code and merge followed by split}
+In \texttt{FTQCLean/FT/LatticeSurgerySeamFrame.lean} the patch parts
+$w_{\mathrm{top}}$, $w_{\mathrm{bot}}$ of a merged codeword satisfy the patch
+$Z$ checks except the faces next to the seam, whose syndromes are the seam
+values $s$. The $X$ correction is explicit: $f(s)$ puts $X$ on the qubit of
+column $c$ in the boundary row of each patch when the prefix sum
+$P_s(c)=\sum_{k<c}s_k$ is $1$ (\leanid{LatticeSurgery.seamFrameTop},
+\leanid{LatticeSurgery.seamFrameBot}, \leanid{LatticeSurgery.seamFrame}), and
+$w_{\mathrm{top}}+f_{\mathrm{top}}(s)$, $w_{\mathrm{bot}}+f_{\mathrm{bot}}(s)$
+lie in the dual of $C_Z$ (\leanid{LatticeSurgery.embTop_add_seamFrameTop_mem}).
+For $a,b$ in the dual of $C_Z$ the state
+$\sum_\kappa\ket{a+\kappa\bar x_1+C_X}\otimes\ket{b+\kappa\bar x_2+C_X}$ is
+twice the $(+1)$ projection of $\ket{a+C_X}\otimes\ket{b+C_X}$ onto
+$\bar X_1\bar X_2$ and lies in the code space of
+\leanid{LatticeSurgery.grownCode}
+(\leanid{LatticeSurgery.sum_tensorSum_cosetState_mem_grownCode}). Together,
+for every state $\psi$ of the merged code and every seam outcome $s$ there is
+a state $\Phi$ of the grown code of the two planar patches
+(\leanid{LatticeSurgery.roughGrownCode}) with
+$P_s\psi=(X(f(s))\Phi)\otimes\ket{s}$
+(\leanid{LatticeSurgery.seamProj_mulVec_roughMerge_codeSpace}).
+
+Merge followed by split on the physical planar code is
+\leanid{LatticeSurgery.roughMergeSplit}: for code states $\psi_1,\psi_2$ of
+two patches of \leanid{surfaceCode}, the seam qubits in $\ket 0$, measuring the
+$m+1$ new $X$ checks of the seam row with outcomes $t$ and then the seam
+qubits in the $Z$ basis with outcome $s$ gives
+\[
+  2^{-m}(-1)^{\sum_c P_s(c)t_c}\,
+  \bigl(X(f(s))\,\Pi^{\bar X\bar X}_{\sum_c t_c}(\psi_1\otimes\psi_2)\bigr)
+  \otimes\ket{s},
+\]
+and the projected state lies in the grown code with sign $\sum_c t_c$
+(\leanid{LatticeSurgery.roughMergeSplit_mem_grownCode}): the logical
+$\bar X\bar X$ measurement with outcome the parity of $t$, with an explicit
+frame.
+
+The smooth merge is treated in
+\texttt{FTQCLean/FT/LatticeSurgerySmoothSeam.lean}: the seam identity is proved
+once for any CSS code with a splitting condition
+(\leanid{CSSCode.seamProj_mulVec_cosetState_split}), the rough identity is its
+instance, and for \leanid{LatticeSurgery.surfaceMergeCode} the dual code and
+transversal Hadamard conjugation give the identity for the seam read in the
+$X$ basis (\leanid{LatticeSurgery.seamProjX_mulVec_smoothMerge}).
+
+\section{The restriction}
+Classification: scope restriction. Missing: the composed merge and split for
+the smooth merge \leanid{LatticeSurgery.surfaceMergeCode} with its $Z$ frame
+(the analogue of \leanid{LatticeSurgery.roughMergeSplit}), and the chains of
+$r+1$ patches of \S5.2 on the physical qubits; these remain at the level of
+logical blocks.
+
+\section{Merges of several patches at the level of checks}
+In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge
+checks $c_1,\dots,c_r$ on data and ancilla qubits, the syndrome projectors
+of all outcome strings of parity $b$ sum to the projector onto the
+$(-1)^b$ eigenspace of $c_1\cdots c_r$
+(\leanid{LatticeSurgery.sum_synProj_eq_measProj}). If the product is
+$P\otimes 1$, measuring the checks on $\psi\otimes\phi$ and recording the
+parity measures $P$ on the data
+(\leanid{LatticeSurgery.sum_synProj_mulVec_joint}, Born weights
+\leanid{LatticeSurgery.sum_prob_synProj_joint}). The instance
+\leanid{LatticeSurgery.stripMerge_mulVec_joint} has $n+1$ $Z$-type checks
+along an ancilla strip of $n$ qubits and measures $\prod_j Z(z_j)$ (Litinski
+\S2, Fig.~5).
+
+In \texttt{FTQCLean/FT/LatticeSurgeryMultiProtocol.lean} the measurement of
+$\bar Z_0\bar Z_1\cdots\bar Z_{r-1}$ on $r$ planar patches is a certified
+sequence of code deformations: patches of distance $L$ along an ancilla strip
+in $\ket{+}$, the rounds ``measure the checks of the merged region'' and
+``measure the ancilla qubits in $X$'', checked by \leanid{CodeDeformation.checkProtocol}
+for $(r,L)=(3,3)$ (\leanid{MultiPatch.rounds_check}) and $(4,2)$
+(\leanid{MultiPatch.rounds_check_four}). \leanid{MultiPatch.multiPatch_measurement}
+states, through \leanid{CodeDeformation.protocol_sound}, that every state of
+the initial stage is carried to the final stage, where $\bar Z_0\bar Z_1\bar
+Z_2$ acts by the recorded sign, and that the tracked logical operators $\bar
+X_0\bar X_1$ and $\bar Z_1$ are preserved up to the frame. These kernel
+checks cover each size separately; the parametric layout below covers all
+sizes.
+
+In \texttt{FTQCLean/FT/LatticeSurgeryMultiLayout.lean} the protocol conditions
+are proved for every number of patches and every distance by a structural
+proof. A certificate is built from span membership
+(\leanid{CodeDeformation.stepOK_spanCert}), and the merge of patches through an
+ancilla in $\ket{+}$ is certified for any families of checks satisfying six
+orthogonality and sum relations
+(\leanid{LatticeSurgery.kProtocolOK_mRounds}). The instance: $R+1$ patches
+\leanid{surfaceCode} $m$ stacked and joined along their right columns by a
+strip of $R(m+1)+m$ qubits. For $j<j'$ and any patch $k_0$,
+\leanid{LatticeSurgery.stripProtocol_ok} proves
+$\mathrm{ProtocolOK}$ for the rounds ``measure the merged checks'' and
+``measure the strip in $X$'', with tracked logicals $\bar X_j\bar X_{j'}$ and
+$\bar Z_{k_0}$; \leanid{LatticeSurgery.stripProtocol_measurement} states that
+every state of the initial stage is carried to the final stage, where
+$\prod_p\bar Z_p$ acts by the recorded sign, and the two tracked logicals are
+preserved up to the frame; \leanid{LatticeSurgery.stripProtocol_nonvacuous}
+shows some branch is nonzero. Scope restriction: one tracked logical pair per
+statement (any pair, by choice of $j,j',k_0$), $\bar Z$ products of all stacked
+patches only, and the stacked layout with one strip.
+
+For any number of patches the measurement is proved on the full state, outcome
+by outcome, in \texttt{FTQCLean/FT/LatticeSurgeryMultiStrip.lean}. If new
+checks $X(h_j)\otimes X(k_j)$ act on a data register and an ancilla register
+in $\ket 0$, and the ancilla parts $k_j$ have only the relations $\kappa=0$
+and $\kappa=1$, then measuring the checks with outcomes $t$ and the ancilla in
+the $Z$ basis with outcome $x$ gives
+$2^{1-r}(-1)^{\kappa_x\cdot t}\bigl(X(\sum_j\kappa_{x,j}h_j)\,
+\Pi^{X(\sum_jh_j)}_{\sum_jt_j}\psi\bigr)\otimes\ket x$, where
+$\sum_j\kappa_{x,j}k_j=x$ (\leanid{LatticeSurgery.ancillaMerge_split}). The
+strip of $n$ qubits joining $n+1$ patches is an instance, with
+$\kappa_x$ the prefix sums of $x$ (\leanid{LatticeSurgery.stripMerge_split});
+the $\bar Z\cdots\bar Z$ forms with the ancilla in $\ket{+}$ read in the $X$
+basis are \leanid{LatticeSurgery.ancillaMerge_split_Z} and
+\leanid{LatticeSurgery.stripMerge_split_Z}. The data register is arbitrary, so
+these statements do not certify that a planar layout realizes the strip with
+commuting checks; that is the part supplied by the stacked layout above.
+
+\begin{thebibliography}{1}
+\bibitem{HFDV12}
+C. Horsman, A. G. Fowler, S. Devitt and R. Van Meter.
+\emph{Surface code quantum computing by lattice surgery}. New J. Phys. 14
+(2012) 123011, arXiv:1111.4022.
+\end{thebibliography}
+\end{document}

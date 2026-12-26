@@ -1,0 +1,133 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Relative chains at a time boundary and at the rough boundaries, and a transversal CNOT}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{A noisy final round (Section 6.1)}
+Section~6.1 decodes $T+1$ rounds of noisy syndrome measurement, without a
+perfect final round, by a minimal chain $E'$ whose boundary agrees with that
+of the syndrome relative to the time boundaries, and observes that
+``$E+E'$ contains open chains bounded by the final time slice''. The paper
+does not assign a logical class to such an open chain within one step: its
+projection onto the spatial lattice may wind around the torus, but the
+detectors of the step do not determine whether it does. A data error in the
+last round, together with readout flips at its two ends, has the same
+detectors as no error at all and changes the winding of the projection.
+
+\section{The statements formalized}
+The decoding graph is the spacetime graph of rounds $0,\dots,T$ together
+with two layers of boundary vertices; an error of the reference record joins
+the initial boundary to round $0$ and a readout flip of round $T$ joins round
+$T$ to the final boundary. For local stochastic noise with rates $p$ (data),
+$q$ (readout) and $r\le q$ (reference), costs matched to the log-odds of $p$
+and $q$, and $m=\max(p(1-p),q(1-q))$ with $10\sqrt m<1$, the residual of any
+minimum-cost decoder contains a relative polygon (closed, or a path with
+both ends on a time boundary) of at least $\ell$ links with probability at
+most
+\[
+\tfrac25(3T+4)L^2\,\frac{(10\sqrt m)^{\ell}}{1-10\sqrt m},
+\]
+and a closed polygon of nontrivial winding with probability at most the same
+with $\ell=L$. No bound on a logical error of the open chains is stated; it
+is a scope restriction: whether the handed-over defects cause a logical error
+is decided by the later steps of Section~6.2. The declarations concerned are
+\leanid{Toric.TimeBoundary.prob_relPolygon_le} and
+\leanid{Toric.TimeBoundary.prob_closedWinding_le}; the witness of the
+indistinguishable error is
+\leanid{Toric.TimeBoundary.late_error_indistinguishable}.
+
+\paragraph{Audit of 2026-12-09.} Section~6.1 asserts no logical bound for
+the open chains: it says only that ``where these open chains meet the final
+time slice, defects remain that our recovery procedure has failed to
+remove'', and hands them to the next step (Section~6.2). That statement is
+formalized: after the correction $\Pi(E')$, the syndrome of the residual data
+error $\Pi(E+E')$ is exactly the set of temporal links of $E+E'$ at the time
+boundaries, the points where its open chains meet them
+(\leanid{Toric.TimeBoundary.boundary_residual}); closed polygons of
+nontrivial winding, the damage that Section~6.1 compensates by logical
+operators, are bounded by \leanid{Toric.TimeBoundary.prob_closedWinding_le},
+and long open chains by \leanid{Toric.TimeBoundary.prob_relPolygon_le}. The
+scope restriction stated in the Lean module (no logical failure bound for
+open chains within one step) concerns a statement the source does not make,
+and \leanid{Toric.TimeBoundary.late_error_indistinguishable} shows it cannot
+hold within one step; the Section~6.1 entry of the ledger is therefore
+\emph{done}.
+
+\section{The planar code (Section 5.3)}
+Section~5.3 states that for the planar code ``the boundary has no effect''
+on the exponential rate. The spacetime decoding graph of the planar code
+($T$ noisy rounds followed by a perfect one) is defined directly from the
+geometry of the sites, links and rough boundaries of Figure~4, not derived
+from the hypergraph-product presentation of the code. With the same noise
+hypotheses as above, a minimum-cost decoder relative to the rough
+boundaries fails (its residual crosses the first column an odd number of
+times) with probability at most
+\[
+\tfrac25\,T\bigl(L^2+(L-1)^2+L(L-1)\bigr)\frac{(10\sqrt m)^{L}}{1-10\sqrt m}.
+\]
+The graph was first stated as drawn in the paper, without its
+identification with the check matrices of the library's planar code
+(\leanid{PlanarSpacetime.prob_logicalFailure_le}, failure measured by the
+crossing parity of the first column). The identification is now proved
+(resolved): for $L=m+1$ the data links of one round are the qubits of the
+hypergraph-product code $\mathrm{planarCode}\ m\ m$, the interior sites are its
+$Z$-checks, and for every set of links the sum over the layers of its parities
+at the site of a face is the $Z$-syndrome of its projection onto one round
+(\leanid{PlanarSpacetime.sum_marks_eq_syndrome}). The logical failure is
+stated on the library's code, as the projected residual lying outside the
+$X$-stabilizer space, and the distance is the $X$-distance $L$ of that code
+(\leanid{PlanarSpacetime.card_le_of_notMem_C_X}); the bound above holds for this
+event (\leanid{PlanarSpacetime.prob_logicalFailure_le_planarCode}). The
+decoder's hypotheses were first stated as relative closure in the spacetime
+graph. They are now also stated on the measured syndromes of the code
+(resolved): the value read for the $Z$-check $f$ in round $k$ is
+$(H_Z e_{\le k})_f+r_{k,f}$, the check applied to the data errors of the
+rounds up to $k$ plus the readout flip of round $k$, with a perfect round $T$
+(\leanid{PlanarSpacetime.record}); it is the running sum of the detector
+parities (\leanid{PlanarSpacetime.record_eq_sum_marks}), two fault histories
+give the same record if and only if their symmetric difference is relatively
+closed (\leanid{PlanarSpacetime.record_eq_iff}), and the bound above holds
+for every decoder returning a history of least cost with the measured record
+(\leanid{PlanarSpacetime.prob_logicalFailure_le_record}). The count of
+relative polygons is the crude one, as for the torus; the exponential rate is
+the same with and without boundary, as the paper says, and the prefactor
+differs (a local fix of constants).
+
+\section{Transversal CNOT (Section 6.3)}
+Section~6.3 states that the chain
+$E_{1,\rm before}+E_{2,\rm before}+E_{2,\rm after}$ ``has in effect been
+selected from a distribution in which the error probabilities are
+$(2p(1-p),2q(1-q))$ before the gate, and $(p,q)$ after the gate''. This is
+the exact rate of the sum of two independent faults. The formalization takes
+the faults of the two blocks to be local stochastic jointly, with rates
+$r_1$ and $r_2$; then the probability that a fixed set $S$ lies in
+$(F_1\cap B)+F_2$ is at most $\prod_{l\in S}([l\in B]\,r_1(l)+r_2(l))$, which
+is $2p$ rather than $2p(1-p)$ when both rates are $p$. Since
+$2p(1-p)\le 2p$ and the two agree to first order, the threshold condition is
+changed only by a constant. This is a local fix. The paper's statement that
+the failure probability of the decoder is monotone in the rates is not used:
+the counting bound is stated for local stochastic noise, whose rates may be
+raised freely, and a faulty gate is included by raising the rates of the
+joint distribution on its slice. The declarations concerned are
+\leanid{TransversalCNOT.isLocalStochastic_combine},
+\leanid{TransversalCNOT.isLocalStochastic_left},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_combine} and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_combine_double}.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,42 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The Bravyi--Haah subroutine: the noisy $T$ gate is taken in the form of eq.~(TE)}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\paragraph{Source.} Bravyi and Haah, \emph{Magic state distillation with low
+overhead}, arXiv:1209.2426v1, \S4. The subroutine applies $(\mathcal E\circ
+\mathcal T)^{\otimes n}$ to $|G\rangle$, where $\mathcal T$ is the $T$ gate and
+$\mathcal E(\eta) = (1-p)\eta + pZ\eta Z$ (eq.~TE); the paper realizes this
+noisy gate by teleportation with twirled noisy magic states (Fig.~Tgate), then
+applies the Clifford $U$ of Lemma~2, projects on the trivial syndrome and
+decodes, obtaining $\Pi_0\eta_2\Pi_0 = \sum_x p_{\mathrm{out}}(x)
+|\bar A_x\rangle\langle\bar A_x|$.
+
+\paragraph{Formalized.} For every triorthogonal matrix and every pattern of $T$
+and $T^\dagger$ gates, the identity above with $p_{\mathrm{out}}$ the sum over the
+coset $\mathcal G^\perp + xG_1$ of the independent weights
+(\leanid{TriorthogonalMatrix.bravyiHaah_subroutine},
+\leanid{bravyiHaah_subroutine_magicStateX}), and the sums of $p_{\mathrm{out}}$
+giving the acceptance probability, the per-output error and the total logical
+error.
+
+\paragraph{Scope restriction.} The noise enters as $\mathcal E^{\otimes n}$
+applied after $T^{\otimes n}$, expanded over error sets; the teleportation
+circuit of Fig.~Tgate is not composed with the statement. The source uses the
+same form (eq.~TE), so the restriction is one of packaging.
+
+\paragraph{Elimination plan.} Compose the one-qubit teleportation identity
+(\leanid{DistillationHilbert.teleport_ofZ}) with the decomposition of the
+twirled input (\leanid{Distillation.piKronecker_twirlT_eq_sum}) qubit by qubit,
+and show that the resulting map on $|G\rangle\langle G|$ is
+$(\mathcal E\circ\mathcal T)^{\otimes n}$.
+
+\end{document}

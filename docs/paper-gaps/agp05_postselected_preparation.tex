@@ -1,0 +1,583 @@
+\documentclass{article}
+
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Postselected preparations in the threshold tower}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\noindent\textbf{Verdict: scope restriction (selection semantics).} The postselected
+preparation properties, repeat until success, the malignant-set count with postselection and the
+threshold theorem for level reductions with that count are proved. No level reduction of the
+fragment tower with rejecting preparations is constructed, because fragments have no classically
+controlled operations. The tower with selection at every level is constructed as a family of
+noisy models with repeat-until-success attempts at every level, and its level reductions and the
+threshold theorem for $[[17,1,5]]$ are proved for it (\path{FTQCLean/FT/Tower/D5/Threshold.lean}),
+under deterministic acceptance.
+
+\noindent\textbf{The restriction against the sources.} Selection at every level is what the sources
+do: AGP verify the level-$k$ ancillas with level-$(k-1)$ gadgets and outcomes decoded through the
+levels below, at every level (\S8.3, the acceptance probability $P^{(k)}_{\rm accept}$), and
+Gottesman's Section~14.5.2 analysis of one exRec is applied at every level of the concatenated
+scheme. The models differ from the sources in four precise points. (a) Each selected site has a
+bounded number $m+1$ of ordered attempts, the first accepted one used, the last one if all are
+rejected, and the exhaustion of all attempts counted as malignant; this is Gottesman's form in
+Section~14.5.2, while AGP assume unboundedly many parallel attempts ``so that a verified ancilla
+is always available'', bound the failure probability conditioned on acceptance by Bayes' rule
+(\S8.3, with independence of the ancillas), and ignore rejection in their proof of the threshold
+(\S10). (b) Acceptance is a function of the record of the attempt; this holds for the parity
+verifications of AGP and of Gottesman, Section~13.1, for Pauli faults. (c) Discarded attempts act
+on fresh qubits and on nothing else, and the used attempt is read on the qubits of attempt $0$,
+the classically controlled routing that the sources leave implicit. (d) Two properties of the
+gadgets, checked for $[[17,1,5]]$: the selected locations of error correction act on ancillas only
+and come first, and error correction acts on every data qubit of its block; both hold for the
+Steane error correction of the sources.
+
+\section{The sources}
+
+Aliferis, Gottesman and Preskill (quant-ph/0504218v3, \S7) verify encoded ancillas by checking
+them against verifier blocks and reject on a nontrivial syndrome or logical outcome; they assume
+``that many encoding and verification circuits are executed in parallel, so that a verified
+ancilla is always available''. In \S8.3 they bound the failure probability of an exRec
+conditioned on the acceptance of its ancillas by Bayes' rule, $\varepsilon_7 =
+P_{\rm accept}^{-8}\varepsilon_{7,\rm joint}$ with $P_{\rm accept}\ge 1-C\varepsilon$, treating
+the ancillas as independent.
+
+Gottesman (\emph{Surviving as a Quantum Computer in a Classical World}, Section 14.5.2) makes the
+model explicit: a postselected preparation is a sequence of ordered attempts inside its exRec; the
+first accepted attempt is used, and the last one if all are rejected. With $t+1$ attempts, an
+exRec with at most $t$ faults has a fault-free, hence accepted, attempt. For the count, a fault
+path is malignant for the exRec only if it is malignant for the simplified exRec using some
+attempt $j$ and contains a fault in each earlier attempt, which gives eq.~(14.33),
+$P/(1-Q)$ per postselected ancilla.
+
+\section{Model chosen}
+
+We follow Gottesman's form (b) of the task: repeat until success with a bounded number $m+1\ge
+t+1$ of attempts, the exhaustion of all attempts counted as a malignant event. So the simulation
+never rejects and the outcome distribution is compared with the ideal one without conditioning.
+The constant is
+\[
+  c(p) = \binom{a}{t+1}(1-bp)^{-r} + r\,b^{m+1},
+\]
+for simplified exRecs of at most $a$ locations, attempts of at most $b$ locations, and $r$
+postselected preparations per exRec. The factor $(1-bp)^{-r}$ is Gottesman's division by $1-Q$
+for each ancilla and AGP's $P_{\rm accept}^{-r}$; the second term is the exhaustion of $m+1$
+attempts, which AGP avoid by an unbounded number of parallel attempts. AGP's independence of the
+ancillas is not used: the bound holds for adversarial local stochastic noise, since the
+malignant family is a family of sets of locations with disjoint witnesses
+(\leanid{LevelReduction}).
+
+The conditional form (a), an outcome distribution conditioned on an acceptance flag that the
+ideal circuit always raises, follows from any unconditional bound $\varepsilon<1$: acceptance has
+probability at least $1-\varepsilon$ and the conditional distance is at most
+$\varepsilon/(1-\varepsilon)$. Conditioning on the acceptance of \emph{every} physical
+preparation of a high level is not useful: that probability tends to $0$ with the size of the
+circuit.
+
+\section{What is proved}
+
+\begin{itemize}
+\item \path{FTQCLean/FT/Tower/Post/Prep.lean}: postselected PPP and PCP
+  (\leanid{PauliFrame.PrepGadget.IsPPPPost}, \leanid{IsPCPPost}); the gadget of $m+1$ attempts with
+  selection (\leanid{PrepGadget.attempts}) satisfies the unconditional PPP and PCP for $t\le m$
+  when a fault-free attempt is accepted (\leanid{isPPP_attempts}, \leanid{isPCP_attempts}); Steane
+  error correction with such ancillas is fault tolerant (\leanid{steaneEC_attempts_isFTEC}).
+\item \path{FTQCLean/FT/Tower/Post/Attempts.lean}: the malignant family
+  (\leanid{postFamily}), its witnesses and its enumerator, eq.~(14.33) with the exhaustion term.
+\item \path{FTQCLean/FT/Tower/Post/Threshold.lean}: level reduction and the threshold theorem for
+  a tower of abstract noisy circuits whose level reductions have malignant sets in these
+  families (\leanid{toleratesRate_of_postFamily}); the case $r=0$ is the crude count
+  $\binom{a}{t+1}$ (\leanid{levelReduces_choose_of_postFamily}); the conditional form
+  (\leanid{totalVariationDistance_condAccept_le_div}).
+\item \path{FTQCLean/FT/Tower/Post/Certificate.lean}: certificates with postselected preparations
+  (\leanid{Gadgets.CertificateP}); the existing certificate and threshold theorem are the case in
+  which every branch with at most $t$ faults is accepted.
+\item \path{FTQCLean/FT/Tower/Post/Verified.lean}: verification with rejection for one component
+  and for both components of a verified $|\bar0\rangle$; $k\ge t$ verifiers of each kind need no
+  condition on the encoders; one verifier needs a coincidence condition. These statements are
+  about the classical components; they are not connected to fragments.
+\item \path{FTQCLean/FT/Tower/FrameReduction.lean} (\leanid{hframe_of_isFTPost}) and \path{Post/Select.lean}: one level of
+  encoding with repeat-until-success preparations (next section).
+\end{itemize}
+
+\section{Deviation: selection semantics}
+
+The tower's fragments (\leanid{FTQCLean.Tower.Frag}) are fixed, non-adaptive circuits of
+preparations, Clifford gates and measurements. Selecting the first accepted attempt moves the
+selected block into the rest of the exRec according to measurement outcomes, a classically
+controlled operation that fragments do not have.
+
+\paragraph{One level with selection (done).} \path{FTQCLean/FT/Tower/Post/Select.lean} adds the
+selection on top of fragments, without changing them. \leanid{Gadgets.selModel} is the compiled
+circuit \leanid{G.compile C} with $m$ spare attempts of the preparation fragment at every
+preparation location of $C$; a realization is a Pauli fault on all locations, and its outcome
+distribution is that of \leanid{G.compile C} with the \emph{effective fault}: the faults of the
+used attempt (the first accepted, or the last) on the preparation fragment, the given faults
+elsewhere. Two modelling assumptions are made and marked as scope restrictions:
+\begin{enumerate}
+\item \emph{deterministic acceptance}: the rule reads the flip of the record of an attempt, as in
+  \leanid{CertificateP}; this holds when the verification detectors are parities vanishing on
+  the ideal records;
+\item the discarded attempts do not act on the rest of the circuit, and the used attempt is
+  relabelled onto the qubits of attempt $0$ (the attempts are copies of one fragment on disjoint
+  fresh qubits).
+\end{enumerate}
+With these, \leanid{CertificateP.levelReduces_selModel} proves level reduction of
+\leanid{selModel} to \leanid{pauliModel C} for a postselected certificate, $t\le m$, and
+preparation fragments with at least $t+1$ locations: the rate $q$ becomes
+$\binom{A+m\,b}{t+1}q^{t+1}$, where $A$ is \leanid{exRecBound} and $b$ is \leanid{gateBound}, the
+size of the largest gate fragment. The proof uses the truncated exRecs of a \emph{projected path}
+(each slot of a preparation fragment carries the faulty locations of all attempts at that slot,
+and all slots when every attempt is faulty), the frame argument with PPP and PCP only on accepted
+branches (\leanid{hframe_of_isFTPost}, a restatement of \leanid{hframe_of_isFT} with the
+postselected properties), and witnesses lifted back to the attempts. A used attempt that is
+rejected forces every attempt to be faulty, hence a bad truncated exRec.
+
+\paragraph{Constant.} The malignant sets are all sets of $t+1$ locations of the exRec together
+with all spare attempts (the crude count of eq.~(14.54) with the attempts included). The finer
+constant $\binom{a}{t+1}(1-bp)^{-r}+r\,b^{m+1}$ of \path{Post/Threshold.lean}, whose malignant
+sets use only the attempts up to the used one, is not obtained for the compiled circuit: the bad
+locations of a level reduction are a function of the fault path, while the used attempt is a
+function of the fault.
+
+\paragraph{Open.}
+\begin{enumerate}
+\item A tower with selection at every level: \leanid{Gadgets.compile} must act on circuits with
+  selection (the spare attempts of level $k$ are compiled at level $k+1$, and the acceptance at
+  level $k$ is read from decoded records). The one-level theorem reduces to \leanid{pauliModel C}
+  of an ordinary circuit, so it does not iterate; it cannot be used as a black box either (see
+  \emph{Iteration} below).
+\item The finer constant above.
+\end{enumerate}
+
+\section{Instance}
+
+For the $[[17,1,5]]$ color code at $t=2$ the script \path{tools/d5_design/post_design.py} finds
+that the postselected tree $A, X, Z(X)$ (four blocks, 68 qubits) satisfies the postselected PPP and
+PCP on all accepted fault sets of size at most two, about $62{,}000$ sets per encoder choice,
+compared with about $3.4$ million sums for the unconditional check.
+
+\paragraph{Preparations (done).} \path{tools/d5_design/post_lean.py} writes the fragment of the
+tree (seed $0$, 306 instructions) and its Hadamard dual, the 26 detectors of the verification,
+and the tables of the corrections of weight at most two
+(\path{FTQCLean/FT/Tower/D5/PostData.lean}). The fragments are \leanid{D5.zeroFrag} and
+\leanid{D5.plusFrag}; a branch is accepted when every detector is trivial
+(\leanid{D5.accRule}). \leanid{D5.zero_faultSetsPost} and \leanid{D5.plus_faultSetsPost} prove,
+by kernel evaluation, that every accepted set of at most two faulty locations leaves a residual
+error that passes the filter of its size and decodes with two errors to the stabilizer space of
+$|\bar0\rangle$, resp.\ $|\bar+\rangle$: the postselected PPP and PCP for $t=2$. The signature of
+a fault is the pair of its detector values and its residual error; it is additive, and a set is
+accepted exactly when the detector part of its signature vanishes, so only the accepted single
+faults (52) and the pairs of distinct single-fault signatures with equal detector values (1,538)
+are tested (\leanid{Frag.faultSetsPost_of_check2}, \leanid{Post.postCheck2_sound}). The
+signatures come from one backward sweep of each fragment (3,468, of which 963 are distinct). The
+kernel times are about 23\,s for each sweep with its sort, 6\,s for each pair check and 14\,s for
+each of three table checks. The verifier filters and the coincidence condition of
+\path{Post/Verified.lean} are not used: the conclusion is checked on the fragments directly.
+
+\paragraph{Certificate (scope restriction).} \leanid{CSS.certificatePW} builds a postselected
+certificate \leanid{CertificateP t} from the wide checks \leanid{CSS.ChecksCoreW}, the distance,
+the decoders, fault tolerance of error correction and the postselected preparation conditions.
+\path{FTQCLean/FT/Tower/D5/Certificate.lean} supplies the preparations, the acceptance rule, the
+distance and the decoder for $[[17,1,5]]$, and gives \leanid{D5.certificateP} and the one-level
+theorem \leanid{D5.levelReduces} with the constant $\binom{A+m\,b}{3}$. Two hypotheses remain:
+\begin{enumerate}
+\item the wide checks \leanid{CSS.ChecksCoreW} of the data (well-formedness, the rules through
+  syndromes and the tableau certificates of all fragments, including the two preparations of 68
+  qubits);
+\item fault tolerance of the error-correction fragment for two errors. No error-correction
+  fragment is written down; it is a parameter of the data. Steane error correction with verified
+  ancillas uses the preparations above, but its fragment does not select an accepted attempt, so
+  its fault tolerance at $t=2$ is not a consequence of the postselected preparation conditions
+  without the selection layer; an unconditional check of error correction is not attempted.
+\end{enumerate}
+Because the error-correction fragment is a parameter, the constant is not a number: $b$ is at
+least 306 (the preparation fragments) and $A$ depends on the error-correction fragment.
+Elimination: write the error-correction fragment and its rule, run the wide tableau checks, and
+prove its fault tolerance (by a fault-set check or by simulation of Steane error correction).
+
+\paragraph{Postselected error correction.} The second hypothesis is not expected to hold for any
+error-correction fragment with verified ancillas: a fragment does not branch, and on a rejected
+branch one fault in an ancilla may leave an error of high weight on the block. The formalization
+therefore also has a postselected form of error correction.
+\leanid{Gadgets.IsFTPostE} asks for ECRP and ECCP only on the branches whose verified ancillas
+(the locations \leanid{ecSel} of the error-correction fragment) are accepted by a rule
+\leanid{ecAcc} with \leanid{ecAcc_zero}, and \leanid{Gadgets.hframe_of_isFTPostE} needs these
+branches accepted only at the error corrections followed by a good location
+(\path{FTQCLean/FT/Tower/Post/FrameEC.lean}). The selection model \leanid{Gadgets.selModelE}
+repeats the verified ancillas of error correction as well as the preparations, and
+\leanid{CertificatePE.levelReduces_selModelE} proves one level of level reduction with the
+constant $\binom{(m+1)A}{t+1}$ (\path{FTQCLean/FT/Tower/Post/SelectEC.lean}); an exhausted site is
+charged to one location, the next location on the block of the error correction, which is bad.
+The scope restrictions of the selection semantics above apply unchanged. For $[[17,1,5]]$,
+\leanid{D5.certificatePE} and \leanid{D5.levelReducesE} (\path{FTQCLean/FT/Tower/D5/CertificateE.lean})
+replace the second hypothesis by its postselected form.
+
+\paragraph{The error-correction fragment.} The fragment \leanid{D5.ecFrag}
+(\path{FTQCLean/FT/Tower/D5/ECFrag.lean}) is Steane error correction with verified ancillas:
+the two verified preparations, then, for each of the $17$ data qubits, a \textsc{cnot} from the
+$|\bar 0\rangle$ ancilla to the data qubit, an $X$ measurement of that ancilla qubit, a
+\textsc{cnot} from the data qubit to the $|\bar +\rangle$ ancilla and a $Z$ measurement; the
+correction decodes the face syndromes of the two strings of outcomes. Its selected locations are
+those of the two preparations, and a branch is accepted when both verifications pass. Every
+accepted branch with at most two faults has the output of a branch of Steane error correction
+whose ancillas are accepted branches of the verified preparations, with at most as many faults
+(\leanid{D5.out_simFaults}, \leanid{D5.count_simFaults_le}); the preparations satisfy the
+postselected conditions at $t = 2$ by the kernel checks above, so Gottesman's Theorem~12.5 gives
+the postselected fault tolerance of error correction (\leanid{D5.ec_isFTEC},
+\path{FTQCLean/FT/Tower/D5/ECFT.lean}). Hence $A = 2737$ (\leanid{D5.exRecBound_ecFrag}), and with
+three attempts one level maps the rate $q$ to $\binom{8211}{3} q^3 = 92231275465\, q^3$, which is
+below $q$ for $0 < q \le 1/350000$ (\leanid{D5.levelReducesEC_three},
+\leanid{D5.oneLevelRate_lt}, \path{FTQCLean/FT/Tower/D5/CertificateEC.lean}).
+
+\paragraph{The wide checks.} \leanid{D5.levelReducesEC} takes the wide checks
+\leanid{CSS.ChecksCoreW} of the data with this fragment as a hypothesis: well-formedness of the
+three fragments, the rules read through syndromes, and the wide tableau checks of the gate
+fragments and of error correction on $153$ qubits. They are finite statements and are decided by
+kernel computation (\leanid{D5.core}, \path{FTQCLean/FT/Tower/D5/Core.lean}), so one level holds
+with no hypothesis on the gadgets (\leanid{D5.levelReduces_three},
+\leanid{D5.levelReduces_three_lt}). The scope restrictions of the selection semantics above
+(deterministic acceptance, one level) remain.
+
+\paragraph{Iteration (the obstruction, and the models that avoid it).} The design of the tower with selection at
+every level is the module docstring of \path{FTQCLean/FT/Tower/Post/SelTower.lean}: the level
+$k$ locations are the rectangles, with spare attempts at their selected slots, of all level $k-1$
+locations including the spare attempts, and the used attempt of a level-$j$ site is the first
+whose record, decoded through the levels below $j$, is accepted. The intended theorem is
+$\mathrm{LevelReduces}\,(M_{k+1}, M_k, q, \binom{(m+1)A}{t+1} q^{t+1})$ for every $k$; with it the
+abstract tower theorem gives $|C_0|\,q_0 (p/q_0)^{(t+1)^k}$. This constant is not proved; the
+rate $\binom{(m+1)^2A}{t+1}q^{t+1}$, uniform in $k$, is (\leanid{Gadgets.card_selCopyExRec_le_sq}
+and the paragraphs below). The one-level
+theorem does not give it as a black box: its simulating fault $F_0$ lives on an ordinary circuit,
+and a preparation at which $F_0$ is rejected can be produced in $M_k$ only by rejected faults on
+all $m+1$ attempts. Smallest case: one preparation, $m+1=3$ attempts, and noise whose simulating
+fault is rejected there with probability $q'$; the three attempt locations then fail together
+with probability $q'$, while local stochastic noise of rate $r$ allows at most $r^3$, so
+$r\ge q'^{1/3}$ and the exponent $t+1$ is lost. The reduction must simulate every attempt,
+including the discarded ones (which are not part of the compiled circuit), from its own
+rectangles, and must identify the acceptance of a decoded record with the acceptance of the
+simulated fault; the frame theorem of the certificate interface
+(\leanid{Gadgets.hframe_of_isFTPostE}) is a statement about the whole compiled circuit only.
+
+The first two ingredients are now proved for the attempts of preparations
+(\path{FTQCLean/FT/Tower/Post/AttemptFrame.lean}). The frame theorem holds for every well-formed
+circuit, so for the preparation fragment of kind $k$ taken as a circuit of its own (it is well
+formed: \leanid{Gadgets.IsWellFormed.wellFormed_gate}) and compiled with its own spare attempts.
+(a) Every attempt, used or discarded, is simulated from its own rectangles
+(\leanid{CertificatePE.frame_attempt}): for its faults $F$ there are a fault $F_0$ of the attempt,
+zero outside its bad truncated exRecs and arbitrary on them, and an input error $v$ of $Z$ type
+with $\mathrm{dec}(s_1+\mathrm{flip}\,F)=\mathrm{dec}(s_1)+\mathrm{flip}_v(F_0)$ for every record
+$s_1$ of the fault-free compiled attempt. (b) Let the verification read a rule $a_{\rm rec}$ on
+records with $a_{\rm rec}(s+f)=a_k(f)$ for every fault-free record $s$ of the fragment (parities
+vanishing on the fault-free records, Gottesman Section 13.1). Since the decoder sends fault-free
+records to fault-free records (noiseless simulation) and an input error of $Z$ type does not change
+the ideal record law, $a_{\rm rec}$ of the decoded record equals $a_k(\mathrm{flip}_0(F_0))$, the
+acceptance of the simulated fault, on every fault-free record
+(\leanid{CertificatePE.accRec_decode_attempt}); a good attempt is accepted after decoding
+(\leanid{CertificatePE.accRec_decode_attempt_of_good}), and the first attempt accepted after
+decoding is the first whose simulated fault is accepted
+(\leanid{CertificatePE.select_decode_attempts}). This is (b) up to the freedom at faulty
+locations: $F_0$ is unconstrained on the bad locations, and the identity holds for that $F_0$.
+
+\emph{Error-correction sites (done over an extension of the interface).} The attempts of the
+verified ancillas inside error correction are the selected locations of the error-correction
+fragment. The certificate interface does not make them a well-formed fragment of their own and
+states their rule on faults rather than on records. The extension
+\leanid{Gadgets.ECSelRec} (\path{FTQCLean/FT/Tower/Post/AttemptFrameEC.lean}) carries these two
+data: the selected locations in time order (\leanid{Frag.restrict}) are well formed, and the
+rule on faults is a rule on their record flip, for faults on the qubits of their locations. A
+fragment whose selected locations all come before the others, and which is well formed on the
+qubits they touch, gives the first datum (\leanid{Frag.restrict_wellFormed}). Over it, (a) and
+(b) hold for the error-correction attempts (\leanid{CertificatePE.frame_ecAttempt},
+\leanid{CertificatePE.accRec_decode_ecAttempt},
+\leanid{CertificatePE.accRec_decode_ecAttempt_of_good}), from the statement for any well-formed
+circuit and any rule on flips (\leanid{CertificatePE.accRec_decode_of_wellFormed}). For
+$[[17,1,5]]$ the extension is \leanid{D5.ecSelRec} (\path{FTQCLean/FT/Tower/D5/ECSelAttempt.lean}):
+the two verified preparations come before the Steane columns and act on the ancillas only, and
+the acceptance is the verification rule on the flips of the two preparations, each read by
+itself since they act on disjoint qubits. Hypothesis kept in (b), for both kinds of sites: the
+rule on records reads parities that vanish on the fault-free records ($a_{\rm rec}(s+f)=a(f)$);
+it is the form of verification in Gottesman, Section 13.1, and is discharged for $[[17,1,5]]$
+below (\emph{The base identity for $[[17,1,5]]$}).
+
+\emph{Level-$k$ model.} \path{FTQCLean/FT/Tower/Post/SelLevel.lean} defines the level-$k$
+model with the attempts placed in the compiled circuit itself: a location is a location of the
+$k$-fold compiled circuit together with one attempt index per level, nonzero only below a
+selected site; the effective fault is obtained level by level by placing each fault on the
+first accepted attempt; acceptance at depth $j$ is the record rule on the record decoded
+through $j$ levels, required for every fault-free record (scope restriction: deterministic
+acceptance). At level $1$ this model and the one-level selection model reduce to each other at
+every rate.
+
+\emph{Attempts as blocks on fresh qubits.} A sub-fragment whose locations act on qubits that no
+earlier location outside it touches, and which is a prefix of the operations on them, is a block
+on fresh qubits. For such a block a record of nonzero ideal probability restricts to a record of
+nonzero ideal probability of the standalone block (the branch operator factors through the
+block, which acts on $|0\cdots0\rangle$; \path{FTQCLean/FT/Tower/Post/RecordMarginal.lean}), the
+flip of the record restricts to the flip of the standalone block, with other locations
+interleaved in time (\path{Post/BlockLocality.lean}), and so does the decoded record
+(\path{Post/DecodeLocality.lean}). Encoding a block gives a block of the encoded circuit
+(\path{Post/BlockCompile.lean}), so these facts hold through any number of levels. The gate
+fragment of a preparation of a well-formed circuit is such a block (\path{Post/AttemptBlock.lean}).
+The selected locations of an error correction are one when they act on its ancillas only and come
+before its other locations (\path{Post/AttemptBlockEC.lean}; scope restriction: ancilla-only
+verified preparation, a hypothesis absent from the interface of the certificate and satisfied by
+the verified ancillas of AGP \S7). Hence acceptance in place at depth $d+1$ is the acceptance of
+the standalone attempt encoded $d+1$ times, and, when that acceptance is deterministic (a function
+$a$ of the record flip on the fault-free records), it is $a$ applied to the flip of the restricted
+faults (\path{Post/SelLevelSite.lean}).
+
+\emph{Acceptance at every depth (done).} \path{FTQCLean/FT/Tower/Post/SelLevelAcc.lean}. For
+a well-formed circuit $X$ and any Pauli fault $F$ of $X$ encoded $n$ times, on the qubits of its
+locations, there is a fault $F_0$ of $X$ with $\mathrm{dec}_n(s+\mathrm{flip}\,F)=
+\mathrm{dec}_n(s)+\mathrm{flip}\,F_0$ for every fault-free record $s$
+(\leanid{Gadgets.CertificatePE.decN_add_flip}). At one level this is the record identity of the
+frame simulation, which holds for every fault; only the confinement of $F_0$ to the bad locations
+needs the acceptance conditions. Fault-free records decode to fault-free records, so the identity
+iterates. Let the record rules read parities vanishing on the fault-free records: at a
+preparation $a_{\rm rec}(s+f)=a_k(f)$, and at the verified ancillas the rule on $s$ shifted by
+the flip of faults $\varphi$ is $\mathrm{ecAcc}(\varphi)$ (this follows from
+\leanid{Gadgets.ECSelRec} and $a_{\rm rec}(s+f)=\mathrm{accFlip}(f)$,
+\leanid{Gadgets.ecAccRec_add_flip}). Then for every effective fault $X$ at depth $d+1$ there is
+one simulated fault $F_0$ on the encoded circuit such that at every site the attempt is accepted
+at depth $d+1$ exactly when the physical attempt with $F_0$ is accepted
+(\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}). The only hypothesis is the one on the
+record rules at the base level; the identification uses the simulation of the whole circuit and
+needs no restriction of the model of the attempt circuit. The level $0$ model is the ordinary
+circuit (\leanid{Gadgets.selLevelZeroEquiv}), so the step from level $1$ to level $0$ is the
+one-level theorem (\leanid{Gadgets.CertificatePE.levelReduces_selLevel_one_zero}). For
+$[[17,1,5]]$ the verified ancillas act on ancillas only and come first
+(\leanid{D5.ecSel_anc}, \leanid{D5.ecSel_first}), and the rule of the verified ancillas follows
+from the identity for $\mathrm{accFlip}$ (\leanid{D5.ecAccRec_add_flip}).
+
+\emph{Not proved.} The reductions from level $k+1$ to level $k\ge1$. The simulated fault $F_0$
+above is not confined to the bad locations. The frame simulation of the whole circuit,
+restricted to an attempt, is not the simulation of the standalone attempt: on the output qubits
+of an attempt the correction of the simulation depends on whether the next location, outside the
+attempt, is good, and the truncated extended rectangles of the attempt are truncated by later bad
+locations outside it. A reduction can take the simulation of the whole circuit on the used
+attempts and the standalone simulations on the discarded ones (the acceptance of either is read
+from the same decoded record, by the identity above and the locality of decoding), but it must
+then bound a bad set that depends on the fault path only, while the used attempts depend on the
+fault. For this the extended rectangle of a selected site is to contain all $m+1$ attempts, as in
+the one-level model.
+
+\emph{Frame covariance with another bad set (done).} The proof of the frame theorem
+(\leanid{Gadgets.hframe_of_isFTPostE}) uses the truncation of the bad set only through one
+property of the good locations: the faults of the leading error corrections, of the gate
+fragment, and of the trailing error corrections followed by a good location, number at most $t$.
+\path{FTQCLean/FT/Tower/Post/FrameBad.lean} states the theorem for every bad set with this
+property (\leanid{Gadgets.CountGood}, \leanid{Gadgets.hframe_of_isFTPostE_bad}); the bad truncated
+exRecs have it (\leanid{Gadgets.countGood_truncBad}). This is the form needed when the bad set is
+the projection of a truncation computed on the locations of all attempts: truncation is not
+monotone, so the truncation of the projected fault path is not comparable with the projection of
+the truncation.
+
+\emph{The base identity for $[[17,1,5]]$ (done).} The parities read by the verifications of
+\leanid{D5.zeroFrag} and \leanid{D5.plusFrag} are detectors: products of elements of the
+stabilizer tableau run of the fragment from its fresh input with Pauli part $1$
+(\leanid{D5.detOK_zero}, \leanid{D5.detOK_plus}, one kernel decision per fragment). A record of
+nonzero ideal law is detector-consistent, so they vanish on it
+(\leanid{D5.detVal_eq_zero_of_recLaw_ne_zero_zero}), and by linearity
+$a_{\rm rec}(s+f)=a_k(f)$ with $a_{\rm rec}=a_k$ (\leanid{D5.acc_add_of_recLaw_ne_zero}). The two
+verified preparations are blocks on fresh qubits of the verified ancillas (\leanid{D5.zeroBlock},
+\leanid{D5.plusBlock}), so the same holds for the rule of the verified ancillas
+(\leanid{D5.ecAccFlip_add_of_recLaw_ne_zero}). Hence \leanid{D5.exists_siteAcc_succ_iff} holds
+without hypotheses on the record rules, and \leanid{D5.levelReduces_selLevel_one_zero} is the step
+from level $1$ to level $0$ of the level-$k$ model with these rules, at rate
+$92231275465\,q^3$.
+
+\emph{The compatible-copy truncation and the step from the simulation (done).}
+\path{FTQCLean/FT/Tower/Post/SelLevelCount.lean} defines the extended rectangle of a copy $(y,a)$
+of the level-$k$ model inside the level-$(k+1)$ model (\leanid{Gadgets.selCopyExRec}): the copies
+$(w,b)$ with $w$ in the extended rectangle of $y$ whose attempt indices agree with $a$ at every
+level where the two locations lie below common \emph{selected} slots
+(\leanid{Gadgets.SelCompat}). Agreement below every common site would be too strong: an
+unselected location of an error correction carries the index $0$ and a selected one of the same
+site the used attempt, so the used faults would not lie in the extended rectangle of the used
+copy. The bad set is the truncation of the fault path along these rectangles in the order of the
+circuit (\leanid{Gadgets.selCopyBad}); it is a function of the fault path only, empty on the
+empty path (\leanid{Gadgets.selCopyBad_empty}), every bad copy has $t+1$ faults of its rectangle,
+disjoint from those of the other bad copies (\leanid{Gadgets.exists_disjoint_witness_selCopyBad}),
+and each rectangle has at most $(m+1)^{k+1}A$ locations, $A$ the bound of
+\leanid{Gadgets.exRecBound} (\leanid{Gadgets.card_selCopyExRec_le}). If every realization of the
+level-$(k+1)$ model under a fault path $\Phi$ is matched, in outcome, by a realization of the
+level-$k$ model under the bad set of $\Phi$ (\leanid{Gadgets.SimSelBad}), then
+(\leanid{Gadgets.levelReduces_selLevel_succ_of_simSel})
+\[
+  \mathrm{LevelReduces}\bigl(\mathrm{sel}_{k+1},\ \mathrm{sel}_k,\ q,\
+  \tbinom{(m+1)^{k+1}A}{t+1}\,q^{t+1}\bigr).
+\]
+The constant depends on $k$; it is the honest bound without a structural property of the gadgets.
+
+\emph{Parts of the simulation (done).} The effective fault is the fault of the used copy
+(\leanid{Gadgets.effT_eq_usedCopy}), and the locations whose used copy is bad satisfy the count
+\leanid{Gadgets.CountGood} for any fault whose faulty locations come from used copies in the
+fault path (\leanid{Gadgets.countGood_usedBad}). Its hypothesis that a location preceding $L$ on
+a qubit lies below the selected slots of $L$ (\leanid{Gadgets.SelBelow}) is derived from the
+gadgets (\path{FTQCLean/FT/Tower/Post/SelLevelPrev.lean}, \leanid{Gadgets.selBelow_of_prev},
+\leanid{Gadgets.countGood_usedBad_of_wellFormed}): preparations and verified ancillas are blocks
+on fresh qubits encoded any number of times, so the predecessor of a location of such a block
+lies in the same block; this uses only the scope restriction that selected error-correction
+locations act on ancillas and come first, which holds for $[[17,1,5]]$
+(\leanid{D5.ecSel_anc}, \leanid{D5.ecSel_first}). The level-$(k+1)$ model over $X$ is the
+level-$1$ model over $X$ encoded $k$ times, with the fault placed on the used outer copies
+(\path{FTQCLean/FT/Tower/Post/SelLevelPlace.lean}: \leanid{Gadgets.placeK},
+\leanid{Gadgets.out_effT_placeK}, \leanid{Gadgets.exists_selLevelOne_real_of_succ}). At a site
+of the innermost level whose owner has a used copy that is not bad, the used attempt is accepted
+(\path{FTQCLean/FT/Tower/Post/SelLevelGoodAcc.lean}: \leanid{Gadgets.mem_usedBad_of_siteEx},
+\leanid{Gadgets.slotAcc_used_of_notMem_usedBad}, \leanid{Gadgets.ecSlotAcc_used_of_nextGood}),
+which are the hypotheses \texttt{hacc} and \texttt{hEC} of
+\leanid{Gadgets.hframe_of_isFTPostE_bad} for the placed fault.
+
+\emph{Done.} Both lemmas below are formalized. The selection consistency (L2) by the induction
+described below (\path{FTQCLean/FT/Tower/Post/SelLevelSim.lean}:
+\leanid{Gadgets.CertificatePE.innerSim}; \path{FTQCLean/FT/Tower/Post/SelLevelSimBad.lean}:
+\leanid{Gadgets.CertificatePE.simSelBad}, \leanid{Gadgets.CertificatePE.levelReduces_selLevel_succ},
+rate $\binom{(m+1)^{k+1}A}{t+1}q^{t+1}$); the uniform size bound (L1) in
+\path{FTQCLean/FT/Tower/Post/SelLevelExRecSize.lean} (\leanid{Gadgets.card_selCopyExRec_le_sq}),
+giving the rate $\binom{(m+1)^2A}{t+1}q^{t+1}$ for every $k$
+(\leanid{Gadgets.CertificatePE.levelReduces_selLevel_succ_uniform},
+\path{FTQCLean/FT/Tower/Post/SelLevelUniform.lean}). For $[[17,1,5]]$
+(\path{FTQCLean/FT/Tower/D5/SelLevelTower.lean}): \leanid{D5.levelReduces_selLevel_succ}, rate
+$\binom{3^{k+1}\cdot2737}{3}q^3$, and \leanid{D5.levelReduces_selLevel_succ_uniform}, rate
+$\binom{24633}{3}q^3=2490851156556\,q^3$ at every level. (L1) is load-bearing for the threshold,
+not an improvement of the constant: in a tower the reduction from the physical level $l$ to
+$l-1$ uses the constant of $k=l-1$, so with the level-dependent rate the largest constant
+$\binom{(m+1)^lA}{t+1}$ acts on the physical rate $p$ itself, and for every $p>0$ the first step
+exceeds $1$ once $l\gtrsim\log_{m+1}(1/p)$; no threshold follows from those rates (the order is
+opposite to the recursion of \path{FTQCLean/FT/Threshold/LevelDependent.lean}, where growing
+constants act on rates already reduced). With (L1) the unconditional threshold theorem for
+$[[17,1,5]]$ with three attempts holds (\path{FTQCLean/FT/Tower/D5/Threshold.lean}): the
+threshold $q_0=2490851156556^{-1/2}>1/1580000$ (\leanid{D5.one_div_lt_thresholdRate_sel}), the
+accuracy $|C|\,p\,(2490851156556\,p^2)^{\sum_{j<l}3^j}=|C|\,q_0(p/q_0)^{3^l}$ of the level $l$
+(\leanid{D5.tvDist_selLevel_le}, \leanid{D5.tvDist_selLevel_le_thresholdRate}) and
+\leanid{D5.toleratesRate_selLevel} for $0\le p\le1/1580000$, for every well-formed circuit $C$,
+with no hypothesis beyond the scope restrictions of this note (selection at every level,
+deterministic acceptance, ancilla-only verified preparation, error correction covering its
+block).
+
+(L2) The selection consistency, the remaining part of \leanid{Gadgets.SimSelBad}. It is true as
+posed, under a postselected certificate whose rules satisfy the record identities of
+\leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}; without them it fails, since the target
+does not mention the certificate. The level-$k$ realization cannot be taken zero off the used
+copies: an attempt rejected at level $k+1$ that is good everywhere simulates to the zero fault,
+which is accepted, so a rejected attempt contains a bad copy; a zero fault there would make the
+level-$k$ model accept it and select an earlier attempt. Nor is it to be chosen freely at a bad
+site: no independence of the selected attempt holds, since an accepted attempt with a bad copy
+may simulate to a nonzero logical fault while an accepted good one simulates to zero. The
+construction is the simulated fault of \emph{every} copy: for a copy $(z,a)$, the correction
+fault at $z$ of the frame simulation of the innermost level, in the realization where the copy
+$a$ is placed at $z$. Three lemmas then give (L2).
+(i) Locality: this fault depends only on the faults of the copies $(w,a')$ with $w$ before $z$ or
+equal, compatible with $a$; by \leanid{Gadgets.selBelow_of_prev}, the predecessors of a location
+inside an attempt lie in the same attempt.
+(ii) Confinement (done): it vanishes off \leanid{Gadgets.selCopyBad}. In every placement of
+copies whose indices agree below common selected sites (\leanid{Gadgets.IsCopyAssign}), the owner
+of an exhausted innermost site has a bad copy (\leanid{Gadgets.mem_selCopyBad_of_siteEx},
+\path{FTQCLean/FT/Tower/Post/SelLevelCopyBad.lean}); with
+\leanid{Gadgets.hframe_of_isFTPostE_bad} this confines the simulated fault of the placement.
+(iii) Agreement of acceptance (done): an attempt whose decoded record is a frame shift
+$\mathrm{flipIn}(v,F_0)$, $v$ of $Z$ type, is accepted exactly when the physical attempt with
+$F_0$ is (\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_flipIn},
+\path{FTQCLean/FT/Tower/Post/SelLevelAccAgree.lean}), since a frame shift of a fault-free record
+is a fault-free record plus the flip of $F_0$ (\leanid{Gadgets.exists_recLaw_add_flip_of_flipIn},
+from the invariance of the ideal record law under $Z$-type input errors); two effective faults
+with frame shifts by the same $F_0$ are accepted together
+(\leanid{Gadgets.CertificatePE.siteAcc_iff_of_flipIn}).
+No decoding of input frames is needed: at the innermost level the shift $\mathrm{flipIn}(v,F_0)$
+of a fault-free record is the fault-free record $s+\mathrm{flipIn}(v,0)$ plus the flip of $F_0$,
+and the outer levels decode a fault-free record plus a flip to a fault-free record plus a flip
+(\leanid{Gadgets.CertificatePE.exists_decN_succ_eq_add_flip},
+\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_inner},
+\path{FTQCLean/FT/Tower/Post/SelLevelInner.lean}); the output needs the frame only at the
+innermost level, as in the one-level theorem. The confinement in every placement of copies is proved
+(\leanid{Gadgets.countGood_copyBad}, \path{FTQCLean/FT/Tower/Post/SelLevelCountAssign.lean}).
+No locality of the frame correction is needed: every copy takes its value from one placement.
+
+\emph{The induction.} Fix a postselected certificate with record rules satisfying the hypotheses
+of \leanid{Gadgets.CertificatePE.exists_siteAcc_succ_iff}. For a set $S$ of copies of the
+level-$k$ model over $X$ and the fault path $\Phi$ of the level-$(k+1)$ model consider:
+(P1) for every placement of copies $\alpha$ (\leanid{Gadgets.IsCopyAssign}) and every fault $F_1$
+of the innermost level whose faulty locations come from $\alpha$-copies in $\Phi$, the count
+\leanid{Gadgets.CountGood} holds for the locations whose $\alpha$-copy is not in $S$;
+(P2) for every placement $\alpha$, the owner of an exhausted innermost site has its $\alpha$-copy
+in $S$. Statement: for every $k$, every well-formed $X$, every fault $F$ of the level-$(k+1)$
+model with fault path $\Phi$ and every $S$ with (P1) and (P2), there is a fault $G'$ of the
+level-$k$ model supported in $S$ with $\mathrm{eff}_k(G')=F_0$, where $F_0$ is a frame simulation,
+with an input error of $Z$ type, of the innermost level of $\mathrm{eff}_{k+1}(F)$. For
+$S=$\leanid{Gadgets.selCopyBad}$\,\Phi$, (P1) is \leanid{Gadgets.countGood_copyBad} and (P2) is
+\leanid{Gadgets.mem_selCopyBad_of_siteEx}. Base case $k=0$:
+\leanid{Gadgets.hframe_of_isFTPostE_bad} with the bad set read off $S$. Step from $k-1$ to $k$,
+peeling the outermost level as the effective fault does: apply the statement over
+$\mathrm{compile}\,X$ to the used placement, giving $G'^u$, and to the placement judging the
+attempt $b$ at the site $s$ ($b$ at $s$, index $0$ at the other selected sites), giving $G'^b$;
+(P1) and (P2) pull back along the lift, which is again a placement of copies. Define
+$G'(y,a_0\cdot a)=G'^u(y,a)$ if $a_0$ is the used index of the site of $y$ ($0$ at unselected
+slots) and $G'^{a_0}(y,a)$ otherwise. At the site $s$ the attempt $b$ is accepted at level $k+1$
+exactly when it is at level $k$: both reduce to depth $0$ with the same fault, by
+\leanid{Gadgets.CertificatePE.siteAcc_succ_iff_of_inner} and the inductive identity for $G'^b$.
+Hence the used attempts agree, $G'$ placed with the used attempts is $G'^u$, and
+$\mathrm{eff}_k(G')=F_0^u$; the outputs agree by the frame at the innermost level. Two locality
+facts are used. (Part 1) The acceptance at a site depends only on the effective fault below the
+site, by the block of the attempt on fresh qubits. (Part 2) The effective fault below a site
+depends only on the faults placed below it, by induction on the depth from part 1, since blocks
+of attempts nest. Part 1 is \leanid{Gadgets.siteAcc_congr}
+(\path{FTQCLean/FT/Tower/Post/SelLevelSiteLocal.lean}): acceptance reads only the selected slots
+of the site, since the blocks of the preparation and error-correction attempts cover selected
+slots only. Part 2 is \leanid{Gadgets.effT_congr}
+(\path{FTQCLean/FT/Tower/Post/SelLevelEffLocal.lean}). The hypotheses (P1) and (P2) are
+\leanid{Gadgets.SimHyp}, pulled back along the lift by \leanid{Gadgets.SimHyp.pullback}
+(\path{FTQCLean/FT/Tower/Post/SelLevelSimHyp.lean}).
+
+(L1) The uniform size bound (\leanid{Gadgets.card_selCopyExRec_le_sq}), under the structural
+hypothesis that every data qubit of a block is acted on by a location of the error-correction
+fragment (\texttt{hcov}; a property of the gadget family, \leanid{D5.ec_cover} for $[[17,1,5]]$;
+part of the scope restriction of this note, not an assumption on the noise) and \texttt{hanc}.
+No cover property of the gate fragments is needed: a location of a well-formed circuit that is
+not a measurement has a trailing error correction on each of its blocks, and no location follows
+a measurement on its qubit. The argument: the location of the $k$-fold encoding above a location
+of the extended rectangle of $L$ is $L$ or the previous location $L_0$ of $L$ on a qubit of it
+(\leanid{Gadgets.nearLoc_of_mem_exRec}). While the ancestors of $L_0$ and $L$ agree, the index of
+$L_0$ at that level is forced; at the first level where they differ it may be free; below it the
+ancestor of $L_0$ is the previous location of the ancestor of $L$ on a logical qubit
+(\leanid{Gadgets.prev_topLoc_of_prev}, from \leanid{Gadgets.prev_fst_of_prev_enc}: a location
+between them would have an error-correction location between $L_0$ and $L$) and is not a
+selected slot (\leanid{Gadgets.not_isSelSlot_slotAt_of_prev}: a preparation fragment is followed
+on its data qubits by the trailing error correction of its rectangle, and the selected locations
+of error correction act on ancillas only), so the index is $0$
+(\leanid{Gadgets.exists_injOn_selCompat}). Hence one free outer index and the innermost index:
+$(m+1)^2$ copies per location of the extended rectangle.
+
+\paragraph{Nondeterministic acceptance (done generically, at one level).}
+\path{FTQCLean/FT/Tower/Post/SelTower.lean} treats a noisy circuit with an acceptance flag. In
+the hidden-variable form of adversarial noise, conditioning on acceptance reweights the hidden
+value $i$ by $a(i)/P(\mathrm{accept})$, $a(i)\in[0,1]$ the acceptance probability of its
+realization; the result is adversarial local stochastic noise with rates divided by
+$P(\mathrm{accept})$ and the conditioned outcome distribution (\leanid{AdvNoise.cond},
+\leanid{AdvNoise.cond_out}, \leanid{AdvNoise.cond_rate}); the weight of a fault path is
+multiplied by at most $1/P(\mathrm{accept})$ (\leanid{AdvNoise.cond_pathWeight_le}), AGP's Bayes
+step in \S8.3 without their independence assumption. If faults outside a set $S$ never cause
+rejection, $P(\mathrm{accept})\ge 1-\sum_{l\in S}\mathrm{rate}(l)$
+(\leanid{Post.one_sub_sum_rate_le_acceptMass}), so a level reduction followed by conditioning
+has rate $q'/(1-|S|q')$ (\leanid{Post.levelReduces_cond}); conditioning in stages is
+conditioning on the conjunction (\leanid{Post.condAccept_condAccept}). For acceptance everywhere
+in a circuit $|S|$ grows with the level and, for independent noise, $P(\mathrm{accept})\to0$, so
+this form gives no threshold by itself; within repeat until success acceptance is deterministic
+for Pauli faults and parity detectors, and the selection models above keep that restriction.
+
+\section*{Sources}
+P.~Aliferis, D.~Gottesman, J.~Preskill, \emph{Quantum accuracy threshold for concatenated
+distance-3 codes}, \href{https://arxiv.org/abs/quant-ph/0504218}{quant-ph/0504218v3}, \S7 and
+\S8.3. D.~Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}, Sections 13.1 and
+14.5.2.
+
+\end{document}

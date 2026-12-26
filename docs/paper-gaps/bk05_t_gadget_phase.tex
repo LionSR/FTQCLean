@@ -1,0 +1,53 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The global phase in the $T$-type angle gadget of Bravyi and Kitaev}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Bravyi and Kitaev~\cite{BK05}, \S3, prepare $|T\rangle\otimes|T\rangle$ with
+$|T\rangle=\cos\beta\,|0\rangle+e^{i\pi/4}\sin\beta\,|1\rangle$,
+$\cos 2\beta=1/\sqrt3$, measure $Z\otimes Z$, apply $\mathrm{XOR}[1,2]$, discard
+the second qubit and apply $H$. They write
+\[
+|\Psi_3\rangle=H|\Psi_2\rangle
+=2^{-1/2}e^{i\gamma}\bigl(|0\rangle+e^{-2i\gamma}|1\rangle\bigr)
+=|A_{-\pi/6}\rangle,\qquad \gamma=\pi/12.
+\]
+
+\section{The correction}
+The last equality holds only up to the global phase $e^{i\gamma}$:
+$|\Psi_3\rangle=e^{i\pi/12}|A_{-\pi/6}\rangle$. The phase does not change the
+gate that the state teleports, so the protocol is unaffected. The same
+convention appears in the $H$-type gadget, where the paper writes the phase
+explicitly: $HK|H\rangle=e^{i\pi/8}|A_{-\pi/4}\rangle$.
+
+The formalization also keeps the unnormalized post-measurement vector. The
+projection onto the $+1$ eigenspace of $Z\otimes Z$ followed by XOR gives
+$(\cos^2\beta\,|0\rangle+i\sin^2\beta\,|1\rangle)\otimes|0\rangle$, which is
+$\sqrt{2/3}\,(\cos\gamma\,|0\rangle+i\sin\gamma\,|1\rangle)\otimes|0\rangle$; the
+factor $\sqrt{2/3}$ is the amplitude of the outcome $+1$, whose probability
+$\cos^4\beta+\sin^4\beta=2/3$ is proved separately.
+
+The Lean statements are \leanid{hadamard_sGate_hKet},
+\leanid{xor_zzPlus_tKet}, \leanid{zzPlus_tKet_prob},
+\leanid{sqrt_two_thirds_mul_cos_pi_div_twelve},
+\leanid{sqrt_two_thirds_mul_sin_pi_div_twelve} and
+\leanid{hadamard_gammaKet}, in
+\texttt{FTQCLean/FT/BravyiKitaevAngles.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{BK05}
+S. Bravyi and A. Kitaev.
+\emph{Universal quantum computation with ideal Clifford gates and noisy
+ancillas}. Phys. Rev. A 71 (2005) 022316, arXiv:quant-ph/0403025v2.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Multi-controlled Pauli gates as Pauli product rotations}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Litinski~\cite{L19}, \S6.1, states that ``any multi-controlled Pauli gate with
+$n$ controls can be constructed from $2^n-1$ $P_{\pi/2^n}$ rotations'', and the
+caption of Fig.~28 speaks of ``15 $\pi/15$ rotations''.
+
+\section{The correct statement}
+A Pauli gate with $n$ controls is $C(P_1,\dots,P_m)
+= 1 - 2\prod_{j=1}^m \tfrac{1-P_j}{2}$ with $m = n+1$ commuting Hermitian Pauli
+factors (the $n$ controls and the target). Since $\Pi=\prod_j (1-P_j)/2$ is a
+projector, $C = e^{i\pi\Pi}$, and expanding the product,
+\[
+  C(P_1,\dots,P_m) = e^{i\pi/2^m}
+  \prod_{\emptyset\neq S\subseteq[m]} (P_S)_{(-1)^{|S|+1}\pi/2^m},
+  \qquad P_S=\prod_{j\in S}P_j,\quad P_\varphi = e^{-i\varphi P}.
+\]
+So the gate takes $2^{n+1}-1$ rotations by $\pm\pi/2^{n+1}$: for $n=1$
+(Fig.~1) three $\pi/4$ rotations, for $n=3$ fifteen $\pi/16$ rotations. The
+caption's $\pi/15$ is a typo for $\pi/16$. Since $C^2=1$, the inverse product,
+with all angles negated and the phase conjugated, is the same gate; this is the
+sign pattern of Litinski's Fig.~1.
+
+The deviation is a local fix: the paper's count is off by one in the exponent.
+The Lean statement is
+\leanid{PauliRotationCalculus.multiControlled_eq_prod_rot}, with the count
+\leanid{PauliRotationCalculus.card_rotations}; the proof evaluates both sides on
+the joint eigenprojectors $\prod_j (1\pm P_j)/2$.
+
+\begin{thebibliography}{1}
+\bibitem{L19}
+D. Litinski.
+\emph{A Game of Surface Codes: large-scale quantum computing with lattice
+surgery}. Quantum 3 (2019) 128, arXiv:1808.02892v3.
+\end{thebibliography}
+\end{document}

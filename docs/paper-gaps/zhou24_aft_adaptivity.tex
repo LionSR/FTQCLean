@@ -1,0 +1,364 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Algorithmic fault tolerance with feed-forward: what Theorem~10 needs}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Zhou et al.~\cite{Z25}, Supplementary Information, Theorem~10, bounds the
+``logical error probability'' of a transversal circuit with Clifford
+feed-forward and magic-state inputs by $C (p/p_0)^{d/2t}$. The decoding
+strategy decodes in stages; stage $j$ solves
+$(\Lambda g_l)_{1..j-1} = (b^{(1)}_j)_{1..j-1}\oplus b_{j-1}$ and commits
+the next logical outcome. The proof is a union bound over clusters of the
+decoding graph $\Xi|_j$ of the realized branch.
+
+\section{What is missing}
+\begin{enumerate}
+\item With feed-forward the circuit, and hence the decoding graph, depends
+  on earlier logical outcomes. The union bound must run over the graph of
+  the realized branch, and the noise must be independent of the logical
+  randomness. Neither condition is stated.
+\item The conclusion should compare two distributions: the decoded logical
+  outputs and the ideal ones, with an abort outcome for a failed
+  consistency step. ``Logical error probability'' is not defined for a
+  circuit whose outputs are random.
+\item Property 1 of the consistency step (two repairs consistent with the
+  syndrome differ by frame variables) needs every logical degree of
+  freedom of the realized circuit to be either measured deterministically
+  or randomized by an initialization.
+\end{enumerate}
+
+\section{The statement formalized}
+Only non-adaptive circuits are treated. The fault distribution is a fixed
+distribution on fault sets, independent of the frame variables. The
+conclusion is the total-variation bound
+\[
+  d_{\mathrm{TV}}(\text{decoded}, \text{ideal}) \le
+  \frac{N}{4ecr}\Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2},
+  \qquad p_0 = (96ecr)^{-2},
+\]
+with $N$ the number of fault locations and a minimum-weight decoder
+(\leanid{AFT.RecordModel.tvDist_le_zhou}). It follows from the coupling
+bound \leanid{AFT.RecordModel.tvDist_noisyDist_le}: the total-variation
+distance is at most the probability that the decoder leaves a fault
+configuration whose effect on the outputs is not a frame image. The
+consistency step is formalized for a fixed non-adaptive circuit
+(\leanid{AFT.commit}, \leanid{AFT.commit_spec},
+\leanid{AFT.commit_eq_some_of_forall}): if every partial decoding is correct
+up to a frame image, no stage aborts and the committed outputs are the
+ideal outputs up to a frame image. In the non-adaptive case item~3 holds
+by construction: the reliable output parities are exactly those orthogonal
+to every frame image (\leanid{AFT.RecordModel.exists_frameLogical_iff}).
+
+The stages are composed by a union bound (\leanid{AFT.sum_commit_bad_le},
+\leanid{AFT.tvDist_commit_le}): if the partial decoding of stage $j\le N$
+is wrong, up to a frame image, on its first $j$ measurements with
+probability at most $\varepsilon_j$, the law of the committed readout of
+any family of reliable parities, with an abort symbol, is within
+$\sum_{j\le N}\varepsilon_j$ of the ideal readout law in total variation.
+When stage $j$ decodes the record model of the circuit truncated at
+stage $j$ (a record model whose record is read off the full record and
+whose outputs agree with the full ones on the first $j$ logical
+measurements, \leanid{AFT.RecordModel.IsTruncation}), a stage without
+logical failure of that decoding problem is correct up to a frame image
+(\leanid{AFT.RecordModel.IsTruncation.agreeBelow_decodedOut}), so
+$\varepsilon_j$ is the logical-failure probability of the truncated
+problem and Theorem~10 bounds it. The composed statement is
+\leanid{AFT.RecordModel.tvDist_commit_le_zhou}:
+\[
+  d_{\mathrm{TV}} \le (N+1)\,\frac{|\text{faults}|}{4ecr}
+  \Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2}
+\]
+for the committed reliable readout with an abort symbol, when every stage
+problem has the distance property and adjacency degree at most $48cr$.
+
+The deviation is a scope restriction to non-adaptive circuits.
+
+\section{Feed-forward between completely measured segments}
+For the surface code a restricted form of feed-forward is formalized. A
+\emph{program} is a sequence of segments; segment $k$ is a joint-frame
+circuit of transversal CNOT, fold $H$ and fold $S$ layers on fresh blocks,
+measured completely at its end, and its list of layers (and its
+initialization and measurement bases) is an arbitrary function of the
+decoded outcomes of segments $1,\dots,k-1$
+(\leanid{AFT.SurfaceProgram}). The fault distribution of each segment is
+local stochastic and independent of the logical randomness; the noisy law
+of the outcome sequence is the composition of the per-segment decoded Born
+laws, the ideal law the composition of the ideal Born laws
+(\leanid{AFT.seqLaw}). Each prefix is the marginal of the longer sequence
+(\leanid{AFT.SurfaceProgram.sum_seqLaw_noisy_snoc},
+\leanid{AFT.SurfaceProgram.sum_seqLaw_ideal_snoc}). The conclusion,
+derived and not assumed branch by branch, is
+\[
+  d_{\mathrm{TV}}(\text{decoded sequence}, \text{ideal sequence}) \le
+  \sum_{k<N} \frac{|\text{faults}_k|}{72e}\Bigl(\frac{p}{p_0}\Bigr)^{d/2},
+  \qquad p_0=(1728e)^{-2},\ p\le 3.8\cdot 10^{-8},
+\]
+with $|\text{faults}_k|$ bounded through the maximal number of layers of
+segment $k$ over all branches (\leanid{AFT.SurfaceProgram.tvDist_le});
+with the printed constants of SI Theorem~11 the summand is
+$|\text{faults}_k|/(64e)\,(p/p_0)^{d/4}$, $p_0=(1536e)^{-2}$
+(\leanid{AFT.SurfaceProgram.tvDist_le_si11}). The proof composes the
+per-segment bounds by \leanid{AFT.tvDist_seqLaw_le}, the iteration of
+\leanid{AFT.tvDist_feedForward_le}.
+
+\textbf{Scope restriction (segments measured completely).} Blocks are not
+carried unmeasured from one segment to the next, so a logical qubit cannot
+survive a measurement that steers a later gate on it; the source allows
+this. Magic-state inputs are not modelled. Each segment is decoded on its
+own record, not jointly with later rounds. The composition of the segment laws is the
+model of the program (the segments act on disjoint fresh registers, the
+noise of a segment independent of the earlier noise given the history); it
+is not derived from one stabilizer simulation of the whole program.
+
+\section{Adaptive circuits with carried blocks: the union bound over the realized branch}
+When blocks survive a logical measurement that steers later gates on them,
+the composition of segment laws above does not apply: the law of stage $k$
+given the committed history depends on the earlier faults, and a
+branch-wise bound on that conditional law is false in general (conditioning
+on a rare history can make stage $k$ fail with high probability). The
+argument of the source is a coupling, and it is formalized in
+\texttt{FTQCLean/FT/AFTAdaptiveCoupling.lean} in the following form.
+
+\paragraph{Branches.} For every sequence $h$ of $N$ stage outcomes let the
+\emph{branch} $h$ be the non-adaptive circuit run on the choices $h$
+dictates; stage $i$ of branch $h$ depends only on $h_{<i}$. Each branch
+carries the data of the non-adaptive staged theory
+(\leanid{AFT.Adaptive.BranchRuns}): ideal outcomes $I_h(g)$ for the frame
+$g$, committed outcomes $D_h(e,g)$ for the faults $e$, failure events
+$F_k(h,e)$ of the stage-$k$ decoding problem (independent of the frame),
+and frame repairs $r_k(e,h)$ depending on $h_{<k}$, with the non-adaptive
+coupling: if no stage $i<k$ of branch $h$ fails, $D_h(e,g)$ agrees below
+$k$ with $I_h(g+r_k(e,h))$. The frame $g$ is uniform on a finite group
+shared by all branches, the faults have a law $w$ independent of $g$.
+
+\paragraph{The adaptive run.} The committed outcomes of the adaptive run
+are the fixed point $x = D_x(e,g)$, the ideal ones the fixed point
+$y = I_y(g)$ (\leanid{AFT.Adaptive.realize}, unique for causal families,
+\leanid{AFT.Adaptive.prefixEq_realize_of_fixed}). The adaptive run produces
+$o$ exactly when the circuit of branch $o$ produces $o$
+(\leanid{AFT.Adaptive.realize_eq_iff}); so the law of the adaptive run at
+$o$ is the law of the non-adaptive branch circuit $o$ at $o$
+(\leanid{AFT.Adaptive.BranchRuns.noisyLaw_eq_branch},
+\leanid{AFT.Adaptive.BranchRuns.idealLaw_eq_branch}), which is the Born-rule
+statement that a sequence of outcomes of an adaptive circuit has the
+probability it has in the circuit of its own branch.
+
+\paragraph{The realized branch.} The repair of the realized branch,
+$g\mapsto g + r_k(e, x(e,g))$, depends on $g$ through the branch, but it is
+injective on the frames whose stages before $k$ succeed: two such frames
+with the same repaired frame have the same ideal prefix, hence realize the
+same branch, hence have the same repair
+(\leanid{AFT.Adaptive.BranchRuns.card_good_le}). Consequently the
+probability that stage $k$ fails \emph{on the realized branch} while the
+stages before it succeed is at most
+$\sum_g |G|^{-1}\Pr_e[F_k(I(g), e)] \le \max_h \Pr_e[F_k(h,e)]$
+(\leanid{AFT.Adaptive.BranchRuns.stageFailProb_le}): the union bound of
+the source runs over the fixed branches, weighted by the ideal law of the
+branch, and needs no bound on a decoding graph that depends on the faults.
+With the first failing stage (\leanid{AFT.Adaptive.BranchRuns.failProb_le_sum})
+and the coupling bound (\leanid{AFT.Adaptive.BranchRuns.tvDist_le_failProb})
+the result is
+\[
+  d_{\mathrm{TV}}(\text{committed adaptive law}, \text{ideal adaptive law})
+  \le \sum_{k<N} \varepsilon_k
+  \qquad\text{if}\qquad \Pr_e[F_k(h,e)]\le\varepsilon_k \text{ for every branch } h
+\]
+(\leanid{AFT.Adaptive.BranchRuns.tvDist_le}). Without feed-forward the run
+is the single circuit (\leanid{AFT.Adaptive.BranchRuns.decRun_const}). This
+answers item~1 of the list above: the noise is independent of the frame by
+hypothesis, and the branch-dependence of the decoding graph is absorbed by
+the injectivity of the repair on the good shots.
+
+\textbf{Scope restriction (branch runs given).} In
+\leanid{AFT.Adaptive.BranchRuns.tvDist_le} the branch runs, the frame shared
+by all branches and the non-adaptive coupling on each branch are hypotheses.
+The next section constructs them for circuits with mid-circuit
+measurements in the sector record model.
+
+\section{Mid-circuit measurements and fresh blocks: the branch runs constructed}
+\paragraph{Branch runs from staged record models.} Let every branch $h$
+carry a record model $M_h$ (outputs the $N$ logical outcomes in order) and
+truncations $M_{j,h}$ at the stages $j\le N$, with $M_{j,h}$ determined by
+$h_{<j-1}$ (\leanid{AFT.StagedBranches}, \texttt{FT/AFTBranchStages.lean}).
+The ideal outcome $i$ is read off $M_{i+1,h}$, stage $j$ is the
+minimum-weight decoding of $M_{j,h}$, the frame matrix $\Lambda_h$ is read
+row by row off the truncations (and equals that of $M_h$,
+\leanid{AFT.StagedBranches.frameMat_eq}), and the committed outcome $i$ is
+the value committed by \leanid{AFT.commit} at stage $i+1$ ($0$ on abort).
+The consistency step commutes with a frame shift and depends on $\Lambda$
+only through its rows below the stage (\leanid{AFT.commit_shift}): the
+partial decodings of the frame $g$ are those of the zero frame plus
+$\Lambda_h g$ below each stage, and the choices of \leanid{AFT.commit} are
+the same. So the committed outcomes of $g$ are those of the zero frame plus
+$\Lambda_h g$, and the repair can be chosen at the zero frame, independent
+of $g$ (\leanid{AFT.StagedBranches.dec_shift}); causality follows from that
+of the truncations. This gives \leanid{AFT.StagedBranches.branchRuns}, and
+with the stage bounds of SI Theorem~10 for each truncation
+\[
+  d_{\mathrm{TV}} \le N\cdot \frac{|\iota|}{4ecr}
+    \Bigl(\frac{p}{p_0}\Bigr)^{\lceil d/t\rceil/2}
+\]
+(\leanid{AFT.StagedBranches.tvDist_le_zhou}).
+
+\paragraph{Circuits with mid-circuit measurements.} A schedule
+(\leanid{AFT.MidSchedule}, \texttt{FT/AFTMidCircuit.lean}) gives every block
+$b$ a preparation time $\mathrm{birth}(b)$ and a transversal measurement
+time $\mathrm{death}(b)\le T$; layers act on blocks alive across them.
+The record of stage $\tau$ holds the syndrome rounds $n\le\tau$ and the
+measurements of the blocks with $\mathrm{death}(b)\le\tau$; its detectors
+are those computable from it (\leanid{AFT.MidSchedule.recordModelAt}). The
+distance property $d\le|f|$ holds at every stage
+(\leanid{AFT.MidSchedule.dist_spread_at}): the output coefficients are
+carried back through the layers (\leanid{AFT.vecMul_telescope}), the
+detector increments vanish at active detectors and outside lifetimes, the
+carried coefficients vanish at the preparation of frame blocks
+(\leanid{AFT.MidSchedule.coefAt_birth_eq_zero}, SI Lemma
+\emph{trivial\_action}, Case~2) and at the measurement of blocks not yet
+measured. The degree bound $(r+a)\max(c,a+1)$ holds at every stage
+(\leanid{AFT.MidSchedule.degree_le_at}). The record model of stage $\tau$
+is the truncation of the full one by a diagonal matrix
+(\leanid{AFT.MidSchedule.faultFunAt_eq_keep}) and depends only on the
+layers up to time $\tau$ (\leanid{AFT.MidSchedule.recordModelAt_congr}).
+For a program whose layer at time $n$ is any function of the outcomes
+measured before $n$ (\leanid{AFT.MidSchedule.MidProgram}), stage $j$ is the
+record at the measurement time of outcome $j-1$, so it is determined by the
+outcomes before $j-1$, and the staged models form an
+\leanid{AFT.StagedBranches} (\texttt{FT/AFTMidStages.lean}). The result,
+with no hypothesis on branch runs, is
+\leanid{AFT.MidSchedule.MidProgram.tvDist_le}, and on surface-code blocks
+with CNOT, fold-$H$ and fold-$S$ layers
+\[
+  d_{\mathrm{TV}} \le N\cdot\frac{|\text{faults}|}{72e}
+  \Bigl(\frac{p}{p_0}\Bigr)^{(m+1)/2},\qquad p_0 = \mathrm{zhouThreshold}(3,6),
+  \quad p\le 3.8\cdot 10^{-8}
+\]
+(\leanid{AFT.SurfaceMidProgram.tvDist_le}, \texttt{FT/AFTMidSurface.lean});
+stage $k$ contributes $\varepsilon_k = |\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$.
+
+\textbf{Scope restriction (frame model).} The law of each branch is the
+sector record model of \texttt{FT/AFTMidCircuit.lean}: reference record
+$0$, frame variables the errors at the preparation of frame blocks, one
+sector of Pauli errors in the fold coordinates, single-qubit faults
+between layers, readout flips and ideal syndrome extraction. Its
+identification with the Born law of the stabilizer simulation of the
+concatenated circuit (as \leanid{AFT.FOp.exists_probR_eq_frameLaw} does for
+non-adaptive circuits), the frame count $n-r_Z$ per block, gate faults
+inside syndrome extraction and magic-state inputs are not formalized. The
+fault index set counts every (time, block) location, including those
+outside the lifetime of a block, which flip nothing.
+
+\paragraph{Born-rule form for non-adaptive circuits.} For one fixed
+circuit with mid-circuit measurements and fresh blocks the frame-model
+restriction is discharged (\texttt{FT/AFTMidBorn.lean}). A joint-frame
+circuit with lifetimes of its blocks
+(\leanid{AFT.JointCircuit.Lifetimes}) is written as the stabilizer circuit
+\leanid{AFT.JointCircuit.Lifetimes.ops}: the circuit measured at the end with
+the fault locations outside the lifetimes removed, so that a block is
+noiseless and idle before its preparation and after its measurement time.
+Its detectors at every stage are deterministic
+(\leanid{AFT.JointCircuit.Lifetimes.detLinAt_eq_zero}: the detector comparing
+the transversal measurement with the last round of a block is a sum of
+detectors of the circuit measured at the end); the detectors and outputs
+flipped by faults are those of the sector record model of the stage
+(\leanid{AFT.JointCircuit.Lifetimes.detLinAt_physFlip},
+\leanid{AFT.JointCircuit.Lifetimes.outLinAt_physFlip}); and its frame
+images are physical frame images
+(\leanid{AFT.JointCircuit.Lifetimes.outLinAt_frame}). Hence a logical fault
+configuration of the Born-rule stage problem is logical in the sector model
+(\leanid{AFT.JointCircuit.Lifetimes.stage_isLogical}), and SI Theorem~10 with
+the staged decoder holds for the Born-rule law of the circuit with no
+stage hypothesis, constant $(N+1)\,|\text{faults}|/(4ec'r')$
+(\leanid{AFT.JointCircuit.Lifetimes.tvDist_commit_born_le}); on surface-code
+blocks with CNOT, fold-$H$ and fold-$S$ layers the constant is
+$(N+1)\,|\text{faults}|/(72e)$ for $p\le 3.8\cdot 10^{-8}$
+(\leanid{AFT.FoldCode.surface_mid_tvDist_commit_born_le}). The record laws
+are not equal: the sector model has reference record $0$, while the
+physical record has a reference record and one frame variable per random
+measurement (two fold-$S$ layers act as logical $Z$ on a $|\bar +\rangle$
+block, whose $\bar X$ outcome is then $1$ with certainty). The
+identification is of detectors, fault flips, outputs and frame images.
+\textbf{Scope restriction (deferred idle measurement).} The transversal
+measurement of a block is performed at the end of the circuit, the block
+being noiseless and idle after its measurement time; this has the outcome
+law of a measurement at that time only because no fault and no gate acts
+on the block in between.
+
+\paragraph{Born-rule form for adaptive surface-code programs.} For an
+adaptive surface-code program (\leanid{AFT.SurfaceMidProgram}) the branch
+laws are Born-rule laws (\texttt{FT/AFTMidAdaptiveBorn.lean}). For every
+outcome sequence $h$, the physical circuit of branch $h$ applies the layers
+of $h$; $\mu_h$ (\leanid{AFT.SurfaceMidProgram.idealBranch}) is the
+Born-rule law of the ideal logical outcomes of its fault-free record and
+$\nu_h$ (\leanid{AFT.SurfaceMidProgram.noisyBranch}) the Born-rule law of the
+outcomes committed by the staged decoder under faults of law $w$. The
+adaptive laws are the diagonals $\mu_o(o)$ and $\nu_o(o)$
+(\leanid{AFT.SurfaceMidProgram.idealLaw},
+\leanid{AFT.SurfaceMidProgram.noisyLaw}). If $\mu$ is causal, i.e.\ the law of
+the first $n+1$ outcomes of $\mu_h$ depends only on $h_{<n}$
+(\leanid{AFT.SurfaceMidProgram.IdealPrefixCausal}), then the probability of
+every prefix under the diagonal is its Born-rule probability in the
+branch circuit, for both laws
+(\leanid{AFT.SurfaceMidProgram.idealLaw_prefix},
+\leanid{AFT.SurfaceMidProgram.noisyLaw_prefix}): the diagonals are the laws of
+the staged process that draws each outcome from the Born rule of the
+circuit chosen by the earlier outcomes. The reference record of the
+physical circuit is never compared with the sector model. For a fault-free
+record $u$ of positive probability and faults $\Phi$, the outcomes committed
+on $u$ flipped by $\Phi$ are $\Psi_{h,\Phi}(x)$, $x$ the ideal outcomes of
+$u$, where $\Psi_{h,\Phi}$ is the consistency step on the sector partial
+decodings of the zero frame shifted by $x$
+(\leanid{AFT.SurfaceMidProgram.bornDec_eq}, from
+\leanid{AFT.commit_add}); so $\nu_h$ is the mixture over $\Phi$ of the
+push-forwards of $\mu_h$ by $\Psi_{h,\Phi}$
+(\leanid{AFT.SurfaceMidProgram.noisyBranch_eq}), which is causal when $\mu$ is.
+If no stage fails on branch $h$, $\Psi_{h,\Phi}(x)=x+s$ with $s$ the ideal
+outcomes of a sector frame, which are the record flips of a $Z$-type
+stabilizer of the input, so $\mu_h(o+s)=\mu_h(o)$
+(\leanid{AFT.SurfaceMidProgram.idealBranch_add_ideal}). Hence
+$\nu_o(o)\ge(1-b_o)\,\mu_o(o)$ with $b_o\le N\varepsilon$ the probability that
+some stage fails on branch $o$, and the total variation distance of the
+two adaptive laws is at most $N\,|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$ for
+$p\le 3.8\cdot10^{-8}$ (\leanid{AFT.SurfaceMidProgram.tvDist_born_le}).
+The causality of $\mu$ is proved
+(\leanid{AFT.SurfaceMidProgram.idealPrefixCausal},
+\texttt{FT/AFTMidAdaptiveCausal.lean}), so the bound holds with no
+no-signalling hypothesis
+(\leanid{AFT.SurfaceMidProgram.tvDist_born_le_adaptive}). The proof is in
+the Heisenberg picture (\texttt{FT/AFTLabelledNoSignal.lean}): the Born-rule
+expectation of a function $G$ of the labelled record is
+$\langle\psi,\mathcal E(G)\psi\rangle$, the effect $\mathcal E$ computed
+backwards through the circuit (\leanid{AFT.LOp.sum_probR_mul}). If every
+gate of a circuit fixes the Pauli operators supported on a set $A$ of qubits
+and every measurement is supported on $A$, or off $A$ with an unread
+outcome, the effect of $G$ is that of the measurements on $A$ alone
+(\leanid{AFT.LOp.eff_eq_eff_qpart}). Let $D$ be the measurement time of
+outcome $n$ and $A$ the qubits of the blocks measured by time $D$. Two
+branches that agree before stage $n$ have the same circuit up to time
+step $D$; after it, layers act on blocks alive after $D$, checks are
+supported in one block and final measurements on one qubit, and the first
+$n+1$ outcomes read only final measurements on $A$.
+
+\section{Elimination}
+For one fixed circuit this is done (\texttt{FT/AFTMidBorn.lean}, above),
+and for adaptive surface-code programs
+(\texttt{FT/AFTMidAdaptiveBorn.lean}, \texttt{FT/AFTMidAdaptiveCausal.lean}).
+Remaining: add magic-state inputs as further frame variables.
+
+\begin{thebibliography}{1}
+\bibitem{Z25}
+H. Zhou, C. Zhao, M. Cain, D. Bluvstein, N. Maskara, C. Duckering,
+H.-Y. Hu, S.-T. Wang, A. Kubica, M. D. Lukin.
+\emph{Low-overhead transversal fault tolerance for universal quantum
+computation}. arXiv:2406.17653v2 (2025).
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,54 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The input cost of distillation: the sound part of the $\gamma\ge1$ argument}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Bravyi and Haah~\cite{BH12}, \S6, conjecture that every distillation protocol has
+yield parameter $\gamma\ge1$. The supporting argument combines two claims: a
+protocol whose $C$ inputs are each bad with probability $p$ has output error at
+least of order $p^{C}$, since all inputs may fail together; and ``$\alpha\ge d$'',
+relating the suppression exponent to the code distance. The second claim is not
+supported in the paper, and the conjecture is excluded from the formalization.
+
+\section{The statement formalized}
+Let the set $\Phi$ of bad inputs have the independent law $p^{|\Phi|}(1-p)^{C-|\Phi|}$,
+and let acceptance and a bad output be functions of $\Phi$. If the all-bad input
+$\Phi=[C]$ is accepted with a bad output, then
+\[
+  \varepsilon_{\mathrm{out}} = \frac{P(\mathrm{acc}\wedge\mathrm{bad})}{P(\mathrm{acc})}
+  \ \ge\ \frac{p^{C}}{P(\mathrm{acc})}\ \ge\ p^{C},
+  \qquad\text{hence}\qquad
+  C\ \ge\ \frac{\log(1/\varepsilon_{\mathrm{out}})}{\log(1/p)}
+  \quad (0<p<1).
+\]
+
+\section{Scope restriction}
+The paper speaks of a general protocol accepting the all-bad input ``with a bad
+output with probability one''. The formalization takes acceptance and badness to
+be deterministic functions of the set of bad inputs, the combinatorial model used
+for the CSS distillation blocks of the library. A protocol with internal
+randomness reduces to this one only after averaging, which is not formalized.
+
+Lean: \leanid{DistillationCost.pow_card_div_le_errRate},
+\leanid{DistillationCost.pow_card_le_errRate},
+\leanid{DistillationCost.log_div_log_le_card}, and for CSS blocks
+\leanid{CSSCode.pow_card_le_logicalZErrRate}, in
+\texttt{FTQCLean/Codes/Quantum/DistillationCostBound.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{BH12}
+S. Bravyi and J. Haah.
+\emph{Magic state distillation with low overhead}. Phys. Rev. A 86, 052329
+(2012), arXiv:1209.2426.
+\end{thebibliography}
+\end{document}

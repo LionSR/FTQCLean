@@ -60,6 +60,61 @@ theorem pcompGate_two_two_pos {r : ℕ} (hr : 1 ≤ r) (S s : ℕ) {K' : ℕ} (h
     0 < pcompGate r 2 2 S s K' :=
   pcompGate_pos hr (by norm_num) S s hK'
 
+end SingleShotCSS
+
+namespace SingleShotCSSFamily
+
+open SingleShotCSS
+
+variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
+  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
+
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **Constant-overhead fault-tolerant quantum computation with any family of single-shot
+hypergraph-product codes** (Gottesman, arXiv:1310.2984, Theorem 1, in the form of
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
+
+Let `F` be a `SingleShotCSSFamily` with degree bound `D`, rate `R > 0` and overhead constant `Ω`.
+The threshold `p_comp = p_comp(D, 2, 2, S, s, K')` is positive whenever `K' ≥ 1`. Fix a schedule
+depth `S`, a structure of composite faults (every elementary fault affects at most `s ≥ 1`
+locations and every location is affected by at most `K' ≥ 1` faults), a local stochastic fault
+rate `0 ≤ p ≤ p_comp`, a polynomial `A W^β` with `A ≥ 0` and an overhead slack `η > 0`. Then
+there is a constant `K₀`, which does not depend on the target failure probability `ε`, such that
+for every `ε > 0` there is `W₀` such that every number `W ≥ W₀` of logical qubits can be stored in
+`B` blocks of one member `hgp (H m) (H m)` with
+
+* `W ≤ B k_m` (the blocks hold all `W` logical qubits);
+* at most `(1 + η) / R · W` data qubits;
+* at most `(1 + η) Ω W` qubits in all, data qubits and the syndrome ancillas of both check
+  types: the space overhead is a constant independent of `W`;
+* at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block;
+
+and for every number of rounds `T ≤ A W^β`, every circuit on these blocks whose gate steps are
+layers of transversal CNOTs and resets of blocks, with single-shot decoding of the syndrome in
+every round and noisy transversal measurements decoded by the single-shot decoder, fails with
+probability at most `ε` (`TeleMeasBound`). When no measurement error occurs, every logical
+read-out is correct (`SingleShotCSS.hgp_logical_readout_of_not_measError`, for any code). -/
+theorem constant_overhead_main (F : SingleShotCSSFamily κ ι D R) :
+    (∀ S s K' : ℕ, 1 ≤ K' → 0 < pcompGate D 2 2 S s K') ∧
+    ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate D 2 2 S s K' →
+      0 ≤ A → 0 < η →
+    ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+      ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ (1 + η) / R * W ∧
+      ((B * (Fintype.card (Qb (κ m) (ι m)) + Fintype.card (κ m × ι m) +
+          Fintype.card (ι m × κ m)) : ℕ) : ℝ) ≤ (1 + η) * F.overhead * W ∧
+      Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+      ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε :=
+  ⟨fun S s _ hK' => pcompGate_two_two_pos F.one_le_deg S s hK',
+    fun S s K' _ _ β _ hs hK hp0 hp hA hη =>
+      have ⟨K₀, _, _, h⟩ := F.polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hη
+      ⟨K₀, exists_threshold_of_scale h⟩⟩
+
+end SingleShotCSSFamily
+
+namespace SingleShotCSS
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead fault-tolerant quantum computation with quantum expander codes.**
@@ -73,9 +128,10 @@ The threshold `p_comp = p_comp(r, 2, 2, S, s, K')` is positive whenever `K' ≥ 
 depth `S` (syndrome-extraction rounds are scheduled in `S` time steps), a structure of composite
 faults (every elementary fault affects at most `s ≥ 1` locations and every location is affected
 by at most `K' ≥ 1` faults), a local stochastic fault rate `0 ≤ p ≤ p_comp`, a polynomial
-`A W^β` with `A, β ≥ 0`, a target failure probability `ε > 0` and an overhead slack `η > 0`.
-Then there are constants `K₀` and `W₀` such that every number `W ≥ W₀` of logical qubits can be
-stored in `B` blocks of one code `hgp (H m) (H m)` with
+`A W^β` with `A, β ≥ 0` and an overhead slack `η > 0`. Then there is a constant `K₀`, which does
+not depend on the target failure probability `ε`, such that for every `ε > 0` there is `W₀` such
+that every number `W ≥ W₀` of logical qubits can be stored in `B` blocks of one code
+`hgp (H m) (H m)` with
 
 * `W ≤ B k_m` (the blocks hold all `W` logical qubits);
 * at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits;
@@ -96,9 +152,9 @@ theorem hgp_constant_overhead_main {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r)
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
       (∀ S s K' : ℕ, 1 ≤ K' → 0 < pcompGate r 2 2 S s K') ∧
-      ∀ (S s K' : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate r 2 2 S s K' →
-        0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate r 2 2 S s K' →
+        0 ≤ A → 0 ≤ β → 0 < η →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         ((B * (Fintype.card (QG c (famB r m) r) + Fintype.card (KX c (famB r m) r) +
@@ -106,14 +162,16 @@ theorem hgp_constant_overhead_main {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r)
           (1 + η) * ((r : ℝ) + c) ^ 2 / ((r : ℝ) - c) ^ 2 * W ∧
         famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (H m) S T B s K' p ε := by
-  obtain ⟨H, h1, h2, h3, h4⟩ := exists_css_polylog_blocks_gates_meas_total hc121 hcr
-  have hr : 1 ≤ r := by omega
-  refine ⟨H, h1, h2, h3, fun S s K' hK' => pcompGate_two_two_pos hr S s hK',
-    fun S s K' p A β ε η hs hK hp0 hp hA hβ hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := h4 S s K' 2 2 hs hK (by norm_num) (by norm_num) hp0 hp hp hA hβ hε hη
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, e1, e2, e3, e4, e5⟩ := hW W hW'
-  exact ⟨m, B, e1, e2, e3, e4, fun T hT => (e5 T hT).teleMeasBound⟩
+  obtain ⟨H, hdeg, hk, hd, hu⟩ := exists_gallager_ss hc121 hcr
+  obtain ⟨hpos, hmain⟩ :=
+    (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu).constant_overhead_main
+  refine ⟨H, hdeg, hk, hd, hpos, fun S s K' p A β η hs hK hp0 hp hA _ hη => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain S s K' (β := β) hs hK hp0 hp hA hη
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  exact ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+    ⟨h.1, gallager_data_le h.2.1, gallager_total_le h.2.2.1, gallager_block_le h.2.2.2.1,
+      h.2.2.2.2⟩⟩
 
 /-- **No measurement error gives correct logical read-out.** In the circuits of
 `hgp_constant_overhead_main`, if the transversal measurement of block `m.2` after `m.1` rounds
@@ -121,17 +179,17 @@ is not a `CircNoisyMeasError` (the event whose probability `TeleMeasBound` bound
 every codeword `c` of `hgp H H` and every logical operator `ℓ` orthogonal to the stabilizers,
 the decoded read-out (the ideal outcome `c` plus the frame-corrected data error plus the
 read-out flips, corrected by the decoder `decS₁`) has logical outcome `ℓ ⬝ᵥ c`. This is
-`SingleShotBlocks.logical_readout_eq` for the code `hgp H H`. -/
-theorem hgp_logical_readout_of_not_measError {c b r B S T : ℕ}
-    {H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2}
-    {τ : BX (Fin B) c b r → BQ (Fin B) c b r → Fin S}
-    {L : ℕ → (BQ (Fin B) c b r → F2) → BQ (Fin B) c b r → F2}
-    {decS : (BX (Fin B) c b r → F2) → (BX (Fin B) c b r → F2) × (BQ (Fin B) c b r → F2)}
-    {decS₁ : (KX c b r → F2) → (KX c b r → F2) × (QG c b r → F2)} {m : Fin (T + 1) × Fin B}
-    {x : ExtLoc (BQ (Fin B) c b r) (BX (Fin B) c b r) S T → F2}
-    {y : RLoc (Fin B) (QG c b r) T → F2}
+`SingleShotBlocks.logical_readout_eq` for the code `hgp H H`, for any `H : Matrix κ ι F2`. -/
+theorem hgp_logical_readout_of_not_measError {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] {B S T : ℕ} {H : Matrix κ ι F2}
+    {τ : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S}
+    {L : ℕ → (Fin B × Qb κ ι → F2) → Fin B × Qb κ ι → F2}
+    {decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)}
+    {decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)} {m : Fin (T + 1) × Fin B}
+    {x : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2}
+    {y : RLoc (Fin B) (Qb κ ι) T → F2}
     (h : ¬ CircNoisyMeasError (hgpHX H H) τ L (stab H) decS decS₁ m x y)
-    {cw : QG c b r → F2} (hc : hgpHX H H *ᵥ cw = 0) {ℓ : QG c b r → F2}
+    {cw : Qb κ ι → F2} (hc : hgpHX H H *ᵥ cw = 0) {ℓ : Qb κ ι → F2}
     (hℓ : ∀ v ∈ stab H, ℓ ⬝ᵥ v = 0) :
     ℓ ⬝ᵥ (cw + (blk (dataG L x m.1 + frameG (bdiag (hgpHX H H)) τ L decS x m.1) m.2 +
         fun q => y (m.1, (m.2, q))) +

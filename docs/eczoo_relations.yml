@@ -1,0 +1,2013 @@
+# Relations between Error Correction Zoo codes that both have Lean counterparts.
+# Generated edge list: tools/eczoo_relations.py; check: tools/eczoo_relations.py DIR --check.
+# status: proved (theorem in FTQCLean/Codes/Relations), existing (theorem or definition
+# elsewhere), restricted (only a special case holds), not-done.
+
+- child: 2bga
+  parent: lifted_product
+  kind: parent
+  lean: [CodeRelations.groupLiftedProduct_unit_eq_reindex_twoBlockGroupAlgebra]
+  status: proved
+  form: "a two-block group-algebra code is the lifted product of two 1x1 matrices over the group algebra"
+
+- child: 3d_surface
+  parent: higher_dimensional_surface
+  kind: parent
+  lean: [BasedComplex.toric3D]
+  status: existing
+  form: "the 3D toric complex is the toric complex of dimension 3 (definition)"
+
+- child: 4d_surface
+  parent: higher_dimensional_surface
+  kind: parent
+  lean: [BasedComplex.toric4D]
+  status: existing
+  form: "the 4D toric complex is the toric complex of dimension 4 (definition)"
+
+- child: abelian_2bga
+  parent: 2bga
+  kind: parent
+  lean: [CodeRelations.abelianTwoBlock_eq_reindex_twoBlockGroupAlgebra]
+  status: proved
+  form: "an abelian two-block circulant code is a 2BGA code over the multiplicative group, relabelled"
+
+- child: bacon_shor
+  parent: bravyi_bacon_shor
+  kind: parent
+  lean: [CodeRelations.gaugeX_allOnes_eq_comap_baconShorGX, CodeRelations.gaugeZ_allOnes_eq_comap_baconShorGZ]
+  status: proved
+  form: "the Bravyi-Bacon-Shor code of the all-ones n x m matrix has the gauge codes of the m x n Bacon-Shor code, grid transposed"
+
+- child: bacon_shor_9
+  parent: bacon_shor
+  kind: parent
+  lean: [SubsystemCode.baconShor33]
+  status: existing
+  form: "the nine-qubit Bacon-Shor code is defined as the 3 x 3 member of the family"
+
+- child: chamon
+  parent: xyz_product
+  kind: parent
+  lean: [XYZProduct.chamon]
+  status: existing
+  form: "the Chamon code is defined as the XYZ product of three cyclic repetition checks"
+
+- child: cluster_state
+  parent: cws
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: the graph-state code equals the CWS code of the graph with the trivial classical code"
+
+- child: cluster_state
+  parent: qubit_stabilizer
+  kind: parent
+  lean: [StabCode.ofGraph]
+  status: existing
+  form: "graph-state codes are qubit stabilizer codes by construction"
+
+- child: ea_3_1_3-2
+  parent: eastab
+  kind: parent
+  lean: [EA3132.code]
+  status: existing
+  form: "the [[3,1,3;2]] code is an entanglement-assisted stabilizer code by its type"
+
+- child: fiber_bundle
+  parent: balanced_product
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison of fiber-bundle and balanced-product complexes"
+
+- child: gross
+  parent: qcga
+  kind: parent
+  lean: [GrossCode.css]
+  status: existing
+  form: "the gross code is defined as a bivariate bicycle code"
+
+- child: hamming
+  parent: q-ary_hamming
+  kind: parent
+  lean: [isHammingMatrix_binaryHammingMatrix]
+  status: existing
+  form: "the binary Hamming check matrix satisfies the q-ary Hamming-matrix predicate with q = 2"
+
+- child: hamming743
+  parent: hamming
+  kind: parent
+  lean: [CodeRelations.hamming743_eq_restrict_binaryHammingCode]
+  status: proved
+  form: "the [7,4,3] code is the binary Hamming code with three checks, relabelled"
+
+- child: hurwitz_surface
+  parent: hyperbolic_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: Lean has no hyperbolic surface-code family; both are codes of combinatorial maps"
+
+- child: hyperbolic_surface
+  parent: higher_dimensional_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: map codes and toric-complex codes are separate constructions"
+
+- child: hypercube_quantum
+  parent: phantom
+  kind: parent
+  lean: [CSSCode.hypercube_isPhantom]
+  status: existing
+  form: "hypercube codes satisfy the phantom predicate"
+
+- child: hypercube_quantum
+  parent: quantum_reed_muller
+  kind: parent
+  lean: [CSSCode.hypercubeCode]
+  status: existing
+  form: "the hypercube code of dimension m + 2 is defined as the quantum Reed-Muller code QRM(0, m, m + 2)"
+
+- child: kasai_1152
+  parent: kasai
+  kind: parent
+  lean: [ApmZhao1152.css]
+  status: existing
+  form: "the 1152-qubit code is defined as a member of the Kasai APM family"
+
+- child: lifted_product
+  parent: balanced_product
+  kind: parent
+  lean: [BalancedLifted.balancedProductCSS_eq_groupLiftedProduct]
+  status: existing
+  form: "the balanced product of two free G-complexes is the group lifted product, relabelled"
+
+- child: phantom
+  parent: qubit_css
+  kind: parent
+  lean: [CSSCode.IsPhantom]
+  status: existing
+  form: "phantom codes are CSS codes satisfying a predicate"
+
+- child: q-ary_repetition
+  parent: reed_solomon
+  kind: parent
+  lean: [CodeRelations.reedSolomon_one_eq_repetitionCode]
+  status: proved
+  form: "the Reed-Solomon code of dimension one is the repetition code"
+
+- child: quantum_expander
+  parent: hypergraph_product
+  kind: parent
+  lean: [ConstantOverhead.ClassicalExpanderFamily.hgpCode]
+  status: existing
+  form: "quantum expander codes are defined as hypergraph products of classical expander codes"
+
+- child: quantum_hamming_css
+  parent: quantum_reed_muller
+  kind: parent
+  lean: [CodeRelations.css_eq_puncturedQuantumReedMuller]
+  status: proved
+  form: "the quantum Hamming CSS code is the punctured quantum Reed-Muller code QRM*(1, 1, r)"
+
+- child: qubit_stabilizer
+  parent: qudit_stabilizer
+  kind: parent
+  lean: [CodeRelations.exists_fullQuditStabCode_two_eq, FullQuditStabCode.equivStabCode]
+  status: proved
+  form: "with phases i^k at p = 2, the qudit stabilizers of dimension two are exactly the qubit stabilizers, with the same symplectic subspace, number of encoded qubits and distance"
+
+- child: qudit_5_1_3
+  parent: qudit_stabilizer
+  kind: parent
+  lean: [FiveQudit513.code]
+  status: existing
+  form: "the five-qudit code is a qudit stabilizer code by its type"
+
+- child: real_projective_plane
+  parent: surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: the projective-plane codes are given by explicit check matrices, not as map codes"
+
+- child: repetition
+  parent: q-ary_repetition
+  kind: parent
+  lean: [CodeRelations.repetition3_eq_repetitionCode]
+  status: proved
+  form: "the binary three-bit repetition code is the repetition code over F2"
+
+- child: repetition
+  parent: reed_muller
+  kind: parent
+  lean: [CodeRelations.reedMuller_zero_eq_repetitionCode]
+  status: proved
+  form: "RM(0, m) is the repetition code of length 2^m"
+
+- child: rotated_surface
+  parent: quantum_tanner
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison with the quantum Tanner construction"
+
+- child: rotated_surface
+  parent: surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: the rotated code is not related in Lean to the planar or map surface codes"
+
+- child: shor_nine
+  parent: real_projective_plane
+  kind: parent
+  lean: [ShorProjectivePlane.code_eq_shor]
+  status: existing
+  form: "the Shor code is the surface code of a cellulation of the projective plane"
+
+- child: small_triorthogonal
+  parent: quantum_triorthogonal
+  kind: parent
+  lean: [bravyiHaah]
+  status: existing
+  form: "the Bravyi-Haah codes are defined from triorthogonal matrices"
+
+- child: spc_4_3_2
+  parent: parity_check
+  kind: parent
+  lean: [CodeRelations.reedMuller12_eq_dual_repetitionCode]
+  status: proved
+  form: "the [4,3,2] code is the even-weight (single parity-check) code of length 4"
+
+- child: stab_15_1_3
+  parent: quantum_triorthogonal
+  kind: parent
+  lean: [CodeRelations.qrm15Triorthogonal, CodeRelations.qrm15Triorthogonal_toCSSCode]
+  status: proved
+  form: "QRM15 is the CSS code of the triorthogonal matrix with the all-ones row and the four coordinate rows"
+
+- child: stab_15_7_3
+  parent: quantum_hamming_css
+  kind: parent
+  lean: [FTQCLean.Tower.Hamming.Q15.code]
+  status: existing
+  form: "the [[15,7,3]] code is defined as the quantum Hamming CSS code with four checks, relabelled"
+
+- child: stab_16_6_4
+  parent: quantum_reed_muller
+  kind: parent
+  lean: [quantumReedMuller_1_1_4]
+  status: existing
+  form: "the [[16,6,4]] code is defined as QRM(1, 1, 4)"
+
+- child: stab_18_4_4
+  parent: qcga
+  kind: parent
+  lean: [BB18.css]
+  status: existing
+  form: "the [[18,4,4]] code is defined as a bivariate bicycle code"
+
+- child: stab_18_4_4
+  parent: triangular_color
+  kind: parent
+  lean: [CodeRelations.hex666_one_one_eq_reindex_bb18]
+  status: restricted
+  form: "restricted: BB18.css is the 6.6.6 color code on the 3 x 3 torus (explicit qubit bijection), a toric, not a triangular, color code"
+
+- child: stab_49_1_5
+  parent: quantum_triorthogonal
+  kind: parent
+  lean: [BH49.bh49]
+  status: existing
+  form: "the 49-qubit code is given by a triorthogonal matrix"
+
+- child: stab_4_2_2
+  parent: hypercube_quantum
+  kind: parent
+  lean: [CodeRelations.code422_eq_reindex_hypercubeCode]
+  status: proved
+  form: "the [[4,2,2]] code is the hypercube code of dimension 2, relabelled"
+
+- child: stab_4_2_2
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no distance-two rotated surface code to compare with"
+
+- child: stab_4_2_2
+  parent: triangular_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no color-code presentation of the [[4,2,2]] code"
+
+- child: stab_5_1_3
+  parent: galois_5_1_3
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: the Galois [[5,1,3]] family is over larger fields; no qubit specialization"
+
+- child: stab_5_1_3
+  parent: quantum_perfect
+  kind: parent
+  lean: [CodeRelations.fiveQubitOfGF4_eq_gf4HammingCode]
+  status: proved
+  form: "the five-qubit code from GF(4) is the quantum Hamming code from GF(4) with two checks"
+
+- child: stab_5_1_3
+  parent: qudit_5_1_3
+  kind: parent
+  lean: [FiveQudit513.code]
+  status: restricted
+  form: "restricted: the Lean qudit family assumes p odd, so the qubit case is not an instance"
+
+- child: stab_5_1_3
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: [FiveQubit513.ofGF4]
+  status: existing
+  form: "the five-qubit code is defined from a Hermitian self-orthogonal GF(4)-linear code"
+
+- child: stab_6_2_2
+  parent: 2d_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: the [[6,2,2]] code is not presented as a two-dimensional color code"
+
+- child: stab_8_3_2
+  parent: 3d_color
+  kind: parent
+  lean: [ColorCode3D.cube8_toCSSCode_eq_quantumReedMuller]
+  status: existing
+  form: "the cube color code is the [[8,3,2]] quantum Reed-Muller code"
+
+- child: stab_8_3_2
+  parent: hypercube_quantum
+  kind: parent
+  lean: [CodeRelations.quantumReedMuller_0_1_3_eq_hypercubeCode]
+  status: proved
+  form: "the [[8,3,2]] code is the hypercube code of dimension 3"
+
+- child: stabilizer_over_gf4
+  parent: qubit_stabilizer
+  kind: parent
+  lean: [StabCode.ofAdditiveGF4]
+  status: existing
+  form: "additive GF(4) codes give qubit stabilizer codes by construction"
+
+- child: steane
+  parent: quantum_hamming_css
+  kind: parent
+  lean: [BinaryHamming.reindex_css_three]
+  status: existing
+  form: "the Steane code is the quantum Hamming CSS code with three checks, relabelled"
+
+- child: steane
+  parent: triangular_color
+  kind: parent
+  lean: [ColorCode2D.tri7_toCSSCode_eq_steane]
+  status: existing
+  form: "the distance-three triangular color code is the Steane code"
+
+- child: surface
+  parent: higher_dimensional_surface
+  kind: parent
+  lean: [BasedComplex.toric2D]
+  status: restricted
+  form: "restricted: only the 2D toric code is the toric complex of dimension 2"
+
+- child: toric
+  parent: qcga
+  kind: parent
+  lean: [CodeRelations.toricCode_eq_bivariateBicycle]
+  status: proved
+  form: "the L x L toric code is the bivariate bicycle code with polynomials 1 + x^-1 and 1 + y"
+
+- child: toric
+  parent: surface
+  kind: parent
+  lean: [SurfaceCode.CombinatorialMap.torus1]
+  status: restricted
+  form: "restricted: a genus-one map of the torus is given; not identified with toricCode"
+
+- child: triangular_color
+  parent: 2d_color
+  kind: parent
+  lean: [ColorCode2D.tri7]
+  status: existing
+  form: "triangular color codes are defined as two-dimensional color complexes"
+
+- child: triangular_color
+  parent: lifted_product
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no lifted-product presentation of a triangular color code"
+
+- child: xz_7_3_2
+  parent: phantom
+  kind: parent
+  lean: [CSSCode.puncturedHypercube_isPhantom]
+  status: existing
+  form: "the punctured hypercube codes satisfy the phantom predicate"
+
+- child: xz_7_3_2
+  parent: quantum_reed_muller
+  kind: parent
+  lean: [CodeRelations.puncturedHypercubeCode_C_X, CodeRelations.puncturedHypercubeCode_C_Z]
+  status: proved
+  form: "the [[7,3,2]] code is the hypercube code punctured on X and shortened on Z at one qubit"
+
+- child: 2bga
+  parent: balanced_product
+  kind: cousin
+  lean: [CodeRelations.balancedProductCSS_unit_eq_reindex_twoBlockGroupAlgebra]
+  status: proved
+  form: "the balanced product of the one-cell complexes of a and b is the 2BGA code of a and b"
+
+- child: 2d_color
+  parent: 3d_color
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no dimensional relation between the color-code complexes"
+
+- child: 2d_color
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no unfolding of color codes into surface codes"
+
+- child: 3d_color
+  parent: 3d_surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no unfolding of 3D color codes into 3D toric codes"
+
+- child: 3d_color
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: concatenation relation not formalized"
+
+- child: 3d_color
+  parent: tricycle
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison of tricycle and 3D color codes"
+
+- child: 3d_surface
+  parent: 4d_surface
+  kind: cousin
+  lean: [BasedComplex.toricComplex]
+  status: existing
+  form: "both are the toric complex, of dimensions 3 and 4; each dimension is the previous one times a circle"
+
+- child: 3d_surface
+  parent: bacon_shor
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: gauge-fixing relation not formalized"
+
+- child: 3d_surface
+  parent: chamon
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison of the Chamon and 3D toric codes"
+
+- child: 3d_surface
+  parent: repetition
+  kind: cousin
+  lean: [BasedComplex.toricComplex, BasedComplex.circleComplex]
+  status: existing
+  form: "the 3D toric complex is a tensor power of the cyclic repetition complex"
+
+- child: 3d_surface
+  parent: rotated_surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: 3d_surface
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison of the cube code with a 3D toric code"
+
+- child: 4d_surface
+  parent: repetition
+  kind: cousin
+  lean: [BasedComplex.toricComplex, BasedComplex.circleComplex]
+  status: existing
+  form: "the 4D toric complex is a tensor power of the cyclic repetition complex"
+
+- child: 4d_surface
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: 4D toric code as a product of two 2D codes not formalized"
+
+- child: abelian_2bga
+  parent: tricycle
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison of tricycle and two-block codes"
+
+- child: bacon_shor
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: bacon_shor_9
+  parent: shor_nine
+  kind: cousin
+  lean: [CodeRelations.shor913_reindex_C_X, CodeRelations.shor913_reindex_C_Z]
+  status: proved
+  form: "with blocks as columns, the Shor code has the X stabilizers and the whole Z gauge code of the 3 x 3 Bacon-Shor code"
+
+- child: balanced_product
+  parent: distance_balanced
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: balanced_product
+  parent: qubit_subsystem_stabilizer
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no subsystem balanced-product code in Lean"
+
+- child: balanced_product
+  parent: toric
+  kind: cousin
+  lean: [TwistedToric.balancedProductCSS_eq_code]
+  status: restricted
+  form: "restricted: the [[12,2,3]] twisted toric code is a balanced product over Z_3"
+
+- child: chamon
+  parent: repetition
+  kind: cousin
+  lean: [XYZProduct.chamon]
+  status: existing
+  form: "the Chamon code is built from three cyclic repetition check matrices"
+
+- child: chamon
+  parent: xzzx
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: cluster_state
+  parent: quantum_repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no graph-state presentation of the repetition code"
+
+- child: cluster_state
+  parent: qubit_css
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: two-colorable graph states as CSS codes not formalized"
+
+- child: cluster_state
+  parent: shor_nine
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no graph-state presentation of the Shor code"
+
+- child: cluster_state
+  parent: stab_15_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: cluster_state
+  parent: stab_5_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no graph-state presentation of the five-qubit code"
+
+- child: cluster_state
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no graph-state presentation of the Steane code"
+
+- child: cluster_state
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: cluster_state
+  parent: xzzx
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: convolutional
+  parent: quantum_convolutional
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: quantum convolutional codes from classical ones not formalized"
+
+- child: convolutional
+  parent: reed_solomon
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: cws
+  parent: qubit_stabilizer
+  kind: cousin
+  lean: [CWS.isStabilizerCode_cwsCode]
+  status: restricted
+  form: "restricted: a CWS code with a linear classical code is a stabilizer code; that every stabilizer code is equivalent to a CWS code is not formalized"
+
+- child: distance_balanced
+  parent: fiber_bundle
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: distance_balanced
+  parent: qubit_subsystem_stabilizer
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: ea_3_1_3-2
+  parent: stab_5_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: eastab
+  parent: quantum_reed_muller
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: eastab
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: eastab
+  parent: qubit_css
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: entanglement-assisted CSS codes not formalized"
+
+- child: eastab
+  parent: qubit_stabilizer
+  kind: cousin
+  lean: [EAQECC.ofStabCode, EAQECC.numLogical_ofStabCode, EAQECC.distance_ofStabCode]
+  status: existing
+  form: "a stabilizer code is an entanglement-assisted code with no ebits, same parameters"
+
+- child: eastab
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: expander
+  parent: quantum_expander
+  kind: cousin
+  lean: [ConstantOverhead.ClassicalExpanderFamily.hgpCode]
+  status: existing
+  form: "quantum expander codes are hypergraph products of classical expander codes"
+
+- child: fiber_bundle
+  parent: lifted_product
+  kind: cousin
+  lean: [TwistedToricBundle.code_eq_reindex]
+  status: restricted
+  form: "restricted: one twisted toric fiber-bundle code is identified with a lifted-product code"
+
+- child: galois_polynomial
+  parent: reed_solomon
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean link between polynomial codes and reedSolomon"
+
+- child: galois_stabilizer
+  parent: qudit_stabilizer
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no map from prime-field codes to QuditStabCode"
+
+- child: gross
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hamming
+  parent: quantum_hamming_css
+  kind: cousin
+  lean: [BinaryHamming.css, BinaryHamming.dual_simplex]
+  status: existing
+  form: "the quantum Hamming CSS code is built from the simplex code, the dual of the Hamming code"
+
+- child: hamming
+  parent: reed_muller
+  kind: cousin
+  lean: [CodeRelations.binaryHammingCode_eq_puncturedReedMuller]
+  status: proved
+  form: "the binary Hamming code is the punctured Reed-Muller code RM*(m - 2, m)"
+
+- child: hamming
+  parent: repetition
+  kind: cousin
+  lean: [CodeRelations.binaryHammingCode_two_eq_repetitionCode, Repetition3.isHammingMatrix_checkMatrix]
+  status: proved
+  form: "the Hamming code with two checks is the three-bit repetition code"
+
+- child: hamming
+  parent: simplex
+  kind: cousin
+  lean: [BinaryHamming.dual_simplex]
+  status: existing
+  form: "the simplex code is the dual of the binary Hamming code"
+
+- child: hamming743
+  parent: hamming844
+  kind: cousin
+  lean: [CodeRelations.hamming743_eq_restrict_extendedHamming844]
+  status: proved
+  form: "the [7,4,3] code is the extended [8,4,4] code punctured at one point"
+
+- child: hamming743
+  parent: steane
+  kind: cousin
+  lean: [Steane713.css]
+  status: existing
+  form: "the Steane code is defined as the CSS code of the dual of the [7,4,3] code"
+
+- child: hamming743
+  parent: xz_7_3_2
+  kind: cousin
+  lean: [CodeRelations.puncturedHypercube_C_Z_eq_dual_binaryHammingCode]
+  status: proved
+  form: "the Z stabilizers of the [[7,3,2]] code form the dual of the [7,4,3] Hamming code"
+
+- child: hamming844
+  parent: stab_8_3_2
+  kind: cousin
+  lean: [CodeRelations.cube832_C_Z_eq_extendedHamming844]
+  status: proved
+  form: "the Z stabilizers of the [[8,3,2]] code form the extended [8,4,4] Hamming code"
+
+- child: higher_dimensional_surface
+  parent: hypercube_quantum
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: honeycomb_floquet
+  parent: real_projective_plane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: honeycomb_floquet
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: instantaneous stabilizer group as a surface code not formalized"
+
+- child: hypercube_quantum
+  parent: quantum_repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hypercube_quantum
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hypergraph_product
+  parent: phantom
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hypergraph_product
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hypergraph_product
+  parent: rotated_surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: hypergraph_product
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no hypergraph-product presentation of the [[4,2,2]] code"
+
+- child: hypergraph_product
+  parent: surface
+  kind: cousin
+  lean: [surfaceCode]
+  status: existing
+  form: "the planar surface code is defined as the hypergraph product of two open repetition checks"
+
+- child: hypergraph_product
+  parent: xyz_product
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: lifted_product
+  parent: toric
+  kind: cousin
+  lean: [CodeRelations.toricCode_eq_reindex_groupLiftedProduct]
+  status: proved
+  form: "the toric code is the lifted product of two 1x1 matrices over the group algebra of Z_L x Z_L"
+
+- child: lifted_product
+  parent: two_block_quantum
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: general two-block codes as lifted products not formalized"
+
+- child: parity_check
+  parent: reed_muller
+  kind: cousin
+  lean: [CodeRelations.reedMuller_eq_dual_repetitionCode]
+  status: proved
+  form: "RM(m - 1, m) is the even-weight code, the dual of the repetition code"
+
+- child: parity_check
+  parent: repetition
+  kind: cousin
+  lean: [CodeRelations.reedMuller_eq_dual_repetitionCode]
+  status: proved
+  form: "the even-weight code is the dual of the repetition code (as RM(m - 1, m))"
+
+- child: parity_check
+  parent: stab_8_3_2
+  kind: cousin
+  lean: [CodeRelations.cube832_dual_C_X_eq_reedMuller23]
+  status: proved
+  form: "the dual of the X stabilizer space of the [[8,3,2]] code is the even-weight code RM(2, 3)"
+
+- child: parity_check
+  parent: xz_7_3_2
+  kind: cousin
+  lean: [CodeRelations.puncturedHypercubeCode_C_X_eq_repetitionCode]
+  status: proved
+  form: "the X stabilizers of the [[7,3,2]] code form a repetition code, the dual of a parity-check code"
+
+- child: phantom
+  parent: quantum_reed_muller
+  kind: cousin
+  lean: [CSSCode.hypercube_isPhantom]
+  status: existing
+  form: "hypercube codes, which are quantum Reed-Muller codes, are phantom"
+
+- child: phantom
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: q-ary_hamming
+  parent: quantum_perfect
+  kind: cousin
+  lean: [GF4Hamming.code]
+  status: existing
+  form: "the quantum Hamming code from GF(4) is defined from the GF(4) Hamming code"
+
+- child: quantum_convolutional
+  parent: quantum_reed_muller
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_hamming_css
+  parent: qubit_concatenated
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_hamming_css
+  parent: simplex
+  kind: cousin
+  lean: [BinaryHamming.css]
+  status: existing
+  form: "the quantum Hamming CSS code is defined from the simplex code"
+
+- child: quantum_hamming_css
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_hamming_css
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_hamming_css
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_perfect
+  parent: stab_15_7_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_perfect
+  parent: stabilizer_over_gf4
+  kind: cousin
+  lean: [GF4Hamming.code]
+  status: existing
+  form: "the quantum Hamming codes from GF(4) are defined from GF(4)-linear codes"
+
+- child: quantum_reed_muller
+  parent: quantum_triorthogonal
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no triorthogonal presentation of QRM codes"
+
+- child: quantum_reed_muller
+  parent: reed_muller
+  kind: cousin
+  lean: [quantumReedMuller_C_X, quantumReedMuller_C_Z]
+  status: existing
+  form: "the stabilizer spaces of quantum Reed-Muller codes are Reed-Muller codes"
+
+- child: quantum_repetition
+  parent: repetition
+  kind: cousin
+  lean: [CodeRelations.bitFlip3_css_eq_zType_repetitionCode, CodeRelations.phaseFlip3_css_eq_dual_zType_repetitionCode]
+  status: proved
+  form: "the bit-flip code is the Z-type CSS code of the length-3 repetition code; the phase-flip code is its dual"
+
+- child: quantum_repetition
+  parent: shor_nine
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: the Shor code as a concatenation not formalized"
+
+- child: quantum_tanner
+  parent: tensor
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: quantum_triorthogonal
+  parent: stab_5_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: qubit_5_6_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: qubit_concatenated
+  parent: stab_15_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no concatenation relation formalized"
+
+- child: qubit_concatenated
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no concatenation relation formalized"
+
+- child: qubit_concatenated
+  parent: stab_5_1_3
+  kind: cousin
+  lean: [FiveQubit513.code25]
+  status: existing
+  form: "concatenating the five-qubit code with itself is formalized"
+
+- child: qubit_concatenated
+  parent: stab_6_2_2
+  kind: cousin
+  lean: [KnillC4C6.code]
+  status: existing
+  form: "the C4/C6 code concatenates the [[6,2,2]] code"
+
+- child: qubit_concatenated
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no concatenation relation formalized"
+
+- child: qubit_css
+  parent: qubit_stabilizer
+  kind: cousin
+  lean: [CSSCode.toStabCode]
+  status: existing
+  form: "every CSS code gives a stabilizer code"
+
+- child: qubit_css
+  parent: qubit_subsystem_stabilizer
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: qubit_css
+  parent: stabilizer_over_gf4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: qubit_css
+  parent: two_block_quantum
+  kind: cousin
+  lean: [CSSCode.ofCommuting]
+  status: existing
+  form: "two-block codes are CSS codes by construction"
+
+- child: qubit_stabilizer
+  parent: qubit_subsystem_stabilizer
+  kind: cousin
+  lean: [SubsystemCode.ofStabCode, SubsystemCode.ofStabCode_numGauge, SubsystemCode.ofStabCode_numLogical, SubsystemCode.ofStabCode_dressedDistance]
+  status: existing
+  form: "a stabilizer code is a subsystem code with no gauge qubits, same logical qubits and distance"
+
+- child: qubit_subsystem_stabilizer
+  parent: reed_solomon
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: reed_muller
+  parent: simplex
+  kind: cousin
+  lean: [CodeRelations.simplex_eq_puncturedReedMullerEven_one]
+  status: proved
+  form: "the simplex code is the even part of the punctured first-order Reed-Muller code"
+
+- child: reed_solomon
+  parent: tensor
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: repetition
+  parent: surface
+  kind: cousin
+  lean: [surfaceCode]
+  status: existing
+  form: "the surface code is the hypergraph product of two open repetition checks"
+
+- child: repetition
+  parent: toric
+  kind: cousin
+  lean: [toricCode]
+  status: existing
+  form: "the toric code is the hypergraph product of two cyclic repetition checks"
+
+- child: repetition
+  parent: xzzx
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: rotated_surface
+  parent: toric
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: rotated_surface
+  parent: xzzx
+  kind: cousin
+  lean: [xzzxSurfaceCode, xzzxSurfaceCode_isEquivalent]
+  status: existing
+  form: "the XZZX code is the rotated surface code conjugated by Hadamards on a checkerboard"
+
+- child: spc_4_3_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: [CodeRelations.code422_C_X_eq_dual_reedMuller12]
+  status: proved
+  form: "the [[4,2,2]] code is the CSS code of the [4,3,2] even-weight code"
+
+- child: stab_15_1_3
+  parent: stab_15_7_3
+  kind: cousin
+  lean: [CodeRelations.q15_gaugeFix_qrm15, CodeRelations.css_four_C_Z_le_qrm15]
+  status: proved
+  form: "the [[15,1,3]] and [[15,7,3]] codes share X stabilizers; one Z space contains the other"
+
+- child: stab_15_1_3
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_15_1_3
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_15_7_3
+  parent: stab_16_6_4
+  kind: cousin
+  lean: [CodeRelations.css_four_eq_shortened]
+  status: proved
+  form: "the [[15,7,3]] code is the [[16,6,4]] code shortened at one qubit"
+
+- child: stab_16_6_4
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_16_6_4
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_17_1_5
+  parent: stab_49_1_5
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_4_2_2
+  parent: stab_5_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_4_2_2
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_4_2_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_4_2_2
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_4_2_2
+  parent: toric
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_6_2_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_8_3_2
+  parent: surface
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no comparison"
+
+- child: stab_8_3_2
+  parent: xz_7_3_2
+  kind: cousin
+  lean: [CodeRelations.puncturedHypercubeCode_C_X, CodeRelations.puncturedHypercubeCode_C_Z]
+  status: proved
+  form: "the [[7,3,2]] code is the [[8,3,2]] code punctured on X and shortened on Z"
+
+- child: surface
+  parent: xzzx
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: XZZX related only to the rotated code in Lean"
+
+- child: bacon_shor_9
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: balanced_product
+  parent: bb90
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: bare_7_1_3
+  parent: qetc_7_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: bb108
+  parent: qcga
+  kind: parent
+  lean: [BB108.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb288
+  parent: qcga
+  kind: parent
+  lean: [BB288.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb72
+  parent: qcga
+  kind: parent
+  lean: [BB72.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: bb90
+  parent: qcga
+  kind: parent
+  lean: [BB90.css]
+  status: existing
+  form: "defined as a bivariate bicycle code (definition)"
+
+- child: biplane_16_4_4
+  parent: quantum_reed_muller
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: biplane_16_4_4
+  parent: stab_16_4_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: biplane_16_4_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: carbon
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: carbon
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: cluster_state
+  parent: css_4_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: copycup_16_6_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_12_1_3
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_12_1_3
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.CE1213.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: css_4_1_2
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: spc_4_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_4_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_4_1_2
+  parent: stab_8_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: css_6_1_2
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.SemiSelfDual612.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: css_6_1_2
+  parent: stab_6_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: extended_golay
+  parent: golay
+  kind: cousin
+  lean: [CodeRelations.golay_eq_restrict_extendedGolay]
+  status: proved
+  form: "the Golay code is the extended Golay code punctured at its last coordinate"
+
+- child: extended_golay
+  parent: hamming844
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: extended_golay
+  parent: rm_16_5_8
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: galois_polynomial
+  parent: quantum_mds
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: golay
+  parent: qubit_golay
+  kind: cousin
+  lean: [CodeRelations.quantumGolay_C_X_eq_dual_golay, CodeRelations.quantumGolay_C_Z_eq_dual_golay]
+  status: proved
+  form: "both stabilizer codes of the qubit Golay code are the dual of the Golay code"
+
+- child: hamming
+  parent: quantum_hamming
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hamming743
+  parent: griesmer
+  kind: parent
+  lean: [Hamming743.meetsGriesmer]
+  status: existing
+  form: "the [7,4,3] Hamming code meets the Griesmer bound"
+
+- child: hamming743
+  parent: simplex734
+  kind: cousin
+  lean: [CodeRelations.simplex734_eq_restrict_dual_hamming743]
+  status: proved
+  form: "the [7,3,4] simplex code is the dual of the [7,4,3] Hamming code, coordinates permuted"
+
+- child: hamming844
+  parent: stab_8_3_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: hypergraph_product
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: hgp_7_2_2
+  parent: simplex
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: iceberg
+  parent: parity_check
+  kind: cousin
+  lean: [CodeRelations.iceberg_C_Z_dual_eq_parityCheck, CodeRelations.iceberg_C_X_eq_repetitionCode]
+  status: proved
+  form: "the iceberg code is the CSS code of the repetition code of length 2m and its dual, the single parity-check code"
+
+- child: iceberg
+  parent: quantum_mds
+  kind: parent
+  lean: [CodeRelations.iceberg_isQuantumMDS]
+  status: proved
+  form: "every iceberg code [[2m,2m-2,2]] with m >= 2 is quantum MDS"
+
+- child: iceberg
+  parent: qubit_stabilizer
+  kind: cousin
+  lean: [Zoo.Iceberg.code]
+  status: existing
+  form: "the iceberg code is defined as a qubit stabilizer code (definition)"
+
+- child: iceberg
+  parent: repetition
+  kind: cousin
+  lean: [CodeRelations.iceberg_C_X_eq_repetitionCode, CodeRelations.iceberg_C_Z_eq_repetitionCode]
+  status: proved
+  form: "both stabilizer codes of the iceberg code are the repetition code of length 2m"
+
+- child: phantom_14_3_3
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: quantum_repetition
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: phantom_14_3_3
+  parent: xz_7_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quad_residue_13_1_5
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quantum_hamming
+  parent: quantum_perfect
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: quantum_triorthogonal
+  parent: qubit_golay
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: stab_8_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_concatenated
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: qubit_subsystem_stabilizer
+  parent: stab_6_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: rm_16_5_8
+  parent: stab_16_6_4
+  kind: cousin
+  lean: [CodeRelations.qrm114_C_X_eq_rm1658, CodeRelations.qrm114_C_Z_eq_rm1658]
+  status: proved
+  form: "both stabilizer codes of the [[16,6,4]] code are the [16,5,8] first-order Reed-Muller code, coordinates relabelled"
+
+- child: shor_nine
+  parent: stab_8_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: shor_nine
+  parent: surface-17
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: simplex734
+  parent: simplex
+  kind: parent
+  lean: [CodeRelations.simplex734_eq_restrict_simplex]
+  status: proved
+  form: "the [7,3,4] simplex code is the simplex code of 3 bits, coordinates relabelled"
+
+- child: simplex_15_4_8
+  parent: simplex
+  kind: parent
+  lean: [CodeRelations.simplex1548_eq_restrict_simplex]
+  status: proved
+  form: "the [15,4,8] simplex code is the simplex code of 4 bits, coordinates relabelled"
+
+- child: simplex_15_4_8
+  parent: stab_15_4_3
+  kind: cousin
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_restrict_q15, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: proved
+  form: "the Z-type stabilizer code of the [[15,4,3]] code is the [15,4,8] simplex code, coordinates relabelled"
+
+- child: simplex_15_4_8
+  parent: stab_15_6_3
+  kind: cousin
+  lean: [CodeRelations.hammingSubcode1563_C_Z_eq_restrict_q15, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: restricted
+  form: "restricted: the Z-type stabilizer code is the [15,4,8] simplex code, relabelled; the X-type code (simplex plus all-ones) is not compared"
+
+- child: simplex_15_4_8
+  parent: stab_15_7_3
+  kind: cousin
+  lean: [CodeRelations.q15_C_X_eq_simplex1548, CodeRelations.q15_C_Z_eq_simplex1548]
+  status: proved
+  form: "both stabilizer codes of the [[15,7,3]] code are the [15,4,8] simplex code"
+
+- child: stab_10_1_2
+  parent: stab_15_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_1_2
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_1_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_2_3
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_10_2_3
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_12_2_2
+  parent: phantom
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_12_2_2
+  parent: stab_8_3_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_13_1_5
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_1_3
+  parent: stab_8_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_4_3
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.HammingSubcode1543.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: stab_15_4_3
+  parent: stab_15_6_3
+  kind: cousin
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_hammingSubcode1563_C_Z, CodeRelations.hammingSubcode1563_C_X_le_hammingSubcode1543_C_X]
+  status: restricted
+  form: "restricted: equal Z-type stabilizer codes and the X-type code of the [[15,6,3]] code inside that of the [[15,4,3]] code; the logical identification is not proved"
+
+- child: stab_15_4_3
+  parent: stab_15_7_3
+  kind: cousin
+  lean: [CodeRelations.hammingSubcode1543_C_Z_eq_restrict_q15]
+  status: restricted
+  form: "restricted: the Z-type stabilizer codes agree up to relabelling; the added X stabilizers are not compared"
+
+- child: stab_15_6_3
+  parent: quantum_reed_muller
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_15_6_3
+  parent: stab_15_7_3
+  kind: cousin
+  lean: [CodeRelations.hammingSubcode1563_C_Z_eq_restrict_q15]
+  status: restricted
+  form: "restricted: the Z-type stabilizer codes agree up to relabelling; adjoining the all-ones X stabilizer is not proved"
+
+- child: stab_15_6_3
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: qcga
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: qubit_concatenated
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_16_6_4
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_16_4_4
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_3_1_2
+  parent: quantum_mds
+  kind: parent
+  lean: [CodeRelations.qutrit312_isQuantumMDS]
+  status: proved
+  form: "the [[3,1,2]]_3 code space is quantum MDS"
+
+- child: stab_4_1_2
+  parent: stab_4_2_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_1_2
+  parent: toric
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: iceberg
+  kind: parent
+  lean: [CodeRelations.code422_eq_iceberg, CodeRelations.code422_css_eq_iceberg]
+  status: proved
+  form: "the [[4,2,2]] code is the iceberg code with m = 2"
+
+- child: stab_4_2_2
+  parent: stab_5_1_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: stab_6_4_2
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_4_2_2
+  parent: stab_8_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: steane
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_2
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_3
+  parent: quantum_mds
+  kind: parent
+  lean: [FiveQubit513.isQuantumMDS_cyclic]
+  status: existing
+  form: "the [[5,1,3]] code is quantum MDS"
+
+- child: stab_5_1_3
+  parent: stab_6_1_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_5_1_3
+  parent: xzzx_10_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_2_2
+  parent: stab_9_2_3
+  kind: cousin
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_4_2
+  parent: iceberg
+  kind: parent
+  lean: [Zoo.Iceberg.params_six]
+  status: existing
+  form: "the [[6,4,2]] code is the iceberg code with m = 3 (definition)"
+
+- child: stab_6_4_2
+  parent: qcga
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_6_4_2
+  parent: triangular_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_1_2
+  parent: qubit_css
+  kind: parent
+  lean: [Zoo.ShenWangCao812.isCSS_code]
+  status: existing
+  form: "the stabilizer group is CSS"
+
+- child: stab_8_2_2
+  parent: 2d_color
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_2_3
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: stab_8_3_3
+  parent: quantum_hamming
+  kind: parent
+  lean: [CodeRelations.lcEquiv_shiftCode_three_gottesman833]
+  status: proved
+  form: "the [[8,3,3]] code is locally Clifford equivalent to Gottesman.shiftCode 3 after an explicit relabelling of the qubits"
+
+- child: stab_9_3_3
+  parent: stabilizer_over_gf4
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"
+
+- child: surface-17
+  parent: rotated_surface
+  kind: parent
+  lean: []
+  status: not-done
+  form: "not proved: no Lean comparison"

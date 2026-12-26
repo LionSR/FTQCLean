@@ -1,0 +1,101 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Tricycle codes: what is formalized}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{false-source}{open}
+
+\section{The source}
+Reference~\cite{M25} defines, for pairwise commuting binary matrices
+$A,B,C$, the three-block CSS code with
+$H_X = (A^T\ B^T\ C^T)$ and
+$H_Z = \begin{pmatrix} C&0&A\\ 0&C&B\\ B&A&0\end{pmatrix}$, together with the
+metacheck matrix $H_{\mathrm{meta}} = (B\ A\ C)$; for an abelian group $G$ and
+$a,b,c\in\mathbb F_2[G]$ the matrices are the regular representations. It
+then proves a distance lower bound (Theorem \texttt{thm::dist\_lower\_bnd}),
+the inequality $d_Z\le d_X$ (Theorem \texttt{thm::dzdx}) and soundness
+statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
+
+\section{Formalized}
+\begin{itemize}
+\item $H_X H_Z^T = 0$ and $H_{\mathrm{meta}}H_Z = 0$ for pairwise commuting
+  binary $A,B,C$
+  (\leanid{Tricycle.hX_mul_hZ_transpose}, \leanid{Tricycle.meta_mul_hZ}); the
+  code of commuting matrices and of group-algebra elements, with $3|G|$
+  qubits.
+\item The distributivity lemma inside the proof of Theorem
+  \texttt{thm::dzdx}: for $T_A = A_1\otimes 1\otimes 1$,
+  $T_B = 1\otimes B_1\otimes 1$, $T_C = 1\otimes 1\otimes C_1$,
+  $\ker T_A\cap(\ker T_B+\ker T_C) = (\ker T_A\cap\ker T_B) + (\ker T_A\cap
+  \ker T_C)$, over any field (\leanid{Tricycle.ker_inf_sup_eq}), from an
+  abstract statement about a projection onto $\ker T_A$ commuting with $T_B$
+  and $T_C$ (\leanid{Tricycle.inf_sup_eq_of_proj}).
+\end{itemize}
+
+\section{Scope restriction: the coefficient ring of the distributivity lemma}
+The source states the lemma over $R = \mathbb F_2[N]$, $N$ the intersection
+subgroup, and proves it with ``the canonical projection
+$\Pi: R^{l}\to\ker T_A$''. Over a field a generalized inverse $Q$ of $A_1$
+gives the projection $1 - QA_1$, which commutes with $T_B$ and $T_C$ because
+it acts on the first tensor factor only. Over $\mathbb F_2[N]$ with $|N|>1$
+the ring is local but not a field, and the kernel of an $R$-matrix need not
+be a direct summand (for example $\ker(1+g)$ on $R = \mathbb F_2[\mathbb Z_2]$
+is the ideal $(1+g)$, which has no complement), so the printed argument does
+not apply as written. The library proves the field case, which is the case
+$N = 1$.
+
+\section{False source statement: the lemma over $\mathbb F_2[N]$}
+The lemma itself is false over $\mathbb F_2[N]$. Take
+$N = \mathbb Z_2\times\mathbb Z_2 = \langle g,h\rangle$, $1\times 1$
+matrices (so $T_A, T_B, T_C$ are multiplications by $a,b,c$ on $R$), and
+\[ a = 1+h,\qquad b = 1+g,\qquad c = g+h. \]
+Then $a^2 = b^2 = 0$, $ab\neq 0$ and $c(a+b) = 0$, so $a\in\ker T_A$,
+$b\in\ker T_B$ and $a + b\in\ker T_C$; hence
+$a = b + (a+b)\in\ker T_A\cap(\ker T_B+\ker T_C)$. The linear functional
+$\varphi(u) = u_1 + u_g$ (sum of the coefficients at $1$ and $g$) vanishes on
+$\ker T_B = (1+g)$, and on $\ker T_A\cap\ker T_C$, which is spanned by
+$1+g+h+gh$; but $\varphi(a) = 1$. So $a$ is not in
+$(\ker T_A\cap\ker T_B)+(\ker T_A\cap\ker T_C)$. The library checks
+every step by decision over the sixteen elements of $R$
+(\leanid{Tricycle.Counterexample.not_ker_inf_sup_eq}, module
+\texttt{FTQCLean/Stabilizer/TricycleDistributivity.lean}).
+
+A random search over $\mathbb F_2[x]/(x^2)\cong\mathbb F_2[\mathbb Z_2]$
+found no counterexample, so the smallest failing intersection subgroup is
+$\mathbb Z_2\times\mathbb Z_2$.
+
+It is not settled whether Theorem \texttt{thm::dzdx} itself fails. The
+tricycle code of $G = \mathbb Z_2\times\mathbb Z_2$ with the elements
+above has $k = 3$, $d_X = 4$, $d_Z = 2$, so it satisfies $d_Z\le d_X$, and
+a computer search over random tricycle codes on abelian groups of order at
+most $8$ found no violation. The proof of the theorem as printed does not
+go through.
+
+\section{Not formalized}
+\begin{itemize}
+\item The distance lower bound, Theorem \texttt{thm::dist\_lower\_bnd}.
+\item The inequality $d_Z\le d_X$ of Theorem \texttt{thm::dzdx}, of which the
+  lemma above is one step.
+\item Soundness of the metachecks and the statements over $\mathbb
+  F_{2^k}$.
+\end{itemize}
+
+\section{Elimination}
+The distributivity lemma cannot be proved over $\mathbb F_2[N]$ in general.
+Theorem \texttt{thm::dzdx} needs either a proof that avoids the lemma, a
+hypothesis on $N$ (for instance $|N|$ odd, where $\mathbb F_2[N]$ is
+semisimple and the field argument applies componentwise), or a
+counterexample.
+
+\begin{thebibliography}{1}
+\bibitem{M25}
+Menon et al., \emph{Magic tricycles}, arXiv:2508.10714v2.
+\end{thebibliography}
+\end{document}

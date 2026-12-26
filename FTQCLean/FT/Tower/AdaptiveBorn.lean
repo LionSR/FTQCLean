@@ -324,36 +324,42 @@ section Fix
 
 variable {L : Type} [Finite L]
 
+/-- **A causal map has exactly one fixed point**: if the value `Φ y i` depends only on the values
+`y j` at the indices of strictly smaller rank, then `Φ y = y` has exactly one solution. -/
+theorem existsUnique_fix_of_rank {ι Y : Type*} [Finite ι] [Nonempty Y] (rk : ι → ℕ)
+    (Φ : (ι → Y) → ι → Y) (h : ∀ y y' i, (∀ j, rk j < rk i → y j = y' j) → Φ y i = Φ y' i) :
+    ∃! y, Φ y = y := by
+  have := Fintype.ofFinite ι
+  set y₀ : ι → Y := fun _ => Classical.arbitrary Y
+  -- the iterates are fixed on the indices of rank below `n` after `n` steps
+  have key : ∀ n : ℕ, ∀ i, rk i < n → Φ (Φ^[n] y₀) i = (Φ^[n] y₀) i := by
+    intro n
+    induction n with
+    | zero => intro i hi; exact absurd hi (Nat.not_lt_zero _)
+    | succ n ih =>
+      intro i hi
+      rw [Function.iterate_succ_apply']
+      exact h _ _ i fun j hj => ih j (by omega)
+  set s := Φ^[Finset.univ.sup rk + 1] y₀
+  have hs : Φ s = s := funext fun i => key _ i
+    (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ i)))
+  refine ⟨s, hs, fun y hy => ?_⟩
+  -- two fixed points agree, by strong induction on the rank
+  have : ∀ n, ∀ i, rk i = n → y i = s i := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro i hi
+      rw [← hy, ← hs]
+      exact h _ _ i fun j hj => ih (rk j) (hi ▸ hj) j rfl
+  exact funext fun i => this _ i rfl
+
 /-- **A strictly causal map on records has exactly one fixed point**: if the value of `Φ r` at
 `j` depends only on the values of `r` at the labels of smaller rank, then `Φ r = r` has exactly
 one solution (the record decoded by a controller acting in the order of the ranks). -/
 theorem existsUnique_fix (rk : L → ℕ) (Φ : (L → Bool) → L → Bool)
-    (h : ∀ r r' j, (∀ i, rk i < rk j → r i = r' i) → Φ r j = Φ r' j) : ∃! r, Φ r = r := by
-  have := Fintype.ofFinite L
-  -- the iterates stabilize on the labels of rank below `n` after `n` steps
-  have key : ∀ n : ℕ, ∀ j, rk j < n → Φ (Φ^[n] 0) j = (Φ^[n] 0) j := by
-    intro n
-    induction n with
-    | zero => intro j hj; exact absurd hj (Nat.not_lt_zero _)
-    | succ n ih =>
-      intro j hj
-      rw [Function.iterate_succ_apply']
-      exact h _ _ j fun i hi => ih i (by omega)
-  refine ⟨Φ^[Finset.univ.sup rk + 1] 0, funext fun j => key _ j ?_, ?_⟩
-  · exact Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ j))
-  · intro r hr
-    -- two fixed points agree, by strong induction on the rank
-    set s := Φ^[Finset.univ.sup rk + 1] 0
-    have hs : Φ s = s := funext fun j => key _ j
-      (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ j)))
-    have : ∀ n, ∀ j, rk j = n → r j = s j := by
-      intro n
-      induction n using Nat.strong_induction_on with
-      | _ n ih =>
-        intro j hj
-        rw [← hr, ← hs]
-        exact h _ _ j fun i hi => ih (rk i) (hj ▸ hi) i rfl
-    exact funext fun j => this _ j rfl
+    (h : ∀ r r' j, (∀ i, rk i < rk j → r i = r' i) → Φ r j = Φ r' j) : ∃! r, Φ r = r :=
+  existsUnique_fix_of_rank rk Φ h
 
 end Fix
 

@@ -1,0 +1,52 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Placement of the holes in a planar code with $m$ holes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, \S5.3 (lines 1015--1061 of the text extracted by \texttt{pdftotext
+-layout}) considers an $L_x\times L_y$ lattice with rough boundaries on two
+opposite sides and $m$ smooth holes, each with $a_x\times a_y$ vertices, ``as
+illustrated in Fig.~5''. A hole removes its $a_xa_y$ vertices, the
+$(a_x+1)a_y+(a_y+1)a_x$ edges at them and the $(a_x+1)(a_y+1)$ faces around
+them. The notes count
+\[
+  n=(L_x+1)L_y+(L_y-1)L_x-m\bigl((a_x+1)a_y+(a_y+1)a_x\bigr),\quad
+  m_x=L_xL_y-ma_xa_y,\quad
+  m_z=(L_y-1)(L_x+1)-m(a_x+1)(a_y+1),
+\]
+and conclude that the code encodes $n-m_x-m_z=m+1$ qubits. The notes do not
+say how the holes are placed relative to one another.
+
+\section{Local fix: separated holes}
+The subtracted terms count the removed edges, vertices and faces hole by hole,
+so they presuppose that no face is removed by two holes; Fig.~5 draws the holes
+apart. Two blocks of faces that overlap are not two holes, and for them the
+printed counts fail. The formal development adopts this reading as the
+convention of the definition: a family of holes carries the condition that no
+face belongs to two of them. No other condition is imposed: holes may touch
+each other along an edge or touch the rough boundaries, may have different
+sizes, and $a_x$, $a_y$ may vanish. Under this convention the printed counts and
+$k=m+1$ hold as stated.
+
+The declarations concerned are \leanid{PlanarHole.RectHoles} (the field
+\leanid{unique_face}), \leanid{PlanarHole.RectHoles.numLogical_planarRectHolesCode}
+and \leanid{PlanarHole.RectHoles.counts_planarRectHolesCode}, in
+\texttt{FTQCLean/Codes/Quantum/PlanarMultiHoles.lean}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

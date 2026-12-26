@@ -1,0 +1,383 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Frame variables of algorithmic fault tolerance: the affine record model}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Zhou et al.~\cite{Z25}, Supplementary Information, sections on logical
+qubit initialization and on interpreting logical measurement results,
+describe the outcome distribution of a stabilizer circuit with noise by
+\emph{frame variables}: Pauli operators $g$ on the initialization boundary
+that act trivially on the input state. A shot is a reference record, plus
+the record flips caused by a uniformly random choice of $g$, plus the
+record flips caused by the faults $e$. Lemma \emph{frame\_trivial} states
+that the distribution of the corrected observable
+$L_c = L(z)\oplus F(\kappa)\oplus F(\lambda)$ does not depend on the frame
+repair $\lambda$. The derivation of this description from the circuit is
+given in words, following Gidney's Pauli-frame sampling.
+
+\section{The statement formalized}
+The outcome distribution is used in this form: the record of a shot is
+\[
+  \mathrm{record}(g,e) = r_0 + R\,g + A\,e \qquad (g \text{ uniform}),
+\]
+the detectors $D$ satisfy $D r_0 = 0$ and $D R = 0$, and the logical
+outputs are the parities $\mathrm{out}\cdot\mathrm{record}$. The matrix
+$\Lambda = \mathrm{out}\cdot R$ is the matrix $\Lambda$ of the source. All
+statements about frame variables, the consistency step and the
+total-variation theorem are proved for this model
+(\leanid{AFT.RecordModel}).
+
+\section{The derivation from the circuit}
+The form is derived from the stabilizer simulation of the library
+(\texttt{FTQCLean/FT/AFTStabRecord.lean}). A circuit is a list of
+elementary Clifford gates, measurements of Hermitian Pauli operators, and
+fault locations at which a Pauli operator is applied when a fault
+mechanism fires; it starts in a stabilizer state (a stabilizer group of
+size $2^n$ without $-1$, for instance $|0\rangle$ and $|+\rangle$ block
+preparations). Then:
+\begin{enumerate}
+\item Conjugating the input stabilizer by a Pauli operator $E$ shifts the
+  outcome distribution by the outcomes of the measurements whose operators
+  anticommute with $E$ propagated through the gates
+  (\leanid{AFT.FOp.simP_mapAut_inner}); hence the faults $e$ shift the
+  distribution by a vector $A e$ linear in $e$
+  (\leanid{AFT.FOp.simP_eq_simP_zero}).
+\item The fault-free distribution is uniform on an affine subspace
+  $r_0 + \operatorname{range} R$
+  (\leanid{AFT.FOp.exists_probR_zero_eq_frameLaw}): a deterministic
+  measurement fixes one coordinate; a random measurement of $P$ contributes
+  one frame variable, since the two post-measurement stabilizers are
+  conjugate by a stabilizer element anticommuting with $P$.
+\item The probabilities are those of the Born rule on any normalized state
+  of the stabilizer (\leanid{AFT.FOp.born_eq_probR}, through the
+  Gottesman--Knill theorem \leanid{StabCircuit.sim_spec}).
+\end{enumerate}
+The record model of the circuit is \leanid{AFT.FOp.StabLaw.recordModel},
+for any detectors that vanish on every fault-free record of positive
+probability; \leanid{AFT.FOp.StabLaw.tvDist_born_le_zhou} is the
+total-variation theorem for the Born-rule output distributions.
+
+The frame variables obtained this way are indexed by the random
+measurements, not by Pauli operators on the initialization boundary as in
+the source; only the distribution, which is the same, is used.
+
+\section{Transversal CNOT circuits}
+A transversal CNOT circuit (\leanid{AFT.CNOTCircuit}) is written out as a
+labelled stabilizer circuit (\leanid{AFT.CNOTCircuit.ops},
+\texttt{FTQCLean/FT/AFTCNOTBorn.lean}): all qubits start in $|0\rangle$,
+the $|+\rangle$ blocks receive a Hadamard on every qubit; every time step
+has a slot of single-qubit $X$ and $Z$ faults on every qubit, a round of
+ideal $Z$-check and $X$-check measurements, and a transversal CNOT layer
+written as two-qubit CNOTs; the circuit ends with a fault slot and the
+transversal $Z$ or $X$ measurement of every block. A readout error of a
+check is the single-qubit error $X$ (or $Z$) on a pivot qubit of the
+check, applied just before and just after its measurement; it flips that
+outcome only (\leanid{AFT.CNOTCircuit.Pivots}).
+
+\paragraph{What is proved.}
+\begin{enumerate}
+\item The record flips of a fault configuration, read through the
+  measurement labels, are those of the two sector circuits
+  (\leanid{AFT.CNOTCircuit.lflip_ops}).
+\item For a CSS code ($H_X H_Z^{\mathsf T} = 0$) the detectors of both
+  sectors vanish on every fault-free record of positive Born-rule
+  probability (\leanid{AFT.CNOTCircuit.detOK},
+  \texttt{FTQCLean/FT/AFTCNOTDet.lean}). For each detector a $Z$-type
+  stabilizer of $|0\ldots0\rangle$ is carried through the circuit,
+  multiplied by the measured operators of the detector, to the identity.
+\item The decoding problem of the derived record model is block diagonal
+  with the decoding problems of the two sectors
+  (\leanid{AFT.CNOTCircuit.col_inl}, \leanid{AFT.CNOTCircuit.col_inr}); a
+  logical fault configuration of the circuit is logical in one sector,
+  because the frame configurations of the sectors are record flips of
+  $Z$-type stabilizers of the input
+  (\leanid{AFT.CNOTCircuit.lflip_frame},
+  \leanid{AFT.CNOTCircuit.isLogical_sector}). Hence the distance property
+  with $t = 1$ and the degree bound $(r+2)\max(c,3)$ hold for the derived
+  model.
+\item Zhou et al.'s SI Theorem~10 in total-variation form for the
+  Born-rule distributions of the circuit, with no hypothesis on the record
+  model (\leanid{AFT.CNOTCircuit.tvDist_born_le},
+  \texttt{FTQCLean/FT/AFTCNOTBornTV.lean}), and the surface-code instance
+  with explicit pivots, bound
+  $|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$, $p_0 = (1728 e)^{-2}$, for
+  $0 \le p \le 3.8\cdot 10^{-8}$
+  (\leanid{AFT.CNOTCircuit.surface_tvDist_born_le}).
+\end{enumerate}
+
+\paragraph{The record laws are not equal.}
+The physical record is not distributed as the record of a sector model.
+The final transversal outcomes of a block are uniformly random in a coset
+of the code space measured, where the sector model has the reference
+record zero; the physical frame has one variable for every random
+measurement, not $n - r_Z$ per block. The identification is therefore made
+at the level the decoding bound uses: detectors, fault flips, outputs, and
+the frame logicals.
+
+\section{Correlated and gate faults}
+A family of Pauli faults on a whole time step
+(\leanid{AFT.CNOTCircuit.CorrFaults}, \texttt{FTQCLean/FT/AFTCNOTCorrFaults.lean})
+is a finite set $G$ of mechanisms, each with a fault slot, a qubit position
+$q$, and $X$ and $Z$ patterns on the blocks; the mechanism applies the
+corresponding Pauli on the qubits $(b, q)$ at the start of that slot. The
+circuit with these faults inserted has the same gates and measurements as
+the circuit without them (\leanid{AFT.LOp.SameSkel},
+\texttt{FTQCLean/FT/AFTSkeleton.lean}), so the detectors still vanish on
+every fault-free record of positive probability
+(\leanid{AFT.CNOTCircuit.CorrFaults.detOKE}); a fault configuration $e$ of
+the enlarged circuit has the record flips of the single-qubit configuration
+$\mathrm{emb}(e)$ of the original circuit
+(\leanid{AFT.CNOTCircuit.CorrFaults.simEq}). A logical configuration of
+weight $|f|$ touches at most $|f|$ qubit positions, and the distance bound
+on qubit positions (\leanid{AFT.SectorCircuit.dist_le_card_of_dataQubits})
+gives $d \le |f|$, so $t = 1$. With at most $w$ blocks in each pattern and
+at most $K$ mechanisms at a slot, position and block, the decoding graph has
+degree at most $(r + 2 + rK)\max(c, 3, 2wc)$, and SI Theorem~10 follows in
+Born-rule form (\leanid{AFT.CNOTCircuit.CorrFaults.tvDist_born_le}).
+
+The two-qubit Pauli faults of the CNOT gates
+(\leanid{AFT.CNOTCircuit.gateFaults},
+\texttt{FTQCLean/FT/AFTCNOTGateFaults.lean}) are the $15$ nontrivial
+two-qubit Paulis on every CNOT pair of every layer, placed after the layer;
+nothing acts between a layer and the next fault slot, so this is the fault
+after the gate. Here $w = 2$, $K = 8$, the threshold is
+$p_0 = \mathrm{zhouThreshold}(\max(c,3,4c), 9r+2)$
+(\leanid{AFT.CNOTCircuit.tvDist_born_le_gate}), and for the surface code
+$p_0 = (29184 e)^{-2}$, with the bound
+$|\text{faults}|/(1216 e)\,(p/p_0)^{(m+1)/2}$ for
+$0 \le p \le 1.3\cdot 10^{-10}$
+(\leanid{AFT.CNOTCircuit.surface_tvDist_born_le_gate}). The constants are
+not optimized.
+
+\section{Measurement errors}
+A faulty measurement of a Pauli $P$ is the block $Q, P, Q$ of a Pauli $Q$
+anticommuting with $P$ before and after the measurement, both applied when
+its mechanism fires (\leanid{AFT.FOp.measFlip},
+\texttt{FTQCLean/FT/AFTMeasFlip.lean}). Its fault flips only the outcome of
+that measurement (\leanid{AFT.FOp.faultFlip_measFlip}), and the outcome
+probabilities of a circuit containing it are those of the circuit with the
+ideal measurement at the record with that outcome flipped
+(\leanid{AFT.FOp.simP_measFlip}, \leanid{AFT.FOp.probR_measFlip}); so it is
+a true measurement error. The readout faults of the transversal CNOT
+circuits are such blocks, with $Q$ the single-qubit Pauli on the pivot of
+the check (\leanid{AFT.LOp.circ_trip}, \leanid{AFT.CNOTCircuit.anti_pivot_Z},
+\leanid{AFT.CNOTCircuit.anti_pivot_X}); the pivot is a choice of $Q$, and
+every choice gives the same law.
+
+\section{The staged decoder}
+For a non-adaptive stabilizer circuit with Born-rule outcome law, the stage
+models are restrictions of the derived record model to the records a stage
+reads (\leanid{AFT.RecordModel.restrict}); a restriction whose outputs agree
+with the circuit's on the first $j$ logical measurements is a truncation at
+stage $j$ (\leanid{AFT.RecordModel.isTruncation_restrict}). The law of a
+function of the record over the shots is its Born-rule law
+(\leanid{AFT.FOp.StabLaw.pushLaw_shotWeight_eq_bornPushLaw}), and
+\leanid{AFT.RecordModel.tvDist_commit_le_zhou} gives the bound
+$(N+1)\,|\text{faults}|/(4ecr)\,(p/p_0)^{\lceil d/t\rceil/2}$ for the
+Born-rule law of the committed readout
+(\leanid{AFT.FOp.StabLaw.tvDist_commit_born_le_zhou},
+\texttt{FTQCLean/FT/AFTStabStages.lean}), with the distance property and the
+degree of every stage problem as hypotheses. In a transversal CNOT circuit
+every logical measurement is in the final round, so the truncation at every
+stage $j \ge 1$ is the whole circuit
+(\leanid{AFT.FOp.StabLaw.tvDist_commit_born_le_zhou_final}); the hypotheses
+are then those already proved, and the staged form holds with gate faults
+(\leanid{AFT.CNOTCircuit.tvDist_commit_born_le_gate},
+\texttt{FTQCLean/FT/AFTCNOTStages.lean}) and on the surface code with
+$(N+1)\,|\text{faults}|/(1216 e)\,(p/p_0)^{(m+1)/2}$,
+$p_0 = (29184 e)^{-2}$, $0 \le p \le 1.3\cdot 10^{-10}$
+(\leanid{AFT.CNOTCircuit.surface_tvDist_commit_born_le_gate}). For
+circuits with logical measurements before the last round the stage
+hypotheses are not discharged.
+
+\section{Joint-frame circuits with fold gates}
+Layers that exchange or mix the $X$ and $Z$ sectors (transversal $H$ with
+the fold, fold $S$) are covered by one sector circuit on the doubled set of
+virtual blocks $(b, \mathrm{false})$, $(b, \mathrm{true})$
+(\texttt{FTQCLean/FT/AFTJoint.lean}). The code is a fold-symmetric CSS
+code: $Z$ checks the rows of $H$, $X$ checks $H_j \circ \sigma$ for an
+involution $\sigma$ of the qubits, logical representatives
+$\bar Z_\ell = \mathrm{zLog}_\ell$, $\bar X_\ell = \mathrm{zLog}_\ell\circ\sigma$.
+An error $(x, z)$ on block $b$ has virtual coordinates
+$V(b,\mathrm{false}) = x_b$ and $V(b, \mathrm{true}) = z_b \circ \sigma$
+(\leanid{AFT.foldSymp}); each layer is a list of Clifford gates whose
+action on these coordinates is a block matrix
+$\mathrm{lay}_n$ (field \leanid{AFT.JointCircuit.hlay}). With ideal check
+rounds, single-qubit $X$ and $Z$ faults and pivot readout errors the
+detectors, fault flips, outputs and frame logicals of the physical circuit
+are those of the virtual sector circuit
+(\leanid{AFT.JointCircuit.lflip_ops}, \leanid{AFT.JointCircuit.lflip_frame},
+\leanid{AFT.JointCircuit.isLogical_sector}), so the distance property
+holds with $t = 1$ in virtual coordinates
+(\leanid{AFT.JointCircuit.dist_spread}); in qubit positions this is
+$d \le 2|f|$ (\leanid{AFT.JointCircuit.dist_spread_two}), the $t = 2$ of
+the source. The detectors are deterministic
+(\leanid{AFT.JointCircuit.detOK}, \texttt{FTQCLean/FT/AFTJointDet.lean})
+under three hypotheses:
+\begin{itemize}
+\item the fold-CSS condition $\sum_q H_{jq} H_{j'\sigma(q)} = 0$
+  (\leanid{AFT.JointCircuit.IsCSS}), proved for the surface code
+  (\leanid{AFT.surfaceCodeHZ_isFoldCSS});
+\item $\mathrm{lay}_n^2 = 1$; this holds for CNOT, fold-$H$ and fold-$S$
+  layers over $\mathbb F_2$;
+\item each layer maps products of checks to products of checks
+  \emph{with sign $+1$} (hypothesis \texttt{hstab}); the carried-check
+  lemma \leanid{AFT.JointCircuit.apply_checkOp} then identifies the image
+  as the product for $\mathrm{lay}_n^{\mathsf T} K$.
+\end{itemize}
+SI Theorem 10 in Born-rule form follows
+(\leanid{AFT.JointCircuit.tvDist_born_le},
+\leanid{AFT.JointCircuit.tvDist_born_le_of_layers}), and on
+$\mathrm{surfaceCode}\ m$ with layers of row and column weight $\le 2$ the
+bound $|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$, $p_0 =
+\mathrm{zhouThreshold}\ 3\ 6 = (1728e)^{-2}$, for $0 \le p \le 3.8\cdot
+10^{-8}$ (\leanid{AFT.JointCircuit.surface_tvDist_born_le},
+\texttt{FTQCLean/FT/AFTJointSurface.lean}).
+
+The sign condition is a genuine condition on the fold-$S$ gate layer. Fold
+$S$ written as $S$ on every fixed point of $\sigma$ and $CZ$ on every
+$\sigma$-pair (\leanid{AFT.foldSGates}) sends an $X$ check containing $k$
+fixed points and $\ell$ $\sigma$-pairs to $i^{k+2\ell}$ times a product of
+checks. On the unrotated surface code an $X$ check meets the fixed
+diagonal in $0$ or $2$ qubits and contains no $\sigma$-pair, so checks
+with two diagonal qubits acquire the sign $-1$. The source's fold-$S$
+places $S$ on one diagonal sublattice and $S^\dagger$ on the other, which
+gives $i^{1-1} = 1$. The concrete layers (CNOT, fold $H$, fold $S$ with
+$S$/$S^\dagger$) are written as gate lists in
+\texttt{FTQCLean/FT/AFTJointLayers.lean}, for any fold code
+(\leanid{AFT.FoldCode}: a fold-symmetric CSS code with a choice of one
+qubit of each $\sigma$-pair and a sign on each fixed point). A layer
+(\leanid{AFT.JLayer}) is a transversal CNOT, a fold $H$ (transversal $H$
+followed by SWAPs of the $\sigma$-pairs, each SWAP three CNOTs) or a
+fold $S$ ($S$ on the fixed points of one sign, $S^\dagger = S^3$ on the
+others, $CZ$ on the $\sigma$-pairs). For the circuit of any list of
+layers (\leanid{AFT.FoldCode.circuit}) the field \texttt{hlay} is proved
+(\leanid{AFT.FoldCode.hlay_layer}), and so are \texttt{hinv}
+(\leanid{AFT.FoldCode.circuit_hinv}) and the row and column weight bounds
+$\le 2$ (\leanid{AFT.FoldCode.circuit_rowWeightLe},
+\leanid{AFT.FoldCode.circuit_colWeightLe}); \texttt{hstab}
+(\leanid{AFT.FoldCode.circuit_hstab}) is proved from the fold-CSS
+condition and one sign condition on the rows of $H$
+(\leanid{AFT.FoldCode.SignOK}: the phase $\sum_{\text{fixed},+} H_{jq} +
+3\sum_{\text{fixed},-} H_{jq} + 2\sum_{\text{pairs}} H_{jq}H_{j\sigma(q)}$
+vanishes modulo $4$). For the surface code, with the two diagonal
+sublattices as the two signs, the sign condition holds
+(\leanid{AFT.surfaceFoldCode_signOK}), and
+\leanid{AFT.FoldCode.surface_tvDist_born_le} gives the bound
+$|\text{faults}|/(72e)\,(p/p_0)^{(m+1)/2}$ for every list of layers with
+no layer hypothesis left. The final logical readout split into stages
+(SI Theorem 10 with per-stage decoding at the end) is
+\leanid{AFT.JointCircuit.tvDist_commit_born_le} and
+\leanid{AFT.FoldCode.surface_tvDist_commit_born_le}, with the factor
+$N+1$ for $N$ stages.
+
+The uncorrected gate list \leanid{AFT.foldSGates} of the library is a
+defect of that definition, not of the source: on the surface code of
+distance at least $2$ it sends the $X$ check at the corner $(0,0)$ to
+$-1$ times the product of that $X$ check with the $Z$ check of the same
+index (\leanid{AFT.foldSGates_surface_xCheck_neg}).
+
+\section{Fold gates on the code space, printed constants, segments}
+The gate lists of fold $H$ and of fold $S$ (with $S$ and $S^\dagger$ on
+the two diagonal sublattices) on $B$ blocks of the surface code preserve
+the stabilizer group, signs included
+(\leanid{AFT.FoldEncoder.mapAut_layer}), send $\bar X_b \mapsto \bar Z_b$,
+$\bar Z_b\mapsto \bar X_b$ (fold $H$) and $\bar X_b\mapsto i\bar X_b\bar
+Z_b$, $\bar Z_b\mapsto\bar Z_b$ (fold $S$) for the logical frame
+$\bar X = X(\bar x)$, $\bar Z = Z(\bar z)$, and therefore satisfy
+$UE = EV$ for the encoder $E$ and a Clifford unitary $V$ acting as the
+Hadamard gate, resp.\ the phase gate, on the encoded qubit of block $b$
+(\leanid{AFT.FoldEncoder.foldH_encoder},
+\leanid{AFT.FoldEncoder.foldS_encoder}). No Pauli frame is needed.
+The gate list of transversal CNOT from block $c$ to block $t$ sends
+$\bar X_c\mapsto\bar X_c\bar X_t$ and $\bar Z_t\mapsto\bar Z_c\bar Z_t$,
+signs included, and fixes the other logical operators
+(\leanid{AFT.CNOTEncoder.cnot_logical_X},
+\leanid{AFT.CNOTEncoder.cnot_logical_Z}); so $UE = EV$ with $V$ acting as
+the CNOT of the encoded qubits (\leanid{AFT.CNOTEncoder.cnot_encoder}).
+Every layer of the joint-frame circuits therefore acts on the code space
+as its logical Clifford gate, CNOT, $H$ or $S$
+(\leanid{AFT.CNOTEncoder.layer_encoder},
+\texttt{FTQCLean/FT/AFTCNOTEncoder.lean}).
+
+With the distance property in physical coordinates ($t=2$,
+\leanid{AFT.JointCircuit.dist_spread_two}) and the degree bound $18\le
+48\cdot 4\cdot 4$, SI Theorem~10 with $(c,r,t)=(4,4,2)$ gives SI
+Theorem~11 with the printed constants on the printed range: for $0\le p <
+\tfrac{121}{144}p_0$, $p_0=(1536e)^{-2}$, the distance is at most
+$|\text{faults}|/(64e)\,(p/p_0)^{d/4}$
+(\leanid{AFT.FoldCode.surface_tvDist_born_le_si11}).
+
+A surface-code program is a sequence of segments, each a joint-frame
+circuit on fresh blocks measured completely at its end, whose layers are
+any function of the decoded outcomes of the earlier segments. The law of
+the decoded outcome sequence is the composition of the per-segment Born
+laws; it is within $\sum_k$ (bound of segment $k$) of the ideal law, with
+no branch-wise hypothesis
+(\leanid{AFT.SurfaceProgram.tvDist_le},
+\leanid{AFT.SurfaceProgram.tvDist_le_si11}).
+
+\section{What remains}
+\begin{enumerate}
+\item \emph{Noise model.} Faults of the CNOT gates, Pauli faults of one time
+  step correlated across blocks at one qubit position, and measurement
+  errors (sections above) are mechanisms. Faults of the syndrome-extraction
+  circuit itself (ancillas and their gates) are not modelled; the checks
+  are measured ideally.
+\item The count $|G| = n - r_Z$ of frame variables per block of the
+  sector models is not proved.
+\item Logical measurements of some blocks while other blocks continue,
+  and fresh blocks prepared in the middle of the circuit, are formalized
+  in the sector record model only (\leanid{AFT.MidSchedule},
+  \texttt{FTQCLean/FT/AFTMidCircuit.lean}): the distance property and the
+  degree bound hold at every stage, and for adaptive programs the branch
+  runs are constructed from the stage models
+  (\leanid{AFT.StagedBranches.branchRuns},
+  \leanid{AFT.MidSchedule.MidProgram.tvDist_le},
+  \leanid{AFT.SurfaceMidProgram.tvDist_le}; see the note on adaptivity).
+  For non-adaptive circuits the stage problems of the Born-rule record model
+  of the stabilizer circuit are identified with those of the sector model
+  (detectors, fault flips, outputs and frame images), and the staged bound
+  holds for the Born-rule law
+  (\leanid{AFT.JointCircuit.Lifetimes.tvDist_commit_born_le},
+  \leanid{AFT.FoldCode.surface_mid_tvDist_commit_born_le},
+  \texttt{FTQCLean/FT/AFTMidBorn.lean}), with the transversal measurement of
+  a block performed at the end of the circuit, the block being noiseless and
+  idle after its measurement time. For adaptive programs the sector record
+  model of a branch is not identified with the Born law of the program.
+\item Magic-state inputs are not modelled.
+\end{enumerate}
+The declarations still carrying the restriction are
+\leanid{AFT.RecordModel} and \leanid{AFT.SectorCircuit.recordModel} as
+models in their own right; the CNOT-circuit theorems of
+\texttt{FTQCLean/FT/AFTCNOTBornTV.lean},
+\texttt{FTQCLean/FT/AFTCNOTCorrFaults.lean},
+\texttt{FTQCLean/FT/AFTCNOTGateFaults.lean} and
+\texttt{FTQCLean/FT/AFTCNOTStages.lean} carry the restriction to ideal
+syndrome extraction only; the joint-frame theorems of
+\texttt{FTQCLean/FT/AFTJoint.lean}, \texttt{FTQCLean/FT/AFTJointDet.lean}
+and \texttt{FTQCLean/FT/AFTJointSurface.lean} carry it together with the
+layer hypotheses.
+The theorems of \texttt{FTQCLean/FT/AFTJointLayers.lean},
+\texttt{FTQCLean/FT/AFTAdaptive.lean} and
+\texttt{FTQCLean/FT/AFTSurfaceSI11.lean} carry the restriction to ideal
+syndrome extraction without layer hypotheses.
+
+\begin{thebibliography}{1}
+\bibitem{Z25}
+H. Zhou, C. Zhao, M. Cain, D. Bluvstein, N. Maskara, C. Duckering,
+H.-Y. Hu, S.-T. Wang, A. Kubica, M. D. Lukin.
+\emph{Low-overhead transversal fault tolerance for universal quantum
+computation}. arXiv:2406.17653v2 (2025).
+\end{thebibliography}
+\end{document}

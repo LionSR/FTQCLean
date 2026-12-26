@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The half-weight inequality holds for cycles of the discrepancy}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Section~5.2 considers ``a particular cycle on our spacetime lattice (or in
+fact any connected path, whether or not the path is closed)'' with $H$
+horizontal and $V$ vertical links, and derives
+\[
+\Bigl(\tfrac{p}{1-p}\Bigr)^{H_e}\Bigl(\tfrac{q}{1-q}\Bigr)^{V_e}
+\le\Bigl[\Bigl(\tfrac{p}{1-p}\Bigr)^{H}\Bigl(\tfrac{q}{1-q}\Bigr)^{V}\Bigr]^{1/2}
+\]
+for a path contained in $E+E_{\min}$, from the claim that ``the $e$ links and
+the $m$ links share the same boundary''. For an open path this claim fails:
+the links of $E$ on the path and the links of $E_{\min}$ on the path differ
+by the path itself, whose boundary is its two endpoints. Replacing the $m$
+links of $E_{\min}$ by the $e$ links changes the boundary of the hypothesis,
+so minimality gives nothing. For example, on the $3\times 3$ torus with perfect
+measurement, let $E$ be two adjacent horizontal links of one row; the minimal
+chain with the same boundary is the third link of that row, so $E+E_{\min}$ is
+the whole row. The open path consisting of that third link alone lies in
+$E+E_{\min}$ and has $H=1$, $H_e=0$, so the inequality, which says
+$H_e\ge H/2$ when $p=q<1/2$, fails.
+
+\section{The statement formalized}
+The inequality is proved for every closed set of links contained in
+$E+E_{\min}$ (a cycle, possibly with parallel links when $L=2$), where the
+boundary argument is correct: toggling a closed set does not change the
+syndrome. The threshold argument of Section~5.2--5.3 only uses homologically
+nontrivial cycles, so the bound is unaffected.
+
+The reduction of a homologically nontrivial closed chain to a self-avoiding
+polygon, stated in words in Section~5.2, is proved by decomposing the even
+set of links into simple cycles and using that the winding is additive.
+Simple cycles may consist of two parallel links when $L=2$, which the
+printed argument on the cubic lattice does not consider; the count is
+unchanged.
+
+The deviation is a local fix. The declarations concerned are
+\leanid{Toric.Spacetime.decode_half_weight},
+\leanid{Toric.Spacetime.exists_polygon_of_decode},
+\leanid{Toric.Spacetime.exists_polygon_of_logicalFailure},
+\leanid{LabelledCycles.exists_isSimpleCycle_of_additive}.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

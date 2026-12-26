@@ -1,0 +1,345 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Hook errors in the counting bound: one rate for all fault mechanisms}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Section~7)
+analyse the syndrome-measurement circuit of the toric code. A single fault of
+a CNOT gate or of a storage step can flip two links of the spacetime decoding
+graph at once (a \emph{hook}). They introduce effective rates
+$q_{\rm single}=p_p+4p_{\rm CNOT}+6p_s+p_m$,
+$p_{\rm single}=5p_{\rm CNOT}+7p_s$, $p_{\rm hook}=2p_{\rm CNOT}+p_s$ and
+$q_{\rm hook}=3p_{\rm CNOT}+2p_s$, use that a hook is parallel to one cut
+only, count the positions of the hooks in a polygon binomially, and obtain the
+region
+$p_{\rm hook}<5p_{\rm single}^2(p_{\rm single}^{-1/2}-10)$,
+$q_{\rm hook}<\tfrac52 p_{\rm single}q_{\rm single}(q_{\rm single}^{-1/2}-10)$,
+hence $(p_s)_c>1.7\times10^{-4}$.
+
+\section{The statement formalized}
+The formalization treats the noise as a local stochastic law of rate $p$ on a
+set of \emph{fault mechanisms}, each of which flips at most two links, with at
+most $k$ mechanisms meeting any one link, and makes no use of the geometry of
+the hooks. A relative polygon of $n$ links in the residual of a minimum-weight
+decoder carries at least $n/2$ flipped links; each flipped link belongs to a
+faulty mechanism and a mechanism flips at most two links, so at least $n/4$
+mechanisms are faulty. Choosing, for each flipped link, one of its at most $k$
+mechanisms gives at most $k^{u}$ covering sets for $u$ flipped links, each of
+weight at most $p^{u/2}$; hence the half-flipped subsets of a fixed polygon
+have weight at most $(2\sqrt{k\sqrt p})^n$, and the count of
+non-backtracking walks gives, for the toric spacetime lattice of $T$ rounds,
+\[
+P_{\rm fail}\le\tfrac65\,TL^2\,
+\frac{(10\sqrt{k\sqrt p})^L}{1-10\sqrt{k\sqrt p}},
+\qquad\text{threshold } p<10^{-4}/k^2 .
+\]
+The generic statement is \leanid{SurfaceComputation.sum_le_of_mechanisms}; the
+toric instance is \leanid{Toric.Spacetime.prob_logicalFailure_le_mechanisms}
+(\texttt{FTQCLean/FT/Counting/ToricCircuitHookThreshold.lean}), both built on
+\leanid{SurfaceComputation.Witnessed.ofWalkSetsSources} with $m=2$ labels per
+source.
+
+\section{The deviation}
+This is a scope restriction, not an error of the source. The single and hook
+rates are not separated, and the observation that a hook is parallel to one
+cut only (formalized separately as the distance statement of the circuit,
+\leanid{ToricCircuitDistance}) is not used, so the rate enters through
+$\sqrt{k\sqrt p}$ rather than through DKLP's binomial expansion in
+$p_{\rm single}$ and $p_{\rm hook}$. The bound is correct for any family of
+mechanisms of weight at most two, correlated in any local stochastic way.
+
+\section{Elimination plan}
+Weight the mechanisms by type (single, hook) in the moment factor of a fixed
+polygon, as the anisotropic step matrix does for spatial and temporal links
+(\texttt{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean}), and bound the
+number of hook positions along a polygon by the cut argument of Section~7.
+This would give DKLP's region and $(p_s)_c>1.7\times10^{-4}$; it also needs
+the concrete mechanism list of the four-layer CNOT schedule
+(\leanid{ToricExtraction}) as an instance of the generic statement.
+
+\section{The circuit detector graph of the extraction circuit}
+A second statement (\texttt{FTQCLean/FT/Counting/ToricCircuitPathThreshold.lean}) uses the
+concrete four-layer CNOT schedule (\leanid{Toric.Extraction}) instead of an abstract list of
+mechanisms. Its decoding graph is the circuit's own detector multigraph: vertices are the star
+detectors of rounds $0,\dots,T$ (the last one perfect), and a link is a pair of a charged
+hardware location and a nonzero two-endpoint detector word of a single Pauli fault there
+(\leanid{Toric.Extraction.DetectorGraph.Lab}). Data links, readout links, hooks and the
+diagonal pairs (one endpoint in each of two consecutive rounds at different sites) are all links
+of this graph, so no link of the phenomenological lattice has to be shared by several faults;
+the library's stencil computation gives degree at most $60$
+(\leanid{Toric.Extraction.DetectorGraph.degree_le}, used as
+\leanid{Toric.Extraction.DetectorGraph.degreeIn_labEnds_le}), and the handshake count gives at
+most $30(T+1)L^2$ links (\leanid{Toric.Extraction.DetectorGraph.card_lab_le}).
+
+\leanid{Toric.Extraction.DetectorGraph.exists_walkSet_of_sectorFailure}: a logical failure of a
+minimum-location fit of one sector's record leaves a simple cycle of at least $L$ links at
+distinct hardware locations, at least half of them faulty. With the generic
+\leanid{SurfaceComputation.Witnessed.ofWalkSetsInjOn} (one source per link, injective on the
+polygon) this gives
+\[
+P_{\rm fail}\le\tfrac{60}{59}(T+1)L^2\,\frac{(118\sqrt p)^L}{1-118\sqrt p},
+\qquad\text{threshold } p<118^{-2}\approx7.2\times10^{-5},
+\]
+for local stochastic noise of rate $p$ on the hardware locations with arbitrary, correlated
+Pauli labels (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_path}; asymptotic
+form \leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_tendsto_zero_path}). The cluster
+bound of the same decoder (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le}) needs
+$p<(360e)^{-2}\approx1.0\times10^{-6}$.
+
+What remains of the scope restriction: all locations have one rate, and each sector is decoded
+from its own record. DKLP's separate rates need two further ingredients that are not
+formalized: a decoder weighted by the log-odds of the location types (the library's circuit
+decoders minimize the number of locations; \leanid{Toric.Extraction.DetectorGraph.historyCost}
+admits location weights for the matching, but the minimal-circuit witness is proved only at unit
+weight), and the number of incident links of each location type at a detector (the degree bound
+$60$ is proved by an injection into a list of $60$ stencil marks without types). With both, the
+weighted walk count \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted} gives a region of
+DKLP's form.
+
+\section{Weighted decoder (2026-12-09)}
+The first ingredient is now formalized (\texttt{FT/Counting/ToricCircuitWeightedThreshold.lean}).
+A decoder minimizing a cost $\sum c$ over occupied locations leaves a simple cycle whose cost is
+at least half faulty (\leanid{Toric.Extraction.DetectorGraph.exists_cycle_of_sectorFailure_weighted}).
+The generic weighted Peierls bound with sources
+(\leanid{LabelledCycles.sum_le_of_cycle_witness_sources}) uses the factor
+$(1-r)/b^{c}+r\,b^{c}$ per link, and gives
+\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_typed}: with location kinds $k$ of
+costs $c_k$ and rates $p_k$,
+\[
+  P_{\mathrm{fail}}\le (T+1)L^2\,\frac{\rho^L}{1-\rho},\qquad
+  \rho=\sum_k d_k\Bigl(\frac{1-p_k}{b^{c_k}}+p_k\,b^{c_k}\Bigr)<1,\ b\ge1,
+\]
+where $d_k$ bounds the links of kind $k$ at a detector. The second ingredient, the typed
+incidence counts, remains a hypothesis of that theorem (the scope restriction of this note);
+with one kind it is the proved degree $60$
+(\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_weighted_uniform}). The binomial
+count of hook positions and the printed region with $(p_s)_c>1.7\times10^{-4}$ are not derived.
+
+\section{Typed incidence counts (2026-12-09)}
+The second ingredient is now formalized for the four hardware location kinds of the circuit
+(preparation, CNOT, measurement, storage) in \texttt{FT/Counting/ToricTypedDegree.lean}. The
+stencil count of the untyped degree is refined by kind: at every detector there are at most
+$d_p=6$ preparation links, $d_{\rm CNOT}=44$ CNOT links, $d_m=2$ measurement links and $d_s=8$
+storage links (\leanid{Toric.Extraction.DetectorGraph.typed_degree_le},
+\leanid{Toric.Extraction.DetectorGraph.kindCount}; total $60$). The untyped and the typed counts
+are read off one injection of the incident links into the stencil marks
+(\leanid{Toric.Extraction.DetectorGraph.exists_injective_mark},
+\leanid{Toric.Extraction.DetectorGraph.card_incident_le_marks}): the untyped bound filters
+nothing, the typed bound filters by kind. Every hook and every diagonal
+detector pair is a CNOT link. Instantiating the weighted bound
+(\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware}) gives two explicit
+regions:
+\begin{itemize}
+\item minimum-location decoder (unit costs,
+  \leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_linear}):
+  \[ 6p_p+44p_{\rm CNOT}+2p_m+8p_s<\tfrac1{240}, \]
+  with $P_{\rm fail}\le(T+1)L^2\rho^L/(1-\rho)$, $\rho=2\sqrt{60t}$, $t$ the midpoint of the
+  rate sum and $1/240$. One rate: $p<1/14400\approx6.9\times10^{-5}$; storage only:
+  $p_s<1/1920\approx5.2\times10^{-4}$; CNOT only: $p_{\rm CNOT}<1/10560\approx9.5\times10^{-5}$.
+\item log-odds-weighted decoder with exactly realized weights $b^{2c_k}p_k=1$
+  (\leanid{Toric.Extraction.DetectorGraph.sectorFailureMass_le_hardware_sqrt}):
+  \[ 6\sqrt{p_p}+44\sqrt{p_{\rm CNOT}}+2\sqrt{p_m}+8\sqrt{p_s}<\tfrac12 . \]
+  The exactness hypothesis requires all $p_k>0$ with rational ratios of logarithms.
+\end{itemize}
+What remains of the scope restriction: the kinds are hardware locations, not DKLP's mechanisms
+$p_{\rm single}$, $p_{\rm hook}$; the counts are stencil upper bounds; each sector is decoded
+separately; and the binomial count of hook positions is not used. DKLP's region and
+$(p_s)_c>1.7\times10^{-4}$, $3p_{\rm CNOT}+2p_s<3.5\times10^{-4}$ concern a different circuit
+model (storage faults at every step of the four-step schedule) and are \emph{not} derived; the
+formalized storage-only region $p_s<5.2\times10^{-4}$ is for the circuit of
+\leanid{Toric.Extraction}, with its own count of storage locations, and is not comparable to
+DKLP's number as a statement about the same model.
+
+\section{Binomial hook count (2026-12-09)}
+The count of hook positions along a chain is formalized for arbitrary mechanisms of at most two
+links under a local stochastic law (\texttt{FT/Counting/HookPairCount.lean}). If every link of a
+set $A$ is flipped by a faulty mechanism, there are pairwise disjoint faulty hooks $J$ inside $A$
+and an injective choice of further faulty mechanisms for $A\setminus\bigcup J$
+(\leanid{HookPairs.exists_cover}); hence
+$P(A\text{ covered})\le\sum_J\prod_{\mu\in J}r_\mu\prod_{s\in A\setminus\bigcup J}\alpha_s$, with
+$\alpha_s$ the total rate of the mechanisms meeting $s$ (\leanid{HookPairs.sum_cover_le}). With
+weights $\theta_s$, $\alpha_s\le\theta_s^2$, and an anchor link for every hook, a chain $C$ is half
+heavy in the residual of a minimum-cost decoder with probability at most
+\[
+  \prod_{s\in C}2\theta_s\prod_{\mu\text{ anchored at }s}\Bigl(1+\frac{\rho_\mu}{4}\Bigr),\qquad
+  \rho_\mu=\frac{r_\mu}{\prod_{t\in\mu}\theta_t^2}
+\]
+(\leanid{HookPairs.sum_heavy_le}, \leanid{HookPairs.sum_heavy_le_cost}): the $2^{|C|-2|J|}$
+subsets containing the hooks are DKLP's $\binom{H_2}{H_{\rm hook}}2^{H-2H_{\rm hook}}$.
+
+On the toric spacetime lattice (\texttt{FT/Counting/ToricHookRegion.lean}),
+\leanid{Toric.Spacetime.prob_logicalFailure_le_hookPairs} gives
+$P_{\rm fail}\le\frac65TL^2m^L/(1-m)$ when every per-link factor is at most $m/5$. DKLP's model
+(single errors on every link, a horizontal hook at the corner of the two spatial links leaving a
+site, a vertical hook joining a spatial link to the readout link at its first end; any local
+stochastic correlation) is \leanid{Toric.Spacetime.DKLPHooks}, with
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpModel}: the hypotheses are
+$p_{\rm single}+p_{\rm hook}+q_{\rm hook}\le\theta_h^2$, $q_{\rm single}+2q_{\rm hook}\le\theta_v^2$,
+$10\theta_h(1+p_{\rm hook}/(4\theta_h^4))\le m$ and
+$10\theta_v(1+q_{\rm hook}/(4\theta_h^2\theta_v^2))^2\le m<1$. With DKLP's circuit rates and the
+uniform decoder $\theta=49/640$ (so $10\theta=(7/8)^2$),
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpCircuit}: if
+$3p_{\rm CNOT}+2p_s<1.9\times10^{-5}$ and $p_p+p_m\le1/200$ then
+$P_{\rm fail}\le240\,TL^2(199/200)^L$.
+
+\paragraph{Local fix (constants).} Two steps of DKLP's count are not reproduced. (i) The
+orientational entropy of the hooks: in DKLP's walk count a hook uses $2$ (horizontal) or $4$
+(vertical) of the $25$ orientation choices of two steps, which turns the factor $1/4$ of the
+fixed-chain count into $1/50$ and $1/25$; the formal count is on a fixed chain with per-link
+weights, so its coefficients are $\kappa=\kappa'=4$. (ii) A hook meeting the chain in one link is
+charged at its own rate to that link, so the decoder weight must bound the total rate at a link
+(DKLP replace it by a single error of rate $p_{\rm single}$, which bounds it only if
+$p_{\rm single}$ includes it). The vertical hooks of the model meet each readout link twice,
+which squares the vertical factor. The derived constant is
+$3p_{\rm CNOT}+2p_s<1.9\times10^{-5}$ (storage only $p_s<9.5\times10^{-6}$), against the printed
+$3.5\times10^{-4}$ ($(p_s)_c>1.7\times10^{-4}$).
+
+The printed numbers themselves are derived from the printed ratios in
+\leanid{DKLPRegion}: \leanid{DKLPRegion.ratio_lt_one_iff} and
+\leanid{DKLPRegion.ratio_q_lt_one_iff} (each geometric ratio is below one iff the corresponding
+inequality of eq.~(final\_pq\_bound), for any coefficient), \leanid{DKLPRegion.pow_four_mul_le}
+and \leanid{DKLPRegion.sq_mul_le} (maxima $27/256000$ at $p_{\rm single}=9/1600$ and $1/40$ at
+$q_{\rm single}=1/400$), \leanid{DKLPRegion.printed_region},
+\leanid{DKLPRegion.printed_gate_accuracy} ($3p_{\rm CNOT}+2p_s<3.5\times10^{-4}$ and
+$p_p+p_m\le10^{-3}$ give $p_{\rm single}<9/1600$, $q_{\rm single}<1/400$,
+$p_{\rm hook}<\frac3{32}\cdot\frac9{1600}$, $q_{\rm hook}<\frac1{16}\cdot\frac9{1600}$) and
+\leanid{DKLPRegion.printed_storage}. The arithmetic of the source is correct; what is not
+formalized is the orientational-entropy step that produces its coefficients. Elimination: a walk
+count with transition weights (a hook charged to the pair of consecutive links it covers) in place
+of the per-link weights of \leanid{LabelledCycles.sum_le_of_cycle_witness_weighted}. This
+elimination is carried out in the next section.
+
+\section{Transfer-matrix count (2026-12-09)}
+\paragraph{Statement formalized.} The printed region is derived on DKLP's model of mechanisms,
+with a local fix in the count. The generic lemma
+\leanid{LabelledCycles.sum_le_of_cycle_witness_path} (\texttt{FT/Counting/TransitionWalkCount.lean})
+weights a walk of labels by a step weight $u_i$ and a transition weight $z_{ji}\le Z$ between
+consecutive labels. Given a certificate $g\ge1$ with
+$\sum_{i\ne j,\ i\ni x}u_iz_{ji}g_i(\bar x_i)\le\rho\,g_j(x)$ for every label $j$ at a
+vertex $x$ ($\bar x_i$ the other end of $i$, $\rho<1$), a witness of every bad event by a simple
+cycle of at least $L$ labels, and the bound $\prod_lu\prod_{\text{cyclic pairs}}z$ for the
+heaviness of each cyclic order $l$ of a cycle, it gives
+$P(\text{bad})\le Z\,\Gamma\,\rho^{L-1}/(1-\rho)$ with
+$\Gamma=\sum_x\sum_{i\ni x}u_ig_i(\bar x_i)$. Every simple cycle is such a closed walk in which
+two of its links meeting at a vertex are consecutive
+(\leanid{LabelledCycles.exists_walk_cycAdj_of_isSimpleCycle}); so the hook factors of a cycle,
+whose two links share a vertex, are charged to consecutive pairs
+(\leanid{HookPairs.prod_pairs_le_cycPairs}, with \leanid{HookPairs.sum_heavy_le_cost_pairs}).
+
+On the toric spacetime lattice (\texttt{FT/Counting/ToricHookTransfer.lean}) a link at a vertex
+has one of six \emph{slots}: its type (east--west, north--south, readout) and whether the vertex
+is its first end; at most one link occupies a slot. Every hook of the model sits at the first end
+of both of its links, so a transition between slots carries a hook only between first ends of
+different types: two horizontal transitions of weight $p_{\rm hook}/(4\theta^4)$ and four
+vertical ones of weight $q_{\rm hook}/(4\theta^4)$, DKLP's orientation choices $2$ and $4$.
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpTransfer}: for the uniform decoder of weight
+$\theta=b^{-1}$, total rates $p_{\rm single}+p_{\rm hook}+q_{\rm hook}\le\theta^2$ and
+$q_{\rm single}+2q_{\rm hook}\le\theta^2$, $p_{\rm hook},q_{\rm hook}\le\kappa$, and a slot
+certificate $1\le G\le\Gamma_0$ of rate $\rho<1$,
+\[
+P_{\rm fail}\le\Bigl(1+\frac{\kappa}{4\theta^4}\Bigr)\,12\,TL^2\theta\Gamma_0\,
+\frac{\rho^{L-1}}{1-\rho}.
+\]
+With $\theta=1/16$, $G=(80,34)$ on the two ends of a spatial link and $(89,33)$ on a readout
+link, and $\rho=199/200$ (checked exactly, \leanid{Toric.Spacetime.certG_cert}),
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpPrinted}: with DKLP's circuit rates,
+$3p_{\rm CNOT}+2p_s<3.5\times10^{-4}$ and $p_p+p_m\le1/500$ give
+$P_{\rm fail}\le 90000\,TL^2(199/200)^{L-1}$; and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_dklpStorage}: $p_{\rm CNOT}=0$,
+$p_s<1.75\times10^{-4}$, which contains $(p_s)_c>1.7\times10^{-4}$.
+
+\paragraph{Where the printed count is not rigorous.} (i) Toric.tex line 1344: a hook meeting the
+chain in one link is counted as a single error of rate $p_{\rm single}$, which is a bound only if
+$p_{\rm single}$ includes the hook rates; here the per-link rate is the total rate of the
+mechanisms meeting the link. (ii) Lines 1359--1363: the binomial factor
+$\binom{H_2}{H_{\rm hook}}$ places the hooks among the north--south links, while the factor
+$5^{(\cdot)}$ counting orientations is chosen afterwards and already decides which links are
+north--south; the two counts are not independent, and the product does not bound the number of
+walks with hooks. (iii) The footnote's two-way placement of a vertical hook is a heuristic. The
+transfer matrix replaces (ii) and (iii), and the total rates replace (i).
+
+\paragraph{Local fix (hook count).} The source's arithmetic is kept: the printed region and
+storage constant are derived. The count is the slot transfer matrix with total link rates, not
+DKLP's binomial count; DKLP's proviso that $q_{\rm single}$ is not dominated by preparation and
+measurement errors (toric.tex line 1398) is the explicit hypothesis $p_p+p_m\le1/500$. The best
+constants of the method, computed numerically by optimizing $\theta$ and $G$ (not formalized),
+are $p_s<1.97\times10^{-4}$ for storage only and $p_{\rm CNOT}<1.216\times10^{-4}$ for CNOT
+errors only. The general region of eq.~(final\_pq\_bound) for arbitrary $p_{\rm single}$ and
+$q_{\rm single}$ is not derived as one theorem; the transfer theorem accepts any certificate.
+
+\paragraph{Effective rates (audit of 2026-12-09).} DKLP obtain $p_{\rm single}=5p_{\rm CNOT}+7p_s$,
+$q_{\rm single}=p_p+4p_{\rm CNOT}+6p_s+p_m$, $p_{\rm hook}=2p_{\rm CNOT}+p_s$ and
+$q_{\rm hook}=3p_{\rm CNOT}+2p_s$ by counting, to leading order (``$+$h.o.'', toric.tex lines
+1262--1320), the faulty locations of the syndrome circuit that produce each mechanism. The
+formalization does not rederive this count from the circuit: the four rates enter as the one
+hypothesis that the law of the mechanisms (single horizontal, single vertical, horizontal hook,
+vertical hook) is local stochastic with these rates. Everything downstream of that hypothesis,
+with single and hook rates kept separate, is proved.
+
+\section{Effective rates from the location count (2026-12-09)}
+\paragraph{Statement formalized.} \texttt{FT/Counting/DKLPEffectiveRates.lean}. An
+\emph{attribution} (\leanid{HookPairs.IsAttribution}) assigns to every set $\Phi$ of faulty
+circuit locations a set of fired mechanisms, each charged to its own faulty location of its
+generating set $G(m)$, distinct mechanisms to distinct locations; the Pauli fault at each
+location may be adversarial. \leanid{HookPairs.isLocalStochastic_patternLaw_of_attribution}: if
+the circuit faults are local stochastic with rates $p$, the fired mechanisms are local stochastic
+with rates $\sum_{l\in G(m)}p_l$. So DKLP's ``$+$h.o.'' is not needed: the linear count is an
+upper bound for the local stochastic rate. With DKLP's numbers of locations of each kind
+(\leanid{DKLPRates.count}: $5$ CNOTs and $7$ storage steps for a spatial single, one preparation,
+$4$ CNOTs, $6$ storage steps and one measurement for a readout single, $2$ CNOTs and one storage
+step for a horizontal hook, $3$ CNOTs and $2$ storage steps for a vertical hook), the weighted
+counts are exactly DKLP's four rates (\leanid{DKLPRates.sum_count_mul_kindRate}), and
+\leanid{DKLPRates.isLocalStochastic_dklpRate} gives the hypothesis \texttt{noise} of the
+threshold theorems; \leanid{Toric.Spacetime.prob_logicalFailure_le_dklpLocations} composes it
+with \leanid{Toric.Spacetime.prob_logicalFailure_le_dklpPrinted}.
+
+\paragraph{The printed schedule does not measure the checks (false source).} By the caption of
+Fig.~nft\_data (toric.tex lines 1203--1256) a north--south link meets the site to its south in
+step~1 and the plaquette to its east in step~2, and an east--west link meets the plaquette to its
+north in step~3 and the site to its west in step~4. A site $s$ and the plaquette $P$ to its
+north-east share the north and east links of $s$; on the first $s$ acts before $P$, on the second
+$P$ acts before $s$. A $Z$ error on the ancilla of $P$ right after its preparation in $Z=1$ acts
+trivially, but it feeds back to the two shared links in steps $2$ and $3$, and the second of these
+is copied onto the ancilla of $s$ in step~4. The propagated frame fixes the noiseless state and
+anticommutes with the measured $X$ of the site ancilla, so in the noiseless circuit the site
+outcome has mean zero: the printed circuit does not measure the site check on code states.
+Formal certificate on the two checks and their two shared links:
+\leanid{DKLPRates.propagate_printedPair} (the frame is $Z$ on all four qubits) and
+\leanid{DKLPRates.siteFlip_printed_vs_consistent} (the site component is flipped in the printed
+order and not in either consistent order). A full-torus propagation (a scratch computation, not
+part of the library) shows the same: the trivial error flips the round-$t$ outcomes of the sites
+at the south-west and north-east corners of $P$. The library's circuit \leanid{Toric.Extraction}
+uses east--north--south--west for both checks, in which every site and plaquette visit their
+shared links in the same order (\leanid{Toric.Extraction.shared_precedence}); this is the
+correction.
+
+\paragraph{The catalogue of mechanisms.} DKLP's counts are read off the printed schedule, so they
+are a count for the catalogue \leanid{Toric.Spacetime.DKLPHooks} rather than for a circuit. For
+the corrected schedule the catalogue is also incomplete: a $Z$ error on a plaquette ancilla
+between its second and third CNOT (and a $Z\otimes Z$ fault of the third CNOT on ancilla and
+data) feeds back to two data links at different steps, and the two endpoint detectors fire in
+consecutive rounds at opposite corners of the plaquette, three links apart in the spacetime
+lattice (scratch computation of the detector events of every single location fault of one
+plaquette and one site). Such a mechanism has no two-link representative, so no attribution into
+\leanid{Toric.Spacetime.DKLPHooks} exists for the circuit; the circuit's own detector graph, whose
+links include these diagonal pairs, is the route of
+\texttt{FT/Counting/ToricCircuitPathThreshold.lean} and
+\texttt{FT/Counting/ToricTypedDegree.lean}.
+
+\paragraph{Status.} Scope restriction (mechanism catalogue): the count-to-rate step is proved
+with the attribution as a hypothesis. The missing statement is an attribution of the single
+faults of a valid extraction circuit to a catalogue of mechanisms with typed location counts,
+together with a threshold engine for that catalogue (diagonal hooks of three links included);
+DKLP's four-mechanism catalogue cannot serve, for the reasons above.
+
+\end{document}

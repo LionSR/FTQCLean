@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The matrices in the hypergraph product decoder}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Hypergraph product notes, proof of Lemma~3.1, write $H = [A\ Q]$ with $Q$
+invertible, and give $P\in\mathbb F_2^{n\times r}$ and
+$\tilde S\in\mathbb F_2^{r\times r}$. For a matrix of full row rank the block
+form holds only after a permutation of the columns, and the shapes are
+$n\times(n-r)$ and $r\times(n-r)$.
+
+\section{The statement formalized}
+The proof uses only $HH^{-1} = 1$, $HP = 0$ and $H^{-1}H + PR = 1$, which
+every matrix with independent rows admits with $P = 1 - H^{-1}H$ and $R = 1$.
+The decoder is stated with these identities.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{CSSCode.add_hgpZDecoder_mem_C_Z}.
+
+\begin{thebibliography}{1}
+\bibitem{T7038}
+R. Trivedi.
+\emph{NAT7038: High rate codes}.
+Course notes, Winter 2026 (local copy: \texttt{References/Trivedi/NAT7038}).
+\end{thebibliography}
+\end{document}

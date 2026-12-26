@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Local indistinguishability needs normalized codewords}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~1, Theorem~2.10 states that for a code of distance $2t+1$ any two
+codewords $\psi_1,\psi_2$ have equal reduced states on every set $S$ of at
+most $2t$ sites:
+\[ \operatorname{Tr}_{S^c}|\psi_1\rangle\langle\psi_1|
+   = \operatorname{Tr}_{S^c}|\psi_2\rangle\langle\psi_2| . \]
+For $\psi_2 = 2\psi_1$ the right side is four times the left, so the claim
+fails for arbitrary codewords. The proof uses $\langle\psi_i|\psi_i\rangle=1$.
+
+\section{The statement formalized}
+The theorem is stated for unit vectors $\psi_1,\psi_2$ of the code. This is
+the reading the proof presumes; no other change is made.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{QCode.DistGE.regionMatrix_eq_of_card_le}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

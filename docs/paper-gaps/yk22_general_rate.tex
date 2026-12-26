@@ -1,0 +1,90 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The rate of a concatenation of growing codes}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Theorem \texttt{general\_rate} of~\cite{YK}: for any sequence of
+$[[n_l, k_l, d]]$ codes, the interleaved concatenation is a
+$[[\prod n_l, \prod k_l, d^L]]$ code, and if
+$\sum_{l \ge 1} |(n_l - k_l)/n_l| < \infty$ then
+$\prod_{l=1}^{L} k_l / \prod_{l=1}^{L} n_l > \prod_{l=1}^{\infty} k_l/n_l > 0$.
+
+Two readings need fixing. If some $k_l = 0$ the rate is zero, so the codes
+must encode at least one qubit. The strict inequality needs a code of a later
+level with $k_l < n_l$; every code of distance at least two has one.
+
+\section{The statement formalized}
+For $0 < k_l \le n_l$ with $\sum (n_l - k_l)/n_l < \infty$: the infinite
+product is positive and at most the rate of every finite concatenation; if
+moreover $k_l < n_l$ for all $l$, the inequality is strict. For the quantum
+Hamming codes $[[2^r - 1, 2^r - 1 - 2r, 3]]$ with $r_l = l + 2$, the sum
+converges and the rate is bounded below by a positive constant.
+
+The first statement of the theorem is formalized for CSS codes. Given an
+outer CSS code and an inner CSS code with a logical basis (bit strings
+$\bar x_k, \bar z_k$ with $\bar x_k \cdot \bar z_{k'} = \delta_{kk'}$), the
+interleaved concatenation takes $k_2$ copies of the outer code and encodes
+each row of $k_2$ qubits into an inner block; it has $n_1 n_2$ qubits,
+$k_1 k_2$ logical qubits and distance at least $d_1 d_2$. Iterating gives
+$[[\prod n_l, \prod k_l, \ge \prod d_l]]$
+(\leanid{CSSCode.interleave}, \leanid{CSSCode.numLogical_interleave},
+\leanid{CSSCode.distGE_interleave}, \leanid{CSSCode.ConcatData.iterate},
+\leanid{CSSCode.ConcatData.card_iterate},
+\leanid{CSSCode.ConcatData.numLogical_iterate},
+\leanid{CSSCode.ConcatData.distGE_iterate}). With one inner logical qubit
+it is the usual concatenation
+(\leanid{CSSCode.toStabCode_interleave_unit}).
+
+\emph{Scope restriction.} The printed theorem is for arbitrary stabilizer
+codes; the formalization treats CSS codes, the case the source uses (quantum
+Hamming codes).
+
+\emph{Local fix (distance).} The printed theorem says the concatenated code
+has distance $d^L$. The concatenation argument only gives the lower bound
+$\ge d^L$, and the source uses the value only as a lower bound. The formalized statements are lower
+bounds.
+
+\section{The quantum Hamming instance}
+The binary quantum Hamming code $Q_r = \mathrm{CSS}(C_r^\perp, C_r^\perp)$,
+$r \ge 3$, is a $[[2^r - 1, 2^r - 1 - 2r, 3]]$ code; $Q_3$ is the Steane code
+(\leanid{BinaryHamming.css}, \leanid{BinaryHamming.card_qubit},
+\leanid{BinaryHamming.numLogical_css}, \leanid{BinaryHamming.distance_css},
+\leanid{BinaryHamming.reindex_css_three}).
+
+\emph{Local fix (same bit string).} The source takes $\bar X_k$ and
+$\bar Z_k$ with the same bit string $u_k$ and leaves the existence of such
+strings to the citation. This needs a basis of $C_r / C_r^\perp$ that is
+orthonormal for the dot product. A nondegenerate symmetric bilinear form over
+$\mathbb F_2$ has an orthonormal basis if and only if it is not alternating;
+the dot product on $C_r/C_r^\perp$ is not alternating because the all-ones
+word lies in $C_r$ (every word of $C_r^\perp$ has even weight $0$ or
+$2^{r-1}$) and has odd weight $2^r - 1$
+(\leanid{LinearMap.BilinForm.exists_orthonormal_of_not_isAlt},
+\leanid{CSSCode.exists_orthonormal_of_isWeaklySelfDual},
+\leanid{BinaryHamming.basis}). In this basis transversal Hadamard maps
+$\bar X_k \leftrightarrow \bar Z_k$ and transversal CNOT acts as CNOT between
+corresponding logical qubits (\leanid{BinaryHamming.transversalH_xbar},
+\leanid{CSSCode.LogicalBasis.transversalCNOT}).
+
+The concatenation $Q^{(L)}$ with $r_l = l + 2$ is an
+$[[\prod N_{r_l}, \prod K_{r_l}, \ge 3^L]]$ code whose rate is at least
+$\prod_{l \ge 1} K_{r_l}/N_{r_l} > 0$ (\leanid{BinaryHamming.ykCode},
+\leanid{BinaryHamming.exists_pos_le_rate_ykCode}).
+
+\begin{thebibliography}{1}
+\bibitem{YK}
+H. Yamasaki, M. Koashi.
+\emph{Time-Efficient Constant-Space-Overhead Fault-Tolerant Quantum Computation}.
+arXiv:2207.08826v3 (2025).
+\end{thebibliography}
+\end{document}

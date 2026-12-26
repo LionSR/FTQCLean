@@ -1,0 +1,277 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Overlapping recovery (Section 6.2): what is proved and what is not}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+Classification: scope restriction. The logical failure bound of the windowed
+decoder is proved by the cluster route (Section~\ref{sec:cluster-lean}); on the
+toric spacetime lattice the schedule and the window decoders are constructed, so
+the bound holds for window decoders of least log-odds weight with two rates (data and
+readout, Section~\ref{sec:weighted}) and perfect time boundaries; the slab form
+with the half-weight bound of Section~2 remains without a failure bound.
+
+\section{The printed argument}
+Section~6.2 of Dennis, Kitaev, Landahl and Preskill decodes the syndrome
+history in overlapping windows. In each step a minimal chain $E'$ is built
+whose relative boundary is the syndrome of the new rounds together with the
+monopoles kept from the previous step; the part $E'_{\rm old}$ consisting of
+the components with both monopoles in the older half is acted on, and the
+boundary of the rest, $E'_{\rm keep}$, is kept for the next step. The paper
+then argues (toric.tex, lines 1043--1061) that this procedure ``differs in
+efficacy from the optimal procedure with infinite memory by a negligible
+amount, provided that $T\gg \frac L2\cdot\log(4\mu_3^2\tilde p)^{-1}/
+\log(4\mu_3^2\tilde q)^{-1}$''. The argument is a comparison of
+probabilities: a connected chain of temporal extent $T$ with both ends on
+the final slice has at least $2T$ vertical links, so its probability is
+small. No statement about the windowed decoder itself is derived.
+
+\section{The statements formalized}
+The scheme is stated on an arbitrary decoding graph (labels, vertices, two
+ends per label). A schedule of $n$ windows gives, for window $j$, the labels
+$\Lambda_j$ it may use, the labels $\kappa_j$ whose decisions it commits, and
+its interior vertices $I_j$. Window $j$ receives the parities of $F+K_j$ on
+$I_j$, where $F$ is the fault set and $K_j$ the corrections committed by the
+earlier windows; its decoder returns $D_j\subseteq\Lambda_j$ meeting these
+parities, and $D_j\cap\kappa_j$ is committed. This is the slab form of the
+overlapping method: a window commits its decisions on a fixed set of labels
+rather than on the components of $E'$ with both monopoles in the older half.
+The following are proved.
+\begin{enumerate}
+\item Consistency (\leanid{LabelledCycles.isRelClosed_committed}): if every
+  non-boundary vertex is interior to a window that commits every label it may
+  use at that vertex, and no later window commits a label at that vertex, the
+  committed corrections form a global correction: $F+K_n$ is closed relative
+  to the boundary.
+\item Agreement on the commit sets
+  (\leanid{LabelledCycles.residual_inter_com}): when the commit sets are
+  pairwise disjoint, the global residual $F+K_n$ and the window residual
+  $F+D_j$ agree on $\kappa_j$.
+\item Carried defects (\leanid{LabelledCycles.marks_windowResidual}): if no
+  earlier window commits a label of $\Lambda_j$, then on $I_j$ the parities of
+  the window residual $(F\cap\Lambda_j)+D_j$ are those of
+  $(F+K_j)\setminus\Lambda_j$: faults and earlier commits on labels outside
+  the window. These are the monopoles handed over by $E'_{\rm keep}$.
+\item The window bound
+  (\leanid{LabelledCycles.sum_windowPolygon_le},
+  \leanid{LabelledCycles.sum_windowPolygon_le_uniform}): for local
+  stochastic noise with per-label moment factor $u$, windows of degree at
+  most $D+1$ and minimum-cost window decoders, the probability that some
+  window residual contains a relative polygon closed at the interior of its
+  window with at least $\ell$ labels is at most
+  $\sum_j 2|\Lambda_j|D^{-1}(Du)^\ell/(1-Du)$, which is at most
+  $n\cdot 2MD^{-1}(Du)^\ell/(1-Du)$ when every window has at most $M$
+  labels: linear in the number of windows. The half-weight inequality used
+  is the toggle form (\leanid{LabelledCycles.half_weight_of_toggle}), which
+  holds whatever the carried defects are.
+\end{enumerate}
+
+\section{What is not proved}
+No bound on the logical failure of the committed corrections is proved. The
+missing step is the implication from a logical failure of $F+K_n$ to a long
+relative polygon of some window residual that is closed at the interior of
+that window. A polygon of the global residual crosses the commit sets of
+several windows; inside window $j$ it may end at a carried defect, and a path
+of the window residual ending at a carried defect is not controlled by the
+half-weight inequality of window $j$: toggling it does not keep the parities
+the decoder must meet, because the carried defect is produced by an earlier
+commit, not by a fault of window $j$. The same obstruction appears in the form
+noted in the coverage ledger: the effective faults of window $j$ include
+earlier commits. A comparison of two consecutive windows on their overlap
+gives, for the global piece $A\cup V$ formed by the committed part $A$ of a
+window-$(j-1)$ polygon $A\cup U$ and the continuation $V$ chosen by window
+$j$, only $w(A\cup V)\le 2w(F\cap(A\cup U\cup V))$, which is not a
+half-weight inequality for a single polygon; chains of such pieces through
+many windows are not controlled by the per-window bound.
+
+This is a scope restriction: the proved statements are correct and are the
+deterministic and probabilistic ingredients of Section~6.2, but the
+windowed decoder's logical failure probability is not bounded. The memory
+statements that are proved without a perfect final round are those of
+Section~6.1 (\texttt{docs/paper-gaps/dklp02\_time\_boundary.tex}).
+
+\section{Elimination plan}
+Prove the failure implication for a commit rule that leaves a buffer of at
+least $\ell$ rounds and commits only after a margin, for instance by an
+induction over windows on the statement that the global residual on the
+committed labels is the union of short closed polygons and of short paths
+ending at the carried defects, with a strengthened sparseness event (every
+long walk set carries a fraction of its cost on faults bounded away from
+$\frac12$) to absorb the slack of the two-window comparison. Then apply the
+toric instance of the schedule (\texttt{Toric.TimeBoundary} windows) with the
+window bound above. (Superseded for the failure bound by the cluster route of
+Section~\ref{sec:cluster-lean}; the toric slab schedule is constructed and the
+hypotheses of \leanid{LabelledCycles.ClusterSchedule} are derived from the time span
+bound (Section~\ref{sec:cluster-lean}); weighted costs and two rates are proved
+(Section~\ref{sec:weighted}); what remains is noisy time boundaries.)
+
+\section{A cluster route (analysis of 2026-12-09)}
+The obstruction above disappears if the carried defects of window $j$ are explained inside the
+window by the uncommitted part of window $j-1$, and the bad event is a connected cluster with a
+constant fraction of faults instead of a half-faulty polygon. Assume time slabs: window $j$ may
+use the labels $\Lambda_j\supseteq\Lambda_{j-1}\setminus\kappa_{j-1}$, its interior $I_j$ meets
+only labels of $\Lambda_j\cup\kappa_{j-1}$, the commit slab $\kappa_j$ has temporal length at
+least $2\ell$, and $\kappa_j$ is at temporal distance at least $\ell$ from the open future face.
+Let $R_j=(F\cap\Lambda_j)\triangle D_j$ and define recursively $E_0=\emptyset$,
+$E_j=\bigcup\{Z\setminus\kappa_{j-1}\}$ over the connected components $Z$ of
+$R'_{j-1}=R_{j-1}\triangle E_{j-1}$ that meet $\kappa_{j-1}$, and $R'_j=R_j\triangle E_j$.
+Let $\mathrm{Bad}$ be the event that some connected set $X$ of at least $\ell$ labels has
+$|X|\le 6|X\cap F|$.
+
+Claim: on the complement of $\mathrm{Bad}$, for every $j$, (i) $E_j\subseteq\Lambda_j$ and the
+parities of $E_j$ on $I_j$ are the carried defects, so $R'_j$ is closed at $I_j$; (ii) every
+component of $R'_j$ has fewer than $\ell$ labels. For (ii), a component $Z$ of $R'_j$ is closed
+at $I_j$, so $D_j\triangle Z$ competes with $D_j$ and $|Z|\le2|Z\cap F|+2|Z\cap E_j|$; the
+components $Z'$ of $R'_{j-1}$ that meet $Z\cap E_j$ are short, hence (slab length $\ge2\ell$)
+disjoint from $E_{j-1}$ and half-faulty, $|Z'|\le2|Z'\cap F|$. With $W=\bigcup Z'$ and
+$X=Z\cup W$ (connected),
+$|X|\le|Z\setminus W|+|W|\le 2|Z\cap F|+|Z\cap E_j|+|W|\le
+2|(Z\setminus W)\cap F|+2|W\cap F|+2|W|\le 2|(Z\setminus W)\cap F|+6|W\cap F|$, using
+$|Z\setminus W|\le|Z|-|Z\cap E_j|$; so $|X|\le 6|X\cap F|$, and $|X|\ge\ell$ would be $\mathrm{Bad}$. For (i), a short component that
+meets $\kappa_{j-1}$ does not reach the future face of window $j-1$, so it is closed there and
+its parities on $I_j$ are those of its part outside $\kappa_{j-1}$. Finally the global residual
+$F\triangle K_n$ is the sum over $j$ of the components of $R'_j$ inside $\kappa_j$ or crossing
+into $\kappa_{j+1}$ (each crossing component is split between $\kappa_j$ and $E_{j+1}$), so it
+is a sum of relatively closed sets of fewer than $\ell$ labels, which carry no logical class when
+$\ell\le L$.
+
+The probability of $\mathrm{Bad}$ is bounded by counting connected sets of the line graph
+(degree $\Delta$): at most $|\text{labels}|\sum_{k\ge\ell}(e\Delta)^k(2p^{1/6})^k$, which is
+linear in the number of windows; for the toric spacetime lattice ($\Delta=10$) the threshold is
+$p<(20e)^{-6}\approx6\times10^{-11}$, far below the per-window polygon bound. Formalizing the
+claim needs connected components of label sets, the temporal-span bound for connected sets of
+$k$ labels, and a fraction-$1/6$ version of
+\leanid{SimpleGraph.prob_exists_halfFaulty_connected_le}. These are now formalized; see
+Section~\ref{sec:cluster-lean}.
+
+\section{The cluster route in Lean (2026-12-09)}\label{sec:cluster-lean}
+The route above is formalized on an arbitrary decoding graph, with the label graph (two labels
+adjacent when they share an end) as the graph of the clusters.
+\begin{enumerate}
+\item Components and time span (\texttt{FT/Counting/LabelComponents.lean}):
+  \leanid{SimpleGraph.compIn}, \leanid{SimpleGraph.reachSet},
+  \leanid{SimpleGraph.card_le_of_saturated}, \leanid{SimpleGraph.IsConnectedFinset.of_star},
+  and \leanid{SimpleGraph.abs_sub_lt_card_of_isConnectedFinset}: a function changing by at most
+  one along edges varies by less than $|C|$ on a connected set $C$. The label graph
+  \leanid{LabelledCycles.labelGraph} has degree at most $2D$ when every vertex meets at most
+  $D+1$ labels (\leanid{LabelledCycles.labelGraph_degree_le}).
+\item Fraction $1/k$ (\texttt{FT/Counting/FractionalPeierls.lean}), proved once for every
+  $k\ge1$: \leanid{SimpleGraph.prob_exists_fracFaulty_connected_le}. In a graph of degree at most
+  $\Delta\ge1$, for local stochastic noise of rate $p\le q^k$ with $2e\Delta q<1$, some connected
+  set $C$ of at least $d\ge1$ vertices has $|C|\le k|C\cap\Phi|$ with probability at most
+  $|V|(e\Delta)^{-1}(2e\Delta q)^d/(1-2e\Delta q)$; the root form with $q=p^{1/k}$ is
+  \leanid{SimpleGraph.prob_exists_fracFaulty_connected_le_rpow}.
+\item The deterministic claim (\texttt{FT/Counting/WindowedClusters.lean}). The carried parts
+  $E_k$ (\leanid{LabelledCycles.carried}) and adjusted residuals $R'_k$
+  (\leanid{LabelledCycles.adjusted}) are defined as above. \leanid{LabelledCycles.adjusted_invariant}:
+  off $\mathrm{Bad}$, for every window, $E_k\subseteq\kappa_k$, $R'_k$ is closed at $I_k$, every
+  component of $R'_k$ has fewer than $\ell$ labels, and every label of $E_k$ lies in a short
+  component of $R'_{k-1}$ meeting $\kappa_{k-1}$.
+  \leanid{LabelledCycles.residual_eq_symmAcc}: off $\mathrm{Bad}$, $F\triangle K_n$ is the
+  symmetric difference over the windows of the unions of the components of $R'_k$ that meet
+  $\kappa_k$; each such component is closed relative to the boundary, connected and has fewer than
+  $\ell$ labels (\leanid{LabelledCycles.isRelClosed_compIn_pieces}). Hence
+  (\leanid{LabelledCycles.logical_eq_zero_of_not_bad}) an observable additive over symmetric
+  differences that vanishes on short connected relatively closed sets vanishes on the global
+  residual.
+\item The bound: \leanid{LabelledCycles.prob_logical_windowed_le} gives
+  $|\iota|(e\Delta)^{-1}(2e\Delta q)^\ell/(1-2e\Delta q)$ for $p\le q^6$, and
+  \leanid{LabelledCycles.prob_logical_windowed_le_linear} gives
+  $nM(2eD)^{-1}(4eDq)^\ell/(1-4eDq)$ when every vertex meets at most $D+1$ labels and every commit
+  set has at most $M$ labels: linear in the number $n$ of windows.
+\item The toric spacetime lattice (\texttt{FT/Counting/ToricWindowedClusters.lean}): label
+  graph of degree at most $10$, the time span of connected sets of links
+  (\leanid{Toric.TimeBoundary.abs_layer_sub_lt_card}), the bad event with probability at most
+  $(3T+4)L^2(10e)^{-1}(20eq)^\ell/(1-20eq)$ (\leanid{Toric.TimeBoundary.prob_clusterBad_le}),
+  and the winding failure of the windowed memory
+  (\leanid{Toric.TimeBoundary.prob_winding_windowed_le}) with the same bound for $1\le\ell\le L$:
+  threshold $p<(20e)^{-6}$.
+\end{enumerate}
+
+\paragraph{The slab schedule (2026-12-09).} The schedule hypotheses are now discharged
+on \texttt{Toric.TimeBoundary} (\texttt{FT/Counting/ToricSlabSchedule.lean}). Window $k$ of
+\leanid{Toric.TimeBoundary.slabSchedule} $n\,s\,B$ holds the links whose layer lies in
+$[ks,\,ks+s+B)$ (unbounded above for the last window) and commits the slab $[ks,\,ks+s)$.
+\leanid{Toric.TimeBoundary.clusterSchedule_slab} derives every field of
+\leanid{LabelledCycles.ClusterSchedule} from the time span bound
+\leanid{Toric.TimeBoundary.abs_layer_sub_lt_card} when $1\le\ell$, $2\ell\le s$, $\ell\le B$
+and $1\le n$. Minimum window decoders exist
+(\leanid{LabelledCycles.minDec}, \leanid{LabelledCycles.isMinWindowDecoder_minDec}) once each
+window target is solvable, and \leanid{Toric.TimeBoundary.isMinWindowDecoder_slab} proves
+solvability for $2\le s$, $(n-1)s\le T+1$: the residual after the earlier windows is closed
+below layer $js$, and its part below that layer is projected onto the data links of layer
+$js$ (\leanid{Toric.TimeBoundary.exists_push}). The result
+(\leanid{Toric.TimeBoundary.prob_winding_slab_le_canonical}, $n=\lfloor (T+1)/s\rfloor+1$) is
+\[
+  P(\text{winding}) \le n\cdot\frac{3sL^2}{10e}\cdot\frac{(20eq)^\ell}{1-20eq},
+  \qquad p\le q^6,\ 20eq<1,\ 1\le\ell\le L,\ 2\ell\le s,\ \ell\le B,
+\]
+linear in the number of windows, for local stochastic noise of rate $p$.
+
+What remains a restriction:
+\begin{itemize}
+\item (Removed 2026-12-09, Section~\ref{sec:weighted}.) The window decoders minimized the
+  number of labels and the noise had one rate for all locations.
+\item The toric winding statement takes the two time boundaries as interior vertices (a
+  perfect reference record and a perfect final readout): with open time boundaries, a short
+  relatively closed set may wind (\texttt{docs/paper-gaps/dklp02\_time\_boundary.tex}), so the
+  observable hypothesis fails.
+\item The threshold $(20e)^{-6}$ is far below the per-window polygon bound and below the
+  DKLP estimate; it is a proof constant, not an estimate of the windowed decoder's threshold.
+\end{itemize}
+
+\section{Log-odds weights and two rates (2026-12-09)}\label{sec:weighted}
+DKLP choose, in each window, a chain of least weight $H\log\frac{1-p}{p}+V\log\frac{1-q}{q}$
+(eq.~(weight), toric.tex lines 751--772), $p$ the qubit and $q$ the measurement error rate.
+The cluster route goes through with any nonnegative costs $c$ on the links.
+\begin{itemize}
+\item \leanid{LabelledCycles.IsMinCostWindowDecoder}: window decoders of least cost
+  $c(G)=\sum_{i\in G}c_i$. The toggle inequality becomes
+  $c(Z)\le 2c(Z\cap F)+2c(Z\cap E_k)$ (\leanid{LabelledCycles.cost_le_of_closed}); the
+  shortness step joins the same sets and gives $c(X)\le 6c(X\cap F)$
+  (\leanid{LabelledCycles.short_of}); the bad event is
+  \leanid{LabelledCycles.ClusterBadCost}: a connected $X$ of at least $\ell$ labels with
+  $c(X)\le 6c(X\cap F)$. The deterministic statements (\leanid{LabelledCycles.adjusted_invariant},
+  \leanid{LabelledCycles.residual_eq_symmAcc},
+  \leanid{LabelledCycles.logical_eq_zero_of_not_badCost}) hold for every $c\ge 0$; unit costs
+  are the case $c=1$ (\leanid{LabelledCycles.IsMinWindowDecoder.toCost},
+  \leanid{LabelledCycles.clusterBadCost_one_iff}).
+\item Probability (\leanid{BadFamily.enumerator_costFrac_le},
+  \leanid{SimpleGraph.prob_exists_costFrac_connected_le}): if the rates satisfy
+  $r_i\le e^{-c_i}$, a subset $S\subseteq X$ with $c(X)\le k\,c(S)$ is faulty with
+  probability at most $e^{-c(S)}\le\prod_{i\in X}e^{-c_i/k}$; there are at most $2^{|X|}$
+  such subsets, so with $e^{-c_i}\le\rho^k$ the count of connected sets gives the bound
+  $\frac{|V|}{e\Delta}\frac{(2e\Delta\rho)^\ell}{1-2e\Delta\rho}$
+  (\leanid{LabelledCycles.prob_logical_windowed_le_cost}).
+\item For the log-odds costs $c_i=\log\frac{1-r_i}{r_i}$ one has $e^{-c_i}=\frac{r_i}{1-r_i}\ge r_i$,
+  and $c_i\ge 0$ follows from $\frac{r_i}{1-r_i}\le\rho^6<1$.
+  \leanid{Toric.TimeBoundary.prob_winding_slab_le_logOdds}
+  (\texttt{FTQCLean/FT/Counting/ToricLogOddsWindows.lean}): with rate $p$ on data links and
+  $q$ on readout links and on the reference record, $0<p,q<1$,
+  $\frac{p}{1-p}\le\rho^6$, $\frac{q}{1-q}\le\rho^6$, $20e\rho<1$, the slab schedule with
+  $n=\lfloor (T+1)/s\rfloor+1$ windows and the minimisers
+  \leanid{LabelledCycles.minCostDec} of the log-odds weight fail with probability at most
+  $n\cdot\frac{3sL^2}{10e}\cdot\frac{(20e\rho)^\ell}{1-20e\rho}$ for $1\le\ell\le L$,
+  $2\ell\le s$, $\ell\le B$.
+\end{itemize}
+Both odds are bounded by one $\rho^6$; DKLP's separate factors $(4\mu^2\tilde p)^{H/2}$,
+$(4\mu^2\tilde q)^{V/2}$ for a chain are not reproduced, since their window criterion
+$T\gg\frac{L}{2}\log(4\mu^2\tilde p)^{-1}/\log(4\mu^2\tilde q)^{-1}$ is asymptotic and
+compares with the infinite-memory decoder, which has no finite statement.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

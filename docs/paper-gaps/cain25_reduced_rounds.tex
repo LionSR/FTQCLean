@@ -1,0 +1,90 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Reduced number of syndrome rounds: the merge step without the circuit}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Cain et al.~\cite{C25}, Appendix \emph{Proof details}, Lemma \emph{Reduced
+number of syndrome rounds}: for a surface-code transversal Clifford circuit
+$\mathcal C$ with one round of syndrome extraction per logical operation, and
+the decoding subgraph of a reliable logical Pauli product, remove stabilizer
+measurements so that every cluster of adjacent removed measurements (two
+measurements are adjacent when they are involved in the same check) has at
+most $r$ members. Then the decoding subgraph of the new circuit $\mathcal C'$
+can be chosen with edge degree at most two and vertex degree at most $5r+7$.
+
+The proof has two parts. (a) In the decoding subgraph of $\mathcal C$ every
+check has degree at most seven (four data-qubit error edges and three
+measurement error edges, by the check convention of Appendix \emph{Decoding
+hypergraph construction}), and every measurement error is involved in exactly
+two checks (Lemma \emph{matchable decoding subgraph}). (b) Removing a
+measurement replaces its two checks by their product; a merged check made of
+$s$ old checks joined by $E\ge s-1$ removed measurements is met by at most
+$7s-2E\le 5E+7$ remaining error mechanisms.
+
+\section{The statement formalized}
+Part (b) is proved for an arbitrary decoding subgraph: checks $V$, mechanisms
+$\iota$, each mechanism triggering a set of at most two checks, and a set $R$ of
+removed mechanisms. The merged checks are the connected components of the graph
+on $V$ in which two distinct checks are adjacent when a removed mechanism
+triggers both; the removed mechanisms meeting one merged check form one cluster
+of adjacent removed measurements. If every check has degree at most $D\ge2$ and
+every such cluster has at most $r$ members, every merged check has degree at most
+$(D-2)r+D$, which is $5r+7$ for $D=7$; edge degrees stay at most two. The
+count uses that a connected graph on $s$ vertices has at least $s-1$ edges. The
+declarations are \leanid{DecodingMerge.card_mergedEnds_le},
+\leanid{DecodingMerge.mergedDegree_le} and
+\leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven}, in
+\texttt{FTQCLean/FT/Decoding/MergedChecks.lean}.
+
+\section{Part (a) in the toric memory instance}
+For the phenomenological spacetime decoding graph of one Pauli type of the
+toric code in memory (no transversal gates), part (a) is derived. The checks
+are the detectors $(t,v)$, $t\le T$; the mechanisms are the data errors of
+round $t<T$ on an edge and the readout flips of round $t<T$ at a site; a
+mechanism triggers the detectors at which the spacetime boundary of that
+mechanism alone is nonzero, in the model of
+\texttt{FTQCLean/Codes/Quantum/ToricSpacetime.lean}. Every mechanism
+triggers at most two detectors, and every detector is triggered by at most
+six mechanisms (four data errors on its incident edges and the readout flips
+before and after it). With the merge step this gives merged degree at most
+$4r+6\le5r+7$ and edge degree at most two. The declarations are
+\leanid{Toric.Spacetime.DecodingGraph.card_ends_le},
+\leanid{Toric.Spacetime.DecodingGraph.card_filter_mem_ends_le},
+\leanid{Toric.Spacetime.DecodingGraph.mergedDegree_le} and
+\leanid{Toric.Spacetime.DecodingGraph.mergedDegree_le_five_mul_add_seven},
+in \texttt{FTQCLean/FT/Decoding/ToricDecodingDegree.lean}.
+
+\section{Scope restriction: the circuit facts}
+For a surface-code transversal Clifford circuit, part (a), the two degree
+bounds of the decoding subgraph of a reliable product, still enters the
+general statement as hypotheses: edge degree at most two and check degree at
+most seven. The toric memory instance above is not that lemma: it has no
+transversal gates (whose check convention produces the third measurement
+error at a check), no boundaries, and no reliable-product subgraph. The edge
+degree bound for circuits is the content of Lemma \emph{matchable decoding
+subgraph}, which is itself not formalized.
+
+\section{Elimination}
+The memory case is done. Derive both bounds for the decoding subgraph of a reliable product of a
+surface-code transversal Clifford circuit, once that subgraph is constructed
+(Lemma \emph{matchable decoding subgraph}), and instantiate
+\leanid{DecodingMerge.mergedDegree_le_five_mul_add_seven}.
+
+\begin{thebibliography}{1}
+\bibitem{C25}
+M. Cain et al.
+\emph{Fast correlated decoding of transversal logical algorithms}.
+arXiv:2505.13587v2
+(local copy: \texttt{References/arXiv/2505.13587/src/main.tex}).
+\end{thebibliography}
+\end{document}

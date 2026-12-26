@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 26 of the 204 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 63 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -86,6 +86,14 @@ Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 
 Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
+## [agp05_cnot_exrec_order](paper-gaps/agp05_cnot_exrec_order.tex)
+
+*open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [agp05_postselected_preparation](paper-gaps/agp05_postselected_preparation.tex)
+
+*scope-restriction.* Postselected preparations in the threshold tower
+
 ## [agp_aprep_count](paper-gaps/agp_aprep_count.tex)
 
 *open-gap.* The count of malignant pairs for the preparation of $|\bar A_{\pi/4}\rangle$ in the threshold of Aliferis, Gottesman and Preskill
@@ -98,17 +106,77 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *open-gap.* agp_cnot_exrec_order_family
 
+## [be21_errata](paper-gaps/be21_errata.tex)
+
+*scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
+
 ## [bgh13_depolarizing_class](paper-gaps/bgh13_depolarizing_class.tex)
 
 *local-correction.* Pauli channels with three nonzero weights in the depolarizing class of Ben-Or, Gottesman and Hassidim
+
+## [bh12_cost_lower_bound](paper-gaps/bh12_cost_lower_bound.tex)
+
+*scope-restriction.* The input cost of distillation: the sound part of the $\gamma\ge1$ argument
+
+## [bh12_subroutine_noise](paper-gaps/bh12_subroutine_noise.tex)
+
+*scope-restriction.* The Bravyi--Haah subroutine: the noisy $T$ gate is taken in the form of eq.~(TE)
 
 ## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
 
 *local-correction.* Local corrections to the paper on binomial codes
 
+## [bk05_thresholds_assembly](paper-gaps/bk05_thresholds_assembly.tex)
+
+*scope-restriction.* Bravyi--Kitaev Theorems 1 and 2: what the threshold assembly covers
+
+## [bluvstein24_iqp_scope](paper-gaps/bluvstein24_iqp_scope.tex)
+
+*scope-restriction.* Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized
+
+## [cain25_local_stochastic_cnot](paper-gaps/cain25_local_stochastic_cnot.tex)
+
+*scope-restriction.* Local stochastic errors through one transversal CNOT: the counting argument without the toric block
+
+## [cain25_reduced_rounds](paper-gaps/cain25_reduced_rounds.tex)
+
+*scope-restriction.* Reduced number of syndrome rounds: the merge step without the circuit
+
+## [dklp02_hook_mechanisms](paper-gaps/dklp02_hook_mechanisms.tex)
+
+*scope-restriction.* Hook errors in the counting bound: one rate for all fault mechanisms
+
+## [dklp02_matching_time](paper-gaps/dklp02_matching_time.tex)
+
+*scope-restriction.* The running time of minimum-weight matching (Section 5.1)
+
+## [dklp02_path_counting](paper-gaps/dklp02_path_counting.tex)
+
+*scope-restriction.* Explicit constants in the counting bound for minimum-weight decoding
+
+## [dklp02_surgery_seams](paper-gaps/dklp02_surgery_seams.tex)
+
+*scope-restriction.* Seam gadgets of lattice surgery: merges, splits and the surgery CNOT
+
+## [dklp02_time_boundary](paper-gaps/dklp02_time_boundary.tex)
+
+*scope-restriction.* Relative chains at a time boundary and at the rough boundaries, and a transversal CNOT
+
+## [dklp02_window_recovery](paper-gaps/dklp02_window_recovery.tex)
+
+*scope-restriction.* Overlapping recovery (Section 6.2): what is proved and what is not
+
 ## [expander_codes_corrections](paper-gaps/expander_codes_corrections.tex)
 
 *local-correction.* Local corrections to two papers on quantum expander codes
+
+## [fgl17_alpha_percolation](paper-gaps/fgl17_alpha_percolation.tex)
+
+*scope-restriction.* The threshold of $\alpha$-percolation under local stochastic noise
+
+## [fgl18_parallel_rounds](paper-gaps/fgl18_parallel_rounds.tex)
+
+*scope-restriction.* The syndrome decrease and the number of rounds of the parallel small-set-flip decoder
 
 ## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
 
@@ -120,11 +188,47 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
+## [gottesman_bare_ancilla_extraction](paper-gaps/gottesman_bare_ancilla_extraction.tex)
+
+*scope-restriction.* Bare-ancilla syndrome extraction reading the $X$ sector first
+
+## [gottesman_errata](paper-gaps/gottesman_errata.tex)
+
+*false-source.* Errata in Gottesman, \emph{Surviving as a Quantum Computer in a Classical World}
+
+## [gottesman_hilbert_tower_scope](paper-gaps/gottesman_hilbert_tower_scope.tex)
+
+*scope-restriction.* The threshold theorem with polylogarithmic overhead for the Hilbert-space Steane tower
+
+## [gottesman_threshold_universal](paper-gaps/gottesman_threshold_universal.tex)
+
+*scope-restriction.* The threshold theorem for Clifford+T circuits from the constant-overhead simulation
+
+## [gottesman_unencoding](paper-gaps/gottesman_unencoding.tex)
+
+*scope-restriction.* Unencoding a block of the concatenation tower
+
+## [gsj24_transversal_hxy](paper-gaps/gsj24_transversal_hxy.tex)
+
+*scope-restriction.* Transversal $H_{XY}$ on color codes: only the sufficient direction
+
+## [hfdv12_merge_logical_level](paper-gaps/hfdv12_merge_logical_level.tex)
+
+*scope-restriction.* The rough merge and split of lattice surgery at the level of logical blocks
+
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 
 *false-source.* the T-count formula of Appendix B has the parities of l and j inverted (U = HTHTH); the exact H- and T-counts are not formalized
 
 Proved so far: `CliffordTExact.tCount_sandwich`.
+
+## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
+
+*scope-restriction.* Phantom codes: what is formalized
+
+## [litinski19_multicorner_patch](paper-gaps/litinski19_multicorner_patch.tex)
+
+*scope-restriction.* Patches with $2N+2$ corners: boundary operators only
 
 ## [local_threshold_values](paper-gaps/local_threshold_values.tex)
 
@@ -140,9 +244,53 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 
 *scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
 
+## [menon25_tricycle_codes_scope](paper-gaps/menon25_tricycle_codes_scope.tex)
+
+*false-source.* Tricycle codes: what is formalized
+
+## [pattison24_bell_distillation_scope](paper-gaps/pattison24_bell_distillation_scope.tex)
+
+*scope-restriction.* Concatenated Bell-pair distillation: what is formalized
+
 ## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
 
 *scope-restriction.* Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$ rest on the Ramanujan property
+
+## [xu24_hgp_clifford_generation](paper-gaps/xu24_hgp_clifford_generation.tex)
+
+*scope-restriction.* Clifford generation by the hypergraph-product gadgets: what is formalized, and a correction
+
+## [xu24_hgp_homomorphic_gadgets](paper-gaps/xu24_hgp_homomorphic_gadgets.tex)
+
+*scope-restriction.* Homomorphic gadgets, ancilla patches and single-shot conditions for hypergraph product codes: local fixes
+
+## [yk22_edge_coloring](paper-gaps/yk22_edge_coloring.tex)
+
+*scope-restriction.* Scheduling the two-register gates of one layer
+
+## [yk22_general_rate](paper-gaps/yk22_general_rate.tex)
+
+*scope-restriction.* The rate of a concatenation of growing codes
+
+## [yk22_general_threshold](paper-gaps/yk22_general_threshold.tex)
+
+*scope-restriction.* The threshold theorem for growing codes: the case $t = 1$
+
+## [yk22_registers](paper-gaps/yk22_registers.tex)
+
+*scope-restriction.* Registers of several logical qubits in the concatenation tower
+
+## [zhou24_aft_adaptivity](paper-gaps/zhou24_aft_adaptivity.tex)
+
+*scope-restriction.* Algorithmic fault tolerance with feed-forward: what Theorem~10 needs
+
+## [zhou24_aft_boundary_cluster](paper-gaps/zhou24_aft_boundary_cluster.tex)
+
+*scope-restriction.* Clusters at the initialization boundary in transversal circuits
+
+## [zhou24_aft_frame_model](paper-gaps/zhou24_aft_frame_model.tex)
+
+*scope-restriction.* Frame variables of algorithmic fault tolerance: the affine record model
 
 # Resolved with a remark
 

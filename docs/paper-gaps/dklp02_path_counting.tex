@@ -1,0 +1,151 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Explicit constants in the counting bound for minimum-weight decoding}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statement}
+Section~5.3 bounds the number of self-avoiding polygons with $\ell$ links
+through a given site by $P_d(\ell)\mu_d^\ell$ with ``$\mu_2\approx 2.638$''
+and ``$\mu_3\approx 4.684$'' and polynomials $P_d$, and concludes that
+minimum-weight decoding has a threshold at $p,q<0.0114$ (noisy measurement)
+and $p<0.0373$ (perfect measurement). The values of $\mu_d$ are numerical
+estimates of connective constants; the rigorous bound for the cubic lattice
+is $\mu_3<4.7387$ (P\"onitz--Tittmann), and the polynomial prefactor
+$P_d(\ell)$ is not known for polygons (Hammersley's supermultiplicativity
+gives $p_\ell\le\mu^\ell$ up to a constant for polygons; Hammersley--Welsh
+gives only $e^{O(\sqrt\ell)}$ for walks). The text also reads
+$\tilde p<1/87.8$ as $p<0.0114$; it gives $p<0.01153$, and $0.0113$ is the
+bound on $\tilde p$. The number of terms ``$2L^4T^2$'' depends on how $H$
+and $V$ are ranged; summing a geometric series gives a prefactor of order
+$L^2T$.
+
+\section{The statement formalized}
+The count uses the crude bound printed in the same section,
+$n(\ell)\le 2d(2d-1)^{\ell-1}$, which the formalization proves for
+non-backtracking walks on any lattice of degree at most $2d$, including the
+parallel links of side length two. Summing over the starting sites by the
+handshake identity (the degrees sum to twice the number of links) gives,
+with $m=\max(p(1-p),q(1-q))$,
+\[
+P_{\rm fail}\le\tfrac65\,T L^2\,\frac{(10\sqrt m)^L}{1-10\sqrt m}
+\quad(10\sqrt m<1,\ \text{so } p,q<0.0101)
+\]
+for $T$ noisy rounds followed by a perfect one (the ledger's prefactor
+$\tfrac65(T+1)L^2$ follows), and, for one slice,
+\[
+P_{\rm fail}\le\tfrac43\,L^2\,\frac{(6\sqrt{p(1-p)})^L}{1-6\sqrt{p(1-p)}}
+\quad(6\sqrt{p(1-p)}<1,\ \text{so } p<0.0286).
+\]
+Both hold for local stochastic noise with the given rates, in particular for
+independent faults, with the decoder's link costs matched to the log-odds.
+
+The perfect-measurement case is stated on the spacetime model with one noisy
+round followed by the perfect readout. No closed set of links contains a
+readout flip of that round, since each site of the last slice meets exactly
+one link, so the readout rate does not enter the bound; with readout rate
+zero this is minimum-weight decoding of one perfect syndrome.
+
+For unequal rates the paper leaves the count open. With
+$a=2\sqrt{p(1-p)}$ and $b=2\sqrt{q(1-q)}$, a non-backtracking walk continues
+after a spatial link along at most three spatial and two temporal links, and
+after a temporal link along at most four spatial links and one temporal link,
+so weighted walk sums are governed by the step matrix
+$M=\begin{pmatrix}3a&2b\\4a&b\end{pmatrix}$. For $D=1-3a-b-5ab>0$ the vector
+$x=((1+b)/D,(1+a)/D)$ solves $Mx=x-\mathbf 1$ and has entries at least one, so
+$Mx\le\rho x$ with $\rho=1-D/(1+\max(a,b))<1$, and
+\[
+P_{\rm fail}\le 2TL^2\,(2a x_h+b x_v)\,\frac{\rho^{L-1}}{1-\rho}.
+\]
+The region $3a+b+5ab<1$ is exactly where the Perron root of $M$ is below one.
+
+The deviations are local fixes (constants). The perfect-measurement bound was
+first stated on the spacetime model with one noisy round (a scope restriction);
+it is now also stated on the library's two-dimensional decoding objects for
+every $L\ge 2$ (resolved): for local stochastic $Z$ errors of rate
+$0<p\le\tfrac12$ with $6\sqrt{p(1-p)}<1$, the minimum-weight decoder of one
+perfect syndrome leaves a logical error with probability at most
+$\tfrac43L^2(6\sqrt{p(1-p)})^L/(1-6\sqrt{p(1-p)})$
+(\leanid{Toric.prob_minCorrection_failure_le},
+\leanid{Toric.prob_minWeight_failure_le}). The declarations concerned are
+\leanid{Toric.Spacetime.card_polygons_le},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail_succ},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_planeTail},
+\leanid{LabelledCycles.sum_le_of_cycle_witness},
+\leanid{Toric.Spacetime.prob_logicalFailure_le_anisotropic},
+\leanid{Toric.Spacetime.exists_anisotropic_threshold}.
+
+
+\section{The count of polygons as a hypothesis}
+The bound through a connective constant is stated conditionally: if the
+simple cycles of $n\ge L$ links of the spacetime lattice number at most
+$K\mu^n$ (the paper's $L^2T\,P_3(\ell)\mu_3^\ell$, with the polynomial
+absorbed in $K$ or in a slightly larger $\mu$), then
+\[
+P_{\rm fail}\le K\,\frac{(2\mu\sqrt m)^L}{1-2\mu\sqrt m}
+\quad(2\mu\sqrt m<1).
+\]
+The count itself is not proved; it is a scope restriction. The declarations
+concerned are \leanid{sum_le_of_count} and
+\leanid{Toric.Spacetime.prob_logicalFailure_le_of_count}.
+
+For a memory of $T\le CL^k$ rounds the explicit bound
+$\tfrac65 TL^2(10\sqrt m)^L/(1-10\sqrt m)$ tends to zero as $L\to\infty$ below
+the threshold (\leanid{Toric.Spacetime.eventually_prob_logicalFailure_le}).
+
+\section{From the count to the printed thresholds}
+The count is now a named hypothesis,
+\leanid{Toric.Spacetime.PolygonCount} (the simple cycles of $n\ge L$ links
+number at most $K\mu^n$), and the arithmetic from it to the printed numbers is
+derived (\texttt{FTQCLean/FT/Counting/ToricConnectiveNumbers.lean}). Since
+$4\cdot4.684^2=87.76\ldots<87.8$, $\mu\le4.684$ and $\tilde p<1/87.8$ give
+$2\mu\sqrt{\tilde p}<1$
+(\leanid{Toric.Spacetime.two_mul_mu_sqrt_lt_one_of_lt}); since $p(1-p)$
+increases on $[0,\tfrac12]$, every $0\le p,q\le0.0115$ satisfies it
+(\leanid{Toric.Spacetime.two_mul_mu_sqrt_lt_one}), so the failure bound
+$K(2\mu\sqrt m)^L/(1-2\mu\sqrt m)$ holds at the printed rates $p,q<0.0114$
+under the count with $\mu\le4.684$
+(\leanid{Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_numeric}). The
+printed $0.0114$ is conservative; the derived bound on $p$ is $0.01153$
+(local fix, printed digits). In the plane, $\mu\le2.638$ and $0\le p\le0.0373$
+give $2\mu\sqrt{p(1-p)}<1$, since
+$4\cdot2.638^2\cdot0.0373\cdot0.9627=0.9996\ldots$
+(\leanid{Toric.two_mul_mu_sqrt_lt_one_plane}); this is the arithmetic only, no
+count-conditional failure bound for the plane is stated. The remaining
+ingredient is the hypothesis \leanid{Toric.Spacetime.PolygonCount} itself,
+whose constant the paper takes from numerical estimates.
+
+\section{The count proved for $\mu=5$ (2026-12-09)}
+The hypothesis is proved for the elementary constant of the non-backtracking
+count (toric.tex lines 896--905, $2d(2d-1)^{\ell-1}$ with $d=3$):
+\leanid{Toric.Spacetime.polygonCount_five} gives
+$\mathrm{PolygonCount}(L,T,5,\tfrac65TL^2)$ for $L\ge2$, since a simple cycle of
+$n\ge1$ links is a non-backtracking walk from one of its ends and there are at
+most $6TL^2\cdot5^{n-1}$ of them (\leanid{Toric.Spacetime.card_polygons_le}).
+With $\mu=5$ the condition $4\mu^2\tilde p<1$ is $\tilde p<1/100$, which holds
+for $0\le p\le0.0101$ and $q\le0.0101$ (the exact bound on $p$ is
+$(1-\sqrt{0.96})/2=0.010102\ldots$);
+\leanid{Toric.Spacetime.prob_logicalFailure_le_of_polygonCount_five} states the
+failure bound $\tfrac65TL^2(10\sqrt m)^L/(1-10\sqrt m)$ there. This is the
+crude threshold already obtained by
+\leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail}, now as an instance of
+the count-conditional theorem. The printed $p,q<0.0114$ needs
+$\mu\le4.684$, which is not proved and stays the hypothesis.
+
+\begin{thebibliography}{1}
+\bibitem{DKLP02}
+E. Dennis, A. Kitaev, A. Landahl and J. Preskill.
+\emph{Topological quantum memory}.
+J. Math. Phys. 43 (2002) 4452, arXiv:quant-ph/0110143
+(local copy: \texttt{References/arXiv/quant-ph-0110143/toric.tex}).
+\end{thebibliography}
+\end{document}

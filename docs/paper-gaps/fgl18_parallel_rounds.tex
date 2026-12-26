@@ -1,0 +1,110 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The syndrome decrease and the number of rounds of the parallel small-set-flip decoder}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statements}
+The source is~\cite{FGL}, Section~\texttt{sec:parallel}
+(\texttt{References/arXiv/1808.03821/src/main.tex}). Algorithm~3
+(lines 1011--1035) colours the $X$-type generators with $\chi$ colours
+(Lemma~\texttt{partition}, lines 994--1006) and at step $i$ visits colour
+$k = i \bmod \chi$: every generator $g$ of colour $k$ that has a flip
+$F \subseteq \Gamma_Z(g)$ with $\Delta(\sigma_i, F) \ge \beta |\sigma_X(F)|$
+applies one. Lemma~\texttt{pn synd decrease} (lines 1066--1122) states: with
+$\delta < 1/16$, $\beta \in (0, \beta_1)$, $c > c_2 + 1$, if $|U| \le \gamma_0
+\sqrt n$ and $|\sigma_i| \ge c |D|$, then $|\sigma_{i+\chi}| \le \eta
+|\sigma_i|$ with
+\[
+  \eta = 1 - \frac{\beta c_1 (c - 1 - c_2)}{d_A d_B \chi c}
+\]
+(line 538). With $f_0(s) = \lceil \chi \log_{1/\eta} s \rceil$ steps (line 541)
+the syndrome becomes $c|D|$-small, which the proof of Lemma
+\texttt{np small witness} (lines 1126--1178) uses towards
+Theorem~\texttt{np correction} (lines 1046--1050).
+
+\section{The statements formalized}
+In \texttt{FTQCLean/Classical/LDPC/SingleShotRounds.lean}, for an arbitrary
+parity-check matrix, family of generator supports $G_i$ and admissibility with
+$\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
+\begin{enumerate}
+  \item The maximal rule (\leanid{SingleShot.MaxRound}) and runs along a list of
+  colours (\leanid{SingleShot.MaxRun}); both exist
+  (\leanid{SingleShot.exists_maxRound}, \leanid{SingleShot.exists_maxRun}) for a
+  colouring with sets $N_i \supseteq \sigma_X(F)$ for $F \subseteq G_i$, disjoint
+  within a colour (\leanid{SingleShot.IsParColoring}).
+  \item The hypothesis \leanid{SingleShot.Mass}: for every residual $x$ with
+  $|x| < W$ and every $D$ there are a colour $k$, a set $A$ of generators of
+  colour $k$ and admissible flips $F_g \subseteq G_g$, $g \in A$, for
+  $\sigma = \sigma_X(x) \oplus D$, with
+  $\sum_{g \in A} |\sigma_X(F_g)| \ge m (|\sigma_X(x)| - c_2 |D \cap \sigma_X(x)|)$.
+  \item Lemma~\texttt{pn synd decrease} (\leanid{SingleShot.MaxRun.contract}): if
+  $|N_i| \le b$ and $|\sigma| \ge c |D|$, a sweep through all colours gives
+  $|\sigma'| \le (1 - m (c - 1 - c_2)/(2 b c)) |\sigma|$; this is the printed
+  $\eta$ with $\beta = 1/2$, $b = d_A d_B$, $m = c_1/\chi$.
+  \item After $n$ sweeps, $|\sigma_n| \le \max(\eta^n |\sigma_0|, c |D|)$
+  (\leanid{SingleShot.MaxRun.le_max_pow}); after $n > \log_{1/\eta} |\sigma_0|$
+  sweeps, $|\sigma_n| \le c|D|$ and, from Lemma~\texttt{robust} (in the library's
+  form \leanid{SingleShot.robust}), the residual is within
+  $\tfrac54 K (c+1) |D|$ of the stabilizers
+  (\leanid{SingleShot.MaxRun.round}). The condition $|U| \le \gamma_0\sqrt n$ is
+  replaced by $|E| + 2K|\sigma_0| < W$, which bounds every intermediate residual.
+\end{enumerate}
+
+\section{Scope restriction}
+\begin{enumerate}
+  \item \emph{The mass hypothesis is assumed.} For quantum expander codes it
+  follows from Proposition~\texttt{error\_qubits\_syn} (lines 583--595), the
+  pigeonhole over the $\chi$ colours and the repair of item~2; neither the
+  proposition nor the degree bound $\chi$ is derived here.
+  \item \emph{One flip per generator.} The proof applies the proposition to
+  $E_i$ and takes (line 1079) ``$G \subseteq \mathcal F_k$ such that
+  $\Delta(\sigma_i, F) \ge \beta |\sigma_X(F)|$ for all $F \in G$'' with
+  $\sum_{F \in G} |\sigma_X(F)| \ge \frac{c_1}{\chi}[\dots]$; $G$ consists of
+  flips $F_j$ of the decomposition $E_0 = \biguplus_j F_j$ (line 724). Line 1085
+  then asserts: ``By the coloring property, $\sigma_X(F) \cap \sigma_X(F') =
+  \varnothing$ for all $F, F' \in G$.'' The colouring separates flips inside
+  \emph{different} generators of one colour only. Two disjoint flips $F_j$,
+  $F_{j'}$ of the decomposition may lie in the support of the same generator,
+  and their syndromes may then meet. The counting of eq.~(\texttt{eq3}),
+  $|G_2| \ge |G| - \sum_{F_1 \in G_1} |\sigma_X(F_1)|$, also counts generators
+  ($G_2$ has one flip per generator) against elements of $G$. Both steps hold
+  when $G$ has at most one flip per generator, which is what
+  \leanid{SingleShot.Mass} asks for. The repair costs a constant: keeping in each
+  generator the decomposition flip of largest syndrome keeps at least $1/w$ of
+  the mass, where $w$ bounds the weight of a generator (the flips kept in one
+  generator are disjoint and nonempty), so $m = c_1/(\chi w)$ in place of
+  $c_1/\chi$.
+  \item \emph{$\beta = 1/2$.} The library's admissibility fixes $\beta = 1/2$.
+  \item \emph{Theorem~\texttt{np correction}} (local stochastic errors) is not
+  formalized: it needs the witnesses of Lemma~\texttt{np small witness} for every
+  subset of the residual and the percolation argument. The formal round theorem
+  is the case of the whole residual.
+\end{enumerate}
+A minor point: eq.~(\texttt{eq1}) (lines 1073--1077) concludes
+$(c-1)|D| > c_2 |D \cap \sigma_X(E_i)|$, which fails when $D = \varnothing$; the
+formal proof needs no strict inequality there.
+
+\section{Elimination}
+Derive \leanid{SingleShot.Mass} for quantum expander codes from the
+decomposition of Proposition~\texttt{error\_qubits\_syn} (formalized abstractly
+as \leanid{SingleShot.Key}), the pigeonhole over colours and the per-generator
+selection above; derive the degree bound of the colouring; then the witnesses of
+Lemma~\texttt{np small witness} for subsets from \leanid{SingleShot.ParRun.restrict}.
+
+\begin{thebibliography}{1}
+\bibitem{FGL}
+O. Fawzi, A. Grospellier and A. Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}.
+FOCS 2018, arXiv:1808.03821; local copy
+\texttt{References/arXiv/1808.03821/src/main.tex}.
+\end{thebibliography}
+\end{document}

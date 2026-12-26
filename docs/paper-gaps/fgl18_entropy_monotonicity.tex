@@ -1,0 +1,74 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The monotonicity of $n\,h(k/n)$ in the witness count of the constant-overhead
+  scheme}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+In the proof of Theorem~6 (\texttt{thm:correction}) of~\cite{FGL18}
+(\texttt{main.tex}, lines 950--987), the probability that a fixed set $W$ of
+qubits is a $c_0$-witness for $(S, D)$ is bounded by
+\[
+  \sum_{|T| \ge |W|/c_0} \binom{d_B |W|}{|T|} p_{\mathrm{synd}}^{|T|},
+\]
+and the binomial coefficient is bounded through $\binom{n}{k} \le 2^{n h(k/n)}$,
+$h$ the binary entropy. Lines 963--965 read: ``Since $n \mapsto n h(k/n)$ is
+decreasing, with $k = |T|$, $n = d_B |W|$ and under the condition
+$|T| \ge |W|/c_0$, we have
+\begin{equation}
+  \binom{d_B |W|}{|T|} \le \Bigl(\frac{p_1^{c_0}}{p_{\mathrm{synd}}}\Bigr)^{|T|},
+  \qquad p_1 = 2^{d_B h(1/(d_B c_0))} p_{\mathrm{synd}}^{1/c_0}.\text{''}
+  \label{eq:fgl_binom}
+\end{equation}
+
+\section{Local fix: the direction of monotonicity}
+For fixed $k \ge 1$ and $n \ge k$,
+\[
+  f(n) = n\,h(k/n) = n \log_2 n - k \log_2 k - (n - k) \log_2 (n - k),
+  \qquad f'(n) = \log_2 \frac{n}{n - k} > 0,
+\]
+so $n \mapsto n h(k/n)$ is \emph{increasing}, not decreasing. The increasing
+direction is the one the argument needs: the condition $|T| \ge |W|/c_0$ gives
+$n = d_B |W| \le d_B c_0 |T|$, hence
+\[
+  \binom{d_B |W|}{|T|} \le 2^{f(d_B |W|)} \le 2^{f(d_B c_0 |T|)}
+  = 2^{d_B c_0 |T|\, h(1/(d_B c_0))}
+  = \Bigl(\frac{p_1^{c_0}}{p_{\mathrm{synd}}}\Bigr)^{|T|},
+\]
+which is~(\ref{eq:fgl_binom}) (for $d_B |W| < |T|$ the coefficient vanishes).
+With ``decreasing'' the second inequality would point the wrong way. The
+printed conclusion is correct; only the word is wrong.
+
+\section{The statement formalized}
+The formal development does not use the entropy bound. It bounds the number of
+sets $T \subseteq \Gamma_X(W)$ by $2^{|\Gamma_X(W)|} \le 2^{b |W|}$, $b$ the
+column weight, and proves that a set $W$ of size $s$ is a $c$-witness with
+probability at most $(2^b \sigma)^{s}$ when the syndrome errors are local
+stochastic of rate $p_{\mathrm{synd}} \le \sigma^c$; summed over the sets of
+$\mathcal M(S)$ this gives the rate $e\, 2^b \sigma$. Only the constant $K$ of
+Theorem~6 changes. The declarations are
+\leanid{SmallSetFlip.sum_card_le_mul_card_inter_le} (one set $W$),
+\leanid{SmallSetFlip.sum_exists_isWitness_le} and
+\leanid{SmallSetFlip.isLocalStochasticSet_witnessedRegion_checks}, in
+\texttt{FTQCLean/FT/Decoding/SSFWitness.lean}.
+
+\section{Elimination}
+Nothing remains: the formal bound does not pass through the printed step, and
+the printed step holds with ``increasing'' in place of ``decreasing''.
+
+\begin{thebibliography}{1}
+\bibitem{FGL18}
+O. Fawzi, A. Grospellier, A. Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}.
+arXiv:1808.03821v1 (2018).
+\end{thebibliography}
+\end{document}

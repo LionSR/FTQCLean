@@ -6,29 +6,24 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 
 /-!
-# Total qubit count and asymptotic form of the polylogarithmic block architecture
+# Asymptotic form of the polylogarithmic block architecture
 
 `FTQCLean.FT.HGPSingleShotPolylogBlocks` stores `W` logical qubits in `B` blocks of
-`hgp (H m) (H m)` with at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits. This file adds
-two corollaries.
+`hgp (H m) (H m)` with at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits and at most
+`(1 + η) (r + c)² / (r - c)² · W` qubits in all, data and the syndrome ancillas of both check
+types (`SingleShotCSS.exists_css_polylog_blocks_gates_meas_total`). This file adds the
+asymptotic form.
 
-* **Syndrome ancillas included.** A block of `hgp H H`, with
-  `H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2`, has `(b r)² + (c b)²` data qubits and
-  `(c b)(b r)` ancillas for each of the two check types, so `b² (r + c)²` qubits in all. Hence
-  the total number of qubits, data and ancillas, is at most
-  `(1 + η) (r + c)² / (r - c)² · W`.
-* **Asymptotic form.** A diagonal argument over `ε = η = 1 / (j + 1)` gives one choice of block
-  index `m(W)` and block count `B(W)` for every `W` such that, as `W → ∞`: the blocks
-  eventually hold `W` logical qubits; for every `η > 0` the total number of qubits is
-  eventually at most `(1 + η) (r + c)² / (r - c)² · W`; the block size is `o(W)`; and for
-  every `ε > 0` every circuit of depth `T ≤ A W^β` eventually fails with probability at most
-  `ε`.
+A diagonal argument over `ε = η = 1 / (j + 1)` gives one choice of block index `m(W)` and block
+count `B(W)` for every `W` such that, as `W → ∞`: the blocks eventually hold `W` logical qubits;
+for every `η > 0` the total number of qubits is eventually at most
+`(1 + η) (r + c)² / (r - c)² · W`; the block size is `o(W)`; and for every `ε > 0` every circuit
+of depth `T ≤ A W^β` eventually fails with probability at most `ε`.
 
 ## Main statements
 
-* `SingleShotCSS.card_total`: the qubits of one block, data and ancillas.
 * `SingleShotCSS.tendsto_log_sq_div_atTop`: `(⌊log₂ W⌋ + 1)² / W → 0`.
-* `SingleShotCSS.exists_css_polylog_blocks_gates_meas_total`.
+* `SingleShotCSS.GatesMeasBound.mono`: the failure bound is monotone in `ε`.
 * `SingleShotCSS.tendsto_polylog_blocks`.
 
 Sources:
@@ -42,25 +37,6 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
   SingleShotBlocks HGPSSF
 
 namespace SingleShotCSS
-
-/-- A block of `hgp H H` with `H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2` has
-`b² (r + c)²` qubits: data qubits and the ancillas of both check types. -/
-theorem card_total (c b r : ℕ) :
-    Fintype.card (QG c b r) + Fintype.card (KX c b r) + Fintype.card (KZ c b r) =
-      b ^ 2 * (r + c) ^ 2 := by
-  simp only [QG, KX, KZ, Qb, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  ring
-
-/-- The qubits of block `m`, data and ancillas, are `(r + c)² / (r² + c²)` times its data
-qubits. -/
-theorem card_total_mul (c r m : ℕ) :
-    ((Fintype.card (QG c (famB r m) r) + Fintype.card (KX c (famB r m) r) +
-        Fintype.card (KZ c (famB r m) r) : ℕ) : ℝ) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) =
-      (famN c r m : ℝ) * ((r : ℝ) + c) ^ 2 := by
-  rw [card_total]
-  unfold famN
-  push_cast
-  ring
 
 /-- `(⌊log₂ W⌋ + 1)² / W` tends to zero. -/
 theorem tendsto_log_sq_div_atTop :
@@ -100,7 +76,8 @@ theorem eventually_mul_log_sq_le (K : ℕ) {δ : ℝ} (hδ : 0 < δ) :
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- The failure bound `GatesMeasBound` is monotone in the target `ε`. -/
-theorem GatesMeasBound.mono {c b r : ℕ} {H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2}
+theorem GatesMeasBound.mono {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2}
     {S T B a d s K' : ℕ} {p ε ε' : ℝ} (h : GatesMeasBound H S T B a d s K' p ε)
     (hε : ε ≤ ε') : GatesMeasBound H S T B a d s K' p ε' := by
   intro Ms h1 h2 Meas τX τZ decS hd decS₁ hd₁ Λ _ _ effX effZ h3 h4 h5 h6 w hw ad h7 h8
@@ -114,51 +91,6 @@ theorem forall_ge_exists₂ {W₀ : ℕ} {X : ℕ → ℕ → ℕ → Prop} (h :
   · obtain ⟨m, B, hX⟩ := h W hW
     exact ⟨m, B, fun _ => hX⟩
   · exact ⟨0, 0, fun h' => absurd h' hW⟩
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **Gottesman's block architecture, counting syndrome ancillas.** In the setting of
-`exists_css_polylog_blocks_gates_meas`, every large number `W` of logical qubits fits in `B`
-blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at most `(1 + η) (r² + c²) / (r - c)² · W`
-data qubits and at most `(1 + η) (r + c)² / (r - c)² · W` qubits in all (data qubits and the
-ancillas of both check types), at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and every
-circuit with block-linear gates and noisy transversal measurements of depth `T ≤ A W^β` fails
-with probability at most `ε` (`GatesMeasBound`). -/
-theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
-    ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
-      (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
-      (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
-      (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
-        (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
-      ∀ (S s K' a d : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
-        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
-        ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
-        ((B * (Fintype.card (QG c (famB r m) r) + Fintype.card (KX c (famB r m) r) +
-            Fintype.card (KZ c (famB r m) r)) : ℕ) : ℝ) ≤
-          (1 + η) * ((r : ℝ) + c) ^ 2 / ((r : ℝ) - c) ^ 2 * W ∧
-        famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → GatesMeasBound (H m) S T B a d s K' p ε := by
-  obtain ⟨H, hH1, hH2, hH3, hmain⟩ := exists_css_polylog_blocks_gates_meas hc121 hcr
-  refine ⟨H, hH1, hH2, hH3, fun S s K' a d p A β ε η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε hη =>
-    ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S s K' a d hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε hη
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, hk, hN, hpoly, hfail⟩ := hW W hW'
-  refine ⟨m, B, hk, hN, ?_, hpoly, hfail⟩
-  have hpos : (0 : ℝ) < (r : ℝ) ^ 2 + (c : ℝ) ^ 2 := by
-    have : (0 : ℝ) < r := by exact_mod_cast (by omega : 0 < r)
-    positivity
-  refine le_of_mul_le_mul_right ?_ hpos
-  rw [Nat.cast_mul, mul_assoc, card_total_mul]
-  rw [Nat.cast_mul] at hN
-  calc (B : ℝ) * ((famN c r m : ℝ) * ((r : ℝ) + c) ^ 2)
-      = ((B : ℝ) * famN c r m) * ((r : ℝ) + c) ^ 2 := by ring
-    _ ≤ ((1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W) *
-        ((r : ℝ) + c) ^ 2 := mul_le_mul_of_nonneg_right hN (sq_nonneg _)
-    _ = (1 + η) * ((r : ℝ) + c) ^ 2 / ((r : ℝ) - c) ^ 2 * W *
-        ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) := by ring
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -202,9 +134,10 @@ theorem tendsto_polylog_blocks {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
   obtain ⟨H, hH1, hH2, hH3, hmain⟩ := exists_css_polylog_blocks_gates_meas_total hc121 hcr
   refine ⟨H, hH1, hH2, hH3, fun S s K' a d p A β hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ => ?_⟩
   -- Apply the finite statement with `ε = η = 1 / (j + 1)` for every `j`.
-  have hj := fun j : ℕ => hmain S s K' a d (ε := 1 / ((j : ℝ) + 1)) (η := 1 / ((j : ℝ) + 1))
-    hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ (by positivity) (by positivity)
-  choose K₀ W₀ hW using hj
+  have hj := fun j : ℕ => hmain S s K' a d (η := 1 / ((j : ℝ) + 1))
+    hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ (by positivity)
+  choose K₀ c₀ e₀ hK₀ using hj
+  choose W₀ hW using fun j => exists_threshold_of_scale (hK₀ j) (1 / ((j : ℝ) + 1)) (by positivity)
   choose mf Bf hf using fun j => forall_ge_exists₂ (hW j)
   -- `P j W`: the statements for all `i ≤ j` apply at `W`, with block size at most `W / (i + 1)`.
   obtain ⟨P, hPdef⟩ : ∃ P : ℕ → ℕ → Prop, P = fun j W => ∀ i ∈ range (j + 1), W₀ i ≤ W ∧

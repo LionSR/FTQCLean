@@ -1,0 +1,262 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Hypercube IQP circuits on $[[8,3,2]]$ blocks: what is formalized}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The source}
+The Methods of~\cite{B24} (paragraphs ``[[8,3,2]] circuit implementation''
+and ``Classically hard circuits with [[8,3,2]] codes'', ED Fig. \texttt{edfig:hypercube} and ED Fig.~8)
+describe degree-3 IQP circuits on $3\cdot 2^D$ logical qubits in $2^D$ blocks of
+the $[[8,3,2]]$ code placed on a $D$-dimensional hypercube, sampled in the
+$X$ basis and benchmarked by cross-entropy (XEB). The anticoncentration of the
+uniform degree-2 ensemble is Corollary
+\texttt{cor:bremner anticoncentration} of~\cite{H24}.
+
+\section{Preparation and readout}
+The logical Hadamard layers of the path sum
+$\langle x|H^{\otimes N} U H^{\otimes N}|0\rangle$ are replaced by physical
+operations in \texttt{FTQCLean/FT/IQPHypercubePreparation.lean}.
+\begin{itemize}
+\item \emph{Readout.} For an encoded state $\mathrm{enc}\,|\psi\rangle$ of the
+  $2^D$ blocks, the unnormalized $X$-basis amplitude
+  $\sum_f (-1)^{y\cdot f}(\mathrm{enc}\,\psi)(f)$ at the physical outcome $y$
+  equals $\prod_v (1 + (-1)^{|y_v|})$ times the logical $X$-basis amplitude of
+  $\psi$ at the face parities $Y(v,i) = \sum_{x: x_i = 1} y(v,x)$
+  (\leanid{IQP.Hypercube.xAmp_enc_mulVec}); the block factor is $2^{2^D}$ when
+  every block has even parity and $0$ otherwise
+  (\leanid{IQP.Hypercube.prod_one_add_csgn}). Transversal $X$ readout is
+  therefore the logical $X$ readout, decoded by face parities, with odd-parity
+  outcomes never occurring.
+\item \emph{Preparation.} On one block, $|+\rangle$ on the qubits
+  $0, e_0, e_1, e_2$ of the cube, $|0\rangle$ on the others, twelve physical
+  $\mathrm{CNOT}$s and two physical $Z$s prepare the encoded
+  $|-_L,+_L,-_L\rangle$
+  (\leanid{IQP.Hypercube.circuitMatrix_prepGates_mulVec_plusZero}); on the
+  $2^D$ blocks the product of the block states is
+  $\mathrm{enc}$ applied to $|-,+,-\rangle$ on every block
+  (\leanid{IQP.Hypercube.physPrep_eq_enc_mulVec}), which is the logical $Z$s
+  applied to $|+\rangle_L$ (\leanid{IQP.Hypercube.logPrep_eq}).
+\item \emph{End to end.}
+  \leanid{IQP.Hypercube.physical_amplitude_eq}: physical preparation, the
+  physical hypercube circuit and transversal $X$ readout give the block factor
+  times the logical amplitude $\langle Y|H U H|0\rangle$ of the IQP circuit $U$
+  that applies the logical $Z$s and then the logical hypercube circuit.
+\end{itemize}
+
+\section{Local fix: the preparation circuit}
+The source's preparation circuit is drawn only in the extended-data figure
+\texttt{edfig:hypercube} (``preparing two 4-qubit GHZ states
+$\mathrm{GHZ}_Z^{1,3,5,7}\otimes\mathrm{GHZ}_X^{2,4,6,8}$, and subsequently
+entangling them \dots\ as well as applying $Z$ gates''); the vertex numbering
+and the entangling gates are not in the text. The library uses an encoding
+circuit of the same state from $|+\rangle$ and $|0\rangle$ inputs by physical
+$\mathrm{CNOT}$ and $Z$ gates, not the figure's gate sequence. The blocks are
+prepared independently, and the prepared state of all blocks is defined as the
+product of the block states (not as one circuit on the whole register).
+
+\section{Scope restriction}
+Error detection is not modelled, and amplitudes are unnormalized.
+
+The anticoncentration statements are proved for the uniform ensembles: the
+degree-2 part (all $Z$ and $CZ$ exponents) uniform, the cubic part fixed and
+arbitrary. The anticoncentration of the random hypercube ensemble
+(ED Fig.~8a) is numerical, and its convergence to the uniform ensemble is
+cited from Kalinowski et al.; neither is formalized. The relation
+between XEB and fidelity is formalized only for white noise
+(\leanid{IQP.xeb_mix_uniform}).
+
+\emph{Sparse circuits} (\cite{H24}, Theorem \texttt{lem:ac}). The exact second
+moment from which the source starts is formalized
+(\texttt{FTQCLean/FT/IQPSparseCollision.lean}): for $\ell$ independent layers,
+each $Z_i^aZ_j^bCZ_{ij}^c$ on a uniformly random pair $i<j$ with uniform
+exponents,
+$2^n\,\mathbb E\sum_x p(x)^2 = 2^{-n}\sum_{S\in\{0,1,2,3\}^n}
+(1 - \mathrm{pqw}(S)/\binom n2)^\ell$ for $n\ge 2$
+(\leanid{IQP.Sparse.avgCollisionSparse_eq}, with the intermediate form
+\leanid{IQP.Sparse.avgCollisionSparse_eq_good}), and the lower bound
+$3 - 2^{1-n}$ by the strings of zero $PQ$-weight
+(\leanid{IQP.Sparse.three_sub_le_two_pow_mul_avgCollisionSparse}).
+
+\emph{Local fix: the printed rate of \texttt{lem:ac}.} The first conclusion,
+$\bar\chi\in 2 - 2^{-n+1} + p(n)2^{-2\ell/n}$ for
+$\ell\ge\frac{11}{4}n\log n$, is false as an upper bound for every polynomial
+$p$, by the exact formula of the source itself. The strings with
+$\mathrm{pqw}(S) = 1$ are those with exactly two non-identity letters, and
+these different; there are $6\binom n2$ of them, so
+\[
+  \bar\chi - (2 - 2^{1-n}) \;\ge\; 6\binom n2\, 2^{-n}
+  \Bigl(1 - \tbinom n2^{-1}\Bigr)^{\ell}.
+\]
+At $\ell = n^3$ the right side is $e^{-2n + O(1)}2^{-n}\cdot\Theta(n^2)$, while
+$p(n)2^{-2\ell/n} = p(n)2^{-2n^2}$; for large $n$ the inequality of the source
+fails. (Numerically, already $n = 10$, $\ell = 200$ gives an excess of about
+$3\cdot10^{-3}$ against $2^{-40}$.) The decay rate of the strings with positive
+$PQ$-weight is $(1-1/\binom n2)^\ell\approx e^{-2\ell/n^2}$, not $2^{-2\ell/n}$.
+The library proves the lower bound with one string of $PQ$-weight one,
+$2^n\,\mathbb E\sum_x p(x)^2\ge 3-2^{1-n}+2^{-n}(1-\binom n2^{-1})^\ell$
+(\leanid{IQP.Sparse.le_two_pow_mul_avgCollisionSparse}, with the exact count
+$3\cdot2^n-2$ of strings of zero $PQ$-weight,
+\leanid{IQP.Sparse.card_pqw_eq_zero}), and the comparison
+(\texttt{FTQCLean/FT/IQPSparseDivergence.lean}): since
+$1-u\ge e^{-2u}$ for $0\le u\le\frac12$ and $e^{-1}\ge\frac13$,
+$(1-\binom n2^{-1})^{n^3}\ge e^{-8n}\ge 3^{-8n}$, and
+$n^{n+1}3^{8n}2^n<4^{n^2}$ for $n\ge16$; hence at $\ell=n^3$
+\[
+  K n^a\,2^{-2\ell/n} = K n^a 4^{-n^2}
+  < 2^n\,\mathbb E\sum_x p(x)^2-(3-2^{1-n})
+  \qquad (n\ge 16,\ K\le n,\ a\le n)
+\]
+(\leanid{IQP.Sparse.mul_pow_div_four_pow_lt_excess}), and for the printed
+$p(n)=n^{11/2}/(2\pi)^{3/2}$ the printed inequality fails for every $n\ge16$
+(\leanid{IQP.Sparse.printed_rate_lt_excess}).
+
+\emph{A cruder explicit bound} (\texttt{FTQCLean/FT/IQPSparseAnticoncentration.lean}).
+At most $3\cdot2^n-2$ strings have $\mathrm{pqw}(S) = 0$
+(\leanid{IQP.Sparse.card_pqw_eq_zero_le}), and every other string has
+$1\le\mathrm{pqw}(S)\le\binom n2$, so for $n\ge2$ and every $\ell$
+\[
+  2^n\,\mathbb E\sum_x p(x)^2 \le 3 - 2^{1-n}
+  + \bigl(2^n - 3 + 2^{1-n}\bigr)\Bigl(1 - \tbinom n2^{-1}\Bigr)^{\ell}
+\]
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le}). Consequently
+$\bar\chi\le 2+\varepsilon$ for
+$\ell\ge\binom n2\,(n\log 2 + \log(1/\varepsilon))$
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_three_add}), a depth of
+order $n^3$.
+
+\emph{What is true at depth $n\log n$.} The anticoncentration itself
+holds at depth of order $n\log n$; only the rate and the constant of the source
+are not verified. The proof
+(\texttt{FTQCLean/FT/IQPSparseDepth.lean}) uses, for a string $S$ with
+$r$ non-identity letters, the count $c_a(S)$ of letters equal to $a$ and the
+count $d_a(S) = r - c_a(S)$ of the other non-identity letters:
+$\mathrm{pqw}(S)\ge c_a(S)d_a(S)$
+(\leanid{IQP.Sparse.cnt_mul_dev_le_pqw}), and the most frequent letter has
+$3c_a(S)\ge r$. A string with $\mathrm{pqw}(S)>0$ either has $r<3t$, or has a
+letter $a$ with $c_a(S)\ge t$ and $d_a(S)\ge1$, so that its term is at most
+$y^{d_a(S)}$ with $y=e^{-\ell t/\binom n2}$. Summing both families by product
+formulas over the letters ($\sum_S x^{r(S)} = (1+3x)^n$,
+$\sum_S y^{d_a(S)}=(2+2y)^n$), for $n\ge2$, $0<x\le1$ and all $t,\ell$,
+\[
+  2^n\,\mathbb E\sum_x p(x)^2 \le 3-2^{1-n}
+  + \Bigl(\tfrac{1+3x}{2}\Bigr)^n x^{-3t} + 3\bigl((1+y)^n-1\bigr)
+\]
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_split}). With $x=\frac19$,
+$t=\lfloor n/30\rfloor$ (so that $729\cdot(2/3)^{30}\le\frac1{200}$ and
+$\ell t/\binom n2\ge\ell/(30n)$):
+for $n\ge30$, $0<\varepsilon\le1$ and $\ell\ge 30\,n\log(12n/\varepsilon)$,
+\[
+  2^n\,\mathbb E\sum_x p(x)^2 \le 3+\tfrac\varepsilon2+200^{-\lfloor n/30\rfloor}
+\]
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_of_depth}); hence
+$\bar\chi\le2+\varepsilon$ for $n\ge N(\varepsilon)$ and
+$\ell\ge30\,n\log(12n/\varepsilon)$
+(\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparse_le}).
+The order $n\log n$ is necessary: the $n2^{n-1}$ strings with one letter $2$
+and letters $0,1$ elsewhere have $\mathrm{pqw}(S)$ equal to the number of
+letters $1$, and give, for $n\ge5$,
+\[
+  2^n\,\mathbb E\sum_x p(x)^2 \ge 3-\frac{n+2}{2^n}+\frac n2 e^{-2\ell/n}
+\]
+(\leanid{IQP.Sparse.three_sub_add_le_two_pow_mul_avgCollisionSparse}), so
+$\bar\chi\le2+\varepsilon$ forces
+$\ell\ge\frac n2\log\bigl(n/(2(\varepsilon+(n+2)2^{-n}))\bigr)$
+(\leanid{IQP.Sparse.le_depth_of_two_pow_mul_avgCollisionSparse_le}).
+The source's threshold $\frac{11}4 n\log_2 n$ lies between the two constants.
+A numerical evaluation of the exact sum (by the class counts $(a,b,c)$, at
+$n = 20, 40, 80, 120$) gives $\bar\chi-2$ of order $10$ at $\ell = n\ln n$,
+and $0.53, 0.16, 0.06, 0.04$ at $\ell = 2n\ln n$: the true threshold constant is
+about $1$ in $n\ln n$; the constant $30$ above is not optimized.
+An earlier remark in this note that the $(1,1,0)$ strings would require depth
+of order $n^2\log n$ was mistaken: their contribution carries the factor
+$2^{-n}$.
+
+\emph{Local fix: the order of divergence in \texttt{eq:diverging}.} The source
+claims $\bar\chi\in\Omega(2^n)$ for $\ell\in O(n)$. This fails for every
+linear depth $\ell\ge\kappa n$, $\kappa>0$: with the bound above,
+$2^n\,\mathbb E\sum_x p(x)^2\le 4+3(1+e^{-\kappa/30})^n$ for $n\ge30$
+(\leanid{IQP.Sparse.two_pow_mul_avgCollisionSparse_le_of_linear}), so
+$\mathbb E\sum_x p(x)^2\to0$
+(\leanid{IQP.Sparse.tendsto_avgCollisionSparse_of_linear}). What holds is
+exponential divergence, the content of the source's argument: the
+$\binom nm 2^{n-m}$ strings with letter $2$ on $m$ fixed qubits and letters
+$0,1$ elsewhere have $\mathrm{pqw}(S)\le mn$, so for $2m\le n-1$
+\[
+  2^n\,\mathbb E\sum_x p(x)^2\ge\binom nm 2^{-m}\Bigl(1-\frac{2m}{n-1}\Bigr)^\ell
+\]
+(\leanid{IQP.Sparse.choose_div_two_pow_mul_le}), and for every $\kappa\ge0$ there
+is $R$ (explicitly $R=\lceil4e^{8\kappa}\rceil+9$) with
+$2^n\,\mathbb E\sum_x p(x)^2\ge2^{\lfloor n/R\rfloor}$ for all $n\ge2$ and
+$\ell\le\kappa n$ (\leanid{IQP.Sparse.exists_two_pow_div_le_of_linear}).
+($\Omega(2^n)$ does hold for bounded $\ell$; that case is not formalized.)
+
+\emph{Corollary \texttt{cor:degree-d anticoncentration}.} For a fixed phase
+polynomial $g$ over $\mathbb F_2$ (any product of $Z$, $CZ$, $CCZ$, \dots{}
+gates) applied after the $\ell$ random layers, the average second moment is
+$2^{-3n}\sum_Z[\sum_iZ_i=0](-1)^{\sum_ig(Z_i)}(\mathrm{good}(Z)/\binom n2)^\ell$,
+termwise at most the one without $g$
+(\leanid{IQP.Sparse.avgCollisionSparseWith_le},
+\texttt{FTQCLean/FT/IQPSparseDegreeD.lean}); the corrected depth bound
+transfers (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparseWith_le}).
+For an arbitrary diagonal gate $\mathrm{diag}(\theta)$ with
+$|\theta(z)|\le1$ for all $z$ (every diagonal unitary, with any phases), the
+output amplitude is $2^{-n}\sum_z(-1)^{f(z)+x\cdot z}\theta(z)$ and the
+fourth-moment expansion gives the average second moment as
+$2^{-3n}\sum_Z[\sum_iZ_i=0]\,\theta(Z_0)\overline{\theta(Z_1)}
+\theta(Z_2)\overline{\theta(Z_3)}\,(\mathrm{good}(Z)/\binom n2)^\ell$, whose
+terms have modulus at most those without $\theta$; hence the second moment is
+at most that of the sparse ensemble
+(\leanid{IQP.Sparse.avgCollisionSparsePhase_le}), and
+$2^n\,\mathbb E\sum_xp(x)^2\le3+\varepsilon$ for
+$\ell\ge30\,n\log(12n/\varepsilon)$ and $n\ge N(\varepsilon)$, uniformly in
+$\theta$ (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparsePhase_le},
+\texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}). For $\theta = 1$ the
+amplitudes are those of the ensemble without additional gates.
+
+Not formalized: the sharp constant of the depth threshold, $\Omega(2^n)$ at
+bounded depth, and the general statistical-mechanics model of~\cite{H24}.
+
+\section{Formalized}
+\begin{itemize}
+\item The output amplitude of a gate sequence of $Z$, $CZ$, $CCZ$ and $CNOT$
+  gates between Hadamard layers is the IQP path sum of its phase polynomial
+  (\leanid{IQP.amplitude_eq_ampOf}, \texttt{FTQCLean/FT/IQPGateSequence.lean}).
+\item The physical hypercube circuit implements the logical one on the code
+  space, and the hypercube connectivity
+  (\leanid{IQP.Hypercube.physCircuit_mul_enc},
+  \leanid{IQP.Hypercube.coupled_iff_hammingDist},
+  \texttt{FTQCLean/FT/IQPHypercube.lean}).
+\item Physical preparation and transversal readout (Section~2).
+\item Exact second moments and anticoncentration of the uniform ensembles
+  (\leanid{IQP.avgCollisionCubic_eq}, \leanid{IQP.avgProbSq_eq},
+  \leanid{IQP.anticoncentration}, \texttt{FTQCLean/FT/IQPCubicCollision.lean}).
+\item The exact second moment of the sparse ensemble, anticoncentration at
+  depth $30\,n\log(12n/\varepsilon)$, necessity of depth of order $n\log n$,
+  exponential divergence and failure of $\Omega(2^n)$ at linear depth, the
+  refutation of the printed rate, and the corollary with additional diagonal
+  gates of arbitrary phases (Section~4; \texttt{FTQCLean/FT/IQPSparseDepth.lean},
+  \texttt{FTQCLean/FT/IQPSparseDivergence.lean},
+  \texttt{FTQCLean/FT/IQPSparseDegreeD.lean},
+  \texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}).
+\end{itemize}
+
+\begin{thebibliography}{2}
+\bibitem{B24}
+D. Bluvstein et al.
+\emph{Logical quantum processor based on reconfigurable atom arrays}.
+arXiv:2312.03982v1.
+\bibitem{H24}
+D. Hangleiter et al.
+\emph{Fault-tolerant compiling of classically hard IQP circuits on hypercubes}.
+arXiv:2404.19005v2.
+\end{thebibliography}
+\end{document}

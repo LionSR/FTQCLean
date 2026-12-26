@@ -1,0 +1,38 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Logical qubits of the hypergraph product}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\section{The printed statement}
+Part~2, Theorem~6.7 gives $k = k_A k_B + k_A^{T} k_B^{T}$ for the
+hypergraph product of the codes checked by $H_A$ and $H_B$, where $k^T$ is the
+dimension of the code checked by the transpose. Theorem~6.6 (K\"unneth) and
+the convention of the notes for the product complex give
+$k = k_A k_B^{T} + k_A^{T} k_B$.
+
+\section{The statement formalized}
+The count is stated as $k_A k_B^{T} + k_A^{T} k_B$. The two formulas agree
+when $H_B$ is replaced by its transpose, which is the convention of the
+hypergraph product elsewhere in the library.
+
+The deviation is a local fix: the corrected statement is the one the
+argument of the notes proves. The declarations concerned are
+\leanid{F2Complex.numLogical_toCSS_product},
+\leanid{CSSCode.numLogical_hgp}.
+
+\begin{thebibliography}{1}
+\bibitem{T26}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}.
+Course notes, Summer 2026 (local copy: \texttt{References/Trivedi/NAT3045-2026}).
+\end{thebibliography}
+\end{document}

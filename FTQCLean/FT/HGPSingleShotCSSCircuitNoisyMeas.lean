@@ -74,6 +74,90 @@ theorem prob_noisy_measZ_eq {S T : ℕ} (β : Type*) [Fintype β] [DecidableEq �
 
 end Sector
 
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **Transversal CNOT circuits with transversal measurements with noisy read-out on blocks of
+`hgp H H` under composite circuit noise, both Pauli sectors, for any code with the single-shot
+key** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). -/
+theorem hgp_css_circuit_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Fintype κ]
+    [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T s K' : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (β : Type) [Fintype β]
+    [DecidableEq β] (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) (Meas : Finset (Fin (T + 1) × β))
+    (τX : β × (κ × ι) → β × Qb κ ι → Fin S) (τZ : β × (ι × κ) → β × Qb κ ι → Fin S)
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (β × Qb κ ι) (β × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (w : Finset (Λ ⊕ RLoc β (Qb κ ι) T) → ℝ) {p : ℝ} (hw : IsLocalStochastic w (fun _ => p))
+    (hp0 : 0 ≤ p) (hpX : p ≤ pcompGate r a d S s K') (hpZ : p ≤ pcompGate r d a S s K')
+    (ad : Finset (Λ ⊕ RLoc β (Qb κ ι) T) →
+      ((ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T → F2) × (RLoc β (Qb κ ι) T → F2)) ×
+      ((ExtLoc (β × Qb κ ι) (β × (ι × κ)) S T → F2) × (RLoc β (Qb κ ι) T → F2)) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ x, (if (CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s))
+            (bstab (stab H)) decS (restrictTo (ω.toLeft.biUnion effX) x.1.1) ∨
+          ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τX (fun s => blin (Ms s)) (stab H) decS
+            decS₁ m (restrictTo (ω.toLeft.biUnion effX) x.1.1) (readFlip ω x.1.2)) ∨
+        (CircLogicalErrorG (bdiag (hgpHZ H H)) τZ (fun s => blin (Ms s)ᵀ) (bstab (stabZ H))
+            (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+              (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+            (restrictTo (ω.toLeft.biUnion effZ) x.2.1) ∨
+          ∃ m ∈ Meas, CircNoisyMeasError (hgpHZ H H) τZ (fun s => blin (Ms s)ᵀ) (stabZ H)
+            (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+              (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+            (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m
+            (restrictTo (ω.toLeft.biUnion effZ) x.2.1) (readFlip ω x.2.2))
+        then w ω * ad ω x else 0) ≤
+      2 * (((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
+        #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
+  classical
+  obtain ⟨hrateX, hKpX⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hpX
+  obtain ⟨hrateZ, _⟩ := compRate_le_pthGate (d := a) hr hd1 hs1 hK1 hp0 hpZ
+  refine sum_sectors_le hw.nonneg had0 had1
+    (fun ω x => CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s)) (bstab (stab H))
+        decS (restrictTo (ω.toLeft.biUnion effX) x.1) ∨
+      ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τX (fun s => blin (Ms s)) (stab H) decS decS₁ m
+        (restrictTo (ω.toLeft.biUnion effX) x.1) (readFlip ω x.2))
+    (fun ω x => CircLogicalErrorG (bdiag (hgpHZ H H)) τZ (fun s => blin (Ms s)ᵀ) (bstab (stabZ H))
+        (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+          (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+        (restrictTo (ω.toLeft.biUnion effZ) x.1) ∨
+      ∃ m ∈ Meas, CircNoisyMeasError (hgpHZ H H) τZ (fun s => blin (Ms s)ᵀ) (stabZ H)
+        (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
+          (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
+        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m
+        (restrictTo (ω.toLeft.biUnion effZ) x.1) (readFlip ω x.2))
+    (fun adX hX0 hX1 => ?_) (fun adZ hZ0 hZ1 => ?_)
+  · rw [prob_noisy_meas_eq (hgpHX H H) τX (fun s => blin (Ms s)) effX
+      (fun s => blin_add (Ms s)) (stab H) decS decS₁ Meas w adX]
+    exact hgp_blocks_gates_noisy_meas_threshold hr hkey hdist hcn hrn ht1 ht β Ms ha1 hd1 ha hd
+      Meas decS hdecS decS₁ hdecS₁
+      (isLocalStochastic_noisyFaults (hgpHX H H) τX effX
+        (fun j => card_row_bdiag_le (card_row_hgpHX_le hcn hrn) j)
+        (fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn hrn) q)
+        hs1 hK1 hsX hKX hw hX0 hX1 hp0 hKpX) fun _ => hrateX
+  · rw [prob_noisy_measZ_eq β (fun s => (Ms s)ᵀ) τZ decS decS₁ Meas effZ w adZ]
+    exact hgp_blocks_gates_noisy_meas_threshold hr hkey hdist hcn hrn ht1 ht β (fun s => (Ms s)ᵀ)
+      hd1 ha1 (fun s i => hd s i) (fun s j => ha s j) Meas decS hdecS decS₁ hdecS₁
+      (isLocalStochastic_equiv (isLocalStochastic_noisyFaults (hgpHZ H H) τZ effZ
+        (fun j => card_row_bdiag_le (fun j' => hammingNorm_row_hgpHZ_le hcn hrn j') j)
+        (fun q => card_nbr_bdiag_le (fun q' => hammingNorm_col_hgpHZ_le hcn hrn q') q)
+        hs1 hK1 hsZ hKZ hw hZ0 hZ1 hp0 hKpX) _) fun _ => hrateZ
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Transversal CNOT circuits with transversal measurements with noisy read-out on blocks of

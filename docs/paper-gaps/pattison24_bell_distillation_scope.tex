@@ -1,0 +1,104 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{Concatenated Bell-pair distillation: what is formalized}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The source}
+Reference~\cite{B24} distils Bell pairs by a concatenation of error-detecting
+codes: level $\ell$ uses $n_\ell = (2\ell)^2$ rows of level-$(\ell-1)$ pairs,
+and an attempt is retried until no error is detected (Definition
+\texttt{defn:ed-distillation}). Theorem \texttt{thm:constant-overhead} states
+three properties: the level-$\ell$ error rate decays doubly exponentially
+(property 1), the expected yield is at least $1/3$ (property 2), and the
+memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix
+\emph{BDSW-2EPP} analyses the two-to-one recurrence protocol, and Appendix
+\emph{Miscellaneous Bounds} collects elementary inequalities. Module:
+\texttt{FTQCLean/FT/ConcatenatedBellDistillation.lean}.
+
+\section{Formalized}
+\begin{itemize}
+\item The elementary bounds: Lemmas \texttt{lemma:1mx-bound},
+  \texttt{lemma:1mx-linear-bound}, \texttt{lemma:expm1mx-quadratic},
+  \texttt{lemma:error-recurrence} and \texttt{lemma:error-recurrence-product}
+  (\leanid{BellDistillation.inv_one_sub_pow_le_exp},
+  \leanid{BellDistillation.inv_one_sub_pow_le_linear},
+  \leanid{BellDistillation.exp_sub_one_sub_le},
+  \leanid{BellDistillation.error_recurrence},
+  \leanid{BellDistillation.prod_rpow_le}).
+\item Proposition \texttt{prop:ed-distillation-error-rate}: for $n\ge 4$
+  independent errors of rate $p\le 1/(2n)$,
+  $\Pr(|E|\ge2)/\Pr(|E|=0)\le (np/(1-p))^2$
+  (\leanid{BellDistillation.probAtLeastTwo_eq},
+  \leanid{BellDistillation.probAtLeastTwo_div_le}).
+\item The mean of the attempt count, $1/(1-p_{\mathrm{fail}})$, and its tail
+  $p_{\mathrm{fail}}^{m-1}$ (\leanid{BellDistillation.expectedAttempts_eq},
+  \leanid{BellDistillation.attemptTail_eq}); Proposition
+  \texttt{prop:ed-overhead} (\leanid{BellDistillation.ed_overhead_le}).
+\item The sixteen-event table of the two-to-one protocol and the output
+  Pauli channel (\leanid{BellDistillation.TwoEPP.acceptProb_eq},
+  \leanid{BellDistillation.TwoEPP.outWeight_eq}).
+\item Property 1, $p_\ell\le (544p)^{2^\ell}/34$, under the per-level bound as
+  hypothesis (\leanid{BellDistillation.levelError_le}), and property 3
+  (\leanid{BellDistillation.memory_le}).
+\end{itemize}
+
+\section{Corrected (false-source): the tail of the attempt count}
+Proposition \texttt{prop:retry-count} states that the number $T$ of attempts
+satisfies $\Pr[T > \log(1/\varepsilon)/\log(1/p_{\mathrm{fail}})]\le\varepsilon$.
+This is false: for $p_{\mathrm{fail}} = 1/2$ and $\varepsilon = 3/10$ the
+threshold $x = \log_2(10/3)$ lies in $(1,2)$, and
+$\Pr[T > x] = \Pr[T\ge 2] = 1/2 > 3/10$
+(\leanid{BellDistillation.attemptCount_tail_counterexample}). Since
+$\Pr[T\ge m] = p_{\mathrm{fail}}^{m-1}$, the bound holds for the event
+$T\ge \log(1/\varepsilon)/\log(1/p_{\mathrm{fail}}) + 1$
+(\leanid{BellDistillation.attemptTail_le}); one extra attempt, which does not
+change the asymptotic overhead.
+
+\section{Local fix: the two-to-one protocol at zero noise}
+Proposition \texttt{prop:2-epp} claims that the output error rate is strictly
+smaller than the input rate whenever $p_X+p_Y+p_Z<1/2$. At
+$p_X=p_Y=p_Z=0$ both rates are $0$
+(\leanid{BellDistillation.TwoEPP.errorSum_zero}); the strict statement needs a
+nonzero rate and is proved under $0 < p_X+p_Y+p_Z < 1/2$ and the source's
+ordering $p_Z\le p_X$, $p_Z\le p_Y$
+(\leanid{BellDistillation.TwoEPP.errorSum_lt}). The printed proof also
+compares the two rates through an inequality in the wrong direction; the
+formal proof derives the decrease from $p_Z < \varepsilon$ instead.
+
+\section{Scope restriction: the protocol level}
+The quantum protocol is not modelled. Its probabilistic content enters as
+follows: in Proposition \texttt{prop:ed-distillation-error-rate} the rows are
+independent and an undetected error needs at least two faulty rows, as in the
+source's proof; in property 1 the per-level bound
+$p_\ell\le\Pr(|E|\ge2)/\Pr(|E|=0)$ is a hypothesis of
+\leanid{BellDistillation.levelError_le}, the source obtaining it by applying
+Proposition \texttt{prop:ed-distillation-error-rate} at every level.
+
+\section{Not formalized}
+\begin{itemize}
+\item Property 2 of Theorem \texttt{thm:constant-overhead}, $E[K/N]\ge 1/3$,
+  a numerical evaluation of an infinite product.
+\item The stochastic-dominance lemmas of Appendix~A, which reduce correlated
+  errors of the physical protocol to the independent model above.
+\end{itemize}
+
+\section{Elimination}
+Model the distillation round as a map on Pauli-diagonal Bell-pair states and
+derive the per-level bound from it, then evaluate the yield product of
+property 2 with explicit interval bounds.
+
+\begin{thebibliography}{1}
+\bibitem{B24}
+\emph{Fast quantum interconnects and constant-rate entanglement
+distillation}, arXiv:2408.15936.
+\end{thebibliography}
+\end{document}

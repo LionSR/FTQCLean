@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Local preimages in the systolic distance of the DHLV complex}
+\author{}
+\date{}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+\begin{document}
+\maketitle
+\gapnote{false-source}{resolved}
+
+\noindent
+This note concerns the first statement of Theorem
+\texttt{thm:co-expansion-implies-expansion} of Dinur, Hsieh, Lin and
+Vidick, arXiv:2206.07750: if \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\)
+has co-systolic distance \(\eta/(2\Delta(k_a+k_b))\), then
+\(X(\mathcal G_2,C_A,C_B)\) has systolic distance
+\(\eta/(2\Delta(m_a+m_b))\). Names in this note are relative to
+\texttt{FTQCLean.Stabilizer.DHLV}. We checked the arXiv source of
+version~1 (15 June 2022), the only version on arXiv; we did not check
+the STOC version.
+
+\section{The step}
+
+Step~1 of the proof chooses, for every vertex \(v\) and edge \(e\ni v\),
+a local preimage \(s_2(v,e)\) of \(c_1(e)\). It asks for two more
+properties:
+\begin{itemize}
+\item (\texttt{approx1-1}) if \(c_1(e)=0\), then \(s_2(v,e)=0\);
+\item if \(c_0(v)=0\), the two views of the faces at \(v\) agree:
+  \(s_2(v,E_{*0}(v))=s_2(v,E_{0*}(v))\).
+\end{itemize}
+Step~2 uses the first property to get \(\|t_2\|_E\le\|c_1\|_E\). The
+systolic case uses the second property at every vertex, since
+\(c_0=\partial_1c_1=0\).
+
+\section{The two properties are not compatible}
+
+Let \(w\ne0\) be a word of \(C_A\), let \(b_0\in B\) be such that the
+column \(b_0\) of \(H_B\) is nonzero, and let \(c_1=\partial_2c_2\),
+where \(c_2\) is the set of faces \((v,a,b_0)\) with \(a\in\operatorname{supp}w\)
+at one vertex \(v\). Then \(c_1\) is a cycle. At \(v\), every
+horizontal edge carries \(0\): the edge of \(b_0\) carries \(H_Aw=0\),
+and the other horizontal edges carry nothing. The vertical edge of
+each \(a\in\operatorname{supp}w\) carries the column \(b_0\) of \(H_B\),
+which is nonzero.
+
+By the first property, every horizontal view at \(v\) is zero, so the
+faces at \(v\) are zero as seen from the horizontal edges. By the
+second property, they are zero as seen from the vertical edges too.
+But their boundary on the vertical edges must be the nonzero values of
+\(c_1\) there. So no choice of \(s_2\) at \(v\) has both properties.
+The smallest example is \(A=B=\{1,2\}\), \(H_A=H_B=(1\ 1)\), \(w=(1,1)\).
+
+Hence the bound \(\|t_2\|_E\le\|c_1\|_E\) of Step~2 is not justified
+as written. The proof of the second statement uses the same property:
+the bound \(\|s_2(V_{00},E_{*0})\|_F\le\Delta\|c_1(E_{*0})\|_E\) in the
+paragraph ``Show \(c_2\) is small'' cites (\texttt{approx1-1}).
+
+\section{What is affected}
+
+The qualitative conclusion, that the codes have linear distance, is not
+affected: the correction below changes the constants by a factor that
+depends only on \(\Delta\), \(k_a\) and \(k_b\). Affected are the
+explicit constants of \texttt{thm:co-expansion-implies-expansion} and
+of the corollary on the distance that follows it. We neither prove nor
+refute the stated constants.
+
+\section{The correction}
+
+Keep only a weaker form of the first property: \(s_2(v,\cdot)=0\) when
+\(c_1\) vanishes on every edge at \(v\). Then the views at a vertex can
+be made to agree whenever \(c_0(v)=0\), by exactness of the local
+complex. The difference \(t_2(e)\) is nonzero only on edges with an end
+\(v\) where \(c_1\) does not vanish near \(v\). There are at most
+\(2\|c_1\|_E\) such vertices, each with \(|A|+|B|=2\Delta\) edges, so
+\[
+  \|t_2\|_E\le 4\Delta\,\|c_1\|_E .
+\]
+Counting bits instead, each vertex has \(|B|k_a+|A|k_b\) bits of the
+dual complex on its edges, and \(|c^1|\le 2(|B|k_a+|A|k_b)\,|c_1|\).
+Steps~3 and~4 are as in the source.
+
+For the first statement two forms are proved.
+\begin{itemize}
+\item \texttt{mem\_ofGenerator\_of\_edgeSupp} counts edges: if every
+  cocycle of \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) on fewer than \(D\)
+  edges is a coboundary, every cycle \(x\) of
+  \(X(\mathcal G_2,C_A,C_B)\) with \(2(|A|+|B|)\,\|x\|_E<D\) is a
+  boundary.
+\item \texttt{xDistGE\_code\_of\_zDistGE\_dual} counts bits: if the code
+  of \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) has \(Z\)-distance at least
+  \(d\), the code of \(X(\mathcal G_2,C_A,C_B)\) has \(X\)-distance at
+  least every \(e\) with \(2(|B|k_a+|A|k_b)\,e\le d\).
+\end{itemize}
+In both, \(H_A,H_B\) have independent rows, the rows of \(K_A,K_B\)
+span \(C_A,C_B\), and \(k_a,k_b\) are their numbers of rows.
+
+\section{The second statement}
+
+The second statement says: if \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\)
+is an \((\alpha,\beta,\gamma)\)-small-set co-boundary expander, then
+\(X(\mathcal G_2,C_A,C_B)\) is a small-set boundary expander with
+\[
+  \beta'=\frac{1}{\Delta^2+\Delta+\Delta^3/\beta},\qquad
+  \gamma'=\Delta+\Delta^2\gamma .
+\]
+Its proof uses the same Step~1. It needs \(\|c^1\|_E\le\|c_1\|_E\) for
+the small-set hypothesis, and
+\(\|s_2(V_{00},E_{*0})\|_F\le\Delta\|c_1(E_{*0})\|_E\) in the paragraph
+``Show \(c_2\) is small'', which cites (\texttt{approx1-1}). The bound
+on \(\|c_1'\|_E\) uses only that the two views agree where \(c_0\)
+vanishes, and is not affected.
+
+With the weaker first property, the proof gives
+\texttt{smallSetBoundary\_of\_dual}. Suppose that every cochain \(c^1\)
+of the dual complex on fewer than \(D\) edges has \(c^0\) with
+\(\beta\|c^1+\delta^0c^0\|_E\le\|\delta^1c^1\|_F\) and
+\(\|c^0\|_V\le\gamma\|c^1\|_E\). Then every chain \(c_1\) with
+\(2(|A|+|B|)\|c_1\|_E<D\) has \(c_2\) with
+\[
+  \|c_1+\partial_2c_2\|_E\le
+    \Big(|A||B|+M+\frac{M|A||B|}{\beta}\Big)\|\partial_1c_1\|_V,
+  \qquad
+  \|c_2\|_F\le |A||B|\,\big(1+2(|A|+|B|)\gamma_+\big)\|c_1\|_E,
+\]
+where \(M=\max(|A|,|B|)\) and \(\gamma_+=\max(\gamma,0)\). For
+\(|A|=|B|=\Delta\) the first constant is the source's
+\(\Delta^2+\Delta+\Delta^3/\beta\). The second is
+\(\Delta^2+4\Delta^3\gamma\) instead of \(\Delta+\Delta^2\gamma\). Counted
+in edges, the source's proof keeps the small-set bound, by
+\(\|c^1\|_E\le\|c_1\|_E\); here it is divided by \(2(|A|+|B|)=4\Delta\). Here \(c_2\) is read
+from the corrected horizontal views at the vertices \(V_{00}\). Each
+edge has at most one end in \(V_{00}\), and each vertex has
+\(|A||B|\) faces, which gives the factor \(|A||B|\) in place of
+\(\Delta\). The statement assumes \(\beta>0\), since the source divides
+by \(\beta\).
+
+\end{document}
