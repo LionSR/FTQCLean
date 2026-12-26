@@ -36,7 +36,8 @@ rows have `x^T C₁^⊥` of dimension at least `q` when `m = (q - 1) ℓ + 1` an
 ## References
 
 * A. Leverrier and G. Zémor, *Quantum Tanner codes*, FOCS 2022, arXiv:2202.13641, Appendix A
-  (Lemmas 27–29, Theorem 30).
+  (Lemmas 27–29, Theorem 30). The statements here are the counting and deterministic steps of those
+  results, for a fixed number of rows and weights, not their asymptotic form.
 -/
 
 open Finset Module
@@ -169,10 +170,11 @@ variable [DecidableEq K] [Fintype ι₁] [Fintype ι₂]
 
 omit [DecidableEq K] [Fintype ι₂] in
 open scoped Classical in
-/-- **Union bound** (Leverrier–Zémor, Lemma 29). Suppose each subspace `W` lies in `C₂(ω)` for
-at most `|Ω| θ ^ dim W` parameters `ω`, with `0 ≤ θ ≤ 1`, and every word of `B` has row
-combinations `x^T C₁^⊥` of dimension at least `q`. Then `C₁ ⊞ C₂(ω)` meets `B` for at most
-`|B| |Ω| θ ^ q` parameters. -/
+/-- **Union bound** (the counting step of Leverrier–Zémor, Lemma 29, for an abstract family
+`C₂(ω)`; Lemma 29 itself bounds the probability for one class of matrices). Suppose each
+subspace `W` lies in `C₂(ω)` for at most `|Ω| θ ^ dim W` parameters `ω`, with `0 ≤ θ ≤ 1`, and
+every word of `B` has row combinations `x^T C₁^⊥` of dimension at least `q`. Then `C₁ ⊞ C₂(ω)`
+meets `B` for at most `|B| |Ω| θ ^ q` parameters. -/
 theorem card_exists_mem_dualTensor_le {Ω : Type*} [Fintype Ω] (C₁ : LinearCode K ι₁)
     (C₂ : Ω → LinearCode K ι₂) {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1)
     (hW : ∀ W : Submodule K (ι₂ → K), (#{ω | W ≤ C₂ ω} : ℝ) ≤ Fintype.card Ω * θ ^ finrank K W)
@@ -225,7 +227,9 @@ theorem eq_zero_of_not_mem_lightRows {x : ι₁ × ι₂ → K} {ℓ : ℕ} {i :
   by_contra h
   exact hi (mem_filter.2 ⟨mem_univ _, j, hj', h⟩)
 
-/-- **Robustness from the absence of bad light words** (Leverrier–Zémor, Theorem 30). If no word
+/-- **Robustness from the absence of bad light words** (the deterministic step of the proof of
+Leverrier–Zémor, Theorem 30; the probability bound of Theorem 30 is
+`LinearCode.card_not_noBadLight_le`, in `FTQCLean.Classical.RandomRobustPuncture`). If no word
 of `C₁ ⊞ C₂` of weight at most `w` has `m` or more light rows, then `C₁ ⊞ C₂` is `w`-robust with
 parameters `D₁ - (m - 1)` and `D₂ - w / (ℓ + 1)`. -/
 theorem isRobust_of_forall_not_bad {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}

@@ -53,8 +53,8 @@ A complex `B = H₁ + i H₂` splits into Hermitian parts whose norms and traces
 * `KRUW.valid_qubit_liftAt`, `KRUW.valid_noisyQubit_liftAt`: arbitrary qubit channels, noise-free
   or followed by depolarizing noise, are valid gates of the non-layered circuits of
   `FTQCLean.FT.KempeRegevUngerDeWolfCircuits`, so `KRUW.cnot_threshold` (the `29.3%` bound) and
-  `KRUW.noisyGate_threshold` hold for circuits with arbitrary one-qubit channels
-  (`KRUW.cnot_threshold_channels`).
+  `KRUW.noisyGate_threshold` apply to circuits with arbitrary one-qubit channels; the corollary
+  is stated for the `29.3%` bound (`KRUW.cnot_threshold_channels`).
 
 ## Restrictions
 

@@ -87,15 +87,20 @@ D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft
 * `UpperBounds.TwoQubit.pauli_expansion`, `UpperBounds.TwoQubit.isSeparable_of_sum_abs_le_one`,
   `UpperBounds.TwoQubit.coeff_depol2`, `UpperBounds.TwoQubit.isSeparable_depol2_gate`.
 
+The sharper results of Kempe, Regev, Unger and de Wolf (the `35.7%` bound for two-qubit gates,
+`KRUW.noisyGate_threshold`, and the `29.3%` bound for `CNOT` circuits, `KRUW.cnot_threshold`) and
+of Harrow and Nielsen (their constant and the classical simulation of
+circuits of separable gates, `FTQCLean.FT.HarrowNielsen`) are in separate files.
+
 ## Not formalized
 
 The entropy form of the ABIN theorem (the entropy deficit `n - S(ρ_t)` contracts by `1 - q` per
 step, which gives logarithmic depth for arbitrary global circuits; it needs strong
-subadditivity), the improved constants of Kempe, Regev, Unger and de Wolf (`≈ 0.35` for
-two-qubit gates with classical control), Harrow and Nielsen's sharper constant and their
-classical simulation of circuits of separable gates (here only the output of each noisy gate on
-its two qubits is shown separable), and the identification of the trace distance of the reduced
-states with the supremum over local tests (the statements are in terms of tests).
+subadditivity), the bounds of Kempe, Regev, Unger and de Wolf for circuits with classical
+control, the identification of the trace distance of the reduced
+states with the supremum over local tests (the statements are in terms of tests), and Razborov's
+theorem for gates that are arbitrary quantum operations rather than unitaries (his Theorem 2.4
+allows operations of fan-in at most `k`, including the preparation of fresh qubits).
 -/
 
 open Matrix Finset FreshAncilla
@@ -762,13 +767,15 @@ theorem evolve_sub_succ (q : ℝ) (U : ℕ → Op ι) (ρ σ : Op ι) (t : ℕ) 
   simp only [evolve]
   rw [← map_sub, Matrix.mul_sub, Matrix.sub_mul]
 
-/-- **Razborov's contraction theorem** (Razborov 2004, Theorem 1; see also Kempe, Regev, Unger
-and de Wolf 2008). Consider a noisy circuit in which every time step `t` is a layer `U t` of
-gates with light cone factor `k` (for instance gates on disjoint sets of at most `k` qubits)
-followed by depolarizing noise of strength `q` on every qubit, each qubit being replaced by the
-maximally mixed state with probability `q`. Then for any two input states `ρ` and `σ` and any
-test `M` acting on a set `S` of output qubits, the probabilities of `M` after `t` steps differ by
-at most `|S| (k (1 - q)) ^ t`.
+/-- **Razborov's contraction theorem, for unitary layers** (Razborov 2004, arXiv:quant-ph/0310136,
+Theorem 2.4; see also Kempe, Regev, Unger and de Wolf 2008). Razborov allows every gate to be an
+arbitrary quantum operation of fan-in at most `k`, fresh qubits included, and bounds the trace
+distance of the final states; here the layers are unitary and the bound is for tests. Consider a
+noisy circuit in which every time step `t` is a layer `U t` of gates with light cone factor `k` (for
+instance gates on disjoint sets of at most `k` qubits) followed by depolarizing noise of strength
+`q` on every qubit, each qubit being replaced by the maximally mixed state with probability `q`.
+Then for any two input states `ρ` and `σ` and any test `M` acting on a set `S` of output qubits, the
+probabilities of `M` after `t` steps differ by at most `|S| (k (1 - q)) ^ t`.
 
 For `q > 1 - 1 / k` the factor `k (1 - q)` is less than `1`: the output of a circuit of depth
 `t` on `m` output qubits depends on its input only up to `m (k (1 - q)) ^ t`, so circuits of depth

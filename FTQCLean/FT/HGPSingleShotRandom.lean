@@ -16,11 +16,11 @@ hypergraph product `hgp H H`, with the good-flip lemma `HGPSSF.key40` (`K = 5`).
   `hgp H H` acts on at most `2 D` qubits, every generator has at most `2 D` qubits, and every
   qubit is in at most `D` generators and `D` checks. The cluster graph therefore has degree at
   most `Δ_G = 4 D² + 3 D` (`card_neighborFinset_hgp_le`).
-* `hgp_prob_fails_le`: under `39/40`-unique-neighbour expansion below `W` and `Z`-distance
-  at least `W`, local stochastic qubit and syndrome errors of rate `p ≤ q^{11 (1 + D)}` with
-  `2 e Δ_G q < 1` are decoded, in one noisy round, to within `100 |D|` of a stabilizer, except
-  with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`, where
-  `(11 + 10 D) t ≤ W`.
+* `hgp_prob_fails_le`: under `39/40`-unique-neighbour expansion below `W` (which gives
+  `Z`-distance at least `W`, `zDistGE_of_uniq`), local stochastic qubit and syndrome errors of
+  rate `p ≤ q^{11 (1 + D)}` with `2 e Δ_G q < 1` are decoded, in one noisy round, to within
+  `100 |D|` of a stabilizer, except with probability at most
+  `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`, where `(11 + 10 D) t ≤ W`.
 * `exists_hgp_single_shot_random`: the same for the linear-size random Gallager codes of
   `HGPSSF.exists_hgp_single_shot_linear` (`121 ≤ c ≤ r`, `D = r`), with `W = A + 1` and `A`
   linear in `n`. The failure probability is exponentially small in `t`, which may be taken
@@ -122,14 +122,15 @@ theorem card_neighborFinset_hgp_le [DecidableRel (clusterGraph (hgpHX H H) (gen 
 
 /-- **Single-shot decoding of random errors on `hgp H H`** (a step toward
 Fawzi–Grospellier–Leverrier, Theorem 1, one round, residual bounded in weight). Let the bits and
-checks of `H` have `39/40`-unique-neighbour expansion below `W` and degrees at most `D ≥ 1`, and
-let the `Z`-distance of `hgp H H` be at least `W`. Let qubit and syndrome errors `Φ` follow a local
-stochastic distribution of rate `p ≤ q^{11 (1 + D)}`, with `2 e Δ_G q < 1` for `Δ_G = 4 D² + 3 D`.
-For `1 ≤ t` with `(11 + 10 D) t ≤ W`, the probability that some stopped run of the noisy-syndrome
-decoder leaves a residual farther than `100 |D_Φ|` from the stabilizers is at most
+checks of `H` have `39/40`-unique-neighbour expansion below `W` and degrees at most `D ≥ 1` (the
+`Z`-distance of `hgp H H` is then at least `W`, `zDistGE_of_uniq`). Let qubit and syndrome
+errors `Φ` follow a local stochastic distribution of rate `p ≤ q^{11 (1 + D)}`, with
+`2 e Δ_G q < 1` for `Δ_G = 4 D² + 3 D`. For `1 ≤ t` with `(11 + 10 D) t ≤ W`, the probability
+that some stopped run of the noisy-syndrome decoder leaves a residual farther than `100 |D_Φ|`
+from the stabilizers is at most
 `(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
 theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ (11 * (1 + D)))
@@ -140,6 +141,7 @@ theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
         (2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q) ^ t /
         (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q) := by
   classical
+  have hdist := zDistGE_of_uniq hA.exists_uniq hB.exists_uniq
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
     have : 1 + 2 * 5 * (D + 1) = 11 + 10 * D := by ring
@@ -162,10 +164,10 @@ residual (up to stabilizers) has `P[NoFrac and T ⊆ supp rep] ≤ e^{|T| - 1} (
 (1 - 2 e Δ_G q)` for every nonempty set `T` of qubits.
 
 The paper assumes expansion with `δ < 1/16`. This theorem assumes `39/40`-unique-neighbour
-expansion, which is stronger, and the `Z`-distance, and it bounds the joint probability instead of
-the conditional one. -/
+expansion, which is stronger, and it bounds the joint probability instead of the conditional one.
+The `Z`-distance follows from the expansion (`zDistGE_of_uniq`). -/
 theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ} (h : IsLocalStochastic w p)
     {q₀ q : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hp₀ : ∀ l, p l ≤ q₀ ^ (11 * (1 + D)))
@@ -187,6 +189,7 @@ theorem hgp_residual_localStochastic {W D t : ℕ} (hA : UniqA40 H W) (hB : Uniq
           Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T /
             (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q) := by
   classical
+  have hdist := zDistGE_of_uniq hA.exists_uniq hB.exists_uniq
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
   have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
@@ -209,7 +212,7 @@ If `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`, `√ρ + √p_Q ≤ q₀^{11 (1 + D)}`
 fails with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`, and every
 `resid s` (`s ≤ T`) is local stochastic with parameter `ρ`. -/
 theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
     (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
@@ -239,6 +242,7 @@ theorem hgp_single_shot_rounds {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 
           (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q)) ^
             #A) := by
   classical
+  have hdist := zDistGE_of_uniq hA.exists_uniq hB.exists_uniq
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
   have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
@@ -256,7 +260,7 @@ Fawzi–Grospellier–Leverrier, Theorem 1). Under the hypotheses of `hgp_single
 `T` noisy rounds and a final round with a perfect syndrome, a logical error occurs with probability
 at most `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
 theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
-    (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     (decS : ((κ × ι) → F2) → ((κ × ι) → F2) × (Qb κ ι → F2))
     (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
@@ -278,6 +282,7 @@ theorem hgp_single_shot_memory {W D t T : ℕ} (hA : UniqA40 H W) (hB : UniqB40 
         (2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀) ^ t /
         (1 - 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q₀)) := by
   classical
+  have hdist := zDistGE_of_uniq hA.exists_uniq hB.exists_uniq
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   have hM : (1 + 2 * 5) * (1 + D) = 11 * (1 + D) := by ring
   have ht' : (1 + 2 * 5 * (D + 1)) * t ≤ W := by
@@ -322,7 +327,7 @@ theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
     exists_gallager_uniq40 (b := b) hc121 hc hA
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t ht1 ht w p q h hq0 hq1 hpq hr => ?_⟩
   classical
-  exact hgp_prob_fails_le hUA40 hUB40 hdist (fun j => (hcn j).trans_le hc)
+  exact hgp_prob_fails_le hUA40 hUB40 (fun j => (hcn j).trans_le hc)
     (fun i => (hrn i).le) (by omega) ht ht1 h hq0 hq1 hpq hr
 
 set_option synthInstance.maxSize 1024 in
@@ -372,7 +377,7 @@ theorem exists_hgp_single_shot_memory {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
   refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p pQ pD q₀ q h hpQ0 hpD0
     hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1 hr hρQ hρD hqD => ?_⟩
   classical
-  exact hgp_single_shot_memory hUA40 hUB40 hdist (fun j => (hcn j).trans_le hc)
+  exact hgp_single_shot_memory hUA40 hUB40 (fun j => (hcn j).trans_le hc)
     (fun i => (hrn i).le) (by omega) ht ht1 decS hdecS h hpQ0 hpD0 hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1
     hr hρQ hρD hqD
 

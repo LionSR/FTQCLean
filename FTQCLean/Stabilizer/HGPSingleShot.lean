@@ -23,9 +23,31 @@ Two facts make the flip good. Reducedness bounds its weight by half the generato
 (`eight_mul_le`), so the syndrome of the flip on the grid has weight at least a quarter of
 `p |Γ(a)| + q |Γ(b)|`, while its syndrome outside the grid weighs at most a `40`-th of it.
 
+The `Z`-distance that `SingleShot.round` needs follows from the expansion
+(`HGPSSF.zDistGE_of_uniq`), so `round_of_uniq` and `round_preserves_of_uniq` have no distance
+hypothesis.
+
+## Comparison with the source
+
+The adversarial single-shot statement of Fawzi–Grospellier–Leverrier is Proposition 14 with
+Corollary 16 of arXiv:1808.03821 (residual `|E ⊕ Ê| ≤ c₀ |D ∩ σ_X(E ⊕ Ê)|`, for `δ < 1/16`).
+The statements here differ in four ways.
+* Expansion: `UniqA40` asks for more than `39/40` unique neighbours, which corresponds to
+  `δ` of about `1/80`, not `δ < 1/16`.
+* Decoder: the flips allowed by `SingleShot.Adm` are those with `|F| ≤ 5 |σ_X(F)|` and syndrome
+  drop at least `|σ_X(F)| / 2`. This is Algorithm 2 of FGL with `β = 1/2` and a larger set of
+  flips than their `𝓕` (`|σ_X(F)| ≥ (d_A / 2) |F|`), so a stopped run here is also stopped there,
+  but not conversely.
+* Constant: the residual is within `100 |D|` of the stabilizers, with all of `D` in place of
+  `D ∩ σ_X(E ⊕ Ê)` and a constant independent of the degrees.
+* Weight: Hamming weight and Hamming-reduced vectors in place of FGL's normalised weight `‖·‖`.
+
+`HGPSingleShotFGL` proves Lemmas 15 and 18 and Corollary 16 with the paper's constants, for
+Algorithm 2 with `𝓕` and `β`.
+
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Lemma 18 (with unique-neighbour expansion in place of
-the critical-generator lemma).
+the critical-generator lemma), Proposition 14 and Corollary 16.
 -/
 
 open Finset Matrix SingleShot
@@ -367,8 +389,10 @@ theorem key40 {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) :
 
 /-! ### Single-shot decoding of the hypergraph product -/
 
-/-- **Single-shot small-set-flip decoding of the hypergraph product** (Fawzi–Grospellier–Leverrier,
-arXiv:1808.03821, Theorem 17, adversarial form). Let the bits and the checks of `H` have
+/-- Single-shot small-set-flip decoding of the hypergraph product, with the `Z`-distance as a
+hypothesis (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Proposition 14 and Corollary 16, with
+the differences listed in the module documentation). `round_of_uniq` derives the distance.
+Let the bits and the checks of `H` have
 `39/40`-unique-neighbour expansion below `W`, and let the `Z`-distance of `hgp H H` be at least
 `W`. Let `e` be an `X`-error and `D` a syndrome error with
 `|e| + 10 |HX e + D| < W`. Then the noisy-syndrome decoder run on `HX e + D` stops, and every
@@ -384,8 +408,10 @@ theorem round {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   exact SingleShot.round (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist (key40 hA hB) hsmall
 
-/-- **Repeated single-shot rounds** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 17,
-adversarial form). Let the degrees of `H` and `Hᵀ` be at most `Δ`. If the residual `e₀` left by
+/-- Repeated single-shot rounds, with the `Z`-distance as a hypothesis (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, Proposition 14 and Corollary 16, with the differences listed in the module
+documentation). `round_preserves_of_uniq` derives the distance.
+Let the degrees of `H` and `Hᵀ` be at most `Δ`. If the residual `e₀` left by
 the previous round has weight at most `100 B`, the new qubit errors `n` weigh at most `B'`, and
 the syndrome error `D` weighs at most `B`, and `W` exceeds
 `(100 B + B') + 10 (Δ (100 B + B') + B)`, then the next round again leaves a residual of
@@ -408,5 +434,53 @@ theorem round_preserves {W Δ B B' : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (FlipDecoder.hammingNorm_mulVec_le (card_nbr_hgpHX_le hcn hrn)) (by simpa using hW)
     (e₀ := e₀) (by simpa using he₀) hn hD
   simpa using h
+
+omit [Fintype ι] in
+theorem UniqA40.exists_uniq {W : ℕ} (hA : UniqA40 H W) :
+    ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (uA H S a).Nonempty := by
+  intro S hS hW
+  obtain ⟨a, ha, hc⟩ := hA S hS hW
+  exact ⟨a, ha, by rw [← card_pos]; omega⟩
+
+omit [Fintype κ] in
+theorem UniqB40.exists_uniq {W : ℕ} (hB : UniqB40 H W) :
+    ∀ T : Finset κ, T.Nonempty → #T < W → ∃ b ∈ T, (uB H T b).Nonempty := by
+  intro T hT hW
+  obtain ⟨b, hb, hc⟩ := hB T hT hW
+  exact ⟨b, hb, by rw [← card_pos]; omega⟩
+
+/-- **Single-shot small-set-flip decoding of the hypergraph product** (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, Proposition 14 and Corollary 16, under a stronger expansion hypothesis, for a
+variant of their Algorithm 2 and with a larger constant; see the module documentation). Let the
+bits and the checks of `H` have `39/40`-unique-neighbour expansion below `W`. Let `e` be an
+`X`-error and `D` a syndrome error with `|e| + 10 |HX e + D| < W`. Then the noisy-syndrome decoder
+run on `HX e + D` stops, and every stopped run leaves a residual within `100 |D|` of a
+`Z`-stabilizer. -/
+theorem round_of_uniq {W : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W) {e : Qb κ ι → F2}
+    {D : κ × ι → F2} (hsmall : hammingNorm e + 5 * (2 * hammingNorm (hgpHX H H *ᵥ e + D)) < W) :
+    (∃ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s ∧
+        Terminal (hgpHX H H) (gen H) 5 s) ∧
+      ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5) (hgpHX H H *ᵥ e + D, 0) s →
+        Terminal (hgpHX H H) (gen H) 5 s →
+        ∃ y ∈ stab H, hammingNorm (e + s.2 + y) ≤ 100 * hammingNorm D :=
+  round hA hB (zDistGE_of_uniq hA.exists_uniq hB.exists_uniq) hsmall
+
+/-- **Repeated single-shot rounds** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Proposition 14
+and Corollary 16, under the restrictions of `round_of_uniq`). Let the degrees of `H` and `Hᵀ` be at
+most `Δ`. If the residual `e₀` left by the previous round has weight at most `100 B`, the new
+qubit errors `n` weigh at most `B'`, the syndrome error `D` weighs at most `B`, and `W` exceeds
+`(100 B + B') + 10 (Δ (100 B + B') + B)`, then the next round again leaves a residual of weight at
+most `100 B`, up to a `Z`-stabilizer. -/
+theorem round_preserves_of_uniq {W Δ B B' : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
+    (hcn : ∀ j, #(cn H j) ≤ Δ) (hrn : ∀ i, #(rn H i) ≤ Δ)
+    (hW : (100 * B + B') + 5 * (2 * (Δ * (100 * B + B') + B)) < W)
+    {e₀ n : Qb κ ι → F2} {D : κ × ι → F2} (he₀ : hammingNorm e₀ ≤ 100 * B)
+    (hn : hammingNorm n ≤ B') (hD : hammingNorm D ≤ B) :
+    (∃ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5)
+        (hgpHX H H *ᵥ (e₀ + n) + D, 0) s ∧ Terminal (hgpHX H H) (gen H) 5 s) ∧
+      ∀ s, Relation.ReflTransGen (Step (hgpHX H H) (gen H) 5)
+        (hgpHX H H *ᵥ (e₀ + n) + D, 0) s → Terminal (hgpHX H H) (gen H) 5 s →
+        ∃ y ∈ stab H, hammingNorm (e₀ + n + s.2 + y) ≤ 100 * B :=
+  round_preserves hA hB hcn hrn (zDistGE_of_uniq hA.exists_uniq hB.exists_uniq) hW he₀ hn hD
 
 end HGPSSF

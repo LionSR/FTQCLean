@@ -93,9 +93,12 @@ to one bounded at `d'`, for every `c ≥ 0`:
 ## Not formalized
 
 The Ruskai-Szarek-Werner theorem itself (every qubit channel is a convex combination of maps
-`U₁ ∘ J ∘ U₂`) is cited, as in the paper; the class `KRUW.IsQubitMap` is closed under the
-operations of that decomposition and contains its building blocks. The test bound carries the
-factor `2` of `FTQCLean.FT.KempeRegevUngerDeWolf` (from `‖M‖² ≤ 2 ^ n`).
+`U₁ ∘ J ∘ U₂`) is cited, as in the paper; the class `KRUW.IsQubitMap` is closed under the operations
+of that decomposition and contains its building blocks. `FTQCLean.FT.KRUWQubitChannels` shows
+directly that every qubit channel is in the class, so the bounds hold for arbitrary qubit channels
+without the citation. Mixtures of multi-qubit gates are not a constructor of `Gate`: Observation 6
+is proved for one step (`KRUW.preserves_sum`), not built into the circuits. The test bound carries
+the factor `2` of `FTQCLean.FT.KempeRegevUngerDeWolf` (from `‖M‖² ≤ 2 ^ n`).
 
 Sources: J. Kempe, O. Regev, F. Unger and R. de Wolf, *Upper bounds on the noise threshold for
 fault-tolerant quantum computing*, ICALP 2008, arXiv:0802.1464 (Observation 6, Lemmas 7 and 8,

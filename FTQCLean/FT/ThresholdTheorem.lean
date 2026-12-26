@@ -14,7 +14,8 @@ circuit TV thresholds
 
 This file establishes three tightly connected pillars of fault-tolerant quantum computation:
 
-1. **Gottesman Chapter 14 / AGP (`0904.2557v1`) Concatenated Threshold & Polylogarithmic Overhead
+1. **Gottesman Chapter 14 / AGP (`quant-ph/0504218`) Concatenated Threshold &
+   Polylogarithmic Overhead
    (`namespace ConcatThreshold`)**:
    - The recursive level-`L` failure bound `levelErr C r p L`
      (`0 ↦ p`, `L + 1 ↦ C * (levelErr) ^ r`), its exact closed-form doubly-exponential identity
@@ -62,7 +63,9 @@ Sources:
 * D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May 2024),
   Chapter 10 (Theorem 10.4) and Chapter 14 (Theorems 14.1, 14.6, 14.7, eqs. (14.54)–(14.59));
 * P. Aliferis, D. Gottesman, and J. Preskill, *Quantum accuracy threshold for concatenated
-  distance-3 codes* (`quant-ph/0504218` / `0904.2557v1`);
+  distance-3 codes*, Quantum Inf. Comput. 6 (2006) 97-165 (`quant-ph/0504218`); D. Gottesman,
+  *An introduction to quantum error correction and fault-tolerant quantum computation*
+  (`0904.2557v1`), Section 5;
 * Z. He, Q. T. Nguyen, and C. A. Pattison, *Composable fault tolerance* (`2508.08246v2`),
   Definition 4.8, Propositions 2.8, 4.9, 5.1, 5.2;
 * D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead* (`1310.2984v3`),
@@ -103,6 +106,15 @@ Sources:
 * `ComposableFT.surfaceCode_qicCircuit_decoded_tv_le`,
   `ComposableFT.surfaceCode_qicCircuit_decoded_tv_tendsto_zero`: exponential decay to `0` of the
   actual `QICLean.Circuit` TV distance on the unrotated surface code memory circuit.
+
+## Not formalized
+
+Part 1 is the arithmetic of the threshold theorem: the bounds are on the recursion `levelErr`
+and on `exRec` fault counting, and no theorem here shows that a level-`L` concatenated simulation
+of a circuit fails with probability at most `levelErr C 2 p L`. The simulation statements of
+Gottesman Chapter 14 are in `FTQCLean.FT.ExRec`. In Part 2, `FaultTolerant` is a definition (exact
+ideal output on every fault set avoiding the bad family); the results proved are its consequences
+and its composition rules, and it is established for concrete protocols only in Part 3.
 -/
 
 open Finset
@@ -384,7 +396,8 @@ theorem levelErr_two_mul_le_iff {N L : ℕ} {ε C p : ℝ}
   rw [h1, ← Real.log_le_log_iff (pow_pos hCp0 _) (div_pos (mul_pos hC hε) hN_pos),
     Real.log_pow, Nat.cast_pow, Nat.cast_ofNat, ← div_le_iff_of_neg hlogCp_neg, hlog_eq]
 
-/-- **Gottesman Theorem 14.1 (Part 1 — Existence of explicit concatenation level)**: for any ideal
+/-- **Gottesman Theorem 14.1 (Part 1 — Existence of explicit concatenation level)**, the
+arithmetic step: for any ideal
 circuit of `N ≥ 1` locations, target total failure probability `ε > 0`, `exRec` constant `C > 0`,
 and physical error rate `0 ≤ p < C⁻¹`, there exists an explicit concatenation level `L` such that
 `N * levelErr C 2 p L ≤ ε`. -/
@@ -404,7 +417,8 @@ theorem threshold_exists_level {N : ℕ} {ε C p : ℝ}
           Real.rpow_le_rpow_of_exponent_le one_le_two (Nat.le_ceil _)
       _ = (2 : ℝ) ^ ⌈Real.logb 2 x⌉₊ := Real.rpow_natCast 2 _
 
-/-- **Gottesman Theorem 14.1 (Part 2 — Minimal level & exact polylogarithmic gate overhead)**:
+/-- **Gottesman Theorem 14.1 (Part 2 — Minimal level & exact polylogarithmic gate overhead)**, the
+arithmetic step:
 given an ideal circuit of `N ≥ 1` locations, target total error `0 < ε`, `exRec` pair-count
 constant `C > 0`, overhead factor per level `S ≥ 2`, and physical error rate `0 < p < C⁻¹` in the
 nontrivial regime `1 / (C * p) ≤ N / (C * ε)`, the explicit concatenation level
@@ -497,7 +511,9 @@ theorem exists_level_polylog_overhead {N S : ℕ} {ε C p : ℝ}
 /-- **AGP Concatenated Threshold Specialization (`C = A.choose 2`)**: for `t = 1` extended
 rectangles with `A ≥ 2` fault locations, any physical error rate below the AGP threshold
 `p_th = (A.choose 2)⁻¹` achieves doubly-exponential suppression `levelErr (A.choose 2) 2 p L → 0`
-and reaches any target circuit failure probability `ε > 0` for any circuit size `N ≥ 1`. -/
+and `N * levelErr (A.choose 2) 2 p L ≤ ε` for some `L`, for any `ε > 0` and circuit size `N ≥ 1`.
+This is a statement about the recursion `levelErr`; that the level-`L` simulation of a circuit
+fails with probability at most `levelErr (A.choose 2) 2 p L` is not proved here. -/
 theorem agp_concatenated_threshold {A N : ℕ} {ε p : ℝ}
     (hA : 2 ≤ A) (hN : 1 ≤ N) (hε : 0 < ε)
     (hp0 : 0 ≤ p) (hp : p < (A.choose 2 : ℝ)⁻¹) :

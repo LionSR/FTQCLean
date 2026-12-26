@@ -19,8 +19,11 @@ most `ℓ` (`LinearCode.card_not_noBadLight_le`). The bound is
 a union over the `2^{n₁ + n₂}` pairs of puncturings and the unpunctured pair, of the light-word
 bound of `FTQCLean.Classical.RandomRobust`. When no bad light word exists, the distances give
 robustness of every such puncturing (`LinearCode.NoBadLight.isRobust_puncture`) and of the
-unpunctured pair (`LinearCode.NoBadLight.isRobust`). This is Theorem 9 of Leverrier–Zémor,
-for the parity-check side; we also count parity-check matrices with a light kernel word
+unpunctured pair (`LinearCode.NoBadLight.isRobust`). These are the finite counting statements
+behind Theorem 9 of Leverrier–Zémor, for the parity-check side; the choice of `w`, `ℓ`, `p`, `r` as
+powers of `Δ` and the limit `Δ → ∞`, which give Theorem 9 itself, are not made here (both random
+sides are combined in `FTQCLean.Classical.RandomLocalCodes`, also at fixed parameters); we also
+count parity-check matrices with a light kernel word
 (`LinearCode.card_exists_light_mem_ofCheck_le`), the distance half of the Gilbert–Varshamov
 argument for the same side.
 
@@ -149,9 +152,10 @@ theorem card_exists_bad_le {Ω ι₁' ι₂' : Type*} [Fintype Ω] [Fintype ι�
 
 open scoped Classical in
 /-- **Robustness with resistance to puncturing for random parity-check codes**
-(Leverrier–Zémor, Theorem 9 and Theorem 30). Let `C₁` have distance at least `D₁`, and
-`q₀ ℓ + p < D₁`, `p ≤ r`. At most `(2^{n₁ + n₂} + 1) V_q(n₁ n₂, w) q^{r n₂} (q^p / q^r)^{q₀}`
-matrices `H` with `r` rows leave a bad light word in `C₁ ⊞ ker H` or one of its puncturings. -/
+(the counting behind Leverrier–Zémor, Theorem 9 and Theorem 30). Let `C₁` have distance at
+least `D₁`, and `q₀ ℓ + p < D₁`, `p ≤ r`. At most
+`(2^{n₁ + n₂} + 1) V_q(n₁ n₂, w) q^{r n₂} (q^p / q^r)^{q₀}` matrices `H` with `r` rows leave a
+bad light word in `C₁ ⊞ ker H` or one of its puncturings. -/
 theorem card_not_noBadLight_le (C₁ : LinearCode K ι₁) {D₁ : ℕ}
     (h₁ : ∀ a ∈ C₁, a ≠ 0 → D₁ ≤ hammingNorm a) {r p w ℓ q₀ : ℕ} (hpr : p ≤ r)
     (hq : q₀ * ℓ + p < D₁) :

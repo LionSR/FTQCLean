@@ -29,7 +29,7 @@ Longer chain complexes supply redundant linear relations among parity checks —
 We define `IsMetacheck`, `IsExactMetacheck` (and its quantitative form `IsExactBelow`),
 Campbell's `(t, f)`-soundness (`IsSound`), and two-stage single-shot decoding (`singleShotRepair`,
 `singleShotDecode`: minimum-weight syndrome repair with the metachecks followed by minimum-weight
-decoding), prove Campbell's residual error bound (Theorem 2) and its homological-equivalence
+decoding), prove Campbell's residual error bound (Lemma 2) and its homological-equivalence
 consequence for CSS codes, and establish uniform multi-round stability across arbitrarily many
 noisy rounds.
 
@@ -47,7 +47,7 @@ Sources:
 * H. Bombín, *Single-Shot Fault-Tolerant Quantum Error Correction*, Phys. Rev. X 5, 031043 (2015),
   arXiv:1404.5504;
 * E. T. Campbell, *A theory of single-shot error correction for adversarial noise*,
-  Quantum Sci. Technol. 4, 025006 (2019), arXiv:1805.09271 (Definition 2, Theorem 2);
+  Quantum Sci. Technol. 4, 025006 (2019), arXiv:1805.09271, v6 (Definition 3, Lemma 2);
 * E. Dennis, A. Kitaev, A. Landahl, J. Preskill, *Topological quantum memory*,
   J. Math. Phys. 43, 4452 (2002), arXiv:quant-ph/0110143.
 
@@ -79,8 +79,8 @@ Sources:
 * `BasedComplex.betti_tensor_eq`: explicit Künneth formula over `F2`.
 * `singleShot_residual_syndrome`, `singleShot_residual_ker_and_weight`,
   `singleShot_residual_mem_of_distGE`, `CSSCode.singleShot_x_homologically_equiv`,
-  `CSSCode.singleShot_z_homologically_equiv`: Campbell's single-shot residual error theorem
-  (Theorem 2).
+  `CSSCode.singleShot_z_homologically_equiv`: Campbell's residual error bound
+  (Lemma 2), for binary check matrices (one sector of a CSS code) and integer-valued `f`.
 * `singleShot_multiRound_bounded`, `singleShot_multiRound_idealFinal_correct`,
   `CSSCode.singleShot_multiRound_bounded`, `CSSCode.singleShot_multiRound_idealFinal_correct`:
   uniform multi-round single-shot stability across `T` noisy rounds.
@@ -92,6 +92,14 @@ Sources:
   `BasedComplex.isMetacheck_toric3D_Z`, `BasedComplex.isMetacheck_toric4D_X`,
   `BasedComplex.isMetacheck_toric4D_Z`, `BasedComplex.hammingNorm_xCheck_toric3D`, ...:
   parameters, check weights, and metachecks of the 2D, 3D, and 4D toric codes.
+
+## Not formalized
+
+No code is shown here to be `(t, f)`-sound or to have metachecks exact below a weight: the
+single-shot theorems are conditional on `IsSound` and `IsExactBelow`, and the toric codes get only
+`IsMetacheck`. Campbell's Theorem 1 (single-shot success for good soundness), the soundness of the
+4D toric code (Bombín, arXiv:1404.5504) and the general stabilizer (non-CSS) form of Lemma 2 are
+not formalized.
 -/
 
 open Finset Matrix Module
@@ -1573,7 +1581,7 @@ holds, for instance, whenever the metacode `ker M / im H` has minimum weight at 
 def IsExactBelow (M : Matrix μ ρ F2) (H : Matrix ρ ι F2) (w : ℕ) : Prop :=
   ∀ s : ρ → F2, M *ᵥ s = 0 → hammingNorm s < w → ∃ e : ι → F2, H *ᵥ e = s
 
-/-- Campbell's `(t, f)`-soundness of a check matrix `H` (Campbell 2019, Definition 2): every error
+/-- Campbell's `(t, f)`-soundness of a check matrix `H` (Campbell 2019, Definition 3): every error
 whose syndrome has weight less than `t` has the same syndrome as an error of weight at most `f`
 of the syndrome weight. -/
 def IsSound (H : Matrix ρ ι F2) (t : ℕ) (f : ℕ → ℕ) : Prop :=
@@ -1645,7 +1653,7 @@ theorem singleShot_residual_syndrome {M : Matrix μ ρ F2} {H : Matrix ρ ι F2}
   rw [hsyn]
   omega
 
-/-- **Campbell's single-shot residual error theorem** (Campbell 2019, Theorem 2), in kernel form.
+/-- **Campbell's residual error bound** (Campbell 2019, Lemma 2), in kernel form.
 Let `M` be a metacheck matrix for the `(t, f)`-sound check matrix `H` (with `f` monotone), exact
 below weight `w`. If the syndrome measurement error `u` satisfies `2 * |u| < t` and `2 * |u| < w`,
 then for every data error `e` the residual `e + ê` left by two-stage single-shot decoding agrees,
@@ -1689,7 +1697,7 @@ theorem singleShot_residual_mem_of_distGE {M : Matrix μ ρ F2} {H : Matrix ρ �
   have h2 := hammingNorm_add_le e (singleShotDecode H M (H *ᵥ e + u))
   omega
 
-/-- **Single-shot correction of `X` errors in a CSS code** (Campbell 2019, Theorem 2, homological
+/-- **Single-shot correction of `X` errors in a CSS code** (Campbell 2019, Lemma 2, homological
 form). Let `C = CSSCode.ofCheck HX HZ h` have `X`-distance at least `d`, and let `MZ` be a
 metacheck matrix for the `Z`-checks `HZ`, exact below weight `w`, with `HZ` `(t, f)`-sound. For an
 `X` error `x` and a syndrome measurement error `u` with `2 * |u| < t`, `2 * |u| < w` and
@@ -1706,7 +1714,7 @@ theorem CSSCode.singleShot_x_homologically_equiv {ρX ρZ : Type*} [Fintype ρX]
   singleShot_residual_mem_of_distGE ((CSSCode.xDistGE_ofCheck_iff HX HZ h).1 hdist) hM hex
     hsound hf x u hut huw hxd
 
-/-- **Single-shot correction of `Z` errors in a CSS code** (Campbell 2019, Theorem 2, homological
+/-- **Single-shot correction of `Z` errors in a CSS code** (Campbell 2019, Lemma 2, homological
 form): the `Z`-type counterpart of `CSSCode.singleShot_x_homologically_equiv`, with metachecks
 `MX` for the `X`-checks `HX`. -/
 theorem CSSCode.singleShot_z_homologically_equiv {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ]

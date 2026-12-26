@@ -34,12 +34,17 @@ value on a subgrid `U_A × U_B`, minus the checks outside the subgrid that the f
   Under unique-neighbour expansion of the bits (`UniqA`) and the checks (`UniqB`) below `W`, every
   vector of weight below `W` with nonzero syndrome has such a flip. The proof first reduces the
   vector modulo the generators; for a reduced vector the full-grid case cannot occur.
-* `decodes`: the small-set-flip decoder corrects every `X`-error `e` with `(1 + D) |e| < W` up to
-  a `Z`-stabilizer, when `D` bounds the degrees and the `Z`-distance is at least `W`.
+* `zDistGE_of_uniq`: unique neighbours of small sets of bits and of checks bound the
+  `Z`-distance (LTZ, Corollary 5).
+* `decodes_of_uniq`: the small-set-flip decoder corrects every `X`-error `e` with
+  `(1 + D) |e| < W` up to a `Z`-stabilizer, when `D` bounds the degrees (LTZ, Theorem 2, under a
+  stronger expansion hypothesis: more than three quarters of unique neighbours instead of
+  `δ < 1/6`; `X`-errors only; no running time). `decodes` takes the distance as a hypothesis.
 
 The proof here is self-contained. It does not follow the case analysis of the published
 Lemmas 7–8, but the local argument on the grid of unique neighbours (`exists_flip_local`) together
-with the reduction modulo generators (`exists_good_flip`).
+with the reduction modulo generators (`exists_good_flip`). `HGPSmallSetFlipLTZ` follows the
+published case analysis instead and proves Theorem 2 with the paper's constant `δ < 1/6`.
 -/
 
 open Finset Matrix
@@ -564,6 +569,71 @@ theorem UniqB.exists_bit {W : ℕ} (hB : UniqB H W) (hW : 1 < W) (i : κ) : ∃ 
   obtain ⟨a, ha⟩ : (rn H b).Nonempty := by rw [← card_pos]; omega
   exact ⟨a, by simpa [rn] using ha⟩
 
+/-! ### The distance from unique neighbours -/
+
+/-- **A unique neighbour bounds the distance** (Leverrier–Tillich–Zémor, Proposition 4, after
+Sipser–Spielman). If every nonempty set `S` of fewer than `W` bits has a bit with a check that
+sees no other bit of `S`, every nonzero word of `ker H` has weight at least `W`. -/
+theorem le_hammingNorm_of_uniq {W : ℕ}
+    (hU : ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (uA H S a).Nonempty)
+    {x : ι → F2} (hx : x ≠ 0) (hHx : H *ᵥ x = 0) : W ≤ hammingNorm x := by
+  by_contra hW
+  push Not at hW
+  set S := univ.filter (x · ≠ 0)
+  obtain ⟨a, haS, i, hi⟩ := hU S (card_pos.1 (hammingNorm_pos_iff.2 hx)) hW
+  have hxa : x a ≠ 0 := by simpa [S] using haS
+  simp only [uA, mem_sdiff, mem_biUnion, not_exists, not_and] at hi
+  have hsum : (H *ᵥ x) i = x a := by
+    simp only [mulVec, dotProduct]
+    rw [Finset.sum_eq_single a]
+    · rw [F2.eq_one_of_ne_zero (show H i a ≠ 0 by simpa [cn] using hi.1), one_mul]
+    · intro j _ hne
+      by_cases hxj : x j = 0
+      · rw [hxj, mul_zero]
+      · have : H i j = 0 := by
+          by_contra h
+          exact hi.2 j (mem_erase.2 ⟨hne, by simpa [S] using hxj⟩) (by simpa [cn] using h)
+        rw [this, zero_mul]
+    · simp
+  exact hxa (by rw [← hsum, hHx, Pi.zero_apply])
+
+/-- The minimum distance of `ker H` is at least `W` under the hypothesis of
+`le_hammingNorm_of_uniq`. -/
+theorem le_minDist_of_uniq {W : ℕ}
+    (hU : ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (uA H S a).Nonempty) :
+    (W : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofCheck H : Set (ι → F2)) := by
+  refine ClassicalCode.le_minDist_iff.2 fun x hx y hy hxy => ?_
+  rw [hammingDist_eq_hammingNorm, neg_add_eq_sub]
+  have hsub : H *ᵥ (y - x) = 0 := by
+    rw [mulVec_sub, LinearCode.mem_ofCheck.1 hx, LinearCode.mem_ofCheck.1 hy, sub_zero]
+  exact_mod_cast le_hammingNorm_of_uniq hU (sub_ne_zero.2 (Ne.symm hxy)) hsub
+
+/-- **The `Z`-distance of `hgp H H` from unique neighbours** (Leverrier–Tillich–Zémor,
+Corollary 5). If every nonempty set of fewer than `W` bits has a bit with a unique neighbour, and
+every nonempty set of fewer than `W` checks has a check with a unique neighbour, the `Z`-distance
+of `hgp H H` is at least `W`. -/
+theorem zDistGE_of_uniq {W : ℕ}
+    (hA : ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (uA H S a).Nonempty)
+    (hB : ∀ T : Finset κ, T.Nonempty → #T < W → ∃ b ∈ T, (uB H T b).Nonempty) :
+    (CSSCode.hgp H H).ZDistGE W := by
+  rw [← CSSCode.le_zDistance_iff]
+  exact le_trans (le_min (le_minDist_of_uniq hA) (le_minDist_of_uniq (H := Hᵀ) hB))
+    (CSSCode.min_minDist_le_zDistance_hgp H H)
+
+omit [Fintype ι] in
+theorem UniqA.exists_uniq {W : ℕ} (hA : UniqA H W) :
+    ∀ S : Finset ι, S.Nonempty → #S < W → ∃ a ∈ S, (uA H S a).Nonempty := by
+  intro S hS hW
+  obtain ⟨a, ha, hc⟩ := hA S hS hW
+  exact ⟨a, ha, by rw [← card_pos]; omega⟩
+
+omit [Fintype κ] in
+theorem UniqB.exists_uniq {W : ℕ} (hB : UniqB H W) :
+    ∀ T : Finset κ, T.Nonempty → #T < W → ∃ b ∈ T, (uB H T b).Nonempty := by
+  intro T hT hW
+  obtain ⟨b, hb, hc⟩ := hB T hT hW
+  exact ⟨b, hb, by rw [← card_pos]; omega⟩
+
 /-! ### The syndrome on the unique neighbours -/
 
 theorem sum_row_eq (x : Qb κ ι → F2) {S : Finset ι} {a j : ι}
@@ -773,11 +843,11 @@ theorem hyp {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn H j
   col := FlipDecoder.hammingNorm_mulVec_le (card_nbr_hgpHX_le hcn hrn)
   small := by simpa using he
 
-/-- **Small-set-flip decoding of the hypergraph product** (Leverrier–Tillich–Zémor, Theorem 2,
-with the key lemma proved in `exists_good_flip`). Let `H` and `Hᵀ` have unique-neighbour
-expansion below `W`, all degrees at most `D`, and let the `Z`-distance of `hgp H H` be at least
-`W`. Then for every `X`-error `e` with `(1 + D) |e| < W`, the decoder started from the syndrome
-of `e` stops, and every stopped run corrects `e` up to a `Z`-stabilizer. -/
+/-- Small-set-flip decoding of the hypergraph product, with the `Z`-distance as a hypothesis.
+`decodes_of_uniq` derives that hypothesis from the expansion. Let `H` and `Hᵀ` have
+unique-neighbour expansion below `W`, all degrees at most `D`, and let the `Z`-distance of
+`hgp H H` be at least `W`. Then for every `X`-error `e` with `(1 + D) |e| < W`, the decoder started
+from the syndrome of `e` stops, and every stopped run corrects `e` up to a `Z`-stabilizer. -/
 theorem decodes {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) (hdist : (CSSCode.hgp H H).ZDistGE W) {e : Qb κ ι → F2}
     (he : (1 + D) * hammingNorm e < W) :
@@ -788,5 +858,28 @@ theorem decodes {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn
         e + s.2 ∈ LinearCode.ofGenerator (hgpHZ H H) := by
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist
   exact SmallSetFlip.decodes (hyp hA hB hcn hrn he) hdist
+
+/-- **Small-set-flip decoding of the hypergraph product** (Leverrier–Tillich–Zémor, Theorem 2,
+under a stronger expansion hypothesis). Let `H` and `Hᵀ` have unique-neighbour expansion below `W`
+(`UniqA`, `UniqB`) and all degrees at most `D`. Then for every `X`-error `e` with
+`(1 + D) |e| < W`, the decoder started from the syndrome of `e` stops, and every stopped run
+corrects `e` up to a `Z`-stabilizer. The distance bound that LTZ take from Corollary 5 is derived
+here (`zDistGE_of_uniq`).
+
+Compared with Theorem 2 of LTZ:
+* `UniqA` asks that some bit of each small set have more than three quarters of its checks as
+  unique neighbours. From `(γ, δ)`-expansion this follows for `δ ≤ 1/8 - 1/(4Δ)`; LTZ need only
+  `δ < 1/6`.
+* Only `X`-errors are treated, and no bound on the running time is proved.
+* The radius `(1 + D) |e| < W` is larger than LTZ's `3 (1 + Δ_B) |e| < W`, because the flips found
+  by `exists_good_flip` have ratio `1` instead of `1/3`. -/
+theorem decodes_of_uniq {W D : ℕ} (hA : UniqA H W) (hB : UniqB H W) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) {e : Qb κ ι → F2} (he : (1 + D) * hammingNorm e < W) :
+    (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))
+        (hgpHX H H *ᵥ e, 0) s ∧ SmallSetFlip.Terminal (hgpHX H H) (gen H) s) ∧
+      ∀ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHX H H) (gen H))
+        (hgpHX H H *ᵥ e, 0) s → SmallSetFlip.Terminal (hgpHX H H) (gen H) s →
+        e + s.2 ∈ LinearCode.ofGenerator (hgpHZ H H) :=
+  decodes hA hB hcn hrn (zDistGE_of_uniq hA.exists_uniq hB.exists_uniq) he
 
 end HGPSSF

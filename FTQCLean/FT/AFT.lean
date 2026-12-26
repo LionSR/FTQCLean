@@ -1029,7 +1029,8 @@ theorem decay_lt_one_iff (M : AFTModel Con Obs ι) {p : ℝ} (hp0 : 0 ≤ p) :
     linarith
   · exact two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq M.hΔ_pos hp0
 
-/-- **AFT Logical-Cluster Lower Bound** (Zhou et al., `2406.17653v2`, SI Lemma 8 / Theorem 10):
+/-- **AFT Logical-Cluster Lower Bound** (Zhou et al., `2406.17653v2`, the cluster step of
+the proof of SI Theorem 10, with SI Lemma 8 replaced by the hypothesis `M.dist_spread`):
 if a cluster-halving decoder (in particular any minimum-weight decoder) fails logically on a fault
 vector `f`, then `M.problem.adjGraph` contains a connected cluster `C` of size at least
 `M.effDist` (hence `M.d ≤ M.t * C.card`) such that at least half of `C` lies in `supp f`. -/
@@ -1273,12 +1274,17 @@ theorem coeff_zhouModel (hkn : k ≤ 4 * n) :
 
 end ZhouModel
 
-/-- **Exact Printed Zhou et al. (`2406.17653v2`) SI Theorem 10**:
-for a spacetime decoding problem `P` on `ι` with bounded adjacency-graph degree `≤ 48 * c * r`,
-spacetime fault volume `|ι| ≤ M_sub * B * T * (4 * n - k)` (with `k ≤ 4 * n`), effective distance
-`d ≤ t * |f|` for every logical fault `f`, any cluster-halving (in particular minimum-weight)
-decoder `dec`, and local stochastic noise at uniform rate `0 ≤ p < (121 / 144) * p₀` where
-`p₀ = 1 / (96 * e * c * r)^2`, the logical failure probability satisfies
+/-- **The counting step of Zhou et al. (`2406.17653v2`) SI Theorem 10**, with its constants.
+The paper derives the degree bound, the fault volume and the fact that a logical fault has at least
+`d / t` faults from the transversal realization of a circuit, and bounds heralded and logical errors
+over all `M` logical measurements with its decoding strategy. Here these three facts are hypotheses
+(`hdeg`, `hvol`, `hspread`) on an abstract decoding problem, and the bound is for one logical
+failure event of one cluster-halving decoder. For a spacetime decoding problem `P` on `ι` with
+bounded adjacency-graph degree `≤ 48 * c * r`, spacetime fault volume
+`|ι| ≤ M_sub * B * T * (4 * n - k)` (with `k ≤ 4 * n`), effective distance `d ≤ t * |f|` for every
+logical fault `f`, any cluster-halving (in particular minimum-weight) decoder `dec`, and local
+stochastic noise at uniform rate `0 ≤ p < (121 / 144) * p₀` where `p₀ = 1 / (96 * e * c * r)^2`, the
+logical failure probability satisfies
 `Prob(fail) ≤ M_sub * B * T * (4 * n - k) / (4 * e * c * r) * (p / p₀) ^ (d / (2 * t))`. -/
 theorem zhou_si_theorem_10 {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι]
     [DecidableEq ι] (P : DistProblem Con Obs ι)
@@ -1322,7 +1328,8 @@ theorem zhou_si_theorem_10_nat {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] 
   rw [hp0_eq, coeff_zhouModel P hc hr hd ht hdeg hspread hvol hkn] at hbound
   exact hbound
 
-/-- **Zhou et al. (`2406.17653v2`) SI Theorem 11 (surface-code parameters `c = 4, r = 4, t = 2`)**:
+/-- **Zhou et al. (`2406.17653v2`) SI Theorem 11 (surface-code parameters `c = 4, r = 4, t = 2`)**,
+in the form of `zhou_si_theorem_10` (the same hypotheses replace the circuit):
 with `p₀ = 1 / (1536 * e)^2`, `Δ ≤ 768`, and distance-reduction factor `t = 2` (magic-state inputs),
 for any `0 ≤ p < (121 / 144) * (1536 * e)⁻²` the logical failure probability decays with exponent
 `d / 4`. -/

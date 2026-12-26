@@ -31,7 +31,11 @@ can flip (`exists_flip`), and it has syndrome weight more than `c/2` times its o
 residual weight cannot reach `A`.
 
 The same argument shows that the code `ker H` has minimum distance greater than `A`
-(`lt_hammingNorm_of_mulVec_eq_zero`).
+(`lt_hammingNorm_of_mulVec_eq_zero`). For the distance, more than `c|S|/2` checks suffice, as in
+the source (`lt_hammingNorm_of_mulVec_eq_zero_of_half`).
+
+Sipser and Spielman also show that the decoder runs in linear time; only the number of rounds is
+bounded here.
 
 Source: M. Sipser and D. A. Spielman, *Expander codes*, IEEE Trans. Inf. Theory 42 (1996),
 1710–1722, Theorem 10.
@@ -211,6 +215,23 @@ theorem lt_hammingNorm_of_mulVec_eq_zero {c A : ℕ} (hdeg : ∀ q, #(nbr H q) �
   by_contra hA
   have := lt_hammingNorm_mulVec hdeg hexp hx (not_lt.1 hA)
   simp [hHx] at this
+
+/-- **Expansion by more than `c/2` bounds the distance** (Sipser–Spielman; Leverrier–Tillich–Zémor,
+arXiv:1504.00822, Proposition 4, where `(γ, δ)`-expansion with `δ < 1/2` is assumed). If every
+bit has degree at most `c` and every nonempty set `S` of at most `A` bits has more than `c|S|/2`
+neighbouring checks, every nonzero word of `ker H` has weight greater than `A`. This needs only
+half the expansion of `Expands`, which `lt_hammingNorm_of_mulVec_eq_zero` assumes. -/
+theorem lt_hammingNorm_of_mulVec_eq_zero_of_half {c A : ℕ} (hdeg : ∀ q, #(nbr H q) ≤ c)
+    (hexp : ∀ S : Finset ι, S.Nonempty → #S ≤ A → c * #S < 2 * #(nbhd H S))
+    {x : ι → F2} (hx : x ≠ 0) (hHx : H *ᵥ x = 0) : A < hammingNorm x := by
+  by_contra hA
+  have hS : (supp x).Nonempty := card_pos.1 (hammingNorm_pos_iff.2 hx)
+  have h1 := two_mul_card_nbhd_le (H := H) (supp x)
+  have h2 := sum_card_nbr_le hdeg (supp x)
+  have h3 := hexp (supp x) hS (not_lt.1 hA)
+  have h4 : #(uniq H (supp x)) ≤ #(supp (H *ᵥ x)) := card_le_card (uniq_subset_supp_mulVec x)
+  have h5 : #(supp (H *ᵥ x)) = 0 := by rw [← hammingNorm_eq_card_supp, hHx, hammingNorm_zero]
+  omega
 
 /-- **A nonzero residual error of weight at most `A` leaves a bit to flip.** -/
 theorem exists_flip {c A : ℕ} (hdeg : ∀ q, #(nbr H q) ≤ c) (hexp : Expands H c A)

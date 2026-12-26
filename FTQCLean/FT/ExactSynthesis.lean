@@ -14,8 +14,10 @@ Gottesman's Theorem 15.2 says that with the gate set Clifford + `R_{π/8}` every
 gate is approximated to accuracy `δ` by a circuit of size `O(log 1/δ)`. Its proof (Kliuchnikov,
 Maslov, Mosca; Ross, Selinger) has two parts: an *exact* synthesis algorithm for the unitaries
 that Clifford + T circuits realize exactly, and a number-theoretic search that approximates an
-arbitrary target by such a unitary. This file formalizes the first part, with its optimal length
-bound.
+arbitrary target by such a unitary. This file formalizes the first part, with length and `T`-count
+bounds that are optimal up to constant factors. Kliuchnikov, Maslov and Mosca determine the least
+number of `H` and of `T` gates exactly (Appendix B); those exact counts are not proved here, and
+their `T`-count formula is wrong as printed (`docs/paper-gaps/kmm13_tcount_formula.tex`).
 
 1. **Gates and words.** The letters are `H = (1/√2) [[1, 1], [1, -1]]`, `S = diag(1, i)`,
    `T = diag(1, ω)` and the global phase `W = ω I`, `ω = e^{iπ/4}` (`Gate.mat`); a word `w` is
@@ -470,7 +472,8 @@ theorem normSq_eq_of_star {z : ZOmega} {k : ℕ}
   have := normSq_add_eq_of_star (u := z) (v := 0) (k := k) (by simpa using h)
   rwa [normSq_zero, add_zero] at this
 
-/-- **Exact synthesis with an optimal length bound** (Kliuchnikov–Maslov–Mosca). A `2 × 2`
+/-- **Exact synthesis with a linear length bound** (Kliuchnikov–Maslov–Mosca, Theorem 1, with a
+bound that `length_sandwich` shows optimal up to a constant factor). A `2 × 2`
 unitary whose entries lie in `(1/√2^k) ℤ[ω]` is the matrix of a Clifford + T word with at most
 `2k + 2` letters `T` and at most `24 k + 39` letters. -/
 theorem exists_word_of_hasDenom {U : Matrix (Fin 2) (Fin 2) ℂ}

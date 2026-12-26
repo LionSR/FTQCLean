@@ -13,8 +13,9 @@ This file formalizes **Gottesman's Constant-Overhead Fault-Tolerant Quantum Comp
 (D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*, Quantum Inf. Comput.
 14 (2014) 1338–1372, `arXiv:1310.2984v3`, Sections 2–6; Gottesman book Chapter 16), proving that
 any family of constant-rate, bounded-LDPC, super-logarithmic-distance (in particular polynomial-
-distance) quantum codes achieves fault-tolerant quantum computation of arbitrary polynomial-depth
-circuits with **$O(1)$ asymptotic spatial qubit overhead** (`n_phys / W ≤ 2 * κ / R`, and even
+distance) quantum codes meets the failure-probability budget of fault-tolerant quantum
+computation of arbitrary polynomial-depth circuits (see *Not formalized* below for what this
+leaves out) with **$O(1)$ asymptotic spatial qubit overhead** (`n_phys / W ≤ 2 * κ / R`, and even
 approaching `κ / R` arbitrarily closely as `W → ∞`), strictly beating the polylogarithmic overhead
 of concatenated fault tolerance (`ConcatThreshold.polylog_overhead`) and the diverging overhead of
 zero-rate 2D topological codes (`surfaceCode`).
@@ -113,6 +114,19 @@ Sources:
   `ConstantOverhead.hgp_constant_overhead_threshold`: certified HGP instantiation.
 * `ConstantOverhead.apmSmall64_overhead`, `ConstantOverhead.apmZhao1152_overhead_le`,
   `ConstantOverhead.kasaiApm_halfRate_overhead_lt_two`: concrete `PermLift` constant-rate bounds.
+
+## Not formalized
+
+The theorems here bound the failure probability of the blocks by the Peierls bound of one binary
+decoding problem per block and round (code-capacity noise on each block), add these bounds over the
+`B × T` block-rounds, and count the data qubits; `κ` is a free multiplier, not derived from the
+ancillas of any circuit. The total variation statements assume a composed protocol that is exact
+whenever every block-round avoids its bad family. No circuit is simulated: the gadgets of
+Gottesman's construction (state preparation, gate teleportation, the concatenated-code ancillas) and
+the second half of his Theorem 3 (`arXiv:1310.2984v3`: without a logical error the residual error is
+local stochastic of rate at most `p₀ / 3`; `docs/paper-gaps/gottesman14_theorem3_residual.tex`) are
+not formalized. Circuit noise on the syndrome-extraction circuits is treated in
+`FTQCLean.FT.ConstantOverheadCircuit` and `FTQCLean.FT.ConstantOverheadCSS`.
 -/
 
 open Finset Matrix
@@ -1638,10 +1652,11 @@ end ClassicalExpanderFamily
 
 /-- **Certified HGP Constant-Overhead Fault-Tolerance Theorem (`hgp_constant_overhead_threshold`)**:
 taking the symmetric Tillich–Zémor hypergraph product `CSSCode.hgp (E.H m) (E.H m)` of ANY
-`(r₀, c₀)`-LDPC classical expander family `E` achieves fault-tolerant quantum computation for every
-sufficiently wide polynomial-depth circuit (`T ≤ A * W^β`) below the uniform LDPC Peierls
-threshold `p < (2 * e * (r₀ + c₀ - 1) * max c₀ r₀)⁻²`, suppressing the combined `X` + `Z` CSS
-failure probability below `ε` at strict `O(1)` spatial overhead `≤ (4 * κ / R₀²) * W`. -/
+`(r₀, c₀)`-LDPC classical expander family `E` meets the failure and overhead bounds of
+`gottesman_constant_overhead_threshold` for every sufficiently wide polynomial-depth circuit
+(`T ≤ A * W^β`) below the uniform LDPC Peierls threshold
+`p < (2 * e * (r₀ + c₀ - 1) * max c₀ r₀)⁻²`, suppressing the combined `X` + `Z` CSS failure
+probability below `ε` at strict `O(1)` spatial overhead `≤ (4 * κ / R₀²) * W`. -/
 theorem hgp_constant_overhead_threshold (E : ClassicalExpanderFamily)
     {κ : ℕ} {p A β ε : ℝ}
     (hp0 : 0 ≤ p) (hp : p < peierlsThreshold E.hgpΔ)

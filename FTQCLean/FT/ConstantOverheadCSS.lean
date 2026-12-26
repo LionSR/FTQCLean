@@ -73,9 +73,9 @@ components (`bitSecVec`); a `Y` error counts in both.
   both sectors and hooks**: below `cssThreshold F S = p_th(Δ') ^ (2 secM r c) / secK r c S > 0`
   (`cssThreshold_pos`), polynomial-depth circuits of width `W` run at spatial overhead `2 κ / R`
   within total variation `ε` of ideal under circuit noise on all extraction circuits.
-* `ConstantOverhead.ClassicalExpanderFamily.toCSSLDPCFamily`, `hgp_css_constant_overhead`: the
-  hypergraph-product codes of `ConstantOverhead` (both check types on the same qubits) at overhead
-  `4 κ / R₀²`.
+* `ConstantOverhead.ClassicalExpanderFamily.toCSSLDPCFamily`, `hgp_css_constant_overhead`,
+  `hgp_css_constant_overhead_tv`: the hypergraph-product codes of `ConstantOverhead` (both check
+  types on the same qubits) at overhead `4 κ / R₀²`.
 
 ## Restrictions
 
@@ -1446,7 +1446,8 @@ noncomputable def toCSSLDPCFamily : CSSLDPCFamily where
 with hooks**: below the positive threshold `(E.toCSSLDPCFamily).cssThreshold S`, every
 sufficiently wide polynomial-depth computation runs at spatial overhead `4 κ / R₀²` within total
 variation `ε` of ideal under circuit noise on the extraction circuits of both types of checks of
-`CSSCode.hgp (E.H m) (E.H m)`. -/
+`CSSCode.hgp (E.H m) (E.H m)`. This form states the bound `ε` on the total failure probability
+only; `hgp_css_constant_overhead_tv` adds the total variation bound. -/
 theorem hgp_css_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
     (hp : p < E.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β) (hε : 0 < ε) :
     ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
@@ -1466,5 +1467,60 @@ theorem hgp_css_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 
     ring
   rw [hrate] at hphys
   exact ⟨m, hk, hphys, hfail⟩
+
+/-- **The constant-overhead theorem for hypergraph-product codes, with the total variation
+bound**: `hgp_css_constant_overhead` together with the conclusion of
+`CSSLDPCFamily.css_constant_overhead_threshold` that the output law of every composed protocol
+that is ideal off the bad blocks is within total variation `ε` of ideal, under any local
+stochastic circuit noise of rate `p` on the extraction circuits of both types of checks. -/
+theorem hgp_css_constant_overhead_tv (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < E.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β) (hε : 0 < ε) :
+    ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, (E.hgpCode m).toStabCode.numLogical ≤ W ∧
+        ((E.toCSSLDPCFamily.spacetimeFamily T).physQubits κ m W : ℝ) ≤
+          (4 * (κ : ℝ) / E.R₀ ^ 2) * (W : ℝ) ∧
+        (E.toCSSLDPCFamily.spacetimeFamily T).totalFail m W D
+          (spRate (secK (E.r₀ + E.c₀) (max E.c₀ E.r₀) S)
+            (2 * secM (E.r₀ + E.c₀) (max E.c₀ E.r₀)) p) ≤ ε ∧
+        ∀ (τp : E.toCSSLDPCFamily.Cp m → E.toCSSLDPCFamily.Q m → Fin S)
+          (τb : E.toCSSLDPCFamily.Cb m → E.toCSSLDPCFamily.Q m → Fin S) {Out : Type}
+          [Fintype Out]
+          (runComposed : Finset (Σ _ : Fin
+              ((E.toCSSLDPCFamily.spacetimeFamily T).numBlocks m W * D),
+            Bit (E.toCSSLDPCFamily.Q m) (E.toCSSLDPCFamily.Cp m) T ⊕
+              Bit (E.toCSSLDPCFamily.Q m) (E.toCSSLDPCFamily.Cb m) T) →
+            ComposableFT.OptionOutLaw Out)
+          (ideal : Out → ℝ),
+          (∀ e, (∀ k : Fin ((E.toCSSLDPCFamily.spacetimeFamily T).numBlocks m W * D),
+              ((E.toCSSLDPCFamily.spacetimeFamily T).blockBad m).Avoiding
+                (ComposableFT.restrictStage k e)) →
+            runComposed e = ComposableFT.liftIdeal ideal) →
+          (∀ e, IsProbDist (runComposed e)) → IsProbDist ideal →
+          ∀ {w : Finset (Σ _ : Fin ((E.toCSSLDPCFamily.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (E.toCSSLDPCFamily.Q m) (E.toCSSLDPCFamily.Cp m)
+                (E.toCSSLDPCFamily.Cb m) S T) → ℝ},
+            IsLocalStochastic w (fun _ => p) →
+          ∀ {κ' : Finset (Σ _ : Fin ((E.toCSSLDPCFamily.spacetimeFamily T).numBlocks m W * D),
+              CSSLoc (E.toCSSLDPCFamily.Q m) (E.toCSSLDPCFamily.Cp m)
+                (E.toCSSLDPCFamily.Cb m) S T) →
+              ((Σ _ : Fin ((E.toCSSLDPCFamily.spacetimeFamily T).numBlocks m W * D),
+                CSSLoc (E.toCSSLDPCFamily.Q m) (E.toCSSLDPCFamily.Cp m)
+                  (E.toCSSLDPCFamily.Cb m) S T) → Pauli2) → ℝ},
+            (∀ ω x, 0 ≤ κ' ω x) → (∀ ω, ∑ x, κ' ω x = 1) →
+            ComposableFT.tvDist
+              (ComposableFT.mixedLaw
+                (inducedWeight w κ' (cssStageBits (E.toCSSLDPCFamily.Pp m).H τp
+                  (E.toCSSLDPCFamily.Pb m).H τb)) runComposed)
+              (ComposableFT.liftIdeal ideal) ≤ ε := by
+  obtain ⟨W₀, hW₀, h⟩ := CSSLDPCFamily.css_constant_overhead_threshold
+    (F := toCSSLDPCFamily E) T S (κ := κ) hp0 hp hA hβ hε
+  refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hphys, hfail, htv⟩ := h W D hW hD
+  have hrate : 2 * (κ : ℝ) / E.toCSSLDPCFamily.R = 4 * (κ : ℝ) / E.R₀ ^ 2 := by
+    change 2 * (κ : ℝ) / (E.R₀ ^ 2 / 2) = 4 * (κ : ℝ) / E.R₀ ^ 2
+    field_simp [(pow_pos E.hR₀_pos 2).ne']
+    ring
+  rw [hrate] at hphys
+  exact ⟨m, hk, hphys, hfail, htv⟩
 
 end ConstantOverhead.ClassicalExpanderFamily

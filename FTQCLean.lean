@@ -230,8 +230,6 @@ import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Matrix.Quotient
-import FTQCLean.Clifford.Matrix.Maximal
-import FTQCLean.Clifford.Matrix.Universality
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.QuditClifford
@@ -1099,7 +1097,10 @@ import FTQCLean.Stabilizer.HGPGallager
 import FTQCLean.Stabilizer.HGPGallagerSSF
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
 import FTQCLean.Stabilizer.HGPSingleShot
+import FTQCLean.Stabilizer.HGPSingleShotFGL
 import FTQCLean.Stabilizer.HGPSmallSetFlip
+import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
+import FTQCLean.Stabilizer.HGPSmallSetFlipRobust
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
@@ -1803,6 +1804,8 @@ import FTQCLean.FT.ExRec.HilbertMemoryMPAlgebra
 import FTQCLean.FT.ExRec.HilbertMemoryMPRects
 import FTQCLean.FT.SurfaceFactoryDelivery
 import FTQCLean.FT.SurfaceRegisterCNOT
+import FTQCLean.Clifford.Matrix.Maximal
+import FTQCLean.Clifford.Matrix.Universality
 import FTQCLean.FT.Tower.WordMap
 import FTQCLean.FT.Tower.CausalFaults
 import FTQCLean.FT.Tower.PureBranch

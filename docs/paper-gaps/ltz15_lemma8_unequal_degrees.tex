@@ -1,0 +1,111 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\gapnote}[2]{\par\noindent\textbf{Verdict:} #1 (#2).\par}
+
+\title{Leverrier--Tillich--Z\'emor, Lemma 8: the reduced-weight claim\\
+is not justified when $\Delta_A\ne\Delta_B$}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\gapnote{open-gap}{open}
+
+\section{The statement}
+Leverrier, Tillich and Z\'emor, \emph{Quantum expander codes}
+(arXiv:1504.00822), Lemma~8: if $0<w_R(e)\le\min(\gamma_An_A,\gamma_Bn_B)$,
+there are a critical generator $g_{ba}$ and a vector $e_1$ supported in it with
+\begin{itemize}
+\item[(i)] $|\sigma_X(e)|-|\sigma_X(e+e_1)|\ge|e_1|/3$, and
+\item[(ii)] $w_R(e+e_1)\le w_R(e)$.
+\end{itemize}
+Here $\Delta_A$ is the degree of the bits and $\Delta_B$ the degree of the
+checks of the classical graph, so a generator has $\Delta_B$ qubits in $A^2$
+and $\Delta_A$ in $B^2$. Write $X=|x_a|$, $Z=|\chi_a|$, $\bar X=|\bar x_a|$
+with $X+Z+\bar X=\Delta_B$, and $Y=|x_b|$, $T=|\chi_b|$, $\bar Y=|\bar x_b|$
+with $Y+T+\bar Y=\Delta_A$. The expansion $\delta_A,\delta_B<1/6$ gives
+$3Z<\Delta_B$ and $3T<\Delta_A$.
+
+\section{Where the argument fails}
+In cases 3 and 4 of the proof (Appendix~B) the flip $e_1$ is $\bar x_a\cup\bar x_b$
+or $x_a\cup x_b\cup\chi_a\cup\chi_b$. These differ by the generator, so
+$w_R(e+e_1)$ is bounded only by the smaller of
+\[
+  |e|+\bar X+\bar Y
+  \quad\text{and}\quad
+  |e|-(X+Y)+|\chi\setminus E|-|\chi\cap E|\le |e|-(X+Y)+(Z+T).
+\]
+The proof concludes $w_R(e+e_1)<|e|$ from ``$x+y>2/3$ and $z,t<1/3$'', in the
+normalised variables $x=X/\Delta_B$, $y=Y/\Delta_A$, $z=Z/\Delta_B$,
+$t=T/\Delta_A$. This gives $X+Y>Z+T$ only when $\Delta_A=\Delta_B$. In case~3,
+$x>\bar x$ and $y>\bar y$ give $X>Z$ and $Y>T$ directly, so case~3 is correct.
+In case~4 neither inequality is available.
+
+\paragraph{A configuration.} Take $\Delta_A=7$, $\Delta_B=73$, and
+\[
+  X=20,\ Z=24,\ \bar X=29,\qquad Y=5,\ T=2,\ \bar Y=0 .
+\]
+Then $3Z=72<73$ and $3T=6<7$. The reduced-form condition
+$X+Y\le(\Delta_A+\Delta_B)/2$ holds ($25\le40$). Cases 1--3 do not apply
+($x+y\approx0.99$, $x\le\bar x$, $y>\bar y$), so this is case~4. The paper's two
+lower bounds for $\partial$ and $\bar\partial$ in Appendix~B give $\partial\ge-15$ and $\bar\partial\ge87$. If
+the syndrome is $0$ on $\Gamma(x_a)\cap\Gamma(\chi_b)$ and on
+$\Gamma(x_b)\cap\Gamma(\chi_a)$, then $\partial=-15$. So the proof takes the
+$\bar\partial$ branch, and since $\bar X+\bar Y=29\le40$ it sets
+$e_1=\bar x_a\cup\bar x_b$. Its two representatives have weights $|e|+29$
+and, when $\chi\cap E=\emptyset$, $|e|-25+26=|e|+1$. Neither is at most $|e|$,
+so (ii) does not follow from the argument given. None of the three candidate
+flips of the proof certifies both (i) and (ii) for this configuration:
+$x_a\cup x_b$ fails (i), and the other two are not shown to satisfy (ii).
+
+The configuration is local. It does not show that Lemma~8 is false: another
+flip inside the generator, or another critical generator, may satisfy both
+conditions. For $\Delta_A=\Delta_B$ the argument is correct as written, and
+part~(i) is correct for all degrees: of $\bar x_a\cup\bar x_b$ and
+$x_a\cup x_b\cup\chi_a\cup\chi_b$, one has at most $(\Delta_A+\Delta_B)/2$
+elements.
+
+\section{Consequences}
+Part~(ii) is used only in Corollary~9 (robustness,
+$|\sigma(e)|\ge w_R(e)/3$). Lemma~10 and Theorem~2, the decoding theorem,
+apply Lemma~8 to the intermediate errors $\varepsilon_i$ and use only~(i). So
+Theorem~2 is unaffected, and Corollary~9 is established by the paper only
+when $\Delta_A=\Delta_B$. For the hypergraph product of a $(c,r)$-regular
+Gallager code, $\Delta_A=c<r=\Delta_B$.
+
+In the library, \leanid{HGPSSF.exists_good_flip23} proves~(i) with the
+paper's constant $\delta<1/6$, following the case analysis of the paper
+(\leanid{HGPSSF.ltz_local_arith}); \leanid{HGPSSF.decodes_of_expansion} is
+Theorem~2 for $X$-errors.
+
+\section{Corollary~9 with a weighted reduced weight}
+Corollary~9 holds for any degrees if Lemma~8~(ii) is stated for the weighted
+weight $N(e)=|e\cap A^2|/\Delta_B+|e\cap B^2|/\Delta_A$ instead of the Hamming
+weight. Every generator has weight $2$, so an $N$-reduced $e$ has $x+y\le 1$ on
+every generator, in place of $X+Y\le(\Delta_A+\Delta_B)/2$. Flipping $x\cup\chi$
+changes $N$ by at most $-(x+y)+(z+t)$, the quantity that case~4 uses, now
+correctly for any degrees. The case analysis becomes: if $x+y\le 2/3$, then $x$
+is a good flip, since $3\partial\ge X\Delta_A+Y\Delta_B-6XY+2(X+Y)$ and
+$6xy\le\frac32(x+y)^2\le x+y$; if $x+y>2/3$, then $z+t<2/3<x+y$, and cases~1--4
+go through with $x+y\le1$; in the mixed case with $\partial\ge\bar\partial$ and
+$3\partial<|x|$, $3\bar\partial\ge\Delta_A+\Delta_B+2-|x|>|\bar x|$, so $\bar x$
+is a good flip.
+
+Along the decoding path $N$ does not increase. The critical generator needs
+only the sizes of the two parts of $e$, which $N$ bounds: with
+$\max(\Delta_A,\Delta_B)\,m\le\Delta_A W_A$ and $\le\Delta_B W_B$ for the
+expansion radii $W_A$, $W_B$ of the bits and of the checks, every error of
+reduced Hamming weight below $m$ stays within them. For a biregular graph and a
+common $\gamma$, $m=\gamma\min(n_A,n_B)$, the radius of the paper. For radii
+$\gamma_An_A$ and $\gamma_Bn_B$ with $n_B\le n_A$ the conditions give
+$m=\min(\gamma_A,\gamma_B)\,n_B$: the paper's radius $\min(\gamma_An_A,\gamma_Bn_B)=\gamma_Bn_B$
+when $\gamma_B\le\gamma_A$, and the smaller $\gamma_An_B$ when $\gamma_A<\gamma_B$.
+
+In the library, \leanid{HGPSSF.ltz_local_arith_w} is the case analysis,
+\leanid{HGPSSF.exists_good_flip_of_nred} is Lemma~8 with $N$, and
+\leanid{HGPSSF.robust_of_expansion_w} is Corollary~9 for any degrees
+(\leanid{HGPSSF.robust_of_expansion} for equal degrees). Lemma~8~(ii) with the
+Hamming weight, as printed, is not proved for $\Delta_A\ne\Delta_B$.
+\end{document}

@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 19 of the 189 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 22 of the 192 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -105,6 +105,24 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
 
 *local-correction.* Local corrections to the paper of Gottesman, Kitaev and Preskill
+
+## [gottesman14_theorem3_residual](paper-gaps/gottesman14_theorem3_residual.tex)
+
+*clarification.* the residual bound of Theorem 3 is joint with success, not conditional on it; the second half of Theorem 3 is not formalized, and the constant-overhead theorems decode each block from its whole syndrome history instead
+
+Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
+
+## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
+
+*false-source.* the T-count formula of Appendix B has the parities of l and j inverted (U = HTHTH); the exact H- and T-counts are not formalized
+
+Proved so far: `CliffordTExact.tCount_sandwich`.
+
+## [ltz15_lemma8_unequal_degrees](paper-gaps/ltz15_lemma8_unequal_degrees.tex)
+
+*open-gap.* part (ii) of LTZ Lemma 8 is unjustified in case 4 when the two degrees differ and is not proved; Corollary 9, the only result that uses it, is proved for any degrees with a weighted reduced weight (HGPSSF.robust_of_expansion_w)
+
+Proved so far: `HGPSSF.exists_good_flip23`.
 
 ## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
 
