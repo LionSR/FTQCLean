@@ -64,7 +64,11 @@ theorem exists_stabCode_eigSpace_eq {M : κ → Pauli ι} {s : κ → F2}
     refine forall_congr' fun i => ?_
     have hsq : ((-1 : ℂ) ^ (s i).val) * ((-1 : ℂ) ^ (s i).val) = 1 := by
       rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-    rw [FTQCLean.Semantics.toMatrix_signed_eq_smul, smul_mulVec]
+    have hsgn : Pauli.toMatrix (Pauli.signed (s i) (M i)) =
+        (-1 : ℂ) ^ (s i).val • Pauli.toMatrix (M i) := by
+      rw [Pauli.signed_eq_scalar_mul, map_mul, GenPauli.toMatrix_scalar, Pauli.phaseChar_toPhase,
+        Matrix.smul_mul, Matrix.one_mul]
+    rw [hsgn, smul_mulVec]
     constructor
     · intro h2
       rw [h2, smul_smul, hsq, one_smul]

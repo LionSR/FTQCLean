@@ -335,7 +335,7 @@ theorem mapAut_mul_eq_mapAut_mapAut (φ ψ : PauliAut ι) (S : StabCode ι) :
   ext P
   simp [mul_inv_rev]
 
-@[simp] theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
+private theorem rank_mapAut (φ : PauliAut ι) (S : StabCode ι) : (S.mapAut φ).rank = S.rank :=
   rank_map _ _ _
 
 /-- Orbit-stabilizer for the action of the Clifford group modulo phases on stabilizer codes:

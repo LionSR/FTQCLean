@@ -165,7 +165,7 @@ theorem exists_word_approx [Finite G] [∀ g, Nonempty (κ g)]
   have hn : 0 < n := by
     rw [hn', List.length_reverse]
     exact List.length_pos_of_ne_nil hc
-  obtain ⟨hδ, hδ2, hlog⟩ := CompilingEmbedded.div_two_mul_le_half hn hε hε1.le
+  obtain ⟨hδ, hδ2, hlog⟩ := CompilingBudget.div_two_mul_le_half hn hε hε1.le
   set F : (Σ g, κ g ↪ ι) → Matrix.unitaryGroup (ι → F2) ℂ := fun x =>
     CompilingEmbedded.embU x.snd.injective (U x.fst) with hF
   have hcomp : ∀ i : Fin n, ∃ (μ : ℂ) (l : List (Matrix (ι → F2) (ι → F2) ℂ)), ‖μ‖ = 1 ∧
@@ -190,7 +190,7 @@ theorem exists_word_approx [Finite G] [∀ g, Nonempty (κ g)]
       CompilingEmbedded.exists_embedded_compile hreg x.snd.injective (U x.fst) hδ hδ2
     exact ⟨μ, l, h1, h2, h3, by rwa [hlog] at h4⟩
   obtain ⟨w, hw, -, hsum, hψ⟩ :=
-    CompilingEmbedded.compiled_budget hn (fun i => F (c.reverse.get i)) hε hcomp
+    CompilingRegisterBudget.compiled_budget hn (fun i => F (c.reverse.get i)) hε hcomp
   have hms : ∀ M ∈ (List.ofFn w).flatten, M ∈ CompilingMultiQubit.cliffordTRegisterGates ι := by
     intro M hM
     obtain ⟨l, hl, hMl⟩ := List.mem_flatten.mp hM

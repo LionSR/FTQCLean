@@ -317,7 +317,7 @@ theorem teleBil_one_blockPauli (mx mz : ι → F2) (B : Matrix (ι → F2) (ι �
         Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz))) := by
   refine matrix_eq_of_forall_mulVec fun ψ => ?_
   rw [teleBil_apply, bodyOp_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    embedLin_mulVec, ← Matrix.mulVec_mulVec, contract_mulVec_toMatrix]
+    embedLin, attach_mulVec, ← Matrix.mulVec_mulVec, contract_mulVec_toMatrix]
   have hx : ∀ b : Fin 3, b ≠ 2 → (fun i => (blockPauli 2 v).x (b, i)) = 0 := fun b hb => by
     funext i
     simp [blockPauli, hb]

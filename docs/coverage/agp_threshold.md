@@ -7,7 +7,7 @@ Tracking issues: LionSR/FTQCLean#166, #2, #17. The ledger compares them with thi
 | Item | Status | Lean |
 |---|---|---|
 | Lemma 1, exRec-Cor at level 1 | **done** | `FT/ExRec/Generic.lean` (Pauli frames, any stabilizer code, any `t`), `FT/ExRec/HilbertCorrect.lean` (operators and CP maps) |
-| Lemmas 2–4 and Theorem 1, `t = 1` | **restricted** | Pauli faults, CSS circuits: `CSSTower.towerQ_born_statDist_le`. Clifford and universal circuits: `STower.towerS_born_statDist_le`, `CTower.distill_statDist_le`. CP faults local to a block: `HilbertMB.MemTower.toleratesRate_towerSpec_ec` (preparations, `H`, `CNOT`, measurements, classically controlled Paulis; no `T`) |
+| Lemmas 2–4 and Theorem 1, `t = 1` | **restricted** | Pauli faults, CSS circuits: `CSSTower.towerQ_born_statDist_le`. Clifford and universal circuits: `STower.towerS_born_statDist_le`, `CTower.distill_statDist_le`. CP faults local to a block: `HilbertMB.MemTower.toleratesRate_towerSpec` (preparations, `H`, `CNOT`, measurements, classically controlled Paulis; no `T`) |
 | Theorem 2, malignant sets | **done** for the reduction | `LevelReduction.levelReduces`, `toleratesRate_of_enumerator_le`: any enumerator of malignant sets |
 | Section 8.2, the count `35235` | **done** | `AGP.cnt_listFig`, `AGP.support_mem_figPairs` |
 | Theorem 3, `2.73 × 10⁻⁵` | **restricted** | `AGP.statDist_le`: `1/38923 ≈ 2.569 × 10⁻⁵`, for CSS circuits and Pauli faults. Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a verified ancilla is ready when it is needed. The printed constant does not follow from the count, see `docs/paper-gaps/agp_cnot_exrec_order.tex`. With classical control and the Born rule on every level: `AGP.born_toleratesRate`, `AGP.born_statDist_le_of_static`, `AGP.noisyA_tower_out_eq_bornLaw`, if every qubit is prepared before it is used. Faults other than Pauli faults (CP maps) are not covered: that needs statements on operators, in the Heisenberg picture |
@@ -31,7 +31,7 @@ The twenty units listed in #166:
 |---|---|---|
 | A concrete distance-three protocol, with its ancillas, noise locations and gate set | **done** | `FT/Tower/Steane.lean`, `FT/Tower/SteaneGadgets.lean`; with verification and rejection: `FT/Tower/AGP/Step.lean` |
 | One concrete error correction with zero- and one-fault correctness on the logical map | **done** | `FT/ExRec/HilbertSteaneFTEC.lean` (arbitrary CP faults), `FT/Threshold/SteaneScheduledEC.lean` |
-| Replacement rules for bad and truncated rectangles, `LevelReduction`, joint witnesses | **done** | `CSSTower.levelReduction`, `BS5Tower.levelReduction`, `HilbertMB.MemTower.QSpec.levelReduces_compile`, `AGP.levelReduces` |
+| Replacement rules for bad and truncated rectangles, `LevelReduction`, joint witnesses | **done** | `CSSTower.levelReduction`, `BS5Tower.levelReduction`, `HilbertMB.MemTower.levelReduces`, `AGP.levelReduces` |
 | Threshold and overhead for a concrete tower | **done** | `CSSTower.SemMal.towerQ_born_exists_level_card_le_pow_nine_sem`, `AGP.exists_level_length_le`; universal: `CTower.distill_lt` |
 | Commit, build and axiom audit | **open** | To be recorded when the branch is merged |
 

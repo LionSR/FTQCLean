@@ -179,7 +179,7 @@ theorem isSupportedOn_liftM {g : Q₀ → Q} (hg : Function.Injective g)
         exact hK.1 _ _ ⟨u, fun hu => hv ((hm u).2 hu), hne⟩
       · exact absurd (hoff v fun u e => hr ⟨u, e⟩) hne
     · rfl
-  · have ho : ∀ {a b : Q → F2}, (∀ v ∉ S.map ⟨g, hg⟩, a v = b v) → F2.AgreeOffRange g a b :=
+  · have ho : ∀ {a b : Q → F2}, (∀ v ∉ S.map ⟨g, hg⟩, a v = b v) → DistillTower.Off g a b :=
       fun h v hv => h v fun hm' => by
         obtain ⟨u, -, rfl⟩ := Finset.mem_map.1 hm'
         exact hv u rfl

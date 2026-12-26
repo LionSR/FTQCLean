@@ -48,6 +48,16 @@ noncomputable def applyTo {Q' L : Type*} [Fintype Q'] [DecidableEq Q']
   supp := G.supp
   eval := (applyLin ψ₀).compMultilinearMap G.eval
 
+/-- The bilinear map `(Γ, M) ↦ K M (· ⊗ Γ)`. -/
+noncomputable def circBil (K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ) :
+    ((Fin 2 × ι → F2) → ℂ) →ₗ[ℂ] Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ →ₗ[ℂ]
+      Matrix (ι → F2) (ι → F2) ℂ :=
+  LinearMap.mk₂ ℂ (fun Γ M => K * M * embedLin Γ)
+    (fun Γ Γ' M => by rw [map_add, Matrix.mul_add])
+    (fun c Γ M => by rw [map_smul, Matrix.mul_smul])
+    (fun Γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
+    (fun c Γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
+
 /-- **A gadget on three blocks with a given two-block ancilla** `Γ`. The body `B` is a circuit on
 the three blocks (the data on block `0`, the ancilla on the blocks `1` and `2`), placed in the
 register `Q` by `eb`; `K` is the Kraus operator of the final measurements. The value is the Kraus

@@ -222,41 +222,8 @@ theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
     (hr : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → r' (DagExRec.Site.ec k a) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (DagExRec.Site.ec k a)) :
     Inv hP β Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-        (trEcs P o l r' trG op.supp) := by
-  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) l op.supp op.supp_nodup
-    sG trG r' hr
-  have hclean : Φ = ∅ → ∀ s, Gf s = 0 := fun hΦ s => hG s (by simp [hΦ])
-  have hgood : Φ = ∅ → ∀ q ∈ op.supp, Exact (bw sG q) (sC'.v q) := fun hΦ q hq => by
-    have := (hword q hq).2 (fun g => hclean hΦ _) fun q' k _ _ a => hclean hΦ _
-    rwa [hideal hΦ q hq, add_zero] at this
-  refine ⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_, fun hΦ q => ?_⟩
-  · by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      obtain ⟨c1, c2⟩ := E4 q hq hk
-      obtain ⟨n1, n2⟩ := hword q hq
-      have hlc : LeadClean F j q ↔ ECClean F ⟨(l, q), hk⟩ := by
-        rw [← hkc]
-        exact leadClean_iff hP
-      by_cases hec : ECClean F ⟨(l, q), hk⟩
-      · have hx := (c1 hec).1
-        rw [n1] at hx
-        exact ⟨hx.near, fun _ => hx⟩
-      · have hec' : ¬ECClean Gf ⟨(l, q), hk⟩ := fun h => hec fun a => hFG _ (h a)
-        obtain ⟨hgc, hlc'⟩ := trail_faulty hG hl rfl (hkc ▸ hjg) hec'
-        exact ⟨c2 (trail_single hF hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
-          fun h => absurd (hlc.mp h) hec⟩
-    · obtain ⟨g1, g2, g3⟩ := hloc q hq
-      obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-      rw [e1, e2, g1, g2, g3]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2.1 q j hfu hjg
-  · by_cases hq : q ∈ op.supp
-    · by_cases hk : BitTower.IsLink (skel P) (l, q)
-      · exact (((E4 q hq hk).1 fun a => hFG _ (hclean hΦ _)).2 (hideal hΦ q hq)
-          ⟨_, hgood hΦ q hq⟩).1
-      · rw [(E1 q (Or.inr hk)).2, hideal hΦ q hq]
-    · rw [(E1 q (Or.inl hq)).2, (hloc q hq).2.1, hinv.2.2 hΦ q]
+        (trEcs P o l r' trG op.supp) :=
+  (CSSTower.finish_goodH hF hG hFG hpre hl hinv hloc hreg hword hideal hr).1
 
 omit [Fintype L] in
 theorem leadClean_mono {Gf Fo : Site P → PF} (h : ∀ s, Gf s = 0 → Fo s = 0) {l : L} {q : Q}
@@ -361,7 +328,7 @@ theorem inv_step_had (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × O
     simp [trStepH, hh]
   rw [hblock, htr, hh]
   have hfu : BitTower.firstUse (skel ((l, Op.wait q) :: rest)) q = some l := by
-    simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, Op.supp]
+    simp [skel_cons, BitTower.firstUse_cons, Op.toBit_supp, Op.supp]
   have hfs : ∀ g : Fault, fstep (β l) true l (.wait q) g (sCx, sCz) =
       (⟨Function.update sCx.v q (sCz.v q + g.1.1.1), sCx.r⟩,
         ⟨Function.update sCz.v q (sCx.v q + g.2.1.1), sCz.r⟩) := fun g => by simp [fstep]

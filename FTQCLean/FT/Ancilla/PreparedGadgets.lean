@@ -103,7 +103,7 @@ theorem bellState_ne_zero (S : StabCode ι) : bellState S ≠ 0 := by
   obtain ⟨χ, hχ, hχ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
   have h0 : S.projector = 0 := by
     refine vecState_injective ?_
-    rw [vecState_projector, h]
+    rw [show vecState S.projector = bellState S from rfl, h]
     funext u
     rfl
   apply hχ0

@@ -391,7 +391,7 @@ theorem verShorStatePrep_pauliBranch_update {ζ : (Q → F2) → ℂ} {t : ℕ} 
       (CatCircuit.full (shorGen (stateStab ζ) j).toSymp).pos
       (vecPrep (Function.update (γ i₀) j₀ c j)) (ρ i₀ j))
       (fun j hj c c' => by simp only [Function.update_of_ne hj])
-      (fun N' => ⟨(stepBil (ρ i₀ j₀)).flip ((mlSumElim seqBilQ
+      (fun N' => ⟨(gadgetBil (Equiv.refl _) (contractX (ρ i₀ j₀))).flip ((mlSumElim seqBilQ
         (layerQ (fullLayer (shorGen (stateStab ζ) j₀).toSymp (shorCtrl (stateStab ζ) j₀)).mat)
         (layerQ 1)) fun l => N' (Sum.inr l)), fun c => by simp only [Function.update_self]; rfl⟩)
       hj N
@@ -507,7 +507,7 @@ theorem stepGadget_vecPrep_pauliBranch [Nonempty Q] (L : CtrlLayer Q Q) (pos : Q
   rw [stepGadget_pauliBranch, stepGadget_pauliBranch]
   simp only [catFill, Sum.elim_inl, Sum.elim_inr]
   rw [hprep]
-  change contractX r * _ * embedX (Pauli.toMatrix E *ᵥ catVec Q) = _
+  change contractX r * _ * attach (Equiv.refl _) (Pauli.toMatrix E *ᵥ catVec Q) = _
   rw [hc, Matrix.smul_mulVec, map_smul, Matrix.mul_smul]
 
 /-- The Pauli branches of a step with a given cat state give Pauli branches of the step with the

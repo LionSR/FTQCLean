@@ -111,6 +111,7 @@ noncomputable def placedFamily : ProtocolFamily.{0, 0, 0, 1} where
   Out _ := Out
   Loc x k := (lev tw x.val k).1.L
   tower x k := CSSTower.noisy (lev tw x.val k).1
+  nonempty_real _ _ := ⟨⟨0, fun _ _ => rfl⟩⟩
 
 /-- **The noises with rates at most `q` at the rests.** -/
 def restsAt (q : ℝ) : (placedFamily tw Out).NoiseClass := fun x k _ _ ν =>

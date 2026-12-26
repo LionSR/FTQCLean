@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 23 of the 197 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 26 of the 204 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -94,6 +94,10 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
 
+## [agp_cnot_exrec_order_family](paper-gaps/agp_cnot_exrec_order_family.tex)
+
+*open-gap.* agp_cnot_exrec_order_family
+
 ## [bgh13_depolarizing_class](paper-gaps/bgh13_depolarizing_class.tex)
 
 *local-correction.* Pauli channels with three nonzero weights in the depolarizing class of Ben-Or, Gottesman and Hassidim
@@ -122,6 +126,10 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 Proved so far: `CliffordTExact.tCount_sandwich`.
 
+## [local_threshold_values](paper-gaps/local_threshold_values.tex)
+
+*scope-restriction.* The cited thresholds of the 7-qubit code with local gates
+
 ## [ltz15_lemma8_unequal_degrees](paper-gaps/ltz15_lemma8_unequal_degrees.tex)
 
 *open-gap.* part (ii) of LTZ Lemma 8 is unjustified in case 4 when the two degrees differ and is not proved; Corollary 9, the only result that uses it, is proved for any degrees with a weighted reduced weight (HGPSSF.robust_of_expansion_w)
@@ -131,6 +139,10 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 ## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
 
 *scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
+
+## [thm15_2_clause_i](paper-gaps/thm15_2_clause_i.tex)
+
+*scope-restriction.* Theorem 15.2 (i): Clifford$+T$ words of length $O(\log 1/\delta)$ rest on the Ramanujan property
 
 # Resolved with a remark
 

@@ -39,51 +39,29 @@ namespace CSS
 
 open QCode DistillGadget Distillation DistillSteps CSSProtocol SteaneMagicT CliffordCat
 open PauliFrame PauliFrame.ECCircuit HilbertMB.Stab
+open StabProtocol (CatRound hadC)
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {C : CSSCode ι}
   {κ : Type} [Fintype κ] [DecidableEq κ]
 
+/-- Abbreviation for `StabProtocol.KnillBranch C.toStabCode`. -/
+abbrev KnillBranch (C : CSSCode ι) := StabProtocol.KnillBranch C.toStabCode
+
+/-- Abbreviation for `StabProtocol.MeasBranch C.toStabCode`. -/
+abbrev MeasBranch (C : CSSCode ι) := StabProtocol.MeasBranch C.toStabCode
+
+/-- Abbreviation for `StabProtocol.CliffBranch`. -/
+abbrev CliffBranch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
+    (Cl : _root_.Clifford (Fin 1)) :=
+  StabProtocol.CliffBranch F z Cl
+
+/-- Abbreviation for `StabProtocol.CliffBranch F z (hadC 0)`. -/
+abbrev HBranch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState) :=
+  StabProtocol.CliffBranch F z (hadC 0)
+
 /-! ### Teleported Clifford gates of the logical qubit -/
-
-/-- The Clifford-teleportation circuit of a Clifford gate of the logical qubit (Theorem 13.2). -/
-noncomputable abbrev cliffCircuit (F : C.toStabCode.Frame (Fin 1) κ)
-    (z : F.toLogicalFrame.ZeroState) (Cl : _root_.Clifford (Fin 1)) (mx mz : ι → F2) :=
-  teleCircuit (Subtype.val : C.toStabCode.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
-    (cliffordAction F.toLogicalFrame Cl) (idealPrep (cliffordAncState C.toStabCode
-      (encodedGate F z ((Cl : Matrix.unitaryGroup (Fin 1 → F2) ℂ) :
-        Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)))) mx mz
-
-/-- A Kraus branch of the teleported gadget of a Clifford gate. -/
-structure CliffBranch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
-    (Cl : _root_.Clifford (Fin 1)) where
-  /-- The records. -/
-  mx : ι → F2
-  /-- The records. -/
-  mz : ι → F2
-  /-- The fault path. -/
-  Φ : Finset (KnillLoc ι (Fin 2 × ι))
-  /-- The fault operators. -/
-  N : KnillLoc ι (Fin 2 × ι) → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ
-  isFault : (cliffCircuit F z Cl mx mz).IsFaultFamily Φ N
-
-/-- The Kraus operator of a branch of a teleported Clifford gate. -/
-noncomputable def CliffBranch.op {F : C.toStabCode.Frame (Fin 1) κ}
-    {z : F.toLogicalFrame.ZeroState} {Cl : _root_.Clifford (Fin 1)} (b : CliffBranch F z Cl) :
-    Matrix (ι → F2) (ι → F2) ℂ :=
-  (cliffCircuit F z Cl b.mx b.mz).krausOp (A := fun _ => Unit) (fun l _ => b.N l) fun _ => ()
-
-/-- **The teleported gadget of every Clifford gate of the logical qubit of a CSS code is
-fault-tolerant** (Theorem 13.2). -/
-theorem CliffBranch.isFTGate (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
-    (hMin : F.IsMinWeight) {t : ℕ} (hd : C.toStabCode.DistGE (2 * t + 1))
-    {Cl : _root_.Clifford (Fin 1)} (b : CliffBranch F z Cl) :
-    (F.toIdealDecoder z hMin hd).IsFTGate
-      ((Cl : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) b.op
-      b.Φ.card :=
-  teleCircuit_clifford_isFTGate C.toStabCode hd F z hMin Cl b.mx b.mz
-    (A := fun _ => Unit) (fun _ => b.isFault) _
 
 /-- The inverse of the logical phase gate is unitary. -/
 theorem phL_sdg_mem_unitaryGroup :
@@ -204,7 +182,7 @@ theorem Branch.isFT_corr (b : Branch F z t) (j : Q15) :
   unfold Branch.corrOp Branch.corrFaults
   rcases F2.eq_zero_or_eq_one ((b.meas j).outcome t) with h | h
   · simp only [h, ↓reduceIte, corrS]
-    exact CliffBranch.isFTGate F z hMin hd (b.sdg j)
+    exact StabProtocol.CliffBranch.isFTGate F z hMin hd (b.sdg j)
   · simp only [h, one_ne_zero, ↓reduceIte, corrS, one_pow, phL_one]
     exact QCode.IdealDecoder.isFTGate_one _
 
@@ -212,9 +190,10 @@ include hu hv in
 /-- The measurement of the logical `Z` as a measurement of a basis projector. -/
 theorem measBranch_isFTMeas (m : MeasBranch C) :
     (F.toIdealDecoder z hMin hd).IsFTMeas
-      (Matrix.single (fun _ => m.outcome t) (fun _ => m.outcome t) 1) (m.op t v) (m.faults t) := by
+      (Matrix.single (fun _ => m.outcome t) (fun _ => m.outcome t) 1)
+      (m.op t fun i => zPow (v i)) (m.faults t) := by
   rw [← logProj_zL]
-  exact m.isFTMeas F z hMin hd hu hv
+  exact CSSProtocol.measBranch_isFTMeas F z hMin hd hu hv m
 
 /-- The teleportation slot `j` of a branch. -/
 noncomputable def Branch.slot (b : Branch F z t) (j : Q15) :
@@ -225,7 +204,7 @@ noncomputable def Branch.slot (b : Branch F z t) (j : Q15) :
   isFT_gate := transversalCX_isFTBlockGate F z hMin hd (hu_all F hu) (hv_all F hv)
     (by decide : (0 : Fin 2) ≠ 1) (b.cx j).hΦ (b.cx j).hF
   l := fun _ => (b.meas j).outcome t
-  meas := (b.meas j).op t v
+  meas := (b.meas j).op t fun i => zPow (v i)
   sM := (b.meas j).faults t
   isFT_meas := measBranch_isFTMeas hMin hd hu hv (b.meas j)
   ρ := b.ρ j
@@ -239,12 +218,12 @@ theorem hBranch_isFTGate (S : Finset Q15) (h : Q15 → HBranch F z) (a : Q15) :
     (F.toIdealDecoder z hMin hd).IsFTGate (if a ∈ S then hL else 1)
       (if a ∈ S then (h a).op else 1) (if a ∈ S then (h a).Φ.card else 0) := by
   split_ifs
-  · exact (h a).isFTGate F z hMin hd
+  · exact StabProtocol.CliffBranch.isFTGate F z hMin hd (h a)
   · exact QCode.IdealDecoder.isFTGate_one _
 
 /-- Step 3 of a branch. -/
 noncomputable def Branch.plusPrep (b : Branch F z t) : PlusPrep (F.toIdealDecoder z hMin hd) where
-  zero := fun a => (b.zero a).meas.op t v *ᵥ ((b.zero a).ec₀.op *ᵥ (b.zero a).ψ)
+  zero := fun a => (b.zero a).meas.op t (fun i => zPow (v i)) *ᵥ ((b.zero a).ec₀.op *ᵥ (b.zero a).ψ)
   sZero := fun a => (b.zero a).ec₀.Φ.card + (b.zero a).meas.faults t
   isFT_zero := fun a => (b.zero a).isFTPrep F z hMin hd hu hv
   had := fun a => if a ∈ infoSet then (b.hadP a).op else 1
@@ -269,7 +248,7 @@ noncomputable def Branch.decode (b : Branch F z t) :
   sHad := fun a => if a ∈ hSet then (b.hadD a).Φ.card else 0
   isFT_had := hBranch_isFTGate hMin hd hSet b.hadD
   out := fun a _ => (b.measD a).outcome t
-  meas := fun a => (b.measD a).op t v
+  meas := fun a => (b.measD a).op t fun i => zPow (v i)
   sMeas := fun a => (b.measD a).faults t
   isFT_meas := fun a _ => measBranch_isFTMeas hMin hd hu hv (b.measD a)
   ρ := b.ρD
@@ -322,7 +301,7 @@ theorem zeroMeas_outcome (C : CSSCode ι) (t : ℕ) : (zeroMeas C).outcome t = 0
 
 /-- The fault-free measurement branch has no faults. -/
 theorem zeroMeas_faults (C : CSSCode ι) (t : ℕ) : (zeroMeas C).faults t = 0 := by
-  simp [MeasBranch.faults, zeroMeas, zeroKnill, CatRound.faults]
+  simp [StabProtocol.MeasBranch.faults, zeroMeas, zeroKnill, CatRound.faults]
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- **Every round has a branch**: the fault-free branches of all its gadgets. -/

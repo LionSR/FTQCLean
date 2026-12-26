@@ -61,7 +61,7 @@ structure Branch (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.ZeroState) (j : 
   /-- The EC branches between the rounds. -/
   ecs : ℕ → ShorKnillBranch (magicCode F z j) t
   /-- The error after the correction. -/
-  eb : CSSProtocol.ErrBranch (Fin 2 × ι)
+  eb : StabProtocol.ErrBranch (Fin 2 × ι)
 
 namespace Branch
 
@@ -395,9 +395,9 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
   measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
   sum_measProj := QCode.sum_single_self
   Residual := ι → F2
-  meas := ⟨MeasBranch S, MeasBranch.outcome t f, MeasBranch.op k t (zWs F),
-    MeasBranch.faults k t⟩
-  meas_ft b := b.isFTMeas F z hMin hd hf
+  meas := ⟨SeqBranch S, SeqBranch.outcome t f, SeqBranch.op k t (zWs F),
+    SeqBranch.faults k t⟩
+  meas_ft b := SeqBranch.isFTMeas F z hMin hd hf b
   Gate₁ := Fin k ⊕ Fin k ⊕ {p : Fin k × Fin k // p.1 ≠ p.2}
   gate₁Logical := blockGate₁
   gate₁ g := match g with
@@ -418,8 +418,8 @@ noncomputable def protocol [Finite κ'] (F : S.Frame (Fin k) κ) (z : F.toLogica
     fun b => b.2.Φ.card⟩
   gate_ft _ b := ShorCXBranch.isFTBlockGate F z hMin hd F₂ z₂ hMin₂ hF₂ b
   universal := isUniversal_blocks
-  storage := ⟨CSSProtocol.ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1),
-    CSSProtocol.ErrBranch.s⟩
+  storage := ⟨StabProtocol.ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1),
+    StabProtocol.ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
     (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
   ec := ⟨ShorKnillBranch S t, fun b => b.2.op, fun b => b.2.Φ.card⟩

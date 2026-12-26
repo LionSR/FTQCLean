@@ -137,7 +137,7 @@ theorem blockZt_liftM (T : Finset V) (K : Matrix (Q₀ → F2) (Q₀ → F2) ℂ
       exact hv q e
     rw [splitX_symm_of_not_mem _ _ _ h]
     rfl
-  have hA : F2.AgreeOffRange g ((splitX (X.map ⟨g, hg⟩)).symm (y, 0))
+  have hA : DistillTower.Off g ((splitX (X.map ⟨g, hg⟩)).symm (y, 0))
       ((splitX (X.map ⟨g, hg⟩)).symm (y', 0)) := fun v hv => (hoff y v hv).trans (hoff y' v hv).symm
   have hb : blockX (X.map ⟨g, hg⟩) (DistillTower.liftM g K) y y' =
       blockX X K (y ∘ mapSubEquiv hg X) (y' ∘ mapSubEquiv hg X) := by

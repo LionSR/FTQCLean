@@ -266,7 +266,7 @@ theorem mem_box_of_lab {μ : L.circuit.Mech} {e : Sym2 (ℤ × ℤ × ℤ)}
 theorem sub_mem_directions_of_lab {μ : L.circuit.Mech} {u v : ℤ × ℤ × ℤ}
     (h : L.lab a μ = some s(u, v)) : v - u ∈ directions a := by
   obtain ⟨w, -, h⟩ := Option.bind_eq_some_iff.1 h
-  exact sub_mem_directions_of_link h
+  exact seam_sub_mem_directions_of_link h
 
 open Classical in
 /-- **The decoding problem of a layout.** A fault flips the detectors and the observables at the

@@ -498,6 +498,30 @@ namespace SurfaceComputation
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery.Seam.Time
   LatticeSurgery.Seam.Time.Detector ZFrame SurfaceUniversal PatchRegister
 
+variable {Ω V : Type*} [Fintype V] [DecidableEq V] {S : Submodule ℂ (V → ℂ)}
+
+/-- Pre-compose a `Step` with a code-preserving unitary `U`. -/
+def Step.after (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) : Step Ω V S where
+  op ω := g.op ω * U
+  ideal ω := g.ideal ω * U
+  fails := g.fails
+  needs := g.needs
+  law ω hf hn := by
+    obtain ⟨κ, h⟩ := g.law ω hf hn
+    exact ⟨κ, fun ψ hψ => by rw [← mulVec_mulVec, ← mulVec_mulVec, h _ (hU ψ hψ)]⟩
+  maps ω ψ hψ := by
+    rw [← mulVec_mulVec]
+    exact g.maps ω _ (hU ψ hψ)
+
+@[simp] theorem Step.after_fails (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) :
+    (g.after U hU).fails = g.fails := rfl
+
+@[simp] theorem Step.after_needs (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) :
+    (g.after U hU).needs = g.needs := rfl
+
+@[simp] theorem Step.after_ideal (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) :
+    (g.after U hU).ideal = fun ω => g.ideal ω * U := rfl
+
 variable {m T : ℕ} {Ω : Type*}
 
 /-- **The logical Hadamard as a `Step`** on two `surfaceCode m` patches: the gadget

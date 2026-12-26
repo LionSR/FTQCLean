@@ -31,7 +31,7 @@ theorem mem_box_of_seamLab {a : CheckBasis} {μ : (seamCircuit b m T W).Mech}
 theorem sub_mem_directions_of_seamLab {a : CheckBasis} {μ : (seamCircuit b m T W).Mech}
     {u v : ℤ × ℤ × ℤ} (h : seamLab b m T W a μ = some s(u, v)) : v - u ∈ directions a := by
   obtain ⟨w, -, h⟩ := Option.bind_eq_some_iff.1 h
-  exact sub_mem_directions_of_link h
+  exact seam_sub_mem_directions_of_link h
 
 /-- The boundary vertices of the first side in the links. -/
 theorem mem_startVertices {a : CheckBasis} {x : ℤ × ℤ × ℤ} (hx : x ∈ boundaryA)

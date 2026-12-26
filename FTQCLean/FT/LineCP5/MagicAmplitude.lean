@@ -759,7 +759,7 @@ theorem isLocallyBounded_sum_cbadJ_aux {Out : Type} {A : UCirc Out} (M : MagicU 
     rw [hsplit, ← cohRate_succ] at h
     refine fun S => le_trans (le_of_eq ?_) (h S)
     refine congrArg _ (sum_congr rfl fun Ω _ => ?_)
-    exact QCoh.sum_filter_comp_eq _ (cbadJ M e₀ m) Wt Ω
+    exact BitTower.sum_filter_comp_eq _ (cbadJ M e₀ m) Wt Ω
 
 /-- **Lemma 15.7 for the line tower with magic states prepared on the line, concatenated**.
 There is an absolute constant `K` such that: if the fault-path operators of the level `m` are

@@ -328,7 +328,8 @@ theorem posterior_logical_eq [DecidableEq ρZ] (HX : Matrix ρX ι F2) (HZ : Mat
     (fun v => by
       rw [← zCheckHom_range HX HZ h]
       exact Nishimori.cosetProb_range_eq_signedPartition hr0 hr1 _ v) e 0
-  · simpa only [zero_smul, add_zero, F2.sum_univ, one_smul] using key
+  · rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)] at key
+    simpa only [zero_smul, add_zero, one_smul] using key
   · intro n hn
     rw [Submodule.mem_toAddSubgroup, ← heq, Submodule.mem_sup] at hn
     obtain ⟨s, hs, y, hy, rfl⟩ := hn

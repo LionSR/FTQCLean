@@ -88,7 +88,8 @@ theorem isLocallyBounded_badTop (K₁ : Kit A' A W₁ Sc₁ Rb₁) (K : Kit A A 
   have h2 := isLocallyBounded_bad K₁ s.circ t₁
     (towerRate_nonneg (K.truncConst_recSize_pos t) hp k) hsmall h1
   exact (congrArg (IsLocallyBounded · _) (funext fun Ω =>
-    sum_filter_comp_eq (K.badTow t (K₁.ftSpec s) k) ((K₁.level s.circ).bad t₁) Wt Ω)).mpr h2
+    BitTower.sum_filter_comp_eq (K.badTow t (K₁.ftSpec s) k)
+      ((K₁.level s.circ).bad t₁) Wt Ω)).mpr h2
 
 variable [Inhabited Lb]
 

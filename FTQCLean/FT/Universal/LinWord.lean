@@ -472,7 +472,7 @@ theorem exists_layerWord_approx [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, N
     unfold sizeT
     rw [← hFdef]
     omega
-  obtain ⟨hδ, hδ2, hlog⟩ := CompilingEmbedded.div_two_mul_le_half hn hε hε1.le
+  obtain ⟨hδ, hδ2, hlog⟩ := CompilingBudget.div_two_mul_le_half hn hε hε1.le
   set δ := ε / (2 * n) with hδdef
   choose μ l hμ hl hd hlen using fun g => hK g (U g) δ hδ hδ2
   choose w μ' hμ' hwlen hprod using fun g => exists_rgate_word (l g) (hl g)

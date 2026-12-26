@@ -373,7 +373,7 @@ noncomputable def VerCXBranch.faults {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2
 with a cat state passing the filter of the cat code (the hypothesis `hγ` holds for every branch of
 the verification, `VerCat.mem_filterSpace`). -/
 noncomputable def toCatRound (t : ℕ) (c : CSSMagicT.VerRound ι (catDeg ι)) :
-    CSSProtocol.CatRound ι where
+    StabProtocol.CatRound ι where
   γ := reindexVec (catEquiv ι) (c.cat.state t)
   sc := c.cat.faults t
   hγ := reindexVec_mem_filterSpace (catEquiv ι) (c.cat.mem_filterSpace t)
@@ -481,16 +481,30 @@ theorem VerCXBranch.isFTBlockGate [Finite κ'] (F₂ : (S.blockPower (Fin 2)).Fr
 and prepared Bell pairs**: the MCP for the measurement of `Z̄` with the faults of the branch. -/
 theorem VerMeas1Branch.isFTMeas (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
     (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {f : F2}
-    (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F))
+    (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zWj F 0))
     (b : VerMeas1Branch S t) :
     (F.toIdealDecoder z hMin hd).IsFTMeas
       (Matrix.single (fun _ => b.outcome f) (fun _ => b.outcome f) 1)
-      (b.op (StabProtocol.zW F)) b.faults := by
+      (b.op (StabProtocol.zWj F 0)) b.faults := by
   unfold VerMeas1Branch.outcome VerMeas1Branch.op VerMeas1Branch.faults
-    CSSProtocol.CatRound.faults CSSProtocol.CatRound.bit
-  rw [← SteaneMagicT.logProj_zL, ← logProj_sgn_smul]
+    StabProtocol.CatRound.faults StabProtocol.CatRound.bit
+  have hs : Matrix.single (fun _ : Fin 1 =>
+        majority (2 * t + 1) (fun i => ∑ j, (toCatRound t (b.rounds i)).m j) + f)
+      (fun _ => majority (2 * t + 1) (fun i => ∑ j, (toCatRound t (b.rounds i)).m j) + f)
+      (1 : ℂ) = logProj (Pauli.toMatrix (Pauli.Z (0 : Fin 1)))
+        (majority (2 * t + 1) (fun i => ∑ j, (toCatRound t (b.rounds i)).m j) + f) := by
+    rw [StabProtocol.logProj_toMatrix_Z]
+    ext x y
+    simp only [Matrix.single, Matrix.of_apply, Matrix.diagonal_apply]
+    by_cases h : x = y
+    · subst h; simp [funext_iff, Fin.forall_fin_one, eq_comm]
+    · simp only [h, ↓reduceIte, funext_iff, Fin.forall_fin_one]
+      split_ifs with hx
+      · exact absurd (funext fun i => by rw [Fin.fin_one_eq_zero i]; exact hx.1.symm.trans hx.2) h
+      · rfl
+  rw [hs, ← logProj_sgn_smul]
   exact F.catRounds_isFTMeas z hMin hd (fun _ => siteHerm_mul_self _ _)
-    (StabProtocol.piKron_mul_encoderMatrix F.toLogicalFrame z hf)
+    (StabProtocol.piKron_mul_encoderMatrix F.toLogicalFrame z 0 hf)
     (fun i => (toCatRound t (b.rounds i)).hγ) (fun i => (b.rounds i).hG)
     (fun i => (b.rounds i).hM) (fun i => (b.rounds i).mm)
     (fun j _ => (b.ecs j).isFTEC F z hMin hd)
@@ -519,7 +533,7 @@ theorem VerMeasBranch.step_mul_enc [NeZero k] {f : Fin k → F2}
     (oA := fun i => (toCatRound t (b.rounds m i)).bit)
     (fun i _ => CliffordCat.round_isCliffRound (fun _ => siteHerm_mul_self _ _)
       (b.rounds m i).mm (toCatRound t (b.rounds m i)).hγ (b.rounds m i).hG (b.rounds m i).hM)
-    (fun j _ => (b.ecs m j).isFTEC F z hMin hd) r hr E hE
+    (fun j _ => (b.ecs m j).isFTEC F z hMin hd) hr hE
   refine ⟨G, hG, ?_⟩
   rw [← logProj_sgn_smul]
   exact hY

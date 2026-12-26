@@ -201,7 +201,7 @@ theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤
   refine ⟨a, b, ha, hb, fun {Out A R} _ _ M n => ?_⟩
   obtain ⟨J, hJ, Dec, hD⟩ := hab M n
   refine ⟨J, hJ, Dec, fun {ψ} hψ => ?_⟩
-  have hσ : IsDensity (vecMulVec ψ (star ψ)) := QIn.isDensity_pure hψ
+  have hσ : IsDensity (vecMulVec ψ (star ψ)) := MTower.isDensity_pure hψ
   obtain ⟨hDec, h⟩ := hD hσ
   refine ⟨hDec, ?_⟩
   intro H _ _ _ r Mh η m hη hm h1 hap hN

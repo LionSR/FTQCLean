@@ -148,7 +148,7 @@ theorem KSpec.CutsSim.trans {s'' : KSpec A'' Out} {s' : KSpec A' Out} {s : KSpec
     rw [List.map_map] at h
     exact h
   · exact (congrArg (IsLocallyBounded · _)
-      (funext fun Ω => sum_filter_comp_eq bad₁ bad₂ Wt Ω)).mpr (h8 E _ (h4 E Wt hW))
+      (funext fun Ω => BitTower.sum_filter_comp_eq bad₁ bad₂ Wt Ω)).mpr (h8 E _ (h4 E Wt hW))
 
 theorem KSpec.CutsSim.mono {s' : KSpec A' Out} {s : KSpec A Out} {ks' ks : List ℕ}
     {ρ' : Fin (s'.n + 2) → ℝ} {ρ ρ₁ : Fin (s.n + 2) → ℝ} (h : s'.CutsSim.{w} ks' ρ' s ks ρ)

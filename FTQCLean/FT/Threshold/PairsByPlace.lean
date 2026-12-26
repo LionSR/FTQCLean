@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MalignantCounts
+import Mathlib.Tactic.Linarith
 
 /-!
 # Malignant sets of locations with different error rates, by places

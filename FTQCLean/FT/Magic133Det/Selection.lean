@@ -179,7 +179,7 @@ theorem exists_resetGate {lam κ : Type} [Fintype lam] [DecidableEq lam] {S : St
   have hBA : Bᴴ * B = Aᴴ * A := by
     ext i j
     simp only [Matrix.mul_apply, conjTranspose_apply, B, A, Matrix.of_apply, cliffordAncState,
-      ← vecState_projector, sum_star_vecState_mul, hgram]
+      bellState, sum_star_vecState_mul, hgram]
   obtain ⟨U, hUB⟩ := exists_unitary_mul_eq_of_conjTranspose_mul_eq B A hBA
   refine ⟨U, U.property, funext fun x => ?_⟩
   have h := congrFun (congrFun hUB x) ()

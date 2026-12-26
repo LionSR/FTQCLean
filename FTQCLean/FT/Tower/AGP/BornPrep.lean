@@ -432,8 +432,8 @@ theorem then_halfS (e : L × Bool) (q : Q) (h : Bool) (T : Set (FQ Q L))
 block is prepared. -/
 theorem then_ecS (e : L × Bool) (q : Q) (T : Set (FQ Q L))
     (hq : ∀ i, ((.inl q, i) : FQ Q L) ∈ T) :
-    Then T (ecS e q) (Keeps (dataW Q)ᶜ T) := by
-  unfold ecS
+    Then T (ecStep e q) (Keeps (dataW Q)ᶜ T) := by
+  unfold ecStep
   refine (then_halfS e q false T hq).append fun T₁ k₁ => ?_
   have k₁' := k₁.mono (slotW_subset _)
   refine (then_halfS e q true T₁ fun i => k₁' _ (by simp [dataW]) (hq i)).imp fun T₂ k₂ => ?_

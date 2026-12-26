@@ -21,7 +21,6 @@ Source: Gottesman, Section 1.1 (states, unitary operators and density matrices).
 
 * `Matrix.mul_conjTranspose_of_mem_unitaryGroup`, `Matrix.conjTranspose_mul_of_mem_unitaryGroup`:
   `U U† = 1` and `U† U = 1`.
-* `Matrix.smul_mem_unitaryGroup`: a phase times a unitary matrix is unitary.
 * `Matrix.mul_vecMulVec_star_mul_conjTranspose`: `M |v⟩⟨v| M† = |M v⟩⟨M v|`.
 * `Matrix.star_dotProduct_self_eq_sum`: `⟨v, v⟩ = ∑ᵢ |vᵢ|²`.
 -/
@@ -45,14 +44,6 @@ theorem mul_conjTranspose_of_mem_unitaryGroup {U : Matrix n n ℂ}
 theorem conjTranspose_mul_of_mem_unitaryGroup {U : Matrix n n ℂ}
     (hU : U ∈ Matrix.unitaryGroup n ℂ) : Uᴴ * U = 1 :=
   Unitary.star_mul_self_of_mem hU
-
-/-- A phase multiple of a unitary matrix is unitary. -/
-theorem smul_mem_unitaryGroup {c : ℂ} (hc : ‖c‖ = 1) {U : Matrix n n ℂ}
-    (hU : U ∈ Matrix.unitaryGroup n ℂ) : c • U ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.mul_conj', hc,
-    mul_conjTranspose_of_mem_unitaryGroup hU]
-  simp
 
 end Unitary
 

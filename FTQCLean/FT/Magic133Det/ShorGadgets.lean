@@ -87,7 +87,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {k : ℕ} {
 
 /-- The product of one error for each of `m` time steps has at most as many errors as the steps
 together. -/
-theorem descProd_mem_siteErrors (b : ℕ → CSSProtocol.ErrBranch ι) (m : ℕ) :
+theorem descProd_mem_siteErrors (b : ℕ → StabProtocol.ErrBranch ι) (m : ℕ) :
     descProd (fun i => (b i).E) m ∈ siteErrors (fun _ : ι => F2) (∑ i ∈ range m, (b i).s) := by
   induction m with
   | zero => exact one_mem_siteErrors 0
@@ -100,7 +100,7 @@ every qubit of the block in every time step. A branch gives, for each step, the 
 faulty wait locations and their number. For `m = 1` it is the storage gadget of the book. -/
 def waitGadget (ι : Type) [Fintype ι] [DecidableEq ι] (m : ℕ) :
     BranchGadget (Matrix (ι → F2) (ι → F2) ℂ) where
-  Branch := ℕ → CSSProtocol.ErrBranch ι
+  Branch := ℕ → StabProtocol.ErrBranch ι
   op b := descProd (fun i => (b i).E) m
   faults b := ∑ i ∈ range m, (b i).s
 
@@ -179,7 +179,7 @@ theorem step_mul_enc [NeZero k] {f : Fin k → F2}
     (oA := fun i => (toCatRound t (b.rounds m i)).bit)
     (fun i _ => CliffordCat.round_isCliffRound (fun _ => siteHerm_mul_self _ _)
       (b.rounds m i).mm (toCatRound t (b.rounds m i)).hγ (b.rounds m i).hG (b.rounds m i).hM)
-    (fun j _ => 𝔈.isFTEC F z hMin hd (b.ecs m j)) r hr E hE
+    (fun j _ => 𝔈.isFTEC F z hMin hd (b.ecs m j)) hr hE
   refine ⟨G, hG, ?_⟩
   rw [← logProj_sgn_smul]
   exact hY

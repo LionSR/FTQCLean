@@ -604,7 +604,7 @@ noncomputable def cpNoisy [Fintype Out] {S : 𝓜} (hS : IsLeafReg A M (Fac.dept
   ideal := A.adaptLaw (embed M.ι sigmaT)
   isProbDist_out x := x.isProbDist_out ((SMagic.jgood_levelW S n).igood isDensity_sigmaT)
     (sum_norm_isoM (SMagic.jgood_levelW S n).inj isDensity_sigmaT)
-  isProbDist_ideal := isProbDist_adaptLaw A (isDensity_embed M.inj isDensity_sigmaT)
+  isProbDist_ideal := MTower.isProbDist_adaptLaw A (isDensity_embed M.inj isDensity_sigmaT)
   out_empty x := cpReal_out_empty hS n x
 
 /-- **Quantum operations at the faulty locations as adversarial local stochastic noise**

@@ -149,7 +149,8 @@ theorem allXOrAllZ_not_independent {p : ℝ} (hp : 0 < p) {i j : Loc} (hij : i �
     intro a k
     have h := sum_type (fun _ : F2 ↦ (1 / 2 : ℝ)) (fun _ : Loc ↦ p) id a {k}
     have h2 : ∑ s : F2 with id s = a, (1 / 2 : ℝ) = 1 / 2 := by
-      rw [sum_filter, F2.sum_univ]
+      rw [sum_filter, show (Finset.univ : Finset F2) = {0, 1} by decide,
+        Finset.sum_pair (by decide)]
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
     rw [prod_singleton, h2] at h
     simpa only [id_eq, singleton_subset_iff] using h

@@ -201,7 +201,8 @@ theorem rotationZ_mul_hadamard_mul_rotationZ (θ φ : ℝ) :
     ext a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        norm_num [Matrix.mul_apply, F2.sum_univ]
+        norm_num [Matrix.mul_apply, show (Finset.univ : Finset F2) = {0, 1} by decide,
+          Finset.sum_pair (by decide : (0 : F2) ≠ 1)]
   have h : BiasedNoise.hadamard * rotation pauliZ θ =
       rotation pauliX θ * BiasedNoise.hadamard := by
     rw [← BiasedNoise.hadamard_mul_pauliZ_mul_hadamard]

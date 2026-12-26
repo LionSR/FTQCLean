@@ -76,7 +76,7 @@ def flipO (β : Bool) (f : Fault) :
 theorem flipO_zero (β mv : Bool) (op : Op Q) : flipO β 0 mv op = id := by
   funext m
   cases op with
-  | meas q => cases β <;> exact bool_add_false _
+  | meas q => cases β <;> cases m <;> rfl
   | wait q => cases mv <;> rfl
   | _ => rfl
 
@@ -274,7 +274,7 @@ theorem isSupportedOn_faultOp (hκ : Function.Injective κ) (β mv : Bool) (op :
     (Pauli.isSupportedOn_toMatrix (⟨_, _, 0⟩ : Pauli B)) fun x hx => ?_) (isSupportedOn_lift _ _)
   have h0 : ∀ q ∉ op.supp, faultX op f q = false ∧ faultZ op f q = false := by
     intro q hq
-    cases op <;> simp_all [faultX, faultZ, Op.supp]
+    cases op <;> simp_all [faultX, faultZ, Op.supp, show (0 : Bool) = false from rfl]
   by_contra hn
   have h1 : ∀ v : Q → Bool, (∀ q ∉ op.supp, v q = false) → ext κ' (toF v) x = 0 := by
     intro v hv

@@ -384,7 +384,8 @@ theorem isStateHat_stateStab_bellState (S : StabCode ι) :
   obtain ⟨χ, hχ, hχ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
   have h0 : S.projector = 0 := by
     refine vecState_injective ?_
-    rw [vecState_projector, ← cliffordAncState_one, h]
+    change bellState S = vecState 0
+    rw [← cliffordAncState_one, h]
     funext u
     rfl
   apply hχ0

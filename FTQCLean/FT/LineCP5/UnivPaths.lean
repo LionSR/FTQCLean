@@ -186,7 +186,7 @@ theorem isLocallyBounded_sum_cbadU (m : ℕ) :
     congr 1
     refine sum_congr rfl fun Ω _ => ?_
     simp only [NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-    exact QCoh.sum_filter_comp_eq _ (cbadU A e₀ h0 m) Wt Ω
+    exact BitTower.sum_filter_comp_eq _ (cbadU A e₀ h0 m) Wt Ω
 
 /-- **Lemma 15.7 for the universal line tower, concatenated** (eqs. (15.97)-(15.102)): if the
 fault-path operators of the level `m` are locally bounded with the amplitude `q ≤ 10⁻⁶⁰`, the

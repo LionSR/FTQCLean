@@ -844,11 +844,11 @@ theorem pushW_succ (C : STower.Circuit Out) (τ : C.L → ℕ) (m : ℕ)
             (sftTime (towerW C τ m).fixC (timeW C τ m)))) (AddMonoidHom.id E) Wt)) := by
   funext Ω
   simp only [pushW, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  refine (sum_filter_comp_eq (fun Φ : Finset (towerW C τ (m + 1)).L =>
+  refine (BitTower.sum_filter_comp_eq (fun Φ : Finset (towerW C τ (m + 1)).L =>
     badX (towerW C τ m).fixC.nodup (Φ.image (wattr (sft (towerW C τ m).fixC).prog
       (sftTime (towerW C τ m).fixC (timeW C τ m))))) (cbadW C τ m) Wt Ω).trans ?_
   refine sum_congr rfl fun Ψ _ => ?_
-  exact sum_filter_comp_eq _ (badX (towerW C τ m).fixC.nodup) Wt Ψ
+  exact BitTower.sum_filter_comp_eq _ (badX (towerW C τ m).fixC.nodup) Wt Ψ
 
 /-- **Lemma 15.7 for the amplitudes at every level of the tower with its waiting steps,
 concatenated**: if the fault-path operators of the level `m` are locally bounded with the uniform

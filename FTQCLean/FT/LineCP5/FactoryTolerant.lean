@@ -410,7 +410,7 @@ theorem isTolerant_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (fac
     refine fun S => le_trans (le_of_eq ?_) (h S)
     congr 1
     exact sum_congr rfl fun Ω' _ =>
-      QCoh.sum_filter_comp_eq (liftPath g r e) (sumBad r (wordF g)) W Ω'
+      BitTower.sum_filter_comp_eq (liftPath g r e) (sumBad r (wordF g)) W Ω'
   have hsem : ∀ Ω, sumBad r (wordF g) (liftPath g r e Ω) = ∅ →
       ∀ G : (lineU g r e).C.L → Fault, (∀ l, l ∉ Ω → G l = 0) →
         ∀ x, (lineU g r e).bornLaw x = 0 → (lineU g r e).faultLaw G x = 0 := by

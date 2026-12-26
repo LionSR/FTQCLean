@@ -49,7 +49,7 @@ theorem bellState_bot : bellState (⊥ : StabCode lam) = vecState 1 := by
     refine PauliFrame.matrix_eq_of_forall_mulVec fun v => ?_
     rw [StabCode.projector_eq_projMatrix, Matrix.one_mulVec]
     exact Submodule.projMatrix_mulVec_of_mem _ (by rw [StabCode.codeSpace_bot]; trivial)
-  rw [← vecState_projector, h]
+  rw [bellState, h]
 
 /-- The gate `T` on the qubit `j` of the second block maps the vectorized identity to the
 vectorized gate `T_j`. -/
@@ -148,7 +148,7 @@ structure MagicBranch (𝔈 : ECFamily t) (B : TwoBlockFrame F) (hd : S.DistGE (
   /-- The branch of the preparation of Lemma 13.5. -/
   prep : StateBranch 𝔈 (bellMagic j) B.F₂ B.z₂ B.hMin₂ (distGE_blockPower hd 2)
   /-- The error of the layer of Pauli gates. -/
-  err : CSSProtocol.ErrBranch (Fin 2 × ι)
+  err : StabProtocol.ErrBranch (Fin 2 × ι)
 
 namespace MagicBranch
 

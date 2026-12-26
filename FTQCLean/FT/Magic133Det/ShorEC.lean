@@ -92,7 +92,7 @@ theorem verShorStateCircuit_pauliBranch_update (ρ : ℕ → ℕ → Q → F2)
       (fullLayer (shorGen S j).toSymp (shorCtrl S j)) (CatCircuit.full (shorGen S j).toSymp).pos
       (vecPrep (Function.update (γ i₀) j₀ c j)) (ρ i₀ j))
       (fun j hj c c' => by simp only [Function.update_of_ne hj])
-      (fun N' => ⟨(stepBil (ρ i₀ j₀)).flip ((mlSumElim seqBilQ
+      (fun N' => ⟨(gadgetBil (Equiv.refl _) (contractX (ρ i₀ j₀))).flip ((mlSumElim seqBilQ
         (layerQ (fullLayer (shorGen S j₀).toSymp (shorCtrl S j₀)).mat)
         (layerQ 1)) fun l => N' (Sum.inr l)), fun c => by simp only [Function.update_self]; rfl⟩)
       hj N

@@ -3566,7 +3566,6 @@ import FTQCLean.FT.Postselection.CheckCoherentPhys
 import FTQCLean.FT.Postselection.CheckCoherentUnitary
 import FTQCLean.FT.Postselection.CheckCoherentAccepted
 import FTQCLean.Binary.ExtendZero
-import FTQCLean.Binary.Vector
 import FTQCLean.Classical.TraceOrthogonality
 import FTQCLean.Clifford.CliffordEncodedCodes
 import FTQCLean.Clifford.EncodingLowerBound

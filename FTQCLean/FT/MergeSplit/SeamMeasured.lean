@@ -211,7 +211,7 @@ theorem window_rate_le (hab : a ≠ b) (hk1 : 1 ≤ k) (hk2 : k + 2 ≤ m) (ht :
 /-! ### Failure probabilities -/
 
 /-- Every link has one of the twelve directions. -/
-theorem sub_mem_directions_of_link {n : ℕ} {q : Qubit m T} {u v : ℤ × ℤ × ℤ}
+theorem seam_sub_mem_directions_of_link {n : ℕ} {q : Qubit m T} {u v : ℤ × ℤ × ℤ}
     (h : link a n q = some s(u, v)) : v - u ∈ directions a := by
   have key : ∀ x y : ℤ × ℤ × ℤ, y - x ∈ directions a → s(x, y) = s(u, v) →
       v - u ∈ directions a := by
@@ -242,7 +242,7 @@ theorem sub_mem_directions_of_link {n : ℕ} {q : Qubit m T} {u v : ℤ × ℤ �
 theorem sub_mem_directions_of_seamLab {μ : (seamCircuit b m T k t₁ t₂).Mech} {u v : ℤ × ℤ × ℤ}
     (h : seamLab b m T k t₁ t₂ a μ = some s(u, v)) : v - u ∈ directions a := by
   obtain ⟨w, -, h⟩ := Option.bind_eq_some_iff.1 h
-  exact sub_mem_directions_of_link h
+  exact seam_sub_mem_directions_of_link h
 
 /-- The boundary vertices on which the observable `j` is read. -/
 def windowVertices (m T t₁ k : ℕ) (j : Fin 3) : Finset (ℤ × ℤ × ℤ) :=

@@ -189,7 +189,7 @@ theorem isLocallyBounded_lineLevel (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : 
   congr 1
   refine sum_congr rfl fun Ω _ => ?_
   simp only [NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  exact QCoh.sum_filter_comp_eq (fun Φ => Φ.biUnion (lineRefinement C e hNN).parents)
+  exact BitTower.sum_filter_comp_eq (fun Φ => Φ.biUnion (lineRefinement C e hNN).parents)
     ((wir C.nodup).bad 2) W Ω
 
 end Level
@@ -260,7 +260,7 @@ theorem isLocallyBounded_pushLine (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog
     congr 1
     refine sum_congr rfl fun Ω _ => ?_
     simp only [pushLine, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-    exact QCoh.sum_filter_comp_eq _ (cbadLine X h0 m) Wt Ω
+    exact BitTower.sum_filter_comp_eq _ (cbadLine X h0 m) Wt Ω
 
 /-- **The bad part of the line tower under coherent noise** (eqs. (15.97)-(15.102)): the sum of
 the fault-path operators of the level `m` over the fault paths with a nonempty level-`0` fault

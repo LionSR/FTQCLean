@@ -338,7 +338,7 @@ theorem isLocallyBounded_jbad_fillW {Out : Type} {A : FCircuit Out} {R : Type} [
       ∑ Φ with jbad lv (Φ.image (wattr lv.next.B.prog τ)) = Ω, Wt Φ) =
       fun Ω => ∑ Ψ with jbad lv Ψ = Ω, ∑ Φ with Φ.image (wattr lv.next.B.prog τ) = Ψ, Wt Φ :=
     funext fun Ω =>
-      sum_filter_comp_eq (fun Φ => Φ.image (wattr lv.next.B.prog τ)) (jbad lv) Wt Ω
+      BitTower.sum_filter_comp_eq (fun Φ => Φ.image (wattr lv.next.B.prog τ)) (jbad lv) Wt Ω
   rw [he]
   exact h2.mono_rate (rate2_nonneg _ (mul_nonneg cohS_pos.le (sq_nonneg _)) hω0)
     (rate2_le_rate2 _ hcc hωω)
@@ -460,7 +460,7 @@ theorem isLocallyBounded_jpushW_rateA {Out : Type} {A : FCircuit Out} {R : Type}
     have he : jpushW M (n + 1) Wt = jpushW M n
         (fun Ω => ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ) := by
       funext Ω
-      exact sum_filter_comp_eq (jbadW (jlevelW M n) (jtimeW M n)) (jbadToW M n) Wt Ω
+      exact BitTower.sum_filter_comp_eq (jbadW (jlevelW M n) (jtimeW M n)) (jbadToW M n) Wt Ω
     rw [he]
     rw [hX] at h
     have hY : 0 ≤ 4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ (n + 1) := by

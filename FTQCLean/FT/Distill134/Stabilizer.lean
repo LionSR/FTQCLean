@@ -285,7 +285,7 @@ structure Branch (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
   /-- Step 3: the preparations of the logical `|0⟩`. -/
   zero : Q15 → ShorZeroBranch F z t
   /-- Step 3: the Hadamards. -/
-  hadP : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t
+  hadP : Q15 → ShorCliffBranch F z (StabProtocol.hadC 0) t
   /-- Step 3: the encoding network. -/
   netP : NetBranch (ι := ι) F₁₅ z₁₅ ClP t
   /-- Step 2: error correction of the magic states. -/
@@ -303,7 +303,7 @@ structure Branch (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
   /-- Steps 6–7: the unencoding network. -/
   netD : NetBranch (ι := ι) F₁₅ z₁₅ ClD t
   /-- Step 6: the Hadamards. -/
-  hadD : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t
+  hadD : Q15 → ShorCliffBranch F z (StabProtocol.hadC 0) t
   /-- Step 6: the measurements. -/
   measD : Q15 → StabProtocol.MeasBranch S
   /-- Step 6: the kept rows of the residuals of the measurements. -/
@@ -314,7 +314,7 @@ variable {F z} {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) κ₂}
   {F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) κ₁₅}
   {z₁₅ : F₁₅.toLogicalFrame.ZeroState} {ClP ClD : _root_.Clifford (Fin 15 × Fin 1)}
   (hP : onBlocks ClP = permMat Amat L1) (hD : onBlocks ClD = permMat Dmat L1)
-  {f : F2} (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F))
+  {f : F2} (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zWj F 0))
   [Finite κ₂] (hMin₂ : F₂.IsMinWeight)
   (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2))
   [Finite κ₁₅] (hMin₁₅ : F₁₅.IsMinWeight)
@@ -324,20 +324,20 @@ variable {F z} {F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) κ₂}
 nothing after the outcome `1`. -/
 noncomputable def Branch.corrOp (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2) (j : Q15) :
     Matrix (ι → F2) (ι → F2) ℂ :=
-  if (b.meas j).outcome t f = 0 then (b.sdg j).2.op else 1
+  if (b.meas j).outcome t + f = 0 then (b.sdg j).2.op else 1
 
 /-- The faults of the correction of slot `j`. -/
 noncomputable def Branch.corrFaults (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2)
     (j : Q15) : ℕ :=
-  if (b.meas j).outcome t f = 0 then (b.sdg j).2.Φ.card else 0
+  if (b.meas j).outcome t + f = 0 then (b.sdg j).2.Φ.card else 0
 
 omit [Finite κ₂] [Finite κ₁₅] in
 /-- The correction of a slot is a fault-tolerant gadget of the phase correction. -/
 theorem Branch.isFT_corr (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (f : F2) (j : Q15) :
-    (F.toIdealDecoder z hMin hd).IsFTGate (phL (corrS ((b.meas j).outcome t f) ^ 3))
+    (F.toIdealDecoder z hMin hd).IsFTGate (phL (corrS ((b.meas j).outcome t + f) ^ 3))
       (b.corrOp f j) (b.corrFaults f j) := by
   unfold Branch.corrOp Branch.corrFaults
-  rcases F2.eq_zero_or_eq_one ((b.meas j).outcome t f) with h | h
+  rcases F2.eq_zero_or_eq_one ((b.meas j).outcome t + f) with h | h
   · simp only [h, ↓reduceIte, corrS]
     exact ShorCliffBranch.isFTGate F z hMin hd (b.sdg j)
   · simp only [h, one_ne_zero, ↓reduceIte, corrS, one_pow, phL_one]
@@ -347,10 +347,22 @@ include hf in
 /-- The measurement of the logical `Z` as a measurement of a basis projector. -/
 theorem measBranch_isFTMeas (m : StabProtocol.MeasBranch S) :
     (F.toIdealDecoder z hMin hd).IsFTMeas
-      (Matrix.single (fun _ => m.outcome t f) (fun _ => m.outcome t f) 1)
-      (m.op t (StabProtocol.zW F)) (m.faults t) := by
-  rw [← logProj_zL]
-  exact m.isFTMeas F z hMin hd hf
+      (Matrix.single (fun _ => m.outcome t + f) (fun _ => m.outcome t + f) 1)
+      (m.op t (StabProtocol.zWj F 0)) (m.faults t) := by
+  have hs : Matrix.single (fun _ : Fin 1 => m.outcome t + f) (fun _ => m.outcome t + f) (1 : ℂ) =
+      logProj (Pauli.toMatrix (Pauli.Z (0 : Fin 1))) (m.outcome t + f) := by
+    rw [StabProtocol.logProj_toMatrix_Z]
+    ext x y
+    simp only [Matrix.single, Matrix.of_apply, Matrix.diagonal_apply]
+    by_cases h : x = y
+    · subst h; simp [funext_iff, Fin.forall_fin_one, eq_comm]
+    · simp only [h, ↓reduceIte, funext_iff, Fin.forall_fin_one]
+      split_ifs with hx
+      · exact absurd (funext fun i => by rw [Fin.fin_one_eq_zero i]; exact hx.1.symm.trans hx.2) h
+      · rfl
+  rw [hs, ← StabProtocol.logProj_sgn_smul]
+  exact m.isFTMeas F z hMin hd (fun _ => StabProtocol.siteHerm_mul_self _ _)
+    (StabProtocol.piKron_mul_encoderMatrix F.toLogicalFrame z 0 hf)
 
 /-- The teleportation slot `j` of a branch. -/
 noncomputable def Branch.slot (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (j : Q15) :
@@ -361,19 +373,19 @@ noncomputable def Branch.slot (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD 
   isFT_gate := by
     rw [← crossCNOTBlocks_eq_blkCX]
     exact ShorCXBranch.isFTBlockGate F z hMin hd F₂ z₂ hMin₂ hF₂ (b.cx j)
-  l := fun _ => (b.meas j).outcome t f
-  meas := (b.meas j).op t (StabProtocol.zW F)
+  l := fun _ => (b.meas j).outcome t + f
+  meas := (b.meas j).op t (StabProtocol.zWj F 0)
   sM := (b.meas j).faults t
   isFT_meas := measBranch_isFTMeas hMin hd hf (b.meas j)
   ρ := b.ρ j
-  Uc := phL (corrS ((b.meas j).outcome t f) ^ 3)
+  Uc := phL (corrS ((b.meas j).outcome t + f) ^ 3)
   corr := b.corrOp f j
   sC := b.corrFaults f j
   isFT_corr := b.isFT_corr hMin hd f j
 
 /-- A Hadamard branch on the blocks of a set, nothing elsewhere. -/
-theorem hBranch_isFTGate (A : Finset Q15) (h : Q15 → ShorCliffBranch F z CSSProtocol.hadCliff t)
-    (a : Q15) :
+theorem hBranch_isFTGate (A : Finset Q15)
+    (h : Q15 → ShorCliffBranch F z (StabProtocol.hadC 0) t) (a : Q15) :
     (F.toIdealDecoder z hMin hd).IsFTGate (if a ∈ A then hL else 1)
       (if a ∈ A then (h a).2.op else 1) (if a ∈ A then (h a).2.Φ.card else 0) := by
   split_ifs
@@ -405,8 +417,8 @@ noncomputable def Branch.decode (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP Cl
   had := fun a => if a ∈ hSet then (b.hadD a).2.op else 1
   sHad := fun a => if a ∈ hSet then (b.hadD a).2.Φ.card else 0
   isFT_had := hBranch_isFTGate hMin hd hSet b.hadD
-  out := fun a _ => (b.measD a).outcome t f
-  meas := fun a => (b.measD a).op t (StabProtocol.zW F)
+  out := fun a _ => (b.measD a).outcome t + f
+  meas := fun a => (b.measD a).op t (StabProtocol.zWj F 0)
   sMeas := fun a => (b.measD a).faults t
   isFT_meas := fun a _ => measBranch_isFTMeas hMin hd hf (b.measD a)
   ρ := b.ρD
@@ -419,7 +431,7 @@ noncomputable def Branch.toRound (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP C
   sEC := fun j => (b.ec j).2.Φ.card
   isFT_ec := fun j => ShorKnillBranch.isFTEC F z hMin hd (b.ec j)
   slot := b.slot hMin hd hf hMin₂ hF₂
-  b := fun j => (b.meas j).outcome t f
+  b := fun j => (b.meas j).outcome t + f
   slot_logical := fun _ => rfl
   dec := b.decode hMin hd hD hf hMin₁₅ hF₁₅
 
@@ -433,7 +445,7 @@ theorem Branch.isFTPrep (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (Ψ
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin hd).blockDec Q15).op k *ᵥ
       (Matrix.piKron (fun j => (b.ec j).2.op) *ᵥ Ψin) ∈ perfectOff magicL E)
-    (hacc : ∀ a ∈ hSet, (b.measD a).outcome t f = 0)
+    (hacc : ∀ a ∈ hSet, (b.measD a).outcome t + f = 0)
     (htot : (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults ≤ t) :
     (F.toIdealDecoder z hMin hd).IsFTPrep magicL
       ((b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).op *ᵥ Ψin)
@@ -448,7 +460,7 @@ without faults, so `Branch.isFTPrep` is not vacuous. -/
 theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) :
     ∃ (F : S.Frame (Fin 1) (Fin S.rank)) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
-      (f : F2) (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F))
+      (f : F2) (hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zWj F 0))
       (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) (Fin (S.blockPower (Fin 2)).rank))
       (z₂ : F₂.toLogicalFrame.ZeroState) (hMin₂ : F₂.IsMinWeight)
       (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2))
@@ -458,9 +470,9 @@ theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
       (ClP ClD : _root_.Clifford (Fin 15 × Fin 1)) (hP : onBlocks ClP = permMat Amat L1)
       (hD : onBlocks ClD = permMat Dmat L1) (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t),
         (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults = 0 := by
-  obtain ⟨F, hMin⟩ := StabProtocol.exists_frame_fin1 S hk
+  obtain ⟨F, hMin⟩ := StabProtocol.exists_frame_fin S hk
   obtain ⟨z⟩ := StabCode.LogicalFrame.nonempty_zeroState F.toLogicalFrame
-  obtain ⟨f, hf⟩ := StabProtocol.exists_zbar_eq F
+  obtain ⟨f', hf'⟩ := StabProtocol.exists_zbar_eq F
   obtain ⟨F₂, hF₂, hMin₂⟩ := StabCode.Frame.exists_blockPower_frame F.toLogicalFrame (Fin 2)
   obtain ⟨z₂⟩ := StabCode.LogicalFrame.nonempty_zeroState F₂.toLogicalFrame
   obtain ⟨F₁₅, hF₁₅, hMin₁₅⟩ := StabCode.Frame.exists_blockPower_frame F.toLogicalFrame (Fin 15)
@@ -473,7 +485,7 @@ theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
   let zb : ShorZeroBranch F z t := ⟨(0, 0), ⟨∅, fun _ => 1,
     ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
-  let hb : ShorCliffBranch F z CSSProtocol.hadCliff t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+  let hb : ShorCliffBranch F z (StabProtocol.hadC 0) t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
     ⟨fun l hl => absurd hl (Finset.notMem_empty l),
       fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
   let sb : ShorCliffBranch F z CSS.sdgCliff t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
@@ -494,10 +506,11 @@ theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
   let b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t := ⟨fun _ => zb, fun _ => hb, nb ClP,
     fun _ => kb, fun _ => cb, fun _ => mb, fun _ => 0, fun _ => sb, fun _ => kb, nb ClD,
     fun _ => hb, fun _ => mb, fun _ => 0⟩
-  refine ⟨F, z, hMin, f, hf, F₂, z₂, hMin₂, hF₂, F₁₅, z₁₅, hMin₁₅, hF₁₅, ClP, ClD, hP, hD, b, ?_⟩
+  refine ⟨F, z, hMin, f' 0, hf' 0, F₂, z₂, hMin₂, hF₂, F₁₅, z₁₅, hMin₁₅, hF₁₅, ClP, ClD, hP, hD,
+    b, ?_⟩
   simp [Round.totalFaults, Branch.toRound, Branch.plusPrep, Branch.decode, Branch.slot,
     PlusPrep.faults, Decode.faults, QCode.IdealDecoder.TeleSlot.faults, Branch.corrFaults, b,
-    zb, kb, hb, sb, cb, nb, mb, eb, StabProtocol.MeasBranch.faults, CSSProtocol.CatRound.faults]
+    zb, kb, hb, sb, cb, nb, mb, eb, StabProtocol.MeasBranch.faults, StabProtocol.CatRound.faults]
 
 end Stab
 

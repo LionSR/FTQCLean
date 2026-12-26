@@ -132,7 +132,7 @@ theorem posterior_eq_rbimPartition_ratio (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) 
   CosetDecoding.posterior_eq_ratio boundary_eq_iff (fun _ hn => existsUnique_loops hL base hn)
     (loops_add_mem hL base) (rbim_const_pos hp0 hp1).ne' (cosetProb_eq_rbimPartition hL hp0 hp1) E w
 
-theorem rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
+theorem gauge_rbimPartition_pos (β : ℝ) (e : Edge L → F2) : 0 < rbimPartition β e :=
   sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
 
 /-- **The probability of success of maximum-likelihood decoding is a disorder average.** It is the
@@ -147,7 +147,7 @@ theorem succProb_eq_sum_rbimPartition (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp
         ∑ w, rbimPartition (nishimoriBeta p) (E + loops base w)) :=
   CosetDecoding.succProb_eq_sum_of_isMaxLikelihood boundary_eq_iff
     (fun _ hn => existsUnique_loops hL base hn) (loops_add_mem hL base) (rbim_const_pos hp0 hp1)
-    (cosetProb_eq_rbimPartition hL hp0 hp1) (rbimPartition_pos _) hQ
+    (cosetProb_eq_rbimPartition hL hp0 hp1) (gauge_rbimPartition_pos _) hQ
 
 /-! ### Differences in time -/
 

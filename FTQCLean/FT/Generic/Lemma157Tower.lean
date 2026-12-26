@@ -92,7 +92,7 @@ theorem isLocallyBounded_bad (t : ℕ) {E : Type*} [NormedAddCommGroup E] [Norme
         (levelWeight (fun Φ : Finset _ => Φ.image (K.ce C)) (AddMonoidHom.id E) Wt) := by
     funext Ω
     simp only [levelWeight, AddMonoidHom.id_apply]
-    rw [← sum_filter_comp_eq]
+    rw [← BitTower.sum_filter_comp_eq]
     refine sum_congr (filter_congr fun F' _ => ?_) fun _ _ => rfl
     rw [← map_eq_image]
     rfl
@@ -208,7 +208,7 @@ theorem isLocallyBounded_badTow (K : Kit A A W Sc Rb) {t : ℕ} (ht : 1 ≤ t) (
     have e : (fun Ω => ∑ Φ with K.badTow t s (k + 1) Φ = Ω, Wt Φ) = fun Ω =>
         ∑ Ψ with K.badTow t s k Ψ = Ω,
           ∑ F' with (K.level (K.lev s k).circ).bad t F' = Ψ, Wt F' :=
-      funext fun Ω => sum_filter_comp_eq _ (K.badTow t s k) Wt Ω
+      funext fun Ω => BitTower.sum_filter_comp_eq _ (K.badTow t s k) Wt Ω
     rw [e]
     exact h2
 

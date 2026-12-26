@@ -167,7 +167,8 @@ theorem isLocallyBounded_badSeq [DecidableEq Out] {E : Type*} [NormedAddCommGrou
     have h1 := isLocallyBounded_badSeq hp L ((K L).ftSpec s) (fun m hm => hs m (by omega)) Wt hW
     have h2 := isLocallyBounded_bad (K L) s.circ t (seqRate_nonneg K t hp L) (hs L (by omega)) h1
     exact (congrArg (IsLocallyBounded · _) (funext fun Ω =>
-      sum_filter_comp_eq (badSeq K t L ((K L).ftSpec s)) (((K L).level s.circ).bad t) Wt Ω)).mpr h2
+      BitTower.sum_filter_comp_eq (badSeq K t L ((K L).ftSpec s))
+        (((K L).level s.circ).bad t) Wt Ω)).mpr h2
 
 variable {K t}
 

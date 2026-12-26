@@ -185,7 +185,7 @@ theorem isLocallyBounded_badSeqF (hF : ∀ m, (K m).FragLocal (fr (m + 1)) (fr m
     have h2 := isLocallyBounded_badF (C := s.circ) (hF L) ht (fragTruncSeq_nonneg K t hp L)
       (hs L (by omega)).1 (hs L (by omega)).2 h1
     exact (congrArg (IsLocallyBounded · _) (funext fun Ω =>
-      sum_filter_comp_eq (badSeqF K fr t L ((K L).ftSpec s))
+      BitTower.sum_filter_comp_eq (badSeqF K fr t L ((K L).ftSpec s))
         ((K L).badF s.circ (fr (L + 1)) t) Wt Ω)).mpr h2
 
 /-! ### The rates below the threshold -/

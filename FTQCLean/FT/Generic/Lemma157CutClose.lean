@@ -137,8 +137,8 @@ theorem KSpec.CutSim.trans {s'' : KSpec A'' Out} {s' : KSpec A' Out} {s : KSpec 
   refine ⟨fun Φ => bad₂ (bad₁ Φ), Lg₁ ∘ₗ Lg₂, J₂ × J₁, inferInstance, compDec D₁ D₂,
     (congrArg Lg₁ h5).trans h1, fun U hU => h2 _ (h6 U hU), fun U => (h3 (Lg₂ U)).comp (h7 U),
     fun E _ _ Wt hW => ?_⟩
-  exact (congrArg (IsLocallyBounded · _) (funext fun Ω => sum_filter_comp_eq bad₁ bad₂ Wt Ω)).mpr
-    (h8 E _ (h4 E Wt hW))
+  exact (congrArg (IsLocallyBounded · _) (funext fun Ω =>
+    BitTower.sum_filter_comp_eq bad₁ bad₂ Wt Ω)).mpr (h8 E _ (h4 E Wt hW))
 
 variable [Fintype Out] [DecidableEq Out]
 

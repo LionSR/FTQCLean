@@ -91,7 +91,7 @@ definition; each tower builds its own (Steane, Bacon–Shor, `stabKit`).
 | addressed histories `Gate X`, `Step X`, `Slot`, clocks (written for ABO) | `Circuit/AddressedFaultSupport.lean:21`, `AddressedFaultHistory.lean:20`, … | flat ABO on main / ours / astra |
 | other one-off `Circuit`s | `FT/Assumptions/FrameRefinement.lean:246`, `FT/Threshold/PostSelectDag.lean` (ours), `SteaneScheduledEC.lean:92`, `BaconShorCircuits.lean:605` | local |
 | **ours, new**: `Kit.Alphabet`, `Kit.Prog`, `Kit.ACircuit` | ours `FT/Generic/KitBase.lean:203,233` | 67 downstream modules |
-| **ours, new**: `WLoc`, `WSpec`, `WGad`, `MLoc`, `MRun`, `CTSpec`; `TSpec`, `LSpec`, `MCircuit`, `LCircuit`, `ACircuit` (`FT/Universal`); `FCirc`; `UnitaryModel.Circuit`; `ParallelSched`, `PlanarCode.Gate`; `PulseOp` | ours `FT/MFUniversal`, `FT/MFGeneral`, `FT/Universal`, `FT/LineCP5`, `FT/FowlerCircuit/LayeredCircuit.lean:50`, `FT/NeutralAtoms` | ours only |
+| **ours, new**: `WLoc`, `WSpec`, `WGad`, `MLoc`, `MRun`, `CTSpec`; `TSpec`, `LSpec`†, `MCircuit`, `LCircuit`, `ACircuit` (`FT/Universal`); `FCirc`; `UnitaryModel.Circuit`; `ParallelSched`†, `PlanarCode.Gate`; `PulseOp` | ours `FT/MFUniversal`, `FT/MFGeneral`, `FT/Universal`, `FT/LineCP5`, `FT/FowlerCircuit/LayeredCircuit.lean:50`, `FT/NeutralAtoms` | ours only |
 | **ABO, new**: `Alphabet Q`, `Net G J A B` (`gate`, `thenDo`, `both`, `wires`), `Hardware`, `Program`, `Layout`, `Book` | beautiful-noether `Network/Circuit/Substitution.lean:612,619,628,808`, `Network/Induction/RegisterPrograms.lean` | ~230 ABO files |
 | **serene, new**: `TimedOp`, `TimedCircuit` (steps with idles; `flat : FlatCircuit`) | serene `Circuit/Timed.lean` (393 lines) | serene Fowler files |
 | **surface, new**: `Instrument n m`, `Act`, `Gadget`, `Program`, `Circuit` | astra `FT/SurfaceRegisterInstrument.lean`, `SurfaceRegisterGadget.lean`, `SurfaceParallelAdaptive.lean`, `SurfaceCliffordTThreshold.lean` | astra `FT/Surface*` (929 files) |
@@ -130,7 +130,7 @@ bridge lemma anywhere. 360 modules (167,000 lines) of ours sit downstream of the
 | CP fault paths: `Realization`, `LocalRealization`, `AnyLocalRealization` — once each for `StripCircuit`, `ChCircuit`, `CMCircuit`, plus `ViewRealization`; `MBSim.Realization`, `StripSim.Realization` | `FT/ExRec/HilbertLevelReduction.lean:340,730`, `HilbertLocalNoise.lean:191,209`, `HilbertChannelCircuit.lean:358,466,472`, `HilbertClassicalMemory.lean:467,663,669`, `HilbertMemoryViewNoise.lean:97,183,189`, `HilbertMultiBlock.lean:338` | 18 structures on main |
 | ours add: `CohRealization`, `CohLocalRealization`, `AnyCohRealization`, `EnvRealization`, `AnyEnvRealization`, `JointRealization`, `MFReal`, `CPReal`, `GadReal…` | ours `FT/MFUniversal/WireCoherent.lean`, `FT/ExRec/Shared146Base.lean`, `FT/Universal/JointInput.lean`, `FT/MeasurementFree/CPModel.lean`, `ClassicalCPTower.lean` | 27 structures on ours |
 | coherent / Hamiltonian on main: `CoherentNoise D H`, `AKPNoise`, `DDNoise` (bit circuits); `QNoise D H q`, `QAKPNoise`, `QDDNoise` (`STower`); `FFNoise lv H`; `NonMarkovianModel.Model Q B` (`HS`, `HB`, `HT`) | `FT/Tower/Coherent.lean:940`, `CoherentAKP.lean:645`, `DecoupledWaits.lean:521`, `CoherentClifford.lean:225`, `CoherentCliffordAKP.lean:601`, `CoherentCliffordDD.lean:461`, `CoherentFeedForward.lean:326`, `FT/Assumptions/NonMarkovianModel.lean:122` | 9 structures on main |
-| ours add: `QHam.HamModel D H r`, `HamModelReg`, `FFHamModel`, `FFHamModelReg`, `SpanHam`, `BathMixture`; `Kit.HamModel`; `UNoise` (twice), `DiamNoise`, `KNoise`, `UDiamNoise`, `UKNoise`, `ChanNoise` | ours `FT/Hamiltonian/Model.lean:58`, `RegAllModel.lean`, `MagicModel.lean`, `RegAllFFModel.lean`, `General157Model.lean`, `MixedBath.lean`, `FT/Generic/KitHamiltonianModel.lean:227`, `FT/Coherent/UnitaryNoise.lean`, `FT/LineCP5/*`, `FT/Tower/CoherentChannelNoise.lean` | 24 structures on ours |
+| ours add: `QHam.HamModel D H r`, `HamModelReg`†, `FFHamModel`†, `FFHamModelReg`†, `SpanHam`†, `BathMixture`; `Kit.HamModel`; `UNoise` (twice), `DiamNoise`, `KNoise`, `UDiamNoise`, `UKNoise`, `ChanNoise` | ours `FT/Hamiltonian/Model.lean:58`, `RegAllModel.lean`, `MagicModel.lean`, `RegAllFFModel.lean`, `General157Model.lean`, `MixedBath.lean`, `FT/Generic/KitHamiltonianModel.lean:227`, `FT/Coherent/UnitaryNoise.lean`, `FT/LineCP5/*`, `FT/Tower/CoherentChannelNoise.lean` | 24 structures on ours |
 | ABO: `Hardware G J` (a TP replacement per location), `Net.path h` (span of operators with the marked locations free), `PostGate`/joint noise, `Replay` | beautiful-noether `Substitution.lean:628,650`, `Network/Response/JointNoise.lean`, `Threshold/Replay/ReplayedNoise.lean` | ABO |
 | serene: timed depolarizing noise, push-forward of laws | serene `FT/Noise/TimedDepolarizing.lean`, `Pushforward.lean`, `EventProb.lean` | serene Fowler |
 | ours: `OpRates` (per-operation rates) | ours `FT/FowlerCircuit/OperationNoise.lean` | ours Fowler |
@@ -168,7 +168,7 @@ syndromes) is a different notion from the ideal decoder (a quantum map used in p
 | Hilbert: `IsBenign`, `IsMalignant`, `HilbertMB.Malignant`, `GoodData`, `GoodDataCh`, `GoodLoc` | `FT/ExRec/HilbertCorrect.lean:1064,1071`, `HilbertBenign.lean:158`, `HilbertPerBlock.lean:167`, `HilbertChannelLevel.lean:199`, `HilbertMemorySim.lean:231` |
 | the interface: `LevelReduction.bad`, `.malignant`, `.exists_disjoint_witness` | `FT/Threshold/LevelReduction.lean:72` |
 | one-off: `PhaseCodeThreshold.ExRec`, `exRecBad`, `MalignantCounts` | `FT/Assumptions/PhaseCodeThreshold.lean:650`, `FT/ThresholdTheorem.lean:213`, `FT/MalignantCounts.lean` |
-| ours: AGP `Spec`, `Cert`, `Pic`, `Step`; `PostSelect.ExRec`; `CohGoodData`, `LevelWitnessMal` | ours `FT/Threshold/AGP/OneBlock.lean`, `OneBlockReduction.lean`, `FT/Threshold/PostSelectExRec.lean`, `FT/MFUniversal/TwoSim.lean`, `FT/ExRec/HilbertMalTower.lean` |
+| ours: AGP `Spec`, `Cert`, `Pic`, `Step`; `PostSelect.ExRec`; `CohGoodData`, `LevelWitnessMal`† | ours `FT/Threshold/AGP/OneBlock.lean`, `OneBlockReduction.lean`, `FT/Threshold/PostSelectExRec.lean`, `FT/MFUniversal/TwoSim.lean`, `FT/ExRec/HilbertMalTower.lean` |
 | ABO: bad rectangles, `Book.LocalRule`, `Schedule`, `Procedure`, `Repair` | beautiful-noether `Foundation/BadRectangles.lean`, `Substitution.lean:817`, `Network/Induction/Threshold.lean` |
 
 All of main's and ours' variants deliver the three fields of `LevelReduction`. ABO's does not: its
@@ -187,9 +187,9 @@ shared structure; 2 ABO files mention the shared one).
 | `Layout n B Lk`, `MBSim`, `StripSim` | `FT/ExRec/HilbertMultiBlock.lean:221,302`, `HilbertLevelReduction.lean:701` | — |
 | **ours**: `Kit A W Sc Rb`, `Kit.IsFT`, `IsFTF`, `KSpec`, `SegLevel`, `SegProtocol`, `ConcatProtocol`, `DecSim` | ours `FT/Generic/KitBase.lean:333`, `KitFT.lean`, `KitUnivFrag.lean`, `CompileBase.lean`, … (56 files, 18,835 lines) | 33 more downstream |
 | **ours**: `MeasKit t`, `stabKit`, `MFTable`, `MFKit t`, `MeasKit.toMFKit` | ours `FT/MFGeneral/MeasKit.lean:63`, `StabThreshold.lean:122`, `KitTower.lean:103`, `MeasToMF.lean:157` | 54 files, 15,494 lines |
-| **ours**: `CohLevel`, `CohLevelF`, `CMLevelF`, `HilbertLevelMal`, `Lvl`, `LvlT`, `TLev`, `IsFTM`, `IsFTE` | ours `FT/MFUniversal`, `FT/ExRec/*146*`, `FT/Hamiltonian/UnivTower.lean` | ours |
+| **ours**: `CohLevel`, `CohLevelF`, `CMLevelF`, `HilbertLevelMal`, `Lvl`, `LvlT`, `TLev`†, `IsFTM`, `IsFTE` | ours `FT/MFUniversal`, `FT/ExRec/*146*`, `FT/Hamiltonian/UnivTower.lean` | ours |
 | **ABO**: `Book G S m` (one recipe `Net` per letter), `Book.LocalRule`, `Book.grow`/`compile`, `Level G c m`, `Definition20` | beautiful-noether `Substitution.lean:808–822`, `Computation/Concatenation/*`, `Computation/Code/*` | ABO |
-| **funny-goodall**: `FT.Gadget`, `FT.CodeReg`, `UnitaryReg`, `Tower.Gadgets` | funny `FT/Gadget/` (19 files), `FT/Schema/` (14) | funny only |
+| **funny-goodall**: `FT.Gadget`, `FT.CodeReg`†, `UnitaryReg`†, `Tower.Gadgets` | funny `FT/Gadget/` (19 files), `FT/Schema/` (14) | funny only |
 
 The four gadget tables compared (verified against the signatures; see also
 `design_g15.kit_stab.md`, whose claims were checked one by one):
@@ -238,12 +238,12 @@ structures and uses only `IsLocalStochastic` from the shared layer (6 files).
 
 Ours' `Magic133*`, `Distill134`, `Lemma135` are stated on main's `StabCode.Frame` + `FTProtocol` +
 `IdealDecoder` (19 of 24 files of `Magic133Det` use them): layers on the shared core, not parallel to
-it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`; duplicated magic inputs:
+it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`†; duplicated magic inputs:
 `MagicIn` (main `MagicInjectTower.lean:459`) and `LateMagic.MagicIn`.
 
 ### 1.11 Largest duplications (lines of Lean)
 1. **Fowler circuit threshold, twice at `FT/FowlerCircuit/`**: ours 40 files, 12,235 lines (+ `FT/NeutralAtoms`
-   1,567) on `ParallelSched`; serene 6 files, 2,257 lines + `Circuit/Timed.lean` 393 + `FT/Noise/Timed…` 633
+   1,567) on `ParallelSched`†; serene 6 files, 2,257 lines + `Circuit/Timed.lean` 393 + `FT/Noise/Timed…` 633
    on `TimedCircuit`. Same source (Fowler, 1206.0800), `Threshold.lean` exists in both with different
    content. Ours: X errors only (a `Scope restriction`), thresholds 5/6776 and 5/11616, plus reused
    ancillas, per-operation rates, Born-rule laws. Serene: both bases, 1/980 and 1/760.
@@ -251,8 +251,8 @@ it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`; du
    +179,715) against our `FT/Generic` + `FT/MFGeneral` + `FT/MFUniversal` + `FT/Universal` = 76,516 lines on
    main's `FT/ExRec` (37,575 lines in `HilbertMB`).
 3. **Hamiltonian noise restated per circuit type**: `QHam` 160 files, 62,897 lines on `STower.Circuit`;
-   `Kit.HamModel` + Kit threshold ≈ 960 lines on `Kit.ACircuit`; `FFHamModel`, `HamModelReg`,
-   `FFHamModelReg`, `SpanHam` are four more copies of the field list of `HamModel`.
+   `Kit.HamModel` + Kit threshold ≈ 960 lines on `Kit.ACircuit`; `FFHamModel`†, `HamModelReg`†,
+   `FFHamModelReg`†, `SpanHam`† are four more copies of the field list of `HamModel`.
 4. **Circuit-with-realizations triple** on main: `StripCircuit`/`ChCircuit`/`CMCircuit`, each with
    `Realization`, `LocalRealization`, `AnyLocalRealization`, a `Level` and a level theorem: 3,130 lines of
    definitions (`HilbertLevelReduction` 1,461 + `HilbertChannelCircuit` 814 + `HilbertClassicalMemory` 855),
@@ -260,7 +260,7 @@ it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`; du
 5. **`KFam` against `KrausFamily`**: one 20-line structure, but 360 modules (167,247 lines) of ours and all
    of `HilbertMB` are written against the copy.
 6. **Kits**: `MeasKit` + `stabKit` + `MFKit` (54 files, 15,494 lines) beside `Kit` (56 files, 18,835 lines).
-7. **Extraction schedules**: `Sched`, `TSched`, `ParallelSched`, `TimedCircuit`, `ExtractionSchedule.Valid`,
+7. **Extraction schedules**: `Sched`, `TSched`, `ParallelSched`†, `TimedCircuit`, `ExtractionSchedule.Valid`,
    `CSSExtractionSchedule.IsProper`, `FlagSchedule` — seven notions of "which check touches which qubit when".
 8. **Flat ABO on four branches**: main 310 files (86,235 lines on ours, of which ours modified some, e.g.
    `CatVerification.lean` 222/232 lines); astra/abo 2,025 files; `lean/abo-comparator-coherence` +8 files;
@@ -276,7 +276,7 @@ it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`; du
 | logical operators | `StabCode.normalizer`, `LogicalFrame`, `Frame` | main | none |
 | distance | `StabCode.DistGE`/`distance`; `QCode.DistGE`/`distance`; `DistProblem` for check matrices and detector models | main | delete `FrameGadgets.DistGE` in favour of the first |
 | code as a subspace | `QCode n` with `StabCode.codeSpace` | main | none |
-| code of a block in a tower | `HilbertMB.BlockCode` | main, identical on 6 branches, used by all our kits | add **one** constructor `StabCode.blockCode` (frame + syndrome basis → `BlockCode`), now rebuilt per tower; add `BlockCode.ofCoding` for ABO's `Coding` when `decode` is the measurement of a unitary |
+| code of a block in a tower | `HilbertMB.BlockCode` | main, identical on 6 branches, used by all our kits | add **one** constructor `StabCode.blockCode` (frame + syndrome basis → `BlockCode`), now rebuilt per tower; add `BlockCode.ofCoding`† for ABO's `Coding` when `decode` is the measurement of a unitary |
 | operator family, channel, instrument | QICLean `KrausFamily α β`; instruments with records: `Circuit/RecordedKraus`, `QuantumRecordInstrument` | used by main, ABO, surface; `KFam` is its square case | `KFam X` becomes `abbrev KFam X := KrausFamily X X` (or gets `KFam.toKraus` with `app = map`, `IsTP ↔ IsTP`); `IsProj` moves to `KrausFamily` |
 | stabilizer circuit | `CircuitInstr` / `FlatCircuit` with its denotation `Semantics/CircuitBridge` | main, 95–121 files, all surface/toric work | none |
 | timed circuit, layers, idles, schedules | `TimedCircuit` (serene, `Circuit/Timed.lean`): steps of disjoint operations with idles and a `flat` | main has nothing general; two branches each have one; `TimedCircuit` is the general one and already maps to `FlatCircuit` | add `Sched.timed`, `TSched.timed`, `ParallelSched.timed : … → TimedCircuit` with `flat` equal to the existing circuits |
@@ -296,7 +296,7 @@ it. Duplicated trees: `DistTree` (main), `Distill134.Tree`, `Magic133.KTree`; du
 | gadget table | `Kit` (ours), promoted to the shared table for everything built on `CMCircuit` | built from main's `BlockCode`, `CMCircuit`, `CMLevelV`; has the classical memory that Ch. 10–15 of the book need; the others of ours are special cases | (1) replace `rdW`/`rdW_dec` by a readable part `rdL : Lb → Rd` (`Rd = Unit` allowed) so non-CSS codes qualify; (2) lemma runs → `GadFTAt` for shapes with outcomes; (3) `code : Ty → BlockCode` with typed letters, which absorbs `MFKit`; `MeasKit` becomes a constructor `Kit.ofMeas` |
 | level reduction, tower | `LevelReduction` / `LevelReduces`; levels `CMLevelV`; frame towers `ILevel` | main, identical on 6 branches | ABO must export `Book.levelReduction : LevelReduction (noisy (P.grow u)) (noisy u)` from `LocalRule` |
 | threshold statement | `LevelReduces` chains → `ConcatThreshold.threshold_exists_level`, `statDist_le_thresholdRate_pow_of_exRecs`, `ProtocolFamily.threshold`; matching: `BadFamily` Peierls bound | main | none |
-| magic states, distillation | codes: `ReedMullerTriorthogonal`, `MagicFactories`; gadgets: `FTProtocol`-based (`MagicSource`, `DistillationGadget`); towers: `FCircuit`/`ILevel`/`MagicIn`/`Fac` | main | one distillation tree: keep `DistTree`, make `Distill134.Tree` and `Magic133.KTree` instances; rename `Magic133.Kit` to `Magic133.DistillKit`; `LateMagic.MagicIn` extends main's `MagicIn` |
+| magic states, distillation | codes: `ReedMullerTriorthogonal`, `MagicFactories`; gadgets: `FTProtocol`-based (`MagicSource`, `DistillationGadget`); towers: `FCircuit`/`ILevel`/`MagicIn`/`Fac` | main | one distillation tree: keep `DistTree`, make `Distill134.Tree` and `Magic133.KTree`† instances; rename `Magic133.Kit` to `Magic133.DistillKit`†; `LateMagic.MagicIn` extends main's `MagicIn` |
 
 ### 2.1 `Kit` or `Book`: the settlement
 
@@ -325,8 +325,8 @@ points, so that no theorem is stated on a private notion of circuit, noise or th
    `Real Φ := {d : Hardware G J // …}` and `out` the readout law of `u.run (· ∈ Φ) d`; `bad` and
    `malignant` are its bad rectangles (`Foundation/BadRectangles.lean`).
 
-A fourth, optional tie when a writer needs it: `Book.ofKit` for kits without memory use and
-`Kit.Alphabet.ofSquare` for ABO alphabets whose letters are square projective instruments. Neither is
+A fourth, optional tie when a writer needs it: `Book.ofKit`† for kits without memory use and
+`Kit.Alphabet.ofSquare`† for ABO alphabets whose letters are square projective instruments. Neither is
 needed for any theorem now; do not write them speculatively.
 
 ## 3. Migration plan for our branch
@@ -339,26 +339,26 @@ Downstream counts are import closures on our branch.
 | # | cluster | what | files | size | must rebuild | kind |
 |---|---|---|---|---|---|---|
 | A | **Kraus bridge** | `KFam.toKraus : KFam X → KrausFamily X X`, `ofKraus`, `app_eq_map`, `isTP_iff`, `IsProj` on `KrausFamily`; `CMCircuit.kraus`, `Prog.kraus`, `STower.Circuit.kraus` | new `FT/ExRec/KrausBridge.lean`; 1 new file each in `FT/Generic`, `FT/Tower` | ~400 lines | nothing (new leaves) | thin, first |
-| B | **Fowler on the shared timed circuit** | adopt serene's `Circuit/Timed.lean`, `FT/Noise/{EventProb,Pushforward,TimedDepolarizing}`, `FT/Counting/{WeightedMatching,MinCostDecoder}`, `FT/DecoderLaw.lean` unchanged; move ours to `FT/FowlerCircuit/Planar/` (namespace `PlanarCode` kept) so the paths no longer collide; add `ParallelSched.timed` + equality of `flat` with `ParallelSched.circ`; restate `OpRates` as a `FaultModel` of it; then prove ours' X-error theorem and serene's Z-basis theorem are the same statement on the common circuit, and derive the reused-ancilla, per-operation-rate and Born-law results for both bases | ours `FT/FowlerCircuit` 40 files (12,235 lines), `FT/NeutralAtoms` 5 | move: mechanical; bridge ~800 lines; both-bases extension of ours ~2,000 | `FT/FowlerCircuit`, `FT/NeutralAtoms` (45 modules) | move + bridge thin; unification of the two threshold proofs deep (after §5.1) |
+| B | **Fowler on the shared timed circuit** | adopt serene's `Circuit/Timed.lean`, `FT/Noise/{EventProb,Pushforward,TimedDepolarizing}`, `FT/Counting/{WeightedMatching,MinCostDecoder}`, `FT/DecoderLaw.lean` unchanged; move ours to `FT/FowlerCircuit/Planar/` (namespace `PlanarCode` kept) so the paths no longer collide; add `ParallelSched.timed`† + equality of `flat` with `ParallelSched.circ`†; restate `OpRates` as a `FaultModel` of it; then prove ours' X-error theorem and serene's Z-basis theorem are the same statement on the common circuit, and derive the reused-ancilla, per-operation-rate and Born-law results for both bases | ours `FT/FowlerCircuit` 40 files (12,235 lines), `FT/NeutralAtoms` 5 | move: mechanical; bridge ~800 lines; both-bases extension of ours ~2,000 | `FT/FowlerCircuit`, `FT/NeutralAtoms` (45 modules) | move + bridge thin; unification of the two threshold proofs deep (after §5.1) |
 | C | **One realization family** | `StripCircuit.toCM`, `ChCircuit.toCM` and transport of `Realization`s; `CohRealization`, `EnvRealization`, `JointRealization`, `MFReal`, `CPReal` as restrictions of `CMCircuit.ViewRealization` (predicate on the non-faulty locations / set of environment blocks) | `FT/ExRec/Hilbert{LevelReduction,ChannelCircuit,ClassicalMemory,MemoryViewNoise}.lean`; ours `FT/MFUniversal/WireCoherent.lean`, `FT/ExRec/Shared146Base.lean`, `FT/Universal/JointInput.lean`, `FT/MeasurementFree/{CPModel,ClassicalCPTower}.lean` | bridges ~1,500 lines; later deletion of ~2,000 | thin stage: nothing; deep stage: 254–360 modules (106,000–167,000 lines) | thin now (bridges as new files); deep later (make the old ones `abbrev`s), only together with main because these are main's files |
-| D | **Kit as the one gadget table** | D1 weaken `rdW_dec` to `rdL` (KitBase, KitCode, KitLevel, Lemma157Decoder, Steane kit); D2 lemma runs → `GadFTAt` with outcomes (drop `[Unique (A.O σ)]`); D3 `Kit.ofMeas : MeasKit t → Kit …` and `stabKit` through it; D4 typed codes `code : Ty → BlockCode`, then `Kit.ofMF`; D5 rename `Magic133.Kit` | `FT/Generic` (56 files), `FT/MFGeneral` (54), `FT/Magic133/MagicDistill.lean` | D1 ~600 changed lines in 5–8 files; D2 ~500; D3 ~1,500; D4 ~4,000; D5 mechanical | D1: 67 modules (21,820 lines) below `KitBase`; D3: 11 below `MeasKit`; D4: 16 below `KitTower` + `FT/Generic` | D1, D2, D5 thin; D3 medium; D4 deep (do last, or not at all if `MFKit` stays the only two-code user) |
-| E | **One Hamiltonian model** | `HamModel` over an interface (locations, times, supports, ideal `KrausFamily`, `k`, bath); instances `QHam.HamModel D`, `Kit.HamModel`; `HamModelReg`, `FFHamModelReg` as `IsRegular`; `FFHamModel` as the instance for `ILevel`; `UNoise`/`DiamNoise`/`KNoise`/`ChanNoise` as constructors of `QNoise` | new `FT/Noise/Hamiltonian.lean`; `FT/Hamiltonian/{Model,RegAllModel,MagicModel,RegAllFFModel,General157Model}.lean`, `FT/Generic/KitHamiltonianModel.lean`, `FT/LineCP5/{DiamondLine,DiamondNoise,UnivChannel,UnivNoise}.lean`, `FT/Coherent/UnitaryNoise.lean`, `FT/Tower/CoherentChannelNoise.lean` | interface + 2 instances ~900 lines; variants ~1,200 | thin stage: nothing; deep stage: 160 modules (60,004 lines) below `Hamiltonian/Model` | thin now (interface and `ofSTower`/`ofKit` equivalences); deep only if `QHam.HamModel` is turned into an `abbrev` |
+| D | **Kit as the one gadget table** | D1 weaken `rdW_dec` to `rdL` (KitBase, KitCode, KitLevel, Lemma157Decoder, Steane kit); D2 lemma runs → `GadFTAt` with outcomes (drop `[Unique (A.O σ)]`); D3 `Kit.ofMeas : MeasKit t → Kit …` and `stabKit` through it; D4 typed codes `code : Ty → BlockCode`, then `Kit.ofMF`†; D5 rename `Magic133.Kit` | `FT/Generic` (56 files), `FT/MFGeneral` (54), `FT/Magic133/MagicDistill.lean` | D1 ~600 changed lines in 5–8 files; D2 ~500; D3 ~1,500; D4 ~4,000; D5 mechanical | D1: 67 modules (21,820 lines) below `KitBase`; D3: 11 below `MeasKit`; D4: 16 below `KitTower` + `FT/Generic` | D1, D2, D5 thin; D3 medium; D4 deep (do last, or not at all if `MFKit` stays the only two-code user) |
+| E | **One Hamiltonian model** | `HamModel` over an interface (locations, times, supports, ideal `KrausFamily`, `k`, bath); instances `QHam.HamModel D`, `Kit.HamModel`; `HamModelReg`†, `FFHamModelReg`† as `IsRegular`; `FFHamModel`† as the instance for `ILevel`; `UNoise`/`DiamNoise`/`KNoise`/`ChanNoise` as constructors of `QNoise` | new `FT/Noise/Hamiltonian.lean`; `FT/Hamiltonian/{Model,RegAllModel,MagicModel,RegAllFFModel,General157Model}.lean`, `FT/Generic/KitHamiltonianModel.lean`, `FT/LineCP5/{DiamondLine,DiamondNoise,UnivChannel,UnivNoise}.lean`, `FT/Coherent/UnitaryNoise.lean`, `FT/Tower/CoherentChannelNoise.lean` | interface + 2 instances ~900 lines; variants ~1,200 | thin stage: nothing; deep stage: 160 modules (60,004 lines) below `Hamiltonian/Model` | thin now (interface and `ofSTower`†/`ofKit`† equivalences); deep only if `QHam.HamModel` is turned into an `abbrev` |
 | F | **Codes into the towers** | `StabCode.blockCode` (frame → `BlockCode`), and the existing per-tower constructions restated as its values; delete `FrameGadgets.DistGE` | new `FT/ExRec/StabBlockCode.lean`; `FT/MFGeneral/Stab*.lean` (24 files), `FT/Generic/KitSteane*.lean` | ~700 lines new; ~300 changed | `FT/MFGeneral` (53) | thin |
-| G | **Magic and distillation names** | one tree (`DistTree`); `Distill134.Tree`, `Magic133.KTree` as instances; `LateMagic.MagicIn extends MagicIn` | `FT/Distill134` (5), `FT/Magic133` (5), `FT/LateMagic/Tower.lean` | ~500 lines | 17 (`Magic133Det`) + 14 (`LateMagic`) | thin |
+| G | **Magic and distillation names** | one tree (`DistTree`); `Distill134.Tree`, `Magic133.KTree`† as instances; `LateMagic.MagicIn extends MagicIn` | `FT/Distill134` (5), `FT/Magic133` (5), `FT/LateMagic/Tower.lean` | ~500 lines | 17 (`Magic133Det`) + 14 (`LateMagic`) | thin |
 | H | **AGP certificate soundness on the shared frame circuit** | check that `AGP.Spec.steps` is proved equal to a `CSSTower.Circuit` run (the `levelReduces_*` theorems already end in `LevelReduces`); if the link is only through `PostSelectExRec`, add the lemma | `FT/Threshold/AGP/{FrameCircuit,OneBlock,OneBlockReduction}.lean` | ≤ 400 lines | none (no downstream) | thin |
 | I | **Semantics in QICLean** | `CMCircuit.toCircuit`, `TimedCircuit.toCircuit` with `krausFamily` preserved; no proof moved onto it | new files in `Semantics/` | ~1,500 lines | none | thin, optional, last |
-| J | **ABO ties** (not our branch; for the ABO session) | `Net.noisy`, `Book.levelReduction`, rename namespace `AharonovBenOr.LevelReduction` → `AharonovBenOr.Network`, `BlockCode.ofCoding` | beautiful-noether `Network/`, `Threshold/` | ~2,000 lines | ABO only | thin for them |
+| J | **ABO ties** (not our branch; for the ABO session) | `Net.noisy`, `Book.levelReduction`, rename namespace `AharonovBenOr.LevelReduction` → `AharonovBenOr.Network`, `BlockCode.ofCoding`† | beautiful-noether `Network/`, `Threshold/` | ~2,000 lines | ABO only | thin for them |
 
 Status (24 December 2026). A, B, F, G: done. H: the AGP model is the shared
 `CSSTower.Circuit`; its compile, decoder reading and exRec counts are done, selections among
 verified attempts are an extension of it (`FT/Tower/SelectCircuit`); the AGP tower
 (`PSFT.correct`, the level reduction) is open. C: done; the old realizations are abbreviations of
 `CMCircuit.ViewRealization` with `Meets` (`NoisyCircuit.RealizedIn`); `MFReal` stays, for the reason in
-its docstring. D: done; codes by type through `BlockCode.ofDecoding` and `WCode`; no `Kit.ofMF`, since
+its docstring. D: done; codes by type through `BlockCode.ofDecoding` and `WCode`; no `Kit.ofMF`†, since
 measurement-free kits are a different model (`QSpec.not_realizedIn_mfNoisy`). E: done; the only Hamiltonian model is `HamNoise.HamModel`: `QHam.HamModel` and
-`QHam.FFHamModel` are deleted, and the theorems for scheduled Clifford and feed-forward levels are on
+`QHam.FFHamModel`† are deleted, and the theorems for scheduled Clifford and feed-forward levels are on
 `HamModel (cliffordData D)` and `HamModel (levelData lv)`; the channel, Kraus and diamond-norm noise types are subtypes of the shared noise types;
-`QDDNoise` and `SpanHam` are folded in; `BathMixture` is an initial state, not a noise model.
+`QDDNoise` and `SpanHam`† are folded in; `BathMixture` is an initial state, not a noise model.
 Tower levels: `SimLevel`/`FragLevel`, with the older level structures as abbreviations. I: done (`CMCircuit.toCircuit`, `TimedCircuit.toCircuit`, with Kraus operators, map and outcome law preserved). J: left to the ABO session.
 
 Order and parallelism. A first (one writer, one day; everything else may cite it). Then in parallel,

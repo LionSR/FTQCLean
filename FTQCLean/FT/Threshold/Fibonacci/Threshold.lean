@@ -62,6 +62,7 @@ noncomputable def sevenFamily : ProtocolFamily.{0, 0, 0, 1} where
   Out _ := Out
   Loc C k := (tower C k).L
   tower C k := noisy (tower C k)
+  nonempty_real _ _ := ⟨⟨0, fun _ _ => rfl⟩⟩
 
 /-- **The towers of the `[[7, 1, 3]]` code tolerate every rate below `1 / 327645`.** -/
 theorem sevenFamily_tolerates {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 327645) :
@@ -80,7 +81,9 @@ circuits are the CSS circuits, and the level `k + 1` is the Fibonacci scheme on 
 `[[7, 1, 3]]` code. -/
 noncomputable abbrev fibFamily : ProtocolFamily.{0, 0, 0, 1} :=
   ProtocolFamily.ofAccurate (fun C : Circuit Out => noisy C)
-    fun C k => (fibEncode (tower C k)).noisy
+    (fun C k => (fibEncode (tower C k)).noisy)
+    (fun _ => ⟨⟨0, fun _ _ => rfl⟩⟩)
+    (fun _ _ => ⟨⟨0, fun _ _ => rfl⟩⟩)
 
 /-- **The Fibonacci scheme tolerates adversarial local stochastic noise of rate `6.7 × 10⁻⁴`** in
 CSS circuits (P. Aliferis and J. Preskill, arXiv:0809.5063), with polylogarithmic overhead and with

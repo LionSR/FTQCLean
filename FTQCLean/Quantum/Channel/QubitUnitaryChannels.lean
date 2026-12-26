@@ -148,7 +148,7 @@ theorem single_rot_map (θ : ℝ) (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
 theorem exists_su_single_map_eq {U : Matrix F2 F2 ℂ} (hU : U ∈ Matrix.unitaryGroup F2 ℂ) :
     ∃ V ∈ Matrix.specialUnitaryGroup F2 ℂ,
       ∀ ρ, (KrausFamily.single U).map ρ = (KrausFamily.single V).map ρ := by
-  obtain ⟨μ, hμ, hV⟩ := SolovayKitaev.exists_phase_mem_specialUnitaryGroup ⟨U, hU⟩
+  obtain ⟨μ, hμ, hV⟩ := Matrix.exists_phase_mem_specialUnitaryGroup ⟨U, hU⟩
   have hμ0 : μ ≠ 0 := by
     rintro rfl
     simp at hμ

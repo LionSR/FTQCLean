@@ -14,7 +14,7 @@ So a qubit can be measured, used again, and measured again.
 
 * `FlatCircuit.lenMask`: a parity in which the coefficient of a measurement depends on the number of
   instructions after it.
-* `TimedCircuit.stepMask`: a parity in which it depends on the step of a timed circuit.
+* `TimedCircuit.lenStepMask`: a parity in which it depends on the step of a timed circuit.
 * `TimedCircuit.IsRegionV`: the regions, with an operator at the end.
 * `TimedCircuit.IsRegionV.toMatrix_mul_noisyKraus`: an operator at the end of a timed circuit with
   faults moves to the start.
@@ -264,7 +264,7 @@ noncomputable def lenStep (u : ℕ → ι → F2) (l : ℕ) : ι → F2 :=
 
 variable (C) in
 /-- **A parity of the outcomes** in which the coefficient of a measurement depends on its step. -/
-noncomputable def stepMask (u : ℕ → ι → F2) : Fin C.flat.numMeas → F2 :=
+noncomputable def lenStepMask (u : ℕ → ι → F2) : Fin C.flat.numMeas → F2 :=
   lenMask (C.lenStep u) C.flat
 
 omit [Fintype ι] in
@@ -304,7 +304,7 @@ parity of the outcomes plus the signs of the faults. -/
 theorem IsRegionV.toMatrix_mul_noisyKraus (h : C.IsRegionV φ u R) (E : Finset C.Mech)
     (p : C.Branch E) :
     Pauli.toMatrix (Pauli.framed (φ C.N) (R C.N)) * C.noisyKraus E p =
-      (-1 : ℂ) ^ (C.stepMask u ⬝ᵥ C.outcomes E p + ∑ μ ∈ E, C.faultSign φ R μ).val •
+      (-1 : ℂ) ^ (C.lenStepMask u ⬝ᵥ C.outcomes E p + ∑ μ ∈ E, C.faultSign φ R μ).val •
         (C.noisyKraus E p * Pauli.toMatrix (Pauli.framed (φ 0) (R 0))) := by
   have h0 : HasRegionV (Pauli.framed (φ C.N) (R C.N)) (C.lenStep u) C.flat (φ 0) (R 0) :=
     h.hasRegionV_tail (Nat.zero_le _)
@@ -312,7 +312,7 @@ theorem IsRegionV.toMatrix_mul_noisyKraus (h : C.IsRegionV φ u R) (E : Finset C
     (C.faultModel.combinedPauli E) h0.comm p
   rw [h0.backProp] at h1
   have hsign : signT (Pauli.framed (φ C.N) (R C.N)) C.flat (C.faultModel.combinedPauli E)
-      (C.stepMask u) = ∑ μ ∈ E, C.faultSign φ R μ := by
+      (C.lenStepMask u) = ∑ μ ∈ E, C.faultSign φ R μ := by
     refine (signV_combinedPauli _ _ C.flat C.faultModel E).trans (sum_congr rfl fun μ _ => ?_)
     have hdrop : ∀ c : FlatCircuit ι, c = C.tail (C.faultStep μ) →
         backT (Pauli.framed (φ C.N) (R C.N)) c (lenMask (C.lenStep u) c) =

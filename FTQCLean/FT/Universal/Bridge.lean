@@ -20,7 +20,7 @@ distribution within `N δ + √X + X / 2` of the ideal law of the consumer on pe
 `N` the number of locations and `X = |R| 105 ^ (2 ^ r - 1) q ^ (2 ^ r)` the bound of `r` rounds
 of distillation. The faults outside the injections are removed by a union bound; the faulty
 injections leave raw magic states entangled with the environment, which the distillation
-analysis `QEnt.comp_statDist_le_mix` covers. One persistent environment may be shared by all the
+analysis `QDistill.comp_statDist_le_mix` covers. One persistent environment may be shared by all the
 locations (Definition 14.1, `CMCircuit.noisySharedAny`); block-local faults are a case.
 
 ## Main statements
@@ -230,7 +230,7 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
     simp only [hlift]
     rw [pi_single_sum, runK_sum, lawK_sum]
     funext o
-    rw [Finset.sum_apply, QEnt.adaptLaw_sum]
+    rw [Finset.sum_apply, QDistill.adaptLaw_sum]
     exact Finset.sum_congr rfl fun k _ => congrFun (lawK_runK_bodyKs B hB (ψ k)) o
   · rw [← hn]
     refine Finset.sum_congr rfl fun k _ => ?_
@@ -338,14 +338,14 @@ theorem statDist_prog_comp_le_of_confined (A : FCircuit Out) (M : MagicIn A Rm) 
     rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (ν.w_nonneg i)]
   have hO : ν.out = (comp A M F).adaptLaw (∑ t, vecMulVec (Ψ t) (star (Ψ t))) := by
     funext x
-    rw [QEnt.adaptLaw_sum]
+    rw [QDistill.adaptLaw_sum]
     simp only [Ψ]
     rw [hsum (fun p => (comp A M F).adaptLaw (vecMulVec
       (((√(ν.w p.1) : ℝ) : ℂ) • ψ p.1 p.2) (star (((√(ν.w p.1) : ℝ) : ℂ) • ψ p.1 p.2))) x)]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_congr rfl fun k _ => QEnt.adaptLaw_smul_pure _ _ _ _]
+    rw [Finset.sum_congr rfl fun k _ => QDistill.adaptLaw_smul_pure _ _ _ _]
     dsimp only
-    rw [hc, ← Finset.mul_sum, ← QEnt.adaptLaw_sum]
+    rw [hc, ← Finset.mul_sum, ← QDistill.adaptLaw_sum]
     exact congrArg (ν.w i * ·) (congrFun (hout i) x)
   have hn : ∑ t, ∑ τ, ‖Ψ t τ‖ ^ 2 = 1 := by
     simp only [Ψ]
@@ -363,7 +363,7 @@ theorem statDist_prog_comp_le_of_confined (A : FCircuit Out) (M : MagicIn A Rm) 
       split_ifs at hy
       exact hq' r (Sum.inl_injective hy)
     simp only [Ψ, Pi.smul_apply, hzero _ _ hnot _ τ hτ, smul_zero]
-  have hL : QEnt.LeafStochMix (leafQ A M F) Ψ q := by
+  have hL : QDistill.LeafStochMix (leafQ A M F) Ψ q := by
     classical
     intro S'
     have hW : ∀ β : Rm × F.Lv → Bool, ∑ t, QDistill.wgt (leafQ A M F) (Ψ t) β =
@@ -410,7 +410,7 @@ theorem statDist_prog_comp_le_of_confined (A : FCircuit Out) (M : MagicIn A Rm) 
           simp only [← QDistill.sum_norm_sq_eq_sum_wgt (leafQ_injective A M F), hnorm, mul_one]
       _ ≤ q ^ S'.card := hν S' _ fun i hi => (Finset.mem_filter.1 hi).2
   rw [hO]
-  exact QEnt.comp_statDist_le_mix A M F Ψ hn hz hq hL
+  exact QDistill.comp_statDist_le_mix A M F Ψ hn hz hq hL
 
 /-- **The logical bridge** (Gottesman, Sections 13.4, 13.5 and eq. (14.59)): on the program of
 the consumer `A` with a factory `F` on every magic qubit, adversarial noise of rate at most `q`

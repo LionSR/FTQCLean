@@ -153,7 +153,7 @@ theorem levelW_eq (E : STower.Circuit Out) (σ : E.L → ℕ) (Wt : Finset (ftW 
         (AddMonoidHom.id 𝓔) Wt) := by
   funext Ω
   simp only [levelW, badW, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  exact sum_filter_comp_eq _ (badX E.fixC.nodup) Wt Ω
+  exact BitTower.sum_filter_comp_eq _ (badX E.fixC.nodup) Wt Ω
 
 /-- **Lemma 15.7, the bound (15.65)-(15.66), corrected, for one level of the tower with its
 waiting steps.** Let `E` be a scheduled Clifford circuit in which no alive qubit waits, and let

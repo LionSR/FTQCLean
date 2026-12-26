@@ -219,7 +219,8 @@ theorem sum_recordProb (ε : ℝ) (s : F2) : ∑ x : Fin r → F2, recordProb ε
   simp only [recordProb]
   rw [h]
   have h1 : ∑ y : F2, (if y = s then 1 - ε else ε) = 1 := by
-    rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rw [F2.sum_univ] <;> simp
+    rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
+      rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)] <;> simp
   rw [h1, prod_const_one]
 
 theorem recordProb_mul (ε : ℝ) (x : Fin r → F2) :

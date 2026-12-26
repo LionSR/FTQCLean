@@ -266,7 +266,7 @@ theorem isProbDist_ffLaw (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ} (hψ :
     (L : ℕ) {q : ℝ} (N : FFNoise (ilevel A (vecMulVec ψ (star ψ)) L) H q)
     (hN : ∀ κ, (N.N κ).IsIsometric) {h₀ : H} (hn₀ : ‖h₀‖ = 1) :
     IsProbDist (ffLaw A ψ L N h₀) := by
-  have hg := igood_level (QIn.isDensity_pure hψ) L
+  have hg := igood_level (MTower.isDensity_pure hψ) L
   refine isProbDist_outDistQ _ ?_
   rw [N.norm_evolution hg hN (vec_zero_clearOff _ _)]
   have h := norm_vec_zero (L := (ilevel A (vecMulVec ψ (star ψ)) L).B.L)

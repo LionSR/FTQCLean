@@ -86,7 +86,9 @@ circuits are the CSS circuits, and the level `k + 1` is the repetition code with
 scheme on `k` levels of the `[[7, 1, 3]]` code, with two kinds of faults at every location. -/
 noncomputable abbrev biasedFamily : ProtocolFamily.{0, 0, 0, 1} :=
   ProtocolFamily.ofAccurate (fun C : Circuit Out => noisy C)
-    fun C k => (scheme (tower C k)).biased frame
+    (fun C k => (scheme (tower C k)).biased frame)
+    (fun _ => ⟨⟨0, fun _ _ => rfl⟩⟩)
+    (fun _ _ => ⟨⟨0, fun _ => ⟨fun _ => CSSTower.Op.dephasing_zero _ _, fun _ _ => rfl⟩⟩⟩)
 
 variable (Out) in
 /-- **Noise of bias `η`**: the faults that are not dephasing have at most the `η`-th part of every

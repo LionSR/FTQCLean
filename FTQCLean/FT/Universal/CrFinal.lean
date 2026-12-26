@@ -161,7 +161,7 @@ theorem exists_cword (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) 
         exact isProbDist_brLaw cRd (bUnitary_cWordB _ _)
           (by rw [filterMap_slot_cWordB]; exact c.nodup)
       exact (statDist_le_one hw (isProbDist_aLaw V c)).trans hε1
-  obtain ⟨hδ, hδ2, hlog⟩ := CompilingEmbedded.div_two_mul_le_half hT hε hε1.le
+  obtain ⟨hδ, hδ2, hlog⟩ := CompilingBudget.div_two_mul_le_half hT hε hε1.le
   set δ := ε / (2 * T) with hδdef
   obtain ⟨w, hlen, hw⟩ := hK hδ hδ2
   refine ⟨w, hsize w (hlen.trans ?_), ?_⟩

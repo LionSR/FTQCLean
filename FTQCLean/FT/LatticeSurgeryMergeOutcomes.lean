@@ -267,9 +267,10 @@ theorem pairing_unique {φ : (RoughQubit m → F2) → ℂ} {e e' : RoughQubit m
     Pauli.toMatrix (Pauli.ofZ e') *ᵥ φ = Pauli.toMatrix (Pauli.ofZ e) *ᵥ φ := by
   rw [ofZ_mulVec_eq e e']
   refine (mem_codeSpace_iff_le.1 hφ).2 (mem_C_Z_of_closed ?_ ?_)
-  · rw [mulVec_add, hd, F2.vec_add_self]
-  · simp only [Pi.add_apply, sum_add_distrib]
-    rw [h, F2.add_self]
+  · change roughHX m *ᵥ (e + e') = 0
+    rw [mulVec_add, hd, F2.vec_add_self]
+  · change ∑ c, (e (.inl (0, c)) + e' (.inl (0, c))) = 0
+    rw [sum_add_distrib, h, F2.add_self]
 
 /-- Two chains with the same end points that meet the upper rough boundary a different number of
 times modulo two give code states that differ by the logical `Z̄` of the merged patch. -/
@@ -336,7 +337,7 @@ theorem ofZ_mulVec_synProj {z : ι → F2} (hz : ∀ j, z ⬝ᵥ h j = 0)
     Pauli.toMatrix (Pauli.ofZ z) *ᵥ (AncillaMeas.synProj (fun j => Pauli.ofX (h j)) t *ᵥ ψ) =
       AncillaMeas.synProj (fun j => Pauli.ofX (h j)) t *ᵥ ψ := by
   funext y
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, synProj_ofX_mulVec_apply, mul_left_comm, mul_sum]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, synProj_ofX_mulVec_apply, mul_left_comm, mul_sum]
   congr 1
   refine sum_congr rfl fun κ _ => ?_
   rw [mul_left_comm]
@@ -345,7 +346,7 @@ theorem ofZ_mulVec_synProj {z : ι → F2} (hz : ∀ j, z ⬝ᵥ h j = 0)
     rw [dotProduct_sum]
     exact sum_eq_zero fun j _ => by rw [dotProduct_smul, hz, smul_zero]
   have h1 := congrFun hv (y + ∑ j, κ j • h j)
-  rwa [CSSCode.toMatrix_ofZ_mulVec_apply, dotProduct_add, h0, add_zero] at h1
+  rwa [Pauli.toMatrix_ofZ_mulVec_apply, dotProduct_add, h0, add_zero] at h1
 
 end Syn
 
@@ -406,7 +407,7 @@ theorem ofZ_glue_mulVec_seamGlue {z₁ z₂ : SurfaceQubit m → F2} (hz₁ : z�
   have e₁ := (mem_codeSpace_iff_le.1 h₁).2 hz₁
   have e₂ := (mem_codeSpace_iff_le.1 h₂).2 hz₂
   funext y
-  rw [CSSCode.toMatrix_ofZ_mulVec_apply, seamGlue]
+  rw [Pauli.toMatrix_ofZ_mulVec_apply, seamGlue]
   split_ifs with h
   · have hd : glue m z₁ z₂ s ⬝ᵥ y = z₁ ⬝ᵥ (y ∘ embTop m) + z₂ ⬝ᵥ (y ∘ embBot m) := by
       have h3 : RoughSeam.seamPart m y = 0 := h
@@ -417,7 +418,7 @@ theorem ofZ_glue_mulVec_seamGlue {z₁ z₂ : SurfaceQubit m → F2} (hz₁ : z�
       rw [RoughSeam.glue_dotProduct, h3, dotProduct_zero, add_zero, h4, h5]
     have e₁' := congrFun (mem_fixZ.1 e₁) (y ∘ embTop m)
     have e₂' := congrFun (mem_fixZ.1 e₂) (y ∘ embBot m)
-    rw [CSSCode.toMatrix_ofZ_mulVec_apply] at e₁' e₂'
+    rw [Pauli.toMatrix_ofZ_mulVec_apply] at e₁' e₂'
     simp only [tensorSum, Sum.elim_comp_inl, Sum.elim_comp_inr]
     conv_rhs => rw [← e₁', ← e₂']
     rw [hd, F2.neg_one_pow_val_add]
@@ -456,8 +457,8 @@ theorem corrected_mem_codeSpace (t : Fin (m + 1) → F2) {e : RoughQubit m → F
     funext y
     have hvy := congrFun hv y
     rw [Pauli.toMatrix_ofX_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hvy
-    rw [Pauli.toMatrix_ofX_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
-      CSSCode.toMatrix_ofZ_mulVec_apply, hvy, dotProduct_add, dotProduct_comm e ((roughHX m).row _),
+    rw [Pauli.toMatrix_ofX_mulVec_apply, Pauli.toMatrix_ofZ_mulVec_apply,
+      Pauli.toMatrix_ofZ_mulVec_apply, hvy, dotProduct_add, dotProduct_comm e ((roughHX m).row _),
       hsyn, F2.neg_one_pow_val_add, mul_assoc, ← mul_assoc ((-1 : ℂ) ^ _) ((-1 : ℂ) ^ _) (φ y),
       ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
   · rw [hZ, Submodule.span_le]
