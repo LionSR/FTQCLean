@@ -15,6 +15,8 @@ import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.BitCheck
 import FTQCLean.Cert.Checker
+import FTQCLean.Cert.PackedCircuit
+import FTQCLean.Cert.RotatedSurfaceCircuit
 import FTQCLean.Cert.FastDecide
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
