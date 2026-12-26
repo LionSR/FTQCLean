@@ -780,20 +780,10 @@ theorem average_passes_not_decodes_le (P : Symp (G × Fin 3) F2 → ℝ) (hP : �
       _ = 6 ^ Fintype.card G * (V * NG * c) := by
           rw [sum_const, card_univ, nsmul_eq_mul]
           simp [card_perm_fin_three]
-  have htot : ∑ ω : Roles G, ∑ M : (Matrix G G F2)ˣ, ∑ e,
-      (if Passes s ω e ∧ ¬ Decodes M RX RZ t (keyLabel ω e) then P e else 0) ≤
-      ∑ ω : Roles G, ∑ _M : (Matrix G G F2)ˣ, ∑ e,
-        (if Passes s ω e ∧ ¬ IsTypical t (keyLabel ω e) then P e else 0) +
-      ∑ ω : Roles G, ∑ M : (Matrix G G F2)ˣ, ∑ e,
-        (if IsTypical t (keyLabel ω e) ∧ ¬ Decodes M RX RZ t (keyLabel ω e) then P e else 0) := by
-    simp only [← sum_add_distrib]
-    exact sum_le_sum fun ω _ => sum_le_sum fun M _ => sum_le_sum fun e _ => hsplit ω M e
   rw [inv_mul_le_iff₀ (by positivity)]
-  calc _ ≤ _ := htot
-    _ ≤ NG * (6 ^ Fintype.card G *
-          (2 * Real.exp (-(((t + 1 - s : ℕ) : ℝ) ^ 2 / (2 * Fintype.card G))))) +
-        6 ^ Fintype.card G * (V * NG * c) := add_le_add h1 h2
-    _ = _ := by ring
+  refine (sum_le_sum fun ω _ => sum_le_sum fun M _ => sum_le_sum fun e _ => hsplit ω M e).trans ?_
+  simp only [sum_add_distrib]
+  exact (add_le_add h1 h2).trans_eq (by ring)
 
 end EndToEnd
 
@@ -838,14 +828,11 @@ theorem exists_params {δ R : ℝ} (hδ0 : 0 ≤ δ) (hδ : δ < 1 / 2) (hR0 : 0
   have hev : ∀ᶠ x in nhds δ, R * Real.log 2 + 2 * Real.binEntropy x < Real.log 2 :=
     ((Real.binEntropy_continuous.const_smul (2 : ℝ)).const_add (R * Real.log 2)
       |>.tendsto δ).eventually (gt_mem_nhds (by simpa using hR))
-  obtain ⟨ρ, hρ, hρev⟩ := Metric.eventually_nhds_iff.1 hev
-  set γ : ℝ := min (ρ / 2) (1 / 2 - δ) with hγdef
-  have hγ0 : 0 < γ := lt_min (by linarith) (by linarith)
-  have hγ1 : δ + γ ≤ 1 / 2 := by linarith [min_le_right (ρ / 2) (1 / 2 - δ)]
-  have hγR : R * Real.log 2 + 2 * Real.binEntropy (δ + γ) < Real.log 2 := by
-    refine hρev ?_
-    rw [Real.dist_eq, add_sub_cancel_left, abs_of_pos hγ0]
-    linarith [min_le_left (ρ / 2) (1 / 2 - δ)]
+  obtain ⟨x, ⟨hγR, hx⟩, hδx⟩ := ((hev.and (eventually_lt_nhds hδ)).filter_mono
+    nhdsWithin_le_nhds |>.and self_mem_nhdsWithin : ∀ᶠ x in nhdsWithin δ (Set.Ioi δ), _).exists
+  obtain ⟨γ, rfl⟩ : ∃ γ, x = δ + γ := ⟨x - δ, by ring⟩
+  have hγ0 : 0 < γ := pos_of_lt_add_right hδx
+  have hγ1 : δ + γ ≤ 1 / 2 := hx.le
   set D : ℝ := Real.log 2 - R * Real.log 2 - 2 * Real.binEntropy (δ + γ) with hDdef
   have hD : 0 < D := by linarith
   have hR1 : R < 1 := by
