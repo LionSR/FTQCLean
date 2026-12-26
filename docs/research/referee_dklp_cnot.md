@@ -140,3 +140,186 @@ statement. The author's claim holds on everything I compared.
    is specific to two blocks.
 2. `CnotFrame.lean`: say explicitly that `Restored2` measures the deviation from the ideal circuit
    with the same gate schedule.
+
+---
+
+# Addendum (2026-12-25): `cnot_circuit_threshold` (state vectors, statement level)
+
+Reviewed: `FTQCLean/FT/SweepRule/Unitary/CnotCircuit.lean` on `claude/eager-pasteur-1slsni`.
+
+**Verdict: the statement is a genuine logical-gate guarantee, with no hidden triviality.** Two
+points are routine but not written out in Lean:
+- that `IsCode2` is the tensor product of the code spaces;
+- the extension to a reference system.
+
+## (1) `cnotVec` and the derivation of the frame rule: correct
+
+- **`cnotVec`.**
+  - `cnotVec (some false) ψ (ya, yb) = ψ ya (yb + ya)`. As a map on basis states this is
+    `|a, b⟩ ↦ |a, b + a⟩`: block `false` controls and block `true` is the target. It is an
+    involution, and it is the standard transversal CNOT on the data.
+  - `some true` is the other direction: `ψ (ya + yb) yb`.
+  - `none` is the identity.
+  - This matches `cnotMat` (`g = some a`: control `a`).
+- **Where the gate acts.** `gate2` applies it before even half rounds only. There both blocks are
+  in primal coordinates, because `circ2` dualizes both blocks in every half round (`on0 dualLin`,
+  `on1 dualLin`). So "the same cell" is the same physical qubit in both blocks.
+- **The frame rule.** `cnotVec_pauliV` states
+  `cnotVec g (pauliV S ψ) = pauliV (cnotFrame g S) (cnotVec g ψ)`, the conjugation of the two-block
+  Pauli by the gate.
+  - `gate2_pauliV` lifts it to `pre`.
+  - `circ2_eq` combines it with `half2_eq`, the single-block `hout_eq` for both blocks, with one
+    sign obtained from `exists_one_sign`. The result is
+    `circ2 P g ks ψ h = [ks = κ] s • pauliV (st2 P g h) (ideal2 g ψ h)`, with `κ` and `s`
+    independent of `ψ`.
+
+  So the definition of `cnotFrame` in `CnotFrame.lean` is now *derived* from the gate on state
+  vectors. That closes the frame-model caveat of my earlier report for this circuit.
+
+## (2) `IsCode2`: the right definition; the identification is a small gap
+
+`IsCode2 ψ` means that every slice `ψ(·, yb)` is in the code space of block 0 and every slice
+`ψ(ya, ·)` in that of block 1. With `Π₀`, `Π₁` the code projectors:
+- the first condition is `(Π₀ ⊗ 1) ψ = ψ`, since `Π₀` is applied column by column;
+- the second is `(1 ⊗ Π₁) ψ = ψ`.
+
+These commute, and their product is `Π₀ ⊗ Π₁`. So `IsCode2` is exactly `ψ ∈ C₀ ⊗ C₁`, entangled
+states included. The definition is right.
+
+The gap is the link between the `IsCode` predicate and a projector or subspace, plus about 30 lines
+of linear algebra. It is worth closing only as documentation: no proof depends on it, and the
+theorem is stated for `IsCode2` itself. One line in the docstring ("equivalently,
+`ψ ∈ C ⊗ C`") would serve readers.
+
+`isCode2_cnotVec` proves that the gate preserves the set, as transversal CNOT on a CSS code should.
+`isCode2_idealCnot` iterates this.
+
+## (3) `Harmless2`: a genuine guarantee
+
+For every joint Pauli error `P` on `Φ` there is one `κ`. For each `ks` there is one sign `s`, the
+same for all encoded `ψ`, such that
+`circ2 P g ks ψ (2(T+1+L)) = [ks = κ] s • idealCnot g ψ (T+1+L)`.
+
+- The output state, summed over the discarded ancillas, is therefore exactly `V ψψ† V†`, with
+  `V = idealCnot g · (T+1+L)` the ideal transversal CNOT circuit.
+- Because `s` does not depend on `ψ`, no relative phase or logical Pauli can hide in the sign.
+- The count of gates matches. `circ2` at `2(T+1+L)` has gates before the even half rounds
+  `0, 2, …, 2(T+L)`, that is `T + 1 + L` of them, the same number as `idealCnot`.
+- `V` acts on the code as the logical CNOT circuit. That transversal CNOT is logical CNOT on the
+  6 pairs is standard and not part of the theorem. The guarantee is relative to the ideal
+  physical circuit, which is the right formulation.
+- `Vec2` has no reference system. The extension to a reference holds by linearity, because `κ`
+  and `s` are uniform, but it is not written out.
+
+## (4) The limits
+
+The docstring lists:
+- Pauli faults only;
+- a perfect encoded start;
+- two blocks;
+- CNOT gates only, at most one per round in either direction (`g : ℕ → Option Bool`);
+- `L + 1` final rounds with no faults, which may have gates.
+
+These are the restrictions. Two features of the model are implicit but are not extra
+restrictions:
+- The CNOT itself is ideal and instantaneous, applied before step 0 of a round. Its faults are
+  the Paulis at the same location in both blocks after that step (a location of `Φ` stands for
+  both blocks). That is the standard treatment of a faulty two-qubit gate.
+- There is no reference system (see (3)).
+
+## Requested changes (optional)
+1. `IsCode2` docstring: "equivalently `ψ ∈ C ⊗ C`, by the commuting projectors `Π ⊗ 1`, `1 ⊗ Π`".
+2. Mention that a reference system follows by linearity, since `κ` and `s` do not depend on `ψ`.
+
+I did not rebuild this module.
+
+---
+
+# Second addendum (2026-12-25): `cnot_hamiltonian_threshold` (statement level)
+
+Reviewed: `FTQCLean/FT/SweepRule/Unitary/CnotHamiltonian.lean` on `claude/eager-pasteur-1slsni`,
+with `IsCoupled`/`regEvolution` (`Register.lean`) and `ClockedCircuit.threshold`, `ideal` and
+`outVec` (`Correlated.lean`).
+
+**Verdict: faithful.** The theorem says that logical CNOT gates between two measurement-free
+memories work under Hamiltonian noise with one common environment, at the threshold of one
+memory. The definitions model this with no hidden weakening.
+
+## (1) The coupling hypothesis
+
+`IsCoupled qubits2 HB H η` has the fields of `IsNoise`:
+- Hermitian, continuous bath terms `HB i`, with no bound;
+- one Hermitian, continuous coupling `H l` for each place `l`, in
+  `interactionsOn (qubits2 l)`;
+- `‖H l t‖ ≤ η` on `[0, 1]`.
+
+Here `qubits2 l = qubits l ⊎ qubits l` is the qubits of the place in **both** blocks. So `H l` may
+act jointly on the two blocks and the environment, which covers a faulty transversal CNOT.
+
+`regEvolution` is `hamiltonian_threshold`'s `evolution` on the larger register: the time-ordered
+exponential of `1 ⊗ HB i + Σ_{l in step i} H l`. The environment is never renewed, and after
+`22T` steps only `HB` acts.
+
+For one block this is `hamiltonian_threshold`'s hypothesis with `qubits` replaced by `qubits2`.
+`cnot_hamiltonian_threshold_separate` treats single-block couplings `H` and `H'` on the same
+environment, with norm `η` each, as one place coupling of norm `2η` (`IsCoupled.add`), at
+threshold `2η ≤ linkedRate`. Correct.
+
+## (2) `idealOutput` and the figure of merit
+
+- **`idealState g n Ψ e`.** It applies `idealCnot g · n`, the ideal transversal CNOT circuit of
+  `n` rounds, to each slice `Ψ(·, e, r)`. That is `(V ⊗ 1_E ⊗ 1_R) Ψ`.
+- **`idealOutput`** sums `|idealState e⟩⟨idealState e|` over `e`, tracing out the environment. The
+  result is the state of data and reference after the ideal circuit on the **same** `Ψ`, with
+  `n = T + 1 + L`. This is the number of gates of the noisy circuit: one before each of the
+  rounds `0, …, T + L`.
+- The ideal environment does not evolve. Since it is traced out and any evolution of its own would
+  not touch the data, that is harmless.
+- **`noisyOutput`** sums over the discarded ancillas of both blocks and the final environment basis
+  (`outVec` of `twoBlocks`). It is the reduced state of data and reference after the noisy
+  circuit.
+- **The figure of merit.** The trace distance between the two reduced states, with an arbitrary
+  reference system `R` and `Ψ` entangled across the blocks, the environment and `R`, is the right
+  measure: it bounds the distinguishability of the noisy from the ideal logical circuit on every
+  encoded input.
+
+## (3) `twoBlocks.restores` is the refereed two-block result
+
+- **The definitions.**
+  - `in2Mat g h = (inj ⊗ inj) · gateBefore g h`: the gate on the data (only before even half
+    rounds), then new ancillas for both blocks.
+  - `gate2Mat` and `out2Mat` are tensor squares of the single-block steps.
+- **`clockOp_two`.** With Pauli operators, the circuit equals `circ2` of the block frames
+  (`blockPauli`) up to one phase for all states.
+- **`restores2`.** `compat_blocks` turns "supported on `qubits2` of `Φ`'s places" into
+  `Compat (P j) Φ` for both blocks. Then `harmless2_of_not_linked`, which I refereed in the first
+  addendum, gives one `κ` and one sign. `idealMatrix_mulVec` identifies `V` with `idealCnot`.
+- **No other input.** `restores` uses nothing beyond the Pauli result: the frame rule derived from
+  `cnotVec` and the single-block Toom analysis.
+- **The isometry fields.** `in2Mat_isometry`, `gate2Mat_isometry`, `out2Mat_complete` and
+  `idealMatrix_isometry` are the tensor-square versions of the single-block facts.
+- **`exists_code2`.** A product of code states gives a nonzero element of `codeSp2`.
+
+## (4) The limits
+
+The docstring lists:
+- logical CNOT gates between two blocks only, which are not universal;
+- ideal, instantaneous transversal gates coupling the same place in the two lattices;
+- clean removal of the ancillas;
+- dual coordinates for odd half rounds;
+- a finite environment;
+- a perfect encoded start;
+- `L + 1` final rounds without faults;
+- a bound that improves only from `L = 12 931 072` on.
+
+These are the restrictions. Not listed, but harmless or implied:
+- `hT : 0 < T` and `L ≥ 8`;
+- at most one CNOT per round, from the type of `g`;
+- couplings that are local per place. Unlike `long_range_threshold`, no long-range pair terms are
+  allowed here.
+
+## Requested changes (optional)
+1. Mention `0 < T`, and that long-range couplings as in `LongRange.lean` are not covered for two
+   blocks.
+
+I did not rebuild this module.

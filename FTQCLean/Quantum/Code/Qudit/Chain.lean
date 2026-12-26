@@ -62,9 +62,11 @@ theorem Bq_one (c t n : ℕ) (hc : 1 ≤ c) (htn : t ≤ n) (hn : 1 ≤ n) :
   rw [Nat.cast_sub hc]
   push_cast; ring
 
-/-- **The case `s = 1`.** `V_t(n) B(1) ≤ L(1)²` for `c ≥ 2`, `t ≥ 1` and `n ≥ 4t + 1`. -/
-theorem vol_mul_Bq_one (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n) :
-    vol c t n * QuditCrude.Bq c t n 1 ≤ ((c : ℚ) ^ t * (n - 1).choose t) ^ 2 := by
+/-- **The case `s = 1`, with a constant.** `V_t(n) B(1) ≤ γ L(1)²` for `c ≥ 2`, `t ≥ 1`,
+`n ≥ 4t + 1`, whenever `9c²(c+1) n t ≤ γ c (3c−1)² (n−t)²`. -/
+theorem vol_mul_Bq_one_le (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n) (γ : ℚ)
+    (hγ : 9 * (c : ℚ) ^ 2 * (c + 1) * n * t ≤ γ * (c * (3 * c - 1) ^ 2 * (n - t) ^ 2)) :
+    vol c t n * QuditCrude.Bq c t n 1 ≤ γ * ((c : ℚ) ^ t * (n - 1).choose t) ^ 2 := by
   have hcq : (2 : ℚ) ≤ c := by exact_mod_cast hc
   have hq : (1 : ℚ) < 3 * c := by linarith
   set v : ℕ → ℚ := fun i => (c : ℚ) ^ i * n.choose i
@@ -137,7 +139,18 @@ theorem vol_mul_Bq_one (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t +
   -- clear denominators
   have hP : (0 : ℚ) < (n - t) ^ 2 * c * (3 * c - 1) ^ 2 := by positivity
   refine le_of_mul_le_mul_right ?_ hP
-  have hkey : 9 * (c : ℚ) ^ 2 * (c + 1) * n * t ≤ c * (3 * c - 1) ^ 2 * (n - t) ^ 2 := by
+  have eL : v t * Q * ((c + 1) * (v' (t - 1) * Q)) * ((n - t) ^ 2 * c * (3 * c - 1) ^ 2) =
+      (v t * (n - t)) * (v' (t - 1) * (n - t) * c) * (c + 1) * 9 * c ^ 2 := by
+    simp only [Q]; field_simp; ring
+  rw [eL, E1, E2]
+  have hct : (0 : ℚ) ≤ (c : ℚ) ^ t * (c : ℚ) ^ t * C1 ^ 2 := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hγ hct]
+
+/-- **The case `s = 1`.** `V_t(n) B(1) ≤ L(1)²` for `c ≥ 2`, `t ≥ 1` and `n ≥ 4t + 1`. -/
+theorem vol_mul_Bq_one (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t + 1 ≤ n) :
+    vol c t n * QuditCrude.Bq c t n 1 ≤ ((c : ℚ) ^ t * (n - 1).choose t) ^ 2 := by
+  have hcq : (2 : ℚ) ≤ c := by exact_mod_cast hc
+  have hkey : 9 * (c : ℚ) ^ 2 * (c + 1) * n * t ≤ 1 * (c * (3 * c - 1) ^ 2 * (n - t) ^ 2) := by
     have hn' : (4 : ℚ) * t + 1 ≤ n := by exact_mod_cast hn
     have ht' : (1 : ℚ) ≤ t := by exact_mod_cast ht
     have h1 : 9 * (n : ℚ) * t ≤ 4 * (n - t) ^ 2 := by nlinarith
@@ -145,12 +158,7 @@ theorem vol_mul_Bq_one (c t n : ℕ) (hc : 2 ≤ c) (ht : 1 ≤ t) (hn : 4 * t +
     have hnt0 : (0 : ℚ) ≤ n * t := by positivity
     nlinarith [mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℚ) ≤ c * (c + 1)),
       mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℚ) ≤ c * (n - t) ^ 2)]
-  have eL : v t * Q * ((c + 1) * (v' (t - 1) * Q)) * ((n - t) ^ 2 * c * (3 * c - 1) ^ 2) =
-      (v t * (n - t)) * (v' (t - 1) * (n - t) * c) * (c + 1) * 9 * c ^ 2 := by
-    simp only [Q]; field_simp; ring
-  rw [eL, E1, E2]
-  have hct : (0 : ℚ) ≤ (c : ℚ) ^ t * (c : ℚ) ^ t * C1 ^ 2 := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left hkey hct]
+  simpa using vol_mul_Bq_one_le c t n hc ht hn 1 hkey
 
 /-- The factor `1 − (c+1) ū_s` of Lemma 3_c, `ū_s = 2t/(2cn − (2c+5)s + 5)`. -/
 def fac (c t n s : ℕ) : ℚ := 1 - ((c : ℚ) + 1) * (2 * t) / (2 * c * n - (2 * c + 5) * s + 5)

@@ -1538,6 +1538,7 @@ import FTQCLean.FT.ExRec.HilbertSharedEnv
 import FTQCLean.FT.GeneralCode.CliffordTUniversal
 import FTQCLean.FT.HilbertCliffordMeasurement
 import FTQCLean.FT.MeasurementFree.CoherentTower
+import FTQCLean.FT.MeasurementFree.CoherentNoise
 import FTQCLean.FT.SteaneFTProtocol
 import FTQCLean.FT.BaconShorExRec
 import FTQCLean.FT.BravyiKoenig
@@ -1631,6 +1632,9 @@ import FTQCLean.FT.Tower.DistillCircuit
 import FTQCLean.FT.KnillTower
 import FTQCLean.FT.KRUWQubitChannels
 import FTQCLean.FT.MitigationLowerBounds
+import FTQCLean.FT.MeasurementFreeNoGo
+import FTQCLean.FT.MinWeightConverse
+import FTQCLean.FT.MinWeightUnion
 import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.DecoderFailure
 import FTQCLean.FT.DecodingNoise
@@ -2147,6 +2151,7 @@ import FTQCLean.Codes.Quantum.CyclicTransversalClifford
 import FTQCLean.FT.Postselection.CheckInstance
 import FTQCLean.Quantum.Code.RainsMoreoverAll
 import FTQCLean.FT.SweepRule.Isotropic.Schedule
+import FTQCLean.FT.SweepRule.Unitary.Register
 import FTQCLean.FT.SweepRule.Unitary.Threshold
 import FTQCLean.FT.Postselection.CheckSteane
 import FTQCLean.FT.SweepRule.Unitary.Gates
@@ -2168,7 +2173,9 @@ import FTQCLean.Quantum.Code.Qudit.QutritShort
 import FTQCLean.FT.SweepRule.Unitary.LongRangeFailure
 import FTQCLean.FT.Postselection.CheckFlaggedBound
 import FTQCLean.Quantum.Code.Qudit.QutritBridge
+import FTQCLean.FT.SweepRule.Unitary.CnotCircuit
 import FTQCLean.FT.SweepRule.Unitary.CnotFrame
+import FTQCLean.FT.SweepRule.Unitary.CnotHamiltonian
 import FTQCLean.FT.Postselection.CheckFlaggedWitness
 import FTQCLean.FT.Tower.CausalFaults
 import FTQCLean.FT.Tower.PureBranch
@@ -2176,3 +2183,9 @@ import FTQCLean.FT.Tower.TimeOrder
 import FTQCLean.FT.Tower.CausalWord
 import FTQCLean.FT.Tower.FactoryState
 import FTQCLean.FT.ConstantOverheadRounds
+import FTQCLean.FT.Postselection.CheckOverRotation
+import FTQCLean.FT.Postselection.CheckCoherent
+import FTQCLean.Quantum.Code.Qudit.QutritLong
+import FTQCLean.FT.Postselection.CheckCoherentPhys
+import FTQCLean.FT.Postselection.CheckCoherentUnitary
+import FTQCLean.FT.Postselection.CheckCoherentAccepted

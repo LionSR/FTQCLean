@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Postselection.CheckFlaggedBound
 import FTQCLean.FT.Postselection.CheckGSJWitness
+import FTQCLean.FT.Postselection.CheckGSJAccepted
 
 /-!
 # The flagged bound is not vacuous: three faults give a wrong magic component
@@ -16,7 +17,9 @@ postselection rejects them, and together they act on the data as `X_{4,5,6} Z_5`
 a component of modulus `8` along the code vector `CheckGSJWitness.mperp ⊥ m̄` (`wrong_triple`),
 so the order `q³` of `CheckFlaggedBound.flagged_bound` is attained by a single term.
 
-`out_empty`: with no fault the output is exactly the magic state.
+`out_empty`: with no fault the output is exactly the magic state. `flagged_relative`: the wrong
+component relative to the accepted magic component is at most `e (912 q)³ / (1 - e · 912 q)`
+(for `φ` of the norm of `m̄`).
 -/
 
 open Matrix hiding vec
@@ -97,5 +100,41 @@ theorem wrong_triple : ‖star CheckGSJWitness.mperp ⬝ᵥ out S3‖ = 8 := by
   rw [CheckGSJWitness.out_pair] at h
   rw [hk, dotProduct_smul, smul_eq_mul, h, norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul]
   norm_num
+
+/-- **The flagged check, relative to the accepted magic component.** With the expansion of
+`CheckFlaggedBound.flagged_bound` and `c ∅ = 1`, the accepted magic component is at least
+`(1 - e · 912 q) ‖m̄‖²` (`CheckGSJAccepted.accepted_close_of`), so for `φ ⊥ m̄` in the code
+`|⟨φ, out⟩| · (1 - e · 912 q) ‖m̄‖² ≤ e (912 q)³ ‖φ‖ ‖m̄‖ · |⟨m̄, out⟩|`. -/
+theorem flagged_relative (c : Finset (Fin N) → ℂ) (hc0 : c ∅ = 1) {q : ℝ}
+    (hc : ∀ S, ‖c S‖ ≤ q ^ S.card) (hq0 : 0 ≤ q) (hq : 912 * q ≤ 1) {φ : (Fin 7 → F2) → ℂ}
+    (hφ : φ ∈ tri7.toStabCode.codeSpace) (hφm : star φ ⬝ᵥ mag = 0) :
+    ‖star φ ⬝ᵥ ∑ S, c S • out S‖ * ((1 - Real.exp 1 * (912 * q)) * CheckGSJBound.sq mag) ≤
+      Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) *
+        ‖star mag ⬝ᵥ ∑ S, c S • out S‖ := by
+  have hw := flagged_bound c hc hq0 hq hφ hφm
+  have ha := CheckGSJAccepted.accepted_close_of (M := N) (by norm_num) out out_empty sq_out_le c
+    hc0 hc hq0 (by simpa [N] using hq)
+  simp only [N, Nat.cast_ofNat] at ha
+  have hm : 0 ≤ CheckGSJBound.sq mag := sum_nonneg fun _ _ => by positivity
+  have hmm : ‖star mag ⬝ᵥ mag‖ = CheckGSJBound.sq mag := by
+    rw [show star mag ⬝ᵥ mag = ((CheckGSJBound.sq mag : ℝ) : ℂ) by
+      simp [dotProduct, CheckGSJBound.sq, Complex.conj_mul'], Complex.norm_of_nonneg hm]
+  have h1 := norm_sub_norm_le (star mag ⬝ᵥ mag) (star mag ⬝ᵥ ∑ S, c S • out S)
+  rw [norm_sub_rev, hmm] at h1
+  have h2 := norm_nonneg (star mag ⬝ᵥ ∑ S, c S • out S)
+  have h3 := norm_nonneg (star φ ⬝ᵥ ∑ S, c S • out S)
+  have h4 : 0 ≤ Real.exp 1 * (912 * q) ^ 3 *
+      Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) := by positivity
+  generalize ‖star mag ⬝ᵥ ∑ S, c S • out S - star mag ⬝ᵥ mag‖ = D at ha h1
+  generalize ‖star mag ⬝ᵥ ∑ S, c S • out S‖ = A at h1 h2 ⊢
+  generalize ‖star φ ⬝ᵥ ∑ S, c S • out S‖ = w at hw h3 ⊢
+  generalize Real.exp 1 * (912 * q) ^ 3 * Real.sqrt (CheckGSJBound.sq φ * CheckGSJBound.sq mag) =
+    W at hw h4 ⊢
+  generalize Real.exp 1 * (912 * q) = E at ha ⊢
+  generalize CheckGSJBound.sq mag = m at ha h1 hm ⊢
+  have hA : (1 - E) * m ≤ A := by nlinarith
+  by_cases hT : 0 ≤ (1 - E) * m
+  · exact mul_le_mul hw hA hT (h3.trans hw)
+  · nlinarith
 
 end CheckFlaggedWitness

@@ -355,7 +355,38 @@ and none of this has been refereed.
    is attained; the fault-free output is exactly `m̄` (`CheckFlaggedWitness.out_empty`). About
    1220 lines in all, after sharing the circuit and tail lemmas with the GSJ modules. Same limits
    as the GSJ bound (one round, exact magic input, faults on `T` and on measurements only as
-   Pauli faults next to them). Not covered: a cultivation stage.
+   Pauli faults next to them). Refereed correct (`referee_flagged_check.md`; the Lean `T` layers
+   are uniform `T^{⊗7}`, the paper mixes `T` and `T†`, which changes nothing in the bound or the
+   witness). **Over-rotated `T` gates** (`CheckOverRotation`, 284 lines): with `T·e^{iε_j Z}` on
+   every data qubit in both `T` layers (ideal CNOTs, measurements and resets), the accepted output
+   is an exact expansion over the 14 rotation terms, so the flagged certificates apply, and the
+   wrong-magic amplitude is at most `e(14s)³‖φ‖‖m̄‖` for `|sin ε_j| ≤ s`, `14s ≤ 1`
+   (`rot_bound`); the order `sin³ε` is attained (`wrong_Z`: two early and one late rotation;
+   numerically 28 of the 364 triples are harmful and no pair). Closest prior work: Balada
+   Gaggioli–Mareček 2611.24852 (a harmlessness criterion for coherent Kraus operators, with
+   fault distances for stochastic noise only); no bound in `sin ε` tied to the fault distance was
+   found. **Arbitrary coherent noise at given locations** (`CheckCoherent.coherent_bound`, 405
+   lines): for location operators `U_ℓ = a_ℓ·1 + Σ_k b_{ℓk} P_k` over fault terms of the
+   certificate, `|a_ℓ| ≤ 1`, `|b_{ℓk}| ≤ q`, multiplied in any order at their positions, the
+   wrong-magic amplitude is at most `e(Mq)³‖φ‖‖m̄‖` (`M` the number of terms, `Mq ≤ 1`); the
+   circuit is multilinear in the `U_ℓ`, so no reordering is needed. **Physical instance**
+   (`CheckCoherentPhys.coherent_phys`, 109 lines): a unitary at every CNOT (15 two-qubit Pauli
+   terms), at every other live qubit after every layer (X, Y, Z), and an over-rotation `e^{iεZ}`
+   at every data qubit next to each `T` layer, all with Pauli coefficients `≤ q`, `926q ≤ 1`:
+   wrong-magic amplitude `≤ e(926q)³‖φ‖‖m̄‖`; `|a_ℓ| ≤ 1` is proved from unitarity. **Arbitrary
+   unitaries** (`CheckCoherentUnitary.coherent_unitary`, 277 lines): any unitary `U_ℓ` supported
+   on each location's qubits (every one-qubit unitary at the `T` locations), every Pauli
+   coefficient `tr(σ_v U_ℓ)/2^15`, `v ≠ 0`, of modulus `≤ q`, `954q ≤ 1`: wrong-magic amplitude
+   `≤ e(954q)³‖φ‖‖m̄‖`; the Pauli expansion is derived, not assumed. Refereed correct
+   (`referee_cultivation_coherent.md`); the constant is loose (a direct count of triples gives
+   `C(954,3) ≈ 1.4·10⁸` against `e·954³ ≈ 2.4·10⁹`, and only harmful triples count). Limits:
+   unitary memoryless noise on the system only, noise after layers only, one round, exact magic
+   input, uniform `T` layers. **Relative to the accepted state**
+   (`CheckCoherentAccepted.unitary_relative`, 188 lines): Parseval for each location, the
+   accepted magic component `|⟨m̄, out⟩| ≥ (1 − 954q² − e·954q)‖m̄‖²`, and so
+   `|⟨φ, out⟩|·(1 − 954q² − e·954q)‖m̄‖ ≤ e(954q)³‖φ‖·|⟨m̄, out⟩|` for every code vector
+   `φ ⊥ m̄`: the wrong-magic amplitude relative to the accepted magic amplitude is `O(q³)`.
+   Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -1276,6 +1307,18 @@ and none of this has been refereed.
    operator lies outside their span, though a direct walk is cheap), so no uniform proof method
    is known; the line is stopped there.
 
+17b. **Measurement-free classical computation under coherent non-Markovian noise.**
+   `MFTower.wrongProb_tower_le`, `MFTower.exists_level_wrongProb` (FT/MeasurementFree/
+   CoherentNoise.lean, 299 lines): the measurement-free classical tower, with any bath and every
+   coherent amplitude `q < 1/532896`, gives a wrong final bit at level `m` with probability
+   `≤ (((1+p_m)^T − 1)‖ψ₀‖)²`, `p_m = (532896q)^(2^m)/532896`. The constant is about 47 times
+   below the measured tower's `1/11232` because the majority votes are coherent (both are proved
+   bounds, not true thresholds). Limits: classical bits and gates mapping basis states to basis states (resets included) only, the guarantee
+   is for the final readout, which is read without faults, gates have long range, all bits start
+   at 0, resets need a bath that takes up the old values. Refereed correct
+   (`referee_measurement_free_nogo.md`). Prior work on measurement-free
+   classical towers: arXiv:2601.20818 (Toom-corrected registers in a self-simulating hierarchy).
+
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
     numerics with a side system of dimension 3 put the best one-qubit step coefficient at
@@ -1451,10 +1494,19 @@ and none of this has been refereed.
   pairing lemma, per-cell bounds and coverage checked, margins 0.02041 / 0.04276 recomputed).
   For `d = 3` only the short range is in Lean: `QCode.quditHammingBound_three_short`
   (`17n ≤ 72t`, from the Singleton bound and `V_t(n) ≤ 81^t`; Zhang–Chen eq. (8), 109 lines). The
-  long range `n ≥ 1 + 373t/84` looks feasible (`qhb_qudit_q3_routes.md`); for the bridge between,
-  the tail reduces to lower bounds on consecutive ratios of exact intersection increments, which a
-  termwise bound meets numerically (thin margins for `t` of a few hundred to a thousand). A full
-  `d = 3` proof is estimated at 2400–3700 more lines; under way in stages.
+  long range is **proved in Lean**: `QCode.quditHammingBound_three_long` (Quantum/Code/Qudit/
+  QutritLong, 699 lines): every qutrit code, degenerate included, with `K ≥ 2`, distance
+  `≥ 2t + 1` and `84(n − 1) ≥ 373t` has `K·V_t(n) ≤ 3ⁿ` (Zhang–Chen eq. (8) in this range; the
+  crude route with Lemma 3 at `c = 8`, a `γ = 3/5` chain and kernel certificates in two regions,
+  not their proof; refereed correct, `referee_qhb_qutrit_long.md`, with an independent exact
+  check for `t ≤ 30`). So for `d = 3` only `72t/17 < n < 1 + 373t/84` is open. For the bridge
+  between, in Lean (`QutritBridge`, 1141 lines): the exact two-ball count by its generating
+  function, Zhang–Chen eq. (12), the termwise ratio bound, the moment identity, `F ≤ 0` beyond
+  `2t`, and the reduction `QCode.quditHammingBound_three_of_core` of the bridge bound to an
+  explicit inequality `BridgeCore t n`, whose tail half is proved (`core_of_tail`). Open: the
+  core half (`1 ≤ s ≤` the split, about `1.85t`); the Lemma 3 chain is too weak at the lower end
+  of the bridge (margins down to `−0.05`), so it needs a sharper lower bound on the ratios of
+  `L`, not certificate work.
   Not covered: `d = 3` outside the short range, `K = 1` (`qhb_qudit_q34.md`: `d = 3` is blocked by the length
   bound, since the exact qutrit shadow LP for `t ≤ 10` shows no closed-form certificate pattern,
   `qhb_qutrit_certificates.md`). Before that, **in Lean
@@ -1690,7 +1742,32 @@ and none of this has been refereed.
   local stochastic Pauli faults of rate `p ≤ linkedRate`; except with probability
   `≤ linkedBound T L p` every joint Pauli error on the faulty locations is corrected in both
   blocks; same threshold and bound as one memory (rate `2p` if the blocks fail separately).
-  Pauli frames only (state vectors next), perfect encoded start, two blocks; Ponarovsky
+  **on state vectors too** (`cnot_circuit_threshold`, Unitary/CnotCircuit, 499 lines): the CNOT
+  acts on the vectors (`cnotVec`), the frame rule is derived from it (`circ2_eq`), and except with
+  the same probability the faulty circuit maps every encoded two-block state `ψ` (entangled
+  allowed) to `± Vψ`, `V` the ideal CNOTs, with one sign for all `ψ`. Pauli faults, perfect
+  encoded start, two blocks, at most one CNOT per round; refereed genuine (the frame rule is
+  derived from the gate on vectors; the code condition is exactly `C ⊗ C`); **and under
+  Hamiltonian noise** (`cnot_hamiltonian_threshold`, Unitary/{Register,CnotHamiltonian}, about
+  1165 lines with the general clocked-register refactor, refereed statement-preserving): two
+  blocks, any CNOT schedule, one Hermitian coupling per place of norm `≤ η` acting jointly on both
+  blocks, any Hamiltonian of one common environment; for every unit `Ψ` of data, environment and
+  reference with encoded data, the output is within `4·linkedBound T L η` in trace distance of
+  that of the ideal CNOT circuit (`2η` for couplings on one block each). Not covered: other
+  gates, noise during a gate, imperfect encoding, noise in the last `L + 1` rounds, long-range
+  couplings for two blocks; refereed faithful (`referee_dklp_cnot.md`). **Limit of the gate
+  set** (`MeasurementFree.clifford_ne_tGate`, `mixture_ne_tGate`, `monomial_ne_hadamard`,
+  FT/MeasurementFreeNoGo.lean, 427 lines; folklore after Jozsa–Van den Nest 1305.6190, not
+  claimed new): without measurement, no Clifford unitary with any ancilla state, nor a random
+  mixture of them, comes within `(1/√2)/2` (resp. `(1 − 1/√2)/2`) of a `T` gate on some input, and
+  no monomial unitary within `1/2` of a Hadamard (refereed correct, constants in the usual
+  trace distance, `referee_measurement_free_nogo.md`). So magic-state injection needs a decoded
+  value to control gates; the unrefereed sketch (Part 8 of `dklp_logical_gates_theorem_a.md`)
+  now uses the library's measurement-free classical tower for it, estimated at 1750–3100 lines
+  for that gadget. arXiv:2601.20818 has measurement-free universal computation in 2D
+  with a concatenated code under a fault-path bound, and notes that the bound holds for weak local
+  system-bath couplings (the argument of Aliferis–Gottesman–Preskill); new here are the
+  topological code without hierarchy and the formal proof. Ponarovsky
   2610.38847 claims more with measured syndromes, new here are the measurement-free circuit and
   the formal proof; refereed correct (`referee_dklp_cnot.md`: Part 5 as mathematics, the Lean
   statements faithful, the in-place generalizations keep every earlier statement);

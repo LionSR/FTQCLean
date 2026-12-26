@@ -33,6 +33,16 @@ data part `X^a Z^b` passes `fineM a b` or `fineM (a + 1) b`: every component
 stabilizer. Every single fault is accepted (`singles_ok`, kernel `decide`); every pair of
 distinct faults is accepted in `FlaggedPairs.pair_ok`.
 
+**The `T` convention.** The modules on this circuit use the uniform layers `T^{⊗7}` and
+`T^{†⊗7}` (`CheckCircuit.tN`, shared with the GSJ circuit, where the layer is uniform). Figure 8
+puts `T` on `{3, 10, 12}` and `T†` on `{0, 6, 8, 13}` (and the inverse after). Since `T = S T†`,
+the two differ by `S` on `{3, 10, 12}` at both ends. The referee
+(`docs/research/referee_flagged_check.md`) found that this changes nothing proved here: the
+ideal check acts on the code as the same logical operator (so `m̄` is the same state), and a
+frame `X^a Z^b` has the same set of components `X^a Z^{b ⊕ c}`, `c ⊆ a`, under both conventions
+(only phases differ), so the certificates, `flagged_bound` and the witness carry over. That
+argument is the referee's; the Lean proofs are for the uniform convention.
+
 Build: about 80 s; peak memory of the `lean` process 4.1 GB (measured, Dec. 2026). The pair
 modules `FlaggedPairsA`, `FlaggedPairsB`, `FlaggedPairs` take about 60–80 s each, with peaks of
 4.9, 4.5 and 4.7 GB.
@@ -94,18 +104,20 @@ def frameM : Bool × ℕ → ℕ × ℕ → Bool × ℕ × ℕ
       (e'.2.testBit 6, cnots.reverse.foldl cxM (e'.1 &&& 32703, e'.2 &&& 32703))
   | (false, j), e => (false, (cnots.reverse.drop j).foldl cxM e)
 
+/-- The fault positions and the CNOTs of the layer just before each. -/
+def layout : List ((Bool × ℕ) × List (ℕ × ℕ)) :=
+  [((true, 0), []), ((true, 6), cnots.take 6), ((true, 8), [(3, 4), (6, 9)]),
+   ((true, 10), [(6, 4), (11, 9)]), ((true, 13), [(3, 1), (6, 7), (11, 14)]),
+   ((true, 15), [(6, 3), (11, 12)]), ((true, 16), [(6, 11)]), ((false, 0), []),
+   ((false, 1), [(6, 11)]), ((false, 3), [(11, 12), (6, 3)]),
+   ((false, 6), [(11, 14), (6, 7), (3, 1)]), ((false, 8), [(11, 9), (6, 4)]),
+   ((false, 10), [(6, 9), (3, 4)]), ((false, 16), (cnots.take 6).reverse)]
+
 /-- The fault terms, as masks. Positions: after `0, 6, 8, 10, 13, 15, 16` gates of the forward
 half, after `0, 1, 3, 6, 8, 10, 16` of the backward half (`(false, 0)`: after the reset). -/
 def faults : List ((Bool × ℕ) × ℕ × ℕ) :=
   let P : List (ℕ × ℕ) := [(1, 0), (1, 1), (0, 1)]
-  let pos : List ((Bool × ℕ) × List (ℕ × ℕ)) :=
-    [((true, 0), []), ((true, 6), cnots.take 6), ((true, 8), [(3, 4), (6, 9)]),
-     ((true, 10), [(6, 4), (11, 9)]), ((true, 13), [(3, 1), (6, 7), (11, 14)]),
-     ((true, 15), [(6, 3), (11, 12)]), ((true, 16), [(6, 11)]), ((false, 0), []),
-     ((false, 1), [(6, 11)]), ((false, 3), [(11, 12), (6, 3)]),
-     ((false, 6), [(11, 14), (6, 7), (3, 1)]), ((false, 8), [(11, 9), (6, 4)]),
-     ((false, 10), [(6, 9), (3, 4)]), ((false, 16), (cnots.take 6).reverse)]
-  pos.flatMap fun (k, l) =>
+  layout.flatMap fun (k, l) =>
     (((List.range 15).filter fun q => k ≠ (true, 0) ∨ (q ≠ 4 ∧ q ≠ 9)).flatMap fun q =>
       P.map fun ab => (k, ab.1 <<< q, ab.2 <<< q)) ++
     l.flatMap fun g => P.flatMap fun a => P.map fun b =>
