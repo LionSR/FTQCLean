@@ -133,6 +133,65 @@ Under $\lambda\le c\Delta$ any bounded-degree Cayley expander family suffices: i
 $\lambda_0\le(1-\eta)d$, its $k$-fold products have $\lambda/\Delta\le(1-\eta)^k$, below $c$
 for $k$ large, provided the products are distinct (or generator multisets are allowed).
 
+\section{The linear-robustness route in detail}\label{sec:dhlv}
+\paragraph{What the route asks of $\lambda$.} Dinur--Hsieh--Lin--Vidick work on the 4-fold
+left-right Cayley complex, the quadripartite complex the library already uses (\leanid{QuantumTanner.Sq}),
+so no Total No-Conjugacy condition is needed. Their co-expansion theorem (arXiv:2206.07750,
+\texttt{thm:co-expansion} in the source) and its corollary \texttt{cor:co-distance} give co-systolic distance at
+least $\eta|G|$ with
+\[
+  \eta=\frac{d_1d_2-\lambda d_2-8\lambda\Delta}{\Delta d_2/2+2\Delta}>0
+  \iff \frac\lambda\Delta<\frac{\delta_1\delta_2}{\delta_2+8},
+\]
+where $d_1=\delta_1\Delta$ is the distance of the local codes and their duals and $d_2=\delta_2\Delta$
+the robustness of the dual tensor codes. Their random-code theorem needs
+$\delta_2<\delta_1(1-\delta_1/2)/8$, so the threshold $c=\delta_1\delta_2/(\delta_2+8)$ is a fixed but
+small absolute constant (of order $10^{-3}$ or less). The degree $\Delta$ must be large and fixed.
+
+\paragraph{Answer: yes in principle.} Any family of Cayley graphs $\mathrm{Cay}(G_m,S_m)$ with
+$|S_m|=\Delta_0$ bounded and $\lambda(S_m)\le(1-\eta)\Delta_0$ uniformly gives, after $k$-fold
+products, $\lambda/\Delta\le(1-\eta)^k<c$ with $\Delta=\Delta_0^k$
+(\leanid{QuantumTanner.spectral_leftOp_mul}). Two side conditions:
+\begin{itemize}
+\item the spectral bound must cover the negative end (the hypothesis is on mean-zero vectors), so
+  the base set should contain the identity or the base graphs must be uniformly non-bipartite;
+\item the $k$-fold products must be counted with multiplicity.
+\end{itemize}
+No Ramanujan conjecture is needed. The cheapest base family we see is
+$\mathrm{SL}_3(\mathbb F_p)$, $p$ prime, with the twelve elementary matrices $e_{ij}(\pm1)$ and
+the identity. The uniform bound follows from Shalom's argument made finite:
+\begin{itemize}
+\item a uniform relative Kazhdan constant for $(\mathbb F_p^2\rtimes\mathrm{SL}_2(\mathbb F_p),\mathbb F_p^2)$,
+  by Burger's argument with finite Fourier analysis on $\mathbb F_p^2$ in place of spectral
+  measures;
+\item bounded generation of $\mathrm{SL}_3(\mathbb F_p)$ by root subgroups, which over a field is
+  Gaussian elimination.
+\end{itemize}
+Everything is finite-dimensional linear algebra. The orders $|\mathrm{SL}_3(\mathbb F_p)|\sim p^8$
+have bounded jumps between consecutive primes by Bertrand's postulate (\leanid{Nat.exists_prime_lt_and_le_two_mul}).
+
+\paragraph{Obstacles and work.}
+\begin{enumerate}
+\item \emph{Multisets.} The library indexes generators by a \leanid{Finset} $A\subseteq G$, and
+  $k$-fold products repeat. Either re-index the complex by generator families $\iota\to G$, which
+  is mechanical but touches every \texttt{QuantumTanner*} file, or prove that the products are
+  distinct, which needs girth growing with $p$ and non-backtracking words.
+\item \emph{The DHLV distance theorem} (co-expansion of co-locally minimal cochains). It is new
+  in Lean but is a counting argument on top of the mixing lemma and the local-minimality machinery
+  already in \texttt{QuantumTannerDecomp}.
+\item \emph{Linear robustness of random codes} (\texttt{thm:random-tensor-codes-are-robust}
+  in their source), for the codes and their duals. It is an entropy
+  count. The Chernoff bound \leanid{LinearCode.hammingBallCard_two_mul_pow_le} is already proved;
+  the union bound over the product structure is new.
+\item \emph{The base expander family}: the finite Burger--Shalom argument for
+  $\mathrm{SL}_3(\mathbb F_p)$ above. This is the largest item.
+\item The constant-overhead statement then needs only distance; the existing decoders and the
+  single-shot results stay under the present Ramanujan hypothesis, because they use
+  $\lambda^2\le L\Delta$.
+\end{enumerate}
+Each item is a project of its own, the fourth the largest. The route removes the Ramanujan
+conjecture but not the work.
+
 \section{Routes to an expander family}
 All known bounded-degree Cayley expander families of growing groups need one of:
 \begin{itemize}
@@ -174,10 +233,8 @@ already proved) at a linear scale, and a new union bound over the product struct
 \begin{enumerate}
 \item The present structure: formalize the complexes of Dinur et al., that is, the Ramanujan
   bound for the Cayley graphs of $\mathrm{PSL}_2(q^i)$. This needs the Ramanujan conjecture.
-\item The Dinur--Hsieh--Lin--Vidick analysis with hypothesis $\lambda\le c\Delta$, not attempted.
-  This needs a new distance proof and linear robustness, and then an expander family, for
-  which the $\mathrm{SL}_3(\mathbb Z)$ sum-of-squares route is the most mechanical. Generator
-  multisets, or a girth condition for the products, are needed for the powering step.
+\item The Dinur--Hsieh--Lin--Vidick analysis with hypothesis $\lambda\le c\Delta$, not attempted
+  in Lean; the plan and its obstacles are in Section~\ref{sec:dhlv}.
 \end{enumerate}
 
 \begin{thebibliography}{9}
@@ -194,6 +251,10 @@ already proved) at a linear scale, and a new union bound over the product struct
   Ramanujan graphs for every prime power $q$}, J.~Combin.\ Theory Ser.~B 62 (1994).
 \bibitem{NT} T.~Netzer and A.~Thom, \emph{Kazhdan's property (T) via semidefinite optimization},
   Exp.\ Math.\ 24 (2015).
+\bibitem{Sh} Y.~Shalom, \emph{Bounded generation and Kazhdan's property (T)}, Publ.\ Math.\
+  IH\'ES 90 (1999).
+\bibitem{Bu} M.~Burger, \emph{Kazhdan constants for $\mathrm{SL}(3,\mathbb Z)$}, J.\ Reine Angew.\
+  Math.\ 413 (1991).
 \bibitem{KKN} M.~Kaluba, D.~Kielak and P.~Nowak, \emph{On property (T) for
   $\mathrm{Aut}(F_n)$ and $\mathrm{SL}_n(\mathbb Z)$}, Ann.\ of Math.\ 193 (2021).
 \end{thebibliography}
