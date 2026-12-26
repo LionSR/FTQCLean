@@ -33,6 +33,10 @@ A check run in a working copy that already holds build outputs does not meet the
 assumption. For an independent check, clone the repository, run `lake exe cache get`, and then
 run the command.
 
+In December 2026 all six challenges below were accepted with `--paranoid` by the six kernels
+shipped with Lean 4.37 (Lean's default and paranoid kernels, lean4lean, nanoda, con-leche and
+con-ron), in a working copy that already held build outputs.
+
 Challenge files are the only place outside `skeleton/` where `sorry` appears. The library
 `FTQCComparator` is not built by `lake build`.
 
