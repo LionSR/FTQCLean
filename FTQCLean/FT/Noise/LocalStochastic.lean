@@ -41,6 +41,7 @@ Source: Gottesman, *Surviving as a Quantum Computer in a Classical World*, Defin
   stochastic.
 * `IsLocalStochastic.mixture`: convexity.
 * `IsLocalStochastic.sum_le_sum_of_exists_subset`: the union bound over a family of sets.
+* `IsLocalStochastic.sum_exists_mem_le`: the union bound over the singletons of a set.
 * `IsLocalStochastic.sum_le_prod_of_disjoint_witness`: the product bound for events witnessed by
   pairwise disjoint sets, which is what overlapping extended rectangles need.
 * `IsLocalStochastic.sum_card_inter_le`: more than `t` faults among `A` locations have
@@ -173,13 +174,22 @@ theorem sum_le_sum_of_exists_subset (h : IsLocalStochastic w p) (E : Finset Loc 
     _ ≤ ∑ S ∈ 𝒮, ∑ Φ with S ⊆ Φ, w Φ := sum_biUnion_le_sum_of_nonneg 𝒮 _ _ h.nonneg
     _ ≤ ∑ S ∈ 𝒮, ∏ l ∈ S, p l := sum_le_sum fun S _ => h.sum_superset_le S
 
+/-- Union bound over the singletons of `R`: the probability that some location of `R` is faulty
+is at most the sum of the rates of `R`. -/
+theorem sum_exists_mem_le (h : IsLocalStochastic w p) (R : Finset Loc) :
+    ∑ Φ with ∃ l ∈ R, l ∈ Φ, w Φ ≤ ∑ l ∈ R, p l := by
+  have h1 := h.sum_le_sum_of_exists_subset (fun Φ => ∃ l ∈ R, l ∈ Φ) (R.image fun l => {l})
+    (fun Φ ⟨l, hl, hlΦ⟩ => ⟨{l}, mem_image_of_mem _ hl, singleton_subset_iff.mpr hlΦ⟩)
+  rw [sum_image (fun _ _ _ _ hxy => singleton_injective hxy)] at h1
+  simpa using h1
+
 /-- The probability that some location is faulty is at most the sum of the rates. -/
 theorem sum_nonempty_le (h : IsLocalStochastic w p) :
     ∑ Φ with Φ.Nonempty, w Φ ≤ ∑ l, p l := by
-  have h1 := h.sum_le_sum_of_exists_subset (fun Φ => Φ.Nonempty) (univ.image fun l => {l})
-    (fun Φ ⟨l, hl⟩ => ⟨{l}, mem_image_of_mem _ (mem_univ l), singleton_subset_iff.mpr hl⟩)
-  rw [sum_image (fun _ _ _ _ hxy => singleton_injective hxy)] at h1
-  simpa using h1
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
+    (h.sum_exists_mem_le univ)
+  obtain ⟨l, hl⟩ := (mem_filter.mp hΦ).2
+  exact mem_filter.mpr ⟨mem_univ _, l, mem_univ l, hl⟩
 
 /-- Product bound with pairwise disjoint witnesses. Let `Mal L` be a family of sets of locations
 for every `L` in an index set `T`. If every fault path of an event contains, for each `L ∈ T`, a

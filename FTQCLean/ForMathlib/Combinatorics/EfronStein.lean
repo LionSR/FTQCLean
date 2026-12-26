@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib.Algebra.BigOperators.Fin
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Basic.Real.Basic
@@ -112,11 +112,11 @@ variable {r}
 theorem E_cons {n : ℕ} (f : (Fin (n + 1) → α) → ℝ) :
     E r f = ∑ b, r b * E r (fun y => f (Fin.cons b y)) := by
   simp only [E]
-  rw [← (Fin.consEquiv fun _ : Fin (n + 1) => α).sum_comp, Fintype.sum_prod_type]
+  rw [Fin.sum_univ_fun_cons]
   refine sum_congr rfl fun b _ => ?_
   rw [mul_sum]
   refine sum_congr rfl fun y _ => ?_
-  simp only [Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  simp only [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
   ring
 
 theorem E_add {n : ℕ} (f g : (Fin n → α) → ℝ) : E r (fun x => f x + g x) = E r f + E r g := by

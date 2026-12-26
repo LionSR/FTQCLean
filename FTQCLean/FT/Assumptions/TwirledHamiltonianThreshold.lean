@@ -59,10 +59,6 @@ namespace TwirledHamiltonian
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Nonempty n]
   [Fintype B] [DecidableEq B] (F : HermitianErrorBasis V n)
 
-/-- Squared amplitudes below `p`: `|ε| ≤ η` gives `ε ^ 2 ≤ η ^ 2`. -/
-theorem sq_le_of_abs_le {e η : ℝ} (h : |e| ≤ η) : e ^ 2 ≤ η ^ 2 :=
-  sq_le_sq' (neg_le_of_abs_le h) (le_of_abs_le h)
-
 /-! ### The Steane Clifford tower -/
 
 section Steane
@@ -119,7 +115,7 @@ theorem steane_statDist_le_of_amp (C : STower.Circuit Out) (hC : PrepFirstH C.ga
     calc η ^ 2 ≤ (1 / 573) ^ 2 := pow_le_pow_left₀ hη0 hη 2
       _ ≤ 1 / 327645 := by norm_num
   exact steane_statDist_le F C hC l T step W ψ fault hfault hloc hε hU hψ (sq_nonneg η) hp
-    fun κ => sq_le_of_abs_le (hεη κ)
+    fun κ => sq_le_sq.mpr ((hεη κ).trans (le_abs_self η))
 
 end Steane
 
@@ -172,7 +168,7 @@ theorem agp_statDist_le_of_amp (C : CSSTower.Circuit Out) (hC : Reset ∅ C.prog
     calc η ^ 2 ≤ (1 / 198) ^ 2 := pow_le_pow_left₀ hη0 hη 2
       _ ≤ 1 / 38923 := by norm_num
   exact agp_statDist_le F C hC k T step W ψ fault hfault hloc hε hU hψ (sq_nonneg η) hp
-    fun κ => sq_le_of_abs_le (hεη κ)
+    fun κ => sq_le_sq.mpr ((hεη κ).trans (le_abs_self η))
 
 end AGPSec
 

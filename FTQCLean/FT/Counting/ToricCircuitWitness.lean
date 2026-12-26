@@ -13,6 +13,11 @@ import FTQCLean.FT.Counting.Peierls
 A mismatch of Pauli labels at a shared hardware slot is represented by a
 single physical output Pauli. This permits application of the circuit distance
 to the number of distinct locations in a connected component.
+
+The logical winding of a sector (`sectorWinding`) is a sum over the locations of a labelled
+history (`sectorWinding_evolved`), and two histories with the same record that differ by a logical
+operator differ in the winding of some sector (`exists_sectorWinding_ne`). These are public so
+that other witness arguments (`FTQCLean.FT.Counting.LeakageThreshold`) can use them.
 -/
 
 open Finset
@@ -114,39 +119,47 @@ theorem componentDifference_records (hL : 2 ≤ L) (A B : FaultAssignment L T)
       · simp [switchAssignment, componentDifference, hi, F2.add_self, col, fromLabel]
     _ = _ := by rw [Finset.sum_add_distrib, eq, F2.add_self]; simp [col, fromLabel]
 
-private def windingMap (s : Sector) (u : Site L) : (Edge L → F2) →+ F2 × F2 :=
+private theorem cancel_winding (v : F2 × F2) : v + v = 0 :=
+  Prod.ext (F2.add_self v.1) (F2.add_self v.2)
+
+/-- The logical winding of a sector: for `s = z` the winding of an edge vector around the torus
+through the site `u`, for `s = x` the dual winding. -/
+def sectorWinding (s : Sector) (u : Site L) : (Edge L → F2) →+ F2 × F2 :=
   match s with
   | .z => (winding u).toAddMonoidHom
   | .x => { toFun := dualWinding u
             map_zero' := (winding u.swap).map_zero
             map_add' := fun _ _ => (winding u.swap).map_add _ _ }
 
-private def windingTerm (s : Sector) (u : Site L) (A : FaultAssignment L T)
+/-- The contribution of the location `i` of the history `A` to the logical winding of the sector
+`s`. -/
+def sectorWindingTerm (s : Sector) (u : Site L) (A : FaultAssignment L T)
     (i : ChargedLocation L T) :=
-  windingMap s u (fromLabel (A i) fun f => s.component f.insert.output)
+  sectorWinding s u (fromLabel (A i) fun f => s.component f.insert.output)
 
-private theorem winding_evolved (s : Sector) (u : Site L) (A : FaultAssignment L T) :
-    windingMap s u (s.component (evolved (assignedRounds A) 1)) = ∑ i, windingTerm s u A i := by
+/-- The logical winding of the final data is the sum of the windings of the locations. -/
+theorem sectorWinding_evolved (s : Sector) (u : Site L) (A : FaultAssignment L T) :
+    sectorWinding s u (s.component (evolved (assignedRounds A) 1)) =
+      ∑ i, sectorWindingTerm s u A i := by
   rw [assigned_evolved, map_sum]
   rfl
 
-private theorem cancel_winding (v : F2 × F2) : v + v = 0 :=
-  Prod.ext (F2.add_self v.1) (F2.add_self v.2)
-
-private theorem difference_winding (s : Sector) (u : Site L) (A B : FaultAssignment L T)
+/-- The logical winding of the component difference of `A` and `B` on `C` is the sum over `C` of
+the windings of both histories. -/
+theorem sectorWinding_componentDifference (s : Sector) (u : Site L) (A B : FaultAssignment L T)
     (C : Finset (ChargedLocation L T)) :
-    windingMap s u (s.component (evolved (assignedRounds (componentDifference C A B)) 1)) =
-      ∑ i ∈ C, (windingTerm s u A i + windingTerm s u B i) := by
-  rw [winding_evolved, ← Finset.sum_filter_add_sum_filter_not _ (fun i => i ∈ C)]
+    sectorWinding s u (s.component (evolved (assignedRounds (componentDifference C A B)) 1)) =
+      ∑ i ∈ C, (sectorWindingTerm s u A i + sectorWindingTerm s u B i) := by
+  rw [sectorWinding_evolved, ← Finset.sum_filter_add_sum_filter_not _ (fun i => i ∈ C)]
   simp only [Finset.filter_mem_eq_inter, Finset.univ_inter]
   have zeroOutside : ∀ i ∈ (univ.filter fun i : ChargedLocation L T => i ∉ C),
-      windingTerm s u (componentDifference C A B) i = 0 := by
+      sectorWindingTerm s u (componentDifference C A B) i = 0 := by
     intro i hi
-    simp [windingTerm, componentDifference, (Finset.mem_filter.mp hi).2, fromLabel]
+    simp [sectorWindingTerm, componentDifference, (Finset.mem_filter.mp hi).2, fromLabel]
   rw [Finset.sum_eq_zero zeroOutside, add_zero]
   apply Finset.sum_congr rfl
   intro i hi
-  simp only [windingTerm, componentDifference, ite_eq_left hi, labelProduct_add _ _
+  simp only [sectorWindingTerm, componentDifference, ite_eq_left hi, labelProduct_add _ _
     (fun h : Insertions L => s.component h.output) (output_combine s), map_add]
 
 /-- Physical memory failure is stabilizer inequivalence up to global phase at
@@ -155,11 +168,13 @@ def CircuitLogicalFailure (hL : 2 ≤ L) (A B : FaultAssignment L T) : Prop :=
   ¬ ∃ k : ZMod 4, GenPauli.scalar k *
     (evolved (assignedRounds A) 1 * evolved (assignedRounds B) 1) ∈ (toricCode L hL).toStabCode
 
-private theorem exists_sector (hL : 2 ≤ L) (A B : FaultAssignment L T) (u : Site L)
+/-- Two histories with the same record that differ by a logical operator differ in the logical
+winding of some sector. -/
+theorem exists_sectorWinding_ne (hL : 2 ≤ L) (A B : FaultAssignment L T) (u : Site L)
     (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
     (bad : CircuitLogicalFailure hL A B) :
-    ∃ s, windingMap s u (s.component (evolved (assignedRounds A) 1)) ≠
-      windingMap s u (s.component (evolved (assignedRounds B) 1)) := by
+    ∃ s, sectorWinding s u (s.component (evolved (assignedRounds A) 1)) ≠
+      sectorWinding s u (s.component (evolved (assignedRounds B) 1)) := by
   by_contra! hn
   apply bad
   apply (pauliCorrection_iff hL u u _ _).mpr
@@ -182,24 +197,24 @@ theorem exists_connected_circuit_witness (hL : 2 ≤ L) (A B : FaultAssignment L
       L ≤ C.card ∧ C.card ≤ 2 * occupied A C := by
   classical
   let u : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)
-  obtain ⟨s,hs⟩ := exists_sector hL A B u same bad
+  obtain ⟨s,hs⟩ := exists_sectorWinding_ne hL A B u same bad
   let D := univ.filter fun i => A i ≠ B i
-  let mark i := windingTerm s u A i + windingTerm s u B i
+  let mark i := sectorWindingTerm s u A i + sectorWindingTerm s u B i
   have total : ∑ i ∈ D, mark i ≠ 0 := by
     intro zero
     have hz (i : ChargedLocation L T) (hi : A i = B i) : mark i = 0 := by
-      simp [mark, windingTerm, hi, cancel_winding]
+      simp [mark, sectorWindingTerm, hi, cancel_winding]
     have all : ∑ i, mark i = 0 := by
       rw [← Finset.sum_filter_add_sum_filter_not _ (fun i => A i ≠ B i), zero]
       simp only [zero_add]
       exact Finset.sum_eq_zero fun i hi => hz i (not_not.mp (mem_filter.mp hi).2)
-    change ∑ i, (windingTerm s u A i + windingTerm s u B i) = 0 at all
+    change ∑ i, (sectorWindingTerm s u A i + sectorWindingTerm s u B i) = 0 at all
     rw [Finset.sum_add_distrib] at all
     apply hs
-    rw [winding_evolved, winding_evolved]
+    rw [sectorWinding_evolved, sectorWinding_evolved]
     calc
-      _ = (∑ i, windingTerm s u A i) + ((∑ i, windingTerm s u B i) +
-          (∑ i, windingTerm s u B i)) := by rw [cancel_winding, add_zero]
+      _ = (∑ i, sectorWindingTerm s u A i) + ((∑ i, sectorWindingTerm s u B i) +
+          (∑ i, sectorWindingTerm s u B i)) := by rw [cancel_winding, add_zero]
       _ = _ := by rw [← add_assoc, all, zero_add]
   obtain ⟨C,hsub,hconn,hiso,hmark⟩ :=
     (detectorOverlap hL T).exists_isolated_connected_sum_ne_zero D mark total
@@ -211,11 +226,11 @@ theorem exists_connected_circuit_witness (hL : 2 ≤ L) (A B : FaultAssignment L
   have hF : CircuitLogicalFailure hL F Q := by
     intro stable
     obtain ⟨_,hz,hx⟩ := (pauliCorrection_iff hL u u _ _).mp stable
-    have he : windingMap s u (s.component (evolved (assignedRounds F) 1)) =
-        windingMap s u (s.component (evolved (assignedRounds Q) 1)) := by
+    have he : sectorWinding s u (s.component (evolved (assignedRounds F) 1)) =
+        sectorWinding s u (s.component (evolved (assignedRounds Q) 1)) := by
       cases s <;> assumption
-    rw [difference_winding, winding_evolved] at he
-    exact hmark (he.trans (by simp [Q, emptyAssignment, windingTerm, fromLabel]))
+    rw [sectorWinding_componentDifference, sectorWinding_evolved] at he
+    exact hmark (he.trans (by simp [Q, emptyAssignment, sectorWindingTerm, fromLabel]))
   refine ⟨C,hconn,hd,cut,hF,?_,half_actual_on_cut hL A B C hd same cut minimum⟩
   have lower := distance_lower hL _ _ (componentDifference_records hL A B C same cut) hF
   have clean : cost (assignedRounds Q) = 0 := by simp [cost_assignedRounds, Q,

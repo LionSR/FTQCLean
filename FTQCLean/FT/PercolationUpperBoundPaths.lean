@@ -96,16 +96,14 @@ theorem inc_other (u : V) (e : Loc) : G.Inc e (G.other u e) := by
 /-- If `u` and `u'` are the two (distinct) ends of `e`, the other end of `e` from `u'` is `u`. -/
 theorem other_other {u : V} {e : Loc} (he : G.Inc e u) (hne : u ≠ G.other u e) :
     G.other (G.other u e) e = u := by
-  unfold other at *
-  by_cases h : G.src e = u
-  · rw [ite_eq_left h] at hne ⊢
-    rw [ite_eq_right (fun h' => hne (h.symm.trans h'))]
-    exact h
-  · rw [ite_eq_right h] at hne ⊢
-    rw [ite_eq_left rfl]
-    rcases he with he | he
-    · exact absurd he h
-    · exact he
+  unfold other Inc at *
+  split_ifs at * <;> grind
+
+/-- An edge at `u` has no ends other than `u` and `other u e`. -/
+theorem eq_or_eq_other {u y : V} {e : Loc} (hu : G.Inc e u) (hy : G.Inc e y) :
+    y = u ∨ y = G.other u e := by
+  unfold Inc other at *
+  split_ifs <;> grind
 
 /-! ### Vertices and edges of a walk -/
 
@@ -145,21 +143,7 @@ theorem nodup_of_verts {u : V} {l : List Loc} (hl : G.Valid u l) (hv : (G.verts 
     have hne : u ≠ u' := fun h => hv.1 (h ▸ G.mem_verts_self u' l)
     obtain ⟨x, hx, hxe, hxo⟩ := G.exists_of_mem hl.2 he
     -- the ends of `e` are `u` and `u'`, and `u` is not visited after the first step
-    have hends : ∀ y, G.Inc e y → y = u ∨ y = u' := by
-      intro y hy
-      have hu := hl.1
-      unfold Inc at hy hu
-      unfold u' other
-      by_cases h : G.src e = u
-      · rw [ite_eq_left h]; rcases hy with hy | hy
-        · exact Or.inl (hy.symm.trans h)
-        · exact Or.inr hy.symm
-      · rw [ite_eq_right h]; rcases hy with hy | hy
-        · exact Or.inr hy.symm
-        · rcases hu with hu | hu
-          · exact absurd hu h
-          · exact Or.inl (hy.symm.trans hu)
-    have hxu : x = u' := (hends x hxe).resolve_left fun h => hv.1 (h ▸ hx)
+    have hxu : x = u' := (G.eq_or_eq_other hl.1 hxe).resolve_left fun h => hv.1 (h ▸ hx)
     have hox : G.other x e = u := by
       rw [hxu]; exact G.other_other hl.1 hne
     exact hv.1 (hox ▸ hxo)
@@ -206,12 +190,8 @@ theorem exists_verts_nodup {u : V} {l : List Loc} (hl : G.Valid u l) :
 theorem time_other_le {τ : V → ℤ} (hτ : G.TimeLipschitz τ) {u : V} {e : Loc} (he : G.Inc e u) :
     τ (G.other u e) ≤ τ u + 1 := by
   have h := hτ e
-  unfold other
-  rcases he with he | he
-  · rw [ite_eq_left he, ← he]; exact h.1
-  · by_cases h' : G.src e = u
-    · rw [ite_eq_left h', ← h']; exact h.1
-    · rw [ite_eq_right h', ← he]; exact h.2
+  unfold other Inc at *
+  split_ifs <;> grind
 
 /-- An open walk of length `ℓ` goes at most `ℓ` steps forward in time. -/
 theorem time_endpoint_le {τ : V → ℤ} (hτ : G.TimeLipschitz τ) {u : V} {l : List Loc}

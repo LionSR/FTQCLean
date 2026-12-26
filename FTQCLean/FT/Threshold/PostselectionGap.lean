@@ -59,53 +59,6 @@ namespace DistProblem
 variable {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
 variable (P : DistProblem Con Obs ι)
 
-private theorem eq_of_add_eq_zero_vec {κ : Type*} {a b : κ → F2} (h : a + b = 0) : a = b := by
-  calc a = a + (b + b) := by rw [F2.vec_add_self, add_zero]
-    _ = (a + b) + b := (add_assoc _ _ _).symm
-    _ = b := by rw [h, zero_add]
-
-/-- Swapping a correction on a cluster `C` of the residual changes its weight by exactly
-`2 |C ∩ supp f| - |C|`. -/
-theorem hammingNorm_swap {f x : ι → F2} {C : Finset ι} (hC : C ⊆ F2.support (f + x)) :
-    hammingNorm (x + F2.restrict C (f + x)) + #C =
-      hammingNorm x + 2 * #(C ∩ F2.support f) := by
-  set x' := x + F2.restrict C (f + x)
-  have hsplit : ∀ y : ι → F2,
-      hammingNorm y =
-        (∑ i ∈ C, if y i ≠ 0 then 1 else 0) + (∑ i ∈ Cᶜ, if y i ≠ 0 then 1 else 0) := by
-    intro y
-    rw [hammingNorm, card_filter, sum_add_sum_compl C]
-  have hcompl : (∑ i ∈ Cᶜ, if x' i ≠ 0 then 1 else 0) = ∑ i ∈ Cᶜ, if x i ≠ 0 then 1 else 0 := by
-    refine sum_congr rfl fun i hi => ?_
-    have hiC : i ∉ C := mem_compl.1 hi
-    simp [x', hiC]
-  have hon : ∀ i ∈ C, x' i = f i := fun i hi => by
-    simp only [x', Pi.add_apply, F2.restrict_apply, hi, ↓reduceIte]
-    rw [add_left_comm, F2.add_self, add_zero]
-  have hcardf : #(C ∩ F2.support f) = ∑ i ∈ C, if f i ≠ 0 then 1 else 0 := by
-    rw [← card_filter]
-    congr 1
-    ext i
-    simp
-  have hx'C : (∑ i ∈ C, if x' i ≠ 0 then 1 else 0) = #(C ∩ F2.support f) := by
-    rw [hcardf]
-    exact sum_congr rfl fun i hi => by rw [hon i hi]
-  have hxC : (∑ i ∈ C, if x i ≠ 0 then 1 else 0) + #(C ∩ F2.support f) = #C := by
-    rw [hcardf, ← sum_add_distrib]
-    calc ∑ i ∈ C, ((if x i ≠ 0 then 1 else 0) + if f i ≠ 0 then 1 else 0)
-        = ∑ _i ∈ C, 1 := by
-          refine sum_congr rfl fun i hi => ?_
-          have hei : (f + x) i ≠ 0 := F2.mem_support.1 (hC hi)
-          simp only [Pi.add_apply] at hei
-          revert hei
-          generalize f i = a
-          generalize x i = b
-          revert a b
-          decide
-      _ = #C := by simp
-  rw [hsplit x', hsplit x, hcompl, hx'C]
-  omega
-
 /-- **The swap lemma.** If `x` has the syndrome of `f` but another logical class, the residual
 `f + x` has a connected component `C`, of size at least any distance bound of `P`, such that
 `x` swapped on `C` has the same syndrome, another logical class than `x`, and weight
@@ -120,7 +73,7 @@ theorem exists_swap {f x : ι → F2} (hx : P.H *ᵥ x = P.H *ᵥ f) (hL : P.L *
   have hlog : P.IsLogical (f + x) := by
     refine ⟨by rw [Matrix.mulVec_add, hx, F2.vec_add_self], fun h0 => hL ?_⟩
     rw [Matrix.mulVec_add] at h0
-    exact (eq_of_add_eq_zero_vec h0).symm
+    exact (F2.vec_add_eq_zero_iff.mp h0).symm
   obtain ⟨C, hC, hconn, _, hClog⟩ := P.exists_connected_logical_component hlog
   refine ⟨C, hconn, fun d hd => ?_, ?_, ?_, ?_, hammingNorm_swap hC⟩
   · have h := hd _ hClog
@@ -286,11 +239,6 @@ namespace Decoder
 variable {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι] [DecidableEq ι]
 variable {P : DistProblem Con Obs ι}
 
-private theorem ne_of_add_ne_zero {κ : Type*} {a b : κ → F2} (h : a + b ≠ 0) : b ≠ a := by
-  intro hab
-  rw [hab, F2.vec_add_self] at h
-  exact h rfl
-
 open scoped Classical in
 /-- **Accepted logical failures of gap postselection are suppressed by `√p ^ g`.** For a
 consistent decoder on a distance problem of distance at least `d ≥ 1` whose adjacency graph has
@@ -322,7 +270,8 @@ theorem prob_gapAccepted_fail_le {dec : Decoder P} (hcons : dec.IsConsistent) {�
   obtain ⟨hacc, hfail⟩ := (mem_filter.mp hΦ).2
   rw [Matrix.mulVec_add] at hfail
   obtain ⟨C, hdC, hconn, hanc, hheavy⟩ :=
-    DistProblem.GapAccepts.exists_heavy_of_fail hd (hcons _) (ne_of_add_ne_zero hfail) hacc
+    DistProblem.GapAccepts.exists_heavy_of_fail hd (hcons _)
+      (fun h => hfail (F2.vec_add_eq_zero_iff.mpr h.symm)) hacc
   rw [F2.support_indicator] at hheavy
   exact mem_filter.mpr ⟨mem_univ _, C,
     mem_filter.mpr ⟨mem_univ _, hdC, hconn, hanc⟩, by omega⟩

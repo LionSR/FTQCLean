@@ -3,10 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.Convex.Jensen
+import FTQCLean.ForMathlib.Analysis.JensenTelescope
 
 /-!
 # The classical core of the Clifford storage problem under dephasing
@@ -49,6 +46,9 @@ For a distribution `P` on `V` and a direction `t`:
   is `ε < 1/8`, then `T log (c p T / (8 ε)) ≤ C E / p`. This is the conditional form of the
   `log` improvement; the per-step inequality itself is Conjecture `conj:beta` of the note and
   is not proved. Its analogue for `lam` is false (the note, Example `ex:mix`).
+
+The real inequalities behind the proofs (Sedrakyan's lemma with zero denominators, telescoping,
+Jensen and the final optimization) are in `FTQCLean.ForMathlib.Analysis.JensenTelescope`.
 -/
 
 open Finset Real
@@ -142,58 +142,6 @@ theorem lam_colNoise_self {p : ℝ} (hp1 : p ≤ 1 / 2) {t : V} (ht : t + t = 0)
 
 /-! ### The posterior second moment `leCam` -/
 
-omit [AddCommGroup V] [Fintype V] in
-/-- Two-term Cauchy–Schwarz for `x² / y` (joint convexity of the perspective of `x ↦ x²`),
-with Lean's convention `x / 0 = 0`. -/
-lemma sq_div_add_le {w v a b A B : ℝ} (hw : 0 ≤ w) (hv : 0 ≤ v) (hA : |a| ≤ A) (hB : |b| ≤ B) :
-    (w * a + v * b) ^ 2 / (w * A + v * B) ≤ w * (a ^ 2 / A) + v * (b ^ 2 / B) := by
-  have hA0 : 0 ≤ A := (abs_nonneg a).trans hA
-  have hB0 : 0 ≤ B := (abs_nonneg b).trans hB
-  have hR : 0 ≤ w * (a ^ 2 / A) + v * (b ^ 2 / B) := by positivity
-  rcases (by positivity : (0 : ℝ) ≤ w * A + v * B).eq_or_lt with h0 | hpos
-  · rw [← h0, div_zero]; exact hR
-  rcases hA0.eq_or_lt with hA' | hA'
-  · have ha : a = 0 := abs_eq_zero.mp (le_antisymm (hA'.symm ▸ hA) (abs_nonneg a))
-    subst ha; rw [← hA'] at hpos ⊢
-    simp only [mul_zero, zero_add, zero_pow two_ne_zero, zero_div] at hpos ⊢
-    have hvB : v * B ≠ 0 := hpos.ne'
-    rw [mul_pow, pow_two v, mul_div_assoc]
-    field_simp
-    ring_nf
-    exact le_refl _
-  rcases hB0.eq_or_lt with hB' | hB'
-  · have hb : b = 0 := abs_eq_zero.mp (le_antisymm (hB'.symm ▸ hB) (abs_nonneg b))
-    subst hb; rw [← hB'] at hpos ⊢
-    simp only [mul_zero, add_zero, zero_pow two_ne_zero, zero_div] at hpos ⊢
-    have hwA : w * A ≠ 0 := hpos.ne'
-    rw [mul_pow, pow_two w, mul_div_assoc]
-    field_simp
-    ring_nf
-    exact le_refl _
-  rw [div_le_iff₀ hpos]
-  have key : w * (a ^ 2 / A) + v * (b ^ 2 / B) = (w * a ^ 2 * B + v * b ^ 2 * A) / (A * B) := by
-    field_simp
-  rw [key, div_mul_eq_mul_div, le_div_iff₀ (mul_pos hA' hB')]
-  nlinarith [mul_nonneg (mul_nonneg hw hv) (sq_nonneg (a * B - b * A))]
-
-omit [AddCommGroup V] [Fintype V] in
-/-- Finite-sum Cauchy–Schwarz `(∑ eᵢ)² / ∑ sᵢ ≤ ∑ eᵢ² / sᵢ` for `|eᵢ| ≤ sᵢ` (Sedrakyan's form),
-allowing `sᵢ = 0`. -/
-lemma sq_sum_div_le {ι : Type*} (u : Finset ι) (e s : ι → ℝ) (hes : ∀ i ∈ u, |e i| ≤ s i) :
-    (∑ i ∈ u, e i) ^ 2 / (∑ i ∈ u, s i) ≤ ∑ i ∈ u, e i ^ 2 / s i := by
-  classical
-  induction u using Finset.induction_on with
-  | empty => simp
-  | insert j u hj ih =>
-    rw [Finset.sum_insert hj, Finset.sum_insert hj, Finset.sum_insert hj]
-    have hj' : |e j| ≤ s j := hes j (Finset.mem_insert_self j u)
-    have hu : ∀ i ∈ u, |e i| ≤ s i := fun i hi => hes i (Finset.mem_insert_of_mem hi)
-    have hsum : |∑ i ∈ u, e i| ≤ ∑ i ∈ u, s i :=
-      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hu)
-    have h2 := sq_div_add_le (w := 1) (v := 1) zero_le_one zero_le_one hj' hsum
-    simp only [one_mul] at h2
-    linarith [ih hu]
-
 /-- **Data processing for `leCam`.** Adding an independent column cannot raise the posterior
 second moment. -/
 theorem leCam_colNoise_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (t c : V) {P : V → ℝ}
@@ -212,7 +160,7 @@ theorem leCam_colNoise_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (t c : V) {P
         (1 - p) * (P y + P (y + t)) + p * (P (y + c) + P (y + c + t)) := by
       unfold colNoise; rw [show y + t + c = y + c + t by abel]; ring
     rw [e1, e2]
-    exact sq_div_add_le (by linarith) hp0 (hab y) (hab (y + c))
+    exact sq_add_div_le (by linarith) hp0 (hab y) (hab (y + c))
   have hs := sum_shift (fun y => (P y - P (y + t)) ^ 2 / (P y + P (y + t))) c
   have := Finset.sum_le_sum (fun y (_ : y ∈ Finset.univ) => key y)
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at this
@@ -277,54 +225,38 @@ theorem one_sub_leCam_le_four_lam {t : V} {P : V → ℝ} (hP : ∀ y, 0 ≤ P y
 
 /-! ### Product rules for independent sums -/
 
+/-- The three shifted sums that appear in `conv_sub_shift` and `conv_add_shift`. -/
+lemma conv_shift_sums {t : V} (ht : t + t = 0) (P Q : V → ℝ) (y : V) :
+    ∑ x, P (x + t) * Q (y - x) = ∑ x, P x * Q (y - x + t) ∧
+      ∑ x, P (x + t) * Q (y - x + t) = ∑ x, P x * Q (y - x) ∧
+        conv P Q (y + t) = ∑ x, P x * Q (y - x + t) := by
+  refine ⟨?_, ?_, Finset.sum_congr rfl fun x _ => by congr 2; abel⟩
+  · rw [← sum_shift (fun x => P x * Q (y - x + t)) t]
+    exact Finset.sum_congr rfl fun x _ => by congr 2; abel
+  · rw [← sum_shift (fun x => P x * Q (y - x)) t]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    congr 2
+    calc y - x + t = y - (x + t) + (t + t) := by abel
+      _ = y - (x + t) := by rw [ht, add_zero]
+
 /-- The odd part of a convolution: `(P * Q) - (P * Q)(· + t) = ½ (P - P(· + t)) * (Q - Q(· + t))`
 when `t + t = 0`. -/
 lemma conv_sub_shift {t : V} (ht : t + t = 0) (P Q : V → ℝ) (y : V) :
     conv P Q y - conv P Q (y + t) =
       (1 / 2) * ∑ x, (P x - P (x + t)) * (Q (y - x) - Q (y - x + t)) := by
-  have h1 : ∑ x, P (x + t) * Q (y - x) = ∑ x, P x * Q (y - x + t) := by
-    have := sum_shift (fun x => P x * Q (y - x + t)) t
-    rw [← this]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    congr 2; abel
-  have h2 : ∑ x, P (x + t) * Q (y - x + t) = ∑ x, P x * Q (y - x) := by
-    have := sum_shift (fun x => P x * Q (y - x)) t
-    rw [← this]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    congr 2
-    calc y - x + t = y - (x + t) + (t + t) := by abel
-      _ = y - (x + t) := by rw [ht, add_zero]
-  have h3 : conv P Q (y + t) = ∑ x, P x * Q (y - x + t) := by
-    unfold conv; refine Finset.sum_congr rfl (fun x _ => ?_); congr 2; abel
-  have expand : ∑ x, (P x - P (x + t)) * (Q (y - x) - Q (y - x + t)) =
-      ∑ x, P x * Q (y - x) - ∑ x, P x * Q (y - x + t) - ∑ x, P (x + t) * Q (y - x) +
-        ∑ x, P (x + t) * Q (y - x + t) := by
-    simp only [sub_mul, mul_sub, Finset.sum_sub_distrib]; ring
-  rw [expand, h1, h2, h3]; unfold conv; ring
+  obtain ⟨h1, h2, h3⟩ := conv_shift_sums ht P Q y
+  rw [h3]
+  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, h1, h2, conv]
+  ring
 
 /-- The symmetric part of a convolution, the companion of `conv_sub_shift`. -/
 lemma conv_add_shift {t : V} (ht : t + t = 0) (P Q : V → ℝ) (y : V) :
     conv P Q y + conv P Q (y + t) =
       (1 / 2) * ∑ x, (P x + P (x + t)) * (Q (y - x) + Q (y - x + t)) := by
-  have h1 : ∑ x, P (x + t) * Q (y - x) = ∑ x, P x * Q (y - x + t) := by
-    have := sum_shift (fun x => P x * Q (y - x + t)) t
-    rw [← this]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    congr 2; abel
-  have h2 : ∑ x, P (x + t) * Q (y - x + t) = ∑ x, P x * Q (y - x) := by
-    have := sum_shift (fun x => P x * Q (y - x)) t
-    rw [← this]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    congr 2
-    calc y - x + t = y - (x + t) + (t + t) := by abel
-      _ = y - (x + t) := by rw [ht, add_zero]
-  have h3 : conv P Q (y + t) = ∑ x, P x * Q (y - x + t) := by
-    unfold conv; refine Finset.sum_congr rfl (fun x _ => ?_); congr 2; abel
-  have expand : ∑ x, (P x + P (x + t)) * (Q (y - x) + Q (y - x + t)) =
-      ∑ x, P x * Q (y - x) + ∑ x, P x * Q (y - x + t) + ∑ x, P (x + t) * Q (y - x) +
-        ∑ x, P (x + t) * Q (y - x + t) := by
-    simp only [add_mul, mul_add, Finset.sum_add_distrib]; ring
-  rw [expand, h1, h2, h3]; unfold conv; ring
+  obtain ⟨h1, h2, h3⟩ := conv_shift_sums ht P Q y
+  rw [h3]
+  simp only [add_mul, mul_add, Finset.sum_add_distrib, h1, h2, conv]
+  ring
 
 lemma sum_sub_shift (f : V → ℝ) (x : V) : ∑ y, f (y - x) = ∑ y, f y := by
   simpa [sub_eq_add_neg] using sum_shift f (-x)
@@ -370,7 +302,7 @@ theorem leCam_conv_le {t : V} (ht : t + t = 0) {P Q : V → ℝ} (hP : ∀ y, 0 
       (1 / 2) * ∑ x, (EP x ^ 2 / SP x) * (EQ (y - x) ^ 2 / SQ (y - x)) := by
     intro y
     rw [conv_sub_shift ht, conv_add_shift ht]
-    have cs := sq_sum_div_le Finset.univ (fun x => EP x * EQ (y - x))
+    have cs := Finset.sq_sum_div_le_sum_sq_div_of_abs_le Finset.univ (fun x => EP x * EQ (y - x))
       (fun x => SP x * SQ (y - x)) (fun x _ => by
         rw [abs_mul]
         exact mul_le_mul (hP' x) (hQ' (y - x)) (abs_nonneg _) ((abs_nonneg _).trans (hP' x)))
@@ -399,58 +331,6 @@ theorem leCam_conv_le {t : V} (ht : t + t = 0) {P Q : V → ℝ} (hP : ∀ y, 0 
 
 /-! ### Telescoping and the final optimization -/
 
-omit [AddCommGroup V] [Fintype V] in
-/-- Telescoping a per-step contraction: `β T ≤ exp (-∑ x k)`. -/
-lemma telescope_exp {T : ℕ} {β x : ℕ → ℝ} (hβ0 : β 0 ≤ 1)
-    (hx1 : ∀ k, x k ≤ 1) (hstep : ∀ k < T, β (k + 1) ≤ β k * (1 - x k)) :
-    β T ≤ exp (-∑ k ∈ Finset.range T, x k) := by
-  induction T with
-  | zero => simpa using hβ0
-  | succ T ih =>
-    have ih' := ih (fun k hk => hstep k (Nat.lt_succ_of_lt hk))
-    have h1 := hstep T (Nat.lt_succ_self T)
-    have h2 : 1 - x T ≤ exp (-x T) := by linarith [add_one_le_exp (-x T)]
-    rw [Finset.sum_range_succ, neg_add, exp_add]
-    calc β (T + 1) ≤ β T * (1 - x T) := h1
-      _ ≤ exp (-∑ k ∈ Finset.range T, x k) * exp (-x T) :=
-        mul_le_mul ih' h2 (by linarith [hx1 T]) (exp_pos _).le
-
-omit [AddCommGroup V] [Fintype V] in
-/-- Jensen for the exponential: `T exp (-a E / T) ≤ ∑ exp (-a e k)` when `∑ e k ≤ E`, `a ≥ 0`. -/
-lemma jensen_exp {T : ℕ} (hT : 0 < T) {e : ℕ → ℝ} {a E : ℝ} (ha : 0 ≤ a)
-    (hE : ∑ k ∈ Finset.range T, e k ≤ E) :
-    (T : ℝ) * exp (-(a * E / T)) ≤ ∑ k ∈ Finset.range T, exp (-(a * e k)) := by
-  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
-  have hw : ∑ _k ∈ Finset.range T, (1 / (T : ℝ)) = 1 := by
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; field_simp
-  have j := (convexOn_exp).map_sum_le (t := Finset.range T) (w := fun _ => 1 / (T : ℝ))
-    (p := fun k => -(a * e k)) (fun _ _ => by positivity) hw (fun _ _ => Set.mem_univ _)
-  simp only [smul_eq_mul, ← Finset.mul_sum] at j
-  have hmean : -(a * E / T) ≤ 1 / (T : ℝ) * ∑ k ∈ Finset.range T, -(a * e k) := by
-    have h1 : a * ∑ i ∈ Finset.range T, e i ≤ a * E := mul_le_mul_of_nonneg_left hE ha
-    have h2 : 1 / (T : ℝ) * ∑ k ∈ Finset.range T, -(a * e k) =
-        -((a * ∑ i ∈ Finset.range T, e i) / T) := by
-      rw [Finset.sum_neg_distrib, ← Finset.mul_sum]; ring
-    rw [h2, neg_le_neg_iff]
-    exact div_le_div_of_nonneg_right h1 hTpos.le
-  have h := (exp_le_exp.mpr hmean).trans j
-  calc (T : ℝ) * exp (-(a * E / T)) ≤ T * (1 / T * ∑ i ∈ Finset.range T, exp (-(a * e i))) :=
-        mul_le_mul_of_nonneg_left h hTpos.le
-    _ = ∑ k ∈ Finset.range T, exp (-(a * e k)) := by field_simp
-
-omit [AddCommGroup V] [Fintype V] in
-lemma one_sub_exp_neg_ge_half {S : ℝ} (h0 : 0 ≤ S) (h1 : S ≤ 1) : S / 2 ≤ 1 - exp (-S) := by
-  have he : 1 + S ≤ exp S := by linarith [add_one_le_exp S]
-  have hpos : 0 < 1 + S := by linarith
-  have : exp (-S) ≤ 1 / (1 + S) := by
-    rw [exp_neg, le_div_iff₀ hpos]
-    calc (exp S)⁻¹ * (1 + S) ≤ (exp S)⁻¹ * exp S :=
-          mul_le_mul_of_nonneg_left he (inv_nonneg.mpr (exp_pos S).le)
-      _ = 1 := inv_mul_cancel₀ (exp_pos S).ne'
-  have h2 : 1 / (1 + S) ≤ 1 - S / 2 := by
-    rw [div_le_iff₀ hpos]; nlinarith
-  linarith
-
 /-- **Conditional storage bound (telescoping and final optimization).** Let `β k ∈ [0, 1]` be
 the posterior second moment `leCam` of the frame after `k` damaged steps and `e k ≥ 0` the
 entropy produced at step `k`. Suppose every step contracts `β` by the factor
@@ -470,24 +350,18 @@ theorem storage_bound_of_step {T : ℕ} (hT : 0 < T) {β e : ℕ → ℝ} {c C p
     (hstep : ∀ k < T, β (k + 1) ≤ β k * (1 - c * p * exp (-(C * e k / p))))
     (hE : ∑ k ∈ Finset.range T, e k ≤ E) (hε : (1 - β T) / 4 ≤ ε) (hε8 : ε < 1 / 8) :
     (T : ℝ) * log (c * p * T / (8 * ε)) ≤ C * E / p := by
-  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
-  have hx1 : ∀ k, c * p * exp (-(C * e k / p)) ≤ 1 := fun k => by
-    have : exp (-(C * e k / p)) ≤ 1 := by
-      rw [exp_le_one_iff, neg_nonpos]; exact div_nonneg (mul_nonneg hC (he k)) hp.le
-    nlinarith [mul_pos hc hp, exp_pos (-(C * e k / p))]
-  have htel := telescope_exp hβ0 hx1 hstep
-  set S := ∑ k ∈ Finset.range T, c * p * exp (-(C * e k / p)) with hS
-  have hS0 : 0 ≤ S := Finset.sum_nonneg (fun k _ => by positivity)
-  -- Jensen: `S ≥ c p T exp (-C E / (p T))`.
-  have hJ : c * p * (T * exp (-((C / p) * E / T))) ≤ S := by
-    have := jensen_exp hT (e := e) (div_nonneg hC hp.le) hE
-    rw [hS, ← Finset.mul_sum]
-    have heq : ∀ k, exp (-(C * e k / p)) = exp (-((C / p) * e k)) := fun k => by
-      congr 1; ring
-    simp only [heq]
-    exact mul_le_mul_of_nonneg_left this (mul_pos hc hp).le
-  -- the final error forces `S < 1` and then `S ≤ 8 ε`.
-  have hlow : 1 - exp (-S) ≤ 4 * ε := by linarith
+  have hcp : 0 < c * p := mul_pos hc hp
+  have heq : ∀ k, C * e k / p = C / p * e k := fun k => by ring
+  simp only [heq] at hstep
+  have hx1 : ∀ k, c * p * exp (-(C / p * e k)) ≤ 1 := fun k => by
+    have : exp (-(C / p * e k)) ≤ 1 := by
+      rw [exp_le_one_iff, neg_nonpos]; exact mul_nonneg (div_nonneg hC hp.le) (he k)
+    nlinarith [exp_pos (-(C / p * e k))]
+  have htel := le_exp_neg_sum_of_le_mul_one_sub hβ0 hx1 hstep
+  set S := ∑ k ∈ Finset.range T, c * p * exp (-(C / p * e k)) with hS
+  have hSpos : 0 < S := Finset.sum_pos (fun k _ => by positivity) (Finset.nonempty_range_iff.mpr
+    hT.ne')
+  -- the final error forces `S ≤ 1` and then `S ≤ 8 ε`.
   have hS1 : S ≤ 1 := by
     by_contra h
     push Not at h
@@ -496,22 +370,9 @@ theorem storage_bound_of_step {T : ℕ} (hT : 0 < T) {β e : ℕ → ℝ} {c C p
       rw [exp_neg, inv_le_comm₀ (exp_pos 1) (by norm_num)]
       have := add_one_le_exp (1 : ℝ); norm_num at this ⊢; linarith
     linarith
-  have hS8 : S ≤ 8 * ε := by linarith [one_sub_exp_neg_ge_half hS0 hS1]
-  have hεpos : 0 < ε := by
-    have : 0 < c * p * (T * exp (-((C / p) * E / T))) := by positivity
-    linarith
-  have key : c * p * T / (8 * ε) ≤ exp ((C / p) * E / T) := by
-    rw [div_le_iff₀ (by positivity)]
-    have h1 : c * p * T * exp (-((C / p) * E / T)) ≤ 8 * ε := by nlinarith
-    have h2 : exp (-((C / p) * E / T)) * exp ((C / p) * E / T) = 1 := by
-      rw [← exp_add]; simp
-    nlinarith [exp_pos ((C / p) * E / T), exp_pos (-((C / p) * E / T))]
-  have hlog : log (c * p * T / (8 * ε)) ≤ (C / p) * E / T := by
-    rw [← log_exp ((C / p) * E / T)]
-    exact log_le_log (by positivity) key
-  calc (T : ℝ) * log (c * p * T / (8 * ε)) ≤ T * ((C / p) * E / T) :=
-        mul_le_mul_of_nonneg_left hlog hTpos.le
-    _ = C * E / p := by field_simp
+  have hS8 : S ≤ 8 * ε := by linarith [half_le_one_sub_exp_neg hSpos.le hS1]
+  have h := mul_log_le_of_sum_exp_le hT hcp (div_nonneg hC hp.le) (by linarith) hS8 hE
+  rwa [div_mul_eq_mul_div] at h
 
 /-- **Conditional storage bound, perspective form.** As `storage_bound_of_step`, with the
 per-step inequality in the mixture-stable form

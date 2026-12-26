@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Probability.SquaringSequence
 import FTQCLean.FT.KnillHTower
 
 /-!
@@ -961,37 +962,33 @@ decoding that is not correct, and a wrong one, have witness weight at most
 `(468 r) ^ (2 ^ k) / 117`: the failure probability decreases doubly exponentially in the number of
 `C6` levels (a `C6` level squares the failure rate every second level, because one wrong block
 makes the level above flag, and only the level after corrects it). -/
-theorem eb_odd_le {r : ℝ} (hr : 0 ≤ r) (hr1 : 468 * r ≤ 1) : ∀ k : ℕ,
+theorem eb_odd_le {r : ℝ} (hr : 0 ≤ r) (hr1 : 468 * r ≤ 1) (k : ℕ) :
     (eb r (2 * k + 1)).1 ≤ (468 * r) ^ (2 ^ k) / 117 ∧
-      (eb r (2 * k + 1)).2 ≤ (468 * r) ^ (2 ^ k) / 117
-  | 0 => by
-    simp only [eb, pow_zero, pow_one]
-    constructor <;> nlinarith
-  | k + 1 => by
-    have ih := eb_odd_le hr hr1 k
-    have hnn := eb_nonneg hr (2 * k + 1)
-    set a := (468 * r) ^ (2 ^ k) / 117 with ha
-    have hx0 : 0 ≤ (468 * r) ^ (2 ^ k) := pow_nonneg (by positivity) _
-    have hx1 : (468 * r) ^ (2 ^ k) ≤ 1 := pow_le_one₀ (by positivity) hr1
-    have ha0 : 0 ≤ a := by positivity
-    have ha1 : a ≤ 1 := by rw [ha]; linarith
-    have hnext : (468 * r) ^ (2 ^ (k + 1)) / 117 = 117 * a ^ 2 := by
-      rw [ha, pow_succ, pow_mul]
-      ring
-    rw [hnext, show 2 * (k + 1) + 1 = (2 * k + 1) + 1 + 1 by ring]
-    set η := (eb r (2 * k + 1)).1
-    set β := (eb r (2 * k + 1)).2
-    have h1 : (eb r (2 * k + 1 + 1)).1 = 3 * η ^ 2 + 3 * β := rfl
-    have h2 : (eb r (2 * k + 1 + 1)).2 = 3 * η ^ 2 := rfl
-    have h3 : (eb r (2 * k + 1 + 1 + 1)).1 =
-        3 * (eb r (2 * k + 1 + 1)).1 ^ 2 + 3 * (eb r (2 * k + 1 + 1)).2 := rfl
-    have h4 : (eb r (2 * k + 1 + 1 + 1)).2 = 3 * (eb r (2 * k + 1 + 1)).1 ^ 2 := rfl
-    rw [h3, h4, h1, h2]
-    have hη' : 3 * η ^ 2 + 3 * β ≤ 6 * a := by nlinarith [ih.1, ih.2, hnn.1, hnn.2]
-    have hη'0 : 0 ≤ 3 * η ^ 2 + 3 * β := by nlinarith [hnn.1, hnn.2]
-    have hsq : (3 * η ^ 2 + 3 * β) ^ 2 ≤ 36 * a ^ 2 := by nlinarith
-    have hη2 : η ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ hnn.1 ih.1 2
-    constructor <;> nlinarith
+      (eb r (2 * k + 1)).2 ≤ (468 * r) ^ (2 ^ k) / 117 := by
+  have h := le_pow_two_pow_div_of_sq
+    (a := fun j => max (eb r (2 * j + 1)).1 (eb r (2 * j + 1)).2) (K := 117) (t := 4 * r)
+    (by norm_num) (by positivity) (by linarith) ?_ (fun j a ha0 hκa haj => ?_) k
+  · rw [show (117 : ℝ) * (4 * r) = 468 * r by ring] at h
+    exact ⟨(le_max_left _ _).trans h, (le_max_right _ _).trans h⟩
+  · simp only [eb]
+    exact max_le le_rfl (by nlinarith)
+  obtain ⟨ih1, ih2⟩ := max_le_iff.1 haj
+  have hnn := eb_nonneg hr (2 * j + 1)
+  set η := (eb r (2 * j + 1)).1
+  set β := (eb r (2 * j + 1)).2
+  have h1 : (eb r (2 * j + 1 + 1)).1 = 3 * η ^ 2 + 3 * β := rfl
+  have h2 : (eb r (2 * j + 1 + 1)).2 = 3 * η ^ 2 := rfl
+  have h3 : (eb r (2 * j + 1 + 1 + 1)).1 =
+      3 * (eb r (2 * j + 1 + 1)).1 ^ 2 + 3 * (eb r (2 * j + 1 + 1)).2 := rfl
+  have h4 : (eb r (2 * j + 1 + 1 + 1)).2 = 3 * (eb r (2 * j + 1 + 1)).1 ^ 2 := rfl
+  change max (eb r (2 * j + 1 + 1 + 1)).1 (eb r (2 * j + 1 + 1 + 1)).2 ≤ _
+  rw [h3, h4, h1, h2]
+  have ha1 : a ≤ 1 := by linarith
+  have hη' : 3 * η ^ 2 + 3 * β ≤ 6 * a := by nlinarith
+  have hη'0 : 0 ≤ 3 * η ^ 2 + 3 * β := by nlinarith [hnn.1, hnn.2]
+  have hsq : (3 * η ^ 2 + 3 * β) ^ 2 ≤ 36 * a ^ 2 := by nlinarith
+  have hη2 : η ^ 2 ≤ a ^ 2 := pow_le_pow_left₀ hnn.1 ih1 2
+  exact max_le (by nlinarith) (by nlinarith)
 
 /-! ### Probabilities -/
 

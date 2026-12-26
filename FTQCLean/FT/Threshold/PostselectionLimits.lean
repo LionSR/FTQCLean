@@ -216,12 +216,8 @@ theorem globalPostselection_nogo_of_card (accept bad : Finset Loc → Prop) [Dec
     (hR : 1 ≤ p * (1 - p) * #R) :
     ∃ w : Finset Loc → ℝ, IsLocalStochastic w (fun _ => p) ∧
       ∑ Φ with accept Φ, w Φ = p ^ #B ∧ ∑ Φ with accept Φ ∧ ¬ bad Φ, w Φ = 0 := by
-  have hRpos : (0 : ℝ) < #R := by
-    by_contra h
-    have : (#R : ℝ) = 0 := le_antisymm (not_lt.mp h) (Nat.cast_nonneg _)
-    rw [this, mul_zero] at hR
-    linarith
-  have hRne : R.Nonempty := card_pos.mp (by exact_mod_cast hRpos)
+  have hRne : R.Nonempty := ne_empty_iff_nonempty.mp fun h => by norm_num [h] at hR
+  have hRpos : (0 : ℝ) < #R := by exact_mod_cast hRne.card_pos
   have hk : p ^ #B ≤ p ^ 2 := pow_le_pow_of_le_one hp0.le hp1.le hB2
   have hk1 : p ^ #B ≤ 1 := pow_le_one₀ hp0.le hp1.le
   have hdiv : (1 - p ^ #B) / #R ≤ p * (1 - p) := by
@@ -382,12 +378,10 @@ theorem globalPostselection_upper {w : Finset Loc → ℝ} {p : Loc → ℝ} (h 
     1 - ∑ l ∈ R, p l ≤ ∑ Φ with accept Φ, w Φ ∧
       ∑ Φ with accept Φ ∧ bad Φ, w Φ ≤ ∑ S ∈ 𝒮, ∏ l ∈ S, p l := by
   constructor
-  · have hr := h.sum_le_sum_of_exists_subset (fun Φ => ¬ accept Φ) (R.image fun l => {l})
-      (fun Φ hΦ => by
-        obtain ⟨l, hl, hlΦ⟩ := hrej Φ hΦ
-        exact ⟨{l}, mem_image_of_mem _ hl, singleton_subset_iff.mpr hlΦ⟩)
-    rw [sum_image (fun _ _ _ _ hxy => singleton_injective hxy)] at hr
-    simp only [prod_singleton] at hr
+  · have hr : ∑ Φ with ¬ accept Φ, w Φ ≤ ∑ l ∈ R, p l :=
+      (sum_le_sum_of_subset_of_nonneg
+        (fun Φ hΦ => mem_filter.mpr ⟨mem_univ _, hrej Φ (mem_filter.mp hΦ).2⟩)
+        fun Φ _ _ => h.nonneg Φ).trans (h.sum_exists_mem_le R)
     have hs := sum_filter_add_sum_filter_not univ accept w
     rw [h.sum_eq_one] at hs
     linarith

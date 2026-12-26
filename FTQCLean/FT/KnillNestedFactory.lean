@@ -2439,15 +2439,29 @@ theorem card_feed_le {k : ℕ} (sl : Fin 2) (r : Rec σ k) : #(feed k sl r) ≤ 
   · exact (card_insert_le _ _).trans (Nat.succ_le_succ ((card_insert_le _ _).trans (by simp)))
   · simp [feed]
 
-theorem card_feedS_le {k : ℕ} (r : Rec σ k) : #(feedS r) ≤ 6 := by
+/-- **A record reads at most five factories**: its own Bell pair and, for a final record, the
+four check factories at its sub-block in the two attempts. -/
+theorem card_feedS_le5 {k : ℕ} (r : Rec σ k) : #(feedS r) ≤ 5 := by
+  classical
   rcases r with (⟨a, X, s, j⟩ | ⟨a, X, j⟩ | ⟨b, j⟩) | ⟨a, Y, j⟩
   · exact (card_feed_le 0 _).trans (by norm_num)
   · exact (card_feed_le 0 _).trans (by norm_num)
-  · exact (card_union_le _ _).trans (by
-      have h1 := card_feed_le (σ := σ) (k := k) 0 (.tp (.fin b j))
-      have h2 := card_feed_le (σ := σ) (k := k) 1 (.tp (.fin b j))
-      omega)
+  · have hsub : feedS (σ := σ) (k := k) (.tp (.fin b j)) ⊆
+        insert (.fin b j, false) (insert (.chk 0 0 j, true) (insert (.chk 0 2 j, true)
+          (insert (.chk 1 0 j, true) {(.chk 1 2 j, true)}))) := by
+      intro x hx
+      simp only [feedS, feed, mem_union, mem_insert, mem_singleton] at hx ⊢
+      rcases hx with (h | h | h) | (h | h | h) <;> simp [h]
+    refine (card_le_card hsub).trans ?_
+    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
+    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
+    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
+    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
+    simp
   · exact (card_feed_le 0 _).trans (by norm_num)
+
+theorem card_feedS_le {k : ℕ} (r : Rec σ k) : #(feedS r) ≤ 6 :=
+  (card_feedS_le5 r).trans (by norm_num)
 
 theorem card_win_leaf_le {k : ℕ} (r : Rec σ k) (β : Node k) :
     #((win r).filter fun l => leaf k (plPos l) = β) ≤ 2 := by
@@ -2474,23 +2488,32 @@ theorem card_win_leaf_le {k : ℕ} (r : Rec σ k) (β : Node k) :
     (fun _ _ => mem_coe.2 (mem_univ _)) hinj
   simpa using this
 
-theorem card_gLoc_le : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), #(gLoc K g β) ≤ 6 * recB σ
-  | 0, _, g, _ => g.elim
-  | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β => by
+/-- **The local gadgets of a node, in a factory**, from a bound `B` on the local sources of the
+node in one feeding factory: at most `5 B` (a record reads at most five factories,
+`KnillConcat.Nested.card_feedS_le5`). -/
+theorem card_gLoc_le_of {n : ℕ} {β : Node n} {B : ℕ}
+    (hsrc : ∀ b, #(srcLoc (σ := σ) n b β) ≤ B) : ∀ (K : ℕ) (g : RIn σ n K),
+    #(gLoc K g β) ≤ 5 * B
+  | 0, g => g.elim
+  | K + 1, .inl (⟨⟨⟩, h⟩, r) => by
     subst h
     change #(oloc r β) ≤ _
-    refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (recB σ) fun f _ => ?_).trans ?_)
+    refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ B fun f _ => ?_).trans ?_)
     · rw [card_map]
-      exact card_srcLoc_le K f.2 β
+      exact hsrc f.2
     · rw [smul_eq_mul]
-      exact Nat.mul_le_mul_right _ (card_feedS_le r)
-  | K + 1, n, .inr (f, g), β => by
+      exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
+  | K + 1, .inr (f, g) => by
     change #((gLoc K g β).map (gup f)) ≤ _
     rw [card_map]
-    exact card_gLoc_le K n g β
+    exact card_gLoc_le_of hsrc K g
 
-theorem card_gBell_le : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n),
-    #(gBell K g β) ≤ 6 * recB σ ^ 2
+theorem card_gLoc_le (K n : ℕ) (g : RIn σ n K) (β : Node n) : #(gLoc K g β) ≤ 6 * recB σ :=
+  (card_gLoc_le_of (fun b => card_srcLoc_le n b β) K g).trans (by omega)
+
+/-- **The Bell pairs of a node, in a factory**: at most `5 recB ^ 2`. -/
+theorem card_gBell_le5 : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n),
+    #(gBell K g β) ≤ 5 * recB σ ^ 2
   | 0, _, g, _ => g.elim
   | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β => by
     subst h
@@ -2499,11 +2522,15 @@ theorem card_gBell_le : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n),
     · rw [card_map]
       exact card_srcBell_le K f.2 β
     · rw [smul_eq_mul]
-      exact Nat.mul_le_mul_right _ (card_feedS_le r)
+      exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
   | K + 1, n, .inr (f, g), β => by
     change #((gBell K g β).map (mapPairE (gup f))) ≤ _
     rw [card_map]
-    exact card_gBell_le K n g β
+    exact card_gBell_le5 K n g β
+
+theorem card_gBell_le (K n : ℕ) (g : RIn σ n K) (β : Node n) :
+    #(gBell K g β) ≤ 6 * recB σ ^ 2 :=
+  (card_gBell_le5 K n g β).trans (Nat.mul_le_mul_right _ (by norm_num))
 
 theorem half_gBell : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), ∀ SS ∈ gBell K g β,
     #SS.1 = 1 ∧ #SS.2 = 1
@@ -2523,8 +2550,9 @@ theorem half_gBell : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), ∀ SS ∈ 
     obtain ⟨h1, h2⟩ := half_gBell K n g β SS' hSS'
     exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
 
-theorem card_gPhys_le : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), nlev n β = 0 →
-    #(gPhys K g β) ≤ 6 * physB σ + 2
+/-- **The physical locations of a qubit, in a factory**: at most `5 physB + 2`. -/
+theorem card_gPhys_le5 : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), nlev n β = 0 →
+    #(gPhys K g β) ≤ 5 * physB σ + 2
   | 0, _, g, _, _ => g.elim
   | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β, hβ => by
     subst h
@@ -2534,13 +2562,17 @@ theorem card_gPhys_le : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), nlev n �
       · rw [card_map]
         exact card_srcPhys_le K f.2 β hβ
       · rw [smul_eq_mul]
-        exact Nat.mul_le_mul_right _ (card_feedS_le r)
+        exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
     · rw [card_map]
       exact card_win_leaf_le r β
   | K + 1, n, .inr (f, g), β, hβ => by
     change #((gPhys K g β).map (lin f)) ≤ _
     rw [card_map]
-    exact card_gPhys_le K n g β hβ
+    exact card_gPhys_le5 K n g β hβ
+
+theorem card_gPhys_le (K n : ℕ) (g : RIn σ n K) (β : Node n) (hβ : nlev n β = 0) :
+    #(gPhys K g β) ≤ 6 * physB σ + 2 :=
+  (card_gPhys_le5 K n g β hβ).trans (by omega)
 
 variable {K : ℕ} {real : Finset (FLoc σ K) → (FLoc σ K → V) × Adv σ K}
 

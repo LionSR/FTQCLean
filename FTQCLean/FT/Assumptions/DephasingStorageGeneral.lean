@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Assumptions.DephasingStorage
 import QICLean.Analysis.TraceNorm.TraceDistance
 import QICLean.Channel.KrausMap.KrausFamily
+import QICLean.Algebra.Kronecker.MaximallyEntangled
 
 /-!
 # The logarithm in the dephasing storage bound: a Pauli–Helstrom functional
@@ -30,7 +31,6 @@ The reference qubit `R` is the left factor `Fin 2`. For a unitary `V` on `R`, th
   `a (1 - 2 Λ_V)` (note, Lemma `lem:func`(iv)).
 * `pauliSum_le_two_mul_infidelity`: after any decoder, `Λ_Σ ≤ 2 (1 - F)` with `F` the
   entanglement fidelity (note, Lemma `lem:func`(iii)).
-* `log_le_of_exp_tradeoff`: the Jensen step `T log(c p T / (2 ε)) ≤ C B / p`.
 * `storage_time_of_tradeoff`: **conditional theorem** (note, Theorem `thm:cond`). If every
   window of `K` steps that ends with `Λ_Σ ≤ λ₀` raises `Λ_Σ` by at least
   `c p K exp(-C E / (p K))`, `E` the entropy produced in the window (`WindowedTradeoff`), then a
@@ -43,8 +43,12 @@ logarithmic gap unconditionally. Its per-step case `K = 1` is false for small `p
 of long repetition codes whose law avoids the middle layers pay entropy at once and are damaged
 only later (note, Proposition `prop:band`, after the Clifford note `bgh-log-clifford.tex`).
 
-`traceDistance_le_of_isKrausCPTP` duplicates the contraction lemma proved inside the
-(unbuilt) BB84 security module; it belongs in QICLean next to `Matrix.traceDistance`.
+The Jensen step of the last theorem is `Real.mul_log_le_of_sum_exp_le`
+(`FTQCLean.ForMathlib.Analysis.JensenTelescope`). The Pauli matrices `pX`, `pY`, `pZ` are the
+library's (`DephasingStorage`), and `|Φ⁺⟩⟨Φ⁺|` is QICLean's `Matrix.omegaProj 2`.
+`traceDistance_le_of_isKrausCPTP` is `KrausFamily.traceDistance_map_le` of
+`FTQCLean.Crypto.BB84Security` for `IsKrausCPTP` maps; both belong in QICLean next to
+`Matrix.traceDistance`, or in `FTQCLean.Quantum.Channel.KrausFamily`.
 -/
 
 open Matrix Finset
@@ -53,72 +57,6 @@ open scoped Matrix ComplexOrder MatrixOrder Kronecker
 namespace DephasingStorageGeneral
 
 open DephasingStorage EntropyFresh
-
-section Telescoping
-
-/-- **Jensen step.** If a convex nonincreasing `f` bounds the damages `d t` below by `f (e t)`,
-the damages sum to at most `D` and the entropies `e t` to at most `B`, then `T f(B / T) ≤ D`. -/
-theorem sum_le_of_tradeoff {T : ℕ} (hT : 0 < T) {f : ℝ → ℝ} (hf : ConvexOn ℝ Set.univ f)
-    (hanti : Antitone f) {e d : ℕ → ℝ} {D B : ℝ}
-    (hd : ∀ t ∈ range T, f (e t) ≤ d t) (hsd : ∑ t ∈ range T, d t ≤ D)
-    (hse : ∑ t ∈ range T, e t ≤ B) : (T : ℝ) * f (B / T) ≤ D := by
-  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
-  have hw : ∑ t ∈ range T, (1 / (T : ℝ)) = 1 := by
-    rw [sum_const, card_range, nsmul_eq_mul]; field_simp
-  have hJ := hf.map_sum_le (t := range T) (w := fun _ => 1 / (T : ℝ)) (p := e)
-    (fun _ _ => by positivity) hw (fun _ _ => Set.mem_univ _)
-  simp only [smul_eq_mul] at hJ
-  rw [← mul_sum, ← mul_sum] at hJ
-  have hmono : f (B / T) ≤ f (1 / T * ∑ t ∈ range T, e t) := by
-    apply hanti
-    rw [one_div_mul_eq_div]
-    exact div_le_div_of_nonneg_right hse hTpos.le
-  have h2 : ∑ t ∈ range T, f (e t) ≤ D := (sum_le_sum hd).trans hsd
-  calc (T : ℝ) * f (B / T) ≤ T * (1 / T * ∑ t ∈ range T, f (e t)) :=
-        mul_le_mul_of_nonneg_left (hmono.trans hJ) hTpos.le
-    _ = ∑ t ∈ range T, f (e t) := by field_simp
-    _ ≤ D := h2
-
-/-- **Jensen step for an exponential tradeoff.** If `c p exp(-C e_t / p) ≤ d_t` for `t < T`,
-`∑ d_t ≤ 2 ε` and `∑ e_t ≤ B`, then `T log(c p T / (2 ε)) ≤ C B / p`. -/
-theorem log_le_of_exp_tradeoff {T : ℕ} (hT : 0 < T) {c p C ε B : ℝ} (hc : 0 < c) (hp : 0 < p)
-    (hC : 0 ≤ C) (hε : 0 < ε) {e d : ℕ → ℝ}
-    (hd : ∀ t ∈ range T, c * p * Real.exp (-(C * e t / p)) ≤ d t)
-    (hsd : ∑ t ∈ range T, d t ≤ 2 * ε) (hse : ∑ t ∈ range T, e t ≤ B) :
-    (T : ℝ) * Real.log (c * p * T / (2 * ε)) ≤ C * B / p := by
-  have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
-  set f : ℝ → ℝ := fun x => c * p * Real.exp (-(C * x / p)) with hfdef
-  have hconv : ConvexOn ℝ Set.univ f := by
-    have h1 : ConvexOn ℝ Set.univ (fun x : ℝ => Real.exp (-(C * x / p))) := by
-      have := convexOn_exp.comp_affineMap (AffineMap.lineMap (0 : ℝ) (-(C / p)))
-      convert this using 1
-      · simp
-      · ext x; simp [AffineMap.lineMap_apply]; ring_nf
-    exact h1.smul (mul_pos hc hp).le
-  have hanti : Antitone f := by
-    intro x y hxy
-    simp only [hfdef]
-    apply mul_le_mul_of_nonneg_left _ (by positivity)
-    apply Real.exp_le_exp.mpr
-    have : C * x / p ≤ C * y / p := div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hxy hC) hp.le
-    linarith
-  have h := sum_le_of_tradeoff hT hconv hanti hd hsd hse
-  simp only [hfdef] at h
-  have hpos : 0 < c * p * T / (2 * ε) := by positivity
-  have hexp : c * p * T / (2 * ε) ≤ Real.exp (C * B / p / T) := by
-    rw [div_le_iff₀ (by positivity)]
-    have h3 : Real.exp (-(C * (B / T) / p)) * Real.exp (C * B / p / T) = 1 := by
-      rw [← Real.exp_add]; ring_nf; simp
-    have h4 : 0 < Real.exp (C * B / p / T) := Real.exp_pos _
-    nlinarith [Real.exp_pos (-(C * (B / T) / p))]
-  have hL := Real.log_le_log hpos hexp
-  rw [Real.log_exp] at hL
-  calc (T : ℝ) * Real.log (c * p * T / (2 * ε)) ≤ T * (C * B / p / T) :=
-        mul_le_mul_of_nonneg_left hL hTpos.le
-    _ = C * B / p := by field_simp
-
-end Telescoping
 
 section Contraction
 
@@ -225,13 +163,6 @@ theorem trace_onRef_conj {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : Vᴴ * V = 1)
     (onRef V * ρ * (onRef V)ᴴ).trace = ρ.trace := by
   rw [trace_mul_comm, ← Matrix.mul_assoc, onRef_conjTranspose_mul hV, Matrix.one_mul]
 
-/-- Conjugation by `V ⊗ 1` keeps Hermiticity. -/
-theorem isHermitian_onRef_conj (V : Matrix (Fin 2) (Fin 2) ℂ)
-    {ρ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ} (hρ : ρ.IsHermitian) :
-    (onRef V * ρ * (onRef V)ᴴ).IsHermitian := by
-  unfold Matrix.IsHermitian
-  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hρ.eq, Matrix.mul_assoc]
-
 /-- **The Helstrom functional cannot decrease under a channel on `C`**: for a channel `T` on the
 second factor and a unitary `V` on the reference, `Λ_V(ρ) ≤ Λ_V((id ⊗ T) ρ)`. -/
 theorem helstrom_le_idTensorMap {γ : Type} [Fintype γ] [DecidableEq γ]
@@ -239,7 +170,7 @@ theorem helstrom_le_idTensorMap {γ : Type} [Fintype γ] [DecidableEq γ]
     (hV : Vᴴ * V = 1) {ρ : Matrix (Fin 2 × β) (Fin 2 × β) ℂ} (hρ : ρ.IsHermitian) :
     helstrom V ρ ≤ helstrom V (idTensorMap T ρ) := by
   have hT' := idTensorMapLM_isKrausCPTP (δ := Fin 2) hT
-  have h := traceDistance_le_of_isKrausCPTP hT' hρ (isHermitian_onRef_conj V hρ)
+  have h := traceDistance_le_of_isKrausCPTP hT' hρ (isHermitian_mul_mul_conjTranspose _ hρ)
     (trace_onRef_conj hV ρ).symm
   simp only [idTensorMapLM_apply] at h
   rw [idTensorMap_onRef_conj] at h
@@ -344,7 +275,7 @@ theorem helstrom_le_of_anticomm {V : Matrix (Fin 2) (Fin 2) ℂ} (hV : Vᴴ * V 
   have hQ1 : (1 / 2 : ℂ) • (1 + O) ≤ 1 := by
     rw [Matrix.le_iff, one_sub_half_one_add]
     exact posSemidef_half_one_add hO hOO (by norm_num) (by simp)
-  have h := re_trace_mul_sub_le_traceDistance hω (isHermitian_onRef_conj V hω)
+  have h := re_trace_mul_sub_le_traceDistance hω (isHermitian_mul_mul_conjTranspose _ hω)
     (trace_onRef_conj hV ω).symm hQ0 hQ1
   have hc : ((1 / 2 : ℂ) • (1 + O) * (onRef V * ω * (onRef V)ᴴ)).trace =
       ((1 / 2 : ℂ) • (1 + (-1 : ℂ) • O) * ω).trace := by
@@ -362,37 +293,21 @@ end Pauli
 
 section Bell
 
-/-- The Pauli `X`. -/
-def pX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]
-/-- The Pauli `Y`. -/
-def pY : Matrix (Fin 2) (Fin 2) ℂ := !![0, -Complex.I; Complex.I, 0]
-/-- The Pauli `Z`. -/
-def pZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]
-
-/-- `X` is unitary. -/
-theorem pX_unitary : pXᴴ * pX = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX, Matrix.mul_apply, Fin.sum_univ_two]
-/-- `Y` is unitary. -/
-theorem pY_unitary : pYᴴ * pY = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pY, Matrix.mul_apply, Fin.sum_univ_two]
-/-- `Z` is unitary. -/
-theorem pZ_unitary : pZᴴ * pZ = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pZ, Matrix.mul_apply, Fin.sum_univ_two]
-
-/-- The projector `|Φ⁺⟩⟨Φ⁺|` on two qubits, `|Φ⁺⟩ = (|00⟩ + |11⟩)/√2`. -/
-noncomputable def phiPlusProj : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=
-  fun x y => if x.1 = x.2 ∧ y.1 = y.2 then 1 / 2 else 0
-
-/-- The entanglement fidelity `⟨Φ⁺|ω|Φ⁺⟩` of a two-qubit state. -/
+/-- The entanglement fidelity `⟨Φ⁺|ω|Φ⁺⟩` of a two-qubit state, with `|Φ⁺⟩⟨Φ⁺|` QICLean's
+`Matrix.omegaProj 2` (`|Φ⁺⟩ = (|00⟩ + |11⟩)/√2`). It is QICLean's `Matrix.maxEntangledOverlap 2`,
+whose module is not among the QICLean modules built for this library. -/
 noncomputable def bellFidelity (ω : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) : ℝ :=
-  (phiPlusProj * ω).trace.re
+  (omegaProj 2 * ω).trace.re
 
 /-- `|Φ⁺⟩⟨Φ⁺| = ¼ (1 + X⊗X - Y⊗Y + Z⊗Z)`. -/
-theorem phiPlusProj_eq : phiPlusProj =
+theorem omegaProj_two_eq : omegaProj 2 =
     (1 / 4 : ℂ) • (1 + pX ⊗ₖ pX + (-1 : ℂ) • (pY ⊗ₖ pY) + pZ ⊗ₖ pZ) := by
+  have h : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 / 2 := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
+  rw [pX_eq, pY_eq, pZ_eq]
   ext ⟨a, b⟩ ⟨c, d⟩
   fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases d <;>
-    simp [phiPlusProj, pX, pY, pZ, kroneckerMap_apply] <;> norm_num
+    simp [omegaProj_apply, omegaVec_apply, kroneckerMap_apply, h] <;> norm_num
 
 /-- Conjugating `A ⊗ B` by `V ⊗ 1` conjugates `A` by `V`. -/
 theorem kron_conj_onRef (V A B : Matrix (Fin 2) (Fin 2) ℂ) :
@@ -415,33 +330,18 @@ theorem isHermitian_kron {A B : Matrix (Fin 2) (Fin 2) ℂ} (hA : A.IsHermitian)
   unfold Matrix.IsHermitian
   rw [conjTranspose_kronecker, hA.eq, hB.eq]
 
-/-- `X` is Hermitian. -/
-theorem pX_herm : pX.IsHermitian := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX]
-/-- `Y` is Hermitian. -/
-theorem pY_herm : pY.IsHermitian := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pY]
-/-- `Z` is Hermitian. -/
-theorem pZ_herm : pZ.IsHermitian := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pZ]
-/-- `X² = 1`. -/
-theorem pX_sq : pX * pX = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX, Matrix.mul_apply, Fin.sum_univ_two]
-/-- `Y² = 1`. -/
-theorem pY_sq : pY * pY = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pY, Matrix.mul_apply, Fin.sum_univ_two]
-/-- `Z² = 1`. -/
-theorem pZ_sq : pZ * pZ = 1 := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pZ, Matrix.mul_apply, Fin.sum_univ_two]
 /-- `X Y X = -Y`. -/
 theorem pX_conj_pY : pXᴴ * pY * pX = -pY := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX, pY, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [pX_eq, pY_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 /-- `Y Z Y = -Z`. -/
 theorem pY_conj_pZ : pYᴴ * pZ * pY = -pZ := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pY, pZ, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [pY_eq, pZ_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 /-- `Z X Z = -X`. -/
 theorem pZ_conj_pX : pZᴴ * pX * pZ = -pX := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [pX, pZ, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [pX_eq, pZ_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The **Pauli–Helstrom sum** `Λ_Σ(ρ) = Λ_X(ρ) + Λ_Y(ρ) + Λ_Z(ρ)` of a state of a reference
 qubit and a register `β`. -/
@@ -466,7 +366,7 @@ theorem pauliSum_le_two_mul_infidelity {ω : Matrix (Fin 2 × Fin 2) (Fin 2 × F
     (by rw [kron_conj_onRef, pZ_conj_pX, neg_kron]) hω
   have hF : bellFidelity ω = (1 + ((pX ⊗ₖ pX) * ω).trace.re - ((pY ⊗ₖ pY) * ω).trace.re +
       ((pZ ⊗ₖ pZ) * ω).trace.re) / 4 := by
-    rw [bellFidelity, phiPlusProj_eq, Matrix.smul_mul, trace_smul, smul_eq_mul]
+    rw [bellFidelity, omegaProj_two_eq, Matrix.smul_mul, trace_smul, smul_eq_mul]
     simp only [Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, trace_add, trace_smul,
       smul_eq_mul, hω1]
     simp only [Complex.mul_re, Complex.add_re]
@@ -514,17 +414,6 @@ theorem pauliSum_nonneg {β : Type} [Fintype β] [DecidableEq β]
   have := helstrom_nonneg pX_unitary hρ hρ1
   have := helstrom_nonneg pY_unitary hρ hρ1
   have := helstrom_nonneg pZ_unitary hρ hρ1
-  linarith
-
-/-- The entropy of a state of `R` and `n` qubits is at most `(n + 1) log 2`. -/
-theorem stateEntropy_le_log_succ {σ : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ}
-    (hσ : σ.PosSemidef) (hσ1 : σ.trace = 1) : stateEntropy σ ≤ (n + 1) * Real.log 2 := by
-  rw [stateEntropy_eq hσ.isHermitian]
-  have h := Entropy.vonNeumannEntropy_le_log_card hσ hσ1
-  have hc : (Fintype.card (Fin 2 × Fin (2 ^ n)) : ℝ) = 2 ^ (n + 1) := by
-    simp [Fintype.card_prod, Fintype.card_fin, pow_succ]; ring
-  rw [hc, Real.log_pow] at h
-  push_cast at h
   linarith
 
 /-- The protocol restarted at time `s`: `K` more steps from the state at time `s`, with the
@@ -581,7 +470,7 @@ theorem storage_time_of_tradeoff {p c C lam0 ε : ℝ} {K m : ℕ} (hp0 : 0 < p)
   have hdeph : IsKrausCPTP (dephN (1 - 2 * p) n) :=
     isKrausCPTP_dephN (by linarith) (by linarith) n
   have hm1 : ∀ t, pauliSum (ρ t) ≤ pauliSum (σ t) := fun t =>
-    pauliSum_le_idTensorMap (isKrausCPTP_unitary (hU t)) (hst t).1.isHermitian
+    pauliSum_le_idTensorMap (singleKrausMap_isKrausCPTP _ (hU t)) (hst t).1.isHermitian
   have hm2 : ∀ t, pauliSum (σ t) ≤ pauliSum (ρ (t + 1)) := fun t =>
     pauliSum_le_idTensorMap hdeph (hmid t).1.isHermitian
   have hmono : ∀ s t, pauliSum (ρ t) ≤ pauliSum (ρ (t + s)) := by
@@ -630,17 +519,23 @@ theorem storage_time_of_tradeoff {p c C lam0 ε : ℝ} {K m : ℕ} (hp0 : 0 < p)
       (stateEntropy (ρ ((i + 1) * K)) - stateEntropy (ρ (i * K))) ≤
       (n + 1) * Real.log 2 - stateEntropy ρ₀ := by
     rw [Finset.sum_range_sub (fun i => stateEntropy (ρ (i * K)))]
-    have := stateEntropy_le_log_succ (hst (m * K)).1 (hst (m * K)).2
+    have := stateEntropy_le_mul_log_two (k := n + 1) (by simp [pow_succ, mul_comm])
+      (hst (m * K)).1 (hst (m * K)).2
+    push_cast at this
     have h0 : ρ (0 * K) = ρ₀ := by rw [zero_mul]; rfl
     rw [h0]
     linarith
-  have h := log_le_of_exp_tradeoff hm hc hpK hC hε hd hsd hse
+  have hs : ∑ i ∈ Finset.range m, c * (p * K) * Real.exp (-(C / (p * K) *
+      (stateEntropy (ρ ((i + 1) * K)) - stateEntropy (ρ (i * K))))) ≤ 2 * ε :=
+    (Finset.sum_le_sum fun i hi => by rw [← mul_div_right_comm]; exact hd i hi).trans hsd
+  have h := Real.mul_log_le_of_sum_exp_le hm (mul_pos hc hpK) (div_nonneg hC hpK.le)
+    (by linarith) hs hse
   have hmK : ((m * K : ℕ) : ℝ) = (m : ℝ) * K := by push_cast; ring
   rw [hmK]
   have e1 : c * p * ((m : ℝ) * K) / (2 * ε) = c * (p * K) * m / (2 * ε) := by ring
   rw [e1]
   have e2 : C * ((n + 1) * Real.log 2 - stateEntropy ρ₀) / p =
-      (C * ((n + 1) * Real.log 2 - stateEntropy ρ₀) / (p * K)) * K := by
+      (C / (p * K) * ((n + 1) * Real.log 2 - stateEntropy ρ₀)) * K := by
     field_simp
   rw [e2]
   have := mul_le_mul_of_nonneg_right h hKpos.le

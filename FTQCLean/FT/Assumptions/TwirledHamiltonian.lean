@@ -6,7 +6,9 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Threshold.NoisyCircuit
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import QICLean.Algebra.Unitary.MatrixIsometryEntries
 
 /-!
 # Twirled Hamiltonian noise: fault amplitudes become fault probabilities
@@ -127,11 +129,6 @@ noncomputable def bathCoeffL (v : V) : Matrix (n × B) (n × B) ℂ →ₗ[ℂ] 
     exact F.coeff_smul c (block E b b') v
 
 omit [Fintype B] [DecidableEq B] in
-theorem bathCoeff_sub (E E' : Matrix (n × B) (n × B) ℂ) (v : V) :
-    bathCoeff F (E - E') v = bathCoeff F E v - bathCoeff F E' v :=
-  map_sub (bathCoeffL F v) E E'
-
-omit [Fintype B] [DecidableEq B] in
 theorem bathCoeff_sum {ι : Type*} (s : Finset ι) (E : ι → Matrix (n × B) (n × B) ℂ) (v : V) :
     bathCoeff F (∑ i ∈ s, E i) v = ∑ i ∈ s, bathCoeff F (E i) v :=
   map_sum (bathCoeffL F v) E s
@@ -157,11 +154,6 @@ theorem block_kron_mul (A C : Matrix n n ℂ) (E : Matrix (n × B) (n × B) ℂ)
     mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true, Finset.sum_mul]
 
-/-- Conjugating by a basis operator multiplies each coefficient by the sign. -/
-theorem coeff_op_mul_mul_op [Nonempty n] (u v : V) (M : Matrix n n ℂ) :
-    F.coeff (F.op u * M * F.op u) v = F.sign u v * F.coeff M v := by
-  rw [F.op_mul_mul_op_eq_sum u M, F.coeff_sum_smul]
-
 /-- **Conjugating by `σ_u ⊗ 1` multiplies the bath coefficient of `σ_v` by the sign
 `s(u, v)`.** -/
 theorem bathCoeff_conj [Nonempty n] (u v : V) (E : Matrix (n × B) (n × B) ℂ) :
@@ -169,7 +161,7 @@ theorem bathCoeff_conj [Nonempty n] (u v : V) (E : Matrix (n × B) (n × B) ℂ)
       F.sign u v • bathCoeff F E v := by
   ext b b'
   simp only [bathCoeff, Matrix.smul_apply, smul_eq_mul]
-  rw [block_kron_mul, coeff_op_mul_mul_op]
+  rw [block_kron_mul, F.coeff_op_mul_mul_op]
 
 theorem kron_one_mul_self (u : V) :
     (F.op u ⊗ₖ (1 : Matrix B B ℂ)) * (F.op u ⊗ₖ (1 : Matrix B B ℂ)) = 1 := by
@@ -238,29 +230,6 @@ section Parseval
 variable {V n B : Type} [Fintype V] [DecidableEq V] [Fintype n] [DecidableEq n] [Fintype B]
   [DecidableEq B] (F : HermitianErrorBasis V n)
 
-/-- The coefficient of a combination of operators. -/
-theorem coeff_sum_smul' {ι : Type*} (s : Finset ι) (c : ι → ℂ) (A : ι → Matrix n n ℂ) (v : V) :
-    F.coeff (∑ i ∈ s, c i • A i) v = ∑ i ∈ s, c i * F.coeff (A i) v := by
-  simp only [HermitianErrorBasis.coeff, Matrix.trace_sum, Matrix.mul_smul,
-    Matrix.trace_smul, smul_eq_mul, Finset.mul_sum]
-  exact sum_congr rfl fun i _ => by ring
-
-/-- Parseval's identity with norms: `∑_v |c_v(A)|² = |n|⁻¹ ∑_{x, y} |A x y|²`. -/
-theorem sum_sq_norm_coeff [Nonempty n] (A : Matrix n n ℂ) :
-    ∑ v, ‖F.coeff A v‖ ^ 2 = (Fintype.card n : ℝ)⁻¹ * ∑ x, ∑ y, ‖A x y‖ ^ 2 := by
-  have h := F.sum_normSq_coeff A
-  have ht : (Aᴴ * A).trace = ((∑ x, ∑ y, ‖A x y‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Matrix.trace]
-    simp only [Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply]
-    rw [Finset.sum_comm]
-    push_cast
-    refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-    rw [Complex.star_def, Complex.conj_mul']
-  rw [ht] at h
-  simp_rw [Complex.normSq_eq_norm_sq] at h
-  rw [← Complex.ofReal_natCast, ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
-  exact Complex.ofReal_injective h
-
 /-- The vector `|y⟩ ⊗ φ` of computer and bath. -/
 def ket (y : n) (φ : B → ℂ) : n × B → ℂ := fun p => if p.1 = y then φ p.2 else 0
 
@@ -281,7 +250,7 @@ theorem mulVec_ket_apply (E : Matrix (n × B) (n × B) ℂ) (y : n) (φ : B → 
 omit [DecidableEq B] in
 theorem mulVec_bathCoeff_apply (E : Matrix (n × B) (n × B) ℂ) (φ : B → ℂ) (v : V) (b : B) :
     (bathCoeff F E v *ᵥ φ) b = F.coeff (∑ b', φ b' • block E b b') v := by
-  rw [coeff_sum_smul']
+  rw [F.coeff_sum_smul']
   simp only [mulVec, dotProduct, bathCoeff]
   exact sum_congr rfl fun _ _ => mul_comm _ _
 
@@ -295,7 +264,7 @@ theorem sum_sumSq_bathCoeff_mulVec [Nonempty n] (E : Matrix (n × B) (n × B) �
       (Fintype.card n : ℝ)⁻¹ * ∑ y, sumSq (E *ᵥ ket y φ) := by
   simp only [sumSq]
   rw [Finset.sum_comm]
-  simp_rw [mulVec_bathCoeff_apply, sum_sq_norm_coeff, ← Finset.mul_sum]
+  simp_rw [mulVec_bathCoeff_apply, F.sum_sq_norm_coeff, ← Finset.mul_sum]
   congr 1
   simp only [Fintype.sum_prod_type, mulVec_ket_apply, Matrix.sum_apply, Matrix.smul_apply, block,
     smul_eq_mul]
@@ -331,11 +300,11 @@ theorem sumSq_eq_dotProduct {ι : Type} [Fintype ι] (f : ι → ℂ) :
 
 omit [DecidableEq B] in
 /-- An isometry preserves squared norms. -/
-theorem sumSq_mulVec_of_isometry {ι : Type} [Fintype ι] [DecidableEq ι] {E : Matrix ι ι ℂ}
-    (hE : Eᴴ * E = 1) (f : ι → ℂ) : sumSq (E *ᵥ f) = sumSq f := by
+theorem sumSq_mulVec_of_isometry {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    {E : Matrix κ ι ℂ} (hE : Eᴴ * E = 1) (f : ι → ℂ) : sumSq (E *ᵥ f) = sumSq f := by
   have h : (sumSq (E *ᵥ f) : ℂ) = sumSq f := by
-    rw [sumSq_eq_dotProduct, sumSq_eq_dotProduct, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec,
-      Matrix.mulVec_mulVec, hE, Matrix.one_mulVec]
+    rw [sumSq_eq_dotProduct, sumSq_eq_dotProduct]
+    exact star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq_one hE f
   exact_mod_cast h
 
 /-- **The twirled fault probabilities of a unitary step sum to one** (for a normalized bath
@@ -414,13 +383,6 @@ theorem pathVec_cons (D : ℕ) (A : Fin (D + 1) → V → Matrix B B ℂ) (v : V
     pathVec (D + 1) A (Fin.cons v τ) ψ = pathVec D (fun i => A i.succ) τ (A 0 v *ᵥ ψ) := by
   simp only [pathVec, Fin.cons_zero, Fin.cons_succ]
 
-omit [DecidableEq V] in
-/-- Summing over the paths `Fin (D + 1) → V`: the first step and the rest. -/
-theorem sum_fin_succ_fun {M : Type*} [AddCommMonoid M] (D : ℕ) (f : (Fin (D + 1) → V) → M) :
-    ∑ σ, f σ = ∑ v, ∑ τ : Fin D → V, f (Fin.cons v τ) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => V) _ _ fun _ => rfl).symm
-
 omit [DecidableEq B] in
 open scoped Classical in
 /-- **The product over the steps.** If at every step `i` the faults allowed by `N i` have total
@@ -433,7 +395,7 @@ theorem sum_pathVec_le : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ) (N :
   | 0, A, N, c, _, _, ψ => by
     simp [pathVec]
   | D + 1, A, N, c, hc, hA, ψ => by
-    rw [sum_filter, sum_fin_succ_fun]
+    rw [sum_filter, Fin.sum_univ_fun_cons]
     simp only [Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, pathVec_cons]
     have hrest : ∀ v, ∑ τ : Fin D → V,
         (if v ∈ N 0 ∧ ∀ i, τ i ∈ N i.succ then
@@ -466,7 +428,7 @@ theorem sum_pathVec_eq : ∀ (D : ℕ) (A : Fin D → V → Matrix B B ℂ),
     ∑ σ, sumSq (pathVec D A σ ψ) = sumSq ψ
   | 0, A, _, ψ => by simp [pathVec]
   | D + 1, A, hA, ψ => by
-    rw [sum_fin_succ_fun]
+    rw [Fin.sum_univ_fun_cons]
     simp only [pathVec_cons]
     rw [sum_congr rfl fun v _ => sum_pathVec_eq D (fun i => A i.succ) (fun i φ => hA _ φ) _]
     exact hA 0 ψ

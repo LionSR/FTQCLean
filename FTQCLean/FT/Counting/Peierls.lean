@@ -66,6 +66,8 @@ Sources:
 * `DistProblem.mulVec_eq_zero_of_component`: connected-component kernel splitting lemma.
 * `DistProblem.exists_connected_logical_component`: every logical operator has a connected logical
   component.
+* `DistProblem.hammingNorm_swap`: swapping a correction on a cluster `C` of the residual changes
+  its weight by `2 |C ∩ supp f| - |C|`.
 * `Decoder.IsMinWeight.isClusterHalving`: every minimum-weight decoder is cluster-halving.
 * `Decoder.IsClusterHalving.exists_halfFaulty_cluster_of_fail`: logical failure yields a
   half-faulty connected cluster of size at least `d`.
@@ -432,6 +434,49 @@ theorem exists_connected_logical_component [DecidableEq ι] (P : DistProblem Con
   refine ⟨PeierlsPrivate.componentOf P.adjGraph (F2.support e) u, hsub, hconn, hiso, ?_, hCL⟩
   exact P.mulVec_eq_zero_of_component he.1 hiso
 
+/-- Swapping a correction on a cluster `C` of the residual changes its weight by exactly
+`2 |C ∩ supp f| - |C|`. -/
+theorem hammingNorm_swap [DecidableEq ι] {f x : ι → F2} {C : Finset ι}
+    (hC : C ⊆ F2.support (f + x)) :
+    hammingNorm (x + F2.restrict C (f + x)) + #C =
+      hammingNorm x + 2 * #(C ∩ F2.support f) := by
+  set x' := x + F2.restrict C (f + x)
+  have hsplit : ∀ y : ι → F2,
+      hammingNorm y =
+        (∑ i ∈ C, if y i ≠ 0 then 1 else 0) + (∑ i ∈ Cᶜ, if y i ≠ 0 then 1 else 0) := by
+    intro y
+    rw [hammingNorm, card_filter, sum_add_sum_compl C]
+  have hcompl : (∑ i ∈ Cᶜ, if x' i ≠ 0 then 1 else 0) = ∑ i ∈ Cᶜ, if x i ≠ 0 then 1 else 0 := by
+    refine sum_congr rfl fun i hi => ?_
+    have hiC : i ∉ C := mem_compl.1 hi
+    simp [x', hiC]
+  have hon : ∀ i ∈ C, x' i = f i := fun i hi => by
+    simp only [x', Pi.add_apply, F2.restrict_apply, hi, ↓reduceIte]
+    rw [add_left_comm, F2.add_self, add_zero]
+  have hcardf : #(C ∩ F2.support f) = ∑ i ∈ C, if f i ≠ 0 then 1 else 0 := by
+    rw [← card_filter]
+    congr 1
+    ext i
+    simp
+  have hx'C : (∑ i ∈ C, if x' i ≠ 0 then 1 else 0) = #(C ∩ F2.support f) := by
+    rw [hcardf]
+    exact sum_congr rfl fun i hi => by rw [hon i hi]
+  have hxC : (∑ i ∈ C, if x i ≠ 0 then 1 else 0) + #(C ∩ F2.support f) = #C := by
+    rw [hcardf, ← sum_add_distrib]
+    calc ∑ i ∈ C, ((if x i ≠ 0 then 1 else 0) + if f i ≠ 0 then 1 else 0)
+        = ∑ _i ∈ C, 1 := by
+          refine sum_congr rfl fun i hi => ?_
+          have hei : (f + x) i ≠ 0 := F2.mem_support.1 (hC hi)
+          simp only [Pi.add_apply] at hei
+          revert hei
+          generalize f i = a
+          generalize x i = b
+          revert a b
+          decide
+      _ = #C := by simp
+  rw [hsplit x', hsplit x, hcompl, hx'C]
+  omega
+
 end DistProblem
 
 /-! ### Syndrome decoders and the cluster-halving property -/
@@ -486,59 +531,11 @@ theorem IsMinWeight.isClusterHalving [DecidableEq ι] {dec : Decoder P} (hmin : 
     dec.IsClusterHalving := by
   refine ⟨hmin.1, fun f C hC hiso => ?_⟩
   set c : ι → F2 := dec.decode (P.H *ᵥ f)
-  set e : ι → F2 := f + c
-  have heH : P.H *ᵥ e = 0 := by
-    rw [show e = f + c from rfl, Matrix.mulVec_add, hmin.1 f, F2.vec_add_self]
-  have hrestr : P.H *ᵥ F2.restrict C e = 0 :=
-    P.mulVec_eq_zero_of_component heH hiso
-  set c' : ι → F2 := c + F2.restrict C e
-  have hc'H : P.H *ᵥ c' = P.H *ᵥ f := by
-    rw [show c' = c + F2.restrict C e from rfl, Matrix.mulVec_add, hmin.1 f, hrestr, add_zero]
-  have hle : hammingNorm c ≤ hammingNorm c' := hmin.2 f c' hc'H
-  have hsplit : ∀ g : ι → F2,
-      hammingNorm g =
-        (∑ i ∈ C, if g i ≠ 0 then 1 else 0) + (∑ i ∈ Cᶜ, if g i ≠ 0 then 1 else 0) := by
-    intro g
-    rw [hammingNorm, card_filter, sum_add_sum_compl C]
-  have hcompl :
-      (∑ i ∈ Cᶜ, if c i ≠ 0 then 1 else 0) = ∑ i ∈ Cᶜ, if c' i ≠ 0 then 1 else 0 := by
-    refine sum_congr rfl fun i hi => ?_
-    have hiC : i ∉ C := mem_compl.1 hi
-    simp [c', hiC]
-  have hC_le : (∑ i ∈ C, if c i ≠ 0 then 1 else 0) ≤ ∑ i ∈ C, if c' i ≠ 0 then 1 else 0 := by
-    rw [hsplit c, hsplit c', hcompl] at hle
-    omega
-  have hc'_on_C :
-      (∑ i ∈ C, if c' i ≠ 0 then 1 else 0) = (C ∩ F2.support f).card := by
-    have hfg : ∀ i ∈ C, c' i = f i := fun i hi => by
-      simp only [c', e, Pi.add_apply, F2.restrict_apply, hi, ↓reduceIte]
-      have : c i + (f i + c i) = f i := by
-        rw [add_left_comm, F2.add_self, add_zero]
-      exact this
-    calc ∑ i ∈ C, (if c' i ≠ 0 then 1 else 0)
-        = ∑ i ∈ C, (if f i ≠ 0 then 1 else 0) :=
-          sum_congr rfl fun i hi => by rw [hfg i hi]
-      _ = (C.filter fun i => f i ≠ 0).card := (card_filter _ C).symm
-      _ = (C ∩ F2.support f).card := by
-          congr 1; ext i; simp
-  have hsum_C :
-      (∑ i ∈ C, if c i ≠ 0 then 1 else 0) + (C ∩ F2.support f).card = C.card := by
-    have hcard_f : (C ∩ F2.support f).card = ∑ i ∈ C, if f i ≠ 0 then 1 else 0 := by
-      rw [← card_filter]
-      congr 1; ext i; simp
-    rw [hcard_f, ← sum_add_distrib]
-    calc ∑ i ∈ C, ((if c i ≠ 0 then 1 else 0) + if f i ≠ 0 then 1 else 0)
-        = ∑ _i ∈ C, 1 := by
-          refine sum_congr rfl fun i hi => ?_
-          have hei : e i ≠ 0 := F2.mem_support.1 (hC hi)
-          change f i + c i ≠ 0 at hei
-          revert hei
-          generalize f i = a
-          generalize c i = b
-          revert a b
-          decide
-      _ = C.card := by simp
-  rw [hc'_on_C] at hC_le
+  have hrestr : P.H *ᵥ F2.restrict C (f + c) = 0 :=
+    P.mulVec_eq_zero_of_component (by rw [Matrix.mulVec_add, hmin.1 f, F2.vec_add_self]) hiso
+  have hle : hammingNorm c ≤ hammingNorm (c + F2.restrict C (f + c)) :=
+    hmin.2 f _ (by rw [Matrix.mulVec_add, hmin.1 f, hrestr, add_zero])
+  have hw := DistProblem.hammingNorm_swap hC
   omega
 
 /-- If a cluster-halving decoder fails logically on an error `f` for a problem of distance at least

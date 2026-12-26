@@ -320,8 +320,8 @@ $cpT\,e^{-CB/(pT)}\le2\varepsilon$; take logarithms.
 \end{proof}
 
 This is \lean{DephasingStorageGeneral.storage\_time\_of\_tradeoff}, with the hypothesis
-\lean{WindowedTradeoff}; the Jensen step is \lean{sum\_le\_of\_tradeoff} and
-\lean{log\_le\_of\_exp\_tradeoff}. A protocol that runs for $T$ steps not divisible by $K$ is a
+\lean{WindowedTradeoff}; the Jensen step is \lean{ConvexOn.nat\_mul\_le\_sum} and
+\lean{Real.mul\_log\_le\_of\_sum\_exp\_le}. A protocol that runs for $T$ steps not divisible by $K$ is a
 protocol for $K\lfloor T/K\rfloor$ steps with a longer decoder, so the bound applies to
 $K\lfloor T/K\rfloor\ge T-K$.
 
@@ -694,14 +694,14 @@ All in \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean}, namespace
 \toprule
 Declaration & Content\\
 \midrule
-\lean{sum\_le\_of\_tradeoff} & Jensen step, convex nonincreasing $f$\\
-\lean{log\_le\_of\_exp\_tradeoff} & Jensen step, $f(x)=cpe^{-Cx/p}$\\
+\lean{ConvexOn.nat\_mul\_le\_sum} & Jensen step, convex nonincreasing $f$\\
+\lean{Real.mul\_log\_le\_of\_sum\_exp\_le} & Jensen step, $f(x)=cpe^{-Cx/p}$\\
 \lean{traceDistance\_le\_of\_isKrausCPTP} & contraction of $\delta$ (copy of a BB84 lemma)\\
 \lean{onRef}, \lean{helstrom} & $V\otimes1$ and $\Lambda_V$ (Definition~\ref{def:func})\\
 \lean{helstrom\_le\_idTensorMap} & Lemma~\ref{lem:func}(ii)\\
 \lean{helstrom\_mix\_logical} & Lemma~\ref{lem:func}(iv)\\
 \lean{helstrom\_le\_of\_anticomm} & $\Lambda_V\le\frac12(1-\tr O\omega)$ for anticommuting $O$\\
-\lean{pX}, \lean{pY}, \lean{pZ}, \lean{phiPlusProj}, \lean{bellFidelity} & Paulis, $\Phi^+$, $F$\\
+\lean{pX}, \lean{pY}, \lean{pZ}, \lean{Matrix.omegaProj}, \lean{bellFidelity} & Paulis, $\Phi^+$, $F$\\
 \lean{pauliSum}, \lean{pauliSum\_le\_two\_mul\_infidelity} & $\Lsum$; Lemma~\ref{lem:func}(iii)\\
 \lean{helstrom\_nonneg}, \lean{pauliSum\_nonneg}, \lean{pauliSum\_le\_idTensorMap} & (i), (ii)
   for $\Lsum$\\

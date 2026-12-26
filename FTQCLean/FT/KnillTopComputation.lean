@@ -690,12 +690,18 @@ section Counts
 
 variable (P)
 
-theorem card_tloc_le (r : TRc T k) (β : Node n) : #(tloc (σ := σ) P r β) ≤ 3 * recB σ := by
-  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (recB σ) fun f _ => ?_).trans ?_)
+/-- **The local gadgets of a node of a record**, from a bound `B` on the local sources of the
+node in one feeding factory: at most `3 B`. -/
+theorem card_tloc_le_of (r : TRc T k) (β : Node n) {B : ℕ}
+    (hsrc : ∀ b, #(srcLoc (σ := σ) n b β) ≤ B) : #(tloc (σ := σ) P r β) ≤ 3 * B := by
+  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ B fun f _ => ?_).trans ?_)
   · rw [card_map]
-    exact card_srcLoc_le n f.2 β
+    exact hsrc f.2
   · rw [smul_eq_mul]
     exact Nat.mul_le_mul_right _ (card_feed_le P r)
+
+theorem card_tloc_le (r : TRc T k) (β : Node n) : #(tloc (σ := σ) P r β) ≤ 3 * recB σ :=
+  card_tloc_le_of P r β fun b => card_srcLoc_le n b β
 
 theorem card_tbell_le (r : TRc T k) (β : Node n) : #(tbell (σ := σ) P r β) ≤ 3 * recB σ ^ 2 := by
   refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (recB σ ^ 2) fun f _ => ?_).trans ?_)
@@ -739,6 +745,23 @@ theorem card_tphys_le (r : TRc T k) (β : Node n) (hβ : nlev n β = 0) :
   · rw [card_map]
     exact card_twin_leaf_le r β
 
+/-- **The Bell pairs of the layout of the scheme have singleton halves**: one record of a
+feeding factory in each half (the pairs of own records of `KnillConcat.Nested.srcBell`). -/
+theorem layout_half_singleton {m : ℕ} (g : TG σ n T k m) (β : Node m)
+    {SS : Finset (TG σ n T k (nlev m β - 1)) × Finset (TG σ n T k (nlev m β - 1))}
+    (hSS : SS ∈ (layout P real).bell g β) : #SS.1 = 1 ∧ #SS.2 = 1 := by
+  rcases g with ⟨⟨⟨⟩, e⟩, r⟩ | ⟨i, g⟩
+  · subst e
+    change SS ∈ tbell P r β at hSS
+    obtain ⟨f, -, hSS⟩ := mem_biUnion.1 hSS
+    obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
+    obtain ⟨h1, h2⟩ := half_srcBell n f.2 β SS' hSS'
+    exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
+  · change SS ∈ (gBell n g β).map (mapPairE (tup i)) at hSS
+    obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
+    obtain ⟨h1, h2⟩ := half_gBell n m g β SS' hSS'
+    exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
+
 /-- **The counts of the layout of the scheme** are those of the factories: at most `6 recB`
 local gadgets and `6 recB ^ 2` Bell pairs (with singleton halves) per node, and at most
 `6 physB + 2` physical locations per qubit, at rate at most `q` each. -/
@@ -764,18 +787,7 @@ theorem layout_counts {p : TL σ n T k → ℝ} {q : ℝ} (hp0 : ∀ l, 0 ≤ p 
       rw [card_map]
       exact card_gBell_le n m g β
   half_le m g β SS hSS := by
-    have h : #SS.1 = 1 ∧ #SS.2 = 1 := by
-      rcases g with ⟨⟨⟨⟩, e⟩, r⟩ | ⟨i, g⟩
-      · subst e
-        change SS ∈ tbell P r β at hSS
-        obtain ⟨f, -, hSS⟩ := mem_biUnion.1 hSS
-        obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
-        obtain ⟨h1, h2⟩ := half_srcBell n f.2 β SS' hSS'
-        exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
-      · change SS ∈ (gBell n g β).map (mapPairE (tup i)) at hSS
-        obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
-        obtain ⟨h1, h2⟩ := half_gBell n m g β SS' hSS'
-        exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
+    have h := layout_half_singleton P g β hSS
     have h1 : 1 ≤ RecLayout.hsz (6 * recB σ) (nlev m β - 1) := by
       unfold RecLayout.hsz
       split_ifs <;> omega
@@ -838,6 +850,26 @@ theorem prob_rec_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (h
   convert h using 0
 
 open scoped Classical in
+/-- **A run fails rarely if every record does**: if the flagged decoding of every record fails
+with probability at most `X`, a run of `T` steps on `k` slots fails (some physical record does
+not decode correctly) with probability at most `2 T k X`. -/
+theorem prob_fail_le_of {X : ℝ} (hw : IsLocalStochastic w p)
+    (hrec : ∀ r : TRc T k,
+      ∑ Ψ with decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) r ≠ some 0, w Ψ ≤ X) :
+    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤ 2 * T * k * X := by
+  have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => ¬ Success P (real Ψ).1 (real Ψ).2)
+    (fun (r : TRc T k) Ψ => decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) r ≠ some 0)
+    fun Ψ hΨ => by
+      simp only [Success, not_forall] at hΨ
+      obtain ⟨r, -, hr⟩ := hΨ
+      exact ⟨r, hr⟩
+  refine hstep.trans ((sum_le_sum fun r _ => hrec r).trans (le_of_eq ?_))
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
+  push_cast
+  ring
+
+open scoped Classical in
 /-- **The threshold theorem of Knill's scheme for a computation fed by the nested factories.**
 Under local stochastic noise of rate at most `q` per location (of the factories and of the
 computation), a run of `T` steps on `k` slots of level-`n` blocks fails (some physical record
@@ -845,20 +877,8 @@ does not decode correctly) with probability at most `2 T k X_n`, `X_n = (kb c d 
 theorem prob_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 : 0 ≤ q)
     (hreal : ∀ Ψ l, (real Ψ).1 l ≠ 0 → l ∈ Ψ) :
     ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤
-      2 * T * k * (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1 := by
-  set X := (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1
-  have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => ¬ Success P (real Ψ).1 (real Ψ).2)
-    (fun (r : TRc T k) Ψ => decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) r ≠ some 0)
-    fun Ψ hΨ => by
-      simp only [Success, not_forall] at hΨ
-      obtain ⟨r, -, hr⟩ := hΨ
-      exact ⟨r, hr⟩
-  refine hstep.trans ((sum_le_sum fun r _ => prob_rec_fail_le P hw hq hq0 hreal r).trans
-    (le_of_eq ?_))
-  rw [sum_const, card_univ, nsmul_eq_mul]
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
-  push_cast
-  ring
+      2 * T * k * (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1 :=
+  prob_fail_le_of P hw (prob_rec_fail_le P hw hq hq0 hreal)
 
 open scoped Classical in
 /-- **The threshold of Knill's scheme at odd levels.** With `c = 6 recB`, `d = 6 recB ^ 2`,

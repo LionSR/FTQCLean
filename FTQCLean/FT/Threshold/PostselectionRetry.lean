@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.CorrelatedFactoryReduction
 import FTQCLean.FT.Threshold.PostselectionRetryDefs
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
@@ -106,21 +105,15 @@ theorem pairMass_le_sum {κ : Type*} [Fintype κ] (E : Finset Loc → Ω → Pro
   unfold pairMass
   have key : ∀ F, ∑ o with E F o, a.joint F o ≤ ∑ c, ∑ o with G c F o, a.joint F o := by
     intro F
-    calc ∑ o with E F o, a.joint F o = ∑ o, if E F o then a.joint F o else 0 := sum_filter _ _
-      _ ≤ ∑ o, ∑ c, if G c F o then a.joint F o else 0 := by
-          refine sum_le_sum fun o _ => ?_
-          split_ifs with hE
-          · rcases (a.joint_nonneg F o).eq_or_lt with h0 | hpos
-            · rw [← h0]
-              exact sum_nonneg fun c _ => by split_ifs <;> simp
-            · obtain ⟨c, hc⟩ := h F o hpos hE
-              calc a.joint F o = if G c F o then a.joint F o else 0 := by rw [ite_eq_left hc]
-                _ ≤ ∑ c', if G c' F o then a.joint F o else 0 :=
-                    single_le_sum (f := fun c' => if G c' F o then a.joint F o else 0)
-                      (fun c' _ => by split_ifs <;> simp [a.joint_nonneg F o]) (mem_univ c)
-          · exact sum_nonneg fun c _ => by split_ifs <;> simp [a.joint_nonneg F o]
-      _ = ∑ c, ∑ o, if G c F o then a.joint F o else 0 := sum_comm
-      _ = ∑ c, ∑ o with G c F o, a.joint F o := by simp_rw [sum_filter]
+    refine le_trans ?_ (sum_filter_exists_le univ (fun c o => G c F o) _ (a.joint_nonneg F))
+    rw [sum_filter, sum_filter]
+    refine sum_le_sum fun o _ => ?_
+    by_cases hE : E F o
+    · rcases (a.joint_nonneg F o).eq_or_lt with h0 | hpos
+      · simp [← h0]
+      · obtain ⟨c, hc⟩ := h F o hpos hE
+        rw [ite_eq_left hE, ite_eq_left ⟨c, mem_univ c, hc⟩]
+    · rw [ite_eq_right hE]; split_ifs <;> simp [a.joint_nonneg F o]
   calc ∑ F : Finset Loc, ∑ o with E F o, a.joint F o
       ≤ ∑ F : Finset Loc, ∑ c, ∑ o with G c F o, a.joint F o := sum_le_sum fun F _ => key F
     _ = _ := sum_comm

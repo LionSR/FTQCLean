@@ -16,6 +16,13 @@ The qubit-channel definitions that the statements of `PercolationUpperBound.paul
 matrices `M2`, the Pauli matrices `pauli` (`pauli 0 = I`, then `X`, `Y`, `Z`) and `IsState` are
 those of `UpperBounds.TwoQubit` in `FTQCLean.FT.UpperBounds`.
 
+The channels are plain functions `M2 → M2`, linear in the weights, so that the decompositions
+below hold for all real weights. The library has the same channels as Kraus families on the basis
+`ZMod 2` (`pauliChannel`, `dephasingChannel` in `FTQCLean.Quantum.Channel.Noise`), which need
+nonnegative weights, and the entanglement fidelity of a linear map (`Capacity.entFidelity` in
+`FTQCLean.Quantum.Channel.Capacity`); `(entFid E).re` is `Capacity.entFidelity E` for a linear
+qubit map `E`.
+
 ## Main definitions
 
 * `PercolationUpperBound.pauliChannel`, `dephaseAxis`, `dephasing`.

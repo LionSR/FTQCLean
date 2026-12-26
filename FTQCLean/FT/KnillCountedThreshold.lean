@@ -77,23 +77,6 @@ open Nested
 variable {σ : Sched} {n T k : ℕ}
   {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
-/-- **The Bell pairs of the layout of the scheme have singleton halves**: one record of a
-feeding factory in each half (the pairs of own records of `KnillConcat.Nested.srcBell`). -/
-theorem layout_half_singleton (P : Sch T k) {m : ℕ} (g : TG σ n T k m) (β : Node m)
-    {SS : Finset (TG σ n T k (nlev m β - 1)) × Finset (TG σ n T k (nlev m β - 1))}
-    (hSS : SS ∈ (layout P real).bell g β) : #SS.1 = 1 ∧ #SS.2 = 1 := by
-  rcases g with ⟨⟨⟨⟩, e⟩, r⟩ | ⟨i, g⟩
-  · subst e
-    change SS ∈ tbell P r β at hSS
-    obtain ⟨f, -, hSS⟩ := mem_biUnion.1 hSS
-    obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
-    obtain ⟨h1, h2⟩ := half_srcBell n f.2 β SS' hSS'
-    exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
-  · change SS ∈ (gBell n g β).map (mapPairE (tup i)) at hSS
-    obtain ⟨SS', hSS', rfl⟩ := mem_map.1 hSS
-    obtain ⟨h1, h2⟩ := half_gBell n m g β SS' hSS'
-    exact ⟨(card_map _).trans h1, (card_map _).trans h2⟩
-
 /-- **The counts of the layout of the scheme with singleton halves**: at most `6 recB` local
 gadgets and `6 recB ^ 2` Bell pairs per node, halves of one gadget, at most `6 physB + 2`
 physical locations per qubit at rate at most `q` each. -/
@@ -177,81 +160,11 @@ theorem card_srcLoc_le' : ∀ (k : ℕ) (b : Bool) (β : Node k), nlev k β ≠ 
       erw [card_map]
       exact card_srcLoc_le' k true β h
 
-/-- **A record reads at most five factories**: its own Bell pair and, for a final record, the
-four check factories at its sub-block in the two attempts (the library's bound is `6`). -/
-theorem card_feedS_le5 {k : ℕ} (r : Rec σ k) : #(feedS r) ≤ 5 := by
-  classical
-  rcases r with (⟨a, X, s, j⟩ | ⟨a, X, j⟩ | ⟨b, j⟩) | ⟨a, Y, j⟩
-  · exact (card_feed_le 0 _).trans (by norm_num)
-  · exact (card_feed_le 0 _).trans (by norm_num)
-  · have hsub : feedS (σ := σ) (k := k) (.tp (.fin b j)) ⊆
-        insert (.fin b j, false) (insert (.chk 0 0 j, true) (insert (.chk 0 2 j, true)
-          (insert (.chk 1 0 j, true) {(.chk 1 2 j, true)}))) := by
-      intro x hx
-      simp only [feedS, feed, mem_union, mem_insert, mem_singleton] at hx ⊢
-      rcases hx with (h | h | h) | (h | h | h) <;> simp [h]
-    refine (card_le_card hsub).trans ?_
-    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-    refine (card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-    simp
-  · exact (card_feed_le 0 _).trans (by norm_num)
-
 /-- **The local gadgets of a node above the qubits, in a factory**: at most
 `5 (24 (e + 1) + 14)` (five feeding factories, `KnillConcat.Nested.card_feedS_le5`). -/
-theorem card_gLoc_le' : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), nlev n β ≠ 0 →
-    #(gLoc K g β) ≤ 5 * compB σ
-  | 0, _, g, _, _ => g.elim
-  | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β, hβ => by
-    subst h
-    change #(oloc r β) ≤ _
-    refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (compB σ) fun f _ => ?_).trans ?_)
-    · rw [card_map]
-      exact card_srcLoc_le' K f.2 β hβ
-    · rw [smul_eq_mul]
-      exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
-  | K + 1, n, .inr (f, g), β, hβ => by
-    change #((gLoc K g β).map (gup f)) ≤ _
-    rw [card_map]
-    exact card_gLoc_le' K n g β hβ
-
-/-- **The Bell pairs of a node, in a factory**: at most `5 recB ^ 2`. -/
-theorem card_gBell_le5 : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n),
-    #(gBell K g β) ≤ 5 * recB σ ^ 2
-  | 0, _, g, _ => g.elim
-  | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β => by
-    subst h
-    change #(obell r β) ≤ _
-    refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (recB σ ^ 2) fun f _ => ?_).trans ?_)
-    · rw [card_map]
-      exact card_srcBell_le K f.2 β
-    · rw [smul_eq_mul]
-      exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
-  | K + 1, n, .inr (f, g), β => by
-    change #((gBell K g β).map (mapPairE (gup f))) ≤ _
-    rw [card_map]
-    exact card_gBell_le5 K n g β
-
-/-- **The physical locations of a qubit, in a factory**: at most `5 physB + 2`. -/
-theorem card_gPhys_le5 : ∀ (K n : ℕ) (g : RIn σ n K) (β : Node n), nlev n β = 0 →
-    #(gPhys K g β) ≤ 5 * physB σ + 2
-  | 0, _, g, _, _ => g.elim
-  | K + 1, n, .inl (⟨⟨⟩, h⟩, r), β, hβ => by
-    subst h
-    change #(ophys r β) ≤ _
-    refine (card_union_le _ _).trans (Nat.add_le_add ?_ ?_)
-    · refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (physB σ) fun f _ => ?_).trans ?_)
-      · rw [card_map]
-        exact card_srcPhys_le K f.2 β hβ
-      · rw [smul_eq_mul]
-        exact Nat.mul_le_mul_right _ (card_feedS_le5 r)
-    · rw [card_map]
-      exact card_win_leaf_le r β
-  | K + 1, n, .inr (f, g), β, hβ => by
-    change #((gPhys K g β).map (lin f)) ≤ _
-    rw [card_map]
-    exact card_gPhys_le5 K n g β hβ
+theorem card_gLoc_le' (K n : ℕ) (g : RIn σ n K) (β : Node n) (hβ : nlev n β ≠ 0) :
+    #(gLoc K g β) ≤ 5 * compB σ :=
+  card_gLoc_le_of (fun b => card_srcLoc_le' n b β hβ) K g
 
 end Nested
 
@@ -263,12 +176,8 @@ variable {σ : Sched} {n T k : ℕ}
   {real : Finset (TL σ n T k) → (TL σ n T k → V) × (FI T k → Adv σ n)}
 
 theorem card_tloc_le' (P : Sch T k) (r : TRc T k) (β : Node n) (hβ : nlev n β ≠ 0) :
-    #(tloc (σ := σ) P r β) ≤ 3 * compB σ := by
-  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ (compB σ) fun f _ => ?_).trans ?_)
-  · rw [card_map]
-    exact card_srcLoc_le' n f.2 β hβ
-  · rw [smul_eq_mul]
-    exact Nat.mul_le_mul_right _ (card_feed_le P r)
+    #(tloc (σ := σ) P r β) ≤ 3 * compB σ :=
+  card_tloc_le_of P r β fun b => card_srcLoc_le' n b β hβ
 
 /-- **The counts of the layout of the scheme, counted exactly per node**: at most
 `5 (24 (e + 1) + 14)` local gadgets per node above the qubits (`430` for `e = 2`, against the
@@ -343,45 +252,11 @@ open scoped Classical in
 probability at most `2 T k (kbS c d r n).1`. -/
 theorem prob_fail_of_countsS {c d : ℕ} {r : ℝ} (hw : IsLocalStochastic w p)
     (hC : (layout P real).CountsS p c d r) (hreal : ∀ Ψ l, (real Ψ).1 l ≠ 0 → l ∈ Ψ) :
-    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤ 2 * T * k * (kbS c d r n).1 := by
-  have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => ¬ Success P (real Ψ).1 (real Ψ).2)
-    (fun (r : TRc T k) Ψ => decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) r ≠ some 0)
-    fun Ψ hΨ => by
-      simp only [Success, not_forall] at hΨ
-      obtain ⟨r, -, hr⟩ := hΨ
-      exact ⟨r, hr⟩
-  have hrec : ∀ t : TRc T k,
-      ∑ Ψ with decR P (εP (real Ψ).1) (dl (real Ψ).1 (real Ψ).2) t ≠ some 0, w Ψ ≤
-        (kbS c d r n).1 := by
-    intro t
+    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤ 2 * T * k * (kbS c d r n).1 :=
+  prob_fail_le_of P hw fun t => by
     have h := (prob_gadget_fail_of_countsS P hw hC hreal (town t)).1
     simp only [fail_town] at h
     convert h using 0
-  refine hstep.trans ((sum_le_sum fun t _ => hrec t).trans (le_of_eq ?_))
-  rw [sum_const, card_univ, nsmul_eq_mul]
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool]
-  push_cast
-  ring
-
-open scoped Classical in
-/-- **A run of the scheme fails rarely** (the library's uniform counts, singleton halves): with
-probability at most `2 T k (kbS c d r n).1`, `c = 6 recB`, `d = 6 recB ^ 2`,
-`r = (6 physB + 2) q`. -/
-theorem prob_fail_leS (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 : 0 ≤ q)
-    (hreal : ∀ Ψ l, (real Ψ).1 l ≠ 0 → l ∈ Ψ) :
-    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤
-      2 * T * k * (kbS (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) ((6 * physB σ + 2) * q) n).1 :=
-  prob_fail_of_countsS P hw (layout_countsS P hw.rate_nonneg hq hq0) hreal
-
-open scoped Classical in
-/-- **A run of the scheme fails rarely** (counted per node, singleton halves): with probability
-at most `2 T k (kbS c d r n).1`, `c = 5 (24 (e + 1) + 14)`, `d = 5 recB ^ 2`,
-`r = (5 physB + 2) q`. -/
-theorem prob_fail_leR (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 : 0 ≤ q)
-    (hreal : ∀ Ψ l, (real Ψ).1 l ≠ 0 → l ∈ Ψ) :
-    ∑ Ψ with ¬ Success P (real Ψ).1 (real Ψ).2, w Ψ ≤
-      2 * T * k * (kbS (5 * compB σ : ℕ) (5 * recB σ ^ 2 : ℕ) ((5 * physB σ + 2) * q) n).1 :=
-  prob_fail_of_countsS P hw (layout_countsR P hw.rate_nonneg hq hq0) hreal
 
 end Threshold
 
@@ -444,12 +319,7 @@ theorem θK_le_of_le {a c d Q q : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (hd : 0 ≤
     (hq : q ≤ Q) (hQ : θK c d (a * Q) ≤ 1) : θK c d (a * q) ≤ 1 := by
   refine le_trans ?_ hQ
   unfold θK
-  have h0 : 0 ≤ a * q := by positivity
-  have h1 : a * q ≤ a * Q := mul_le_mul_of_nonneg_left hq ha
-  have h2 : (a * q) ^ 2 ≤ (a * Q) ^ 2 := pow_le_pow_left₀ h0 h1 2
-  have h3 : 4 * (a * q) + d * (a * q) ^ 2 ≤ 4 * (a * Q) + d * (a * Q) ^ 2 := by
-    nlinarith
-  exact mul_le_mul_of_nonneg_left h3 (by positivity)
+  gcongr
 
 open scoped Classical in
 /-- **The threshold theorem of Knill's scheme with the counted threshold** (three-step encoders,
@@ -531,8 +401,9 @@ theorem knill_scheme_threshold_sharp (K : ℕ) (hn : n = 2 * K + 1) (he : σ.e =
       2 * T * k * (θL 912 138624 (2816 * q) ^ (2 ^ K) / DL 912 138624) := by
   obtain ⟨h2, h3, h4, -, -, -⟩ := counts_e2 σ he
   have hθ : θL 912 138624 (2816 * q) ≤ 1 := by
+    refine le_trans ?_ (show θL 912 138624 (2816 * (1 / (4 * 10 ^ 18))) ≤ 1 by norm_num [θL])
     unfold θL
-    exact kθ_le_of_lib hq0 hq1
+    gcongr
   have r2 : 6 * (recB σ : ℝ) = 912 := by exact_mod_cast h2
   have r3 : 6 * (recB σ : ℝ) ^ 2 = 138624 := by exact_mod_cast h3
   have r4 : (6 * (physB σ : ℝ) + 2) = 2816 := by exact_mod_cast h4
@@ -553,26 +424,12 @@ theorem kbS_le_kb {c d r : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 ≤ r) :
   | m + 1 => by
     have ih := kbS_le_kb hc hd hr m
     have hS := kbS_nonneg hc hd hr m
-    have hA : 1 ≤ 1 + c := by linarith
-    have hX : kXS c d r m ≤ kX c d r m := by
-      unfold kXS kX; split_ifs
-      · exact le_rfl
-      · exact mul_le_mul_of_nonneg_left ih.1 (by linarith)
-    have hZ : kZS c d r m ≤ kZ c d r m := by
-      unfold kZS kZ; split_ifs
-      · exact le_rfl
-      · exact mul_le_mul_of_nonneg_left ih.2 (by linarith)
-    have hX0 : 0 ≤ kXS c d r m := by unfold kXS; split_ifs <;> nlinarith [hS.1]
-    have hZ0 : 0 ≤ kZS c d r m := by unfold kZS; split_ifs <;> nlinarith [hS.2]
-    have hmono := topE_mono m hX0 hZ0 hX hZ
+    have hmono := topE_mono m (kSub_nonneg hc hr hS.1 m) (kSub_nonneg hc hr hS.2 m)
+      (kSub_mono hc ih.1 m) (kSub_mono hc ih.2 m)
     have hsq : (kbS c d r m).1 ^ 2 ≤ kX c d r m ^ 2 := by
-      have h1 : (kbS c d r m).1 ≤ kX c d r m := by
-        unfold kX; split_ifs with h0
-        · subst h0; exact le_of_eq rfl
-        · calc (kbS c d r m).1 ≤ (kb c d r m).1 := ih.1
-            _ ≤ (1 + c) * (kb c d r m).1 :=
-                le_mul_of_one_le_left (kb_nonneg hc hd hr m).1 hA
-      exact pow_le_pow_left₀ hS.1 h1 2
+      refine pow_le_pow_left₀ hS.1 (ih.1.trans ?_) 2
+      rw [kX_eq]
+      exact le_mul_of_one_le_left (kb_nonneg hc hd hr m).1 (by unfold kH; split_ifs <;> linarith)
     rw [kbS_succ, kb_succ]
     exact ⟨add_le_add hmono.1 (mul_le_mul_of_nonneg_left hsq hd),
       add_le_add hmono.2 (mul_le_mul_of_nonneg_left hsq hd)⟩

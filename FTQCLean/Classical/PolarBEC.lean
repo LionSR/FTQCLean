@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fin.Tuple.Basic
@@ -62,9 +63,7 @@ theorem Z_mem {ε : ℝ} (h0 : 0 ≤ ε) (h1 : ε ≤ 1) : ∀ n w, 0 ≤ Z ε n
 /-- Split a sum over `{0,1}^{n+1}` along the first letter. -/
 theorem sum_succ {n : ℕ} (g : Bool → (Fin n → Bool) → ℝ) :
     ∑ w : Fin (n + 1) → Bool, g (w 0) (Fin.tail w) = ∑ b : Bool, ∑ v : Fin n → Bool, g b v := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Bool) _ _ fun p => by
-    simp [Fin.consEquiv]).symm
+  simp only [Fin.sum_univ_fun_cons, Fin.cons_zero, Fin.tail_cons]
 
 /-- **Conservation**: `∑_w Z w = 2^n ε`. -/
 theorem sum_Z (ε : ℝ) : ∀ n, ∑ w : Fin n → Bool, Z ε n w = 2 ^ n * ε

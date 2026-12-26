@@ -1245,10 +1245,12 @@ import FTQCLean.Stabilizer.Hilbert.AncillaMeasurement
 import FTQCLean.Stabilizer.SmallExamples
 import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
+import FTQCLean.ForMathlib.Analysis.JensenTelescope
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
@@ -1763,6 +1765,7 @@ import FTQCLean.FT.ConstantOverheadWaits
 import FTQCLean.FT.ConstantOverheadTimed
 import FTQCLean.FT.KnillTopComputation
 import FTQCLean.FT.KnillUniversal
+import FTQCLean.ForMathlib.Probability.SquaringSequence
 import FTQCLean.FT.KnillCountedRecursionDefs
 import FTQCLean.FT.KnillCountedRecursion
 import FTQCLean.FT.KnillCountedThresholdDefs

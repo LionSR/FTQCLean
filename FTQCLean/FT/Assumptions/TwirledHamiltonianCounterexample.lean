@@ -63,10 +63,6 @@ theorem conj_rotX (u : Fin 4) (θ : ℝ) : pauli u * rotX θ * pauli u = rotX (s
   · linear_combination (-I * Complex.sin θ) * I_sq
   · linear_combination (-Complex.cos θ) * I_sq
 
-theorem pauli_mul_self (u : Fin 4) : pauli u * pauli u = 1 := by
-  ext i j
-  fin_cases u <;> fin_cases i <;> fin_cases j <;> simp [pauli, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- **The Pauli-dependent closing gate undoes the twirl**: with the closing gate
 `R((1 - s_u) θ) σ_u` the net step `R((1 - s_u) θ) σ_u R(θ) σ_u` is `R(θ)` for every `u`. -/
 theorem net_step (u : Fin 4) (θ : ℝ) :

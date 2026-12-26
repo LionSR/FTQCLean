@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
+import QICLean.Algebra.Matrix.MatrixAux
 
 /-!
 # Pauli expansions, the process matrix and Pauli twirling
@@ -52,7 +53,8 @@ character inversion; this is the "shrinking of the Bloch sphere to an ellipsoid"
 ## Main statements
 
 * `HermitianErrorBasis.eq_sum_coeff`: the operator-basis expansion of any operator.
-* `HermitianErrorBasis.sum_normSq_coeff`: Parseval's identity for the expansion.
+* `HermitianErrorBasis.sum_normSq_coeff`, `HermitianErrorBasis.sum_sq_norm_coeff`: Parseval's
+  identity for the expansion.
 * `HermitianErrorBasis.map_eq_sum_chi`: `E(ρ) = ∑_{v, w} χ_{v w} σ_v ρ σ_w`.
 * `HermitianErrorBasis.chi_eq_of_map_eq`: the process matrix depends only on the map.
 * `HermitianErrorBasis.sum_chiDiag_of_isTP`: the diagonal of the process matrix of a channel is
@@ -223,6 +225,21 @@ theorem sum_normSq_coeff [Nonempty n] (A : Matrix n n ℂ) :
   rw [h2, trace_sum_smul_mul_sum_smul, inv_mul_cancel_left₀ (cardC_ne_zero n), Complex.ofReal_sum]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [Complex.normSq_eq_conj_mul_self, Complex.star_def]
+
+/-- The coefficient of a finite combination of arbitrary operators. -/
+theorem coeff_sum_smul' {ι : Type*} (s : Finset ι) (c : ι → ℂ) (A : ι → Matrix n n ℂ) (v : V) :
+    F.coeff (∑ i ∈ s, c i • A i) v = ∑ i ∈ s, c i * F.coeff (A i) v := by
+  simp only [coeff, Matrix.trace_sum, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
+    Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- Parseval's identity with norms and entries: `∑_v |c_v(A)|² = |n|⁻¹ ∑_{x, y} |A x y|²`. -/
+theorem sum_sq_norm_coeff [Nonempty n] (A : Matrix n n ℂ) :
+    ∑ v, ‖F.coeff A v‖ ^ 2 = (Fintype.card n : ℝ)⁻¹ * ∑ x, ∑ y, ‖A x y‖ ^ 2 := by
+  have h := congrArg Complex.re (F.sum_normSq_coeff A)
+  rw [Complex.ofReal_re, ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.re_ofReal_mul,
+    trace_conjTranspose_mul_self_re_eq_sum_norm_sq, Finset.sum_comm] at h
+  simpa only [Complex.normSq_eq_norm_sq] using h
 
 /-- Sandwiching between two combinations of the basis operators:
 `(∑ a_v σ_v) ρ (∑ b_w σ_w)ᴴ = ∑_{v, w} a_v conj(b_w) σ_v ρ σ_w`. -/
@@ -463,6 +480,12 @@ theorem op_mul_mul_op_eq_sum (u : V) (A : Matrix n n ℂ) :
   simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
     F.op_mul_op_mul_op, smul_smul]
   exact Finset.sum_congr rfl fun v _ ↦ by rw [mul_comm]
+
+/-- Conjugating by a basis operator multiplies each coefficient by the sign:
+`c_v(σ_u A σ_u) = s(u, v) c_v(A)`. -/
+theorem coeff_op_mul_mul_op (u v : V) (A : Matrix n n ℂ) :
+    F.coeff (F.op u * A * F.op u) v = F.sign u v * F.coeff A v := by
+  rw [F.op_mul_mul_op_eq_sum u A, F.coeff_sum_smul]
 
 /-- The heart of Pauli twirling: averaging `(σ_u A σ_u) ρ (σ_u A σ_u)ᴴ` over `u` removes the
 cross terms of the expansion of `A`. -/

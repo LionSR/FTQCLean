@@ -17,7 +17,7 @@ Section 2: `n` qubits without fresh qubits, an arbitrary unitary at every step, 
 
 ## Main definitions
 
-* `DephasingStorage.schur`: the Schur (entrywise) multiplier.
+* `DephasingStorage.schur`: the Schur multiplier `X ↦ w ⊙ X`.
 * `DephasingStorage.qdeph`, `DephasingStorage.dephN`: dephasing of one qubit and of a register.
 * `DephasingStorage.storageState`: the state after `t` steps of the protocol.
 -/
@@ -32,11 +32,12 @@ section Schur
 
 variable {κ : Type*}
 
-/-- The Schur (entrywise) multiplier by the weight matrix `w`. -/
+/-- The Schur multiplier by the weight matrix `w`: the Hadamard (entrywise) product
+`X ↦ w ⊙ X` (Mathlib's `Matrix.hadamard`), as a linear map. -/
 noncomputable def schur (w : κ → κ → ℂ) : Matrix κ κ ℂ →ₗ[ℂ] Matrix κ κ ℂ where
-  toFun X := Matrix.of fun i j => w i j * X i j
-  map_add' X Y := by ext i j; simp [mul_add]
-  map_smul' c X := by ext i j; simp; ring
+  toFun X := Matrix.of w ⊙ X
+  map_add' X Y := hadamard_add _ X Y
+  map_smul' c X := by rw [hadamard_smul]; rfl
 
 end Schur
 
@@ -50,9 +51,6 @@ noncomputable def coef (c : ℝ) (a b : Fin 2) : ℂ := if a = b then 1 else (c 
 `c = 1 - 2 p` (`qdeph_eq`). For `c = 0` it is the complete dephasing `X ↦ diag X`. -/
 noncomputable def qdeph (c : ℝ) : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ :=
   schur (coef c)
-
-/-- The Pauli `Z`. -/
-noncomputable def pauliZ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.diagonal ![1, -1]
 
 /-- The Schur weight of dephasing with contraction factor `c` on each of the `n` qubits of the
 register `Fin (2 ^ n)` (sites peeled off by `EntropyFresh.regEquiv`): the entry `(x, y)` is

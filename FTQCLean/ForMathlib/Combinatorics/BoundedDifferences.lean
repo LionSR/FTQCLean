@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.ForMathlib.Coding.ChannelCoding
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -101,11 +102,6 @@ variable {α : Type*} [Fintype α] {r : α → ℝ}
 def BD {n : ℕ} (c : Fin n → ℝ) (f : (Fin n → α) → ℝ) : Prop :=
   ∀ x y : Fin n → α, ∀ i, (∀ j, j ≠ i → x j = y j) → |f x - f y| ≤ c i
 
-theorem sum_cons {n : ℕ} {M : Type*} [AddCommMonoid M] (F : (Fin (n + 1) → α) → M) :
-    ∑ x, F x = ∑ a, ∑ y : Fin n → α, F (Fin.cons a y) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => α) _ _ fun p => rfl).symm
-
 omit [Fintype α] in
 theorem iid_cons {n : ℕ} (a : α) (y : Fin n → α) :
     iid r (Fin.cons a y : Fin (n + 1) → α) = r a * iid r y := by
@@ -122,7 +118,7 @@ theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
     set g : α → ℝ := fun a => ∑ y : Fin n → α, iid r y * f (Fin.cons a y)
     set Ef := ∑ y, iid r y * f y
     have hEf : Ef = ∑ a, r a * g a := by
-      simp only [Ef, g, sum_cons, iid_cons, mul_sum, mul_assoc]
+      simp only [Ef, g, Fin.sum_univ_fun_cons, iid_cons, mul_sum, mul_assoc]
     have hfa : ∀ a, BD (fun i => c i.succ) fun y : Fin n → α => f (Fin.cons a y) := by
       intro a x y i hxy
       refine hf _ _ i.succ fun j hj => ?_
@@ -165,7 +161,7 @@ theorem mgf_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) :
     calc ∑ x, iid r x * exp (l * (f x - Ef))
         = ∑ a, r a * exp (l * (g a - Ef)) *
             ∑ y : Fin n → α, iid r y * exp (l * (f (Fin.cons a y) - g a)) := by
-          rw [sum_cons]
+          rw [Fin.sum_univ_fun_cons]
           refine sum_congr rfl fun a _ => ?_
           rw [mul_sum]
           refine sum_congr rfl fun y _ => ?_

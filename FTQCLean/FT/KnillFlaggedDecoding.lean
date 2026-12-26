@@ -55,6 +55,9 @@ events, and that the resulting recursion has a threshold.
   decoding fails with probability at most `(kb c d r n).1`, and at level `2 k + 1` at most
   `(κ (4 + d) r) ^ (2 ^ k) / κ` with `κ = (3 + d) A² (μ² + 3 A)`, `μ = (3 + d) A² + 3 A`,
   `A = 1 + c` (`κ = 117` for `c = d = 0`, recovering `KnillConcat.eb_odd_le`).
+* `KnillConcat.kbG`, `KnillConcat.ebF_le_kbG`: the same recursion when a half of a Bell pair of
+  level `m + 1` holds at most `h m` level-`m` gadgets; `kb` is the case `h = kH c`
+  (`KnillConcat.kb_eq_kbG`), and singleton halves are `h = 1`.
 * `KnillConcat.decF_wit_instance`, `KnillConcat.prob_decF_instance`,
   `KnillConcat.ebF_le_kb_instance`, `KnillConcat.kb_instance`: the hypotheses are satisfiable.
 * The rates of the marks of a level-`(m + 1)` block delivered by a level-`m` computation
@@ -613,6 +616,93 @@ end Prob
 
 /-! ### The recursion of the recursive scheme and its threshold -/
 
+/-- The rate of a level-`m` sub-block from the rate `x` of its decoding: `r` at a qubit, and
+`(1 + c) x` above (its own record, or one of `c` level-`m` gadgets acting on it since the last
+decoding of its parent). -/
+def kSub (c r : ℝ) (m : ℕ) (x : ℝ) : ℝ := if m = 0 then r else (1 + c) * x
+
+/-- **The failure rates of the recursive scheme with halves of `h m` gadgets**: as
+`KnillConcat.kb`, but a whole Bell pair of level `m + 1` is damaged at the rate
+`d (h m X_m) ^ 2`, `X_m = (kbG c d r h m).1`, where `h m` bounds the number of level-`m` gadgets
+in each half of the Bell pair. The library's `KnillConcat.kb` is the case `h = kH c`
+(`KnillConcat.kb_eq_kbG`). -/
+def kbG (c d r : ℝ) (h : ℕ → ℝ) : ℕ → ℝ × ℝ
+  | 0 => (r, r)
+  | m + 1 =>
+    ((topE m (kSub c r m (kbG c d r h m).1) (kSub c r m (kbG c d r h m).2)).1 +
+        d * (h m * (kbG c d r h m).1) ^ 2,
+      (topE m (kSub c r m (kbG c d r h m).1) (kSub c r m (kbG c d r h m).2)).2 +
+        d * (h m * (kbG c d r h m).1) ^ 2)
+
+theorem kbG_succ (c d r : ℝ) (h : ℕ → ℝ) (m : ℕ) :
+    kbG c d r h (m + 1) =
+      ((topE m (kSub c r m (kbG c d r h m).1) (kSub c r m (kbG c d r h m).2)).1 +
+          d * (h m * (kbG c d r h m).1) ^ 2,
+        (topE m (kSub c r m (kbG c d r h m).1) (kSub c r m (kbG c d r h m).2)).2 +
+          d * (h m * (kbG c d r h m).1) ^ 2) := rfl
+
+theorem kSub_nonneg {c r x : ℝ} (hc : 0 ≤ c) (hr : 0 ≤ r) (hx : 0 ≤ x) (m : ℕ) :
+    0 ≤ kSub c r m x := by
+  unfold kSub; split_ifs <;> positivity
+
+theorem kSub_mono {c r x y : ℝ} (hc : 0 ≤ c) (hxy : x ≤ y) (m : ℕ) :
+    kSub c r m x ≤ kSub c r m y := by
+  unfold kSub; split_ifs
+  · exact le_rfl
+  · exact mul_le_mul_of_nonneg_left hxy (by linarith)
+
+theorem kbG_nonneg {c d r : ℝ} {h : ℕ → ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 ≤ r) :
+    ∀ m, 0 ≤ (kbG c d r h m).1 ∧ 0 ≤ (kbG c d r h m).2
+  | 0 => ⟨hr, hr⟩
+  | m + 1 => by
+    have hm := kbG_nonneg (h := h) hc hd hr m
+    have ht := topE_nonneg m (kSub_nonneg hc hr hm.1 m) (kSub_nonneg hc hr hm.2 m)
+    rw [kbG_succ]
+    exact ⟨add_nonneg ht.1 (mul_nonneg hd (sq_nonneg _)),
+      add_nonneg ht.2 (mul_nonneg hd (sq_nonneg _))⟩
+
+/-- **The flagged decoding meets the recursion with halves of `h m` gadgets.** If qubits fail at
+rate `r`, every node of level `1 ≤ m < n` is flagged or damaged at most at the rate
+`c kbG m + d (h (m - 1) X_{m - 1}) ^ 2` (damaged: `c kbG m .2 + …`), and the block of level
+`n ≥ 1` itself at most at the rate `d (h (n - 1) X_{n - 1}) ^ 2`, `X = (kbG c d r h ·).1`, then
+the witnesses of the level-`n` flagged decoding weigh at most `kbG c d r h n`. -/
+theorem ebF_le_kbG {c d r : ℝ} {h : ℕ → ℝ} {n : ℕ} (hn : 1 ≤ n)
+    {ν : ℕ → Bool → ℝ} (hν0 : ∀ m b, 0 ≤ ν m b) (hν₀ : ∀ b, ν 0 b ≤ r)
+    (hνF : ∀ m, 1 ≤ m → m < n →
+      ν m false ≤ c * (kbG c d r h m).1 + d * (h (m - 1) * (kbG c d r h (m - 1)).1) ^ 2)
+    (hνT : ∀ m, 1 ≤ m → m < n →
+      ν m true ≤ c * (kbG c d r h m).2 + d * (h (m - 1) * (kbG c d r h (m - 1)).1) ^ 2)
+    (hνn : ∀ b, ν n b ≤ d * (h (n - 1) * (kbG c d r h (n - 1)).1) ^ 2) :
+    (ebF ν n).1 ≤ (kbG c d r h n).1 ∧ (ebF ν n).2 ≤ (kbG c d r h n).2 := by
+  -- below the top: the sub-block rates
+  have hlow : ∀ m, m < n → (ebF ν m).1 ≤ kSub c r m (kbG c d r h m).1 ∧
+      (ebF ν m).2 ≤ kSub c r m (kbG c d r h m).2 := by
+    intro m
+    induction m with
+    | zero =>
+      intro _
+      exact ⟨by simpa [ebF, kSub] using hν₀ false, by simpa [ebF, kSub] using hν₀ true⟩
+    | succ m ih =>
+      intro hm
+      have h := ih (by omega)
+      have hmono := topE_mono m (ebF_nonneg hν0 m).1 (ebF_nonneg hν0 m).2 h.1 h.2
+      have hF := hνF (m + 1) (by omega) hm
+      have hT := hνT (m + 1) (by omega) hm
+      simp only [Nat.add_sub_cancel] at hF hT
+      simp only [kSub, Nat.add_one_ne_zero, ↓reduceIte]
+      rw [kbG_succ] at hF hT ⊢
+      simp only [ebF]
+      constructor <;> nlinarith [hmono.1, hmono.2]
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have h := hlow m (by omega)
+  have hmono := topE_mono m (ebF_nonneg hν0 m).1 (ebF_nonneg hν0 m).2 h.1 h.2
+  have h1 := hνn false
+  have h2 := hνn true
+  simp only [Nat.add_sub_cancel] at h1 h2
+  rw [kbG_succ]
+  simp only [ebF]
+  constructor <;> linarith [hmono.1, hmono.2]
+
 /-- **The failure rates of the recursive scheme**: `kb c d r m` bounds the probability that a
 level-`m` decoding is not correct (`.1`) or wrong (`.2`). Qubits fail at rate `r`. A level-`m`
 sub-block is not correct (wrong) at the rate `X = (1 + c) kb m` (`Z`): its own record, or one of
@@ -638,17 +728,28 @@ theorem kb_succ (c d r : ℝ) (m : ℕ) :
     kb c d r (m + 1) = ((topE m (kX c d r m) (kZ c d r m)).1 + d * kX c d r m ^ 2,
       (topE m (kX c d r m) (kZ c d r m)).2 + d * kX c d r m ^ 2) := rfl
 
+/-- The size of a half of a Bell pair in the library's counts: one gadget at level `0`,
+`1 + c` above. -/
+def kH (c : ℝ) (m : ℕ) : ℝ := if m = 0 then 1 else 1 + c
+
+theorem kX_eq (c d r : ℝ) (m : ℕ) : kX c d r m = kH c m * (kb c d r m).1 := by
+  unfold kX kH
+  split_ifs with h
+  · subst h
+    exact (one_mul r).symm
+  · rfl
+
+/-- **The library's recursion is the recursion with halves of `kH c` gadgets.** -/
+theorem kb_eq_kbG (c d r : ℝ) : kb c d r = kbG c d r (kH c) := by
+  funext m
+  induction m with
+  | zero => rfl
+  | succ m ih => rw [kb_succ, kbG_succ, ← ih, ← kX_eq]; rfl
+
 theorem kb_nonneg {c d r : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 ≤ r) :
-    ∀ m, 0 ≤ (kb c d r m).1 ∧ 0 ≤ (kb c d r m).2
-  | 0 => ⟨hr, hr⟩
-  | m + 1 => by
-    have h := kb_nonneg hc hd hr m
-    have hX : 0 ≤ kX c d r m := by unfold kX; split_ifs <;> nlinarith [h.1]
-    have hZ : 0 ≤ kZ c d r m := by unfold kZ; split_ifs <;> nlinarith [h.2]
-    have ht := topE_nonneg m hX hZ
-    rw [kb_succ]
-    exact ⟨add_nonneg ht.1 (mul_nonneg hd (sq_nonneg _)),
-      add_nonneg ht.2 (mul_nonneg hd (sq_nonneg _))⟩
+    ∀ m, 0 ≤ (kb c d r m).1 ∧ 0 ≤ (kb c d r m).2 := by
+  rw [kb_eq_kbG]
+  exact kbG_nonneg hc hd hr
 
 /-- **The flagged decoding meets the recursion.** If qubits fail at rate `r`, every node of level
 `1 ≤ m < n` is flagged or damaged at most at the rate of `c` level-`m` gadgets plus a damaged
@@ -664,31 +765,8 @@ theorem ebF_le_kb {c d r : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 ≤ r) {n 
     (hνn : ∀ b, ν n b ≤ d * kX c d r (n - 1) ^ 2) :
     (ebF ν n).1 ≤ (kb c d r n).1 ∧ (ebF ν n).2 ≤ (kb c d r n).2 := by
   have hkb := kb_nonneg hc hd hr
-  -- below the top: the sub-block rates
-  have hlow : ∀ m, m < n → (ebF ν m).1 ≤ kX c d r m ∧ (ebF ν m).2 ≤ kZ c d r m := by
-    intro m
-    induction m with
-    | zero => intro _; exact ⟨by simpa [ebF, kX] using hν₀ false, by simpa [ebF, kZ] using hν₀ true⟩
-    | succ m ih =>
-      intro hm
-      have h := ih (by omega)
-      have hmono := topE_mono m (ebF_nonneg hν0 m).1 (ebF_nonneg hν0 m).2 h.1 h.2
-      have hF := hνF (m + 1) (by omega) hm
-      have hT := hνT (m + 1) (by omega) hm
-      simp only [Nat.add_sub_cancel] at hF hT
-      simp only [kX, kZ, Nat.add_one_ne_zero, ↓reduceIte]
-      rw [kb_succ] at hF hT ⊢
-      simp only [ebF]
-      constructor <;> nlinarith [hmono.1, hmono.2]
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have h := hlow m (by omega)
-  have hmono := topE_mono m (ebF_nonneg hν0 m).1 (ebF_nonneg hν0 m).2 h.1 h.2
-  have h1 := hνn false
-  have h2 := hνn true
-  simp only [Nat.add_sub_cancel] at h1 h2
-  rw [kb_succ]
-  simp only [ebF]
-  constructor <;> linarith [hmono.1, hmono.2]
+  simp only [kX_eq, kb_eq_kbG] at hνF hνT hνn hkb ⊢
+  exact ebF_le_kbG hn hν0 hν₀ hνF hνT hνn
 
 /-- The growth factor of two `C6` levels of the recursive scheme: `μ = (3 + d) A² + 3 A`. -/
 def kμ (c d : ℝ) : ℝ := (3 + d) * (1 + c) ^ 2 + 3 * (1 + c)
@@ -761,58 +839,46 @@ theorem two_level_step {c d a : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (ha0 : 0 ≤ 
 `2 k + 1` the decoding is not correct, and wrong, with probability at most
 `(κ a₀) ^ (2 ^ k) / κ`. -/
 theorem kb_odd_le {c d r : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 ≤ r)
-    (hr1 : kκ c d * ((4 + d) * r) ≤ 1) : ∀ k : ℕ,
+    (hr1 : kκ c d * ((4 + d) * r) ≤ 1) (k : ℕ) :
     (kb c d r (2 * k + 1)).1 ≤ (kκ c d * ((4 + d) * r)) ^ (2 ^ k) / kκ c d ∧
-      (kb c d r (2 * k + 1)).2 ≤ (kκ c d * ((4 + d) * r)) ^ (2 ^ k) / kκ c d
-  | 0 => by
-    have hκ := one_le_kκ hc hd
-    have h4d : 0 ≤ (4 + d) * r := mul_nonneg (by linarith) hr
-    have hr' : (4 + d) * r ≤ 1 := by nlinarith
-    have hr0 : r ≤ 1 / 4 := by nlinarith
-    rw [pow_zero, pow_one, mul_div_cancel_left₀ _ (by linarith)]
-    have hkb := kb_succ c d r 0
-    simp only [kX, kZ, ↓reduceIte, topE] at hkb
-    rw [show 2 * 0 + 1 = 0 + 1 by rfl, hkb]
-    dsimp only
+      (kb c d r (2 * k + 1)).2 ≤ (kκ c d * ((4 + d) * r)) ^ (2 ^ k) / kκ c d := by
+  have hκ := one_le_kκ hc hd
+  have h := le_pow_two_pow_div_of_sq
+    (a := fun j => max (kb c d r (2 * j + 1)).1 (kb c d r (2 * j + 1)).2) (by linarith)
+    (mul_nonneg (by linarith) hr) hr1 ?_ (fun j a ha0 hκa haj => ?_) k
+  · exact ⟨(le_max_left _ _).trans h, (le_max_right _ _).trans h⟩
+  · have hr' : (4 + d) * r ≤ 1 := by nlinarith
     have hr2 : r ^ 2 ≤ r := by nlinarith
     have hdr : d * r ^ 2 ≤ d * r := mul_le_mul_of_nonneg_left hr2 hd
-    constructor <;> nlinarith
-  | k + 1 => by
-    have ih := kb_odd_le hc hd hr hr1 k
-    have hκ := one_le_kκ hc hd
-    have hnn := kb_nonneg hc hd hr (2 * k + 1)
-    have hnn2 := kb_nonneg hc hd hr (2 * k + 1 + 1)
-    set κ := kκ c d with hκdef
-    set a := (κ * ((4 + d) * r)) ^ (2 ^ k) / κ with ha
-    have hx0 : 0 ≤ (κ * ((4 + d) * r)) ^ (2 ^ k) := pow_nonneg (by positivity) _
-    have hx1 : (κ * ((4 + d) * r)) ^ (2 ^ k) ≤ 1 := pow_le_one₀ (by positivity) hr1
-    have ha0 : 0 ≤ a := by positivity
-    have ha1 : a ≤ 1 := by
-      rw [ha, div_le_one (by linarith)]
-      linarith
-    have hnext : (κ * ((4 + d) * r)) ^ (2 ^ (k + 1)) / κ = κ * a ^ 2 := by
-      rw [ha, pow_succ, pow_mul]
-      field_simp
-    rw [hnext, show 2 * (k + 1) + 1 = (2 * k + 1) + 1 + 1 by ring]
-    have hc1 : 0 ≤ 1 + c := by linarith
-    have hX : kX c d r (2 * k + 1) = (1 + c) * (kb c d r (2 * k + 1)).1 := by
-      simp only [kX, Nat.add_one_ne_zero, ↓reduceIte]
-    have hZ : kZ c d r (2 * k + 1) = (1 + c) * (kb c d r (2 * k + 1)).2 := by
-      simp only [kZ, Nat.add_one_ne_zero, ↓reduceIte]
-    have hX' : kX c d r (2 * k + 1 + 1) = (1 + c) * (kb c d r (2 * k + 1 + 1)).1 := by
-      simp only [kX, Nat.add_one_ne_zero, ↓reduceIte]
-    have hZ' : kZ c d r (2 * k + 1 + 1) = (1 + c) * (kb c d r (2 * k + 1 + 1)).2 := by
-      simp only [kZ, Nat.add_one_ne_zero, ↓reduceIte]
-    have hX'0 : 0 ≤ kX c d r (2 * k + 1 + 1) := by rw [hX']; exact mul_nonneg hc1 hnn2.1
-    have h2 := kb_succ c d r (2 * k + 1)
-    have h3 := kb_succ c d r (2 * k + 1 + 1)
-    simp only [topE] at h2 h3
-    rw [h2] at hX' hZ'
-    dsimp only at hX' hZ'
-    rw [h3]
-    exact two_level_step hc hd ha0 ha1 (by rw [hX]; exact mul_nonneg hc1 hnn.1)
-      (by rw [hX]; exact mul_le_mul_of_nonneg_left ih.1 hc1)
-      (by rw [hZ]; exact mul_le_mul_of_nonneg_left ih.2 hc1) hX'0 hX'.le hZ'.le
+    have hkb := kb_succ c d r 0
+    simp only [kX, kZ, ↓reduceIte, topE] at hkb
+    simp only [mul_zero, zero_add, hkb]
+    exact max_le (by nlinarith) (by nlinarith)
+  obtain ⟨ih1, ih2⟩ := max_le_iff.1 haj
+  have ha1 : a ≤ 1 := by nlinarith
+  have hnn := kb_nonneg hc hd hr (2 * j + 1)
+  have hnn2 := kb_nonneg hc hd hr (2 * j + 1 + 1)
+  have hc1 : 0 ≤ 1 + c := by linarith
+  have hX : kX c d r (2 * j + 1) = (1 + c) * (kb c d r (2 * j + 1)).1 := by
+    simp only [kX, Nat.add_one_ne_zero, ↓reduceIte]
+  have hZ : kZ c d r (2 * j + 1) = (1 + c) * (kb c d r (2 * j + 1)).2 := by
+    simp only [kZ, Nat.add_one_ne_zero, ↓reduceIte]
+  have hX' : kX c d r (2 * j + 1 + 1) = (1 + c) * (kb c d r (2 * j + 1 + 1)).1 := by
+    simp only [kX, Nat.add_one_ne_zero, ↓reduceIte]
+  have hZ' : kZ c d r (2 * j + 1 + 1) = (1 + c) * (kb c d r (2 * j + 1 + 1)).2 := by
+    simp only [kZ, Nat.add_one_ne_zero, ↓reduceIte]
+  have hX'0 : 0 ≤ kX c d r (2 * j + 1 + 1) := by rw [hX']; exact mul_nonneg hc1 hnn2.1
+  have h2 := kb_succ c d r (2 * j + 1)
+  have h3 := kb_succ c d r (2 * j + 1 + 1)
+  simp only [topE] at h2 h3
+  rw [h2] at hX' hZ'
+  dsimp only at hX' hZ'
+  change max (kb c d r (2 * j + 1 + 1 + 1)).1 (kb c d r (2 * j + 1 + 1 + 1)).2 ≤ _
+  rw [h3]
+  have hs := two_level_step hc hd ha0 ha1 (by rw [hX]; exact mul_nonneg hc1 hnn.1)
+    (by rw [hX]; exact mul_le_mul_of_nonneg_left ih1 hc1)
+    (by rw [hZ]; exact mul_le_mul_of_nonneg_left ih2 hc1) hX'0 hX'.le hZ'.le
+  exact max_le hs.1 hs.2
 
 /-- **Without lower-level gadgets and Bell-pair damage the recursion is that of Knill's
 decoding of one record** (`KnillConcat.eb`), with the threshold `1 / 468`. -/

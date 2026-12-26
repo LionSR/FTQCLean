@@ -46,6 +46,10 @@ of a verified preparation, `FTQCLean.FT.KnillVerifiedBell`).
   per node, at most `d` Bell pairs per node, halves of at most `1 + c` gadgets (one physical
   location set of rate `r` at level `0`), the failure families of every level-`m` gadget weigh at
   most `KnillConcat.kb c d r m`.
+* `KnillConcat.RecLayout.CountsG`, `KnillConcat.RecLayout.wt_fam_leG`,
+  `KnillConcat.RecLayout.prob_fail_leDG`: the same with halves of at most `hs k` gadgets and
+  local gadgets and Bell pairs counted only above the qubits, with the recursion
+  `KnillConcat.kbG`; `KnillConcat.RecLayout.Counts.toCountsG` gives the case `hs = hsz c`.
 * `KnillConcat.RecLayout.fail_sound` (**soundness**): if every mark that holds is caused by a
   physical fault, a failed local gadget or a Bell pair with both halves failed, inside the
   regions, then every failed decoding contains a member of its failure family.
@@ -483,11 +487,141 @@ variable {p : Loc → ℝ} {c d : ℕ} {r : ℝ}
 /-- The size bound of a half of a Bell pair: one gadget at level `0`, `1 + c` above. -/
 def hsz (c : ℕ) (k : ℕ) : ℕ := if k = 0 then 1 else 1 + c
 
+/-- **The counts of a layout with halves of at most `hs k` gadgets** of level `k`: at most `c`
+local gadgets and `d` Bell pairs per node above the qubits, every half of a Bell pair of a node of
+level `k + 1` of at most `hs k` gadgets, and physical locations of total rate at most `r` per
+qubit. The library's `KnillConcat.RecLayout.Counts` gives the case `hs = hsz c`
+(`KnillConcat.RecLayout.Counts.toCountsG`); singleton halves are `hs = 1`. -/
+structure CountsG (Λ : RecLayout Loc Gd) (p : Loc → ℝ) (c d : ℕ) (r : ℝ) (hs : ℕ → ℕ) :
+    Prop where
+  rate_nonneg : ∀ l, 0 ≤ p l
+  r_nonneg : 0 ≤ r
+  loc_le : ∀ m (g : Gd m) β, nlev m β ≠ 0 → #(Λ.loc g β) ≤ c
+  bell_le : ∀ m (g : Gd m) β, nlev m β ≠ 0 → #(Λ.bell g β) ≤ d
+  half_le : ∀ m (g : Gd m) β, ∀ SS ∈ Λ.bell g β,
+    #SS.1 ≤ hs (nlev m β - 1) ∧ #SS.2 ≤ hs (nlev m β - 1)
+  phys_le : ∀ m (g : Gd m) β, nlev m β = 0 → ∑ l ∈ Λ.phys g β, p l ≤ r
+
+/-- The rates of the marks of a level-`m` block with halves of `hs k` gadgets: `r` at a qubit;
+`c kbG + d (hs X) ^ 2` below the root; `d (hs X) ^ 2` at the root. -/
+noncomputable def νG (c d : ℕ) (r : ℝ) (hs : ℕ → ℕ) (m k : ℕ) (b : Bool) : ℝ :=
+  if k = 0 then r else
+    (if k < m then (c : ℝ) * famPick b (kbG c d r (fun k => hs k) k) else 0) +
+      d * (hs (k - 1) * (kbG c d r (fun k => hs k) (k - 1)).1) ^ 2
+
+theorem famPick_kbG_nonneg {h : ℕ → ℝ} (hr : 0 ≤ r) (b : Bool) (k : ℕ) :
+    0 ≤ famPick b (kbG c d r h k) := by
+  have := kbG_nonneg (h := h) (Nat.cast_nonneg c) (Nat.cast_nonneg d) hr k
+  cases b
+  · exact this.1
+  · exact this.2
+
+theorem νG_nonneg {hs : ℕ → ℕ} (hr : 0 ≤ r) (m k : ℕ) (b : Bool) : 0 ≤ νG c d r hs m k b := by
+  unfold νG
+  split_ifs
+  · exact hr
+  · exact add_nonneg (mul_nonneg (Nat.cast_nonneg c) (famPick_kbG_nonneg hr b k))
+      (mul_nonneg (Nat.cast_nonneg d) (sq_nonneg _))
+  · rw [zero_add]
+    exact mul_nonneg (Nat.cast_nonneg d) (sq_nonneg _)
+
+theorem ebF_νG_le {hs : ℕ → ℕ} (hr : 0 ≤ r) (m : ℕ) :
+    (ebF (νG c d r hs m) m).1 ≤ (kbG c d r (fun k => hs k) m).1 ∧
+      (ebF (νG c d r hs m) m).2 ≤ (kbG c d r (fun k => hs k) m).2 := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [ebF, νG, kbG]
+  refine ebF_le_kbG hm (νG_nonneg hr m) (fun b => by simp [νG]) (fun k hk hkm => ?_)
+    (fun k hk hkm => ?_) fun b => ?_
+  · simp [νG, show k ≠ 0 by omega, hkm, famPick]
+  · simp [νG, show k ≠ 0 by omega, hkm, famPick]
+  · simp [νG, show m ≠ 0 by omega]
+
+variable {Λ}
+
+/-- A half of at most `hs k` gadgets weighs at most `hs k` times the failure rate of a gadget. -/
+theorem wt_half_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) {k : ℕ} (S : Finset (Gd k))
+    (hS : #S ≤ hs k) (hk : ∀ h ∈ S, wt p (Λ.fam k h).1 ≤ (kbG c d r (fun k => hs k) k).1) :
+    wt p (S.biUnion fun h => (Λ.fam k h).1) ≤ hs k * (kbG c d r (fun k => hs k) k).1 :=
+  (wt_biUnion_le_card hC.rate_nonneg S _ hk).trans (mul_le_mul_of_nonneg_right
+    (by exact_mod_cast hS) (kbG_nonneg (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg k).1)
+
+/-- **The weight of the explanations of a mark** is at most its rate, if the failure families of
+the lower levels weigh at most `kbG`. -/
+theorem wt_markFam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) {m : ℕ}
+    (ih : ∀ k < m, ∀ h : Gd k, wt p (Λ.fam k h).1 ≤ (kbG c d r (fun k => hs k) k).1 ∧
+      wt p (Λ.fam k h).2 ≤ (kbG c d r (fun k => hs k) k).2)
+    (g : Gd m) (μ : Mark m) :
+    wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νG c d r hs m (nlev m μ.1) μ.2 := by
+  have hp := hC.rate_nonneg
+  unfold markFam νG
+  by_cases h0 : nlev m μ.1 = 0
+  · simp only [h0, ↓reduceDIte, ↓reduceIte]
+    exact (wt_image_singleton hp _).trans (hC.phys_le m g μ.1 h0)
+  simp only [h0, ↓reduceDIte, ↓reduceIte]
+  refine (wt_union_le hp _ _).trans (add_le_add ?_ ?_)
+  · by_cases hr : nlev m μ.1 < m
+    · simp only [hr, ↓reduceDIte, ↓reduceIte]
+      refine wt_biUnion_le_card hp _ _
+        (b := famPick μ.2 (kbG c d r (fun k => hs k) (nlev m μ.1))) (fun h _ => ?_) |>.trans ?_
+      · have := ih _ hr h
+        cases μ.2
+        · exact this.1
+        · exact this.2
+      · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.loc_le m g μ.1 h0)
+          (famPick_kbG_nonneg hC.r_nonneg _ _)
+    · simp only [hr, ↓reduceDIte, ↓reduceIte]
+      simp [wt]
+  · have hk := bell_lt h0
+    have hX : 0 ≤ (hs (nlev m μ.1 - 1) : ℝ) * (kbG c d r (fun k => hs k) (nlev m μ.1 - 1)).1 :=
+      mul_nonneg (Nat.cast_nonneg _)
+        (kbG_nonneg (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg _).1
+    refine (wt_biUnion_le_card hp _ _ (b := ((hs (nlev m μ.1 - 1) : ℝ) *
+      (kbG c d r (fun k => hs k) (nlev m μ.1 - 1)).1) ^ 2) (fun SS hSS => ?_)).trans ?_
+    · refine (wt_pairFam_le hp _ _).trans ?_
+      have hs' := hC.half_le m g μ.1 SS hSS
+      have h1 := wt_half_leG hC SS.1 hs'.1 fun h _ => (ih _ hk h).1
+      have h2 := wt_half_leG hC SS.2 hs'.2 fun h _ => (ih _ hk h).1
+      rw [sq]
+      exact mul_le_mul h1 h2 (wt_nonneg hp _) hX
+    · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.bell_le m g μ.1 h0) (sq_nonneg _)
+
+/-- **The recursion with halves of `hs k` gadgets is closed**: the failure families of every
+level-`m` gadget weigh at most `kbG c d r hs m`. -/
+theorem wt_fam_leG {hs : ℕ → ℕ} (hC : Λ.CountsG p c d r hs) : ∀ (m : ℕ) (g : Gd m),
+    wt p (Λ.fam m g).1 ≤ (kbG c d r (fun k => hs k) m).1 ∧
+      wt p (Λ.fam m g).2 ≤ (kbG c d r (fun k => hs k) m).2 := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    intro g
+    have hp := hC.rate_nonneg
+    have hmk := wt_markFam_leG hC ih g
+    have hsum := sum_witF_le (ν := νG c d r hs m) m
+      (fun μ => wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ)) (fun μ => wt_nonneg hp _) hmk
+    have heb := ebF_νG_le (c := c) (d := d) (hs := hs) hC.r_nonneg m
+    rw [fam_eq]
+    exact ⟨(wt_glueFam_le hp _ _).trans (hsum.1.trans heb.1),
+      (wt_glueFam_le hp _ _).trans (hsum.2.trans heb.2)⟩
+
 /-- The rates of the marks of a level-`m` block: `r` at a qubit; `c kb + d X ^ 2` below the
 root; `d X ^ 2` at the root. -/
 noncomputable def νL (c d : ℕ) (r : ℝ) (m k : ℕ) (b : Bool) : ℝ :=
   if k = 0 then r else
     (if k < m then (c : ℝ) * famPick b (kb c d r k) else 0) + d * kX c d r (k - 1) ^ 2
+
+theorem hsz_cast (c k : ℕ) : (hsz c k : ℝ) = kH c k := by
+  unfold hsz kH
+  split_ifs <;> push_cast <;> rfl
+
+/-- **The library's recursion is the recursion with halves of `hsz c` gadgets.** -/
+theorem kbG_hsz (c d : ℕ) (r : ℝ) : kbG c d r (fun k => (hsz c k : ℝ)) = kb c d r := by
+  simp only [hsz_cast]
+  exact (kb_eq_kbG _ _ _).symm
+
+theorem νL_eq (c d : ℕ) (r : ℝ) (m : ℕ) : νL c d r m = νG c d r (hsz c) m := by
+  funext k b
+  unfold νL νG
+  rw [kbG_hsz, hsz_cast, ← kX_eq]
 
 theorem kX_nonneg (hr : 0 ≤ r) (k : ℕ) : 0 ≤ kX c d r k := by
   unfold kX
@@ -512,13 +646,8 @@ theorem νL_nonneg (hr : 0 ≤ r) (m k : ℕ) (b : Bool) : 0 ≤ νL c d r m k b
 
 theorem ebF_νL_le (hr : 0 ≤ r) (m : ℕ) :
     (ebF (νL c d r m) m).1 ≤ (kb c d r m).1 ∧ (ebF (νL c d r m) m).2 ≤ (kb c d r m).2 := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [ebF, νL, kb]
-  refine ebF_le_kb (Nat.cast_nonneg c) (Nat.cast_nonneg d) hr hm (νL_nonneg hr m)
-    (fun b => by simp [νL]) (fun k hk hkm => ?_) (fun k hk hkm => ?_) fun b => ?_
-  · simp [νL, show k ≠ 0 by omega, hkm, famPick]
-  · simp [νL, show k ≠ 0 by omega, hkm, famPick]
-  · simp [νL, show m ≠ 0 by omega]
+  rw [νL_eq, ← kbG_hsz]
+  exact ebF_νG_le hr m
 
 /-- The hypotheses on the counts of the layout. -/
 structure Counts (Λ : RecLayout Loc Gd) (p : Loc → ℝ) (c d : ℕ) (r : ℝ) : Prop where
@@ -530,22 +659,16 @@ structure Counts (Λ : RecLayout Loc Gd) (p : Loc → ℝ) (c d : ℕ) (r : ℝ)
     #SS.1 ≤ hsz c (nlev m β - 1) ∧ #SS.2 ≤ hsz c (nlev m β - 1)
   phys_le : ∀ m (g : Gd m) β, nlev m β = 0 → ∑ l ∈ Λ.phys g β, p l ≤ r
 
-variable {Λ}
+omit [DecidableEq Loc] in
+theorem Counts.toCountsG (hC : Λ.Counts p c d r) : Λ.CountsG p c d r (hsz c) :=
+  ⟨hC.rate_nonneg, hC.r_nonneg, fun m g β _ => hC.loc_le m g β, fun m g β _ => hC.bell_le m g β,
+    hC.half_le, hC.phys_le⟩
 
 theorem wt_half_le (hC : Λ.Counts p c d r) {k : ℕ} (S : Finset (Gd k)) (hS : #S ≤ hsz c k)
     (hk : ∀ h ∈ S, wt p (Λ.fam k h).1 ≤ (kb c d r k).1) :
     wt p (S.biUnion fun h => (Λ.fam k h).1) ≤ kX c d r k := by
-  refine (wt_biUnion_le_card hC.rate_nonneg S _ hk).trans ?_
-  have hkb := (kb_nonneg (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg k).1
-  by_cases h0 : k = 0
-  · subst h0
-    have hS' : (#S : ℝ) ≤ 1 := by exact_mod_cast (by simpa [hsz] using hS)
-    calc (#S : ℝ) * (kb c d r 0).1 ≤ 1 * (kb c d r 0).1 := mul_le_mul_of_nonneg_right hS' hkb
-      _ = kX c d r 0 := by simp [kb, kX]
-  · have hS' : (#S : ℝ) ≤ 1 + c := by exact_mod_cast (by simpa [hsz, h0] using hS)
-    calc (#S : ℝ) * (kb c d r k).1 ≤ (1 + c) * (kb c d r k).1 :=
-          mul_le_mul_of_nonneg_right hS' hkb
-      _ = kX c d r k := by simp [kX, h0]
+  have h := wt_half_leG hC.toCountsG S hS (by rwa [kbG_hsz])
+  rwa [kbG_hsz, hsz_cast, ← kX_eq] at h
 
 /-- **The weight of the explanations of a mark** is at most its rate, if the failure families of
 the lower levels weigh at most `kb`. -/
@@ -554,53 +677,15 @@ theorem wt_markFam_le (hC : Λ.Counts p c d r) {m : ℕ}
       wt p (Λ.fam k h).2 ≤ (kb c d r k).2)
     (g : Gd m) (μ : Mark m) :
     wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ) ≤ νL c d r m (nlev m μ.1) μ.2 := by
-  have hp := hC.rate_nonneg
-  unfold markFam νL
-  by_cases h0 : nlev m μ.1 = 0
-  · simp only [h0, ↓reduceDIte, ↓reduceIte]
-    exact (wt_image_singleton hp _).trans (hC.phys_le m g μ.1 h0)
-  simp only [h0, ↓reduceDIte, ↓reduceIte]
-  refine (wt_union_le hp _ _).trans (add_le_add ?_ ?_)
-  · by_cases hr : nlev m μ.1 < m
-    · simp only [hr, ↓reduceDIte, ↓reduceIte]
-      refine wt_biUnion_le_card hp _ _ (b := famPick μ.2 (kb c d r (nlev m μ.1)))
-        (fun h _ => ?_) |>.trans ?_
-      · have := ih _ hr h
-        cases μ.2
-        · exact this.1
-        · exact this.2
-      · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.loc_le m g μ.1)
-          (famPick_kb_nonneg hC.r_nonneg _ _)
-    · simp only [hr, ↓reduceDIte, ↓reduceIte]
-      simp [wt]
-  · have hk := bell_lt h0
-    have hX := kX_nonneg (c := c) (d := d) hC.r_nonneg (nlev m μ.1 - 1)
-    refine (wt_biUnion_le_card hp _ _ (b := kX c d r (nlev m μ.1 - 1) ^ 2)
-      (fun SS hSS => ?_)).trans ?_
-    · refine (wt_pairFam_le hp _ _).trans ?_
-      have hs := hC.half_le m g μ.1 SS hSS
-      have h1 := wt_half_le hC SS.1 hs.1 fun h _ => (ih _ hk h).1
-      have h2 := wt_half_le hC SS.2 hs.2 fun h _ => (ih _ hk h).1
-      rw [sq]
-      exact mul_le_mul h1 h2 (wt_nonneg hp _) hX
-    · exact mul_le_mul_of_nonneg_right (by exact_mod_cast hC.bell_le m g μ.1) (sq_nonneg _)
+  rw [νL_eq]
+  exact wt_markFam_leG hC.toCountsG (by rwa [kbG_hsz]) g μ
 
 /-- **The recursion of Knill's scheme is closed**: the failure families of every level-`m`
 gadget weigh at most `kb c d r m`. -/
 theorem wt_fam_le (hC : Λ.Counts p c d r) : ∀ (m : ℕ) (g : Gd m),
     wt p (Λ.fam m g).1 ≤ (kb c d r m).1 ∧ wt p (Λ.fam m g).2 ≤ (kb c d r m).2 := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro g
-    have hp := hC.rate_nonneg
-    have hmk := wt_markFam_le hC ih g
-    have hsum := sum_witF_le (ν := νL c d r m) m
-      (fun μ => wt p (Λ.markFam (fun k _ h => Λ.fam k h) g μ)) (fun μ => wt_nonneg hp _) hmk
-    have heb := ebF_νL_le (c := c) (d := d) hC.r_nonneg m
-    rw [fam_eq]
-    exact ⟨(wt_glueFam_le hp _ _).trans (hsum.1.trans heb.1),
-      (wt_glueFam_le hp _ _).trans (hsum.2.trans heb.2)⟩
+  rw [← kbG_hsz]
+  exact wt_fam_leG hC.toCountsG
 
 end Weight
 
@@ -847,15 +932,26 @@ section Threshold
 variable [Fintype Loc] {w : Finset Loc → ℝ} {p : Loc → ℝ} {c d : ℕ} {r : ℝ} {Λ}
 
 open scoped Classical in
+/-- **The decoding of a level-`n` gadget fails rarely** (dynamic layout, halves of `hs k`
+gadgets): with probability at most `(kbG c d r hs n).1`, and it is wrong with probability at most
+`(kbG c d r hs n).2`. -/
+theorem prob_fail_leDG {hs : ℕ → ℕ} (hw : IsLocalStochastic w p) (hC : Λ.CountsG p c d r hs)
+    (hS : Λ.SoundD) {n : ℕ} (g : Gd n) :
+    ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kbG c d r (fun k => hs k) n).1 ∧
+      ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kbG c d r (fun k => hs k) n).2 :=
+  ⟨(hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).1 h).trans
+      (wt_fam_leG hC n g).1,
+    (hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).2 h).trans
+      (wt_fam_leG hC n g).2⟩
+
+open scoped Classical in
 /-- **The decoding of a level-`n` gadget fails rarely** (dynamic layout): with probability at
 most `(kb c d r n).1`, and it is wrong with probability at most `(kb c d r n).2`. -/
 theorem prob_fail_leD (hw : IsLocalStochastic w p) (hC : Λ.Counts p c d r) (hS : Λ.SoundD)
     {n : ℕ} (g : Gd n) :
-    ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kb c d r n).1 ∧ ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kb c d r n).2 :=
-  ⟨(hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).1 h).trans
-      (wt_fam_le hC n g).1,
-    (hw.sum_le_sum_of_exists_subset _ _ fun Ψ h => (fail_soundD hS n g Ψ).2 h).trans
-      (wt_fam_le hC n g).2⟩
+    ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kb c d r n).1 ∧ ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kb c d r n).2 := by
+  rw [← kbG_hsz]
+  exact prob_fail_leDG hw hC.toCountsG hS g
 
 open scoped Classical in
 /-- **The threshold of Knill's recursive scheme with a dynamic layout.** With `κ = kκ c d` and

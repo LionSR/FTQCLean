@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
+import FTQCLean.ForMathlib.Analysis.JensenTelescope
+import FTQCLean.Quantum.Channel.ErrorModels
 
 /-!
 # Storage time under dephasing without fresh qubits is `O(n / p)`
@@ -48,15 +50,20 @@ contraction constant of qubit dephasing, `4 p (1 - p)`, is proved by Gao and Zha
 fidelity of the stored qubit forces `I_c` close to `log 2`) need a continuity bound for the
 entropy that is not formalized here either; the theorems are stated for the coherent information.
 
-Placement: `stateEntropy_mixture_ge`, `condEntropy_le_idTensorMap_gen`,
-`negMulLog_trace_le_stateEntropy` and `idTensorMap_singleKrausMap` are general facts that would
-belong next to `EntropyFresh.condEntropy_mixture_ge` or in QICLean.
+The Pauli matrices are the library's `Matrix.pauliX`, `Matrix.pauliY`, `Matrix.pauliZ`
+(`FTQCLean.Quantum.Channel.Noise`), read on the basis `Fin 2` as `pX`, `pY`, `pZ`; one-qubit
+dephasing `qdeph (1 - 2 p)` is the library's `dephasingChannel p`
+(`qdeph_eq_dephasingChannel`). Placement: `stateEntropy_mixture_ge`,
+`condEntropy_le_idTensorMap_gen`, `negMulLog_trace_le_stateEntropy`, `stateEntropy_le_mul_log_two`
+and `idTensorMap_singleKrausMap` are general facts that would belong next to
+`EntropyFresh.condEntropy_mixture_ge` or in QICLean.
 
 ## Main definitions
 
-* `DephasingStorage.schur`: Schur (entrywise) multipliers.
+* `DephasingStorage.schur`: Schur multipliers `X ↦ w ⊙ X` (Hadamard products).
 * `DephasingStorage.qdeph c`, `DephasingStorage.dephN c n`: dephasing of one qubit and of every
-  qubit of an `n`-qubit register, with contraction factor `c = 1 - 2 p` (`qdeph_eq`).
+  qubit of an `n`-qubit register, with contraction factor `c = 1 - 2 p` (`qdeph_eq`,
+  `qdeph_eq_dephasingChannel`).
 * `DephasingStorage.storageState`: the closed system of Ben-Or, Gottesman and Hassidim, unitary
   steps alternating with dephasing layers, with an untouched reference.
 
@@ -116,6 +123,44 @@ theorem tensorMapId_schur (w : α → α → ℂ) (X : Matrix (α × β) (α × 
 
 end Schur
 
+/-! ### The Pauli matrices on `Fin 2` -/
+
+section Pauli
+
+/-- The Pauli `X` of `FTQCLean.Quantum.Channel.Noise` (`Matrix.pauliX`, on the basis `ZMod 2`,
+which is `Fin 2` by definition), as a matrix on `Fin 2`. -/
+abbrev pX : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliX
+/-- The Pauli `Y` (`Matrix.pauliY`) as a matrix on `Fin 2`. -/
+abbrev pY : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliY
+/-- The Pauli `Z` (`Matrix.pauliZ`) as a matrix on `Fin 2`. -/
+abbrev pZ : Matrix (Fin 2) (Fin 2) ℂ := Matrix.pauliZ
+
+theorem pX_eq : pX = !![0, 1; 1, 0] := by
+  ext i j; fin_cases i <;> fin_cases j <;> rfl
+
+theorem pZ_eq : pZ = !![1, 0; 0, -1] := by
+  ext i j; fin_cases i <;> fin_cases j <;> rfl
+
+theorem pZ_eq_diagonal : pZ = Matrix.diagonal ![1, -1] := by
+  ext i j; fin_cases i <;> fin_cases j <;> rfl
+
+theorem pY_eq : pY = !![0, -Complex.I; Complex.I, 0] := by
+  change Complex.I • (pX * pZ) = _
+  rw [pX_eq, pZ_eq]
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
+theorem pX_herm : pX.IsHermitian := Matrix.pauliX_conjTranspose
+theorem pY_herm : pY.IsHermitian := Matrix.pauliY_conjTranspose
+theorem pZ_herm : pZ.IsHermitian := Matrix.pauliZ_conjTranspose
+theorem pX_unitary : pXᴴ * pX = 1 := Matrix.pauliX_conjTranspose_mul_self
+theorem pY_unitary : pYᴴ * pY = 1 := Matrix.pauliY_conjTranspose_mul_self
+theorem pZ_unitary : pZᴴ * pZ = 1 := Matrix.pauliZ_conjTranspose_mul_self
+theorem pX_sq : pX * pX = 1 := Matrix.pauliX_mul_self
+theorem pY_sq : pY * pY = 1 := Matrix.pauliY_mul_self
+theorem pZ_sq : pZ * pZ = 1 := Matrix.pauliZ_mul_self
+
+end Pauli
+
 /-! ### Dephasing of one qubit and of a register -/
 
 section Dephasing
@@ -123,10 +168,19 @@ section Dephasing
 /-- `qdeph (1 - 2 p)` is the dephasing channel `ρ ↦ (1 - p) ρ + p Z ρ Z` of Gottesman's
 Section 15.4.3 and of Ben-Or, Gottesman and Hassidim, eq. (6). -/
 theorem qdeph_eq (p : ℝ) (X : Matrix (Fin 2) (Fin 2) ℂ) :
-    qdeph (1 - 2 * p) X = ((1 - p : ℝ) : ℂ) • X + ((p : ℝ) : ℂ) • (pauliZ * X * pauliZ) := by
+    qdeph (1 - 2 * p) X = ((1 - p : ℝ) : ℂ) • X + ((p : ℝ) : ℂ) • (pZ * X * pZ) := by
+  rw [pZ_eq_diagonal]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [qdeph, coef, pauliZ, Matrix.mul_apply, Matrix.diagonal] <;> ring
+    simp [qdeph, coef, Matrix.mul_apply, Matrix.diagonal] <;> ring
+
+/-- For `0 ≤ p ≤ 1`, `qdeph (1 - 2 p)` is the library's dephasing channel
+`dephasingChannel p` (Gottesman, Definition 1.2), read on the basis `Fin 2`. -/
+theorem qdeph_eq_dephasingChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    (X : Matrix (Fin 2) (Fin 2) ℂ) : qdeph (1 - 2 * p) X = (dephasingChannel p).map X := by
+  have h := map_dephasingChannel hp hp1 X
+  rw [pauliZ_conjTranspose] at h
+  exact (qdeph_eq p X).trans h.symm
 
 theorem isKrausCPTP_qdeph {c : ℝ} (hc0 : -1 ≤ c) (hc1 : c ≤ 1) : IsKrausCPTP (qdeph c) := by
   set a : ℂ := ((Real.sqrt ((1 + c) / 2) : ℝ) : ℂ)
@@ -139,16 +193,16 @@ theorem isKrausCPTP_qdeph {c : ℝ} (hc0 : -1 ≤ c) (hc1 : c ≤ 1) : IsKrausCP
   have hb : b ^ 2 = (1 - (c : ℂ)) / 2 := by
     rw [sq, ← Complex.ofReal_mul, Real.mul_self_sqrt (by linarith : (0 : ℝ) ≤ (1 - c) / 2)]
     push_cast; ring
-  refine ⟨2, ![a • (1 : Matrix (Fin 2) (Fin 2) ℂ), b • pauliZ], ?_, ?_⟩
+  refine ⟨2, ![a • (1 : Matrix (Fin 2) (Fin 2) ℂ), b • pZ], ?_, ?_⟩ <;> rw [pZ_eq_diagonal]
   · intro X
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [qdeph, coef, pauliZ, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_two,
+      simp [qdeph, coef, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_two,
         Matrix.smul_apply, conjTranspose_apply, ha', hb'] <;>
       ring_nf <;> simp only [ha, hb] <;> ring
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [pauliZ, Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_two,
+      simp [Matrix.mul_apply, Matrix.diagonal, Fin.sum_univ_two,
         Matrix.smul_apply, conjTranspose_apply, ha', hb'] <;>
       ring_nf <;> simp only [ha, hb] <;> ring
 
@@ -205,12 +259,6 @@ theorem wt_zero_mul (c : ℝ) (n : ℕ) (x y : Fin (2 ^ n)) : wt 0 n x y * wt c 
   · subst h; rw [wt_self, one_mul]
   · rw [zero_mul]
 
-theorem coef_mix (c : ℝ) (a b : Fin 2) : coef c a b = (c : ℂ) * 1 + (1 - (c : ℂ)) * coef 0 a b := by
-  simp only [coef]; split_ifs <;> push_cast <;> ring
-
-theorem coef_zero_mul (c : ℝ) (a b : Fin 2) : coef 0 a b * coef c a b = coef 0 a b := by
-  simp only [coef]; split_ifs <;> simp
-
 end Dephasing
 
 /-! ### Entropy inequalities on arbitrary finite index types -/
@@ -218,10 +266,6 @@ end Dephasing
 section General
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-omit [Fintype κ] [DecidableEq κ] in
-theorem posSemidef_submatrix_equiv {ι : Type*} {X : Matrix κ κ ℂ} (hX : X.PosSemidef) (e : ι ≃ κ) :
-    (X.submatrix e e).PosSemidef := hX.submatrix e
 
 /-- **Concavity of the von Neumann entropy**: `(1 - q) S(ρ) + q S(σ) ≤ S((1 - q) ρ + q σ)` for
 states `ρ`, `σ` on any finite index type. Obtained from the concavity of the conditional entropy
@@ -536,23 +580,13 @@ end Production
 
 section Classical
 
-theorem negMulLog_sum_le {ι : Type*} (t : Finset ι) (f : ι → ℝ) (hf : ∀ i ∈ t, 0 ≤ f i) :
-    Real.negMulLog (∑ i ∈ t, f i) ≤ ∑ i ∈ t, Real.negMulLog (f i) := by
-  rw [Real.negMulLog, neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
-  refine Finset.sum_le_sum fun i hi => ?_
-  rw [Real.negMulLog, neg_mul, neg_le_neg_iff]
-  rcases eq_or_lt_of_le (hf i hi) with h | h
-  · rw [← h]; simp
-  · exact mul_le_mul_of_nonneg_left (Real.log_le_log h
-      (Finset.single_le_sum hf hi)) (hf i hi)
-
 /-- For a positive semidefinite `M`, `S(M) ≥ -tr M log tr M`. -/
 theorem negMulLog_trace_le_stateEntropy {κ : Type*} [Fintype κ] [DecidableEq κ]
     {M : Matrix κ κ ℂ} (hM : M.PosSemidef) :
     Real.negMulLog M.trace.re ≤ stateEntropy M := by
   rw [stateEntropy_eq hM.isHermitian, hM.isHermitian.trace_eq_sum_eigenvalues]
   simp only [Complex.re_sum]
-  exact negMulLog_sum_le _ _ fun i _ => hM.eigenvalues_nonneg i
+  exact Real.negMulLog_sum_le _ _ fun i _ => hM.eigenvalues_nonneg i
 
 /-- Complete dephasing of the first qubit is the average of the identity and conjugation by
 `Z ⊗ 1`, written as a diagonal unitary. -/
@@ -745,10 +779,6 @@ theorem coherentInfo_idTensorMap_le {r dL dQ : ℕ}
 variable {r n : ℕ} {c : ℕ → ℝ} {U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ}
   {ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ}
 
-theorem isKrausCPTP_unitary {U : Matrix α α ℂ} (hU : Uᴴ * U = 1) :
-    IsKrausCPTP (singleKrausMap U) :=
-  isKrausCPTP_of_singleKraus U (fun _ => rfl) hU
-
 theorem storageState_state (hc0 : ∀ t, 0 ≤ c t) (hc1 : ∀ t, c t ≤ 1)
     (hU : ∀ t, (U t)ᴴ * U t = 1) (hρ₀ : ρ₀.PosSemidef) (hρ₀1 : ρ₀.trace = 1) :
     ∀ t, (storageState c U ρ₀ t).PosSemidef ∧ (storageState c U ρ₀ t).trace = 1
@@ -756,7 +786,7 @@ theorem storageState_state (hc0 : ∀ t, 0 ≤ c t) (hc1 : ∀ t, c t ≤ 1)
   | t + 1 => by
     obtain ⟨h1, h2⟩ := storageState_state hc0 hc1 hU hρ₀ hρ₀1 t
     have hD := isKrausCPTP_idTensorMapLM_dephN (by linarith [hc0 t]) (hc1 t) n (Fin r)
-    have hV := idTensorMapLM_isKrausCPTP (δ := Fin r) (isKrausCPTP_unitary (hU t))
+    have hV := idTensorMapLM_isKrausCPTP (δ := Fin r) (singleKrausMap_isKrausCPTP _ (hU t))
     exact ⟨hD.map_posSemidef (hV.map_posSemidef h1), by
       change (idTensorMapLM (dephN (c t) n) (idTensorMapLM (singleKrausMap (U t)) _)).trace = 1
       rw [hD.trace_map, hV.trace_map, h2]⟩
@@ -771,7 +801,7 @@ theorem storageMid_state (t : ℕ) :
     (idTensorMap (singleKrausMap (U t)) (storageState c U ρ₀ t)).PosSemidef ∧
       (idTensorMap (singleKrausMap (U t)) (storageState c U ρ₀ t)).trace = 1 := by
   obtain ⟨h1, h2⟩ := storageState_state hc0 hc1 hU hρ₀ hρ₀1 t
-  have hV := idTensorMapLM_isKrausCPTP (δ := Fin r) (isKrausCPTP_unitary (hU t))
+  have hV := idTensorMapLM_isKrausCPTP (δ := Fin r) (singleKrausMap_isKrausCPTP _ (hU t))
   exact ⟨hV.map_posSemidef h1, by
     change (idTensorMapLM (singleKrausMap (U t)) _).trace = 1
     rw [hV.trace_map, h2]⟩
@@ -789,7 +819,7 @@ theorem coherentInfo_storageState_le_mid (t : ℕ) :
     obtain ⟨g1, g2⟩ := storageState_state hc0 hc1 hU hρ₀ hρ₀1 (t + 1 + s)
     have a1 := coherentInfo_idTensorMap_le
       (isKrausCPTP_dephN (by linarith [hc0 (t + 1 + s)]) (hc1 (t + 1 + s)) n) h1 h2
-    have a2 := coherentInfo_idTensorMap_le (isKrausCPTP_unitary (hU (t + 1 + s))) g1 g2
+    have a2 := coherentInfo_idTensorMap_le (singleKrausMap_isKrausCPTP _ (hU (t + 1 + s))) g1 g2
     have heq : t + 1 + (s + 1) = (t + 1 + s) + 1 := by ring
     rw [heq]
     exact a1.trans (a2.trans ih)
@@ -812,14 +842,12 @@ theorem stateEntropy_storageState_ge (T : ℕ) :
 
 end Steps
 
-theorem stateEntropy_partialTraceLeft_le_log {r n : ℕ}
-    {ρ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ} (hρ : ρ.PosSemidef)
-    (hρ1 : ρ.trace = 1) : stateEntropy (partialTraceLeft ρ) ≤ n * Real.log 2 := by
-  have hC : (partialTraceLeft ρ).PosSemidef := hρ.partialTraceLeft
-  have hC1 : (partialTraceLeft ρ).trace = 1 := by rw [trace_partialTraceLeft, hρ1]
-  rw [stateEntropy_eq hC.isHermitian]
-  have h := Entropy.vonNeumannEntropy_le_log_card hC hC1
-  simpa [Fintype.card_fin, Real.log_pow] using h
+/-- A state on a space of dimension `2 ^ k` has entropy at most `k log 2`. -/
+theorem stateEntropy_le_mul_log_two {κ : Type*} [Fintype κ] [DecidableEq κ] {k : ℕ}
+    (hκ : Fintype.card κ = 2 ^ k) {ρ : Matrix κ κ ℂ} (hρ : ρ.PosSemidef) (hρ1 : ρ.trace = 1) :
+    stateEntropy ρ ≤ k * Real.log 2 := by
+  rw [stateEntropy_eq hρ.isHermitian, ← Real.log_pow]
+  exact_mod_cast hκ ▸ Entropy.vonNeumannEntropy_le_log_card hρ hρ1
 
 /-- **Storage bound for dephasing without fresh qubits** (answers the question of Ben-Or,
 Gottesman and Hassidim, *Quantum refrigerator*, arXiv:1301.1995, Section 7, whether their
@@ -854,7 +882,8 @@ theorem storage_bound (hc0 : ∀ t, 0 ≤ c t) (hc1 : ∀ t, c t ≤ 1) (hU : �
     exact mul_le_mul_of_nonneg_left h (by linarith [hc1 t])
   have hsum := Finset.sum_le_sum hmid
   rw [← Finset.sum_mul] at hsum
-  have hlog := stateEntropy_partialTraceLeft_le_log g1 g2
+  have hlog := stateEntropy_le_mul_log_two (Fintype.card_fin _) g1.partialTraceLeft
+    (by rw [trace_partialTraceLeft, g2])
   have hIdef : I = stateEntropy (partialTraceLeft (storageState c U ρ₀ T)) -
       stateEntropy (storageState c U ρ₀ T) := rfl
   have hpos : 0 ≤ 1 + ∑ t ∈ Finset.range T, (1 - c t) := by

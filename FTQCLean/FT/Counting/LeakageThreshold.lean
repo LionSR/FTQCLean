@@ -58,8 +58,8 @@ The definitions of the model (`Mechanism.Explains`, `Mechanism.estimate`,
 * `Mechanism.le_mul_card_of_logical`, `Leakage.le_mul_card_of_logical`: an undetected logical
   history needs at least `L / (7 ℓ)` mechanisms.
 
-The write-up is `docs/new-results/leakage-surface.tex`. The copies of the private winding lemmas
-of `ToricCircuitWitness.lean` could move there as public lemmas.
+The write-up is `docs/new-results/leakage-surface.tex`. The logical windings of labelled histories
+(`sectorWinding`, `sectorWindingTerm`) are those of `ToricCircuitWitness.lean`.
 -/
 
 open Finset Filter
@@ -68,74 +68,25 @@ namespace Toric.Extraction
 
 variable {L T : ℕ}
 
-/-! ### Logical windings of labelled histories
-
-These are copies of private lemmas of `ToricCircuitWitness.lean`. -/
-
-private def leakWindingMap (s : Sector) (u : Site L) : (Edge L → F2) →+ F2 × F2 :=
-  match s with
-  | .z => (winding u).toAddMonoidHom
-  | .x => { toFun := dualWinding u
-            map_zero' := (winding u.swap).map_zero
-            map_add' := fun _ _ => (winding u.swap).map_add _ _ }
-
-private def leakWindingTerm (s : Sector) (u : Site L) (A : FaultAssignment L T)
-    (i : ChargedLocation L T) :=
-  leakWindingMap s u (fromLabel (A i) fun f => s.component f.insert.output)
-
-private theorem leak_winding_evolved (s : Sector) (u : Site L) (A : FaultAssignment L T) :
-    leakWindingMap s u (s.component (evolved (assignedRounds A) 1)) =
-      ∑ i, leakWindingTerm s u A i := by
-  rw [assigned_evolved, map_sum]
-  rfl
-
-private theorem leak_cancel_winding (v : F2 × F2) : v + v = 0 :=
-  Prod.ext (F2.add_self v.1) (F2.add_self v.2)
-
-private theorem leak_difference_winding (s : Sector) (u : Site L) (A B : FaultAssignment L T)
-    (C : Finset (ChargedLocation L T)) :
-    leakWindingMap s u (s.component (evolved (assignedRounds (componentDifference C A B)) 1)) =
-      ∑ i ∈ C, (leakWindingTerm s u A i + leakWindingTerm s u B i) := by
-  rw [leak_winding_evolved, ← Finset.sum_filter_add_sum_filter_not _ (fun i => i ∈ C)]
-  simp only [Finset.filter_mem_eq_inter, Finset.univ_inter]
-  have zeroOutside : ∀ i ∈ (univ.filter fun i : ChargedLocation L T => i ∉ C),
-      leakWindingTerm s u (componentDifference C A B) i = 0 := by
-    intro i hi
-    simp [leakWindingTerm, componentDifference, (Finset.mem_filter.mp hi).2, fromLabel]
-  rw [Finset.sum_eq_zero zeroOutside, add_zero]
-  apply Finset.sum_congr rfl
-  intro i hi
-  simp only [leakWindingTerm, componentDifference, ite_eq_left hi, labelProduct_add _ _
-    (fun h : Insertions L => s.component h.output) (output_combine s), map_add]
-
-private theorem leak_exists_sector (hL : 2 ≤ L) (A B : FaultAssignment L T) (u : Site L)
-    (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
-    (bad : CircuitLogicalFailure hL A B) :
-    ∃ s, leakWindingMap s u (s.component (evolved (assignedRounds A) 1)) ≠
-      leakWindingMap s u (s.component (evolved (assignedRounds B) 1)) := by
-  by_contra! hn
-  apply bad
-  apply (pauliCorrection_iff hL u u _ _).mpr
-  have last := congrArg List.getLast? same
-  rw [last_record, last_record, Option.some.injEq] at last
-  exact ⟨last, hn .z, hn .x⟩
+private theorem cost_emptyAssignment : cost (assignedRounds (emptyAssignment L T)) = 0 := by
+  simp [cost_assignedRounds, emptyAssignment, occupied]
 
 namespace Mechanism
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- The overlap graph of footprints: two distinct mechanisms are adjacent when their footprints
-share a location or contain two locations adjacent in `G`. -/
-def graph (G : SimpleGraph (ChargedLocation L T)) (fp : X → Finset (ChargedLocation L T)) :
-    SimpleGraph X where
+share a location or contain two locations adjacent in `G`. It is defined for any graph `G` on
+locations; here `G` is the detector overlap graph of the toric circuit. -/
+def graph {Loc : Type*} (G : SimpleGraph Loc) (fp : X → Finset Loc) : SimpleGraph X where
   Adj x y := x ≠ y ∧ ∃ i ∈ fp x, ∃ j ∈ fp y, i = j ∨ G.Adj i j
   symm := ⟨by
     rintro x y ⟨hne, i, hi, j, hj, h⟩
     exact ⟨hne.symm, j, hj, i, hi, h.elim (fun e => Or.inl e.symm) (fun a => Or.inr a.symm)⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
-noncomputable instance (G : SimpleGraph (ChargedLocation L T))
-    (fp : X → Finset (ChargedLocation L T)) : DecidableRel (graph G fp).Adj :=
+noncomputable instance {Loc : Type*} (G : SimpleGraph Loc) (fp : X → Finset Loc) :
+    DecidableRel (graph G fp).Adj :=
   Classical.decRel _
 
 private theorem mem_occupiedSites {A : FaultAssignment L T} {i : ChargedLocation L T} :
@@ -161,25 +112,25 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
   classical
   let H := graph (detectorOverlap hL T) fp
   let u : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)
-  obtain ⟨s, hs⟩ := leak_exists_sector hL A B u same bad
+  obtain ⟨s, hs⟩ := exists_sectorWinding_ne hL A B u same bad
   let D := univ.filter fun i => A i ≠ B i
-  let mark i := leakWindingTerm s u A i + leakWindingTerm s u B i
+  let mark i := sectorWindingTerm s u A i + sectorWindingTerm s u B i
+  have cancel (v : F2 × F2) : v + v = 0 := Prod.ext (F2.add_self _) (F2.add_self _)
   have hz (i : ChargedLocation L T) (hi : A i = B i) : mark i = 0 := by
-    simp only [mark, leakWindingTerm, hi]
-    exact leak_cancel_winding _
+    simp only [mark, sectorWindingTerm, hi]
+    exact cancel _
+  have hD (s : Finset (ChargedLocation L T)) : ∑ i ∈ s with A i ≠ B i, mark i = ∑ i ∈ s, mark i :=
+    sum_filter_of_ne fun i _ hm he => hm (hz i he)
   have total : ∑ i ∈ D, mark i ≠ 0 := by
     intro zero
-    have all : ∑ i, mark i = 0 := by
-      rw [← Finset.sum_filter_add_sum_filter_not _ (fun i => A i ≠ B i), zero]
-      simp only [zero_add]
-      exact Finset.sum_eq_zero fun i hi => hz i (not_not.mp (mem_filter.mp hi).2)
-    change ∑ i, (leakWindingTerm s u A i + leakWindingTerm s u B i) = 0 at all
+    have all : ∑ i, mark i = 0 := (hD univ).symm.trans zero
+    change ∑ i, (sectorWindingTerm s u A i + sectorWindingTerm s u B i) = 0 at all
     rw [Finset.sum_add_distrib] at all
     apply hs
-    rw [leak_winding_evolved, leak_winding_evolved]
+    rw [sectorWinding_evolved, sectorWinding_evolved]
     calc
-      _ = (∑ i, leakWindingTerm s u A i) + ((∑ i, leakWindingTerm s u B i) +
-          (∑ i, leakWindingTerm s u B i)) := by rw [leak_cancel_winding, add_zero]
+      _ = (∑ i, sectorWindingTerm s u A i) + ((∑ i, sectorWindingTerm s u B i) +
+          (∑ i, sectorWindingTerm s u B i)) := by rw [cancel, add_zero]
       _ = _ := by rw [← add_assoc, all, zero_add]
   have covered : ∀ i ∈ D, ∃ x ∈ MA ∪ MB, i ∈ fp x := by
     intro i hi
@@ -222,20 +173,6 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
     exact hKiso x hx (own j) (mem_sdiff.mpr ⟨hy, hyK⟩)
       ⟨fun e => hyK (e ▸ hx), i, hix, j, hjy, Or.inr hadj⟩
   have markC : ∑ i ∈ C, mark i ≠ 0 := by
-    have e1 : ∑ x ∈ K, markX x = ∑ i ∈ D.filter (fun i => own i ∈ K), mark i := by
-      rw [← Finset.sum_fiberwise_of_maps_to (s := D.filter (fun i => own i ∈ K)) (t := K)
-        (g := own) (fun i hi => (mem_filter.mp hi).2)]
-      apply sum_congr rfl
-      intro x hx
-      simp only [markX, filter_filter]
-      apply sum_congr _ (fun _ _ => rfl)
-      ext i
-      simp only [mem_filter]
-      constructor
-      · rintro ⟨hD, rfl⟩
-        exact ⟨hD, hx, rfl⟩
-      · rintro ⟨hD, -, rfl⟩
-        exact ⟨hD, rfl⟩
     have e2 : D.filter (fun i => own i ∈ K) = C.filter (fun i => A i ≠ B i) := by
       ext i
       constructor
@@ -246,28 +183,19 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
         obtain ⟨hC, hne⟩ := mem_filter.mp h
         have hD : i ∈ D := mem_filter.mpr ⟨mem_univ _, hne⟩
         exact mem_filter.mpr ⟨hD, sep _ (own_spec i hD).1 i (own_spec i hD).2 hC⟩
-    have e3 : ∑ i ∈ C, mark i = ∑ i ∈ C.filter (fun i => A i ≠ B i), mark i := by
-      rw [sum_filter]
-      apply sum_congr rfl
-      intro i _
-      split_ifs with h
-      · rfl
-      · exact hz i (not_not.mp h)
-    rw [e3, ← e2, ← e1]
+    rw [← hD, ← e2, ← sum_fiberwise_eq_sum_filter]
     exact hKmark
   have hF : CircuitLogicalFailure hL (componentDifference C A B) (emptyAssignment L T) := by
     intro stable
     obtain ⟨_, hzs, hxs⟩ := (pauliCorrection_iff hL u u _ _).mp stable
-    have he : leakWindingMap s u (s.component (evolved (assignedRounds
+    have he : sectorWinding s u (s.component (evolved (assignedRounds
           (componentDifference C A B)) 1)) =
-        leakWindingMap s u (s.component (evolved (assignedRounds (emptyAssignment L T)) 1)) := by
+        sectorWinding s u (s.component (evolved (assignedRounds (emptyAssignment L T)) 1)) := by
       cases s <;> assumption
-    rw [leak_difference_winding, leak_winding_evolved] at he
-    exact markC (he.trans (by simp [emptyAssignment, leakWindingTerm, fromLabel]))
+    rw [sectorWinding_componentDifference, sectorWinding_evolved] at he
+    exact markC (he.trans (by simp [emptyAssignment, sectorWindingTerm, fromLabel]))
   have lower := distance_lower hL _ _ (componentDifference_records hL A B C same cut) hF
-  have clean : cost (assignedRounds (emptyAssignment L T)) = 0 := by
-    simp [cost_assignedRounds, emptyAssignment, occupied]
-  rw [clean, add_zero] at lower
+  rw [cost_emptyAssignment, add_zero] at lower
   have hsize : L ≤ C.card := lower.trans (cost_componentDifference_le C A B)
   let B' := switchAssignment A B C
   let M' := (MB \ K) ∪ (MA ∩ K)
@@ -300,8 +228,8 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
 omit [DecidableEq X] in
 /-- The overlap graph of footprints has bounded degree when footprints are small, every location
 lies in few footprints and the location graph has bounded degree. -/
-theorem graph_degree_le (G : SimpleGraph (ChargedLocation L T)) [DecidableRel G.Adj]
-    (fp : X → Finset (ChargedLocation L T)) {m k Δ : ℕ}
+theorem graph_degree_le {Loc : Type*} [Fintype Loc] [DecidableEq Loc] (G : SimpleGraph Loc)
+    [DecidableRel G.Adj] (fp : X → Finset Loc) {m k Δ : ℕ}
     (hG : ∀ i, (G.neighborFinset i).card ≤ Δ) (hm : ∀ x, (fp x).card ≤ m)
     (hk : ∀ i, (univ.filter fun x => i ∈ fp x).card ≤ k) (x : X) :
     ((graph G fp).neighborFinset x).card ≤ m * (Δ + 1) * k := by
@@ -314,7 +242,7 @@ theorem graph_degree_le (G : SimpleGraph (ChargedLocation L T)) [DecidableRel G.
     rcases h with rfl | h
     · exact mem_insert_self _ _
     · exact mem_insert_of_mem ((SimpleGraph.mem_neighborFinset _ _ _).mpr h)
-  have inner (i : ChargedLocation L T) : ((insert i (G.neighborFinset i)).biUnion
+  have inner (i : Loc) : ((insert i (G.neighborFinset i)).biUnion
       (fun j => univ.filter fun y => j ∈ fp y)).card ≤ (Δ + 1) * k :=
     (card_biUnion_le_card_mul _ _ _ fun j _ => hk j).trans
       (Nat.mul_le_mul_right _ ((card_insert_le _ _).trans (Nat.succ_le_succ (hG i))))
@@ -405,9 +333,7 @@ theorem le_mul_card_of_logical (hL : 2 ≤ L) (fp : X → Finset (ChargedLocatio
     (fail : CircuitLogicalFailure hL F (emptyAssignment L T)) : L ≤ m * M.card := by
   classical
   have lower := distance_lower hL _ _ silent fail
-  have clean : cost (assignedRounds (emptyAssignment L T)) = 0 := by
-    simp [cost_assignedRounds, emptyAssignment, occupied]
-  rw [clean, add_zero, cost_assignedRounds, ← occupied_inter, univ_inter] at lower
+  rw [cost_emptyAssignment, add_zero, cost_assignedRounds, ← occupied_inter, univ_inter] at lower
   calc L ≤ (occupiedSites F).card := lower
     _ ≤ (M.biUnion fp).card := card_le_card hF
     _ ≤ M.card * m := card_biUnion_le_card_mul _ _ _ fun x _ => hm x
@@ -597,12 +523,8 @@ theorem graph_degree_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (x : Mech 
   Mechanism.graph_degree_le _ _ (detectorOverlap_degree_le hL) (card_footprint_le hℓ)
     (card_footprint_mem_le ℓ) x
 
-theorem one_le_degreeBound {ℓ : ℕ} (hℓ : 1 ≤ ℓ) : 1 ≤ degreeBound ℓ := by
-  unfold degreeBound
-  have : 1 ≤ 7 * ℓ := by omega
-  have h2 : 1 ≤ 2 * ℓ + 1 := by omega
-  calc 1 = 1 * 1 * 1 := by norm_num
-    _ ≤ 7 * ℓ * (115200 + 1) * (2 * ℓ + 1) := by gcongr; omega
+theorem one_le_degreeBound {ℓ : ℕ} (hℓ : 1 ≤ ℓ) : 1 ≤ degreeBound ℓ :=
+  Nat.mul_pos (Nat.mul_pos (by omega) (by norm_num)) (by omega)
 
 theorem card_mech_le : Fintype.card (Mech L T) ≤ 22 * T * L ^ 2 := by
   have hw : Fintype.card (Wire L) = 4 * L ^ 2 := by
@@ -686,12 +608,8 @@ theorem failureMass_tendsto_zero {ℓ : ℕ} (hℓ : 1 ≤ ℓ) {T : ℕ → ℕ
   let m := 7 * ℓ
   have hm : 0 < m := by omega
   let deff (n : ℕ) := (n + 2 + m - 1) / m
-  have hc : 0 ≤ c := by
-    have h := time 0
-    have : (0 : ℝ) < ((0 + 2 : ℕ) : ℝ) ^ d := by positivity
-    by_contra hneg
-    push Not at hneg
-    nlinarith [(T 0).cast_nonneg (α := ℝ)]
+  have hc : 0 ≤ c :=
+    nonneg_of_mul_nonneg_left ((T 0).cast_nonneg.trans (time 0)) (by positivity)
   have hdeff : ∀ n, ((n + 2 : ℕ) : ℝ) ≤ m * deff n := by
     intro n
     have h : n + 2 ≤ m * deff n := by
