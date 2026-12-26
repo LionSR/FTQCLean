@@ -157,60 +157,29 @@ theorem exists_hgp_css_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ}
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   obtain ⟨hrateX, hKpX⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hpX
   obtain ⟨hrateZ, _⟩ := compRate_le_pthGate (d := a) hr hd1 hs1 hK1 hp0 hpZ
-  -- The marginal kernels of the two sectors.
-  set adX : Finset (Λ ⊕ RLoc β (QG c b r) T) →
-      (ExtLoc (BQ β c b r) (BX β c b r) S T → F2) × (RLoc β (QG c b r) T → F2) → ℝ :=
-    fun ω x => ∑ y, ad ω (x, y)
-  set adZ : Finset (Λ ⊕ RLoc β (QG c b r) T) →
-      (ExtLoc (BQ β c b r) (BZ β c b r) S T → F2) × (RLoc β (QG c b r) T → F2) → ℝ :=
-    fun ω y => ∑ x, ad ω (x, y)
-  have hX0 : ∀ ω x, 0 ≤ adX ω x := fun ω x => sum_nonneg fun y _ => had0 ω (x, y)
-  have hZ0 : ∀ ω y, 0 ≤ adZ ω y := fun ω y => sum_nonneg fun x _ => had0 ω (x, y)
-  have hX1 : ∀ ω, ∑ x, adX ω x = 1 := fun ω => by
-    rw [← had1 ω]
-    exact (Fintype.sum_prod_type (ad ω)).symm
-  have hZ1 : ∀ ω, ∑ y, adZ ω y = 1 := fun ω => by
-    rw [← had1 ω]
-    exact (Fintype.sum_prod_type_right (ad ω)).symm
-  set PX : (ExtLoc (BQ β c b r) (BX β c b r) S T → F2) × (RLoc β (QG c b r) T → F2) →
-      Finset (Λ ⊕ RLoc β (QG c b r) T) → Prop := fun y ω =>
-    CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s)) (bstab (stab H)) decS
-        (restrictTo (ω.toLeft.biUnion effX) y.1) ∨
-      ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τX (fun s => blin (Ms s)) (stab H) decS decS₁
-        m (restrictTo (ω.toLeft.biUnion effX) y.1) (readFlip ω y.2) with hPX
-  set PZ : (ExtLoc (BQ β c b r) (BZ β c b r) S T → F2) × (RLoc β (QG c b r) T → F2) →
-      Finset (Λ ⊕ RLoc β (QG c b r) T) → Prop := fun y ω =>
-    CircLogicalErrorG (bdiag (hgpHZ H H)) τZ (fun s => blin (Ms s)ᵀ) (bstab (stabZ H))
+  refine sum_sectors_le hw.nonneg had0 had1
+    (fun ω x => CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s)) (bstab (stab H))
+        decS (restrictTo (ω.toLeft.biUnion effX) x.1) ∨
+      ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τX (fun s => blin (Ms s)) (stab H) decS decS₁ m
+        (restrictTo (ω.toLeft.biUnion effX) x.1) (readFlip ω x.2))
+    (fun ω x => CircLogicalErrorG (bdiag (hgpHZ H H)) τZ (fun s => blin (Ms s)ᵀ) (bstab (stabZ H))
         (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
           (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
-        (restrictTo (ω.toLeft.biUnion effZ) y.1) ∨
+        (restrictTo (ω.toLeft.biUnion effZ) x.1) ∨
       ∃ m ∈ Meas, CircNoisyMeasError (hgpHZ H H) τZ (fun s => blin (Ms s)ᵀ) (stabZ H)
         (decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm _ _))
           (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv _ _ _ _)) decS)
         (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS₁) m
-        (restrictTo (ω.toLeft.biUnion effZ) y.1) (readFlip ω y.2) with hPZ
-  -- The union bound.
-  have hsplit : ∀ ω, ∑ x, (if PX x.1 ω ∨ PZ x.2 ω then w ω * ad ω x else 0) ≤
-      ∑ x, (if PX x ω then w ω * adX ω x else 0) +
-      ∑ y, (if PZ y ω then w ω * adZ ω y else 0) := by
-    intro ω
-    rw [← sum_ite_fst w ad (fun x => PX x ω) ω, ← sum_ite_snd w ad (fun y => PZ y ω) ω,
-      ← sum_add_distrib]
-    refine sum_le_sum fun x _ => ?_
-    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
-  refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
-  rw [sum_add_distrib, two_mul]
-  refine add_le_add ?_ ?_
-  · simp only [hPX]
-    rw [prob_noisy_meas_eq (hgpHX H H) τX (fun s => blin (Ms s)) effX
+        (restrictTo (ω.toLeft.biUnion effZ) x.1) (readFlip ω x.2))
+    (fun adX hX0 hX1 => ?_) (fun adZ hZ0 hZ1 => ?_)
+  · rw [prob_noisy_meas_eq (hgpHX H H) τX (fun s => blin (Ms s)) effX
       (fun s => blin_add (Ms s)) (stab H) decS decS₁ Meas w adX]
     exact hmem t T ht1 ht β Ms a d ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ _ _
       (isLocalStochastic_noisyFaults (hgpHX H H) τX effX
         (fun j => card_row_bdiag_le (card_row_hgpHX_le hcn' hrn') j)
         (fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn' hrn') q)
         hs1 hK1 hsX hKX hw hX0 hX1 hp0 hKpX) fun _ => hrateX
-  · simp only [hPZ]
-    rw [prob_noisy_measZ_eq β (fun s => (Ms s)ᵀ) τZ decS decS₁ Meas effZ w adZ]
+  · rw [prob_noisy_measZ_eq β (fun s => (Ms s)ᵀ) τZ decS decS₁ Meas effZ w adZ]
     exact hmem t T ht1 ht β (fun s => (Ms s)ᵀ) d a hd1 ha1 (fun s i => hd s i)
       (fun s j => ha s j) Meas decS hdecS decS₁ hdecS₁ _ _
       (isLocalStochastic_equiv (isLocalStochastic_noisyFaults (hgpHZ H H) τZ effZ

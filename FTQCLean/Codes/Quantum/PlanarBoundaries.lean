@@ -285,8 +285,6 @@ theorem patch_book (a b : ℕ) :
     patch a b .rough .rough .smooth .smooth =
       CSSCode.hgp (openRepCheck a) (openRepCheck b) := rfl
 
-theorem patch_book_self (m : ℕ) : patch m m .rough .rough .smooth .smooth = surfaceCode m := rfl
-
 /-- The rotated patch is `CSSCode.hgp` of two transposed open repetition codes. -/
 theorem patch_rotated (a b : ℕ) :
     patch a b .smooth .smooth .rough .rough =
@@ -363,10 +361,6 @@ def smoothHX (a b : ℕ) := hgpHX (openRepCheck a)ᵀ (openRepCheck b)
 
 /-- Its `Z` checks (one per face). -/
 def smoothHZ (a b : ℕ) := hgpHZ (openRepCheck a)ᵀ (openRepCheck b)
-
-theorem smooth_patch_eq (a b : ℕ) :
-    patch a b .smooth .smooth .smooth .smooth =
-      CSSCode.hgp (openRepCheck a)ᵀ (openRepCheck b) := rfl
 
 /-- The faces of the smooth patch carry independent `Z` checks. -/
 theorem rank_smoothHZ (a b : ℕ) : (smoothHZ a b).rank = a * b := by

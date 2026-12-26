@@ -36,7 +36,8 @@ section
 variable {S : Ports} {G : Alphabet Q} {m k r : ℕ} {J : Type}
     {P : Book G S m} {c : Coding Q S}
 
-private theorem reassociate {I J K L R T : Type} [Fintype J] [Fintype K] [Fintype L] [Fintype R]
+/-- Regrouping of the five factors of a compiled path between its two interfaces. -/
+theorem reassociate {I J K L R T : Type} [Fintype J] [Fintype K] [Fintype L] [Fintype R]
     (a : Matrix I J ℂ) (b : Matrix J K ℂ) (x : Matrix K L ℂ)
     (d : Matrix L R ℂ) (e : Matrix R T ℂ) {U : Submodule ℂ (Matrix I T ℂ)}
     (h : a * (b * x * d) * e ∈ U) : a * b * x * (d * e) ∈ U := by

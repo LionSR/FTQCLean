@@ -18,12 +18,6 @@ open Steane713.Ancilla Steane713.Syndrome.HadamardRect Steane713.Syndrome.PauliH
 
 namespace Steane713.Syndrome.WaitHistory
 
-theorem silent_out (f : ECLabel) (P : Pauli Wire) : (silent f).out P = (canon P)⁻¹ * P := by
-  simp only [EC.out, EC.picked, EC.beforeFrame, EC.lastIn, EC.middleIn, Round.words, Round.out,
-    Check.word, Check.exiting, Check.ofHalf, component, Half.seen,
-    Half.out, silent, no_clocks, ite_self]
-  rfl
-
 theorem entrance_out (f : ECLabel) (v : Label) (P : Pauli Wire) : (entrance f v).out P =
     (canon (pauli v * P))⁻¹ * (pauli v * P) := by
   have eq b : accumulate (pulse (.factory 0) v) (early b) P = pauli v * P := by

@@ -6,12 +6,12 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.HadamardBack
 
 /-!
-# The Steane simulation of circuits with Hadamard gates, and its ideal statistics
+# The Steane simulation of circuits with Hadamard gates, and its ideal evolution
 
 This file defines the fault-tolerant simulation `FT(C)` (`HTower.ft`) of a circuit with Hadamard
 gates (`FTQCLean.FT.Tower.HadamardCircuit`) by the Steane code, and proves that **without faults
-`FT(C)` has, after decoding, exactly the Born-rule record statistics of `C`**, in the form needed
-by the threshold theorem of `FTQCLean.FT.Tower.HadamardThreshold`.
+the Heisenberg evolution through `FT(C)` lifts that through `C`**, location by location. The phase
+gates and the record statistics of the simulation follow in `FTQCLean.FT.Tower.PhaseIdeal`.
 
 ## `FT(C)`
 
@@ -22,9 +22,9 @@ gates (`HTower.ftHad`): the Steane code has the transversal Hadamard `H̄ = H^�
 (`HTower.trackH`) runs the trackers of the two pictures of `FTQCLean.FT.Tower.Steane` and
 exchanges the tracked frames of a block at its Hadamard gadgets.
 
-## The ideal statistics, in the Heisenberg picture
+## The ideal evolution, in the Heisenberg picture
 
-By `HTower.Circuit.fourier_recDist` the record distribution is determined by the Heisenberg
+By `STower.Circuit.fourier_recDist` the record distribution is determined by the Heisenberg
 evolutions of the identity. For every *admissible* character `c` of the records of `FT(C)` (its
 words on the transversal measurements of the EC gadgets are simplex codewords, on the logical
 measurements and on the comparisons of the verified ancillas Hamming codewords, `HTower.Adm`),
@@ -40,10 +40,9 @@ Hadamard works because the dot product of two Hamming codewords is the product o
 
 * `HTower.ft`: `FT(C)`, `HTower.card_ft_le`: at most `450` locations per location.
 * `HTower.decRec`: the decoder (Pauli-frame tracker) of `FT(C)`.
-* `HTower.lift_suffix`, `HTower.heis_ft` (**the ideal simulation**): for admissible `c`, the
-  Heisenberg evolution of `FT(C)` with `c` has the vacuum value of that of `C` with `aOf c`, when
-  every location of `C` acts on prepared qubits (`CSSTower.PrepFirstS`).
-* `HTower.fhat_ft`: the same for the Fourier transforms of the record distributions.
+* `HTower.lift_block` (**the ideal simulation of one location**): for admissible `c`, the
+  Heisenberg evolution through the block of a location of `C` lifts that through the location with
+  the character `aOf c`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.6, Sections 12.3, 13.1.2, 14.5.
@@ -130,13 +129,6 @@ noncomputable def ft (C : Circuit Out) : Circuit Out where
   toCircuit := { CSSTower.ft false C.toCircuit with
     readout := fun r => C.readout (decRec C.prog C.had C.basis false r) }
   had := ftHad C.prog C.had
-
-theorem ft_prog (C : Circuit Out) : (ft C).prog = ftProg C.prog := rfl
-
-theorem ft_basis (C : Circuit Out) : (ft C).basis = ftBasis C.prog C.basis false := rfl
-
-theorem ft_readout (C : Circuit Out) (r : (ft C).L → Bool) :
-    (ft C).readout r = C.readout (decRec C.prog C.had C.basis false r) := rfl
 
 /-- **The size of `FT(C)`**: at most 450 locations per location of `C`. -/
 theorem card_ft_le (C : Circuit Out) : Fintype.card (ft C).L ≤ 450 * Fintype.card C.L :=
@@ -682,134 +674,6 @@ omit [Fintype Q] [Fintype L] in
 theorem liftS_one : LiftS (P := P) ((false, 0, 0) : HV Q) (false, 0, 0) :=
   ⟨rfl, fun _ => ⟨syn_zero, rfl, syn_zero, rfl⟩, fun _ _ => ⟨rfl, rfl⟩⟩
 
-/-- **The ideal simulation along a suffix of `C`**: the Heisenberg evolution of the identity
-through the blocks of `FT(C)` of the locations of `rest` lifts that through `rest`, both vanish on
-the qubits not prepared before `rest` (`CSSTower.PrepFirstS`). -/
-theorem lift_suffix (hP : (P.map Prod.fst).Nodup) (β had : L → Bool) (c : Site P → Bool)
-    (hc : Adm P c) : ∀ (rest pre : List (L × Op Q)) (S : Set Q), pre ++ rest = P →
-      PrepFirstS S rest →
-      Lift (hback β had (aOf P c) 0 rest (some (false, 0, 0)))
-        (hback (ftBasis P β false) (ftHad P had) c 0 (rest.flatMap (blockProg P))
-          (some (false, 0, 0))) ∧
-      ZeroOut S (hback β had (aOf P c) 0 rest (some (false, 0, 0))) ∧
-      ∀ y, hback (ftBasis P β false) (ftHad P had) c 0 (rest.flatMap (blockProg P))
-          (some (false, 0, 0)) = some y → ∀ q, q ∉ S →
-        getU y (Sum.inl q) = 0 ∧ getV y (Sum.inl q) = 0
-  | [], _, _, _, _ => ⟨liftS_one, fun w hw q _ => by cases hw; exact ⟨rfl, rfl⟩,
-      fun y hy q _ => by cases hy; exact ⟨rfl, rfl⟩⟩
-  | (l, op) :: rest, pre, S, hpre, hS => by
-    have hmem : (l, op) ∈ P := by rw [← hpre]; simp
-    have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    -- the prepared set after the location, and the conditions on its qubits
-    obtain ⟨S', hS', hsupp, hnew⟩ := PrepFirstS.exists_tail hS
-    obtain ⟨L1, Z1, D1⟩ := lift_suffix hP β had c hc rest (pre ++ [(l, op)]) S' hpre' hS'
-    rw [hback_zero_cons, List.flatMap_cons, hback_append]
-    cases hW : hback β had (aOf P c) 0 rest (some (false, 0, 0)) with
-    | none =>
-      rw [hW] at L1
-      cases hV : hback (ftBasis P β false) (ftHad P had) c 0 (rest.flatMap (blockProg P))
-        (some (false, 0, 0)) with
-      | none =>
-        rw [hback_none]
-        refine ⟨trivial, fun w hw => ?_, fun y hy => ?_⟩
-        · simp at hw
-        · simp at hy
-      | some x => rw [hV] at L1; exact L1.elim
-    | some w =>
-      rw [hW] at L1 Z1
-      cases hV : hback (ftBasis P β false) (ftHad P had) c 0 (rest.flatMap (blockProg P))
-        (some (false, 0, 0)) with
-      | none => rw [hV] at L1; exact L1.elim
-      | some x =>
-        rw [hV] at L1 D1
-        obtain ⟨B1, B2⟩ := lift_block hP β had c hc hmem w x L1
-        refine ⟨B1, fun w' hw' q hq => ?_, fun y hy q hq => ?_⟩
-        · rw [Option.bind_some] at hw'
-          have hw'' : hstep (β l) (had l) (aOf P c l) op 0 w = some w' := by
-            rw [hstep_zero]; exact hw'
-          by_cases hqs : q ∈ op.supp
-          · rcases hsupp q hqs with h | h
-            · exact absurd h hq
-            · subst h; exact hstep_prep_clear hw''
-          · obtain ⟨e1, e2⟩ := hstep_local hw'' hqs
-            have hqS' : q ∉ S' := fun h => hqs (by rw [hnew q h hq]; simp [Op.supp])
-            obtain ⟨z1, z2⟩ := Z1 w rfl q hqS'
-            exact ⟨e1.trans z1, e2.trans z2⟩
-        · obtain ⟨B3, B4⟩ := B2 y hy
-          by_cases hqs : q ∈ op.supp
-          · rcases hsupp q hqs with h | h
-            · exact absurd h hq
-            · exact B3 q h
-          · obtain ⟨e1, e2⟩ := B4 q hqs
-            have hqS' : q ∉ S' := fun h => hqs (by rw [hnew q h hq]; simp [Op.supp])
-            obtain ⟨z1, z2⟩ := D1 x rfl q hqS'
-            exact ⟨e1.trans z1, e2.trans z2⟩
-
 end Lift
-
-/-! ### The ideal statistics of `FT(C)` -/
-
-section Ideal
-
-theorem hmatO_zero_zero {Q : Type} [Fintype Q] [DecidableEq Q] (W : HW Q) :
-    hmatO W 0 0 = match W with
-      | none => 0
-      | some w => if w.2.1 = 0 then sg (bf w.1) else 0 := by
-  rcases W with _ | ⟨s, u, v⟩
-  · simp [hmatO]
-  · simp only [hmatO, hmat, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero,
-      sg_zero]
-    by_cases hu : u = 0
-    · subst hu; simp
-    · have h0 : ¬ (0 : Q → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))
-      simp [h0, hu]
-
-variable {Out : Type}
-
-/-- **The ideal simulation in the Heisenberg picture**: for every admissible character `c` of the
-records of `FT(C)`, the vacuum value of the Heisenberg evolution of the identity through `FT(C)`
-is that through `C` with the decoded character `aOf c`, when every location of `C` acts on
-prepared qubits. -/
-theorem heis_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (ft C).L → Bool)
-    (hc : Adm C.prog c) :
-    hmatO ((ft C).heis 0 c) 0 0 = hmatO (C.heis 0 (aOf C.prog c)) 0 0 := by
-  obtain ⟨L1, Z1, D1⟩ := lift_suffix C.nodup C.basis C.had c hc C.prog [] ∅ rfl hC
-  change hmatO (hback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) c 0
-    (C.prog.flatMap (blockProg C.prog)) (some (false, 0, 0))) 0 0 = _
-  rw [Circuit.heis, hmatO_zero_zero, hmatO_zero_zero]
-  cases hW : hback C.basis C.had (aOf C.prog c) 0 C.prog (some (false, 0, 0)) with
-  | none =>
-    rw [hW] at L1
-    cases hV : hback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) c 0
-      (C.prog.flatMap (blockProg C.prog)) (some (false, 0, 0)) with
-    | none => rfl
-    | some x => rw [hV] at L1; exact L1.elim
-  | some w =>
-    rw [hW] at L1 Z1
-    cases hV : hback (ftBasis C.prog C.basis false) (ftHad C.prog C.had) c 0
-      (C.prog.flatMap (blockProg C.prog)) (some (false, 0, 0)) with
-    | none => rw [hV] at L1; exact L1.elim
-    | some x =>
-      rw [hV] at L1 D1
-      obtain ⟨hs, -, ha⟩ := L1
-      have hw : w.2.1 = 0 := funext fun q => (Z1 w rfl q (Set.notMem_empty q)).1
-      have hx : x.2.1 = 0 := by
-        funext p
-        obtain ⟨b, i⟩ := p
-        rcases b with q | b
-        · exact congrFun (D1 x rfl q (Set.notMem_empty q)).1 i
-        · exact (ha b i).1
-      simp only [hw, hx, ↓reduceIte, hs]
-
-/-- **The ideal statistics of `FT(C)`, decoded**: the Fourier transform of the ideal record
-distribution of `FT(C)` at an admissible character is that of `C` at the decoded character. -/
-theorem fhat_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) (c : (ft C).L → Bool)
-    (hc : Adm C.prog c) :
-    fhat ((ft C).recDist 0) c = fhat (C.recDist 0) (aOf C.prog c) := by
-  apply Complex.ofReal_injective
-  rw [(ft C).fourier_recDist, C.fourier_recDist]
-  exact heis_ft C hC c hc
-
-end Ideal
 
 end HTower

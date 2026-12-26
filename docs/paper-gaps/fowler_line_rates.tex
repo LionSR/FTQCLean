@@ -150,7 +150,8 @@ boundary, and this is up to $92$.
 \paragraph{Consequence.} The number $7.4\cdot10^{-4}$ does not follow from the printed argument. If
 one accepts the rest of the argument and inserts $\varepsilon\le92p/15$, the condition
 $\varepsilon<1/484$ gives $p<15/(92\cdot484)\approx3.4\cdot10^{-4}$. With the value $24p/5$ of the
-lines away from the boundaries it would be $4.3\cdot10^{-4}$. The existence of a threshold is not
+lines away from the boundaries it would be $4.3\cdot10^{-4}$, and this holds, because a path has at most
+two lines that end on a boundary. The existence of a threshold is not
 affected. We also do not claim that the logical error rate fails to decay at $7.4\cdot10^{-4}$. The
 next section gives a larger threshold, for a decoder that takes the directions of the lines into
 account.
@@ -206,6 +207,10 @@ and $760$ in place of $1/980$ and $980$.
 \item \leanid{FowlerCircuit.eightStep_tvDist_memoryLaw_le} and\\
 \leanid{FowlerCircuit.sixStep_tvDist_memoryLaw_le}: the same bounds for the distribution of the
 corrected logical outcome of the quantum circuit.
+\item \leanid{FowlerCircuit.eightStep_unitWeight_logicalFail_le} and\\
+\leanid{FowlerCircuit.sixStep_unitWeight_logicalFail_le}: the decoder of the source, which gives every
+line the weight $1$. The condition $\varepsilon<1/484$ with the bounds $72p/15$ and $52p/15$ gives the
+thresholds $5/11616\approx4.30\cdot10^{-4}$ and $15/25168\approx5.96\cdot10^{-4}$.
 \item \leanid{Fowler.threshold_exact}: the argument of the source, with $\varepsilon\le14p/5$ as a
 hypothesis. By the count above, the circuits of the source do not satisfy this hypothesis.
 \end{itemize}
@@ -213,7 +218,5 @@ hypothesis. By the count above, the circuits of the source do not satisfy this h
 The library proves upper bounds for the probabilities of the lines, not lower bounds. The exact
 values in this note, and so the failure of the bound $14p/5$, are not formalized. They come from the
 count by hand above and from a computer enumeration of all single faults for $m=4$ and four rounds.
-The threshold of the matching decoder that gives every line the weight $1$ is not treated for these
-circuits.
 
 \end{document}

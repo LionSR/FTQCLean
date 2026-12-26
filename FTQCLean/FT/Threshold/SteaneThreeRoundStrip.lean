@@ -27,15 +27,6 @@ instance : DecidableEq (Site n) := by
   letI : DecidableEq (Fin (n + 1) × Address) := inferInstance
   exact inferInstanceAs (DecidableEq ((Fin (n + 1) × Address) ⊕ (Fin n × Wire)))
 
-theorem physical_count (n : ℕ) : Fintype.card (Site n) = (n + 1) * 4152 + n * 7 := by
-  rw [ExRecStrip.site_count, ThreeRound.location_count.1]
-  rfl
-
-theorem rectangle_counts (i : Fin n) :
-    (ExRecStrip.region (E := Address) (G := Wire) i false).card = 8311 ∧
-    (ExRecStrip.region (E := Address) (G := Wire) i true).card = 4159 := by
-  simp [ExRecStrip.region_card, ThreeRound.location_count.1]
-
 /-- Contract the path law of the physical strip for all lengths. The quadratic
 coefficient is exactly the number of physical pairs in a full rectangle. -/
 theorem flag_noise {w : Finset (Site n) → ℝ} {q : ℝ}

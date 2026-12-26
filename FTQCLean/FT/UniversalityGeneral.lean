@@ -1121,17 +1121,6 @@ theorem swapUnitary_mem_clifford {a b : ι} (h : a ≠ b) : swapUnitary h ∈ Cl
   (Clifford ι).mul_mem ((Clifford ι).mul_mem (GateTeleportation.cnot_mem_clifford h)
     (GateTeleportation.cnot_mem_clifford h.symm)) (GateTeleportation.cnot_mem_clifford h)
 
-/-- A phase multiple of a unitary matrix is unitary. -/
-theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-    {μ : ℂ} (hμ : ‖μ‖ = 1) (hA : A ∈ Matrix.unitaryGroup n ℂ) :
-    μ • A ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.mul_conj', hμ]
-  have := Matrix.mem_unitaryGroup_iff.mp hA
-  rw [Matrix.star_eq_conjTranspose] at this
-  rw [this]
-  simp
-
 /-- The phase-extension of a subgroup `K` of `SU(2^n)`: all `μ • W` with `|μ| = 1`, `W ∈ K`. -/
 def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
     Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) where
@@ -1155,7 +1144,7 @@ theorem clifford_le_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F
     (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
       specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K) : Clifford ι ≤ phaseExt K := by
   intro C hCmem
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup C
+  obtain ⟨μ, hμ, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup C
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hC _ ?_, ?_⟩
   · exact smul_mem_clifford hCmem rfl
@@ -1291,15 +1280,15 @@ theorem dense_unitary_of_clifford_le_of_onSite
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   set G' := G.comap (specialUnitaryToUnitary ι)
-  obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup V
+  obtain ⟨μ, hμ, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup V
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
   set V' : Matrix.specialUnitaryGroup F2 ℂ := ⟨μ⁻¹ • V.val, hsu⟩
   have hμinv : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμ, inv_one]
-  have hphase : (⟨μ⁻¹ • 1, smul_mem_unitaryGroup hμinv (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
+  have hphase : (⟨μ⁻¹ • 1, Matrix.smul_mem_unitaryGroup hμinv (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := phase_mem_clifford rfl
   have hV'eq : (⟨Qubit.onSite j V'.val, onSite_mem_unitaryGroup j V'.property.1⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) =
-      ⟨μ⁻¹ • 1, smul_mem_unitaryGroup hμinv (Matrix.unitaryGroup _ ℂ).one_mem⟩ *
+      ⟨μ⁻¹ • 1, Matrix.smul_mem_unitaryGroup hμinv (Matrix.unitaryGroup _ ℂ).one_mem⟩ *
         ⟨Qubit.onSite j V.val, onSite_mem_unitaryGroup j V.property⟩ := by
     apply Subtype.ext
     change Qubit.onSite j (μ⁻¹ • V.val) = μ⁻¹ • 1 * Qubit.onSite j V.val
@@ -1318,19 +1307,19 @@ theorem dense_unitary_of_clifford_le_of_onSite
     exact G.mul_mem (hCG hphase) hVG
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro X
-  obtain ⟨ν, hν, hXsu⟩ := exists_phase_mem_specialUnitaryGroup X
+  obtain ⟨ν, hν, hXsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup X
   have hν0 : ν ≠ 0 := by rintro rfl; simp at hν
   let ψ : Matrix.specialUnitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (ι → F2) ℂ :=
-    fun g => ⟨ν • g.val, smul_mem_unitaryGroup hν g.property.1⟩
+    fun g => ⟨ν • g.val, Matrix.smul_mem_unitaryGroup hν g.property.1⟩
   have hψc : Continuous ψ :=
     ((continuous_const : Continuous fun _ : Matrix.specialUnitaryGroup (ι → F2) ℂ => ν).smul
       continuous_subtypeVal).subtype_mk _
   have hψG : ψ '' (G' : Set _) ⊆ (G : Set _) := by
     rintro _ ⟨g, hg, rfl⟩
-    have hph : (⟨ν • 1, smul_mem_unitaryGroup hν (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
+    have hph : (⟨ν • 1, Matrix.smul_mem_unitaryGroup hν (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
         Matrix.unitaryGroup (ι → F2) ℂ) ∈ G := hCG (phase_mem_clifford rfl)
     have h := G.mul_mem hph hg
-    have heq : (⟨ν • 1, smul_mem_unitaryGroup hν (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
+    have heq : (⟨ν • 1, Matrix.smul_mem_unitaryGroup hν (Matrix.unitaryGroup _ ℂ).one_mem⟩ :
         Matrix.unitaryGroup (ι → F2) ℂ) * specialUnitaryToUnitary ι g = ψ g := by
       apply Subtype.ext
       change ν • 1 * g.val = ν • g.val

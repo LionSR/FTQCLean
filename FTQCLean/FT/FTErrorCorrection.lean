@@ -839,6 +839,36 @@ def knillConv (V : Submodule F2 (Symp ι F2)) (M : κ → Symp ι F2) (δ : (κ 
       L.toLin ((φ.ρ₀ : Symp ι F2) + δ (syn M φ.ρ₀)) + φ.corr
   faults φ := Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr
 
+/-- **The Bell record is decoded correctly.** Let the data decode to the logical frame `l` with
+at most `r` errors and the first ancilla block to `a + f₁` with `s` errors, and let the
+transversal Bell measurement have the faults `g`. If `r + s + g.count ≤ t`, the corrected Bell
+record is the logical record `ρ₀ + l + (a + f₁)`, up to the stabilizer. -/
+theorem IsSympDecoder.bellRecord_mem {M : κ → Symp ι F2} {t : ℕ}
+    {δ : (κ → F2) → Symp ι F2} {V : Submodule F2 (Symp ι F2)} (hδ : IsSympDecoder M t δ)
+    (hV : V ≤ Symp.dual V) (hM : Submodule.span F2 (Set.range M) = V)
+    (hd : DistGE V (2 * t + 1)) {r s : ℕ} {e l a f₁ ρ₀ : Symp ι F2} (hl : l ∈ Symp.dual V)
+    (hdec : Decodes V r e l) (hf₁ : Symp.weight f₁ ≤ s) (ha : a + f₁ ∈ Symp.dual V)
+    (hρ₀ : ρ₀ ∈ Symp.dual V) (g : BellFaults ι) (hrs : r + s + g.count ≤ t) :
+    ρ₀ + bellRecord e a g + δ (syn M (ρ₀ + bellRecord e a g)) + (ρ₀ + l + (a + f₁)) ∈ V := by
+  obtain ⟨f, hf, hm⟩ := hdec
+  have hgb := weight_bellFaults_le g
+  unfold bellRecord
+  generalize Symp.mk (Symp.x g.gateAnc + g.flipX) (Symp.z g.gateData + g.flipZ) = gb at hgb ⊢
+  have hn : ρ₀ + l + (e + f + l) + (a + f₁) ∈ Symp.dual V :=
+    (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem hρ₀ hl) (hV hm)) ha
+  have hrec : ρ₀ + (e + a + gb) = (ρ₀ + l + (e + f + l) + (a + f₁)) + (f + f₁ + gb) := by
+    f2_abel
+  have hw : Symp.weight (f + f₁ + gb) ≤ t := by
+    have := Symp.weight_add_le (f + f₁) gb
+    have := Symp.weight_add_le f f₁
+    omega
+  have hcorr := hδ.add_mem hM hd hw
+  rw [hrec, syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hn, zero_add]
+  generalize δ (syn M (f + f₁ + gb)) = D at hcorr ⊢
+  rw [show ρ₀ + l + (e + f + l) + (a + f₁) + (f + f₁ + gb) + D + (ρ₀ + l + (a + f₁)) =
+    (e + f + l) + ((f + f₁ + gb) + D) by f2_abel]
+  exact V.add_mem hm hcorr
+
 /-- **Knill EC converts codes fault-tolerantly** (Gottesman, Section 12.4.1, footnote; Theorem
 12.6 for two codes). Let the generators `M` span the stabilizer space `V` of a code of distance at
 least `2 t + 1`, `δ` a syndrome decoder, `V₂` the stabilizer space of a second code of distance at
@@ -878,44 +908,22 @@ theorem knillConv_isFTConv {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) �
   · -- ECCP
     change r + (Gb.faults φ.bell + φ.meas.count + Symp.weight φ.corr) ≤ t at hrs
     obtain ⟨f₁, f₂, hf₁, hf₂, hb⟩ := Gb.exists_bellHat₂ hd hd₂ hGP hGC φ.bell (by omega)
-    obtain ⟨f, hf, hm⟩ := hdec
     obtain ⟨hb₁, -, hb₁₂⟩ := hb
-    have hgb := weight_bellFaults_le φ.meas
+    have hrec := hδ.bellRecord_mem hV hM hd hl hdec hf₁ hb₁ φ.ρ₀.property φ.meas (by omega)
     have hδ0 := hδ.zero_mem hM hd
-    dsimp only [knillConv, bellRecord]
+    refine ⟨f₂ + φ.corr, (Symp.weight_add_le _ _).trans (by omega), ?_⟩
+    dsimp only [knillConv]
     rw [syn_eq_zero_of_mem_dual (generators_mem hM) φ.ρ₀.property]
-    generalize (Gb.out φ.bell).1 = a₁ at hb₁ hb₁₂ ⊢
-    generalize (Gb.out φ.bell).2 = a₂ at hb₁₂ ⊢
-    generalize Symp.mk (Symp.x φ.meas.gateAnc + φ.meas.flipX)
-      (Symp.z φ.meas.gateData + φ.meas.flipZ) = gb at hgb ⊢
-    have hn : (φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁) ∈ Symp.dual V :=
-      (Symp.dual V).add_mem
-        ((Symp.dual V).add_mem ((Symp.dual V).add_mem φ.ρ₀.property hl) (hV hm)) hb₁
-    have hsyn : syn M ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb)) = syn M (f + f₁ + gb) := by
-      have : (φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) =
-          ((φ.ρ₀ : Symp ι F2) + l + (e + f + l) + (a₁ + f₁)) + (f + f₁ + gb) := by f2_abel
-      rw [this, syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hn, zero_add]
-    rw [hsyn]
-    have hw : Symp.weight (f + f₁ + gb) ≤ t := by
-      have := Symp.weight_add_le (f + f₁) gb
-      have := Symp.weight_add_le f f₁
-      unfold BellFaults.count at hgb hrs
-      omega
-    have hcorr := hδ.add_mem hM hd hw
-    generalize δ (syn M (f + f₁ + gb)) = D at hcorr ⊢
-    refine ⟨f₂ + φ.corr, ?_, ?_⟩
-    · have := Symp.weight_add_le f₂ φ.corr
-      omega
-    · have hin : (e + f + l) + ((f + f₁ + gb) + D) + δ 0 ∈ V :=
-        V.add_mem (V.add_mem hm hcorr) hδ0
-      have : a₂ + L.toLin ((φ.ρ₀ : Symp ι F2) + (e + a₁ + gb) + D) +
-          L.toLin ((φ.ρ₀ : Symp ι F2) + δ 0) + φ.corr + (f₂ + φ.corr) + L.toLin l =
-          (L.toLin (a₁ + f₁) + (a₂ + f₂)) +
-            L.toLin ((e + f + l) + ((f + f₁ + gb) + D) + δ 0) := by
-        simp only [map_add]
-        f2_abel
-      rw [this]
-      exact V₂.add_mem hb₁₂ (L.map_stab _ hin)
+    generalize (φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas +
+      δ (syn M ((φ.ρ₀ : Symp ι F2) + bellRecord e (Gb.out φ.bell).1 φ.meas)) = R at hrec ⊢
+    have key : (Gb.out φ.bell).2 + L.toLin R + L.toLin ((φ.ρ₀ : Symp ι F2) + δ 0) + φ.corr +
+        (f₂ + φ.corr) + L.toLin l =
+        (L.toLin ((Gb.out φ.bell).1 + f₁) + ((Gb.out φ.bell).2 + f₂)) +
+          L.toLin (R + ((φ.ρ₀ : Symp ι F2) + l + ((Gb.out φ.bell).1 + f₁)) + δ 0) := by
+      simp only [map_add]
+      f2_abel
+    rw [key]
+    exact V₂.add_mem hb₁₂ (L.map_stab _ (V.add_mem hrec hδ0))
 
 end KnillConv
 

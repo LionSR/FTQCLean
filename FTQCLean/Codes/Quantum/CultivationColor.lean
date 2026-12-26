@@ -242,11 +242,6 @@ theorem hxyN_partial_mem_checkSpan (A : Finset ι) :
 /-- The encoded magic state `|0̄⟩ + ω^n |1̄⟩`. -/
 noncomputable def magic : (ι → F2) → ℂ := C.cosetState 0 + omega ^ Fintype.card ι • C.cosetState 1
 
-theorem hxyN_mulVec_magic (hDE : C.IsDoublyEven) : hxyN ι *ᵥ magic C = magic C := by
-  rw [magic, mulVec_add, mulVec_smul, hxyN_mulVec_cosetState_zero C hDE,
-    hxyN_mulVec_cosetState_one C hDE, smul_smul, inv_pow, mul_inv_cancel₀
-      (pow_ne_zero _ omega_ne_zero), one_smul, add_comm]
-
 /-! ### The code space of a self-dual doubly even code with one logical qubit -/
 
 omit [DecidableEq ι] in

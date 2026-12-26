@@ -449,11 +449,6 @@ theorem conjTranspose_compIncl_mul_leakIncl :
   ext a b
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
-theorem conjTranspose_leakIncl_mul_compIncl :
-    ιlᴴ * ιc = 0 := by
-  ext a b
-  simp [Matrix.mul_apply, Fintype.sum_sum_type]
-
 /-- The computational and the leaked subspaces together span the leaky system. -/
 theorem compIncl_mul_add_leakIncl_mul :
     ιc * ιcᴴ + ιl * ιlᴴ = 1 := by
@@ -967,12 +962,6 @@ theorem hadamard_mul_pauliZ_mul_hadamard : hadamard * pauliZ * hadamard = pauliX
   rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
     simp [pauliZ, pauliX, Matrix.mul_apply, sum_zmod_two, zmod_two_one_add_one'] <;> norm_num
 
-theorem hadamard_mul_pauliX_mul_hadamard : hadamard * pauliX * hadamard = pauliZ := by
-  simp only [hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sqrt_two_inv_mul_self]
-  ext a b
-  rcases zmod_two_cases a with rfl | rfl <;> rcases zmod_two_cases b with rfl | rfl <;>
-    norm_num [pauliZ, pauliX, Matrix.mul_apply, sum_zmod_two]
-
 /-! ### Implementing the CNOT by a Hamiltonian -/
 
 /-- The CNOT is the Hamiltonian `½ (I + Z) ⊗ I + ½ (I - Z) ⊗ X` of Gottesman, Section 15.7.1,
@@ -1010,16 +999,6 @@ theorem cnotEvolution_mul (s t : ℝ) :
   match_scalars
   · linear_combination (Complex.sin t * Complex.sin s) * Complex.I_sq
   · ring
-
-theorem conjTranspose_cnotEvolution (t : ℝ) : (cnotEvolution t)ᴴ = cnotEvolution (-t) := by
-  simp only [cnotEvolution, conjTranspose_sub, conjTranspose_smul, conjTranspose_one,
-    conjTranspose_cnot, Real.cos_neg, Real.sin_neg, star_mul', Complex.star_def,
-    Complex.conj_ofReal, Complex.conj_I]
-  push_cast
-  match_scalars <;> ring
-
-theorem cnotEvolution_pi_div_two : cnotEvolution (π / 2) = (-Complex.I) • cnot := by
-  simp [cnotEvolution]
 
 /-- Expansion of a conjugation by the CNOT evolution. -/
 theorem cnotEvolution_mul_mul_cnotEvolution_neg (t : ℝ)

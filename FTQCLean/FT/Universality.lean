@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Hierarchy
 import FTQCLean.Clifford.Matrix.Gates
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -2142,22 +2143,8 @@ theorem ctrlOpSet_singleton_det_eq_one {s t : ι} (hst : s ≠ t) (c : ι → F2
     rw [← heq, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul,
       det_onSite_eq_one t A.property.2, det_onSite_eq_one t B.property.2,
       det_onSite_eq_one t C.property.2]
-    have hcnot2 : Clifford.cnot s t * Clifford.cnot s t = 1 := by
-      have hH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
-        ext x y
-        rw [Matrix.conjTranspose_apply, Clifford.cnot, Matrix.of_apply, Matrix.of_apply]
-        have hiff : y = Function.update x t (x t + x s) ↔
-            x = Function.update y t (y t + y s) := by
-          constructor <;> intro h <;> funext i <;> by_cases hi : i = t
-          · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-          · simp [h, hi]
-          · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-          · simp [h, hi]
-        simp only [hiff]; split_ifs <;> simp
-      have hu2 := Unitary.star_mul_self_of_mem (Clifford.cnot_mem_unitaryGroup hst)
-      rwa [Matrix.star_eq_conjTranspose, hH] at hu2
     have hdet_sq : (Clifford.cnot s t).det * (Clifford.cnot s t).det = 1 := by
-      rw [← Matrix.det_mul, hcnot2, Matrix.det_one]
+      rw [← Matrix.det_mul, Clifford.cnot_mul_cnot hst, Matrix.det_one]
     linear_combination hdet_sq
   have hc_eq : ctrlOpSet {s} c t u = ctrlOpSet {s} (fun _ => c s) t u := by
     simp [ctrlOpSet, ctrlProjSet]
@@ -2305,29 +2292,10 @@ theorem ctrl2_mem_cnotSingleSubgroup {c t : Fin 2} (hct : c ≠ t) (x₀ : Fin 2
         ctrlOpSet_mem_unitaryGroup (by simpa using Ne.symm hct) _ hv⟩ :
         Matrix.unitaryGroup (Fin 2 → F2) ℂ) ∈ cnotSingleSubgroup := by
     intro v hv
-    have hdet_norm : ‖v.det‖ = 1 := by
-      have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp hv)
-      rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-        Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-      exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-        (by exact_mod_cast h)
-    obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq v.det two_pos
-    have hμn : ‖μ‖ = 1 := by
-      have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, hdet_norm]
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
+    obtain ⟨μ, hμn, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup ⟨v, hv⟩
     have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
     set w : Matrix F2 F2 ℂ := μ⁻¹ • v
-    have hw_su : w ∈ Matrix.specialUnitaryGroup F2 ℂ := by
-      rw [Matrix.mem_specialUnitaryGroup_iff]
-      refine ⟨?_, ?_⟩
-      · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-          Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-          show star μ⁻¹ * μ⁻¹ = 1 by
-            rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-          one_smul]
-        exact Matrix.mem_unitaryGroup_iff'.mp hv
-      · rw [Matrix.det_smul, show Fintype.card F2 = 2 by decide, inv_pow, hμ, inv_mul_cancel₀]
-        intro h; rw [h] at hdet_norm; simp at hdet_norm
+    have hw_su : w ∈ Matrix.specialUnitaryGroup F2 ℂ := hsu
     obtain ⟨A, B, C, hABC, hW⟩ := barenco_abc ⟨w, hw_su⟩
     have hW_mem : (⟨ctrlOpSet {c} (fun _ => 1) t w,
         ctrlOpSet_mem_unitaryGroup (by simpa using Ne.symm hct) _ hw_su.1⟩ :
@@ -2514,34 +2482,11 @@ belongs to `cnotSingleSubgroup`, i.e. is a finite product of `CNOT` and single-q
 gates. -/
 theorem twoQubit_mem_cnotSingleSubgroup (U : Matrix.unitaryGroup (Fin 2 → F2) ℂ) :
     U ∈ cnotSingleSubgroup := by
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  have hcard : Fintype.card (Fin 2 → F2) = 4 := by decide
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det (show 0 < 4 by norm_num)
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ 4 = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
+  obtain ⟨μ, hμn, hU'u, hU'det⟩ := Matrix.exists_phase_mem_specialUnitaryGroup U
   have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
-  have hμ_unit : μ • (1 : Matrix F2 F2 ℂ) ∈ Matrix.unitaryGroup F2 ℂ := by
-    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
-      Complex.star_def, Complex.conj_mul', hμn]
-    simp
+  have hμ_unit : μ • (1 : Matrix F2 F2 ℂ) ∈ Matrix.unitaryGroup F2 ℂ :=
+    Matrix.smul_mem_unitaryGroup hμn (one_mem _)
   set U' : Matrix (Fin 2 → F2) (Fin 2 → F2) ℂ := μ⁻¹ • U.val
-  have hU'u : U' ∈ Matrix.unitaryGroup (Fin 2 → F2) ℂ := by
-    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-      Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-      show star μ⁻¹ * μ⁻¹ = 1 by
-        rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-      one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.property
-  have hU'det : U'.det = 1 := by
-    rw [Matrix.det_smul, hcard, inv_pow, hμ, inv_mul_cancel₀]
-    intro h; rw [h] at hdet_norm; simp at hdet_norm
   obtain ⟨l, -, hlg, hlU⟩ := QuantumCircuit.isTwoLevelWord_of_det_eq_one hU'u hU'det
   have hlist : ∀ (L : List ((Fin 2 → F2) × (Fin 2 → F2) × Matrix (Fin 2) (Fin 2) ℂ)),
       (∀ p ∈ L, p.1 ≠ p.2.1 ∧ QuantumCircuit.IsSpecialTwo p.2.2) →
@@ -2667,23 +2612,6 @@ private theorem ctrlOpSet_det_eq_one_of_isSpecialTwo {ι : Type*} [Fintype ι] [
         rwa [QuantumCircuit.twoLevel_conjTranspose] at this)]
     ring
 
-private theorem cnot_mul_self {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {s t : ι} (hst : s ≠ t) : Clifford.cnot s t * Clifford.cnot s t = 1 := by
-  have hC := Clifford.cnot_mem_unitaryGroup hst
-  have hCH : (Clifford.cnot s t)ᴴ = Clifford.cnot s t := by
-    ext x y
-    rw [Matrix.conjTranspose_apply, Clifford.cnot, Matrix.of_apply, Matrix.of_apply]
-    have hiff : y = Function.update x t (x t + x s) ↔
-        x = Function.update y t (y t + y s) := by
-      constructor <;> intro h <;> funext i <;> by_cases hi : i = t
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-      · subst hi; simp [h, Function.update_of_ne hst, add_assoc, F2.add_self]
-      · simp [h, hi]
-    simp only [hiff]; split_ifs <;> simp
-  have := Unitary.star_mul_self_of_mem hC
-  rwa [Matrix.star_eq_conjTranspose, hCH] at this
-
 private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     {s t : ι} (hst : s ≠ t) (U : Matrix.specialUnitaryGroup (ι → F2) ℂ) :
     Clifford.cnot s t * U.val * Clifford.cnot s t ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
@@ -2692,7 +2620,7 @@ private theorem cnot_conj_mem_specialUnitaryGroup {ι : Type*} [Fintype ι] [Dec
   refine ⟨(Matrix.unitaryGroup (ι → F2) ℂ).mul_mem
       ((Matrix.unitaryGroup (ι → F2) ℂ).mul_mem hC U.property.1) hC, ?_⟩
   have hUdet : U.val.det = 1 := U.property.2
-  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, cnot_mul_self hst,
+  rw [Matrix.det_mul, Matrix.det_mul, hUdet, mul_one, ← Matrix.det_mul, Clifford.cnot_mul_cnot hst,
     Matrix.det_one]
 
 set_option linter.longDeclaration false in
@@ -3098,30 +3026,9 @@ theorem exists_cliffordT_approx_unitary_upToPhase {ι : Type*} [Fintype ι] [Dec
     (U : Matrix.unitaryGroup (ι → F2) ℂ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (μ : ℂ) (W : Matrix.unitaryGroup (ι → F2) ℂ),
       ‖μ‖ = 1 ∧ W ∈ cliffordTSubgroup ι ∧ ‖μ • W.val - U.val‖ < ε := by
-  have hpos : 0 < Fintype.card (ι → F2) := Fintype.card_pos_iff.mpr ⟨fun _ => 0⟩
-  have hdet_norm : ‖U.val.det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
-    rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-      Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-    exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-      (by exact_mod_cast h)
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq U.val.det hpos
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ Fintype.card (ι → F2) = 1 := by rw [← norm_pow, hμ, hdet_norm]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').mp h
+  obtain ⟨μ, hμn, hU'su⟩ := Matrix.exists_phase_mem_specialUnitaryGroup U
   have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
   set U' : Matrix (ι → F2) (ι → F2) ℂ := μ⁻¹ • U.val
-  have hU'su : U' ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨?_, ?_⟩
-    · rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-        Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        show star μ⁻¹ * μ⁻¹ = 1 by
-          rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
-        one_smul]
-      exact Matrix.mem_unitaryGroup_iff'.mp U.property
-    · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-      intro h; rw [h] at hdet_norm; simp at hdet_norm
   obtain ⟨W, hW, -, happrox⟩ := exists_cliffordT_approx_specialUnitary ⟨U', hU'su⟩ hε
   refine ⟨μ, W, hμn, hW, ?_⟩
   have hsub : μ • W.val - U.val = μ • (W.val - U') := by

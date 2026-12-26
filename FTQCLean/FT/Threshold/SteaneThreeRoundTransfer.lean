@@ -20,8 +20,6 @@ namespace Steane713.Syndrome.Layout.ThreeRound.Hadamard
 
 def correctableSectors : Finset Sector := univ.filter fun s => (representative s).weight ≤ 1
 
-theorem sector_counts : Fintype.card Sector = 64 ∧ correctableSectors.card = 22 := by decide
-
 private noncomputable def row (s : Sector) : Ket →ₗ[ℂ] code.codeSpace :=
   (LinearMap.proj s).comp sectorCoordinates.toLinearMap
 

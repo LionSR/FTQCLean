@@ -59,7 +59,7 @@ implemented by a single-qubit map `P` placed on its qubit (`onSite`). The hybrid
   circuit (`sem_stored_eq`) and inherits its accuracy; but waiting resets nothing
   (`dephasing_pow_excited`; `NonUnital.dephasing_no_reset` for unitaries and dephasing in
   general), so every preparation uses up its own stored qubit: `N_P` qubits, the size of the
-  circuit rather than its width (`numPreps_le_length`).
+  circuit rather than its width.
 
 Sources: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 15.4.3, pp. 294-295; Section 1.3.4 for the diamond norm.
@@ -370,16 +370,6 @@ theorem onSite_sub (a : ι) (φ ψ : M2 →ₗ[ℂ] M2) :
   simp only [onSite, ← piMapMultilinear_apply]
   exact (MultilinearMap.map_update_sub _ _ _ _ _).symm
 
-theorem onSite_comp (a : ι) (φ ψ : M2 →ₗ[ℂ] M2) :
-    onSite a φ ∘ₗ onSite a ψ = onSite a (φ ∘ₗ ψ) := by
-  simp only [onSite]
-  rw [piMap_comp]
-  congr 1
-  funext i
-  by_cases hi : i = a
-  · subst hi; simp
-  · simp [hi]
-
 /-! ### Circuits with preparations -/
 
 /-- A step of a circuit on the register: a map (a gate, possibly noisy, or a wait) or the
@@ -597,10 +587,6 @@ theorem dephasing_pow_excited {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ)
     exact absurd rfl hab
   · have := congrFun (congrFun h 1) 1
     simp [ground] at this
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem numPreps_le_length (C : List (Step ι)) : numPreps C ≤ C.length :=
-  List.countP_le_length
 
 end Register
 

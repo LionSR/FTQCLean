@@ -345,14 +345,6 @@ def mbqcGates (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Matrix.unitaryGr
     {U | ∃ (j : ι) (θ : ℝ), U.val = Qubit.onSite j (toF2 (hadamard * rz θ))} ∪
     {U | ∃ c t : ι, c ≠ t ∧ U.val = Clifford.cnot c t}
 
-private theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {μ : ℂ}
-    (hμ : ‖μ‖ = 1) {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
-    μ • A ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff'] at hA ⊢
-  rw [star_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hA, Complex.star_def,
-    Complex.conj_mul', hμ]
-  simp
-
 private theorem rot_mem_unitaryGroup (t : ℝ) : Qubit.rot t ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Universality.rot_eq_rotAxis_ez]
   exact (Universality.rotAxis_mem_specialUnitaryGroup Universality.normSq3_ez t).1
@@ -386,7 +378,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
     rw [heq]
     exact mul_mem hPA hPB
   have hphase : ∀ j {μ : ℂ}, ‖μ‖ = 1 → P j (μ • 1) := fun j μ hμ =>
-    ⟨smul_mem_unitaryGroup hμ (one_mem _), Subgroup.subset_closure (Or.inl (Or.inl
+    ⟨Matrix.smul_mem_unitaryGroup hμ (one_mem _), Subgroup.subset_closure (Or.inl (Or.inl
       ⟨μ, hμ, by
         change Qubit.onSite j (μ • 1) = μ • 1
         rw [Universality.onSite_smul, Qubit.onSite_one]⟩))⟩
@@ -395,7 +387,7 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
     have hgen : P j (toF2 (hadamard * rz (-2 * φ))) := by
       refine ⟨?_, Subgroup.subset_closure (Or.inl (Or.inr ⟨j, -2 * φ, rfl⟩))⟩
       rw [toF2_hadamard_mul_rz]
-      exact smul_mem_unitaryGroup (Complex.norm_exp_ofReal_mul_I φ)
+      exact Matrix.smul_mem_unitaryGroup (Complex.norm_exp_ofReal_mul_I φ)
         (mul_mem Universality.qubitHadamard_mem_unitaryGroup (rot_mem_unitaryGroup φ))
     refine hcongr ?_ (hmul (hphase j (Complex.norm_exp_ofReal_mul_I (-φ))) hgen)
     rw [toF2_hadamard_mul_rz, Matrix.smul_mul, Matrix.one_mul, smul_smul, ← Complex.exp_add]
@@ -428,25 +420,8 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       (hrot j γ))
   have hU2 : ∀ j (u : Matrix.unitaryGroup F2 ℂ), P j u := by
     intro j u
-    have hdet_norm : ‖u.val.det‖ = 1 := by
-      have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp u.property)
-      rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
-        Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
-      exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
-        (by exact_mod_cast h)
-    obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.val.det (n := Fintype.card F2)
-      Fintype.card_pos
-    have hμn : ‖μ‖ = 1 := by
-      have h : ‖μ‖ ^ Fintype.card F2 = 1 := by rw [← norm_pow, hμ, hdet_norm]
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) Fintype.card_pos.ne').mp h
+    obtain ⟨μ, hμn, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup u
     have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
-    have hsu : μ⁻¹ • u.val ∈ Matrix.specialUnitaryGroup F2 ℂ := by
-      rw [Matrix.mem_specialUnitaryGroup_iff]
-      refine ⟨smul_mem_unitaryGroup (by rw [norm_inv, hμn, inv_one]) u.property, ?_⟩
-      rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
-      intro h
-      rw [h] at hdet_norm
-      simp at hdet_norm
     refine hcongr ?_ (hmul (hphase j hμn) (hSU j ⟨μ⁻¹ • u.val, hsu⟩))
     change μ • 1 * (μ⁻¹ • u.val) = u.val
     rw [Matrix.smul_mul, Matrix.one_mul, smul_smul, mul_inv_cancel₀ hμ0, one_smul]

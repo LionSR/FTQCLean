@@ -48,8 +48,6 @@ def diag (τ : Bool × Bool) : Bool × Bool := (!τ.1, !τ.2)
 
 theorem flip1_flip1 (τ : Bool × Bool) : flip1 (flip1 τ) = τ := by simp [flip1]
 theorem flip2_flip2 (τ : Bool × Bool) : flip2 (flip2 τ) = τ := by simp [flip2]
-theorem diag_diag (τ : Bool × Bool) : diag (diag τ) = τ := by simp [diag]
-
 variable (A B) in
 /-- The labelling of the squares by the vertices of type `τ`. -/
 def lab : Bool × Bool → Sq A B → G
@@ -182,11 +180,6 @@ theorem sum_plc_vw (τ : Bool × Bool) (x : Sq A B → F2) : ∑ h, plc τ h (vw
 theorem hammingNorm_plc (τ : Bool × Bool) (h : G) (c : A × B → F2) :
     hammingNorm (plc τ h c) = hammingNorm c :=
   hammingNorm_place (isChart_chart τ) h c
-
-omit [DecidableEq G] in
-theorem sum_hammingNorm_vw (τ : Bool × Bool) (x : Sq A B → F2) :
-    ∑ h, hammingNorm (vw τ h x) = hammingNorm x :=
-  sum_univ_hammingNorm_view (isChart_chart τ) x
 
 theorem hammingNorm_add_plc (τ : Bool × Bool) (h : G) (x : Sq A B → F2) (c : A × B → F2) :
     hammingNorm (x + plc τ h c) + hammingNorm (vw τ h x) =

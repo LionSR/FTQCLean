@@ -539,12 +539,6 @@ def obsParity : Qubit m T → F2
 /-- The position of a detector. -/
 def detPos (d : Det m T) : ℤ × ℤ × ℤ := ((d.1 : ℕ), (d.2.1 : ℕ) + 1, (d.2.2 : ℕ))
 
-theorem detPos_injective : Function.Injective (detPos : Det m T → ℤ × ℤ × ℤ) := by
-  rintro ⟨t, i, Y⟩ ⟨t', i', Y'⟩ h
-  simp only [detPos, Prod.mk.injEq] at h
-  simp only [Prod.mk.injEq, Fin.ext_iff]
-  omega
-
 theorem endSum_ite (S : Set (ℤ × ℤ × ℤ)) [DecidablePred (· ∈ S)] :
     endSum (fun v => if v ∈ S then 1 else 0) = Sym2.incidence S := by
   funext e

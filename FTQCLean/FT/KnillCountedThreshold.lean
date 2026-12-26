@@ -245,7 +245,7 @@ theorem prob_gadget_fail_of_countsS {c d : ℕ} {r : ℝ} (hw : IsLocalStochasti
     (g : TG σ n T k j) :
     ∑ Ψ with (layout P real).Fail g Ψ, w Ψ ≤ (kbS c d r j).1 ∧
       ∑ Ψ with (layout P real).Wrong g Ψ, w Ψ ≤ (kbS c d r j).2 :=
-  RecLayout.prob_fail_leDS hw hC (layout_soundD P hreal) g
+  RecLayout.prob_fail_leS hw hC (layout_soundD P hreal) g
 
 open scoped Classical in
 /-- **A run of the scheme fails rarely, from any counts with singleton halves**: with

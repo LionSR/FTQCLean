@@ -40,9 +40,6 @@ theorem encoder_run (u v : Ket) : Runs encoder (product u v)
       (cnotLayer encoderGates (hadamards *ᵥ v))) :=
   Runs.cons (Hclock_run u v) (CX_run _ cnots_distinct _ _)
 
-theorem prepare_zero : Runs encoder (product vacuum vacuum) (product zeroKet zeroKet) := by
-  simpa only [vacuum, Matrix.mulVec_single_one, encoder_ideal] using encoder_run vacuum vacuum
-
 private theorem cnot_split (k : ℕ) (v : Ket) :
     cnotLayer (encoderGates.drop k) (cnotLayer (encoderGates.take k) v) =
       cnotLayer encoderGates v := by
@@ -185,7 +182,6 @@ noncomputable def checkError (i : Wire) (F : Matrix Cell Cell ℂ) : Clock where
     obtain ⟨b,h⟩ := b
     obtain rfl := Finset.mem_singleton.mp h
     rfl
-
 
 theorem checkError_run (i : Wire) (F : Matrix Cell Cell ℂ) (v : JointKet)
     (k : (checkError i F).layer.Index) :

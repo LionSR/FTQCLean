@@ -212,6 +212,39 @@ theorem exists_faults_of_schedErrors_add {c : Fin nf → F2} {v v' : ℕ} {h h' 
   · simp only [schedHook, SchedFaults.add, map_add, FlagSchedule.hookPatOf_add, mask_add_left]
     abel
 
+/-- **Two flagged errors with the same flags** add up, up to the measured Pauli, to an operator of
+weight at most `B` of the number of faults, if every configuration of `n ≤ N` faulty locations
+with trivial flags has, up to the measured Pauli, its hook pattern and its faulty gates on at most
+`B n` gates. -/
+theorem schedErrors_add_of_bound {N : ℕ} {B : ℕ → ℕ} (hB : Monotone B)
+    (hcore : ∀ (S : Finset (Fin w)) (kx : Fin w → F2), (∀ k, kx k ≠ 0 → k ∈ S) →
+      ∀ (cA cF : Fin nc → F2) (pF fF : Fin nf → F2),
+      S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF ≤ N →
+      σ.flagOf kx cA cF pF fF = 0 →
+      ∃ a : F2, ((univ.filter fun k => σ.hookPatOf kx cA k + a ≠ 0) ∪ S).card ≤
+        B (S.card + FlagSchedule.nzc cA cF + hammingNorm pF + hammingNorm fF))
+    {c : Fin nf → F2} {v v' : ℕ} {h h' : Symp ι F2}
+    (hh : h ∈ C.schedErrors σ c v) (hh' : h' ∈ C.schedErrors σ c v') (hv : v + v' ≤ N) :
+    ∃ a : F2, Symp.weight (h + h' + a • C.pauli) ≤ B (v + v') := by
+  obtain ⟨φ, hφ, hfl, he⟩ := C.exists_faults_of_schedErrors_add σ hh hh'
+  have hn := SchedFaults.nzc_le φ
+  have hc : φ.count = hammingNorm ![φ.prepA, φ.flipA] + hammingNorm φ.prepF +
+      hammingNorm φ.flipF + (Symp.support φ.gateA ∪ Symp.support φ.gateData).card +
+      (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card := rfl
+  obtain ⟨a, ha⟩ := hcore (Symp.support φ.gateA ∪ Symp.support φ.gateData) (Symp.x φ.gateA)
+    (fun k hk => mem_union_left _ (Symp.mem_support.2 (Or.inl hk))) (Symp.x φ.cnotA)
+    (Symp.x φ.cnotF) φ.prepF φ.flipF (by omega) hfl
+  refine ⟨a, ?_⟩
+  have heq : h + h' + a • C.pauli =
+      push C.pos (mask (schedHook σ φ + fun _ => a) C.ctrl + φ.gateData) := by
+    rw [he, mask_add_left, mask_const, pauli, map_add, map_add, map_add, map_smul]
+    abel
+  rw [heq]
+  refine (weight_push_le _ _).trans ((card_le_card ?_).trans (ha.trans (hB (by omega))))
+  exact (support_mask_add_subset _ _ _).trans
+    (union_subset_union (fun k hk => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hk).2⟩)
+      subset_union_right)
+
 /-- With the core for `v + v'` faults, two flagged errors of `v` and `v'` faults with the same flags
 add up, up to the measured Pauli, to an operator of weight at most `v + v'`. -/
 theorem schedErrors_add {c : Fin nf → F2} {v v' : ℕ} (hσ : σ.Core (v + v')) {h h' : Symp ι F2}

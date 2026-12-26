@@ -118,8 +118,6 @@ def univ (N : NoisyCircuit Loc Out) : ErrorClass N := ⟨fun _ => True⟩
 /-- The order of classes: `𝓔 ≤ 𝓔'` when every realization of `𝓔` is in `𝓔'`. -/
 instance : LE (ErrorClass N) := ⟨fun 𝓔 𝓔' => ∀ {Φ : Finset Loc} (r : N.Real Φ), 𝓔.mem r → 𝓔'.mem r⟩
 
-theorem le_univ (𝓔 : ErrorClass N) : 𝓔 ≤ univ N := fun _ _ => trivial
-
 /-- The intersection of two classes. -/
 def inf (𝓔 𝓔' : ErrorClass N) : ErrorClass N := ⟨fun r => 𝓔.mem r ∧ 𝓔'.mem r⟩
 
@@ -145,9 +143,6 @@ def restrict (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) : NoisyCircuit Loc
 @[simp]
 theorem restrict_ideal (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) :
     (N.restrict 𝓔).ideal = N.ideal := rfl
-
-theorem restrict_out (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) {Φ : Finset Loc}
-    (r : (N.restrict 𝓔).Real Φ) : (N.restrict 𝓔).out r = N.out r.val := rfl
 
 end NoisyCircuit
 
@@ -412,9 +407,6 @@ noncomputable def biased (C : Circuit Out) : NoisyCircuit (C.L ⊕ C.L) Out wher
     have : F.val = 0 := funext fun l => (F.property l).2 (notMem_empty _) (notMem_empty _)
     change lawOf (C.outcome F.val) = _
     rw [this]
-
-theorem biased_out (C : Circuit Out) {Φ : Finset (C.L ⊕ C.L)} (F : (biased C).Real Φ) :
-    (biased C).out F = lawOf (C.outcome F.val) := rfl
 
 /-- **Biased noise reduces to Pauli noise**: a location of `C` is faulty when it has a fault of
 either kind, and its malignant sets are its phase fault and its other fault. -/

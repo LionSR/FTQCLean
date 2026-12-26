@@ -13,9 +13,9 @@ A transversal measurement of a code block reads a bit string `y = c + e`: the id
 codeword (`HX *ᵥ c = 0`), plus an error `e` (data error plus read-out flips). The read-out
 decoder `decS₁` corrects `y` from its syndrome `HX *ᵥ y = HX *ᵥ e`, and a logical outcome is the
 parity `ℓ ⬝ᵥ _` of the corrected bits for a logical operator `ℓ` orthogonal to the stabilizer
-space `S`. The files `FTQCLean.FT.SingleShotMeasure`, `FTQCLean.FT.SingleShotNoisyMeasure` and
-`FTQCLean.FT.SingleShotCircuitNoisyMeas` call a measurement wrong (`MeasError`,
-`NoisyMeasError`, `CircNoisyMeasError`) when the corrected error `e + (decS₁ (HX *ᵥ e)).2` leaves
+space `S`. The files `FTQCLean.FT.SingleShotNoisyMeasure` and
+`FTQCLean.FT.SingleShotCircuitNoisyMeas` call a measurement wrong (`NoisyMeasError`,
+`CircNoisyMeasError`) when the corrected error `e + (decS₁ (HX *ᵥ e)).2` leaves
 `S`. Here we show that this is the right notion: without it every logical outcome is correct, and
 when `S` is cut out of `ker HX` by the logical operators, some logical outcome is wrong with it.
 
@@ -25,7 +25,7 @@ when `S` is cut out of `ker HX` by the logical operators, some logical outcome i
   outcome of the corrected read-out equals that of the ideal outcome.
 * `SingleShotBlocks.exists_logical_readout_ne`, `SingleShotBlocks.logical_readout_iff`: the
   converse, when `S` is the part of `ker HX` orthogonal to the logical operators.
-* `SingleShotBlocks.not_measError_readout`, `SingleShotBlocks.not_noisyMeasError_readout`,
+* `SingleShotBlocks.not_noisyMeasError_readout`,
   `SingleShotBlocks.not_circNoisyMeasError_readout`: no measurement error gives correct logical
   outcomes.
 * `SingleShotBlocks.sum_wrongNoisyReadout_le`: the probability of a wrong logical outcome of some
@@ -94,19 +94,6 @@ end Generic
 
 variable {β κ Q : Type*} [Fintype β] [DecidableEq β] [Fintype κ] [Fintype Q] [DecidableEq κ]
   [DecidableEq Q] {HX : Matrix κ Q F2}
-
-/-- **No wrong measured outcome gives correct logical outcomes**: if the measurement of block
-`m.2` after `m.1` rounds is not a `MeasError`, then for every codeword `c` and every logical
-operator `ℓ` orthogonal to `S`, the decoded read-out of `c` plus the block error has logical
-outcome `ℓ ⬝ᵥ c`. -/
-theorem not_measError_readout {S : Submodule F2 (Q → F2)} {T : ℕ}
-    {decS : (β × κ → F2) → (β × κ → F2) × (β × Q → F2)} {L : ℕ → (β × Q → F2) → β × Q → F2}
-    {decS₁ : (κ → F2) → (κ → F2) × (Q → F2)} {m : ℕ × β}
-    {Φ : Finset (Fin T × ((β × Q) ⊕ (β × κ)))} (h : ¬ MeasError HX S decS L decS₁ m Φ)
-    {c : Q → F2} (hc : HX *ᵥ c = 0) {ℓ : Q → F2} (hℓ : ∀ s ∈ S, ℓ ⬝ᵥ s = 0) :
-    ℓ ⬝ᵥ (c + blk (physG (bdiag HX) decS L m.1 Φ) m.2 +
-      (decS₁ (HX *ᵥ (c + blk (physG (bdiag HX) decS L m.1 Φ) m.2))).2) = ℓ ⬝ᵥ c :=
-  logical_readout_eq HX S hc decS₁ hℓ (not_not.1 h)
 
 /-- **No wrong measured outcome with noisy read-out gives correct logical outcomes**: if the
 measurement of block `m.2` after `m.1` rounds is not a `NoisyMeasError`, then for every codeword

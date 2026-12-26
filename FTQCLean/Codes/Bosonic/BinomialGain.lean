@@ -57,8 +57,6 @@ noncomputable def codeIn (D : ℕ) : QCode (Fin D) := Submodule.span ℂ (Set.ra
 
 theorem wordIn_dim : wordIn N S (dim N S) = word N S := rfl
 
-theorem codeIn_dim : codeIn N S (dim N S) = code N S := rfl
-
 /-- Sums over `range D` of functions vanishing from `dim N S` on. -/
 theorem sum_range_of_dim_le {D : ℕ} (hD : dim N S ≤ D) (f : ℕ → ℝ)
     (hf : ∀ n, dim N S ≤ n → f n = 0) :

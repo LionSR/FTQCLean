@@ -74,10 +74,6 @@ def symplecticDual (L : Submodule ℤ (Symp ι ℝ)) : Submodule ℤ (Symp ι �
     refine ⟨c * k, ?_⟩
     rw [Int.cast_mul, ← hk, map_zsmul, zsmul_eq_mul]
 
-theorem mem_symplecticDual {L : Submodule ℤ (Symp ι ℝ)} {y : Symp ι ℝ} :
-    y ∈ symplecticDual L ↔ ∀ x ∈ L, ∃ k : ℤ, Symp.form x y = k :=
-  Iff.rfl
-
 /-- The symplectic dual is antitone. -/
 theorem symplecticDual_anti {L L' : Submodule ℤ (Symp ι ℝ)} (h : L ≤ L') :
     symplecticDual L' ≤ symplecticDual L :=
@@ -156,12 +152,6 @@ theorem abs_det_J : |(Matrix.J ι ℝ).det| = 1 := by
 
 theorem abs_det_gram : |Λ.gram.det| = Λ.gen.det ^ 2 := by
   rw [det_gram, abs_mul, abs_det_J, mul_one, abs_pow, sq_abs]
-
-theorem det_gram_ne_zero : Λ.gram.det ≠ 0 := by
-  intro h
-  have := Λ.abs_det_gram
-  rw [h, abs_zero] at this
-  exact Λ.det_ne_zero (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 this.symm)
 
 theorem isUnit_det_gen : IsUnit Λ.gen.det := Λ.det_ne_zero.isUnit
 

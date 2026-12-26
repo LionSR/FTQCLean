@@ -78,10 +78,6 @@ theorem arbitrary_replacement (M : Matrix Cell Cell ℂ) :
     simp [eq_comm]
   rw [mul_assoc, inv, mul_one]
 
-theorem Gate.siteOp_replacement (i : Wire) (M : Matrix Cell Cell ℂ) :
-    (Gate.fault i (M * checkCX)).siteOp i = M := by
-  simpa only [Gate.siteOp, Function.update_self] using arbitrary_replacement M
-
 /-- Embed the local fault matrix linearly before expanding its sixteen matrix entries. -/
 noncomputable def column (i : Wire) : Matrix Cell Cell ℂ →ₗ[ℂ] EndPair where
   toFun F := (reindex (piKron (Function.update (fun _ : Wire => 1) i F))).mulVecLin

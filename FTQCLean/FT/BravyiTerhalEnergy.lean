@@ -164,40 +164,12 @@ theorem exists_logical_on_slab (hD : 1 ≤ D) (G : Set (Pauli (Fin D → Fin L))
   have hloc : LocalCode.IsLocal gridDist r S := ⟨G, hG, hdiam⟩
   -- the even and the odd slabs
   set F : ℕ → ℕ → Finset (Fin D → Fin L) := fun o j => slab hD L ((2 * j + o) * r) r
-  have hsep : ∀ (o : ℕ), o ≤ 1 → ∀ j ∈ Finset.range L, ∀ j' ∈ Finset.range L, j ≠ j' →
-      IsSeparated gridDist r (F o j) (F o j') := by
-    intro o ho j _ j' _ hjj p hp q hq
-    rw [mem_slab] at hp hq
-    refine le_gridDist_of_coord ⟨0, hD⟩ ?_
-    unfold ad
-    rcases Nat.lt_or_gt_of_ne hjj with h | h
-    · have := Nat.mul_le_mul_right r (show 2 * j + o + 2 ≤ 2 * j' + o by omega)
-      rw [add_mul] at this
-      omega
-    · have := Nat.mul_le_mul_right r (show 2 * j' + o + 2 ≤ 2 * j + o by omega)
-      rw [add_mul] at this
-      omega
-  have hcover : ∀ p : Fin D → Fin L,
-      p ∈ (Finset.range L).biUnion (F 0) ∨ p ∈ (Finset.range L).biUnion (F 1) := by
-    intro p
-    set x := (p ⟨0, hD⟩).val
-    have e1 := Nat.lt_div_mul_add (a := x) (by omega : 0 < r)
-    have e2 := Nat.div_mul_le_self x r
-    have hxL : x / r < L := lt_of_le_of_lt (Nat.div_le_self _ _) (p ⟨0, hD⟩).isLt
-    obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' (x / r)
-    · left
-      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
-      rw [add_zero, ← hm]
-      omega
-    · right
-      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
-      rw [← hm]
-      omega
   -- one of the two unions is not correctable
   obtain ⟨o, ho, hnot⟩ : ∃ o, o ≤ 1 ∧ ¬ S.CorrectsErasure ((Finset.range L).biUnion (F o)) := by
     by_contra h
     push Not at h
-    have := BPT.numLogical_eq_zero_of_correctsErasure_union (h 0 (by omega)) (h 1 le_rfl) hcover
+    have := BPT.numLogical_eq_zero_of_correctsErasure_union (h 0 (by omega)) (h 1 le_rfl)
+      (mem_slab_cover hD hr)
     omega
   rw [StabCode.correctsErasure_iff_symp] at hnot
   obtain ⟨v, hv, hvS⟩ := not_le_iff_exists_mem_notMem.mp hnot
@@ -230,7 +202,7 @@ theorem exists_logical_on_slab (hD : 1 ≤ D) (G : Set (Pauli (Fin D → Fin L))
           obtain ⟨hpA, hpj⟩ := Finset.mem_sdiff.mp hp
           obtain ⟨j', hj', hpj'⟩ := Finset.mem_biUnion.mp hpA
           have hjj : j ≠ j' := fun h => hpj (h ▸ hpj')
-          have := hsep o ho j hj j' hj' hjj q hqj p hpj'
+          have := isSeparated_slab hD r o hjj q hqj p hpj'
           have := hdiam g hg q hqg p hpg
           omega
       have hsplit := restrict_add_restrict_compl (F o j) v
@@ -248,7 +220,7 @@ theorem exists_logical_on_slab (hD : 1 ≤ D) (G : Set (Pauli (Fin D → Fin L))
     have huniq : ∀ i : Fin D → Fin L, ∀ j ∈ Finset.range L, i ∈ F o j →
         ∀ j' ∈ Finset.range L, j' ≠ j → i ∉ F o j' := by
       intro i j hj hij j' hj' hjj hij'
-      have := hsep o ho j hj j' hj' hjj.symm i hij i hij'
+      have := isSeparated_slab hD r o hjj.symm i hij i hij'
       rw [gridDist_self] at this
       omega
     cases x with

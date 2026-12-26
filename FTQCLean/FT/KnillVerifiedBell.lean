@@ -356,8 +356,6 @@ def Only (u₀ : VUnit M) : Prop := ∀ u, φ.Faulty u → u = u₀
 
 variable {φ}
 
-theorem eq_zero_of_not_faulty {v : Symp (M × A) F2} (h : ¬ v ≠ 0) : v = 0 := not_not.1 h
-
 theorem onBlocks_of_only {u₀ : VUnit M} {j : M} {v : Symp (M × A) F2} (k : Fin 5)
     (hu : ∀ j', u₀ = .inr (k, j') → j' = j)
     (hv : ∀ j', blockOf v j' ≠ 0 → (.inr (k, j') : VUnit M) = u₀) : OnBlocks {j} v :=
@@ -670,9 +668,6 @@ def qcnot (q q' : ι) (v : Symp ι F2) : Symp ι F2 :=
 def pcnot (j j' : Fin 3) (v : Symp (Fin 3 × Fin 2) F2) : Symp (Fin 3 × Fin 2) F2 :=
   qcnot (j, 1) (j', 1) (qcnot (j, 0) (j', 0) v)
 
-/-- **The transversal Hadamard** on Pauli frames: `X` and `Z` parts exchanged. -/
-def hAll (v : Symp ι F2) : Symp ι F2 := Symp.mk (Symp.z v) (Symp.x v)
-
 /-- **An encoder of `|0̄0̄⟩` of `C6` from level-`m` operations**: the pair `0` in `|++⟩`, the
 pairs `1`, `2` in `|00⟩`; transversal `CNOT`s from the pair `0` to the pairs `1` and `2`; then
 the logical linear maps `x ↦ (x₁, x₀ + x₁)` on the pair `1` and `x ↦ (x₀ + x₁, x₀)` on the pair
@@ -733,7 +728,7 @@ theorem c6Enc0_correct (x₀ z₁ z₂ : Fin 2 → F2) : c6Top.Triv0 (c6Enc0 (c6
 /-- **The encoder of `|+̄+̄⟩` of `C6`**: the encoder of `|0̄0̄⟩` followed by the transversal
 Hadamard maps the stabilizer of its input into the frames trivial on `|+̄+̄⟩`. -/
 theorem c6EncP_correct (x₀ z₁ z₂ : Fin 2 → F2) :
-    c6Top.TrivP (hAll (c6Enc0 (c6In x₀ z₁ z₂))) := by
+    c6Top.TrivP (hswap (c6Enc0 (c6In x₀ z₁ z₂))) := by
   rw [c6Top_trivP_iff]
   revert x₀ z₁ z₂
   decide
@@ -758,7 +753,7 @@ theorem c4Top_mem_N_iff (v : Symp (Fin 4 × PUnit) F2) :
 frames trivial on `|0̄0̄⟩`, and with the transversal Hadamard into the frames trivial on
 `|+̄+̄⟩`. -/
 theorem c4Enc_correct (x₀ : F2) (z : Fin 4 → F2) :
-    c4Top.Triv0 (c4Enc0 (c4In x₀ z)) ∧ c4Top.TrivP (hAll (c4Enc0 (c4In x₀ z))) := by
+    c4Top.Triv0 (c4Enc0 (c4In x₀ z)) ∧ c4Top.TrivP (hswap (c4Enc0 (c4In x₀ z))) := by
   refine ⟨⟨(c4Top_mem_N_iff _).2 ?_, (px_eq_zero_iff _).2 ?_⟩,
     ⟨(c4Top_mem_N_iff _).2 ?_, (pz_eq_zero_iff _).2 ?_⟩⟩ <;>
   · revert x₀ z

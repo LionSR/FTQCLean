@@ -36,16 +36,6 @@ def Raw.flag (r : Raw) := flags (select r.2.1) r.2.2
 noncomputable def raw {n} (h : Resident.History n) (r : Raw) (ec : Resident.Readings) :
     Resident.Record h := ⟨(recordEquiv h.factory).symm (r.1,r.2.1),r.2.2,ec⟩
 
-theorem raw_report {n} (h : Resident.History n) (r : Raw) (t : Resident.Readings) :
-    (raw h r t).report = r.flag := by
-  have eq := congrArg Prod.snd ((recordEquiv h.factory).apply_symm_apply (r.1,r.2.1))
-  change (reports _ ((raw h r t).lower false),reports _ ((raw h r t).lower true)) = r.2.1 at eq
-  have same : (fun b => reports _ ((raw h r t).lower b)) = select r.2.1 := by
-    rw [← eq]
-    funext b
-    cases b <;> rfl
-  exact congrArg (fun s => flags s r.2.2) same
-
 def survivor (x : OldPair) : Words := fun j i => (x.1 j i).1
 def resetInput (s : OldPair) (y : Words) : OldPair := (fun j i => (y j i,(s.1 j i).2),s.2)
 
@@ -136,55 +126,6 @@ theorem transfer (h : History) (a : Axis) (s : OldPair) (d : OldPair → ℂ) (r
     · rw [run,coefficient,ite_eq_left ok,ite_eq_left ok,zero_smul]
     · rw [run,coefficient,ite_eq_right ok,ite_eq_right ok,Record.port]
       split <;> exact consume_eq _ _ _ _ _
-
-private theorem weight_flags {n} (h : Resident.History n) (r : Raw) (t : Resident.Readings)
-    (d : OldPair → ℂ) (nz : Resident.factoryWeight (raw h r t) d ≠ 0) :
-    r.flag = historyFlags h.factory := by
-  rw [← raw_report h r t]
-  apply actual_flags
-  unfold Resident.factoryWeight at nz
-  rw [mul_assoc] at nz
-  exact right_ne_zero_of_mul nz
-
-private theorem first_flags (h : History) (a : Axis) (r : Raw) (d : OldPair → ℂ)
-    (nz : firstKet h a r d ≠ 0) : r.flag = historyFlags h.first := by
-  let t : Resident.Readings := 0
-  apply weight_flags (primary h) r t d
-  intro wrong
-  apply nz
-  apply (native_factory h.first ((recordEquiv h.first).symm (r.1,r.2.1))
-    (Resident.gates (primary h) a).encoder a (Resident.gates (primary h) a).check
-    (Resident.gates (primary h) a).finish r.2.2 d).trans
-  change Resident.factoryWeight (raw (primary h) r t) d • _ = _
-  rw [wrong,zero_smul]
-
-theorem live_port (h : History) (a : Axis) (s : OldPair) (d : OldPair → ℂ) (r : Record)
-    (live : run h a s d r ≠ 0) : r.port = selected h := by
-  have nz : coefficient h a s d r ≠ 0 := by
-    intro eq
-    exact live (by rw [transfer,eq,zero_smul])
-  cases r with
-  | held r t =>
-    by_cases ok : r.flag.ok = true
-    · rw [coefficient,ite_eq_left ok] at nz
-      have fl := weight_flags (primary h) r t d (left_ne_zero_of_mul nz)
-      have yes : (historyFlags h.first).ok = true := fl ▸ ok
-      simp [selected,decision,yes,Record.port]
-    · simp [coefficient,ok] at nz
-  | retried r b t =>
-    by_cases ok : r.flag.ok = true
-    · simp [coefficient,ok] at nz
-    · rw [coefficient,ite_eq_right ok] at nz
-      have wt : Resident.factoryWeight (raw (backup h) b t) (reload s (firstKet h a r d)) ≠ 0 :=
-        left_ne_zero_of_mul nz
-      have nb : firstKet h a r d ≠ 0 := by
-        intro eq
-        apply wt
-        simp [Resident.factoryWeight,reload,eq]
-      have fl := first_flags h a r d nb
-      have second : b.flag = historyFlags h.second := weight_flags (backup h) b t _ wt
-      rw [fl] at ok
-      simp [selected,decision,ok,Record.port,second]
 
 noncomputable def sumRaw (f : Raw → ℝ) := ∑ x : OldPair, ∑ b : LowerRecords, ∑ m : Words, f (x,b,m)
 

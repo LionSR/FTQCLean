@@ -58,7 +58,7 @@ theorem exists_dual_eq_single_on [DecidableEq ι] {C : LinearCode K ι} {R : Fin
   have hA : C.dual.dual ⊓ supp (R : Set ι) ≤ ⊥ := by rw [dual_dual, hR]
   have hv : -(Pi.single i₀ 1 : ι → K) ∈ (⊥ : LinearCode K ι).dual := by
     rw [dual_bot]; exact Submodule.mem_top
-  obtain ⟨u, hu, hvu⟩ := exists_clean hH hA hv
+  obtain ⟨u, hu, hvu⟩ := exists_clean hA hv
   refine ⟨u, hu, fun i hi => ?_⟩
   have := hvu i (by simpa using hi)
   simp only [Pi.add_apply, Pi.neg_apply] at this

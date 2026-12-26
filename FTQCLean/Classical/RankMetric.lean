@@ -60,10 +60,6 @@ theorem rankWeight_add_le [FiniteDimensional K L] (x y : ι → L) :
   rintro _ ⟨i, rfl⟩
   exact Submodule.add_mem_sup (Submodule.subset_span ⟨i, rfl⟩) (Submodule.subset_span ⟨i, rfl⟩)
 
-theorem rankWeight_le_finrank [FiniteDimensional K L] (x : ι → L) :
-    rankWeight K x ≤ finrank K L :=
-  Submodule.finrank_le _
-
 variable [Fintype ι]
 
 /-- The rank weight is at most the Hamming weight. -/

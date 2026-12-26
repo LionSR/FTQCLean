@@ -45,7 +45,7 @@ theorem hammingNorm_eq_sum_sgn (v : ι → ZMod 2) :
   classical
   simp only [hammingNorm, card_filter, Nat.cast_sum]
   refine sum_congr rfl fun i _ => ?_
-  rcases zmod2_cases (v i) with h | h <;> rw [h] <;> norm_num
+  rcases F2.eq_zero_or_eq_one (v i) with h | h <;> rw [h] <;> norm_num
 
 omit [Fintype ι] in
 /-- `(u G)_i = u · (column i of G)`. -/
@@ -79,23 +79,12 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
       rw [sum_congr rfl fun u _ => h1 u, ← sum_div, sum_sub_distrib, sum_sgn_univ, sum_sgn_univ]
       simp only [hy, ↓reduceIte]
       have hiff : y + G.col i = 0 ↔ G.col i = y := by
-        constructor
-        · intro h
-          have := congrArg (· + y) h
-          rw [add_comm y, add_assoc, ZModModule.add_self, add_zero, zero_add] at this
-          exact this
-        · intro h
-          rw [h, ZModModule.add_self]
-      by_cases hc : G.col i = y
-      · simp only [hiff.2 hc, ↓reduceIte]
-        simp only [hc, ↓reduceIte]
-        have : (2 : ℂ) ^ Fintype.card κ = 2 * 2 ^ (Fintype.card κ - 1) := by
-          rw [← pow_succ', Nat.sub_add_cancel hk]
-        rw [this]
+        rw [add_eq_zero_iff_neg_eq, ZModModule.neg_eq_self, eq_comm]
+      simp only [hiff]
+      split_ifs
+      · rw [← Nat.sub_add_cancel hk, pow_succ', Nat.add_sub_cancel]
         ring
-      · have : ¬ y + G.col i = 0 := fun h => hc (hiff.1 h)
-        simp only [this, hc, ↓reduceIte]
-        ring
+      · ring
     rw [sum_congr rfl fun i _ => hterm i, ← mul_sum, sum_boole]
     ring
   -- the same sum from the hypothesis
@@ -103,10 +92,7 @@ theorem two_pow_mul_card_col_eq (G : Matrix κ ι (ZMod 2)) {w : ℕ}
     have : ∀ u : κ → ZMod 2, sgn (u ⬝ᵥ y) * (hammingNorm (u ᵥ* G) : ℂ) =
         sgn (u ⬝ᵥ y) * w - if u = 0 then (w : ℂ) else 0 := by
       intro u
-      by_cases hu : u = 0
-      · subst hu
-        simp
-      · simp only [hw u hu, hu, ↓reduceIte, sub_zero]
+      by_cases hu : u = 0 <;> simp [hu, hw]
     rw [sum_congr rfl fun u _ => this u, sum_sub_distrib, ← sum_mul,
       sum_ite_eq' univ (0 : κ → ZMod 2)]
     simp only [mem_univ, ↓reduceIte]

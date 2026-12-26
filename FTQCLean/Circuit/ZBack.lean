@@ -80,10 +80,6 @@ theorem ctrlVal_eq_zero_of_forall {instr : CircuitInstr ι} {j : ι}
     · simp [hc]
   · rfl
 
-theorem ctrlVal_cnot_self {j t : ι} (h : j ≠ t) (v : ι → F2) :
-    (CircuitInstr.gate (.CNOT j t h)).ctrlVal j v = v t := by
-  simp [ctrlVal]
-
 /-- Pulling `Z^v` back through a `Z`-instruction gives `Z^(zInstr v)`, up to a phase. -/
 theorem toSymp_toPauliAut_inv_ofZ [Fintype ι] {instr : CircuitInstr ι} (hinstr : instr.IsZInstr)
     (v : ι → F2) :
@@ -134,10 +130,6 @@ def zSeg (l : FlatCircuit ι) (v : ι → F2) : ι → F2 :=
 
 @[simp] theorem zSeg_cons (instr : CircuitInstr ι) (l : FlatCircuit ι) (v : ι → F2) :
     zSeg (instr :: l) v = instr.zInstr (zSeg l v) := rfl
-
-theorem zSeg_append (l₁ l₂ : FlatCircuit ι) (v : ι → F2) :
-    zSeg (l₁ ++ l₂) v = zSeg l₁ (zSeg l₂ v) := by
-  simp [zSeg, List.foldr_append]
 
 /-- **`Z`-type back-propagation through a `CNOT` circuit**: `(cliffordAut l)⁻¹ (Z^v)` has the
 symplectic vector of `Z^(zSeg l v)`. -/

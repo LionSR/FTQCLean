@@ -216,17 +216,8 @@ def tetracode : LinearCode (ZMod 3) (Fin 4) :=
 
 theorem tetracode_isSelfDual : tetracode.IsSelfDual := by
   refine isSelfDual_of_le_dual ?_ ?_
-  · rw [tetracode, Submodule.span_le]
-    have hdual : ∀ v ∈ ({![1, 1, 1, 0], ![0, 1, 2, 1]} : Set (Fin 4 → ZMod 3)),
-        ∀ w ∈ ({![1, 1, 1, 0], ![0, 1, 2, 1]} : Set (Fin 4 → ZMod 3)), w ⬝ᵥ v = 0 := by
-      intro v hv w hw
-      rcases hv with rfl | rfl <;> rcases hw with rfl | rfl <;> decide
-    intro v hv
-    rw [SetLike.mem_coe, mem_dual]
-    intro x hx
-    refine Submodule.span_induction (p := fun x _ => x ⬝ᵥ v = 0) (fun w hw => hdual v hv w hw)
-      (by simp) (fun a b _ _ ha hb => by rw [add_dotProduct, ha, hb, add_zero])
-      (fun a b _ hb => by rw [smul_dotProduct, hb, smul_zero]) hx
+  · refine span_le_dual_iff.2 fun v hv w hw => ?_
+    rcases hv with rfl | rfl <;> rcases hw with rfl | rfl <;> decide
   · have hli : LinearIndependent (ZMod 3)
         (![![1, 1, 1, 0], ![0, 1, 2, 1]] : Fin 2 → Fin 4 → ZMod 3) := by
       rw [LinearIndependent.pair_iff]

@@ -181,65 +181,10 @@ theorem sum_exRec_promote_le (o : Bool) (D : CSSTower.Circuit Out) (g : D.L → 
     {r : LocKind → ℝ} (hr : 0 ≤ r) :
     ∑ x ∈ (wir D.nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false),
       r (promoteKind (ftHad D.prog g x) ((ft o D).kindAt x)) ≤ weightedRate r := by
-  classical
-  set W := wir D.nodup
-  set K : Finset (Lnk D.prog) := univ.filter fun k => W.cons k = j ∨ W.prod k = j with hK
-  set U₁ : Finset (Site D.prog) := (K ×ˢ (univ : Finset (Bool × HLoc))).map
-    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h => by
-      obtain ⟨h1, h2⟩ := DagExRec.Site.ec_injective2 h
-      exact Prod.ext h1 h2⟩
-  set U₂ : Finset (Site D.prog) := (univ : Finset HLoc).map
-    ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j,
-      DagExRec.Site.gad_injective j⟩
-  set f : Site D.prog → ℝ := fun x => r (promoteKind (ftHad D.prog g x) ((ft o D).kindAt x))
-  have hf : ∀ x, 0 ≤ f x := fun x => hr _
-  have hsub : W.exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false) ⊆ U₁ ∪ U₂ := by
-    rintro (⟨k, a⟩ | ⟨j', a⟩) hx <;> rw [DagExRec.Wiring.mem_exRec] at hx
-    · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
-        DagExRec.Wiring.inExRec_ec] at hx
-      exact mem_union_left _ (mem_map.mpr ⟨(k, a), mem_product.mpr ⟨mem_filter.mpr
-        ⟨mem_univ _, hx.imp_right And.left⟩, mem_univ _⟩, rfl⟩)
-    · rw [show (Sum.inr ⟨j', a⟩ : Site D.prog) = DagExRec.Site.gad j' a from rfl,
-        DagExRec.Wiring.inExRec_gad] at hx
-      subst hx
-      exact mem_union_right _ (mem_map.mpr ⟨a, mem_univ _, rfl⟩)
-  have hU₁ : ∑ x ∈ U₁, f x = #K * (2 * (21 * r .prep + 48 * r .gate + 21 * r .meas)) := by
-    rw [sum_map, sum_product]
-    have hin : ∀ k : Lnk D.prog, ∑ a : Bool × HLoc, f (DagExRec.Site.ec k a) =
-        2 * (21 * r .prep + 48 * r .gate + 21 * r .meas) := by
-      intro k
-      change ∑ a : Bool × HLoc, r (promoteKind (ftHad D.prog g (Sum.inl (k, a)))
-        ((ft o D).kindAt (Sum.inl (k, a)))) = _
-      simp_rw [ftHad_ec, promoteKind_false, kindAt_ft_ec]
-      rw [Fintype.sum_prod_type, Fintype.sum_bool, sum_hKind]
-      ring
-    calc _ = ∑ _k ∈ K, 2 * (21 * r .prep + 48 * r .gate + 21 * r .meas) :=
-          sum_congr rfl fun k _ => hin k
-      _ = _ := by rw [sum_const, nsmul_eq_mul]
-  have hU₂ : ∑ x ∈ U₂, f x ≤ 21 * r .prep + 48 * r .gate + 90 * r .wait + 21 * r .meas := by
-    rw [sum_map]
-    simp only [Function.Embedding.coeFn_mk, f]
-    change ∑ h : HLoc, r (promoteKind (ftHad D.prog g (Sum.inr ⟨j, h⟩))
-      ((ft o D).kindAt (Sum.inr ⟨j, h⟩))) ≤ _
-    simp_rw [ftHad_gad, kindAt_ft_gad]
-    exact sum_gad_promote_le hr _ _ fun h => kindAt_of_isHAt D g h
-  have hdeg : #K ≤ 4 := BitTower.deg_wiring_le (nodup_skel' D.nodup) j
-  have hdeg' : (#K : ℝ) ≤ 4 := by exact_mod_cast hdeg
-  have h0 : 0 ≤ 21 * r .prep + 48 * r .gate + 21 * r .meas := by
-    have h1 : 0 ≤ r .prep := hr .prep
-    have h2 : 0 ≤ r .gate := hr .gate
-    have h4 : 0 ≤ r .meas := hr .meas
-    positivity
-  calc ∑ x ∈ W.exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j (fun _ => false), f x
-      ≤ ∑ x ∈ U₁ ∪ U₂, f x := sum_le_sum_of_subset_of_nonneg hsub fun x _ _ => hf x
-    _ ≤ ∑ x ∈ U₁, f x + ∑ x ∈ U₂, f x := by
-        rw [← sum_union_inter]
-        exact le_add_of_nonneg_right (sum_nonneg fun x _ => hf x)
-    _ ≤ 4 * (2 * (21 * r .prep + 48 * r .gate + 21 * r .meas)) +
-        (21 * r .prep + 48 * r .gate + 90 * r .wait + 21 * r .meas) := by
-        rw [hU₁]
-        exact add_le_add (mul_le_mul_of_nonneg_right hdeg' (by positivity)) hU₂
-    _ = weightedRate r := by unfold weightedRate; ring
+  refine sum_exRec_le D j hr (fun x => hr _)
+    (fun k a => by rw [ftHad_ec, promoteKind_false, kindAt_ft_ec]) ?_
+  simp_rw [ftHad_gad, kindAt_ft_gad]
+  exact sum_gad_promote_le hr _ _ fun h => kindAt_of_isHAt D g h
 
 /-- The rate after reduction of a location of `D`, for a level reduction whose malignant sets are
 the pairs of the exRec of `D` and with flagged gates in `FT(D)`, is at most

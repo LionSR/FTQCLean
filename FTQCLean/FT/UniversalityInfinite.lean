@@ -435,10 +435,10 @@ theorem cliffordMaximal (ι : Type*) [Fintype ι] [DecidableEq ι] : CliffordMax
   have hroot : ∀ W ∈ G, ∃ μ : ℂ, ∃ V ∈ G₀, μ ≠ 0 ∧
       (V : Matrix (ι → F2) (ι → F2) ℂ) = μ⁻¹ • (W : Matrix (ι → F2) (ι → F2) ℂ) := by
     intro W hW
-    obtain ⟨μ, hμ, hsu⟩ := exists_phase_mem_specialUnitaryGroup W
+    obtain ⟨μ, hμ, hsu⟩ := Matrix.exists_phase_mem_specialUnitaryGroup W
     have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
     obtain ⟨hu, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.1 hsu
-    have hph : (⟨μ⁻¹ • 1, Universality.smul_mem_unitaryGroup (by rw [norm_inv, hμ, inv_one])
+    have hph : (⟨μ⁻¹ • 1, Matrix.smul_mem_unitaryGroup (by rw [norm_inv, hμ, inv_one])
         (Matrix.unitaryGroup _ ℂ).one_mem⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ G :=
       hCG (Universality.phase_mem_clifford rfl)
     refine ⟨μ, ⟨_, hu⟩, hmem.mpr ⟨?_, hdet⟩, hμ0, rfl⟩

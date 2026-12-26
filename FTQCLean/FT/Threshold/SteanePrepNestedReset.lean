@@ -82,10 +82,4 @@ def outerPair (k : Fin 9) : Wire × Wire := encoderGates[k.val]'(by simp [encode
 abbrev OuterSite := (Fin 9 × Wire) ⊕
   (Σ k : Fin 9, {j : Wire // j ≠ (outerPair k).1 ∧ j ≠ (outerPair k).2} × Wire)
 
-theorem resource_count : Fintype.card (Wire × Site) = 1736 ∧
-    Fintype.card OuterSite = 378 ∧ 20 + encoderGates.length = 29 := by
-  refine ⟨?_,by decide +kernel,rfl⟩
-  rw [Fintype.card_prod,site_count]
-  decide
-
 end Steane713.Ancilla.Preparation.Nested

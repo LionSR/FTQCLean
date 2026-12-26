@@ -82,11 +82,6 @@ theorem mul_mem_checkSpan_of_isSupportedOn {A : Matrix (∀ i, X i) (∀ i, X i)
     (hA : A.IsSupportedOn S) : A * M ∈ checkSpan M S :=
   Submodule.subset_span ⟨A, hA, Or.inr rfl⟩
 
-theorem self_mem_checkSpan : M ∈ checkSpan M S := by
-  classical
-  have h := mul_mem_checkSpan_of_isSupportedOn (M := M) (Matrix.isSupportedOn_one S)
-  rwa [Matrix.one_mul] at h
-
 /-- The check span is closed under left multiplication by operators on `S`. -/
 theorem isSupportedOn_mul_mem {A W : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hA : A.IsSupportedOn S)
     (hW : W ∈ checkSpan M S) : A * W ∈ checkSpan M S := by

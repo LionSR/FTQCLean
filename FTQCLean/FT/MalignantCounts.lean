@@ -521,12 +521,8 @@ def injection : Inv := transv 4 + transv 3 + transv 1 + transv 0
 /-- The `π/8` gate exRec: the checked magic state, its injection and two EC gadgets. -/
 def piEightExRec : Inv := magicPrepCheck + injection + 2 • ecGadget
 
-theorem ancillaPrep_eq : ancillaPrep = inv 6 11 14 7 25 0 := by decide
-
 /-- **Eq. (14.34)**: one attempt at the post-selected ancilla has `63` locations. -/
 theorem ancillaPrep_total : total ancillaPrep = 63 := by decide
-
-theorem ecGadget_eq : ecGadget = inv 28 34 28 28 64 0 := by decide
 
 /-- The EC gadget has `182` locations (p. 261). -/
 theorem ecGadget_total : total ecGadget = 182 := by decide
@@ -540,29 +536,17 @@ theorem cliffordExRec_eq : cliffordExRec = inv 63 68 56 56 128 0 := by decide
 
 theorem cliffordExRec_total : total cliffordExRec = 371 := by decide
 
-theorem waitExRec_eq : waitExRec = inv 56 75 56 56 128 0 := by decide
-
 theorem waitExRec_total : total waitExRec = 371 := by decide
-
-theorem measExRec_eq : measExRec = inv 28 34 28 35 64 0 := by decide
 
 theorem measExRec_total : total measExRec = 189 := by decide
 
-theorem prepExRec_eq : prepExRec = inv 34 45 42 35 89 0 := by decide
-
 theorem prepExRec_total : total prepExRec = 245 := by decide
 
-theorem cnotExRec_eq : cnotExRec = inv 112 136 112 112 263 0 := by decide
-
 theorem cnotExRec_total : total cnotExRec = 735 := by decide
-
-theorem magicPrepCheck_eq : magicPrepCheck = inv 47 49 43 36 90 15 := by decide
 
 /-- **Erratum (p. 265).** The `R_{π/8}|+⟩` preparation and checking has `280` locations; the book
 states "a total of 282 locations". -/
 theorem magicPrepCheck_total : total magicPrepCheck = 280 := by decide
-
-theorem piEightExRec_eq : piEightExRec = inv 110 124 99 99 225 15 := by decide
 
 /-- The `π/8` exRec has `672` locations, consistent with `280` (not `282`) for the checked magic
 state. -/

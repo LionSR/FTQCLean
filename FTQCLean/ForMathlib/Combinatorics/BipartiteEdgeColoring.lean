@@ -97,71 +97,56 @@ theorem exists_proper_of_regular [Finite L] [Finite R] (left : E → L) (right :
   induction S with
   | zero =>
     intro Es hl _
-    have hE : ∀ e ∈ Es, False := by
-      intro e he
-      have h1 : 0 < #(Es.filter (left · = left e)) := card_pos.2 ⟨e, mem_filter.2 ⟨he, rfl⟩⟩
-      rw [hl] at h1
-      exact lt_irrefl 0 h1
+    have hE : ∀ e ∈ Es, False := fun e he =>
+      filter_eq_empty_iff.1 (card_eq_zero.1 (hl (left e))) he rfl
     exact ⟨fun _ => 0, fun e he => (hE e he).elim, fun e he => (hE e he).elim⟩
   | succ S ih =>
     intro Es hl hr
     obtain ⟨f, hf, hfN⟩ := (all_card_le_biUnion_card_iff_exists_injective _).1
       (hall_of_regular left right Es (Nat.succ_pos S) hl hr)
-    have hm : ∀ l, ∃ e ∈ Es, left e = l ∧ right e = f l := by
-      intro l
-      obtain ⟨e, he, hre⟩ := mem_image.1 (hfN l)
-      exact ⟨e, (mem_filter.1 he).1, (mem_filter.1 he).2, hre⟩
+    have hm : ∀ l, ∃ e ∈ Es, left e = l ∧ right e = f l := fun l => by
+      simpa [and_assoc] using hfN l
     choose m hmE hml hmr using hm
-    have hcard : Fintype.card L = Fintype.card R :=
+    have hfb : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).2 ⟨hf,
       Nat.eq_of_mul_eq_mul_left (Nat.succ_pos S)
-        ((card_eq_mul_card left Es hl).symm.trans (card_eq_mul_card right Es hr))
-    have hfb : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).2 ⟨hf, hcard⟩
+        ((card_eq_mul_card left Es hl).symm.trans (card_eq_mul_card right Es hr))⟩
+    -- `M` is a perfect matching: every vertex has exactly one edge in it
     set M : Finset E := univ.image m with hM
-    set Es' : Finset E := Es.filter fun e => e ∉ M with hEs'
-    have hmM : ∀ l, m l ∈ M := fun l => mem_image.2 ⟨l, mem_univ _, rfl⟩
-    have hMl : ∀ e ∈ M, e = m (left e) := by
-      intro e he
-      obtain ⟨c, -, rfl⟩ := mem_image.1 he
-      rw [hml]
-    have hMr : ∀ e ∈ M, ∀ c, right e = f c → e = m c := by
-      intro e he c h
-      obtain ⟨c', -, rfl⟩ := mem_image.1 he
-      rw [hmr] at h
-      rw [hf h]
-    -- each vertex loses exactly one edge, so the remaining multigraph is `S`-regular
-    have hdeg : ∀ (p : E → Prop) [DecidablePred p] (e : E), #(Es.filter p) = S + 1 → e ∈ Es →
-        e ∈ M → p e → (∀ e' ∈ M, p e' → e' = e) → #(Es'.filter p) = S := by
-      intro p _ e hS heE heM hpe huniq
-      have heq : Es'.filter p = (Es.filter p).erase e := by
-        ext e'
-        simp only [mem_filter, mem_erase, hEs']
-        exact ⟨fun h => ⟨fun h' => h.1.2 (h' ▸ heM), h.1.1, h.2⟩,
-          fun h => ⟨⟨h.2.1, fun h' => h.1 (huniq e' h' h.2.2)⟩, h.2.2⟩⟩
-      rw [heq, card_erase_of_mem (mem_filter.2 ⟨heE, hpe⟩), hS, Nat.add_sub_cancel]
-    have hl' : ∀ l, #(Es'.filter (left · = l)) = S := fun l =>
-      hdeg _ (m l) (hl l) (hmE l) (hmM l) (hml l) fun e he h => h ▸ hMl e he
-    have hr' : ∀ r, #(Es'.filter (right · = r)) = S := by
-      intro r
-      obtain ⟨c, rfl⟩ := hfb.2 r
-      exact hdeg _ (m c) (hr _) (hmE c) (hmM c) (hmr c) fun e he h => hMr e he c h
-    obtain ⟨col', hlt, hprop⟩ := ih Es' hl' hr'
+    have hMl : ∀ l, #(M.filter (left · = l)) = 1 := fun l => card_eq_one.2 ⟨m l, by
+      ext e
+      simp only [hM, mem_filter, mem_image, mem_univ, true_and, mem_singleton]
+      exact ⟨by rintro ⟨⟨c, rfl⟩, h⟩; rw [← h, hml], by rintro rfl; exact ⟨⟨l, rfl⟩, hml l⟩⟩⟩
+    have hMr : ∀ r, #(M.filter (right · = r)) = 1 := fun r => by
+      obtain ⟨l, rfl⟩ := hfb.2 r
+      refine card_eq_one.2 ⟨m l, ?_⟩
+      ext e
+      simp only [hM, mem_filter, mem_image, mem_univ, true_and, mem_singleton]
+      exact ⟨by rintro ⟨⟨c, rfl⟩, h⟩; rw [hf ((hmr c).symm.trans h)],
+        by rintro rfl; exact ⟨⟨l, rfl⟩, hmr l⟩⟩
+    -- so the other edges form an `S`-regular multigraph, and `M` gets the colour `S`
+    have hdeg : ∀ (p : E → Prop) [DecidablePred p], #(Es.filter p) = S + 1 → #(M.filter p) = 1 →
+        #((Es \ M).filter p) = S := fun p _ h h' => by
+      have hME : M ⊆ Es := image_subset_iff.2 fun l _ => hmE l
+      rw [show (Es \ M).filter p = Es.filter p \ M.filter p by ext; simp; tauto,
+        card_sdiff_of_subset (filter_subset_filter p hME), h, h', Nat.add_sub_cancel]
+    obtain ⟨col', hlt, hprop⟩ := ih (Es \ M) (fun l => hdeg _ (hl l) (hMl l))
+      fun r => hdeg _ (hr r) (hMr r)
+    have hlt' : ∀ e ∈ Es, e ∉ M → col' e < S := fun e he h => hlt e (mem_sdiff.2 ⟨he, h⟩)
     refine ⟨fun e => if e ∈ M then S else col' e, fun e he => ?_, fun e he e' he' hne h => ?_⟩
-    · by_cases heM : e ∈ M
-      · simp [heM]
-      · simp only [heM, ↓reduceIte]
-        exact (hlt e (mem_filter.2 ⟨he, heM⟩)).trans (Nat.lt_succ_self S)
-    · by_cases heM : e ∈ M <;> by_cases heM' : e' ∈ M
-      · exfalso
+    · dsimp only
+      split_ifs with heM
+      exacts [Nat.lt_succ_self S, (hlt' e he heM).trans (Nat.lt_succ_self S)]
+    · dsimp only
+      split_ifs with heM heM' heM'
+      · refine absurd ?_ hne
         rcases h with h | h
-        · exact hne ((hMl e heM).trans (h ▸ (hMl e' heM').symm))
-        · obtain ⟨c, hc⟩ := hfb.2 (right e)
-          exact hne ((hMr e heM c hc.symm).trans (hMr e' heM' c (h ▸ hc.symm)).symm)
-      · simp only [heM, heM', ↓reduceIte]
-        exact (hlt e' (mem_filter.2 ⟨he', heM'⟩)).ne'
-      · simp only [heM, heM', ↓reduceIte]
-        exact (hlt e (mem_filter.2 ⟨he, heM⟩)).ne
-      · simp only [heM, heM', ↓reduceIte]
-        exact hprop e (mem_filter.2 ⟨he, heM⟩) e' (mem_filter.2 ⟨he', heM'⟩) hne h
+        · exact card_le_one.1 (hMl (left e')).le e (mem_filter.2 ⟨heM, h⟩) e'
+            (mem_filter.2 ⟨heM', rfl⟩)
+        · exact card_le_one.1 (hMr (right e')).le e (mem_filter.2 ⟨heM, h⟩) e'
+            (mem_filter.2 ⟨heM', rfl⟩)
+      · exact (hlt' e' he' heM').ne'
+      · exact (hlt' e he heM).ne
+      · exact hprop e (mem_sdiff.2 ⟨he, heM⟩) e' (mem_sdiff.2 ⟨he', heM'⟩) hne h
 
 end Regular
 

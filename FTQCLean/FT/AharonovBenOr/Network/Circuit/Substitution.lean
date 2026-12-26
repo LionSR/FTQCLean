@@ -134,6 +134,66 @@ theorem rename_bank (e : B ≃ A) (L : A → Mat Q X) :
   simp only [move, Equiv.coe_fn_mk, Equiv.symm_apply_apply]
   rfl
 
+/-!
+## Checking a linear map on spanning sets
+-/
+
+variable {I J K : Type}
+
+theorem mul_mem_of_span [Fintype J] {s : Set (Matrix I J ℂ)} {t : Set (Matrix J K ℂ)}
+    {W : Submodule ℂ (Matrix I K ℂ)} (h : ∀ M N, M ∈ s → N ∈ t → M * N ∈ W)
+    {M : Matrix I J ℂ} {N : Matrix J K ℂ} (hm : M ∈ Submodule.span ℂ s)
+    (hn : N ∈ Submodule.span ℂ t) : M * N ∈ W := by
+  refine Submodule.span_induction₂ (p := fun m n _ _ => m * n ∈ W) h
+    ?_ ?_ ?_ ?_ ?_ ?_ hm hn
+  · simp
+  · simp
+  · intro a d e _ _ _ ha hd
+    rw [Matrix.add_mul]
+    exact W.add_mem ha hd
+  · intro a d e _ _ _ hd he
+    rw [Matrix.mul_add]
+    exact W.add_mem hd he
+  · intro c M N _ _ h
+    rw [Matrix.smul_mul]
+    exact W.smul_mem c h
+  · intro c M N _ _ h
+    rw [Matrix.mul_smul]
+    exact W.smul_mem c h
+
+theorem beside_mem_of_span {s : Set (Matrix (Wire B Q) (Wire A X) ℂ)}
+    {t : Set (Matrix (Wire D Q) (Wire C X) ℂ)}
+    {W : Submodule ℂ (Matrix (Wire (side B D) Q) (Wire (side A C) X) ℂ)}
+    (h : ∀ M N, M ∈ s → N ∈ t → beside M N ∈ W) {M : Matrix (Wire B Q) (Wire A X) ℂ}
+    {N : Matrix (Wire D Q) (Wire C X) ℂ} (hm : M ∈ Submodule.span ℂ s)
+    (hn : N ∈ Submodule.span ℂ t) : beside M N ∈ W := by
+  refine Submodule.span_induction₂ (p := fun m n _ _ => beside m n ∈ W) h
+    ?_ ?_ ?_ ?_ ?_ ?_ hm hn
+  · intro x _
+    simp [beside]
+  · intro x _
+    simp [beside]
+  · intro a d e _ _ _ ha hd
+    rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
+    exact W.add_mem ha hd
+  · intro a d e _ _ _ hd he
+    rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
+    exact W.add_mem hd he
+  · intro c M N _ _ h
+    rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
+    exact W.smul_mem c h
+  · intro c M N _ _ h
+    rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
+    exact W.smul_mem c h
+
+theorem rename_mem_of_span {e : D ≃ B} {d : C ≃ A} {s : Set (Matrix (Wire B Q) (Wire A X) ℂ)}
+    {W : Submodule ℂ (Matrix (Wire D Q) (Wire C X) ℂ)} (h : ∀ M ∈ s, rename e d M ∈ W)
+    {M : Matrix (Wire B Q) (Wire A X) ℂ} (hm : M ∈ Submodule.span ℂ s) : rename e d M ∈ W := by
+  refine Submodule.span_induction (p := fun m _ => rename e d m ∈ W) h ?_ ?_ ?_ hm
+  · exact W.zero_mem
+  · exact fun _ _ _ _ hm hn => W.add_mem hm hn
+  · exact fun c _ _ hm => W.smul_mem c hm
+
 end
 
 section
@@ -325,16 +385,10 @@ theorem left_route (e : D ≃ B) (d : C ≃ A) {β : B → Bool}
 theorem Fits.route_mem (u : Fits b U S) (e : D ≃ B) (d : C ≃ A)
     {M : Act X B A} (hm : M ∈ S) :
     rename e d M ∈ b.through (u.input ∘ d) (u.output ∘ e) (route e d U) := by
-  let W := b.through (u.input ∘ d) (u.output ∘ e) (route e d U)
-  refine Submodule.span_induction (p := fun T _ => rename e d T ∈ W) ?_ ?_ ?_ ?_ (u.inside hm)
-  · rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
-    rw [← rename_mul e d d, ← rename_mul e e d, rename_bank, rename_bank]
-    exact b.factor (hl.relabel d) (hr.relabel e) (Network.route_mem e d hg)
-  · exact W.zero_mem
-  · intro M N _ _ hm hn
-    exact W.add_mem hm hn
-  · intro c M _ hm
-    exact W.smul_mem c hm
+  refine rename_mem_of_span ?_ (u.inside hm)
+  rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
+  rw [← rename_mul e d d, ← rename_mul e e d, rename_bank, rename_bank]
+  exact b.factor (hl.relabel d) (hr.relabel e) (Network.route_mem e d hg)
 
 def Fits.reroute (u : Fits b U S) (e : D ≃ B) (d : C ≃ A) :
     Fits b (route e d U) (route e d S) where
@@ -402,28 +456,12 @@ variable {b : Boundary Q X} {U : Space Q B A} {V : Space Q C B}
 theorem Fits.join (v : Fits b V T) (u : Fits b U S)
     {M : Act X C B} {N : Act X B A} (hm : M ∈ T) (hn : N ∈ S) :
     M * N ∈ b.through u.input v.output (serial V U) := by
-  let W := b.through u.input v.output (serial V U)
-  refine Submodule.span_induction₂ (p := fun m n _ _ => m * n ∈ W)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ (v.inside hm) (u.inside hn)
-  · rintro _ _ ⟨D, E, G, hd, he, hg, rfl⟩ ⟨L, R, H, hl, hr, hh, rfl⟩
-    obtain ⟨m, n, hm', hn', hw⟩ := b.splice hd hr
-    have hc := b.factor hl he (serial_mem (v.before hg hm') (u.after hh hn'))
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ (bank D) (bank R), hw]
-    simpa only [Matrix.mul_assoc] using hc
-  · simp
-  · simp
-  · intro a d e _ _ _ ha hd
-    rw [Matrix.add_mul]
-    exact W.add_mem ha hd
-  · intro a d e _ _ _ hd he
-    rw [Matrix.mul_add]
-    exact W.add_mem hd he
-  · intro c M N _ _ h
-    rw [Matrix.smul_mul]
-    exact W.smul_mem c h
-  · intro c M N _ _ h
-    rw [Matrix.mul_smul]
-    exact W.smul_mem c h
+  refine mul_mem_of_span ?_ (v.inside hm) (u.inside hn)
+  rintro _ _ ⟨D, E, G, hd, he, hg, rfl⟩ ⟨L, R, H, hl, hr, hh, rfl⟩
+  obtain ⟨m, n, hm', hn', hw⟩ := b.splice hd hr
+  have hc := b.factor hl he (serial_mem (v.before hg hm') (u.after hh hn'))
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ (bank D) (bank R), hw]
+  simpa only [Matrix.mul_assoc] using hc
 
 def Fits.compose (v : Fits b V T) (u : Fits b U S) : Fits b (serial V U) (serial T S) where
   input := u.input
@@ -493,28 +531,10 @@ theorem Fits.tensor_mem (u : Fits b U S) (v : Fits b V T)
     {M : Act X B A} {N : Act X D C} (hm : M ∈ S) (hn : N ∈ T) :
     beside M N ∈ b.through (Sum.elim u.input v.input) (Sum.elim u.output v.output)
       (parallel U V) := by
-  let W := b.through (Sum.elim u.input v.input) (Sum.elim u.output v.output) (parallel U V)
-  refine Submodule.span_induction₂ (p := fun m n _ _ => beside m n ∈ W)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ (u.inside hm) (v.inside hn)
-  · rintro _ _ ⟨D, E, G, hd, he, hg, rfl⟩ ⟨L, R, H, hl, hr, hh, rfl⟩
-    rw [← beside_mul, ← beside_mul, beside_bank, beside_bank]
-    exact b.factor (hd.side hl) (he.side hr) (parallel_mem hg hh)
-  · intro x _
-    simp [beside]
-  · intro x _
-    simp [beside]
-  · intro a d e _ _ _ ha hd
-    rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
-    exact W.add_mem ha hd
-  · intro a d e _ _ _ hd he
-    rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
-    exact W.add_mem hd he
-  · intro c M N _ _ h
-    rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
-    exact W.smul_mem c h
-  · intro c M N _ _ h
-    rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
-    exact W.smul_mem c h
+  refine beside_mem_of_span ?_ (u.inside hm) (v.inside hn)
+  rintro _ _ ⟨D, E, G, hd, he, hg, rfl⟩ ⟨L, R, H, hl, hr, hh, rfl⟩
+  rw [← beside_mul, ← beside_mul, beside_bank, beside_bank]
+  exact b.factor (hd.side hl) (he.side hr) (parallel_mem hg hh)
 
 def Fits.tensor (u : Fits b U S) (v : Fits b V T) :
     Fits b (parallel U V) (parallel S T) where

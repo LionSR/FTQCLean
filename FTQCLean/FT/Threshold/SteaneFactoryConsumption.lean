@@ -201,14 +201,6 @@ theorem Event.exhausted (e : Event) (a : Axis) {r : Record} (hr : accepts r.used
   cases e <;> simp [Event.coeff, Event.spectator, Event.used, Used.run, idealCheck,
     ideal_records, hs, hu]
 
-theorem Event.first_success_of_nonzero (e : Event) (a : Axis) {r : Record} {d : Ket}
-    (hne : e.consume a r d ≠ 0) :
-    firstAccepted (r.verifier false) (r.verifier true) = some r.port := by
-  apply r.first_success
-  cases h : accepts r.used
-  · exact False.elim (hne (e.exhausted a h d))
-  · rfl
-
 theorem Event.consume_smul (e : Event) (a : Axis) (r : Record) (c : ℂ) (d : Ket) :
     e.consume a r (c • d) = c • e.consume a r d := by
   rw [e.refines, Used.run_smul, smul_comm (e.coeff r) c, ← e.refines]

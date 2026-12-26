@@ -650,22 +650,9 @@ theorem norm_sum_cbad_ne_le (C : BitCircuit Out) {r : ℕ} (hr2 : 2 ≤ r) (hr :
     ‖∑ Φ with cbad t C m Φ ≠ ∅, Wt Φ‖ ≤
       (1 + NonMarkovianLevel.towerRate (cohConst (exRecBound t) r q₀) (r - 1) q₀ m) ^
         Fintype.card C.L - 1 := by
-  have h := NonMarkovianThreshold.norm_sum_nonempty_le
+  have h := NonMarkovianThreshold.norm_sum_fiber_ne_le
     (isLocallyBounded_pushW t C hr2 hr hq₀ hth m Wt q₀ hq₀ le_rfl hW)
-  rw [prod_const, card_univ] at h
-  refine le_trans (le_of_eq ?_) h
-  congr 1
-  unfold pushW
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ (cbad t C m)
-    (fun Φ => if cbad t C m Φ ≠ ∅ then Wt Φ else 0)]
-  refine sum_congr rfl fun Ω _ => ?_
-  by_cases h : Ω.Nonempty
-  · rw [ite_eq_left h]
-    refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
-  · rw [ite_eq_right h]
-    refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
+  rwa [prod_const, card_univ] at h
 
 end BitTower
 
@@ -804,6 +791,14 @@ theorem ofFn_rev {α : Type*} : ∀ {n : ℕ} (f : Fin n → α),
       congr 1
       funext i
       rw [Fin.rev_succ]
+
+/-- Distinct labels of a program with one more instruction: those before it are distinct, and its
+label is new. -/
+theorem nodup_map_fst_append_singleton {α β : Type*} {P : List (α × β)} {x : α × β}
+    (h : ((P ++ [x]).map Prod.fst).Nodup) : (P.map Prod.fst).Nodup ∧ x.1 ∉ P.map Prod.fst := by
+  rw [List.map_append, List.map_singleton] at h
+  exact ⟨(List.nodup_append.mp h).1, fun hx =>
+    (List.nodup_append.mp h).2.2 _ hx _ (List.mem_singleton_self _) rfl⟩
 
 /-- The labels of a bit circuit in reverse order of time. -/
 def labelEquiv (D : BitCircuit Out) : Fin (D.prog.map Prod.fst).length ≃ D.L :=

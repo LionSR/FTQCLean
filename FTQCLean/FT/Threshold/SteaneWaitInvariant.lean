@@ -71,11 +71,6 @@ theorem safe_final_on {edge : E → Finset Wire} {P : Frames}
 
 abbrev Safe := SafeOn s l Φ (fun e => (h.ec e).columns)
 
-theorem safe_zero : Safe s l h Φ 0 1 := safe_zero_on ..
-
-theorem safe_final {P : Frames} (ok : Safe s l h Φ n P) (b : Bool) : Readable (P b) :=
-  safe_final_on s l Φ ok b
-
 private theorem active_edge {i : Fin n} {b : Bool} (output : Bool)
     (act : (whichGate s l i).active b) : ∃ e, edgeAt s l output i b = some e := by
   have some := (edge_active s l output i b).trans act
@@ -239,18 +234,5 @@ theorem safe_step_cover [Finite E] {i : Fin n} {P : Frames} (c : ColumnCover s �
         have act : (whichGate s l i).active b := by rw [← edge_active s l false, seen]; rfl
         obtain ⟨a,mem⟩ := active_edge s l true act
         simp [he] at mem
-
-omit [Fintype E] in
-theorem safe_step_data [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.DataConfined Φ) :
-    Safe s l h Φ (i.val + 1) ((assembly s l h i).rest (ownsOutput s l Φ i) P) := by
-  let _ := Fintype.ofFinite E
-  exact safe_step_cover s l h Φ (conf.cover s Φ) ok
-
-omit [Fintype E] in
-theorem safe_step [Finite E] {i : Fin n} {P : Frames} (ok : Safe s l h Φ i.val P)
-    (conf : h.Confined Φ) :
-    Safe s l h Φ (i.val + 1) ((assembly s l h i).rest (ownsOutput s l Φ i) P) :=
-  safe_step_data s l h Φ ok conf.data
 
 end Steane713.Syndrome.WaitHistory

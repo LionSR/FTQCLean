@@ -480,16 +480,7 @@ private theorem one_prod_apply {A D : Type} [DecidableEq A] [DecidableEq D]
       (1 : Matrix A A ℂ) a b * (1 : Matrix D D ℂ) c d := by
   rw [← Matrix.one_kronecker_one, Matrix.kronecker_apply]
 
-open PairedReplacement (Probe packProbe)
-
-omit [Fintype I] [DecidableEq I] [Fintype R] [Fact p.Prime] in
-private theorem packProbe_eq (b c b' c' : W) :
-    packProbe p b c = packProbe p b' c' ↔ b = b' ∧ c = c' := by
-  constructor
-  · intro h
-    exact ⟨funext fun i => congrFun h (false, i), funext fun i => congrFun h (true, i)⟩
-  · rintro ⟨rfl, rfl⟩
-    rfl
+open PairedReplacement (Probe packProbe packProbe_eq)
 
 omit [Fintype R] [DecidableEq R] [Fact p.Prime] in
 private theorem secondProbe_apply (i : I) (K : DitOp) (b c b' c' : W) :

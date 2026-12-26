@@ -218,6 +218,18 @@ theorem statDist_mixture_two_le {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD'
   have h0 := statDist_nonneg D'' D
   nlinarith
 
+/-- A simulation that fails with probability `q ≤ p_l N`, `N ≤ B` gates and `p_l B < ε / 2`, of a
+circuit within `ε / 2` of the ideal one, is within `ε` of it. -/
+theorem statDist_mixture_lt {D D' D'' : Ω → ℝ} (hD : IsProbDist D) (hD' : IsProbDist D')
+    {q pl N B ε : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hN : 0 ≤ N) (hNB : N ≤ B) (hq : q ≤ pl * N)
+    (hpl : pl * B < ε / 2) (hε : 0 < ε) (hD'' : statDist D'' D < ε / 2) :
+    statDist (fun x => q * D' x + (1 - q) * D'' x) D < ε := by
+  have hqlt : q < ε / 2 := by
+    rcases le_or_gt 0 pl with h | h
+    · exact (hq.trans (mul_le_mul_of_nonneg_left hNB h)).trans_lt hpl
+    · linarith [mul_nonpos_of_nonpos_of_nonneg h.le hN]
+  linarith [statDist_mixture_two_le hD hD' (D'' := D'') hq0 hq1]
+
 /-- **The compiling budget** (Gottesman, Section 15.1.1): suppose a fault-tolerant simulation
 outputs, with probability `q ≤ p_l m_δ T`, some distribution `D'` (a logical error in one of the
 `m_δ T` gadgets), and otherwise the distribution `D''` of the approximate circuit, which is within
@@ -359,25 +371,19 @@ theorem cliffordT_compiled_statDist_lt :
           (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod‖ * ‖ψ‖ := norm_circuitOut_le _ _
       _ < ε / 2 := by rw [hψ, mul_one]; exact hnorm
   refine ⟨hdist, fun D' D'' q pl hD' hq0 hq1 hq hD'' hpl => ?_⟩
-  have hideal := isProbDist_born (n := F2)
-    (ψ := circuitOut (List.ofFn fun i => (U i : Matrix F2 F2 ℂ)).prod ψ)
-    (by rw [norm_circuitOut_of_unitary hU, hψ])
-  have hqlt : q < ε / 2 := by
-    rcases le_or_gt 0 pl with hpl0 | hpl0
-    · have hsum : ∑ i, ((w i).length : ℝ) ≤ T * (K * Real.log (2 * T / ε) ^ skExponent) := by
-        calc ∑ i, ((w i).length : ℝ) ≤ ∑ _i : Fin T, K * Real.log (2 * T / ε) ^ skExponent :=
-              sum_le_sum fun i _ => hlen' i
-          _ = T * (K * Real.log (2 * T / ε) ^ skExponent) := by simp
-      calc q ≤ pl * ∑ i, ((w i).length : ℝ) := hq
-        _ ≤ pl * (T * (K * Real.log (2 * T / ε) ^ skExponent)) := by gcongr
-        _ < ε / 2 := hpl
-    · have h0 : pl * ∑ i, ((w i).length : ℝ) ≤ 0 :=
-        mul_nonpos_of_nonpos_of_nonneg hpl0.le (sum_nonneg fun _ _ => Nat.cast_nonneg _)
-      linarith
   subst hD''
-  refine (statDist_mixture_two_le hideal hD' hq0 hq1).trans_lt ?_
-  linarith
+  refine statDist_mixture_lt (isProbDist_born (by rw [norm_circuitOut_of_unitary hU, hψ])) hD' hq0
+    hq1 (sum_nonneg fun _ _ => Nat.cast_nonneg _) ?_ hq hpl hε hdist
+  simpa using sum_le_sum fun i (_ : i ∈ univ) => hlen' i
 
 end Polylog
+
+theorem div_two_mul_le_half {T : ℕ} (hT : 0 < T) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
+    0 < ε / (2 * T) ∧ ε / (2 * T) ≤ 1 / 2 ∧
+      Real.log (1 / (ε / (2 * T))) = Real.log (2 * T / ε) := by
+  have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+  refine ⟨by positivity, ?_, by rw [one_div_div]⟩
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith
 
 end CompilingBudget

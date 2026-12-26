@@ -194,6 +194,39 @@ theorem card_slab_le (hD : 1 ≤ D) (a r : ℕ) : (slab hD L a r).card ≤ r * L
     exact (card_ivl_le _ _).trans (by omega)
   · simp only [hj, ite_false, Finset.card_univ, Fintype.card_fin, le_refl]
 
+/-- The slabs `[(2 j + o) r, (2 j + o + 1) r)` for different `j` are separated. -/
+theorem isSeparated_slab (hD : 1 ≤ D) (r o : ℕ) {j j' : ℕ} (hjj : j ≠ j') :
+    IsSeparated gridDist r (slab hD L ((2 * j + o) * r) r) (slab hD L ((2 * j' + o) * r) r) := by
+  intro p hp q hq
+  rw [mem_slab] at hp hq
+  refine le_gridDist_of_coord ⟨0, hD⟩ ?_
+  unfold ad
+  rcases Nat.lt_or_gt_of_ne hjj with h | h
+  · have := Nat.mul_le_mul_right r (show 2 * j + o + 2 ≤ 2 * j' + o by omega)
+    rw [add_mul] at this
+    omega
+  · have := Nat.mul_le_mul_right r (show 2 * j' + o + 2 ≤ 2 * j + o by omega)
+    rw [add_mul] at this
+    omega
+
+/-- The even and the odd slabs cover the grid. -/
+theorem mem_slab_cover (hD : 1 ≤ D) (hr : 1 ≤ r) (p : Fin D → Fin L) :
+    p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 0) * r) r) ∨
+      p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 1) * r) r) := by
+  set x := (p ⟨0, hD⟩).val
+  have e1 := Nat.lt_div_mul_add (a := x) (by omega : 0 < r)
+  have e2 := Nat.div_mul_le_self x r
+  have hxL : x / r < L := lt_of_le_of_lt (Nat.div_le_self _ _) (p ⟨0, hD⟩).isLt
+  obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' (x / r)
+  · left
+    refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
+    rw [add_zero, ← hm]
+    omega
+  · right
+    refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
+    rw [← hm]
+    omega
+
 /-- **The Bravyi–Terhal bound in `D` dimensions.** A range-`r` local stabilizer code on
 `Fin D → Fin L` encoding at least one qubit has distance at most `r L^(D - 1)`: otherwise the
 slabs of thickness `r` would be correctable, hence so would the unions of the even and of the
@@ -204,41 +237,13 @@ theorem le_of_distGE (hD : 1 ≤ D) (hloc : LocalCode.IsLocal gridDist r S) (hr 
   push Not at hlt
   have hslab : ∀ a, S.CorrectsErasure (slab hD L a r) := fun a =>
     StabCode.correctsErasure_of_card_lt hd ((card_slab_le hD a r).trans_lt hlt)
-  have hsep : ∀ (o : ℕ), o ≤ 1 → ∀ j ∈ Finset.range L, ∀ j' ∈ Finset.range L, j ≠ j' →
-      IsSeparated gridDist r (slab hD L ((2 * j + o) * r) r) (slab hD L ((2 * j' + o) * r) r) := by
-    intro o ho j _ j' _ hjj p hp q hq
-    rw [mem_slab] at hp hq
-    refine le_gridDist_of_coord ⟨0, hD⟩ ?_
-    unfold ad
-    rcases Nat.lt_or_gt_of_ne hjj with h | h
-    · have := Nat.mul_le_mul_right r (show 2 * j + o + 2 ≤ 2 * j' + o by omega)
-      rw [add_mul] at this
-      omega
-    · have := Nat.mul_le_mul_right r (show 2 * j' + o + 2 ≤ 2 * j + o by omega)
-      rw [add_mul] at this
-      omega
   have hA := correctsErasure_biUnion_of_separated gridDist_self hloc hr (Finset.range L)
-    (fun j => slab hD L ((2 * j + 0) * r) r) (fun _ _ => hslab _) (hsep 0 (by omega))
+    (fun j => slab hD L ((2 * j + 0) * r) r) (fun _ _ => hslab _)
+    (fun _ _ _ _ h => isSeparated_slab hD r 0 h)
   have hB := correctsErasure_biUnion_of_separated gridDist_self hloc hr (Finset.range L)
-    (fun j => slab hD L ((2 * j + 1) * r) r) (fun _ _ => hslab _) (hsep 1 le_rfl)
-  have hcover : ∀ p : Fin D → Fin L,
-      p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 0) * r) r) ∨
-        p ∈ (Finset.range L).biUnion (fun j => slab hD L ((2 * j + 1) * r) r) := by
-    intro p
-    set x := (p ⟨0, hD⟩).val
-    have e1 := Nat.lt_div_mul_add (a := x) (by omega : 0 < r)
-    have e2 := Nat.div_mul_le_self x r
-    have hxL : x / r < L := lt_of_le_of_lt (Nat.div_le_self _ _) (p ⟨0, hD⟩).isLt
-    obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' (x / r)
-    · left
-      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
-      rw [add_zero, ← hm]
-      omega
-    · right
-      refine Finset.mem_biUnion.mpr ⟨m, Finset.mem_range.mpr (by omega), mem_slab.mpr ?_⟩
-      rw [← hm]
-      omega
-  have := BPT.numLogical_eq_zero_of_correctsErasure_union hA hB hcover
+    (fun j => slab hD L ((2 * j + 1) * r) r) (fun _ _ => hslab _)
+    (fun _ _ _ _ h => isSeparated_slab hD r 1 h)
+  have := BPT.numLogical_eq_zero_of_correctsErasure_union hA hB (mem_slab_cover hD hr)
   omega
 
 end GridD

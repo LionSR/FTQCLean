@@ -1074,16 +1074,8 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 /-- **The noisy Clifford circuit**: a realization confined to the fault path `Φ` is a Pauli fault
 at every location of `Φ`; its outcome distribution is the Born rule (`Circuit.bornLaw`); the ideal
 outcome distribution is the Born rule without faults. -/
-noncomputable def snoisy (C : Circuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.bornLaw F.val
-  ideal := C.bornLaw 0
-  isProbDist_out F := C.isProbDist_bornLaw F.val
-  isProbDist_ideal := C.isProbDist_bornLaw 0
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
-    change C.bornLaw F.val = _
-    rw [this]
+noncomputable def snoisy (C : Circuit Out) : NoisyCircuit C.L Out :=
+  .ofFaults C.bornLaw C.isProbDist_bornLaw
 
 theorem snoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (snoisy C).Real Φ) :
     (snoisy C).out F = C.bornLaw F.val := rfl

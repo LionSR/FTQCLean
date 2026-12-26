@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 18 of the 187 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 19 of the 189 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -97,6 +97,10 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
 
 *local-correction.* Local corrections to the paper on binomial codes
+
+## [expander_codes_corrections](paper-gaps/expander_codes_corrections.tex)
+
+*local-correction.* Local corrections to two papers on quantum expander codes
 
 ## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
 

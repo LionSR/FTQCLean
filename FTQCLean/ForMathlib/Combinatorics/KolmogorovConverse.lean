@@ -49,11 +49,8 @@ theorem converse (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n →
   set B : (Fin n → α) → ℝ := fun x => if ∀ k ≤ n, |S φ k x| < l then 1 else 0
   set A : ℕ → (Fin n → α) → ℝ := fun k x => if first φ l k x then 1 else 0
   set V := E r (fun x => S φ n x ^ 2)
-  have hA0 : ∀ k x, 0 ≤ A k x := fun k x => by simp only [A]; split_ifs <;> norm_num
-  have hB0 : ∀ x, 0 ≤ B x := fun x => by simp only [B]; split_ifs <;> norm_num
   -- `B + ∑ₖ A_k = 1` pointwise
-  have hpart : ∀ x, B x + ∑ k ∈ range (n + 1), A k x = 1 := by
-    intro x
+  have hpart : ∀ x, B x + ∑ k ∈ range (n + 1), A k x = 1 := fun x => by
     have h : (∃ k ≤ n, l ≤ |S φ k x|) ↔ ¬∀ k ≤ n, |S φ k x| < l := by push Not; rfl
     rw [show ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, l ≤ |S φ k x| then 1 else 0 from
       sum_firstTime n (fun k => l ≤ |S φ k x|) fun _ => not_le]
@@ -64,91 +61,62 @@ theorem converse (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n →
       have h : first φ l k x ↔ first φ l k y :=
         firstTime_congr (fun _ s => l ≤ |s|) (fun _ s => |s| < l) φ k hxy
       simp only [A, h]
-  -- on `A_k`, `S_k² ≤ (l + c)²`
-  have hAk : ∀ k x, A k x * S φ k x ^ 2 ≤ A k x * (l + c) ^ 2 := by
-    intro k x
+  have hstep : ∀ k x, |S φ (k + 1) x| ≤ |S φ k x| + c := fun k x => by
+    rcases lt_or_ge k n with hk | hk
+    · rw [S_succ φ hk]
+      exact (abs_add_le _ _).trans (add_le_add_right (hc _ _) _)
+    · have : S φ (k + 1) x = S φ k x := by
+        simp only [S]
+        congr 1; ext i; simp only [mem_filter, mem_univ, true_and]; omega
+      rw [this]
+      exact le_add_of_nonneg_right hc0
+  -- on `A_k`, `|S_k| ≤ |S_{k-1}| + c ≤ l + c`
+  have hAk : ∀ k x, A k x * S φ k x ^ 2 ≤ (l + c) ^ 2 * A k x := fun k x => by
     simp only [A]
     split_ifs with hf
-    · rcases Nat.eq_zero_or_pos k with hk0 | hk0
-      · subst hk0
-        have := hf.1; rw [S_zero, abs_zero] at this; linarith
-      · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-        rcases lt_or_ge m n with hm | hm
-        · have h1 := hf.2 m (by omega)
-          have h2 := hc ⟨m, hm⟩ (x ⟨m, hm⟩)
-          have h3 : |S φ (m + 1) x| ≤ l + c := by
-            rw [S_succ φ hm]
-            have := abs_add_le (S φ m x) (φ ⟨m, hm⟩ (x ⟨m, hm⟩))
-            linarith
-          have := sq_le_sq' (by linarith [neg_abs_le (S φ (m + 1) x)])
-            (le_trans (le_abs_self _) h3)
-          linarith
-        · -- beyond `n` the partial sums are frozen at `S_n`, so `A_k` is empty
-          exfalso
-          have hS : S φ (m + 1) x = S φ m x := by
-            simp only [S]
-            congr 1; ext i; simp only [mem_filter, mem_univ, true_and]; omega
-          have h1 := hf.1
-          rw [hS] at h1
-          linarith [hf.2 m (by omega)]
+    · rw [one_mul, mul_one, ← sq_abs]
+      refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
+      rcases k with _ | m
+      · exact absurd hf.1 (by simp [S_zero, hl])
+      · linarith [hstep m x, hf.2 m m.lt_succ_self]
     · simp
-  -- each piece
+  -- `E A_k S_n² = E A_k S_k² + E A_k E (S_n - S_k)²`, since the cross term vanishes
   have hpiece : ∀ k, E r (fun x => A k x * S φ n x ^ 2) ≤ E r (A k) * ((l + c) ^ 2 + V) := by
     intro k
-    have hdep : ∀ i : Fin n, k ≤ i → ∀ x c',
-        A k (Function.update x i c') * S φ k (Function.update x i c') = A k x * S φ k x := by
-      intro i hi x c'
-      rw [hAdep k _ x fun j hj => Function.update_of_ne (by intro h; subst h; omega) _ _,
+    have o := E_mul_increment hr1 φ hφ (k := k) (fun x => A k x * S φ k x) fun i hi x c' => by
+      rw [hAdep k _ x fun j hj => Function.update_of_ne (by rintro rfl; omega) _ _,
         S_update φ hi x c']
-    have o := E_mul_increment hr1 φ hφ (k := k) (fun x => A k x * S φ k x) hdep
     have hind := E_mul_of_disjoint hr1 {i | (i : ℕ) < k} (A k)
-      (fun x => (S φ n x - S φ k x) ^ 2)
-      (hAdep k)
+      (fun x => (S φ n x - S φ k x) ^ 2) (hAdep k)
       (fun x y hxy => by simp only [sub_congr φ k x y hxy])
     have hsub : E r (fun x => (S φ n x - S φ k x) ^ 2) ≤ V := by
       rw [E_sq_sub hr1 φ hφ k]
-      linarith [E_nonneg hr0 (f := fun x => S φ k x ^ 2) fun x => sq_nonneg _]
-    have e : (fun x => A k x * S φ n x ^ 2) = fun x => A k x * S φ k x ^ 2 +
-        (2 * (A k x * S φ k x * (S φ n x - S φ k x)) +
-          A k x * (S φ n x - S φ k x) ^ 2) := by
-      funext x; ring
-    rw [e, E_add, E_add, E_smul, o, hind]
-    have h1' : E r (fun x => A k x * S φ k x ^ 2) ≤ E r (A k) * (l + c) ^ 2 := by
-      have : E r (fun x => A k x * (l + c) ^ 2) = E r (A k) * (l + c) ^ 2 := by
-        rw [show (fun x => A k x * (l + c) ^ 2) = fun x => (l + c) ^ 2 * A k x by
-          funext x; ring, E_smul, mul_comm]
-      exact (E_mono hr0 (hAk k)).trans this.le
-    have hA : 0 ≤ E r (A k) := E_nonneg hr0 (hA0 k)
-    nlinarith
+      exact sub_le_self _ (E_nonneg hr0 fun x => sq_nonneg _)
+    have hA : 0 ≤ E r (A k) := E_nonneg hr0 fun x => by simp only [A]; split_ifs <;> norm_num
+    rw [show (fun x => A k x * S φ n x ^ 2) = fun x => A k x * S φ k x ^ 2 +
+        (2 * (A k x * S φ k x * (S φ n x - S φ k x)) + A k x * (S φ n x - S φ k x) ^ 2) by
+      funext x; ring, E_add, E_add, E_smul, o, hind]
+    linarith [(E_mono hr0 (hAk k)).trans_eq (E_smul _ _), mul_le_mul_of_nonneg_left hsub hA]
   -- on `B`, `S_n² < l²`
-  have hBpt : ∀ x, B x * S φ n x ^ 2 ≤ l ^ 2 * B x := by
-    intro x
+  have hB : E r (fun x => B x * S φ n x ^ 2) ≤ l ^ 2 * E r B := by
+    rw [← E_smul]
+    refine E_mono hr0 fun x => ?_
     simp only [B]
     split_ifs with h
-    · have := h n le_rfl
-      have := sq_lt_sq' (by linarith [neg_abs_le (S φ n x)]) (lt_of_le_of_lt (le_abs_self _) this)
-      linarith
+    · rw [one_mul, mul_one, ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (h n le_rfl).le 2
     · simp
-  set P := E r B
-  have hP0 : 0 ≤ P := E_nonneg hr0 hB0
-  have hsumA : ∑ k ∈ range (n + 1), E r (A k) = 1 - P := by
-    rw [← E_sum]
-    have : (fun x => ∑ k ∈ range (n + 1), A k x) = fun x => 1 + (-1) * B x := by
-      funext x; have := hpart x; linarith
-    rw [this, E_add, E_const hr1, E_smul]; ring
-  have hV : V ≤ l ^ 2 * P + (1 - P) * ((l + c) ^ 2 + V) := by
-    have e : V = E r (fun x => B x * S φ n x ^ 2) +
-        ∑ k ∈ range (n + 1), E r (fun x => A k x * S φ n x ^ 2) := by
-      rw [← E_sum, ← E_add]
-      change E r (fun x => S φ n x ^ 2) = _
-      congr 1; funext x
-      rw [← sum_mul, ← add_mul, hpart x, one_mul]
-    have h1 : E r (fun x => B x * S φ n x ^ 2) ≤ l ^ 2 * P := by
-      rw [← E_smul]; exact E_mono hr0 hBpt
-    have h2 : ∑ k ∈ range (n + 1), E r (fun x => A k x * S φ n x ^ 2) ≤
-        (1 - P) * ((l + c) ^ 2 + V) := by
-      rw [← hsumA, sum_mul]; exact sum_le_sum fun k _ => hpiece k
-    linarith
+  have hsumA : ∑ k ∈ range (n + 1), E r (A k) = 1 - E r B := by
+    rw [← E_sum, eq_sub_iff_add_eq', ← E_add]
+    exact (congrArg (E r) (funext hpart)).trans (E_const hr1 1)
+  have hV : V = E r (fun x => B x * S φ n x ^ 2) +
+      ∑ k ∈ range (n + 1), E r (fun x => A k x * S φ n x ^ 2) := by
+    rw [← E_sum, ← E_add]
+    refine congrArg (E r) (funext fun x => ?_)
+    rw [← sum_mul, ← add_mul, hpart x, one_mul]
+  have hA := sum_le_sum fun k (_ : k ∈ range (n + 1)) => hpiece k
+  rw [← sum_mul, hsumA] at hA
+  have hP0 : 0 ≤ E r B := E_nonneg hr0 fun x => by simp only [B]; split_ifs <;> norm_num
   have hlc : l ^ 2 ≤ (l + c) ^ 2 := by nlinarith
   nlinarith
 

@@ -150,7 +150,6 @@ theorem mem_qs_of {R : Region} (hR : Inside Wb Hb R) {x y : ℕ} (h : R x y = tr
     (hq : isQ x y = true) : (x, y) ∈ qs Wb Hb R :=
   mem_qs.2 ⟨(hR x y h).2.2.1, (hR x y h).2.2.2, h, hq⟩
 
-
 theorem adj_iff {p1 p2 q1 q2 : ℕ} : adj (p1, p2) (q1, q2) = true ↔
     (p1 = q1 ∧ (p2 + 1 = q2 ∨ q2 + 1 = p2)) ∨ (p2 = q2 ∧ (p1 + 1 = q1 ∨ q1 + 1 = p1)) := by
   simp only [adj, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq]
@@ -379,7 +378,6 @@ theorem linearIndependent_hm {R : Region} {t : Bool} (hR : Inside Wb Hb R) (sx s
   · refine hmain (x, mv sy y) h1 ?_ (Or.inr rfl)
     cases sy <;> simp only [mv, Bool.false_eq_true, ↓reduceIte] <;> rw [adj_iff] <;> omega
 
-
 /-! ### Counting: the Euler characteristic of a region -/
 
 section Count
@@ -541,7 +539,6 @@ theorem encodesNoneIn_of {R : Region} (hR : Inside Wb Hb R) (hd : DiagClosed R)
     EncodesNoneIn Wb Hb R :=
   ⟨hm_mul_transpose hR hd, numLogical_eq_zero _ (linearIndependent_hm hR sxX syX hqX)
     (linearIndependent_hm hR sxZ syZ hqZ) hchi⟩
-
 
 /-! ### Strings -/
 
@@ -813,7 +810,6 @@ theorem data1_eq (hL : 2 ≤ L) : data1 L = D1 L := by
   cut_simp
   region_iff
 
-
 theorem data2_step (x y : ℕ) : data2 L x y = (data1 L x y && !((cutR L).contains (x, y)) &&
     !(isCheck true x y && (cutR L).any (adj (x, y))) && !remR L x y) := by
   simp only [data2, data1, split2, cut, Bool.not_false]
@@ -852,7 +848,6 @@ theorem data4_eq_allL (hL : 2 ≤ L) : data4 L = patchDRot L := by
   simp only [D3]
   cut_simp
   region_iff
-
 
 /-! ### Euler characteristics of the pieces -/
 
@@ -934,8 +929,6 @@ macro "diag_tac" : tactic => `(tactic| (
   reg_simp
   split_or hc <;> split_or hf <;> exact ⟨by pick_disj, by pick_disj⟩))
 
-theorem patchD_diag : DiagClosed (patchD L) := by diag_tac
-
 theorem patchDRot_diag : DiagClosed (patchDRot L) := by diag_tac
 
 set_option maxHeartbeats 1000000 in
@@ -949,7 +942,6 @@ theorem D2_diag (hL : 2 ≤ L) : DiagClosed (D2 L) := by diag_tac
 set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the strings
 theorem D3_diag (hL : 2 ≤ L) : DiagClosed (D3 L) := by diag_tac
-
 
 /-! ### Sweep directions of the `Z` checks of the merged patches -/
 

@@ -251,30 +251,9 @@ theorem exists_level_polylog_statDist_input [Fintype Out] [DecidableEq Out]
       (Fintype.card (towerI C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
-  set x := max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
-    Real.log (1 / (10484640 * q))) with hx
-  have hx1 : 1 ≤ x := le_max_left _ _
-  refine ⟨⌈Real.logb 2 x⌉₊, fun N hN hB ψ hψ h₀ hn₀ => ?_, ?_⟩
-  · have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
-    have h := statDist_input_le C _ hq.le (small_cohS hq.le hq1.le) hth N hN hB hψ h₀ hn₀
-    have he := polylog_level_le (Fintype.card C.L) hq hq1 hδ hδ1
-    set e := (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^
-      Fintype.card C.L - 1 with he_def
-    have he0 : 0 ≤ e := by
-      have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le ⌈Real.logb 2 x⌉₊
-      have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^
-          Fintype.card C.L := one_le_pow₀ (by linarith)
-      simp only [e]
-      linarith
-    refine h.trans ?_
-    nlinarith
-  · have h1 : (Fintype.card (towerI C ⌈Real.logb 2 x⌉₊).L : ℝ) ≤
-        ((450 ^ ⌈Real.logb 2 x⌉₊ : ℕ) : ℝ) * Fintype.card C.L := by
-      exact_mod_cast card_towerI_le C _
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
-    have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450) hx1
-    push_cast
-    exact h2
+  obtain ⟨h0, hle, hn⟩ := polylog_level_bounds hq hq1 hδ hδ1 rfl (card_towerI_le C _)
+  exact ⟨_, fun N hN hB ψ hψ h₀ hn₀ => (statDist_input_le C _ hq.le (small_cohS hq.le hq1.le)
+    (by rw [thresholdRate_cohS]; exact hq1.le) N hN hB hψ h₀ hn₀).trans (by nlinarith), hn⟩
 
 end Main
 

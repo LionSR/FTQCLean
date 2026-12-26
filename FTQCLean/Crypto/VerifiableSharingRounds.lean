@@ -384,11 +384,6 @@ theorem dotProduct_ancCombo (y : ι → F) (b : Fin k × ι → F) (s : Fin k �
   refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun i _ => ?_
   ring
 
-omit [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E] [Fintype F] [DecidableEq F] in
-theorem ancRow_add_liftShift (c : Fin k × ι → F) (s : Fin k → F) (y : ι → F) (l : Fin k) :
-    ancRow (c + liftShift s y) l = ancRow c l + s l • y :=
-  rfl
-
 /-- The change to the Fourier frame of the data and of the phase-check ancillas. -/
 noncomputable def fourierFrameK (ψ : AddChar F ℂ) :
     Matrix (RegistersK F ι E m k) (RegistersK F ι E m k) ℂ :=

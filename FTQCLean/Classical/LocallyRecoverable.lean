@@ -76,18 +76,6 @@ theorem finrank_W_le [Finite ι] (C : LinearCode K ι) (S : Finset ι) :
   cases nonempty_fintype ι
   exact Submodule.finrank_mono inf_le_left
 
-theorem rho_le (C : LinearCode K ι) (S : Finset ι) : rho C S ≤ finrank K C :=
-  Nat.sub_le _ _
-
-theorem rho_mono [Finite ι] (C : LinearCode K ι) {S T : Finset ι} (h : S ⊆ T) :
-    rho C S ≤ rho C T := by
-  cases nonempty_fintype ι
-  unfold rho
-  have := Submodule.finrank_mono (inf_le_inf_left C (van_anti (K := K) h))
-  have := finrank_W_le C T
-  unfold W at *
-  omega
-
 /-- `ρ(S ∪ T) ≤ ρ(S) + |T|`. -/
 theorem rho_union_le [Finite ι] [DecidableEq ι] (C : LinearCode K ι) (S T : Finset ι) :
     rho C (S ∪ T) ≤ rho C S + #T := by
@@ -103,13 +91,6 @@ theorem rho_union_le [Finite ι] [DecidableEq ι] (C : LinearCode K ι) (S T : F
   have h6 := finrank_W_le C (S ∪ T)
   rw [h2] at h1
   omega
-
-theorem rho_univ [Fintype ι] (C : LinearCode K ι) : rho C univ = finrank K C := by
-  have : W C univ = ⊥ := by
-    rw [eq_bot_iff]
-    intro x hx
-    exact funext fun i => hx.2 i (mem_univ i)
-  rw [rho, this, finrank_bot, Nat.sub_zero]
 
 /-- If `ρ(S) < k`, some coordinate outside `S` raises `ρ`. -/
 theorem exists_rho_lt [Finite ι] [DecidableEq ι] (C : LinearCode K ι) {S : Finset ι}

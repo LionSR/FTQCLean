@@ -165,22 +165,6 @@ end LocationFlagCircuit
 def circSpan (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ) : Submodule F2 (Symp ι F2) :=
   Submodule.span F2 (Set.range fun j : Fin r => (circ j).pauli)
 
-omit [DecidableEq ι] in
-/-- The span of pairwise commuting vectors is isotropic. -/
-theorem span_le_dual_of_form {κ : Type*} {S : κ → Symp ι F2}
-    (h : ∀ i j, Symp.form (S i) (S j) = 0) :
-    Submodule.span F2 (Set.range S) ≤ Symp.dual (Submodule.span F2 (Set.range S)) := by
-  rw [Submodule.span_le]
-  rintro _ ⟨j, rfl⟩
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨i, rfl⟩ := hv
-    exact h i j
-  | zero => exact LinearMap.map_zero₂ _ _
-  | add v w _ _ hv hw => rw [map_add, LinearMap.add_apply, hv, hw, add_zero]
-  | smul c v _ hv => rw [map_smul, LinearMap.smul_apply, hv, smul_zero]
-
 omit [Fintype ι] in
 theorem sum_smul_mem_circSpan (circ : ℕ → LocationFlagCircuit ι w) {r : ℕ} (c : Fin r → F2) :
     ∑ i, c i • (circ i).pauli ∈ circSpan circ r :=
@@ -205,7 +189,7 @@ theorem flagCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircuit �
       (flagLookup (fun j => (circ j).pauli) r fun j => (circ j).hookSet)).IsFTEC
       (circSpan circ r) 1 := by
   have : Nonempty ι := ⟨(circ 0).pos ⟨0, by omega⟩⟩
-  refine flagFTEC_flagLookup_isFTEC (span_le_dual_of_form hcomm)
+  refine flagFTEC_flagLookup_isFTEC (Symp.span_range_le_dual hcomm)
     (fun j hj => Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
     (fun _ h => mem_dual_of_syn_eq_zero rfl h) (fun j => (circ j).isFlagStep hw) ?_ ?_
   · intro g g' hg hg' hs

@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Dimension.Localization
 
 /-!
 # Standard form of an alternating form over the integers
@@ -80,95 +81,65 @@ theorem exists_isStandardFamily : ∀ (k : ℕ) (M : Type*) [AddCommGroup M]
   by_cases hM : Subsingleton M
   · exact ⟨0, Fin.elim0, Fin.elim0, Fin.elim0, fun i => i.elim0, fun i => i.elim0,
       fun i => i.elim0, Subsingleton.elim _ _, fun i => i.elim0, fun i => i.elim0⟩
-  -- a positive value exists
   have hneg : ∀ x y, B x y = -B y x := fun x y => (hB.neg_eq y x).symm
-  obtain ⟨x₀, y₀, h₀⟩ : ∃ x y, 0 < B x y := by
-    rw [not_subsingleton_iff_nontrivial] at hM
-    obtain ⟨x, hx⟩ := exists_ne (0 : M)
-    obtain ⟨y, hy⟩ : ∃ y, B x y ≠ 0 := by
-      by_contra! h
-      exact hx (hnd x h)
-    rcases lt_or_gt_of_ne hy with h | h
-    · exact ⟨y, x, by rw [hneg]; omega⟩
-    · exact ⟨x, y, h⟩
-  -- the least positive value
-  classical
-  have hex : ∃ m : ℕ, 0 < m ∧ ∃ x y, B x y = m := ⟨(B x₀ y₀).toNat, by omega, x₀, y₀, by omega⟩
-  set d := Nat.find hex with hdef
-  obtain ⟨hd0, e, f, hef⟩ := Nat.find_spec hex
-  have hd : (0 : ℤ) < d := by exact_mod_cast hd0
-  have hmin : ∀ x y, 0 < B x y → (d : ℤ) ≤ B x y := by
-    intro x y hxy
+  have hee : ∀ x, B x x = 0 := hB
+  -- a pair `e, f` with the least positive value `d`
+  obtain ⟨d, hd0, e, f, hef, hmin⟩ : ∃ d : ℕ, 0 < d ∧ ∃ e f, B e f = d ∧
+      ∀ x y, 0 < B x y → (d : ℤ) ≤ B x y := by
+    classical
+    have hex : ∃ m : ℕ, 0 < m ∧ ∃ x y, B x y = m := by
+      rw [not_subsingleton_iff_nontrivial] at hM
+      obtain ⟨x, hx⟩ := exists_ne (0 : M)
+      obtain ⟨y, hy⟩ : ∃ y, B x y ≠ 0 := by
+        by_contra! h
+        exact hx (hnd x h)
+      exact ⟨_, Int.natAbs_pos.2 hy, (B x y).sign • x, y, by simp⟩
+    obtain ⟨h0, e, f, h⟩ := Nat.find_spec hex
+    refine ⟨_, h0, e, f, h, fun x y hxy => ?_⟩
     have := Nat.find_min' hex (m := (B x y).toNat) ⟨by omega, x, y, by omega⟩
     omega
-  have hee : ∀ x, B x x = 0 := hB
-  -- projection to the orthogonal complement of `e, f`
+  have hd : (0 : ℤ) < d := by exact_mod_cast hd0
   have hdvd1 : ∀ y, (d : ℤ) ∣ B e y := dvd_apply_of_minimal hd hmin hef
-  have hdvd2 : ∀ y, (d : ℤ) ∣ B y f := fun y => by
-    have := dvd_apply_of_minimal (B := B) hd hmin (e := -f) (f := e)
-      (by rw [map_neg, LinearMap.neg_apply, ← hneg]; exact hef) y
-    rwa [map_neg, LinearMap.neg_apply, ← hneg] at this
+  have hdvd2 : ∀ y, (d : ℤ) ∣ B f y :=
+    dvd_apply_of_minimal hd hmin (f := -e) (by rw [map_neg, ← hneg, hef])
+  -- the orthogonal complement of `e, f`, and the projection to it
   let N : Submodule ℤ M := LinearMap.ker (B e) ⊓ LinearMap.ker (B f)
-  have hN : ∀ y, y ∈ N ↔ B e y = 0 ∧ B f y = 0 := fun y => by
-    simp [N, Submodule.mem_inf, LinearMap.mem_ker]
-  have hdec : ∀ y, y - (B y f / d) • e - (B e y / d) • f ∈ N := by
-    intro y
+  have hN : ∀ y ∈ N, B e y = 0 ∧ B f y = 0 ∧ B y e = 0 ∧ B y f = 0 := fun y hy => by
+    have h : B e y = 0 ∧ B f y = 0 := by simpa [N] using hy
+    simp [h, hneg y]
+  have hdec : ∀ y, ∃ a b : ℤ, y + a • e + b • f ∈ N := fun y => by
     obtain ⟨a, ha⟩ := hdvd1 y
     obtain ⟨b, hb⟩ := hdvd2 y
-    have hfe : B f e = -d := by rw [hneg, hef]
-    rw [hN, ha, hb, Int.mul_ediv_cancel_left _ hd.ne', Int.mul_ediv_cancel_left _ hd.ne']
-    constructor
-    · simp only [map_sub, map_smul, hee, hef, ha, smul_eq_mul]; ring
-    · simp only [map_sub, map_smul, hee, hfe, hneg f y, hb, smul_eq_mul]; ring
-  -- all values on the complement are divisible by `d`
-  have hdvdN : ∀ x ∈ N, ∀ y ∈ N, (d : ℤ) ∣ B x y := by
-    intro x hx y hy
-    have hxf : B x f = 0 := by rw [hneg, ((hN x).1 hx).2, neg_zero]
-    have := dvd_apply_of_minimal (B := B) hd hmin (e := e + x) (f := f)
-      (by rw [map_add, LinearMap.add_apply, hxf, add_zero]; exact hef) y
-    rwa [map_add, LinearMap.add_apply, ((hN y).1 hy).1, zero_add] at this
-  -- the complement has smaller rank
+    refine ⟨b, -a, ?_⟩
+    simp only [N, Submodule.mem_inf, LinearMap.mem_ker, map_add, map_smul, hee, hef, hneg f e, ha,
+      hb, smul_eq_mul]
+    constructor <;> ring
+  -- all values on the complement are divisible by `d`: replace `e` by `e + x`
+  have hdvdN : ∀ x ∈ N, ∀ y ∈ N, (d : ℤ) ∣ B x y := fun x hx y hy => by
+    simpa [(hN y hy).1] using
+      dvd_apply_of_minimal hd hmin (e := e + x) (f := f) (by simp [(hN x hx).2.2.2, hef]) y
   have hrank : finrank ℤ N < k := by
-    let g : ℤ × N →ₗ[ℤ] M := (LinearMap.toSpanSingleton ℤ M e).coprod N.subtype
-    have hg : Function.Injective g := by
-      rw [injective_iff_map_eq_zero]
-      rintro ⟨a, y⟩ hay
-      have hay' : a • e + (y : M) = 0 := hay
-      have h1 := congrArg (fun v => B v f) hay'
-      have hyf : B y f = 0 := by rw [hneg, ((hN y).1 y.property).2, neg_zero]
-      simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hef, hyf,
-        smul_eq_mul, add_zero, map_zero, LinearMap.zero_apply] at h1
-      have ha : a = 0 := (mul_eq_zero.1 h1).resolve_right hd.ne'
-      subst ha
-      rw [zero_smul, zero_add] at hay'
-      exact Prod.ext rfl (Subtype.ext hay')
-    have h2 := LinearMap.finrank_le_finrank_of_injective hg
-    rw [Module.finrank_prod, Module.finrank_self, hk] at h2
+    have h1 := (B e).finrank_range_add_finrank_ker
+    have h2 : finrank ℤ N ≤ finrank ℤ (LinearMap.ker (B e)) := Submodule.finrank_mono inf_le_left
+    have : Nontrivial (LinearMap.range (B e)) :=
+      ⟨⟨B e f, f, rfl⟩, 0, fun h => hd.ne' (hef.symm.trans (congrArg Subtype.val h))⟩
+    have h3 := finrank_pos (R := ℤ) (M := LinearMap.range (B e))
     omega
-  let B' : BilinForm ℤ N := B.restrict N
-  have hB'  : ∀ x y : N, B' x y = B x y := fun _ _ => rfl
-  obtain ⟨n, D, x, z, h⟩ := ih _ hrank N B' rfl (fun x => hB x) (by
-    intro x hx
-    refine Subtype.ext (hnd x fun y => ?_)
-    have h1 := hx ⟨_, hdec y⟩
-    have hxe : B x e = 0 := by rw [hneg, ((hN x).1 x.property).1, neg_zero]
-    have hxf : B x f = 0 := by rw [hneg, ((hN x).1 x.property).2, neg_zero]
-    rw [hB'] at h1
-    simpa [map_sub, map_smul, hxe, hxf] using h1)
+  obtain ⟨n, D, x, z, h⟩ := ih _ hrank N (B.restrict N) rfl (fun x => hB x) fun x hx =>
+    Subtype.ext <| hnd x fun y => by
+      obtain ⟨a, b, hy⟩ := hdec y
+      have h1 : B x (y + a • e + b • f) = 0 := hx ⟨_, hy⟩
+      simpa [(hN x x.property).2.2] using h1
   refine ⟨n + 1, Fin.cons d D, Fin.cons e fun i => x i, Fin.cons f fun i => z i, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩
-  · refine Fin.cases (Fin.cases (hee e) fun j => ?_) fun i => Fin.cases ?_ fun j => ?_
-    · exact ((hN _).1 (x j).property).1
-    · simpa using (hneg _ _).trans (neg_eq_zero.2 ((hN _).1 (x i).property).1)
-    · exact h.apply_x_x i j
-  · refine Fin.cases (Fin.cases (hee f) fun j => ?_) fun i => Fin.cases ?_ fun j => ?_
-    · exact ((hN _).1 (z j).property).2
-    · simpa using (hneg _ _).trans (neg_eq_zero.2 ((hN _).1 (z i).property).2)
-    · exact h.apply_z_z i j
+    Fin.cases hd0 h.pos, ?_⟩
+  · exact Fin.cases (Fin.cases (hee e) fun j => (hN _ (x j).property).1) fun i =>
+      Fin.cases (hN _ (x i).property).2.2.1 (h.apply_x_x i)
+  · exact Fin.cases (Fin.cases (hee f) fun j => (hN _ (z j).property).2.1) fun i =>
+      Fin.cases (hN _ (z i).property).2.2.2 (h.apply_z_z i)
   · refine Fin.cases (Fin.cases (by simpa using hef) fun j => ?_) fun i => Fin.cases ?_ fun j => ?_
-    · simpa [(Fin.succ_ne_zero j).symm] using ((hN _).1 (z j).property).1
-    · simpa [Fin.succ_ne_zero i] using (hneg _ _).trans (neg_eq_zero.2 ((hN _).1 (x i).property).2)
-    · simpa [hB'] using h.apply_x_z i j
+    · simpa [(Fin.succ_ne_zero j).symm] using (hN _ (z j).property).1
+    · simpa [Fin.succ_ne_zero i] using (hN _ (x i).property).2.2.2
+    · simpa using h.apply_x_z i j
   · rw [eq_top_iff]
     intro y _
     set T := Submodule.span ℤ (Set.range (Fin.cons e fun i => (x i : M) : Fin (n + 1) → M) ∪
@@ -176,26 +147,18 @@ theorem exists_isStandardFamily : ∀ (k : ℕ) (M : Type*) [AddCommGroup M]
     have heT : e ∈ T := Submodule.subset_span (Or.inl ⟨0, rfl⟩)
     have hfT : f ∈ T := Submodule.subset_span (Or.inr ⟨0, rfl⟩)
     have hNT : N ≤ T := by
-      have : (Submodule.span ℤ (Set.range x ∪ Set.range z)).map N.subtype ≤ T := by
-        rw [Submodule.map_span, Submodule.span_le]
-        rintro _ ⟨_, ⟨i, rfl⟩ | ⟨i, rfl⟩, rfl⟩
-        · exact Submodule.subset_span (Or.inl ⟨i.succ, rfl⟩)
-        · exact Submodule.subset_span (Or.inr ⟨i.succ, rfl⟩)
-      rwa [h.span_eq, Submodule.map_top, Submodule.range_subtype] at this
-    have := T.add_mem (T.add_mem (hNT (hdec y)) (T.smul_mem (B e y / d) hfT))
-      (T.smul_mem (B y f / d) heT)
-    simpa using this
-  · exact Fin.cases hd0 h.pos
+      rw [← N.range_subtype, ← Submodule.map_top, ← h.span_eq, Submodule.map_span,
+        Submodule.span_le]
+      rintro _ ⟨_, ⟨i, rfl⟩ | ⟨i, rfl⟩, rfl⟩
+      · exact Submodule.subset_span (Or.inl ⟨i.succ, rfl⟩)
+      · exact Submodule.subset_span (Or.inr ⟨i.succ, rfl⟩)
+    obtain ⟨a, b, hy⟩ := hdec y
+    exact (T.add_mem_iff_left (T.smul_mem a heT)).1
+      ((T.add_mem_iff_left (T.smul_mem b hfT)).1 (hNT hy))
   · refine Fin.cases (Fin.cases (fun _ => dvd_rfl) fun j _ => ?_) fun i =>
-      Fin.cases ?_ fun j hij => ?_
-    · have h1 := hdvdN _ (x j).property _ (z j).property
-      have h2 := h.apply_x_z j j
-      rw [hB', ite_eq_left rfl] at h2
-      rw [h2] at h1
-      exact_mod_cast h1
-    · intro h0; exact absurd h0 (by simp)
-    · exact h.dvd i j (Fin.succ_le_succ_iff.1 hij)
-
+      Fin.cases (fun h0 => absurd h0 (by simp)) fun j hij => h.dvd i j (Fin.succ_le_succ_iff.1 hij)
+    have h1 := hdvdN _ (x j).property _ (z j).property
+    rwa [show B (x j) (z j) = D j by simpa using h.apply_x_z j j, Int.natCast_dvd_natCast] at h1
 
 namespace IsStandardFamily
 

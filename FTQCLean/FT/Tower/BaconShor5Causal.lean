@@ -193,41 +193,8 @@ theorem sim_picD (hF : ∀ s, s ∉ Φ → F s = 0) :
       β l = false →
       (BS5Tower.track P β o (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) F ω ⟨X, 0⟩).r).reg
           l =
-        (run β P (simGX hP β o Φ F) (BS5Tower.phHom P o ω + simTX hP β o Φ F) ⟨s, 0⟩).r l := by
-  obtain ⟨-, hrun0⟩ := simGX_spec (hP := hP) (β := β) (o := o) hF
-  intro s X hX ω l hl
-  obtain ⟨G0, τ1, hG0, hrun1, hid⟩ := BS5Tower.exists_runE hP β o (Φ := ∅) (F := 0) ω
-    (fun _ _ => rfl) hX
-  have hGz : ∀ l, G0 l = 0 := fun l =>
-    hG0 l (by rw [BS5Tower.badS_empty]; exact Finset.notMem_empty l)
-  obtain ⟨hτ, hval⟩ := hid rfl
-  have hsplit : (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) F ω ⟨X, 0⟩).r =
-      (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) F 0 0).r +
-        (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) 0 ω ⟨X, 0⟩).r := by
-    have e : (0 : PSt (BQ P) (BS5Tower.Site P)) + ⟨X, 0⟩ = ⟨X, 0⟩ := by ext x <;> simp
-    have := run_add (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) F 0 0 ω
-      (0 : PSt (BQ P) (BS5Tower.Site P)) ⟨X, 0⟩
-    rw [add_zero, zero_add, e] at this
-    rw [this]
-    rfl
-  rw [hsplit, BS5Tower.track_add _ _ hval, Pi.add_apply]
-  have e0 : (BS5Tower.track P β o
-      (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) F 0 0).r).reg l =
-      (run β P (simGX hP β o Φ F) (simTX hP β o Φ F) 0).r l := (hrun0 l hl).symm
-  have e1 : (BS5Tower.track P β o
-      (run (BS5Tower.ftBasis P β o) (BS5Tower.ftProg P) 0 ω ⟨X, 0⟩).r).reg l =
-      (run β P 0 (BS5Tower.phHom P o ω) ⟨s, 0⟩).r l :=
-    (hrun1 l hl).symm.trans (congrArg (fun s : PSt Q L => s.r l)
-      (run_congr (β := β) (β' := β) (P := P) (F := G0) (F' := 0) (ω := τ1)
-        (ω' := BS5Tower.phHom P o ω)
-        (fun x hx => ⟨rfl, hGz x.1, hτ x hx⟩) _))
-  rw [e0, e1]
-  have e : (0 : PSt Q L) + ⟨s, 0⟩ = ⟨s, 0⟩ := by ext x <;> simp
-  have := run_add β P (simGX hP β o Φ F) 0 (simTX hP β o Φ F) (BS5Tower.phHom P o ω) (0 : PSt Q L)
-    ⟨s, 0⟩
-  rw [add_zero, e] at this
-  rw [add_comm (BS5Tower.phHom P o ω), this]
-  rfl
+        (run β P (simGX hP β o Φ F) (BS5Tower.phHom P o ω + simTX hP β o Φ F) ⟨s, 0⟩).r l :=
+  fun _ _ => BS5Tower.pic_of_run hP β o (simGX_spec (hP := hP) (β := β) (o := o) hF).2
 
 end Run
 
@@ -456,48 +423,10 @@ theorem exists_simD (o : Bool) (C : Circuit Out) {Φ : Finset (BS5Tower.Site C.p
   have hFz : ∀ s, s ∉ Φ → (fun s => (F s).2) s = 0 := fun s hs => by simp only [hF s hs]; rfl
   have cx := (simGX_spec (hP := C.nodup) (β := C.basis) (o := o) hFx).1
   have cz := (simGX_spec (hP := C.nodup) (β := fun l => !C.basis l) (o := !o) hFz).1
-  have ex := sim_picD (hP := C.nodup) (β := C.basis) (o := o) hFx
-  have ez := sim_picD (hP := C.nodup) (β := fun l => !C.basis l) (o := !o) hFz
-  refine ⟨fun l hl => by simp only [simG, cx l hl, cz l hl]; rfl,
+  exact ⟨fun l hl => by simp only [simG, cx l hl, cz l hl]; rfl,
     fun l => if C.basis l then simTX C.nodup C.basis o Φ (fun s => (F s).1) l
       else simTX C.nodup (fun l => !C.basis l) (!o) Φ (fun s => (F s).2) l,
-    fun x z X Z hX hZ ω => ?_⟩
-  have hdual : (fun s => !(BS5Tower.ft o C).basis s) =
-      BS5Tower.ftBasis C.prog (fun l => !C.basis l) (!o) :=
-    funext fun s => (BS5Tower.ftBasis_dual C.prog C.basis o s).symm
-  have tz : BS5Tower.track C.prog (fun l => !C.basis l) (!o) (grecord (BS5Tower.ft o C) X Z F ω) =
-      BS5Tower.track C.prog (fun l => !C.basis l) (!o)
-        (run (BS5Tower.ftBasis C.prog (fun l => !C.basis l) (!o))
-        (BS5Tower.ftProg C.prog) (fun s => (F s).2) ω ⟨Z, 0⟩).r := by
-    refine BS5Tower.track_congr fun s hs => ?_
-    have hb : (BS5Tower.ft o C).basis s = true := by
-      rw [BS5Tower.ftBasis_dual] at hs
-      have h2 : BS5Tower.ftBasis C.prog C.basis o s = true := by simpa using hs
-      exact h2
-    simp only [grecord, grec, grun, hb, ↓reduceIte, hdual]
-    rfl
-  have tx : BS5Tower.track C.prog C.basis o (grecord (BS5Tower.ft o C) X Z F ω) =
-      BS5Tower.track C.prog C.basis o (run (BS5Tower.ftBasis C.prog C.basis o)
-        (BS5Tower.ftProg C.prog) (fun s => (F s).1) ω ⟨X, 0⟩).r := by
-    refine BS5Tower.track_congr fun s hs => ?_
-    have hb : (BS5Tower.ft o C).basis s = false := hs
-    simp only [grecord, grec, grun, hb, Bool.false_eq_true, ↓reduceIte]
-    rfl
-  change (BS5Tower.ft o C).readout (grecord (BS5Tower.ft o C) X Z F ω) = _
-  rw [BS5Tower.ft_readout, tz, tx]
-  congr 1
-  funext l
-  simp only [grecord, grec, grun]
-  split_ifs with hb
-  · rw [ez z Z hZ ω l (by simp [hb])]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) _
-    have : C.basis x.1 = false := by simpa using hx'
-    simp [BS5Tower.piHom, this]
-  · rw [ex x X hX ω l (by simpa using hb)]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) _
-    simp [BS5Tower.piHom, hx']
+    fun _ _ _ _ hX hZ => BS5Tower.readout_of_pictures o C (sim_picD hFx) (sim_picD hFz) hX hZ⟩
 
 variable (C : Circuit Out) (R : Finset C.Q)
 

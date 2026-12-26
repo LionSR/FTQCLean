@@ -96,11 +96,6 @@ def regB (L s a' b : ℕ) : Finset (Fin L × Fin L) :=
 /-- The corner neighbourhoods. -/
 def regC (L s c : ℕ) : Finset (Fin L × Fin L) := ball gdist c (corners L s)
 
-theorem ball_le {r r' : ℕ} (h : r ≤ r') (T : Finset (Fin L × Fin L)) :
-    ball gdist r T ⊆ ball gdist r' T := fun _ hp => by
-  obtain ⟨q, hq, hpq⟩ := mem_ball.mp hp
-  exact mem_ball.mpr ⟨q, hq, hpq.trans h⟩
-
 /-- **The covering inclusion**, by the triangle inequality alone. -/
 theorem key_subset {s a a' b c ρ : ℕ} (ha' : a + 3 * ρ ≤ a') (hc : b + 2 * ρ ≤ c) :
     ball gdist ρ (Finset.univ \ regA L s a) ∩

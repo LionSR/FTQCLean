@@ -379,12 +379,6 @@ def bit : GaugeCheck m n → DataErr (Fin m × Fin n) → F2
   | x i j j', e => e.2 (i, j) + e.2 (i, j')
   | z i i' j, e => e.1 (i, j) + e.1 (i', j)
 
-theorem mem_gauge (hm : 1 ≤ m) (hn : 1 ≤ n) (c : GaugeCheck m n) :
-    c.toPauli ∈ (baconShor m n hm hn).gauge := by
-  cases c with
-  | x i j j' => exact baconShorGaugeX_mem_gauge hm hn i j j'
-  | z i i' j => exact baconShorGaugeZ_mem_gauge hm hn i i' j
-
 /-- Every gauge check has weight `2`. -/
 theorem weight_toPauli {c : GaugeCheck m n} (hc : c.Valid) : c.toPauli.weight = 2 := by
   cases c with

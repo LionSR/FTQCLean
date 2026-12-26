@@ -75,6 +75,18 @@ theorem NoisyCircuit.out_eq_ideal (N : NoisyCircuit Loc Out) {Φ : Finset Loc} (
   subst h
   exact N.out_empty r
 
+/-- **The noisy circuit whose faults are fixed in advance**: a realization confined to the fault
+path `Φ` assigns a fault to every location of `Φ` and the trivial fault `0` to the others, and
+`law F` is the outcome distribution with the faults `F`. -/
+def NoisyCircuit.ofFaults {Fault : Type*} [Zero Fault] (law : (Loc → Fault) → Out → ℝ)
+    (h : ∀ F, IsProbDist (law F)) : NoisyCircuit Loc Out where
+  Real Φ := {F : Loc → Fault // ∀ l, l ∉ Φ → F l = 0}
+  out F := law F.val
+  ideal := law 0
+  isProbDist_out F := h F.val
+  isProbDist_ideal := h 0
+  out_empty F := congrArg law (funext fun l => F.property l (Finset.notMem_empty l))
+
 /-- Adversarial local stochastic noise on the circuit `N`, with hidden variable `I`: a
 probability distribution `w` on `I`, a fault path and a realization confined to it for every
 value of the hidden variable, and rates bounding the probability that all locations of a set are

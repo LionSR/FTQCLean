@@ -164,6 +164,40 @@ theorem pullP0_glueP (σ : Q₁ ⊕ Q₂ ≃ Q) (P₁ : Pauli Q₁) {P₂ : Paul
 def tensor (σ : Q₁ ⊕ Q₂ ≃ Q) (ψ₁ : (Q₁ → F2) → ℂ) (ψ₂ : (Q₂ → F2) → ℂ) : (Q → F2) → ℂ :=
   fun t => ψ₁ (fun a => t (σ (Sum.inl a))) * ψ₂ (fun b => t (σ (Sum.inr b)))
 
+/-- **The input of a gadget with an ancilla**: the matrix of `ψ ↦ ψ ⊗ Γ`, the data on `Q₁` and
+the ancilla state `Γ` on `Q₂`. It is linear in `Γ`. -/
+noncomputable def attach [Fintype Q₁] [DecidableEq Q₁] (σ : Q₁ ⊕ Q₂ ≃ Q) :
+    ((Q₂ → F2) → ℂ) →ₗ[ℂ] Matrix (Q → F2) (Q₁ → F2) ℂ where
+  toFun Γ := Matrix.of fun t d =>
+    if (fun a => t (σ (Sum.inl a))) = d then Γ (fun b => t (σ (Sum.inr b))) else 0
+  map_add' Γ Γ' := by
+    ext t d
+    simp only [Matrix.of_apply, Pi.add_apply, Matrix.add_apply]
+    split_ifs <;> simp
+  map_smul' c Γ := by
+    ext t d
+    simp only [Matrix.of_apply, Pi.smul_apply, Matrix.smul_apply, RingHom.id_apply]
+    split_ifs <;> simp
+
+theorem attach_mulVec [Fintype Q₁] [DecidableEq Q₁] (σ : Q₁ ⊕ Q₂ ≃ Q) (Γ : (Q₂ → F2) → ℂ)
+    (ψ : (Q₁ → F2) → ℂ) : attach σ Γ *ᵥ ψ = tensor σ ψ Γ := by
+  funext t
+  simp only [Matrix.mulVec, dotProduct, attach, LinearMap.coe_mk, AddHom.coe_mk,
+    Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, tensor]
+  ring
+
+/-- The bilinear map `(Γ, M) ↦ K M (· ⊗ Γ)` of a gadget with an ancilla: the ancilla state `Γ` is
+attached to the data, the operator `M` of the circuit is applied and the Kraus operator `K` of the
+final measurements is applied. -/
+noncomputable def gadgetBil [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁]
+    (σ : Q₁ ⊕ Q₂ ≃ Q) {X : Type*} (K : Matrix X (Q → F2) ℂ) :
+    ((Q₂ → F2) → ℂ) →ₗ[ℂ] Matrix (Q → F2) (Q → F2) ℂ →ₗ[ℂ] Matrix X (Q₁ → F2) ℂ :=
+  LinearMap.mk₂ ℂ (fun Γ M => K * M * attach σ Γ)
+    (fun Γ Γ' M => by rw [map_add, Matrix.mul_add])
+    (fun c Γ M => by rw [map_smul, Matrix.mul_smul])
+    (fun Γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
+    (fun c Γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
+
 theorem tensor_smul_left (σ : Q₁ ⊕ Q₂ ≃ Q) (c : ℂ) (ψ₁ : (Q₁ → F2) → ℂ)
     (ψ₂ : (Q₂ → F2) → ℂ) : tensor σ (c • ψ₁) ψ₂ = c • tensor σ ψ₁ ψ₂ := by
   funext t
@@ -702,40 +736,10 @@ def knillEquiv (ι : Type*) : ι ⊕ (ι ⊕ ι) ≃ Fin 3 × ι where
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- **The input of a gadget with a two-block ancilla**: the matrix of `ψ ↦ ψ ⊗ Γ`, the data on
-block `0` and the ancilla state `Γ` on blocks `1` and `2`. It is linear in `Γ`. -/
-noncomputable def embedLin :
-    ((Fin 2 × ι → F2) → ℂ) →ₗ[ℂ] Matrix (Fin 3 × ι → F2) (ι → F2) ℂ where
-  toFun Γ := Matrix.of fun t d =>
-    if (fun i => t (dataAncEquiv ι (Sum.inl i))) = d then
-      Γ (fun p => t (dataAncEquiv ι (Sum.inr p))) else 0
-  map_add' Γ Γ' := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.add_apply, Matrix.add_apply]
-    split_ifs <;> simp
-  map_smul' c Γ := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.smul_apply, Matrix.smul_apply, RingHom.id_apply]
-    split_ifs <;> simp
-
-theorem embedLin_mulVec (Γ : (Fin 2 × ι → F2) → ℂ) (ψ : (ι → F2) → ℂ) :
-    embedLin Γ *ᵥ ψ = tensor (dataAncEquiv ι) ψ Γ := by
-  funext t
-  simp only [Matrix.mulVec, dotProduct, embedLin, LinearMap.coe_mk, AddHom.coe_mk,
-    Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, tensor]
-  ring
-
-/-- The bilinear map `(Γ, M) ↦ K M (· ⊗ Γ)`: the ancilla state `Γ` is attached to the data, the
-operator `M` of the circuit is applied and the Kraus operator `K` of the final measurements is
-applied. -/
-noncomputable def circBil (K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ) :
-    ((Fin 2 × ι → F2) → ℂ) →ₗ[ℂ] Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ →ₗ[ℂ]
-      Matrix (ι → F2) (ι → F2) ℂ :=
-  LinearMap.mk₂ ℂ (fun Γ M => K * M * embedLin Γ)
-    (fun Γ Γ' M => by rw [map_add, Matrix.mul_add])
-    (fun c Γ M => by rw [map_smul, Matrix.mul_smul])
-    (fun Γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-    (fun c Γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
+/-- **The input of a gadget with a two-block ancilla**: the data on block `0` and the ancilla
+state on blocks `1` and `2`. -/
+noncomputable abbrev embedLin : ((Fin 2 × ι → F2) → ℂ) →ₗ[ℂ] Matrix (Fin 3 × ι → F2) (ι → F2) ℂ :=
+  attach (dataAncEquiv ι)
 
 /-- **A gadget on three blocks with a two-block ancilla**, as a circuit with locations. The
 locations `La` are those of the ancilla preparation, whose output `anc N` (a state of the blocks
@@ -750,7 +754,7 @@ noncomputable def ecCircuit {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 3 
     (K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ) :
     LocGadget (Fin 3 × ι) (La ⊕ Lb) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := supp
-  eval := mlSumElim (circBil K) anc body
+  eval := mlSumElim (gadgetBil (dataAncEquiv ι) K) anc body
 
 theorem ecCircuit_pauliBranch {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 3 × ι))
     (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
@@ -1253,7 +1257,7 @@ theorem steaneCircuit_realizesEC (C : CSSCode ι) (HX : Matrix ρX ι F2) (HZ : 
           (Pauli.toMatrix M1 * 1) * (Pauli.toMatrix G1 * cnotMat 1 0) :=
       steaneBody_pauli _ _
     rw [steaneCircuit, ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec]
     simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
     rw [steane_chain C hχ, smul_smul]
   intro E

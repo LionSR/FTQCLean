@@ -920,10 +920,10 @@ theorem waitPre_back {Q : Type} [Fintype Q] [DecidableEq Q] (ι : R → Q) (W : 
     obtain ⟨r, -, rfl⟩ := List.mem_map.mp hx
     exact ⟨_, rfl⟩) W
 
-/-- **A circuit with feed-forward preceded by a wait on every magic qubit**: the waits have rank
-`0`, the locations of the circuit their rank plus one. -/
-noncomputable def withWaits (A : FCircuit Out) (ι : R → A.C.Q) : FCircuit Out where
-  C := preCat A.C (waitPre ι)
+/-- **A circuit with feed-forward preceded by a measurement-free prefix** `E`: the locations of
+the prefix have rank `0` and no Hadamard or phase flag, those of the circuit their rank plus one. -/
+noncomputable def withPre (A : FCircuit Out) (E : Pre A.C.Q) : FCircuit Out where
+  C := preCat A.C E
   had κ := Sum.elim (fun _ => false) (A.had (κ ∘ Sum.inr))
   ph κ := Sum.elim (fun _ => false) (A.ph (κ ∘ Sum.inr))
   rk := Sum.elim (fun _ => 0) fun l => A.rk l + 1
@@ -942,43 +942,56 @@ noncomputable def withWaits (A : FCircuit Out) (ι : R → A.C.Q) : FCircuit Out
             h (Sum.inr j) (Nat.succ_lt_succ hj) }
 
 omit [Fintype Out] in
-/-- **The input waits change no ideal outcome distribution.** -/
-theorem adaptLaw_withWaits (A : FCircuit Out) (ι : R → A.C.Q)
-    (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) :
-    (withWaits A ι).adaptLaw ρ = A.adaptLaw ρ := by
+/-- **A prefix invisible on the input changes no ideal outcome distribution**: if the Heisenberg
+evolution through the fault-free prefix `E` has the same expectations on `ρ` as the operator
+itself, then `withPre A E` has the outcome distribution of `A` on `ρ`. -/
+theorem adaptLaw_withPre (A : FCircuit Out) (E : Pre A.C.Q)
+    (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
+    (hE : ∀ W, (trace (ρ * pmatO (E.back 0 W))).re = (trace (ρ * pmatO W)).re) :
+    (withPre A E).adaptLaw ρ = A.adaptLaw ρ := by
   funext x
   unfold FCircuit.adaptLaw
-  have hr : ∀ κ : R ⊕ A.C.L → Bool,
-      recDistI (reflag (withWaits A ι).C ((withWaits A ι).had κ) ((withWaits A ι).ph κ)
-        (withWaits A ι).C.readout) ρ 0 =
-      liftR (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr)) A.C.readout) (waitPre ι)
+  have hr : ∀ κ : E.Lp ⊕ A.C.L → Bool,
+      recDistI (reflag (withPre A E).C ((withPre A E).had κ) ((withPre A E).ph κ)
+        (withPre A E).C.readout) ρ 0 =
+      liftR (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr)) A.C.readout) E
         (recDistI (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr)) A.C.readout) ρ 0) :=
     fun κ => recDistI_preCat (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr))
-      A.C.readout) (waitPre ι) ρ 0 ρ 0 fun c =>
-        congrArg (fun W => (trace (ρ * pmatO W)).re) (waitPre_back ι _)
+      A.C.readout) E ρ 0 ρ 0 fun c => hE _
   refine (Finset.sum_congr rfl fun κ _ => congrArg
-    (fun z => if (withWaits A ι).C.readout κ = x then z else (0 : ℝ))
+    (fun z => if (withPre A E).C.readout κ = x then z else (0 : ℝ))
       (congrFun (hr κ) κ)).trans ?_
   unfold liftR
-  change (∑ κ : R ⊕ A.C.L → Bool, if A.C.readout (κ ∘ Sum.inr) = x then
+  change (∑ κ : E.Lp ⊕ A.C.L → Bool, if A.C.readout (κ ∘ Sum.inr) = x then
     (if κ ∘ Sum.inl = 0 then recDistI (reflag A.C (A.had (κ ∘ Sum.inr)) (A.ph (κ ∘ Sum.inr))
       A.C.readout) ρ 0 (κ ∘ Sum.inr) else 0) else 0) = _
-  rw [← (Equiv.sumArrowEquivProdArrow R A.C.L Bool).symm.sum_comp, Fintype.sum_prod_type,
-    Finset.sum_eq_single (0 : R → Bool)]
+  rw [← (Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm.sum_comp, Fintype.sum_prod_type,
+    Finset.sum_eq_single (0 : E.Lp → Bool)]
   · refine Finset.sum_congr rfl fun r _ => ?_
-    have e1 : ((Equiv.sumArrowEquivProdArrow R A.C.L Bool).symm (0, r)) ∘ Sum.inl = 0 := by
+    have e1 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (0, r)) ∘ Sum.inl = 0 := by
       funext l; rfl
-    have e2 : ((Equiv.sumArrowEquivProdArrow R A.C.L Bool).symm (0, r)) ∘ Sum.inr = r := by
+    have e2 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (0, r)) ∘ Sum.inr = r := by
       funext l; rfl
     change (if A.C.readout (_ ∘ Sum.inr) = x then _ else _) = _
     simp only [e1, e2, ↓reduceIte]
     rfl
   · intro b _ hb
     refine Finset.sum_eq_zero fun r _ => ?_
-    have e1 : ((Equiv.sumArrowEquivProdArrow R A.C.L Bool).symm (b, r)) ∘ Sum.inl = b := by
+    have e1 : ((Equiv.sumArrowEquivProdArrow E.Lp A.C.L Bool).symm (b, r)) ∘ Sum.inl = b := by
       funext l; rfl
     simp [e1, hb]
   · simp
+
+/-- **A circuit with feed-forward preceded by a wait on every magic qubit.** -/
+noncomputable def withWaits (A : FCircuit Out) (ι : R → A.C.Q) : FCircuit Out :=
+  withPre A (waitPre ι)
+
+omit [Fintype Out] in
+/-- **The input waits change no ideal outcome distribution.** -/
+theorem adaptLaw_withWaits (A : FCircuit Out) (ι : R → A.C.Q)
+    (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) :
+    (withWaits A ι).adaptLaw ρ = A.adaptLaw ρ :=
+  adaptLaw_withPre A _ ρ fun W => by rw [waitPre_back]
 
 /-- **The magic register of a circuit with input waits**: injective magic qubits on which every
 Hadamard and phase gate acts unless the qubit is prepared earlier. -/
@@ -994,7 +1007,7 @@ noncomputable def MagicIn.ofWaits (A : FCircuit Out) {ι : R → A.C.Q} (hι : F
       ((prepFirstH_map Sum.inr _ (hA (κ ∘ Sum.inr))).mono Set.subset_union_left)
     · obtain ⟨r, -, rfl⟩ := List.mem_map.mp hx
       trivial
-    · simp [withWaits] at hh
+    · simp [withWaits, withPre] at hh
   first r := by
     obtain ⟨l1, l2, hl⟩ := List.append_of_mem (Finset.mem_toList.mpr (Finset.mem_univ r))
     have hn : r ∉ l1 := by

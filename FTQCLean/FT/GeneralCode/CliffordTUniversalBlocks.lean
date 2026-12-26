@@ -42,24 +42,6 @@ section Blocks
 
 variable {lam : Type} [Fintype lam] [DecidableEq lam]
 
-/-- **A one-block operator applied to block `c`** is the product operator with that factor at
-`c` and the identity elsewhere. -/
-theorem applyOnBlock_eq_piKron {L : Type} [DecidableEq L] {N : ℕ} (c : Fin N)
-    (K : Matrix L L ℂ) :
-    applyOnBlock c K = Matrix.piKron (Function.update (fun _ => (1 : Matrix L L ℂ)) c K) := by
-  ext σ τ
-  rw [applyOnBlock, Matrix.of_apply, Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl c,
-    Function.update_self]
-  congr 1
-  have h : ∏ d ∈ ({c}ᶜ : Finset (Fin N)),
-      Function.update (fun _ => (1 : Matrix L L ℂ)) c K d (σ d) (τ d) =
-        ∏ d ∈ ({c}ᶜ : Finset (Fin N)), if σ d = τ d then (1 : ℂ) else 0 := by
-    refine Finset.prod_congr rfl fun d hd => ?_
-    have hdc : d ≠ c := by simpa using hd
-    rw [Function.update_of_ne hdc, Matrix.one_apply]
-  rw [h, Finset.prod_boole]
-  simp only [Finset.mem_compl, Finset.mem_singleton]
-
 omit [Fintype lam] in
 /-- Regrouping commutes with updating one logical qubit. -/
 theorem qubitBlocks_update {N : ℕ} (τ : Fin N → lam → F2) (c : Fin N) (q : lam) (v : F2) :
@@ -214,31 +196,8 @@ theorem isUniversal_blocks :
     · exact Submonoid.subset_closure (Or.inr ⟨(q, q'), pairEmb hc, by
         change Matrix.reindex e e (Clifford.cnot (c, q) (c', q')) = _
         rw [reindex_cnot_two_blocks hc]⟩)
-  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N × lam → F2) ℂ} {n : ℕ}, x.val ∈ P →
-      x ^ (n + 1) = 1 → (x⁻¹).val ∈ P := by
-    intro x n hx hn
-    rw [inv_eq_of_mul_eq_one_right (b := x ^ n) (by rw [← pow_succ']; exact hn),
-      SubmonoidClass.coe_pow]
-    exact Submonoid.pow_mem _ hx n
-  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N × lam), x.val ∈ P := by
-    intro x hx
-    induction hx using Subgroup.closure_induction'' with
-    | mem x hx =>
-      rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
-      · exact hH j
-      · exact hT j
-      · exact hCX c t h
-    | inv_mem x hx =>
-      rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
-      · exact hinv (n := 1) (hH j) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.hadamard_mul_self j))
-      · exact hinv (n := 15) (hT j) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow]; exact tGate_pow_sixteen j))
-      · exact hinv (n := 1) (hCX c t h) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_cnot h))
-    | one => exact Submonoid.one_mem _
-    | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
-  refine ⟨Φ V.val, hmem V hV, ?_⟩
+  refine ⟨Φ V.val, coe_mem_of_mem_cliffordTSubgroup hH hT
+    (fun p p' h => hCX p p' h) hV, ?_⟩
   have hΦ : W.val = Φ (Φ.symm W.val) := (Φ.apply_symm_apply W.val).symm
   rw [hΦ, ← map_sub]
   change ‖Matrix.reindex e e _‖ < ε

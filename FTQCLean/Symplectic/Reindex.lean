@@ -51,10 +51,6 @@ def comap (f : κ → ι) : Symp ι K →ₗ[K] Symp κ K := LinearMap.funLeft K
 @[simp] theorem comap_apply_inr (f : κ → ι) (v : Symp ι K) (j : κ) :
     comap f v (Sum.inr j) = v (Sum.inr (f j)) := rfl
 
-theorem x_comap (f : κ → ι) (v : Symp ι K) : x (comap f v) = x v ∘ f := rfl
-
-theorem z_comap (f : κ → ι) (v : Symp ι K) : z (comap f v) = z v ∘ f := rfl
-
 @[simp] theorem comap_mk (f : κ → ι) (a b : ι → K) : comap f (mk a b) = mk (a ∘ f) (b ∘ f) := by
   apply ext_xz <;> rfl
 

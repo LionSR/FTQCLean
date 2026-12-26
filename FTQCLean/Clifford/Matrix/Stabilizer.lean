@@ -66,18 +66,15 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → F2) (ι → F2) ℂ}
     (h : ∀ P : Pauli ι, U * toMatrix P = toMatrix (φ P) * U) (S : Set (Pauli ι)) :
     (fixedSpace S).map U.mulVecLin = fixedSpace (φ '' S) := by
   have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
-  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   ext χ
-  simp only [Submodule.mem_map, mem_fixedSpace, Matrix.mulVecLin_apply, Set.forall_mem_image]
   constructor
-  · rintro ⟨ψ, hψ, rfl⟩ P hP
-    rw [Matrix.mulVec_mulVec, ← h P, ← Matrix.mulVec_mulVec, hψ P hP]
+  · rintro ⟨ψ, hψ, rfl⟩ _ ⟨P, hP, rfl⟩
+    exact (Matrix.mulVec_eq_self_iff_of_mul_eq hU (h P) ψ).mp (hψ P hP)
   · intro hχ
-    refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
-    have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
-        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
-    rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
+    have hχ' : U *ᵥ (Uᴴ *ᵥ χ) = χ := by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]
+    refine ⟨Uᴴ *ᵥ χ, fun P hP => (Matrix.mulVec_eq_self_iff_of_mul_eq hU (h P) _).mpr ?_, hχ'⟩
+    rw [hχ']
+    exact hχ _ ⟨P, hP, rfl⟩
 
 end Pauli
 

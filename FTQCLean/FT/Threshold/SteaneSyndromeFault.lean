@@ -207,9 +207,6 @@ def FaultSite.Error : FaultSite → Type
   | .coupling _ => Matrix Cell Cell ℂ
   | .readout _ _ => Matrix F2 F2 ℂ
 
-set_option maxRecDepth 100000 in
-theorem faultSite_count : Fintype.card FaultSite = 409 := by decide
-
 open Kronecker in
 /-- Keep the factory record and syndrome record separately. An ideal factory contributes
 `zeroKet r` to each subsequent branch by `Ancilla.idealBranch_eq`. -/

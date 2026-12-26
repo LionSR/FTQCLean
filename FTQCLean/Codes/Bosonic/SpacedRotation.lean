@@ -36,14 +36,6 @@ namespace Fock
 noncomputable def rotOp (D : ℕ) (θ : ℝ) : Matrix (Fin D) (Fin D) ℂ :=
   Matrix.diagonal fun m => Complex.exp ((θ : ℂ) * ((m : ℕ) : ℂ) * Complex.I)
 
-theorem rotOp_add (D : ℕ) (θ θ' : ℝ) : rotOp D (θ + θ') = rotOp D θ * rotOp D θ' := by
-  rw [rotOp, rotOp, rotOp, Matrix.diagonal_mul_diagonal]
-  congr 1
-  funext m
-  rw [← Complex.exp_add]
-  push_cast
-  ring_nf
-
 theorem rotOp_zero (D : ℕ) : rotOp D 0 = 1 := by
   simp [rotOp, Matrix.diagonal_one]
 

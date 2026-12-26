@@ -211,41 +211,14 @@ theorem included_maps (u : Net G J A B) (hu : u.events.Nodup)
     (d : Hardware G J) (E : Device Q C A) (D : Device Q B F)
     (x : J → Mode) (s : Finset J) (ho : ∀ i ∈ s, i ∈ u.events) (hx : ∀ i ∈ s, x i = .actual) :
     inclusive (paths (guarded u d E D) x) s =
-      D.map.comp ((u.evaluate (changes d x s)).comp E.map) := by
-  induction s using Finset.induction_on generalizing x with
-  | empty =>
-    have he : changes d x ∅ = Net.switches (enabled x) d := by
-      funext j g
-      simp [changes]
-    rw [total, he, Net.evaluate_run]
-    rfl
-  | @insert i F hi ih =>
-    have hv := ho i (mem_insert_self _ _)
-    have hf : ∀ j ∈ F, j ∈ u.events := fun j hj => ho j (mem_insert_of_mem hj)
-    have he : ∀ j ∈ F, x j = .actual := fun j hj => hx j (mem_insert_of_mem hj)
-    have ht : ∀ j ∈ F, update x i .ideal j = .actual := by
-      intro j hj
-      rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj)), he j hj]
-    rw [toggle, ih x hf he, ih _ hf ht,
-      Net.changes_insert u d hu _ _ _ hv hi (hx i (mem_insert_self _ _)),
-      LinearMap.sub_comp, LinearMap.comp_sub]
+      D.map.comp ((u.evaluate (changes d x s)).comp E.map) :=
+  u.read_inclusive d (fun S => D.map.comp (S.comp E.map))
+    (fun S T => by rw [LinearMap.sub_comp, LinearMap.comp_sub]) hu x s ho hx
 
 theorem unused_maps (u : Net G J A B) (d : Hardware G J) (E : Device Q C A) (D : Device Q B F)
     (x : J → Mode) (s : Finset J) {i : J} (hi : i ∈ s)
-    (hv : i ∉ u.events) : inclusive (paths (guarded u d E D) x) s = 0 := by
-  let T := guarded u d E D
-  have he : paths T (update x i .ideal) = paths T x := by
-    funext S
-    refine coefficients_congr fun U _ => ?_
-    have hh : u.evaluate (Net.switches (enabled (mask (update x i .ideal) U)) d) =
-        u.evaluate (Net.switches (enabled (mask x U)) d) := by
-      apply Net.evaluate_eq
-      intro j hj
-      have hji : j ≠ i := fun h => hv (h ▸ hj)
-      funext g
-      simp [Net.switches, enabled, mask, hji]
-    simp only [T, guarded, ← Net.evaluate_run, hh]
-  rw [← insert_eq_of_mem hi, toggle, he, sub_self]
+    (hv : i ∉ u.events) : inclusive (paths (guarded u d E D) x) s = 0 :=
+  u.read_vacant d (fun S => D.map.comp (S.comp E.map)) x s hi hv
 
 end
 
@@ -282,7 +255,7 @@ theorem Logical.exact_map (h : Logical c v P u t) (ht : t.project F = ∅)
   have he : ((repeatedRead c v r B).comp
       (K.comp (repeatedEncode c r A))).adjoint.map = u.ideal.adjoint.map := by
     refine LinearMap.ext fun M => ?_
-    rw [pull_comp, pull_comp, h F ht K hk ha]
+    rw [pull_comp, pull_comp, h F ht _ ha.full (pull_one _ hk)]
   exact LinearMap.ext fun M => by
     rw [← map_of_pull he]
     simp only [LinearMap.comp_apply, KrausFamily.map_comp]
@@ -466,7 +439,7 @@ theorem Certified.implies (hy : Certified Y h w)
   let _ := h.universal.alphabet_size
   let r := PhysicalClock.depth 1 (volume u) (precision ε)
   let ho := expense Y u hn ht ε
-  obtain ⟨t, _, _, hh, _⟩ := hy I A B u hn ht r
+  obtain ⟨t, _, _, hh, _⟩ := hy I A B u hn.once ht r
   have hc : 2 * amount Y.slots w r (Fintype.card (I ⊕ B)) ≤ ε / 2 := by
     rw [← volume_eq u hn]
     exact amount_at_depth Y.slots w (volume u) hε

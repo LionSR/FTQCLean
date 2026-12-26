@@ -132,7 +132,7 @@ theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
     (hdist : (CSSCode.hgp H H).ZDistGE W) (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
     (hD : 1 ≤ D) (ht : (11 + 10 * D) * t ≤ W) (ht1 : 1 ≤ t)
     {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
-    (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ (11 * (1 + D)))
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ (11 * (1 + D)))
     (hr : 2 * Real.exp 1 * ((D * (D + D) + D * (D + D) + D + (D + D) : ℕ) : ℝ) * q < 1) :
     ∑ Φ with Fails (hgpHX H H) (gen H) 5 (stab H) Φ, w Φ ≤
       (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
@@ -150,7 +150,7 @@ theorem hgp_prob_fails_le {W D t : ℕ} (hA : UniqA40 H W) (hB : UniqB40 H W)
   have hG1 : 1 ≤ D * (D + D) + D * (D + D) + D + (D + D) := by omega
   exact prob_fails_le (K := 5) (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist
     (key40 hA hB) (card_nbr_hgpHX_le hcn hrn) ht' ht1 (card_neighborFinset_hgp_le hcn hrn)
-    hG1 h hp0 hq0 hq1 hpq' hr
+    hG1 h hq0 hq1 hpq' hr
 
 /-- **The residual of single-shot decoding on `hgp H H` is local stochastic**
 (Fawzi–Grospellier–Leverrier, Theorem 13). Under the hypotheses of `hgp_prob_fails_le`, let the
@@ -309,7 +309,7 @@ theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
       (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
       ∀ t : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
       ∀ (w : Finset (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕ ((Fin c × Fin b) × (Fin b × Fin r))) →
-        ℝ) (p q : ℝ), IsLocalStochastic w (fun _ => p) → 0 ≤ p → 0 ≤ q → q ≤ 1 →
+        ℝ) (p q : ℝ), IsLocalStochastic w (fun _ => p) → 0 ≤ q → q ≤ 1 →
         p ≤ q ^ (11 * (1 + r)) →
         2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q < 1 →
         ∑ Φ with Fails (hgpHX H H) (gen H) 5 (stab H) Φ, w Φ ≤
@@ -320,10 +320,10 @@ theorem exists_hgp_single_shot_random {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : 
             (1 - 2 * Real.exp 1 * ((r * (r + r) + r * (r + r) + r + (r + r) : ℕ) : ℝ) * q) := by
   obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
     exists_gallager_uniq40 (b := b) hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t ht1 ht w p q h hp0 hq0 hq1 hpq hr => ?_⟩
+  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t ht1 ht w p q h hq0 hq1 hpq hr => ?_⟩
   classical
   exact hgp_prob_fails_le hUA40 hUB40 hdist (fun j => (hcn j).trans_le hc)
-    (fun i => (hrn i).le) (by omega) ht ht1 h hp0 hq0 hq1 hpq hr
+    (fun i => (hrn i).le) (by omega) ht ht1 h hq0 hq1 hpq hr
 
 set_option synthInstance.maxSize 1024 in
 /-- **A constant-rate quantum memory with single-shot decoding** (a step toward

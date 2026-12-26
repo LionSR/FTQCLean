@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.Tableau
+import FTQCLean.Stabilizer.Generators
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -332,14 +333,8 @@ theorem IsValid.map {F : StabFrame ι ρ κ} (hF : F.IsValid) (φ : PauliAut ι)
   commute_gen_logX i j := φ.commute_apply.2 (hF.commute_gen_logX i j)
   commute_gen_logZ i j := φ.commute_apply.2 (hF.commute_gen_logZ i j)
   isSymplecticFamily_log :=
-    { apply_x_x := fun i j =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_x_x i j)
-      apply_z_z := fun i j =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_z i j)
-      apply_z_x_self := fun i =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_x_self i)
-      apply_z_x_of_ne := fun i j h =>
-        (φ.form_toSymp_apply _ _).trans (hF.isSymplecticFamily_log.apply_z_x_of_ne i j h) }
+    hF.isSymplecticFamily_log.of_apply_eq (fun _ _ => φ.form_toSymp_apply _ _)
+      (fun _ _ => φ.form_toSymp_apply _ _) fun _ _ => φ.form_toSymp_apply _ _
   linearIndependent_gen := by
     classical
     have hinj : Function.Injective (Matrix.mulVecLin φ.symplecticMatrix) := by
@@ -356,105 +351,15 @@ theorem IsValid.map {F : StabFrame ι ρ κ} (hF : F.IsValid) (φ : PauliAut ι)
     exact hF.linearIndependent_gen.map' (Matrix.mulVecLin φ.symplecticMatrix)
       (LinearMap.ker_eq_bot.2 hinj)
 
-private def genProd {F : StabFrame ι ρ κ} (hF : F.IsValid) (s : Finset ρ) : Pauli ι :=
-  s.noncommProd F.gen fun i _ j _ _ => hF.commute_gen_gen i j
-
-private theorem genProd_empty {F : StabFrame ι ρ κ} (hF : F.IsValid) : genProd hF ∅ = 1 :=
-  Finset.noncommProd_empty _ _
-
-private theorem genProd_singleton {F : StabFrame ι ρ κ} (hF : F.IsValid) (i : ρ) :
-    genProd hF {i} = F.gen i :=
-  Finset.noncommProd_singleton _ _
-
-private theorem genProd_insert [DecidableEq ρ] {F : StabFrame ι ρ κ} (hF : F.IsValid)
-    {i : ρ} {s : Finset ρ} (hi : i ∉ s) : genProd hF (insert i s) = F.gen i * genProd hF s :=
-  Finset.noncommProd_insert_of_notMem s i F.gen _ hi
-
-private theorem genProd_mem_stabilizer {F : StabFrame ι ρ κ} (hF : F.IsValid) (s : Finset ρ) :
-    genProd hF s ∈ F.stabilizer := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [genProd_empty]
-    exact F.stabilizer.one_mem
-  | insert i s hi ih =>
-    rw [genProd_insert hF hi]
-    exact F.stabilizer.mul_mem (F.gen_mem_stabilizer i) ih
-
-private theorem commute_genProd {F : StabFrame ι ρ κ} (hF : F.IsValid) {Q : Pauli ι}
-    {s : Finset ρ} (hQ : ∀ i ∈ s, Commute Q (F.gen i)) : Commute Q (genProd hF s) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [genProd_empty]
-    exact Commute.one_right Q
-  | insert i s hi ih =>
-    rw [genProd_insert hF hi]
-    exact (hQ i (Finset.mem_insert_self i s)).mul_right
-      (ih fun j hj => hQ j (Finset.mem_insert_of_mem hj))
-
-private theorem isHermitian_genProd {F : StabFrame ι ρ κ} (hF : F.IsValid) (s : Finset ρ) :
-    (genProd hF s).IsHermitian := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [genProd_empty]
-    exact GenPauli.isHermitian_one
-  | insert i s hi ih =>
-    rw [genProd_insert hF hi]
-    exact (hF.isHermitian_gen i).mul ih (commute_genProd hF fun j _ => hF.commute_gen_gen i j)
-
-private theorem toSymp_genProd {F : StabFrame ι ρ κ} (hF : F.IsValid) (s : Finset ρ) :
-    (genProd hF s).toSymp = ∑ i ∈ s, (F.gen i).toSymp := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [genProd_empty]
-  | insert i s hi ih =>
-    rw [genProd_insert hF hi, GenPauli.toSymp_mul, Finset.sum_insert hi, ih]
-
-private theorem gen_mul_genProd [DecidableEq ρ] {F : StabFrame ι ρ κ} (hF : F.IsValid)
-    (i : ρ) (s : Finset ρ) :
-    F.gen i * genProd hF s = genProd hF (if i ∈ s then s.erase i else insert i s) := by
-  by_cases hi : i ∈ s
-  · simp only [hi, ↓reduceIte]
-    have hs : insert i (s.erase i) = s := Finset.insert_erase hi
-    conv_lhs => rw [← hs, genProd_insert hF (Finset.notMem_erase i s)]
-    rw [← mul_assoc, GenPauli.isHermitian_iff_mul_self.1 (hF.isHermitian_gen i), one_mul]
-  · simp only [hi, ↓reduceIte]
-    exact (genProd_insert hF hi).symm
-
-private theorem exists_genProd_of_mem_stabilizer {F : StabFrame ι ρ κ} (hF : F.IsValid)
-    {N : Pauli ι} (hN : N ∈ F.stabilizer) : ∃ s : Finset ρ, N = genProd hF s := by
-  classical
-  have hmul :
-      ∀ s t : Finset ρ, ∃ u : Finset ρ, genProd hF s * genProd hF t = genProd hF u := by
-    intro s t
-    induction s using Finset.induction_on generalizing t with
-    | empty => exact ⟨t, by rw [genProd_empty, one_mul]⟩
-    | insert i s hi ih =>
-      obtain ⟨u, hu⟩ := ih t
-      refine ⟨if i ∈ u then u.erase i else insert i u, ?_⟩
-      rw [genProd_insert hF hi, mul_assoc, hu, gen_mul_genProd]
-  refine Subgroup.closure_induction ?_ ?_ ?_ ?_ hN
-  · rintro _ ⟨i, rfl⟩
-    exact ⟨{i}, (genProd_singleton hF i).symm⟩
-  · exact ⟨∅, (genProd_empty hF).symm⟩
-  · rintro _ _ _ _ ⟨s, rfl⟩ ⟨t, rfl⟩
-    exact hmul s t
-  · rintro _ _ ⟨s, rfl⟩
-    exact ⟨s, isHermitian_genProd hF s⟩
+/-- The stabilizer of a valid frame, as a stabilizer code: its generators commute, are Hermitian
+and are independent. -/
+def IsValid.stabCode {F : StabFrame ι ρ κ} (hF : F.IsValid) : StabCode ι :=
+  .ofGenerators F.gen hF.isHermitian_gen hF.commute_gen_gen hF.linearIndependent_gen
 
 /-- The stabilizer of a valid frame does not contain `-1`. -/
 theorem IsValid.neg_one_notMem_stabilizer {F : StabFrame ι ρ κ} (hF : F.IsValid) :
-    (-1 : Pauli ι) ∉ F.stabilizer := by
-  intro hmem
-  obtain ⟨s, hs⟩ := exists_genProd_of_mem_stabilizer hF hmem
-  have hsum : ∑ i ∈ s, (1 : F2) • (F.gen i).toSymp = 0 := by
-    simp only [one_smul, ← toSymp_genProd hF s, ← hs, GenPauli.toSymp_neg, GenPauli.toSymp_one]
-  have hempty : s = ∅ := Finset.eq_empty_iff_forall_notMem.2 fun i hi =>
-    one_ne_zero (linearIndependent_iff'.1 hF.linearIndependent_gen s (fun _ => 1) hsum i hi)
-  rw [hempty, genProd_empty] at hs
-  exact GenPauli.neg_one_ne_one hs
+    (-1 : Pauli ι) ∉ F.stabilizer :=
+  hF.stabCode.neg_one_notMem
 
 /-- For a Hermitian Pauli operator `P`: one of `P`, `-P` lies in the stabilizer of a valid frame
 exactly when the vector of `P` is in the span of the vectors of the generators (Gottesman,
@@ -463,33 +368,10 @@ theorem IsValid.mem_or_neg_mem_stabilizer_iff {F : StabFrame ι ρ κ} (hF : F.I
     {P : Pauli ι} (hP : P.IsHermitian) :
     P ∈ F.stabilizer ∨ -P ∈ F.stabilizer ↔
       P.toSymp ∈ Submodule.span F2 (Set.range fun i => (F.gen i).toSymp) := by
-  constructor
-  · intro h
-    obtain ⟨N, hN, hNP⟩ : ∃ N ∈ F.stabilizer, N.toSymp = P.toSymp := by
-      rcases h with h | h
-      · exact ⟨P, h, rfl⟩
-      · exact ⟨-P, h, rfl⟩
-    obtain ⟨s, rfl⟩ := exists_genProd_of_mem_stabilizer hF hN
-    rw [← hNP, toSymp_genProd]
-    exact Submodule.sum_mem _ fun i _ => Submodule.subset_span ⟨i, rfl⟩
-  · intro h
-    obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 h
-    have hsymp : (genProd hF c.support).toSymp = P.toSymp := by
-      rw [toSymp_genProd, ← hc, Finsupp.sum]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      rw [F2.eq_one_of_ne_zero (Finsupp.mem_support_iff.1 hi), one_smul]
-    set N := genProd hF c.support
-    have hNmem : N ∈ F.stabilizer := genProd_mem_stabilizer hF c.support
-    have hNherm : N.IsHermitian := isHermitian_genProd hF c.support
-    have hP' := Pauli.isHermitian_iff_eq_herm.1 hP
-    have hN' := Pauli.isHermitian_iff_eq_herm.1 hNherm
-    rw [hsymp] at hN'
-    generalize herm P.toSymp = H at hP' hN'
-    rcases hP' with rfl | rfl <;> rcases hN' with hN' | hN'
-    · exact Or.inl (hN' ▸ hNmem)
-    · exact Or.inr (hN' ▸ hNmem)
-    · exact Or.inr (by rw [neg_neg]; exact hN' ▸ hNmem)
-    · exact Or.inl (hN' ▸ hNmem)
+  rw [← StabCode.hat_ofChecks F.gen hF.neg_one_notMem_stabilizer]
+  refine ⟨?_, StabCode.mem_or_neg_mem_of_isHermitian (S := hF.stabCode) hP⟩
+  rintro (h | h)
+  exacts [StabCode.toSymp_mem_hat h, GenPauli.toSymp_neg P ▸ StabCode.toSymp_mem_hat h]
 
 /-- For a valid frame with as many generators as qubits (the description of a stabilizer
 state), a Pauli operator that commutes with all generators has its vector in the span of the
@@ -512,15 +394,8 @@ theorem IsValid.mem_span_of_commute [Fintype ρ] {F : StabFrame ι ρ κ} (hF : 
     rw [finrank_span_eq_card hF.linearIndependent_gen, hcard]
   have hW_dual : Symp.dual W = W :=
     Symp.isSelfDual_iff.1 (Symp.isSelfDual_iff_finrank.2 ⟨hW_iso, hW_dim⟩)
-  rw [← hW_dual, Symp.mem_dual]
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    exact Pauli.commute_iff.1 (h i)
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul a x _ hx => simp [hx]
+  rw [← hW_dual, Symp.mem_dual_span, Set.forall_mem_range]
+  exact fun i => Pauli.commute_iff.1 (h i)
 
 section Measure
 
@@ -598,15 +473,10 @@ theorem IsValid.measure {F : StabFrame ι ρ κ} (hF : F.IsValid) {P : Pauli ι}
       commute_gen_logZ := fun i j =>
         hgen_comm i (hF.commute_gen_logZ i₀ j) (hF.commute_gen_logZ i j)
       isSymplecticFamily_log :=
-        { apply_x_x := fun i j => (hadj_form (hF.commute_gen_logX i₀ i)
-            (hF.commute_gen_logX i₀ j)).trans (hF.isSymplecticFamily_log.apply_x_x i j)
-          apply_z_z := fun i j => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logZ i₀ j)).trans (hF.isSymplecticFamily_log.apply_z_z i j)
-          apply_z_x_self := fun i => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logX i₀ i)).trans (hF.isSymplecticFamily_log.apply_z_x_self i)
-          apply_z_x_of_ne := fun i j hij => (hadj_form (hF.commute_gen_logZ i₀ i)
-            (hF.commute_gen_logX i₀ j)).trans
-              (hF.isSymplecticFamily_log.apply_z_x_of_ne i j hij) }
+        hF.isSymplecticFamily_log.of_apply_eq
+          (fun i j => hadj_form (hF.commute_gen_logX i₀ i) (hF.commute_gen_logX i₀ j))
+          (fun i j => hadj_form (hF.commute_gen_logZ i₀ i) (hF.commute_gen_logZ i₀ j))
+          fun i j => hadj_form (hF.commute_gen_logZ i₀ i) (hF.commute_gen_logX i₀ j)
       linearIndependent_gen := ?_ }
   · rcases eq_or_ne i i₀ with rfl | hi
     · rw [measure_gen_self]
@@ -673,9 +543,8 @@ theorem IsValid.stabilizer_measure {F : StabFrame ι ρ κ} (hF : F.IsValid) (P 
   · have key : N ∈ (F.measure P i₀ b).stabilizer ∨
         N * F.gen i₀ ∈ (F.measure P i₀ b).stabilizer := by
       clear hNP
-      have hcomm : ∀ Q ∈ F.stabilizer, Commute Q (F.gen i₀) := fun Q hQ => by
-        obtain ⟨s, rfl⟩ := exists_genProd_of_mem_stabilizer hF hQ
-        exact (commute_genProd hF fun j _ => hF.commute_gen_gen i₀ j).symm
+      have hcomm : ∀ Q ∈ F.stabilizer, Commute Q (F.gen i₀) := fun Q hQ =>
+        hF.stabCode.commute hQ (F.gen_mem_stabilizer i₀)
       induction hN using Subgroup.closure_induction with
       | mem x hx =>
         obtain ⟨i, rfl⟩ := hx

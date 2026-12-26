@@ -153,26 +153,10 @@ variable {b : Boundary Q X} {U : Space Q B A} {V : Space X B A} {E : Mat X Q}
 theorem noisy_pass {M : Act X B A} (hm : M ∈ b.full.through (Clean A) (Clean B) U)
     {T : Act X A A} (ht : T ∈ onBlocks (ContainsErrors b) A) :
     M * T ∈ b.full.through (Clean A) (Clean B) U := by
-  let W := b.full.through (Clean A) (Clean B) U
-  refine Submodule.span_induction₂ (p := fun m n _ _ => m * n ∈ W)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ hm ht
-  · rintro _ _ ⟨L, R, G, hl, hr, hg, rfl⟩ ⟨N, hn, rfl⟩
-    rw [Matrix.mul_assoc, bank_mul]
-    exact b.full.factor (Allows.clean fun i => contains_reader (hn i) (hl i rfl)) hr hg
-  · simp
-  · simp
-  · intro a d e _ _ _ ha hd
-    rw [Matrix.add_mul]
-    exact W.add_mem ha hd
-  · intro a d e _ _ _ hd he
-    rw [Matrix.mul_add]
-    exact W.add_mem hd he
-  · intro c M N _ _ h
-    rw [Matrix.smul_mul]
-    exact W.smul_mem c h
-  · intro c M N _ _ h
-    rw [Matrix.mul_smul]
-    exact W.smul_mem c h
+  refine mul_mem_of_span ?_ hm ht
+  rintro _ _ ⟨L, R, G, hl, hr, hg, rfl⟩ ⟨N, hn, rfl⟩
+  rw [Matrix.mul_assoc, bank_mul]
+  exact b.full.factor (Allows.clean fun i => contains_reader (hn i) (hl i rfl)) hr hg
 
 /-- Preparation has an empty input. No operation is inserted to stand
 for a missing leading block. -/
@@ -504,46 +488,22 @@ wire regrouping.
 theorem parallel_blocks {P : Mat X X → Prop} {U : Space X A A} {V : Space X B B}
     (hu : U ≤ onBlocks P A) (hv : V ≤ onBlocks P B) :
     parallel U V ≤ onBlocks P (side A B) := by
-  let W := onBlocks P (side A B)
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨M, hm, N, hn, rfl⟩
-  refine Submodule.span_induction₂ (p := fun m n _ _ => beside m n ∈ W)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ (hu hm) (hv hn)
-  · rintro _ _ ⟨L, hl, rfl⟩ ⟨R, hr, rfl⟩
-    refine Submodule.subset_span ⟨Sum.elim L R, ?_, beside_bank L R⟩
-    rintro (i | i)
-    · exact hl i
-    exact hr i
-  · intro x _
-    simp [beside]
-  · intro x _
-    simp [beside]
-  · intro a d e _ _ _ ha hd
-    rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
-    exact W.add_mem ha hd
-  · intro a d e _ _ _ hd he
-    rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
-    exact W.add_mem hd he
-  · intro c M N _ _ h
-    rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
-    exact W.smul_mem c h
-  · intro c M N _ _ h
-    rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
-    exact W.smul_mem c h
+  refine beside_mem_of_span ?_ (hu hm) (hv hn)
+  rintro _ _ ⟨L, hl, rfl⟩ ⟨R, hr, rfl⟩
+  refine Submodule.subset_span ⟨Sum.elim L R, ?_, beside_bank L R⟩
+  rintro (i | i)
+  · exact hl i
+  exact hr i
 
 theorem route_blocks {P : Mat X X → Prop} {U : Space X A A}
     (e : B ≃ A) (h : U ≤ onBlocks P A) :
     route e e U ≤ onBlocks P B := by
-  let W := onBlocks P B
   rintro _ ⟨M, hm, rfl⟩
-  refine Submodule.span_induction (p := fun T _ => rename e e T ∈ W) ?_ ?_ ?_ ?_ (h hm)
-  · rintro _ ⟨L, hl, rfl⟩
-    exact Submodule.subset_span ⟨_, fun i => hl (e i), rename_bank e L⟩
-  · exact W.zero_mem
-  · intro M N _ _ hm hn
-    exact W.add_mem hm hn
-  · intro c M _ hm
-    exact W.smul_mem c hm
+  refine rename_mem_of_span ?_ (h hm)
+  rintro _ ⟨L, hl, rfl⟩
+  exact Submodule.subset_span ⟨_, fun i => hl (e i), rename_bank e L⟩
 
 def stripOne (T : Act X one one) : Mat X X :=
   T.submatrix (oneBasis X).symm (oneBasis X).symm

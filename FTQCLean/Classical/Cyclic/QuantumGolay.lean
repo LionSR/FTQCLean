@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.GolayDesign
-import FTQCLean.Classical.Cyclic.QuditQR
 
 /-!
 # The quantum Golay code `[[23, 1, 7]]`
@@ -115,7 +114,7 @@ theorem distance_eq (hα : IsPrimitiveRoot α 23) (hg : g.map (algebraMap F2 L) 
 /-- **The quantum Golay code** `[[23, 1, 7]]`. -/
 theorem exists_quantumGolay :
     ∃ S : QuditStabCode 2 (ZMod 23), S.numLogical = 1 ∧ S.distance = 7 := by
-  obtain ⟨α, hα⟩ := QR.exists_primitive_root (p := 23) (by norm_num)
+  obtain ⟨α, hα⟩ := QuditQR.exists_primitive_root (ℓ := 2) (p := 23) (by norm_num)
   have h2 : IsSquare (2 : ZMod 23) :=
     (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
   obtain ⟨g, hg⟩ := QR.exists_lift hα.pow_eq_one (by norm_num) h2

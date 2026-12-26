@@ -389,12 +389,6 @@ noncomputable def sAct (a : KA n) : Symp (KA n) F2 →ₗ[F2] Symp (KA n) F2 whe
     · simp only [Sum.elim_inr, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
       split_ifs <;> ring
 
-theorem sAct_inl (a a' : KA n) (v : Symp (KA n) F2) : sAct a v (.inl a') = v (.inl a') := rfl
-
-theorem sAct_inr_self (a : KA n) (v : Symp (KA n) F2) :
-    sAct a v (.inr a) = v (.inr a) + v (.inl a) := by
-  simp [sAct]
-
 /-- **A `T` injection** (the gadget of `GateTeleportation.tGate_teleportation`) on the logical
 qubit `a` of the data slot `d`, with the slot `m` holding the encoded magic state: at step `t`
 the transversal `CNOT` `d → m`, the data slot teleported and the magic slot read out; at step

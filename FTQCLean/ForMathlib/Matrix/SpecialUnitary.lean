@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Star.Unitary
 
 * `Matrix.specialUnitaryGroup.isCompact`: `SU(n)` is compact; with the instances
   `IsTopologicalGroup` and `CompactSpace` it is a compact group.
+* `Matrix.smul_mem_unitaryGroup`: a phase multiple of a unitary matrix is unitary.
 * `Matrix.exists_phase_mem_specialUnitaryGroup`: a unitary matrix is a phase times a
   special unitary one.
 -/
@@ -63,6 +64,13 @@ instance : CompactSpace (specialUnitaryGroup n ℂ) :=
 
 end Matrix.specialUnitaryGroup
 
+/-- A phase multiple of a unitary matrix is unitary. -/
+theorem Matrix.smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {μ : ℂ}
+    (hμ : ‖μ‖ = 1) {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
+    μ • A ∈ Matrix.unitaryGroup n ℂ :=
+  Unitary.smul_mem_of_mem (by
+    rw [Unitary.mem_iff_star_mul_self, Complex.star_def, Complex.conj_mul', hμ]; simp) hA
+
 /-- Every unitary is a global phase times a special unitary: for `U ∈ U(n)` (`n` nonempty) there
 is `μ` with `|μ| = 1` and `μ⁻¹ U ∈ SU(n)`, an `n`-th root of `det U`. -/
 theorem Matrix.exists_phase_mem_specialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
@@ -74,7 +82,6 @@ theorem Matrix.exists_phase_mem_specialUnitaryGroup {n : Type*} [Fintype n] [Dec
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq (U : Matrix n n ℂ).det hpos
   have hμn : ‖μ‖ = 1 :=
     (pow_eq_one_iff_of_nonneg (norm_nonneg _) hpos.ne').1 (by rw [← norm_pow, hμ, hdet])
-  refine ⟨μ, hμn, Matrix.mem_specialUnitaryGroup_iff.2 ⟨Unitary.smul_mem_of_mem ?_ U.property, ?_⟩⟩
-  · rw [Unitary.mem_iff_star_mul_self, Complex.star_def, Complex.conj_mul', norm_inv, hμn]
-    simp
-  · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀ (norm_ne_zero_iff.1 (by simp [hdet]))]
+  refine ⟨μ, hμn, Matrix.mem_specialUnitaryGroup_iff.2
+    ⟨Matrix.smul_mem_unitaryGroup (by rw [norm_inv, hμn, inv_one]) U.property, ?_⟩⟩
+  rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀ (norm_ne_zero_iff.1 (by simp [hdet]))]

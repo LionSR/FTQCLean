@@ -411,10 +411,6 @@ section Examples
 /-- The parity checks `Z₁Z₂`, `Z₂Z₃` of the three-qubit repetition code. -/
 def repetitionChecks : Matrix (Fin 2) (Fin 3) (ZMod 2) := !![1, 1, 0; 0, 1, 1]
 
-theorem repetitionChecks_columnsDistinct : ColumnsDistinct repetitionChecks := by
-  unfold ColumnsDistinct repetitionChecks
-  decide
-
 /-- The parity checks of the classical Hamming code: the column `j` is the binary expansion of
 `j + 1`. They are the `X`-type and the `Z`-type checks of the seven-qubit Steane code. -/
 def hammingChecks : Matrix (Fin 3) (Fin 7) (ZMod 2) :=
@@ -539,7 +535,6 @@ theorem accumulated_error_le {ε : ℕ → ℝ} {ε₀ c β : ℝ} (hc : 0 ≤ c
     _ = ε₀ + c / (1 - β) := by ring
 
 end CoherentCorrection
-
 
 namespace FreshAncilla
 

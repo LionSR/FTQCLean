@@ -268,18 +268,7 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
     refine mem_powersetCard.mpr ⟨fun x hx => ?_, hc⟩
     obtain ⟨a, -, rfl⟩ := mem_map.mp (hSk hx)
     exact hecK k (mem_filter.mpr ⟨mem_univ _, Or.inr (mem_filter.mp hk).2⟩) a
-  have hRcard : #R = #Kout * 16110 := by
-    rw [card_biUnion]
-    · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_ecSites], sum_const,
-        smul_eq_mul]
-      norm_num [Nat.choose_two_right]
-    · intro k _ k' _ hne
-      refine disjoint_left.mpr fun S hS hS' => ?_
-      obtain ⟨hS1, hc⟩ := mem_powersetCard.mp hS
-      obtain ⟨x, hx⟩ : S.Nonempty := card_pos.mp (by omega)
-      obtain ⟨a, -, ha⟩ := mem_map.mp (hS1 hx)
-      obtain ⟨b, -, hb⟩ := mem_map.mp ((mem_powersetCard.mp hS').1 hx)
-      exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
+  have hRcard : #R = #Kout * 16110 := STower.card_biUnion_ecPairs Kout
   have hXOK : ∀ x ∈ XO, x ∈ E' := by
     intro x hx
     obtain ⟨k, hk, a, -, rfl⟩ := hXO x hx
@@ -360,38 +349,12 @@ theorem card_semPairs_le (o : Bool) (D : Circuit Out) (j : D.L) :
         ≤ ∑ _k ∈ Kout, 1764 := sum_le_sum fun k _ => (card_image_le).trans (by
           rw [card_product, card_map, card_map, card_xoLab, card_zoLab])
       _ = #Kout * 1764 := by rw [sum_const, smul_eq_mul]
-  -- the sites of the exRec that are not idle (as in `STower.card_prunedPairs_le`)
-  set U₁ : Finset (Site D.prog) := (K ×ˢ (univ : Finset (Bool × HLoc))).map
-    ⟨fun p => DagExRec.Site.ec p.1 p.2, fun p q h => by
-      obtain ⟨h1, h2⟩ := DagExRec.Site.ec_injective2 h
-      exact Prod.ext h1 h2⟩
-  set U₂ : Finset (Site D.prog) :=
-    (univ.filter fun g : HLoc => STower.idleLabK op.kind g = false).map
-      ⟨DagExRec.Site.gad (Lk := Lnk D.prog) (Le := Bool × HLoc) (Lg := fun _ => HLoc) j',
-        DagExRec.Site.gad_injective j'⟩
-  have hE' : E' ⊆ U₁ ∪ U₂ := by
-    rintro (⟨k, a⟩ | ⟨j'', a⟩) hx <;> obtain ⟨hx, hi⟩ := mem_filter.mp hx <;>
-      rw [DagExRec.Wiring.mem_exRec] at hx
-    · rw [show (Sum.inl (k, a) : Site D.prog) = DagExRec.Site.ec k a from rfl,
-        DagExRec.Wiring.inExRec_ec] at hx
-      exact mem_union_left _ (mem_map.mpr ⟨(k, a), mem_product.mpr ⟨mem_filter.mpr
-        ⟨mem_univ _, hx.imp_right And.left⟩, mem_univ _⟩, rfl⟩)
-    · rw [show (Sum.inr ⟨j'', a⟩ : Site D.prog) = DagExRec.Site.gad j'' a from rfl,
-        DagExRec.Wiring.inExRec_gad] at hx
-      subst hx
-      have ha : STower.idleLabK op.kind a = false := by
-        simpa using fun h => hi ((STower.idleSite_gad_iff D.nodup hj a).mpr h)
-      exact mem_union_right _ (mem_map.mpr ⟨a, mem_filter.mpr ⟨mem_univ _, ha⟩, rfl⟩)
   have hKK : #K ≤ #Kin + #Kout := by
     rw [show K = Kin ∪ Kout by ext k; simp [K, Kin, Kout]]
     exact card_union_le _ _
-  have hU₁ : #U₁ = #K * 180 := by
-    simp [U₁, card_product]
   have hE'c : #E' ≤ 180 * #K +
-      #(univ.filter fun g : HLoc => STower.idleLabK op.kind g = false) := by
-    refine (card_le_card hE').trans ((card_union_le _ _).trans ?_)
-    rw [hU₁, card_map]
-    nlinarith
+      #(univ.filter fun g : HLoc => STower.idleLabK op.kind g = false) :=
+    STower.card_exRec_not_idle_le D hj
   -- the count
   have h1 : #(semPairs o D j') + #(A ∩ XZ) ≤ #A := by
     have := card_sdiff_add_card_inter A XZ

@@ -571,8 +571,6 @@ theorem blockOf_lift {n : ℕ} (u : Symp (Pos (n + 1)) F2) (j : Lev n) :
 
 theorem mem_N_zero (u : Symp (Pos 0) F2) : u ∈ N 0 := Submodule.mem_top
 
-theorem L_zero (u : Symp (Pos 0) F2) : L 0 u = u := rfl
-
 theorem mem_N_succ {n : ℕ} {u : Symp (Pos (n + 1)) F2} :
     u ∈ N (n + 1) ↔ (∀ j, res j u ∈ N n) ∧ lift n u ∈ (top n).N := by
   simp only [N, NL, lift, L, Submodule.mem_inf, Submodule.mem_iInf, Submodule.mem_comap]

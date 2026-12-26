@@ -478,10 +478,6 @@ theorem relIndex_gkpConcat {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabC
   simp only [F2] at h hk ⊢
   omega
 
-theorem gkpConcat_le_symplecticDual {B : GKP.Code Unit} (hB : B.numLevels = 2) (S : StabCode ι) :
-    S.gkpConcat B ≤ GKP.symplecticDual (S.gkpConcat B) :=
-  fun _ hy _ hx => GKP.concat_isIntegral hB S.isIsotropic_hat hx hy
-
 /-- **Distance of the concatenated code**: a qubit stabilizer code of distance at least `d`
 concatenated with a single-mode qubit code of distance at least `δ` has distance at least
 `√d δ`. -/

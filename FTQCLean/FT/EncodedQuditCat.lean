@@ -327,7 +327,7 @@ theorem IsLogicalOrder.repProdQ_chain [Nonempty L] {U : Matrix (∀ i, X i) (∀
       rw [hval, hrel h1 h2 h3]
       simp
 
-open QCode.IdealDecoder (roundInput add_le_sum_range) in
+open QCode.IdealDecoder (roundInput roundInput_le add_le_sum_range) in
 /-- **The repeated measurement of a logical operator of order `r` is a corrupted encoder
 followed by the spectral projector of the reported value** (Lemma 13.5 with a qudit cat state).
 Let `A i` (`i ≤ 2 t`) be rounds of the measurement of `U` with `sA i` faults reporting `oA i`,
@@ -379,22 +379,7 @@ theorem IsLogicalOrder.repProdQ_mul_enc [Nonempty L] {U : Matrix (∀ i, X i) (�
     have := qmaj_spec t oA hc
     omega
   obtain ⟨⟨G, hG, hY⟩, -⟩ := hU.repProdQ_chain hE (by omega) b (2 * t) hA hB hw
-  have hle : sA (2 * t) + roundInput w₀ sB (2 * t) ≤
-      w₀ + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) := by
-    have hsA : sA (2 * t) ≤ ∑ i ∈ range (2 * t + 1), sA i :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-    rcases Nat.eq_zero_or_pos t with ht | ht
-    · subst ht
-      simp only [Nat.mul_zero, zero_add, Finset.sum_range_one, Finset.sum_range_zero, add_zero]
-      change sA 0 + w₀ ≤ w₀ + sA 0
-      omega
-    · obtain ⟨k, hk⟩ : ∃ k, 2 * t = k + 1 := ⟨2 * t - 1, by omega⟩
-      have hsB : sB k ≤ ∑ j ∈ range (2 * t), sB j :=
-        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-      have hin : roundInput w₀ sB (2 * t) = sB k := by rw [hk]; rfl
-      rw [hin]
-      omega
-  refine ⟨G, siteErrors_mono hle hG, ?_⟩
+  refine ⟨G, siteErrors_mono (roundInput_le w₀ t) hG, ?_⟩
   calc repProd A B (2 * t) * E * D.enc.toMatrix
       = repProd A B (2 * t) * E * D.enc.toMatrix * ∑ c : ZMod r, eigProj Ubar c := by
         rw [sum_eigProj, Matrix.mul_one]

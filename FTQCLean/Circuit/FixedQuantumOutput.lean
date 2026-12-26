@@ -25,11 +25,6 @@ other quantum factor in the output. No normalization is imposed here. -/
 abbrev restrictLabel (K : KrausFamily A (L × P)) (target : L) : KrausFamily A P :=
   ⟨K.Index, fun i => (K.op i).submatrix (target, ·) id⟩
 
-omit [Fintype A] [DecidableEq L] in
-theorem restrictLabel_entry (K : KrausFamily A (L × P)) (target : L)
-    (i : (restrictLabel K target).Index) (r : P) (a : A) :
-    (restrictLabel K target).op i r a = K.op i (target, r) a := rfl
-
 /-- A column condition implies a block statement for arbitrary input
 operators. Rows whose logical label is not the target stay zero. -/
 theorem fixedLabel_branch (K : KrausFamily A (L × P)) (target : L)

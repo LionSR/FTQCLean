@@ -113,9 +113,4 @@ theorem foldMatrix_mul_toMatrix_xBar (hm : 0 < m) :
       toMatrix ⟨xBar m, zBar m, 1⟩ * foldMatrix (tau m) (tS m) := by
   rw [foldMatrix_mul_toMatrix tau_tau, foldS_xBar hm]
 
-theorem foldMatrix_mul_toMatrix_zBar :
-    foldMatrix (tau m) (tS m) * toMatrix (ofZ (zBar m)) =
-      toMatrix (ofZ (zBar m)) * foldMatrix (tau m) (tS m) := by
-  rw [foldMatrix_mul_toMatrix tau_tau, foldS_zBar]
-
 end FoldSurface

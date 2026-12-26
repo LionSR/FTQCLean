@@ -1109,23 +1109,9 @@ Pauli matrix. -/
 theorem mem_iff {U : Matrix.unitaryGroup (ι → ZMod p) ℂ} :
     U ∈ QuditClifford p ι ↔ ∀ P : QuditPauli p ι, ∃ Q : QuditPauli p ι,
       (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ) * toMatrix P *
-        (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)ᴴ = toMatrix Q := by
-  constructor
-  · intro hU P
-    obtain ⟨Q, hQ⟩ := (hU (toUnitary P)).mp ⟨P, rfl⟩
-    exact ⟨Q, (congrArg Subtype.val hQ).symm⟩
-  · intro h
-    choose φ hφ using h
-    have hφ' : ∀ P, U * toUnitary P * U⁻¹ = toUnitary (φ P) := fun P => Subtype.ext (hφ P)
-    have hinj : Function.Injective φ := fun P P' hPP' => toUnitary_injective <|
-      mul_left_cancel (mul_right_cancel ((hφ' P).trans (hPP' ▸ (hφ' P').symm)))
-    intro M
-    constructor
-    · rintro ⟨P, rfl⟩
-      exact ⟨φ P, (hφ' P).symm⟩
-    · rintro ⟨Q, hQ⟩
-      obtain ⟨P, rfl⟩ := (Finite.injective_iff_surjective.mp hinj) Q
-      exact ⟨P, mul_left_cancel (mul_right_cancel ((hφ' P).trans hQ))⟩
+        (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)ᴴ = toMatrix Q :=
+  (MonoidHom.mem_normalizer_range_iff toUnitary_injective).trans
+    (forall_congr' fun _ => exists_congr fun _ => Subtype.ext_iff)
 
 /-- The qudit Pauli group embedded inside `QuditClifford p ι`. -/
 noncomputable def ofPauli : QuditPauli p ι →* QuditClifford p ι :=
@@ -1635,18 +1621,15 @@ theorem map_fixedSpace_of_forall_mul_eq {U : Matrix (ι → ZMod p) (ι → ZMod
     (S : Set (QuditPauli p ι)) :
     (fixedSpace S).map U.mulVecLin = fixedSpace (φ '' S) := by
   have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hU
-  have hU'U : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   ext χ
-  simp only [Submodule.mem_map, mem_fixedSpace, Matrix.mulVecLin_apply, Set.forall_mem_image]
   constructor
-  · rintro ⟨ψ, hψ, rfl⟩ P hP
-    rw [Matrix.mulVec_mulVec, ← h P, ← Matrix.mulVec_mulVec, hψ P hP]
+  · rintro ⟨ψ, hψ, rfl⟩ _ ⟨P, hP, rfl⟩
+    exact (Matrix.mulVec_eq_self_iff_of_mul_eq hU (h P) ψ).mp (hψ P hP)
   · intro hχ
-    refine ⟨Uᴴ *ᵥ χ, fun P hP => ?_, by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]⟩
-    have hconj : toMatrix P * Uᴴ = Uᴴ * toMatrix (φ P) := by
-      rw [← Matrix.one_mul (toMatrix P * Uᴴ), ← hU'U, Matrix.mul_assoc, ← Matrix.mul_assoc U, h P,
-        Matrix.mul_assoc (toMatrix (φ P)), hUU, Matrix.mul_one]
-    rw [Matrix.mulVec_mulVec, hconj, ← Matrix.mulVec_mulVec, hχ hP]
+    have hχ' : U *ᵥ (Uᴴ *ᵥ χ) = χ := by rw [Matrix.mulVec_mulVec, hUU, Matrix.one_mulVec]
+    refine ⟨Uᴴ *ᵥ χ, fun P hP => (Matrix.mulVec_eq_self_iff_of_mul_eq hU (h P) _).mpr ?_, hχ'⟩
+    rw [hχ']
+    exact hχ _ ⟨P, hP, rfl⟩
 
 end QuditPauli
 

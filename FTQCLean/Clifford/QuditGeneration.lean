@@ -378,39 +378,57 @@ theorem exists_x_ne_zero (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
       exact hxa
   · exact ⟨φ₁, hφ₁, hoff₁, hxk⟩
 
+/-- Clearing the sites of `t` one at a time. Let `Good` be a property of vectors such that, for a
+good vector, each site `j ∉ s ∪ {k}` can be cleared by a gate that fixes `u`, keeps the vector
+good and keeps the sites other than `j`, `k`. Then all sites of `t` other than `k` can be cleared
+by a gate that fixes `u` and keeps the vector good. -/
+theorem exists_clear_sites_of_step (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
+    {u v : Symp ι (ZMod p)} {Good : Symp ι (ZMod p) → Prop}
+    (step : ∀ w, Good w → ∀ j ∉ s, j ≠ k → ∃ ψ, Adm hp s ψ ∧ ψ.sympImage u = u ∧
+      Good (ψ.sympImage w) ∧ Symp.x (ψ.sympImage w) j = 0 ∧ Symp.z (ψ.sympImage w) j = 0 ∧
+      ∀ i, i ≠ j → i ≠ k → Symp.x (ψ.sympImage w) i = Symp.x w i ∧
+        Symp.z (ψ.sympImage w) i = Symp.z w i)
+    (hoff : OffSites s v) (hv : Good v) (t : Finset ι) :
+    ∃ φ, Adm hp s φ ∧ φ.sympImage u = u ∧ OffSites s (φ.sympImage v) ∧ Good (φ.sympImage v) ∧
+      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
+  classical
+  induction t using Finset.induction_on with
+  | empty =>
+    exact ⟨1, adm_one hp s, sympImage_one _, by rwa [sympImage_one], by rwa [sympImage_one],
+      by simp⟩
+  | insert j t hjt ih =>
+    obtain ⟨φ, hφ, hfix, hoff', hgood, hcl⟩ := ih
+    by_cases hj : j ∈ s ∨ j = k
+    · refine ⟨φ, hφ, hfix, hoff', hgood, fun i hi hik => ?_⟩
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      · exact hoff' i (hj.resolve_right hik)
+      · exact hcl i hi hik
+    obtain ⟨hjs, hjk⟩ := not_or.1 hj
+    obtain ⟨ψ, hψ, hψfix, hgood', hx0, hz0, hrest⟩ := step _ hgood j hjs hjk
+    refine ⟨ψ * φ, hψ.mul hφ, by rw [sympImage_mul, hfix, hψfix], fun i hi => ?_,
+      by rwa [sympImage_mul], fun i hi hik => ?_⟩
+    · have h := hrest i (fun h => hjs (h ▸ hi)) (fun h => hk (h ▸ hi))
+      rw [sympImage_mul, h.1, h.2]
+      exact hoff' i hi
+    · rw [sympImage_mul]
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      · exact ⟨hx0, hz0⟩
+      · have h := hrest i (fun h => hjt (h ▸ hi)) hik
+        rw [h.1, h.2]
+        exact hcl i hi hik
+
 /-- Step 2 of the elimination: clear every site other than `k`, keeping the `X` coordinate
 at `k`. -/
 theorem exists_clear_sites (hp : Odd p) {s : Finset ι} {k : ι} (hk : k ∉ s)
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hxk : Symp.x v k ≠ 0) (t : Finset ι) :
     ∃ φ, Adm hp s φ ∧ OffSites s (φ.sympImage v) ∧ Symp.x (φ.sympImage v) k = Symp.x v k ∧
       ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => exact ⟨1, adm_one hp s, by rwa [sympImage_one], by rw [sympImage_one], by simp⟩
-  | insert j t hjt ih =>
-    obtain ⟨φ, hφ, hoff', hxk', hcl⟩ := ih
-    by_cases hjk : j = k
-    · exact ⟨φ, hφ, hoff', hxk', fun i hi hik => hcl i
-        ((Finset.mem_insert.1 hi).resolve_left fun h => hik (h.trans hjk)) hik⟩
-    by_cases hjs : j ∈ s
-    · refine ⟨φ, hφ, hoff', hxk', fun i hi hik => ?_⟩
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact hoff' i hjs
-      · exact hcl i hi hik
-    obtain ⟨ψ, hψ, hx0, hz0, hx, hz⟩ :=
-      exists_clear_site hp hjs hk hjk (v := φ.sympImage v) (by rw [hxk']; exact hxk)
-    refine ⟨ψ * φ, hψ.mul hφ, fun i hi => ?_, ?_, fun i hi hik => ?_⟩
-    · have hij : i ≠ j := fun h => hjs (h ▸ hi)
-      have hik : i ≠ k := fun h => hk (h ▸ hi)
-      rw [sympImage_mul, hx i hij, hz i hij hik]
-      exact hoff' i hi
-    · rw [sympImage_mul, hx k (Ne.symm hjk), hxk']
-    · rw [sympImage_mul]
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨hx0, hz0⟩
-      · have hij : i ≠ j := fun h => hjt (h ▸ hi)
-        rw [hx i hij, hz i hij hik]
-        exact hcl i hi hik
+  obtain ⟨φ, hφ, -, h⟩ := exists_clear_sites_of_step hp hk (u := 0)
+    (Good := fun w => Symp.x w k = Symp.x v k) (fun w hw j hj hjk => by
+      obtain ⟨ψ, hψ, hx0, hz0, hx, hz⟩ := exists_clear_site hp hj hk hjk (v := w) (hw ▸ hxk)
+      exact ⟨ψ, hψ, map_zero _, (hx k hjk.symm).trans hw, hx0, hz0,
+        fun i hij hik => ⟨hx i hij, hz i hij hik⟩⟩) hoff rfl t
+  exact ⟨φ, hφ, h⟩
 
 /-- Step 3 of the elimination: on a vector supported on the site `k` with nonzero `X`
 coordinate, the gates `B_k` and `Q_k` reach `X_k`. -/
@@ -487,36 +505,11 @@ theorem exists_clear_sites_fixing (hp : Odd p) {s : Finset ι} {k : ι} (hk : k 
     {v : Symp ι (ZMod p)} (hoff : OffSites s v) (hzk : Symp.z v k = 1) (t : Finset ι) :
     ∃ φ, Adm hp s φ ∧ φ.sympImage (sympX k) = sympX k ∧ OffSites s (φ.sympImage v) ∧
       Symp.z (φ.sympImage v) k = 1 ∧
-      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-    exact ⟨1, adm_one hp s, sympImage_one _, by rwa [sympImage_one], by rw [sympImage_one, hzk],
-      by simp⟩
-  | insert j t hjt ih =>
-    obtain ⟨φ, hφ, hfix, hoff', hzk', hcl⟩ := ih
-    by_cases hjk : j = k
-    · exact ⟨φ, hφ, hfix, hoff', hzk', fun i hi hik => hcl i
-        ((Finset.mem_insert.1 hi).resolve_left fun h => hik (h.trans hjk)) hik⟩
-    by_cases hjs : j ∈ s
-    · refine ⟨φ, hφ, hfix, hoff', hzk', fun i hi hik => ?_⟩
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact hoff' i hjs
-      · exact hcl i hi hik
-    obtain ⟨ψ, hψ, hψfix, hx0, hz0, hzk'', hrest⟩ :=
-      exists_clear_site_fixing hp hjs hk hjk (v := φ.sympImage v) hzk'
-    refine ⟨ψ * φ, hψ.mul hφ, by rw [sympImage_mul, hfix, hψfix], fun i hi => ?_,
-      by rw [sympImage_mul]; exact hzk'', fun i hi hik => ?_⟩
-    · have hij : i ≠ j := fun h => hjs (h ▸ hi)
-      have hik : i ≠ k := fun h => hk (h ▸ hi)
-      rw [sympImage_mul, (hrest i hij hik).1, (hrest i hij hik).2]
-      exact hoff' i hi
-    · rw [sympImage_mul]
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨hx0, hz0⟩
-      · have hij : i ≠ j := fun h => hjt (h ▸ hi)
-        rw [(hrest i hij hik).1, (hrest i hij hik).2]
-        exact hcl i hi hik
+      ∀ j ∈ t, j ≠ k → Symp.x (φ.sympImage v) j = 0 ∧ Symp.z (φ.sympImage v) j = 0 :=
+  exists_clear_sites_of_step hp hk (Good := fun w => Symp.z w k = 1) (fun w hw j hj hjk => by
+    obtain ⟨ψ, hψ, hfix, hx0, hz0, hzk', hrest⟩ :=
+      exists_clear_site_fixing hp hj hk hjk (v := w) hw
+    exact ⟨ψ, hψ, hfix, hzk', hx0, hz0, hrest⟩) hoff hzk t
 
 /-- Second half of a step of the elimination: a vector vanishing on `s` whose `Z` coordinate at
 `k` is `1` is sent to `Z_k` by gates fixing `X_k` and the Pauli operators on `s`. -/
@@ -579,60 +572,56 @@ Procedure 6.5): every symplectic matrix over `ZMod p` is the symplectic matrix o
 the gates `F_j`, `B_j` and `SUM_{c, t}`, for `p` an odd prime. -/
 theorem exists_mem_closure_toSympHom_eq (hp : Odd p) (A : Matrix.symplecticGroup ι (ZMod p)) :
     ∃ φ ∈ Subgroup.closure (gateSet hp), toSympHom φ = A := by
-  have hA : ∀ v w : Symp ι (ZMod p),
-      Symp.form ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ v) (A *ᵥ w) = Symp.form v w :=
-    (Symp.mem_symplecticGroup_iff _).1 A.property
+  have form_mulVec (B : Matrix.symplecticGroup ι (ZMod p)) (v w : Symp ι (ZMod p)) :
+      Symp.form (B.val *ᵥ v) (B.val *ᵥ w) = Symp.form v w :=
+    (Symp.mem_symplecticGroup_iff _).1 B.property v w
+  have mul_mulVec (φ : QuditPauliAut p ι) (B : Matrix.symplecticGroup ι (ZMod p))
+      (v : Symp ι (ZMod p)) : (toSympHom φ * B).val *ᵥ v = φ.sympImage (B.val *ᵥ v) := by
+    rw [MulMemClass.coe_mul, coe_toSympHom, ← mulVec_mulVec, symplecticMatrix_mulVec,
+      ← sympImage_apply]
+  -- one site after the other, clear the images of `X_k` and `Z_k`
   have key : ∀ s : Finset ι, ∃ φ ∈ Subgroup.closure (gateSet hp), ∀ i ∈ s,
-      φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympX i) = sympX i ∧
-        φ.sympImage ((A : Matrix (ι ⊕ ι) (ι ⊕ ι) (ZMod p)) *ᵥ sympZ i) = sympZ i := by
+      (toSympHom φ * A).val *ᵥ sympX i = sympX i ∧
+        (toSympHom φ * A).val *ᵥ sympZ i = sympZ i := by
     intro s
     induction s using Finset.induction_on with
     | empty => exact ⟨1, one_mem _, by simp⟩
     | insert k s hks ih =>
       obtain ⟨φ, hφ, hfix⟩ := ih
-      set f : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => φ.sympImage (A.val *ᵥ u) with hf_def
-      have hf : ∀ v w, Symp.form (f v) (f w) = Symp.form v w := fun v w => by
-        rw [hf_def, form_sympImage, hA]
-      have hv0 : f (sympX k) ≠ 0 := by
-        intro h0
-        have h := hf (sympZ k) (sympX k)
+      set B := toSympHom φ * A
+      have hv0 : B.val *ᵥ sympX k ≠ 0 := fun h0 => by
+        have h := form_mulVec B (sympZ k) (sympX k)
         rw [h0, map_zero, form_sympZ_left, x_sympX, Pi.single_eq_same] at h
         exact zero_ne_one h
-      obtain ⟨ψ₁, hψ₁, h₁⟩ :=
-        exists_sympImage_eq_sympX hp hks (offSites_of_form hf hfix (offSites_sympX hks)) hv0
-      set g : Symp ι (ZMod p) → Symp ι (ZMod p) := fun u => ψ₁.sympImage (f u) with hg_def
-      have hg : ∀ v w, Symp.form (g v) (g w) = Symp.form v w := fun v w => by
-        rw [hg_def, form_sympImage, hf]
-      have hgfix : ∀ i ∈ s, g (sympX i) = sympX i ∧ g (sympZ i) = sympZ i := fun i hi => by
-        change ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i ∧
-          ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympZ i)) = sympZ i
-        exact ⟨by rw [(hfix i hi).1, (hψ₁.2 i hi).1], by rw [(hfix i hi).2, (hψ₁.2 i hi).2]⟩
-      have hgX : g (sympX k) = sympX k := h₁
-      have hzk : Symp.z (g (sympZ k)) k = 1 := by
-        have h := hg (sympX k) (sympZ k)
-        rw [hgX, form_sympX_left, form_sympX_left, z_sympZ, Pi.single_eq_same] at h
+      obtain ⟨ψ₁, hψ₁, h₁⟩ := exists_sympImage_eq_sympX hp hks
+        (offSites_of_form (form_mulVec B) hfix (offSites_sympX hks)) hv0
+      set B₁ := toSympHom ψ₁ * B with hB₁
+      have hfix₁ : ∀ i ∈ s, B₁.val *ᵥ sympX i = sympX i ∧ B₁.val *ᵥ sympZ i = sympZ i :=
+        fun i hi => by simp only [hB₁, mul_mulVec, hfix i hi, hψ₁.2 i hi, and_self]
+      have hX : B₁.val *ᵥ sympX k = sympX k := (mul_mulVec _ _ _).trans h₁
+      have hzk : Symp.z (B₁.val *ᵥ sympZ k) k = 1 := by
+        have h := form_mulVec B₁ (sympX k) (sympZ k)
+        rw [hX, form_sympX_left, form_sympX_left, z_sympZ, Pi.single_eq_same] at h
         exact neg_inj.1 h
-      obtain ⟨ψ₂, hψ₂, h₂X, h₂⟩ :=
-        exists_sympImage_eq_sympZ hp hks (offSites_of_form hg hgfix (offSites_sympZ hks)) hzk
-      refine ⟨ψ₂ * ψ₁ * φ, mul_mem (mul_mem hψ₂.1 hψ₁.1) hφ, fun i hi => ?_⟩
-      simp only [sympImage_mul]
+      obtain ⟨ψ₂, hψ₂, h₂X, h₂⟩ := exists_sympImage_eq_sympZ hp hks
+        (offSites_of_form (form_mulVec B₁) hfix₁ (offSites_sympZ hks)) hzk
+      have h₃ (v : Symp ι (ZMod p)) :
+          (toSympHom (ψ₂ * (ψ₁ * φ)) * A).val *ᵥ v = ψ₂.sympImage (B₁.val *ᵥ v) := by
+        rw [map_mul, map_mul, mul_assoc, mul_assoc]
+        exact mul_mulVec _ _ _
+      refine ⟨ψ₂ * (ψ₁ * φ), mul_mem hψ₂.1 (mul_mem hψ₁.1 hφ), fun i hi => ?_⟩
+      rw [h₃, h₃]
       rcases Finset.mem_insert.1 hi with rfl | hi
-      · exact ⟨by rw [show ψ₁.sympImage (φ.sympImage (A.val *ᵥ sympX i)) = sympX i from h₁, h₂X],
-          h₂⟩
-      · rw [(hfix i hi).1, (hfix i hi).2, (hψ₁.2 i hi).1, (hψ₁.2 i hi).2, (hψ₂.2 i hi).1,
-          (hψ₂.2 i hi).2]
-        exact ⟨rfl, rfl⟩
+      · exact ⟨by rw [hX, h₂X], h₂⟩
+      · rw [(hfix₁ i hi).1, (hfix₁ i hi).2]
+        exact hψ₂.2 i hi
   obtain ⟨φ, hφ, hfix⟩ := key Finset.univ
   refine ⟨φ⁻¹, inv_mem hφ, ?_⟩
-  have h1 : toSympHom φ * A = 1 := by
-    rw [← Subtype.coe_inj, MulMemClass.coe_mul, coe_toSympHom, OneMemClass.coe_one]
-    refine Matrix.ext_of_mulVec_single fun c => ?_
-    rw [← mulVec_mulVec, symplecticMatrix_mulVec, ← sympImage_apply, one_mulVec]
+  have h1 : toSympHom φ * A = 1 := Subtype.ext <| Matrix.ext_of_mulVec_single fun c => by
+    rw [OneMemClass.coe_one, one_mulVec]
     rcases c with i | i
-    · rw [single_inl_eq_sympX]
-      exact (hfix i (Finset.mem_univ i)).1
-    · rw [single_inr_eq_sympZ]
-      exact (hfix i (Finset.mem_univ i)).2
+    · rw [single_inl_eq_sympX, (hfix i (Finset.mem_univ i)).1]
+    · rw [single_inr_eq_sympZ, (hfix i (Finset.mem_univ i)).2]
   rw [map_inv, inv_eq_of_mul_eq_one_right h1]
 
 /-- **Gottesman Theorem 8.9, symplectic part**: for an odd prime `p`, every symplectic matrix

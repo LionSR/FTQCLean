@@ -209,26 +209,6 @@ section Uniform
 
 variable {L : Type} [Fintype L] [DecidableEq L]
 
-/-- **Fourier inversion** for functions of the records. -/
-theorem sum_chiR_mul_fhat (μ : (L → Bool) → ℝ) (r : L → Bool) :
-    ∑ a, chiR a r * fhat μ a = (2 : ℝ) ^ Fintype.card L * μ r := by
-  simp only [fhat, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  have e : ∀ r', ∑ a, chiR a r * (μ r' * chiR a r') = μ r' * ∑ a, chiR a (r + r') := by
-    intro r'
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [chiR_add]
-    ring
-  simp only [e, sum_chiR]
-  rw [Finset.sum_eq_single r]
-  · simp only [bvec_add_self, ↓reduceIte]
-    ring
-  · intro r' _ hr'
-    have : ¬ r + r' = 0 := fun he => hr' (bvec_eq_of_add_eq_zero he).symm
-    simp [this]
-  · simp
-
 /-- A distribution all of whose Fourier coefficients are `0` or `±1`. -/
 def FhatSign (μ : (L → Bool) → ℝ) : Prop :=
   ∀ a, fhat μ a = 0 ∨ fhat μ a = 1 ∨ fhat μ a = -1

@@ -81,8 +81,9 @@ theorem corrected_branch [Nonempty Q] [Nonempty A] (hk : k < 2 ^ (t + 1))
     (L.towerRecovery_tolerant hk hN).parallel (by omega) hp
   rw [blocks_mul, he, ← Matrix.mul_assoc]
   refine near_through ?_ fun i => ⟨_, hl i, rfl⟩
-  obtain ⟨Z, hZ, hz⟩ := rows_near ht
-  rw [← hz, ← group_mul, Matrix.mul_assoc]
+  have hZ := rows_near ht
+  rw [show bank (fun i => outputBlock (T i)) = groupOutputs (rename (Equiv.refl _) (withOne A)
+    (tensorRows T)) from rfl, ← group_mul, Matrix.mul_assoc]
   refine near_sent hV ?_
   have hf := (L.gateBack_finish t r A).near h₂ fun i =>
     L.gateFront_branch hu (by omega) (N := k) (by omega) h₁ (near_mono (by omega) hZ) i

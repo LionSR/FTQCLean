@@ -495,47 +495,22 @@ variable {S : Ports} {E₀ : Mat (words S Q) Q} {a b n : ℕ}
 theorem combine_errors {M : InputCols Q S A} {N : InputCols Q S B}
     (hm : M ∈ columnErrors E₀ A a) (hn : N ∈ columnErrors E₀ B b) :
     beside M N ∈ columnErrors E₀ (side A B) (a + b) := by
-  let W := columnErrors E₀ (side A B) (a + b)
-  refine Submodule.span_induction₂ (p := fun (m : InputCols Q S A) (n : InputCols Q S B) _ _ =>
-    beside m n ∈ W) ?_ ?_ ?_ ?_ ?_ ?_ ?_ hm hn
-  · rintro _ _ ⟨s, R, hs, hr, rfl⟩ ⟨t, L, ht, hl, rfl⟩
-    refine Submodule.subset_span ⟨s ∪ t, Sum.elim R L, (card_union_le _ _).trans
-      (Nat.add_le_add hs ht), ?_, ?_⟩
-    · rintro (x | x) i hi
-      · exact hr x i (fun he => hi (mem_union_left _ he))
-      exact hl x i (fun he => hi (mem_union_right _ he))
-    unfold insertErrors
-    rw [bank_side (A := A) (B := B)]
-    rfl
-  · intro x _
-    simp [beside]
-  · intro x _
-    simp [beside]
-  · intro a d e _ _ _ ha hd
-    rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
-    exact W.add_mem ha hd
-  · intro a d e _ _ _ hd he
-    rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
-    exact W.add_mem hd he
-  · intro c M N _ _ h
-    rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
-    exact W.smul_mem c h
-  · intro c M N _ _ h
-    rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
-    exact W.smul_mem c h
+  refine beside_mem_of_span ?_ hm hn
+  rintro _ _ ⟨s, R, hs, hr, rfl⟩ ⟨t, L, ht, hl, rfl⟩
+  refine Submodule.subset_span ⟨s ∪ t, Sum.elim R L, (card_union_le _ _).trans
+    (Nat.add_le_add hs ht), ?_, ?_⟩
+  · rintro (x | x) i hi
+    · exact hr x i (fun he => hi (mem_union_left _ he))
+    exact hl x i (fun he => hi (mem_union_right _ he))
+  unfold insertErrors
+  rw [bank_side (A := A) (B := B)]
+  rfl
 
 theorem move_errors (e : B ≃ A) {M : InputCols Q S A} (hm : M ∈ columnErrors E₀ A n) :
     rename e e M ∈ columnErrors E₀ B n := by
-  let W := columnErrors E₀ B n
-  refine Submodule.span_induction (p := fun (m : InputCols Q S A) _ => rename e e m ∈ W)
-    ?_ ?_ ?_ ?_ hm
-  · rintro _ ⟨s, R, hs, hr, rfl⟩
-    exact Submodule.subset_span ⟨s, fun i => R (e i), hs, fun i => hr (e i), rename_bank e _⟩
-  · exact W.zero_mem
-  · intro M N _ _ hm hn
-    exact W.add_mem hm hn
-  · intro a M _ hm
-    exact W.smul_mem a hm
+  refine rename_mem_of_span ?_ hm
+  rintro _ ⟨s, R, hs, hr, rfl⟩
+  exact Submodule.subset_span ⟨s, fun i => R (e i), hs, fun i => hr (e i), rename_bank e _⟩
 
 theorem one_errors {R : Mat (words S Q) Q} (hr : R ∈ siteImages E₀ n) :
     bank (fun _ : one => R) ∈ columnErrors E₀ one n := by

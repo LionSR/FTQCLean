@@ -65,7 +65,7 @@ halves the cost is `d X ^ 2` and `B = 3 A ^ 2 + d` instead of `A ^ 2 (3 + d)`.
   certifies a threshold above `1.29 · 10 ^ (-4)`.
 * `KnillConcat.RecLayout.CountsS` (the counts with singleton halves),
   `KnillConcat.RecLayout.wt_fam_leS` (**the failure families weigh at most `kbS`**),
-  `KnillConcat.RecLayout.prob_fail_leDS`, `KnillConcat.RecLayout.prob_fail_odd_leDS`
+  `KnillConcat.RecLayout.prob_fail_leS`, `KnillConcat.RecLayout.prob_fail_odd_leS`
   (**the threshold of a recursive layout as a function of its counts** `c`, `d`, `r`).
 
 The application to the whole scheme (the nested factories and the computation fed by them), with
@@ -492,23 +492,23 @@ open scoped Classical in
 /-- **The decoding of a level-`n` gadget fails rarely** (dynamic layout, singleton halves):
 with probability at most `(kbS c d r n).1`, and it is wrong with probability at most
 `(kbS c d r n).2`. -/
-theorem prob_fail_leDS (hw : IsLocalStochastic w p) (hC : Λ.CountsS p c d r) (hS : Λ.SoundD)
+theorem prob_fail_leS (hw : IsLocalStochastic w p) (hC : Λ.CountsS p c d r) (hS : Λ.SoundD)
     {n : ℕ} (g : Gd n) :
     ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ (kbS c d r n).1 ∧
       ∑ Ψ with Λ.Wrong g Ψ, w Ψ ≤ (kbS c d r n).2 := by
-  simpa only [Nat.cast_one, kbG_one] using prob_fail_leDG hw hC hS g
+  simpa only [Nat.cast_one, kbG_one] using prob_fail_leG hw hC hS g
 
 open scoped Classical in
 /-- **The threshold of a recursive layout as a function of its counts** (singleton halves): with
 `A = 1 + c`, `B = 3 A ^ 2 + d` and `θ = (1 + 3 A) B (4 r + d r ^ 2) ≤ 1`, the decoding of a
 level-`(2 K + 1)` gadget fails with probability at most `θ ^ (2 ^ K) / ((1 + 3 A) B)`. -/
-theorem prob_fail_odd_leDS (hw : IsLocalStochastic w p) (hC : Λ.CountsS p c d r)
+theorem prob_fail_odd_leS (hw : IsLocalStochastic w p) (hC : Λ.CountsS p c d r)
     (hS : Λ.SoundD)
     (hθ : (1 + 3 * (1 + (c : ℝ))) * (3 * (1 + (c : ℝ)) ^ 2 + d) * (4 * r + d * r ^ 2) ≤ 1)
     (K : ℕ) (g : Gd (2 * K + 1)) :
     ∑ Ψ with Λ.Fail g Ψ, w Ψ ≤ ((1 + 3 * (1 + (c : ℝ))) * (3 * (1 + (c : ℝ)) ^ 2 + d) *
         (4 * r + d * r ^ 2)) ^ (2 ^ K) / ((1 + 3 * (1 + (c : ℝ))) * (3 * (1 + (c : ℝ)) ^ 2 + d)) :=
-  (prob_fail_leDS hw hC hS g).1.trans
+  (prob_fail_leS hw hC hS g).1.trans
     (kbS_odd_le (Nat.cast_nonneg c) (Nat.cast_nonneg d) hC.r_nonneg hθ K).1
 
 end ThresholdS

@@ -193,15 +193,14 @@ theorem IsQECCWith.map_conj (h : IsQECCWith U D 𝓔) {E : Matrix m n ℂ}
   choose a ha using h.exists_scalar hE
   exact ⟨_, D.map_mul_mul_conjTranspose_eq_smul ha⟩
 
-/-- **Linearity of error correction** (Gottesman, Theorem 2.4, p. 33): a quantum channel that
-decodes `U` against a set of errors decodes `U` against every linear combination of them. -/
-theorem IsQECCWith.span (h : IsQECCWith U D 𝓔) :
-    IsQECCWith U D (Submodule.span ℂ 𝓔 : Set (Matrix m n ℂ)) := by
-  classical
-  rw [isQECCWith_iff_forall_exists_scalar] at h ⊢
-  refine ⟨h.1, fun F hF j ↦ ?_⟩
-  induction hF using Submodule.span_induction with
-  | mem E hE => exact h.2 E hE j
+/-- The operators `E` for which `A E B` is a multiple of `M` form a subspace: if every operator of
+`𝓔` has this property, so has every operator of its span. -/
+theorem exists_mul_mul_eq_smul_of_mem_span {k l m n : Type*} [Fintype m] [Fintype n]
+    {A : Matrix k m ℂ} {B : Matrix n l ℂ} {M : Matrix k l ℂ} {𝓔 : Set (Matrix m n ℂ)}
+    (h : ∀ E ∈ 𝓔, ∃ c : ℂ, A * E * B = c • M) {E : Matrix m n ℂ} (hE : E ∈ Submodule.span ℂ 𝓔) :
+    ∃ c : ℂ, A * E * B = c • M := by
+  induction hE using Submodule.span_induction with
+  | mem E hE => exact h E hE
   | zero => exact ⟨0, by simp⟩
   | add E F _ _ hE hF =>
     obtain ⟨a, ha⟩ := hE
@@ -210,6 +209,14 @@ theorem IsQECCWith.span (h : IsQECCWith U D 𝓔) :
   | smul c E _ hE =>
     obtain ⟨a, ha⟩ := hE
     exact ⟨c * a, by rw [Matrix.mul_smul, Matrix.smul_mul, ha, smul_smul]⟩
+
+/-- **Linearity of error correction** (Gottesman, Theorem 2.4, p. 33): a quantum channel that
+decodes `U` against a set of errors decodes `U` against every linear combination of them. -/
+theorem IsQECCWith.span (h : IsQECCWith U D 𝓔) :
+    IsQECCWith U D (Submodule.span ℂ 𝓔 : Set (Matrix m n ℂ)) := by
+  classical
+  rw [isQECCWith_iff_forall_exists_scalar] at h ⊢
+  exact ⟨h.1, fun F hF j ↦ exists_mul_mul_eq_smul_of_mem_span (fun E hE ↦ h.2 E hE j) hF⟩
 
 /-- Theorem 2.4 as an equivalence (Gottesman, p. 33): decoding a set of errors and decoding
 its span are the same. -/

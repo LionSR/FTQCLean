@@ -153,17 +153,4 @@ theorem finished_nonzero (first : Slice m) (rest : List (Slice m)) (h : SplitFau
   rw [finished_eq _ _ _ _ enc]
   simp [SplitFaults.coeff,Split.scalar,Split.globalSign,bitSign,-Matrix.mulVec_mulVec,faithful]
 
-theorem finished_reference {R : Type} (Ψ : Matrix (Early.Word m) R ℂ)
-    (enc : ∀ j, Ψ.col j ∈ (incoming m).codeSpace) (first : Slice m) (rest : List (Slice m))
-    (h : SplitFaults m) (t : Fin m → F2) :
-    let F := beforeFrame first rest
-    finished first rest h t * Ψ = h.coeff first.seed t F •
-      (Pauli.toMatrix (h.output t F) * (Split.parityProj m (Time.bit first.seed) * Ψ)) := by
-  dsimp only
-  ext x j
-  have eq := congrFun (finished_eq first rest h t (enc j)) x
-  rw [← Matrix.mul_assoc]
-  rw [Matrix.mulVec_mulVec] at eq
-  exact eq
-
 end LatticeSurgery.Seam.CircuitNoise

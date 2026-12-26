@@ -441,21 +441,7 @@ theorem supported_exact (a : Adapter Q T) (h : P.LocalRule c.cut k)
   obtain ⟨_, o, y, hy, hs⟩ := hu
   obtain ⟨N, hn, he⟩ := supported_shadow a hs hp hk
   obtain ⟨z, hz⟩ := coding_pure h hy ha hn
-  have ht := a.compress_tp hk.tp
-  have h1 := he 1
-  rw [expose_one, pull_one _ ht] at h1
-  have hi := LinearMap.congr_fun hz 1
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (c.unpack_tp _ _), h1,
-    pull_one _ (c.load_tp _ _), LinearMap.smul_apply, pull_one _ y.ideal_tp] at hi
-  let x : Wire A Q := fun _ => c.letter
-  have hv : z = 1 := by
-    have hdiag := congrArg (fun Z : Act Q A A => Z x x) hi
-    simpa only [Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul, mul_one] using hdiag.symm
-  rw [hv, one_smul] at hz
-  have hv := LinearMap.congr_fun hz (expose o M)
-  have hm : Link id o u.ideal y.ideal := hs.extension.run _ _
-  rwa [LinearMap.comp_apply, LinearMap.comp_apply, unpack_link c r (visible_injection hs),
-    he, hm, expose_id] at hv
+  exact coding_shadow hs he (pull_one _ (a.compress_tp hk.tp)) hz M
 
 /-!
 ## Reindex a joint replacement through the actual occupied timeline

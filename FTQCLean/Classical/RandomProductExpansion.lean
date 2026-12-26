@@ -56,8 +56,6 @@ variable [Fintype ι₂]
 def colComb (x : ι₁ × ι₂ → K) : (ι₂ → K) →ₗ[K] (ι₁ → K) :=
   Matrix.mulVecLin (Matrix.of fun i j => x (i, j))
 
-theorem range_colComb (x : ι₁ × ι₂ → K) : LinearMap.range (colComb x) = colSpace x := rfl
-
 /-- **Column combinations of a dual tensor word**: if `x ∈ C₁ ⊞ C₂`, then `x v ∈ C₁` for every
 `v ∈ C₂^⊥`. -/
 theorem colComb_mem_of_mem_dualTensor [Finite ι₁] {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι₂}

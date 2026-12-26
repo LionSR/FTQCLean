@@ -7,22 +7,18 @@ import FTQCLean.FT.Tower.CausalTower
 import FTQCLean.FT.Tower.MagicLocal
 
 /-!
-# The conversion to two lines with explicit, causal faults
+# The causal conversion to two lines of a level with injection
 
 Gottesman, Section 15.2.1: a circuit is made local by moving qubits with SWAP gates before each
-two-qubit gate and back after it (`QLocal.conv`), and a Pauli fault anywhere in the block that
-replaces a location acts as a Pauli fault of that location (`QLocal.frame_blockC`). For a whole
-converted level of the tower with feed-forward, `MLocal.exists_convI_law` chooses the faults record
-by record; nothing says that they are *causal* (`DistillTower.CausalG`), which the distillation of
-magic states inside the tower needs (`FTQCLean.FT.Tower.DistillTower`). The faults
-`QLocal.convG F'` are explicit, and the fault of a location reads only the faults of its block
-(`QLocal.convG_congr`). This file proves them causal.
+two-qubit gate and back after it (`QLocal.conv`), and the Pauli faults in the block that replaces
+a location act as one Pauli fault of that location, `QLocal.convG`, which reads only the faults
+of its block (`QLocal.convG_congr`). This file concludes that the faults of a converted level of
+the tower with feed-forward are *causal* (`DistillTower.CausalG`) if those of the level are, which
+the distillation of magic states inside the tower needs (`FTQCLean.FT.Tower.DistillTower`).
 
 ## Main statements
 
-* `bornLawI_convC`: the Born rule of the converted circuit on the transported input with the
-  faults `F'` is that of the circuit with the faults `convG F'` (`MLocal.bornLawI_conv` made
-  explicit).
+* `convG_reflag`: the faults `QLocal.convG` do not depend on the flags.
 * `transport_embed`: a register input `σ` on the qubits `ι`, moved to the sites, is the input
   `σ` on the sites of the register, if the register qubits occupy their sites.
 * `convJ`, `jgood_convJ`: a level of the tower with injection (`MInj.JLevel`) converted to the
@@ -32,7 +28,7 @@ magic states inside the tower needs (`FTQCLean.FT.Tower.DistillTower`). The faul
   (`firstOn_progOf`).
 * `convRefJ` (**the causal conversion**): the conversion of a level with causal faults
   (`DistillTower.cnoisy`) is a `LocationRefinement` of the level with causal faults: on every
-  logical record the faults `convG (G κ)` reproduce the outcome distribution, are confined to
+  logical record the faults `QLocal.convG (G κ)` reproduce the outcome distribution, are confined to
   the parents of the faulty converted locations, and are causal because a block is owned by the
   owner of its location.
 
@@ -49,22 +45,12 @@ open Finset Matrix STower CSSTower HTower ATower QLocal MTower
 
 namespace DLocal
 
-/-! ### The Born rule of the converted circuit with the explicit faults -/
+/-! ### The faults of the conversion do not depend on the flags -/
 
-section Prog
+section Reflag
 
 variable {P : Type} [Fintype P] [DecidableEq P] {Out : Type} (D : STower.Circuit Out)
   (σ : D.Q → P) (path : D.Q → D.Q → List P)
-
-/-- **The Born rule of the converted circuit on the transported input, with explicit faults**:
-with the faults `F'` it is the Born rule of `D` on its input with the faults `convG F'`
-(`MLocal.bornLawI_conv` with the faults made explicit). -/
-theorem bornLawI_convC [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
-    (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
-    (F' : (conv D σ path).L → Fault) :
-    bornLawI (conv D σ path) (MLocal.transport σ o₀ ρ) F' =
-      bornLawI D ρ (convG D σ path F') :=
-  MLocal.bornLawI_conv_of_frec D σ path hs o₀ hWF hocc ρ (frec_convC D σ path F' hs o₀ hocc)
 
 theorem blkG_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) → Out')
     (F' : (conv D σ path).L → Fault) :
@@ -80,7 +66,7 @@ theorem convG_reflag {Out' : Type} (had ph : D.L → Bool) (ro : (D.L → Bool) 
     convG (reflag D had ph ro) σ path F' = convG D σ path F' :=
   funext fun l => blkG_reflag D σ path had ph ro F' (entry D l) (entry_mem D l) (entry_mem D l)
 
-end Prog
+end Reflag
 
 /-! ### The register on its sites -/
 
@@ -288,8 +274,8 @@ theorem jgood_convJ (hg : JGood A lv) (hs : SafeWalks st path) {o : P → Option
 variable [Fintype R] [DecidableEq R]
 
 /-- **The Born rule of a converted level on a slice**: with the faults `F'` of the converted
-level, that of the level with the explicit faults `convG F'` (`bornLawI_convC` with the register
-moved to its sites, `transport_embed`). -/
+level, that of the level with the explicit faults `convG F'` (`MLocal.bornLawI_conv` with the
+register moved to its sites, `transport_embed`). -/
 theorem bornLawI_convJ (hg : JGood A lv) (hs : SafeWalks st path)
     {o : P → Option lv.B.Q} (hWF : WF st o) (hocc : OccOK st o lv.B.prog)
     (hreg : ∀ r q, st q = st (lv.ι r) → q = lv.ι r)
@@ -300,7 +286,7 @@ theorem bornLawI_convJ (hg : JGood A lv) (hs : SafeWalks st path)
   have e1 : ((convJ lv st path).toI σ).inp = MLocal.transport st o (lv.toI σ).inp :=
     (transport_embed hWF (jgood_convJ hg hs hocc hreg).inj hoccR σ).symm
   rw [e1]
-  have h2 := bornLawI_convC ((lv.toI σ).slice κ) st path hs o hWF hocc (lv.toI σ).inp F'
+  have h2 := MLocal.bornLawI_conv ((lv.toI σ).slice κ) st path hs o hWF hocc (lv.toI σ).inp F'
   rw [show convG ((lv.toI σ).slice κ) st path F' = convG lv.B st path F' from
     convG_reflag lv.B st path _ _ _ F'] at h2
   refine Eq.trans ?_ h2

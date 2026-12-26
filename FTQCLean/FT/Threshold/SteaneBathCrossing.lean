@@ -40,10 +40,6 @@ def waitPerm : (Bool × F2) ≃ (Bool × F2) where
   left_inv := by decide
   right_inv := by decide
 
-theorem waitBlock_entry (t i : Bool) (x y : F2) :
-    waitBlock t i x y = if (t,x) = waitPerm (i,y) then 1 else 0 := by
-  cases t <;> cases i <;> simp [waitBlock, waitPerm, dataBitFlip, Matrix.one_apply]
-
 /-- The coupled fault at this one wait has exactly the stated fixed-transcript
 map when the physical bath-index contractions are performed. -/
 theorem controlledRow_blocks (d : Memory) (t : Bool) : controlledRow d t =
@@ -96,11 +92,6 @@ def cross : JointMemory →ₗ[ℂ] JointMemory where
   toFun d s t := d s (decide (s (0 : Wire) = 1) ^^ t)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-
-theorem cross_involution (d : JointMemory) : cross (cross d) = d := by
-  funext s t
-  change d s (_ ^^ (_ ^^ t)) = d s t
-  cases h : decide (s (0 : Wire) = 1) <;> cases t <;> rfl
 
 /-- Exact raw amplitudes distinguish the two memory basis components on the
 same input. The identity insertion at the named wait is evaluated physically. -/

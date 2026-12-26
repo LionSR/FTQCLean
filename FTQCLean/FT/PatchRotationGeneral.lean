@@ -518,9 +518,6 @@ theorem checkSupp_dot_checkSupp {t : Bool} {M O : Region} {c f : Site}
       · rw [hsep p q u v hp hO]; rfl
     simp [hz, ind]
 
-theorem ind_add_self (b : Bool) : ind b + ind b = 0 := by
-  cases b <;> decide
-
 @[simp] theorem ind_false : ind false = 0 := rfl
 
 @[simp] theorem ind_true : ind true = 1 := rfl

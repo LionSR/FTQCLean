@@ -454,7 +454,7 @@ theorem Addresses.poly [Nonempty E] (ha : Addresses S e g A on)
 theorem lift_poly [Nonempty E] (e : Fin d ≃ E) {V : Un} (h : PolyEntries V.val) :
     ∃ (U : SU) (μ : ℂ), ‖μ‖ = 1 ∧ μ • U.val = (relabel e V).val ∧ PolyEntries U.val := by
   let : Nonempty (Fin d) := Nonempty.map e.symm inferInstance
-  obtain ⟨μ, hμ, hV⟩ := exists_phase_mem_specialUnitaryGroup (relabel e V)
+  obtain ⟨μ, hμ, hV⟩ := Matrix.exists_phase_mem_specialUnitaryGroup (relabel e V)
   let U : Matrix.specialUnitaryGroup (Fin d) ℂ := ⟨_, hV⟩
   have hm : μ ≠ 0 := fun h => by simp [h] at hμ
   exact ⟨U, μ, hμ, smul_inv_smul₀ hm _, poly_lift (z := μ⁻¹) rfl (h.reindex e)⟩

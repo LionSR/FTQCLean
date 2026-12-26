@@ -403,14 +403,6 @@ theorem roughMergeSplitStep_ideal (alg : Selection) (dec : Decoder (outProblem m
       Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask m)) (alg.label (o ω)) :=
   SurfaceDual.dual_parityProj _
 
-theorem roughMergeSplitStep_fails (alg : Selection) (dec : Decoder (outProblem m T))
-    (decZ : Decoder (splitProblem m T)) (hZ : decZ.IsConsistent)
-    (loc : Ω → Finset (Slot m T)) (zloc : Ω → Finset (SplitSlot m T)) (o : Ω → Tape m T)
-    (xo : Ω → Fin (T + 1) → SurfaceMergeXCheck m → F2) (t : Ω → Fin m → F2)
-    (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2) :
-    (roughMergeSplitStep alg dec decZ hZ loc zloc o xo t w wx).fails =
-      (mergeSplitStep alg dec decZ hZ loc zloc o xo t w wx).fails := rfl
-
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
 /-- **The rough merge-and-split is witnessed** with the weights of the smooth one. -/

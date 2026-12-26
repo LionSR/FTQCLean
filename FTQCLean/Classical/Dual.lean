@@ -74,10 +74,6 @@ of the alphabet: the words orthogonal to every codeword for `∑ i, b (x i) (y i
 def dualWith (b : BilinForm F L) (C : Submodule F (ι → L)) : Submodule F (ι → L) :=
   (wordForm b).orthogonal C
 
-theorem mem_dualWith {b : BilinForm F L} {C : Submodule F (ι → L)} {y : ι → L} :
-    y ∈ dualWith b C ↔ ∀ x ∈ C, ∑ i, b (x i) (y i) = 0 :=
-  Iff.rfl
-
 theorem dualWith_anti (b : BilinForm F L) {C D : Submodule F (ι → L)} (h : C ≤ D) :
     dualWith b D ≤ dualWith b C :=
   LinearMap.BilinForm.orthogonal_le h
@@ -176,6 +172,17 @@ def dual (C : LinearCode K ι) : LinearCode K ι :=
 theorem mem_dual {C : LinearCode K ι} {y : ι → K} : y ∈ C.dual ↔ ∀ x ∈ C, x ⬝ᵥ y = 0 :=
   Iff.rfl
 
+/-- A word is in the dual of a span if it is orthogonal to the spanning words. -/
+theorem mem_dual_span {S : Set (ι → K)} {y : ι → K} :
+    y ∈ dual (Submodule.span K S) ↔ ∀ x ∈ S, x ⬝ᵥ y = 0 :=
+  Submodule.mem_orthogonalBilin_span
+
+theorem span_le_dual_iff {S : Set (ι → K)} :
+    Submodule.span K S ≤ dual (Submodule.span K S) ↔ ∀ x ∈ S, ∀ y ∈ S, x ⬝ᵥ y = 0 := by
+  rw [Submodule.span_le]
+  exact ⟨fun h x hx y hy => mem_dual_span.1 (h hy) x hx,
+    fun h y hy => mem_dual_span.2 fun x hx => h x hx y hy⟩
+
 theorem dual_anti {C D : LinearCode K ι} (h : C ≤ D) : D.dual ≤ C.dual :=
   dualWith_anti _ h
 
@@ -212,19 +219,8 @@ theorem dual_dual (C : LinearCode K ι) : C.dual.dual = C :=
 (Gottesman, text after Definition 4.11, p. 68). -/
 theorem dual_ofGenerator (G : Matrix κ ι K) : (ofGenerator G).dual = ofCheck G := by
   ext y
-  rw [mem_dual, mem_ofCheck]
-  constructor
-  · intro h
-    ext i
-    exact h _ (row_mem_ofGenerator G i)
-  · intro h x hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      exact congrFun h i
-    | zero => simp
-    | add x x' _ _ hx hx' => rw [add_dotProduct, hx, hx', add_zero]
-    | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
+  rw [ofGenerator, mem_dual_span, mem_ofCheck, Set.forall_mem_range, funext_iff]
+  rfl
 
 /-- A parity-check matrix of a code is a generator matrix of its dual
 (Gottesman, text after Definition 4.11, p. 68). -/
@@ -239,10 +235,6 @@ def IsWeaklySelfDual (C : LinearCode K ι) : Prop :=
 /-- A code is self-dual if it is equal to its dual (Gottesman, Definition 4.11, p. 68). -/
 def IsSelfDual (C : LinearCode K ι) : Prop :=
   C.dual = C
-
-theorem IsSelfDual.isWeaklySelfDual {C : LinearCode K ι} (h : IsSelfDual C) :
-    IsWeaklySelfDual C :=
-  le_of_eq h.symm
 
 /-- A code is weakly self-dual if and only if any two codewords are orthogonal. -/
 theorem isWeaklySelfDual_iff {C : LinearCode K ι} :

@@ -119,22 +119,17 @@ theorem le_hammingNorm_tanner [Nonempty X] [Nonempty Y] {f : E → X} {g : E →
   have hr0 : 0 < r := Real.sqrt_pos.2 (by positivity)
   -- `m ≤ D r² + λ r`
   have hm : m - D * r ^ 2 ≤ lam * r := by
-    have : (m - D * r ^ 2) ^ 2 ≤ (lam * r) ^ 2 := by
-      calc (m - D * r ^ 2) ^ 2 = (m - nE * s * t / N) ^ 2 := by
-            rw [hr2]; simp only [D]; ring
-        _ ≤ lam ^ 2 * s * t := hmix
-        _ = (lam * r) ^ 2 := by rw [mul_pow, hr2]; ring
-    exact (abs_le_of_sq_le_sq' this (by positivity)).2
+    have := (le_abs_self _).trans (Real.abs_le_sqrt hmix)
+    rw [mul_assoc (lam ^ 2), Real.sqrt_mul (sq_nonneg lam), Real.sqrt_sq hlam, mul_assoc nE,
+      ← div_mul_eq_mul_div] at this
+    rwa [hr2]
   -- `δ r ≤ W`
   have hδ0 : (0 : ℝ) ≤ δ := Nat.cast_nonneg _
   have hW0 : 0 ≤ W := Nat.cast_nonneg _
   have hδr : δ * r ≤ W := by
-    have : (δ * r) ^ 2 ≤ W ^ 2 := by
-      rw [mul_pow, hr2]
-      calc (δ : ℝ) ^ 2 * (s * t) = (δ * s) * (δ * t) := by ring
-        _ ≤ W * W := mul_le_mul h1 h2 (by positivity) hW0
-        _ = W ^ 2 := by ring
-    exact (abs_le_of_sq_le_sq' this hW0).2
+    refine (abs_le_of_sq_le_sq' ?_ hW0).2
+    rw [mul_pow, hr2]
+    nlinarith [mul_le_mul h1 h2 (by positivity) hW0]
   -- hence `δ - λ ≤ D r`
   have hkey : (δ : ℝ) - lam ≤ D * r := by
     have : δ * r ≤ D * r ^ 2 + lam * r := by linarith

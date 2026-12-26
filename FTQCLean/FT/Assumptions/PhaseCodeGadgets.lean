@@ -192,11 +192,6 @@ Section 15.7.2, p. 302: "The logical `X` operator for this code is `Z ⊗ Z ⊗ 
 def phaseCodeFrame : StabFrame (Fin 3) (Fin 2) (Fin 1) :=
   ⟨![X 0 * X 1, X 1 * X 2], ![Z 0 * Z 1 * Z 2], ![X 0]⟩
 
-theorem isValid_phaseCodeFrame : phaseCodeFrame.IsValid := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    ⟨by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact linearIndependent_of_dual _ ![Z 0, Z 2] (by decide)
-
 /-- The three `C-Z` gates of Figure 15.8, from the data qubits `0, 1, 2` to the ancilla `3`, on
 five qubits (the fifth is the reference qubit). -/
 def czLayer : PauliAut (Fin 5) :=
@@ -219,18 +214,10 @@ entangled with the reference qubit `4` (generators `X̄ X_R`, `Z̄ Z_R`), and th
 def xMeasFrame0 : StabFrame (Fin 5) (Fin 5) (Fin 0) :=
   ⟨![X 0 * X 1, X 1 * X 2, Z 0 * Z 1 * Z 2 * X 4, X 0 * Z 4, X 3], ![], ![]⟩
 
-theorem isValid_xMeasFrame0 : xMeasFrame0.IsValid := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    ⟨by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact linearIndependent_of_dual _ ![Z 0 * X 4, Z 2, Z 4, X 4, Z 3] (by decide)
-
 /-- The frame after the `C-Z` gates and the `X` measurement of the ancilla with outcome `(-1)^b`
 (the generator `Z̄ Z_R`, which anticommutes with the measured operator, is replaced). -/
 def xMeasFrame (b : F2) : StabFrame (Fin 5) (Fin 5) (Fin 0) :=
   (xMeasFrame0.map czLayer).measure (X 3) 3 b
-
-theorem isValid_xMeasFrame (b : F2) : (xMeasFrame b).IsValid :=
-  (isValid_xMeasFrame0.map _).measure (by decide) (by decide) b
 
 theorem xMeasFrame_eq (b : F2) :
     (xMeasFrame b).gen = ![X 0 * X 1, X 1 * X 2, Z 0 * Z 1 * Z 2 * X 4, Pauli.signed b (X 3),
@@ -273,19 +260,11 @@ def czLayer4 : PauliAut (Fin 4) :=
 `|+⟩`: stabilizer `⟨X₀, X₁, X₂, X₃⟩`. -/
 def plusFrame0 : StabFrame (Fin 4) (Fin 4) (Fin 0) := ⟨![X 0, X 1, X 2, X 3], ![], ![]⟩
 
-theorem isValid_plusFrame0 : plusFrame0.IsValid := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    ⟨by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact linearIndependent_of_dual _ ![Z 0, Z 1, Z 2, Z 3] (by decide)
-
 /-- The logical `|+⟩` preparation (Gottesman, Section 15.7.2, p. 302): the logical `X̄`
 measurement of Figure 15.8 on the logical `|0⟩`, with outcome `(-1)^b`, followed by the update
 of the Pauli frame by `Z̄ = X₀` when `b = 1`. -/
 def plusFrame (b : F2) : StabFrame (Fin 4) (Fin 4) (Fin 0) :=
   ((plusFrame0.map czLayer4).measure (X 3) 0 b).map (inner (ifOne b (X 0)))
-
-theorem isValid_plusFrame (b : F2) : (plusFrame b).IsValid :=
-  ((isValid_plusFrame0.map _).measure (by decide) (by decide) b).map _
 
 theorem plusFrame_eq (b : F2) :
     (plusFrame b).gen = ![Pauli.signed b (X 3), X 0 * X 1, X 0 * X 2,
@@ -328,11 +307,6 @@ maximally entangled with the reference `7`; the ancilla block `3, 4, 5` is in th
 def ecFrame0 : StabFrame (Fin 8) (Fin 8) (Fin 0) :=
   ⟨![X 0 * X 1, X 1 * X 2, Z 0 * Z 1 * Z 2 * X 7, X 0 * Z 7, X 3, X 4, X 5, X 6], ![], ![]⟩
 
-theorem isValid_ecFrame0 : ecFrame0.IsValid := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    ⟨by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact linearIndependent_of_dual _ ![Z 0 * X 7, Z 2, Z 7, X 7, Z 3, Z 4, Z 5, Z 6] (by decide)
-
 /-- After the non-destructive measurement of `X̄ ⊗ X̄` with outcome `(-1)^m`. -/
 def ecFrame1 (m : F2) : StabFrame (Fin 8) (Fin 8) (Fin 0) :=
   (ecFrame0.map ecLayer).measure (X 6) 4 m
@@ -346,17 +320,6 @@ def ecFrame2 (m m' : F2) : StabFrame (Fin 8) (Fin 8) (Fin 0) :=
 def ecFrame (m m' : F2) : StabFrame (Fin 8) (Fin 8) (Fin 0) :=
   (ecFrame2 m m').map (inner (ifOne m (X 3) * ifOne m' (Z 3 * Z 4 * Z 5)))
 
-theorem isValid_ecFrame1 (m : F2) : (ecFrame1 m).IsValid :=
-  (isValid_ecFrame0.map _).measure (by decide) (by decide) m
-
-theorem isValid_ecFrame2 (m m' : F2) : (ecFrame2 m m').IsValid := by
-  refine (isValid_ecFrame1 m).measure (by decide) ?_ m'
-  revert m
-  decide
-
-theorem isValid_ecFrame (m m' : F2) : (ecFrame m m').IsValid :=
-  (isValid_ecFrame2 m m').map _
-
 /-- **`X̄ ⊗ X̄` on two blocks** (Gottesman, Section 15.7.2, p. 302: "We can similarly measure
 tensor products of logical `X` on multiple blocks"): after the measurement with outcome `(-1)^m`
 the stabilizer contains `(-1)^m X̄ ⊗ X̄`, and the stabilizers of both codes are kept. -/
@@ -366,12 +329,6 @@ theorem ecFrame1_logical (m : F2) :
       (ecFrame1 m).gen 0 = X 0 * X 1 ∧ (ecFrame1 m).gen 1 = X 1 * X 2 ∧
       (ecFrame1 m).gen 5 = X 3 * X 4 ∧ (ecFrame1 m).gen 6 = X 3 * X 5 := by
   revert m
-  decide
-
-theorem ecFrame2_eq (m m' : F2) :
-    (ecFrame2 m m').gen = ![X 0 * X 1, X 1 * X 2, Z 3 * Z 4 * Z 5 * X 6 * X 7, X 0 * X 3 * Z 7,
-      Pauli.signed m (X 6), X 3 * X 4, X 3 * X 5, Pauli.signed m' (X 0)] := by
-  revert m m'
   decide
 
 /-- **One-bit teleportation with the four Pauli outcomes** (Gottesman, Section 15.7.2, p. 302:
@@ -418,11 +375,6 @@ section CNOT
 def cnotCodeFrame : StabFrame (Fin 6) (Fin 4) (Fin 2) :=
   ⟨![X 0 * X 1, X 1 * X 2, X 3 * X 4, X 4 * X 5], ![Z 0 * Z 1 * Z 2, Z 3 * Z 4 * Z 5],
     ![X 0, X 3]⟩
-
-theorem isValid_cnotCodeFrame : cnotCodeFrame.IsValid := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
-    ⟨by decide, by decide, by decide, by decide⟩, ?_⟩
-  exact linearIndependent_of_dual _ ![Z 0, Z 2, Z 3, Z 5] (by decide)
 
 /-- The transversal `CNOT` in the opposite direction: control in block `B`, target in block `A`.
 -/

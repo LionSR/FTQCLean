@@ -45,13 +45,4 @@ theorem locationAt_eq (L : Layer Γ G X Y) (v : L.Location) (w : S) (hit : w ∈
   · obtain rfl := mem_singleton.mp hit
     simp [locationAt,v.property]
 
-open scoped Classical in
-theorem card_locations_meeting_le (L : Layer Γ G X Y) (A : Finset S) :
-    #(univ.filter fun z : L.Location => ∃ w ∈ A, w ∈ z.sites L) ≤ #A := by
-  classical
-  apply (card_le_card (t := A.image L.locationAt) ?_).trans card_image_le
-  intro z hz
-  obtain ⟨w,hw,hit⟩ := (mem_filter.mp hz).2
-  exact mem_image.mpr ⟨w,hw,L.locationAt_eq z w hit⟩
-
 end QuantumCircuit.Layer

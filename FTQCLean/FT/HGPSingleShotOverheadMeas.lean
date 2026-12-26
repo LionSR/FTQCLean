@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
-import FTQCLean.FT.HGPSingleShotOverheadGates
+import FTQCLean.FT.HGPSingleShotOverhead
 
 /-!
 # Constant-overhead CNOT circuits with noisy measurements and single-shot decoding

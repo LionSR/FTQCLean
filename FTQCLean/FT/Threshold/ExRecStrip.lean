@@ -57,9 +57,6 @@ theorem nextIn_at (B : Finset (Fin n)) {i j : Fin n} (h : j.val = i.val + 1) :
   have hn : i.val + 1 < n := h ▸ j.isLt
   simp [nextIn, hn, show (⟨i.val + 1, hn⟩ : Fin n) = j by ext; exact h.symm]
 
-theorem nextIn_last (B : Finset (Fin (n + 1))) : nextIn B (Fin.last n) = false := by
-  simp [nextIn]
-
 /-- Count only the addresses actually present on the path. Evaluating the scan
 on sparse fault paths does not require enumerating an entire EC boundary. -/
 def faultsIn (Φ : Finset (Site E G n)) (i : Fin n) (cut : Bool) : Finset (Site E G n) :=
@@ -145,10 +142,6 @@ def owns (T : Finset (Fin n)) (i : Fin n) : Site E G n → Prop
   | .inr (j, _) => j = i
   | .inl (k, _) => (k.val = i.val ∧ (i.val = 0 ∨ i ∈ T)) ∨
       (k.val = i.val + 1 ∧ nextIn T i = false)
-
-theorem owns_selected (T : Finset (Fin n)) {i : Fin n} (hi : i ∈ T) (a : Site E G n) :
-    owns T i a ↔ a ∈ region i (nextIn T i) := by
-  rcases a with ⟨k, e⟩ | ⟨j, g⟩ <;> simp [owns, hi, and_comm]
 
 omit [DecidableEq E] [Fintype E] [DecidableEq G] [Fintype G] in
 theorem unique_owner (hn : 0 < n) (T : Finset (Fin n)) (a : Site E G n) :

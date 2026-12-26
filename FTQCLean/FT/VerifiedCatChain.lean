@@ -75,9 +75,6 @@ section Bridge
 
 variable {n : ℕ}
 
-theorem zero_ne_one_fin : (0 : Fin (n + 1) → F2) ≠ 1 := fun h => by
-  simpa using congrFun h 0
-
 theorem catVec_ne_zero : catVec (Fin (n + 1)) ≠ 0 := by
   intro h
   have h0 := congrFun h 0
@@ -490,12 +487,6 @@ verification can handle them (`≤ tv`), and at least `n + 1` otherwise. -/
 def VerCat.faults (b : VerCat n) (tv : ℕ) : ℕ :=
   if b.count tv ≤ tv then b.count tv else max (b.count tv) (n + 1)
 
-theorem VerCat.count_le_faults (b : VerCat n) (tv : ℕ) : b.count tv ≤ b.faults tv := by
-  unfold VerCat.faults
-  split_ifs
-  · exact le_rfl
-  · exact le_max_left _ _
-
 theorem VerCat.faults_eq_count {b : VerCat n} {tv : ℕ} (h : b.count tv ≤ tv) :
     b.faults tv = b.count tv := by
   rw [VerCat.faults, ite_eq_left h]
@@ -530,10 +521,6 @@ noncomputable def VerCat.none (n : ℕ) : VerCat n where
   N _ _ _ := 1
   hN _ _ := ⟨fun l hl => absurd hl (Finset.notMem_empty l),
     fun _ _ => Submodule.mem_span_singleton_self 1⟩
-
-theorem VerCat.faults_none (tv : ℕ) : (VerCat.none n).faults tv = 0 := by
-  have h : (VerCat.none n).count tv = 0 := by simp [VerCat.count, VerCat.none]
-  rw [VerCat.faults_eq_count (by omega), h]
 
 /-- **A two-fault branch of the verified `7`-qubit cat state**: an arbitrary operator after the
 preparation of qubit `3` and an arbitrary operator on the two qubits of `CNOT (1 → 2)`. With two

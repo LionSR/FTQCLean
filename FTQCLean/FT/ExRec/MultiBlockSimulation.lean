@@ -382,6 +382,70 @@ theorem outLink_eq {i : Fin n} {b : Fin m} (hb : (op i).acts b = true) :
     outLink op i b = Sum.inr ⟨(i, b), hb⟩ := by
   rw [outLink, dite_eq_left hb]
 
+/-- The faults of the preparation of `b` and of the EC gadget after it, if the exRec is not
+truncated there, are at most the faults of the preparation exRec. -/
+theorem card_prep_le_faultsIn {Le : Type*} {Lg : MBLoc m n → Type*}
+    {Φ : Finset (Site (Link op) Le Lg)} {cut : Link op → Bool} (b : Fin m) {s : Finset Le}
+    {A : Finset (Lg (MBLoc.prep b))}
+    (hs : cut (Sum.inl b) = false → ∀ a ∈ s, Site.ec (Sum.inl b) a ∈ Φ)
+    (hA : ∀ a ∈ A, Site.gad (MBLoc.prep b) a ∈ Φ) :
+    (if cut (Sum.inl b) = true then 0 else s.card) + A.card ≤
+      ((wiring op).faultsIn Φ (MBLoc.prep b) cut).card := by
+  by_cases hct : cut (Sum.inl b) = true
+  · simpa [hct] using (wiring op).sum_card_le_card_faultsIn (cut := cut) ∅ (fun _ => s) A
+      (by simp) (by simp) hA
+  · have hf : cut (Sum.inl b) = false := by simpa using hct
+    simpa [hct] using (wiring op).sum_card_le_card_faultsIn (cut := cut) {Sum.inl b} (fun _ => s) A
+      (fun k hk => by rw [mem_singleton.mp hk]; exact Or.inr ⟨rfl, hf⟩)
+      (fun k hk => by rw [mem_singleton.mp hk]; exact hs hf) hA
+
+/-- **The faults of a gate exRec.** The faults of the EC gadgets before the gate `i`, of the EC
+gadgets after it at which the exRec is not truncated, and of the gate gadget are at most the faults
+of the exRec of `i`. -/
+theorem sum_card_gate_le_faultsIn {Le : Type*} {Lg : MBLoc m n → Type*}
+    {Φ : Finset (Site (Link op) Le Lg)} {cut : Link op → Bool} (i : Fin n)
+    (s : Link op → Finset Le) {A : Finset (Lg (MBLoc.gate i))}
+    (hlead : ∀ b ∈ (op i).blocks, ∀ a ∈ s (lastLink op b i.val),
+      Site.ec (lastLink op b i.val) a ∈ Φ)
+    (htrail : ∀ b ∈ (op i).blocks, cut (outLink op i b) = false →
+      ∀ a ∈ s (outLink op i b), Site.ec (outLink op i b) a ∈ Φ)
+    (hA : ∀ a ∈ A, Site.gad (MBLoc.gate i) a ∈ Φ) :
+    ∑ b ∈ (op i).blocks, (s (lastLink op b i.val)).card +
+        ∑ b ∈ (op i).blocks.filter (fun b => cut (outLink op i b) = false),
+          (s (outLink op i b)).card + A.card ≤
+      ((wiring op).faultsIn Φ (MBLoc.gate i) cut).card := by
+  have hleadc : ∀ b ∈ (op i).blocks, (lastLink op b i.val).cons = MBLoc.gate i :=
+    fun b hb => cons_lastLink_gate op (MBGate.mem_blocks.mp hb)
+  have htrailp : ∀ b ∈ (op i).blocks, (outLink op i b).prod = MBLoc.gate i :=
+    fun b hb => prod_outLink op (MBGate.mem_blocks.mp hb)
+  have hdisj : Disjoint ((op i).blocks.image fun b => lastLink op b i.val)
+      (((op i).blocks.filter fun b => cut (outLink op i b) = false).image (outLink op i)) := by
+    refine disjoint_left.mpr fun k hk hk' => ?_
+    obtain ⟨b₁, hb₁, rfl⟩ := mem_image.mp hk
+    obtain ⟨b₂, hb₂, he⟩ := mem_image.mp hk'
+    have h1 := (wiring op).rk_lt (lastLink op b₁ i.val)
+    have h2 : (lastLink op b₁ i.val).prod = MBLoc.gate i := he ▸ htrailp b₂ (mem_filter.mp hb₂).1
+    change MBLoc.rk (lastLink op b₁ i.val).prod < MBLoc.rk (lastLink op b₁ i.val).cons at h1
+    rw [h2, hleadc b₁ hb₁] at h1
+    exact lt_irrefl _ h1
+  have hsum := (wiring op).sum_card_le_card_faultsIn (j := MBLoc.gate i) (cut := cut)
+    (((op i).blocks.image fun b => lastLink op b i.val) ∪
+      ((op i).blocks.filter fun b => cut (outLink op i b) = false).image (outLink op i)) s A
+    (fun k hk => by
+      rcases mem_union.mp hk with hk | hk
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp hk
+        exact Or.inl (hleadc b hb)
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp hk
+        exact Or.inr ⟨htrailp b (mem_filter.mp hb).1, (mem_filter.mp hb).2⟩)
+    (fun k hk => by
+      rcases mem_union.mp hk with hk | hk
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp hk
+        exact hlead b hb
+      · obtain ⟨b, hb, rfl⟩ := mem_image.mp hk
+        exact htrail b (mem_filter.mp hb).1 (mem_filter.mp hb).2) hA
+  rwa [sum_union hdisj, sum_image (fun b₁ _ b₂ _ h => by simpa using congrArg Link.blk h),
+    sum_image (fun b₁ _ b₂ _ h => by simpa using congrArg Link.blk h)] at hsum
+
 end MBCircuit
 
 /-! ### Located multi-block protocols -/
@@ -1029,16 +1093,9 @@ theorem goodCorrect_count (hb : br.Confined Φ) : GoodCorrect (Wiring.countBad t
     set c := linkCut (Wiring.countBad t) Φ (Sum.inl b : Link op) with hc
     have hcut : (wiring op).cutOf t Φ (MBLoc.prep b) (Sum.inl b) = c :=
       Wiring.cutBy_of_prod_eq _ rfl
-    have hsum := (wiring op).sum_card_le_card_faultsIn (Φ := Φ) (j := MBLoc.prep b)
-      (cut := (wiring op).cutOf t Φ (MBLoc.prep b)) (if c = true then ∅ else {Sum.inl b})
-      (fun k => P.ecLoc.supp (br.ec k)) (P.prepLoc.supp (br.prep b))
-      (fun k hk => by
-        by_cases hct : c = true
-        · simp [hct] at hk
-        · rw [ite_eq_right hct, mem_singleton] at hk
-          subst hk
-          exact Or.inr ⟨rfl, by rw [hcut]; simpa using hct⟩)
-      (fun k _ a ha => hb.2.1 k a ha) (fun a ha => hb.1 b a ha)
+    have hsum := card_prep_le_faultsIn op b (cut := (wiring op).cutOf t Φ (MBLoc.prep b))
+      (fun _ => hb.2.1 (Sum.inl b)) (hb.1 b)
+    rw [hcut] at hsum
     have hp : P.prep.faults (br.prep b) ≤ Finset.card (α := locTy op Lp Lm Lg₁ Lg₂ (MBLoc.prep b))
         (P.prepLoc.supp (br.prep b)) := P.prepLoc.faults_le _
     have he := P.ecLoc.faults_le (br.ec (Sum.inl b))
@@ -1052,38 +1109,17 @@ theorem goodCorrect_count (hb : br.Confined Φ) : GoodCorrect (Wiring.countBad t
     set lead : Fin m → Link op := fun b' => lastLink op b' i.val with hlead
     set trail : Fin m → Link op := outLink op i with htrail
     set c : Fin m → Bool := fun b' => linkCut (Wiring.countBad t) Φ (trail b') with hc
-    have hleadc : ∀ b' ∈ (op i).blocks, (lead b').cons = MBLoc.gate i :=
-      fun b' hb' => cons_lastLink_gate op (MBGate.mem_blocks.mp hb')
-    have htrailp : ∀ b' ∈ (op i).blocks, (trail b').prod = MBLoc.gate i :=
-      fun b' hb' => prod_outLink op (MBGate.mem_blocks.mp hb')
-    have hdisj : Disjoint ((op i).blocks.image lead)
-        (((op i).blocks.filter fun b' => c b' = false).image trail) := by
-      refine disjoint_left.mpr fun k hk hk' => ?_
-      obtain ⟨b₁, hb₁, rfl⟩ := mem_image.mp hk
-      obtain ⟨b₂, hb₂, he⟩ := mem_image.mp hk'
-      have h1 := (wiring op).rk_lt (lead b₁)
-      have h2 : (lead b₁).prod = MBLoc.gate i := he ▸ htrailp b₂ (mem_filter.mp hb₂).1
-      change MBLoc.rk (lead b₁).prod < MBLoc.rk (lead b₁).cons at h1
-      rw [h2, hleadc b₁ hb₁] at h1
-      exact lt_irrefl _ h1
-    have hsum := (wiring op).sum_card_le_card_faultsIn (Φ := Φ) (j := MBLoc.gate i)
-      (cut := (wiring op).cutOf t Φ (MBLoc.gate i))
-      ((op i).blocks.image lead ∪ ((op i).blocks.filter fun b' => c b' = false).image trail)
-      (fun k => P.ecLoc.supp (br.ec k)) (P.opSupp (op i) (br.gate i))
-      (fun k hk => by
-        rcases mem_union.mp hk with hk | hk
-        · obtain ⟨b', hb', rfl⟩ := mem_image.mp hk
-          exact Or.inl (hleadc b' hb')
-        · obtain ⟨b', hb', rfl⟩ := mem_image.mp hk
-          refine Or.inr ⟨htrailp b' (mem_filter.mp hb').1, ?_⟩
-          change (wiring op).cutBy (Wiring.countBad t) Φ (MBLoc.gate i) (trail b') = false
-          rw [(wiring op).cutBy_of_prod_eq (k := trail b') (j := MBLoc.gate i)
-            (htrailp b' (mem_filter.mp hb').1)]
-          exact (mem_filter.mp hb').2)
-      (fun k _ a ha => hb.2.1 k a ha) (fun a ha => hb.2.2.1 i a ha)
-    rw [sum_union hdisj, sum_image (fun b₁ _ b₂ _ h => by
-        simpa [hlead] using congrArg Link.blk h),
-      sum_image (fun b₁ _ b₂ _ h => by simpa [htrail] using congrArg Link.blk h)] at hsum
+    have hcut : ∀ b' ∈ (op i).blocks,
+        (wiring op).cutOf t Φ (MBLoc.gate i) (trail b') = c b' := fun b' hb' =>
+      Wiring.cutBy_of_prod_eq _ (prod_outLink op (MBGate.mem_blocks.mp hb'))
+    have hsum := sum_card_gate_le_faultsIn op i (cut := (wiring op).cutOf t Φ (MBLoc.gate i))
+      (fun k => P.ecLoc.supp (br.ec k)) (fun b' _ => hb.2.1 (lead b'))
+      (fun b' _ _ => hb.2.1 (trail b')) (hb.2.2.1 i)
+    rw [filter_congr (q := fun b' => c b' = false) fun b' hb' => by
+      rw [← hcut b' hb']] at hsum
+    change ∑ b' ∈ (op i).blocks, (P.ecLoc.supp (br.ec (lead b'))).card +
+      ∑ b' ∈ (op i).blocks.filter (fun b' => c b' = false),
+        (P.ecLoc.supp (br.ec (trail b'))).card + _ ≤ _ at hsum
     have h1 : ∑ b' ∈ (op i).blocks, P.ec.faults (br.ec (lead b')) ≤
         ∑ b' ∈ (op i).blocks, (P.ecLoc.supp (br.ec (lead b'))).card :=
       sum_le_sum fun b' _ => P.ecLoc.faults_le _

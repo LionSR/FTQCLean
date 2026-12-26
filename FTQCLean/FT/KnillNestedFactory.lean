@@ -12,7 +12,7 @@ import FTQCLean.FT.KnillFactoryBridge
 Nature 434, 39 (2005); Gottesman, Section 16.1, titled only; book lines L8921, L13867, L15313)
 **assuming** a recursive layout (`KnillConcat.RecLayout.Sound`). This file builds a circuit model
 of the full nested recursion of Knill's Bell-pair factories and **derives** the layout from it,
-in the dynamic form `KnillConcat.RecLayout.SoundD` of `FTQCLean.FT.KnillRecursiveLayout`; the
+in the dynamic form `KnillConcat.RecLayout.SoundD`; the
 threshold of the nested scheme follows with explicit constants.
 
 ## The circuit model
@@ -489,8 +489,6 @@ end Build
 /-- A linear logical representative map of every level. -/
 noncomputable def repm (m : ℕ) : Symp (KA m) F2 →ₗ[F2] Symp (Pos m) F2 :=
   Classical.choose (exists_rep m)
-
-theorem repm_isRep (m : ℕ) : IsRep (repm m) := Classical.choose_spec (exists_rep m)
 
 /-- The location values of the factory of a teleportation record. -/
 def subε {m : ℕ} (ε : FLoc σ (m + 1) → V) (f : TRec σ m) : FLoc σ m → V :=
@@ -1155,18 +1153,8 @@ def gWrong {n : ℕ} (K : ℕ) (ε : FLoc σ K → V) (adv : Adv σ K) (g : RIn 
   decF knillCorr n (gE K ε adv g) (gU K ε adv g) ≠ none ∧
     decF knillCorr n (gE K ε adv g) (gU K ε adv g) ≠ some 0
 
-theorem gFail_up {n K : ℕ} (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1)) (f : TRec σ K)
-    (g : RIn σ n K) :
-    gFail (K + 1) ε adv (gup f g) ↔ gFail K (subε σ ε f) (adv.2.2 f) g := Iff.rfl
-
-theorem gWrong_up {n K : ℕ} (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1)) (f : TRec σ K)
-    (g : RIn σ n K) :
-    gWrong (K + 1) ε adv (gup f g) ↔ gWrong K (subε σ ε f) (adv.2.2 f) g := Iff.rfl
-
 theorem gReg_up {n K : ℕ} (f : TRec σ K) (g : RIn σ n K) :
     gReg (K + 1) (gup f g) = (gReg K g).map (lin f) := rfl
-
-theorem gReg_own {n K : ℕ} (h : K = n) (r : Rec σ K) : gReg (K + 1) (gown h r) = oreg r := rfl
 
 theorem gFail_own {K n : ℕ} (h : K = n) (ε : FLoc σ (K + 1) → V) (adv : Adv σ (K + 1))
     (r : Rec σ K) :
@@ -2621,7 +2609,7 @@ theorem prob_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (hq0 :
         (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).1 ∧
       ∑ Ψ with gWrong K (real Ψ).1 (real Ψ).2 g, w Ψ ≤
         (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) n).2 := by
-  have h := RecLayout.prob_fail_leD hw (layout_counts hw.rate_nonneg hq hq0)
+  have h := RecLayout.prob_fail_le hw (layout_counts hw.rate_nonneg hq hq0)
     (layout_soundD K real hreal) g
   push_cast at h
   exact h
@@ -2640,7 +2628,7 @@ theorem prob_fail_odd_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (h
       (kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) *
         ((4 + (6 * recB σ ^ 2 : ℕ)) * ((6 * physB σ + 2) * q))) ^ (2 ^ k) /
         kκ (6 * recB σ : ℕ) (6 * recB σ ^ 2 : ℕ) := by
-  have h := RecLayout.prob_fail_odd_leD hw (layout_counts hw.rate_nonneg hq hq0)
+  have h := RecLayout.prob_fail_odd_le hw (layout_counts hw.rate_nonneg hq hq0)
     (layout_soundD K real hreal) (r := (6 * physB σ + 2) * q) (by exact_mod_cast hr1) k g
   exact h
 
@@ -2652,7 +2640,7 @@ theorem prob_all_fail_le (hw : IsLocalStochastic w p) (hq : ∀ l, p l ≤ q) (h
     (hdisj : ∀ i ∈ T, ∀ j ∈ T, i ≠ j → Disjoint (gReg K (g i)) (gReg K (g j))) :
     ∑ Ψ with ∀ i ∈ T, gFail K (real Ψ).1 (real Ψ).2 (g i), w Ψ ≤
       ∏ i ∈ T, (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) (lev i)).1 := by
-  have h := RecLayout.prob_all_fail_leD hw (layout_counts hw.rate_nonneg hq hq0)
+  have h := RecLayout.prob_all_fail_le hw (layout_counts hw.rate_nonneg hq hq0)
     (layout_soundD K real hreal) T lev g hdisj
   push_cast at h
   exact h

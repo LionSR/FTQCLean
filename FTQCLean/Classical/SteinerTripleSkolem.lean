@@ -34,6 +34,7 @@ sufficiency is Skolem's construction together with Bose's (`Bose.exists_steiner`
 -/
 
 open Finset
+open Bose (levels level_ne level_cases)
 
 namespace Skolem
 

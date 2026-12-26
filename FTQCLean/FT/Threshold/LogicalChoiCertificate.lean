@@ -61,15 +61,6 @@ theorem residual_sum_diag [Nonempty A] (F : Coeff A S T K) (k : K) (t : T) (s : 
   simp only [residual, productCoeff, ite_true, sum_sub_distrib, sum_const, card_univ,
     nsmul_eq_mul, meanDiag_sum, sub_self]
 
-theorem meanDiag_product [Nonempty A] (B : K → T → S → ℂ) (k : K)
-    (t : T) (s : S) :
-    meanDiag (productCoeff (A := A) B) k t s = B k t s := by
-  have hn : (Fintype.card A : ℂ) ≠ 0 := by
-    exact_mod_cast Fintype.card_ne_zero
-  rw [meanDiag]
-  simp only [productCoeff, ite_true, sum_const, card_univ, nsmul_eq_mul]
-  exact mul_div_cancel_left₀ _ hn
-
 section Probe
 
 variable [Fintype S] [Fintype T] [Fintype K]
@@ -79,12 +70,6 @@ maximally entangled logical-reference input divides this quantity by
 the logical dimension. -/
 def probeLeak (τ : S → ℝ) (F : Coeff A S T K) : ℝ :=
   ∑ s, τ s * ∑ k, ∑ t, ∑ b : A, ∑ a : A, ‖residual F k t s b a‖ ^ 2
-
-theorem probeLeak_nonneg (τ : S → ℝ) (hτ : ∀ s, 0 ≤ τ s) (F : Coeff A S T K) :
-    0 ≤ probeLeak τ F :=
-  sum_nonneg fun s _ => mul_nonneg (hτ s)
-    (sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
-      sum_nonneg fun _ _ => sq_nonneg _)
 
 /-- Square of the joint residual Frobenius norm without syndrome
 weights. The sum retains every outcome, including rare ones. -/
@@ -102,13 +87,6 @@ theorem mul_residualEnergy_le_probeLeak (τ : S → ℝ) (F : Coeff A S T K)
   exact sum_le_sum fun s _ => mul_le_mul_of_nonneg_right (hμ s)
     (sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
       sum_nonneg fun _ _ => sq_nonneg _)
-
-theorem residualEnergy_le_div_probeLeak (τ : S → ℝ) (F : Coeff A S T K)
-    {μ : ℝ} (hμ₀ : 0 < μ) (hμ : ∀ s, μ ≤ τ s) :
-    residualEnergy F ≤ probeLeak τ F / μ := by
-  apply (le_div_iff₀ hμ₀).2
-  rw [mul_comm]
-  exact mul_residualEnergy_le_probeLeak τ F μ hμ
 
 /-- Every branch and matrix coefficient contributes to the same probe.
 In particular an outcome that reveals a logical phase cannot cancel
@@ -167,11 +145,6 @@ theorem eq_product_of_zero (τ : S → ℝ) (hτ : ∀ s, 0 < τ s)
     F = productCoeff (meanDiag F) := by
   funext k y x
   exact coeff_eq_product_of_zero_on τ (fun s => (hτ s).le) F hz (hτ x.2) k y.2 y.1 x.1
-
-theorem probeLeak_product [Nonempty A] (τ : S → ℝ) (B : K → T → S → ℂ) :
-    probeLeak τ (productCoeff (A := A) B) = 0 := by
-  simp only [probeLeak, residual, meanDiag_product, productCoeff, sub_self, norm_zero,
-    zero_pow (by decide : (2 : ℕ) ≠ 0), sum_const_zero, mul_zero]
 
 end Probe
 

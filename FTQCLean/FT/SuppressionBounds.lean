@@ -161,24 +161,10 @@ theorem frameSum_sub (l : List (unitary 𝔸)) (x y : 𝔸) :
     rw [frameSum_cons, frameSum_cons, frameSum_cons, ih]
     noncomm_ring
 
-omit [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] in
-theorem frameSum_add (l : List (unitary 𝔸)) (x y : 𝔸) :
-    frameSum l (x + y) = frameSum l x + frameSum l y := by
-  have := frameSum_sub l (x + y) y
-  rw [add_sub_cancel_right] at this
-  rw [this]
-  abel
-
 omit [NormOneClass 𝔸] [CStarRing 𝔸] in
 theorem frameAvg_sub (l : List (unitary 𝔸)) (x y : 𝔸) :
     frameAvg l (x - y) = frameAvg l x - frameAvg l y := by
   rw [frameAvg, frameSum_sub, smul_sub]
-  rfl
-
-omit [NormOneClass 𝔸] [CStarRing 𝔸] in
-theorem frameAvg_add (l : List (unitary 𝔸)) (x y : 𝔸) :
-    frameAvg l (x + y) = frameAvg l x + frameAvg l y := by
-  rw [frameAvg, frameSum_add, smul_add]
   rfl
 
 omit [NormedAlgebra ℂ 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] in

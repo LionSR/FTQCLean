@@ -530,13 +530,6 @@ noncomputable def hadamardStep (dec : Decoder (memProblem m T)) (decZ : Decoder 
   (memoryStepXZ dec decZ loc zloc o xo w wx).after (onL (hadT m))
     fun _ hψ => onL_mem (fun _ hφ => hadT_mem hφ) hψ
 
-theorem hadamardStep_ideal (dec : Decoder (memProblem m T)) (decZ : Decoder (memZProblem m T))
-    (loc : Ω → Finset (MemSlot m T)) (zloc : Ω → Finset (MemZSlot m T))
-    (o : Ω → Fin (T + 1) → Early.OldWord m) (xo : Ω → Fin (T + 1) → SurfaceMergeXCheck m → F2)
-    (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2) (ω : Ω) :
-    (hadamardStep dec decZ loc zloc o xo w wx).ideal ω = onL (hadT m) := by
-  simp [hadamardStep, memoryStepXZ]
-
 /-- **Destructive readout of the left patch and delivery of a new patch state, as a `Step`.**
 On run `ω` the left patch suffers the `X` errors `e` on the faulty qubits `loc ω` (data errors
 before the readout and flips of the readout bits), every qubit is measured in the `Z` basis with
@@ -579,13 +572,6 @@ noncomputable def readStep (dec : Decoder (readProblem m)) (hdec : dec.IsConsist
     refine onL_mem (fun χ _ => ?_) hψ
     rw [vecMulVec_single_mulVec]
     exact Submodule.smul_mem _ _ hφ
-
-theorem readStep_ideal (dec : Decoder (readProblem m)) (hdec : dec.IsConsistent)
-    (φ : (SurfaceQubit m → F2) → ℂ) (hφ : φ ∈ (surfaceCode m).toStabCode.codeSpace)
-    (loc : Ω → Finset (SurfaceQubit m)) (y : Ω → SurfaceQubit m → F2)
-    (out : Ω → (SurfaceQubit m → F2) → ℂ) (ω : Ω) :
-    (readStep dec hdec φ hφ loc y out).ideal ω =
-      onL (vecMulVec φ (Pi.single (readOutcome dec (y ω) • surfaceXLog m) 1)) := rfl
 
 variable {Loc : Type*} {path : Ω → Finset Loc}
 

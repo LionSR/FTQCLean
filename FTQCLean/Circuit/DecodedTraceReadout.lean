@@ -37,12 +37,6 @@ omit [Fintype Out] in
     (ρ : Matrix (Fin n) (Fin n) ℂ) (o : Out) :
     decodedDiagonal decode ρ o = ∑ j with decode j = o, (ρ j j).re := rfl
 
-theorem decodedDiagonal_sum (decode : Fin n → Out) (ρ : Matrix (Fin n) (Fin n) ℂ) :
-    ∑ o, decodedDiagonal decode ρ o = ρ.trace.re := by
-  simp only [decodedDiagonal_apply]
-  rw [Finset.sum_fiberwise_of_maps_to (g := decode) (fun _ _ => mem_univ _) _]
-  simp [Matrix.trace, Matrix.diag, Complex.re_sum]
-
 /-- Classically decoded measurement cannot amplify the signed output
 in absolute mass, even when the decoded alphabet has fewer outcomes. -/
 theorem sum_abs_decodedDiagonal_le_traceNorm (decode : Fin n → Out)
