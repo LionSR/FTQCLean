@@ -1247,6 +1247,7 @@ import FTQCLean.Codes.Quantum.TransversalCliffords
 import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
+import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold

@@ -1,0 +1,725 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{problem}[theorem]{Problem}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Img}{\operatorname{Im}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\one}{\mathbf{1}}
+
+\title{The logarithm in the dephasing storage problem\\
+for Clifford protocols: a classical reduction, unconditional bounds,\\
+counterexamples to the per-step conjecture, and a conditional $\Theta$}
+\author{FTQCLean contributors}
+\date{26 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the storage problem of Ben-Or, Gottesman and Hassidim (arXiv:1301.1995), $n$ qubits hold
+half of an EPR pair; every step is a unitary followed by dephasing
+$\rho\mapsto(1-p)\rho+pZ\rho Z$ of every qubit, with no fresh qubits. The companion note
+\texttt{bgh-dephasing.tex} proves that the storage time is $T=O(n/p)$ and that a repetition
+code gives $T=\Omega(n/(p\log(n/\varepsilon)))$. This note studies the remaining logarithm for
+\emph{Clifford} protocols: a stabilizer initial state, Clifford unitaries, and an arbitrary
+final decoder. Our results:
+\begin{enumerate}
+\item \emph{Reduction} (Theorem~\ref{thm:frame}). A Clifford protocol is exactly a random walk
+  of a sign vector (the frame) in $\F^r$, $r\le n+1$, driven by Bernoulli($p$) noise through
+  the commutation matrices $M_\tau$. The decoding error is at least the Bayes error
+  $\Lambda_{t}$ of a fixed logical direction $t$; at every step one of the three logical
+  directions lies in $\Img M_\tau$; all convolutions commute, so the final frame is
+  $P_0*N_{B_1}*\dots*N_{B_{T'}}*X$ for blocks $B_k$ of linearly independent columns summing to
+  $t$.
+\item \emph{Unconditional bounds.} A product rule for the bias,
+  $\delta_t(P*Q)\le\delta_t(P)\delta_t(Q)$, gives the ``genie'' bound
+  $1-2\varepsilon\le\prod_k(1-2\mu_{w_k})$ (Theorem~\ref{thm:genie}). Fourier analysis of the
+  frame gives, for every $\varepsilon<1/2$,
+  $T\le 3\bigl(\tfrac n2\log2+\log\tfrac1{1-2\varepsilon}\bigr)/\log\tfrac1{1-2p}$
+  (Theorem~\ref{thm:fourier}).
+\item \emph{The per-step conjecture proposed in the project's working notes is false}
+  (Section~\ref{sec:refute}). We give an explicit family where
+  $\Delta\Lambda/(p\,\delta)\to\mu_w/p$ while the entropy production per unit bias stays
+  bounded, and numerical families that defeat the variants normalized by the bias and
+  restricted to $\delta\ge1/2$.
+\item \emph{A functional that survives} (Section~\ref{sec:beta}). The posterior second moment
+  $\beta_t$ (Le Cam's triangular discrimination with the shifted law) is monotone, exactly
+  multiplicative under independent sums up to an inequality, contracts by exactly
+  $(1-2p)^2$ under the logical column, and satisfies $2\Lambda\le1-\beta\le4\Lambda$. We prove
+  its per-step decrement is at least $2\mu_w\beta$ always and at least $4p(1-p)\beta$ when
+  the symmetrized frame is uniform. Per step, the entropy-damage inequality for $\beta$ survives our adversarial searches
+  for moderate $p$ but fails numerically as $p\to0$ for arbitrary (radial) laws, with a
+  heuristic explanation (a ``gap'' that one step cannot cross); in a windowed form over
+  $\Theta(1/p)$ steps it holds with stable constants in all our tests.
+\item \emph{Conditional theorem} (Theorem~\ref{thm:cond}). If the per-step or windowed
+  entropy-damage inequality for $\beta$ holds with constants $c,C$, then every Clifford
+  protocol with $\varepsilon<1/8$ satisfies
+  $T\log\bigl(cpT/(24\varepsilon)\bigr)\le 3C\bigl((n+1)\log2-S(\rho_0)\bigr)/p$.
+  The deduction (telescoping, Jensen, and the conversion $\Lambda\ge(1-\beta)/4$) is checked
+  in Lean~4.
+\item \emph{Clifford achievability} (Proposition~\ref{prop:ach}). Recording syndromes of an
+  $X$-basis repetition code into idle $\ket0$ qubits with CNOTs, with no correction and a
+  single decoding at the end, achieves $T=\Omega(n/(p\log(n/\varepsilon)))$ with Clifford
+  gates only. With item 5, $T^*_{\rm Cliff}=\Theta\bigl(n/(p\log(pT/\varepsilon))\bigr)$
+  conditionally.
+\end{enumerate}
+The quantum (non-Clifford) case and the unconditional removal of the logarithm remain open.
+\end{abstract}
+
+\section{Results by rung}
+
+\begin{center}
+\begin{tabular}{p{0.9cm}p{8.8cm}p{4.3cm}}
+\toprule
+Rung & Statement & Status\\
+\midrule
+R1 & Frame reduction, error $\ge\Lambda_{t_P}$, damaged direction at every step, block
+  reduction, entropy budget (Theorem~\ref{thm:frame}); commutation of all noise
+  (Remark~\ref{rem:static}) & proved (paper); classical part in Lean\\
+R1 & Corrections to the project's working notes (Remark~\ref{rem:hints}) & done\\
+R2 & Per-step conjecture for $\Lambda$ (hint form) & \textbf{refuted} (Example~\ref{ex:mix})\\
+R2 & Bias-normalized and $\delta\ge1/2$ variants for $\Lambda$ & refuted numerically
+  (BC class, resp.\ arbitrary laws)\\
+R2 & Per-step inequality for $\beta$ (Conjecture~\ref{conj:beta}) & partial proofs;
+  numerically refuted as $p\to0$ for arbitrary laws (not proved); open in the BC class\\
+R2 & Windowed inequality for $\beta$ (Conjecture~\ref{conj:window}) & open; stable
+  numerical support\\
+R2 & Static classical problem (Problem~\ref{prob:static}) & open; equivalent target\\
+R3 & Conditional upper bound, all three logical directions (Theorem~\ref{thm:cond}) &
+  proved conditionally; Lean\\
+R3 & Unconditional Clifford bounds (Theorems~\ref{thm:genie}, \ref{thm:fourier}) & proved
+  (paper); product rules in Lean\\
+R3 & Clifford achievability (Proposition~\ref{prop:ach}) & proved (paper)\\
+R4 & Extensions and what fails beyond Clifford (Section~\ref{sec:beyond}) & discussion\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Model}
+
+\begin{definition}[Clifford storage protocol]\label{def:model}
+Let $R$ be one reference qubit and $C$ be $n$ qubits. The initial state $\rho_0$ on $RC$ is a
+stabilizer state: $\rho_0=2^{-(n+1-r)}\prod_{i=1}^r\frac{1}{2}(I+g_i)$ for independent
+commuting Pauli operators $g_1,\dots,g_r$ on $RC$, $r\le n+1$ (pure when $r=n+1$). For
+$\tau=1,\dots,T$, step $\tau$ applies a Clifford unitary $U_\tau$ on $C$ and then the
+dephasing channel $\Phi_p(\sigma)=(1-p)\sigma+pZ\sigma Z$ to each qubit of $C$, $0<p\le1/2$.
+Then an arbitrary channel $\mathcal D:C\to A$ to one qubit is applied. The error is
+$\varepsilon=1-\bra{\Phi^+}(\mathrm{id}_R\otimes\mathcal D)(\rho_T)\ket{\Phi^+}$.
+\end{definition}
+
+The model is that of arXiv:1301.1995, Section~7, and of \texttt{bgh-dephasing.tex},
+Definition~1, restricted to Clifford unitaries and stabilizer initial states. The decoder is
+unrestricted.
+
+\section{Reduction to a classical frame process (R1)}
+
+For $s\in\F^r$ write
+$\rho^{(s)}_\tau=2^{-(n+1-r)}\prod_i\frac12\bigl(I+(-1)^{s_i}g_i^{(\tau)}\bigr)$, where
+$g_i^{(\tau)}=U_\tau\cdots U_1g_iU_1^\dagger\cdots U_\tau^\dagger$. Let $M_\tau\in\F^{r\times n}$
+have entries $M_\tau(i,j)=1$ iff $Z_j$ anticommutes with $g_i^{(\tau)}$, and for a Pauli $P$ on
+$R$ let $t_P\in\F^r$ have $t_P(i)=1$ iff $P_R$ anticommutes with $g_i^{(\tau)}$.
+
+For a probability law $P$ on a finite abelian group $V$ and $t\in V$ with $2t=0$, set
+\begin{align*}
+\Lambda_t(P)&=\tfrac12\textstyle\sum_y\min\{P(y),P(y+t)\},&
+\delta_t(P)&=\tfrac12\textstyle\sum_y|P(y)-P(y+t)|=1-2\Lambda_t(P),\\
+\beta_t(P)&=\tfrac12\textstyle\sum_y\frac{(P(y)-P(y+t))^2}{P(y)+P(y+t)}.
+\end{align*}
+$\Lambda_t$ is the Bayes error for a fair bit $b$ observed through $Y+bt$, $Y\sim P$;
+$\delta_t$ is the total variation distance between $P$ and its shift; $\beta_t$ is the second
+moment of the posterior bias $\Delta(y)=\frac{P(y)-P(y+t)}{P(y)+P(y+t)}$ under
+$\bar P=\frac12(P+P(\cdot+t))$.
+For columns $m_1,\dots,m_w$ write $N_{\{m_j\}}$ for the law of $\sum_j F_jm_j$ with
+$F_j$ i.i.d.\ Bernoulli($p$).
+
+\begin{theorem}[Frame reduction]\label{thm:frame}
+In a Clifford storage protocol:
+\begin{enumerate}
+\item[(a)] $\rho_\tau=\sum_sP_\tau(s)\rho^{(s)}_\tau$ with $P_0=\delta_0$ and
+  $P_\tau=P_{\tau-1}*N_{\{m^\tau_1,\dots,m^\tau_n\}}$, where $m^\tau_j$ is the $j$-th column of
+  $M_\tau$. The states $\rho^{(s)}_\tau$ have disjoint supports, so
+  $S(\rho_\tau)=(n+1-r)\log2+H(P_\tau)$.
+\item[(b)] $t_P$ does not depend on $\tau$, $t_Y=t_X+t_Z$, and
+  $P_R\rho^{(s)}_\tau P_R=\rho^{(s+t_P)}_\tau$.
+\item[(c)] $\varepsilon\ge\Lambda_{t_P}(P_T)$ for $P\in\{X,Y,Z\}$.
+\item[(d)] For every $\tau$, at least one of $t_X,t_Y,t_Z$ lies in $\Img M_\tau$. Hence some
+  $P\in\{X,Y,Z\}$ has $t_P\in\Img M_\tau$ for at least $T/3$ steps $\tau$ (``damaged steps'').
+\item[(e)] If $t\in\Img M_\tau$ and $J\subseteq[n]$ is minimal with $\sum_{j\in J}m^\tau_j=t$,
+  the columns $(m^\tau_j)_{j\in J}$ are linearly independent; call them the block $B_\tau$.
+  For any functional $\Psi$ that does not increase under convolution with an independent law
+  (such as $\delta_t$, $\beta_t$, $-\Lambda_t$),
+  $\Psi(P_\tau)\le\Psi(P_{\tau-1}*N_{B_\tau})$, and
+  $e_\tau:=H(P_{\tau-1}*N_{B_\tau})-H(P_{\tau-1})\le H(P_\tau)-H(P_{\tau-1})$.
+\item[(f)] $\sum_\tau\bigl(H(P_\tau)-H(P_{\tau-1})\bigr)\le r\log2-H(P_0)
+  =(n+1)\log2-S(\rho_0)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) A Clifford $U$ maps $\rho^{(s)}_{\tau-1}$ to the state with generators $Ug_i^{(\tau-1)}U^\dagger$
+and the same signs, so it acts trivially on $P$ once the generators are relabelled. For a
+Pauli $Q$ on $C$, $Q\rho^{(s)}Q=\rho^{(s+a)}$ with $a_i=1$ iff $Q$ anticommutes with $g_i$.
+Hence $\Phi_p$ on qubit $j$ maps $\sum_sP(s)\rho^{(s)}$ to
+$\sum_s\bigl((1-p)P(s)+pP(s+m_j)\bigr)\rho^{(s)}$, a convolution with the law of $Fm_j$. The
+$n$ layers commute. The projectors $\prod_i\frac12(I+(-1)^{s_i}g_i)$ for different $s$ are
+orthogonal, so the entropy is that of the mixture weights plus $\log$ of the common rank
+$2^{n+1-r}$.
+
+(b) $U_\tau$ acts on $C$, so the restriction of $g_i^{(\tau)}$ to $R$ is that of $g_i$; hence
+$t_P$ is constant. Anticommutation is additive, so $t_Y=t_X+t_Z$. The last claim is the Pauli
+case of (a).
+
+(c) Let $t=t_P$, $\sigma=\rho_T$, $m(s)=\min\{P_T(s),P_T(s+t)\}$ and
+$\omega=\sum_sm(s)\rho^{(s)}$. Then $0\le\omega\le\sigma$, $\tr\omega=2\Lambda_t(P_T)$, and by
+(b) and $m(s+t)=m(s)$, $P_R\omegaP_R=\omega$. Write $F(X)=\bra{\Phi^+}(\mathrm{id}\otimes\mathcal
+D)(X)\ket{\Phi^+}$. Because $\mathcal D$ acts on $C$, $F(P_RXP_R)=\bra{\Phi'}(\mathrm{id}\otimes
+\mathcal D)(X)\ket{\Phi'}$ with $\Phi'=(P_R\otimes I)\Phi^+\perp\Phi^+$, so
+$F(X)+F(P_RXP_R)\le\tr X$ for $X\ge0$. Applied to $X=\omega$, this gives
+$F(\omega)\le\frac12\tr\omega=\Lambda_t$. Then
+$F(\sigma)=F(\omega)+F(\sigma-\omega)\le\Lambda_t+(1-2\Lambda_t)=1-\Lambda_t$.
+
+(d) $\Img M=(\ker M^{\mathsf T})^\perp$ over $\F$. A vector $a\in\ker M^{\mathsf T}$ means that
+$g_a=\prod_ig_i^{a_i}$ commutes with every $Z_j$, that is, its part on $C$ lies in
+$\{I,Z\}^{\otimes n}$ up to phase. Let $A$ be the set of $R$-parts of such $g_a$. It is a
+subgroup of the single-qubit Paulis modulo phase. It cannot contain two anticommuting
+elements: if $g_a,g_b$ have $Z$-type $C$-parts (which commute) and anticommuting $R$-parts,
+then $g_a$ and $g_b$ anticommute, but they lie in the abelian stabilizer group. So
+$A\subseteq\{I,Q\}$ for some Pauli $Q$, and then $t_Q\cdot a=0$ for all $a\in\ker M^{\mathsf T}$,
+i.e.\ $t_Q\in\Img M$. (If $A=\{I\}$, all three lie in $\Img M$; if $t_P=0$ then
+$\Lambda_{t_P}=\frac12$ and $\varepsilon\ge\frac12$ by (c).) Pigeonhole gives the last claim.
+
+(e) A nontrivial dependence $\sum_{j\in K}m_j=0$, $\emptyset\ne K\subseteq J$, would make
+$J\setminus K$ a smaller representation. The step's noise is
+$N_{B_\tau}*N_{\rm rest}$ with independent factors, so $P_\tau=(P_{\tau-1}*N_{B_\tau})*N_{\rm
+rest}$; monotone functionals and $H(X+Y)\ge H(X)$ for independent $X,Y$ give the claims.
+
+(f) $H\le r\log2$ on $\F^r$, and $S(\rho_0)=(n+1-r)\log2+H(P_0)$.
+\end{proof}
+
+\begin{remark}[Everything commutes: the static form]\label{rem:static}
+Convolution is commutative, so after relabelling generators the final frame is
+\[
+  P_T=P_0*N_{B_1}*\dots*N_{B_{T'}}*X,
+\]
+where $B_1,\dots,B_{T'}$ are the blocks of the damaged steps (for the direction chosen in (d))
+and $X$ collects all other noise. Monotone functionals can only improve if $X$ is dropped. For a
+pure initial state $P_0=\delta_0$, and $P_0*N_{B_1}*\cdots*N_{B_{T'}}$ is the law of $GF$ for
+the $r\times N$ matrix $G=[B_1|\cdots|B_{T'}]$ and $F$ i.i.d.\ Bernoulli($p$). The order of
+the blocks is irrelevant. The whole Clifford problem is therefore the following classical
+question.
+\end{remark}
+
+\begin{problem}[Static classical form]\label{prob:static}
+Let $G=[B_1|\dots|B_m]$ be a binary $r\times N$ matrix whose column set is split into blocks,
+each block linearly independent with column sum $t\ne0$. Let $Y=GF$ with $F$ i.i.d.\
+Bernoulli($p$). Show that $\Lambda_t(\mathrm{law}(Y))\le\varepsilon<1/8$ implies
+$m\log(cpm/\varepsilon)\le C\,H(Y)/p$ for absolute constants $c,C>0$.
+\end{problem}
+
+By Theorem~\ref{thm:frame}, a positive answer, also for an arbitrary initial law $P_0$ in
+place of $\delta_0$ with $H(Y)$ replaced by the entropy increase, gives
+$T\log(cpT/(24\varepsilon))\le 3C((n+1)\log2-S(\rho_0))/p$ for every Clifford protocol, by the
+monotonicity argument at the end of the proof of Theorem~\ref{thm:cond}. The genie bound
+below shows that a positive answer must use the entropy: without it, $m$ blocks of weight
+$w\approx2\log(m/\varepsilon)/\log(1/p)$ meet the error constraint.
+
+\begin{remark}[Corrections to the project's working notes]\label{rem:hints}
+(1) The per-step conjecture
+$\Delta\Lambda\ge cp\,e^{-Ce_\tau/p}(1-2\Lambda)$ is false (Example~\ref{ex:mix}); the
+telescoping argument built on it needs a different functional (Section~\ref{sec:beta}).
+(2) The exceptional case ``unless some $P_R$ commutes with all of $S$'' is not needed: then
+$t_P=0\in\Img M_\tau$ and $\varepsilon\ge1/2$. (3) Fact (b) holds and can be sharpened: the
+genie bound is $1-2\varepsilon\le\prod_\tau(1-2\mu_{w_\tau})$, not
+$\prod_\tau(1-\mu_{w_\tau})$ (Theorem~\ref{thm:genie}). (4) Facts (a) and (c), the
+single-column identity, the Fourier formula and the description of $\ker M^{\mathsf T}$ are
+correct; proofs are above and in Lemma~\ref{lem:func}. (5) The remark in those notes that the
+repetition-code protocol needs no coherent correction is correct and makes it Clifford
+(Proposition~\ref{prop:ach}).
+\end{remark}
+
+\section{The three functionals}
+
+\begin{lemma}\label{lem:func}
+Let $P,Q$ be probability laws on $V$, $t\in V$ with $2t=0$, $c\in V$, $0\le p\le1$, and
+$P^c=(1-p)P+pP(\cdot+c)$ (adding an independent column $c$ with probability $p$).
+\begin{enumerate}
+\item[(i)] $\delta_t=1-2\Lambda_t$; $\delta_t^2\le\beta_t\le\delta_t$;
+  $2\Lambda_t\le1-\beta_t\le4\Lambda_t$.
+\item[(ii)] (data processing) $\Lambda_t(P^c)\ge\Lambda_t(P)$,
+  $\beta_t(P^c)\le\beta_t(P)$; more generally for any independent $Q$,
+  $\Lambda_t(P*Q)\ge\Lambda_t(P)$ and $\beta_t(P*Q)\le\beta_t(P)$.
+\item[(iii)] (logical column) for $p\le1/2$, $\Lambda_t(P^t)=\Lambda_t(P)+p(1-2\Lambda_t(P))$
+  and $\beta_t(P^t)=(1-2p)^2\beta_t(P)$.
+\item[(iv)] (product rules) $\delta_t(P*Q)\le\delta_t(P)\,\delta_t(Q)$ and
+  $\beta_t(P*Q)\le\beta_t(P)\,\beta_t(Q)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Pairwise: for $a,b\ge0$, $\frac{(a-b)^2}{a+b}\le|a-b|$, and
+$(a+b)-\frac{(a-b)^2}{a+b}=\frac{4ab}{a+b}\in[2\min,4\min]$. $\delta^2\le\beta$ is
+Cauchy--Schwarz. (ii) $\min$ is jointly concave and $(x,y)\mapsto x^2/y$ jointly convex on
+$|x|\le y$; the general case is a mixture of shifts. (iii) $P^t(y)-P^t(y+t)=(1-2p)(P(y)-P(y+t))$
+and $P^t(y)+P^t(y+t)=P(y)+P(y+t)$. (iv) In characteristic $2$,
+$(P*Q)-(P*Q)(\cdot+t)=\frac12\,(P-P(\cdot+t))*(Q-Q(\cdot+t))$ and
+$(P*Q)+(P*Q)(\cdot+t)=\frac12\,(P+P(\cdot+t))*(Q+Q(\cdot+t))$. The first gives the bias rule
+by the triangle inequality; with the second and the Cauchy--Schwarz inequality
+$(\sum e_i)^2/\sum s_i\le\sum e_i^2/s_i$ ($|e_i|\le s_i$) it gives the rule for $\beta$.
+\end{proof}
+
+All parts except $\delta^2\le\beta\le\delta$ are formalized (Section~\ref{sec:lean}). The
+product rule for $\delta$ has a decoding interpretation: guessing $b=b_1+b_2$ from
+$(X+b_1t,Y+b_2t)$ is at least as easy as from their sum, and the optimal bias of the pair is the
+product of biases.
+
+\section{Unconditional bounds for Clifford protocols (R3)}
+
+For $w\ge1$ let $\pi_w(h)=p^{|h|}(1-p)^{w-|h|}$ on $\F^w$ and
+$\mu_w=\frac12\sum_h\min\{\pi_w(h),\pi_w(h+\one)\}$; so $\mu_1=p$, and
+$\mu_w\ge\binom{w}{\lceil w/2\rceil}p^{\lceil w/2\rceil}(1-p)^{\lfloor w/2\rfloor}/2$.
+
+\begin{theorem}[Genie bound]\label{thm:genie}
+For a Clifford storage protocol and $P\in\{X,Y,Z\}$, let $w_\tau$ be the size of a minimal
+$J$ with $\sum_{J}m^\tau_j=t_P$ ($w_\tau=\infty$, $\mu_\infty=0$, if $t_P\notin\Img M_\tau$).
+Then
+\[
+  1-2\varepsilon\ \le\ \delta_{t_P}(P_T)\ \le\ \prod_{\tau=1}^T(1-2\mu_{w_\tau}).
+\]
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:func}(iv), $\delta(P_T)\le\delta(P_0)\prod_\tau\delta(N_\tau)$ with
+$N_\tau$ the law of $M_\tau F$. $N_\tau$ is the image of $\pi_n$ under $f\mapsto M_\tau f$, and
+$N_\tau(\cdot+t)$ the image of $\pi_n(\cdot+\one_J)$; the Bayes error cannot decrease under
+this map, so $\Lambda_t(N_\tau)\ge\mu_{w_\tau}$. Finally $\varepsilon\ge\Lambda=(1-\delta)/2$.
+\end{proof}
+
+So a protocol with error $\varepsilon$ must use blocks of weight $w_\tau$ with
+$\sum_\tau\mu_{w_\tau}\le\varepsilon+O(\varepsilon^2)$; for most damaged steps
+$w_\tau\gtrsim2\log(T/\varepsilon)/\log(1/p)$. The theorem does not mention entropy, and by
+itself it does not bound $T$.
+
+\begin{theorem}[Fourier bound; any $\varepsilon<1/2$]\label{thm:fourier}
+For a Clifford storage protocol, with $T_P$ the number of steps with $t_P\in\Img M_\tau$,
+\[
+  \delta_{t_P}(P_T)\le2^{(r-1)/2}(1-2p)^{T_P}.
+\]
+Consequently every Clifford protocol with error $\varepsilon<1/2$ has
+\[
+  T\ \le\ \frac{3\bigl(\frac n2\log2+\log\frac1{1-2\varepsilon}\bigr)}{\log\frac1{1-2p}}
+  \ \le\ \frac{3\log2}{4}\,\frac np+\frac{3}{2p}\log\frac1{1-2\varepsilon}.
+\]
+\end{theorem}
+
+\begin{proof}
+With $\hat P(\chi)=\sum_yP(y)(-1)^{\chi\cdot y}$ and $\lambda=1-2p\ge0$,
+$\hat P_T(\chi)=\hat P_0(\chi)\prod_\tau\lambda^{|\chi^{\mathsf T}M_\tau|}$. The function
+$f=P_T-P_T(\cdot+t)$ has $\hat f(\chi)=2\hat P_T(\chi)$ for odd $\chi$ ($\chi\cdot t=1$) and
+$0$ otherwise. If $t=M_\tau a$ and $\chi\cdot t=1$ then $\chi^{\mathsf T}M_\tau\ne0$, so
+$|\hat f(\chi)|\le2\lambda^{T_P}$. By Cauchy--Schwarz and Parseval,
+$\sum_y|f(y)|\le(2^r\sum_yf^2)^{1/2}=(\sum_\chi\hat f(\chi)^2)^{1/2}\le2\cdot2^{(r-1)/2}
+\lambda^{T_P}$. For the corollary take $P$ from Theorem~\ref{thm:frame}(d), so $T_P\ge T/3$,
+and use $r\le n+1$, $1-2\varepsilon\le\delta$ and $\log\frac1{1-2p}\ge2p$.
+\end{proof}
+
+Theorem~\ref{thm:fourier} is the Clifford case of the $O(n/p)$ bound of
+\texttt{bgh-dephasing.tex}, but valid for every $\varepsilon<1/2$ (the entropy bound there
+needs $\varepsilon$ small enough for the coherent information to be positive). The constant
+$\frac{3\log 2}{4}\approx0.52$ is not optimized.
+
+\section{The per-step conjecture for $\Lambda$ is false (R2)}\label{sec:refute}
+
+The project's working notes propose $\Lambda(P*N_B)-\Lambda(P)\ge cp\,e^{-Ce/p}(1-2\Lambda(P))$
+with $e=H(P*N_B)-H(P)$.
+
+\begin{example}[Mixture with a uniform part]\label{ex:mix}
+Take $V=\F^{w+1}$, the coordinate block $B=\{e_1,\dots,e_w\}$, $t=\one_w=e_1+\dots+e_w$,
+$W=\operatorname{span}B$, and $P=a\,U_W+(1-a)\delta_{e_{w+1}}$ with $U_W$ uniform on $W$ and
+$0<a<1$. Then $\Lambda(P)=a/2$ and $\delta(P)=1-a$. Since $U_W*N_B=U_W$ and
+$\min\{c+x,c+y\}=c+\min\{x,y\}$, $\Lambda(P*N_B)=a/2+(1-a)\mu_w$. The two components live on
+the disjoint cosets $W$ and $e_{w+1}+W$ before and after the step, so
+$e=(1-a)\,w\,h(p)$ exactly, $h(p)=-p\log p-(1-p)\log(1-p)$. Hence
+\[
+  \frac{\Delta\Lambda}{p\,\delta}=\frac{\mu_w}{p}\quad\text{for every }a,\qquad
+  \frac ep=(1-a)\frac{wh(p)}p\xrightarrow[a\to1]{}0 .
+\]
+The conjecture would force $\mu_w/p\ge c$; but $\mu_3/p=3p-2p^2$, so it fails for $w=3$ and
+every $p<c/3$, whatever $C$ is. For $p=0.05$, $w=3$ and $c=1$ the smallest admissible $C$ is
+$\log(p/\mu_3)/(e/p)$, which equals $1.6$, $16$ and $162$ at $a=0.9$, $0.99$, $0.999$
+(\texttt{cex\_mixture.py}).
+\end{example}
+
+The defect is that $\Lambda$ and $e$ scale differently with the weight of the
+non-uniform part. Normalizing the entropy, $\Delta\Lambda\ge cp\,\delta\,e^{-Ce/(p\delta)}$,
+fixes Example~\ref{ex:mix} and is stable under mixtures (perspective convexity), but it fails
+already in the Bernoulli-convolution (BC) class $P=\mathrm{law}(GF)$ that actual protocols
+produce: hill-climbing over $G$ with $r\le7$ finds ``near-uniform dipoles'' with
+$\delta\approx10^{-3}$, $e/(p\delta)\approx0.05$ and $\Delta\Lambda/(p\delta)=\mu_3/p=3p$
+($p=0.05$; at $p=0.02$, $0.059$). The restriction to $\delta\ge1/2$, the only regime the
+telescoping needs, survives our BC searches ($r\le7$; the minimum of
+$\log\frac{\Delta\Lambda}{p\delta}+\frac{e}{2p}$ was $-1.45$, attained at the genie floor), but
+fails for arbitrary laws: a radially symmetric ``flattened band'' on $\F^w$ (the law
+$\mathrm{Bern}(\frac12-1/\sqrt w)^{\otimes w}$ made $t$-symmetric on the layers $|m-w/2|\le j$)
+with $p=0.003$, $w=333$, $j=12$ has $\delta=0.873$, $e/p=16.8$ and
+$\Delta\Lambda/(p\delta)=2\cdot10^{-13}$. That profile erodes: over $50$ steps its cumulative
+ratio is $0.096$ at cumulative $E/(pk)=7.6$. Scripts and outputs are in the scratch directory
+listed in Section~\ref{sec:numerics}.
+
+\section{The posterior second moment $\beta$ (R2)}\label{sec:beta}
+
+$\beta$ treats the flattened band and Example~\ref{ex:mix} correctly: in
+Example~\ref{ex:mix}, $\beta(P)\approx1-a$, the decrement is
+$\approx(1-a)(1-\beta(N_B))\ge2(1-a)\mu_w$, and with $e/(p\beta)\approx wh(p)/p\approx
+w\log(e/p)$ the inequality below holds for $C\ge1/2$. For flattened bands
+$(\beta-\beta')/(p\beta)$ ranged over $0.7$--$13$ with $e/p$ in $2$--$33$.
+
+\begin{conjecture}[Per-step entropy-damage inequality for $\beta$]\label{conj:beta}
+There are absolute $c,C>0$ such that for every finite $r$, law $P$ on $\F^r$, $t\ne0$, and
+linearly independent $m_1,\dots,m_w$ with $\sum m_j=t$: if $\beta_t(P)\ge1/2$ then
+\[
+  \beta_t(P*N_B)\le\beta_t(P)\bigl(1-cp\,e^{-Ce/p}\bigr),\qquad e=H(P*N_B)-H(P).
+\]
+\end{conjecture}
+
+\begin{conjecture}[Windowed form]\label{conj:window}
+There are absolute $c,C,\kappa>0$ such that for $K=\lceil\kappa/p\rceil$, any law $P_0$ and any
+blocks $B_1,\dots,B_K$ (each linearly independent with sum $t$), with
+$P_K=P_0*N_{B_1}*\dots*N_{B_K}$, $\beta_t(P_K)\ge1/2$ and $E=H(P_K)-H(P_0)$:
+\[
+  \beta_t(P_K)\le\beta_t(P_0)\bigl(1-cpK\,e^{-CE/(pK)}\bigr).
+\]
+\end{conjecture}
+
+Conjecture~\ref{conj:beta} is the case $K=1$ of Conjecture~\ref{conj:window} (with $\kappa$
+replaced by $p$), and both imply a positive answer to Problem~\ref{prob:static}
+(Theorem~\ref{thm:cond}).
+
+\paragraph{What is proved.}
+\begin{proposition}[Partial results for Conjecture~\ref{conj:beta}]\label{prop:partial}
+In the setting of Conjecture~\ref{conj:beta}, with $\beta=\beta_t(P)$, $\beta'=\beta_t(P*N_B)$:
+\begin{enumerate}
+\item[(a)] $\beta-\beta'\ge2\mu_w\beta$ always. For $w=1$, $\beta'=(1-2p)^2\beta$ exactly, so the
+  conjecture holds with $c=2$ and any $C$.
+\item[(b)] $\beta-\beta'=\mathbb E\bigl[\mathrm{Var}(\Delta(X)\mid X+F)\bigr]$ with
+  $X\sim\bar P$ and $F\sim N_B$ independent.
+\item[(c)] If $\bar P=\frac12(P+P(\cdot+t))$ is uniform on a coset of a subgroup $W$ containing
+  $m_1,\dots,m_w$, then $\beta'\le(1-2p)^2\beta$, so the conjecture holds there with $c=2$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Lemma~\ref{lem:func}(iv) gives $\beta'\le\beta\,\beta(N_B)$, and (i) gives
+$\beta(N_B)\le1-2\Lambda(N_B)\le1-2\mu_w$ as in Theorem~\ref{thm:genie}. The case $w=1$ is
+Lemma~\ref{lem:func}(iii).
+(b) $P=\bar P(1+\Delta)$ and $P(\cdot+t)=\bar P(1-\Delta)$, so
+$\beta=\mathbb E_{\bar P}[\Delta^2]$. Since $(P-P(\cdot+t))*N_B=P*N_B-(P*N_B)(\cdot+t)$ and
+$\overline{P*N_B}=\bar P*N_B$, the posterior bias after the step is
+$\Delta'(z)=\mathbb E[\Delta(X)\mid X+F=z]$; take expectations of
+$\Delta(X)^2=\Delta'(Z)^2+(\Delta(X)-\Delta'(Z))^2+\text{cross term}$.
+(c) Translate the coset to $W$. Then $X$ is uniform on $W$, $Z=X+F$ is uniform on $W$ and
+$\Delta'=\Delta*N_B$, so by Parseval on $W$,
+$\beta'=\sum_\chi|\hat\Delta(\chi)|^2\hat N_B(\chi)^2$. $\Delta(y+t)=-\Delta(y)$ forces
+$\hat\Delta(\chi)=0$ unless $\chi\cdot t=1$; then $\chi\cdot m_j=1$ for an odd number of $j$,
+and $|\hat N_B(\chi)|=\prod_j(1-2p)^{\chi\cdot m_j}\le1-2p$.
+\end{proof}
+
+\paragraph{Numerical evidence} (all scripts in Section~\ref{sec:numerics}; ``ratio'' means
+$(\beta-\beta')/(p\beta)$ and $x=e/(p\beta)$).
+\begin{itemize}
+\item Gradient adversary over arbitrary laws on $\F^{w+m}$, $w\le8$, several $p$: the minimum of
+  $\log(\text{ratio})+x/2$ was $2.37$--$2.6$ (no violation of the perspective form with
+  $C=1/2$); with $x\le3$ the minimal ratio was $2.8$--$3.3$, with $x\le6$, $1.2$--$1.5$.
+\item Radially symmetric laws on $\F^w$ with $t=\one_w$ and the coordinate block, $\beta\ge1/2$
+  (the setting of the flattened band), minimal ratio at fixed $x$:
+\begin{center}
+\begin{tabular}{lllll}
+\toprule
+$p$, $w$ & $x\le3$ & $x\le6$ & $x\le12$ (per step) & $x\le12$, window $K\approx0.12/p$\\
+\midrule
+$0.01$, $60$ & $2.95$ & $1.18$ & $e^{-5.37}$ & --\\
+$0.0075$, $60$ & -- & -- & $e^{-5.75}$ & $e^{-2.22}$ ($K=16$)\\
+$0.003$, $150$ & $3.34$ & $1.79$ & $e^{-9.65}$ & $e^{-2.37}$ ($K=40$)\\
+$0.0015$, $300$ & -- & -- & $e^{-15.24}$ & $e^{-1.59}$ ($K=80$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+  For the minimizer at $p=0.003$ ($\beta=0.9999$, mass on the layers $57$--$68$ of $150$), the
+  windowed quantity $\log\frac{\beta_0-\beta_k}{pk\beta_0}+\frac{E_k}{pk}$ is $2.0$ at $k=1$,
+  $6.8$ at $k=10$, $7.0$ at $k=42$ and $4.1$ at $k=168$: the profile pays entropy at once but
+  is damaged only after a delay of a few steps.
+\end{itemize}
+At $x\le12$ the per-step minimal ratio falls from $e^{-5.4}$ to $e^{-9.7}$ and $e^{-15.2}$ as
+$p$ goes from $0.01$ to $0.003$ and $0.0015$ (with $w\approx0.45/p$), while the windowed
+minimum stays near $e^{-2}$. At $p=0.0015$ the per-step data already violate
+Conjecture~\ref{conj:beta} for every $C<1.28$ (with $c=1$).
+
+\paragraph{A heuristic for the per-step failure.} For a radial law the frame is a layer
+$m\in\{0,\dots,w\}$, $t$ maps $m$ to $w-m$, and one step moves $m$ by a few units, since
+about $pw=O(1)$ bits flip. Suppose $\bar P$ is nearly empty in a window of half-width $g$
+around $w/2$, with $\Delta=+1$ below it and $-1$ above it. By
+Proposition~\ref{prop:partial}(b) the damage of one step is at most the mass that crosses
+the window in one step, of order $(pw)^g/g!$. The entropy production is instead governed by
+the bulk: a profile whose mass sits at distance $d$ from $w/2$ drifts by $2pd$ per step and
+spreads, which costs about $8pd^2/w$ plus a Dirichlet-form term. That term is weighted by the
+mass and so is cheap where the profile is steep but nearly empty. With $g\approx d\approx
+\sqrt{xw/8}$ and $w\approx1/p$, the damage per step is $\exp(-\Theta(\sqrt{x/p}\log(1/p)))$
+at bounded $x$, which is smaller than any $e^{-Cx}$ as $p\to0$; the observed growth of
+$-\log(\text{ratio})$ by a factor $1.58\approx\sqrt2\cdot1.1$ when $w$ doubles agrees with this.
+Over a window of $K=\kappa/p$ steps, every bit flips with constant probability and the layer
+diffuses over $\Theta(\sqrt{\kappa w})$, so the window is crossed with probability about
+$e^{-g^2/(2\kappa w)}=e^{-x/(16\kappa)}$, which is of the form allowed by
+Conjecture~\ref{conj:window}. We have not made either estimate rigorous. The radial laws are not
+in the BC class, so this does not settle Conjecture~\ref{conj:beta} for laws that protocols
+actually produce, which is all Theorem~\ref{thm:cond} needs.
+
+\section{The conditional theorem (R3)}\label{sec:cond}
+
+\begin{theorem}\label{thm:cond}
+Assume Conjecture~\ref{conj:beta} with constants $c,C$ (where $cp\le1$), or
+Conjecture~\ref{conj:window} with constants $c,C,\kappa$ (where $cpK\le1$). Then every
+Clifford storage protocol (Definition~\ref{def:model}) with error $\varepsilon<1/8$ satisfies
+\[
+  T\log\frac{c\,p\,T}{24\,\varepsilon}\ \le\ \frac{3C\bigl((n+1)\log2-S(\rho_0)\bigr)}{p}
+\]
+in the per-step case, and the same with $T$ replaced by $T-3K$ on the left in the windowed
+case. In particular, with Proposition~\ref{prop:ach}, there are constants $c_0,c_1,C_0>0$
+(depending on $c,C$) such that for $p\le1/16$, $\varepsilon\le1/8$ and
+$n\ge C_0\log(n/\varepsilon)$,
+\[
+  \frac{c_0\,n}{p\log(n/\varepsilon)}\ \le\ T^*_{\rm Cliff}(n,p,\varepsilon)\ \le\
+  \frac{c_1\,n}{p\log(n/\varepsilon)} .
+\]
+\end{theorem}
+
+\begin{proof}
+Choose $P$ by Theorem~\ref{thm:frame}(d), $t=t_P$, with damaged steps $\tau_1<\dots<\tau_{T'}$,
+$T'\ge T/3$. Let $b_0=\beta_t(P_0)\le1$ and $b_k=\beta_t(P_{\tau_k})$. By
+Lemma~\ref{lem:func}(i) and Theorem~\ref{thm:frame}(c),
+$(1-\beta_t(P_T))/4\le\Lambda_t(P_T)\le\varepsilon<1/8$, so $\beta_t(P_s)\ge\beta_t(P_T)>1/2$
+for all $s\le T$, by monotonicity. Per-step case: by Theorem~\ref{thm:frame}(e) and the
+conjecture applied to $P_{\tau_k-1}$ and $B_{\tau_k}$,
+$b_k\le\beta_t(P_{\tau_k-1}*N_{B_{\tau_k}})\le\beta_t(P_{\tau_k-1})(1-cpe^{-Ce_k/p})\le
+b_{k-1}(1-cpe^{-Ce_k/p})$, with $\sum_ke_k\le E:=(n+1)\log2-S(\rho_0)$ by (e), (f). The
+Lean theorem \lean{storage\_bound\_of\_step} (telescoping $1-x\le e^{-x}$, Jensen for
+$x\mapsto e^{-x}$, $1-e^{-S}\ge S/2$ on $[0,1]$, and $(1-b_{T'})/4\le\varepsilon<1/8$) gives
+$T'\log(cpT'/(8\varepsilon))\le CE/p$. If $\log(cpT/(24\varepsilon))\le0$ there is nothing to
+prove. Otherwise $x\mapsto x\log(cpx/(8\varepsilon))$ is increasing on $[T/3,\infty)$, so
+$\frac T3\log\frac{cpT}{24\varepsilon}\le CE/p$.
+
+Windowed case: by Remark~\ref{rem:static}, group the blocks of the damaged steps into
+$\lfloor T'/K\rfloor$ consecutive windows and move all other noise of the window to its end
+(it only lowers $\beta$ and raises the entropy). Each window satisfies the per-step inequality
+with $p$ replaced by $p_K=pK$, and \lean{storage\_bound\_of\_step} with $p_K$ and
+$\lfloor T'/K\rfloor$ steps gives $\lfloor T'/K\rfloor\log(cp_K\lfloor T'/K\rfloor/(8\varepsilon))
+\le CE/p_K$, i.e.\ $K\lfloor T'/K\rfloor\log(cpK\lfloor T'/K\rfloor/(8\varepsilon))\le CE/p$;
+conclude as before with $K\lfloor T'/K\rfloor\ge T/3-K$.
+
+For the two-sided statement: the lower bound is Proposition~\ref{prop:ach}. For the upper
+bound, let $A>0$ and suppose $T\ge An/(p\log(n/\varepsilon))$. Then
+$pT\ge An/\log(n/\varepsilon)$, so $\log(cpT/(24\varepsilon))\ge\log(n/\varepsilon)
+-\log\log(n/\varepsilon)+\log(cA/24)\ge\frac12\log(n/\varepsilon)$ once $n/\varepsilon$
+exceeds a constant depending on $c,A$, which the hypothesis $n\ge C_0\log(n/\varepsilon)$
+ensures for $C_0$ large. The main inequality then gives
+$T\le 6C(n+1)\log2/(p\log(n/\varepsilon))$, a contradiction for $A>12C\log 2$. If the
+windowed form is assumed, the same argument applies to $T-3K$ with $K=O(1/p)$, which changes
+only the constants since $T\ge n/(p\log(n/\varepsilon))\gg1/p$ in the range considered.
+\end{proof}
+
+\begin{remark}
+All three logical directions are handled by the pigeonhole of Theorem~\ref{thm:frame}(d).
+The $\beta\ge1/2$ restriction in the conjectures is harmless because $\beta$ is
+non-increasing along the protocol. The perspective form
+$\beta-\beta'\ge cp\beta e^{-Ce/(p\beta)}$ implies Conjecture~\ref{conj:beta} with $2C$ in
+place of $C$ when $\beta\ge1/2$ (Lean: \lean{storage\_bound\_of\_step\_persp}); it is stable
+under mixtures, which Conjecture~\ref{conj:beta} is not obviously.
+\end{remark}
+
+\section{Clifford achievability (R3)}
+
+\begin{proposition}\label{prop:ach}
+Let $0<p\le1/16$, $0<\varepsilon<1$, $k=\lfloor1/(8p)\rfloor$, and $L\ge3$ odd with
+$(\lfloor T/k\rfloor+1)(7/16)^{L/2}\le\varepsilon$ and $L+(L-1)\lfloor T/k\rfloor\le n$. Then
+there is a Clifford storage protocol with error at most $\varepsilon$ after $T$ steps. In
+particular $T\ge c'n/(p\log(n/\varepsilon))$ is achievable with Clifford gates, for an
+absolute $c'>0$ and $n\ge 2L$.
+\end{proposition}
+
+\begin{proof}
+The initial state is $\Phi^+$ between $R$ and the logical qubit of the repetition code
+$\ket{\bar0}=\ket+^{\otimes L}$, $\ket{\bar1}=\ket-^{\otimes L}$, tensored with $\ket0$ on the
+other $n-L$ qubits; it is a stabilizer state. Dephasing fixes $\ket0$, and on the code qubits a
+$Z$ is a bit flip in the $\ket\pm$ basis. At steps $k,2k,\dots$ the unitary is the Clifford
+circuit that, for $i=1,\dots,L-1$, applies $H$ to data qubits $i,i+1$, CNOTs from both into a
+fresh ancilla $a_i$ of that round, and $H$ again. If the data carry the $X$-basis error $E$
+since the start, the ancillas receive the bits $(E_i\oplus E_{i+1})_i$ exactly; both branches
+$\ket{\bar0},\ket{\bar1}$ give the same bits, so the reference coherence is untouched, and the
+ancillas are left in computational basis states, which dephasing fixes. No correction is
+applied. Between two recordings each data qubit is flipped with probability
+$q=\frac12(1-(1-2p)^k)\le kp\le\frac18$, independently. The decoder reads all ancillas
+(computational basis), measures the final syndrome $X_iX_{i+1}$ of the data, takes the
+differences of consecutive syndromes, which are the syndromes of the round errors $E_j$,
+decodes each to minimum weight $\hat E_j$, applies $Z^{\sum_j\hat E_j}$, and decodes the
+repetition code. Each $E_j\oplus\hat E_j\in\{0,\one\}$, and the logical error is the parity of
+the rounds with $E_j\oplus\hat E_j=\one$; so the failure probability is at most
+$\sum_j\Pr[|E_j|\ge L/2]\le(\lfloor T/k\rfloor+1)(4q(1-q))^{L/2}\le(\lfloor T/k\rfloor+1)
+(7/16)^{L/2}$. The entanglement infidelity is at most the failure probability. The parameters
+are those of Proposition~ach of \texttt{bgh-dephasing.tex}, whose computation of $T$ applies.
+\end{proof}
+
+At the optimal $L$ this protocol has $\varepsilon\approx8pT\cdot2^{-\Theta(n/(pT))}$, i.e.\
+$T\log(pT/\varepsilon)=\Theta(n/p)$, exactly the form of Theorem~\ref{thm:cond}. Its frame is a
+BC law in which each round contributes $L-1$ new frame coordinates and $k$ damaged steps with
+blocks of weight $L$; its entropy production per damaged step is $\Theta(pL)$ (not
+$\Theta(pL\log(1/p))$, since the $k$ steps of a round share frame coordinates). This is why
+an argument charging $h(p)$ per block column, as in the heuristic of \texttt{bgh-dephasing.tex},
+Conjecture~conj:log, can only reach the bound up to $\log(1/p)$.
+
+\section{Beyond Clifford protocols (R4)}\label{sec:beyond}
+
+\paragraph{Covered by the same proofs.} (1) Mixed stabilizer initial states (any $P_0$; used
+above). (2) Pauli gates and random Pauli gates with any law, independent of the noise, between
+the steps: they convolve the frame with an independent law, which can only lower $\beta$ and
+raise $H$; Theorem~\ref{thm:frame}(e) and Theorem~\ref{thm:cond} apply unchanged. (3) More
+generally any channel that maps every $\rho^{(s)}$ to $\sum_uQ(u)\rho^{(s+u)}$ (a frame
+convolution). (4) Initial states that are mixtures of stabilizer states with common generators
+and arbitrary signs. (5) Theorem~\ref{thm:genie} and Theorem~\ref{thm:fourier} need only (a)
+and (d) of Theorem~\ref{thm:frame}.
+
+\paragraph{Not covered.} Random Clifford unitaries with unknown choice (the generators would
+differ between branches), non-Clifford unitaries, and the general quantum problem (treated
+separately). What the proof uses and what fails in general:
+\begin{enumerate}
+\item A fixed orthogonal family $\{\rho^{(s)}\}$ permuted by every noise operator. For a general
+  state, $Z_j\rho Z_j$ is not in a fixed commutative family; the state is not a classical
+  mixture driven by additive noise.
+\item The logical operator acts as a fixed shift $t$ of the classical frame. In general
+  $P_R\rho P_R$ and $\rho$ need not commute, and the analogue of $\Lambda$ is the Helstrom error
+  between them; monotonicity (data processing) survives, but no additive structure does.
+\item Linear algebra over $\F$: the damaged-direction lemma (d) uses $\Img M=(\ker
+  M^{\mathsf T})^\perp$ and the abelian stabilizer group; the block reduction (e) uses linear
+  independence and the commutativity of convolution (Remark~\ref{rem:static}). The static
+  form, which lets one reorder all noise, has no quantum analogue: for non-Clifford unitaries
+  the noise layers do not commute with the dynamics.
+\item The entropy is a classical Shannon entropy and the budget is exactly $r\log2$.
+\end{enumerate}
+A Clifford proof of Problem~\ref{prob:static} would therefore not transfer directly; the
+quantum analogue would need a one-shot inequality relating the Helstrom-type functional of
+$\rho$ versus $P_R\rho P_R$ to entropy production, as in \texttt{bgh-dephasing.tex},
+Conjecture~conj:log.
+
+\paragraph{Why the static heuristic fails for mixed frames.} The heuristic of
+\texttt{bgh-dephasing.tex} asserts a logical operator of weight at most the coherence
+$D(\sigma\|\mathcal E\sigma)/\log2$. For frames, $D(\sigma\|\mathcal E\sigma)=H(P*U_{\Img M})-H(P)$.
+If $P$ is uniform on the half-cube $\{y\in\F^w:|y|<w/2\}$ ($w$ odd, $t=\one$, coordinate
+block), then $\beta=1$, $D=\log2$, but $w$ is arbitrary. This law is not a counterexample to
+Conjecture~\ref{conj:beta}: about $\Theta(p\sqrt w)$ of its mass crosses the boundary per step,
+so both the damage and $e/p$ are $\Theta(\sqrt w)$. It shows that the entropy, not the
+coherence, has to be compared with the damage.
+
+\section{Lean formalization}\label{sec:lean}
+
+Module \lean{FTQCLean.FT.Assumptions.DephasingStorageClifford} (namespace
+\lean{DephasingStorageClifford}; imports Mathlib only). Frames live in any finite additive
+group $V$ (for the protocol $V=\F^r$); where the shift must be an involution, $t+t=0$ is a
+hypothesis. Definitions: \lean{lam}, \lean{tv}, \lean{leCam} ($\Lambda,\delta,\beta$),
+\lean{colNoise} (adding one column with probability $p$), \lean{conv}.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Lean & Statement\\
+\midrule
+\lean{tv\_eq\_one\_sub\_two\_lam} & $\delta=1-2\Lambda$ (Lemma~\ref{lem:func}(i))\\
+\lean{lam\_colNoise\_ge} & $\Lambda$ does not decrease when a column is added (ii)\\
+\lean{leCam\_colNoise\_le} & $\beta$ does not increase when a column is added (ii)\\
+\lean{lam\_colNoise\_self} & $\Lambda(P^t)=\Lambda+p(1-2\Lambda)$ (iii)\\
+\lean{leCam\_colNoise\_self} & $\beta(P^t)=(1-2p)^2\beta$ (iii)\\
+\lean{two\_lam\_le\_one\_sub\_leCam}, \lean{one\_sub\_leCam\_le\_four\_lam} &
+  $2\Lambda\le1-\beta\le4\Lambda$ (i)\\
+\lean{tv\_conv\_le}, \lean{leCam\_conv\_le} & product rules (iv)\\
+\lean{telescope\_exp}, \lean{jensen\_exp} & telescoping and Jensen\\
+\lean{storage\_bound\_of\_step} & per-step hypothesis $\Rightarrow$
+  $T\log(cpT/(8\varepsilon))\le CE/p$\\
+\lean{storage\_bound\_of\_step\_persp} & the same from the perspective form, with $2C$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Not formalized: Theorem~\ref{thm:frame} (stabilizer formalism and the fidelity bound), the
+pigeonhole and the factor $3$, Theorems~\ref{thm:genie} and~\ref{thm:fourier} beyond the
+product rules, Proposition~\ref{prop:partial}(b),(c), Proposition~\ref{prop:ach}, the numerics.
+The conjectures appear only as hypotheses of the two \lean{storage\_bound} theorems.
+
+\section{Numerics}\label{sec:numerics}
+
+Python scripts (NumPy, PyTorch) and outputs are in the agent's scratch directory
+\texttt{bgh-log/clifford/} and are not part of the library: \texttt{core.py} (frame
+operations), \texttt{cex\_mixture.py} (Example~\ref{ex:mix}), \texttt{search*.py} (BC
+searches), \texttt{radial*.py} (radial laws, flattened bands, the radial $\beta$ adversary),
+\texttt{adv\_beta*.py} (general $\beta$ adversary), \texttt{win\_beta.py},
+\texttt{radial\_win.py} (windowed tests). The optimizers are local (Adam, hill climbing with
+restarts); a failure to find a violation is weak evidence.
+
+\section{Relation to prior work}
+
+\begin{itemize}
+\item M. Ben-Or, D. Gottesman, A. Hassidim, \emph{Quantum refrigerator}, arXiv:1301.1995,
+  Section~7, pose the storage question; Theorem~5.2 there gives $O(n^3)$.
+\item \texttt{bgh-dephasing.tex} (this library) proves $T=O(n/p)$ for all protocols and the
+  repetition-code achievability with coherent correction; its Conjecture~conj:log is the
+  question studied here. Theorem~\ref{thm:fourier} is a Clifford version valid for all
+  $\varepsilon<1/2$; Proposition~\ref{prop:ach} removes the non-Clifford correction.
+\item J. Nelson, J. Rajakumar, M. J. Gullans, \emph{Non-Clifford gates are required for
+  long-term memory}, arXiv:2510.08451: ``all Clifford circuits under interspersed depolarizing
+  noise lose memory of their input exponentially quickly'', even with a constant supply of
+  fresh qubits. Their noise is depolarizing; under dephasing, Clifford circuits with $\ket0$
+  qubits set aside do store information for $\Omega(n/(p\log n))$ steps
+  (Proposition~\ref{prop:ach}), so the two settings differ qualitatively.
+\item D. Aharonov, M. Ben-Or, R. Impagliazzo, N. Nisan, quant-ph/9611028: the entropy method.
+\item The frame (sign-vector) description of noisy stabilizer states is standard (Pauli
+  frames; Aaronson--Gottesman tableau simulation, quant-ph/0406196). The functionals
+  $\Lambda,\delta,\beta$ are the Bayes error, total variation, and (half) Le Cam's triangular
+  discrimination between $P$ and its shift; their monotonicity is classical data processing.
+  We did not find the product rule for $\beta$ under $\F$-convolution, the per-step questions,
+  or Problem~\ref{prob:static} in the literature.
+\end{itemize}
+Searches (web search; the Delphi.science index) for storage under dephasing without fresh
+qubits, Clifford memories under dephasing, and entropy--logical-error trade-offs for linear
+codes under repeated noise found no result that settles Problem~\ref{prob:static} or the
+logarithm.
+
+\section{What is not proved}
+
+\begin{itemize}
+\item Conjectures~\ref{conj:beta} and~\ref{conj:window} and Problem~\ref{prob:static}; hence
+  the unconditional removal of the logarithm, even for Clifford protocols. The numerics and
+  the heuristic of Section~\ref{sec:beta} indicate that Conjecture~\ref{conj:beta} fails for
+  arbitrary laws as $p\to0$; we have no proof of this, and we have not tested it in the BC
+  class at small $p$ (our BC searches reach only $r\le7$). Conjecture~\ref{conj:window} is the
+  form we expect to be true.
+\item A weaker unconditional statement losing $\log(1/p)$ (``$H(GF)\ge c\,p\sum_kw_k$ when
+  $\Lambda\le\varepsilon$'', which with Theorem~\ref{thm:genie} would give
+  $T\log(T/\varepsilon)\le Cn\log(1/p)/p$) is also open.
+\item The non-Clifford and general quantum cases (Section~\ref{sec:beyond}).
+\item The range condition in the $\Theta$ statement of Theorem~\ref{thm:cond} is stated, not
+  optimized; constants are not optimized.
+\item In Lean: everything listed as not formalized in Section~\ref{sec:lean}.
+\end{itemize}
+
+\end{document}
