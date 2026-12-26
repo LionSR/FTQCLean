@@ -75,7 +75,9 @@ finite gate set** (Gottesman, Theorems 10.4 and 14.7 with Definition 14.1, Secti
 Section 15.1.1 and Theorem 15.1): under the hypotheses of `Kit.threshold_gateSet` and for the same
 rates, for noise whose locations in no gadget of error correction share one environment.
 
-**Scope restriction:** ideal circuits without intermediate measurements. -/
+Circuits of instruments chosen by the records, with intermediate measurements, under the same noise
+(`Kit.ESpec`), are those of `StabKit.threshold_kit_instrument` and
+`StabKit.threshold_stabCode_instrument` (`FTQCLean.FT.Generic.KitStabAdaptive`). -/
 theorem threshold_shared_gateSet (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj isInj)
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < K.univThreshold t (1 / 105))
     {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)]

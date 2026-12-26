@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitCutsClose
 import FTQCLean.FT.Generic.KitStabPrepHam
+import FTQCLean.FT.Magic133Det.TieFlat
 import FTQCLean.FT.Universal.CrWord
 
 /-!
@@ -205,7 +206,8 @@ theorem exists_isResolution : ∀ (c : List (BStep κ S)), BUnitary c → (slots
       rfl
   | .unit U :: c, hu, hs, ρ, ψ, hψ => by
     obtain ⟨u, a, h⟩ := exists_isResolution c (hu.subset (List.subset_cons_self _ _)) hs ρ
-      (U ρ *ᵥ ψ) ((sum_norm_sq_mulVec_of_mem (hu U List.mem_cons_self ρ) ψ).trans hψ)
+      (U ρ *ᵥ ψ) ((Magic133Det.sum_norm_sq_mulVec_of_mem_unitaryGroup (hu U List.mem_cons_self ρ)
+        ψ).trans hψ)
     exact ⟨u, a, h.length, h.isometry, h.sum, h.support, h.norm, h.outcome, h.resolves⟩
   | .meas q s :: c, hu, hs, ρ, ψ, hψ => by
     obtain ⟨hs₁, hs₂⟩ : s ∉ slots c ∧ (slots c).Nodup := List.nodup_cons.1 hs

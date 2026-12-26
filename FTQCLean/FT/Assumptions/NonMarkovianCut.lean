@@ -234,6 +234,16 @@ theorem cutEvolution_eq_mul (hc : c ≤ D) (hcS : IsStepwiseContinuous HS D)
     tprod_congr fun j (hj : j < D - c) => stepEvolution_conjFrom_of_le hcS hcB hch hV Ξ
       (Nat.le_add_right c j) (by omega), tprod_conj hV]
 
+/-- **The fault-path operators with a unitary operator `V` inserted** are the products of `V` and
+those of the Hamiltonian conjugated by `V` from the step `c` on. -/
+theorem cutW_eq_mul (hc : c ≤ D) (hcS : IsStepwiseContinuous HS D)
+    (hcB : IsStepwiseContinuous HB D) (hch : ∀ a, IsStepwiseContinuous (h a) D) {V : A}
+    (hV : V ∈ unitary A) (Ω : Finset Loc) :
+    cutW HS HB h cloc D c Ω V = V * limitW (conjFrom c V HS) (conjFrom c V HB)
+      (fun a => conjFrom c V (h a)) cloc D Ω := by
+  rw [cutW_apply, limitW, mul_sum]
+  exact sum_congr rfl fun Ξ _ => by rw [cutEvolution_eq_mul hc hcS hcB hch hV, mul_smul_comm]
+
 /-- **The fault-path operators with a unitary operator inserted are locally bounded**
 (eq. (15.42)), with the rates of Lemma 15.6. -/
 theorem isLocallyBounded_cutW [Fintype Loc] [Nontrivial A] (hD : 1 ≤ D) (hc : c ≤ D)
@@ -248,11 +258,7 @@ theorem isLocallyBounded_cutW [Fintype Loc] [Nontrivial A] (hD : 1 ≤ D) (hc : 
     (isSelfAdjoint_conjFrom hHB V) (fun a => isSelfAdjoint_conjFrom (hh a) V) (hcS.conjFrom V)
     (hcB.conjFrom V) (fun a => (hch a).conjFrom V)
     (fun a s hs => (norm_conjFrom_le hV (h a) s).trans (hη a s hs)) S
-  have h2 : ∀ Ω, cutW HS HB h cloc D c Ω V = V * limitW (conjFrom c V HS) (conjFrom c V HB)
-      (fun a => conjFrom c V (h a)) cloc D Ω := fun Ω => by
-    rw [cutW_apply, limitW, mul_sum]
-    exact sum_congr rfl fun Ξ _ => by rw [cutEvolution_eq_mul hc hcS hcB hch hV, mul_smul_comm]
-  simp only [h2, ← mul_sum]
+  simp only [cutW_eq_mul hc hcS hcB hch hV, ← mul_sum]
   rwa [CStarRing.norm_mem_unitary_mul _ hV]
 
 end NonMarkovianLimit

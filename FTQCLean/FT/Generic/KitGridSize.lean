@@ -240,31 +240,35 @@ noncomputable abbrev gridCircuit {t : ℕ} (K : MeasKit t) [Nonempty K.A] {ι R 
 /-- **The threshold theorem on the square grid with the size bound for circuits local on a line**
 (Gottesman, Section 15.2.2 with Theorems 10.4 and 14.7), for a kit tolerating `t ≥ 1` faults. See
 `StabKit.threshold_grid_adaptive`. -/
-theorem threshold_grid_adaptive {t : ℕ} (K : MeasKit t) [Nonempty K.A] (ht : 1 ≤ t) {p : ℝ}
-    (hp0 : 0 ≤ p) (hp : p < (planeKitU K).univThreshold t (1 / 105))
+theorem threshold_grid_adaptive {t : ℕ} (K : MeasKit t) [Nonempty K.A] (ht : 1 ≤ t)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
+    ∃ ws : ℕ → ∀ k, List (RGate (κ k ⊕ A k)), ∀ {p : ℝ}, 0 ≤ p →
+      p < (planeKitU K).univThreshold t (1 / 105) →
     ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R]
       [DecidableEq R] (c : CRec.ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos →
       ∀ {h : ℕ}, c.LineLocal pos h → ∀ {ε : ℝ}, 0 < ε →
-        ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-          (gridCircuit K c w pos h r l).OnGridInTime ∧
-          (∀ (I : Type) [Fintype I] (ν : AdvNoise (gridCircuit K c w pos h r l).noisy I),
+        ∃ n r l : ℕ,
+          (gridCircuit K c (ws n) pos h r l).OnGridInTime ∧
+          (∀ (I : Type) [Fintype I] (ν : AdvNoise (gridCircuit K c (ws n) pos h r l).noisy I),
             (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-          (((gridCircuit K c w pos h r l).n + 2 : ℕ) : ℝ) ≤
+          (((gridCircuit K c (ws n) pos h r l).n + 2 : ℕ) : ℝ) ≤
             polyBound B a ((h + 1) ^ 2 * c.size) ε := by
+  obtain ⟨B₂, ws, hB₂, h₂⟩ := exists_cword_family_polyBound V
+  refine ⟨ws, fun {p} hp0 hp => ?_⟩
   obtain ⟨B₁, a₁, hB₁, h₁⟩ := threshold_grid_aword K ht hp0 hp
-  obtain ⟨B₂, hB₂, h₂⟩ := exists_cword V
   have hB₃ : (0 : ℝ) ≤ (cqB A : ℝ) ^ 3 * B₂ := by positivity
   obtain ⟨B, hB, hcomp⟩ := polyBound_comp_pow a₁ 4 hB₁ hB₃
   refine ⟨B, a₁ + 4, hB, fun {ι R} _ _ _ _ _ c pos hpos h hc ε hε => ?_⟩
-  obtain ⟨w, hsz, hw⟩ := h₂ c (half_pos hε)
-  obtain ⟨r, l, hG, herr, hsize⟩ := h₁ (cword c w).get cRd (csched c w) (slotsInj_cword c w)
-    (awSched_csched c w) (pos ∘ cqBase) cqIdx (cqBase_cqIdx_injective hpos)
-    (wordLocal_cword c w hc) (half_pos hε)
-  refine ⟨w, r, l, hG, fun I _ ν hν => ?_, hsize.trans (hcomp ((h + 1) ^ 2 * c.size) _ hε
-    (cword_size_le_polyBound c w h hB₂ (half_pos hε) hsz))⟩
-  exact (statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)).trans
-    ((add_le_add (herr I ν hν) hw).trans (add_halves ε).le)
+  obtain ⟨n, hsz, hw⟩ := h₂ c hε
+  obtain ⟨r, l, hG, herr, hsize⟩ := h₁ (cword c (ws n)).get cRd (csched c (ws n))
+    (slotsInj_cword c (ws n)) (awSched_csched c (ws n)) (pos ∘ cqBase) cqIdx
+    (cqBase_cqIdx_injective hpos) (wordLocal_cword c (ws n) hc) (half_pos hε)
+  refine ⟨n, r, l, hG, fun I _ ν hν => ?_, hsize.trans (hcomp ((h + 1) ^ 2 * c.size) _ hε
+    (cword_size_le_polyBound c (ws n) h hB₂ (half_pos hε) hsz))⟩
+  rcases le_or_gt ε 1 with hε1 | hε1
+  · exact (statDist_triangle ν.out (awLaw (cword c (ws n)).get cRd) (aLaw V c)).trans
+      ((add_le_add (herr I ν hν) (hw hε1)).trans (add_halves ε).le)
+  · exact (statDist_le_one ν.isProbDist_out (isProbDist_aLaw V c)).trans hε1.le
 
 end Circuit
 
@@ -298,30 +302,34 @@ The gadgets are those of `Kit.planeKitU`, whose size depends on the code only: t
 fault-tolerant circuit does not blow up because the circuit is converted to gates between neighbours
 before it is encoded. Gates may depend on the outcomes of earlier measurements.
 
+The words `ws n` of the controlled unitaries are fixed with the code and the gate kinds, before the
+rate, the circuit and `ε` (`CRec.exists_cword_family_polyBound`).
+
 **Scope restriction** (relative to Section 15.2.2 and Definition 10.1): the ideal circuits are those
-of `CRec.threshold_adaptive_layout`, and the words `w` of the gates are chosen after the circuit and
-`ε`. A system of the fault-tolerant circuit is a physical qubit in one use, from the preparation of
-a block of the code to its last location; every such use starts free of errors, in the encoded state
-`|0⟩`, until the first location on it, as the blocks of `StabKit.threshold_stabCode_instrument` do,
-also when it is at a site that another block has used before. The theorem
-`StabKit.threshold_adversarial_twoLines_size` has no such assumption. -/
+of `CRec.threshold_adaptive_layout`. A system of the fault-tolerant circuit is a physical qubit in
+one use, from the preparation of a block of the code to its last location; every such use starts
+free of errors, in the encoded state `|0⟩`, until the first location on it, as the blocks of
+`StabKit.threshold_stabCode_instrument` do, also when it is at a site that another block has used
+before. Theorem 10.4 on the square grid without this restriction, with no qubit supplied without
+errors, is `StabKit.threshold_adversarial_twoLines_size_adaptive`. -/
 theorem threshold_grid_adaptive (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) :
-    ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ {p : ℝ}, 0 ≤ p → p < p₀ → ∀ {Kd : Type} [Fintype Kd] [DecidableEq Kd]
+    ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ {Kd : Type} [Fintype Kd] [DecidableEq Kd]
       {κ A : Kd → Type} [∀ k, Fintype (κ k)] [∀ k, Nonempty (κ k)] [∀ k, DecidableEq (κ k)]
       [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)]
       (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ),
+      ∃ ws : ℕ → ∀ k, List (RGate (κ k ⊕ A k)), ∀ {p : ℝ}, 0 ≤ p → p < p₀ →
       ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
         [Fintype R] [DecidableEq R] (c : CRec.ACircuit κ A ι R) {pos : ι → ℕ},
         Function.Injective pos → ∀ {h : ℕ}, c.LineLocal pos h → ∀ {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (gridCircuit (stabKit hk hd) c w pos h r l).OnGridInTime ∧
+          ∃ n r l : ℕ,
+            (gridCircuit (stabKit hk hd) c (ws n) pos h r l).OnGridInTime ∧
             (∀ (I : Type) [Fintype I]
-              (ν : AdvNoise (gridCircuit (stabKit hk hd) c w pos h r l).noisy I),
+              (ν : AdvNoise (gridCircuit (stabKit hk hd) c (ws n) pos h r l).noisy I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((gridCircuit (stabKit hk hd) c w pos h r l).n + 2 : ℕ) : ℝ) ≤
+            (((gridCircuit (stabKit hk hd) c (ws n) pos h r l).n + 2 : ℕ) : ℝ) ≤
               polyBound B a ((h + 1) ^ 2 * c.size) ε :=
   ⟨_, (planeKitU (stabKit hk hd)).univThreshold_pos ht (xD := 1 / 105) (by norm_num),
-    fun hp0 hp _ _ _ _ _ _ _ _ _ _ V => Kit.threshold_grid_adaptive (stabKit hk hd) ht hp0 hp V⟩
+    fun V => Kit.threshold_grid_adaptive (stabKit hk hd) ht V⟩
 
 /-- **The threshold theorem on the square grid with the size bound, for every stabilizer code with
 one logical qubit and arbitrary ideal circuits** (Gottesman, Section 15.2.2 with Proposition 15.3
@@ -336,27 +344,30 @@ same distance (`StabKit.exists_subcode_one`).
 **Scope restriction:** that of `StabKit.threshold_grid_adaptive`. -/
 theorem threshold_grid_adaptive_general (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) :
-    ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ {p : ℝ}, 0 ≤ p → p < p₀ → ∀ {Kd : Type} [Fintype Kd] [DecidableEq Kd]
+    ∃ p₀ : ℝ, 0 < p₀ ∧ ∀ {Kd : Type} [Fintype Kd] [DecidableEq Kd]
       {κ A : Kd → Type} [∀ k, Fintype (κ k)] [∀ k, Nonempty (κ k)] [∀ k, DecidableEq (κ k)]
       [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)]
       (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ),
+      ∃ ws : ℕ → ∀ k, List (RGate (κ k ⊕ A k)), ∀ {p : ℝ}, 0 ≤ p → p < p₀ →
       ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
         [Fintype R] [DecidableEq R] (c : CRec.ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (gridCircuit (stabKit hk hd) c.serial w (linePos ι) (Fintype.card ι - 1) r
+          ∃ n r l : ℕ,
+            (gridCircuit (stabKit hk hd) c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r
               l).OnGridInTime ∧
-            (∀ (I : Type) [Fintype I] (ν : AdvNoise (gridCircuit (stabKit hk hd) c.serial w
+            (∀ (I : Type) [Fintype I] (ν : AdvNoise (gridCircuit (stabKit hk hd) c.serial (ws n)
                 (linePos ι) (Fintype.card ι - 1) r l).noisy I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((gridCircuit (stabKit hk hd) c.serial w (linePos ι) (Fintype.card ι - 1) r l).n + 2 :
-                ℕ) : ℝ) ≤ polyBound B a (Fintype.card ι ^ 3 * c.size) ε := by
+            (((gridCircuit (stabKit hk hd) c.serial (ws n) (linePos ι) (Fintype.card ι - 1) r
+                l).n + 2 : ℕ) : ℝ) ≤ polyBound B a (Fintype.card ι ^ 3 * c.size) ε := by
   obtain ⟨p₀, hp₀, H⟩ := threshold_grid_adaptive hk hd ht
-  refine ⟨p₀, hp₀, fun hp0 hp _ _ _ _ _ _ _ _ _ _ V => ?_⟩
-  obtain ⟨B, a, hB, h⟩ := H hp0 hp V
+  refine ⟨p₀, hp₀, fun V => ?_⟩
+  obtain ⟨ws, H⟩ := H V
+  refine ⟨ws, fun {p} hp0 hp => ?_⟩
+  obtain ⟨B, a, hB, h⟩ := H hp0 hp
   have hlog : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
   refine ⟨B * 2 * (1 + 2 * Real.log 2) ^ a, a, by positivity, fun {ι R} _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨w, r, l, hG, herr, hs⟩ := h c.serial (linePos_injective ι) c.lineLocal_serial hε
-  refine ⟨w, r, l, hG, fun I _ ν hν => aLaw_serial V c ▸ herr I ν hν, hs.trans ?_⟩
+  obtain ⟨n, r, l, hG, herr, hs⟩ := h c.serial (linePos_injective ι) c.lineLocal_serial hε
+  refine ⟨n, r, l, hG, fun I _ ν hν => aLaw_serial V c ▸ herr I ν hν, hs.trans ?_⟩
   exact polyBound_le_of_le_mul _ hB (by norm_num) (by exact_mod_cast c.size_serial_le) hε
 
 end StabKit

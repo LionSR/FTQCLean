@@ -20,36 +20,16 @@ Let the bath evolve by itself by unitary operators `U s`. The evolution of compu
 evolution in the interaction picture of the bath followed by `1 ⊗ U T`
 (`HamNoise.HamModel.bathEvolution`). The interaction picture is a model without Hamiltonian of the
 bath whose coupling terms have the same norms and the same locations, and an operator on the bath
-alone that preserves norms does not change the outcome distribution of the computer.
+alone that preserves norms does not change the outcome distribution of the computer
+(`QCoh.outDistQ_matB_one`).
 
 ## Main statements
 
-* `QCoh.outDistQ_matB_one`: an operator on the bath alone that preserves norms does not change the
-  outcome distribution.
 * `HilbertMB.MemTower.SiteSpec.HamClose.statDist_bathEvolution_le`: **the bound of
   `SiteSpec.HamClose` for any dynamics of the bath.**
 -/
 
 open Finset
-
-namespace QCoh
-
-open QHam CoherentTower
-
-variable {X : Type} [Fintype X] [DecidableEq X] {H : Type*} [NormedAddCommGroup H]
-  [InnerProductSpace ℂ H] {Out : Type} [DecidableEq Out]
-
-/-- **An operator on the bath alone that preserves norms does not change the outcome
-distribution** of the computational-basis measurement of the computer. -/
-theorem outDistQ_matB_one (f : X → Out) {E : H →L[ℂ] H} (hE : ∀ v, ‖E v‖ = ‖v‖)
-    (Ψ : StateSp X H) : outDistQ f (matB 1 E Ψ) = outDistQ f Ψ := by
-  funext o
-  unfold outDistQ
-  refine sum_congr rfl fun p _ => ?_
-  rw [matB_apply, sum_eq_single p (fun y _ hy => by rw [Matrix.one_apply_ne' hy, zero_smul])
-    (by simp), Matrix.one_apply_eq, one_smul, hE]
-
-end QCoh
 
 namespace HilbertMB
 

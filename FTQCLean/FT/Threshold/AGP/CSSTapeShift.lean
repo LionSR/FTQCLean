@@ -30,7 +30,8 @@ For `FT(C)` the flips are taken at the preparations of the gadgets of the prepar
 
 * `CSSTower.Circuit.outcome_add_tapeShift`: the faults at preparations as a shift of the tape.
 * `CSSTower.Circuit.lawOf_outcome_stripFaults`: their removal keeps the law of the outcome.
-* `CSSTower.lawOf_comp_of_card_fiber`, `CSSTower.lawOf_comp_of_flip`: uniform images of tapes.
+* `CSSTower.lawOf_comp_of_card_fiber`, `CSSTower.lawOf_comp_of_shift`,
+  `CSSTower.lawOf_comp_of_flip`: uniform images of tapes.
 * `AGP.Compile.outcome_ft_add_tapeShift`: the shift of the tape of `FT(C)` by the faults at the
   preparations of its preparation gadgets.
 
@@ -167,21 +168,20 @@ theorem lawOf_comp_of_card_fiber (f : (β → Bool) → (α → Bool)) {K : ℕ}
   rw [hS, hall', Nat.cast_mul]
   field_simp
 
-/-- **A map of tapes that a designated flip moves by one coordinate has a uniform image**: if
-flipping the bit `t a` of the tape flips coordinate `a` of the image and no other, the law of
-`g (f ω)` under the uniform `ω` is the law of `g`. -/
-theorem lawOf_comp_of_flip (f : (β → Bool) → (α → Bool)) (t : α → β)
-    (hf : ∀ ω a, f (ω + Pi.single (t a) true) = f ω + Pi.single a true)
+/-- **A map of tapes with a shift for every coordinate has a uniform image**: if adding `T a` to the
+tape flips coordinate `a` of the image and no other, the law of `g (f ω)` under the uniform `ω` is
+the law of `g`. -/
+theorem lawOf_comp_of_shift (f : (β → Bool) → (α → Bool)) (T : α → β → Bool)
+    (hf : ∀ ω a, f (ω + T a) = f ω + Pi.single a true)
     (g : (α → Bool) → Out) : lawOf (fun ω => g (f ω)) = lawOf g := by
-  have hS : ∀ (A : Finset α) ω, f (ω + ∑ a ∈ A, Pi.single (t a) true) =
+  have hS : ∀ (A : Finset α) ω, f (ω + ∑ a ∈ A, T a) =
       f ω + ∑ a ∈ A, Pi.single a true := by
     intro A
     induction A using Finset.induction_on with
     | empty => simp
     | insert a A ha ih =>
       intro ω
-      have h : ω + (Pi.single (t a) true + ∑ x ∈ A, Pi.single (t x) true) =
-          (ω + ∑ x ∈ A, Pi.single (t x) true) + Pi.single (t a) true := by abel
+      have h : ω + (T a + ∑ x ∈ A, T x) = (ω + ∑ x ∈ A, T x) + T a := by abel
       rw [sum_insert ha, sum_insert ha, h, hf, ih]
       abel
   have hle : ∀ x y : α → Bool, #{ω | f ω = x} ≤ #{ω | f ω = y} := by
@@ -192,7 +192,7 @@ theorem lawOf_comp_of_flip (f : (β → Bool) → (α → Bool)) (t : α → β)
       simp only [Pi.add_apply, Finset.sum_apply, Finset.sum_pi_single, A, mem_filter, mem_univ,
         true_and]
       cases hx : x b <;> cases hy : y b <;> simp <;> rfl
-    refine card_le_card_of_injOn (fun ω => ω + ∑ a ∈ A, Pi.single (t a) true) ?_ ?_
+    refine card_le_card_of_injOn (fun ω => ω + ∑ a ∈ A, T a) ?_ ?_
     · intro ω hω
       simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hω ⊢
       rw [hS, hω, hy]
@@ -200,6 +200,14 @@ theorem lawOf_comp_of_flip (f : (β → Bool) → (α → Bool)) (t : α → β)
       exact add_right_cancel h
   have hK : ∀ y, #{ω | f ω = y} = #{ω | f ω = 0} := fun y => le_antisymm (hle _ _) (hle _ _)
   exact lawOf_comp_of_card_fiber f hK g
+
+/-- **A map of tapes that a designated flip moves by one coordinate has a uniform image**: if
+flipping the bit `t a` of the tape flips coordinate `a` of the image and no other, the law of
+`g (f ω)` under the uniform `ω` is the law of `g`. -/
+theorem lawOf_comp_of_flip (f : (β → Bool) → (α → Bool)) (t : α → β)
+    (hf : ∀ ω a, f (ω + Pi.single (t a) true) = f ω + Pi.single a true)
+    (g : (α → Bool) → Out) : lawOf (fun ω => g (f ω)) = lawOf g :=
+  lawOf_comp_of_shift f (fun a => Pi.single (t a) true) hf g
 
 end Law
 

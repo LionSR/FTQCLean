@@ -26,7 +26,9 @@ The state of the systems before the first location is arbitrary; it may be entan
 ## Main statements
 
 * `HamNoise.HamModel.rest_eq_drop`: the locations after the time that separates them.
-* `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp_cutSpan`: **the form of the fault paths.**
+* `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp_cutSpan`: **the form of the fault paths**;
+  `HamNoise.HamModel.IsStepwise.cutW_mem_tensSp_cutSpan_of_mem`: the same for coupling terms that
+  may act at several locations.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2, Lemma 15.6, Theorem 15.5, eqs. (15.59)-(15.61).
@@ -245,20 +247,26 @@ theorem rest_eq_drop (hc : ∀ i : Fin (n + 2), M.time i < c ↔ i.val < k) :
   · have h1 := (hc i).2 (mem_take_finRange.1 hi)
     simpa using h1
 
-/-- **The form of the fault paths with an operator inserted** (Gottesman, eqs. (15.59), (15.60)):
-at a time `c` that separates the first `k` locations from the others an operator `U` is inserted.
-The fault-path operator of `Φ` maps every state of systems and bath with blank cells to states with
+/-- **The form of the fault paths with an operator inserted**, for coupling terms `h` with labels
+`cl` that may act at several locations: at a time `c` that separates the first `k` locations from
+the others an operator `U` is inserted. If the terms with a label in `Ω` act at locations of `Φ`,
+the fault-path operator of `Ω` maps every state of systems and bath with blank cells to states with
 the amplitudes of the fault runs on `Φ` with `U` before the location `k`. -/
-theorem IsStepwise.cutW_mem_tensSp_cutSpan (hM : M.IsStepwise)
+theorem IsStepwise.cutW_mem_tensSp_cutSpan_of_mem (hM : M.IsStepwise)
     (hc : ∀ i : Fin (n + 2), M.time i < c ↔ i.val < k) (hcs : c ≤ M.steps) (hk : k ≤ n + 2)
-    (U : Matrix (B → Lb) (B → Lb) ℂ) (Φ : Finset (Fin (n + 2))) (Ψ : StateSp (B → Lb) H) :
-    M.cutW c Φ (matB ((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) 1) (blankI b H Ψ) ∈
-      tensSp H (C.cutSpan U k Φ) := by
+    {r' : ℕ} {h : Fin (r' + 1) → ℝ → CoherentTower.Op (kitData C b).X H}
+    (hh : ∀ a, IsStepwiseContinuous (h a) M.steps) {E : Type*} [DecidableEq E]
+    {cl : ℕ → Fin (r' + 1) → E} {Ω : Finset E} {Φ : Finset (Fin (n + 2))}
+    (hΩ : ∀ j < M.steps, ∀ a, cl j a ∈ Ω → ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      h a (j + s) ∈ tensAlg H (M.badAlg Φ (M.layer j)))
+    (U : Matrix (B → Lb) (B → Lb) ℂ) (Ψ : StateSp (B → Lb) H) :
+    NonMarkovianLimit.cutW M.HS (fun s => matB 1 (M.HB s)) h cl M.steps c Ω
+      (matB ((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) 1) (blankI b H Ψ) ∈ tensSp H (C.cutSpan U k Φ) := by
   let Mh : C.HamModel H r := ⟨b, M, hM⟩
   have : Nonempty (kitData C b).X := Kit.ACircuit.HamModel.nonempty_conf C
   refine tensSp_mono (F := C.ampR b (C.cutReachV U k Φ) []) (fun ξ hξ o =>
     cutReachV_le_cutV hk _ ((hξ o).2 (List.finRange (n + 2)) (List.append_nil _))) ?_
-  refine hM.cutW_mem_tensSp (isLocal_kitData C b) hcs (S₁ := C.ampR b (C.reachV Φ))
+  refine hM.cutW_mem_tensSp_of_mem (isLocal_kitData C b) hcs hh hΩ (S₁ := C.ampR b (C.reachV Φ))
     (S₂ := C.ampR b (C.cutReachV U k Φ))
     (fun pre i l hl hi ξ hξ => ?_) (fun pre i l hl hi N hN ξ hξ => ?_)
     (fun pre i l hl hi ξ hξ => ?_) (fun pre i l hl hi N hN ξ hξ => ?_)
@@ -275,6 +283,19 @@ theorem IsStepwise.cutW_mem_tensSp_cutSpan (hM : M.IsStepwise)
     have h2 : pre = (List.finRange (n + 2)).take k := List.append_cancel_right
       (hp.trans (List.take_append_drop k _).symm)
     rw [h2, List.length_take, List.length_finRange, min_eq_left hk]
+
+/-- **The form of the fault paths with an operator inserted** (Gottesman, eqs. (15.59), (15.60)):
+at a time `c` that separates the first `k` locations from the others an operator `U` is inserted.
+The fault-path operator of `Φ` maps every state of systems and bath with blank cells to states with
+the amplitudes of the fault runs on `Φ` with `U` before the location `k`. -/
+theorem IsStepwise.cutW_mem_tensSp_cutSpan (hM : M.IsStepwise)
+    (hc : ∀ i : Fin (n + 2), M.time i < c ↔ i.val < k) (hcs : c ≤ M.steps) (hk : k ≤ n + 2)
+    (U : Matrix (B → Lb) (B → Lb) ℂ) (Φ : Finset (Fin (n + 2))) (Ψ : StateSp (B → Lb) H) :
+    M.cutW c Φ (matB ((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) 1) (blankI b H Ψ) ∈
+      tensSp H (C.cutSpan U k Φ) :=
+  hM.cutW_mem_tensSp_cutSpan_of_mem hc hcs hk hM.hSB_stepwise (fun _ hj _ ha _ hs =>
+    M.hSB_mem_badAlg (isLocal_kitData C b) (Ξ := Φ.map Function.Embedding.some)
+      (fun i hi => by simpa using hi) hj ha hs) U Ψ
 
 end HamModel
 
