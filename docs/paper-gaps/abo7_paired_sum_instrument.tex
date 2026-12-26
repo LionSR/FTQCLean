@@ -528,3 +528,100 @@ records differ precisely when the control-shift parity inserted
 between the Toffolis is odd. This basis result does not yet analyze
 coherent Z phases, record erasure, acceptance or factory delivery,
 or count faults in the full noisy polynomial circuit.
+
+\paragraph{Per-address difference ledger for paired comparator histories.}
+\texttt{CatComparatorTapeLedger.lean} runs the six-location evaluator
+on shared cat controls and addressed tapes. Complementary controls
+remain complementary, and each slot adds its leakage bit only to
+its own tape address. Repeated visits can cancel; a uniquely visited
+cell keeps its leakage bit. This is a final basis tape statement,
+not a proof of which records were measured, erased, or copied into
+the environment. Coherent phases, acceptance, and factory delivery
+remain separate obligations.
+
+\paragraph{Fresh environment copies versus a reused comparator tape.}
+\texttt{CatComparatorCopiedRecord.lean} records the value at the address
+of each completed slot into a separate basis label. For paired
+complementary inputs with equal initial scratch, the copied label
+strings agree exactly when every slot has zero leakage. The traced
+basis cross coefficient is then unchanged, and is zero otherwise.
+Two leaking visits to one address can have identical final scratch
+but distinct copied labels. This conditional result does not insert
+such copies into the actual factory; a circuit without them has a
+different trace rule. It does not bound acceptance, guarantee recovery,
+model other Pauli phases, or deliver a verified ancilla.
+
+\paragraph{Selective record cuts and delayed copies.}
+\texttt{CatComparatorRecordCuts.lean} separates gate application from
+copying a live tape address into a fresh environment label. For any
+interleaving, each retained bit tests the cumulative difference at
+its own address and cut. Copying after every slot recovers the full
+chronology model. Copying only at the end tests only the final
+differences at the selected addresses. This does not certify that
+the actual factory emits precisely those records, or that unobserved
+scratch is returned to a fixed state; it tracks only the contribution
+from the declared copied register.
+
+\paragraph{Reversing the explicit comparator history.}
+\texttt{CatComparatorUncompute.lean} reverses the primitive gates and
+the specified basis X insertions in reverse chronological order,
+including repeated and overlapping addresses. Computing the final
+predicate onto a separate flag and applying this exact inverse returns
+all cat and tape inputs to their original values. The predicate flip
+remains. This is a fixed-history basis identity, not a noisy reversal
+guarantee: the physical reverse faults need not replay the forward
+faults. A concrete protected predicate circuit, its reverse occurrence
+ledger, and phase-sensitive control of accepted outputs remain open.
+
+\paragraph{Control errors when the reverse history differs.}
+\texttt{CatComparatorReverseSupport.lean} proves that a control wire
+changes exactly when the forward and reverse X parities on that wire
+differ. A matched parity does not require the same fault at each gate.
+This does not certify the scratch tape: one reverse control fault can
+affect more than one previously used tape address, even when the
+uncompute acts on the same pair of controls. The regression uses
+separate scratch addresses and explicitly checks both residual bits.
+Neither the predicate flag nor physical phase errors are bounded here.
+
+\paragraph{A basis-level acceptance prefix for separate targets.}
+\texttt{CatAcceptanceLanes.lean} computes each prefix AND into a fresh
+target using a Toffoli. A single target flip changes the final bit iff
+every later check is true. When check inputs are read-only and each
+physical insertion in the supplied ledger affects only one lane,
+unanimity over distinct lanes cannot falsely accept a rejecting input
+with fewer insertions than lanes. An ideal selector then delivers the
+reserve on such a branch. This does not protect the common check
+inputs, the shared final decision, or the physical routing gates.
+Rejecting a good input is possible. The paper's ancilla factory and its
+phase-sensitive and overlapping-rectangle guarantees are still open.
+
+\paragraph{Acceptance from actual addressed comparison records.}
+\texttt{CatAcceptanceChronology.lean} connects the acceptance lanes to
+the comparator schedule. For a checked edge with clean initial scratch
+and one addressed sample per lane, an accepted unequal final edge must
+have a control touched by a comparator packet if the number of tape
+packets on that edge plus the prefix/output-copy packet count is
+smaller than the number of distinct lanes. The number of such unequal
+edges is at most four times the number of comparator control packets.
+A late control flip can preserve all recorded bits while creating a
+domain wall, so this is not a certificate of a constant final cat.
+Data touched by the comparator, faults on common fanout, relative
+phases, and the actual noisy reserve delivery remain open.
+
+\paragraph{Constant-word cut in a contiguous-sweep variant.}
+\texttt{CatAcceptanceSweep.lean} uses fresh addressed scratch and
+distinct, contiguous verification sweeps, with a separately faulted
+acceptance prefix for each sweep. With fewer bad comparator packets
+and prefix/output-copy packets than lanes, an accepting word has a
+constant intermediate word at the start of a clean sweep. Later
+basis errors differ from that constant on at most twice the number
+of later control packets. A joint preparation and verification
+budget of at most the number of lanes suffices for the bound using
+all verification control packets: if preparation used a fault,
+a clean sweep exists; otherwise the prepared input is assumed constant.
+This bounds site disagreements, not just domain walls. It is not
+the source circuit's per-data-site conditional operation or its
+physical spread bound: comparison sweeps are assumed contiguous,
+the accept decision is ideal unanimity of the recorded flags, and
+coherent phases, primitive fault-location ownership and noisy
+delivery remain open.

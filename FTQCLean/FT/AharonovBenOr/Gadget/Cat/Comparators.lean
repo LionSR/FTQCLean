@@ -426,6 +426,15 @@ theorem run_cat_of_not_mem (s : History.State I) (xs : List (Slot I)) (i : Nat)
 def controlPacketCount (xs : List (Slot I)) : Nat :=
   (xs.filter fun a => a.packet.left || a.packet.right).length
 
+omit [DecidableEq I] in
+theorem flipLedger_length_le (xs : List (Slot I)) :
+    (flipLedger xs).length ≤ 2 * controlPacketCount xs := by
+  induction xs with
+  | nil => exact Nat.zero_le _
+  | cons a xs ih =>
+    cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
+      simp [flipLedger, flipSites, controlPacketCount, h₁, h₂] at ih ⊢ <;> omega
+
 /-- The mask reports actual surviving changes, not all exposures. It can
 be empty even if multiple comparators had nonzero control packets. -/
 def survivingSites (xs : List (Slot I)) : List Nat :=
@@ -505,10 +514,34 @@ def NativeX.leftShift (f : NativeX) : Bool :=
 def NativeX.rightShift (f : NativeX) : Bool :=
   f.first.right ^^ f.notRightBefore ^^ f.second.right ^^ f.notRightAfter
 
+theorem NativeX.eval_controls (f : NativeX) (w : Wires) :
+    (f.eval w).left = (w.left ^^ f.leftShift) ∧
+      (f.eval w).right = (w.right ^^ f.rightShift) := by
+  rcases f with ⟨⟨a, b, t⟩, c, d, ⟨e, g, u⟩, h, i⟩
+  rcases w with ⟨x, y, z⟩
+  simp only [NativeX.eval, NativeX.leftShift, NativeX.rightShift,
+    translate, positive, invertLeft, invertRight]
+  constructor
+  · cases x <;> cases a <;> cases c <;> cases e <;> cases h <;> rfl
+  · cases y <;> cases b <;> cases d <;> cases g <;> cases i <;> rfl
+
 /-- Only relative control shifts between the active gates can distinguish
 complementary cat inputs. Tape X shifts are common to both inputs. -/
 def NativeX.leakBit (f : NativeX) : Bool :=
   f.first.left ^^ f.first.right ^^ f.notLeftBefore ^^ f.notRightBefore
+
+/-- The second Toffoli sees the inter-gate errors; errors on later
+NOTs do not change this tape. -/
+theorem NativeX.eval_tape (f : NativeX) (w : Wires) :
+    (f.eval w).tape =
+      (w.tape ^^ f.first.tape ^^ f.second.tape ^^ (w.left && w.right) ^^
+        (!(w.left ^^ f.first.left ^^ f.notLeftBefore) &&
+          !(w.right ^^ f.first.right ^^ f.notRightBefore))) := by
+  rcases f with ⟨⟨a, b, t⟩, c, d, ⟨e, g, u⟩, h, i⟩
+  rcases w with ⟨x, y, z⟩
+  simp only [NativeX.eval, translate, positive, invertLeft, invertRight, toffoliTarget]
+  cases x <;> cases y <;> cases z <;> cases a <;> cases b <;> cases c <;> cases d <;>
+    cases t <;> cases u <;> rfl
 
 theorem NativeX.eval_complement (f : NativeX) (w : Wires) :
     f.eval (invertControls w) =
@@ -537,7 +570,31 @@ def NativeX.controlFlags (f : NativeX) : List Bool :=
 def NativeX.controlFaultCount (f : NativeX) : Nat :=
   (f.controlFlags.filter id).length
 
+theorem NativeX.no_control_faults (f : NativeX) (h : f.controlFaultCount = 0) :
+    f.leftShift = false ∧ f.rightShift = false ∧ f.leakBit = false := by
+  have hn : true ∉ f.controlFlags := by
+    intro ht
+    have hm : true ∈ f.controlFlags.filter id := List.mem_filter.mpr ⟨ht, rfl⟩
+    have hz : f.controlFlags.filter id = [] := List.length_eq_zero_iff.mp h
+    simp [hz] at hm
+  rcases f with ⟨⟨a, b, t⟩, c, d, ⟨e, g, u⟩, h, i⟩
+  simp only [NativeX.controlFlags, List.mem_cons, List.not_mem_nil, or_false] at hn
+  simp only [NativeX.leftShift, NativeX.rightShift, NativeX.leakBit]
+  rename_i after
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases g <;> cases after <;>
+    cases i <;> simp_all
+
 def NativeX.outputChangeCount (f : NativeX) : Nat :=
   (if f.leftShift then 1 else 0) + (if f.rightShift then 1 else 0)
+
+theorem NativeX.outputChangeCount_le (f : NativeX) :
+    f.outputChangeCount ≤ 2 * f.controlFaultCount := by
+  by_cases h : f.controlFaultCount = 0
+  · obtain ⟨hl, hr, _⟩ := f.no_control_faults h
+    simp [NativeX.outputChangeCount, hl, hr]
+  · have hb : f.outputChangeCount ≤ 2 := by
+      cases hl : f.leftShift <;> cases hr : f.rightShift <;>
+        simp [NativeX.outputChangeCount, hl, hr]
+    omega
 
 end FTQCLean.AharonovBenOr.CatLocalCheckCopies.SplitX

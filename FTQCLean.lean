@@ -442,6 +442,14 @@ import FTQCLean.FT.AharonovBenOr.Foundation.SignedExpansion
 import FTQCLean.FT.AharonovBenOr.Foundation.SupportedChannel
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.CheckBits
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Comparators
+import FTQCLean.FT.AharonovBenOr.CatAcceptanceLanes
+import FTQCLean.FT.AharonovBenOr.CatAcceptanceChronology
+import FTQCLean.FT.AharonovBenOr.CatAcceptanceSweep
+import FTQCLean.FT.AharonovBenOr.CatComparatorTapeLedger
+import FTQCLean.FT.AharonovBenOr.CatComparatorCopiedRecord
+import FTQCLean.FT.AharonovBenOr.CatComparatorRecordCuts
+import FTQCLean.FT.AharonovBenOr.CatComparatorUncompute
+import FTQCLean.FT.AharonovBenOr.CatComparatorReverseSupport
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.DataCoupling
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.PhaseProbe
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Preparation
