@@ -67,7 +67,7 @@ What repeats:
   * The four proofs are for the CSS (`CSSTower.inv_step`), Hadamard (`HTower.inv_step_had`), phase (`STower.inv_step_s`) and phase-code (`PhaseTower.inv_step_z`, `PhaseTower.inv_step_x`) towers.
   * The first three build on each other. The phase step calls the Hadamard step, and the Hadamard step calls the CSS step once in each picture, so each adds one gate.
   * The adaptive and magic towers prove no step: they apply `STower.bornLaw_sft` for each record.
-  * What repeats is the induction along the circuit: `CSSTower.exists_run_x`, `HTower.exists_run_xz`, `STower.exists_run_inv`, and two versions of `exists_run_gen` (`PhaseCodeSim`, `BaconShor5Threshold`). One general run lemma would replace them.
+  * What repeats is the induction along the circuit: `CSSTower.exists_run_x`, `STower.exists_run_inv` (using `HTower.exists_inv_step`), and two versions of `exists_run_gen` (`PhaseCodeSim`, `BaconShor5Threshold`). One general run lemma would replace them.
   * A common step type such as `AGP.AStep` with `H` and `S` would mean proving the CSS, Hadamard and phase towers again on it. That costs more than it saves.
 * **For each picture:** `X` and `Z` are related by an exchange of the bases (`CSSTower.ftBasis_dual`, `AGP.fpic`), so that one proof serves both.
 
