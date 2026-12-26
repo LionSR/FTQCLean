@@ -1,0 +1,715 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\Ad}{\mathrm{Ad}}
+\newcommand{\Lsum}{\Lambda_\Sigma}
+
+\title{The logarithm in the dephasing storage problem for general protocols:\\
+a Pauli--Helstrom functional, a conditional $\Theta$, and the failure\\
+of the per-step entropy--damage inequality}
+\author{FTQCLean contributors}
+\date{26 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the storage problem of Ben-Or, Gottesman and Hassidim (arXiv:1301.1995), $n$ qubits hold
+half of an EPR pair; every step is an arbitrary unitary followed by dephasing
+$\rho\mapsto(1-p)\rho+pZ\rho Z$ of every qubit, with no fresh qubits and no measurement. The
+companion note \texttt{bgh-dephasing.tex} proves $T=O(n/p)$ and shows that a repetition code
+achieves $T=\Omega(n/(p\log(n/\varepsilon)))$. This note studies the remaining factor
+$\log(n/\varepsilon)$ for \emph{general} protocols (arbitrary unitaries, arbitrary initial state
+and decoder); the Clifford case is the subject of the companion note \texttt{bgh-log-clifford.tex}.
+We do not close the gap. We prove:
+\begin{enumerate}
+\item A logical-error functional for general states, the \emph{Pauli--Helstrom sum}
+  $\Lsum=\Lambda_X+\Lambda_Y+\Lambda_Z$, $\Lambda_P(\rho)=\frac12-\frac14\|\rho-P_R\rho P_R\|_1$.
+  It is monotone under every channel on the code, concave, continuous, equals the frame Bayes
+  error on stabilizer states, bounds the final error by $\Lsum\le2\varepsilon$, and grows by
+  exactly $a(1-2\Lambda_P)$ under mixing with an exact logical error
+  (Lemma~\ref{lem:func}). Separable states have $\Lsum\ge(3-\sqrt6)/2$.
+\item A decomposition lemma that turns every subgroup of $Z$-patterns into a lower bound on the
+  damage of one dephasing layer (Lemma~\ref{lem:dec}).
+\item A conditional theorem: if every window of $K$ steps that ends with $\Lsum\le\lambda_0$
+  raises $\Lsum$ by at least $cpK\,e^{-CE/(pK)}$, $E$ the entropy produced in the window, then
+  $T\log(cpT/(2\varepsilon))\le C((n+1)\log2-S(\rho_0))/p$, hence
+  $T=O(n/(p\log(n/\varepsilon)))$ (Theorem~\ref{thm:cond}). The deduction, the functional and
+  its properties (i)--(iv) are checked in Lean~4 without \texttt{sorry}.
+\item The \emph{per-step} form of the hypothesis ($K=1$) is false for small $p$, for every
+  constant $C$: frame states of a long repetition code whose law avoids the middle Hamming
+  layers have $\Lsum=0$, produce entropy at once, and are damaged only after several steps
+  (Proposition~\ref{prop:band}; computer-assisted, exact arithmetic). This extends to
+  $\Lsum\le\lambda_0$ for every $\lambda_0>0$ the ``flattened band'' found for the Clifford
+  frame model in the companion note. The windowed form survives the same family.
+\item The heuristic of \texttt{bgh-dephasing.tex} that a state with $\kappa$ bits of coherence
+  has a harmful $Z$-pattern of weight $\lesssim\kappa$ is false beyond stabilizer states: for a
+  spin-coherent code every $Z$-erasure of fewer than $n-O(n/m)$ qubits is nearly harmless,
+  while $\kappa\approx m\log_2(en/m)$ (Proposition~\ref{prop:spin}). So subset and subgroup
+  bounds alone cannot prove the conjecture.
+\end{enumerate}
+Numerically (exact formulas, adversarial optimization on $R$ plus $2$--$4$ qubits, frame laws on
+up to $2000$ bits) we find no protocol or state that beats the repetition code's tradeoff by more
+than a few percent, and the repetition family has per-step ratio
+$\log(p/\Delta\Lsum)/(e/p)\to\frac12$ as $p\to0$. An idealized repetition protocol with
+compressed syndromes suggests that the sharp answer is
+$T^*\approx n\log2/(2p\log(pT^*/\varepsilon))$, but neither side of this is proved.
+\end{abstract}
+
+\section{Introduction and summary}
+
+The storage problem is posed in Section~7 of Ben-Or, Gottesman and Hassidim,
+\emph{Quantum refrigerator} (arXiv:1301.1995). The companion note \texttt{bgh-dephasing.tex}
+proves, for every protocol and decoder,
+\[
+  \bigl(1+4p(1-p)T\bigr)\,I_c(R\rangle Q)\le n\log2-S(\rho_0),
+\]
+so $T=O(n/p)$, and achieves $T=\Omega(n/(p\log(n/\varepsilon)))$ with an $X$-basis repetition
+code (its Proposition~\texttt{prop:ach}). The upper bound charges a protocol about $\log2$ of
+entropy per step, the entropy needed to keep one qubit of coherent information alive. The
+repetition code pays about $L\log2\approx\log(n/\varepsilon)\log 2$ per step. The question is
+whether every protocol must pay this.
+
+The natural route, also taken in the Clifford note, is a per-step
+\emph{entropy--damage inequality}: a functional $\Lambda$ that tracks the logical error, never
+decreases, ends at most $O(\varepsilon)$, and satisfies
+\begin{equation}\label{eq:qc}
+  \Lambda(\Phi\sigma)-\Lambda(\sigma)\ \ge\ c\,p\,e^{-C e/p},\qquad e=S(\Phi\sigma)-S(\sigma),
+\end{equation}
+for all states with small $\Lambda$, where $\Phi=\mathrm{id}_R\otimes\Phi_p^{\otimes n}$. Telescoping and
+Jensen then give the logarithm. We build the functional for general states
+(Section~\ref{sec:func}), prove the telescoping step in general and in Lean
+(Section~\ref{sec:cond}), and show that the per-step inequality~\eqref{eq:qc} is false for
+small $p$ whatever $C$ is (Section~\ref{sec:band}); a windowed version is what the telescoping
+needs, and it survives every test we ran. Section~\ref{sec:spin} shows that non-stabilizer
+states break the combinatorial heuristic that motivated~\eqref{eq:qc}, and
+Sections~\ref{sec:numerics}--\ref{sec:lower} report numerics and the lower-bound side.
+
+\paragraph{Ladder outcomes.}
+\begin{itemize}
+\item R1 (quantum conjecture and numerics): functional chosen and its properties proved
+  (Lemma~\ref{lem:func}); per-step conjecture stated (Conjecture~\ref{conj:qc}) and
+  \emph{refuted} for small $p$ (Proposition~\ref{prop:band}); windowed conjecture stated
+  (Conjecture~\ref{conj:window}), supported numerically, open. Small-system adversarial
+  optimization found no counterexample at $p\ge0.01$ and no quantum advantage over classical
+  frames beyond $2$--$8\%$ in entropy (Section~\ref{sec:numerics}).
+\item R2 (prove what is true): Lemmas~\ref{lem:func}, \ref{lem:dec}, Corollary~\ref{cor:exact},
+  Theorem~\ref{thm:cond}, Proposition~\ref{prop:floor} and Proposition~\ref{prop:spin} are
+  proved. No unconditional improvement of $O(n/p)$ is proved: neither
+  $T=O(n/(p\log(1/\varepsilon)))$ for $\varepsilon\ll p$ nor $T\le(n+1)\log2/(h(p)(1-o(1)))$
+  (Section~\ref{sec:hp}).
+\item R3 (lower-bound side): no protocol found that beats $n/(p\log(n/\varepsilon))$; the
+  constants of repetition protocols are computed (Section~\ref{sec:lower}).
+\item R4 (novelty): Section~\ref{sec:prior}.
+\end{itemize}
+
+\section{The model}\label{sec:model}
+
+\begin{definition}[Storage protocol; \texttt{bgh-dephasing.tex}, Definition~\texttt{def:model}]
+\label{def:model}
+A reference qubit $R$ and a register $C$ of $n$ qubits start in a state $\rho_0$ of $RC$. For
+$t=0,1,\dots,T-1$, a unitary $U_t$ acts on $C$ and then every qubit of $C$ is dephased,
+$\Phi_p(\rho)=(1-p)\rho+pZ\rho Z$, $0<p\le\frac12$. Write $\sigma_t=U_t\rho_tU_t^\dagger$ and
+$\rho_{t+1}=\Phi\sigma_t$, $\Phi=\mathrm{id}_R\otimes\Phi_p^{\otimes n}$. A decoder is a channel
+$\cD:C\to Q$, $Q$ a qubit, and the protocol stores with error $\varepsilon$ if the entanglement
+fidelity $F=\bra{\Phi^+}(\mathrm{id}_R\otimes\cD)(\rho_T)\ket{\Phi^+}$ is at least $1-\varepsilon$.
+\end{definition}
+
+For $F\subseteq[n]$ let $Z_F=\prod_{i\in F}Z_i$ and $w_F=p^{|F|}(1-p)^{n-|F|}$; then
+$\Phi=\sum_Fw_F\,\Ad_{Z_F}$ with $\Ad_V(X)=VXV^\dagger$. Let $\E=\Phi_{1/2}^{\otimes n}$ be the
+complete dephasing of $C$ (identity on $R$), a conditional expectation, so
+$S(\E\sigma)-S(\sigma)=D(\sigma\|\E\sigma)$. Logarithms are natural; $h$ is the binary entropy
+in nats.
+
+\section{The Pauli--Helstrom functional}\label{sec:func}
+
+\begin{definition}\label{def:func}
+For a unitary $V$ on $R$ and a state $\rho$ of $RC$ let
+\[
+  \Lambda_V(\rho)=\tfrac12-\tfrac12\,\delta\bigl(\rho,(V\otimes1)\rho(V\otimes1)^\dagger\bigr),
+  \qquad \delta(\rho,\tau)=\tfrac12\|\rho-\tau\|_1 ,
+\]
+the least error probability of telling $\rho$ from $V_R\rho V_R^\dagger$ with equal priors
+(Helstrom). The \emph{Pauli--Helstrom sum} is $\Lsum=\Lambda_X+\Lambda_Y+\Lambda_Z$.
+\end{definition}
+
+The reference is never touched, so a protocol that keeps $R$ recoverable must keep $\rho$
+distinguishable from its images under logical errors on $R$; $\Lambda_P$ measures how much it
+fails to.
+
+\begin{lemma}[Properties of $\Lambda$]\label{lem:func}
+Let $P\in\{X,Y,Z\}$, $\rho,\tau$ states of $RC$, and $\mathcal T$ a channel on $C$.
+\begin{enumerate}
+\item[(i)] $0\le\Lambda_P(\rho)\le\frac12$.
+\item[(ii)] $\Lambda_P(\rho)\le\Lambda_P((\mathrm{id}_R\otimes\mathcal T)\rho)$; in particular
+  $\Lambda_P$ is invariant under unitaries on $C$.
+\item[(iii)] If $C=Q$ is a qubit, then $\Lambda_X\le f_X+f_Z$, $\Lambda_Y\le f_X+f_Y$,
+  $\Lambda_Z\le f_Y+f_Z$, where $f_Q=\bra{\Phi_Q}\rho\ket{\Phi_Q}$ with
+  $\ket{\Phi_Q}=(Q\otimes1)\ket{\Phi^+}$. Hence $\Lsum(\rho)\le2(1-F)$ and
+  $\max_P\Lambda_P(\rho)\le1-F$, $F=f_I$.
+\item[(iv)] If $W$ is a unitary on $R$ with $W^2=1$ and $0\le a\le\frac12$, then
+  $\Lambda_W((1-a)\rho+aW_R\rho W_R^\dagger)=\Lambda_W(\rho)+a(1-2\Lambda_W(\rho))$.
+\item[(v)] $\Lambda_P$ is concave.
+\item[(vi)] $|\Lambda_P(\rho)-\Lambda_P(\tau)|\le\frac12\|\rho-\tau\|_1$, so
+  $|\Lsum(\rho)-\Lsum(\tau)|\le\frac32\|\rho-\tau\|_1$.
+\item[(vii)] If $\rho$ is separable across $R:C$, then $\Lsum(\rho)\ge\frac{3-\sqrt6}2\approx0.2753$
+  and $\max_P\Lambda_P(\rho)\ge\frac12(1-\sqrt{2/3})\approx0.0918$.
+\item[(viii)] If $\rho=\sum_sP(s)\,Z_s\psi Z_s$ is a frame state over a stabilizer state $\psi$
+  in which a Pauli $\bar P$ on $C$ acts on $\psi$ as $P_R$ does, and the frames are orthogonal,
+  then $\Lambda_P(\rho)=\frac12\sum_s\min(P(s),P(s+t))$ is the Bayes error of the frame shift
+  $t$ that $\bar P$ induces.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) $\delta\le1$ on states.
+(ii) $\Ad_{P_R}$ commutes with $\mathrm{id}_R\otimes\mathcal T$, and the trace distance contracts under
+channels.
+(iii) Let $O$ be a Hermitian involution on $RQ$ that anticommutes with $P_R$. Then
+$\Pi=\frac12(1+O)$ is a projector with $P_R\Pi P_R=\frac12(1-O)$, and the Helstrom bound gives
+$\delta(\rho,P_R\rho P_R)\ge\tr\Pi\rho-\tr\Pi P_R\rho P_R=\tr O\rho$, i.e.
+$\Lambda_P\le\frac12(1-\tr O\rho)$. Take $O=-Y\otimes Y$ for $P=X$, $O=Z\otimes Z$ for $P=Y$
+and $O=X\otimes X$ for $P=Z$. The Bell states diagonalize $XX$, $YY$, $ZZ$ with the signs
+$(+,-,+)$ on $\Phi^+$, $(+,+,-)$ on $\Phi_X$, $(-,-,-)$ on $\Phi_Y$ and $(-,+,+)$ on $\Phi_Z$, so
+$\frac12(1+\langle YY\rangle)=f_X+f_Z$, $\frac12(1-\langle ZZ\rangle)=f_X+f_Y$,
+$\frac12(1-\langle XX\rangle)=f_Y+f_Z$. Summing, $\Lsum\le2(f_X+f_Y+f_Z)=2(1-F)$.
+(iv) Let $\omega=(1-a)\rho+a\rho'$, $\rho'=W_R\rho W_R$. Then $W_R\omega W_R=(1-a)\rho'+a\rho$,
+so $\omega-W_R\omega W_R=(1-2a)(\rho-\rho')$ and $\delta(\omega,W_R\omega W_R)=(1-2a)\delta(\rho,\rho')$.
+(v) $\delta$ is jointly convex and $\rho\mapsto(\rho,P_R\rho P_R)$ is linear.
+(vi) $\bigl|\|\rho-P\rho P\|_1-\|\tau-P\tau P\|_1\bigr|\le\|\rho-\tau\|_1+\|P(\rho-\tau)P\|_1$.
+(vii) By (v), it suffices to take $\rho=\alpha\otimes\beta$. Then
+$\delta(\rho,P\rho P)=\delta(\alpha,P\alpha P)=\sqrt{r^2-r_P^2}$, $r$ the Bloch vector of
+$\alpha$. So $\Lsum=\frac32-\frac12\sum_P\sqrt{r^2-r_P^2}\ge\frac32-\frac12\sqrt{3\cdot2r^2}
+\ge\frac{3-\sqrt6}2$ by Cauchy--Schwarz, and $\max_P\Lambda_P$ is smallest at
+$r_X^2=r_Y^2=r_Z^2=\frac13$.
+(viii) The frames $Z_s\psi$ are orthonormal and $P_R$ maps $Z_s\psi$ to a phase times
+$Z_{s+t}\psi$, so $\rho$ and $P_R\rho P_R$ are diagonal in the same basis with weights
+$P(s)$ and $P(s+t)$.
+\end{proof}
+
+Items (i)--(iv) are in Lean (\lean{helstrom\_nonneg}, \lean{helstrom\_le\_idTensorMap},
+\lean{pauliSum\_le\_two\_mul\_infidelity}, \lean{helstrom\_mix\_logical}). Item (viii) says that
+on stabilizer states $\Lambda_P$ is the functional of the Clifford note. Item (vii) shows why
+every conjecture must restrict to small $\Lsum$: a classical--quantum state has $e=0$ (it is a
+fixed point of $\Phi$) and no damage, but $\Lsum\ge0.275$. We take $\lambda_0<0.275$
+throughout. In that range the normalization by $(1-2\Lambda)$ used in the Clifford note
+(Section~\texttt{sec:refute}) changes constants only.
+
+\begin{proposition}[Entropy floor]\label{prop:floor}
+Let $\lambda_{\rm sep}=\frac{3-\sqrt6}2$ and $0\le\lambda_0<\lambda_{\rm sep}$. Every state
+$\sigma$ of $RC$ with $\Lsum(\sigma)\le\lambda_0$ satisfies
+\[
+  S(\Phi\sigma)-S(\sigma)\ \ge\ \tfrac49\,p\,(\lambda_{\rm sep}-\lambda_0)^2 .
+\]
+\end{proposition}
+
+\begin{proof}
+The Lean lemma \lean{DephasingStorage.entropy\_dephN\_ge} (the 2p form of Lemma~\texttt{lem:prod}
+of \texttt{bgh-dephasing.tex}) gives $S(\Phi\sigma)\ge(1-2p)S(\sigma)+2pS(\E\sigma)$, i.e.
+$e\ge2p\,D(\sigma\|\E\sigma)$. By Pinsker, $D(\sigma\|\E\sigma)\ge\frac12\|\sigma-\E\sigma\|_1^2$.
+Since $\E\sigma$ is classical--quantum, Lemma~\ref{lem:func}(vii) and (vi) give
+$\lambda_{\rm sep}-\lambda_0\le\Lsum(\E\sigma)-\Lsum(\sigma)\le\frac32\|\sigma-\E\sigma\|_1$.
+\end{proof}
+
+So the small-$e$ end of any tradeoff is unconditional: while the stored qubit is good, every step
+produces entropy at least of order $p$. Summed over steps this only reproves $T=O(n/p)$, with a
+worse constant.
+
+\section{Damage bounds from subgroups of $Z$-patterns}\label{sec:dec}
+
+\begin{lemma}[Decomposition]\label{lem:dec}
+Let $G\le\F^n$ be a subgroup, $\E_G=|G|^{-1}\sum_{g\in G}\Ad_{Z_g}$, and
+$\mu_G(p)=\sum_{c\in\F^n/G}|G|\min_{F\in c}w_F$. Then
+$\Phi=\mu_G\,\Psi_1\circ\E_G+(1-\mu_G)\Psi_2$ for channels $\Psi_1,\Psi_2$ on $C$, and for every
+concave functional $\Lambda$ that is monotone under channels on $C$,
+\[
+  \Lambda(\Phi\sigma)-\Lambda(\sigma)\ \ge\ \mu_G\bigl(\Lambda(\E_G\sigma)-\Lambda(\sigma)\bigr).
+\]
+For $G=\{0,F\}$, $\mu_G=\sum_H\min(w_H,w_{H+F})=2\mu_{|F|}(p)$, where
+$\mu_w=\frac12\sum_{h\in\F^w}\min(\pi_w(h),\pi_w(h+\mathbf 1))$, $\pi_w$ the
+$\mathrm{Bern}(p)^{\otimes w}$ law, is the quantity of the Clifford note; $\mu_1=p$ and
+$\mu_w=(4p(1-p))^{w/2+o(w)}$. For $G=\F^S$, $\mu_G=(2p)^{|S|}$.
+\end{lemma}
+
+\begin{proof}
+For a coset $c=F_c+G$ with $m_c=\min_{F\in c}w_F$,
+$\sum_{F\in c}w_F\Ad_{Z_F}=|G|m_c\,\Ad_{Z_{F_c}}\E_G+\sum_{F\in c}(w_F-m_c)\Ad_{Z_F}$. Summing over
+cosets and normalizing gives the decomposition. Concavity and monotonicity give
+$\Lambda(\Phi\sigma)\ge\mu_G\Lambda(\Psi_1\E_G\sigma)+(1-\mu_G)\Lambda(\Psi_2\sigma)\ge
+\mu_G\Lambda(\E_G\sigma)+(1-\mu_G)\Lambda(\sigma)$. For $G=\F^S$ every coset has
+$m_c=p^{|S|}\times$(the weight of the pattern outside $S$), since $p\le\frac12$.
+\end{proof}
+
+\begin{corollary}[Exact logical patterns]\label{cor:exact}
+If $Z_F\sigma Z_F=P_R\sigma P_R$, then
+$\Lambda_P(\Phi\sigma)-\Lambda_P(\sigma)\ge\mu_{|F|}(p)\,(1-2\Lambda_P(\sigma))$.
+\end{corollary}
+
+\begin{proof}
+$\E_{\{0,F\}}\sigma=\frac12(\sigma+P_R\sigma P_R)$ has $\Lambda_P=\frac12$ by
+Lemma~\ref{lem:func}(iv) with $a=\frac12$; apply Lemma~\ref{lem:dec}.
+\end{proof}
+
+This is the quantum form of the ``genie'' bound of the Clifford note: a state with an exact
+logical $Z$-pattern of weight $w$ loses about $(4p)^{w/2}$ per step. Combined with a bound
+$w\lesssim\kappa$ on the weight in terms of coherence it would give~\eqref{eq:qc}.
+Section~\ref{sec:spin} shows that no such combination is available for general states.
+
+\section{The conditional theorem}\label{sec:cond}
+
+\begin{conjecture}[Per-step entropy--damage inequality]\label{conj:qc}
+There are $c,C>0$ and $\lambda_0\in(0,\lambda_{\rm sep})$ such that for all $n$, $p$ and all
+states $\sigma$ of $RC$ with $\Lsum(\sigma)\le\lambda_0$, inequality~\eqref{eq:qc} holds for
+$\Lambda=\Lsum$.
+\end{conjecture}
+
+Proposition~\ref{prop:band} shows that Conjecture~\ref{conj:qc} is \emph{false} as $p\to0$. The
+telescoping only needs the following.
+
+\begin{conjecture}[Windowed entropy--damage inequality]\label{conj:window}
+There are $c,C,\kappa>0$ and $\lambda_0\in(0,\lambda_{\rm sep})$ such that, with
+$K=\lceil\kappa/p\rceil$, for all $n$, $p$, unitaries $V_0,\dots,V_{K-1}$ and states $\sigma$ of
+$RC$: if the state $\sigma_K$ after $K$ steps of Definition~\ref{def:model} from $\sigma$ has
+$\Lsum(\sigma_K)\le\lambda_0$, then
+\[
+  \Lsum(\sigma_K)-\Lsum(\sigma)\ \ge\ c\,pK\,e^{-CE/(pK)},\qquad E=S(\sigma_K)-S(\sigma).
+\]
+\end{conjecture}
+
+\begin{theorem}[Conditional storage bound]\label{thm:cond}
+Suppose the inequality of Conjecture~\ref{conj:window} holds for given $n,p,c,C,\lambda_0$ and
+window length $K\ge1$ (any $K$, not only $\lceil\kappa/p\rceil$). Let a protocol run for
+$T=mK$ steps, $m\ge1$, and store with error $\varepsilon$, $0<2\varepsilon\le\lambda_0$. Then
+\[
+  T\log\frac{c\,p\,T}{2\varepsilon}\ \le\ \frac{C\bigl((n+1)\log2-S(\rho_0)\bigr)}p .
+\]
+More generally, if $D\ge f(E)$ on every such window for a convex nonincreasing $f$, then
+$m\,f(B/m)\le2\varepsilon$ with $B=(n+1)\log2-S(\rho_0)$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:func}(ii) $\Lsum(\rho_t)$ is nondecreasing in $t$, and by (ii), (iii)
+$\Lsum(\rho_T)\le\Lsum((\mathrm{id}\otimes\cD)\rho_T)\le2\varepsilon\le\lambda_0$. So every window
+$[iK,(i+1)K]$ satisfies the hypothesis, and with $d_i=\Lsum(\rho_{(i+1)K})-\Lsum(\rho_{iK})$,
+$e_i=S(\rho_{(i+1)K})-S(\rho_{iK})$ we get $f(e_i)\le d_i$,
+$\sum_id_i\le\Lsum(\rho_T)\le2\varepsilon$ (as $\Lsum\ge0$) and
+$\sum_ie_i=S(\rho_T)-S(\rho_0)\le B$. By Jensen and monotonicity,
+$mf(B/m)\le\sum_if(e_i)\le2\varepsilon$. For $f(x)=cpK\,e^{-Cx/(pK)}$ this reads
+$cpT\,e^{-CB/(pT)}\le2\varepsilon$; take logarithms.
+\end{proof}
+
+This is \lean{DephasingStorageGeneral.storage\_time\_of\_tradeoff}, with the hypothesis
+\lean{WindowedTradeoff}; the Jensen step is \lean{sum\_le\_of\_tradeoff} and
+\lean{log\_le\_of\_exp\_tradeoff}. A protocol that runs for $T$ steps not divisible by $K$ is a
+protocol for $K\lfloor T/K\rfloor$ steps with a longer decoder, so the bound applies to
+$K\lfloor T/K\rfloor\ge T-K$.
+
+\begin{corollary}\label{cor:theta}
+If Conjecture~\ref{conj:window} holds, there are $A,N_0$ depending only on $c,C$ such that every
+protocol with $n/\varepsilon\ge N_0$ and $2\varepsilon\le\lambda_0$ has
+$T\le A\,n/(p\log(n/\varepsilon))+\kappa/p+1$. Together with Proposition~\texttt{prop:ach} of
+\texttt{bgh-dephasing.tex} (for $p\le1/16$), $T^*=\Theta(n/(p\log(n/\varepsilon)))$.
+\end{corollary}
+
+\begin{proof}
+Let $T'=K\lfloor T/K\rfloor$ and $C'=2C\log2$, so $T'\log(cpT'/2\varepsilon)\le C'n/p$. If
+$T'>n/(p\log(n/\varepsilon))$ then $cpT'/(2\varepsilon)>(c/2)(n/\varepsilon)/\log(n/\varepsilon)\ge
+(n/\varepsilon)^{1/2}$ once $n/\varepsilon\ge N_0(c)$, so $T'\le2C'n/(p\log(n/\varepsilon))$.
+\end{proof}
+
+\section{The per-step inequality fails}\label{sec:band}
+
+The Clifford note (Section~\texttt{sec:refute}) found that the classical frame model admits
+``flattened band'' laws with tiny per-step damage. Frame states realize these laws as quantum
+states (Lemma~\ref{lem:func}(viii)), so they bear on Conjecture~\ref{conj:qc}. We sharpen the
+example so that the state has $\Lsum=0$.
+
+\begin{example}[Truncated binomial frames]\label{ex:trunc}
+Let $\psi$ be $\Phi^+$ encoded in the $X$-basis repetition code of length $w$,
+$\ket{\bar0}=\ket+^{\otimes w}$, $\ket{\bar1}=\ket-^{\otimes w}$; then $Z_s$ for $s\in\F^w$ is a
+bit flip $s$ in the $\ket\pm$ basis and $Z_{\mathbf1}$ is the logical $X$. For $a>0$ and
+$0\le j<w/2$ let $q=\frac12-a/\sqrt w$ and let $P$ be the law of $\mathrm{Bin}(w,q)$-weight
+patterns conditioned on weight $<w/2-j$ (uniform within each weight layer). Put
+$\sigma=\sum_sP(s)Z_s\psi Z_s$. The supports of $P$ and $P(\cdot+\mathbf1)$ are disjoint, so
+$\Lambda_X(\sigma)=0$; and $\Lambda_Y=\Lambda_Z=0$ because $Z_R\psi$ and $Y_R\psi$ are orthogonal
+to every frame $Z_s\psi$ (as $\langle\bar0|Z_u|\bar0\rangle=\langle\bar1|Z_u|\bar1\rangle$), so $\Lsum(\sigma)=0$ and $\sigma$ decodes perfectly. One dephasing layer flips each bit
+with probability $p$; it damages $\sigma$ only through patterns that cross the middle layer,
+which needs at least $j$ flips in one step.
+\end{example}
+
+\begin{proposition}[Computer-assisted]\label{prop:band}
+For the states of Example~\ref{ex:trunc}, with $d=\Lsum(\Phi\sigma)-\Lsum(\sigma)$ and
+$e=S(\Phi\sigma)-S(\sigma)$, the ratio $R=\log(p/d)/(e/p)$ takes the values
+\begin{center}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+$p$ & $w$ & $a$ & $j$ & $d/p$ & $e/p$, $R$\\
+\midrule
+$0.01$ & $100$ & $2.0$ & $16$ & $7.18\cdot10^{-19}$ & $46.7$, $0.894$\\
+$0.003$ & $333$ & $2.5$ & $36$ & $1.02\cdot10^{-52}$ & $64.5$, $1.857$\\
+$0.001$ & $1000$ & $3.0$ & $75$ & $5.15\cdot10^{-132}$ & $89.1$, $3.392$\\
+$0.0005$ & $2000$ & $3.0$ & $107$ & $2.73\cdot10^{-204}$ & $94.7$, $4.950$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In particular inequality~\eqref{eq:qc} with $c=1$ fails for every $C<4.95$ and every
+$\lambda_0>0$ (for another $c$, replace $C$ by $C-\log(1/c)/(e/p)$, $e/p\ge46$), and the
+smallest admissible $C$ grows as $p$ decreases.
+\end{proposition}
+
+\begin{proof}[Method]
+Both $\sigma$ and $\Phi\sigma$ are frame states with radially symmetric laws, so all quantities
+reduce to the weight distribution $\pi$ on $\{0,\dots,w\}$:
+$\Lambda=\frac12\sum_k\min(\pi_k,\pi_{w-k})$, $H=H(\pi)+\sum_k\pi_k\log\binom wk$, and one
+layer acts by the exact weight-transition kernel. Since $\Lsum(\sigma)=0$, $d=\Lsum(\Phi\sigma)$
+is a sum of positive terms and is computed without cancellation. The first two rows were
+recomputed in $80$-digit arithmetic (\texttt{mpmath}) and agree to all printed digits. Scripts:
+\texttt{band/trunc.py}, \texttt{band/trunc\_scan.py} in the scratch directory of
+Section~\ref{sec:numerics}.
+\end{proof}
+
+Heuristically, the bump sits at distance $a\sqrt w$ from the middle with width $\sqrt w/2$, so
+$e/p\approx8a^2$ independently of $w$, while one layer moves the weight by about
+$\sqrt{wp}$; crossing a gap of $j=\theta a\sqrt w$ costs about $e^{-j^2/(2wp)}$, which suggests
+$R\approx\theta^2/(16p)$. The table grows more slowly (roughly as $p^{-1/2}$ on this range) but
+without any sign of saturation. The damage is not avoided, only delayed: the windowed ratio
+$R_K=\log(pK/D_K)/(E_K/(pK))$ over $K$ steps is much smaller.
+
+\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$p$, $w$ & $K=\lceil0.05/p\rceil$ & $K=\lceil0.15/p\rceil$ & $K=\lceil0.5/p\rceil$ & $K=\lceil1/p\rceil$\\
+\midrule
+$0.01$, $100$ & $0.491$ & $0.267$ & $0.212$ & $0.439$\\
+$0.003$, $333$ & $0.600$ & $0.289$ & $0.217$ & $0.447$\\
+$0.001$, $1000$ & $0.692$ & $0.299$ & $0.217$ & $0.447$\\
+$0.0005$, $2000$ & $0.733$ & $0.301$ & $0.218$ & $0.448$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(Identity unitaries inside the window; maximum over $a\in\{1,1.5,\dots,3\}$ and $j/(a\sqrt w)\in\{0,0.2,\dots,0.8\}$; the
+$K\ge\lceil0.5/p\rceil$ maxima are attained at $j=0$, $a=1$, where $\Lsum$ at the end of the
+window is $0.2$--$0.4$, outside the range $\Lsum\le\lambda_0$ of Conjecture~\ref{conj:window}.)
+At $\kappa=0.15$ the windowed ratio is stable near $0.3$ as $p$ decreases, while at
+$\kappa=0.05$ it still grows slowly; this is consistent with Conjecture~\ref{conj:window} with
+$C$ of order $1/\kappa$ for small $\kappa$, and with $C=\frac12$ for $\kappa\gtrsim0.15$. The
+Clifford note reaches the same conclusion for its functional $\beta$ (its
+Conjecture~\texttt{conj:window}).
+
+\section{Beyond stabilizer states}\label{sec:spin}
+
+The heuristic in \texttt{bgh-dephasing.tex} (Section R4) behind~\eqref{eq:qc} is that a state
+with $\kappa$ bits of $Z$-coherence, $\kappa\log2=D(\sigma\|\E\sigma)$, has a harmful
+$Z$-pattern of weight at most about $\kappa$. Through Lemma~\ref{lem:dec} with $G=\F^S$ this would
+give damage at least $(2p)^{\kappa}$. The following family shows that the heuristic fails for
+general states.
+
+\begin{definition}[Spin-coherent code]
+For $0<\theta<\pi/4$ let $\ket{a_\pm}=\cos\theta\ket0\pm\sin\theta\ket1$,
+$\ket{A_\pm}=\ket{a_\pm}^{\otimes n}$, $\gamma=\cos2\theta=\langle a_+|a_-\rangle$,
+$v=\gamma^n$, and $\ket{\bar0}=(\ket{A_+}+\ket{A_-})/\sqrt{2(1+v)}$,
+$\ket{\bar1}=(\ket{A_+}-\ket{A_-})/\sqrt{2(1-v)}$. These are orthonormal, supported on even and
+odd Hamming weights, and $Z^{\otimes n}$ is an exact logical $Z$ of weight $n$. Let
+$\psi=(\ket0\ket{\bar0}+\ket1\ket{\bar1})/\sqrt2$.
+\end{definition}
+
+\begin{proposition}\label{prop:spin}
+Let $S\subseteq[n]$, $|S|=k<n$, $u=\gamma^{n-k}$, and let $\E_S$ completely dephase the qubits
+of $S$ (it averages all $Z$-patterns supported in $S$). Then the optimal entanglement fidelity
+of $\E_S\psi$ is at least
+\[
+  F_S=1-\tfrac14\Bigl[W_e(a_e-b_e)^2+W_o(a_o-b_o)^2\Bigr],
+\]
+with $W_{e,o}=\frac12(1\pm\gamma^k)$, $a_e^2=\frac{1+u}{1+v}$, $b_e^2=\frac{1-u}{1-v}$,
+$a_o^2=\frac{1-u}{1+v}$, $b_o^2=\frac{1+u}{1-v}$. In particular
+$1-F_S\le\frac{2u^2}{(1-v^2)(1-u)}$, which is $O(\gamma^{2(n-k)})$. The coherence satisfies
+$D(\psi\|\E\psi)\le n\,h(\sin^2\theta)/(1-v)+v$.
+\end{proposition}
+
+\begin{proof}
+Measure $S$ in the computational basis, outcome $y\in\F^S$. Since $\ket{A_\pm}=\ket{a_\pm}^{\otimes S}
+\ket{a_\pm}^{\otimes S^c}$ and $\langle y|a_\pm^{\otimes S}\rangle=\alpha_y(\pm1)^{|y|}$ with
+$\alpha_y^2=\cos^{2(k-|y|)}\theta\sin^{2|y|}\theta$, the post-measurement branch of $\psi$ is, for
+$|y|$ even, $\alpha_y(a_e\ket0\ket{\bar0'}+b_e\ket1\ket{\bar1'})/\sqrt2$ and, for $|y|$ odd,
+$\alpha_y(a_o\ket0\ket{\bar1'}+b_o\ket1\ket{\bar0'})/\sqrt2$, where $\bar0',\bar1'$ is the code on
+$S^c$ (with $u$ in place of $v$). $\E_S\psi$ is the mixture of these branches with $y$ recorded
+in $S$, so a decoder reads $y$, applies $X$ on the logical qubit if $|y|$ is odd and decodes
+$S^c$. The branch fidelity with $\Phi^+$ of $a\ket{00}+b\ket{11}$ (unnormalized, norm
+$\frac12(a^2+b^2)$) is $\frac14(a+b)^2$; summing with $\sum_{|y|\,\mathrm{even}}\alpha_y^2=W_e$
+gives $F_S$, and normalization $W_e(a_e^2+b_e^2)+W_o(a_o^2+b_o^2)=2$ gives the formula for
+$1-F_S$. For the bound use $(a-b)^2\le(a^2-b^2)^2/(a^2+b^2)$, $a_e^2-b_e^2=2(u-v)/(1-v^2)$,
+$a_o^2-b_o^2=-2(u+v)/(1-v^2)$, $a_e^2+b_e^2=2(1-uv)/(1-v^2)$, $a_o^2+b_o^2=2(1+uv)/(1-v^2)$ and
+$v\le u$. For the coherence: $\E\psi$ is diagonal with weights $\alpha_x^2/(1\pm v)$
+($\alpha_x^2$ the $\mathrm{Bern}(\sin^2\theta)^{\otimes n}$ law, sign by parity), so
+$D(\psi\|\E\psi)=S(\E\psi)\le\frac1{1-v}\mathbb E[-\log\alpha_x^2]+\log(1+v)$.
+\end{proof}
+
+The exact formula agrees with the optimal fidelity computed by semidefinite programming for
+$n=4$, $\gamma\in\{0.6,0.8\}$, $k=1,2,3$, to six digits, so this decoder is optimal there.
+Take $\sin^2\theta=m/n$. Then $u=\gamma^{n-k}\le e^{-2m(n-k)/n}$: erasing $k$ qubits costs
+fidelity at most about $2e^{-4m(n-k)/n}$, so an erasure is harmful only if
+$k\ge n-O(n/m)$, and erasing half of the qubits costs at most about $2e^{-2m}$. The coherence is
+at most about $nh(m/n)\le m\log(en/m)$ nats. With $m=\sqrt n$, the smallest harmful erasure has size
+$n-O(\sqrt n)$ and the coherence is $O(\sqrt n\log n)$. Hence no bound of the form
+``a harmful $Z$-subset of size $O(\kappa)$ exists'' holds beyond stabilizer states, and
+Lemma~\ref{lem:dec} with $G=\F^S$ gives only $(2p)^{n-O(n/m)}$ for these states. Their actual
+damage is collective and much larger, and they satisfy the conjectures easily:
+
+\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+$n$, $\sin^2\theta$ & $\kappa$ (bits) & $e/p$ & $\Delta\Lsum/p$ & $R=\log(p/\Delta\Lsum)/(e/p)$\\
+\midrule
+$4$, $0.3$ & $3.53$ & $19.4$ & $8.9\cdot10^{-2}$ & $0.125$\\
+$6$, $0.3$ & $5.29$ & $29.1$ & $8.0\cdot10^{-3}$ & $0.166$\\
+$8$, $0.2$ & $5.78$ & $30.9$ & $1.7\cdot10^{-2}$ & $0.133$\\
+$8$, $0.3$ & $7.05$ & $38.8$ & $7.2\cdot10^{-4}$ & $0.187$\\
+\bottomrule
+\end{tabular}
+\end{center}
+($p=0.01$; all twelve computed cases have $R\le0.19$, below the repetition family's $0.31$ at
+the same $p$.) The lesson is that a proof of Conjecture~\ref{conj:window} cannot go through
+low-weight logical patterns; it must use the collective structure of the noise.
+
+\begin{remark}[Information--disturbance form]\label{rem:compl}
+Purify $\sigma$ by $W$ and dilate one layer to an environment $E$ (one qubit per site recording
+whether $Z$ acted). Then $e=S(E\,|\,W)$ and the loss of coherent information of $R$ is
+$I(R;E\,|\,W)$. Conjecture~\ref{conj:qc} in coherent-information form would say that an
+environment which learns little about $R$ given $W$ must be highly entropic given $W$. The
+counterexample of Proposition~\ref{prop:band} has $I(R;E|W)$ essentially $0$ in one step while
+$S(E|W)\approx8a^2p$; the information about $R$ is carried forward in the frame and reaches the
+environment of later layers.
+\end{remark}
+
+\section{Numerics on small systems (R1)}\label{sec:numerics}
+
+All scripts and outputs are in the scratch directory
+\texttt{/tmp/claude-0/s/522000987264/scratchpad/bgh-log/general/} (\texttt{qcore.py}: channels,
+$\Lambda_P$, entropy, optimal-decoder SDP; \texttt{gsearch.py}, \texttt{emin.py}: analytic-gradient
+adversaries over states $\sigma=MM^\dagger/\tr MM^\dagger$ of $R$, $n\le4$ qubits and a purifier of
+dimension up to $32$; \texttt{classical\_frame.py}, \texttt{qvsc.py}: classical-frame optimum and
+quantum descent from it; \texttt{repfam2.py}: exact repetition family; \texttt{spin*.py};
+\texttt{band/}). They are not part of the library.
+
+\paragraph{Checks.} An unencoded qubit has $\Delta\Lambda_Z=p$ and $e=h(p)$; the length-$3$
+repetition code at $p=0.1$ has $\Delta\Lambda_X=0.028=3p^2(1-p)+p^3$, equal to the optimal-decoder
+error; analytic gradients agree with finite differences; repetition seeds reproduce the exact
+formulas.
+
+\paragraph{Repetition family.} For the $X$-basis repetition code of length $L$ with i.i.d.\
+prior flip probability $x$ and $\Lambda\le0.01$, the exact supremum over $L\le2000$ and $x$ of
+$R=\log(p/d)/(e/p)$ is
+\begin{center}
+\begin{tabular}{@{}llllllll@{}}
+\toprule
+$p$ & $0.2$ & $0.1$ & $0.03$ & $0.01$ & $10^{-3}$ & $10^{-4}$ & $10^{-6}$\\
+\midrule
+$\sup R$ & $0.125$ & $0.186$ & $0.262$ & $0.310$ & $0.371$ & $0.405$ & $0.439$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Asymptotically, $e/p\approx L\log(1/x)$ and $\log(p/d)\approx\frac L2\log(1/x)$, so
+$R\to\frac12$. For this family the per-step inequality holds with $c=1$, $C=\frac12$.
+
+\paragraph{Adversarial search, $p\in\{0.01,0.05,0.15\}$, $\lambda_0=0.01$.}
+Minimizing $\log(\Delta\Lsum/p)+\beta e/p$ over states with $\Lsum\le\lambda_0$ (with $n=2,3,4$
+and purifier dimension $1$ to $32$), the minimum at $\beta=\frac12$ was at least $1.11$ in every
+run (attained by an unencoded qubit with prior noise), so~\eqref{eq:qc} holds with $c=1$,
+$C=\frac12$ on everything found at these sizes. At $\beta=\frac14$, $n=3$, $p=0.01$, the
+minimum was $0.0009$ (a state with $e/p=14.1$, $\log(\Delta\Lsum/p)=-3.53$, so $R=0.25$). A
+search with the single functional $\max_P\Lambda_P$ and $n=1$ found $R\le0.57$, a small-$n$
+effect of spreading the damage over three Paulis.
+
+\paragraph{Quantum versus classical frames.} Minimizing $e/p$ subject to $\Delta\Lsum\le\delta$
+and $\Lsum\le0.01$, and comparing with the optimum over classical frame laws on a repetition
+code of the same length:
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+$n$, $p$, $\delta$ & classical frames & quantum (descent from classical) & gap\\
+\midrule
+$2$, $0.02$, $0.02$ & $3.867$ & $3.864$ & $0.1\%$\\
+$3$, $0.02$, $0.01$ & $5.660$ (best of 4 runs) & $5.436$ & $4\%$\\
+$3$, $0.02$, $0.003$ & $9.709$ & $9.687$ & $0.2\%$\\
+$3$, $0.05$, $0.03$ & $5.002$ & $4.667$ & $7\%$\\
+$3$, $0.05$, $0.01$ & $9.157$ & $9.034$ & $1\%$\\
+$4$, $0.02$, $0.003$ & $10.335$ & $9.604$ & $7\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The classical optimizer is not reliable at $n=4$ (its $n=4$ values exceed its $n=3$ values,
+although an idle qubit costs nothing), so the gaps are upper bounds on any true advantage. The
+quantum optima spread the damage evenly over $\Lambda_X,\Lambda_Y,\Lambda_Z$ (e.g.\ $0.0034$ each
+at $n=3$, $p=0.02$); measured by the optimal-decoder fidelity their damage is $0.0107$ rather
+than $0.01$, and against the interpolated classical tradeoff the gap shrinks to about $2\%$.
+We found no state at $n\le4$ whose tradeoff is better than that of classical frames by more
+than these margins. Small sizes cannot test the asymptotic constant, and
+Proposition~\ref{prop:band} shows that the dangerous states live at large $w$.
+
+\section{The lower-bound side (R3)}\label{sec:lower}
+
+\paragraph{Repetition protocols.} Run the repetition code of length $L$ with correction every
+$k$ steps, accumulated flip probability $q=\frac12(1-(1-2p)^k)$, failure per round about
+$(4q(1-q))^{L/2}$. Store each round's syndrome in qubits set aside at the start. If the
+syndromes could be compressed to their entropy $Lh(q)$ (an idealization: it needs a reversible
+block compressor across rounds, which we have not constructed), the qubit budget gives
+\[
+  T\approx\frac{n\log2}{p\,g(q)\log(T/(k\varepsilon))},\qquad
+  g(q)=\frac{4h(q)}{-\log(1-2q)\,\log\frac1{4q(1-q)}} ,
+\]
+with $g(10^{-2})=3.43$, $g(10^{-4})=2.61$, $g(10^{-9})=2.25$ and $g\to2$ as $q\to0$. Without
+compression (one ancilla per syndrome bit, as in Proposition~\texttt{prop:ach} of
+\texttt{bgh-dephasing.tex}), $h(q)$ is replaced by $\log2$ and the best constant is $11.54$ at
+$q=0.146$. With $g=2$ this matches Theorem~\ref{thm:cond} with $C=\frac12$:
+$T\log(pT/\varepsilon)\approx n\log2/(2p)$. If the compressed protocol works as computed,
+Conjecture~\ref{conj:window} cannot hold with $C<\frac12$.
+
+\paragraph{Other protocols.} Mixed spin-coherent (``soft'') codes give, in a small-$p$
+computation we did not make rigorous, $e\approx4p\xi$ and damage $\approx4p\xi e^{-\xi}$, so
+$R\approx\frac14$, worse than repetition; pure spin-coherent codes have $R\le0.19$
+(Section~\ref{sec:spin}). Syndrome compression with Toffoli-type reversible circuits changes the
+constant $g$ only. Shaped frame laws (Example~\ref{ex:trunc}) delay damage but do not lower the
+windowed ratio below that of the repetition family. Coherent superpositions of frames
+($\sum_s c_sZ_s\psi$ rather than mixtures) were explored by the gradient searches, which start
+from random states, and gave the margins above. We found no protocol that beats
+$n/(p\log(n/\varepsilon))$ by more than a constant factor, and no argument that one exists.
+
+\section{Two weaker questions (R2)}\label{sec:hp}
+
+\paragraph{$\varepsilon\ll p$.} A bound $T=O(n/(p\log(1/\varepsilon)))$ for $\varepsilon\ll p$
+would follow from Conjecture~\ref{conj:window}, but we have no unconditional proof. The obstacle
+is the same: a per-step argument fails (Proposition~\ref{prop:band}), and the windowed one needs
+the conjecture.
+
+\paragraph{$T\le(n+1)\log2/(h(p)(1-o(1)))$.} For fixed $n$, $T^*=0$ once $\varepsilon$ is below the
+error after one layer of the best code, because no code corrects all $Z$-patterns: Knill--Laflamme
+for all $Z_F$ would give $\Pi\ket x\bra x\Pi=c_x\Pi$ for every computational basis state, which
+is impossible for a projector $\Pi$ of rank $2$. So the limit $\varepsilon\to0$ at fixed $n$ is
+trivial, and the meaningful question is uniform in $n$. If Conjecture~\ref{conj:window} holds
+with $C=\frac12$, Theorem~\ref{thm:cond} gives $T\log(cpT/2\varepsilon)\le(n+1)\log2/(2p)$; when
+$2\varepsilon\le p^{3/2}T$ (average damage per step at most $p^{3/2}$) the logarithm is at least
+$\frac12\log(1/p)+\log c$, so $T\le(n+1)\log2/(p\log(1/p)+2p\log c)=(n+1)\log2/(h(p)(1-o(1)))$
+as $p\to0$. This is consistent with the achievability side. We have not proved it
+unconditionally.
+
+\section{Relation to prior work (R4)}\label{sec:prior}
+
+\begin{itemize}
+\item M. Ben-Or, D. Gottesman, A. Hassidim, \emph{Quantum refrigerator}, arXiv:1301.1995. They
+  pose the storage problem and prove $O(n^3)$ (Theorem~1.1(2), via a good step), and ask in
+  Section~7 whether it can be improved. They use $\log n$-size codes for the achievability
+  side.
+\item \texttt{bgh-dephasing.tex} (this library): $T=O(n/p)$ with constant $4p(1-p)$ (sharp
+  constant via L. Gao, L. Zhao, arXiv:2608.19685v2), the repetition achievability, and the
+  stabilizer heuristic that Proposition~\ref{prop:spin} refutes beyond stabilizer states.
+\item \texttt{bgh-log-clifford.tex} (this library): the Clifford case, reduced to a classical
+  frame random walk; it found the flattened-band failure of the per-step inequality for its
+  frame functional and proposed the windowed form. Our Proposition~\ref{prop:band} transfers
+  that failure to the quantum functional at $\Lsum=0$ and quantifies its growth as $p\to0$.
+\item A. K. Nayak, E. Chitambar, L. R. Varshney, \emph{Reliable quantum memories with
+  unreliable components}, arXiv:2406.05599 (PRA 110, 2024). Abstract: ``In the case of physical
+  qubits corrupted by noise satisfying hypercontractivity conditions, we provide a tighter
+  upper bound on storage capacity using an entropy dissipation argument.'' A key lemma (as
+  summarized by our search tool, not checked against the full text) is that ``a quantum memory
+  system with $n$ physical qubits can store quantum information reliably at a positive rate
+  only if the refresh map dissipates the accreted entropy completely in every cycle''. Their
+  model has a refresh channel that may dissipate entropy; ours has none, and they bound rates,
+  not the storage time of one qubit.
+\item A. Kolchinsky, D. H. Wolpert, arXiv:2103.05734: thermodynamic costs of quantum error
+  correction; per our search tool, they ``define a measure of a channel's logical
+  irreversibility that lower-bounds the worst-case entropy production''. This is a per-channel
+  entropy cost of correction; it does not address the dependence on the target error that
+  produces the logarithm here.
+\item L. Maccone, arXiv:quant-ph/0604038: an entropic information--disturbance tradeoff, in
+  which the mutual information gained by a measurement bounds an entropic disturbance. Our
+  Remark~\ref{rem:compl} asks for a reverse inequality (little information to the environment
+  forces large conditional entropy), which that tradeoff does not give.
+\item D. Aharonov, M. Ben-Or, R. Impagliazzo, N. Nisan, arXiv:quant-ph/9611028: the entropy
+  argument for depolarizing noise without fresh qubits.
+\item C. W. Helstrom (equal-prior discrimination, used in Definition~\ref{def:func}) and the
+  Knill--Laflamme conditions (E. Knill, R. Laflamme, arXiv:quant-ph/9604034), used in
+  Section~\ref{sec:hp}.
+\end{itemize}
+Searches (web search; the Delphi.science index, including the works it lists as citing
+arXiv:1301.1995) found no improvement of the storage bound beyond the companion notes and no
+per-step or windowed entropy--damage inequality for dephasing. The four indexed citing records
+are two Lean libraries, a paper on classical simulation of noisy random circuits, and an
+AI-generated paper on entropy-flux frontiers of Lindblad machines (hexagon 2612.06790); none
+addresses the storage time. The spin-coherent code is a qubit analogue of two-component cat
+codes; we did not find its erasure behaviour under dephasing in the literature, but did not
+search exhaustively.
+
+\section{What is not proved}\label{sec:notproved}
+
+\begin{itemize}
+\item The logarithm. Conjecture~\ref{conj:window} is open, so Theorem~\ref{thm:cond} and
+  Corollary~\ref{cor:theta} are conditional. Conjecture~\ref{conj:qc} is false for small $p$
+  (Proposition~\ref{prop:band}); whether it holds for fixed moderate $p$ with a $p$-dependent
+  $C$ uniform in $n$ is open.
+\item Proposition~\ref{prop:band} is computer-assisted for the listed parameters; the growth of
+  the per-step ratio as $p\to0$ is a heuristic, not a theorem.
+\item No unconditional improvement of $T=O(n/p)$: neither the $\varepsilon\ll p$ bound nor the
+  $h(p)$ bound of Section~\ref{sec:hp}.
+\item The sharp constant $C=\frac12$ is supported only by the repetition family and an
+  idealized compressed protocol whose compressor we did not construct.
+\item The soft-code estimate $R\approx\frac14$ (Section~\ref{sec:lower}) is a heuristic
+  computation.
+\item No reduction of general protocols to frame-like ones, and no extension of Gao--Zhao
+  tensorization to the functional $\Lsum$.
+\item In Lean: Lemma~\ref{lem:func}(i)--(iv) and Theorem~\ref{thm:cond} (the windowed hypothesis
+  as an explicit assumption). Not formalized: Lemma~\ref{lem:func}(v)--(viii),
+  Proposition~\ref{prop:floor}, Lemma~\ref{lem:dec}, Corollaries~\ref{cor:exact} and
+  \ref{cor:theta}, Propositions~\ref{prop:band} and~\ref{prop:spin}, and all numerics.
+\end{itemize}
+
+\section*{Lean declarations}
+
+All in \lean{FTQCLean/FT/Assumptions/DephasingStorageGeneral.lean}, namespace
+\lean{DephasingStorageGeneral}. They depend only on \lean{propext}, \lean{Classical.choice} and
+\lean{Quot.sound}.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Content\\
+\midrule
+\lean{sum\_le\_of\_tradeoff} & Jensen step, convex nonincreasing $f$\\
+\lean{log\_le\_of\_exp\_tradeoff} & Jensen step, $f(x)=cpe^{-Cx/p}$\\
+\lean{traceDistance\_le\_of\_isKrausCPTP} & contraction of $\delta$ (copy of a BB84 lemma)\\
+\lean{onRef}, \lean{helstrom} & $V\otimes1$ and $\Lambda_V$ (Definition~\ref{def:func})\\
+\lean{helstrom\_le\_idTensorMap} & Lemma~\ref{lem:func}(ii)\\
+\lean{helstrom\_mix\_logical} & Lemma~\ref{lem:func}(iv)\\
+\lean{helstrom\_le\_of\_anticomm} & $\Lambda_V\le\frac12(1-\tr O\omega)$ for anticommuting $O$\\
+\lean{pX}, \lean{pY}, \lean{pZ}, \lean{phiPlusProj}, \lean{bellFidelity} & Paulis, $\Phi^+$, $F$\\
+\lean{pauliSum}, \lean{pauliSum\_le\_two\_mul\_infidelity} & $\Lsum$; Lemma~\ref{lem:func}(iii)\\
+\lean{helstrom\_nonneg}, \lean{pauliSum\_nonneg}, \lean{pauliSum\_le\_idTensorMap} & (i), (ii)
+  for $\Lsum$\\
+\lean{storageState\_add} & restarting the protocol at time $s$\\
+\lean{WindowedTradeoff} & hypothesis of Conjecture~\ref{conj:window}\\
+\lean{storage\_time\_of\_tradeoff} & Theorem~\ref{thm:cond}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
