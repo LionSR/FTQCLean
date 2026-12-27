@@ -1,6 +1,6 @@
 # Coverage ledger: the threshold theorem for concatenated codes
 
-Tracking issues: LionSR/FTQCLean#166, #2, #17. The ledger compares them with this branch. Comments on the issues also describe work on the branches `claude/funny-goodall-ih2cwq` and `claude/affectionate-franklin-3fzvmv`. That work is not on `main` and is not counted here. Statuses: **done**, **restricted** (a narrower Lean statement exists; the restriction is named), **open**.
+Tracking issues: LionSR/FTQCLean#166, #2, #17. The ledger reflects `main` after merging the AGP, tower, and coherent-noise branches (including the work previously tracked on `claude/funny-goodall-ih2cwq` and `claude/affectionate-franklin-3fzvmv`). Statuses: **done**, **restricted** (a narrower Lean statement exists; the restriction is named), **open**.
 
 ## Aliferis, Gottesman, Preskill, arXiv:quant-ph/0504218v3 (#166)
 
@@ -13,17 +13,16 @@ Tracking issues: LionSR/FTQCLean#166, #2, #17. The ledger compares them with thi
 | Theorem 3, `2.73 × 10⁻⁵` | **restricted** | `AGP.statDist_le`: `1/38923 ≈ 2.569 × 10⁻⁵`, for CSS circuits and Pauli faults. Only the listed locations count: an idle qubit is a location only at a listed rest, and, as in the paper, a verified ancilla is ready when it is needed. The printed constant does not follow from the count, see `docs/paper-gaps/agp_cnot_exrec_order.tex`. With classical control and the Born rule on every level: `AGP.born_toleratesRate`, `AGP.born_statDist_le_of_static`, `AGP.noisyA_tower_out_eq_bornLaw`, if every qubit is prepared before it is used. Faults other than Pauli faults (CP maps) are not covered: that needs statements on operators, in the Heisenberg picture |
 | Section 8.3, the count `2330` for the preparation of `A_{π/4}` | **open** | No theorem. The scripts of `tools/agp_counts` reproduce the count (2403 pairs by enumeration, 2330 after the first rule of the paper, the matrix `β` of (39) in every entry); a theorem needs a semantics of the pessimistic rule for `T`, soundness of the model, and the argument for the 73 pairs of the first half. See `docs/paper-gaps/agp_aprep_count.tex` |
 | Lemma 5, exRec-Cor for `t` errors | **done** | As for Lemma 1; exRecs of several blocks: `FT/ExRec/HilbertBlockCode.lean` |
-| Theorem 4, codes that correct `t` errors | **restricted** | Reduction for any `t`: `statDist_le_thresholdRate_pow_of_exRecs`, `toleratesRate_of_lt_thresholdRate`. One level for every located protocol: `PauliFrame.FTProtocol.levelReduces`. A tower with no hypothesis for `t = 2`: `BS5Tower.tower_statDist_le` ([[25,1,5]] Bacon–Shor code, CSS circuits, Pauli faults, rate `1/179584`) |
+| Theorem 4, codes that correct `t` errors | **restricted** | Reduction for any `t`: `statDist_le_thresholdRate_pow_of_exRecs`, `toleratesRate_of_lt_thresholdRate`. One level for every located protocol: `PauliFrame.FTProtocol.levelReduces`. Unconditional towers for `t = 2`: `BS5Tower.tower_statDist_le` (`[[25,1,5]]` Bacon–Shor code, CSS circuits, Pauli faults, rate `1/179584`) and `FTQCLean.Tower.D5.toleratesRate_selLevel` (`[[17,1,5]]` color code with postselected Steane EC at every level, threshold `> 1/1580000`). Multi-qubit register tower: `FTQCLean.Tower.Hamming.Q15.regLevelCompile_toleratesRate` (`[[15,7,3]]` quantum Hamming code) |
 | Lemma 6 and Theorem 5, alternative version | **open**, not planned | Theorem 5 has the conclusion of Theorem 1 (the overhead `L* = O(L (log L)^{log₂ ℓ})`, depth likewise) under other hypotheses on the gadgets: Rec-Cor, Rec-Val and Rec-SemiCor on rectangles that do not overlap, in place of exRec-Cor. The paper calls it a reformulation of the proof of Aharonov and Ben-Or, and says that Theorem 4 typically gives the better threshold, since two faults can break Rec-Cor. It adds no conclusion that the library lacks, so it is not planned |
-| Lemmas 7–9 and Theorem 6, non-Markovian noise | **restricted** | `FT/Assumptions/NonMarkovianLevelReduction.lean` (strips of one-block gadgets), `FT/Tower/CoherentTruncated.lean`, `FT/Tower/CoherentClifford*.lean` |
+| Lemmas 7–9 and Theorem 6, non-Markovian noise | **restricted** | `FT/Assumptions/NonMarkovianLevelReduction.lean` (strips of one-block gadgets), `FT/Tower/CoherentTruncated.lean`, `FT/Tower/CoherentClifford*.lean`, and Gottesman's Theorem 15.5 for adaptive circuits of instruments under regular Hamiltonian noise on arbitrary stabilizer codes (`HilbertMB.Kit.ACircuit.StabKit.threshold_hamiltonian_instrument`) |
 | Lemma 10, malignant pairs for non-Markovian noise | **open** | |
 
 The twenty units listed in #166:
 
-* **On main in another form:** 1–6 (the reduction, the fault counts and exRec-Cor for general `t`), 8 (`exists_level_statDist_le_and_card_le` has `t = 1`; the thresholds are for any `t`), 15 (a `t = 2` instance, with the Bacon–Shor code in place of [[17,1,5]]), 18 (Born rule: `Circuit.bornLaw`, `STower.towerS_born_statDist_le`).
-* **Closed by this branch:** 16 (level reduction with malignant sets on the tower), 17 for the `CNOT` count and with the constant above, and 14 for the Steane exRec (`AGP.sigX`, `AGP.cnt`).
-* **Partly done:** 7 (thresholds for general `t` need a level reduction for each tower), 19 (CP faults, for the gate set above), 20 (one-block strips and the Clifford tower).
-* **Open:** 9–13 as one certificate `CertificateT t` that takes a circuit as data; 14 for `t ≥ 2`; the [[17,1,5]] instance; a tower in which postselected ancillas of a code with `t ≥ 2` are used at every level. The tower of `FT/Tower/AGP` has postselected ancillas at every level for the Steane code.
+* **Closed on main:** 1–8, 9–13 (`Gadgets.CertificateT t`), 14 (signature sweep checker `FT/Tower/SigSweep.lean` and Steane exRec `AGP.sigX`, `AGP.cnt`), 15 (`FTQCLean.Tower.D5.toleratesRate_selLevel` for `[[17,1,5]]` with postselected ancillas at every level, alongside `BS5Tower.tower_statDist_le` for `[[25,1,5]]`), 16 (malignant-set level reduction on the tower), 17 (the `CNOT` count `35235` and `1/38923`), 18 (Born rule: `Circuit.bornLaw`, `STower.towerS_born_statDist_le`, `AGP.born_toleratesRate`).
+* **Partly done:** 19 (CP faults, for the gate sets above and arbitrary stabilizer codes via `HilbertMB.Kit.ACircuit.StabKit.threshold_hamiltonian_instrument`), 20 (one-block strips, Clifford tower, and regular Hamiltonian instrument threshold).
+* **Open:** the `A_{π/4}` count `2330` (§8.3) and `2.73 × 10⁻⁵` for universal gates; AGP Lemma 10 (malignant pairs for non-Markovian noise).
 
 ## Gottesman, Chapters 12–14 (#2)
 
@@ -33,7 +32,7 @@ The twenty units listed in #166:
 | One concrete error correction with zero- and one-fault correctness on the logical map | **done** | `FT/ExRec/HilbertSteaneFTEC.lean` (arbitrary CP faults), `FT/Threshold/SteaneScheduledEC.lean` |
 | Replacement rules for bad and truncated rectangles, `LevelReduction`, joint witnesses | **done** | `CSSTower.levelReduction`, `BS5Tower.levelReduction`, `HilbertMB.MemTower.levelReduces`, `AGP.levelReduces` |
 | Threshold and overhead for a concrete tower | **done** | `CSSTower.SemMal.towerQ_born_exists_level_card_le_pow_nine_sem`, `AGP.exists_level_length_le`; universal: `CTower.distill_lt` |
-| Commit, build and axiom audit | **open** | To be recorded when the branch is merged |
+| Commit, build and axiom audit | **done** | Merged onto `main`; builds with `-DwarningAsError=true` and standard axioms only |
 
 ## Gadget conditions, Shor and Steane error correction (#17)
 

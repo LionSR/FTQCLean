@@ -141,7 +141,7 @@ theorem one_sub_maj_le {p : ℝ} (hp : 1 / 2 ≤ p) (hp1 : p ≤ 1) (m : ℕ) :
     obtain ⟨d, rfl⟩ : ∃ d, m = k + d := ⟨m - k, by omega⟩
     have e : p ^ k * q ^ (2 * (k + d) + 1 - k) = (p * q) ^ k * (q * q) ^ d * q := by
       rw [show 2 * (k + d) + 1 - k = k + 2 * d + 1 by omega]
-      ring
+      ring_nf
     have hpq : 0 ≤ p * q := mul_nonneg (by linarith) hq0
     rw [e, pow_add]
     calc (p * q) ^ k * (q * q) ^ d * q ≤ (p * q) ^ k * (p * q) ^ d * 1 := by gcongr
@@ -158,7 +158,7 @@ theorem one_sub_maj_le {p : ℝ} (hp : 1 / 2 ≤ p) (hp1 : p ≤ 1) (m : ℕ) :
         exact_mod_cast Nat.sum_range_choose (2 * m + 1)
     _ = 2 * (4 * p * q) ^ m := by
         rw [pow_succ, pow_mul, mul_pow, show (4 : ℝ) = 2 ^ 2 by norm_num]
-        ring
+        ring_nf
 
 /-- **The Condorcet jury theorem.** If each voter is correct with probability `p > 1/2`, the
 majority of `2m + 1` voters is correct with probability tending to `1`. -/

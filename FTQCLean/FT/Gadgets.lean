@@ -1445,7 +1445,7 @@ private theorem noncommProd_measProj_X_apply [DecidableEq ι] (m : ι → F2) (S
     · simp only [← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
       rcases F2.eq_zero_or_eq_one (t (true, a)) with hx | hx <;>
         rcases F2.eq_zero_or_eq_one (s (true, a)) with hy | hy <;>
-        simp [h, hx, hy, F2.add_self, pow_succ'] <;> ring
+        simp [h, hx, hy, F2.add_self, pow_succ'] <;> ring_nf
     · rw [ite_eq_right h, ite_eq_right fun h' => h h'.1, ite_eq_right fun h' => h h'.1, mul_zero,
         add_zero, mul_zero]
 

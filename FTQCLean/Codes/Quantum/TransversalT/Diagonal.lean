@@ -105,9 +105,8 @@ theorem exp_eq_of_mod_eight {m m' : ℕ} (h : m % 8 = m' % 8) :
   obtain ⟨k, hk⟩ := h8
   rw [hk, Int.mul_ediv_cancel_left _ (by norm_num)]
   have : (m : ℂ) = m' + 8 * k := by
-    have : ((m : ℤ) : ℂ) = ((m' + 8 * k : ℤ) : ℂ) := by rw [← hk]; ring
-    push_cast at this
-    exact this
+    have : (m : ℤ) = m' + 8 * k := by linarith
+    exact_mod_cast this
   rw [this]
   ring
 

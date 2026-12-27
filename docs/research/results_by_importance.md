@@ -2029,20 +2029,29 @@ and none of this has been refereed.
 
 The items above cover the dedicated open-problem push. The major formalization results and
 strengthenings merged from the textbook, constant-overhead, code-zoo, and adaptive surface-code
-branches (now all built on `main` across 5,807 modules; see also `docs/strengthenings.md` and
+branches (now all built on `main` across 5,809 modules; see also `docs/strengthenings.md` and
 `docs/new-results/README.md`) are summarized below:
 
 * **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
   Boundary-aware time-edge rates raise the proved threshold directly from Fowler's printed
   eight-step circuit (`1206.0800v2`, Fig. 2) from `1/980` to `1/960 > 1.04 × 10⁻³`
-  (`FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side`) and the six-step circuit from `1/760` to
-  `1/740 > 1.35 × 10⁻³` (`FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side`). For the
-  repeated-measurement circuit without ancilla reset (`1009.3686`, Fig. 1),
-  `FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_le` proves an explicit threshold region
+  (`FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side`, and directly with a fixed `p`-independent
+  integer-weighted Edmonds' blossom decoder in
+  `FowlerCircuit.eightStep_weightedBlossom_tvDist_memoryLaw_le`) and the six-step circuit from
+  `1/760` to `1/740 > 1.35 × 10⁻³` (`FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side`,
+  `FowlerCircuit.sixStep_weightedBlossom_tvDist_memoryLaw_le`). For the repeated-measurement circuit
+  without ancilla reset (`1009.3686`, Fig. 1), concrete Edmonds' blossom decoders
+  (`MatchingGraph.isMinCost_blossomDecoder`, `MatchingGraph.isMinCost_linkCost_weightedBlossomDecoder`,
+  zero decoder-existence assumptions) achieve `1.5 × 10⁻³` unweighted
+  (`FowlerCircuit.tvDist_repeatedLaw_blossom_le`), `1.66 × 10⁻³` weighted
+  (`FowlerCircuit.tvDist_repeatedLaw_weightedBlossom_le`, matching
+  `FowlerCircuit.tvDist_repeatedLaw_weighted_le`), the entire threshold region `OpRates.InRegion`
   containing `1.5 × 10⁻³` (`FowlerCircuit.OpRates.inRegion_standard`), `1.7 × 10⁻³`
   (`FowlerCircuit.OpRates.inRegion_balanced`), and `2.16 × 10⁻³`
-  (`FowlerCircuit.OpRates.inRegion_ionTrap`), while `FowlerCircuit.tvDist_repeatedLaw_le_of_misreport`
-  proves `1.1 × 10⁻³` under arbitrary divisions between wrong projections and wrong reports.
+  (`FowlerCircuit.OpRates.inRegion_ionTrap`)
+  (`FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_blossom_le`), and `1.1 × 10⁻³` under
+  arbitrary divisions between wrong projections and wrong reports
+  (`FowlerCircuit.tvDist_repeatedLaw_misreportBlossom_le`).
 * **Adaptive single-pass surface-code threshold and logarithmic decision-window separations
   (`FTQCLean/FT/SurfaceCodeTrellisThreshold.lean`, `SurfaceTrellis*.lean`, `SurfaceLoad*.lean`,
   `SurfaceRoll*.lean`).** `LatticeSurgery.Seam.Parallel.Register.Factory.Prepared.Streaming.compiled_threshold`

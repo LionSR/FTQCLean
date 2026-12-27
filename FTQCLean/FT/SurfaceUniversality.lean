@@ -74,7 +74,7 @@ theorem enc_rot (B : LogicalBlock ι) (θ : ℝ) (ψ : F2 → ℂ) :
     one_mul]
   congr 3
   push_cast
-  ring
+  ring_nf
 
 /-- **The logical `T̄` is the `T` gate on the encoded qubit**, up to the global phase
 `e^{iπ/8}`: `T̄ = diag(1, e^{iπ/4}) = e^{iπ/8} R_{π/8}`. -/
@@ -83,7 +83,7 @@ theorem logT_enc (B : LogicalBlock ι) (ψ : F2 → ℂ) :
       Complex.exp ((Real.pi / 8 : ℝ) * Complex.I) • enc B (Qubit.rot (Real.pi / 8) *ᵥ ψ) := by
   rw [enc_rot, enc, B.logT_mulVec_superpos]
   congr 4
-  ring
+  ring_nf
 
 /-- **The logical `S̄` is the phase gate on the encoded qubit**, up to the global phase
 `e^{iπ/4}`: `S̄ = diag(1, i) = e^{iπ/4} R_{π/4}`. -/

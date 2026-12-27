@@ -26,10 +26,10 @@ The argument follows the paper.
   `FTQCLean.Stabilizer.HGPSmallSetFlipRobust` proves it for a weighted reduced weight, and with it
   Corollary 9.
 * `decodes_of_expansion`: LTZ, Theorem 2, for `X`-errors.
+* `decodesZ_of_expansion`: LTZ, Theorem 2, for `Z`-errors (by the `hgpSwapEquiv` symmetry).
 
 ## Not formalized
 
-* `Z`-errors, which follow by the symmetric argument on the transposed product.
 * The running time of the decoder.
 * Lemma 8 (ii) with the Hamming weight, for unequal degrees.
 -/
@@ -506,6 +506,91 @@ theorem decodes_of_expansion {W D cA cB : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #
         (hgpHX H H *ᵥ e, 0) s → SmallSetFlip.Terminal (hgpHX H H) (gen H) s →
         e + s.2 ∈ LinearCode.ofGenerator (hgpHZ H H) :=
   decodes_of_uniq23 (uniqA23_of_expansion hdegA hcA hδA hexpA)
+    (uniqB23_of_uniqA23_transpose (uniqA23_of_expansion (H := Hᵀ) hdegB hcB hδB hexpB))
+    (fun j => (hdegA j).le.trans hDA) (fun i => (hdegB i).le.trans hDB) he
+
+/-! ### `Z`-errors by the hypergraph-product symmetry -/
+
+/-- The support of the `X`-generator `g` of `hgp H H`, used for `Z`-error flips. -/
+def genX (H : Matrix κ ι F2) (g : κ × ι) : Finset (Qb κ ι) :=
+  univ.filter (hgpHX H H g · ≠ 0)
+
+/-- The `Z`-error syndrome of `hgp H H` is the `X`-error syndrome after `hgpSwapEquiv` and
+swapping the check coordinates. -/
+theorem hgpHZ_mulVec_eq_comp (H : Matrix κ ι F2) (x : Qb κ ι → F2) :
+    hgpHZ H H *ᵥ x =
+      (hgpHX H H *ᵥ (x ∘ (hgpSwapEquiv κ ι κ ι).symm)) ∘ Equiv.prodComm ι κ := by
+  rw [hgpHZ_eq_submatrix_hgpHX H H]
+  exact submatrix_mulVec_equiv _ _ (Equiv.prodComm ι κ) _
+
+theorem hypZ23 {W D : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) {e : Qb κ ι → F2}
+    (he : (1 + 3 * D) * hammingNorm e < W) :
+    SmallSetFlip.Hyp (hgpHZ H H) (genX H) 3 D W e := by
+  set σ := hgpSwapEquiv κ ι κ ι
+  set τ := Equiv.prodComm ι κ
+  have hX := hyp23 hA hB hcn hrn (e := e ∘ σ.symm) (by rwa [hammingNorm_comp_equiv])
+  refine ⟨fun x hx0 hxW => ?_, fun x => ?_, he⟩
+  · have hx0' : hgpHX H H *ᵥ (x ∘ σ.symm) ≠ 0 := by
+      intro h0
+      apply hx0
+      rw [hgpHZ_mulVec_eq_comp, h0]
+      rfl
+    obtain ⟨f', hf', hlt', hle'⟩ := hX.key (x ∘ σ.symm) hx0' (by rwa [hammingNorm_comp_equiv])
+    refine ⟨f' ∘ σ, ⟨fun h => hf'.1 (funext fun q => by simpa using congrFun h (σ.symm q)), ?_⟩,
+      ?_, ?_⟩
+    · obtain ⟨g, hg⟩ := hf'.2
+      refine ⟨g.swap, fun q hq => ?_⟩
+      simp only [genX, mem_filter, mem_univ, true_and]
+      rw [hgpHX_eq_submatrix_hgpHZ H H, Matrix.submatrix_apply, Prod.swap_swap]
+      exact (mem_filter.1 (hg (σ q) hq)).2
+    · have hadd : (x + f' ∘ σ) ∘ σ.symm = x ∘ σ.symm + f' := by funext q; simp
+      rw [← mulVec_add, hgpHZ_mulVec_eq_comp, hgpHZ_mulVec_eq_comp, hadd,
+        hammingNorm_comp_equiv τ, hammingNorm_comp_equiv τ]
+      simpa [mulVec_add] using hlt'
+    · have hadd : (x + f' ∘ σ) ∘ σ.symm = x ∘ σ.symm + f' := by funext q; simp
+      rw [SmallSetFlip.drop, ← mulVec_add, hgpHZ_mulVec_eq_comp, hgpHZ_mulVec_eq_comp, hadd,
+        hammingNorm_comp_equiv σ, hammingNorm_comp_equiv τ, hammingNorm_comp_equiv τ]
+      simpa [SmallSetFlip.drop, mulVec_add] using hle'
+  · rw [hgpHZ_mulVec_eq_comp, hammingNorm_comp_equiv τ]
+    simpa [hammingNorm_comp_equiv σ.symm] using hX.col (x ∘ σ.symm)
+
+/-- **Small-set-flip decoding for `Z`-errors under two-thirds unique-neighbour expansion**
+(Leverrier–Tillich–Zémor, Theorem 2, symmetric `Z`-error statement). Every `Z`-error `e` with
+`(1 + 3 D) |e| < W` is decoded by the small-set-flip decoder with `X`-generator flips up to an
+`X`-stabilizer. -/
+theorem decodesZ_of_uniq23 {W D : ℕ} (hA : UniqA23 H W) (hB : UniqB23 H W)
+    (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D) {e : Qb κ ι → F2}
+    (he : (1 + 3 * D) * hammingNorm e < W) :
+    (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHZ H H) (genX H))
+        (hgpHZ H H *ᵥ e, 0) s ∧ SmallSetFlip.Terminal (hgpHZ H H) (genX H) s) ∧
+      ∀ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHZ H H) (genX H))
+        (hgpHZ H H *ᵥ e, 0) s → SmallSetFlip.Terminal (hgpHZ H H) (genX H) s →
+        e + s.2 ∈ LinearCode.ofGenerator (hgpHX H H) := by
+  have hdist : (CSSCode.hgp H H).XDistGE W :=
+    (CSSCode.zDistGE_hgp_iff H H W).1 (zDistGE_of_uniq hA.exists_uniq hB.exists_uniq)
+  simp only [CSSCode.hgp, CSSCode.xDistGE_ofCheck_iff] at hdist
+  exact SmallSetFlip.decodes (hypZ23 hA hB hcn hrn he) hdist
+
+/-- **Small-set-flip decoding of the hypergraph product for `Z`-errors**
+(Leverrier–Tillich–Zémor, Theorem 2, symmetric `Z`-error statement). Under the same expansion
+hypotheses `δ_A, δ_B < 1/6` as `decodes_of_expansion`, every `Z`-error `e` with
+`(1 + 3 D) |e| < W` is corrected by the small-set-flip decoder on `hgpHZ H H` with `X`-generator
+flips up to an `X`-stabilizer. -/
+theorem decodesZ_of_expansion {W D cA cB : ℕ} {δA δB : ℝ} (hdegA : ∀ a, #(cn H a) = cA)
+    (hdegB : ∀ b, #(rn H b) = cB) (hcA : 0 < cA) (hcB : 0 < cB) (hδA : δA < 1 / 6)
+    (hδB : δB < 1 / 6)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δA) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δB) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T))
+    (hDA : cA ≤ D) (hDB : cB ≤ D) {e : Qb κ ι → F2} (he : (1 + 3 * D) * hammingNorm e < W) :
+    (∃ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHZ H H) (genX H))
+        (hgpHZ H H *ᵥ e, 0) s ∧ SmallSetFlip.Terminal (hgpHZ H H) (genX H) s) ∧
+      ∀ s, Relation.ReflTransGen (SmallSetFlip.Step (hgpHZ H H) (genX H))
+        (hgpHZ H H *ᵥ e, 0) s → SmallSetFlip.Terminal (hgpHZ H H) (genX H) s →
+        e + s.2 ∈ LinearCode.ofGenerator (hgpHX H H) :=
+  decodesZ_of_uniq23 (uniqA23_of_expansion hdegA hcA hδA hexpA)
     (uniqB23_of_uniqA23_transpose (uniqA23_of_expansion (H := Hᵀ) hdegB hcB hδB hexpB))
     (fun j => (hdegA j).le.trans hDA) (fun i => (hdegB i).le.trans hDB) he
 

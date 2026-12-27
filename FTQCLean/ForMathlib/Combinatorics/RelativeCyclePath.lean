@@ -3,9 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.F2
+import Mathlib.Algebra.CharP.Two
 import Mathlib.Combinatorics.SimpleGraph.Paths
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # A relative cycle joins the two parts of its boundary
@@ -35,7 +36,7 @@ variable {V : Type*}
 
 open Classical in
 /-- The number of ends of the edge `e` in the set `S`, modulo two. -/
-noncomputable def Sym2.incidence (S : Set V) (e : Sym2 V) : F2 :=
+noncomputable def Sym2.incidence (S : Set V) (e : Sym2 V) : ZMod 2 :=
   Sym2.lift ⟨fun u v => (if u ∈ S then 1 else 0) + if v ∈ S then 1 else 0,
     fun _ _ => add_comm _ _⟩ e
 

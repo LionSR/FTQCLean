@@ -20,7 +20,7 @@ listed. Open gaps in the sources are in [open-gaps.md](open-gaps.md).
 | `ConstantOverhead.GoodLDPCFamily.multiBlock_faultTolerant_tv_le`, `ConstantOverheadCircuit.circuit_constant_overhead_threshold`, `ConstantOverheadCSS.CSSLDPCFamily.css_constant_overhead_threshold` | `FT/ConstantOverhead*.lean` | The protocol gives the ideal output whenever every block avoids the bad clusters. `hgp_constant_overhead_main` has no such assumption, for hypergraph product codes and circuits of CNOT gates and resets. |
 | `Steane7Threshold.toleratesRate`, `Steane7Threshold.threshold_gt` | `FT/Threshold/ThresholdValue.lean` | Each level reduces the rate by the bound for the largest rectangle, 269745 q²/(1 − 63 q)⁸. No tower with this constant is constructed. The best proved value for CSS circuits is 1/38923 (`AGP.statDist_le`). |
 | `Steane7Threshold.statDist_le_of_le_maxLength` | same | Each level reduces q to q²/p_T with p_T = 2.7 × 10⁻⁵. |
-| `Fowler.threshold_exact`, `Fowler.prob_logicalFail_surfaceMatchingGraph_boundary_le` | `FT/FowlerThreshold.lean` | The error rate 14p/5 of an edge, which is false for the printed circuit. `FowlerCircuit.eightStep_logicalFail_le` (`1/980`), `FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side` (`1/960`), `FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side` (`1/740`), and `FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_le` (`1.5 × 10⁻³`–`2.16 × 10⁻³`) derive the rates from the circuits. |
+| `Fowler.threshold_exact`, `Fowler.prob_logicalFail_surfaceMatchingGraph_boundary_le` | `FT/FowlerThreshold.lean` | The error rate 14p/5 of an edge, which is false for the printed circuit. `FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side` / `FowlerCircuit.eightStep_weightedBlossom_tvDist_memoryLaw_le` (`1/960`), `FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side` / `FowlerCircuit.sixStep_weightedBlossom_tvDist_memoryLaw_le` (`1/740`), `FowlerCircuit.tvDist_repeatedLaw_blossom_le` (`1.5 × 10⁻³`, unweighted Edmonds blossom), `FowlerCircuit.tvDist_repeatedLaw_weightedBlossom_le` (`1.66 × 10⁻³`), `FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_blossom_le` (`1.5 × 10⁻³`–`2.16 × 10⁻³`), and `FowlerCircuit.tvDist_repeatedLaw_misreportBlossom_le` (`1.1 × 10⁻³`) derive the rates from the circuits and run Edmonds' blossom algorithm directly. |
 | `WaitingAncillas.diamondNorm_sem_wait_sub_target_le` | `FT/Assumptions/WaitingAncillas.lean` | The circuit with fresh ancillas implements the target within ε in diamond norm. |
 | `StabCode.Frame.catRoundsQ_isFTMeas` | `FT/EncodedQuditCat.lean` | The prepared qudit cat states pass the filter. The verification circuit is built for qubits only. |
 | Theorems with `PauliFrame.TInjection.RealizesMagic` | `FT/ExRec/HilbertTInjection.lean` | The preparation of the encoded magic state is fault tolerant. Only the ideal preparation is shown to satisfy it. |
@@ -31,18 +31,18 @@ listed. Open gaps in the sources are in [open-gaps.md](open-gaps.md).
 
 ## Assumed in one file and proved in another
 
-| Assumption | Proved as |
+| Assumption | Proved as (and composed in) |
 | --- | --- |
 | Fault-tolerant simulation of a compiled word (`CompilingBudget.cliffordT_compiled_statDist_lt`, `CompilingRegisterBudget.cliffordT_register_compiled_statDist_lt`) | `CDist.compiled_distilled_level` for the tower with distilled magic states |
 | Purifications within ε, eq. (15.33) (`NonMarkovianModel.isLocallyBounded_purified`) | `StinespringContinuity.exists_isLocallyBounded_purified` |
-| Decoder for the errors of the cheaters (`VQSS.map_map_eq_map_of_consistent`) | `QCode.exists_decoder_doubled_binding` |
-| Decoder in the Toffoli gadget (`PolynomialSharing.toffoli_decoded_cheaters_of_decoder`) | `PolynomialSharing.toffoli_decoded_cheaters` |
-| Layout of Knill's recursive scheme (`KnillConcat.prob_decF_ne_le`) | `KnillConcat.Top.layout_soundD` |
-| Correct good rectangles (`HilbertMB.MemTower.QSpec.RectsOK`) | `HilbertMB.MemTower.QSpec.rectsOK` |
+| Decoder for the errors of the cheaters (`VQSS.map_map_eq_map_of_consistent`) | `QCode.exists_decoder_doubled_binding` (composed in `FieldStabCode.exists_vqss_binding`) |
+| Decoder in the Toffoli gadget (`PolynomialSharing.toffoli_decoded_cheaters_of_decoder`) | `PolynomialSharing.toffoli_decoded_cheaters` (composed directly in the same file) |
+| Layout of Knill's recursive scheme (`KnillConcat.prob_decF_ne_le`) | `KnillConcat.Top.layout_soundD` (composed in `KnillConcat.Top.knill_scheme_threshold_counted`) |
+| Correct good rectangles (`HilbertMB.MemTower.QSpec.RectsOK`) | `HilbertMB.MemTower.QSpec.rectsOK` (composed in `HilbertMB.MemTower.QSpec.toleratesRate_towerSpec`) |
 | Decoding of the coherent state (`QCoh.DecodesIdeal`) | used through `QCoh.exists_level_polylog_statDist_clifford` |
 | Level step for power-law noise (`PowerLawThreshold.akp_tower`) | `QCoh.exists_level_wrongProbQ_akp`, for the Steane tower and Clifford circuits |
 | Cluster witnesses of the rough merge and of the split (`SurfaceComputation.Witnessed.ofCluster`) | `SurfaceComputation.witnessed_mergeXX`, `SurfaceComputation.witnessed_split` |
-| Encoded distillation (`PauliFrame.DistillGadget.IsEncodedDistill`) | `protocol134Stages_isPPP_isPCP` and `twirlEC_htwirl` |
-| Bell weights after the test (`BB84.average_trace_sub_fidelity_le_average`) | `BB84.bellWeight_keyState` |
+| Encoded distillation (`PauliFrame.DistillGadget.IsEncodedDistill`) | `PauliFrame.protocol134Stages_isPPP_isPCP` and `twirlEC_htwirl` (general stabilizer Protocol 13.4 in `Distill134.Stab.Branch.isFTPrep`) |
+| Bell weights after the test (`BB84.average_trace_sub_fidelity_le_average`) | `BB84.bellWeight_keyState` (composed in `BB84.average_trace_sub_fidelity_keyState_le` and `BB84.bb84_security_of_state`) |
 
-Not every pair is composed into one theorem. The table says where the missing fact is proved.
+Where an end-to-end theorem already composes the pair without the hypothesis, it is named in parentheses; the remaining pairs are proved in separate modules.

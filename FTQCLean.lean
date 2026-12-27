@@ -728,10 +728,12 @@ import FTQCLean.FT.Counting.ToricPlaneThreshold
 import FTQCLean.FT.Counting.ToricSpacetimeAnisotropic
 import FTQCLean.FT.Counting.ToricSpacetimePathThreshold
 import FTQCLean.FT.Counting.ToricSpacetimePolygon
+import FTQCLean.FT.Counting.MatchingGraphBlossom
 import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.Counting.ActiveFaults
 import FTQCLean.FT.Counting.MatchingWeights
 import FTQCLean.FT.EastinKnill
+import FTQCLean.FT.FowlerCircuit.BlossomDecoder
 import FTQCLean.FT.FowlerCircuit.Circuit
 import FTQCLean.FT.FowlerCircuit.ErrorProjection
 import FTQCLean.FT.FowlerCircuit.LinkRates

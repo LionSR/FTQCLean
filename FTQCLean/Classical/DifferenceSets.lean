@@ -108,7 +108,7 @@ theorem IsDifferenceSet.translate_injective {lam : ℕ} {D : Finset G}
     have : a + g ∈ translate D h := hgh ▸ mem_translate.2 (by simpa using ha)
     rw [mem_translate] at this
     convert this using 1
-    abel
+    abel_nf
   have := card_le_card hsub
   rw [card_image_of_injective _ fun a b hab => (Prod.mk.inj hab).2, hD _ hc] at this
   omega
