@@ -51,7 +51,7 @@ example {m : ℕ} [DecidableEq (CircuitSlot m 2 2)] (f : CircuitSlot.Marks m 2 2
     statDist (feedback.physical f.layout w ψ) (feedback.ideal ψ) = 0 := by
   have h := CircuitSlot.output_bound (d := m + 1) (by omega) le_rfl threshold_pos
     feedback f noise enc unit
-  exact le_antisymm (by simpa [uniformBound, clusterBound, effectiveRate] using h.2.2)
+  exact le_antisymm (by simpa [uniformBound, ComposableFT.clusterBound, effectiveRate] using h.2.2)
     (statDist_nonneg ..)
 
 -- Completeness holds even for uncorrectable paths and inputs outside the code.

@@ -33,8 +33,8 @@ open scoped Classical in
 example {m T : ℕ} {w : Finset (Place m T) → ℝ}
     (hw : IsLocalStochastic w (fun _ => 0)) : failureMass w = 0 := by
   have h := failureMass_le le_rfl threshold_pos hw
-  have hn : Time.distance m T ≠ 0 := by simp [Time.distance]
-  exact le_antisymm (by simpa [clusterBound, effectiveRate, zero_pow hn] using h)
+  have hn : (Time.distance m T + 1) / 2 ≠ 0 := by simp [Time.distance]
+  exact le_antisymm (by simpa [ComposableFT.clusterBound, effectiveRate, zero_pow hn] using h)
     (sum_nonneg fun Φ _ => hw.nonneg Φ)
 
 -- Choose the distance before choosing the adversarial physical law.

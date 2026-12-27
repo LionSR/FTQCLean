@@ -1,6 +1,6 @@
 # FTQCLean：架构
 
-本文件说明库现在的样子和仍然有效的设计决定。定义见 [definitions.md](definitions.md)，已证明的目标和计划见 [roadmap.md](roadmap.md)，来源与约定见 [references.md](references.md)，带着假设的定理见 [assumptions.md](assumptions.md)，未解决的论文缺口见 [open-gaps.md](open-gaps.md)。
+本文件说明库现在的样子和仍然有效的设计决定。定义见 [definitions.md](definitions.md)，已证明的目标和计划见 [roadmap.md](roadmap.md)，来源与约定见 [references.md](references.md)，强于文献的新结果与反例见 [strengthenings.md](strengthenings.md) 与 [new-results/README.md](new-results/README.md)，带着假设的定理见 [assumptions.md](assumptions.md)，未解决的论文缺口见 [open-gaps.md](open-gaps.md)。
 
 最初的架构文件写于代码之前（2026 年），计划了评估器 `fteval`、信任账本、机器卡、`spec.lock`、蓝图、`verification/` 目录、`FTQCLeanCert` 库、命名空间 `FTQC` 和自动检查的导入层。这些都没有建。旧文本在 git 历史里（提交 7b992d77 及以前）。
 
@@ -14,7 +14,7 @@ FTQCLean 是 QICLean（有限维量子信道）、TNLean（张量网络）之后
 
 ## 2. 目录
 
-各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月）：FT 1194，ForMathlib 834，Classical 177，Stabilizer 137，Codes 135，Quantum 62，Crypto 29，Circuit 27，Clifford 26，Binary 22，Pauli 18，Semantics 4，Symplectic 3，Machine 2，Cert 1。
+各目录的内容见 [README](../README.md) 的表。模块数（2026 年 12 月，共 5,809 个子模块文件，`FTQCLean.lean` 可达 5,807 个模块，另有 3 个 `Stabilizer/DHLV` 文件在 `tools/check_modules.py` 的例外列表里）：FT 4479，Codes 296，Stabilizer 294，Classical 200，Quantum 162，ForMathlib 144，Clifford 74，Binary 53，Circuit 32，Crypto 31，Pauli 25，Semantics 7，Symplectic 5，Cert 5，Machine 2。
 
 - 目录按主题分，不是导入层：`Stabilizer`、`Quantum`、`Codes`、`FT` 之间互相导入。`FT/AharonovBenOr` 有自己的[说明](../FTQCLean/FT/AharonovBenOr/README.md)。
 - `Binary`、`Symplectic`、`Pauli`、`Clifford`、`Classical`、`Stabilizer`、`Machine`、`Cert` 的文件不直接导入 QICLean。直接导入它的是 `Quantum`、`Semantics`、`Circuit`、`Codes`、`Crypto`、`FT`。

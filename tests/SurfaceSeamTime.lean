@@ -73,4 +73,4 @@ example (t : Fin 2 → F2) :
       Split.parityProj 2 0 *ᵥ (finished h o t *ᵥ basis 2 0 0) = 0 := by
   obtain ⟨_,_,branches⟩ := final_obstruction (0 : Row 2) 2
   obtain ⟨_,bad,_,orth⟩ := branches t
-  exact ⟨by rw [decode_tape _ _ (by decide)]; simp [bit],bad,orth⟩
+  exact ⟨by rw [decode_tape _ _ (by decide)]; simp [Time.bit],bad,orth⟩

@@ -125,7 +125,7 @@ example :
   have noise : IsLocalStochastic (faultWeight fun _ : Loc => 0) (fun _ => 0) :=
     isLocalStochastic_faultWeight (fun _ => le_rfl) (fun _ => zero_le_one)
   have b := (physical le_rfl (cutoff_pos zero_le_one) noise norm).2
-  exact le_antisymm (by simpa [cost, uniformBound, clusterBound, effectiveRate, injWeight] using b)
+  exact le_antisymm (by simpa [cost, uniformBound, ComposableFT.clusterBound, effectiveRate, injWeight] using b)
     (statDist_nonneg ..)
 
 end SurfaceCliffordTTest

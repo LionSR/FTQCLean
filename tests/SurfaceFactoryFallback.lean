@@ -145,7 +145,7 @@ example : ∃ D : Bank 1 8, Clear D ∧
     have h : ({∅} : BadFamily (Layout.Instruction 1)) ⊆ F := by simpa [hf₀] using hf
     have h' := (BadFamily.enumerator_le_of_subset h (p := fun _ => 0) (fun _ => le_rfl)).trans
       bound
-    norm_num [uniformBound, clusterBound, effectiveRate] at h'
+    norm_num [uniformBound, ComposableFT.clusterBound, effectiveRate] at h'
   exact ⟨D, ok, contrast ok⟩
 
 end SurfaceFactoryFallbackTest
