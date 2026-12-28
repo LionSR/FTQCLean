@@ -69,7 +69,8 @@ certificate modules (\lean{FTQCLean/Cert/PackedCircuit.lean},
 \texttt{claude/clever-franklin-7dxeyh}, not on the current tree. We did not use them, and the
 $d=3,5$ certificates are \textbf{open}.\\
 R3 & Without leakage reduction & \textbf{Refuted} (no threshold) for persistent leakage and
-polynomially many rounds (Proposition~\ref{prop:persistent}, paper proof). With a bounded
+polynomially many rounds (Proposition~\ref{prop:persistent}, Lean:
+\lean{LeakagePersistent.lean}). With a bounded
 lifetime the threshold \textbf{survives} with polynomial degradation $\Delta_\ell=O(\ell^2)$
 (Theorem~\ref{thm:leak}).\\
 R4 & Skip-gate leakage (2611.28219) & \textbf{Conditional}. Skipped gates are Clifford, not Pauli,
@@ -77,10 +78,14 @@ faults (Remark~\ref{rem:skip}). With Pauli twirling of the leakage process the m
 by Theorem~\ref{thm:leak}. Without twirling it is \textbf{open}.\\
 R5 & Aliferis--Terhal ``most stretching is benign'', exact count on Steane exRecs &
 \textbf{Open}. Not attempted beyond identifying what is needed (Section~\ref{sec:r5}).\\
-R6 & DKLP anisotropy: threshold region in $(p,q)$ & \textbf{Proved} on paper with
-computer-assisted exact counts (Theorem~\ref{thm:aniso}, Table~\ref{tab:region}). The closed-form
-tail bound $p_{\rm th}(q)\ge(1/2-q)^4/64$ is proved without computer assistance. Not formalized in
-Lean.\\
+R6 & DKLP anisotropy: threshold region in $(p,q)$ & \textbf{Proved}. The closed-form threshold
+region $3a+b+5ab<1$ (equivalent to Theorem~\ref{thm:aniso}(b),
+\lean{Toric.Spacetime.anisotropic\_closed\_form\_iff} and \lean{exists\_anisotropic\_threshold})
+and the tail bound $p_{\rm th}(q)\ge(1/2-q)^4/64$ (Corollary~\ref{cor:tail},
+\lean{exists\_anisotropic\_threshold\_of\_tail}) are formalized in Lean
+(\lean{ToricSpacetimeAnisotropic.lean}). The sharper SAW regions (Theorem~\ref{thm:aniso}(a),(c),
+Table~\ref{tab:region}) are proved on paper with computer-assisted exact counts and are not
+formalized in Lean.\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -333,7 +338,9 @@ By (F3), $L\le|\mathrm{occ}(F)|\le|\bigcup_M\fp|\le7\ell|M|$.
 
 \section{Persistent leakage (R3)}
 
-\begin{proposition}\label{prop:persistent}
+\begin{proposition}[Persistent leakage; \lean{Leakage.persistent\_leakage\_lower\_bound},
+\lean{Leakage.persistent\_lower\_bound\_ge\_of\_log},
+\lean{Leakage.persistent\_lower\_bound\_tendsto\_half}]\label{prop:persistent}
 Consider the model of Definition~\ref{def:leak} with unbounded lifetime: the footprint of $(w,t)$
 contains every location acting on $w$ in rounds $\ge t$. Let the leakage events be independent
 with rate $p_L>0$, with no ordinary faults. Then for every decoder (any map from records to
@@ -451,7 +458,8 @@ has $4$. Hence $B_k\le4x(1+u)\gamma^{k-1}$; sum over $k\ge L-1$.
 (c) $Z$ is submultiplicative, $Z_{n+m}\le Z_nZ_m$. The path has at least $L-1$ steps.
 \end{proof}
 
-\begin{corollary}[Tail $q\to1/2$]\label{cor:tail}
+\begin{corollary}[Tail $q\to1/2$; \lean{Toric.Spacetime.anisotropic\_tail\_condition},
+\lean{Toric.Spacetime.exists\_anisotropic\_threshold\_of\_tail}]\label{cor:tail}
 For every $q<1/2$ and every $p<(1/2-q)^4/64$, the decoding failure probability tends to $0$
 (for $T$ polynomial in $L$). Thus $p_{\rm th}(q)\ge(1/2-q)^4/64$.
 \end{corollary}
@@ -555,21 +563,37 @@ library's detector overlap graph.
 $\ge\lceil d/2\rceil$. The rotated-code certificates at $d=3,5$ (R2) were not attempted, because the
 needed modules are not on the current tree.
 \item R5 (exact count of benign stretching) and R4 without twirling are open.
-\item R6 is not formalized in Lean. Its numerical part rests on exact enumeration code that was not
-kernel-checked. The closed form (b) and Corollary~\ref{cor:tail} need no computation.
+\item The computer-assisted parts of R6 (Theorem~\ref{thm:aniso}(a),(c) and Table~\ref{tab:region})
+are not formalized in Lean and rest on exact enumeration code that was not kernel-checked. The
+closed-form region (Theorem~\ref{thm:aniso}(b), equivalent to $3a+b+5ab<1$) and
+Corollary~\ref{cor:tail} need no computation and are formalized in
+\lean{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean}.
 \item Upper bounds on thresholds (the $(1/2-q)^2$ scaling, the $1/\ell$ scaling with lifetime) are
 heuristic only.
 \end{itemize}
 
 \section*{Lean declarations}
-All are in \lean{FTQCLean/FT/Counting/LeakageThreshold.lean}, namespace \lean{Toric.Extraction}:
+\begin{itemize}
+\item \lean{FTQCLean/FT/Counting/LeakageThreshold.lean} (namespace \lean{Toric.Extraction}):
 \lean{Mechanism.exists\_mechanism\_witness}, \lean{Mechanism.graph\_degree\_le},
 \lean{Mechanism.exists\_minimum}, \lean{Mechanism.estimate\_spec}, \lean{Mechanism.failureMass\_le},
 \lean{Mechanism.le\_mul\_card\_of\_logical}, \lean{Mechanism.supportLaw\_isLocalStochastic},
 \lean{Leakage.card\_footprint\_le}, \lean{Leakage.card\_footprint\_mem\_le},
 \lean{Leakage.graph\_degree\_le}, \lean{Leakage.failureMass\_le},
 \lean{Leakage.le\_mul\_card\_of\_logical}, \lean{Leakage.unaware\_failureMass\_le},
-\lean{Leakage.failureMass\_tendsto\_zero}. They depend only on \texttt{propext},
-\texttt{Classical.choice} and \texttt{Quot.sound}.
+\lean{Leakage.failureMass\_tendsto\_zero}.
+\item \lean{FTQCLean/FT/Counting/LeakagePersistent.lean} (namespace \lean{Toric.Extraction.Leakage}):
+\lean{footprintPersistent}, \lean{records\_loopAssignment},
+\lean{circuitLogicalFailure\_loopAssignment},
+\lean{circuitLogicalFailure\_or\_of\_circuitLogicalFailure},
+\lean{explains\_loopAssignment\_of\_allLoopLeaked}, \lean{prob\_allLoopLeaked\_ge},
+\lean{persistent\_leakage\_lower\_bound}, \lean{persistent\_lower\_bound\_ge\_of\_log},
+\lean{persistent\_lower\_bound\_tendsto\_half}.
+\item \lean{FTQCLean/FT/Counting/ToricSpacetimeAnisotropic.lean} (namespace \lean{Toric.Spacetime}):
+\lean{exists\_anisotropic\_threshold}, \lean{anisotropic\_closed\_form\_iff},
+\lean{anisotropic\_tail\_condition}, \lean{exists\_anisotropic\_threshold\_of\_tail}.
+\end{itemize}
+All declarations above depend only on \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}.
 
 \end{document}

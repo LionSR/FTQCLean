@@ -429,4 +429,71 @@ theorem exists_anisotropic_threshold {p q : ℝ}
   simp only [a, b]
   ring
 
+/-- Equivalence between the step-matrix threshold condition `3a + b + 5ab < 1` and the
+closed-form block inequality `a (3 + 4 u) < 1` with `u = 2 b / (1 - b)`
+(`docs/new-results/leakage-surface.tex`, Theorem `thm:aniso`(b)). -/
+theorem anisotropic_closed_form_iff {a b : ℝ} (hb1 : b < 1) :
+    3 * a + b + 5 * a * b < 1 ↔ a * (3 + 4 * (2 * b / (1 - b))) < 1 := by
+  have h1b : 0 < 1 - b := sub_pos.mpr hb1
+  have hEq : a * (3 + 4 * (2 * b / (1 - b))) = (3 * a + 5 * a * b) / (1 - b) := by
+    field_simp
+    ring
+  rw [hEq, div_lt_one h1b]
+  constructor <;> intro h <;> linarith
+
+/-- **Tail condition (`q → 1 / 2`)** (`docs/new-results/leakage-surface.tex`,
+Corollary `cor:tail`): whenever `0 ≤ q < 1 / 2` and `0 ≤ p < (1 / 2 - q) ^ 4 / 64`, the
+anisotropic step-matrix condition `3a + b + 5ab < 1` holds with `a = 2 √(p (1 - p))`,
+`b = 2 √(q (1 - q))`. -/
+theorem anisotropic_tail_condition {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq : q < 1 / 2)
+    (hp : p < (1 / 2 - q) ^ 4 / 64) :
+    3 * (2 * Real.sqrt (p * (1 - p))) + 2 * Real.sqrt (q * (1 - q)) +
+      5 * (2 * Real.sqrt (p * (1 - p))) * (2 * Real.sqrt (q * (1 - q))) < 1 := by
+  set ε := 1 / 2 - q with hεdef
+  have hε0 : 0 < ε := by linarith
+  have hεle : ε ≤ 1 / 2 := by linarith
+  set a := 2 * Real.sqrt (p * (1 - p))
+  set b := 2 * Real.sqrt (q * (1 - q))
+  have hb_le : b ≤ 1 - 2 * ε ^ 2 := by
+    have h12 : 0 ≤ 1 - 2 * ε ^ 2 := by nlinarith
+    have hq_id : 4 * (q * (1 - q)) = 1 - 4 * ε ^ 2 := by rw [hεdef]; ring
+    have hsq : b ^ 2 ≤ (1 - 2 * ε ^ 2) ^ 2 := by
+      have hq1 : 0 ≤ q * (1 - q) := by nlinarith
+      calc b ^ 2 = 4 * Real.sqrt (q * (1 - q)) ^ 2 := by ring
+        _ = 4 * (q * (1 - q)) := by rw [Real.sq_sqrt hq1]
+        _ = 1 - 4 * ε ^ 2 := hq_id
+        _ ≤ (1 - 2 * ε ^ 2) ^ 2 := by nlinarith [sq_nonneg (ε ^ 2)]
+    nlinarith [sq_nonneg (b - (1 - 2 * ε ^ 2)), sq_nonneg b]
+  have hb1 : b ≤ 1 := by nlinarith [sq_nonneg ε]
+  have ha_lt : a < ε ^ 2 / 4 := by
+    have hp1 : p * (1 - p) ≤ p := by nlinarith
+    have hsqrt : Real.sqrt (p * (1 - p)) < ε ^ 2 / 8 := by
+      have h1 : Real.sqrt (p * (1 - p)) ≤ Real.sqrt p := Real.sqrt_le_sqrt hp1
+      have h2 : Real.sqrt p < Real.sqrt ((ε ^ 2 / 8) ^ 2) :=
+        Real.sqrt_lt_sqrt hp0 (by linarith [show (ε ^ 2 / 8) ^ 2 = ε ^ 4 / 64 by ring])
+      rw [Real.sqrt_sq (by positivity)] at h2
+      exact lt_of_le_of_lt h1 h2
+    linarith
+  have ha0 : 0 ≤ a := by positivity
+  have h35 : 3 + 5 * b ≤ 8 := by linarith
+  have hprod : a * (3 + 5 * b) < 2 * ε ^ 2 := by
+    calc a * (3 + 5 * b) ≤ a * 8 := mul_le_mul_of_nonneg_left h35 ha0
+      _ < (ε ^ 2 / 4) * 8 := by linarith
+      _ = 2 * ε ^ 2 := by ring
+  linarith
+
+/-- **Anisotropic tail threshold (`q → 1 / 2`)** (`docs/new-results/leakage-surface.tex`,
+Corollary `cor:tail`): for every readout error rate `0 ≤ q < 1 / 2` and every data error rate
+`0 ≤ p < (1 / 2 - q) ^ 4 / 64`, minimum-weight decoding of `T` noisy rounds of the `L × L` toric
+code achieves geometric failure decay `K * T * L ^ 2 * ρ ^ (L - 1)` with `ρ < 1` (hence tending
+to `0` as `L → ∞` for any polynomial `T(L)`). -/
+theorem exists_anisotropic_threshold_of_tail {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
+    (hq : q < 1 / 2) (hp : p < (1 / 2 - q) ^ 4 / 64) :
+    ∃ ρ K : ℝ, ρ < 1 ∧ ∀ (L T : ℕ) (w : Finset (Location L T) → ℝ),
+      IsLocalStochastic w (Sum.elim (fun _ => p) (fun _ => q)) → 2 ≤ L →
+      ∀ (cut : Site L) (h v : ℕ) (r : ℝ), 1 ≤ r → p * r ^ (2 * h) = 1 - p →
+        q * r ^ (2 * v) = 1 - q →
+        ∑ F with logicalFailure cut h v F, w F ≤ K * T * L ^ 2 * ρ ^ (L - 1) :=
+  exists_anisotropic_threshold (anisotropic_tail_condition hp0 hq0 hq hp)
+
 end Toric.Spacetime

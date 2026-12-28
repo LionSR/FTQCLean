@@ -716,6 +716,7 @@ import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.LeakageThresholdDefs
 import FTQCLean.FT.Counting.LeakageThreshold
+import FTQCLean.FT.Counting.LeakagePersistent
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricReadoutMatching
