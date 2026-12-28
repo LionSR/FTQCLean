@@ -110,11 +110,13 @@ tasks:
     title: Distance of the [[1152, 580]] code
     kind: open problem
     paper: arxiv/2604.16209
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/PermLift.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/ApmZhaoExact.lean
     summary: >-
-      The paper gives only an upper bound of 12. The library builds a code with the geometry of the paper's code and proves
-      that it has at least 580 logical qubits and distance at least 4.
-      Done when: Lean checks a better lower bound, or a logical operator of weight below 12 is found.
+      Done. The affine maps in Table A1 for P = 96 give exactly [[1152, 580, 12]].
+      ApmZhaoTableA1.distance_eq_twelve and numLogical_eq certify both parameters.
+      Each check matrix has rank 286 and kernel distance 12. The code corrects every set of five
+      arbitrary errors or eleven flagged erasures (docs/new-results/zhao-1152.md).
+      The different affine maps of ApmZhao1152 give distance six.
     why: More than half of the qubits are logical, and the code was designed for atom arrays.
   - id: ftqc-composable-aft
     title: Composable proof of transversal algorithmic fault tolerance

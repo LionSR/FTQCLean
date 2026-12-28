@@ -3389,6 +3389,12 @@ import FTQCLean.Stabilizer.FiveRegisterPure
 import FTQCLean.Stabilizer.ApmWeightFour
 import FTQCLean.Stabilizer.ApmZhao1152Distance
 import FTQCLean.Stabilizer.ApmZhaoTableA1
+import FTQCLean.Stabilizer.ApmZhaoScan
+import FTQCLean.Stabilizer.ApmZhaoSearchSound
+import FTQCLean.Stabilizer.ApmZhaoSymmetry
+import FTQCLean.Stabilizer.ApmZhaoCert
+import FTQCLean.Stabilizer.ApmZhaoRank
+import FTQCLean.Stabilizer.ApmZhaoExact
 import FTQCLean.Stabilizer.BravyiBaconShor
 import FTQCLean.Stabilizer.ChamonCount
 import FTQCLean.Stabilizer.ChamonTransfer
@@ -3939,6 +3945,8 @@ import FTQCLean.FT.FaceStateConversion
 import FTQCLean.FT.CatOneAncillaCheck
 import FTQCLean.Binary.ClusterRadius
 import FTQCLean.Cert.BitCheck
+import FTQCLean.Cert.ParitySearch
+import FTQCLean.Cert.ParitySearchSound
 import FTQCLean.Circuit.GateSupport
 import FTQCLean.Classical.CharacterSum
 import FTQCLean.Classical.Visibility
