@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Complex.ExponentialBounds
-import QICLean.Analysis.Real.ExcitationSubsetCounts
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # The first-moment sum for lossless expansion of random lifts
@@ -78,8 +78,19 @@ theorem firstMomentTerm_le {p q d b s : ℕ} (hd : 2 ≤ d) (hdq : d < q) (hs : 
     push_cast
     have : ((q - d : ℕ) : ℝ) * s * b ≤ q * s * b := by gcongr
     linarith
-  have h1 : ((p * b).choose s : ℝ) ≤ (Real.exp 1 * ((p * b : ℕ) : ℝ) / s) ^ s :=
-    Nat.choose_le_exp_mul_div_pow _ _ hs
+  have h1 : ((p * b).choose s : ℝ) ≤ (Real.exp 1 * ((p * b : ℕ) : ℝ) / s) ^ s := by
+    calc ((p * b).choose s : ℝ)
+        ≤ ((p * b : ℕ) : ℝ) ^ s / s.factorial := by
+          exact_mod_cast Nat.choose_le_pow_div (α := ℝ) s (p * b)
+      _ = (((p * b : ℕ) : ℝ) / s) ^ s * ((s : ℝ) ^ s / s.factorial) := by
+          rw [div_pow]; field_simp
+      _ ≤ (((p * b : ℕ) : ℝ) / s) ^ s * Real.exp s :=
+          mul_le_mul_of_nonneg_left (Real.pow_div_factorial_le_exp _ (Nat.cast_nonneg _) s)
+            (by positivity)
+      _ = (Real.exp 1 * ((p * b : ℕ) : ℝ) / s) ^ s := by
+          rw [show Real.exp (s : ℝ) = Real.exp 1 ^ s by rw [← Real.exp_natCast_mul, mul_one],
+            ← mul_pow]
+          congr 1; ring
   have h2 : ((q * b).choose k : ℝ) * r ^ k ≤ Real.exp k := by
     have hc := Nat.choose_le_pow_div (α := ℝ) k (q * b)
     have hqb : (0 : ℝ) < ((q * b : ℕ) : ℝ) := by push_cast; positivity

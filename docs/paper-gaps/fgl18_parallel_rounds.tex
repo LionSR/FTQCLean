@@ -87,6 +87,15 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   \leanid{HGPSSF.FGL.exists_parallel_fgl_of_expansion},
   \leanid{HGPSSF.FGL.prob_fails_parallel_le},
   \leanid{HGPSSF.FGL.exists_parallel_percolation_of_expansion}).
+  \item In \texttt{FTQCLean/FT/SingleShotParallelFGLResidual.lean}, subset-level
+  local-stochastic residual witnesses (Lemma~\texttt{np small witness} and
+  Theorem~\texttt{np correction}) are proved for arbitrary nonempty subsets
+  $T$ after $O(\log |\sigma_0|)$ parallel sweeps at the exact $\delta < 1/16$
+  and $0 < \beta < 1 - 16\delta$, in both joint and conditional-on-no-percolation
+  form (\leanid{HGPSSF.FGL.witnessed_parallel_of_noFracCluster},
+  \leanid{HGPSSF.FGL.theorem30_parallel_residual_of_expansion},
+  \leanid{HGPSSF.FGL.theorem30_parallel_residual_of_expansion_cond},
+  \leanid{HGPSSF.FGL.exists_parallel_residual_of_expansion_cond}).
 \end{enumerate}
 
 \section{Scope restriction}
@@ -108,21 +117,24 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   give unconditionally by keeping in each generator the decomposition flip of
   largest syndrome, preserving at least $1/w$ of the mass ($w = c_A + c_B$
   bounding generator weight), so $m = c_1/(\chi w)$ in place of $c_1/\chi$.
-  \item \emph{Subset witnesses for Theorem~\texttt{np correction}.}
-  \texttt{SingleShotParallelFGLPercolation.lean} proves the percolation failure
-  bound for the whole residual of an $O(\log |\sigma_0|)$-sweep parallel run at
-  exact $\delta < 1/16$ and $0 < \beta < 1 - 16\delta$, not the
-  local-stochastic residual witnesses of Lemma~\texttt{np small witness} for
-  arbitrary subsets $T$ of a non-terminal parallel run.
+  \item \emph{Combined fault rate vs.\ syndrome-error rate $p_D$ alone.}
+  \texttt{SingleShotParallelFGLResidual.lean} proves local-stochastic residual
+  witness bounds for arbitrary subsets $T$ of a non-terminal
+  $O(\log |\sigma_0|)$-sweep parallel run at exact $\delta < 1/16$ and
+  $0 < \beta < 1 - 16\delta$. Because the local witness
+  $W_C = C \cup \mathrm{qfs}(R_C)$ uses all faults in $C \cap \Phi$ (both
+  qubit and syndrome faults), the resulting residual local-stochastic rate
+  depends on the combined fault rate $p$ on $Q \oplus \kappa$, rather than on
+  the syndrome-error rate $p_D$ alone as in Theorem~\texttt{np correction}.
 \end{enumerate}
 A minor point: eq.~(\texttt{eq1}) (lines 1073--1077) concludes
 $(c-1)|D| > c_2 |D \cap \sigma_X(E_i)|$, which fails when $D = \varnothing$; the
 formal proof needs no strict inequality there.
 
 \section{Elimination}
-Derive local-stochastic witnesses for arbitrary subsets of the residual of a
-non-terminal $O(\log |\sigma_0|)$-sweep parallel run (Lemma~\texttt{np small
-witness}) from \leanid{HGPSSF.FGL.FGLMaxRun.restrict_parClusterGraph}.
+Refine the witness count of \texttt{SingleShotParallelFGLResidual.lean} so that
+only syndrome errors $D$ (not initial qubit errors $E$) enter the subset
+witness rate, giving a residual rate controlled solely by $p_D$.
 
 \begin{thebibliography}{1}
 \bibitem{FGL}

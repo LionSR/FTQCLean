@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Let $\mathcal G = (V, \mathcal E)$ be a graph of degree at most $d$. A set $X$
@@ -40,50 +40,55 @@ $\Pr[\mathrm{MaxConn}_\alpha(E) \ge t] \le C |V| (p/p_{\mathrm{th}})^{\alpha t}$
 for $p < p_{\mathrm{th}}$ and $t \ge 1$.
 
 \section{The statement formalized}
-The proof of~\cite{FGL17} bounds the number of connected sets of $s$ vertices by
-$|V| K(d)^s$ (Corollary~28, through the Raney numbers counting rooted trees with
-$d - 1$ children per vertex). The formal development counts connected sets
-through one vertex by depth-first search with $d$ children per vertex, which
-gives $|V| (e d)^{s - 1}$. With $e d$ in place of $K(d)$ the threshold becomes
-\[
-  p_\alpha = \Bigl(\frac{2^{-h(\alpha)}}{e d}\Bigr)^{1/\alpha} < p_{\mathrm{ls}},
-\]
-since $(1 + 1/(d-2))^{d-2} < e$. The inner sum is bounded by the Chernoff
-inequality $\sum_{m \ge \alpha s} \binom{s}{m} p^m \le x^{-\alpha s}(1 + p x)^s$
-at $x = \alpha/((1 - \alpha) p)$, which equals $(2^{h(\alpha)} p^\alpha)^s$ and
-removes the factor $1 - 2^{h(\alpha)/\alpha} p$ of~(\ref{eq:probls}). The
-theorem proved is: for $d \ge 1$, $\alpha \in (0,1]$, $t \ge 1$ and
-$0 \le p < p_\alpha$,
-\[
-  \Pr[\mathrm{MaxConn}_\alpha(E) \ge t]
-  \le \frac{|V|}{e d \,(1 - (p/p_\alpha)^\alpha)}
-  \Bigl(\frac{p}{p_\alpha}\Bigr)^{\alpha t}.
-\]
-The declarations are \leanid{SimpleGraph.maxConnAlpha},
-\leanid{SimpleGraph.le_maxConnAlpha_iff}, \leanid{sum_powerset_alphaSubset_le},
-\leanid{SimpleGraph.prob_maxConnAlpha_ge_le},
-\leanid{SimpleGraph.prob_maxConnAlpha_ge_le_threshold} and
-\leanid{SimpleGraph.exists_alphaPercolation_threshold}, in
-\texttt{FTQCLean/FT/Counting/AlphaPercolation.lean}.
-
-\section{Scope restriction: the threshold constant}
-The bound has the form of~(\ref{eq:probls}) with $p_\alpha$ in place of
-$p_{\mathrm{ls}}$, and holds only for $p < p_\alpha$; for $p_\alpha \le p < p_{\mathrm{ls}}$ the
-source's statement is not formalized. The existential form, Lemma~20
-of~\cite{FGL18}, names no threshold and is formalized without restriction
-(\leanid{SimpleGraph.exists_alphaPercolation_threshold}). The independent-noise
-bound (\texttt{eq:probiid}) is not formalized. The Lean module carries the
-marker \textbf{Scope restriction (threshold constant)} citing this note.
-
-\section{Elimination}
-The source's constant needs the count $|\mathcal C_s(v)| \le
-\frac{d}{s(d-2)+2}\binom{s(d-1)}{s-1}$ of connected sets through a vertex
-(\cite{FGL17}, Lemma~27), from the injection of connected sets into rooted trees
-whose non-root vertices have at most $d - 1$ children. The library's encoding
-(\texttt{FTQCLean/ForMathlib/Combinatorics/ConnectedSetCount.lean}) allows $d$
-children at every vertex; refining it to $d - 1$ below the root and bounding
-$\binom{s(d-1)}{s} \le 2^{s(d-1)h(1/(d-1))} = K(d)^s$ would give
-(\ref{eq:pls}) exactly.
+Both parts of Theorem~12 of~\cite{FGL17} are now formalized at the exact
+threshold constants of the paper for every graph of maximum degree at most
+$d \ge 3$ (while retaining the $(e\Delta)$ bound for all $\Delta \ge 1$).
+\begin{enumerate}
+  \item \emph{Tight connected-set count (Lemma~27 and Corollary~28).} In
+  \texttt{FTQCLean/ForMathlib/Combinatorics/ConnectedSetCount.lean}, a
+  parent-aware depth-first encoding allowing at most $d - 1$ children below
+  the root together with Raney/Vandermonde counting proves
+  $(s(d - 2) + 2)|\mathcal C_s(v)| \le d\binom{s(d - 1)}{s - 1}$ for $d \ge 2$,
+  $s \ge 1$ (\leanid{SimpleGraph.card_connectedFinset_mem_mul_le_choose}) and
+  $|\mathcal C_s| \le \frac{|V|}{d - 2} K(d)^s \le |V| K(d)^s$ for $d \ge 3$
+  (\leanid{SimpleGraph.fglK},
+  \leanid{SimpleGraph.card_connectedFinset_le_fglK_div},
+  \leanid{SimpleGraph.card_connectedFinset_le_fglK}).
+  \item \emph{Local-stochastic bound, eqs.~(\ref{eq:pls})--(\ref{eq:probls}).}
+  In \texttt{FTQCLean/FT/Counting/AlphaPercolation.lean}, combining
+  \leanid{SimpleGraph.card_connectedFinset_le_fglK_div} with the Chernoff bound
+  \leanid{sum_powerset_alphaSubset_le} proves for $d \ge 3$, $\alpha \in (0, 1]$,
+  $t \ge 1$, and $0 \le p < p_{\mathrm{ls}} = (2^{-h(\alpha)}/K(d))^{1/\alpha}$:
+  \[
+    \Pr[\mathrm{MaxConn}_\alpha(E) \ge t]
+    \le \frac{|V|}{(d - 2)\bigl(1 - (p/p_{\mathrm{ls}})^\alpha\bigr)}
+    \Bigl(\frac{p}{p_{\mathrm{ls}}}\Bigr)^{\alpha t}
+  \]
+  (\leanid{SimpleGraph.fglAlphaThreshold},
+  \leanid{SimpleGraph.prob_maxConnAlpha_ge_le_fglK},
+  \leanid{SimpleGraph.prob_maxConnAlpha_ge_le_fglThreshold}), matching
+  $p_{\mathrm{ls}}$ exactly with a sharper prefactor than~(\ref{eq:probls}).
+  The $(e\Delta)$ version for all $\Delta \ge 1$
+  (\leanid{SimpleGraph.prob_maxConnAlpha_ge_le_threshold}) and Lemma~20
+  of~\cite{FGL18} (\leanid{SimpleGraph.exists_alphaPercolation_threshold}) are
+  retained alongside it.
+  \item \emph{Independent-noise bound, eq.~(\texttt{eq:probiid}).} For an
+  independent random set $E$ of rate $0 \le p \le \alpha \le 1$, marginalizing
+  \leanid{faultWeight} (\leanid{sum_faultWeight_filter_inter}) and applying the
+  binomial Chernoff--Hoeffding bound (\leanid{sum_powerset_alphaSubset_iid_le},
+  with rate \leanid{iidAlphaRate} $= e^{-D(\alpha\|p)} = 2^{-D_2(\alpha\|p)}$,
+  \leanid{iidAlphaRate_eq_exp_neg_binKL}) proves for $K(d)\,2^{-D_2(\alpha\|p)} < 1$:
+  \[
+    \Pr[\mathrm{MaxConn}_\alpha(E) \ge t]
+    \le \frac{|V|}{(d - 2)\bigl(1 - K(d)\,2^{-D_2(\alpha\|p)}\bigr)}
+    \bigl(K(d)\,2^{-D_2(\alpha\|p)}\bigr)^t
+  \]
+  (\leanid{SimpleGraph.prob_maxConnAlpha_ge_le_iid}), together with existence
+  and uniqueness of the i.i.d.\ threshold $p_{\mathrm{iid}} \in (0, \alpha)$
+  solving $K(d)\,2^{-D_2(\alpha\|p_{\mathrm{iid}})} = 1$, satisfying
+  $p_{\mathrm{ls}} \le p_{\mathrm{iid}}$ and $p_{\mathrm{ls}} < p_{\mathrm{iid}}$
+  for $\alpha < 1$ (\leanid{SimpleGraph.existsUnique_fglIIDThreshold}).
+\end{enumerate}
 
 \begin{thebibliography}{2}
 \bibitem{FGL17}

@@ -515,7 +515,7 @@ theorem witnessed_of_terminal {W : ℕ} (hdegA : ∀ a, #(cn H a) = cA) (hdegB :
     nlinarith
 
 /-- Induction over connected components for `FGLRun`. -/
-private theorem exists_mem_of_components_fgl {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
+theorem exists_mem_of_components_fgl {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
     {L : List (Qb κ ι → F2)} {s : κ × ι → F2}
     {R : Finset (Qb κ ι ⊕ (κ × ι)) → (Qb κ ι → F2) → Prop}
     (hrun : FGLRun H cA β s L) (h0 : R ∅ 0)

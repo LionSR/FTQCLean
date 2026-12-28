@@ -17,22 +17,26 @@ event "all inputs are bad" occurs with probability `p^C` and is accepted with a 
 The paper derives `γ ≥ 1` from this together with the unsupported claim "`α ≥ d`"; only the
 sound part is proved here.
 
-The protocol is modelled combinatorially, as in `CSSCode.acceptProb` and
-`CSSCode.logicalZErrProb`: the set `Φ` of bad inputs determines whether the protocol accepts
-(`acc Φ`) and whether its output is bad (`bad Φ`), and `Φ` has the independent law
-`faultWeight (fun _ ↦ p)`. The output error is the conditional probability
-`ε_out = P(acc ∧ bad) / P(acc)`.
-
-**Scope restriction (deterministic post-selection):** acceptance and badness are functions of
-the set of bad inputs, as in the CSS-code model of the library; the hypothesis "the all-bad
-input is accepted with a bad output with probability 1" becomes `acc univ ∧ bad univ`.
+The protocol is modelled both in the general randomized form — where each bad-input set `Φ`
+induces an acceptance probability `accProb Φ ∈ [0, 1]` and a joint accept-and-bad probability
+`badProb Φ ∈ [0, accProb Φ]` (including averaging over any finite internal randomness space `Ω`) —
+and in the deterministic combinatorial special case (`acc Φ`, `bad Φ`) used by `CSSCode.acceptProb`
+and `CSSCode.logicalZErrProb`. In every case `Φ` follows the independent law
+`faultWeight (fun _ ↦ p)`, and the output error is `ε_out = P(acc ∧ bad) / P(acc)`.
 
 ## Main statements
 
-* `DistillationCost.pow_card_le_mass`: `p^C ≤ P(acc ∧ bad)`.
-* `DistillationCost.pow_card_div_le_errRate`: `p^C / P_acc ≤ ε_out`, and
-  `DistillationCost.pow_card_le_errRate`: `p^C ≤ ε_out`.
-* `DistillationCost.log_div_log_le_card`: `log(1/ε_out) / log(1/p) ≤ C`.
+* `DistillationCost.pow_card_le_expect`, `DistillationCost.pow_card_div_le_errRate_rand`,
+  `DistillationCost.pow_card_le_errRate_rand`, `DistillationCost.log_div_log_le_card_rand`:
+  the general randomized-protocol lower bounds (`p^C / P_acc ≤ ε_out`, `p^C ≤ ε_out`,
+  `log(1/ε_out) / log(1/p) ≤ C`) whenever the all-bad input is accepted with a bad output with
+  probability `1`.
+* `DistillationCost.pow_card_le_errRate_of_internalRandomness`,
+  `DistillationCost.log_div_log_le_card_of_internalRandomness`: averaging over arbitrary finite
+  internal randomness `(Ω, μ)`.
+* `DistillationCost.pow_card_le_mass`, `DistillationCost.pow_card_div_le_errRate`,
+  `DistillationCost.pow_card_le_errRate`, `DistillationCost.log_div_log_le_card`:
+  deterministic combinatorial specializations.
 * `CSSCode.pow_card_le_logicalZErrRate`: the same bound for CSS-code distillation blocks.
 -/
 
@@ -109,6 +113,122 @@ theorem log_div_log_le_card {p : ℝ} (hp : 0 < p) (hp1 : p < 1)
     Real.log (1 / (mass p (fun Φ ↦ acc Φ ∧ bad Φ) / mass p acc)) / Real.log (1 / p) ≤
       Fintype.card ι :=
   log_div_log_le_of_pow_le hp hp1 (pow_card_le_errRate hp hp1.le acc bad hall)
+
+/-! ### Randomized protocols and internal-randomness averaging -/
+
+/-- Expected value of a conditional probability `f : Finset ι → ℝ` under the independent
+bad-input law `faultWeight (fun _ ↦ p)`. -/
+noncomputable def expect (p : ℝ) (f : Finset ι → ℝ) : ℝ :=
+  ∑ Φ : Finset ι, faultWeight (fun _ ↦ p) Φ * f Φ
+
+theorem expect_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : Finset ι → ℝ}
+    (hf0 : ∀ Φ, 0 ≤ f Φ) : 0 ≤ expect p f :=
+  Finset.sum_nonneg fun Φ _ ↦
+    mul_nonneg (faultWeight_nonneg (fun _ ↦ hp0) (fun _ ↦ hp1) Φ) (hf0 Φ)
+
+theorem expect_le_one {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : Finset ι → ℝ}
+    (hf1 : ∀ Φ, f Φ ≤ 1) : expect p f ≤ 1 := by
+  rw [← sum_faultWeight (fun _ : ι ↦ p), expect]
+  refine Finset.sum_le_sum fun Φ _ ↦ ?_
+  calc faultWeight (fun _ ↦ p) Φ * f Φ
+      ≤ faultWeight (fun _ ↦ p) Φ * 1 :=
+        mul_le_mul_of_nonneg_left (hf1 Φ) (faultWeight_nonneg (fun _ ↦ hp0) (fun _ ↦ hp1) Φ)
+    _ = faultWeight (fun _ ↦ p) Φ := mul_one _
+
+/-- If `f univ = 1` and `f ≥ 0`, then `p^C ≤ E[f]`. -/
+theorem pow_card_le_expect {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) {f : Finset ι → ℝ}
+    (hf0 : ∀ Φ, 0 ≤ f Φ) (hall : f univ = 1) : p ^ Fintype.card ι ≤ expect p f := by
+  have huniv : faultWeight (fun _ : ι ↦ p) univ * f univ = p ^ Fintype.card ι := by
+    rw [faultWeight_univ, hall, mul_one]
+  rw [← huniv, expect]
+  exact Finset.single_le_sum
+    (f := fun Φ => faultWeight (fun _ ↦ p) Φ * f Φ)
+    (fun Φ _ ↦ mul_nonneg (faultWeight_nonneg (fun _ ↦ hp0) (fun _ ↦ hp1) Φ) (hf0 Φ))
+    (Finset.mem_univ univ)
+
+/-- **Bravyi–Haah, §6 (sound part), randomized protocols.** If a randomized distillation protocol
+accepts each input pattern `Φ` with probability `accProb Φ ∈ [0, 1]` and produces an accepted bad
+output with joint probability `badProb Φ ∈ [0, accProb Φ]`, and accepts the all-bad input with a
+bad output with probability `1` (`badProb univ = 1`), then `p^C / P_acc ≤ ε_out`. -/
+theorem pow_card_div_le_errRate_rand {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    {accProb badProb : Finset ι → ℝ}
+    (hacc0 : ∀ Φ, 0 ≤ accProb Φ) (hbad0 : ∀ Φ, 0 ≤ badProb Φ)
+    (hall : badProb univ = 1) :
+    p ^ Fintype.card ι / expect p accProb ≤ expect p badProb / expect p accProb :=
+  div_le_div_of_nonneg_right (pow_card_le_expect hp0 hp1 hbad0 hall) (expect_nonneg hp0 hp1 hacc0)
+
+/-- **Bravyi–Haah, §6 (sound part), randomized protocols.** Under the same hypotheses with
+`badProb Φ ≤ accProb Φ ≤ 1`, the output error rate satisfies `p^C ≤ ε_out`. -/
+theorem pow_card_le_errRate_rand {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1)
+    {accProb badProb : Finset ι → ℝ}
+    (hbad0 : ∀ Φ, 0 ≤ badProb Φ) (hle : ∀ Φ, badProb Φ ≤ accProb Φ)
+    (hacc1 : ∀ Φ, accProb Φ ≤ 1) (hall : badProb univ = 1) :
+    p ^ Fintype.card ι ≤ expect p badProb / expect p accProb := by
+  have hacc0 : ∀ Φ, 0 ≤ accProb Φ := fun Φ ↦ (hbad0 Φ).trans (hle Φ)
+  have hall_acc : accProb univ = 1 := le_antisymm (hacc1 univ) (hall ▸ hle univ)
+  have hacc_pos : 0 < expect p accProb :=
+    (pow_pos hp _).trans_le (pow_card_le_expect hp.le hp1 hacc0 hall_acc)
+  rw [le_div_iff₀ hacc_pos]
+  calc p ^ Fintype.card ι * expect p accProb
+      ≤ p ^ Fintype.card ι * 1 :=
+        mul_le_mul_of_nonneg_left (expect_le_one hp.le hp1 hacc1) (pow_nonneg hp.le _)
+    _ ≤ expect p badProb := by
+        rw [mul_one]; exact pow_card_le_expect hp.le hp1 hbad0 hall
+
+/-- **Bravyi–Haah, §6 (sound part), randomized protocols.** A randomized distillation protocol
+that accepts the all-bad input with a bad output with probability `1` uses at least
+`log(1/ε_out) / log(1/p)` inputs. -/
+theorem log_div_log_le_card_rand {p : ℝ} (hp : 0 < p) (hp1 : p < 1)
+    {accProb badProb : Finset ι → ℝ}
+    (hbad0 : ∀ Φ, 0 ≤ badProb Φ) (hle : ∀ Φ, badProb Φ ≤ accProb Φ)
+    (hacc1 : ∀ Φ, accProb Φ ≤ 1) (hall : badProb univ = 1) :
+    Real.log (1 / (expect p badProb / expect p accProb)) / Real.log (1 / p) ≤ Fintype.card ι :=
+  log_div_log_le_of_pow_le hp hp1 (pow_card_le_errRate_rand hp hp1.le hbad0 hle hacc1 hall)
+
+/-- Averaging a protocol with finite internal randomness `(Ω, μ)` over `Ω` reduces directly to
+`expect`. If every internal-randomness outcome with nonzero probability accepts the all-bad input
+with a bad output, then the joint-law output error satisfies `ε_out ≥ p^C` and
+`C ≥ log(1/ε_out) / log(1/p)`. -/
+theorem pow_card_le_errRate_of_internalRandomness {Ω : Type*} [Fintype Ω] {p : ℝ}
+    (hp : 0 < p) (hp1 : p < 1) {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω) (hμ1 : ∑ ω : Ω, μ ω = 1)
+    (acc bad : Finset ι → Ω → Prop) [∀ Φ, DecidablePred (acc Φ)] [∀ Φ, DecidablePred (bad Φ)]
+    (hall : ∀ ω, μ ω ≠ 0 → acc univ ω ∧ bad univ ω) :
+    let pAcc : ℝ := ∑ Φ : Finset ι, ∑ ω with acc Φ ω, faultWeight (fun _ ↦ p) Φ * μ ω
+    let pBad : ℝ := ∑ Φ : Finset ι, ∑ ω with acc Φ ω ∧ bad Φ ω, faultWeight (fun _ ↦ p) Φ * μ ω
+    p ^ Fintype.card ι / pAcc ≤ pBad / pAcc ∧
+      p ^ Fintype.card ι ≤ pBad / pAcc ∧
+      Real.log (1 / (pBad / pAcc)) / Real.log (1 / p) ≤ Fintype.card ι := by
+  let accProb : Finset ι → ℝ := fun Φ ↦ ∑ ω with acc Φ ω, μ ω
+  let badProb : Finset ι → ℝ := fun Φ ↦ ∑ ω with acc Φ ω ∧ bad Φ ω, μ ω
+  have hacc_eq :
+      (∑ Φ : Finset ι, ∑ ω with acc Φ ω, faultWeight (fun _ ↦ p) Φ * μ ω) = expect p accProb := by
+    unfold expect accProb
+    refine Finset.sum_congr rfl fun Φ _ ↦ ?_
+    rw [Finset.mul_sum]
+  have hbad_eq :
+      (∑ Φ : Finset ι, ∑ ω with acc Φ ω ∧ bad Φ ω, faultWeight (fun _ ↦ p) Φ * μ ω) =
+        expect p badProb := by
+    unfold expect badProb
+    refine Finset.sum_congr rfl fun Φ _ ↦ ?_
+    rw [Finset.mul_sum]
+  have hbad0 : ∀ Φ, 0 ≤ badProb Φ := fun Φ ↦ Finset.sum_nonneg fun ω _ ↦ hμ0 ω
+  have hacc0 : ∀ Φ, 0 ≤ accProb Φ := fun Φ ↦ Finset.sum_nonneg fun ω _ ↦ hμ0 ω
+  have hle : ∀ Φ, badProb Φ ≤ accProb Φ := fun Φ ↦
+    Finset.sum_le_sum_of_subset_of_nonneg (fun ω hω ↦ by
+      simp only [mem_filter, mem_univ, true_and] at hω ⊢; exact hω.1) fun ω _ _ ↦ hμ0 ω
+  have hacc1 : ∀ Φ, accProb Φ ≤ 1 := fun Φ ↦ by
+    rw [← hμ1]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun ω _ _ ↦ hμ0 ω
+  have hall_bad : badProb univ = 1 := by
+    rw [← hμ1]
+    refine Finset.sum_subset (Finset.filter_subset _ _) fun ω _ hω ↦ ?_
+    by_contra hne
+    exact hω (Finset.mem_filter.2 ⟨Finset.mem_univ _, hall ω hne⟩)
+  dsimp only
+  rw [hacc_eq, hbad_eq]
+  exact ⟨pow_card_div_le_errRate_rand hp.le hp1.le hacc0 hbad0 hall_bad,
+    pow_card_le_errRate_rand hp hp1.le hbad0 hle hacc1 hall_bad,
+    log_div_log_le_card_rand hp hp1 hbad0 hle hacc1 hall_bad⟩
 
 end DistillationCost
 

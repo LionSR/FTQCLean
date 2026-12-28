@@ -7,6 +7,8 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
@@ -31,13 +33,17 @@ Sources:
 * D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead* (`1310.2984v3`),
   Lemma 2;
 * H. Zhou et al., *Algorithmic Fault Tolerance for Fast Quantum Computing* (`2406.17653v2`),
-  SI Lemma 9.
+  SI Lemma 9;
+* O. Fawzi, A. Grospellier, A. Leverrier, *Efficient decoding of random errors for quantum
+  expander codes* (`1711.08351v2`), Lemma 27 and Corollary 28.
 
 ## Main definitions
 
 * `SimpleGraph.IsClusterCover`: `R ⊆ S` and every vertex in `S` is reachable in `G.induce S` from
   some vertex of `R`.
 * `SimpleGraph.IsConnectedFinset`: the induced subgraph `G.induce S` is connected.
+* `SimpleGraph.fglK`: the tight connected-set growth constant
+  `K(d) = (d - 1) * (1 + 1 / (d - 2)) ^ (d - 2)`.
 
 ## Main statements
 
@@ -51,6 +57,13 @@ Sources:
   `#{S | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} ≤ (e * Δ) ^ (s - 1)`.
 * `SimpleGraph.card_connectedFinset_le`:
   `#{S | S.card = s ∧ G.IsConnectedFinset S} ≤ Fintype.card V * (e * Δ) ^ (s - 1)`.
+* `SimpleGraph.card_connectedFinset_mem_mul_le_choose` (FGL17 Lemma 27):
+  `(s * (d - 2) + 2) * #{S | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S}`
+  is at most `d * (s * (d - 1)).choose (s - 1)`.
+* `SimpleGraph.card_connectedFinset_mem_le_fglK`, `SimpleGraph.card_connectedFinset_le_fglK`
+  (FGL17 Corollary 28):
+  `#{S | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} ≤ fglK d ^ s` and
+  `#{S | S.card = s ∧ G.IsConnectedFinset S} ≤ Fintype.card V * fglK d ^ s`.
 -/
 
 open Finset
@@ -997,7 +1010,8 @@ theorem card_connectedFinset_le (G : SimpleGraph V) [DecidableRel G.Adj]
     (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) ≤
       (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
   rcases Nat.eq_zero_or_pos s with rfl | hs
-  · have hempty : (univ.filter fun S : Finset V => S.card = 0 ∧ G.IsConnectedFinset S) = ∅ := by
+  · have hempty :
+        (univ.filter fun S : Finset V => S.card = 0 ∧ G.IsConnectedFinset S) = ∅ := by
       rw [filter_eq_empty_iff]
       intro S _ ⟨hS, hconn⟩
       exact hconn.nonempty.ne_empty (card_eq_zero.1 hS)
@@ -1011,5 +1025,986 @@ theorem card_connectedFinset_le (G : SimpleGraph V) [DecidableRel G.Adj]
         mul_card_connectedFinset_le G hΔ s
 
 end MainTheorems
+
+/-! ### Tight parent-aware DFS encoding (FGL17 Lemma 27 and Corollary 28) -/
+
+section TightDFSEncoding
+
+open ConnectedSetCount
+
+section LocalNeighborsExcl
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- Local indexing of the neighbors of `u` other than its DFS parent `p` into `Fin (d - 1)`,
+padded with `none`. -/
+private noncomputable def nbrExcl (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (u p : V) (j : Fin (d - 1)) : Option V :=
+  if hj : j.val < ((G.neighborFinset u).erase p).card then
+    some (((G.neighborFinset u).erase p).equivFin.symm ⟨j.val, hj⟩).val
+  else
+    none
+
+private lemma nbrExcl_adj {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} {u p w : V}
+    {j : Fin (d - 1)} (h : nbrExcl G d u p j = some w) : G.Adj u w ∧ w ≠ p := by
+  unfold nbrExcl at h
+  split_ifs at h with hj
+  have hw := Option.some.inj h
+  rw [← hw]
+  have hmem := mem_erase.1 (((G.neighborFinset u).erase p).equivFin.symm ⟨j.val, hj⟩).property
+  exact ⟨(mem_neighborFinset G u _).1 hmem.2, hmem.1⟩
+
+private lemma nbrExcl_surj {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {u p w : V} (hadjp : G.Adj u p)
+    (hadjw : G.Adj u w) (hne : w ≠ p) :
+    ∃ j : Fin (d - 1), nbrExcl G d u p j = some w := by
+  have hp : p ∈ G.neighborFinset u := (mem_neighborFinset G u p).2 hadjp
+  have hw : w ∈ (G.neighborFinset u).erase p :=
+    mem_erase.2 ⟨hne, (mem_neighborFinset G u w).2 hadjw⟩
+  have hcard : ((G.neighborFinset u).erase p).card ≤ d - 1 := by
+    rw [card_erase_of_mem hp]
+    have := hΔ u
+    omega
+  set idx := ((G.neighborFinset u).erase p).equivFin ⟨w, hw⟩
+  refine ⟨⟨idx.val, lt_of_lt_of_le idx.isLt hcard⟩, ?_⟩
+  unfold nbrExcl
+  rw [dite_eq_left idx.isLt]
+  simp only [Fin.eta, idx, Equiv.symm_apply_apply]
+
+private lemma nbrExcl_inj {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} {u p w : V}
+    {j₁ j₂ : Fin (d - 1)}
+    (h₁ : nbrExcl G d u p j₁ = some w) (h₂ : nbrExcl G d u p j₂ = some w) : j₁ = j₂ := by
+  unfold nbrExcl at h₁ h₂
+  split_ifs at h₁ with hj₁
+  split_ifs at h₂ with hj₂
+  have hval :
+      (((G.neighborFinset u).erase p).equivFin.symm ⟨j₁.val, hj₁⟩).val =
+        (((G.neighborFinset u).erase p).equivFin.symm ⟨j₂.val, hj₂⟩).val :=
+    (Option.some.inj h₁).trans (Option.some.inj h₂).symm
+  have hsub := Subtype.ext hval
+  have hfin := ((G.neighborFinset u).erase p).equivFin.symm.injective hsub
+  exact Fin.ext (by simpa using congrArg Fin.val hfin)
+
+end LocalNeighborsExcl
+
+/-- Invariant maintained at step `k ≤ S.card - 1` of the parent-aware DFS `encRunP`. -/
+private structure EncInvP {V : Type*} [DecidableEq V] (G : SimpleGraph V) (v : V) (S : Finset V)
+    (k : ℕ) (st : List (V × V) × Finset V × Finset V) : Prop where
+  nodup : (st.1.map Prod.fst).Nodup
+  root_popped : v ∈ st.2.2
+  parent_info : ∀ up ∈ st.1, up.2 ∈ st.2.2 ∧ G.Adj up.1 up.2
+  visited_sub : st.2.1 ⊆ S
+  visited_eq : st.2.1 = st.2.2 ∪ (st.1.map Prod.fst).toFinset
+  disj : Disjoint st.2.2 (st.1.map Prod.fst).toFinset
+  popped_card : st.2.2.card = k + 1
+  closed : ∀ p ∈ st.2.2, ∀ w ∈ S, G.Adj p w → w ∈ st.2.1
+
+private lemma EncInvP.stack_ne_nil {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+    {v : V} {S : Finset V} {k : ℕ} {st : List (V × V) × Finset V × Finset V}
+    (hinv : EncInvP G v S k st) (hvS : v ∈ S) (hconn : G.IsConnectedFinset S)
+    (hk : k + 1 < S.card) : st.1 ≠ [] := by
+  intro hnil
+  have hvis_eq : st.2.1 = st.2.2 := by
+    rw [hinv.visited_eq, hnil]
+    simp
+  have hlt : st.2.1.card < S.card := by
+    rw [hvis_eq, hinv.popped_card]
+    exact hk
+  obtain ⟨u, huS, hunot⟩ := exists_of_ssubset (Finset.ssubset_iff_subset_ne.2
+    ⟨hinv.visited_sub, fun heq => by rw [heq] at hlt; exact lt_irrefl _ hlt⟩)
+  obtain ⟨W⟩ := hconn.preconnected ⟨v, hvS⟩ ⟨u, huS⟩
+  have hv_vis : v ∈ st.2.1 := by
+    rw [hvis_eq]; exact hinv.root_popped
+  obtain ⟨p, hp, w, hwS, hwnot, hadj⟩ := exists_adj_of_walk_mem_notMem W hv_vis hunot
+  rw [hvis_eq] at hp
+  exact hwnot (hinv.closed p hp w hwS hadj)
+
+section ParentTraversal
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- Indicator bit for whether neighbor slot `j` of the root `v` lies in `S \ {v}`. -/
+private noncomputable def rootBit (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) (v : V) (j : Fin d) : Bool :=
+  match nbr G d v j with
+  | some w => decide (w ∈ S ∧ w ≠ v)
+  | none => false
+
+/-- The finset of root neighbor slots discovering vertices of `S \ {v}`. -/
+private noncomputable def rootBlock (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) (v : V) : Finset (Fin d) :=
+  univ.filter fun j : Fin d => rootBit G d S v j = true
+
+/-- The neighbors of the root `v` in `S \ {v}`, paired with their parent `v`. -/
+private noncomputable def rootChildren (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) (v : V) : List (V × V) :=
+  (List.finRange d).filterMap fun j =>
+    match nbr G d v j with
+    | some w => if w ∈ S ∧ w ≠ v then some (w, v) else none
+    | none => none
+
+private lemma mem_rootChildren {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {S : Finset V} {v : V} {up : V × V} :
+    up ∈ rootChildren G d S v ↔ up.2 = v ∧ G.Adj v up.1 ∧ up.1 ∈ S ∧ up.1 ≠ v := by
+  simp only [rootChildren, List.mem_filterMap, List.mem_finRange, true_and]
+  constructor
+  · rintro ⟨j, hj⟩
+    cases hnbr : nbr G d v j with
+    | none => simp [hnbr] at hj
+    | some w =>
+      simp only [hnbr] at hj
+      split_ifs at hj with hw
+      have hpair : (w, v) = up := Option.some.inj hj
+      subst hpair
+      exact ⟨rfl, nbr_adj hnbr, hw⟩
+  · rintro ⟨hp, hadj, hwS, hne⟩
+    obtain ⟨j, hj⟩ := nbr_surj hΔ hadj
+    rcases up with ⟨w, p⟩
+    dsimp only at hp hadj hwS hne
+    subst hp
+    exact ⟨j, by simp [hj, hwS, hne]⟩
+
+private lemma nodup_map_fst_rootChildren (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) (v : V) : ((rootChildren G d S v).map Prod.fst).Nodup := by
+  have heq : (rootChildren G d S v).map Prod.fst =
+      (List.finRange d).filterMap fun j =>
+        match nbr G d v j with
+        | some w => if w ∈ S ∧ w ≠ v then some w else none
+        | none => none := by
+    unfold rootChildren
+    rw [List.map_filterMap]
+    congr 1
+    funext j
+    cases nbr G d v j with
+    | none => rfl
+    | some w => by_cases hw : w ∈ S ∧ w ≠ v <;> simp [hw]
+  rw [heq]
+  refine (List.nodup_finRange d).filterMap fun j₁ j₂ w h₁ h₂ => ?_
+  have hnbr₁ : nbr G d v j₁ = some w := by
+    cases h : nbr G d v j₁ with
+    | none => simp [h] at h₁
+    | some x =>
+      simp only [h] at h₁
+      split_ifs at h₁ with hx
+      · simpa using h₁
+      · simp at h₁
+  have hnbr₂ : nbr G d v j₂ = some w := by
+    cases h : nbr G d v j₂ with
+    | none => simp [h] at h₂
+    | some x =>
+      simp only [h] at h₂
+      split_ifs at h₂ with hx
+      · simpa using h₂
+      · simp at h₂
+  exact nbr_inj hnbr₁ hnbr₂
+
+private lemma length_rootChildren (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) (v : V) :
+    (rootChildren G d S v).length = (rootBlock G d S v).card := by
+  unfold rootChildren rootBlock
+  rw [length_filterMap_finRange]
+  congr 1
+  ext j
+  simp only [mem_filter, mem_univ, true_and, rootBit]
+  cases hnbr : nbr G d v j with
+  | none => simp [hnbr]
+  | some w => by_cases h : w ∈ S ∧ w ≠ v <;> simp [hnbr, h]
+
+/-- Indicator bit for whether non-parent neighbor slot `j` of `u` (with parent `p`) discovers an
+unvisited vertex in `S`. -/
+private noncomputable def childBitP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S visited : Finset V) (u p : V) (j : Fin (d - 1)) : Bool :=
+  match nbrExcl G d u p j with
+  | some w => decide (w ∈ S ∧ w ∉ visited)
+  | none => false
+
+/-- Unvisited non-parent neighbors of `u` (with parent `p`) inside `S`, paired with parent `u`. -/
+private noncomputable def childrenOfP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S visited : Finset V) (u p : V) : List (V × V) :=
+  (List.finRange (d - 1)).filterMap fun j =>
+    match nbrExcl G d u p j with
+    | some w => if w ∈ S ∧ w ∉ visited then some (w, u) else none
+    | none => none
+
+private lemma mem_childrenOfP {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {S visited : Finset V} {u p : V}
+    (hadjp : G.Adj u p) (hpv : p ∈ visited) {wq : V × V} :
+    wq ∈ childrenOfP G d S visited u p ↔
+      wq.2 = u ∧ G.Adj u wq.1 ∧ wq.1 ∈ S ∧ wq.1 ∉ visited := by
+  simp only [childrenOfP, List.mem_filterMap, List.mem_finRange, true_and]
+  constructor
+  · rintro ⟨j, hj⟩
+    cases hnbr : nbrExcl G d u p j with
+    | none => simp [hnbr] at hj
+    | some w =>
+      simp only [hnbr] at hj
+      split_ifs at hj with hw
+      have hpair : (w, u) = wq := Option.some.inj hj
+      subst hpair
+      exact ⟨rfl, (nbrExcl_adj hnbr).1, hw⟩
+  · rintro ⟨hq, hadj, hwS, hwv⟩
+    have hne : wq.1 ≠ p := fun h => hwv (h ▸ hpv)
+    obtain ⟨j, hj⟩ := nbrExcl_surj hΔ hadjp hadj hne
+    rcases wq with ⟨w, q⟩
+    dsimp only at hq hadj hwS hwv
+    subst hq
+    exact ⟨j, by simp [hj, hwS, hwv]⟩
+
+private lemma nodup_map_fst_childrenOfP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S visited : Finset V) (u p : V) : ((childrenOfP G d S visited u p).map Prod.fst).Nodup := by
+  have heq : (childrenOfP G d S visited u p).map Prod.fst =
+      (List.finRange (d - 1)).filterMap fun j =>
+        match nbrExcl G d u p j with
+        | some w => if w ∈ S ∧ w ∉ visited then some w else none
+        | none => none := by
+    unfold childrenOfP
+    rw [List.map_filterMap]
+    congr 1
+    funext j
+    cases nbrExcl G d u p j with
+    | none => rfl
+    | some w => by_cases hw : w ∈ S ∧ w ∉ visited <;> simp [hw]
+  rw [heq]
+  refine (List.nodup_finRange (d - 1)).filterMap fun j₁ j₂ w h₁ h₂ => ?_
+  have hnbr₁ : nbrExcl G d u p j₁ = some w := by
+    cases h : nbrExcl G d u p j₁ with
+    | none => simp [h] at h₁
+    | some x =>
+      simp only [h] at h₁
+      split_ifs at h₁ with hx
+      · simpa using h₁
+      · simp at h₁
+  have hnbr₂ : nbrExcl G d u p j₂ = some w := by
+    cases h : nbrExcl G d u p j₂ with
+    | none => simp [h] at h₂
+    | some x =>
+      simp only [h] at h₂
+      split_ifs at h₂ with hx
+      · simpa using h₂
+      · simp at h₂
+  exact nbrExcl_inj hnbr₁ hnbr₂
+
+private lemma length_childrenOfP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S visited : Finset V) (u p : V) :
+    (childrenOfP G d S visited u p).length =
+      (univ.filter fun j : Fin (d - 1) => childBitP G d S visited u p j = true).card := by
+  unfold childrenOfP
+  rw [length_filterMap_finRange]
+  congr 1
+  ext j
+  simp only [mem_filter, mem_univ, true_and, childBitP]
+  cases hnbr : nbrExcl G d u p j with
+  | none => simp [hnbr]
+  | some w => by_cases h : w ∈ S ∧ w ∉ visited <;> simp [hnbr, h]
+
+/-- One step of parent-aware DFS on `(stack, visited, popped)`. -/
+private noncomputable def encStepP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (S : Finset V) :
+    List (V × V) × Finset V × Finset V → List (V × V) × Finset V × Finset V
+  | ([], visited, popped) => ([], visited, popped)
+  | ((u, p) :: rest, visited, popped) =>
+    let cs := childrenOfP G d S visited u p
+    (cs ++ rest, visited ∪ (cs.map Prod.fst).toFinset, insert u popped)
+
+/-- State `(stack, visited, popped)` after `k` non-root steps of parent-aware DFS from root `v`. -/
+private noncomputable def encRunP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (v : V) (S : Finset V) : ℕ → List (V × V) × Finset V × Finset V
+  | 0 =>
+    let rc := rootChildren G d S v
+    (rc, insert v (rc.map Prod.fst).toFinset, {v})
+  | k + 1 => encStepP G d S (encRunP G d v S k)
+
+/-- Bit indicator at non-root step `q.1` and slot `q.2 : Fin (d - 1)` during `encRunP`. -/
+private noncomputable def encBitP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (v : V) (S : Finset V) (s' : ℕ) (q : Fin s' × Fin (d - 1)) : Bool :=
+  match encRunP G d v S q.1.val with
+  | ([], _, _) => false
+  | ((u, p) :: _, visited, _) => childBitP G d S visited u p q.2
+
+/-- The `Fin s' × Fin (d - 1)` configuration recording which non-parent neighbor slots of the
+`k`-th popped non-root vertex are newly discovered children in `S`. -/
+private noncomputable def encBlockP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (v : V) (S : Finset V) (s' : ℕ) : Finset (Fin s' × Fin (d - 1)) :=
+  univ.filter fun q : Fin s' × Fin (d - 1) => encBitP G d v S s' q = true
+
+private lemma encRunP_inv {G : SimpleGraph V} [DecidableRel G.Adj] {d : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {v : V} {S : Finset V}
+    (hvS : v ∈ S) (hconn : G.IsConnectedFinset S) :
+    ∀ k, k + 1 ≤ S.card → EncInvP G v S k (encRunP G d v S k)
+  | 0, _ => by
+    dsimp only [encRunP]
+    set rc := rootChildren G d S v
+    have hrc_mem : ∀ up ∈ rc, up.2 = v ∧ G.Adj v up.1 ∧ up.1 ∈ S ∧ up.1 ≠ v :=
+      fun up hup => (mem_rootChildren hΔ).1 hup
+    refine ⟨nodup_map_fst_rootChildren G d S v, mem_singleton_self v, ?_, ?_, ?_, ?_,
+      card_singleton v, ?_⟩
+    · intro up hup
+      obtain ⟨hp, hadj, -, -⟩ := hrc_mem up hup
+      rw [hp]
+      exact ⟨mem_singleton_self v, hadj.symm⟩
+    · intro x hx
+      rcases mem_insert.1 hx with rfl | hx'
+      · exact hvS
+      · obtain ⟨up, hup, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 hx')
+        exact (hrc_mem up hup).2.2.1
+    · ext x
+      simp [mem_insert]
+    · rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      have hxv : x = v := mem_singleton.1 hx1
+      subst hxv
+      obtain ⟨up, hup, hfst⟩ := List.mem_map.1 (List.mem_toFinset.1 hx2)
+      exact (hrc_mem up hup).2.2.2 hfst
+    · intro p hp w hwS hadj
+      have hpv : p = v := mem_singleton.1 hp
+      rw [hpv] at hadj
+      have hne : w ≠ v := hadj.ne'
+      have hmem : (w, v) ∈ rc := (mem_rootChildren hΔ).2 ⟨rfl, hadj, hwS, hne⟩
+      exact mem_insert_of_mem (List.mem_toFinset.2 (List.mem_map.2 ⟨(w, v), hmem, rfl⟩))
+  | k + 1, hk => by
+    have hprev := encRunP_inv hΔ hvS hconn k (by omega)
+    have hne := hprev.stack_ne_nil hvS hconn hk
+    rw [encRunP]
+    cases hrun : encRunP G d v S k with
+    | mk stack rest2 =>
+      rcases rest2 with ⟨visited, popped⟩
+      rw [hrun] at hprev hne
+      cases stack with
+      | nil => exact (hne rfl).elim
+      | cons up rest =>
+        rcases up with ⟨u, p⟩
+        dsimp only [encStepP]
+        have hvis_eq : visited = popped ∪ (((u, p) :: rest).map Prod.fst).toFinset :=
+          hprev.visited_eq
+        have hnodup_u : u ∉ rest.map Prod.fst ∧ (rest.map Prod.fst).Nodup :=
+          List.nodup_cons.1 hprev.nodup
+        have hu_vis : u ∈ visited := by rw [hvis_eq]; simp
+        have hu_not_pop : u ∉ popped :=
+          Finset.disjoint_right.1 hprev.disj (by simp)
+        have hup_info := hprev.parent_info (u, p) List.mem_cons_self
+        have hp_vis : p ∈ visited := by rw [hvis_eq]; exact mem_union_left _ hup_info.1
+        set cs := childrenOfP G d S visited u p
+        have hcs_nodup : (cs.map Prod.fst).Nodup := nodup_map_fst_childrenOfP G d S visited u p
+        have hcs_mem : ∀ wq ∈ cs,
+            wq.2 = u ∧ G.Adj u wq.1 ∧ wq.1 ∈ S ∧ wq.1 ∉ visited :=
+          fun wq hwq => (mem_childrenOfP hΔ hup_info.2 hp_vis).1 hwq
+        have hrest_vis : ∀ x ∈ rest.map Prod.fst, x ∈ visited := fun x hx => by
+          rw [hvis_eq]; simp [hx]
+        have hpop_vis : ∀ q ∈ popped, q ∈ visited := fun q hq => by
+          rw [hvis_eq]; exact mem_union_left _ hq
+        refine ⟨?_, mem_insert_of_mem hprev.root_popped, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        · rw [List.map_append, List.nodup_append]
+          refine ⟨hcs_nodup, hnodup_u.2, fun a ha b hb hab => ?_⟩
+          subst hab
+          obtain ⟨wq, hwq, rfl⟩ := List.mem_map.1 ha
+          exact (hcs_mem wq hwq).2.2.2 (hrest_vis wq.1 hb)
+        · intro wq hwq
+          rcases List.mem_append.1 hwq with hwq | hwq
+          · obtain ⟨hq, hadj, -, -⟩ := hcs_mem wq hwq
+            rw [hq]
+            exact ⟨mem_insert_self u popped, hadj.symm⟩
+          · obtain ⟨hq, hadj⟩ := hprev.parent_info wq (List.mem_cons_of_mem _ hwq)
+            exact ⟨mem_insert_of_mem hq, hadj⟩
+        · refine union_subset hprev.visited_sub ?_
+          intro x hx
+          obtain ⟨wq, hwq, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 hx)
+          exact (hcs_mem wq hwq).2.2.1
+        · ext x
+          simp only [mem_union, List.map_append, List.mem_toFinset, mem_insert, List.mem_append]
+          have hx : x ∈ visited ↔ x ∈ popped ∨ x = u ∨ x ∈ rest.map Prod.fst := by
+            rw [hvis_eq]; simp; tauto
+          tauto
+        · rw [Finset.disjoint_left]
+          intro x hxpop hxst
+          simp only [List.map_append, List.mem_toFinset, List.mem_append] at hxst
+          rcases mem_insert.1 hxpop with hxu | hxp
+          · rw [hxu] at hxst
+            rcases hxst with hcs | hrest
+            · obtain ⟨wq, hwq, hfst⟩ := List.mem_map.1 hcs
+              exact (hcs_mem wq hwq).2.2.2 (hfst ▸ hu_vis)
+            · exact hnodup_u.1 hrest
+          · rcases hxst with hcs | hrest
+            · obtain ⟨wq, hwq, hfst⟩ := List.mem_map.1 hcs
+              exact (hcs_mem wq hwq).2.2.2 (hfst ▸ hpop_vis x hxp)
+            · exact Finset.disjoint_left.1 hprev.disj hxp (by simp [hrest])
+        · rw [card_insert_of_notMem hu_not_pop, hprev.popped_card]
+        · intro q hq w hwS hadj
+          rcases mem_insert.1 hq with hqu | hqp
+          · rw [hqu] at hadj
+            by_cases hwv : w ∈ visited
+            · exact mem_union_left _ hwv
+            · have hmem : (w, u) ∈ cs :=
+                (mem_childrenOfP hΔ hup_info.2 hp_vis).2 ⟨rfl, hadj, hwS, hwv⟩
+              exact mem_union_right _ (List.mem_toFinset.2 (List.mem_map.2 ⟨(w, u), hmem, rfl⟩))
+          · exact mem_union_left _ (hprev.closed q hqp w hwS hadj)
+
+private lemma encRunP_final {G : SimpleGraph V} [DecidableRel G.Adj] {d s' : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {v : V} {S : Finset V}
+    (hvS : v ∈ S) (hconn : G.IsConnectedFinset S) (hS : S.card = s' + 1) :
+    (encRunP G d v S s').1 = [] ∧ (encRunP G d v S s').2.1 = S := by
+  have hinv := encRunP_inv hΔ hvS hconn s' hS.ge
+  have hpop_sub : (encRunP G d v S s').2.2 ⊆ S := fun x hx =>
+    hinv.visited_sub (by rw [hinv.visited_eq]; exact mem_union_left _ hx)
+  have hpop_eq : (encRunP G d v S s').2.2 = S :=
+    eq_of_subset_of_card_le hpop_sub (by rw [hinv.popped_card, hS])
+  have hvis_eq : (encRunP G d v S s').2.1 = S :=
+    Subset.antisymm hinv.visited_sub
+      (hpop_eq.symm.subset.trans (by rw [hinv.visited_eq]; exact subset_union_left))
+  have hnil : (encRunP G d v S s').1 = [] := by
+    cases hst : (encRunP G d v S s').1 with
+    | nil => rfl
+    | cons up rest =>
+      have hu_st : up.1 ∈ ((encRunP G d v S s').1.map Prod.fst).toFinset := by simp [hst]
+      have hu_S : up.1 ∈ S :=
+        hinv.visited_sub (by rw [hinv.visited_eq]; exact mem_union_right _ hu_st)
+      have hu_pop : up.1 ∈ (encRunP G d v S s').2.2 := hpop_eq.symm ▸ hu_S
+      exact (Finset.disjoint_left.1 hinv.disj hu_pop hu_st).elim
+  exact ⟨hnil, hvis_eq⟩
+
+private lemma encRunP_stack_length {G : SimpleGraph V} [DecidableRel G.Adj] {d s' : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {v : V} {S : Finset V}
+    (hvS : v ∈ S) (hconn : G.IsConnectedFinset S) (hS : S.card = s' + 1) (hs' : 0 < s') :
+    ∀ k ≤ s', ((encRunP G d v S k).1.length : ℤ) =
+      ((rootBlock G d S v).card : ℤ) + wrapPrefixSum hs' (blockWeight (encBlockP G d v S s')) k
+  | 0, _ => by
+    simp [encRunP, wrapPrefixSum, length_rootChildren]
+  | k + 1, hk => by
+    have hk_lt : k < s' := hk
+    have hih := encRunP_stack_length hΔ hvS hconn hS hs' k hk_lt.le
+    have hinv := encRunP_inv hΔ hvS hconn k (by omega)
+    have hne := hinv.stack_ne_nil hvS hconn (by omega)
+    rw [wrapPrefixSum]
+    have hmod : (⟨k % s', Nat.mod_lt k hs'⟩ : Fin s') = ⟨k, hk_lt⟩ :=
+      Fin.ext (Nat.mod_eq_of_lt hk_lt)
+    rw [hmod]
+    cases hrun : encRunP G d v S k with
+    | mk stack rest2 =>
+      rcases rest2 with ⟨visited, popped⟩
+      cases stack with
+      | nil =>
+        rw [hrun] at hne
+        exact (hne rfl).elim
+      | cons up rest =>
+        rcases up with ⟨u, p⟩
+        rw [hrun] at hih
+        have hstep : encRunP G d v S (k + 1) =
+            (childrenOfP G d S visited u p ++ rest,
+              visited ∪ ((childrenOfP G d S visited u p).map Prod.fst).toFinset,
+              insert u popped) := by
+          simp [encRunP, hrun, encStepP]
+        have hbw : blockWeight (encBlockP G d v S s') ⟨k, hk_lt⟩ =
+            ((childrenOfP G d S visited u p).length : ℤ) - 1 := by
+          rw [blockWeight, length_childrenOfP]
+          congr 3
+          ext j
+          rw [mem_filter, mem_filter, encBlockP, mem_filter]
+          simp [encBitP, hrun]
+        rw [hstep, hbw]
+        simp only [List.length_append, List.length_cons, Nat.cast_add, Nat.cast_one] at hih ⊢
+        linarith
+
+private lemma rootBlock_card_bounds {G : SimpleGraph V} [DecidableRel G.Adj] {d s' : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {v : V} {S : Finset V}
+    (hvS : v ∈ S) (hconn : G.IsConnectedFinset S) (hS : S.card = s' + 1) (hs' : 0 < s') :
+    1 ≤ (rootBlock G d S v).card ∧ (rootBlock G d S v).card ≤ s' := by
+  have hinv := encRunP_inv hΔ hvS hconn 0 (by omega)
+  have hne := hinv.stack_ne_nil hvS hconn (by omega)
+  have hpos : 0 < (rootChildren G d S v).length := List.length_pos_of_ne_nil hne
+  rw [length_rootChildren] at hpos
+  have hle : (rootBlock G d S v).card ≤ s' := by
+    rw [← length_rootChildren]
+    have hnodup := nodup_map_fst_rootChildren G d S v
+    have hlen : (rootChildren G d S v).length =
+        ((rootChildren G d S v).map Prod.fst).toFinset.card := by
+      rw [List.toFinset_card_of_nodup hnodup, List.length_map]
+    rw [hlen]
+    have hsub : ((rootChildren G d S v).map Prod.fst).toFinset ⊆ S.erase v := by
+      intro w hw
+      obtain ⟨up, hup, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 hw)
+      have hm := (mem_rootChildren hΔ).1 hup
+      exact mem_erase.2 ⟨hm.2.2.2, hm.2.2.1⟩
+    have := card_le_card hsub
+    rw [card_erase_of_mem hvS, hS] at this
+    omega
+  exact ⟨hpos, hle⟩
+
+private lemma encBlockP_mem_good {G : SimpleGraph V} [DecidableRel G.Adj] {d s' : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) {v : V} {S : Finset V}
+    (hvS : v ∈ S) (hconn : G.IsConnectedFinset S) (hS : S.card = s' + 1) (hs' : 0 < s') :
+    encBlockP G d v S s' ∈
+      (powersetCard (s' - (rootBlock G d S v).card)
+        (univ : Finset (Fin s' × Fin (d - 1)))).filter
+          (IsGoodBlock hs' (rootBlock G d S v).card) := by
+  have hgood : IsGoodBlock hs' (rootBlock G d S v).card (encBlockP G d v S s') := by
+    intro k
+    have hinv := encRunP_inv hΔ hvS hconn k.val (by omega)
+    have hne := hinv.stack_ne_nil hvS hconn (by omega)
+    have hlen_pos : 0 < (encRunP G d v S k.val).1.length := List.length_pos_of_ne_nil hne
+    have hlen := encRunP_stack_length hΔ hvS hconn hS hs' k.val k.isLt.le
+    omega
+  have hcard : (encBlockP G d v S s').card = s' - (rootBlock G d S v).card := by
+    have hlen := encRunP_stack_length hΔ hvS hconn hS hs' s' le_rfl
+    have hnil := (encRunP_final hΔ hvS hconn hS).1
+    rw [hnil, List.length_nil, Nat.cast_zero, wrapPrefixSum_self, sum_blockWeight] at hlen
+    have hrb := (rootBlock_card_bounds hΔ hvS hconn hS hs').2
+    omega
+  simp only [mem_filter, mem_powersetCard, subset_univ, true_and]
+  exact ⟨hcard, hgood⟩
+
+/-- Initial decoder state from the root slot set `A₀ ⊆ Fin d`. -/
+private noncomputable def decInitP (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ)
+    (v : V) (A₀ : Finset (Fin d)) : List (V × V) × Finset V :=
+  let rc := (List.finRange d).filterMap fun j =>
+    if j ∈ A₀ then (nbr G d v j).map (·, v) else none
+  (rc, insert v (rc.map Prod.fst).toFinset)
+
+/-- One step of the parent-aware decoder, replaying DFS using only `A ⊆ Fin s' × Fin (d - 1)`. -/
+private noncomputable def decStepP (G : SimpleGraph V) [DecidableRel G.Adj] (d s' : ℕ)
+    (A : Finset (Fin s' × Fin (d - 1))) (k : Fin s') :
+    List (V × V) × Finset V → List (V × V) × Finset V
+  | ([], visited) => ([], visited)
+  | ((u, p) :: rest, visited) =>
+    let cs := (List.finRange (d - 1)).filterMap fun j =>
+      if (k, j) ∈ A then (nbrExcl G d u p j).map (·, u) else none
+    (cs ++ rest, visited ∪ (cs.map Prod.fst).toFinset)
+
+/-- Parent-aware decoder state `(stack, visited)` after `k ≤ s'` steps from `(A₀, A)`. -/
+private noncomputable def decRunP (G : SimpleGraph V) [DecidableRel G.Adj] (d s' : ℕ)
+    (v : V) (A₀ : Finset (Fin d)) (A : Finset (Fin s' × Fin (d - 1))) :
+    (k : ℕ) → k ≤ s' → List (V × V) × Finset V
+  | 0, _ => decInitP G d v A₀
+  | k + 1, hk => decStepP G d s' A ⟨k, hk⟩ (decRunP G d s' v A₀ A k (Nat.le_of_succ_le hk))
+
+private lemma decRunP_eq_encRunP (G : SimpleGraph V) [DecidableRel G.Adj] (d s' : ℕ)
+    (v : V) (S : Finset V) :
+    ∀ (k : ℕ) (hk : k ≤ s'),
+      decRunP G d s' v (rootBlock G d S v) (encBlockP G d v S s') k hk =
+        ((encRunP G d v S k).1, (encRunP G d v S k).2.1)
+  | 0, _ => by
+    dsimp only [decRunP, decInitP, encRunP]
+    have hrc :
+        ((List.finRange d).filterMap fun j =>
+          if j ∈ rootBlock G d S v then (nbr G d v j).map (·, v) else none) =
+          rootChildren G d S v := by
+      unfold rootChildren
+      congr 1
+      funext j
+      have hmem : j ∈ rootBlock G d S v ↔ rootBit G d S v j = true := by
+        simp [rootBlock]
+      rw [if_congr hmem rfl rfl]
+      cases hnbr : nbr G d v j with
+      | none => simp [rootBit, hnbr]
+      | some w => by_cases hw : w ∈ S ∧ w ≠ v <;> simp [rootBit, hnbr, hw]
+    rw [hrc]
+  | k + 1, hk => by
+    rw [decRunP, decRunP_eq_encRunP G d s' v S k (Nat.le_of_succ_le hk)]
+    cases hrun : encRunP G d v S k with
+    | mk stack rest2 =>
+      rcases rest2 with ⟨visited, popped⟩
+      cases stack with
+      | nil => simp [decStepP, encRunP, hrun, encStepP]
+      | cons up rest =>
+        rcases up with ⟨u, p⟩
+        have hstep : encRunP G d v S (k + 1) =
+            (childrenOfP G d S visited u p ++ rest,
+              visited ∪ ((childrenOfP G d S visited u p).map Prod.fst).toFinset,
+              insert u popped) := by
+          simp [encRunP, hrun, encStepP]
+        rw [hstep]
+        dsimp only [decStepP]
+        have hcs :
+            ((List.finRange (d - 1)).filterMap fun j =>
+              if (⟨k, hk⟩, j) ∈ encBlockP G d v S s' then
+                (nbrExcl G d u p j).map (·, u) else none) =
+              childrenOfP G d S visited u p := by
+          unfold childrenOfP
+          congr 1
+          funext j
+          have hmem :
+              (⟨k, hk⟩, j) ∈ encBlockP G d v S s' ↔
+                childBitP G d S visited u p j = true := by
+            rw [encBlockP, mem_filter]
+            simp [encBitP, hrun]
+          rw [if_congr hmem rfl rfl]
+          cases hnbr : nbrExcl G d u p j with
+          | none => simp [childBitP, hnbr]
+          | some w => by_cases hw : w ∈ S ∧ w ∉ visited <;> simp [childBitP, hnbr, hw]
+        rw [hcs]
+
+private lemma encPair_injOn {G : SimpleGraph V} [DecidableRel G.Adj] {d s' : ℕ}
+    (hΔ : ∀ x, (G.neighborFinset x).card ≤ d) (v : V)
+    {S₁ S₂ : Finset V} (h₁ : S₁.card = s' + 1 ∧ v ∈ S₁ ∧ G.IsConnectedFinset S₁)
+    (h₂ : S₂.card = s' + 1 ∧ v ∈ S₂ ∧ G.IsConnectedFinset S₂)
+    (heq₀ : rootBlock G d S₁ v = rootBlock G d S₂ v)
+    (heq₁ : encBlockP G d v S₁ s' = encBlockP G d v S₂ s') : S₁ = S₂ := by
+  have hd₁ :
+      (decRunP G d s' v (rootBlock G d S₁ v) (encBlockP G d v S₁ s') s' le_rfl).2 = S₁ := by
+    rw [decRunP_eq_encRunP]
+    exact (encRunP_final hΔ h₁.2.1 h₁.2.2 h₁.1).2
+  have hd₂ :
+      (decRunP G d s' v (rootBlock G d S₂ v) (encBlockP G d v S₂ s') s' le_rfl).2 = S₂ := by
+    rw [decRunP_eq_encRunP]
+    exact (encRunP_final hΔ h₂.2.1 h₂.2.2 h₂.1).2
+  rw [← hd₁, heq₀, heq₁, hd₂]
+
+end ParentTraversal
+
+end TightDFSEncoding
+
+/-! ### FGL17 Lemma 27 and Corollary 28 -/
+
+section TightCounting
+
+open ConnectedSetCount
+
+variable {V : Type*} [Fintype V]
+
+/-- **FGL17 Lemma 27** (Fawzi–Grospellier–Leverrier, `1711.08351v2`, Lemma 27):
+in a graph of maximum degree at most `d ≥ 2`, the number of connected finsets of cardinality
+`s ≥ 1` containing a fixed vertex `v` satisfies
+`(s * (d - 2) + 2) * #{S | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} ≤
+  d * (s * (d - 1)).choose (s - 1)`. -/
+theorem card_connectedFinset_mem_mul_le_choose [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {d : ℕ} (hd : 2 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    (v : V) {s : ℕ} (hs : 1 ≤ s) [DecidablePred G.IsConnectedFinset] :
+    (s * (d - 2) + 2) * #{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} ≤
+      d * (s * (d - 1)).choose (s - 1) := by
+  rcases s with _ | s'
+  · omega
+  rcases s' with _ | m
+  · -- `s = 1`: at most one subset `{v}` of size 1 contains `v`.
+    have hle1 : #{S : Finset V | S.card = 1 ∧ v ∈ S ∧ G.IsConnectedFinset S} ≤ 1 := by
+      refine (card_le_card (t := ({({v} : Finset V)} : Finset (Finset V))) fun S hS => ?_).trans_eq
+        (card_singleton _)
+      simp only [mem_filter, mem_univ, true_and, mem_singleton] at hS ⊢
+      obtain ⟨w, rfl⟩ := card_eq_one.1 hS.1
+      rw [mem_singleton.1 hS.2.1]
+    have hcoeff : 1 * (d - 2) + 2 = d := by omega
+    rw [hcoeff, Nat.sub_self, Nat.choose_zero_right, mul_one]
+    exact (Nat.mul_le_mul_left d hle1).trans_eq (mul_one d)
+  · -- `s = m + 2`, `s' = m + 1 ≥ 1`.
+    set s' : ℕ := m + 1
+    have hs' : 0 < s' := Nat.succ_pos m
+    set 𝒞 : Finset (Finset V) :=
+      univ.filter fun S : Finset V => S.card = s' + 1 ∧ v ∈ S ∧ G.IsConnectedFinset S
+    set 𝒜 : Finset (Finset (Fin d)) :=
+      (univ : Finset (Fin d)).powerset.filter fun A₀ => 1 ≤ A₀.card ∧ A₀.card ≤ s'
+    let ℬ : Finset (Fin d) → Finset (Finset (Fin s' × Fin (d - 1))) := fun A₀ =>
+      (powersetCard (s' - A₀.card) (univ : Finset (Fin s' × Fin (d - 1)))).filter
+        (IsGoodBlock hs' A₀.card)
+    have hinj : 𝒞.card ≤ (𝒜.sigma ℬ).card := by
+      refine card_le_card_of_injOn (fun S => ⟨rootBlock G d S v, encBlockP G d v S s'⟩) ?_ ?_
+      · intro S hS
+        simp only [𝒞, mem_coe, mem_filter, mem_univ, true_and] at hS
+        rw [mem_coe, mem_sigma]
+        refine ⟨?_, encBlockP_mem_good hΔ hS.2.1 hS.2.2 hS.1 hs'⟩
+        simp only [𝒜, mem_filter, mem_powerset, subset_univ, true_and]
+        exact rootBlock_card_bounds hΔ hS.2.1 hS.2.2 hS.1 hs'
+      · intro S₁ h₁ S₂ h₂ heq
+        simp only [𝒞, mem_coe, mem_filter, mem_univ, true_and] at h₁ h₂
+        have heq₀ : rootBlock G d S₁ v = rootBlock G d S₂ v := congrArg Sigma.fst heq
+        have heq₁ : encBlockP G d v S₁ s' = encBlockP G d v S₂ s' := by
+          have := Sigma.mk.inj_iff.1 heq
+          exact eq_of_heq this.2
+        exact encPair_injOn hΔ v h₁ h₂ heq₀ heq₁
+    have hmul_s' : s' * 𝒞.card ≤ d * ((m + 2) * (d - 1)).choose m := by
+      have h1 : s' * 𝒞.card ≤ ∑ A₀ ∈ 𝒜, s' * (ℬ A₀).card := by
+        calc s' * 𝒞.card ≤ s' * (𝒜.sigma ℬ).card := Nat.mul_le_mul_left s' hinj
+          _ = s' * ∑ A₀ ∈ 𝒜, (ℬ A₀).card := by rw [card_sigma]
+          _ = ∑ A₀ ∈ 𝒜, s' * (ℬ A₀).card := mul_sum _ _ _
+      have h2 : ∑ A₀ ∈ 𝒜, s' * (ℬ A₀).card ≤
+          ∑ A₀ ∈ 𝒜, A₀.card * ((d - 1) * s').choose (s' - A₀.card) := by
+        refine sum_le_sum fun A₀ hA₀ => ?_
+        have hle : A₀.card ≤ s' := (mem_filter.1 hA₀).2.2
+        exact card_goodBlock_mul_le_choose hs' hle
+      have h3 : ∑ A₀ ∈ 𝒜, A₀.card * ((d - 1) * s').choose (s' - A₀.card) =
+          ∑ k ∈ Icc 1 s', d.choose k * (k * ((d - 1) * s').choose (s' - k)) := by
+        rw [← sum_fiberwise_of_maps_to (g := Finset.card) (t := Icc 1 s')
+          (fun A₀ hA₀ => mem_Icc.2 (mem_filter.1 hA₀).2)]
+        refine sum_congr rfl fun k hk => ?_
+        have hfilt : 𝒜.filter (fun A₀ => A₀.card = k) =
+            (univ : Finset (Fin d)).powersetCard k := by
+          ext A₀
+          simp only [𝒜, mem_filter, mem_powerset, mem_powersetCard, subset_univ, true_and]
+          constructor
+          · rintro ⟨_, rfl⟩; rfl
+          · rintro rfl; exact ⟨mem_Icc.1 hk, rfl⟩
+        rw [hfilt]
+        calc ∑ A₀ ∈ (univ : Finset (Fin d)).powersetCard k,
+                A₀.card * ((d - 1) * s').choose (s' - A₀.card)
+            = ∑ _A₀ ∈ (univ : Finset (Fin d)).powersetCard k,
+                k * ((d - 1) * s').choose (s' - k) :=
+              sum_congr rfl fun A₀ hA₀ => by rw [(mem_powersetCard.1 hA₀).2]
+          _ = d.choose k * (k * ((d - 1) * s').choose (s' - k)) := by
+              rw [sum_const, card_powersetCard, card_univ, Fintype.card_fin, smul_eq_mul]
+      have h4 : ∑ k ∈ Icc 1 s', d.choose k * (k * ((d - 1) * s').choose (s' - k)) =
+          d * ∑ j ∈ range (m + 1), (d - 1).choose j * ((d - 1) * s').choose (m - j) := by
+        have hbij : ∑ k ∈ Icc 1 s', d.choose k * (k * ((d - 1) * s').choose (s' - k)) =
+            ∑ j ∈ range (m + 1),
+              d.choose (j + 1) * ((j + 1) * ((d - 1) * s').choose (m - j)) := by
+          symm
+          refine sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
+          · intro j hj; rw [mem_range] at hj; rw [mem_Icc]; omega
+          · intro j₁ _ j₂ _ h; omega
+          · intro k hk
+            rw [mem_Icc] at hk
+            exact ⟨k - 1, mem_range.2 (by omega), by omega⟩
+          · intro j _
+            have : s' - (j + 1) = m - j := by omega
+            rw [this]
+        rw [hbij, mul_sum]
+        refine sum_congr rfl fun j _ => ?_
+        have hd_eq : (d - 1) + 1 = d := by omega
+        have hch : d * (d - 1).choose j = d.choose (j + 1) * (j + 1) := by
+          conv_lhs => rw [← hd_eq]
+          conv_rhs => rw [← hd_eq]
+          exact Nat.add_one_mul_choose_eq (d - 1) j
+        calc d.choose (j + 1) * ((j + 1) * ((d - 1) * s').choose (m - j))
+            = (d.choose (j + 1) * (j + 1)) * ((d - 1) * s').choose (m - j) := by ring
+          _ = (d * (d - 1).choose j) * ((d - 1) * s').choose (m - j) := by rw [hch]
+          _ = d * ((d - 1).choose j * ((d - 1) * s').choose (m - j)) := by ring
+      have hvand : ∑ j ∈ range (m + 1), (d - 1).choose j * ((d - 1) * s').choose (m - j) =
+          ((m + 2) * (d - 1)).choose m := by
+        have h1' := Nat.add_choose_eq (d - 1) ((d - 1) * s') m
+        rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+          (fun a b => (d - 1).choose a * ((d - 1) * s').choose b) m] at h1'
+        have harg : (d - 1) + (d - 1) * s' = (m + 2) * (d - 1) := by
+          simp only [s']; ring
+        rw [harg] at h1'
+        exact h1'.symm
+      calc s' * 𝒞.card ≤ ∑ A₀ ∈ 𝒜, s' * (ℬ A₀).card := h1
+        _ ≤ ∑ A₀ ∈ 𝒜, A₀.card * ((d - 1) * s').choose (s' - A₀.card) := h2
+        _ = d * ((m + 2) * (d - 1)).choose m := by rw [h3, h4, hvand]
+    -- Convert `C((m + 2)(d - 1), m) / (m + 1)` into
+    -- `C((m + 2)(d - 1), m + 1) / ((m + 2)(d - 2) + 2)`.
+    have hident : ((m + 2) * (d - 1)).choose (m + 1) * s' =
+        ((m + 2) * (d - 1)).choose m * ((m + 2) * (d - 2) + 2) := by
+      have hsub : (m + 2) * (d - 1) - m = (m + 2) * (d - 2) + 2 := by
+        have hd1 : d - 1 = (d - 2) + 1 := by omega
+        rw [hd1]
+        have : (m + 2) * ((d - 2) + 1) = (m + 2) * (d - 2) + (m + 2) := by ring
+        omega
+      rw [← hsub]
+      exact Nat.choose_succ_right_eq ((m + 2) * (d - 1)) m
+    have hmul_both : s' * (((m + 2) * (d - 2) + 2) * 𝒞.card) ≤
+        s' * (d * ((m + 2) * (d - 1)).choose (m + 1)) := by
+      calc s' * (((m + 2) * (d - 2) + 2) * 𝒞.card)
+          = ((m + 2) * (d - 2) + 2) * (s' * 𝒞.card) := by ring
+        _ ≤ ((m + 2) * (d - 2) + 2) * (d * ((m + 2) * (d - 1)).choose m) :=
+            Nat.mul_le_mul_left _ hmul_s'
+        _ = d * (((m + 2) * (d - 1)).choose m * ((m + 2) * (d - 2) + 2)) := by ring
+        _ = d * (((m + 2) * (d - 1)).choose (m + 1) * s') := by rw [hident]
+        _ = s' * (d * ((m + 2) * (d - 1)).choose (m + 1)) := by ring
+    exact Nat.le_of_mul_le_mul_left hmul_both hs'
+
+/-- The tight connected-set growth constant `K(d) = (d - 1) * (1 + 1 / (d - 2)) ^ (d - 2)` of
+Fawzi–Grospellier–Leverrier (`1711.08351v2`, Corollary 28 and Theorem 12). -/
+noncomputable def fglK (d : ℕ) : ℝ :=
+  ((d - 1 : ℕ) : ℝ) * (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2)
+
+theorem fglK_pos {d : ℕ} (hd : 3 ≤ d) : 0 < fglK d := by
+  unfold fglK
+  have h1 : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  have h2 : (0 : ℝ) < ((d - 2 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  positivity
+
+/-- `K(d) = (d - 1) * (1 + 1 / (d - 2)) ^ (d - 2) < e * d` for every `d ≥ 3`. -/
+theorem fglK_lt_exp_mul {d : ℕ} (hd : 3 ≤ d) : fglK d < Real.exp 1 * (d : ℝ) := by
+  unfold fglK
+  have hd2 : (0 : ℝ) < ((d - 2 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  have hexp_step : 1 + 1 / ((d - 2 : ℕ) : ℝ) ≤ Real.exp (1 / ((d - 2 : ℕ) : ℝ)) := by
+    linarith [Real.add_one_le_exp (1 / ((d - 2 : ℕ) : ℝ))]
+  have hpow : (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2) ≤ Real.exp 1 := by
+    calc (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2)
+        ≤ (Real.exp (1 / ((d - 2 : ℕ) : ℝ))) ^ (d - 2) :=
+          pow_le_pow_left₀ (by positivity) hexp_step (d - 2)
+      _ = Real.exp (((d - 2 : ℕ) : ℝ) * (1 / ((d - 2 : ℕ) : ℝ))) := by
+          rw [← Real.exp_natCast_mul]
+      _ = Real.exp 1 := by rw [mul_one_div_cancel hd2.ne']
+  have hlt : ((d - 1 : ℕ) : ℝ) < (d : ℝ) := by exact_mod_cast (show d - 1 < d by omega)
+  have hpos : (0 : ℝ) < (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2) := by positivity
+  calc ((d - 1 : ℕ) : ℝ) * (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2)
+      < (d : ℝ) * (1 + 1 / ((d - 2 : ℕ) : ℝ)) ^ (d - 2) := mul_lt_mul_of_pos_right hlt hpos
+    _ ≤ (d : ℝ) * Real.exp 1 := mul_le_mul_of_nonneg_left hpow (Nat.cast_nonneg d)
+    _ = Real.exp 1 * (d : ℝ) := mul_comm _ _
+
+/-- Binomial-theorem bound `C(s * (d - 1), s - 1) ≤ K(d) ^ s / (d - 2)` for `d ≥ 3, s ≥ 1`. -/
+private lemma choose_mul_pred_le_fglK_pow {d s : ℕ} (hd : 3 ≤ d) (hs : 1 ≤ s) :
+    ((s * (d - 1)).choose (s - 1) : ℝ) ≤ fglK d ^ s / ((d - 2 : ℕ) : ℝ) := by
+  have hd1 : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  have hd2 : (0 : ℝ) < ((d - 2 : ℕ) : ℝ) := Nat.cast_pos.2 (by omega)
+  set p : ℝ := 1 / ((d - 1 : ℕ) : ℝ)
+  set q : ℝ := ((d - 2 : ℕ) : ℝ) / ((d - 1 : ℕ) : ℝ)
+  have hp : 0 < p := by positivity
+  have hq : 0 < q := by positivity
+  have hpq : p + q = 1 := by
+    have hcast : ((d - 2 : ℕ) : ℝ) + 1 = ((d - 1 : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : d - 2 + 1 = d - 1)
+    simp only [p, q]
+    field_simp [hd1.ne']
+    linarith
+  have hmem : s - 1 ∈ range (s * (d - 1) + 1) := by
+    rw [mem_range]
+    have : s ≤ s * (d - 1) := Nat.le_mul_of_pos_right s (by omega)
+    omega
+  have hbinom :
+      p ^ (s - 1) * q ^ (s * (d - 1) - (s - 1)) * ((s * (d - 1)).choose (s - 1) : ℝ) ≤ 1 := by
+    have hsum : (p + q) ^ (s * (d - 1)) =
+        ∑ m ∈ range (s * (d - 1) + 1),
+          p ^ m * q ^ (s * (d - 1) - m) * ((s * (d - 1)).choose m : ℝ) :=
+      add_pow p q (s * (d - 1))
+    rw [hpq, one_pow] at hsum
+    rw [hsum]
+    exact single_le_sum
+      (f := fun m => p ^ m * q ^ (s * (d - 1) - m) * ((s * (d - 1)).choose m : ℝ))
+      (fun m _ => by positivity) hmem
+  have hexp : s * (d - 1) - (s - 1) = s * (d - 2) + 1 := by
+    have h1 : d - 1 = (d - 2) + 1 := by omega
+    rw [h1]
+    have h2 : s * ((d - 2) + 1) = s * (d - 2) + s := by ring
+    omega
+  rw [hexp] at hbinom
+  have hqinv : q⁻¹ = 1 + 1 / ((d - 2 : ℕ) : ℝ) := by
+    have hcast : ((d - 1 : ℕ) : ℝ) = ((d - 2 : ℕ) : ℝ) + 1 := by
+      exact_mod_cast (by omega : d - 1 = d - 2 + 1)
+    simp only [q, inv_div]
+    field_simp [hd2.ne']
+    linarith
+  have hfgl_eq : fglK d = p⁻¹ * (q⁻¹) ^ (d - 2) := by
+    unfold fglK
+    rw [hqinv]
+    simp [p]
+  have hprod_eq :
+      p ^ (s - 1) * q ^ (s * (d - 2) + 1) * (fglK d ^ s / ((d - 2 : ℕ) : ℝ)) = 1 := by
+    have hps : p ^ (s - 1) * p = p ^ s := by
+      conv_rhs => rw [← Nat.sub_add_cancel hs, pow_succ]
+    have hqdiv : q / p = ((d - 2 : ℕ) : ℝ) := by
+      simp only [p, q]; field_simp [hd1.ne']
+    rw [hfgl_eq, mul_pow, ← pow_mul, pow_succ, mul_comm (d - 2) s]
+    have hinv_p : p ^ s * (p⁻¹) ^ s = 1 := by rw [← mul_pow, mul_inv_cancel₀ hp.ne', one_pow]
+    have hinv_q : q ^ (s * (d - 2)) * (q⁻¹) ^ (s * (d - 2)) = 1 := by
+      rw [← mul_pow, mul_inv_cancel₀ hq.ne', one_pow]
+    have hstep :
+        p ^ (s - 1) * (q ^ (s * (d - 2)) * q) *
+            ((p⁻¹) ^ s * (q⁻¹) ^ (s * (d - 2)) / ((d - 2 : ℕ) : ℝ)) =
+        (p ^ (s - 1) * p) * (p⁻¹) ^ s * (q ^ (s * (d - 2)) * (q⁻¹) ^ (s * (d - 2))) *
+          ((q / p) / ((d - 2 : ℕ) : ℝ)) := by
+      field_simp [hp.ne', hq.ne', hd2.ne']
+    rw [hstep, hps, hinv_p, hinv_q, hqdiv, div_self hd2.ne']
+    ring
+  have hpos : 0 < p ^ (s - 1) * q ^ (s * (d - 2) + 1) := by positivity
+  refine le_of_mul_le_mul_left ?_ hpos
+  rw [hprod_eq]
+  exact hbinom
+
+/-- **FGL17 Corollary 28 (single-root form, with `1 / (d - 2)` prefactor)**:
+in a graph of maximum degree at most `d ≥ 3`, the number of connected finsets of cardinality
+`s ≥ 1` containing a fixed vertex `v` is at most `K(d) ^ s / (d - 2)`. -/
+theorem card_connectedFinset_mem_le_fglK_div [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {d : ℕ} (hd : 3 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    (v : V) {s : ℕ} (hs : 1 ≤ s) [DecidablePred G.IsConnectedFinset] :
+    (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ) ≤
+      fglK d ^ s / ((d - 2 : ℕ) : ℝ) := by
+  have hcomb : ((s * (d - 2) + 2 : ℕ) : ℝ) *
+      (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ) ≤
+      (d : ℝ) * ((s * (d - 1)).choose (s - 1) : ℝ) := by
+    exact_mod_cast card_connectedFinset_mem_mul_le_choose G (by omega) hΔ v hs
+  have hd_pos : (0 : ℝ) < d := Nat.cast_pos.2 (by omega)
+  have hd_le : (d : ℝ) ≤ ((s * (d - 2) + 2 : ℕ) : ℝ) := by
+    have : d ≤ s * (d - 2) + 2 := by
+      have h1 : d - 2 ≤ s * (d - 2) := Nat.le_mul_of_pos_left (d - 2) hs
+      omega
+    exact_mod_cast this
+  have h1 :
+      (d : ℝ) * (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ) ≤
+      (d : ℝ) * ((s * (d - 1)).choose (s - 1) : ℝ) :=
+    (mul_le_mul_of_nonneg_right hd_le (Nat.cast_nonneg _)).trans hcomb
+  exact (le_of_mul_le_mul_left h1 hd_pos).trans (choose_mul_pred_le_fglK_pow hd hs)
+
+/-- **FGL17 Corollary 28 (single-root form)**:
+in a graph of maximum degree at most `d ≥ 3`, the number of connected finsets of cardinality
+`s ≥ 1` containing a fixed vertex `v` is at most `K(d) ^ s`. -/
+theorem card_connectedFinset_mem_le_fglK [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {d : ℕ} (hd : 3 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    (v : V) {s : ℕ} (hs : 1 ≤ s) [DecidablePred G.IsConnectedFinset] :
+    (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ) ≤ fglK d ^ s := by
+  have hd2 : (1 : ℝ) ≤ ((d - 2 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ d - 2 by omega)
+  refine (card_connectedFinset_mem_le_fglK_div G hd hΔ v hs).trans ?_
+  exact div_le_self (pow_nonneg (fglK_pos hd).le s) hd2
+
+/-- Summing over roots, `s` times the number of connected finsets of cardinality `s ≥ 1` is at
+most `|V| * K(d) ^ s / (d - 2)`. -/
+theorem mul_card_connectedFinset_le_fglK_div (G : SimpleGraph V) [DecidableRel G.Adj]
+    {d : ℕ} (hd : 3 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    {s : ℕ} (hs : 1 ≤ s) [DecidablePred G.IsConnectedFinset] :
+    (s : ℝ) * (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) ≤
+      (Fintype.card V : ℝ) * (fglK d ^ s / ((d - 2 : ℕ) : ℝ)) := by
+  let _ := Classical.decEq V
+  have hdouble :
+      s * #{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} =
+        ∑ v : V, #{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} := by
+    calc s * #{S : Finset V | S.card = s ∧ G.IsConnectedFinset S}
+        = ∑ S with S.card = s ∧ G.IsConnectedFinset S, S.card := by
+            rw [mul_comm, ← sum_const_nat (fun S hS => (mem_filter.1 hS).2.1)]
+      _ = ∑ S with S.card = s ∧ G.IsConnectedFinset S, ∑ v : V, if v ∈ S then 1 else 0 := by
+            refine sum_congr rfl fun S _ => ?_
+            rw [← card_filter, filter_mem_eq_inter, univ_inter]
+      _ = ∑ v : V, ∑ S with S.card = s ∧ G.IsConnectedFinset S, if v ∈ S then 1 else 0 :=
+            sum_comm
+      _ = ∑ v : V, #{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} := by
+            refine sum_congr rfl fun v _ => ?_
+            rw [card_filter, sum_filter]
+            refine sum_congr rfl fun S _ => ?_
+            by_cases hS : S.card = s <;> by_cases hv : v ∈ S <;>
+              by_cases hc : G.IsConnectedFinset S <;> simp [hS, hv, hc]
+  have hdoubleR :
+      (s : ℝ) * (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) =
+        ∑ v : V, (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ) := by
+    exact_mod_cast hdouble
+  rw [hdoubleR]
+  calc ∑ v : V, (#{S : Finset V | S.card = s ∧ v ∈ S ∧ G.IsConnectedFinset S} : ℝ)
+      ≤ ∑ _v : V, fglK d ^ s / ((d - 2 : ℕ) : ℝ) :=
+        sum_le_sum fun v _ => card_connectedFinset_mem_le_fglK_div G hd hΔ v hs
+    _ = (Fintype.card V : ℝ) * (fglK d ^ s / ((d - 2 : ℕ) : ℝ)) := by simp
+
+/-- **FGL17 Corollary 28 (global form, with `1 / (d - 2)` prefactor)**:
+the total number of connected finsets of cardinality `s` in a graph of maximum degree at most
+`d ≥ 3` is at most `|V| / (d - 2) * K(d) ^ s`. -/
+theorem card_connectedFinset_le_fglK_div (G : SimpleGraph V) [DecidableRel G.Adj]
+    {d : ℕ} (hd : 3 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    (s : ℕ) [DecidablePred G.IsConnectedFinset] :
+    (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) ≤
+      (Fintype.card V : ℝ) / ((d - 2 : ℕ) : ℝ) * fglK d ^ s := by
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · have hempty :
+        (univ.filter fun S : Finset V => S.card = 0 ∧ G.IsConnectedFinset S) = ∅ := by
+      rw [filter_eq_empty_iff]
+      intro S _ ⟨hS, hconn⟩
+      exact hconn.nonempty.ne_empty (card_eq_zero.1 hS)
+    rw [hempty, card_empty, Nat.cast_zero]
+    have : 0 < fglK d := fglK_pos hd
+    positivity
+  have hs1 : (1 : ℝ) ≤ s := by exact_mod_cast hs
+  calc (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ)
+      = 1 * (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) := (one_mul _).symm
+    _ ≤ (s : ℝ) * (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) := by gcongr
+    _ ≤ (Fintype.card V : ℝ) * (fglK d ^ s / ((d - 2 : ℕ) : ℝ)) :=
+        mul_card_connectedFinset_le_fglK_div G hd hΔ hs
+    _ = (Fintype.card V : ℝ) / ((d - 2 : ℕ) : ℝ) * fglK d ^ s := by ring
+
+/-- **FGL17 Corollary 28 (global form)**:
+the total number of connected finsets of cardinality `s` in a graph of maximum degree at most
+`d ≥ 3` is at most `|V| * K(d) ^ s`. -/
+theorem card_connectedFinset_le_fglK (G : SimpleGraph V) [DecidableRel G.Adj]
+    {d : ℕ} (hd : 3 ≤ d) (hΔ : ∀ u, (G.neighborFinset u).card ≤ d)
+    (s : ℕ) [DecidablePred G.IsConnectedFinset] :
+    (#{S : Finset V | S.card = s ∧ G.IsConnectedFinset S} : ℝ) ≤
+      (Fintype.card V : ℝ) * fglK d ^ s := by
+  have hd2 : (1 : ℝ) ≤ ((d - 2 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ d - 2 by omega)
+  refine (card_connectedFinset_le_fglK_div G hd hΔ s).trans ?_
+  rw [div_mul_eq_mul_div]
+  exact div_le_self (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (fglK_pos hd).le s)) hd2
+
+end TightCounting
 
 end SimpleGraph

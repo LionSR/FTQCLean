@@ -31,38 +31,43 @@ $p_L \le (p_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$, which is
 $\exp(-\Omega(2^L))$.
 
 \section{The statement formalized}
-The case $t = 1$. For a nonnegative sequence with
-$q_l \le c_l\, q_{l-1}^2$:
+For every order $r = t + 1 \ge 2$ (and specifically $r = 2$, $t = 1$), for a
+nonnegative sequence with $q_l \le c_l\, q_{l-1}^r$
+(\texttt{FTQCLean/FT/Threshold/LevelDependent.lean}):
 \begin{itemize}
 \item if $c_l \le 2^{\alpha l}$ then
-  $q_L \le (2^{2\alpha} q_0)^{2^L} / 2^{\alpha(L+2)}$, and with
-  $p_{\mathrm{th}} = 2^{-2\alpha}$ (for $\alpha \ge 0$),
-  $q_L \le (q_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$;
-\item if $c_l \le 2^{\alpha l^2}$ the same holds with $g(l) = \alpha(l^2+4l+6)$
-  and $p_{\mathrm{th}} = 2^{-6\alpha}$;
-\item if $c_l > 0$ and $\sum_{l \ge 1} 2^{-l} \log c_l$ converges, some
-  $p_{\mathrm{th}} > 0$ gives
-  $q_L \le (q_0/p_{\mathrm{th}})^{2^L} p_{\mathrm{th}}$ for all $L$. This is
-  the sharp form of the growth hypothesis (Lemma \texttt{concat-threshold}
-  of~\cite{NP} for squaring).
+  $q_L \le (2^{\alpha r/(r-1)^2} q_0)^{r^L} / 2^{\alpha(L/(r-1)+r/(r-1)^2)}$,
+  and with $p_{\mathrm{th}} = 2^{-\alpha r/(r-1)^2}$ (for $\alpha \ge 0$),
+  $q_L \le (q_0/p_{\mathrm{th}})^{r^L} p_{\mathrm{th}}$
+  (\leanid{two_rpow_mul_le_of_rec_pow}, \leanid{le_div_two_rpow_of_rec_pow},
+  \leanid{le_threshold_of_rec_pow_le_two_rpow_mul}; for $r = 2$,
+  \leanid{two_rpow_mul_le_of_rec},
+  \leanid{le_div_two_rpow_of_rec_le_two_rpow_mul},
+  \leanid{le_threshold_of_rec_le_two_rpow_mul});
+\item for $r = 2$ and $c_l \le 2^{\alpha l^2}$, the same holds with
+  $g(l) = \alpha(l^2+4l+6)$ and $p_{\mathrm{th}} = 2^{-6\alpha}$
+  (\leanid{le_div_two_rpow_of_rec_le_two_rpow_sq},
+  \leanid{le_threshold_of_rec_le_two_rpow_sq});
+\item for every $r \ge 2$, if $c_l > 0$ and $\sum_{l \ge 1} r^{-l} \log c_l$
+  converges, some $p_{\mathrm{th}} > 0$ gives
+  $q_L \le (q_0/p_{\mathrm{th}})^{r^L} p_{\mathrm{th}}$ for all $L$
+  (\leanid{exists_threshold_of_summable_log_pow}; for $r = 2$,
+  \leanid{exists_threshold_of_summable_log}). This is the sharp form of the
+  growth hypothesis (Lemma \texttt{concat-threshold} of~\cite{NP} for every
+  exponent $r \ge 2$).
 \end{itemize}
 Against the abstract interface of level reductions, a chain of circuits whose
-level $m$ reduces the rate $q$ to $c_{m+1} q^2$ has, under noise of rate $p$,
+level $m$ reduces the rate $q$ to $c_{m+1} q^r$ has, under noise of rate $p$,
 total variation distance from the ideal output at most
-$T (2^{2\alpha} p)^{2^L} / 2^{\alpha(L+2)}$.
+$T (p/p_{\mathrm{th}})^{r^L} p_{\mathrm{th}}$
+(\leanid{levelRatePow}, \leanid{statDist_out_ideal_le_of_le_two_rpow_mul_pow};
+for $r = 2$, \leanid{totalVariationDistance_out_ideal_le_levelRate},
+\leanid{totalVariationDistance_out_ideal_le_of_le_two_rpow_mul}).
 
-The deviation is a local fix: the formalized statement is the one the
-argument of the source proves. The general-$t$ statement, and the gadget-level
-hypotheses (the concatenation tower with level-dependent codes), are not
-formalized here. The declarations concerned are
-\leanid{totalVariationDistance_out_ideal_le_levelRate},
-\leanid{two_rpow_mul_le_of_rec},
-\leanid{le_div_two_rpow_of_rec_le_two_rpow_mul},
-\leanid{le_threshold_of_rec_le_two_rpow_mul},
-\leanid{le_div_two_rpow_of_rec_le_two_rpow_sq},
-\leanid{le_threshold_of_rec_le_two_rpow_sq},
-\leanid{exists_threshold_of_summable_log},
-\leanid{totalVariationDistance_out_ideal_le_of_le_two_rpow_mul}.
+The analytic recursion is now formalized for every $t \ge 1$ ($r = t + 1 \ge 2$).
+The gadget-level hypotheses (constructing the concatenation tower with
+level-dependent codes of distance $2t + 1$ for general $t$) remain outside
+this file.
 
 \section{The bound on $A(l)$}
 The source bounds the number of level-$(l-1)$ locations of a level-$l$

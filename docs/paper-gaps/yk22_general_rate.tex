@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Theorem \texttt{general\_rate} of~\cite{YK}: for any sequence of
@@ -27,32 +27,40 @@ level with $k_l < n_l$; every code of distance at least two has one.
 For $0 < k_l \le n_l$ with $\sum (n_l - k_l)/n_l < \infty$: the infinite
 product is positive and at most the rate of every finite concatenation; if
 moreover $k_l < n_l$ for all $l$, the inequality is strict. For the quantum
-Hamming codes $[[2^r - 1, 2^r - 1 - 2r, 3]]$ with $r_l = l + 2$, the sum
-converges and the rate is bounded below by a positive constant.
+Hamming codes $[[2^r - 1, 2^r - 1 - 2r, 3]]$, both the linear schedule
+$r_l = l + 2$ (\leanid{ConcatRate.hamming_tprod_pos},
+\leanid{ConcatRate.hamming_tprod_le_rate}) and the logarithmic schedule
+$r_l = \max(3, \lceil \beta \log_2 l \rceil)$ for $\beta > 1$
+(\leanid{ConcatRate.hammingLogR}, \leanid{ConcatRate.summable_hamming_log},
+\leanid{ConcatRate.hamming_log_tprod_pos},
+\leanid{ConcatRate.hamming_log_tprod_le_rate}, in
+\texttt{FTQCLean/Stabilizer/ConcatenationRate.lean}) have convergent sum and
+positive limiting rate.
 
-The first statement of the theorem is formalized for CSS codes. Given an
-outer CSS code and an inner CSS code with a logical basis (bit strings
-$\bar x_k, \bar z_k$ with $\bar x_k \cdot \bar z_{k'} = \delta_{kk'}$), the
-interleaved concatenation takes $k_2$ copies of the outer code and encodes
-each row of $k_2$ qubits into an inner block; it has $n_1 n_2$ qubits,
-$k_1 k_2$ logical qubits and distance at least $d_1 d_2$. Iterating gives
-$[[\prod n_l, \prod k_l, \ge \prod d_l]]$
+The first statement of the theorem is formalized for \emph{arbitrary stabilizer
+codes} in \texttt{FTQCLean/Stabilizer/StabInterleavedConcatenation.lean}, as
+well as for CSS codes in
+\texttt{FTQCLean/Stabilizer/InterleavedConcatenation.lean}. Given an outer
+stabilizer code $S_1$ and an inner stabilizer code $S_2$ with a symplectic
+logical frame (\leanid{StabCode.LogicalFrame}), the interleaved concatenation
+takes $k_2$ copies of $S_1$ and encodes each row of $k_2$ qubits into an inner
+block; it has $n_1 n_2$ physical qubits, $k_1 k_2$ logical qubits and distance
+at least $d_1 d_2$ (\leanid{StabCode.interleave},
+\leanid{StabCode.numLogical_interleave},
+\leanid{StabCode.DistGE.interleave}, \leanid{StabCode.LogicalFrame.interleave}).
+Iterating over an arbitrary sequence of stabilizer codes with logical frames
+gives $[[\prod n_l, \prod k_l, \ge \prod d_l]]$ (\leanid{StabCode.iterate},
+\leanid{StabCode.numLogical_iterate}, \leanid{StabCode.distGE_iterate}), and
+for $k_2 = 1$ the stabilizer group coincides with the usual concatenation
+(\leanid{StabCode.interleave_unit_toSubgroup_eq_concat}). The CSS specialization
+is retained in \texttt{InterleavedConcatenation.lean}
 (\leanid{CSSCode.interleave}, \leanid{CSSCode.numLogical_interleave},
-\leanid{CSSCode.distGE_interleave}, \leanid{CSSCode.ConcatData.iterate},
-\leanid{CSSCode.ConcatData.card_iterate},
-\leanid{CSSCode.ConcatData.numLogical_iterate},
-\leanid{CSSCode.ConcatData.distGE_iterate}). With one inner logical qubit
-it is the usual concatenation
-(\leanid{CSSCode.toStabCode_interleave_unit}).
-
-\emph{Scope restriction.} The printed theorem is for arbitrary stabilizer
-codes; the formalization treats CSS codes, the case the source uses (quantum
-Hamming codes).
+\leanid{CSSCode.distGE_interleave}).
 
 \emph{Local fix (distance).} The printed theorem says the concatenated code
 has distance $d^L$. The concatenation argument only gives the lower bound
-$\ge d^L$, and the source uses the value only as a lower bound. The formalized statements are lower
-bounds.
+$\ge d^L$, and the source uses the value only as a lower bound. The formalized
+statements are lower bounds.
 
 \section{The quantum Hamming instance}
 The binary quantum Hamming code $Q_r = \mathrm{CSS}(C_r^\perp, C_r^\perp)$,

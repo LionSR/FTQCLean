@@ -709,6 +709,7 @@ import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.FractionPeierls
 import FTQCLean.FT.Counting.MinCostDecoder
 import FTQCLean.FT.Counting.Peierls
+import FTQCLean.FT.Counting.PeierlsResidual
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
@@ -918,10 +919,12 @@ import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SingleShotResidual
 import FTQCLean.FT.SingleShotFGLTheorem13
+import FTQCLean.FT.SingleShotFGLTheorem13Exact
 import FTQCLean.FT.SingleShotParallelHGP
 import FTQCLean.FT.SingleShotParallelFGL
 import FTQCLean.FT.SingleShotParallelPercolation
 import FTQCLean.FT.SingleShotParallelFGLPercolation
+import FTQCLean.FT.SingleShotParallelFGLResidual
 import FTQCLean.FT.SingleShotRounds
 import FTQCLean.FT.SingleShotMemory
 import FTQCLean.FT.HGPSingleShotThreshold
@@ -2688,6 +2691,7 @@ import FTQCLean.Stabilizer.HorizontalSplit
 import FTQCLean.Stabilizer.HorizontalSplitBalancing
 import FTQCLean.Stabilizer.InterleavedConcatenation
 import FTQCLean.Stabilizer.InterleavedIteration
+import FTQCLean.Stabilizer.StabInterleavedConcatenation
 import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.KunnethSystole
@@ -4440,6 +4444,7 @@ import FTQCLean.FT.UniversalityQudit
 import FTQCLean.ForMathlib.Combinatorics.ExpanderFirstMoment
 import FTQCLean.ForMathlib.Combinatorics.ExpanderMixing
 import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
+import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
 import FTQCLean.ForMathlib.Fintype.SumArrow

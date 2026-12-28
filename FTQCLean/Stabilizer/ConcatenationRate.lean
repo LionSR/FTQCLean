@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Analysis.SpecificLimits.Normed
 
@@ -48,6 +50,9 @@ hypothesis.
 * `ConcatRate.exists_pos_le_rate`: the rate is bounded below by a positive constant.
 * `ConcatRate.hamming_tprod_pos`, `ConcatRate.hamming_tprod_le_rate`: the concatenation of the
   quantum Hamming codes with `r_l = l + 2` (eq. `rate`).
+* `ConcatRate.hammingLogR`, `ConcatRate.summable_hamming_log`, `ConcatRate.hamming_log_tprod_pos`,
+  `ConcatRate.hamming_log_tprod_le_rate`: the logarithmic growth schedule
+  `r_l = max 3 ⌈β log₂ l⌉` for any `β > 1`.
 -/
 
 open Finset
@@ -235,6 +240,117 @@ theorem hamming_tprod_le_rate (L : ℕ) :
   tprod_le_rate (n := fun l => hammingN (l + 2)) (k := fun l => hammingK (l + 2))
     (fun l => hammingK_pos (by omega)) (fun l => (hammingK_lt_hammingN (by omega)).le)
     summable_hamming L
+
+/-- The logarithmic quantum Hamming level parameter `r_l = max 3 ⌈β log₂ l⌉` for `β > 1`. -/
+noncomputable def hammingLogR (β : ℝ) (l : ℕ) : ℕ :=
+  max 3 (Nat.ceil (β * Real.logb 2 l))
+
+theorem three_le_hammingLogR (β : ℝ) (l : ℕ) : 3 ≤ hammingLogR β l := le_max_left _ _
+
+/-- Summability of `∑_{l ≥ 1} (N_{r_l} - K_{r_l}) / N_{r_l}` for `r_l = max 3 ⌈β log₂ l⌉`
+whenever `β > 1` (Yamasaki–Koashi, arXiv:2207.08826v3). -/
+theorem summable_hamming_log {β : ℝ} (hβ : 1 < β) :
+    Summable fun l : ℕ =>
+      ((hammingN (hammingLogR β (l + 1)) : ℝ) - hammingK (hammingLogR β (l + 1))) /
+        hammingN (hammingLogR β (l + 1)) := by
+  set ε : ℝ := (β - 1) / 2
+  have hε : 0 < ε := by positivity
+  have hexp : 1 < β - ε := by simp only [ε]; linarith
+  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  set C : ℝ := 4 * (4 + β / (ε * Real.log 2))
+  have hC : 0 ≤ C := by positivity
+  have hpser : Summable fun l : ℕ => C * (1 / ((l + 1 : ℕ) : ℝ) ^ (β - ε)) := by
+    have h1 : Summable fun n : ℕ => 1 / (n : ℝ) ^ (β - ε) :=
+      Real.summable_one_div_nat_rpow.2 hexp
+    exact ((summable_nat_add_iff 1).2 h1).mul_left C
+  refine Summable.of_nonneg_of_le (fun l => ?_) (fun l => ?_) hpser
+  · rw [hamming_sub_div (three_le_hammingLogR β (l + 1))]
+    have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ hammingLogR β (l + 1) := one_le_pow₀ one_le_two
+    exact div_nonneg (by positivity) (by linarith)
+  · set r : ℕ := hammingLogR β (l + 1)
+    have hr3 : 3 ≤ r := three_le_hammingLogR β (l + 1)
+    have hxpos : (0 : ℝ) < ((l + 1 : ℕ) : ℝ) := by positivity
+    have hx1 : (1 : ℝ) ≤ ((l + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos l
+    have h2r_ge : ((l + 1 : ℕ) : ℝ) ^ β ≤ (2 : ℝ) ^ r := by
+      have hceil : β * Real.logb 2 (l + 1 : ℕ) ≤ (r : ℝ) :=
+        (Nat.le_ceil _).trans (by exact_mod_cast le_max_right 3 _)
+      calc ((l + 1 : ℕ) : ℝ) ^ β
+          = ((2 : ℝ) ^ Real.logb 2 ((l + 1 : ℕ) : ℝ)) ^ β := by
+              rw [Real.rpow_logb two_pos (by norm_num) hxpos]
+        _ = (2 : ℝ) ^ (β * Real.logb 2 ((l + 1 : ℕ) : ℝ)) := by
+              rw [← Real.rpow_mul zero_le_two, mul_comm]
+        _ ≤ (2 : ℝ) ^ (r : ℝ) := Real.rpow_le_rpow_of_exponent_le one_le_two hceil
+        _ = (2 : ℝ) ^ r := Real.rpow_natCast 2 r
+    have hlog_le : Real.logb 2 ((l + 1 : ℕ) : ℝ) ≤
+        ((l + 1 : ℕ) : ℝ) ^ ε / (ε * Real.log 2) := by
+      rw [Real.logb]
+      have hεlog : ε * Real.log ((l + 1 : ℕ) : ℝ) ≤ ((l + 1 : ℕ) : ℝ) ^ ε := by
+        have h1 := Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hxpos ε)
+        rw [Real.log_rpow hxpos] at h1
+        linarith
+      rw [div_le_div_iff₀ hlog2 (mul_pos hε hlog2)]
+      nlinarith
+    have hr_le : (r : ℝ) ≤ (4 + β / (ε * Real.log 2)) * ((l + 1 : ℕ) : ℝ) ^ ε := by
+      have hlog0 : 0 ≤ Real.logb 2 ((l + 1 : ℕ) : ℝ) := Real.logb_nonneg one_lt_two hx1
+      have hceil_lt : (Nat.ceil (β * Real.logb 2 ((l + 1 : ℕ) : ℝ)) : ℝ) ≤
+          β * Real.logb 2 ((l + 1 : ℕ) : ℝ) + 1 :=
+        (Nat.ceil_lt_add_one (a := β * Real.logb 2 ((l + 1 : ℕ) : ℝ))
+          (mul_nonneg (by linarith) hlog0)).le
+      have hmax : (r : ℝ) ≤ 4 + β * Real.logb 2 ((l + 1 : ℕ) : ℝ) := by
+        rcases le_total 3 (Nat.ceil (β * Real.logb 2 ((l + 1 : ℕ) : ℝ))) with h | h
+        · have : r = Nat.ceil (β * Real.logb 2 ((l + 1 : ℕ) : ℝ)) := max_eq_right h
+          rw [this]; linarith
+        · have : r = 3 := max_eq_left h
+          rw [this]
+          have h0 : 0 ≤ β * Real.logb 2 ((l + 1 : ℕ) : ℝ) := mul_nonneg (by linarith) hlog0
+          have h34 : ((3 : ℕ) : ℝ) ≤ 4 := by norm_num
+          linarith
+      have hxε1 : (1 : ℝ) ≤ ((l + 1 : ℕ) : ℝ) ^ ε := Real.one_le_rpow hx1 hε.le
+      have hmul : β * Real.logb 2 ((l + 1 : ℕ) : ℝ) ≤
+          β / (ε * Real.log 2) * ((l + 1 : ℕ) : ℝ) ^ ε := by
+        calc β * Real.logb 2 ((l + 1 : ℕ) : ℝ)
+            ≤ β * (((l + 1 : ℕ) : ℝ) ^ ε / (ε * Real.log 2)) :=
+              mul_le_mul_of_nonneg_left hlog_le (show 0 ≤ β by linarith)
+          _ = β / (ε * Real.log 2) * ((l + 1 : ℕ) : ℝ) ^ ε := by ring
+      linarith
+    have h2r_pos : (0 : ℝ) < (2 : ℝ) ^ r := by positivity
+    have hsub_ge : (2 : ℝ) ^ r / 2 ≤ (2 : ℝ) ^ r - 1 := by
+      have h2 : (2 : ℝ) ≤ (2 : ℝ) ^ r := by
+        calc (2 : ℝ) = (2 : ℝ) ^ 1 := (pow_one 2).symm
+          _ ≤ (2 : ℝ) ^ r := pow_le_pow_right₀ one_le_two (by omega)
+      linarith
+    rw [hamming_sub_div hr3]
+    calc 2 * (r : ℝ) / ((2 : ℝ) ^ r - 1)
+        ≤ 2 * (r : ℝ) / ((2 : ℝ) ^ r / 2) :=
+          div_le_div_of_nonneg_left (by positivity) (by positivity) hsub_ge
+      _ = 4 * (r : ℝ) / (2 : ℝ) ^ r := by ring
+      _ ≤ 4 * ((4 + β / (ε * Real.log 2)) * ((l + 1 : ℕ) : ℝ) ^ ε) /
+            ((l + 1 : ℕ) : ℝ) ^ β :=
+          div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left hr_le (by norm_num))
+            (Real.rpow_pos_of_pos hxpos β) h2r_ge
+      _ = C * (1 / ((l + 1 : ℕ) : ℝ) ^ (β - ε)) := by
+          simp only [C]
+          rw [Real.rpow_sub hxpos]
+          field_simp
+
+/-- **Positive infinite rate for logarithmic Hamming growth `r_l = max 3 ⌈β log₂ l⌉` (`β > 1`)**. -/
+theorem hamming_log_tprod_pos {β : ℝ} (hβ : 1 < β) :
+    0 < ∏' l : ℕ, (hammingK (hammingLogR β (l + 1)) : ℝ) / hammingN (hammingLogR β (l + 1)) :=
+  tprod_pos (n := fun l => hammingN (hammingLogR β l)) (k := fun l => hammingK (hammingLogR β l))
+    (fun l => hammingK_pos (three_le_hammingLogR β (l + 1)))
+    (fun l => (hammingK_lt_hammingN (three_le_hammingLogR β (l + 1))).le)
+    (summable_hamming_log hβ)
+
+/-- **Uniform positive rate lower bound for logarithmic Hamming growth `r_l = max 3 ⌈β log₂ l⌉`
+(`β > 1`)**. -/
+theorem hamming_log_tprod_le_rate {β : ℝ} (hβ : 1 < β) (L : ℕ) :
+    ∏' l : ℕ, (hammingK (hammingLogR β (l + 1)) : ℝ) / hammingN (hammingLogR β (l + 1))
+      ≤ rate (fun l => hammingN (hammingLogR β l)) (fun l => hammingK (hammingLogR β l)) L :=
+  tprod_le_rate (n := fun l => hammingN (hammingLogR β l))
+    (k := fun l => hammingK (hammingLogR β l))
+    (fun l => hammingK_pos (three_le_hammingLogR β (l + 1)))
+    (fun l => (hammingK_lt_hammingN (three_le_hammingLogR β (l + 1))).le)
+    (summable_hamming_log hβ) L
 
 end Hamming
 

@@ -41,12 +41,29 @@ or with a slightly smaller threshold; the proof does not say so. The step
 error rate $p'$'' is where the conditioning is dropped.
 
 \section{The library}
-The second half of Theorem~3 is not formalized. The constant-overhead theorems
-\leanid{ConstantOverheadProtocol.constant_overhead_teleported} and
-\leanid{ConstantOverheadProtocol.constant_overhead_circuit_output} do not use it: they decode every block
-from its whole syndrome history since its last teleportation, so no residual
-error has to be passed from one round of error correction to the next. The
-single-shot analogue for hypergraph-product codes,
-\leanid{HGPSSF.hgp_residual_localStochastic} (Fawzi--Grospellier--Leverrier,
-Theorem~13), bounds the joint probability in the same way and says so.
+In the code-capacity setting, the second half of Theorem~3 is now formalized in
+\texttt{FTQCLean/FT/Counting/PeierlsResidual.lean} for every cluster-halving
+(and in particular minimum-weight) decoder on a binary distance problem or
+$(r,c)$-LDPC CSS code:
+\leanid{Decoder.IsClusterHalving.prob_subset_residual_le} proves the
+unconditional/joint bound on $\Pr[T\subseteq\mathrm{supp}(\mathrm{res})]$,
+\leanid{Decoder.IsClusterHalving.prob_subset_residual_cond_le} makes explicit
+the $(1-\varepsilon)^{-1}$ factor when conditioning on no logical error, and
+\leanid{Decoder.IsClusterHalving.isLocalStochastic_residual_cond} (with
+\leanid{Decoder.IsMinWeight.isLocalStochastic_residual_cond},
+\leanid{CSSCode.isLocalStochastic_xResidual_cond},
+\leanid{CSSCode.isLocalStochastic_zResidual_cond}) proves that the conditional
+residual distribution \leanid{Decoder.condResidualDist} is literally
+\leanid{IsLocalStochastic} with explicit rate $O(\sqrt p)$. Likewise, for the
+single-shot analogue on hypergraph-product codes (Fawzi--Grospellier--Leverrier,
+Theorem~13), \leanid{HGPSSF.FGL.theorem13_exact_of_expansion} and
+\leanid{HGPSSF.FGL.theorem13_exact_of_expansion_cond} in
+\texttt{FTQCLean/FT/SingleShotFGLTheorem13Exact.lean} prove both the joint and
+conditional bounds at exact $\delta<1/16$, $0<\beta<1-16\delta$ and exact
+syndrome-error exponent $p_{\mathrm{synd}}^{1/c_0}$. The constant-overhead
+theorems \leanid{ConstantOverheadProtocol.constant_overhead_teleported} and
+\leanid{ConstantOverheadProtocol.constant_overhead_circuit_output} still decode
+each block from its whole syndrome history since its last teleportation, so the
+multi-round spacetime circuit handoff of rate $p_0/3$ into Condition~4 remains
+unwired.
 \end{document}

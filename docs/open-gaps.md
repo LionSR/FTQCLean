@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 63 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 58 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -114,14 +114,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *local-correction.* Pauli channels with three nonzero weights in the depolarizing class of Ben-Or, Gottesman and Hassidim
 
-## [bh12_cost_lower_bound](paper-gaps/bh12_cost_lower_bound.tex)
-
-*scope-restriction.* The input cost of distillation: the sound part of the $\gamma\ge1$ argument
-
-## [bh12_subroutine_noise](paper-gaps/bh12_subroutine_noise.tex)
-
-*scope-restriction.* The Bravyi--Haah subroutine: the noisy $T$ gate is taken in the form of eq.~(TE)
-
 ## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
 
 *local-correction.* Local corrections to the paper on binomial codes
@@ -169,10 +161,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [expander_codes_corrections](paper-gaps/expander_codes_corrections.tex)
 
 *local-correction.* Local corrections to two papers on quantum expander codes
-
-## [fgl17_alpha_percolation](paper-gaps/fgl17_alpha_percolation.tex)
-
-*scope-restriction.* The threshold of $\alpha$-percolation under local stochastic noise
 
 ## [fgl18_parallel_rounds](paper-gaps/fgl18_parallel_rounds.tex)
 
@@ -263,14 +251,6 @@ Proved so far: `HGPSSF.exists_good_flip23`.
 ## [xu24_hgp_homomorphic_gadgets](paper-gaps/xu24_hgp_homomorphic_gadgets.tex)
 
 *scope-restriction.* Homomorphic gadgets, ancilla patches and single-shot conditions for hypergraph product codes: local fixes
-
-## [yk22_edge_coloring](paper-gaps/yk22_edge_coloring.tex)
-
-*scope-restriction.* Scheduling the two-register gates of one layer
-
-## [yk22_general_rate](paper-gaps/yk22_general_rate.tex)
-
-*scope-restriction.* The rate of a concatenation of growing codes
 
 ## [yk22_general_threshold](paper-gaps/yk22_general_threshold.tex)
 

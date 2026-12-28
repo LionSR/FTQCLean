@@ -46,6 +46,12 @@ hypothesis.
   `c_l ≤ 2^{α l²}` with threshold `2^{-6α}` (eq. `poly_overhead_threshold`).
 * `exists_threshold_of_summable_log`: `∑ 2^{-l} log c_l < ∞` gives a positive threshold.
 * `statDist_out_ideal_le_of_le_two_rpow_mul`: the two combined.
+* `levelRatePow`, `two_rpow_mul_le_of_rec_pow`, `le_div_two_rpow_of_rec_pow`,
+  `le_threshold_of_rec_pow_le_two_rpow_mul`, `exists_threshold_of_summable_log_pow`,
+  `statDist_out_ideal_le_of_le_two_rpow_mul_pow`: the general exponent `r = t + 1 ≥ 2`
+  generalizations (`q_L ≤ (q_0 / p_th)^{r^L} p_th`), covering Yamasaki–Koashi Theorem
+  `general_logical_error_rate` for arbitrary `t ≥ 1` and Nguyen–Pattison Lemma `concat-threshold`
+  for arbitrary `g ≥ 2`.
 -/
 
 open Finset
@@ -307,3 +313,168 @@ theorem statDist_out_ideal_le_of_le_two_rpow_mul
       (levelRate_nonneg hp hc0) (fun _ _ => le_rfl) hc) (Nat.cast_nonneg _))
 
 end Combined
+
+/-! ### General exponent `r = t + 1 ≥ 2` (`q_l ≤ c_l q_{l-1}^r`) -/
+
+section GeneralPow
+
+/-- Level-dependent rates under general exponent `r` (`r = t + 1` for `t`-error-correcting
+codes): `levelRatePow r c p 0 = p`, `levelRatePow r c p (m + 1) = c (m + 1) * q_m ^ r`. -/
+noncomputable def levelRatePow (r : ℕ) (c : ℕ → ℝ) (p : ℝ) : ℕ → ℝ
+  | 0 => p
+  | m + 1 => c (m + 1) * levelRatePow r c p m ^ r
+
+@[simp]
+theorem levelRatePow_zero (r : ℕ) (c : ℕ → ℝ) (p : ℝ) : levelRatePow r c p 0 = p := rfl
+
+theorem levelRatePow_succ (r : ℕ) (c : ℕ → ℝ) (p : ℝ) (m : ℕ) :
+    levelRatePow r c p (m + 1) = c (m + 1) * levelRatePow r c p m ^ r := rfl
+
+theorem levelRatePow_nonneg {r : ℕ} {c : ℕ → ℝ} {p : ℝ} (hp : 0 ≤ p) {L : ℕ}
+    (hc : ∀ m < L, 0 ≤ c (m + 1)) : ∀ m ≤ L, 0 ≤ levelRatePow r c p m
+  | 0, _ => hp
+  | m + 1, hm =>
+      mul_nonneg (hc m (by omega)) (pow_nonneg (levelRatePow_nonneg hp hc m (by omega)) r)
+
+/-- `2^a * 2^(r * b - a) = (2^b)^r`. -/
+private theorem two_rpow_mul_two_rpow_sub_pow (r : ℕ) (a b : ℝ) :
+    (2 : ℝ) ^ a * (2 : ℝ) ^ ((r : ℝ) * b - a) = ((2 : ℝ) ^ b) ^ r := by
+  rw [← Real.rpow_add two_pos, ← Real.rpow_mul_natCast zero_le_two]
+  congr 1
+  ring
+
+/-- **Normalized general-`r` recursion**: if `q_l ≤ c_l q_{l-1}^r` with `q ≥ 0` and
+`c_l ≤ 2^{r g(l-1) - g(l)}` for `1 ≤ l ≤ L`, then `2^{g(L)} q_L ≤ (2^{g(0)} q_0)^{r^L}`. -/
+theorem two_rpow_mul_le_of_rec_pow {r : ℕ} {q c g : ℕ → ℝ} :
+    ∀ L : ℕ, (∀ l ≤ L, 0 ≤ q l) → (∀ l < L, q (l + 1) ≤ c (l + 1) * q l ^ r) →
+      (∀ l < L, c (l + 1) ≤ (2 : ℝ) ^ ((r : ℝ) * g l - g (l + 1))) →
+      (2 : ℝ) ^ g L * q L ≤ ((2 : ℝ) ^ g 0 * q 0) ^ r ^ L
+  | 0, _, _, _ => by simp
+  | L + 1, hq0, hrec, hc => by
+    have ih := two_rpow_mul_le_of_rec_pow L (fun l hl => hq0 l (by omega))
+      (fun l hl => hrec l (by omega)) (fun l hl => hc l (by omega))
+    have h2 : (0 : ℝ) ≤ (2 : ℝ) ^ g (L + 1) := Real.rpow_nonneg zero_le_two _
+    have hqL : 0 ≤ (2 : ℝ) ^ g L * q L :=
+      mul_nonneg (Real.rpow_nonneg zero_le_two _) (hq0 L (by omega))
+    calc (2 : ℝ) ^ g (L + 1) * q (L + 1)
+        ≤ (2 : ℝ) ^ g (L + 1) * ((2 : ℝ) ^ ((r : ℝ) * g L - g (L + 1)) * q L ^ r) := by
+          refine mul_le_mul_of_nonneg_left ((hrec L (by omega)).trans ?_) h2
+          exact mul_le_mul_of_nonneg_right (hc L (by omega)) (pow_nonneg (hq0 L (by omega)) r)
+      _ = ((2 : ℝ) ^ g L * q L) ^ r := by
+          rw [← mul_assoc, two_rpow_mul_two_rpow_sub_pow, mul_pow]
+      _ ≤ (((2 : ℝ) ^ g 0 * q 0) ^ r ^ L) ^ r := pow_le_pow_left₀ hqL ih r
+      _ = ((2 : ℝ) ^ g 0 * q 0) ^ r ^ (L + 1) := by rw [← pow_mul, pow_succ]
+
+/-- The normalized general-`r` recursion, solved for `q_L`. -/
+theorem le_div_two_rpow_of_rec_pow {r : ℕ} {q c g : ℕ → ℝ} (L : ℕ)
+    (hq0 : ∀ l ≤ L, 0 ≤ q l) (hrec : ∀ l < L, q (l + 1) ≤ c (l + 1) * q l ^ r)
+    (hc : ∀ l < L, c (l + 1) ≤ (2 : ℝ) ^ ((r : ℝ) * g l - g (l + 1))) :
+    q L ≤ ((2 : ℝ) ^ g 0 * q 0) ^ r ^ L / (2 : ℝ) ^ g L := by
+  rw [le_div_iff₀ (Real.rpow_pos_of_pos two_pos _), mul_comm]
+  exact two_rpow_mul_le_of_rec_pow L hq0 hrec hc
+
+/-- **Doubly exponential suppression for general `r = t + 1 ≥ 2` with exponentially growing
+constants `c_l ≤ 2^{α l}`** (Yamasaki–Koashi, arXiv:2207.08826v3, Theorem
+`general_logical_error_rate` for arbitrary `t ≥ 1`). With
+`g(l) = α (l / (r - 1) + r / (r - 1)^2)` and `p_th = 2^{-α r / (r - 1)^2}`,
+`q_L ≤ (q_0 / p_th)^{r^L} p_th`. -/
+theorem le_threshold_of_rec_pow_le_two_rpow_mul {r : ℕ} (hr : 2 ≤ r) {q c : ℕ → ℝ} {α : ℝ}
+    (hα : 0 ≤ α) (L : ℕ) (hq0 : ∀ l ≤ L, 0 ≤ q l)
+    (hrec : ∀ l < L, q (l + 1) ≤ c (l + 1) * q l ^ r)
+    (hc : ∀ l < L, c (l + 1) ≤ (2 : ℝ) ^ (α * (l + 1 : ℕ))) :
+    let pth : ℝ := (2 : ℝ) ^ (-(α * (r : ℝ) / ((r : ℝ) - 1) ^ 2))
+    q L ≤ (q 0 / pth) ^ r ^ L * pth := by
+  have hr1 : (0 : ℝ) < (r : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ r := by exact_mod_cast hr
+    linarith
+  let g : ℕ → ℝ := fun l => α * ((l : ℝ) / ((r : ℝ) - 1) + (r : ℝ) / ((r : ℝ) - 1) ^ 2)
+  have hdiv := le_div_two_rpow_of_rec_pow (r := r) (g := g) L hq0 hrec fun l hl => by
+    refine (hc l hl).trans_eq ?_
+    congr 1
+    simp only [g]
+    push_cast
+    field_simp [hr1.ne']
+    ring
+  have hg0 : g 0 = α * (r : ℝ) / ((r : ℝ) - 1) ^ 2 := by
+    simp only [g, Nat.cast_zero, zero_div, zero_add]
+    ring
+  have hg_le : g 0 ≤ g L := by
+    simp only [g, Nat.cast_zero, zero_div, zero_add]
+    have hterm : 0 ≤ α * ((L : ℝ) / ((r : ℝ) - 1)) := by positivity
+    linarith
+  dsimp only
+  rw [← hg0]
+  exact hdiv.trans (div_two_rpow_le (hq0 0 (Nat.zero_le _)) _ hg_le)
+
+/-- **Nguyen–Pattison Lemma `concat-threshold` for arbitrary exponent `r ≥ 2`**
+(arXiv:2411.03632v2, Lemma `concat-threshold`; Yamasaki–Koashi, Theorem
+`general_logical_error_rate` for arbitrary `t = r - 1 ≥ 1`). If `c_l > 0` and
+`∑_{l ≥ 1} log c_l / r^l` converges, there is `p_th > 0` such that every nonnegative sequence
+with `q_l ≤ c_l q_{l-1}^r` satisfies `q_L ≤ (q_0 / p_th)^{r^L} p_th` for every `L`. -/
+theorem exists_threshold_of_summable_log_pow {r : ℕ} (hr : 2 ≤ r) {c : ℕ → ℝ}
+    (hc : ∀ l, 0 < c (l + 1))
+    (hsum : Summable fun l : ℕ => Real.log (c (l + 1)) / (r : ℝ) ^ (l + 1)) :
+    ∃ pth : ℝ, 0 < pth ∧ ∀ q : ℕ → ℝ, (∀ l, 0 ≤ q l) →
+      (∀ l, q (l + 1) ≤ c (l + 1) * q l ^ r) → ∀ L, q L ≤ (q 0 / pth) ^ r ^ L * pth := by
+  have hr_pos : (0 : ℝ) < r := Nat.cast_pos.2 (by omega)
+  have hr2 : (2 : ℝ) ≤ r := by exact_mod_cast hr
+  set a : ℕ → ℝ := fun l => Real.logb 2 (c (l + 1)) / (r : ℝ) ^ (l + 1) with ha
+  have hsa : Summable a := by
+    have : a = fun l => (Real.log 2)⁻¹ * (Real.log (c (l + 1)) / (r : ℝ) ^ (l + 1)) := by
+      funext l
+      simp only [ha, Real.logb]
+      ring
+    rw [this]
+    exact hsum.mul_left _
+  set B : ℝ := ∑' l, |a l| with hB
+  have hB0 : 0 ≤ B := tsum_nonneg fun _ => abs_nonneg _
+  have hpart : ∀ L, ∑ l ∈ range L, a l ≤ B := fun L =>
+    (sum_le_sum fun l _ => le_abs_self (a l)).trans
+      (hsa.abs.sum_le_tsum _ fun _ _ => abs_nonneg _)
+  set g : ℕ → ℝ := fun L => (r : ℝ) ^ L * (2 * B - ∑ l ∈ range L, a l) with hg
+  refine ⟨(2 : ℝ) ^ (-(2 * B)), Real.rpow_pos_of_pos two_pos _, fun q hq0 hrec L => ?_⟩
+  have hgc : ∀ l, c (l + 1) = (2 : ℝ) ^ ((r : ℝ) * g l - g (l + 1)) := by
+    intro l
+    have hpow_ne : (r : ℝ) ^ l ≠ 0 := pow_ne_zero l hr_pos.ne'
+    have : (r : ℝ) * g l - g (l + 1) = Real.logb 2 (c (l + 1)) := by
+      simp only [hg, ha, sum_range_succ, pow_succ]
+      field_simp [hr_pos.ne', hpow_ne]
+      ring
+    rw [this, Real.rpow_logb two_pos (by norm_num) (hc l)]
+  have h := le_div_two_rpow_of_rec_pow (r := r) (g := g) L (fun l _ => hq0 l) (fun l _ => hrec l)
+    fun l _ => (hgc l).le
+  have hg0 : g 0 = 2 * B := by simp [hg]
+  have hgL : 2 * B ≤ g L := by
+    rcases Nat.eq_zero_or_pos L with rfl | hL
+    · simp [hg0]
+    · have hrL : (2 : ℝ) ≤ (r : ℝ) ^ L := by
+        calc (2 : ℝ) ≤ (r : ℝ) := hr2
+          _ = (r : ℝ) ^ 1 := (pow_one _).symm
+          _ ≤ (r : ℝ) ^ L := pow_le_pow_right₀ (by linarith) hL
+      have := hpart L
+      simp only [hg]
+      nlinarith
+  rw [hg0] at h
+  exact h.trans (div_two_rpow_le (hq0 0) _ hgL)
+
+/-- **Iterated level reduction for general `r = t + 1 ≥ 2`** with exponentially growing constants
+`c_l ≤ 2^{α l}` (Yamasaki–Koashi, Theorem `general_logical_error_rate` for arbitrary `t ≥ 1`). -/
+theorem statDist_out_ideal_le_of_le_two_rpow_mul_pow {Out : Type*} [Fintype Out]
+    {I : Type*} [Fintype I] {Loc : ℕ → Type*} [∀ m, DecidableEq (Loc m)]
+    {r : ℕ} (hr : 2 ≤ r) (M : ∀ m, NoisyCircuit (Loc m) Out) {c : ℕ → ℝ} {α p : ℝ}
+    (hα : 0 ≤ α) (hp : 0 ≤ p) (L : ℕ) [Fintype (Loc L)]
+    (hc0 : ∀ m < L, 0 ≤ c (m + 1))
+    (hc : ∀ m < L, c (m + 1) ≤ (2 : ℝ) ^ (α * (m + 1 : ℕ)))
+    (hred : ∀ m < L, LevelReduces I (M m) (M (m + 1)) (levelRatePow r c p m)
+      (c (m + 1) * levelRatePow r c p m ^ r))
+    (ν : AdvNoise (M 0) I) (hν : ∀ l, ν.rate l ≤ p) :
+    let pth : ℝ := (2 : ℝ) ^ (-(α * (r : ℝ) / ((r : ℝ) - 1) ^ 2))
+    statDist ν.out (M L).ideal ≤ Fintype.card (Loc L) * ((p / pth) ^ r ^ L * pth) := by
+  obtain ⟨ν', hout, hrate⟩ := LevelReduces.chain M (levelRatePow r c p) L hred ν hν
+  rw [← hout]
+  refine (ν'.statDist_out_ideal_le_card_mul hrate).trans ?_
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  exact le_threshold_of_rec_pow_le_two_rpow_mul hr hα L (levelRatePow_nonneg hp hc0)
+    (fun _ _ => le_rfl) hc
+
+end GeneralPow

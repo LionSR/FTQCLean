@@ -130,7 +130,7 @@ theorem FGLMaxRun.restrict_parClusterGraph {colour : ι × κ → γ} {N : ι ×
 /-! ### Component-peeling percolation decoding at exact `δ < 1/16`, `0 < β < 1 - 16 δ` -/
 
 /-- Component-size arithmetic feeding `FGLMaxRun.round_of_expansion` on a cluster of size `< t`. -/
-private theorem component_small_of_lt {W t : ℕ}
+theorem component_small_of_lt {W t : ℕ}
     (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
     (hcA : 0 < cA) (hcAB : cA ≤ cB)
     (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W)

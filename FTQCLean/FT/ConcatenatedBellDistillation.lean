@@ -30,6 +30,10 @@ interconnects and constant-rate entanglement distillation*), §§ *Entanglement 
   the output Pauli channel, and `TwoEPP.errorSum_lt`: the output error rate is smaller.
 * `BellDistillation.levelError_le` (Thm. `thm:constant-overhead`, property 1):
   `p_ℓ ≤ (544 p)^{2^ℓ}/34` and `p_ℓ ≤ 1/(8(ℓ+1)²)`.
+* `BellDistillation.overhead_le_three`, `BellDistillation.yield_ge_one_third`
+  (Thm. `thm:constant-overhead`, property 2): the expected overhead product
+  `∏_{j < ℓ} (3 n_{j+1} p_j + 1) · n_{j+1}/(n_{j+1} - 2)` is at most `3`, so the expected yield
+  is at least `1/3`, uniformly in `ℓ`.
 * `BellDistillation.memory_le` (Thm. `thm:constant-overhead`, property 3, the count
   `M_ℓ ≤ ℓ 4^ℓ (ℓ!)²`).
 
@@ -37,11 +41,10 @@ interconnects and constant-rate entanglement distillation*), §§ *Entanglement 
 is not modelled; its probabilistic content enters as follows. In
 `probAtLeastTwo_div_le` the rows are independent and the output can be wrong only if at least
 two rows carry an error, as in the proof of Prop. `prop:ed-distillation-error-rate`. In
-`levelError_le` the per-level bound `p_ℓ ≤ Pr(|E| ≥ 2)/Pr(|E| = 0)` for `n_ℓ = (2ℓ)²` rows of
-error rate `p_{ℓ-1}` is the hypothesis (the proof of property 1 applies
-Prop. `prop:ed-distillation-error-rate` at every level). Property 2 (`E[K/N] ≥ 1/3`, a numerical
-evaluation of an infinite product) and the stochastic-dominance lemmas of App. A are not
-formalized.
+`levelError_le` and `overhead_le_three` the per-level bound `p_ℓ ≤ Pr(|E| ≥ 2)/Pr(|E| = 0)` for
+`n_ℓ = (2ℓ)²` rows of error rate `p_{ℓ-1}` is the hypothesis (the proof of property 1 applies
+Prop. `prop:ed-distillation-error-rate` at every level). The stochastic-dominance lemmas of App. A
+are not formalized.
 
 **Corrected (false-source, attempt-count tail):** Lemma `prop:retry-count` claims that the
 attempt count exceeds `log(1/ε)/log(1/p_fail)` with probability at most `ε`; this is false
@@ -656,5 +659,252 @@ theorem memory_le (M K : ℕ → ℕ) (hM0 : M 0 = 0)
       _ ≤ 4 ^ (ℓ + 1) * (ℓ + 1).factorial ^ 2 + ℓ * 4 ^ (ℓ + 1) * (ℓ + 1).factorial ^ 2 := by
         omega
       _ = (ℓ + 1) * 4 ^ (ℓ + 1) * (ℓ + 1).factorial ^ 2 := by ring
+
+/-! ## Expected overhead and yield (Thm. `thm:constant-overhead`, property 2) -/
+
+/-- The code-rate overhead factor `n_i / (n_i - 2) = 2 i² / (2 i² - 1)` has finite products
+uniformly bounded by `283 / 100`. -/
+theorem prod_codeRateOverhead_le (ℓ : ℕ) :
+    (∏ j ∈ range ℓ, (4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)) ≤
+      283 / 100 := by
+  set f : ℕ → ℝ := fun j => (4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)
+  have hf_ge1 : ∀ j : ℕ, 1 ≤ f j := by
+    intro j
+    have hpos : (0 : ℝ) < 4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2 := by
+      have : (1 : ℝ) ≤ (j + 1 : ℕ) := by exact_mod_cast (show 1 ≤ j + 1 by omega)
+      nlinarith
+    rw [one_le_div hpos]
+    linarith
+  have hmono : ∀ a b : ℕ, a ≤ b → ∏ j ∈ range a, f j ≤ ∏ j ∈ range b, f j := by
+    intro a b hab
+    rw [← Finset.prod_range_mul_prod_Ico f hab]
+    exact le_mul_of_one_le_right
+      (Finset.prod_nonneg fun j _ => by linarith [hf_ge1 j])
+      (Finset.prod_induction f (fun x => 1 ≤ x)
+        (fun _ _ hx hy => one_le_mul_of_one_le_of_one_le hx hy) le_rfl (fun j _ => hf_ge1 j))
+  rcases le_or_gt ℓ 5 with hℓ | hℓ
+  · refine (hmono ℓ 5 hℓ).trans ?_
+    simp only [f, Finset.prod_range_succ, Finset.prod_range_zero, Nat.cast_add, Nat.cast_one]
+    norm_num
+  · have hsplit : ∏ j ∈ range ℓ, f j =
+        (∏ j ∈ range 5, f j) * ∏ j ∈ Ico 5 ℓ, f j :=
+      (Finset.prod_range_mul_prod_Ico f (by omega)).symm
+    have hhead : ∏ j ∈ range 5, f j = 460800 / 180761 := by
+      simp only [f, Finset.prod_range_succ, Finset.prod_range_zero, Nat.cast_add, Nat.cast_one]
+      norm_num
+    have hstep : ∀ j ∈ Ico 5 ℓ,
+        f j ≤ exp (1 / (2 * (j : ℝ)) - 1 / (2 * ((j + 1 : ℕ) : ℝ))) := by
+      intro j hj
+      have hj5 : 5 ≤ j := (Finset.mem_Ico.1 hj).1
+      have hjr : (5 : ℝ) ≤ j := by exact_mod_cast hj5
+      have hden : (0 : ℝ) < 4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2 := by push_cast; nlinarith
+      have hrew : f j = 1 + 2 / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2) := by
+        simp only [f]; field_simp; ring
+      rw [hrew, add_comm]
+      refine (add_one_le_exp _).trans (exp_le_exp.2 ?_)
+      have hdiff : 1 / (2 * (j : ℝ)) - 1 / (2 * ((j + 1 : ℕ) : ℝ)) =
+          1 / (2 * (j : ℝ) * ((j + 1 : ℕ) : ℝ)) := by
+        push_cast; field_simp; ring
+      rw [hdiff, div_le_div_iff₀ hden (by positivity)]
+      push_cast; nlinarith
+    have htail_prod : ∏ j ∈ Ico 5 ℓ, f j ≤ exp (1 / 10) := by
+      calc ∏ j ∈ Ico 5 ℓ, f j
+          ≤ ∏ j ∈ Ico 5 ℓ, exp (1 / (2 * (j : ℝ)) - 1 / (2 * ((j + 1 : ℕ) : ℝ))) := by
+            gcongr with j hj
+            · intro i _; linarith [hf_ge1 i]
+            · exact hstep j hj
+        _ = exp (∑ j ∈ Ico 5 ℓ, (1 / (2 * (j : ℝ)) - 1 / (2 * ((j + 1 : ℕ) : ℝ)))) :=
+            (Real.exp_sum _ _).symm
+        _ ≤ exp (1 / 10) := by
+            apply exp_le_exp.2
+            have htel : ∀ n : ℕ, 5 ≤ n →
+                ∑ j ∈ Ico 5 n, (1 / (2 * (j : ℝ)) - 1 / (2 * ((j + 1 : ℕ) : ℝ))) =
+                  1 / (2 * (5 : ℝ)) - 1 / (2 * (n : ℝ)) := by
+              intro n hn
+              induction n, hn using Nat.le_induction with
+              | base => simp
+              | succ n hn ih =>
+                rw [Finset.sum_Ico_succ_top hn, ih]
+                ring
+            rw [htel ℓ (by omega)]
+            have hℓpos : (0 : ℝ) < ℓ := by exact_mod_cast (show 0 < ℓ by omega)
+            have : 0 ≤ 1 / (2 * (ℓ : ℝ)) := by positivity
+            linarith
+    have hexp_bound : exp (1 / 10) ≤ 111 / 100 := by
+      have h := exp_sub_one_sub_le (x := (1 / 10 : ℝ)) (by norm_num) (by norm_num)
+      have he : exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+      nlinarith
+    rw [hsplit, hhead]
+    have hprod_le : (460800 / 180761 : ℝ) * ∏ j ∈ Ico 5 ℓ, f j ≤
+        (460800 / 180761 : ℝ) * (111 / 100) :=
+      mul_le_mul_of_nonneg_left (htail_prod.trans hexp_bound) (by norm_num)
+    linarith
+
+/-- **Thm. `thm:constant-overhead`, property 2 (expected overhead `≤ 3`)** (arXiv:2408.15936):
+under the same hypotheses as `levelError_le`, the expected total Bell-pair overhead factor
+`∏_{j < ℓ} (3 n_{j+1} p_j + 1) * n_{j+1} / (n_{j+1} - 2)` (with `n_i = (2i)²`) is at most `3`
+for every concatenation level `ℓ`. -/
+theorem overhead_le_three (p : ℕ → ℝ) (hnn : ∀ ℓ, 0 ≤ p ℓ) (hp : p 0 ≤ 1 / 2000)
+    (hrec : ∀ ℓ : ℕ, p ℓ ≤ 1 / (8 * ((ℓ + 1 : ℕ) : ℝ) ^ 2) →
+      p (ℓ + 1) ≤ probAtLeastTwo (p ℓ) (4 * (ℓ + 1) ^ 2) / (1 - p ℓ) ^ (4 * (ℓ + 1) ^ 2))
+    (ℓ : ℕ) :
+    (∏ j ∈ range ℓ,
+        (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1) *
+          ((4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2))) ≤ 3 := by
+  have hprod_split :
+      (∏ j ∈ range ℓ,
+          (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1) *
+            ((4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2))) =
+        (∏ j ∈ range ℓ, (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1)) *
+          (∏ j ∈ range ℓ, (4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)) :=
+    Finset.prod_mul_distrib
+  rw [hprod_split]
+  have hp1 : p 1 ≤ 1 / 200000 := by
+    have h0 := (levelError_le p hnn hp hrec 0).2
+    have hstep := (hrec 0 h0).trans
+      (probAtLeastTwo_div_le (n := 4) (by omega) (hnn 0) (by norm_num at h0 ⊢; linarith))
+    have hfrac : (4 : ℝ) * p 0 / (1 - p 0) ≤ 4 * (1 / 2000) / (1 - 1 / 2000) := by
+      have h1p : 0 < 1 - p 0 := by linarith
+      rw [div_le_div_iff₀ h1p (by norm_num)]; linarith
+    have hsq : ((4 : ℝ) * p 0 / (1 - p 0)) ^ 2 ≤ (4 * (1 / 2000) / (1 - 1 / 2000)) ^ 2 := by
+      have hpos : 0 ≤ (4 : ℝ) * p 0 / (1 - p 0) :=
+        div_nonneg (mul_nonneg (by norm_num) (hnn 0)) (by linarith)
+      exact pow_le_pow_left₀ hpos hfrac 2
+    have hnum : ((4 : ℝ) * (1 / 2000) / (1 - 1 / 2000)) ^ 2 ≤ 1 / 200000 := by norm_num
+    simpa using hstep.trans (hsq.trans hnum)
+  have hp2 : p 2 ≤ 1 / 1000000 := by
+    have h1 := (levelError_le p hnn hp hrec 1).2
+    have hstep := (hrec 1 h1).trans
+      (probAtLeastTwo_div_le (n := 16) (by omega) (hnn 1) (by norm_num at h1 ⊢; linarith))
+    have hfrac : (16 : ℝ) * p 1 / (1 - p 1) ≤ 16 * (1 / 200000) / (1 - 1 / 200000) := by
+      have h1p : 0 < 1 - p 1 := by linarith
+      rw [div_le_div_iff₀ h1p (by norm_num)]; linarith
+    have hsq : ((16 : ℝ) * p 1 / (1 - p 1)) ^ 2 ≤
+        (16 * (1 / 200000) / (1 - 1 / 200000)) ^ 2 := by
+      have hpos : 0 ≤ (16 : ℝ) * p 1 / (1 - p 1) :=
+        div_nonneg (mul_nonneg (by norm_num) (hnn 1)) (by linarith)
+      exact pow_le_pow_left₀ hpos hfrac 2
+    have hnum : ((16 : ℝ) * (1 / 200000) / (1 - 1 / 200000)) ^ 2 ≤ 1 / 1000000 := by norm_num
+    simpa using hstep.trans (hsq.trans hnum)
+  have hterm_tail : ∀ j : ℕ, 3 ≤ j →
+      3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j ≤ (3 / 34 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) := by
+    intro j hj
+    have h2j : 2 * (j + 1) ≤ 2 ^ j := by
+      induction j, hj using Nat.le_induction with
+      | base => norm_num
+      | succ j _ ih =>
+        calc 2 * (j + 1 + 1) ≤ 2 * (2 * (j + 1)) := by omega
+          _ ≤ 2 * 2 ^ j := Nat.mul_le_mul_left 2 ih
+          _ = 2 ^ (j + 1) := by ring
+    have hle := (levelError_le p hnn hp hrec j).1
+    have hr0 : 0 ≤ 544 * p 0 := by have := hnn 0; positivity
+    have hr1 : 544 * p 0 ≤ 34 / 125 := by linarith
+    have hpow : (544 * p 0) ^ 2 ^ j ≤ ((34 / 125 : ℝ) ^ 2) ^ (j + 1) := by
+      rw [← pow_mul]
+      calc (544 * p 0) ^ 2 ^ j ≤ (544 * p 0) ^ (2 * (j + 1)) :=
+            pow_le_pow_of_le_one hr0 (hr1.trans (by norm_num)) h2j
+        _ ≤ (34 / 125 : ℝ) ^ (2 * (j + 1)) := pow_le_pow_left₀ hr0 hr1 _
+    have hsq : (((j + 1 : ℕ) : ℝ)) ^ 2 ≤ (4 : ℝ) ^ j := by
+      exact_mod_cast sq_succ_le_four_pow (by omega : 1 ≤ j)
+    have h4sq : 4 * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ (4 : ℝ) ^ (j + 1) := by
+      calc 4 * ((j + 1 : ℕ) : ℝ) ^ 2 ≤ 4 * (4 : ℝ) ^ j := by gcongr
+        _ = (4 : ℝ) ^ (j + 1) := (pow_succ' _ _).symm
+    have hpj_le : p j ≤ ((34 / 125 : ℝ) ^ 2) ^ (j + 1) / 34 :=
+      hle.trans (div_le_div_of_nonneg_right hpow (by norm_num))
+    calc 3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j
+        ≤ 3 * (4 : ℝ) ^ (j + 1) * (((34 / 125 : ℝ) ^ 2) ^ (j + 1) / 34) := by
+          have := hnn j
+          gcongr
+      _ = (3 / 34 : ℝ) * (4 * (34 / 125 : ℝ) ^ 2) ^ (j + 1) := by
+          rw [mul_pow]; ring
+      _ ≤ (3 / 34 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) := by
+          gcongr; norm_num
+  have hsum_le : ∑ j ∈ range ℓ, 3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j ≤ 1 / 100 := by
+    have hnn_term : ∀ j : ℕ, 0 ≤ 3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j := fun j => by
+      have := hnn j; positivity
+    set s : ℕ → ℝ := fun j => 3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j
+    have hle_max : ∑ j ∈ range ℓ, s j ≤ ∑ j ∈ range (max ℓ 3), s j :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (le_max_left ℓ 3))
+        fun j _ _ => hnn_term j
+    have hsplit_s : ∑ j ∈ range (max ℓ 3), s j =
+        (∑ j ∈ range 3, s j) + ∑ j ∈ Ico 3 (max ℓ 3), s j :=
+      (Finset.sum_range_add_sum_Ico s (le_max_right ℓ 3)).symm
+    have hfirst3 : ∑ j ∈ range 3, s j ≤ 7 / 1000 := by
+      simp only [s, Finset.sum_range_succ, Finset.sum_range_zero]
+      norm_num
+      linarith
+    have htail_s : ∑ j ∈ Ico 3 (max ℓ 3), s j ≤ 1 / 500 := by
+      calc ∑ j ∈ Ico 3 (max ℓ 3), s j
+          ≤ ∑ j ∈ Ico 3 (max ℓ 3), (3 / 34 : ℝ) * (1 / 3 : ℝ) ^ (j + 1) :=
+            Finset.sum_le_sum fun j hj => hterm_tail j (Finset.mem_Ico.1 hj).1
+        _ = (3 / 34 : ℝ) * ∑ j ∈ Ico 3 (max ℓ 3), (1 / 3 : ℝ) ^ (j + 1) :=
+            (Finset.mul_sum _ _ _).symm
+        _ ≤ (3 / 34 : ℝ) * (1 / 54 : ℝ) := by
+            apply mul_le_mul_of_nonneg_left _ (by norm_num)
+            have hsub : ∑ j ∈ Ico 3 (max ℓ 3), (1 / 3 : ℝ) ^ (j + 1) =
+                (1 / 81 : ℝ) * ∑ k ∈ range (max ℓ 3 - 3), (1 / 3 : ℝ) ^ k := by
+              rw [Finset.sum_Ico_eq_sum_range, Finset.mul_sum]
+              refine Finset.sum_congr rfl fun k _ => ?_
+              rw [show 3 + k + 1 = 4 + k by omega, pow_add]; norm_num
+            rw [hsub]
+            have hgeom : ∑ k ∈ range (max ℓ 3 - 3), (1 / 3 : ℝ) ^ k ≤ 3 / 2 := by
+              have h := geom_sum_eq (show (1 / 3 : ℝ) ≠ 1 by norm_num) (max ℓ 3 - 3)
+              have hrew : ((1 / 3 : ℝ) ^ (max ℓ 3 - 3) - 1) / (1 / 3 - 1) =
+                  (3 / 2 : ℝ) * (1 - (1 / 3 : ℝ) ^ (max ℓ 3 - 3)) := by ring
+              rw [h, hrew]
+              have : (0 : ℝ) ≤ (1 / 3 : ℝ) ^ (max ℓ 3 - 3) := by positivity
+              linarith
+            linarith
+        _ ≤ 1 / 500 := by norm_num
+    linarith
+  have hretry_le :
+      (∏ j ∈ range ℓ, (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1)) ≤ 102 / 100 := by
+    calc (∏ j ∈ range ℓ, (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1))
+        ≤ ∏ j ∈ range ℓ, exp (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j) := by
+          gcongr with j _
+          · intro i _; have := hnn i; positivity
+          · exact add_one_le_exp _
+      _ = exp (∑ j ∈ range ℓ, 3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j) :=
+          (Real.exp_sum _ _).symm
+      _ ≤ exp (1 / 100) := exp_le_exp.2 hsum_le
+      _ ≤ 102 / 100 := by
+          have h := exp_sub_one_sub_le (x := (1 / 100 : ℝ)) (by norm_num) (by norm_num)
+          have he : exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+          nlinarith
+  have hcode_le := prod_codeRateOverhead_le ℓ
+  have hcode_nn :
+      0 ≤ ∏ j ∈ range ℓ, (4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2) :=
+    Finset.prod_nonneg fun j _ => by
+      have : (1 : ℝ) ≤ (j + 1 : ℕ) := by exact_mod_cast (show 1 ≤ j + 1 by omega)
+      have hden : (0 : ℝ) < 4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2 := by nlinarith
+      positivity
+  have hprod_le :
+      (∏ j ∈ range ℓ, (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1)) *
+        (∏ j ∈ range ℓ, (4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)) ≤
+      (102 / 100 : ℝ) * (283 / 100) :=
+    mul_le_mul hretry_le hcode_le hcode_nn (by norm_num)
+  linarith
+
+/-- **Thm. `thm:constant-overhead`, property 2 (expected yield `≥ 1/3`)** (arXiv:2408.15936):
+the reciprocal of the expected overhead product is at least `1/3` for every level `ℓ`. -/
+theorem yield_ge_one_third (p : ℕ → ℝ) (hnn : ∀ ℓ, 0 ≤ p ℓ) (hp : p 0 ≤ 1 / 2000)
+    (hrec : ∀ ℓ : ℕ, p ℓ ≤ 1 / (8 * ((ℓ + 1 : ℕ) : ℝ) ^ 2) →
+      p (ℓ + 1) ≤ probAtLeastTwo (p ℓ) (4 * (ℓ + 1) ^ 2) / (1 - p ℓ) ^ (4 * (ℓ + 1) ^ 2))
+    (ℓ : ℕ) :
+    (1 / 3 : ℝ) ≤
+      (∏ j ∈ range ℓ,
+        (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1) *
+          ((4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)))⁻¹ := by
+  have hpos :
+      0 < ∏ j ∈ range ℓ,
+        (3 * (4 * ((j + 1 : ℕ) : ℝ) ^ 2) * p j + 1) *
+          ((4 * ((j + 1 : ℕ) : ℝ) ^ 2) / (4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2)) :=
+    Finset.prod_pos fun j _ => by
+      have h1 : (1 : ℝ) ≤ (j + 1 : ℕ) := by exact_mod_cast (show 1 ≤ j + 1 by omega)
+      have hden : (0 : ℝ) < 4 * ((j + 1 : ℕ) : ℝ) ^ 2 - 2 := by nlinarith
+      have hpj := hnn j
+      positivity
+  rw [one_div]
+  exact inv_anti₀ hpos (overhead_le_three p hnn hp hrec ℓ)
 
 end BellDistillation

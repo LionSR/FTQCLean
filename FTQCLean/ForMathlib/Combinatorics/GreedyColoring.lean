@@ -25,10 +25,11 @@ gates of one layer of a computation are scheduled by an edge colouring of the gr
   finite graph of maximum degree at most `K` are coloured with `2 (K - 1) + 1` colours so that
   edges of one colour share no vertex.
 
-**Scope restriction (edge colouring, `2K - 1` colours):** Yamasaki–Koashi colour with `K + 1`
-colours by Vizing's theorem (their reference [B22]), which is not in Mathlib. The greedy bound
-`2K - 1` changes only the constant in their depth bound `O(K^{(L)} log N^{(L)} D(M))`
-(eq. `level_L_time`). Recorded in `docs/paper-gaps/yk22_edge_coloring.tex`.
+**Note on edge colouring (`K + 1` colours):** Vizing's sharp `K + 1` edge-colouring bound used by
+Yamasaki–Koashi (their reference [B22]) is now proved separately in
+`FTQCLean/ForMathlib/Combinatorics/Vizing.lean` (`SimpleGraph.exists_edgeColoring_vizing`),
+resolving `docs/paper-gaps/yk22_edge_coloring.tex`. The greedy `2K - 1` bound is retained here as
+a lightweight corollary of `Finset.exists_coloring_of_card_filter_le`.
 -/
 
 open Finset

@@ -43,15 +43,14 @@ p^{|f|}`
 
 The noise `ℰ^{⊗n}(η) = ∑_f p^{|f|}(1-p)^{n-|f|} Z(f) η Z(f)` is the expansion of the product of
 the one-qubit maps `ℰ(η) = (1-p) η + p Z η Z` of eq. `TE` (`zNoise`). That `(ℰ ∘ 𝒯)^{⊗n}` is
-realized by teleporting `T` with twirled noisy magic states is the gadget of Fig. `Tgate`; in
-Hilbert space it is `DistillationHilbert.teleport_ofZ` and `Distillation.piKron_twirlT_eq_sum`.
-
-**Scope restriction (noise model):** the statements start from `ℰ^{⊗n}` applied after `T^{⊗n}`
-(eq. `TE`); the teleportation circuit realizing `(ℰ ∘ 𝒯)^{⊗n}` from noisy `|A⟩` inputs is not
-composed with them.
+realized by teleporting `T` with twirled noisy magic states (Fig. `Tgate`) is formalized end-to-end
+below (`teleportTKraus`, `sum_teleportTKraus_twirlT_eq_zNoise`,
+`TriorthogonalMatrix.bravyiHaah_subroutine_of_twirlT`,
+`TriorthogonalMatrix.bravyiHaah_subroutine_magicStateX_of_twirlT`), resolving
+`docs/paper-gaps/bh12_subroutine_noise.tex`.
 -/
 
-open Finset Matrix MagicTwirl DistillationHilbert
+open Finset Matrix MagicTwirl GateTeleportation DistillationHilbert
 
 namespace TriorthogonalMatrix
 
@@ -407,5 +406,137 @@ theorem bravyiHaah_subroutine_magicStateX [DecidableEq κ] (T : TriorthogonalMat
   refine ⟨G, hG, fun p => ?_⟩
   rw [h p]
   simp_rw [toMatrix_ofZ_vecMul_G₁_mulVec_magicState]
+
+/-! ### Composing Fig. `Tgate` teleportation with the distillation subroutine -/
+
+/-- The Kraus operator of transversal `T`-gate teleportation on `n` qubits (Bravyi–Haah,
+arXiv:1209.2426v1, §4, Fig. `Tgate`) for input data state `ψ` and ancilla measurement outcome
+`b : ι → F2`, mapping the `n`-qubit ancilla magic-state register to the `n`-qubit data register:
+attach `|ψ⟩`, apply transversal `CNOT` from data to ancillas, project ancillas onto `|b⟩`, apply
+the diagonal Clifford correction `T X^b T† X^b` on data, and discard the measured ancillas. -/
+noncomputable def teleportTKraus (ψ : (ι → F2) → ℂ) (b : ι → F2) :
+    Matrix (ι → F2) (ι → F2) ℂ :=
+  extractData b * onData (diagCorr (Clifford.transversalT ι) b) * ancProj b *
+    blockCNOT ι * attachData ψ
+
+omit [Fintype κ] [Fintype σ] in
+theorem teleportTKraus_mulVec (ψ φ : (ι → F2) → ℂ) (b : ι → F2) :
+    teleportTKraus ψ b *ᵥ φ =
+      extractData b *ᵥ (onData (diagCorr (Clifford.transversalT ι) b) *ᵥ (ancProj b *ᵥ
+        (blockCNOT ι *ᵥ tensorBlock ψ φ))) := by
+  simp only [teleportTKraus, ← Matrix.mulVec_mulVec, attachData_mulVec]
+
+omit [Fintype κ] [Fintype σ] in
+/-- Action of `teleportTKraus` on phase-errored magic states `Z^e |T⟩^{⊗ n}`: applies `Z^e T^{⊗ n}`
+to `ψ` up to the measurement normalization `(-1)^{e · b} 2^{-n/2}`. -/
+theorem teleportTKraus_mulVec_ofZ (ψ : (ι → F2) → ℂ) (e b : ι → F2) :
+    teleportTKraus ψ b *ᵥ
+        (Pauli.toMatrix (Pauli.ofZ e) *ᵥ GateTeleportation.magicState (Clifford.transversalT ι)) =
+      ((-1 : ℂ) ^ (e ⬝ᵥ b).val * telNorm ι) •
+        (Pauli.toMatrix (Pauli.ofZ e) *ᵥ (Clifford.transversalT ι *ᵥ ψ)) := by
+  obtain ⟨u, hTu, hu⟩ := exists_diagonal_transversalT ι
+  rw [teleportTKraus_mulVec, hTu, teleport_ofZ hu, ← hTu, Matrix.mulVec_smul,
+    extractData_tensorBlock]
+
+omit [Fintype κ] [Fintype σ] in
+/-- General-`ι` version of `DistillationHilbert.piKron_twirlT_eq_sum_ketBra`: `n` copies of a
+twirled noisy magic state of fidelity `1 - ε` equal the independent `Z`-error mixture on
+`|T⟩^{⊗ n}`. -/
+theorem piKron_twirlT_eq_sum_ketBra_any {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
+    (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
+    Matrix.piKron (fun _ : ι => twirlT ρ) =
+      ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
+        ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+          GateTeleportation.magicState (Clifford.transversalT ι)) := by
+  rw [Distillation.piKron_twirlT_eq_sum hρ hε]
+  refine Finset.sum_congr rfl fun Φ _ => ?_
+  have hzOn : Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) = Distillation.zOn Φ := by
+    rw [FaceDistillation.toMatrix_eq_smul_piKron, Distillation.zOn]
+    simp only [GenPauli.ofZ, AddChar.map_zero_eq_one, one_smul]
+    congr 1
+    funext q
+    by_cases hq : q ∈ Φ
+    · simp [CSSCode.faultVec, hq, sigmaZ]
+    · simp [CSSCode.faultVec, hq, xzMat_zero_zero]
+  rw [← hzOn, piKron_ketBra, ← magicState_transversalT,
+    ← mul_ketBra_mul_conjTranspose, conjTranspose_toMatrix_ofZ]
+
+omit [Fintype κ] [Fintype σ] in
+/-- **Fig. `Tgate` realizes `(ℰ ∘ 𝒯)^{⊗ n}`** (Bravyi–Haah, arXiv:1209.2426v1, §4, eq. `TE` and
+Fig. `Tgate`): teleporting `T^{⊗ n}` onto any state `|ψ⟩` using `n` copies of a twirled noisy
+magic state `ρ` with `tr ρ = 1` and `⟨T|ρ|T⟩ = 1 - ε` yields `ℰ^{⊗ n}(T^{⊗ n}|ψ⟩⟨ψ|T^{†⊗ n})`
+upon summing over all measurement outcomes `b : ι → F2`. -/
+theorem sum_teleportTKraus_twirlT_eq_zNoise (ψ : (ι → F2) → ℂ)
+    {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
+    (hε : star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε) :
+    ∑ b : ι → F2,
+      teleportTKraus ψ b * Matrix.piKron (fun _ : ι => twirlT ρ) * (teleportTKraus ψ b)ᴴ =
+      zNoise ε (ketBra (Clifford.transversalT ι *ᵥ ψ)) := by
+  have hterm : ∀ b : ι → F2,
+      teleportTKraus ψ b * Matrix.piKron (fun _ : ι => twirlT ρ) * (teleportTKraus ψ b)ᴴ =
+        ∑ Φ : Finset ι, (faultWeight (fun _ => ε) Φ : ℂ) •
+          ketBra (teleportTKraus ψ b *ᵥ
+            (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+              GateTeleportation.magicState (Clifford.transversalT ι))) := fun b => by
+    rw [piKron_twirlT_eq_sum_ketBra_any hρ hε, mul_sum_ketBra_mul]
+  simp_rw [hterm]
+  rw [Finset.sum_comm, zNoise_ketBra]
+  refine Finset.sum_congr rfl fun Φ _ => ?_
+  rw [← Finset.smul_sum]
+  congr 1
+  calc ∑ b : ι → F2, ketBra (teleportTKraus ψ b *ᵥ
+          (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+            GateTeleportation.magicState (Clifford.transversalT ι)))
+      = ∑ b : ι → F2, (telNorm ι * star (telNorm ι)) •
+          ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+            (Clifford.transversalT ι *ᵥ ψ)) := by
+        refine Finset.sum_congr rfl fun b _ => ?_
+        rw [teleportTKraus_mulVec_ofZ, ketBra_smul, neg_one_pow_mul_star]
+    _ = (∑ _b : ι → F2, telNorm ι * star (telNorm ι)) •
+          ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+            (Clifford.transversalT ι *ᵥ ψ)) := Finset.sum_smul.symm
+    _ = ketBra (Pauli.toMatrix (Pauli.ofZ (CSSCode.faultVec Φ)) *ᵥ
+          (Clifford.transversalT ι *ᵥ ψ)) := by
+        rw [sum_telNorm_mul_star, one_smul]
+
+/-- **End-to-end Bravyi–Haah distillation subroutine from twirled noisy magic states**
+(Bravyi–Haah, arXiv:1209.2426v1, §4, Fig. `Tgate` + Fig. `protocol` + eqs. `rho_out`, `p_out`;
+resolves `docs/paper-gaps/bh12_subroutine_noise.tex`). Composing Fig. `Tgate` teleportation of
+`T^{⊗ n}` on `|G⟩` using `n` copies of any twirled noisy state `ρ` (`tr ρ = 1`,
+`⟨T|ρ|T⟩ = 1 - ε`) with the diagonal `S`/`CZ` Clifford `U` of Lemma 2 and projection `Π₀` onto
+the code space gives `∑_x p_out(ε, x) |Ā_x⟩⟨Ā_x|`, summed over teleportation outcomes `b`. -/
+theorem bravyiHaah_subroutine_magicStateX_of_twirlT [DecidableEq κ]
+    (T : TriorthogonalMatrix κ σ ι) :
+    ∃ G : CliffordCircuit ι, (∀ g ∈ G, g.IsSCZ) ∧
+      ∀ {ρ : Matrix F2 F2 ℂ}, ρ.trace = 1 → ∀ {ε : ℝ},
+        star magicStateT ⬝ᵥ (ρ *ᵥ magicStateT) = 1 - ε →
+        ∑ b : ι → F2,
+          (T.toCSSCode.toStabCode.projector * CliffordCircuit.toMatrix G *
+            teleportTKraus T.gState b) *
+            Matrix.piKron (fun _ : ι => twirlT ρ) *
+            (T.toCSSCode.toStabCode.projector * CliffordCircuit.toMatrix G *
+              teleportTKraus T.gState b)ᴴ =
+          ∑ x, (T.pOut ε x : ℂ) • ketBra (T.magicStateX x) := by
+  obtain ⟨G, hG, hsub⟩ := T.bravyiHaah_subroutine_magicStateX (fun _ => true)
+  refine ⟨G, hG, fun {ρ} hρ {ε} hε => ?_⟩
+  have hfactor : ∀ b : ι → F2,
+      (T.toCSSCode.toStabCode.projector * CliffordCircuit.toMatrix G *
+        teleportTKraus T.gState b) *
+        Matrix.piKron (fun _ : ι => twirlT ρ) *
+        (T.toCSSCode.toStabCode.projector * CliffordCircuit.toMatrix G *
+          teleportTKraus T.gState b)ᴴ =
+      T.toCSSCode.toStabCode.projector *
+        (CliffordCircuit.toMatrix G *
+          (teleportTKraus T.gState b * Matrix.piKron (fun _ : ι => twirlT ρ) *
+            (teleportTKraus T.gState b)ᴴ) *
+          (CliffordCircuit.toMatrix G)ᴴ) *
+        (T.toCSSCode.toStabCode.projector)ᴴ := fun b => by
+    simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
+  have hP : (T.toCSSCode.toStabCode.projector)ᴴ = T.toCSSCode.toStabCode.projector := by
+    rw [StabCode.projector_eq_projMatrix, Submodule.conjTranspose_projMatrix]
+  simp_rw [hfactor, hP]
+  rw [← Matrix.sum_mul, ← Matrix.mul_sum, ← Matrix.sum_mul, ← Matrix.mul_sum,
+    sum_teleportTKraus_twirlT_eq_zNoise T.gState hρ hε]
+  simpa [Clifford.transversalSignedT_true] using hsub ε
 
 end TriorthogonalMatrix

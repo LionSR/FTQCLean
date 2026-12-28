@@ -47,7 +47,11 @@ memory grows as $\ell\,4^\ell(\ell!)^2$ (property 3). Appendix
   Pauli channel (\leanid{BellDistillation.TwoEPP.acceptProb_eq},
   \leanid{BellDistillation.TwoEPP.outWeight_eq}).
 \item Property 1, $p_\ell\le (544p)^{2^\ell}/34$, under the per-level bound as
-  hypothesis (\leanid{BellDistillation.levelError_le}), and property 3
+  hypothesis (\leanid{BellDistillation.levelError_le}), Property 2, expected
+  overhead at most $3$ and expected yield at least $1/3$ uniformly in $\ell$
+  (\leanid{BellDistillation.prod_codeRateOverhead_le},
+  \leanid{BellDistillation.overhead_le_three},
+  \leanid{BellDistillation.yield_ge_one_third}), and Property 3
   (\leanid{BellDistillation.memory_le}).
 \end{itemize}
 
@@ -85,16 +89,13 @@ Proposition \texttt{prop:ed-distillation-error-rate} at every level.
 
 \section{Not formalized}
 \begin{itemize}
-\item Property 2 of Theorem \texttt{thm:constant-overhead}, $E[K/N]\ge 1/3$,
-  a numerical evaluation of an infinite product.
 \item The stochastic-dominance lemmas of Appendix~A, which reduce correlated
   errors of the physical protocol to the independent model above.
 \end{itemize}
 
 \section{Elimination}
 Model the distillation round as a map on Pauli-diagonal Bell-pair states and
-derive the per-level bound from it, then evaluate the yield product of
-property 2 with explicit interval bounds.
+derive the per-level bound and stochastic-dominance reduction from it.
 
 \begin{thebibliography}{1}
 \bibitem{B24}

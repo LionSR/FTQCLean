@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Bravyi and Haah~\cite{BH12}, \S6, conjecture that every distillation protocol has
@@ -21,29 +21,33 @@ relating the suppression exponent to the code distance. The second claim is not
 supported in the paper, and the conjecture is excluded from the formalization.
 
 \section{The statement formalized}
-Let the set $\Phi$ of bad inputs have the independent law $p^{|\Phi|}(1-p)^{C-|\Phi|}$,
-and let acceptance and a bad output be functions of $\Phi$. If the all-bad input
-$\Phi=[C]$ is accepted with a bad output, then
+Let the set $\Phi$ of bad inputs have the independent law $p^{|\Phi|}(1-p)^{C-|\Phi|}$.
+For any randomized protocol specified by acceptance probabilities $a(\Phi)\in[0,1]$
+and joint acceptance-and-bad-output probabilities $b(\Phi)\in[0,a(\Phi)]$ (and in
+particular for any protocol with arbitrary finite internal randomness $(\Omega,\mu)$
+averaged over $\Omega$), if the all-bad input $\Phi=[C]$ is accepted with a bad
+output with probability one ($b([C])=1$), then
 \[
-  \varepsilon_{\mathrm{out}} = \frac{P(\mathrm{acc}\wedge\mathrm{bad})}{P(\mathrm{acc})}
-  \ \ge\ \frac{p^{C}}{P(\mathrm{acc})}\ \ge\ p^{C},
+  \varepsilon_{\mathrm{out}} = \frac{\mathbb E[b]}{\mathbb E[a]}
+  \ \ge\ \frac{p^{C}}{\mathbb E[a]}\ \ge\ p^{C},
   \qquad\text{hence}\qquad
   C\ \ge\ \frac{\log(1/\varepsilon_{\mathrm{out}})}{\log(1/p)}
   \quad (0<p<1).
 \]
 
-\section{Scope restriction}
-The paper speaks of a general protocol accepting the all-bad input ``with a bad
-output with probability one''. The formalization takes acceptance and badness to
-be deterministic functions of the set of bad inputs, the combinatorial model used
-for the CSS distillation blocks of the library. A protocol with internal
-randomness reduces to this one only after averaging, which is not formalized.
-
-Lean: \leanid{DistillationCost.pow_card_div_le_errRate},
+\section{Resolution}
+The deterministic combinatorial form and the general randomized / internal-randomness
+form are both formalized in
+\texttt{FTQCLean/Codes/Quantum/DistillationCostBound.lean}:
+\leanid{DistillationCost.pow_card_div_le_errRate},
 \leanid{DistillationCost.pow_card_le_errRate},
-\leanid{DistillationCost.log_div_log_le_card}, and for CSS blocks
-\leanid{CSSCode.pow_card_le_logicalZErrRate}, in
-\texttt{FTQCLean/Codes/Quantum/DistillationCostBound.lean}.
+\leanid{DistillationCost.log_div_log_le_card},
+\leanid{DistillationCost.pow_card_div_le_errRate_rand},
+\leanid{DistillationCost.pow_card_le_errRate_rand},
+\leanid{DistillationCost.log_div_log_le_card_rand},
+\leanid{DistillationCost.pow_card_le_errRate_of_internalRandomness}, and for CSS
+blocks \leanid{CSSCode.pow_card_le_logicalZErrRate}. The unsupported
+``$\alpha\ge d$'' claim and $\gamma\ge1$ conjecture remain excluded.
 
 \begin{thebibliography}{1}
 \bibitem{BH12}

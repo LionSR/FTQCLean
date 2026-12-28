@@ -2078,19 +2078,55 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   threshold on Gallager hypergraph-product codes (scope restrictions in
   `docs/paper-gaps/gottesman_unencoding.tex` and `docs/paper-gaps/gottesman_threshold_universal.tex`).
   At the paper's exact expansion parameters (`δ < 1/16`, `0 < β < 1 - 16 δ`),
-  `HGPSSF.FGL.theorem13_of_expansion` and `HGPSSF.FGL.theorem13_of_expansion_cond`
-  (`FTQCLean/FT/SingleShotFGLTheorem13.lean`) prove FGL Theorem 13 in joint and conditional form,
-  and `HGPSSF.FGL.proposition14_of_expansion` (`FTQCLean/FT/SingleShotParallelHGP.lean`) proves
-  the full sum bound of Proposition 14. For parallel single-shot decoding (FGL §4),
-  `HGPSSF.exists_isParColoring_hgp` proves Lemma 28's explicit chromatic bound `χ = (c * r)² + 1`,
-  `HGPSSF.FGL.exists_fglMass_of_expansion` and `SingleShot.mass_of_key` discharge the mass
-  hypothesis unconditionally (repairing Lemma 32's multi-flip-per-generator slip),
-  `HGPSSF.FGL.exists_parallel_fgl_of_expansion` (`FTQCLean/FT/SingleShotParallelFGL.lean`) proves
-  unconditional `O(log |σ₀|)`-sweep parallel single-shot decoding at the exact `δ < 1/16`,
-  `0 < β < 1 - 16 δ`, and `HGPSSF.FGL.exists_parallel_percolation_of_expansion`
+  `HGPSSF.FGL.theorem13_exact_of_expansion` and `HGPSSF.FGL.theorem13_exact_of_expansion_cond`
+  (`FTQCLean/FT/SingleShotFGLTheorem13Exact.lean`) prove FGL18 Theorem 13 in joint and conditional
+  form with the exact syndrome-error exponent `p_synd^{1/c₀}` (using qubit-graph cluster covers,
+  alongside `SingleShotFGLTheorem13.lean`), and `HGPSSF.FGL.proposition14_of_expansion`
+  (`FTQCLean/FT/SingleShotParallelHGP.lean`) proves the full sum bound of Proposition 14. For
+  parallel single-shot decoding (FGL18 §4), `HGPSSF.exists_isParColoring_hgp` proves Lemma 28's
+  explicit chromatic bound `χ = (c * r)² + 1`, `HGPSSF.FGL.exists_fglMass_of_expansion` and
+  `SingleShot.mass_of_key` discharge the mass hypothesis unconditionally (repairing Lemma 32's
+  multi-flip-per-generator slip), `HGPSSF.FGL.exists_parallel_fgl_of_expansion`
+  (`FTQCLean/FT/SingleShotParallelFGL.lean`) proves unconditional `O(log |σ₀|)`-sweep parallel
+  single-shot decoding, `HGPSSF.FGL.exists_parallel_percolation_of_expansion`
   (`FTQCLean/FT/SingleShotParallelFGLPercolation.lean`, alongside
   `HGPSSF.exists_gallager_parallel_random` in `SingleShotParallelPercolation.lean`) proves
-  whole-residual percolation under local stochastic noise.
+  whole-residual percolation, and `HGPSSF.FGL.exists_parallel_residual_of_expansion_cond`
+  (`FTQCLean/FT/SingleShotParallelFGLResidual.lean`) proves arbitrary-subset joint and conditional
+  local-stochastic residual bounds (with rate controlled by combined fault rate `p` on `Q ⊕ κ`).
+  For FGL17 α-percolation, `SimpleGraph.card_connectedFinset_mem_mul_le_choose` and
+  `SimpleGraph.card_connectedFinset_le_fglK_div` (`ForMathlib/Combinatorics/ConnectedSetCount.lean`)
+  prove FGL17 Lemma 27 and Corollary 28 (`K(d) = (d - 1)(1 + 1/(d - 2))^{d - 2}`), and
+  `SimpleGraph.prob_maxConnAlpha_ge_le_fglThreshold`, `SimpleGraph.prob_maxConnAlpha_ge_le_iid`,
+  and `SimpleGraph.existsUnique_fglIIDThreshold` (`FT/Counting/AlphaPercolation.lean`) prove both
+  exact local-stochastic (`p_ls`) and exact independent-noise (`p_iid > p_ls`, `2^{-D₂(α ‖ p)}`)
+  clauses of FGL17 Theorem 12 (`docs/paper-gaps/fgl17_alpha_percolation.tex` resolved). For
+  Gottesman Theorem 3 part 2, `Decoder.IsClusterHalving.isLocalStochastic_residual_cond`,
+  `Decoder.IsMinWeight.isLocalStochastic_residual_cond`, `CSSCode.isLocalStochastic_xResidual_cond`,
+  and `CSSCode.isLocalStochastic_zResidual_cond` (`FT/Counting/PeierlsResidual.lean`) prove literal
+  conditional `IsLocalStochastic` residual error bounds with the explicit `(1 - ε)⁻¹` factor.
+* **Vizing's edge-colouring theorem, arbitrary-stabilizer interleaved concatenation, general-`t`
+  threshold recursions, Bravyi–Haah end-to-end distillation, and Bell-pair distillation yield.**
+  `SimpleGraph.exists_edgeColoring_vizing` (`ForMathlib/Combinatorics/Vizing.lean`, pure Mathlib)
+  proves Vizing's `(K + 1)`-edge-colouring theorem (`docs/paper-gaps/yk22_edge_coloring.tex`
+  resolved). `StabCode.interleave`, `StabCode.iterate`, and `ConcatRate.hamming_log_tprod_pos`
+  (`Stabilizer/StabInterleavedConcatenation.lean`, `Stabilizer/ConcatenationRate.lean`) prove
+  interleaved concatenation `[[∏ n_l, ∏ k_l, ≥ ∏ d_l]]` for arbitrary stabilizer codes and positive
+  limiting rate for logarithmic Hamming schedules `r_l = max 3 ⌈β log₂ l⌉`
+  (`docs/paper-gaps/yk22_general_rate.tex` resolved). `exists_threshold_of_summable_log_pow` and
+  `statDist_out_ideal_le_of_le_two_rpow_mul_pow` (`FT/Threshold/LevelDependent.lean`) generalize
+  the level-dependent threshold recursion and Nguyen–Pattison `concat-threshold` to arbitrary order
+  `r = t + 1 ≥ 2`. For magic-state and entanglement distillation,
+  `DistillationCost.pow_card_le_errRate_of_internalRandomness` (`Codes/Quantum/DistillationCostBound.lean`)
+  proves the Bravyi–Haah §6 input-cost lower bound for arbitrary randomized protocols
+  (`docs/paper-gaps/bh12_cost_lower_bound.tex` resolved),
+  `TriorthogonalMatrix.bravyiHaah_subroutine_magicStateX_of_twirlT`
+  (`Codes/Quantum/BravyiHaahSubroutine.lean`) composes the Fig. Tgate teleportation end-to-end with
+  the Bravyi–Haah §4 subroutine on twirled noisy magic states
+  (`docs/paper-gaps/bh12_subroutine_noise.tex` resolved), and
+  `BellDistillation.overhead_le_three` / `BellDistillation.yield_ge_one_third`
+  (`FT/ConcatenatedBellDistillation.lean`) prove Property 2 (`E[K/N] ≥ 1/3`) of concatenated
+  Bell-pair distillation uniformly in the concatenation level.
 * **Bosonic codes: qudit binomial codes and GKP lattice constructions (`FTQCLean/Codes/Bosonic/BinomialQudit.lean`,
   `GKPScaledCSS.lean`, `GKPTensorExact.lean`).** Formalizes Michael et al.'s qudit binomial codes,
   Appendix C extended binomial identities (`Fock.extBinom_generating`,
