@@ -93,20 +93,22 @@ Rung & Statement & Status\\
 \midrule
 R1 & Frame reduction, error $\ge\Lambda_{t_P}$, damaged direction at every step, block
   reduction, entropy budget (Theorem~\ref{thm:frame}); commutation of all noise
-  (Remark~\ref{rem:static}) & proved (paper); classical part in Lean\\
+  (Remark~\ref{rem:static}) & proved (paper); classical part, damaged-direction algebra, and
+  pigeonhole in Lean\\
 R1 & Corrections to the project's working notes (Remark~\ref{rem:hints}) & done\\
-R2 & Per-step conjecture for $\Lambda$ (hint form) & \textbf{refuted} (Example~\ref{ex:mix})\\
+R2 & Per-step conjecture for $\Lambda$ (hint form) & \textbf{refuted} (Example~\ref{ex:mix},
+  Lean)\\
 R2 & Bias-normalized and $\delta\ge1/2$ variants for $\Lambda$ & refuted numerically
   (BC class, resp.\ arbitrary laws)\\
-R2 & Per-step inequality for $\beta$ (Conjecture~\ref{conj:beta}) & partial proofs;
-  numerically refuted as $p\to0$ for arbitrary laws (not proved); open in the BC class\\
+R2 & Per-step inequality for $\beta$ (Conjecture~\ref{conj:beta}) & partial proofs (a),(c) in
+  Lean; numerically refuted as $p\to0$ for arbitrary laws (not proved); open in the BC class\\
 R2 & Windowed inequality for $\beta$ (Conjecture~\ref{conj:window}) & open; stable
   numerical support\\
 R2 & Static classical problem (Problem~\ref{prob:static}) & open; equivalent target\\
 R3 & Conditional upper bound, all three logical directions (Theorem~\ref{thm:cond}) &
   proved conditionally; Lean\\
-R3 & Unconditional Clifford bounds (Theorems~\ref{thm:genie}, \ref{thm:fourier}) & proved
-  (paper); product rules in Lean\\
+R3 & Unconditional Clifford bounds (Theorems~\ref{thm:genie}, \ref{thm:fourier}) & proved;
+  formalized in Lean\\
 R3 & Clifford achievability (Proposition~\ref{prop:ach}) & proved (paper)\\
 R4 & Extensions and what fails beyond Clifford (Section~\ref{sec:beyond}) & discussion\\
 \bottomrule
@@ -285,7 +287,7 @@ by the triangle inequality; with the second and the Cauchy--Schwarz inequality
 $(\sum e_i)^2/\sum s_i\le\sum e_i^2/s_i$ ($|e_i|\le s_i$) it gives the rule for $\beta$.
 \end{proof}
 
-All parts except $\delta^2\le\beta\le\delta$ are formalized (Section~\ref{sec:lean}). The
+All parts of Lemma~\ref{lem:func} are formalized in Lean (Section~\ref{sec:lean}). The
 product rule for $\delta$ has a decoding interpretation: guessing $b=b_1+b_2$ from
 $(X+b_1t,Y+b_2t)$ is at least as easy as from their sum, and the optimal bias of the pair is the
 product of biases.
@@ -636,24 +638,38 @@ coherence, has to be compared with the damage.
 
 \section{Lean formalization}\label{sec:lean}
 
-Module \lean{FTQCLean.FT.Assumptions.DephasingStorageClifford} (namespace
+Modules \lean{FTQCLean.FT.Assumptions.DephasingStorageClifford} and
+\lean{FTQCLean.FT.Assumptions.DephasingStorageCliffordExtra} (namespace
 \lean{DephasingStorageClifford}; imports Mathlib only). Frames live in any finite additive
 group $V$ (for the protocol $V=\F^r$); where the shift must be an involution, $t+t=0$ is a
 hypothesis. Definitions: \lean{lam}, \lean{tv}, \lean{leCam} ($\Lambda,\delta,\beta$),
-\lean{colNoise} (adding one column with probability $p$), \lean{conv}.
+\lean{colNoise} (adding one column with probability $p$), \lean{conv}, \lean{stepNoise},
+\lean{runSteps}, \lean{mu}, \lean{walsh}, \lean{hat}, \lean{shannonEntropy}.
 \begin{center}
 \begin{tabular}{ll}
 \toprule
 Lean & Statement\\
 \midrule
-\lean{tv\_eq\_one\_sub\_two\_lam} & $\delta=1-2\Lambda$ (Lemma~\ref{lem:func}(i))\\
-\lean{lam\_colNoise\_ge} & $\Lambda$ does not decrease when a column is added (ii)\\
-\lean{leCam\_colNoise\_le} & $\beta$ does not increase when a column is added (ii)\\
-\lean{lam\_colNoise\_self} & $\Lambda(P^t)=\Lambda+p(1-2\Lambda)$ (iii)\\
-\lean{leCam\_colNoise\_self} & $\beta(P^t)=(1-2p)^2\beta$ (iii)\\
+\lean{tv\_eq\_one\_sub\_two\_lam}, \lean{leCam\_le\_tv}, \lean{tv\_sq\_le\_leCam} &
+  $\delta=1-2\Lambda$, $\delta^2\le\beta\le\delta$ (Lemma~\ref{lem:func}(i))\\
+\lean{lam\_colNoise\_ge}, \lean{leCam\_colNoise\_le}, \lean{lam\_conv\_ge},
+  \lean{leCam\_conv\_le\_left} & data processing (ii)\\
+\lean{lam\_colNoise\_self}, \lean{leCam\_colNoise\_self} & logical column identities (iii)\\
 \lean{two\_lam\_le\_one\_sub\_leCam}, \lean{one\_sub\_leCam\_le\_four\_lam} &
   $2\Lambda\le1-\beta\le4\Lambda$ (i)\\
 \lean{tv\_conv\_le}, \lean{leCam\_conv\_le} & product rules (iv)\\
+\lean{exists\_logical\_in\_image\_commMatrix}, \lean{exists\_logical\_damaged\_third} &
+  damaged direction \& $T\le3T_P$ (Theorem~\ref{thm:frame}(d))\\
+\lean{tv\_runSteps\_le\_genie}, \lean{leCam\_stepNoise\_decrement\_ge} &
+  Genie bound (Theorem~\ref{thm:genie}) \& Proposition~\ref{prop:partial}(a)\\
+\lean{parseval}, \lean{tv\_runSteps\_le\_fourier} &
+  Parseval \& $\delta_t(P_T)\le2^{(r-1)/2}(1-2p)^{T_P}$ (Theorem~\ref{thm:fourier})\\
+\lean{clifford\_storage\_time\_le\_fourier}, \lean{clifford\_storage\_time\_le\_linear} &
+  $O(n/p)$ storage bound for all $\varepsilon<1/2$ (Theorem~\ref{thm:fourier})\\
+\lean{leCam\_stepNoise\_le\_of\_uniform\_sym} &
+  $\beta'\le(1-2p)^2\beta$ for uniform $\bar P$ (Proposition~\ref{prop:partial}(c))\\
+\lean{perStep\_lam\_conjecture\_false} &
+  explicit R2 refutation for $\Lambda$ (Example~\ref{ex:mix})\\
 \lean{Real.le\_exp\_neg\_sum\_of\_le\_mul\_one\_sub}, \lean{Real.nat\_mul\_exp\_neg\_le\_sum} & telescoping and Jensen\\
 \lean{storage\_bound\_of\_step} & per-step hypothesis $\Rightarrow$
   $T\log(cpT/(8\varepsilon))\le CE/p$\\
@@ -661,9 +677,8 @@ Lean & Statement\\
 \bottomrule
 \end{tabular}
 \end{center}
-Not formalized: Theorem~\ref{thm:frame} (stabilizer formalism and the fidelity bound), the
-pigeonhole and the factor $3$, Theorems~\ref{thm:genie} and~\ref{thm:fourier} beyond the
-product rules, Proposition~\ref{prop:partial}(b),(c), Proposition~\ref{prop:ach}, the numerics.
+Not formalized: the quantum density-matrix stabilizer reduction of Theorem~\ref{thm:frame}(a)--(c),(e)--(f),
+Proposition~\ref{prop:partial}(b), Proposition~\ref{prop:ach}, and the numerics.
 The conjectures appear only as hypotheses of the two \lean{storage\_bound} theorems.
 
 \section{Numerics}\label{sec:numerics}
