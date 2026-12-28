@@ -98,9 +98,9 @@ omit [Fintype X] in
 the mechanisms `MA`, and let the estimate `B`, explained by `MB`, have the same complete record and
 the fewest mechanisms among all explained histories with this record. If `A` and `B` differ by a
 logical operator, there is a set `K ⊆ MA ∪ MB` of mechanisms, connected in the overlap graph of
-footprints, whose footprints cover at least `L` locations, and with at least half of its elements
-in `MA`. -/
-theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
+footprints, with at least half its elements in `MA`, explaining an undetected
+logical history. Keeping this history lets us apply a spatial distance estimate. -/
+theorem exists_logical_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
     (A B : FaultAssignment L T) (MA MB : Finset X)
     (hA : Explains fp A MA) (hB : Explains fp B MB)
     (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
@@ -108,7 +108,10 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
       records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 → MB.card ≤ M.card)
     (bad : CircuitLogicalFailure hL A B) :
     ∃ K : Finset X, K ⊆ MA ∪ MB ∧ (graph (detectorOverlap hL T) fp).IsConnectedFinset K ∧
-      L ≤ (K.biUnion fp).card ∧ K.card ≤ 2 * (K ∩ MA).card := by
+      K.card ≤ 2 * (K ∩ MA).card ∧
+      ∃ F, Explains fp F K ∧
+        records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 ∧
+        CircuitLogicalFailure hL F (emptyAssignment L T) := by
   classical
   let H := graph (detectorOverlap hL T) fp
   let u : Site L := (⟨0, by omega⟩, ⟨0, by omega⟩)
@@ -194,9 +197,6 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
       cases s <;> assumption
     rw [sectorWinding_componentDifference, sectorWinding_evolved] at he
     exact markC (he.trans (by simp [emptyAssignment, sectorWindingTerm, fromLabel]))
-  have lower := distance_lower hL _ _ (componentDifference_records hL A B C same cut) hF
-  rw [cost_emptyAssignment, add_zero] at lower
-  have hsize : L ≤ C.card := lower.trans (cost_componentDifference_le C A B)
   let B' := switchAssignment A B C
   let M' := (MB \ K) ∪ (MA ∩ K)
   have hB' : Explains fp B' M' := by
@@ -220,8 +220,35 @@ theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocat
       _ ≤ _ := card_union_le _ _
   rw [inter_comm MA K] at c1
   rw [inter_comm MB K] at c2
-  exact ⟨K, hKsub, hKconn, hsize, by omega⟩
+  refine ⟨K, hKsub, hKconn, by omega, componentDifference C A B, ?_,
+    componentDifference_records hL A B C same cut, hF⟩
+  intro i hi
+  by_contra h
+  change i ∉ C at h
+  have hi' := mem_occupiedSites.mp hi
+  simp [componentDifference, h] at hi'
 
+omit [Fintype X] in
+/-- **Witness of a failed minimum-mechanism decoding.** Let the actual history `A` be explained by
+the mechanisms `MA`, and let the estimate `B`, explained by `MB`, have the same complete record and
+the fewest mechanisms among all explained histories with this record. If `A` and `B` differ by a
+logical operator, there is a set `K ⊆ MA ∪ MB` of mechanisms, connected in the overlap graph of
+footprints, whose footprints cover at least `L` locations, and with at least half of its elements
+in `MA`. -/
+theorem exists_mechanism_witness (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
+    (A B : FaultAssignment L T) (MA MB : Finset X)
+    (hA : Explains fp A MA) (hB : Explains fp B MB)
+    (same : records hL (assignedRounds A) 1 = records hL (assignedRounds B) 1)
+    (minimum : ∀ (F : FaultAssignment L T) (M : Finset X), Explains fp F M →
+      records hL (assignedRounds F) 1 = records hL (assignedRounds B) 1 → MB.card ≤ M.card)
+    (bad : CircuitLogicalFailure hL A B) :
+    ∃ K : Finset X, K ⊆ MA ∪ MB ∧ (graph (detectorOverlap hL T) fp).IsConnectedFinset K ∧
+      L ≤ (K.biUnion fp).card ∧ K.card ≤ 2 * (K ∩ MA).card := by
+  obtain ⟨K, hK, conn, half, F, cover, silent, fail⟩ :=
+    exists_logical_witness hL fp A B MA MB hA hB same minimum bad
+  have lower := distance_lower hL _ _ silent fail
+  rw [cost_emptyAssignment, add_zero, cost_assignedRounds, ← occupied_inter, univ_inter] at lower
+  exact ⟨K, hK, conn, lower.trans (card_le_card cover), half⟩
 
 /-! ### Degree of the overlap graph -/
 
@@ -270,6 +297,46 @@ theorem estimate_spec (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
 
 /-! ### The failure probability -/
 
+/-- Finite-size memory bound from the minimum number of mechanisms explaining a
+silent logical history. This avoids a loss proportional to the footprint volume when
+a mechanism persists in time. The root count also saves a factor of `d`. -/
+theorem failureMass_le_of_distance (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
+    {Ω : Type*} [Fintype Ω] (A : Ω → FaultAssignment L T) (M : Ω → Finset X)
+    (w : Ω → ℝ) (hw : ∀ ω, 0 ≤ w ω) (hexp : ∀ ω, Explains fp (A ω) (M ω)) {q : ℝ}
+    (noise : IsLocalStochastic (mechanismLaw M w) (fun _ => q)) {d Δ : ℕ}
+    (hd : 1 ≤ d) (dist : ∀ F K, Explains fp F K →
+      records hL (assignedRounds F) 1 = records hL (assignedRounds (emptyAssignment L T)) 1 →
+      CircuitLogicalFailure hL F (emptyAssignment L T) → d ≤ K.card)
+    (hΔ : ∀ x, ((graph (detectorOverlap hL T) fp).neighborFinset x).card ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    (hr : 2 * Real.exp 1 * Δ * Real.sqrt q < 1) :
+    failureMass hL fp A w ≤
+      (Fintype.card X : ℝ) / d / (Real.exp 1 * Δ) *
+      (2 * Real.exp 1 * Δ * Real.sqrt q) ^ d /
+      (1 - 2 * Real.exp 1 * Δ * Real.sqrt q) := by
+  classical
+  let H := graph (detectorOverlap hL T) fp
+  let bad (S : Finset X) :=
+    ∃ K : Finset X, d ≤ K.card ∧ H.IsConnectedFinset K ∧ K.card ≤ 2 * (K ∩ S).card
+  have sub (ω : Ω) (fail : CircuitLogicalFailure hL (A ω)
+      (estimate hL fp (records hL (assignedRounds (A ω)) 1))) : bad (M ω) := by
+    obtain ⟨MB, hB, fit, minimum⟩ := estimate_spec hL fp (A ω) (M ω) (hexp ω)
+    obtain ⟨K, -, conn, half, F, cover, silent, logical⟩ :=
+      exists_logical_witness hL fp _ _ (M ω) MB (hexp ω) hB fit.symm
+        (fun F M' hF eq => minimum F M' hF (eq.trans fit)) fail
+    exact ⟨K, dist F K cover silent logical, conn, half⟩
+  calc
+    failureMass hL fp A w ≤ ∑ ω with bad (M ω), w ω := by
+      unfold failureMass
+      apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun ω _ _ => hw ω)
+      intro ω hf
+      exact mem_filter.mpr ⟨mem_univ _, sub ω (mem_filter.mp hf).2⟩
+    _ = ∑ S with bad S, mechanismLaw M w S := by
+      unfold mechanismLaw
+      rw [Finset.sum_fiberwise_eq_sum_filter]
+      simp
+    _ ≤ _ := H.prob_exists_halfFaulty_connected_le_div_dist (Δ := Δ) hΔ hΔ1 hd noise hr
+
+
 /-- **Finite-size memory bound for mechanisms with footprints.** Let every history `A ω` be
 explained by the mechanisms `M ω`, let the law of `M` be local stochastic with rate `q`, let every
 footprint have at most `m` locations and let the overlap graph of footprints have degree at most
@@ -286,39 +353,26 @@ theorem failureMass_le (hL : 2 ≤ L) (fp : X → Finset (ChargedLocation L T))
       (Fintype.card X : ℝ) / (Real.exp 1 * Δ) *
       (2 * Real.exp 1 * Δ * Real.sqrt q) ^ ((L + m - 1) / m) /
       (1 - 2 * Real.exp 1 * Δ * Real.sqrt q) := by
-  classical
-  let H := graph (detectorOverlap hL T) fp
   let d := (L + m - 1) / m
-  let bad (S : Finset X) :=
-    ∃ K : Finset X, d ≤ K.card ∧ H.IsConnectedFinset K ∧ K.card ≤ 2 * (K ∩ S).card
-  have sub (ω : Ω) (fail : CircuitLogicalFailure hL (A ω)
-      (estimate hL fp (records hL (assignedRounds (A ω)) 1))) : bad (M ω) := by
-    obtain ⟨MB, hB, fit, minimum⟩ := estimate_spec hL fp (A ω) (M ω) (hexp ω)
-    obtain ⟨K, -, conn, large, half⟩ := exists_mechanism_witness hL fp _ _ (M ω) MB (hexp ω) hB
-      fit.symm (fun F M' hF eq => minimum F M' hF (eq.trans fit)) fail
-    refine ⟨K, ?_, conn, half⟩
-    have hcov : (K.biUnion fp).card ≤ K.card * m := card_biUnion_le_card_mul _ _ _ fun x _ => hm x
-    have : (L + m - 1) / m < K.card + 1 := by
-      rw [Nat.div_lt_iff_lt_mul (by omega)]
-      rw [add_mul, one_mul]
-      omega
-    omega
   have hd : 1 ≤ d := by
     change 1 ≤ (L + m - 1) / m
     rw [Nat.le_div_iff_mul_le (by omega)]
     omega
-  calc
-    failureMass hL fp A w ≤ ∑ ω with bad (M ω), w ω := by
-      unfold failureMass
-      apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun ω _ _ => hw ω)
-      intro ω hf
-      exact mem_filter.mpr ⟨mem_univ _, sub ω (mem_filter.mp hf).2⟩
-    _ = ∑ S with bad S, mechanismLaw M w S := by
-      unfold mechanismLaw
-      rw [Finset.sum_fiberwise_eq_sum_filter]
-      simp
-    _ ≤ _ := H.prob_exists_halfFaulty_connected_le (Δ := Δ) hΔ hΔ1 hd noise hr
-
+  refine (failureMass_le_of_distance hL fp A M w hw hexp noise hd ?_ hΔ hΔ1 hr).trans ?_
+  · intro F K cover silent fail
+    have lower := distance_lower hL _ _ silent fail
+    rw [cost_emptyAssignment, add_zero, cost_assignedRounds, ← occupied_inter, univ_inter] at lower
+    have size : L ≤ K.card * m :=
+      (lower.trans (card_le_card cover)).trans (card_biUnion_le_card_mul _ _ _ fun x _ => hm x)
+    change (L + m - 1) / m ≤ K.card
+    rw [← Nat.lt_succ_iff, Nat.div_lt_iff_lt_mul (by omega), Nat.succ_mul]
+    omega
+  · have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+    have hden := sub_pos.mpr hr
+    change _ ≤ (Fintype.card X : ℝ) / (Real.exp 1 * Δ) *
+      (2 * Real.exp 1 * Δ * Real.sqrt q) ^ d / (1 - 2 * Real.exp 1 * Δ * Real.sqrt q)
+    gcongr
+    exact div_le_self (by positivity) hd'
 
 /-! ### Effective distance and the decoder that ignores footprints -/
 
@@ -526,10 +580,13 @@ theorem graph_degree_le (hL : 2 ≤ L) {ℓ : ℕ} (hℓ : 1 ≤ ℓ) (x : Mech 
 theorem one_le_degreeBound {ℓ : ℕ} (hℓ : 1 ≤ ℓ) : 1 ≤ degreeBound ℓ :=
   Nat.mul_pos (Nat.mul_pos (by omega) (by norm_num)) (by omega)
 
+/-- The two edge species and the two ancilla species cost four wires per site. -/
+theorem card_wire : Fintype.card (Wire L) = 4 * L ^ 2 := by
+  simp [Wire, Anc, Edge, Site, Fintype.card_sum]
+  ring
+
 theorem card_mech_le : Fintype.card (Mech L T) ≤ 22 * T * L ^ 2 := by
-  have hw : Fintype.card (Wire L) = 4 * L ^ 2 := by
-    simp [Wire, Anc, Edge, Site, Fintype.card_sum]; ring
-  rw [Fintype.card_sum, Fintype.card_prod, hw, Fintype.card_fin]
+  rw [Fintype.card_sum, Fintype.card_prod, card_wire, Fintype.card_fin]
   have := card_chargedLocation_le (L := L) (T := T)
   nlinarith
 

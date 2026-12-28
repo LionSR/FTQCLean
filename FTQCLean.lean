@@ -769,6 +769,15 @@ import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.LeakageThresholdDefs
 import FTQCLean.FT.Counting.LeakageThreshold
 import FTQCLean.FT.Counting.LeakagePersistent
+import FTQCLean.FT.Counting.LeakageGeometry
+import FTQCLean.FT.Counting.LeakageBlockDefs
+import FTQCLean.FT.Counting.MechanismCompression
+import FTQCLean.FT.Counting.LeakageBlocks
+import FTQCLean.FT.Counting.LeakageSizing
+import FTQCLean.FT.Counting.LeakageAmbiguity
+import FTQCLean.FT.Counting.LeakageDistance
+import FTQCLean.FT.Counting.LeakageConverse
+import FTQCLean.FT.Counting.LeakageResources
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricReadoutMatching

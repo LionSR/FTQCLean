@@ -539,26 +539,27 @@ private lemma sum_Icc_pow_le_div {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (d N : 
       | succ k ih => rw [sum_range_succ, add_mul, ih]; ring
     linarith [hgeom (N + 1 - d), pow_nonneg hr0 (N + 1 - d)]
 
-/-- Sum fixed-cluster exponential bounds by grouping clusters of equal size. -/
-lemma sum_cluster_le_geom {Ω : Type*} (𝒞 : Finset (Finset Ω))
-    {f : Finset Ω → ℝ} {q A lam : ℝ} {d : ℕ}
+/-- Sum exponential bounds by grouping witnesses of equal cost. The cost may
+be cardinality, or the minimum number of faults in a witness. -/
+lemma sum_by_size_le_geom {α : Type*} (𝒞 : Finset α) (size : α → ℕ)
+    {f : α → ℝ} {q A lam : ℝ} {d : ℕ}
     (hq0 : 0 ≤ q) (hA : 0 ≤ A) (hlam : 0 ≤ lam) (hr : lam * q < 1)
-    (hf : ∀ C ∈ 𝒞, f C ≤ q ^ C.card)
-    (hcount : ∀ s, d ≤ s → (#(𝒞.filter fun C => C.card = s) : ℝ) ≤ A * lam ^ s)
-    (hd : ∀ C ∈ 𝒞, d ≤ C.card) :
+    (hf : ∀ C ∈ 𝒞, f C ≤ q ^ size C)
+    (hcount : ∀ s, d ≤ s → (#(𝒞.filter fun C => size C = s) : ℝ) ≤ A * lam ^ s)
+    (hd : ∀ C ∈ 𝒞, d ≤ size C) :
     ∑ C ∈ 𝒞, f C ≤ A * (lam * q) ^ d / (1 - lam * q) := by
-  set N := 𝒞.sup Finset.card
+  set N := 𝒞.sup size
   calc ∑ C ∈ 𝒞, f C
-      ≤ ∑ C ∈ 𝒞, q ^ C.card := sum_le_sum fun C hC => hf C hC
-    _ = ∑ s ∈ Icc d N, ∑ C ∈ 𝒞.filter (fun C => C.card = s), q ^ C.card := by
+      ≤ ∑ C ∈ 𝒞, q ^ size C := sum_le_sum fun C hC => hf C hC
+    _ = ∑ s ∈ Icc d N, ∑ C ∈ 𝒞.filter (fun C => size C = s), q ^ size C := by
         rw [← sum_fiberwise_of_maps_to fun C hC =>
-          mem_Icc.mpr ⟨hd C hC, le_sup (f := Finset.card) hC⟩]
-    _ = ∑ s ∈ Icc d N, (#(𝒞.filter fun C => C.card = s) : ℝ) * q ^ s := by
+          mem_Icc.mpr ⟨hd C hC, le_sup (f := size) hC⟩]
+    _ = ∑ s ∈ Icc d N, (#(𝒞.filter fun C => size C = s) : ℝ) * q ^ s := by
         refine sum_congr rfl fun s _ => ?_
-        calc ∑ C ∈ 𝒞.filter (fun C => C.card = s), q ^ C.card
-            = ∑ _C ∈ 𝒞.filter (fun C => C.card = s), q ^ s :=
+        calc ∑ C ∈ 𝒞.filter (fun C => size C = s), q ^ size C
+            = ∑ _C ∈ 𝒞.filter (fun C => size C = s), q ^ s :=
               sum_congr rfl fun C hC => by rw [(mem_filter.mp hC).2]
-          _ = (#(𝒞.filter fun C => C.card = s) : ℝ) * q ^ s := by
+          _ = (#(𝒞.filter fun C => size C = s) : ℝ) * q ^ s := by
               rw [sum_const, nsmul_eq_mul]
     _ ≤ ∑ s ∈ Icc d N, (A * lam ^ s) * q ^ s :=
         sum_le_sum fun s hs =>
@@ -569,6 +570,16 @@ lemma sum_cluster_le_geom {Ω : Type*} (𝒞 : Finset (Finset Ω))
     _ ≤ A * ((lam * q) ^ d / (1 - lam * q)) :=
         mul_le_mul_of_nonneg_left (sum_Icc_pow_le_div (mul_nonneg hlam hq0) hr d N) hA
     _ = A * (lam * q) ^ d / (1 - lam * q) := (mul_div_assoc A _ _).symm
+
+/-- Sum fixed-cluster exponential bounds by grouping clusters of equal size. -/
+lemma sum_cluster_le_geom {Ω : Type*} (𝒞 : Finset (Finset Ω))
+    {f : Finset Ω → ℝ} {q A lam : ℝ} {d : ℕ}
+    (hq0 : 0 ≤ q) (hA : 0 ≤ A) (hlam : 0 ≤ lam) (hr : lam * q < 1)
+    (hf : ∀ C ∈ 𝒞, f C ≤ q ^ C.card)
+    (hcount : ∀ s, d ≤ s → (#(𝒞.filter fun C => C.card = s) : ℝ) ≤ A * lam ^ s)
+    (hd : ∀ C ∈ 𝒞, d ≤ C.card) :
+    ∑ C ∈ 𝒞, f C ≤ A * (lam * q) ^ d / (1 - lam * q) :=
+  sum_by_size_le_geom 𝒞 Finset.card hq0 hA hlam hr hf hcount hd
 
 end Helpers
 
