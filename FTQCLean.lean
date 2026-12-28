@@ -1414,6 +1414,7 @@ import FTQCLean.FT.Assumptions.TwirledHamiltonian
 import FTQCLean.FT.Assumptions.TwirledHamiltonianThreshold
 import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexampleDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonianCounterexample
+import FTQCLean.FT.Assumptions.TwirledHamiltonianMixture
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.LogicalHierarchy
 import FTQCLean.FT.LogicalHierarchyBridge
