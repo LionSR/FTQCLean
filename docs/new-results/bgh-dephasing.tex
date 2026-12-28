@@ -75,21 +75,21 @@ $\Ic(R\rangle Q)_\omega=S(Q)_\omega-S(RQ)_\omega$. One qubit dephases by
 where $\E$ is complete dephasing in the computational basis.
 
 \begin{center}
-\begin{tabular}{@{}lp{0.62\textwidth}p{0.2\textwidth}@{}}
+\begin{tabular}{@{}lp{0.58\textwidth}p{0.24\textwidth}@{}}
 \toprule
 Rung & Statement & Status\\
 \midrule
 R1 & $(1+2pT)\Ic\le n\log2-S(\rho_0)$ (Theorem~\ref{thm:main}) & proved; Lean\\
    & sharp constant $4p(1-p)$ (Theorem~\ref{thm:sharp}) & proved, using Gao--Zhao\\
-   & fidelity form, $T\le (n/(1-\delta)-1)/(4p(1-p))$ (Corollary~\ref{cor:fid}) & proved\\
+   & fidelity form, $T\le (n/(1-\delta)-1)/(4p(1-p))$ (Corollary~\ref{cor:fid}) & proved; Lean ($2p$)\\
    & achievability $T=\Omega(n/(p\log(n/\varepsilon)))$ (Proposition~\ref{prop:ach}) & proved\\
-R2 & $m$ qubits: $m(1-\delta)(1+4p(1-p)T)\le n$; $a+b\le1$ (Corollary~\ref{cor:ab}) & proved\\
-   & unital operations allowed; measurement and feedback not (Proposition~\ref{prop:unital}) & proved\\
-R3 & unital qubit channels, complete classification (Theorem~\ref{thm:qubit}) & proved\\
+R2 & $m$ qubits: $m(1-\delta)(1+4p(1-p)T)\le n$; $a+b\le1$ (Corollary~\ref{cor:ab}) & proved; Lean ($2p$)\\
+   & unital operations allowed; measurement and feedback not (Proposition~\ref{prop:unital}) & proved; Lean (part (a))\\
+R3 & unital qubit channels, complete classification (Theorem~\ref{thm:qubit}) & proved; Lean (Pauli, $2p$)\\
    & qudits: three cases under hypotheses (Theorem~\ref{thm:qudit}) & proved; rest open\\
 R4 & $T=\Theta(n/(p\log(n/\varepsilon)))$ up to $\log(1/p)$ (Conjecture~\ref{conj:log}) & open; heuristic\\
-   & their $O(n^3)$ argument has a gap (Remark~\ref{rem:hs}) & observed\\
-R5 & coherence budget $\sum_t 2p\,D(\sigma_t\|\E\sigma_t)\le n\log 2+S(R)-S(\rho_0)$ (Proposition~\ref{prop:budget}) & proved\\
+   & their $O(n^3)$ argument has a gap (Remark~\ref{rem:hs}) & proved; Lean\\
+R5 & coherence budget $\sum_t 2p\,D(\sigma_t\|\E\sigma_t)\le n\log 2+S(R)-S(\rho_0)$ (Proposition~\ref{prop:budget}) & proved; Lean ($2p$)\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -646,18 +646,29 @@ addresses the storage time under dephasing.
 \item Correlated or non-Markovian dephasing, and gate-dependent noise.
 \item In Lean: Theorem~\ref{thm:main} with constant $2p$ and its ingredients
   (Lemmas~\ref{lem:gain}, \ref{lem:prod} in induction form, \ref{lem:cq}), for unitary steps,
-  in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}; and Theorem~\ref{thm:qubit}(4) (Berta's
-  entropic uncertainty relation for qubit $X$ and $Z$, the Bloch-contraction characterization,
-  exponential deficit decay, and $T<\log(n+1)/c$ for all three-nonzero-weight Pauli channels)
-  in \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean}.
-  Not formalized: the sharp constant (it needs Gao--Zhao), the fidelity conversion
-  (Araki--Lieb and the pinching bound), Proposition~\ref{prop:ach}, unital steps, qudit R3, R5.
+  in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}; Proposition~\ref{prop:unital}(a)
+  (entropy monotonicity of unital channels and storage bound with arbitrary unital operations),
+  Proposition~\ref{prop:budget} (coherence budget, R5), Corollaries~\ref{cor:fid} and~\ref{cor:ab}
+  (Araki--Lieb, pinching bound, entanglement-fidelity bound, and space-time volume
+  $m(1+2pT)\le 5n$ for $\varepsilon\le 1/20$), and Remark~\ref{rem:hs} (explicit Hilbert--Schmidt
+  gap example $\Phi^+_{RQ}\otimes I/2^m$ vs.\ $I/4\otimes I/2^m$), all at constant $2p$, in
+  \lean{FTQCLean/FT/Assumptions/DephasingStorageUnital.lean}; and the complete four-case
+  Pauli-channel classification of Theorem~\ref{thm:qubit} (indefinite storage for one nonzero
+  weight, $(1+2w_{\min}T)\Ic\le n\log 2-S(\rho_0)$ for two nonzero weights, and Berta's entropic
+  uncertainty relation, exponential deficit decay, and $T<\log(n+1)/c$ for three or four nonzero
+  weights) in \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean}.
+  Not formalized: the sharp constant $4p(1-p)$ (it needs Gao--Zhao), Proposition~\ref{prop:ach},
+  Proposition~\ref{prop:unital}(b) (exponential storage with reset), King--Ruskai normal form for
+  non-Pauli unital qubit channels, and qudit R3 (Theorem~\ref{thm:qudit}).
 \end{itemize}
 
 \section*{Lean declarations}
 
-All in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}, namespace \lean{DephasingStorage}.
-They depend only on \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+In \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean} and
+\lean{FTQCLean/FT/Assumptions/DephasingStorageUnital.lean} (namespace \lean{DephasingStorage})
+and \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean} (namespace
+\lean{PauliThreeWeightDecay}). All depend only on \lean{propext}, \lean{Classical.choice} and
+\lean{Quot.sound}.
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
@@ -674,8 +685,19 @@ Declaration & Content\\
 \lean{stateEntropy\_partialTraceLeft\_le\_dephN\_zero} & Lemma~\ref{lem:cq}\\
 \lean{stateEntropy\_add\_coherentInfo\_le} & $S(\Phi\rho)\ge S(\rho)+2p\,\Ic(\rho)$\\
 \lean{storageState} & Definition~\ref{def:model}\\
-\lean{storage\_bound} & Theorem~\ref{thm:main}, time-dependent rates\\
-\lean{storage\_bound\_const}, \lean{storage\_time\_bound} & Theorem~\ref{thm:main}, constant $p$\\
+\lean{storage\_bound}, \lean{storage\_bound\_const}, \lean{storage\_time\_bound} & Theorem~\ref{thm:main}\\
+\lean{stateEntropy\_le\_of\_unital} & $S(\rho)\le S(\Phi\rho)$ for unital CPTP $\Phi$\\
+\lean{storage\_bound\_unital}, \lean{storage\_time\_bound\_unital} & Proposition~\ref{prop:unital}(a) ($2p$)\\
+\lean{coherence\_budget\_unital}, \lean{coherence\_budget} & Proposition~\ref{prop:budget} (R5, $2p$)\\
+\lean{stateEntropy\_partialTraceRight\_sub\_le}, \lean{coherentInfo\_ge\_entropy\_sub\_two\_mul} & Araki--Lieb\\
+\lean{stateEntropy\_le\_binEntropy\_add\_mul\_log} & pinching bound\\
+\lean{storage\_fidelity\_bound\_unital} & Corollary~\ref{cor:fid} (R1, $2p$)\\
+\lean{fidelityLoss\_le\_four\_fifths\_mul}, \lean{spacetime\_volume\_bound} & Corollary~\ref{cor:ab} (R2, $2p$)\\
+\lean{hilbertSchmidt\_gap\_example} & Remark~\ref{rem:hs}\\
+\lean{PauliThreeWeightDecay.storage\_forever\_one\_weight\_pauli} & Theorem~\ref{thm:qubit}(1)\\
+\lean{PauliThreeWeightDecay.storage\_bound\_two\_weight\_pauli} & Theorem~\ref{thm:qubit}(2) ($2w_{\min}$)\\
+\lean{PauliThreeWeightDecay.berta\_eur\_xz}, \lean{storage\_time\_lt\_log\_div\_of\_blochContractive} & Theorem~\ref{thm:qubit}(3)--(4)\\
+\lean{PauliThreeWeightDecay.pauliChannel\_classification} & Theorem~\ref{thm:qubit}, full Pauli classification\\
 \bottomrule
 \end{tabular}
 \end{center}

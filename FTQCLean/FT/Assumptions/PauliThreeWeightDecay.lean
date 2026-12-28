@@ -49,6 +49,16 @@ every Pauli channel in the depolarizing class:
    `Δ(ρ) = n log 2 + S(R)_ρ - S(RC)_ρ` decays as `Δ(ρ_T) ≤ (1 - c)^T Δ(ρ_0)`, and any storage
    protocol with `S(R)_{ρ_0} ≥ log 2` whose decoded coherent information `I_c(R ⟩ Q)` remains
    strictly positive satisfies `T < log(n + 1) / c`.
+5. **Complete 4-case Pauli-channel classification (Theorem `thm:qubit` of
+   `docs/new-results/bgh-dephasing.tex`)**:
+   * Case (1) (one nonzero weight, unitary channel): `storage_forever_one_weight_pauli` — unitaries
+     `U_t = (σ^{⊗ n})ᴴ` invert the noise at every step, preserving `ρ₀` forever.
+   * Case (2) (two nonzero weights, `w_min = dephasingWeight w0 wX wY wZ ∈ (0, 1/2]`):
+     `exists_unitary_conj_qdeph_of_two_pos` conjugates `P` into `qdeph (1 - 2 w_min)`, and
+     `storage_bound_two_weight_pauli` proves `(1 + 2 w_min T) I_c(R⟩Q) ≤ n log 2 - S(ρ₀)` (with
+     the Lean-proved `2 w_min` constant).
+   * Cases (3)–(4) (three or four nonzero weights): `storage_time_lt_log_div_of_blochContractive`.
+   * Combined in `pauliChannel_classification`.
 -/
 
 open Matrix Finset Filter Topology
@@ -1457,5 +1467,764 @@ theorem storage_time_lt_log_div_of_blochContractive {r n q : ℕ} {w0 wX wY wZ :
     hU hρ₀ hρ₀1 hSR hDec hIc
 
 end MultiQubit
+
+/-! ### Complete classification of single-qubit Pauli channels (Theorem `thm:qubit`) -/
+
+section PauliClassification
+
+/-- Single-qubit Hadamard gate `H = (1/√2) !![1, 1; 1, -1]`. -/
+noncomputable def hadamard : Matrix (Fin 2) (Fin 2) ℂ :=
+  ((Real.sqrt 2 : ℂ)⁻¹) • !![1, 1; 1, -1]
+
+/-- Single-qubit phase gate `S = diag(1, i)`. -/
+noncomputable def phaseS : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![1, 0; 0, Complex.I]
+
+theorem hadamard_unitary : hadamardᴴ * hadamard = 1 := by
+  have hsq : ((Real.sqrt 2 : ℂ)⁻¹) * ((Real.sqrt 2 : ℂ)⁻¹) = (2 : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    norm_num
+  have h2 : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ +
+      (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 := by
+    rw [hsq]; norm_num
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hadamard, Matrix.mul_apply, Fin.sum_univ_two, Complex.conj_ofReal, h2]
+
+theorem phaseS_unitary : phaseSᴴ * phaseS = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [phaseS, Matrix.mul_apply, Fin.sum_univ_two]
+
+theorem hadamard_conj_pZ : hadamard * pZ * hadamardᴴ = pX := by
+  have hsq : ((Real.sqrt 2 : ℂ)⁻¹) * ((Real.sqrt 2 : ℂ)⁻¹) = (2 : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+    norm_num
+  have h2 : (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ +
+      (Real.sqrt 2 : ℂ)⁻¹ * (Real.sqrt 2 : ℂ)⁻¹ = 1 := by
+    rw [hsq]; norm_num
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [hadamard, pZ_eq, pX_eq, Matrix.mul_apply, Fin.sum_univ_two, Complex.conj_ofReal, h2]
+
+theorem phaseS_hadamard_conj_pZ : (phaseS * hadamard) * pZ * (phaseS * hadamard)ᴴ = pY := by
+  have hSH : (phaseS * hadamard) * pZ * (phaseS * hadamard)ᴴ = phaseS * pX * phaseSᴴ := by
+    calc (phaseS * hadamard) * pZ * (phaseS * hadamard)ᴴ
+        = phaseS * (hadamard * pZ * hadamardᴴ) * phaseSᴴ := by
+          rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+      _ = phaseS * pX * phaseSᴴ := by rw [hadamard_conj_pZ]
+  rw [hSH]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [phaseS, pX_eq, pY_eq, Matrix.mul_apply, Fin.sum_univ_two]
+
+theorem qdeph_eq_pauliChannel (w : ℝ) :
+    qdeph (1 - 2 * w) = pauliChannel (1 - w) 0 0 w := by
+  apply LinearMap.ext; intro X
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [qdeph, coef, pauliChannel_apply, pZ_eq_diagonal] <;> ring
+
+private theorem conjMap_comp_qdeph {V W σa σb : Matrix (Fin 2) (Fin 2) ℂ}
+    {c₁ c₂ : ℂ} (hc₁ : c₁ * star c₁ = 1) (hc₂ : c₂ * star c₂ = 1)
+    (hVW : V * W = c₁ • σa) (hVZW : V * pZ * W = c₂ • σb) (w : ℝ) (X : Matrix (Fin 2) (Fin 2) ℂ) :
+    (conjMap V ∘ₗ qdeph (1 - 2 * w) ∘ₗ conjMap W) X =
+      ((1 - w : ℝ) : ℂ) • (σa * X * σaᴴ) + (w : ℂ) • (σb * X * σbᴴ) := by
+  simp only [LinearMap.comp_apply, qdeph_eq_pauliChannel, pauliChannel_apply, conjMap_apply,
+    Complex.ofReal_zero, zero_smul, add_zero, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul]
+  have h1 : V * (W * X * Wᴴ) * Vᴴ = σa * X * σaᴴ := by
+    have heq : V * (W * X * Wᴴ) * Vᴴ = (V * W) * X * (V * W)ᴴ := by
+      rw [Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+    rw [heq, hVW, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
+      smul_smul, mul_comm (star c₁), hc₁, one_smul]
+  have h2 : V * (pZ * (W * X * Wᴴ) * pZᴴ) * Vᴴ = σb * X * σbᴴ := by
+    have heq : V * (pZ * (W * X * Wᴴ) * pZᴴ) * Vᴴ = (V * pZ * W) * X * (V * pZ * W)ᴴ := by
+      rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+    rw [heq, hVZW, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
+      smul_smul, mul_comm (star c₂), hc₂, one_smul]
+  rw [h1, h2]
+
+/-- The canonical dephasing weight `(1 - min(|λ_X|, |λ_Y|, |λ_Z|)) / 2` of a Pauli channel.
+When a Pauli channel has exactly two nonzero weights `w_a, w_b` (`w_a + w_b = 1`), this equals
+`min w_a w_b ∈ (0, 1/2]`. -/
+noncomputable def dephasingWeight (w0 wX wY wZ : ℝ) : ℝ :=
+  (1 - min |blochX w0 wX wY wZ| (min |blochY w0 wX wY wZ| |blochZ w0 wX wY wZ|)) / 2
+
+/-- Predicate asserting that a Pauli channel has exactly one nonzero weight (i.e. is unitary). -/
+def IsOneWeightPauli (w0 wX wY wZ : ℝ) : Prop :=
+  (w0 = 1 ∧ wX = 0 ∧ wY = 0 ∧ wZ = 0) ∨
+  (w0 = 0 ∧ wX = 1 ∧ wY = 0 ∧ wZ = 0) ∨
+  (w0 = 0 ∧ wX = 0 ∧ wY = 1 ∧ wZ = 0) ∨
+  (w0 = 0 ∧ wX = 0 ∧ wY = 0 ∧ wZ = 1)
+
+/-- Predicate asserting that a Pauli channel has exactly two nonzero weights. -/
+def IsTwoWeightPauli (w0 wX wY wZ : ℝ) : Prop :=
+  (0 < w0 ∧ 0 < wZ ∧ wX = 0 ∧ wY = 0) ∨
+  (0 < w0 ∧ 0 < wX ∧ wY = 0 ∧ wZ = 0) ∨
+  (0 < w0 ∧ 0 < wY ∧ wX = 0 ∧ wZ = 0) ∨
+  (0 < wX ∧ 0 < wY ∧ w0 = 0 ∧ wZ = 0) ∨
+  (0 < wX ∧ 0 < wZ ∧ w0 = 0 ∧ wY = 0) ∨
+  (0 < wY ∧ 0 < wZ ∧ w0 = 0 ∧ wX = 0)
+
+/-- Every Pauli channel has either 1, 2, or ≥ 3 nonzero weights (the last being the
+Bloch-contractive depolarizing class). -/
+theorem pauli_weight_trichotomy {w0 wX wY wZ : ℝ}
+    (h0 : 0 ≤ w0) (hX : 0 ≤ wX) (hY : 0 ≤ wY) (hZ : 0 ≤ wZ)
+    (hsum : w0 + wX + wY + wZ = 1) :
+    IsOneWeightPauli w0 wX wY wZ ∨
+    IsTwoWeightPauli w0 wX wY wZ ∨
+    (|blochX w0 wX wY wZ| < 1 ∧ |blochY w0 wX wY wZ| < 1 ∧ |blochZ w0 wX wY wZ| < 1) := by
+  rw [blochContractive_iff_three_pos h0 hX hY hZ hsum]
+  rcases h0.eq_or_lt with rfl | h0' <;> rcases hX.eq_or_lt with rfl | hX' <;>
+    rcases hY.eq_or_lt with rfl | hY' <;> rcases hZ.eq_or_lt with rfl | hZ'
+  · linarith
+  · left; right; right; right; exact ⟨rfl, rfl, rfl, by linarith⟩
+  · left; right; right; left; exact ⟨rfl, rfl, by linarith, rfl⟩
+  · right; left; right; right; right; right; right; exact ⟨hY', hZ', rfl, rfl⟩
+  · left; right; left; exact ⟨rfl, by linarith, rfl, rfl⟩
+  · right; left; right; right; right; right; left; exact ⟨hX', hZ', rfl, rfl⟩
+  · right; left; right; right; right; left; exact ⟨hX', hY', rfl, rfl⟩
+  · right; right; right; right; left; exact ⟨hY', hZ', hX'⟩
+  · left; left; exact ⟨by linarith, rfl, rfl, rfl⟩
+  · right; left; left; exact ⟨h0', hZ', rfl, rfl⟩
+  · right; left; right; right; left; exact ⟨h0', hY', rfl, rfl⟩
+  · right; right; right; right; right; exact ⟨hZ', hY', h0'⟩
+  · right; left; right; left; exact ⟨h0', hX', rfl, rfl⟩
+  · right; right; left; exact ⟨h0', hX', hZ'⟩
+  · right; right; right; left; exact ⟨hX', h0', hY'⟩
+  · right; right; left; exact ⟨h0', hX', hZ'⟩
+
+private theorem dephasingWeight_two_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1) :
+    (1 - |a - b|) / 2 = min a b ∧ 0 < min a b ∧ min a b ≤ 1 / 2 := by
+  rcases le_total a b with h | h
+  · rw [abs_of_nonpos (by linarith), min_eq_left h]
+    exact ⟨by linarith, ha, by linarith⟩
+  · rw [abs_of_nonneg (by linarith), min_eq_right h]
+    exact ⟨by linarith, hb, by linarith⟩
+
+theorem dephasingWeight_bounds_of_two {w0 wX wY wZ : ℝ}
+    (hsum : w0 + wX + wY + wZ = 1) (htwo : IsTwoWeightPauli w0 wX wY wZ) :
+    0 < dephasingWeight w0 wX wY wZ ∧ dephasingWeight w0 wX wY wZ ≤ 1 / 2 := by
+  unfold dephasingWeight blochX blochY blochZ
+  rcases htwo with ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ |
+    ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩
+  · have hab : w0 + wZ = 1 := by linarith
+    have hlt : |w0 - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have heq : min |w0 + 0 - 0 - wZ| (min |w0 - 0 + 0 - wZ| |w0 - 0 - 0 + wZ|) = |w0 - wZ| := by
+      simp [hab, min_eq_left hlt]
+    rw [heq, h.1]; exact ⟨h.2.1, h.2.2⟩
+  · have hab : w0 + wX = 1 := by linarith
+    have hlt : |w0 - wX| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have heq : min |w0 + wX - 0 - 0| (min |w0 - wX + 0 - 0| |w0 - wX - 0 + 0|) = |w0 - wX| := by
+      simp [hab, min_eq_right hlt]
+    rw [heq, h.1]; exact ⟨h.2.1, h.2.2⟩
+  · have hab : w0 + wY = 1 := by linarith
+    have hlt : |w0 - wY| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have heq : min |w0 + 0 - wY - 0| (min |w0 - 0 + wY - 0| |w0 - 0 - wY + 0|) = |w0 - wY| := by
+      simp [hab, min_eq_right hlt]
+    rw [heq, h.1]; exact ⟨h.2.1, h.2.2⟩
+  · have hab : wX + wY = 1 := by linarith
+    have hlt : |wX - wY| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have h1 : |0 - wX - wY + 0| = 1 := by
+      rw [show 0 - wX - wY + 0 = -(wX + wY) by ring, abs_neg, hab, abs_one]
+    have h2 : |0 - wX + wY - 0| = |wX - wY| := by
+      rw [show 0 - wX + wY - 0 = -(wX - wY) by ring, abs_neg]
+    have h3 : |0 + wX - wY - 0| = |wX - wY| := by simp
+    rw [h1, h2, h3, min_eq_left hlt, min_self, h.1]; exact ⟨h.2.1, h.2.2⟩
+  · have hab : wX + wZ = 1 := by linarith
+    have hlt : |wX - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have h1 : |0 - wX + 0 - wZ| = 1 := by
+      rw [show 0 - wX + 0 - wZ = -(wX + wZ) by ring, abs_neg, hab, abs_one]
+    have h2 : |0 - wX - 0 + wZ| = |wX - wZ| := by
+      rw [show 0 - wX - 0 + wZ = -(wX - wZ) by ring, abs_neg]
+    have h3 : |0 + wX - 0 - wZ| = |wX - wZ| := by simp
+    rw [h1, h2, h3, min_eq_right hlt, min_self, h.1]; exact ⟨h.2.1, h.2.2⟩
+  · have hab : wY + wZ = 1 := by linarith
+    have hlt : |wY - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+    have h := dephasingWeight_two_eq ha hb hab
+    have h1 : |0 + 0 - wY - wZ| = 1 := by
+      rw [show 0 + 0 - wY - wZ = -(wY + wZ) by ring, abs_neg, hab, abs_one]
+    have h2 : |0 - 0 - wY + wZ| = |wY - wZ| := by
+      rw [show 0 - 0 - wY + wZ = -(wY - wZ) by ring, abs_neg]
+    have h3 : |0 - 0 + wY - wZ| = |wY - wZ| := by simp
+    rw [h1, h2, h3, min_self, min_eq_right hlt, h.1]; exact ⟨h.2.1, h.2.2⟩
+
+private theorem exists_unitary_conj_qdeph_pair {σa σb U : Matrix (Fin 2) (Fin 2) ℂ}
+    {c₂ : ℂ} (hσa : σaᴴ * σa = 1) (hU : Uᴴ * U = 1)
+    (hc₂ : c₂ * star c₂ = 1) (hact : σa * (U * pZ * Uᴴ) = c₂ • σb) (w : ℝ) :
+    ∃ (V W : Matrix (Fin 2) (Fin 2) ℂ), Vᴴ * V = 1 ∧ Wᴴ * W = 1 ∧
+      (∀ X : Matrix (Fin 2) (Fin 2) ℂ,
+        (conjMap V ∘ₗ qdeph (1 - 2 * w) ∘ₗ conjMap W) X =
+          ((1 - w : ℝ) : ℂ) • (σa * X * σaᴴ) + (w : ℂ) • (σb * X * σbᴴ)) := by
+  have hUU : U * Uᴴ = 1 := mul_eq_one_comm.1 hU
+  refine ⟨σa * U, Uᴴ, ?_, ?_, fun X => ?_⟩
+  · rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc σaᴴ, hσa,
+      Matrix.one_mul, hU]
+  · rw [Matrix.conjTranspose_conjTranspose, hUU]
+  · refine conjMap_comp_qdeph (c₁ := 1) (c₂ := c₂) (by simp) hc₂ ?_ ?_ w X
+    · rw [Matrix.mul_assoc, hUU, Matrix.mul_one, one_smul]
+    · calc σa * U * pZ * Uᴴ = σa * (U * pZ * Uᴴ) := by simp only [Matrix.mul_assoc]
+        _ = c₂ • σb := hact
+
+/-- Every two-nonzero-weight Pauli channel is unitarily equivalent to `qdeph (1 - 2 * w_min)`
+where `w_min = dephasingWeight w0 wX wY wZ` is the smaller of its two nonzero weights. -/
+theorem exists_unitary_conj_qdeph_of_two_pos {w0 wX wY wZ : ℝ}
+    (hsum : w0 + wX + wY + wZ = 1) (htwo : IsTwoWeightPauli w0 wX wY wZ) :
+    ∃ (V W : Matrix (Fin 2) (Fin 2) ℂ), Vᴴ * V = 1 ∧ Wᴴ * W = 1 ∧
+      pauliChannel w0 wX wY wZ =
+        conjMap V ∘ₗ qdeph (1 - 2 * dephasingWeight w0 wX wY wZ) ∘ₗ conjMap W := by
+  have hSH : (phaseS * hadamard)ᴴ * (phaseS * hadamard) = 1 := by
+    rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc phaseSᴴ, phaseS_unitary,
+      Matrix.one_mul, hadamard_unitary]
+  have hI : (1 : Matrix (Fin 2) (Fin 2) ℂ)ᴴ * 1 = 1 := by simp
+  have hpXY : pX * pY = Complex.I • pZ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hpYX : pY * pX = (-Complex.I) • pZ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hpXZ : pX * pZ = (-Complex.I) • pY := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hpZX : pZ * pX = Complex.I • pY := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hpYZ : pY * pZ = Complex.I • pX := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hpZY : pZ * pY = (-Complex.I) • pX := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [pX_eq, pY_eq, pZ_eq, Matrix.mul_apply, Fin.sum_univ_two]
+  have hcI : Complex.I * star Complex.I = 1 := by simp
+  have hcmI : (-Complex.I) * star (-Complex.I) = 1 := by simp
+  rcases htwo with ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ |
+    ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩ | ⟨ha, hb, rfl, rfl⟩
+  · -- w0, wZ
+    have hab : w0 + wZ = 1 := by linarith
+    have hw : dephasingWeight w0 0 0 wZ = min w0 wZ := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |w0 - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      simpa [hab, min_eq_left hlt] using (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wZ w0 with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := 1) (σb := pZ) (U := 1)
+        (c₂ := 1) hI hI (by simp) (by simp) wZ
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wZ : ℝ) = w0 by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pZ) (σb := 1) (U := 1)
+        (c₂ := 1) pZ_unitary hI (by simp) (by simp [pZ_sq]) w0
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wZ by linarith]
+      simp [add_comm]
+  · -- w0, wX
+    have hab : w0 + wX = 1 := by linarith
+    have hw : dephasingWeight w0 wX 0 0 = min w0 wX := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |w0 - wX| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      simpa [hab, min_eq_right hlt] using (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wX w0 with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := 1) (σb := pX)
+        (U := hadamard) (c₂ := 1) hI hadamard_unitary (by simp)
+        (by rw [Matrix.one_mul, hadamard_conj_pZ, one_smul]) wX
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wX : ℝ) = w0 by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pX) (σb := 1)
+        (U := hadamard) (c₂ := 1) pX_unitary hadamard_unitary (by simp)
+        (by rw [hadamard_conj_pZ, pX_sq, one_smul]) w0
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wX by linarith]
+      simp [add_comm]
+  · -- w0, wY
+    have hab : w0 + wY = 1 := by linarith
+    have hw : dephasingWeight w0 0 wY 0 = min w0 wY := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |w0 - wY| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      simpa [hab, min_eq_right hlt, min_eq_left hlt] using (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wY w0 with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := 1) (σb := pY)
+        (U := phaseS * hadamard) (c₂ := 1) hI hSH (by simp)
+        (by rw [Matrix.one_mul, phaseS_hadamard_conj_pZ, one_smul]) wY
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wY : ℝ) = w0 by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pY) (σb := 1)
+        (U := phaseS * hadamard) (c₂ := 1) pY_unitary hSH (by simp)
+        (by rw [phaseS_hadamard_conj_pZ, pY_sq, one_smul]) w0
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - w0 : ℝ) = wY by linarith]
+      simp [add_comm]
+  · -- wX, wY
+    have hab : wX + wY = 1 := by linarith
+    have hw : dephasingWeight 0 wX wY 0 = min wX wY := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |wX - wY| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      have h1 : |0 - wX - wY + 0| = 1 := by
+        rw [show 0 - wX - wY + 0 = -(wX + wY) by ring, abs_neg, hab, abs_one]
+      have h2 : |0 - wX + wY - 0| = |wX - wY| := by
+        rw [show 0 - wX + wY - 0 = -(wX - wY) by ring, abs_neg]
+      have h3 : |0 + wX - wY - 0| = |wX - wY| := by simp
+      rw [h1, h2, h3, min_eq_left hlt, min_self]
+      exact (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wY wX with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pX) (σb := pY) (U := 1)
+        (c₂ := -Complex.I) pX_unitary hI hcmI (by simpa using hpXZ) wY
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wY : ℝ) = wX by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pY) (σb := pX) (U := 1)
+        (c₂ := Complex.I) pY_unitary hI hcI (by simpa using hpYZ) wX
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wX : ℝ) = wY by linarith]
+      simp [add_comm]
+  · -- wX, wZ
+    have hab : wX + wZ = 1 := by linarith
+    have hw : dephasingWeight 0 wX 0 wZ = min wX wZ := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |wX - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      have h1 : |0 - wX + 0 - wZ| = 1 := by
+        rw [show 0 - wX + 0 - wZ = -(wX + wZ) by ring, abs_neg, hab, abs_one]
+      have h2 : |0 - wX - 0 + wZ| = |wX - wZ| := by
+        rw [show 0 - wX - 0 + wZ = -(wX - wZ) by ring, abs_neg]
+      have h3 : |0 + wX - 0 - wZ| = |wX - wZ| := by simp
+      rw [h1, h2, h3, min_eq_right hlt, min_self]
+      exact (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wZ wX with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pX) (σb := pZ)
+        (U := phaseS * hadamard) (c₂ := Complex.I) pX_unitary hSH hcI
+        (by rw [phaseS_hadamard_conj_pZ, hpXY]) wZ
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wZ : ℝ) = wX by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pZ) (σb := pX)
+        (U := phaseS * hadamard) (c₂ := -Complex.I) pZ_unitary hSH hcmI
+        (by rw [phaseS_hadamard_conj_pZ, hpZY]) wX
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wX : ℝ) = wZ by linarith]
+      simp [add_comm]
+  · -- wY, wZ
+    have hab : wY + wZ = 1 := by linarith
+    have hw : dephasingWeight 0 0 wY wZ = min wY wZ := by
+      unfold dephasingWeight blochX blochY blochZ
+      have hlt : |wY - wZ| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
+      have h1 : |0 + 0 - wY - wZ| = 1 := by
+        rw [show 0 + 0 - wY - wZ = -(wY + wZ) by ring, abs_neg, hab, abs_one]
+      have h2 : |0 - 0 - wY + wZ| = |wY - wZ| := by
+        rw [show 0 - 0 - wY + wZ = -(wY - wZ) by ring, abs_neg]
+      have h3 : |0 - 0 + wY - wZ| = |wY - wZ| := by simp
+      rw [h1, h2, h3, min_self, min_eq_right hlt]
+      exact (dephasingWeight_two_eq ha hb hab).1
+    rw [hw]
+    rcases le_total wZ wY with h | h
+    · rw [min_eq_right h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pY) (σb := pZ)
+        (U := hadamard) (c₂ := -Complex.I) pY_unitary hadamard_unitary hcmI
+        (by rw [hadamard_conj_pZ, hpYX]) wZ
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wZ : ℝ) = wY by linarith]
+      simp
+    · rw [min_eq_left h]
+      obtain ⟨V, W, hV, hW, heq⟩ := exists_unitary_conj_qdeph_pair (σa := pZ) (σb := pY)
+        (U := hadamard) (c₂ := Complex.I) pZ_unitary hadamard_unitary hcI
+        (by rw [hadamard_conj_pZ, hpZX]) wY
+      refine ⟨V, W, hV, hW, LinearMap.ext fun X => ?_⟩
+      rw [heq X, pauliChannel_apply, show (1 - wY : ℝ) = wZ by linarith]
+      simp [add_comm]
+
+/-- The `n`-fold tensor power of a single-qubit matrix `U` on `Fin (2 ^ n)`. -/
+noncomputable def unitaryPow (U : Matrix (Fin 2) (Fin 2) ℂ) :
+    (n : ℕ) → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ
+  | 0 => 1
+  | n + 1 => (U ⊗ₖ unitaryPow U n).submatrix (regEquiv 2 n).symm (regEquiv 2 n).symm
+
+theorem unitaryPow_unitary {U : Matrix (Fin 2) (Fin 2) ℂ} (hU : Uᴴ * U = 1) :
+    ∀ n, (unitaryPow U n)ᴴ * unitaryPow U n = 1
+  | 0 => by simp [unitaryPow]
+  | n + 1 => by
+    rw [unitaryPow, Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv,
+      Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul, hU, unitaryPow_unitary hU n,
+      Matrix.one_kronecker_one]
+    ext i j
+    simp [Matrix.one_apply]
+
+private theorem singleKrausMap_kron {α β : Type*} [Fintype α] [Fintype β]
+    (U : Matrix α α ℂ) (V : Matrix β β ℂ) (X : Matrix (α × β) (α × β) ℂ) :
+    singleKrausMap (U ⊗ₖ V) X =
+      idTensorMap (singleKrausMap V) (tensorMapId (singleKrausMap U) X) := by
+  ext ⟨a, b⟩ ⟨a', b'⟩
+  simp only [singleKrausMap_apply, idTensorMap_apply, tensorMapId_apply, bipartiteBlock_apply,
+    Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.kroneckerMap_apply, Fintype.sum_prod_type,
+    star_mul']
+  calc ∑ c : α, ∑ d : β,
+        (∑ c' : α, ∑ d' : β, U a c' * V b d' * X (c', d') (c, d)) *
+          (star (U a' c) * star (V b' d))
+      = ∑ c : α, ∑ d : β, ∑ c' : α, ∑ d' : β,
+          U a c' * V b d' * X (c', d') (c, d) * (star (U a' c) * star (V b' d)) := by
+        simp_rw [Finset.sum_mul]
+    _ = ∑ d : β, ∑ d' : β, ∑ c : α, ∑ c' : α,
+          V b d' * (U a c' * X (c', d') (c, d) * star (U a' c)) * star (V b' d) := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun d _ => ?_
+        calc ∑ c : α, ∑ c' : α, ∑ d' : β,
+              U a c' * V b d' * X (c', d') (c, d) * (star (U a' c) * star (V b' d))
+            = ∑ c : α, ∑ d' : β, ∑ c' : α,
+                U a c' * V b d' * X (c', d') (c, d) * (star (U a' c) * star (V b' d)) := by
+              refine Finset.sum_congr rfl fun c _ => Finset.sum_comm
+          _ = ∑ d' : β, ∑ c : α, ∑ c' : α,
+                U a c' * V b d' * X (c', d') (c, d) * (star (U a' c) * star (V b' d)) :=
+              Finset.sum_comm
+          _ = _ := by
+              refine Finset.sum_congr rfl fun d' _ => Finset.sum_congr rfl fun c _ =>
+                Finset.sum_congr rfl fun c' _ => by ring
+    _ = ∑ d : β,
+          (∑ d' : β, V b d' *
+            (∑ c : α, (∑ c' : α, U a c' * X (c', d') (c, d)) * star (U a' c))) *
+            star (V b' d) := by
+        refine Finset.sum_congr rfl fun d _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun d' _ => ?_
+        rw [Finset.mul_sum, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun c _ => ?_
+        rw [Finset.sum_mul, Finset.mul_sum, Finset.sum_mul]
+
+private theorem singleKrausMap_submatrix_equiv {α β : Type*} [Fintype α] [Fintype β]
+    (e : α ≃ β) (U : Matrix α α ℂ) (X : Matrix β β ℂ) :
+    singleKrausMap (U.submatrix e.symm e.symm) X =
+      (singleKrausMap U (X.submatrix e e)).submatrix e.symm e.symm := by
+  ext i j
+  simp only [singleKrausMap_apply, Matrix.submatrix_apply, Matrix.mul_apply,
+    Matrix.conjTranspose_apply]
+  rw [← Equiv.sum_comp e (fun k => (∑ l : β, U (e.symm i) (e.symm l) * X l k) *
+    star (U (e.symm j) (e.symm k)))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [← Equiv.sum_comp e (fun l => U (e.symm i) (e.symm l) * X l (e k))]
+  simp
+
+private theorem idTensorMap_tensorMapId_comm {α β : Type*} [Finite α] [Finite β]
+    (S : Matrix α α ℂ →ₗ[ℂ] Matrix α α ℂ) (T : Matrix β β ℂ →ₗ[ℂ] Matrix β β ℂ)
+    (X : Matrix (α × β) (α × β) ℂ) :
+    idTensorMap T (tensorMapId S X) = tensorMapId S (idTensorMap T X) := by
+  classical
+  have : Fintype α := Fintype.ofFinite α
+  have : Fintype β := Fintype.ofFinite β
+  have h1 : ∀ M : Matrix (α × β) (α × β) ℂ,
+      M = ∑ a₁ : α, ∑ a₂ : α, ∑ b₁ : β, ∑ b₂ : β,
+        M (a₁, b₁) (a₂, b₂) • (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ Matrix.single b₁ b₂ (1 : ℂ)) := by
+    intro M
+    ext ⟨a, b⟩ ⟨a', b'⟩
+    simp only [Matrix.sum_apply, Matrix.smul_apply, Matrix.kroneckerMap_apply, Matrix.single_apply,
+      smul_eq_mul]
+    rw [Finset.sum_eq_single a]
+    · rw [Finset.sum_eq_single a']
+      · rw [Finset.sum_eq_single b]
+        · rw [Finset.sum_eq_single b']
+          · simp
+          · intro x _ hx; simp [hx]
+          · simp
+        · intro x _ hx; simp [hx]
+        · simp
+      · intro x _ hx; simp [hx]
+      · simp
+    · intro x _ hx; simp [hx]
+    · simp
+  have hbasis : ∀ (a₁ a₂ : α) (b₁ b₂ : β),
+      idTensorMap T (tensorMapId S
+        (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ Matrix.single b₁ b₂ (1 : ℂ))) =
+        tensorMapId S (idTensorMap T
+          (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ Matrix.single b₁ b₂ (1 : ℂ))) := by
+    intro a₁ a₂ b₁ b₂
+    have hL : tensorMapId S (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ Matrix.single b₁ b₂ (1 : ℂ)) =
+        S (Matrix.single a₁ a₂ 1) ⊗ₖ Matrix.single b₁ b₂ 1 := by
+      ext ⟨a, b⟩ ⟨a', b'⟩
+      simp only [tensorMapId_apply, Matrix.kroneckerMap_apply, Matrix.single_apply]
+      by_cases hb : b₁ = b ∧ b₂ = b'
+      · rcases hb with ⟨rfl, rfl⟩
+        have hblk : (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ
+            Matrix.single b₁ b₂ (1 : ℂ)).bipartiteSlice b₁ b₂ = Matrix.single a₁ a₂ 1 := by
+          ext x y; simp [bipartiteSlice_apply, Matrix.single_apply]
+        rw [hblk]; simp
+      · have hblk : (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ
+            Matrix.single b₁ b₂ (1 : ℂ)).bipartiteSlice b b' = 0 := by
+          ext x y; simp [bipartiteSlice_apply, Matrix.single_apply, hb]
+        rw [hblk, map_zero]; simp [hb]
+    have hR : idTensorMap T (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ Matrix.single b₁ b₂ (1 : ℂ)) =
+        Matrix.single a₁ a₂ 1 ⊗ₖ T (Matrix.single b₁ b₂ 1) := by
+      ext ⟨a, b⟩ ⟨a', b'⟩
+      simp only [idTensorMap_apply, Matrix.kroneckerMap_apply, Matrix.single_apply]
+      by_cases ha : a₁ = a ∧ a₂ = a'
+      · rcases ha with ⟨rfl, rfl⟩
+        have hblk : bipartiteBlock (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ
+            Matrix.single b₁ b₂ (1 : ℂ)) a₁ a₂ = Matrix.single b₁ b₂ 1 := by
+          ext x y; simp [bipartiteBlock_apply, Matrix.single_apply]
+        rw [hblk]; simp
+      · have hblk : bipartiteBlock (Matrix.single a₁ a₂ (1 : ℂ) ⊗ₖ
+            Matrix.single b₁ b₂ (1 : ℂ)) a a' = 0 := by
+          ext x y; simp [bipartiteBlock_apply, Matrix.single_apply, ha]
+        rw [hblk, map_zero]; simp [ha]
+    rw [hL, hR]
+    ext ⟨a, b⟩ ⟨a', b'⟩
+    simp only [idTensorMap_apply, tensorMapId_apply]
+    have hblk1 : bipartiteBlock (S (Matrix.single a₁ a₂ 1) ⊗ₖ Matrix.single b₁ b₂ 1) a a' =
+        S (Matrix.single a₁ a₂ 1) a a' • Matrix.single b₁ b₂ 1 := by
+      ext x y; simp [bipartiteBlock_apply]
+    have hblk2 : (Matrix.single a₁ a₂ 1 ⊗ₖ T (Matrix.single b₁ b₂ 1)).bipartiteSlice b b' =
+        T (Matrix.single b₁ b₂ 1) b b' • Matrix.single a₁ a₂ 1 := by
+      ext x y; simp [bipartiteSlice_apply, mul_comm]
+    rw [hblk1, hblk2, map_smul, map_smul]
+    simp [mul_comm]
+  conv_lhs => rw [h1 X]
+  conv_rhs => rw [h1 X]
+  simp only [show ∀ M, idTensorMap T M = idTensorMapLM T M from fun _ => rfl,
+    show ∀ M, tensorMapId S M = tensorMapIdLM S M from fun _ => rfl,
+    map_sum, map_smul]
+  refine Finset.sum_congr rfl fun a₁ _ => Finset.sum_congr rfl fun a₂ _ =>
+    Finset.sum_congr rfl fun b₁ _ => Finset.sum_congr rfl fun b₂ _ => ?_
+  congr 1
+  exact hbasis a₁ a₂ b₁ b₂
+
+theorem pauliAll_eq_conj_dephN {w0 wX wY wZ c : ℝ} {V W : Matrix (Fin 2) (Fin 2) ℂ}
+    (hP : pauliChannel w0 wX wY wZ = conjMap V ∘ₗ qdeph c ∘ₗ conjMap W) :
+    ∀ n, pauliAll w0 wX wY wZ n =
+      singleKrausMap (unitaryPow V n) ∘ₗ dephN c n ∘ₗ singleKrausMap (unitaryPow W n)
+  | 0 => by
+    apply LinearMap.ext; intro X
+    ext i j
+    simp [pauliAll, dephN, wt, unitaryPow, singleKrausMap_apply]
+  | n + 1 => by
+    have ih := pauliAll_eq_conj_dephN hP n
+    apply LinearMap.ext; intro X
+    rw [pauliAll_succ, LinearMap.comp_apply, LinearMap.comp_apply,
+      unitaryPow, unitaryPow, singleKrausMap_submatrix_equiv, singleKrausMap_submatrix_equiv,
+      dephN_succ]
+    simp only [LinearMap.comp_apply, equivReindexMap, LinearEquiv.coe_toLinearMap,
+      Matrix.coe_reindexLinearEquiv, Matrix.reindex_apply]
+    congr 1
+    simp only [Matrix.submatrix_submatrix, Equiv.symm_comp_self, Equiv.self_comp_symm,
+      Matrix.submatrix_id_id, singleKrausMap_kron, ih, hP, idTensorMapLM_apply, tensorMapIdLM_apply]
+    have hcompT : ∀ (A B : Matrix (Fin 2) (Fin 2) ℂ →ₗ[ℂ] Matrix (Fin 2) (Fin 2) ℂ)
+        (Y : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ),
+        tensorMapId (A ∘ₗ B) Y = tensorMapId A (tensorMapId B Y) := by
+      intro A B Y; ext ⟨a, b⟩ ⟨a', b'⟩; rfl
+    have hcompI : ∀ (A B : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ]
+        Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ)
+        (Y : Matrix (Fin 2 × Fin (2 ^ n)) (Fin 2 × Fin (2 ^ n)) ℂ),
+        idTensorMap (A ∘ₗ B) Y = idTensorMap A (idTensorMap B Y) := by
+      intro A B Y; ext ⟨a, b⟩ ⟨a', b'⟩; rfl
+    have hcV : conjMap V = singleKrausMap V := LinearMap.ext fun _ => rfl
+    have hcW : conjMap W = singleKrausMap W := LinearMap.ext fun _ => rfl
+    rw [hcV, hcW, hcompT, hcompT, hcompI, hcompI]
+    set Y := X.submatrix (regEquiv 2 n) (regEquiv 2 n)
+    rw [idTensorMap_tensorMapId_comm (singleKrausMap V) (singleKrausMap (unitaryPow W n)),
+      idTensorMap_tensorMapId_comm (qdeph c) (singleKrausMap (unitaryPow W n)),
+      idTensorMap_tensorMapId_comm (singleKrausMap V) (dephN c n)]
+
+theorem pauliAll_eq_singleKrausMap {w0 wX wY wZ : ℝ} {V : Matrix (Fin 2) (Fin 2) ℂ}
+    (hP : pauliChannel w0 wX wY wZ = conjMap V) :
+    ∀ n, pauliAll w0 wX wY wZ n = singleKrausMap (unitaryPow V n) := by
+  intro n
+  have hpow1 : ∀ m, unitaryPow 1 m = 1 := by
+    intro m; induction m with
+    | zero => rfl
+    | succ m ih =>
+      rw [unitaryPow, ih, Matrix.one_kronecker_one]
+      ext i j; simp [Matrix.one_apply]
+  have hq1 : qdeph 1 = LinearMap.id := by
+    apply LinearMap.ext; intro X; ext i j; fin_cases i <;> fin_cases j <;> simp [qdeph, coef]
+  have hdn1 : dephN 1 n = LinearMap.id := by
+    apply LinearMap.ext; intro X; ext i j
+    have hwt : ∀ m (x y : Fin (2 ^ m)), wt 1 m x y = 1 := by
+      intro m; induction m with
+      | zero => intro _ _; rfl
+      | succ m ih => intro x y; simp [wt, coef, ih]
+    simp [dephN, hwt]
+  have hP' : pauliChannel w0 wX wY wZ = conjMap V ∘ₗ qdeph 1 ∘ₗ conjMap 1 := by
+    rw [hP, hq1]; apply LinearMap.ext; intro X; simp [conjMap_apply]
+  have h1 := pauliAll_eq_conj_dephN hP' n
+  rw [h1, hdn1, hpow1 n]
+  apply LinearMap.ext; intro X
+  simp [singleKrausMap_apply]
+
+/-- **Theorem `thm:qubit`(1)** (one nonzero weight, unitary channel): for any 1-weight Pauli channel
+on `n` qubits, there exist unitaries `U_t = (σ^{⊗ n})ᴴ` that invert the noise at every step,
+keeping `ρ_T = ρ_0` for all `T : ℕ` (indefinite storage). -/
+theorem storage_forever_one_weight_pauli {r n : ℕ} {w0 wX wY wZ : ℝ}
+    (hone : IsOneWeightPauli w0 wX wY wZ) :
+    ∃ U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ,
+      (∀ t, (U t)ᴴ * U t = 1) ∧
+      ∀ (ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ) (T : ℕ),
+        pauliEvolve w0 wX wY wZ U ρ₀ T = ρ₀ := by
+  have hex : ∃ σ : Matrix (Fin 2) (Fin 2) ℂ, σᴴ * σ = 1 ∧ pauliChannel w0 wX wY wZ = conjMap σ := by
+    rcases hone with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+      ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact ⟨1, by simp, LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+    · exact ⟨pX, pX_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+    · exact ⟨pY, pY_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+    · exact ⟨pZ, pZ_unitary, LinearMap.ext fun X => by simp [pauliChannel_apply, conjMap_apply]⟩
+  obtain ⟨σ, hσ, hP⟩ := hex
+  let Vn := unitaryPow σ n
+  have hVn : Vnᴴ * Vn = 1 := unitaryPow_unitary hσ n
+  have hVn' : Vn * Vnᴴ = 1 := mul_eq_one_comm.1 hVn
+  refine ⟨fun _ => Vnᴴ, fun _ => by rw [Matrix.conjTranspose_conjTranspose, hVn'], fun ρ₀ T => ?_⟩
+  induction T with
+  | zero => rfl
+  | succ t ih =>
+    rw [pauliEvolve, ih, pauliAll_eq_singleKrausMap hP n]
+    ext ⟨a, x⟩ ⟨b, y⟩
+    simp only [idTensorMap_apply, singleKrausMap_apply]
+    have hblk : bipartiteBlock (idTensorMap (singleKrausMap Vnᴴ) ρ₀) a b =
+        Vnᴴ * bipartiteBlock ρ₀ a b * Vn := by
+      ext u v; simp [bipartiteBlock_apply, idTensorMap_apply, singleKrausMap_apply]
+    rw [hblk]
+    have hsimp : Vn * (Vnᴴ * bipartiteBlock ρ₀ a b * Vn) * Vnᴴ = bipartiteBlock ρ₀ a b := by
+      calc Vn * (Vnᴴ * bipartiteBlock ρ₀ a b * Vn) * Vnᴴ
+          = (Vn * Vnᴴ) * bipartiteBlock ρ₀ a b * (Vn * Vnᴴ) := by simp only [Matrix.mul_assoc]
+        _ = bipartiteBlock ρ₀ a b := by rw [hVn', Matrix.one_mul, Matrix.mul_one]
+    rw [hsimp]; rfl
+
+/-- **Theorem `thm:qubit`(2)** (two nonzero weights, `docs/new-results/bgh-dephasing.tex` with the
+Lean-proved constant `2 w_min`): every two-nonzero-weight Pauli channel is unitarily equivalent to
+dephasing at rate `w_min = dephasingWeight w0 wX wY wZ ∈ (0, 1/2]`, and therefore obeys the linear
+storage bound `(1 + 2 w_min T) I_c(R ⟩ Q) ≤ n log 2 - S(ρ₀)`. -/
+theorem storage_bound_two_weight_pauli {r n q : ℕ} {w0 wX wY wZ : ℝ}
+    (hsum : w0 + wX + wY + wZ = 1) (htwo : IsTwoWeightPauli w0 wX wY wZ)
+    {U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ} (hU : ∀ t, (U t)ᴴ * U t = 1)
+    {ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ}
+    (hρ₀ : ρ₀.PosSemidef) (hρ₀1 : ρ₀.trace = 1)
+    (T : ℕ)
+    {Dec : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ] Matrix (Fin q) (Fin q) ℂ}
+    (hDec : IsKrausCPTP Dec) :
+    (1 + 2 * dephasingWeight w0 wX wY wZ * T) *
+      coherentInfo (idTensorMap Dec (pauliEvolve w0 wX wY wZ U ρ₀ T)) ≤
+      n * Real.log 2 - stateEntropy ρ₀ := by
+  set p := dephasingWeight w0 wX wY wZ
+  obtain ⟨hp0, hp1⟩ := dephasingWeight_bounds_of_two hsum htwo
+  obtain ⟨V, W, hV, hW, hP⟩ := exists_unitary_conj_qdeph_of_two_pos hsum htwo
+  let Vn := unitaryPow V n
+  let Wn := unitaryPow W n
+  have hVn : Vnᴴ * Vn = 1 := unitaryPow_unitary hV n
+  have hWn : Wnᴴ * Wn = 1 := unitaryPow_unitary hW n
+  have hPall : pauliAll w0 wX wY wZ n =
+      singleKrausMap Vn ∘ₗ dephN (1 - 2 * p) n ∘ₗ singleKrausMap Wn :=
+    pauliAll_eq_conj_dephN hP n
+  let U' : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ
+    | 0 => Wn * U 0
+    | t + 1 => Wn * U (t + 1) * Vn
+  have hU' : ∀ t, (U' t)ᴴ * U' t = 1 := by
+    intro t; cases t with
+    | zero =>
+      simp only [U', Matrix.conjTranspose_mul, Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc Wnᴴ, hWn, Matrix.one_mul, hU 0]
+    | succ t =>
+      calc (Wn * U (t + 1) * Vn)ᴴ * (Wn * U (t + 1) * Vn)
+          = Vnᴴ * ((U (t + 1))ᴴ * (Wnᴴ * Wn) * U (t + 1)) * Vn := by
+            rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul]; simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hWn, Matrix.mul_one, hU (t + 1), Matrix.mul_one, hVn]
+  have hidComp : ∀ {m : ℕ} (A B : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ]
+      Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ)
+      (X : Matrix (Fin m × Fin (2 ^ n)) (Fin m × Fin (2 ^ n)) ℂ),
+      idTensorMap (A ∘ₗ B) X = idTensorMap A (idTensorMap B X) := fun _ _ _ => rfl
+  have hskComp : ∀ (A B : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ),
+      singleKrausMap A ∘ₗ singleKrausMap B = singleKrausMap (A * B) := fun A B => by
+    apply LinearMap.ext; intro X
+    simp [singleKrausMap_apply, Matrix.conjTranspose_mul, Matrix.mul_assoc]
+  have hrel : ∀ t, pauliEvolve w0 wX wY wZ U ρ₀ (t + 1) =
+      idTensorMap (singleKrausMap Vn) (storageState (fun _ => 1 - 2 * p) U' ρ₀ (t + 1)) := by
+    intro t; induction t with
+    | zero =>
+      rw [pauliEvolve, pauliEvolve, storageState, storageState, hPall, hidComp, hidComp,
+        ← hidComp (singleKrausMap Wn), hskComp]
+    | succ t ih =>
+      rw [pauliEvolve, ih, storageState, hPall, hidComp, hidComp,
+        ← hidComp (singleKrausMap Wn), hskComp, ← hidComp (singleKrausMap (Wn * U (t + 1))),
+        hskComp]
+      rfl
+  cases T with
+  | zero =>
+    simpa [pauliEvolve, storageState] using
+      storage_bound_const hp0.le hp1 hU' hρ₀ hρ₀1 0 hDec
+  | succ t =>
+    rw [hrel t]
+    have hDec' : IsKrausCPTP (Dec ∘ₗ singleKrausMap Vn) :=
+      isKrausCPTP_comp (singleKrausMap_isKrausCPTP Vn hVn) hDec
+    have heq : idTensorMap Dec (idTensorMap (singleKrausMap Vn)
+        (storageState (fun _ => 1 - 2 * p) U' ρ₀ (t + 1))) =
+        idTensorMap (Dec ∘ₗ singleKrausMap Vn) (storageState (fun _ => 1 - 2 * p) U' ρ₀ (t + 1)) :=
+      rfl
+    rw [heq]
+    exact storage_bound_const hp0.le hp1 hU' hρ₀ hρ₀1 (t + 1) hDec'
+
+/-- **Complete classification of Pauli-channel storage** (Theorem `thm:qubit` of
+`docs/new-results/bgh-dephasing.tex`): every single-qubit Pauli channel
+`P(ρ) = w0 ρ + wX X ρ X + wY Y ρ Y + wZ Z ρ Z` (`w_j ≥ 0`, `∑ w_j = 1`) falls into one of three
+regimes:
+1. One nonzero weight (unitary): indefinite storage (`∃ U_t`, `pauliEvolve = ρ₀` for all `T`);
+2. Two nonzero weights: linear-in-`n` bound `(1 + 2 w_min T) I_c ≤ n log 2 - S(ρ₀)` with
+   `w_min = dephasingWeight w0 wX wY wZ ∈ (0, 1/2]`;
+3. Three or four nonzero weights (depolarizing class): logarithmic bound
+   `T < log(n + 1) / depolClassRate w0 wX wY wZ` whenever `S(R)_{ρ₀} ≥ log 2` and `I_c > 0`. -/
+theorem pauliChannel_classification {w0 wX wY wZ : ℝ}
+    (h0 : 0 ≤ w0) (hX : 0 ≤ wX) (hY : 0 ≤ wY) (hZ : 0 ≤ wZ)
+    (hsum : w0 + wX + wY + wZ = 1) :
+    (IsOneWeightPauli w0 wX wY wZ ∧
+      ∀ (r n : ℕ), ∃ U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ,
+        (∀ t, (U t)ᴴ * U t = 1) ∧
+        ∀ (ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ) (T : ℕ),
+          pauliEvolve w0 wX wY wZ U ρ₀ T = ρ₀) ∨
+    (IsTwoWeightPauli w0 wX wY wZ ∧
+      0 < dephasingWeight w0 wX wY wZ ∧ dephasingWeight w0 wX wY wZ ≤ 1 / 2 ∧
+      ∀ {r n q : ℕ} {U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ}
+        (_ : ∀ t, (U t)ᴴ * U t = 1)
+        {ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ}
+        (_ : ρ₀.PosSemidef) (_ : ρ₀.trace = 1) (T : ℕ)
+        {Dec : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ] Matrix (Fin q) (Fin q) ℂ}
+        (_ : IsKrausCPTP Dec),
+        (1 + 2 * dephasingWeight w0 wX wY wZ * T) *
+          coherentInfo (idTensorMap Dec (pauliEvolve w0 wX wY wZ U ρ₀ T)) ≤
+          n * Real.log 2 - stateEntropy ρ₀) ∨
+    ((|blochX w0 wX wY wZ| < 1 ∧ |blochY w0 wX wY wZ| < 1 ∧ |blochZ w0 wX wY wZ| < 1) ∧
+      0 < depolClassRate w0 wX wY wZ ∧
+      ∀ {r n q : ℕ} {U : ℕ → Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ}
+        (_ : ∀ t, (U t)ᴴ * U t = 1)
+        {ρ₀ : Matrix (Fin r × Fin (2 ^ n)) (Fin r × Fin (2 ^ n)) ℂ}
+        (_ : ρ₀.PosSemidef) (_ : ρ₀.trace = 1)
+        (_ : Real.log 2 ≤ stateEntropy (partialTraceRight ρ₀))
+        {Dec : Matrix (Fin (2 ^ n)) (Fin (2 ^ n)) ℂ →ₗ[ℂ] Matrix (Fin q) (Fin q) ℂ}
+        (_ : IsKrausCPTP Dec) {T : ℕ}
+        (_ : 0 < coherentInfo (idTensorMap Dec (pauliEvolve w0 wX wY wZ U ρ₀ T))),
+        (T : ℝ) < Real.log (n + 1) / depolClassRate w0 wX wY wZ) := by
+  rcases pauli_weight_trichotomy h0 hX hY hZ hsum with hone | htwo | hB
+  · left
+    exact ⟨hone, fun _ _ => storage_forever_one_weight_pauli hone⟩
+  · right; left
+    obtain ⟨hp0, hp1⟩ := dephasingWeight_bounds_of_two hsum htwo
+    exact ⟨htwo, hp0, hp1, fun {_ _ _ _} hU {_} hρ₀ hρ₀1 T {_} hDec =>
+      storage_bound_two_weight_pauli hsum htwo hU hρ₀ hρ₀1 T hDec⟩
+  · right; right
+    exact ⟨hB, depolClassRate_pos_of_blochContractive h0 hX hY hZ hsum hB,
+      fun {_ _ _ _} hU {_} hρ₀ hρ₀1 hSR {_} hDec {_} hIc =>
+        storage_time_lt_log_div_of_blochContractive h0 hX hY hZ hsum hB hU hρ₀ hρ₀1 hSR hDec hIc⟩
+
+end PauliClassification
 
 end PauliThreeWeightDecay

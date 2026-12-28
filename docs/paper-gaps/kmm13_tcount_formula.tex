@@ -67,12 +67,21 @@ gate library $\mathcal G=\{H,T,T^\dagger,P,P^\dagger,X,Y,Z\}$
 (\leanid{CliffordTExact.KMM.KMMGate}) up to arbitrary unit-modulus global phase
 (\leanid{CliffordTExact.KMM.PhaseEq}):
 \begin{itemize}
-\item \textbf{Universal $H$-count lower bound (lower bound of Part~1, with no
-  computer search):} \leanid{CliffordTExact.KMM.normSde_kmmWordMat_le},
-  \leanid{CliffordTExact.KMM.normSde_sub_one_le_hCount}, and
-  \leanid{CliffordTExact.KMM.normSde_sub_one_le_minHCount} prove
-  $\operatorname{sde}(|U_{ij}|^2)-1\le h(U)$ for every unitary $U$ with
-  $\operatorname{sde}(|U_{ij}|^2)\ge2$.
+\item \textbf{Complete exact $H$-count theorem (Part~1, strengthened to
+  $\operatorname{sde}\ge2$, with no computer search):}
+  \leanid{CliffordTExact.KMM.normSde_entry_eq} proves all four entries of a
+  $2\times2$ unitary share the same $\operatorname{sde}$;
+  \leanid{CliffordTExact.KMM.kmm_column_reduce} reduces every unit column over
+  $\mathbb Z[1/\sqrt2,i]$ with potential $2k+[\text{odd}]\le n$ using at most
+  $n-2$ Hadamards; and combined with the universal lower bound
+  \leanid{CliffordTExact.KMM.normSde_sub_one_le_minHCount},
+  \leanid{CliffordTExact.KMM.minHCount_eq_of_unitary} and
+  \leanid{CliffordTExact.KMM.minHCount_eq_normSde_sub_one} prove
+  $\operatorname{sde}(|U_{ij}|^2)\ne1$ and
+  $h(U)=\operatorname{sde}(|U_{ij}|^2)-1$ for every unitary over
+  $\mathbb Z[1/\sqrt2,i]$ with $\operatorname{sde}(|U_{ij}|^2)\ge2$
+  (and $h(U)=0$ when $\operatorname{sde}(|U_{ij}|^2)=0$). This proves Part~1 in
+  full without the unprovided computer search of Section~3.
 \item \textbf{Exact gate counts and formal refutation of Part~2:} for $U=HTHTH$
   (\leanid{CliffordTExact.KMM.uMat}),
   \leanid{CliffordTExact.KMM.normSde_uMat_zero_zero} proves
@@ -89,6 +98,7 @@ gate library $\mathcal G=\{H,T,T^\dagger,P,P^\dagger,X,Y,Z\}$
   \leanid{CliffordTExact.KMM.kmm_appendixB_part2_false} formally refute the
   printed formula of Part~2 for every admissible pair $(l,j)$.
 \end{itemize}
-Remaining open: the upper bound $h(U)\le\operatorname{sde}(|z|^2)-1$ of Part~1
-and the corrected $T$-count formula $t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2)$.
+Remaining open: the corrected $T$-count formula
+$t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2)$ for general unitaries (Part~1 is completely
+proved and Part~2 is formally refuted).
 \end{document}

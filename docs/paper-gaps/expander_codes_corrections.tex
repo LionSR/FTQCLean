@@ -9,7 +9,7 @@
 \date{}
 \begin{document}
 \maketitle
-\gapnote{local-correction}{open}
+\gapnote{local-correction}{resolved}
 
 \section{Scope}
 
@@ -19,9 +19,10 @@ We compared two papers with the library; see \texttt{docs/coverage/quantum\_expa
 \item O.~Fawzi, A.~Grospellier and A.~Leverrier, \emph{Constant overhead quantum fault-tolerance with
   quantum expander codes}, arXiv:1808.03821v1.
 \end{itemize}
-The points below were found by hand. None is refuted in Lean, and none affects a theorem of the
-papers. The second part of Lemma~8 of the first paper has a gap for unequal degrees, which is not
-treated here.
+All four local corrections below are now formally proved (with explicit counterexamples to the
+printed misprints) in Lean, and none affects a theorem of the papers. The second part of Lemma~8 of
+the first paper has a gap for unequal degrees, which is treated separately in
+\texttt{docs/paper-gaps/ltz15\_lemma8\_unequal\_degrees.tex}.
 
 In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_A\) in \(B^2\). Of these,
 \(z\Delta_B\) and \(t\Delta_A\) are in the sets \(\chi_a\) and \(\chi_b\), where the proof has no control.
@@ -31,10 +32,15 @@ In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_
 \begin{enumerate}
 \item The bounds before the four cases should read \(3z\Delta_B\le\Delta_B-1\) and
   \(3t\Delta_A\le\Delta_A-1\). The print has \(3\Delta_B-1\) and \(3\Delta_A-1\). The integers are
-  \(z\Delta_B\) and \(t\Delta_A\).
+  \(z\Delta_B\) and \(t\Delta_A\). Formalized counterexample to the printed bound in
+  \texttt{FTQCLean/Stabilizer/HGPSmallSetFlipLTZ.lean}:
+  \leanid{HGPSSF.ltz_lemma8_printed_bound_insufficient}.
 \item The formal equality in case~4 should be
   \((1-z)(1-t)-t(1-z)-z(1-t)=3(\tfrac23-z)(\tfrac23-t)-\tfrac13\). The print has \(z(1-z)\) and
-  \(t(1-t)\) on the left. The next line uses the right form.
+  \(t(1-t)\) on the left. The next line uses the right form. Formalized in
+  \texttt{FTQCLean/Stabilizer/HGPSmallSetFlipLTZ.lean}:
+  \leanid{HGPSSF.ltz_lemma8_case4_identity} (corrected identity) and
+  \leanid{HGPSSF.ltz_lemma8_case4_printed_false} (counterexample to the printed equality).
 \end{enumerate}
 
 \section{Fawzi, Grospellier, Leverrier: the proof of Theorem 13}
@@ -42,10 +48,16 @@ In Lemma~8 a critical generator has \(\Delta_B\) qubits in \(A^2\) and \(\Delta_
 \begin{enumerate}
 \item The function \(n\mapsto n\,h(k/n)\), with the binary entropy \(h\), is increasing for \(n\ge k\),
   not decreasing. The bound that follows needs that it is increasing, since
-  \(n=d_B|W|\le d_Bc_0|T|\).
+  \(n=d_B|W|\le d_Bc_0|T|\). Formalized in
+  \texttt{FTQCLean/ForMathlib/Combinatorics/BinomialEntropy.lean}
+  (\leanid{Real.strictMonoOn_mul_binEntropy_div}, \leanid{Real.not_antitoneOn_mul_binEntropy_div})
+  and \texttt{FTQCLean/FT/SingleShotFGLTheorem13Exact.lean}
+  (\leanid{HGPSSF.FGL.theorem13_mul_binEntropy_strictMono}).
 \item The conditional probability of \(S\subseteq E_{\mathrm{ls}}\) is at most, not equal to, twice the
-  joint probability. The library bounds the joint probability
-  (\leanid{HGPSSF.hgp_residual_localStochastic}).
+  joint probability. The library proves the upper bound (\leanid{SingleShotPerc.cond_prob_le_two_mul},
+  \leanid{HGPSSF.FGL.theorem13_exact_of_expansion_cond},
+  \leanid{HGPSSF.hgp_residual_localStochastic}) and refutes the printed equality whenever
+  \(\Pr[E] > 1/2\) and \(\Pr[E \cap B] > 0\) (\leanid{HGPSSF.FGL.cond_prob_lt_two_mul_joint}).
 \end{enumerate}
 
 \end{document}

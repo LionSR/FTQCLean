@@ -2193,20 +2193,44 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   finite abelian `N` via Maschke averaging. `IQP.Sparse.five_eighths_pow_mul_two_pow_le`
   (`FT/IQPSparseDivergence.lean`) proves bounded-depth `Ω(2^n)` sparse IQP divergence via Jensen's
   inequality. `CliffordTExact.KMM.normSde_sub_one_le_minHCount`,
+  `CliffordTExact.KMM.minHCount_eq_normSde_sub_one`,
+  `CliffordTExact.KMM.minHCount_eq_of_unitary`,
   `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, and
   `CliffordTExact.KMM.kmm_appendixB_part2_false` (`FT/ExactSynthesis/KMMCounterexample.lean`) prove
-  the universal `H`-count lower bound `sde(|U_{ij}|²) - 1 ≤ h(U)`, the exact gate counts
+  KMM Appendix B Part 1 in full (`h(U) = sde(|U_{ij}|²) - 1` for all `sde ≥ 2`, `h(U) = 0` for
+  `sde = 0`, `sde ≠ 1`) with zero computer search, certify the exact gate counts
   `h(U) = 3` and `t(U) = 2` for `U = H T H T H`, and formally refute KMM Appendix B Part 2 across
-  all admissible `(l, j)`. `PauliThreeWeightDecay.berta_eur_xz`,
-  `PauliThreeWeightDecay.deficit_pauliEvolve_le`, and
-  `PauliThreeWeightDecay.storage_time_lt_log_div_of_blochContractive`
-  (`FT/Assumptions/PauliThreeWeightDecay.lean`) formalize Berta's entropic uncertainty relation
-  with quantum memory for qubit `X` and `Z`, exponential deficit decay, and the
-  `T < log(n + 1) / c` storage bound for every Pauli channel in the BGH depolarizing class
-  including three-nonzero-weight channels (`docs/paper-gaps/bgh13_depolarizing_class.tex` resolved).
+  all admissible `(l, j)`. `DephasingStorage.stateEntropy_le_of_unital`,
+  `DephasingStorage.storage_bound_unital`, `DephasingStorage.coherence_budget_unital`,
+  `DephasingStorage.storage_fidelity_bound_unital`, `DephasingStorage.spacetime_volume_bound`,
+  and `DephasingStorage.hilbertSchmidt_gap_example` (`FT/Assumptions/DephasingStorageUnital.lean`)
+  extend the `O(n / p)` BGH dephasing storage bound to arbitrary unital channels, formalize the
+  coherence budget, Araki–Lieb / pinching fidelity bound, and space-time volume bound
+  `m (1 + 2 p T) ≤ 5 n`, and exhibit the Hilbert–Schmidt gap in BGH Theorem 5.2; paired with
+  `PauliThreeWeightDecay.berta_eur_xz`, `PauliThreeWeightDecay.deficit_pauliEvolve_le`,
+  `PauliThreeWeightDecay.storage_time_lt_log_div_of_blochContractive`,
+  `PauliThreeWeightDecay.storage_forever_one_weight_pauli`,
+  `PauliThreeWeightDecay.storage_bound_two_weight_pauli`, and
+  `PauliThreeWeightDecay.pauliChannel_classification` (`FT/Assumptions/PauliThreeWeightDecay.lean`)
+  for the complete four-case Pauli-channel classification (`docs/paper-gaps/bgh13_depolarizing_class.tex`
+  resolved, `docs/new-results/bgh-dephasing.tex`).
   `CSSTower.ExtProg.slot_run_zero_x_iff_evenZBeforeX`, `CSSTower.ExtProg.interleaved_counterexample`,
   and `PhysEff.mult_effX_le_of_evenOrder` (`FT/Tower/ExtractionEvenOrder.lean`) generalize
   bare-ancilla syndrome extraction from `XFirst` to the exact `ExtractionSchedule.EvenOrder` parity
   condition. `CircuitNoise.Bipartite.isLocalStochastic_cnot_depolarizing`
   (`FT/SyndromeExtractionNoisePropagation.lean`) proves linear `2Δ + 2` light-cone noise propagation
   at rate `c (Δ + 1)² p^{1/(2Δ + 2)}` for unidirectional bipartite bare-ancilla CNOT extraction.
+  `FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus`,
+  `FlatCircuit.toMatrix_mul_branchOp_eq_toFaultedQICCircuit_kraus` (`Semantics/CircuitBridge.lean`),
+  and `GHZDoubleCheckT.tCheck_full_single_fault` (`Stabilizer/GHZDoubleCheckTCode.lean`) unify
+  all single faults before `T_D†`, inside the 37-step Clifford core, and after `T_D` for the full
+  `T` double-check circuit on `tri7`. `Toric.PolygonCountPlane`,
+  `Toric.prob_minCorrection_failure_le_of_polygonCount_numeric` (`p ≤ 0.0373`), and
+  `Toric.prob_minCorrection_failure_le_of_polygonCount_three` (`p ≤ 0.02859`)
+  (`FT/Counting/ToricConnectiveNumbers.lean`) lift the 2D plane polygon-count bounds;
+  `ShiftResistant.card_correctableShifts_eq_iff`, `ShiftResistant.exists_clifford_fourier_equal`,
+  and `ShiftResistant.exists_clifford_phase_equal` (`Codes/Bosonic/ShiftResistant.lean`) complete
+  the qudit shift-resistant GKP Clifford and perfectness results; and
+  `Real.strictMonoOn_mul_binEntropy_div`, `HGPSSF.ltz_lemma8_printed_bound_insufficient`,
+  `HGPSSF.ltz_lemma8_case4_printed_false`, and `HGPSSF.FGL.cond_prob_lt_two_mul_joint` resolve
+  `docs/paper-gaps/expander_codes_corrections.tex`.

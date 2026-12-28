@@ -92,6 +92,38 @@ theorem ltz_local_arith {nA nB X Y Z T Xb Yb : ℤ} (hX : 0 ≤ X) (hY : 0 ≤ Y
     · left; exact ⟨hXb1, by linarith⟩
     · right; linarith
 
+/-- **Local correction to LTZ, Lemma 8 (misprint 1)**: the printed bounds `3 Z ≤ 3 Δ_B - 1` and
+`3 T ≤ 3 Δ_A - 1` (Leverrier–Tillich–Zémor, arXiv:1504.00822, proof of Lemma 8) do not imply the
+local drop inequality of `ltz_local_arith` (`3 Z ≤ Δ_B - 1` and `3 T ≤ Δ_A - 1` are needed).
+Counterexample: `nA = nB = 3` and `X = Y = Z = T = Xb = Yb = 1`, where every flip has drop `0`. -/
+theorem ltz_lemma8_printed_bound_insufficient :
+    ∃ nA nB X Y Z T Xb Yb : ℤ,
+      0 ≤ X ∧ 0 ≤ Y ∧ 0 ≤ Z ∧ 0 ≤ T ∧ 0 ≤ Xb ∧ 0 ≤ Yb ∧
+      X + Z + Xb = nB ∧ Y + T + Yb = nA ∧
+      3 * Z ≤ 3 * nB - 1 ∧ 3 * T ≤ 3 * nA - 1 ∧ 2 * (X + Y) ≤ nA + nB ∧
+      ¬ (X + Y ≤ 3 * (X * Yb + Xb * Y - X * T - Y * Z) ∨
+        (1 ≤ Xb + Yb ∧ Xb + Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) ∨
+        nA + nB - Xb - Yb ≤ 3 * (X * Yb + Xb * Y - Xb * T - Yb * Z)) :=
+  ⟨3, 3, 1, 1, 1, 1, 1, 1, by omega⟩
+
+/-- **Local correction to LTZ, Lemma 8 (misprint 2, corrected identity)**: the formal equality in
+case 4 of the proof of Lemma 8 of Leverrier–Tillich–Zémor (arXiv:1504.00822) is
+`(1 - z)(1 - t) - t(1 - z) - z(1 - t) = 3(2/3 - z)(2/3 - t) - 1/3`. -/
+theorem ltz_lemma8_case4_identity (z t : ℝ) :
+    (1 - z) * (1 - t) - t * (1 - z) - z * (1 - t) = 3 * (2 / 3 - z) * (2 / 3 - t) - 1 / 3 := by
+  ring
+
+/-- **Local correction to LTZ, Lemma 8 (misprint 2, refutation of printed form)**: the printed
+left-hand side with `t(1 - t)` and `z(1 - z)` does not equal `3(2/3 - z)(2/3 - t) - 1/3`
+(counterexample at `z = 1/3`, `t = 0`). -/
+theorem ltz_lemma8_case4_printed_false :
+    ¬ ∀ z t : ℝ,
+      (1 - z) * (1 - t) - t * (1 - t) - z * (1 - z) =
+        3 * (2 / 3 - z) * (2 / 3 - t) - 1 / 3 := by
+  intro h
+  have h1 := h (1 / 3) 0
+  norm_num at h1
+
 /-! ### Two thirds of unique neighbours -/
 
 variable (H) in

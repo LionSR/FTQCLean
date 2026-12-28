@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 55 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 54 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -154,10 +154,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *scope-restriction.* Overlapping recovery (Section 6.2): what is proved and what is not
 
-## [expander_codes_corrections](paper-gaps/expander_codes_corrections.tex)
-
-*local-correction.* Local corrections to two papers on quantum expander codes
-
 ## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
 
 *local-correction.* Local corrections to the paper of Gottesman, Kitaev and Preskill
@@ -194,9 +190,9 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 
-*false-source.* Part 2 is formally refuted across all admissible (l, j) via U = HTHTH (exact h(U) = 3, t(U) = 2, and universal lower bound sde(|z|^2) - 1 <= h(U)); remaining open are the upper bound of Part 1 and the corrected T-count formula t(U) = h(U) + 1 - (l mod 2) - (j mod 2)
+*false-source.* Part 1 (h(U) = sde(|z|^2) - 1, strengthened to sde >= 2 with zero computer search) is completely proved and Part 2 is formally refuted across all admissible (l, j) via U = HTHTH (h(U) = 3, t(U) = 2); remaining open is the corrected T-count formula t(U) = h(U) + 1 - (l mod 2) - (j mod 2)
 
-Proved so far: `CliffordTExact.tCount_sandwich`, `CliffordTExact.KMM.normSde_sub_one_le_minHCount`, `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, `CliffordTExact.KMM.kmm_appendixB_part2_false`.
+Proved so far: `CliffordTExact.tCount_sandwich`, `CliffordTExact.KMM.minHCount_eq_normSde_sub_one`, `CliffordTExact.KMM.minHCount_eq_of_unitary`, `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, `CliffordTExact.KMM.kmm_appendixB_part2_false`.
 
 ## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
 

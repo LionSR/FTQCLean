@@ -286,3 +286,73 @@ theorem exp_qaryEntropy_le_succ_mul_hammingBallCard {q n t : ℕ} (hq : 2 ≤ q)
         mul_le_mul_of_nonneg_left (Nat.exp_binEntropy_le_succ_mul_choose ht) (by positivity)
     _ = (n + 1) * (((q : ℝ) - 1) ^ t * n.choose t) := by ring
     _ ≤ (n + 1) * (hammingBallCard q n t : ℝ) := by gcongr
+
+/-! ### Monotonicity of `n ↦ n * binEntropy (k / n)` -/
+
+namespace Real
+
+/-- For `k > 0`, the function `n ↦ n * binEntropy (k / n)` is strictly increasing on `[k, ∞)`
+(used to bound `n * h(k / n)` from above when `n ≤ n'`; corrects the misprint in
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821v1, proof of Theorem 13, which calls it decreasing). -/
+theorem strictMonoOn_mul_binEntropy_div {k : ℝ} (hk : 0 < k) :
+    StrictMonoOn (fun n : ℝ ↦ n * binEntropy (k / n)) (Set.Ici k) := by
+  let g : ℝ → ℝ := fun n ↦ -k * log k + n * log n - (n - k) * log (n - k)
+  have hEq : ∀ n ∈ Set.Ici k, n * binEntropy (k / n) = g n := by
+    intro n hn
+    have hnk : k ≤ n := hn
+    have hn0 : 0 < n := hk.trans_le hnk
+    rcases hnk.eq_or_lt with rfl | hlt
+    · simp [g, div_self hn0.ne']
+    · have hsub : 0 < n - k := sub_pos.2 hlt
+      have h1 : 1 - k / n = (n - k) / n := by field_simp
+      rw [binEntropy, h1, inv_div, inv_div, mul_add, ← mul_assoc, ← mul_assoc,
+        mul_div_cancel₀ _ hn0.ne', mul_div_cancel₀ _ hn0.ne',
+        log_div hn0.ne' hk.ne', log_div hn0.ne' hsub.ne']
+      simp only [g]
+      ring
+  have hcont : ContinuousOn g (Set.Ici k) := by
+    have hc1 : Continuous fun n : ℝ ↦ n * log n := continuous_mul_log
+    have hc2 : Continuous fun n : ℝ ↦ (n - k) * log (n - k) :=
+      continuous_mul_log.comp (continuous_id.sub continuous_const)
+    exact ((continuous_const.add hc1).sub hc2).continuousOn
+  have hderiv : ∀ n ∈ interior (Set.Ici k), 0 < deriv g n := by
+    intro n hn
+    rw [interior_Ici] at hn
+    have hlt : k < n := hn
+    have hn0 : 0 < n := hk.trans hlt
+    have hsub : 0 < n - k := sub_pos.2 hlt
+    have hd1 : HasDerivAt (fun x : ℝ ↦ x * log x) (log n + 1) n := by
+      have h := (hasDerivAt_id' n).fun_mul (hasDerivAt_log hn0.ne')
+      simpa [mul_inv_cancel₀ hn0.ne', add_comm] using h
+    have hd2 : HasDerivAt (fun x : ℝ ↦ (x - k) * log (x - k)) (log (n - k) + 1) n := by
+      have hlin : HasDerivAt (fun x : ℝ ↦ x - k) 1 n := by
+        simpa using (hasDerivAt_id' n).fun_sub (hasDerivAt_const n k)
+      have hlog : HasDerivAt (fun x : ℝ ↦ log (x - k)) (1 / (n - k)) n :=
+        hlin.log hsub.ne'
+      have h := hlin.fun_mul hlog
+      simpa [mul_inv_cancel₀ hsub.ne', add_comm] using h
+    have hdg : HasDerivAt g (log n - log (n - k)) n := by
+      have h := ((hasDerivAt_const n (-k * log k)).fun_add hd1).fun_sub hd2
+      convert h using 1
+      ring
+    rw [hdg.deriv]
+    exact sub_pos.2 (log_lt_log hsub (by linarith))
+  have hgMono : StrictMonoOn g (Set.Ici k) :=
+    strictMonoOn_of_deriv_pos (convex_Ici k) hcont hderiv
+  intro x hx y hy hxy
+  dsimp only
+  rw [hEq x hx, hEq y hy]
+  exact hgMono hx hy hxy
+
+/-- For `k > 0`, `n ↦ n * binEntropy (k / n)` is not antitone on `[k, ∞)` (counterexample at
+`n = k < 2 * k`). -/
+theorem not_antitoneOn_mul_binEntropy_div {k : ℝ} (hk : 0 < k) :
+    ¬ AntitoneOn (fun n : ℝ ↦ n * binEntropy (k / n)) (Set.Ici k) := by
+  intro hanti
+  have hmem1 : k ∈ Set.Ici k := Set.mem_Ici.2 le_rfl
+  have hmem2 : 2 * k ∈ Set.Ici k := Set.mem_Ici.2 (by linarith)
+  have hle := hanti hmem1 hmem2 (by linarith)
+  have hlt := strictMonoOn_mul_binEntropy_div hk hmem1 hmem2 (by linarith)
+  linarith
+
+end Real

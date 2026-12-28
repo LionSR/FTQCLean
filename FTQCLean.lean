@@ -1400,6 +1400,7 @@ import FTQCLean.FT.Assumptions.NonUnitalCooling
 import FTQCLean.ForMathlib.Analysis.JensenTelescope
 import FTQCLean.FT.Assumptions.DephasingStorageDefs
 import FTQCLean.FT.Assumptions.DephasingStorage
+import FTQCLean.FT.Assumptions.DephasingStorageUnital
 import FTQCLean.FT.Assumptions.DephasingStorageBGH
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral

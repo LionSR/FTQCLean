@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SingleShotFGLTheorem13
+import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 
 /-!
 # FGL Theorem 13 at exact `δ < 1/16`, `0 < β < 1 - 16 δ`, conditional, and `p_synd^{1/c₀}`
@@ -640,6 +641,31 @@ theorem theorem13_exact_of_expansion_cond {W t : ℕ} (hdegA : ∀ a, #(cn H a) 
     rw [Finset.sum_filter_add_sum_filter_not, h.sum_eq_one]
   refine ⟨by linarith, rep, hrepS, fun T hT => ?_⟩
   exact (cond_prob_le_two_mul h hfail' (hjoint T hT)).2
+
+/-! ### Local corrections to the proof of FGL, Theorem 13 -/
+
+/-- **Local correction to FGL, Theorem 13 (point 1)**: for `k > 0`, the function
+`n ↦ n * h(k / n)` (with binary entropy `Real.binEntropy`) is strictly increasing on `[k, ∞)`, not
+decreasing as printed in Fawzi–Grospellier–Leverrier (arXiv:1808.03821v1, proof of Theorem 13).
+The proof needs that it is increasing, since `n = d_B |W| ≤ d_B c_0 |T|`. -/
+theorem theorem13_mul_binEntropy_strictMono {k : ℝ} (hk : 0 < k) :
+    StrictMonoOn (fun n : ℝ ↦ n * Real.binEntropy (k / n)) (Set.Ici k) ∧
+      ¬ AntitoneOn (fun n : ℝ ↦ n * Real.binEntropy (k / n)) (Set.Ici k) :=
+  ⟨Real.strictMonoOn_mul_binEntropy_div hk, Real.not_antitoneOn_mul_binEntropy_div hk⟩
+
+/-- **Local correction to FGL, Theorem 13 (point 2)**: when `P[E] > 1/2` and `P[E ∧ B] > 0`, the
+conditional probability `P[B | E] = P[E ∧ B] / P[E]` is strictly less than `2 P[E ∧ B]`, refuting
+the equality printed in Fawzi–Grospellier–Leverrier (arXiv:1808.03821v1, proof of Theorem 13);
+the inequality `P[B | E] ≤ 2 P[E ∧ B]` when `P[¬ E] ≤ 1/2` is `SingleShotPerc.cond_prob_le_two_mul`
+and is used in `theorem13_exact_of_expansion_cond`. -/
+theorem cond_prob_lt_two_mul_joint {V : Type*} [Fintype V] {w : Finset V → ℝ}
+    {E B : Finset V → Prop} [DecidablePred E] [DecidablePred B]
+    (hE : (1 / 2 : ℝ) < ∑ Φ with E Φ, w Φ)
+    (hEB : 0 < ∑ Φ with E Φ ∧ B Φ, w Φ) :
+    (∑ Φ with E Φ ∧ B Φ, w Φ) / (∑ Φ with E Φ, w Φ) < 2 * ∑ Φ with E Φ ∧ B Φ, w Φ := by
+  have hE0 : 0 < ∑ Φ with E Φ, w Φ := by linarith
+  rw [div_lt_iff₀ hE0]
+  nlinarith
 
 end FGL
 

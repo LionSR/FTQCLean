@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.ToricSpacetimeConnective
+import FTQCLean.FT.Counting.ToricPlaneThreshold
 
 /-!
 # The printed thresholds `0.0114` and `0.0373` from the connective constants
@@ -30,13 +31,22 @@ condition `4 μ₂² p̃ < 1` gives `p < 0.0373`.
   the resulting threshold `p, q ≤ 0.0101` (from `p̃ < 1/100`).
 * `Toric.two_mul_mu_sqrt_lt_one_plane`: **the printed 2D threshold, derived.** For `μ ≤ 2.638`
   and `0 ≤ p ≤ 0.0373`, `2 μ √(p (1 - p)) < 1`.
+* `Toric.PolygonCountPlane`: **the named 2D hypothesis**, the count `K μ ^ n` of simple cycles of
+  `n ≥ L` edges of the `L × L` torus.
+* `Toric.prob_minWeight_failure_le_of_polygonCount`,
+  `Toric.prob_minCorrection_failure_le_of_polygonCount`: the 2D failure bound
+  `K (2 μ √(p (1 - p))) ^ L / (1 - 2 μ √(p (1 - p)))` under `PolygonCountPlane`.
+* `Toric.prob_minCorrection_failure_le_of_polygonCount_numeric`: the 2D failure bound at
+  `0 < p ≤ 0.0373` from `PolygonCountPlane` with `μ ≤ 2.638`.
+* `Toric.polygonCountPlane_three`: **the 2D count proved for `μ = 3`**, `K = (4/3) L²`, by
+  non-backtracking walks; `Toric.prob_minCorrection_failure_le_of_polygonCount_three`: the
+  resulting threshold `0 < p ≤ 0.02859` (`p̃ < 1/36`, exact root `(3 - 2√2)/6 = 0.028595…`).
 
 **Scope restriction (counting hypothesis):** `PolygonCount` is proved only for `μ = 5`
-(`polygonCount_five`), which gives `p, q ≤ 0.0101`; for `μ ≤ 4.684` it is not proved; the values
-`μ₃ ≈ 4.684`, `μ₂ ≈ 2.638` are numerical estimates (rigorously `μ₃ < 4.7387`, Pönitz–Tittmann),
-and only the arithmetic from the count to the printed thresholds is derived here. The 2D
-statement is the arithmetic only: no count-conditional failure bound for the plane is stated
-(the plane bound with the crude count is `Toric.prob_minCorrection_failure_le`).
+(`polygonCount_five`), which gives `p, q ≤ 0.0101`, and `PolygonCountPlane` only for `μ = 3`
+(`polygonCountPlane_three`), which gives `p ≤ 0.02859`; for `μ ≤ 4.684` (3D) and `μ ≤ 2.638` (2D)
+the counts are not proved; the values `μ₃ ≈ 4.684`, `μ₂ ≈ 2.638` are numerical estimates
+(rigorously `μ₃ < 4.7387`, Pönitz–Tittmann).
 **Local fix (printed digits):** `p̃ < 1/87.8` holds for every `p ≤ 0.0115`, so the printed
 `0.0114` is conservative (the bound on `p` is `0.01153`). Documented in
 `docs/paper-gaps/dklp02_path_counting.tex`.
@@ -173,8 +183,7 @@ end Toric.Spacetime
 
 /-- **The printed two-dimensional threshold, derived** (DKLP §5.3, eq. (threshold_iso_2),
 "`p < 0.0373`"): for `μ ≤ 2.638` (the printed `μ₂`) and `0 ≤ p ≤ 0.0373`,
-`2 μ √(p (1 - p)) < 1` (`4 · 2.638² · 0.0373 · 0.9627 = 0.9996…`). Arithmetic only: the
-count-conditional failure bound for the plane is not stated. -/
+`2 μ √(p (1 - p)) < 1` (`4 · 2.638² · 0.0373 · 0.9627 = 0.9996…`). -/
 theorem Toric.two_mul_mu_sqrt_lt_one_plane {μ p : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ 2638 / 1000)
     (hp0 : 0 ≤ p) (hp : p ≤ 373 / 10000) : 2 * μ * Real.sqrt (p * (1 - p)) < 1 := by
   have h1 := mul_one_sub_le_of_le hp (by norm_num)
@@ -182,3 +191,227 @@ theorem Toric.two_mul_mu_sqrt_lt_one_plane {μ p : ℝ} (hμ0 : 0 ≤ μ) (hμ :
   have hμ2 : μ ^ 2 ≤ (2638 / 1000) ^ 2 := pow_le_pow_left₀ hμ0 hμ 2
   have hpp : 0 ≤ p * (1 - p) := by nlinarith
   nlinarith
+
+namespace Toric
+
+open scoped symmDiff
+
+variable {L : ℕ}
+
+open scoped Classical in
+/-- **The two-dimensional polygon count** (DKLP §5.3, eq. (saw_2): `n_SAP(ℓ) ≤ P₂(ℓ) μ₂ ^ ℓ`):
+the simple cycles of `n ≥ L` edges of the `L × L` torus number at most `K μ ^ n`. The polynomial
+and the number of starting sites are absorbed in `K`, which may depend on `L`. -/
+def PolygonCountPlane (L : ℕ) (μ K : ℝ) : Prop :=
+  ∀ n, L ≤ n → ((univ.filter fun C : Finset (Edge L) =>
+    LabelledCycles.IsSimpleCycle edgeEnds C ∧ C.card = n).card : ℝ) ≤ K * μ ^ n
+
+open scoped Classical in
+/-- **Two-dimensional threshold from a polygon count, for any minimum-weight decoder**
+(DKLP §5.3, eqs. (saw_2), (threshold_iso_2), perfect syndrome measurement). Under
+`PolygonCountPlane L μ K` and `2 μ √(p (1 - p)) < 1` (`0 < p ≤ 1/2`), minimum-weight decoding
+leaves a logical error with probability at most
+`K (2 μ √(p (1 - p))) ^ L / (1 - 2 μ √(p (1 - p)))`. -/
+theorem prob_minWeight_failure_le_of_polygonCount {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (noise : IsLocalStochastic w fun _ => p) (hL : 2 ≤ L) (cut : Site L) (hp : 0 < p)
+    (hp2 : p ≤ 1 / 2) {μ K : ℝ} (hμ : 0 ≤ μ) (hK : 0 ≤ K) (count : PolygonCountPlane L μ K)
+    (hr : 2 * μ * Real.sqrt (p * (1 - p)) < 1) (dec : Finset (Edge L) → Finset (Edge L))
+    (hsyn : ∀ F, boundary (F2.indicator (dec F)) = boundary (F2.indicator F))
+    (hmin : ∀ F G, boundary (F2.indicator G) = boundary (F2.indicator F) →
+      (dec F).card ≤ G.card) :
+    ∑ F with winding cut (F2.indicator (F ∆ dec F)) ≠ 0, w F ≤
+      K * (2 * μ * Real.sqrt (p * (1 - p))) ^ L /
+        (1 - 2 * μ * Real.sqrt (p * (1 - p))) := by
+  have : NeZero L := ⟨by omega⟩
+  set s := Real.sqrt (p * (1 - p))
+  set b := Real.sqrt ((1 - p) / p) with hbdef
+  have hq : 1 ≤ (1 - p) / p := by rw [le_div_iff₀ hp]; linarith
+  have hb : 1 ≤ b := Real.one_le_sqrt.mpr hq
+  have odds : p * b ^ (2 * 1) = 1 - p := by
+    rw [mul_one, Real.sq_sqrt (by linarith)]
+    field_simp
+  have hμu : μ * (2 * s) = 2 * μ * s := by ring
+  have hIndSymm : ∀ A B : Finset (Edge L),
+      F2.indicator (A ∆ B) = F2.indicator A + F2.indicator B := fun A B => by
+    funext i
+    by_cases ha : i ∈ A <;> by_cases hb' : i ∈ B <;> simp [ha, hb', mem_symmDiff, F2.add_self]
+  have hIndUnion : ∀ A B : Finset (Edge L), Disjoint A B →
+      F2.indicator (A ∪ B) = F2.indicator A + F2.indicator B := fun A B hAB => by
+    funext i
+    by_cases ha : i ∈ A
+    · simp [ha, disjoint_left.mp hAB ha]
+    · by_cases hb' : i ∈ B <;> simp [ha, hb']
+  have hClosed : ∀ S : Finset (Edge L),
+      LabelledCycles.IsRelClosed edgeEnds (fun _ => False) S ↔
+        boundary (F2.indicator S) = 0 := fun S => by
+    rw [LabelledCycles.IsRelClosed, ← boundary_indicator]
+    exact ⟨fun h => funext fun v => h v id, fun h v _ => by rw [h]; rfl⟩
+  have hClosedF : ∀ F G : Finset (Edge L),
+      LabelledCycles.IsRelClosed edgeEnds (fun _ => False) (F ∆ G) ↔
+        boundary (F2.indicator G) = boundary (F2.indicator F) := fun F G => by
+    rw [hClosed, hIndSymm, map_add, add_eq_zero_iff_eq_neg,
+      show -boundary (F2.indicator G) = boundary (F2.indicator G) from
+        funext fun _ => F2.neg_eq _, eq_comm]
+  have bound := sum_le_of_count w noise.nonneg
+    (fun F => winding cut (F2.indicator (F ∆ dec F)) ≠ 0)
+    (univ.filter fun C : Finset (Edge L) => LabelledCycles.IsSimpleCycle edgeEnds C)
+    (fun C F => C.card ≤ 2 * (C ∩ F).card) (u := 2 * s) (by positivity) hμ hK
+    (by rw [hμu]; exact hr) L ?witness ?fixed ?count
+  · rwa [hμu] at bound
+  case witness =>
+    intro F hbad
+    have hFclosed : LabelledCycles.marks edgeEnds (F ∆ dec F) = 0 := by
+      rw [← boundary_indicator]
+      exact (hClosed _).1 ((hClosedF F (dec F)).2 (hsyn F))
+    obtain ⟨C, hCsub, hCcyc, hCzero, hCwind⟩ := LabelledCycles.exists_isSimpleCycle_of_additive
+      edgeEnds (fun S => winding cut (F2.indicator S))
+      (fun A B hAB => by rw [hIndUnion A B hAB, map_add]) (F ∆ dec F)
+      (fun i _ => edgeEnds_ne hL i) hFclosed hbad
+    have hCclosed : boundary (F2.indicator C) = 0 := by
+      rw [boundary_indicator, LabelledCycles.marks, hCzero]
+    have hlen : L ≤ C.card := card_le_of_winding hL cut hCclosed hCwind
+    have hheavy : LabelledCycles.labelCost (fun _ => 1) C ≤
+        2 * LabelledCycles.labelCost (fun _ => 1) (C ∩ F) :=
+      LabelledCycles.half_weight_of_minCost edgeEnds (fun _ => False) (fun _ => 1)
+        ((hClosedF F (dec F)).2 (hsyn F))
+        (fun G hG => by
+          simp only [LabelledCycles.labelCost, sum_const, smul_eq_mul, mul_one]
+          exact hmin F G ((hClosedF F G).1 hG))
+        hCsub ((hClosed C).2 hCclosed)
+    simp only [LabelledCycles.labelCost, sum_const, smul_eq_mul, mul_one] at hheavy
+    exact ⟨C, mem_filter.mpr ⟨mem_univ _, hCcyc⟩, hlen, hheavy⟩
+  case fixed =>
+    intro C _
+    have h1 := LabelledCycles.sum_heavy_le noise (fun _ => 1) C hb
+    simp only [LabelledCycles.labelCost, sum_const, smul_eq_mul, mul_one] at h1
+    refine h1.trans ?_
+    calc ∏ _i ∈ C, ((1 - p) / b ^ 1 + p * b ^ 1)
+        ≤ ∏ _i ∈ C, (2 * s) := prod_le_prod₀
+            (fun _ _ => LabelledCycles.factor_nonneg hp.le hb)
+            (fun _ _ => LabelledCycles.momentFactor_le_of_odds hp.le le_rfl hb odds)
+      _ = (2 * s) ^ C.card := prod_const _
+  case count =>
+    intro n hn
+    rw [filter_filter]
+    exact count n hn
+
+open scoped Classical in
+/-- **Two-dimensional threshold from a polygon count, on the library's `minCorrection` decoder**
+(DKLP §5.3, eqs. (saw_2), (threshold_iso_2)). -/
+theorem prob_minCorrection_failure_le_of_polygonCount {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (noise : IsLocalStochastic w fun _ => p) (hL : 2 ≤ L) (hp : 0 < p) (hp2 : p ≤ 1 / 2)
+    {μ K : ℝ} (hμ : 0 ≤ μ) (hK : 0 ≤ K) (count : PolygonCountPlane L μ K)
+    (hr : 2 * μ * Real.sqrt (p * (1 - p)) < 1) :
+    ∑ F with F2.indicator F + minCorrection hL (boundary (F2.indicator F)) ∉
+        (toricCode L hL).C_Z, w F ≤
+      K * (2 * μ * Real.sqrt (p * (1 - p))) ^ L /
+        (1 - 2 * μ * Real.sqrt (p * (1 - p))) := by
+  have : NeZero L := ⟨by omega⟩
+  let cut : Site L := (0, 0)
+  let dec (F : Finset (Edge L)) : Finset (Edge L) :=
+    F2.support (minCorrection hL (boundary (F2.indicator F)))
+  have syn (F : Finset (Edge L)) :
+      boundary (minCorrection hL (boundary (F2.indicator F))) = boundary (F2.indicator F) := by
+    rw [← checks_mulVec_eq_boundary hL, minCorrection]
+    exact LinearCode.mulVec_minWeightDecoder ⟨F2.indicator F, checks_mulVec_eq_boundary hL _⟩
+  have hsyn (F : Finset (Edge L)) :
+      boundary (F2.indicator (dec F)) = boundary (F2.indicator F) := by
+    simp only [dec, F2.indicator_support]
+    exact syn F
+  have hmin (F G : Finset (Edge L)) (hG : boundary (F2.indicator G) = boundary (F2.indicator F)) :
+      (dec F).card ≤ G.card := by
+    simp only [dec, F2.card_support]
+    rw [← F2.hammingNorm_indicator G]
+    exact LinearCode.hammingNorm_minWeightDecoder_le (by rw [checks_mulVec_eq_boundary, hG])
+  have hIndSymm : ∀ A B : Finset (Edge L),
+      F2.indicator (A ∆ B) = F2.indicator A + F2.indicator B := fun A B => by
+    funext i
+    by_cases ha : i ∈ A <;> by_cases hb' : i ∈ B <;> simp [ha, hb', mem_symmDiff, F2.add_self]
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun F hF => ?_)
+    fun F _ _ => noise.nonneg F)
+    (prob_minWeight_failure_le_of_polygonCount noise hL cut hp hp2 hμ hK count hr dec hsyn hmin)
+  simp only [mem_filter, mem_univ, true_and] at hF ⊢
+  rw [hIndSymm]
+  simp only [dec, F2.indicator_support]
+  intro h0
+  apply hF
+  rw [correction_iff hL cut]
+  refine ⟨(syn F).symm, ?_⟩
+  rw [map_add, CharTwo.add_eq_zero] at h0
+  exact h0
+
+open scoped Classical in
+/-- **The printed two-dimensional threshold of DKLP §5.3 from the polygon count**
+(eqs. (saw_2), (threshold_iso_2)): under `PolygonCountPlane L μ K` with `μ ≤ 2.638` (the printed
+`μ₂`) and local stochastic `Z` errors of rate `0 < p ≤ 0.0373`, minimum-weight decoding of one
+perfect syndrome fails with probability at most `K (2 μ √(p (1 - p))) ^ L / (1 - 2 μ √(p (1 - p)))`,
+and `2 μ √(p (1 - p)) < 1`. -/
+theorem prob_minCorrection_failure_le_of_polygonCount_numeric {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (noise : IsLocalStochastic w fun _ => p) (hL : 2 ≤ L) {μ K : ℝ} (hμ0 : 0 ≤ μ)
+    (hμ : μ ≤ 2638 / 1000) (hK : 0 ≤ K) (count : PolygonCountPlane L μ K)
+    (hp0 : 0 < p) (hp : p ≤ 373 / 10000) :
+    2 * μ * Real.sqrt (p * (1 - p)) < 1 ∧
+    ∑ F with F2.indicator F + minCorrection hL (boundary (F2.indicator F)) ∉
+        (toricCode L hL).C_Z, w F ≤
+      K * (2 * μ * Real.sqrt (p * (1 - p))) ^ L /
+        (1 - 2 * μ * Real.sqrt (p * (1 - p))) := by
+  have hr := two_mul_mu_sqrt_lt_one_plane hμ0 hμ hp0.le hp
+  exact ⟨hr, prob_minCorrection_failure_le_of_polygonCount noise hL hp0 (by linarith) hμ0 hK
+    count hr⟩
+
+open scoped Classical in
+/-- **The two-dimensional polygon count with `μ = 3`, proved** (DKLP §5.3, eq. (saw_2) with the
+elementary bound `n_SAP(ℓ) ≤ 2d (2d - 1)^(ℓ - 1)`, `d = 2`): every simple cycle of `n ≥ 1` edges
+of the `L × L` torus is a non-backtracking walk from one of its ends, so there are at most
+`4 L² · 3 ^ (n - 1) = (4/3) L² · 3 ^ n` of them. -/
+theorem polygonCountPlane_three (hL : 2 ≤ L) : PolygonCountPlane L 3 (4 / 3 * L ^ 2) := by
+  have : NeZero L := ⟨by omega⟩
+  intro n hn
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  let W := (univ : Finset (Site L)).sigma fun x =>
+    LabelledCycles.walks edgeEnds (univ : Finset (Edge L)) (k + 1) x none
+  have hsub : (univ.filter fun C : Finset (Edge L) =>
+        LabelledCycles.IsSimpleCycle edgeEnds C ∧ C.card = k + 1) ⊆
+      W.image fun j => j.2.toFinset := by
+    intro C hC
+    obtain ⟨_, hcyc, hcard⟩ := mem_filter.mp hC
+    obtain ⟨x, l, hl, _, hlC⟩ := LabelledCycles.exists_walk_of_isSimpleCycle hcyc (subset_univ C)
+    rw [hcard] at hl
+    exact mem_image.mpr ⟨⟨x, l⟩, mem_sigma.mpr ⟨mem_univ _, hl⟩, hlC⟩
+  have hcardE : (univ : Finset (Edge L)).card = 2 * L ^ 2 := by
+    simp [Edge, Site, Fintype.card_sum, Fintype.card_prod]
+    ring
+  have hc : (univ.filter fun C : Finset (Edge L) =>
+      LabelledCycles.IsSimpleCycle edgeEnds C ∧ C.card = k + 1).card ≤ 4 * L ^ 2 * 3 ^ k := by
+    calc _ ≤ (W.image fun j => j.2.toFinset).card := card_le_card hsub
+      _ ≤ W.card := card_image_le
+      _ = ∑ x, (LabelledCycles.walks edgeEnds univ (k + 1) x none).card := card_sigma _ _
+      _ ≤ ∑ x, LabelledCycles.degreeIn edgeEnds (univ : Finset (Edge L)) x * 3 ^ k :=
+          sum_le_sum fun x _ => LabelledCycles.card_walks_none degreeIn_edgeEnds_le_four k x
+      _ = 2 * (univ : Finset (Edge L)).card * 3 ^ k := by
+          rw [← sum_mul, LabelledCycles.sum_degreeIn edgeEnds _ fun i _ => edgeEnds_ne hL i]
+      _ = 4 * L ^ 2 * 3 ^ k := by rw [hcardE]; ring
+  calc ((univ.filter fun C : Finset (Edge L) =>
+        LabelledCycles.IsSimpleCycle edgeEnds C ∧ C.card = k + 1).card : ℝ)
+      ≤ 4 * L ^ 2 * 3 ^ k := by exact_mod_cast hc
+    _ = 4 / 3 * L ^ 2 * 3 ^ (k + 1) := by ring
+
+open scoped Classical in
+/-- **The two-dimensional threshold with the proved count `μ = 3`** (DKLP §5.3, eqs. (saw_2),
+(threshold_iso_2)). `PolygonCountPlane L 3 ((4/3) L²)` is `polygonCountPlane_three`; `4 · 3² p̃ < 1`
+reads `p̃ < 1/36`, which holds for `0 < p ≤ 0.02859` (`0.02859 · 0.97141 = 0.0277726… < 1/36`,
+exact root `(3 - 2√2)/6 = 0.028595…`). -/
+theorem prob_minCorrection_failure_le_of_polygonCount_three {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (noise : IsLocalStochastic w fun _ => p) (hL : 2 ≤ L) (hp0 : 0 < p) (hp : p ≤ 2859 / 100000) :
+    2 * 3 * Real.sqrt (p * (1 - p)) < 1 ∧
+    ∑ F with F2.indicator F + minCorrection hL (boundary (F2.indicator F)) ∉
+        (toricCode L hL).C_Z, w F ≤
+      4 / 3 * L ^ 2 * (2 * 3 * Real.sqrt (p * (1 - p))) ^ L /
+        (1 - 2 * 3 * Real.sqrt (p * (1 - p))) := by
+  have h1 := mul_one_sub_le_of_le hp (by norm_num)
+  have hr : 2 * 3 * Real.sqrt (p * (1 - p)) < 1 :=
+    two_mul_mul_sqrt_lt_one_of_sq (by norm_num) (by nlinarith) (by nlinarith)
+  exact ⟨hr, prob_minCorrection_failure_le_of_polygonCount noise hL hp0 (by linarith) (by norm_num)
+    (by positivity) (polygonCountPlane_three hL) hr⟩
+
+end Toric

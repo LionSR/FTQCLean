@@ -119,10 +119,12 @@ printed $0.0114$ is conservative; the derived bound on $p$ is $0.01153$
 (local fix, printed digits). In the plane, $\mu\le2.638$ and $0\le p\le0.0373$
 give $2\mu\sqrt{p(1-p)}<1$, since
 $4\cdot2.638^2\cdot0.0373\cdot0.9627=0.9996\ldots$
-(\leanid{Toric.two_mul_mu_sqrt_lt_one_plane}); this is the arithmetic only, no
-count-conditional failure bound for the plane is stated. The remaining
-ingredient is the hypothesis \leanid{Toric.Spacetime.PolygonCount} itself,
-whose constant the paper takes from numerical estimates.
+(\leanid{Toric.two_mul_mu_sqrt_lt_one_plane}), and Section~6 below lifts this
+to a full 2D plane count-conditional failure theorem on the library's
+two-dimensional decoding objects. The remaining ingredient is the hypothesis
+\leanid{Toric.Spacetime.PolygonCount} (3D, $\mu\le4.684$) and
+\leanid{Toric.PolygonCountPlane} (2D, $\mu\le2.638$) themselves, whose
+constants the paper takes from numerical estimates.
 
 \section{The count proved for $\mu=5$ (2026-12-09)}
 The hypothesis is proved for the elementary constant of the non-backtracking
@@ -140,6 +142,32 @@ crude threshold already obtained by
 \leanid{Toric.Spacetime.prob_logicalFailure_le_pathTail}, now as an instance of
 the count-conditional theorem. The printed $p,q<0.0114$ needs
 $\mu\le4.684$, which is not proved and stays the hypothesis.
+
+\section{2D plane polygon count, printed $p\le0.0373$, and $\mu=3$ (2026-12-28)}
+The same architecture is now formalized for the 2D toric lattice with perfect
+syndrome measurements in \texttt{FTQCLean/FT/Counting/ToricConnectiveNumbers.lean}:
+\begin{itemize}
+\item \leanid{Toric.PolygonCountPlane}: the named hypothesis that simple cycles
+  of $n\ge L$ edges on the 2D torus number at most $K\mu^n$.
+\item \leanid{Toric.prob_minWeight_failure_le_of_polygonCount} and
+  \leanid{Toric.prob_minCorrection_failure_le_of_polygonCount}: under
+  \leanid{Toric.PolygonCountPlane} with $2\mu\sqrt{p(1-p)}<1$, the
+  minimum-weight decoder leaves a logical error with probability at most
+  $K(2\mu\sqrt{p(1-p)})^L/(1-2\mu\sqrt{p(1-p)})$.
+\item \leanid{Toric.prob_minCorrection_failure_le_of_polygonCount_numeric}: at
+  the printed estimate $\mu\le2.638$, the bound holds for every
+  $0<p\le0.0373$.
+\item \leanid{Toric.polygonCountPlane_three} and
+  \leanid{Toric.prob_minCorrection_failure_le_of_polygonCount_three}: the
+  non-backtracking bound proves
+  $\mathrm{PolygonCountPlane}(L,3,\tfrac43 L^2)$ unconditionally for $L\ge2$,
+  instantiating the count-conditional bound at $0<p\le0.02859$ (precision note:
+  the exact root of $6\sqrt{p(1-p)}=1$ is $(3-2\sqrt2)/6=0.028595479\ldots$, so
+  the 4-digit rounding $p=0.0286$ in Section~2 actually has
+  $36\,p(1-p)=1.000153\ldots>1$).
+\end{itemize}
+The printed 3D ($\mu\le4.684$) and 2D ($\mu\le2.638$) connective-constant
+hypotheses remain unproved.
 
 \begin{thebibliography}{1}
 \bibitem{DKLP02}

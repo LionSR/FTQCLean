@@ -493,6 +493,560 @@ theorem not_exists_clifford_fourier :
   rw [h5, Matrix.mul_zero] at h6
   exact zero_ne_one h6
 
+/-! ### Perfectness characterization: `r₁` and `r₂` odd -/
+
+section Perfectness
+
+/-- The finite set of integers `a` satisfying `2 * |a| < r`. -/
+def shiftRange (r : ℕ) : Finset ℤ :=
+  (Finset.Ioo (-(r : ℤ)) r).filter fun a => 2 * |a| < r
+
+/-- The finite set of integer shift pairs `(a, b)` corrected by `code r₁ r₂ n`:
+`|a| < r₁ / 2` and `|b| < r₂ / 2`. -/
+def correctableShifts (r₁ r₂ : ℕ) : Finset (ℤ × ℤ) :=
+  shiftRange r₁ ×ˢ shiftRange r₂
+
+theorem mem_shiftRange {r : ℕ} {a : ℤ} : a ∈ shiftRange r ↔ 2 * |a| < r := by
+  simp only [shiftRange, Finset.mem_filter, Finset.mem_Ioo, and_iff_right_iff_imp]
+  intro h
+  have h1 : -|a| ≤ a := neg_abs_le a
+  have h2 : a ≤ |a| := le_abs_self a
+  have h3 : 0 ≤ |a| := abs_nonneg a
+  constructor <;> linarith
+
+theorem mem_correctableShifts {r₁ r₂ : ℕ} {p : ℤ × ℤ} :
+    p ∈ correctableShifts r₁ r₂ ↔ 2 * |p.1| < r₁ ∧ 2 * |p.2| < r₂ := by
+  simp only [correctableShifts, Finset.mem_product, mem_shiftRange]
+
+theorem card_shiftRange_odd {k : ℕ} : (shiftRange (2 * k + 1)).card = 2 * k + 1 := by
+  have heq : shiftRange (2 * k + 1) = Finset.Icc (-(k : ℤ)) k := by
+    ext a
+    rw [mem_shiftRange, Finset.mem_Icc]
+    have h := abs_le (a := a) (b := (k : ℤ))
+    constructor
+    · intro ha
+      have : |a| ≤ k := by omega
+      exact h.1 this
+    · intro ha
+      have : |a| ≤ k := h.2 ha
+      omega
+  rw [heq, Int.card_Icc]
+  omega
+
+theorem card_shiftRange_even {k : ℕ} (hk : 1 ≤ k) : (shiftRange (2 * k)).card = 2 * k - 1 := by
+  have heq : shiftRange (2 * k) = Finset.Icc (-((k - 1 : ℕ) : ℤ)) ((k - 1 : ℕ) : ℤ) := by
+    ext a
+    rw [mem_shiftRange, Finset.mem_Icc]
+    have h := abs_le (a := a) (b := ((k - 1 : ℕ) : ℤ))
+    constructor
+    · intro ha
+      have : |a| ≤ ((k - 1 : ℕ) : ℤ) := by omega
+      exact h.1 this
+    · intro ha
+      have : |a| ≤ ((k - 1 : ℕ) : ℤ) := h.2 ha
+      omega
+  rw [heq, Int.card_Icc]
+  omega
+
+theorem card_shiftRange_le (r : ℕ) : (shiftRange r).card ≤ r := by
+  rcases Nat.even_or_odd r with ⟨k, rfl⟩ | ⟨k, rfl⟩
+  · rcases Nat.eq_zero_or_pos k with rfl | hk
+    · have : shiftRange (0 + 0) = ∅ := by
+        ext a; simp only [mem_shiftRange, add_zero, Nat.cast_zero, Finset.notMem_empty, iff_false]
+        have := abs_nonneg a; linarith
+      rw [this]; simp
+    · rw [← two_mul, card_shiftRange_even hk]; omega
+  · rw [card_shiftRange_odd]
+
+/-- **Perfectness characterization** (Gottesman–Kitaev–Preskill, arXiv:quant-ph/0008040v3, §II;
+`docs/paper-gaps/gkp01_corrections.tex`): for `r₁, r₂ ≥ 1`, the number of correctable shifts
+`|a| < r₁ / 2, |b| < r₂ / 2` equals `r₁ * r₂` (the number of syndromes, making the code perfect)
+if and only if both `r₁` and `r₂` are odd. -/
+theorem card_correctableShifts_eq_iff {r₁ r₂ : ℕ} [NeZero r₁] [NeZero r₂] :
+    (correctableShifts r₁ r₂).card = r₁ * r₂ ↔ Odd r₁ ∧ Odd r₂ := by
+  rw [correctableShifts, Finset.card_product]
+  have hr₁ : 0 < r₁ := NeZero.pos r₁
+  have hr₂ : 0 < r₂ := NeZero.pos r₂
+  constructor
+  · intro h
+    have h1 := card_shiftRange_le r₁
+    have h2 := card_shiftRange_le r₂
+    have heq1 : (shiftRange r₁).card = r₁ := by
+      by_contra hne
+      have hlt : (shiftRange r₁).card < r₁ := lt_of_le_of_ne h1 hne
+      rcases Nat.eq_zero_or_pos (shiftRange r₂).card with h0 | hpos
+      · rw [h0, mul_zero] at h; exact absurd h.symm (Nat.mul_pos hr₁ hr₂).ne'
+      · have hlt' : (shiftRange r₁).card * (shiftRange r₂).card < r₁ * (shiftRange r₂).card :=
+          Nat.mul_lt_mul_of_pos_right hlt hpos
+        have hle' : r₁ * (shiftRange r₂).card ≤ r₁ * r₂ := Nat.mul_le_mul_left r₁ h2
+        omega
+    have heq2 : (shiftRange r₂).card = r₂ := by
+      rw [heq1] at h
+      exact Nat.eq_of_mul_eq_mul_left hr₁ h
+    have hodd : ∀ r : ℕ, 0 < r → (shiftRange r).card = r → Odd r := by
+      intro r hr hcard
+      rcases Nat.even_or_odd r with ⟨k, rfl⟩ | hodd
+      · have hk : 1 ≤ k := by omega
+        rw [← two_mul, card_shiftRange_even hk] at hcard
+        omega
+      · exact hodd
+    exact ⟨hodd r₁ hr₁ heq1, hodd r₂ hr₂ heq2⟩
+  · rintro ⟨⟨k₁, rfl⟩, ⟨k₂, rfl⟩⟩
+    rw [card_shiftRange_odd, card_shiftRange_odd]
+
+end Perfectness
+
+/-! ### Encoded Clifford gates for equal shift parameters `r₁ = r₂` -/
+
+section EqualShiftClifford
+
+variable {d : ℕ} [NeZero d]
+
+/-- Character orthogonality on `ZMod d`: `∑ k : ZMod d, ω^(k * c) = d` if `c = 0` and `0`
+otherwise. -/
+private theorem sum_phaseChar_mul (c : ZMod d) :
+    ∑ k : ZMod d, QuditPauli.phaseChar d (k * c) = if c = 0 then (d : ℂ) else 0 := by
+  by_cases hc : c = 0
+  · subst hc
+    simp only [mul_zero, AddChar.map_zero_eq_one, Finset.sum_const, Finset.card_univ, ZMod.card,
+      nsmul_eq_mul, mul_one, ↓reduceIte]
+  · rw [ite_eq_right hc]
+    set S : ℂ := ∑ k : ZMod d, QuditPauli.phaseChar d (k * c) with hSdef
+    have hshift : QuditPauli.phaseChar d c * S = S := by
+      rw [hSdef, Finset.mul_sum]
+      calc ∑ k : ZMod d, QuditPauli.phaseChar d c * QuditPauli.phaseChar d (k * c)
+          = ∑ k : ZMod d, QuditPauli.phaseChar d ((k + 1) * c) := by
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rw [← AddChar.map_add_eq_mul]; congr 1; ring
+        _ = ∑ k : ZMod d, QuditPauli.phaseChar d (k * c) :=
+            Equiv.sum_comp (Equiv.addRight (1 : ZMod d))
+              (fun k => QuditPauli.phaseChar d (k * c))
+    have hne : QuditPauli.phaseChar d c ≠ 1 := by
+      intro h1
+      rw [← AddChar.map_zero_eq_one (QuditPauli.phaseChar d)] at h1
+      exact hc (QuditPauli.phaseChar_injective d h1)
+    have h0 : (QuditPauli.phaseChar d c - 1) * S = 0 := by
+      rw [sub_mul, one_mul, hshift, sub_self]
+    exact (mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hne)
+
+/-- The discrete Fourier transform gate `F_d` on one qudit of dimension `d`:
+`(F_d)_{t, s} = d^(-1/2) ω^(t s)` (arXiv:quant-ph/0008040v3, §II & §IX). -/
+noncomputable def fourierMat (d : ℕ) [NeZero d] :
+    Matrix (Unit → ZMod d) (Unit → ZMod d) ℂ :=
+  fun t s => ((Real.sqrt d : ℂ)⁻¹) * QuditPauli.phaseChar d (t () * s ())
+
+/-- `F_d` is unitary. -/
+theorem conjTranspose_fourierMat_mul_self : (fourierMat d)ᴴ * fourierMat d = 1 := by
+  ext t s
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  have hsq : ((Real.sqrt d : ℂ)⁻¹) * ((Real.sqrt d : ℂ)⁻¹) = (d : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg d),
+      Complex.ofReal_natCast]
+  rw [Matrix.mul_apply, Matrix.one_apply,
+    ← (Equiv.funUnique Unit (ZMod d)).symm.sum_comp]
+  simp only [Matrix.conjTranspose_apply, fourierMat, star_mul', star_inv₀, Complex.star_def,
+    Complex.conj_ofReal]
+  have hterm : ∀ k : ZMod d,
+      (Real.sqrt d : ℂ)⁻¹ *
+        (starRingEnd ℂ)
+          (QuditPauli.phaseChar d (((Equiv.funUnique Unit (ZMod d)).symm k) () * t ())) *
+        ((Real.sqrt d : ℂ)⁻¹ *
+          QuditPauli.phaseChar d (((Equiv.funUnique Unit (ZMod d)).symm k) () * s ())) =
+      (d : ℂ)⁻¹ * QuditPauli.phaseChar d (k * (s () - t ())) := fun k => by
+    have hk : ((Equiv.funUnique Unit (ZMod d)).symm k) () = k := by simp
+    rw [hk]
+    have hc : (starRingEnd ℂ) (QuditPauli.phaseChar d (k * t ())) *
+        QuditPauli.phaseChar d (k * s ()) =
+        QuditPauli.phaseChar d (k * (s () - t ())) := by
+      have h := star_phaseChar_mul (d := d) (k * t ()) (k * s ())
+      simpa [mul_sub] using h
+    calc (Real.sqrt d : ℂ)⁻¹ * (starRingEnd ℂ) (QuditPauli.phaseChar d (k * t ())) *
+          ((Real.sqrt d : ℂ)⁻¹ * QuditPauli.phaseChar d (k * s ()))
+        = ((Real.sqrt d : ℂ)⁻¹ * (Real.sqrt d : ℂ)⁻¹) *
+            ((starRingEnd ℂ) (QuditPauli.phaseChar d (k * t ())) *
+              QuditPauli.phaseChar d (k * s ())) := by ring
+      _ = (d : ℂ)⁻¹ * QuditPauli.phaseChar d (k * (s () - t ())) := by rw [hsq, hc]
+  rw [Finset.sum_congr rfl fun k _ => hterm k, ← Finset.mul_sum, sum_phaseChar_mul]
+  have heq : s () - t () = 0 ↔ t = s := by
+    rw [sub_eq_zero]
+    constructor
+    · intro h; funext u; cases u; exact h.symm
+    · intro h; exact congrFun h.symm ()
+  split_ifs with h1 h2 h2
+  · exact inv_mul_cancel₀ hd
+  · exact absurd (heq.1 h1) h2
+  · exact absurd (heq.2 h2) h1
+  · rw [mul_zero]
+
+theorem fourierMat_mul_conjTranspose : fourierMat d * (fourierMat d)ᴴ = 1 :=
+  mul_eq_one_comm.1 conjTranspose_fourierMat_mul_self
+
+/-- **Clifford action of the qudit Fourier gate**: `F_d (X^a Z^b) F_d† = ω^(-a b) X^(-b) Z^a`. -/
+theorem fourierMat_conj_pauli (a b : ℤ) :
+    fourierMat d * pauli d a b * (fourierMat d)ᴴ =
+      QuditPauli.phaseChar d (-(a * b : ℤ)) • pauli d (-b) a := by
+  have hmul : fourierMat d * pauli d a b =
+      QuditPauli.phaseChar d (-(a * b : ℤ)) • (pauli d (-b) a * fourierMat d) := by
+    ext t s
+    rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single (fun _ => s () + (a : ZMod d))]
+    · rw [Finset.sum_eq_single (fun _ => t () - ((-b : ℤ) : ZMod d))]
+      · simp only [pauli, QuditPauli.toMatrix_apply, fourierMat]
+        rw [ite_eq_left (by funext u; cases u; rfl),
+          ite_eq_left (by funext u; cases u; simp)]
+        simp only [dotProduct, Fintype.sum_unique, AddChar.map_zero_eq_one, one_mul]
+        calc (Real.sqrt d : ℂ)⁻¹ * QuditPauli.phaseChar d (t () * (s () + (a : ZMod d))) *
+              QuditPauli.phaseChar d ((b : ZMod d) * s ())
+            = (Real.sqrt d : ℂ)⁻¹ *
+                QuditPauli.phaseChar d (t () * (s () + (a : ZMod d)) + (b : ZMod d) * s ()) := by
+              rw [mul_assoc, ← AddChar.map_add_eq_mul]
+          _ = (Real.sqrt d : ℂ)⁻¹ *
+                QuditPauli.phaseChar d (-((a * b : ℤ) : ZMod d) +
+                  ((a : ZMod d) * (t () - ((-b : ℤ) : ZMod d)) +
+                    (t () - ((-b : ℤ) : ZMod d)) * s ())) := by
+              congr 2; push_cast; ring
+          _ = QuditPauli.phaseChar d (-((a * b : ℤ) : ZMod d)) *
+                (QuditPauli.phaseChar d ((a : ZMod d) * (t () - ((-b : ℤ) : ZMod d))) *
+                  ((Real.sqrt d : ℂ)⁻¹ *
+                    QuditPauli.phaseChar d ((t () - ((-b : ℤ) : ZMod d)) * s ()))) := by
+              rw [AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]; ring
+      · intro k _ hk
+        rw [pauli, QuditPauli.toMatrix_apply, ite_eq_right, zero_mul]
+        intro h
+        refine hk (funext fun u => ?_)
+        have := congrFun h u
+        simp only [Pi.add_apply] at this
+        cases u; rw [this, add_sub_cancel_right]
+      · simp
+    · intro k _ hk
+      rw [pauli, QuditPauli.toMatrix_apply, ite_eq_right, mul_zero]
+      intro h
+      refine hk (funext fun u => ?_)
+      have := congrFun h u
+      simp only [Pi.add_apply] at this
+      cases u; exact this
+    · simp
+  calc fourierMat d * pauli d a b * (fourierMat d)ᴴ
+      = QuditPauli.phaseChar d (-(a * b : ℤ)) •
+          (pauli d (-b) a * (fourierMat d * (fourierMat d)ᴴ)) := by
+        rw [hmul, Matrix.smul_mul, Matrix.mul_assoc]
+    _ = QuditPauli.phaseChar d (-(a * b : ℤ)) • pauli d (-b) a := by
+        rw [fourierMat_mul_conjTranspose, Matrix.mul_one]
+
+/-- **Encoded Fourier gate when `r₁ = r₂ = r`** (positive counterpart to
+`not_exists_clifford_fourier`; Gottesman–Kitaev–Preskill §IX,
+`docs/paper-gaps/gkp01_corrections.tex`): the qudit Fourier unitary `F_{r² n}` preserves
+`code r r n`, maps `X̄ = X^r` to `Z̄ = Z^r`, and maps `Z̄ = Z^r` to `X̄⁻¹ = X^(-r)`. -/
+theorem fourierMat_mem_code {r n : ℕ} [NeZero r] [NeZero n] {ψ : (Unit → ZMod (r * r * n)) → ℂ}
+    (hψ : ψ ∈ code r r n) : fourierMat (r * r * n) *ᵥ ψ ∈ code r r n := by
+  have hX := (mem_code.1 hψ).1
+  have hZ := (mem_code.1 hψ).2
+  have hF1 : pauli (r * r * n) (r * n) 0 * fourierMat (r * r * n) =
+      fourierMat (r * r * n) * pauli (r * r * n) 0 (-(r * n : ℤ)) := by
+    have hc := fourierMat_conj_pauli (d := r * r * n) 0 (-(r * n : ℤ))
+    simp only [zero_mul, neg_zero, Int.cast_zero, AddChar.map_zero_eq_one, one_smul, neg_neg] at hc
+    calc pauli (r * r * n) (r * n) 0 * fourierMat (r * r * n)
+        = (fourierMat (r * r * n) * pauli (r * r * n) 0 (-(r * n : ℤ)) *
+            (fourierMat (r * r * n))ᴴ) * fourierMat (r * r * n) := by rw [hc]
+      _ = fourierMat (r * r * n) * pauli (r * r * n) 0 (-(r * n : ℤ)) := by
+          rw [Matrix.mul_assoc, conjTranspose_fourierMat_mul_self, Matrix.mul_one]
+  have hZinv : pauli (r * r * n) 0 (-(r * n : ℤ)) *ᵥ ψ = ψ := by
+    have hmul : pauli (r * r * n) 0 (-(r * n : ℤ)) * pauli (r * r * n) 0 (r * n) = 1 := by
+      rw [pauli_mul, Int.cast_zero, mul_zero, AddChar.map_zero_eq_one, one_smul, add_zero,
+        neg_add_cancel]
+      exact ext_of_mulVec_single fun s => ext_unit fun t => by
+        rw [pauli_mulVec_apply, Matrix.one_mulVec]; simp
+    calc pauli (r * r * n) 0 (-(r * n : ℤ)) *ᵥ ψ
+        = (pauli (r * r * n) 0 (-(r * n : ℤ)) * pauli (r * r * n) 0 (r * n)) *ᵥ ψ := by
+          rw [← mulVec_mulVec, hZ]
+      _ = ψ := by rw [hmul, Matrix.one_mulVec]
+  have hF2 : pauli (r * r * n) 0 (r * n) * fourierMat (r * r * n) =
+      fourierMat (r * r * n) * pauli (r * r * n) (r * n) 0 := by
+    have hc := fourierMat_conj_pauli (d := r * r * n) (r * n) 0
+    simp only [mul_zero, neg_zero, Int.cast_zero, AddChar.map_zero_eq_one, one_smul] at hc
+    calc pauli (r * r * n) 0 (r * n) * fourierMat (r * r * n)
+        = (fourierMat (r * r * n) * pauli (r * r * n) (r * n) 0 *
+            (fourierMat (r * r * n))ᴴ) * fourierMat (r * r * n) := by rw [hc]
+      _ = fourierMat (r * r * n) * pauli (r * r * n) (r * n) 0 := by
+          rw [Matrix.mul_assoc, conjTranspose_fourierMat_mul_self, Matrix.mul_one]
+  exact mem_code.2 ⟨by rw [mulVec_mulVec, hF1, ← mulVec_mulVec, hZinv],
+    by rw [mulVec_mulVec, hF2, ← mulVec_mulVec, hX]⟩
+
+/-- **Existence of the encoded Fourier Clifford gate when `r₁ = r₂ = r`** (direct positive twin
+of `not_exists_clifford_fourier`): `F_{r² n}` is a qudit Clifford unitary preserving `code r r n`
+and conjugating `X̄ = X^r` to `Z̄ = Z^r` and `Z̄ = Z^r` to `X̄⁻¹ = X^(-r)`. -/
+theorem exists_clifford_fourier_equal (r n : ℕ) [NeZero r] [NeZero n] :
+    ∃ U : Matrix (Unit → ZMod (r * r * n)) (Unit → ZMod (r * r * n)) ℂ,
+      Uᴴ * U = 1 ∧
+      (∀ a b : ℤ, ∃ (c : ℂ) (a' b' : ℤ),
+        U * pauli (r * r * n) a b * Uᴴ = c • pauli (r * r * n) a' b') ∧
+      (∀ ψ ∈ code r r n, U *ᵥ ψ ∈ code r r n) ∧
+      (U * pauli (r * r * n) r 0 * Uᴴ = pauli (r * r * n) 0 r) ∧
+      (U * pauli (r * r * n) 0 r * Uᴴ = pauli (r * r * n) (-r) 0) := by
+  refine ⟨fourierMat (r * r * n), conjTranspose_fourierMat_mul_self,
+    fun a b => ⟨QuditPauli.phaseChar (r * r * n) (-(a * b : ℤ)), -b, a,
+      fourierMat_conj_pauli a b⟩,
+    fun _ hψ => fourierMat_mem_code hψ, ?_, ?_⟩
+  · simpa using fourierMat_conj_pauli (d := r * r * n) r 0
+  · simpa using fourierMat_conj_pauli (d := r * r * n) 0 r
+
+/-- Half-angle phase `exp (π i k / d)` used to define the qudit phase gate `S_d` uniformly for
+even and odd dimensions `d`. -/
+noncomputable def quadPhase (d : ℕ) (k : ℤ) : ℂ :=
+  Complex.exp (Real.pi * Complex.I * k / d)
+
+private theorem quadPhase_add (d : ℕ) (k l : ℤ) :
+    quadPhase d (k + l) = quadPhase d k * quadPhase d l := by
+  rw [quadPhase, quadPhase, quadPhase, ← Complex.exp_add]
+  congr 1; push_cast; ring
+
+private theorem quadPhase_two_mul (d : ℕ) [NeZero d] (k : ℤ) :
+    quadPhase d (2 * k) = QuditPauli.phaseChar d k := by
+  have h1 : QuditPauli.phaseChar d (k : ZMod d) =
+      Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) / d) := by
+    have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+    have hmod : (k : ℤ) = ((k : ZMod d).val : ℤ) + (k / (d : ℤ)) * (d : ℤ) := by
+      have hdiv := Int.emod_add_mul_ediv k (d : ℤ)
+      have hval : ((k : ZMod d).val : ℤ) = k % (d : ℤ) := by
+        rw [ZMod.val_intCast]
+      linarith
+    rw [QuditPauli.phaseChar_apply]
+    have hexp : 2 * Real.pi * Complex.I * (k : ℂ) / d =
+        2 * Real.pi * Complex.I * ((k : ZMod d).val : ℂ) / d +
+          (k / (d : ℤ) : ℤ) * (2 * Real.pi * Complex.I) := by
+      have hmodC : (k : ℂ) = ((k : ZMod d).val : ℂ) + (k / (d : ℤ) : ℤ) * (d : ℂ) := by
+        exact_mod_cast hmod
+      rw [hmodC]
+      field_simp
+    rw [hexp, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  rw [h1, quadPhase]
+  congr 1; push_cast; ring
+
+private theorem quadPhase_two_mul_mul_d (d : ℕ) [NeZero d] (m : ℤ) :
+    quadPhase d (2 * m * d) = 1 := by
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+  rw [quadPhase]
+  have h : Real.pi * Complex.I * ((2 * m * (d : ℤ) : ℤ) : ℂ) / d =
+      m * (2 * Real.pi * Complex.I) := by
+    push_cast; field_simp
+  rw [h, Complex.exp_int_mul_two_pi_mul_I]
+
+private theorem quadPhase_zmod_wellDef (d : ℕ) [NeZero d] (k : ℤ) :
+    quadPhase d (((k : ZMod d).val : ℤ) * (((k : ZMod d).val : ℤ) + d)) =
+      quadPhase d (k * (k + d)) := by
+  have hdv : (d : ℤ) ∣ k - ((k : ZMod d).val : ℤ) := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    simp
+  obtain ⟨m, hm⟩ := hdv
+  have hk : k = ((k : ZMod d).val : ℤ) + m * d := by linarith
+  have heven : 2 ∣ m * (m + 1) := Int.even_mul_succ_self m |>.two_dvd
+  obtain ⟨q, hq⟩ := heven
+  have hdiff : k * (k + d) =
+      ((k : ZMod d).val : ℤ) * (((k : ZMod d).val : ℤ) + d) +
+        2 * (m * ((k : ZMod d).val : ℤ) + q * d) * d := by
+    set v : ℤ := ((k : ZMod d).val : ℤ)
+    calc k * (k + d) = (v + m * d) * (v + m * d + d) := by rw [hk]
+      _ = v * (v + d) + 2 * m * v * d + (m * (m + 1)) * (d * d) := by ring
+      _ = v * (v + d) + 2 * m * v * d + (2 * q) * (d * d) := by rw [hq]
+      _ = v * (v + d) + 2 * (m * v + q * d) * d := by ring
+  rw [hdiff, quadPhase_add, quadPhase_two_mul_mul_d, mul_one]
+
+/-- The diagonal qudit phase gate `S_d = diag_j exp(π i j (j + d) / d)` on dimension `d`
+(valid for both even and odd `d`). -/
+noncomputable def phaseMat (d : ℕ) [NeZero d] :
+    Matrix (Unit → ZMod d) (Unit → ZMod d) ℂ :=
+  Matrix.diagonal fun s => quadPhase d (((s ()).val : ℤ) * (((s ()).val : ℤ) + d))
+
+theorem conjTranspose_phaseMat_mul_self : (phaseMat d)ᴴ * phaseMat d = 1 := by
+  rw [phaseMat, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext s
+  simp only [Pi.star_apply, Complex.star_def, quadPhase, ← Complex.exp_conj, map_div₀, map_mul,
+    Complex.conj_ofReal, Complex.conj_I, map_intCast, map_natCast, ← Complex.exp_add]
+  set x : ℂ := (((((s ()).val : ℤ) * (((s ()).val : ℤ) + d) : ℤ)) : ℂ)
+  have h0 : Real.pi * -Complex.I * x / d + Real.pi * Complex.I * x / d = 0 := by ring
+  rw [h0, Complex.exp_zero]
+
+theorem phaseMat_mul_conjTranspose : phaseMat d * (phaseMat d)ᴴ = 1 :=
+  mul_eq_one_comm.1 conjTranspose_phaseMat_mul_self
+
+/-- **Clifford action of the qudit phase gate**:
+`S_d (X^a Z^b) S_d† = exp(π i a (a + d) / d) X^a Z^(b + a)`. -/
+theorem phaseMat_conj_pauli (a b : ℤ) :
+    phaseMat d * pauli d a b * (phaseMat d)ᴴ =
+      quadPhase d (a * (a + d)) • pauli d a (b + a) := by
+  have hmul : phaseMat d * pauli d a b =
+      quadPhase d (a * (a + d)) • (pauli d a (b + a) * phaseMat d) := by
+    refine ext_of_mulVec_single fun s => ext_unit fun t => ?_
+    rw [← mulVec_mulVec, Matrix.smul_mulVec, Pi.smul_apply, ← mulVec_mulVec,
+      phaseMat, Matrix.mulVec_diagonal, pauli_mulVec_apply, pauli_mulVec_apply,
+      Matrix.mulVec_diagonal, smul_eq_mul]
+    set k : ℤ := (t.val : ℤ)
+    have ht : (k : ZMod d) = t := by simp [k]
+    have hta : ((k - a : ℤ) : ZMod d) = t - (a : ZMod d) := by push_cast; rw [ht]
+    have hq1 : quadPhase d (((t.val : ℤ)) * ((t.val : ℤ) + d)) = quadPhase d (k * (k + d)) := rfl
+    have hq2 : quadPhase d (((t - (a : ZMod d)).val : ℤ) * (((t - (a : ZMod d)).val : ℤ) + d)) =
+        quadPhase d ((k - a) * (k - a + d)) := by
+      rw [← hta, quadPhase_zmod_wellDef]
+    rw [hq1, hq2]
+    have hident : k * (k + d) = a * (a + d) + 2 * (a * (k - a)) + (k - a) * (k - a + d) := by ring
+    rw [hident, quadPhase_add, quadPhase_add, quadPhase_two_mul]
+    have hcast : (((a * (k - a) : ℤ) : ZMod d)) = (a : ZMod d) * (t - (a : ZMod d)) := by
+      push_cast; rw [ht]
+    rw [hcast]
+    have hph : QuditPauli.phaseChar d (((b + a : ℤ) : ZMod d) * (t - (a : ZMod d))) =
+        QuditPauli.phaseChar d ((b : ZMod d) * (t - (a : ZMod d))) *
+          QuditPauli.phaseChar d ((a : ZMod d) * (t - (a : ZMod d))) := by
+      rw [← AddChar.map_add_eq_mul]; congr 1; push_cast; ring
+    rw [hph]
+    ring
+  calc phaseMat d * pauli d a b * (phaseMat d)ᴴ
+      = quadPhase d (a * (a + d)) • (pauli d a (b + a) * (phaseMat d * (phaseMat d)ᴴ)) := by
+        rw [hmul, Matrix.smul_mul, Matrix.mul_assoc]
+    _ = quadPhase d (a * (a + d)) • pauli d a (b + a) := by
+        rw [phaseMat_mul_conjTranspose, Matrix.mul_one]
+
+/-- The Pauli-corrected qudit phase gate `Z^c S_{r² n}` on `code r r n`, where `c = r / 2` when
+`r` is even and `n` is odd, and `c = 0` otherwise. -/
+noncomputable def encodedPhaseMat (r n : ℕ) [NeZero r] [NeZero n] :
+    Matrix (Unit → ZMod (r * r * n)) (Unit → ZMod (r * r * n)) ℂ :=
+  pauli (r * r * n) 0 (if Even r ∧ Odd n then (r / 2 : ℕ) else 0) * phaseMat (r * r * n)
+
+theorem conjTranspose_encodedPhaseMat_mul_self (r n : ℕ) [NeZero r] [NeZero n] :
+    (encodedPhaseMat r n)ᴴ * encodedPhaseMat r n = 1 := by
+  rw [encodedPhaseMat, Matrix.conjTranspose_mul, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (pauli _ _ _)ᴴ, conjTranspose_pauli_mul_self, Matrix.one_mul,
+    conjTranspose_phaseMat_mul_self]
+
+/-- **Encoded phase gate when `r₁ = r₂ = r`** (Gottesman–Kitaev–Preskill §IX,
+`docs/paper-gaps/gkp01_corrections.tex`): `encodedPhaseMat r n` is a qudit Clifford unitary
+preserving `code r r n`, fixing `Z̄ = Z^r`, and mapping `X̄ = X^r` to a nonzero phase multiple of
+`X̄ Z̄ = X^r Z^r`. -/
+theorem exists_clifford_phase_equal (r n : ℕ) [NeZero r] [NeZero n] :
+    ∃ U : Matrix (Unit → ZMod (r * r * n)) (Unit → ZMod (r * r * n)) ℂ,
+      Uᴴ * U = 1 ∧
+      (∀ a b : ℤ, ∃ (c : ℂ) (a' b' : ℤ),
+        U * pauli (r * r * n) a b * Uᴴ = c • pauli (r * r * n) a' b') ∧
+      (∀ ψ ∈ code r r n, U *ᵥ ψ ∈ code r r n) ∧
+      (∃ c : ℂ, c ≠ 0 ∧ U * pauli (r * r * n) r 0 * Uᴴ = c • pauli (r * r * n) r r) ∧
+      (U * pauli (r * r * n) 0 r * Uᴴ = pauli (r * r * n) 0 r) := by
+  set d := r * r * n
+  set m : ℤ := if Even r ∧ Odd n then ((r / 2 : ℕ) : ℤ) else 0 with hmdef
+  set U := encodedPhaseMat r n with hUdef
+  have hconj : ∀ a b : ℤ, U * pauli d a b * Uᴴ =
+      (quadPhase d (a * (a + d)) * QuditPauli.phaseChar d (m * a)) • pauli d a (b + a) := by
+    intro a b
+    have hZconj : ∀ a' b' : ℤ,
+        pauli d 0 m * pauli d a' b' * (pauli d 0 m)ᴴ =
+          QuditPauli.phaseChar d (m * a') • pauli d a' b' := by
+      intro a' b'
+      have hc := pauli_mul_comm (d := d) 0 m a' b'
+      simp only [Int.cast_zero, mul_zero, sub_zero] at hc
+      calc pauli d 0 m * pauli d a' b' * (pauli d 0 m)ᴴ
+          = QuditPauli.phaseChar d (m * a') •
+              (pauli d a' b' * (pauli d 0 m * (pauli d 0 m)ᴴ)) := by
+            rw [hc, Matrix.smul_mul, Matrix.mul_assoc]
+        _ = QuditPauli.phaseChar d (m * a') • pauli d a' b' := by
+            rw [mul_eq_one_comm.1 (conjTranspose_pauli_mul_self (d := d) 0 m), Matrix.mul_one]
+    calc U * pauli d a b * Uᴴ
+        = pauli d 0 m * (phaseMat d * pauli d a b * (phaseMat d)ᴴ) * (pauli d 0 m)ᴴ := by
+          rw [hUdef, encodedPhaseMat, Matrix.conjTranspose_mul]
+          simp only [Matrix.mul_assoc]; rfl
+      _ = quadPhase d (a * (a + d)) • (pauli d 0 m * pauli d a (b + a) * (pauli d 0 m)ᴴ) := by
+          rw [phaseMat_conj_pauli, Matrix.mul_smul, Matrix.smul_mul]
+      _ = (quadPhase d (a * (a + d)) * QuditPauli.phaseChar d (m * a)) • pauli d a (b + a) := by
+          rw [hZconj, smul_smul]
+  have hphase_stab : quadPhase d ((r * n : ℤ) * ((r * n : ℤ) + d)) *
+      QuditPauli.phaseChar d (m * (r * n : ℤ)) = 1 := by
+    rw [← Int.cast_mul, ← quadPhase_two_mul, ← quadPhase_add]
+    have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne d)
+    have hsum_even : ∃ t : ℤ,
+        (r * n : ℤ) * ((r * n : ℤ) + d) + 2 * (m * (r * n : ℤ)) = 2 * t * d := by
+      by_cases hpar : Even r ∧ Odd n
+      · obtain ⟨kr, hkr⟩ := hpar.1
+        obtain ⟨kn, hkn⟩ := hpar.2
+        have hdiv : r / 2 = kr := by omega
+        have hm' : m = (kr : ℤ) := by rw [hmdef, ite_eq_left hpar, hdiv]
+        refine ⟨((kn + kr * (2 * kn + 1) + 1 : ℕ) : ℤ), ?_⟩
+        rw [hm']
+        change ((r * n : ℕ) : ℤ) * (((r * n : ℕ) : ℤ) + ((r * r * n : ℕ) : ℤ)) +
+            2 * ((kr : ℤ) * ((r * n : ℕ) : ℤ)) =
+          2 * ((kn + kr * (2 * kn + 1) + 1 : ℕ) : ℤ) * ((r * r * n : ℕ) : ℤ)
+        have hrZ : (r : ℤ) = 2 * (kr : ℤ) := by omega
+        have hnZ : (n : ℤ) = 2 * (kn : ℤ) + 1 := by omega
+        push_cast
+        rw [hrZ, hnZ]
+        ring
+      · have hm' : m = 0 := by rw [hmdef, ite_eq_right hpar]
+        rw [hm', zero_mul, mul_zero, add_zero]
+        have hev : Even ((1 + r) * n) := by
+          rcases Nat.even_or_odd r with hr | ⟨kr, rfl⟩
+          · rcases Nat.even_or_odd n with hn | hn
+            · exact hn.mul_left _
+            · exact absurd ⟨hr, hn⟩ hpar
+          · exact ⟨(kr + 1) * n, by ring⟩
+        obtain ⟨t, ht⟩ := hev
+        refine ⟨(t : ℤ), ?_⟩
+        have hht : ((1 + r) * n : ℤ) = 2 * (t : ℤ) := by
+          exact_mod_cast (show (1 + r) * n = 2 * t by omega)
+        change ((r * n : ℕ) : ℤ) * (((r * n : ℕ) : ℤ) + ((r * r * n : ℕ) : ℤ)) =
+          2 * (t : ℤ) * ((r * r * n : ℕ) : ℤ)
+        push_cast
+        calc (r : ℤ) * n * ((r : ℤ) * n + (r : ℤ) * r * n)
+            = ((1 + (r : ℤ)) * n) * ((r : ℤ) * r * n) := by ring
+          _ = 2 * (t : ℤ) * ((r : ℤ) * r * n) := by rw [← hht]
+    obtain ⟨t, ht⟩ := hsum_even
+    rw [ht, quadPhase_two_mul_mul_d]
+  refine ⟨U, conjTranspose_encodedPhaseMat_mul_self r n,
+    fun a b => ⟨_, a, b + a, hconj a b⟩, fun ψ hψ => ?_, ?_, ?_⟩
+  · have hX := (mem_code.1 hψ).1
+    have hZ := (mem_code.1 hψ).2
+    have hcommZ : pauli d 0 (r * n) * U = U * pauli d 0 (r * n) := by
+      have hc := hconj 0 (r * n)
+      simp only [zero_mul, mul_zero, Int.cast_zero, quadPhase, zero_div, Complex.exp_zero,
+        AddChar.map_zero_eq_one, mul_one, one_smul, add_zero] at hc
+      calc pauli d 0 (r * n) * U
+          = (U * pauli d 0 (r * n) * Uᴴ) * U := by rw [hc]
+        _ = U * pauli d 0 (r * n) := by
+            rw [Matrix.mul_assoc, conjTranspose_encodedPhaseMat_mul_self, Matrix.mul_one]
+    have hcommX : pauli d (r * n) 0 * U = U * pauli d (r * n) (-(r * n : ℤ)) := by
+      have hc := hconj (r * n) (-(r * n : ℤ))
+      rw [neg_add_cancel, hphase_stab, one_smul] at hc
+      calc pauli d (r * n) 0 * U
+          = (U * pauli d (r * n) (-(r * n : ℤ)) * Uᴴ) * U := by rw [hc]
+        _ = U * pauli d (r * n) (-(r * n : ℤ)) := by
+            rw [Matrix.mul_assoc, conjTranspose_encodedPhaseMat_mul_self, Matrix.mul_one]
+    have hXZm : pauli d (r * n) (-(r * n : ℤ)) *ᵥ ψ = ψ := by
+      have hZinv : pauli d 0 (-(r * n : ℤ)) *ᵥ ψ = ψ := by
+        have hmul : pauli d 0 (-(r * n : ℤ)) * pauli d 0 (r * n) = 1 := by
+          rw [pauli_mul, Int.cast_zero, mul_zero, AddChar.map_zero_eq_one, one_smul, add_zero,
+            neg_add_cancel]
+          exact ext_of_mulVec_single fun s => ext_unit fun t => by
+            rw [pauli_mulVec_apply, Matrix.one_mulVec]; simp
+        calc pauli d 0 (-(r * n : ℤ)) *ᵥ ψ
+            = (pauli d 0 (-(r * n : ℤ)) * pauli d 0 (r * n)) *ᵥ ψ := by
+              rw [← mulVec_mulVec, hZ]
+          _ = ψ := by rw [hmul, Matrix.one_mulVec]
+      have hmul : pauli d (r * n) 0 * pauli d 0 (-(r * n : ℤ)) =
+          pauli d (r * n) (-(r * n : ℤ)) := by
+        rw [pauli_mul, Int.cast_zero, zero_mul, AddChar.map_zero_eq_one, one_smul, add_zero,
+          zero_add]
+      rw [← hmul, ← mulVec_mulVec, hZinv, hX]
+    exact mem_code.2 ⟨by rw [mulVec_mulVec, hcommX, ← mulVec_mulVec, hXZm],
+      by rw [mulVec_mulVec, hcommZ, ← mulVec_mulVec, hZ]⟩
+  · refine ⟨quadPhase d (r * (r + d)) * QuditPauli.phaseChar d (m * r), ?_, ?_⟩
+    · refine mul_ne_zero (Complex.exp_ne_zero _) ?_
+      intro h0
+      have h1 : QuditPauli.phaseChar d (((m : ZMod d) * (r : ZMod d)) +
+          -((m : ZMod d) * (r : ZMod d))) = 1 := by
+        rw [add_neg_cancel, AddChar.map_zero_eq_one]
+      rw [AddChar.map_add_eq_mul, h0, zero_mul] at h1
+      exact zero_ne_one h1
+    · simpa [zero_add] using hconj r 0
+  · simpa [quadPhase] using hconj 0 r
+
+end EqualShiftClifford
+
 end Clifford
 
 end ShiftResistant

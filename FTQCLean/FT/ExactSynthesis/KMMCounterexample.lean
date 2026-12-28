@@ -14,7 +14,7 @@ over `ℤ[1/√2, i]` with an entry `z` having `sde(|z|²) ≥ 4`:
 1. `h(U) = sde(|z|²) - 1`;
 2. `t(U) = h(U) - 1 + (l % 2) + (j % 2)`, where `l, j` satisfy `h(H T^l U T^j H) = h(U) + 2`.
 
-This module formalizes two results in exact `ℤ[ω]` arithmetic:
+This module formalizes three results in exact `ℤ[ω]` arithmetic:
 
 1. **Universal `H`-count lower bound (lower bound of Part 1, with no computer search):**
    for every word `w` in `𝒢` and every entry `(i, j)`,
@@ -27,7 +27,18 @@ This module formalizes two results in exact `ℤ[ω]` arithmetic:
    The proof tracks a parity invariant on columns in `(1/√2^k) ℤ[ω]²` and uses the `ZMod 2`
    identity `B(u) = (a + c)(b + d)` on `|u|² = A(u) + B(u) √2`.
 
-2. **Formal refutation of Part 2 (`U = H T H T H`):**
+2. **Complete exact `H`-count theorem (KMM Appendix B Part 1, strengthened to `sde ≥ 2`, with no
+   computer search):**
+   for every unitary `U ∈ U(2)` with entries in `dOmega = ℤ[1/√2, i]` and every entry `(i, j)`:
+   * all four entries share the same `normSde` (`CliffordTExact.KMM.normSde_entry_eq`);
+   * `normSde (U i j) ≠ 1` (`CliffordTExact.KMM.normSde_ne_one_of_unitary`);
+   * if `2 ≤ normSde (U i j)`, then `minHCount U = normSde (U i j) - 1`
+     (`CliffordTExact.KMM.minHCount_eq_normSde_sub_one`);
+   * uniformly for every unitary over `dOmega`,
+     `minHCount U = if normSde (U i j) = 0 then 0 else normSde (U i j) - 1`
+     (`CliffordTExact.KMM.minHCount_eq_of_unitary`).
+
+3. **Formal refutation of Part 2 (`U = H T H T H`):**
    for `uMat = H T H T H` (`CliffordTExact.KMM.uMat`):
    * `normSde (uMat 0 0) = 4` (`CliffordTExact.KMM.normSde_uMat_zero_zero`), so `sde(|z|²) ≥ 4`;
    * `minHCount uMat = 3` (`CliffordTExact.KMM.minHCount_uMat`) and `minTCount uMat = 2`
@@ -1540,6 +1551,478 @@ theorem minTCount_uMat : minTCount uMat = 2 := by
   refine le_csInf ⟨tCount uWord, uWord, PhaseEq.refl uMat, rfl⟩ fun k ⟨w, hw, hwk⟩ => ?_
   rw [← hwk]
   exact two_le_tCount_of_four_le_normSde hw 0 0 (by rw [normSde_uMat_zero_zero])
+
+/-! ### KMM Appendix B Part 1: exact minimum `H`-count `h(U) = sde(|z|²) - 1` -/
+
+/-- Inverse of a single gate in `𝒢 = {H, T, T†, P, P†, X, Y, Z}` (preserves `H`-count). -/
+def KMMGate.inv : KMMGate → KMMGate
+  | .H => .H
+  | .T => .Tdag
+  | .Tdag => .T
+  | .P => .Pdag
+  | .Pdag => .P
+  | .X => .X
+  | .Y => .Y
+  | .Z => .Z
+
+theorem KMMGate.mat_inv_mul (g : KMMGate) : g.inv.mat * g.mat = 1 := by
+  have hz8 : zeta ^ 7 * zeta = 1 := by rw [← pow_succ, zeta_pow_eight]
+  have hz8' : zeta * zeta ^ 7 = 1 := by rw [mul_comm, hz8]
+  ext i j
+  fin_cases i <;> fin_cases j <;> cases g <;>
+    simp [KMMGate.inv, KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two,
+      inv_sqrt2_mul_inv_sqrt2, hz8, hz8'] <;>
+    norm_num
+
+/-- Gate-by-gate inverse of a word in `𝒢`. -/
+def kmmInvWord (w : List KMMGate) : List KMMGate :=
+  w.reverse.map KMMGate.inv
+
+theorem kmmWordMat_inv_mul (w : List KMMGate) :
+    kmmWordMat (kmmInvWord w) * kmmWordMat w = 1 := by
+  induction w with
+  | nil => simp [kmmInvWord]
+  | cons g w ih =>
+    have h : kmmInvWord (g :: w) = kmmInvWord w ++ [g.inv] := by simp [kmmInvWord]
+    have h1 : kmmWordMat [g.inv] = g.inv.mat := by simp [kmmWordMat]
+    rw [h, kmmWordMat_append, h1, kmmWordMat_cons, Matrix.mul_assoc,
+      ← Matrix.mul_assoc g.inv.mat, KMMGate.mat_inv_mul, Matrix.one_mul, ih]
+
+theorem hCount_kmmInvWord (w : List KMMGate) : hCount (kmmInvWord w) = hCount w := by
+  induction w with
+  | nil => simp [kmmInvWord, hCount]
+  | cons g w ih =>
+    have h : kmmInvWord (g :: w) = kmmInvWord w ++ [g.inv] := by simp [kmmInvWord]
+    rw [h, hCount_append, ih]
+    cases g <;> simp [KMMGate.inv, hCount]
+
+theorem kmmStep_apply (j : ℕ) (U : Matrix (Fin 2) (Fin 2) ℂ) :
+    (kmmWordMat (.H :: tPowWord j) * U) 0 0 = sqrt2⁻¹ * (U 0 0 + zeta ^ j * U 1 0) ∧
+      (kmmWordMat (.H :: tPowWord j) * U) 1 0 = sqrt2⁻¹ * (U 0 0 - zeta ^ j * U 1 0) := by
+  rw [kmmWordMat_cons, kmmWordMat_tPowWord, show KMMGate.T.mat = diagPhase zeta from rfl,
+    diagPhase_pow]
+  constructor <;>
+    simp [KMMGate.mat, diagPhase, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+
+/-- If `|u|² + |v|² = 2` in `ℤ[ω]`, then either both `u` and `v` are divisible by `√2`, or both
+are eighth roots of unity `ω^a, ω^b`. -/
+theorem normSq_add_normSq_eq_two {u v : ZOmega} (h : normSq u + normSq v = 2) :
+    (IsS2Dvd u ∧ IsS2Dvd v) ∨ ((∃ a < 8, u = omega8 ^ a) ∧ (∃ b < 8, v = omega8 ^ b)) := by
+  have h1 := h
+  rw [normSq_eq, normSq_eq] at h1
+  have ha := congrArg ZOmega.a h1
+  simp only [add_a] at ha
+  have h2a : (2 : ZOmega).a = 2 := rfl
+  rw [h2a] at ha
+  have hu : 0 ≤ u.a ^ 2 + u.b ^ 2 + u.c ^ 2 + u.d ^ 2 := by positivity
+  have hv : 0 ≤ v.a ^ 2 + v.b ^ 2 + v.c ^ 2 + v.d ^ 2 := by positivity
+  rcases (by omega : u.a ^ 2 + u.b ^ 2 + u.c ^ 2 + u.d ^ 2 = 0 ∨
+      v.a ^ 2 + v.b ^ 2 + v.c ^ 2 + v.d ^ 2 = 0 ∨
+      (u.a ^ 2 + u.b ^ 2 + u.c ^ 2 + u.d ^ 2 = 1 ∧
+        v.a ^ 2 + v.b ^ 2 + v.c ^ 2 + v.d ^ 2 = 1)) with h0 | h0 | ⟨h1u, h1v⟩
+  · left
+    have hu0 : u = 0 := eq_zero_of_sumsq h0
+    subst hu0
+    rw [normSq_zero, zero_add] at h
+    exact ⟨by simp [IsS2Dvd], isS2Dvd_of_normSq (k := 0) (by simpa using h)⟩
+  · left
+    have hv0 : v = 0 := eq_zero_of_sumsq h0
+    subst hv0
+    rw [normSq_zero, add_zero] at h
+    exact ⟨isS2Dvd_of_normSq (k := 0) (by simpa using h), by simp [IsS2Dvd]⟩
+  · right
+    exact ⟨eq_omega8_pow_of_sumsq h1u, eq_omega8_pow_of_sumsq h1v⟩
+
+private theorem parity_omega8_pow {a : ℕ} (ha : a < 8) : parity (omega8 ^ a) = 1 := by
+  interval_cases a <;> decide
+
+private theorem kmm_column_base {u v : ZOmega} (h : normSq u + normSq v = 1)
+    (U : Matrix (Fin 2) (Fin 2) ℂ) (h0 : U 0 0 = toC u / sqrt2 ^ 0)
+    (h1 : U 1 0 = toC v / sqrt2 ^ 0) :
+    ∃ (L : List KMMGate) (a : ℕ), (kmmWordMat L * U) 0 0 = zeta ^ a ∧
+      (kmmWordMat L * U) 1 0 = 0 ∧ hCount L = 0 := by
+  rw [pow_zero, div_one] at h0 h1
+  rcases normSq_add_normSq_eq_one h with ⟨rfl, j, -, rfl⟩ | ⟨rfl, j, -, rfl⟩
+  · refine ⟨[.X], j, ?_, ?_, by decide⟩
+    · simp [kmmWordMat, KMMGate.mat, Matrix.mul_apply, Fin.sum_univ_two, h1, toC_omega8_pow]
+    · simp [kmmWordMat, KMMGate.mat, Matrix.mul_apply, Fin.sum_univ_two, h0]
+  · refine ⟨[], j, ?_, ?_, rfl⟩
+    · rw [kmmWordMat_nil, Matrix.one_mul, h0, toC_omega8_pow]
+    · rw [kmmWordMat_nil, Matrix.one_mul, h1, toC_zero]
+
+/-- **Sharp `H`-count column reduction** in KMM's gate library `𝒢`: every unit column
+`(u, v) / √2^k` with potential `2k + [u odd] ≤ n` is reduced to `(ω^a, 0)` by a word `L` in `𝒢`
+using at most `n - 2` Hadamard gates. -/
+theorem kmm_column_reduce (n : ℕ) : ∀ (k : ℕ) (u v : ZOmega), 2 * k + (parity u).val ≤ n →
+    normSq u + normSq v = 2 ^ k → ∀ U : Matrix (Fin 2) (Fin 2) ℂ,
+    U 0 0 = toC u / sqrt2 ^ k → U 1 0 = toC v / sqrt2 ^ k →
+    ∃ (L : List KMMGate) (a : ℕ), (kmmWordMat L * U) 0 0 = zeta ^ a ∧
+      (kmmWordMat L * U) 1 0 = 0 ∧ hCount L ≤ n - 2 := by
+  induction n with
+  | zero =>
+    intro k u v hP h U h0 h1
+    obtain rfl : k = 0 := by omega
+    obtain ⟨L, a, ha, hb, hH⟩ := kmm_column_base h U h0 h1
+    exact ⟨L, a, ha, hb, by omega⟩
+  | succ n ih =>
+    intro k u v hP h U h0 h1
+    rcases k with _ | k
+    · obtain ⟨L, a, ha, hb, hH⟩ := kmm_column_base h U h0 h1
+      exact ⟨L, a, ha, hb, by omega⟩
+    have hs := sqrt2_ne_zero
+    have hsk := sqrt2_pow_ne_zero k
+    by_cases hdiv : IsS2Dvd u ∧ IsS2Dvd v
+    · obtain ⟨y, rfl⟩ := exists_eq_s2_mul hdiv.1
+      obtain ⟨y', rfl⟩ := exists_eq_s2_mul hdiv.2
+      rw [normSq_s2_mul, normSq_s2_mul, ← mul_add, pow_succ'] at h
+      have hy := ZMod.val_lt (parity y)
+      obtain ⟨L, a, ha, hb, hH⟩ := ih k y y' (by omega) (two_mul_cancel h) U
+        (by rw [h0, toC_mul, toC_s2, pow_succ']; field_simp)
+        (by rw [h1, toC_mul, toC_s2, pow_succ']; field_simp)
+      exact ⟨L, a, ha, hb, by omega⟩
+    -- Handle `k = 0` (i.e. denominator `√2^1`) directly in 1 Hadamard gate
+    rcases k with _ | k
+    · rw [pow_one] at h h0 h1
+      rcases normSq_add_normSq_eq_two h with hbad | ⟨⟨a, ha8, rfl⟩, ⟨b, hb8, rfl⟩⟩
+      · exact absurd hbad hdiv
+      · have hpu : parity (omega8 ^ a) = 1 := parity_omega8_pow ha8
+        have hn3 : 3 ≤ n + 1 := by
+          rw [hpu, show (1 : ZMod 2).val = 1 from rfl] at hP; omega
+        refine ⟨.H :: tPowWord (8 + a - b), a, ?_, ?_, ?_⟩
+        · obtain ⟨hst0, _⟩ := kmmStep_apply (8 + a - b) U
+          rw [hst0, h0, h1, toC_omega8_pow, toC_omega8_pow]
+          have hzb : zeta ^ (8 + a - b) * zeta ^ b = zeta ^ a := by
+            rw [← pow_add, show 8 + a - b + b = 8 + a by omega, pow_add, zeta_pow_eight, one_mul]
+          calc sqrt2⁻¹ * (zeta ^ a / sqrt2 + zeta ^ (8 + a - b) * (zeta ^ b / sqrt2))
+              = sqrt2⁻¹ * (sqrt2⁻¹ * (zeta ^ a + zeta ^ (8 + a - b) * zeta ^ b)) := by ring
+            _ = (sqrt2⁻¹ * sqrt2⁻¹) * (2 * zeta ^ a) := by rw [hzb]; ring
+            _ = zeta ^ a := by rw [inv_sqrt2_mul_inv_sqrt2]; ring
+        · obtain ⟨_, hst1⟩ := kmmStep_apply (8 + a - b) U
+          rw [hst1, h0, h1, toC_omega8_pow, toC_omega8_pow]
+          have hzb : zeta ^ (8 + a - b) * zeta ^ b = zeta ^ a := by
+            rw [← pow_add, show 8 + a - b + b = 8 + a by omega, pow_add, zeta_pow_eight, one_mul]
+          calc sqrt2⁻¹ * (zeta ^ a / sqrt2 - zeta ^ (8 + a - b) * (zeta ^ b / sqrt2))
+              = sqrt2⁻¹ * (sqrt2⁻¹ * (zeta ^ a - zeta ^ (8 + a - b) * zeta ^ b)) := by ring
+            _ = 0 := by rw [hzb, sub_self, mul_zero, mul_zero]
+        · rw [show (KMMGate.H :: tPowWord (8 + a - b)) = [.H] ++ tPowWord (8 + a - b) from rfl,
+            hCount_append, hCount_tPowWord]
+          simp [hCount]; omega
+    -- Now original exponent is `k + 2`, so `2 * (k + 2) ≤ n + 1`, hence `3 ≤ n`
+    have hn3 : 3 ≤ n := by omega
+    have hpar := omega8_pow_mul_conj
+    rcases zmod_two_cases (parity u) with hpu | hpu
+    · obtain ⟨j, hj, y, y', hy, hy'⟩ := exists_step_even h hdiv hpu
+      have hn := normSq_add_normSq_sub (hpar j) u v
+      rw [hy, hy', mul_assoc, mul_assoc, normSq_s2_mul, normSq_s2_mul, normSq_s2_mul,
+        normSq_s2_mul, h, pow_succ', ← mul_add, ← mul_add] at hn
+      have hval := ZMod.val_lt (parity y)
+      have hcy := congrArg toC hy
+      have hcy' := congrArg toC hy'
+      simp only [toC_add, toC_sub, toC_mul, toC_omega8_pow, toC_s2] at hcy hcy'
+      obtain ⟨hst0, hst1⟩ := kmmStep_apply j U
+      have hsk1 := sqrt2_pow_ne_zero (k + 1)
+      obtain ⟨L, a, ha, hb, hH⟩ := ih (k + 1) y y'
+        (by rw [hpu, ZMod.val_zero] at hP; omega)
+        (two_mul_cancel (two_mul_cancel hn)) (kmmWordMat (.H :: tPowWord j) * U)
+        (by rw [hst0, h0, h1, add_div_comm, hcy, pow_succ]; field_simp)
+        (by rw [hst1, h0, h1, sub_div_comm, hcy', pow_succ]; field_simp)
+      refine ⟨L ++ .H :: tPowWord j, a, ?_, ?_, ?_⟩
+      · rw [kmmWordMat_append, Matrix.mul_assoc]; exact ha
+      · rw [kmmWordMat_append, Matrix.mul_assoc]; exact hb
+      · rw [hCount_append, show KMMGate.H :: tPowWord j = [.H] ++ tPowWord j from rfl,
+          hCount_append, hCount_tPowWord]
+        simp [hCount] at hH ⊢; omega
+    · obtain ⟨j, hj, w, w', hw, hw', hpw⟩ := exists_step_odd h hdiv hpu
+      have hn := normSq_add_normSq_sub (hpar j) u v
+      rw [hw, hw', normSq_s2_mul, normSq_s2_mul, h, ← mul_add] at hn
+      have hcw := congrArg toC hw
+      have hcw' := congrArg toC hw'
+      simp only [toC_add, toC_sub, toC_mul, toC_omega8_pow, toC_s2] at hcw hcw'
+      obtain ⟨hst0, hst1⟩ := kmmStep_apply j U
+      have hsk2 := sqrt2_pow_ne_zero (k + 2)
+      obtain ⟨L, a, ha, hb, hH⟩ := ih (k + 2) w w'
+        (by rw [hpu, show (1 : ZMod 2).val = 1 from rfl] at hP; rw [hpw, ZMod.val_zero]; omega)
+        (two_mul_cancel hn) (kmmWordMat (.H :: tPowWord j) * U)
+        (by rw [hst0, h0, h1, add_div_comm, hcw]; field_simp)
+        (by rw [hst1, h0, h1, sub_div_comm, hcw']; field_simp)
+      refine ⟨L ++ .H :: tPowWord j, a, ?_, ?_, ?_⟩
+      · rw [kmmWordMat_append, Matrix.mul_assoc]; exact ha
+      · rw [kmmWordMat_append, Matrix.mul_assoc]; exact hb
+      · rw [hCount_append, show KMMGate.H :: tPowWord j = [.H] ++ tPowWord j from rfl,
+          hCount_append, hCount_tPowWord]
+        simp [hCount] at hH ⊢; omega
+
+/-- `√2 ∣ u` in `ℤ[ω]` if and only if both `ℤ[√2]` components of `|u|²` are even. -/
+theorem isS2Dvd_iff_normSq_even (u : ZOmega) :
+    IsS2Dvd u ↔ (normSq u).a % 2 = 0 ∧ (normSq u).b % 2 = 0 := by
+  have hmod2 : ∀ x y z w : ZMod 2,
+      (x = z ∧ y = w) ↔
+        (x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 = 0 ∧ x * y + y * z + z * w - w * x = 0) := by
+    decide
+  have hiff := hmod2 u.a u.b u.c u.d
+  have h0 : ∀ n : ℤ, ((n : ZMod 2) = 0) ↔ n % 2 = 0 := fun n => by
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd, show ((2 : ℕ) : ℤ) = 2 from rfl,
+      Int.dvd_iff_emod_eq_zero]
+  rw [normSq_eq]
+  simp only [IsS2Dvd, ← h0]
+  push_cast
+  exact hiff
+
+private theorem sqrt2_pow_eq_real_pair (s : ℕ) :
+    ∃ a b : ℤ, sqrt2 ^ s = toC ⟨a, b, 0, -b⟩ := by
+  induction s with
+  | zero => exact ⟨1, 0, by simp [toC]⟩
+  | succ s ih =>
+    obtain ⟨a, b, hab⟩ := ih
+    refine ⟨2 * b, a, ?_⟩
+    rw [pow_succ, hab, ← s2_mul_real_pair, toC_mul, toC_s2, mul_comm]
+
+theorem hasNormSde_iff_of_norm_add_eq_one {z w : ℂ}
+    (h : z * (starRingEnd ℂ) z + w * (starRingEnd ℂ) w = 1) (s : ℕ) :
+    HasNormSde z s ↔ HasNormSde w s := by
+  obtain ⟨p, q, hpq⟩ := sqrt2_pow_eq_real_pair s
+  have hdir : ∀ {x y : ℂ}, x * (starRingEnd ℂ) x + y * (starRingEnd ℂ) y = 1 →
+      HasNormSde x s → HasNormSde y s := by
+    rintro x y hxy ⟨a, b, hab⟩
+    refine ⟨p - a, q - b, ?_⟩
+    have hy : y * (starRingEnd ℂ) y = 1 - x * (starRingEnd ℂ) x := eq_sub_of_add_eq' hxy
+    rw [hy, sub_mul, one_mul, hab, hpq, ← toC_sub]
+    congr 1
+    ext <;> simp
+    ring
+  exact ⟨hdir h, hdir (by rw [add_comm]; exact h)⟩
+
+theorem normSde_eq_of_norm_add_eq_one {z w : ℂ}
+    (h : z * (starRingEnd ℂ) z + w * (starRingEnd ℂ) w = 1) :
+    normSde z = normSde w := by
+  simp only [normSde]
+  congr 1
+  ext s
+  exact hasNormSde_iff_of_norm_add_eq_one h s
+
+/-- All four entries of a `2 × 2` unitary matrix have the same `normSde`. -/
+theorem normSde_entry_eq {U : Matrix (Fin 2) (Fin 2) ℂ} (hU : U ∈ unitaryGroup (Fin 2) ℂ)
+    (i j : Fin 2) : normSde (U i j) = normSde (U 0 0) := by
+  have hL := mem_unitaryGroup_iff'.1 hU
+  have hR := mem_unitaryGroup_iff.1 hU
+  have hc0 : U 0 0 * (starRingEnd ℂ) (U 0 0) + U 1 0 * (starRingEnd ℂ) (U 1 0) = 1 := by
+    have h := congrFun (congrFun hL 0) 0
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
+      Complex.star_def] at h
+    linear_combination h
+  have hr0 : U 0 0 * (starRingEnd ℂ) (U 0 0) + U 0 1 * (starRingEnd ℂ) (U 0 1) = 1 := by
+    have h := congrFun (congrFun hR 0) 0
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
+      Complex.star_def] at h
+    exact h
+  have hc1 : U 0 1 * (starRingEnd ℂ) (U 0 1) + U 1 1 * (starRingEnd ℂ) (U 1 1) = 1 := by
+    have h := congrFun (congrFun hL 1) 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
+      Complex.star_def] at h
+    linear_combination h
+  fin_cases i <;> fin_cases j
+  · rfl
+  · exact (normSde_eq_of_norm_add_eq_one hr0).symm
+  · exact (normSde_eq_of_norm_add_eq_one hc0).symm
+  · exact (normSde_eq_of_norm_add_eq_one hc1).symm.trans (normSde_eq_of_norm_add_eq_one hr0).symm
+
+/-- Realize `U` from a column-reducing word `L` with the same `H`-count as `L`. -/
+private theorem exists_realizes_of_column_reduce {U : Matrix (Fin 2) (Fin 2) ℂ}
+    (hU : U ∈ unitaryGroup (Fin 2) ℂ) (hd : ∀ i j, U i j ∈ dOmega)
+    {L : List KMMGate} {a : ℕ}
+    (h0 : (kmmWordMat L * U) 0 0 = zeta ^ a) (h1 : (kmmWordMat L * U) 1 0 = 0) :
+    ∃ w : List KMMGate, Realizes w U ∧ hCount w = hCount L := by
+  set M := kmmWordMat L * U with hMdef
+  have hMunit : M ∈ unitaryGroup (Fin 2) ℂ := mul_mem (kmmWordMat_mem_unitaryGroup L) hU
+  have hMd : ∀ i j, M i j ∈ dOmega := fun i j => by
+    rw [hMdef, Matrix.mul_apply, Fin.sum_univ_two]
+    exact add_mem (mul_mem (kmmWordMat_mem_dOmega L i 0) (hd 0 j))
+      (mul_mem (kmmWordMat_mem_dOmega L i 1) (hd 1 j))
+  have h01 : M 0 1 = 0 := by
+    have h := congrFun (congrFun (mem_unitaryGroup_iff'.1 hMunit) 0) 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply,
+      show (1 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = 0 by simp, h0, h1, star_zero, zero_mul,
+      add_zero] at h
+    have hne : star (zeta ^ a) ≠ 0 := star_ne_zero.2 (pow_ne_zero a zeta_ne_zero)
+    exact (mul_eq_zero.1 h).resolve_left hne
+  have h11norm : star (M 1 1) * M 1 1 = 1 := by
+    have h := congrFun (congrFun (mem_unitaryGroup_iff'.1 hMunit) 1) 1
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
+      h01, star_zero, zero_mul, zero_add] at h
+    exact h
+  obtain ⟨m, z, hz⟩ := hMd 1 1
+  have hnz : normSq z = 2 ^ m := normSq_eq_of_star (hz ▸ h11norm)
+  obtain ⟨b, hb8, hzb⟩ := toC_eq_of_normSq_eq_two_pow hnz
+  have h11 : M 1 1 = zeta ^ b := by
+    rw [hz, hzb, mul_div_cancel_left₀ _ (sqrt2_pow_ne_zero m)]
+  let a8 := a % 8
+  have ha_eq : zeta ^ a = zeta ^ a8 := by
+    conv_lhs => rw [← Nat.div_add_mod a 8, pow_add, pow_mul, zeta_pow_eight, one_pow, one_mul]
+  let d := 8 + b - a8
+  have hM_eq : M = zeta ^ a8 • kmmWordMat (tPowWord d) := by
+    rw [kmmWordMat_tPowWord, KMMGate.mat, diagPhase_pow]
+    have hza : zeta ^ a8 * zeta ^ d = zeta ^ b := by
+      rw [← pow_add, show a8 + d = 8 + b by omega, pow_add, zeta_pow_eight, one_mul]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [diagPhase, h0, h1, h01, h11, ha_eq, hza]
+  refine ⟨kmmInvWord L ++ tPowWord d, ?_, ?_⟩
+  · have hUeq : U = zeta ^ a8 • kmmWordMat (kmmInvWord L ++ tPowWord d) := by
+      calc U = (kmmWordMat (kmmInvWord L) * kmmWordMat L) * U := by
+            rw [kmmWordMat_inv_mul, Matrix.one_mul]
+        _ = kmmWordMat (kmmInvWord L) * M := by rw [Matrix.mul_assoc]
+        _ = zeta ^ a8 • kmmWordMat (kmmInvWord L ++ tPowWord d) := by
+            rw [hM_eq, Matrix.mul_smul, kmmWordMat_append]
+    have hnorm : ‖zeta ^ a8‖ = 1 := by
+      rw [norm_pow, show ‖zeta‖ = 1 by
+        have h := zeta_mul_star_zeta
+        rw [Complex.mul_conj, Complex.normSq_eq_norm_sq] at h
+        have hR : ‖zeta‖ ^ 2 = 1 := by exact_mod_cast h
+        nlinarith [norm_nonneg zeta], one_pow]
+    exact (PhaseEq.symm ⟨zeta ^ a8, hnorm, hUeq⟩)
+  · rw [hCount_append, hCount_kmmInvWord, hCount_tPowWord, add_zero]
+
+/-- **Kliuchnikov–Maslov–Mosca, Appendix B, Part 1 (complete, zero computer search):**
+for every `2 × 2` unitary `U` over `ℤ[1/√2, i]`, `normSde (U i j) ≠ 1`, and its exact minimum
+`H`-count over `𝒢 = {H, T, T†, P, P†, X, Y, Z}` is `0` when `normSde (U i j) = 0` and
+`normSde (U i j) - 1` whenever `2 ≤ normSde (U i j)`. -/
+theorem minHCount_eq_of_unitary {U : Matrix (Fin 2) (Fin 2) ℂ}
+    (hU : U ∈ unitaryGroup (Fin 2) ℂ) (hd : ∀ i j, U i j ∈ dOmega) (i j : Fin 2) :
+    normSde (U i j) ≠ 1 ∧
+      minHCount U = if normSde (U i j) = 0 then 0 else normSde (U i j) - 1 := by
+  rw [normSde_entry_eq hU i j]
+  have hexk : ∃ k : ℕ, ∃ u v : ZOmega, U 0 0 = toC u / sqrt2 ^ k ∧ U 1 0 = toC v / sqrt2 ^ k := by
+    obtain ⟨k, M, hM⟩ := hasDenom_iff_forall_mem.2 hd
+    exact ⟨k, M 0 0, M 1 0, hM 0 0, hM 1 0⟩
+  classical
+  set k := Nat.find hexk with hkdef
+  have hk_spec : ∃ u v : ZOmega, U 0 0 = toC u / sqrt2 ^ k ∧ U 1 0 = toC v / sqrt2 ^ k :=
+    Nat.find_spec hexk
+  obtain ⟨u, v, hu, hv⟩ := hk_spec
+  have hcol : normSq u + normSq v = 2 ^ k := by
+    have h := congrFun (congrFun (mem_unitaryGroup_iff'.1 hU) 0) 0
+    simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, Matrix.one_apply_eq,
+      hu, hv] at h
+    exact normSq_add_eq_of_star h
+  rcases hk : k with _ | k'
+  · -- `k = 0`: `U 0 0` is `0` or `ω^a`, so `normSde = 0` and `minHCount = 0`
+    rw [hk] at hu hv hcol
+    have hs0 : normSde (U 0 0) = 0 := by
+      have hhas : HasNormSde (U 0 0) 0 := by
+        refine ⟨(normSq u).a, (normSq u).b, ?_⟩
+        rw [hu, pow_zero, div_one, mul_one, ← toC_normSq]
+        congr 1; rw [normSq_eq]
+      exact Nat.eq_zero_of_le_zero (normSde_le_of_hasNormSde hhas)
+    obtain ⟨L, a, ha, hb, hH⟩ :=
+      kmm_column_reduce (2 * 0 + (parity u).val) 0 u v le_rfl hcol U hu hv
+    obtain ⟨w, hw, hHw⟩ := exists_realizes_of_column_reduce hU hd ha hb
+    have hpar := ZMod.val_lt (parity u)
+    have hmin0 : minHCount U = 0 := by
+      have hle := minHCount_le_of_realizes hw
+      omega
+    exact ⟨by omega, by simp [hs0, hmin0]⟩
+  · -- `k = k' + 1 ≥ 1`: minimality of `k` forces `¬(IsS2Dvd u ∧ IsS2Dvd v)`
+    rw [hk] at hu hv hcol
+    have hnotdiv : ¬(IsS2Dvd u ∧ IsS2Dvd v) := by
+      rintro ⟨hdu, hdv⟩
+      obtain ⟨y, rfl⟩ := exists_eq_s2_mul hdu
+      obtain ⟨y', rfl⟩ := exists_eq_s2_mul hdv
+      have hs := sqrt2_ne_zero
+      have hsk := sqrt2_pow_ne_zero k'
+      have hlt : k' < Nat.find hexk := by rw [← hkdef, hk]; omega
+      exact Nat.find_min hexk hlt ⟨y, y',
+        by rw [hu, toC_mul, toC_s2, pow_succ']; field_simp,
+        by rw [hv, toC_mul, toC_s2, pow_succ']; field_simp⟩
+    have hnotu : ¬ IsS2Dvd u := by
+      intro hdu
+      apply hnotdiv
+      refine ⟨hdu, (isS2Dvd_iff_normSq_even v).2 ?_⟩
+      obtain ⟨hua, hub⟩ := (isS2Dvd_iff_normSq_even u).1 hdu
+      have h2pow : (2 ^ (k' + 1) : ZOmega).a % 2 = 0 ∧ (2 ^ (k' + 1) : ZOmega).b % 2 = 0 := by
+        rw [pow_succ, mul_two]
+        simp only [add_a, add_b]
+        omega
+      have ha_sum := congrArg ZOmega.a hcol
+      have hb_sum := congrArg ZOmega.b hcol
+      simp only [add_a, add_b] at ha_sum hb_sum
+      omega
+    have hnorm_eq : U 0 0 * (starRingEnd ℂ) (U 0 0) * sqrt2 ^ (2 * (k' + 1)) = toC (normSq u) := by
+      rw [hu, map_div₀, map_pow, star_sqrt2, div_mul_div_comm, ← toC_normSq, ← pow_add,
+        show (k' + 1) + (k' + 1) = 2 * (k' + 1) by omega]
+      exact div_mul_cancel₀ _ (sqrt2_pow_ne_zero (2 * (k' + 1)))
+    have hpar_mod : ((normSq u).a : ZMod 2) = parity u := by
+      rw [normSq_eq, parity]
+      have hsq : ∀ x : ZMod 2, x ^ 2 = x := by decide
+      push_cast; simp only [hsq]
+    have hrel : normSde (U 0 0) ≥ 2 ∧ 2 * (k' + 1) + (parity u).val = normSde (U 0 0) + 1 := by
+      rcases zmod_two_cases (parity u) with hpu | hpu
+      · have hua : (normSq u).a % 2 = 0 := by
+          have h2 : (2 : ℤ) ∣ (normSq u).a := by
+            have := (ZMod.intCast_zmod_eq_zero_iff_dvd (normSq u).a 2).1 (by rw [hpar_mod, hpu])
+            simpa using this
+          exact Int.dvd_iff_emod_eq_zero.1 h2
+        have hub : (normSq u).b % 2 = 1 := by
+          have := mt (isS2Dvd_iff_normSq_even u).2 hnotu
+          omega
+        have hk2 : 1 ≤ k' := by
+          by_contra h0'
+          obtain rfl : k' = 0 := by omega
+          rw [pow_one] at hcol
+          rcases normSq_add_normSq_eq_two hcol with hbad | ⟨⟨a, ha8, rfl⟩, -⟩
+          · exact hnotdiv hbad
+          · have := parity_omega8_pow ha8; rw [hpu] at this; exact absurd this (by decide)
+        have hmul : U 0 0 * (starRingEnd ℂ) (U 0 0) * sqrt2 ^ (2 * k' + 1) =
+            toC ⟨(normSq u).b, (normSq u).a / 2, 0, -((normSq u).a / 2)⟩ := by
+          have hs := sqrt2_ne_zero
+          have hpair : s2 * (⟨(normSq u).b, (normSq u).a / 2, 0, -((normSq u).a / 2)⟩ : ZOmega) =
+              normSq u := by
+            rw [s2_mul_real_pair]
+            have h2a : 2 * ((normSq u).a / 2) = (normSq u).a := by omega
+            have hc0 : (normSq u).c = 0 := by rw [normSq_eq]
+            have hd0 : (normSq u).d = -(normSq u).b := by rw [normSq_eq]
+            ext
+            · exact h2a
+            · rfl
+            · exact hc0.symm
+            · exact hd0.symm
+          have hmul_s : (U 0 0 * (starRingEnd ℂ) (U 0 0) * sqrt2 ^ (2 * k' + 1)) * sqrt2 =
+              toC ⟨(normSq u).b, (normSq u).a / 2, 0, -((normSq u).a / 2)⟩ * sqrt2 := by
+            rw [mul_assoc, ← pow_succ, show 2 * k' + 1 + 1 = 2 * (k' + 1) by omega, hnorm_eq,
+              ← toC_s2, ← toC_mul, mul_comm _ s2, hpair]
+          exact mul_right_cancel₀ hs hmul_s
+        have hsde : normSde (U 0 0) = 2 * k' + 1 := normSde_eq_of_odd_a hmul hub
+        rw [hpu, ZMod.val_zero, hsde]
+        omega
+      · have hua : (normSq u).a % 2 = 1 := by
+          have hne : ((normSq u).a : ZMod 2) ≠ 0 := by rw [hpar_mod, hpu]; decide
+          have := mt (ZMod.intCast_zmod_eq_zero_iff_dvd (normSq u).a 2).2 hne
+          rw [Int.dvd_iff_emod_eq_zero] at this
+          omega
+        have hmul : U 0 0 * (starRingEnd ℂ) (U 0 0) * sqrt2 ^ ((2 * k' + 1) + 1) =
+            toC ⟨(normSq u).a, (normSq u).b, 0, -(normSq u).b⟩ := by
+          rw [show (2 * k' + 1) + 1 = 2 * (k' + 1) by omega, hnorm_eq]
+          congr 1; rw [normSq_eq]
+        have hsde : normSde (U 0 0) = 2 * (k' + 1) := by
+          have := normSde_eq_of_odd_a hmul hua; omega
+        rw [hpu, show (1 : ZMod 2).val = 1 from rfl, hsde]
+        omega
+    obtain ⟨L, a, ha, hb, hH⟩ := kmm_column_reduce (normSde (U 0 0) + 1) (k' + 1) u v
+      (by omega) hcol U hu hv
+    obtain ⟨w, hw, hHw⟩ := exists_realizes_of_column_reduce hU hd ha hb
+    have hup : minHCount U ≤ normSde (U 0 0) - 1 := by
+      have hle := minHCount_le_of_realizes hw; omega
+    have hlo : normSde (U 0 0) - 1 ≤ minHCount U :=
+      normSde_sub_one_le_minHCount ⟨w, hw⟩ 0 0 hrel.1
+    exact ⟨by omega, by rw [ite_eq_right (by omega)]; omega⟩
+
+/-- **Kliuchnikov–Maslov–Mosca, Appendix B, Part 1 (`prop:hnsde`, strengthened to `sde ≥ 2`)**:
+for every unitary `U ∈ U(2)` over `ℤ[1/√2, i]` with an entry `U i j` satisfying
+`2 ≤ normSde (U i j)`, the minimum Hadamard count over `𝒢` is exactly `normSde (U i j) - 1`. -/
+theorem minHCount_eq_normSde_sub_one {U : Matrix (Fin 2) (Fin 2) ℂ}
+    (hU : U ∈ unitaryGroup (Fin 2) ℂ) (hd : ∀ i j, U i j ∈ dOmega)
+    (i j : Fin 2) (hs : 2 ≤ normSde (U i j)) :
+    minHCount U = normSde (U i j) - 1 := by
+  have h := (minHCount_eq_of_unitary hU hd i j).2
+  rwa [ite_eq_right (by omega)] at h
 
 end KMM
 

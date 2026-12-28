@@ -360,4 +360,390 @@ theorem tCheck_mulVec_faces (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) (μ : Co
   · rw [mulVec_smul, mulVec_mulVec, toMatrix_mul_eq_sign, hXQ, smul_mulVec, ← mulVec_mulVec,
       hwc.2.2 f, smul_comm]
 
+/-! ### Full `T` double-check single faults (core + `T†` and `T` layers unified) -/
+
+section FullTCircuit
+
+open GHZDoubleCheck FTQCLean.Cert MaskFlip FTQCLean.Semantics
+
+/-- `Pauli.Y q` as `i • (X_q * Z_q)` on matrices. -/
+theorem toMatrix_Y_eq_I_smul_X_mul_Z {Q : Type*} [Fintype Q] [DecidableEq Q] (q : Q) :
+    Pauli.toMatrix (Pauli.Y q) = Complex.I • Pauli.toMatrix (Pauli.X q * Pauli.Z q) := by
+  ext t s
+  rw [Pauli.toMatrix_Y_apply, Matrix.smul_apply, toMatrix_X_mul_Z_apply]
+  split_ifs <;> simp
+
+/-- `T_D† Y_q T_D` expansion on a data qubit `q ∈ D`:
+`T_D K T_D† Y_q = ((ω + ω̄)/2) T_D (K Y_q) T_D† + i ((conj ω - ω)/2) T_D (K X_q) T_D†`. -/
+theorem tLayer_conj_mul_Y {Q : Type*} [Fintype Q] [DecidableEq Q] (D : Finset Q) {ω : ℂ}
+    (hu : conj ω * ω = 1) (K : Matrix (Q → F2) (Q → F2) ℂ) {q : Q} (hq : q ∈ D) :
+    tLayer D ω * K * (tLayer D ω)ᴴ * Pauli.toMatrix (Pauli.Y q) =
+      ((ω + conj ω) / 2) • (tLayer D ω * (K * Pauli.toMatrix (Pauli.Y q)) * (tLayer D ω)ᴴ) +
+        (Complex.I * ((conj ω - ω) / 2)) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q)) * (tLayer D ω)ᴴ) := by
+  have hX := tLayer_conj_mul_X D hu K hq
+  have hZZ : Pauli.toMatrix (Pauli.Z q) * Pauli.toMatrix (Pauli.Z q) = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Finset.sum_eq_single j]
+    · rw [Pauli.toMatrix_Z_apply, Pauli.toMatrix_Z_apply, ite_eq_left rfl, Matrix.one_apply]
+      split_ifs with hij
+      · rw [← sq, ← pow_mul, mul_comm, pow_mul]; norm_num
+      · simp
+    · intro k _ hkj
+      rw [Pauli.toMatrix_Z_apply, Pauli.toMatrix_Z_apply, ite_eq_right hkj, mul_zero]
+    · simp
+  have hXZZ : Pauli.toMatrix (Pauli.X q * Pauli.Z q) * Pauli.toMatrix (Pauli.Z q) =
+      Pauli.toMatrix (Pauli.X q) := by
+    rw [map_mul, Matrix.mul_assoc, hZZ, Matrix.mul_one]
+  calc tLayer D ω * K * (tLayer D ω)ᴴ * Pauli.toMatrix (Pauli.Y q)
+      = Complex.I • ((tLayer D ω * K * (tLayer D ω)ᴴ * Pauli.toMatrix (Pauli.X q)) *
+          Pauli.toMatrix (Pauli.Z q)) := by
+        rw [toMatrix_Y_eq_I_smul_X_mul_Z, map_mul, Matrix.mul_smul, ← Matrix.mul_assoc]
+    _ = Complex.I • ((((ω + conj ω) / 2) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q)) * (tLayer D ω)ᴴ) +
+        ((conj ω - ω) / 2) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q * Pauli.Z q)) * (tLayer D ω)ᴴ)) *
+          Pauli.toMatrix (Pauli.Z q)) := by rw [hX]
+    _ = Complex.I • (((ω + conj ω) / 2) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q * Pauli.Z q)) * (tLayer D ω)ᴴ) +
+        ((conj ω - ω) / 2) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q)) * (tLayer D ω)ᴴ)) := by
+        rw [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul,
+          (tLayer_conj_mul_of_x_zero D hu _ (Pauli.Z q) fun _ _ => rfl).1,
+          (tLayer_conj_mul_of_x_zero D hu _ (Pauli.Z q) fun _ _ => rfl).1,
+          Matrix.mul_assoc K, Matrix.mul_assoc K, ← map_mul, hXZZ]
+    _ = ((ω + conj ω) / 2) • (tLayer D ω * (K * Pauli.toMatrix (Pauli.Y q)) * (tLayer D ω)ᴴ) +
+        (Complex.I * ((conj ω - ω) / 2)) •
+          (tLayer D ω * (K * Pauli.toMatrix (Pauli.X q)) * (tLayer D ω)ᴴ) := by
+        rw [toMatrix_Y_eq_I_smul_X_mul_Z, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul,
+          smul_add, smul_smul, smul_smul, smul_smul, mul_comm Complex.I]
+
+/-- The branch index of `toFaultedQICCircuit cc (cc.singleFault μ.step μ.pauli)` corresponding to
+raw measurement record `r`. -/
+def coreBranchIdx (μ : CoreMech) (r : Fin cc.numMeas → F2) :
+    (FlatCircuit.toFaultedQICCircuit cc (cc.singleFault μ.step μ.pauli)).Index :=
+  (FlatCircuit.rawFaultedReadoutEquiv cc (cc.singleFault μ.step μ.pauli)).symm r
+
+/-- **Identification of a step-0 faulted branch with the circuit semantics**: for any single-qubit
+Pauli `(q, τ)` whose `X` part vanishes on the data, inserting it before `T_D†` equals `tCheck` for
+the core fault `CoreMech.one 0 q τ`. -/
+theorem tBranch_mul_of_x_zero_eq_tCheck (hu : conj ω * ω = 1) (q : Fin 13) (τ : SinglePauliType)
+    (hx : ∀ d ∈ dataSet, (τ.toPauli q).x d = 0) (r : Fin cc.numMeas → F2) :
+    tBranch ω r * Pauli.toMatrix (τ.toPauli q) =
+      tCheck ω (.one 0 q τ) (coreBranchIdx (.one 0 q τ) r) := by
+  rw [tBranch, (tLayer_conj_mul_of_x_zero dataSet hu _ (τ.toPauli q) hx).1]
+  have h0 := FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus cc (τ.toPauli q) r
+  have hsf : cc.singleFault (CoreMech.one 0 q τ).step (CoreMech.one 0 q τ).pauli =
+      Function.update (fun _ => (1 : Pauli (Fin 13))) 0 (τ.toPauli q) := rfl
+  rw [h0]
+  rfl
+
+/-- **Identification of a final-step faulted branch with the circuit semantics**: for any
+single-qubit Pauli `(q, τ)` whose `X` part vanishes on the data, inserting it after `T_D` equals
+`tCheck` for the core fault `CoreMech.one ⟨37, _⟩ q τ`. -/
+theorem toMatrix_mul_tBranch_of_x_zero_eq_tCheck (hu : conj ω * ω = 1) (q : Fin 13)
+    (τ : SinglePauliType) (hx : ∀ d ∈ dataSet, (τ.toPauli q).x d = 0) (r : Fin cc.numMeas → F2) :
+    Pauli.toMatrix (τ.toPauli q) * tBranch ω r =
+      tCheck ω (.one ⟨37, by omega⟩ q τ) (coreBranchIdx (.one ⟨37, by omega⟩ q τ) r) := by
+  rw [tBranch, (tLayer_conj_mul_of_x_zero dataSet hu _ (τ.toPauli q) hx).2]
+  have hL := FlatCircuit.toMatrix_mul_branchOp_eq_toFaultedQICCircuit_kraus cc (τ.toPauli q) r
+  have hstep : (CoreMech.one ⟨37, by omega⟩ q τ).step = Fin.last cc.length := by
+    apply Fin.ext
+    change 37 = cc.length
+    exact length_cc.symm
+  have hsf : cc.singleFault (CoreMech.one ⟨37, by omega⟩ q τ).step
+      (CoreMech.one ⟨37, by omega⟩ q τ).pauli =
+      Function.update (fun _ => (1 : Pauli (Fin 13))) (Fin.last cc.length) (τ.toPauli q) := by
+    rw [hstep]; rfl
+  rw [tCheck, coreBranchIdx, hL]
+  revert hsf
+  generalize cc.singleFault (CoreMech.one ⟨37, by omega⟩ q τ).step
+    (CoreMech.one ⟨37, by omega⟩ q τ).pauli = f
+  rintro rfl
+  rfl
+
+/-- **Step-0 circuit-semantics form of `X_q` before `T_D†`**: for `q ∈ dataSet`, inserting `X_q`
+before `T_D†` is a linear combination of the two step-0 core Kraus operators `tCheck` for `X_q`
+and `Y_q`. -/
+theorem tBranch_mul_X_eq_tCheck (hu : conj ω * ω = 1) {q : Fin 13} (hq : q ∈ dataSet)
+    (r : Fin cc.numMeas → F2) :
+    tBranch ω r * Pauli.toMatrix (Pauli.X q) =
+      ((ω + conj ω) / 2) • tCheck ω (.one 0 q .X) (coreBranchIdx (.one 0 q .X) r) +
+        ((-Complex.I) * ((conj ω - ω) / 2)) •
+          tCheck ω (.one 0 q .Y) (coreBranchIdx (.one 0 q .Y) r) := by
+  rw [tBranch, tLayer_conj_mul_X dataSet hu _ hq]
+  have hXZ : Pauli.toMatrix (Pauli.X q * Pauli.Z q) =
+      (-Complex.I) • Pauli.toMatrix (Pauli.Y q) := by
+    rw [toMatrix_Y_eq_I_smul_X_mul_Z, smul_smul, neg_mul, Complex.I_mul_I, neg_neg, one_smul]
+  have hX0 := FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus cc (Pauli.X q) r
+  have hY0 := FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus cc (Pauli.Y q) r
+  rw [hXZ, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_comm _ (-Complex.I),
+    hX0, hY0]
+  rfl
+
+/-- **Step-0 circuit-semantics form of `Y_q` before `T_D†`**: for `q ∈ dataSet`, inserting `Y_q`
+before `T_D†` is a linear combination of the two step-0 core Kraus operators `tCheck` for `Y_q`
+and `X_q`. -/
+theorem tBranch_mul_Y_eq_tCheck (hu : conj ω * ω = 1) {q : Fin 13} (hq : q ∈ dataSet)
+    (r : Fin cc.numMeas → F2) :
+    tBranch ω r * Pauli.toMatrix (Pauli.Y q) =
+      ((ω + conj ω) / 2) • tCheck ω (.one 0 q .Y) (coreBranchIdx (.one 0 q .Y) r) +
+        (Complex.I * ((conj ω - ω) / 2)) •
+          tCheck ω (.one 0 q .X) (coreBranchIdx (.one 0 q .X) r) := by
+  rw [tBranch, tLayer_conj_mul_Y dataSet hu _ hq]
+  have hX0 := FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus cc (Pauli.X q) r
+  have hY0 := FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus cc (Pauli.Y q) r
+  rw [hX0, hY0]
+  rfl
+
+/-- **All single faults of the full `T` double-check circuit**: a single-qubit Pauli before `T_D†`,
+any single fault of the Clifford core (`CoreMech`), or a single-qubit Pauli after `T_D`. -/
+inductive FullTMech where
+  /-- A single-qubit Pauli `τ` on qubit `q` immediately before the `T_D†` layer. -/
+  | beforeT (q : Fin 13) (τ : SinglePauliType) : FullTMech
+  /-- A single Pauli fault `μ` inside the Clifford core (1-qubit before any step, or 2-qubit after
+  any controlled-NOT gate). -/
+  | core (μ : CoreMech) : FullTMech
+  /-- A single-qubit Pauli `τ` on qubit `q` immediately after the `T_D` layer. -/
+  | afterT (q : Fin 13) (τ : SinglePauliType) : FullTMech
+  deriving DecidableEq, Fintype
+
+/-- The branch operator of the full `T` double-check circuit with fault `μ : FullTMech` at raw
+measurement record `r`. -/
+noncomputable def fullTBranch (ω : ℂ) : FullTMech → (Fin cc.numMeas → F2) →
+    Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ
+  | .beforeT q τ, r => tBranch ω r * Pauli.toMatrix (τ.toPauli q)
+  | .core m, r => tCheck ω m (coreBranchIdx m r)
+  | .afterT q τ, r => Pauli.toMatrix (τ.toPauli q) * tBranch ω r
+
+/-- Every data qubit of `tri7` belongs to at least one face, and both `X_q` and `Y_q` injected at
+step `0` of `core` propagate to a Pauli anticommuting with that face's `Z(f)` check. -/
+private theorem exists_face_step0_anticomm {q : Fin 13} (hq : q ∈ dataSet) :
+    ∃ f : Fin 3, faceVec f q = 1 ∧
+      dotNat 13 (propMask core 0 (CoreMech.one 0 q .X).masks).1 (faceMask f) = true ∧
+      dotNat 13 (propMask core 0 (CoreMech.one 0 q .Y).masks).1 (faceMask f) = true := by
+  have hall : ∀ q' ∈ dataList, ∃ f : Fin 3, faceVec f q' = 1 ∧
+      dotNat 13 (propMask core 0 (CoreMech.one 0 q' .X).masks).1 (faceMask f) = true ∧
+      dotNat 13 (propMask core 0 (CoreMech.one 0 q' .Y).masks).1 (faceMask f) = true := by
+    decide +kernel
+  exact hall q (mem_dataSet.1 hq)
+
+private theorem tCheck_mulVec_ofZ_neg (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1) (m : CoreMech)
+    (f : Fin 3)
+    (hf : (cc.cumErr (cc.singleFault m.step m.pauli) (Fin.last cc.length)).x ⬝ᵥ faceVec f = 1)
+    {v : (Fin 13 → F2) → ℂ} (hv : IsGridCodeState v) (r : Fin cc.numMeas → F2) :
+    Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *ᵥ (tCheck ω m (coreBranchIdx m r) *ᵥ v) =
+      -(tCheck ω m (coreBranchIdx m r) *ᵥ v) := by
+  set P := cc.cumErr (cc.singleFault m.step m.pauli) (Fin.last cc.length)
+  have hform : Symp.form P.toSymp (GenPauli.ofZ (faceVec f) : Pauli (Fin 13)).toSymp = 1 := by
+    rw [Symp.form_apply]
+    simpa [GenPauli.toSymp] using hf
+  have hanti := tLayer_conj_anticomm_ofZ dataSet hu P (faceVec f) hform
+  have hanti' : Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *
+      (tLayer dataSet ω * Pauli.toMatrix P * (tLayer dataSet ω)ᴴ) =
+      -((tLayer dataSet ω * Pauli.toMatrix P * (tLayer dataSet ω)ᴴ) *
+        Pauli.toMatrix (GenPauli.ofZ (faceVec f))) := by
+    rw [hanti, neg_neg]
+  have hbranch := (tCheck_single_fault ω hu m).1 (coreBranchIdx m r)
+  set r' : Fin cc.numMeas → F2 :=
+    FlatCircuit.rawFaultedReadout cc (cc.singleFault m.step m.pauli) (coreBranchIdx m r) +
+      cc.recordShift (cc.singleFault m.step m.pauli) 0
+  have hwc := (isGridCodeState_tBranch hu hω hv r').2.1 f
+  rw [hbranch, ← mulVec_mulVec, mulVec_mulVec, hanti', neg_mulVec, ← mulVec_mulVec, hwc]
+
+/-- **Unified single-fault theorem for the full `T` double-check circuit** (Gidney–Shutty–Jones,
+arXiv:2409.17595, §3, figure `cat-check-d3` with `S` replaced by `T`). For every single fault
+`μ : FullTMech` — any single-qubit Pauli before `T_D†`, any single-qubit Pauli before any of the
+37 steps of the core or after the last, any two-qubit Pauli after any of its 24 controlled-NOT
+gates, or any single-qubit Pauli after `T_D` — and every code state `v` of `tri7` with the partners
+in `|+⟩` (`IsGridCodeState v`), one of four cases holds uniformly over all measurement records `r`:
+1. **Core detector triggered**: `fullTBranch ω μ` equals a core fault `tCheck ω m` whose core
+   detector flips (`maskMatrix cc.numMeas coreDetMask *ᵥ s ≠ 0`);
+2. **`Z`-face check triggered**: there is a face `f` of `tri7` such that `Z(f)` acts as `-1` on
+   `fullTBranch ω μ r *ᵥ v` for every record `r` (this covers mixed-`X` core faults, `X`/`Y` data
+   faults before `T_D†` despite their superposition into two core faults, and `X`/`Y` data faults
+   after `T_D`);
+3. **`X`-face check triggered**: there is a face `f` of `tri7` such that `X(f)` acts as `-1` on
+   `fullTBranch ω μ r *ᵥ v` for every record `r`;
+4. **Harmless stabilizer on the code space**: on every record `r`, `fullTBranch ω μ r *ᵥ v` equals
+   `± Q *ᵥ (tBranch ω (r + s) *ᵥ v)` where `s` flips no core detector, `Q` has no `X` part on the
+   data, and `Q`'s data `Z` part lies in the span of the faces of `tri7` (hence fixes the code
+   space). -/
+theorem tCheck_full_single_fault (hu : conj ω * ω = 1) (hω : ω ^ 4 = -1)
+    {v : (Fin 13 → F2) → ℂ} (hv : IsGridCodeState v) (μ : FullTMech) :
+    (∃ m : CoreMech,
+        (∀ r, fullTBranch ω μ r = tCheck ω m (coreBranchIdx m r)) ∧
+        maskMatrix cc.numMeas coreDetMask *ᵥ
+          cc.recordShift (cc.singleFault m.step m.pauli) 0 ≠ 0) ∨
+      (∃ f : Fin 3, ∀ r, Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *ᵥ (fullTBranch ω μ r *ᵥ v) =
+        -(fullTBranch ω μ r *ᵥ v)) ∨
+      (∃ f : Fin 3, ∀ r, Pauli.toMatrix (GenPauli.ofX (faceVec f)) *ᵥ (fullTBranch ω μ r *ᵥ v) =
+        -(fullTBranch ω μ r *ᵥ v)) ∨
+      (∃ (s : Fin cc.numMeas → F2),
+        maskMatrix cc.numMeas coreDetMask *ᵥ s = 0 ∧
+        ∀ r, ∃ (Q : Pauli (Fin 13)) (σ : ℂ),
+          (∀ q ∈ dataSet, Q.x q = 0) ∧
+          (∃ m ∈ faceSpanMasks, ∀ q ∈ dataSet, Q.z q = vecOfMask 13 m q) ∧
+          σ ^ 2 = 1 ∧
+          fullTBranch ω μ r *ᵥ v = σ • (Pauli.toMatrix Q *ᵥ (tBranch ω (r + s) *ᵥ v))) := by
+  have handleCore : ∀ m : CoreMech, (∀ r, fullTBranch ω μ r = tCheck ω m (coreBranchIdx m r)) →
+      (∃ m' : CoreMech,
+          (∀ r, fullTBranch ω μ r = tCheck ω m' (coreBranchIdx m' r)) ∧
+          maskMatrix cc.numMeas coreDetMask *ᵥ
+            cc.recordShift (cc.singleFault m'.step m'.pauli) 0 ≠ 0) ∨
+        (∃ f : Fin 3, ∀ r, Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *ᵥ (fullTBranch ω μ r *ᵥ v) =
+          -(fullTBranch ω μ r *ᵥ v)) ∨
+        (∃ f : Fin 3, ∀ r, Pauli.toMatrix (GenPauli.ofX (faceVec f)) *ᵥ (fullTBranch ω μ r *ᵥ v) =
+          -(fullTBranch ω μ r *ᵥ v)) ∨
+        (∃ (s : Fin cc.numMeas → F2),
+          maskMatrix cc.numMeas coreDetMask *ᵥ s = 0 ∧
+          ∀ r, ∃ (Q : Pauli (Fin 13)) (σ : ℂ),
+            (∀ q ∈ dataSet, Q.x q = 0) ∧
+            (∃ k ∈ faceSpanMasks, ∀ q ∈ dataSet, Q.z q = vecOfMask 13 k q) ∧
+            σ ^ 2 = 1 ∧
+            fullTBranch ω μ r *ᵥ v = σ • (Pauli.toMatrix Q *ᵥ (tBranch ω (r + s) *ᵥ v))) := by
+    intro m heq
+    have hsf := (tCheck_single_fault ω hu m).2
+    by_cases hdet : maskMatrix cc.numMeas coreDetMask *ᵥ
+        cc.recordShift (cc.singleFault m.step m.pauli) 0 ≠ 0
+    · exact Or.inl ⟨m, heq, hdet⟩
+    push Not at hdet
+    rcases hsf with hdet' | ⟨f, hf⟩ | ⟨hx, ⟨f, hf⟩ | ⟨k, hk, hkz⟩⟩
+    · exact absurd hdet hdet'
+    · exact Or.inr (Or.inl ⟨f, fun r => by
+        rw [heq r]; exact tCheck_mulVec_ofZ_neg hu hω m f hf hv r⟩)
+    · refine Or.inr (Or.inr (Or.inl ⟨f, fun r => ?_⟩))
+      rw [heq r, (tCheck_mulVec_faces hu hω m hx hv (coreBranchIdx m r) f).2, hf]
+      simp [show (1 : F2).val = 1 from rfl]
+    · refine Or.inr (Or.inr (Or.inr ⟨cc.recordShift (cc.singleFault m.step m.pauli) 0, hdet,
+        fun r => ?_⟩))
+      obtain ⟨Q, hQx, hQz, σ, hσ, hw⟩ :=
+        tCheck_mulVec_of_x_const hu m hx v hv.1 (coreBranchIdx m r)
+      have hraw : FlatCircuit.rawFaultedReadout cc (cc.singleFault m.step m.pauli)
+          (coreBranchIdx m r) = r := by
+        rw [coreBranchIdx, ← FlatCircuit.rawFaultedReadoutEquiv_apply]
+        exact (FlatCircuit.rawFaultedReadoutEquiv cc _).apply_symm_apply r
+      rw [hraw] at hw
+      refine ⟨Q, σ, hQx, ⟨k, hk, fun q hq => (hQz q hq).trans (hkz q hq)⟩, hσ, ?_⟩
+      rw [heq r, hw]
+  cases μ with
+  | core m => exact handleCore m fun _ => rfl
+  | beforeT q τ =>
+    by_cases hq : q ∈ dataSet
+    · cases τ with
+      | Z =>
+        exact handleCore (.one 0 q .Z) fun r =>
+          tBranch_mul_of_x_zero_eq_tCheck hu q .Z (fun _ _ => rfl) r
+      | X =>
+        obtain ⟨f, -, hfX, hfY⟩ := exists_face_step0_anticomm hq
+        have hPX : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .X).step
+            (CoreMech.one 0 q .X).pauli) (Fin.last cc.length)).x ⬝ᵥ faceVec f = 1 := by
+          have hx := congrArg Symp.x (toSymp_cumErr (.one 0 q .X))
+          have hx' : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .X).step
+              (CoreMech.one 0 q .X).pauli) (Fin.last cc.length)).x =
+              vecOfMask 13 (propMask core 0 (CoreMech.one 0 q .X).masks).1 := hx
+          rw [hx']
+          have hd := dotNat_eq_dotProduct 13
+            (propMask core 0 (CoreMech.one 0 q .X).masks).1 (faceMask f)
+          simp only [hfX, ↓reduceIte] at hd
+          exact hd.symm
+        have hPY : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .Y).step
+            (CoreMech.one 0 q .Y).pauli) (Fin.last cc.length)).x ⬝ᵥ faceVec f = 1 := by
+          have hx := congrArg Symp.x (toSymp_cumErr (.one 0 q .Y))
+          have hx' : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .Y).step
+              (CoreMech.one 0 q .Y).pauli) (Fin.last cc.length)).x =
+              vecOfMask 13 (propMask core 0 (CoreMech.one 0 q .Y).masks).1 := hx
+          rw [hx']
+          have hd := dotNat_eq_dotProduct 13
+            (propMask core 0 (CoreMech.one 0 q .Y).masks).1 (faceMask f)
+          simp only [hfY, ↓reduceIte] at hd
+          exact hd.symm
+        refine Or.inr (Or.inl ⟨f, fun r => ?_⟩)
+        change Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *ᵥ
+            ((tBranch ω r * Pauli.toMatrix (Pauli.X q)) *ᵥ v) =
+          -((tBranch ω r * Pauli.toMatrix (Pauli.X q)) *ᵥ v)
+        rw [tBranch_mul_X_eq_tCheck hu hq r, Matrix.add_mulVec, Matrix.smul_mulVec,
+          Matrix.smul_mulVec, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+          tCheck_mulVec_ofZ_neg hu hω (.one 0 q .X) f hPX hv r,
+          tCheck_mulVec_ofZ_neg hu hω (.one 0 q .Y) f hPY hv r]
+        simp [smul_neg, neg_add_rev, add_comm]
+      | Y =>
+        obtain ⟨f, -, hfX, hfY⟩ := exists_face_step0_anticomm hq
+        have hPX : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .X).step
+            (CoreMech.one 0 q .X).pauli) (Fin.last cc.length)).x ⬝ᵥ faceVec f = 1 := by
+          have hx := congrArg Symp.x (toSymp_cumErr (.one 0 q .X))
+          have hx' : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .X).step
+              (CoreMech.one 0 q .X).pauli) (Fin.last cc.length)).x =
+              vecOfMask 13 (propMask core 0 (CoreMech.one 0 q .X).masks).1 := hx
+          rw [hx']
+          have hd := dotNat_eq_dotProduct 13
+            (propMask core 0 (CoreMech.one 0 q .X).masks).1 (faceMask f)
+          simp only [hfX, ↓reduceIte] at hd
+          exact hd.symm
+        have hPY : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .Y).step
+            (CoreMech.one 0 q .Y).pauli) (Fin.last cc.length)).x ⬝ᵥ faceVec f = 1 := by
+          have hx := congrArg Symp.x (toSymp_cumErr (.one 0 q .Y))
+          have hx' : (cc.cumErr (cc.singleFault (CoreMech.one 0 q .Y).step
+              (CoreMech.one 0 q .Y).pauli) (Fin.last cc.length)).x =
+              vecOfMask 13 (propMask core 0 (CoreMech.one 0 q .Y).masks).1 := hx
+          rw [hx']
+          have hd := dotNat_eq_dotProduct 13
+            (propMask core 0 (CoreMech.one 0 q .Y).masks).1 (faceMask f)
+          simp only [hfY, ↓reduceIte] at hd
+          exact hd.symm
+        refine Or.inr (Or.inl ⟨f, fun r => ?_⟩)
+        change Pauli.toMatrix (GenPauli.ofZ (faceVec f)) *ᵥ
+            ((tBranch ω r * Pauli.toMatrix (Pauli.Y q)) *ᵥ v) =
+          -((tBranch ω r * Pauli.toMatrix (Pauli.Y q)) *ᵥ v)
+        rw [tBranch_mul_Y_eq_tCheck hu hq r, Matrix.add_mulVec, Matrix.smul_mulVec,
+          Matrix.smul_mulVec, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul,
+          tCheck_mulVec_ofZ_neg hu hω (.one 0 q .Y) f hPY hv r,
+          tCheck_mulVec_ofZ_neg hu hω (.one 0 q .X) f hPX hv r]
+        simp [smul_neg, neg_add_rev, add_comm]
+    · have hx : ∀ d ∈ dataSet, (τ.toPauli q).x d = 0 := by
+        intro d hd
+        have hne : d ≠ q := fun h => hq (h ▸ hd)
+        cases τ <;> simp [SinglePauliType.toPauli, Pauli.X, Pauli.Y, Pauli.Z, hne]
+      exact handleCore (.one 0 q τ) fun r => tBranch_mul_of_x_zero_eq_tCheck hu q τ hx r
+  | afterT q τ =>
+    by_cases hq : q ∈ dataSet
+    · cases τ with
+      | Z =>
+        exact handleCore (.one ⟨37, by omega⟩ q .Z) fun r =>
+          toMatrix_mul_tBranch_of_x_zero_eq_tCheck hu q .Z (fun _ _ => rfl) r
+      | X =>
+        obtain ⟨f, hfq, -, -⟩ := exists_face_step0_anticomm hq
+        refine Or.inr (Or.inl ⟨f, fun r => ?_⟩)
+        simp only [fullTBranch, SinglePauliType.toPauli]
+        have hform : Symp.form (GenPauli.ofZ (faceVec f) : Pauli (Fin 13)).toSymp
+            (Pauli.X q : Pauli (Fin 13)).toSymp = 1 := by
+          have hall : ∀ (f' : Fin 3) (q' : Fin 13),
+              Symp.form (GenPauli.ofZ (faceVec f') : Pauli (Fin 13)).toSymp
+                (Pauli.X q' : Pauli (Fin 13)).toSymp = faceVec f' q' := by decide +kernel
+          rw [hall f q, hfq]
+        rw [← mulVec_mulVec, mulVec_mulVec, toMatrix_mul_eq_sign, hform,
+          show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, neg_mulVec, ← mulVec_mulVec,
+          (isGridCodeState_tBranch hu hω hv r).2.1 f]
+      | Y =>
+        obtain ⟨f, hfq, -, -⟩ := exists_face_step0_anticomm hq
+        refine Or.inr (Or.inl ⟨f, fun r => ?_⟩)
+        simp only [fullTBranch, SinglePauliType.toPauli]
+        have hform : Symp.form (GenPauli.ofZ (faceVec f) : Pauli (Fin 13)).toSymp
+            (Pauli.Y q : Pauli (Fin 13)).toSymp = 1 := by
+          have hall : ∀ (f' : Fin 3) (q' : Fin 13),
+              Symp.form (GenPauli.ofZ (faceVec f') : Pauli (Fin 13)).toSymp
+                (Pauli.Y q' : Pauli (Fin 13)).toSymp = faceVec f' q' := by decide +kernel
+          rw [hall f q, hfq]
+        rw [← mulVec_mulVec, mulVec_mulVec, toMatrix_mul_eq_sign, hform,
+          show (1 : F2).val = 1 from rfl, pow_one, neg_one_smul, neg_mulVec, ← mulVec_mulVec,
+          (isGridCodeState_tBranch hu hω hv r).2.1 f]
+    · have hx : ∀ d ∈ dataSet, (τ.toPauli q).x d = 0 := by
+        intro d hd
+        have hne : d ≠ q := fun h => hq (h ▸ hd)
+        cases τ <;> simp [SinglePauliType.toPauli, Pauli.X, Pauli.Y, Pauli.Z, hne]
+      exact handleCore (.one ⟨37, by omega⟩ q τ) fun r =>
+        toMatrix_mul_tBranch_of_x_zero_eq_tCheck hu q τ hx r
+
+end FullTCircuit
+
 end GHZDoubleCheckT

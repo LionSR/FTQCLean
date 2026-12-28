@@ -238,13 +238,39 @@ faulted output is fixed by every face $Z(f)$ and is an eigenvector of every
 face $X(f)$ with eigenvalue $(-1)^{\langle P_z, f\rangle}$
 (\leanid{GHZDoubleCheckT.tCheck_mulVec_faces}).
 
-Still missing for the single-fault statement of the $T$ circuit: the combination
-of faults at the $T$ layers with core faults into one statement, and the
-identification of the branch operator with a fault at step $0$ with the faulted
-Kraus operator of the circuit semantics.
+\section{Unified single-fault theorem for the full $T$ double-check circuit (2026-12-28)}
+The two gaps at the end of the previous section are now closed in
+\leanid{FTQCLean/Semantics/CircuitBridge.lean} and
+\leanid{FTQCLean/Stabilizer/GHZDoubleCheckTCode.lean}:
+\begin{itemize}
+\item \leanid{FlatCircuit.branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus}
+  and \leanid{FlatCircuit.toMatrix_mul_branchOp_eq_toFaultedQICCircuit_kraus}
+  identify the branch operator pre-multiplied by a Pauli fault with the step-$0$
+  faulted Kraus operator of the circuit semantics, and post-multiplied with the
+  final-step faulted Kraus operator.
+\item \leanid{GHZDoubleCheckT.tLayer_conj_mul_Y},
+  \leanid{GHZDoubleCheckT.tBranch_mul_X_eq_tCheck},
+  \leanid{GHZDoubleCheckT.tBranch_mul_Y_eq_tCheck},
+  \leanid{GHZDoubleCheckT.tBranch_mul_of_x_zero_eq_tCheck}, and
+  \leanid{GHZDoubleCheckT.toMatrix_mul_tBranch_of_x_zero_eq_tCheck} express
+  every single-qubit Pauli fault before $T_D^\dagger$ or after $T_D$ directly in
+  terms of the circuit-semantics faulted Kraus operators \leanid{GHZDoubleCheckT.tCheck}.
+  In particular, $X_q$ and $Y_q$ before $T_D^\dagger$ expand into superpositions
+  of the step-$0$ core faults $X_q$ and $Y_q$, both of which anticommute with
+  the same face check $Z(f)$, so the superposition lies purely in the $-1$
+  eigenspace of $Z(f)$.
+\item \leanid{GHZDoubleCheckT.FullTMech}, \leanid{GHZDoubleCheckT.fullTBranch},
+  and \leanid{GHZDoubleCheckT.tCheck_full_single_fault} combine all single
+  faults before $T_D^\dagger$, throughout the $37$-step Clifford core (including
+  two-qubit CNOT faults), and after $T_D$ into one unified theorem on
+  $\mathrm{tri7}$ grid code states: every single fault either flips a core
+  detector, lands in the $-1$ eigenspace of a face check $Z(f)$ (or $X(f)$),
+  or acts as a scalar multiple of the ideal branch output.
+\end{itemize}
 
-The injection
-and growth stages of cultivation are excluded or open in the coverage file.
+The single-fault statement of the full $T$ double-check circuit is now complete.
+What remains open is the injection and growth stages of cultivation (and their
+postselection statistics), which are excluded or open in the coverage file.
 The noiseless GHZ measurement for $\mathrm{tri7}$ is
 \leanid{GHZCheck.parityProj_ctrlTransversal_ghz_tri7}
 (\leanid{FTQCLean/Stabilizer/GHZCheckTri7.lean}).

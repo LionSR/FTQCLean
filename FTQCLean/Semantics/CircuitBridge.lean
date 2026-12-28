@@ -928,6 +928,112 @@ theorem toFaultedQICCircuit_kraus_eq (c : FlatCircuit Q)
   rw [map_one, Matrix.mul_one, hupd] at h
   exact h
 
+/-- **Step-0 fault identification**: right-multiplying the clean branch operator `branchOp c r` by
+a Pauli operator `E` equals the Kraus operator of `toFaultedQICCircuit` with `E` injected before
+step `0` (and identity faults elsewhere), at the branch matching raw record `r`. -/
+theorem branchOp_mul_toMatrix_eq_toFaultedQICCircuit_kraus (c : FlatCircuit Q) (E : Pauli Q)
+    (r : Fin (numMeas c) → F2) :
+    let faults : Fin (c.length + 1) → Pauli Q := Function.update (fun _ => 1) 0 E
+    branchOp c r * Pauli.toMatrix E =
+      (toFaultedQICCircuit c faults).kraus StabGate.ev
+        ((rawFaultedReadoutEquiv c faults).symm r) := by
+  intro faults
+  let ones : Fin (c.length + 1) → Pauli Q := fun _ => 1
+  let p₀ := (rawFaultedReadoutEquiv c ones).symm r
+  let pE := (rawFaultedReadoutEquiv c faults).symm r
+  have hr₀ : rawFaultedReadout c ones p₀ = r := by
+    rw [← rawFaultedReadoutEquiv_apply]; exact (rawFaultedReadoutEquiv c ones).apply_symm_apply r
+  have hrE : rawFaultedReadout c faults pE = r := by
+    rw [← rawFaultedReadoutEquiv_apply]; exact (rawFaultedReadoutEquiv c faults).apply_symm_apply r
+  have hclean : (toFaultedQICCircuit c ones).kraus StabGate.ev p₀ = branchOp c r := by
+    rw [toFaultedQICCircuit_kraus_eq, hr₀]
+    have hcum1 : cumErr c ones (Fin.last c.length) = 1 := by
+      have aux : ∀ k : Fin (c.length + 1), cumErr c ones k = 1 := by
+        intro ⟨k, hk⟩
+        induction k with
+        | zero => rfl
+        | succ k ih =>
+          have hk' : k < c.length := Nat.lt_of_succ_lt_succ hk
+          change ones ⟨k + 1, hk⟩ * c[k].toPauliAut (cumErr c ones ⟨k, Nat.lt_trans hk'
+            (Nat.lt_succ_self _)⟩) = 1
+          rw [ih (Nat.lt_trans hk' (Nat.lt_succ_self _))]
+          simp [ones]
+      exact aux (Fin.last c.length)
+    have hshift1 : recordShift c ones 0 = 0 := by
+      rw [recordShift_eq_sum_pauliFlipVec, add_zero]
+      exact Finset.sum_eq_zero fun t _ => by simp [ones]
+    rw [hcum1, map_one, Matrix.one_mul, hshift1, add_zero]
+  have hmul := toFaultedQICCircuit_kraus_mul_toMatrix c ones E p₀
+  have hupd : Function.update ones 0 (ones 0 * E) = faults := by
+    funext t
+    by_cases ht : t = 0
+    · subst ht; simp [ones, faults]
+    · simp [ones, faults, ht]
+  rw [hclean, hr₀, hupd] at hmul
+  rw [toFaultedQICCircuit_kraus_eq, hrE]
+  exact hmul
+
+/-- **Final-step fault identification**: left-multiplying the clean branch operator `branchOp c r`
+by a Pauli operator `E` equals the Kraus operator of `toFaultedQICCircuit` with `E` injected after
+the last step (and identity faults elsewhere), at the branch matching raw record `r`. -/
+theorem toMatrix_mul_branchOp_eq_toFaultedQICCircuit_kraus (c : FlatCircuit Q) (E : Pauli Q)
+    (r : Fin (numMeas c) → F2) :
+    let faults : Fin (c.length + 1) → Pauli Q :=
+      Function.update (fun _ => 1) (Fin.last c.length) E
+    Pauli.toMatrix E * branchOp c r =
+      (toFaultedQICCircuit c faults).kraus StabGate.ev
+        ((rawFaultedReadoutEquiv c faults).symm r) := by
+  intro faults
+  let pE := (rawFaultedReadoutEquiv c faults).symm r
+  have hrE : rawFaultedReadout c faults pE = r := by
+    rw [← rawFaultedReadoutEquiv_apply]; exact (rawFaultedReadoutEquiv c faults).apply_symm_apply r
+  have hcumPre : ∀ k : Fin (c.length + 1), k.val < c.length → cumErr c faults k = 1 := by
+    intro ⟨k, hk⟩ hlt
+    induction k with
+    | zero =>
+      have hne : (0 : Fin (c.length + 1)) ≠ Fin.last c.length := by
+        intro h
+        have := congrArg Fin.val h
+        simp only [Fin.val_zero, Fin.val_last] at this
+        omega
+      change faults 0 = 1
+      simp [faults, hne]
+    | succ k ih =>
+      have hk' : k < c.length := Nat.lt_trans (Nat.lt_succ_self k) hlt
+      have hne : (⟨k + 1, hk⟩ : Fin (c.length + 1)) ≠ Fin.last c.length := by
+        intro h
+        have hval := congrArg Fin.val h
+        have hlt' : k + 1 < c.length := hlt
+        simp only [Fin.val_last] at hval
+        exact hlt'.ne hval
+      change faults ⟨k + 1, hk⟩ *
+        c[k].toPauliAut (cumErr c faults ⟨k, Nat.lt_trans hk' (Nat.lt_succ_self _)⟩) = 1
+      rw [ih (Nat.lt_trans hk' (Nat.lt_succ_self _)) hk', map_one, mul_one]
+      simp [faults, hne]
+  have hcumLast : cumErr c faults (Fin.last c.length) = E := by
+    by_cases hlen : c.length = 0
+    · have h0 : Fin.last c.length = (0 : Fin (c.length + 1)) := Fin.ext (by simp [hlen])
+      rw [h0]
+      change faults 0 = E
+      rw [← h0]
+      simp [faults]
+    · have hn : c.length - 1 < c.length := Nat.sub_lt (Nat.pos_of_ne_zero hlen) Nat.zero_lt_one
+      have hlastEq : Fin.last c.length = ⟨(c.length - 1) + 1, by omega⟩ :=
+        Fin.ext (by simp [Nat.sub_add_cancel (Nat.pos_of_ne_zero hlen)])
+      rw [hlastEq]
+      change faults ⟨(c.length - 1) + 1, _⟩ *
+        c[c.length - 1].toPauliAut (cumErr c faults ⟨c.length - 1,
+          Nat.lt_trans hn (Nat.lt_succ_self _)⟩) = E
+      rw [hcumPre ⟨c.length - 1, Nat.lt_trans hn (Nat.lt_succ_self _)⟩ hn, map_one, mul_one,
+        ← hlastEq]
+      simp [faults]
+  have hshift : recordShift c faults 0 = 0 := by
+    funext m
+    change Symp.form (cumErr c faults (measStep c m).castSucc).toSymp (measPauli c m).toSymp + 0 = 0
+    rw [hcumPre (measStep c m).castSucc (measStep c m).isLt]
+    simp
+  rw [toFaultedQICCircuit_kraus_eq, hrE, hcumLast, hshift, add_zero]
+
 /-- Fault-injected `QICLean` circuit associated to a `FaultModel c` and binary fault configuration
 `f : Λ.Mech → F2`, injecting `Λ.combinedPauli (F2.support f)` at every circuit step. -/
 def toNoisyQICCircuit (c : FlatCircuit Q) (Λ : FaultModel c) (f : Λ.Mech → F2) :
