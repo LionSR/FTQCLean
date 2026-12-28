@@ -9,7 +9,7 @@
 \date{}
 \begin{document}
 \maketitle
-\gapnote{local-correction}{open}
+\gapnote{local-correction}{resolved}
 
 \section{The statement}
 
@@ -23,12 +23,36 @@ $p=\min(p_X,p_Y,p_Z)$ and compares the channel with the depolarizing channel $D_
 A Pauli channel with weights $(w_0,w_X,w_Y,w_Z)$, $w_Y=0$ and $w_X,w_Z>0$ contracts every Bloch
 direction ($\lambda_X=1-2w_Z$, $\lambda_Y=1-2(w_X+w_Z)$, $\lambda_Z=1-2w_X$), so it is in the
 depolarizing class. But $\min(p_X,p_Y,p_Z)=0$, $D_0$ is the identity, and the comparison gives no
-bound. The class of channels with exactly three nonzero Pauli weights is not covered.
+bound. The class of channels with exactly three nonzero Pauli weights is not covered by the
+printed argument.
 
-\section{Status}
+\section{Resolution}
 
-\texttt{docs/new-results/bgh-dephasing.tex}, Section on qubit channels, proves on paper the bound
-$O(\log n/c)$ with $c=\min(w_0,2w_X,2w_Z)$ for this case, by the entropic uncertainty relation with
-quantum memory of Berta et al. It is not formalized.
+Formalized in \texttt{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean} (namespace
+\texttt{PauliThreeWeightDecay}), implementing Theorem~\texttt{thm:qubit}(4) and
+Remark~\texttt{rem:gap} of \texttt{docs/new-results/bgh-dephasing.tex}:
+\begin{itemize}
+\item \texttt{blochContractive\_iff\_three\_pos}: a Pauli channel strictly contracts all three
+  Bloch directions ($|\lambda_X|,|\lambda_Y|,|\lambda_Z|<1$) if and only if at least three of
+  $w_0,w_X,w_Y,w_Z$ are strictly positive.
+\item \texttt{berta\_eur\_xz}: Berta--Christandl--Colbeck--Renes--Renner entropic uncertainty
+  relation with quantum memory for qubit $X$ and $Z$,
+  $\log 2 + S(\tau_B) + S(\tau) \le S((\mathcal E_X\otimes\mathrm{id})\tau) +
+  S((\mathcal E_Z\otimes\mathrm{id})\tau)$, proved for all density matrices via joint convexity
+  and unitary invariance of quantum relative entropy.
+\item \texttt{stateEntropy\_pauliChannel\_ge\_wY} and
+  \texttt{stateEntropy\_pauliChannel\_ge\_depolClassRate}: single-site entropy production
+  $S((P\otimes\mathrm{id})\tau)-S(\tau)\ge c(\log 2-S(A|B)_\tau)$ with
+  $c=\min(w_0,2w_X,2w_Z)$ for $w_Y=0$ (and the symmetric positive rate
+  \texttt{depolClassRate} for whichever weight vanishes, positive on the entire depolarizing class
+  by \texttt{depolClassRate\_pos\_of\_blochContractive}).
+\item \texttt{deficit\_pauliEvolve\_le}, \texttt{deficit\_pauliEvolve\_le\_wY},
+  \texttt{storage\_time\_lt\_log\_div}, and
+  \texttt{storage\_time\_lt\_log\_div\_of\_blochContractive}: on $n$ qubits with an untouched
+  reference $R$ ($S(R)\ge\log 2$) and arbitrary unitaries between noise layers, the entropy deficit
+  $\Delta(\rho)=n\log 2+S(R)-S(RC)$ decays as $\Delta(\rho_T)\le(1-c)^T\Delta(\rho_0)$, so any
+  protocol whose decoded coherent information remains strictly positive satisfies
+  $T<\log(n+1)/c$.
+\end{itemize}
 
 \end{document}

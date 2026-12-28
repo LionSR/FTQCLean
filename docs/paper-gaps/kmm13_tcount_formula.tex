@@ -73,12 +73,16 @@ gate library $\mathcal G=\{H,T,T^\dagger,P,P^\dagger,X,Y,Z\}$
   \leanid{CliffordTExact.KMM.normSde_sub_one_le_minHCount} prove
   $\operatorname{sde}(|U_{ij}|^2)-1\le h(U)$ for every unitary $U$ with
   $\operatorname{sde}(|U_{ij}|^2)\ge2$.
-\item \textbf{Formal refutation of Part~2:} for $U=HTHTH$
+\item \textbf{Exact gate counts and formal refutation of Part~2:} for $U=HTHTH$
   (\leanid{CliffordTExact.KMM.uMat}),
   \leanid{CliffordTExact.KMM.normSde_uMat_zero_zero} proves
   $\operatorname{sde}(|U_{0,0}|^2)=4$,
   \leanid{CliffordTExact.KMM.minHCount_uMat} proves $h(U)=3$,
-  \leanid{CliffordTExact.KMM.minTCount_uMat_le} proves $t(U)\le2$,
+  \leanid{CliffordTExact.KMM.normSde_le_three_of_tCount_le_one} /
+  \leanid{CliffordTExact.KMM.two_le_tCount_of_four_le_normSde} prove that every
+  unitary with $\operatorname{sde}(|U_{i,j}|^2)\ge4$ requires at least two
+  $T$/$T^\dagger$ gates, giving the exact $T$-count
+  \leanid{CliffordTExact.KMM.minTCount_uMat} ($t(U)=2$),
   \leanid{CliffordTExact.KMM.minHCount_sandwich_eq_five_iff} proves
   $h(HT^lUT^jH)=h(U)+2\iff l\equiv j\equiv1\pmod2$, and
   \leanid{CliffordTExact.KMM.uMat_refutes_part2_forall} /

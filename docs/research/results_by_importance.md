@@ -2192,10 +2192,18 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   tricycle distributivity over semisimple group algebras `𝔽₂[N]` and `𝔽_{2^k}[N]` for all odd-order
   finite abelian `N` via Maschke averaging. `IQP.Sparse.five_eighths_pow_mul_two_pow_le`
   (`FT/IQPSparseDivergence.lean`) proves bounded-depth `Ω(2^n)` sparse IQP divergence via Jensen's
-  inequality. `CliffordTExact.KMM.normSde_sub_one_le_minHCount` and
+  inequality. `CliffordTExact.KMM.normSde_sub_one_le_minHCount`,
+  `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, and
   `CliffordTExact.KMM.kmm_appendixB_part2_false` (`FT/ExactSynthesis/KMMCounterexample.lean`) prove
-  the universal `H`-count lower bound `sde(|U_{ij}|²) - 1 ≤ h(U)` and formally refute KMM Appendix B
-  Part 2 across all admissible `(l, j)` via `U = H T H T H`.
+  the universal `H`-count lower bound `sde(|U_{ij}|²) - 1 ≤ h(U)`, the exact gate counts
+  `h(U) = 3` and `t(U) = 2` for `U = H T H T H`, and formally refute KMM Appendix B Part 2 across
+  all admissible `(l, j)`. `PauliThreeWeightDecay.berta_eur_xz`,
+  `PauliThreeWeightDecay.deficit_pauliEvolve_le`, and
+  `PauliThreeWeightDecay.storage_time_lt_log_div_of_blochContractive`
+  (`FT/Assumptions/PauliThreeWeightDecay.lean`) formalize Berta's entropic uncertainty relation
+  with quantum memory for qubit `X` and `Z`, exponential deficit decay, and the
+  `T < log(n + 1) / c` storage bound for every Pauli channel in the BGH depolarizing class
+  including three-nonzero-weight channels (`docs/paper-gaps/bgh13_depolarizing_class.tex` resolved).
   `CSSTower.ExtProg.slot_run_zero_x_iff_evenZBeforeX`, `CSSTower.ExtProg.interleaved_counterexample`,
   and `PhysEff.mult_effX_le_of_evenOrder` (`FT/Tower/ExtractionEvenOrder.lean`) generalize
   bare-ancilla syndrome extraction from `XFirst` to the exact `ExtractionSchedule.EvenOrder` parity

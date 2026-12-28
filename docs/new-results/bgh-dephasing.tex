@@ -644,10 +644,14 @@ addresses the storage time under dephasing.
 \item Unital qudit channels not covered by Theorem~\ref{thm:qudit}, such as
   $\frac12(\mathrm{id}+\mathrm{Ad}_V)$ on a qutrit.
 \item Correlated or non-Markovian dephasing, and gate-dependent noise.
-\item In Lean: only Theorem~\ref{thm:main} with constant $2p$ and its ingredients
-  (Lemmas~\ref{lem:gain}, \ref{lem:prod} in induction form, \ref{lem:cq}), for unitary steps.
+\item In Lean: Theorem~\ref{thm:main} with constant $2p$ and its ingredients
+  (Lemmas~\ref{lem:gain}, \ref{lem:prod} in induction form, \ref{lem:cq}), for unitary steps,
+  in \lean{FTQCLean/FT/Assumptions/DephasingStorage.lean}; and Theorem~\ref{thm:qubit}(4) (Berta's
+  entropic uncertainty relation for qubit $X$ and $Z$, the Bloch-contraction characterization,
+  exponential deficit decay, and $T<\log(n+1)/c$ for all three-nonzero-weight Pauli channels)
+  in \lean{FTQCLean/FT/Assumptions/PauliThreeWeightDecay.lean}.
   Not formalized: the sharp constant (it needs Gao--Zhao), the fidelity conversion
-  (Araki--Lieb and the pinching bound), Proposition~\ref{prop:ach}, unital steps, R3, R5.
+  (Araki--Lieb and the pinching bound), Proposition~\ref{prop:ach}, unital steps, qudit R3, R5.
 \end{itemize}
 
 \section*{Lean declarations}

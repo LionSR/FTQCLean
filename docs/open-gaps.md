@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 56 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 55 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -110,10 +110,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *scope-restriction.* Errata in Breuckmann--Eberhardt, \emph{Quantum low-density parity-check codes}
 
-## [bgh13_depolarizing_class](paper-gaps/bgh13_depolarizing_class.tex)
-
-*local-correction.* Pauli channels with three nonzero weights in the depolarizing class of Ben-Or, Gottesman and Hassidim
-
 ## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
 
 *local-correction.* Local corrections to the paper on binomial codes
@@ -198,9 +194,9 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 
-*false-source.* the T-count formula of Appendix B has the parities of l and j inverted (U = HTHTH); the exact H- and T-counts are not formalized
+*false-source.* Part 2 is formally refuted across all admissible (l, j) via U = HTHTH (exact h(U) = 3, t(U) = 2, and universal lower bound sde(|z|^2) - 1 <= h(U)); remaining open are the upper bound of Part 1 and the corrected T-count formula t(U) = h(U) + 1 - (l mod 2) - (j mod 2)
 
-Proved so far: `CliffordTExact.tCount_sandwich`.
+Proved so far: `CliffordTExact.tCount_sandwich`, `CliffordTExact.KMM.normSde_sub_one_le_minHCount`, `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, `CliffordTExact.KMM.kmm_appendixB_part2_false`.
 
 ## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
 
