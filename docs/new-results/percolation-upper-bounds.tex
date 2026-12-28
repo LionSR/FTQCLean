@@ -680,15 +680,25 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
     \lean{FixedScheduleCircuit.avgFid\_le}, \lean{FixedScheduleCircuit.pauli\_re\_entFid\_le}, and
     \lean{FixedScheduleCircuit.exists\_diamondNorm\_sub\_eb\_le}.
   \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundEncoded.lean}:
+  \begin{itemize}
+  \item $m$-qubit encoded-input extension of Theorem~\ref{thm:coupling} and Corollary~\ref{cor:memory}
+    for an arbitrary trace-preserving encoding map into any subset $U\subseteq Q$ of $m=|U|$
+    physical qubits: \lean{FixedScheduleCircuit.encodedChannel\_coupling},
+    \lean{FixedScheduleCircuit.encodedChannel\_re\_entFid\_le},
+    \lean{FixedScheduleCircuit.encodedChannel\_avgFid\_le},
+    \lean{FixedScheduleCircuit.encodedChannel\_exists\_diamondNorm\_sub\_eb\_le}, and the
+    logarithmic survival-time bound \lean{FixedScheduleCircuit.encodedChannel\_survivalTime\_le}
+    ($T\le\log(2km/\varepsilon)/\log(1/((2k-1)a))$).
+  \end{itemize}
 \end{itemize}
 \textbf{Not formalized:}
 \begin{itemize}
-\item the $m$-qubit encoded-input extension of Corollary~\ref{cor:memory};
 \item Theorem~\ref{thm:brick} (Kesten);
 \item Theorem~\ref{thm:sim} (classical simulation algorithm);
 \item all SDP, SAW, and Monte Carlo numerics.
 \end{itemize}
-All seven modules are imported by \lean{FTQCLean.lean}, compile without \lean{sorry}, and depend
+All eight modules are imported by \lean{FTQCLean.lean}, compile without \lean{sorry}, and depend
 only on \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
 
 \section{Relation to prior work}\label{sec:prior}
@@ -778,9 +788,9 @@ is weak evidence; experts may know of such statements.
   the embedding would merge clusters.
 \item Whether the dephasing threshold for 1D memory is nearer $3.5\%$ or $25\%$.
 \item Lower bounds on the time for which classical information survives are not studied.
-\item In Lean, the $m$-qubit encoded-input extension of Corollary~\ref{cor:memory}, Kesten's
-  theorem (Theorem~\ref{thm:brick}), the classical simulation algorithm (Theorem~\ref{thm:sim}),
-  the SDP values, the SAW counts, and the Monte Carlo numerics are not formalized.
+\item In Lean, Kesten's theorem (Theorem~\ref{thm:brick}), the classical simulation algorithm
+  (Theorem~\ref{thm:sim}), the SDP values, the SAW counts, and the Monte Carlo numerics are not
+  formalized.
 \end{itemize}
 
 \end{document}

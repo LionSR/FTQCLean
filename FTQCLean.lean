@@ -1357,6 +1357,7 @@ import FTQCLean.FT.PercolationUpperBoundChannels
 import FTQCLean.FT.PercolationUpperBound
 import FTQCLean.FT.PercolationUpperBoundExtra
 import FTQCLean.FT.PercolationUpperBoundCoupling
+import FTQCLean.FT.PercolationUpperBoundEncoded
 import FTQCLean.Quantum.Code.QuditEnumerator
 import FTQCLean.Quantum.Code.WeylFourier
 import FTQCLean.Quantum.Code.WeylBound

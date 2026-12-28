@@ -260,7 +260,8 @@ theorem extR_sum {ι β : Type} (s : Finset ι)
   ext ⟨r, a⟩ ⟨r', b⟩
   simp [extR_apply, LinearMap.sum_apply, Matrix.sum_apply]
 
-private theorem posSemidef_finset_sum {α ι : Type*}
+/-- Finite sums of positive semidefinite matrices are positive semidefinite. -/
+theorem posSemidef_finset_sum {α ι : Type*}
     {s : Finset ι} {M : ι → Matrix α α ℂ} (hM : ∀ i ∈ s, (M i).PosSemidef) :
     (∑ i ∈ s, M i).PosSemidef := by
   classical
@@ -1381,7 +1382,8 @@ private theorem linComp_sum {α β γ ι : Type*} [AddCommMonoid α] [Module ℂ
     f.comp (∑ i ∈ s, g i) = ∑ i ∈ s, f.comp (g i) :=
   LinearMap.ext fun x => by simp [LinearMap.sum_apply, map_sum]
 
-private theorem linSum_comp {α β γ ι : Type*} [AddCommMonoid α] [Module ℂ α]
+/-- Composition of a finite sum of linear maps distributes on the right. -/
+theorem linSum_comp {α β γ ι : Type*} [AddCommMonoid α] [Module ℂ α]
     [AddCommMonoid β] [Module ℂ β] [AddCommMonoid γ] [Module ℂ γ]
     (s : Finset ι) (f : ι → β →ₗ[ℂ] γ) (g : α →ₗ[ℂ] β) :
     (∑ i ∈ s, f i).comp g = ∑ i ∈ s, (f i).comp g :=
@@ -1756,7 +1758,7 @@ private theorem faultWeight_tailSplitEquiv (t' : Fin T) (S : Finset Q)
   ring
 
 /-- Expansion of `evolveFrom` over open edge sets on times `≥ t`. -/
-private theorem evolveFrom_eq_sum :
+theorem evolveFrom_eq_sum :
     ∀ (rem : ℕ) (t : Fin (T + 1)) (ht : t.val + rem = T) (hist : List C.Out),
       C.evolveFrom rem t ht hist =
         ∑ Ψ : Finset ({s : Fin T // t.val ≤ s.val} × Q),
@@ -2063,7 +2065,8 @@ private theorem posSemidef_extR_decoder (D : KrausFamily (Q → Fin 2) (Fin 2))
   rw [hEq]
   exact posSemidef_finset_sum fun k _ => hρ.mul_mul_conjTranspose_same (liftD k)
 
-private theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
+/-- Complete positivity of `extR (evolveFromGiven Φ rem t ht hist)` on `IsSplitPSD univ` states. -/
+theorem posSemidef_extR_evolveFromGiven (Φ : Finset (Fin T × Q)) :
     ∀ (rem : ℕ) (t : Fin (T + 1)) (ht : t.val + rem = T) (hist : List C.Out)
       {ρ : RegMat Q}, IsSplitPSD univ ρ →
       (extR (C.evolveFromGiven Φ rem t ht hist) ρ).PosSemidef
