@@ -4381,6 +4381,16 @@ import FTQCLean.Quantum.Code.Qudit.Redundancy
 import FTQCLean.Quantum.Code.Qudit.RedundancyCheck
 import FTQCLean.Quantum.Code.Qudit.RedundancyBounds
 import FTQCLean.Quantum.Code.Qudit.RedundancyScaling
+import FTQCLean.ForMathlib.Algebra.DifferenceDegree
+import FTQCLean.Quantum.Code.Padding
+import FTQCLean.Quantum.Code.Parallel
+import FTQCLean.Quantum.Code.Qudit.PowerBudget
+import FTQCLean.Quantum.Code.Qudit.PowerChecks
+import FTQCLean.Quantum.Code.Qudit.PowerEstimate
+import FTQCLean.Quantum.Code.Qudit.PowerGrid
+import FTQCLean.Quantum.Code.Qudit.PowerScaling
+import FTQCLean.Quantum.Code.Qudit.SingleError
+import FTQCLean.Quantum.Code.Qudit.SplitPower
 import FTQCLean.FT.Postselection.CheckCoherentPhys
 import FTQCLean.FT.Postselection.CheckCoherentUnitary
 import FTQCLean.FT.Postselection.CheckCoherentAccepted

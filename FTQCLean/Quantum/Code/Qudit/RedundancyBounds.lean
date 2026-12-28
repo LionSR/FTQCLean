@@ -34,13 +34,13 @@ private theorem letter (hq : 2 ≤ q) : 2 ≤ ((q ^ 2 - 1 : ℕ) : ℝ) := by
   have h : 4 ≤ q ^ 2 := by nlinarith
   exact_mod_cast (by omega : 2 ≤ q ^ 2 - 1)
 
-private theorem logb_le_power {x : ℝ} {k : ℕ} (hq : 2 ≤ q) (hx : 0 < x)
+theorem logb_le_power {x : ℝ} {k : ℕ} (hq : 2 ≤ q) (hx : 0 < x)
     (h : x ≤ (q : ℝ) ^ k) : logb q x ≤ k := by
   have hq' : 1 < (q : ℝ) := by exact_mod_cast (by omega : 1 < q)
   refine (logb_le_logb_of_le hq' hx h).trans ?_
   rw [logb_pow,logb_self_eq_one hq',mul_one]
 
-private theorem clog_upper (hq : 2 ≤ q) (v : ℕ) :
+theorem clog_upper (hq : 2 ≤ q) (v : ℕ) :
     (Nat.clog q v : ℝ) ≤ logb q v + 1 := by
   have h : Nat.clog q v ≤ Nat.log q v + 1 :=
     Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self hq v).le

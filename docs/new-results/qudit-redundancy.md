@@ -8,6 +8,9 @@ $q^k$. The cost is $r=n-k$, measured in whole registers.
 Let $r_*$ be its minimum over all such codes. We count a block
 with no logical register as having cost $n$.
 
+See [shared power checks](power-checks.md) for sharper costs, including
+exact single-error optima and an improved leading constant for sparse errors.
+
 ## Exact finite estimates
 
 Put $V_j=\sum_{i=0}^j(q^2-1)^i\binom ni$. For $q\ge2$, define

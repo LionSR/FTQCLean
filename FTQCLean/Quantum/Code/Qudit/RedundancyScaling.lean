@@ -102,7 +102,7 @@ theorem rate_one_iff (hq : ∀ᶠ i in l, IsPrimePow (Q i))
     rw [sub_zero] at h'
     exact h'.congr' (he.mono fun i hi => by dsimp; linarith)
 
-private theorem regular (hs : Tendsto (fun i => (N i : ℝ) / T i) l atTop) :
+theorem eventually_positive_radius (hs : Tendsto (fun i => (N i : ℝ) / T i) l atTop) :
     ∀ᶠ i in l, 1 ≤ T i ∧ 2 * T i ≤ N i := by
   filter_upwards [hs.eventually (eventually_ge_atTop 2)] with i hi
   have ht : 0 < T i := Nat.pos_of_ne_zero fun he => by norm_num [he] at hi
@@ -120,7 +120,8 @@ theorem sparse_costs (hq : 2 ≤ q) (hs : Tendsto (fun i => (N i : ℝ) / T i) l
       (packing q (N i) (T i) : ℝ) / location q (N i) (T i) ≤ 1 + 5 / x i ∧
       2 - 1 / x i ≤ (sufficient q (N i) (T i) : ℝ) / location q (N i) (T i) ∧
       (sufficient q (N i) (T i) : ℝ) / location q (N i) (T i) ≤ 2 + 10 / x i := by
-    filter_upwards [regular hs,hx.eventually (eventually_gt_atTop 0)] with i hi hv
+    filter_upwards [eventually_positive_radius hs,hx.eventually (eventually_gt_atTop 0)]
+      with i hi hv
     have ht : (1 : ℝ) ≤ T i := by exact_mod_cast hi.1
     have ht0 : (0 : ℝ) < T i := by linarith
     have hL : 0 < location q (N i) (T i) := mul_pos ht0 hv
