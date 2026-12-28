@@ -319,9 +319,11 @@ Lemma~\ref{lem:parseval} applied step by step.
 
 So the outcome distribution of the twirled circuit is the mixture, with weights $w$, of the
 outcome distributions of the circuit with Pauli faults: a classically correlated Pauli fault
-process, whose correlations (through the bath) are arbitrary. The formalization contains the
-single step (\lean{sum\_twirl\_sandwich}) and the path weights; the composition of
-Proposition~\ref{prop:mixture} is proved here only.
+process, whose correlations (through the bath) are arbitrary. The formalization contains both the
+single step (\lean{sum\_twirl\_sandwich}) and the full multi-step composition and Born-rule
+identity (\lean{TwirledHamiltonianMixture}: \lean{sum\_twirledRun\_sandwich},
+\lean{twirledRun\_avg\_eq\_sum\_path}, \lean{partialTraceRight\_twirledRun\_avg},
+\lean{twirledRun\_bornProb\_eq}).
 
 \subsection{The main theorem}
 
@@ -452,8 +454,9 @@ $|\varepsilon_\kappa|\le\eta\le1/198$ give the bound $T(38923\,\eta^2)^{2^k}/389
 
 The proofs are one line: the hypothesis that $F_\sigma$ is supported in $F(\sigma)$ makes $\sigma\mapsto F_\sigma$ a realization of the noisy circuit
 confined to the fault path $F(\sigma)$, and Theorem~\ref{thm:main} is the superset bound. The
-identification of the twirled run's outcome distribution with the mixture is
-Proposition~\ref{prop:mixture}, which is not formalized.
+identification of the twirled run's Born-rule outcome distribution with the mixture is
+Proposition~\ref{prop:mixture}, formalized in \lean{TwirledHamiltonianMixture}
+(\lean{steane\_twirledRun\_statDist\_le\_of\_amp}, \lean{agp\_twirledRun\_statDist\_le\_of\_amp}).
 
 \paragraph{Comparison.} Amplitude thresholds for the same Steane tower, all with the
 location count $A=810$ of its extended rectangles:
@@ -742,25 +745,25 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
 \section{What is not proved}\label{sec:notproved}
 
 \begin{itemize}
-\item \textbf{The mixture (Proposition~\ref{prop:mixture}) and adaptivity
-  (Theorem~\ref{thm:adaptive})} are proved on paper only; the Lean corollaries bound the mixture
-  $\sum_\sigma w(\sigma)\,\mathrm{law}(F_\sigma)$ and do not derive it from the Born rule of the
-  twirled joint evolution. Theorem~\ref{thm:adaptive} is a proof sketch.
+\item \textbf{Circuit-level Born identification for towers.} Proposition~\ref{prop:mixture}
+  (\lean{twirledRun\_bornProb\_re\_eq}) and Theorem~\ref{thm:adaptive}
+  (\lean{adaptive\_twirled\_prob\_le}, \lean{adaptive\_twirled\_cond\_prob\_le}) are formalized
+  in \lean{TwirledHamiltonianMixture.lean}, and \lean{steane\_twirledRun\_statDist\_le\_of\_amp}
+  / \lean{agp\_twirledRun\_statDist\_le\_of\_amp} apply them directly to the physical Born-rule
+  distribution of a twirled matrix run; what remains as a hypothesis (\lean{hborn}) is the
+  compilation bridge identifying each Pauli-path system evolution $P_\sigma$ with the tower's
+  abstract circuit semantics \lean{bornLaw (fault $\sigma$)}.
 \item \textbf{Locality of Hamiltonian expansions.} That the fault-path expansions of a
   Hamiltonian evolution (switched-off evolutions in the interaction picture, continuous time)
   are local in the sense of Definition~\ref{def:local} is a hypothesis (\lean{IsLocalExpansion}).
   The library proves the norm bounds (\lean{NonMarkovianLimit.isLocallyBounded\_limitW},
   \lean{PowerLawThreshold.akp\_isLocallyBounded}) but not the commutation with test Paulis
   required here, and the separation of the ideal gate $G_j$ from $E_j$.
-\item \textbf{Pauli test sets.} That ``faulty'' (\lean{Nontriv}) for the Pauli basis and the
-  tests supported on $Q_\kappa$ means ``not the identity on $Q_\kappa$'' is not formalized.
-\item \textbf{R3 positive part} (Proposition~\ref{prop:robust}) is on paper only; only the
-  counterexample identities are in Lean, and its probability argument is on paper.
 \item \textbf{R4}: the biased Hamiltonian expansion with $a_Z=\eta_Z+\eta_\perp$, $a_X=\eta_\perp$
   is not formalized; the Lean corollary is for abstract test sets.
-\item \textbf{R5}: Theorem~\ref{thm:star} is proved here and checked numerically, not in Lean;
-  the geometric version is a sketch; whether $D/2<z\le D$ allows fault tolerance by another route
-  is open.
+\item \textbf{R5}: the geometric power-law remark (for $D/2<z<D$) is a sketch; whether
+  $D/2<z\le D$ allows fault tolerance by another route is open. (Both Example~\ref{ex:shared} and
+  Theorem~\ref{thm:star} are now formalized in \lean{TwirledHamiltonianMixture.lean}.)
 \item \textbf{R6}: Corollary~\ref{cor:np} is conditional on the locality of the Ng--Preskill
   expansion; sharper rates are open.
 \item Infinite-dimensional baths are not treated.
@@ -768,20 +771,35 @@ Sections~\ref{sec:r2}--\ref{sec:powerlaw}. Our search was not exhaustive.
 
 \section{Lean formalization}
 
-Three new modules (not yet in \lean{FTQCLean.lean}); no \lean{sorry}, no new axiom.
+All modules are imported by \lean{FTQCLean.lean}; no \lean{sorry}, no new axiom (only
+\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}).
 
 \begin{itemize}
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonian.lean}: bath coefficients
-  (\lean{bathCoeff}, \lean{eq\_sum\_kronecker\_bathCoeff}), Lemma~\ref{lem:twirl}
-  (\lean{sum\_twirl\_sandwich}), Lemma~\ref{lem:parseval} (\lean{sum\_sumSq\_bathCoeff\_mulVec},
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianDefs.lean} and
+  \lean{TwirledHamiltonian.lean}: bath coefficients (\lean{bathCoeff},
+  \lean{eq\_sum\_kronecker\_bathCoeff}), Lemma~\ref{lem:twirl} (\lean{sum\_twirl\_sandwich}),
+  Lemma~\ref{lem:parseval} (\lean{sum\_sumSq\_bathCoeff\_mulVec},
   \lean{sum\_sumSq\_bathCoeff\_le}, \lean{sum\_sumSq\_bathCoeff\_of\_isometry}),
   Lemma~\ref{lem:kill} (\lean{bathCoeff\_eq\_zero\_of\_commute}), Proposition~\ref{prop:step}
   (\lean{sum\_filter\_sumSq\_le}, \lean{sum\_filter\_sumSq\_le\_prod}), Theorem~\ref{thm:main}
   (\lean{sum\_pathWeight\_le}, \lean{isLocalStochastic\_faultLaw}, \lean{advNoise}).
 \item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianThreshold.lean}:
   Corollaries~\ref{cor:steane}, \ref{cor:agp}, \ref{cor:biased} and \lean{amp\_threshold\_gain}.
-\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianCounterexample.lean}: the identities of
-  Theorem~\ref{thm:ce}.
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianCounterexampleDefs.lean} and
+  \lean{TwirledHamiltonianCounterexample.lean}: the matrix identities of Theorem~\ref{thm:ce}.
+\item \lean{FTQCLean/FT/Assumptions/TwirledHamiltonianMixture.lean}:
+  Proposition~\ref{prop:mixture} (\lean{sum\_twirledRun\_sandwich},
+  \lean{twirledRun\_avg\_eq\_sum\_path}, \lean{partialTraceRight\_twirledRun\_avg},
+  \lean{twirledRun\_bornProb\_eq}, \lean{steane\_twirledRun\_statDist\_le\_of\_amp},
+  \lean{agp\_twirledRun\_statDist\_le\_of\_amp}), Theorem~\ref{thm:adaptive}
+  (\lean{adaptive\_twirled\_prob\_le}, \lean{adaptive\_twirled\_cond\_prob\_le}),
+  Proposition~\ref{prop:robust} (\lean{isLocalExpansion\_mulExpansion},
+  \lean{isLocallyBounded\_mulExpansion}, \lean{twirled\_noisyGates\_sum\_pathWeight\_le}),
+  Pauli test-set equivalence (\lean{nontriv\_pauliTests\_iff}), Theorem~\ref{thm:ce} linear rate
+  lower bound (\lean{counterexample\_linear\_rate\_ge}), Example~\ref{ex:shared}
+  (\lean{sharedBath\_twirled\_faultProb}), and Theorem~\ref{thm:star}
+  (\lean{commonMode\_twirled\_prob\_eq}, \lean{commonMode\_twirled\_prob\_ge},
+  \lean{commonMode\_marginal\_le}).
 \end{itemize}
 
 \begin{thebibliography}{99}
