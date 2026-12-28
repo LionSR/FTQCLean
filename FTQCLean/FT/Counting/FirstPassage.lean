@@ -148,6 +148,58 @@ private theorem prod_le {f g : Sym2 V → ℝ} (hf : ∀ e, 0 ≤ f e) (hfg : �
     exact List.prod_nonneg fun z hz => by obtain ⟨_,_,rfl⟩ := List.mem_map.mp hz; exact hf _
 
 open Classical in
+/-- **First-passage matching with rate interpolation.** If every
+witness uses at least `j` links, the failure bound scales as the
+`j`-th power of the rate reduction even for odd distances. -/
+theorem prob_logicalFail_le_firstPassage_scaled {steps : Finset V}
+    (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
+    (hr : ∀ e, 0 ≤ r e) (hy : ∀ e, 0 ≤ y e) (hy1 : ∀ μ e, G.lab μ = some e → y e ≤ 1)
+    (hy0 : ∀ μ e, G.lab μ = some e → 0 < y e)
+    {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
+    (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
+    {S : Finset V} (hS : ∀ a ∈ G.A, ∀ μ e, G.lab μ = some e → a ∈ e → a ∈ S)
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost y))
+    {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q) {κ : ℝ} (hκ : 1 ≤ κ)
+    {z : ℝ} {j : ℕ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
+    (hcount : ∀ E : Finset (Sym2 V), (∀ e ∈ E, ∃ μ, G.lab μ = some e) → d ≤ E.card →
+      ∀ C ⊆ E, 2 * ∑ e ∈ C, Real.log (y e) ≤ ∑ e ∈ E, Real.log (y e) → j ≤ C.card)
+    (hrate : ∀ e, linkRate G.lab q e ≤ z * (G.boundaryFactor κ e * r e))
+    {N : V → Finset V} (edges : ∀ μ u v, G.lab μ = some s(u, v) → v ∈ N u)
+    (hc : ∀ e, linkFactor r y e ≤ c e) {pot : V → List V → ℝ}
+    (cert : Certificate N G.B c pot) {U : ℝ} (init : ∀ a ∈ S, pot a [] ≤ U) :
+    ∑ Φ with P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ ≤
+      S.card * (z ^ j * κ ^ 2 * U) := by
+  classical
+  have hc0 (e) := (linkFactor_nonneg hr hy e).trans (hc e)
+  let paths (a : V) := routes N G.B (Fintype.card ι) a []
+  rw [sum_filter_eq_eventProb, ← nsmul_eq_mul, ← sum_const]
+  refine eventProb_le_sum hw.nonneg S (fun a Φ => ∃ l ∈ paths a, d ≤ l.length ∧
+    G.HalfFaultyWalk y a l Φ)
+    (fun Φ hΦ => ?_) fun a ha => ?_
+  · obtain ⟨a,ha,⟨μ,e,hμ,he⟩,l,-,cross,ld,len,links,nd,touch,fault⟩ :=
+      G.exists_halfFaulty_simple_path hsteps hy1 hy0 hh hA hB hd hdec hΦ
+    refine ⟨a,hS a ha μ e hμ he,l,mem_routes cross ?_ len (by simp),ld,⟨links,nd,touch⟩,fault⟩
+    intro u v h
+    obtain ⟨i,hi⟩ := links _ h
+    exact edges i u v hi
+  · have prob (l : List V) (_ : l ∈ paths a) :
+        eventProb w (fun Φ => d ≤ l.length ∧ G.HalfFaultyWalk y a l Φ) ≤
+          z ^ j * κ ^ 2 * ((stepEdges a l).map c).prod := by
+      by_cases hlen : d ≤ l.length
+      · refine (eventProb_mono hw.nonneg
+          (fun Φ h => show G.HalfFaultyWalk y a l Φ from h.2)).trans ?_
+        exact (G.prob_halfFaultyWalk_le_scaled hr hy hy0 hw hκ hz hz1 hrate a l
+          (fun E hs he => hcount E hs (hlen.trans_eq he))).trans
+          (mul_le_mul_of_nonneg_left (prod_le (linkFactor_nonneg hr hy) hc _) (by positivity))
+      · rw [eventProb_eq_zero fun Φ h => hlen h.1]
+        exact mul_nonneg (by positivity) (FirstPassage.prod_nonneg hc0 a l)
+    refine (eventProb_le_sum hw.nonneg _ (fun l Φ => d ≤ l.length ∧ G.HalfFaultyWalk y a l Φ)
+      (fun Φ H => H) prob).trans ?_
+    rw [← mul_sum]
+    exact mul_le_mul_of_nonneg_left ((cert.sum_le hc0 _ _ _ (by simp [Valid])).trans
+      (init a ha)) (by positivity)
+
+open Classical in
 /-- **First-passage matching theorem.** A certified potential with initial
 value at most `U` gives a failure bound `|S| κ² U` for any minimum-cost
 matching decoder. A line may have a separate upper bound `c e` for its
@@ -167,25 +219,9 @@ theorem prob_logicalFail_le_firstPassage {steps : Finset V}
     (cert : Certificate N G.B c pot) {U : ℝ} (init : ∀ a ∈ S, pot a [] ≤ U) :
     ∑ Φ with P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ ≤
       S.card * (κ ^ 2 * U) := by
-  classical
-  have hc0 (e) := (linkFactor_nonneg hr hy e).trans (hc e)
-  let paths (a : V) := routes N G.B (Fintype.card ι) a []
-  rw [sum_filter_eq_eventProb, ← nsmul_eq_mul, ← sum_const]
-  refine eventProb_le_sum hw.nonneg S (fun a Φ => ∃ l ∈ paths a, G.HalfFaultyWalk y a l Φ)
-    (fun Φ hΦ => ?_) fun a ha => ?_
-  · obtain ⟨a,ha,⟨μ,e,hμ,he⟩,l,-,cross,-,len,links,nd,touch,fault⟩ :=
-      G.exists_halfFaulty_simple_path hsteps hy1 hy0 hh hA hB hd hdec hΦ
-    refine ⟨a,hS a ha μ e hμ he,l,mem_routes cross ?_ len (by simp),⟨links,nd,touch⟩,fault⟩
-    intro u v h
-    obtain ⟨i,hi⟩ := links _ h
-    exact edges i u v hi
-  · have prob (l : List V) (_ : l ∈ paths a) :
-        eventProb w (G.HalfFaultyWalk y a l) ≤ κ ^ 2 * ((stepEdges a l).map c).prod :=
-      (G.prob_halfFaultyWalk_le_of_weight hr hy hy0 hw hκ hrate a l).trans
-        (mul_le_mul_of_nonneg_left (prod_le (linkFactor_nonneg hr hy) hc _) (sq_nonneg _))
-    refine (eventProb_le_sum hw.nonneg _ _ (fun Φ H => H) prob).trans ?_
-    rw [← mul_sum]
-    exact mul_le_mul_of_nonneg_left ((cert.sum_le hc0 _ _ _ (by simp [Valid])).trans
-      (init a ha)) (sq_nonneg _)
+  simpa only [one_pow,one_mul] using G.prob_logicalFail_le_firstPassage_scaled hsteps hr hy
+    hy1 hy0 hh hA hB hd hS hdec hw hκ (j := 0) zero_le_one le_rfl
+    (fun _ _ _ _ _ _ => Nat.zero_le _) (fun e => (hrate e).trans_eq (one_mul _).symm)
+    edges hc cert init
 
 end MatchingGraph

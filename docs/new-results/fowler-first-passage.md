@@ -7,6 +7,8 @@ library first meets that target at distance 2,693. For six steps the
 corresponding change is from 339 to 65. These are minima **for the
 specified bounds**. The true distances needed by the hardware could
 be smaller.
+The [all-decoder converse](fowler-converse.md) gives necessary
+distances and identifies the optimal leading cost at low noise.
 
 The new proofs concern the logical measurement in either chosen basis
 of [Fowler, Fig. 2](https://arxiv.org/abs/1206.0800v2) and the no-reset

@@ -48,15 +48,22 @@ theorem two_le_tiltSum (ht : 0 < t) : 2 ≤ tiltSum t := by
 
 /-- The auxiliary exponential weight `ε` is constant across the
 physical links. It cancels from the minimum-cost objective. -/
-theorem row_of_load (ht : 1 ≤ t)
+theorem row_strict_of_load (ht : 1 ≤ t)
     (hl : 4 * (tiltSum t + 2) * load b p h (tiltSum t) ≤ 5) :
-    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 ∧ row b p h ε t ≤ 1 := by
+    ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧ row b p h ε t ≤ 1 := by
   have hq := two_le_tiltSum (by linarith : 0 < t)
   have h0 : 0 < tiltSum t + 2 := by linarith
-  refine ⟨(6 * (tiltSum t + 2))⁻¹,by positivity,inv_le_one_of_one_le₀ (by linarith),?_⟩
+  refine ⟨(6 * (tiltSum t + 2))⁻¹,by positivity,inv_lt_one_of_one_lt₀ (by linarith),?_⟩
   rw [row_eq,div_inv_eq_mul,show 3 * (tiltSum t + 2) * (6 * (tiltSum t + 2))⁻¹ =
     1 / 2 by field_simp; ring]
   linarith
+
+/-- A row bound with a non-strict upper bound on the auxiliary weight. -/
+theorem row_of_load (ht : 1 ≤ t)
+    (hl : 4 * (tiltSum t + 2) * load b p h (tiltSum t) ≤ 5) :
+    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 ∧ row b p h ε t ≤ 1 := by
+  obtain ⟨ε,he,he1,hr⟩ := row_strict_of_load ht hl
+  exact ⟨ε,he,he1.le,hr⟩
 
 end Directed
 

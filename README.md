@@ -17,7 +17,7 @@
 
 **FTQCLean** is a [Lean 4](https://lean-lang.org/) library built on [Mathlib](https://github.com/leanprover-community/mathlib4) (Lean `v4.37.0-rc2`) and the companion quantum-information library [QICLean](https://github.com/LionSR/QICLean). It formalizes quantum error-correcting codes, stabilizer and Clifford theory, circuit-level noise models, fault-tolerant gadgets, and threshold theorems: concatenated thresholds and their overhead, the Aharonov–Ben-Or theorem for polynomial codes, Knill's C4/C6 scheme, surface-code computation by lattice surgery, and constant-overhead fault tolerance. Much of the fault-tolerance material follows D. Gottesman's book draft *Surviving as a Quantum Computer in a Classical World*.
 
-FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has 6,634 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
+FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has 6,648 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
 
 ```lean
 import FTQCLean
@@ -69,6 +69,8 @@ theorem FowlerCircuit.eightStep_tvDist_firstPassage {p : ℝ} (hp : 0 ≤ p)
     tvDist (memoryLaw p p (eightStepBlossomDecoder b m T)) (delta (some 0)) ≤
       10 * (T + 2) * (m + 1) / (103 / 100) ^ (m + 1)
 ```
+
+- **Optimal reset-memory sizing.** For `D` rounds, physical rate `p`, and target `2^(-k)` in either basis, put `N = k + floor(log₂ D)` and `r = log₂(1/p)`. As `p → 0` with `r = o(N)`, ordinary blossom achieves the optimal leading distance `2N/r` and position count `16(N/r)²` among all syndrome decoders of the circuit (`FowlerCircuit.Sizing.optimal_and_unit_scaling`). At every fixed positive distance `d` the noise exponent is exactly `⌈d/2⌉`. The [finite bounds and examples](docs/new-results/fowler-converse.md) include a proof of exact optimality at distance 5 for one million rounds with `p = 10⁻⁹` and target `2⁻⁴⁰`.
 
 - **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, the density of the Clifford group with any one non-Clifford gate (Gottesman's Theorem 6.9, `FTQCLean/Clifford/Matrix/Universality.lean`), Eastin–Knill, encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`), and universal quantum computation by braiding Fibonacci anyons (`Fibonacci.exists_braid_circuit`):
 

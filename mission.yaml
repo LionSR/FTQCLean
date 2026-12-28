@@ -139,6 +139,9 @@ tasks:
       Circuit-derived rates and first-passage counting prove 0.001082 for the printed eight-step circuit and
       0.00141 for six steps (FowlerCircuit.eightStep_tvDist_firstPassage, FowlerCircuit.sixStep_tvDist_firstPassage).
       At p = 0.001, a million rounds and target 2⁻⁴⁰, the sufficient distances are 129 and 65 respectively.
+      Both require distance at least 15 for any syndrome decoder. At low noise ordinary blossom is
+      asymptotically optimal with leading distance 2(k + log₂ D)/log₂(1/p) for D rounds and target
+      2⁻ᵏ when log₂(1/p) = o(k + log₂ D). See docs/new-results/fowler-converse.md.
       For repeated measurement without reset (arXiv:1009.3686, Fig. 1) the rates are 0.00173 for noiseless
       preparation, 0.001589 for common operation rates, 0.00178 for balanced noise, 0.00229 for the ion-trap
       ratios and 0.00117 for arbitrary wrong-projection and wrong-report splits. See RepeatedFirstPassage.lean

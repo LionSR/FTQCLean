@@ -819,6 +819,9 @@ import FTQCLean.FT.Counting.MatchingGraphBlossom
 import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.Counting.ExponentialSizing
 import FTQCLean.FT.Counting.FirstPassage
+import FTQCLean.FT.Counting.ExclusiveCrossing
+import FTQCLean.FT.Counting.ExclusiveConverse
+import FTQCLean.FT.Counting.CrossingResources
 import FTQCLean.FT.Counting.TrianglePotential
 import FTQCLean.FT.Counting.ActiveFaults
 import FTQCLean.FT.Counting.MatchingWeights
@@ -858,6 +861,14 @@ import FTQCLean.FT.FowlerCircuit.SmallThreshold
 import FTQCLean.FT.FowlerCircuit.SubdivisionSize
 import FTQCLean.FT.FowlerCircuit.UnitPassage
 import FTQCLean.FT.FowlerCircuit.UnitScaling
+import FTQCLean.FT.FowlerCircuit.CircuitConverse
+import FTQCLean.FT.FowlerCircuit.DataSliceRates
+import FTQCLean.FT.FowlerCircuit.DataSlices
+import FTQCLean.FT.FowlerCircuit.Interpolation
+import FTQCLean.FT.FowlerCircuit.OddDistance
+import FTQCLean.FT.FowlerCircuit.OptimalDistance
+import FTQCLean.FT.FowlerCircuit.PowerLaw
+import FTQCLean.FT.FowlerCircuit.SharpScaling
 import FTQCLean.FT.NeutralAtoms.Determinism
 import FTQCLean.FT.NeutralAtoms.MeasuredCode
 import FTQCLean.FT.NeutralAtoms.PublishedCircuit
@@ -1111,6 +1122,9 @@ import FTQCLean.FT.Noise.BinaryInformation
 import FTQCLean.FT.Noise.BoundedReplication
 import FTQCLean.FT.Noise.ErasureInformation
 import FTQCLean.FT.Noise.IndependentDecisions
+import FTQCLean.FT.Noise.IndependentAmbiguity
+import FTQCLean.FT.Noise.BalancedAlternatives
+import FTQCLean.FT.Noise.OperationCount
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel

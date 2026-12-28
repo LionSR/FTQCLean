@@ -93,20 +93,24 @@ private theorem start_mem (hG : IsPatchGraph b m T G) :
 
 variable [DecidableEq ι] [DecidableEq Obs]
 
-/-- Convert a potential valid for each internal step into a bound for
-the patch. The factor four pays for both open boundaries. -/
-theorem IsPatchGraph.failProb_of_certificate (hG : IsPatchGraph b m T G)
+/-- Interpolate from a certified reference rate using a lower bound
+on the number of links witnessing failure. -/
+theorem IsPatchGraph.failProb_of_certificate_scaled (hG : IsPatchGraph b m T G)
     {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q)
     {r y : LineKind → Bool → ℝ} (hr : ∀ k s, 0 ≤ r k s) (hy : ∀ k s, 0 ≤ y k s)
     (hy1 : ∀ k s, y k s ≤ 1) (hy0 : ∀ k s, k ≠ .long → 0 < y k s)
     (hlong : (∀ s, 0 < y .long s) ∨ ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ directions b)
-    (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor 2 e * lineVal b m r e)
+    {z : ℝ} {j : ℕ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
+    (hcount : ∀ E : Finset (Sym2 Point), (∀ e ∈ E, ∃ μ, G.lab μ = some e) → m + 1 ≤ E.card →
+      ∀ C ⊆ E, 2 * ∑ e ∈ C, Real.log (lineVal b m y e) ≤
+        ∑ e ∈ E, Real.log (lineVal b m y e) → j ≤ C.card)
+    (hrate : ∀ e, linkRate G.lab q e ≤ z * (G.boundaryFactor 2 e * lineVal b m r e))
     {F : Point → List Point → ℝ}
     (cert : Certificate (around b) (boundaryB m)
       (linkFactor (lineVal b m r) (lineVal b m y)) F)
     {C : ℝ} (hc : 0 ≤ C) (hstart : ∀ u, height u ≤ 0 → F u [] ≤ C)
     {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost (lineVal b m y))) :
-    ComposableFT.failProb dec w ≤ 4 * (T + 2) * (m + 1) * C := by
+    ComposableFT.failProb dec w ≤ 4 * (T + 2) * (m + 1) * C * z ^ j := by
   classical
   rw [← hG.B_eq] at cert
   have hlab : ∀ μ e, G.lab μ = some e → ∃ k s, lineVal b m y e = y k s ∧ 0 < y k s := by
@@ -120,11 +124,12 @@ theorem IsPatchGraph.failProb_of_certificate (hG : IsPatchGraph b m T G)
       · subst hkl
         exact hlong.elim (fun h => h s) fun h' => absurd (h' μ u v he) (hk rfl)
       · exact hy0 k s hkl
-  refine (G.prob_logicalFail_le_firstPassage hG.dir (lineVal_nonneg hr) (lineVal_nonneg hy)
+  refine (G.prob_logicalFail_le_firstPassage_scaled hG.dir (lineVal_nonneg hr) (lineVal_nonneg hy)
     (fun μ e he => by obtain ⟨k,s,eq,-⟩ := hlab μ e he; rw [eq]; exact hy1 _ _)
     (fun μ e he => by obtain ⟨k,s,eq,hk⟩ := hlab μ e he; rw [eq]; exact hk)
     (h := height) (by cases b <;> decide) (d := m + 1) ?_ ?_ (by omega) (start_mem hG)
-    hdec hw one_le_two hrate (fun μ u v he => mem_around.mpr (hG.dir μ u v he))
+    hdec hw one_le_two hz hz1 hcount hrate
+      (fun μ u v he => mem_around.mpr (hG.dir μ u v he))
     (fun _ => le_rfl) cert (U := C) ?_).trans ?_
   · rw [hG.A_eq]
     exact fun _ h => le_of_eq h
@@ -141,6 +146,24 @@ theorem IsPatchGraph.failProb_of_certificate (hG : IsPatchGraph b m T G)
     refine (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_eq ?_
     push_cast
     ring
+
+/-- Convert a potential valid for each internal step into a bound for
+the patch. The factor four pays for both open boundaries. -/
+theorem IsPatchGraph.failProb_of_certificate (hG : IsPatchGraph b m T G)
+    {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q)
+    {r y : LineKind → Bool → ℝ} (hr : ∀ k s, 0 ≤ r k s) (hy : ∀ k s, 0 ≤ y k s)
+    (hy1 : ∀ k s, y k s ≤ 1) (hy0 : ∀ k s, k ≠ .long → 0 < y k s)
+    (hlong : (∀ s, 0 < y .long s) ∨ ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ directions b)
+    (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor 2 e * lineVal b m r e)
+    {F : Point → List Point → ℝ}
+    (cert : Certificate (around b) (boundaryB m)
+      (linkFactor (lineVal b m r) (lineVal b m y)) F)
+    {C : ℝ} (hc : 0 ≤ C) (hstart : ∀ u, height u ≤ 0 → F u [] ≤ C)
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost (lineVal b m y))) :
+    ComposableFT.failProb dec w ≤ 4 * (T + 2) * (m + 1) * C := by
+  simpa only [one_pow,one_mul,mul_one] using hG.failProb_of_certificate_scaled hw hr hy
+    hy1 hy0 hlong (j := 0) zero_le_one le_rfl (fun _ _ _ _ _ _ => Nat.zero_le _)
+    (fun e => (hrate e).trans_eq (one_mul _).symm) cert hc hstart hdec
 
 /-- **Exponential crossing bound for patch matching.** Same link
 rates, boundary surcharge and decoding objective as the library's
