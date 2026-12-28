@@ -2195,25 +2195,44 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   inequality. `CliffordTExact.KMM.normSde_sub_one_le_minHCount`,
   `CliffordTExact.KMM.minHCount_eq_normSde_sub_one`,
   `CliffordTExact.KMM.minHCount_eq_of_unitary`,
-  `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, and
-  `CliffordTExact.KMM.kmm_appendixB_part2_false` (`FT/ExactSynthesis/KMMCounterexample.lean`) prove
-  KMM Appendix B Part 1 in full (`h(U) = sde(|U_{ij}|²) - 1` for all `sde ≥ 2`, `h(U) = 0` for
-  `sde = 0`, `sde ≠ 1`) with zero computer search, certify the exact gate counts
-  `h(U) = 3` and `t(U) = 2` for `U = H T H T H`, and formally refute KMM Appendix B Part 2 across
-  all admissible `(l, j)`. `DephasingStorage.stateEntropy_le_of_unital`,
+  `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`,
+  `CliffordTExact.KMM.kmm_appendixB_part2_false`,
+  `CliffordTExact.KMM.minHCount_le_minTCount_add_one`,
+  `CliffordTExact.KMM.minTCount_eq_corrected`, and
+  `CliffordTExact.KMM.kmm_appendixB_part2_corrected` (`FT/ExactSynthesis/KMMCounterexample.lean`)
+  prove KMM Appendix B Part 1 (`h(U) = sde(|U_{ij}|²) - 1` for all `sde ≥ 2`, `h(U) = 0` for
+  `sde = 0`, `sde ≠ 1`), refute the printed Part 2 across all admissible `(l, j)` via
+  `U = H T H T H` (`h(U) = 3`, `t(U) = 2`), and prove the corrected Part 2 formula
+  `t(U) = h(U) + 1 - (l mod 2) - (j mod 2) = sde(|U_{ij}|²) - (l mod 2) - (j mod 2)` for all
+  `h(U) ≥ 1` (`sde ≥ 2`) with zero computer search (`docs/paper-gaps/kmm13_tcount_formula.tex`
+  resolved). `DephasingStorage.stateEntropy_le_of_unital`,
   `DephasingStorage.storage_bound_unital`, `DephasingStorage.coherence_budget_unital`,
   `DephasingStorage.storage_fidelity_bound_unital`, `DephasingStorage.spacetime_volume_bound`,
-  and `DephasingStorage.hilbertSchmidt_gap_example` (`FT/Assumptions/DephasingStorageUnital.lean`)
-  extend the `O(n / p)` BGH dephasing storage bound to arbitrary unital channels, formalize the
-  coherence budget, Araki–Lieb / pinching fidelity bound, and space-time volume bound
-  `m (1 + 2 p T) ≤ 5 n`, and exhibit the Hilbert–Schmidt gap in BGH Theorem 5.2; paired with
+  and `DephasingStorage.hilbertSchmidt_gap_example` (`FT/Assumptions/DephasingStorageUnital.lean`),
+  `DephasingStorage.storage_achievability_exact`,
+  `DephasingStorage.storage_achievability_asymptotic`,
+  `DephasingStorage.reset_exponential_storage`, and
+  `DephasingStorage.reset_exponential_storage_exp`
+  (`FT/Assumptions/DephasingStorageAchievability.lean`),
+  `DephasingStorageQudit.qudit_indefinite_storage_of_nonabelian`,
+  `DephasingStorageQudit.qudit_storage_bound_dephasing_cp`,
+  `DephasingStorageQudit.qudit_deficit_decay_depolarizing_cp`, and
+  `DephasingStorageQudit.qudit_storage_time_lt_log_succ_div_cp`
+  (`FT/Assumptions/DephasingStorageQudit.lean`), and
+  `UnitalQubitClassification.kingRuskai_normalForm` and
+  `UnitalQubitClassification.unitalQubitChannel_classification`
+  (`FT/Assumptions/UnitalQubitClassification.lean`, building on
   `PauliThreeWeightDecay.berta_eur_xz`, `PauliThreeWeightDecay.deficit_pauliEvolve_le`,
   `PauliThreeWeightDecay.storage_time_lt_log_div_of_blochContractive`,
   `PauliThreeWeightDecay.storage_forever_one_weight_pauli`,
   `PauliThreeWeightDecay.storage_bound_two_weight_pauli`, and
-  `PauliThreeWeightDecay.pauliChannel_classification` (`FT/Assumptions/PauliThreeWeightDecay.lean`)
-  for the complete four-case Pauli-channel classification (`docs/paper-gaps/bgh13_depolarizing_class.tex`
-  resolved, `docs/new-results/bgh-dephasing.tex`).
+  `PauliThreeWeightDecay.pauliChannel_classification` in
+  `FT/Assumptions/PauliThreeWeightDecay.lean`) complete the Lean formalization of
+  `docs/new-results/bgh-dephasing.tex` (up to the Gao–Zhao constant `4p(1-p)` vs `2p`):
+  unital `O(n / p)` storage, coherence budget, space-time volume `m (1 + 2 p T) ≤ 5 n`,
+  Hilbert–Schmidt gap, matching `Ω(n / (p log(n/ε)))` achievability, `exp(Ω(n))` storage with
+  reset, King–Ruskai normal form and full unital qubit channel classification, and all three
+  unital qudit cases (`docs/paper-gaps/bgh13_depolarizing_class.tex` resolved).
   `CSSTower.ExtProg.slot_run_zero_x_iff_evenZBeforeX`, `CSSTower.ExtProg.interleaved_counterexample`,
   and `PhysEff.mult_effX_le_of_evenOrder` (`FT/Tower/ExtractionEvenOrder.lean`) generalize
   bare-ancilla syndrome extraction from `XFirst` to the exact `ExtractionSchedule.EvenOrder` parity

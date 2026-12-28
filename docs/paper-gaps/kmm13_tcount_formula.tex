@@ -11,7 +11,7 @@ has the parities of $l$ and $j$ inverted}
 
 \begin{document}
 \maketitle
-\gapnote{false-source}{open}
+\gapnote{false-source}{resolved}
 
 \section{The statement}
 Kliuchnikov, Maslov and Mosca, \emph{Fast and efficient exact synthesis of
@@ -97,8 +97,22 @@ gate library $\mathcal G=\{H,T,T^\dagger,P,P^\dagger,X,Y,Z\}$
   \leanid{CliffordTExact.KMM.uMat_refutes_part2_forall} /
   \leanid{CliffordTExact.KMM.kmm_appendixB_part2_false} formally refute the
   printed formula of Part~2 for every admissible pair $(l,j)$.
+\item \textbf{Complete corrected $T$-count theorem (Part~2, strengthened to
+  $h(U)\ge1$ / $\operatorname{sde}\ge2$, with no computer search):}
+  \leanid{CliffordTExact.KMM.minHCount_le_minTCount_add_one} proves
+  $h(U)\le t(U)+1$ for every realizable unitary;
+  \leanid{CliffordTExact.KMM.minHCount_add_one_sub_le_minTCount} and
+  \leanid{CliffordTExact.KMM.minTCount_le_corrected} prove both directions of
+  the sharp corrected identity \leanid{CliffordTExact.KMM.minTCount_eq_corrected}:
+  for every realizable unitary with $1\le h(U)$ and any $l,j\in\mathbb N$ with
+  $h(HT^lUT^jH)=h(U)+2$,
+  \[
+    t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2).
+  \]
+  Combining Parts~1 and~2,
+  \leanid{CliffordTExact.KMM.kmm_appendixB_part2_corrected} establishes both
+  $t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2)$ and
+  $t(U)=\operatorname{sde}(|U_{ij}|^2)-(l\bmod 2)-(j\bmod 2)$ for every unitary
+  over $\mathbb Z[1/\sqrt2,i]$ with $\operatorname{sde}(|U_{ij}|^2)\ge2$.
 \end{itemize}
-Remaining open: the corrected $T$-count formula
-$t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2)$ for general unitaries (Part~1 is completely
-proved and Part~2 is formally refuted).
 \end{document}

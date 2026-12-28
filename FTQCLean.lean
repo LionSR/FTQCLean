@@ -1405,6 +1405,9 @@ import FTQCLean.FT.Assumptions.DephasingStorageBGH
 import FTQCLean.FT.Assumptions.DephasingStorageClifford
 import FTQCLean.FT.Assumptions.DephasingStorageGeneral
 import FTQCLean.FT.Assumptions.PauliThreeWeightDecay
+import FTQCLean.FT.Assumptions.DephasingStorageAchievability
+import FTQCLean.FT.Assumptions.DephasingStorageQudit
+import FTQCLean.FT.Assumptions.UnitalQubitClassification
 import FTQCLean.ForMathlib.Algebra.PiFinConsSum
 import FTQCLean.FT.Assumptions.TwirledHamiltonianDefs
 import FTQCLean.FT.Assumptions.TwirledHamiltonian

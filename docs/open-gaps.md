@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 54 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 53 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -187,12 +187,6 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 ## [gsj24_transversal_hxy](paper-gaps/gsj24_transversal_hxy.tex)
 
 *scope-restriction.* Transversal $H_{XY}$ on color codes: only the sufficient direction
-
-## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
-
-*false-source.* Part 1 (h(U) = sde(|z|^2) - 1, strengthened to sde >= 2 with zero computer search) is completely proved and Part 2 is formally refuted across all admissible (l, j) via U = HTHTH (h(U) = 3, t(U) = 2); remaining open is the corrected T-count formula t(U) = h(U) + 1 - (l mod 2) - (j mod 2)
-
-Proved so far: `CliffordTExact.tCount_sandwich`, `CliffordTExact.KMM.minHCount_eq_normSde_sub_one`, `CliffordTExact.KMM.minHCount_eq_of_unitary`, `CliffordTExact.KMM.minHCount_uMat`, `CliffordTExact.KMM.minTCount_uMat`, `CliffordTExact.KMM.kmm_appendixB_part2_false`.
 
 ## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
 
