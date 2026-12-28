@@ -118,13 +118,16 @@ private theorem sum_labels [DecidableEq ι] (f : ι → V → F2) (ls : List ι)
     obtain ⟨ne,hn⟩ := List.nodup_cons.mp h
     simp [ne,ih hn]
 
-/-- An even nonempty set contains a simple cycle of distinct edge labels. -/
-theorem exists_cycle [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset ι)
-    (nonempty : S.Nonempty)
+/-- An even set contains a simple cycle through any specified label in it.
+Keeping the root lets a counting argument start only at edges on a chosen cut. -/
+theorem exists_cycle_from [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset ι)
+    {r : ι} (hr : r ∈ S)
     (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (even : ∑ i ∈ S, edgeMark ends i = 0) :
-    ∃ C ⊆ S, C.Nonempty ∧ IsSimpleCycle ends C ∧ ∑ i ∈ C, edgeMark ends i = 0 := by
+    ∃ C ⊆ S, r ∈ C ∧ (∑ i ∈ C, edgeMark ends i = 0) ∧
+      ∃ p : (⊤ : SimpleGraph V).Walk (ends r).1 (ends r).2, p.IsPath ∧
+      ∃ ls : List ι, ls.map (footprint ends) = p.edges ∧ (r :: ls).Nodup ∧
+        (r :: ls).toFinset = C := by
   classical
-  obtain ⟨r,hr⟩ := nonempty
   have odd : ∑ j ∈ S.erase r, edgeMark ends j = edgeMark ends r := by
     have eq := Finset.add_sum_erase S (edgeMark ends) hr
     rw [even] at eq
@@ -138,13 +141,22 @@ theorem exists_cycle [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Fin
   have sub : C ⊆ S := insert_subset hr fun _ h => mem_of_mem_erase (mem _ (List.mem_toFinset.mp h))
   let route := p.transfer (⊤ : SimpleGraph V) (fun e he =>
     SimpleGraph.edgeSet_mono le_top (p.edges_subset_edgeSet he))
-  refine ⟨C,sub,⟨r,mem_insert_self ..⟩,⟨r,mem_insert_self ..,good r hr,route,?_,ls,?_,
-    List.nodup_cons.mpr ⟨nr,nd⟩,by simp [C]⟩,?_⟩
-  · exact SimpleGraph.Walk.IsPath.mk' (by simpa [route] using path.support_nodup)
-  · simpa [route] using walk
+  refine ⟨C, sub, mem_insert_self .., ?_, route, ?_, ls, ?_,
+    List.nodup_cons.mpr ⟨nr,nd⟩, by simp [C]⟩
   · rw [show C = insert r ls.toFinset from rfl,sum_insert (by simpa using nr),
       sum_labels _ _ nd,total]
     exact F2.vec_add_self _
+  · exact SimpleGraph.Walk.IsPath.mk' (by simpa [route] using path.support_nodup)
+  · simpa [route] using walk
+
+/-- An even nonempty set contains a simple cycle of distinct edge labels. -/
+theorem exists_cycle [Finite V] [DecidableEq ι] (ends : ι → V × V) (S : Finset ι)
+    (nonempty : S.Nonempty)
+    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (even : ∑ i ∈ S, edgeMark ends i = 0) :
+    ∃ C ⊆ S, C.Nonempty ∧ IsSimpleCycle ends C ∧ ∑ i ∈ C, edgeMark ends i = 0 := by
+  obtain ⟨r, hr⟩ := nonempty
+  obtain ⟨C, sub, hC, hzero, path⟩ := exists_cycle_from ends S hr good even
+  exact ⟨C, sub, ⟨r, hC⟩, ⟨r, hC, good _ hr, path⟩, hzero⟩
 
 /-- Euler decomposition into pairwise edge-disjoint vertex-simple cycles.
 The labels in the cycles partition the entire input set. -/

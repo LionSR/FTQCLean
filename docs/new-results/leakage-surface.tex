@@ -58,6 +58,12 @@ matches the order for $T\ge\ell$. The exact mechanism distance is
 $\lceil L/2\rceil$ for $T,\ell\ge2$. The historical argument below
 is retained for comparison.
 
+For the phenomenological model in R6, the companion note
+\texttt{readout-scaling.md} gives a different decoder with a quadratic
+sufficient rate in $1/2-q$. It also gives a matching-order converse under
+joint local stochastic noise. These are Lean results independent of the
+walk enumerations in this note.
+
 
 \section{Summary of results}
 
@@ -482,7 +488,7 @@ $\gamma<1$; apply Theorem~\ref{thm:aniso}(b).
 The constant is not optimal. The block criterion (a) gives $p_{\max}(q)/(1/2-q)^4\to1/64$ as
 $q\to1/2$ (Table~\ref{tab:region}), so the exponent $4$ is what walk counting gives. A
 coarse-graining heuristic (majority votes over $\sim\varepsilon^{-2}$ rounds) suggests that the true
-threshold scales as $(1/2-q)^2$. We do not prove this.
+threshold scales as $(1/2-q)^2$. This historical walk count leaves that question open. See the subsequent Lean results above.
 
 \paragraph{Certified region.} We enumerated $c_b$ exactly for $b\le23$
 ($c_{23}=17\,266\,613\,812$, agreeing with OEIS A001411) and the 3D anisotropic counts for $n\le16$
@@ -559,7 +565,8 @@ above. The witness argument that counts mechanisms is the location argument of t
 \lean{exists\_connected\_circuit\_witness}, lifted to footprints. We found no earlier statement of
 it for leakage.
 
-\section{What is not proved}
+\section{Limitations of the original arguments}
+See the subsequent Lean results at the start of the note for updates to these statements.
 \begin{itemize}
 \item Assumption~\ref{ass:pauli}. Coherent leakage, reset-to-$|0\rangle$ LRUs and untwirled
 skipped gates are not Pauli mixtures and are not covered.
