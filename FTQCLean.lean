@@ -234,6 +234,7 @@ import FTQCLean.Codes.Bosonic.Binomial
 import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.BinomialGain
 import FTQCLean.Codes.Bosonic.BinomialExamples
+import FTQCLean.Codes.Bosonic.BinomialQudit
 import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPDualBounds
@@ -247,6 +248,8 @@ import FTQCLean.Codes.Bosonic.GKPMinimaBound
 import FTQCLean.Codes.Bosonic.GKPOptimal
 import FTQCLean.Codes.Bosonic.GKPQudit
 import FTQCLean.Codes.Bosonic.GKPSingleMode
+import FTQCLean.Codes.Bosonic.GKPScaledCSS
+import FTQCLean.Codes.Bosonic.GKPTensorExact
 import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Bosonic.GKPStandardForm
 import FTQCLean.Codes.Bosonic.ShiftResistant
@@ -914,6 +917,11 @@ import FTQCLean.FT.PastawskiYoshidaThreshold
 import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SingleShotResidual
+import FTQCLean.FT.SingleShotFGLTheorem13
+import FTQCLean.FT.SingleShotParallelHGP
+import FTQCLean.FT.SingleShotParallelFGL
+import FTQCLean.FT.SingleShotParallelPercolation
+import FTQCLean.FT.SingleShotParallelFGLPercolation
 import FTQCLean.FT.SingleShotRounds
 import FTQCLean.FT.SingleShotMemory
 import FTQCLean.FT.HGPSingleShotThreshold

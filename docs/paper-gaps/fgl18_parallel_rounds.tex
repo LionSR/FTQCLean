@@ -57,17 +57,43 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   $\tfrac54 K (c+1) |D|$ of the stabilizers
   (\leanid{SingleShot.MaxRun.round}). The condition $|U| \le \gamma_0\sqrt n$ is
   replaced by $|E| + 2K|\sigma_0| < W$, which bounds every intermediate residual.
+  \item In \texttt{FTQCLean/FT/SingleShotParallelHGP.lean}, the mass hypothesis
+  \leanid{SingleShot.Mass} is discharged unconditionally from
+  \leanid{SingleShot.Key} (\leanid{SingleShot.mass_of_key}, with
+  $m = 1/(4 w \chi)$ and $c_2 = 16$, implementing the per-generator repair of
+  item~2 below), the explicit HGP chromatic bound $\chi = (cr)^2 + 1$ of
+  Lemma~\texttt{partition} is derived (\leanid{HGPSSF.exists_isParColoring_hgp}),
+  and unconditional $O(\log |\sigma_0|)$-sweep parallel single-shot decoding is
+  instantiated for expanding HGP and Gallager HGP codes
+  (\leanid{HGPSSF.exists_parallel_single_shot_hgp},
+  \leanid{HGPSSF.exists_gallager_parallel_single_shot}). The full sum bound of
+  Proposition~\texttt{error\_qubits\_syn} at the paper's exact $\delta < 1/16$
+  and $0 < \beta < 1 - 16\delta$ is also proved
+  (\leanid{HGPSSF.FGL.proposition14_of_expansion}).
+  \item In \texttt{FTQCLean/FT/SingleShotParallelPercolation.lean}, locality of
+  maximal parallel rounds on the augmented cluster graph
+  (\leanid{SingleShotPerc.MaxRun.restrict_parClusterGraph}) gives whole-residual
+  percolation for $O(\log |\sigma_0|)$-sweep parallel runs under local
+  stochastic noise (\leanid{SingleShotPerc.Parallel.prob_fails_le},
+  \leanid{HGPSSF.hgp_parallel_prob_fails_le},
+  \leanid{HGPSSF.exists_gallager_parallel_random}).
+  \item In \texttt{FTQCLean/FT/SingleShotParallelFGL.lean} and
+  \texttt{FTQCLean/FT/SingleShotParallelFGLPercolation.lean}, the entire
+  parallel single-shot decoder and whole-residual percolation are proved at the
+  paper's exact expansion and threshold parameters $\delta < 1/16$ and
+  $0 < \beta < 1 - 16\delta$ (\leanid{HGPSSF.FGL.exists_fglMass_of_expansion},
+  \leanid{HGPSSF.FGL.FGLMaxRun.contract_of_expansion},
+  \leanid{HGPSSF.FGL.FGLMaxRun.round_of_expansion},
+  \leanid{HGPSSF.FGL.exists_parallel_fgl_of_expansion},
+  \leanid{HGPSSF.FGL.prob_fails_parallel_le},
+  \leanid{HGPSSF.FGL.exists_parallel_percolation_of_expansion}).
 \end{enumerate}
 
 \section{Scope restriction}
 \begin{enumerate}
-  \item \emph{The mass hypothesis is assumed.} For quantum expander codes it
-  follows from Proposition~\texttt{error\_qubits\_syn} (lines 583--595), the
-  pigeonhole over the $\chi$ colours and the repair of item~2; neither the
-  proposition nor the degree bound $\chi$ is derived here.
-  \item \emph{One flip per generator.} The proof applies the proposition to
-  $E_i$ and takes (line 1079) ``$G \subseteq \mathcal F_k$ such that
-  $\Delta(\sigma_i, F) \ge \beta |\sigma_X(F)|$ for all $F \in G$'' with
+  \item \emph{One flip per generator (repaired).} The proof applies the
+  proposition to $E_i$ and takes (line 1079) ``$G \subseteq \mathcal F_k$ such
+  that $\Delta(\sigma_i, F) \ge \beta |\sigma_X(F)|$ for all $F \in G$'' with
   $\sum_{F \in G} |\sigma_X(F)| \ge \frac{c_1}{\chi}[\dots]$; $G$ consists of
   flips $F_j$ of the decomposition $E_0 = \biguplus_j F_j$ (line 724). Line 1085
   then asserts: ``By the coloring property, $\sigma_X(F) \cap \sigma_X(F') =
@@ -78,27 +104,25 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   $|G_2| \ge |G| - \sum_{F_1 \in G_1} |\sigma_X(F_1)|$, also counts generators
   ($G_2$ has one flip per generator) against elements of $G$. Both steps hold
   when $G$ has at most one flip per generator, which is what
-  \leanid{SingleShot.Mass} asks for. The repair costs a constant: keeping in each
-  generator the decomposition flip of largest syndrome keeps at least $1/w$ of
-  the mass, where $w$ bounds the weight of a generator (the flips kept in one
-  generator are disjoint and nonempty), so $m = c_1/(\chi w)$ in place of
-  $c_1/\chi$.
-  \item \emph{$\beta = 1/2$.} The library's admissibility fixes $\beta = 1/2$.
-  \item \emph{Theorem~\texttt{np correction}} (local stochastic errors) is not
-  formalized: it needs the witnesses of Lemma~\texttt{np small witness} for every
-  subset of the residual and the percolation argument. The formal round theorem
-  is the case of the whole residual.
+  \leanid{SingleShot.Mass} and \leanid{HGPSSF.FGL.exists_fglMass_of_expansion}
+  give unconditionally by keeping in each generator the decomposition flip of
+  largest syndrome, preserving at least $1/w$ of the mass ($w = c_A + c_B$
+  bounding generator weight), so $m = c_1/(\chi w)$ in place of $c_1/\chi$.
+  \item \emph{Subset witnesses for Theorem~\texttt{np correction}.}
+  \texttt{SingleShotParallelFGLPercolation.lean} proves the percolation failure
+  bound for the whole residual of an $O(\log |\sigma_0|)$-sweep parallel run at
+  exact $\delta < 1/16$ and $0 < \beta < 1 - 16\delta$, not the
+  local-stochastic residual witnesses of Lemma~\texttt{np small witness} for
+  arbitrary subsets $T$ of a non-terminal parallel run.
 \end{enumerate}
 A minor point: eq.~(\texttt{eq1}) (lines 1073--1077) concludes
 $(c-1)|D| > c_2 |D \cap \sigma_X(E_i)|$, which fails when $D = \varnothing$; the
 formal proof needs no strict inequality there.
 
 \section{Elimination}
-Derive \leanid{SingleShot.Mass} for quantum expander codes from the
-decomposition of Proposition~\texttt{error\_qubits\_syn} (formalized abstractly
-as \leanid{SingleShot.Key}), the pigeonhole over colours and the per-generator
-selection above; derive the degree bound of the colouring; then the witnesses of
-Lemma~\texttt{np small witness} for subsets from \leanid{SingleShot.ParRun.restrict}.
+Derive local-stochastic witnesses for arbitrary subsets of the residual of a
+non-terminal $O(\log |\sigma_0|)$-sweep parallel run (Lemma~\texttt{np small
+witness}) from \leanid{HGPSSF.FGL.FGLMaxRun.restrict_parClusterGraph}.
 
 \begin{thebibliography}{1}
 \bibitem{FGL}

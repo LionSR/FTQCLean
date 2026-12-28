@@ -28,12 +28,12 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | The moments of `n` up to order `N` agree, (8) and Appendix B | proved | `Fock.sum_even_choose_eval_eq_sum_odd`, `Fock.SpacedCode.spacedCode_powMoment_eq` |
 | Conditions on moments are equivalent to correction of losses | proved | `Fock.SpacedCode.corrects_loss_iff` |
 | Generalized parity: `ℓ ≤ S` losses move the code to different classes mod `S + 1` | proved | `Fock.SpacedCode.detects_loss`, `Fock.rotOp_mulVec_lossOp_word` |
-| The codes with `S > 2N` herald `S - 2N` further errors (Fig. 1) | missing | 80 lines from `detects_loss` |
+| The codes with `S > 2N` herald `S - 2N` further errors (Fig. 1) | proved | `Fock.SpacedCode.heralds_loss`, `Fock.Binomial.card_heralded_shifts`, `Fock.Binomial.heralds_loss_of_two_mul_lt` (`BinomialQudit.lean`) |
 | Dephasing up to order `⌊max(L, G)/2⌋` comes for free | proved | The choice of `D` in `Fock.Binomial.corrects_loss_gain_dephasing` |
 | Superpositions of correctable errors are correctable | proved | `QCode.corrects_span_iff` |
 | Condition (11) on `(a†)^j a^k` | narrower | `Fock.Binomial.corrects_shift_dephasing` has the errors `n^d a^ℓ`, `n^d (a†)^g` |
 | Correction of `A = Σ ξ_jk (a†)^j a^k`, (12) | source | The printed range `0 ≤ j - k ≤ G`, `0 ≤ k - j ≤ L` forces `j = k`. Corrected, with `-L ≤ j - k ≤ G`: `Fock.Binomial.corrects_creation_annihilation`. The example `a† + n²` needs `N ≥ 4`, not `N ≥ 2`: `Fock.Binomial.not_corrects_creation_add_numOp_sq` |
-| Qudit words (9) with extended binomial coefficients: equal moments, correction | missing | See Appendix C below. `Fock.SpacedCode` has `q` words, without this choice of coefficients |
+| Qudit words (9) with extended binomial coefficients: equal moments, correction | proved | `Fock.BinomialQudit.spacedCode`, `Fock.BinomialQudit.word_orthonormal`, `Fock.BinomialQudit.powMoment_eq`, `Fock.BinomialQudit.corrects_loss`, `Fock.BinomialQudit.corrects_lossDeph`, `Fock.BinomialQudit.detects_loss` (`BinomialQudit.lean`) |
 
 ## Section III: approximate correction
 
@@ -78,13 +78,13 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
-| Logical `Z` and `X`, (37) to (39) | narrower | `Fock.rotOp_mulVec_word_logical` gives `Z` as a rotation; the forms of `X` and of the residual unitaries are missing |
+| Logical `Z` and `X`, (37) to (39) | narrower | `Fock.rotOp_mulVec_word_logical` (and `Fock.BinomialQudit.rotOp_mulVec_word_logical`) gives `Z` as a rotation; `Fock.Binomial.logicalX`, `Fock.Binomial.logicalX_unitary`, `Fock.Binomial.logicalX_mulVec_word` (`BinomialQudit.lean`) give the unitary reflection `X = I - 2\|W_-⟩⟨W_-\|` of (38); residual unitaries are missing |
 | The conditional unitaries (A1), (A2) are unitary and correct | missing | 60 lines |
-| The words in the dual basis, (B5) | missing | 40 lines |
-| The extended binomial coefficients are the coefficients of `(1 + x + … + x^{d-1})^n`, (C2) | source | With `binom(n, m)_1 = 1` for every `m`, as printed, the recursion (C1) fails for `d = 2`; it needs `binom(n, m)_1 = δ_{m0}`. The corrected statement is missing (40 lines) |
-| The sum (C3) vanishes for every nonzero power of `w` | source | For powers that are not multiples of `d` |
-| The extended words have equal moments up to order `N`, (C5) to (C7) | missing | 100 lines. The text says "`μ = 0, …, d`" for `d` words, and "for all `\|ℓ - ℓ'\| < S + 1`" where `ℓ ≠ ℓ'` is needed |
-| `α₁` and `α₂` for the extended words, (C8) | missing | Checked by hand; `α₁` for `d = 2` is `Fock.Binomial.mean_photon` |
+| The words in the dual basis, (B5) | proved | `Fock.Binomial.dualWord`, `Fock.Binomial.dualWord_apply`, `Fock.Binomial.dualWord_orthonormal`, `Fock.Binomial.dualWord_mem_code` (`BinomialQudit.lean`) |
+| The extended binomial coefficients are the coefficients of `(1 + x + … + x^{d-1})^n`, (C2) | source | With `binom(n, m)_1 = 1` for every `m`, as printed, the recursion (C1) fails for `d = 2`; it needs `binom(n, m)_1 = δ_{m0}`. Corrected and proved: `Fock.extBinom`, `Fock.extBinom_two`, `Fock.extBinom_generating` (`BinomialQudit.lean`) |
+| The sum (C3) vanishes for every nonzero power of `w` | source | For powers that are not multiples of `d`. Corrected and proved: `Fock.sum_extBinom_root_pow_eq_zero` (`BinomialQudit.lean`) |
+| The extended words have equal moments up to order `N`, (C5) to (C7) | proved | `Fock.BinomialQudit.powMoment_eq_avg`, `Fock.BinomialQudit.powMoment_eq`, `Fock.BinomialQudit.moment_eq`, `Fock.BinomialQudit.corrects_loss`, `Fock.BinomialQudit.corrects_lossDeph` (`BinomialQudit.lean`). The text says "`μ = 0, …, d`" for `d` words, and "for all `\|ℓ - ℓ'\| < S + 1`" where `ℓ ≠ ℓ'` is needed |
+| `α₁` and `α₂` for the extended words, (C8) | proved | `Fock.BinomialQudit.mean_photon`, `Fock.BinomialQudit.second_powMoment`, `Fock.BinomialQudit.second_moment` (`BinomialQudit.lean`); `α₁` for `d = 2` is also `Fock.Binomial.mean_photon` |
 | Which Lindblad operators the codes correct to a given order, (E1) to (E5) | missing | The general statement of Appendix E; the examples `(L, G, N) = (2, 1, 3)` and `(4, 1, 4)` were checked by hand |
 | Optimal time step with an unfaithful recovery (Appendix F) | missing | Checked by hand |
 

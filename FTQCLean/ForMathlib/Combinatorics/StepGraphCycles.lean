@@ -3,8 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.GreedyMatching
-import FTQCLean.FT.Counting.Peierls
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.CharP.Two
+import Mathlib.Algebra.Module.Pi
+import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Simple cycles in lattice-like graphs
@@ -16,11 +20,10 @@ loop. The toric lattice and its spacetime version with periodic time are step gr
 
 The vertex boundary is `bd z v = ∑ d, z (edgeOf v d)`. A boundaryless edge set contains a closed
 walk visiting no vertex twice, and is the sum of such walks. So if it lies outside a subspace `K`,
-one of the walks does (`StepGraph.exists_nontrivial_cycle`). This is the argument of
-`FTQCLean.FT.Counting.ToricCycles`, for any step graph.
+one of the walks does (`StepGraph.exists_nontrivial_cycle`).
 -/
 
-open Finset GreedyMatching
+open Finset
 
 /-- A graph in which every edge is a step in one of `k` directions from each of its two ends. -/
 structure StepGraph (V E : Type*) (k : ℕ) where
@@ -44,13 +47,13 @@ variable {G : StepGraph V E k}
 
 variable (G) in
 /-- The vertex boundary. -/
-def bd : (E → F2) →ₗ[F2] (V → F2) where
+def bd : (E → ZMod 2) →ₗ[ZMod 2] (V → ZMod 2) where
   toFun z v := ∑ d, z (G.edgeOf v d)
   map_add' z z' := by funext v; simp [sum_add_distrib]
   map_smul' c z := by funext v; simp [mul_sum]
 
 omit [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E] in
-theorem bd_apply (z : E → F2) (v : V) : bd G z v = ∑ d, z (G.edgeOf v d) := rfl
+theorem bd_apply (z : E → ZMod 2) (v : V) : bd G z v = ∑ d, z (G.edgeOf v d) := rfl
 
 omit [Fintype V] [Fintype E] in
 theorem bd_single (u : V) (d : Fin k) :
@@ -221,14 +224,14 @@ theorem SimpleP.snoc {u : V} {w : List (Fin k)} {d : Fin k} (h : G.SimpleP u w)
     obtain ⟨hw1, -⟩ := List.append_inj' hw rfl
     exact h a b c' hw1 hb
 
-/-- In `𝔽₂`, a vanishing sum of four terms, one of them `1`, has another term `1`. -/
-theorem exists_other_of_sum (f : Fin k → F2) (hs : ∑ d, f d = 0) {d₀ : Fin k} (h0 : f d₀ = 1) :
+/-- In `𝔽₂`, a vanishing sum of terms, one of them `1`, has another term `1`. -/
+theorem exists_other_of_sum (f : Fin k → ZMod 2) (hs : ∑ d, f d = 0) {d₀ : Fin k} (h0 : f d₀ = 1) :
     ∃ d ≠ d₀, f d = 1 := by
   by_contra hno
   push Not at hno
   have : ∑ d, f d = f d₀ := by
     refine sum_eq_single d₀ (fun d _ hd => ?_) (by simp)
-    have key : ∀ x : F2, x ≠ 1 → x = 0 := by decide
+    have key : ∀ x : ZMod 2, x ≠ 1 → x = 0 := by decide
     exact key _ (hno d hd)
   rw [this, h0] at hs
   exact one_ne_zero hs
@@ -292,7 +295,7 @@ omit [Fintype E] in
 repeating a vertex; the vertex bd G of `R` vanishes, so at the end of the walk another edge of
 `R` leaves. Either it reaches a new vertex, and the walk goes on, or it closes a cycle. -/
 theorem find_cycle {R : Finset (E)}
-    (hR : ∀ v, ∑ d, (if G.edgeOf v d ∈ R then (1 : F2) else 0) = 0) (n : ℕ) :
+    (hR : ∀ v, ∑ d, (if G.edgeOf v d ∈ R then (1 : ZMod 2) else 0) = 0) (n : ℕ) :
     ∀ (u : V) (w : List (Fin k)), Fintype.card (V) - #(G.visited u w) = n → w ≠ [] →
       G.SimpleP u w → (∀ e ∈ G.edges u w, e ∈ R) →
       ∃ x c, c ≠ [] ∧ G.endpt x c = x ∧ G.SimpleC x c ∧ (G.edges x c).Nodup ∧
@@ -307,7 +310,8 @@ theorem find_cycle {R : Finset (E)}
   have hg : G.edgeOf v (G.opp dl) ∈ R := by
     rw [hv, G.edgeOf_opp]
     exact hE _ (by rw [hw', edges_append]; simp)
-  obtain ⟨d, hd, hdR⟩ := exists_other_of_sum (fun d => if G.edgeOf v d ∈ R then (1 : F2) else 0)
+  obtain ⟨d, hd, hdR⟩ := exists_other_of_sum
+    (fun d => if G.edgeOf v d ∈ R then (1 : ZMod 2) else 0)
     (hR v) (d₀ := G.opp dl) (by simp [hg])
   have hdR' : G.edgeOf v d ∈ R := by
     by_contra h
@@ -362,15 +366,23 @@ theorem simpleP_single (v : V) (d : Fin k) : G.SimpleP v [d] := by
     have := List.append_eq_nil_iff.1 h.2.symm
     exact absurd (List.append_eq_nil_iff.1 this.1).2 hb
 
-omit [Fintype E] in
-theorem vec_eq_indicator {l : List (E)} (hl : l.Nodup) : vec l = F2.indicator l.toFinset := by
+/-- The indicator vector in `E → ZMod 2` of a list of edges (with multiplicity mod 2). -/
+abbrev walkVec (l : List E) : E → ZMod 2 := (l.map fun e => Pi.single e 1).sum
+
+/-- The indicator vector in `E → ZMod 2` of a finite set of edges. -/
+abbrev indicator (S : Finset E) : E → ZMod 2 := fun i => if i ∈ S then 1 else 0
+
+omit [Fintype V] [DecidableEq V] [Fintype E] in
+theorem vec_eq_indicator {l : List (E)} (hl : l.Nodup) :
+    walkVec l = indicator l.toFinset := by
   induction l with
-  | nil => funext i; simp [F2.indicator_apply]
+  | nil => funext i; simp [walkVec, indicator]
   | cons e l ih =>
     rw [List.nodup_cons] at hl
-    rw [vec_cons, ih hl.2]
+    have hcons : walkVec (e :: l) = Pi.single e 1 + walkVec l := rfl
+    rw [hcons, ih hl.2]
     funext i
-    simp only [Pi.add_apply, F2.indicator_apply, List.toFinset_cons, mem_insert,
+    simp only [Pi.add_apply, indicator, List.toFinset_cons, mem_insert,
       List.mem_toFinset, Pi.single_apply]
     by_cases h1 : i = e
     · subst h1; simp [hl.1]
@@ -378,23 +390,27 @@ theorem vec_eq_indicator {l : List (E)} (hl : l.Nodup) : vec l = F2.indicator l.
 
 omit [Fintype V] [DecidableEq V] [Fintype E] in
 theorem bd_vec_edges {x : V} {c : List (Fin k)} (hc : G.endpt x c = x) :
-    bd G (vec (G.edges x c)) = 0 := by
+    bd G (walkVec (G.edges x c)) = 0 := by
   classical
-  have key : ∀ (u : V) (w : List (Fin k)), bd G (vec (G.edges u w)) =
+  have key : ∀ (u : V) (w : List (Fin k)), bd G (walkVec (G.edges u w)) =
       Pi.single u 1 + Pi.single (G.endpt u w) 1 := by
     intro u w
     induction w generalizing u with
     | nil =>
-      simp only [edges_nil, vec_nil, map_zero, endpt_nil]
-      exact (F2.vec_add_self _).symm
+      simp only [edges_nil, walkVec, List.map_nil, List.sum_nil, map_zero, endpt_nil]
+      funext v
+      exact (CharTwo.add_self_eq_zero _).symm
     | cons d w ih =>
-      rw [edges_cons, vec_cons, map_add, ih, bd_single, endpt_cons]
+      have hcons : walkVec (G.edges u (d :: w)) =
+          Pi.single (G.edgeOf u d) 1 + walkVec (G.edges (G.nb u d) w) := rfl
+      rw [hcons, map_add, ih, bd_single, endpt_cons]
       funext v
       simp only [Pi.add_apply]
-      have h := F2.add_self ((Pi.single (G.nb u d) 1 : V → F2) v)
+      have h := CharTwo.add_self_eq_zero ((Pi.single (G.nb u d) 1 : V → ZMod 2) v)
       linear_combination h
   rw [key, hc]
-  exact F2.vec_add_self _
+  funext v
+  exact CharTwo.add_self_eq_zero _
 
 variable (G) in
 /-- A simple closed walk inside `R`. -/
@@ -403,43 +419,43 @@ def IsCycleIn (R : Finset (E)) (x : V) (c : List (Fin k)) : Prop :=
 
 omit [Fintype V] [DecidableEq V] [Fintype E] in
 theorem exists_cycle [Finite V] {R : Finset (E)} (hne : R.Nonempty)
-    (hR : bd G (F2.indicator R) = 0) : ∃ x c, G.IsCycleIn R x c := by
+    (hR : bd G (indicator R) = 0) : ∃ x c, G.IsCycleIn R x c := by
   classical
   have := Fintype.ofFinite V
   obtain ⟨e, he⟩ := hne
   obtain ⟨v, d, rfl⟩ := G.surj e
-  have hR' : ∀ v, ∑ d, (if G.edgeOf v d ∈ R then (1 : F2) else 0) = 0 := fun v => by
+  have hR' : ∀ v, ∑ d, (if G.edgeOf v d ∈ R then (1 : ZMod 2) else 0) = 0 := fun v => by
     have := congrFun hR v
     rw [bd_apply] at this
-    simpa [F2.indicator_apply] using this
+    simpa [indicator] using this
   exact find_cycle hR' _ v [d] rfl (by simp) (simpleP_single v d) (by simp [he])
 
 omit [Fintype V] [DecidableEq V] [Fintype E] in
 /-- **Decomposition into simple cycles.** If every simple closed walk inside a boundaryless edge
-set `R` is a `Z` stabilizer, so is `R`. -/
-theorem indicator_mem_of_cycles [Finite V] (K : Submodule F2 (E → F2)) (n : ℕ) :
-    ∀ R : Finset (E), #R = n → bd G (F2.indicator R) = 0 →
-      (∀ x c, G.IsCycleIn R x c → vec (G.edges x c) ∈ K) →
-      F2.indicator R ∈ K := by
+set `R` lies in a subspace `K`, so does `R`. -/
+theorem indicator_mem_of_cycles [Finite V] (K : Submodule (ZMod 2) (E → ZMod 2)) (n : ℕ) :
+    ∀ R : Finset (E), #R = n → bd G (indicator R) = 0 →
+      (∀ x c, G.IsCycleIn R x c → walkVec (G.edges x c) ∈ K) →
+      indicator R ∈ K := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro R hn hR hcyc
   classical
   have := Fintype.ofFinite V
   rcases R.eq_empty_or_nonempty with rfl | hne
-  · have : F2.indicator (∅ : Finset (E)) = 0 := by funext i; simp [F2.indicator_apply]
+  · have : indicator (∅ : Finset (E)) = 0 := by funext i; simp [indicator]
     rw [this]; exact Submodule.zero_mem _
   obtain ⟨x, c, hC⟩ := exists_cycle hne hR
   obtain ⟨hc0, hcl, hsc, hnd, hsub⟩ := hC
   set R' := R \ (G.edges x c).toFinset
-  have hsplit : F2.indicator R = F2.indicator R' + vec (G.edges x c) := by
+  have hsplit : indicator R = indicator R' + walkVec (G.edges x c) := by
     rw [vec_eq_indicator hnd]
     funext i
-    simp only [Pi.add_apply, F2.indicator_apply, R', mem_sdiff, List.mem_toFinset]
+    simp only [Pi.add_apply, indicator, R', mem_sdiff, List.mem_toFinset]
     by_cases h1 : i ∈ G.edges x c
     · simp [h1, hsub i h1]
     · simp [h1]
-  have hR'b : bd G (F2.indicator R') = 0 := by
+  have hR'b : bd G (indicator R') = 0 := by
     have := congrArg (bd G) hsplit
     rw [map_add, bd_vec_edges hcl, add_zero, hR] at this
     exact this.symm
@@ -456,16 +472,22 @@ theorem indicator_mem_of_cycles [Finite V] (K : Submodule F2 (E → F2)) (n : �
   exact ⟨hc'.1, hc'.2.1, hc'.2.2.1, hc'.2.2.2.1, fun e he => (mem_sdiff.1 (hc'.2.2.2.2 e he)).1⟩
 
 omit [Fintype V] [DecidableEq V] in
-/-- **A boundaryless chain that is not a `Z` stabilizer contains a simple closed walk that is not
-a `Z` stabilizer.** -/
-theorem exists_nontrivial_cycle [Finite V] {K : Submodule F2 (E → F2)} {z : E → F2}
+/-- **A boundaryless chain outside a subspace `K` contains a simple closed walk outside `K`.** -/
+theorem exists_nontrivial_cycle [Finite V] {K : Submodule (ZMod 2) (E → ZMod 2)} {z : E → ZMod 2}
     (hz : bd G z = 0)
     (hnt : z ∉ K) :
-    ∃ x c, G.IsCycleIn (F2.support z) x c ∧ vec (G.edges x c) ∉ K := by
+    ∃ x c, G.IsCycleIn (univ.filter fun i => z i ≠ 0) x c ∧ walkVec (G.edges x c) ∉ K := by
   by_contra hno
   push Not at hno
   apply hnt
-  rw [← F2.indicator_support z] at hz ⊢
+  have hz_ind : indicator (univ.filter fun i => z i ≠ 0) = z := by
+    funext i
+    simp only [indicator, mem_filter, mem_univ, true_and]
+    by_cases hi : z i = 0
+    · simp [hi]
+    · have key : ∀ x : ZMod 2, x ≠ 0 → x = 1 := by decide
+      simp [key _ hi]
+  rw [← hz_ind] at hz ⊢
   exact indicator_mem_of_cycles _ _ _ rfl hz hno
 
 end StepGraph

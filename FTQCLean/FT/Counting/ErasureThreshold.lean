@@ -102,6 +102,7 @@ theorem exists_witness_sub (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) {S : Fin
     rw [LinearMap.mem_ker, windZ_indicator]
     exact logical
   obtain ⟨x, w, hC, hvK⟩ := StepGraph.exists_nontrivial_cycle hz hK
+  change (G3 hL hT).IsCycleIn (F2.support (F2.indicator (S.map embE))) x w at hC
   rw [F2.support_indicator] at hC
   have hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e := fun e he => by
     obtain ⟨i, -, hi⟩ := mem_map.1 (hC.2.2.2.2 e he)

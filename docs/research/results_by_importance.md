@@ -2029,7 +2029,7 @@ and none of this has been refereed.
 
 The items above cover the dedicated open-problem push. The major formalization results and
 strengthenings merged from the textbook, constant-overhead, code-zoo, and adaptive surface-code
-branches (now all built on `main` across 5,809 modules; see also `docs/strengthenings.md` and
+branches (now all built on `main` across 5,817 modules; see also `docs/strengthenings.md` and
 `docs/new-results/README.md`) are summarized below:
 
 * **Circuit-level surface-code thresholds beyond `1/760` (`FTQCLean/FT/FowlerCircuit/`).**
@@ -2077,6 +2077,37 @@ branches (now all built on `main` across 5,809 modules; see also `docs/strengthe
   `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` gives an unconditional Clifford+T
   threshold on Gallager hypergraph-product codes (scope restrictions in
   `docs/paper-gaps/gottesman_unencoding.tex` and `docs/paper-gaps/gottesman_threshold_universal.tex`).
+  At the paper's exact expansion parameters (`δ < 1/16`, `0 < β < 1 - 16 δ`),
+  `HGPSSF.FGL.theorem13_of_expansion` and `HGPSSF.FGL.theorem13_of_expansion_cond`
+  (`FTQCLean/FT/SingleShotFGLTheorem13.lean`) prove FGL Theorem 13 in joint and conditional form,
+  and `HGPSSF.FGL.proposition14_of_expansion` (`FTQCLean/FT/SingleShotParallelHGP.lean`) proves
+  the full sum bound of Proposition 14. For parallel single-shot decoding (FGL §4),
+  `HGPSSF.exists_isParColoring_hgp` proves Lemma 28's explicit chromatic bound `χ = (c * r)² + 1`,
+  `HGPSSF.FGL.exists_fglMass_of_expansion` and `SingleShot.mass_of_key` discharge the mass
+  hypothesis unconditionally (repairing Lemma 32's multi-flip-per-generator slip),
+  `HGPSSF.FGL.exists_parallel_fgl_of_expansion` (`FTQCLean/FT/SingleShotParallelFGL.lean`) proves
+  unconditional `O(log |σ₀|)`-sweep parallel single-shot decoding at the exact `δ < 1/16`,
+  `0 < β < 1 - 16 δ`, and `HGPSSF.FGL.exists_parallel_percolation_of_expansion`
+  (`FTQCLean/FT/SingleShotParallelFGLPercolation.lean`, alongside
+  `HGPSSF.exists_gallager_parallel_random` in `SingleShotParallelPercolation.lean`) proves
+  whole-residual percolation under local stochastic noise.
+* **Bosonic codes: qudit binomial codes and GKP lattice constructions (`FTQCLean/Codes/Bosonic/BinomialQudit.lean`,
+  `GKPScaledCSS.lean`, `GKPTensorExact.lean`).** Formalizes Michael et al.'s qudit binomial codes,
+  Appendix C extended binomial identities (`Fock.extBinom_generating`,
+  `Fock.sum_extBinom_root_pow_eq_zero`, `Fock.BinomialQudit.corrects_lossDeph`, `mean_photon`,
+  `second_powMoment`), dual basis (`Fock.Binomial.dualWord_apply`), unitary logical `X`
+  (`Fock.Binomial.logicalX_unitary`), and Fig. 1 heralding (`Fock.Binomial.heralds_loss_of_two_mul_lt`);
+  for GKP codes, proves dual Gram inversion (`GKP.Lattice.dual_gram_eq_neg_inv`), scaled codes
+  (`GKP.Code.isLogical_scaled_of_minNorm`), arbitrary-level hexagonal codes (`GKP.hexCodeQudit`),
+  CSS lattices (`GKP.cssCode_numLevels`, `GKP.cssCode_dualGen`), cubic phase congruence
+  (`GKP.cubic_phase_mod_eight`), distance-3 concatenation (`GKP.distGE_gkp_three`), exact
+  concatenation distances (`CSSCode.exists_gkp_logical_of_weight`,
+  `StabCode.exists_hexConcat_logical_of_weight`), nearest-dual / minimum-energy decoding
+  equivalence and existence (`GKP.isNearestDual_iff_isMinEnergyShift`, `GKP.exists_isNearestDual`),
+  glued-lattice determinants (`GKP.Lattice.abs_det_glued`), tensor-product GKP codes
+  (`GKP.tensorCode_dualGen`, `GKP.tensorCode_numLevels`), and an unconditional proof of
+  Conrad–Eisert–Arzani Theorem 6's upper bound `Δ_⊗ ≤ Δ₁ Δ₂` (`GKP.le_mul_of_distGE_tensorCode`),
+  closing the pairing gap in the printed proof via prime-denominator divisibility.
 * **Biased-noise, Fibonacci, Hamiltonian, and concatenated tower thresholds.**
   `BiasedRep.thresholdOn_ge` proves `2.53 × 10⁻³` at bias `10⁴` for CSS circuits under adversarial
   local stochastic noise (beating the published `2.50 × 10⁻³`), built on

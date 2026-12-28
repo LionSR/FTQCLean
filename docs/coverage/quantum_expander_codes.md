@@ -14,11 +14,13 @@ the assertion or a step of its proof is wrong as printed; the correction is give
 **Expansion.** A graph is `(γ, δ)`-expanding if `|Γ(S)| ≥ (1 - δ) Δ |S|` for all sets with
 `|S| ≤ γ n`. By counting edges some vertex of `S` then has at least `(1 - 2δ) Δ` unique neighbours.
 The main standalone theorems for [LTZ] Theorem 2 (`HGPSSF.decodes_of_expansion`,
-`HGPSSF.decodesZ_of_expansion`) and [FGL] Section 3 (`HGPSSF.FGL.algorithm2_of_expansion`) now use
-the papers' exact expansion fractions (`δ < 1/6` and `δ < 1/16`), while the older random-code /
+`HGPSSF.decodesZ_of_expansion`) and [FGL] Section 3 (`HGPSSF.FGL.algorithm2_of_expansion`,
+`HGPSSF.FGL.proposition14_of_expansion`, `HGPSSF.FGL.theorem13_of_expansion`,
+`HGPSSF.FGL.theorem13_of_expansion_cond`) now use the papers' exact expansion fractions
+(`δ < 1/6` and `δ < 1/16`), while the multi-round / memory / constant-overhead and parallel
 percolation stacks still use stronger unique-neighbour fractions:
 
-| | Source | Unique neighbours, source | Standalone theorems | Percolation / Gallager stack | Bit degree for random codes |
+| | Source | Unique neighbours, source | Standalone / one-round theorems | Multi-round / Gallager stack | Bit degree for random codes |
 |---|---|---|---|---|---|
 | [LTZ], Theorem 2 | `δ < 1/6` | more than `2/3` | `HGPSSF.UniqA23` (`> 2/3`) | `HGPSSF.UniqA` (`> 3/4`) | at least 14 |
 | [FGL], Section 3 | `δ < 1/16` | more than `7/8` | `HGPSSF.FGL.UniqAδ` (`δ < 1/16`) | `HGPSSF.UniqA40` (`> 39/40`) | at least 121 |
@@ -57,8 +59,8 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 | Theorem 7, quoted: Theorem 2 of [LTZ] | proved | See above (`HGPSSF.decodes_of_expansion`, `HGPSSF.decodesZ_of_expansion`) |
 | Lemma 11, quoted: ancilla states prepared by concatenated codes | narrower | Steane ancilla-tower preparation wired into `SingleShotCSSFamily.staggered_overhead_tower_noise` and `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved` |
 | Theorems 8 and 12, quoted: random errors of linear weight, perfect syndrome, `δ < 1/8` | narrower | `HGPSSF.hgp_prob_fails_le` with no syndrome error, more than `39/40` unique neighbours |
-| Theorem 13: after one round the residual error is local stochastic | narrower | `HGPSSF.hgp_residual_localStochastic`: more than `39/40` unique neighbours, a joint instead of a conditional probability, and a weaker rate: `p_synd^{1/(c+1)}` where the paper has `p_synd^{1/c}`, because the witnesses are counted together with their faulty checks |
-| Proposition 14: a valid flip exists if `\|σ(E)\| > c₂ \|D ∩ σ(E)\|` | narrower | `HGPSSF.FGL.claim` (with the paper's constants) and `SingleShot.claim` with `HGPSSF.key40` (`β = 1/2`). The bound on the sum over all valid flips is missing |
+| Theorem 13: after one round the residual error is local stochastic | narrower | `HGPSSF.FGL.theorem13_of_expansion` (joint) and `HGPSSF.FGL.theorem13_of_expansion_cond` (conditional, `SingleShotFGLTheorem13.lean`) prove Theorem 13 for Algorithm 2 at the paper's exact `δ < 1/16` and `0 < β < 1 - 16 δ` (with `p_synd^{1/(c+1)}` in place of `p_synd^{1/c}`, because witnesses are counted together with their faulty checks). On the older `39/40` stack: `HGPSSF.hgp_residual_localStochastic` (joint) and `HGPSSF.hgp_residual_localStochastic_cond` (conditional) |
+| Proposition 14: a valid flip exists if `\|σ(E)\| > c₂ \|D ∩ σ(E)\|` (and sum bound over all valid flips) | proved | `HGPSSF.FGL.proposition14_of_expansion` (`SingleShotParallelHGP.lean`, full sum bound at exact `δ < 1/16`, `0 < β < 1 - 16 δ`), `HGPSSF.FGL.claim`, and `SingleShot.proposition14_of_key` / `SingleShot.claim` on the `SingleShot.Key` stack |
 | Lemma 15 (robustness): `\|σ(E)\| ≥ (β₀ d_A/2) \|E\|` | proved | `HGPSSF.FGL.lemma15` (`δ < 1/8`). In the percolation stack: `SingleShot.robust`, `4\|x\| ≤ 5K\|σ(x)\|` with `K = 5` |
 | Corollary 16: `\|E ⊕ Ê\| ≤ c₀ \|D ∩ σ(E ⊕ Ê)\|` | proved | `HGPSSF.FGL.corollary16_of_expansion`, `HGPSSF.FGL.algorithm2_of_expansion`. In the percolation stack: `SingleShotPerc.le_of_terminal`, with `20K` in place of `c₀` |
 | Lemma 17: a part of a reduced error is reduced | proved | Weighted norm in `HGPSingleShotFGL.lean`; Hamming weight in `SingleShot.Red.of_sub` |
@@ -70,8 +72,8 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 | Lemma 27 (percolation), quoted | proved | `BadFamily.prob_exists_fracFaulty_le` |
 | Proof of Theorem 13: `n ↦ n h(k/n)` is decreasing | source | It is increasing, and the bound needs this |
 | Proof of Theorem 13: the conditional probability is equal to 2 times the joint one | source | At most 2 times |
-| Lemma 28: colouring of the generators with `χ` colours | narrower | `SingleShot.exists_coloring_parAdm` (`SingleShotParallel.lean`) gives a parallel colouring on disjoint neighbourhoods; explicit chromatic bound `χ` for HGP generators is missing |
-| Theorem 30: the parallel decoder with logarithmically many steps | narrower | `SingleShot.ParRun.round` (`SingleShotParallel.lean`) and `SingleShot.MaxRun.round` (`SingleShotRounds.lean`) prove parallel colour sweeps, locality, and `O(log \|σ₀\|)` convergence for `β = 1/2` from the mass hypothesis `SingleShot.Mass`. Discharging `SingleShot.Mass` from the full sum bound of Proposition 14 remains open |
+| Lemma 28: colouring of the generators with `χ` colours | proved | `SingleShot.exists_coloring_parAdm` (`SingleShotParallel.lean`) and `HGPSSF.exists_isParColoring_hgp` (`SingleShotParallelHGP.lean`, explicit chromatic bound `χ = (c * r)² + 1` for HGP generators) |
+| Theorem 30: the parallel decoder with logarithmically many steps | narrower | At the paper's exact `δ < 1/16` and `0 < β < 1 - 16 δ`: `HGPSSF.FGL.exists_fglMass_of_expansion`, `HGPSSF.FGL.FGLMaxRun.contract_of_expansion`, `HGPSSF.FGL.FGLMaxRun.round_of_expansion`, and `HGPSSF.FGL.exists_parallel_fgl_of_expansion` (`SingleShotParallelFGL.lean`) prove unconditional `O(log \|σ₀\|)`-sweep parallel single-shot decoding (repairing Lemma 32's multi-flip-per-generator slip), and `HGPSSF.FGL.decodes_parallel_of_noFracCluster`, `HGPSSF.FGL.prob_fails_parallel_le`, and `HGPSSF.FGL.exists_parallel_percolation_of_expansion` (`SingleShotParallelFGLPercolation.lean`) prove whole-residual percolation under local stochastic noise (also for `β = 1/2` / `SingleShot.Key` and Gallager HGP codes in `SingleShot.mass_of_key`, `HGPSSF.exists_gallager_parallel_single_shot`, `HGPSSF.exists_gallager_parallel_random`). Local-stochastic residual witnesses for arbitrary subsets of a non-terminal parallel run remain open |
 | Proof of Lemma 32, equation for `\|G₂\|` | source | The flips in `G` have disjoint syndromes "by the coloring property". This holds for flips in different generators only, and the decoder makes one flip in a generator. Disjoint flips in one generator have total syndrome weight at most `2 d_A d_B`, so the lemma holds with `1 - β c₁ (c - 1 - c₂)/(2 d_A d_B χ c)` in place of `η`; `SingleShotRounds.lean` repairs this step by keeping the flip of largest syndrome per generator |
 | Proof of Lemma 33: `f₀(s) = ⌈χ log_{1/η} s⌉` steps are enough | source | They contain `⌊f₀/χ⌋` rounds through all colours, which gives a syndrome weight below `1/η`, not below 1. With `f₀ + χ` steps the argument is complete |
 
@@ -79,14 +81,15 @@ The misprints are also in [the note on both papers](../paper-gaps/expander_codes
 
 - [LTZ], Theorem 2: the linear running time of the ratio-maximizing decoder (both `X` and `Z`
   errors at `δ < 1/6` are now proved).
-- [FGL], Theorem 13 with the constants of the paper. The percolation argument
-  (`SingleShotPercolation.lean`, `SingleShotResidual.lean`) uses `SingleShot.Key`, which asks for a drop
-  of `4/5` of the syndrome of the flip, and `SingleShot.Adm`, which has the threshold `β = 1/2`. Both
-  have to become parameters. The argument uses of `SingleShot.Key` only that a stopped reduced error
-  weighs at most `c |D|`, which is Corollary 16. The theorem also bounds a joint probability, not a
-  conditional one, and has the exponent `1/(c + 1)`; for `1/c` the witnesses have to be counted as
-  sets of qubits.
+- [FGL], Theorem 13: the exponent `1/c` in place of `1/(c + 1)` (requiring witnesses to be counted as
+  sets of qubits rather than qubit+check sets); exact `δ < 1/16`, `0 < β < 1 - 16 δ`, and
+  conditional probability are now proved in `HGPSSF.FGL.theorem13_of_expansion_cond`, while the
+  iterated multi-round / constant-overhead stack (`SingleShotRounds.lean`, `HGPSingleShotRandom.lean`)
+  still uses `SingleShot.Key` (`39/40`).
 - [FGL], Theorems 1, 8 and 12, as in the table (scope restrictions of the Clifford+T constant-overhead
   extensions and `δ < 1/8` random-error decoding).
-- [FGL], Proposition 14: the bound on the sum over all valid flips, needed to discharge
-  `SingleShot.Mass` in `SingleShotRounds.lean` and close Section 4 end-to-end.
+- [FGL], Theorem 30 (parallel single-shot decoding): local-stochastic residual witnesses for
+  arbitrary subsets of a non-terminal `O(log |σ₀|)`-sweep parallel run (exact `δ < 1/16`,
+  `0 < β < 1 - 16 δ` unconditional parallel single-shot decoding and whole-residual percolation
+  are now proved in `HGPSSF.FGL.exists_parallel_fgl_of_expansion` and
+  `HGPSSF.FGL.exists_parallel_percolation_of_expansion`).

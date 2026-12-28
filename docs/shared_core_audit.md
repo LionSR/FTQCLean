@@ -2,7 +2,7 @@
 
 > **Post-merge status (December 2026):** Historical snapshot from 2026-12-23 prior to merging the
 > feature branches. All branches inventoried below—except the superseded
-> `codex/pr-195-gkp-integration`—have since been merged onto `main` (5,809 reachable modules). The
+> `codex/pr-195-gkp-integration`—have since been merged onto `main` (5,817 reachable modules). The
 > structural inventory and long-term deduplication notes below are retained for reference.
 
 Audit of 2026-12-23: which definition each development uses, which one is canonical, and how each

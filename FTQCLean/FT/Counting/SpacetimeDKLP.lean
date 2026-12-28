@@ -120,7 +120,8 @@ theorem vec_eq_cycSet (hL : 2 ≤ L) (hT : 1 ≤ T) {x : V3 L T} {w : List (Fin 
     (hC : (G3 hL hT).IsCycleIn univ x w)
     (hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e) :
     GreedyMatching.vec ((G3 hL hT).edges x w) = F2.indicator ((cycSet hL hT x w).map embE) := by
-  rw [map_cycSet hL hT hreal, StepGraph.vec_eq_indicator hC.2.2.2.1]
+  rw [map_cycSet hL hT hreal]
+  exact StepGraph.vec_eq_indicator hC.2.2.2.1
 
 /-- The cycles that can witness a failure: simple closed walks along real edges whose fault set is
 closed and has nonzero winding. -/
@@ -144,6 +145,7 @@ theorem exists_cycle_witness (hL : 2 ≤ L) (hT : 1 ≤ T) (cut : Site L) (h v :
     rw [LinearMap.mem_ker, windZ_indicator]
     exact logical
   obtain ⟨x, w, hC, hvK⟩ := StepGraph.exists_nontrivial_cycle hz hK
+  change (G3 hL hT).IsCycleIn (F2.support (F2.indicator (S.map embE))) x w at hC
   rw [F2.support_indicator] at hC
   have hreal : ∀ e ∈ (G3 hL hT).edges x w, ∃ i, emb i = e := fun e he => by
     obtain ⟨i, -, hi⟩ := mem_map.1 (hC.2.2.2.2 e he)
