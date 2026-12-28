@@ -55,13 +55,13 @@ tasks:
       n and d (QCode.hamming_bound_qubit). It uses Rains' length bound (quant-ph/9611001, Theorem 15), proved for every
       t from one closed-form shadow certificate per t (QCode.six_mul_sub_one_le_card_of_distGE, and the even distances
       in QCode.six_mul_add_four_le_card_of_distGE_even). No written proof of Theorem 15 for impure codes was found
-      (docs/paper-gaps/rains99_thm15_impure.md). For qudits, the bound is proved for every local dimension q ≥ 4
-      (QCode.quditHammingBound_four'), and for q = 3 (arXiv:2606.22538, eq. (8)) on the ranges 17n ≤ 72t
-      (QCode.quditHammingBound_three_short) and 84(n − 1) ≥ 373t (QCode.quditHammingBound_three_long). Open: the
-      structural (even-subcode) part of the "Moreover" of Theorem 15, and the middle range of q = 3, which is reduced to
-      QuditBridge.BridgeCore (QCode.quditHammingBound_three_of_core) but not yet proved.
+      (docs/paper-gaps/rains99_thm15_impure.md). The quantum Hamming bound now holds at every
+      local dimension q ≥ 2. For q = 3 (arXiv:2606.22538v2, eq. (8)), QuditBridge.Middle.core and a strengthened
+      volume estimate settle the middle range (QCode.quditHammingBound_three', docs/new-results/qutrit-hamming.md).
+      For q ≥ 4 see QCode.quditHammingBound_four'. The structural (even-subcode) part of the "Moreover" of
+      Theorem 15 remains open.
       Done when: Lean proves Theorem 1 for every n and d.
-    why: Settles whether degenerate codes can beat the quantum Hamming bound, for qubits.
+    why: Settles whether degenerate codes can beat the quantum Hamming bound for qubits and qudits.
     adds: Shadow linear-programming certificates for every length, and Rains' bound for general codes.
   - id: ftqc-fowler-circuit
     title: Fowler's surface-code threshold, from the circuit

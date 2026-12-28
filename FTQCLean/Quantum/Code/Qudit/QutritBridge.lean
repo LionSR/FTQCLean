@@ -11,8 +11,8 @@ import FTQCLean.Quantum.Code.Qudit.HammingBound
 Tools for the qutrit lengths `72t/17 < n < 1 + 373t/84` (Zhang–Chen, arXiv:2606.22538v2,
 eq. (8)), where the quantum Hamming bound needs the quadratic-filtered Lloyd square
 `f_i = h(i) L(i)²`, `h(i) = (n − i)(9i + n + 7t − 1)` (their eq. (9)). Plan and numbers:
-`docs/research/qhb_qudit_q3_routes.md`. This file proves only the identities. The bound itself
-(the core and tail estimates and the certificate) is not proved here.
+`docs/research/qhb_qudit_q3_routes.md`. The estimates using these identities are in
+`QutritCore.lean`. The unconditional qutrit theorem is in `Qutrit.lean`.
 
 * `QuditBridge.krawtchouk_dual`: the dual recurrence
   `(c+1) j K_j(z) = (c(n−z) + z)K_j(z) − c(n−z)K_j(z+1) − zK_j(z−1)`.
@@ -1021,7 +1021,7 @@ theorem core_of_tail (t n j : ℕ) (htj : t + 2 ≤ j) (hj : j ≤ 2 * t) (hn : 
 
 /-- **The remaining inequality of the qutrit bridge**, on the overlapping shells:
 `V · Qq(j) ≤ 81 h(j) L(j)²` for `1 ≤ j ≤ 2t`, i.e. `F(j) ≤ (9ⁿ/V) f(j)` for the filtered
-square. Not proved here. -/
+square. See `QuditBridge.Middle.core` for the range needed in `Qutrit.lean`. -/
 def BridgeCore (t n : ℕ) : Prop :=
   ∀ j, 1 ≤ j → j ≤ 2 * t → Lq t n 0 * Qq t n j ≤ 81 * hf t n j * Lq t n j ^ 2
 
@@ -1038,7 +1038,7 @@ with `K ≥ 2`, distance at least `2t + 1`, `t ≥ 2`, and length `n` with `8n �
 `BridgeCore t n` holds, then `K V_t(n) ≤ 3ⁿ`. The proof is the Li–Xing bound with Zhang–Chen's
 quadratic-filtered Lloyd square `f_i = h(i) L(i)²` (arXiv:2606.22538v2, eq. (9)), the moment
 identity `QuditBridge.Fq_zero`, and `QuditBridge.Qq_nonpos` beyond the overlap. The hypothesis
-`BridgeCore t n` is not proved here. -/
+`BridgeCore t n` is discharged in the remaining range by `QuditBridge.Middle.core`. -/
 theorem quditHammingBound_three_of_core (t : ℕ) (ht : 2 ≤ t) (hK : 2 ≤ finrank ℂ Q)
     (hd : DistGE (X := fun _ : ι => ZMod 3) Q (2 * t + 1))
     (hn2 : 8 * Fintype.card ι ≤ 7 * t ^ 2 + 23 * t + 8)
