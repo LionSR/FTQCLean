@@ -313,7 +313,7 @@ noncomputable def sixStepBlossomDecoder (b : CheckBasis) (m T : ℕ) : Decoder (
       cases k <;> cases b <;> cases s <;> first | exact absurd rfl hk | decide)
     (Or.inr fun _ _ _ => sub_mem_directions)
 
-private theorem sideRates_mono {p₁ p₂ h₁ h₂ : ℝ} (hp : p₁ ≤ p₂) (hh : h₁ ≤ h₂)
+theorem sideRates_mono {p₁ p₂ h₁ h₂ : ℝ} (hp : p₁ ≤ p₂) (hh : h₁ ≤ h₂)
     (k : LineKind) (s : Bool) : sideRates b p₁ h₁ k s ≤ sideRates b p₂ h₂ k s := by
   cases k <;> cases b <;> cases s <;> simp only [sideRates, ite_true, ite_false,
     Bool.false_eq_true] <;> linarith
@@ -508,21 +508,21 @@ noncomputable def repeatedRegionBlossomDecoder (b : CheckBasis) (m T : ℕ) :
     (fun k s hk => by cases k <;> cases b <;> cases s <;> first | exact absurd rfl hk | decide)
     (Or.inr fun _ _ _ => sub_mem_directions_of_repeatedGraph)
 
-private theorem powWeight_nonneg {α : ℝ} (hα : 0 ≤ α) (n : LineKind → Bool → ℕ)
+theorem powWeight_nonneg {α : ℝ} (hα : 0 ≤ α) (n : LineKind → Bool → ℕ)
     (k : LineKind) (s : Bool) : 0 ≤ powWeight α n k s := by
   unfold powWeight
   split_ifs
   · exact le_rfl
   · exact pow_nonneg hα _
 
-private theorem powWeight_le_one {α : ℝ} (h0 : 0 ≤ α) (h1 : α ≤ 1) (n : LineKind → Bool → ℕ)
+theorem powWeight_le_one {α : ℝ} (h0 : 0 ≤ α) (h1 : α ≤ 1) (n : LineKind → Bool → ℕ)
     (k : LineKind) (s : Bool) : powWeight α n k s ≤ 1 := by
   unfold powWeight
   split_ifs
   · exact zero_le_one
   · exact pow_le_one₀ h0 h1
 
-private theorem powWeight_pos {α : ℝ} (hα : 0 < α) {n : LineKind → Bool → ℕ}
+theorem powWeight_pos {α : ℝ} (hα : 0 < α) {n : LineKind → Bool → ℕ}
     {k : LineKind} {s : Bool} (hn : 0 < n k s) : 0 < powWeight α n k s := by
   rw [powWeight, ite_eq_right hn.ne']
   exact pow_pos hα _

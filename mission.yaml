@@ -67,14 +67,13 @@ tasks:
     title: Fowler's surface-code threshold, from the circuit
     kind: formal
     paper: arxiv/1206.0800
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/RefinedThreshold.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/ResetThreshold.lean
     summary: >-
       Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
       for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
-      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex). Using boundary-aware time-edge
-      rates, FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side proves 1/960 > 1.04 × 10⁻³ for the printed eight-step
-      circuit (improving 1/980 in OutputLaw.lean), and FowlerCircuit.eightStep_weightedBlossom_tvDist_memoryLaw_le
-      achieves p ≤ 1/960 directly with a fixed p-independent integer-weighted Edmonds' blossom decoder.
+      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex). A first-passage estimate
+      proves p ≤ 0.001082 for the printed eight-step circuit with a fixed integer-weight Edmonds decoder
+      (FowlerCircuit.eightStep_tvDist_firstPassage). The ordinary unit-weight decoder reaches 0.0009.
       Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
     why: A proof that matching works above 1.04 × 10⁻³ directly from the printed circuit.
     adds: The matching graph of a circuit, with its edge rates.
@@ -136,17 +135,15 @@ tasks:
     kind: open problem
     uses: [ftqc-fowler-circuit]
     summary: >-
-      Done (for the target > 1/760). Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Using
-      boundary-aware rates and weighted matching, Lean proves 1/960 > 1.04 × 10⁻³ for Fowler's printed eight-step
-      circuit (FowlerCircuit.eightStep_tvDist_memoryLaw_le_of_side, and directly with Edmonds' blossom algorithm in
-      FowlerCircuit.eightStep_weightedBlossom_tvDist_memoryLaw_le) and 1/740 > 1.35 × 10⁻³ for the six-step version
-      (FowlerCircuit.sixStep_tvDist_memoryLaw_le_of_side, FowlerCircuit.sixStep_weightedBlossom_tvDist_memoryLaw_le).
-      For the repeated-measurement circuit without ancilla reset (arXiv:1009.3686, Fig. 1;
-      FTQCLean/FT/FowlerCircuit/RepeatedThreshold.lean, RepeatedMinWeight.lean, BlossomDecoder.lean), concrete Edmonds'
-      blossom decoders achieve 1.5 × 10⁻³ unweighted (FowlerCircuit.tvDist_repeatedLaw_blossom_le), 1.66 × 10⁻³ weighted
-      (FowlerCircuit.tvDist_repeatedLaw_weightedBlossom_le), the full threshold region covering 1.5 × 10⁻³ (standard),
-      1.7 × 10⁻³ (balanced), and 2.16 × 10⁻³ (ion-trap) (FowlerCircuit.OpRates.InRegion.tvDist_repeatedLaw_blossom_le),
-      and 1.1 × 10⁻³ under arbitrary projection/report splits (FowlerCircuit.tvDist_repeatedLaw_misreportBlossom_le).
+      Done (for the target > 1/760). Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻².
+      Circuit-derived rates and first-passage counting prove 0.001082 for the printed eight-step circuit and
+      0.00141 for six steps (FowlerCircuit.eightStep_tvDist_firstPassage, FowlerCircuit.sixStep_tvDist_firstPassage).
+      At p = 0.001, a million rounds and target 2⁻⁴⁰, the sufficient distances are 129 and 65 respectively.
+      For repeated measurement without reset (arXiv:1009.3686, Fig. 1) the rates are 0.00173 for noiseless
+      preparation, 0.001589 for common operation rates, 0.00178 for balanced noise, 0.00229 for the ion-trap
+      ratios and 0.00117 for arbitrary wrong-projection and wrong-report splits. See RepeatedFirstPassage.lean
+      and FowlerCircuit.short_ionTrap_tvDist. The latter uses at most one twelfth as many subdivided
+      edges as the earlier region decoder. See docs/new-results/fowler-first-passage.md.
       Remaining gap: closing more of the distance toward simulated ~10⁻² thresholds.
       Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
     why: Present experiments work above the error rates that proofs cover.
