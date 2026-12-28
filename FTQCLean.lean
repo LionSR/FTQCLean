@@ -4371,6 +4371,16 @@ import FTQCLean.Quantum.Code.Qudit.QutritEnvelope
 import FTQCLean.Quantum.Code.Qudit.QutritTail
 import FTQCLean.Quantum.Code.Qudit.QutritCore
 import FTQCLean.Quantum.Code.Qudit.Qutrit
+import FTQCLean.Quantum.Code.Alphabet
+import FTQCLean.Symplectic.ProjectiveGV
+import FTQCLean.Quantum.Code.Qudit.Every
+import FTQCLean.Quantum.Code.Qudit.Projective
+import FTQCLean.Quantum.Code.Qudit.VolumeDoubling
+import FTQCLean.Quantum.Code.Qudit.VolumeEstimate
+import FTQCLean.Quantum.Code.Qudit.Redundancy
+import FTQCLean.Quantum.Code.Qudit.RedundancyCheck
+import FTQCLean.Quantum.Code.Qudit.RedundancyBounds
+import FTQCLean.Quantum.Code.Qudit.RedundancyScaling
 import FTQCLean.FT.Postselection.CheckCoherentPhys
 import FTQCLean.FT.Postselection.CheckCoherentUnitary
 import FTQCLean.FT.Postselection.CheckCoherentAccepted
