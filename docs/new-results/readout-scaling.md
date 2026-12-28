@@ -155,8 +155,9 @@ bound for every specified fault set. Disjoint placements in the
 $L$ rows and $\lfloor T/(2n)\rfloor$ temporal blocks amplify the
 obstruction. The block length satisfies $1/2\le 2ns\le1$.
 
-This construction proves a worst-case bound. It does not supply a lower
-bound for independent faults. The matching proof uses a terminal solution
+This construction proves a worst-case bound. A [separate product-law
+proof](independent-readout.md) shows that independent data and readout
+faults force the same rate scaling. The matching proof uses a terminal solution
 of the verified blossom algorithm by classical choice. No end-to-end
 runtime, streaming latency, hardware noise conversion, or exact critical
 constant is claimed.

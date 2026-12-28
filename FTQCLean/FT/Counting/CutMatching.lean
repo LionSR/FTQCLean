@@ -142,6 +142,62 @@ decreasing_by
   omega
 
 
+private def cutFamily (ends : E → V × V) (R : Finset E) (s : ℕ) :=
+  R.biUnion fun r =>
+    (walks ends univ (s - 1) (ends r).1 (some r)).image fun l => (r :: l).toFinset
+
+private def cutWitnesses (ends : E → V × V) (R : Finset E) (d : ℕ) :=
+  univ.filter fun C : Finset E => d ≤ C.card ∧ C ∈ cutFamily ends R C.card
+
+omit [Fintype V] in
+private theorem count_cutWitnesses (ends : E → V × V) (R : Finset E)
+    {D d : ℕ} (hD : 1 ≤ D) (hd : 1 ≤ d)
+    (deg : ∀ v, degreeIn ends univ v ≤ D + 1) (s : ℕ) (hs : d ≤ s) :
+      (#((cutWitnesses ends R d).filter fun C => C.card = s) : ℝ) ≤
+        (R.card : ℝ) / D * (D : ℝ) ^ s := by
+  have hsub : (cutWitnesses ends R d).filter (fun C => C.card = s) ⊆ cutFamily ends R s := by
+    intro C hC
+    obtain ⟨hc, rfl⟩ := mem_filter.mp hC
+    exact (mem_filter.mp hc).2.2
+  have hcard : (cutFamily ends R s).card ≤ R.card * D ^ (s - 1) := by
+    apply card_biUnion_le_card_mul
+    exact fun r _ => card_image_le.trans
+      (card_walks_some deg _ (mem_univ _) (Or.inl rfl))
+  calc
+    _ ≤ (R.card : ℝ) * (D : ℝ) ^ (s - 1) := by
+      exact_mod_cast (card_le_card hsub).trans hcard
+    _ = _ := by
+      conv_rhs => rw [← Nat.sub_add_cancel (hd.trans hs), pow_succ]
+      field_simp
+
+omit [Fintype V] in
+/-- **Cut bound for erasure decoding.** If the marked set contains any
+even subset on which the observable is nonzero, a whole cycle rooted on
+the cut is marked. Its cost is the full length, including at odd distance. -/
+theorem prob_marked_cycle_le [Finite V] (ends : E → V × V)
+    (good : ∀ e, (ends e).1 ≠ (ends e).2) {D d : ℕ} (hD : 1 ≤ D) (hd : 1 ≤ d)
+    (deg : ∀ v, degreeIn ends univ v ≤ D + 1)
+    (g : E → G) (R : Finset E) (roots : ∀ i, g i ≠ 0 → i ∈ R)
+    (long : ∀ C, marks ends C = 0 → (∑ e ∈ C, g e) ≠ 0 → d ≤ C.card)
+    {w : Finset E → ℝ} {p : ℝ} (hp : 0 ≤ p) (noise : IsLocalStochastic w (fun _ => p))
+    (hr : D * p < 1) (bad : Finset E → Prop) [DecidablePred bad]
+    (witness : ∀ F, bad F → ∃ S ⊆ F, marks ends S = 0 ∧ ∑ e ∈ S, g e ≠ 0) :
+    ∑ F with bad F, w F ≤ R.card / (D : ℝ) * (D * p) ^ d / (1 - D * p) := by
+  classical
+  let Cs := cutWitnesses ends R d
+  have sub : (univ.filter bad) ⊆ Cs.biUnion (fun C => univ.filter fun F => C ⊆ F) := by
+    intro F hF
+    obtain ⟨S,hS,he,hg⟩ := witness F (mem_filter.mp hF).2
+    obtain ⟨C, hc, closed, ne, r, hgr, ls, walk, eq⟩ := rooted ends good g S he hg
+    refine mem_biUnion.mpr ⟨C, mem_filter.mpr ⟨mem_univ _,long C closed ne, ?_⟩,
+      mem_filter.mpr ⟨mem_univ _,hc.trans hS⟩⟩
+    exact mem_biUnion.mpr ⟨r, roots r hgr, mem_image.mpr ⟨ls, walk, eq⟩⟩
+  refine (sum_le_sum_of_subset_of_nonneg sub fun _ _ _ => noise.nonneg _).trans
+    ((sum_biUnion_le_sum_of_nonneg _ _ _ noise.nonneg).trans ?_)
+  exact BadFamily.sum_by_size_le_geom Cs Finset.card hp (by positivity) (by positivity)
+    hr (fun C _ => (noise.sum_superset_le C).trans_eq (prod_const p))
+    (count_cutWitnesses ends R hD hd deg) (fun _ h => (mem_filter.mp h).2.1)
+
 /-- A cut of size `A`, continuation degree at most `D`, and minimum
 nontrivial cycle length `d`. Odd distances retain their integer exponent. -/
 noncomputable def cutBound (A D d : ℕ) (p : ℝ) : ℝ :=
@@ -161,25 +217,8 @@ theorem prob_closedDecode_le [DecidableEq G] (ends : E → V × V)
     ∑ F with ∑ e ∈ F ∆ closedDecode ends (marks ends F), g e ≠ 0, w F ≤
       cutBound R.card D d p := by
   classical
-  let family (s : ℕ) := R.biUnion fun r =>
-    (walks ends univ (s - 1) (ends r).1 (some r)).image fun l => (r :: l).toFinset
-  let Cs := univ.filter fun C : Finset E => d ≤ C.card ∧ C ∈ family C.card
-  have count (s : ℕ) (hs : d ≤ s) :
-      (#(Cs.filter fun C => C.card = s) : ℝ) ≤ (R.card : ℝ) / D * (D : ℝ) ^ s := by
-    have hsub : Cs.filter (fun C => C.card = s) ⊆ family s := by
-      intro C hC
-      obtain ⟨hc, rfl⟩ := mem_filter.mp hC
-      exact (mem_filter.mp hc).2.2
-    have hcard : (family s).card ≤ R.card * D ^ (s - 1) := by
-      apply card_biUnion_le_card_mul
-      exact fun r _ => card_image_le.trans
-        (card_walks_some deg _ (mem_univ _) (Or.inl rfl))
-    calc
-      _ ≤ (R.card : ℝ) * (D : ℝ) ^ (s - 1) := by
-        exact_mod_cast (card_le_card hsub).trans hcard
-      _ = _ := by
-        conv_rhs => rw [← Nat.sub_add_cancel (hd.trans hs), pow_succ]
-        field_simp
+  let Cs := cutWitnesses ends R d
+  have count := count_cutWitnesses ends R hD hd deg
   refine le_trans ?_ ((BadFamily.prob_not_avoiding_le noise (BadFamily.halfBad Cs)).trans
     (BadFamily.enumerator_halfBad_le_ceil Cs hp (by positivity) (by positivity)
       hr count (fun _ h => (mem_filter.mp h).2.1)))

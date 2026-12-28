@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Counting.LeakageThreshold
+import FTQCLean.FT.Counting.SitePaths
 import FTQCLean.FT.Noise.Pushforward
 
 /-!
@@ -64,33 +65,6 @@ theorem IsLocalStochastic.sum_card_inter_le_of_sum {X : Type*} [Fintype X] [Deci
     _ ≤ _ := sum_le_sum_of_subset_of_nonneg
       (fun _ hS => mem_powerset.mpr (mem_powersetCard.mp hS).1)
       (fun _ _ _ => prod_nonneg fun x _ => hp x)
-
-/-- Connectivity survives identification of vertices. Adjacent vertices
-may have identical images, which a graph homomorphism would forbid. -/
-theorem SimpleGraph.IsConnectedFinset.image_of_adj_or_eq {X Y : Type*} [DecidableEq Y]
-    {G : SimpleGraph X} {H : SimpleGraph Y} {K : Finset X} (conn : G.IsConnectedFinset K)
-    (f : X → Y) (adj : ∀ x y, G.Adj x y → H.Adj (f x) (f y) ∨ f x = f y) :
-    H.IsConnectedFinset (K.image f) := by
-  let g : ↥(K : Set X) → ↥(↑(K.image f) : Set Y) :=
-    fun x => ⟨f x.val, mem_image_of_mem f x.property⟩
-  have onto : Function.Surjective g := by
-    rintro ⟨y, hy⟩
-    obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
-    exact ⟨⟨x, hx⟩, rfl⟩
-  have : Nonempty ↥(↑(K.image f) : Set Y) := conn.nonempty.to_subtype.map g
-  refine SimpleGraph.Connected.mk ?_
-  intro a b
-  obtain ⟨x, rfl⟩ := onto a
-  obtain ⟨y, rfl⟩ := onto b
-  obtain ⟨path⟩ := conn.preconnected x y
-  induction path with
-  | nil => exact SimpleGraph.Reachable.refl _
-  | @cons x y z hxy _ ih =>
-    rcases adj _ _ hxy with h | h
-    · have edge : (H.induce (K.image f : Set Y)).Adj (g x) (g y) := h
-      exact edge.reachable.trans ih
-    · have he : g x = g y := Subtype.ext h
-      rwa [he]
 
 namespace Toric.Extraction.Mechanism
 

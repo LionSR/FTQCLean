@@ -69,7 +69,7 @@ theorem boundary_symmDiff (hL : 2 ≤ L) (A B : Finset (Location L T)) :
   simp only [Pi.add_apply, ← checkMatrix_mulVec hL, faultVector_ofSet, indicator_symmDiff,
     mulVec_add, Pi.add_apply]
 
-private theorem project_symmDiff (A B : Finset (Location L T)) :
+theorem project_symmDiff (A B : Finset (Location L T)) :
     project (ofSet (A ∆ B)) = project (ofSet A) + project (ofSet B) := by
   funext q
   simp only [project, ofSet, indicator_symmDiff, Pi.add_apply, Finset.sum_apply, sum_add_distrib]

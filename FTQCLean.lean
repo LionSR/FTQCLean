@@ -793,6 +793,14 @@ import FTQCLean.FT.Counting.ToricTerminalMatching
 import FTQCLean.FT.Counting.ToricVoteResources
 import FTQCLean.FT.Counting.ToricVotePauli
 import FTQCLean.FT.Counting.ToricVoteSizing
+import FTQCLean.FT.Counting.SitePaths
+import FTQCLean.FT.Counting.ToricCutPercolation
+import FTQCLean.FT.Counting.ToricSitePercolation
+import FTQCLean.FT.Counting.ToricErasedPlane
+import FTQCLean.FT.Counting.ToricErasureBounds
+import FTQCLean.FT.Counting.ToricIndependentConverse
+import FTQCLean.FT.Counting.ToricIndependentScaling
+import FTQCLean.FT.Counting.ToricIndependentPauli
 import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutThreshold
 import FTQCLean.FT.Counting.UnionFindLocal
@@ -1079,6 +1087,10 @@ import FTQCLean.FT.Noise.ProductMoment
 import FTQCLean.FT.Noise.Majority
 import FTQCLean.FT.Noise.BalancedMask
 import FTQCLean.FT.Noise.DisjointExperiments
+import FTQCLean.FT.Noise.BinaryInformation
+import FTQCLean.FT.Noise.BoundedReplication
+import FTQCLean.FT.Noise.ErasureInformation
+import FTQCLean.FT.Noise.IndependentDecisions
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
