@@ -1355,6 +1355,8 @@ import FTQCLean.FT.PercolationUpperBoundPaths
 import FTQCLean.FT.PercolationUpperBoundChannelsDefs
 import FTQCLean.FT.PercolationUpperBoundChannels
 import FTQCLean.FT.PercolationUpperBound
+import FTQCLean.FT.PercolationUpperBoundExtra
+import FTQCLean.FT.PercolationUpperBoundCoupling
 import FTQCLean.Quantum.Code.QuditEnumerator
 import FTQCLean.Stabilizer.EvenField
 import FTQCLean.Stabilizer.GaloisCodewords

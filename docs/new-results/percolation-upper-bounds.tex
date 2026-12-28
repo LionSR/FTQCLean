@@ -649,20 +649,47 @@ All Lean statements are in the namespace \lean{PercolationUpperBound}. They cont
   \item \lean{MultiGraph.re\_entFid\_le\_of\_coupling}, Corollary~\ref{cor:memory} for $\Fe$,
     \emph{with Theorem~\ref{thm:coupling} as a hypothesis}.
   \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundExtra.lean}:
+  \begin{itemize}
+  \item Remark~\ref{rem:opt} (optimality of $r=2p_{\rm err}$ for Pauli channels via Pauli
+    twirling): \lean{pauliTwirl\_isMeasurePrepare}, \lean{pauliTwirl\_pauliChannel},
+    \lean{entFid\_pauliChannel}, and \lean{ebWeight\_pauliChannel\_le};
+  \item Lemma~\ref{lem:fid} ($\Fav$ and diamond-norm bounds) and Choi--Kraus helpers:
+    \lean{re\_entFid\_le\_one\_of\_choiM}, \lean{exists\_krausFamily\_of\_choiM},
+    \lean{isMeasurePrepare\_of\_choiM\_eq\_sum\_kronecker},
+    \lean{avgFid\_le\_two\_thirds\_of\_isMeasurePrepare}, \lean{avgFid\_mixture\_le}, and
+    \lean{diamondNorm\_mixture\_sub\_le};
+  \item Proposition~\ref{prop:ad} (R5: amplitude damping has EB weight zero for all
+    $0\le\gamma<1$): \lean{ampDamp\_ebWeight\_eq\_zero};
+  \item Proposition~\ref{prop:coinaware} (R3: coin-aware adaptive schedules refute the
+    percolation bound): \lean{coinAware\_survival\_ge} and \lean{coinAware\_re\_entFid\_ge}.
+  \end{itemize}
+\item \lean{FTQCLean/FT/PercolationUpperBoundCoupling.lean}:
+  \begin{itemize}
+  \item Definition~\ref{def:model} and Theorem~\ref{thm:coupling} for arbitrary finite-dimensional
+    fixed-schedule circuits (\lean{FixedSchedule}, \lean{FixedScheduleCircuit}) with fresh qubits,
+    resets, mid-circuit measurements, arbitrary classical feedforward, independent wire noise
+    $a_e\cM_e+(1-a_e)\cE_e$, and arbitrary classically-controlled decoders:
+    \lean{FixedScheduleCircuit.storageChannel\_eq\_sum\_faultWeight},
+    \lean{FixedScheduleCircuit.storageChannelGiven\_isMeasurePrepare\_of\_not\_reaches}, and
+    \lean{FixedScheduleCircuit.storageChannel\_coupling} (discharging the coupling hypothesis of
+    \lean{MultiGraph.re\_entFid\_le\_of\_coupling});
+  \item Unconditional Corollary~\ref{cor:memory} for single-qubit inputs ($\Fe$, $\Fav$, Pauli
+    noise, and diamond norm $\|\Lambda_T-\cE\|_\diamond\le 2\delta_T$, with no coupling
+    hypothesis): \lean{FixedScheduleCircuit.re\_entFid\_le},
+    \lean{FixedScheduleCircuit.avgFid\_le}, \lean{FixedScheduleCircuit.pauli\_re\_entFid\_le}, and
+    \lean{FixedScheduleCircuit.exists\_diamondNorm\_sub\_eb\_le}.
+  \end{itemize}
 \end{itemize}
 \textbf{Not formalized:}
 \begin{itemize}
-\item Theorem~\ref{thm:coupling} (the coupling; there is no circuit semantics with instruments
-  in the library);
+\item the $m$-qubit encoded-input extension of Corollary~\ref{cor:memory};
 \item Theorem~\ref{thm:brick} (Kesten);
-\item Theorem~\ref{thm:sim};
-\item Remark~\ref{rem:opt} (optimality);
-\item the diamond-norm and $\Fav$ claims;
-\item Propositions~\ref{prop:coinaware} and~\ref{prop:ad};
-\item all numerics.
+\item Theorem~\ref{thm:sim} (classical simulation algorithm);
+\item all SDP, SAW, and Monte Carlo numerics.
 \end{itemize}
-The modules are not yet imported by \lean{FTQCLean.lean}. The coupling hypothesis should be
-listed in \texttt{docs/assumptions.md}.
+All seven modules are imported by \lean{FTQCLean.lean}, compile without \lean{sorry}, and depend
+only on \lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}.
 
 \section{Relation to prior work}\label{sec:prior}
 
@@ -751,8 +778,9 @@ is weak evidence; experts may know of such statements.
   the embedding would merge clusters.
 \item Whether the dephasing threshold for 1D memory is nearer $3.5\%$ or $25\%$.
 \item Lower bounds on the time for which classical information survives are not studied.
-\item In Lean, the coupling (Theorem~\ref{thm:coupling}) is a hypothesis; Kesten's theorem, the
-  simulation algorithm, the SDP values and the SAW counts are not formalized.
+\item In Lean, the $m$-qubit encoded-input extension of Corollary~\ref{cor:memory}, Kesten's
+  theorem (Theorem~\ref{thm:brick}), the classical simulation algorithm (Theorem~\ref{thm:sim}),
+  the SDP values, the SAW counts, and the Monte Carlo numerics are not formalized.
 \end{itemize}
 
 \end{document}
