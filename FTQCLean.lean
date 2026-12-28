@@ -4063,6 +4063,7 @@ import FTQCLean.FT.MagicStateUniversality
 import FTQCLean.FT.MagicStateUniversalityT
 import FTQCLean.FT.MultiCornerPatch
 import FTQCLean.FT.MultiCornerPatchCode
+import FTQCLean.FT.MultiCornerPatchWide
 import FTQCLean.FT.Noise.FaultSetBound
 import FTQCLean.FT.Noise.JointLaw
 import FTQCLean.FT.Noise.WindowedNoise

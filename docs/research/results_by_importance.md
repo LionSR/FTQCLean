@@ -2182,7 +2182,14 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   `MultiCornerPatch.logicalHom_xStr`, `MultiCornerPatch.logicalHom_zStr`,
   `MultiCornerPatch.xDistGE_combCode`, and `MultiCornerPatch.zDistance_combCode_eq_one`
   (`FT/MultiCornerPatchCode.lean`) construct the explicit logical frame and exact distances of the
-  `2N + 2`-corner comb patch (identifying the 1-qubit neck `d_Z = d = 1`).
+  `2N + 2`-corner comb patch (identifying the 1-qubit neck `d_Z = d = 1`), and
+  `MultiCornerPatch.wideCode`, `MultiCornerPatch.numLogical_wideCode`,
+  `MultiCornerPatch.wideLogicalFrame`, `MultiCornerPatch.logicalHom_wideXStr`,
+  `MultiCornerPatch.logicalHom_wideZStr`, `MultiCornerPatch.xDistance_wideCode`,
+  `MultiCornerPatch.zDistance_wideCode`, and `MultiCornerPatch.distance_wideCode`
+  (`FT/MultiCornerPatchWide.lean`) realize the full-distance rectangular `2(R + 1) + 2`-corner
+  planar surface-code patch encoding `R + 1` logical qubits with exact distance `m + 2` in both
+  sectors (`docs/paper-gaps/litinski19_multicorner_patch.tex` resolved).
   `CSSCode.MultiBlock.achievable_of_isLogicalPerm` and `CSSCode.MultiBlock.achievable_of_isUnit`
   (`Codes/PhantomInterblockPerm.lean`) realize every logical permutation in depth `8k` (independent
   of block count, sharpening Remark `remark:phantom_css_interblock_cnot_circuits`'s `8k + 8` by `8`)

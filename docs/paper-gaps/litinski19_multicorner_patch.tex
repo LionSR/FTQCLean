@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statement}
 Litinski~\cite{L19}, Appendix ``Extended rules'' and Fig.~\texttt{oldpatches}:
@@ -66,15 +66,39 @@ $d_Z = d = 1$ for every $N \ge 1$
 (\leanid{MultiCornerPatch.zDistance_combCode_eq_one},
 \leanid{MultiCornerPatch.distance_combCode_eq_one}).
 
-\section{The restriction}
-The explicit logical basis, logical-space isomorphism, and distances of
-\leanid{MultiCornerPatch.combCode} are now proved; however, the comb geometry
-joins teeth by a $1$-qubit-wide strip ($d_Z = 1$, rather than distance $m+1$ in
-both sectors) and is not an arbitrary planar region with $2N+2$ boundary
-segments. This is a scope restriction, not a deviation: the statements proved
-hold as stated. Elimination: widen the connecting strip to width $m+1$ (or
-construct a general $2N+2$-corner planar patch) with distance $m+1$ in both
-sectors.
+\section{Full-distance rectangular $2N+2$-corner planar patch}
+The distance-$1$ neck restriction is resolved in
+\texttt{FTQCLean/FT/MultiCornerPatchWide.lean} for every $N = R + 1 \ge 1$ and
+every distance $d = m + 2 \ge 2$ on the rectangular planar surface-code grid of
+height $(2R+1)(m+2)$ and width $m+2$ (\leanid{MultiCornerPatch.wideCode}),
+matching Litinski's Fig.~\texttt{oldpatches}:
+\begin{itemize}
+\item \leanid{MultiCornerPatch.numLogical_wideCode}: encodes exactly $R + 1$
+  logical qubits (from \leanid{MultiCornerPatch.linearIndependent_wideHX_row}
+  and \leanid{MultiCornerPatch.linearIndependent_wideHZ_row});
+\item \leanid{MultiCornerPatch.wideXStr}, \leanid{MultiCornerPatch.wideZStr},
+  \leanid{MultiCornerPatch.wideXStr_dotProduct_wideZStr},
+  \leanid{MultiCornerPatch.sum_wideXStr_mem},
+  \leanid{MultiCornerPatch.sum_wideZStr_mem}: the $R+2$ dashed and $R+2$ solid
+  boundary strings satisfy the exact tile-game commutation relations and each
+  product is a stabilizer;
+\item \leanid{MultiCornerPatch.isLogicalBasis_wideCode},
+  \leanid{MultiCornerPatch.wideLogicalFrame},
+  \leanid{MultiCornerPatch.logicalHom_wideXStr},
+  \leanid{MultiCornerPatch.logicalHom_wideZStr}: explicit isomorphism
+  $N(S)/S \simeq^* \mathrm{Pauli}(\mathrm{Fin}\,(R+1))$ mapping every dashed
+  boundary string to $X(\text{\leanid{xEdge}}\,j)$ and every solid boundary
+  string to $Z(\text{\leanid{zEdge}}\,k)$;
+\item \leanid{MultiCornerPatch.xDistGE_wideCode},
+  \leanid{MultiCornerPatch.zDistGE_wideCode},
+  \leanid{MultiCornerPatch.xDistance_wideCode},
+  \leanid{MultiCornerPatch.zDistance_wideCode},
+  \leanid{MultiCornerPatch.distance_wideCode}: exact distances
+  $d_X = d_Z = d = m + 2$ in both sectors, proved by exhibiting $m+2$ pairwise
+  disjoint equivalent representatives for every logical basis operator.
+\end{itemize}
+The construction uses the rectangular planar grid geometry of Fig.~\texttt{oldpatches}
+rather than an arbitrary topological planar region with $2N+2$ boundary segments.
 
 \begin{thebibliography}{1}
 \bibitem{L19}

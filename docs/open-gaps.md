@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 53 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 52 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -191,10 +191,6 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 ## [koh26_phantom_codes_scope](paper-gaps/koh26_phantom_codes_scope.tex)
 
 *scope-restriction.* Phantom codes: what is formalized
-
-## [litinski19_multicorner_patch](paper-gaps/litinski19_multicorner_patch.tex)
-
-*scope-restriction.* Patches with $2N+2$ corners: boundary operators only
 
 ## [local_threshold_values](paper-gaps/local_threshold_values.tex)
 
