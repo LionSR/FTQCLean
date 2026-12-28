@@ -378,11 +378,16 @@ operator. A decoder sees the same record in both cases, so it fails in one of th
 with probability at least $\frac12\Pr[E]$.
 \end{proof}
 
-So a leakage-reduction mechanism (or a decoder that uses leakage detection) is necessary. With a
-bounded lifetime, Theorem~\ref{thm:leak} shows that a threshold survives, with region
-$\Theta(\ell^{-4})$. A heuristic version of the same adversary (leaked qubits replaced by
-uniformly random Paulis, at density $\approx p_L\ell$) suggests that the true threshold is
-$O(1/\ell)$. The gap between $\ell^{-4}$ and $\ell^{-1}$ is not resolved.
+\paragraph{Stronger bounds in Lean.}
+The companion note \texttt{independent-leakage.md} gives a distance-independent
+time bound (\lean{Leakage.persistent\_leakage\_constant\_time}). In the same
+model, let each leaked data wire carry its own independent uniform Pauli at
+the last idle. The error is at least $15/32$ for $T p_L\ge\ln 2$ and at
+least $5/8$ for $T p_L\ge\ln 6$, even if the decoder receives the full set
+of leakage events. With bounded lifetime the same argument applies to the last
+$\min(\ell,T)$ rounds. Together with the sufficient bounds in
+\texttt{leakage-scaling.md}, this establishes inverse-linear dependence on
+lifetime for the leakage rate, for sufficiently large codes and $T\ge\ell$.
 
 \section{Skip-gate leakage (R4)}
 
