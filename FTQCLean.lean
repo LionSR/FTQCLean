@@ -1356,6 +1356,11 @@ import FTQCLean.FT.PercolationUpperBoundChannelsDefs
 import FTQCLean.FT.PercolationUpperBoundChannels
 import FTQCLean.FT.PercolationUpperBound
 import FTQCLean.Quantum.Code.QuditEnumerator
+import FTQCLean.Quantum.Code.WeylFourier
+import FTQCLean.Quantum.Code.WeylBound
+import FTQCLean.Quantum.Code.WeylMatrix
+import FTQCLean.Quantum.Code.WeylSphere
+import FTQCLean.Quantum.Code.WeylAdjacency
 import FTQCLean.Stabilizer.EvenField
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.LocalComplementation
