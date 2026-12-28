@@ -46,17 +46,35 @@ anticommute exactly as the corresponding edges
 that of \leanid{xEdge}, \leanid{zEdge}); the dashed strings multiply to the
 identity (\leanid{MultiCornerPatch.sum_xStr}) and the solid strings to a
 stabilizer (\leanid{MultiCornerPatch.sum_zStr_mem}).
+Moreover, the explicit symplectic logical basis
+(\leanid{MultiCornerPatch.combLX}, \leanid{MultiCornerPatch.combLZ},
+\leanid{MultiCornerPatch.isLogicalBasis_combCode}) and logical frame
+(\leanid{MultiCornerPatch.combLogicalFrame}) give the explicit quotient
+isomorphism $N(S)/S \simeq^* \mathrm{Pauli}(\mathrm{Fin}\,N)$: under
+\leanid{StabCode.LogicalFrame.logicalHom}, every dashed boundary string maps
+exactly to $X(\text{\leanid{xEdge}}\,k)$ (\leanid{MultiCornerPatch.logicalHom_xStr})
+and every solid boundary string maps exactly to $Z(\text{\leanid{zEdge}}\,k)$
+(\leanid{MultiCornerPatch.logicalHom_zStr}), with the first $N$ strings of each
+kind linearly independent modulo stabilizers
+(\leanid{MultiCornerPatch.eq_zero_of_sum_xStr_castSucc_mem},
+\leanid{MultiCornerPatch.eq_zero_of_sum_zStr_castSucc_mem}).
+For the distances of this comb construction: the $X$-distance is at least
+$m+1$ (\leanid{MultiCornerPatch.xDistGE_combCode}), while the $1$-qubit-wide
+neck joining adjacent teeth carries a weight-$1$ logical $Z$ operator
+(\leanid{MultiCornerPatch.bridgeQubit}, \leanid{MultiCornerPatch.bridgeZ}), so
+$d_Z = d = 1$ for every $N \ge 1$
+(\leanid{MultiCornerPatch.zDistance_combCode_eq_one},
+\leanid{MultiCornerPatch.distance_combCode_eq_one}).
 
 \section{The restriction}
-The patch is the comb geometry above, not an arbitrary planar region with
-$2N+2$ boundary segments, and the identification with the edge operators is
-through the pairing and the products of the strings, not through an explicit
-isomorphism of the logical space with $N$ qubits; the code distance is not
-computed. This is a scope restriction, not a deviation: the statements proved
-hold as stated. Elimination: show that the first $N$ strings of each kind are
-independent modulo stabilizers (which follows from the pairing, since the
-pairing matrix of \leanid{xEdge}, \leanid{zEdge} restricted to the first $N$
-edges is invertible) and record the resulting logical basis.
+The explicit logical basis, logical-space isomorphism, and distances of
+\leanid{MultiCornerPatch.combCode} are now proved; however, the comb geometry
+joins teeth by a $1$-qubit-wide strip ($d_Z = 1$, rather than distance $m+1$ in
+both sectors) and is not an arbitrary planar region with $2N+2$ boundary
+segments. This is a scope restriction, not a deviation: the statements proved
+hold as stated. Elimination: widen the connecting strip to width $m+1$ (or
+construct a general $2N+2$-corner planar patch) with distance $m+1$ in both
+sectors.
 
 \begin{thebibliography}{1}
 \bibitem{L19}

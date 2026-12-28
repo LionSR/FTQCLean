@@ -1679,6 +1679,7 @@ import FTQCLean.FT.Tower.QuantumLocal
 import FTQCLean.FT.Tower.QuantumLocalTower
 import FTQCLean.FT.BaconShorCircuits
 import FTQCLean.FT.ExactSynthesis.GridProblem
+import FTQCLean.FT.ExactSynthesis.KMMCounterexample
 import FTQCLean.FT.ExactSynthesis.ZRotation
 import FTQCLean.FT.GeneralCode.DistillationGadget
 import FTQCLean.FT.Tower.InputBorn
@@ -2383,6 +2384,7 @@ import FTQCLean.Codes.PhantomHilbert
 import FTQCLean.Codes.PhantomInterblockCNOT
 import FTQCLean.Codes.PhantomInterblockGeneral
 import FTQCLean.Codes.PhantomInterblockMulti
+import FTQCLean.Codes.PhantomInterblockPerm
 import FTQCLean.Codes.PhantomMatrixSum
 import FTQCLean.Codes.PhantomPuncturedDistance
 import FTQCLean.Codes.PhantomPuncturedHypercube
@@ -4163,6 +4165,7 @@ import FTQCLean.FT.Tower.D5.WellFormed
 import FTQCLean.FT.Tower.EffectiveFrame
 import FTQCLean.FT.Tower.EncGateState
 import FTQCLean.FT.Tower.ErrorCorrection
+import FTQCLean.FT.Tower.ExtractionEvenOrder
 import FTQCLean.FT.Tower.ExtractionProgram
 import FTQCLean.FT.Tower.ExtractionProgramCSS
 import FTQCLean.FT.Tower.ExtractionProgramRun
@@ -4512,6 +4515,7 @@ import FTQCLean.Stabilizer.SmallSetFlipStochastic
 import FTQCLean.Stabilizer.SmallSetFlipStop
 import FTQCLean.Stabilizer.TricycleCode
 import FTQCLean.Stabilizer.TricycleDistributivity
+import FTQCLean.Stabilizer.TricycleSemisimple
 import FTQCLean.FT.Tower.GadgetCircuit
 import FTQCLean.FT.Tower.GadgetThreshold
 import FTQCLean.FT.Counting.FractionalPeierls

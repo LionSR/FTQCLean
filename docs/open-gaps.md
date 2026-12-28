@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 58 of the 278 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 56 of the 278 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -162,10 +162,6 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 
 *local-correction.* Local corrections to two papers on quantum expander codes
 
-## [fgl18_parallel_rounds](paper-gaps/fgl18_parallel_rounds.tex)
-
-*scope-restriction.* The syndrome decrease and the number of rounds of the parallel small-set-flip decoder
-
 ## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
 
 *local-correction.* Local corrections to the paper of Gottesman, Kitaev and Preskill
@@ -199,10 +195,6 @@ Proved so far: `ConstantOverheadProtocol.constant_overhead_circuit_output`.
 ## [gsj24_transversal_hxy](paper-gaps/gsj24_transversal_hxy.tex)
 
 *scope-restriction.* Transversal $H_{XY}$ on color codes: only the sufficient direction
-
-## [hfdv12_merge_logical_level](paper-gaps/hfdv12_merge_logical_level.tex)
-
-*scope-restriction.* The rough merge and split of lattice surgery at the level of logical blocks
 
 ## [kmm13_tcount_formula](paper-gaps/kmm13_tcount_formula.tex)
 

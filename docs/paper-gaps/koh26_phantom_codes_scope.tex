@@ -187,9 +187,28 @@ after conjugation by a block-diagonal permutation
 depths add to $2\cdot2^a + 4(2^a-1) + 2\cdot 2^a = 4(2^{a+1}-1)$. The scope
 restriction on the depth model above applies.
 
-Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits}, which
-realizes the residual logical permutation by a further circuit of depth
-$8k+8$, is not formalized.
+Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} is now
+formalized and strictly sharpened in
+\texttt{FTQCLean/Codes/PhantomInterblockPerm.lean}: every logical permutation
+on arbitrary $|\beta|$ blocks of $k = |\lambda|$ logical qubits decomposes
+into two block-routing involutions via K\"onig edge-colouring of the
+$k$-regular block-transition bipartite multigraph
+(\leanid{CSSCode.MultiBlock.exists_lane_routing},
+\leanid{CSSCode.MultiBlock.exists_involution_mul_involution}); each
+single-lane block involution has exact depth $4$ via the $\mathbb F_2$
+factorization $\begin{psmallmatrix}1+E&E\\E&1+E\end{psmallmatrix} =
+\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}
+\begin{psmallmatrix}1&0\\E&1\end{psmallmatrix}
+\begin{psmallmatrix}1&1\\0&1\end{psmallmatrix}$
+(\leanid{CSSCode.MultiBlock.achievable_four_singleLaneInvolution}), giving
+depth $8$ per lane (\leanid{CSSCode.MultiBlock.achievable_eight_singleLane})
+and total depth $8k$ independent of $|\beta|$
+(\leanid{CSSCode.MultiBlock.achievable_of_isLogicalPerm}, saving $8$ layers
+over the printed $8k+8$). Composing with
+\leanid{CSSCode.MultiBlock.exists_isLogicalPerm_mul_achievable} eliminates the
+residual permutation altogether: every invertible logical $\mathrm{CNOT}$
+circuit on $2^a$ blocks is realized in depth $4(2^a-1)+8k$
+(\leanid{CSSCode.MultiBlock.achievable_of_isUnit}).
 
 \section{Local fix: the orbit lists of the balanced code}
 Definition \texttt{def:balanced\_64-4-8} splits the $20$ degree-$3$ monomials
@@ -261,9 +280,15 @@ that code.
 \item Interblock $\mathrm{CNOT}$ depth $2(2^a-1)$ for unidirectional circuits on
   $2^a$ blocks (Section~5). Module:
   \texttt{FTQCLean/Codes/PhantomInterblockMulti.lean}.
-\item Interblock $\mathrm{CNOT}$ depth $4(2^a-1)$ up to a logical permutation
-  for every circuit on $2^a$ blocks (Section~6). Module:
-  \texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}.
+\item General part of Thm.\ \texttt{thm:phantom\_css\_interblock\_cnot\_circuits}
+  and Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} in the
+  matrix depth model: depth $4(2^a-1)$ up to a logical permutation
+  (Section~6, \texttt{FTQCLean/Codes/PhantomInterblockGeneral.lean}), depth
+  $8k$ for every logical permutation independent of block count, and
+  permutation-free synthesis in depth $4(2^a-1)+8k$
+  (\leanid{CSSCode.MultiBlock.achievable_of_isLogicalPerm},
+  \leanid{CSSCode.MultiBlock.achievable_of_isUnit},
+  \texttt{FTQCLean/Codes/PhantomInterblockPerm.lean}).
 \item Phantomness of the balanced $[[64,4,8]]$ code (Section~7). Module:
   \texttt{FTQCLean/Codes/PhantomBalanced64Phantom.lean}.
 \item Theorem \texttt{thm:phantom\_qRM}. With $m = a + c$ and $\ell = a + 1$,
@@ -301,9 +326,9 @@ that code.
 
 \section{Not formalized}
 \begin{itemize}
-\item Remark \texttt{remark:phantom\_css\_interblock\_cnot\_circuits} (depth
-  $8k+8$ of the residual permutation); both parts of the theorem are formalized
-  in the matrix depth model (Sections~5 and~6).
+\item Assembly of the multi-block matrix depth model into physical qubit
+  circuits (the single-block in-block step is
+  \leanid{CSSCode.LogicalBasis.PhantomIn.exists_inBlock}).
 \item The minimal gate set remark, and the enumeration and SAT results
   (numerical).
 \end{itemize}

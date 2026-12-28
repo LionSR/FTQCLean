@@ -27,30 +27,38 @@ Consequently, `W_C := C ∪ qfs R_C` is **connected** in `Γ`, contains `C`, and
 disjoint components `C` of `X` yields a cluster cover in `Γ` for every subset `T ⊆ supp rep`,
 giving both joint and conditional local-stochastic residual bounds.
 
-## Scope note
+## Syndrome-rate refinement (`GoodParSynd`)
 
-Because a non-terminal `O(log |σ₀|)`-sweep parallel run need not stop on every sub-component of
-`supp R_C`, the connected witness `W_C = C ∪ qfs R_C` passes through the run component `C`, which
-uses both qubit and syndrome faults `C ∩ Φ`. Accordingly, the local-stochastic residual rate
-proven here depends on the **combined fault rate `p` on `Q ⊕ κ`**, rather than on the syndrome
-measurement error rate `p_D` alone.
+Inside every non-percolating component `C`, the reduced residual also satisfies
+`hammingNorm R_C ≤ cParRes cA δ c_th * #(C ∩ Φ).toRight`, controlled by **syndrome errors alone**.
+Tracking both `#P ≤ M₁ * #(P ∩ Φ)` and `#T ≤ M₂ * #(P ∩ Φ).toRight` (`GoodParSynd`) splits the
+rate on checks `p (.inr k) ≤ q₀ ^ M₁ * qD ^ M₂` while keeping qubit rates `p (.inl q) ≤ q₀ ^ M₁`
+merely sub-threshold: the factor `q₀ ^ #P` pays for cluster entropy in `parClusterGraph`, while
+`qD ^ #T` depends solely on the syndrome-error rate `p_D` (vanishing as `p_D → 0` even at fixed
+sub-threshold qubit error rate). This resolves the remaining item of
+`docs/paper-gaps/fgl18_parallel_rounds.tex`.
 
 ## Main statements
 
-* `SingleShotPerc.Parallel.prob_goodPar_le`: cluster-cover witness probability bound in
-  `parClusterGraph` under local stochastic noise on `Q ⊕ κ`.
+* `SingleShotPerc.Parallel.prob_goodPar_le`, `SingleShotPerc.Parallel.prob_goodParSynd_le`:
+  cluster-cover witness probability bounds in `parClusterGraph` under combined and split
+  (qubit / syndrome) local-stochastic rates.
 * `HGPSSF.FGL.isConnectedFinset_union_qfs`: `C ∪ qfs (x + y)` is connected in `parClusterGraph`
   whenever `C` is connected, `supp x ⊆ C.toLeft`, `y ∈ stab H`, `Red (stab H) (x + y)`, and
   `cB * |x + y| < cA * W`.
-* `HGPSSF.FGL.witnessed_parallel_of_noFracCluster`: under `NoFracPar`, every `n`-sweep maximal
-  parallel run (`n > log_{1/η} |σ₀|`) admits a stabilizer-equivalent residual `rep` such that
-  every subset `T ⊆ supp rep` satisfies `GoodPar` with ratio `mParRes cA cB δ β c_th`.
-* `HGPSSF.FGL.theorem30_parallel_residual_of_expansion` and
-  `HGPSSF.FGL.theorem30_parallel_residual_of_expansion_cond`: joint and conditional
-  local-stochastic residual bounds for arbitrary subsets `T` after `O(log |σ₀|)` sweeps of FGL
-  Algorithm 3 at exact `δ < 1/16`, `0 < β < 1 - 16 δ`.
-* `HGPSSF.FGL.exists_parallel_residual_of_expansion_cond`: unconditional packaging with explicit
-  `χ = (cA * cB)² + 1` colouring, `c_th > 0`, `0 < η < 1`, and existence of maximal parallel runs.
+* `HGPSSF.FGL.witnessed_parallel_of_noFracCluster`,
+  `HGPSSF.FGL.witnessed_parallel_synd_of_noFracCluster`: under `NoFracPar`, every `n`-sweep
+  maximal parallel run (`n > log_{1/η} |σ₀|`) admits a stabilizer-equivalent residual `rep` such
+  that every subset `T ⊆ supp rep` satisfies `GoodPar` and `GoodParSynd`.
+* `HGPSSF.FGL.theorem30_parallel_residual_of_expansion`,
+  `HGPSSF.FGL.theorem30_parallel_residual_of_expansion_cond`,
+  `HGPSSF.FGL.exists_parallel_residual_of_expansion_cond`: combined-rate joint, conditional, and
+  unconditional residual bounds.
+* `HGPSSF.FGL.theorem30_parallel_residual_synd_of_expansion`,
+  `HGPSSF.FGL.theorem30_parallel_residual_synd_of_expansion_cond`,
+  `HGPSSF.FGL.exists_parallel_residual_synd_of_expansion_cond`: syndrome-rate-controlled joint,
+  conditional, and unconditional local-stochastic residual bounds (`O(q₀ * qD)` per qubit in `T`,
+  where `qD` depends solely on the syndrome-error rate `p_D`).
 -/
 
 open Finset Matrix SimpleGraph SingleShot SingleShotPerc SingleShotPerc.Parallel
@@ -215,6 +223,222 @@ theorem prob_goodPar_le [DecidableRel (parClusterGraph HX G N).Adj] {ΔG M : ℕ
         have hnum : A * (lam * (2 * q)) ^ #T = Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T := by
           rw [hAdef, mul_pow, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hlam0.ne')]
         rw [hnum, hlamq]
+
+variable (HX G N) in
+/-- `T` has a **syndrome-weighted parallel witness** for the faults `Φ`: a cluster cover `P` of
+`T.disjSum ∅` in `parClusterGraph HX G N` satisfying both `#P ≤ M₁ * #(P ∩ Φ)` (overall fault
+density) and `#T ≤ M₂ * #(P ∩ Φ).toRight` (syndrome-error count alone). -/
+def GoodParSynd (M₁ M₂ : ℕ) (Φ : Finset (Q ⊕ κ)) (T : Finset Q) : Prop :=
+  ∃ P : Finset (Q ⊕ κ), (parClusterGraph HX G N).IsClusterCover (T.disjSum ∅) P ∧
+    #P ≤ M₁ * #(P ∩ Φ) ∧ #T ≤ M₂ * #(P ∩ Φ).toRight
+
+noncomputable instance (M₁ M₂ : ℕ) (T : Finset Q) :
+    DecidablePred fun Φ => GoodParSynd HX G N M₁ M₂ Φ T :=
+  Classical.decPred _
+
+variable (HX G N) in
+/-- Every subset `T ⊆ supp x` has a cluster cover `P` in `parClusterGraph HX G N` whose fault
+density inside `Y` is at least `1 / M₁` and whose syndrome-error count inside `Y` is at least
+`#T / M₂`. -/
+def WitnessedParSynd (M₁ M₂ : ℕ) (Φ Y : Finset (Q ⊕ κ)) (x : Q → F2) : Prop :=
+  ∀ T : Finset Q, (∀ t ∈ T, x t ≠ 0) → ∃ P : Finset (Q ⊕ κ),
+    (parClusterGraph HX G N).IsClusterCover (T.disjSum ∅) P ∧
+      #P ≤ M₁ * #((P ∩ Y) ∩ Φ) ∧ #T ≤ M₂ * #((P ∩ Y) ∩ Φ).toRight
+
+omit [Fintype κ] [Fintype Q] in
+theorem witnessedParSynd_zero {M₁ M₂ : ℕ} (Φ Y : Finset (Q ⊕ κ)) :
+    WitnessedParSynd HX G N M₁ M₂ Φ Y 0 := by
+  intro T hT
+  have hT0 : T = ∅ := eq_empty_of_forall_notMem fun t ht => hT t ht rfl
+  subst hT0
+  exact ⟨∅, ⟨fun v hv => by simp at hv, fun v hv => absurd hv (notMem_empty v)⟩,
+    Nat.zero_le _, Nat.zero_le _⟩
+
+omit [Fintype κ] [Fintype Q] in
+/-- Syndrome-weighted parallel witnesses with fault anchors in disjoint sets `Y₁`, `Y₂` combine
+into witnesses for `x₁ + x₂` anchored in `Y₁ ∪ Y₂`. -/
+theorem WitnessedParSynd.add {M₁ M₂ : ℕ} {Φ Y₁ Y₂ : Finset (Q ⊕ κ)} {x₁ x₂ : Q → F2}
+    (h₁ : WitnessedParSynd HX G N M₁ M₂ Φ Y₁ x₁)
+    (h₂ : WitnessedParSynd HX G N M₁ M₂ Φ Y₂ x₂) (hY : Disjoint Y₁ Y₂) :
+    WitnessedParSynd HX G N M₁ M₂ Φ (Y₁ ∪ Y₂) (x₁ + x₂) := by
+  intro T hT
+  set T₁ := T.filter fun t => x₁ t ≠ 0
+  set T₂ := T.filter fun t => x₂ t ≠ 0
+  obtain ⟨P₁, hc₁, hn₁, hs₁⟩ := h₁ T₁ fun t ht => (mem_filter.1 ht).2
+  obtain ⟨P₂, hc₂, hn₂, hs₂⟩ := h₂ T₂ fun t ht => (mem_filter.1 ht).2
+  have hTsubU : T ⊆ T₁ ∪ T₂ := by
+    intro t ht
+    rw [mem_union]
+    by_cases h : x₁ t = 0
+    · refine Or.inr (mem_filter.2 ⟨ht, fun h' => hT t ht ?_⟩)
+      simp [h, h']
+    · exact Or.inl (mem_filter.2 ⟨ht, h⟩)
+  have hT' : T.disjSum (∅ : Finset κ) = T₁.disjSum ∅ ∪ T₂.disjSum ∅ := by
+    ext v
+    rcases v with t | k
+    · simp only [inl_mem_disjSum, mem_union, T₁, T₂, mem_filter]
+      constructor
+      · intro ht
+        by_cases h : x₁ t = 0
+        · exact Or.inr ⟨ht, fun h' => hT t ht (by simp [h, h'])⟩
+        · exact Or.inl ⟨ht, h⟩
+      · rintro (⟨ht, -⟩ | ⟨ht, -⟩) <;> exact ht
+    · simp
+  have hdisjF : Disjoint ((P₁ ∩ Y₁) ∩ Φ) ((P₂ ∩ Y₂) ∩ Φ) := by
+    refine disjoint_left.2 fun v hv₁ hv₂ => ?_
+    exact disjoint_left.1 hY (mem_inter.1 (mem_inter.1 hv₁).1).2
+      (mem_inter.1 (mem_inter.1 hv₂).1).2
+  have hsubF : ((P₁ ∩ Y₁) ∩ Φ) ∪ ((P₂ ∩ Y₂) ∩ Φ) ⊆ ((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ := by
+    intro v hv
+    rcases mem_union.1 hv with hv | hv
+    · obtain ⟨h1, hvΦ⟩ := mem_inter.1 hv
+      obtain ⟨hvP, hvY⟩ := mem_inter.1 h1
+      exact mem_inter.2 ⟨mem_inter.2 ⟨mem_union_left _ hvP, mem_union_left _ hvY⟩, hvΦ⟩
+    · obtain ⟨h1, hvΦ⟩ := mem_inter.1 hv
+      obtain ⟨hvP, hvY⟩ := mem_inter.1 h1
+      exact mem_inter.2 ⟨mem_inter.2 ⟨mem_union_right _ hvP, mem_union_right _ hvY⟩, hvΦ⟩
+  have hdisjR : Disjoint ((P₁ ∩ Y₁) ∩ Φ).toRight ((P₂ ∩ Y₂) ∩ Φ).toRight := by
+    refine disjoint_left.2 fun k hk₁ hk₂ =>
+      disjoint_left.1 hdisjF (mem_toRight.1 hk₁) (mem_toRight.1 hk₂)
+  have hsubR : ((P₁ ∩ Y₁) ∩ Φ).toRight ∪ ((P₂ ∩ Y₂) ∩ Φ).toRight ⊆
+      (((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ).toRight := by
+    intro k hk
+    rcases mem_union.1 hk with hk | hk
+    · exact mem_toRight.2 (hsubF (mem_union_left _ (mem_toRight.1 hk)))
+    · exact mem_toRight.2 (hsubF (mem_union_right _ (mem_toRight.1 hk)))
+  refine ⟨P₁ ∪ P₂, hT' ▸ isClusterCover_union hc₁ hc₂, ?_, ?_⟩
+  · have hcardF : #((P₁ ∩ Y₁) ∩ Φ) + #((P₂ ∩ Y₂) ∩ Φ) ≤ #(((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ) := by
+      rw [← card_union_of_disjoint hdisjF]
+      exact card_le_card hsubF
+    calc #(P₁ ∪ P₂) ≤ #P₁ + #P₂ := card_union_le P₁ P₂
+      _ ≤ M₁ * #((P₁ ∩ Y₁) ∩ Φ) + M₁ * #((P₂ ∩ Y₂) ∩ Φ) := Nat.add_le_add hn₁ hn₂
+      _ = M₁ * (#((P₁ ∩ Y₁) ∩ Φ) + #((P₂ ∩ Y₂) ∩ Φ)) := (Nat.mul_add _ _ _).symm
+      _ ≤ M₁ * #(((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ) := Nat.mul_le_mul_left M₁ hcardF
+  · have hcardR : #((P₁ ∩ Y₁) ∩ Φ).toRight + #((P₂ ∩ Y₂) ∩ Φ).toRight ≤
+        #(((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ).toRight := by
+      rw [← card_union_of_disjoint hdisjR]
+      exact card_le_card hsubR
+    calc #T ≤ #(T₁ ∪ T₂) := card_le_card hTsubU
+      _ ≤ #T₁ + #T₂ := card_union_le T₁ T₂
+      _ ≤ M₂ * #((P₁ ∩ Y₁) ∩ Φ).toRight + M₂ * #((P₂ ∩ Y₂) ∩ Φ).toRight :=
+          Nat.add_le_add hs₁ hs₂
+      _ = M₂ * (#((P₁ ∩ Y₁) ∩ Φ).toRight + #((P₂ ∩ Y₂) ∩ Φ).toRight) := (Nat.mul_add _ _ _).symm
+      _ ≤ M₂ * #(((P₁ ∪ P₂) ∩ (Y₁ ∪ Y₂)) ∩ Φ).toRight := Nat.mul_le_mul_left M₂ hcardR
+
+/-- **Syndrome-rate-controlled parallel witness bound**: under local stochastic noise on `Q ⊕ κ`
+with qubit fault rates `p (.inl q) ≤ q₀ ^ M₁` and syndrome-error rates
+`p (.inr k) ≤ q₀ ^ M₁ * qD ^ M₂`, whenever `2 e ΔG q₀ < 1` the probability of
+`GoodParSynd HX G N M₁ M₂ Φ T` is at most
+`e^{|T| - 1} (2 q₀ qD)^{|T|} / (1 - 2 e ΔG q₀)`.
+In particular, fixing any sub-threshold `q₀` and letting the syndrome error rate `p_D → 0`
+sends the effective residual rate `2 e q₀ qD` to `0` independently of the qubit error rate. -/
+theorem prob_goodParSynd_le [DecidableRel (parClusterGraph HX G N).Adj] {ΔG M₁ M₂ : ℕ}
+    (hΔG : ∀ v, ((parClusterGraph HX G N).neighborFinset v).card ≤ ΔG)
+    (hΔG1 : 1 ≤ ΔG)
+    {w : Finset (Q ⊕ κ) → ℝ} {p : Q ⊕ κ → ℝ} (h : IsLocalStochastic w p) {q₀ qD : ℝ}
+    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hqD0 : 0 ≤ qD) (hqD1 : qD ≤ 1)
+    (hpQ : ∀ q : Q, p (.inl q) ≤ q₀ ^ M₁)
+    (hpD : ∀ k : κ, p (.inr k) ≤ q₀ ^ M₁ * qD ^ M₂)
+    (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1) (T : Finset Q) (hT : T.Nonempty) :
+    ∑ Φ with GoodParSynd HX G N M₁ M₂ Φ T, w Φ ≤
+      Real.exp ((#T : ℝ) - 1) * (2 * q₀ * qD) ^ #T /
+        (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
+  classical
+  set R : Finset (Q ⊕ κ) := T.disjSum ∅ with hRdef
+  obtain ⟨t₀, ht₀⟩ := hT
+  have hR : R.Nonempty := ⟨.inl t₀, inl_mem_disjSum.2 ht₀⟩
+  have hRc : #R = #T := by simp [hRdef]
+  set 𝒞 : Finset (Finset (Q ⊕ κ)) :=
+    univ.filter fun P => (parClusterGraph HX G N).IsClusterCover R P with h𝒞
+  let goodSub : Finset (Q ⊕ κ) → Finset (Finset (Q ⊕ κ)) := fun P =>
+    P.powerset.filter fun f => #P ≤ M₁ * #f ∧ #T ≤ M₂ * #f.toRight
+  set 𝓑 : BadFamily (Q ⊕ κ) := 𝒞.biUnion goodSub
+  have hsub : ∀ Φ, GoodParSynd HX G N M₁ M₂ Φ T → ¬ 𝓑.Avoiding Φ := by
+    rintro Φ ⟨P, hc, h1, h2⟩
+    rw [BadFamily.not_avoiding_iff]
+    refine ⟨P ∩ Φ, mem_biUnion.2 ⟨P, mem_filter.2 ⟨mem_univ _, hc⟩,
+      mem_filter.2 ⟨mem_powerset.2 inter_subset_left, h1, h2⟩⟩, inter_subset_right⟩
+  have hprod_le : ∀ P (f : Finset (Q ⊕ κ)), f ∈ goodSub P →
+      ∏ v ∈ f, p v ≤ q₀ ^ #P * qD ^ #T := by
+    intro P f hf
+    obtain ⟨_, h1, h2⟩ := mem_filter.1 hf
+    have hsplit : ∏ v ∈ f, p v =
+        (∏ q ∈ f.toLeft, p (.inl q)) * (∏ k ∈ f.toRight, p (.inr k)) := by
+      have hf_eq : f = f.toLeft.disjSum f.toRight := by
+        ext v; rcases v with q | k <;> simp [mem_toLeft, mem_toRight]
+      conv_lhs => rw [hf_eq]
+      rw [Finset.prod_disjSum]
+    rw [hsplit]
+    have hL : ∏ q ∈ f.toLeft, p (.inl q) ≤ (q₀ ^ M₁) ^ #f.toLeft := by
+      calc ∏ q ∈ f.toLeft, p (.inl q) ≤ ∏ _q ∈ f.toLeft, q₀ ^ M₁ :=
+            prod_le_prod₀ (fun q _ => h.rate_nonneg (.inl q)) fun q _ => hpQ q
+        _ = (q₀ ^ M₁) ^ #f.toLeft := by rw [prod_const]
+    have hR' : ∏ k ∈ f.toRight, p (.inr k) ≤ (q₀ ^ M₁ * qD ^ M₂) ^ #f.toRight := by
+      calc ∏ k ∈ f.toRight, p (.inr k) ≤ ∏ _k ∈ f.toRight, (q₀ ^ M₁ * qD ^ M₂) :=
+            prod_le_prod₀ (fun k _ => h.rate_nonneg (.inr k)) fun k _ => hpD k
+        _ = (q₀ ^ M₁ * qD ^ M₂) ^ #f.toRight := by rw [prod_const]
+    have hL0 : 0 ≤ ∏ q ∈ f.toLeft, p (.inl q) := prod_nonneg fun q _ => h.rate_nonneg (.inl q)
+    have hR0 : 0 ≤ ∏ k ∈ f.toRight, p (.inr k) := prod_nonneg fun k _ => h.rate_nonneg (.inr k)
+    have hmul : (∏ q ∈ f.toLeft, p (.inl q)) * (∏ k ∈ f.toRight, p (.inr k)) ≤
+        (q₀ ^ M₁) ^ #f.toLeft * (q₀ ^ M₁ * qD ^ M₂) ^ #f.toRight :=
+      mul_le_mul hL hR' hR0 (pow_nonneg (pow_nonneg hq₀0 _) _)
+    have hcombine : (q₀ ^ M₁) ^ #f.toLeft * (q₀ ^ M₁ * qD ^ M₂) ^ #f.toRight =
+        q₀ ^ (M₁ * #f) * qD ^ (M₂ * #f.toRight) := by
+      rw [mul_pow, ← mul_assoc, ← pow_add, ← pow_mul, ← pow_mul, card_toLeft_add_card_toRight]
+    rw [hcombine] at hmul
+    exact hmul.trans (mul_le_mul (pow_le_pow_of_le_one hq₀0 hq₀1 h1)
+      (pow_le_pow_of_le_one hqD0 hqD1 h2) (pow_nonneg hqD0 _) (pow_nonneg hq₀0 _))
+  have henum_le : ∀ P ∈ 𝒞, BadFamily.enumerator (goodSub P) p ≤ qD ^ #T * (2 * q₀) ^ #P := by
+    intro P _
+    calc BadFamily.enumerator (goodSub P) p
+        ≤ ∑ _f ∈ goodSub P, q₀ ^ #P * qD ^ #T := sum_le_sum fun f hf => hprod_le P f hf
+      _ = (#(goodSub P) : ℝ) * (q₀ ^ #P * qD ^ #T) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ (2 ^ #P : ℝ) * (q₀ ^ #P * qD ^ #T) := by
+          have hcard : #(goodSub P) ≤ 2 ^ #P := by
+            calc #(goodSub P) ≤ #(P.powerset) := card_filter_le _ _
+              _ = 2 ^ #P := card_powerset P
+          exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard)
+            (mul_nonneg (pow_nonneg hq₀0 _) (pow_nonneg hqD0 _))
+      _ = qD ^ #T * (2 * q₀) ^ #P := by rw [mul_pow]; ring
+  set lam : ℝ := Real.exp 1 * (ΔG : ℝ) with hlamdef
+  have hlam0 : 0 < lam := by
+    have : (0 : ℝ) < ΔG := by exact_mod_cast hΔG1
+    positivity
+  have hlamq : lam * (2 * q₀) = 2 * Real.exp 1 * (ΔG : ℝ) * q₀ := by rw [hlamdef]; ring
+  set A : ℝ := Real.exp ((#T : ℝ) - 1) / lam ^ #T with hAdef
+  clear_value lam A
+  have hcount : ∀ s, #T ≤ s → (#(𝒞.filter fun C => C.card = s) : ℝ) ≤ A * lam ^ s := by
+    intro s hs
+    have hfilt : #(𝒞.filter fun C => C.card = s) = #(univ.filter fun C : Finset (Q ⊕ κ) =>
+        C.card = s ∧ (parClusterGraph HX G N).IsClusterCover R C) := by
+      congr 1; ext C; simp only [h𝒞, mem_filter, mem_univ, true_and]; tauto
+    rw [hfilt]
+    refine (SimpleGraph.card_clusterCover_le (parClusterGraph HX G N) hΔG R hR s).trans_eq ?_
+    rw [hRc, hAdef, ← hlamdef, pow_sub₀ _ hlam0.ne' hs]
+    field_simp
+  have hd : ∀ C ∈ 𝒞, #T ≤ C.card := fun C hC => by
+    rw [← hRc]; exact card_le_card (mem_filter.1 hC).2.1
+  have hgeom : ∑ P ∈ 𝒞, (2 * q₀) ^ #P ≤ A * (lam * (2 * q₀)) ^ #T / (1 - lam * (2 * q₀)) :=
+    BadFamily.sum_cluster_le_geom 𝒞 (by positivity) (by rw [hAdef]; positivity) hlam0.le
+      (hlamq ▸ hr) (fun _ _ => le_rfl) hcount hd
+  calc ∑ Φ with GoodParSynd HX G N M₁ M₂ Φ T, w Φ
+      ≤ ∑ Φ with ¬ 𝓑.Avoiding Φ, w Φ := by
+        refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun _ _ _ => h.nonneg _
+        rw [mem_filter] at hΦ ⊢
+        exact ⟨hΦ.1, hsub Φ hΦ.2⟩
+    _ ≤ 𝓑.enumerator p := BadFamily.prob_not_avoiding_le h 𝓑
+    _ ≤ ∑ P ∈ 𝒞, BadFamily.enumerator (goodSub P) p :=
+        BadFamily.enumerator_biUnion_le 𝒞 _ h.rate_nonneg
+    _ ≤ ∑ P ∈ 𝒞, qD ^ #T * (2 * q₀) ^ #P := sum_le_sum henum_le
+    _ = qD ^ #T * ∑ P ∈ 𝒞, (2 * q₀) ^ #P := (mul_sum _ _ _).symm
+    _ ≤ qD ^ #T * (A * (lam * (2 * q₀)) ^ #T / (1 - lam * (2 * q₀))) :=
+        mul_le_mul_of_nonneg_left hgeom (pow_nonneg hqD0 _)
+    _ = Real.exp ((#T : ℝ) - 1) * (2 * q₀ * qD) ^ #T /
+          (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
+        have hnum : A * (lam * (2 * q₀)) ^ #T = Real.exp ((#T : ℝ) - 1) * (2 * q₀) ^ #T := by
+          rw [hAdef, mul_pow, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hlam0.ne')]
+        rw [hnum, hlamq, mul_div_assoc', mul_pow]
+        ring
 
 end Witness
 
@@ -765,53 +989,21 @@ theorem theorem30_parallel_residual_of_expansion_cond [Fintype γ] {W t : ℕ}
   refine ⟨by linarith, rep, hrepS, fun T hT => ?_⟩
   exact (cond_prob_le_two_mul hls hfail' (hjoint T hT)).2
 
-/-- **Unconditional conditional local-stochastic residual bound for FGL Algorithm 3** at exact
-`δ < 1/16`, `0 < β < 1 - 16 δ`: packages the explicit `χ = (cA * cB)² + 1` colouring, threshold
-`c_th > 0`, contraction factor `0 < η < 1`, existence of valid `O(log |σ₀|)`-sweep maximal
-parallel decoders `(nDec, LsDec)`, and conditional local-stochastic residual bound for arbitrary
-subsets `T` under local stochastic noise on `Q ⊕ κ`. -/
-theorem exists_parallel_residual_of_expansion_cond {W : ℕ}
+private lemma exists_parColoring_params_hgp
     (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
-    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
-    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
-      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
-    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
-      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T)) :
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ) :
     ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),
       0 < c_th ∧ 0 < η ∧ η < 1 ∧
+      1 - β * ((1 - 16 * δ - β) * (c_th - 1) - 2 * (1 - 8 * δ)) /
+        ((1 - 8 * δ) * (1 - β) * ((cA + cB : ℕ) : ℝ) *
+          (Fintype.card (Fin ((cA * cB) ^ 2 + 1)) : ℝ) *
+          ((cA * cB : ℕ) : ℝ) * c_th) ≤ η ∧
       IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧
-      (∃ (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
-          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
+      ∃ (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+        (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
         ∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
           FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
-            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) ∧
-      ∀ {t : ℕ} {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ}
-          {q₀ q : ℝ}
-          (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
-          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
-        cB * (1 + mFlip cA β * cB) * t ≤ cA * W → 1 ≤ t →
-        IsLocalStochastic w p →
-        0 ≤ q₀ → q₀ ≤ 1 → (∀ l, p l ≤ q₀ ^ (1 + mFlip cA β * cB)) →
-        2 * Real.exp 1 * parClusterDeg cA cB * q₀ < 1 →
-        (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
-          (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
-            (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀) ≤ 1 / 2 →
-        0 ≤ q → q ≤ 1 → (∀ l, p l ≤ q ^ mParRes cA cB δ β c_th) →
-        2 * Real.exp 1 * parClusterDeg cA cB * q < 1 →
-        (∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
-          FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
-            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) →
-        0 < ∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
-            (1 + mFlip cA β * cB) t Φ, w Φ ∧
-        ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
-          (∀ Φ, rep Φ + (errQ Φ + (LsDec Φ).flatten.sum) ∈ stab H) ∧
-          ∀ T : Finset (Qb κ ι), T.Nonempty →
-            (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
-                (1 + mFlip cA β * cB) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ) /
-              (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
-                (1 + mFlip cA β * cB) t Φ, w Φ) ≤
-              2 * (Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T /
-                (1 - 2 * Real.exp 1 * (parClusterDeg cA cB : ℝ) * q)) := by
+            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ) := by
   have hcB : 0 < cB := lt_of_lt_of_le hcA hcAB
   obtain ⟨colour, hcol, -, -⟩ :=
     exists_isParColoring_hgp (fun a => (hdegA a).le) (fun b => (hdegB b).le)
@@ -890,11 +1082,479 @@ theorem exists_parallel_residual_of_expansion_cond {W : ℕ}
     refine ⟨nDec, LsDec, fun Φ => ⟨?_, hLsDec Φ⟩⟩
     exact_mod_cast Nat.lt_floor_add_one
       (Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)))
+  exact ⟨colour, c_th, η, hc_th_pos, hη0, hη1, le_rfl, hcol, hex_dec⟩
+
+/-- **Unconditional conditional local-stochastic residual bound for FGL Algorithm 3** at exact
+`δ < 1/16`, `0 < β < 1 - 16 δ`: packages the explicit `χ = (cA * cB)² + 1` colouring, threshold
+`c_th > 0`, contraction factor `0 < η < 1`, existence of valid `O(log |σ₀|)`-sweep maximal
+parallel decoders `(nDec, LsDec)`, and conditional local-stochastic residual bound for arbitrary
+subsets `T` under local stochastic noise on `Q ⊕ κ`. -/
+theorem exists_parallel_residual_of_expansion_cond {W : ℕ}
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T)) :
+    ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),
+      0 < c_th ∧ 0 < η ∧ η < 1 ∧
+      IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧
+      (∃ (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
+        ∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+          FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) ∧
+      ∀ {t : ℕ} {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ}
+          {q₀ q : ℝ}
+          (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
+        cB * (1 + mFlip cA β * cB) * t ≤ cA * W → 1 ≤ t →
+        IsLocalStochastic w p →
+        0 ≤ q₀ → q₀ ≤ 1 → (∀ l, p l ≤ q₀ ^ (1 + mFlip cA β * cB)) →
+        2 * Real.exp 1 * parClusterDeg cA cB * q₀ < 1 →
+        (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
+          (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
+            (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀) ≤ 1 / 2 →
+        0 ≤ q → q ≤ 1 → (∀ l, p l ≤ q ^ mParRes cA cB δ β c_th) →
+        2 * Real.exp 1 * parClusterDeg cA cB * q < 1 →
+        (∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+          FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) →
+        0 < ∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (1 + mFlip cA β * cB) t Φ, w Φ ∧
+        ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+          (∀ Φ, rep Φ + (errQ Φ + (LsDec Φ).flatten.sum) ∈ stab H) ∧
+          ∀ T : Finset (Qb κ ι), T.Nonempty →
+            (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+                (1 + mFlip cA β * cB) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ) /
+              (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+                (1 + mFlip cA β * cB) t Φ, w Φ) ≤
+              2 * (Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T /
+                (1 - 2 * Real.exp 1 * (parClusterDeg cA cB : ℝ) * q)) := by
+  obtain ⟨colour, c_th, η, hc_th_pos, hη0, hη1, hηle, hcol, hex_dec⟩ :=
+    exists_parColoring_params_hgp hdegA hdegB hcA hcAB hδ0 hβ0 hβ
+  have hχ0 : 0 < Fintype.card (Fin ((cA * cB) ^ 2 + 1)) := by simp
   refine ⟨colour, c_th, η, hc_th_pos, hη0, hη1, hcol, hex_dec,
     fun nDec LsDec ht ht0 hls hq₀0 hq₀1 hp₀ hr₀ hhalf hq0 hq1 hpq hr hdec => ?_⟩
   exact theorem30_parallel_residual_of_expansion_cond hcol hχ0 hdegA hdegB hcA hcAB hδ0 hβ0 hβ
-    hexpA hexpB hc_th_pos le_rfl hη0 hη1 (fun a => List.mem_finRange a) ht ht0 hls hq₀0 hq₀1 hp₀
+    hexpA hexpB hc_th_pos hηle hη0 hη1 (fun a => List.mem_finRange a) ht ht0 hls hq₀0 hq₀1 hp₀
     hr₀ hhalf hq0 hq1 hpq hr nDec LsDec hdec
+
+/-! ### Syndrome-rate-controlled residual witnesses (Theorem 30 with rate controlled by `p_D`) -/
+
+/-- **Syndrome-weighted subset witnesses for the whole residual of FGL Algorithm 3** at exact
+`δ < 1/16`, `0 < β < 1 - 16 δ`: under `NoFracPar`, every maximal parallel run of
+`n > log_{1/η} |σ₀|` sweeps admits a stabilizer `y ∈ stab H` such that every subset
+`T ⊆ supp (errQ Φ + Ls.flatten.sum + y)` satisfies `GoodParSynd` with overall fault ratio
+`1 / mParRes cA cB δ β c_th` and syndrome-only ratio `1 / cParRes cA δ c_th`. -/
+theorem witnessed_parallel_synd_of_noFracCluster [Fintype γ] {W b t : ℕ}
+    {colour : ι × κ → γ} {N : ι × κ → Finset (κ × ι)}
+    (hc : IsParColoring (hgpHX H H) (gen H) colour N)
+    (hb : ∀ g, #(N g) ≤ b) (hb0 : 0 < b) (hχ : 0 < Fintype.card γ)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hA : UniqAδ H δ W) (hB : UniqBδ H δ W)
+    {c_th η : ℝ} (hc_th : 0 < c_th)
+    (hη : 1 - β * ((1 - 16 * δ - β) * (c_th - 1) - 2 * (1 - 8 * δ)) /
+      ((1 - 8 * δ) * (1 - β) * ((cA + cB : ℕ) : ℝ) * (Fintype.card γ : ℝ) *
+        (b : ℝ) * c_th) ≤ η)
+    (hη0 : 0 < η) (hη1 : η < 1)
+    {cyc : List γ} (hcyc : ∀ a, a ∈ cyc)
+    (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W)
+    {Φ : Finset (Qb κ ι ⊕ (κ × ι))}
+    (hno : NoFracPar (hgpHX H H) (gen H) N (1 + mFlip cA β * cB) t Φ)
+    {n : ℕ} (hn : Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < n)
+    {Ls : List (List (Qb κ ι → F2))}
+    (hrun : FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+      (List.replicate n cyc).flatten Ls) :
+    ∃ y ∈ stab H, ∀ T : Finset (Qb κ ι),
+      (∀ q ∈ T, (errQ Φ + Ls.flatten.sum + y) q ≠ 0) →
+        GoodParSynd (hgpHX H H) (gen H) N (mParRes cA cB δ β c_th) (cParRes cA δ c_th) Φ T := by
+  classical
+  set Γ := parClusterGraph (hgpHX H H) (gen H) N
+  set L := Ls.flatten
+  set X := supp Φ L
+  have hseq : FGLRun H cA β (hgpHX H H *ᵥ errQ Φ + errC Φ) L := hrun.fglRun
+  have hLX : ∀ F ∈ L, ∀ q, F q ≠ 0 → (.inl q : Qb κ ι ⊕ (κ × ι)) ∈ X := fun F hF q hq =>
+    inl_mem_supp.2 (Or.inr ⟨F, hF, hq⟩)
+  have hδ8 : δ < 1 / 8 := by linarith
+  have hcomp : ∀ v ∈ X, ∃ y ∈ stab H,
+      WitnessedParSynd (hgpHX H H) (gen H) N (mParRes cA cB δ β c_th) (cParRes cA δ c_th)
+        Φ (componentOf Γ X v)
+        (res (componentOf Γ X v).toLeft (errQ Φ) +
+          (L.filter (PY (componentOf Γ X v))).sum + y) := by
+    intro v hv
+    set C := componentOf Γ X v
+    have hCsep : Sep Γ X C := sep_componentOf X v
+    have hCcl : Sep (clusterGraph (hgpHX H H) (gen H)) X C := hCsep.of_parClusterGraph
+    have hCconn : Γ.IsConnectedFinset C := isConnectedFinset_componentOf hv
+    have hCfrac : #C ≤ (1 + mFlip cA β * cB) * #(C ∩ Φ) :=
+      FGL.card_le_of_sep (fun a => (hdegA a).le.trans hcAB) (fun b => (hdegB b).le)
+        hcA (lt_of_lt_of_le hcA hcAB) hβ0 hCcl hseq
+    have hClt : #C < t := by
+      by_contra hge
+      exact absurd (hno C (by omega) hCconn) (not_lt.2 hCfrac)
+    have hCL : FGLMaxRun H cA β colour
+        (res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ))
+        (List.replicate n cyc).flatten (Ls.map fun R => R.filter (PY C)) :=
+      hrun.restrict_parClusterGraph hc hcA hβ0 hCsep hLX (hP hCcl hseq.small) (hnP hCcl)
+    have h0C : res (nbhd (hgpHX H H) C) (hgpHX H H *ᵥ errQ Φ + errC Φ) =
+        hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ) := by
+      conv_lhs => rw [← res_add_res_compl C.toLeft (errQ Φ)]
+      rw [mulVec_add, res_add, res_add, res_eq_self heR, res_eq_zero (heRc hCcl), add_zero,
+        res_nbhd_errC hCcl]
+    rw [h0C] at hCL
+    have hsmallC := component_small_of_lt hdegA hdegB hcA hcAB ht (Φ := Φ) hClt
+    have hle_sig : hammingNorm (hgpHX H H *ᵥ res C.toLeft (errQ Φ) + res C.toRight (errC Φ)) ≤
+        hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ) := by
+      rw [← h0C]; exact hammingNorm_res_le _ _
+    have hnC := logb_inv_le_of_le hη0 hη1 hle_sig hn
+    have hE := (hCL.round_of_expansion hc hb hb0 hχ hdegA hdegB hcA hcAB hδ0 hβ0 hβ hA hB
+      hc_th hη hη0 hη1 hcyc hsmallC hnC).1
+    rw [flatten_map_filter, hammingNorm_res_errC] at hE
+    set eC := res C.toLeft (errQ Φ)
+    set DC := res C.toRight (errC Φ)
+    set LC := L.filter (PY C)
+    obtain ⟨yC, hyCS, hredC, hleC⟩ := exists_red (stab H) (eC + LC.sum)
+    have hsumLC : (LC.map hammingNorm).sum ≤ mFlip cA β * hammingNorm (hgpHX H H *ᵥ eC + DC) := by
+      have h := hCL.fglRun.sum_le_mFlip hcA hβ0
+      rwa [flatten_map_filter] at h
+    have hnormLC : hammingNorm LC.sum ≤ (LC.map hammingNorm).sum := hammingNorm_list_sum_le LC
+    have hsizeR : cB * hammingNorm (eC + LC.sum + yC) < cA * W := by
+      have hex := hammingNorm_add_le eC LC.sum
+      have h1 : hammingNorm (eC + LC.sum + yC) ≤
+          hammingNorm eC + mFlip cA β * hammingNorm (hgpHX H H *ᵥ eC + DC) := by omega
+      exact lt_of_le_of_lt (Nat.mul_le_mul_left cB h1) hsmallC
+    have hrob := lemma15 hdegA hdegB hcA hcAB hδ0 hδ8 hA hB hredC hsizeR
+    have hσR : hgpHX H H *ᵥ (eC + LC.sum + yC) =
+        (hgpHX H H *ᵥ eC + DC + hgpHX H H *ᵥ LC.sum) + DC := by
+      rw [mulVec_add (hgpHX H H) (eC + LC.sum) yC, hgpHX_mulVec_of_mem_stab hyCS, add_zero,
+        mulVec_add, add_right_comm _ DC, add_assoc _ DC DC, F2.vec_add_self, add_zero]
+    have hDCnorm : hammingNorm DC = #(C ∩ Φ).toRight := hammingNorm_res_errC C
+    have hRle_real : (1 - 8 * δ) * cA / 2 * (hammingNorm (eC + LC.sum + yC) : ℝ) ≤
+        (c_th + 1) * #(C ∩ Φ).toRight := by
+      have htri : (hammingNorm (hgpHX H H *ᵥ (eC + LC.sum + yC)) : ℝ) ≤
+          (hammingNorm (hgpHX H H *ᵥ eC + DC + hgpHX H H *ᵥ LC.sum) : ℝ) + hammingNorm DC := by
+        rw [hσR]; exact_mod_cast hammingNorm_add_le _ _
+      rw [hDCnorm] at htri
+      linarith
+    have hRle_nat : hammingNorm (eC + LC.sum + yC) ≤ cParRes cA δ c_th * #(C ∩ Φ).toRight := by
+      have hden : (0 : ℝ) < (1 - 8 * δ) * (cA : ℝ) :=
+        mul_pos (by linarith) (by exact_mod_cast hcA)
+      have h1 : (hammingNorm (eC + LC.sum + yC) : ℝ) ≤
+          2 * (c_th + 1) / ((1 - 8 * δ) * (cA : ℝ)) * #(C ∩ Φ).toRight := by
+        rw [div_mul_eq_mul_div, le_div_iff₀ hden]
+        linarith
+      have h2 : 2 * (c_th + 1) / ((1 - 8 * δ) * (cA : ℝ)) ≤ (cParRes cA δ c_th : ℝ) :=
+        Nat.le_ceil _
+      have h3 : (hammingNorm (eC + LC.sum + yC) : ℝ) ≤
+          (cParRes cA δ c_th : ℝ) * #(C ∩ Φ).toRight :=
+        h1.trans (mul_le_mul_of_nonneg_right h2 (Nat.cast_nonneg _))
+      exact_mod_cast h3
+    have hsupp_x : ∀ q, (eC + LC.sum) q ≠ 0 → q ∈ C.toLeft := by
+      intro q hq
+      by_contra hqC
+      have heCq : eC q = 0 := by simp [eC, res, hqC]
+      have hLCq : LC.sum q = 0 := by
+        have aux : ∀ M : List (Qb κ ι → F2), (∀ F ∈ M, F q = 0) → M.sum q = 0 := by
+          intro M hM
+          induction M with
+          | nil => simp
+          | cons F M ih =>
+            rw [List.sum_cons, Pi.add_apply, hM F List.mem_cons_self,
+              ih fun F' hF' => hM F' (List.mem_cons_of_mem _ hF'), zero_add]
+        refine aux LC fun F hF => ?_
+        obtain ⟨hFL, hPY⟩ := List.mem_filter.1 hF
+        obtain ⟨q₁, hq₁C, hFq₁⟩ := of_decide_eq_true hPY
+        by_contra hFq
+        exact hqC (mem_toLeft.2 (mem_of_flip hCcl hFL (hseq.small F hFL)
+          (mem_toLeft.1 hq₁C) hFq₁ hFq))
+      exact hq (by simp [heCq, hLCq])
+    have hWconn : Γ.IsConnectedFinset (C ∪ qfs (eC + LC.sum + yC)) :=
+      isConnectedFinset_union_qfs hdegA hdegB hcA hcAB hδ0 hδ8 hA hB hCconn hsupp_x hyCS hredC
+        hsizeR
+    refine ⟨yC, hyCS, fun T hT => ?_⟩
+    rcases T.eq_empty_or_nonempty with rfl | ⟨t₀, ht₀⟩
+    · exact ⟨∅, ⟨fun u hu => by simp at hu, fun u hu => absurd hu (notMem_empty u)⟩,
+        Nat.zero_le _, Nat.zero_le _⟩
+    · set Wc : Finset (Qb κ ι ⊕ (κ × ι)) := C ∪ qfs (eC + LC.sum + yC)
+      have hTsub : T.disjSum (∅ : Finset (κ × ι)) ⊆ Wc := by
+        intro u hu
+        rcases u with q | k
+        · exact mem_union_right _
+            (by rw [qfs, inl_mem_disjSum, mem_filter]
+                exact ⟨mem_univ _, hT q (inl_mem_disjSum.1 hu)⟩)
+        · simp at hu
+      have hTne : (T.disjSum (∅ : Finset (κ × ι))).Nonempty := ⟨.inl t₀, inl_mem_disjSum.2 ht₀⟩
+      have hWc_inter : (Wc ∩ C) ∩ Φ = C ∩ Φ := by
+        rw [inter_eq_right.2 subset_union_left]
+      have hqfs_card : #(qfs (κ := κ × ι) (eC + LC.sum + yC)) =
+          hammingNorm (eC + LC.sum + yC) := by
+        simp [qfs, hammingNorm]
+      have hRtoRight : #(C ∩ Φ).toRight ≤ #(C ∩ Φ) := by
+        have := card_toLeft_add_card_toRight (u := C ∩ Φ); omega
+      refine ⟨Wc, hWconn.isClusterCover hTne hTsub, ?_, ?_⟩
+      · have h1 := card_union_le C (qfs (κ := κ × ι) (eC + LC.sum + yC))
+        rw [hWc_inter]
+        rw [hqfs_card] at h1
+        calc #Wc ≤ #C + hammingNorm (eC + LC.sum + yC) := h1
+          _ ≤ (1 + mFlip cA β * cB) * #(C ∩ Φ) + cParRes cA δ c_th * #(C ∩ Φ).toRight :=
+              Nat.add_le_add hCfrac hRle_nat
+          _ ≤ (1 + mFlip cA β * cB) * #(C ∩ Φ) + cParRes cA δ c_th * #(C ∩ Φ) :=
+              Nat.add_le_add_left (Nat.mul_le_mul_left _ hRtoRight) _
+          _ = mParRes cA cB δ β c_th * #(C ∩ Φ) := by unfold mParRes; ring
+      · rw [hWc_inter]
+        have hTcard : #T ≤ hammingNorm (eC + LC.sum + yC) :=
+          card_le_card fun q hq => mem_filter.2 ⟨mem_univ _, hT q hq⟩
+        exact hTcard.trans hRle_nat
+  obtain ⟨y, hyS, hw⟩ := exists_mem_of_components_par
+    (R := fun Y x => WitnessedParSynd (hgpHX H H) (gen H) N
+      (mParRes cA cB δ β c_th) (cParRes cA δ c_th) Φ Y x)
+    hseq (witnessedParSynd_zero Φ ∅) (fun A B x y hAB hx hy => hx.add hy hAB) hcomp X (sep_self _)
+  have h1 : res X.toLeft (errQ Φ) = errQ Φ :=
+    res_eq_self fun q hq => mem_toLeft.2 ((subset_supp Φ L) (errQ_ne_zero.1 hq))
+  have h3 : L.filter (PY X) = L := by
+    refine List.filter_eq_self.2 fun F hFL => ?_
+    obtain ⟨q, hq⟩ : ∃ q, F q ≠ 0 := by
+      by_contra h; push Not at h; exact (hseq.small F hFL).1 (funext h)
+    simpa using ⟨q, mem_toLeft.2 (hLX F hFL q hq), hq⟩
+  rw [h1, h3] at hw
+  refine ⟨y, hyS, fun T hT => ?_⟩
+  obtain ⟨P, hcov, hnP, hsP⟩ := hw T hT
+  have hsub : (P ∩ X) ∩ Φ ⊆ P ∩ Φ := fun v hv =>
+    mem_inter.2 ⟨(mem_inter.1 (mem_inter.1 hv).1).1, (mem_inter.1 hv).2⟩
+  have hsubR : ((P ∩ X) ∩ Φ).toRight ⊆ (P ∩ Φ).toRight := fun k hk =>
+    mem_toRight.2 (hsub (mem_toRight.1 hk))
+  exact ⟨P, hcov, hnP.trans (Nat.mul_le_mul_left _ (card_le_card hsub)),
+    hsP.trans (Nat.mul_le_mul_left _ (card_le_card hsubR))⟩
+
+/-- **Syndrome-rate-controlled local-stochastic residual bound for FGL Algorithm 3** at exact
+`δ < 1/16`, `0 < β < 1 - 16 δ` (joint form; Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
+Section 4, Theorem 30). Under local stochastic noise `IsLocalStochastic w p` on `Q ⊕ κ` with
+sub-threshold qubit error rates `p (.inl q) ≤ q₀ ^ mParRes cA cB δ β c_th` and syndrome-error
+rates `p (.inr k) ≤ q₀ ^ mParRes cA cB δ β c_th * qD ^ cParRes cA δ c_th` (so `q₀` satisfies
+`2 e Δ_par q₀ < 1`, while `qD` is controlled solely by the syndrome-error rate `p_D`):
+1. `P[¬ NoFracPar]` is exponentially small in `t`;
+2. for every nonempty qubit subset `T`,
+   `P[NoFracPar ∧ T ⊆ supp rep] ≤ e^{|T| - 1} (2 q₀ qD)^{|T|} / (1 - 2 e Δ_par q₀)`. -/
+theorem theorem30_parallel_residual_synd_of_expansion [Fintype γ] {W t : ℕ}
+    {colour : ι × κ → γ}
+    (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
+    (hχ : 0 < Fintype.card γ)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T))
+    {c_th η : ℝ} (hc_th : 0 < c_th)
+    (hη : 1 - β * ((1 - 16 * δ - β) * (c_th - 1) - 2 * (1 - 8 * δ)) /
+      ((1 - 8 * δ) * (1 - β) * ((cA + cB : ℕ) : ℝ) * (Fintype.card γ : ℝ) *
+        ((cA * cB : ℕ) : ℝ) * c_th) ≤ η)
+    (hη0 : 0 < η) (hη1 : η < 1)
+    {cyc : List γ} (hcyc : ∀ a, a ∈ cyc)
+    (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W) (ht0 : 1 ≤ t)
+    {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ}
+    (hls : IsLocalStochastic w p)
+    {q₀ qD : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hqD0 : 0 ≤ qD) (hqD1 : qD ≤ 1)
+    (hpQ : ∀ q : Qb κ ι, p (.inl q) ≤ q₀ ^ mParRes cA cB δ β c_th)
+    (hpD : ∀ k : κ × ι, p (.inr k) ≤ q₀ ^ mParRes cA cB δ β c_th * qD ^ cParRes cA δ c_th)
+    (hr₀ : 2 * Real.exp 1 * parClusterDeg cA cB * q₀ < 1)
+    (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+    (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2)))
+    (hdec : ∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+      FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+        (List.replicate (nDec Φ) cyc).flatten (LsDec Φ)) :
+    (∑ Φ with ¬ NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+        (1 + mFlip cA β * cB) t Φ, w Φ ≤
+      (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
+        (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
+          (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀)) ∧
+    ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+      (∀ Φ, rep Φ + (errQ Φ + (LsDec Φ).flatten.sum) ∈ stab H) ∧
+      ∀ T : Finset (Qb κ ι), T.Nonempty →
+        ∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (1 + mFlip cA β * cB) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ ≤
+          Real.exp ((#T : ℝ) - 1) * (2 * q₀ * qD) ^ #T /
+            (1 - 2 * Real.exp 1 * (parClusterDeg cA cB : ℝ) * q₀) := by
+  classical
+  have hcB : 0 < cB := lt_of_lt_of_le hcA hcAB
+  have hb0 : 0 < cA * cB := Nat.mul_pos hcA hcB
+  have hM₀ : 1 ≤ 1 + mFlip cA β * cB := by omega
+  have hMle : 1 + mFlip cA β * cB ≤ mParRes cA cB δ β c_th := by unfold mParRes; omega
+  have hΔG1 : 1 ≤ parClusterDeg cA cB := by
+    unfold parClusterDeg
+    have : 1 ≤ (cA + cB) * (cA + cB) := by nlinarith
+    omega
+  have hdeg := card_neighborFinset_parClusterGraph_hgp_le (H := H)
+    (fun a => (hdegA a).le) (fun b => (hdegB b).le)
+  have hp₀ : ∀ l, p l ≤ q₀ ^ (1 + mFlip cA β * cB) := by
+    rintro (q | k)
+    · exact (hpQ q).trans (pow_le_pow_of_le_one hq₀0 hq₀1 hMle)
+    · calc p (.inr k) ≤ q₀ ^ mParRes cA cB δ β c_th * qD ^ cParRes cA δ c_th := hpD k
+        _ ≤ q₀ ^ mParRes cA cB δ β c_th * 1 :=
+            mul_le_mul_of_nonneg_left (pow_le_one₀ hqD0 hqD1) (pow_nonneg hq₀0 _)
+        _ = q₀ ^ mParRes cA cB δ β c_th := mul_one _
+        _ ≤ q₀ ^ (1 + mFlip cA β * cB) := pow_le_pow_of_le_one hq₀0 hq₀1 hMle
+  have hfail : ∑ Φ with ¬ NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+        (1 + mFlip cA β * cB) t Φ, w Φ ≤
+      (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
+        (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
+          (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀) := by
+    have h2 := SimpleGraph.prob_exists_fracFaulty_connected_le
+      (parClusterGraph (hgpHX H H) (gen H) (hgpSyndromeNbhd H)) hM₀ hdeg hΔG1 ht0
+      (hls.mono hp₀) (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀
+    refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_)
+      fun _ _ _ => hls.nonneg _) h2
+    simp only [mem_filter, mem_univ, true_and, NoFracPar, not_forall, not_lt] at hΦ ⊢
+    obtain ⟨C, h1C, h2C, h3C⟩ := hΦ
+    exact ⟨C, h1C, h2C, h3C⟩
+  refine ⟨hfail, ?_⟩
+  have hA := uniqAδ_of_expansion hdegA hexpA
+  have hB := uniqBδ_of_uniqAδ_transpose (uniqAδ_of_expansion (H := Hᵀ) hdegB hexpB)
+  have hnbhd : ∀ g, #(hgpSyndromeNbhd H g) ≤ cA * cB := fun g => by
+    rw [hgpSyndromeNbhd, card_product]
+    exact Nat.mul_le_mul (hdegA g.1).le (hdegB g.2).le
+  have hW : ∀ Φ, NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H) (1 + mFlip cA β * cB) t Φ →
+      ∃ y ∈ stab H, ∀ T : Finset (Qb κ ι),
+        (∀ x ∈ T, (errQ Φ + (LsDec Φ).flatten.sum + y) x ≠ 0) →
+          GoodParSynd (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (mParRes cA cB δ β c_th) (cParRes cA δ c_th) Φ T :=
+    fun Φ hΦ => witnessed_parallel_synd_of_noFracCluster hc hnbhd hb0 hχ hdegA hdegB hcA hcAB hδ0
+      hβ0 hβ hA hB hc_th hη hη0 hη1 hcyc ht hΦ (hdec Φ).1 (hdec Φ).2
+  choose! y hyS hyW using hW
+  set y' : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2 :=
+    fun Φ => if NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H) (1 + mFlip cA β * cB) t Φ
+      then y Φ else 0
+  refine ⟨fun Φ => errQ Φ + (LsDec Φ).flatten.sum + y' Φ, fun Φ => ?_, fun T hT => ?_⟩
+  · have : errQ Φ + (LsDec Φ).flatten.sum + y' Φ + (errQ Φ + (LsDec Φ).flatten.sum) = y' Φ := by
+      rw [add_comm (errQ Φ + (LsDec Φ).flatten.sum) (y' Φ), add_assoc, F2.vec_add_self, add_zero]
+    rw [this]
+    by_cases hΦ : NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H) (1 + mFlip cA β * cB) t Φ
+    · simpa [y', hΦ] using hyS Φ hΦ
+    · simp [y', hΦ]
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun _ _ _ => hls.nonneg _)
+    (prob_goodParSynd_le hdeg hΔG1 hls hq₀0 hq₀1 hqD0 hqD1 hpQ hpD hr₀ T hT)
+  simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
+  obtain ⟨hΦ, hT'⟩ := hΦ
+  exact hyW Φ hΦ T fun x hx => by simpa [y', hΦ] using hT' x hx
+
+/-- **Conditional syndrome-rate-controlled local-stochastic residual bound for FGL Algorithm 3**
+at exact `δ < 1/16`, `0 < β < 1 - 16 δ` (Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
+Section 4, Theorem 30). -/
+theorem theorem30_parallel_residual_synd_of_expansion_cond [Fintype γ] {W t : ℕ}
+    {colour : ι × κ → γ}
+    (hc : IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H))
+    (hχ : 0 < Fintype.card γ)
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T))
+    {c_th η : ℝ} (hc_th : 0 < c_th)
+    (hη : 1 - β * ((1 - 16 * δ - β) * (c_th - 1) - 2 * (1 - 8 * δ)) /
+      ((1 - 8 * δ) * (1 - β) * ((cA + cB : ℕ) : ℝ) * (Fintype.card γ : ℝ) *
+        ((cA * cB : ℕ) : ℝ) * c_th) ≤ η)
+    (hη0 : 0 < η) (hη1 : η < 1)
+    {cyc : List γ} (hcyc : ∀ a, a ∈ cyc)
+    (ht : cB * (1 + mFlip cA β * cB) * t ≤ cA * W) (ht0 : 1 ≤ t)
+    {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ}
+    (hls : IsLocalStochastic w p)
+    {q₀ qD : ℝ} (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hqD0 : 0 ≤ qD) (hqD1 : qD ≤ 1)
+    (hpQ : ∀ q : Qb κ ι, p (.inl q) ≤ q₀ ^ mParRes cA cB δ β c_th)
+    (hpD : ∀ k : κ × ι, p (.inr k) ≤ q₀ ^ mParRes cA cB δ β c_th * qD ^ cParRes cA δ c_th)
+    (hr₀ : 2 * Real.exp 1 * parClusterDeg cA cB * q₀ < 1)
+    (hhalf : (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
+        (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
+          (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀) ≤ 1 / 2)
+    (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+    (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2)))
+    (hdec : ∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+      FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+        (List.replicate (nDec Φ) cyc).flatten (LsDec Φ)) :
+    0 < ∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+        (1 + mFlip cA β * cB) t Φ, w Φ ∧
+    ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+      (∀ Φ, rep Φ + (errQ Φ + (LsDec Φ).flatten.sum) ∈ stab H) ∧
+      ∀ T : Finset (Qb κ ι), T.Nonempty →
+        (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (1 + mFlip cA β * cB) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ) /
+          (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (1 + mFlip cA β * cB) t Φ, w Φ) ≤
+          2 * (Real.exp ((#T : ℝ) - 1) * (2 * q₀ * qD) ^ #T /
+            (1 - 2 * Real.exp 1 * (parClusterDeg cA cB : ℝ) * q₀)) := by
+  classical
+  obtain ⟨hfail, rep, hrepS, hjoint⟩ := theorem30_parallel_residual_synd_of_expansion hc hχ hdegA
+    hdegB hcA hcAB hδ0 hβ0 hβ hexpA hexpB hc_th hη hη0 hη1 hcyc ht ht0 hls hq₀0 hq₀1 hqD0 hqD1
+    hpQ hpD hr₀ nDec LsDec hdec
+  have hfail' : ∑ Φ with ¬ NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+      (1 + mFlip cA β * cB) t Φ, w Φ ≤ 1 / 2 := hfail.trans hhalf
+  have hsum : (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+        (1 + mFlip cA β * cB) t Φ, w Φ) +
+      (∑ Φ with ¬ NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+        (1 + mFlip cA β * cB) t Φ, w Φ) = 1 := by
+    rw [Finset.sum_filter_add_sum_filter_not, hls.sum_eq_one]
+  refine ⟨by linarith, rep, hrepS, fun T hT => ?_⟩
+  exact (cond_prob_le_two_mul hls hfail' (hjoint T hT)).2
+
+/-- **Unconditional syndrome-rate-controlled conditional local-stochastic residual bound for FGL
+Algorithm 3** at exact `δ < 1/16`, `0 < β < 1 - 16 δ` (Fawzi–Grospellier–Leverrier,
+arXiv:1808.03821, Section 4, Theorem 30): packages the explicit `χ = (cA * cB)² + 1` colouring,
+threshold `c_th > 0`, contraction factor `0 < η < 1`, existence of valid `O(log |σ₀|)`-sweep
+maximal parallel decoders `(nDec, LsDec)`, and conditional residual bound with rate
+`O(q₀ * qD)` per qubit controlled by the syndrome-error rate `p_D` alone (holding for any fixed
+sub-threshold qubit error rate `q₀`). -/
+theorem exists_parallel_residual_synd_of_expansion_cond {W : ℕ}
+    (hdegA : ∀ a, #(cn H a) = cA) (hdegB : ∀ b, #(rn H b) = cB)
+    (hcA : 0 < cA) (hcAB : cA ≤ cB) (hδ0 : 0 ≤ δ) (hβ0 : 0 < β) (hβ : β < 1 - 16 * δ)
+    (hexpA : ∀ S : Finset ι, S.Nonempty → #S < W →
+      (1 - δ) * cA * #S ≤ #(FlipDecoder.nbhd H S))
+    (hexpB : ∀ T : Finset κ, T.Nonempty → #T < W →
+      (1 - δ) * cB * #T ≤ #(FlipDecoder.nbhd Hᵀ T)) :
+    ∃ (colour : ι × κ → Fin ((cA * cB) ^ 2 + 1)) (c_th η : ℝ),
+      0 < c_th ∧ 0 < η ∧ η < 1 ∧
+      IsParColoring (hgpHX H H) (gen H) colour (hgpSyndromeNbhd H) ∧
+      (∃ (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
+        ∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+          FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) ∧
+      ∀ {t : ℕ} {w : Finset (Qb κ ι ⊕ (κ × ι)) → ℝ} {p : Qb κ ι ⊕ (κ × ι) → ℝ}
+          {q₀ qD : ℝ}
+          (nDec : Finset (Qb κ ι ⊕ (κ × ι)) → ℕ)
+          (LsDec : Finset (Qb κ ι ⊕ (κ × ι)) → List (List (Qb κ ι → F2))),
+        cB * (1 + mFlip cA β * cB) * t ≤ cA * W → 1 ≤ t →
+        IsLocalStochastic w p →
+        0 ≤ q₀ → q₀ ≤ 1 → 0 ≤ qD → qD ≤ 1 →
+        (∀ q : Qb κ ι, p (.inl q) ≤ q₀ ^ mParRes cA cB δ β c_th) →
+        (∀ k : κ × ι, p (.inr k) ≤ q₀ ^ mParRes cA cB δ β c_th * qD ^ cParRes cA δ c_th) →
+        2 * Real.exp 1 * parClusterDeg cA cB * q₀ < 1 →
+        (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) / (Real.exp 1 * parClusterDeg cA cB) *
+          (2 * Real.exp 1 * parClusterDeg cA cB * q₀) ^ t /
+            (1 - 2 * Real.exp 1 * parClusterDeg cA cB * q₀) ≤ 1 / 2 →
+        (∀ Φ, Real.logb η⁻¹ (hammingNorm (hgpHX H H *ᵥ errQ Φ + errC Φ)) < nDec Φ ∧
+          FGLMaxRun H cA β colour (hgpHX H H *ᵥ errQ Φ + errC Φ)
+            (List.replicate (nDec Φ) (List.finRange ((cA * cB) ^ 2 + 1))).flatten (LsDec Φ)) →
+        0 < ∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+            (1 + mFlip cA β * cB) t Φ, w Φ ∧
+        ∃ rep : Finset (Qb κ ι ⊕ (κ × ι)) → Qb κ ι → F2,
+          (∀ Φ, rep Φ + (errQ Φ + (LsDec Φ).flatten.sum) ∈ stab H) ∧
+          ∀ T : Finset (Qb κ ι), T.Nonempty →
+            (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+                (1 + mFlip cA β * cB) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ) /
+              (∑ Φ with NoFracPar (hgpHX H H) (gen H) (hgpSyndromeNbhd H)
+                (1 + mFlip cA β * cB) t Φ, w Φ) ≤
+              2 * (Real.exp ((#T : ℝ) - 1) * (2 * q₀ * qD) ^ #T /
+                (1 - 2 * Real.exp 1 * (parClusterDeg cA cB : ℝ) * q₀)) := by
+  obtain ⟨colour, c_th, η, hc_th_pos, hη0, hη1, hηle, hcol, hex_dec⟩ :=
+    exists_parColoring_params_hgp hdegA hdegB hcA hcAB hδ0 hβ0 hβ
+  have hχ0 : 0 < Fintype.card (Fin ((cA * cB) ^ 2 + 1)) := by simp
+  refine ⟨colour, c_th, η, hc_th_pos, hη0, hη1, hcol, hex_dec,
+    fun nDec LsDec ht ht0 hls hq₀0 hq₀1 hqD0 hqD1 hpQ hpD hr₀ hhalf hdec => ?_⟩
+  exact theorem30_parallel_residual_synd_of_expansion_cond hcol hχ0 hdegA hdegB hcA hcAB hδ0 hβ0
+    hβ hexpA hexpB hc_th_pos hηle hη0 hη1 (fun a => List.mem_finRange a) ht ht0 hls hq₀0 hq₀1
+    hqD0 hqD1 hpQ hpD hr₀ hhalf nDec LsDec hdec
 
 end FGL
 

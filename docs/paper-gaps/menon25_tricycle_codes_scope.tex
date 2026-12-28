@@ -37,6 +37,20 @@ statements. Module: \texttt{FTQCLean/Stabilizer/TricycleCode.lean}.
   \ker T_C)$, over any field (\leanid{Tricycle.ker_inf_sup_eq}), from an
   abstract statement about a projection onto $\ker T_A$ commuting with $T_B$
   and $T_C$ (\leanid{Tricycle.inf_sup_eq_of_proj}).
+\item In \texttt{FTQCLean/Stabilizer/TricycleSemisimple.lean}, the
+  distributivity lemma over semisimple group algebras via Maschke's theorem:
+  whenever $\ker A_1$ admits an $R$-linear projection, the distributivity
+  identity holds over any commutative ring $R$
+  (\leanid{Tricycle.ker_inf_sup_eq_of_exists_proj}); for any field $K$ and
+  finite abelian group $N$ with $(|N| : K) \neq 0$, every $K[N]$-submodule of
+  $K[N]^l$ admits a $K[N]$-linear projection by Maschke averaging
+  (\leanid{Tricycle.exists_proj_addMonoidAlgebra}), yielding distributivity
+  over $K[N]$ (\leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra}), over
+  $\mathbb F_2[N]$ for every odd-order finite abelian $N$
+  (\leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_odd}), and over
+  $K[N]$ for any characteristic-$2$ field $K$ (including $\mathbb F_{2^k}$)
+  and odd-order $N$
+  (\leanid{Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo}).
 \end{itemize}
 
 \section{Scope restriction: the coefficient ring of the distributivity lemma}

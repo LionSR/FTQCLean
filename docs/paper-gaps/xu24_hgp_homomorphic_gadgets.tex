@@ -326,14 +326,28 @@ different rate (module
   rate $c(\Delta+1)2^\Delta\,p^{1/2^{\Delta+1}}$. With circuit-level
   depolarizing noise:
   \leanid{CircuitNoise.Layered.isLocalStochastic_output_depolarizing}.
+\item Bipartite bare-ancilla syndrome extraction with linear light cones
+  (\leanid{CircuitNoise.Bipartite.IsBipLayer},
+  \leanid{CircuitNoise.Bipartite.cnotLayer},
+  \leanid{CircuitNoise.Bipartite.card_bipCone_le}): on wires $D\sqcup A$ with
+  depth-$\Delta$ unidirectional $D\to A$ CNOT layers ($X$ flowing $D\to A$,
+  $Z$ flowing $A\to D$), every single- or two-wire fault location has forward
+  light cone of size at most $2\Delta+2$ and every output wire lies in at most
+  $c(\Delta+1)^2$ light cones, giving local stochastic syndrome-data noise at
+  rate $c(\Delta+1)^2 p^{1/(2\Delta+2)}$
+  (\leanid{CircuitNoise.Bipartite.isLocalStochastic_output},
+  \leanid{CircuitNoise.Bipartite.isLocalStochastic_output_depolarizing},
+  \leanid{CircuitNoise.Bipartite.isLocalStochastic_cnot_depolarizing}).
 \end{itemize}
-\textbf{Local fix (the rate).} In a general depth-$\Delta$ circuit of
-two-qubit gates the light cone of a fault doubles at each step, so $K$ is of
-order $2^{\Delta+1}$. The printed exponent $1/(2\Delta+2)$ corresponds to
-light cones of at most $2\Delta+2$ positions, which is what the specific
-extraction schedule is expected to give. That linear bound for the HGP
-extraction circuit is not proved; given it, the printed exponent follows from \leanid{CircuitNoise.IsLocalStochastic.propagate}
-with $K = 2\Delta+2$.
+\textbf{Rate comparison.} For a general depth-$\Delta$ circuit of two-qubit
+gates, light cones double at each step, giving $K = 2^{\Delta+1}$. For
+unidirectional bipartite bare-ancilla CNOT extraction, the $X$ and $Z$ sectors
+each form a depth-$1$ DAG, recovering the exact printed exponent
+$1/(2\Delta+2)$ of Theorem \texttt{thm:circuit-is-local-stochastic} and
+improving the prefactor from exponential $\Delta 2^{\Delta+1}$ to polynomial
+$c(\Delta+1)^2$. Interleaved two-sector extraction where a hook error in one
+sector feeds into checks of the other sector can have quadratic $O(\Delta^2)$
+light cones unless separated by sector.
 
 \section{Not formalized}
 \begin{itemize}

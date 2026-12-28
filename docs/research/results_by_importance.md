@@ -2091,9 +2091,11 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   single-shot decoding, `HGPSSF.FGL.exists_parallel_percolation_of_expansion`
   (`FTQCLean/FT/SingleShotParallelFGLPercolation.lean`, alongside
   `HGPSSF.exists_gallager_parallel_random` in `SingleShotParallelPercolation.lean`) proves
-  whole-residual percolation, and `HGPSSF.FGL.exists_parallel_residual_of_expansion_cond`
-  (`FTQCLean/FT/SingleShotParallelFGLResidual.lean`) proves arbitrary-subset joint and conditional
-  local-stochastic residual bounds (with rate controlled by combined fault rate `p` on `Q ⊕ κ`).
+  whole-residual percolation, and `HGPSSF.FGL.exists_parallel_residual_synd_of_expansion_cond`
+  (alongside `HGPSSF.FGL.exists_parallel_residual_of_expansion_cond` in
+  `FTQCLean/FT/SingleShotParallelFGLResidual.lean`) proves arbitrary-subset joint and conditional
+  local-stochastic residual bounds with rate controlled solely by the syndrome-error rate `p_D` at
+  fixed sub-threshold qubit error rate (`docs/paper-gaps/fgl18_parallel_rounds.tex` resolved).
   For FGL17 α-percolation, `SimpleGraph.card_connectedFinset_mem_mul_le_choose` and
   `SimpleGraph.card_connectedFinset_le_fglK_div` (`ForMathlib/Combinatorics/ConnectedSetCount.lean`)
   prove FGL17 Lemma 27 and Corollary 28 (`K(d) = (d - 1)(1 + 1/(d - 2))^{d - 2}`), and
@@ -2169,3 +2171,34 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
   (`Convolutional.Frame.not_recursive_and_not_catastrophic`), the `q`-ary Griesmer bound
   (`LinearCode.griesmer_bound`), and the Error Correction Zoo catalog (`docs/eczoo.md`, 176 links to
   141 Zoo entries).
+* **Lattice surgery chains, multi-corner patches, phantom interblock permutations, tricycle
+  distributivity, sparse IQP bounded-depth divergence, KMM Appendix B refutation, even-overlap
+  extraction, and linear light-cone noise propagation.**
+  `LatticeSurgery.seamProjX_mulVec_smoothMerge_codeSpace` (`FT/LatticeSurgerySmoothMergeSplit.lean`)
+  and `LatticeSurgery.surfaceRoughChainState_eq` / `LatticeSurgery.surfaceRoughChainMergeSplit`
+  (`FT/LatticeSurgeryChain.lean`) complete the physical smooth-split frame theorem and physical
+  `(r + 1)`-patch GHZ chains in both bases (`docs/paper-gaps/hfdv12_merge_logical_level.tex`
+  resolved). `MultiCornerPatch.isLogicalBasis_combCode`, `MultiCornerPatch.combLogicalFrame`,
+  `MultiCornerPatch.logicalHom_xStr`, `MultiCornerPatch.logicalHom_zStr`,
+  `MultiCornerPatch.xDistGE_combCode`, and `MultiCornerPatch.zDistance_combCode_eq_one`
+  (`FT/MultiCornerPatchCode.lean`) construct the explicit logical frame and exact distances of the
+  `2N + 2`-corner comb patch (identifying the 1-qubit neck `d_Z = d = 1`).
+  `CSSCode.MultiBlock.achievable_of_isLogicalPerm` and `CSSCode.MultiBlock.achievable_of_isUnit`
+  (`Codes/PhantomInterblockPerm.lean`) realize every logical permutation in depth `8k` (independent
+  of block count, sharpening Remark `remark:phantom_css_interblock_cnot_circuits`'s `8k + 8` by `8`)
+  and arbitrary invertible `2^a`-block CNOT circuits without residual permutation in depth
+  `4(2^a - 1) + 8k`. `Tricycle.ker_inf_sup_eq_addMonoidAlgebra_of_odd` and
+  `Tricycle.ker_inf_sup_eq_addMonoidAlgebra_charTwo` (`Stabilizer/TricycleSemisimple.lean`) prove
+  tricycle distributivity over semisimple group algebras `𝔽₂[N]` and `𝔽_{2^k}[N]` for all odd-order
+  finite abelian `N` via Maschke averaging. `IQP.Sparse.five_eighths_pow_mul_two_pow_le`
+  (`FT/IQPSparseDivergence.lean`) proves bounded-depth `Ω(2^n)` sparse IQP divergence via Jensen's
+  inequality. `CliffordTExact.KMM.normSde_sub_one_le_minHCount` and
+  `CliffordTExact.KMM.kmm_appendixB_part2_false` (`FT/ExactSynthesis/KMMCounterexample.lean`) prove
+  the universal `H`-count lower bound `sde(|U_{ij}|²) - 1 ≤ h(U)` and formally refute KMM Appendix B
+  Part 2 across all admissible `(l, j)` via `U = H T H T H`.
+  `CSSTower.ExtProg.slot_run_zero_x_iff_evenZBeforeX`, `CSSTower.ExtProg.interleaved_counterexample`,
+  and `PhysEff.mult_effX_le_of_evenOrder` (`FT/Tower/ExtractionEvenOrder.lean`) generalize
+  bare-ancilla syndrome extraction from `XFirst` to the exact `ExtractionSchedule.EvenOrder` parity
+  condition. `CircuitNoise.Bipartite.isLocalStochastic_cnot_depolarizing`
+  (`FT/SyndromeExtractionNoisePropagation.lean`) proves linear `2Δ + 2` light-cone noise propagation
+  at rate `c (Δ + 1)² p^{1/(2Δ + 2)}` for unidirectional bipartite bare-ancilla CNOT extraction.

@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LatticeSurgeryMultiLayout
 import FTQCLean.FT.MultiCornerPatch
+import FTQCLean.Stabilizer.CSSLogicalBasis
 
 /-!
 # A surface-code patch with `2N + 2` corners
@@ -44,14 +45,24 @@ corners. With `R = N`:
 * `MultiCornerPatch.sum_xStr`: the dashed strings multiply to the identity;
   `MultiCornerPatch.sum_zStr_mem`: the solid strings multiply to a stabilizer.
 
-Together with `MultiCornerPatch.span_xEdge_castSucc` and `span_zEdge_castSucc`, the first `N`
-strings of each kind carry the pairing of a full logical frame of the `N` encoded qubits.
+* `MultiCornerPatch.combLX`, `MultiCornerPatch.combLZ`, `MultiCornerPatch.isLogicalBasis_combCode`,
+  `MultiCornerPatch.combLogicalFrame`: explicit CSS logical basis and stabilizer logical frame of
+  `N` qubits, giving the explicit isomorphism `N(S) / S ≃* Pauli (Fin N)`
+  (`combLogicalFrame.quotientEquiv`).
+* `MultiCornerPatch.logicalHom_xStr`, `MultiCornerPatch.logicalHom_zStr`: under
+  `combLogicalFrame.logicalHom`, every dashed boundary string `xStr j` performs
+  `Pauli.ofX (xEdge j)` and every solid boundary string `zStr k` performs `Pauli.ofZ (zEdge k)`,
+  and the first `N` strings of each kind are linearly independent modulo stabilizers
+  (`eq_zero_of_sum_xStr_castSucc_mem`, `eq_zero_of_sum_zStr_castSucc_mem`).
+* `MultiCornerPatch.xDistGE_combCode`, `MultiCornerPatch.zDistance_combCode_eq_one`,
+  `MultiCornerPatch.distance_combCode_eq_one`: the `X`-distance is at least `m + 1`, while for
+  `0 < N` the `Z`-distance (and stabilizer distance) is `1` because adjacent teeth are joined by a
+  one-qubit-wide neck (`bridgeZ p`) that lies in no `X` check.
 
-**Scope restriction (comb geometry):** the patch is the comb of stacked `surfaceCode m` patches
-joined by one strip, not an arbitrary planar region with `2N + 2` boundary segments; the
-identification is through the commutation pattern and the products of the strings (pairing with
-`xEdge`, `zEdge`), not through an explicit isomorphism of the logical space with `N` qubits. See
-`docs/paper-gaps/litinski19_multicorner_patch.tex`.
+**Scope restriction (comb geometry and neck width):** the patch is the comb of stacked
+`surfaceCode m` patches joined by a one-qubit-wide strip, not an arbitrary planar region with
+`2N + 2` boundary segments (and because the strip is one qubit wide between adjacent teeth, its
+`Z`-distance is `1` for `0 < N`). See `docs/paper-gaps/litinski19_multicorner_patch.tex`.
 -/
 
 open Matrix
@@ -457,5 +468,460 @@ theorem numLogical_combCode : (combCode R m).toStabCode.numLogical = R := by
   have e : (R + 1) * ((m + 1) * (m + 1) + m * m) + (R * (m + 1) + m) =
       R + (R + 1) * (m * (m + 1)) + ((R + 1) * ((m + 1) * m) + (R + 1) * (m + 1)) := by ring
   omega
+
+/-! ### Logical basis, explicit edge identification, and distance -/
+
+/-- The `j`-th logical `X` basis string `X̄_{j+1}` (one-indexed) of the comb patch: the product of
+the first `j + 1` dashed boundary strings `xStr 0, …, xStr j` (Litinski, arXiv:1808.02892,
+Appendix "Extended rules", Fig. `oldpatches`d). -/
+def combLX (j : Fin R) : StripQubit R m → F2 :=
+  ∑ i ∈ Finset.univ.filter (· ≤ j), xStr (Fin.castSucc i)
+
+/-- The `k`-th logical `Z` basis string `Z̄_{k+1}` (one-indexed) of the comb patch: the solid
+boundary string `zStr k` (Litinski, arXiv:1808.02892, Appendix "Extended rules",
+Fig. `oldpatches`d). -/
+def combLZ (k : Fin R) : StripQubit R m → F2 :=
+  zStr (Fin.castSucc k)
+
+/-- Each basis string `combLX j` commutes with every `Z` check of the comb. -/
+theorem combLX_mem (j : Fin R) : combLX (m := m) j ∈ (combCode R m).C_Z.dual :=
+  Submodule.sum_mem _ fun i _ => xStr_mem (Fin.castSucc i)
+
+/-- Each basis string `combLZ k` commutes with every `X` check of the comb. -/
+theorem combLZ_mem (k : Fin R) : combLZ (m := m) k ∈ (combCode R m).C_X.dual :=
+  zStr_mem (Fin.castSucc k)
+
+/-- The canonical logical strings `combLX` and `combLZ` pair as a Kronecker delta:
+`combLZ k ⬝ combLX j = δ_{k j}`. -/
+theorem combLZ_dotProduct_combLX (k j : Fin R) :
+    combLZ (m := m) k ⬝ᵥ combLX j = if k = j then 1 else 0 := by
+  have hR : 0 < R := Nat.pos_of_ne_zero fun h => by subst h; exact Fin.elim0 k
+  rw [dotProduct_comm, combLX, combLZ, sum_dotProduct]
+  have hterm : ∀ i : Fin R, xStr (m := m) (Fin.castSucc i) ⬝ᵥ zStr (Fin.castSucc k) =
+      if k.val = i.val ∨ k.val + 1 = i.val then 1 else 0 := by
+    intro i
+    rw [xStr_dotProduct_zStr hR, zEdge_castSucc, dotProduct_single, mul_one, xEdge,
+      Fin.val_castSucc]
+  simp only [hterm]
+  rcases lt_trichotomy k j with hlt | rfl | hgt
+  · rw [ite_eq_right hlt.ne]
+    rw [Finset.sum_boole]
+    let k' : Fin R := ⟨k.val + 1, by omega⟩
+    have hfilt : (Finset.univ.filter (· ≤ j)).filter
+        (fun i : Fin R => k.val = i.val ∨ k.val + 1 = i.val) = {k, k'} := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+        Finset.mem_singleton, Fin.ext_iff, Fin.le_def, k']
+      have : k.val < j.val := hlt
+      omega
+    rw [hfilt, Finset.card_pair (by simp [Fin.ext_iff, k'])]
+    decide
+  · rw [ite_eq_left rfl, Finset.sum_eq_single k]
+    · simp
+    · intro i hi hik
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hi
+      have : i.val ≠ k.val := fun h => hik (Fin.ext h)
+      have : ¬ (k.val = i.val ∨ k.val + 1 = i.val) := by omega
+      simp [this]
+    · simp
+  · rw [ite_eq_right hgt.ne']
+    refine Finset.sum_eq_zero fun i hi => ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def] at hi
+    have : j.val < k.val := hgt
+    have : ¬ (k.val = i.val ∨ k.val + 1 = i.val) := by omega
+    simp [this]
+
+/-- **Explicit CSS logical basis of the `2R + 2`-corner comb patch** (Litinski, arXiv:1808.02892,
+Appendix "Extended rules", lines 1103–1105). -/
+theorem isLogicalBasis_combCode :
+    (combCode R m).IsLogicalBasis (combLX (m := m)) combLZ :=
+  CSSCode.IsLogicalBasis.ofPairing combLX_mem combLZ_mem combLZ_dotProduct_combLX
+    (by rw [Fintype.card_fin, numLogical_combCode])
+
+/-- **Explicit stabilizer logical frame of the `2R + 2`-corner comb patch**: gives the explicit
+isomorphism `N(S) / S ≃* Pauli (Fin R)` (`combLogicalFrame.quotientEquiv`) and logical readout
+`combLogicalFrame.logicalHom` (Litinski, arXiv:1808.02892, Appendix "Extended rules"). -/
+def combLogicalFrame : (combCode R m).toStabCode.LogicalFrame (Fin R) :=
+  (isLogicalBasis_combCode (R := R) (m := m)).toLogicalFrame
+
+/-- Every dashed boundary string `xStr j` equals the exact sum of logical `X` basis strings
+specified by the tile-game edge `xEdge j` (Litinski, arXiv:1808.02892, Fig. `oldpatches`d). -/
+theorem xStr_eq_sum_combLX (j : Fin (R + 1)) :
+    xStr (m := m) j = ∑ i : Fin R, xEdge j i • combLX i := by
+  induction j using Fin.lastCases with
+  | last =>
+    rcases Nat.eq_zero_or_pos R with rfl | hR
+    · simp only [Finset.univ_eq_empty, Finset.sum_empty]
+      have h0 := sum_xStr (R := 0) (m := m)
+      simpa using h0
+    · let l : Fin R := ⟨R - 1, by omega⟩
+      have hxe : ∀ i : Fin R, xEdge (Fin.last R) i = if i = l then 1 else 0 := by
+        intro i
+        simp only [xEdge, Fin.val_last, Fin.ext_iff, l]
+        have := i.isLt
+        split_ifs <;> first | rfl | omega
+      simp only [hxe, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      have hle : Finset.univ.filter (· ≤ l) = Finset.univ := by
+        ext i
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true, Fin.le_def]
+        change i.val ≤ R - 1
+        have := i.isLt; omega
+      rw [combLX, hle]
+      have hsum := sum_xStr (R := R) (m := m)
+      rw [Fin.sum_univ_castSucc] at hsum
+      exact (CharTwo.add_eq_zero.mp hsum).symm
+  | cast a =>
+    rcases Nat.eq_zero_or_pos a.val with ha0 | hapos
+    · have ha : a = ⟨0, a.pos⟩ := Fin.ext ha0
+      have hxe : ∀ i : Fin R, xEdge (Fin.castSucc a) i = if i = a then 1 else 0 := by
+        intro i
+        simp only [xEdge, Fin.val_castSucc, Fin.ext_iff]
+        split_ifs <;> first | rfl | omega
+      simp only [hxe, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      have hle : Finset.univ.filter (· ≤ a) = {a} := by
+        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
+          Fin.le_def, Fin.ext_iff]; omega
+      rw [combLX, hle, Finset.sum_singleton]
+    · let b : Fin R := ⟨a.val - 1, by omega⟩
+      have hba : b ≠ a := fun h => by have := congrArg Fin.val h; simp [b] at this; omega
+      have hxe : ∀ i : Fin R, xEdge (Fin.castSucc a) i =
+          (if i = a then 1 else 0) + (if i = b then 1 else 0) := by
+        intro i
+        simp only [xEdge, Fin.val_castSucc, Fin.ext_iff, b]
+        split_ifs <;> first | rfl | omega
+      simp only [hxe, add_smul, Finset.sum_add_distrib, ite_smul, one_smul, zero_smul,
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      have hle : Finset.univ.filter (· ≤ a) = insert a (Finset.univ.filter (· ≤ b)) := by
+        ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
+          Fin.le_def, Fin.ext_iff, b]; omega
+      have ha_not : a ∉ Finset.univ.filter (· ≤ b) := by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, b]; omega
+      rw [combLX, hle, Finset.sum_insert ha_not]
+      change xStr (Fin.castSucc a) = xStr (Fin.castSucc a) + combLX b + combLX b
+      rw [add_assoc, F2.vec_add_self, add_zero]
+
+/-- Every solid boundary string `zStr k` equals the sum of logical `Z` basis strings specified by
+the tile-game edge `zEdge k`, up to a `Z` stabilizer of the comb patch (Litinski, arXiv:1808.02892,
+Fig. `oldpatches`d). -/
+theorem zStr_sub_sum_combLZ_mem (k : Fin (R + 1)) :
+    zStr (m := m) k - ∑ i : Fin R, zEdge k i • combLZ i ∈ (combCode R m).C_Z := by
+  induction k using Fin.lastCases with
+  | last =>
+    have hze : ∀ i : Fin R, zEdge (Fin.last R) i = 1 := by
+      intro i; simp [zEdge]
+    simp only [hze, one_smul, combLZ]
+    have heq : zStr (m := m) (Fin.last R) - ∑ i : Fin R, zStr (Fin.castSucc i) =
+        ∑ k : Fin (R + 1), zStr k := by
+      rw [Fin.sum_univ_castSucc, sub_eq_add_neg, CharTwo.neg_eq, add_comm]
+    rw [heq]
+    exact sum_zStr_mem
+  | cast i₀ =>
+    rw [zEdge_castSucc]
+    simp only [Pi.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, combLZ, sub_self]
+    exact (combCode R m).C_Z.zero_mem
+
+private theorem toHom_ofX_comb (u : Fin R → F2) :
+    (combLogicalFrame (R := R) (m := m)).toHom (Pauli.ofX u) =
+      Pauli.ofX (∑ i : Fin R, u i • combLX i) := by
+  have haux : ∀ s : Finset (Fin R),
+      (combLogicalFrame (R := R) (m := m)).toHom
+        (Pauli.ofX (∑ i ∈ s, u i • Pi.single i (1 : F2))) =
+        Pauli.ofX (∑ i ∈ s, u i • combLX i) := by
+    intro s
+    induction s using Finset.induction with
+    | empty => simp
+    | @insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, GenPauli.ofX_add, GenPauli.ofX_add,
+        map_mul, ih]
+      congr 1
+      rcases F2.eq_zero_or_eq_one (u a) with h0 | h1
+      · simp [h0]
+      · simp only [h1, one_smul]
+        change (combLogicalFrame (R := R) (m := m)).toHom (Pauli.X a) = Pauli.ofX (combLX a)
+        rw [StabCode.LogicalFrame.toHom_X]
+        rfl
+  have hu : u = ∑ i : Fin R, u i • Pi.single i (1 : F2) := by
+    funext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  conv_lhs => rw [hu]
+  exact haux Finset.univ
+
+private theorem toHom_ofZ_comb (v : Fin R → F2) :
+    (combLogicalFrame (R := R) (m := m)).toHom (Pauli.ofZ v) =
+      Pauli.ofZ (∑ i : Fin R, v i • combLZ i) := by
+  have haux : ∀ s : Finset (Fin R),
+      (combLogicalFrame (R := R) (m := m)).toHom
+        (Pauli.ofZ (∑ i ∈ s, v i • Pi.single i (1 : F2))) =
+        Pauli.ofZ (∑ i ∈ s, v i • combLZ i) := by
+    intro s
+    induction s using Finset.induction with
+    | empty => simp
+    | @insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, GenPauli.ofZ_add, GenPauli.ofZ_add,
+        map_mul, ih]
+      congr 1
+      rcases F2.eq_zero_or_eq_one (v a) with h0 | h1
+      · simp [h0]
+      · simp only [h1, one_smul]
+        change (combLogicalFrame (R := R) (m := m)).toHom (Pauli.Z a) = Pauli.ofZ (combLZ a)
+        rw [StabCode.LogicalFrame.toHom_Z]
+        rfl
+  have hv : v = ∑ i : Fin R, v i • Pi.single i (1 : F2) := by
+    funext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  conv_lhs => rw [hv]
+  exact haux Finset.univ
+
+/-- **Every dashed boundary string performs its tile-game edge operator** under the logical
+isomorphism `combLogicalFrame.logicalHom` (Litinski, arXiv:1808.02892, Appendix "Extended rules",
+Fig. `oldpatches`d). -/
+theorem logicalHom_xStr (j : Fin (R + 1)) :
+    (combLogicalFrame (R := R) (m := m)).logicalHom
+      ⟨Pauli.ofX (xStr j), CSSCode.ofX_mem_normalizer_toStabCode_iff.2 (xStr_mem j)⟩ =
+      Pauli.ofX (xEdge j) := by
+  have h : (⟨Pauli.ofX (xStr (m := m) j),
+      CSSCode.ofX_mem_normalizer_toStabCode_iff.2 (xStr_mem j)⟩ :
+      (combCode R m).toStabCode.normalizer) =
+      ⟨(combLogicalFrame (R := R) (m := m)).toHom (Pauli.ofX (xEdge j)),
+        (combLogicalFrame (R := R) (m := m)).toHom_mem_normalizer _⟩ := by
+    ext1
+    dsimp only
+    rw [toHom_ofX_comb, ← xStr_eq_sum_combLX]
+  rw [h, StabCode.LogicalFrame.logicalHom_toHom]
+
+/-- **Every solid boundary string performs its tile-game edge operator** under the logical
+isomorphism `combLogicalFrame.logicalHom` (Litinski, arXiv:1808.02892, Appendix "Extended rules",
+Fig. `oldpatches`d). -/
+theorem logicalHom_zStr (k : Fin (R + 1)) :
+    (combLogicalFrame (R := R) (m := m)).logicalHom
+      ⟨Pauli.ofZ (zStr k), CSSCode.ofZ_mem_normalizer_toStabCode_iff.2 (zStr_mem k)⟩ =
+      Pauli.ofZ (zEdge k) := by
+  let N : (combCode R m).toStabCode.normalizer :=
+    ⟨Pauli.ofZ (zStr k), CSSCode.ofZ_mem_normalizer_toStabCode_iff.2 (zStr_mem k)⟩
+  let L := combLogicalFrame (R := R) (m := m)
+  let M : (combCode R m).toStabCode.normalizer :=
+    ⟨L.toHom (Pauli.ofZ (zEdge k)), L.toHom_mem_normalizer _⟩⁻¹ * N
+  have hM : (M : Pauli (StripQubit R m)) ∈ (combCode R m).toStabCode := by
+    change (L.toHom (Pauli.ofZ (zEdge k)))⁻¹ * Pauli.ofZ (zStr k) ∈ (combCode R m).toStabCode
+    rw [toHom_ofZ_comb, GenPauli.ofZ_inv, ← GenPauli.ofZ_add]
+    have hvec : -∑ i : Fin R, zEdge k i • combLZ (m := m) i + zStr k =
+        zStr k - ∑ i : Fin R, zEdge k i • combLZ i := by rw [sub_eq_add_neg, add_comm]
+    rw [hvec]
+    exact CSSCode.ofZ_mem_toStabCode (zStr_sub_sum_combLZ_mem k)
+  have h1 : L.logicalHom M = 1 := L.logicalHom_eq_one_iff.2 hM
+  simp only [M, map_mul, map_inv, L.logicalHom_toHom] at h1
+  exact (inv_mul_eq_one.mp h1).symm
+
+/-- The first `R` solid boundary strings are linearly independent modulo `Z` stabilizers. -/
+theorem eq_zero_of_sum_zStr_castSucc_mem {c : Fin R → F2}
+    (h : ∑ k : Fin R, c k • zStr (m := m) (Fin.castSucc k) ∈ (combCode R m).C_Z) : c = 0 :=
+  (isLogicalBasis_combCode (R := R) (m := m)).dual.eq_zero_of_sum_smul_mem h
+
+/-- The first `R` dashed boundary strings are linearly independent modulo `X` stabilizers. -/
+theorem eq_zero_of_sum_xStr_castSucc_mem {c : Fin R → F2}
+    (h : ∑ j : Fin R, c j • xStr (m := m) (Fin.castSucc j) ∈ (combCode R m).C_X) : c = 0 := by
+  have hdot : ∀ k : Fin R, (∑ j : Fin R, c j • xStr (m := m) (Fin.castSucc j)) ⬝ᵥ combLZ k = 0 :=
+    fun k => (isLogicalBasis_combCode (R := R) (m := m)).dotProduct_lz_eq_zero h k
+  have hrec : ∀ d (hd : d < R), c ⟨R - 1 - d, by omega⟩ = 0 := by
+    intro d
+    induction d with
+    | zero =>
+      intro hd
+      have hR : 0 < R := by omega
+      let k : Fin R := ⟨R - 1, by omega⟩
+      have hk := hdot k
+      rw [sum_dotProduct] at hk
+      have hterm : ∀ j : Fin R, (c j • xStr (m := m) (Fin.castSucc j)) ⬝ᵥ combLZ k =
+          if j = k then c k else 0 := by
+        intro j
+        rw [smul_dotProduct, combLZ, xStr_dotProduct_zStr hR, zEdge_castSucc, dotProduct_single,
+          mul_one, xEdge, Fin.val_castSucc]
+        by_cases hjk : j = k
+        · subst hjk; simp [k]
+        · have hjne : j.val ≠ R - 1 := fun h => hjk (Fin.ext (by simp [k, h]))
+          have := j.isLt
+          have h1 : ¬ (k.val = j.val ∨ k.val + 1 = j.val) := by simp [k]; omega
+          simp [hjk, h1]
+      simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hk
+      simpa [k] using hk
+    | succ d ih =>
+      intro hd
+      have hR : 0 < R := by omega
+      let k : Fin R := ⟨R - 1 - (d + 1), by omega⟩
+      let k' : Fin R := ⟨R - 1 - d, by omega⟩
+      have hk' : c k' = 0 := ih (by omega)
+      have hk := hdot k
+      rw [sum_dotProduct] at hk
+      have hterm : ∀ j : Fin R, (c j • xStr (m := m) (Fin.castSucc j)) ⬝ᵥ combLZ k =
+          if j = k then c k else 0 := by
+        intro j
+        rw [smul_dotProduct, combLZ, xStr_dotProduct_zStr hR, zEdge_castSucc, dotProduct_single,
+          mul_one, xEdge, Fin.val_castSucc]
+        by_cases hjk : j = k
+        · subst hjk; simp [k]
+        · by_cases hjk' : j = k'
+          · subst hjk'; simp [hk', hjk]
+          · have h1 : ¬ (k.val = j.val ∨ k.val + 1 = j.val) := by
+              intro hor
+              rcases hor with h0 | h1
+              · exact hjk (Fin.ext h0.symm)
+              · exact hjk' (Fin.ext (by simp [k, k'] at h1 ⊢; omega))
+            simp [h1, hjk]
+      simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hk
+      exact hk
+  funext j
+  have hj := hrec (R - 1 - j.val) (by omega)
+  have heq : (⟨R - 1 - (R - 1 - j.val), by omega⟩ : Fin R) = j := Fin.ext (by dsimp; omega)
+  rwa [heq] at hj
+
+/-- **The `X`-distance of the `2R + 2`-corner comb patch is at least `m + 1`**: every `X`-type
+operator commuting with the `Z` checks and anticommuting with a solid edge `combLZ k` restricts on
+tooth `k + 1` to a nontrivial `X`-logical of `surfaceCode m`, hence has weight at least `m + 1`. -/
+theorem xDistGE_combCode : (combCode R m).XDistGE (m + 1) := by
+  intro v hv hwt
+  refine (isLogicalBasis_combCode (R := R) (m := m)).mem_C_X_of_forall hv fun k => ?_
+  let p : Fin (R + 1) := Fin.succ k
+  have hp_eq : Fin.castSucc k + 1 = p :=
+    Fin.ext (by rw [val_add_one_of_lt k.isLt]; simp [p])
+  let vp : SurfaceQubit m → F2 := fun q => v (Sum.inl (p, q))
+  have hvp_dual : vp ∈ (surfaceCode m).C_Z.dual := by
+    rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
+      LinearCode.mem_ofCheck]
+    funext y
+    rw [mulVec_apply_eq_dotProduct, Pi.zero_apply]
+    rw [combCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hv
+    have hvy := congrFun hv (Sum.inl (p, y))
+    rw [mulVec_apply_eq_dotProduct, Pi.zero_apply] at hvy
+    have heq : (fun q => combHZ R m (Sum.inl (p, y)) q) ⬝ᵥ v =
+        (fun q => hgpHZ (openRepCheck m) (openRepCheck m) y q) ⬝ᵥ vp := by
+      have hv_eq : v = Sum.elim (v ∘ Sum.inl) (v ∘ Sum.inr) := by
+        funext q; rcases q with q | q <;> rfl
+      conv_lhs => rw [hv_eq]
+      change Sum.elim (stackGZ R m (p, y)) 0 ⬝ᵥ Sum.elim (v ∘ Sum.inl) (v ∘ Sum.inr) = _
+      rw [sumElim_dotProduct_sumElim, zero_dotProduct, add_zero]
+      simp only [dotProduct, stackGZ, onPatch, Fintype.sum_prod_type]
+      rw [Finset.sum_eq_single p]
+      · simp [vp]
+      · intro b _ hb; exact Finset.sum_eq_zero fun q _ => by simp [hb]
+      · simp
+    rw [← heq]
+    exact hvy
+  have hvp_wt : hammingNorm vp < m + 1 := by
+    refine lt_of_le_of_lt ?_ hwt
+    have hinj : Function.Injective (fun q : SurfaceQubit m => (Sum.inl (p, q) : StripQubit R m)) :=
+      fun _ _ h => (Prod.mk.inj (Sum.inl.inj h)).2
+    have hsub : (Finset.univ.filter fun q : SurfaceQubit m => vp q ≠ 0).image
+        (fun q => (Sum.inl (p, q) : StripQubit R m)) ⊆
+        Finset.univ.filter fun q : StripQubit R m => v q ≠ 0 := by
+      intro x hx
+      rcases Finset.mem_image.1 hx with ⟨q, hq, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, vp] at hq ⊢
+      exact hq
+    calc hammingNorm vp
+        = ((Finset.univ.filter fun q : SurfaceQubit m => vp q ≠ 0).image
+            (fun q => (Sum.inl (p, q) : StripQubit R m))).card := by
+            rw [Finset.card_image_of_injective _ hinj]; rfl
+      _ ≤ hammingNorm v := Finset.card_le_card hsub
+  have hvp_mem : vp ∈ (surfaceCode m).C_X :=
+    (CSSCode.le_xDistance_iff.mp (by rw [xDistance_surfaceCode])) vp hvp_dual hvp_wt
+  have hdot : vp ⬝ᵥ surfaceZLogLeft m = 0 :=
+    LinearCode.mem_dual.1 (surfaceZLogLeft_mem_dual_C_X m) vp hvp_mem
+  have heq : v ⬝ᵥ combLZ k = vp ⬝ᵥ surfaceZLogLeft m := by
+    rw [combLZ, zStr, hp_eq, dotProduct_comm]
+    have hv_eq : v = Sum.elim (v ∘ Sum.inl) (v ∘ Sum.inr) := by
+      funext q; rcases q with q | q <;> rfl
+    conv_lhs => rw [hv_eq]
+    rw [sumElim_dotProduct_sumElim, zero_dotProduct, add_zero]
+    simp only [dotProduct, onPatch, Fintype.sum_prod_type]
+    rw [Finset.sum_eq_single p]
+    · simp [vp, mul_comm]
+    · intro b _ hb; exact Finset.sum_eq_zero fun q _ => by simp [hb]
+    · simp
+  rw [heq, hdot]
+
+/-- The single strip qubit bridging tooth `p` and tooth `p + 1`: index `(m + 1) * p + m` along
+the strip. Because `stackAX` only touches `ancIdx p' i = (m + 1) * p' + i` with `i < m`, this
+neck qubit lies in no `X` check of `combCode R m`. -/
+def bridgeQubit (p : Fin R) : Fin (stripLen R m) :=
+  ⟨(m + 1) * p + m, by
+    simp only [stripLen]
+    have hp : (p : ℕ) + 1 ≤ R := p.isLt
+    have : (m + 1) * (p : ℕ) + (m + 1) ≤ (m + 1) * R := by
+      rw [← mul_add_one]; exact Nat.mul_le_mul_left _ hp
+    rw [mul_comm (m + 1) R] at this
+    omega⟩
+
+/-- The weight-`1` `Z` operator supported on the single neck qubit `bridgeQubit p`. -/
+def bridgeZ (p : Fin R) : StripQubit R m → F2 :=
+  Sum.elim 0 (Pi.single (bridgeQubit p) 1)
+
+/-- The neck operator `bridgeZ p` commutes with every `X` check of `combCode R m`. -/
+theorem bridgeZ_mem (p : Fin R) : bridgeZ (m := m) p ∈ (combCode R m).C_X.dual := by
+  rw [combCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+  funext ⟨p', i, c⟩
+  rw [mulVec_apply_eq_dotProduct, Pi.zero_apply]
+  change Sum.elim (stackGX R m (p', i, c)) (stackAX R m (p', i, c)) ⬝ᵥ bridgeZ p = 0
+  rw [bridgeZ, sumElim_dotProduct_sumElim, dotProduct_zero, zero_add, dotProduct_single, mul_one,
+    stackAX]
+  by_cases hc : c = Fin.last m
+  · simp only [hc, ite_true, Pi.single_apply]
+    have hne : bridgeQubit (m := m) p ≠ ancIdx p' i := by
+      intro h
+      have hv : (m + 1) * (p : ℕ) + m = (m + 1) * (p' : ℕ) + i := congrArg Fin.val h
+      have hp : (p : ℕ) = (p' : ℕ) :=
+        eq_of_mul_add_eq (M := m + 1) (by omega) (by omega) hv
+      rw [hp] at hv
+      exact absurd (show (i : ℕ) = m by omega) (Nat.ne_of_lt i.isLt)
+    simp [hne]
+  · simp [hc]
+
+/-- The neck operator `bridgeZ p` anticommutes with the dashed boundary string `xStr p`, so it is
+a nontrivial `Z`-logical operator of weight `1`. -/
+theorem bridgeZ_notMem (p : Fin R) : bridgeZ (m := m) p ∉ (combCode R m).C_Z := by
+  intro hmem
+  have h0 := LinearCode.mem_dual.1 (xStr_mem (m := m) (Fin.castSucc p)) _ hmem
+  have h1 : bridgeZ (m := m) p ⬝ᵥ xStr (Fin.castSucc p) = 1 := by
+    have hp : ((Fin.castSucc p : Fin (R + 1)) : ℕ) < R := p.isLt
+    rw [bridgeZ, xStr, sumElim_dotProduct_sumElim, zero_dotProduct, zero_add, single_dotProduct,
+      one_mul, xPath, ite_eq_left hp, stackXA, val_add_one_of_lt hp, Fin.val_castSucc,
+      bridgeQubit]
+    have : (m + 1) * (p : ℕ) ≤ (m + 1) * (p : ℕ) + m ∧
+        (m + 1) * (p : ℕ) + m < (m + 1) * ((p : ℕ) + 1) := by
+      rw [mul_add, mul_one]; omega
+    simp [this]
+  rw [h1] at h0
+  exact one_ne_zero h0
+
+/-- The Hamming weight of `bridgeZ p` is `1`. -/
+theorem hammingNorm_bridgeZ (p : Fin R) : hammingNorm (bridgeZ (m := m) p) = 1 := by
+  have hfilt : (Finset.univ.filter fun q : StripQubit R m => bridgeZ (m := m) p q ≠ 0) =
+      {Sum.inr (bridgeQubit p)} := by
+    ext q
+    rcases q with q | a
+    · simp [bridgeZ]
+    · simp [bridgeZ, Pi.single_apply, eq_comm]
+  change (Finset.univ.filter fun q : StripQubit R m => bridgeZ (m := m) p q ≠ 0).card = 1
+  rw [hfilt, Finset.card_singleton]
+
+/-- **The `Z`-distance of the `2R + 2`-corner comb patch is `1` for `0 < R`**: the connecting
+strip between adjacent teeth is one qubit wide, so `Z` on any neck qubit `bridgeQubit p` is a
+weight-`1` logical operator. -/
+theorem zDistance_combCode_eq_one (hR : 0 < R) : (combCode R m).zDistance = 1 := by
+  have hge : (combCode R m).ZDistGE 1 := by
+    intro z _ hwt
+    have hz : z = 0 := hammingNorm_eq_zero.mp (Nat.lt_one_iff.mp hwt)
+    rw [hz]
+    exact (combCode R m).C_Z.zero_mem
+  exact hge.zDistance_eq (bridgeZ_mem ⟨0, hR⟩) (bridgeZ_notMem ⟨0, hR⟩)
+    (hammingNorm_bridgeZ ⟨0, hR⟩)
+
+/-- **The stabilizer distance of the `2R + 2`-corner comb patch is `1` for `0 < R`**
+(limited by the one-qubit-wide neck between teeth, while its `X`-distance is at least `m + 1`). -/
+theorem distance_combCode_eq_one (hR : 0 < R) : (combCode R m).toStabCode.distance = 1 := by
+  rw [CSSCode.distance_toStabCode, zDistance_combCode_eq_one hR]
+  have hx : (1 : ℕ∞) ≤ (combCode R m).xDistance :=
+    le_trans (Nat.cast_le.2 (Nat.succ_pos m)) (CSSCode.le_xDistance_iff.2 xDistGE_combCode)
+  exact min_eq_right hx
 
 end MultiCornerPatch

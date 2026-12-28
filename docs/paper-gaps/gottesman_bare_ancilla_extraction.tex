@@ -153,9 +153,27 @@ threshold of the engine, which decreases with both, is smaller by a constant fac
 \section{Elimination}
 
 The restrictions change constants only, and line 432 of~\cite{G14} endorses the bare-ancilla
-method for the theorem. What remains for the source's extraction: (i) replacing~(\ref{eq:xfirst})
-by the parity condition above, which admits the source's layered schedule and interleaved slots
-such as those of one colouring of all $\mathrm{CNOT}$s when it satisfies the condition; (ii) Shor's verified cat-state ancillas, with the post-selection factor
+method for the theorem. For item~(i) at the slot-program and fault-effect levels,
+\texttt{FTQCLean/FT/Tower/ExtractionEvenOrder.lean} replaces~(\ref{eq:xfirst}) by the exact
+even-overlap ordering condition \leanid{ExtractionSchedule.EvenOrder}: it proves the dual
+$Z$-sector parity symmetry under $H_XH_Z^{\mathsf T}=0$
+(\leanid{ExtractionSchedule.EvenOrder.evenXBeforeZ}), subsumption of \leanid{XFirst}, $Z$-first,
+and layered non-overlapping generator schedules (\leanid{ExtractionSchedule.XFirst.toEvenOrder},
+\leanid{ExtractionSchedule.EvenOrder.of_zFirst},
+\leanid{ExtractionSchedule.EvenOrder.of_layered}), exact necessity and sufficiency for fault-free
+records to equal exact syndromes for all preparation tapes
+(\leanid{CSSTower.ExtProg.slot_run_zero_x_iff_evenZBeforeX},
+\leanid{CSSTower.ExtProg.slot_run_zero_z_iff_evenXBeforeZ}), an explicit $2$-qubit interleaved
+counterexample (\leanid{CSSTower.ExtProg.interleaved_counterexample}), and the fault-record,
+spread ($\le\max(2,r)$), and multiplicity ($\le S_0$) bounds for every \leanid{EvenOrder} slot
+(\leanid{CSSTower.ExtProg.slot_run_fault_x_of_evenOrder},
+\leanid{CSSTower.ExtProg.slot_run_fault_z_of_evenOrder},
+\leanid{PhysEff.card_effX_le_of_evenOrder}, \leanid{PhysEff.card_effZ_le_of_evenOrder},
+\leanid{PhysEff.mult_effX_le_of_evenOrder}, \leanid{PhysEff.mult_effZ_le_of_evenOrder}).
+
+What remains for the source's extraction: (i) wiring \leanid{ExtractionSchedule.EvenOrder} into
+the full engine specification \leanid{SingleShotBlocks.Phys.Spec} (which still stores an
+\leanid{XFirst} field); (ii) Shor's verified cat-state ancillas, with the post-selection factor
 $1/(1-pA)$, which the circuit formalism of the development does not model. The physical circuit
 of the whole engine (gate steps, read-out, the staggered slots of all blocks), whose locations
 these effects are for, is assembled from the slot program and realises the engine's records

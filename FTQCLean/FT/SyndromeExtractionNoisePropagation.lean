@@ -47,14 +47,24 @@ final error on all wires.
   error supports at rate `c (Δ + 1) 2^Δ p^{1/2^{Δ+1}}`.
 * `CircuitNoise.Layered.isLocalStochastic_output_depolarizing`: the same for circuit-level
   depolarizing noise (Definition `defn:circuit-noise`).
+* `CircuitNoise.Bipartite.isLocalStochastic_output`,
+  `CircuitNoise.Bipartite.isLocalStochastic_output_depolarizing`,
+  `CircuitNoise.Bipartite.isLocalStochastic_cnot_depolarizing`: **linear light-cone propagation
+  for bipartite bare-ancilla syndrome extraction** (wires `D ⊕ A`, `CNOT` layers oriented
+  `D → A` with `X` flowing `D → A` and `Z` flowing `A → D`): every single- or two-qubit gate
+  location touching at most one data and one ancilla wire has forward light cone of size at most
+  `2 Δ + 2`, and every output coordinate lies in at most `c (Δ + 1)²` light cones, yielding local
+  stochastic syndrome-data noise at rate `c (Δ + 1)² p^{1/(2Δ + 2)}` — matching the exact
+  exponent `1/(2Δ + 2)` of Theorem `thm:circuit-is-local-stochastic` (Pattison et al., Thm. 5.4)
+  with a polynomial prefactor.
 
-**Local fix (rate of `thm:circuit-is-local-stochastic`):** the rate proved for an arbitrary
-depth-`Δ` circuit of one- and two-qubit gates is `c (Δ + 1) 2^Δ p^{1/2^{Δ+1}}` instead of the
-cited `Δ 2^{Δ+1} p^{1/(2Δ+2)}`. The exponent `1/(2Δ+2)` needs a light cone of at most `2Δ + 2`
-output coordinates, which a general depth-`Δ` circuit does not have (cones double in each layer);
-it is a property of the particular single-ancilla extraction circuit and is not proved here. Given
-such a cone bound `K` and a coverage bound `M`, `IsLocalStochastic.propagate` gives the rate
-`M p^{1/K}`. Recorded in `docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
+**Rate comparison (`thm:circuit-is-local-stochastic`):** for an arbitrary depth-`Δ` circuit of
+one- and two-qubit gates, `Layered.isLocalStochastic_output` gives
+`c (Δ + 1) 2^Δ p^{1/2^{Δ+1}}` because general light cones double at each layer. For bipartite
+unidirectional `CNOT` syndrome extraction (`Bipartite.isLocalStochastic_cnot_depolarizing`), the
+`X` and `Z` sectors each form a depth-1 DAG, recovering the exact printed exponent `1/(2Δ + 2)`
+and improving the exponential prefactor `Δ 2^{Δ+1}` to `c (Δ + 1)²`. Recorded in
+`docs/paper-gaps/xu24_hgp_homomorphic_gadgets.tex`.
 -/
 
 open Finset
@@ -410,5 +420,394 @@ theorem isLocalStochastic_output_depolarizing (hπ : ∀ t q, π t (π t q) = q)
   simp only [this, hinj0]
 
 end Layered
+
+/-! ### Linear light cones for bipartite bare-ancilla syndrome extraction -/
+
+namespace Bipartite
+
+variable {D A : Type*} [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A]
+
+/-- The forward `X`-cone of a wire from step `t` through step `Δ - 1` under unidirectional
+`D → A` coupling `π`: data qubit `d` reaches itself and the ancillas it couples to at steps
+`s ∈ [t, Δ)`; an ancilla `a` reaches only itself. -/
+def coneX (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) : D ⊕ A → Finset (D ⊕ A)
+  | .inl d => insert (.inl d)
+      (((Finset.Ico t Δ).image fun s => π s (.inl d)).filter fun q => q.isRight = true)
+  | .inr a => {.inr a}
+
+/-- The forward `Z`-cone of a wire from step `t` through step `Δ - 1` under unidirectional
+`D → A` coupling `π`: ancilla `a` reaches itself and the data qubits it couples to at steps
+`s ∈ [t, Δ)`; a data qubit `d` reaches only itself. -/
+def coneZ (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) : D ⊕ A → Finset (D ⊕ A)
+  | .inl d => {.inl d}
+  | .inr a => insert (.inr a)
+      (((Finset.Ico t Δ).image fun s => π s (.inr a)).filter fun q => q.isLeft = true)
+
+/-- Combined `X`- and `Z`-light cone of a set of wires `W` injected after `t` layers. -/
+def bipCone (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) (W : Finset (D ⊕ A)) : Finset (D ⊕ A) :=
+  W.biUnion fun q => coneX π t Δ q ∪ coneZ π t Δ q
+
+omit [Fintype D] [Fintype A] in
+theorem card_coneX_inl_le (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) (d : D) :
+    #(coneX π t Δ (.inl d)) ≤ Δ - t + 1 := by
+  unfold coneX
+  calc #(insert (.inl d) (((Finset.Ico t Δ).image fun s => π s (.inl d)).filter
+          fun q => q.isRight = true))
+      ≤ #(((Finset.Ico t Δ).image fun s => π s (.inl d)).filter fun q => q.isRight = true) + 1 :=
+        card_insert_le _ _
+    _ ≤ #((Finset.Ico t Δ).image fun s => π s (.inl d)) + 1 :=
+        Nat.add_le_add_right (card_filter_le _ _) 1
+    _ ≤ #(Finset.Ico t Δ) + 1 := Nat.add_le_add_right card_image_le 1
+    _ = Δ - t + 1 := by rw [Nat.card_Ico]
+
+omit [Fintype D] [Fintype A] in
+theorem card_coneZ_inr_le (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) (a : A) :
+    #(coneZ π t Δ (.inr a)) ≤ Δ - t + 1 := by
+  unfold coneZ
+  calc #(insert (.inr a) (((Finset.Ico t Δ).image fun s => π s (.inr a)).filter
+          fun q => q.isLeft = true))
+      ≤ #(((Finset.Ico t Δ).image fun s => π s (.inr a)).filter fun q => q.isLeft = true) + 1 :=
+        card_insert_le _ _
+    _ ≤ #((Finset.Ico t Δ).image fun s => π s (.inr a)) + 1 :=
+        Nat.add_le_add_right (card_filter_le _ _) 1
+    _ ≤ #(Finset.Ico t Δ) + 1 := Nat.add_le_add_right card_image_le 1
+    _ = Δ - t + 1 := by rw [Nat.card_Ico]
+
+omit [Fintype D] [Fintype A] in
+theorem card_coneX_union_coneZ_le (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) (q : D ⊕ A) :
+    #(coneX π t Δ q ∪ coneZ π t Δ q) ≤ Δ + 1 := by
+  rcases q with d | a
+  · have hsub : coneZ π t Δ (.inl d) ⊆ coneX π t Δ (.inl d) := by
+      simp [coneX, coneZ]
+    rw [union_eq_left.2 hsub]
+    exact (card_coneX_inl_le π t Δ d).trans (by omega)
+  · have hsub : coneX π t Δ (.inr a) ⊆ coneZ π t Δ (.inr a) := by
+      simp [coneX, coneZ]
+    rw [union_eq_right.2 hsub]
+    exact (card_coneZ_inr_le π t Δ a).trans (by omega)
+
+omit [Fintype D] [Fintype A] in
+/-- **Linear light-cone bound (`2Δ + 2`)**: every single- or two-wire fault location in a
+depth-`Δ` unidirectional bipartite syndrome-extraction circuit has forward light cone of size at
+most `2 Δ + 2`. -/
+theorem card_bipCone_le (π : ℕ → D ⊕ A → D ⊕ A) (t Δ : ℕ) {W : Finset (D ⊕ A)} (hW : #W ≤ 2) :
+    #(bipCone π t Δ W) ≤ 2 * Δ + 2 := by
+  calc #(bipCone π t Δ W) ≤ ∑ q ∈ W, #(coneX π t Δ q ∪ coneZ π t Δ q) := card_biUnion_le
+    _ ≤ ∑ _q ∈ W, (Δ + 1) := sum_le_sum fun q _ => card_coneX_union_coneZ_le π t Δ q
+    _ = #W * (Δ + 1) := by rw [sum_const, smul_eq_mul]
+    _ ≤ 2 * (Δ + 1) := Nat.mul_le_mul_right _ hW
+    _ = 2 * Δ + 2 := by ring
+
+omit [Fintype D] [Fintype A] in
+/-- **Backward light-cone membership**: if `o ∈ bipCone π t Δ W` under an involution schedule `π`,
+then some wire `q ∈ W` is either `o` itself or `π s o` for some layer `s ∈ [t, Δ)`. -/
+theorem exists_mem_of_mem_bipCone (π : ℕ → D ⊕ A → D ⊕ A) (hπ : ∀ s q, π s (π s q) = q)
+    {t Δ : ℕ} {W : Finset (D ⊕ A)} {o : D ⊕ A} (ho : o ∈ bipCone π t Δ W) :
+    ∃ q ∈ W, q = o ∨ ∃ s ∈ Finset.Ico t Δ, q = π s o := by
+  obtain ⟨q, hqW, hqo⟩ := mem_biUnion.1 ho
+  refine ⟨q, hqW, ?_⟩
+  rcases mem_union.1 hqo with hX | hZ
+  · rcases q with d | a
+    · simp only [coneX, mem_insert, mem_filter, mem_image] at hX
+      rcases hX with rfl | ⟨⟨s, hs, hπeq⟩, -⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨s, hs, by rw [← hπeq, hπ]⟩
+    · simp only [coneX, mem_singleton] at hX
+      exact Or.inl hX.symm
+  · rcases q with d | a
+    · simp only [coneZ, mem_singleton] at hZ
+      exact Or.inl hZ.symm
+    · simp only [coneZ, mem_insert, mem_filter, mem_image] at hZ
+      rcases hZ with rfl | ⟨⟨s, hs, hπeq⟩, -⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨s, hs, by rw [← hπeq, hπ]⟩
+
+variable {GX GZ : Type*} [AddCommGroup GX] [DecidableEq GX] [AddCommGroup GZ] [DecidableEq GZ]
+
+/-- **Direction-aware locality for a unidirectional `D → A` extraction layer**: `X` errors on data
+qubits do not change and flow only `D → A` along `π t`; `Z` errors on ancillas do not change and
+flow only `A → D` along `π t`. -/
+structure IsBipLayer (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) : Prop where
+  dataX : ∀ t e (d : D), (U t e (.inl d)).1 = (e (.inl d)).1
+  ancZ : ∀ t e (a : A), (U t e (.inr a)).2 = (e (.inr a)).2
+  ancX : ∀ t e (a : A), (e (.inr a)).1 = 0 →
+    (∀ d : D, π t (.inl d) = .inr a → (e (.inl d)).1 = 0) → (U t e (.inr a)).1 = 0
+  dataZ : ∀ t e (d : D), (e (.inl d)).2 = 0 →
+    (∀ a : A, π t (.inr a) = .inl d → (e (.inr a)).2 = 0) → (U t e (.inl d)).2 = 0
+
+/-- Concrete `CNOT` layer oriented `D → A` along an involution `π t` over any additive error
+groups `GX, GZ` (for qubit Paulis, `GX = GZ = ZMod 2`): for each pair `π t (.inl d) = .inr a`,
+the `X` error on `d` copies onto `a` and the `Z` error on `a` copies onto `d`. -/
+def cnotLayer (π : ℕ → D ⊕ A → D ⊕ A) (t : ℕ) :
+    (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ) where
+  toFun e q :=
+    match q with
+    | .inl d => ((e (.inl d)).1,
+        (e (.inl d)).2 + match π t (.inl d) with | .inr a => (e (.inr a)).2 | .inl _ => 0)
+    | .inr a => ((e (.inr a)).1 +
+        match π t (.inr a) with | .inl d => (e (.inl d)).1 | .inr _ => 0, (e (.inr a)).2)
+  map_zero' := by
+    ext q
+    · cases q with
+      | inl _ => rfl
+      | inr _ => simp; split <;> rfl
+    · cases q with
+      | inl _ => simp; split <;> rfl
+      | inr _ => rfl
+  map_add' e₁ e₂ := by
+    ext q
+    · cases q with
+      | inl d => rfl
+      | inr a =>
+        simp only [Pi.add_apply, Prod.fst_add]
+        cases π t (.inr a)
+        · simp only; abel
+        · simp
+    · cases q with
+      | inl d =>
+        simp only [Pi.add_apply, Prod.snd_add]
+        cases π t (.inl d)
+        · simp
+        · simp only; abel
+      | inr a => rfl
+
+omit [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] [DecidableEq GX] [DecidableEq GZ] in
+theorem isBipLayer_cnotLayer (π : ℕ → D ⊕ A → D ⊕ A) (hπ : ∀ t q, π t (π t q) = q) :
+    IsBipLayer π (cnotLayer (GX := GX) (GZ := GZ) π) where
+  dataX _ _ _ := rfl
+  ancZ _ _ _ := rfl
+  ancX t e a ha hd := by
+    simp only [cnotLayer, AddMonoidHom.coe_mk, ZeroHom.coe_mk, ha, zero_add]
+    cases h : π t (.inr a) with
+    | inl d => exact hd d (by rw [← h, hπ])
+    | inr _ => rfl
+  dataZ t e d hd ha := by
+    simp only [cnotLayer, AddMonoidHom.coe_mk, ZeroHom.coe_mk, hd, zero_add]
+    cases h : π t (.inl d) with
+    | inl _ => rfl
+    | inr a => exact ha a (by rw [← h, hπ])
+
+omit [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] [DecidableEq GX] [DecidableEq GZ] in
+theorem prop_dataX (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (t k : ℕ) (e : D ⊕ A → GX × GZ) (d : D) :
+    (Layered.prop U t k e (.inl d)).1 = (e (.inl d)).1 := by
+  induction k generalizing t e with
+  | zero => rfl
+  | succ k ih => rw [Layered.prop, ih, hU.dataX]
+
+omit [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] [DecidableEq GX] [DecidableEq GZ] in
+theorem prop_ancZ (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (t k : ℕ) (e : D ⊕ A → GX × GZ) (a : A) :
+    (Layered.prop U t k e (.inr a)).2 = (e (.inr a)).2 := by
+  induction k generalizing t e with
+  | zero => rfl
+  | succ k ih => rw [Layered.prop, ih, hU.ancZ]
+
+omit [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] [DecidableEq GX] [DecidableEq GZ] in
+theorem prop_ancX_eq_zero (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (t k : ℕ) (e : D ⊕ A → GX × GZ) (a : A)
+    (ha : (e (.inr a)).1 = 0)
+    (hd : ∀ s, t ≤ s → s < t + k → ∀ d : D, π s (.inl d) = .inr a → (e (.inl d)).1 = 0) :
+    (Layered.prop U t k e (.inr a)).1 = 0 := by
+  induction k generalizing t e with
+  | zero => exact ha
+  | succ k ih =>
+    rw [Layered.prop]
+    refine ih (t + 1) (U t e) ?_ ?_
+    · exact hU.ancX t e a ha (hd t le_rfl (by omega))
+    · intro s hs1 hs2 d hπd
+      rw [hU.dataX]
+      exact hd s (by omega) (by omega) d hπd
+
+omit [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] [DecidableEq GX] [DecidableEq GZ] in
+theorem prop_dataZ_eq_zero (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (t k : ℕ) (e : D ⊕ A → GX × GZ) (d : D)
+    (hd : (e (.inl d)).2 = 0)
+    (ha : ∀ s, t ≤ s → s < t + k → ∀ a : A, π s (.inr a) = .inl d → (e (.inr a)).2 = 0) :
+    (Layered.prop U t k e (.inl d)).2 = 0 := by
+  induction k generalizing t e with
+  | zero => exact hd
+  | succ k ih =>
+    rw [Layered.prop]
+    refine ih (t + 1) (U t e) ?_ ?_
+    · exact hU.dataZ t e d hd (ha t le_rfl (by omega))
+    · intro s hs1 hs2 a hπa
+      rw [hU.ancZ]
+      exact ha s (by omega) (by omega) a hπa
+
+/-- **Exact bipartite light-cone containment**: propagating an error `e` supported on `W` from
+step `t ≤ Δ` to step `Δ` stays inside `bipCone π t Δ W`. -/
+theorem supp_prop_subset_bipCone (π : ℕ → D ⊕ A → D ⊕ A)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    {t Δ : ℕ} (ht : t ≤ Δ) {W : Finset (D ⊕ A)} {e : D ⊕ A → GX × GZ}
+    (he : Layered.supp e ⊆ W) :
+    Layered.supp (Layered.prop U t (Δ - t) e) ⊆ bipCone π t Δ W := by
+  intro q hq
+  simp only [Layered.supp, mem_filter, mem_univ, true_and] at hq
+  have hne : (Layered.prop U t (Δ - t) e q).1 ≠ 0 ∨ (Layered.prop U t (Δ - t) e q).2 ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hq (Prod.ext h.1 h.2)
+  rcases q with d | a
+  · rcases hne with h1 | h2
+    · rw [prop_dataX π U hU] at h1
+      have hdW : (.inl d : D ⊕ A) ∈ W := he (by
+        simp only [Layered.supp, mem_filter, mem_univ, true_and]
+        intro h0; exact h1 (by simp [h0]))
+      exact mem_biUnion.2 ⟨.inl d, hdW, mem_union_left _ (by simp [coneX])⟩
+    · by_cases hd0 : (e (.inl d)).2 = 0
+      · by_contra hnot
+        refine h2 (prop_dataZ_eq_zero π U hU t (Δ - t) e d hd0 fun s hs1 hs2 a hπa => ?_)
+        by_contra ha0
+        have haW : (.inr a : D ⊕ A) ∈ W := he (by
+          simp only [Layered.supp, mem_filter, mem_univ, true_and]
+          intro h0; exact ha0 (by simp [h0]))
+        refine hnot (mem_biUnion.2 ⟨.inr a, haW, mem_union_right _ ?_⟩)
+        simp only [coneZ, mem_insert, mem_filter, mem_image, Sum.isLeft_inl, and_true]
+        exact Or.inr ⟨s, Finset.mem_Ico.2 ⟨hs1, by omega⟩, hπa⟩
+      · have hdW : (.inl d : D ⊕ A) ∈ W := he (by
+          simp only [Layered.supp, mem_filter, mem_univ, true_and]
+          intro h0; exact hd0 (by simp [h0]))
+        exact mem_biUnion.2 ⟨.inl d, hdW, mem_union_right _ (by simp [coneZ])⟩
+  · rcases hne with h1 | h2
+    · by_cases ha0 : (e (.inr a)).1 = 0
+      · by_contra hnot
+        refine h1 (prop_ancX_eq_zero π U hU t (Δ - t) e a ha0 fun s hs1 hs2 d hπd => ?_)
+        by_contra hd0
+        have hdW : (.inl d : D ⊕ A) ∈ W := he (by
+          simp only [Layered.supp, mem_filter, mem_univ, true_and]
+          intro h0; exact hd0 (by simp [h0]))
+        refine hnot (mem_biUnion.2 ⟨.inl d, hdW, mem_union_left _ ?_⟩)
+        simp only [coneX, mem_insert, mem_filter, mem_image, Sum.isRight_inr, and_true]
+        exact Or.inr ⟨s, Finset.mem_Ico.2 ⟨hs1, by omega⟩, hπd⟩
+      · have haW : (.inr a : D ⊕ A) ∈ W := he (by
+          simp only [Layered.supp, mem_filter, mem_univ, true_and]
+          intro h0; exact ha0 (by simp [h0]))
+        exact mem_biUnion.2 ⟨.inr a, haW, mem_union_left _ (by simp [coneX])⟩
+    · rw [prop_ancZ π U hU] at h2
+      have haW : (.inr a : D ⊕ A) ∈ W := he (by
+        simp only [Layered.supp, mem_filter, mem_univ, true_and]
+        intro h0; exact h2 (by simp [h0]))
+      exact mem_biUnion.2 ⟨.inr a, haW, mem_union_right _ (by simp [coneZ])⟩
+
+section Output
+
+variable {Ω Loc : Type*} [Fintype Ω] [Fintype Loc] [DecidableEq Loc]
+
+/-- **Linear light-cone propagation for bipartite bare-ancilla syndrome extraction**
+(arXiv:2308.08648, SI, Theorem `thm:circuit-is-local-stochastic`; Pattison et al., Theorem 5.4):
+for any depth-`Δ` unidirectional bipartite extraction circuit (`IsBipLayer π U`) with faults at
+locations `l` acting on at most `2` wires (`#(wires l) ≤ 2`, at most `c` locations per wire and
+time step) and faulty locations local stochastic at rate `p ∈ [0, 1]`, the supports of the final
+errors on the data and ancilla wires are local stochastic at rate
+`c (Δ + 1)² p^{1/(2Δ + 2)}`. -/
+theorem isLocalStochastic_output (π : ℕ → D ⊕ A → D ⊕ A) (hπ : ∀ s q, π s (π s q) = q)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset (D ⊕ A))
+    (hwires : ∀ l, #(wires l) ≤ 2) (c : ℕ) (hc : ∀ t q, #{l | τ l = t ∧ q ∈ wires l} ≤ c)
+    (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) (Φ : Ω → Finset Loc) {p : ℝ}
+    (hw : IsLocalStochastic (pushWeight w Φ) fun _ => p) (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (E : Ω → Loc → D ⊕ A → GX × GZ) (hE : ∀ ω l, Layered.supp (E ω l) ⊆ wires l)
+    (hEΦ : ∀ ω l, l ∉ Φ ω → E ω l = 0) :
+    IsLocalStochastic (pushWeight w fun ω => Layered.supp (Layered.finalError U Δ τ E ω))
+      fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) := by
+  classical
+  let L : Loc → Finset (D ⊕ A) := fun l => bipCone π (τ l) Δ (wires l)
+  have hK : ∀ l, #(L l) ≤ 2 * Δ + 2 := fun l => card_bipCone_le π (τ l) Δ (hwires l)
+  have hM : ∀ o, #{l | o ∈ L l} ≤ c * (Δ + 1) ^ 2 := by
+    intro o
+    let backSet : Finset (D ⊕ A) := insert o ((range Δ).image fun s => π s o)
+    have hback_card : #backSet ≤ Δ + 1 := by
+      calc #backSet ≤ #((range Δ).image fun s => π s o) + 1 := card_insert_le _ _
+        _ ≤ #(range Δ) + 1 := Nat.add_le_add_right card_image_le 1
+        _ = Δ + 1 := by rw [card_range]
+    have hsub : univ.filter (fun l => o ∈ L l) ⊆ (range (Δ + 1)).biUnion fun t =>
+        backSet.biUnion fun q => univ.filter fun l => τ l = t ∧ q ∈ wires l := by
+      intro l hl
+      obtain ⟨q, hqW, hqo⟩ := exists_mem_of_mem_bipCone π hπ (mem_filter.1 hl).2
+      have hqback : q ∈ backSet := by
+        rcases hqo with rfl | ⟨s, hs, rfl⟩
+        · exact mem_insert_self _ _
+        · exact mem_insert_of_mem (mem_image.2 ⟨s, mem_range.2 (Finset.mem_Ico.1 hs).2, rfl⟩)
+      exact mem_biUnion.2 ⟨τ l, mem_range.2 (Nat.lt_succ_of_le (hτ l)),
+        mem_biUnion.2 ⟨q, hqback, mem_filter.2 ⟨mem_univ _, rfl, hqW⟩⟩⟩
+    calc #(univ.filter fun l => o ∈ L l)
+        ≤ #((range (Δ + 1)).biUnion fun t => backSet.biUnion fun q =>
+            univ.filter fun l => τ l = t ∧ q ∈ wires l) := card_le_card hsub
+      _ ≤ ∑ t ∈ range (Δ + 1), #(backSet.biUnion fun q =>
+            univ.filter fun l => τ l = t ∧ q ∈ wires l) := card_biUnion_le
+      _ ≤ ∑ _t ∈ range (Δ + 1), c * (Δ + 1) := by
+          refine sum_le_sum fun t _ => ?_
+          calc _ ≤ ∑ q ∈ backSet, #(univ.filter fun l => τ l = t ∧ q ∈ wires l) := card_biUnion_le
+            _ ≤ ∑ _q ∈ backSet, c := sum_le_sum fun q _ => hc t q
+            _ = #backSet * c := by rw [sum_const, smul_eq_mul]
+            _ ≤ (Δ + 1) * c := Nat.mul_le_mul_right _ hback_card
+            _ = c * (Δ + 1) := mul_comm _ _
+      _ = c * (Δ + 1) ^ 2 := by rw [sum_const, card_range, smul_eq_mul]; ring
+  have hout : ∀ ω, Layered.supp (Layered.finalError U Δ τ E ω) ⊆ (Φ ω).biUnion L := by
+    intro ω q hq
+    obtain ⟨l, -, hql⟩ := mem_biUnion.1 (Layered.supp_sum_subset _ _ hq)
+    have hlΦ : l ∈ Φ ω := by
+      by_contra hl
+      rw [hEΦ ω l hl, Layered.prop_zero] at hql
+      simp [Layered.supp] at hql
+    exact mem_biUnion.2 ⟨l, hlΦ, supp_prop_subset_bipCone π U hU (hτ l) (hE ω l) hql⟩
+  have h := IsLocalStochastic.propagate w hw0 Φ hw hp0 hp1 L (K := 2 * Δ + 2)
+    (by omega) hK hM _ hout
+  convert h using 2
+  push_cast
+  rfl
+
+/-- **Circuit-level depolarizing noise on a bipartite bare-ancilla extraction circuit**
+(arXiv:2308.08648, SI, Theorem `thm:circuit-is-local-stochastic`; Pattison et al., Theorem 5.4):
+exact exponent `1/(2Δ + 2)` and polynomial prefactor `c (Δ + 1)²`. -/
+theorem isLocalStochastic_output_depolarizing (π : ℕ → D ⊕ A → D ⊕ A)
+    (hπ : ∀ s q, π s (π s q) = q)
+    (U : ℕ → (D ⊕ A → GX × GZ) →+ (D ⊕ A → GX × GZ)) (hU : IsBipLayer π U)
+    (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset (D ⊕ A))
+    (hwires : ∀ l, #(wires l) ≤ 2) (c : ℕ) (hc : ∀ t q, #{l | τ l = t ∧ q ∈ wires l} ≤ c)
+    (kind : Loc → LocType) (inj : ∀ l, (kind l).Err → D ⊕ A → GX × GZ)
+    (hinj0 : ∀ l, inj l (kind l).triv = 0) (hinj : ∀ l x, Layered.supp (inj l x) ⊆ wires l)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    IsLocalStochastic (pushWeight (productWeight fun l => (kind l).dist p)
+        fun ω => Layered.supp (Layered.finalError U Δ τ
+          (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+      fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) := by
+  refine isLocalStochastic_output π hπ U hU Δ τ hτ wires hwires c hc _
+    (fun ω => prod_nonneg fun l _ => (kind l).dist_nonneg hp0 hp1 (ω l))
+    (faultSet (X := fun l => (kind l).Err) fun l => (kind l).triv)
+    (isLocalStochastic_circuitDepolarizing kind hp0 hp1) hp0 hp1 _ (fun ω l => hinj l (ω l)) ?_
+  intro ω l hl
+  have : ω l = (kind l).triv := by
+    by_contra h
+    exact hl (by simp [faultSet, h])
+  simp only [this, hinj0]
+
+/-- Concrete `CNOT`-layer specialization of `isLocalStochastic_output_depolarizing` on
+`D ⊕ A → GX × GZ` (for qubit Paulis, `GX = GZ = ZMod 2`): circuit-level depolarizing noise of
+rate `p` through a depth-`Δ` unidirectional `D → A` bare-ancilla `CNOT` extraction circuit yields
+local stochastic syndrome-data noise at rate `c (Δ + 1)² p^{1/(2Δ + 2)}`. -/
+theorem isLocalStochastic_cnot_depolarizing (π : ℕ → D ⊕ A → D ⊕ A)
+    (hπ : ∀ s q, π s (π s q) = q)
+    (Δ : ℕ) (τ : Loc → ℕ) (hτ : ∀ l, τ l ≤ Δ) (wires : Loc → Finset (D ⊕ A))
+    (hwires : ∀ l, #(wires l) ≤ 2) (c : ℕ) (hc : ∀ t q, #{l | τ l = t ∧ q ∈ wires l} ≤ c)
+    (kind : Loc → LocType) (inj : ∀ l, (kind l).Err → D ⊕ A → GX × GZ)
+    (hinj0 : ∀ l, inj l (kind l).triv = 0) (hinj : ∀ l x, Layered.supp (inj l x) ⊆ wires l)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    IsLocalStochastic (pushWeight (productWeight fun l => (kind l).dist p)
+        fun ω => Layered.supp (Layered.finalError (cnotLayer (GX := GX) (GZ := GZ) π) Δ τ
+          (fun (ω : ∀ l, (kind l).Err) l => inj l (ω l)) ω))
+      fun _ => (c * (Δ + 1) ^ 2 : ℝ) * p ^ (1 / (2 * (Δ : ℝ) + 2)) :=
+  isLocalStochastic_output_depolarizing π hπ (cnotLayer π) (isBipLayer_cnotLayer π hπ)
+    Δ τ hτ wires hwires c hc kind inj hinj0 hinj hp0 hp1
+
+end Output
+
+end Bipartite
 
 end CircuitNoise

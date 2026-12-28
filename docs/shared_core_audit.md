@@ -2,7 +2,7 @@
 
 > **Post-merge status (December 2026):** Historical snapshot from 2026-12-23 prior to merging the
 > feature branches. All branches inventoried below—except the superseded
-> `codex/pr-195-gkp-integration`—have since been merged onto `main` (5,822 reachable modules;
+> `codex/pr-195-gkp-integration`—have since been merged onto `main` (5,826 reachable modules;
 > `ForMathlib/` has 145 pure-Mathlib modules, including `Combinatorics/Vizing.lean` and the tight
 > `K(d)` connected-set bounds in `Combinatorics/ConnectedSetCount.lean`). The structural inventory
 > and long-term deduplication notes below are retained for reference.

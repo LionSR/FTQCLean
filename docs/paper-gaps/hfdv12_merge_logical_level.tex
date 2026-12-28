@@ -11,7 +11,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statements}
 Horsman, Fowler, Devitt and Van Meter~\cite{HFDV12}, \S3, describe the rough
@@ -136,12 +136,47 @@ instance, and for \leanid{LatticeSurgery.surfaceMergeCode} the dual code and
 transversal Hadamard conjugation give the identity for the seam read in the
 $X$ basis (\leanid{LatticeSurgery.seamProjX_mulVec_smoothMerge}).
 
-\section{The restriction}
-Classification: scope restriction. Missing: the composed merge and split for
-the smooth merge \leanid{LatticeSurgery.surfaceMergeCode} with its $Z$ frame
-(the analogue of \leanid{LatticeSurgery.roughMergeSplit}), and the chains of
-$r+1$ patches of \S5.2 on the physical qubits; these remain at the level of
-logical blocks.
+\section{Smooth merge-split, smooth split frame, and physical $(r+1)$-patch GHZ chains}
+In \texttt{FTQCLean/FT/LatticeSurgerySmoothMergeSplit.lean} the composed smooth
+merge and split on \leanid{LatticeSurgery.surfaceMergeCode} is proved directly
+on the physical qubits: for every state $\psi$ of the two patches, outcomes $t$
+of the $m+1$ seam $Z$-checks and outcome $s$ of the $X$-basis readout of the
+seam qubits,
+\leanid{LatticeSurgery.smoothMergeSplit} gives
+$2^{-m}(-1)^{\sum_r P_s(r)t_r}(Z(f(s))\,\Pi^{\bar Z_R\bar Z_L}_{\sum_r t_r}\psi)
+\otimes H^{\otimes m}\ket{s}$ with explicit $Z$-frame
+\leanid{LatticeSurgery.smoothSeamFrame} and post-split state in
+\leanid{LatticeSurgery.smoothGrownCode}
+(\leanid{LatticeSurgery.smoothMergeSplit_mem_grownCode}).
+Moreover, the smooth dual of
+\leanid{LatticeSurgery.seamProj_mulVec_roughMerge_codeSpace} holds on the full
+merged code space: for every state $\psi$ in the code space of
+\leanid{LatticeSurgery.surfaceMergeCode} and every seam $X$-outcome $s$,
+there is a state $\Phi$ in \leanid{LatticeSurgery.smoothGrownCode}
+(\leanid{LatticeSurgery.smoothSplitPatchState},
+\leanid{LatticeSurgery.smoothSplitPatchState_mem}) with
+$P^X_s\psi = (Z(f(s))\Phi)\otimes H^{\otimes m}\ket{s}$
+(\leanid{LatticeSurgery.seamProjX_mulVec_smoothMerge_codeSpace}).
+
+In \texttt{FTQCLean/FT/LatticeSurgeryChain.lean} the $(r+1)$-patch chains of
+\S5.2 (Experiment~1) are proved on the physical qubits of \leanid{surfaceCode}
+in both bases:
+\begin{itemize}
+\item Smooth-cut computational-basis GHZ chains:
+  \leanid{LatticeSurgery.surfaceChainState_eq} and
+  \leanid{LatticeSurgery.surfaceChainMergeSplit} iteratively apply physical
+  $Z$-strip merge-splits to $r+1$ patches of \leanid{surfaceCode}, yielding
+  the $(r+1)$-patch computational-basis GHZ state with explicit Pauli frame.
+\item Rough-cut Hadamard-basis GHZ chains:
+  \leanid{LatticeSurgery.roughChainState_eq},
+  \leanid{LatticeSurgery.roughChainMergeSplit},
+  \leanid{LatticeSurgery.surfaceRoughChainState_eq}, and
+  \leanid{LatticeSurgery.surfaceRoughChainMergeSplit} iteratively apply
+  physical $X$-strip merge-splits to $r+1$ patches of \leanid{surfaceCode},
+  yielding the $(r+1)$-patch Hadamard-basis GHZ state with explicit Pauli
+  frame.
+\end{itemize}
+This resolves the remaining scope restriction above.
 
 \section{Merges of several patches at the level of checks}
 In \texttt{FTQCLean/FT/LatticeSurgeryMulti.lean}, for any number $r$ of merge

@@ -10,7 +10,7 @@
 \input{command}
 \begin{document}
 \maketitle
-\gapnote{scope-restriction}{open}
+\gapnote{scope-restriction}{resolved}
 
 \section{The printed statements}
 The source is~\cite{FGL}, Section~\texttt{sec:parallel}
@@ -91,14 +91,20 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   local-stochastic residual witnesses (Lemma~\texttt{np small witness} and
   Theorem~\texttt{np correction}) are proved for arbitrary nonempty subsets
   $T$ after $O(\log |\sigma_0|)$ parallel sweeps at the exact $\delta < 1/16$
-  and $0 < \beta < 1 - 16\delta$, in both joint and conditional-on-no-percolation
-  form (\leanid{HGPSSF.FGL.witnessed_parallel_of_noFracCluster},
+  and $0 < \beta < 1 - 16\delta$, in both combined-rate form
+  (\leanid{HGPSSF.FGL.witnessed_parallel_of_noFracCluster},
   \leanid{HGPSSF.FGL.theorem30_parallel_residual_of_expansion},
   \leanid{HGPSSF.FGL.theorem30_parallel_residual_of_expansion_cond},
-  \leanid{HGPSSF.FGL.exists_parallel_residual_of_expansion_cond}).
+  \leanid{HGPSSF.FGL.exists_parallel_residual_of_expansion_cond}) and
+  syndrome-rate-controlled form (\leanid{SingleShotPerc.Parallel.GoodParSynd},
+  \leanid{SingleShotPerc.Parallel.prob_goodParSynd_le},
+  \leanid{HGPSSF.FGL.witnessed_parallel_synd_of_noFracCluster},
+  \leanid{HGPSSF.FGL.theorem30_parallel_residual_synd_of_expansion},
+  \leanid{HGPSSF.FGL.theorem30_parallel_residual_synd_of_expansion_cond},
+  \leanid{HGPSSF.FGL.exists_parallel_residual_synd_of_expansion_cond}).
 \end{enumerate}
 
-\section{Scope restriction}
+\section{Resolution}
 \begin{enumerate}
   \item \emph{One flip per generator (repaired).} The proof applies the
   proposition to $E_i$ and takes (line 1079) ``$G \subseteq \mathcal F_k$ such
@@ -117,24 +123,25 @@ $\beta = 1/2$ and the size condition $|F| \le K |\sigma_X(F)|$:
   give unconditionally by keeping in each generator the decomposition flip of
   largest syndrome, preserving at least $1/w$ of the mass ($w = c_A + c_B$
   bounding generator weight), so $m = c_1/(\chi w)$ in place of $c_1/\chi$.
-  \item \emph{Combined fault rate vs.\ syndrome-error rate $p_D$ alone.}
-  \texttt{SingleShotParallelFGLResidual.lean} proves local-stochastic residual
-  witness bounds for arbitrary subsets $T$ of a non-terminal
-  $O(\log |\sigma_0|)$-sweep parallel run at exact $\delta < 1/16$ and
-  $0 < \beta < 1 - 16\delta$. Because the local witness
-  $W_C = C \cup \mathrm{qfs}(R_C)$ uses all faults in $C \cap \Phi$ (both
-  qubit and syndrome faults), the resulting residual local-stochastic rate
-  depends on the combined fault rate $p$ on $Q \oplus \kappa$, rather than on
-  the syndrome-error rate $p_D$ alone as in Theorem~\texttt{np correction}.
+  \item \emph{Syndrome-error rate $p_D$ alone (resolved).}
+  Inside each non-percolating component $C$, the reduced residual also obeys
+  $|R_C| \le c_{\mathrm{par}} |(C \cap \Phi)_{\mathrm{synd}}|$ in terms of
+  syndrome faults alone. Tracking both $|P| \le M_1 |P \cap \Phi|$ and
+  $|T| \le M_2 |(P \cap \Phi)_{\mathrm{synd}}|$
+  (\leanid{SingleShotPerc.Parallel.GoodParSynd}) splits the local-stochastic
+  rate into sub-threshold qubit rate $p(\mathrm{inl}\,q) \le q_0^{M_1}$ and
+  syndrome rate $p(\mathrm{inr}\,k) \le q_0^{M_1} q_D^{M_2}$: the $q_0^{|P|}$
+  factor pays for cluster entropy in \texttt{parClusterGraph} while
+  $q_D^{|T|}$ is controlled solely by the syndrome-error rate $p_D$
+  (\leanid{SingleShotPerc.Parallel.prob_goodParSynd_le},
+  \leanid{HGPSSF.FGL.theorem30_parallel_residual_synd_of_expansion_cond},
+  \leanid{HGPSSF.FGL.exists_parallel_residual_synd_of_expansion_cond}), so the
+  residual local-stochastic parameter vanishes as $p_D \to 0$ even at a fixed
+  sub-threshold qubit error rate.
 \end{enumerate}
 A minor point: eq.~(\texttt{eq1}) (lines 1073--1077) concludes
 $(c-1)|D| > c_2 |D \cap \sigma_X(E_i)|$, which fails when $D = \varnothing$; the
 formal proof needs no strict inequality there.
-
-\section{Elimination}
-Refine the witness count of \texttt{SingleShotParallelFGLResidual.lean} so that
-only syndrome errors $D$ (not initial qubit errors $E$) enter the subset
-witness rate, giving a residual rate controlled solely by $p_D$.
 
 \begin{thebibliography}{1}
 \bibitem{FGL}

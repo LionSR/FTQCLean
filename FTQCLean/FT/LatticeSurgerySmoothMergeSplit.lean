@@ -35,6 +35,11 @@ the left patch, on the qubit `(r, 0)` of the right patch, and on the seam ancill
 * `LatticeSurgery.smoothMergeSplit_mem_grownCode`: for patch code states the factor
   `Π^{Z̄_R Z̄_L}_{∑ t} (ψ₁ ⊗ ψ₂)` lies in the code of the two patches with `Z̄_R Z̄_L` added with
   outcome `∑_r t_r`.
+* `LatticeSurgery.seamProjX_mulVec_smoothMerge_codeSpace`: **the smooth split on the physical
+  qubits, with its frame.** For every state `ψ` in the code space of `surfaceMergeCode m` and
+  every `X`-basis seam outcome `s`, `seamProjX m s *ᵥ ψ = joint (Z(f(s)) Φ) (H|s⟩)` with `Φ` in
+  the smooth grown code of the two patches (`Z̄_R Z̄_L = +1`). This is the Hadamard dual of
+  `seamProj_mulVec_roughMerge_codeSpace`.
 -/
 
 open Finset Matrix
@@ -141,5 +146,258 @@ theorem smoothMergeSplit_mem_grownCode (t : Fin (m + 1) → F2)
         (zzOp_isHermitian _ _) (zzOp_mem_normalizer _ _) (zzOp_toSymp_notMem_hat _ _)
         (∑ r, t r)).codeSpace :=
   measProj_maps_to_mergeStab _ _ _ _ _ _ _ (tensorSum_mem_codeSpace_sumBlock h₁ h₂)
+
+/-! ### The smooth split on any merged code state, with its explicit `Z` frame -/
+
+/-- `splitGlue` for the smooth merge register is `joint · (ancKet s)`. -/
+theorem splitGlue_smooth_eq_joint (Ψ : (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ)
+    (s : Fin m → F2) :
+    splitGlue (Sum.inl ∘ Sum.inl) (Sum.inl ∘ Sum.inr) Sum.inr Ψ s = joint Ψ (ancKet s) := by
+  funext y
+  simp only [splitGlue, joint, ancKet, mul_ite, mul_one, mul_zero]
+  split_ifs
+  · congr 1
+    funext q
+    rcases q with q | q <;> rfl
+  · rfl
+
+/-- The `X` syndromes of a column prefix-sum frame string: `s i` on column `c₀`, `0` elsewhere. -/
+theorem hgpHX_mulVec_colVec_seamPrefix (c₀ : Fin (m + 1)) (s : Fin m → F2) (i : Fin m)
+    (c : Fin (m + 1)) :
+    (hgpHX (openRepCheck m) (openRepCheck m) *ᵥ colVec m c₀ (seamPrefix m s)) (i, c) =
+      if c = c₀ then s i else 0 := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type, colVec,
+    Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero,
+    hgpHX_apply_inl]
+  have hrow : ∀ r : Fin (m + 1),
+      ∑ c' : Fin (m + 1), (if c = c' then openRepCheck m i r else 0) *
+        (if c' = c₀ then seamPrefix m s r else 0) =
+      if c = c₀ then seamPrefix m s r * openRepCheck m i r else 0 := by
+    intro r
+    rw [Finset.sum_eq_single c]
+    · by_cases h : c = c₀
+      · subst h
+        rw [ite_eq_left rfl, ite_eq_left rfl, ite_eq_left rfl, mul_comm]
+      · rw [ite_eq_left rfl, ite_eq_right h, mul_zero, ite_eq_right h]
+    · intro c' _ hc'
+      rw [ite_eq_right (Ne.symm hc'), zero_mul]
+    · intro h; exact absurd (Finset.mem_univ c) h
+  simp_rw [hrow]
+  by_cases h : c = c₀
+  · simp only [h, ite_true]
+    rw [sum_mul_openRepCheck_row, seamPrefix_castSucc_add_succ]
+  · rw [ite_eq_right h]
+    exact Finset.sum_eq_zero fun r _ => ite_eq_right h
+
+/-- The `X` checks of the smooth merge read on the left patch: the patch `X` check plus the
+seam ancilla on the right column. -/
+theorem surfaceMergeHX_mulVec_inl (w : SurfaceMergeQubit m → F2) (i : Fin m) (c : Fin (m + 1)) :
+    (surfaceMergeHX m *ᵥ w) (Sum.inl (i, c)) =
+      (hgpHX (openRepCheck m) (openRepCheck m) *ᵥ (w ∘ (Sum.inl ∘ Sum.inl))) (i, c) +
+        if c = Fin.last m then w (Sum.inr i) else 0 := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, surfaceMergeHX, Matrix.of_apply,
+    zero_mul, Finset.sum_const_zero, add_zero, Function.comp_apply]
+  congr 1
+  by_cases hc : c = Fin.last m
+  · subst hc
+    simp only [and_true, ite_true]
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hj; simp [Ne.symm hj]
+    · simp
+  · simp [hc]
+
+/-- The `X` checks of the smooth merge read on the right patch: the patch `X` check plus the
+seam ancilla on the left column. -/
+theorem surfaceMergeHX_mulVec_inr (w : SurfaceMergeQubit m → F2) (i : Fin m) (c : Fin (m + 1)) :
+    (surfaceMergeHX m *ᵥ w) (Sum.inr (i, c)) =
+      (hgpHX (openRepCheck m) (openRepCheck m) *ᵥ (w ∘ (Sum.inl ∘ Sum.inr))) (i, c) +
+        if c = 0 then w (Sum.inr i) else 0 := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, surfaceMergeHX, Matrix.of_apply,
+    zero_mul, Finset.sum_const_zero, zero_add, Function.comp_apply]
+  congr 1
+  by_cases hc : c = 0
+  · subst hc
+    simp only [and_true, ite_true]
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hj; simp [Ne.symm hj]
+    · simp
+  · simp [hc]
+
+/-- **The `Z` frame clears the left patch** (Horsman et al., arXiv:1111.4022, §3): if `w`
+commutes with the `X` checks of `surfaceMergeCode m`, then `w₁ + f_L(w|_anc)` commutes with the
+`X` checks of `surfaceCode m`. -/
+theorem smooth_left_add_frame_mem {w : SurfaceMergeQubit m → F2}
+    (hw : w ∈ (surfaceMergeCode m).C_X.dual) :
+    w ∘ (Sum.inl ∘ Sum.inl) + colVec m (Fin.last m) (seamPrefix m (w ∘ Sum.inr)) ∈
+      (surfaceCode m).C_X.dual := by
+  rw [surfaceMergeCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck] at hw
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+  funext ⟨i, c⟩
+  rw [Matrix.mulVec_add, Pi.add_apply, Pi.zero_apply, hgpHX_mulVec_colVec_seamPrefix]
+  have h0 := congrFun hw (Sum.inl (i, c))
+  rw [surfaceMergeHX_mulVec_inl, Pi.zero_apply] at h0
+  have h1 : (hgpHX (openRepCheck m) (openRepCheck m) *ᵥ (w ∘ (Sum.inl ∘ Sum.inl))) (i, c) =
+      if c = Fin.last m then w (Sum.inr i) else 0 := CharTwo.add_eq_zero.mp h0
+  rw [h1]
+  exact CharTwo.add_self_eq_zero _
+
+/-- **The `Z` frame clears the right patch** (Horsman et al., arXiv:1111.4022, §3): if `w`
+commutes with the `X` checks of `surfaceMergeCode m`, then `w₂ + f_R(w|_anc)` commutes with the
+`X` checks of `surfaceCode m`. -/
+theorem smooth_right_add_frame_mem {w : SurfaceMergeQubit m → F2}
+    (hw : w ∈ (surfaceMergeCode m).C_X.dual) :
+    w ∘ (Sum.inl ∘ Sum.inr) + colVec m 0 (seamPrefix m (w ∘ Sum.inr)) ∈
+      (surfaceCode m).C_X.dual := by
+  rw [surfaceMergeCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck] at hw
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
+    LinearCode.mem_ofCheck]
+  funext ⟨i, c⟩
+  rw [Matrix.mulVec_add, Pi.add_apply, Pi.zero_apply, hgpHX_mulVec_colVec_seamPrefix]
+  have h0 := congrFun hw (Sum.inr (i, c))
+  rw [surfaceMergeHX_mulVec_inr, Pi.zero_apply] at h0
+  have h1 : (hgpHX (openRepCheck m) (openRepCheck m) *ᵥ (w ∘ (Sum.inl ∘ Sum.inr))) (i, c) =
+      if c = 0 then w (Sum.inr i) else 0 := CharTwo.add_eq_zero.mp h0
+  rw [h1]
+  exact CharTwo.add_self_eq_zero _
+
+/-- The smooth grown code of the two planar patches with `Z̄_R Z̄_L = +1` adjoined. -/
+noncomputable def smoothGrownCode : StabCode (SurfaceQubit m ⊕ SurfaceQubit m) :=
+  mergeStab (surfaceLogicalBlock m).code (surfaceLogicalBlockLeft m).code
+    (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m))
+    (zzOp_isHermitian _ _) (zzOp_mem_normalizer _ _) (zzOp_toSymp_notMem_hat _ _) 0
+
+/-- `joint` is additive in the first argument. -/
+private theorem joint_add_left {ι α : Type*} (Ψ Ψ' : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
+    joint (Ψ + Ψ') φ = joint Ψ φ + joint Ψ' φ := by
+  funext y; simp [joint, add_mul]
+
+/-- `joint` is homogeneous in the first argument. -/
+private theorem joint_smul_left {ι α : Type*} (c : ℂ) (Ψ : (ι → F2) → ℂ) (φ : (α → F2) → ℂ) :
+    joint (c • Ψ) φ = c • joint Ψ φ := by
+  funext y; simp [joint, mul_assoc]
+
+/-- `joint` of zero on the left is zero. -/
+private theorem joint_zero_left {ι α : Type*} (φ : (α → F2) → ℂ) :
+    joint (0 : (ι → F2) → ℂ) φ = 0 := by
+  funext y; simp [joint]
+
+/-- The frame-corrected patch state of the smooth split for a representative `w`. -/
+noncomputable def smoothSplitPatchState (w : SurfaceMergeQubit m → F2) :
+    (SurfaceQubit m ⊕ SurfaceQubit m → F2) → ℂ :=
+  (2 : ℂ) • (Pauli.measProj (zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m)) 0 *ᵥ
+    tensorSum
+      (Clifford.transversalH (SurfaceQubit m) *ᵥ (surfaceCode m).dual.cosetState
+        (w ∘ (Sum.inl ∘ Sum.inl) + colVec m (Fin.last m) (seamPrefix m (w ∘ Sum.inr))))
+      (Clifford.transversalH (SurfaceQubit m) *ᵥ (surfaceCode m).dual.cosetState
+        (w ∘ (Sum.inl ∘ Sum.inr) + colVec m 0 (seamPrefix m (w ∘ Sum.inr)))))
+
+/-- The frame-corrected patch state of the smooth split lies in `smoothGrownCode m`. -/
+theorem smoothSplitPatchState_mem {w : SurfaceMergeQubit m → F2}
+    (hw : w ∈ (surfaceMergeCode m).C_X.dual) :
+    smoothSplitPatchState m w ∈ (smoothGrownCode m).codeSpace :=
+  Submodule.smul_mem _ _ (measProj_maps_to_mergeStab _ _ _ _ _ _ 0
+    (tensorSum_mem_codeSpace_sumBlock
+      (transversalH_mulVec_cosetState_mem_codeSpace _ (smooth_left_add_frame_mem m hw))
+      (transversalH_mulVec_cosetState_mem_codeSpace _ (smooth_right_add_frame_mem m hw))))
+
+/-- **The smooth split of a Hadamard-basis merged codeword, with its `Z` frame.** -/
+theorem seamProjX_mulVec_smoothMerge_frame (u w : SurfaceMergeQubit m → F2)
+    (hw : w - u ∈ (surfaceMergeCode m).C_Z) :
+    seamProjX m (w ∘ Sum.inr) *ᵥ
+        (Clifford.transversalH (SurfaceMergeQubit m) *ᵥ (surfaceMergeCode m).dual.cosetState u) =
+      joint (Pauli.toMatrix (smoothSeamFrame m (w ∘ Sum.inr)) *ᵥ smoothSplitPatchState m w)
+        (Clifford.transversalH (Fin m) *ᵥ ancKet (w ∘ Sum.inr)) := by
+  let fL := colVec m (Fin.last m) (seamPrefix m (w ∘ Sum.inr))
+  let fR := colVec m 0 (seamPrefix m (w ∘ Sum.inr))
+  let wL := w ∘ (Sum.inl ∘ Sum.inl) + fL
+  let wR := w ∘ (Sum.inl ∘ Sum.inr) + fR
+  rw [seamProjX_mulVec_smoothMerge m u w hw, splitGlue_smooth_eq_joint,
+    transversalH_mulVec_joint, smoothSplitPatchState]
+  refine congrArg (fun X => joint X (Clifford.transversalH (Fin m) *ᵥ ancKet (w ∘ Sum.inr))) ?_
+  have hfactor :
+      (∑ κ : F2, tensorSum
+        ((surfaceCode m).dual.cosetState (w ∘ (Sum.inl ∘ Sum.inl) + κ • surfaceZLogRight m))
+        ((surfaceCode m).dual.cosetState (w ∘ (Sum.inl ∘ Sum.inr) + κ • surfaceZLogLeft m))) =
+      Pauli.toMatrix (Pauli.ofX (Sum.elim fL fR)) *ᵥ
+        (∑ κ : F2, tensorSum
+          ((surfaceCode m).dual.cosetState (wL + κ • surfaceZLogRight m))
+          ((surfaceCode m).dual.cosetState (wR + κ • surfaceZLogLeft m))) := by
+    rw [Matrix.mulVec_sum]
+    refine Finset.sum_congr rfl fun κ _ => ?_
+    have hbp : Pauli.ofX (Sum.elim fL fR) = blockPauli (Pauli.ofX fL) (Pauli.ofX fR) := by
+      ext1
+      · funext q; cases q <;> rfl
+      · funext q; cases q <;> rfl
+      · rfl
+    rw [hbp, toMatrix_blockPauli_mulVec_tensorSum,
+      CSSCode.toMatrix_ofX_mulVec_cosetState, CSSCode.toMatrix_ofX_mulVec_cosetState]
+    have e : ∀ {ι : Type} (a f v : ι → F2), a + f + v + f = a + v := fun a f v => by
+      rw [add_right_comm, add_assoc a f f, F2.vec_add_self, add_zero]
+    simp only [wL, wR, e]
+  rw [hfactor, Matrix.mulVec_mulVec, transversalH_mul_ofX, ← Matrix.mulVec_mulVec]
+  refine congrArg (Pauli.toMatrix (smoothSeamFrame m (w ∘ Sum.inr)) *ᵥ ·) ?_
+  rw [sum_tensorSum_cosetState_eq_measProj, Matrix.mulVec_smul]
+  refine congrArg ((2 : ℂ) • ·) ?_
+  have hxx : blockPauli (Pauli.ofX (surfaceZLogRight m)) (Pauli.ofX (surfaceZLogLeft m)) =
+      Pauli.ofX (Sum.elim (surfaceZLogRight m) (surfaceZLogLeft m)) := by
+    ext1
+    · funext q; cases q <;> rfl
+    · funext q; cases q <;> rfl
+    · rfl
+  have hzz : zzOp (surfaceLogicalBlock m) (surfaceLogicalBlockLeft m) =
+      Pauli.ofZ (Sum.elim (surfaceZLogRight m) (surfaceZLogLeft m)) :=
+    blockPauli_ofZ_ofZ _ _
+  rw [hxx, hzz, Matrix.mulVec_mulVec, ← measProj_ofZ_mul_transversalH, ← Matrix.mulVec_mulVec]
+  refine congrArg (Pauli.measProj (Pauli.ofZ (Sum.elim (surfaceZLogRight m)
+    (surfaceZLogLeft m))) 0 *ᵥ ·) ?_
+  exact transversalH_mulVec_joint _ _
+
+/-- **The smooth split on the physical qubits, with its `Z` frame** (Horsman et al.,
+arXiv:1111.4022, §3; the Hadamard dual of `seamProj_mulVec_roughMerge_codeSpace`). For every
+state `ψ` of the code space of `surfaceMergeCode m` and every `X`-basis seam outcome `s`, reading
+the seam ancillas in the `X` basis with outcome `s` leaves `H|s⟩` on the seam and
+`Z(f(s)) Φ` on the two patches, with `f(s) = smoothSeamFrame m s` and `Φ` a code state of
+`smoothGrownCode m` (the two planar patches with `Z̄_R Z̄_L = +1`). -/
+theorem seamProjX_mulVec_smoothMerge_codeSpace (s : Fin m → F2)
+    {ψ : (SurfaceMergeQubit m → F2) → ℂ} (hψ : ψ ∈ (surfaceMergeCode m).toStabCode.codeSpace) :
+    ∃ Φ ∈ (smoothGrownCode m).codeSpace,
+      seamProjX m s *ᵥ ψ =
+        joint (Pauli.toMatrix (smoothSeamFrame m s) *ᵥ Φ)
+          (Clifford.transversalH (Fin m) *ᵥ ancKet s) := by
+  rw [← span_transversalH_cosetState_eq_codeSpace] at hψ
+  induction hψ using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨u, hu, rfl⟩ := hx
+    by_cases h : ∃ w, w - u ∈ (surfaceMergeCode m).C_Z ∧ w ∘ Sum.inr = s
+    · obtain ⟨w, hw, rfl⟩ := h
+      have hw_dual : w ∈ (surfaceMergeCode m).C_X.dual := by
+        have h1 := (surfaceMergeCode m).C_X.dual.add_mem hu ((surfaceMergeCode m).dual.orth hw)
+        rwa [add_sub_cancel] at h1
+      exact ⟨smoothSplitPatchState m w, smoothSplitPatchState_mem m hw_dual,
+        seamProjX_mulVec_smoothMerge_frame m u w hw⟩
+    · push Not at h
+      refine ⟨0, Submodule.zero_mem _, ?_⟩
+      have hU := Clifford.transversalH_mem_unitaryGroup (ι := SurfaceMergeQubit m)
+      rw [seamProjX, Matrix.mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc,
+        ← Matrix.star_eq_conjTranspose, (Matrix.mem_unitaryGroup_iff').1 hU, Matrix.mul_one,
+        ← Matrix.mulVec_mulVec,
+        CSSCode.seamProj_mulVec_cosetState_eq_zero (C := (surfaceMergeCode m).dual) _ _ _ h,
+        Matrix.mulVec_zero, Matrix.mulVec_zero, joint_zero_left]
+  | zero => exact ⟨0, Submodule.zero_mem _, by
+      rw [Matrix.mulVec_zero, Matrix.mulVec_zero, joint_zero_left]⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨Φx, hΦx, ex⟩ := hx
+    obtain ⟨Φy, hΦy, ey⟩ := hy
+    exact ⟨Φx + Φy, Submodule.add_mem _ hΦx hΦy, by
+      rw [Matrix.mulVec_add, ex, ey, Matrix.mulVec_add, joint_add_left]⟩
+  | smul c x _ hx =>
+    obtain ⟨Φ, hΦ, e⟩ := hx
+    exact ⟨c • Φ, Submodule.smul_mem _ c hΦ, by
+      rw [Matrix.mulVec_smul, e, Matrix.mulVec_smul, joint_smul_left]⟩
 
 end LatticeSurgery

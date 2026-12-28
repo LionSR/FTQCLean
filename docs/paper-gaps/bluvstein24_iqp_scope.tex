@@ -197,7 +197,15 @@ $0,1$ elsewhere have $\mathrm{pqw}(S)\le mn$, so for $2m\le n-1$
 is $R$ (explicitly $R=\lceil4e^{8\kappa}\rceil+9$) with
 $2^n\,\mathbb E\sum_x p(x)^2\ge2^{\lfloor n/R\rfloor}$ for all $n\ge2$ and
 $\ell\le\kappa n$ (\leanid{IQP.Sparse.exists_two_pow_div_le_of_linear}).
-($\Omega(2^n)$ does hold for bounded $\ell$; that case is not formalized.)
+At bounded depth $\ell$, $\Omega(2^n)$ divergence holds unconditionally:
+averaging $\mathrm{pqw}(S)$ over all $4^n$ strings gives
+$8\sum_S \mathrm{pqw}(S) = 3\cdot 4^n\binom n2$
+(\leanid{IQP.Sparse.sum_pqw_eq}), so Jensen's inequality for $u\mapsto u^\ell$
+yields $(5/8)^\ell \le \mathbb E\sum_x p(x)^2$
+(\leanid{IQP.Sparse.five_eighths_pow_le_avgCollisionSparse}) and hence
+$(5/8)^\ell\cdot 2^n \le 2^n\,\mathbb E\sum_x p(x)^2$ for every $n\ge2$ and
+every $\ell\ge0$
+(\leanid{IQP.Sparse.five_eighths_pow_mul_two_pow_le}).
 
 \emph{Corollary \texttt{cor:degree-d anticoncentration}.} For a fixed phase
 polynomial $g$ over $\mathbb F_2$ (any product of $Z$, $CZ$, $CCZ$, \dots{}
@@ -222,8 +230,8 @@ $\theta$ (\leanid{IQP.Sparse.eventually_two_pow_mul_avgCollisionSparsePhase_le},
 \texttt{FTQCLean/FT/IQPSparseDiagonalPhase.lean}). For $\theta = 1$ the
 amplitudes are those of the ensemble without additional gates.
 
-Not formalized: the sharp constant of the depth threshold, $\Omega(2^n)$ at
-bounded depth, and the general statistical-mechanics model of~\cite{H24}.
+Not formalized: the sharp constant of the depth threshold and the general
+statistical-mechanics model of~\cite{H24}.
 
 \section{Formalized}
 \begin{itemize}

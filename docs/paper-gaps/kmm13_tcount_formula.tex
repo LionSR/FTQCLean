@@ -61,5 +61,30 @@ cover this.
 \section{The library}
 \leanid{CliffordTExact.length_sandwich} and
 \leanid{CliffordTExact.tCount_sandwich} prove the gate counts up to a
-constant factor. Neither part of the theorem is formalized.
+constant factor.
+In \texttt{FTQCLean/FT/ExactSynthesis/KMMCounterexample.lean}, over KMM's exact
+gate library $\mathcal G=\{H,T,T^\dagger,P,P^\dagger,X,Y,Z\}$
+(\leanid{CliffordTExact.KMM.KMMGate}) up to arbitrary unit-modulus global phase
+(\leanid{CliffordTExact.KMM.PhaseEq}):
+\begin{itemize}
+\item \textbf{Universal $H$-count lower bound (lower bound of Part~1, with no
+  computer search):} \leanid{CliffordTExact.KMM.normSde_kmmWordMat_le},
+  \leanid{CliffordTExact.KMM.normSde_sub_one_le_hCount}, and
+  \leanid{CliffordTExact.KMM.normSde_sub_one_le_minHCount} prove
+  $\operatorname{sde}(|U_{ij}|^2)-1\le h(U)$ for every unitary $U$ with
+  $\operatorname{sde}(|U_{ij}|^2)\ge2$.
+\item \textbf{Formal refutation of Part~2:} for $U=HTHTH$
+  (\leanid{CliffordTExact.KMM.uMat}),
+  \leanid{CliffordTExact.KMM.normSde_uMat_zero_zero} proves
+  $\operatorname{sde}(|U_{0,0}|^2)=4$,
+  \leanid{CliffordTExact.KMM.minHCount_uMat} proves $h(U)=3$,
+  \leanid{CliffordTExact.KMM.minTCount_uMat_le} proves $t(U)\le2$,
+  \leanid{CliffordTExact.KMM.minHCount_sandwich_eq_five_iff} proves
+  $h(HT^lUT^jH)=h(U)+2\iff l\equiv j\equiv1\pmod2$, and
+  \leanid{CliffordTExact.KMM.uMat_refutes_part2_forall} /
+  \leanid{CliffordTExact.KMM.kmm_appendixB_part2_false} formally refute the
+  printed formula of Part~2 for every admissible pair $(l,j)$.
+\end{itemize}
+Remaining open: the upper bound $h(U)\le\operatorname{sde}(|z|^2)-1$ of Part~1
+and the corrected $T$-count formula $t(U)=h(U)+1-(l\bmod 2)-(j\bmod 2)$.
 \end{document}

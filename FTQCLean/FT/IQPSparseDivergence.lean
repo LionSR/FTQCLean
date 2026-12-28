@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.IQPSparseDepth
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Convex.Mul
 
 /-!
 # Lower bounds for sparse random IQP circuits: divergence and the printed rate
@@ -27,6 +28,11 @@ this file proves two lower bounds.
   (`IQP.Sparse.mul_pow_div_four_pow_lt_excess`), in particular larger than the printed
   `p(n) 2^{-2ℓ/n}` with `p(n) = n^{11/2}/(2π)^{3/2}` for every `n ≥ 22`
   (`IQP.Sparse.printed_rate_lt_excess`).
+* **Bounded-depth `Ω(2^n)` divergence.** The average `PQ`-weight over all `4^n` strings is
+  exactly `(3 / 8) binom(n, 2)` (`IQP.Sparse.sum_pqw_eq`), so Jensen's inequality on `x ↦ x^ℓ`
+  gives `E ∑_x p(x)² ≥ (5 / 8)^ℓ` and hence `2^n E ∑_x p(x)² ≥ (5 / 8)^ℓ 2^n` for all `n ≥ 2`
+  and all `ℓ` (`IQP.Sparse.five_eighths_pow_le_avgCollisionSparse`,
+  `IQP.Sparse.five_eighths_pow_mul_two_pow_le`): `Ω(2^n)` holds at every bounded depth `ℓ ≤ L`.
 * **Depth of order `n log n` is necessary.** The `n 2^{n-1}` strings with one letter `2` and
   letters `0, 1` elsewhere give
   `2^n E ∑_x p(x)² ≥ 3 - (n + 2)/2^n + (n/2) e^{-2ℓ/n}`
@@ -642,6 +648,136 @@ theorem le_depth_of_two_pow_mul_avgCollisionSparse_le (hn : 5 ≤ n) {ε : ℝ} 
   have : 2 * (ℓ : ℝ) / n = 2 / n * ℓ := by ring
   have hmul : n / 2 * (2 * ℓ / n) = (ℓ : ℝ) := by field_simp
   nlinarith
+
+/-! ### Bounded-depth `Ω(2^n)` lower bound via Jensen's inequality -/
+
+/-- **Exact sum of `PQ`-weights over all `4^n` strings**: for `n ≥ 2`, the average `PQ`-weight
+is `(3 / 8) binom(n, 2)`, written in `ℕ` as `8 * ∑_S pqw(S) = 3 * 4^n * binom(n, 2)`. -/
+theorem sum_pqw_eq (hn : 2 ≤ n) :
+    8 * ∑ S : Fin n → Fin 4, pqw S = 3 * 4 ^ n * n.choose 2 := by
+  have hswap : ∑ S : Fin n → Fin 4, pqw S =
+      ∑ p : Pair n, #{S : Fin n → Fin 4 | S p.val.1 ≠ 0 ∧ S p.val.2 ≠ 0 ∧
+        S p.val.1 ≠ S p.val.2} := by
+    simp only [pqw, Finset.card_filter]
+    rw [Finset.sum_comm]
+  have hgoodPairs : #{ab : Fin 4 × Fin 4 | ab.1 ≠ 0 ∧ ab.2 ≠ 0 ∧ ab.1 ≠ ab.2} = 6 := by decide
+  have hpair : ∀ p : Pair n,
+      #{S : Fin n → Fin 4 | S p.val.1 ≠ 0 ∧ S p.val.2 ≠ 0 ∧ S p.val.1 ≠ S p.val.2} =
+        6 * 4 ^ (n - 2) := by
+    intro p
+    set i := p.val.1
+    set j := p.val.2
+    have hij : i ≠ j := p.property.ne
+    let goodP : Finset (Fin 4 × Fin 4) :=
+      univ.filter fun ab => ab.1 ≠ 0 ∧ ab.2 ≠ 0 ∧ ab.1 ≠ ab.2
+    have hfib : #{S : Fin n → Fin 4 | S i ≠ 0 ∧ S j ≠ 0 ∧ S i ≠ S j} =
+        ∑ ab ∈ goodP, #{S : Fin n → Fin 4 | S i = ab.1 ∧ S j = ab.2} := by
+      have hsub : (univ.filter fun S : Fin n → Fin 4 => S i ≠ 0 ∧ S j ≠ 0 ∧ S i ≠ S j) =
+          goodP.biUnion fun ab => univ.filter fun S : Fin n → Fin 4 => S i = ab.1 ∧ S j = ab.2 := by
+        ext S
+        simp only [mem_filter, mem_univ, true_and, mem_biUnion, goodP]
+        constructor
+        · intro h; exact ⟨(S i, S j), h, rfl, rfl⟩
+        · rintro ⟨⟨a, b⟩, hab, rfl, rfl⟩; exact hab
+      rw [hsub, card_biUnion]
+      intro ab _ ab' _ hne
+      refine disjoint_left.2 fun S h1 h2 => hne ?_
+      simp only [mem_filter, mem_univ, true_and] at h1 h2
+      exact Prod.ext (h1.1.symm.trans h2.1) (h1.2.symm.trans h2.2)
+    have hcard_ab : ∀ ab : Fin 4 × Fin 4,
+        #{S : Fin n → Fin 4 | S i = ab.1 ∧ S j = ab.2} = 4 ^ (n - 2) := by
+      intro ab
+      have hset : (univ.filter fun S : Fin n → Fin 4 => S i = ab.1 ∧ S j = ab.2) =
+          Fintype.piFinset fun k : Fin n =>
+            if k = i then ({ab.1} : Finset (Fin 4))
+            else if k = j then {ab.2} else univ := by
+        ext S
+        simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
+        constructor
+        · rintro ⟨h1, h2⟩ k
+          by_cases hki : k = i
+          · subst hki; simp [h1]
+          · by_cases hkj : k = j
+            · subst hkj; simp [hki, h2]
+            · simp [hki, hkj]
+        · intro h
+          refine ⟨?_, ?_⟩
+          · simpa using h i
+          · simpa [hij.symm] using h j
+      rw [hset, Fintype.card_piFinset]
+      have hterm : ∀ k : Fin n,
+          #(if k = i then ({ab.1} : Finset (Fin 4)) else if k = j then {ab.2} else univ) =
+            if k = i ∨ k = j then 1 else 4 := by
+        intro k
+        by_cases hki : k = i
+        · simp [hki]
+        · by_cases hkj : k = j
+          · subst hkj; simp [hij.symm]
+          · simp [hki, hkj]
+      simp_rw [hterm]
+      rw [prod_ite, prod_const_one, prod_const, one_mul, filter_not]
+      have hpair_set : (univ.filter fun k : Fin n => k = i ∨ k = j) = {i, j} := by
+        ext k; simp
+      rw [card_sdiff_of_subset (filter_subset _ _), hpair_set, Finset.card_pair hij, card_univ,
+        Fintype.card_fin]
+    rw [hfib, sum_congr rfl fun ab _ => hcard_ab ab, sum_const, smul_eq_mul, hgoodPairs]
+  rw [hswap, sum_congr rfl fun p _ => hpair p, sum_const, card_univ, card_pair, smul_eq_mul]
+  have h4pow : 4 ^ n = 16 * 4 ^ (n - 2) := by
+    calc 4 ^ n = 4 ^ (2 + (n - 2)) := by congr 1; omega
+      _ = 16 * 4 ^ (n - 2) := by rw [pow_add]; norm_num
+  rw [h4pow]
+  ring
+
+/-- **Bounded-depth lower bound on the sparse collision probability** (arXiv:2404.19005,
+Theorem `lem:ac`): by Jensen's inequality on `x ↦ x^ℓ`,
+`E ∑_x p(x)² ≥ (5 / 8)^ℓ` for all `n ≥ 2` and all depths `ℓ`. -/
+theorem five_eighths_pow_le_avgCollisionSparse (hn : 2 ≤ n) (ℓ : ℕ) :
+    (5 / 8 : ℝ) ^ ℓ ≤ avgCollisionSparse n ℓ := by
+  have hCpos : (0 : ℝ) < n.choose 2 := by exact_mod_cast Nat.choose_pos hn
+  have h2pos : (0 : ℝ) < 2 ^ n := by positivity
+  have h4pos : (0 : ℝ) < 4 ^ n := by positivity
+  have hcard : (#(univ : Finset (Fin n → Fin 4)) : ℝ) = 4 ^ n := by
+    rw [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+    norm_cast
+  have hw0 : ∀ S ∈ (univ : Finset (Fin n → Fin 4)), (0 : ℝ) ≤ ((4 : ℝ) ^ n)⁻¹ :=
+    fun _ _ => inv_nonneg.2 h4pos.le
+  have hw1 : ∑ _S ∈ (univ : Finset (Fin n → Fin 4)), ((4 : ℝ) ^ n)⁻¹ = 1 := by
+    rw [sum_const, nsmul_eq_mul, hcard, mul_inv_cancel₀ h4pos.ne']
+  have hmem : ∀ S ∈ (univ : Finset (Fin n → Fin 4)),
+      1 - (pqw S : ℝ) / n.choose 2 ∈ Set.Ici (0 : ℝ) := by
+    intro S _
+    rw [Set.mem_Ici, sub_nonneg, div_le_one hCpos]
+    rw [← card_pair, pqw, ← Finset.card_univ]
+    exact_mod_cast card_filter_le _ _
+  have hj := (convexOn_pow ℓ).map_sum_le hw0 hw1 hmem
+  have havg : ∑ S ∈ (univ : Finset (Fin n → Fin 4)),
+      ((4 : ℝ) ^ n)⁻¹ • (1 - (pqw S : ℝ) / n.choose 2) = 5 / 8 := by
+    have hsumR : 8 * ∑ S : Fin n → Fin 4, (pqw S : ℝ) = 3 * (4 : ℝ) ^ n * n.choose 2 := by
+      exact_mod_cast sum_pqw_eq hn
+    simp only [smul_eq_mul, ← mul_sum, sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one,
+      hcard, ← sum_div]
+    field_simp [h4pos.ne', hCpos.ne']
+    linarith
+  have hrhs : ∑ S ∈ (univ : Finset (Fin n → Fin 4)),
+      ((4 : ℝ) ^ n)⁻¹ • (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ = avgCollisionSparse n ℓ := by
+    simp only [smul_eq_mul, ← mul_sum]
+    have heq := avgCollisionSparse_eq (n := n) ℓ hn
+    have h4 : (4 : ℝ) ^ n = 2 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
+    have hdiv : avgCollisionSparse n ℓ =
+        ((2 : ℝ) ^ n)⁻¹ * (((2 : ℝ) ^ n)⁻¹ * ∑ S : Fin n → Fin 4,
+          (1 - (pqw S : ℝ) / n.choose 2) ^ ℓ) := by
+      rw [← heq, inv_mul_cancel_left₀ h2pos.ne']
+    rw [hdiv, ← mul_assoc, ← mul_inv, ← h4]
+  rw [havg, hrhs] at hj
+  exact hj
+
+/-- **Bounded-depth `Ω(2^n)` divergence** (arXiv:2404.19005, Theorem `lem:ac`, `eq:diverging`):
+for every `n ≥ 2` and every depth `ℓ`, `2^n E ∑_x p(x)² ≥ (5 / 8)^ℓ 2^n`. In particular, for any
+fixed depth bound `ℓ ≤ L`, `2^n E ∑_x p(x)² ≥ (5 / 8)^L 2^n = Ω(2^n)`. -/
+theorem five_eighths_pow_mul_two_pow_le (hn : 2 ≤ n) (ℓ : ℕ) :
+    (5 / 8 : ℝ) ^ ℓ * 2 ^ n ≤ 2 ^ n * avgCollisionSparse n ℓ := by
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left (five_eighths_pow_le_avgCollisionSparse hn ℓ) (by positivity)
 
 end Sparse
 
