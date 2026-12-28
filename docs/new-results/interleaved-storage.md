@@ -8,7 +8,7 @@ rates is small. The smallest blocks differ by a factor of 65,536.
 
 The following results are new calculations for the interleaving
 operation of [Yamasaki and Koashi](https://arxiv.org/abs/2207.08826v3),
-Supplement, Theorem `general_rate`. All statements concern binary CSS
+Supplement, theorem labelled “general_rate” in the source. All statements concern binary CSS
 codes. A component of length $m$ acts on $m$ inputs to one level.
 An outer qubit can itself be encoded in a block. Thus $m$ limits the
 component length, without imposing a limit on the support of a physical
