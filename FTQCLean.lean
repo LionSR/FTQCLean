@@ -1401,6 +1401,11 @@ import FTQCLean.Machine.Transport.CubicMoment
 import FTQCLean.Machine.Transport.CubicPrice
 import FTQCLean.Machine.Transport.CubicRate
 import FTQCLean.Machine.Transport.MarginalReadout
+import FTQCLean.Machine.Transport.DemandSecant
+import FTQCLean.Machine.Transport.SecantPrice
+import FTQCLean.Machine.Transport.TestCeiling
+import FTQCLean.Machine.Transport.MarginalLimit
+import FTQCLean.Machine.Transport.DistanceReadout
 import FTQCLean.Machine.Transport.SharedFlags
 import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol

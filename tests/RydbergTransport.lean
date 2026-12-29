@@ -7,6 +7,7 @@ import FTQCLean.Codes.Zoo.Iceberg
 import FTQCLean.Machine.Transport.Attempt
 import FTQCLean.Machine.Transport.BasisCost
 import FTQCLean.Machine.Transport.CZLimit
+import FTQCLean.Machine.Transport.DistanceReadout
 import FTQCLean.Machine.Transport.FeedbackReadout
 import FTQCLean.Machine.Transport.FilterCost
 import FTQCLean.Machine.Transport.FixedCount
@@ -598,6 +599,39 @@ example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [Decidabl
   rw [show Fintype.card δ / (d : ℝ) * (Fintype.card A' * L) * L =
       Fintype.card δ / (d : ℝ) * Fintype.card A' * L ^ 2 by ring,
     sqrt_mul (by positivity), sqrt_sq hL, ← mul_assoc]
+
+-- The distance-only price remains informative on [[4,2,2]], where
+-- the k - 8w charge vanishes. The residual has square one half.
+example {T₂ : ℝ} (hτ : 0 < T₂) {J : Type}
+    (M : J → Pauli A) (hM : (Zoo.Iceberg.code 2).IsGeneratedBy M)
+    (g : A ↪ A) (a : A → F2) (f : Bool → A ↪ A)
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli A) :
+    let κ := (SiteLaw.movingOnly A hτ).shared
+    let X := initAncilla g a
+    let T := extraction M f s F
+    3 / 4 ≤ observed.score κ f T X →
+      1 / 4 ≤ marginalLimit params 1 2 1 1 4 2 T₂
+        (observed.expected κ X (fun σ => 2 * ((σ.map czCount).sum : ℝ)))
+        (observed.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ))) := by
+  intro κ X T h
+  have hd : (Zoo.Iceberg.code 2).DistGE 2 :=
+    StabCode.le_distance_iff.mp (by rw [Zoo.Iceberg.distance_code (m := 2) le_rfl]; simp)
+  have hk := Zoo.Iceberg.numLogical_code (m := 2) (by decide)
+  have hh := observed.extraction_distance κ hτ
+    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+    (by decide) (by decide) (by decide +kernel) (by decide) le_rfl hd le_rfl
+    (by rw [hk]; decide) hM g a f s F (Resources.active params readStart)
+  simp only [hk, A, Fintype.card_fin, Nat.cast_ofNat,
+    show 2 * 2 - 2 = (2 : ℕ) by decide,
+    show max 1 (2 * 4 / 2) = (4 : ℕ) by decide] at hh
+  have he : residualScore 4 2 ^ 2 = 1 / 2 := by
+    rw [residualScore, sq, ← exp_add, show -(2 : ℝ) / 4 * log 2 + -2 / 4 * log 2 =
+      -log 2 by ring, exp_neg, exp_log (by norm_num), one_div]
+  have hl : residualScore 4 2 ≤ 5 / 7 := by nlinarith only [he]
+  refine le_trans ?_ hh
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith only [hl] : 0 < 1 - residualScore 4 2)]
+  change 1 / 4 * (1 - residualScore 4 2) ≤ 2 * (observed.score κ f T X - residualScore 4 2)
+  linarith only [h, hl]
 
 -- Observe the costs on the sixteen basis inputs, including failed
 -- attempts. Use a fixed number of survivors instead of independent

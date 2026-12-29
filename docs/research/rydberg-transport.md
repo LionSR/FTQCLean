@@ -286,6 +286,32 @@ The last term can be dropped at $K=1$. Balancing over dyadic sides
 gives the coefficient $60$, with the zero-range case by continuity.
 No count of possible layouts enters this proof.
 
+### A bound that does not use check weight
+
+For any stabilizer code with $k>0$ define
+$m=\max(1,\lfloor 2n/d\rfloor)$ and $\epsilon_d=2^{-k/m}$.
+The [distance-only bound](../../FTQCLean/Machine/Transport/DistanceReadout.lean)
+uses no sparse presentation of the code. Both estimates hold at once,
+
+$$
+\frac{k(p-\epsilon_d)}{1-\epsilon_d}\ \le\
+\min\left\{
+\frac{r(R+2D)\mathbb E B}{\ell},\
+60rG\sqrt{(n/d)\,\mathbb E B\,\mathbb E L}
+\right\}.
+$$
+
+The right side is called `marginalLimit` in Lean. Coarsen the light
+tiles into at most $m$ correctable groups. For $j$ required crossings
+the single-history bound is $y\le \min(1,2^{(rj-k)/m})$. The
+[secant](../../FTQCLean/Machine/Transport/ScoreChord.lean) interpolates
+between $0$ and $k$ crossing bits. This charges all $k$ bits at unit
+score. For example, on the $[[4,2,2]]$ code, $\epsilon_d=1/\sqrt2$.
+A score of $3/4$ forces the displayed minimum to be at least $1/4$,
+even though $k-8w$ is negative. For a constant-rate code with growing
+distance the residual is exponentially small in the distance. The
+bounded-weight form can make it exponentially small in the block size.
+
 ## Why an adaptive choice of carriers does not avoid the price
 
 1. **From the test to cuts.** Each column of the initial Bell amplitude
@@ -380,6 +406,7 @@ Run from the repository root with the pinned Lean toolchain.
 tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
 tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
 tools/lake.sh build FTQCLean.Machine.Transport.MarginalReadout FTQCLean.Machine.Transport.SharedFlags
+tools/lake.sh build FTQCLean.Machine.Transport.DistanceReadout
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py
