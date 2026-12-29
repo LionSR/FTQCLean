@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Machine.Transport.RailArray
 
 /-!
-# Physical cost of a paired syndrome round
+# Physical cost of a protected syndrome round
 
 Low column bits are reserved by each row. The savings from omitting
 their routing switches pay for local alignment. The long-distance
@@ -36,8 +36,6 @@ set_option synthInstance.maxSize 2048
 
 local notation "U" => Tips J K V
 local notation "A" => Register J K Q V s
-local notation "B" => Stock Q U s
-local notation "R" => Array Q U s
 local notation "tLast" => Fin.last (s + 2)
 
 /-- Number of primary Hadamard banks, excluding the protection circuit. -/
@@ -47,25 +45,30 @@ def hadamardCount (s nx : ℕ) := 2 * (s + 2 + nx) + 2
 def matchingCount (s nx nz : ℕ) := s + 2 + nx + nz
 
 /-- Excludes the detector pulse, which is handled by its own projector. -/
-def unitaryCount (s nx nz : ℕ) := hadamardCount s nx + 7 * matchingCount s nx nz + 6
+def unitaryCount (s nx nz : ℕ) (m : ℕ := 1) :=
+  hadamardCount s nx + matchingCount s nx nz * (6 * m + 1) + 6 * m
 
 /-- Includes preparation and detector fault slots, and counts the
 time spent moving into position at each end of a long trip. -/
-def localLimit (params : Params) (clock : ℕ → ℕ) (d s nx nz : ℕ) :=
-  (s + 3) + hadamardCount s nx + matchingCount s nx nz * visitLocal params clock d +
-    2 * (pairTicks params clock d + 1)
+def localLimit (params : Params) (clock : ℕ → ℕ) (d s nx nz : ℕ) (m : ℕ := 1) :=
+  (s + 3) + hadamardCount s nx + matchingCount s nx nz * visitLocal params clock d m +
+    2 * (m * pairTicks params clock d + 1)
 
-def stepLimit (t d s nx nz : ℕ) :=
-  hadamardCount s nx + matchingCount s nx nz * visitSteps t d + 2 * pairSteps d + 3
+def stepLimit (t d s nx nz : ℕ) (m : ℕ := 1) :=
+  hadamardCount s nx + matchingCount s nx nz * visitSteps t d m + 2 * (m * pairSteps d) + 3
 
-def timeLimit (params : Params) (clock : ℕ → ℕ) (t d s nx nz : ℕ) :=
-  hadamardCount s nx * params.tRaman + matchingCount s nx nz * visitTime params clock t d +
-    2 * pairTime params clock d + (2 * clock (t + 1) + params.tMeasure)
+def timeLimit (params : Params) (clock : ℕ → ℕ) (t d s nx nz : ℕ) (m : ℕ := 1) :=
+  hadamardCount s nx * params.tRaman + matchingCount s nx nz * visitTime params clock t d m +
+    2 * (m * pairTime params clock d) + (2 * clock (t + 1) + params.tMeasure)
 
 namespace Compiled
 
-variable {r : Array Q (Tips J K V) s → Array Q (Tips J K V) s → Prop}
-  {p : Array Q (Tips J K V) s → Point} (L : Compiled D τ cx cz params u F Z r p)
+variable (H : Scheme Q (Tips J K V) s)
+
+local notation "B" => H.stock.Atom
+
+variable {H} {r : Register J K Q V s ⊕ H.stock.Atom → Register J K Q V s ⊕ H.stock.Atom → Prop}
+  {p : Register J K Q V s ⊕ H.stock.Atom → Point} (L : Compiled H D τ cx cz params u F Z r p)
   {clock : ℕ → ℕ} {t d : ℕ}
 
 def account (w : Code A B → ℕ) := (∑ i, w (L.stage i)) + w L.back
@@ -76,7 +79,7 @@ def localTicks := L.account Code.localTicks
 
 def pulses := L.account Code.pulses
 
-theorem ticks_eq (f : Fin (s + 3) → ℕ → Field A B) (g : ℕ → Field A B) :
+theorem ticks_eq (f : Fin (s + 3) → ℕ → H.Field) (g : ℕ → H.Field) :
     (L.program f g).ticks = L.ticks := by
   simp only [Program.ticks, program, Code.run_length, ticks, account]
 
@@ -96,30 +99,33 @@ theorem price (a b : ℕ) :
 
 theorem counts :
     L.ticks = (s + 3) + (∑ i, (L.body i).length) +
-      2 * (2 * (L.build tLast).aligned + 3 + L.readout.long + (L.readout.short + 1)) ∧
+      2 * ((Code.bank (H.shield tLast).tracks (L.build tLast).aligned).length +
+        L.readout.long + (L.readout.short + 1)) ∧
     L.localTicks = (s + 3) + (∑ i, (L.body i).localTicks) +
-      2 * (2 * (L.build tLast).aligned + 3 + (L.readout.short + 1)) ∧
-    L.pulses = (∑ i, (L.body i).pulses) + 6 := by
-  obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆⟩ := Code.counts (allocate tLast : A ↪ B)
+      2 * ((Code.bank (H.shield tLast).tracks (L.build tLast).aligned).length +
+        (L.readout.short + 1)) ∧
+    L.pulses = (∑ i, (L.body i).pulses) + 6 * H.m := by
+  obtain ⟨h₁,h₂,h₃,h₄,h₅,h₆⟩ := Code.counts (H.shield tLast)
     (L.build tLast).aligned L.readout.long (L.readout.short + 1)
   rw [ticks, localTicks, pulses, L.account_eq List.length rfl (fun _ _ => List.length_append),
     L.account_eq Code.localTicks rfl Code.local_append,
-    L.account_eq Code.pulses rfl Code.pulses_append, out, back, h₁, h₂, h₃, h₄, h₅, h₆,
+    L.account_eq Code.pulses rfl Code.pulses_append, out, back, h₁, h₂, h₃, h₄, h₅, h₆, H.width,
     Code.local_wait, Code.pulses_wait, show (Code.wait 1 : Code A B).length = 1 from rfl]
   omega
 
 theorem totals (h : L.SizedFor clock t d) :
-    L.ops.length ≤ stepLimit t d s nx nz ∧
-    L.time ≤ timeLimit params clock t d s nx nz ∧
-    L.ticks ≤ L.ops.length + L.time + 2 * matchingCount s nx nz + (s + 6) ∧
-    L.localTicks ≤ localLimit params clock d s nx nz ∧
-    L.pulses = unitaryCount s nx nz := by
+    L.ops.length ≤ stepLimit t d s nx nz H.m ∧
+    L.time ≤ timeLimit params clock t d s nx nz H.m ∧
+    L.ticks ≤ L.ops.length + L.time + matchingCount s nx nz * (2 * H.m) + (s + 4 + 2 * H.m) ∧
+    L.localTicks ≤ localLimit params clock d s nx nz H.m ∧
+    L.pulses = unitaryCount s nx nz H.m := by
   have hi (i) := (L.build i).bound (h.layers i).layers (L.source i)
   have hs := sum_le_sum (s := univ) fun i _ => (hi i).1
   have ht := sum_le_sum (s := univ) fun i _ => (hi i).2.1
   have hu := sum_le_sum (s := univ) fun i _ => (hi i).2.2.1
   have hp := sum_congr (s₁ := univ) rfl fun i _ => (hi i).2.2.2.1
   have hn := sum_le_sum (s := univ) fun i _ => (hi i).2.2.2.2
+  simp only [H.width] at hs ht hu hp hn
   rw [L.price, Nat.mul_one] at hs hu hp
   rw [L.price] at ht
   rw [sum_add_distrib, sum_add_distrib, L.price, Nat.mul_zero, Nat.zero_add] at hn
@@ -127,14 +133,15 @@ theorem totals (h : L.SizedFor clock t d) :
   rw [L.steps, time, stepLimit, timeLimit, localLimit, unitaryCount]
   unfold piece body at *
   have ha := h.layers tLast
-  have hf := (L.build tLast).pair_spec.2.2
+  have hf := (L.build tLast).charge
   have hr := L.readout.charge
   have := h.steps
   have := h.time
   have := h.localTicks
-  have := ha.steps
-  have := ha.time
-  have := ha.ticks
+  have hh := ha.steps
+  have hg := ha.time
+  have hk := ha.ticks
+  rw [H.width] at hh hg hk hf
   omega
 
 end Compiled
@@ -239,19 +246,53 @@ theorem footprint_fits {t d N : ℕ} (hd : 0 < d) (h : footprintSize d N ≤ 4 ^
   rw [← Nat.sub_add_cancel hd, pow_succ', Nat.mul_assoc]
   exact Nat.mul_le_mul_left 2 h₂
 
-theorem power_bound {e d N : ℕ} (s nx nz : ℕ) (params : Params) (h : ℕ) (he : 0 < e)
+/-- Additional local CNOT matchings, including the detector visit.
+The entire overhead for more rails at fixed grid size is local. -/
+def additions (S m : ℕ) := 2 * (S + 1) * (m - 1)
+
+theorem more_steps (t d s nx nz m : ℕ) :
+    stepLimit t d s nx nz m ≤ stepLimit t d s nx nz +
+      additions (matchingCount s nx nz) m * pairSteps d := by
+  have h : m ≤ m - 1 + 1 := by omega
+  calc
+    _ ≤ stepLimit t d s nx nz (m - 1 + 1) := by
+      unfold stepLimit visitSteps
+      gcongr
+    _ = _ := by unfold stepLimit visitSteps additions; ring
+
+theorem more_time (params : Params) (clock : ℕ → ℕ) (t d s nx nz m : ℕ) :
+    timeLimit params clock t d s nx nz m ≤ timeLimit params clock t d s nx nz +
+      additions (matchingCount s nx nz) m * pairTime params clock d := by
+  have h : m ≤ m - 1 + 1 := by omega
+  calc
+    _ ≤ timeLimit params clock t d s nx nz (m - 1 + 1) := by
+      unfold timeLimit visitTime
+      gcongr
+    _ = _ := by unfold timeLimit visitTime additions; ring
+
+def timeScale (params : Params) (e h d S m : ℕ) :=
+  roundScale params e h S + extraTime params S +
+    additions S m * pairTime params (ticks e h) d
+
+theorem scale_time (params : Params) (s nx nz m : ℕ) {e h t d q : ℕ}
+    (he : 0 < e) (ht : t = e * q) (hd : d ≤ t + 1) (hd' : 0 < d) :
+    timeLimit params (ticks e h) t d s nx nz m ≤
+      timeScale params e h d (matchingCount s nx nz) m * 2 ^ q := by
+  subst t
+  rw [timeScale, Nat.add_mul, Nat.add_mul]
+  refine (more_time _ _ _ _ _ _ _ _).trans (Nat.add_le_add ?_
+    (Nat.le_mul_of_pos_right _ (by positivity)))
+  exact (time_le s nx nz params _ hd hd').trans (Nat.add_le_add (roundTime_le he params h _ q)
+    (Nat.le_mul_of_pos_right _ (by positivity)))
+
+theorem power_bound {e d N : ℕ} (s nx nz m : ℕ) (params : Params) (h : ℕ) (he : 0 < e)
     (hd : 0 < d) (hN : 0 < N) (ht : d ≤ bitsPerSide e N + 1) :
     let S := matchingCount s nx nz
-    timeLimit params (ticks e h) (bitsPerSide e N) d s nx nz ^ (2 * e) ≤
-      (roundScale params e h S + extraTime params S) ^ (2 * e) * (4 ^ e * N) := by
+    timeLimit params (ticks e h) (bitsPerSide e N) d s nx nz m ^ (2 * e) ≤
+      timeScale params e h d S m ^ (2 * e) * (4 ^ e * N) := by
   let q := Nat.clog (4 ^ e) N
   let S := matchingCount s nx nz
-  have hscale : timeLimit params (ticks e h) (bitsPerSide e N) d s nx nz ≤
-      (roundScale params e h S + extraTime params S) * 2 ^ q := by
-    rw [Nat.add_mul]
-    refine (time_le s nx nz params _ ht hd).trans (Nat.add_le_add
-      (roundTime_le he params h S q) ?_)
-    exact Nat.le_mul_of_pos_right _ (by positivity)
+  have hscale := scale_time params s nx nz m (h := h) (q := q) he (t := bitsPerSide e N) rfl ht hd
   refine (Nat.pow_le_pow_left hscale _).trans ?_
   rw [mul_pow]
   apply Nat.mul_le_mul_left
@@ -272,8 +313,8 @@ theorem realize (D : Quantum.Design C J K V (s + 1)) (τ : Perm (Fin s))
     let M := footprintSize d (Fintype.card A)
     let t := bitsPerSide e M
     let S := matchingCount s nx nz
-    ∃ (P : Rows A B t d)
-      (L : Compiled D τ cx cz params u (fun x => v * x ^ e) (footprint t)
+    ∃ (P : Rows A (Stock Q U s) t d)
+      (L : Compiled (Scheme.dual Q U s) D τ cx cz params u (fun x => v * x ^ e) (footprint t)
         P.bundle.peers (centre P.layout)),
       (∀ k i, P.house (allocate k i) = i) ∧ L.SizedFor (ticks e h) t d ∧
       Function.Injective (centre P.layout) ∧ (footprint t).card ≤ 72 * (4 ^ e * M) ∧
@@ -291,11 +332,19 @@ theorem realize (D : Quantum.Design C J K V (s + 1)) (τ : Perm (Fin s))
   have hm : 0 < M := footprint_pos _ _
   obtain ⟨ha,hb⟩ := cells_bound he hm
   obtain ⟨ht,hn⟩ := footprint_fits hd ha
-  obtain ⟨P,L,hP,hL⟩ := compile D τ cx cz hτ (hz.array he hs hr t) ht hh hn
-  obtain ⟨h₁,h₂',h₃⟩ := L.totals hL
+  obtain ⟨P,hP⟩ := Rows.for_stock (Q := Q) («U» := U) ht hh hn
+  have ha (i) : ∀ a ∈ ((Scheme.dual Q U s).shield i).tracks, ∀ j, P.house (a j) = j := by
+    intro a ha j
+    obtain rfl : a = allocate i := List.mem_singleton.mp ha
+    exact hP i j
+  obtain ⟨L,hL⟩ := compile (Scheme.dual Q U s) D τ cx cz hτ (hz.array he hs hr t) P ht ha
+  obtain ⟨h₁,h₂',h₃,h₄,h₅⟩ := L.totals hL
+  change L.ticks ≤ L.ops.length + L.time + matchingCount s nx nz * (2 * 1) + (s + 4 + 2 * 1) at h₃
+  have htime := power_bound s nx nz 1 params h he hd hm ht
+  simp only [timeScale, additions, Nat.sub_self, Nat.mul_zero, Nat.zero_mul, Nat.add_zero] at htime
   exact ⟨P,L,hP,hL,centre_injective _,(card_footprint _).trans (Nat.mul_le_mul_left 72 hb),
     L.implements,h₁.trans (step_saving _ _ _ ht h₂),
-    (Nat.pow_le_pow_left h₂' _).trans (power_bound _ _ _ _ _ he hd hm ht),h₃⟩
+    (Nat.pow_le_pow_left h₂' _).trans htime,by omega,h₄,h₅⟩
 
 end
 

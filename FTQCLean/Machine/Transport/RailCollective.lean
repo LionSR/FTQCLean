@@ -224,22 +224,31 @@ theorem allowed (V : (B → ℝ) → Matrix E E ℂ) (i j : E) :
 
 end Pairs
 
-/-- The bath may undergo a different unitary for every joint vector
-of pair charges and parked spins at every time. -/
-structure Response (e : A ↪ B) (E : Type) [Fintype E] [DecidableEq E] where
-  V : (B → ℝ) → Matrix E E ℂ
-  unitary : ∀ x, (V (count e x))ᴴ * V (count e x) = 1
+/-- A unitary that can occur for free on synchronized flights.
+Only a span certificate is needed. In particular its bath blocks
+may come from an arbitrary function of the full charge vector. -/
+structure Response {Φ : Type} [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
+    (G : Shield A B Φ) (E : Type) [Fintype E] [DecidableEq E] where
+  U : Joint (A ⊕ B) E
+  unitary : Uᴴ * U = 1
+  blocks : ∀ i j, envBlock U i j ∈ Submodule.span ℂ (Set.range G.phase)
 
 variable [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B]
-  [Fintype E] [DecidableEq E] {e : A ↪ B}
+  [Fintype E] [DecidableEq E] {Φ : Type} {G : Shield A B Φ}
+
+/-- The bath may undergo a different unitary for every joint
+vector of pair charges and parked spins at every time. -/
+def pairs (e : A ↪ B) (V : (B → ℝ) → Matrix E E ℂ)
+    (h : ∀ x, (V (count e x))ᴴ * V (count e x) = 1) : Response (Field.shield e) E :=
+  ⟨coupling (count e) V, gram _ _ h, allowed _ _⟩
 
 namespace Response
 
-variable (C : Response e E)
+variable (C : Response G E)
 
 /-- An ideal control at a slot, before charged residual noise. -/
 def op : Cycle A B → Joint (A ⊕ B) E
-  | .flight => coupling (count e) C.V
+  | .flight => C.U
   | .wait => 1 ⊗ₖ 1
   | .pulse m => zeroOp m ⊗ₖ 1
 
@@ -247,44 +256,43 @@ theorem clean {L : Code A B} (h : L.Valid) (x : Cycle A B) (hx : x ∈ L) :
     (C.op x)ᴴ * C.op x = 1 := by
   cases x with
   | wait => simp [op]
-  | flight => exact gram _ _ C.unitary
+  | flight => exact C.unitary
   | pulse m => exact Cat.Bath.lift_gram (Cat.Amplitude.gram_zeroOp _ (h m hx))
 
-theorem span (x : Cycle A B) (i j : E) :
-    envBlock (C.op x) i j ∈ Submodule.span ℂ (Set.range fun f => x.op e f) := by
-  let f : Field A B := ⟨0, 0⟩
+theorem span (f : Φ) (x : Cycle A B) (i j : E) :
+    envBlock (C.op x) i j ∈ Submodule.span ℂ (Set.range fun f => x.op G f) := by
   cases x with
-  | flight => exact allowed _ _ i j
+  | flight => exact C.blocks i j
   | wait | pulse =>
     rw [op, PersistentEnv.envBlock_kronecker]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨f, rfl⟩)
 
 end Response
 
-variable (e : A ↪ B) (f : ℕ → Field A B) (L : Code A B)
-  (h : L.Valid) (C : ℕ → Response e E)
+variable (G : Shield A B Φ) (f : ℕ → Φ) (L : Code A B)
+  (h : L.Valid) (C : ℕ → Response G E)
 
-def slot (i : Fin (Code.run e f L).length) : Cycle A B :=
-  L.get (Fin.cast (Code.run_length e f L) i)
+def slot (i : Fin (Code.run G f L).length) : Cycle A B :=
+  L.get (Fin.cast (Code.run_length G f L) i)
 
-def drive (h : L.Valid) (C : ℕ → Response e E) : Drive (Code.run e f L) E where
-  op i := (C i).op (slot e f L i)
+def drive (h : L.Valid) (C : ℕ → Response G E) : Drive (Code.run G f L) E where
+  op i := (C i).op (slot G f L i)
   unitary i := (C i).clean h _ (List.get_mem _ _)
-  alphabet i := Set.range fun g => (slot e f L i).op e g
-  blocks i := (C i).span _
+  alphabet i := Set.range fun g => (slot G f L i).op G g
+  blocks i := (C i).span (f i) _
 
-theorem written {G : List (Quantum.Op (A ⊕ B))} (hG : (drive e f L h C).Writes G) :
-    ∃ g, Code.run e g L = G := by
+theorem written {H : List (Quantum.Op (A ⊕ B))} (hG : (drive G f L h C).Writes H) :
+    ∃ g, Code.run G g L = H := by
   obtain ⟨U, hU, rfl⟩ := hG
-  change ∀ i, ∃ v, (slot e f L i).op e v = U i at hU
+  change ∀ i, ∃ v, (slot G f L i).op G v = U i at hU
   choose v hv using hU
-  let g := fun i => if h : i < (Code.run e f L).length then v ⟨i, h⟩ else f i
+  let g := fun i => if h : i < (Code.run G f L).length then v ⟨i, h⟩ else f i
   refine ⟨g, List.ext_getElem ?_ ?_⟩
   · rw [List.length_ofFn, Code.run_length, Code.run_length]
   · intro i hi hj
-    have hs : i < (Code.run e f L).length := by simpa only [List.length_ofFn] using hj
+    have hs : i < (Code.run G f L).length := by simpa only [List.length_ofFn] using hj
     rw [List.getElem_ofFn]
-    refine (List.getElem_mapIdx (l := L) (f := fun i a => a.op e (g i))
+    refine (List.getElem_mapIdx (l := L) (f := fun i a => a.op G (g i))
       (i := i) (h := hi)).trans ?_
     simp only [g, dite_eq_left hs]
     exact hv ⟨i, hs⟩

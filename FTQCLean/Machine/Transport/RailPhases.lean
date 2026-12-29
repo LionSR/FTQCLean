@@ -115,45 +115,84 @@ theorem fixed :
 end Field
 
 variable [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
-  (e : A ↪ B) (l : List (Field A B))
 
-def journey := l.map (fun f => f.apply e)
+/-- A list of local CNOT matchings and the fields it rejects. The
+locality condition holds on the entire space, including leakage. -/
+structure Shield (A B Φ : Type) [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] where
+  tracks : List (A ↪ B)
+  word : B → F2
+  phase : Φ → Quantum.Op (A ⊕ B)
+  gram : ∀ f, (phase f)ᴴ * phase f = 1
+  preserves : ∀ f Z, Keeps Z (phase f)
+  diagonal_commute : ∀ f g, Commute (phase f) (lift B (diagonal g))
+  twice : total (tracks.map fun a => encode a) * total (tracks.map fun a => encode a) = 1
+  fixed : ∀ f, phase f * (total (tracks.map fun a => encode a) * (select A word)ᴴ) =
+    total (tracks.map fun a => encode a) * (select A word)ᴴ
 
-theorem clean_journey : Clean (journey e l) := by
+def Field.shield (e : A ↪ B) : Shield A B (Field A B) where
+  tracks := [e]
+  word := 1
+  phase f := f.apply e
+  gram f := f.gram e
+  preserves f := f.preserves e
+  diagonal_commute f := f.diagonal_commute e
+  twice := by simpa [total] using twice e
+  fixed f := by simpa [total] using f.fixed e
+
+variable {Φ : Type} (G : Shield A B Φ) (l : List Φ)
+
+abbrev Shield.gate := total (G.tracks.map fun a => encode a)
+
+theorem Shield.commutes (g : (A → F2) → ℂ) :
+    Commute G.gate (lift B (diagonal g)) := by
+  unfold gate
+  generalize G.tracks = a
+  induction a with
+  | nil => exact Commute.one_left _
+  | cons e a ih =>
+    rw [show total ((e :: a).map fun a => encode a) = total (a.map fun a => encode a) * encode e by
+      simp [total]]
+    exact ih.mul_left (commute_encode _ _).symm
+
+def journey := l.map (fun f => G.phase f)
+
+theorem clean_journey : Clean (journey G l) := by
   intro g hg
   obtain ⟨f,_,rfl⟩ := List.mem_map.mp hg
-  exact f.gram e
+  exact G.gram f
 
-theorem preserves_journey (Z : Finset (A ⊕ B)) : Preserves Z (journey e l) := by
+theorem preserves_journey (Z : Finset (A ⊕ B)) : Preserves Z (journey G l) := by
   intro g hg
   obtain ⟨f,_,rfl⟩ := List.mem_map.mp hg
-  exact f.preserves e Z
+  exact G.preserves f Z
 
 theorem commute_journey (g : (A → F2) → ℂ) :
-    Commute (total (journey e l)) (lift B (diagonal g)) := by
+    Commute (total (journey G l)) (lift B (diagonal g)) := by
   induction l with
   | nil => exact Commute.one_left _
   | cons f l ih =>
-    rw [show total (journey e (f :: l)) = total (journey e l) * f.apply e by
+    rw [show total (journey G (f :: l)) = total (journey G l) * G.phase f by
       simp [total, journey]]
-    exact ih.mul_left (f.diagonal_commute e g)
+    exact ih.mul_left (G.diagonal_commute f g)
 
 theorem fixed_journey :
-    total (journey e l) * (encode e * (select A (1 : B → F2))ᴴ) =
-      encode e * (select A (1 : B → F2))ᴴ := by
+    total (journey G l) * (G.gate * (select A G.word)ᴴ) =
+      G.gate * (select A G.word)ᴴ := by
   induction l with
   | nil => simp [total,journey]
   | cons f l ih =>
-    rw [show total (journey e (f :: l)) = total (journey e l) * f.apply e by
-      simp [total, journey], Matrix.mul_assoc, f.fixed e, ih]
+    rw [show total (journey G (f :: l)) = total (journey G l) * G.phase f by
+      simp [total, journey], Matrix.mul_assoc, G.fixed f, ih]
 
-theorem carries_visit (r : List (Field A B)) (g : (A → F2) → ℂ) :
-    encode e * total (journey e r) * lift B (diagonal g) * total (journey e l) *
-      encode e * (select A (1 : B → F2))ᴴ = (select A (1 : B → F2))ᴴ * diagonal g := by
+theorem carries_visit (r : List Φ) (g : (A → F2) → ℂ) :
+    G.gate * total (journey G r) * lift B (diagonal g) * total (journey G l) *
+      G.gate * (select A G.word)ᴴ = (select A G.word)ᴴ * diagonal g := by
   simp only [Matrix.mul_assoc]
-  rw [fixed_journey, ← Matrix.mul_assoc (total _), (commute_journey e r g).eq,
+  rw [fixed_journey, ← Matrix.mul_assoc (total (journey G r)),
+    (commute_journey G r g).eq,
     Matrix.mul_assoc (lift B _), fixed_journey, ← Matrix.mul_assoc,
-    ← (commute_encode e g).eq, Matrix.mul_assoc, ← Matrix.mul_assoc (encode e), twice,
+    (G.commutes g).eq, Matrix.mul_assoc, ← Matrix.mul_assoc G.gate,
+    show G.gate * G.gate = 1 from G.twice,
     Matrix.one_mul, select_lift]
 
 end

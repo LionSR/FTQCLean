@@ -7,7 +7,7 @@ import FTQCLean.Machine.Transport.RailPhases
 import FTQCLean.Machine.Transport.RailDetector
 
 /-!
-# Physical gates with dual-rail protection on the long trips
+# Physical gates with local rail protection on the long trips
 
 The pairing CNOTs are three distinct pulses. The validity of the
 fault regions is proved at each pulse on the entire register.
@@ -95,12 +95,14 @@ inductive Cycle (A B : Type) where
 
 abbrev Code (A B : Type) := List (Cycle A B)
 
+variable {Φ : Type}
+
 namespace Cycle
 
-def op (e : A ↪ B) (f : Field A B) : Cycle A B → Quantum.Op (A ⊕ B)
+def op (G : Shield A B Φ) (f : Φ) : Cycle A B → Quantum.Op (A ⊕ B)
   | pulse m => zeroOp m
   | wait => 1
-  | flight => f.apply e
+  | flight => G.phase f
 
 def pulseCost : Cycle A B → ℕ
   | pulse _ => 1
@@ -110,11 +112,11 @@ end Cycle
 
 namespace Code
 
-variable (e : A ↪ B) (f : ℕ → Field A B)
+variable (G : Shield A B Φ) (f : ℕ → Φ)
 
-def run (L : Code A B) := L.mapIdx fun i a => a.op e (f i)
+def run (L : Code A B) := L.mapIdx fun i a => a.op G (f i)
 
-theorem run_length (L : Code A B) : (run e f L).length = L.length :=
+theorem run_length (L : Code A B) : (run G f L).length = L.length :=
   List.length_mapIdx
 
 def pulses (L : Code A B) := (L.map Cycle.pulseCost).sum
@@ -124,7 +126,7 @@ theorem pulses_append (L M : Code A B) :
     pulses (L ++ M) = pulses L + pulses M := by simp [pulses]
 
 theorem run_append (L M : Code A B) :
-    run e f (L ++ M) = run e f L ++ run e (fun i => f (i + L.length)) M :=
+    run G f (L ++ M) = run G f L ++ run G (fun i => f (i + L.length)) M :=
   List.mapIdx_append
 
 def wait (n : ℕ) : Code A B := List.replicate n .wait
@@ -134,17 +136,17 @@ def travel (n : ℕ) : Code A B := List.replicate n .flight
 def pulse (m : FlatCircuit (A ⊕ B)) : Code A B := [.pulse m]
 
 theorem run_travel (n : ℕ) :
-    run e f (travel n) = journey e ((List.range n).map f) := by
+    run G f (travel n) = journey G ((List.range n).map f) := by
   rw [travel, run, List.mapIdx_replicate, journey, List.map_map]
   rfl
 
 theorem run_wait (n : ℕ) :
-    run e f (wait n) = List.replicate n 1 := by
+    run G f (wait n) = List.replicate n 1 := by
   rw [wait, run, List.mapIdx_replicate]
   simp [Cycle.op]
 
 theorem run_pulse (m : FlatCircuit (A ⊕ B)) :
-    run e f (pulse m) = [zeroOp m] := rfl
+    run G f (pulse m) = [zeroOp m] := rfl
 
 def Valid (L : Code A B) := ∀ m, Cycle.pulse m ∈ L → m.numMeas = 0
 
@@ -157,32 +159,34 @@ theorem Valid.append {L M : Code A B} (h : Valid L) (g : Valid M) : Valid (L ++ 
 theorem Stable.append {L M : Code A B} {T : Finset (A ⊕ B)} (h : Stable T L) (g : Stable T M) :
     Stable T (L ++ M) := fun m hm => (List.mem_append.mp hm).elim (h m) (g m)
 
-theorem clean {L : Code A B} (h : Valid L) : Clean (run e f L) := by
-  intro G hg
+theorem clean {L : Code A B} (h : Valid L) : Clean (run G f L) := by
+  intro H hg
   obtain ⟨i, hi, rfl⟩ := List.mem_mapIdx.mp hg
   have ha : L[i] ∈ L := List.getElem_mem hi
   generalize L[i] = a at ha ⊢
   cases a with
   | wait => simp [Cycle.op]
-  | flight => exact Field.gram _ _
+  | flight => exact G.gram _
   | pulse m => exact gram_zeroOp _ (h m ha)
 
 theorem preserves {L : Code A B} {T : Finset (A ⊕ B)} (h : Stable T L) :
-    Preserves T (run e f L) := by
-  intro G hg
+    Preserves T (run G f L) := by
+  intro H hg
   obtain ⟨i, hi, rfl⟩ := List.mem_mapIdx.mp hg
   have ha : L[i] ∈ L := List.getElem_mem hi
   generalize L[i] = a at ha ⊢
   cases a with
   | wait => exact Keeps.one _
-  | flight => exact Field.preserves _ _ _
+  | flight => exact G.preserves _ _
   | pulse m => exact Keeps.gates (h m ha)
 
-theorem total_wait (n : ℕ) : total (run e f (wait n)) = 1 := by
+theorem total_wait (n : ℕ) : total (run G f (wait n)) = 1 := by
   simp [total, run_wait]
 
 theorem total_pulse (m : FlatCircuit (A ⊕ B)) :
-    total (run e f (pulse m)) = zeroOp m := by simp [total, run_pulse]
+    total (run G f (pulse m)) = zeroOp m := by simp [total, run_pulse]
+
+variable (e : A ↪ B)
 
 /-- Two short local movesets sandwich the CZ pulse. -/
 def link (n : ℕ) : Code A B :=
@@ -208,54 +212,77 @@ theorem stable_link (n : ℕ) (he : ∀ i, e i ∈ Z ↔ i ∈ S) : Stable (S.di
     simp [he]
   · exact closed_hadamards _ _
 
-theorem total_link (n : ℕ) : total (run e f (link e n)) = encode e := by
+theorem total_link (n : ℕ) : total (run G f (link e n)) = encode e := by
   simp only [link, run_append, total_append, total_wait, total_pulse, Matrix.one_mul,
     encode, controlled, zeroOp_append]
 
-def outbound (n u v : ℕ) : Code A B := link e n ++ travel u ++ wait v
+def bank (l : List (A ↪ B)) (n : (A ↪ B) → ℕ) : Code A B := l.flatMap fun a => link a (n a)
 
-def inbound (n u v : ℕ) : Code A B := wait v ++ travel u ++ link e n
-
-omit [Fintype B] in
-theorem valid_outbound (n u v : ℕ) : Valid (outbound e n u v) := by
-  intro m hm
-  apply valid_link e n m
-  simpa [outbound, wait, travel, List.mem_replicate] using hm
+variable (n : (A ↪ B) → ℕ)
 
 omit [Fintype B] in
-theorem valid_inbound (n u v : ℕ) : Valid (inbound e n u v) := by
+theorem valid_bank (l : List (A ↪ B)) : Valid (bank l n) := by
   intro m hm
-  apply valid_link e n m
-  simpa [inbound, wait, travel, List.mem_replicate] using hm
+  obtain ⟨a,_,ha⟩ := List.mem_flatMap.mp hm
+  exact valid_link _ _ m ha
 
-theorem stable_outbound (n u v : ℕ) (he : ∀ i, e i ∈ Z ↔ i ∈ S) :
-    Stable (S.disjSum Z) (outbound e n u v) := by
+theorem stable_bank (l : List (A ↪ B)) (he : ∀ a ∈ l, ∀ i, a i ∈ Z ↔ i ∈ S) :
+    Stable (S.disjSum Z) (bank l n) := by
   intro m hm
-  apply stable_link e n he m
+  obtain ⟨a,ha,h⟩ := List.mem_flatMap.mp hm
+  exact stable_link _ _ (he a ha) m h
+
+theorem total_bank (l : List (A ↪ B)) :
+    total (run G f (bank l n)) = total (l.map fun a => encode a) := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons a l ih =>
+    rw [show bank (a :: l) n = link a (n a) ++ bank l n from rfl, run_append, total_append,
+      ih, total_link]
+    simp [total]
+
+def outbound (u v : ℕ) : Code A B := bank G.tracks n ++ travel u ++ wait v
+
+def inbound (u v : ℕ) : Code A B := wait v ++ travel u ++ bank G.tracks n
+
+theorem valid_outbound (u v : ℕ) : Valid (outbound G n u v) := by
+  intro m hm
+  apply valid_bank n G.tracks m
   simpa [outbound, wait, travel, List.mem_replicate] using hm
 
-theorem stable_inbound (n u v : ℕ) (he : ∀ i, e i ∈ Z ↔ i ∈ S) :
-    Stable (S.disjSum Z) (inbound e n u v) := by
+theorem valid_inbound (u v : ℕ) : Valid (inbound G n u v) := by
   intro m hm
-  apply stable_link e n he m
+  apply valid_bank n G.tracks m
   simpa [inbound, wait, travel, List.mem_replicate] using hm
 
-theorem total_outbound (n u v : ℕ) :
-    ∃ l, total (run e f (outbound e n u v)) = total (journey e l) * encode e := by
-  simp only [outbound, run_append, total_append, total_wait, run_travel, total_link,
+theorem stable_outbound (u v : ℕ) (he : ∀ a ∈ G.tracks, ∀ i, a i ∈ Z ↔ i ∈ S) :
+    Stable (S.disjSum Z) (outbound G n u v) := by
+  intro m hm
+  apply stable_bank n G.tracks he m
+  simpa [outbound, wait, travel, List.mem_replicate] using hm
+
+theorem stable_inbound (u v : ℕ) (he : ∀ a ∈ G.tracks, ∀ i, a i ∈ Z ↔ i ∈ S) :
+    Stable (S.disjSum Z) (inbound G n u v) := by
+  intro m hm
+  apply stable_bank n G.tracks he m
+  simpa [inbound, wait, travel, List.mem_replicate] using hm
+
+theorem total_outbound (u v : ℕ) :
+    ∃ l, total (run G f (outbound G n u v)) = total (journey G l) * G.gate := by
+  simp only [outbound, run_append, total_append, total_wait, run_travel, total_bank, Shield.gate,
     Matrix.one_mul]
   exact ⟨_, rfl⟩
 
-theorem total_inbound (n u v : ℕ) :
-    ∃ r, total (run e f (inbound e n u v)) = encode e * total (journey e r) := by
-  simp only [inbound, run_append, total_append, total_wait, run_travel, total_link,
+theorem total_inbound (u v : ℕ) :
+    ∃ r, total (run G f (inbound G n u v)) = G.gate * total (journey G r) := by
+  simp only [inbound, run_append, total_append, total_wait, run_travel, total_bank, Shield.gate,
     Matrix.mul_one]
   exact ⟨_, rfl⟩
 
 def h (B : Type) (qs : List A) : Code A B := pulse (hadamards (qs.map Sum.inl))
 
-def cz (n u v : ℕ) (ps : List (A × A)) : Code A B :=
-  outbound e n u v ++ pulse (emitRydberg (edges B ps)) ++ inbound e n u v
+def cz (u v : ℕ) (ps : List (A × A)) : Code A B :=
+  outbound G n u v ++ pulse (emitRydberg (edges B ps)) ++ inbound G n u v
 
 omit [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B] in
 theorem valid_h : Valid (h B qs) := by
@@ -270,47 +297,48 @@ theorem stable_h : Stable (S.disjSum Z) (h B qs) := by
   subst m
   exact closed_hadamards _ _
 
-theorem carries_h (hd : qs.Nodup) : Carries (zeroOp (hadamards qs)) (run e f (h B qs)) := by
+theorem carries_h (hd : qs.Nodup) :
+    Carries (zeroOp (hadamards qs)) (run G f (h B qs)) G.word := by
   rw [Carries, h, total_pulse, hadamards_lift hd, select_lift]
 
-omit [Fintype B] in
-theorem valid_cz (n u v : ℕ) : Valid (cz e n u v ps) := by
-  refine ((valid_outbound e n u v).append ?_).append (valid_inbound e n u v)
+theorem valid_cz (u v : ℕ) : Valid (cz G n u v ps) := by
+  refine ((valid_outbound G n u v).append ?_).append (valid_inbound G n u v)
   intro m hm
   simp only [pulse, List.mem_singleton, Cycle.pulse.injEq] at hm
   subst m
   exact numMeas_rydberg _
 
-theorem stable_cz (n u v : ℕ) (he : ∀ i, e i ∈ Z ↔ i ∈ S)
-    (hc : Closed S (emitRydberg ps)) : Stable (S.disjSum Z) (cz e n u v ps) := by
-  refine ((stable_outbound e n u v he).append ?_).append (stable_inbound e n u v he)
+theorem stable_cz (u v : ℕ) (he : ∀ a ∈ G.tracks, ∀ i, a i ∈ Z ↔ i ∈ S)
+    (hc : Closed S (emitRydberg ps)) : Stable (S.disjSum Z) (cz G n u v ps) := by
+  refine ((stable_outbound G n u v he).append ?_).append (stable_inbound G n u v he)
   intro m hm
   simp only [pulse, List.mem_singleton, Cycle.pulse.injEq] at hm
   subst m
   exact closed_edges hc
 
-theorem carries_cz (n u v : ℕ) (hd : (ps.flatMap fun p => [p.1, p.2]).Nodup) :
-    Carries (zeroOp (emitRydberg ps)) (run e f (cz e n u v ps)) := by
-  obtain ⟨l,hl⟩ := total_outbound e f n u v
-  obtain ⟨r,hr⟩ := total_inbound e (fun i => f (i + (outbound e n u v ++
+theorem carries_cz (u v : ℕ) (hd : (ps.flatMap fun p => [p.1, p.2]).Nodup) :
+    Carries (zeroOp (emitRydberg ps)) (run G f (cz G n u v ps)) G.word := by
+  obtain ⟨l,hl⟩ := total_outbound G f n u v
+  obtain ⟨r,hr⟩ := total_inbound G (fun i => f (i + (outbound G n u v ++
     pulse (emitRydberg (edges B ps))).length)) n u v
   rw [Carries, cz, run_append, run_append, total_append, total_append, total_pulse, hl, hr,
     matching_lift hd, diagonal_eq hd]
-  simpa only [Matrix.mul_assoc] using carries_visit e l r (sign ps)
+  simpa only [Matrix.mul_assoc] using carries_visit G l r (sign ps)
 
-theorem carries_detector (g : ℕ → Field A B) (n u v : ℕ) :
-    Carries 1 (run e f (outbound e n u v) ++ run e g (inbound e n u v)) := by
-  obtain ⟨l,hl⟩ := total_outbound e f n u v
-  obtain ⟨r,hr⟩ := total_inbound e g n u v
+theorem carries_detector (g : ℕ → Φ) (u v : ℕ) :
+    Carries 1 (run G f (outbound G n u v) ++ run G g (inbound G n u v)) G.word := by
+  obtain ⟨l,hl⟩ := total_outbound G f n u v
+  obtain ⟨r,hr⟩ := total_inbound G g n u v
   rw [Carries, total_append, hl, hr, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc,
-    fixed_journey, fixed_journey, ← Matrix.mul_assoc, twice, Matrix.one_mul, Matrix.mul_one]
+    fixed_journey, fixed_journey, ← Matrix.mul_assoc, show G.gate * G.gate = 1 from G.twice,
+    Matrix.one_mul, Matrix.mul_one]
 
 theorem commutes_detector {Q U : Type} [Fintype Q] [Fintype U] [DecidableEq Q] [DecidableEq U]
-    (e : Q ⊕ U ↪ B) (f : ℕ → Field (Q ⊕ U) B) (n u v : ℕ) (y : U → F2) :
-    Commute (total (run e f (inbound e n u v))) (detector Q B y) := by
-  obtain ⟨r,hr⟩ := total_inbound e f n u v
+    (G : Shield (Q ⊕ U) B Φ) (f : ℕ → Φ) (n : (Q ⊕ U ↪ B) → ℕ) (u v : ℕ) (y : U → F2) :
+    Commute (total (run G f (inbound G n u v))) (detector Q B y) := by
+  obtain ⟨r,hr⟩ := total_inbound G f n u v
   rw [hr, detector, read_diagonal]
-  exact (commute_encode _ _).symm.mul_left (commute_journey _ _ _)
+  exact (G.commutes _).mul_left (commute_journey _ _ _)
 
 end Code
 

@@ -8,7 +8,7 @@ import FTQCLean.Machine.Transport.RailDevice
 import FTQCLean.Machine.Transport.RailCollective
 
 /-!
-# A residual error profile for the paired array
+# A residual error profile for protected arrays
 
 Long transfers can have order-one collective phase at every slot.
 Residual errors on the unprotected local work and on pulses have a
@@ -37,16 +37,15 @@ set_option synthInstance.maxSize 2048
 
 local notation "U" => Tips J K V
 local notation "A" => Register J K Q V s
-local notation "B" => Stock Q U s
-local notation "R" => Array Q U s
 local notation "tLast" => Fin.last (s + 2)
 
 
 def stepScale (e s nx nz : ℕ) := matchingCount s nx nz * (48 * (e + 1) + 5) + 7
 
-def tickScale (params : Params) (e h s nx nz : ℕ) :=
+def tickScale (params : Params) (e h s nx nz d m : ℕ) :=
   let S := matchingCount s nx nz
-  stepScale e s nx nz + (roundScale params e h S + extraTime params S) + 2 * S + (s + 6)
+  (stepScale e s nx nz + additions S m * pairSteps d) + timeScale params e h d S m +
+    S * (2 * m) + (s + 4 + 2 * m)
 
 theorem scale_steps (s nx nz : ℕ) {d t e q : ℕ}
     (ht : t = e * q) (hd : d ≤ t + 1) (hd' : 2 ≤ d) :
@@ -63,29 +62,27 @@ theorem scale_steps (s nx nz : ℕ) {d t e q : ℕ}
   rw [stepScale, Nat.add_mul, Nat.mul_assoc]
   exact Nat.add_le_add (Nat.mul_le_mul_left _ h₂) (by omega)
 
-abbrev Signal (J K Q V : Type) (s : ℕ) :=
-  Field (Register J K Q V s) (Stock Q (Tips J K V) s)
-
 namespace Compiled
 
-variable {r : Array Q (Tips J K V) s → Array Q (Tips J K V) s → Prop}
-  {p : Array Q (Tips J K V) s → Point} (L : Compiled D τ cx cz params u F Z r p)
+variable (H : Scheme Q (Tips J K V) s)
 
-variable (f : Fin (s + 3) → ℕ → Signal J K Q V s) (g : ℕ → Signal J K Q V s)
+local notation "B" => H.stock.Atom
 
+variable {H} {r : Register J K Q V s ⊕ H.stock.Atom → Register J K Q V s ⊕ H.stock.Atom → Prop}
+  {p : Register J K Q V s ⊕ H.stock.Atom → Point} (L : Compiled H D τ cx cz params u F Z r p)
+
+variable (f : Fin (s + 3) → ℕ → H.Field) (g : ℕ → H.Field)
 
 section Coherent
 
 open Collective (Response)
 
 variable {E : Type} [Fintype E] [DecidableEq E]
-  (outward : ∀ t : Fin (s + 3), ℕ → Response
-    (allocate t : Register J K Q V s ↪ Stock Q (Tips J K V) s) E)
-  (inward : Raw J K V s → ℕ → Response
-    (allocate (Fin.last (s + 2)) : Register J K Q V s ↪ Stock Q (Tips J K V) s) E)
+  (outward : ∀ t : Fin (s + 3), ℕ → Response (H.shield t) E)
+  (inward : Raw J K V s → ℕ → Response (H.shield (Fin.last (s + 2))) E)
 
 /-- Joint, possibly noncommuting bath unitaries conditioned on
-the full vector of active pair charges and dormant bits. These
+the full vector of active rail signals and dormant bits. These
 replace the nominal phase histories at every protected slot. -/
 def collective : Drives (L.program f g) E where
   pre t := Collective.drive _ (f t) _ (L.valid t) (outward t)
@@ -107,15 +104,15 @@ end Coherent
 
 def cycle : (L.program f g).Tick → Cycle A B
   | .inl ⟨t,i⟩ =>
-    (L.stage t).get (Fin.cast (Code.run_length (allocate t : A ↪ B) (f t) (L.stage t)) i)
-  | .inr i => L.back.get (Fin.cast (Code.run_length (allocate tLast : A ↪ B) g L.back) i)
+    (L.stage t).get (Fin.cast (Code.run_length (H.shield t) (f t) (L.stage t)) i)
+  | .inr i => L.back.get (Fin.cast (Code.run_length (H.shield tLast) g L.back) i)
 
 private theorem cost_of_run (w : Cycle A B → ℕ) (x : Code A B)
-    (e : A ↪ B) (f : ℕ → Signal J K Q V s) :
-    (∑ i, w (x.get (Fin.cast (Code.run_length e f x) i))) = (x.map w).sum := by
+    (G : Shield A B H.Field) (f : ℕ → H.Field) :
+    (∑ i, w (x.get (Fin.cast (Code.run_length G f x) i))) = (x.map w).sum := by
   calc
     _ = ∑ i, w (x.get i) :=
-      (finCongr (Code.run_length e f x)).sum_comp (fun i => w (x.get i))
+      (finCongr (Code.run_length G f x)).sum_comp (fun i => w (x.get i))
     _ = (List.ofFn (w ∘ x.get)).sum := List.sum_ofFn.symm
     _ = _ := by rw [← List.map_ofFn, List.ofFn_get]
 
@@ -123,7 +120,7 @@ theorem charge (w : Cycle A B → ℕ) :
     (∑ i, w (L.cycle f g i)) = L.account (fun x => (x.map w).sum) := by
   rw [Fintype.sum_sum_type, Fintype.sum_sigma, account]
   exact congrArg₂ Nat.add
-    (sum_congr rfl fun _ _ => cost_of_run _ _ _ _) (cost_of_run _ _ _ _)
+    (sum_congr rfl fun _ _ => cost_of_run (H := H) _ _ _ _) (cost_of_run (H := H) _ _ _ _)
 
 def profile (γ δ ε : ℝ) (d : (L.program f g).Tick) :=
   γ + (L.cycle f g d).localCost * δ + (L.cycle f g d).pulseCost * ε
@@ -148,34 +145,33 @@ theorem budget (ha : ∀ i l, P.rates (i, l) ≤ L.profile f g γ δ ε i)
 first nontrivial control and ones following the detector. -/
 theorem scale_ticks {d e h q : ℕ} (he : 0 < e) (hd : d ≤ e * q + 1) (hd' : 2 ≤ d)
     (hs : L.SizedFor (Transport.ticks e h) (e * q) d) :
-    L.ticks ≤ tickScale params e h s nx nz * 2 ^ q := by
+    L.ticks ≤ tickScale params e h s nx nz d H.m * 2 ^ q := by
   let S := matchingCount s nx nz
   obtain ⟨ha,hb,hc,_⟩ := L.totals hs
-  have hs' := ha.trans (scale_steps s nx nz rfl hd hd')
-  have ht : L.time ≤ (roundScale params e h S + extraTime params S) * 2 ^ q := by
+  have hs' : L.ops.length ≤ (stepScale e s nx nz + additions S H.m * pairSteps d) * 2 ^ q := by
     rw [Nat.add_mul]
-    refine (hb.trans (time_le s nx nz params _ hd (by omega))).trans ?_
-    exact Nat.add_le_add (roundTime_le he params h S q)
-      (Nat.le_mul_of_pos_right _ (by positivity))
-  have hx : 2 * S ≤ 2 * S * 2 ^ q := Nat.le_mul_of_pos_right _ (by positivity)
-  have hy : s + 6 ≤ (s + 6) * 2 ^ q := Nat.le_mul_of_pos_right _ (by positivity)
+    exact (ha.trans (more_steps _ _ _ _ _ _)).trans (Nat.add_le_add
+      (scale_steps s nx nz rfl hd hd') (Nat.le_mul_of_pos_right _ (by positivity)))
+  have ht := hb.trans (scale_time _ _ _ _ _ (q := q) he rfl hd (by omega))
   unfold tickScale
   dsimp only
   rw [Nat.add_mul, Nat.add_mul, Nat.add_mul]
-  exact hc.trans (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add hs' ht) hx) hy)
+  exact hc.trans (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add hs' ht)
+    (Nat.le_mul_of_pos_right _ (by positivity))) (Nat.le_mul_of_pos_right _ (by positivity)))
 
 theorem fixed_local_budget {d e h q : ℕ} (he : 0 < e) (hd : d ≤ e * q + 1) (hd' : 2 ≤ d)
     (hs : L.SizedFor (Transport.ticks e h) (e * q) d) (hγ : 0 ≤ γ) (hδ : 0 ≤ δ)
     (ha : ∀ i l, P.rates (i, l) ≤ L.profile f g (γ / 2 ^ q) δ ε i)
-    (hw : (tickScale params e h s nx nz : ℝ) * γ +
-      localLimit params (Transport.ticks e h) d s nx nz * δ + unitaryCount s nx nz * ε ≤ η) :
+    (hw : (tickScale params e h s nx nz d H.m : ℝ) * γ +
+      localLimit params (Transport.ticks e h) d s nx nz H.m * δ +
+        unitaryCount s nx nz H.m * ε ≤ η) :
     P.Budget η := by
   obtain ⟨_,_,_,hl,hp⟩ := L.totals hs
   refine L.budget P ha (le_trans ?_ hw)
   rw [hp]
   refine add_le_add_left ?_ _
   refine add_le_add ?_ (mul_le_mul_of_nonneg_right (by exact_mod_cast hl) hδ)
-  have ht : (L.ticks : ℝ) ≤ (tickScale params e h s nx nz : ℝ) * 2 ^ q := by
+  have ht : (L.ticks : ℝ) ≤ (tickScale params e h s nx nz d H.m : ℝ) * 2 ^ q := by
     exact_mod_cast L.scale_ticks he hd hd' hs
   rw [← mul_div_assoc, div_le_iff₀ (by positivity : 0 < (2 : ℝ) ^ q)]
   exact (mul_le_mul_of_nonneg_right ht hγ).trans_eq (by ring)

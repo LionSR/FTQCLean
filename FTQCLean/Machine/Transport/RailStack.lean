@@ -250,6 +250,26 @@ theorem allowed (V : (M × B → ℝ) → Matrix E E ℂ) (i j : E) :
   rw [wave_eq]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
+/-- A single primaries-to-partners bank for each nontrivial copy. -/
+def shield : Shield A (M × B) (M × B → ℝ) where
+  tracks := (all M).map (link e)
+  word := fresh s
+  phase := field e s
+  gram := gram e s
+  preserves := preserves e s
+  diagonal_commute := diagonal_commute e s
+  twice := by
+    rw [List.map_map]
+    exact twice e (show (all M).Nodup from nodup_toList _)
+  fixed t := by
+    rw [List.map_map]
+    exact fixed e s t
+
+def response [Fintype E] [DecidableEq E] (V : (M × B → ℝ) → Matrix E E ℂ)
+    (h : ∀ x, (V (signal e s x))ᴴ * V (signal e s x) = 1) :
+    Collective.Response (shield e s) E :=
+  ⟨Collective.coupling (signal e s) V, Collective.gram _ _ h, allowed _ _ _⟩
+
 end Stack
 
 end
