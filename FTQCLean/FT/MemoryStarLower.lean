@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.MemoryPairGraph
 import FTQCLean.FT.MemoryAnswerRank
 import FTQCLean.FT.Noise.PairCoverRisk
 import FTQCLean.Stabilizer.StarRigidity
@@ -111,20 +112,11 @@ theorem ObstructionCover.star_lower_add (h : ObstructionCover S P) (hc : EventBu
   let D := Bᶜ.powersetCard 2
   let A := D.filter fun U => ¬P U
   have ha : A ⊆ Bᶜ.powersetCard 2 := filter_subset _ _
-  have hh (U) (hU : U ∈ Bᶜ.supportBall 1 ∪ A) : ¬P U := by
-    rcases mem_union.mp hU with hU | hU
-    · obtain ⟨hi, ht⟩ := mem_supportBall.mp hU
-      rcases eq_or_lt_of_le ht with hx | hx
-      · obtain ⟨i, rfl⟩ := card_eq_one.mp hx
-        exact fun hh => mem_compl.mp (hi (mem_singleton_self _))
-          (mem_filter.mpr ⟨mem_univ _, hh⟩)
-      intro hbad
-      have := hc.point he hp hp' hbad
-      rw [show #U = 0 by omega, pow_zero] at this
-      exact he.not_ge this
-    exact (mem_filter.mp hU).2
-  have hg : S.CorrectsFamily (Bᶜ.supportBall 1 ∪ A) :=
-    fun U hU V hV => h U V (hh U hU) (hh V hV)
+  have hg : S.CorrectsFamily (Bᶜ.supportBall 1 ∪ A) := h.good_pairs (by
+    intro hbad
+    have := hc.point he hp hp' hbad
+    rw [card_empty, pow_zero] at this
+    exact he.not_ge this)
   rcases B.eq_empty_or_nonempty with hz | hz
   · have hx : Bᶜ = (univ : Finset ι) := by rw [hz, compl_empty]
     rw [hx] at ha hg

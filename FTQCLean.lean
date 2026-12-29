@@ -809,6 +809,9 @@ import FTQCLean.FT.MemoryPowerPacking
 import FTQCLean.FT.MemorySilentScaling
 import FTQCLean.FT.MemorySilentMillion
 import FTQCLean.FT.MemoryAnswerRank
+import FTQCLean.FT.MemoryPadding
+import FTQCLean.FT.MemoryPairGraph
+import FTQCLean.FT.MemoryNear
 import FTQCLean.FT.MemorySupportPacking
 import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryCliqueTrade
@@ -2020,6 +2023,8 @@ import FTQCLean.Stabilizer.CheckRealization
 import FTQCLean.Stabilizer.PasteColumns
 import FTQCLean.Stabilizer.ShortSpreads
 import FTQCLean.Stabilizer.SingleHoles
+import FTQCLean.Stabilizer.OneHole
+import FTQCLean.Stabilizer.SevenHoles
 import FTQCLean.Stabilizer.SevenSpreads
 import FTQCLean.Stabilizer.SpreadPasting
 import FTQCLean.Stabilizer.SingleExact

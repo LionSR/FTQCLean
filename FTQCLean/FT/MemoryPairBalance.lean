@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.MemoryPairGraph
 import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.Noise.PairRisk
 import FTQCLean.Stabilizer.LayerPivots
@@ -83,15 +84,6 @@ theorem ObstructionCover.subgraph (h : ObstructionCover S P) (hc : EventBudget P
   refine ⟨Bᶜ, A, filter_subset _ _, ?_, ?_⟩
   · rw [card_compl, Nat.sub_sub_self (card_le_univ B)]
     exact hc.surplus hp he hn hu (fun _ hi => (mem_filter.mp hi).2)
-  have hh (U) (hU : U ∈ Bᶜ.supportBall 1 ∪ A) : ¬P U := by
-    rcases mem_union.mp hU with hU | hU
-    · obtain ⟨hi, ht⟩ := mem_supportBall.mp hU
-      rcases eq_or_lt_of_le ht with hx | hx
-      · obtain ⟨i, rfl⟩ := card_eq_one.mp hx
-        exact fun hh => mem_compl.mp (hi (mem_singleton_self _))
-          (mem_filter.mpr ⟨mem_univ _, hh⟩)
-      exact hc.forces hp he hn (t := 0) (by simpa) (by omega)
-    exact (mem_filter.mp hU).2
-  exact fun U hU V hV => h U V (hh U hU) (hh V hV)
+  exact h.good_pairs (hc.forces hp he hn (t := 0) (by simpa) (by simp))
 
 end StabCode.Memory
