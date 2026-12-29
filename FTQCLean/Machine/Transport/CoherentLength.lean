@@ -57,7 +57,7 @@ theorem SiteLaw.OnMovers.power_bounded (hκ : κ.OnMovers T₂) (hT : 0 < T₂)
   rw [← mul_add]
   exact Nat.mul_le_mul_left _ (pow_add_pow_le (Nat.zero_le _) (Nat.zero_le _) he.ne')
 
-private theorem separation {p : Link} (hl : 0 < l) :
+theorem separation {p : Link} (hl : 0 < l) :
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ 1 ∧
     (separated l p : ℝ) / (l : ℝ) ^ 2 ≤ length p / (l : ℝ) := by
   have hh := separated_le l p

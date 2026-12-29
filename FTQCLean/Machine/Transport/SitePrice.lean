@@ -25,7 +25,7 @@ variable {A δ J : Type} [Fintype A] [DecidableEq A] [Fintype δ] [DecidableEq �
   {C : StabCode δ} {f : δ ↪ A} {η : ℝ} {T : FlatCircuit A → ℝ}
   {G : J → Pauli δ} {w d : ℕ}
 
-private theorem unit_price (s : ℝ) {z : ℝ} (h₀ : 0 ≤ z) (h₁ : z ≤ 2) :
+theorem unit_price (s : ℝ) {z : ℝ} (h₀ : 0 ≤ z) (h₁ : z ≤ 2) :
     exp (z * s) - 1 ≤ slope s * z := by
   have h := convexOn_exp.2 (Set.mem_univ (2 * s)) (Set.mem_univ 0)
     (by positivity : 0 ≤ z / 2) (by linarith : 0 ≤ 1 - z / 2) (by ring)

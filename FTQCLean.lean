@@ -42,6 +42,7 @@ import FTQCLean.Circuit.PauliPath
 import FTQCLean.Circuit.LabelPath
 import FTQCLean.Circuit.PauliSpace
 import FTQCLean.Circuit.RecordPull
+import FTQCLean.Circuit.RecordEffect
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -1302,6 +1303,7 @@ import FTQCLean.Machine.Transport.Transfer
 import FTQCLean.Machine.Transport.PauliPull
 import FTQCLean.Machine.Transport.LabelBoundary
 import FTQCLean.Machine.Transport.MaskedLayer
+import FTQCLean.Machine.Transport.HistoryMass
 import FTQCLean.Machine.Transport.WireForm
 import FTQCLean.Machine.Transport.WireCut
 import FTQCLean.Machine.Transport.WireCount
@@ -1312,7 +1314,9 @@ import FTQCLean.Machine.Transport.NetworkChecks
 import FTQCLean.Machine.Transport.NetworkDemand
 import FTQCLean.Machine.Transport.SiteLaw
 import FTQCLean.Machine.Transport.SiteSample
+import FTQCLean.Machine.Transport.Feedback
 import FTQCLean.Machine.Transport.NetworkLaw
+import FTQCLean.Machine.Transport.WireForward
 import FTQCLean.Machine.Transport.NetworkScore
 import FTQCLean.Machine.Transport.SiteLoad
 import FTQCLean.Machine.Transport.SitePrice
@@ -1320,6 +1324,10 @@ import FTQCLean.Machine.Transport.ContactLength
 import FTQCLean.Machine.Transport.BoundedLinks
 import FTQCLean.Machine.Transport.SiteBudget
 import FTQCLean.Machine.Transport.CoherentLength
+import FTQCLean.Machine.Transport.WireBudget
+import FTQCLean.Machine.Transport.WirePrice
+import FTQCLean.Machine.Transport.FeedbackNetwork
+import FTQCLean.Machine.Transport.TilePrice
 import FTQCLean.Machine.Transport.SiteCZ
 import FTQCLean.Machine.Transport.GatePulse
 import FTQCLean.Machine.Transport.SpatialCost

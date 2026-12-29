@@ -85,14 +85,15 @@ noncomputable def networkProduct (κ : SiteLaw A) (params : Params) (c : Conf A)
       κ.networkProduct params ((Machine params A).next c o) g r
 
 open scoped Classical in
-private noncomputable def step (u : Prop) (z : ℝ) (f : Prop → ℝ) (b : F2) (p : Prop) :=
+/-- At an interaction, close the incoming interval and start the next one. -/
+noncomputable def wireStep (u : Prop) (z : ℝ) (f : Prop → ℝ) (b : F2) (p : Prop) :=
   f (u ∨ b = 0 ∧ p) * (if u ∧ b = 0 ∧ p then z else 1)
 
 open scoped Classical in
 private theorem step_mean (a b z : ℝ) (u : Prop) (f : Prop → ℝ) :
-    a * coinAvg b (step u z f 0) + (1 - a) * coinAvg b (step u z f 1) =
+    a * coinAvg b (wireStep u z f 0) + (1 - a) * coinAvg b (wireStep u z f 1) =
       coinAvg (if u then 1 else a * b) f * (if u then 1 + (z - 1) * (a * b) else 1) := by
-  by_cases h : u <;> simp [step, coinAvg, h] <;> ring
+  by_cases h : u <;> simp [wireStep, coinAvg, h] <;> ring
 
 omit [DecidableEq A] in
 private theorem prod_moveLinks (p q : A → Point) (g : Link → ℝ) :
@@ -103,7 +104,8 @@ private theorem prod_moveLinks (p q : A → Point) (g : Link → ℝ) :
 
 variable {κ params} {ν : Conf A → PhaseNoise A} (K : κ.Split ν params)
 
-private theorem step_product (c' : Conf A) (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
+/-- Pathwise update of the outstanding and completed link weights. -/
+theorem step_product (c' : Conf A) (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
     (o : Op A) (r : List (Op A)) (f : A → Prop → ℝ) (j : A → F2)
     (R : List (MaskedLayer A)) :
     let B := K.layer c' o j
@@ -111,26 +113,26 @@ private theorem step_product (c' : Conf A) (g : Link → ℝ) (hg : ∀ p, g (p,
     let q := nextContact params d r
     (∏ i, f i (intactFuture (B :: R) i)) * ((wireNetwork params c' (o :: r) (B :: R)).map g).prod =
       ((contacts c'.pos o).map g).prod *
-      ((∏ i, step (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i)) *
+      ((∏ i, wireStep (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i)) *
         ((wireNetwork params d r R).map g).prod) := by
   classical
   intro B d q
   let p := nextContact params c' (o :: r)
   have hs (i : A) :
       f i (intactFuture (B :: R) i) * g (p i, intactEnd B R p q i) =
-        step (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i) := by
+        wireStep (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i) (intactFuture R i) := by
     have he : intactFuture (B :: R) i = (i ∈ coupled o ∨ j i = 0 ∧ intactFuture R i) := by
       rw [propext (intactFuture_cons ..)]
       unfold B
       rw [K.emits, K.mask_eq, ← interactions_emit params c' o]
       rfl
-    rw [he, step]
+    rw [he, wireStep]
     have hb : B.mask i = j i := congrFun (K.mask_eq ..) i
     have hp : p i = if i ∈ coupled o then c'.pos i else q i := rfl
     by_cases hi : i ∈ coupled o <;> by_cases h : j i = 0 ∧ intactFuture R i <;>
       simp only [intactEnd, hb, hp, hi, h, true_and, false_and, ite_false, ite_true, hg]
   rw [wireNetwork, List.map_append, List.map_append, List.prod_append, List.prod_append,
-    prod_moveLinks, show (∏ i, step (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i)
+    prod_moveLinks, show (∏ i, wireStep (i ∈ coupled o) (g (c'.pos i, q i)) (f i) (j i)
       (intactFuture R i)) = _ from (prod_congr (s₁ := univ) rfl fun i _ => hs i).symm,
     prod_mul_distrib]
   change _ * ((_ * ∏ i, g (p i, intactEnd B R p q i)) * _) = _
@@ -141,12 +143,12 @@ private theorem step_factor (κ : SiteLaw A) (params : Params)
     let d := (Machine params A).next c o
     let q := nextContact params d r
     ∑ j, κ.masks c o j * ∏ i, coinAvg (κ.openTo params d r i)
-        (step (i ∈ coupled o) (g (c.pos i, q i)) (f i) (j i)) =
+        (wireStep (i ∈ coupled o) (g (c.pos i, q i)) (f i) (j i)) =
       (∏ i, coinAvg (κ.openTo params c (o :: r) i) (f i)) *
         ∏ i ∈ coupled o, κ.linkFactor params c g o r i := by
   intro d q
   rw [masks, visibility_prod (κ.keep c o) (fun i b =>
-    coinAvg (κ.openTo params d r i) (step (i ∈ coupled o) (g (c.pos i, q i)) (f i) b))]
+    coinAvg (κ.openTo params d r i) (wireStep (i ∈ coupled o) (g (c.pos i, q i)) (f i) b))]
   conv_rhs =>
     rhs
     rw [← univ_inter (coupled o), ← filter_mem_eq_inter, prod_filter]
@@ -170,7 +172,7 @@ theorem network_with_future (g : Link → ℝ) (hg : ∀ p, g (p, p) = 1)
     let d : Conf A := (Machine params A).next c o
     let q := nextContact params d r
     let h := fun (j : A → F2) (i : A) =>
-      step (i ∈ coupled o) (g (c.pos i, q i)) (f i) (j i)
+      wireStep (i ∈ coupled o) (g (c.pos i, q i)) (f i) (j i)
     let x := ((contacts c.pos o).map g).prod
     let y := κ.networkProduct params d g r
     let H := fun j => ∏ i, coinAvg (κ.openTo params d r i) (h j i)
