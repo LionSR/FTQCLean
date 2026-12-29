@@ -1320,6 +1320,7 @@ import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Homological
 import FTQCLean.Stabilizer.Logical
+import FTQCLean.Stabilizer.LogicalRestriction
 import FTQCLean.Stabilizer.MLDecoding
 import FTQCLean.Stabilizer.MacWilliams
 import FTQCLean.Stabilizer.Normalizer
