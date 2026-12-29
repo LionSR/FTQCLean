@@ -938,6 +938,7 @@ import FTQCLean.FT.Noise.AmplitudeMasks
 import FTQCLean.FT.Noise.AmplitudeChoice
 import FTQCLean.FT.Noise.GroupedAmplitude
 import FTQCLean.FT.Noise.SharedBath
+import FTQCLean.FT.Noise.GroupedInteractions
 import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
@@ -1374,6 +1375,7 @@ import FTQCLean.Machine.Transport.RailMoments
 import FTQCLean.Machine.Transport.RailStack
 import FTQCLean.Machine.Transport.RailStencil
 import FTQCLean.Machine.Transport.RailGradient
+import FTQCLean.Machine.Transport.RailFieldBath
 import FTQCLean.Machine.Transport.RailGates
 import FTQCLean.Machine.Transport.RailMatching
 import FTQCLean.Machine.Transport.RailCompiler
