@@ -36,14 +36,14 @@ $$
  16 j s(C+\delta)\le \alpha(r+1).
 $$
 
-Then [`StabCode.IsGeneratedBy.traceDistance_cold_rate`](../../FTQCLean/Stabilizer/Hilbert/ThermalRate.lean) proves
+Then [`StabCode.IsGeneratedBy.test_cold_rate`](../../FTQCLean/Stabilizer/Hilbert/ThermalRate.lean) proves
 
 $$
  \boxed{\quad D_{\rm tr}(\rho_\beta,\sigma)
        \ \ge\ 1-n2^{-r}-d^{-j}.\quad}
 $$
 
-Here $D_{\rm tr}$ is half the trace norm of the difference. The two errors come from rejecting a thermal sample and accepting a prepared sample. The measurement is an information-theoretic witness. The proof gives no efficient algorithm for finding the densest connected region.
+Here $D_{\rm tr}$ is half the trace norm of the difference. The two errors come from rejecting a thermal sample and accepting a prepared sample. The Lean conclusion provides a common binary measurement with both error bounds. Apply [`Matrix.TestAgainst.traceDistance`](../../FTQCLean/Quantum/Channel/PreparationTest.lean) to get the displayed inequality. The measurement is an information-theoretic witness. The proof gives no efficient algorithm for finding the densest connected region.
 
 **Rydberg arrays.** The [pulse model](../../FTQCLean/Machine/RydbergPreparation.lean) permits a fresh configuration for each matching CZ pulse and arbitrary layers of one-qubit unitaries for free. It imposes no price for rearranging the atoms. For $h$ pulses use $s=2^h$. If a preparation beats the displayed lower bound in trace distance, [`AtomArray.Preparation.depth_of_gibbs`](../../FTQCLean/Machine/RydbergThermal.lean) forces
 
@@ -58,6 +58,28 @@ This form only requires the first constraint on $d,C$. It includes the case $4s>
 * With only one protected pair take $C$ proportional to $\sqrt{r+1}$ and $d=2$. Under the same thermal and sparsity conditions one gets $\tfrac12\log_2 r-O(1)$ for any fixed trace error below one when $n2^{-r}\to0$.
 
 These are conditional family consequences. The proof uses neither geometric locality nor CSS structure. It covers unitary circuits on the enlarged register. Measurement with unrestricted adaptive classical feedforward needs a separate analysis.
+
+## A single-shot family with a proved square-root obstruction
+
+The hypotheses above can be discharged inside the repository. Take any [`SingleShotCSSFamily`](../../FTQCLean/FT/SingleShotFamily.lean), with seed degree bound $D$, rate lower bound $R>0$ and single-shot width $W$ at block $m$. It uses the self-hypergraph product and satisfies $W\ge(11+10D)(m+1)$, $n\le C_0(m+1)^2$. Define
+
+$$
+ L=100D\left(2+\sqrt{\frac{\log(3+6/R)}{R}}\right),
+ \qquad \beta_0=100\log\!\left(2e\max(1,2D(2D-1))\,2^{2D}\right).
+$$
+
+These are conservative sufficient constants. For all $J_i\ge1$, $\beta\ge\beta_0$, $s,j\ge1$ with $Ljs\le W$, [`SingleShotCSSFamily.test_gibbs`](../../FTQCLean/FT/SingleShotThermal.lean) proves
+
+$$
+ D_{\rm tr}(\rho_\beta,\sigma)\ \ge\
+ 1-\frac{n}{2^{W-1}}-\frac{1}{W^j}.
+$$
+
+[`SingleShotCSSFamily.requiresSqrtSpread`](../../FTQCLean/FT/SingleShotThermalLimit.lean) formalizes the limit. For every fixed trace error $\epsilon<1$, all sufficiently large blocks require $(11+10D)\sqrt n<\sqrt{C_0}Ls$, uniformly in the couplings, inverse temperature above threshold and finite workspace. With $s=2^h$ this gives $h>\frac12\log_2 n-O(1)$ matching pulses. The hypotheses include the local good-flip condition in the family interface. No separate confinement or check independence is needed.
+
+**Existence.** `SingleShotCSSFamily.exists_gallager_requiresSqrtSpread` proves existence for each pair of integer seed degrees $121\le c<d$ at rate at least $(d-c)^2/(d^2+c^2)$. For instance $d=2c$ gives $1/5$. This uses the repository's [Gallager existence and family construction](../../FTQCLean/FT/HGPSingleShotPolylogBlocks.lean). The numerical constants and block sizes from this construction are large. The theorem makes an asymptotic statement and supplies no implementation schedule.
+
+**Bridge from decoding.** The existing `SingleShot.Key` and `SingleShot.robust` formalize a version of the flip and decomposition argument in [Fawzi, Grospellier and Leverrier, Lemma 18 and the proof of Proposition 14](https://arxiv.org/pdf/1808.03821). Apply it modulo the **full check kernel**. Being minimum in a larger coset implies being minimum in a smaller one. Thus [`SingleShot.Key.syndrome_lift`](../../FTQCLean/Stabilizer/SingleShotConfinement.lean) obtains a same-syndrome correction of weight at most $5K/4$ times the syndrome weight below width $W$, without assuming distance. For the family $K=5$. Swapping the two seed copies supplies the other CSS sector. [`CSSCode.confine_of_syndrome_lifts`](../../FTQCLean/Stabilizer/CSSConfinement.lean) combines the lifts at the same slope since the syndrome weights add and the qubit supports may overlap. This gives $\alpha=4/25$, $r=W-1$ by `HGPSSF.confine_of_key`. Distance then protects all logical pairs. The classical distance upper bounds on the self-product give $W^2\le n$, which permits the growing choice $d=W$ in the preparation estimate. A second route [`HGPSSF.confine_of_uniq23`](../../FTQCLean/Stabilizer/HGPConfinement.lean) gives slope $1/3$ at the weighted expansion radius via [Leverrier, Tillich and Zémor, Corollary 9](https://arxiv.org/pdf/1504.00822).
 
 ## What confinement is used?
 
@@ -160,7 +182,7 @@ $$
  \qquad q=e\Delta\,\nu^\delta e^{-\theta b}<1.
 $$
 
-Subtract this error and $d^{-j}$ from one to get [`StabCode.IsGeneratedBy.traceDistance_of_localMoment`](../../FTQCLean/Stabilizer/Hilbert/ClusterDistance.lean). The test uses no independence. For example, [local stochastic defects](../../FTQCLean/Stabilizer/DefectMoments.lean) with parameter $p$ allow $\nu=1+p(e^\theta-1)$. For Gibbs states [`StabCode.IsGeneratedBy.traceDistance_gibbs`](../../FTQCLean/Stabilizer/Hilbert/ThermalPreparation.lean) allows $\nu=(1+e^\theta z)/(1+z)$ for $e^\theta z^2\le1$ and $w_i\le z\le1$. The stated cold bound uses $z=e^{-\beta}$, $\theta=\beta$, $\nu=2$, giving $q\le1/2$.
+Subtract this error and $d^{-j}$ from one to get [`StabCode.IsGeneratedBy.test_of_localMoment`](../../FTQCLean/Stabilizer/Hilbert/ClusterDistance.lean). The test uses no independence. For example, [local stochastic defects](../../FTQCLean/Stabilizer/DefectMoments.lean) with parameter $p$ allow $\nu=1+p(e^\theta-1)$. For Gibbs states [`StabCode.IsGeneratedBy.test_gibbs`](../../FTQCLean/Stabilizer/Hilbert/ThermalPreparation.lean) allows $\nu=(1+e^\theta z)/(1+z)$ for $e^\theta z^2\le1$ and $w_i\le z\le1$. The stated cold bound uses $z=e^{-\beta}$, $\theta=\beta$, $\nu=2$, giving $q\le1/2$.
 
 ## Relation to earlier work and open problems
 
@@ -168,4 +190,4 @@ Subtract this error and $d^{-j}$ from one to get [`StabCode.IsGeneratedBy.traceD
 * [Lucas, Definition 2.21 and Theorem 2.29](https://arxiv.org/pdf/2612.20977) uses a connected-region syndrome criterion and proves protection inside a well. The graph and minimum-weight arguments in Propositions 2.7, 2.9 and 2.17 are closely related. Here a relative leader followed along an arbitrary walk controls the logical algebra on the entire passing subspace. This permits short unprotected logical operators.
 * [Zhu, Lin, Zheng and Wang, Proposition 6.2](https://arxiv.org/pdf/2612.26879) obtain a logarithmic Gibbs preparation bound at fixed sufficiently small trace error for CSS families with independent checks, linear distance and a linear confinement range. The result here allows a sublinear range and a target trace error tending to one. It gives explicit finite constants and covers general stabilizer checks.
 * The deletion argument is related to self-bounding functions, see [Vondrák, Lemma 2.2](https://arxiv.org/pdf/1005.2791). Here the input to the estimate is a quantum state, with a lower bound on the weighted variation of a filtered vector coming from protected logical dimension.
-* The possible advances are the combination into one strong converse, the inverse-influence cost removing dependence on the workspace and the exact two-regime moment bound. These comparisons do not establish priority. The theorem by itself supplies no family meeting the confinement assumptions. Stability under noncommuting perturbations, efficient implementation of the witness and the extremal moment for unequal tilts straddling the transition remain open in this analysis.
+* The possible advances are the combination into one strong converse, the inverse-influence cost removing dependence on the workspace and the exact two-regime moment bound. These comparisons do not establish priority. Stability under noncommuting perturbations, efficient implementation of the witness and the extremal moment for unequal tilts straddling the transition remain open in this analysis.

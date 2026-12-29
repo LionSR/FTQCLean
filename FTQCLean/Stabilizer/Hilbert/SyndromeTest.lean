@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.Hilbert.ThermalSyndromes
 import FTQCLean.Quantum.Code.MixedPreparation
+import FTQCLean.Quantum.Channel.PreparationTest
 
 /-!
 # A syndrome event as a mixed-state preparation test
@@ -21,7 +22,7 @@ namespace Pauli
 
 variable {ι κ η : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     [Fintype η] [DecidableEq η] {G : κ → Pauli ι}
-    {ρ σ : Matrix (ι → F2) (ι → F2) ℂ}
+    {ρ : Matrix (ι → F2) (ι → F2) ℂ}
 
 /-- The syndrome distribution of a density matrix on the data. -/
 noncomputable def syndromeProb (G : κ → Pauli ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ)
@@ -42,15 +43,15 @@ theorem sum_syndromeProb (hH : ∀ i, (G i).IsHermitian) (hc : ∀ i j, Commute 
 
 /-- **Trace-distance witness.** It suffices to bound rejection on the
 target and acceptance separately on each individual pure preparation. -/
-theorem traceDistance_of_syndromeTest {s t : ℕ} {ε ζ : ℝ}
+theorem test_of_syndrome {s t : ℕ} {ε ζ : ℝ}
     (hH : ∀ i, (G i).IsHermitian) (hc : ∀ i j, Commute (G i) (G j))
-    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1) (hσ : σ ∈ QCode.spreadStates ι η F2 s t)
+    (hρ : ρ.PosSemidef) (ht : ρ.trace = 1)
     (P : (κ → F2) → Prop) [DecidablePred P]
     (hr : ∑ y with ¬P y, syndromeProb G ρ y ≤ ε)
     (ha : ∀ U : Matrix (ι ⊕ η → F2) (ι ⊕ η → F2) ℂ, QCode.Spread U s t →
       ∀ x, ∑ y with P y,
         syndromeMass (fun j => GenPauli.inl (G j)) (QCode.prepared U x) y ≤ ζ) :
-    1 - ε - ζ ≤ traceDistance ρ σ := by
+    TestAgainst ρ (QCode.spreadStates ι η F2 s t) ε ζ := by
   let Q := syndromeBand G (univ.filter P)
   have hp : IsStarProjection Q.projMatrix :=
     ⟨Q.projMatrix_mul_self, Q.conjTranspose_projMatrix⟩
@@ -64,8 +65,7 @@ theorem traceDistance_of_syndromeTest {s t : ℕ} {ε ζ : ℝ}
       (x : ι ⊕ η → F2) : (Q.projMatrix * dataState (QCode.prepared U x)).trace.re ≤ ζ := by
     rw [re_trace_projMatrix_mul_dataState, ← sum_syndromeMass_inl_eq hH]
     exact ha U hu x
-  obtain ⟨hs, ht', he⟩ := QCode.trace_test_spreadStates hσ h₂
-  exact (sub_le_sub h₁ he).trans (re_trace_mul_sub_le_traceDistance hρ.isHermitian
-    hs.isHermitian (ht.trans ht'.symm) hp.nonneg hp.le_one)
+  exact ⟨hρ, ht, Q.projMatrix, hp.nonneg, hp.le_one, h₁,
+    fun _ hσ => QCode.trace_test_spreadStates hσ h₂⟩
 
 end Pauli

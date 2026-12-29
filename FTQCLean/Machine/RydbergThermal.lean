@@ -44,8 +44,9 @@ theorem Preparation.depth_of_gibbs (prep : Preparation H U) (hG : S.IsGeneratedB
   by_cases hs : 4 * 2 ^ H ≤ r
   · have hj : α * (r + 1) < 16 * j * (2 : ℝ) ^ H * (C + δ) := by
       by_contra! hle
-      exact ht.not_ge (hG.traceDistance_cold_rate hw hδ h hα hJ hβ hc hm hk hd hC he
-        (by positivity) hs (prep.spread.dataState_mem x) (by simpa using hle))
+      apply ht.not_ge
+      refine (hG.test_cold_rate hw hδ h hα hJ hβ hc hm hk hd hC he
+        (by positivity) hs (by simpa using hle)).traceDistance (prep.spread.dataState_mem x)
     refine hj.le.trans ?_
     rw [mul_right_comm]
     exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)

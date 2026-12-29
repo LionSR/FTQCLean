@@ -153,7 +153,7 @@ private theorem CheckedBy.paired_bound (hQ : Q.CheckedBy C) (hP : PairedMoment A
         compress Q (A {i} * M) = compress Q (A {i}) * compress Q M ∧
         Commute (compress Q (A {i})) (compress Q M) := by
       have he : compress Q (A {i} * M) = compress Q (A {i}) * compress Q M :=
-        hQ.compress_mul _ _ (hh _) h₂
+        hQ.compress_mul _ _ h₂
       refine ⟨he, ((hermitian_compress (hh _)).commute_iff
         (hermitian_compress hM.posSemidef.isHermitian)).mpr ?_⟩
       rw [← he]

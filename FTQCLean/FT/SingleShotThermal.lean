@@ -98,15 +98,13 @@ private theorem width_cost {W n k : ℕ} (hR : 0 < R) (hk : 0 < k) (hr : R * n �
 `j` whole steps of length `thermalScale D R * s` fit inside the
 width, the Gibbs state is separated in trace distance from every
 mixture of spread-`s` preparations, uniformly in the workspace. -/
-theorem traceDistance_gibbs (F : SingleShotCSSFamily κ ι D R) (m : ℕ)
+theorem test_gibbs (F : SingleShotCSSFamily κ ι D R) (m : ℕ)
     {J : (κ m × ι m) ⊕ (ι m × κ m) → ℝ} {β : ℝ}
     (hJ : ∀ i, 1 ≤ J i) (hβ : coldThreshold D ≤ β)
-    {j s : ℕ} (hj : 0 < j) (hs : 0 < s) (hl : thermalScale D R * j * s ≤ F.width m)
-    {σ : Matrix (Qb (κ m) (ι m) → F2) (Qb (κ m) (ι m) → F2) ℂ}
-    (hσ : σ ∈ QCode.spreadStates (Qb (κ m) (ι m)) η F2 s s) :
-    1 - Fintype.card (Qb (κ m) (ι m)) / (2 : ℝ) ^ (F.width m - 1) -
-      1 / (F.width m : ℝ) ^ j ≤
-      traceDistance ((checkHamiltonian (checks (F.H m)) J).gibbsState β) σ := by
+    {j s : ℕ} (hj : 0 < j) (hs : 0 < s) (hl : thermalScale D R * j * s ≤ F.width m) :
+    TestAgainst ((checkHamiltonian (checks (F.H m)) J).gibbsState β)
+      (QCode.spreadStates (Qb (κ m) (ι m)) η F2 s s)
+      (Fintype.card (Qb (κ m) (ι m)) / (2 : ℝ) ^ (F.width m - 1)) (1 / (F.width m : ℝ) ^ j) := by
   let S := (CSSCode.hgp (F.H m) (F.H m)).toStabCode
   let r := F.width m - 1
   have hw := F.width_pos m
@@ -139,9 +137,9 @@ theorem traceDistance_gibbs (F : SingleShotCSSFamily κ ι D R) (m : ℕ)
         show (0 : ℝ) < s by positivity]
     have : 4 * s < F.width m := by exact_mod_cast this
     omega
-  refine hG.traceDistance_cold_rate hwt' hdeg hc (by norm_num) hJ
+  refine hG.test_cold_rate hwt' hdeg hc (by norm_num) hJ
     ((coldThreshold_nonneg D).trans hβ) ?_ (by simp) hk' (by positivity)
-    (C := D * Real.sqrt (log (3 + 6 / R) / R)) (by positivity) ?_ hs hs' hσ ?_
+    (C := D * Real.sqrt (log (3 + 6 / R) / R)) (by positivity) ?_ hs hs' ?_
   · rw [← log_le_iff_le_exp (by positivity)]
     unfold coldThreshold at hβ
     linarith

@@ -10,7 +10,7 @@ import FTQCLean.Stabilizer.Hilbert.ClusterDistance
 # Strong converse for mixed Gibbs state preparation
 
 Combine thermal moments with the common syndrome measurement from
-`traceDistance_of_localMoment`. Both error probabilities are explicit.
+`test_of_localMoment`. Both error probabilities are explicit.
 This works for commuting Pauli checks with dependencies, under
 component confinement only up to the scale of the test.
 -/
@@ -28,7 +28,7 @@ namespace StabCode
 
 variable {ι κ η : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     [Fintype η] [DecidableEq η] {G : κ → Pauli ι} {S : StabCode ι}
-    {ρ σ : Matrix (ι → F2) (ι → F2) ℂ}
+    {ρ : Matrix (ι → F2) (ι → F2) ℂ}
     {s t w δ Δ r m j : ℕ} {α a b d R θ ν g : ℝ}
     {v J : κ → ℝ} {z β : ℝ}
 
@@ -59,27 +59,26 @@ omit [DecidableEq κ] in
 /-- **Thermal preparation test with a tunable tilt.** The distribution
 is the true Gibbs law of the weighted check Hamiltonian. The condition
 on `θ` permits tilts through twice the minimum penalty times `β`. -/
-theorem IsGeneratedBy.traceDistance_gibbs (hG : S.IsGeneratedBy G)
+theorem IsGeneratedBy.test_gibbs (hG : S.IsGeneratedBy G)
     (hw : ∀ i, (G i).weight ≤ w) (hδ : ∀ i, #{k | i ∈ (G k).support} ≤ δ)
     (h : ConfinesComponents G r m α) (hα : 0 ≤ α) (hm : 2 * (m + s) ≤ r)
     (ha : 4 * a * (r + 1) ≤ α * (r + 1 - 2 * (s : ℝ)))
     (hk : QCode.VolumeGap ι η F2 s t (2 ^ S.distanceQubits r) g)
-    (hσ : σ ∈ QCode.spreadStates ι η F2 s t)
     (hb : 0 ≤ b) (hr : 0 < R) (hd : 0 < d)
     (he : d * (↑(s * δ) * ↑(t * w) / g * (a * (r + 1))) ≤ R ^ 2)
     (hj : b * (r + 1) + j * (R + ↑(s * δ)) ≤ a * (r + 1) + ↑(s * δ))
     (hz : 0 ≤ z) (hle : ∀ i, exp (-β * J i) ≤ z) (hθ : 0 ≤ θ)
     (ht : exp θ * z ^ 2 ≤ 1) (hν : (1 + exp θ * z) / (1 + z) ≤ ν)
     (hΔ : max 1 (δ * (w - 1)) ≤ Δ) (hq : densityRatio Δ δ θ b ν < 1) :
-    1 - densityError (Fintype.card ι) Δ r (densityRatio Δ δ θ b ν) - 1 / d ^ j ≤
-      traceDistance ((checkHamiltonian G J).gibbsState β) σ := by
+    TestAgainst ((checkHamiltonian G J).gibbsState β) (QCode.spreadStates ι η F2 s t)
+      (densityError (Fintype.card ι) Δ r (densityRatio Δ δ θ b ν)) (1 / d ^ j) := by
   classical
   rw [hG.gibbsState_checkHamiltonian]
   have hv (i) := (Real.exp_pos (-β * J i)).le
   have h₁ : 1 ≤ (1 + exp θ * z) / (1 + z) := by
     rw [one_le_div (by positivity)]
     exact add_le_add_right (le_mul_of_one_le_left hz (Real.one_le_exp hθ)) _
-  refine hG.traceDistance_of_localMoment hw hδ h hα hm ha hk hσ hb hr hd he hj
+  refine hG.test_of_localMoment hw hδ h hα hm ha hk hb hr hd he hj
     (hG.checkGibbs_posSemidef hv) (hG.trace_checkGibbs hv) 0 ?_ hθ (h₁.trans hν) hΔ hq
   intro A
   exact (hG.hasLocalMoment_checkGibbs hv hz hle hθ ht A).trans
