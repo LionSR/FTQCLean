@@ -80,4 +80,15 @@ theorem DephasesFor.marginal (hν : ν.DephasesFor T₂ τ) (params : Params) (c
   simp only [conditioned, h, false_and, ↓reduceIte, maskLaw, mask_marginal, hν o h,
     clockLaw, t2DephasingParam, neg_div]
 
+/-- A product law with individual visibilities also admits the same
+complete-dephasing mask decomposition. Setting every auxiliary clock
+to one selects the fair conditional law, including for the empty mask. -/
+theorem conditioned_product (ν : PhaseNoise A) (params : Params) (c : Conf A)
+    (o : Op A) (q : A → ℝ) (x : Bits) :
+    ∑ j, phaseLaw (fun i => 1 - q i) j *
+        (ν.conditioned params c (fun _ => 1) o j).weight x =
+      phaseLaw (fun i => (1 - q i) / 2) x := by
+  simpa only [conditioned, one_ne_zero, false_and, ↓reduceIte]
+    using mask_marginal (fun i => 1 - q i) x
+
 end AtomArray.Transport.PhaseNoise

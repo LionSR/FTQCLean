@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Machine.Transport.WireNetwork
+import FTQCLean.Machine.Transport.NetworkLaw
 import FTQCLean.Machine.Transport.Time
 
 /-!
@@ -15,12 +15,12 @@ Any superadditive travel envelope works, including a bound on speed and
 the quadratic envelope of rest-to-rest acceleration-limited motion.
 -/
 
-open Finset
+open Finset Real
 
 namespace AtomArray.Transport
 
 variable {A : Type} [Fintype A] [DecidableEq A] {params : Params} {c : Conf A}
-  {σ : List (Op A)} {o : Op A} {u : ℕ} {H : ℕ → ℕ} {τ : Op A → ℕ}
+  {σ : List (Op A)} {o : Op A} {u : ℕ} {H : ℕ → ℕ} {τ : Op A → ℕ} {T₂ : ℝ}
 
 /-- A uniform bound on Manhattan length obtained from the squared
 gate radius without first rounding a Euclidean radius. -/
@@ -60,47 +60,93 @@ private theorem one_step (hm : MoveLimit u H c o) (i : A) :
     exact hm i
   | _ => change u * length (c.pos i, c.pos i) ≤ _; simp [length]
 
-private theorem envelope_mono (hH : ∀ a b, H a + H b ≤ H (a + b)) : Monotone H := by
-  intro a b h
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-  exact (Nat.le_add_right _ _).trans (hH a d)
+namespace PhaseNoise.SiteLaw
 
-/-- Charge the whole trajectory to its endpoint displacement. This
-includes single-site gates and readouts between the two contacts. -/
+/-- Only a site whose position changes must incur dephasing. -/
+def OnMovers (κ : SiteLaw A) (T₂ : ℝ) : Prop :=
+  ∀ (c : Conf A) (p : A → Point) (t : ℕ) (i : A), p i ≠ c.pos i →
+    κ.keep c (.move p t) i ≤ exp (-(t / T₂))
+
+/-- An optimistic model with perfect stationary memory. -/
+noncomputable def movingOnly (A : Type) [Fintype A] [DecidableEq A] {T₂ : ℝ}
+    (hT : 0 < T₂) : SiteLaw A where
+  keep c o i := match o with
+    | .move p t => if p i = c.pos i then 1 else exp (-(t / T₂))
+    | _ => 1
+  nonneg c o i := by cases o <;> first | exact zero_le_one | split <;> positivity
+  le_one c o i := by
+    cases o with
+    | move p t =>
+      change (if p i = c.pos i then 1 else exp (-(t / T₂))) ≤ 1
+      split
+      · exact le_rfl
+      exact exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
+    | _ => exact le_rfl
+
+theorem movingOnly_exposes (hT : 0 < T₂) : (movingOnly A hT).OnMovers T₂ := by
+  intro c p t i hi
+  simp [movingOnly, hi]
+
+theorem uniform_exposes (hT : 0 < T₂) (hτ : ∀ o, moving o ≤ τ o) :
+    (uniform A hT τ).OnMovers T₂ := by
+  intro c p t i _
+  exact exp_le_exp.mpr (neg_le_neg (div_le_div_of_nonneg_right
+    (Nat.cast_le.mpr (hτ (.move p t))) hT.le))
+
+end PhaseNoise.SiteLaw
+
+open PhaseNoise
+
+variable {κ : SiteLaw A}
+
+/-- Charge time only on steps moving this particular site. The same
+time bounds the displacement and the chance of keeping the link. -/
 theorem MovesWithin.next_contact (hm : MovesWithin params c σ u H)
-    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hτ : ∀ o, moving o ≤ τ o) (i : A) :
-    u * length (c.pos i, nextContact params c σ i) ≤ H (remaining coupled τ σ i) := by
+    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hκ : κ.OnMovers T₂) (i : A) :
+    ∃ t : ℕ, u * length (c.pos i, nextContact params c σ i) ≤ H t ∧
+      κ.openTo params c σ i ≤ exp (-(t / T₂)) := by
   induction σ generalizing c with
-  | nil => simp [nextContact, length]
+  | nil => exact ⟨0, by simp [nextContact, length], by simp [SiteLaw.openTo]⟩
   | cons o r ih =>
     let d : Conf A := (Machine params A).next c o
     let q := nextContact params d r
-    rw [nextContact, remaining_cons, carry, Pi.add_apply]
+    rw [nextContact, SiteLaw.openTo]
     by_cases hi : i ∈ coupled o
-    · simp [hi, length]
+    · exact ⟨0, by simp [hi, length], by simp [hi]⟩
     simp only [hi, ↓reduceIte]
-    have ht : length (c.pos i, q i) ≤ length (c.pos i, d.pos i) + length (d.pos i, q i) := by
+    have hr : MovesWithin params d r u H := fun j => hm j.succ
+    obtain ⟨t, ht, hv⟩ := ih hr
+    by_cases he : d.pos i = c.pos i
+    · rw [he] at ht
+      exact ⟨t, ht, (mul_le_of_le_one_left (κ.openTo_nonneg ..) (κ.le_one ..)).trans hv⟩
+    have hs : κ.keep c o i ≤ exp (-(moving o / T₂)) := by
+      cases o with
+      | move p t => exact hκ c p t i he
+      | _ => exact False.elim (he rfl)
+    have hl : length (c.pos i, q i) ≤ length (c.pos i, d.pos i) + length (d.pos i, q i) := by
       simp only [length]
       omega
     have hp : MoveLimit u H c o := hm ⟨0, by simp⟩
-    have hr : MovesWithin params d r u H := fun j => hm j.succ
-    refine (Nat.mul_le_mul_left u ht).trans ?_
-    rw [mul_add]
-    exact (Nat.add_le_add ((one_step hp i).trans (envelope_mono hH (hτ o)))
-      (ih hr)).trans (hH _ _)
+    refine ⟨moving o + t, (Nat.mul_le_mul_left u hl).trans ?_, ?_⟩
+    · rw [mul_add]
+      exact (Nat.add_le_add (one_step hp i) ht).trans (hH _ _)
+    rw [Nat.cast_add, add_div, neg_add, exp_add]
+    exact mul_le_mul hs hv (κ.openTo_nonneg ..) (exp_pos _).le
 
-/-- A CZ leaves the positions unchanged, and the exposure of its
-outgoing segment includes any noise charged to the CZ itself. -/
+/-- A CZ leaves the positions unchanged. Its own phase faults
+can only decrease the survival probability of an outgoing wire. -/
 theorem MovesWithin.segment (hm : MovesWithin params c (o :: σ) u H)
-    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hτ : ∀ o, moving o ≤ τ o)
+    (hH : ∀ a b, H a + H b ≤ H (a + b)) (hκ : κ.OnMovers T₂)
     {i : A} (hi : i ∈ coupled o) :
     let d : Conf A := (Machine params A).next c o
-    u * length (c.pos i, nextContact params d σ i) ≤ H (τ o + remaining coupled τ σ i) := by
+    ∃ t : ℕ, u * length (c.pos i, nextContact params d σ i) ≤ H t ∧
+      κ.survival params c o σ i ≤ exp (-(t / T₂)) := by
   intro d
   have he : d.pos i = c.pos i := by
     cases o <;> first | rfl | simp [coupled] at hi
   have hr : MovesWithin params d σ u H := fun j => hm j.succ
-  rw [← he]
-  exact (hr.next_contact hH hτ i).trans (envelope_mono hH (Nat.le_add_left _ _))
+  obtain ⟨t, ht, hv⟩ := hr.next_contact hH hκ i
+  rw [he] at ht
+  exact ⟨t, ht, (mul_le_of_le_one_left (κ.openTo_nonneg ..) (κ.le_one ..)).trans hv⟩
 
 end AtomArray.Transport
