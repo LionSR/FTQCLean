@@ -1391,6 +1391,8 @@ import FTQCLean.Stabilizer.Hilbert.LeadingRisk
 import FTQCLean.Stabilizer.Hilbert.OneSiteMinimax
 import FTQCLean.Stabilizer.Hilbert.LeadingPrices
 import FTQCLean.Stabilizer.Hilbert.CriticalRegions
+import FTQCLean.Stabilizer.Hilbert.SyndromeTable
+import FTQCLean.Stabilizer.Hilbert.BinaryLine
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
