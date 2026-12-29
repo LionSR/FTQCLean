@@ -712,6 +712,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.CutPacking
+import FTQCLean.FT.Counting.LeadingMasks
 import FTQCLean.FT.Counting.FractionPeierls
 import FTQCLean.FT.Counting.MinCostDecoder
 import FTQCLean.FT.Counting.Peierls
@@ -1386,6 +1387,7 @@ import FTQCLean.Stabilizer.Hilbert.RobustDecoding
 import FTQCLean.Stabilizer.Hilbert.MaskMinimax
 import FTQCLean.Stabilizer.Hilbert.LogicalSplits
 import FTQCLean.Stabilizer.Hilbert.CutMinimax
+import FTQCLean.Stabilizer.Hilbert.LeadingRisk
 import FTQCLean.Stabilizer.Hilbert.SupportRecovery
 import FTQCLean.Stabilizer.Hilbert.Encoder
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
