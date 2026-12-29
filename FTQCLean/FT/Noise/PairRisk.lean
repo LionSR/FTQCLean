@@ -31,7 +31,8 @@ theorem twice_choose (n : ℕ) : n.choose 2 * 2 = n * (n - 1) := by
   | zero => decide
   | succ n => simpa using (Nat.add_one_mul_choose_eq n 1).symm
 
-private theorem pair_unit (hn : 2 ≤ n) (hp : 0 ≤ p) :
+/-- Equal-mass witness for the two-set minimax price. -/
+theorem pair_unit (hn : 2 ≤ n) (hp : 0 ≤ p) :
     ∃ x : ℝ, 0 ≤ x ∧ x ≤ p ^ 2 ∧ ((n - 1 : ℕ) : ℝ) * x ≤ p ∧
       pairPrice n p ≤ n.choose 2 * x := by
   let m : ℝ := ((n - 1 : ℕ) : ℝ)
@@ -53,6 +54,24 @@ private theorem weighted_sets (H : Finset (Finset X)) (R : Finset X) (x : ℝ) :
   rw [← sum_filter, filter_filter]
   rw [show univ.filter (fun S => R ⊆ S ∧ S ∈ H) = H.filter (R ⊆ ·) by ext; simp [and_comm]]
   rw [sum_const, nsmul_eq_mul]
+
+/-- Equal-mass test for a family with a bound on the number of
+extensions of each nonempty set. The event need not be monotone. -/
+theorem EventBudget.same_price (hP : EventBudget P p ε) (he : ε < 1) (hx : 0 ≤ x)
+    (hf : ∀ U ∈ H, P U)
+    (hh : ∀ R : Finset X, R.Nonempty → #({S ∈ H | R ⊆ S}) * x ≤ p ^ R.card) :
+    #H * x ≤ ε := by
+  classical
+  let w (S : Finset X) := if S ∈ H then x else 0
+  have hw (S) : 0 ≤ w S := by unfold w; split <;> simp [hx]
+  have hm := hP.unnormalized he hw (fun R hr =>
+    (weighted_sets H R x).trans_le (hh R hr))
+  have hi := sum_le_sum_of_subset_of_nonneg
+    (show H ⊆ univ.filter P from fun _ h => mem_filter.mpr ⟨mem_univ _, hf _ h⟩)
+    (fun U _ _ => hw U)
+  refine le_trans (le_of_eq ?_) (hi.trans hm)
+  rw [sum_congr rfl (show ∀ U ∈ H, w U = x from fun U hu => ite_eq_left hu),
+    sum_const, nsmul_eq_mul]
 
 private theorem weighted_le {t : ℕ} (hs : H ⊆ B.powersetCard t)
     (hx : 0 ≤ x) {R : Finset X} (hr : R.Nonempty)

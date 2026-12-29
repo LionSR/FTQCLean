@@ -25,22 +25,21 @@ namespace Symp
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {U : Submodule F2 (Symp ι F2)}
   {G H : Finset (Finset ι)} {t k : ℕ}
 
-omit [DecidableEq ι] in
-/-- Only binary pivots of short checks need be fixed before all
-remaining Pauli labels have distinct syndromes. -/
-theorem SeparatesSupports.pivot (h : SeparatesSupports U G)
-    (ht : ∀ A ∈ G, #A ≤ t + 1) :
-    labelCount G ≤ 2 ^ finrank F2 U +
-      finrank F2 (shortSpan U (2 * (t + 1))) * (2 * volume t (Fintype.card ι - 1)) := by
+/-- A shape-sensitive variant. Count the maximum number of
+allowed labels setting any fixed binary coordinate. -/
+theorem SeparatesSupports.pivot_bound (h : SeparatesSupports U G)
+    (ht : ∀ A ∈ G, #A ≤ t + 1) {d : ℕ}
+    (hc : ∀ e : ι ⊕ ι, #{v : Symp ι F2 | v.support ∈ G ∧ v e ≠ 0} ≤ d) :
+    labelCount G ≤ 2 ^ finrank F2 U + finrank F2 (shortSpan U (2 * (t + 1))) * d := by
   classical
   let V := shortSpan U (2 * (t + 1))
   obtain ⟨p, e, he⟩ := LinearCode.exists_informationSet (ι := ι ⊕ ι) V
   let A := univ.filter fun v : Symp ι F2 => v.support ∈ G
-  let B (i) := univ.filter fun v : Symp ι F2 => weight v ≤ t + 1 ∧ v (p i) ≠ 0
+  let B (i) := univ.filter fun v : Symp ι F2 => v.support ∈ G ∧ v (p i) ≠ 0
   let D := univ.biUnion B
-  have hd : #D ≤ finrank F2 V * (2 * volume t (Fintype.card ι - 1)) := by
-    have hh := card_biUnion_le_card_mul univ B (2 * volume t (Fintype.card ι - 1))
-      (fun i _ => bit_volume (p i) t)
+  have hd : #D ≤ finrank F2 V * d := by
+    have hh := card_biUnion_le_card_mul univ B d
+      (fun i _ => hc (p i))
     rwa [card_univ, Fintype.card_fin] at hh
   have hA {v} (hv : v ∈ A \ D) : v.support ∈ G :=
     (mem_filter.mp (mem_sdiff.mp hv).1).2
@@ -48,7 +47,7 @@ theorem SeparatesSupports.pivot (h : SeparatesSupports U G)
   have hp {v} (hv : v ∈ A \ D) (i) : v (p i) = 0 := by
     by_contra hne
     exact (mem_sdiff.mp hv).2 (mem_biUnion.mpr
-      ⟨i, mem_univ _, mem_filter.mpr ⟨mem_univ _, hw hv, hne⟩⟩)
+      ⟨i, mem_univ _, mem_filter.mpr ⟨mem_univ _, hA hv, hne⟩⟩)
   have hh : #(A \ D) ≤ 2 ^ finrank F2 U := by
     refine (packing_of_labels (U := U) ?_).trans (by simp [F2])
     intro v hv w hw' hc
@@ -69,6 +68,21 @@ theorem SeparatesSupports.pivot (h : SeparatesSupports U G)
     rw [hp hv, hp hw', sub_zero]
   rw [labelCount_eq]
   exact card_le_card_sdiff_add_card.trans (Nat.add_le_add hh hd)
+
+omit [DecidableEq ι] in
+/-- Only binary pivots of short checks need be fixed before all
+remaining Pauli labels have distinct syndromes. -/
+theorem SeparatesSupports.pivot (h : SeparatesSupports U G)
+    (ht : ∀ A ∈ G, #A ≤ t + 1) :
+    labelCount G ≤ 2 ^ finrank F2 U +
+      finrank F2 (shortSpan U (2 * (t + 1))) * (2 * volume t (Fintype.card ι - 1)) := by
+  classical
+  apply h.pivot_bound ht
+  intro e
+  refine (card_le_card ?_).trans (bit_volume e t)
+  intro v hv
+  obtain ⟨hv, hs, he⟩ := mem_filter.mp hv
+  exact mem_filter.mpr ⟨hv, ht _ hs, he⟩
 
 /-- Vary the cutoff `k` to obtain a family of lower bounds.
 There is no isotropy or distance assumption. -/

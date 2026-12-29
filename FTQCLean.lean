@@ -814,6 +814,9 @@ import FTQCLean.FT.MemoryCliqueTrade
 import FTQCLean.FT.MemoryPairTrade
 import FTQCLean.FT.MemoryPairScaling
 import FTQCLean.FT.MemoryLabeled
+import FTQCLean.FT.MemoryShortPrice
+import FTQCLean.FT.MemoryStarLower
+import FTQCLean.FT.MemoryStar
 import FTQCLean.FT.MemoryPairBalance
 import FTQCLean.FT.MemoryAnswerScaling
 import FTQCLean.FT.MemoryFlagRatio
@@ -1312,6 +1315,7 @@ import FTQCLean.FT.Noise.DisjointRisk
 import FTQCLean.FT.Noise.AntichainRisk
 import FTQCLean.FT.Noise.MinimalRisk
 import FTQCLean.FT.Noise.PairRisk
+import FTQCLean.FT.Noise.PairCoverRisk
 import FTQCLean.FT.Noise.BinaryInformation
 import FTQCLean.FT.Noise.BoundedReplication
 import FTQCLean.FT.Noise.ErasureInformation
@@ -1975,6 +1979,8 @@ import FTQCLean.Stabilizer.LayerRank
 import FTQCLean.Stabilizer.LayerPacking
 import FTQCLean.Stabilizer.LayerPivots
 import FTQCLean.Stabilizer.LayerAlternative
+import FTQCLean.Stabilizer.StarLayer
+import FTQCLean.Stabilizer.LayerDegree
 import FTQCLean.Stabilizer.PairSpace
 import FTQCLean.Stabilizer.PairScaling
 import FTQCLean.Stabilizer.PriorityFill
@@ -5756,6 +5762,7 @@ import FTQCLean.ForMathlib.Combinatorics.PermAvoid
 import FTQCLean.ForMathlib.Combinatorics.CappedSquares
 import FTQCLean.ForMathlib.Combinatorics.PermPacking
 import FTQCLean.ForMathlib.Combinatorics.ColexClique
+import FTQCLean.ForMathlib.Combinatorics.PairCover
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.Pauli.QuditFull
 import FTQCLean.Quantum.Code.LocalIndistinguishability

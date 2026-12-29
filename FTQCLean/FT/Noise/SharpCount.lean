@@ -29,32 +29,40 @@ namespace IsLocalStochastic
 variable {X : Type*} [Fintype X] [DecidableEq X] {w : Finset X → ℝ}
   {q : ℝ} {j t n : ℕ}
 
-/-- Factorial-moment bound on the number of marks. Taking `j = t`
-recovers the ordinary union bound. Smaller orders can be much stronger. -/
-theorem count_tail_mul (hw : IsLocalStochastic w (fun _ => q)) (t j : ℕ) :
-    (t.choose j : ℝ) * ∑ S with t ≤ S.card, w S ≤
-      (Fintype.card X).choose j * q ^ j := by
+/-- Count marks inside a designated subset by any factorial
+moment. There is no condition on the marks outside it. -/
+theorem count_inter_tail_mul (R : Finset X) (hw : IsLocalStochastic w (fun _ => q)) (t j : ℕ) :
+    (t.choose j : ℝ) * ∑ S with t ≤ #(S ∩ R), w S ≤
+      (#R).choose j * q ^ j := by
   have he (S : Finset X) :
-      ∑ A ∈ univ.powersetCard j, (if A ⊆ S then w S else 0) =
-        (S.card.choose j : ℝ) * w S := by
-    have h : (univ.powersetCard j).filter (fun A => A ⊆ S) = S.powersetCard j := by
+      ∑ A ∈ R.powersetCard j, (if A ⊆ S then w S else 0) =
+        ((#(S ∩ R)).choose j : ℝ) * w S := by
+    have h : (R.powersetCard j).filter (fun A => A ⊆ S) = (S ∩ R).powersetCard j := by
       ext A
-      simp [mem_powersetCard, and_comm]
+      simp only [mem_filter, mem_powersetCard, subset_inter_iff]
+      tauto
     rw [← sum_filter, h, sum_const, card_powersetCard, nsmul_eq_mul]
   calc
-    _ ≤ ∑ S, (S.card.choose j : ℝ) * w S := by
+    _ ≤ ∑ S, ((#(S ∩ R)).choose j : ℝ) * w S := by
       rw [mul_sum]
       refine (sum_le_sum fun S hS => mul_le_mul_of_nonneg_right
         (Nat.cast_le.mpr (Nat.choose_le_choose j (mem_filter.mp hS).2)) (hw.nonneg S)).trans ?_
       exact sum_le_sum_of_subset_of_nonneg (subset_univ _)
         fun S _ _ => mul_nonneg (by positivity) (hw.nonneg S)
-    _ = ∑ A ∈ (univ : Finset X).powersetCard j, ∑ S with A ⊆ S, w S := by
+    _ = ∑ A ∈ R.powersetCard j, ∑ S with A ⊆ S, w S := by
       simp_rw [← he, sum_filter]
       rw [sum_comm]
-    _ ≤ ∑ _ ∈ (univ : Finset X).powersetCard j, q ^ j := by
+    _ ≤ ∑ _ ∈ R.powersetCard j, q ^ j := by
       refine sum_le_sum fun A hA => (hw.sum_superset_le A).trans_eq ?_
       rw [prod_const, (mem_powersetCard.mp hA).2]
-    _ = _ := by rw [sum_const, card_powersetCard, card_univ, nsmul_eq_mul]
+    _ = _ := by rw [sum_const, card_powersetCard, nsmul_eq_mul]
+
+/-- Factorial-moment bound on the number of marks. Taking `j = t`
+recovers the ordinary union bound. Smaller orders can be much stronger. -/
+theorem count_tail_mul (hw : IsLocalStochastic w (fun _ => q)) (t j : ℕ) :
+    (t.choose j : ℝ) * ∑ S with t ≤ S.card, w S ≤
+      (Fintype.card X).choose j * q ^ j := by
+  simpa using count_inter_tail_mul (univ : Finset X) hw t j
 
 namespace Count
 
