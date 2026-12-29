@@ -919,6 +919,7 @@ import FTQCLean.FT.Erasure.HazardCoupling
 import FTQCLean.FT.Erasure.PatternRank
 import FTQCLean.FT.Erasure.ProtectedSites
 import FTQCLean.FT.Erasure.PatternChannel
+import FTQCLean.FT.Erasure.PatternCube
 import FTQCLean.FT.Erasure.PatternMoment
 import FTQCLean.FT.Erasure.ReadMoment
 import FTQCLean.FT.Erasure.PatternConverse
@@ -1661,6 +1662,7 @@ import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Code.ApproximateQEC
 import FTQCLean.Quantum.Channel.DecoderOverlap
+import FTQCLean.Quantum.Channel.ErasedTests
 import FTQCLean.Quantum.Code.OperatorQEC
 import FTQCLean.Quantum.NoiselessSubsystem
 import FTQCLean.Stabilizer.BaconShorExtraction
