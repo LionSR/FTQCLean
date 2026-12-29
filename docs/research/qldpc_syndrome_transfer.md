@@ -1,0 +1,151 @@
+# Ideal syndrome decoding under local channel noise
+
+## What can be transferred
+
+Fix a generating set of Hermitian stabilizer checks on $n$ qubits and a deterministic
+choice $C(s)$ of minimum-weight Pauli with each attainable syndrome $s$. Ties can be
+broken arbitrarily. The code may encode any number of qubits. Its input may be entangled
+with an arbitrary finite reference. Measure the checks ideally after the noise.
+
+The result is a statement about the **entire distribution** of the measured syndrome.
+Write $\mu$ for its Born law. At sufficiently small local noise, the support of $C(s)$
+under $\mu$ is locally stochastic at a rate $q$ independent of the block length and the
+distance. Thus the random Pauli $E=C(s)$ has a local stochastic law and
+
+$$
+  \Pr[\operatorname{syn}(E)=t]=\mu(t)
+$$
+
+for every $t$. This equality gives access to arbitrary syndrome-only statistics, including
+randomized postprocessing with fixed conditional laws, joint deadline events and expected
+work. The distribution of $E$ can depend on the input. Its logical action need not model
+the physical channel. A separate argument bounds the trace distance of the corrected
+state to the original input, reference included.
+
+The distinction matters in the question at the end of
+[Zhao, Yuan and Liu, arXiv:2612.37329, Section V](https://arxiv.org/abs/2612.37329).
+Their decoder is a function of the checks and the syndrome. Their local stochastic model
+in Eq. (2) allows arbitrary error labels conditional on the support. An exact synthetic
+law suffices for their runtime guarantees. In particular, no Pauli twirl is applied to
+the input or the noise.
+
+## A finite theorem for one-qubit channels
+
+Let $w$ bound check weight and $b$ bound checks per qubit. Write $\Delta=b(w-1)$.
+For each qubit $i$ take any Kraus family $K_{ij}$ satisfying
+$\sum_j K_{ij}^\dagger K_{ij}=I$. The joint noise in this theorem is the tensor product
+of these channels. Set
+
+$$
+ f_i=1-\sum_j|\operatorname{tr}(K_{ij})/2|^2,\qquad
+ x=u(1-u)^\Delta,\qquad 0<u<1,\quad 0\le z\le1.
+$$
+
+If $\sqrt{3 f_i}\le (4/27)x^{3/2} z$ for every qubit, then
+
+$$
+ \Pr_{s\sim\mu}[R\subseteq\operatorname{supp} C(s)]\le (u z^2)^{|R|},
+ \qquad
+ \tfrac12\|\rho_{\rm recovered}-\rho_{\rm input}\|_1
+ \le \exp(nu z^d)-1 .
+$$
+
+The second claim holds for any lower bound $d$ on the code distance. The first uses no
+distance assumption. These follow from `SyndromeTransfer.independent_recovery` and
+`SyndromeTransfer.Rates.paired` with one location per qubit, one qubit per location,
+the auxiliary probability $u$ and the counting parameter $1/2$.
+The noise metric $f_i$ is the Kraus trace expression for entanglement infidelity at the
+maximally mixed state. For $K_i=\exp(-\mathrm i\theta_i P_i)$ with $P_i$ a nonidentity
+Hermitian single-qubit Pauli, $f_i=\sin^2\theta_i$. Thus $z$ can be proportional to the
+rotation amplitude and the logical bound has power $d$ in that amplitude. For a distance
+at least $c\log n$, taking $z<e^{-1/c}$ makes the bound decay exponentially in $d$.
+The estimate is conservative and can exceed one for a finite block.
+
+## Why the two powers differ
+
+1. Expand a density-matrix expectation as pairs of Pauli paths with a common syndrome.
+   The local Gram matrix is the inner product between columns of the Kraus coefficients.
+   By Cauchy–Schwarz the identity column costs at most one and the sum of the norms of the
+   other columns costs at most $\sqrt{3 f_i}$. Fix an exact mask of nonidentity labels on
+   either side of a set of locations and keep any subset of outcomes. The norm after
+   summing all untouched channels is bounded by the product of the indicated costs.
+   Taking absolute values of individual paths first would lose this bound.
+2. Join qubits sharing a check. Mark the union of the reported support and every site
+   exposed to a fault on either side. On any union $K$ of active connected components,
+   replacing the correction by either Pauli error inside $K$ preserves all check parities.
+   Minimality gives $2|C\cap K|\le F_K$ and $2|K|\le3F_K$, where $F_K$ counts fault
+   incidences on both sides. For a prescribed set $R\subseteq C$ keep exactly the components
+   meeting $R$. Their union is uniquely determined and $F_K\ge 2|R|$. A local mask inside
+   $K$ and on its external boundary, together with a test on the report, specifies the event.
+3. The counting estimate is $\sum_K x^{|K|}\le u^{|R|}$ over all connected-component
+   covers of $R$. To see this, independently open each site with probability $u$.
+   Opening all of $K$ and closing its external boundary has probability at least $x^{|K|}$.
+   These events are disjoint because the open components reached from $R$ recover $K$.
+   This argument uses an auxiliary percolation measure only for counting.
+4. For logical recovery, charge the correction against the opposite side on each component.
+   If the combined cost is less than $d$, the restriction of each corrected error has
+   zero syndrome and weight below $d$, hence acts as a stabilizer. A test centered by
+   subtracting its ideal expectation is a contraction and vanishes on all such pairs.
+   Inclusion-exclusion over costly components bounds the remaining signed sum. Intersection
+   events force disjoint components, so the required costs add. The resulting exponential
+   has argument $nu z^d$.
+
+## Runtime consequences and the verification boundary
+
+Two distinct routes are available. Both use results of the paper outside Lean.
+
+* **Transfer of all the published stochastic guarantees.** Take $q=u z^2$ at most
+  $1/[8(e\Delta)^7]$ for the paper's bounds $w,b\ge2$. Theorems 1 and 3 of Zhao,
+  Yuan and Liu apply verbatim to the representative distribution. In particular, expected
+  sequential work is $O(n)$ and expected parallel time is $O(\log n)$. For the stated
+  runtime tails take $q>0$. The same input distributions are seen by the decoder.
+* **A larger sufficient rate for the means via a direct work estimate.** Let $W_k$ be
+  the vertices lying in connected sets of size at least $k$ at least half occupied by
+  the representative. For $\xi>1$, $0\le\sigma\le1$, $q\le\sigma^2$ and
+  $2\xi\sigma\le v(1-v)^\Delta$, Lean proves
+  $$
+    \mathbb E\left[\sum_{k=1}^n \xi^k |W_k|\right]
+      \le \frac{\xi}{\xi-1}nv.
+  $$
+  Each dense set pays for every smaller scale by a geometric sum. The bound includes
+  equality in the smallness condition. Apply the deterministic cost estimates (B17)
+  and (B19) of the paper with $\xi=2^{1/16}(e\Delta)^2$ or absorb their strictly smaller
+  base into this one. They charge the sum above with constant coefficient sequentially
+  and coefficient $O(1/n)$ on parallel fallback. This gives the same mean running times
+  when $q\le [v(1-v)^\Delta/(2\xi)]^2$. Taking $u=v=1/(\Delta+1)$ gives an allowed
+  **representative** rate of order $\Delta^{-6}$ and a sufficient **physical**
+  infidelity of order $\Delta^{-8}$ in the independent-channel estimate. This comparison
+  is with applying the published time bound to the representative distribution. The
+  larger rate here comes with a mean bound only.
+
+The formal statements `ReadoutLaw.eq_pushforward`, `ReadoutLaw.transfer`,
+`expected_scaleWork_le` and `ReadoutLaw.expected_cost_le` are in the namespace
+`SyndromeTransfer`. The implementation of IDLS, its worst-case cost envelopes, and
+the asymptotic statements of the paper are external. The theorem on the actual Born
+distribution has no hypothesis about those algorithms.
+
+## Relation to previous work and limits
+
+[Han et al., arXiv:2609.20537, Theorems 18 and 19, Appendix C](https://arxiv.org/abs/2609.20537)
+prove minimum-weight logical-error thresholds against bounded-depth local coherent and
+CPTP noise by a connected-component expansion. Their setup allows multiqubit locations.
+The argument here also uses components of the error and correction together. Keeping
+both sides of the density matrix separate gives a distance power in the coherent amplitude
+and permits a rooted estimate on measured supports. The formal trace-distance statement
+is for each normalized pure code input with reference. It does not invoke a formal
+equivalence to a diamond-norm statement.
+[Huang, Doherty and Flammia, arXiv:1805.08227](https://arxiv.org/abs/1805.08227)
+already obtain distance-power suppression for coherent noise for fixed codes. The issue
+for growing families is control of the prefactor and the base uniformly in $n$.
+
+These are code-capacity results. They need a joint ideal check measurement. A fluctuating
+global beam, unbounded-range correlated noise, erasures with side information, imperfect
+checks and queue stability in a repeated experiment require additional analysis. No
+threshold for a particular neutral-atom device is inferred from these conservative constants.
+
+## Reproducing the checks
+
+Run `lake build FTQCLean.FT.Decoding.SyndromeRuntime` from the repository root with
+the pinned toolchain and the Mathlib cache. The public library entry point is
+`import FTQCLean`. The new results were developed and checked in Lean by OpenAI Codex
+(GPT-6).

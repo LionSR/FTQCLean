@@ -48,6 +48,38 @@ structure Rates (Δ D r m : ℕ) (a p z : ℝ) : Prop where
   tilt : ∃ b t : ℝ, 0 ≤ b ∧ 0 ≤ t ∧ t ≤ 1 ∧
     a ≤ b * (z * t ^ (m + 1)) ^ r ∧ (1 + b) ^ D * t ^ m ≤ p * (1 - p) ^ Δ
 
+/-- The paired-path amplitude budget at `z = 1`. Choose `0 < p < 1` and `b > 0`.
+The denominator uses the number `D` of physical locations per qubit, before pairing. -/
+noncomputable def budget (Δ D r : ℕ) (p b : ℝ) : ℝ :=
+  b * (Real.sqrt (p * (1 - p) ^ Δ) / (1 + b) ^ D) ^ (3 * r)
+
+theorem budget_pos (Δ D r : ℕ) {p b : ℝ} (hp : 0 < p) (hp' : p < 1) (hb : 0 < b) :
+    0 < budget Δ D r p b := by
+  have h := sub_pos.2 hp'
+  unfold budget
+  positivity
+
+/-- An explicit sufficient rate for both the support rate `p z²` and the logical
+exponent `z^d`. In particular, for fixed sparsity, depth and arity, the allowed amplitude
+is a positive constant times `z^r`. -/
+theorem Rates.paired {Δ D r : ℕ} {η b p z : ℝ}
+    (hp : 0 ≤ p) (hp' : p ≤ 1) (hb : 0 ≤ b) (hz : 0 ≤ z) (hz' : z ≤ 1)
+    (hη : 0 ≤ η) (ha : η ≤ budget Δ D r p b * z ^ r) :
+    Rates Δ (2 * D) r 2 η p z := by
+  let x := p * (1 - p) ^ Δ
+  have hx : 0 ≤ x := mul_nonneg hp (pow_nonneg (sub_nonneg.2 hp') _)
+  have hx' : x ≤ 1 := (mul_le_of_le_one_right hp
+    (pow_le_one₀ (sub_nonneg.2 hp') (sub_le_self _ hp))).trans hp'
+  have hden : 1 ≤ (1 + b) ^ D := one_le_pow₀ (le_add_of_nonneg_right hb)
+  let t := Real.sqrt x / (1 + b) ^ D
+  refine ⟨hη, hp, hp', hz, hz', b, t, hb, by unfold t; positivity, ?_, ?_, ?_⟩
+  · exact (div_le_self (Real.sqrt_nonneg _) hden).trans (Real.sqrt_le_one.mpr hx')
+  · refine ha.trans_eq ?_
+    change b * t ^ (3 * r) * z ^ r = b * (z * t ^ 3) ^ r
+    rw [pow_mul, mul_pow, mul_assoc, mul_comm ((t ^ 3) ^ r)]
+  · change (1 + b) ^ (2 * D) * (Real.sqrt x / (1 + b) ^ D) ^ 2 ≤ x
+    rw [Nat.mul_comm, pow_mul, div_pow, Real.sq_sqrt hx, mul_div_cancel₀ _ (by positivity)]
+
 namespace Paths
 
 variable {Ω L V : Type*} [DecidableEq L] [DecidableEq V] (P : Paths Ω L V)

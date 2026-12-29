@@ -4230,6 +4230,7 @@ import FTQCLean.FT.Decoding.SSFWitnessDeterministic
 import FTQCLean.FT.Decoding.SSFWitnessDual
 import FTQCLean.FT.Decoding.SSFWitnessRounds
 import FTQCLean.FT.Decoding.SmallSetFlipRounds
+import FTQCLean.FT.Decoding.SyndromeRuntime
 import FTQCLean.FT.Decoding.SyndromeTransfer
 import FTQCLean.FT.Decoding.ToricDecodingDegree
 import FTQCLean.FT.EastinKnillLogicalGroup
