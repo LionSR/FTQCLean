@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MemoryNear
-import FTQCLean.FT.Readout.PackedClock
+import FTQCLean.FT.Readout.PackedQuote
+import FTQCLean.FT.MemoryNearPrice
 import FTQCLean.FT.Readout.PackedPeak
 
 /-!
@@ -79,5 +79,12 @@ example : leastDepth 1398101 1398079 940302 = 40 :=
 
 example {A G T : ℕ} (h : Direct 1398101 1398079 A G T) : 37 ≤ T :=
   h.packed_delay full (d := 22) (q := 15) (by decide) (by decide +kernel) (by decide)
+
+example : nearLifetime 699048 (1 / 10000000000) (1 / 100) = 4092763 := by
+  decide +kernel
+
+example : packedQuote 699048 38 = some (469182, 11479167) := by decide +kernel
+
+example : packedQuote 1398101 40 = some (940302, 24008952) := by decide +kernel
 
 end SingleNearTests

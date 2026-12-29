@@ -55,6 +55,17 @@ length the minimum rank can also **decrease** as length increases.
 It is $7,8,7$ at lengths $38,39,40$. Those jumps are included in
 [the regression checks](../../tests/SingleExact.lean).
 
+To compute a table, build the imported modules once, then run
+[the Lean calculator](../../tools/single_budget.lean). Each command
+prints CSV and accepts several input sizes.
+
+```sh
+lake build FTQCLean.FT.Readout.PackedQuote FTQCLean.FT.MemoryNearPrice FTQCLean.Stabilizer.SingleDensity
+lake env lean --run tools/single_budget.lean length 38 39 40
+lake env lean --run tools/single_budget.lean payload 1000 1000000 1000000000000
+lake env lean --run tools/single_budget.lean rate 34 100 390 1000
+```
+
 ## How quickly does the minimum length grow?
 
 Let $D(a)$ be the rate minimum, $L=\log(3a)$ and

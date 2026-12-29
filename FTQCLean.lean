@@ -812,6 +812,7 @@ import FTQCLean.FT.MemoryAnswerRank
 import FTQCLean.FT.MemoryPadding
 import FTQCLean.FT.MemoryPairGraph
 import FTQCLean.FT.MemoryNear
+import FTQCLean.FT.MemoryNearPrice
 import FTQCLean.FT.MemorySupportPacking
 import FTQCLean.FT.MemoryLayerTrade
 import FTQCLean.FT.MemoryCliqueTrade
@@ -903,6 +904,7 @@ import FTQCLean.FT.Readout.LatinLaw
 import FTQCLean.FT.Readout.Diagonal
 import FTQCLean.FT.Readout.PackedPrice
 import FTQCLean.FT.Readout.PackedClock
+import FTQCLean.FT.Readout.PackedQuote
 import FTQCLean.FT.Readout.PackedPeak
 import FTQCLean.FT.Readout.LayerCost
 import FTQCLean.FT.Readout.LayerTime
