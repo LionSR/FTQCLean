@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Visibility
 import FTQCLean.Clifford.LogicalEncoder
+import FTQCLean.Codes.Quantum.PairCount
 import FTQCLean.Codes.Quantum.SyndromeProjection
 import FTQCLean.Quantum.Channel.GroupTest
 
@@ -25,25 +26,6 @@ variable {δ A B : Type} [Fintype δ] [Fintype A]
 
 namespace StabCode
 
-omit [Fintype A] in
-/-- A subspace of `n + k` Pauli labels has at least `k` observable
-directions whenever all invisible directions commute. -/
-theorem visible_rank (C : StabCode δ) (L : Symp δ F2 →ₗ[F2] (A → F2))
-    (h : Symp.IsIsotropic (LinearMap.ker L)) :
-    C.numLogical ≤ finrank F2 (LinearMap.range (L.comp (Symp.dual C.hat).subtype)) := by
-  let N := Symp.dual C.hat
-  let f := L.comp N.subtype
-  have hker : finrank F2 (LinearMap.ker f) ≤ Fintype.card δ := by
-    rw [(Submodule.equivMapOfInjective N.subtype N.subtype_injective _).finrank_eq]
-    have hs : (LinearMap.ker f).map N.subtype ≤ LinearMap.ker L := by
-      rintro _ ⟨v, hv, rfl⟩
-      exact hv
-    exact (Submodule.finrank_mono hs).trans h.finrank_le
-  have hd : finrank F2 N = Fintype.card δ + C.numLogical := C.finrank_dual_hat
-  have hr := f.finrank_range_add_finrank_ker
-  change C.numLogical ≤ finrank F2 (LinearMap.range f)
-  omega
-
 private def labels (C : StabCode δ) : Additive C.normalizer →+ (Symp.dual C.hat) where
   toFun P := ⟨P.toMul.val.toSymp, mem_normalizer_iff_toSymp.mp P.toMul.property⟩
   map_zero' := Subtype.ext GenPauli.toSymp_one
@@ -56,13 +38,16 @@ private theorem labels_surjective (C : StabCode δ) : Function.Surjective C.labe
   exact ⟨Additive.ofMul ⟨_, hv⟩, Subtype.ext (GenPauli.toSymp_ofSymp _)⟩
 
 open scoped Classical in
-theorem normalizer_visibility (C : StabCode δ) (L : Symp δ F2 →ₗ[F2] (A → F2))
+theorem normalizer_visibility (C : StabCode δ) [Fintype C.normalizer]
+    (L : Symp δ F2 →ₗ[F2] (A → F2))
     (h : Symp.IsIsotropic (LinearMap.ker L)) {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1) :
     (∑ P : C.normalizer, a ^ hammingNorm (L P.val.toSymp)) ≤
       Fintype.card C.normalizer * ((1 + a) / 2) ^ C.numLogical := by
   let N := Symp.dual C.hat
   let f := L.comp N.subtype
-  have hb := f.sum_visibility (C.visible_rank L h) ha ha'
+  have hr : C.numLogical ≤ finrank F2 (LinearMap.range f) := by
+    simpa only [Symp.pairCount_normalizer] using Symp.pairCount_le_rank (Symp.dual C.hat) L h
+  have hb := f.sum_visibility hr ha ha'
   have he := C.labels.sum_pushforward C.labels_surjective (fun v => a ^ hammingNorm (f v))
   rw [Fintype.card_additive, ← Equiv.sum_comp (Additive.ofMul : C.normalizer ≃ _)] at he
   apply le_of_mul_le_mul_left _ (by positivity : (0 : ℝ) < Fintype.card N)
@@ -80,7 +65,8 @@ private noncomputable def extendSymp (j : δ ↪ A) : Symp δ F2 →ₗ[F2] Symp
 open scoped Classical in
 /-- The mean visibility bound after any Clifford change of basis, including
 an arbitrary embedding of the data into a larger register. -/
-theorem clifford_visibility (C : StabCode δ) (j : δ ↪ A) (φ : PauliAut A)
+theorem clifford_visibility (C : StabCode δ) [Fintype C.normalizer]
+    (j : δ ↪ A) (φ : PauliAut A)
     {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1) :
     (∑ P : C.normalizer, a ^ hammingNorm (φ (extP j P.val)).x) ≤
       Fintype.card C.normalizer * ((1 + a) / 2) ^ C.numLogical := by
@@ -105,7 +91,8 @@ open scoped Classical in
 /-- The measured bits can change the report but not the normalizer
 observables that an unframed target must preserve. -/
 theorem IsGeneratedBy.normalizer_test [DecidableEq δ] {C : StabCode δ} {M : B → Pauli δ}
-    (hM : C.IsGeneratedBy M) (K : KrausFamily (δ → F2) (δ → F2)) (s : K.Index → B → F2) :
+    [Fintype C.normalizer] (hM : C.IsGeneratedBy M)
+    (K : KrausFamily (δ → F2) (δ → F2)) (s : K.Index → B → F2) :
     Fintype.card C.normalizer *
       (K.instrumentScore (fun i => (syndromeSpace M (s i)).projMatrix) * Fintype.card (δ → F2)) ≤
       ∑ P : C.normalizer, (K.transfer (toMatrix P.val) (toMatrix P.val)).re := by

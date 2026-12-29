@@ -40,6 +40,16 @@ private theorem pull_kick_apply (x : H) (P : Matrix H H ℂ) (u v : H) :
   simp [toMatrix_apply, Matrix.mul_apply, conjTranspose_apply, apply_ite, mul_assoc, mul_comm,
     mul_left_comm]
 
+/-- A hidden word multiplies a Pauli transfer by its binary character. -/
+theorem pull_kick_pauli (x : H) (P : Pauli A) :
+    pull [kick x] (toMatrix P) = (-1 : ℝ) ^ (x ⬝ᵥ P.x).val • toMatrix P := by
+  ext u v
+  rw [pull_kick_apply, Matrix.smul_apply, Complex.real_smul, Complex.ofReal_pow,
+    Complex.ofReal_neg, Complex.ofReal_one]
+  by_cases h : u = v + P.x
+  · rw [h, add_right_comm v P.x, F2.vec_add_self, zero_add]
+  rw [toMatrix_apply, ite_eq_right h, mul_zero, mul_zero]
+
 /-- A hidden, even spatially correlated phase pattern costs zero
 propagation radius in every individual noise realization. -/
 theorem Causal.phase (p : A → Point) (x : H) : Causal [kick x] p p 0 where

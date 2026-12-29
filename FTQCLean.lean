@@ -1154,6 +1154,9 @@ import FTQCLean.Machine.Transport.Frame
 import FTQCLean.Machine.Transport.Interruption
 import FTQCLean.Machine.Transport.Noisy
 import FTQCLean.Machine.Transport.Memory
+import FTQCLean.Machine.Transport.Exposure
+import FTQCLean.Machine.Transport.Attenuation
+import FTQCLean.Machine.Transport.Cumulative
 import FTQCLean.Machine.Transport.Velocity
 import FTQCLean.Machine.Transport.Good
 import FTQCLean.Machine.Transport.ExactTest

@@ -47,6 +47,30 @@ theorem collision_phaseLaw (p : A → ℝ) :
   simp only [sum_bit, ↓reduceIte, one_ne_zero]
   ring
 
+omit [DecidableEq A] in
+private theorem sign_prod {R : Type} [CommMonoid R] [HasDistribNeg R] (x v : A → F2) :
+    (-1 : R) ^ (x ⬝ᵥ v).val = ∏ i, (-1 : R) ^ (x i * v i).val := by
+  suffices ∀ s : Finset A, (-1 : R) ^ (∑ i ∈ s, x i * v i).val =
+      ∏ i ∈ s, (-1 : R) ^ (x i * v i).val from this univ
+  classical
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [sum_insert hi, prod_insert hi, F2.neg_one_pow_val_add, ih]
+
+/-- Fourier coefficient of the phase law, hence the attenuation on
+an observable with X component `v`. -/
+theorem character_phaseLaw (p : A → ℝ) (v : A → F2) :
+    ∑ x, phaseLaw p x * (-1 : ℝ) ^ (x ⬝ᵥ v).val = ∏ i with v i ≠ 0, (1 - 2 * p i) := by
+  let f := fun i (b : F2) => (if b = 0 then 1 - p i else p i) * (-1 : ℝ) ^ (b * v i).val
+  have h (i : A) : (∑ b, f i b) = if v i ≠ 0 then 1 - 2 * p i else 1 := by
+    rw [sum_bit]
+    rcases F2.eq_zero_or_eq_one (v i) with hi | hi <;> simp [hi, f, ZMod.val_one]
+    ring
+  simp only [phaseLaw, sign_prod, ← Finset.prod_mul_distrib]
+  rw [← Fintype.prod_sum f, prod_filter]
+  exact prod_congr rfl fun i _ => h i
+
 private theorem dephasing_entry (p : ℝ) (x u v : F2) :
     (dephasingChannel p).op x u v =
       ((√(if x = 0 then 1 - p else p) : ℝ) : ℂ) *
@@ -62,15 +86,11 @@ theorem pi_dephasing_op {p : A → ℝ} (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, p i
     (KrausFamily.pi fun i => dephasingChannel (p i)).op x =
       ((√(phaseLaw p x) : ℝ) : ℂ) • Pauli.toMatrix (Pauli.ofZ x) := by
   ext u v
-  have hs : (-1 : ℂ) ^ (x ⬝ᵥ v).val = ∏ i, (-1 : ℂ) ^ (x i * v i).val := by
-    simp only [← Pauli.phaseChar_toPhase]
-    exact _root_.map_prod (Pauli.phaseChar.compAddMonoidHom F2.toPhase).toMonoidHom
-      (fun i => Multiplicative.ofAdd (x i * v i)) Finset.univ
   change Matrix.piKron (fun i => (dephasingChannel (p i)).op (x i)) u v = _
   rw [Matrix.piKron_apply, Matrix.smul_apply, Pauli.toMatrix_apply, phaseLaw,
     Real.sqrt_prod _ (fun i _ => ite_nonneg (sub_nonneg.mpr (hq i)) (hp i)),
     Complex.ofReal_prod]
-  simp [dephasing_entry, Finset.prod_mul_distrib, Finset.prod_ite_zero, funext_iff, hs]
+  simp [dephasing_entry, Finset.prod_mul_distrib, Finset.prod_ite_zero, funext_iff, sign_prod]
 
 namespace HasTestBudget
 

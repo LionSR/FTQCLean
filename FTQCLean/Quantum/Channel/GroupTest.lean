@@ -23,6 +23,19 @@ variable {ι G : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype G] [
 
 local notation "M" => Matrix ι ι ℂ
 
+open scoped Matrix.Norms.Frobenius in
+omit [Nonempty ι] in
+/-- Any unitary input and output observables have normalized transfer
+of modulus at most one, even if the channel is not unital. -/
+theorem IsTP.norm_transfer_le {K : KrausFamily ι ι} (h : K.IsTP) {P R : M}
+    (hp : P ∈ unitaryGroup ι ℂ) (hr : R ∈ unitaryGroup ι ℂ) :
+    ‖K.transfer P R‖ ≤ Fintype.card ι := by
+  rw [transfer_eq_coefficient, Matrix.IsHSReflection.coefficient, ← h.sum_sq_norm]
+  refine (norm_sum_le _ _).trans (sum_le_sum fun i _ => (norm_hsPair_le _ _).trans_eq ?_)
+  have hn := hsPair_twoSided_unitary hp hr (K.op i) (K.op i)
+  rw [hsPair_self, hsPair_self, Complex.ofReal_inj, sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)] at hn
+  rw [hn, sq]
+
 /-- A reference test with any choice of target commuting with the
 representation on each record is bounded by the mean transfer over
 that representation. No absolute values are needed. -/
