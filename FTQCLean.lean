@@ -1351,6 +1351,7 @@ import FTQCLean.Stabilizer.Hilbert.LoopConverse
 import FTQCLean.Stabilizer.Hilbert.ErrorDimension
 import FTQCLean.Stabilizer.Hilbert.LocalDimension
 import FTQCLean.Stabilizer.Hilbert.ErrorProfile
+import FTQCLean.Stabilizer.Hilbert.FlaggedErrors
 import FTQCLean.Stabilizer.Hilbert.BarrierBand
 import FTQCLean.Stabilizer.Hilbert.BarrierBounds
 import FTQCLean.Stabilizer.Hilbert.BarrierEnergy
@@ -1378,10 +1379,18 @@ import FTQCLean.Stabilizer.ErrorLoops
 import FTQCLean.Stabilizer.LogicalCentralizer
 import FTQCLean.Stabilizer.LogicalBarrier
 import FTQCLean.Stabilizer.LogicalDistance
+import FTQCLean.Stabilizer.RepeatedChecks
+import FTQCLean.Stabilizer.LogicalFlags
 import FTQCLean.Stabilizer.BarrierShell
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Symplectic.LowWeight
+import FTQCLean.Symplectic.Repetition
+import FTQCLean.Symplectic.RepetitionKernel
+import FTQCLean.Symplectic.SyndromeFlags
+import FTQCLean.Symplectic.FlagCover
+import FTQCLean.Symplectic.FlagKernel
 import FTQCLean.Symplectic.Distance
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.MagicTwirl

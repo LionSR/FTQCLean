@@ -29,6 +29,24 @@ theorem shortNormalizer_le_dual (S : StabCode ι) (m : ℕ) :
   rintro _ ⟨_, he, _, rfl⟩
   exact mem_normalizer_iff_toSymp.1 he
 
+/-- The binary normalizer classes commuting with every logical Pauli
+of weight at most `m`. -/
+def protectedPaulis (S : StabCode ι) (m : ℕ) : Submodule F2 (Symp ι F2) :=
+  dual (S.hat ⊔ S.shortNormalizer m)
+
+theorem mem_protectedPaulis {v : Symp ι F2} :
+    v ∈ S.protectedPaulis m ↔
+      v ∈ dual S.hat ∧ ∀ u ∈ dual S.hat, weight u ≤ m → form u v = 0 := by
+  have he : S.protectedPaulis m = dual S.hat ⊓ dual (S.shortNormalizer m) :=
+    LinearMap.BilinForm.orthogonal_sup
+  rw [he, Submodule.mem_inf, shortNormalizer, mem_dual_span]
+  refine and_congr_right fun _ => ⟨?_, ?_⟩
+  · intro h u hu hw
+    obtain ⟨P, rfl⟩ := GenPauli.toSymp_surjective (φ := F2.toPhase) u
+    exact h _ ⟨P, mem_normalizer_iff_toSymp.2 hu, hw, rfl⟩
+  · rintro h _ ⟨P, hp, hw, rfl⟩
+    exact h _ (mem_normalizer_iff_toSymp.1 hp) hw
+
 /-- Logical pairs centralizing the entire weight-at-most-`m` normalizer span. -/
 noncomputable def distanceQubits (S : StabCode ι) (m : ℕ) : ℕ :=
   ebitNum (dual (S.hat ⊔ S.shortNormalizer m))

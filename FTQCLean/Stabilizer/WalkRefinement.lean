@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.SyndromeWalk
+import FTQCLean.Symplectic.LowWeight
 
 /-!
 # Refining a syndrome walk
@@ -23,24 +24,12 @@ theorem exists_mul_of_weight_le_add {ι K A : Type*} [Fintype ι] [CommRing K]
     [DecidableEq K] [AddCommGroup A] {φ : K →+ A} {E : GenPauli ι φ} {p q : ℕ}
     (h : E.weight ≤ p + q) :
     ∃ P Q : GenPauli ι φ, P.weight ≤ p ∧ Q.weight ≤ q ∧ P * Q = E := by
-  classical
-  obtain ⟨I, hi, hc⟩ := exists_subset_card_eq (min_le_right q E.support.card)
-  let Q : GenPauli ι φ := ofSymp (Symp.restrict (I : Set ι) E.toSymp)
-  refine ⟨E * Q⁻¹, Q, ?_, ?_, inv_mul_cancel_right _ _⟩
-  · rw [weight_eq_card_support]
-    refine (card_le_card (t := E.support \ I) ?_).trans ?_
-    · intro i h'
-      rw [support_def, toSymp_mul, toSymp_inv, show Q = _ from rfl, toSymp_ofSymp,
-        Symp.mem_support] at h'
-      by_cases hii : i ∈ I
-      · simp [hii] at h'
-      · exact mem_sdiff.2 ⟨by simpa [support_def, hii] using h', hii⟩
-    · rw [card_sdiff_of_subset hi, hc]
-      rw [weight_eq_card_support] at h
-      omega
-  · rw [weight_def, show Q = _ from rfl, toSymp_ofSymp, Symp.weight]
-    exact (card_le_card (Symp.mem_supported_iff.1
-      (Symp.restrict_mem_supported (I : Set ι) E.toSymp))).trans (hc.le.trans (min_le_left _ _))
+  obtain ⟨u, v, hu, hv, huv⟩ := Symp.exists_add_of_weight_le_add (v := E.toSymp) h
+  let P : GenPauli ι φ := ofSymp u
+  refine ⟨P, P⁻¹ * E, by rwa [weight_def, show P = _ from rfl, toSymp_ofSymp],
+    ?_, mul_inv_cancel_left _ _⟩
+  rwa [weight_def, toSymp_mul, toSymp_inv, show P = _ from rfl, toSymp_ofSymp,
+    ← huv, neg_add_cancel_left]
 
 end GenPauli
 
