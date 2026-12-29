@@ -69,4 +69,9 @@ example {B : Type*} [DecidableEq B] (block : Fin 1000000 → B) :
   exact (minimumBlock_single (block := block) (by decide) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by rw [hs, Nat.choose_two_right]; norm_num)).2
 
+example : singleRank 12 = 6 ∧ singleRank 21 = 6 ∧ singleRank 80 = 8 ∧
+    singleRank 341 = 10 ∧ singleRank 1200 = 12 ∧ singleRank 5461 = 14 ∧
+    singleRank 16000 = 16 ∧ singleRank 27000000 = 27 ∧ singleRank 48000000000000 = 48 := by
+  decide +kernel
+
 end SingleExactTests
