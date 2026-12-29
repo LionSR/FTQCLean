@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.LDPC.LocalSyndrome
+import FTQCLean.Stabilizer.LDPC.Palette
 
 /-!
 # Shortening a check array with site costs
@@ -80,14 +80,14 @@ def total : ℕ := ∑ i, C.cost i
 /-- Sites where an error can still be used in the sparse-column argument. -/
 def low (T : ℕ) : Finset ι := C.active.filter fun i => C.cost i ≤ T
 
-/-- Degree-two sites are the only exceptions to the local count after fixed sites
-have been removed. -/
-def pairs (T : ℕ) : Finset ι := (C.low T).filter fun i => degree C.g i = 2
+/-- Affordable sites at which some Pauli flips a single check. -/
+def singletons (T : ℕ) : Finset ι := (C.low T).filter fun i => (units C.g i).Nonempty
 
 /-- Removing equal numbers of rows and sites preserves the designed dimension. -/
 structure Shortens (C' : WeightedChecks ι w l) : Prop where
   sites : C'.n ≤ C.n
   balance : C'.r + C.n = C.r + C'.n
+  colors : tricolored C'.g ⊆ tricolored C.g
 
 variable {C} {C' C'' : WeightedChecks ι w l}
 
@@ -97,7 +97,8 @@ theorem Shortens.rows_le (h : C.Shortens C') : C'.r ≤ C.r := by
   omega
 
 theorem Shortens.trans (h : C.Shortens C') (h' : C'.Shortens C'') : C.Shortens C'' :=
-  ⟨h'.sites.trans h.sites, by have := h.balance; have := h'.balance; omega⟩
+  ⟨h'.sites.trans h.sites, by have := h.balance; have := h'.balance; omega,
+    h'.colors.trans h.colors⟩
 
 variable (C)
 
@@ -137,7 +138,17 @@ theorem shorten {J : Finset C.Row} {D : Finset ι} (hD : D ⊆ C.active)
     change Fintype.card {k // k ∉ J} + D.card = Fintype.card C.Row
     rw [hcard, Fintype.card_subtype_compl (· ∈ J), Fintype.card_coe,
       Nat.sub_add_cancel (card_le_univ _)]
-  exact ⟨B, ⟨by omega, by omega⟩, hn, rfl⟩
+  refine ⟨B, ⟨by omega, by omega, ?_⟩, hn, rfl⟩
+  apply tricolored_mono
+  intro i j h
+  change letter i (cut D (C.g j.val)) ≠ 0 at h
+  have hi := (letter_ne_iff _ _).1 h
+  rw [support_cut] at hi
+  refine ⟨j.val, ?_⟩
+  change letter i (C.g j.val) = letter i (cut D (C.g j.val))
+  have hm := (mem_sdiff.1 hi).2
+  change (_, _) = (cut D (C.g j.val) (Sum.inl i), cut D (C.g j.val) (Sum.inr i))
+  simp [cut, hm]
 
 end WeightedChecks
 

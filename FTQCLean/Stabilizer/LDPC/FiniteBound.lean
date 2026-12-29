@@ -22,9 +22,24 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w l T q a t m : ℕ}
 
 namespace WeightedChecks
 
+/-- Start with every qubit active, with cost one per qubit. -/
+def unitCost {κ : Type} [Fintype κ] {g : κ → Symp ι F2}
+    (hg : ∀ j, Symp.weight (g j) ≤ w) (hd : Protected g univ l) : WeightedChecks ι w l :=
+  { Row := κ
+    active := univ
+    g := g
+    cost := fun _ => 1
+    weight := hg
+    detects := fun v hv hv' => hd v hv (by simpa [Symp.weight] using hv') }
+
+theorem total_unitCost {κ : Type} [Fintype κ] {g : κ → Symp ι F2}
+    (hg : ∀ j, Symp.weight (g j) ≤ w) (hd : Protected g univ l) :
+    (unitCost hg hd).total = (unitCost hg hd).n := by
+  simp [unitCost, total, n]
+
 variable (C : WeightedChecks ι w l)
 
-theorem low_protected (hl : (2 * m + 1) * T ≤ l) : Protected C.g (C.low T) (2 * m + 1) := by
+theorem low_protected {L : ℕ} (hl : L * T ≤ l) : Protected C.g (C.low T) L := by
   intro v hv hw hz
   refine C.detects v (hv.trans (filter_subset _ _)) ?_ hz
   calc
@@ -64,16 +79,22 @@ theorem finite_bound (hw : a + 3 ≤ w) (hc : C.total ≤ C.n)
   have hm' : q ^ m * (B.r + 1) < (q + 1) ^ m :=
     lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.add_le_add_right hB.rows_le 1)) hm
   have h := protected_card_le hm' B.weight hf (B.low_protected hl)
+  let P := (B.low T).filter fun i => degree B.g i = 2
+  have hP : P ⊆ B.singletons T := by
+    intro i hi
+    obtain ⟨hi, hdeg⟩ := mem_filter.1 hi
+    exact mem_filter.2 ⟨hi, (hf i hi).unit_nonempty hdeg⟩
   change q * ((5 * w + 2) * (B.low T).card) ≤ q * ((w ^ 2 + w + 1) * B.r) +
-    (w + 1) * ((q + 1) * (B.r + 1)) + q * w * (B.pairs T).card at h
+    (w + 1) * ((q + 1) * (B.r + 1)) + q * w * P.card at h
   let d := C.n - B.n
   have hn : B.n + d = C.n := Nat.add_sub_of_le hB.sites
   have hr : B.r + d = C.r := by have := hB.balance; omega
   have ha : 5 * w + 2 + w * a ≤ w ^ 2 + 2 * w + 2 := by
     linarith only [Nat.mul_le_mul_left w hw]
-  change q * (B.pairs T).card ≤ a * (q * d) + C.n at hp
+  have hp' : q * P.card ≤ a * (q * d) + C.n :=
+    (Nat.mul_le_mul_left q (card_le_card hP)).trans hp
   linarith only [h, Nat.mul_le_mul_left (5 * w + 2) hlow,
-    Nat.mul_le_mul_left w hp, Nat.mul_le_mul_right (q * d) ha,
+    Nat.mul_le_mul_left w hp', Nat.mul_le_mul_right (q * d) ha,
     Nat.mul_le_mul_left (w + 1) hB.rows_le, congrArg (fun x => q * ((5 * w + 2) * x)) hn,
     congrArg (fun x => q * ((w ^ 2 + 2 * w + 2) * x)) hr]
 
@@ -90,15 +111,9 @@ theorem incidence {κ : Type} [Fintype κ] {g : κ → Symp ι F2}
     q * ((5 * w + 2) * Fintype.card ι) ≤ q * ((w ^ 2 + 2 * w + 2) * Fintype.card κ) +
       (w + 1) * (Fintype.card κ + q + 1) + (6 * w + 2) * Fintype.card ι := by
   classical
-  let C : WeightedChecks ι w ((2 * m + 1) * (q * (w - 1) ^ t)) :=
-    { Row := κ
-      active := univ
-      g := g
-      cost := fun _ => 1
-      weight := hg
-      detects := fun v hv hv' => hd v hv (by simpa [Symp.weight] using hv') }
-  have hc : C.total ≤ C.n := by simp [C, WeightedChecks.total, WeightedChecks.n]
-  simpa only [C, WeightedChecks.n, WeightedChecks.r, card_univ] using
+  let C := WeightedChecks.unitCost hg hd
+  have hc := (WeightedChecks.total_unitCost hg hd).le
+  simpa only [C, WeightedChecks.unitCost, WeightedChecks.n, WeightedChecks.r, card_univ] using
     C.finite_bound hw hc hs hm le_rfl
 
 end CheckWeight

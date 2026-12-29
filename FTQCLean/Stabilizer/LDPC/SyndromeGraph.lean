@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Classical.LDPC.SparseColumns
+import FTQCLean.Stabilizer.LDPC.Directions
 import FTQCLean.Stabilizer.LDPC.ColumnCount
 
 /-!
@@ -21,64 +21,7 @@ namespace CheckWeight
 
 variable {ι κ E : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
 
-section Local
-
-variable (site : E → ι) (axis : E → Letter)
-
-private theorem support_sum (A : Finset E) :
-    Symp.support (∑ e ∈ A, atSite (site e) (axis e)) ⊆ A.image site := by
-  intro i hi
-  by_contra hn
-  refine (letter_ne_iff _ _).2 hi ?_
-  rw [map_sum]
-  exact sum_eq_zero fun e he => letter_atSite_of_ne
-    (fun h => hn (mem_image.2 ⟨e, he, h.symm⟩)) _
-
-omit [Fintype ι] in
-/-- A nonempty sum of distinct local directions cannot vanish if we use at most two
-nonzero directions per qubit. -/
-private theorem independent_sum {A : Finset E}
-    (hn : ∀ e, axis e ≠ 0)
-    (hi : ∀ e f, site e = site f → axis e = axis f → e = f)
-    (hc : ∀ i, (A.filter fun e => site e = i).card ≤ 2)
-    (hz : ∑ e ∈ A, atSite (site e) (axis e) = 0) : A = ∅ := by
-  classical
-  by_contra! h
-  obtain ⟨e, he⟩ := h
-  let B := A.filter fun f => site f = site e
-  have hB : B.Nonempty := ⟨e, mem_filter.2 ⟨he, rfl⟩⟩
-  have hsum : ∑ f ∈ B, axis f = 0 := by
-    have h₁ := congrArg (letter (site e)) hz
-    rw [map_zero, map_sum] at h₁
-    unfold B
-    rw [← h₁, sum_filter]
-    refine sum_congr rfl fun f _ => ?_
-    by_cases hfe : site f = site e
-    · rw [ite_eq_left hfe, hfe, letter_atSite]
-    · rw [ite_eq_right hfe, letter_atSite_of_ne (Ne.symm hfe)]
-  have hcard : B.card = 1 ∨ B.card = 2 := by
-    have h₁ := card_pos.2 hB
-    have h₂ : B.card ≤ 2 := hc _
-    omega
-  rcases hcard with h₁ | h₂
-  · obtain ⟨f, hf⟩ := card_eq_one.1 h₁
-    rw [hf, sum_singleton] at hsum
-    exact hn f hsum
-  · obtain ⟨f, g, hfg, hb⟩ := card_eq_two.1 h₂
-    have hf : f ∈ B := by simp [hb]
-    have hg : g ∈ B := by simp [hb]
-    rw [hb, sum_insert (by simp [hfg]), sum_singleton] at hsum
-    have heq : ∀ a b : Letter, a + b = 0 → a = b := by decide
-    exact hfg (hi f g ((mem_filter.1 hf).2.trans (mem_filter.1 hg).2.symm) (heq _ _ hsum))
-
-end Local
-
 variable {g : κ → Symp ι F2} {G : Finset ι}
-
-/-- Any nontrivial logical error supported on `G` has weight strictly larger than `l`. -/
-def Protected (g : κ → Symp ι F2) (G : Finset ι) (l : ℕ) : Prop :=
-  ∀ v, Symp.support v ⊆ G → Symp.weight v ≤ l → syndrome g v = 0 →
-    v ∈ span F2 (Set.range g)
 
 namespace Pivots
 
@@ -110,33 +53,11 @@ private theorem bound_family {E : Type*} [Fintype E] (site : E → ι) (axis : E
     {q m : ℕ} (hm : q ^ m * (Fintype.card κ + 1) < (q + 1) ^ m)
     (hG : ∀ i ∈ G, Full g i) (hd : Protected g G (2 * m + 1)) :
     q * Fintype.card E ≤ (q + 1) * (Fintype.card κ + 1) := by
-  classical
-  let f (e : E) := atSite (site e) (axis e)
-  let H := (syndrome g).comp (Fintype.linearCombination F2 f)
-  refine SparseColumns.card_le H ?_ ?_ hm
-  · intro e
-    have hs : H (Pi.single e 1) = column g (site e) (axis e) := by
-      simp [H, Fintype.linearCombination_apply, Pi.single_apply, ite_smul, column, f]
-    rw [hs]
-    exact (P.mem_short.1 (hv e).2).2.1
-  · intro x hx hz
-    let A := univ.filter fun e => x e ≠ 0
-    let v := ∑ e ∈ A, f e
-    have he : Fintype.linearCombination F2 f x = v := by
-      unfold v A
-      rw [Fintype.linearCombination_apply, sum_filter]
-      refine sum_congr rfl fun e _ => ?_
-      by_cases h : x e = 0
-      · simp [h]
-      · simp [F2.eq_one_of_ne_zero h]
-    change syndrome g (Fintype.linearCombination F2 f x) = 0 at hz
-    rw [he] at hz
-    have hw : Symp.weight v ≤ 2 * m + 1 :=
-      (card_le_card (support_sum site axis A)).trans (card_image_le.trans hx)
-    have ha := P.sum_allows site axis hv A
-    have hzero := P.eq_zero_of_mem_checks hG ha (hd v ha.1 hw hz) hz
-    have hA := independent_sum site axis (fun e => (P.mem_short.1 (hv e).2).1) hinj (hc A) hzero
-    exact hammingNorm_eq_zero.1 (card_eq_zero.2 hA)
+  refine local_card_le site axis (fun e => (P.mem_short.1 (hv e).2).1) hinj hc
+    (fun e => (P.mem_short.1 (hv e).2).2.1) ?_ hm
+  intro A hw hz
+  have ha := P.sum_allows site axis hv A
+  exact P.eq_zero_of_mem_checks hG ha (hd _ ha.1 hw hz) hz
 
 theorem count_bound {q m : ℕ} (hm : q ^ m * (Fintype.card κ + 1) < (q + 1) ^ m)
     (hG : ∀ i ∈ G, Full g i) (hd : Protected g G (2 * m + 1)) :

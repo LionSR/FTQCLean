@@ -71,7 +71,7 @@ theorem clean (C : WeightedChecks ι w l) (hT : T ≤ l) :
     ∃ B : WeightedChecks ι w l, C.Shortens B ∧ B.total = C.total ∧
       ∀ i ∈ B.low T, Full B.g i := by
   by_cases h : ∀ i ∈ C.low T, Full C.g i
-  · exact ⟨C, ⟨le_rfl, rfl⟩, rfl, h⟩
+  · exact ⟨C, ⟨le_rfl, rfl, Subset.rfl⟩, rfl, h⟩
   push Not at h
   obtain ⟨i, hi, hbad⟩ := h
   obtain ⟨ha, hc⟩ := mem_filter.1 hi
