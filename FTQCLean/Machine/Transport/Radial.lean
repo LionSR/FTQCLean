@@ -65,7 +65,8 @@ theorem radial_near (j : ℕ) (hj : j < t) (x p : Point)
     · exact le_add_of_nonneg_right (radial_nonneg ..)
     exact ih h
 
-private theorem radial_volume (U : Finset Point) (x : Point) (L : ℕ) :
+/-- Number of occupied sites at Chebyshev distance less than `L`. -/
+theorem radial_volume (U : Finset Point) (x : Point) (L : ℕ) :
     (U.filter fun p => span (x, p) < L).card ≤ (2 * L) ^ 2 := by
   rw [← card_square (x.1 - L, x.2 - L) (2 * L)]
   apply card_le_card
