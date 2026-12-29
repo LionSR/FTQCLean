@@ -145,4 +145,26 @@ theorem Preparation.data_distance_energy (prep : Preparation h W)
   have h₀ := checkEnergy_nonneg C φ z
   gcongr
 
+omit [DecidableEq κ] in
+/-- **Coherent input errors before the first pulse.** An arbitrary
+superposition of words within Hamming radius `R` about the reference
+word costs three bits per allowed error. The bound is uniform over
+syndrome targets and the number of discarded qubits. -/
+theorem Preparation.exp_mul_ball_data_syndromeMass_le (prep : Preparation h W)
+    (hG : S.IsGeneratedBy G) (hw : ∀ j, (G j).weight ≤ w)
+    (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ) (hd : S.DistGE (d + 1))
+    (hk : 0 < S.numLogical) (x : ι ⊕ η → F2) (z : κ → F2) {R : ℕ}
+    (ψ : EuclideanSpace ℂ (ι ⊕ η → F2)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ R) :
+    let B := max 1 (4 ^ h * w * δ)
+    Real.exp (((d / 2 ^ h : ℕ) : ℝ) / (640 * B)) *
+      syndromeMass (fun j => GenPauli.inl (G j)) (toEuclideanLin W ψ) z ≤
+        2 ^ (3 * R) * ‖ψ‖ ^ 2 := by
+  intro B
+  have he := hG.exp_mul_ball_data_syndromeMass_le hw hδ prep.spread
+    (hd.anti (Nat.succ_le_succ (Nat.mul_div_le d (2 ^ h)))) hk x z ψ hψ
+  refine le_trans ?_ he
+  have hD : 1 + 2 ^ h * δ * (2 ^ h * w - 1) ≤ B := pulse_neighborhood_le h w δ
+  gcongr
+  exact syndromeMass_nonneg _ _ _
+
 end AtomArray

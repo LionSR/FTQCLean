@@ -69,6 +69,37 @@ theorem LogicalDimensionGE.sum_nonpos_of_exceptions (h : Q.LogicalDimensionGE L 
   rwa [star_dotProduct_projMatrix_mul_mul_mulVec, Q.projMatrix_mulVec_of_mem hv,
     he, neg_nonneg] at hle
 
+/-- The squared acceptance mass is controlled by the mass returning to
+any support of the input after projection and applying the adjoint.
+Neither the input nor the projected state needs to be normalized. -/
+theorem projector_sq_le_support (Q : QCode n) (U : Matrix n n ℂ)
+    (ψ : EuclideanSpace ℂ n) (S : Finset n) (hψ : ∀ y, ψ y ≠ 0 → y ∈ S) :
+    let v := Q.projMatrix *ᵥ (U *ᵥ ψ.ofLp)
+    (‖WithLp.toLp 2 v‖ ^ 2) ^ 2 ≤ (∑ y ∈ S, ‖(Uᴴ *ᵥ v) y‖ ^ 2) * ‖ψ‖ ^ 2 := by
+  intro v
+  let p := ‖WithLp.toLp 2 v‖ ^ 2
+  let u := Uᴴ *ᵥ v
+  have hv : v ∈ Q := Q.projMatrix_mulVec_mem _
+  have he : ∑ y ∈ S, star (u y) * ψ y = star v ⬝ᵥ v := by
+    calc
+      _ = star u ⬝ᵥ ψ.ofLp := by
+        rw [dotProduct]
+        refine sum_subset (subset_univ S) fun y _ hy => ?_
+        rw [not_ne_iff.mp (mt (hψ y) hy), mul_zero]
+      _ = _ := by
+        rw [show u = Uᴴ *ᵥ v from rfl, ← star_dotProduct_mulVec]
+        exact (Q.star_dotProduct_projMatrix_mulVec hv _).symm
+  have hlow : p ≤ ∑ y ∈ S, ‖u y‖ * ‖ψ y‖ := by
+    have hs := norm_sum_le S (fun y => star (u y) * ψ y)
+    rw [he] at hs
+    have hn : (star v ⬝ᵥ v).re = p := re_star_dotProduct_self_eq_norm_sq _
+    simpa only [norm_mul, norm_star] using hn.symm.le.trans ((Complex.re_le_norm _).trans hs)
+  refine (pow_le_pow_left₀ (sq_nonneg _) hlow 2).trans ?_
+  refine (sum_mul_sq_le_sq_mul_sq S (fun y => ‖u y‖) (fun y => ‖ψ y‖)).trans ?_
+  rw [EuclideanSpace.norm_sq_eq]
+  exact mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg (subset_univ _)
+    fun _ _ _ => sq_nonneg _) (sum_nonneg fun _ _ => sq_nonneg _)
+
 /-- The projection of a superposition can be bounded all at once with a
 diagonal test. No factor counting the number of contributing basis
 words enters this inequality. -/
@@ -86,27 +117,8 @@ theorem mul_projector_le_of_diagonal (Q : QCode n) (U : Matrix n n ℂ)
   · rw [show p = 0 from he.symm, mul_zero]
     positivity
   have hv : v ∈ Q := Q.projMatrix_mulVec_mem _
-  have he : ∑ y ∈ S, star (u y) * ψ y = star v ⬝ᵥ v := by
-    calc
-      _ = star u ⬝ᵥ ψ.ofLp := by
-        unfold S
-        rw [sum_filter, dotProduct]
-        refine sum_congr rfl fun y _ => ?_
-        by_cases hy : ψ y = 0 <;> simp [hy]
-      _ = _ := by
-        rw [show u = Uᴴ *ᵥ v from rfl, ← star_dotProduct_mulVec]
-        exact (Q.star_dotProduct_projMatrix_mulVec hv _).symm
-  have hlow : p ≤ ∑ y ∈ S, ‖u y‖ * ‖ψ y‖ := by
-    have hs := norm_sum_le S (fun y => star (u y) * ψ y)
-    rw [he] at hs
-    have hn : (star v ⬝ᵥ v).re = p := re_star_dotProduct_self_eq_norm_sq _
-    simpa only [norm_mul, norm_star] using hn.symm.le.trans ((Complex.re_le_norm _).trans hs)
-  have hs : p ^ 2 ≤ (∑ y ∈ S, ‖u y‖ ^ 2) * ‖ψ‖ ^ 2 := by
-    refine (pow_le_pow_left₀ hp.le hlow 2).trans ?_
-    refine (sum_mul_sq_le_sq_mul_sq S (fun y => ‖u y‖) (fun y => ‖ψ y‖)).trans ?_
-    rw [EuclideanSpace.norm_sq_eq]
-    exact mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg (subset_univ _)
-      fun _ _ _ => sq_nonneg _) (sum_nonneg fun _ _ => sq_nonneg _)
+  have hs : p ^ 2 ≤ (∑ y ∈ S, ‖u y‖ ^ 2) * ‖ψ‖ ^ 2 :=
+    Q.projector_sq_le_support U ψ S fun y hy => mem_filter.mpr ⟨mem_univ _, hy⟩
   have hu : a * (∑ y ∈ S, ‖u y‖ ^ 2) ≤ c * p := by
     refine le_trans ?_ (hm _ hv)
     rw [Finset.mul_sum]

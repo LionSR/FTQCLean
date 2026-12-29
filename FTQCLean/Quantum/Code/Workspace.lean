@@ -81,15 +81,17 @@ def dataActions (Q : QCode (ι → X)) (η : Type*) [Fintype η] :
     Set (Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ) :=
   dataOp η '' {B | Commute B Q.projMatrix}
 
-/-- Any nonzero invariant subspace has a nonzero workspace slice. Applying
-rank-one operators to that slice produces the entire data code. -/
-theorem logicalDimensionGE_withWorkspace (Q : QCode (ι → X)) :
-    (Q.withWorkspace η).LogicalDimensionGE (Q.dataActions η) (finrank ℂ Q) := by
+/-- Every nonzero invariant subspace has a nonzero workspace slice.
+Its image is an invariant data subspace, so discarding arbitrary sites
+does not reduce the protected dimension. -/
+theorem LogicalDimensionGE.withWorkspace {L : Set (Matrix (ι → X) (ι → X) ℂ)} {K : ℕ}
+    (hL : Q.LogicalDimensionGE L K) :
+    (Q.withWorkspace η).LogicalDimensionGE (dataOp η '' L) K := by
   constructor
   · rintro _ ⟨B, hb, rfl⟩
     rw [projMatrix_withWorkspace]
     change dataOp η B * dataOp η Q.projMatrix = _
-    rw [← dataOp_mul, ← dataOp_mul, (show Commute B Q.projMatrix from hb).eq]
+    rw [← dataOp_mul, ← dataOp_mul, (hL.commute B hb).eq]
   · intro V hV hne hinv
     obtain ⟨v, hv, hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
     obtain ⟨z, hz⟩ := Function.ne_iff.1 hn
@@ -98,16 +100,26 @@ theorem logicalDimensionGE_withWorkspace (Q : QCode (ι → X)) :
       { toFun := fun w x => w (Sum.elim x u)
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl }
-    have hw : f v ∈ Q := hV hv u
     have hw' : f v ≠ 0 := by
       have he : Sum.elim (fun i => z (.inl i)) u = z := by funext i; cases i <;> rfl
       intro h
       have h' : v (Sum.elim (fun i => z (.inl i)) u) = 0 := congrFun h _
       exact hz (he ▸ h')
-    refine le_trans (Submodule.finrank_mono ?_) (Submodule.finrank_map_le f V)
-    intro x hx
-    obtain ⟨B, hb, he⟩ := Q.exists_action hw hw' hx
-    exact ⟨dataOp η B *ᵥ v, hinv _ ⟨B, hb, rfl⟩ _ hv, (dataOp_mulVec B v u).trans he⟩
+    refine le_trans (hL.dim (V.map f) ?_ ?_ ?_) (Submodule.finrank_map_le f V)
+    · rintro _ ⟨w, hw, rfl⟩
+      exact hV hw u
+    · intro he
+      have hmem : f v ∈ V.map f := ⟨v, hv, rfl⟩
+      rw [he, Submodule.mem_bot] at hmem
+      exact hw' hmem
+    · rintro B hb _ ⟨w, hw, rfl⟩
+      exact ⟨dataOp η B *ᵥ w, hinv _ ⟨B, hb, rfl⟩ _ hw, dataOp_mulVec B w u⟩
+
+/-- The full logical dimension is protected when all logical data
+operators act trivially on the workspace. -/
+theorem logicalDimensionGE_withWorkspace (Q : QCode (ι → X)) :
+    (Q.withWorkspace η).LogicalDimensionGE (Q.dataActions η) (finrank ℂ Q) :=
+  Q.logicalDimensionGE_self.withWorkspace
 
 /-- Every detectable error commutes after compression with all logical
 actions preserving the code and its orthogonal complement. -/
@@ -121,6 +133,22 @@ theorem DistGE.commute_logical {s : ℕ}
   rw [hz]
   exact (show Commute B Q.projMatrix from hb).smul_right _
 
+/-- A low-weight error can change the workspace coherently.
+Each data block of its compression still commutes with the protected
+actions. No scalar compression on the gauge subsystem is required. -/
+theorem commute_dataOp_compress {s : ℕ} {L : Set (Matrix (ι → X) (ι → X) ℂ)}
+    (hd : ∀ E : Matrix (ι → X) (ι → X) ℂ, E.opWeight ≤ s → ∀ B ∈ L,
+      Commute B (Q.projMatrix * E * Q.projMatrix))
+    (E : Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ) (he : E.opWeight ≤ s) :
+    ∀ B ∈ dataOp η '' L, Commute B
+      ((Q.withWorkspace η).projMatrix * E * (Q.withWorkspace η).projMatrix) := by
+  rintro _ ⟨B, hb, rfl⟩
+  rw [projMatrix_withWorkspace]
+  apply Matrix.ext_dataBlock
+  intro u v
+  simp only [dataBlock_dataOp_mul, dataBlock_mul_dataOp]
+  exact (hd _ ((opWeight_dataBlock_le E u v).trans he) B hb).eq
+
 /-- A low-weight error may affect workspace coherently. Every data block
 of its compression is a scalar multiple of the data projector, so it
 commutes with all protected actions. -/
@@ -128,15 +156,7 @@ theorem DistGE.commute_withWorkspace {s : ℕ}
     (hd : QCode.DistGE (X := fun _ => X) Q (s + 1))
     (E : Matrix (ι ⊕ η → X) (ι ⊕ η → X) ℂ) (he : E.opWeight ≤ s) :
     ∀ B ∈ Q.dataActions η, Commute B
-      ((Q.withWorkspace η).projMatrix * E * (Q.withWorkspace η).projMatrix) := by
-  rintro _ ⟨B, hb, rfl⟩
-  rw [projMatrix_withWorkspace]
-  apply Matrix.ext_dataBlock
-  intro u v
-  have hdet := distGE_iff_opWeight.1 hd _ (Nat.lt_succ_of_le
-    ((opWeight_dataBlock_le E u v).trans he))
-  obtain ⟨c, hc⟩ := mem_detectable_iff_projMatrix.1 hdet
-  simp only [dataBlock_dataOp_mul, dataBlock_mul_dataOp, hc, Matrix.mul_smul,
-    Matrix.smul_mul, (show Commute B Q.projMatrix from hb).eq]
+      ((Q.withWorkspace η).projMatrix * E * (Q.withWorkspace η).projMatrix) :=
+  commute_dataOp_compress hd.commute_logical E he
 
 end QCode

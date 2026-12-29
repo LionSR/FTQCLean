@@ -116,6 +116,28 @@ $$
 
 For energy, exchange the roles of inputs and checks. The measured check signs have closed dependency neighborhoods of size at most $M=1+tw\max(s\delta-1,0)$. [A local lemma and a biased guess](../../FTQCLean/ForMathlib/Probability/LocalEntropy.lean) give $-\log_2\max_y\mu_y\le2q E$ when $8M\le2^q$. [Greedy packing](../../FTQCLean/ForMathlib/Probability/LocalLowerTail.lean) selects independent checks by the decrease of their error probabilities conditioned on the event of interest. This gives $P_b^M e^{E/2}\le2^b$. Combining these estimates with the distance bound gives [`StabCode.IsGeneratedBy.data_distance_energy`](../../FTQCLean/Stabilizer/Hilbert/WorkspaceEnergy.lean). The parameter $B$ above bounds both $D$ and $M$ in the pulse model.
 
+### Coherent errors before preparation
+
+Suppose the normalized input is an arbitrary superposition of words within Hamming radius $R$ of $x$, including workspace sites. A single protected qubit suffices and the number of nonzero amplitudes has no effect. With the same $\ell$ and $D$, [`QCode.CheckedBy.exp_mul_ball_dataOp_le`](../../FTQCLean/Quantum/Code/LocalBallConverse.lean) gives
+
+$$
+ P\le 2^{3R} e^{-\ell/(640D)} .
+$$
+
+Thus for fixed depth and sparsity, even a small *linear fraction of the distance* in coherent input errors leaves the success probability exponentially small in distance. [`AtomArray.Preparation.exp_mul_ball_data_syndromeMass_le`](../../FTQCLean/Machine/RydbergEnergy.lean) gives the pulse version with $D$ replaced by $B$, for any requested syndrome. These are input preparation constraints. They do not assume an error model during the pulses or protection against a decoder acting afterwards.
+
+The proof separates a distance argument and a locality argument.
+
+1. For each shell $r\le R$, pin the values at any $r$ differing sites. On the other inputs there is a single exceptional word. Apply the rank argument separately on each such cylinder. [Summing over pins](../../FTQCLean/Quantum/Code/ShellTest.lean) weights an outcome at distance $j+r$ by $\binom{j+r}r$, with degree budget reduced by $r$. The [normalized Dirichlet kernel](../../FTQCLean/ForMathlib/Coding/BinomialFilter.lean) has a square $u$ with $u(0)=1$, $0\le u\le1$ and $ju(j)\le r$ on a chosen finite grid. Thus $\binom{j+r}r u(j)^r\le(1+u(j))^{j+r}\le e^{2r}$. Extend the bound to an exponential envelope by interpolation. Combining this multiplier with the [signed test](../../FTQCLean/ForMathlib/Coding/ShellFilter.lean) and summing over shells proves [`QCode.LogicalDimensionGE.exp_mul_ball_le_moment`](../../FTQCLean/Quantum/Code/BallTest.lean).
+2. Let $Y$ count failed input tests on a compatible set in the output picture. Set $A=a^Y$ and $B'=(2-a)^Y$ for $0\le a\le2$. Multiplicativity of compression on separated factors and a positive square give $A\Pi B'\Pi A\le A$. The case $a=0$ is the original moment test. For $a>0$ this bounds $\Pi B'\Pi$ by $A^{-1}$. Taking $a=1/2$ and coloring gives [`QCode.CheckedBy.weighted_hammingDist_le`](../../FTQCLean/Quantum/Code/SpreadMoment.lean). Writing $v=U^\dagger\Pi U\psi$ and $J_y=d_H(x,y)$,
+
+$$
+ \sum_y |v_y|^2 2^{\lfloor J_y/(2D)\rfloor}
+ \le \sum_y |\psi_y|^2 2^{J_y}\le2^R .
+$$
+
+The shell sum bounds the return mass on the ball by this moment times $2^{5R}e^{-\ell/(320D)}$. Cauchy–Schwarz gives $P^2\le\sum_{J_y\le R}|v_y|^2$, proving the result.
+
 ## Two limitations and matching constructions
 
 ### How much can one high-weight check accomplish?
@@ -128,13 +150,19 @@ Testing $a$ independent copies with one projector per block gives $K=n^a$, $P=(1
 
 ### Large distance and a state close to the vacuum
 
-Drop the check presentation entirely. Let $N=n$ on the data register alone, or $N=tn$ with arbitrary workspace. If $K\ge2$, $d\ge2$, $s,t\ge1$ and $\ell=\lfloor(d-1)/s\rfloor$, the basis-input converse is
+Drop the check presentation entirely. For $n$ data sites, $m$ total sites and backward spread $t$, let $N=\min(m,tn)$. If $K\ge2$, $d\ge2$, $s,t\ge1$ and $\ell=\lfloor(d-1)/s\rfloor$, the basis-input converse is
 
 $$
  P\le e^{-\ell^2/(8N)} .
 $$
 
-[`QCode.DistGE.exp_mul_prepared_dataOp_le`](../../FTQCLean/Quantum/Code/DistanceConverse.lean) proves the workspace version. Compare [Anshu and Nirkhe, Lemma 14](https://arxiv.org/pdf/2011.02044), which already gives a quadratic distance exponent using total circuit width and a prefactor of two. The bound here has no prefactor and caps the width charge by the backward cone of all data. For a small explicit workspace the two width conventions can favor different estimates.
+[`QCode.DistGE.exp_mul_prepared_dataOp_le`](../../FTQCLean/Quantum/Code/DistanceConverse.lean) proves the workspace version. Compare [Anshu and Nirkhe, Lemma 14](https://arxiv.org/pdf/2011.02044), which already gives a quadratic distance exponent using total circuit width and a prefactor of two. The bound here has no prefactor and caps the width charge by the backward cone of all data. It retains the total-width bound for a small workspace.
+
+Even without a check presentation, the finite-grid shell test allows an arbitrary coherent input ball without any volume hypothesis. [`QCode.DistGE.exp_mul_ball_dataOp_le`](../../FTQCLean/Quantum/Code/DistanceConverse.lean) proves
+
+$$
+ P\le 2^{6R} e^{-\ell^2/(16N)} .
+$$
 
 The [Hamming filter inequality](../../FTQCLean/Quantum/Code/HammingFilter.lean) handles every normalized coherent input supported within Hamming radius $r$ of a fixed word. If the $q$-ary ball of radius $b$ on $N$ sites has size below $K$, $r\le b$ and $b+1<N$, [Chebyshev filtering](../../FTQCLean/ForMathlib/Coding/ChebyshevFilter.lean) gives
 

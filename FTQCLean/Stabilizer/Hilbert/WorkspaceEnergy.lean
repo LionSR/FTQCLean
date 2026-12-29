@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Probability.LocalLowerTail
 import FTQCLean.Quantum.Code.LocalDistanceConverse
+import FTQCLean.Quantum.Code.LocalBallConverse
 import FTQCLean.Stabilizer.Hilbert.SyndromeCollision
 import FTQCLean.Stabilizer.Hilbert.Workspace
 
@@ -80,6 +81,27 @@ theorem IsGeneratedBy.exp_mul_data_syndromeMass_le (hG : S.IsGeneratedBy G)
     isSupportedOn_measProj _ _
   refine (hG.syndrome_checkedBy z).exp_mul_prepared_dataOp_le
     (fun j => (G j).support) hs hw hδ h hd' ?_ x
+  rw [hm]
+  exact Nat.le_self_pow (by omega) _
+
+/-- **Coherent input errors.** Every basis amplitude may vary arbitrarily
+inside a radius-`R` ball, including on the auxiliary inputs. -/
+theorem IsGeneratedBy.exp_mul_ball_data_syndromeMass_le (hG : S.IsGeneratedBy G)
+    (hw : ∀ j, (G j).weight ≤ w) (hδ : ∀ i, #{j | i ∈ (G j).support} ≤ δ)
+    (h : QCode.Spread U s t) {ℓ R : ℕ} (hd : S.DistGE (s * ℓ + 1))
+    (hk : 0 < S.numLogical) (x : ι ⊕ η → F2) (z : κ → F2)
+    (ψ : EuclideanSpace ℂ (ι ⊕ η → F2)) (hψ : ∀ y, ψ y ≠ 0 → hammingDist x y ≤ R) :
+    let D := 1 + s * δ * (t * w - 1)
+    Real.exp ((ℓ : ℝ) / (640 * D)) * syndromeMass (fun j => GenPauli.inl (G j))
+      (toEuclideanLin U ψ) z ≤ 2 ^ (3 * R) * ‖ψ‖ ^ 2 := by
+  rw [syndromeMass_inl]
+  by_cases hn : syndromeSpace G z = ⊥
+  · simp [hn, Submodule.projMatrix_bot]
+  obtain ⟨hm, hd'⟩ := hG.sector_parameters hd z hn
+  have hs (j : κ) : (measProj (G j) (z j)).IsSupportedOn (G j).support :=
+    isSupportedOn_measProj _ _
+  refine (hG.syndrome_checkedBy z).exp_mul_ball_dataOp_le
+    (fun j => (G j).support) hs hw hδ h hd' ?_ x ψ hψ
   rw [hm]
   exact Nat.le_self_pow (by omega) _
 
