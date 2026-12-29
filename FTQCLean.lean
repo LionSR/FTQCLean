@@ -1360,6 +1360,7 @@ import FTQCLean.Machine.Transport.EchoEvolution
 import FTQCLean.Machine.Transport.Rail
 import FTQCLean.Machine.Transport.RailControl
 import FTQCLean.Machine.Transport.RailDetector
+import FTQCLean.Machine.Transport.RailStock
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
