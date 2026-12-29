@@ -5,6 +5,7 @@ import FTQCLean.Binary.BoltzmannTilt
 import FTQCLean.Binary.BoltzmannOdds
 import FTQCLean.Binary.BoltzmannRepetition
 import FTQCLean.Binary.BoltzmannExtremes
+import FTQCLean.Binary.NormOneSidon
 import FTQCLean.Binary.Tricolor
 import FTQCLean.Binary.TricolorEntropy
 import FTQCLean.Binary.AlternatingTriples
@@ -1936,6 +1937,9 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CheckColumns
 import FTQCLean.Stabilizer.CheckTriples
+import FTQCLean.Stabilizer.CheckSidon
+import FTQCLean.Stabilizer.CheckSelection
+import FTQCLean.Stabilizer.SidonFamily
 import FTQCLean.Stabilizer.SilentPairs
 import FTQCLean.Stabilizer.CollisionTriangles
 import FTQCLean.Stabilizer.SilentBound
@@ -4690,6 +4694,8 @@ import FTQCLean.Quantum.Code.HammingCrude
 import FTQCLean.FT.Postselection.RepetitionInstance
 import FTQCLean.Quantum.Code.HammingCrudeBases
 import FTQCLean.Quantum.Code.KrawtchoukBias
+import FTQCLean.Quantum.Code.EvenShell
+import FTQCLean.Quantum.Code.EvenSelection
 import FTQCLean.Quantum.Code.QHBStage2
 import FTQCLean.FT.Postselection.RepetitionCircuit
 import FTQCLean.FT.Sweep.RandomSignFailure
