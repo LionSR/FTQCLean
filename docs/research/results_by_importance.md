@@ -2343,33 +2343,47 @@ branches (now all built on `main` across 5,817 modules; see also `docs/strengthe
     rate `≥ 1/2`. Not proved: matching code constructions, efficient decoder implementation, or
     unheralded/circuit-level faults.
   - *Workspace-independent low-energy preparation, Rydberg pulse-depth dichotomies, block-entanglement
-    converses, and sharp product-overlap bounds (`Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`,
-    `Stabilizer/Hilbert/WorkspaceEnergy.lean`, `BlockConverse.lean`, `Quantum/Code/CommutingChecks.lean`,
-    `ProductOverlap.lean`).* Generalizing conflict-graph factorization (`QCode.CheckedBy`, compare
-    Bravyi–Lee–Li–Yoshida, arXiv:2405.01332, Lemma 2(i)), `AtomArray.Preparation.finrank_mul_prepared_pow_le`,
+    converses, quadratic/linear distance exponents, and sharp product-overlap bounds
+    (`Machine/RydbergPreparation.lean`, `RydbergEnergy.lean`, `Stabilizer/Hilbert/WorkspaceEnergy.lean`,
+    `BlockConverse.lean`, `Quantum/Code/CommutingChecks.lean`, `DistanceConverse.lean`,
+    `LocalDistanceConverse.lean`, `ProductOverlap.lean`, `OverlapDimension.lean`, `LocalSharpness.lean`,
+    `ChebyshevCode.lean`, `SectorCollision.lean`).* Generalizing conflict-graph factorization and
+    entanglement-depth converses (`QCode.CheckedBy`, compare Bravyi–Lee–Li–Yoshida, arXiv:2405.01332,
+    Lemma 2(i) and Theorems 1, 3(i)), `AtomArray.Preparation.finrank_mul_prepared_pow_le`,
     `AtomArray.Preparation.distance_or_energy`, `AtomArray.Preparation.distance_or_data_energy`,
     `StabCode.IsGeneratedBy.mul_data_syndromeMass_pow_le`, and
     `StabCode.IsGeneratedBy.data_energy_converse` prove rate-independent, workspace-size-independent
     preparation converses (`d ≤ 2^h` or extensive data-only syndrome energy and `≤ 2^(-r)` probability of
-    observing `≤ b` violations) with arbitrary discarded workspace.
+    observing `≤ b` violations) with arbitrary discarded workspace;
     `StabCode.IsGeneratedBy.block_syndrome_converse`,
     `StabCode.IsGeneratedBy.mul_normSq_projector_le_of_blockRankProd`, and
     `StabCode.IsGeneratedBy.mul_syndromeBallMass_le_of_blockRankProd` prove exponential strong converses
-    from block Schmidt-rank products across correctable blocks; `QCode.basisOverlap_cover` and
-    `QCode.DistGE.basisOverlap_le` prove the sharp overlap bound `m · P + 2 ≤ m` for any cover by
-    `m ≥ 4` correctable regions. Not proved: adaptive measurement-and-feedback preparation.
+    from block Schmidt-rank products across correctable blocks. `QCode.DistGE.exp_mul_prepared_le` and
+    `QCode.DistGE.exp_mul_prepared_dataOp_le` prove the quadratic distance exponent
+    `exp(-⌊d/s⌋² / (8 t n))` for arbitrary quantum codes (even dimension 2, with arbitrary discarded
+    workspace), while `QCode.CheckedBy.exp_mul_prepared_le` and
+    `QCode.CheckedBy.exp_mul_prepared_dataOp_le` prove the linear distance exponent `exp(-ℓ / (80 D))`
+    for arbitrary sparse commuting-projector codes without any sparsity threshold or rate hypothesis.
+    `QCode.basisOverlap_cover`, `QCode.DistGE.basisOverlap_le`,
+    `QCode.DistGE.finrank_le_length_of_basisOverlap_eq`, `QCode.exists_degree_one_sharp`,
+    `Dicke.chebyshevCode_bounds`, and `QCode.JointTests.sector_collision` prove sharp overlap bounds
+    `m · P + 2 ≤ m`, distance-2 dimension rigidity (`K ≤ n`), tight `(w - 2) log w` exponent matching at
+    check degree 1, exact Chebyshev vacuum-gap codes, and two-copy sector collision bounds. Not proved:
+    adaptive measurement-and-feedback preparation.
   - *Matching upper and lower bounds for neutral-atom syndrome extraction (`ForMathlib/Combinatorics/Benes.lean`,
-    `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`, `Robust.lean`, `Random.lean`).*
-    `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct uniform CSS LDPC
-    syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in `O(Δ log N)` steps, `O(N)`
-    sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses. Matching converses
-    `AtomArray.Transport.Pays.separated_bound`, `Pays.clipped_bound`, `Pays.adaptive_bound`,
-    `Pays.work_bound` (`k² d ≤ 27 B n W`), `AtomArray.Transport.syndrome_time_bound`, and
-    `AtomArray.Transport.extraction_lower` (`u² k² d ≤ 108 n N v² T^(2e)`) allow arbitrary nonuniform
-    ancillas; `AtomArray.Transport.Causal.score_bound`, `AtomArray.Transport.robust_time_bound`, and
-    `AtomArray.Transport.randomized_time_bound` drop exactness and ancilla-count dependence, proving
-    `u² d² η^(2e) ≤ 32 n v² T^(2e)` and `u⁴ k d² η^(4e) ≤ 512 n v⁴ T^(4e)` for mean Choi syndrome
-    score `s > 1/2` (`η = 2s - 1`) under arbitrary input-independent randomness (compare Chu–Jiang,
-    arXiv:2609.39705v3, App. E.7, Thm. 38 and Baspin–Fawzi–Shayeghi, arXiv:2302.04317, Thms. 23–24).
-    Not proved: adaptive schedules with mid-circuit feedforward; physical motion laws are external
-    hypotheses (`MovesWithin`, see `docs/assumptions.md`).
+    `Machine/Transport/Tradeoff.lean`, `Time.lean`, `Scaling.lean`, `Robust.lean`, `Exponential.lean`,
+    `Random.lean`).* `AtomArray.Transport.Zoned.realize` and `AtomArray.Transport.Zoned.ldpc` construct
+    uniform CSS LDPC syndrome-extraction schedules via Beneš routing (`Benes.two_pass`) in
+    `O(Δ log N)` steps, `O(N)` sites, and time `O(Δ N^(1/(2e)))` without check-independence hypotheses.
+    Matching converses `AtomArray.Transport.Pays.separated_bound`, `Pays.clipped_bound`,
+    `Pays.adaptive_bound`, `Pays.work_bound` (`k² d ≤ 27 B n W`),
+    `AtomArray.Transport.syndrome_time_bound`, and `AtomArray.Transport.extraction_lower`
+    (`u² k² d ≤ 108 n N v² T^(2e)`) allow arbitrary nonuniform ancillas;
+    `AtomArray.Transport.Causal.score_bound`, `AtomArray.Transport.robust_time_bound`,
+    `AtomArray.Transport.Causal.exponential`, `AtomArray.Transport.exponential_time_bound`, and
+    `AtomArray.Transport.randomized_exponential_time` drop exactness and ancilla-count dependence,
+    proving exponential strong converses at arbitrary success scales `q = 2^(-(t+1))` (with extensive
+    exponent in `k` at bounded check weight) and arbitrary input-independent randomness (compare
+    Chu–Jiang, arXiv:2609.39705v3, App. E.7, Thm. 38 and Baspin–Fawzi–Shayeghi, arXiv:2302.04317,
+    Thms. 23–24). Not proved: adaptive schedules with mid-circuit feedforward; physical motion laws are
+    external hypotheses (`MovesWithin`, see `docs/assumptions.md`).
