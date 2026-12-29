@@ -109,7 +109,8 @@ theorem compress_mul [DecidableEq n] (h : Q.CheckedBy C) (A B : Matrix n n ℂ)
 variable [DecidableEq ι] [DecidableEq n] {P : JointTests ι n} {N : ι → Finset ι}
 
 omit [Finite κ] in
-private theorem commute_joint {A : Matrix n n ℂ} (S : Finset ι)
+/-- Commutation with each singleton implies commutation with the joint test. -/
+theorem commute_joint {A : Matrix n n ℂ} (S : Finset ι)
     (h : ∀ j ∈ S, Commute A (P.joint {j})) : Commute A (P.joint S) := by
   induction S using Finset.induction_on with
   | empty => rw [P.empty]; exact Commute.one_right _

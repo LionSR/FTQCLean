@@ -1073,6 +1073,7 @@ import FTQCLean.ForMathlib.Probability.DecodeMarginal
 import FTQCLean.ForMathlib.Probability.LocalAvoidance
 import FTQCLean.ForMathlib.Probability.LocalConcentration
 import FTQCLean.ForMathlib.Probability.LocalLowerTail
+import FTQCLean.ForMathlib.Probability.ColoredMoment
 import FTQCLean.ForMathlib.Probability.HammingConcentration
 import FTQCLean.ForMathlib.Probability.LocalEntropy
 import FTQCLean.ForMathlib.Probability.IndependentSampling
@@ -1143,6 +1144,7 @@ import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Bounds
 import FTQCLean.Quantum.Code.CoherentInfo
 import FTQCLean.Quantum.Code.CommutingChecks
+import FTQCLean.Quantum.Code.CompressedMoment
 import FTQCLean.Quantum.Code.Concatenation
 import FTQCLean.Quantum.Code.Conditions
 import FTQCLean.Quantum.Code.Distance
@@ -1166,6 +1168,7 @@ import FTQCLean.Quantum.Code.WeightOverlap
 import FTQCLean.Quantum.Code.ChebyshevCode
 import FTQCLean.Quantum.Code.LocalSharpness
 import FTQCLean.Quantum.Code.SpreadOverlap
+import FTQCLean.Quantum.Code.SpreadMoment
 import FTQCLean.Quantum.Code.HammingOperator
 import FTQCLean.Quantum.Code.SubsystemOverlap
 import FTQCLean.Quantum.Code.HammingFilter
