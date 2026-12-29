@@ -806,6 +806,10 @@ import FTQCLean.FT.MemoryProtectedRank
 import FTQCLean.FT.MemoryPowerPacking
 import FTQCLean.FT.MemorySilentScaling
 import FTQCLean.FT.MemorySilentMillion
+import FTQCLean.FT.MemoryAnswerRank
+import FTQCLean.FT.MemoryAnswerScaling
+import FTQCLean.FT.MemoryFlagRatio
+import FTQCLean.FT.MemoryAnswerMillion
 import FTQCLean.FT.MemoryObstructions
 import FTQCLean.FT.MemoryPerfect
 import FTQCLean.FT.MemoryPerfectSize
@@ -4801,6 +4805,8 @@ import FTQCLean.Quantum.Code.Qudit.PowerChecks
 import FTQCLean.Quantum.Code.Qudit.PowerEstimate
 import FTQCLean.Quantum.Code.Qudit.PowerGrid
 import FTQCLean.Quantum.Code.Qudit.PowerScaling
+import FTQCLean.Quantum.Code.Qudit.TwoErrors
+import FTQCLean.Quantum.Code.Qudit.TwoErrorScaling
 import FTQCLean.Quantum.Code.Qudit.SingleError
 import FTQCLean.Quantum.Code.Qudit.SplitPower
 import FTQCLean.FT.Postselection.CheckCoherentPhys

@@ -24,7 +24,9 @@ The last column gives a guaranteed number of logical registers.
 | 2 | 1,000,001 | 3 | 62 | 120 | 83 | 999,918 |
 | 2 | 1,048,576 | 16 | 302 | 574 | 482 | 1,048,094 |
 
-The first two shared costs are optimal. For the other rows the
+For the binary two-error row, [norm-one triples](distance-five.md) now
+reduce 32 checks to 26 and improve the asymptotic coefficient from 3
+to the optimal 2. The first two shared costs are optimal. For the other rows the
 necessary and sufficient columns leave a gap. Use the smaller of the
 projective and shared costs at a specific length. The projective test
 can win for short blocks or a large incomplete grid.

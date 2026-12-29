@@ -19,7 +19,7 @@ sites, blocks and rounds.
 | Promise | Independent checks per block | Payload per block |
 | --- | ---: | ---: |
 | May flag, must correct every single per stage | **Exactly 24** | **999,976** |
-| Must return an answer every run | At least 42 | At most 999,958 |
+| Must return an answer every run | 42 to 46 | 999,954 to 999,958 |
 
 The same flagged decoder bounds the probability of **either**
 a rejection **or** a wrong answer by $1/200$. This is the cost of
@@ -30,7 +30,8 @@ weakening the promise. The comparison saves at least 18 checks
 proves the existence of the code, a basis of checks and a joint
 decision rule (`Million.achieve`), optimality even for redundant
 measurements (`Million.necessary`) and the converse for mandatory
-answers (`Million.always_answer`). These are space bounds. The
+answers (`Million.always_answer`). The [two-error construction](distance-five.md)
+proves the matching upper estimate of 46 checks. These are space bounds. The
 check weights, classical processing time and noisy measurement
 circuits are outside this model.
 
@@ -128,8 +129,9 @@ $n^2p\le n^u$. See
 If an answer is mandatory, $n\ge64$, $0<np\le1$
 and $\epsilon\le mn^2p^2/16$ with $0\le\epsilon<1$,
 [MemoryPowerPacking.lean](../../FTQCLean/FT/MemoryPowerPacking.lean)
-gives $2^r\ge n^2$. Thus an order-one factor in the **leading**
-check count is at stake throughout $0\le u<1$ in this regime.
+gives $2^r\ge n^2$. The [flag ratio](../../FTQCLean/FT/MemoryFlagRatio.lean)
+therefore tends to $(u+(1-u)/H_2(1/3))/2$ throughout $0\le u<1$,
+using the matching upper bound in [distance five](distance-five.md).
 
 ## How the codes and converses work
 
