@@ -314,6 +314,7 @@ import FTQCLean.Codes.Quantum.CutColors
 import FTQCLean.Codes.Quantum.ColorPieces
 import FTQCLean.Codes.Quantum.SyndromeProjection
 import FTQCLean.Codes.Quantum.SyndromeLaw
+import FTQCLean.Codes.Quantum.ErrorProbability
 import FTQCLean.Codes.Quantum.ShiftBound
 import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
@@ -1329,6 +1330,7 @@ import FTQCLean.Machine.Transport.WireVolume
 import FTQCLean.Machine.Transport.MaskedTransfer
 import FTQCLean.Machine.Transport.VisibleChecks
 import FTQCLean.Machine.Transport.HiddenChecks
+import FTQCLean.Machine.Transport.ErrorBall
 import FTQCLean.Machine.Transport.CheckBound
 import FTQCLean.Machine.Transport.DefectCharge
 import FTQCLean.Machine.Transport.DefectTail
@@ -1635,6 +1637,7 @@ import FTQCLean.Stabilizer.Hilbert.Sectors
 import FTQCLean.Stabilizer.Hilbert.SyndromeMass
 import FTQCLean.Stabilizer.Hilbert.Workspace
 import FTQCLean.Stabilizer.Hilbert.SyndromeBand
+import FTQCLean.Stabilizer.Hilbert.ErrorVolume
 import FTQCLean.Stabilizer.Hilbert.ErrorSeed
 import FTQCLean.Stabilizer.Hilbert.BandPreparation
 import FTQCLean.Stabilizer.Hilbert.SyndromeDeficit
@@ -1683,6 +1686,7 @@ import FTQCLean.Stabilizer.ErrorCopies
 import FTQCLean.Stabilizer.SyndromeWalk
 import FTQCLean.Stabilizer.WalkRefinement
 import FTQCLean.Stabilizer.ErrorLoops
+import FTQCLean.Stabilizer.SyndromeVolume
 import FTQCLean.Stabilizer.LogicalCentralizer
 import FTQCLean.Stabilizer.LogicalBarrier
 import FTQCLean.Stabilizer.LogicalDistance
@@ -2859,6 +2863,7 @@ import FTQCLean.Codes.Quantum.Triorthogonal
 import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BinaryHammingPhase
+import FTQCLean.Codes.Quantum.HammingFilter
 import FTQCLean.Codes.Quantum.CSSReindex
 import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.Codes.Quantum.GHZ
