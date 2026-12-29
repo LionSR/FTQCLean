@@ -1352,6 +1352,7 @@ import FTQCLean.Machine.Transport.Switch
 import FTQCLean.Machine.Transport.Routing
 import FTQCLean.Machine.Transport.Matching
 import FTQCLean.Machine.Transport.Retrace
+import FTQCLean.Machine.Transport.Echo
 import FTQCLean.Machine.Transport.Readout
 import FTQCLean.Machine.Transport.CNOT
 import FTQCLean.Machine.Transport.Layers
