@@ -17,6 +17,8 @@ import FTQCLean.Machine.Transport.InstrumentSparse
 import FTQCLean.Machine.Transport.JointRecovery
 import FTQCLean.Machine.Transport.Latency
 import FTQCLean.Machine.Transport.MeanReadout
+import FTQCLean.Machine.Transport.MarginalReadout
+import FTQCLean.Machine.Transport.SharedFlags
 import FTQCLean.Machine.Transport.ProtocolLaw
 import FTQCLean.Machine.Transport.PulseReadout
 import FTQCLean.Machine.Transport.SparseReadout
@@ -511,6 +513,66 @@ example :
     by decide +kernel
   rw [← card_powersetCard, h₁, h₂, h₃, h₄]
   norm_num
+
+-- Shared survival saturates both single-atom visibility bounds, yet
+-- violates the product bound for the pair at every positive T₂.
+example {T₂ : ℝ} (hτ : 0 < T₂) :
+    let κ := SiteLaw.movingOnly A hτ
+    let o := Op.move finish 7
+    κ.shared.marginal.OnMovers T₂ ∧
+      ¬ JointSurvival (κ.shared.masks start o) (κ.keep start o) := by
+  intro κ o
+  refine ⟨by rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ, fun H => ?_⟩
+  have hf : κ.keep start o 2 = exp (-(7 / T₂)) ∧ κ.keep start o 3 = exp (-(7 / T₂)) := by
+    simp [κ, o, SiteLaw.movingOnly, start, finish]
+  have hm (i : A) (hi : i ∈ ({2, 3} : Finset A)) : κ.keep start o 2 ≤ κ.keep start o i := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl <;> simp [hf.1, hf.2]
+  have h := H {2, 3}
+  rw [κ.shared_intact start o _ 2 (by simp) hm, prod_insert (by decide +kernel),
+    prod_singleton, hf.1, hf.2] at h
+  exact (mul_lt_of_lt_one_right (exp_pos _) (exp_lt_one_iff.mpr (by
+    exact neg_neg_of_pos (by positivity : 0 < (7 : ℝ) / T₂)))).not_ge h
+
+-- In a high-rate family the mean pulse count grows at least as
+-- sqrt(d), even with a common survival flag for every moving atom.
+example {A' δ Ω J : Type} [Fintype A'] [DecidableEq A'] [Fintype δ] [DecidableEq δ]
+    {c : Conf A'} {u v e w d : ℕ} {T₂ : ℝ} {C : StabCode δ}
+    (p : Protocol params Ω 1 u (fun t => v * t ^ e) c)
+    (hτ : 0 < T₂) (hu : 0 < u) (he : 0 < e) (hp : Function.Injective c.pos)
+    (hd : C.DistGE d) (hd' : 2 ≤ d) (M : J → Pauli δ) (hM : C.IsGeneratedBy M)
+    (hw : ∀ j, (M j).support.card ≤ w + 1) (hw' : 0 < w) (hk : 16 * w ≤ C.numLogical)
+    (g : δ ↪ A') (a : A' → F2) (f : Ω → δ ↪ A')
+    (s : ∀ ω, Outside (f ω) → J → F2) (F : ∀ ω, Outside (f ω) → Pauli δ) :
+    let κ := (SiteLaw.movingOnly A' hτ).shared
+    let X := initAncilla g a
+    let T := extraction M f s F
+    1 / 2 ≤ p.score κ f T X →
+      Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 ≤
+        (contactLength params + 2 * coherentLength u v e T₂) * Fintype.card A' *
+          p.expected κ X (fun σ => ((σ.map pulsing).sum : ℝ)) := by
+  intro κ X T h
+  have hh := p.extraction_marginal κ hτ
+    (by unfold κ; rw [SiteLaw.shared_marginal]; exact SiteLaw.movingOnly_exposes hτ)
+    hu he hp (by decide) le_rfl hd hd' hM hw hw' hM g a f s F (Resources.capacity params c)
+  dsimp only at hh
+  rw [p.expected_mul, Nat.cast_one, one_mul, ← mul_assoc] at hh
+  have hkw : (16 : ℝ) * w ≤ C.numLogical := by exact_mod_cast hk
+  have hε : scoreFloor C.numLogical w ≤ 1 / 4 := by
+    have hx : (2 : ℝ) ≤ C.numLogical / (8 * (w : ℝ)) := by
+      rw [le_div_iff₀ (by positivity)]; linarith
+    refine (exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hx)
+      (log_nonneg (by norm_num : 1 ≤ (2 : ℝ))))).trans_eq ?_
+    rw [neg_mul, exp_neg, two_mul, exp_add, exp_log (by norm_num)]
+    norm_num
+  have h₁ : C.numLogical / (2 : ℝ) ≤ ((C.numLogical - 8 * w : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega), Nat.cast_mul, Nat.cast_ofNat]
+    linarith
+  have h₂ : 1 / 4 ≤ p.score κ f T X - scoreFloor C.numLogical w := by linarith
+  refine le_trans ?_ hh
+  exact (show Nat.sqrt (d - 1) * (C.numLogical : ℝ) / 8 =
+    Nat.sqrt (d - 1) * (C.numLogical / (2 : ℝ)) * (1 / 4) by ring).trans_le
+    (mul_le_mul (mul_le_mul_of_nonneg_left h₁ (by positivity)) h₂ (by norm_num) (by positivity))
 
 -- Observe the costs on the sixteen basis inputs, including failed
 -- attempts. Use a fixed number of survivors instead of independent

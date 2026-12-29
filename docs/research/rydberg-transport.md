@@ -180,6 +180,52 @@ every real function of the command log. It follows by summing squared
 column norms separately at each leaf. It does not estimate $p$, which
 still requires a test of quantum coherence.
 
+## A mean bound from single-site visibilities
+
+Suppose only that a displaced atom survives a move of duration $t$
+with probability at most $\exp(-t/T_2)$. The mask must still be fresh
+for each command. Within a command it can have **any joint law**.
+For instance, [a common threshold](../../FTQCLean/Machine/Transport/SharedFlags.lean)
+with marginal visibilities $q_i$ makes each nonempty set $S$ survive
+with probability $\min_{i\in S}q_i$. This is the classical
+[comonotone coupling](https://jandhaene.org/wp-content/uploads/2025/10/2002-kaas-dhaene-vyncke-goovaerts-denuit.pdf).
+Two movers with visibility $0<q<1$ keep their joint coherence with
+probability $q>q^2$, outside the preceding product assumption.
+
+Put $R=\lfloor\sqrt{2\max(0,R_2)}\rfloor$ and $\epsilon=2^{-k/(8w)}$.
+The [marginal bound](../../FTQCLean/Machine/Transport/MarginalReadout.lean)
+is
+
+$$
+\ell\,(k-8w)_+\,(p-\epsilon)
+  \ \le\ r (R+2D)\,\mathbb E B.
+$$
+
+Here $(x)_+=\max(0,x)$. This also holds with $N\,\mathbb E L$
+in place of $\mathbb E B$. For example, if $k\ge 16w$ and $p\ge 1/2$,
+the left side is at least $\ell k/8$. No lower bound on $d/n$ is
+needed. The estimate improves the uniform-mesh coefficient of the
+preceding count law at high rate, and it uses less information about
+the noise. It does not condition the cost on passing.
+
+**Where the coefficient comes from.** On one resolved history let $y$
+be its normalized test score and let $W$ sum the lengths of contacts
+and unbroken wires. Set $x=2rW/\ell$. Group the output cells into
+$a$ classes. The cut argument gives $y\le 2^{(x-(1-2w/a)k)/a}$
+for every positive integer $a$. When $k>8w$, writing $K=k-8w$,
+choose $a=4w$ for $x\le K/2$ and $a=\lfloor k/2\rfloor$ for
+$K/2\le x\le K$. On the first interval the endpoint bounds are
+$\epsilon,1/2$, on the second $1/2,1$. By
+[convexity](../../FTQCLean/Machine/Transport/ScoreChord.lean),
+$K(y-\epsilon)\le x$ throughout, including $x>K$ since $y\le1$.
+This recovers the full coefficient of $k$ up to a loss linear in $w$.
+Each gate launches two wires, and the
+[additive wire budget](../../FTQCLean/Machine/Transport/TrialWork.lean)
+charges at most $D$ in expectation per outgoing wire even with
+adaptive stopping. Thus $2\,\mathbb E W\le(R+2D)\,\mathbb E B$.
+The Lean proof uses a signed payoff to combine the two estimates
+on the same adaptive tree.
+
 ## Why an adaptive choice of carriers does not avoid the price
 
 1. **From the test to cuts.** Each column of the initial Bell amplitude
@@ -271,6 +317,7 @@ Run from the repository root with the pinned Lean toolchain.
 ```sh
 tools/lake.sh build FTQCLean.Machine.Transport.Attempt FTQCLean.Machine.Transport.BasisCost
 tools/lake.sh build FTQCLean.Machine.Transport.JointRecovery FTQCLean.Machine.Transport.FixedCount
+tools/lake.sh build FTQCLean.Machine.Transport.MarginalReadout FTQCLean.Machine.Transport.SharedFlags
 tools/lake.sh lean tests/RydbergTransport.lean
 python3 tools/check_modules.py
 python3 tools/check_doc_names.py
@@ -279,4 +326,6 @@ python3 tools/check_doc_names.py
 The [regression](../../tests/RydbergTransport.lean) includes an adaptive
 four-atom experiment with a two-tick CZ arm and an eight-tick move arm,
 a framed test on the $[[4,2,2]]$ code and a joint fault that cannot be
-explained by either of the separate single-fault allowances.
+explained by either of the separate single-fault allowances. It also
+checks the shared-threshold example and the $\ell k/8$ consequence
+for arbitrary codes and CZ charge.

@@ -106,6 +106,38 @@ theorem ScoreDemand.of_cut (hη : 0 ≤ η)
   refine (charge_coarse hd hd' (by positivity) ht hη hc hf).trans ?_
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hm' ht)
 
+/-- Choose the number of groups before charging the logarithmic
+score loss. More groups recover a larger fraction of the logical
+demand. The competing penalty grows linearly with the group count. -/
+theorem ScoreDemand.of_groups {J : Type} {G : J → Pauli δ} {w a : ℕ}
+    (hη : 0 ≤ η) (hr : 1 ≤ r) (hd : C.DistGE d)
+    (hG : C.IsGeneratedBy G) (hw : ∀ j, (G j).support.card ≤ w + 1) (ha : 0 < a)
+    (hX : X * (r * log 2) ≤ ((a : ℝ) - 2 * w) * C.numLogical * η / a)
+    (hm : 0 < m) (hm' : a ≤ m * r)
+    (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
+    ScoreDemand pos E d X m (2 ^ β) Y := by
+  refine from_linear hη hr hm ?_ hz
+  intro t ht hc F hf
+  obtain ⟨V, he, hb⟩ := hf.grouped E hd hG hw ha
+  have hk : ((a : ℝ) - 2 * w) * C.numLogical ≤
+      a * ∑ i, (C.cutEbits (sites pos (V i)) : ℝ) := by
+    rw [← Nat.cast_sum]
+    rcases le_total (2 * w) a with hw' | hw'
+    · rw [← Nat.cast_ofNat (n := 2), ← Nat.cast_mul, ← Nat.cast_sub hw']
+      exact_mod_cast he
+    exact (mul_nonpos_of_nonpos_of_nonneg
+      (sub_nonpos.mpr (by exact_mod_cast hw')) (by positivity)).trans (by positivity)
+  have hl : ((a : ℝ) - 2 * w) * C.numLogical * η / a ≤
+      ∑ i, C.cutEbits (sites pos (V i)) * η := by
+    rw [← Finset.sum_mul, div_le_iff₀ (by positivity)]
+    exact (mul_le_mul_of_nonneg_right hk hη).trans_eq (by ring)
+  refine (hX.trans hl).trans ((sum_le_sum fun i _ => hc (V i)).trans ?_)
+  rw [sum_add_distrib, ← Finset.mul_sum, ← Nat.cast_sum, sum_const, card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  exact add_le_add (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hb)
+    (mul_nonneg (by positivity) (log_nonneg (by norm_num))))
+      (mul_le_mul_of_nonneg_right hm' ht)
+
 /-- **Bounded check weight removes the distance from the penalty.**
 Four times the weight in merged groups suffices to retain half of
 the logical demand. No degree or expansion condition occurs. -/
@@ -116,24 +148,11 @@ theorem ScoreDemand.of_weight {J : Type} {G : J → Pauli δ} {w : ℕ}
     (hm : 0 < m) (hm' : 4 * w ≤ m * r)
     (hz : ∀ U, exp (C.cutEbits (sites pos U) * η) * Y ≤ 2 ^ (β + r * crossings E U)) :
     ScoreDemand pos E d X m (2 ^ β) Y := by
-  refine from_linear hη hr hm ?_ hz
-  intro t ht hc F hf
-  obtain ⟨V, he, hb⟩ := hf.grouped E hd hG hw (by positivity : 0 < 4 * w)
-  have hk : C.numLogical ≤ 2 * ∑ i, C.cutEbits (sites pos (V i)) := by
-    apply Nat.le_of_mul_le_mul_left _ (by positivity : 0 < 2 * w)
-    rw [show 4 * w - 2 * w = 2 * w by omega] at he
-    rwa [← mul_assoc, show 2 * w * 2 = 4 * w by ring]
-  have hl : C.numLogical * η / 2 ≤ ∑ i, C.cutEbits (sites pos (V i)) * η := by
-    have he := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hk) hη
-    rw [Nat.cast_mul, Nat.cast_sum, Nat.cast_ofNat] at he
-    rw [← Finset.sum_mul]
-    linarith only [he]
-  refine (hX.trans hl).trans ((sum_le_sum fun i _ => hc (V i)).trans ?_)
-  rw [sum_add_distrib, ← Finset.mul_sum, ← Nat.cast_sum, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-  exact add_le_add (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hb)
-    (mul_nonneg (by positivity) (log_nonneg (by norm_num))))
-      (mul_le_mul_of_nonneg_right hm' ht)
+  refine of_groups (a := 4 * w) hη hr hd hG hw (by positivity) (hX.trans_eq ?_)
+    hm (by simpa using hm') hz
+  push_cast
+  field_simp
+  ring
 
 /-- The one-vector case. -/
 theorem RankScore.demand (h : RankScore C z η Y) (hη : 0 ≤ η)

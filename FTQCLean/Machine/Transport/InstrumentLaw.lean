@@ -44,13 +44,12 @@ gives zero on impossible leaves. -/
 noncomputable def conditional (T : Result f I → ℝ) (y : Result f I) : ℝ :=
   T y / ‖y.amplitude‖ ^ 2
 
-/-- **Exact conditional law of a resolved quantum experiment.**
-The only condition on the test is that the zero vector contributes
-zero. No independence of instrument outcomes is assumed. -/
-theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Records params)
-    (hz : ∀ y, y.amplitude = 0 → T y = 0) (hx : X ≠ 0) :
-    Trial K u H (conditional T) c (Branch K f p c X)
-      (integrate κ params f T p c X / ‖X‖ ^ 2) := by
+/-- The test can be represented by any signed payoff that agrees
+after weighting by the Born mass. Values at zero mass are arbitrary. -/
+theorem Valid.sample (hv : Valid params r u H c p) (K : κ.Records params)
+    {V : Result f I → ℝ} (he : ∀ y, T y = V y * ‖y.amplitude‖ ^ 2) (hx : X ≠ 0) :
+    Trial K u H V c (Branch K f p c X) (integrate κ params f T p c X / ‖X‖ ^ 2) := by
+  have hz (y) (hy : y.amplitude = 0) : T y = 0 := by simp [he, hy]
   induction hv generalizing X with
   | stop c ω =>
     let L := outsideReadout (f ω)
@@ -61,9 +60,10 @@ theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Records params)
     · intro i hi
       apply hz
       exact norm_eq_zero.mp (sq_eq_zero_iff.mp hi)
-    intro i _
+    intro i hi
     let y : Result f I := ⟨ω, i, L.op i * X⟩
-    change Trial K u H (conditional T) c (Branch K f (.stop ω) c X) (conditional T y)
+    change Trial K u H V c (Branch K f (.stop ω) c X) (T y / ‖y.amplitude‖ ^ 2)
+    rw [he, mul_div_cancel_right₀ _ hi.ne']
     exact Trial.stop y (Branch.stop c X ω i)
   | @act c o M next hv hm ht _ _ ih =>
     rw [integrate, sum_div]
@@ -82,5 +82,17 @@ theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Records params)
       intro h
       simp [h] at hi
     exact (ih j i hne).weaken fun _ _ _ h => .act j i h
+
+/-- **Exact conditional law of a resolved quantum experiment.**
+The only condition on the test is that the zero vector contributes
+zero. No independence of instrument outcomes is assumed. -/
+theorem Valid.trial (hv : Valid params r u H c p) (K : κ.Records params)
+    (hz : ∀ y, y.amplitude = 0 → T y = 0) (hx : X ≠ 0) :
+    Trial K u H (conditional T) c (Branch K f p c X)
+      (integrate κ params f T p c X / ‖X‖ ^ 2) := by
+  refine hv.sample K (fun y => ?_) hx
+  by_cases h : y.amplitude = 0
+  · simp [hz y h, conditional]
+  exact (div_mul_cancel₀ _ (by positivity : ‖y.amplitude‖ ^ 2 ≠ 0)).symm
 
 end AtomArray.Transport.PhaseNoise.InstrumentTree

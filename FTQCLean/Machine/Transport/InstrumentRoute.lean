@@ -33,7 +33,8 @@ noncomputable def weighted (W : List (Op A) → ℝ) (κ : JointLaw A) (params :
     (Protocol.logged (fun σ t => W σ * T t)) (record p []) c X / ‖X‖ ^ 2
 
 omit [Fintype A] [DecidableEq A] in
-private theorem conditional_le (hη : 0 ≤ η)
+/-- Uniform ceiling for the normalized score, including any initial rank allowance. -/
+theorem conditional_le (hη : 0 ≤ η)
     (hT : ∀ ω a, MatrixScore C η x (fun Y => T ⟨ω, a, Y⟩)) (t : Result f I) :
     conditional T t ≤ 2 ^ β / x := by
   have hs := hT t.out t.bits

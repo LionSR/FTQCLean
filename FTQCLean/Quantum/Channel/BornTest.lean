@@ -86,6 +86,17 @@ theorem pre (h : BornTest T) (W : Matrix A B ℂ) :
   | scale p _ ih => exact ih.scale p
   | sum _ ih => exact .sum ih
 
+/-- Signed comparisons of two tests use a single Born test. -/
+theorem sub {S : Matrix A I ℂ → ℝ} (ht : BornTest T) (hs : BornTest S) :
+    BornTest (fun X => T X - S X) := by
+  let F (i : Bool) (X : Matrix A I ℂ) := if i then T X else -1 * S X
+  have h : ∀ i, BornTest (F i) := by
+    intro i
+    cases i
+    · exact hs.scale (-1)
+    exact ht
+  simpa [F, Fintype.sum_bool, sub_eq_add_neg] using BornTest.sum h
+
 theorem zero : BornTest (fun _ : Matrix A I ℂ => (0 : ℝ)) := by
   simpa using (probe (0 : Matrix I A ℂ))
 

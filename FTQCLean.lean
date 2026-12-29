@@ -1384,6 +1384,15 @@ import FTQCLean.Machine.Transport.MaskChannel
 import FTQCLean.Machine.Transport.UniformSurvivors
 import FTQCLean.Machine.Transport.FixedCount
 import FTQCLean.Machine.Transport.MarginalFlags
+import FTQCLean.Machine.Transport.LiveWork
+import FTQCLean.Machine.Transport.TrialWork
+import FTQCLean.Machine.Transport.ScoreChord
+import FTQCLean.Machine.Transport.GroupedWork
+import FTQCLean.Machine.Transport.TrialCostLaw
+import FTQCLean.Machine.Transport.WorkPrice
+import FTQCLean.Machine.Transport.MarginalTest
+import FTQCLean.Machine.Transport.MarginalReadout
+import FTQCLean.Machine.Transport.SharedFlags
 import FTQCLean.Machine.Transport.Perform
 import FTQCLean.Machine.Transport.Protocol
 import FTQCLean.Machine.Transport.ProtocolLaw
